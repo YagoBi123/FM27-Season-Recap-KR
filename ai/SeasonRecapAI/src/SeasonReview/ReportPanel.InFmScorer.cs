@@ -137,7 +137,76 @@ namespace SeasonReview
         private float _scorerSizeK;
         private Action _scorerDismissAction;
         private Texture2D _scorerBoundFace;
+        private readonly Dictionary<int, Texture2D> _scorerTopCoverFaces = new();
         private float _scorerAppliedX = -1f, _scorerAppliedY = -1f, _scorerLastOpacity = -1f;
+        // Main-thread only: crops a decoded player portrait to 150:162 aspect anchored to the top (head/face never cut off)
+        private Texture2D GetOrMakeScorerTopCover(Texture2D src)
+        {
+            if (src == null) return null;
+            int id = src.GetInstanceID();
+            if (_scorerTopCoverFaces.TryGetValue(id, out var cached) && cached != null) return cached;
+            int sw = src.width, sh = src.height;
+            if (sw <= 4 || sh <= 4) return src;
+
+            const float targetAspect = 150f / 162f;
+            float srcAspect = sw / (float)sh;
+            if (Mathf.Abs(srcAspect - targetAspect) <= 0.03f) return src;
+
+            int cw, ch, ox, oy;
+            if (srcAspect > targetAspect)
+            {
+                // Wider than 150:162 -> full height, horizontal center
+                ch = sh;
+                cw = Mathf.Clamp(Mathf.RoundToInt(sh * targetAspect), 1, sw);
+                ox = (sw - cw) / 2;
+                oy = 0;
+            }
+            else
+            {
+                // Taller than 150:162 -> full width, anchor to TOP (Unity GetPixels32 y=0 is bottom, so top = sh - ch)
+                cw = sw;
+                ch = Mathf.Clamp(Mathf.RoundToInt(sw / targetAspect), 1, sh);
+                ox = 0;
+                oy = sh - ch;
+            }
+
+            try
+            {
+                var srcPx = src.GetPixels32();
+                if (srcPx == null || srcPx.Length < sw * sh) return src;
+                var dstPx = new Color32[cw * ch];
+                for (int y = 0; y < ch; y++)
+                {
+                    int sRow = (oy + y) * sw + ox;
+                    int dRow = y * cw;
+                    for (int x = 0; x < cw; x++) dstPx[dRow + x] = srcPx[sRow + x];
+                }
+                var cropped = new Texture2D(cw, ch, TextureFormat.RGBA32, false);
+                cropped.wrapMode = TextureWrapMode.Clamp;
+                cropped.filterMode = FilterMode.Bilinear;
+                cropped.SetPixels32(dstPx);
+                cropped.Apply(false, false);
+                _scorerOwnedTextures.Add(cropped);
+                _scorerTopCoverFaces[id] = cropped;
+                return cropped;
+            }
+            catch (Exception)
+            {
+                return src;
+            }
+        }
+
+        // Main-thread only: ensures club fill behind large white initials has >= 4.5:1 contrast with #FFFFFF
+        private static Color ResolveScorerPortraitClubFill(Color raw)
+        {
+            Color c = new Color(raw.r, raw.g, raw.b, 1f);
+            float lum = RelLum(c);
+            if (lum < 0.015f) return new Color(0.16f, 0.17f, 0.20f, 1f);
+            for (int k = 0; k < 16 && RelLum(c) > 0.175f; k++)
+                c = new Color(c.r * 0.88f, c.g * 0.88f, c.b * 0.88f, 1f);
+            return c;
+        }
+
 
         private string _scorerMinCache, _scorerScHomeCache, _scorerScHsCache, _scorerScAsCache, _scorerScAwayCache;
         private string _scorerKindCache, _scorerStreakCache, _scorerTodayCache, _scorerFormCapCache, _scorerVsOppCache;
@@ -655,6 +724,7 @@ namespace SeasonReview
             _scorerFaces[item.Name] = tex; _scorerAliasKeys.Remove(item.Name);
             AddScorerAliasFace(ShortPerson(item.Name), tex);
             AddScorerAliasFace(LastPersonToken(item.Name), tex);
+            try { GetOrMakeScorerTopCover(tex); } catch (Exception) { }   // crop-prebake-v1: crop when the face arrives (preload), not at the goal
 
             if (_scorerPreviewMode && _scorerShowing && _scorerBoundFace == null && _scorerPhoto != null && TryLookupCachedScorerFace(_scorerActiveFaceKey, _scorerActiveName, out var activeTex))
                 ApplyScorerFace(activeTex);
@@ -665,7 +735,11 @@ namespace SeasonReview
             bool full = _fjView?.Full == true;
             var face = full ? _fjView.Face : _scorerPhoto;
             _scorerBoundFace = tex;
-            if (tex != null) SetPicture(face, tex);
+            if (tex != null)
+            {
+                var fitTex = full ? GetOrMakeScorerTopCover(tex) : tex;
+                SetPicture(face, fitTex);
+            }
             SetScorerDisplay(face, tex != null);
             SetScorerDisplay(full ? _fjView.Initials : _scorerSilhouette, tex == null);
         }
@@ -715,9 +789,10 @@ namespace SeasonReview
         private void ApplyScorerInitialRingColor(InFmLook look, Color edge)
         {
             if (_scorerSilhouette == null) return;
-            Color fill = Color.Lerp(look.CloseBg, new Color(edge.r, edge.g, edge.b, 1f), 0.24f); fill.a = 0.96f;
+            Color fill = ResolveScorerPortraitClubFill(edge);
+            if (_scorerPhotoBox != null) _scorerPhotoBox.style.backgroundColor = new StyleColor(fill);
             _scorerSilhouette.style.backgroundColor = new StyleColor(fill);
-            _scorerSilhouette.style.borderTopColor = _scorerSilhouette.style.borderRightColor = _scorerSilhouette.style.borderBottomColor = _scorerSilhouette.style.borderLeftColor = new StyleColor(edge);
+            _scorerSilhouette.style.borderTopWidth = _scorerSilhouette.style.borderRightWidth = _scorerSilhouette.style.borderBottomWidth = _scorerSilhouette.style.borderLeftWidth = new StyleFloat(0f);
         }
 
         private static string ScorerInitials(string raw)
@@ -1344,7 +1419,7 @@ namespace SeasonReview
             _scorerFormCap.style.flexShrink = new StyleFloat(0f);
             _scorerFormGroup.Add(_scorerFormCap);
 
-            float fDotSz = is720 ? Mathf.Max(PpPx(13.5f), minFs + 1.5f) : PpPx(13.5f);
+            float fDotSz = is720 ? Mathf.Max(PpPx(15f), minFs + 3f) : PpPx(15f);
             for (int i = 0; i < ScorerFormMax; i++)
             {
                 var fd = _scorerFormDots[i] = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1354,7 +1429,7 @@ namespace SeasonReview
                 Try(() => fd.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
                 fd.style.flexShrink = new StyleFloat(0f);
                 Round(fd, fDotSz * 0.5f);
-                var fl = _scorerFormDotLbls[i] = GoalLabel("", PpFs(9.5f, is720, minFs - 1f), look.Text, bold: true);
+                var fl = _scorerFormDotLbls[i] = GoalLabel("", PpFs(11.5f, is720, minFs), look.Text, bold: true);
                 Try(() => fl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 fl.style.display = DisplayStyle.None;
                 fd.Add(fl);
@@ -1623,35 +1698,38 @@ namespace SeasonReview
             float tagHeight = Mathf.Max(23f, v.FontFloor * 1.28f / k);
             var body = Box(main, 898, 162, row: true);
             var photo = v.Portrait = Box(body, 150, 162, 0x7a1f2b);
+            photo.style.borderLeftWidth = 6f * k;
             if (_clip) photo.style.overflow = _hidden;
-            v.Shade = FjShade();
-            if (v.Shade != null) SetPicture(photo, v.Shade);
-            v.Watermark = Txt(photo, "", 96, 0xffffff, w: 180, h: 116);
-            At(v.Watermark, -6, -38); v.Watermark.style.opacity = 0f;
-            v.Initials = Txt(photo, "", 54, w: 150, h: 162);
+            v.Shade = null;
+            v.Watermark = Txt(photo, "", 12, 0xffffff, w: 0, h: 0);
+            SetScorerDisplay(v.Watermark, false);
+            v.Initials = Txt(photo, "", 56, 0xffffff, w: 144, h: 162);
             At(v.Initials, 0, 0); Centre(v.Initials);
-            v.Face = Box(photo, 150, 162); At(v.Face, 0, 0);
+            v.Face = Box(photo, 144, 162); At(v.Face, 0, 0);
             if (_clip) v.Face.style.overflow = _hidden;
-            var badge = Box(photo, 28, 28, 0x121212); At(badge, 114, 126); Round(badge, 14 * k);
-            v.CrestLetter = Txt(badge, "", 13, 0xf2b134, w: 28, h: 28); Centre(v.CrestLetter);
-            v.Crest = Box(badge, 22, 22); At(v.Crest, 3, 3);
+            var badge = Box(photo, 26, 26, 0x121212); At(badge, 112, 128); Round(badge, 13 * k);
+            v.CrestLetter = Txt(badge, "", 13, 0xf2b134, w: 26, h: 26); Centre(v.CrestLetter);
+            v.Crest = Box(badge, 20, 20); At(v.Crest, 3, 3);
             yield return ("scorer", "FjPortrait");
 
             var mid = Box(body, 448, 162);
             mid.style.borderRightWidth = 2 * k; mid.style.borderRightColor = new StyleColor(FjRgb(0x1f1f1f));
             PadX(mid, 14); mid.style.paddingTop = 10 * k;
             var names = Box(mid, 418, 38, row: true);
+            names.style.alignItems = Align.FlexEnd;
             var pick = Txt(names, "★ 내가 찍은 선수", 13, 0xf2b134, h: tagHeight + 2); v.Pick = pick;
-            pick.style.backgroundColor = new StyleColor(FjRgb(0x2a1d00)); Frame(pick, 0xf2b134, 5); PadX(pick, 7);
-            pick.style.marginRight = 9 * k; pick.style.flexShrink = 1f;
-            v.First = Txt(names, "", 15, 0xb4b4b4, false); v.First.style.maxWidth = 120 * k;
-            v.First.style.marginRight = 9 * k; v.First.style.marginTop = 8 * k; v.First.style.flexShrink = 1f;
+            pick.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            pick.style.backgroundColor = new StyleColor(FjRgb(0x2a1d00)); Frame(pick, 0xf2b134, 4); PadX(pick, 7);
+            pick.style.marginRight = 8 * k; pick.style.marginBottom = 3 * k; pick.style.flexShrink = 1f;
+            v.First = Txt(names, "", 15, 0xb4b4b4, true); v.First.style.maxWidth = 120 * k;
+            v.First.style.marginRight = 7 * k; v.First.style.marginBottom = 4 * k; v.First.style.flexShrink = 1f;
             v.Last = Txt(names, "", 32); v.Last.style.flexShrink = 1f; v.Last.style.minWidth = 64 * k;
             for (int i = 0; i < v.Tags.Length; i++)
             {
                 var t = v.Tags[i] = Txt(names, "", 13, h: tagHeight);
-                t.style.marginLeft = 9 * k; t.style.marginTop = 8 * k; t.style.flexShrink = 1f;
-                PadX(t, 8); Round(t, 5 * k);
+                t.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                t.style.marginLeft = 7 * k; t.style.marginBottom = 3.5f * k; t.style.flexShrink = 1f;
+                Frame(t, 0x2b4c7e, 4); PadX(t, 8);
             }
             var tiles = v.Tiles = Box(mid, 418, 88, row: true);
             tiles.style.marginTop = 9 * k;
@@ -1688,8 +1766,9 @@ namespace SeasonReview
             Txt(ast, "도움", 12.5f, 0x8a8a8a);
             v.AstName = Txt(ast, "", 18); v.AstName.style.marginLeft = 10 * k; v.AstName.style.maxWidth = 316 * k;
             v.AstToday = Txt(ast, "", 13, 0x7ee2a8, h: tagHeight + 2);
-            Frame(v.AstToday, 0x2a6b4a, 5); PadX(v.AstToday, 8);
-            v.AstToday.style.marginLeft = 10 * k; v.AstToday.style.backgroundColor = new StyleColor(FjRgb(0x2e2e2e));
+            v.AstToday.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            Frame(v.AstToday, 0x2a6b4a, 4); PadX(v.AstToday, 8);
+            v.AstToday.style.marginLeft = 10 * k; v.AstToday.style.backgroundColor = new StyleColor(FjRgb(0x132a1f));
             v.AstLine = Txt(ast, "", 14.5f, bold: false); Stretch(v.AstLine); Right(v.AstLine);
             v.AstLine.style.marginLeft = 10 * k; v.AstLine.enableRichText = true;
             yield return ("scorer", "FjAssist");
@@ -1766,7 +1845,9 @@ namespace SeasonReview
             bool away = s.Side == "a";
             string minute = (s.Min ?? "").Trim().TrimEnd('\'', '′').TrimEnd();
             if (minute.Length != 0) minute += "′";
-            v.Tab.style.borderLeftColor = v.Portrait.style.backgroundColor = edge;
+            Color clubFill = ResolveScorerPortraitClubFill(FjRgb(colour));
+            v.Tab.style.borderLeftColor = v.Portrait.style.borderLeftColor = edge;
+            v.Portrait.style.backgroundColor = new StyleColor(clubFill);
             v.Comp.text = s.Comp ?? "경기";
             v.Minute.text = minute; SetScorerDisplay(v.Minute, minute.Length > 0);
             v.Home.text = s.Home ?? ""; v.Away.text = s.Away ?? "";
@@ -1777,7 +1858,7 @@ namespace SeasonReview
             v.As.style.color = away ? new StyleColor(FjRgb(0xff6b6b)) : ink;
             v.First.text = w.First ?? ""; SetScorerDisplay(v.First, !string.IsNullOrEmpty(w.First));
             v.Last.text = w.Last ?? ""; SetScorerDisplay(v.Pick, w.Pick);
-            v.Watermark.text = card.Wm.HasValue ? FjNum(card.Wm.Value) : "";
+            v.Watermark.text = ""; SetScorerDisplay(v.Watermark, false);
             v.Initials.text = ScorerInitials(_scorerActiveFaceKey ?? _scorerActiveName);
             v.CrestLetter.text = PpCrestLetter((away ? s.Away : s.Home) ?? "");
             BindScorerCrest();
@@ -1788,7 +1869,8 @@ namespace SeasonReview
                 var tag = v.Tags[i]; SetScorerDisplay(tag, !string.IsNullOrEmpty(item?.T));
                 if (item == null) continue;
                 tag.text = item.T ?? "";
-                tag.style.backgroundColor = item.B ? new StyleColor(FjRgb(0x1c1c1c)) : gold;
+                tag.style.backgroundColor = item.B ? new StyleColor(FjRgb(0x17263b)) : gold;
+                FjFrameInk(tag, item.B ? FjRgb(0x2b4c7e) : FjRgb(0xf2b134));
                 tag.style.color = new StyleColor(FjRgb(item.B ? 0x9cc8ff : 0x1a1300));
             }
 
@@ -1994,6 +2076,7 @@ namespace SeasonReview
         private void ClearScorerFaces()
         {
             _scorerBoundFace = _scorerCrest = null;
+            _scorerTopCoverFaces.Clear();
             _scorerFaces.Clear();
             _scorerFaceAmbig.Clear();
             _scorerAliasKeys.Clear();

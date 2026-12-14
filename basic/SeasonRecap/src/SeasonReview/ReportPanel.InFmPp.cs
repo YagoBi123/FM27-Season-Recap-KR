@@ -88,11 +88,23 @@ namespace SeasonReview
         // ppmix-v1: converts mock CSS px (1080p .B or 720p .k7 .B) to exact Unity panel units
         private static float PpMixUnit(float px, bool is720) => is720 ? (px / PpPanelScale()) : PpPx(px);
 
+        // pp-tabular-v1: wraps digits and '-'/'–' in fixed-advance <mspace> cells so numeric columns never jitter as values change
+        private static string PpTabDigits(string raw, string emWidth = "0.62em")
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            return "<mspace=" + emWidth + ">" + raw + "</mspace>";
+        }
+
         // ppmix-v1: user-orderable column slots (Name is always present; Card/Injury attaches right after Name)
         private void PpGaNum(Label l, int v, Color on)
         {
             if (l == null) return;
-            try { l.text = v > 0 ? ScoreText(v) : "-"; l.style.color = new StyleColor(v > 0 ? on : new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.55f)); } catch (Exception) { }
+            try
+            {
+                l.text = PpTabDigits(v > 0 ? ScoreText(v) : "–");
+                l.style.color = new StyleColor(v > 0 ? on : new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f));
+            }
+            catch (Exception) { }
         }
         private enum PpColKind : byte { Pos = 0, Name = 1, Ga = 2, Cond = 3, Rt = 4, Body = 5 }
         private readonly PpColKind[] _ppColLayout = new PpColKind[6];
@@ -546,7 +558,7 @@ namespace SeasonReview
             }
             var mvp = _ppBuf[mvpIdx];
             SetPpText(_ppMvpNameLbl, ref _ppMvpNameCache, PpName(mvp.Name));
-            string mvpRtTxt = mvp.Rating > 0f ? mvp.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–";
+            string mvpRtTxt = PpTabDigits(mvp.Rating > 0f ? mvp.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–", "0.58em");
             SetPpText(_ppMvpRtLbl, ref _ppMvpRtCache, mvpRtTxt);
             byte mvpTone = mvp.Rating > 0f ? (byte)2 : (byte)1;
             if (mvpTone != _ppMvpRtToneCache && _ppMvpRtLbl != null)
@@ -700,11 +712,11 @@ namespace SeasonReview
                     }
                 }
 
-                // ppmix-v1: (rh - 1) pp-ring-num-v1 fitness ring + 8.8 px (720p 9 px) centered number
+                // ppmix-v1: (rh - 1) pp-ring-num-v1 fitness ring + tabular fixed-width number
                 if (_ppColCond)
                 {
                     ApplyPpFitnessRing(_ppCondRing[r], ref _ppRingKey[r], p.Cond);
-                    SetPpText(_ppCond[r], ref _ppCondCache[r], p.Cond > 0 ? ScoreText(Math.Min(100, p.Cond)) : "–");
+                    SetPpText(_ppCond[r], ref _ppCondCache[r], PpTabDigits(p.Cond > 0 ? ScoreText(Math.Min(100, p.Cond)) : "–", "0.56em"));
                     bool lowBlink = warnOn && p.Cond > 0 && p.Cond < 55 && !p.SubbedOff;
                     byte cTone = lowBlink ? (byte)(_ppBlink ? 3 : 2) : (byte)1;
                     if (cTone != _ppCondTier[r])
@@ -714,10 +726,10 @@ namespace SeasonReview
                     }
                 }
 
-                // ppmix-v1: 34x(rh-5) FM-synced rating chip (updates bg/fg in place without rebuilding row)
+                // ppmix-v1: 36x(rh-5) FM-synced rating chip (tabular right-aligned, updates bg/fg in place)
                 if (_ppColRt)
                 {
-                    SetPpText(_ppRating[r], ref _ppRatingCache[r], p.Rating > 0f ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–");
+                    SetPpText(_ppRating[r], ref _ppRatingCache[r], PpTabDigits(p.Rating > 0f ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–", "0.58em"));
                     if (rtBgPack != _ppRatingBgCache[r])
                     {
                         _ppRatingBgCache[r] = rtBgPack;
@@ -778,13 +790,13 @@ namespace SeasonReview
             float tk = InFmTextK();
             float minFs = 11.5f / PpPanelScale();
 
-            // ppmix-v1: exact mock CSS variables (1080p: f=13, s=10, rh=25, w=262 | 720p .k7: f=11.5, s=11.5, rh=21, w=244)
-            float fPx = is720 ? 11.5f : 13f;
-            float sPx = is720 ? 11.5f : 10f;
-            float rhPx = is720 ? 21f : 25f;
-            float fsF = PpMixUnit(fPx, is720);
-            float fsS = PpMixUnit(sPx, is720);
-            float fsSmall = PpMixUnit(Mathf.Max(9f, sPx * 0.9f), is720);
+            // ppmix-v1: exact mock CSS variables with strict 11.5 px floor @ 720p
+            float fPx = is720 ? 12f : 13f;
+            float sPx = is720 ? 11.5f : 11f;
+            float rhPx = is720 ? 22f : 25f;
+            float fsF = Mathf.Max(PpMixUnit(fPx, is720), is720 ? minFs : 0f);
+            float fsS = Mathf.Max(PpMixUnit(sPx, is720), is720 ? minFs : 0f);
+            float fsSmall = Mathf.Max(PpMixUnit(is720 ? 11.5f : 11f, is720), is720 ? minFs : 0f);
             float rowH = PpMixUnit(rhPx, is720);
             yield return ("pp", "CreateDocument");
 
@@ -930,7 +942,9 @@ namespace SeasonReview
             mvpTextCol.Add(_ppMvpTagLbl);
             mvpTextCol.Add(_ppMvpNameLbl);
 
-            _ppMvpRtLbl = GoalLabel("–", PpMixUnit(fPx + 8f, is720), PpGreen, bold: true);
+            _ppMvpRtLbl = GoalLabel(PpTabDigits("–", "0.58em"), PpMixUnit(fPx + 8f, is720), PpGreen, bold: true);
+            _ppMvpRtLbl.enableRichText = true;
+            _ppMvpRtLbl.style.width = new StyleLength(PpMixUnit(48f, is720));
             _ppMvpRtLbl.style.marginLeft = new StyleLength(PpMixUnit(6f, is720));
             _ppMvpRtLbl.style.flexShrink = new StyleFloat(0f);
             Try(() => _ppMvpRtLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
@@ -941,15 +955,17 @@ namespace SeasonReview
             _ppBodyWrap.Add(_ppMvpRow);
             yield return ("pp", "BuildMvp");
 
-            // ppmix-v1: 3. Column title row (.bcol) dynamically matching _ppColLayout order & exact column widths
+            // ppmix-v1: 3. Column title row (.bcol) dynamically matching _ppColLayout order & exact tabular column widths
             float posW = PpMixUnit(34f, is720);
             float condCellW = PpMixUnit(44f, is720);
-            float ringSz = PpMixUnit(rhPx - 1f, is720);
-            float ringNumFs = PpMixUnit(is720 ? 9f : 8.8f, is720);
-            float rtW = PpMixUnit(34f, is720);
-            float rtH = PpMixUnit(rhPx - 5f, is720);
+            float ringSz = PpMixUnit(rhPx - 0.5f, is720);
+            float ringNumFs = Mathf.Max(PpMixUnit(is720 ? 11.5f : 10.5f, is720), is720 ? minFs : 0f);
+            float rtW = PpMixUnit(36f, is720);
+            float rtH = PpMixUnit(rhPx - 4f, is720);
             float rtGap = PpMixUnit(4f, is720);
-            float gaFixedW = PpMixUnit(44f, is720);
+            float gaFixedW = PpMixUnit(48f, is720);
+            float gaColPadR = PpMixUnit(3f, is720);
+            float rtPadR = PpMixUnit(4.5f, is720);
             float gaMinW = PpMixUnit(18f, is720);
             float bodyCellW = PpMixUnit(28f, is720);
 
@@ -996,12 +1012,13 @@ namespace SeasonReview
                     hg.style.width = new StyleLength(gaFixedW);
                     hg.style.marginRight = new StyleLength(rtGap);
                     hg.style.flexShrink = new StyleFloat(0f);
-                    foreach (var w in new[] { "골", "도움" })
+                    for (int gi = 0; gi < 2; gi++)
                     {
-                        var hl = GoalLabel(w, fsSmall, PpPosCol, bold: true);
-                        hl.style.width = new StyleLength(gaFixedW / 2f);
+                        var hl = GoalLabel(gi == 0 ? "골" : "도움", fsSmall, PpPosCol, bold: true);
+                        hl.style.width = new StyleLength(gaFixedW * 0.5f);
+                        hl.style.paddingRight = new StyleLength(gi == 0 ? gaColPadR : 0f);
                         hl.style.flexShrink = new StyleFloat(0f);
-                        Try(() => hl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                        Try(() => hl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                         hg.Add(hl);
                     }
                     _ppColHdrRow.Add(hg);
@@ -1018,18 +1035,20 @@ namespace SeasonReview
                 {
                     var hc = GoalLabel("체력", fsSmall, PpPosCol, bold: true);
                     hc.style.width = new StyleLength(condCellW);
+                    hc.style.paddingRight = new StyleLength(PpMixUnit(8f, is720));
                     hc.style.flexShrink = new StyleFloat(0f);
-                    Try(() => hc.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                    Try(() => hc.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                     _ppColHdrRow.Add(hc);
                 }
                 else if (kind == PpColKind.Rt)
                 {
                     var hr = GoalLabel("평점", fsSmall, PpPosCol, bold: true);
                     hr.style.width = new StyleLength(rtW);
+                    hr.style.paddingRight = new StyleLength(rtPadR);
                     if (cIdx > 0) hr.style.marginLeft = new StyleLength(rtGap);
                     else hr.style.marginRight = new StyleLength(rtGap);
                     hr.style.flexShrink = new StyleFloat(0f);
-                    Try(() => hr.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                    Try(() => hr.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                     _ppColHdrRow.Add(hr);
                 }
             }
@@ -1133,13 +1152,15 @@ namespace SeasonReview
                 _ppAstLbl[r] = GoalLabel("", gaAstFs, PpAmber, bold: true);
                 aWrap.Add(_ppAstLbl[r]);
 
-                // ga-num-v1: two fixed number cells replace the ball / 'A' pill (kept built for the cache code, not shown)
+                // ga-num-v1: two fixed tabular right-aligned number cells
                 for (int k = 0; k < 2; k++)
                 {
-                    var nl = GoalLabel("-", gaAstFs, PpPosCol, bold: true);
-                    nl.style.width = new StyleLength(gaFixedW / 2f);
+                    var nl = GoalLabel(PpTabDigits("–"), gaAstFs, new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f), bold: true);
+                    nl.enableRichText = true;
+                    nl.style.width = new StyleLength(gaFixedW * 0.5f);
+                    nl.style.paddingRight = new StyleLength(k == 0 ? gaColPadR : PpMixUnit(1.5f, is720));
                     nl.style.flexShrink = new StyleFloat(0f);
-                    Try(() => nl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                    Try(() => nl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                     if (k == 0) _ppGNum[r] = nl; else _ppANum[r] = nl;
                     gaCell.Add(nl);
                 }
@@ -1154,42 +1175,48 @@ namespace SeasonReview
                 _ppBodyBad[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 bodyCell.Add(_ppBodyBad[r]);
 
-                // .bc cell (44 px wide, centered rh-1 fitness ring + centered 8.8/9 px white number)
+                // .bc cell (44 px wide, right-anchored ring column with tabular <mspace> digits inside the ring)
                 var condCell = _ppCondCell[r] = new VisualElement { pickingMode = PickingMode.Ignore };
                 condCell.style.width = new StyleLength(condCellW);
                 condCell.style.height = new StyleLength(rowH);
+                condCell.style.paddingRight = new StyleLength(PpMixUnit(6f, is720));
                 condCell.style.position = new StyleEnum<Position>(Position.Relative);
                 condCell.style.flexShrink = new StyleFloat(0f);
+                condCell.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 condCell.style.alignItems = new StyleEnum<Align>(Align.Center);
-                Try(() => condCell.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+                Try(() => condCell.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
 
                 var cRing = _ppCondRing[r] = MakePpRingElement(ringSz);
                 cRing.style.position = new StyleEnum<Position>(Position.Relative);
                 cRing.style.alignItems = new StyleEnum<Align>(Align.Center);
                 Try(() => cRing.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
 
-                _ppCond[r] = GoalLabel("–", ringNumFs, PpFitNumCol, bold: true);
+                _ppCond[r] = GoalLabel(PpTabDigits("–", "0.56em"), ringNumFs, PpFitNumCol, bold: true);
+                _ppCond[r].enableRichText = true;
                 _ppCond[r].style.position = new StyleEnum<Position>(Position.Absolute);
-                _ppCond[r].style.left = _ppCond[r].style.right = _ppCond[r].style.top = _ppCond[r].style.bottom = new StyleLength(0f);
-                Try(() => _ppCond[r].style.letterSpacing = new StyleLength(new Length(PpMixUnit(-0.4f, is720), LengthUnit.Pixel)));
-                Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                _ppCond[r].style.left = _ppCond[r].style.top = _ppCond[r].style.bottom = new StyleLength(0f);
+                _ppCond[r].style.right = new StyleLength(PpMixUnit(3.5f, is720));
+                Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                 Try(() => _ppCond[r].style.overflow = new StyleEnum<Overflow>(Overflow.Visible));
                 Try(() => _ppCond[r].style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip));
                 cRing.Add(_ppCond[r]);
                 condCell.Add(cRing);
 
-                // .brt cell (34 x (rh-5), radius 3, FM rating colour chip)
+                // .brt cell (36 x (rh-4), radius 3, FM rating colour chip, tabular right-aligned)
                 var rtWrap = _ppRatingWrap[r] = new VisualElement { pickingMode = PickingMode.Ignore };
                 rtWrap.style.width = new StyleLength(rtW);
                 rtWrap.style.height = new StyleLength(rtH);
                 rtWrap.style.flexShrink = new StyleFloat(0f);
                 rtWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 rtWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
-                Try(() => rtWrap.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+                Try(() => rtWrap.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
                 Round(rtWrap, PpMixUnit(3f, is720));
 
-                _ppRating[r] = GoalLabel("–", fsF, Color.white, bold: true);
-                Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                _ppRating[r] = GoalLabel(PpTabDigits("–", "0.58em"), fsF, Color.white, bold: true);
+                _ppRating[r].enableRichText = true;
+                _ppRating[r].style.width = new StyleLength(rtW);
+                _ppRating[r].style.paddingRight = new StyleLength(rtPadR);
+                Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                 rtWrap.Add(_ppRating[r]);
 
                 // ppmix-v1: attach cells in user-selected _ppColLayout order

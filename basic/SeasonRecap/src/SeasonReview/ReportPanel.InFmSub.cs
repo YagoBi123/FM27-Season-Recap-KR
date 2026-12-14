@@ -10,7 +10,6 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        // ppac merge: the sub card still uses the pp board's old colour tiers (Gemini 53 removed them from InFmPp.cs)
         private static byte RatingColorTier(float r) =>
             r <= 0f ? (byte)0 : r >= 7.5f ? (byte)4 : r >= 6.8f ? (byte)3 : r >= 6.3f ? (byte)2 : (byte)1;
         private static Color RatingPillBg(byte tier) =>
@@ -18,11 +17,10 @@ namespace SeasonReview
             : tier == 2 ? new Color(0.55f, 0.50f, 0.16f, 1f) : tier == 1 ? new Color(0.80f, 0.22f, 0.20f, 1f) : new Color(0f, 0f, 0f, 0f);
         private static byte CondColorTier(int c) =>
             c <= 0 ? (byte)0 : c >= 85 ? (byte)4 : c >= 70 ? (byte)3 : c >= 55 ? (byte)2 : (byte)1;
-        private static readonly Color PpLime = new Color(0.651f, 0.824f, 0.353f, 1f);   // merge: ppunify dropped it from InFmPp
+        private static readonly Color PpLime = new Color(0.651f, 0.824f, 0.353f, 1f);
         private static Color ColorForCondTier(byte tier, InFmLook look) =>
             tier == 4 ? PpGreen : tier == 3 ? PpLime : tier == 2 ? PpYellow : tier == 1 ? PpOrangeRed : look.Dim;
 
-        // The match feed can update one player before the other. Keep observed edges, not live Man references as history.
         private sealed class SubSide
         {
             private readonly HashSet<string> _entered = new(), _left = new();
@@ -171,7 +169,6 @@ namespace SeasonReview
                 for (int i = 0; i < _subQueue.Count; ++i)
                 {
                     var q = _subQueue[i]; if (!q.Due(d)) continue;
-                    // Multiple changes in one minute share the same single 480 × 64 tree.
                     var pair = q.Pairs[0];
                     q.Pairs.RemoveAt(0);
                     if (q.Pairs.Count == 0) _subQueue.RemoveAt(i);
@@ -228,7 +225,7 @@ namespace SeasonReview
                         _subSteps = BuildSubSteps().GetEnumerator();
                     }
                     BuildSlice(ref _subSteps, "subcard", nameof(BuildSubQueued), ref _subCreateMs);
-                    return; // Bind after the last construction slice, in a separate turn.
+                    return;
                 }
                 BindSub(d, _subActive);
             }
@@ -249,20 +246,26 @@ namespace SeasonReview
             holder.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
             var box = _subBox = MakeFtRow();
             box.style.display = DisplayStyle.None;
+            box.style.width = new StyleLength(480f * u);
+            box.style.height = new StyleLength(64f * u);
             box.style.alignItems = new StyleEnum<Align>(Align.Stretch);
-            box.style.backgroundColor = new StyleColor(new Color(14f/255, 15f/255, 19f/255, .92f));
+            box.style.backgroundColor = new StyleColor(new Color(18f / 255f, 20f / 255f, 24f / 255f, .95f));
+            box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(u);
+            box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(new Color(1f, 1f, 1f, .10f));
             box.style.borderLeftWidth = new StyleFloat(4f * u);
-            Round(box, 6f * u);
+            Round(box, 4f * u);
             if (_clip) box.style.overflow = _hidden;
             holder.Add(box); root.Add(holder);
+
             var tab = _subTab = MakeFtCol();
             tab.style.width = new StyleLength(84f * u);
             tab.style.flexShrink = new StyleFloat(0f);
             tab.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            tab.style.paddingLeft = new StyleLength(8f * u); tab.style.paddingRight = new StyleLength(4f * u);
+            tab.style.paddingLeft = new StyleLength((floor > 14f * u ? 6f : 10f) * u);
+            tab.style.paddingRight = new StyleLength((floor > 14f * u ? 4f : 8f) * u);
             tab.Add(_subClub = GoalLabel("", Fs(11.5f), Color.white, true));
             tab.Add(_subTitle = GoalLabel("", Fs(13.5f), Color.white, true));
-            _subTitle.style.marginTop = new StyleLength(u);
+            _subTitle.style.marginTop = new StyleLength(2.5f * u);
             box.Add(tab);
             yield return ("subcard", "ClubTab");
 
@@ -270,33 +273,45 @@ namespace SeasonReview
             mid.style.width = new StyleLength(274f * u);
             mid.style.flexShrink = new StyleFloat(0f);
             mid.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            Pad(mid, 10f * u, 0f);
-            var off = MakeFtRow(); var entry = MakeFtRow();
-            entry.style.marginTop = new StyleLength(3f * u);
-            off.Add(GoalLabel("▼ ", Fs(12f), new Color(1f, 128f/255, 138f/255, 1f), true));
-            off.Add(_subOutName = GoalLabel("", Fs(12f), new Color(168f/255, 174f/255, 184f/255, 1f), true));
+            Pad(mid, 12f * u, 0f);
+
+            var off = MakeFtRow();
+            off.style.alignItems = new StyleEnum<Align>(Align.Center);
+            var outArrow = GoalLabel("▼", Fs(11.5f), new Color(1f, 118f / 255f, 128f / 255f, 1f), true);
+            outArrow.style.marginRight = new StyleLength(5f * u);
+            outArrow.style.flexShrink = new StyleFloat(0f);
+            off.Add(outArrow);
+            off.Add(_subOutName = GoalLabel("", Fs(12.5f), new Color(176f / 255f, 182f / 255f, 192f / 255f, 1f), true));
             _subOutName.style.flexShrink = new StyleFloat(1f); _subOutName.style.minWidth = new StyleLength(0f);
-            entry.Add(GoalLabel("▲ ", Fs(16f), new Color(111f/255, 220f/255, 147f/255, 1f), true));
-            entry.Add(_subInName = GoalLabel("", Fs(16f), new Color(240f/255, 242f/255, 245f/255, 1f), true));
+
+            var entry = MakeFtRow();
+            entry.style.alignItems = new StyleEnum<Align>(Align.Center);
+            entry.style.marginTop = new StyleLength(3.5f * u);
+            var inArrow = GoalLabel("▲", Fs(14f), new Color(95f / 255f, 224f / 255f, 143f / 255f, 1f), true);
+            inArrow.style.marginRight = new StyleLength(5.5f * u);
+            inArrow.style.flexShrink = new StyleFloat(0f);
+            entry.Add(inArrow);
+            entry.Add(_subInName = GoalLabel("", Fs(16.5f), new Color(242f / 255f, 244f / 255f, 247f / 255f, 1f), true));
             _subInName.style.flexShrink = new StyleFloat(1f); _subInName.style.minWidth = new StyleLength(0f);
-            entry.Add(_subPos = GoalLabel("", Fs(14f), new Color(242f/255, 177f/255, 52f/255, 1f), true));
-            _subPos.style.maxWidth = new StyleLength(82f * u);
+            entry.Add(_subPos = GoalLabel("", Fs(13.5f), new Color(242f / 255f, 177f / 255f, 52f / 255f, 1f), true));
+            _subPos.style.marginLeft = new StyleLength(6f * u);
+            _subPos.style.maxWidth = new StyleLength(84f * u);
             _subPos.style.flexShrink = new StyleFloat(0f);
             mid.Add(off); mid.Add(entry); box.Add(mid);
             yield return ("subcard", "PlayerRows");
 
-            var slot = MakeFtRow(); slot.style.width = new StyleLength(118f * u);
+            var slot = MakeFtRow(); slot.style.width = new StyleLength(117f * u);
+            slot.style.flexShrink = new StyleFloat(0f);
             slot.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             slot.style.alignItems = new StyleEnum<Align>(Align.Center);
             slot.style.borderLeftWidth = new StyleFloat(u);
-            slot.style.borderLeftColor = new StyleColor(new Color(1f, 1f, 1f, .11f));
-            slot.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .04f));
-            BuildFtFace(look, 52f * u, out _subRing, out _subFace, out _subInit);
-            _subInit.style.fontSize = new StyleLength(Fs(16f));
+            slot.style.borderLeftColor = new StyleColor(new Color(1f, 1f, 1f, .10f));
+            slot.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .035f));
+            BuildFtFace(look, 48f * u, out _subRing, out _subFace, out _subInit);
+            _subInit.style.fontSize = new StyleLength(Fs(15f));
             slot.Add(_subRing); box.Add(slot);
             yield return ("subcard", "Face");
 
-            // Keep the full layout, including the image slot, independent of button visibility.
             var head = MakeFtRow(); head.style.position = Position.Absolute;
             head.style.left = head.style.top = head.style.right = new StyleLength(0f);
             head.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd);
@@ -316,24 +331,23 @@ namespace SeasonReview
             var tab = EnsureContrast(Color.Lerp(edge, Color.black, .25f), Color.white, 4.5f, true);
             _subBox.style.borderLeftColor = new StyleColor(edge);
             _subTab.style.backgroundColor = new StyleColor(tab);
-            _subClub.style.color = new StyleColor(EnsureContrast(Color.Lerp(tab, Color.white, .76f), tab, 4.5f, false));
+            _subClub.style.color = new StyleColor(EnsureContrast(Color.Lerp(tab, Color.white, .80f), tab, 4.5f, false));
             _subClub.text = NoEmoji(ShortClub(q.Home ? d.home : d.away));
             _subTitle.text = (_subFontFloor > 14f * _subUnit ? "교체·" : "교체 · ") + FormatMinute(ScoreText(q.Minute));
             string off = FtName(outgoing.name);
-            if (outgoing.rating is double r && r > 0 && double.IsFinite(r)) off += "  ·  " + r.ToString("0.0", CultureInfo.InvariantCulture);
-            if (outgoing.cond is int c && c >= 0 && c <= 100) off += "  ·  " + ScoreText(c) + "%";
+            if (outgoing.rating is double r && r > 0 && double.IsFinite(r)) off += " · " + r.ToString("0.0", CultureInfo.InvariantCulture);
+            if (outgoing.cond is int c && c >= 0 && c <= 100) off += " · " + ScoreText(c) + "%";
             _subOutName.text = NoEmoji(off);
             _subInName.text = NoEmoji(FtName(incoming.name));
             string pos = PpMatchPos(incoming.x != null && incoming.x.TryGetValue("Position", out var px) && px > 0 ? (int)px : 0)
                 ?? LiveHub.PosByName(incoming.name);
-            _subPos.text = string.IsNullOrWhiteSpace(pos) ? "" : "  ·  " + NoEmoji(pos);
+            _subPos.text = string.IsNullOrWhiteSpace(pos) ? "" : "· " + NoEmoji(pos);
             BindFtFace(_subRing, _subFace, _subInit, incoming.name, edge);
             if (!_scorerFaces.ContainsKey(incoming.name.Trim()) && !_scorerFaces.ContainsKey(ShortPerson(incoming.name)) &&
                 LiveHub.FaceByName(incoming.name) is { } img)
             {
                 try
                 {
-                    // Load the codec on the main thread. Only image bytes and CPU decoding cross to the worker.
                     Plugin.LoadArtworkDecoder();
                     _subImage = img;
                     _subDecode = Task.Run(() => DecodeSubFace(img));
@@ -358,7 +372,6 @@ namespace SeasonReview
 
         private void UploadSubFace()
         {
-            // CloseSub drops the task reference, so a late result cannot replace the next portrait.
             var task = _subDecode;
             if (!_subVisible || task == null || !task.IsCompleted) return;
             var art = _subImage;
@@ -370,7 +383,7 @@ namespace SeasonReview
                 if (_subTexture == null) return;
                 SetPicture(_subFace, _subTexture); SetFtDisplay(_subFace, true); SetFtDisplay(_subInit, false);
             }
-            catch (Exception) { /* Keep initials if a portrait cannot be uploaded. */ }
+            catch (Exception) { }
         }
 
         private void FailSub(Exception e)
@@ -410,3 +423,4 @@ namespace SeasonReview
         }
     }
 }
+

@@ -323,10 +323,6 @@ namespace SeasonReview
         /// Shared 3-second switch reader for <c>yagobi-infm.txt</c> and <c>[Lab]</c> config entries.
         /// Format: <c>1|0 [tc|tr|bl] [goal] [strip] [pp] ...</c>.
         /// </summary>
-        // merge 12-14 (Gemini 2–11): one switch reader for every in-FM piece. Words after '1': places tc|tr|bl, dN (hold s),
-        // set=<id>, and piece names strip|card goal bar info scorer pp push mcard notice sets ht ft. No names = the [Lab] config values.
-        // infm-extras-v1 (jacob 12-14 "ㅇㅇ 넣어봐"): small add-ons ride on their piece and are on with it; '-<word>' in the switch
-        // file turns one off (ppwarn, milestone, htadvice). Brief 24's settings screen will show the same words.
         private bool _subTheirs = true;
         private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
         private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
@@ -346,7 +342,7 @@ namespace SeasonReview
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
-            bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
+            bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
             bool labMaster = false;
             _hitchLab = false;
             try
@@ -360,7 +356,7 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                        if (master) { try { InFmCfg.ReloadFromDisk(); if (InFmCfg.MasterOffNewerThan(File.GetLastWriteTimeUtc(path))) { master = false; if (!_ifMasterOffSaid) Plugin.L.LogInfo("In-FM (lab): settings say 'FM 안에 직접 그리기' off → all pieces off."); } } catch (Exception) { } }   // infm-master-v1
+                        if (master) { try { InFmCfg.ReloadFromDisk(); if (InFmCfg.MasterOffNewerThan(File.GetLastWriteTimeUtc(path))) { master = false; if (!_ifMasterOffSaid) Plugin.L.LogInfo("In-FM (lab): settings say 'FM 안에 직접 그리기' off → all pieces off."); } } catch (Exception) { } }
                         _ifMasterOffSaid = !master && (words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase));
                         labMaster = master;
                         _hitchLab = master && words[0] == "1";
@@ -371,7 +367,7 @@ namespace SeasonReview
                             if (w.Equals("tc", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tc";
                             else if (w.Equals("tr", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tr";
                             else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";
-                            else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) { delay = Math.Max(0, Math.Min(30, dsec)); hasDelay = true; }   // 골 알림 늦추기
+                            else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) { delay = Math.Max(0, Math.Min(30, dsec)); hasDelay = true; }
                             else if (w.StartsWith("set=", StringComparison.OrdinalIgnoreCase) && w.Length > 4) setWord = w.Substring(4);
                             else if (w.StartsWith("part.goal=", StringComparison.OrdinalIgnoreCase) && w.Length > 10) partGoalWord = w.Substring(10);
                             else if (w.StartsWith("part.top=", StringComparison.OrdinalIgnoreCase) && w.Length > 9) partTopWord = w.Substring(9);
@@ -383,7 +379,7 @@ namespace SeasonReview
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         subcardOn = On("subcard", subcardOn);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
-                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", false);   /* lab-shelf-v1 (jacob 12-15 실험실로): only when the user turns 경기 끝 카드 on in 실험실 (default off) */   /* ft-web-only-v1: web FT report replaces the in-FM card (jacob 12-14 22:56) */ capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
+                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", false); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null));
                         monthOn = On("month", monthOn);
                         othergoalOn = On("othergoal", othergoalOn);
@@ -395,20 +391,16 @@ namespace SeasonReview
                         lineupOn = On("lineup", lineupOn);
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
-                        subQ = false && On("subq", false);   // subs-fm-only-v1 (jacob 12-14 21:36 KST "선수교체기능은 넣지말자 · 그런거는 에펨 원래기능"): no 교체 창 / pp '선수 교체' button, whatever the switch says (code kept)
+                        subQ = false && On("subq", false);
                         uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext"); fmBottom = master && named.Contains("hidebottom");
-                        cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
+                        cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
-                        InFmOwnPanels = named.Contains("ownpanels");   // one-panel-v1 fallback
-                        // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
-                        // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
-                        stripOn = master && named.Contains("strip");   // strip-word-v1 (PC b31ea963: with 'bar' gone the old test card came back as a 2nd GOAL card)
+                        InFmOwnPanels = named.Contains("ownpanels");
+                        stripOn = master && named.Contains("strip");
                     }
                 }
             }
-                // infmset-fix-v1 (Fable FIX-1/FIX-2): the settings file only counts while the lab switch file is on ('1 …'), it only
-                // covers 18 pieces and keeps move on. Consume reset requests on the Unity thread only.
                 if (InFmCfg.TakePlaceReset("subcard")) { _mvSub.ForgetPlace(); DropSubView(); }
                 if (InFmCfg.TakePlaceReset("othergoal")) { _mvOther.ForgetPlace(); DestroyOtherView(); }
                 if (InFmCfg.TakePlaceReset("lineup")) { _mvLineup.ForgetPlace(); HideInFmLineup("reset"); }
@@ -420,8 +412,7 @@ namespace SeasonReview
                 {
                     bool jm = true;
                     goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
-                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = false; ftOn = InFmCfg.PieceOn("ft");   /* lab-shelf-v1: 실험실 toggle, default off */   /* ht shelved (jacob 12-14 14:59); ft = redesigned A card (jacob 15:09) */ capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
-                    // infm-infmset2-v1: explicit false overrides txt. Legacy 12-piece files have no such keys.
+                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = false; ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
                     if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");
                     if (HasSwitch("othergoal")) othergoalOn = InFmCfg.PieceOn("othergoal");
@@ -439,7 +430,7 @@ namespace SeasonReview
                     pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
                     setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
                     explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
-                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true)) ^ (InFmCfg.GetStr("pp", "cols", "") ?? "").GetHashCode();   // pp-cols-pick-v1: a column change rebuilds the board
+                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true)) ^ (InFmCfg.GetStr("pp", "cols", "") ?? "").GetHashCode();
                     moveOn = !_moveBroken;
                 }
             }
@@ -449,10 +440,8 @@ namespace SeasonReview
             string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "combo" : "fm");
             if (jsonBoard != null) sbskinOn = true;
             if (sbskinOn) barOn = !string.Equals(chosenSkin, "fm", StringComparison.OrdinalIgnoreCase);
-            // pp claims the right edge ('tr'); the others move to 'tc' instead of overlapping it.
             string nonPpPlace = ppOn && place == "tr" ? "tc" : place;
             string infoPlace = explicitPlace ?? "tr";
-            // info-tr-v1 (jacob 19:40 '오른쪽 위 그 정보들 사라졌고'): when the pp board was moved by the user, the top-right corner is free → info stays tr.
             if (ppOn && infoPlace == "tr" && !(moveOn && (_mvInfo.HasSavedCustomPos() || _mvPp.HasSavedCustomPos()))) infoPlace = "tc";
             string P(InFmMover m) => moveOn && m.HasSavedCustomPos() ? place : nonPpPlace;
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
@@ -463,11 +452,11 @@ namespace SeasonReview
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
             Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null); Say(sbskinOn, _sbskinOn, "sbskin", chosenSkin); Say(lineupOn, _lineupOn, "lineup", "tr"); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
             bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
-            _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = "c";   // this band no longer reserves top-bar space
+            _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = "c";
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
             _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; InFmBoardWanted = barOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
             if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
-            if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM (lab): FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }   // fm-bottom-v1
+            if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM (lab): FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }
             if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
             if (fmBoard != _fmBoard) { if (fmBoard != "hide") RestoreFmBoard("setting " + fmBoard); _fmBoard = fmBoard; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; if (_barObject != null) HideInFmBar("fm board " + fmBoard); }
             if (mvChanged) ResetInFmMoveViews();
@@ -488,11 +477,11 @@ namespace SeasonReview
                 : _infmNamed.Contains("coinchip") && InFmExtraOn("coinchip");
             InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, wallet, CoinOption("cards"), CoinOption("flash"),
                 cm == null ? null : string.Equals(cm.replay, "True", StringComparison.OrdinalIgnoreCase) ? "" : cm.date + "|" + cm.home + "|" + cm.away);
-            Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;   // coinlook merge: look follows GPT-47 store gate
+            Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;
             var goalOnly = _igOn && !_igBroken && (!_scorerOn || _scorerBroken) ? LiveMatch.MatchNow : null;
             InFmFjStore.SetGoalFixture(goalOnly == null || string.Equals(goalOnly.replay, "True", StringComparison.OrdinalIgnoreCase)
                 ? null : goalOnly.date + "|" + goalOnly.home + "|" + goalOnly.away);
-            InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());   // Fable W-2: goal alone also tells the page (web-aside)
+            InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, partGoalWord, partTopWord);
@@ -505,7 +494,7 @@ namespace SeasonReview
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_ifOn, "strip"); AddW(_igOn && !_igBroken, "goal");   /* Fable W-1: only what is really drawn */ AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts"); AddW(_weblookOn, "weblook");
+            AddW(_ifOn, "strip"); AddW(_igOn && !_igBroken, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts"); AddW(_weblookOn, "weblook");
             if (InFmCoinStore.Enabled && !_coinBroken) { AddW(true, "coin"); AddW(!InFmCoinStore.ChipOn, "-coinchip"); AddW(!InFmCoinStore.CardsOn, "-coincards"); AddW(!InFmCoinStore.FlashOn, "-coinflash"); }
             AddW(SubQListening, "subq"); AddW(_scorerOn && !_scorerBroken, "scorer");
             return sb.Append(']').ToString();
@@ -539,7 +528,6 @@ namespace SeasonReview
 
             int hs = Whole(c.Hs), @as = Whole(c.As);
 
-            // Half-time or full-time whistle hides any active card right away and keeps the score baseline current.
             if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period))
             {
                 if (_igMode != IgMode.None) DismissInFmGoal();
@@ -548,7 +536,6 @@ namespace SeasonReview
                 return;
             }
 
-            // First valid score read of the match (or after turning the switch on mid-match): seed without firing.
             if (_igHs < 0 || _igAs < 0)
             {
                 if (hs >= 0 && @as >= 0)
@@ -561,8 +548,6 @@ namespace SeasonReview
 
             if (hs < 0 || @as < 0) return;
 
-            // Count only our side. Preserve the other side's baseline (including VAR),
-            // but never let an opponent update create a notification or suppress the chat.
             bool home = c.MineHome;
             int ours = home ? hs : @as, prior = home ? _igHs : _igAs;
             bool theirsChanged = home ? @as != _igAs : hs != _igHs;
@@ -627,8 +612,6 @@ namespace SeasonReview
         {
             string who, ast, minute;
             bool ownGoal;
-            // An unchanged list still points to the previous scorer. An incident count
-            // ahead of the visible score would leak a second goal through spoiler delay.
             if (info is { } g && g.Count == sideScore && !string.IsNullOrWhiteSpace(g.Scorer))
             {
                 _igActiveIncCount = g.Count;
@@ -643,9 +626,6 @@ namespace SeasonReview
             }
             else
             {
-                // The web may receive the scorer first. A v1 card identifies a goal by
-                // fixture, scoring side and BOTH scores. Older envelopes use the frozen
-                // goal clock, never the advancing clock at the time the name arrives.
                 if (_igActiveIncCount > 0) return;
                 if (_igFjMatch == null)
                 {
@@ -711,7 +691,6 @@ namespace SeasonReview
         {
             if (_igBandLastWipe == pct) return;
             _igBandLastWipe = pct;
-            // The inner gradient and labels are fixed-width. Only the clipping box wipes.
             _igBandClip.style.width = new StyleLength(IgBandBoxW * 0.01f * pct / _igBuiltK);
         }
 
@@ -751,7 +730,6 @@ namespace SeasonReview
             }
             else if (!_igFullOpacity)
             {
-                // A late name can extend a band that already started to fade.
                 _igFullOpacity = true;
                 _igCard.style.opacity = new StyleFloat(1f);
             }
@@ -801,24 +779,19 @@ namespace SeasonReview
             root.pickingMode = PickingMode.Ignore;
             yield return ("goal", "CreateDocument");
 
-            // Reuse the board's contrast-adjusted club palette. The only texture is
-            // baked on a queue turn, never during a score update or a name refresh.
+            // Solid rgba club fill + bright 6px left club stripe (no gradient texture, per broadcast rule).
             var det = LiveMatch.MatchNow;
             bool home = det?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
             var pal = ResolvePpClubBandPalette(det, home, true);
             Color primary = BoardColor(home ? det?.HomePrimary : det?.AwayPrimary, TryGetOurClubColor() ?? pal.Left);
             Color edge = _igLook.ResolveClubEdge(primary);
-            Color minute = EnsureContrast(PpAmber, pal.Left, 4.5f, false);
-            // Keep the edge in the club colour. Lower the background so the edge remains
-            // distinct even for a dark primary whose palette starts at the exact same RGB.
-            var shade = new Color(0.035f, 0.045f, 0.07f, 1f);
-            Color left = Color.Lerp(pal.Left, shade, 0.32f);
-            _igBandGradTex = BakePpClubBandGradTex(left, Color.Lerp(pal.Mid, shade, 0.32f),
-                Color.Lerp(pal.Right, shade, 0.32f), "goal-web-band");
+            var shade = new Color(0.035f, 0.03f, 0.045f, 1f);
+            Color solidBg = Color.Lerp(pal.Left, shade, 0.36f);
+            solidBg.a = 0.96f;
+            Color minute = EnsureContrast(PpAmber, solidBg, 4.5f, false);
+            _igBandGradTex = null;
             yield return ("goal", "BakeBand");
 
-            // Full-panel centring works at every aspect ratio. InFmMover can convert
-            // this holder to absolute left/top anchoring without moving a sibling.
             var holder = _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
             holder.style.position = Position.Absolute;
             holder.style.left = holder.style.right = holder.style.top = holder.style.bottom = new StyleLength(0f);
@@ -841,29 +814,32 @@ namespace SeasonReview
             inner.style.flexGrow = new StyleFloat(1f);
             inner.style.flexDirection = FlexDirection.Column;
             inner.style.justifyContent = Justify.Center;
-            inner.style.paddingLeft = new StyleLength(PpPx(20f));
-            inner.style.paddingRight = new StyleLength(PpPx(24f));
+            inner.style.paddingLeft = new StyleLength(PpPx(24f));
+            inner.style.paddingRight = new StyleLength(PpPx(26f));
+            inner.style.paddingTop = new StyleLength(PpPx(14f));
+            inner.style.paddingBottom = new StyleLength(PpPx(14f));
+            inner.style.borderTopWidth = inner.style.borderRightWidth = inner.style.borderBottomWidth = new StyleFloat(1f);
+            inner.style.borderTopColor = inner.style.borderRightColor = inner.style.borderBottomColor = new StyleColor(new Color(1f, 1f, 1f, 0.10f));
             inner.style.borderLeftWidth = new StyleFloat(PpPx(6f));
             inner.style.borderLeftColor = new StyleColor(edge);
-            Round(inner, PpPx(6f));
-            if (_igBandGradTex != null) SetPicture(inner, _igBandGradTex);
-            else inner.style.backgroundColor = new StyleColor(left);
-            inner.style.opacity = new StyleFloat(0.96f);
+            Round(inner, PpPx(4f));
+            inner.style.backgroundColor = new StyleColor(solidBg);
             _igBandClip.Add(inner);
             yield return ("goal", "BuildBandFrame");
 
             var top = new VisualElement { pickingMode = PickingMode.Ignore };
             top.style.flexDirection = FlexDirection.Row;
             top.style.alignItems = Align.Center;
-            top.style.height = new StyleLength(PpPx(54f));
+            top.style.height = new StyleLength(PpPx(52f));
             top.style.flexShrink = new StyleFloat(1f);
-            _igBandHero = GoalLabel("GOAL!", PpFs(42f, is720, minFs), Color.white, true);
+            _igBandHero = GoalLabel("GOAL!", PpFs(44f, is720, minFs), Color.white, true);
             _igBandHero.style.flexShrink = new StyleFloat(0f);
-            _igMinute = GoalLabel("", PpFs(20f, is720, minFs), minute, true);
+            _igMinute = GoalLabel("", PpFs(21f, is720, minFs), minute, true);
             _igMinute.style.marginLeft = new StyleLength(PpPx(14f));
+            _igMinute.style.marginTop = new StyleLength(PpPx(4f));
             _igMinute.style.flexGrow = new StyleFloat(1f);
             _igMinute.style.minWidth = new StyleLength(0f);
-            _igBandScore = GoalLabel("", PpFs(34f, is720, minFs), Color.white, true);
+            _igBandScore = GoalLabel("", PpFs(36f, is720, minFs), Color.white, true);
             _igBandScore.style.flexShrink = new StyleFloat(0f);
             top.Add(_igBandHero);
             top.Add(_igMinute);
@@ -874,13 +850,15 @@ namespace SeasonReview
             var names = _igMainRow = new VisualElement { pickingMode = PickingMode.Ignore };
             names.style.flexDirection = FlexDirection.Row;
             names.style.alignItems = Align.Center;
-            names.style.height = new StyleLength(PpPx(32f));
-            names.style.marginTop = new StyleLength(PpPx(6f));
+            names.style.height = new StyleLength(PpPx(30f));
+            names.style.marginTop = new StyleLength(PpPx(8f));
             _igBandWho = GoalLabel("", PpFs(22f, is720, minFs), Color.white, true);
-            _igBandMeta = GoalLabel("", PpFs(16f, is720, minFs), pal.Kicker, true);
+            _igBandMeta = GoalLabel("", PpFs(16f, is720, minFs), new Color(1f, 1f, 1f, 0.82f), false);
             _igBandWho.style.minWidth = _igBandMeta.style.minWidth = new StyleLength(0f);
-            _igBandWho.style.flexShrink = _igBandMeta.style.flexShrink = new StyleFloat(1f);
+            _igBandWho.style.flexShrink = new StyleFloat(0f);
+            _igBandMeta.style.flexShrink = new StyleFloat(1f);
             _igBandMeta.style.marginLeft = new StyleLength(PpPx(10f));
+            _igBandMeta.style.marginTop = new StyleLength(PpPx(2f));
             names.Add(_igBandWho);
             names.Add(_igBandMeta);
             inner.Add(names);
@@ -899,8 +877,6 @@ namespace SeasonReview
                 drag.style.justifyContent = Justify.FlexEnd;
                 drag.style.alignItems = Align.Center;
                 card.Add(drag);
-                // AttachHeader installs the two HoverReveal buttons without reserving
-                // another row. Only this header (and the resize corner) takes input.
                 _mvGoal.AttachHeader(this, drag, holder, card, InFmLook.MukWeb, false,
                     (1920f - IgBandBoxW) * 0.5f, (1080f - IgBandBoxH) * 0.5f, w, FoldGoalBand);
             }
@@ -921,9 +897,9 @@ namespace SeasonReview
             if (_igCard == null || _igBandInner == null) return;
             _igMainRow.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;
             _igCard.style.height = new StyleLength(PpPx(folded ? 44f : IgBandBoxH));
-            _igBandInner.style.paddingRight = new StyleLength(PpPx(folded ? 80f : 24f));
-            _igBandHero.style.fontSize = new StyleLength(PpPx(folded ? 22f : 42f));
-            _igBandScore.style.fontSize = new StyleLength(PpPx(folded ? 20f : 34f));
+            _igBandInner.style.paddingRight = new StyleLength(PpPx(folded ? 80f : 26f));
+            _igBandHero.style.fontSize = new StyleLength(PpPx(folded ? 22f : 44f));
+            _igBandScore.style.fontSize = new StyleLength(PpPx(folded ? 20f : 36f));
         }
 
         private Label GoalLabel(string text, float size, Color color, bool bold)
@@ -960,7 +936,7 @@ namespace SeasonReview
             close.style.borderTopWidth = close.style.borderBottomWidth = close.style.borderLeftWidth = close.style.borderRightWidth = new StyleFloat(_weblookOn ? 0f : 1f);
             close.style.borderTopColor = close.style.borderBottomColor = close.style.borderLeftColor = close.style.borderRightColor = new StyleColor(look.Border);
             Try(() => close.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            Round(close, _weblookOn ? 3f : 5f);
+            Round(close, _weblookOn ? 3f : 4f);
             if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
             close.pickingMode = PickingMode.Position;
             close.add_clicked(_igCloseHandler);
@@ -1045,7 +1021,6 @@ namespace SeasonReview
             if (_setsActiveId != prev) RebuildInFmForSet();
         }
 
-        // infm-weblook-v1 shared web frame helpers (ov-one-v1 + pp-web-v1 + mod-fjcard.js)
         private void StyleWebCard(VisualElement box, InFmLook look, Color edge, float edgeW = 4f, float rad = 3f) {
             box.style.backgroundColor = new StyleColor(look.Bg);
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f);
@@ -1076,8 +1051,6 @@ namespace SeasonReview
             _weblookLogAt = now; _weblookTicks = _weblookChecks = _weblookFrames = 0;
         }
 
-        // set-swap-v1 (PC 12-14 kit-e5d6ee90): bar/info/scorer/pp/ht/ft take their background at build time,
-        // so a set change mid-match left them on the old background with the new text colours. Rebuild them once.
         private void RebuildInFmForSet()
         {
             try
@@ -1085,7 +1058,7 @@ namespace SeasonReview
                 if (_igObject != null) HideInFmGoal("set change");
                 if (_barObject != null) HideInFmBar("set change");
                 if (_infoObject != null) HideInFmInfo("set change");
-                if (_scorerObject != null) DestroyScorerDocument("set change");   // Fable S-3: keep the loaded faces
+                if (_scorerObject != null) DestroyScorerDocument("set change");
                 if (_subObject != null) DropSubView();
                 if (_ppObject != null) HideInFmPp("set change");
                 if (_htObject != null) HideInFmHt("set change");
@@ -1120,8 +1093,6 @@ namespace SeasonReview
             if ((now - _setsLogAt).TotalSeconds < 60) return;
             if (_setsOn)
             {
-                // sets-log-v2 (PC kit-49feea2d 'muk 358–444 µs/frame'): that number was per CHECK (frames of the strip/goal pieces, both off, + checks);
-                // now per real frame, plus the per-check cost
                 long fr = Math.Max(1, Time.frameCount - _setsFrame0);
                 double perUs = _setsTicks * 1e6 / Stopwatch.Frequency, avgUs = perUs / fr, chkUs = _setsChecks > 0 ? perUs / _setsChecks : 0.0;
                 Plugin.L.LogInfo($"In-FM sets (lab) last minute: set '{_setsActiveId}', checks {_setsChecks} ({chkUs:0} µs each), frames {fr}, our work avg {avgUs:0.00} µs/frame.");
@@ -1166,7 +1137,6 @@ namespace SeasonReview
             return person.Length == 0 ? "자책골" : person + " (자책골)";
         }
 
-        /// <summary>prematch-v1: the clock still reads 0 (00:00 / 0′ / empty) = before kick-off.</summary>
         private static bool IsPreKick(string min)
         {
             if (string.IsNullOrWhiteSpace(min)) return true;
@@ -1174,14 +1144,11 @@ namespace SeasonReview
             return true;
         }
 
-        /// <summary>min-clock-v1 (PC be322ae9 GOAL card '12:49′'): FM's mm:ss clock → the minute in play, as FM's goal lists write it
-        /// (12:49 → 13′). Only for card minutes; the board keeps FM's clock through FormatMinute.</summary>
         private static string CardMinute(string raw, string period = null)
         {
             string t = raw?.Trim() ?? "";
             if (FmClockRx.IsMatch(t) && int.TryParse(t.Substring(0, t.IndexOf(':')), out int mm))
             {
-                // card-stop-v1 (PC ce9451ef: 45+5′ goal showed '50′'): past the period's regular end → '45+5′' like FM's lists.
                 string kp = FormatFixedKoreanPeriod(period, t);
                 int reg = kp == "전반" ? 45 : kp == "후반" ? 90 : kp == "연장 전반" ? 105 : kp == "연장 후반" ? 120 : 0, n = mm + 1;
                 var ci = System.Globalization.CultureInfo.InvariantCulture;
@@ -1207,7 +1174,6 @@ namespace SeasonReview
             return sb.ToString();
         }
 
-        /// <summary>Extracts the latest scorer's name from FM's GoalscorersString (skipping bare minute tokens like "63'" in multi-goal entries).</summary>
         private static string ParseLastScorer(string scorers)
         {
             if (string.IsNullOrWhiteSpace(scorers)) return "";
@@ -1235,7 +1201,6 @@ namespace SeasonReview
 
         private static string StripScorerMinutes(string token)
         {
-            // Trim trailing "(23, 63)" or "63'" annotations while preserving the player's name letters.
             int paren = token.IndexOf('(');
             string head = (paren > 0 ? token.Substring(0, paren) : paren == 0 ? "" : token).Trim();
             int end = head.Length;
@@ -1306,7 +1271,6 @@ namespace SeasonReview
         {
             if (IsFullTimePeriod(period)) return true;
             if (!done) return false;
-            // Guard against FM's transient kick-off HasResult=True before minute 80 unless period confirms the end phase.
             if (!string.IsNullOrEmpty(period)
                 && (period.IndexOf("full", StringComparison.OrdinalIgnoreCase) >= 0
                     || period.IndexOf("extra", StringComparison.OrdinalIgnoreCase) >= 0
@@ -1323,3 +1287,4 @@ namespace SeasonReview
         }
     }
 }
+
