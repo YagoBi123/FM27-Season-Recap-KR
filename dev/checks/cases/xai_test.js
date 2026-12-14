@@ -207,8 +207,10 @@ async function run() {
     d.gameDate='2028-08-31';d.version++;
     d.market.arrivals=[{id:801,player:'Candidate 0',club:'Test United',date:'2028-08-13',amount:1000000}];
     await open();
-    await pg.waitForSelector('#view-now .xd-strip',{state:'attached'});
-    await pg.evaluate(()=>document.querySelector('#view-now [data-xdgo]').click());
+    // 홈 has one D-1 strip only (the header dlstrip); the xai strip opens with 이적시장
+    await pg.evaluate(()=>check(!document.querySelector('#view-now .xd-strip'),'home: no second deadline strip'));
+    await pg.evaluate(()=>YG.navGo('market'));
+    await pg.waitForSelector('#view-market .xd-strip',{state:'attached'});
     await pg.waitForSelector('#view-market .xc',{state:'attached'});
     await pg.evaluate(()=>{
       const market=document.querySelector('#view-market');

@@ -26200,7 +26200,7 @@
       loadMod('xai', function () { var x = window.YG.mods.xai; if (x && state.data) x.deadline(state.data); });
       return;
     }
-    var mark = W.left > 1 && W.left <= 7 ? 7 : 0; if (!mark) return;
+    var mark = W.left === 7 ? 7 : 0; if (!mark) return;   // D-7 only (dlstrip night rule: no 'imminent' toast; D-1/today = strip + one inbox note)
     var K = lfLog(d, 'wroom'), S = loadJson(K, {}) || {}, id = (W.to || W.n) + '|' + mark; if (S[id]) return; S[id] = 1; saveJson(K, S);
     var need = []; try { need = dkUrgent(d).rows.filter(function (r) { return r.lv === 'bad'; }).map(function (r) { return DK_KO[r.k] || r.k; }); } catch (e) { }
     try { toast('🚨', W.left === 7 ? '이적시장 마감 일주일 전' : '이적시장 마감 임박', W.left + '일 남았어요. ' + (need.length ? need.slice(0, 2).join(', ') + ' 보강이 아직이에요.' : '급한 자리는 없어요.'), 'desk'); } catch (e) { }
