@@ -2059,7 +2059,7 @@
     });
     return sds.sort(function (a, b) { return (a.kind === 'home' ? 0 : 1) - (b.kind === 'home' ? 0 : 1); }).slice(0, 2);
   }
-  // r2g H3. The two bars use all competitive games. The league grades are built only on expansion.
+  // r2g H3. The two bars use all competitive games; the league grade tiles sit right under them (side-tiles-back-v1).
   function homeSides(d) {
     var r = d.records || {};
     if (!((r.home || {}).played || (r.away || {}).played || (d.sides || []).length) && (state.noClub || noGamesYet(d))) return '';
@@ -2071,7 +2071,7 @@
     }).join('');
     return '<div class="td-sides"><small>경기당 승점 <u class="ts-all">전체 대회</u></small>'
       + '<div class="hm-ha" data-go="records" title="팀 기록 보기">' + rows + '</div>'
-      + '<details class="hm-ha-more"><summary>리그 등급과 최근 전적</summary><div class="ts-r"></div></details></div>';
+      + '<div class="ts-r">' + homeSideGrades(d) + '</div></div>';   /* side-tiles-back-v1 (jacob 12-16 '옛날에 나오던거랑 다른데'): r2g H3 had folded the 홈 요새·원정 군단 tiles away (empty box); shown again under the bars */
   }
   function homeSideGrades(d) {
     var sds = (d.sides || []).filter(function (x) { return x && x.title; }).slice(0, 2);

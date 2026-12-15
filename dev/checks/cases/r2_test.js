@@ -46,12 +46,9 @@ const R2LIVE = require('path').resolve(process.argv[2] || require('path').join(_
   assert.match(bars, /data-side="home"><b>홈<\/b><i class="hm-ha-bar" style="--v:0\.666\d+"><\/i><em>2.00점 · 7경기/);
   assert.match(bars, /data-side="away".*1\.67점 · 6경기/);
   assert.match(a.homeSides({records:{home:{won:0, drawn:0, played:1}}}),/0.00점 · 1경기.*– · 0경기/);
-  assert.match(bars, /<details class="hm-ha-more">/);
-  const slot = {}, target = {open:false, classList:{contains:k=>k==='hm-ha-more'}, querySelector:()=>slot};
-  a.openSideGrades({target}); assert.equal(grades, 0);
-  target.open = true; a.openSideGrades({target});
-  assert.equal(grades, 2); assert.match(slot.innerHTML, /LEVEL/);
-  console.log('PASS H3 · PPG / 3, zero vs unknown, lazy grades');
+  assert.doesNotMatch(bars, /<details class="hm-ha-more">/);
+  assert.match(bars, /<div class="ts-r">.*LEVEL.*LEVEL/); assert.equal(grades, 4);   // side-tiles-back-v1: tiles shown under the bars
+  console.log('PASS H3 · PPG / 3, zero vs unknown, grade tiles inline');
 
   const q = {alFil:'co', Q:{d}, AL:{list:[{k:'co', ic:'💬', h:'비서', rd:0}]}, KIND:{co:['💬','비서']},
     Y:{checkRows:()=>({now:[{ic:'📨', t:'보류 건'}], pre:[]})}, esc:String, bell:()=>null, bellPaint:()=>{},
