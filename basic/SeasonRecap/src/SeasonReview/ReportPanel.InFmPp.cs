@@ -1733,10 +1733,11 @@ namespace SeasonReview
             while (_ppRowFaceWant.Count > 0)
             {
                 string key = _ppRowFaceWant.Dequeue();
-                if (_ppMvpFaceTexMap.ContainsKey(key)) continue;
+                if (_ppMvpFaceTexMap.ContainsKey(key)) { _ppRowFaceMiss.Remove(key); continue; }   // Fable S-1
                 string fullName = LiveHub.FullName(key) ?? key;
                 ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
-                if (faceImg == null) { _ppRowFaceMiss.TryGetValue(key, out int miss); if (miss < 10) _ppRowFaceMiss[key] = miss + 1; continue; }
+                if (faceImg == null) { _ppRowFaceMiss.TryGetValue(key, out int miss); if (miss < 10) _ppRowFaceMiss[key] = miss + 1; if (miss + 1 == 10) Plugin.L.LogInfo("[pp-face] gave up '" + key + "' (full '" + fullName + "') after 10 tries"); continue; }
+                if (_ppRowFaceMiss.TryGetValue(key, out int missed)) Plugin.L.LogInfo("[pp-face] retry hit '" + key + "' after " + missed + " miss(es)");   // PC: proves the cause (Fable)
                 _ppRowFaceMiss.Remove(key);
                 string mk0 = mk, k0 = key;
                 try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
