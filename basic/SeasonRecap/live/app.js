@@ -19541,7 +19541,7 @@
       // The same fixture played again (an earlier save was loaded): the report follows the game, no second reward card.
       var rp = S.list.filter(function (r) { return r.id === fid; })[0];
       if (rp && rp.fromLive && (fm.hMen || []).length && (fm.aMen || []).length) {   // late-rec-v1: FM's report came after all
-        rp.att = fm.att; rp.potm = fm.potm; rp.potmRating = fm.potmRating; if (fm.scorers) rp.scorers = fm.scorers; if (fm.hStats) rp.hStats = fm.hStats; if (fm.aStats) rp.aStats = fm.aStats;
+        rp.att = fm.att; rp.potm = fm.potm; rp.potmRating = fm.potmRating; if (fm.hMgr) { rp.hMgr = fm.hMgr; rp.aMgr = fm.aMgr; } if (fm.scorers) rp.scorers = fm.scorers; if (fm.hStats) rp.hStats = fm.hStats; if (fm.aStats) rp.aStats = fm.aStats;
         rp.hMen = fm.hMen.slice(0, 20); rp.aMen = fm.aMen.slice(0, 20); if (fm.stage) rp.stage = fm.stage; delete rp.fromLive; ch = true;
       }
       if (rp && (String(rp.hs) !== String(fm.hs) || String(rp['as']) !== String(fm['as']) || (fm.scorers && rp.scorers !== fm.scorers))) {
@@ -19551,7 +19551,7 @@
       }
       if (!S.list.some(function (r) { return r.id === fid; })) {
         var rec = { id: fid, date: fm.date, home: fm.home, away: fm.away, hs: fm.hs, as: fm['as'], comp: fm.comp, stage: fm.stage, mineHome: fm.mineHome != null ? !!fm.mineHome : fm.home === d.club, homeLogo: fm.homeLogo, awayLogo: fm.awayLogo,
-          att: fm.att, potm: fm.potm, potmRating: fm.potmRating, scorers: fm.scorers, hStats: fm.hStats || null, aStats: fm.aStats || null, hMen: (fm.hMen || []).slice(0, 20), aMen: (fm.aMen || []).slice(0, 20), form: d.formation || undefined };
+          att: fm.att, potm: fm.potm, potmRating: fm.potmRating, hMgr: fm.hMgr || undefined, aMgr: fm.aMgr || undefined, scorers: fm.scorers, hStats: fm.hStats || null, aStats: fm.aStats || null, hMen: (fm.hMen || []).slice(0, 20), aMen: (fm.aMen || []).slice(0, 20), form: d.formation || undefined };
         try { var rsh = menShape(d, rec, false) || (mcSameFx(S.live, fid, d) && S.live.shape) || menShape(d, rec, true) || null; if (rsh) { rec.shape = rsh; } } catch (eS) { }   // rec-shape-v1: the shape actually played (form stays FM's record)
         if (mcSameFx(S.live, fid, d)) { rec.pts = S.live.pts; rec.ev = S.live.ev; }
         try { ftLog('record ' + fid + ' · flow ' + ((rec.pts || []).length) + (S.live ? (mcSameFx(S.live, fid, d) ? (S.live.id === fid ? '' : ' · live ' + S.live.id + ' (same day, same side)') : ' · live was ' + S.live.id) : ' · no live')); } catch (e) { }   // ft-diag-v1 (6단계 5 노리치전: 흐름 없음)
