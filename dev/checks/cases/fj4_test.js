@@ -58,7 +58,7 @@ const three=sample([null,7,8],(d,s,p)=>{p.shots=s.fjIn.sh=null; p.onTarget=p.tou
 assert.deepEqual(three.cols,['season','games','today']);
 assert.match(three.html,/유효 슈팅<\/i><b>0/); assert.match(three.html,/터치<\/i><b>0/);
 const zero=sample([null],(d,s,p)=>{s.fjIn.sh=p.shots=p.onTarget=p.touches=null; s.fjIn.xg=0;});
-assert.deepEqual(zero.cols,['one']); assert.match(zero.html,/xG<\/span><b><\/b><\/div><b>0\.00/);
+assert.deepEqual(zero.cols,['today']); assert.match(zero.html,/xG<\/i><b>0\.00/);   // Fable c29 U-1: <3 panels = chip row
 const none=sample([7],(d,s)=>{s.fjIn.xg=s.fjIn.sh=null; d.liveMatch.match.as=2;});
 assert.deepEqual(none.cols,[]); assert.ok(none.model.polish.fact); assert.equal(none.model.h,272);
 console.log('PASS fj4: 5 / 2 games, equal columns, leader, colours, measured-only ratings, chips and sparse cards');
