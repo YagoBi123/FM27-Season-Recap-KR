@@ -859,7 +859,7 @@
       if (!count) return '';
       // five-equal-v1 (jacob 12-15 22:49 '오늘슈팅 … 너무 큰거같은데' + '5개 크기 동일하게'): without season/games/ratings
       // every 오늘 기록 figure is its own panel, the same width as 오늘 슈팅
-      const split=!rated && facts.length>0 && !p?.length && !b?.length;
+      const split=!rated && facts.length+(shots?1:0)>=3 && !p?.length && !b?.length;   // Fable c29 U-1: ≥3 panels, else the old chip row
       const W=Math.floor(698/(split?facts.length+(shots?1:0):count)-20);
       const dot=(x,y,r,goal=true)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${goal?'#f2b134':'none'}" stroke="${goal?'white':'#9cc2ff'}" stroke-width="1.2"/>`;
       const chart=(key,name,value,svg,legend,color)=>items.push(`<div class="f7${key}"${color?' style="--g:'+color+'"':''}>${title(name,value)}<svg role="img" aria-label="${esc(name+' '+value)}" viewBox="0 0 ${W} 52">${svg}</svg><div class="f7key">${legend}</div></div>`);

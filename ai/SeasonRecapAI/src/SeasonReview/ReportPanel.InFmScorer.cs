@@ -2739,6 +2739,10 @@ namespace SeasonReview
             v.Today.style.height = (split ? 99 : 72) * k;
         }
 
+        // Fable c29 U-1: split only when it makes ≥3 equal panels; fewer keeps the old chip row
+        private static bool FjSplit(FjGraphs graphs, bool line, bool bars, bool today, bool shots) =>
+            today && !line && !bars && graphs?.HasRatings != true && FjTodayFacts(graphs, shots).Count + (shots ? 1 : 0) >= 3;
+
         // A fact-only Today column still consumes width but requires no texture.
         // Keep one layout calculation for pre-baking and the actual legend binding.
         private static (int Mask, float Inner) FjPlotLayout(FjGraphs graphs, bool season)
@@ -2749,7 +2753,7 @@ namespace SeasonReview
             bool shots = graphs?.Shots > 0;
             int count = (line ? 1 : 0) + (bars ? 1 : 0) + (today ? 1 : 0) + (shots ? 1 : 0);
             // five-equal-v1: only 오늘 figures (+ shots) → every figure and the shot panel share the width equally
-            if (today && !line && !bars && graphs?.HasRatings != true) count = Math.Max(1, FjTodayFacts(graphs, shots).Count) + (shots ? 1 : 0);
+            if (FjSplit(graphs, line, bars, today, shots)) count = FjTodayFacts(graphs, shots).Count + (shots ? 1 : 0);
             int mask = (line ? 1 : 0) | (bars ? 2 : 0) | (today ? 4 : 0) | (shots ? 8 : 0);
             return (mask, 698f / Math.Max(1, count) - 19);
         }
@@ -2792,7 +2796,7 @@ namespace SeasonReview
             var graphs = card.Graphs;
             var (mask, inner) = FjPlotLayout(graphs, season);
             bool ratings = graphs?.HasRatings == true;
-            bool split = !ratings && (mask & 4) != 0 && (mask & 3) == 0;
+            bool split = !ratings && FjSplit(graphs, (mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0);
             int splitN = split ? Math.Max(1, FjTodayFacts(graphs, graphs?.Shots > 0).Count) : 0;
             // A live enrichment uses the spare cache so a resized or updated plot
             // cannot invalidate the visible image while the rest are still baking.
