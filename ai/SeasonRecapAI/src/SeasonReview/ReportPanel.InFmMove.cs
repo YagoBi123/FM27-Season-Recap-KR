@@ -325,7 +325,9 @@ namespace SeasonReview {
                 // the top of the piece and –/× float in its top-right corner (shown on hover), so the content gets the whole frame.
                 bool thin = p._uiThin;
                 if (thin) { _grip.style.height = new StyleLength(3f); _grip.style.marginRight = new StyleLength(0f); }
+                var grip = _grip; var foldLbl = _foldLbl;
                 AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
+                _grip = grip; _foldLbl = foldLbl;   // grip-keep-v1 (jacob 12-15 비서 긴급 shot): AttachHeader → Detach() nulled both, so HideGrip/HoverReveal/fold label never reached them
                 _bar = bar; _thin = thin;
                 if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(24f, 20f / PpPanelScale()) + 5f); /* Fable tiny: 5 px gap at every scale */ p.HoverReveal(_box, _grip); ApplyFold(); }
                 return bar;
