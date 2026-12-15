@@ -1084,6 +1084,13 @@
       var free = 166 - (em ? Math.min(82,strPx(em,11.5)+20) : 0) - strPx(unit,16) - strPx(sub,18);
       size = Math.max(13,Math.min(size,Math.floor(Math.max(60,free) / Math.max(1,strPx(big,1)))));
     }
+    var sideFs = 0;
+    if (type === 'other' && (left || right)) { // other-fit-v1: full names, else first word, then font 15→11
+      var room = 232 - strPx(big, size) - 12, sh = function (t) { var w = String(t || '').split(/\s+/); return w.length > 1 && w[0].length >= 2 ? w[0] : String(t || ''); };
+      if (strPx(left, 15) + strPx(right, 15) > room && sh(left) !== sh(right)) { left = sh(left); right = sh(right); }
+      var need = strPx(left, 1) + strPx(right, 1);
+      if (need * 15 > room) sideFs = Math.max(11, Math.floor(room / Math.max(1, need)));
+    }
     var minute = q && q.min != null ? q.min : min;
     minute = minute == null ? '' : /^\d+(?:\+\d+)?$/.test(minute) ? minute + '′' : String(minute).replace(/'/g,'′');
     var pic = k.pic, html = '', needsArt = chartNeeded(q, o);
@@ -1096,7 +1103,7 @@
     if (!html) html = o.html || (pic && picHtml(pic,{bar:'#2ee6c5',opp:'#6d7cff'},big)) || '';
     if (!html) html = pn4Rows([{k:plain(k.l2 || k.t || a.ctx || ko),v:''}]);
     return {key:o.key,needsArt:needsArt,compact:!!(window.screen && screen.height<=800),id:k._id || k.id || type,type:type,lab:lab,ko:ko,ctx:String(a.ctx || ''),big:big,em:em,sub:sub,unit:unit,
-      left:left,right:right,wdl:wdl,tone:['gold','cool'].includes(a.tone) ? a.tone : '',name:name,
+      left:left,right:right,sideFs:sideFs,wdl:wdl,tone:['gold','cool'].includes(a.tone) ? a.tone : '',name:name,
       html:html,size:size,c:c,skin:pn6Skin(palette),gold:type==='goal' || type==='mile',
       n:o.n || 0,i:o.i || 0,pin:o.pin,canPin:o.canPin,minute:o.pin ? '고정' : minute,ms:o.ms,start:o.start};
   }
@@ -1110,8 +1117,9 @@
     return dots;
   }
   function pn6Main(v) {
-    return '<span class="side">'+esc(v.left)+'</span><b class="'+(v.name?'player':'')+'" style="font-size:'+v.size+'px">'+esc(v.big)+'</b>'
-      + '<span class="side">'+esc(v.right)+'</span><span class="unit">'+esc(v.unit)+'</span>'
+    var sf = v.sideFs ? ' style="font-size:'+v.sideFs+'px"' : '';
+    return '<span class="side"'+sf+'>'+esc(v.left)+'</span><b class="'+(v.name?'player':'')+'" style="font-size:'+v.size+'px">'+esc(v.big)+'</b>'
+      + '<span class="side"'+sf+'>'+esc(v.right)+'</span><span class="unit">'+esc(v.unit)+'</span>'
       + (v.wdl ? '<b style="font-size:30px">'+esc(v.wdl[1])+'</b><span class="unit">무</span><b style="font-size:30px">'+esc(v.wdl[2])+'</b><span class="unit">패</span>' : '')
       + '<span class="vs">'+(v.sub?'–':'')+'</span><u>'+esc(v.sub)+'</u><em class="'+v.tone+'">'+esc(v.em)+'</em>';
   }
@@ -1138,7 +1146,7 @@
       el.querySelector('.pn4-tag b').classList.toggle('long',b.ko.length > 6);
     }
     text('.pn4-tag i','minute'); text('.pn4-ctx','ctx');
-    if (a.type !== b.type || String(a.wdl) !== String(b.wdl) || a.left !== b.left || a.right !== b.right) {
+    if (a.type !== b.type || String(a.wdl) !== String(b.wdl) || a.left !== b.left || a.right !== b.right || a.sideFs !== b.sideFs) {
       var main = el.querySelector('.pn4-main');
       main.classList.toggle('form',!!b.wdl); main.innerHTML = pn6Main(b);
     } else {
