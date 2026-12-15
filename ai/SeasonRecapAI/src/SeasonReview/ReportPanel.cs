@@ -255,6 +255,7 @@ namespace SeasonReview
                 // Only observe scores / advance clocks on entry. Defer the first
                 // sample, bind, texture upload and any cold queue work until later.
                 if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
+                TickGoalEffects();
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
@@ -1435,6 +1436,8 @@ namespace SeasonReview
             if (side != null) AddPastSeasons(side, model.Document);
             _box.Add(bar);
             if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
+            else if (!Plugin.RecapOnly && !string.IsNullOrEmpty(InFmCfg.PanelStatus))
+                _box.Add(Spaced(Text(InFmCfg.PanelStatus, 14f, NoticeColor), 4f, 0f));
 
             if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
 

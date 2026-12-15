@@ -85,6 +85,7 @@ namespace SeasonReview
                 _nextExtra = 0;
                 Detail.date = d.date; Detail.time = d.time; Detail.done = d.done;
                 Detail.cs = d.cs; Detail.lcs = d.lcs;
+                Detail.TickSeen = d.TickSeen; Detail.ConditionSeen = d.ConditionSeen; Detail.RatingSeen = d.RatingSeen;
                 Detail.HomePrimary = d.HomePrimary; Detail.AwayPrimary = d.AwayPrimary;
                 Detail.homeLogo = d.homeLogo; Detail.awayLogo = d.awayLogo;
                 Detail.qsSubs = d.qsSubs; Detail.qsStops = d.qsStops;
@@ -98,7 +99,7 @@ namespace SeasonReview
 
             private static void CopyBench(LiveMatch.Bench b, LiveMatch.Bench dst)
             {
-                dst.name = b.name; dst.no = b.no;
+                dst.name = b.name; dst.no = b.no; dst.cond = b.cond;
             }
 
             private static void CopyIncident(LiveMatch.Inc i, LiveMatch.Inc dst)
@@ -109,6 +110,8 @@ namespace SeasonReview
             private void CopyMan(LiveMatch.Man m, LiveMatch.Man dst)
             {
                 dst.name = m.name; dst.red = m.red; dst.yellow = m.yellow;
+                dst.goals = m.goals; dst.assists = m.assists; dst.cond = m.cond; dst.rating = m.rating;
+                dst.ConditionSeen = m.ConditionSeen; dst.RatingSeen = m.RatingSeen;
                 dst.on = m.on; dst.off = m.off; dst.gone = m.gone;
                 dst.saves = m.saves; dst.tackles = m.tackles; dst.interceptions = m.interceptions;
                 dst.dribbles = m.dribbles; dst.keyPasses = m.keyPasses;
@@ -150,13 +153,13 @@ namespace SeasonReview
                     if (text.Fitness == null || text.Four != Four || text.Cond != p.Cond)
                     {
                         text.Cond = p.Cond;
-                        string cond = p.Cond > 0 ? Math.Min(100, p.Cond).ToString(CultureInfo.InvariantCulture) : "–";
+                        string cond = p.HasCond ? p.Cond.ToString(CultureInfo.InvariantCulture) : "—";
                         text.Fitness = Four ? cond : PpTabDigits(cond, "0.56em");
                     }
                     if (text.Rating == null || text.Four != Four || text.Value != p.Rating)
                     {
                         text.Value = p.Rating;
-                        text.Rating = PpTabDigits(p.Rating > 0 ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–",
+                        text.Rating = PpTabDigits(p.HasRating ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "—",
                             Four ? "0.57em" : "0.58em");
                     }
                     text.Four = Four;
@@ -442,7 +445,7 @@ namespace SeasonReview
             private readonly (PpData Data, Task<PpData> Writer)[] _slots = new (PpData, Task<PpData>)[2];
             private int _active = -1, _last = -1;
 
-            internal PpData Rent()
+            internal PpData Rent(PpData released)
             {
                 if (_active >= 0) return null; // includes multi-frame paint after the worker finished
                 // pool-alt-v1: start after the last rented slot so the rows still painted
@@ -451,6 +454,7 @@ namespace SeasonReview
                 {
                     int i = (_last + 1 + n) % _slots.Length;
                     ref var slot = ref _slots[i];
+                    if (released != null && ReferenceEquals(slot.Data, released)) continue;
                     if (slot.Writer != null)
                     {
                         if (!slot.Writer.IsCompleted) continue;
@@ -501,7 +505,10 @@ namespace SeasonReview
             try
             {
                 var card = LiveMatch.CardNow;
-                if (_ppNextData != d.NextAt || card == null || card.Value.Home != d.Home || card.Value.Away != d.Away ||
+                bool frozen = ReferenceEquals(_ppReleased, d);
+                if (_ppNextData != d.NextAt || card == null || InFmStatsHeld != frozen ||
+                    (!frozen && (card.Value.Hs != d.Hs || card.Value.As != d.As)) ||
+                    card.Value.Home != d.Home || card.Value.Away != d.Away ||
                     LiveMatch.MatchNow?.date != d.Detail.date || (_pp4 != null) != d.Four)
                 {
                     DropPpData();
@@ -520,6 +527,7 @@ namespace SeasonReview
                 bool complete = BuildSlice(ref _ppPaint, "pp", nameof(RefreshInFmPpData), ref _ppPaintMs);
                 _ppMaxSlice = Math.Max(_ppMaxSlice, _ppPaintMs - before);
                 if (!complete) return;
+                _ppReleased = d; // only ever read this slot until Rent recycles it
                 _ppPending = null;
                 _ppPool.Release();
                 if (_hitchLab && (DateTime.UtcNow >= _ppPerfNext || _ppMaxSlice > 2 || _ppSampleMs > 2))

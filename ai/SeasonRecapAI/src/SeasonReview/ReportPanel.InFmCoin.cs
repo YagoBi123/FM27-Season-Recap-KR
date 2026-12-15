@@ -180,6 +180,7 @@ namespace SeasonReview
             try
             {
                 _coinFrames++;
+                if (_effectClearCoins) { RevokeGoalCoins(); _effectClearCoins = false; }
                 double dt = _coinLastTick == DateTime.MinValue ? 0.016 : (now - _coinLastTick).TotalSeconds;
                 if (_coinQuietSince != default && (_coinLastTick == DateTime.MinValue || dt > 0.5 || dt < 0)) StopCoinWarmProbe();
                 _coinLastTick = now;
@@ -252,7 +253,9 @@ namespace SeasonReview
                 }
 
                 bool isHt = card.HasValue && (IsHalfTimePeriod(period) || IsDressingRoomBreak(period, minStr));
-                bool pausedAll = _open || _ifAside || isHt;
+                // Drain normally to preserve event identity and cancellation order.
+                // Pause all three consumers, including wallet and queue-count badges.
+                bool pausedAll = _open || _ifAside || isHt || InFmStatsHeld;
                 if (pausedAll)
                 {
                     SetCoinRootShown(false);
@@ -327,6 +330,60 @@ namespace SeasonReview
             for (int i = 0; i < CoinMaxActiveCards; i++) if (_coinViews[i] != null) _coinViews[i].BoundId = -1;
         }
 
+        // No goal attribution by proximity alone. Legacy donation payloads
+        // carry a minute and line/quote but no reliable goal id. Only pair a
+        // clear celebration with a matching, recently seen score edge.
+        private bool PairGoalCoin(CoinEv ev)
+        {
+            if (ev.Kind == CoinEvKind.Join) return true;
+            if (!ev.GoalPin && ev.Kind is not (CoinEvKind.Don or CoinEvKind.BigDon)) return true;
+            var owner = _goalEffects.Last;
+            var receipt = new GoalEffects.Receipt(false, ev.Who, ev.Line, ev.Quote, ev.Minute, ev.Amount);
+            if (_goalEffects.WasRevoked(receipt)) return false;
+            if (!ev.GoalPin)
+            {
+                if (_effectMinute < 0 || ev.Minute < _effectMinute || ev.Minute > _effectMinute + 1 ||
+                    ev.GoalReceived < _effectAt - 2000 || ev.GoalReceived > _effectAt + 12000 ||
+                    !(GoalEffects.Celebration(ev.Line) || GoalEffects.Celebration(ev.Quote))) return true;
+            }
+            // Unversioned retries must not migrate to a replacement goal.
+            if (ev.Replay || GoalReplay || !owner.HasGoal || _goalEffects.Repeated ||
+                (ev.GoalNo > 0 && ev.GoalNo != owner.Ordinal) ||
+                (ev.GoalHs >= 0 && ev.GoalHs != owner.Hs) ||
+                (ev.GoalAs >= 0 && ev.GoalAs != owner.Away) ||
+                (ev.GoalSide != null && ev.GoalSide != (owner.Home ? "h" : "a"))) return false;
+            _goalEffects.Remember(receipt);
+            ev.GoalOwner = owner;
+            return true;
+        }
+
+        private void RevokeGoalCoins()
+        {
+            // Prune the bounded FIFO in place, retaining the order, timing and
+            // wallet of unrelated donations, milestones and subscriptions.
+            for (int left = _coinQueue.Count; left > 0; --left)
+            {
+                var ev = _coinQueue.Dequeue();
+                if (!_goalEffects.Revoked(ev.GoalOwner)) _coinQueue.Enqueue(ev);
+            }
+            bool refresh = false;
+            for (int i = _coinActive.Count - 1; i >= 0; --i)
+                if (_goalEffects.Revoked(_coinActive[i].Ev.GoalOwner))
+                {
+                    _coinActive.RemoveAt(i);
+                    refresh = true;
+                }
+            if (refresh) SetCoinStackVisible(false);
+            if (_cPending != null && _goalEffects.Revoked(_cPending.GoalOwner)) _cPending = null;
+            if (_cActive != null && _goalEffects.Revoked(_cActive.GoalOwner))
+            {
+                _cActive = null;
+                _cElapsed = 0;
+                _cNeedsBind = true;
+                SetCoinFlashVisible(false);
+            }
+        }
+
         private void DrainIncomingCoinEvents(DateTime now)
         {
             _coinTakeBuf.Clear();
@@ -344,7 +401,7 @@ namespace SeasonReview
             for (int i = 0; i < _coinTakeBuf.Count; i++)
             {
                 var ev = _coinTakeBuf[i];
-                if (ev == null) continue;
+                if (ev == null || !PairGoalCoin(ev)) continue;
                 if (ev.Kind == CoinEvKind.Join) ev.Id = -ev.Id - 1; // preserve the join display namespace
                 // Use the displayed amount, even if an older sender mislabeled a donation.
                 // Combined small donations are one summary, never a large-donor flash.
@@ -404,7 +461,7 @@ namespace SeasonReview
             {
                 foreach (var q in _coinQueue)
                 {
-                    if (q.Kind == CoinEvKind.Don && q.Replay == ev.Replay && q.Amount > 0 && (q.Amount < 20 || (q.Line != null && q.Line.StartsWith("후원 ", StringComparison.Ordinal))))
+                    if (q.Kind == CoinEvKind.Don && q.GoalOwner == ev.GoalOwner && q.Replay == ev.Replay && q.Amount > 0 && (q.Amount < 20 || (q.Line != null && q.Line.StartsWith("후원 ", StringComparison.Ordinal))))
                     {
                         int prevCnt = 1;
                         if (q.Line != null && q.Line.StartsWith("후원 ", StringComparison.Ordinal))
@@ -2402,6 +2459,11 @@ namespace SeasonReview
     internal sealed class CoinEv
     {
         public long Id;
+        public long GoalReceived;
+        public bool GoalPin;
+        public int GoalNo = -1, GoalHs = -1, GoalAs = -1;
+        public string GoalSide;
+        public GoalEffectKey GoalOwner;
         public CoinEvKind Kind;
         public string Who;
         public string Line;

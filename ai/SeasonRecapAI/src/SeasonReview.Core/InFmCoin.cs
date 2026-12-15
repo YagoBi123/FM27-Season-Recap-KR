@@ -9,6 +9,11 @@ namespace SeasonReview
     internal sealed class CoinEv
     {
         public long Id;
+        public long GoalReceived;
+        public bool GoalPin;
+        public int GoalNo = -1, GoalHs = -1, GoalAs = -1;
+        public string GoalSide;
+        public GoalEffectKey GoalOwner;
         public CoinEvKind Kind;
         public string Who, Line, Quote, Next;
         public int Amount, Minute, Hits, Of, Months;
@@ -235,6 +240,18 @@ namespace SeasonReview
                             Quote = Str(e, "q", 96), Amount = n, Minute = mn, Replay = replay, Next = Str(e, "next", 96),
                             Of = Math.Clamp(Num(e, "of", 0), 0, 32) };
                         ev.Hits = Math.Clamp(Num(e, "hits", 0), 0, ev.Of);
+                        // Only copy optional scalar metadata. Association and UI
+                        // withdrawal happen in the main-thread consumer.
+                        ev.GoalReceived = now;
+                        ev.GoalNo = Num(e, "goalNo", -1);
+                        ev.GoalPin = ev.GoalNo > 0 ||
+                            (e.TryGetProperty("goalPin", out var pin) && pin.ValueKind == JsonValueKind.True);
+                        if (ev.GoalPin)
+                        {
+                            ev.GoalHs = Num(e, "hs", -1);
+                            ev.GoalAs = Num(e, "as", -1);
+                            ev.GoalSide = Str(e, "side", 1);
+                        }
                         _highest = id;
                         if (Recent.Count == 8) Recent.RemoveAt(0);
                         Recent.Add((now, ev));

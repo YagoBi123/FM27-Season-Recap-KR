@@ -1253,12 +1253,12 @@ namespace SeasonReview
                 int ringCond = row.Cond > 0 ? Math.Min(100, row.Cond) : 0;
                 ApplyPpFitnessRing(s.RowRings[r], ref s.RowRingKeys[r], ringCond);
                 string condTxt = row.Cond >= 0 && row.Cond <= 100 ? SqCondPlain[row.Cond]
-                    : row.Cond > 100 ? row.Cond.ToString(CultureInfo.InvariantCulture) : "–";
+                    : row.Cond > 100 ? row.Cond.ToString(CultureInfo.InvariantCulture) : "—";
                 SetSqText(s.RowCondLbls[r], ref s.RowCondCache[r], condTxt);
 
                 // Coloured list rating (starters: >=7.5 bright green, >=7.0 deep green, else #cfd2d8; bench: dim '–')
                 bool hasRate = row.Starter && row.Rating > 0f;
-                string rateTxt = hasRate ? row.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–";
+                string rateTxt = hasRate ? row.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "—";
                 SetSqText(s.RowRateLbls[r], ref s.RowRateCache[r], rateTxt);
                 Color rateCol = !hasRate ? SqDimDashCol
                     : row.Rating >= 7.5f ? SqRtTop
@@ -1304,7 +1304,7 @@ namespace SeasonReview
                     if (showCard)
                         s.PitchCards[pi].style.backgroundColor = new StyleColor(row.Sent ? SqSentRed : SqBookYellow);
 
-                    string pRate = row.Rating > 0f ? row.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–";
+                    string pRate = row.Rating > 0f ? row.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "—";
                     SetSqText(s.PitchRateLbls[pi], ref s.PitchRateCache[pi], pRate);
                     byte pTier = row.Rating <= 0f ? (byte)0
                         : row.Rating >= 7.5f ? (byte)4

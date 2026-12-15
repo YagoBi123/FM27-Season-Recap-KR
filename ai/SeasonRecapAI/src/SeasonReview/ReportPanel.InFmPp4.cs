@@ -269,11 +269,11 @@ namespace SeasonReview
             public VisualElement Root, Meter;
             public Label Name, No, Rating, Event;
             public string Key, Player, NameCache, NoCache, RatingCache, EventCache;
-            public int Shirt = -1, Fitness = -1, Tier = -1, Rank;
+            public int Shirt = -1, Fitness = -2, Tier = -1, Rank;
             public bool? Keeper;
             public bool TableRow;   // Position text is bound separately, including layouts with no position chip.
             public (int Count, int Rank, int Row, int Rows, bool Stagger, bool Narrow)? Geometry;
-            public float LastRating = -1;
+            public float LastRating = -2;
         }
 
         // Two labels per enabled counter, built once with the row. The lower one
@@ -285,7 +285,7 @@ namespace SeasonReview
             public Label Old, Current;
             public string OldCache, CurrentCache;
             public Color Fill;
-            public int Value = -1;
+            public int Value = -2;
             public long Start;
         }
 
@@ -839,8 +839,8 @@ namespace SeasonReview
                 for (int i = 0; i < v.PreviousCount; i++)
                     if (v.Previous[i].Shirt == p.No && v.Previous[i].Name == p.Name) { prior = i; break; }
             }
-            BindPp4Counter(v, row.Goal, prior == slot, prior < 0 ? -1 : v.Previous[prior].Goals, Math.Max(0, p.Goals));
-            BindPp4Counter(v, row.Assist, prior == slot, prior < 0 ? -1 : v.Previous[prior].Assists, Math.Max(0, p.Assists));
+            BindPp4Counter(v, row.Goal, prior == slot, prior < 0 ? -1 : v.Previous[prior].Goals, p.HasGoals ? p.Goals : -1);
+            BindPp4Counter(v, row.Assist, prior == slot, prior < 0 ? -1 : v.Previous[prior].Assists, p.HasAssists ? p.Assists : -1);
         }
 
         private void BindPp4Counter(Pp4View v, Pp4Counter c, bool sameSlot, int previous, int next)
@@ -848,14 +848,14 @@ namespace SeasonReview
             if (c == null || (sameSlot && c.Value == next)) return;
             if (c.Value != next)
             {
-                if (c.Value < 0 || (c.Value == 0) != (next == 0))
+                if (c.Value < 0 || (c.Value > 0) != (next > 0))
                     P4CounterInk(c, next);
                 c.Value = next;
-                SetPpText(c.Current, ref c.CurrentCache, next == 0 ? "–" : ScoreText(next));
+                SetPpText(c.Current, ref c.CurrentCache, next < 0 ? "—" : ScoreText(next));
             }
             if (previous >= 0 && next > previous)
             {
-                SetPpText(c.Old, ref c.OldCache, previous == 0 ? "–" : ScoreText(previous));
+                SetPpText(c.Old, ref c.OldCache, ScoreText(previous));
                 MovePp4Counter(c, 0f);
                 c.Start = System.Diagnostics.Stopwatch.GetTimestamp();
                 v.Rolling = true;
@@ -1172,9 +1172,7 @@ namespace SeasonReview
             string left = viewHome ? home : away, right = viewHome ? away : home;
             SetPpText(v.Home, ref v.HomeCache, left);
             SetPpText(v.Away, ref v.AwayCache, right);
-            int colon = min?.IndexOf(':') ?? -1;
-            string minuteText = colon > 0 ? min.Substring(0, colon) : min;
-            SetPpText(v.Min, ref v.MinCache, PpTabDigits(FormatMinute(minuteText)?.Replace("<", "").Replace(">", "")));
+            UpdatePpMinute(min);
             string score = int.TryParse(hs, out _) && int.TryParse(awayScore, out _)
                 ? (viewHome ? hs + " – " + awayScore : awayScore + " – " + hs) : "";
             SetPpText(v.Score, ref v.ScoreCache, PpTabDigits(score, "0.58em"));
@@ -1273,7 +1271,12 @@ namespace SeasonReview
             var v = _pp4;
             if (v?.List == null || v.FixedH <= 0) return;
             float h = Mathf.Min(v.ScrollH, Mathf.Max(0, Pp4Room() / zoom - v.FixedH));
-            if (h != v.ListHeight) { v.ListHeight = h; v.List.style.height = h; _mvPp.ApplyPlace(); }
+            if (h != v.ListHeight)
+            {
+                v.ListHeight = h; v.List.style.height = h;
+                if (_ppVisible) InvalidateSubPlacement();
+                _mvPp.ApplyPlace();
+            }
         }
 
         private void BindPp4Ticker(Pp4View v, PpFour.Mark last, string line)
@@ -1325,7 +1328,7 @@ namespace SeasonReview
                 tile.Tier = tier;
                 if (!tile.TableRow) P4Rate(tile, false);
             }
-            SetPpText(tile.Rating, ref tile.RatingCache, preparedRating ?? PpTabDigits(p.Rating > 0 ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–", "0.57em"));
+            SetPpText(tile.Rating, ref tile.RatingCache, preparedRating ?? PpTabDigits(p.HasRating ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "—", "0.57em"));
         }
 
         private static int P4On(int index, LiveMatch.PlayerSnap p) =>
@@ -1413,7 +1416,7 @@ namespace SeasonReview
             {
                 Add("포지션", pos, false);
                 if (p.No > 0) Add("등번호", ScoreText(p.No));
-                if (p.Cond is > 0 and <= 100) Add("체력", p.Cond + "%");
+                if (p.HasCond) Add("체력", p.Cond + "%");
                 if (p.Rating > 0) Add("평점", p.Rating.ToString("0.0", CultureInfo.InvariantCulture));
                 if (used == 0) Add("선수 기록", "집계 중", false);
             }
