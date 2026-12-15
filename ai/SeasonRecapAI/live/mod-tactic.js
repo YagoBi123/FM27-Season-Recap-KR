@@ -2138,11 +2138,12 @@
   function tlxHost(sub) { setTimeout(tlxMount, 0); return '<div class="tlx-host" data-tlxk="' + sub + '"><p class="empty">편집 도구를 불러오는 중이에요…</p></div>'; }
   function tlxMount() {
     var h = document.querySelector('#view-tactic .tlx-host'); if (!h) return; var k = h.getAttribute('data-tlxk'), d = S.d || (Y.state && Y.state.data);
-    if (!FMT.j) fmtFetch(true);
+    fmtFetch(true);   // throttled to one ask per 2 min; a tactic changed in FM shows up here too
+    setTimeout(function () { var h3 = document.querySelector('#view-tactic .tlx-host'); if (!done && h3 && /불러오는 중/.test(h3.textContent)) h3.innerHTML = '<p class="empty">편집 도구를 불러오지 못했어요. 탭을 다시 눌러 주세요.</p>'; }, 12000);
     var left = 4, done = false, one = function () { if (--left > 0 || done) return; done = true; var U = Y.mods.tlxui, h2 = document.querySelector('#view-tactic .tlx-host');
-      if (!h2) return; if (!U || !Y.mods.tlx) { h2.innerHTML = '<p class="empty">편집 도구를 불러오지 못했어요.</p>'; return; }
+      if (!h2) return; k = h2.getAttribute('data-tlxk'); if (!U || !Y.mods.tlx) { h2.innerHTML = '<p class="empty">편집 도구를 불러오지 못했어요.</p>'; return; }
       if (!document.getElementById('tlx-css')) { var st = document.createElement('style'); st.id = 'tlx-css'; st.textContent = U.css; document.head.appendChild(st); }
-      try { U.mount(h2, k, { mine: FMT.j, mineSig: FMT.sig, ck: d ? String(d.career || d.club || '') : '', go: function (s) { S.tsub = s; try { localStorage.setItem('yagobi.tl.sub', s); } catch (e) { } redraw(); } }); } catch (e) { Y.diag && Y.diag('tactic.tlx', e); h2.innerHTML = '<p class="empty">편집 화면을 그리지 못했어요.</p>'; }
+      try { U.mount(h2, k, { mine: FMT.j, mineSig: FMT.sig, ck: d ? String(d.career || d.club || '') : '', go: function (s) { if (U.st) U.st.msg = null; S.tsub = s; try { localStorage.setItem('yagobi.tl.sub', s); } catch (e) { } redraw(); } }); } catch (e) { Y.diag && Y.diag('tactic.tlx', e); h2.innerHTML = '<p class="empty">편집 화면을 그리지 못했어요.</p>'; }
     };
     ['tlx', 'taclib', 'tlxui'].forEach(function (n) { Y.loadMod(n, one); });
     if (TLXC) { one(); return; } TLXC = 1;
@@ -2510,7 +2511,7 @@
     if (e.target.closest('[data-lbfm]')) return;
     if ((b = e.target.closest('[data-lbput]'))) { bookPut(d, s, b.getAttribute('data-lbput')); save(d, s); redraw(); return; }
     if ((b = e.target.closest('[data-tltab]'))) { S.tab = b.getAttribute('data-tltab'); redraw(); return; }
-    if ((b = e.target.closest('[data-tlsub]'))) { S.tsub = b.getAttribute('data-tlsub'); try { localStorage.setItem('yagobi.tl.sub', S.tsub); } catch (e2) { } S.sel = null; redraw(); return; }
+    if ((b = e.target.closest('[data-tlsub]'))) { S.tsub = b.getAttribute('data-tlsub'); try { localStorage.setItem('yagobi.tl.sub', S.tsub); } catch (e2) { } S.sel = null; if (Y.mods.tlxui) Y.mods.tlxui.st.msg = null; redraw(); return; }
     if ((b = e.target.closest('[data-tlslotv]'))) { var sv = +b.getAttribute('data-tlslotv'); S.slotView = sv === slotAct(FMT.j) ? null : sv; S.sel = null; redraw(); return; }   // tl-slotv-v1: look only
     if ((b = e.target.closest('[data-tlpg]'))) { pgSet(b.getAttribute('data-tlpg')); S.sel = null; redraw(); var w0 = document.getElementById('view-tactic'); if (w0 && w0.scrollIntoView) w0.scrollIntoView({ block: 'start' }); return; }   // my-tac-v1
     if (e.target.closest('[data-tlfmuse]')) { if (S.mineT) { var tq = null; try { tq = fmToTpl(d, S.mineJ || FMT.j); } catch (e2) { Y.diag && Y.diag('tactic.fmuse', e2); tq = null; } if (!tq) { pgSet('tune'); redraw(); return; } tq = JSON.parse(JSON.stringify(tq)); delete tq.fm; delete tq.fmLab; delete tq.fmMiss; delete tq.fmXY; delete tq.fmShape; delete tq.fmNear; if (!tq.mind || /^\d+$/.test(String(tq.mind))) delete tq.mind; else tq.mind = fmMind(tq.mind); fixRoles(tq); tq.own = 1; tq.name = (tq.name || 'FM 전술') + ' (FM에서)'; tq.t = Date.now(); push(s, tq); save(d, s); } pgSet('tune'); S.sel = null; redraw(); return; }

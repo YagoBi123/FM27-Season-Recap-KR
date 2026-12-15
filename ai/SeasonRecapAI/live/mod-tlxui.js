@@ -15,7 +15,7 @@
     + '.tlx-r .ip{background:rgba(70,50,8,.85);color:#ffe7a8;border:1px solid var(--uic3_17_1,#f2c14e)}.tlx-r .oop{background:rgba(14,36,70,.85);color:#d6e7ff;border:1px solid var(--uic9_15_1,#7fb4ff)}.tlx-pitch.m-ip .oop,.tlx-pitch.m-oop .ip{display:none}'
     + '.tlx-p.ch i.d{border-color:var(--ok);box-shadow:0 0 0 4px rgba(98,208,143,.35)}.tlx-p.sel{z-index:2}.tlx-p.sel i.d{border-color:#fff;box-shadow:0 0 0 5px rgba(var(--acc-rgb),.55)}'
     + '.tlx-pop{position:absolute;z-index:5;width:250px;max-height:72%;overflow:auto;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.5);text-align:left}.tlx-pop h4{margin:0;font-size:12.5px}.tlx-pop p{margin:2px 0 4px;font-size:11.5px;color:var(--muted)}'
-    + '.tlx-pop button{display:grid;grid-template-columns:1fr 44px;width:100%;gap:4px;padding:3px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:12px;text-align:left;cursor:pointer}.tlx-pop button:hover{color:var(--acc)}.tlx-pop button.now{color:var(--acc);font-weight:800}.tlx-pop button span:last-child{text-align:right;color:var(--muted)}.tlx-pop button span.hi{color:var(--ok);font-weight:800}'
+    + '.tlx-pop>button{display:grid;grid-template-columns:1fr 44px;width:100%;gap:4px;padding:3px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:12px;text-align:left;cursor:pointer}.tlx-pop>button:hover{color:var(--acc)}.tlx-pop>button.now{color:var(--acc);font-weight:800}.tlx-pop>button span:last-child{text-align:right;color:var(--muted)}.tlx-pop>button span.hi{color:var(--ok);font-weight:800}'
     + '.tlx-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}'
     + '.tlx-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.tlx-sum div{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:11.5px;color:var(--muted)}.tlx-sum b{display:block;font-size:15px;color:var(--ink)}.tlx-sum b.ok{color:var(--ok)}.tlx-sum b.w{color:var(--warn)}'
     + '.tlx-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tlx-g{font-size:11.5px;font-weight:900;color:var(--faint);margin:6px 0 2px}'
@@ -24,11 +24,11 @@
     + '.tlx-bar{position:relative;height:16px;background:var(--soft);border-radius:5px;overflow:hidden;font-size:10.5px;font-weight:800}.tlx-bar u{position:absolute;left:0;top:0;bottom:0;background:rgba(98,208,143,.35)}.tlx-bar.lo u{background:rgba(240,181,74,.3)}.tlx-bar span{position:relative;padding-left:5px;line-height:16px;white-space:nowrap}'
     + '.tlx-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.tlx-act button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer}.tlx-act button.pri{background:var(--acc);color:var(--on-acc,#fff);border-color:var(--acc)}.tlx-act button:disabled{opacity:.45;cursor:default}'
     + '.tlx-note{margin:6px 0 0;font-size:11.5px;color:var(--muted)}.tlx-msg{margin:6px 0 0;font-size:12px;font-weight:700}.tlx-msg.ok{color:var(--ok)}.tlx-msg.bad{color:var(--warn)}.tlx-ref{display:inline-block;font-size:11px;font-weight:800;border:1px dashed var(--line);border-radius:6px;padding:0 6px;color:var(--muted);background:none;cursor:pointer}'
-    + '.tlx-cmp{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr) minmax(300px,420px);gap:12px}.tlx-cmp .tlx-pitch{max-height:none;aspect-ratio:68/104}.tlx-cmp .tlx-p{width:18.5%}.tlx-cmp .tlx-p i.d{width:20px;height:20px;font-size:9.5px;border-width:2px}.tlx-cmp .tlx-p b{font-size:10.5px}.tlx-cmp .tlx-r em{font-size:9.5px}'
+    + '.tlx-cmp{display:grid;align-items:start;grid-template-columns:minmax(300px,420px) minmax(0,1fr) minmax(300px,420px);gap:12px}.tlx-cmp .tlx-pitch{max-height:none;aspect-ratio:68/104}.tlx-cmp .tlx-p{width:18.5%}.tlx-cmp .tlx-p i.d{width:20px;height:20px;font-size:9.5px;border-width:2px}.tlx-cmp .tlx-p b{font-size:10.5px}.tlx-cmp .tlx-r em{font-size:9.5px}'
     + '.tlx-hd{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px}.tlx-hd select{min-width:0;max-width:62%;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:800;font-size:12.5px}.tlx-hd small{color:var(--faint);font-size:11.5px}'
     + '.tlx-dr{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr) 18px minmax(0,1fr);gap:6px;padding:4px 0;border-top:1px solid var(--line);font-size:12.5px;align-items:center}.tlx-dr>span:first-child{color:var(--faint);font-weight:900;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tlx-dr .b{color:var(--ok);font-weight:800}.tlx-dr .ar{color:var(--faint);text-align:center}.tlx-dr.same .b{color:var(--ink);font-weight:600}'
     + '.tlx-mm{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center;font-size:12px;padding:3px 0}.tlx-say{margin-top:8px;padding:7px 9px;background:var(--soft);border-radius:8px;font-size:12px;line-height:1.5}'
-    + '.tlx-c.win{border-color:var(--ok)}@media(max-width:1500px){.tlx-cmp{grid-template-columns:minmax(240px,290px) minmax(0,1fr) minmax(240px,290px)}}@media(max-width:1340px){.tlx-cmp{grid-template-columns:1fr 1fr}.tlx-cmp>.tlx-mid{grid-column:1/-1;order:3}.tlx-cmp .tlx-pitch{aspect-ratio:68/80}}@media(max-width:1100px){.tlx{grid-template-columns:1fr}}';
+    + '.tlx-c.win{border-color:var(--ok)}@media(max-width:1700px){.tlx-cmp{grid-template-columns:1fr 1fr}.tlx-cmp>.tlx-mid{grid-column:1/-1;order:3}.tlx-cmp .tlx-pitch{aspect-ratio:68/80}}@media(max-width:1100px){.tlx{grid-template-columns:1fr}}';
   function pct(p, lab) { if (p == null) return '<div class="tlx-bar"><span style="color:var(--faint)">—</span></div>'; return '<div class="tlx-bar' + (p < 50 ? ' lo' : '') + '"><u style="width:' + Math.max(0, Math.min(100, p)) + '%"></u><span>' + E(lab || (p + '%')) + '</span></div>'; }
   function pitch(m, opt) {
     opt = opt || {}; var ph = opt.ph || 'both';
@@ -41,8 +41,8 @@
   }
   function popHtml(api, m) {
     if (!ST.pop) return ''; var s = (m.slots || []).filter(function (x) { return x.key === ST.pop.k; })[0]; if (!s) return '';
-    var ph = ST.pop.ph, list = api.roleOptions(s.key, ph) || [], top = s.y > 55 ? 'bottom:' + (100 - s.y + 6) + '%' : 'top:' + (s.y + 6) + '%', side = s.x > 50 ? 'right:' + Math.max(2, 100 - s.x - 8) + '%' : 'left:' + Math.max(2, s.x - 8) + '%';
-    return '<div class="tlx-pop" style="' + top + ';' + side + '"><h4>' + E(s.name) + ' · ' + (ph === 'ip' ? '공 있을 때' : '공 없을 때') + ' 역할</h4><p>옆 숫자 = FMAX 27.2 상위 50개에서 이 자리가 고른 비율</p>'
+    var ph = ST.pop.ph, list = api.roleOptions(s.key, ph) || [], sy = ph === 'oop' && s.oy != null ? s.oy : s.y, sx = ph === 'oop' && s.ox != null ? s.ox : s.x, py = 9 + (sy - 11) * 1.06, top = py > 50 ? 'bottom:' + (100 - py + 7) + '%' : 'top:' + (py + 7) + '%', side = sx > 50 ? 'right:' + Math.max(2, 100 - sx - 8) + '%' : 'left:' + Math.max(2, sx - 8) + '%';
+    return '<div class="tlx-pop" style="' + top + ';' + side + '"><h4>' + E(s.name) + ' · ' + (ph === 'ip' ? '공 있을 때' : '공 없을 때') + ' 역할</h4>' + (list.some(function (o) { return !o.now && (o.pct != null || o.tag); }) ? '<p>옆 숫자 = FMAX 27.2 상위 전술에서 쓴 비율·횟수</p>' : '<p>이 자리는 27.2 상위 전술 자료가 없어요</p>')
       + '<div class="tlx-seg" style="margin:0 0 4px"><button type="button" data-tlxph2="ip" class="' + (ph === 'ip' ? 'on' : '') + '">공 있을 때</button><button type="button" data-tlxph2="oop" class="' + (ph === 'oop' ? 'on' : '') + '">없을 때</button></div>'
       + (list.length ? list.map(function (o) { return '<button type="button" data-tlxrole="' + E(o.role) + '" class="' + (o.now ? 'now' : '') + '"><span>' + E(o.label) + '</span><span class="' + (o.pct >= 50 ? 'hi' : '') + '">' + (o.now ? '지금' : o.pct != null ? o.pct + '%' : E(o.tag || '')) + '</span></button>'; }).join('') : '<p>이 자리에서 고를 역할 자료가 없어요</p>')
       + '<p style="margin-top:4px">FM 자리 규칙 밖 역할은 안 보여요 · Esc 닫기</p></div>';
@@ -50,7 +50,7 @@
   function tiRows(list) {
     return list.map(function (t) {
       var ch = t.was != null && t.was !== t.v;
-      return '<div class="tlx-ti' + (ch ? ' ch' : '') + '"><span>' + E(t.k) + '</span><span>' + (ch ? '<s>' + E(t.was) + '</s>' : '') + (t.opts && t.opts.length ? '<select data-tlxti="' + E(t.k) + '">' + t.opts.map(function (o) { return '<option' + (o === t.v ? ' selected' : '') + '>' + E(o) + '</option>'; }).join('') + '</select>' : '<b>' + E(t.v) + '</b>') + '</span>' + pct(t.pct, t.pct != null ? (t.top && t.top !== t.v ? t.top + ' ' : '') + t.pct + '%' : '') + '</div>';
+      return '<div class="tlx-ti' + (ch ? ' ch' : '') + '"><span>' + E(t.k) + '</span><span>' + (ch ? '<s>' + E(t.was) + '</s>' : '') + (t.opts && t.opts.length ? '<select data-tlxti="' + E(t.k) + '">' + t.opts.map(function (o) { return '<option' + (o === t.v ? ' selected' : '') + '>' + E(o) + '</option>'; }).join('') + '</select>' : '<b>' + E(t.v) + '</b>') + '</span>' + pct(t.pct, t.pct != null ? (t.top && t.top !== t.v ? '상위: ' + t.top + ' ' : '✓ 상위와 같음 ') + t.pct + '%' : '') + '</div>';
     }).join('');
   }
   function msg() { return ST.msg ? '<p class="tlx-msg ' + (ST.msg.ok ? 'ok' : 'bad') + '">' + E(ST.msg.t) + '</p>' : ''; }
@@ -70,11 +70,11 @@
   function compare(el, api) {
     var P = api.pair() || {}, A = P.A || { slots: [] }, B = P.B || { slots: [] }, d = (api.diff() || []), can = !!(api.canSave && api.canSave()), ch = (api.choices ? api.choices() : []);
     var dk = {}; (A.slots || []).forEach(function (s) { var o = (B.slots || []).filter(function (x) { return x.key === s.key; })[0]; if (!o || o.ipRole !== s.ipRole || o.oopRole !== s.oopRole || o.x !== s.x || o.y !== s.y) dk[s.key] = 1; });
-    var rows = ST.all ? d : d.filter(function (r) { return r.a !== r.b; }), n = d.filter(function (r) { return r.a !== r.b; }).length, gs = [];
+    var rows = d.filter(function (r) { return r.a !== r.b; }), n = rows.filter(function (r) { return !r.unk; }).length, gs = [];
     rows.forEach(function (r) { if (gs.indexOf(r.grp) < 0) gs.push(r.grp); });
     var sel = function (w, cur) { return ch.length ? '<select data-tlxpick="' + w + '">' + ch.map(function (c) { return '<option value="' + E(c.id) + '"' + (c.id === cur ? ' selected' : '') + '>' + E(c.label) + '</option>'; }).join('') + '</select>' : '<b>' + E(w === 'A' ? A.title : B.title) + '</b>'; };
     var side = function (w, m, win) { return '<div class="tlx-c' + (win ? ' win' : '') + '"><div class="tlx-hd">' + sel(w, m.id) + '<small>' + E((m.form || '') + (m.mentality ? ' · ' + m.mentality : '')) + '</small></div>' + pitch(m, { ph: 'ip', roles: 'diff', dk: dk, mini: 1 }) + '<p class="tlx-note" style="margin:4px 0">역할 칩 = 둘이 다른 자리만</p><div class="tlx-mm"><span>27.2 메타와 닮음</span>' + pct(m.metaPct, m.meta || '') + '</div>' + (m.rec ? '<div class="tlx-mm"><span>내 성적</span><b style="font-size:12px">' + E(m.rec) + '</b></div>' : '') + (m.score != null ? '<div class="tlx-mm"><span title="야고비 연구소 자체 2D 장면 점수 · FM 경기 결과 아님">참고 · 2D 모의</span><b style="font-size:12px">' + E(m.score) + '</b></div>' : '') + '</div>'; };
-    el.innerHTML = '<div class="tlx-cmp" data-tlxroot="cmp">' + side('A', A, A.metaPct > B.metaPct) + '<div class="tlx-c tlx-mid"><h3>다른 점 ' + n + '개 <small>같은 선수 · 자리별</small></h3>'
+    el.innerHTML = '<div class="tlx-cmp" data-tlxroot="cmp">' + side('A', A, A.metaPct > B.metaPct) + '<div class="tlx-c tlx-mid"><h3>다른 점 ' + n + '개 <small>같은 선수 · 자리별' + (rows.length > n ? ' · FM이 값을 안 준 지침 ' + (rows.length - n) + '개는 맨 아래' : '') + '</small></h3>'
       + (rows.length ? gs.map(function (g) { return '<div class="tlx-g">' + E(g) + '</div>' + rows.filter(function (r) { return r.grp === g; }).map(function (r) { return '<div class="tlx-dr' + (r.a === r.b ? ' same' : '') + '"><span title="' + E(r.k) + '">' + E(r.k) + '</span><span>' + E(r.a) + '</span><span class="ar">' + (r.a === r.b ? '=' : '→') + '</span><span class="b">' + E(r.b) + '</span></div>'; }).join(''); }).join('') : '<p class="tlx-note">두 전술이 같아요</p>')
       + (api.say ? '<div class="tlx-say">💬 <b>비서:</b> ' + E(api.say()) + '</div>' : '')
       + '<div class="tlx-act"><button type="button" data-tlxa="swap">A ↔ B 바꾸기</button><button type="button" data-tlxa="bEdit">B를 편집으로</button>' + (can ? '<button type="button" class="pri" data-tlxa="saveB">💾 B를 .fmf로 저장</button>' : '') + (api.score ? '<button type="button" class="tlx-ref" data-tlxa="score" title="야고비 연구소 자체 2D 장면 점수 · FM 경기 결과 아님">참고 · 2D 모의</button>' : '') + '</div>' + msg() + '</div>' + side('B', B, B.metaPct > A.metaPct) + '</div>';
@@ -89,7 +89,6 @@
       if ((b = t.closest('[data-tlxph2]'))) { if (ST.pop) ST.pop.ph = ST.ph = b.getAttribute('data-tlxph2'); return H.redraw(); }
       if ((b = t.closest('[data-tlxrole]'))) { if (ST.pop) a.setRole(ST.pop.k, ST.pop.ph, b.getAttribute('data-tlxrole')); ST.pop = null; ST.msg = null; return H.redraw(); }
       if ((b = t.closest('[data-tlxs]'))) { var k = b.getAttribute('data-tlxs'); ST.pop = ST.pop && ST.pop.k === k ? null : { k: k, ph: ST.ph }; return H.redraw(); }
-      if ((b = t.closest('[data-tlxall]'))) { ST.all = +b.getAttribute('data-tlxall'); return H.redraw(); }
       if ((b = t.closest('[data-tlxa]'))) {
         var w = b.getAttribute('data-tlxa'); ST.msg = null;
         if (w === 'undo') a.undo(); else if (w === 'redo') a.redo(); else if (w === 'reset') a.resetToFM(); else if (w === 'swap') a.swap(); else if (a[w]) a[w]();
@@ -101,7 +100,7 @@
     el.addEventListener('change', function (e) { var t = e.target, a = H.api; if (t.matches('[data-tlxti]')) { a.setTI(t.getAttribute('data-tlxti'), t.value); ST.msg = null; H.redraw(); } else if (t.matches('[data-tlxpick]') && a.pick) { a.pick(t.getAttribute('data-tlxpick'), t.value); H.redraw(); } });
     if (bind.k) return; bind.k = 1;   // one key handler for every root
     document.addEventListener('keydown', function (e) {
-      var el = [].filter.call(document.querySelectorAll('[data-tlxroot]'), function (r) { return r.offsetParent; })[0]; el = el && el.parentNode; var H = el && el._tlx; if (!H) return;
+      var el = [].filter.call(document.querySelectorAll('[data-tlxroot="edit"]'), function (r) { return r.offsetParent; })[0]; el = el && el.parentNode; var H = el && el._tlx; if (!H) return;
       if (e.key === 'Escape' && ST.pop) { ST.pop = null; H.redraw(); return; }
       var f = document.activeElement; if (f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) return;
       if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); H.api.undo(); H.redraw(); } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); H.api.redo(); H.redraw(); }
@@ -147,6 +146,7 @@
     var m = /^lib:(.+)$/.exec(id || ''); if (m) { G.lc = G.lc || {}; return G.lc[m[1]] || (G.lc[m[1]] = X.fromLib(m[1], Y.mods.taclib)); }
     return null;
   }
+  function unk(v) { return v === '—' || v === 'FM에서 확인' || /FM에서 확인/.test(v); }
   function label(id) { var c = (G.ch || []).filter(function (x) { return x.id === id; })[0]; return c ? c.label : id; }
   function mount(el, kind, env) {
     var X = Y.mods.tlx, ck = env.ck || '';
@@ -155,7 +155,7 @@
       var lib = Y.mods.taclib, fm = env.mine ? X.fromFM(env.mine, lib) : null;
       if (fm && !fm.slots.length) fm = null;
       if (!fm) { var k0 = lib && lib.files && (lib.files['4231m'] ? '4231m' : Object.keys(lib.files)[0]); fm = k0 ? X.fromLib(k0, lib) : null; if (fm) fm.name = 'FM 전술을 아직 못 읽어 기본 틀'; }
-      var old = G && G.ck === ck ? G : null, kept = old && (old.mineSig || old.eOwn) ? old.e : null, slotA = kept ? null : X.loadSlot(ck, 'A');
+      var old = G && G.ck === ck ? G : null, kept = old && old.eOwn ? old.e : null, slotA = kept ? null : X.loadSlot(ck, 'A');
       G = { ck: ck, mineSig: env.mineSig, fm: fm, eOwn: !!(kept || slotA), e: kept || slotA || (fm && X.fromJSON(X.toJSON(fm))), b: X.loadSlot(ck, 'B'), cmp: old ? old.cmp : null, tiAll: 0, sc: {}, codec: !!(Y.mods.fmfc) };
       if (G.e && fm && !G.e.slots.length) G.e = X.fromJSON(X.toJSON(fm));
       G.ch = [{ id: 'fm', label: '지금 FM 전술' }, { id: 'e', label: '✏️ 편집안' }];
@@ -175,19 +175,19 @@
       },
       setRole: function (k, ph, r) { X.setRole(G.e, k, ph, r); delete G.sc.e; keep(); },
       setTI: function (lab, v) { var f = X.tiFields().filter(function (x) { return x.name === lab; })[0]; if (f) { X.setTI(G.e, f.field, v); delete G.sc.e; keep(); } },
-      undo: function () { X.undo(G.e); delete G.sc.e; keep(); }, redo: function () { X.redo(G.e); delete G.sc.e; keep(); },
-      resetToFM: function () { X.resetToFM(G.e); delete G.sc.e; keep(); say('FM 전술로 되돌렸어요 · Ctrl+Z로 취소'); },
+      undo: function () { if (!X.canUndo(G.e)) return; X.undo(G.e); delete G.sc.e; keep(); }, redo: function () { if (!X.canRedo(G.e)) return; X.redo(G.e); delete G.sc.e; keep(); },
+      resetToFM: function () { if (!X.changes(G.e, G.fm)) return; var n0 = X.canUndo(G.e); X.resetToFM(G.e); if (X.changes(G.e, G.fm)) { G.e = X.fromJSON(X.toJSON(G.fm)); say('FM 전술로 되돌렸어요'); } else say('FM 전술로 되돌렸어요' + (n0 || X.canUndo(G.e) ? ' · Ctrl+Z로 취소' : '')); delete G.sc.e; keep(); },
       tiAll: function () { G.tiAll = G.tiAll ? 0 : 1; },
       keepB: function () { X.saveSlot(ck, 'B', G.e); G.b = X.loadSlot(ck, 'B'); G.cmp.B = 'b'; say('B안으로 담았어요 · ⚖️ 비교에서 골라 볼 수 있어요'); },
       toCmp: function () { G.cmp = { A: 'fm', B: 'e' }; ST.pop = null; env.go && env.go('cmp'); },
       pair: function () { var a = pickModel(X, G.cmp.A) || G.fm, b = pickModel(X, G.cmp.B) || G.e; return { A: view(X, a, null, G.cmp.A, label(G.cmp.A)), B: view(X, b, null, G.cmp.B, label(G.cmp.B)) }; },
-      diff: function () { return X.diff(pickModel(X, G.cmp.A) || G.fm, pickModel(X, G.cmp.B) || G.e); },
+      diff: function () { var k = [], u = []; X.diff(pickModel(X, G.cmp.A) || G.fm, pickModel(X, G.cmp.B) || G.e).forEach(function (r) { if (r.grp === '팀 지침' && (unk(r.a) || unk(r.b))) { r.unk = 1; r.grp = 'FM이 값을 안 준 지침 (모름 · 다르다는 뜻 아님)'; u.push(r); } else k.push(r); }); return k.concat(u); },
       choices: function () { return G.ch; },
       pick: function (w, id) { G.cmp[w] = id; },
       swap: function () { var t = G.cmp.A; G.cmp.A = G.cmp.B; G.cmp.B = t; },
       bEdit: function () { var b = pickModel(X, G.cmp.B); if (!b || b === G.e) { env.go && env.go('edit'); return; } var c = X.fromJSON(X.toJSON(b)); if (!c.slots.some(function (s) { return s.name; })) c.slots.forEach(function (s, i) { var v = api.pair().B.slots[i]; if (v) s.name = v.name; }); G.e = c; keep(); say('B를 편집안으로 옮겼어요 · FM 전술로 리셋하면 되돌아가요'); env.go && env.go('edit'); },
       say: function () {
-        var a = pickModel(X, G.cmp.A) || G.fm, b = pickModel(X, G.cmp.B) || G.e, n = X.diff(a, b).length; if (!n) return '두 전술이 같아요.';
+        var a = pickModel(X, G.cmp.A) || G.fm, b = pickModel(X, G.cmp.B) || G.e, n = api.diff().filter(function (r) { return !r.unk; }).length; if (!n) return '두 전술이 같아요.';
         var ma = X.metaMatch(a).hit, mb = X.metaMatch(b).hit, line = n + '곳이 달라요. ';
         line += mb > ma ? 'B가 27.2 상위 전술과 ' + (mb - ma) + '개 더 닮았어요. ' : mb < ma ? 'A가 27.2 상위 전술과 ' + (ma - mb) + '개 더 닮았어요. ' : '27.2 상위 전술과 닮은 정도는 같아요. ';
         if (G.cmp.A === 'fm') line += 'FM 지금 전술에서 바꾸면 익숙함은 ' + X.famHint(b, a) + ' · ' + X.famReason(b, a);
@@ -197,8 +197,9 @@
       save: function (w) { var t = w === 'B' ? (pickModel(X, G.cmp.B) || G.e) : G.e; return X.saveFmf(t, (t.name || '') + ' ' + (t.form || ''), {}).then(function (r) { if (r && !r.ok && !r.msg) r.msg = { nocodec: '저장 도구가 없어요', busy: '저장 중이에요', nobase: '같은 모양의 원본 파일이 없어요', timeout: '저장 결과를 못 받았어요' }[r.why] || r.why; return r; }); },
       score: function () {
         var ids = kind === 'cmp' ? [G.cmp.A, G.cmp.B] : ['e']; say('2D 모의 계산 중…');
+        var tmo = setTimeout(function () { if (ST.msg && /계산 중/.test(ST.msg.t)) { say('2D 모의를 불러오지 못했어요', false); draw(); } }, 15000);
         Y.loadMod('tlsim', function () {
-          var S2 = Y.mods.tlsim; if (!S2) return;
+          clearTimeout(tmo); var S2 = Y.mods.tlsim; if (!S2) return;
           Promise.all(ids.map(function (id) { var t = pickModel(X, id); return t ? S2.score(t) : null; })).then(function (rs) {
             rs.forEach(function (r, i) { G.sc[ids[i]] = r && r.v != null ? Math.round(r.v * 10) / 10 : '—'; }); ST.msg = { ok: true, t: '참고 · 2D 모의 · FM 경기 결과 아님' }; draw();
           }, function () { say('2D 모의를 계산하지 못했어요', false); draw(); });
