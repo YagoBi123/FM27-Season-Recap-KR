@@ -40,19 +40,7 @@ namespace SeasonReview {
                 var pnow = DateTime.UtcNow;
                 _fbWasPre = true;
                 if (_fmColNext < pnow.AddSeconds(4)) _fmColNext = pnow.AddSeconds(4);   // FM colour read ~4 s after KO, not on the KO frame
-                if (_fbSquad == null && pnow >= _fbNextFind)
-                {
-                    _inFmBudget.Hold();
-                    try { FindFmBottom(); } catch (Exception) { _fbSquad = _fbCom = null; }
-                    // Fable S-2: back off after 5 misses (then every 20 s); log the miss once
-                    if (_fbSquad == null && ++_fbPreMiss == 5 && _fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] no card bar before kick-off after 5 looks; slowing down.");
-                    _fbNextFind = pnow.AddSeconds(_fbPreMiss >= 5 ? 20 : 3);
-                    if (_fbSquad != null)
-                    {
-                        _fbRecheck = pnow.AddSeconds(30);
-                        if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found before kick-off.");
-                    }
-                }
+                // Fable S-1 (c28h): FM builds the bar only at KO → no pre-kick walks, just the restore/reset above
                 return;
             }
             if (!want)
@@ -75,7 +63,7 @@ namespace SeasonReview {
                 if (_fbSquad == null)
                 {
                     if (now < _fbNextFind) return;
-                    _fbTries++; _fbNextFind = now.AddSeconds(_fbTries < 6 ? 3 : 60);
+                    _fbTries++; _fbNextFind = now.AddSeconds(_fbTries switch { 1 => 0.3, 2 => 0.6, 3 => 1.2, < 7 => 3, _ => 60 });   // Fable S-2: short ladder right after KO
                     _inFmBudget.Hold(); var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
                     if (_fbSquad == null) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
                     _fbRecheck = now.AddSeconds(30);                                   // ko-stagger-v1: no recheck walk right after a find
