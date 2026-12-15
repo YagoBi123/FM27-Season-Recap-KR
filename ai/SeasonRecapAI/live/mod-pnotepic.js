@@ -807,6 +807,9 @@
       if (o.a + o.b !== 1) return null;
       var pn = Y.mods && Y.mods.pnote, shown = pn && pn._S && pn._S.shown || {};
       if (Object.keys(shown).some(function (k) { return /^first(:|$)/.test(k) && shown[k]; })) return null;
+      // first-late-v1 (PC c26/c27: '선제골 공식' 8 and 36 min after the opener): only within 5 game minutes of the goal
+      var gm = pn && pn._S && pn._S.goalMin, cm = c.min != null ? +c.min : null;
+      if (gm == null || cm == null || cm < gm || cm - gm > 5) return null;
       var history = (Y.pnoteH || {}).mcThisSeason || Y.mcSeason;
       if (!history) return null;
       var ours = o.a === 1, d = c.d, day = String(c.m.date).slice(0, 10), count = { W: 0, D: 0, L: 0 }, list = [];
