@@ -509,13 +509,14 @@ namespace SeasonReview
 
             string incident = current ? NativeScorerName(info.Value.Scorer) : null;
             string rowsWho = NativeScorerName(delta), webWho = _scorerWaitFj?.Who?.Trim();
+            string popWho = NativeScorerNow(ours, hs, @as);   // fm-popup-v1: FM's own goal popup, checked against our match rows
             // Fable c33d S-1: the slow sources (card split, commentary regex + CopyOurMen) run once per 250 ms, each once.
             string cardWho = null, comWho = null;
             bool slowNow = (now - _scorerSrcAt).TotalSeconds >= 0.25;
             if (slowNow) { _scorerSrcAt = now; cardWho = ScorerFromCard(c.Scorers, _scorerCounts); comWho = ComScorerOurs(); }
-            GoalSrcLog(now, "incident", incident); GoalSrcLog(now, "rows", rowsWho); GoalSrcLog(now, "web", webWho);
+            GoalSrcLog(now, "incident", incident); GoalSrcLog(now, "fm-popup", popWho); GoalSrcLog(now, "rows", rowsWho); GoalSrcLog(now, "web", webWho);
             GoalSrcLog(now, "card-text", cardWho); GoalSrcLog(now, "commentary", comWho);
-            string who = incident ?? rowsWho ?? _scorerWaitWho ?? webWho ?? cardWho ?? comWho;   // com-name-v1: FM commentary as the last source
+            string who = incident ?? popWho ?? rowsWho ?? _scorerWaitWho ?? webWho ?? cardWho ?? comWho;   // com-name-v1: FM commentary as the last source
             if (ScorerNamed(who))
             {
                 if (_scorerWaitWho == null || !SameScorer(_scorerWaitWho, who)) _scorerNameAt = now;

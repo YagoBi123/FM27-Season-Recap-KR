@@ -111,6 +111,7 @@ namespace SeasonReview
         /// <summary>hot-v1: everything this panel put in the game goes (the core is being swapped out).</summary>
         public void Shutdown()
         {
+            StopNativeGoal();
             try { if (_open) Close(); } catch (Exception) { }
             try { HideToast(); } catch (Exception) { }
             try { HideInFm("shutdown"); } catch (Exception) { }
@@ -242,6 +243,7 @@ namespace SeasonReview
                 bool wasPlaying = _kickPlayed, wasAside = _ifAside;
                 if (InFmStepAside() || wasAside)
                 {
+                    StopNativeGoal();
                     // Hide immediately. On close, let FM finish its own layout first.
                     _inFmBudget.Hold();
                     StopKickWindow();
@@ -259,6 +261,7 @@ namespace SeasonReview
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
                 // Both blockers must be current before showing a pop, including the first scorer frame.
                 if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
                 else TickInFmCoin();
@@ -577,6 +580,7 @@ namespace SeasonReview
         private void Disable(string what, Exception e)
         {
             if (_disabled) return;
+            StopNativeGoal();
             _disabled = true;
             _open = false;
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
