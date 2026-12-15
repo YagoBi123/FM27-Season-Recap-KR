@@ -24116,20 +24116,46 @@
   function prePaper(d, nx, pvC, plot, opp, pc, stake) {
     var P = prePaperData(d, nx), home = nx.home, ha = home == null ? '' : home ? '홈' : '원정';
     var meta = [nx.comp || (!P.cup ? d.division : ''), nx.stage, String(nx.date || '').slice(0, 10).replace(/-/g, '.'), nx.stadium || nx.venue, ha].filter(Boolean);
-    var head = '<div class="np1-head"><div class="gxp-mast"><span>' + esc(meta.join(' · ')) + '</span><h2>THE MATCH DAY</h2></div>'
-      + '<h3>' + esc(home === false ? nx.opp : P.club) + ' vs ' + esc(home === false ? P.club : nx.opp) + '</h3></div>';
-    var rates = function (r, name) {
-      var g = pvRate(r, 'gf'), a = pvRate(r, 'ga');
-      return g == null || a == null ? '' : '<span>' + esc(name) + ' ' + num(g, 2) + '득점 · ' + num(a, 2) + '실점</span>';
-    };
-    var me = rates(P.me, P.club), op = rates(P.op, nx.opp), both = home === false ? [op, me] : [me, op];
-    var cmp = !P.cup && P.gap != null ? '<div><b>승점 차</b> ' + (P.gap ? P.gap + '점' : '승점 동률') + '</div>' : '';
-    if (me || op) cmp += '<div><b>리그 경기당 득실</b> ' + both.filter(Boolean).join(' / ') + '</div>';
-    var old = P.old && cmp ? '<small class="gxp-old">' + esc(String(d._tableOld || '').slice(0, 10)) + ' 저장된 순위 기준</small>' : '';
+    // Pair the scoring side with the other defence. Keep the same left/right order as previewCard.
+    var mine = P.me, theirs = P.op, other = nx.opp || '상대';
+    var title = home ? P.club + ' vs ' + other : other + ' vs ' + P.club;
+    var cmp = '', paired = !P.cup && P.gap != null && isFinite(P.gap);
+    if (paired) {
+      title = P.gap ? P.club + ', ' + other + '보다 승점 ' + num(P.gap) + '점 ' + (+mine.points > +theirs.points ? '앞서' : '뒤져')
+        : P.club + ', ' + jos(other, '과', '와') + ' 승점 ' + num(mine.points) + '점으로 동률';
+    }
+    function standing(r, name) {
+      return esc(name) + (r.pos > 0 ? ' · ' + num(r.pos) + '위' : '') + (r.points != null && isFinite(r.points) ? ' · ' + num(r.points) + '점' : '');
+    }
+    function row(label, us, them) {
+      var a = '<dd class="gxp-us">' + us + '</dd>', b = '<dd>' + them + '</dd>';
+      return '<dt>' + label + '</dt>' + (home ? a + b : b + a);
+    }
+    function rate(r, key) {
+      var v = pvRate(r, key);
+      return v == null || !isFinite(v) ? '' : num(v, 2) + (key === 'gf' ? '&nbsp;득점' : '&nbsp;실점');
+    }
+    function summary(r, name, attack, defence) {
+      if (!r || !(r.played > 0)) return '';
+      var rates = [attack, defence].filter(Boolean);
+      return '<p>' + standing(r, name) + (rates.length ? ' · 경기당 ' + rates.join(' · ') : '') + '</p>';
+    }
+    if (!P.cup) {
+      var gf = rate(mine, 'gf'), ga = rate(mine, 'ga'), ogf = rate(theirs, 'gf'), oga = rate(theirs, 'ga');
+      if (paired && gf && ga && ogf && oga) {
+        cmp = '<dl class="gxp-duel">' + row('경기당 평균', standing(mine, P.club), standing(theirs, other))
+          + row('우리 공격', gf, oga) + row('우리 수비', ga, ogf) + '</dl>';
+      } else {
+        var us = summary(mine, P.club, gf, ga), them = summary(theirs, other, ogf, oga);
+        cmp = home ? us + them : them + us;
+      }
+    }
+    if (P.old && cmp) meta.push(String(d._tableOld || '').slice(0, 10) + ' 저장 순위 기준');
+    var head = '<div class="gxp-mast">' + esc(meta.join(' · ')) + '<b>THE MATCH DAY</b></div><h2>' + esc(title) + '</h2>';
     var fold = '<details class="np1-fold"><summary>' + (P.cup || !P.me || !P.op ? '기사 보기' : '기사 · 순위표 보기') + '</summary><div data-np1-article></div></details>';
-    var lede = '<div class="gxp-art">' + head + (cmp ? '<div class="np1-cmp">' + cmp + '</div>' + old : '') + fold + '</div>';
-    var col = function (h) { return h ? '<div class="gxp-c">' + h + '</div>' : ''; };
-    return '<div class="gx-v gx-next gxp"><div class="gxp-pp"><div class="gxp-top">' + lede + '<div class="gxp-pv">' + (pvC || '') + '</div></div><div class="gxp-cols">' + col(opp) + col(plot) + col(pc) + col(stake) + '</div></div></div>';
+    // Each column flows independently, including after lazy module replacement.
+    return '<div class="gx-v gx-next gxp"><div class="gxp-pp"><div class="gxp-art">' + head + cmp + fold + (opp || '') + (pc || '')
+      + '</div><div class="gxp-pv">' + (pvC || '') + (stake || '') + (plot || '') + '</div></div></div>';
   }
   function prePaperArticle(d, nx) {
     var P = prePaperData(d, nx), T = P.T, me = P.me, op = P.op, cup = P.cup, club = P.club;
