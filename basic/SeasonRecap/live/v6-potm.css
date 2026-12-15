@@ -292,3 +292,5 @@ dialog.pm-dialog {
 .pm-pair .pm-shelf-row { grid-template-columns:repeat(12,minmax(0,1fr)) }
 @media (max-width:1500px) { .pm-pair { grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) } }
 @media (max-width:1100px) { .pm-pair { grid-template-columns:minmax(0,1fr); grid-auto-rows:auto } .pm-pair > .pm-lg { height:auto; min-height:0; overflow:visible } }
+.pm-shelf0 .pm-no { margin:12px 0 0; font-size:13px; color:var(--pm-sub) } /* pm-pair-v2 */
+.pm-pair > .pm-shelf0 { display:flex; flex-direction:column; justify-content:center }
