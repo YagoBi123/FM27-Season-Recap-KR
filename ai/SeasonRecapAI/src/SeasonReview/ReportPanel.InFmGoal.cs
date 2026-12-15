@@ -344,6 +344,7 @@ namespace SeasonReview
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
             bool labMaster = false;
+            HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
             _hitchLab = false;
             try
             {
@@ -376,6 +377,7 @@ namespace SeasonReview
                         }
                         bool has = false; foreach (var nw in named) if (nw.Length > 0 && nw[0] != '-') { has = true; break; }
                         _infmNamed = named;
+                        if (has) { swNamed = named; try { swMt = File.GetLastWriteTimeUtc(path); } catch (Exception) { } }
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         subcardOn = On("subcard", subcardOn);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
@@ -427,6 +429,12 @@ namespace SeasonReview
                     string fb = InFmCfg.GetStr("bar", "fmBoard", "cover"); fmBoard = fb == "hide" || fb == "both" ? fb : "cover";
                     subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
                     otherAll = InFmCfg.GetBool("othergoal", "all", otherAll);
+                    if (swNamed != null && swMt > DateTime.MinValue && InFmCfg.JsonOlderThan(swMt))
+                    {   // switch-wins-v1: a kit switch written after the settings json decides the lab pieces it lists (and those it leaves out)
+                        goalOn = swNamed.Contains("goal"); scorerOn = swNamed.Contains("scorer"); ppOn = swNamed.Contains("pp"); capOn = swNamed.Contains("cap");
+                        subcardOn = swNamed.Contains("subcard"); othergoalOn = swNamed.Contains("othergoal"); coin = swNamed.Contains("coin"); pktrackOn = swNamed.Contains("pktrack"); lineupOn = swNamed.Contains("lineup");
+                        fmBottom = swNamed.Contains("hidebottom");
+                    }
                     pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
                     setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
                     explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");

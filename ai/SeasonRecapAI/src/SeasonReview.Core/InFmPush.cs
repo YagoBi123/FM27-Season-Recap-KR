@@ -186,6 +186,7 @@ namespace SeasonReview
         internal static bool MasterOn { get { lock (Gate) return _masterOn; } }
         /// <summary>infm-master-v1 (PC a3a7b253): the settings' 'FM 안에 직접 그리기' wrote "on":false and nothing changed live. True when the
         /// json says off explicitly AND was saved after the switch file, so the switch file's '1 …' no longer wins.</summary>
+        internal static bool JsonOlderThan(DateTime txtMtimeUtc) { lock (Gate) return !_hasJson || _lastMtimeUtc < txtMtimeUtc; }   // switch-wins-v1
         internal static bool MasterOffNewerThan(DateTime txtMtimeUtc) { lock (Gate) return _hasJson && _masterOffSaid && _lastMtimeUtc >= txtMtimeUtc; }
         internal static string SetId { get { lock (Gate) return _setId; } }
         internal static string BoardSkin { get { lock (Gate) return _boardSkin; } }
