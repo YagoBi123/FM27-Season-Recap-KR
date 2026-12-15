@@ -24817,7 +24817,7 @@
     var grp = function (cls, title, sub, list, open) { if (!list.length) return ''; return '<details class="trn-g ' + cls + '"' + (open ? ' open' : '') + '><summary><b>' + title + '</b> <em>' + list.length + '명</em><small>' + sub + '</small></summary><div class="trn-tbl trn-pl">' + list.slice(0, 60).map(rowOf).join('') + '</div></details>'; };
     // 훈련 2.0: the age rule (the only part that sends to FM, unchanged) is folded as an advanced tool; open while it is sending.
     html += '<details class="card trn-plan trn-fold"' + (state.trPlanOpen || (ap && (ap.busy || ap.msg)) ? ' open' : '') + '><summary><h3>⚙ 나이 규칙 자동 맞추기<small>고급 · 나이대마다 같은 훈련을 한 번에 · 원래 쓰던 ⚡ 기능 그대로</small></h3></summary>'
-      + '<p class="trn-intro">나이마다 어떤 <b>개인 훈련</b>을 시킬지 정하면, 야고비가 FM 개인 훈련 화면에서 고르는 것과 똑같이 게임에 넣어줘요. 21세까진 <b>신속함</b>을 추천해요 (가속도·주력은 어릴 때 많이 커요). 선수마다 다른 추천은 <button type="button" class="linkish" data-trntab="focus">🔍 선수별 집중 훈련 탭</button>에 있어요.</p>'
+      + '<p class="trn-intro">나이마다 어떤 <b>개인 훈련</b>을 시킬지 정하면, 야고비가 FM 개인 훈련 화면에서 고르는 것과 똑같이 게임에 넣어줘요. 21세까진 <b>신속함</b>을 추천해요 (가속도·주력은 어릴 때 많이 커요). 골키퍼는 GK 훈련을 따로 하니까 이 규칙에서 빠져요. 선수마다 다른 추천은 <button type="button" class="linkish" data-trntab="focus">🔍 선수별 집중 훈련 탭</button>에 있어요.</p>'
       + '<div class="trn-step"><span class="trn-sn">1</span><div><h4>규칙 정하기 <small>빠른 설정을 누르거나, 아래에서 나이 구간과 훈련을 바꿔요</small></h4>' + presets + timeline + '<div class="trn-bands">' + bandsHtml + '</div></div></div>'
       + '<div class="trn-step"><span class="trn-sn">2</span><div><h4>바뀔 선수 확인 <small>' + cand.length + '명 중 ' + nDone + '명은 이미 맞아요</small></h4>'
       + (cand.length ? grp('todo', '바꿀 선수', '지금 훈련 → 바뀔 훈련', gTodo, true)
@@ -25263,13 +25263,14 @@
   // trn-easy-v1 (jacob 12-15 03:50 KST "그 시스템도 더 편하게쓸수있게 업글해보고"): one line on 이번 주 · 선수별 · 나이 규칙 that says what
   //   the age rule did and what is left: who has it, who is still waiting (one ⚡ for all of them), that newcomers/birthdays are
   //   automatic, and the last automatic change. The only FM write is the existing training apply.
-  function trIsGk(x) { return /\bGK\b|골키퍼/i.test(String((x.p && x.p.pos) || '') + ' ' + String((x.t && x.t.position) || '')); }
+  function trIsGk(x) { var p = x.p || {}, t = x.t || {}; if (p.keeper || p.group === 'GK') return true;
+    try { var yp = ((state.data || {}).youth || {}).players || []; for (var i = 0; i < yp.length; i++) if (yp[i] && yp[i].name === p.name && yp[i].group === 'GK') return true; } catch (e) { }
+    return /\bGK\b|goalkeeper|골키퍼|(^|[\s,\/])골(?=$|[\s,(\/])/i.test(String(p.pos || '') + ' ' + String(t.position || '') + ' ' + String(t.role || '')); }
   function trYouthStrip(d) {
     if (!d.training) return '';
     var C = trCand(d), P = C.P, cand = C.cand || [], todoAll = C.todo || [];
     if (!cand.length) return '';
-    // a keeper's focus is a goalkeeping one (🔍 선수별 추천), so the one-press button leaves keepers out
-    var todo = todoAll.filter(function (x) { return !trIsGk(x); }), gk = todoAll.length - todo.length;
+    var todo = todoAll;   // keepers are already out of the rule (gk-out-v1)
     var done = cand.filter(trCandDone).length, staff = cand.filter(function (x) { return !trCandDone(x) && trCandStaff(x); }).length;
     var B = P.bands || [], rule = B.length ? B[0].max + '세 이하 → ' + B[0].focus + (B.length > 1 ? ' 외 ' + (B.length - 1) + '구간' : '') : '';
     var A = state.trApply || {}, live = !!(d.liveMatch && d.liveMatch.match && d.liveMatch.match.live);
@@ -25278,7 +25279,6 @@
     var who = todo.slice(0, 3).map(function (x) { return esc(lastName(cleanName(x.t.name || x.p.name))); }).join(' · ') + (todo.length > 3 ? ' 외 ' + (todo.length - 3) + '명' : '');
     var sub = [todo.length ? '아직: ' + who : '',
       P.auto ? '<span title="자동은 나이 구간에 새로 들어온 선수만 바꿔요. 지금 있는 선수가 FM에서 고른 훈련은 ⚡를 눌러야 바뀌어요.">🤖 새 선수 · 생일은 자동' + (todo.length ? ', 지금 있는 선수는 ⚡ 한 번' : '') + '</span>' : '🤖 자동 꺼짐 · 바뀔 때마다 ⚡',
-      gk ? '골키퍼 ' + gk + '명은 GK 훈련 (선수별 추천)' : '',
       staff ? '코치 담당 ' + staff + '명 제외' : '',
       lastA ? '최근 자동: ' + esc(lastName(cleanName(lastA.n))) + ' → ' + esc(lastA.to) + (lastA.d ? ' (' + esc(String(lastA.d).slice(5).replace('-', '/')) + ')' : '') : ''].filter(Boolean).join(' · ');
     return '<div class="card trn-yth"><b>🌱 유소년 훈련</b><span class="yth-n">' + esc(rule) + ' · <i class="ok">✓ ' + done + '명</i>' + (todo.length ? ' · <i class="todo">아직 ' + todo.length + '명</i>' : ' · 모두 규칙대로') + '</span>' + btn
@@ -25290,6 +25290,8 @@
   function trCand(d) {
     var S = trStore(d), P = trPlan(S), R = trPlayers(d), inSq = {}; R.forEach(function (x) { inSq[x.p.name] = 1; });
     var pool = R.concat(((d.training || {}).players || []).filter(function (t) { return t.team && t.name && !inSq[t.name]; }).map(function (t) { return { p: { name: t.name, id: t.id, age: t.age, pos: t.position || '' }, t: t, youth: t.team }; }));
+    // gk-out-v1 (jacob 12-15 12:24 KST "구래"): keepers are left out of the age rule and its auto mode — their focus is a goalkeeping one (🔍 선수별 추천)
+    pool = pool.filter(function (x) { return !trIsGk(x); });
     var cand = pool.map(function (x) { var f = trBandFocus(P, x.p.age); return f ? { p: x.p, t: x.t, youth: x.youth, foc: f } : null; }).filter(Boolean).sort(function (a, b) { return a.p.age - b.p.age; });
     var todo = cand.filter(function (x) { return !trCandDone(x) && !trCandStaff(x); });
     state.trTodo = todo.map(function (x) { return { player: cleanName(x.t.name || x.p.name), focus: x.foc, from: x.t.focus || '없음', age: x.p.age }; }); state.trTodoGk = {}; todo.forEach(function (x) { if (trIsGk(x)) state.trTodoGk[cleanName(x.t.name || x.p.name)] = 1; });
