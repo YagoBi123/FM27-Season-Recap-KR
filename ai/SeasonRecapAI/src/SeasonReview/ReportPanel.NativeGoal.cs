@@ -138,7 +138,7 @@ namespace SeasonReview
             { StopNativeGoal(); return; }
             // replay-read-v1 (PC kc35 m5 22′ + live-0331 38′: goals that land while FM's MatchIsInReplay is True were missed because
             //   this reader paused). FM still shows its goal popup then, so we keep reading; a replayed OLD popup cannot pair, since
-            //   pairing needs a single released score rise within −2.5..+3 s (6 s life) and FM's record still wins at the pick.
+            //   pairing needs a single released score rise within −6..+3 s (6 s life) and FM's record still wins at the pick.
             if (!_ngRunning || m.date != _ngDate || m.home != _ngA || m.away != _ngB || m.mineHome != _ngHome)
             {
                 StopNativeGoal();
@@ -186,13 +186,14 @@ namespace SeasonReview
             if (_ngDiagOur >= 0 && ourNow == _ngDiagOur + 1) { _ngDiagRise = ms; _ngDiagDone = false; }
             _ngDiagOur = ourNow;
             if (anyVis && !_ngDiagWasVis) { _ngDiagOpenMs = ms; _ngDiagOpenType = ltype; }
+            if (!anyVis && _ngDiagWasVis) _ngDiagCloseMs = ms;
             _ngDiagWasVis = anyVis;
             bool slot = _ngWindow.Sample(ms, _ngHome ? h : a, _ngHome ? a : h, visible);
             if (_ngDiagRise > 0 && !_ngDiagDone && ms - _ngDiagRise > 6000)
             {
                 _ngDiagDone = true;
                 if (_ngDiagSaid < _ngDiagRise)
-                    try { Plugin.L.LogInfo(FormattableString.Invariant($"[native-goal] no pair: our {ourNow} serial {_ngWindow.Serial} last lower-third open {(_ngDiagOpenMs > 0 ? _ngDiagOpenMs - _ngDiagRise : 0)} ms vs rise, type {_ngDiagOpenType}, visible now {anyVis}, block {_ngWindow.BlockNext}, live {m.hs}-{m.@as} spoil {h}-{a}")); } catch (Exception) { }
+                    try { Plugin.L.LogInfo(FormattableString.Invariant($"[native-goal] no pair: our {ourNow} serial {_ngWindow.Serial} last lower-third open {(_ngDiagOpenMs > 0 ? _ngDiagOpenMs - _ngDiagRise : 0)} ms vs rise (closed {(_ngDiagCloseMs > 0 ? _ngDiagCloseMs - _ngDiagRise : 0)} ms), type {_ngDiagOpenType}, visible now {anyVis}, block {_ngWindow.BlockNext}, live {m.hs}-{m.@as} spoil {h}-{a}")); } catch (Exception) { }
             }
             if (_ngSerial != _ngWindow.Serial)
             {
@@ -256,7 +257,7 @@ namespace SeasonReview
         }
 
         private bool _ngReading;
-        private long _ngDiagRise, _ngDiagOpenMs; private long _ngDiagSaid; private int _ngDiagOur = -1, _ngDiagOpenType = -1; private bool _ngDiagDone, _ngDiagWasVis;
+        private long _ngDiagRise, _ngDiagOpenMs; private long _ngDiagSaid, _ngDiagCloseMs; private int _ngDiagOur = -1, _ngDiagOpenType = -1; private bool _ngDiagDone, _ngDiagWasVis;
         // ng-og-v1 (PC kc35 m11 Osho OG): popup scorer uniquely on THEIR side = own goal for us.
         private bool _ngOwnGoal, _ngAskOwn, _ngLastOwn;
         private long _ngReplayAt; private int _ngWhySerial; private string _ngRawMin;

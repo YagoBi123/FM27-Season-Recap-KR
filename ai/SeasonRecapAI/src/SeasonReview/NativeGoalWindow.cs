@@ -61,9 +61,10 @@ namespace SeasonReview
                 this.Serial++;
             }
             if (opening) this.Edge = ms;
-            // Accept the banner up to 2.5 s ahead of the released score, or 3 s after.
+            // Accept the banner up to 6 s ahead of the released score, or 3 s after. ng-early-v1 (PC kc35 m16 60′: FM lower third opened
+            //   4.3 s before our released rise → no pair). Still one uninterrupted type-2 banner; minute/side checks and the record guard stay.
             if (this.Edge < 0 || this.Rise < 0) return false;
-            if (this.Rise - this.Edge > 2500 || this.Edge - this.Rise > 3000 ||
+            if (this.Rise - this.Edge > 6000 || this.Edge - this.Rise > 3000 ||
                 ms - this.Rise > 6000 || ms < this.Rise || ms < this.Edge) return false;
             return true;
         }
