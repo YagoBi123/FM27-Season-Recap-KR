@@ -432,7 +432,7 @@ namespace SeasonReview
                 }
 
                 string ppKey = _ppKeyCached;
-                { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
+                { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3 && InFmBottomProbe) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
                 if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }
 
                 bool wantThin = _uiThin && !_moveBroken;

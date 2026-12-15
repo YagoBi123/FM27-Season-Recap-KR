@@ -439,6 +439,7 @@ namespace SeasonReview
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         InFmOwnPanels = named.Contains("ownpanels");
+                        InFmBottomProbe = named.Contains("fbprobe");   // probe-off-v1
                         stripOn = master && named.Contains("strip");
                     }
                 }

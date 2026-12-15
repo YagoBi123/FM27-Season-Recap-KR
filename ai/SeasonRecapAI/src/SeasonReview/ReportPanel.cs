@@ -684,6 +684,8 @@ namespace SeasonReview
         private PanelSettings _sharedInFmSettings; private float _sharedInFmTk;
         /// <summary>one-panel-v1 fallback: switch word 'ownpanels' (read in SyncInFmSwitches) = one panel per piece as before.</summary>
         internal static bool InFmOwnPanels;
+        /// <summary>probe-off-v1 (PC c28e: 2429-node dump 9 ms mid-match): bottom-probe-v1 read-only dump only with switch word 'fbprobe'.</summary>
+        internal static bool InFmBottomProbe;
         private readonly List<GameObject> _asideHidden = new(6);
         private bool _asideRestoring;
         private bool AsideHide(GameObject host)

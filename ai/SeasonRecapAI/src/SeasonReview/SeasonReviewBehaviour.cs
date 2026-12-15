@@ -34,8 +34,15 @@ namespace SeasonReview
             _panel = null; _controller = null; _panelCreated = true; // never comes back in this core
         }
 
+        private static bool _quitHooked;
         public void Update()
         {
+            if (!_quitHooked)
+            {
+                _quitHooked = true;   // ai-quit-v1: Unity's quit event (the loader's own quit does not reach the core)
+                try { UnityEngine.Application.add_quitting((Il2CppSystem.Action)(System.Action)AiEngines.KillRunning); }
+                catch (Exception e) { Plugin.L.LogInfo("ai-quit hook unavailable: " + e.Message); }
+            }
             SeasonController.MarkMainThread(); // money-thread-v1
             _controller ??= new SeasonController(_owner);
             _controller.Update();
