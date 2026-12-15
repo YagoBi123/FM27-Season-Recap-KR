@@ -145,10 +145,10 @@
             var rk = function (f, asc) { var v = f(op); return 1 + T.filter(function (r) { return asc ? f(r) < v : f(r) > v; }).length; };
             var fG = function (r) { return (+r.gf || 0) / Math.max(1, +r.played); }, fA = function (r) { return (+r.ga || 0) / Math.max(1, +r.played); };
             var aR = rk(fG, false), dR = rk(fA, true), avgG = T.reduce(function (t, r) { return t + fG(r); }, 0) / n;
-            if (gfp < 2 && aR <= Math.max(4, Math.round(n / 5))) strong.push('리그 득점 ' + aR + '위 · 경기당 ' + gfp.toFixed(1) + '골 (평균 ' + avgG.toFixed(1) + ')');
-            if (gap2 > 0.8 && dR <= Math.max(4, Math.round(n / 5))) strong.push('리그 최소 실점 ' + dR + '위 · 경기당 ' + gap2.toFixed(1));
-            if (gap2 < 1.5 && dR > n - Math.max(4, Math.round(n / 5))) weak.push('실점 많은 쪽 ' + (n + 1 - dR) + '번째 · 경기당 ' + gap2.toFixed(1));
-            if (gfp > 1 && aR > n - Math.max(4, Math.round(n / 5))) weak.push('득점 적은 쪽 ' + (n + 1 - aR) + '번째 · 경기당 ' + gfp.toFixed(1));
+            if (gfp > 1 && gfp < 2 && aR <= Math.max(4, Math.round(n / 5))) strong.push('리그 득점 ' + aR + '위 · 경기당 ' + gfp.toFixed(1) + '골 (평균 ' + avgG.toFixed(1) + ')');   // sw-one-v1 (PC 230): the same number is never both a strength and a weakness
+            if (gap2 > 0.8 && gap2 < 1.5 && dR <= Math.max(4, Math.round(n / 5))) strong.push('리그 최소 실점 ' + dR + '위 · 경기당 ' + gap2.toFixed(1));
+            if (gap2 > 0.8 && gap2 < 1.5 && dR > n - Math.max(4, Math.round(n / 5))) weak.push('실점 많은 쪽 ' + (n + 1 - dR) + '번째 · 경기당 ' + gap2.toFixed(1));
+            if (gfp > 1 && gfp < 2 && aR > n - Math.max(4, Math.round(n / 5))) weak.push('득점 적은 쪽 ' + (n + 1 - aR) + '번째 · 경기당 ' + gfp.toFixed(1));
             if (!strong.length || !weak.length) { var gB = aR <= dR; if (!strong.length) strong.push((gB ? '공격이 더 나아요 · 리그 득점 ' + aR + '위' : '수비가 더 나아요 · 리그 최소 실점 ' + dR + '위')); if (!weak.length) weak.push((gB ? '수비가 상대적 약점 · 최소 실점 ' + dR + '위' : '공격이 상대적 약점 · 리그 득점 ' + aR + '위')); }
           }
         } catch (eR) { }
