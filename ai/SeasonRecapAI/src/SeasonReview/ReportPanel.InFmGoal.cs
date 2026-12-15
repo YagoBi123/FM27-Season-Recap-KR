@@ -178,15 +178,16 @@ namespace SeasonReview
         private long _setsTicks, _setsChecks, _setsFrame0, _weblookTicks, _weblookChecks, _weblookFrames;
         private DateTime _infmCfgLogAt = DateTime.MinValue;
         private int _infmCfgSig;
-        private long _infmCfgTicks, _infmCfgChecks;
+        private long _infmCfgTicks, _infmCfgChecks; private int _infmCfgFrame0;
         private void LogInFmSetCfgMinute(DateTime now, long ticks)
         {
             _infmCfgChecks++; _infmCfgTicks += ticks;
-            if (_infmCfgLogAt == DateTime.MinValue) { _infmCfgLogAt = now; return; }
+            if (_infmCfgLogAt == DateTime.MinValue) { _infmCfgLogAt = now; _infmCfgFrame0 = Time.frameCount; return; }
             if ((now - _infmCfgLogAt).TotalSeconds < 60) return;
-            double us = _infmCfgTicks * 1e6 / Stopwatch.Frequency / Math.Max(1, _ifFrames + _igFrames + _infmCfgChecks);
-            Plugin.L.LogInfo($"In-FM infmset (lab) last minute: checks {_infmCfgChecks}, our work avg {us:0.0} µs/frame.");
-            _infmCfgLogAt = now; _infmCfgTicks = _infmCfgChecks = 0;
+            // infmset-perf-v2 (PC c22: '374 µs/frame' after a goal = divisor was other pieces' frame counters, reset by their own logs)
+            double f = Stopwatch.Frequency, frames = Math.Max(1, Time.frameCount - _infmCfgFrame0);
+            Plugin.L.LogInfo($"In-FM infmset (lab) last minute: checks {_infmCfgChecks} ({_infmCfgTicks * 1e6 / f / Math.Max(1, _infmCfgChecks):0} µs each), frames {frames:0}, our work avg {_infmCfgTicks * 1e6 / f / frames:0.00} µs/frame.");
+            _infmCfgLogAt = now; _infmCfgFrame0 = Time.frameCount; _infmCfgTicks = _infmCfgChecks = 0;
         }
         private static Color CfgBg(Color bg, string piece) => InFmCfg.HasJson ? new Color(bg.r, bg.g, bg.b, Mathf.Clamp01(bg.a * InFmCfg.AlphaFactor(piece))) : bg;
         private Button _igClose;
