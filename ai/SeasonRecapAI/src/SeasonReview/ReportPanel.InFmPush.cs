@@ -58,7 +58,7 @@ namespace SeasonReview
             public double CapTtlSec = 15.0;
             public int CapLastTtlPct = -1;
             public float CapLastSlideY;
-            public bool CapUrgent, CapSingleLine, CapClosing;
+            public bool CapUrgent, CapSingleLine, CapClosing, GoalPin;
             public DateTime CapCloseEndAt;
             public Color CapEdgeCol, CapTagBgCol;
             public string CapNxCache, CapInitCache, CapToneCache, CapUrgentKeyCache;
@@ -333,6 +333,11 @@ namespace SeasonReview
             }
         }
 
+        // Only goal captions are owned by the current snapshot, even in pin mode.
+        // The next snapshot omits the revoked goal. A queued slot must not resurrect it.
+        private static bool IsGoalPin(JsonElement item) =>
+            item.TryGetProperty("goalPin", out var tag) && tag.ValueKind == JsonValueKind.True;
+
         private void ParseInFmPushBody(DateTime now, string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return;
@@ -388,8 +393,10 @@ namespace SeasonReview
                 {
                     if (_ipSeenInPush[i]) continue;
                     var pending = _ipPending[i];
-                    if (pending.Id != null && !(pending.Item.TryGetProperty("keep", out var keep) && keep.ValueKind == JsonValueKind.True))
+                    if (pending.Id != null && ((pending.Id == "cap" && IsGoalPin(pending.Item)) ||
+                        !(pending.Item.TryGetProperty("keep", out var keep) && keep.ValueKind == JsonValueKind.True)))
                         _ipPending[i] = default;
+                    if (_ipSlots[i] is { Id: "cap", GoalPin: true } pin) { ClearPushSlot(pin); continue; }
                     if (_ipSlots[i] is not { Id: not null, Keep: false } slot) continue;
                     if (slot.Kind == "caption" && slot.Visible && slot.CapUrgent && now < slot.ExpiresAt) continue;   // cap-calm-v1: a push without it does not cut a shown urgent line short
                     if (slot.Kind == "caption" && slot.Visible && pInPlay && IsCapUrgentRestyleOn() && slot.LastAlpha > 0.08f)
@@ -412,6 +419,7 @@ namespace SeasonReview
             bool isCap = slot.Kind == "caption";
             var look = isCap ? PieceLook("cap") : id == "note" ? PieceLook("top") : _igLook;
             using var timer = TimeHitch(isCap ? "cap" : "push", nameof(BindPushSlot));
+            slot.GoalPin = isCap && IsGoalPin(item);
             slot.Keep = item.TryGetProperty("keep", out var kp) && kp.ValueKind == JsonValueKind.True;
             double ttl = item.TryGetProperty("ttl", out var tp) && tp.ValueKind == JsonValueKind.Number && tp.TryGetDouble(out double tv) && tv > 0 ? tv : (slot.Keep ? 300.0 : 10.0);
             slot.ExpiresAt = now.AddSeconds(Math.Min(600.0, ttl));
@@ -1733,7 +1741,7 @@ namespace SeasonReview
             bool wasCap = slot.Kind == "caption";
             slot.AppliedCap = null;
             slot.Id = slot.Kind = null;
-            slot.Keep = slot.CapClosing = slot.CapUrgent = false;
+            slot.GoalPin = slot.Keep = slot.CapClosing = slot.CapUrgent = false;
             slot.CapUrgentKeyCache = slot.CapToneCache = null;
             if (wasCap) ApplyCapSlideOffset(slot, 0f);
             SetPushSlotDisplay(slot, false);

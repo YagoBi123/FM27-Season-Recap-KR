@@ -1331,6 +1331,8 @@ namespace SeasonReview
         {
             try
             {
+                // A stale queued callback must not start a second document after the previous slice completed.
+                if (!_scorerOn || _scorerBroken || (_scorerObject != null && _scorerSteps == null)) return;
                 if (_scorerObject == null && !PrepareInFmDocument("scorer")) return;
                 if (_scorerSteps == null)
                 {

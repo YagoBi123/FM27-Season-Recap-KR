@@ -489,11 +489,17 @@
     return capHash((kind || 'red') + ':' + player);
   }
 
+  // A slow overlay can still heartbeat the old caption after the main window saw VAR.
+  function obsoleteGoal(tag, m) {
+    return tag && (tag.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
+      (Y.cancelledGoal && Y.cancelledGoal(tag)));
+  }
+
   function collectUrgent(m, now, out) {
     ALERT.skip.forEach(function (end, k) { if (now >= end) ALERT.skip.delete(k); });
     var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null);
     var ev = fd && fd.ev, at = fd && +fd.at;
-    if (ev && fd.id === [m.date || '', m.home || '', m.away || ''].join('|') &&
+    if (ev && !obsoleteGoal(ev.goal, m) && fd.id === [m.date || '', m.home || '', m.away || ''].join('|') &&
         Number.isSafeInteger(at) && at > 0 && at <= now && now - at < 60000) {
       var key = capRiskKey(ev, fd.tip), text = typeof ev.text === 'string' ? ev.text.trim() : '';
       var token = at + ':' + key;
@@ -515,7 +521,8 @@
           ALERT.byKey.set(key, now + 300000);
           ALERT.until = at + 6000;
           CAP.item = null;
-          ALERT.item = { id: 'cap', kind: 'caption', place: 'bc', title: (Y.coachName && Y.coachName()) || '비서',
+          ALERT.goal = ev.goal;
+          ALERT.item = { id: 'cap', goalPin: !!ev.goal, kind: 'caption', place: 'bc', title: (Y.coachName && Y.coachName()) || '비서',
             sub: text, ours: true, urgent: true, urgentAt: at, urgentKey: key };
           if (nx) {
             ALERT.item.nx = nx;
@@ -543,6 +550,7 @@
     if (collectUrgent(m, now, out)) return;
 
     var hb = Y.loadJson ? Y.loadJson('yagobi.ovcapup', null) : null;
+    if (hb && obsoleteGoal(hb.goal, m)) hb = null;
     var beatAt = hb && +hb.at ? +hb.at : 0;
     var txt = hb && typeof hb.t === 'string' ? hb.t.trim() : '';
     var pinned = capIsPinned();
@@ -550,6 +558,7 @@
     if (txt && !ALERT.skip.has(txt) && !/승리\s*확률/.test(txt) && now - beatAt < 16000) {
       var isNew = txt !== CAP.lastText || (!pinned && now >= CAP.until && beatAt > CAP.lastBeatAt + 16000);
       CAP.lastBeatAt = beatAt;
+      CAP.goal = hb.goal;
       if (isNew) {
         CAP.lastText = txt;
         var hasPhoto = syncCapPhoto();
@@ -571,12 +580,32 @@
       var wantImg = readyPhoto ? 'face:assistant' : 'none';
       if (CAP.item.img !== wantImg) CAP.item = { id: 'cap', kind: 'caption', place: 'bc', title: (Y.coachName ? Y.coachName() : '') || CAP.item.title || '비서', sub: CAP.item.sub, img: wantImg, ours: true, keep: CAP.item.keep, ttl: CAP.item.ttl };
       CAP.item.urgent = false;
+      CAP.item.goalPin = !!CAP.goal;
       out.push(CAP.item);
     }
   }
 
   // ── Story cards hook (Task 13: note — forwards the story card chosen by 정보창; zero new calculation, zero win probability) ──
   var PN = { sensitive: false, calcAt: 0, key: '', until: 0, item: null, mid: '' };
+
+  // Use app.js's shared GOAL rollback. A later valid goal can have the same score and name.
+  function cancelGoal(m, ours, us, ts) {
+    var mid = [m.date || '', m.home || '', m.away || ''].join('|');
+    function cut(g) { return g && g.id === mid && g.ours === ours && g.n > (ours ? us : ts); }
+    if (cut(CAP.goal)) {
+      CAP.item = CAP.goal = null; CAP.until = CAP.lastBeatAt = 0; CAP.lastText = '';
+    }
+    if (cut(ALERT.goal)) { ALERT.item = ALERT.goal = null; ALERT.until = 0; }
+    if (PN.mid === mid) {
+      PN.cutAt = Date.now(); PN.calcAt = 0;
+      if (PN.goal && (!Y.cancelledNote || Y.cancelledNote(PN.goal, mid))) {
+        PN.key = ''; PN.item = PN.goal = null; PN.until = 0;
+      }
+    }
+    // Invalidate outstanding lazy-load/timer tokens before the next fjWatch tick.
+    if (ours && FJ && FJ.id === mid && FJ.u > us) { FJ.cur = null; FJ.sent = Object.create(null); }
+    if (S.on && (hasWord('cap') || hasWord('note'))) S.varDirty = true;
+  }
 
   function pnPlain(h) {
     return String(h || '').replace(/<[^>]+>/g, ' ')
@@ -744,7 +773,7 @@
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
-    if (PN.mid !== mid) { PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = 0; }
+    if (PN.mid !== mid) { PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = PN.cutAt = 0; PN.goal = null; }
 
     if (now - PN.calcAt >= 950) {
       PN.calcAt = now;
@@ -752,7 +781,8 @@
       try {
         if (now - (+localStorage.getItem('yagobi.ovnote.hb') || 0) < 4500) {
           var saved = JSON.parse(localStorage.getItem('yagobi.ovnote.cur') || 'null');
-          if (saved && (!saved.mid || saved.mid === mid) && now - (saved.at || 0) < 15000) cur = saved;
+          if (saved && (!saved.mid || saved.mid === mid) && now - (saved.at || 0) < 15000 &&
+              !(saved.nk && saved.at <= PN.cutAt && Y.goalNote && Y.goalNote(saved.nk))) cur = saved;
         }
       } catch (e) { cur = null; }
       // ovnote.cur has no page index and does not carry the xG page.
@@ -773,12 +803,14 @@
           pKey = key;
         }
       }
+      if (picked && picked.nk && Y.cancelledNote && Y.cancelledNote(picked.nk, mid)) picked = null;
       if (picked && pKey) {
         pKey += '|' + (picked.pg || '');
         var sensitive = !!(picked.race || pnBlocked(picked.nk));
         if (sensitive && ntSpoilHolding(d)) { PN.key = ''; PN.item = null; }
         else if (pKey !== PN.key) {
           PN.key = pKey; PN.sensitive = sensitive;
+          PN.goal = picked.nk && Y.goalNote && Y.goalNote(picked.nk) ? picked.nk : null;
           PN.item = pnBuildItem(d, m, picked);
           PN.until = now + 21500;
         }
@@ -870,12 +902,12 @@
     if (!S.on || S.pushBusy || !d) return;
     if (S.words.length === 1 && hasWord('scorer')) return;
     var now = Date.now();
-    if (now - S.pushAt < (Y.state && Y.state.lightGuard ? 2000 : 1000) && !S.labChanged) return;
+    if (now - S.pushAt < (Y.state && Y.state.lightGuard ? 2000 : 1000) && !S.labChanged && !S.varDirty) return;
     S.labChanged = false;
     var bodyObj = buildPayload(d, now);
     var sig = JSON.stringify(bodyObj);
     var keepAlive = bodyObj.items.length > 0 && (now - S.pushAt >= 6000);
-    if (sig === S.lastSig && !keepAlive && !(bodyObj.subq && now - S.pushAt >= 2000)) return;
+    if (!S.varDirty && sig === S.lastSig && !keepAlive && !(bodyObj.subq && now - S.pushAt >= 2000)) return;
     // A falling ttl must not trigger extra POSTs. On other updates never restart the six-second clock.
     var alertSig = ALERT.item && bodyObj.items.indexOf(ALERT.item) >= 0 ? sig : '';
     if (alertSig) { ALERT.item.ttl = (ALERT.until - now) / 1000; sig = JSON.stringify(bodyObj); }
@@ -884,6 +916,8 @@
     if (tooLarge()) return;
     if (bodyObj.assistant) { CAP.sentId = bodyObj.assistant.id; CAP.sentAt = now; }
 
+    var flushing = S.varDirty;
+    S.varDirty = false;
     S.pushBusy = true;
     S.pushAt = now;
     S.lastSig = alertSig || sig;
@@ -892,10 +926,13 @@
       headers: { 'Content-Type': 'application/json' },
       body: sig
     }).then(function (r) {
-      if ((bodyObj.set || bodyObj.parts || alertSig) && !r.ok) S.lastSig = '';
+      if ((bodyObj.set || bodyObj.parts || flushing || alertSig) && !r.ok) S.lastSig = '';
       if (!bodyObj.coin) return;
       if (r.ok) Y.mods.infmcoin.ack(bodyObj.coin, Date.now()); else S.lastSig = '';
-    }).catch(function () { if (bodyObj.set || bodyObj.parts || bodyObj.coin || alertSig) S.lastSig=''; }).then(function () { S.pushBusy = false; });
+    }).catch(function () { if (bodyObj.set || bodyObj.parts || flushing || bodyObj.coin || alertSig) S.lastSig = ''; }).then(function () {
+      S.pushBusy = false;
+      if (S.varDirty) sendIfNeeded(S.lastData); // previous snapshot was already in flight
+    });
   }
 
   // Independent of the web card / strip switch. Only a changed score or an unnamed
@@ -1084,13 +1121,17 @@
            for the web windows to step aside (read by app.js ifPc) */
         try {
           var comparing = S.on && j.compare === true;
-          var pcs = S.on && !comparing ? ',' + S.words.join(',') + ',' : '';
-          var changed = pcs !== S.pcs;
-          if (changed) {
-            if (pcs) localStorage.setItem('yagobi.infm.pcs', pcs);
-            else localStorage.removeItem('yagobi.infm.pcs');
-            S.pcs = pcs;
-          }
+          // Even in comparison mode the live scorer has exactly one owner. Keep the data feed running.
+          var pcs = S.on && !comparing ? ',' + S.words.join(',') + ',' : S.on && hasWord('scorer') ? ',scorer,' : '';
+          var changed = pcs !== S.pcs || pcs !== (localStorage.getItem('yagobi.infm.pcs') || '');
+          if ((j || S.dead) && now >= (+localStorage.getItem('yagobi.infm.pcsAt') || 0)) {
+            localStorage.setItem('yagobi.infm.pcsAt', String(now));
+            if (changed) {
+              if (pcs) localStorage.setItem('yagobi.infm.pcs', pcs);
+              else localStorage.removeItem('yagobi.infm.pcs');
+              S.pcs = pcs;
+            }
+          } else changed = false;
           if (comparing && localStorage.getItem('yagobi.infm.only') === '1') {
             localStorage.setItem('yagobi.infm.only', '0');
             if (Y.state) Y.state.ifoAt = 0;
@@ -1101,7 +1142,11 @@
         if (S.on && hasWord('coin')) { if (!Y.mods.infmcoin && Y.loadMod) Y.loadMod('infmcoin'); }
         else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
         if (!S.on || !fjWanted()) FJ = null;
-        else if (!hadScorer) { fjTick(d); if (S.lastData !== d) fjTick(S.lastData); }
+        else if (!hadScorer) {
+          // A late GET must not replay its pre-VAR score over a newer live tick.
+          if (!FJ || S.lastData === d) fjTick(d);
+          if (S.lastData !== d) fjTick(S.lastData);
+        }
         if (!S.on) { S.lastSig = ''; S.race87 = null; }
         else sendIfNeeded(S.lastData || d);
       })
@@ -1117,6 +1162,7 @@
   function tick(d) {
     S.lastData = d;
     if (S.on && fjWanted()) fjTick(d);
+    if (S.varDirty) sendIfNeeded(d);
     if (!d || !d.liveMatch || !d.liveMatch.match || d.liveMatch.match.done || !d.liveMatch.match.live) S.race87 = null;
     if (!shouldRun(d)) {
       if (S.timer) { clearInterval(S.timer); S.timer = 0; }
@@ -1138,7 +1184,7 @@
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-nslab') === '1') subqSwitch();
   });
   window.addEventListener('storage', function (e) { if (e.key === 'yagobi.lab.inmatch') subqSwitch(); });
-  Y.mods.infm = { tick: tick, refresh: function () {
+  Y.mods.infm = { tick: tick, cancelGoal: cancelGoal, refresh: function () {
     if (S.dead || !S.lastData) return;
     S.pollAt = 0; poll(S.lastData);
   } };

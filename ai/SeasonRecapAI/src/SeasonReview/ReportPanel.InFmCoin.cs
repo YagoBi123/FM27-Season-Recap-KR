@@ -159,7 +159,8 @@ namespace SeasonReview
             var now = DateTime.UtcNow;
             if (!_coinOn)
             {
-                if (_coinObject != null || _coinTexOwned.Count > 0 || _coinActive.Count > 0 || _coinQueue.Count > 0 || _cActive != null || _cPending != null)
+                if (_coinQuietSince != default) StopCoinWarmProbe();
+                if (_coinObject != null || _coinSteps != null || _coinTexOwned.Count > 0 || _coinActive.Count > 0 || _coinQueue.Count > 0 || _cActive != null || _cPending != null)
                     HideInFmCoin("off");
                 return;
             }
@@ -170,6 +171,7 @@ namespace SeasonReview
             {
                 _coinFrames++;
                 double dt = _coinLastTick == DateTime.MinValue ? 0.016 : (now - _coinLastTick).TotalSeconds;
+                if (_coinQuietSince != default && (_coinLastTick == DateTime.MinValue || dt > 0.5 || dt < 0)) StopCoinWarmProbe();
                 _coinLastTick = now;
                 if (dt < 0.0) dt = 0.0; else if (dt > 0.25) dt = 0.25;
 
@@ -177,8 +179,25 @@ namespace SeasonReview
                 var ftDet = card == null ? LiveMatch.FullTimeNow : null;
                 if (card == null && ftDet == null)
                 {
-                    if (_coinObject != null || _coinMatchKey != null) HideInFmCoin("no live match");
+                    if (_coinMatchKey != null || (!_coinWarmReady && _coinObject != null)) HideInFmCoin("no live match");
+                    else QueueIdleCoin(now);
                     return;
+                }
+
+                if (_coinMatchKey == null)
+                {
+                    StopCoinWarmProbe();
+                    _coinWarmFailed = false;
+                    if (_coinWarmReady)
+                    {
+                        if (!WarmCoinMatches()) DestroyCoinDocument("warm settings changed");
+                        else
+                        {
+                            _coinWarmReady = false;
+                            _coinWarmPanel = null;
+                            Plugin.L.LogInfo("[coin-warm] live reuse (CreateDocument skipped).");
+                        }
+                    }
                 }
 
                 string home = card.HasValue ? card.Value.Home : (ftDet?.home ?? "");
@@ -202,7 +221,9 @@ namespace SeasonReview
                 DrainJoinEvents();   // join-wire-v1
                 if (_coinObject == null || _coinSteps != null)
                 {
-                    EnqueueBuild("coin", _coinBuildAction ??= BuildInFmCoin, true);
+                    // A cold start or a settings change can miss the idle window. Keep draining
+                    // events, but defer the host and remaining slices until the goal cards clear.
+                    if (!IsGoalCardBlockingCoin) EnqueueBuild("coin", _coinBuildAction ??= BuildInFmCoin, true);
                     return;
                 }
 
@@ -1224,21 +1245,99 @@ namespace SeasonReview
         private IEnumerator<(string Piece, string Op)> _coinSteps;
         private Action _coinBuildAction;
 
+        // c21: create only the real, hidden coin host while the loaded career is idle.
+        // Resume that same iterator in play. No second panel, dummy host or off-thread Unity calls.
+        private DateTime _coinQuietSince, _coinNextWarmCheck;
+        private bool _coinWarmReady, _coinWarmFailed;
+        private PanelSettings _coinWarmPanel;
+        private (string, string) _coinWarmFont;
+        private float _coinWarmScale;
+        private double _coinLiveSlicePeak;
+        private IEnumerator<int> _coinWarmProbe;
+
+        private bool WarmCoinMatches() => _coinObject != null && _coinSteps != null && !InFmOwnPanels
+            && _coinWarmPanel == _sharedInFmSettings && _coinWarmFont == PanelFontKey
+            && _coinBuiltThin == (_uiThin && !_moveBroken) && Mathf.Abs(_coinWarmScale - InFmTextK()) < 0.001f;
+
+        private bool CoinIdle() => _careerLoaded && !InFmOwnPanels && !_ifAside && !_open && !_openWhenIdle
+            && !_prefetching && _toastObject == null && !IsGoalCardBlockingCoin && !_controller.GameBusy() && GameHasFocus();
+
+        private void StopCoinWarmProbe()
+        {
+            _coinQuietSince = default;
+            if (_coinWarmProbe != null && ReferenceEquals(_coinWarmProbe, _hitchProbe)) CancelFontProbe();
+            _coinWarmProbe = null;
+        }
+
+        private void QueueIdleCoin(DateTime now)
+        {
+            if (_coinWarmFailed || now < _coinNextWarmCheck) return;
+            _coinNextWarmCheck = now.AddMilliseconds(250);
+            if (_coinWarmReady)
+            {
+                if (_careerLoaded && WarmCoinMatches()) return;
+                DestroyCoinDocument("warm settings changed");
+            }
+            if (!CoinIdle()) { StopCoinWarmProbe(); return; }
+            if (_coinQuietSince == default) _coinQuietSince = now;
+            if ((now - _coinQuietSince).TotalSeconds < 2) return;
+            _coinNextWarmCheck = now; // subsequent sliced font probes use normal queue turns
+            EnqueueBuild("coin", _coinBuildAction ??= BuildInFmCoin, true);
+        }
+
         private void BuildInFmCoin()
         {
+            bool idle = _coinMatchKey == null;
             try
             {
-                if (_coinObject == null && !PrepareInFmDocument("coin")) return;
+                // Recheck after waiting in the shared queue. Never warm across a match boundary.
+                if (!_coinOn || _coinBroken || _disabled || !Plugin.PanelEnabled.Value || _ifAside) return;
+                if (idle && (_coinQuietSince == default || _coinWarmReady || _coinWarmFailed || _coinObject != null
+                    || !CoinIdle() || LiveMatch.CardNow != null || LiveMatch.FullTimeNow != null)) return;
+                if (!idle && (IsGoalCardBlockingCoin || (_coinObject != null && _coinSteps == null))) return;
+                if (_coinObject == null && !PrepareInFmDocument("coin"))
+                {
+                    if (idle) _coinWarmProbe = _hitchProbe;
+                    return;
+                }
+                _coinWarmProbe = null;
                 if (_coinSteps == null)
                 {
-                    _coinCreateMs = 0d;
+                    _coinCreateMs = _coinLiveSlicePeak = 0d;
                     _coinSteps = BuildInFmCoinSteps(_uiThin && !_moveBroken).GetEnumerator();
                 }
-                if (BuildSlice(ref _coinSteps, "coin", nameof(BuildInFmCoin), ref _coinCreateMs))
+                if (idle)
+                {
+                    // First yield = CreateDocument + hidden root. Leave all visual content on BuildSlice.
+                    long start = Stopwatch.GetTimestamp();
+                    if (!_coinSteps.MoveNext()) throw new InvalidOperationException("coin host not built");
+                    double ms = (Stopwatch.GetTimestamp() - start) * 1000d / Stopwatch.Frequency;
+                    _coinWarmPanel = _sharedInFmSettings;
+                    _coinWarmScale = InFmTextK();
+                    _coinWarmFont = PanelFontKey;
+                    _coinQuietSince = default;
+                    _coinWarmReady = true;
+                    Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] idle CreateDocument {ms:0.000} ms."));
+                    return;
+                }
+                long sliceStart = Stopwatch.GetTimestamp();
+                bool done = BuildSlice(ref _coinSteps, "coin", nameof(BuildInFmCoin), ref _coinCreateMs);
+                _coinLiveSlicePeak = Math.Max(_coinLiveSlicePeak, (Stopwatch.GetTimestamp() - sliceStart) * 1000d / Stopwatch.Frequency);
+                if (done)
+                {
                     Plugin.L.LogInfo($"In-FM coin (lab): built hidden in {_coinCreateMs:0.0} ms across queue turns.");
+                    Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] live BuildSlice peak {_coinLiveSlicePeak:0.000} ms."));
+                }
             }
             catch (Exception e)
             {
+                if (idle)
+                {
+                    _coinWarmFailed = true; // a failed optional warm-up must not disable the live piece
+                    DestroyCoinDocument("warm skipped");
+                    Plugin.L.LogWarning("[coin-warm] skipped: " + e.Message);
+                    return;
+                }
                 OnInFmPieceError("coin", e, DateTime.UtcNow, ref _coinBroken, ref _coinErrMatch, ref _coinErrCount, ref _coinRetryAt);
                 HideInFmCoin("error");
             }
@@ -1695,6 +1794,9 @@ namespace SeasonReview
 
         private void DestroyCoinDocument(string why)
         {
+            StopCoinWarmProbe();
+            _coinWarmReady = false;
+            _coinWarmPanel = null;
             _coinSteps?.Dispose();
             _coinSteps = null;
             bool had = _coinObject != null;
