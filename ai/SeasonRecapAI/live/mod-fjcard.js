@@ -874,7 +874,7 @@
         const Y=v=>49-46*(v-lo)/(hi-lo), step=Math.min((W-6)/ratings.length,40), x0=(W-step*ratings.length)/2-3, bar=Math.min(22,step*.65);   // Fable c27 U-2: bars stay together
         const guides=[6,7].map(v=>`<path stroke="#65738b" stroke-dasharray="3 3" d="M0 ${Y(v)}H${W}"/>`).join('');
         const bars=`<path stroke="#3a465a" d="M0 49.5H${W}"/>`+ratings.map((v,i)=>`<rect x="${3+x0+step*(i+.5)-bar/2}" y="${Y(v)}" width="${bar}" height="${49-Y(v)}" rx="2" fill="${r7RatingColor(v)}"><title>${v.toFixed(1)}</title></rect>`).join('');
-        chart('ratings','최근 '+ratings.length+'경기 평점',last.toFixed(1),guides+bars,'<span>'+ratings.map(v=>'<b style="color:'+r7RatingColor(v)+'">'+v.toFixed(1)+'</b>').join(' ')+'</span>',r7RatingColor(last));   // Fable c27 U-1: every value readable
+        chart('ratings','최근 '+ratings.length+'경기 평점',last.toFixed(1),guides+bars,'<span>'+ratings.map(v=>'<b style="color:'+({'#2563eb':'#5b9bff','#dc2626':'#ff7575'}[r7RatingColor(v)]||r7RatingColor(v))+'">'+v.toFixed(1)+'</b>').join(' ')+'</span>',r7RatingColor(last));   // Fable c27 U-1: every value readable
       } else if (facts.length) {
         const chips=facts.map(([key,value])=>`<span>${key}<b>${esc(value)}</b></span>`).join('');
         items.push(`<div class="f7today"><div class="f7title"><span>오늘 기록</span></div><div class="f7stats">${chips}</div></div>`);
