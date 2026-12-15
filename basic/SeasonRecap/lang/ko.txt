@@ -3414,3 +3414,20 @@ rcu.h.gbp = GBP {amount}
 # rcu-4
 rcu.more = 더 보기 ({count}줄)
 rcu.less = 접기
+
+# rcu-5
+png.history = 지난-기록
+png.month.empty = 월간
+png.this = 이 쪽 PNG 저장
+png.all = 전부 저장 ({count}장)
+png.brand = {club} · {season} · 야고비 시즌 결산
+png.progress = 저장 중 {page}/{count}
+png.folder = 야고비 결산
+png.month = {month}월-월간
+png.half = 반환점-점검
+png.season = 시즌-{page}-{title}
+png.done = 저장했어요 · {file}
+png.open = 폴더 열기
+png.failed = PNG 저장을 마치지 못했어요. 폴더와 저장 공간을 확인해 주세요.
+png.unsupported = 이 환경에서 PNG 캡처를 사용할 수 없어요.
+png.busy = 경기나 날짜 진행이 끝나면 다시 저장해 주세요.

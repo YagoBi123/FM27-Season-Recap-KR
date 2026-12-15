@@ -3426,3 +3426,20 @@ rcu.h.gbp = GBP {amount}
 # rcu-4
 rcu.more = Show more ({count})
 rcu.less = Show less
+
+# rcu-5
+png.history = History
+png.month.empty = Monthly
+png.this = Save page as PNG
+png.all = Save all ({count})
+png.brand = {club} · {season} · Yagobi Season Recap
+png.progress = Saving {page}/{count}
+png.folder = Yagobi Recaps
+png.month = {month}-Monthly
+png.half = Half-season-Review
+png.season = Season-{page}-{title}
+png.done = Saved · {file}
+png.open = Open folder
+png.failed = PNG export could not finish. Please check the folder and free space.
+png.unsupported = PNG capture is unavailable in this environment.
+png.busy = Please save again after the match or date processing ends.

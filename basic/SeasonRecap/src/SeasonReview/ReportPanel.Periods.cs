@@ -83,6 +83,7 @@ namespace SeasonReview
             var gap = new VisualElement();
             gap.style.flexGrow = new StyleFloat(1f);
             bar.Add(gap);
+            AddPngActions(bar);
             string settings = _recapSettings ? "rcu.settings.close" :
                 UpdateNotice.Available != null ? "rcu.settings.update" : "rcu.settings";
             var gear = MakeButton(s.Get(settings), TabBg, () =>

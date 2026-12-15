@@ -3406,3 +3406,20 @@ rcu.h.gbp = GBP {amount}
 # rcu-4
 rcu.more = Show more ({count})
 rcu.less = Show less
+
+# rcu-5
+png.history = History
+png.month.empty = Monthly
+png.this = Sayfayı PNG kaydet
+png.all = Tümünü kaydet ({count})
+png.brand = {club} · {season} · Yagobi Sezon Özeti
+png.progress = Kaydediliyor {page}/{count}
+png.folder = Yagobi Özetleri
+png.month = {month}-Aylık
+png.half = Yarı-Sezon-Kontrolü
+png.season = Sezon-{page}-{title}
+png.done = Kaydedildi · {file}
+png.open = Klasörü aç
+png.failed = PNG kaydedilemedi. Klasörü ve boş alanı kontrol edin.
+png.unsupported = Bu ortamda PNG görüntüsü alınamıyor.
+png.busy = Maç veya gün işlemi bitince yeniden kaydedin.
