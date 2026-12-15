@@ -97,13 +97,18 @@
         + B.top.concat(B.more || []).slice(0, 5).map(function (x) { return '<button type="button" class="yq-it brief" data-yqgo="' + esc(x.go || '') + '"><i>' + (x.ic || '•') + '</i><span><b>' + strip(x.h) + '</b><small>' + strip(x.s) + '</small></span></button>'; }).join('');
     }
     var rows = L.filter(function (x) { return alFil === 'all' || x.k === alFil; }), lastSec = '';
-    if (!rows.length && !(B && alFil === 'all')) h += '<div class="yes yq-empty">' + (Y.esArt ? Y.esArt('done') : '') + '<b>알림 다 봤어요</b><span>새 알림이 오면 여기 모여요</span></div>';   /* es-v1 */
+    if (!rows.length && !gNow.length && !gPre.length && !(B && alFil === 'all')) h += '<div class="yes yq-empty">' + (Y.esArt ? Y.esArt('done') : '') + '<b>알림 다 봤어요</b><span>새 알림이 오면 여기 모여요</span></div>';   /* es-v1 */
     rows.forEach(function (x, i) {
       var sec = x.lv ? '경기 중에 쌓인 것 · ' + md(x.gd) : dayLabel(x, today);
       if (sec !== lastSec) { h += '<div class="yq-sec">' + esc(sec) + '</div>'; lastSec = sec; }
       h += '<button type="button" class="yq-it' + (x.rd ? ' rd' : '') + '" data-yqi="' + L.indexOf(x) + '"><i>' + esc(x.ic) + '</i><span><b>' + esc(x.h) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span>' + (x.go ? '<em>' + esc(x.go === 'coach' ? '💬 대화' : menuName(x.go)) + ' →</em>' : '') + (x.rd ? '' : '<u>NEW</u>') + '</button>';
     });
     return h + '</div><div class="yq-ft">경기 중에 온 알림은 쌓아 두기만 하고, 경기가 끝나면 여기서 한 번에 봐요.</div>';
+  }
+  // r2g P1. Home requests the action groups at the top. The bell keeps its filter.
+  function openAlarm(from) {
+    if (from === 'tasks') alFil = 'all';
+    alToggle(true);
   }
   function alToggle(force) {
     var d = Q.d; if (!d) return;
@@ -582,6 +587,6 @@
     if (schedNeed(d) || SCH.want) schedLoad();
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }
-  Y.qol = { _ss: function () { return SS; }, paint: function () { try { bellPaint(); } catch (e) { } }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
+  Y.qol = { _ss: function () { return SS; }, paint: function () { try { bellPaint(); } catch (e) { } }, note: note, alarm: openAlarm, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
   Y.mods.qol = { tick: tick, resumeDrop: function () { Q.resume = null; try { topPaint(true); } catch (e) { } } };   // rb-hi-v1
 })();

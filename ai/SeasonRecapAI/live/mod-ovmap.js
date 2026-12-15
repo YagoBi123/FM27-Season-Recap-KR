@@ -56,7 +56,7 @@
   // our windows: approximate sizes and the spots each can take
   var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.47, 0.38], gs: [0.33, 0.056] };   // gstrip-v1: the goal strip, ~630×60 at 1920 · goal = the 900×406 득점 카드 (fj-low-v1)
   var SPOTS = {
-    chat: [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
+    chat: [['br', '오른쪽 아래'], ['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
     cap: [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bc', '아래 가운데'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']],
     goal: [['tl', '왼쪽 위 · 점수판 밑'], ['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']],   // fj-tl-v1
     gs: [['tl', '왼쪽 위 · 점수판 밑'], ['tc0', '맨 위 가운데'], ['bc', '아래 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
@@ -88,7 +88,8 @@
     var inChat = chatOn && c.cap == null && !(oc && oc.cap);   /* cap-off-v1: never switched by hand = the 비서 talks inside the chat window */
     var capOn = oc ? !!oc.cap || inChat : c.cap !== false;
     var out = {};
-    if (chatOn) out.chat = c.place === 'free' && c.fx != null ? 'free:' + (+c.fx).toFixed(4) + ':' + (+c.fy).toFixed(4) : (c.place || 'tr');
+    var chat = oc || c;
+    if (chatOn) out.chat = chat.place === 'free' && chat.fx != null && chat.fy != null ? 'free:' + (+chat.fx).toFixed(4) + ':' + (+chat.fy).toFixed(4) : (/^[tb][lcr]$/.test(chat.place) ? chat.place : 'br');
     if (capOn && !(pin && chatOn) && !inChat) out.cap = /^(tl|tr|bl|br|bc)$/.test(cap.at || '') ? cap.at : cap.fx != null && cap.fx >= 0 ? 'free:' + (+cap.fx).toFixed(4) + ':' + (+cap.fy).toFixed(4) : 'br';
     var goalOn = true; try { goalOn = Y.gwOn ? !!Y.gwOn() : true; } catch (e) { }
     if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : gk.pl === 'tl' || gk.pl === 'mid' ? gk.pl : (Y.gwPlace ? Y.gwPlace() : 'mid');   // fj-tl-v1: 방송 패널 on = top left

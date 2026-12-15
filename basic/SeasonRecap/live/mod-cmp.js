@@ -73,19 +73,94 @@
 
   function store(d) { try { return Y.careerKey(d, 'cmp'); } catch (e) { return 'yagobi.cmp'; } }
   // saved picks come back before anything reads or writes them (a ⚖️ press before the tab was ever drawn must not wipe them)
-  function load(d, H) { var st = H.state; if (!st.scCmp) { try { var s = JSON.parse(localStorage.getItem(store(d)) || 'null'); if (s && s.length) st.scCmp = s; } catch (e) { } } }
+  function candidates(M, H, ref) { return Y.cmpCandidates(M, ref); }
+  // Read old n<Name> picks once per save. Keep the former keys as a rollback snapshot.
+  // An ambiguous name is a pending choice, never silently re-bound as the pool changes.
+  function load(d, H, M) {
+    var st = H.state, key = store(d);
+    if (st.scCmpOwner !== key || !st.scCmp) {
+      if (st.scCmpOwner && st.scCmpOwner !== key) st.scCmp = null;
+      st.scCmpOwner = key; st.scCmpOld = {};
+      try {
+        var saved = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!st.scCmp && Array.isArray(saved)) st.scCmp = saved;
+        st.scCmpOld = JSON.parse(localStorage.getItem(key + '.p3') || 'null') || {};
+      } catch (e) { }
+    }
+    var keys = st.scCmp || [];
+    if (!keys.some(function (k) { return k && k !== '-' && !/^i\d+$/.test(k); })) return;
+    M = M || Y.cmpModel(d);
+    var next = [], old = st.scCmpOld, pending = (old.pending || []).slice();
+    keys.forEach(function (k) {
+      if (!k || k === '-') return;
+      if (!/^i\d+$/.test(k)) {
+        var hits = candidates(M, H, k);
+        if (hits.length === 1) k = hits[0].key;
+        else { if (pending.indexOf(k) < 0) pending.push(k); return; }
+      }
+      if (next.indexOf(k) < 0) next.push(k);
+    });
+    if (JSON.stringify(next) === JSON.stringify(keys)) return;
+    old.before = old.before || keys.slice(); old.pending = pending;
+    try { localStorage.setItem(key + '.p3', JSON.stringify(old)); } catch (e) { return; }
+    setPicks(d, H, next);
+  }
+  function pendingHtml(M, H) {
+    var old = H.state.scCmpOld || {};
+    return (old.pending || []).map(function (k) {
+      var rows = candidates(M, H, k);
+      return '<div class="card"><h3>이전 비교 목록 · ' + H.esc(rows.length ? rows[0].name : k.replace(/^n/, '')) + '</h3>'
+        + '<p>' + (rows.length ? '비교할 선수를 선택하세요.' : '현재 목록에서 찾지 못했어요.') + '</p>'
+        + rows.map(function (p) {
+          var label = [p.age ? p.age + '세' : '나이 미상', p.pos || '자리 미상', p.club, p.raw.id != null ? 'ID ' + p.raw.id : 'ID 미확인'].filter(Boolean);
+          return '<button type="button" class="ghost" data-cmpold="' + H.esc(k) + '" data-cmpid="' + H.esc(p.key) + '"' + (p.raw.id == null ? ' disabled' : '') + '>' + H.esc(label.join(' · ')) + '</button>';
+        }).join('') + '<button type="button" class="ghost" data-cmpold="' + H.esc(k) + '">목록에서 빼기</button></div>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cmpold]'); if (!b) return;
+    var st = Y.state, d = st.data, old = st.scCmpOld, ref = b.getAttribute('data-cmpold'), k = b.getAttribute('data-cmpid');
+    if (!d || st.scCmpOwner !== store(d) || !old || (old.pending || []).indexOf(ref) < 0) return;
+    var M = Y.cmpModel(d), H = { state: st }, keys = picksOf(d, M, H).map(function (x) { return x.key; });
+    if (k && keys.indexOf(k) < 0) {
+      if (!candidates(M, H, ref).some(function (x) { return x.key === k && x.raw.id != null; })) return;
+      if (keys.length >= 4) { b.textContent = '비교 목록에서 한 명을 먼저 빼 주세요'; return; }
+      keys.push(k); setPicks(d, H, keys);
+    }
+    old.pending = old.pending.filter(function (item) { return item !== ref; });
+    try { localStorage.setItem(store(d) + '.p3', JSON.stringify(old)); } catch (er) { }
+    Y.renderScout();
+  });
   function picksOf(d, M, H) {
-    load(d, H); var st = H.state;
-    var keys = (st.scCmp || []).filter(function (k) { return k && k !== '-'; }), by = {}; M.all.forEach(function (x) { by[x.key] = x; });
+    load(d, H, M); var st = H.state;
+    var keys = (st.scCmp || []).filter(function (k) { return k && k !== '-'; }), by = Object.create(null);
+    M.all.forEach(function (x) { by[x.key] = by[x.key] === undefined ? x : null; });
     return keys.map(function (k) { return by[k]; }).filter(Boolean).slice(0, 4);
   }
   function setPicks(d, H, keys) { H.state.scCmp = keys.length ? keys.slice(0, 4) : ['-']; try { localStorage.setItem(store(d), JSON.stringify(keys.slice(0, 4))); } catch (e) { } }
   // ⚖️ 담기 from anywhere (app.js data-cmpadd): adds the man, returns how many are picked now
-  // only keys still in the pool count (a man who left it is dropped quietly); a 5th pick drops the oldest and says who
-  function add(d, H, key, M) { load(d, H); var ok = {}; if (M) M.all.forEach(function (x) { ok[x.key] = x; });
-    var keys = (H.state.scCmp || []).filter(function (k) { return k && k !== '-' && k !== key && (!M || ok[k]); }), out = null; keys.push(key);
-    if (keys.length > 4) { out = keys[0]; keys = keys.slice(keys.length - 4); } setPicks(d, H, keys);
-    return { n: keys.length, out: out && ok[out] ? ok[out].name : null }; }
+  // P4. At capacity only an explicit choice can replace a pick. No writes on cancel, duplicates or a stale choice.
+  function add(d, H, key, M, removeKey) {
+    var picks, keys;
+    if (M) {
+      picks = picksOf(d, M, H);
+      keys = picks.map(function (x) { return x.key; });
+      if (!M.all.some(function (x) { return x.key === key; })) return { n: keys.length, invalid: true };
+    } else {
+      load(d, H);
+      keys = (H.state.scCmp || []).filter(function (k) { return k && k !== '-'; });
+    }
+    if (!key || key === '-') return { n: keys.length, invalid: true };
+    if (keys.indexOf(key) >= 0) return { n: keys.length, same: true };
+    var idx = keys.indexOf(removeKey), out = null;
+    if (keys.length >= 4) {
+      if (idx < 0) return { n: keys.length, full: true };
+      out = picks ? picks[idx].name : keys[idx];
+      keys[idx] = key;
+    } else keys.push(key);
+    setPicks(d, H, keys);
+    return { n: keys.length, out: out };
+  }
 
   // 우리 전술의 어느 자리에서 볼지: 그 선수가 뛸 수 있는 자리 중 가장 약한 자리 (same as scOpen)
   function slotOf(H, slots, pl) { var s = slots.filter(function (x) { return pl.groups.indexOf(x.group) >= 0; }).sort(function (a, b) { return a.score - b.score; }); return s[0] || null; }
@@ -103,8 +178,8 @@
   function tab(d, M, H) {
     css();
     var esc = H.esc, picks = picksOf(d, M, H), n = picks.length, slots = H.scSlots(d);
-    var head = '<div class="cmp-top"><h3>⚖️ 선수 비교</h3>' + picks.map(function (p, j) { return '<span class="cmp-pick" style="border-color:' + COLS[j] + '">' + esc(H.lastName(p.name)) + '<button type="button" data-cmpdel="' + esc(p.key) + '" aria-label="빼기" title="비교에서 빼기">✕</button></span>'; }).join('')
-      + '<div class="cmp-find"><input type="search" data-cmpq placeholder="' + (n < 4 ? '🔎 이름으로 선수 더하기 · 우리 팀 · 영입 명단 · 스카우트 · 🌍' : '4명까지예요 · ✕로 한 명 빼고 더하세요') + '"' + (n >= 4 ? ' disabled' : '') + ' autocomplete="off"><div class="cmp-res" hidden></div></div></div>';
+    var head = '<div class="cmp-top"><h3>⚖️ 선수 비교 ' + n + '/4</h3>' + picks.map(function (p, j) { return '<span class="cmp-pick" style="border-color:' + COLS[j] + '">' + esc(H.lastName(p.name)) + '<button type="button" data-cmpdel="' + esc(p.key) + '" aria-label="빼기" title="비교에서 빼기">✕</button></span>'; }).join('')
+      + '<div class="cmp-find"><input type="search" data-cmpq placeholder="' + (n < 4 ? '🔎 이름으로 선수 더하기 · 우리 팀 · 영입 명단 · 스카우트 · 🌍' : '비교 4/4 · 교체할 선수를 찾아보세요') + '" autocomplete="off"><div class="cmp-res" hidden></div></div></div>';
     if (n < 2) return head + '<div class="card cmp-empty"><b>' + (n ? '한 명 더 골라 주세요' : '비교할 선수를 2명 이상 골라 주세요') + '</b>위 검색칸에 이름을 치거나, 선수단 · 스카우팅 · 찾기에서 선수 옆 <b style="display:inline">⚖️</b> 버튼을 누르면 여기로 담겨요.<br>우리 선수끼리, 다른 팀 선수끼리, 섞어서 모두 돼요.</div>';
     var GK = picks.some(function (p) { return p.groups[0] === 'GK'; }), axes = GK ? AXG : AX, cats = GK ? CATG : CATS;
     var info = picks.map(function (p) { var s = slotOf(H, slots, p), grp = s ? s.group : p.groups[0] || 'CM', ev = H.scEval(d, M, p, grp, null, 'now'), evF = H.scEval(d, M, p, grp, null, 'future'); return { p: p, s: s, grp: grp, ev: ev, evF: evF }; });
@@ -139,7 +214,8 @@
     lay.forEach(function (o) { o.hits = []; }); info.forEach(function (q, j) { if (!q.s) return; var c = lay.filter(function (z) { return z.s.k === q.s.k; }), o = c.filter(function (z) { return !z.hits.length; })[0] || c[0]; if (o) o.hits.push(j); });
     var spots = lay.map(function (o) { var st = o.s.st[o.i], h = o.hits;
       return '<div class="cmp-sp' + (h.length ? ' on' : '') + '" style="left:' + o.x + '%;top:' + Math.max(12, Math.min(90, o.y)) + '%' + (h.length ? ';--c:' + COLS[h[0]] : '') + '"><i' + (h.length > 1 ? ' style="box-shadow:0 0 0 3px ' + COLS[h[1]] + '"' : '') + '></i>' + (h.length ? h.map(function (j) { return '<b style="color:' + COLS[j] + '">' + esc(H.lastName(info[j].p.name)) + '</b>'; }).join(' · ').replace(/^/, '<span>') + '</span>' : esc(st ? H.lastName(st.name) : o.s.k)) + '</div>'; }).join('');
-    var fits = info.map(function (o, j) { var p = o.p, s = o.s, st = s && s.st[0], me = st && cleanN(st.name) === cleanN(p.name), stP = st && !me ? M.mine.filter(function (x) { return x.name === cleanN(st.name); })[0] : null, stE = stP ? H.scEval(d, M, stP, o.grp, null, 'now') : null;
+    var fits = info.map(function (o, j) { var p = o.p, s = o.s, st = s && s.st[0], starter = st && M.mine.filter(function (x) { return st.id != null ? x.key === 'i' + st.id : x.name === cleanN(st.name); }),
+        same = starter && starter.length === 1 && starter[0], me = same && same.key === p.key, stP = !me && same, stE = stP ? H.scEval(d, M, stP, o.grp, null, 'now') : null;
       var g = o.ev.fit != null ? H.scGrade(o.ev.fit) : null, role = o.ev.role && H.SC_ROLES[o.ev.role] ? H.SC_ROLES[o.ev.role][0] : null, dv = stE && o.ev.total != null ? Math.round(o.ev.total - stE.total) : null;
       return '<div class="cmp-fit"' + cs(j) + '><span><b>' + esc(H.lastName(p.name)) + '</b> · ' + (s ? esc(H.scSlotName(d, s.k)) : '맞는 자리 없음') + (role ? ' · ' + esc(role) : '') + '</span><em>' + (g ? '전술 맞춤 ' + g : p.attrs ? '–' : '능력치 모름') + '</em>'
         + '<small>' + (me ? '지금 이 자리 주전이에요' : stP ? '지금 주전 ' + esc(H.lastName(stP.name)) + (dv != null ? (dv >= 5 ? '보다 <b style="color:var(--uic5_14_1,#3fbf7f)">▲ ' + dv + '점</b> 나아요' : dv <= -5 ? '보다 <b style="color:var(--uic1_15_1,#ff8a8f)">▼ ' + (-dv) + '점</b>' : '와 비슷해요') : '') : s ? '이 자리 주전이 비어 있어요' : '우리 전술에 이 포지션이 없어요') + '</small></div>'; }).join('');
@@ -212,10 +288,19 @@
     q = String(q || '').trim().toLowerCase(); if (q.length < 2) return ''; load(d, H);
     var have = {}; (H.state.scCmp || []).forEach(function (k) { have[k] = 1; });
     var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }, qq = norm(q);
-    var hits = M.all.filter(function (x) { return !have[x.key] && norm(x.name).indexOf(qq) >= 0; }).sort(function (a, b) { return (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.attrs ? 1 : 0) - (a.attrs ? 1 : 0) || (norm(a.name).indexOf(qq) - norm(b.name).indexOf(qq)); }).slice(0, 8);
+    var hits = M.all.filter(function (x) { return !have[x.key] && norm(x.name).indexOf(qq) >= 0 && (x.raw.id != null || candidates(M, H, x.key).length === 1); }).sort(function (a, b) { return (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.attrs ? 1 : 0) - (a.attrs ? 1 : 0) || (norm(a.name).indexOf(qq) - norm(b.name).indexOf(qq)); }).slice(0, 8);
     if (!hits.length) return '<p>“' + H.esc(q) + '” — 야고비가 아는 선수 중엔 없어요. FM에서 영입 명단에 넣거나 🌍 전체 선수 훑기를 하면 여기서 찾을 수 있어요.</p>';
     return hits.map(function (x, i) { return '<button type="button" data-cmppick="' + H.esc(x.key) + '"' + (i === 0 ? ' class="on"' : '') + '><span><b>' + H.esc(x.name) + '</b> <small>' + H.scSub(x) + '</small></span><small>' + H.esc(srcTxt(x)) + (x.attrs ? '' : ' · 능력치 모름') + '</small></button>'; }).join('');
   }
 
-  Y.mods.cmp = { tab: tab, add: add, search: search, setPicks: setPicks, picks: picksOf };
+  function compareTab(d, M, H) {
+    var content = tab(d, M, H);
+    return pendingHtml(M, H) + content;
+  }
+  function addCandidate(d, H, key, M, removeKey) {
+    // The comparison search can include a different player with the same name as a squad member.
+    var model = H.state.cmpM;
+    return add(d, H, key, model && M === model.base ? model.value : M, removeKey);
+  }
+  Y.mods.cmp = { candidates: candidates, tab: compareTab, add: addCandidate, search: search, setPicks: setPicks, picks: picksOf };
 })();
