@@ -22,7 +22,7 @@ namespace SeasonReview {
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
         private const string KickKey = "\0kick";
-        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks, _fbKickLooks; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
+        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks, _fbKickLooks, _fbKickSeen; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
         {
@@ -42,6 +42,7 @@ namespace SeasonReview {
             if (mk == null && _fmBottomOn && !_fbBroken && !aside && !_open && kickWin)
             {
                 var en = DateTime.UtcNow;
+                if (_fbKickSeen != KickWatch.Last) { _fbKickSeen = KickWatch.Last; _fbKickLooks = 0; }   // Fable c30 N-1: fresh looks per kick-off event
                 if (_fbMatch != KickKey)
                 {
                     // Fable c30 FIX-1: keep a live hidden pick (2nd half / ET read gap); only a fresh start resets (S-2: per-match fields too)
