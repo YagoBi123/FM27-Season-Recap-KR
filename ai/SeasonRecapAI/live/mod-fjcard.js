@@ -831,7 +831,9 @@
     function charts(){
       const {season:p,leader:l,games:b,ratings,shots:n,goals:y,xg,onTarget,touches}=g, items=[];
       const shots=Number.isInteger(n)&&n>0&&n<=200, rated=ratings?.length>=3;
-      const facts=rated?[]:[['슈팅',n],['유효',onTarget],['xG',xg?.toFixed(2)],['터치',touches]].filter(([,v])=>v!=null);
+      let facts=rated?[]:[['슈팅',n],['유효',onTarget],['xG',xg?.toFixed(2)],['터치',touches]].filter(([,v])=>v!=null);
+      // Fable c27 U-3: the shot panel already shows 슈팅 and xG; keep 유효/터치 unless nothing is left
+      if (shots && facts.some(([k])=>k==='유효'||k==='터치')) facts=facts.filter(([k])=>k!=='슈팅'&&k!=='xG');
       const count=[p?.length,b?.length,rated || facts.length,shots].filter(Boolean).length;
       if (!count) return '';
       const W=Math.floor(698/count-20);
@@ -869,10 +871,10 @@
       }
       if (rated) {
         const last=ratings[ratings.length-1], lo=Math.min(5,Math.min(...ratings)-.5), hi=Math.max(8.5,Math.max(...ratings)+.25);
-        const Y=v=>49-46*(v-lo)/(hi-lo), step=(W-6)/ratings.length, bar=Math.min(22,step*.65);
+        const Y=v=>49-46*(v-lo)/(hi-lo), step=Math.min((W-6)/ratings.length,40), x0=(W-step*ratings.length)/2-3, bar=Math.min(22,step*.65);   // Fable c27 U-2: bars stay together
         const guides=[6,7].map(v=>`<path stroke="#65738b" stroke-dasharray="3 3" d="M0 ${Y(v)}H${W}"/>`).join('');
-        const bars=ratings.map((v,i)=>`<rect x="${3+step*(i+.5)-bar/2}" y="${Y(v)}" width="${bar}" height="${49-Y(v)}" rx="2" fill="${r7RatingColor(v)}"><title>${v.toFixed(1)}</title></rect>`).join('');
-        chart('ratings','최근 '+ratings.length+'경기 평점',last.toFixed(1),guides+bars,'<span>기준 6.0 · 7.0</span>',r7RatingColor(last));
+        const bars=`<path stroke="#3a465a" d="M0 49.5H${W}"/>`+ratings.map((v,i)=>`<rect x="${3+x0+step*(i+.5)-bar/2}" y="${Y(v)}" width="${bar}" height="${49-Y(v)}" rx="2" fill="${r7RatingColor(v)}"><title>${v.toFixed(1)}</title></rect>`).join('');
+        chart('ratings','최근 '+ratings.length+'경기 평점',last.toFixed(1),guides+bars,'<span>'+ratings.map(v=>'<b style="color:'+r7RatingColor(v)+'">'+v.toFixed(1)+'</b>').join(' ')+'</span>',r7RatingColor(last));   // Fable c27 U-1: every value readable
       } else if (facts.length) {
         const chips=facts.map(([key,value])=>`<span>${key}<b>${esc(value)}</b></span>`).join('');
         items.push(`<div class="f7today"><div class="f7title"><span>오늘 기록</span></div><div class="f7stats">${chips}</div></div>`);

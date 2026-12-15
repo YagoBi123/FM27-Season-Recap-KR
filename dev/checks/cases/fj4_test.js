@@ -36,14 +36,15 @@ const five=sample([5.9,6,7,8,8.3]);
 assert.deepEqual(five.g.ratings,[5.9,6,7,8,8.3]);
 assert.deepEqual(five.cols,['season','games','ratings','shots']);
 assert.match(five.html,/최근 5경기 평점<\/span><b>8\.3/);
-assert.match(five.html,/기준 6\.0 · 7\.0/);
+assert.match(five.html,/>5\.9<\/b> <b[^>]*>6\.0<\/b>.*>8\.3<\/b>/);   // Fable c27 U-1: values in the key
 assert.match(five.html,/stroke-dasharray="3 3".*White/);
 for(const c of ['dc2626','d97706','16a34a','2563eb']) assert.ok(five.html.includes('fill="#'+c+'"'));
 assert.match(styles['fj7-css'].textContent,/\.f7charts\{[^}]*minmax\(0,1fr\)[^}]*height:100px/);
 const two=sample([6.1,7]);
 assert.deepEqual(two.cols,['today','shots']);
 assert.equal(two.g.ratings,undefined);
-for(const label of ['오늘 기록','슈팅<b>4','유효<b>2','xG<b>0.56','터치<b>37']) assert.ok(two.html.includes(label));
+for(const label of ['오늘 기록','유효<b>2','터치<b>37']) assert.ok(two.html.includes(label));
+for(const label of ['슈팅<b>4','xG<b>0.56']) assert.ok(!two.html.includes(label));   // Fable c27 U-3: shot panel shows them
 assert.deepEqual(sample([null,0,6,'',7]).cols,['season','games','today','shots']);
 assert.deepEqual(sample([9,0,'6.5',-1,7,8]).g.ratings,[6.5,7,8]); // no sixth game, no inferred rating
 assert.deepEqual(sample([8,7,6],(d,s,p)=>{p.rating=null; s.fjIn.sh=p.shots=null;}).cols,['season','games','ratings']);
