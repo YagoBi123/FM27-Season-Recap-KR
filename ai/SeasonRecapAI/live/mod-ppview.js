@@ -7,17 +7,17 @@
   var desk4 = H.pending; H.pending = null;
   var deskView, G4 = ['골키퍼', '수비', '미드필드', '공격', '포지션 미확인', '교체되어 나감'];
   var css4 = `
-    :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;width:352px;max-width:100%;min-width:0;font-family:inherit;-webkit-font-smoothing:antialiased}
+    :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;width:380px;max-width:100%;min-width:0;font-family:inherit;-webkit-font-smoothing:antialiased}
     *{box-sizing:border-box;min-width:0} [hidden]{display:none!important}
     .panel>*,.kit,.rating,.stm,.crest,.live,.ev,.f-shirt,.nav,.ticker b{flex:none}
     .body,.picker{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#505057 transparent}
     .cut,.scorers span,.extra,.ticker span,.sub-strip .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     :host([ov]) .header{cursor:move}
     .panel {
-      --claret:#8a1f30;--amber:#f2b134;--rt-8:#2563eb;--rt-7:#16a34a;--rt-6:#d97706;--rt-5:#dc2626;
+      --claret:#8a1f30;--amber:#f2b134;--rt-8:#1f8a4c;--rt-7:#3c9a5f;--rt-6:#5a606b;--rt-5:#c8423c;
       display:flex;flex-direction:column;container-type:inline-size;user-select:none;
-      width:352px;max-width:100%; border:1px solid #383e4a; border-radius:10px; overflow:hidden;
-      background:#13151a; color:#f1f4fa; font-size:11.5px; line-height:1.2;
+      width:380px;max-width:100%; border-radius:12px; overflow:hidden;
+      background:#14181dee; color:#eef1f4; font-size:11.5px; line-height:1.2;
       font-variant-numeric:tabular-nums; white-space:nowrap; text-align:left;
     }
     button {
@@ -26,43 +26,52 @@
       white-space:inherit; text-align:left; cursor:pointer;
     }
     button:focus-visible {outline:2px solid #f6c559;outline-offset:-2px}
-    .header {height:54px;padding:6px 10px 4px;background:#28171f;border-bottom:1px solid #462733}
+    .header {padding:8px 12px;background:linear-gradient(90deg,#0004,transparent),var(--claret);color:var(--ink)}
     .score,.scorers,.pod,.tabs,.group,.name-line,.stm,.ticker,
     .sub-strip,.tier-bar,.bench-names {display:flex;align-items:center}
-    .score {gap:7px;font-size:13px;font-weight:800;height:25px}
-    .crest {display:grid;place-items:center;width:21px;height:22px;border-radius:4px 4px 10px 10px;border:2px solid var(--amber);background:var(--claret);font-size:11.5px;color:var(--ink)}
-    .crest.opp {border-color:#c8d9ff}
+    .score {gap:8px;font-size:15px;font-weight:800;height:24px}
+    .crest {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--amber);font-size:12px;color:#211708}
+    .crest.opp {background:#c8d9ff}
     .score strong {font-size:18px;letter-spacing:-.02em;font-weight:900;margin:0 1px}
-    .away {color:#d5cdd1}
-    .live {display:flex;align-items:center;gap:5px;margin-left:auto;color:#62f8a5;background:#113328;border:1px solid #275640;border-radius:5px;padding:2px 7px;font-size:12px}
+    .live {display:flex;align-items:center;gap:5px;margin-left:auto;color:#fff;background:#0007;border-radius:10px;padding:2px 8px;font-size:12px}
     .live i {width:6px;height:6px;background:#43e38e;border-radius:50%}
-    .scorers {height:18px;justify-content:space-between;color:#ddcbd1;font-weight:600}
+    .scorers {height:18px;justify-content:space-between;font-weight:600}
     .ours .score strong,.ours .score .away,.ours .crest.opp,.ours .scorers,.ours [data-act="team"] {display:none!important}   /* pp-ours-only-v1 (jacob 12-15 '스코어는 필요없고 · 버밍엄만') */
-    .pod {height:34px;padding:0 6px;background:#1c1f27;border-bottom:1px solid #303541}
-    .chip {flex:1;justify-content:space-between;font-weight:700;height:20px;padding:0 6px;gap:3px}
-    .chip+.chip {border-left:1px solid #3c424e}
-    .chip>span:first-child {color:#a8b1c4;flex:none}
-    .chip:first-child>span:first-child {color:#ffd268}
+    .pod {gap:6px;padding:7px 10px;background:#0f1216}
+    .chip {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:14px 17px;flex:1;height:41px;padding:5px 7px;column-gap:3px;border-radius:8px;background:#1c222a;font-size:13px;font-weight:700}
+    .chip>span:first-child {grid-column:1/-1;color:#a8b4c0;font-weight:500;font-size:11.5px}
     .chip:hover,.nav:hover,.marker:hover .f-nm {color:var(--amber)}
-    .tabs {height:34px;padding:0 10px;gap:3px}
+    .tabs {height:28px;padding:0 10px;gap:3px}
     .nav {font-size:11.5px;font-weight:700;color:#c0cadb;padding:0 4px;height:23px;border-radius:5px}
     .nav[aria-pressed="true"] {color:#191e28;background:#f0f3fa}
     .nav[data-tab="3"]::after {content:"";margin-left:2px;border:3px solid transparent;border-bottom:0;border-top-color:currentColor}
     .nav[aria-pressed="true"][data-tab="3"]::after {border-top:0;border-bottom:4px solid currentColor}
-    .col-hd {margin-left:auto;color:#bdc6d7;font-weight:700;flex:none}
+    .col-hd {color:#9aa6b2;font-weight:700;font-size:11.5px}
+    .note {margin-left:auto}
     .group {height:16px;background:#20242d;padding:0 11px;color:#a8b4c8;font-weight:700;justify-content:space-between}
-    .row {height:30px;width:100%;gap:5px;padding:0 10px 0 7px;border-left:3px solid transparent;border-bottom:1px solid #252933}
-    .row.star {background:#201b1c;border-left-color:var(--amber)}
-    .expanded .row {background:#1a2438;border-left-color:#6399ff;border-bottom-color:#253651}
-    .row:hover {background:#252b36}
+    /* Shared column widths; toggling a stat releases exactly its width in both rows. */
+    .row,.cols {width:100%;padding:0 10px}
+    .cols {height:22px}
+    .cols b {text-align:center;flex:none}
+    .cols b:first-child {width:32px;margin-right:8px}
+    .cols b:nth-child(2) {flex:1;text-align:left}
+    .cols b:nth-child(3),.cols b:nth-child(4),.ga {width:26px;flex:none}
+    .cols b:nth-child(5),.cols b:nth-child(6) {width:44px}
+    .cols[aria-pressed=true] b:nth-child(6):after,.cols[aria-pressed=true] span:after{content:'↓'}
+    .row {height:38px;border-top:1px solid #ffffff0d}
+    .entry:nth-child(odd) .row {background:#ffffff05}
+    .entry .row.hot {background:#1b2a20}
+    .row.hot .rating {box-shadow:0 0 0 1px #2fd17a}
+    .entry.expanded .row {background:#1a2438;box-shadow:inset 3px 0 #6399ff}
+    .entry .row:hover {background:#252b36}
     .kit,.f-shirt {display:grid;place-items:center;font-size:12px;font-weight:800;color:#ffe7ae;background:#431e29;border-left:3px solid var(--amber);border-radius:4px;width:24px;height:20px}
     .gk {color:#bfffee;background:#153e36;border-color:#44dfba}
     .name {flex:1}
-    .name-line {gap:3px;height:14px}
-    .name-line b {font-size:12.5px;line-height:14px;font-weight:700;letter-spacing:-.1px}
+    .name-line {gap:3px;height:16px}
+    .name-line b {font-size:13px;line-height:16px;font-weight:700;letter-spacing:-.1px}
     .name-line b,.chip b{overflow:hidden}
     .name-line b span,.chip b span {display:inline-block;transform-origin:left}
-    .name small {display:block;font-size:11.5px;color:#a6b2c8;line-height:13px}
+    .name small {display:block;font-size:11.5px;font-weight:500;color:#9aa6b2;line-height:14px}
     .name small strong {color:#cbd4e1}
     .ev {font-size:11.5px;line-height:14px;border-radius:3px;padding:0 5px;font-weight:700}
     .ev.g,.ev.in,.ticker b {color:#7bedad;background:#183d30}
@@ -70,30 +79,29 @@
     .ev.y {color:#ffde77;background:#443611}
     .stm {width:55px;gap:5px;font-size:12px;font-weight:700;color:#e1e6f1;justify-content:flex-end}
     .meter {width:32px;height:4px;display:block;background:#383e4a;border-radius:2px;overflow:hidden}
-    .row .kit {width:31px;font-size:11.5px;letter-spacing:-.2px}
-    .fc {width:24px;height:24px;border-radius:50%;background:#2a303c;overflow:hidden;flex:none;margin-left:-2px}
+    .row .kit {width:32px;margin-right:8px;font-size:11.5px;letter-spacing:-.2px;border:0;border-radius:5px;background:#252c35;color:#b8c2cc}
+    .fc {width:24px;height:24px;border-radius:50%;border:2px solid var(--claret);background:#3a434e;overflow:hidden;flex:none;margin-right:7px}
     .fc img {width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
-    .col-hd,.ga{text-align:center}
-    .col-hd{gap:5px}.col-hd b,.ga{width:25px;flex:none}
-    .col-hd b:nth-child(3){width:26px;margin-left:2px}.col-hd b:nth-child(4){width:38px}
-    .col-hd[aria-pressed=true] b:nth-child(4):after,.col-hd[aria-pressed=true] span:after{content:'↓'}
-    .ga{height:22px;line-height:22px;border-radius:3px;overflow:hidden;color:#465368;font-size:12.5px}
-    .ga.g.on{background:#F2B134;color:#171102}.ga.a.on{background:#68B8FF;color:#081927}
+    .ga{text-align:center;height:22px;line-height:22px;overflow:hidden;color:#64707c;font-size:13px}
+    .ga.on{color:#fff}
     .ga b{display:block;font-weight:900;transform:translateY(-50%)}
     .ga b:before{content:attr(data-old);display:block;height:22px}
     @media(prefers-reduced-motion:no-preference){.ga b{animation-duration:400ms}}
     @keyframes ppUp{from{transform:none}}@keyframes ppRoll{from{transform:none}}
-    .row .stm {width:26px;height:26px;position:relative;display:grid;place-items:center;font-size:11.5px;margin-left:2px}
-    .row .stm svg {position:absolute;inset:0;width:26px;height:26px;transform:rotate(-90deg)}
+    .row .stm {width:30px;height:30px;position:relative;display:grid;place-items:center;font-size:11.5px;font-weight:800;margin:0 7px;background:#14181d;border-radius:50%}
+    .row .stm svg {position:absolute;inset:0;width:30px;height:30px;transform:rotate(-90deg)}
     .row .stm svg circle {fill:none;stroke-width:2.2}
     .row .stm b {position:absolute;inset:0;display:grid;place-items:center;font-variant-numeric:tabular-nums}
     .meter i {display:block;height:100%}
     .rating {display:inline-flex;align-items:center;justify-content:center;color:white;background:#36363b;width:38px;height:21px;font-size:13px;font-weight:800;border-radius:4px}
     .r8 {background:var(--rt-8)}
-    .r7 {background:var(--rt-7);color:#071b0e}
-    .r6 {background:var(--rt-6);color:#201103}
+    .r7 {background:var(--rt-7)}
+    .r6 {background:var(--rt-6)}
     .r5 {background:var(--rt-5)}
-    .pod .rating,.marker .rating,.sub-strip .rating {width:29px;height:17px;font-size:11.5px}
+    .row .rating {width:40px;height:22px;border-radius:6px;margin:0 2px}
+    .pod .rating {width:auto;height:auto;background:none;color:#cfd6dd;font-size:14px}
+    .chip:first-child .rating {color:#2fd17a}
+    .marker .rating,.sub-strip .rating {width:29px;height:17px;font-size:11.5px}
     .detail,.bench-summary {display:flex;align-items:center;height:42px;background:#182134;border-left:3px solid #6399ff}
     .detail span,.bench-summary span {flex:1;text-align:center;color:#adbed9}
     .detail span+span,.bench-summary span+span {border-left:1px solid #32405b}
@@ -129,10 +137,10 @@
     .bench-names strong {margin-right:auto;color:#dde5f1}
     .bench-names b {display:grid;place-items:center;width:31px;height:28px;background:#2c3342;border-radius:4px;color:#eff4ff}
     .crest{position:relative;overflow:hidden}
-    .crest:has(img:not([hidden])){border:0;border-radius:0;background:none;color:transparent}
+    .crest:has(img:not([hidden])){background:#fff;color:transparent}
     .crest img{position:absolute;width:100%;height:100%;object-fit:contain}
     .scorers{gap:8px}.chip b{font-weight:inherit}
-    .score strong{flex:none}.group small{font-size:11.5px}.tabs .col-hd{height:23px}
+    .score strong{flex:none}.group small{font-size:11.5px}
     .col-hd[aria-pressed=true],.col-hd:hover,.tools button:hover,.more:hover{color:var(--amber)}
     .tools,.config,.out,.badges{display:flex;align-items:center;gap:5px}
     .tools{flex:1}.tools button,.more,.config button{font-weight:700;padding:0 6px;border-radius:5px;height:23px;color:#cfdbed}
@@ -140,6 +148,8 @@
     .tools .back{margin-left:auto}.config{justify-content:space-between}
     .entry.off{opacity:.7}.entry.off:hover,.entry.off.expanded{opacity:1}
     .badges{gap:2px;flex:none}.badges .ev{padding:0 2px}
+    .badges .ev.y {width:8px;height:11px;background:#f2c037;border-radius:1px}
+    .badges .ev.in,.badges .ev.down {background:none;padding:0}
     .ev.r,.ev.down,.ticker b.red{color:#ff9398;background:#471a22}
     .ticker b.yellow{color:#ffde77;background:#443611}
     .ticker b.sub{color:#a2cdff;background:#1c3353}
@@ -155,8 +165,17 @@
     .ticker em{font-style:normal;color:#f1f4fa}.row:disabled,.bench-names:disabled{cursor:default}
     .nav span:not(:empty){margin-left:3px}
     @container (max-width:318px){.nav span{display:none}}
-    @container (max-width:340px){.tabs{padding-left:4px;gap:0}.nav,.tools button{padding:0 2px}.row,.score{gap:5px}.chip{padding:0 3px}.sub-strip{gap:3px}}
-    @container (max-width:285px){.nav,.tools button{padding:0 1px}.score,.col-hd{gap:3px}.chip>span:first-child{display:none}.chip{justify-content:center}.col-hd{overflow:hidden}.row{gap:3px}.ev{padding:0 2px}.tools{flex-wrap:wrap}}
+    /* Seven full rows plus the ticker at the 396px cap on 720p. */
+    .panel.short .row{height:32px}
+    @container (max-width:340px){
+      .tabs{padding-left:4px;gap:0}.nav,.tools button{padding:0 2px}.score{gap:5px}.chip{padding:5px 4px}.sub-strip{gap:3px}
+      .row,.cols{padding:0 5px}.row .kit,.cols b:first-child,.fc{margin-right:4px}
+    }
+    @container (max-width:285px){
+      .nav,.tools button{padding:0 1px}.score{gap:3px}.tools{flex-wrap:wrap}
+      .ev{padding:0 2px}
+    }
+    .picker>small{font-size:11.5px}
     .picker{font-size:12px;padding:4px 12px 12px}.config{padding:6px 0;position:sticky;top:0;background:#161618;z-index:1}
     .picker h5{font-size:11.5px;color:#a1afbb;margin:7px 0}.pickGroup{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
     .picker label{display:flex;align-items:center;cursor:pointer;gap:4px}.picker input{accent-color:#2ee6c5}
@@ -194,12 +213,16 @@
     img.onerror = function () { img.hidden = true; };
     if (id != null) img.src = '/img/face/' + id; else img.removeAttribute('src');
   }
+  // No FM bar samples in the WebView. Use PpCondDefaultFor's thresholds.
+  function condColor4(v) {
+    return v >= 90 ? '#2fae5a' : v >= 75 ? '#8fd14f' : v >= 60 ? '#f2c037' : v >= 45 ? '#f08a24' : '#e0453a';
+  }
   function ring4(el, v) {   // pp-ring-v1 (jacob 12-15 '체력은 막대말고 원 안에 숫자')
     if (el._v === v) return;
     el._v = v;
     var arc = el.querySelectorAll('circle')[1], n = v == null ? 0 : Math.max(0, Math.min(100, v));
     arc.setAttribute('stroke-dasharray', n + ' 100');
-    arc.setAttribute('stroke', v >= 80 ? '#40d396' : v >= 60 ? '#b3d962' : '#ffac49');
+    arc.setAttribute('stroke', condColor4(v));
     txt(el.querySelector('b'), v == null ? '–' : Math.round(v));
     attr(el, 'aria-label', v == null ? '체력 미확인' : '체력 ' + Math.round(v) + '%');
   }
@@ -208,7 +231,7 @@
     el._v = v;
     var bar = el.querySelector('i'), label = el.querySelector('b');
     bar.style.width = (v == null ? 0 : Math.max(0, Math.min(100, v))) + '%';
-    bar.style.background = v >= 80 ? '#40d396' : v >= 60 ? '#b3d962' : '#ffac49';
+    bar.style.background = condColor4(v);
     if (label) txt(label, v == null ? '–' : Math.round(v));
     attr(el, 'aria-label', v == null ? '체력 미확인' : '체력 ' + Math.round(v) + '%');
   }
@@ -378,8 +401,8 @@
     el._v = n;
     el.classList.toggle('on', n > 0);
     attr(el, 'aria-label', label + ' ' + n);
-    txt(b, n || '·');
-    attr(b, 'data-old', old || '·');
+    txt(b, n || '–');
+    attr(b, 'data-old', old || '–');
     // Restart consecutive rises without a forced layout.
     b.style.animationName = n > old && el.isConnected ? (b.style.animationName === 'ppUp' ? 'ppRoll' : 'ppUp') : '';
   }
@@ -415,7 +438,8 @@
     if (p._inj && !x.off) marks.push(['r', '✚', '✚']);
     if (x.off || p._came || p.on != null) {
       var arrow = x.off ? '↓' : '↑';
-      marks.push([x.off ? 'down' : 'in', arrow + (sub ? ' ' + sub + '′' : ''), arrow]);
+      var label = arrow + (sub && (model.minute == null || sub <= model.minute) ? sub + '′' : '');
+      marks.push([x.off ? 'down' : 'in', label, row ? label : arrow]);
     }
     return marks;
   }
@@ -423,7 +447,7 @@
     var node = part4('entry', '<button type="button" class="row"><span class="kit"></span><span class="fc"><img alt="" hidden></span>' +
       '<span class="name"><span class="name-line"><b><span></span></b><span class="badges">' + '<span></span>'.repeat(3) + '</span></span>' +
       '<small><span></span></small></span>' +
-      '<span class="ga g"><b>·</b></span><span class="ga a"><b>·</b></span>' +
+      '<span class="ga g"><b>–</b></span><span class="ga a"><b>–</b></span>' +
       '<span class="stm"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.9" stroke="#383e4a"/><circle cx="10" cy="10" r="8.9" pathLength="100" stroke-dasharray="0 100"/></svg><b></b></span><span class="rating"></span></button>' +
       '<div class="extra"></div><div class="detail">' + '<span><b></b><small></small></span>'.repeat(4) + '<button type="button" class="card" data-act="card" hidden>선수 카드 ›</button></div>');
     fitName4(node.querySelector('.name b'));
@@ -436,19 +460,20 @@
     var b = q('.row'), chips = q('.badges'), marks = bench ? [] : marks4(x, model, cols, q), stats = stats4(x);
     if (bench) { visible(q('.ga.g'), false); visible(q('.ga.a'), false); }
     var info = stats.line.length ? ' · ' + stats.line.join(' · ') : '';
-    b.classList.toggle('star', x === model.ranked[0]); if (b.disabled !== bench) b.disabled = bench;
+    b.classList.toggle('hot', !bench && x.rating >= 7); if (b.disabled !== bench) b.disabled = bench;
     attr(b, 'aria-expanded', !bench && selected);
     attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).join(' · '));
     txt(q('.kit'), x.pos || '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션 · 이름옆에 얼굴')
     face4(q('.fc img'), x.fid);
     txt(q('.name b span'), x.name); txt(q('small span'), info.replace(/^ · /, ''));
-    // Preserve room for the name on busy rows. Full times remain in the tooltip.
+    // Keep full booking details in the tooltip beside the compact card.
     visible(chips, marks.length);
     Array.from(chips.children).forEach(function (chip, i) {
       var m = marks[i]; visible(chip, m);
       if (m) {
         attr(chip, 'class', 'ev ' + m[0]); attr(chip, 'title', m[1]);
-        txt(chip, m[0] === 'y' ? '경고' : m[2] === '퇴' ? '퇴장' : m[2]);
+        attr(chip, 'aria-label', m[1]);
+        txt(chip, m[2] === '퇴' ? '퇴장' : m[2]);
       }
     });
     visible(q('.stm'), cols.includes('cond')); ring4(q('.stm'), x.cond);
@@ -581,15 +606,16 @@
   }
   function create4(ov, size4) {
     var crest = '<span class="crest"><span></span><img alt="" hidden></span>';
-    var box = part4('panel',
+    var box = part4(screen.height > 0 && screen.height <= 800 ? 'panel short' : 'panel',
       '<div class="header"><div class="score">' + crest + '<span class="us cut"></span><strong></strong><span class="away cut"></span>' + crest.replace('crest', 'crest opp') + '<span class="live"><i></i><span></span></span></div>' +
       '<div class="scorers"><span></span><span></span></div></div>' +
-      '<div class="pod" aria-label="평점 TOP 3">' + [1,2,3].map(function (rank) { return '<button type="button" class="chip"><span>' + rank + '</span><b><span></span></b><span class="rating"></span></button>'; }).join('') + '</div>' +
+      '<div class="pod" aria-label="평점 TOP 3">' + [1,2,3].map(function (rank) { return '<button type="button" class="chip"><span>' + (rank === 1 ? '오늘 ' : '') + rank + '위</span><b><span></span></b><span class="rating"></span></button>'; }).join('') + '</div>' +
       '<div class="tabs"><button class="nav" data-tab="0">선발<span></span></button><button class="nav" data-tab="2">포메이션</button><button class="nav" data-tab="3">후보<span></span></button>' +
       '<button class="more" data-act="tools" aria-label="표시 설정과 팀 선택" title="항목 · 팀 선택 · 교체 아웃 · 표시 설정">⋯</button>' +
-      '<button class="col-hd" data-tab="1" title="평점순 정렬 전환"><b>골</b><b>도움</b><b>체력</b><b>평점</b><span></span></button><span class="col-hd note"></span>' +
+      '<span class="col-hd note"></span>' +
       '<div class="tools" hidden><button data-act="off"></button><button data-act="team"></button><button data-act="pick">항목</button>' +
       (ov ? '<button data-act="fold"></button><slot></slot>' : '') + '<button class="back" data-act="tools">돌아가기</button></div></div>' +
+      '<button class="col-hd cols" data-tab="1" title="평점순 정렬 전환"><b>자리</b><b>선수</b><b>골</b><b>도움</b><b>체력</b><b>평점</b><span></span></button>' +
       '<div class="body"><div class="reserves" hidden><div class="bench-summary"><span>대기 선수<b></b></span><span>교체 가능<b></b></span><span>남은 기회<b></b></span></div>' +
       '<button type="button" class="bench-names" data-act="bench"><strong></strong><b></b><b></b><b></b><span></span></button></div><div class="entries"></div>' +
       '<div class="pitch" hidden><svg preserveAspectRatio="none" class="p-lines" viewBox="0 0 350 366" width="350" height="366" aria-hidden="true"><path fill="#183127" d="M0 0h350v73H0zm0 146h350v74H0zm0 147h350v73H0z"/><g fill="none" stroke="#385949" stroke-width="1.25"><path d="M12 10H338V356H12Z M12 183H338 M93 10V68H257V10 M93 356V298H257V356 M136 10V31H214V10 M136 356V335H214V356"/><path d="M148 68Q175 98 202 68 M148 298Q175 268 202 298"/><circle cx="175" cy="183" r="36"/><circle cx="175" cy="183" r="2" fill="#385949"/></g></svg></div><div class="empty"></div>' +
@@ -598,8 +624,9 @@
       '<div class="tier-bar" hidden><span><i class="r8"></i>8.0 이상</span><span><i class="r7"></i>7.0–7.9</span><span><i class="r6"></i>6.0–6.9</span><span><i class="r5"></i>6.0 미만</span></div></div>' +
       '<div class="picker" hidden></div><div class="ticker"><b></b><em class="cut"></em><span></span></div>');
     var q = function (s) { return box.querySelector(s); };
+    var cols = q('.cols');
     if (window.ResizeObserver) new ResizeObserver(function ([e]) {
-      if (e.contentRect.width) q('.tabs').style.width = e.contentRect.width + 'px';
+      if (e.contentRect.width) cols.style.width = e.contentRect.width + 'px';
     }).observe(q('.body'));
     box.querySelectorAll('.chip b').forEach(fitName4);
     box.addEventListener('animationend', stopGa4);
@@ -709,9 +736,9 @@
       txt(q('[data-act=fold]'), fold ? '펼치기' : '접기');
       attr(q('[data-act=fold]'), 'aria-expanded', !fold);
     }
-    q('.tabs').querySelectorAll('[data-tab]').forEach(function (btn) {
+    v.box.querySelectorAll('[data-tab]').forEach(function (btn) {
       var i = +btn.dataset.tab;
-      visible(btn, !tools && (i !== 1 || v.tab < 2));
+      visible(btn, i === 1 ? !fold && !v.pick && v.tab < 2 : !tools);
       attr(btn, 'aria-pressed', !v.pick && (i === v.tab || i === 0 && v.tab === 1));
       if (i === 3) attr(btn, 'aria-expanded', !v.pick && bench);
     });
@@ -739,7 +766,7 @@
     var head = q('[data-tab="1"]'), any = false;
     DEF.forEach(function (key, i) {
       var on = c.cols.includes(key);
-      visible(head.children[i], on); any = any || on;
+      visible(head.children[i + 2], on); any = any || on;
     });
     visible(head.lastChild, !any); txt(head.lastChild, any ? '' : '평점순');
     if (v.pick) { picker4(v, c.cols); return; }

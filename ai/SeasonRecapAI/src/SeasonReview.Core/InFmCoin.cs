@@ -11,17 +11,26 @@ namespace SeasonReview
         public long Id;
         public CoinEvKind Kind;
         public string Who, Line, Quote, Next;
-        public int Amount, Minute, Hits, Of;
+        public int Amount, Minute, Hits, Of, Months;
+        public bool Replay;
     }
 
     internal enum JoinEvKind { Join, Subs }
 
     // At is the original Unix time in ms. Queue expiry uses monotonic reception time, not wall time.
     internal sealed record JoinEv(long Id, JoinEvKind Kind, string Who, int Months, long At,
-        int Delta, int Total, bool Big, int Count);
+        int Delta, int Total, bool Big, int Count)
+    {
+        public string Quote { get; init; }
+        public int Minute { get; init; } = -1;
+        public bool Replay { get; init; }
+    }
 
     internal static class InFmCoinStore
     {
+        // Keep these two display thresholds in sync with live/mod-infmcoin.js.
+        internal const int PopCoins = 1000, PopMonths = 12;
+        private static bool _replay;
         private static readonly object Gate = new();
         private static readonly List<(long At, CoinEv Event)> Recent = new(8);
         // joinfeed-v1. Sharing the transport must not evict coins, change balances, or award points.
@@ -47,20 +56,33 @@ namespace SeasonReview
         {
             Recent.Clear();
             Joins.Clear(); _nextSmall = 0;
-            if (_wallet != -1) _walletVersion++;
-            _wallet = -1; _delta = 0; _skin = ""; _scope = null;
+            ClearWallet();
+            _skin = ""; _scope = null;
         }
 
-        internal static void Configure(bool on, bool chip, bool cards, bool flash, string fixture)
+        private static void ClearWallet()
+        {
+            if (_wallet != -1) _walletVersion++;
+            _wallet = -1; _delta = 0;
+        }
+
+        internal static void Configure(bool on, bool chip, bool cards, bool flash, string fixture, bool replay = false)
         {
             string[] pending = null;
             lock (Gate)
             {
                 long now = Environment.TickCount64;
                 if (on && !string.IsNullOrEmpty(fixture)) _lastLive = now;
-                else if (on && fixture == null && _fixture != null && now - _lastLive < 45000) fixture = _fixture;
+                else if (on && fixture == null && _fixture != null && now - _lastLive < 45000)
+                {
+                    fixture = _fixture;
+                    replay = _replay; // keep the no-wallet gate through the final whistle
+                }
                 if (fixture == "") fixture = null; // explicit replay, no FT grace
                 if (!on || fixture != _fixture) Reset();
+                // A goal replay is the same fixture. Preserve display events and retry IDs.
+                if (replay != _replay) ClearWallet();
+                _replay = replay;
                 if (fixture != _fixture) _logs = 0;
                 _fixture = fixture;
                 _enabled = on; _chip = chip; _cards = cards; _flash = flash;
@@ -90,7 +112,10 @@ namespace SeasonReview
             while (Recent.Count > 0 && now - Recent[0].At >= 30000) Recent.RemoveAt(0);
         }
 
-        private static JoinEv ParseJoin(JsonElement e, string kind, long id)
+        private static bool ReplayFlag(JsonElement e, bool fallback) =>
+            e.TryGetProperty("replay", out var flag) ? flag.ValueKind != JsonValueKind.False : fallback;
+
+        private static JoinEv ParseJoin(JsonElement e, string kind, long id, bool replay)
         {
             long at = 0;
             if (e.TryGetProperty("at", out var stamp) && (stamp.ValueKind != JsonValueKind.Number ||
@@ -99,13 +124,18 @@ namespace SeasonReview
             {
                 int delta = Num(e, "delta", 0), total = Num(e, "total", 0);
                 if (delta <= 0 || total < delta) return null;
-                return new JoinEv(id, JoinEvKind.Subs, null, 0, at, delta, total, delta >= 1000, 1);
+                return new JoinEv(id, JoinEvKind.Subs, null, 0, at, delta, total, delta >= 1000, 1) { Replay = replay };
             }
             int months = Num(e, "months", 0), count = Num(e, "count", 1);
             string who = Str(e, "who", 24);
             if (months <= 0 || count < 1 || who == null || who.Contains('<') || who.Contains('>')) return null;
-            bool big = months is 1 or 12 or 24 or 36;
-            return new JoinEv(id, JoinEvKind.Join, who, months, at, 0, 0, big, big ? 1 : count);
+            int minute = Num(e, "mn", -1);
+            if (minute < -1 || minute > 180) return null;
+            bool big = months >= PopMonths;
+            return new JoinEv(id, JoinEvKind.Join, who, months, at, 0, 0, big, big || months == 1 ? 1 : count)
+            {
+                Minute = minute, Quote = Str(e, "q", 96), Replay = replay
+            };
         }
 
         // Consume once on the main thread. Do not let a suppressed repeat hide a milestone behind it.
@@ -120,8 +150,10 @@ namespace SeasonReview
                 while (Joins.Count != 0)
                 {
                     var e = Joins.Dequeue().Event;
-                    if (!e.Big && now < _nextSmall) continue;
-                    if (!e.Big) _nextSmall = now + 20000;
+                    // A first subscription still bypasses grouping, without becoming a B pop.
+                    bool small = !e.Big && e.Months != 1;
+                    if (small && now < _nextSmall) continue;
+                    if (small) _nextSmall = now + 20000;
                     item = e;
                     return true;
                 }
@@ -162,6 +194,10 @@ namespace SeasonReview
                 {
                     FeedDiag(mid, (_enabled ? "" : "store off · ") + Str(c, "dbg", 160), c.TryGetProperty("ev", out var evd) && evd.ValueKind == JsonValueKind.Array ? evd.GetArrayLength() : 0);
                     if (!_enabled || _fixture == null || (mid != null && mid != _fixture)) return;
+                    // Switch polling and the page can be several frames apart. A packet's
+                    // original display mode travels with each retry, even across a goal replay.
+                    bool pageReplay = ReplayFlag(c, _replay);
+                    if (pageReplay) ClearWallet();
                     if (c.TryGetProperty("clear", out var clear) && clear.ValueKind == JsonValueKind.True) { Reset(); return; }
                     if (scope != null && scope != _scope) { Reset(); _scope = scope; }
                     if (c.TryGetProperty("opt", out var o) && o.ValueKind == JsonValueKind.Object)
@@ -169,7 +205,7 @@ namespace SeasonReview
                         _chip = Num(o, "chip", _chip ? 1 : 0) != 0; _cards = Num(o, "cards", _cards ? 1 : 0) != 0;
                         _flash = Num(o, "flash", _flash ? 1 : 0) != 0;
                     }
-                    int w = Num(c, "w", -1);
+                    int w = _replay || pageReplay ? -1 : Num(c, "w", -1);
                     if (w >= 0 && w != _wallet) { _delta = _wallet < 0 ? 0 : w - _wallet; _wallet = w; _walletVersion++; }
                     if (c.TryGetProperty("skin", out _)) _skin = Str(c, "skin", 40) ?? "";
                     if (!c.TryGetProperty("ev", out var arr) || arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() > 8) return;
@@ -179,11 +215,12 @@ namespace SeasonReview
                     {
                         if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("id", out var idElem) ||
                             idElem.ValueKind != JsonValueKind.Number || !idElem.TryGetInt64(out long id) || id <= _highest) continue;
+                        bool replay = ReplayFlag(e, pageReplay);
                         string k = Str(e, "k", 8);
                         if (k is "join" or "subs")
                         {
                             if (mid != _fixture || scope == null) continue;
-                            var join = ParseJoin(e, k, id);
+                            var join = ParseJoin(e, k, id, replay);
                             if (join == null) continue;
                             _highest = id;
                             if (Joins.Count == 8) Joins.Dequeue();
@@ -195,7 +232,7 @@ namespace SeasonReview
                         int n = Num(e, "n", -1), mn = Num(e, "mn", -2);
                         if (!kind.HasValue || n < 0 || mn < -1 || mn > 180) continue;
                         var ev = new CoinEv { Id = id, Kind = kind.Value, Who = Str(e, "who", 24), Line = Str(e, "line", 96),
-                            Quote = Str(e, "q", 96), Amount = n, Minute = mn, Next = Str(e, "next", 96),
+                            Quote = Str(e, "q", 96), Amount = n, Minute = mn, Replay = replay, Next = Str(e, "next", 96),
                             Of = Math.Clamp(Num(e, "of", 0), 0, 32) };
                         ev.Hits = Math.Clamp(Num(e, "hits", 0), 0, ev.Of);
                         _highest = id;
