@@ -335,6 +335,8 @@ namespace SeasonReview
         {
             if (_coinActive.Count + _coinQueue.Count >= CoinMaxActiveCards || !CoinCardsEnabled) return;
             if (!InFmCoinStore.TakeJoin(out var j) || j == null) return;
+            // join-empty-v1 (PC c23 m3: blank dark box over the pitch, '[coin] shown k=join … n=0'): nothing to say → no card
+            if (j.Kind == JoinEvKind.Subs ? j.Delta <= 0 : (string.IsNullOrWhiteSpace(j.Who) || j.Months <= 0)) { if (_coinMatchLogs < CoinMaxLogsPerMatch) { _coinMatchLogs++; Plugin.L.LogInfo($"[coin] join skipped (empty) kind={j.Kind} who={(j.Who ?? "-").Length} m={j.Months} d={j.Delta}"); } return; }
             var ev = new CoinEv { Id = -Math.Abs(j.Id) - 1, Kind = CoinEvKind.Join };
             if (j.Kind == JoinEvKind.Subs) { ev.Line = "+" + FormatCoins(j.Delta); ev.Next = "총 " + FormatCoins(j.Total) + "명"; }
             else { ev.Who = j.Who; ev.Line = (j.Months >= 12 && j.Months % 12 == 0 ? (j.Months / 12) + "년" : j.Months + "개월") + (j.Months == 1 ? " 가입" : " 구독") + (j.Count > 1 ? " 외 " + (j.Count - 1) + "명" : ""); }
@@ -1873,7 +1875,7 @@ namespace SeasonReview
         {
             if (ev == null || _coinMatchLogs >= CoinMaxLogsPerMatch) return;
             _coinMatchLogs++;
-            try { Plugin.L.LogInfo($"[coin] shown k={CoinKindKey(ev.Kind)} stage={stage} id={ev.Id} n={ev.Amount}"); }
+            try { Plugin.L.LogInfo($"[coin] shown k={CoinKindKey(ev.Kind)} stage={stage} id={ev.Id} n={ev.Amount} who={(ev.Who ?? "").Length} line='{ev.Line ?? ""}'"); }   // join-empty-v1: what the card says
             catch (Exception) { }
         }
 
