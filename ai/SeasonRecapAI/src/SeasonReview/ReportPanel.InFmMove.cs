@@ -417,7 +417,7 @@ namespace SeasonReview {
                     var view = _owner._pp4;
                     if (view == null) return;
                     float h = (Folded ? view.HeaderH : view.FixedH + view.ListHeight) * _scale;
-                    float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() * .5f - view.Width * _scale));
+                    float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
                     float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - 6f / PpPanelScale() - h));   // pp-drag-low-v1 (jacob 12-15 '채팅창만큼 내리고싶은데'): drag down to the screen bottom
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;
