@@ -452,7 +452,7 @@
       if (xg!=null && xg<=200) graph.xg=xg;
     }
     try { r7History(d,sh,a,m,team,total,today,card,graph); } catch (_) { /* retain the live figures */ }
-    if (graph.games || graph.season || graph.shots) card.graphs=graph;
+    if (graph.games || graph.season) card.graphs=graph;   // fj-shots-alone-v1 (Fable eye): today's shots alone = a 680 px green strip with one dot → no graph row
     card.h=216+(card.ast?32:0)+(card.graphs?100:0);
     return card;
   }
