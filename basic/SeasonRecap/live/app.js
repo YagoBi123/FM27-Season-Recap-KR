@@ -1580,7 +1580,8 @@
     if (hero && motmUp6 && colB) colB = monthHtml + colB;   // hh-hero-v1: the hero took the right column's match + checklist cards, so 이달의 선수 heads it (mockup: 이달의 선수 · 다음 일정 · 할 일)
     html = hero + tdHtml + thHtml + liveToday + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
 
-    if (!matchOnNow() && s.played >= 3) html += modPiece('dash', 'lastYear', [d]);
+    // dash-v1 (Fable: no dash+cohist load at start): the 작년 비교 row draws only once dash is loaded; before that one small button loads it.
+    if (!matchOnNow() && s.played >= 3) html += window.YG.mods && window.YG.mods.dash ? modPiece('dash', 'lastYear', [d]) : !(d.seasonLines || []).some(function (x) { return x && x.club === d.club && x.season !== d.season; }) ? '' : '<button type="button" class="ghost sm dy-open" data-dyopen="1" title="작년 같은 경기 수와 승점·득실·순위를 비교해요">📅 작년 이맘때와 비교</button>';
     // pol-home-v2 (Fable U2 '3440 너비에서는 가운데 절반만 써요'): very wide windows under 6 get a 4th column for the cup cards
     //   (they leave the bottom row), and the page may grow past the usual 2560px cap (v6-base.css body.now4).
     // fit-v1 (Fable 12-08): under the one 1860px room cap a 4th column would be squeezed, so now4 stays off (kept for a later wide layout)
@@ -18494,6 +18495,7 @@
     else if (t.hasAttribute('data-scrole')) { var S2 = scStore(d); if (t.value) S2.roles[t.getAttribute('data-scrole')] = t.value; else delete S2.roles[t.getAttribute('data-scrole')]; scSave(d, S2); renderScout(d); }
   });
   // cmp-v2: ⚖️ 담기 anywhere (capture phase, so a row's own click — open the player — does not fire too) + the compare search box
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-dyopen]'); if (!b) return; b.disabled = true; loadMod('dash', function () { if (state.data && !matchOnNow()) renderNow(state.data); }); });   // dash-v1
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cmpadd]'); if (!b) return; e.preventDefault(); e.stopPropagation(); cmpAdd(b.getAttribute('data-cmpadd')); }, true);
   document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-cmpq') || !state.data) return; var C = window.YG.mods.cmp, box = t.parentNode.querySelector('.cmp-res'); if (!C || !box) return;
     var h = C.search(state.data, scModel(state.data), scCmpH(), t.value); box.innerHTML = h; box.hidden = !h; });

@@ -158,27 +158,8 @@
     var s = Y.loadJson(Y.careerKey(d, 'pval'), {});
     return s && typeof s === 'object' && !Array.isArray(s) ? s : {};
   }
-  // Called by the existing FM date tick only. Neither opening a drawer nor
-  // rendering a chart may append a sample.
-  function valueTick(d) {
-    var lm = d && d.liveMatch && d.liveMatch.match;
-    if (!d || !d.club || !Array.isArray(d.squad) || !d.squad.length || (lm && lm.live && !lm.done) || (Y.matchOn && Y.matchOn())) return;
-    var now = dpDay(d.gameDate);
-    if (!isFinite(now)) return;
-    var s = dpHistory(d), changed = false;
-    d.squad.forEach(function (p) {
-      var id = dpId(p); if (!id) return;
-      var pts = Array.isArray(s[id]) ? s[id] : [], last = pts[pts.length - 1];
-      if (last && now - dpDay(last[0]) < 7) return;
-      var str = dpMaxText(p); if (!str) return;
-      // Preserve Korean compounds like 1억 5천만 원 in the display unit.
-      var v = Y.parseMoney(str.replace(/([0-9.,]+)\s*천\s*만/g, function (_, n) { return (+n.replace(/,/g, '') * 1000) + '만'; }));
-      if (!(v > 0 && isFinite(v))) return;
-      s[id] = pts.slice(-59).concat([[d.gameDate, v]]);
-      changed = true;
-    });
-    if (changed) Y.saveJson(Y.careerKey(d, 'pval'), s);
-  }
+  // Weekly value samples are written by mod-tale's day tick (tale is already loaded; dash stays lazy).
+  function valueTick(d) { if (Y.mods.tale && Y.mods.tale.valueTick) Y.mods.tale.valueTick(d); }
 
   // Same order, weights, missing-attribute treatment and midpoint rounding as
   // PlayerAttributes.FaceStats. Only seasonGrowth's first visible snapshot.
@@ -395,7 +376,7 @@
     var list = [];
     teams.forEach(function (t) {
       t.men.forEach(function (p) {
-        var name = t.k === 'op' && p.no != null ? '#' + p.no : (p.name || (p.no != null ? '#' + p.no : ''));
+        var name = p.name ? (Y.lastName ? Y.lastName(p.name) : p.name) : (p.no != null ? '#' + p.no : '');   // Fable: opponents all showed '#1'
         if (name && daNum(p.keyPasses) != null) list.push({ t: t, name: name, key: p.keyPasses,
           prog: daExtra(p, 'ProgressivePasses'), final: daExtra(p, 'OpenPlayFinalThirdPasses') });
       });
