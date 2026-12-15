@@ -2650,7 +2650,7 @@ namespace SeasonReview
                         plot.Head.style.color = new StyleColor(FjRgb(FjRatingInk(last)));
                         // Fable c27 U-1: no hover in an overlay, so every bar's value sits in the key line, coloured by tier
                         var sb = new System.Text.StringBuilder();
-                        foreach (double r in graphs.Ratings) { if (sb.Length > 0) sb.Append(' '); sb.Append(Mark(FjRatingInk(r), r.ToString("0.0", CultureInfo.InvariantCulture))); }
+                        foreach (double r in graphs.Ratings) { if (sb.Length > 0) sb.Append(' '); int ink = FjRatingInk(r); sb.Append(Mark(ink == 0x2563EB ? 0x5b9bff : ink == 0xDC2626 ? 0xff7575 : ink, r.ToString("0.0", CultureInfo.InvariantCulture))); }
                         plot.Key.text = sb.ToString();
                     }
                     else
