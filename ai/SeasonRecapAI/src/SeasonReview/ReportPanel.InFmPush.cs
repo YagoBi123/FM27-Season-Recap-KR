@@ -38,12 +38,18 @@ namespace SeasonReview
             : IpPx(440f);
 
         private readonly record struct CapKey(string Title, string Sub, string Tone, string Next,
-            string Set, bool SetsOn, bool Urgent, bool Restyle, bool Folded, bool HasImg, bool Hover);
+            string Set, bool Urgent, bool Restyle, bool Folded, bool HasImg, bool Hover);
 
         private sealed class IpSlot
         {
             public CapKey? AppliedCap;
             public bool LightIcon;
+            // The style can change independently of the next POST. Keep values only, never a JsonElement.
+            public Color WornClub;
+            public bool NoteOurs, NbLeadHighlight;
+            public string NbLeadPlain, NbAccentTag, NbPaletteId;
+            public int NbFormToday = -1;
+            public readonly string[] LineTones = new string[IpMaxLines];
             public Action Close;
             public VisualElement Holder, Card, TopBand, AccentBand, HeadRow, CapBadge, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
             public VisualElement CapStage, CapBox, CapAvatarWrap, CapNamePill, CapTtlFill, CapNxRow;
@@ -129,7 +135,7 @@ namespace SeasonReview
             ? Mathf.Max(IpPx(160f), (12f / PpPanelScale()) * 13.0f)
             : IpPx(160f);
 
-        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn || _capOn || _noteOn || _partsOn;
+        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn || _capOn || _noteOn || _partsOn || _styleFeed;
 
         private void TickInFmPush()
         {
@@ -303,7 +309,9 @@ namespace SeasonReview
             var slot = _ipObject != null ? _ipSlots[PlaceIndex(_infoPlace ?? "tr")] : null;
             if (slot == null || slot.Id != "note" || !slot.Visible) { _ipNoteFadeAt = DateTime.MinValue; return; }
             double age = (now - _ipNoteFadeAt).TotalSeconds;
-            float q = age >= 0.25 ? 1f : Mathf.Round(Mathf.Clamp01(0.25f + 0.75f * (float)(age / 0.25)) * 16f) / 16f;
+            float q = age >= 0.25 ? 1f : PieceStock("top")
+                ? Mathf.Round(Mathf.Clamp01(0.25f + 0.75f * (float)(age / 0.25)) * 16f) / 16f
+                : 0.94f + Mathf.Clamp01((float)(age / 0.25)) * 0.06f;
             if (age >= 0.25) _ipNoteFadeAt = DateTime.MinValue;
             if (q != _ipNoteAlpha) { _ipNoteAlpha = q; slot.Card.style.opacity = new StyleFloat(q); }
         }
@@ -343,13 +351,10 @@ namespace SeasonReview
 
                 if (_capOn && root.TryGetProperty("assistant", out var asst) && asst.ValueKind == JsonValueKind.Object)
                     QueueAssistantFaceDecode(JsonStr(asst, "id"), JsonStr(asst, "img"));
-                if (root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object)
-                    ApplyInFmPushParts(JsonStr(pt, "goal"), JsonStr(pt, "top"));
-                if (root.TryGetProperty("set", out var stEl) && stEl.ValueKind == JsonValueKind.String)   // worn-feed-v1: the worn 중계 세트 ('muk' = none)
-                {
-                    string ws = stEl.GetString();
-                    if (!string.Equals(ws, _setsPushId ?? "muk", StringComparison.OrdinalIgnoreCase)) ApplyInFmPushSet(string.Equals(ws, "muk", StringComparison.OrdinalIgnoreCase) ? null : ws);
-                }
+                bool hasParts = root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object;
+                var parts = hasParts ? new SkinParts(JsonStr(pt, "scorer"), JsonStr(pt, "pp"), JsonStr(pt, "top"),
+                                                      JsonStr(pt, "goal"), JsonStr(pt, "cap"), JsonStr(pt, "other")) : default;
+                ApplyWornStyles(JsonStr(root, "set"), hasParts, parts);
 
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
                 if (_ipObject == null && !_ipPendingAny && items.GetArrayLength() == 0) return;
@@ -401,11 +406,11 @@ namespace SeasonReview
 
         private void BindPushSlot(DateTime now, IpSlot slot, string id, JsonElement item)
         {
-            var look = _igLook;
             string prevId = slot.Id, prevSub = slot.SubCache; DateTime prevExp = slot.ExpiresAt;
             slot.Id = id;
             slot.Kind = (JsonStr(item, "kind") ?? "card").ToLowerInvariant();
             bool isCap = slot.Kind == "caption";
+            var look = isCap ? PieceLook("cap") : id == "note" ? PieceLook("top") : _igLook;
             using var timer = TimeHitch(isCap ? "cap" : "push", nameof(BindPushSlot));
             slot.Keep = item.TryGetProperty("keep", out var kp) && kp.ValueKind == JsonValueKind.True;
             double ttl = item.TryGetProperty("ttl", out var tp) && tp.ValueKind == JsonValueKind.Number && tp.TryGetDouble(out double tv) && tv > 0 ? tv : (slot.Keep ? 300.0 : 10.0);
@@ -415,7 +420,7 @@ namespace SeasonReview
             string rawTitle = JsonStr(item, "title") ?? "", sub = JsonStr(item, "sub") ?? "", tag = "", title = rawTitle;
             if (isCap)
             {
-                var cLook = ResolvePushWebLook();
+                var cLook = ResolveCaptionLook();
                 bool restyleOn = IsCapUrgentRestyleOn();
                 bool itemUrgent = ReadCapUrgentFlag(item);
                 bool isUrgent = restyleOn && itemUrgent;
@@ -455,29 +460,23 @@ namespace SeasonReview
                 bool capFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
                 BindPushImage(slot, JsonStr(item, "img"));
                 bool hasImg = slot.ImgEl.style.display == DisplayStyle.Flex;
-                var key = new CapKey(title, sub, rawTone, nx, _setsActiveId, _setsOn, isUrgent, restyleOn, capFold, hasImg, _uiHover);
+                Color club = cLook.ResolveClubEdge(TryGetOurClubColor());
+                var key = new CapKey(title, sub, rawTone, nx, PieceId("cap"), isUrgent, restyleOn, capFold, hasImg, _uiHover);
                 bool plain = (!item.TryGetProperty("lines", out var capLines) || capLines.ValueKind != JsonValueKind.Array || capLines.GetArrayLength() == 0)
                     && (!item.TryGetProperty("rows", out var capRows) || capRows.ValueKind != JsonValueKind.Array || capRows.GetArrayLength() == 0);
-                if (plain && !isNewLine && slot.AppliedCap == key) return; // TTL/slide still animate independently.
+                if (plain && !isNewLine && slot.AppliedCap == key && SamePushClub(slot.WornClub, club)) return; // TTL/slide still animate independently.
                 slot.AppliedCap = null;
-                ResolveCapPalette(cLook, isUrgent, rawTone, out Color tagBg, out Color tagFg, out Color edgeCol, out Color initCol);
-                slot.CapTagBgCol = tagBg;
-                slot.CapEdgeCol = edgeCol;
                 string dispName = ResolveCapNameTag(title, isUrgent);
-                ApplyPushKindStyle(slot, cLook, edgeCol, isCap, hasImg, dispName);
-                ApplyCapFoldChrome(slot, cLook, capFold);
+                ApplyCaptionPalette(slot, cLook, club, capFold);
                 if (slot.FoldLbl != null && slot.FoldLbl.text != dispName) slot.FoldLbl.text = dispName;
 
                 if (slot.CapInitLbl != null)
                 {
-                    slot.CapInitLbl.style.color = new StyleColor(initCol);
                     SetIpText(slot.CapInitLbl, ref slot.CapInitCache, ResolveCapInitial(title));
                 }
                 SetIpDisplay(slot.CapInitLbl, !hasImg);
                 if (slot.CapNamePill != null)
                 {
-                    slot.CapNamePill.style.backgroundColor = new StyleColor(tagBg);
-                    slot.Title.style.color = new StyleColor(tagFg);
                     SetIpText(slot.Title, ref slot.TitleCache, dispName);
                     SetIpDisplay(slot.Title, true);
                     SetIpDisplay(slot.CapNamePill, !capFold);
@@ -485,41 +484,29 @@ namespace SeasonReview
 
                 ApplyCapLineMode(slot, restyleOn);
                 SetIpDisplay(slot.Sub, !capFold && sub.Length > 0);
-                slot.Sub.style.color = new StyleColor(cLook.Light ? cLook.Text : Pc(237, 237, 237));
                 SetIpText(slot.Sub, ref slot.SubCache, sub);
 
                 if (slot.CapNxRow != null)
                 {
-                    Color nxGold = ResolveCapDimGold(cLook);
-                    if (slot.CapNxLbl != null)
-                    {
-                        slot.CapNxLbl.style.color = new StyleColor(nxGold);
-                        SetIpText(slot.CapNxLbl, ref slot.CapNxCache, nx);
-                    }
-                    if (slot.CapNxTri != null && slot.LightIcon != cLook.Light)
-                    {
-                        slot.LightIcon = cLook.Light;
-                        var triTex = cLook.Light ? _ipCapPlayLightTex : _ipCapPlayGoldTex;
-                        if (triTex != null) SetPicture(slot.CapNxTri, triTex);
-                    }
+                    if (slot.CapNxLbl != null) SetIpText(slot.CapNxLbl, ref slot.CapNxCache, nx);
                     SetIpDisplay(slot.CapNxRow, !capFold && nx.Length > 0);
                 }
 
                 if (slot.CapMoreLbl != null)
                 {
-                    slot.CapMoreLbl.style.color = new StyleColor(cLook.Dim);
                     SetIpDisplay(slot.CapMoreLbl, !capFold && !restyleOn && ExceedsCapThreeLines(sub));
                 }
                 SetIpDisplay(slot.CapStage, !capFold);
                 ClampCapAboveCommentaryBar(slot);
-                UpdateCapTtlBar(now, slot, cLook);
+                UpdateCapTtlBar(now, slot);
                 if (plain) slot.AppliedCap = key;
             }
             else
             {
                 slot.AppliedCap = null;
-                Color edge = ours ? look.ResolveClubEdge(TryGetOurClubColor()) : look.OpponentEdge;
-                if (slot.IsCapStyle) ApplyPushKindStyle(slot, look, edge, false, false, "");
+                slot.NoteOurs = ours;
+                Color edge = ours || (isNote && !PieceStock("top")) ? look.ResolveClubEdge(TryGetOurClubColor()) : look.OpponentEdge;
+                if (slot.IsCapStyle) ApplyPushKindStyle(slot, look, false);
                 string ck = JsonStr(item, "ck");
                 if (!string.IsNullOrWhiteSpace(ck))
                 {
@@ -535,22 +522,18 @@ namespace SeasonReview
                     slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(iSz); Round(slot.ImgEl, isNote ? iSz * 0.5f : 5f);
                     if (!isNote) slot.Card.style.opacity = new StyleFloat(1f);
                 }
-                slot.Card.style.backgroundColor = new StyleColor(look.Bg);
-                slot.Card.style.borderTopColor = slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Border);
-                slot.Card.style.borderLeftColor = new StyleColor(edge);
+                ApplyPushFramePalette(slot, look, edge, isNote);
                 if (_weblookOn) { Round(slot.ImgEl, 3.5f); slot.HeadRow.style.borderBottomWidth = new StyleFloat(_ipBuiltThin ? 0f : 1f); slot.HeadRow.style.paddingBottom = new StyleLength(_ipBuiltThin ? 0f : 4f); }
-                SetIpDisplay(slot.AccentBand, isNote && !_weblookOn && !_ipBuiltThin); if (isNote && !_weblookOn && !_ipBuiltThin) slot.AccentBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f));
+                SetIpDisplay(slot.AccentBand, isNote && !look.Modern && !_weblookOn && !_ipBuiltThin);
 
                 int sep = isNote ? rawTitle.IndexOf(" · ", StringComparison.Ordinal) : -1;
                 if (sep > 0) { tag = rawTitle.Substring(0, sep); title = rawTitle.Substring(sep + 3); } else if (isNote && rawTitle.Length > 0) tag = "중계 노트";
                 if (slot.FoldLbl != null) { string ft = tag.Length > 0 ? tag : (title.Length > 0 ? title : "알림"); if (slot.FoldLbl.text != ft) slot.FoldLbl.text = ft; }
                 SetIpDisplay(slot.TagPill, tag.Length > 0);
-                if (tag.Length > 0) { slot.TagPill.style.backgroundColor = new StyleColor(_ipBuiltThin ? new Color(0f, 0f, 0f, 0f) : (ours ? look.Accent : look.OpponentEdge)); if (_ipBuiltThin) slot.TagLbl.style.color = new StyleColor(look.Dim); SetIpText(slot.TagLbl, ref slot.TagCache, tag); }
+                if (tag.Length > 0) SetIpText(slot.TagLbl, ref slot.TagCache, tag);
                 SetIpDisplay(slot.Title, title.Length > 0);
-                slot.Title.style.color = new StyleColor(_ipBuiltThin ? (slot.Kind == "notice" ? look.Accent : look.Dim) : (slot.Kind == "notice" ? look.Accent : look.Text));
                 SetIpText(slot.Title, ref slot.TitleCache, title);
                 SetIpDisplay(slot.Sub, sub.Length > 0);
-                slot.Sub.style.color = new StyleColor(isNote ? look.Accent : look.Dim);
                 SetIpText(slot.Sub, ref slot.SubCache, sub);
 
                 BindPushImage(slot, JsonStr(item, "img"));
@@ -569,6 +552,7 @@ namespace SeasonReview
                     string tone = le.ValueKind == JsonValueKind.Object ? JsonStr(le, "s") : null;
                     bool bold = le.ValueKind == JsonValueKind.Object && le.TryGetProperty("b", out var bp) && bp.ValueKind == JsonValueKind.True;
                     var lbl = slot.Lines[ln];
+                    slot.LineTones[ln] = tone;
                     lbl.style.color = new StyleColor(ResolveLineColor(look, tone));
                     Try(() => lbl.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>((bold || (!isCap && ln == 0)) ? FontStyle.Bold : FontStyle.Normal));
                     SetIpDisplay(lbl, true);
@@ -648,13 +632,20 @@ namespace SeasonReview
             if (spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase) && LiveHub.FaceByName(spec.Substring(5).Trim()) is { } fimg)
             {
                 if (_ipFaces.TryGetValue(fimg, out var ftex) && ftex != null) { SetPicture(slot.ImgEl, ftex); SetIpDisplay(slot.ImgEl, true); return; }
-                if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg))
+                if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg) && TryPreparePushDecoder())
                 {
                     _ipFacePending = fimg; string sp = spec;
-                    _ipFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (fimg.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable."); Plugin.LoadArtworkDecoder(); return (sp, fimg, ArtworkPixels.Decode(fimg, 128), (Exception)null); } } catch (Exception e) { return (sp, fimg, null, e.GetBaseException()); } });
+                    _ipFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (fimg.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable."); return (sp, fimg, ArtworkPixels.Decode(fimg, 128), (Exception)null); } } catch (Exception e) { return (sp, fimg, null, e.GetBaseException()); } });
                 }
             }
             SetIpDisplay(slot.ImgEl, false);
+        }
+
+        // Call only from the UI consumer, before scheduling image work (same as PP and scorer).
+        private static bool TryPreparePushDecoder()
+        {
+            try { Plugin.LoadArtworkDecoder(); return true; }
+            catch (Exception) { return false; }
         }
 
         private void QueueAssistantFaceDecode(string id, string dataUrl)
@@ -663,7 +654,9 @@ namespace SeasonReview
             if (id == _ipAsstId || id == _ipAsstPendingId || _ipAsstTask != null) return;
             int comma = dataUrl.IndexOf(',');
             if (comma <= 0 || comma >= dataUrl.Length - 4 || dataUrl.IndexOf("base64", 0, comma, StringComparison.OrdinalIgnoreCase) < 0) return;
-            _ipAsstPendingId = id; _ipAsstLastId = id; _ipAsstLastUrl = dataUrl;
+            _ipAsstLastId = id; _ipAsstLastUrl = dataUrl;
+            if (!TryPreparePushDecoder()) return; // keep the normal retry path, no pending task
+            _ipAsstPendingId = id;
             string b64 = dataUrl.Substring(comma + 1);
             _ipAsstTask = Task.Run(() =>
             {
@@ -674,7 +667,6 @@ namespace SeasonReview
                         byte[] bytes = Convert.FromBase64String(b64);
                         var aimg = new ArtworkImage("image/jpeg", new Lazy<byte[]>(() => bytes));
                         _ = aimg.Bytes;
-                        Plugin.LoadArtworkDecoder();
                         return (id, aimg, ArtworkPixels.Decode(aimg, 96), (Exception)null);
                     }
                 }
@@ -734,6 +726,232 @@ namespace SeasonReview
                     SetIpDisplay(sl.BodyRow, true);
                 }
             }
+        }
+
+        private static bool SamePushClub(Color a, Color b) => a.r == b.r && a.g == b.g && a.b == b.b;
+
+        // GPT-97. Main-thread style changes patch the already-published slot, preserving
+        // its close state, position, photo, urgency window and elapsed TTL. An unfinished
+        // warm-up slot gets the latest colors on its first BindPushSlot.
+        private void RefreshPushLook(bool topChanged, bool capChanged)
+        {
+            for (int i = 0; i < IpSlotCount; i++)
+            {
+                var slot = _ipSlots[i];
+                if (slot?.Id == null) continue;
+                bool cap = slot.Kind == "caption";
+                if (cap ? !capChanged : !topChanged || slot.Id != "note") continue;
+                var look = cap ? PieceLook("cap") : PieceLook("top");
+                var visual = cap ? ResolveCaptionLook() : slot.IsNoteCardB ? ResolvePushWebLook() : look;
+                Color club = visual.ResolveClubEdge(TryGetOurClubColor());
+                if (cap)
+                {
+                    slot.AppliedCap = null;
+                    bool folded = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
+                    ApplyCaptionPalette(slot, visual, club, folded);
+                }
+                else if (slot.IsNoteCardB)
+                {
+                    ApplyNotePalette(slot, visual, club, slot.NbCkCache);
+                    continue;
+                }
+                else
+                {
+                    ApplyPushFramePalette(slot, look, PieceStock("top") && !slot.NoteOurs ? look.OpponentEdge : club, true);
+                    SetIpDisplay(slot.AccentBand, !look.Modern && !_weblookOn && !_ipBuiltThin);
+                }
+                for (int j = 0; j < IpMaxLines; j++)
+                    slot.Lines[j].style.color = new StyleColor(ResolveLineColor(look, slot.LineTones[j]));
+                for (int r = 0; r < IpMaxRows; r++)
+                {
+                    slot.TableRows[r].style.borderBottomColor = new StyleColor(look.Divider);
+                    slot.Cells[r, 0].style.color = new StyleColor(look.Dim);
+                    slot.Cells[r, 1].style.color = new StyleColor(look.Text);
+                    slot.Cells[r, 2].style.color = new StyleColor(look.Accent);
+                }
+            }
+        }
+
+        // The six slots stay alive when a piece is removed. Restore the original small
+        // type on unequip, and keep the 11.5 px minimum for equipped skins. At 720p
+        // the shared builder already applies the higher 12 px minimum to every label.
+        private static void ApplyPushSmallType(IpSlot slot, bool cap, bool stock)
+        {
+            float floor = stock ? 0f : 11.5f / PpPanelScale();
+            StyleLength Size(float px) => new StyleLength(Mathf.Max(IpPx(px), floor));
+            slot.Title.style.fontSize = Size(10.5f);
+            if (cap)
+            {
+                slot.CapBadgeLbl.style.fontSize = Size(10.5f);
+                slot.CapNxLbl.style.fontSize = Size(11.5f);
+                if (slot.FoldLbl != null) slot.FoldLbl.style.fontSize = Size(10.5f);
+                return;
+            }
+            slot.TagLbl.style.fontSize = slot.NbHeroSub.style.fontSize = slot.NbXgSub.style.fontSize = Size(10f);
+            slot.Sub.style.fontSize = slot.NbLead2.style.fontSize = Size(10.5f);
+            slot.NbRtCap.style.fontSize = Size(8f);
+            slot.NbPgLbl.style.fontSize = Size(9.5f);
+            for (int i = 0; i < IpNoteMaxBars; i++) slot.NbBarLbls[i].style.fontSize = Size(10f);
+            for (int i = 0; i < IpNoteMaxTiles; i++) slot.NbTileLbls[i].style.fontSize = Size(9.5f);
+        }
+
+        private void ApplyCaptionPalette(IpSlot slot, InFmLook look, Color club, bool folded)
+        {
+            slot.WornClub = club;
+            if (!_ipBuilt720) ApplyPushSmallType(slot, true, PieceStock("cap"));
+            ResolveCapPalette(look, slot.CapUrgent, slot.CapToneCache, out Color bg, out Color fg,
+                out Color signal, out Color initial);
+            slot.CapTagBgCol = bg;
+            slot.CapEdgeCol = signal;
+            ApplyPushKindStyle(slot, look, true);
+            ApplyCapFoldChrome(slot, look, folded);
+            if (slot.FoldLbl != null) slot.FoldLbl.style.color = new StyleColor(look.Id == "muk" ? look.Dim : look.Text);
+            slot.CapInitLbl.style.color = new StyleColor(initial);
+            slot.CapNamePill.style.backgroundColor = new StyleColor(bg);
+            Round(slot.CapNamePill, IpPx(look.Modern ? Mathf.Min(look.Radius, 8f) : 2f));
+            slot.Title.style.color = new StyleColor(fg);
+            slot.Sub.style.color = new StyleColor(look.Text);
+            slot.CapNxLbl.style.color = new StyleColor(ResolveCapDimGold(look));
+            slot.CapMoreLbl.style.color = new StyleColor(look.Dim);
+            slot.CapTtlFill.style.backgroundColor = new StyleColor(signal);
+            if (slot.LightIcon != look.Light)
+            {
+                slot.LightIcon = look.Light;
+                var triTex = look.Light ? _ipCapPlayLightTex : _ipCapPlayGoldTex;
+                if (triTex != null) SetPicture(slot.CapNxTri, triTex);
+            }
+        }
+
+        private void ApplyPushFramePalette(IpSlot slot, InFmLook look, Color edge, bool note)
+        {
+            bool stock = !note || PieceStock("top");
+            bool modern = note && look.Modern;
+            bool broadcast = modern && look.Id == "bcast";
+            var card = slot.Card;
+            card.style.backgroundColor = new StyleColor(look.Bg);
+            card.style.borderTopWidth = new StyleFloat(broadcast ? IpPx(3f) : 1f);
+            card.style.borderTopColor = new StyleColor(broadcast ? look.Accent : look.Border);
+            card.style.borderRightColor = card.style.borderBottomColor = new StyleColor(look.Border);
+            card.style.borderLeftWidth = new StyleFloat(modern ? IpPx(4f) : _weblookOn ? 4f : 5f);
+            card.style.borderLeftColor = new StyleColor(edge);
+            Round(card, modern ? IpPx(look.Radius) : _weblookOn ? 3f : 6f);
+            slot.AccentBand.style.backgroundColor = new StyleColor(stock ? new Color(edge.r, edge.g, edge.b, 0.35f) : edge);
+            slot.ImgEl.style.backgroundColor = new StyleColor(modern ? look.Cell : look.CloseBg);
+            slot.HeadRow.style.borderBottomColor = new StyleColor(look.Divider);
+            slot.HeadRow.style.backgroundColor = new StyleColor(stock ? Color.clear : broadcast ? edge : modern ? look.Head : look.Bg);
+            Color headerText = RelLum(edge) >= 0.179f ? Color.black : Color.white;
+            Color tagBg = modern ? look.Cell : _ipBuiltThin ? (stock ? Color.clear : look.Bg) : slot.NoteOurs ? look.Accent : look.OpponentEdge;
+            slot.TagPill.style.backgroundColor = new StyleColor(tagBg);
+            slot.TagLbl.style.color = new StyleColor(modern ? look.Text : _ipBuiltThin ? look.Dim
+                : stock ? new Color(0.07f, 0.08f, 0.11f, 1f) : RelLum(tagBg) >= 0.179f ? Color.black : Color.white);
+            slot.Title.style.color = new StyleColor(broadcast ? headerText : slot.Kind == "notice" ? look.Accent : _ipBuiltThin ? look.Dim : look.Text);
+            slot.Sub.style.color = new StyleColor(broadcast ? headerText : note ? look.Accent : look.Dim);
+            if (slot.FoldLbl != null) slot.FoldLbl.style.color = new StyleColor(stock ? look.Dim : look.Text);
+        }
+
+        private void ApplyNotePalette(IpSlot slot, InFmLook look, Color club, string ck)
+        {
+            slot.WornClub = club;
+            slot.NbPaletteId = PieceId("top");
+            bool stock = PieceStock("top");
+            if (!_ipBuilt720) ApplyPushSmallType(slot, false, stock);
+            bool broadcast = look.Id == "bcast";
+            Color cell = look.Modern ? look.Cell : look.CloseBg;
+            cell.a = 1f;
+            Color muted = stock ? Pc(138, 138, 138) : look.Modern ? look.Muted : look.Dim;
+            Color secondary = stock ? Pc(154, 154, 154) : look.Dim;
+            Color border = stock ? Pc(46, 46, 46) : look.Border;
+            if (stock) cell = Pc(42, 42, 42);
+            Color headerText = RelLum(club) >= 0.179f ? Color.black : Color.white;
+            Color ink = stock ? Pc(207, 207, 207) : broadcast ? headerText : look.Text;
+            var card = slot.Card;
+            card.style.backgroundColor = new StyleColor(stock ? Pc(22, 22, 22) : look.Bg);
+            card.style.borderTopWidth = new StyleFloat(broadcast ? IpPx(3f) : 1f);
+            card.style.borderTopColor = new StyleColor(broadcast ? look.Accent : border);
+            card.style.borderRightColor = card.style.borderBottomColor = new StyleColor(border);
+            card.style.borderLeftWidth = new StyleFloat(IpPx(4f));
+            Round(card, IpPx(look.Modern ? look.Radius : 4f));
+            slot.HeadRow.style.backgroundColor = new StyleColor(stock ? Color.clear : broadcast ? club : look.Modern ? look.Head : look.Bg);
+            slot.Title.style.color = new StyleColor(ink);
+            slot.Sub.style.color = new StyleColor(broadcast ? ink : muted);
+            if (slot.FoldLbl != null) slot.FoldLbl.style.color = new StyleColor(stock ? PieceLook("top").Dim : look.Text);
+            ApplyNoteChip(slot, look, ck);
+
+            var face = slot.NbFaceBox;
+            face.style.backgroundColor = new StyleColor(cell);
+            face.style.borderTopColor = face.style.borderRightColor =
+                face.style.borderBottomColor = face.style.borderLeftColor = new StyleColor(club);
+            Round(face, IpPx(look.Id == "orbit" ? 36f : look.Modern ? look.Radius : 4f));
+            slot.NbFaceIni.style.color = slot.NbHeroName.style.color = slot.NbLead1.style.color = new StyleColor(look.Text);
+            slot.NbHeroSub.style.color = slot.NbXgOpp.style.color = new StyleColor(secondary);
+            slot.NbLead2.style.color = new StyleColor(stock ? muted : look.Dim);
+            slot.NbRtBox.style.backgroundColor = new StyleColor(stock ? Pc(46, 125, 79) : cell);
+            slot.NbRtVal.style.color = new StyleColor(stock ? Color.white : look.Accent);
+            slot.NbXgOur.style.color = new StyleColor(stock ? look.Text : look.Accent);
+            slot.NbRtCap.style.color = new StyleColor(stock ? new Color(1f, 1f, 1f, 0.80f) : look.Dim);
+            slot.NbXgSep.style.color = slot.NbXgSub.style.color = slot.NbPgLbl.style.color = new StyleColor(muted);
+            slot.NbFootRow.style.borderTopColor = new StyleColor(stock ? Pc(34, 34, 34) : look.Divider);
+            slot.NbTtlTrack.style.backgroundColor = new StyleColor(cell);
+            slot.NbTtlFill.style.backgroundColor = new StyleColor(look.Accent);
+            for (int i = 0; i < IpNoteMaxBars; i++)
+            {
+                bool me = slot.NbBarMeCache[i] == 2;
+                slot.NbBarFills[i].parent.style.backgroundColor = new StyleColor(stock ? Pc(34, 34, 34) : cell);
+                ApplyNoteBarColors(slot, look, i, me);
+            }
+            for (int i = 0; i < IpNoteMaxTiles; i++)
+            {
+                var tile = slot.NbTiles[i];
+                tile.style.backgroundColor = new StyleColor(stock ? Pc(29, 29, 29) : cell);
+                tile.style.borderTopColor = tile.style.borderRightColor =
+                    tile.style.borderBottomColor = tile.style.borderLeftColor = new StyleColor(stock ? cell : look.Border);
+                Round(tile, IpPx(look.Modern ? Mathf.Min(look.Radius, 7f) : 3f));
+                slot.NbTileLbls[i].style.color = new StyleColor(secondary);
+                slot.NbTileVals[i].style.color = new StyleColor(stock ? look.Text : look.Accent);
+            }
+            for (int b = 0; b < IpNoteFormBars; b++)
+                slot.NbFormBars[b].style.backgroundColor = new StyleColor(b == slot.NbFormToday ? look.Accent : NoteFormColor(look));
+            if (slot.NbLineACount > 1 || slot.NbLineBCount > 1)
+                try { slot.NbXgChart.MarkDirtyRepaint(); } catch (Exception) { slot.NbPainterFailed = true; }
+
+            // Format once on change. Avoid ColorUtility and a copy of the palette in rich text.
+            Color c = look.Accent;
+            slot.NbAccentTag = $"<color=#{Mathf.RoundToInt(c.r * 255f):X2}{Mathf.RoundToInt(c.g * 255f):X2}{Mathf.RoundToInt(c.b * 255f):X2}>$1</color>";
+            if (slot.NbLeadPlain != null) SetNoteLead(slot);
+        }
+
+        private void ApplyNoteChip(IpSlot slot, InFmLook look, string ck)
+        {
+            slot.NbCkCache = ck;
+            Color cell = look.Modern ? look.Cell : look.CloseBg;
+            cell.a = 1f;
+            bool special = ck == "hero" || ck == "record" || ck == "xg";
+            bool stock = PieceStock("top");
+            Color chip = special ? look.Accent : cell;
+            if (stock && ck == "xg") chip = Pc(106, 162, 255);
+            else if (stock && !special) chip = Pc(44, 47, 54);
+            slot.Card.style.borderLeftColor = new StyleColor(stock && ck == "xg" ? chip : slot.WornClub);
+            slot.TagPill.style.backgroundColor = new StyleColor(chip);
+            slot.TagLbl.style.color = new StyleColor(!special ? look.Text : stock ? Pc(20, 16, 10)
+                : RelLum(chip) >= 0.179f ? Color.black : Color.white);
+            Round(slot.TagPill, IpPx(look.Modern ? Mathf.Min(look.Radius, 8f) : 2f));
+        }
+
+        private static Color NoteFormColor(InFmLook look) =>
+            look.Id == "muk" ? Pc(61, 75, 92) : look.Modern ? look.Muted : look.Dim;
+
+        private static void ApplyNoteBarColors(IpSlot slot, InFmLook look, int i, bool me)
+        {
+            bool stock = look.Id == "muk";
+            Color muted = stock ? (i == 2 ? Pc(68, 68, 68) : Pc(85, 85, 85)) : look.Modern ? look.Muted : look.Dim;
+            slot.NbBarFills[i].style.backgroundColor = new StyleColor(me ? look.Accent : muted);
+            slot.NbBarLbls[i].style.color = new StyleColor(me ? look.Accent : stock ? Pc(207, 207, 207) : look.Dim);
+        }
+
+        private void SetNoteLead(IpSlot slot)
+        {
+            string first = slot.NbLeadHighlight ? NbLeadNumRe.Replace(slot.NbLeadPlain, slot.NbAccentTag) : slot.NbLeadPlain;
+            SetIpRichText(slot.NbLead1, ref slot.NbLead1Cache, first);
         }
 
         private static Color ResolveLineColor(InFmLook look, string tone) =>
@@ -820,13 +1038,13 @@ namespace SeasonReview
                 if (place == "bc")
                 {
                     // caprec.html .cA: 440w total, 46x46 circle w/ 3px #f2b134 ring overlapping top-left corner by 14px (margin-right:-14px -> 32px outside + 14px inside),
-                    // .bx rgba(18,18,18,.94), border-left 3px solid #f2b134 (no top/right/bottom border), radius 0 4px 4px 0, padding 6px 10px 7px 22px (+3px tx top),
+                    // Stock keeps the configured 0.94 alpha and square left corners. Worn palettes use an opaque box.
                     // .nm pill top -11px, left 18px (from .bx), #f2b134 bg, #14100a fg, 10.5px weight 900, pad 1px 7px, radius 2px,
                     // .tx 13px line-height 1.4 max 3 lines, .pr bottom 2px #f2b134.
                     EnsureCapPlayIcons();
                     yield return ("cap", "BakeIcons");
-                    var cLook = ResolvePushWebLook();
-                    Color capRed = Pc(229, 72, 77); // #e5484d urgent default
+                    var cLook = ResolveCaptionLook();
+                    Color capRed = PieceStock("cap") ? Pc(229, 72, 77) : cLook.CancelEdge;
                     Color dimGold = ResolveCapDimGold(cLook);
                     float capW = CapBandW;
                     float avSz = is720 ? Mathf.Max(IpPx(46f), minFs * 2.65f) : IpPx(46f);
@@ -870,7 +1088,7 @@ namespace SeasonReview
                     box.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
                     Try(() => box.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
                     box.style.minHeight = new StyleLength(IpPx(36f));
-                    Color boxBg = CfgBg(cLook.Light ? cLook.Bg : Pc(18, 18, 18, 0.94f), "cap");
+                    Color boxBg = CaptionBoxBg(cLook);
                     box.style.backgroundColor = new StyleColor(boxBg);
                     box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(0f);
                     box.style.borderLeftWidth = new StyleFloat(thinRedEdge);
@@ -890,7 +1108,7 @@ namespace SeasonReview
                     head.style.display = new StyleEnum<DisplayStyle>(!thin && _moveOn ? DisplayStyle.Flex : DisplayStyle.None);
                     box.Add(head);
 
-                    slot.Sub = GoalLabel("", capBodyFs, cLook.Light ? cLook.Text : Pc(237, 237, 237), bold: false);
+                    slot.Sub = GoalLabel("", capBodyFs, cLook.Text, bold: false);
                     slot.Sub.style.maxHeight = new StyleLength(Mathf.Ceil(capLineH * 1.18f));
                     slot.Sub.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
                     Try(() => slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
@@ -976,7 +1194,7 @@ namespace SeasonReview
                     avWrap.style.left = new StyleLength(0f);
                     avWrap.style.top = new StyleLength(-IpPx(6f));
                     avWrap.style.width = avWrap.style.height = new StyleLength(avSz);
-                    avWrap.style.backgroundColor = new StyleColor(Pc(42, 42, 42));
+                    avWrap.style.backgroundColor = new StyleColor(CaptionAvatarBg(cLook));
                     avWrap.style.borderTopWidth = avWrap.style.borderRightWidth = avWrap.style.borderBottomWidth = avWrap.style.borderLeftWidth = new StyleFloat(avBorder);
                     avWrap.style.borderTopColor = avWrap.style.borderRightColor = avWrap.style.borderBottomColor = avWrap.style.borderLeftColor = new StyleColor(capRed);
                     avWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
@@ -989,7 +1207,7 @@ namespace SeasonReview
                     slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(innerAvSz);
                     Round(slot.ImgEl, innerAvSz * 0.5f);
                     slot.ImgEl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    slot.CapInitLbl = GoalLabel("비", IpFs(15f, is720, minFs), Pc(255, 148, 152), bold: true);
+                    slot.CapInitLbl = GoalLabel("비", IpFs(15f, is720, minFs), PieceStock("cap") ? Pc(255, 148, 152) : cLook.Text, bold: true);
                     Try(() => slot.CapInitLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                     avWrap.Add(slot.ImgEl);
                     avWrap.Add(slot.CapInitLbl);
@@ -998,7 +1216,7 @@ namespace SeasonReview
 
                     Action<bool> onCapFold = f => {
                         slot.Card.style.height = new StyleLength(StyleKeyword.Auto);
-                        ApplyCapFoldChrome(slot, ResolvePushWebLook(), f);
+                        ApplyCapFoldChrome(slot, ResolveCaptionLook(), f);
                         SetIpDisplay(slot.CapStage, !f);
                         SetIpDisplay(slot.Sub, !f && !string.IsNullOrEmpty(slot.SubCache));
                         SetIpDisplay(slot.CapNxRow, !f && !string.IsNullOrEmpty(slot.CapNxCache));
@@ -1011,7 +1229,7 @@ namespace SeasonReview
                     {
                         var bar = _mvPush[s].BuildHandleBar(this, holder, card, cLook, "비서 · 긴급", false, CentreX(capW), 840f, capW, onCapFold);
                         _mvPush[s].HideGrip();   // cap-grip-v1 (jacob 20:35 '비서 이상한거'): the 3 px grip line ran over the name tab
-                        if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(capNameFs); }
+                        if (bar.childCount > 0 && bar.ElementAt(0)?.TryCast<Label>() is { } fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(capNameFs); }
                         card.Add(bar);
                     }
                     else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, cLook, false, CentreX(capW), 840f, capW, onCapFold);
@@ -1047,7 +1265,7 @@ namespace SeasonReview
                         head.style.paddingRight = new StyleLength(thinRight);
                         head.style.minHeight = new StyleLength(Mathf.Max(20f, ThinBtnClearHeight() - 6f));
                         var bar = _mvPush[si].BuildHandleBar(this, holder, card, look, "알림", place == "tr" || place == "br", place == "tc" || place == "c" ? CentreX(cardW) : 24f, place == "c" ? 230f : place == "tr" ? 148f : (place == "bl" || place == "br" ? 820f : 112f), cardW, onSlotFold);
-                        if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(tagFs); }
+                        if (bar.childCount > 0 && bar.ElementAt(0)?.TryCast<Label>() is { } fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(tagFs); }
                         card.Add(bar);
                     }
                     else if (_moveOn) _mvPush[si].AttachHeader(this, head, holder, card, look, place == "tr" || place == "br", place == "tc" || place == "c" ? CentreX(cardW) : 24f, place == "c" ? 230f : place == "tr" ? 148f : (place == "bl" || place == "br" ? 820f : 112f), cardW, onSlotFold);
@@ -1143,24 +1361,27 @@ namespace SeasonReview
             }
         }
 
-        private void ApplyPushKindStyle(IpSlot slot, InFmLook look, Color edge, bool isCap, bool hasImg, string title)
+        private void ApplyPushKindStyle(IpSlot slot, InFmLook look, bool isCap)
         {
             float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs);
             if (isCap)
             {
                 slot.IsCapStyle = true;
                 float capW = CapBandW;
-                Color edgeCol = slot.CapEdgeCol.a > 0.01f ? slot.CapEdgeCol : (slot.CapUrgent ? Pc(229, 72, 77) : (look.Light ? look.Accent : Pc(242, 177, 52)));
-                float leftW = slot.CapUrgent ? IpPx(2f) : IpPx(3f);
+                Color edgeCol = slot.CapEdgeCol;
                 float avRingW = slot.CapUrgent ? IpPx(2.5f) : IpPx(3f);
                 slot.Card.style.width = slot.Card.style.minWidth = slot.Card.style.maxWidth = new StyleLength(capW);
                 slot.Card.style.height = new StyleLength(StyleKeyword.Auto);
                 if (slot.CapBox != null)
                 {
-                    Color boxBg = CfgBg(look.Light ? look.Bg : Pc(18, 18, 18, 0.94f), "cap");
-                    slot.CapBox.style.backgroundColor = new StyleColor(boxBg);
-                    slot.CapBox.style.borderLeftWidth = new StyleFloat(leftW);
-                    slot.CapBox.style.borderLeftColor = new StyleColor(edgeCol);
+                    var box = slot.CapBox;
+                    box.style.backgroundColor = new StyleColor(CaptionBoxBg(look));
+                    box.style.borderLeftWidth = new StyleFloat(IpPx(look.Modern ? 4f : slot.CapUrgent ? 2f : 3f));
+                    box.style.borderLeftColor = new StyleColor(look.Modern ? slot.WornClub : edgeCol);
+                    box.style.borderTopWidth = new StyleFloat(look.Id == "bcast" ? IpPx(3f) : 0f);
+                    box.style.borderTopColor = new StyleColor(look.Accent);
+                    Round(box, IpPx(look.Modern ? look.Radius : 4f));
+                    if (PieceStock("cap")) box.style.borderTopLeftRadius = box.style.borderBottomLeftRadius = new StyleLength(0f);
                     float capNameFs = IpFs(10.5f, _ipBuilt720, minFs);
                     float padTop = _ipBuilt720 ? Mathf.Max(IpPx(slot.CapSingleLine ? 8f : 9f), capNameFs * 0.62f) : IpPx(slot.CapSingleLine ? 8f : 9f);
                     slot.CapBox.style.minHeight = new StyleLength(IpPx(slot.CapSingleLine ? 36f : 40f));
@@ -1169,6 +1390,7 @@ namespace SeasonReview
                 }
                 if (slot.CapAvatarWrap != null)
                 {
+                    slot.CapAvatarWrap.style.backgroundColor = new StyleColor(CaptionAvatarBg(look));
                     slot.CapAvatarWrap.style.borderTopWidth = slot.CapAvatarWrap.style.borderRightWidth =
                         slot.CapAvatarWrap.style.borderBottomWidth = slot.CapAvatarWrap.style.borderLeftWidth = new StyleFloat(avRingW);
                     slot.CapAvatarWrap.style.borderTopColor = slot.CapAvatarWrap.style.borderRightColor =
@@ -1205,40 +1427,38 @@ namespace SeasonReview
             return InFmPushStore.CapUrgentNow;
         }
 
-        private static void ResolveCapPalette(InFmLook look, bool isUrgent, string rawTone,
+        private void ResolveCapPalette(InFmLook look, bool isUrgent, string rawTone,
             out Color tagBg, out Color tagFg, out Color edgeCol, out Color initCol)
         {
-            Color urgentRed = Pc(229, 72, 77); // #e5484d
-            Color defYellow = look.Light ? look.Accent : Pc(242, 177, 52); // #f2b134
+            Color urgentRed = look.Modern ? look.CancelEdge : Pc(229, 72, 77);
+            Color defYellow = look.Accent;
             char tk = !string.IsNullOrEmpty(rawTone) ? rawTone[0] : (isUrgent ? 'r' : 'y');
             switch (tk)
             {
                 case 'r':
                     tagBg = urgentRed;
-                    tagFg = Color.white;
                     break;
                 case 'o':
                 case 'w': // orange / warn
                     tagBg = Pc(240, 130, 36); // #f08224
-                    tagFg = Pc(20, 16, 10);
                     break;
                 case 'g':
                     tagBg = Pc(27, 138, 75); // #1b8a4b
-                    tagFg = Color.white;
                     break;
                 case 'y':
                 default:
                     tagBg = defYellow;
-                    tagFg = Pc(20, 16, 10);
                     break;
             }
-            // GEMINI-59: thin red (#e5484d) left edge for urgent lines; tone / yellow edge for non-urgent fallback.
+            if (look.Modern && isUrgent) tagBg = urgentRed;
+            tagFg = PieceStock("cap") ? (tk == 'r' || tk == 'g' ? Color.white : Pc(20, 16, 10))
+                : RelLum(tagBg) >= 0.179f ? Color.black : Color.white;
             edgeCol = isUrgent ? urgentRed : tagBg;
-            initCol = isUrgent ? Pc(255, 148, 152) : (tk == 'r' ? Pc(255, 148, 152) : tk == 'g' ? Pc(127, 224, 165) : tagBg);
+            initCol = look.Modern ? look.Text : isUrgent || tk == 'r' ? Pc(255, 148, 152) : tk == 'g' ? Pc(127, 224, 165) : tagBg;
         }
 
         private static Color ResolveCapDimGold(InFmLook look) =>
-            look.Light ? Pc(122, 86, 16) : Pc(201, 154, 62); // #c99a3e dim gold on dark (7.29:1), #7a5610 on paper/day
+            look.Modern ? look.Accent : look.Light ? Pc(122, 86, 16) : Pc(201, 154, 62); // #c99a3e dim gold on dark (7.29:1), #7a5610 on paper/day
 
         private static string ResolveCapNameTag(string rawTitle, bool isUrgent)
         {
@@ -1352,13 +1572,14 @@ namespace SeasonReview
             if (slot?.Card == null) return;
             if (folded)
             {
-                Color edgeCol = slot.CapEdgeCol.a > 0.01f ? slot.CapEdgeCol : (slot.CapUrgent ? Pc(229, 72, 77) : (look.Light ? look.Accent : Pc(242, 177, 52)));
-                slot.Card.style.backgroundColor = new StyleColor(look.Light ? look.Bg : Pc(18, 18, 18, 0.94f));
-                slot.Card.style.borderTopWidth = slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = new StyleFloat(1f);
-                slot.Card.style.borderTopColor = slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Border);
-                slot.Card.style.borderLeftWidth = new StyleFloat(IpPx(slot.CapUrgent ? 2f : 3f));
-                slot.Card.style.borderLeftColor = new StyleColor(edgeCol);
-                Round(slot.Card, IpPx(4f));
+                slot.Card.style.backgroundColor = new StyleColor(PieceStock("cap") ? Pc(18, 18, 18, 0.94f) : look.Bg);
+                slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = new StyleFloat(1f);
+                slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Border);
+                slot.Card.style.borderTopWidth = new StyleFloat(look.Id == "bcast" ? IpPx(3f) : 1f);
+                slot.Card.style.borderTopColor = new StyleColor(look.Id == "bcast" ? look.Accent : look.Border);
+                slot.Card.style.borderLeftWidth = new StyleFloat(IpPx(look.Modern ? 4f : slot.CapUrgent ? 2f : 3f));
+                slot.Card.style.borderLeftColor = new StyleColor(look.Modern ? slot.WornClub : slot.CapEdgeCol);
+                Round(slot.Card, IpPx(look.Modern ? look.Radius : 4f));
                 Pad(slot.Card, IpPx(10f), IpPx(4f));
             }
             else
@@ -1432,11 +1653,9 @@ namespace SeasonReview
                 Try(() => target.style.translate = new StyleTranslate(new Translate(new Length(0f, LengthUnit.Pixel), new Length(qty, LengthUnit.Pixel), 0f)));
         }
 
-        private static void UpdateCapTtlBar(DateTime now, IpSlot slot, InFmLook look)
+        private static void UpdateCapTtlBar(DateTime now, IpSlot slot)
         {
             if (slot?.CapTtlFill == null) return;
-            Color barCol = slot.CapEdgeCol.a > 0.01f ? slot.CapEdgeCol : (look.Light ? look.Accent : Pc(242, 177, 52));
-            slot.CapTtlFill.style.backgroundColor = new StyleColor(barCol);
             int pct;
             if (slot.Keep) pct = 100;
             else
@@ -1500,9 +1719,10 @@ namespace SeasonReview
             }
 
             float qa = alpha >= 0.99f ? 1f : alpha <= 0.01f ? 0f : Mathf.Round(Mathf.Clamp01(alpha) * 25f) / 25f;
+            if (!PieceStock("cap")) qa = Mathf.Max(0.94f, qa);
             if (qa != slot.LastAlpha) { slot.LastAlpha = qa; slot.Card.style.opacity = new StyleFloat(qa); }
             ApplyCapSlideOffset(slot, ty);
-            UpdateCapTtlBar(now, slot, ResolvePushWebLook());
+            UpdateCapTtlBar(now, slot);
         }
 
         private bool AnyPushSlotVisible() { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null && _ipSlots[i].Visible) return true; return false; }
@@ -1535,8 +1755,10 @@ namespace SeasonReview
         }
 
         // ── infm-notecard-v2 (54 mockmatch): 정보창 카드 B (mock/info.html .bc 330x160 고정 틀) ──
-        private InFmLook ResolvePushWebLook() =>
-            (_setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase)) ? _igLook : InFmLook.MukWeb;
+        private InFmLook ResolvePushWebLook() => PieceStock("top") ? InFmLook.StockWeb : PieceLook("top");
+        private InFmLook ResolveCaptionLook() => PieceStock("cap") ? InFmLook.StockWeb : PieceLook("cap");
+        private static Color CaptionBoxBg(InFmLook look) => look.Id == "muk" ? CfgBg(Pc(18, 18, 18, 0.94f), "cap") : look.Bg;
+        private static Color CaptionAvatarBg(InFmLook look) => look.Id == "muk" ? Pc(42, 42, 42) : look.Modern ? look.Cell : look.Bg;
 
         private static bool HasForbiddenWinProb(string s) =>
             !string.IsNullOrEmpty(s) && (s.IndexOf("승리 확률", StringComparison.Ordinal) >= 0
@@ -1848,7 +2070,6 @@ namespace SeasonReview
             bool is720 = _ipBuilt720;
             float minFs = 12f / PpPanelScale();
             Color ourEdge = look.ResolveClubEdge(TryGetOurClubColor());
-            Color xgBlue = Pc(106, 162, 255); // info.html B3 #6aa2ff
             int sIdx = Array.IndexOf(IpPlaceIds, id == "note" ? (_infoPlace ?? "tr") : (JsonStr(item, "place") ?? "tc"));
             if (sIdx < 0) sIdx = 0;
             bool pFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[sIdx].Folded;
@@ -1877,18 +2098,10 @@ namespace SeasonReview
             float w = NoteCardBW, h = NoteCardBH;
             slot.Card.style.width = slot.Card.style.minWidth = slot.Card.style.maxWidth = new StyleLength(w);
             slot.Card.style.height = pFold ? new StyleLength(StyleKeyword.Auto) : new StyleLength(h);
-            slot.Card.style.backgroundColor = new StyleColor(look.Light ? look.Bg : Pc(22, 22, 22));
-            slot.Card.style.borderTopWidth = slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = new StyleFloat(1f);
-            slot.Card.style.borderTopColor = slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Light ? look.Border : Pc(46, 46, 46));
-            slot.Card.style.borderLeftWidth = new StyleFloat(IpPx(4f));
-            // info.html B3: xg card uses 4px solid #6aa2ff left border; hero/record/other use club color (#7a1f2b default)
-            slot.Card.style.borderLeftColor = new StyleColor(ck == "xg" ? xgBlue : ourEdge);
             slot.HeadRow.style.paddingRight = new StyleLength((_ipBuiltThin && !_uiHover) ? ThinBtnClearRight() : IpPx(9f));
-            if (slot.NbFaceBox != null)
-            {
-                slot.NbFaceBox.style.borderTopColor = slot.NbFaceBox.style.borderRightColor =
-                    slot.NbFaceBox.style.borderBottomColor = slot.NbFaceBox.style.borderLeftColor = new StyleColor(ourEdge);
-            }
+            if (slot.NbCkCache == null || slot.NbPaletteId != PieceId("top") || !SamePushClub(slot.WornClub, ourEdge))
+                ApplyNotePalette(slot, look, ourEdge, ck);
+            else if (slot.NbCkCache != ck) ApplyNoteChip(slot, look, ck);
 
             // 1. Header row (.bc .top: chip 10px weight 900 + title 10.5px #cfcfcf + right minute 10.5px #8a8a8a)
             int sep = rawTitle.IndexOf(" · ", StringComparison.Ordinal);
@@ -1906,23 +2119,11 @@ namespace SeasonReview
             if (HasForbiddenWinProb(tag) || HasForbiddenWinProb(title)) return;
             if (slot.FoldLbl != null) { string ft = tag.Length > 0 ? tag : (title.Length > 0 ? title : "정보창"); if (slot.FoldLbl.text != ft) slot.FoldLbl.text = ft; }
 
-            if (ck != slot.NbCkCache)
-            {
-                slot.NbCkCache = ck;
-                Color pillBg = (ck == "hero" || ck == "record") ? Pc(242, 177, 52)
-                    : ck == "xg" ? xgBlue
-                    : (look.Light ? new Color(0.80f, 0.78f, 0.73f, 1f) : Pc(44, 47, 54));
-                Color pillFg = (ck == "hero" || ck == "record" || ck == "xg") ? Pc(20, 16, 10) : look.Text;
-                slot.TagPill.style.backgroundColor = new StyleColor(pillBg);
-                slot.TagLbl.style.color = new StyleColor(pillFg);
-            }
             SetIpDisplay(slot.TagPill, tag.Length > 0);
             if (tag.Length > 0) SetIpText(slot.TagLbl, ref slot.TagCache, tag);
             SetIpDisplay(slot.Title, title.Length > 0);
-            slot.Title.style.color = new StyleColor(look.Light ? look.Text : Pc(207, 207, 207));
             SetIpText(slot.Title, ref slot.TitleCache, title);
             SetIpDisplay(slot.Sub, sub.Length > 0);
-            slot.Sub.style.color = new StyleColor(look.Light ? look.Dim : Pc(138, 138, 138));
             SetIpText(slot.Sub, ref slot.SubCache, sub);
             SetIpDisplay(slot.HeadRow, !_ipBuiltThin || !pFold);
 
@@ -1960,10 +2161,8 @@ namespace SeasonReview
                 string cleanHero = CleanPushPersonName(PlainPushText(l0));
                 BindNoteCardBFace(slot, imgSpec, cleanHero);
                 SetIpDisplay(slot.NbHeroName, cleanHero.Length > 0);
-                slot.NbHeroName.style.color = new StyleColor(look.Light ? look.Text : Pc(237, 237, 237));
                 SetIpText(slot.NbHeroName, ref slot.NbHeroNameCache, cleanHero);
                 SetIpDisplay(slot.NbHeroSub, l1.Length > 0);
-                slot.NbHeroSub.style.color = new StyleColor(look.Light ? look.Dim : Pc(154, 154, 154));
                 SetIpText(slot.NbHeroSub, ref slot.NbHeroSubCache, l1);
 
                 double rtVal = 0.0;
@@ -1987,14 +2186,11 @@ namespace SeasonReview
                     SetIpText(slot.NbXgOur, ref slot.NbXgOurCache, leftNum);
                     SetIpDisplay(slot.NbXgSep, true);
                     SetIpDisplay(slot.NbXgOpp, true);
-                    slot.NbXgOur.style.color = new StyleColor(look.Light ? look.Text : Pc(237, 237, 237));
-                    slot.NbXgOpp.style.color = new StyleColor(look.Light ? look.Dim : Pc(154, 154, 154));
                     SetIpText(slot.NbXgOpp, ref slot.NbXgOppCache, rightNum);
                 }
                 else
                 {
                     SetIpText(slot.NbXgOur, ref slot.NbXgOurCache, bigSrc);
-                    slot.NbXgOur.style.color = new StyleColor(look.Light ? look.Text : Pc(237, 237, 237));
                     SetIpDisplay(slot.NbXgSep, false);
                     SetIpDisplay(slot.NbXgOpp, false);
                 }
@@ -2003,7 +2199,6 @@ namespace SeasonReview
                     : (big.Length > 0 ? (l0.Length > 0 ? l0 : l1) : l1);
                 if (HasForbiddenWinProb(xgSub)) xgSub = "";
                 SetIpDisplay(slot.NbXgSub, xgSub.Length > 0);
-                slot.NbXgSub.style.color = new StyleColor(look.Light ? look.Dim : Pc(138, 138, 138));
                 SetIpText(slot.NbXgSub, ref slot.NbXgSubCache, xgSub);
 
                 bool hasLine = gfxKind == "line" && BindNoteCardBXgLine(slot, gfxEl);
@@ -2014,14 +2209,16 @@ namespace SeasonReview
             SetIpDisplay(slot.NbLeadBlock, wantLead);
             if (wantLead)
             {
-                string plainL0 = PlainPushText(l0);
-                bool hlYellow = !look.Light && (ck == "record" || string.Equals(tone0, "accent", StringComparison.OrdinalIgnoreCase));
-                string richL0 = hlYellow ? NbLeadNumRe.Replace(plainL0.Replace("<", "").Replace(">", ""), "<color=#f2b134>$1</color>") : plainL0.Replace("<", "").Replace(">", "");
-                SetIpDisplay(slot.NbLead1, richL0.Length > 0);
-                slot.NbLead1.style.color = new StyleColor(look.Light ? look.Text : Pc(237, 237, 237));
-                SetIpRichText(slot.NbLead1, ref slot.NbLead1Cache, richL0);
+                string plainL0 = PlainPushText(l0).Replace("<", "").Replace(">", "");
+                bool highlight = ck == "record" || string.Equals(tone0, "accent", StringComparison.OrdinalIgnoreCase);
+                if (slot.NbLeadPlain != plainL0 || slot.NbLeadHighlight != highlight)
+                {
+                    slot.NbLeadPlain = plainL0;
+                    slot.NbLeadHighlight = highlight;
+                    SetNoteLead(slot);
+                }
+                SetIpDisplay(slot.NbLead1, plainL0.Length > 0);
                 SetIpDisplay(slot.NbLead2, l1.Length > 0);
-                slot.NbLead2.style.color = new StyleColor(look.Light ? look.Dim : Pc(138, 138, 138));
                 SetIpText(slot.NbLead2, ref slot.NbLead2Cache, l1);
             }
 
@@ -2038,10 +2235,8 @@ namespace SeasonReview
             SetIpDisplay(slot.NbPgLbl, pg.Length > 0);
             if (pg.Length > 0)
             {
-                slot.NbPgLbl.style.color = new StyleColor(look.Light ? look.Dim : Pc(138, 138, 138));
                 SetIpText(slot.NbPgLbl, ref slot.NbPgCache, pg);
             }
-            slot.NbTtlFill.style.backgroundColor = new StyleColor(look.Light ? look.Accent : Pc(242, 177, 52));
 
             SetIpDisplay(slot.NbBody, !pFold);
 
@@ -2116,10 +2311,10 @@ namespace SeasonReview
                         SetIpDisplay(slot.NbFaceIni, false);
                         return;
                     }
-                    if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg))
+                    if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg) && TryPreparePushDecoder())
                     {
                         _ipFacePending = fimg; string sp = spec;
-                        _ipFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (fimg.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable."); Plugin.LoadArtworkDecoder(); return (sp, fimg, ArtworkPixels.Decode(fimg, 128), (Exception)null); } } catch (Exception e) { return (sp, fimg, null, e.GetBaseException()); } });
+                        _ipFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (fimg.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable."); return (sp, fimg, ArtworkPixels.Decode(fimg, 128), (Exception)null); } } catch (Exception e) { return (sp, fimg, null, e.GetBaseException()); } });
                     }
                 }
             }
@@ -2162,7 +2357,6 @@ namespace SeasonReview
             }
             if (cnt == 0) return false;
 
-            Color yellow = look.Light ? look.Accent : Pc(242, 177, 52);
             for (int i = 0; i < IpNoteMaxBars; i++)
             {
                 bool show = i < cnt;
@@ -2181,10 +2375,8 @@ namespace SeasonReview
                 if (slot.NbBarMeCache[i] != meState)
                 {
                     slot.NbBarMeCache[i] = meState;
-                    slot.NbBarLbls[i].style.color = new StyleColor(me ? yellow : Pc(207, 207, 207));
+                    ApplyNoteBarColors(slot, look, i, me);
                     Try(() => slot.NbBarLbls[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(me ? FontStyle.Bold : FontStyle.Normal));
-                    // info.html B2: me = #f2b134, 2nd = #555, 3rd = #444
-                    slot.NbBarFills[i].style.backgroundColor = new StyleColor(me ? yellow : (i == 2 ? Pc(68, 68, 68) : Pc(85, 85, 85)));
                 }
                 int pct = rn <= 0 ? 0 : Mathf.Clamp(Mathf.RoundToInt((float)(rn / maxN) * 100f), 4, 100);
                 if (slot.NbBarPctCache[i] != pct)
@@ -2260,7 +2452,7 @@ namespace SeasonReview
             }
 
             int fCnt = 0;
-            Color yellow = look.Light ? look.Accent : Pc(242, 177, 52);
+            Color muted = NoteFormColor(look);
             if (wantForm && formGfx.ValueKind == JsonValueKind.Object && formGfx.TryGetProperty("v", out var fv) && fv.ValueKind == JsonValueKind.Array)
             {
                 foreach (var fe in fv.EnumerateArray())
@@ -2282,11 +2474,12 @@ namespace SeasonReview
                     if (bShow)
                     {
                         bool isToday = b == fCnt - 1;
-                        slot.NbFormBars[b].style.backgroundColor = new StyleColor(isToday ? yellow : Pc(61, 75, 92));
+                        slot.NbFormBars[b].style.backgroundColor = new StyleColor(isToday ? look.Accent : muted);
                         slot.NbFormBars[b].style.marginRight = new StyleLength(isToday ? 0f : IpPx(2f));
                     }
                 }
             }
+            slot.NbFormToday = fCnt - 1;
             bool showForm = fCnt > 0;
             if (tCnt == 0 && !showForm)
             {
@@ -2319,7 +2512,6 @@ namespace SeasonReview
                     string v = i == 0 ? tv0 : i == 1 ? tv1 : tv2;
                     SetIpText(slot.NbTileLbls[i], ref slot.NbTileLblCache[i], l);
                     SetIpDisplay(slot.NbTileVals[i], true);
-                    slot.NbTileVals[i].style.color = new StyleColor(look.Light ? look.Text : Pc(237, 237, 237));
                     SetIpText(slot.NbTileVals[i], ref slot.NbTileValCache[i], v);
                     if (i == 2) SetIpDisplay(slot.NbFormWrap, false);
                 }
@@ -2379,7 +2571,7 @@ namespace SeasonReview
                 // Opponent line (info.html B3: stroke #8a8a8a, stroke-width 1.5)
                 if (slot.NbLineBCount >= 2)
                 {
-                    p.strokeColor = Pc(138, 138, 138);
+                    p.strokeColor = PieceStock("top") ? Pc(138, 138, 138) : look.Modern ? look.Muted : look.Dim;
                     p.lineWidth = IpPx(1.5f);
                     p.BeginPath();
                     for (int i = 0; i < slot.NbLineBCount; i++)
@@ -2394,7 +2586,7 @@ namespace SeasonReview
                 // Our line (info.html B3: stroke #f2b134, stroke-width 2)
                 if (slot.NbLineACount >= 2)
                 {
-                    p.strokeColor = look.Light ? look.Accent : Pc(242, 177, 52);
+                    p.strokeColor = look.Accent;
                     p.lineWidth = IpPx(2f);
                     p.BeginPath();
                     for (int i = 0; i < slot.NbLineACount; i++)

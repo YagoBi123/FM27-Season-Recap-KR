@@ -791,21 +791,35 @@
     if (PN.item && now < PN.until) out.push(PN.item);
   }
 
+  // Empty slots inherit their switch or set. A missing mirror is not an instruction to
+  // erase a user's set= or part.*= choices. After removal send a reset, even on retry.
+  var styleSlots = { ovfjc: 'scorer', ovpp: 'pp', ovtop: 'top', ovgoal: 'goal', cap: 'cap', ovother: 'other' };
   function readOvParts() {
-    var g = '', t = '', raw = '';
-    try { raw = String(localStorage.getItem('yagobi.ovparts') || ''); } catch (e) { raw = ''; }
-    var tok = raw.split(/\s+/);
+    var raw;
+    try { raw = localStorage.getItem('yagobi.ovparts'); } catch (e) { return null; }
+    if (raw == null && !S.hadParts) return null;
+    S.hadParts = true;
+    raw = raw || '';
+    if (S.partsRaw === raw) return S.parts;
+    var out = { goal: '', top: '', scorer: '', pp: '', cap: '', other: '' }, tok = raw.split(/\s+/);
     for (var i = 0; i < tok.length; i++) {
-      var w = tok[i];
-      if (w.indexOf('ovgoal-') === 0) {
-        var gid = /^s\d\d$/.test(w.slice(7)) ? 'sea' : w.slice(7);
-        if (/^(flood|mosaic|net|sea|smoke)$/.test(gid)) g = gid;
-      } else if (w.indexOf('ovtop-') === 0) {
-        var tid = /^s\d\d$/.test(w.slice(6)) ? 'sea' : w.slice(6);
-        if (/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(tid)) t = tid;
-      }
+      var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
+      if (!m) continue;
+      var slot = styleSlots[m[1]], id = /^s\d\d$/.test(m[2]) ? 'sea' : m[2];
+      if (/^(bcast|sprint|folio|orbit)$/.test(id) ||
+          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke)$/.test(id)) ||
+          (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
-    return { goal: g, top: t };
+    S.partsRaw = raw;
+    return (S.parts = out);
+  }
+
+  function readOvSet() {
+    var id;
+    try { id = localStorage.getItem('yagobi.ovset'); } catch (e) { return ''; }
+    if (id == null && !S.hadSet) return '';
+    S.hadSet = true;
+    return /^(muk|bcast|sprint|folio|orbit|night|hall|terrace|paper|chalk|led|day)$/.test(id) ? id : 'muk';
   }
 
   function buildPayload(d, now) {
@@ -843,8 +857,8 @@
       res.assistant = { id: CAP.photoId, img: CAP.photoJpeg };
     }
     if (!reduced && hasWord('coin') && Y.mods.infmcoin) res.coin = Y.mods.infmcoin.data(d, now, S.words);
-    if (hasWord('parts')) res.parts = readOvParts();
-    if (hasWord('sets')) { var ws = ''; try { ws = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } res.set = /^(night|hall|terrace|paper|chalk|led|day)$/.test(ws) ? ws : 'muk'; }   // worn-feed-v1 (jacob 12-15 코인샵): FM pieces wear the 📺 중계 세트 the user wears (refund/unwear → muk)
+    if (hasWord('parts')) { var parts = readOvParts(); if (parts) res.parts = parts; }
+    if (hasWord('sets')) { var set = readOvSet(); if (set) res.set = set; }
     // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
     if (m && hasWord('subq')) {
       res.subq = false;   // Fable S-1 / NO SUBS (jacob 12-14 21:36 KST): never a sub permit from 야고비, even with an old yagobi.lab.inmatch='1'
@@ -878,10 +892,10 @@
       headers: { 'Content-Type': 'application/json' },
       body: sig
     }).then(function (r) {
-      if (alertSig && !r.ok) S.lastSig = '';
+      if ((bodyObj.set || bodyObj.parts || alertSig) && !r.ok) S.lastSig = '';
       if (!bodyObj.coin) return;
       if (r.ok) Y.mods.infmcoin.ack(bodyObj.coin, Date.now()); else S.lastSig = '';
-    }).catch(function () { if (bodyObj.coin || alertSig) S.lastSig=''; }).then(function () { S.pushBusy = false; });
+    }).catch(function () { if (bodyObj.set || bodyObj.parts || bodyObj.coin || alertSig) S.lastSig=''; }).then(function () { S.pushBusy = false; });
   }
 
   // Independent of the web card / strip switch. Only a changed score or an unnamed

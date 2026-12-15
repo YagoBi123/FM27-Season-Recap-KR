@@ -72,7 +72,7 @@ namespace SeasonReview
                 if (_ogShown == 0) return;
                 double age = (now - _ogStart).TotalSeconds;
                 if (age >= OgDuration) { CloseOther(); return; }
-                float a = Mathf.Clamp01((float)((OgDuration - age) / OgFade));
+                float a = PieceStock("other") ? Mathf.Clamp01((float)((OgDuration - age) / OgFade)) : 1f;
                 if (a != _ogOpacity) _ogBox.style.opacity = _ogOpacity = a;
             }
             catch (Exception e) { FailOther(e); }
@@ -272,6 +272,48 @@ namespace SeasonReview
         private static readonly Color OgQuiet = new Color(176f / 255f, 182f / 255f, 192f / 255f, 1f);
         private static readonly Color OgGold = new Color(242f / 255f, 177f / 255f, 52f / 255f, 1f);
 
+        private Label _ogTagName, _ogVs;
+        private VisualElement _ogTag, _ogStats;
+
+        private void RefreshOtherLook()
+        {
+            if (_ogBox == null || _ogFold == null) return;
+            float k = 1f / InFmTextK();
+            var look = PieceLook("other");
+            var edge = look.ResolveClubEdge(TryGetOurClubColor());
+            bool stock = PieceStock("other"), broadcast = look.Id == "bcast";
+            var line = stock ? new Color(1f, 1f, 1f, .10f) : look.Border;
+            var ink = stock ? OgInk : look.Text;
+            var accent = stock ? OgGold : look.Accent;
+            var tag = stock ? EnsureContrast(Color.Lerp(edge, Color.black, .25f), Color.white, 4.5f, true)
+                            : broadcast ? edge : look.Head;
+            var tagInk = stock ? Color.white : broadcast ? (RelLum(edge) >= .179f ? Color.black : Color.white) : ink;
+            var tagTime = stock ? EnsureContrast(Color.Lerp(tag, Color.white, .80f), tag, 4.5f, false)
+                                : broadcast ? tagInk : accent;
+            _ogBox.style.backgroundColor = new StyleColor(stock ? new Color(18f / 255f, 20f / 255f, 24f / 255f, .95f) : look.Bg);
+            _ogBox.style.borderTopWidth = new StyleFloat((broadcast ? 3f : 1f) * k);
+            _ogBox.style.borderTopColor = new StyleColor(broadcast ? accent : line);
+            _ogBox.style.borderRightColor = _ogBox.style.borderBottomColor = new StyleColor(line);
+            _ogBox.style.borderLeftColor = new StyleColor(edge);
+            Round(_ogBox, (stock ? 4f : look.Radius) * k);
+            _ogTag.style.backgroundColor = new StyleColor(tag);
+            _ogTagName.style.color = new StyleColor(tagInk);
+            _ogLabels[0].style.color = new StyleColor(tagTime);
+            _ogVs.style.color = _ogLabels[1].style.color = new StyleColor(stock ? OgQuiet : look.Dim);
+            _ogStats.style.borderLeftColor = new StyleColor(line);
+            _ogStats.style.backgroundColor = new StyleColor(stock ? new Color(1f, 1f, 1f, .035f) : look.Cell);
+            _ogFold.style.color = new StyleColor(ink);
+            _ogLabels[4].style.color = new StyleColor(accent);
+            var ring = stock ? new Color(1f, 1f, 1f, .12f) : look.Border;
+            for (int i = 0; i < 2; ++i) {
+                var chip = _ogCrestChips[i];
+                chip.style.backgroundColor = new StyleColor(stock ? new Color(1f, 1f, 1f, .07f) : look.Head);
+                chip.style.borderTopColor = chip.style.borderRightColor = chip.style.borderBottomColor = chip.style.borderLeftColor = new StyleColor(ring);
+                _ogLabels[5 + i].style.color = new StyleColor(ink);
+                _ogLabels[2 + i].style.color = new StyleColor(_ogScored >= 0 && (_ogScored & (1 << i)) != 0 ? accent : ink);
+            }
+        }
+
         private IEnumerator<(string Piece, string Op)> BuildOtherSteps()
         {
             var (host, root, _) = CreateDocument(OwnName + "InFmOther", 2.7f, out var own);
@@ -292,51 +334,50 @@ namespace SeasonReview
                 label.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
                 return label;
             }
-            var edge = _igLook.ResolveClubEdge(TryGetOurClubColor());
-            var tag = EnsureContrast(Color.Lerp(edge, Color.black, .25f), Color.white, 4.5f, true);
+            var look = PieceLook("other");
             box.style.width = OgCardWidth; box.style.height = 64f * k;
-            box.style.backgroundColor = new StyleColor(new Color(18f / 255f, 20f / 255f, 24f / 255f, .95f));
+            box.style.backgroundColor = new StyleColor(look.Bg);
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(k);
-            box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(new Color(1f, 1f, 1f, .10f));
+            box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border);
             box.style.borderLeftWidth = 4f * k;
-            box.style.borderLeftColor = new StyleColor(edge);
-            box.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden); Round(box, 4f * k);
+            box.style.borderLeftColor = new StyleColor(look.ResolveClubEdge(TryGetOurClubColor()));
+            box.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden); Round(box, look.Radius * k);
             var body = _ogBody = MakeHtRow();
             body.style.height = 62f * k; body.style.flexShrink = 0f; box.Add(body);
 
-            var tab = MakeFtCol();
+            var tab = _ogTag = MakeFtCol();
             tab.style.width = 84f * k; tab.style.height = 64f * k; tab.style.flexShrink = 0f;
             tab.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            tab.style.backgroundColor = new StyleColor(tag);
+            tab.style.backgroundColor = new StyleColor(look.Head);
             tab.style.paddingLeft = (floor > 14f * k ? 6f : 10f) * k;
             tab.style.paddingRight = (floor > 14f * k ? 4f : 8f) * k;
-            _ogLabels[0] = TextLine("", 11.5f, EnsureContrast(Color.Lerp(tag, Color.white, .80f), tag, 4.5f, false));
+            _ogLabels[0] = TextLine("", 11.5f, look.Accent);
             _ogLabels[0].style.marginBottom = 2.5f * k;
-            tab.Add(_ogLabels[0]); tab.Add(TextLine("타구장 골", 13.5f, Color.white)); body.Add(tab);
+            tab.Add(_ogLabels[0]); tab.Add(_ogTagName = TextLine("타구장 골", 13.5f, look.Text)); body.Add(tab);
             yield return ("othergoal", "BuildTag");
 
             var mid = MakeFtCol();
             mid.style.width = 274f * k; mid.style.height = 64f * k; mid.style.flexShrink = 0f;
             mid.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             Pad(mid, 12f * k, 7f * k);
-            _ogLabels[1] = TextLine("", 11.5f, OgQuiet);
+            _ogLabels[1] = TextLine("", 11.5f, look.Dim);
             _ogLabels[1].style.marginBottom = 3.5f * k;
             mid.Add(_ogLabels[1]);
             var clubs = MakeHtRow();
             clubs.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _ogLabels[2] = TextLine("", 15f, OgInk);
-            _ogLabels[3] = TextLine("", 15f, OgInk);
+            _ogLabels[2] = TextLine("", 15f, look.Text);
+            _ogLabels[3] = TextLine("", 15f, look.Text);
             _ogLabels[2].style.flexShrink = _ogLabels[3].style.flexShrink = 1f;
-            var vs = TextLine("vs", 12f, OgQuiet);
+            var vs = _ogVs = TextLine("vs", 12f, look.Dim);
             vs.style.flexShrink = 0f; vs.style.marginLeft = vs.style.marginRight = 8f * k;
             clubs.Add(_ogLabels[2]); clubs.Add(vs); clubs.Add(_ogLabels[3]);
             mid.Add(clubs); body.Add(mid);
             yield return ("othergoal", "BuildClubs");
 
-            var slot = MakeHtRow();
+            var slot = _ogStats = MakeHtRow();
             slot.style.width = 117f * k; slot.style.height = 64f * k; slot.style.flexShrink = 0f;
-            slot.style.borderLeftWidth = 1f * k; slot.style.borderLeftColor = new StyleColor(new Color(1f, 1f, 1f, .10f));
-            slot.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .035f));
+            slot.style.borderLeftWidth = 1f * k; slot.style.borderLeftColor = new StyleColor(look.Border);
+            slot.style.backgroundColor = new StyleColor(look.Cell);
             slot.style.alignItems = new StyleEnum<Align>(Align.Center);
             slot.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             body.Add(slot);
@@ -354,17 +395,17 @@ namespace SeasonReview
                 chip.style.width = chip.style.height = 28f * k;
                 chip.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
                 chip.style.alignItems = new StyleEnum<Align>(Align.Center);
-                chip.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .07f));
+                chip.style.backgroundColor = new StyleColor(look.Head);
                 chip.style.borderTopWidth = chip.style.borderRightWidth = chip.style.borderBottomWidth = chip.style.borderLeftWidth = k;
-                chip.style.borderTopColor = chip.style.borderRightColor = chip.style.borderBottomColor = chip.style.borderLeftColor = new StyleColor(new Color(1f, 1f, 1f, .12f));
+                chip.style.borderTopColor = chip.style.borderRightColor = chip.style.borderBottomColor = chip.style.borderLeftColor = new StyleColor(look.Border);
                 Round(chip, 14f * k);
-                _ogLabels[5 + i] = TextLine("", 13f, OgInk);
+                _ogLabels[5 + i] = TextLine("", 13f, look.Text);
                 _ogLabels[5 + i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 chip.Add(_ogLabels[5 + i]);
                 crest.Add(chip);
                 slot.Add(crest);
                 if (i == 0) {
-                    _ogLabels[4] = TextLine("", 19f, OgGold);
+                    _ogLabels[4] = TextLine("", 19f, look.Accent);
                     _ogLabels[4].style.minWidth = 48f * k;
                     _ogLabels[4].style.marginLeft = _ogLabels[4].style.marginRight = 3f * k;
                     _ogLabels[4].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
@@ -372,7 +413,7 @@ namespace SeasonReview
                 }
                 yield return ("othergoal", "BuildBadge");
             }
-            _ogFold = TextLine("", 13.5f, OgInk);
+            _ogFold = TextLine("", 13.5f, look.Text);
             _ogFold.style.height = 32f * k; _ogFold.style.marginLeft = 10f * k;
             _ogFold.style.marginRight = Mathf.Max(65f * k, 55f / PpPanelScale());
             _ogFold.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);
@@ -386,7 +427,8 @@ namespace SeasonReview
             box.Add(header);
             _ogClose = CloseOther;
             yield return ("othergoal", "BuildHeader");
-            _mvOther.AttachHeader(this, header, holder, box, _igLook, false, CentreX(OgCardWidth), 168f, OgCardWidth, FoldOther);
+            RefreshOtherLook();
+            _mvOther.AttachHeader(this, header, holder, box, PieceLook("other"), false, CentreX(OgCardWidth), 168f, OgCardWidth, FoldOther);
         }
 
         private void FoldOther(bool fold)
@@ -419,8 +461,11 @@ namespace SeasonReview
             SetOtherText(2, home); SetOtherText(3, away); SetOtherText(4, score);
             int scored = (q.Home ? 1 : 0) | (q.Away ? 2 : 0);
             if (_ogScored != scored) {
-                _ogLabels[2].style.color = new StyleColor(q.Home ? OgGold : OgInk);
-                _ogLabels[3].style.color = new StyleColor(q.Away ? OgGold : OgInk);
+                var look = PieceLook("other");
+                var ink = PieceStock("other") ? OgInk : look.Text;
+                var accent = PieceStock("other") ? OgGold : look.Accent;
+                _ogLabels[2].style.color = new StyleColor(q.Home ? accent : ink);
+                _ogLabels[3].style.color = new StyleColor(q.Away ? accent : ink);
                 _ogScored = scored;
             }
             string folded = "타구장 골  ·  " + home + " " + score + " " + away;
@@ -513,7 +558,7 @@ namespace SeasonReview
             try { if (_ogObject != null) UnityEngine.Object.Destroy(_ogObject); } catch (Exception) { }
             try { if (_ogSettings != null) UnityEngine.Object.Destroy(_ogSettings); } catch (Exception) { }
             _ogObject = null; _ogSettings = null; _ogBox = _ogHolder = _ogBody = null;
-            _ogFold = null; _ogFoldText = null; _ogScored = -1;
+            _ogTag = _ogStats = null; _ogTagName = _ogVs = _ogFold = null; _ogFoldText = null; _ogScored = -1;
             Array.Clear(_ogLabels, 0, _ogLabels.Length);
             Array.Clear(_ogText, 0, _ogText.Length);
             Array.Clear(_ogCrests, 0, _ogCrests.Length);
