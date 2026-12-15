@@ -101,7 +101,7 @@ namespace SeasonReview
             _ngRunning = false; _ngUi = null; _ngWindow.Clear();
             _ngSerial = _ngRefused = _ngAttempts = 0; _ngNext = _ngFindAt = 0;
             _ngDate = _ngA = _ngB = null;
-            _ngReplayAt = 0;
+            _ngReplayAt = 0; _ngDiagOur = -1; _ngDiagRise = _ngDiagOpenMs = 0; _ngDiagDone = true;
         }
 
         private void DropNativeResult()
@@ -177,8 +177,23 @@ namespace SeasonReview
             { DropNativeResult(); _ngWindow.Clear(); _ngSerial = _ngRefused = 0; return; }
             // Reuse the ordinary spoiler gate. Never start or advance its clock here.
             int h = _igSpoilH, a = _igSpoilA;
-            bool visible = state.m_lowerThirdVisible?.Value == true && state.m_lowerThirdType?.Value == 2;
+            bool anyVis = state.m_lowerThirdVisible?.Value == true;
+            int ltype = anyVis ? (state.m_lowerThirdType?.Value ?? -1) : -1;
+            bool visible = anyVis && ltype == 2;
+            // ng-nopair-v1 (PC kc35 m13 18′: live goal, no native line at all): once per our released rise with no
+            //   preview/why after 6 s, say what FM's lower third did around it.
+            int ourNow = _ngHome ? h : a;
+            if (_ngDiagOur >= 0 && ourNow == _ngDiagOur + 1) { _ngDiagRise = ms; _ngDiagDone = false; }
+            _ngDiagOur = ourNow;
+            if (anyVis && !_ngDiagWasVis) { _ngDiagOpenMs = ms; _ngDiagOpenType = ltype; }
+            _ngDiagWasVis = anyVis;
             bool slot = _ngWindow.Sample(ms, _ngHome ? h : a, _ngHome ? a : h, visible);
+            if (_ngDiagRise > 0 && !_ngDiagDone && ms - _ngDiagRise > 6000)
+            {
+                _ngDiagDone = true;
+                if (_ngDiagSaid < _ngDiagRise)
+                    try { Plugin.L.LogInfo(FormattableString.Invariant($"[native-goal] no pair: our {ourNow} serial {_ngWindow.Serial} last lower-third open {(_ngDiagOpenMs > 0 ? _ngDiagOpenMs - _ngDiagRise : 0)} ms vs rise, type {_ngDiagOpenType}, visible now {anyVis}, block {_ngWindow.BlockNext}, live {m.hs}-{m.@as} spoil {h}-{a}")); } catch (Exception) { }
+            }
             if (_ngSerial != _ngWindow.Serial)
             {
                 DropNativeResult(); _ngSerial = _ngWindow.Serial; _ngRefused = 0; _ngLogged = false;
@@ -235,12 +250,13 @@ namespace SeasonReview
             if (!_ngLogged && _ngName != null)
             {
                 _ngLogged = true;
-                long assigned = System.Environment.TickCount64;
+                long assigned = System.Environment.TickCount64; _ngDiagSaid = assigned;
                 Plugin.L.LogInfo($"[native-goal] preview goal={ours} side={(_ngHome ? "h" : "a")} og={_ngOwnGoal} banner_ms={assigned - _ngWindow.Edge} released_ms={assigned - _ngWindow.Rise} band={band} card={peek}");
             }
         }
 
         private bool _ngReading;
+        private long _ngDiagRise, _ngDiagOpenMs; private long _ngDiagSaid; private int _ngDiagOur = -1, _ngDiagOpenType = -1; private bool _ngDiagDone, _ngDiagWasVis;
         // ng-og-v1 (PC kc35 m11 Osho OG): popup scorer uniquely on THEIR side = own goal for us.
         private bool _ngOwnGoal, _ngAskOwn, _ngLastOwn;
         private long _ngReplayAt; private int _ngWhySerial; private string _ngRawMin;
@@ -280,7 +296,7 @@ namespace SeasonReview
             // ng-why-v1 (PC kc35 m2: popup read 'Max Bird' but never accepted): once per goal, say which check said no.
             if (!ok && _ngWhySerial != _ngSerial)
             {
-                _ngWhySerial = _ngSerial;
+                _ngWhySerial = _ngSerial; _ngDiagSaid = System.Environment.TickCount64;
                 try { Plugin.L.LogInfo(FormattableString.Invariant($"[native-goal] why no: name '{p.Name}' ours {hits} theirs {others} active {active} min {minute} (raw '{_ngRawMin}') clock {clock} (raw '{m.time}') refused {_ngRefused == _ngSerial} match {sameMatch} score {scoreOk} (spoil {_igSpoilH}-{_igSpoilA} live {m.hs}-{m.@as})")); } catch (Exception) { }
             }
             return ok ? name : null;
