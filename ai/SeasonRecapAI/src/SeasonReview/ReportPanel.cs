@@ -1173,12 +1173,14 @@ namespace SeasonReview
                     Font font = null;
                     try { font = create.Invoke(null, new object[] { family, 32 }) as Font; } catch (Exception) { font = null; }
                     if (font == null) continue;
+                    try { font.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
                     // A TextCore font asset made from it, when the engine offers that; else the font itself.
                     var assetType = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
                                     ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
                     var makeAsset = assetType?.GetMethod("CreateFontAsset", new[] { typeof(Font) });
                     object asset = null;
                     try { asset = makeAsset?.Invoke(null, new object[] { font }); } catch (Exception) { asset = null; }
+                    try { if (asset is UnityEngine.Object ua) ua.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
                     if (asset != null && CanDrawHangul(asset, false) != false)
                     {
                         var fromAsset = typeof(FontDefinition).GetMethod("FromSDFFont");
