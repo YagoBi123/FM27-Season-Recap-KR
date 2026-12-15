@@ -12649,7 +12649,3 @@ u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e
 
 /* opp-col-v1: the other side's bars (pre-6 two-track rows) in its crest colour */
 .mtc-bars[style*="--oppc"]:not(.aw):not(.sbh-bars) .mtc-bar .tr.r i, .mtc-bars.aw[style*="--oppc"] .mtc-bar .tr.l i { background: var(--oppc); }
-
-/* strip-fit-v1 (jacob 12-16: xG cell cut at the right edge): the strip never grows past its window; cells shrink instead of running off */
-.ov-strip { max-width: 100%; overflow: hidden; }
-.ov-strip .ov-st { flex: 0 1 auto; min-width: 0; overflow: hidden; }

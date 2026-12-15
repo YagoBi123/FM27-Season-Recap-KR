@@ -20935,6 +20935,7 @@
   //   top board stayed over FM's tactics list. The core now listens to FM's own 'tactics screen open / closed' events and says "tc":1.
   // view2d-aside-v1 (jacob 12-16 shot + '추천하는대로'): on FM's own formation / 2D overview screen in a live match the number strip and the
   //   top info window (story cards, goal strip) step aside; chat and the 선수 기록 판 stay. 1.2 s grace so a quick overview blink between clips does nothing.
+  function stripFitCss() { try { if (document.getElementById('ov-strip-fit')) return; var st = document.createElement('style'); st.id = 'ov-strip-fit'; st.textContent = '.ov-strip{max-width:100%;overflow:hidden}.ov-strip .ov-st{flex:0 1 auto;min-width:0;overflow:hidden}'; document.head.appendChild(st); } catch (e) { } }   /* strip-fit-v1 (jacob 12-16: xG cell cut at the right edge): the strip never runs past its window; cells shrink */
   function fm2dView(now, m) {
     if (!m || !m.live || m.done || fmOn3d(now)) { state.fm2dAt = 0; return false; }
     var f = fmFlFresh(now), o = f ? f.o === 1 : m.overview === 'True';
@@ -22358,7 +22359,7 @@
       if (!ovAllows('cap') || (c.cap && (capAlive() || capPinHost())) || capOffX()) want = [];   /* cap-off-v1: switched off by hand = no 비서 line here either */   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
       if (c.style === 'pop') want = want.slice(-1);
       try { if (ovcChat()) want = []; } catch (e) { }   // ov-look-v1: in C the 비서 line is the top window's card
-      if (near3d && !talkNow && c.strip && ovAllows('stats') && po != null && !fm2dView(now, m)) stripHtml = '<span class="ov-tag"><i></i><b>' + (m.done || /^Full.?Time|^End/i.test(String(m.period || '')) ? '종료' : sbxPens(m) ? '승부차기' : minute != null ? mcLabel(m) + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
+      stripFitCss(); if (near3d && !talkNow && c.strip && ovAllows('stats') && po != null && !fm2dView(now, m)) stripHtml = '<span class="ov-tag"><i></i><b>' + (m.done || /^Full.?Time|^End/i.test(String(m.period || '')) ? '종료' : sbxPens(m) ? '승부차기' : minute != null ? mcLabel(m) + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
     }
     set(head, headHtml);
     // ov-one-v1: the board sits under the chat lines while the chat box itself is up (never with the small 'back soon' chip)
