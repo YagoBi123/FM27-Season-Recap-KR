@@ -1992,7 +1992,7 @@
     if (r !== coinWhyLast) { coinWhyLast = r; try { localStorage.setItem('yagobi.infm.coin.why', r + '@' + Date.now()); } catch (_) {} } return null; }
   function coinLease(fixture) {
     try {
-      if (!C || !fixture || C.id !== fixture || C.rep || noPay()) return coinWhy('chat');
+      if (!C || !fixture || C.id !== fixture || ((C.rep || noPay()) && !coinShowOnly)) return coinWhy('chat');
       var raw = localStorage.getItem('yagobi.infm.coin.scope');
       if (!raw) return coinWhy('nolease');
       var sub = JSON.parse(raw), d = Y.state && Y.state.data;
@@ -2001,9 +2001,10 @@
       return sub.scope === owner + '@' + fixture ? (coinWhy('ok'), sub) : coinWhy('scope');
     } catch (_) { return null; }
   }
-  function coinEvent(fixture, make) {
+  var coinShowOnly = false;
+  function coinEvent(fixture, make, show) {
     try {
-      var sub = coinLease(fixture);
+      coinShowOnly = !!show; var sub = coinLease(fixture); coinShowOnly = false;
       if (!sub) return;
       var e = make();
       if (!e) return;
@@ -2023,12 +2024,12 @@
       return { k:'join', who:w.nick, months:months, at:Date.now() };
     });
   }
-  function coinDonation(who, amount, text) {
+  function coinDonation(who, amount, text, show) {
     if (!(amount > 0)) coinWhy('zero');   // coin-diag-v2 (PC 1e5: rcv 0, chat '-'): a donation reached us with no coins
     else if (!C) coinWhy('nochat');
     if (amount > 0 && C) coinEvent(C.id,function () {
       return {k:'don',who:who,line:'팬 후원',q:text,n:Math.round(amount/CUR.per)};
-    });
+    }, show);
   }
   function coinPick(kind, who, stake, amount, hit, key, minute) {
     if (C) coinEvent(C.id,function () { return {k:hit?'hit':'miss',who:who,
@@ -3639,9 +3640,9 @@
   function dqEmit(j) { var now = Date.now(); if (!j.who || (j.who.mutedTill && j.who.mutedTill > now)) return;
     var t = yTier(j.don), q = t >= 4 ? 3 : t >= 3 ? 2 : 1, txt = fill(j.tpl, j.x), msg = { who: j.who, dq: q, html: txt, yt: t, am: Math.max(1000, Math.round(j.don * ECON_K * DQ_K / 1000) * 1000) };   /* dq-num-v1 (jacob 12-12 "채팅에 숫자나오게"): the coins this fan sent, already counted inside the match bonus */
     msg.am = C.settled ? 0 : Math.min(msg.am, dqRoom(), dqOne()); if (msg.am < 1000) msg.am = 0; else msg.am = Math.round(msg.am / 1000) * 1000;   /* Fable r2 D1/D2: after settlement or once half the pay is shown → no number, no big/legend block, plain thanks; one gift ≤ a third of that half */
-    var np = noPay() && !j.demo; if (np) msg.am = 0;   // don-replay-v1: no coins, no records on a replay
+    var np = noPay() && !j.demo, am0 = msg.am; if (np) msg.am = 0;   // don-replay-v1: no coins, no records on a replay
     if (!msg.am) { if (q === 3) q = 2; if (t > 3) t = 3; msg.dq = q; msg.yt = t; }   /* Fable: no number once the bonus is paid · the chat's coins stay within half a match's pay */
-    if (!j.demo) coinDonation(j.who.nick,msg.am,txt);
+    if (!j.demo) coinDonation(j.who.nick,np ? am0 : msg.am,txt,np);   // coin-replay-pop-v1 (jacob 12-15 '코인쏘는거 안나오는듯'): the in-FM pop shows on a replay too (display only, no coins)
     C.dqSum = (C.dqSum || 0) + msg.am; C.dqC = (C.dqC || 0) + 1;
     if (j.chain && C.dqRel && now - C.dqRel.t0 < 16000) { dqRelAdd(j, msg, t, txt, now); return; }   /* dqb2-v1: the 따라 쏘기 after a big one is one growing line under it */
     if (!j.chain && !j.ev) C.dqRel = q === 3 && (C.dqBig || 0) < DQ_BIG ? { t0: now, id: 0, ns: [], s: 0, n: 0 } : C.dqRel && now - C.dqRel.t0 < 16000 ? C.dqRel : null;   /* only a new big block starts a fresh 묶음; small gifts in between don't cut it (16 s window) */
