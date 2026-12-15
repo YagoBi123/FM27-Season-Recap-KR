@@ -279,10 +279,16 @@ namespace SeasonReview
                     if (shown) _controller.ConfirmCompletedPanel(completed);
                     return;
                 }
-                // mid-note-v1 (jacob 12-07 'Ctrl+S 누르면 패널이 뜸'; Fable v2): only the season-end review opens by itself. The mid-season
-                // review is a small notice (Ctrl+F6 opens it), so nothing big appears right after a save or any other busy moment.
+                // Only the recap-only edition starts with the checkpoint page.
+                // Full-edition users retain the existing small notice.
                 if (!_open && !_openWhenIdle && _toastObject == null && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())   // toast-once-v1: waits for a notice still up
                 {
+                    if (Plugin.RecapOnly)
+                    {
+                        _openedByUser = false;
+                        Guarded("half-season", () => OpenRecap(halfPopup: true));
+                        return;
+                    }
                     var strings = Plugin.LoadStrings();
                     Plugin.L.LogInfo("Panel: mid-season review ready, shown as a notice (not opened).");
                     ShowToast(new AchievementToast(strings.Get("mid.toast.title"), null,
@@ -375,7 +381,9 @@ namespace SeasonReview
 
         // ── Open / close ───────────────────────────────────────────────────
 
-        private void Open()
+        private void Open() => OpenRecap(halfPopup: false);
+
+        private void OpenRecap(bool halfPopup)
         {
             int generation = ++_generation;
             var strings = Plugin.LoadStrings();
@@ -390,7 +398,22 @@ namespace SeasonReview
             _recapMonth = default;
             _pageIndex = 0;
             var last = _lastShown;
-            StartPeriod(last);
+            if (halfPopup)
+            {
+                // Do not flash a stale page from a different day or save. A completed
+                // quiet read for this exact checkpoint can be displayed immediately.
+                _periodPicked = true;
+                _recapMode = RecapMode.Half;
+                if (_controller.SameCheckpoint(last?.Document?.Data))
+                {
+                    _recapMonth = RecapCalendar.Previous(last.Document.Data.Date);
+                    _loading = false;
+                    Render(last);
+                    return;
+                }
+                last = null;
+            }
+            else StartPeriod(last);
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
             _loading = true; _loadingBusySince = DateTime.MinValue;
             _loadStartedAt = DateTime.UtcNow; _nextLoadLine = DateTime.MinValue;
@@ -404,7 +427,12 @@ namespace SeasonReview
                 if (!_open || generation != _generation) return;
                 _loading = false;
                 if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = false; }
-                StartPeriod(model);
+                if (halfPopup)
+                {
+                    if (!_controller.SameCheckpoint(model?.Document?.Data)) { Close(); return; }
+                    _recapMonth = RecapCalendar.Previous(model.Document.Data.Date);
+                }
+                else StartPeriod(model);
                 Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
             });
             // recap-pre-v1: a quiet pre-read already under way is taken over, not started again.

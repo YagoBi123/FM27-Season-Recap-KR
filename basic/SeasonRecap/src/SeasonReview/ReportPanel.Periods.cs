@@ -133,9 +133,7 @@ namespace SeasonReview
                 });
                 return;
             }
-            _body.Add(Text(s.Get("rcu.tab.half"), 23f, AccentColor));
-            _body.Add(Tiles(model.Tiles, notes: model.TileNotes));
-            _body.Add(MakeButton(s.Get("rcu.tab.season"), TabBg, () => PickPeriod(RecapMode.Season)));
+            DrawHalfRecap(_body, d, s, () => PickPeriod(RecapMode.Season));
         }
     }
 }
