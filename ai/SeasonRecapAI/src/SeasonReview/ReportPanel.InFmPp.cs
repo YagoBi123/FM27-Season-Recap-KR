@@ -1705,7 +1705,7 @@ namespace SeasonReview
             string key = (rawName ?? "").Trim();
             if (_ppFaceName[r] == key) return;
             _ppFaceName[r] = key; _ppFaceHas[r] = false;
-            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(key, out var t) && t != null) { SetPicture(el, t); _ppFaceHas[r] = true; return; }
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetPicture(el, t); _ppFaceHas[r] = true; return; }
             try { el.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
             if (key.Length > 0 && _ppRowFaceTried.Add(key)) _ppRowFaceWant.Enqueue(key);
         }
@@ -1715,14 +1715,18 @@ namespace SeasonReview
             {
                 if (!_ppRowFaceTask.IsCompleted) return;
                 var done = _ppRowFaceTask; _ppRowFaceTask = null;
-                if (done.Status == TaskStatus.RanToCompletion && done.Result.Pix != null &&
+                if (done.Status == TaskStatus.RanToCompletion && done.Result.Pix != null && done.Result.MatchKey == mk && _ppRowFacePlain != _ppBuiltFour)
+                {   // Fable S-3: dropped by the layout check → ask again in the current crop instead of no photo until next match
+                    if (_ppRowFaceTried.Remove(done.Result.PlayerKey) && _ppRowFaceTried.Add(done.Result.PlayerKey)) _ppRowFaceWant.Enqueue(done.Result.PlayerKey);
+                }
+                else if (done.Status == TaskStatus.RanToCompletion && done.Result.Pix != null &&
                     done.Result.MatchKey == mk && _ppRowFacePlain == _ppBuiltFour)
                 {
                     var tex = UploadPicture(null, done.Result.Pix, new InvalidDataException("pp-row-face"));
                     if (tex != null)
                     {
                         _ppMatchTextures.Add(tex);
-                        _ppMvpFaceTexMap[done.Result.PlayerKey] = tex;
+                        _ppMvpFaceTexMap[PpRowFaceMapKey(done.Result.PlayerKey, _ppRowFacePlain)] = tex;   // Fable S-3: plain row crop never shares the gold-rim MVP slot
                         for (int r = 0; r < PpMaxRows; r++) if (_ppFaceImg[r] != null && _ppFaceName[r] == done.Result.PlayerKey) { SetPicture(_ppFaceImg[r], tex); _ppFaceHas[r] = true; }
                         if (_pp4 != null) foreach (var pr in _pp4.Rows) if (pr?.Face != null && pr.FaceName == done.Result.PlayerKey) SetPicture(pr.Face, tex);   // pp-pos-face-v1
                     }
@@ -1731,7 +1735,7 @@ namespace SeasonReview
             while (_ppRowFaceWant.Count > 0)
             {
                 string key = _ppRowFaceWant.Dequeue();
-                if (_ppMvpFaceTexMap.ContainsKey(key)) continue;
+                if (_ppMvpFaceTexMap.ContainsKey(PpRowFaceMapKey(key, _ppBuiltFour))) continue;
                 string fullName = LiveHub.FullName(key) ?? key;
                 ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
                 if (faceImg == null) continue;
@@ -1755,6 +1759,8 @@ namespace SeasonReview
                 return;
             }
         }
+
+        private static string PpRowFaceMapKey(string key, bool plain) => plain ? "\u0001p|" + key : key;
 
         private static ArtworkPixels ComposePpCircleMvpFace(ArtworkPixels src, int sz, bool plain = false)
         {

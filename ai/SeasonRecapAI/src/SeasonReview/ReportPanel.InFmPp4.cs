@@ -779,7 +779,7 @@ namespace SeasonReview
             string key = (rawName ?? "").Trim();
             if (r.FaceName == key) return;
             r.FaceName = key;
-            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(key, out var t) && t != null) { SetPicture(r.Face, t); return; }
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetPicture(r.Face, t); return; }
             try { r.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
             if (key.Length > 0 && _ppRowFaceTried.Add(key)) _ppRowFaceWant.Enqueue(key);
         }
