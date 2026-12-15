@@ -10331,6 +10331,26 @@
         });
         if (ich) { saveJson(IK, PI); ch = true; }
       } catch (e) { }
+      // sc-gone-v1 (jacob 12-15 "다른구단이 채가도 계속 추천"): FM's news that a man agreed with or was announced by ANOTHER club
+      // ('X, 알 나스르와의 계약에 합의' · '알 나스르, X를 (대외 발표)' · 'X joins Y') is kept per career ('sctaken', name → club, day; 80 names,
+      // 180 days). scModel takes him out of every recommendation. Our own players and our own signings are pend-out / pend-in's.
+      try {
+        var TK = careerKey(d, 'sctaken'), TA = loadJson(TK, {}) || {}, tch = false, cn0 = String(d.club || ''), sqT = {};
+        (d.squad || []).forEach(function (p) { if (p && p.name) sqT[cleanName(p.name)] = 1; });
+        j.items.forEach(function (it) {
+          var t = String(it && it.title || '').trim(), m, pn = '', cl = ''; if (!t || /거절|거부|철회|취소|무산|결렬|구상|관심|입찰|reject|withdr|collapse|interest|bid/i.test(t)) return;
+          if ((m = /^([^,]{2,40}),\s*([^,]{2,40}?)(?:와|과)의 (?:사전 )?계약에 합의/.exec(t))) { pn = m[1]; cl = m[2]; }
+          else if ((m = /^([^,]{2,40}),\s*([^,]{2,40}?)(?:을|를)\s*\(?(?:대외 발표|영입)/.exec(t))) { cl = m[1]; pn = m[2]; }
+          else if ((m = /^([^,]{2,40}?)(?:,|이|가)\s+([^,]{2,40}?)(?:으로|로)\s*(?:(?:임대\s*)?이적(?:\s*(?:확정|완료))?|합류|떠나)/.exec(t))) { pn = m[1]; cl = m[2]; }
+          else if ((m = /^(.{2,40}?)\s+(?:joins|signs for|completes (?:a |his )?(?:loan )?move to|agrees (?:a )?(?:deal|terms) (?:with|to join))\s+(.{2,40}?)[.!]?$/i.exec(t))) { pn = m[1]; cl = m[2]; }
+          pn = cleanName(String(pn).replace(/[()]/g, '').trim()); cl = String(cl).replace(/[()]/g, '').trim(); if (!pn || !cl || sqT[pn]) return;
+          if (cn0 && (cl === cn0 || cn0.indexOf(cl) >= 0 || cl.indexOf(cn0) >= 0)) return;
+          if (TA[pn] && TA[pn].c === cl) return; TA[pn] = { c: cl, at: g, pre: /사전|pre-contract/i.test(t) ? 1 : 0 }; tch = true;
+        });
+        Object.keys(TA).forEach(function (n) { if (!TA[n] || !TA[n].at || (g && Date.parse(g) - Date.parse(TA[n].at) > 180 * 864e5)) { delete TA[n]; tch = true; } });
+        var tk = Object.keys(TA); if (tk.length > 80) { tk.sort(function (a, b) { return String(TA[a].at).localeCompare(String(TA[b].at)); }).slice(0, tk.length - 80).forEach(function (n) { delete TA[n]; }); tch = true; }
+        if (tch) { saveJson(TK, TA); state.scM = null; ch = true; }
+      } catch (e) { }
       // cwarn-v1 (PC 12-05: FM said 백승호 '계약 끝나면 다른 선택지 고려', 계약 센터 said nothing): a player's own word about leaving
       var W = loadJson(cwarnKey(d), {}) || {}, wch = false;
       j.items.forEach(function (it) {
@@ -17481,15 +17501,31 @@
     });
     // v5.19.2: FM's search and scouting lists follow whatever screen FM shows, so a player seen in the last 7 game days keeps
     // his search / scout sources (x.sticky = the day last seen) instead of flickering out; the shortlist is always live.
+    // sc-fresh-v1 (jacob 12-15 '이적시장 리프레시'): 🔄 새로고침 forgets the rows kept from earlier FM screens — after it, only a man FM
+    // lists again on a later game day is kept for 7 days (FM's live lists are read every second anyway)
+    var FR = null; try { FR = loadJson(careerKey(d, 'scfresh'), null); } catch (e) { }
     try { var PA = loadJson(careerKey(d, 'scpool'), null); if (PA && PA.p) Object.keys(PA.p).forEach(function (k) { var e = PA.p[k]; if (byK[k] || mineKeys[k] || !e || !e.raw || !e.raw.name || e.signed || mineN[cleanName(e.raw.name)]) return; var x = mk(e.raw, false); x.key = k; var ago = e.l ? lfDays(e.l, d.gameDate) : null, st = {};
-      if (ago != null && ago >= 0 && ago <= 7) Object.keys(e.src || {}).forEach(function (s) { if (s !== 'list' && s !== 'mem') st[s] = 1; });
+      if (ago != null && ago >= 0 && ago <= 7 && !(FR && FR.g && e.l <= FR.g)) Object.keys(e.src || {}).forEach(function (s) { if (s !== 'list' && s !== 'mem') st[s] = 1; });
       if (Object.keys(st).length) { x.src = st; x.sticky = e.l; } else { x.src = { mem: 1 }; x.memT = e.l; } if (ago == null || ago > 0) x.old = e.l || '?';   /* sc-stale-v1: not in FM's lists today */ pool.push(x); byK[k] = x; }); } catch (e) { }
     try { var PI = pendIn(d), PL = {}; Object.keys(PI).forEach(function (n) { var l = lastName(n); PL[l] = PL[l] ? -1 : PI[n]; });   // pend-in-v2 (㊾ Bednarek stayed #3 after '블랙번과의 계약에 합의'): FM's mail may name him shorter than the list
       pool.forEach(function (x) { var c = cleanName(x.name || ''), l = lastName(c), hit = PI[x.name] || PI[c] || (l.length > 2 && PL[l] && PL[l] !== -1 ? PL[l] : null); if (hit) x.agreed = hit; }); } catch (e) { }   // pend-in-v1
     // sc-moved-v1 (블랙번 7/13: Walsh stayed GK #1 and on the pitch after joining West Brom): a man who joined another club in the last
     // 45 days (the pool's own club history) is not a buy for this window; he stays listed with a chip, below the others
     try { var PM = PA && PA.p || (loadJson(careerKey(d, 'scpool'), null) || {}).p || {}; pool.forEach(function (x) { var e = PM[x.key], c = x.raw && x.raw.club; if (!e || !e.h || !c) return;
-      for (var i = e.h.length - 1; i > 0; i--) { if ((e.h[i - 1][3] || '') !== (e.h[i][3] || '') && e.h[i][3] === c) { var ago = lfDays(e.h[i][0], d.gameDate); if (ago != null && ago >= 0 && ago <= 45) x.moved = { from: e.h[i - 1][3] || '', at: e.h[i][0] }; break; } } }); } catch (e) { }
+      for (var i = e.h.length - 1; i > 0; i--) { if ((e.h[i - 1][3] || '') !== (e.h[i][3] || '') && e.h[i][3] === c) { var ago = lfDays(e.h[i][0], d.gameDate); if (ago != null && ago >= 0 && ago <= 45) x.moved = { from: e.h[i - 1][3] || '', at: e.h[i][0] }; break; } }
+      // sc-gone-v1: FM's list already shows the new club, the pool's record has not caught up yet (it writes after this model is built)
+      if (!x.moved && !x.sticky && !x.old && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search) && e.c && e.c !== c && e.l && e.l < String(d.gameDate || '').slice(0, 10)) x.moved = { from: e.c, at: String(d.gameDate || '').slice(0, 10) }; }); } catch (e) { }
+    // sc-gone-v1 (jacob 12-15 "어떤선수 사려는데 다른구단이 채가도 계속 추천"): FM's news that a man agreed with or was announced by
+    // ANOTHER club (offersLearn keeps it per career, 'sctaken'). A row that still shows his old club is out of date (🌍 walk, kept
+    // search rows); a row that shows the new club counts as a fresh move for 45 days, like sc-moved-v1.
+    try { var TA = loadJson(careerKey(d, 'sctaken'), null); if (TA && Object.keys(TA).length) { var TL = {}; Object.keys(TA).forEach(function (n) { var l = lastName(n); if (l.length > 3) TL[l] = TL[l] ? -1 : n; });
+      pool.forEach(function (x) { if (x.moved || x.agreed) return; var n = x.name || '', l = lastName(n), k = TA[n] ? n : (TL[l] && TL[l] !== -1 ? TL[l] : null); if (!k) return;
+        var e = TA[k], c = String((x.raw && x.raw.club) || ''), ago = lfDays(e.at, d.gameDate); if (ago == null || ago < 0 || !e.c) return;
+        var same = c && (c === e.c || c.indexOf(e.c) >= 0 || e.c.indexOf(c) >= 0), live = !x.sticky && !x.old && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search);
+        if (same) { if (ago <= 45) x.moved = { from: '', to: e.c, at: e.at }; return; }
+        // FM's own live list still shows the old club well after the news (and no pre-contract waits for 7/1): the deal fell through
+        if (live && ago > 10 && !(e.pre && String(d.gameDate || '') < (String(e.at).slice(0, 4) + '-07-04'))) return;
+        x.moved = { from: c, to: e.c, at: e.at }; }); } } catch (e) { }
     var on = scSrcOn(), list = pool.filter(function (x) { return Object.keys(x.src).some(function (k) { return on[k]; }); });
     var vals = mine.map(function (x) { return x.value; }).filter(Boolean).sort(function (a, b) { return b - a; }), top = vals.slice(0, 3);
     var scale = top.length ? top.reduce(function (t, v) { return t + v; }, 0) / top.length : 0;
@@ -17619,7 +17655,9 @@
     // sc-one-score-v1: for 지금 주전감 our starters are scored once, like every candidate (his own best fit for the spot + value rank),
     // not in each candidate's role — so ▲/≈/▼ follows the same score as the grade and the bar
     var stNow = purpose === 'now' ? starters.map(function (s) { try { var e = scEval(d, M, s, slot.group, rk, purpose), lf = LX ? LX.fit(slot.k, s) : null, f = lf && lf.fit != null ? lf.fit : e && e.fit; if (f == null) scRolesFor(slot.group).forEach(function (k) { var r = scRoleFit(s, k); if (r && r.cov >= 0.4 && (f == null || r.fit > f)) f = r.fit; }); return f == null ? null : f + 0.2 * ((scPctOf(M, slot.group, 'value', s.value) == null ? 50 : scPctOf(M, slot.group, 'value', s.value)) - 50) - scNowAge(s, slot.group); } catch (e2) { return null; } }) : null;
-    var OUT = M.list.filter(function (x) { return !(purpose === 'future' && x.age && x.age > scFutAge(slot.group)); }).filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || (!scWBlind(x) && x.groups.some(function (g) { return near.indexOf(g) >= 0; })); }).map(function (x) {
+    // sc-gone-v1: a man another club just signed (or agreed with) is no one's recommendation — 자리별 추천, 오늘의 답, 비서, 작전실, 준비판
+    // all read this list. He stays in 후보 명단 with the ✈️ chip, and 🔄 새로고침 / the funnel say how many were taken out.
+    var OUT = M.list.filter(function (x) { return !x.moved; }).filter(function (x) { return !(purpose === 'future' && x.age && x.age > scFutAge(slot.group)); }).filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || (!scWBlind(x) && x.groups.some(function (g) { return near.indexOf(g) >= 0; })); }).map(function (x) {
       var ev = scEval(d, M, x, slot.group, rk, purpose), up = null, vs = null;
       if (ev.wb) { ev.fit = null; return { pl: x, ev: ev, up: null, vs: null }; }
       if (x.groups.indexOf(slot.group) < 0) { ev.total = Math.max(0, Math.round((ev.total - 10) * 10) / 10); ev.flags.unshift(['near', '원래 ' + (SC_GKO[x.groups[0]] || '다른 자리'), '이 자리 바로 옆 포지션 선수예요. 적응이 필요할 수 있어요.' + (SC_NEAR_DEF[slot.group] ? ' 수비 자리라 점수를 ' + SC_NEAR_DEF[slot.group] + '점 낮췄어요.' : '')]); }
@@ -17835,7 +17873,7 @@
     // sc-wage-v1 (블랙번 6/17: Targett 주급 5,900만 '예산 안' while the wage budget was already over): the fee and the wage are
     // two budgets; '예산 안' only when both fit, and a wage that does not fit says so
     var wOver = scWageOver(d, pl);   // sc-wage-unit-v1 (블랙번 7/28 ㉛ '주급 예산 3449원 넘음'): both sides are raw → moneyRaw (×rate)
-    if (pl.moved) out.push(['w', '✈️ 방금 ' + esc(pl.raw.club || '') + ' 이적', (pl.moved.from ? esc(pl.moved.from) + '에서 ' : '') + ymd(pl.moved.at) + '쯤 옮긴 선수예요. 이번 이적시장엔 데려오기 어려워요']);   // sc-moved-v1
+    if (pl.moved) out.push(['w', '✈️ 방금 ' + esc(pl.moved.to || pl.raw.club || '') + ' 이적', (pl.moved.from ? esc(pl.moved.from) + '에서 ' : '') + ymd(pl.moved.at) + '쯤 옮긴 선수예요' + (pl.moved.to ? ' (FM 소식)' : '') + '. 이번 이적시장엔 데려오기 어려워서 추천에서 뺐어요']);   // sc-moved-v1 · sc-gone-v1
     if (!pl.mine && scBoardOver(d, pl)) out.push(['r', '⚠ 보드 목표: ' + scBoardAge(d) + '세 이상 영입 금지', 'FM 이사회가 정한 영입 조건이에요. 사면 보드 신뢰가 떨어질 수 있어요.']);   // board-age-v1
     if (pl.agreed) out.push(['g', '🤝 합의됨' + (pl.agreed.due ? ' · ' + md(pl.agreed.due) + ' 합류 예정' : ''), 'FM에서 계약에 합의한 선수예요. 다른 후보와 비교할 필요가 없어요']);   // pend-in-v1
     if (ev && ev.loanWhy) out.push(['g', '✈️ 임대 후보', ev.loanWhy]);   // loan-in-v1: a loan has no fee, so no fee-budget chip
@@ -18057,6 +18095,27 @@
       + (lb && !lb.F.length ? '<span class="scf-q" title="리그 평균과 비교: 실점 · 공중볼 · 득점 모두 크게 뒤지지 않아요 · 차이가 크면 여기에 비교 카드가 나와요">📏 리그 평균과 큰 차이 없음</span>' : '')
       + '<span class="scf-i" title="' + esc(tipT) + '">ⓘ 어디서 읽나</span></div>';
   }
+  // sc-fresh-v1 + sc-gone-v1 (jacob 12-15 "이적시장 리프레시하는기능" + "다른구단이 채가도 계속 추천"): one button beside the date reads the
+  // candidates again from FM's lists as they are now (rows kept from earlier FM screens are dropped, the 비서's old deep read too) and
+  // says what it took out; men another club signed show as one quiet chip (names in its tip). Read only — FM is never asked to do anything.
+  function scGone(M) { return (M.list || []).filter(function (x) { return x.moved; }); }
+  function scFreshHtml(d, M) {
+    var G = scGone(M), msg = state.scFreshMsg && Date.now() - state.scFreshMsg.t < 12000 ? state.scFreshMsg.s : '';
+    var tip = G.slice(0, 8).map(function (x) { return x.name + ' → ' + ((x.moved && x.moved.to) || (x.raw && x.raw.club) || '?'); }).join(' · ') + (G.length > 8 ? ' 외 ' + (G.length - 8) + '명' : '');
+    return (G.length ? '<span class="sc-gone" title="' + esc('다른 팀으로 간 선수는 추천에서 뺐어요 · 후보 명단엔 ✈️ 표시로 남아요\n' + tip) + '">✈️ 다른 팀 이적 ' + G.length + '명 뺌</span>' : '')
+      + '<button type="button" class="sc-fresh" data-scfresh title="FM 목록을 지금 모습대로 다시 읽어요 · 전에 본 FM 화면에서 남겨 둔 후보는 빼고, 다른 팀으로 간 선수는 추천에서 빼요 · FM은 건드리지 않아요">🔄 새로고침</button>'
+      + (msg ? '<span class="sc-fresh-ok" role="status">' + esc(msg) + '</span>' : '');
+  }
+  function scFreshNow(d) {
+    var before = {}; try { (scModel(d).list || []).forEach(function (x) { before[x.key] = 1; }); } catch (e) { }
+    try { saveJson(careerKey(d, 'scfresh'), { g: String(d.gameDate || '').slice(0, 10), at: Date.now() }); } catch (e) { }
+    if (state.scDeep && state.scDeep.date && d.gameDate && String(state.scDeep.date).slice(0, 10) !== String(d.gameDate).slice(0, 10)) state.scDeep = null;   // the 비서's deep read from an earlier day
+    state.scM = null; state.scWorld = null;
+    var M = scModel(d), out = Object.keys(before).filter(function (k) { return !M.list.some(function (x) { return x.key === k; }); }).length, G = scGone(M).length, wm = null; try { wm = scWorldMeta(d); } catch (e) { }
+    var s = '✓ 다시 읽었어요 · 후보 ' + M.list.length + '명' + (out ? ' (예전 화면 ' + out + '명 뺌)' : '') + (G ? ' · 다른 팀 이적 ' + G + '명 추천 제외' : '');
+    if (wm && wm.age != null && wm.age > 14) s += ' · 🌍 전체 선수는 ' + wm.age + '일 전 소속이에요 (찾기 › 🌍에서 다시 훑기)';
+    state.scFreshMsg = { t: Date.now(), s: s };
+  }
   function renderScout(d) { state.scWfOn = true; try { return renderScout0(d); } finally { state.scWfOn = false; } }
   function renderScout0(d) {
     var v = $('view-scout'); if (!v) return;
@@ -18068,7 +18127,7 @@
     var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return (cache[s.k] = cache[s.k] || scRank(d, s, purpose)).length; })[0] || bySc[0] || slots[0];
     var grp = SC_TABS.filter(function (t) { return t[2].indexOf(tab) >= 0; })[0], LC = scLabCur(d), FO = scFormOf(d, S), inBoard = scBoardCount(S), mk = d.market || {};
     var html = '<div class="sc-head"><div class="seg sc-tabs">' + SC_TABS.map(function (t) { var n = t[0] === 'pool' ? M.list.length : t[0] === 'board' ? inBoard : null; return '<button type="button" data-sctab="' + t[2][0] + '" class="' + (grp === t ? 'on' : '') + '">' + t[1] + (n != null ? ' <small>' + n + '</small>' : '') + (t[0] === 'pool' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="sc-ctx"><span title="점수 기준 전술 · 자리별 추천의 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span></div></div>';
+      + '<div class="sc-ctx"><span title="점수 기준 전술 · 자리별 추천의 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span>' + scFreshHtml(d, M) + '</div></div>';
     if (grp[2].length > 1) html += '<div class="sc-subt">' + grp[2].filter(function (k) { return k !== 'blind' || v6On(); }).map(function (k) { return '<button type="button" data-sctab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + SC_SUB[k] + (k === 'follow' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>';
     var wN = M.list.filter(function (x) { return x.src && x.src.world && !x.src.list && !x.src.scouted && !x.src.focus && !x.src.search; }).length;   // world-v1
     if ((tab === 'pool' || tab === 'kw') && (M.pool || []).length) html += scSrcBar(M);
@@ -18269,7 +18328,7 @@
       var b = B[k], pl = by[k], g = grpOf(k), bs = BS[k], st = STG[b.st] || ['', '', ''], i = SC_STAGES.map(function (s) { return s[0]; }).indexOf(b.st);
       var sep = !pos && g !== last ? '<tr class="sc-bdg"><td colspan="7">' + esc(SC_GKO[g] || '포지션 모름') + '</td></tr>' : ''; last = g;
       return sep + '<tr' + (pl ? ' data-scp="' + esc(k) + '"' : ' class="gone"') + '><td class="bd-pr"><button type="button" data-scpr="' + esc(k) + '" title="우선순위 (누를 때마다 ★ 하나 더)">' + ('★★★'.slice(0, b.pr || 0) || '☆') + '</button></td>'
-        + '<td class="bdwho"><div>' + (pl ? scFace(pl, 'face') : '') + '<span><b>' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? esc([pl.age ? pl.age + '세' : '', pl.pos || '', pl.club || ''].filter(Boolean).join(' · ')) : '게임 명단에서 빠졌어요') + '</small></span></div></td>'
+        + '<td class="bdwho"><div>' + (pl ? scFace(pl, 'face') : '') + '<span><b>' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? esc([pl.age ? pl.age + '세' : '', pl.pos || '', pl.club || ''].filter(Boolean).join(' · ')) : '게임 명단에서 빠졌어요') + (pl && pl.moved ? ' <i class="sc-bdgone" title="' + esc(ymd(pl.moved.at) + '쯤 다른 팀으로 갔어요 · 추천에서 뺐어요') + '">✈️ ' + esc(pl.moved.to || pl.club || '') + ' 이적</i>' : '') + '</small></span></div></td>'
         + '<td class="bd-gr">' + (bs ? scGradeHtml(bs.ev.total, 'strong', null, pl) : '–') + '</td>'
         + '<td class="bd-mo">' + (pl ? esc(scMoneyText(pl)) : '–') + '</td><td class="bd-ct">' + (pl && pl.months != null ? pl.months + '개월' : '–') + '</td>'
         + '<td class="bd-st"><span>' + st[2] + ' ' + esc(st[1]) + '</span></td>'
@@ -18367,6 +18426,7 @@
     var v = $('view-scout'); if (!v || !state.data || !e.target.closest || !v.contains(e.target)) return;
     var d = state.data, b, again = function () { renderScout(d); try { balanceCols(v); } catch (er) { } };
     if ((b = e.target.closest('[data-sctab]'))) { state.scTab = b.getAttribute('data-sctab'); state.scMore = false; again(); window.scrollTo(0, 0); return; }
+    if ((b = e.target.closest('[data-scfresh]'))) { scFreshNow(d); state.scMore = false; again(); return; }   // sc-fresh-v1
     if ((b = e.target.closest('[data-scsrc]'))) { var so = scSrcOn(), sk = b.getAttribute('data-scsrc'); if (so[sk]) delete so[sk]; else so[sk] = 1; if (!Object.keys(so).length) so.list = 1; saveJson('yagobi.scsrc', so); state.scM = null; state.scMore = false; again(); return; }
     if ((b = e.target.closest('[data-scpur]'))) { state.scPurpose = b.getAttribute('data-scpur'); state.scAnsPrev = null; again(); return; }
     if ((b = e.target.closest('[data-sclview]')) && !window.YG.mods.scup) { state.scBoardView = b.getAttribute('data-sclview'); again(); return; }   // bd-list-v2 (Fable FIX-1): works before mod-scup is loaded
