@@ -30,20 +30,60 @@
     return out.sort(function (a, b) { return b[2] - a[2]; }).slice(0, 4);
   }
 
+  // book-more-v1 (jacob 12-16 "추천하는대로", ①·②·④): 시즌 폼 띠, 커리어 등반 그래프, 앞 장 비교
+  function formOf(log, r) {
+    var L = log.filter(function (m) { return m && m.season === r.x.season && (!m.club || !r.x.club || m.club === r.x.club) && /^[WDL]$/.test(m.res) && (m.lg === true || (m.lg == null && r.div && m.comp === r.div)); });
+    if (L.length < 5) return '';
+    var uw = 0, ub = 0, cw = 0, cb = 0;
+    L.forEach(function (m) { cw = m.res === 'W' ? cw + 1 : 0; cb = m.res !== 'L' ? cb + 1 : 0; if (cw > uw) uw = cw; if (cb > ub) ub = cb; });
+    var tip = function (m) { return esc((m.home ? '' : '@ ') + (m.opp || '') + ' ' + (m.gf != null && m.ga != null ? m.gf + '-' + m.ga : '') + ' · ' + Y.md(m.date)); };
+    return '<div class="bk-form"><div class="bk-fs" style="grid-template-columns:repeat(' + L.length + ',minmax(0,1fr))">' + L.map(function (m) { return '<i class="' + m.res.toLowerCase() + '" title="' + tip(m) + '"></i>'; }).join('') + '</div>'
+      + '<p><span>리그 ' + L.length + '경기 순서대로' + (r.played && L.length < r.played ? ' (야고비 기록 ' + L.length + '/' + r.played + ')' : '') + '</span><span>최장 무패 <b>' + ub + '</b> · 최장 연승 <b>' + uw + '</b></span></p></div>';
+  }
+  function climbOf(rows) {
+    var R = rows.filter(function (r) { return r.pos; }); if (R.length < 2) return '';
+    var tierOf = {}, t = 0, prev = null, pts = [];
+    R.forEach(function (r) {
+      var dv = r.div || '?';
+      if (tierOf[dv] != null) t = tierOf[dv];
+      else if (prev && prev.div !== dv && prev.x.club === r.x.club) { var pt = prev.teams || 20; if (/^(up|champ)$/.test(prev.h[2]) || (prev.h[2] !== 'down' && prev.pos <= 3)) t += 1; else if (prev.h[2] === 'down' || prev.pos > pt - 4) t -= 1; }
+      if (tierOf[dv] == null) tierOf[dv] = t; pts.push({ r: r, t: t }); prev = r;
+    });
+    var lo = Math.min.apply(null, pts.map(function (p) { return p.t; })), hi = Math.max.apply(null, pts.map(function (p) { return p.t; })), nT = hi - lo + 1;
+    var W = 600, H = 34 + nT * 46, X0 = 124, X1 = W - 22, IN = 18, band = 46, n = pts.length, rr = n > 14 ? 8 : 11;
+    var xs = function (i) { return n === 1 ? (X0 + X1) / 2 : X0 + IN + (X1 - X0 - 2 * IN) * i / (n - 1); };
+    var ys = function (p) { return 18 + (hi - p.t) * band + Math.min(1, (p.r.pos - 1) / Math.max(1, (p.r.teams || 20) - 1)) * (band - 2 * rr - 4) + rr + 2; };
+    var lab = {}; Object.keys(tierOf).forEach(function (k) { (lab[tierOf[k]] = lab[tierOf[k]] || []).push(k); });
+    var cut = function (x) { x = String(x || ''); return x.length > 14 ? x.slice(0, 13) + '…' : x; };
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" role="img" aria-label="커리어 등반 그래프">';
+    for (var k = hi; k >= lo; k--) { var y = 18 + (hi - k) * band; svg += '<rect x="' + X0 + '" y="' + y + '" width="' + (X1 - X0) + '" height="' + (band - 2) + '" class="bd' + ((hi - k) % 2) + '"/>' + (function (L) { L = (L || []).slice(0, 2); return '<text x="' + (X0 - 8) + '" y="' + (y + band / 2 + 4 - (L.length - 1) * 7) + '" class="tl">' + L.map(function (x, j) { return '<tspan x="' + (X0 - 8) + '"' + (j ? ' dy="14"' : '') + '>' + esc(cut(x)) + '</tspan>'; }).join('') + '</text>'; })(lab[k]); }
+    svg += '<polyline class="ln" points="' + pts.map(function (p, i) { return xs(i).toFixed(1) + ',' + ys(p).toFixed(1); }).join(' ') + '"/>';
+    pts.forEach(function (p, i) { var x = xs(i), y = ys(p); svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rr + '" class="dt ' + (p.r.cur ? 'cur' : p.r.h[2]) + '"/><text x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" class="dn' + (rr < 10 ? ' sm' : '') + '">' + p.r.pos + '</text>'
+      + (n <= 12 || (i % 2 === 0 && i !== n - 2) || i === n - 1 ? '<text x="' + x.toFixed(1) + '" y="' + (H + 12) + '" class="sl">' + esc(String(p.r.x.season).replace(/^20(\d\d)\/(\d\d)$/, '$1/$2')) + '</text>' : ''); });
+    return '<div class="bk-climb"><small>커리어 등반 · 리그 순위</small>' + svg + '</svg></div>';
+  }
+  function cmpOf(r, pr) {
+    if (!pr || r.cur || pr.cur) return '';
+    var it = [], add = function (lab, a, b, lowGood) { if (a == null || b == null || isNaN(a) || isNaN(b)) return; var dl = a - b, good = lowGood ? dl < 0 : dl > 0; it.push('<span><small>' + lab + '</small><b>' + a + '</b>' + (dl ? '<i class="' + (good ? 'up' : 'dn') + '">' + (dl > 0 ? '▲' : '▼') + Math.abs(dl) + '</i>' : '<i>＝</i>') + '</span>'); };
+    add('승점', n(r.pts), n(pr.pts)); add('득점', n(r.gf), n(pr.gf)); add('실점', n(r.ga), n(pr.ga), true);
+    if (r.c.top && pr.c.top) add('득점 1위', n(r.c.top.g), n(pr.c.top.g));
+    return it.length >= 2 ? '<div class="bk-cmp"><em>앞 장보다</em>' + it.join('') + (pr.x.club && r.x.club && pr.x.club !== r.x.club ? '<small class="bk-cmpn">' + esc(pr.x.club) + ' → ' + esc(r.x.club) + '</small>' : pr.div && r.div && pr.div !== r.div ? '<small class="bk-cmpn">' + esc(pr.div) + ' → ' + esc(r.div) + '</small>' : '') + '</div>' : '';
+  }
+
   function pages(d) {
     var CS = Y.chronSeasons(d), order = CS.order.slice().reverse(), rows = order.map(function (k) { return seasonRow(d, CS.seasons[k]); });
     if (!rows.length) return null;
     var album = Y.loadJson(Y.albumKey(d), []) || [];
     var W = 0, D = 0, L = 0, GF = 0, GA = 0, tro = 0, clubs = [];
     rows.forEach(function (r) { W += r.w || 0; D += r.dr || 0; L += r.l || 0; GF += r.gf || 0; GA += r.ga || 0; tro += r.tro.length; if (r.x.club && clubs.indexOf(r.x.club) < 0) clubs.push(r.x.club); });
-    var G = W + D + L, lv = d.level || {}, P = [];
+    var G = W + D + L, lv = d.level || {}, P = [], mlog = Y.loadJson(Y.careerKey(d, 'matchlog'), []) || [];
     // cover
     P.push('<div class="bk-cover"><span class="bk-kick">MANAGER\'S BOOK</span><h1>감독 커리어 북</h1><p class="bk-sub">' + esc(rows[0].x.season) + ' — ' + esc(rows[rows.length - 1].x.season) + '</p>'
       + (lv.title ? '<div class="bk-title"><small>' + esc(lv.levelText || '') + '</small><b>' + esc(lv.title) + '</b>' + (lv.specialty ? '<i>' + esc(lv.specialty) + '</i>' : '') + '</div>' : '')
       + '<div class="bk-tot"><div><b>' + rows.length + '</b><small>시즌</small></div><div><b>' + clubs.length + '</b><small>구단</small></div><div><b>' + tro + '</b><small>트로피</small></div><div><b>' + (G ? Math.round(W * 100 / G) : 0) + '%</b><small>리그 승률</small></div></div>'
       + '<p class="bk-clubs">' + clubs.map(esc).join(' · ') + '</p><p class="bk-foot">야고비가 쓰고 엮음</p></div>');
     // contents
-    P.push('<div class="bk-toc"><h2>차례</h2><ol>' + rows.map(function (r, i) { return '<li><span>제' + (i + 1) + '장 · ' + esc(r.x.season) + '</span><b>' + r.h[0] + ' ' + esc(r.cur ? '지금 쓰는 중' : r.h[1]) + '</b><i>' + (i + 3) + '</i></li>'; }).join('') + '<li><span>부록</span><b>🏛️ 기록의 방</b><i>' + (rows.length + 3) + '</i></li></ol>'
+    P.push('<div class="bk-toc"><h2>차례</h2>' + climbOf(rows) + '<ol>' + rows.map(function (r, i) { return '<li><span>제' + (i + 1) + '장 · ' + esc(r.x.season) + '</span><b>' + r.h[0] + ' ' + esc(r.cur ? '지금 쓰는 중' : r.h[1]) + '</b><i>' + (i + 3) + '</i></li>'; }).join('') + '<li><span>부록</span><b>🏛️ 기록의 방</b><i>' + (rows.length + 3) + '</i></li></ol>'
       + '<div class="bk-sum"><p><b>' + G + '</b>경기 <b>' + W + '</b>승 <b>' + D + '</b>무 <b>' + L + '</b>패</p><p>득점 <b>' + GF + '</b> · 실점 <b>' + GA + '</b> · 득실 <b>' + (GF - GA > 0 ? '+' : '') + (GF - GA) + '</b></p></div></div>');
     rows.forEach(function (r, i) {
       // book-ch-v1 (jacob 12-16 "눈에 너무 안 들어와", A안): hero band (big trophy + finish) · score strip with W/D/L bar · player cards · solid chips
@@ -73,6 +113,7 @@
         + (A && A.story ? '<p class="bk-story ai">' + A.story + '</p>' : '')
         + (r.w != null ? '<div class="bk-rec"><span class="w"><b>' + r.w + '</b>승</span><span class="d"><b>' + (r.dr || 0) + '</b>무</span><span class="l"><b>' + (r.l || 0) + '</b>패</span>' + (r.gf != null ? '<span><b>' + r.gf + ':' + (r.ga || 0) + '</b>득실 ' + (gd > 0 ? '+' : '') + gd + '</span>' : '') + (r.pts != null ? '<span class="pt"><b>' + r.pts + '</b>승점</span>' : '') + '</div>'
           + (tot ? '<div class="bk-bar"><i class="w" style="flex:' + (r.w || 0) + '"></i><i class="d" style="flex:' + (r.dr || 0) + '"></i><i class="l" style="flex:' + (r.l || 0) + '"></i></div>' : '') : '')
+        + cmpOf(r, pr) + formOf(mlog, r)
         + (cards.length ? '<div class="bk-pcs">' + cards.slice(0, 5).map(function (f) { return '<div><small>' + f[0] + '</small><b>' + f[1] + '</b>' + (f[2] ? '<em>' + f[2] + '</em>' : '') + '</div>'; }).join('') + '</div>' : (r.cur ? '' : '<p class="bk-none">야고비를 쓰기 전의 시즌이라 세부 기록은 게임의 커리어 기록만 있어요.</p>'))
         + (mom.length ? '<div class="bk-mom"><small>앨범의 장면</small>' + mom.map(function (m) { return '<span>' + esc(m.icon || '⭐') + ' ' + esc(m.title || '') + '</span>'; }).join('') + '</div>' : '')
         + (wb.length ? '<div class="bk-wall"><small>딴 배지</small>' + wb.map(function (b) { return '<span class="t' + b[2] + '">' + b[0] + ' ' + esc(b[1]) + '</span>'; }).join('') + '</div>' : '')

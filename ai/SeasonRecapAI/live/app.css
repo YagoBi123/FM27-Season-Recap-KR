@@ -5201,6 +5201,23 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 var(--uic1_12_2, #e031
 .bk-p.dk .rgo { text-decoration-color: rgba(242, 177, 52, .5); }
 @media (max-width: 1500px) and (min-width: 900px) { .bk-p.dk { --bkpx: 26px; } .bk-p.dk .bk-hero { grid-template-columns: minmax(0, 1fr) 104px; } .bk-p.dk .bk-hero .tr-pic.bk-big, .bk-p.dk .bk-hemo { width: 104px; height: 104px; } .bk-p.dk .bk-pos { font-size: 48px; } .bk-p.dk .bk-rec b { font-size: 24px; } }
 @media (max-width: 899px) { .bk-p.dk { --bkpx: 20px; } .bk-p.dk .bk-hero { grid-template-columns: minmax(0, 1fr) 84px; } .bk-p.dk .bk-hero .tr-pic.bk-big, .bk-p.dk .bk-hemo { width: 84px; height: 84px; } .bk-p.dk .bk-pos { font-size: 42px; } .bk-p.dk .bk-rec b { font-size: 22px; } }
+/* book-more-v1: 앞 장 비교 · 시즌 폼 띠 · 커리어 등반 그래프 */
+.bk-cmp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: -6px 0 12px; font: 13px/1.4 system-ui, sans-serif; color: var(--pmute); }
+.bk-cmp em { font-style: normal; font-weight: 700; font-size: 12px; } .bk-cmp span { white-space: nowrap; } .bk-cmp span small { font-size: 12px; margin-right: 4px; } .bk-cmp b { color: var(--pink); font-weight: 800; }
+.bk-cmp i { font-style: normal; font-weight: 800; font-size: 12px; margin-left: 3px; } .bk-cmp i.up { color: var(--uic5_9_1, #1f6b3a); } .bk-cmp i.dn { color: var(--uic1_9_1, #a3281c); } .bk-cmpn { font-size: 12px; }
+.bk-p.dk .bk-cmp i.up { color: #6fd08c; } .bk-p.dk .bk-cmp i.dn { color: #ff7b6b; }
+.bk-form { margin: 0 0 12px; font-family: system-ui, sans-serif; }
+.bk-fs { display: grid; gap: 2px; } .bk-fs i { display: block; height: 16px; border-radius: 2px; } .bk-fs .w { background: #2f8a4f; } .bk-fs .d { background: #a8a29a; } .bk-fs .l { background: #b8372a; }
+.bk-p.dk .bk-fs .w { background: #6fd08c; } .bk-p.dk .bk-fs .d { background: #6b6b6b; } .bk-p.dk .bk-fs .l { background: #ff7b6b; }
+.bk-form p { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0 0; font-size: 12px; color: var(--pmute); } .bk-form b { color: var(--pink); }
+.bk-climb { margin: 6px 0 12px; font-family: system-ui, sans-serif; } .bk-climb > small { display: block; font-size: 12px; font-weight: 700; color: var(--pmute); margin-bottom: 4px; }
+.bk-climb svg { display: block; width: 100%; height: auto; max-height: 260px; }
+.bk-climb .bd0 { fill: rgba(var(--uin10r, 42, 33, 24), .06); } .bk-climb .bd1 { fill: rgba(var(--uin10r, 42, 33, 24), .02); }
+.bk-climb .tl { font-size: 12px; fill: var(--pmute); text-anchor: end; } .bk-climb .sl { font-size: 11.5px; fill: var(--pmute); text-anchor: middle; }
+.bk-climb .ln { fill: none; stroke: var(--pacc); stroke-width: 2.5; stroke-linejoin: round; }
+.bk-climb .dt { fill: var(--paper); stroke: var(--pacc); stroke-width: 2.5; } .bk-climb .dt.champ, .bk-climb .dt.cup { fill: #f2b134; stroke: #9a6b00; } .bk-climb .dt.up { fill: #cfe9d6; stroke: #1f6b3a; } .bk-climb .dt.down { fill: #f1d2cc; stroke: #a3281c; } .bk-climb .dt.cur { stroke-dasharray: 4 3; }
+.bk-climb .dn { font-size: 12px; font-weight: 900; text-anchor: middle; fill: var(--pink); } .bk-climb .dn.sm { font-size: 9px; }
+.bk-toc .bk-climb + ol { margin-top: 4px; }
 /* v5.17 locker room map */
 .rm-top { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
 .rm-temp { display: grid; align-content: center; gap: 3px; padding: 12px 14px; border-radius: 12px; background: var(--soft); border-left: 5px solid var(--muted); }
