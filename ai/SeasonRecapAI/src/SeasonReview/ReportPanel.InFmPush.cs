@@ -1176,7 +1176,7 @@ namespace SeasonReview
 
                     var ttlFill = slot.CapTtlFill = new VisualElement { pickingMode = PickingMode.Ignore };
                     ttlFill.style.position = new StyleEnum<Position>(Position.Absolute);
-                    ttlFill.style.left = new StyleLength(0f);
+                    ttlFill.style.right = new StyleLength(0f);   // cap-ttl-v1: shrink toward the right end, so the last second is no stray red stub under the photo
                     ttlFill.style.bottom = new StyleLength(0f);
                     ttlFill.style.height = new StyleLength(IpPx(2f));
                     ttlFill.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
