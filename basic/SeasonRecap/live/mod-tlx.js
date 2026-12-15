@@ -82,7 +82,8 @@
     const result = {};
     for (const k of Object.keys(B.FM_TI_KO)) {
       const value = own(src,k) && tiKey(k,src[k]);
-      if (value) result[k] = value;
+      // tlx-v1c: an FM option id we have no word for yet stays unknown ('FM에서 확인'), never a raw number
+      if (value && tiWords[k].includes(value)) result[k] = value;
     }
     return result;
   }

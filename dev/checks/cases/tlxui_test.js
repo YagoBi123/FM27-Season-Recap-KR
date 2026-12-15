@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const cp=require('child_process'),fs=require('fs'),path=require('path'),os=require('os');
 const ROOT=path.resolve(__dirname,'../../..'), LIVE=path.resolve(process.argv[2]||'ai/SeasonRecapAI/live'), PORT=+(process.argv[3]||27471), RUN=fs.mkdtempSync(path.join(os.tmpdir(),'tlx-'));
 fs.writeFileSync(path.join(RUN,'ctl.json'),JSON.stringify({mode:'idle',t0:Date.now()/1000,date:'2027-12-14'}));
-fs.copyFileSync(path.join(__dirname,'tac_mine_bradford.json'),path.join(RUN,'tac_mine.json'));
+{const j=JSON.parse(fs.readFileSync(path.join(__dirname,'tac_mine_bradford.json'),'utf8'));j.ti.CrossingStyle=542589235;j.ti.Dribbling=1313559094;fs.writeFileSync(path.join(RUN,'tac_mine.json'),JSON.stringify(j));}   // PC 229: FM option ids we can't name yet must never show as numbers
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)), SHOT=process.env.SHOT||'';
 const overlap=()=>{const out=[];document.querySelectorAll('.tlx-pitch').forEach(g=>{const P=[...g.querySelectorAll('.tlx-p')].map(n=>[...n.querySelectorAll('i.d,b,em')].filter(x=>x.offsetParent).map(x=>x.getBoundingClientRect()));for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++)for(const a of P[i])for(const c of P[j]){const ix=Math.min(a.right,c.right)-Math.max(a.left,c.left),iy=Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top);if(ix>2&&iy>2)out.push(i+'-'+j);}});return out;};
 (async()=>{const srv=cp.spawn('python3',[path.join(ROOT,'dev/perf/mock/srv.py'),String(PORT),LIVE,RUN],{stdio:'ignore',env:Object.assign({},process.env,{MOCK_LIVE:process.env.MOCK_LIVE||path.join(ROOT,'dev/tmp/live_keep.json')})});
@@ -16,7 +16,7 @@ for(const w of (process.env.W||'1203,1536,1920').split(',').map(Number)){
  await p.waitForFunction(()=>window.YG&&YG.state&&YG.state.data&&YG.navGo,null,{timeout:60000}).catch(()=>{});
  await sleep(2000);
  for(let i=0;i<20;i++){await p.evaluate(()=>YG.navGo('tactic'));await sleep(500); if(await p.evaluate(()=>!!document.querySelector('#view-tactic .tlx')&&/Aznar|Swan/.test(document.querySelector('#view-tactic .tlx').innerText)))break;}
- const r={w}; r.edit=await p.evaluate(()=>{const x=document.querySelector('#view-tactic .tlx'); return x?{n:x.querySelectorAll('.tlx-p').length,ti:x.querySelectorAll('.tlx-ti').length,sum:x.querySelector('.tlx-sum').innerText.replace(/\s+/g,' '),save:!!x.querySelector('[data-tlxa=saveE]')}:null;});
+ const r={w}; r.edit=await p.evaluate(()=>{const x=document.querySelector('#view-tactic .tlx'); return x?{n:x.querySelectorAll('.tlx-p').length,ti:x.querySelectorAll('.tlx-ti').length,sum:x.querySelector('.tlx-sum').innerText.replace(/\s+/g,' '),save:!!x.querySelector('[data-tlxa=saveE]'),raw:[...x.querySelectorAll('.tlx-ti select,.tlx-ti b')].map(e=>e.value||e.innerText).filter(v=>/^\d{5,}$/.test(v)),meta:!!x.querySelector('[data-tlxa=toMeta]')}:null;});
  if(!r.edit){console.log(w,'no edit',errs);bad++;await p.close();continue;}
  r.ov1=await p.evaluate(overlap);
  // role change: first DM spot
@@ -43,8 +43,11 @@ for(const w of (process.env.W||'1203,1536,1920').split(',').map(Number)){
  await p.click('[data-tlxa="score"]'); await sleep(4000); r.score=await p.evaluate(()=>[...document.querySelectorAll('.tlx-mm')].map(x=>x.innerText.replace(/\s+/g,' ')).filter(t=>/2D/.test(t)).join(' | '));
  r.sw2=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
  if(SHOT)await p.screenshot({path:SHOT+'/cmp-'+w+'.png',fullPage:true});
+ await p.click('[data-tlsub="edit"]'); await p.waitForSelector('[data-tlxa="toMeta"]',{timeout:8000}).catch(()=>{});
+ await p.click('[data-tlxa="toMeta"]').catch(()=>{}); await sleep(800);
+ r.meta=await p.evaluate(()=>{const v=document.getElementById('view-tactic');return !!v.querySelector('.tl-mver')&&/FM 27\.2/.test(v.innerText);});
  if(errs.length)r.errs=errs.slice(0,3);
- const ok=!errs.length&&!r.ov1.length&&!r.ov2.length&&!(r.ov3||[]).length&&!r.sw1&&!r.sw2&&r.cmp&&r.cmp.rows>0;
+ const ok=r.meta&&!errs.length&&!r.edit.raw.length&&r.edit.meta&&!r.ov1.length&&!r.ov2.length&&!(r.ov3||[]).length&&!r.sw1&&!r.sw2&&r.cmp&&r.cmp.rows>0;
  if(!ok)bad++; console.log(JSON.stringify(r));
  await p.close();}
 await b.close(); srv.kill(); console.log('bad',bad); process.exit(bad?1:0);})();

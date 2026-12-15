@@ -60,7 +60,7 @@
     el.innerHTML = '<div class="tlx" data-tlxroot="edit"><div class="tlx-c"><h3>' + E(m.title || 'FM 전술에서 시작') + ' <small>' + E((m.form || '') + (m.mentality ? ' · ' + m.mentality : '')) + '</small><span class="tlx-seg">' + [['ip', '공 있을 때'], ['oop', '공 없을 때']].map(function (x) { return '<button type="button" data-tlxph="' + x[0] + '" class="' + (ST.ph === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span></h3>'
       + pitch(m, { ph: ST.ph, click: 1, sel: ST.pop && ST.pop.k, pop: popHtml(api, m) })
       + '<div class="tlx-leg"><span style="color:var(--uic3_17_1,#f2c14e)">■ 공 있을 때</span><span style="color:var(--uic9_15_1,#7fb4ff)">■ 없을 때</span><span style="color:var(--ok)">● 바꾼 자리</span><span>? = FM이 안 알려 줘서 추정</span><span>자리 눌러 역할 바꾸기</span></div></div>'
-      + '<div class="tlx-c"><h3>팀 지침 <small>FM 순서 · 막대 = FMAX 27.2 상위 50개 중 같은 선택 비율</small></h3>'
+      + '<div class="tlx-c"><h3>팀 지침 <small>FM 순서 · 막대 = FMAX 27.2 상위 50개 중 같은 선택 비율</small>' + (api.toMeta ? '<button type="button" class="tlx-ref" style="margin-left:auto" data-tlxa="toMeta">🔥 27.2 메타 표</button>' : '') + '</h3>'
       + '<div class="tlx-sum"><div>바뀐 것<b class="ok">' + E(sm.changes != null ? sm.changes + '개' : '—') + '</b></div><div>27.2 메타와 닮음<b>' + E(sm.meta || '—') + '</b></div><div>익숙함 영향<b class="' + (/↓/.test(sm.fam || '') ? 'w' : '') + '">' + E(sm.fam || '—') + '</b></div><div>되돌리기<b>' + (sm.undo ? 'Ctrl+Z' : '—') + '</b></div></div>'
       + '<div class="tlx-cols"><div><div class="tlx-g">공 소유 시</div>' + tiRows(ip) + '</div><div><div class="tlx-g">공 미소유 시</div>' + tiRows(oop) + '</div></div>' + (m.tiMore ? '<button type="button" class="tlx-ref" style="margin-top:6px" data-tlxa="tiAll">' + (m.tiMore > 0 ? '팀 지침 ' + m.tiMore + '개 더 보기' : '자주 쓰는 것만 보기') + '</button>' : '')
       + '<div class="tlx-act"><button type="button" data-tlxa="undo"' + (sm.undo ? '' : ' disabled') + '>↩ 되돌리기</button><button type="button" data-tlxa="redo"' + (sm.redo ? '' : ' disabled') + '>↪</button><button type="button" data-tlxa="reset">FM 전술로 리셋</button><button type="button" data-tlxa="keepB" title="비교 탭 B 자리에 지금 편집안을 담아 둬요">B안으로 담기</button><button type="button" data-tlxa="toCmp">⚖️ 비교로 보내기</button>'
@@ -92,7 +92,7 @@
       if ((b = t.closest('[data-tlxa]'))) {
         var w = b.getAttribute('data-tlxa'); ST.msg = null;
         if (w === 'undo') a.undo(); else if (w === 'redo') a.redo(); else if (w === 'reset') a.resetToFM(); else if (w === 'swap') a.swap(); else if (a[w]) a[w]();
-        if (w === 'saveE' || w === 'saveB') { b.disabled = true; Promise.resolve(a.save(w === 'saveB' ? 'B' : 'E')).then(function (r) { ST.msg = { ok: !!(r && r.ok), t: r && r.ok ? '저장했어요 · FM 전술 화면 › 불러오기 › 빈 칸에 \'' + (r.name || '야고비 …') + '\'' : '저장 못 했어요 · ' + ((r && r.msg) || '이유 모름') }; H.redraw(); }, function (er) { ST.msg = { ok: false, t: '저장 못 했어요 · ' + (er && er.message || er) }; H.redraw(); }); return; }
+        if (w === 'saveE' || w === 'saveB') { b.disabled = true; Promise.resolve(a.save(w === 'saveB' ? 'B' : 'E')).then(function (r) { ST.msg = { ok: !!(r && r.ok), t: r && r.ok ? '저장했어요 · FM 전술 화면 › 불러오기 › 빈 칸에 \'' + (r.name || '야고비 …') + '\'' + (r.note || '') : '저장 못 했어요 · ' + ((r && r.msg) || '이유 모름') }; H.redraw(); }, function (er) { ST.msg = { ok: false, t: '저장 못 했어요 · ' + (er && er.message || er) }; H.redraw(); }); return; }
         return H.redraw();
       }
       if (ST.pop && !t.closest('.tlx-pop')) { ST.pop = null; H.redraw(); }
@@ -178,6 +178,7 @@
       undo: function () { if (!X.canUndo(G.e)) return; X.undo(G.e); delete G.sc.e; keep(); }, redo: function () { if (!X.canRedo(G.e)) return; X.redo(G.e); delete G.sc.e; keep(); },
       resetToFM: function () { if (!X.changes(G.e, G.fm)) return; var n0 = X.canUndo(G.e); X.resetToFM(G.e); if (X.changes(G.e, G.fm)) { G.e = X.fromJSON(X.toJSON(G.fm)); say('FM 전술로 되돌렸어요'); } else say('FM 전술로 되돌렸어요' + (n0 || X.canUndo(G.e) ? ' · Ctrl+Z로 취소' : '')); delete G.sc.e; keep(); },
       tiAll: function () { G.tiAll = G.tiAll ? 0 : 1; },
+      toMeta: function () { ST.pop = null; ST.msg = null; try { Y.mods.tactic.fold('tab:meta'); } catch (e) { } },
       keepB: function () { X.saveSlot(ck, 'B', G.e); G.b = X.loadSlot(ck, 'B'); G.cmp.B = 'b'; say('B안으로 담았어요 · ⚖️ 비교에서 골라 볼 수 있어요'); },
       toCmp: function () { G.cmp = { A: 'fm', B: 'e' }; ST.pop = null; env.go && env.go('cmp'); },
       pair: function () { var a = pickModel(X, G.cmp.A) || G.fm, b = pickModel(X, G.cmp.B) || G.e; return { A: view(X, a, null, G.cmp.A, label(G.cmp.A)), B: view(X, b, null, G.cmp.B, label(G.cmp.B)) }; },
@@ -194,7 +195,7 @@
         return line;
       },
       canSave: function () { return !!Y.mods.fmfc; },
-      save: function (w) { var t = w === 'B' ? (pickModel(X, G.cmp.B) || G.e) : G.e; return X.saveFmf(t, (t.name || '') + ' ' + (t.form || ''), {}).then(function (r) { if (r && !r.ok && !r.msg) r.msg = { nocodec: '저장 도구가 없어요', busy: '저장 중이에요', nobase: '같은 모양의 원본 파일이 없어요', timeout: '저장 결과를 못 받았어요' }[r.why] || r.why; return r; }); },
+      save: function (w) { var t = w === 'B' ? (pickModel(X, G.cmp.B) || G.e) : G.e; return X.saveFmf(t, (t.name || '') + ' ' + (t.form || ''), {}).then(function (r) { var miss = X.tiFields().filter(function (f) { return !(t.ti || {})[f.field]; }).length; if (r && r.ok && miss) r.note = ' · FM이 안 알려 준 지침 ' + miss + '개는 기본 파일 값이라 FM에서 한 번 확인해 주세요'; if (r && !r.ok && !r.msg) r.msg = { nocodec: '저장 도구가 없어요', busy: '저장 중이에요', nobase: '같은 모양의 원본 파일이 없어요', timeout: '저장 결과를 못 받았어요' }[r.why] || r.why; return r; }); },
       score: function () {
         var ids = kind === 'cmp' ? [G.cmp.A, G.cmp.B] : ['e']; say('2D 모의 계산 중…');
         var tmo = setTimeout(function () { if (ST.msg && /계산 중/.test(ST.msg.t)) { say('2D 모의를 불러오지 못했어요', false); draw(); } }, 15000);
