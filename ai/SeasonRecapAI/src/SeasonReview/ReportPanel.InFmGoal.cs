@@ -265,6 +265,7 @@ namespace SeasonReview
                 var card = LiveMatch.CardNow;
                 if (card == null)
                 {
+                    if (Parked(KickPart.Goal)) return;
                     if (_igObject != null) HideInFmGoal("no live match");
                     _igHomeRaw = _igAwayRaw = _igFjUsed = null;
                     _igHs = _igAs = -1;
@@ -555,6 +556,7 @@ namespace SeasonReview
                 _igAwayRaw = c.Away;
                 _igClubColorDone = false;
                 _igActiveIncCount = 0;
+                if (_igSteps == null && _igObject != null) RefreshGoalLook();
             }
             int hs = Whole(c.Hs), @as = Whole(c.As);
             if (hs >= 0) _igHs = hs;
@@ -571,6 +573,8 @@ namespace SeasonReview
                 _igActiveIncCount = 0;
                 _igClubColorDone = false;
                 DismissInFmGoal();
+                // A host prepared before the first match read had only the fallback club colour.
+                if (_igSteps == null && _igObject != null) RefreshGoalLook();
             }
 
             int hs = Whole(c.Hs), @as = Whole(c.As);
@@ -809,6 +813,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
+                if (_kickRunning) throw;
                 _igBroken = true;
                 Plugin.L.LogWarning("In-FM goal (lab) switched off for this session after build error: " + e.Message);
                 HideInFmGoal("build error");
@@ -926,8 +931,9 @@ namespace SeasonReview
                 card.Add(_igClose);
                 HoverReveal(card, _igClose);
             }
-            RefreshGoalLook();
             yield return ("goal", "AttachBandHeader");
+            RefreshGoalLook();
+            yield return ("goal", "BandPalette");
         }
 
         private void FoldGoalBand(bool folded)

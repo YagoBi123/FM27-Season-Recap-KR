@@ -309,7 +309,7 @@ namespace SeasonReview
         }
 
         // ppmix-v1: updates always-visible bench footer ('후보 8' · '남은 교체 3/5 기회 2/3' · '펼치기 ▾') and unfolded chips
-        private void RefreshInFmPpBench(LiveMatch.Detail det, int totalMen, bool viewHome, bool viewOurs, string oppRaw, string ourRaw)
+        private void RefreshInFmPpBench(LiveMatch.Detail det, int totalMen, bool viewHome, bool viewOurs)
         {
             EnsurePpBenchStateLoaded();
             if (_ppBenchBox == null) return;
@@ -325,7 +325,7 @@ namespace SeasonReview
                     var b = rawBench[i];
                     if (b == null || string.IsNullOrWhiteSpace(b.name)) continue;
                     string fullBenchName = LiveHub.FullName(b.name) ?? b.name;
-                    if (PpIsAlreadyInMen(fullBenchName, totalMen) || PpIsAlreadyInMen(b.name, totalMen)) continue;
+                    if (PpIsAlreadyInMen(fullBenchName) || PpIsAlreadyInMen(b.name)) continue;
 
                     if (!_ppBenchFolded)
                     {
@@ -376,17 +376,17 @@ namespace SeasonReview
             string titleTxt = benchCount > 0 ? ("후보 " + ScoreText(benchCount)) : "후보";
             SetPpText(_ppBenchTitleLbl, ref _ppBenchTitleCache, titleTxt);
 
-            UpdatePpSubsRemainingLabels(viewOurs, totalMen);
+            UpdatePpSubsRemainingLabels(det, viewOurs, totalMen);
         }
 
         // ppmix-v1: populates '남은 교체 {left}/5 기회 {stops}/3' with gold numbers without string churn
-        private void UpdatePpSubsRemainingLabels(bool viewOurs, int totalMen)
+        private void UpdatePpSubsRemainingLabels(LiveMatch.Detail det, bool viewOurs, int totalMen)
         {
             if (_ppBenchSlWrap == null) return;
 
             if (viewOurs)
             {
-                LiveMatch.OurSubsSeen(out int left, out int stops);
+                int left = det.qsSubs ?? -1, stops = det.qsStops ?? -1;
                 if (left >= 0)
                 {
                     if (_ppBenchSlWrap.style.display != DisplayStyle.Flex)
@@ -427,24 +427,19 @@ namespace SeasonReview
             }
         }
 
-        private bool PpIsAlreadyInMen(string benchName, int totalMen)
-        {
-            if (string.IsNullOrWhiteSpace(benchName)) return true;
-            string b = benchName.Trim();
-            for (int i = 0; i < totalMen; i++)
-            {
-                string mName = _ppBuf[i].Name?.Trim();
-                if (string.Equals(mName, b, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(LiveHub.FullName(mName), b, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-            return false;
-        }
+        // Membership includes both display-cut and resolved names, captured with these men.
+        private bool PpIsAlreadyInMen(string benchName) =>
+            string.IsNullOrWhiteSpace(benchName) || _ppPending.Playing.Contains(benchName.Trim());
 
         private static string PpShortOutInName(string rawName)
         {
             if (string.IsNullOrWhiteSpace(rawName)) return "";
-            string n = (LiveHub.FullName(rawName) ?? rawName).Trim();
+            return PpResolvedShortName(LiveHub.FullName(rawName) ?? rawName);
+        }
+
+        private static string PpResolvedShortName(string full)
+        {
+            string n = (full ?? "").Trim();
             if (PpIsHangul(n)) return n.Length <= 6 ? n.Replace(" ", "") : n;
             int sp = n.LastIndexOf(' ');
             if (sp <= 0 || sp >= n.Length - 1) return n.TrimEnd('.', '…');

@@ -520,10 +520,20 @@ namespace SeasonReview {
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
             try { ShowFmBottom(why); } catch (Exception) { }   // fm-bottom-v1: FM's own bar back while its screens are up
             try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
-            try { if (_igObject != null) HideInFmGoal(why); } catch (Exception) { }
+            try {
+                if (_igObject != null) {
+                    if (!AsideHide(_igObject)) HideInFmGoal(why);
+                    else if (_igMode != IgMode.None) DismissInFmGoal();
+                }
+            } catch (Exception) { }
             try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
             try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
-            try { if (_scorerObject != null) DestroyScorerDocument(why); } catch (Exception) { }
+            try {
+                if (_scorerObject != null) {
+                    if (!AsideHide(_scorerObject)) DestroyScorerDocument(why);
+                    else if (_scorerShowing || _scorerResume) DismissInFmScorer();
+                }
+            } catch (Exception) { }
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
             try { if (_ppObject != null && !AsideHide(_ppObject)) HideInFmPp(why); } catch (Exception) { }   // aside-keep-v1
             try { if (_ipObject != null && !AsideHide(_ipObject)) HideInFmPush(why); } catch (Exception) { }   // aside-keep-v1

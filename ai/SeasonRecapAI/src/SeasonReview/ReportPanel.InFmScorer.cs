@@ -275,6 +275,7 @@ namespace SeasonReview
                 var card = LiveMatch.CardNow;
                 if (card == null && !wantPreview)
                 {
+                    if (Parked(KickPart.Scorer)) return;
                     if (_scorerObject != null || _scorerSteps != null || _scorerResume || _scorerOwnedTextures.Count > 0) HideInFmScorer("no live match");
                     _scorerHomeRaw = _scorerAwayRaw = _scorerPreviewKey = null; _scorerHs = _scorerAs = -1;
                     _scorerPendingGoal = _scorerPreviewMode = false;
@@ -1344,6 +1345,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
+                if (_kickRunning) throw;
                 OnInFmPieceError("scorer", e, DateTime.UtcNow, ref _scorerBroken, ref _scorerErrMatch, ref _scorerErrCount, ref _scorerRetryAt);
                 HideInFmScorer("build error");
             }
@@ -1565,6 +1567,15 @@ namespace SeasonReview
             _scorerBodyWrap.Add(_scorerHeroRow);
             yield return ("scorer", "BuildHeroAndTiles");
 
+            foreach (var step in BuildScorerExtras(is720, look, stock, edge, minFs, smallFs, tagFs, headRow))
+                yield return step;
+            foreach (var step in BuildScorerFjSteps(scaleF)) yield return step;
+            foreach (var step in MountScorer(root, look, tagFs, offsetX, offsetY)) yield return step;
+        }
+
+        private IEnumerable<(string Piece, string Op)> BuildScorerExtras(bool is720, InFmLook look, bool stock,
+            Color edge, float minFs, float smallFs, float tagFs, VisualElement headRow)
+        {
             // 3. '최근 5경기' form dots + '상대로 통산 n골' row
             _scorerFormOppRow = new VisualElement { pickingMode = PickingMode.Ignore };
             _scorerFormOppRow.style.flexDirection = FlexDirection.Row;
@@ -1665,7 +1676,11 @@ namespace SeasonReview
             _scorerCompact.Add(headRow); _scorerCompact.Add(_scorerBodyWrap);
             _scorerCard.Add(_scorerCompact);
             yield return ("scorer", "CompactDone");
-            foreach (var step in BuildScorerFjSteps(scaleF)) yield return step;
+        }
+
+        private IEnumerable<(string Piece, string Op)> MountScorer(VisualElement root, InFmLook look, float tagFs,
+            float offsetX, float offsetY)
+        {
 
             // Absolute transparent grip leaves the score row centred and adds no
             // title bar. The same mover owns drag, fold, hover, close and resize

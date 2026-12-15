@@ -995,6 +995,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
+                if (_kickRunning) throw;
                 _ipBroken = true;
                 HideInFmPush("error");
                 Plugin.L.LogWarning("In-FM push (lab) switched off after a build error: " + e.Message);
@@ -1043,7 +1044,8 @@ namespace SeasonReview
                 Round(card, _weblookOn ? 3f : 6f); Pad(card, _weblookOn ? 10f : 12f, thin ? 6f : (_weblookOn ? 7f : 8f));
 
                 yield return (s == 5 ? "cap" : "push", "BuildFrame");
-                if (place == "bc")
+                // Compile the caption subtree only if this position actually needs it.
+                IEnumerable<(string Piece, string Op)> CaptionSteps()
                 {
                     // caprec.html .cA: 440w total, 46x46 circle w/ 3px #f2b134 ring overlapping top-left corner by 14px (margin-right:-14px -> 32px outside + 14px inside),
                     // Stock keeps the configured 0.94 alpha and square left corners. Worn palettes use an opaque box.
@@ -1242,6 +1244,10 @@ namespace SeasonReview
                     }
                     else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, cLook, false, CentreX(capW), 840f, capW, onCapFold);
                     yield return ("cap", "BuildHandle");
+                }
+                if (place == "bc")
+                {
+                    foreach (var step in CaptionSteps()) yield return step;
                 }
                 else
                 {
@@ -2638,14 +2644,20 @@ namespace SeasonReview
             }
         }
 
-        private void HideInFmPush(string why)
+        private void HideInFmPush(string why, bool keepPending = false)
         {
             _ipSteps?.Dispose();
             _ipSteps = null;
             _ipRoot = null;
-            _ipWarm = _ipPendingAny = false;
+            _ipWarm = false;
             _ipWanted = 0;
-            Array.Clear(_ipPending);
+            if (keepPending && _ipPendingAny)
+            {
+                // Keep only requested positions and the original timestamps, never extend a TTL.
+                for (int i = 0; i < IpSlotCount; ++i)
+                    if (_ipPending[i].Id != null) _ipWanted |= 1 << i;
+            }
+            else { _ipPendingAny = false; Array.Clear(_ipPending); }
             bool had = _ipObject != null;
             try { if (_ipObject != null) UnityEngine.Object.Destroy(_ipObject); } catch (Exception) { }
             try { if (_ipSettings != null) UnityEngine.Object.Destroy(_ipSettings); } catch (Exception) { }

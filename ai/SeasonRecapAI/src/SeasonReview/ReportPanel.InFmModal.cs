@@ -195,7 +195,8 @@ namespace SeasonReview {
             // fmmodal2-r2 (Fable R-2): outside a match, read FM's flow only while one of our pieces could be showing
             bool flowWanted = LiveMatch.LiveNow || CountInFmDocs() > 0 || (now - _ftShownAt).TotalMinutes <= 10;
             string hitWhy = flowWanted ? ReadFmFlow(now) : null;
-            if (LiveMatch.LiveNow) hitWhy = MatchScreenReason(ReadFmMatchScreen(now), hitWhy);
+            _kickScreen = LiveMatch.LiveNow ? ReadFmMatchScreen(now) : null;
+            if (LiveMatch.LiveNow) hitWhy = MatchScreenReason(_kickScreen, hitWhy);
             else _fmScreenController = null;
             if (hitWhy != null || !LiveMatch.LiveNow) {
                 // A new popup may have replaced the original documents while we were away.
