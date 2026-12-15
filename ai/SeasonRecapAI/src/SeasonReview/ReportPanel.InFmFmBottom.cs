@@ -43,7 +43,7 @@ namespace SeasonReview {
             var now = DateTime.UtcNow;
             try
             {
-                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
+                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = now.AddSeconds(2); }   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
                 if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
                 if (_fbSquad == null)
                 {
@@ -51,6 +51,8 @@ namespace SeasonReview {
                     _fbTries++; _fbNextFind = now.AddSeconds(_fbTries < 6 ? 3 : 60);
                     var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
                     if (_fbSquad == null) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
+                    _fbRecheck = now.AddSeconds(30);                                   // ko-stagger-v1: no recheck walk right after a find
+                    if (_fmColNext < now.AddSeconds(1)) _fmColNext = now.AddSeconds(1); // ko-stagger-v1: FM colour read 1 s later, not same frame
                     if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found" + (_fbCom != null ? " + commentary line" : "") + " (" + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms).");
                 }
                 // mouse at the bottom edge, or over FM's bar while it is shown → FM's own bar
