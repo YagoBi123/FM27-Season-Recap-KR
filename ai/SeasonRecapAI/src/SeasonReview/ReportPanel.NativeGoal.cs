@@ -223,7 +223,7 @@ namespace SeasonReview
             // ng-min-v1 (PC kc35 m4 58′: FM's popup time was empty → minute -1 refused a right name). The popup is already paired
             //   with a released score rise within seconds, so an empty popup time falls back to the live clock.
             if (minute <= 0 && string.IsNullOrWhiteSpace(t)) minute = clock;
-            if (_ngMinute != null && (_ngMinute != t || _ngPlayerId != _ngFirst.Id))
+            if (_ngName != null && ((_ngMinute != null && !string.IsNullOrWhiteSpace(t) && _ngMinute != t) || _ngPlayerId != _ngFirst.Id))
             { _ngRefused = _ngSerial; DropNativeResult(); return; }
             string name = CheckNativePerson(_ngFirst, m, minute, clock, h, a);
             if (name == null || (_ngName != null && _ngName != name))
@@ -231,7 +231,7 @@ namespace SeasonReview
                 if (_ngName != null) { _ngRefused = _ngSerial; DropNativeResult(); }
                 return;
             }
-            _ngName = name; _ngMinute = t; _ngPlayerId = _ngFirst.Id;
+            _ngName = name; if (!string.IsNullOrWhiteSpace(t)) _ngMinute = t; _ngPlayerId = _ngFirst.Id;
             _ngHelper = _ngSecond.Id == _ngFirst.Id ? null : CheckNativePerson(_ngSecond, m, minute, clock, h, a);
             if (_ngHelper == name) _ngHelper = null;
             if (_ngHelper != null && official is { } latest && latest.Count == ours &&
