@@ -329,6 +329,13 @@
     .ev.y {color:#ffde77;background:#443611}
     .stm {width:55px;gap:5px;font-size:12px;font-weight:700;color:#e1e6f1;justify-content:flex-end}
     .meter {width:32px;height:4px;display:block;background:#383e4a;border-radius:2px;overflow:hidden}
+    .row .kit {width:31px;font-size:11px;letter-spacing:-.2px}
+    .fc {width:24px;height:24px;border-radius:50%;background:#2a303c;overflow:hidden;flex:none;margin-left:-2px}
+    .fc img {width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+    .row .stm {width:26px;height:26px;position:relative;display:grid;place-items:center;font-size:11px;margin-left:2px}
+    .row .stm svg {position:absolute;inset:0;width:26px;height:26px;transform:rotate(-90deg)}
+    .row .stm svg circle {fill:none;stroke-width:2.2}
+    .row .stm b {position:relative;font-variant-numeric:tabular-nums}
     .meter i {display:block;height:100%}
     .rating {display:inline-flex;align-items:center;justify-content:center;color:white;background:#36363b;width:38px;height:21px;font-size:13px;font-weight:800;border-radius:4px}
     .r8 {background:var(--rt-8)}
@@ -428,6 +435,21 @@
     attr(el, 'class', 'rating' + (r ? ' r' + Math.max(5, Math.min(8, Math.floor(r))) : ''));
     txt(el, r ? f1(r) : '–');
   }
+  function face4(img, id) {   // pp-pos-face-v1
+    if (!img || img._id === id) return;
+    img._id = id; img.hidden = true; img.onload = function () { img.hidden = img.naturalWidth < 8; };
+    img.onerror = function () { img.hidden = true; };
+    if (id != null) img.src = '/img/face/' + id; else img.removeAttribute('src');
+  }
+  function ring4(el, v) {   // pp-ring-v1 (jacob 12-15 '체력은 막대말고 원 안에 숫자')
+    if (el._v === v) return;
+    el._v = v;
+    var arc = el.querySelectorAll('circle')[1], n = v == null ? 0 : Math.max(0, Math.min(100, v));
+    arc.setAttribute('stroke-dasharray', n + ' 100');
+    arc.setAttribute('stroke', v >= 80 ? '#40d396' : v >= 60 ? '#b3d962' : '#ffac49');
+    txt(el.querySelector('b'), v == null ? '–' : Math.round(v));
+    attr(el, 'aria-label', v == null ? '체력 미확인' : '체력 ' + Math.round(v) + '%');
+  }
   function meter4(el, v) {
     if (el._v === v) return;
     el._v = v;
@@ -504,7 +526,8 @@
       var name = cleanName(p.name), ps = spot4(p, squad.get(name));
       var off = p.off != null || (!p.red && (p._gone || p.gone === true));
       return { key: [home, name, p.no || ''].join('|'), p: p, name: name,
-        pos: ps, g: group4(ps, off), off: !!off, rating: num4(p.rating), cond: num4(p.cond) };
+        pos: ps, g: group4(ps, off), off: !!off, rating: num4(p.rating), cond: num4(p.cond),
+        fid: p.id != null ? p.id : (squad.get(name) || {}).id };   // pp-pos-face-v1
     }
     var active = men.map(item).sort(function (a, b) { return a.g - b.g; });
     active.forEach(function (x) { played.add(x.name); });
@@ -608,9 +631,9 @@
     return marks;
   }
   function newEntry4() {
-    return part4('entry', '<button type="button" class="row"><span class="kit"></span>' +
+    return part4('entry', '<button type="button" class="row"><span class="kit"></span><span class="fc"><img alt="" hidden></span>' +
       '<span class="name"><span class="name-line"><b class="cut"></b><span class="badges">' + '<span></span>'.repeat(5) + '</span></span>' +
-      '<small><strong class="pos"></strong><span></span></small></span><span class="stm">' + meterHtml4 + '<b></b></span><span class="rating"></span></button>' +
+      '<small><span></span></small></span><span class="stm"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.9" stroke="#383e4a"/><circle cx="10" cy="10" r="8.9" pathLength="100" stroke-dasharray="0 100"/></svg><b></b></span><span class="rating"></span></button>' +
       '<div class="extra"></div><div class="detail">' + '<span><b></b><small></small></span>'.repeat(4) + '<button type="button" class="card" data-act="card" hidden>선수 카드 ›</button></div>');
   }
   function updateEntry4(node, x, model, cols, selected, bench, deskCard) {
@@ -622,8 +645,9 @@
     b.classList.toggle('star', x === model.ranked[0]); if (b.disabled !== bench) b.disabled = bench;
     attr(b, 'aria-expanded', !bench && selected);
     attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).join(' · '));
-    txt(q('.kit'), p.no > 0 ? p.no : '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');
-    txt(q('.name b'), x.name); txt(q('.pos'), x.pos || '–'); txt(q('small span'), info);
+    txt(q('.kit'), x.pos || '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션 · 이름옆에 얼굴')
+    face4(q('.fc img'), x.fid);
+    txt(q('.name b'), x.name); txt(q('small span'), info.replace(/^ · /, ''));
     // Preserve room for the name on busy rows. Full times remain in the tooltip.
     visible(chips, marks.length);
     Array.from(chips.children).forEach(function (chip, i) {
@@ -633,7 +657,7 @@
         txt(chip, marks.length > 2 || m[1].length > 18 ? m[2] || m[1].slice(0, 2) : m[1]);
       }
     });
-    visible(q('.stm'), cols.includes('cond')); meter4(q('.stm'), x.cond);
+    visible(q('.stm'), cols.includes('cond')); ring4(q('.stm'), x.cond);
     visible(q('.rating'), !bench && cols.includes('rt')); rate4(q('.rating'), x.rating);
     var extra = bench ? '' : cols.filter(function (k) { return DEF.indexOf(k) < 0; }).map(function (k) {
       var c = BY[k], v = k === 'body' ? (p.body || p.perf) : c[5] ? c[5](p) : c[4](p);
@@ -933,7 +957,7 @@
       if (v.tab === 1) list.sort(function (a, b) { return (a.off - b.off) || byRating4(a, b); });
       var last = -1, nodes = [];
       list.forEach(function (x) {
-        if ((v.tab === 0 || (v.tab === 1 && x.off)) && last !== x.g) { nodes.push(v.groups[x.g]); last = x.g; }
+        last = x.g;   // pp-flat-v1: no 골키퍼/수비/미드필드/공격 bands, one plain list
         var n = v.rows.get(x.key);
         if (!n) { n = newEntry4(); v.rows.set(x.key, n); }
         updateEntry4(n, x, model, c.cols, !bench && v.open === x.key, bench, !v.ov && !opp && !!Y.mcCardOpen);
