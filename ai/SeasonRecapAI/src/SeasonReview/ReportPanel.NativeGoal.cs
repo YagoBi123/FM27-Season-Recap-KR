@@ -31,7 +31,10 @@ namespace SeasonReview
             private readonly string _path;
             private Bindings _tree;
             private Bindings.Key _idKey, _nameKey;
-            private Bindings.ValueChangedCallback _callback;
+            // Fable c34 FIX-1: our own owner + ONE no-op callback for the plugin's life (FM may keep the pointer if Unbind fails).
+            private static Il2CppSystem.Object s_owner;
+            private static Bindings.ValueChangedCallback s_cb;
+            private static bool s_removeLogged;
             private bool _rootSet;
             private IntPtr _player;
             internal long Id;
@@ -44,15 +47,18 @@ namespace SeasonReview
                 _tree = null;
                 if (tree != null)
                 {
-                    try { if (_nameKey.IsValid()) tree.Unbind(ref _nameKey, _callback); } catch (Exception) { }
-                    try { if (_idKey.IsValid()) tree.Unbind(ref _idKey, _callback); } catch (Exception) { }
+                    try { if (_nameKey.IsValid()) tree.Unbind(ref _nameKey, s_cb); } catch (Exception) { }
+                    try { if (_idKey.IsValid()) tree.Unbind(ref _idKey, s_cb); } catch (Exception) { }
                     if (_rootSet)
                     {
                         try { var s = QuickMemory.AsSpan(_path); var k = Bindings.MakeKey(ref s); tree.Remove(ref k); }
-                        catch (Exception) { }
+                        catch (Exception ex)
+                        {
+                            if (!s_removeLogged) { s_removeLogged = true; try { Plugin.L.LogWarning("[native-goal] root remove failed " + ex.GetType().Name); } catch (Exception) { } }
+                        }
                     }
                 }
-                _callback = null; _nameKey = _idKey = default; _rootSet = false;
+                _nameKey = _idKey = default; _rootSet = false;
                 _player = IntPtr.Zero; Name = null; Id = 0;
             }
 
@@ -64,7 +70,8 @@ namespace SeasonReview
                     Close();
                     _tree = b;
                     _player = p.Pointer;
-                    _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+                    s_owner ??= new Il2CppSystem.Object();
+                    s_cb ??= (Action<Bindings.Key, TypedValue>)((_, _) => { });
                     var holder = TypedValue.GetReferenceTypedValue();
                     holder.SetValue(p);
                     var path = QuickMemory.AsSpan(_path);
@@ -72,9 +79,9 @@ namespace SeasonReview
                     _rootSet = true;
                     if (!root.IsValid()) throw new InvalidOperationException("native goal root");
                     var id = QuickMemory.AsSpan("Person.UniqueId");
-                    _idKey = b.Bind(ref root, ref id, owner, _callback);
+                    _idKey = b.Bind(ref root, ref id, s_owner, s_cb);
                     var nm = QuickMemory.AsSpan("Person.Name");
-                    _nameKey = b.Bind(ref root, ref nm, owner, _callback);
+                    _nameKey = b.Bind(ref root, ref nm, s_owner, s_cb);
                     if (!_idKey.IsValid() || !_nameKey.IsValid()) throw new InvalidOperationException("native goal path");
                     return; // allow the binding tree to deliver its first answer
                 }
@@ -94,6 +101,7 @@ namespace SeasonReview
             _ngRunning = false; _ngUi = null; _ngWindow.Clear();
             _ngSerial = _ngRefused = _ngAttempts = 0; _ngNext = _ngFindAt = 0;
             _ngDate = _ngA = _ngB = null;
+            _ngReplayAt = 0;
         }
 
         private void DropNativeResult()
@@ -127,9 +135,21 @@ namespace SeasonReview
         {
             var m = LiveMatch.MatchNow;
             if (m == null || string.IsNullOrEmpty(m.date) || string.IsNullOrEmpty(m.home) ||
-                string.IsNullOrEmpty(m.away) || m.done || (!string.IsNullOrEmpty(m.replay) &&
-                !string.Equals(m.replay, "False", StringComparison.OrdinalIgnoreCase) && m.replay != "0"))
+                string.IsNullOrEmpty(m.away) || m.done)
             { StopNativeGoal(); return; }
+            // replay-pause-v1 (Fable c34 R-5; live-0331 38′ had FM's MatchIsInReplay True): a replay PAUSES this reader (state kept,
+            //   pairing clock shifted by the replay length) instead of resetting it, so a popup after the replay can still pair.
+            bool inReplay = !string.IsNullOrEmpty(m.replay) && !string.Equals(m.replay, "False", StringComparison.OrdinalIgnoreCase) && m.replay != "0";
+            if (inReplay)
+            {
+                if (_ngReplayAt == 0) _ngReplayAt = System.Environment.TickCount64;
+                return;
+            }
+            if (_ngReplayAt != 0)
+            {
+                long d = System.Environment.TickCount64 - _ngReplayAt; _ngReplayAt = 0;
+                if (d > 0 && d < 120000) { if (_ngWindow.Rise >= 0) _ngWindow.Rise += d; if (_ngWindow.Edge >= 0) _ngWindow.Edge += d; }
+            }
             if (!_ngRunning || m.date != _ngDate || m.home != _ngA || m.away != _ngB || m.mineHome != _ngHome)
             {
                 StopNativeGoal();
@@ -154,7 +174,9 @@ namespace SeasonReview
                 if (_ngSerial != 0 || _ngWindow.Our >= 0) { StopNativeGoal(); return; }
                 if (ms < _ngFindAt || _ngAttempts >= 3) return;
                 _ngFindAt = ms + 5000; _ngAttempts++;
+                long fs = System.Diagnostics.Stopwatch.GetTimestamp();
                 _ngUi = UnityEngine.Object.FindObjectOfType<FM.Match.FMMatchUIComponent>();
+                try { Plugin.L.LogInfo(FormattableString.Invariant($"[native-goal] find #{_ngAttempts} {(_ngUi != null ? "hit" : "miss")} {(System.Diagnostics.Stopwatch.GetTimestamp() - fs) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms")); } catch (Exception) { }
                 if (_ngUi == null)
                 {
                     if (_ngAttempts == 3) Plugin.L.LogInfo("[native-goal] no match UI after three attempts, using normal resolver");
@@ -222,6 +244,7 @@ namespace SeasonReview
         }
 
         private bool _ngReading;
+        private long _ngReplayAt;
         private string CheckNativePerson(NativePerson p, LiveMatch.Detail m, int minute, int clock, int h, int a)
         {
             if (p.Id <= 0 || !ScorerNamed(p.Name)) return null;
