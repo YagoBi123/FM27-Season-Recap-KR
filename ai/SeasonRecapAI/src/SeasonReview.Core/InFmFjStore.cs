@@ -33,7 +33,7 @@ namespace SeasonReview
         [JsonIgnore] public string NextMs { get; private set; }
         [JsonIgnore] public string FaceKey { get; private set; }
 
-        // v1 card is optional. Keep the original JSON only for the three retained goals.
+        // The v1/v2 card is optional. Keep the original JSON only for the three retained goals.
         [JsonIgnore] public FjCard Card { get; private set; }
         [JsonIgnore] internal string RawCard { get; private set; }
 
@@ -68,10 +68,9 @@ namespace SeasonReview
             static bool Rows(List<FjRankRow> rows, int n) =>
                 rows == null || (rows.Count <= n && rows.TrueForAll(r => r != null && r.V >= 0 && r.Up >= 0));
             static bool Runs(List<FjSeg> runs) => runs != null && runs.TrueForAll(x => x?.T != null);
-            if (c == null || c.V != 1 || c.Score == null || c.Score.Side is not ("h" or "a") ||
+            if (c == null || c.V is not (1 or 2) || c.Score == null || c.Score.Side is not ("h" or "a") ||
                 c.Score.Hs < 0 || c.Score.As < 0 || string.IsNullOrWhiteSpace(c.Score.Home) ||
                 string.IsNullOrWhiteSpace(c.Score.Away) || string.IsNullOrWhiteSpace(c.Who?.Last) ||
-                c.H != 210 + (c.Ast == null ? 0 : 44) + (c.Foot == null ? 0 : 40) ||
                 c.Tiles == null || c.Tiles.Count is < 1 or > 3 ||
                 c.Tiles.Exists(t => t?.Label == null || t.Value == null) ||
                 c.Tags?.Exists(t => t?.T == null) == true) return false;
@@ -79,8 +78,44 @@ namespace SeasonReview
                 c.Race.Rows.Exists(r => r == null || r.V < 0 || r.Pct is < 0 or > 1))) return false;
             if ((c.Ast != null && !Runs(c.Ast.Line)) || c.Foot?.Ms?.Pct is < 0 or > 1 ||
                 c.Foot?.Today?.TrueForAll(Runs) == false) return false;
+            if (c.V == 2)
+            {
+                if (c.H != 216 + (c.Ast == null ? 0 : 32) + (c.Graphs == null ? 0 : 100) ||
+                    c.Form?.Length > 5 || (c.Form != null && Array.Exists(c.Form, g => g < 0)) ||
+                    !ValidGraphs(c.Graphs)) return false;
+                return c.Rank == null || (c.Rank.N == 4 && Rows(c.Rank.G, 4) && Rows(c.Rank.A, 2));
+            }
+            if (c.Form != null || c.Graphs != null ||
+                c.H != 210 + (c.Ast == null ? 0 : 44) + (c.Foot == null ? 0 : 40)) return false;
             return c.Rank == null || (c.Rank.N is 3 or 5 &&
                 Rows(c.Rank.G, c.Rank.N) && Rows(c.Rank.A, c.Rank.N));
+        }
+
+        // Keep malformed lengths and values out of the main-thread rasterizer.
+        private static bool ValidGraphs(FjGraphs x)
+        {
+            if (x == null) return true;
+            static bool Line(int[] values)
+            {
+                if (values.Length is < 1 or > 256) return false;
+                int prev = 0;
+                foreach (var v in values)
+                {
+                    if (v < prev || v > 65535) return false;
+                    prev = v;
+                }
+                return true;
+            }
+            static bool Xg(double v) => double.IsFinite(v) && v >= 0 && v <= 200;
+            if (x.Season != null && !Line(x.Season)) return false;
+            if (x.Leader != null && (x.Leader.Length != x.Season?.Length ||
+                !Line(x.Leader) || string.IsNullOrWhiteSpace(x.LeaderName))) return false;
+            if (x.Games != null && (x.Games.Count is < 1 or > 5 ||
+                x.Games.Exists(p => p == null || string.IsNullOrWhiteSpace(p.Opp) ||
+                    p.G is < 0 or > 200 || !Xg(p.Xg)))) return false;
+            if (x.Shots is < 0 or > 200 || x.Goals is < 0 or > 200 || x.Goals > x.Shots ||
+                (x.Xg.HasValue && !Xg(x.Xg.Value))) return false;
+            return x.Season != null || x.Games != null || x.Shots.HasValue;
         }
 
         internal static FjData Parse(JsonElement root, JsonSerializerOptions json)

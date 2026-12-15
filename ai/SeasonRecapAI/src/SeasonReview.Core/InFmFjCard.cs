@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace SeasonReview
 {
-    /// <summary>fjcard-fm-v1 (CONTRACT-fjcard v1): the web 득점 카드's numbers, already formatted by mod-fjcard.js goalModel().
+    /// <summary>fjcard-fm (v1 and scorer-r7 v2): the web 득점 카드's numbers, already formatted by mod-fjcard.js goalModel().
     /// The DLL only draws it (ReportPanel.InFmScorer). Absent parts are null. Parsed by InFmFjStore (GPT-74); drawn by GEMINI-68.</summary>
     internal sealed class FjCard
     {
@@ -19,7 +19,32 @@ namespace SeasonReview
         [JsonPropertyName("foot")] public FjFoot Foot { get; init; }
         [JsonPropertyName("rank")] public FjRank Rank { get; init; }
         [JsonPropertyName("h")] public int H { get; init; }
+        // v2 is still part of the same FjData envelope. Oldest first, including today.
+        [JsonPropertyName("form")] public int[] Form { get; init; }
+        [JsonPropertyName("graphs")] public FjGraphs Graphs { get; init; }
     }
+
+    internal sealed class FjGraphs
+    {
+        // Cumulative goals, aligned by fixture. The comparison is optional.
+        [JsonPropertyName("season")] public int[] Season { get; init; }
+        [JsonPropertyName("leader")] public int[] Leader { get; init; }
+        [JsonPropertyName("leaderName")] public string LeaderName { get; init; }
+        [JsonPropertyName("games")] public List<FjGame> Games { get; init; }
+        // Today's observed totals. The current feed has no individual shot positions.
+        [JsonPropertyName("shots")] public int? Shots { get; init; }
+        [JsonPropertyName("goals")] public int? Goals { get; init; }
+        [JsonPropertyName("xg")] public double? Xg { get; init; }
+    }
+
+    internal sealed class FjGame
+    {
+        [JsonPropertyName("opp")] public string Opp { get; init; }
+        // Missing is invalid, never silently converted to zero.
+        [JsonPropertyName("xg")] public double Xg { get; init; } = -1;
+        [JsonPropertyName("g")] public int G { get; init; } = -1;
+    }
+
     internal sealed class FjScore { [JsonPropertyName("home")] public string Home { get; init; } [JsonPropertyName("away")] public string Away { get; init; } [JsonPropertyName("hs")] public int Hs { get; init; } [JsonPropertyName("as")] public int As { get; init; } [JsonPropertyName("min")] public string Min { get; init; } [JsonPropertyName("side")] public string Side { get; init; } [JsonPropertyName("comp")] public string Comp { get; init; } }
     internal sealed class FjWho { [JsonPropertyName("first")] public string First { get; init; } [JsonPropertyName("last")] public string Last { get; init; } [JsonPropertyName("faceKey")] public string FaceKey { get; init; } [JsonPropertyName("pick")] public bool Pick { get; init; } }
     internal sealed class FjTag { [JsonPropertyName("t")] public string T { get; init; } [JsonPropertyName("b")] public bool B { get; init; } }
