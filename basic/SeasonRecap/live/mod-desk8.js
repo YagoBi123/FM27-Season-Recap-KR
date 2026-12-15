@@ -103,7 +103,7 @@
     + "#view-game .d98:not(.nochat):not(.mcl-pitch):not(.mcl-grid){grid-template-columns:minmax(0,.92fr) minmax(0,1.15fr) minmax(0,1.1fr);grid-template-areas:'d b c'}"
     + "}"
     + "@media(min-width:1220px) and (max-width:1499px){"
-    + "#view-game .d98:not(.nochat):not(.mcl-pitch):not(.mcl-grid){grid-template-areas:'b d c';grid-template-columns:minmax(0,1.18fr) minmax(0,.91fr) minmax(0,1.06fr)}"
+    + "#view-game .d98:not(.nochat):not(.mcl-pitch):not(.mcl-grid){grid-template-areas:'d b c';grid-template-columns:minmax(0,.91fr) minmax(0,1.18fr) minmax(0,1.06fr)}"
     + "#view-game .d98:not(.mcl-pitch):not(.mcl-grid) .dk-b{display:flex;align-items:flex-start}"
     + "}"
     + "@media(max-width:1219px){"
