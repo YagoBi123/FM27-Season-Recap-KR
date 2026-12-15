@@ -244,7 +244,8 @@ namespace SeasonReview
                     SetPushSlotDisplay(slot, noteShow); continue;
                 }
                 bool needPlay = isCap || slot.Kind == "note";
-                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer && (!InFmPushStore.WebChatOn || InFmPushStore.CapUrgentNow)));   // chat-one-v1 + GPT 65: urgent 비서 lines also show in FM (≤ 6 s) with the chat up
+                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer && (!InFmPushStore.WebChatOn || InFmPushStore.CapUrgentNow)));
+                if (isCap && !show && slot.Visible && slot.CapUrgent && !slot.CapClosing && inPlay && _capOn && !goalOrScorer && now < slot.ExpiresAt) show = true;   // cap-calm-v1 (jacob 12-15 '빰박거리고 움직이고'): a shown urgent line stays put for its 6 s, no slide out/in on chat/urgent-window flaps   // chat-one-v1 + GPT 65: urgent 비서 lines also show in FM (≤ 6 s) with the chat up
                 if (isCap)
                 {
                     if (show && !slot.CapClosing)
@@ -385,6 +386,7 @@ namespace SeasonReview
                     if (pending.Id != null && !(pending.Item.TryGetProperty("keep", out var keep) && keep.ValueKind == JsonValueKind.True))
                         _ipPending[i] = default;
                     if (_ipSlots[i] is not { Id: not null, Keep: false } slot) continue;
+                    if (slot.Kind == "caption" && slot.Visible && slot.CapUrgent && now < slot.ExpiresAt) continue;   // cap-calm-v1: a push without it does not cut a shown urgent line short
                     if (slot.Kind == "caption" && slot.Visible && pInPlay && IsCapUrgentRestyleOn() && slot.LastAlpha > 0.08f)
                         BeginCapSlideOut(now, slot);
                     else
@@ -400,7 +402,7 @@ namespace SeasonReview
         private void BindPushSlot(DateTime now, IpSlot slot, string id, JsonElement item)
         {
             var look = _igLook;
-            string prevId = slot.Id, prevSub = slot.SubCache;
+            string prevId = slot.Id, prevSub = slot.SubCache; DateTime prevExp = slot.ExpiresAt;
             slot.Id = id;
             slot.Kind = (JsonStr(item, "kind") ?? "card").ToLowerInvariant();
             bool isCap = slot.Kind == "caption";
@@ -428,6 +430,7 @@ namespace SeasonReview
                     slot.ExpiresAt = now.AddSeconds(Math.Max(0.1, ttl));
                 }
 
+                if (!isUrgent && restyleOn && slot.CapUrgent && slot.Visible && prevSub == sub && now < prevExp) isUrgent = true;   // cap-calm-v1: same line keeps its urgent look (no restyle flicker)
                 string uKey = JsonStr(item, "urgentKey") ?? "";
                 bool isNewLine = prevId != id || prevSub != sub || (uKey.Length > 0 && uKey != slot.CapUrgentKeyCache) || slot.CapUrgent != isUrgent;
                 slot.CapUrgent = isUrgent;
