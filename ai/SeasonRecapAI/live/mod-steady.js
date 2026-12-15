@@ -70,7 +70,22 @@
     } catch (e) { }
   }
 
-  var T = setInterval(function () { if (!live()) return; start(); htKick(); }, 2000);
+  // ft-rep-v1 (jacob 12-14 KST "경기끝나면 … 조합해서"): the 📊 경기 끝 리포트 opens once when a match we saw live ends
+  var SEEN = {}, FTK = {};
+  function ftKick() {
+    try {
+      var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
+      var id = [m.date || '', m.home || '', m.away || ''].join('|');
+      if (m.live && !m.done && !/full\s*-?\s*time/i.test(String(m.period || ''))) { SEEN[id] = 1; delete FTK[id]; return; }   /* Fable ft #1: back in play after a false end */
+      if (!SEEN[id] || FTK[id]) return;
+      if (!(m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || '')))) return;
+      if (localStorage.getItem('yagobi.pop.ftpop') === 'off') { FTK[id] = 1; return; }
+      var HT = Y.mods.halftime;
+      if (!HT) { if (!HL && Y.loadMod) { HL = 1; if (Y.mods.subs) Y.loadMod('halftime'); else Y.loadMod('subs', function () { Y.loadMod('halftime'); }); } return; }
+      FTK[id] = 1; if (HT.ftOpen) HT.ftOpen();
+    } catch (e) { }
+  }
+  var T = setInterval(function () { ftKick(); if (!live()) return; start(); htKick(); }, 2000);
   start();
   Y.mods.steady = { stop: function () { clearInterval(T); if (PO) { try { PO.disconnect(); } catch (e) { } PO = null; } } };
 })();

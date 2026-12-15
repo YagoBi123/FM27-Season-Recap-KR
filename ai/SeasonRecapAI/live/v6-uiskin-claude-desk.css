@@ -1145,6 +1145,8 @@ html[data-uiskin="claude-desk"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-l
 html[data-uiskin="claude-desk"] .sc-aipop{border-radius:15px}
 html[data-uiskin="claude-desk"] .prs-back{border-radius:15px}
 html[data-uiskin="claude-desk"] .prs-back button{border-radius:10.5px}
+html[data-uiskin="claude-desk"] .sc-ansbar{border-radius:9px}
+html[data-uiskin="claude-desk"] .tl-ver{border-radius:9px}
 html[data-uiskin="claude-desk"] body.v6 .kpi{border-radius:6px}
 html[data-uiskin="claude-desk"] body.v6 .badge{border-radius:6px}
 html[data-uiskin="claude-desk"] body.v6 .ch-pick{border-radius:9px}

@@ -55,7 +55,7 @@
   function build(d, M) {
     css();
     var st = load(d), now = snap(d, M), today = now.dt;
-    if (!st.cur) { st.cur = now; save(d, st); return '<div class="card scg-card"><h3>🔄 후보 변화 알림<small>처음이에요</small></h3><p class="scg-note">지금 영입 보드 · FM 영입 명단에 있는 후보 ' + Object.keys(now.p).length + '명을 기억해 뒀어요. 다음 경기 날부터 그 사이 몸값 · 부상 · 계약 · 평점이 바뀐 후보만 여기에 모아 보여 드려요.</p></div>'; }
+    if (!st.cur) { st.cur = now; save(d, st); return '<div class="card scg-card scg-first"><h3>🔄 후보 변화<small>' + Object.keys(now.p).length + '명 기록 시작 · 게임 날짜가 바뀌면 비교해요</small></h3></div>'; }   // chg-slim-v1 (swp T8)
     // sc-chg-v1b (Fable FIX-2): the base stays up to a week, so a change is seen for some days and '3경기 더' rating moves can show
     if (st.cur.dt !== today) { var age = days(st.prev && st.prev.dt, today); if (!st.prev || age == null || age >= 7 || age < 0) st.prev = st.cur; st.cur = now; save(d, st); savedAt = Date.now(); }
     else if (Date.now() - savedAt > 60000) { st.cur = now; save(d, st); savedAt = Date.now(); }   // same day: keep the base, refresh today (at most once a minute)

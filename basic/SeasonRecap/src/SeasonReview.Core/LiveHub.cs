@@ -81,9 +81,10 @@ namespace SeasonReview
                     bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
                     string viz = null;
                     try { viz = VizFm.Json; } catch (Exception) { }
+                    string vht = null; try { if (match && VizFm.IsBreak(LiveMatch.PeriodNow)) vht = VizFm.HtJson; } catch (Exception) { }   // only during a break (the page keeps it as state.vizHt) · rep-viz-v2 (PC 228b: the HT/FT reads ran, but the page reads ?m=1 in a match, which had no vizHt)
                     string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
                     return "{\"version\":" + _version.ToString(CultureInfo.InvariantCulture) + ",\"fv\":" + _fullVersion.ToString(CultureInfo.InvariantCulture)
-                        + ",\"liveMatch\":" + (match ? _matchJson : "null") + ",\"vizFm\":" + (viz ?? "null") + ",\"fmDay\":" + (fmDay != null ? "\"" + fmDay + "\"" : "null") + "}";
+                        + ",\"liveMatch\":" + (match ? _matchJson : "null") + ",\"vizFm\":" + (viz ?? "null") + ",\"vizHt\":" + (vht ?? "null") + ",\"fmDay\":" + (fmDay != null ? "\"" + fmDay + "\"" : "null") + "}";
                 }
             }
         }
