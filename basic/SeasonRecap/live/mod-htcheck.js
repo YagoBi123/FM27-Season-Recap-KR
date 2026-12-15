@@ -160,6 +160,7 @@
     if (half === 'ht') rxSnap(d, m, mineHome, c);   // htrx-v1
     if (!c || c.none || !(half === 'ht' || (half === '2h' && mn <= 55))) return '';
     if (half === 'ht' && SH.id === id) return '';   // ht-sheet-v1: the sheet at the top says it all at half-time
+    if (half === 'ht' && repOn()) return '';   // one-ht-pop-v1: the 📊 하프타임 리포트 popup is the one half-time view
     var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
     var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 기록상 많이 쓴 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요' + (c.sig ? ' <button type="button" class="htc-off" data-htcon="' + esc(c.sig) + '" title="FM에서 지금 연구실 전술(' + esc(sk[1]) + ')을 쓰고 있으면 눌러요">지금 연구실 전술 써요</button>' : '')) + '</p>' : '';
     var rows = c.R.map(function (r) { var tot = r.a + r.b, pu = tot > 0 ? r.a / tot * 100 : 50; return '<div class="htc-r"><b class="' + (r.a > r.b ? 'up' : '') + '">' + n1(r.a, r.f) + '</b><em>' + r.n + '</em><span><i style="width:' + pu.toFixed(0) + '%"></i></span><b class="' + (r.b > r.a ? 'up' : '') + '">' + n1(r.b, r.f) + '</b></div>'; }).join('');
@@ -420,6 +421,31 @@
     var b = e.target && e.target.closest && e.target.closest('[data-htcoff]'); if (!b) return;
     try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); Y.saveJson(onKey(d), ''); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
   });
-  Y.mods.htcheck = { slot: slot, build: build, sheet: sheet, _subPick: subPick };
+  // one-ht-pop-v1 (jacob 12-14 22:03 KST "하프타임 팝업하나 경기후 팝업하나"): with the 📊 하프타임 리포트 on (default), the sheet no longer
+  // takes over the match screen (app.js skips sheet()); its two lines the report lacks come from brief(): the first tactic tip and
+  // what the score as it stands does to the table. Read only, built from the same once-per-match cache.
+  function repOn() { try { return localStorage.getItem('yagobi.pop.htpop') !== 'off' && localStorage.getItem('yagobi.ht.auto') !== 'off'; } catch (e) { return true; } }
+  function brief(d, m, mh) {
+    var out = { tip: null, stake: '' };
+    try {
+      var id = mid(m), c = C[id], sc = (+m.hs || 0) + ':' + (+m['as'] || 0), ht = false; try { ht = Y.mcHalf(m) === 'ht'; } catch (e) { }
+      if (ht && (!c || c.sc !== sc || c.offN !== offN)) { c = C[id] = build(d, m, mh) || { none: 1 }; c.sc = sc; c.offN = offN; }   // Fable ft #7: snap only at half-time
+      if (ht && c) rxSnap(d, m, mh, c);
+      if (c && !c.none && c.tips && c.tips[0] && c.tips[0].c !== 'ok') out.tip = { h: String(c.tips[0].h || ''), fm: c.tips[0].fm && c.tips[0].fm !== '-' ? String(c.tips[0].fm) : '' };
+    } catch (e) { }
+    if (Y.ftPlace) return out;   // the report draws 걸린 것 itself from Y.ftPlace (league games only, Fable ft #2)
+    try {
+      var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, T = (d && d.table) || [], cn = function (x) { return Y.cleanName ? Y.cleanName(x) : String(x || ''); }, opp = cn(mh ? m.away : m.home);
+      var me = T.filter(function (r) { return r && r.mine; })[0], orow = T.filter(function (r) { return r && cn(r.team) === opp; })[0];
+      if (me && orow && T.length >= 6) {
+        var pts = function (a, b) { return a > b ? 3 : a === b ? 1 : 0; }, mp = (+me.points || 0) + pts(us, ts), op = (+orow.points || 0) + pts(ts, us), n = 1;
+        T.forEach(function (r) { if (!r || r === me) return; var rp = r === orow ? op : (+r.points || 0); if (rp > mp || (rp === mp && (+r.pos || 99) < (+me.pos || 0))) n++; });
+        var p0 = +me.pos || n, dv = p0 - n, pre0 = T.every(function (r) { return !r || (!(+r.played) && !(+r.gf) && !(+r.ga)); });
+        out.stake = '이대로 끝나면 <b>승점 +' + pts(us, ts) + ' · ' + n + '위</b>' + (pre0 || !dv ? '' : dv > 0 ? ' ▲' + dv : ' ▼' + (-dv));
+      }
+    } catch (e) { out.stake = ''; }
+    return out;
+  }
+  Y.mods.htcheck = { slot: slot, build: build, sheet: sheet, brief: brief, repOn: repOn, _subPick: subPick };
   try { Y.liveSlot('htc', slot, 'flow'); } catch (e) { }
 })();

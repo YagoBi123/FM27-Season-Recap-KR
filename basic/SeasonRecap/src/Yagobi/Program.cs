@@ -98,9 +98,13 @@ namespace Yagobi
                         //   so the line says how long the probe took and whether the window answered during it; now and lag are read again after it.
                         if (lag > 1 && !probed && (now - lastProbe).TotalSeconds > (lag > 2.5 ? 10 : 30))
                         {
-                            probed = true; lastProbe = now; long beat0 = Interlocked.Read(ref beat); string msg0 = LastMessage.Describe(); var pw = Stopwatch.StartNew();
+                            probed = true; lastProbe = now; long beat0 = Interlocked.Read(ref beat); string msg0 = LastMessage.Describe();
+                            // stall-diag-v2 (12-15): what the window's thread is running, read BEFORE the probe (its pings can wake a waiting thread).
+                            //   The 12-15 log had 289 hitches in 10 min sitting in a timer (0x0113) with nothing to name which one.
+                            string at0 = StallLab.Has("nostack") ? "" : UiStackSafe(ui);
+                            var pw = Stopwatch.StartNew();
                             string pr = StallDiag.Probe(BrowserPid, form.Handle); pw.Stop();
-                            YLog.Write("[끊김] 응답 없이 " + (lag - 0.5).ToString("0.0", CultureInfo.InvariantCulture) + "초 이상 · " + pr + " · 확인 전 " + msg0 + " · 확인 후 " + LastMessage.Describe() + " · 확인에 " + pw.ElapsedMilliseconds + "ms" + (Interlocked.Read(ref beat) != beat0 ? " · 확인하는 사이 창이 돌아옴" : ""));
+                            YLog.Write("[끊김] 응답 없이 " + (lag - 0.5).ToString("0.0", CultureInfo.InvariantCulture) + "초 이상 · " + pr + " · 확인 전 " + msg0 + " · 확인 후 " + LastMessage.Describe() + " · 확인에 " + pw.ElapsedMilliseconds + "ms" + (Interlocked.Read(ref beat) != beat0 ? " · 확인하는 사이 창이 돌아옴" : "") + (at0.Length > 0 ? " · 자리 " + at0 : ""));
                             now = DateTime.UtcNow; lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         }
                         else if (lag < 0.6) probed = false;
@@ -147,6 +151,24 @@ namespace Yagobi
 
         // v5.19.2: Yagobi's window froze for 17-90 s while FM was busy (saving, a day of continue). The stack of the window's
         // thread at that moment shows which call waits on FM, so the next stall names its cause in the log.
+        // stall-diag-v2: UiStack for a thread that may be BUSY (not parked in a wait). Suspending a running thread and walking it can,
+        // rarely, block on a lock that thread holds, and then the window would stay suspended. So the walk runs on a helper thread;
+        // if it is not back in 300 ms the window's thread is resumed from here and the line says so.
+        private static string UiStackSafe(Thread ui)
+        {
+            try
+            {
+                string res = null; var th = new Thread(() => { res = UiStack(ui); }) { IsBackground = true, Name = "ui-stack" };
+                th.Start();
+                if (th.Join(300)) return res ?? "?";
+#pragma warning disable 618
+                try { ui.Resume(); } catch (Exception) { }
+#pragma warning restore 618
+                return "?못 읽음(300ms)";
+            }
+            catch (Exception e) { return "?" + e.GetType().Name; }
+        }
+
         private static string UiStack(Thread ui)
         {
             try
@@ -154,7 +176,8 @@ namespace Yagobi
 #pragma warning disable 618
                 StackTrace st;
                 ui.Suspend();
-                try { st = new StackTrace(ui, false); } finally { ui.Resume(); }
+                // stall-diag-v2: a thread busy in managed code is only suspended once it reaches a safe point; walking it before that throws
+                try { for (int i = 0; i < 100 && (ui.ThreadState & System.Threading.ThreadState.Suspended) == 0; i++) Thread.Sleep(1); st = new StackTrace(ui, false); } finally { ui.Resume(); }
 #pragma warning restore 618
                 var sb = new System.Text.StringBuilder();
                 int n = 0;
@@ -162,8 +185,12 @@ namespace Yagobi
                 {
                     var m = f.GetMethod(); if (m == null) continue;
                     if (sb.Length > 0) sb.Append(" < ");
-                    sb.Append(m.DeclaringType != null ? m.DeclaringType.Name + "." : "").Append(m.Name);
-                    if (++n >= 14) break;
+                    // stall-diag-v2: full type name (a lambda is 'Yagobi.MainForm+<>c.<.ctor>b__1_2', the owner was lost before), the IL offset in
+                    // our own code (finds the spot without symbols), and up to 40 frames, ending at the message loop
+                    string tn = m.DeclaringType != null ? (m.DeclaringType.FullName ?? m.DeclaringType.Name) : "";
+                    sb.Append(tn.StartsWith("System.Windows.Forms.", StringComparison.Ordinal) ? tn.Substring(21) : tn).Append(tn.Length > 0 ? "." : "").Append(m.Name);
+                    if (tn.StartsWith("Yagobi", StringComparison.Ordinal)) sb.Append("+").Append(f.GetILOffset());
+                    if (++n >= 40 || tn == "System.Windows.Forms.Application") break;
                 }
                 return sb.ToString();
             }
@@ -745,7 +772,7 @@ namespace Yagobi
                 if (fg != IntPtr.Zero && fg != Handle && !IsFm(fg)) blocker = fg;
                 try
                 {
-                    if (i >= 1) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up
+                    if (i >= 1 && !IsFm(target) && !IsFm(fg)) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up · alt-tap-fm-v1: never when FM is the target or in front (a synthetic Alt reaching FM can open its quit dialog mid-match)
                     if (i >= 2 && fg != IntPtr.Zero)
                     {
                         uint ft = GetWindowThreadProcessId(fg, out _), me = GetCurrentThreadId();
