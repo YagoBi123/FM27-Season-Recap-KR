@@ -69,8 +69,7 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { } // A bad extension must never discard the surrounding fj envelope.
-            try { LiveHub.Trace?.Invoke($"[fjfeed] card dropped ({reason})"); }
-            catch (Exception) { } // Trace is optional on the HTTP thread.
+            InFmFjStore.QueueTrace($"[fjfeed] card dropped ({reason})");
         }
 
         private static bool Valid(FjCard c)
@@ -165,9 +164,12 @@ namespace SeasonReview
             if (x.Games != null && (x.Games.Count is < 1 or > 5 ||
                 x.Games.Exists(p => p == null || string.IsNullOrWhiteSpace(p.Opp) ||
                     p.G is < 0 or > 200 || !Xg(p.Xg)))) return false;
+            if (x.Ratings != null && (x.Ratings.Length > 5 ||
+                Array.Exists(x.Ratings, r => !double.IsFinite(r) || r <= 0 || r > 10))) return false;
             if (x.Shots is < 0 or > 200 || x.Goals is < 0 or > 200 || x.Goals > x.Shots ||
+                x.OnTarget is < 0 or > 200 || x.OnTarget > x.Shots || x.Touches is < 0 or > 999 ||
                 (x.Xg.HasValue && !Xg(x.Xg.Value))) return false;
-            return x.Season != null || x.Games != null || x.Shots.HasValue;
+            return x.Season != null || x.Games != null || x.HasRatings || x.HasFacts;
         }
 
         internal static FjData Parse(JsonElement root, JsonSerializerOptions json)
@@ -267,17 +269,29 @@ namespace SeasonReview
             lock (Gate) _goalFixture = fixture;
         }
 
+        // HTTP producers enqueue plain text only. Drain once per main-thread configuration tick.
+        private static readonly Queue<string> PendingTrace = new(8);
+        internal static void QueueTrace(string line)
+        {
+            lock (Gate) if (PendingTrace.Count < 8) PendingTrace.Enqueue(line);
+        }
+
         // Called from SetState on the main thread. Keep the HTTP path independent of match/UI APIs.
         internal static void Configure(bool enabled, string fixture)
         {
+            string[] lines = null;
             lock (Gate)
             {
+                if (PendingTrace.Count != 0) { lines = PendingTrace.ToArray(); PendingTrace.Clear(); }
                 if (!enabled && _goalFixture != null) { enabled = true; fixture = _goalFixture; }
                 _enabled = enabled;
                 _fixture = fixture;
                 if (!enabled || (fixture != null && Recent.Count > 0 && Recent[0].Data.Mid != fixture)) Recent.Clear();
                 else Expire(DateTime.UtcNow);
             }
+            if (lines != null)
+                foreach (var line in lines)
+                    try { LiveHub.Trace?.Invoke(line); } catch (Exception) { } // Optional diagnostics, outside the lock.
         }
 
         private static void Expire(DateTime now)
@@ -314,16 +328,20 @@ namespace SeasonReview
             if (old == null || next.V != old.V) return old == null || next.V > old.V;
             var a = old.Graphs;
             var b = next.Graphs;
-            if (a?.HasHistory != true)
-                return b?.HasHistory == true || (old.Polish?.Fact == null && next.Polish?.Fact != null);
-            if (b?.HasHistory != true) return false;
+            if (a == null || (!a.HasHistory && !a.HasFacts))
+                return b?.HasHistory == true || b?.HasFacts == true ||
+                    (old.Polish?.Fact == null && next.Polish?.Fact != null);
+            if (b == null) return false;
             int ds = (b.Season?.Length ?? 0) - (a.Season?.Length ?? 0);
             int dg = (b.Games?.Count ?? 0) - (a.Games?.Count ?? 0);
-            if (ds < 0 || dg < 0 || (!a.Partial && b.Partial && a.Season != null)) return false;
-            if (ds > 0 || dg > 0 || (a.Partial && !b.Partial)) return true;
-            // Equal-length updates must not oscillate between incompatible subsets.
-            if ((a.Leader != null && b.Leader == null) || (a.Shots != null && b.Shots == null)) return false;
-            return (a.Leader == null && b.Leader != null) || (a.Shots == null && b.Shots != null);
+            int dr = (b.HasRatings ? b.Ratings.Length : 0) - (a.HasRatings ? a.Ratings.Length : 0);
+            if (ds < 0 || dg < 0 || dr < 0 || (!a.Partial && b.Partial && a.Season != null)) return false;
+            if (ds > 0 || dg > 0 || dr > 0 || (a.Partial && !b.Partial)) return true;
+            // A fact can arrive without xG history. Never trade one observed chip for another.
+            static int Mask(FjGraphs g) => (g.Leader != null ? 1 : 0) | (g.Shots.HasValue ? 2 : 0) |
+                (g.Xg.HasValue ? 4 : 0) | (g.OnTarget.HasValue ? 8 : 0) | (g.Touches.HasValue ? 16 : 0);
+            int was = Mask(a), now = Mask(b);
+            return was != now && (now & was) == was;
         }
 
         // Return true even for an invalid fj envelope so it never replaces an unrelated notification.
@@ -367,8 +385,7 @@ namespace SeasonReview
                 Recent.Add((now, d));
             }
             static string N(int? n) => n?.ToString() ?? "-";
-            try { LiveHub.Trace?.Invoke($"[fjfeed] got {d.Who} {d.T}′ lg {N(d.Lg?.N)}/{N(d.Lg?.Rk)} sea {N(d.Sea?.G)}"); }
-            catch (Exception) { } // a logging failure must not change the HTTP response
+            QueueTrace($"[fjfeed] got {d.Who} {d.T}′ lg {N(d.Lg?.N)}/{N(d.Lg?.Rk)} sea {N(d.Sea?.G)}");
             return true;
         }
 
