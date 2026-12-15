@@ -500,7 +500,7 @@ namespace SeasonReview
 
             string incident = current ? NativeScorerName(info.Value.Scorer) : null;
             string who = incident ?? NativeScorerName(delta) ?? _scorerWaitWho ?? _scorerWaitFj?.Who?.Trim() ??
-                ScorerFromCard(c.Scorers, _scorerCounts);
+                ScorerFromCard(c.Scorers, _scorerCounts) ?? NativeScorerName(ComScorerNear(_scorerGoalAt));   // com-name-v1: FM commentary as the last source
             if (ScorerNamed(who))
             {
                 if (_scorerWaitWho == null || !SameScorer(_scorerWaitWho, who)) _scorerNameAt = now;
