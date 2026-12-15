@@ -358,7 +358,7 @@ namespace SeasonReview
                             var rr = Math.Round(v, 1);
                             if (man.rating != rr) { man.rating = rr; n++; }
                         }
-                        else if (man.rating.HasValue) { man.rating = null; n++; }
+                        else if (rt is double z && z == 0 && man.rating.HasValue) { man.rating = null; n++; }   // Fable c36 FIX-3: only an answered 0 clears
                     }
                 }
                 var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
@@ -373,8 +373,10 @@ namespace SeasonReview
                                 if (m.name == null || by.Count == 0) continue;
                                 // No condition query on most ticks. A sampled list with a missing
                                 // or ambiguous row, however, must not keep an old low warning.
-                                by.TryGetValue(m.name, out var q);
-                                var c = q == null ? null : CondOf(q, "Player.Condition", "Player.Condition");
+                                // Fable c36 FIX-2: not found / namesake / no value = keep the last value (the full read does the same).
+                                if (!by.TryGetValue(m.name, out var q) || q == null) continue;
+                                var c = CondOf(q, "Player.Condition", "Player.Condition");
+                                if (c == null) continue;
                                 if (c.HasValue)
                                 {
                                     m.ConditionSeen = readAt;
@@ -545,7 +547,7 @@ namespace SeasonReview
             if (n == null) return null;
             double v = n.Value;
             if (v > 100 && v <= 10000) v /= 100;
-            return v >= 0 && v <= 100 ? (int?)Math.Round(v) : null;
+            return v >= 1 && v <= 100 ? (int?)Math.Round(v) : null;   // Fable c36 FIX-1: 0 = no answer (keeps CondOf ?? fallbacks)
         }
 
         private static Dictionary<string, double> ExtrasOf(GameRecord p)
