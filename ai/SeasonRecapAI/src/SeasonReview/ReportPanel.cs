@@ -788,15 +788,16 @@ namespace SeasonReview
             bool fontScanned = false;
             if (_hitchPreparedDocs == null)
             {
-                _font = default; _haveFont = false; _hangulPanel = null;
+                // Fable R-1: keep the old font while suspended (live pieces may build labels);
+                // FindGameFontSteps writes the fields only after its last yield.
                 IEnumerator<int> scan = null;
-                try { scan = FindGameFontSteps(documents).GetEnumerator(); } catch (Exception) { }
+                try { scan = FindGameFontSteps(documents).GetEnumerator(); } catch (Exception) { _font = default; _haveFont = false; _hangulPanel = null; }
                 long sliceAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 long slice = System.Diagnostics.Stopwatch.Frequency / 500;
                 while (scan != null)
                 {
                     bool more;
-                    try { more = scan.MoveNext(); } catch (Exception) { more = false; }
+                    try { more = scan.MoveNext(); } catch (Exception) { more = false; _font = default; _haveFont = false; _hangulPanel = null; }
                     if (!more) break;
                     if (System.Diagnostics.Stopwatch.GetTimestamp() - sliceAt > slice)
                     {
