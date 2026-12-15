@@ -789,6 +789,14 @@ body.mini .layout { display: block; }
 .og em { font-style: normal; font-weight: 800; font-size: 11.5px; } .og.muted { color: var(--muted); }
 .up { color: var(--c7fe0ad, var(--uic5_17_1, #7fe0ad)); } .dn { color: var(--cff9c8e, var(--uic1_16_1, #ff9c8e)); }
 .matchres .cb-card.mrcard { --tc: var(--draw); width: min(520px, 92vw); }
+/* ft-2col-v1 (jacob 12-16): two columns once the right side has something (share card, YagoBet, 후원); one column below 980 px */
+.mrcard .mr-2c { display: block; }
+.mrcard .mr-r:empty { display: none; }
+@media (min-width: 980px) {
+  .matchres .cb-card.mrcard:has(.mr-r > :not([hidden])) { width: min(1120px, 96vw); }
+  .mrcard .mr-2c:has(.mr-r > :not([hidden])) { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .mrcard .mr-2c .mr-r { position: sticky; top: 0; }
+}
 .matchres .cb-card.mrcard.res-W { --tc: var(--win); } .matchres .cb-card.mrcard.res-L { --tc: var(--loss); }
 .mr-score { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 18px 0 10px; }
 .mr-team { display: grid; justify-items: center; gap: 6px; } .mr-team img { width: 56px; height: 56px; object-fit: contain; }

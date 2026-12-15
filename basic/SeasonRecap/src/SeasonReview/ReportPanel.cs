@@ -105,19 +105,103 @@ namespace SeasonReview
         // ── Keys ───────────────────────────────────────────────────────────
 
         /// <summary>Call once per frame.</summary>
+        // Separate active-frame cost from the minute line, which sums document work across many turns.
+        private long _kickSampleUntil, _kickSamplePeak;
+        private int _kickSamples, _kickOver;
+        private bool _kickGoalUp;
+        private string _kickSampleKind;
+
+        private void NoteKickFrame(long start, bool entered)
+        {
+            if (start == 0 || !_hitchLab) return;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            long freq = System.Diagnostics.Stopwatch.Frequency;
+            bool goal = IsInFmGoalShowing || IsInFmScorerShowing;
+            bool rising = goal && !_kickGoalUp;
+            _kickGoalUp = goal;
+            if (_kickSampleUntil != 0 && (now >= _kickSampleUntil || entered || rising || !_kickBound))
+            {
+                try { Plugin.L.LogInfo(FormattableString.Invariant(
+                    $"[infm-build] {_kickSampleKind} overlay peak {_kickSamplePeak * 1000d / freq:0.000} ms frames {_kickSamples} over8 {_kickOver}")); }
+                catch (Exception) { }
+                _kickSampleUntil = 0;
+            }
+            if (entered || rising)
+            {
+                _kickSampleKind = rising ? "goal" : "KO";
+                _kickSampleUntil = now + 5 * freq;
+                _kickSamplePeak = _kickSamples = _kickOver = 0;
+            }
+            if (_kickSampleUntil == 0) return;
+            long ticks = now - start;
+            _kickSamplePeak = Math.Max(_kickSamplePeak, ticks);
+            _kickSamples++;
+            if (ticks * 1000d / freq > 8d)
+            {
+                _kickOver++;
+                LogHitch("infm", _kickSampleKind, ticks * 1000d / freq);
+            }
+        }
+
         public void Tick()
         {
+            if (InFmPerf.Enabled && !_disabled) BeginPerfFrame();
+            if ((_sqOn && _sqPlan?.Closed != true) || _sq != null)
+            {
+                if (InFmPerf.Enabled) MeasureSubQ();
+                else TickSubQ();
+            }
             if (_disabled)
             {
+                StopKickWindow();
                 // A switched-off panel still takes its achievement notice away.
                 if (_toastObject != null) HideToast();
+                if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
+                if (_igObject != null) HideInFmGoal("panel off");
+                if (_barObject != null) HideInFmBar("panel off");
+                if (_infoObject != null) HideInFmInfo("panel off");
+                if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
+                if (_subH != null) ResetSub();
+                if (_ppObject != null) HideInFmPp("panel off");
+                if (_ipObject != null || _ipWanted != 0 || _ipPendingAny) HideInFmPush("panel off");
+                if (_htObject != null) HideInFmHt("panel off");
+                if (_ftObject != null) HideInFmFt("panel off");
+                if (_moObject != null) HideInFmMonth("panel off");
+                if (_ogKey != null) ResetOther();
+                if (_flowOn) CloseFlow();
+                if (_luObject != null) HideInFmLineup("panel off");
+                if (_pkObject != null) HideInFmPk("panel off");
+                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
+                try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
+                InFmFtWanted = false;
                 return;
             }
             // v5.16.4: switched off from Yagobi while the game runs: no key, no pop-ups, and an open panel closes.
             if (!Plugin.PanelEnabled.Value)
             {
+                StopKickWindow();
                 if (_open) Guarded("off", () => Close());
                 if (_toastObject != null) HideToast();
+                if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
+                if (_igObject != null) HideInFmGoal("panel off");
+                if (_barObject != null) HideInFmBar("panel off");
+                if (_infoObject != null) HideInFmInfo("panel off");
+                if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
+                if (_subH != null) ResetSub();
+                if (_ppObject != null) HideInFmPp("panel off");
+                if (_ipObject != null || _ipWanted != 0 || _ipPendingAny) HideInFmPush("panel off");
+                if (_htObject != null) HideInFmHt("panel off");
+                if (_ftObject != null) HideInFmFt("panel off");
+                if (_moObject != null) HideInFmMonth("panel off");
+                if (_ogKey != null) ResetOther();
+                if (_flowOn) CloseFlow();
+                if (_luObject != null) HideInFmLineup("panel off");
+                if (_pkObject != null) HideInFmPk("panel off");
+                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
+                try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
+                InFmFtWanted = false;
                 return;
             }
             try
@@ -126,6 +210,48 @@ namespace SeasonReview
                 FitPitch();
                 TickArtwork();
                 TickToast();
+                long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
+                bool wasPlaying = _kickPlayed, wasAside = _ifAside;
+                if (InFmStepAside() || wasAside)
+                {
+                    // Hide immediately. On close, let FM finish its own layout first.
+                    _inFmBudget.Hold();
+                    StopKickWindow();
+                }
+                else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
+                {
+                TickInFm();   // infm-v1 (lab, default off)
+                TickKickBuild(DateTime.UtcNow);
+                // Only observe scores / advance clocks on entry. Defer the first
+                // sample, bind, texture upload and any cold queue work until later.
+                if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
+                TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
+                if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
+                else TickInFmBar();    // infm-bar-v1 (lab, default off)
+                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
+                else TickInFmCoin();
+                TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
+                TickInFmInfo();   // infm-info-v1 (lab, default off)
+                TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                TickInFmPp();     // infm-pp-v1 (lab, default off)
+                TickInFmSub();
+                if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
+                    MeasurePush();
+                else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
+                TickInFmOther();
+                TickInFmLineup(); // infm-lineup-v1 (lab, Gemini, default off)
+                TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
+                // The FT tree is timed by the queue. Its later in-place pane rebuilds run in this tick.
+                using (_hitchLab && _ftObject != null ? TimeHitch("ft", "TickInFmFt") : default)
+                    TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
+                if (_flowOn) TickInFmFlow();
+                TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
+                if (_asideRestoring) RestoreAsideRoot();
+                }
+                if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
+                TickBuildQueue(); // buildspike-v1 (GPT 61)
+                NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
@@ -426,6 +552,8 @@ namespace SeasonReview
             _open = false;
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
             try { _controller.CancelPanelRead(); } catch (Exception) { }
+            ResetSub();
+            try { HideInFmBar("panel disabled"); HideInFmCoin("panel disabled"); HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
             Teardown();
         }
 
@@ -435,32 +563,84 @@ namespace SeasonReview
         /// A full-screen overlay document of our own, themed like the game, with a root that
         /// lets the pointer through. Used by the panel and by the achievement notice.
         /// </summary>
-        private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
+        // aside-keep-v1 (PC kit-00100b28: each FM dialog destroyed pp/push/coin/ft and rebuilt them after, 40–70 ms hitches):
+        // while FM's tactics screen or a dialog is up those pieces are only hidden (display none) and shown again after.
+        private readonly Dictionary<IntPtr, (GameObject Host, VisualElement Root)> _docRoots = new();
+        private (string Font, string Language) _resolvedFontKey;
+        private static (string, string) PanelFontKey => (Plugin.PanelFont?.Value, Plugin.Language?.Value);
+        private List<UIDocument> _hitchProbeDocs, _hitchPreparedDocs;
+        private IEnumerator<int> _hitchProbe;
+        private (string, string) _hitchProbeKey;
+
+        private static List<UIDocument> ActiveGameDocuments()
         {
-            var gameSettings = Resources.FindObjectsOfTypeAll(Il2CppType.Of<PanelSettings>())
-                .Select(o => o.TryCast<PanelSettings>())
-                .Where(p => p != null && !p.name.StartsWith(OwnName, StringComparison.Ordinal)).ToList();
             var documents = new List<UIDocument>();
             Try(() => documents.AddRange(UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>())
                 .Select(o => o.TryCast<UIDocument>())
                 .Where(doc => doc != null && doc.isActiveAndEnabled && !doc.gameObject.name.StartsWith(OwnName, StringComparison.Ordinal))));
-            PanelSettings activeTheme = null;
-            foreach (var gameDocument in documents)
-            {
-                if (Try(() => activeTheme = gameDocument.panelSettings) && HasTheme(activeTheme)) break;
-                activeTheme = null;
-            }
-            var themeSource = gameSettings.FirstOrDefault(p => p.name == DefaultThemePanel && HasTheme(p))
-                              ?? activeTheme ?? gameSettings.FirstOrDefault(HasTheme);
-            float highestOrder = gameSettings.Count > 0 ? gameSettings.Max(p => p.sortingOrder) : 0f;
+            return documents;
+        }
 
-            // A skin change can replace the font assets between openings.
-            _font = default;
-            _haveFont = false;
-            _hangulPanel = null;
-            bool themeFont = string.Equals(Plugin.PanelFont?.Value?.Trim(), "theme", StringComparison.OrdinalIgnoreCase);
-            if (!Try(() => FindGameFont(documents)))
+        private void CancelFontProbe()
+        {
+            _hitchProbe?.Dispose();
+            _hitchProbe = null;
+            _hitchProbeDocs = _hitchPreparedDocs = null;
+        }
+
+        // All three hidden builders share this breadth-first walk. No Unity work leaves the main thread.
+        // Only publish a result at the end, immediately before CreateDocument consumes it.
+        private bool PrepareInFmDocument(string piece)
+        {
+            if (!InFmOwnPanels && _sharedInFmSettings != null && _resolvedFontKey == PanelFontKey
+                && Mathf.Abs(_sharedInFmTk - InFmTextK()) < 0.001f)
+            {
+                if (_hitchProbe != null) CancelFontProbe();
+                return true;
+            }
+            using var timer = TimeHitch(piece, "FindGameFont");
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_hitchProbe != null && _hitchProbeKey != PanelFontKey) CancelFontProbe();
+            if (_hitchProbe == null)
+            {
+                _hitchProbeDocs = ActiveGameDocuments();
+                _hitchProbeKey = PanelFontKey;
+                _hitchProbe = FindGameFontSteps(_hitchProbeDocs).GetEnumerator();
+            }
+            try
+            {
+                if (!InFmTimeLeft()) return false;
+                while (_hitchProbe.MoveNext())
+                    if (!InFmTimeLeft() || System.Diagnostics.Stopwatch.GetTimestamp() - start >= System.Diagnostics.Stopwatch.Frequency / 500)
+                        return false;
+            }
+            catch (Exception)
+            {
+                // A live UI tree can vanish between turns. Keep the same theme fallback as a failed synchronous probe.
+                _font = default; _haveFont = false; _hangulPanel = null;
                 Plugin.L.LogDebug("Panel: game font discovery unavailable.");
+            }
+            _hitchProbe.Dispose();
+            _hitchProbe = null;
+            _hitchPreparedDocs = _hitchProbeDocs;
+            _hitchProbeDocs = null;
+            return true;
+        }
+
+        private void ResolvePanelFont(List<UIDocument> documents, bool scanned = false)
+        {
+            if (_hitchPreparedDocs == null && !scanned)
+            {
+                // A skin change can replace the font assets between openings.
+                _font = default;
+                _haveFont = false;
+                _hangulPanel = null;
+                if (!Try(() => { foreach (var step in FindGameFontSteps(documents)) { } }))
+                    Plugin.L.LogDebug("Panel: game font discovery unavailable.");
+            }
+            _hitchPreparedDocs = null;
+            _resolvedFontKey = PanelFontKey;
+            bool themeFont = string.Equals(Plugin.PanelFont?.Value?.Trim(), "theme", StringComparison.OrdinalIgnoreCase);
             if (themeFont)
             {
                 _font = default;
@@ -471,15 +651,161 @@ namespace SeasonReview
                 if (TrySystemFont(out var system)) { _font = system; _haveFont = true; }
             }
             if (!_stylesProbed) ProbeStyles();
+        }
 
+        private PanelSettings _sharedInFmSettings; private float _sharedInFmTk;
+        /// <summary>one-panel-v1 fallback: switch word 'ownpanels' (read in SyncInFmSwitches) = one panel per piece as before.</summary>
+        internal static bool InFmOwnPanels;
+        /// <summary>probe-off-v1 (PC c28e: 2429-node dump 9 ms mid-match): bottom-probe-v1 read-only dump only with switch word 'fbprobe'.</summary>
+        internal static bool InFmBottomProbe;
+        private readonly List<GameObject> _asideHidden = new(6);
+        private bool _asideRestoring;
+        private bool AsideHide(GameObject host)
+        {
+            if (host == null) return false;
+            try
+            {
+                if (!_docRoots.TryGetValue(host.Pointer, out var e) || e.Root == null) return false;
+                if (!_asideHidden.Contains(host))
+                {
+                    e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    _asideHidden.Add(host);
+                }
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+        // Called by InFmStepAside on close. No relayout on the transition itself.
+        private void AsideShowAll() => _asideRestoring = _asideHidden.Count != 0;
+
+        private void RestoreAsideRoot()
+        {
+            if (!TryInFmWork(InFmWork.Restore)) return;
+            // The list is tiny. A second dialog can open before restoration finishes.
+            var h = _asideHidden[0];
+            _asideHidden.RemoveAt(0);
+            _asideRestoring = _asideHidden.Count != 0;
+            try
+            {
+                if (h != null && _docRoots.TryGetValue(h.Pointer, out var e) && e.Host == h && e.Root != null)
+                    e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+            }
+            catch (Exception) { }
+            if (_asideRestoring) return;
+            if (_docRoots.Count > 64) { var dead = new List<IntPtr>(); foreach (var kv in _docRoots) { bool gone; try { gone = kv.Value.Host == null; } catch (Exception) { gone = true; }   /* Fable S-1: .panel is always null in IL2CPP; test the host */ if (gone) dead.Add(kv.Key); } foreach (var k in dead) _docRoots.Remove(k); }
+        }
+        private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
+        {
+            // Existing synchronous callers still finish within this call.
+            using var draft = new PendingDocument();
+            foreach (var phase in CreateDocumentSteps(objectName, orderOffset, draft)) { }
+            return draft.Take(out ownSettings);
+        }
+
+        // A cancelled build owns only its inactive host and any PRIVATE settings.
+        // The shared panel stays published for other pieces. Never own an FM asset.
+        private sealed class PendingDocument : IDisposable
+        {
+            internal GameObject Host;
+            internal PanelSettings Own;
+            internal VisualElement Root;
+            internal string How;
+
+            internal (GameObject Host, VisualElement Root, string How) Take(out PanelSettings own)
+            {
+                own = Own;
+                Own = null;
+                var host = Host;
+                Host = null;
+                return (host, Root, How);
+            }
+
+            public void Dispose()
+            {
+                try { if (Host != null) UnityEngine.Object.Destroy(Host); } catch (Exception) { }
+                try { if (Own != null) UnityEngine.Object.Destroy(Own); } catch (Exception) { }
+                Host = null;
+                Own = null;
+            }
+        }
+
+        private IEnumerable<string> CreateDocumentSteps(string objectName, float orderOffset, PendingDocument draft)
+        {
             PanelSettings settings;
-            ownSettings = null;
             float documentOrder = 0f;
             string how;
+            // one-panel-v1 (PC kit-00100b28 A/B: lab on 102 fps vs off 111 while our code is ~45 µs/frame): every in-FM piece made its
+            // own PanelSettings = its own UI panel (own layout + repaint + draw). In-FM pieces (order ≥ 2) now share ONE panel; their
+            // UIDocument sortingOrder keeps the old stacking. Switch word 'ownpanels' goes back to one panel per piece.
+            bool sharePanel = orderOffset >= 2f && !InFmOwnPanels;
+            float shareTk = orderOffset >= 2f ? InFmTextK() : 1f;
+            // A warm in-FM panel already has the theme and resolved game font.
+            // Avoid scanning every Unity document and font asset again for each hidden tree.
+            if (sharePanel && _sharedInFmSettings != null && Mathf.Abs(_sharedInFmTk - shareTk) < 0.001f)
+            {
+                bool alive; try { alive = _sharedInFmSettings != null && _sharedInFmSettings.name != null; } catch (Exception) { alive = false; }
+                if (alive)
+                {
+                    if (_resolvedFontKey != PanelFontKey || _hitchPreparedDocs != null)
+                        ResolvePanelFont(_hitchPreparedDocs ?? ActiveGameDocuments());
+                    settings = _sharedInFmSettings;
+                    documentOrder = orderOffset * 100f;
+                    how = $"shared in-FM panel (order {settings.sortingOrder}, doc {documentOrder:0})";
+                    goto haveSettings;
+                }
+                _sharedInFmSettings = null;
+            }
+            // Consume the completed shared font probe before the first suspension.
+            var documents = _hitchPreparedDocs ?? ActiveGameDocuments();
+            // font-slice-v1 (PC c28b: coin warm 'peak 103 ms at ResolvePanelFont'): the game font
+            // scan walks up to 8000 FM elements. Here it runs in ≤2 ms slices across frames.
+            bool fontScanned = false;
+            if (_hitchPreparedDocs == null)
+            {
+                // Fable R-1: keep the old font while suspended (live pieces may build labels);
+                // FindGameFontSteps writes the fields only after its last yield.
+                IEnumerator<int> scan = null;
+                try { scan = FindGameFontSteps(documents).GetEnumerator(); } catch (Exception) { _font = default; _haveFont = false; _hangulPanel = null; }
+                long sliceAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                long slice = System.Diagnostics.Stopwatch.Frequency / 500;
+                while (scan != null)
+                {
+                    bool more;
+                    try { more = scan.MoveNext(); } catch (Exception) { more = false; _font = default; _haveFont = false; _hangulPanel = null; }
+                    if (!more) break;
+                    if (System.Diagnostics.Stopwatch.GetTimestamp() - sliceAt > slice)
+                    {
+                        yield return "FontScan";
+                        sliceAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                    }
+                }
+                try { scan?.Dispose(); } catch (Exception) { }
+                fontScanned = true;
+            }
+            ResolvePanelFont(documents, fontScanned);
+            var hangul = _hangulPanel;
+            yield return "ResolvePanelFont";
+
+            var gameSettings = Resources.FindObjectsOfTypeAll(Il2CppType.Of<PanelSettings>())
+                .Select(o => o.TryCast<PanelSettings>())
+                .Where(p => p != null && !p.name.StartsWith(OwnName, StringComparison.Ordinal)).ToList();
+            yield return "ScanPanelSettings";
+            PanelSettings activeTheme = null;
+            foreach (var gameDocument in documents)
+            {
+                if (Try(() => activeTheme = gameDocument.panelSettings) && HasTheme(activeTheme)) break;
+                activeTheme = null;
+            }
+            var themeSource = gameSettings.FirstOrDefault(p => p.name == DefaultThemePanel && HasTheme(p))
+                              ?? activeTheme ?? gameSettings.FirstOrDefault(HasTheme);
+            float highestOrder = gameSettings.Count > 0 ? gameSettings.Max(p => p.sortingOrder) : 0f;
+
+            yield return "PanelTheme";
+
             try
             {
                 var own = ScriptableObject.CreateInstance(Il2CppType.Of<PanelSettings>()).Cast<PanelSettings>();
-                ownSettings = own;
+                draft.Own = own;
                 own.name = objectName + "Settings";
                 own.hideFlags = HideFlags.HideAndDontSave;
                 var appliedTheme = themeSource;
@@ -488,7 +814,7 @@ namespace SeasonReview
                 // The game's text settings hold its fallback fonts (Korean glyphs among them on some
                 // skins); without them our labels can lose every character the main font lacks.
                 bool textCopied = false;
-                foreach (var textSource in new[] { _hangulPanel, activeTheme, appliedTheme, themeSource }.Concat(gameSettings))
+                foreach (var textSource in new[] { hangul, activeTheme, appliedTheme, themeSource }.Concat(gameSettings))
                 {
                     if (textSource == null) continue;
                     if (Try(() =>
@@ -504,29 +830,41 @@ namespace SeasonReview
                 }
                 if (!textCopied) Plugin.L.LogDebug("Panel: game text settings not found.");
                 own.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-                own.referenceResolution = new Vector2Int(1920, 1080);
+                { float tk = orderOffset >= 2f ? InFmTextK() : 1f; own.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920f / tk), Mathf.RoundToInt(1080f / tk)); }   // fm-text-v1: in-FM pieces (order ≥ 2) drawn at FM's text size
                 own.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                 own.match = 0.5f;
                 own.sortingOrder = highestOrder + 100f + orderOffset;
                 settings = own;
+                if (sharePanel)
+                {
+                    own.name = OwnName + "InFmSharedSettings"; own.sortingOrder = highestOrder + 102f;
+                    _sharedInFmSettings = own; _sharedInFmTk = shareTk; draft.Own = null;   // pieces must not destroy the shared one
+                    documentOrder = orderOffset * 100f;
+                }
                 how = $"own panel settings above the game's (order {own.sortingOrder}), theme from '{(appliedTheme != null ? appliedTheme.name : "none")}'";
             }
             catch (Exception e)
             {
                 // Known alternative, not an error: share the game's themed panel, drawn last.
-                try { if (ownSettings != null) UnityEngine.Object.Destroy(ownSettings); } catch (Exception) { }
-                ownSettings = null;
+                try { if (draft.Own != null) UnityEngine.Object.Destroy(draft.Own); } catch (Exception) { }
+                draft.Own = null;
                 settings = activeTheme ?? themeSource ?? throw new InvalidOperationException("no panel settings available: " + e.Message);
                 documentOrder = 10000f + orderOffset;
                 how = $"shared panel settings '{settings.name}' (own ones could not be created: {e.Message})";
             }
 
-            var host = new GameObject(objectName);
+            haveSettings:
+            yield return "PanelSettings";
+            var host = draft.Host = new GameObject(objectName);
             host.SetActive(false); // configure before UIDocument.OnEnable runs
             UnityEngine.Object.DontDestroyOnLoad(host);
+            yield return "InactiveHost";
             var overlayDocument = host.AddComponent(Il2CppType.Of<UIDocument>()).Cast<UIDocument>();
+            yield return "AddUIDocument";
             overlayDocument.panelSettings = settings;
             overlayDocument.sortingOrder = documentOrder;
+            yield return "BindPanel";
+            // Keep OnEnable, click-through and publication atomic on the main thread.
             host.SetActive(true);
 
             // Our document's full-screen root: lets clicks outside the box through to the game.
@@ -535,7 +873,9 @@ namespace SeasonReview
             root.style.flexGrow = new StyleFloat(1f);
             root.style.width = new StyleLength(Length.Percent(100f));
             root.style.height = new StyleLength(Length.Percent(100f));
-            return (host, root, how);
+            _docRoots[host.Pointer] = (host, root);   // aside-keep-v1
+            draft.Root = root;
+            draft.How = how;
         }
 
         private void CreateHost()
@@ -646,7 +986,7 @@ namespace SeasonReview
         }
 
         /// <summary>Reads a font from the currently active documents.</summary>
-        private void FindGameFont(IEnumerable<UIDocument> documents)
+        private IEnumerable<int> FindGameFontSteps(IEnumerable<UIDocument> documents)
         {
             bool korean = string.Equals(Plugin.Language.Value?.Trim(), "ko", StringComparison.OrdinalIgnoreCase);
             var queue = new Queue<(VisualElement Element, UIDocument Owner)>();
@@ -659,7 +999,9 @@ namespace SeasonReview
             // Korean reports take the font of a label that shows Korean; otherwise the font of a label
             // with letters (never one with digits only, such as the clock, whose font may lack letters).
             int visited = 0;
-            bool foundHangul = false;
+            bool foundHangul = false, haveFont = false;
+            FontDefinition font = default;
+            PanelSettings hangulPanel = null;
             while (queue.Count > 0 && visited < 8000)
             {
                 var (element, owner) = queue.Dequeue();
@@ -671,23 +1013,31 @@ namespace SeasonReview
                     if ((definition.fontAsset != null || definition.font != null) && text.text.Any(char.IsLetter))
                     {
                         bool hangul = text.text.Any(c => c is >= '\uac00' and <= '\ud7a3');
-                        if (!_haveFont || hangul)
+                        if (!haveFont || hangul)
                         {
-                            _font = definition;
-                            _haveFont = true;
+                            font = definition;
+                            haveFont = true;
                         }
                         if (hangul)
                         {
                             foundHangul = true;
-                            Try(() => _hangulPanel = owner.panelSettings);
+                            Try(() => hangulPanel = owner.panelSettings);
                         }
                         if (!korean || hangul) break;
                     }
                 }
                 int count = element.childCount;
-                for (int i = 0; i < count; i++) queue.Enqueue((element.ElementAt(i), owner));
+                for (int i = 0; i < count; i++)
+                {
+                    queue.Enqueue((element.ElementAt(i), owner));
+                    if ((i & 63) == 63) yield return visited;
+                }
+                if ((visited & 31) == 0) yield return visited;
             }
-            if (!korean) return;
+            _font = font;
+            _haveFont = haveFont;
+            _hangulPanel = hangulPanel;
+            if (!korean) yield break;
             if (!foundHangul)
             {
                 // No label showed Korean: the theme's own font (with the game's fallback fonts) is safer
@@ -766,7 +1116,26 @@ namespace SeasonReview
 
         /// <summary>A Korean font installed with Windows (Malgun Gothic first), as a panel font.
         /// Every step is looked up at run time: a game build without one of them simply skips this.</summary>
+        // sysfont-cache-v1 (PC c28c: coin warm 'peak 103 ms at ResolvePanelFont' = this, run on every
+        // document build since Font=system is the default; each call also made a new OS font + font asset).
+        private static FontDefinition _sysFontDef;
+        private static bool _sysFontOk;
         private static bool TrySystemFont(out FontDefinition definition)
+        {
+            if (_sysFontOk)
+            {
+                bool alive;
+                try { alive = (_sysFontDef.fontAsset != null) || (_sysFontDef.font != null); } catch (Exception) { alive = false; }
+                if (alive) { definition = _sysFontDef; return true; }
+                _sysFontOk = false;
+            }
+            if (!TrySystemFontNew(out definition)) return false;
+            _sysFontDef = definition;
+            _sysFontOk = true;
+            return true;
+        }
+
+        private static bool TrySystemFontNew(out FontDefinition definition)
         {
             definition = default;
             try
@@ -778,12 +1147,14 @@ namespace SeasonReview
                     Font font = null;
                     try { font = create.Invoke(null, new object[] { family, 32 }) as Font; } catch (Exception) { font = null; }
                     if (font == null) continue;
+                    try { font.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
                     // A TextCore font asset made from it, when the engine offers that; else the font itself.
                     var assetType = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
                                     ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
                     var makeAsset = assetType?.GetMethod("CreateFontAsset", new[] { typeof(Font) });
                     object asset = null;
                     try { asset = makeAsset?.Invoke(null, new object[] { font }); } catch (Exception) { asset = null; }
+                    try { if (asset is UnityEngine.Object ua) ua.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
                     if (asset != null && CanDrawHangul(asset, false) != false)
                     {
                         var fromAsset = typeof(FontDefinition).GetMethod("FromSDFFont");

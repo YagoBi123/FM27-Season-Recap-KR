@@ -1,0 +1,411 @@
+/* YS_LOOK */
+body {
+  --ys-muk-bg:#161616;   --ys-muk-head:#1B1B1B;   --ys-muk-cell:#222222;   --ys-muk-line:#2E2E2E;   --ys-muk-text:#EDEDED;   --ys-muk-dim:#BDBDBD;   --ys-muk-muted:#8A8A8A;   --ys-muk-accent:#F2B134;   --ys-muk-assist:#EDEDED;   --ys-muk-warn:#FF927F;   --ys-muk-radius:3px;
+}
+body {
+  --ys-bcast-bg:#0A0A0C;   --ys-bcast-head:#111114;   --ys-bcast-cell:#18181D;   --ys-bcast-line:#24242A;   --ys-bcast-text:#F4F5F7;   --ys-bcast-dim:#C9CCD3;   --ys-bcast-muted:#8B8F99;   --ys-bcast-accent:#F2B134;   --ys-bcast-assist:#9ACDFF;   --ys-bcast-warn:#FF8069;   --ys-bcast-radius:0px;
+}
+body {
+  --ys-sprint-bg:#101419;   --ys-sprint-head:#171F27;   --ys-sprint-cell:#1E2831;   --ys-sprint-line:#34404B;   --ys-sprint-text:#F6F9FA;   --ys-sprint-dim:#C0CBD4;   --ys-sprint-muted:#94A6B4;   --ys-sprint-accent:#DEFF48;   --ys-sprint-assist:#75CCFF;   --ys-sprint-warn:#FF8069;   --ys-sprint-radius:2px;
+}
+body {
+  --ys-folio-bg:#F8FBFF;   --ys-folio-head:#EFF4FB;   --ys-folio-cell:#E6EEF7;   --ys-folio-line:#BDCDDF;   --ys-folio-text:#111E33;   --ys-folio-dim:#354963;   --ys-folio-muted:#50627A;   --ys-folio-accent:#143F87;   --ys-folio-assist:#006A65;   --ys-folio-warn:#AA2331;   --ys-folio-radius:4px;
+}
+body {
+  --ys-orbit-bg:#1B162C;   --ys-orbit-head:#271F3E;   --ys-orbit-cell:#31264B;   --ys-orbit-line:#493A67;   --ys-orbit-text:#FAF8FF;   --ys-orbit-dim:#D8D0E7;   --ys-orbit-muted:#ADA0C9;   --ys-orbit-accent:#66F0CD;   --ys-orbit-assist:#C5A7FF;   --ys-orbit-warn:#FF907C;   --ys-orbit-radius:14px;
+}
+body[data-ys-scorer="muk"] {
+  --ys-scorer-bg:var(--ys-muk-bg); --ys-scorer-head:var(--ys-muk-head); --ys-scorer-cell:var(--ys-muk-cell); --ys-scorer-line:var(--ys-muk-line); --ys-scorer-text:var(--ys-muk-text); --ys-scorer-dim:var(--ys-muk-dim); --ys-scorer-muted:var(--ys-muk-muted); --ys-scorer-accent:var(--ys-muk-accent); --ys-scorer-assist:var(--ys-muk-assist); --ys-scorer-warn:var(--ys-muk-warn); --ys-scorer-radius:var(--ys-muk-radius);
+}
+body[data-ys-scorer="bcast"] {
+  --ys-scorer-bg:var(--ys-bcast-bg); --ys-scorer-head:var(--ys-bcast-head); --ys-scorer-cell:var(--ys-bcast-cell); --ys-scorer-line:var(--ys-bcast-line); --ys-scorer-text:var(--ys-bcast-text); --ys-scorer-dim:var(--ys-bcast-dim); --ys-scorer-muted:var(--ys-bcast-muted); --ys-scorer-accent:var(--ys-bcast-accent); --ys-scorer-assist:var(--ys-bcast-assist); --ys-scorer-warn:var(--ys-bcast-warn); --ys-scorer-radius:var(--ys-bcast-radius);
+}
+body[data-ys-scorer="sprint"] {
+  --ys-scorer-bg:var(--ys-sprint-bg); --ys-scorer-head:var(--ys-sprint-head); --ys-scorer-cell:var(--ys-sprint-cell); --ys-scorer-line:var(--ys-sprint-line); --ys-scorer-text:var(--ys-sprint-text); --ys-scorer-dim:var(--ys-sprint-dim); --ys-scorer-muted:var(--ys-sprint-muted); --ys-scorer-accent:var(--ys-sprint-accent); --ys-scorer-assist:var(--ys-sprint-assist); --ys-scorer-warn:var(--ys-sprint-warn); --ys-scorer-radius:var(--ys-sprint-radius);
+}
+body[data-ys-scorer="folio"] {
+  --ys-scorer-bg:var(--ys-folio-bg); --ys-scorer-head:var(--ys-folio-head); --ys-scorer-cell:var(--ys-folio-cell); --ys-scorer-line:var(--ys-folio-line); --ys-scorer-text:var(--ys-folio-text); --ys-scorer-dim:var(--ys-folio-dim); --ys-scorer-muted:var(--ys-folio-muted); --ys-scorer-accent:var(--ys-folio-accent); --ys-scorer-assist:var(--ys-folio-assist); --ys-scorer-warn:var(--ys-folio-warn); --ys-scorer-radius:var(--ys-folio-radius);
+}
+body[data-ys-scorer="orbit"] {
+  --ys-scorer-bg:var(--ys-orbit-bg); --ys-scorer-head:var(--ys-orbit-head); --ys-scorer-cell:var(--ys-orbit-cell); --ys-scorer-line:var(--ys-orbit-line); --ys-scorer-text:var(--ys-orbit-text); --ys-scorer-dim:var(--ys-orbit-dim); --ys-scorer-muted:var(--ys-orbit-muted); --ys-scorer-accent:var(--ys-orbit-accent); --ys-scorer-assist:var(--ys-orbit-assist); --ys-scorer-warn:var(--ys-orbit-warn); --ys-scorer-radius:var(--ys-orbit-radius);
+}
+body[data-ys-pp="muk"] {
+  --ys-pp-bg:var(--ys-muk-bg); --ys-pp-head:var(--ys-muk-head); --ys-pp-cell:var(--ys-muk-cell); --ys-pp-line:var(--ys-muk-line); --ys-pp-text:var(--ys-muk-text); --ys-pp-dim:var(--ys-muk-dim); --ys-pp-muted:var(--ys-muk-muted); --ys-pp-accent:var(--ys-muk-accent); --ys-pp-assist:var(--ys-muk-assist); --ys-pp-warn:var(--ys-muk-warn); --ys-pp-radius:var(--ys-muk-radius);
+}
+body[data-ys-pp="bcast"] {
+  --ys-pp-bg:var(--ys-bcast-bg); --ys-pp-head:var(--ys-bcast-head); --ys-pp-cell:var(--ys-bcast-cell); --ys-pp-line:var(--ys-bcast-line); --ys-pp-text:var(--ys-bcast-text); --ys-pp-dim:var(--ys-bcast-dim); --ys-pp-muted:var(--ys-bcast-muted); --ys-pp-accent:var(--ys-bcast-accent); --ys-pp-assist:var(--ys-bcast-assist); --ys-pp-warn:var(--ys-bcast-warn); --ys-pp-radius:var(--ys-bcast-radius);
+}
+body[data-ys-pp="sprint"] {
+  --ys-pp-bg:var(--ys-sprint-bg); --ys-pp-head:var(--ys-sprint-head); --ys-pp-cell:var(--ys-sprint-cell); --ys-pp-line:var(--ys-sprint-line); --ys-pp-text:var(--ys-sprint-text); --ys-pp-dim:var(--ys-sprint-dim); --ys-pp-muted:var(--ys-sprint-muted); --ys-pp-accent:var(--ys-sprint-accent); --ys-pp-assist:var(--ys-sprint-assist); --ys-pp-warn:var(--ys-sprint-warn); --ys-pp-radius:var(--ys-sprint-radius);
+}
+body[data-ys-pp="folio"] {
+  --ys-pp-bg:var(--ys-folio-bg); --ys-pp-head:var(--ys-folio-head); --ys-pp-cell:var(--ys-folio-cell); --ys-pp-line:var(--ys-folio-line); --ys-pp-text:var(--ys-folio-text); --ys-pp-dim:var(--ys-folio-dim); --ys-pp-muted:var(--ys-folio-muted); --ys-pp-accent:var(--ys-folio-accent); --ys-pp-assist:var(--ys-folio-assist); --ys-pp-warn:var(--ys-folio-warn); --ys-pp-radius:var(--ys-folio-radius);
+}
+body[data-ys-pp="orbit"] {
+  --ys-pp-bg:var(--ys-orbit-bg); --ys-pp-head:var(--ys-orbit-head); --ys-pp-cell:var(--ys-orbit-cell); --ys-pp-line:var(--ys-orbit-line); --ys-pp-text:var(--ys-orbit-text); --ys-pp-dim:var(--ys-orbit-dim); --ys-pp-muted:var(--ys-orbit-muted); --ys-pp-accent:var(--ys-orbit-accent); --ys-pp-assist:var(--ys-orbit-assist); --ys-pp-warn:var(--ys-orbit-warn); --ys-pp-radius:var(--ys-orbit-radius);
+}
+body[data-ys-top="muk"] {
+  --ys-top-bg:var(--ys-muk-bg); --ys-top-head:var(--ys-muk-head); --ys-top-cell:var(--ys-muk-cell); --ys-top-line:var(--ys-muk-line); --ys-top-text:var(--ys-muk-text); --ys-top-dim:var(--ys-muk-dim); --ys-top-muted:var(--ys-muk-muted); --ys-top-accent:var(--ys-muk-accent); --ys-top-assist:var(--ys-muk-assist); --ys-top-warn:var(--ys-muk-warn); --ys-top-radius:var(--ys-muk-radius);
+}
+body[data-ys-top="bcast"] {
+  --ys-top-bg:var(--ys-bcast-bg); --ys-top-head:var(--ys-bcast-head); --ys-top-cell:var(--ys-bcast-cell); --ys-top-line:var(--ys-bcast-line); --ys-top-text:var(--ys-bcast-text); --ys-top-dim:var(--ys-bcast-dim); --ys-top-muted:var(--ys-bcast-muted); --ys-top-accent:var(--ys-bcast-accent); --ys-top-assist:var(--ys-bcast-assist); --ys-top-warn:var(--ys-bcast-warn); --ys-top-radius:var(--ys-bcast-radius);
+}
+body[data-ys-top="sprint"] {
+  --ys-top-bg:var(--ys-sprint-bg); --ys-top-head:var(--ys-sprint-head); --ys-top-cell:var(--ys-sprint-cell); --ys-top-line:var(--ys-sprint-line); --ys-top-text:var(--ys-sprint-text); --ys-top-dim:var(--ys-sprint-dim); --ys-top-muted:var(--ys-sprint-muted); --ys-top-accent:var(--ys-sprint-accent); --ys-top-assist:var(--ys-sprint-assist); --ys-top-warn:var(--ys-sprint-warn); --ys-top-radius:var(--ys-sprint-radius);
+}
+body[data-ys-top="folio"] {
+  --ys-top-bg:var(--ys-folio-bg); --ys-top-head:var(--ys-folio-head); --ys-top-cell:var(--ys-folio-cell); --ys-top-line:var(--ys-folio-line); --ys-top-text:var(--ys-folio-text); --ys-top-dim:var(--ys-folio-dim); --ys-top-muted:var(--ys-folio-muted); --ys-top-accent:var(--ys-folio-accent); --ys-top-assist:var(--ys-folio-assist); --ys-top-warn:var(--ys-folio-warn); --ys-top-radius:var(--ys-folio-radius);
+}
+body[data-ys-top="orbit"] {
+  --ys-top-bg:var(--ys-orbit-bg); --ys-top-head:var(--ys-orbit-head); --ys-top-cell:var(--ys-orbit-cell); --ys-top-line:var(--ys-orbit-line); --ys-top-text:var(--ys-orbit-text); --ys-top-dim:var(--ys-orbit-dim); --ys-top-muted:var(--ys-orbit-muted); --ys-top-accent:var(--ys-orbit-accent); --ys-top-assist:var(--ys-orbit-assist); --ys-top-warn:var(--ys-orbit-warn); --ys-top-radius:var(--ys-orbit-radius);
+}
+body[data-ys-goal="muk"] {
+  --ys-goal-bg:var(--ys-muk-bg); --ys-goal-head:var(--ys-muk-head); --ys-goal-cell:var(--ys-muk-cell); --ys-goal-line:var(--ys-muk-line); --ys-goal-text:var(--ys-muk-text); --ys-goal-dim:var(--ys-muk-dim); --ys-goal-muted:var(--ys-muk-muted); --ys-goal-accent:var(--ys-muk-accent); --ys-goal-assist:var(--ys-muk-assist); --ys-goal-warn:var(--ys-muk-warn); --ys-goal-radius:var(--ys-muk-radius);
+}
+body[data-ys-goal="bcast"] {
+  --ys-goal-bg:var(--ys-bcast-bg); --ys-goal-head:var(--ys-bcast-head); --ys-goal-cell:var(--ys-bcast-cell); --ys-goal-line:var(--ys-bcast-line); --ys-goal-text:var(--ys-bcast-text); --ys-goal-dim:var(--ys-bcast-dim); --ys-goal-muted:var(--ys-bcast-muted); --ys-goal-accent:var(--ys-bcast-accent); --ys-goal-assist:var(--ys-bcast-assist); --ys-goal-warn:var(--ys-bcast-warn); --ys-goal-radius:var(--ys-bcast-radius);
+}
+body[data-ys-goal="sprint"] {
+  --ys-goal-bg:var(--ys-sprint-bg); --ys-goal-head:var(--ys-sprint-head); --ys-goal-cell:var(--ys-sprint-cell); --ys-goal-line:var(--ys-sprint-line); --ys-goal-text:var(--ys-sprint-text); --ys-goal-dim:var(--ys-sprint-dim); --ys-goal-muted:var(--ys-sprint-muted); --ys-goal-accent:var(--ys-sprint-accent); --ys-goal-assist:var(--ys-sprint-assist); --ys-goal-warn:var(--ys-sprint-warn); --ys-goal-radius:var(--ys-sprint-radius);
+}
+body[data-ys-goal="folio"] {
+  --ys-goal-bg:var(--ys-folio-bg); --ys-goal-head:var(--ys-folio-head); --ys-goal-cell:var(--ys-folio-cell); --ys-goal-line:var(--ys-folio-line); --ys-goal-text:var(--ys-folio-text); --ys-goal-dim:var(--ys-folio-dim); --ys-goal-muted:var(--ys-folio-muted); --ys-goal-accent:var(--ys-folio-accent); --ys-goal-assist:var(--ys-folio-assist); --ys-goal-warn:var(--ys-folio-warn); --ys-goal-radius:var(--ys-folio-radius);
+}
+body[data-ys-goal="orbit"] {
+  --ys-goal-bg:var(--ys-orbit-bg); --ys-goal-head:var(--ys-orbit-head); --ys-goal-cell:var(--ys-orbit-cell); --ys-goal-line:var(--ys-orbit-line); --ys-goal-text:var(--ys-orbit-text); --ys-goal-dim:var(--ys-orbit-dim); --ys-goal-muted:var(--ys-orbit-muted); --ys-goal-accent:var(--ys-orbit-accent); --ys-goal-assist:var(--ys-orbit-assist); --ys-goal-warn:var(--ys-orbit-warn); --ys-goal-radius:var(--ys-orbit-radius);
+}
+body[data-ys-cap="muk"] {
+  --ys-cap-bg:var(--ys-muk-bg); --ys-cap-head:var(--ys-muk-head); --ys-cap-cell:var(--ys-muk-cell); --ys-cap-line:var(--ys-muk-line); --ys-cap-text:var(--ys-muk-text); --ys-cap-dim:var(--ys-muk-dim); --ys-cap-muted:var(--ys-muk-muted); --ys-cap-accent:var(--ys-muk-accent); --ys-cap-assist:var(--ys-muk-assist); --ys-cap-warn:var(--ys-muk-warn); --ys-cap-radius:var(--ys-muk-radius);
+}
+body[data-ys-cap="bcast"] {
+  --ys-cap-bg:var(--ys-bcast-bg); --ys-cap-head:var(--ys-bcast-head); --ys-cap-cell:var(--ys-bcast-cell); --ys-cap-line:var(--ys-bcast-line); --ys-cap-text:var(--ys-bcast-text); --ys-cap-dim:var(--ys-bcast-dim); --ys-cap-muted:var(--ys-bcast-muted); --ys-cap-accent:var(--ys-bcast-accent); --ys-cap-assist:var(--ys-bcast-assist); --ys-cap-warn:var(--ys-bcast-warn); --ys-cap-radius:var(--ys-bcast-radius);
+}
+body[data-ys-cap="sprint"] {
+  --ys-cap-bg:var(--ys-sprint-bg); --ys-cap-head:var(--ys-sprint-head); --ys-cap-cell:var(--ys-sprint-cell); --ys-cap-line:var(--ys-sprint-line); --ys-cap-text:var(--ys-sprint-text); --ys-cap-dim:var(--ys-sprint-dim); --ys-cap-muted:var(--ys-sprint-muted); --ys-cap-accent:var(--ys-sprint-accent); --ys-cap-assist:var(--ys-sprint-assist); --ys-cap-warn:var(--ys-sprint-warn); --ys-cap-radius:var(--ys-sprint-radius);
+}
+body[data-ys-cap="folio"] {
+  --ys-cap-bg:var(--ys-folio-bg); --ys-cap-head:var(--ys-folio-head); --ys-cap-cell:var(--ys-folio-cell); --ys-cap-line:var(--ys-folio-line); --ys-cap-text:var(--ys-folio-text); --ys-cap-dim:var(--ys-folio-dim); --ys-cap-muted:var(--ys-folio-muted); --ys-cap-accent:var(--ys-folio-accent); --ys-cap-assist:var(--ys-folio-assist); --ys-cap-warn:var(--ys-folio-warn); --ys-cap-radius:var(--ys-folio-radius);
+}
+body[data-ys-cap="orbit"] {
+  --ys-cap-bg:var(--ys-orbit-bg); --ys-cap-head:var(--ys-orbit-head); --ys-cap-cell:var(--ys-orbit-cell); --ys-cap-line:var(--ys-orbit-line); --ys-cap-text:var(--ys-orbit-text); --ys-cap-dim:var(--ys-orbit-dim); --ys-cap-muted:var(--ys-orbit-muted); --ys-cap-accent:var(--ys-orbit-accent); --ys-cap-assist:var(--ys-orbit-assist); --ys-cap-warn:var(--ys-orbit-warn); --ys-cap-radius:var(--ys-orbit-radius);
+}
+body[data-ys-other="muk"] {
+  --ys-other-bg:var(--ys-muk-bg); --ys-other-head:var(--ys-muk-head); --ys-other-cell:var(--ys-muk-cell); --ys-other-line:var(--ys-muk-line); --ys-other-text:var(--ys-muk-text); --ys-other-dim:var(--ys-muk-dim); --ys-other-muted:var(--ys-muk-muted); --ys-other-accent:var(--ys-muk-accent); --ys-other-assist:var(--ys-muk-assist); --ys-other-warn:var(--ys-muk-warn); --ys-other-radius:var(--ys-muk-radius);
+}
+body[data-ys-other="bcast"] {
+  --ys-other-bg:var(--ys-bcast-bg); --ys-other-head:var(--ys-bcast-head); --ys-other-cell:var(--ys-bcast-cell); --ys-other-line:var(--ys-bcast-line); --ys-other-text:var(--ys-bcast-text); --ys-other-dim:var(--ys-bcast-dim); --ys-other-muted:var(--ys-bcast-muted); --ys-other-accent:var(--ys-bcast-accent); --ys-other-assist:var(--ys-bcast-assist); --ys-other-warn:var(--ys-bcast-warn); --ys-other-radius:var(--ys-bcast-radius);
+}
+body[data-ys-other="sprint"] {
+  --ys-other-bg:var(--ys-sprint-bg); --ys-other-head:var(--ys-sprint-head); --ys-other-cell:var(--ys-sprint-cell); --ys-other-line:var(--ys-sprint-line); --ys-other-text:var(--ys-sprint-text); --ys-other-dim:var(--ys-sprint-dim); --ys-other-muted:var(--ys-sprint-muted); --ys-other-accent:var(--ys-sprint-accent); --ys-other-assist:var(--ys-sprint-assist); --ys-other-warn:var(--ys-sprint-warn); --ys-other-radius:var(--ys-sprint-radius);
+}
+body[data-ys-other="folio"] {
+  --ys-other-bg:var(--ys-folio-bg); --ys-other-head:var(--ys-folio-head); --ys-other-cell:var(--ys-folio-cell); --ys-other-line:var(--ys-folio-line); --ys-other-text:var(--ys-folio-text); --ys-other-dim:var(--ys-folio-dim); --ys-other-muted:var(--ys-folio-muted); --ys-other-accent:var(--ys-folio-accent); --ys-other-assist:var(--ys-folio-assist); --ys-other-warn:var(--ys-folio-warn); --ys-other-radius:var(--ys-folio-radius);
+}
+body[data-ys-other="orbit"] {
+  --ys-other-bg:var(--ys-orbit-bg); --ys-other-head:var(--ys-orbit-head); --ys-other-cell:var(--ys-orbit-cell); --ys-other-line:var(--ys-orbit-line); --ys-other-text:var(--ys-orbit-text); --ys-other-dim:var(--ys-orbit-dim); --ys-other-muted:var(--ys-orbit-muted); --ys-other-accent:var(--ys-orbit-accent); --ys-other-assist:var(--ys-orbit-assist); --ys-other-warn:var(--ys-orbit-warn); --ys-other-radius:var(--ys-orbit-radius);
+}
+/* /YS_LOOK */
+
+/* Only an effective, worn R8 piece has a data-ys-* attribute. Scope every
+   declaration to its actual overlay. Nested rules use the WebView2 cascade
+   so styles loaded later by the R7 renderers don't replace the palette. */
+body[data-ys-scorer] #ovRoot .f7.fjc {
+  --g:var(--ys-scorer-accent); --w:var(--ys-scorer-dim); --b:1px solid var(--ys-scorer-line);
+  --head:var(--ys-scorer-head); --cell:var(--ys-scorer-cell); --fg:var(--ys-scorer-text);
+  --ground:var(--ys-scorer-bg); --helper:var(--ys-scorer-assist); --fade:var(--ys-scorer-muted);
+  --corner:min(8px,var(--ys-scorer-radius));
+  background:var(--ground)!important; color:var(--w)!important;
+  border:var(--b)!important; border-left:4px solid var(--ys-club)!important;
+  border-radius:var(--ys-scorer-radius)!important; box-shadow:none!important;
+  font-size:11.5px!important; font-variant-numeric:tabular-nums;
+  & .f7head {background:var(--head)!important; border-top-color:var(--g)!important; color:var(--w)!important}
+  & .f7head>div:first-child {border-left:0!important; background:var(--cell)!important}
+  & .f7score b, & .f7photo b, & .fjc-bt button {
+    background:var(--cell)!important; border-radius:var(--corner)!important; color:var(--fg)!important
+  }
+  & .f7score span[style], & .f7name strong, & .f7tiles b, & .f7ast b {color:var(--fg)!important}
+  & .f7score b span[style] {color:var(--fade)!important}
+  & .f7form i {background:var(--cell)!important; border-color:var(--fade)!important}
+  & .f7form i.hit, & .f7form i:last-child {background:var(--g)!important; border-color:var(--g)!important}
+  & .f7photo {background:var(--ys-club)!important}
+  & .f7photo .initials {color:var(--ys-club-ink)!important;text-shadow:none!important}
+  & .f7main {padding-left:10px;padding-right:10px}
+  & .f7tiles {gap:5px}
+  & .f7tiles div {padding-inline:3px;background:var(--cell)!important; border:var(--b)!important; border-radius:var(--corner)!important}
+  & .f7tiles div:first-child {border-color:var(--g)!important}
+  & .f7tiles div:nth-child(1) {flex:1.19}
+  & .f7tiles div:nth-child(2) {flex:1.08}
+  & .f7tiles div:nth-child(3) {flex:1.03}
+  & .f7tiles div:first-child b, & .f7title b, & .gold {color:var(--g)!important}
+  & label, & .fjc-bt button:hover {color:var(--ground)!important; background:var(--g)!important; border-radius:var(--corner)!important}
+  & label.blue, & .f7ast label {background:var(--cell)!important; color:var(--helper)!important; border:var(--b)!important; box-shadow:none!important}
+  & .f7ast, & .f7r, & .f7charts, & .fjc-bt {background:var(--head)!important}
+  & .f7ast b {color:var(--helper)!important}
+  & .f7row small {color:var(--fade)!important}
+  & .f7row.gold small {color:inherit!important}
+  & .f7row i {background:var(--ys-scorer-line)!important}
+  & .f7row u {background:var(--fade)!important}
+  & .f7row.gold u {background:var(--g)!important}
+  & .f7key b[style] {color:var(--fade)!important}
+  & .f7charts text {fill:var(--w); font-size:12px}
+  & .f7season path {stroke:var(--ys-scorer-line)}
+  & .f7season polyline {stroke:var(--g)}
+  & .f7season polyline[stroke-dasharray] {stroke:var(--fade)}
+  & .f7charts circle {stroke:var(--w)}
+  & .f7charts circle:not([fill="none"]) {fill:var(--g);stroke:var(--ground)}
+  & .f7games rect {fill:var(--fade)}
+  & .f7games rect:last-of-type {fill:var(--helper)}
+  & .f7shots rect {fill:var(--cell);stroke:var(--ys-scorer-line)}
+}
+body[data-ys-scorer="bcast"] #ovRoot .f7.fjc {
+  & .f7head {background:var(--ys-club)!important; color:var(--ys-club-ink)!important; border-top-width:3px!important}
+  & .f7head>div:first-child, & .f7score>span[style] {background:var(--ys-club)!important; color:var(--ys-club-ink)!important}
+  & .f7name strong {text-transform:uppercase; letter-spacing:.02em}
+}
+body[data-ys-scorer="sprint"] #ovRoot .f7.fjc {
+  & .f7tiles div:first-child {background:var(--g)!important; color:var(--ground)!important}
+  & .f7tiles div:first-child :is(b,small) {color:var(--ground)!important}
+  & .f7a .f7row:not(.gold) u {background:var(--helper)!important}
+  & .f7season polyline[stroke-dasharray] {stroke:var(--helper)}
+  & .f7key b[style] {color:var(--helper)!important}
+}
+body[data-ys-scorer="folio"] #ovRoot .f7.fjc {
+  & .f7photo {order:2; border-left:var(--b);border-right:0}
+  & .f7tiles div {background:var(--head)!important}
+  & .f7tiles div:first-child {border-color:var(--ys-scorer-line)!important}
+  & .f7a .f7row:not(.gold) u {background:var(--helper)!important}
+}
+body[data-ys-scorer="orbit"] #ovRoot .f7.fjc {
+  & .f7photo {background:var(--ground)!important; display:grid; place-items:center; padding-left:8px; border:0}
+  & .f7photo .f7face {width:128px; height:128px; border-radius:50%; background:var(--ys-club); border:3px solid var(--ys-club)}
+  & .f7photo b {bottom:19px; border-radius:50%!important}
+  & .f7row i {height:4px;overflow:visible}
+  & .f7row u {position:relative; border-radius:4px}
+  & .f7row u::after {content:"";position:absolute;right:0;top:-1px;background:inherit;width:6px;height:6px;border-radius:50%}
+  & .f7a .f7row:not(.gold) u {background:var(--helper)!important}
+  & .f7season polyline[stroke-dasharray] {stroke:var(--helper)}
+  & .f7key b[style] {color:var(--helper)!important}
+}
+
+/* Compact card is beat 2, even when beat 1 and beat 2 share a window.
+   At 1280x720 its 0.8 zoom leaves 14.5px labels at 11.6px. */
+body[data-ys-scorer] #ovRoot .fjq:not(.g1) {
+  --ink:var(--ys-scorer-text); --fg:var(--ys-scorer-dim); --cell:var(--ys-scorer-cell);
+  --gold:var(--ys-scorer-accent); --ground:var(--ys-scorer-bg);
+  background:var(--ground)!important; color:var(--ink)!important;
+  border:1px solid var(--ys-scorer-line)!important; border-radius:var(--ys-scorer-radius)!important;
+  & .fjq-e {width:4px; background:var(--ys-club)!important}
+  & .fjq-ph {margin-left:4px; background:var(--ys-club)!important; color:var(--ys-club-ink)!important}
+  & .fjq-bt {gap:6px}
+  & .fjq-bt button {background:var(--cell)!important; color:var(--ink)!important; font-size:14.5px!important}
+  & .fjq-bt button:hover, & .fjq-mn {background:var(--gold)!important; color:var(--ground)!important}
+  & .fjq-nm {padding-right:98px}
+  & .fjq-nm b {font-size:24px}
+  & .fjq-mn, & .fjq-l2 {font-size:14.5px!important}
+  & :is(.fjq-nm b,.fjq-l1) {color:var(--ink)!important}
+  & :is(.fjq-l1 .a,.fjq-l1 b,.fjq-nm .pk) {color:var(--gold)!important}
+  & :is(.fjq-nm small,.fjq-l1 .f,.fjq-l2) {color:var(--fg)!important}
+  & .fjq-l2 b {color:var(--ys-scorer-assist)!important}
+  & .fjq-tm {background:var(--cell)!important;left:4px}
+  & .fjq-tm i {background:var(--gold)!important}
+}
+body[data-ys-scorer="bcast"] #ovRoot .fjq:not(.g1) {box-shadow:inset 0 3px var(--gold)!important}
+body[data-ys-scorer="folio"] #ovRoot .fjq:not(.g1) {
+  grid-template-columns:minmax(0,1fr) 96px;
+  & .fjq-ph {order:1;margin:0}
+  & .fjq-bt {right:102px}
+}
+body[data-ys-scorer="orbit"] #ovRoot .fjq:not(.g1) .fjq-ph {height:90px;width:90px;align-self:center;border-radius:50%;margin-left:10px}
+
+/* Only our ordinary band receives this skin. Paid goalfx uses a gi-* class
+   and retains its own colours, pictures, timing and animation. */
+body[data-ys-goal] #ovRoot :is(.fjq.g1,.gs.gl:not(.gx,.bad,.gs-live),.gw.gs-band:not([class*=" gi-"])) {
+  --ink:var(--ys-goal-text); --fg:var(--ys-goal-dim); --ground:var(--ys-goal-bg);
+  --gold:var(--ys-goal-accent); --cell:var(--ys-goal-cell);
+  background:var(--ground)!important; color:var(--ink)!important;
+  box-sizing:border-box; border:1px solid var(--ys-goal-line)!important;
+  border-left:4px solid var(--ys-club)!important; border-radius:var(--ys-goal-radius)!important;
+  box-shadow:var(--ys-goal-rule,none)!important;
+  & .fjq-e {display:none}
+  & :is(.g,.r,.tx,.l1,.gw-who,.gw-ctx,.gw-mean,.gw-goal,.gw-sc,.gw-tx,.gw-band) {
+    background:none!important; color:var(--ink)!important; text-shadow:none!important
+  }
+  & :is(.r b.on,.gw-sn b.on,.min,.gw-who em,.gw-goal) {color:var(--gold)!important}
+  & :is(.m,.r i,.l2,.gw-ctx,.gw-scc) {color:var(--fg)!important}
+  & :is(.gw-sc,.gw-tr,.gw-sn,.gw-scc) {background:var(--cell)!important}
+  & :is(.gctx,.m em,.gw-mean) {background:var(--gold)!important; color:var(--ground)!important}
+}
+body[data-ys-goal="bcast"] #ovRoot {--ys-goal-rule:inset 0 3px var(--ys-goal-accent)}
+body[data-ys-goal="bcast"] #ovRoot#ovRoot .fjq.g1 .g {
+  align-self:stretch; display:grid; place-items:center; padding:0 20px; margin-left:-28px; margin-top:3px;
+  background:var(--ys-club)!important; color:var(--ys-club-ink)!important; font-size:46px
+}
+body[data-ys-goal="sprint"] #ovRoot#ovRoot .fjq.g1 .g {color:var(--ys-goal-accent)!important; font-style:italic}
+body[data-ys-goal="folio"] #ovRoot#ovRoot .fjq.g1 .g {order:1; margin:0 22px 0 auto; color:var(--ys-goal-accent)!important}
+body[data-ys-goal="orbit"] #ovRoot#ovRoot .fjq.g1 .g {font-size:38px; color:var(--ys-goal-accent)!important; border:2px solid; border-radius:48px; padding:12px}
+
+/* Live info and other-ground flashes can reuse the same card. Resolve tokens
+   at the card, not on the window, so a merged PP or fan chat is independent. */
+body[data-ys-top] #ovRoot :is(.ys-info,.gs-live,.gt.gbc,.g2,.ovc-pill):not(.ys-other,[data-gk*="othergoal"]) {
+  --bg:var(--ys-top-bg); --ink:var(--ys-top-text); --quiet:var(--ys-top-dim);
+  --hi:var(--ys-top-accent); --head:var(--ys-top-head); --cell:var(--ys-top-cell);
+  --rule:var(--ys-top-line); --rad:var(--ys-top-radius); --alert:var(--ys-top-warn);
+  --assist:var(--ys-top-assist); --weak:var(--ys-top-muted)
+}
+body[data-ys-other] #ovRoot :is(.ys-other,[data-gk*="othergoal"]) {
+  --bg:var(--ys-other-bg); --ink:var(--ys-other-text); --quiet:var(--ys-other-dim);
+  --hi:var(--ys-other-accent); --head:var(--ys-other-head); --cell:var(--ys-other-cell);
+  --rule:var(--ys-other-line); --rad:var(--ys-other-radius); --alert:var(--ys-other-warn);
+  --assist:var(--ys-other-assist); --weak:var(--ys-other-muted)
+}
+body[data-ys-top] #ovRoot :is(.ys-info,.gs-live,.gt.gbc,.g2,.ovc-pill):not(.ys-other,[data-gk*="othergoal"]),
+body[data-ys-other] #ovRoot :is(.ys-other,[data-gk*="othergoal"]) {
+  --ga:var(--hi); --plate:var(--bg); --tx-1:var(--ink); --tx-2:var(--quiet); --tx-3:var(--weak);
+  background:var(--bg)!important; color:var(--ink)!important; box-shadow:none!important;
+  box-sizing:border-box; border:1px solid var(--rule)!important;
+  border-left:4px solid var(--ys-club)!important; border-radius:var(--rad)!important;
+  text-shadow:none!important; font-variant-numeric:tabular-nums;
+  & :is(.gt-tab,.gt-side,.gt-pic,.g2-sd,.gm-chip) {
+    background:var(--head)!important; color:var(--ink)!important; box-shadow:none!important;
+    border-color:var(--rule)!important; opacity:1!important
+  }
+  & .gt-tab {transform:none!important; clip-path:none!important}
+  & .gt-tab::before, & .gt-tab::after {content:none!important}
+  & :is(.gt-mid,.gt-side,.g2-sd,.tx,.gt-tab,.l1) :is(b,span,em,i,u,s,small), & :is(.tx,.l1,.gt-v,.g2l-v,.gm-tm) {
+    color:var(--ink)!important; text-shadow:none!important
+  }
+  & :is(.gt-k,.gt-s,.g2-k,.gt-side small,.gm-k,.lo,.l2,.gm-chip em,.gm-big em,.gm-c em,.gm-note i,small) {
+    color:var(--quiet)!important; font-size:12.5px!important
+  }
+  & :is(.gt-v,.gt-v b,.gt-tab b,.gt-tab s,.gt-side .nx-up,.gm-k b,.gm-big b:not(.lo),.gm-chip.on b,.gm-note em,.g2-big,.g2l-v,.ovc-mn) {
+    color:var(--hi)!important
+  }
+  & :is(.gm-note,.gt-side,.gt-mid,.tx) .bad {color:var(--alert)!important}
+  & :is(.gt-pg>i,.gb .b,.side.sr,.gt-side::before) {background:var(--rule)!important}
+  & :is(.gt-pr,.gt-pg>i.on,.gb .a) {background:var(--hi)!important; box-shadow:none!important}
+  & .side:not(.sr) {background:var(--ys-club)!important}
+}
+body[data-ys-top="bcast"] #ovRoot :is(.ys-info,.gs-live,.gt.gbc,.g2,.ovc-pill):not(.ys-other,[data-gk*="othergoal"]),
+body[data-ys-other="bcast"] #ovRoot :is(.ys-other,[data-gk*="othergoal"]) {
+  border-top:3px solid var(--hi)!important;
+  & .gt-tab {background:var(--ys-club)!important}
+  & .gt-tab, & .gt-tab :is(b,span,s,em,i) {color:var(--ys-club-ink)!important}
+}
+body[data-ys-top="sprint"] #ovRoot :is(.ys-info,.gs-live,.gt.gbc,.g2,.ovc-pill):not(.ys-other,[data-gk*="othergoal"]),
+body[data-ys-other="sprint"] #ovRoot :is(.ys-other,[data-gk*="othergoal"]) {
+  & :is(.gt-v,.gt-v b,.g2-big,.gm-k b) {font-weight:900!important;letter-spacing:-.02em}
+  & .gb .b {background:var(--assist)!important}
+}
+body[data-ys-top="folio"] #ovRoot :is(.ys-info,.gs-live,.gt.gbc,.g2,.ovc-pill):not(.ys-other,[data-gk*="othergoal"]),
+body[data-ys-other="folio"] #ovRoot :is(.ys-other,[data-gk*="othergoal"]) {
+  & .gt-tab {border-right:1px solid var(--rule)}
+  & .gt-tab s {color:var(--assist)!important}
+}
+body[data-ys-top="orbit"] #ovRoot :is(.ys-info,.gs-live,.gt.gbc,.g2,.ovc-pill):not(.ys-other,[data-gk*="othergoal"]),
+body[data-ys-other="orbit"] #ovRoot :is(.ys-other,[data-gk*="othergoal"]) {
+  & :is(.gt-side,.gm-chip,.gt-tab) {border-radius:12px!important}
+  & .gt-tab s {color:var(--assist)!important}
+}
+
+/* A caption may be a floating box, a pin, a single line or the coach card
+   inside the live information window. Never change unrelated chat rows. */
+body[data-ys-cap] #ovRoot#ovRoot#ovRoot :is(.cap-bd,.ovf-pin,.ovf-capln,.ovc-mo) {
+  --ink:var(--ys-cap-text); --fg:var(--ys-cap-dim); --highlight:var(--ys-cap-accent);
+  box-sizing:border-box; background:var(--ys-cap-bg)!important; color:var(--ink)!important;
+  border:1px solid var(--ys-cap-line)!important; border-left:4px solid var(--ys-club)!important;
+  border-radius:var(--ys-cap-radius)!important; box-shadow:none!important; text-shadow:none!important;
+  &::before, &::after {content:none!important}
+  & :is(.cap-nm,.op-h,.ovc-h,.cap-nm b,.op-h b,.op-cat,.fc-bd.cap) {color:var(--highlight)!important; font-size:12px!important;opacity:1!important}
+  & :is(p,.fc-t,.co-nx,.op-rs,.cl-t,.cap-nm i,.op-h em,.ovc-h i) {color:var(--fg)!important; text-shadow:none!important;opacity:1!important}
+  & :is(p,.fc-t,.op-hl,p b) {background:none!important; color:var(--ink)!important}
+  & :is(.co-nx,.cl-t,.cap-nm i,.op-h em,.ovc-h i) {font-size:12px!important}
+  & :is(.op-cat,.fc-bd.cap,.cap-qbtn,.con) {background:var(--ys-cap-cell)!important; color:var(--ys-cap-assist)!important; border-color:var(--ys-cap-line)!important}
+  & :is(.urgent,.bad,.c-urgent,.c-warn) {color:var(--ys-cap-warn)!important}
+  & .ovc-bar {background:var(--highlight)!important}
+  & :is(.co-av,.cap-ph) {box-shadow:0 0 0 2px var(--ys-club)!important}
+}
+body[data-ys-cap] #ovRoot#ovRoot#ovRoot :is(.cap-bd,.ovf-pin,.ovf-capln,.ovc-mo) .co-cat {
+  font-size:12px!important;background:var(--ys-cap-cell)!important;color:var(--ys-cap-assist)!important
+}
+body[data-ys-cap] #ovRoot#ovRoot#ovRoot.cap .cap-ph .co-av {box-shadow:0 0 0 3px var(--ys-club)!important}
+body[data-ys-cap="bcast"] #ovRoot#ovRoot#ovRoot :is(.cap-bd,.ovf-pin,.ovf-capln,.ovc-mo) {border-top:3px solid var(--ys-cap-accent)!important}
+body[data-ys-cap="sprint"] #ovRoot#ovRoot#ovRoot :is(.cap-bd,.ovf-pin,.ovf-capln,.ovc-mo) :is(.op-cat,.fc-bd.cap) {background:var(--highlight)!important;color:var(--ys-cap-bg)!important}
+body[data-ys-cap="folio"] #ovRoot#ovRoot#ovRoot :is(.cap-bd,.ovf-pin,.ovc-mo) :is(.cap-nm,.op-h,.ovc-h) {border-bottom:1px solid var(--ys-cap-line)}
+body[data-ys-cap="orbit"] #ovRoot#ovRoot#ovRoot :is(.cap-bd,.ovf-pin,.ovf-capln,.ovc-mo) :is(.op-cat,.fc-bd.cap) {border-radius:14px!important}
+body[data-ys-cap] #ovRoot#ovRoot#ovRoot :is(.cap-bd,.ovf-pin,.ovf-capln,.ovc-mo) :is(.co-cat[data-tone="r"],.op-cat.c-danger,.op-cat.c-inj,.op-cat.c-red,.op-cat.c-urgent) {
+  background:var(--ys-cap-warn)!important;color:var(--ys-cap-bg)!important;
+  border-color:var(--ys-cap-warn)!important;padding-inline:6px;border-radius:3px;font-weight:800
+}
+
+/* Old table and the v4 shadow board share the same tokens. Legacy selectors
+   repeat #ovRoot twice, so an equipped piece needs one more id. */
+body[data-ys-pp] #ovRoot#ovRoot#ovRoot.ppwin {
+  --pp-bg:var(--ys-pp-bg); --pp-tx:var(--ys-pp-text); --pp-mu:var(--ys-pp-dim); --pp-hd:var(--ys-pp-head);
+  --pp-row:var(--ys-pp-line); --pp-ln:var(--ys-pp-line); --pp-zv:var(--ys-pp-muted); --pp-alt:var(--ys-pp-cell);
+  background:var(--pp-bg)!important; color:var(--pp-tx)!important; border-radius:var(--ys-pp-radius)!important;
+  & :is(.pp-hd,.pp-foot,.pp-t th,.pp-pick) {background:var(--pp-hd)!important;color:var(--pp-tx)!important;border-color:var(--pp-ln)!important}
+  & .pp-hd {border-left:4px solid var(--ys-club)!important}
+  & .pp-t td {background:var(--pp-bg)!important;color:var(--pp-tx)!important;border-color:var(--pp-row)!important}
+  & .pp-t tr:nth-child(even) td {background:var(--pp-alt)!important}
+  & :is(.pp-t td,.pp-t th,.pp-lb) {font-size:12px!important}
+  & :is(.pp-grab b,.pp-t td.zv,.pp-btns button,.pp-lb) {color:var(--pp-mu)!important}
+  & .pp-btns button {background:var(--pp-alt)!important}
+}
+
+/* This same sheet is linked inside the overlay shadow once. A desk table
+   has neither a link nor a data-ys-pp host attribute. */
+:host([data-ys-pp]) .panel {
+  --fg:var(--ys-pp-text); --soft:var(--ys-pp-dim); --fill:var(--ys-pp-bg);
+  --head:var(--ys-pp-head); --cell:var(--ys-pp-cell); --rule:var(--ys-pp-line);
+  --amber:var(--ys-pp-accent); --assist:var(--ys-pp-assist); --warn:var(--ys-pp-warn);
+  border:1px solid var(--rule); border-left:4px solid var(--ys-club); border-radius:var(--ys-pp-radius);
+  background:var(--fill); color:var(--fg); font-size:11.5px;
+  & :is(.header,.pod,.tabs,.ticker,.config,.sub-strip) {background:var(--head); color:var(--fg); border-color:var(--rule)}
+  & :is(.chip+.chip,.row,.detail span,.bench-summary span) {border-color:var(--rule)}
+  & :is(.chip>span:first-child,.away,.extra,.scorers,.nav,.col-hd,.name small,.ticker span,.bench-names,.picker h5,.tier-bar,.group,.more,.detail span,.bench-summary span,.empty) {color:var(--soft)}
+  & :is(.chip:first-child>span:first-child,.card,.name small strong,.nav:hover,.col-hd:hover,.tools button:hover,.more:hover) {color:var(--amber)}
+  & :is(.kit,.fc,.detail,.bench-summary,.group,.tools button,.config button,.out button,.bench-names b,.f-nm,.meter,.live) {background:var(--cell);color:var(--fg)}
+  & :is(.kit,.live) {border-color:var(--ys-pp-muted)}
+  & :is(.chip .rating,.sub-strip .rating,.marker .rating,.name small,.detail small,.row .kit,.row .stm,.ev,.group small,.nav,.picker h5,.picker small,.out button,.crest) {font-size:11.5px}
+  & :is(.row,.detail) {border-left-color:var(--fill)}
+  & .row:hover, & .expanded .row, & .row.star {background:var(--cell);border-left-color:var(--amber)}
+  & .row.star .name-line b {color:var(--amber)}
+  & .nav[aria-pressed="true"] {background:var(--fg); color:var(--fill)!important}
+  & .rating:not(.r5,.r6,.r7,.r8) {background:var(--cell); color:var(--soft)}
+  & :is(.name-line b,.stm,.detail b,.bench-summary b,.ticker em,.bench-names strong) {color:var(--fg)}
+  & .stm circle:first-child {stroke:var(--rule)}
+  /* GPT-96 owns .ga b movement and timing. Only the outer cells are painted here. */
+  & .ga:not(.on) {color:var(--ys-pp-muted)}
+  & :is(.ga.g.on,.ev.g,.ev.in,.ticker b) {background:var(--amber);color:var(--fill)}
+  & :is(.ga.a.on,.ev.a,.ticker b.sub) {background:var(--assist); color:var(--fill)}
+  & :is(.ev.r,.ev.down,.ticker b.red) {background:var(--warn); color:var(--fill)}
+  & .ticker b.yellow {background:#ffde77;color:#443611}
+  & .entry.off {opacity:1}
+  & .entry.off .name-line b {color:var(--soft)}
+  & .body, & .picker {scrollbar-color:var(--ys-pp-muted) var(--fill)}
+}
+:host([data-ys-pp="bcast"]) .panel {
+  & .header {border-top:3px solid var(--amber);background:var(--ys-club); color:var(--ys-club-ink)}
+  & .name-line b {text-transform:uppercase;letter-spacing:.02em}
+  & :is(.nav,.ev,.ga,.rating,.kit,.live) {border-radius:0}
+}
+:host([data-ys-pp="sprint"]) .panel {
+  & .row.star .kit, & .nav[aria-pressed="true"] {background:var(--amber);color:var(--fill);border-color:var(--amber)}
+  & .row .kit {border-left-color:var(--ys-club)}
+}
+:host([data-ys-pp="folio"]) .panel {
+  color-scheme:light;
+  & .entry:nth-child(even) .row:not(.star) {background:var(--head)}
+  & .row .fc {order:-1;margin-left:0}
+  & .row.star {background:var(--ys-club);border-left-color:var(--amber)}
+  & .row.star :is(.name-line b,.name small,.name small strong,.ga:not(.on),.stm) {color:var(--ys-club-ink)}
+  & .row.star .ga.on {box-shadow:inset 0 0 0 1px var(--fill)}
+  & .nav[aria-pressed="true"] {background:var(--ys-club);color:var(--ys-club-ink)!important}
+  & .sub-in {color:var(--assist)} & .sub-out {color:var(--warn)}
+}
+:host([data-ys-pp="orbit"]) .panel {
+  & :is(.nav,.ev,.ga,.kit,.live,.rating,.ticker b) {border-radius:20px}
+  & .row .fc {border:1px solid var(--ys-club)}
+  & .stm circle:last-child[stroke="#40d396"] {stroke:var(--amber)}
+  & .stm circle:last-child[stroke="#b3d962"] {stroke:var(--assist)}
+}

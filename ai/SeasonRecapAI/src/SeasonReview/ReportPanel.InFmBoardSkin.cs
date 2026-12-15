@@ -1,0 +1,788 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// infm-boardskin-v2 (54 mockmatch): mixed competition scoreboard skin ('combo') matched 1:1 in ratios,
+    /// hex colors, font weights, and spacing to <c>mock/sb2.html</c> while keeping <c>combo-big-v1</c> (x1.3).
+    /// Includes always-in-frame bottom info row (with live match fallback when <c>ctx.Info</c> is empty) and 2 s our-goal flash.
+    /// </summary>
+    internal sealed partial class ReportPanel
+    {
+        private const double ComboCtxPollSec = 0.5, ComboInfoRotateSec = 15.0, ComboGoalFlashSec = 2.0;
+
+        private struct ComboPalette
+        {
+            public Color TopBg, Border, TagBg, TagFg, ScoreBg, ScoreFg, ClockBg, ClockFg, PillBg, PillFg, BotBg, BotSep, BotFg;
+            public string HlHex;
+        }
+
+        private VisualElement _cbHomeCrest, _cbAwayCrest;   // combo-crest-v1
+        private VisualElement _cbCompLogo; private bool _cbFlashing;   // combo-complogo-v1
+        private VisualElement _cbOuter, _cbTopRow, _cbTagCell, _cbHomeCell, _cbHomeKit, _cbScoreCell, _cbAwayCell, _cbAwayKit, _cbClockCell, _cbBotRow;
+        private readonly VisualElement[] _cbHomeReds = new VisualElement[3], _cbAwayReds = new VisualElement[3];
+        private Label _cbTagLbl, _cbHomeName, _cbHsLbl, _cbDashLbl, _cbAsLbl, _cbAwayName, _cbClockLbl, _cbPillLbl, _cbInfoLbl;
+
+        private InFmBoardCtx _cbLastCtx;
+        private Texture2D _cbAppliedUserBg;
+        private DateTime _cbNextCtxAt = DateTime.MinValue, _cbMatchStart = DateTime.MinValue, _cbFlashUntil = DateTime.MinValue;
+        private string _cbMatchHome, _cbMatchAway, _cbMinRaw, _cbPerRaw;
+        private string _cbTagCache, _cbHomeCache, _cbHsCache, _cbAsCache, _cbAwayCache, _cbClockCache, _cbPillCache, _cbInfoCache, _cbFlashLine, _cbFallbackLine;
+        private int _cbAppliedVersion = -1, _cbInfoIdx = -1, _cbPrevOurGoals = -1, _cbOurGoalFloor;
+        private int _cbHsInt = -999, _cbAsInt = -999, _cbHomeRedsCount = -1, _cbAwayRedsCount = -1;
+        private float _cbTeamPadNorm, _cbTeamPadCrest, _cbClockPadNorm, _cbClockPadPill;
+        private bool _cbMineHome, _cbMineSet, _cbNamesSet, _cbWasFlashing, _cbFlashResolved, _cbFlashLineDirty, _cbUserBgApplied, _cbHomeHasCrest, _cbAwayHasCrest;
+        private readonly LiveMatch.StatSnap[] _cbStatBuf = new LiveMatch.StatSnap[6];
+
+        private static readonly Regex ComboHighlightRe = new(
+            @"(\d+위(?:\s*[▲▼]\d+)?|시즌\s*\d+호|\d+승\s*\d+무\s*\d+패|\d+\s*:\s*\d+|\d+분|결승|준결승|승격|우승|[▲▼]\d+)",
+            RegexOptions.Compiled);
+
+        /// <summary>
+        /// Maps a <c>mock/sb2.html</c> CSS pixel value to panel units so that after <c>PpPanelScale()</c> and
+        /// <c>_barBox.style.scale</c> (<c>1.15f</c> base), 1080p renders at exact <c>mockPx * 1.3</c> (<c>combo-big-v1</c>).
+        /// </summary>
+        private static float ComboPx(float mockPx) => (mockPx * 1.3f) / (InFmTextK() * 1.15f);
+
+        private float ComboMinFs()
+        {
+            float bScale = InFmCfg.ScaleFactor("bar") * (_uiThin && !_moveBroken ? 1.12f : 1f) * 1.15f;
+            return 12f / Mathf.Max(0.25f, PpPanelScale() * bScale);
+        }
+
+        private static float ComboFs(float mockPx, bool is720, float minFs)
+        {
+            float u = ComboPx(mockPx);
+            return is720 ? Mathf.Max(u, minFs) : u;
+        }
+
+        private static ComboPalette ResolveComboPalette(string kind)
+        {
+            switch ((kind ?? "league").Trim().ToLowerInvariant())
+            {
+                case "cup": // sb2.html 2. 컵 — 은색
+                    return new ComboPalette
+                    {
+                        TopBg = Pc(28, 32, 38), Border = Pc(58, 65, 75),
+                        TagBg = Pc(230, 233, 238), TagFg = Pc(26, 29, 34),
+                        ScoreBg = Pc(230, 233, 238), ScoreFg = Pc(20, 24, 29),
+                        ClockBg = Pc(28, 32, 38), ClockFg = Pc(238, 241, 245),
+                        PillBg = Pc(230, 233, 238), PillFg = Pc(20, 24, 29),
+                        BotBg = Pc(28, 32, 38, 0.94f), BotSep = Pc(58, 65, 75), BotFg = Pc(213, 219, 226),
+                        HlHex = "#ffffff",
+                    };
+                case "cont": // sb2.html 3. 대륙 — 진한 남색
+                    return new ComboPalette
+                    {
+                        TopBg = Pc(14, 22, 48), Border = Pc(39, 61, 122),
+                        TagBg = Pc(31, 58, 138), TagFg = Color.white,
+                        ScoreBg = Pc(10, 16, 36), ScoreFg = Pc(159, 192, 255),
+                        ClockBg = Pc(14, 22, 48), ClockFg = Pc(233, 238, 255),
+                        PillBg = Pc(31, 58, 138), PillFg = Color.white,
+                        BotBg = Pc(14, 22, 48, 0.94f), BotSep = Pc(39, 61, 122), BotFg = Pc(200, 214, 255),
+                        HlHex = "#ffffff",
+                    };
+                case "derby": // sb2.html 4. 더비 — 붉은 강조
+                    return new ComboPalette
+                    {
+                        TopBg = Pc(26, 14, 16), Border = Pc(90, 29, 38),
+                        TagBg = Pc(194, 40, 58), TagFg = Color.white,
+                        ScoreBg = Pc(17, 7, 9), ScoreFg = Pc(255, 138, 150),
+                        ClockBg = Pc(26, 14, 16), ClockFg = Pc(255, 233, 236),
+                        PillBg = Pc(194, 40, 58), PillFg = Color.white,
+                        BotBg = Pc(26, 14, 16, 0.94f), BotSep = Pc(90, 29, 38), BotFg = Pc(255, 213, 219),
+                        HlHex = "#ffffff",
+                    };
+                case "po": // sb2.html 5. 플레이오프 — 초록
+                    return new ComboPalette
+                    {
+                        TopBg = Pc(15, 26, 20), Border = Pc(36, 86, 58),
+                        TagBg = Pc(46, 125, 79), TagFg = Pc(234, 255, 242),
+                        ScoreBg = Pc(10, 19, 14), ScoreFg = Pc(127, 224, 165),
+                        ClockBg = Pc(15, 26, 20), ClockFg = Pc(232, 255, 241),
+                        PillBg = Pc(46, 125, 79), PillFg = Pc(234, 255, 242),
+                        BotBg = Pc(15, 26, 20, 0.94f), BotSep = Pc(36, 86, 58), BotFg = Pc(205, 238, 221),
+                        HlHex = "#ffffff",
+                    };
+                default: // sb2.html 1. 리그 — 야고비 먹색 + 노랑
+                    return new ComboPalette
+                    {
+                        TopBg = Pc(22, 22, 22), Border = Pc(46, 46, 46),
+                        TagBg = Pc(242, 177, 52), TagFg = Pc(20, 16, 10),
+                        ScoreBg = Pc(17, 17, 17), ScoreFg = Pc(242, 177, 52),
+                        ClockBg = Pc(22, 22, 22), ClockFg = Pc(237, 237, 237),
+                        PillBg = Pc(242, 177, 52), PillFg = Pc(20, 16, 10),
+                        BotBg = Pc(22, 22, 22, 0.94f), BotSep = Pc(46, 46, 46), BotFg = Pc(207, 207, 207),
+                        HlHex = "#f2b134",
+                    };
+            }
+        }
+
+        private static string DefaultComboTag(string kind)
+        {
+            switch ((kind ?? "league").Trim().ToLowerInvariant())
+            {
+                case "cup": return "컵";
+                case "cont": return "★ 대륙";
+                case "derby": return "더비";
+                case "po": return "PO 결승";
+                default: return "리그";
+            }
+        }
+
+        private void BuildComboBoardContent(VisualElement box, InFmLook look, Color edge)
+        {
+            long t0 = Stopwatch.GetTimestamp();
+            _sbPaintCbs.Clear();
+            _sbskinBuilt = "combo";
+            ResetComboBoardState();
+
+            bool is720 = PpPanelScale() < 0.74f;
+            float minFs = ComboMinFs();
+            float tagFs = ComboFs(11f, is720, minFs);
+            float pillFs = ComboFs(12f, is720, minFs);
+            float infoFs = ComboFs(12.5f, is720, minFs);
+            float clkFs = ComboFs(16f, is720, minFs);
+            float teamFs = ComboFs(17f, is720, minFs);
+            float scoreFs = ComboFs(22f, is720, minFs);
+
+            // sb2.html .top height = 40 px, .info padding = 3px 10px (~22 px total height)
+            float topH = is720 ? Mathf.Max(ComboPx(40f), minFs + ComboPx(14f)) : ComboPx(40f);
+            float botH = is720 ? Mathf.Max(ComboPx(22f), minFs + ComboPx(7f)) : ComboPx(22f);
+            float kitW = Mathf.Max(3.5f, ComboPx(5f)), kitH = Mathf.Max(13f, ComboPx(22f));
+            float redW = Mathf.Max(4.5f, ComboPx(6f)), redH = Mathf.Max(7.5f, ComboPx(10f));
+            float teamGap = ComboPx(7f);
+            _cbTeamPadNorm = ComboPx(11f);
+            _cbTeamPadCrest = ComboPx(4f);
+            _cbClockPadNorm = ComboPx(10f);
+            _cbClockPadPill = ComboPx(6f);
+
+            box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = new StyleLength(0f);
+            box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = new StyleFloat(1f);
+            box.style.backgroundColor = new StyleColor(Pc(22, 22, 22));
+            Round(box, ComboPx(3f));
+
+            _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
+            _barTopBand.style.display = DisplayStyle.None;
+            box.Add(_barTopBand);
+
+            _cbOuter = new VisualElement { pickingMode = PickingMode.Ignore };
+            _cbOuter.style.flexDirection = FlexDirection.Column;
+            _cbOuter.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+
+            if (!_moveBroken)
+            {
+                box.Add(_mvBar.BuildHandleBar(this, _barHolder, box, look, "점수판", _barPlace == "tr",
+                    _barPlace == "tc" ? CentreX(420f) : BarSideX, BarTopY, 420f,
+                    f => { if (_cbOuter != null) _cbOuter.style.display = f ? DisplayStyle.None : DisplayStyle.Flex; }));
+            }
+
+            // Top row: [대회 꼬리표 | 우리 구단 색 칸+엠블럼/유니폼칩 | 점수 | 상대 칸 | 시계+알약]
+            _cbTopRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            _cbTopRow.style.flexDirection = FlexDirection.Row;
+            _cbTopRow.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            _cbTopRow.style.height = _cbTopRow.style.minHeight = new StyleLength(topH);
+
+            // .ct: padding 0 8px, font 11px weight 900, letter-spacing .04em
+            _cbTagCell = MakeComboCell(ComboPx(8f));
+            _cbTagLbl = GoalLabel("리그", tagFs, Pc(20, 16, 10), bold: true);
+            Try(() => _cbTagLbl.style.letterSpacing = new StyleLength(new Length(ComboPx(0.44f), LengthUnit.Pixel)));
+            // combo-complogo-v1 (jacob 20:16 '컵 자리에 대회 로고'): the competition logo from his FM logo pack fills the tag cell;
+            // the text tag stays as fallback and for the GOAL flash.
+            _cbCompLogo = new Image { pickingMode = PickingMode.Ignore };
+            _cbCompLogo.style.width = _cbCompLogo.style.height = new StyleLength(Mathf.Max(14f, topH - ComboPx(4f)));
+            _cbCompLogo.style.flexShrink = new StyleFloat(0f);
+            _cbCompLogo.style.display = DisplayStyle.None;
+            _cbTagCell.Add(_cbCompLogo);
+            _cbTagCell.Add(_cbTagLbl);
+
+            // .tm (home): padding 0 11px, gap 7px, font 17px weight 900, letter-spacing .03em
+            _cbHomeCell = MakeComboCell(_cbTeamPadNorm);
+            _cbHomeKit = MakeComboKitChip(kitW, kitH, 0f, teamGap);
+            _cbHomeName = GoalLabel("", teamFs, Color.white, bold: true);
+            Try(() => _cbHomeName.style.letterSpacing = new StyleLength(new Length(ComboPx(0.51f), LengthUnit.Pixel)));
+
+            // combo-crest-v1: crest fills cell height minus 4 mock px (topH - ComboPx(4f))
+            float crestPx = Mathf.Max(16f, topH - ComboPx(4f));
+            _cbHomeCrest = BuildCrestSlot(look, 0f, teamGap, minFs, out _sbHomeLogo, out _sbHomeIniBox, out _sbHomeIni, crestPx);
+            _cbAwayCrest = BuildCrestSlot(look, teamGap, 0f, minFs, out _sbAwayLogo, out _sbAwayIniBox, out _sbAwayIni, crestPx);
+            _cbHomeCrest.style.display = _cbAwayCrest.style.display = DisplayStyle.None;
+            _cbHomeCell.Add(_cbHomeCrest);
+            _cbHomeCell.Add(_cbHomeKit);
+            _cbHomeCell.Add(_cbHomeName);
+            for (int i = 0; i < 3; i++)
+            {
+                _cbHomeReds[i] = MakeComboRedBar(redW, redH, i == 0 ? teamGap : ComboPx(2.5f), 0f);
+                _cbHomeCell.Add(_cbHomeReds[i]);
+            }
+
+            // .sc: padding 0 12px, font 22px weight 900 (dash same 22px font as sb2.html '2 – 1')
+            _cbScoreCell = MakeComboCell(ComboPx(12f));
+            _cbHsLbl = GoalLabel("0", scoreFs, Pc(242, 177, 52), bold: true);
+            _cbDashLbl = GoalLabel("–", scoreFs, Pc(242, 177, 52), bold: true);
+            _cbDashLbl.style.marginLeft = _cbDashLbl.style.marginRight = new StyleLength(ComboPx(4.5f));
+            _cbAsLbl = GoalLabel("0", scoreFs, Pc(242, 177, 52), bold: true);
+            _cbScoreCell.Add(_cbHsLbl);
+            _cbScoreCell.Add(_cbDashLbl);
+            _cbScoreCell.Add(_cbAsLbl);
+
+            // .tm (away): padding 0 11px, gap 7px, font 17px weight 900
+            _cbAwayCell = MakeComboCell(_cbTeamPadNorm);
+            _cbAwayName = GoalLabel("", teamFs, Color.white, bold: true);
+            Try(() => _cbAwayName.style.letterSpacing = new StyleLength(new Length(ComboPx(0.51f), LengthUnit.Pixel)));
+            _cbAwayCell.Add(_cbAwayName);
+            for (int i = 0; i < 3; i++)
+            {
+                _cbAwayReds[i] = MakeComboRedBar(redW, redH, i == 0 ? teamGap : ComboPx(2.5f), 0f);
+                _cbAwayCell.Add(_cbAwayReds[i]);
+            }
+            _cbAwayKit = MakeComboKitChip(kitW, kitH, teamGap, 0f);
+            _cbAwayCell.Add(_cbAwayKit);
+            _cbAwayCell.Add(_cbAwayCrest);
+
+            // .clk + .add: clock padding 0 10px, font 16px weight 900; pill 12px weight 900, margin 9px 6px 9px 0, pad 0 5px, radius 2px
+            _cbClockCell = MakeComboCell(_cbClockPadNorm);
+            _cbClockLbl = GoalLabel("", clkFs, Pc(237, 237, 237), bold: true);
+            _cbPillLbl = GoalLabel("", pillFs, Pc(20, 16, 10), bold: true);
+            _cbPillLbl.style.marginLeft = new StyleLength(ComboPx(8f));
+            _cbPillLbl.style.height = new StyleLength(Mathf.Max(minFs + ComboPx(4f), topH - ComboPx(18f)));
+            _cbPillLbl.style.display = DisplayStyle.None;
+            Try(() => _cbPillLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            Round(_cbPillLbl, ComboPx(2f));
+            Pad(_cbPillLbl, ComboPx(5f), 0f);
+            _cbClockCell.Add(_cbClockLbl);
+            _cbClockCell.Add(_cbPillLbl);
+
+            _cbTopRow.Add(_cbTagCell);
+            _cbTopRow.Add(_cbHomeCell);
+            _cbTopRow.Add(_cbScoreCell);
+            _cbTopRow.Add(_cbAwayCell);
+            _cbTopRow.Add(_cbClockCell);
+            _cbOuter.Add(_cbTopRow);
+
+            // Bottom row (.info): inside the same outer frame, padding 3px 10px, font 12.5px weight 700, 1px top divider
+            _cbBotRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            _cbBotRow.style.flexDirection = FlexDirection.Row;
+            _cbBotRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _cbBotRow.style.minHeight = new StyleLength(botH);
+            Pad(_cbBotRow, ComboPx(10f), ComboPx(3f));
+            _cbBotRow.style.borderTopWidth = new StyleFloat(1f);
+            _cbBotRow.style.display = DisplayStyle.None;
+            _cbInfoLbl = GoalLabel("", infoFs, Pc(207, 207, 207), bold: true);
+            _cbInfoLbl.enableRichText = true;
+            _cbInfoLbl.style.flexGrow = _cbInfoLbl.style.flexShrink = new StyleFloat(1f);
+            _cbInfoLbl.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+            Try(() => _cbInfoLbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap));
+            _cbBotRow.Add(_cbInfoLbl);
+            _cbOuter.Add(_cbBotRow);
+
+            box.Add(_cbOuter);
+            _sbskinBuilds++;
+            _sbskinTicks += Stopwatch.GetTimestamp() - t0;
+        }
+
+        private static VisualElement MakeComboCell(float padX)
+        {
+            var c = new VisualElement { pickingMode = PickingMode.Ignore };
+            c.style.flexDirection = FlexDirection.Row;
+            c.style.alignItems = new StyleEnum<Align>(Align.Center);
+            Try(() => c.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+            c.style.paddingLeft = c.style.paddingRight = new StyleLength(padX);
+            c.style.flexShrink = new StyleFloat(0f);
+            return c;
+        }
+
+        private static VisualElement MakeComboKitChip(float w, float h, float ml, float mr)
+        {
+            var chip = new VisualElement { pickingMode = PickingMode.Ignore };
+            chip.style.width = new StyleLength(w);
+            chip.style.height = new StyleLength(h);
+            chip.style.marginLeft = new StyleLength(ml);
+            chip.style.marginRight = new StyleLength(mr);
+            chip.style.flexShrink = new StyleFloat(0f);
+            chip.style.backgroundColor = new StyleColor(Color.white);
+            Round(chip, ComboPx(1f));
+            return chip;
+        }
+
+        private static VisualElement MakeComboRedBar(float w, float h, float ml, float mr)
+        {
+            var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+            bar.style.display = DisplayStyle.None;
+            bar.style.width = new StyleLength(w);
+            bar.style.height = new StyleLength(h);
+            bar.style.marginLeft = new StyleLength(ml);
+            bar.style.marginRight = new StyleLength(mr);
+            bar.style.flexShrink = new StyleFloat(0f);
+            bar.style.backgroundColor = new StyleColor(Pc(238, 51, 51)); // sb2.html .rc #e33
+            Round(bar, ComboPx(1f));
+            return bar;
+        }
+
+        /// <summary>combo-crest-v1: crest fills cell height - 4 px; tighter outer pad on crest side keeps square badge flush.</summary>
+        private void SyncComboCrests(LiveMatch.Detail det, string home, string away, bool mineHome)
+        {
+            if (_cbHomeCrest == null || _cbAwayCrest == null) return;
+            string mk = (home ?? "") + "|" + (away ?? "") + "|" + (det?.date ?? "");
+            if (_sbLogoMatchKey != null && _sbLogoMatchKey != mk) ClearBarLogos();
+            _sbLogoMatchKey = mk;
+            PumpBarLogoDecode(mk, det, home, away, mineHome);
+            ApplyBarLogoTextures();
+
+            bool h = _sbTex[0] != null, a = _sbTex[1] != null;
+            if (h != _cbHomeHasCrest || _cbHomeCrest.style.display.value != (h ? DisplayStyle.Flex : DisplayStyle.None))
+            {
+                _cbHomeHasCrest = h;
+                _cbHomeCrest.style.display = h ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_cbHomeKit != null) _cbHomeKit.style.display = h ? DisplayStyle.None : DisplayStyle.Flex;
+                if (_cbHomeCell != null) _cbHomeCell.style.paddingLeft = new StyleLength(h ? _cbTeamPadCrest : _cbTeamPadNorm);
+            }
+            if (a != _cbAwayHasCrest || _cbAwayCrest.style.display.value != (a ? DisplayStyle.Flex : DisplayStyle.None))
+            {
+                _cbAwayHasCrest = a;
+                _cbAwayCrest.style.display = a ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_cbAwayKit != null) _cbAwayKit.style.display = a ? DisplayStyle.None : DisplayStyle.Flex;
+                if (_cbAwayCell != null) _cbAwayCell.style.paddingRight = new StyleLength(a ? _cbTeamPadCrest : _cbTeamPadNorm);
+            }
+            SyncComboCompLogo();
+        }
+
+        private Texture2D _cbCompLogoTex;
+        private void SyncComboCompLogo()
+        {
+            if (_cbCompLogo == null || _cbTagLbl == null) return;
+            var tex = _sbTex[2];
+            if (tex != null && !ReferenceEquals(tex, _cbCompLogoTex)) { SetPicture(_cbCompLogo, tex); _cbCompLogoTex = tex; }
+            bool logo = tex != null && !_cbFlashing;
+            var ld = logo ? DisplayStyle.Flex : DisplayStyle.None; var td = logo ? DisplayStyle.None : DisplayStyle.Flex;
+            if (_cbCompLogo.style.display.value != ld) _cbCompLogo.style.display = ld;
+            if (_cbTagLbl.style.display.value != td) _cbTagLbl.style.display = td;
+        }
+
+        private void InspectComboBoard(DateTime now,
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
+            int hs, int @as)
+        {
+            if (_cbTopRow == null) return;
+
+            if (c.Home != _cbMatchHome || c.Away != _cbMatchAway)
+            {
+                _cbMatchHome = c.Home; _cbMatchAway = c.Away; _cbMatchStart = now;
+                _cbPrevOurGoals = -1;
+                _cbOurGoalFloor = LiveMatch.LastGoalNow(c.MineHome)?.Count ?? 0;
+                _cbFlashUntil = DateTime.MinValue; _cbFlashLine = null; _cbFallbackLine = null;
+                _cbFlashResolved = _cbFlashLineDirty = false;
+                _cbAppliedVersion = -1; _cbInfoIdx = -2; _cbMineSet = _cbNamesSet = false;
+                _cbMinRaw = _cbPerRaw = null; _cbHsInt = _cbAsInt = -999; _cbHomeRedsCount = _cbAwayRedsCount = -1;
+            }
+
+            if (!_cbNamesSet)
+            {
+                _cbNamesSet = true;
+                SetBarText(_cbHomeName, ref _cbHomeCache, Short3Club(c.Home));
+                SetBarText(_cbAwayName, ref _cbAwayCache, Short3Club(c.Away));
+            }
+
+            // Our-goal 2 s flash trigger (opponent goal updates score only with zero flash).
+            int ourGoals = c.MineHome ? hs : @as;
+            if (_cbPrevOurGoals >= 0 && ourGoals >= 0)
+            {
+                if (ourGoals > _cbPrevOurGoals)
+                {
+                    _cbOurGoalFloor = Math.Max(_cbOurGoalFloor, _cbPrevOurGoals);
+                    _cbFlashUntil = now.AddSeconds(ComboGoalFlashSec);
+                    _cbFlashResolved = false;
+                    UpdateComboFlashScorerLine(c);
+                }
+                else if (ourGoals < _cbPrevOurGoals)
+                {
+                    _cbFlashUntil = DateTime.MinValue;
+                    _cbOurGoalFloor = Math.Min(_cbOurGoalFloor, LiveMatch.LastGoalNow(c.MineHome)?.Count ?? ourGoals);
+                }
+            }
+            if (ourGoals >= 0) _cbPrevOurGoals = ourGoals;
+
+            bool flashing = now < _cbFlashUntil;
+            if (flashing && !_cbFlashResolved) UpdateComboFlashScorerLine(c);
+
+            // Score digits: write only when integer score changes.
+            if (hs != _cbHsInt) { _cbHsInt = hs; SetBarText(_cbHsLbl, ref _cbHsCache, hs >= 0 ? ScoreText(hs) : "-"); }
+            if (@as != _cbAsInt) { _cbAsInt = @as; SetBarText(_cbAsLbl, ref _cbAsCache, @as >= 0 ? ScoreText(@as) : "-"); }
+
+            // Clock: write only when minute or period string changes.
+            if (c.Min != _cbMinRaw || c.Period != _cbPerRaw)
+            {
+                _cbMinRaw = c.Min; _cbPerRaw = c.Period;
+                string korPer = FormatKoreanPeriod(c.Period, c.Min);
+                string clk = korPer == "승부차기" ? "PK" : FormatBoardClock(c.Min, korPer);
+                SetBarText(_cbClockLbl, ref _cbClockCache, clk);
+                _cbClockLbl.style.display = clk.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            // Red cards: up to 3 6x10 bars next to each team code.
+            var (hReds, aReds) = LiveMatch.RedCardsNow();
+            int hClamp = hReds < 0 ? 0 : (hReds > 3 ? 3 : hReds);
+            int aClamp = aReds < 0 ? 0 : (aReds > 3 ? 3 : aReds);
+            if (hClamp != _cbHomeRedsCount)
+            {
+                _cbHomeRedsCount = hClamp;
+                for (int i = 0; i < 3; i++) _cbHomeReds[i].style.display = i < hClamp ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            if (aClamp != _cbAwayRedsCount)
+            {
+                _cbAwayRedsCount = aClamp;
+                for (int i = 0; i < 3; i++) _cbAwayReds[i].style.display = i < aClamp ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            // Poll CONTRACT TryGetBoardCtx every 0.5 s; when ctx.Info is empty, build an in-frame live fallback line once per 0.5 s.
+            bool polled = false;
+            if (_cbLastCtx == null || now >= _cbNextCtxAt)
+            {
+                _cbNextCtxAt = now.AddSeconds(ComboCtxPollSec);
+                if (TryGetBoardCtx(out var fresh) && fresh != null) _cbLastCtx = fresh;
+                if ((_cbLastCtx?.Info?.Length ?? 0) == 0)
+                    _cbFallbackLine = BuildComboFallbackInfoLine(c, hs, @as, _cbLastCtx?.Kind);
+                polled = true;
+            }
+            ApplyComboVisualState(_cbLastCtx, c.MineHome, flashing, now, polled);
+            SetBarVisible(true);
+        }
+
+        private void TickComboBoardFrame(DateTime now)
+        {
+            if (!_cbWasFlashing || now < _cbFlashUntil || _cbTopRow == null) return;
+            ApplyComboVisualState(_cbLastCtx, _cbMineHome, flashing: false, now, polled: true);
+        }
+
+        private void ApplyComboVisualState(InFmBoardCtx ctx, bool mineHome, bool flashing, DateTime now, bool polled)
+        {
+            int ver = ctx?.Version ?? 0;
+            bool verOrSideChanged = ver != _cbAppliedVersion || !_cbMineSet || _cbMineHome != mineHome;
+            bool flashChanged = flashing != _cbWasFlashing;
+            bool userBgChanged = !ReferenceEquals(ctx?.UserBg, _cbAppliedUserBg);
+            string kind = ctx?.Kind ?? "league";
+            var pal = ResolveComboPalette(kind);
+
+            if (verOrSideChanged || flashChanged || userBgChanged)
+            {
+                _cbAppliedVersion = ver;
+                _cbMineHome = mineHome;
+                _cbMineSet = true;
+                _cbWasFlashing = flashing;
+
+                Color yellow = Pc(242, 177, 52), darkInk = Pc(20, 16, 10);
+
+                // UserBg stretches across the top row; when present (and not flashing), child fills clear so the image shows through.
+                var ubg = ctx?.UserBg;
+                if (userBgChanged)
+                {
+                    _cbAppliedUserBg = ubg;
+                    if (ubg != null)
+                    {
+                        Try(() => _cbTopRow.style.backgroundImage = new StyleBackground(ubg));
+                        _cbUserBgApplied = true;
+                    }
+                    else if (_cbUserBgApplied)
+                    {
+                        Try(() => _cbTopRow.style.backgroundImage = new StyleBackground(StyleKeyword.None));
+                        _cbUserBgApplied = false;
+                    }
+                }
+                bool hasBg = ubg != null;
+
+                _barBox.style.backgroundColor = new StyleColor(flashing ? Pc(22, 22, 22) : pal.TopBg);
+                Color borderCol = flashing ? yellow : pal.Border;
+                _barBox.style.borderTopColor = _barBox.style.borderRightColor = _barBox.style.borderBottomColor = _barBox.style.borderLeftColor = new StyleColor(borderCol);
+
+                Color tagBg = flashing ? yellow : (hasBg ? Color.clear : pal.TagBg);
+                Color tagFg = flashing ? darkInk : (hasBg ? Color.white : pal.TagFg);
+                _cbTagCell.style.backgroundColor = new StyleColor(tagBg);
+                _cbTagLbl.style.color = new StyleColor(tagFg);
+                string rawTag = !string.IsNullOrWhiteSpace(ctx?.Tag) ? ctx.Tag : DefaultComboTag(kind);
+                SetBarText(_cbTagLbl, ref _cbTagCache, flashing ? "GOAL" : rawTag);
+                if (_cbFlashing != flashing) { _cbFlashing = flashing; SyncComboCompLogo(); }
+
+                Color defOur = ResolveBarSkinLook("band").ResolveClubEdge(TryGetOurClubColor());
+                Color ourCol = ctx != null && ctx.OurColor.a > 0.01f ? SolidColor(ctx.OurColor) : SolidColor(defOur);
+                Color oppCol = ctx != null && ctx.OppColor.a > 0.01f ? SolidColor(ctx.OppColor) : Pc(28, 61, 143);
+                Color ourKit = ctx != null && ctx.OurKit.a > 0.01f ? SolidColor(ctx.OurKit) : Color.white;
+                Color oppKit = ctx != null && ctx.OppKit.a > 0.01f ? SolidColor(ctx.OppKit) : Color.white;
+
+                Color hCol = mineHome ? ourCol : oppCol, aCol = mineHome ? oppCol : ourCol;
+                Color hKit = mineHome ? ourKit : oppKit, aKit = mineHome ? oppKit : ourKit;
+                _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : hCol);
+                _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : aCol);
+                _cbHomeKit.style.backgroundColor = new StyleColor(hKit);
+                _cbAwayKit.style.backgroundColor = new StyleColor(aKit);
+                _cbHomeName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Color.white, hCol, 4.5f, RelLum(hCol) > 0.42f));
+                _cbAwayName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Color.white, aCol, 4.5f, RelLum(aCol) > 0.42f));
+
+                Color scBg = flashing ? yellow : (hasBg ? Color.clear : pal.ScoreBg);
+                Color scFg = flashing ? darkInk : (hasBg ? yellow : pal.ScoreFg);
+                _cbScoreCell.style.backgroundColor = new StyleColor(scBg);
+                _cbHsLbl.style.color = _cbDashLbl.style.color = _cbAsLbl.style.color = new StyleColor(scFg);
+
+                _cbClockCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : (flashing ? Pc(22, 22, 22) : pal.ClockBg));
+                _cbClockLbl.style.color = new StyleColor(flashing ? Pc(237, 237, 237) : pal.ClockFg);
+
+                string pill = ctx?.Pill ?? "";
+                SetBarText(_cbPillLbl, ref _cbPillCache, pill);
+                bool showPill = pill.Length > 0;
+                _cbPillLbl.style.display = showPill ? DisplayStyle.Flex : DisplayStyle.None;
+                _cbClockCell.style.paddingRight = new StyleLength(showPill ? _cbClockPadPill : _cbClockPadNorm);
+                if (showPill)
+                {
+                    _cbPillLbl.style.backgroundColor = new StyleColor(pal.PillBg);
+                    _cbPillLbl.style.color = new StyleColor(pal.PillFg);
+                }
+
+                // sb2.html 6. GOAL flash: border turns #f2b134, info row bg rgba(22,22,22,.94), text #ededed, scorer highlighted #f2b134
+                _cbBotRow.style.backgroundColor = new StyleColor(flashing ? Pc(22, 22, 22, 0.94f) : pal.BotBg);
+                _cbBotRow.style.borderTopColor = new StyleColor(flashing ? yellow : pal.BotSep);
+                _cbInfoLbl.style.color = new StyleColor(flashing ? Pc(237, 237, 237) : pal.BotFg);
+            }
+
+            bool wantInfoRow = !InFmCfg.HasJson || InFmCfg.GetBool("bar", "info", true);
+            if (!wantInfoRow && !flashing)
+            {
+                if (_cbBotRow.style.display != DisplayStyle.None) _cbBotRow.style.display = DisplayStyle.None;
+                return;
+            }
+
+            // Bottom line rotation (every 15 s) or 2 s our-goal flash line; falls back to live match line when ctx.Info is empty.
+            int infoLen = ctx?.Info?.Length ?? 0;
+            int infoIdx = infoLen > 0 ? (int)(Math.Max(0.0, (now - _cbMatchStart).TotalSeconds) / ComboInfoRotateSec) % infoLen : -1;
+            if (flashing)
+            {
+                if (flashChanged || _cbFlashLineDirty)
+                {
+                    _cbFlashLineDirty = false;
+                    string fl = FormatComboRichInfo(_cbFlashLine ?? "", "#f2b134", isFlash: true);
+                    SetComboRichText(_cbInfoLbl, ref _cbInfoCache, fl);
+                    _cbBotRow.style.display = fl.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+            }
+            else if (verOrSideChanged || flashChanged || infoIdx != _cbInfoIdx || (infoIdx < 0 && polled))
+            {
+                _cbInfoIdx = infoIdx;
+                string rawLine = (infoIdx >= 0 && ctx?.Info != null && infoIdx < ctx.Info.Length)
+                    ? (ctx.Info[infoIdx] ?? "")
+                    : (_cbFallbackLine ?? "");
+                string richLine = FormatComboRichInfo(rawLine, pal.HlHex, isFlash: false);
+                SetComboRichText(_cbInfoLbl, ref _cbInfoCache, richLine);
+                _cbBotRow.style.display = richLine.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        private void SetComboRichText(Label label, ref string cache, string value)
+        {
+            value ??= "";
+            if (value == cache || label == null) return;
+            cache = value;
+            label.text = NoEmoji(value);
+            _barUpdates++;
+        }
+
+        private static string FormatComboRichInfo(string raw, string hlHex, bool isFlash)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "";
+            string clean = raw.Replace("<", "").Replace(">", "").Trim();
+            if (string.IsNullOrEmpty(hlHex)) return clean;
+
+            if (isFlash)
+            {
+                // Highlight scorer name right after minute (e.g. "67′ K. Kavanagh (Pattison) · 시즌 15호") + season goal
+                int qIdx = clean.IndexOf('′');
+                if (qIdx < 0) qIdx = clean.IndexOf('\'');
+                if (qIdx > 0 && qIdx + 2 < clean.Length)
+                {
+                    string prefix = clean.Substring(0, qIdx + 1);
+                    string rest = clean.Substring(qIdx + 1).TrimStart();
+                    int endWho = rest.IndexOf(" (", StringComparison.Ordinal);
+                    if (endWho < 0) endWho = rest.IndexOf(" · ", StringComparison.Ordinal);
+                    if (endWho > 0)
+                    {
+                        string who = rest.Substring(0, endWho);
+                        string tail = ComboHighlightRe.Replace(rest.Substring(endWho), $"<color={hlHex}>$1</color>");
+                        return $"{prefix} <color={hlHex}>{who}</color>{tail}";
+                    }
+                }
+            }
+
+            return ComboHighlightRe.Replace(clean, $"<color={hlHex}>$1</color>");
+        }
+
+        private string BuildComboFallbackInfoLine(
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
+            int hs, int @as, string kind)
+        {
+            bool spoilerHeld = _ifDelay > 0 && ((hs >= 0 && _igSpoilH != hs) || (@as >= 0 && _igSpoilA != @as));
+            var det = LiveMatch.MatchNow;
+            string comp = !string.IsNullOrWhiteSpace(det?.comp) ? det.comp.Trim() : "";
+            string stage = !string.IsNullOrWhiteSpace(det?.stage) ? det.stage.Trim() : "";
+            string head = comp.Length > 0 && stage.Length > 0 && comp.IndexOf(stage, StringComparison.OrdinalIgnoreCase) < 0
+                ? (comp + " · " + stage)
+                : (comp.Length > 0 ? comp : stage);
+
+            if (!spoilerHeld)
+            {
+                var g = LiveMatch.LastGoalNow(c.MineHome) ?? LiveMatch.LastGoalNow(!c.MineHome);
+                if (g.HasValue && g.Value.Count > 0 && !string.IsNullOrWhiteSpace(g.Value.Scorer))
+                {
+                    string mn = FormatMinute(g.Value.Min);
+                    string who = ShortPerson(g.Value.Scorer);
+                    string gPart = (mn.Length > 0 ? mn + " " : "") + who + (g.Value.OwnGoal ? " (자책)" : "");
+                    return head.Length > 0 ? (head + " · 최근 골 " + gPart) : ("최근 골 · " + gPart);
+                }
+
+                int sc = LiveMatch.CopyMatchStats(_cbStatBuf);
+                if (sc > 0)
+                {
+                    string xgPart = null, shPart = null, posPart = null;
+                    for (int i = 0; i < sc; i++)
+                    {
+                        var st = _cbStatBuf[i];
+                        if (st.Label == "xG")
+                            xgPart = "xG " + st.Home.ToString("0.0", CultureInfo.InvariantCulture) + " : " + st.Away.ToString("0.0", CultureInfo.InvariantCulture);
+                        else if (st.Label == "슈팅")
+                            shPart = "슈팅 " + ScoreText((int)Math.Round(st.Home)) + " : " + ScoreText((int)Math.Round(st.Away));
+                        else if (st.Label == "점유율")
+                            posPart = "점유 " + ScoreText((int)Math.Round(st.Home)) + "% : " + ScoreText((int)Math.Round(st.Away)) + "%";
+                    }
+                    string stats = xgPart != null && shPart != null ? (xgPart + " · " + shPart)
+                        : xgPart ?? shPart ?? posPart;
+                    if (!string.IsNullOrEmpty(stats))
+                        return head.Length > 0 ? (head + " · " + stats) : stats;
+                }
+            }
+
+            if (head.Length > 0) return head;
+            return (kind ?? "league") == "cup" ? "토너먼트 경기 진행 중" : (ShortClub(c.Home) + " vs " + ShortClub(c.Away));
+        }
+
+        private static Color SolidColor(Color c) => new Color(c.r, c.g, c.b, 1f);
+
+        private void UpdateComboFlashScorerLine(
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
+        {
+            var info = LiveMatch.LastGoalNow(c.MineHome);
+            string line;
+            if (info.HasValue && info.Value.Count > _cbOurGoalFloor && !string.IsNullOrWhiteSpace(info.Value.Scorer))
+            {
+                _cbOurGoalFloor = info.Value.Count;
+                _cbFlashResolved = true;
+                var g = info.Value;
+                string minTxt = FormatMinute(!string.IsNullOrWhiteSpace(g.Min) ? g.Min : c.Min);
+                string who = ShortPerson(g.Scorer);
+                if (g.OwnGoal)
+                {
+                    line = minTxt + " " + who + " (자책)";
+                }
+                else
+                {
+                    string ast = !string.IsNullOrWhiteSpace(g.Assist) && !string.Equals(g.Assist.Trim(), g.Scorer.Trim(), StringComparison.OrdinalIgnoreCase)
+                        ? " (" + ShortPerson(g.Assist) + ")" : "";
+                    int seaN = 0;
+                    int mNum = FirstMinuteNumber(!string.IsNullOrWhiteSpace(g.Min) ? g.Min : c.Min);
+                    if (mNum >= 0 && InFmFjStore.TryGet(g.Scorer, mNum, out var fj) && (fj?.Sea?.G ?? fj?.Lg?.N) is int fg && fg > 0)
+                        seaN = fg;
+                    else if (LiveHub.SeasonByName(g.Scorer) is { } sb && sb.Goals >= 0)
+                        seaN = sb.Goals + Math.Max(1, LiveMatch.GoalsInMatchBy(c.MineHome, g.Scorer));
+                    string seaPart = seaN > 0 ? " · 시즌 " + ScoreText(seaN) + "호" : "";
+                    line = minTxt + " " + who + ast + seaPart;
+                }
+            }
+            else
+            {
+                string minTxt = FormatMinute(c.Min);
+                string club = ShortClub(c.MineHome ? c.Home : c.Away);
+                line = (minTxt.Length > 0 ? minTxt + " " : "") + club + " 득점";
+            }
+
+            if (line != _cbFlashLine)
+            {
+                _cbFlashLine = line;
+                _cbFlashLineDirty = true;
+            }
+        }
+
+        private void ResetComboBoardRefs()
+        {
+            _cbHomeCrest = _cbAwayCrest = null;
+            _cbCompLogo = null; _cbCompLogoTex = null; _cbFlashing = false; _cbOuter = _cbTopRow = _cbTagCell = _cbHomeCell = _cbHomeKit = _cbScoreCell = _cbAwayCell = _cbAwayKit = _cbClockCell = _cbBotRow = null;
+            for (int i = 0; i < 3; i++) _cbHomeReds[i] = _cbAwayReds[i] = null;
+            _cbTagLbl = _cbHomeName = _cbHsLbl = _cbDashLbl = _cbAsLbl = _cbAwayName = _cbClockLbl = _cbPillLbl = _cbInfoLbl = null;
+            ResetComboBoardState();
+        }
+
+        private void ResetComboBoardState()
+        {
+            _cbAppliedUserBg = null; _cbUserBgApplied = false;
+            _cbAppliedVersion = -1; _cbInfoIdx = -2;
+            _cbHsInt = _cbAsInt = -999; _cbHomeRedsCount = _cbAwayRedsCount = -1;
+            _cbMinRaw = _cbPerRaw = null;
+            _cbTagCache = _cbHomeCache = _cbHsCache = _cbAsCache = _cbAwayCache = _cbClockCache = _cbPillCache = _cbInfoCache = _cbFallbackLine = null;
+            _cbMineSet = _cbNamesSet = _cbWasFlashing = _cbFlashLineDirty = _cbHomeHasCrest = _cbAwayHasCrest = false;
+        }
+    }
+}
+
+#if !INFM_BOARDDATA
+namespace SeasonReview
+{
+    internal sealed class InFmBoardCtx
+    {
+        public string Kind;      // "league" | "cup" | "cont" | "derby" | "po"
+        public string Tag;       // 꼬리표 글자: "리그", "컵", "★ 대륙", "더비", "PO 결승" 등 (FM 글꼴에 있는 글자만)
+        public string Pill;      // 시계 옆 작은 알약: "+4", "연장", "승부차기", 없으면 null
+        public string[] Info;    // 아래 정보 한 줄 후보 1~3개 (15초마다 돌림), 없으면 빈 배열
+        public Color OurColor, OurKit, OppColor, OppKit;   // 구단 색 칸 + 유니폼 칩
+        public Texture2D UserBg; // BepInEx\config\yagobi-boards\<Kind>.png (있으면), 없으면 null
+        public int Version;      // 내용이 바뀔 때만 +1 (모양 쪽은 이 숫자가 바뀔 때만 글자 다시 씀)
+    }
+
+    internal sealed partial class ReportPanel
+    {
+        private InFmBoardCtx _stubBoardCtx;
+        private Color _stubBoardOur, _stubBoardOpp;
+
+        internal bool TryGetBoardCtx(out InFmBoardCtx ctx)
+        {
+            var look = ResolveBarSkinLook("band");
+            Color ourCol = look.ResolveClubEdge(TryGetOurClubColor());
+            Color oppCol = Pc(28, 61, 143);
+            if (_stubBoardCtx == null)
+            {
+                _stubBoardCtx = new InFmBoardCtx
+                {
+                    Kind = "league",
+                    Tag = "리그",
+                    Pill = null,
+                    Info = Array.Empty<string>(),
+                    OurColor = ourCol,
+                    OurKit = Color.white,
+                    OppColor = oppCol,
+                    OppKit = Color.white,
+                    UserBg = null,
+                    Version = 1,
+                };
+                _stubBoardOur = ourCol;
+                _stubBoardOpp = oppCol;
+            }
+            else if (ourCol != _stubBoardOur || oppCol != _stubBoardOpp)
+            {
+                _stubBoardOur = _stubBoardCtx.OurColor = ourCol;
+                _stubBoardOpp = _stubBoardCtx.OppColor = oppCol;
+                _stubBoardCtx.Version++;
+            }
+            ctx = _stubBoardCtx;
+            return true;
+        }
+    }
+}
+#endif
