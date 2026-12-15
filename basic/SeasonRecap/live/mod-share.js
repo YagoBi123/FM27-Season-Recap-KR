@@ -91,8 +91,8 @@
   function fit(x, text, maxW, weight, size, min) { var s = size; do { x.font = weight + ' ' + s + 'px ' + FONT; if (x.measureText(text).width <= maxW) break; s -= 2; } while (s > (min || 14)); return s; }
   function rr(x, X, Yy, w, h, r) { x.beginPath(); x.moveTo(X + r, Yy); x.arcTo(X + w, Yy, X + w, Yy + h, r); x.arcTo(X + w, Yy + h, X, Yy + h, r); x.arcTo(X, Yy + h, X, Yy, r); x.arcTo(X, Yy, X + w, Yy, r); x.closePath(); }
   // Drawn once to measure the body, then again with the body centred between the header and the footer (no empty band).
-  function draw(cv, d, r, c) {
-    var o = {}; Object.keys(c).forEach(function (k) { o[k] = c[k]; }); o._top = 0;
+  function draw(cv, d, r, c, pass) {
+    var o = {}; Object.keys(c).forEach(function (k) { o[k] = c[k]; }); o._top = 0; o._pass = pass; // ephemeral canvas, never stored in preferences
     var h = draw1(cv, d, r, o), H = SIZES[c.size][1];
     o._top = Math.round(118 + Math.max(0, (H - 100 - 118 - h) / 2)); return draw1(cv, d, r, o);
   }
@@ -126,6 +126,13 @@
     x.fillStyle = sides[1].s >= sides[0].s ? INK : '#9aa5b5'; x.textAlign = 'left'; x.fillText(String(sides[1].s), mid + gap / 2 + 6, scY);
     x.fillStyle = FAINT; x.fillRect(mid - gap / 2 + 8, scY - (sq ? 58 : 66), gap - 16, 10); void wHs; void sc;
     y = cy + R + 118;
+    // EF-7a: same copy/save path, with the selected goal in place of the statistics.
+    if (c._pass) {
+      var pw = sq ? 810 : W - P * 2, ph = pw * 680 / 1050;
+      x.textAlign = 'center'; x.fillStyle = rgb(col.acc); x.font = '800 31px ' + FONT;
+      x.fillText(c._pass.minute + '분 · 패스 순간', W / 2, y);
+      x.drawImage(c._pass.image, (W - pw) / 2, y + 18, pw, ph); y += 18 + ph;
+    } else {
     // the story line
     if (F.story) { x.textAlign = 'center'; x.fillStyle = rgb(col.acc); fit(x, F.story, W - P * 2, '800', 40, 24); x.fillText(F.story, W / 2, y); y += sq ? 50 : 58; }
     if (c.scorers && F.scorers.length) { x.fillStyle = '#c3cbd8'; var stx = '⚽ ' + F.scorers.join('  ·  '); fit(x, stx, W - P * 2, '600', 30, 20); x.fillText(stx, W / 2, y); y += sq ? 44 : 54; }
@@ -174,6 +181,7 @@
       });
       y += 60;
     }
+    }
     // footer
     x.fillStyle = HAIR; x.fillRect(P, H - 82, W - P * 2, 2);
     x.textAlign = 'left'; x.fillStyle = FAINT; x.font = '700 24px ' + FONT; x.fillText('YAGOBI · FM27 커리어', P, H - 40);
@@ -203,7 +211,7 @@
   }
   function blob(cv, cb) { try { cv.toBlob(function (b) { cb(b || null); }, 'image/png'); } catch (e) { cb(null); } }
   function fileName(d, r) { return ('Yagobi_' + (r.date || '').slice(0, 10) + '_' + (r.home || '') + '-' + (r.away || '')).replace(/[\\/:*?"<>|\s]+/g, '_') + '.png'; }
-  function open(d, r) {
+  function open(d, r, pass) {
     if (!d || !r) return; css();
     var old = document.querySelector('.ysh-ov'); if (old) old.remove();
     var c = cfg();
@@ -211,8 +219,8 @@
     ov.innerHTML = '<div class="ysh" role="dialog" aria-label="공유 카드"><div class="ysh-pv"><canvas></canvas></div><div class="ysh-side">'
       + '<h3>📸 공유 카드<button type="button" data-x aria-label="닫기">✕</button></h3>'
       + '<div><h5>크기</h5><div class="ysh-seg"><button type="button" data-sz="tall">세로 1080×1350</button><button type="button" data-sz="sq">정사각 1080×1080</button></div></div>'
-      + '<div><h5>넣을 것</h5><div class="ysh-tg">' + OPTS.map(function (o) { return '<button type="button" data-op="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>'
-      + '<p class="ysh-note">공식 로고 대신 팀 색 원과 첫 글자를 써요. 이 경기 기록(스코어 · 득점 · xG · 평점)만 들어가요.</p>'
+      + (pass ? '<p class="ysh-note">마지막 패스와 받는 선수가 뛰어간 길을 함께 담아요.</p>' : '<div><h5>넣을 것</h5><div class="ysh-tg">' + OPTS.map(function (o) { return '<button type="button" data-op="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>'
+      + '<p class="ysh-note">공식 로고 대신 팀 색 원과 첫 글자를 써요. 이 경기 기록(스코어 · 득점 · xG · 평점)만 들어가요.</p>')
       + '<p class="ysh-msg" aria-live="polite"></p>'
       + '<div class="ysh-act"><button type="button" class="p" data-copy>📋 복사</button><button type="button" data-save>💾 저장</button></div></div></div>';
     document.body.appendChild(ov);
@@ -220,7 +228,7 @@
     var paint = function () {
       [].forEach.call(ov.querySelectorAll('[data-sz]'), function (b) { b.classList.toggle('on', b.getAttribute('data-sz') === c.size); });
       [].forEach.call(ov.querySelectorAll('[data-op]'), function (b) { b.classList.toggle('on', !!c[b.getAttribute('data-op')]); });
-      try { draw(cv, d, r, c); } catch (e) { msg.textContent = '카드를 그리지 못했어요.'; try { Y.diag && Y.diag('share draw ' + (e && e.message)); } catch (x) { } }
+      try { draw(cv, d, r, c, pass); } catch (e) { msg.textContent = '카드를 그리지 못했어요.'; try { Y.diag && Y.diag('share draw ' + (e && e.message)); } catch (x) { } }
     };
     var go = function () { paint(); };
     try { if (document.fonts && document.fonts.load) document.fonts.load('800 40px Pretendard').then(go, go); else go(); } catch (e) { go(); }

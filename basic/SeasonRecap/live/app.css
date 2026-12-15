@@ -305,6 +305,12 @@ table.predict td.lo { color: var(--faint); }
 
 /* ── Player drawer ───────────────────────── */
 .drawer { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; background: rgba(var(--d6_9_14, 6, 9, 14), .55); backdrop-filter: blur(2px); }
+/* dpl: the wide profile alone. Other drawer tabs retain their width. */
+#drawer.dp-wide { z-index: 9651; }
+#drawer.dp-wide #drawerCard { width: min(92vw, 1180px); }
+#drawer.dp-wide .dp-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#drawer.dp-wide .dp-board > * { min-width: 0; }
+@media (max-width: 1279px) { #drawer.dp-wide .dp-board { grid-template-columns: minmax(0, 1fr); } }
 .drawer-card { position: relative; width: min(460px, 94vw); height: 100%; overflow: auto; padding: 22px 22px 30px; background: var(--bg2); border-left: 1px solid var(--line); box-shadow: -20px 0 40px -20px #000; animation: slide .18s ease-out; }
 @keyframes slide { from { transform: translateX(30px); opacity: 0; } }
 .drawer .close { position: absolute; right: 16px; top: 16px; width: 34px; height: 34px; padding: 0; font-size: 15px; }
@@ -10861,6 +10867,13 @@ html[data-theme="light"] .today .ts-c .ts-run.hot { color: var(--uic5_11_1, #158
 .sc-tabs button small { font-size: 11.5px; opacity: .75; margin-left: 2px; }
 .sc-ctx { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
 .sc-ctx span { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+/* sc-fresh-v1 + sc-gone-v1 (12-15): 🔄 새로고침 beside the date, ✈️ 다른 팀 이적 n명 뺌 chip, the one-line result */
+.sc-ctx { align-items: center; justify-content: flex-end; }
+.sc-ctx .sc-fresh { font-size: 12.5px; font-weight: 700; padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(var(--acc-rgb), .55); background: rgba(var(--acc-rgb), .12); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.sc-ctx .sc-fresh:hover { background: rgba(var(--acc-rgb), .22); }
+.sc-ctx .sc-gone { border-color: rgba(230, 150, 60, .55); color: var(--ink); cursor: help; }
+.sc-ctx .sc-fresh-ok { flex-basis: 100%; max-width: none; white-space: normal; border: 0; background: none; padding: 2px 4px; text-align: right; color: var(--muted); font-size: 12px; }
+.sc-bdgone { font-style: normal; font-weight: 700; color: var(--warn); margin-left: 4px; }
 .sc-subt { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
 .sc-subt button { font-size: 12.5px; font-weight: 700; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 .sc-subt button.on { background: rgba(var(--acc-rgb), .16); border-color: rgba(var(--acc-rgb), .5); color: var(--ink); }
@@ -12661,3 +12674,11 @@ u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e
 .scg-first h3 { margin: 0; } .scg-first { padding-bottom: 10px; }
 .tl-ver { margin: 0 0 8px; padding: 5px 10px; border-radius: 6px; background: rgba(245, 158, 11, .1); color: var(--ink2, inherit); font-size: 12px; }   /* tac-label-v1 */
 .tl-meta > .tl-ver { grid-column: 1 / -1; }
+
+/* EF-8 · semantic colours follow the active skin. */
+:root{--ef-ok:#3fb67a;--ef-warn:#e8a33d;--ef-bad:#e5534b;--ef-blue:#5b9bd5}
+html[data-theme="light"],body.light{--ef-ok:#15804d;--ef-warn:#a86508;--ef-bad:#c93a33;--ef-blue:#2563eb}
+span.ef-live,span.ef-stale{box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;margin-inline-start:6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font:600 11px/1 Pretendard,system-ui;font-variant-numeric:tabular-nums;vertical-align:middle;white-space:nowrap}
+span.ef-live{color:var(--ef-ok);background:color-mix(in srgb,var(--ef-ok) 10%,var(--panel));border-color:color-mix(in srgb,var(--ef-ok) 30%,var(--panel))}
+.ef-live::before,.ef-stale::before{content:"";box-sizing:border-box;width:6px;height:6px;border-radius:50%;border:1px solid currentColor}
+.ef-live::before{background:currentColor}

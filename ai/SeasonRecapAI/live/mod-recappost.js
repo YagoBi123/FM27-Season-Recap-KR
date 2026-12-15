@@ -94,10 +94,10 @@
     var z = ''; (d.table || []).forEach(function (t) { if (t && t.mine) z = zoneKo(t.zone); });
     var gd = (s.goalsFor || 0) - (s.goalsAgainst || 0);
     tile(x, 60, 240, 470, 170, (d.division || '리그') + (F.done ? ' 최종' : ' 현재'), (s.position || '–') + '위', z ? z + ' ✓' : (s.size ? s.size + '팀 중' : ''), z === '강등' ? C.loss : C.win);
-    tile(x, 550, 240, 470, 170, '승점', s.points != null ? String(s.points) : '–', s.ppg != null ? '경기당 ' + num(s.ppg, 2) : '');
+    tile(x, 550, 240, 470, 170, '리그 ' + (s.played || 0) + '경기 · 승점', s.points != null ? String(s.points) : '–', s.ppg != null ? '경기당 ' + num(s.ppg, 2) : '');
     if (F.joined) tile(x, 60, 430, 470, 170, '부임 뒤 ' + F.G.length + '경기', F.wdl.W + '승 ' + F.wdl.D + '무 ' + F.wdl.L + '패', '');
-    else tile(x, 60, 430, 470, 170, '승 · 무 · 패', (s.won || 0) + '승 ' + (s.drawn || 0) + '무 ' + (s.lost || 0) + '패', '');
-    tile(x, 550, 430, 470, 170, '득점 · 실점', (s.goalsFor || 0) + ':' + (s.goalsAgainst || 0), (gd > 0 ? '+' : '') + gd, gd < 0 ? C.loss : C.win);
+    else tile(x, 60, 430, 470, 170, '리그 승 · 무 · 패', (s.won || 0) + '승 ' + (s.drawn || 0) + '무 ' + (s.lost || 0) + '패', '');
+    tile(x, 550, 430, 470, 170, '리그 득점 · 실점', (s.goalsFor || 0) + ':' + (s.goalsAgainst || 0), (gd > 0 ? '+' : '') + gd, gd < 0 ? C.loss : C.win);
     // table: 1st, then ours and three either side, then the bottom label
     var T = (d.table || []).filter(function (t) { return t && t.team; }).slice().sort(function (a, b) { return a.pos - b.pos; }), mi = -1;
     T.forEach(function (t, i) { if (t.mine) mi = i; });
@@ -132,8 +132,8 @@
     G.forEach(function (g, k) { rr(x, g.res === 'W' ? C.win : g.res === 'L' ? C.loss : C.draw, 86 + k * cw, 1116, Math.max(3, cw - 3), 36, 3); });
     // three small records
     var h = F.r.home || {}, wr = F.r.longestWin || 0, cs = F.r.cleanSheets || 0;
-    [[60, '홈', h.played ? (h.won || 0) + '승 ' + (h.drawn || 0) + '무 ' + (h.lost || 0) + '패' : '–'], [377, '무실점', cs + '경기'], [694, '최다 연승', wr + '연승']].forEach(function (q) {
-      rr(x, C.card, q[0], 1190, 307, 70, 14); tx(x, q[1], q[0] + 22, 1234, 22, 600, C.sub); tx(x, q[2], q[0] + 287, 1238, 30, 900, C.ink, 'right', 190);
+    [[60, '전체 대회 홈', h.played ? (h.won || 0) + '승 ' + (h.drawn || 0) + '무 ' + (h.lost || 0) + '패' : '–'], [377, '전체 대회 무실점', cs + '경기'], [694, '전체 대회 최다 연승', wr + '연승']].forEach(function (q) {
+      rr(x, C.card, q[0], 1190, 307, 70, 14); tx(x, q[1], q[0] + 22, 1234, 22, 600, C.sub, 'left', q[0] === 60 ? 90 : 163); tx(x, q[2], q[0] + 287, 1238, 30, 900, C.ink, 'right', q[0] === 60 ? 165 : 92);
     });
   }
 

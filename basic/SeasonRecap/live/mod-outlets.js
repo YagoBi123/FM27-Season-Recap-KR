@@ -953,7 +953,7 @@
   }
   // ── the other papers' front pages for the same match (the strip under 오늘 신문 1면, links into 가판대) ──
   function othersStrip(f, d) { var pf = prefs(), O = ordered(pf).filter(function (o) { return o.k !== 'daily' && pf.sub[o.k]; }).slice(0, 6); if (!O.length) return '';
-    return '<div class="ol-oth"><h5><b>같은 경기, 다른 신문 1면</b><button type="button" data-olgo="stand">가판대에서 전부 보기 ›</button></h5><div>' + O.map(function (o) { return '<button type="button" data-olgo="' + o.k + '" class="ol-c-' + o.k + '"><i>' + esc(outName(o, d)) + '</i><span>' + esc(headline(f, o.k)) + '</span></button>'; }).join('') + '</div></div>'; }
+    return '<div class="ol-oth"><h5><b>같은 경기, 다른 신문 1면</b><button type="button" data-olgo="rack">가판대에서 전부 보기 ›</button></h5><div>' + O.map(function (o) { return '<button type="button" data-olgo="' + o.k + '" class="ol-c-' + o.k + '"><i>' + esc(outName(o, d)) + '</i><span>' + esc(headline(f, o.k)) + '</span></button>'; }).join('') + '</div></div>'; }
 
   // ── the screen ──
   var CACHE = {}; // match id + paper → page html (pages are put together once per match)
@@ -1033,7 +1033,18 @@
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest || !t.closest('#view-stand, .ol-ph')) return; var ph0 = t.closest('.ol-ph'); if (ph0) HOST.paper = ph0; useST(!!ph0); if (ST.nopick) { e.preventDefault(); return; }
     var b, pf = prefs();
-    if ((b = t.closest('[data-olgo]'))) { var g = b.getAttribute('data-olgo'); STS.idx = STP.idx; STS.fz = STP.fz; STS.sp = 0; STS.key = ''; if (g !== 'stand') { pf.cur = g; pf.sub[g] = true; } pf.mode = 'one'; savePrefs(pf); var ov = b.closest('.pp-ov'); if (ov) ov.remove(); goTab('stand'); return; }
+    if ((b = t.closest('[data-olgo]'))) {
+      var g = b.getAttribute('data-olgo');
+      STS.idx = ST.idx; STS.fz = ST.fz; STS.sp = 0; STS.key = '';
+      if (g === 'rack') STS.book = STS.pb = STS.ord = false;
+      else if (g !== 'stand') { pf.cur = g; pf.sub[g] = true; }
+      pf.mode = g === 'rack' ? 'rack' : 'one'; savePrefs(pf);
+      var ov = b.closest('.pp-ov'); if (ov) ov.remove();
+      var stand = document.getElementById('view-stand');
+      if (stand) stand._ols = null;
+      if (Y.state) { Y.state.dirty = Y.state.dirty || {}; Y.state.dirty.stand = true; }
+      goTab('stand'); return;
+    }
     if ((b = t.closest('[data-olpb]'))) { ST.pb = !ST.pb; rerender(); return; }
     if ((b = t.closest('[data-olbt]'))) { ST.bt = b.getAttribute('data-olbt'); rerender(); return; }
     if ((b = t.closest('[data-olcal]'))) { var d1 = Y.data(), C1 = jget(LSC, {}), it1 = (C1.list || []).filter(function (x) { return x.id === b.getAttribute('data-olcal'); })[0]; if (it1 && d1) { var l1 = (d1.recent || []).filter(function (g2) { return g2 && g2.gf != null; }).slice(0, 8), i1 = l1.map(function (g2) { return g2.date + '|' + g2.opp; }).indexOf(it1.id); ST.idx = i1 >= 0 ? i1 : 0; ST.fz = i1 >= 0 ? null : it1.g; ST.book = false; if (ST !== STP) { pf.cur = it1.k; pf.mode = 'one'; savePrefs(pf); } rerender(); } return; }

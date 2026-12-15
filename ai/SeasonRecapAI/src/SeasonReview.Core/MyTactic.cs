@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 
 namespace SeasonReview
@@ -33,6 +34,20 @@ namespace SeasonReview
             "PressingTrigger", "PressingTrap", "Tackling", "TimeWasting", "StoppageStrategy", "Marking", "TacticalIntensity",
         };
 
+        // EF-1: use the direct value first and fall back per field, not per object.
+        private const string Cx = "TacticComplexity.";
+        private const string NestedCx = Te + "TacticalUnderstanding.TacticalComplexity.";
+        private const string Comp = Te + "TacticalUnderstanding.TacticalComprehension.";
+        private static readonly (string Key, string Path)[] Complexity =
+        {
+            ("overall", "OverallEffectiveness"), ("team", "TeamInstructionComplexity"),
+            ("player", "PlayerInstructionComplexity"), ("opp", "OppositionInstructionComplexity"),
+        };
+        private static readonly (string Key, string Path)[] Comprehension =
+        {
+            ("overall", "OverallEffectiveness"), ("attrs", "Attributes"), ("exposure", "MatchExposure"),
+        };
+
         /// <summary>FM's 전술 효과 areas (TacticalEffectiveness › TacticalUnderstanding).</summary>
         public static readonly string[] Areas =
         {
@@ -42,7 +57,7 @@ namespace SeasonReview
         private const string Te = "TacticalEffectiveness.";
         private static readonly string[] Score = { "MaxValue", "MinValue", "RecentChange", "UsesRange" };
 
-        private static readonly string[] Head =
+        internal static readonly string[] Head =
         {
             "Name", "HasTactic", "CurrentTacticSlot", "CurrentTacticSlotName", "TacticSlot1Name", "TacticSlot2Name", "TacticSlot3Name",
             "TacticSlot1Valid", "TacticSlot2Valid", "TacticSlot3Valid", "TacticCount", "Mentality", "MentalityString", "TacticalStyle",
@@ -60,6 +75,15 @@ namespace SeasonReview
                 yield return Te + "TacticalUnderstanding." + a + ".MinValue";
                 yield return Te + "TacticalUnderstanding." + a + ".OverallEffectiveness.MaxValue";
                 yield return Te + "TacticalUnderstanding." + a + ".OverallEffectiveness.MinValue";
+            }
+            foreach (var end in new[] { ".MaxValue", ".MinValue" })
+            {
+                foreach (var field in Complexity)
+                {
+                    yield return Cx + field.Path + end;
+                    yield return NestedCx + field.Path + end;
+                }
+                foreach (var field in Comprehension) yield return Comp + field.Path + end;
             }
         }
 
@@ -141,15 +165,23 @@ namespace SeasonReview
         {
             public bool ok;
             public string at, via, name, slotName, ip, oop, mentality, style, why;
+            public DateTime readAt = DateTime.UtcNow;  // EF-7: actual sample time, distinct from the in-game date at.
             public int? slot;
             public List<string> slots = new();
             public Dictionary<string, string> ti = new();
             public List<Man> men = new();
             public Fam fam;
+            public Intensity intensity;
             public Dictionary<string, string> raw;   // first build only: the PC check reads it
         }
         internal sealed class Man { public int i; public string name, ipPos, ipRole, oopPos, oopRole, roleName, roleDrop; public long? id; }
-        internal sealed class Fam { public int? overall, understanding, buyIn; public Dictionary<string, int> areas = new(); }
+        internal sealed class Intensity { public string raw; }
+        internal sealed class Fam
+        {
+            public int? overall, understanding, buyIn;
+            public Dictionary<string, int> areas = new();
+            public Dictionary<string, int> cx, comp;
+        }
 
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
@@ -182,6 +214,7 @@ namespace SeasonReview
                 r.mentality = T(t, "MentalityString") ?? T(t, "Mentality");
                 r.style = T(t, "TacticalStyle");
                 foreach (var k in Instructions) if (T(t, k) is string v) r.ti[k] = v;
+                if (RawIntensity(t) is string intensity) r.intensity = new Intensity { raw = intensity };
                 // the 11 slots: the combined list when FM answers it, else one read per index
                 var listed = t.Items(Men);
                 for (int i = 0; i < Slots; i++)
@@ -210,7 +243,11 @@ namespace SeasonReview
                 };
                 foreach (var a in Areas)
                     if ((Pct(t, Te + "TacticalUnderstanding." + a + ".OverallEffectiveness") ?? Pct(t, Te + "TacticalUnderstanding." + a)) is int v) f.areas[a] = v;
-                if (f.overall != null || f.understanding != null || f.areas.Count > 0) r.fam = f;
+                foreach (var field in Complexity)
+                    if ((Pct(t, Cx + field.Path) ?? Pct(t, NestedCx + field.Path)) is int n) (f.cx ??= new())[field.Key] = n;
+                foreach (var field in Comprehension)
+                    if (Pct(t, Comp + field.Path) is int n) (f.comp ??= new())[field.Key] = n;
+                if (f.overall != null || f.understanding != null || f.areas.Count > 0 || f.cx != null || f.comp != null) r.fam = f;
             }
             catch (Exception e) { r.ok = false; r.why = "error:" + e.GetType().Name; }
             return JsonSerializer.Serialize(r, Options);
@@ -231,6 +268,36 @@ namespace SeasonReview
             return v is double d && d >= 0 && d <= 100 ? (int?)Math.Round(d) : null;
         }
 
+        private static string Cap(string s, int limit)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return null;
+            if (s.Length <= limit) return s;
+            return s.Substring(0, char.IsHighSurrogate(s[limit - 1]) ? limit - 1 : limit);
+        }
+        private static string RawIntensity(GameRecord t) =>
+            Cap(t?.Get("TacticalIntensity"), 40) ?? Cap(t?.Get("TacticalIntensity.PropertyValue"), 40);
+
+        // One append to the normal tactic log, never another binding read. Pairs are raw MaxValue/MinValue.
+        internal static string DetailLog(GameRecord raw)
+        {
+            var t = raw.Items(Teams[0]).FirstOrDefault()?.Items(Holders[0]).FirstOrDefault();
+            var msg = new StringBuilder("EF-1 intensity=").Append(RawIntensity(t) ?? "-");
+            void Pair(string key, string path)
+            {
+                var max = Cap(t?.Get(path + ".MaxValue"), 24);
+                var min = Cap(t?.Get(path + ".MinValue"), 24);
+                if (max != null || min != null)
+                    msg.Append(' ').Append(key).Append('=').Append(max ?? "-").Append('/').Append(min ?? "-");
+            }
+            foreach (var field in Complexity)
+            {
+                Pair("cx." + field.Key, Cx + field.Path);
+                Pair("nested." + field.Key, NestedCx + field.Path);
+            }
+            foreach (var field in Comprehension) Pair("comp." + field.Key, Comp + field.Path);
+            return Cap(msg.ToString(), 900).ReplaceLineEndings(" ");
+        }
+
         /// <summary>The raw strings, capped (300 keys, 120 chars each), so the first PC check can see what FM answers.</summary>
         private static Dictionary<string, string> Raw(GameRecord root, GameRecord tactic)
         {
@@ -242,6 +309,9 @@ namespace SeasonReview
                 {
                     if (o.Count >= 300) return;
                     if (string.IsNullOrEmpty(kv.Value)) continue;
+                    // DetailLog already holds EF-1 score pairs. Preserve the 300-key budget for the original PC checks.
+                    if (r == tactic && (kv.Key.StartsWith(Cx, StringComparison.Ordinal) || kv.Key.StartsWith(NestedCx, StringComparison.Ordinal)
+                        || kv.Key.StartsWith(Comp, StringComparison.Ordinal))) continue;
                     o[prefix + kv.Key] = kv.Value.Length > 120 ? kv.Value.Substring(0, 120) : kv.Value;
                 }
             }

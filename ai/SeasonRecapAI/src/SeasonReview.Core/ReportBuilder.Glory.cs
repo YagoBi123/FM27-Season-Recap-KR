@@ -149,6 +149,57 @@ namespace SeasonReview
         internal static int? SeasonRank(double nowPpg, IEnumerable<double> pastPpg) =>
             pastPpg == null ? null : 1 + pastPpg.Count(p => p > nowPpg + 1e-9);
 
+        // dpl: both the read-only Ctrl+F6 panel and the saved review render these cover facts.
+        // Only use this club's existing snapshots. No live-dashboard state is needed in recap-only mode.
+        private void AddPointsComparison(Facts facts)
+        {
+            if (_d.Total is not { Played: >= 3 } now || _d.PastSeasons.FirstOrDefault() is not { } last
+                || FinanceHistory.PreviousSeason(_d.Season) is not string previous || last.Season != previous) return;
+            int n = now.Played, diff;
+            // Compare final table points when both campaigns have the same length. At an earlier
+            // round both sides must use W/D/L points (old histories have no round-by-round deductions).
+            if (_d.SeasonComplete && last.Played == n)
+                diff = (_d.PointsFromTable ?? now.Points) - last.Points;
+            else if (last.PointsByMatch is { } series && series.Count >= n && (last.Played == 0 || series.Count == last.Played))
+                diff = now.Points - series[n - 1];
+            else return;
+
+            string signed = (diff > 0 ? "+" : "") + N(diff);
+            string label = _s.Code switch { "ko" => $"리그 {N(n)}경기", "tr" => $"{N(n)} lig maçı", _ => $"{N(n)} league games" };
+            string delta = _s.Code switch { "ko" => $"작년보다 승점 {signed}", "tr" => $"Geçen sezona göre {signed} puan", _ => $"Points vs last season {signed}" };
+            if (!string.IsNullOrEmpty(last.Division) && !string.IsNullOrEmpty(_d.Division) && last.Division != _d.Division)
+                delta += " · " + last.Division + " → " + _d.Division;
+            facts.Items.Add((label, delta));
+        }
+
+        private void AddMvpRecord(Facts facts)
+        {
+            // A loan away or a mid-season move can include games for a different club.
+            if (_d.PlayerOfTheSeason is not { LoanedOut: false, JoinedMidSeason: false, Appearances: > 0 } mvp) return;
+            var careers = ClubCareers();
+            var player = careers.FirstOrDefault(p => mvp.PersonId != null
+                ? p.PersonId == mvp.PersonId : p.PersonId == null && p.Name == mvp.Name);
+            if (player == null || (mvp.PersonId == null && _d.Squad.Count(p => p.Name == mvp.Name) != 1)) return;
+
+            // Best position in the same three lists as the club board. Equal totals share a rank.
+            var fields = new (string Key, string Ko, string Unit, Func<ClubCareer, int> Value)[]
+            {
+                ("goals", "득점", "골", p => p.Goals), ("assists", "도움", "도움", p => p.Assists), ("apps", "출전", "경기", p => p.Appearances)
+            };
+            var best = fields.Where(f => f.Value(player) > 0)
+                .Select(f => (Field: f, Rank: 1 + careers.Count(p => f.Value(p) > f.Value(player))))
+                .OrderBy(x => x.Rank).ToList();
+            if (best.Count == 0) return;
+            var stat = best[0].Field;
+            int value = stat.Value(player);
+            bool tie = careers.Any(p => p != player && stat.Value(p) == value);
+            int seasons = _d.PastPlayers.Count + 1;
+            string text = _s.Code == "ko"
+                ? $"{mvp.Name} · 구단 {stat.Ko} {(tie ? "공동 " : "")}{N(best[0].Rank)}위 · {N(value)}{stat.Unit} ({N(seasons)}시즌 기준)"
+                : $"{mvp.Name} · {_s.Get("legend." + stat.Key)} #{N(best[0].Rank)} · {_s.Format("mile." + stat.Key, ("count", N(value)))}";
+            facts.Items.Add((_s.Code == "ko" ? "시즌 MVP" : _s.Get("players.pots"), text));
+        }
+
         private void AddCareerPlace(ReportSection section)
         {
             var facts = new Facts();
@@ -167,6 +218,8 @@ namespace SeasonReview
                     facts.Items.Add((_s.Get("glory.records"), _s.Format("glory.records.value", ("count", N(records.Count)),
                         ("list", string.Join(", ", records.Take(3).Select(r => _s.Get(r.Key) + " " + r.Now))))));
             }
+            Safe(() => AddPointsComparison(facts));
+            Safe(() => AddMvpRecord(facts));
             if (facts.Items.Count == 0) return;
             section.Add(new Subheading { Text = _s.Get("glory.career"), Key = "glory.career" });
             section.Add(facts);

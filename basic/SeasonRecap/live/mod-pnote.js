@@ -195,6 +195,72 @@
     return { tag: '주인공', t: half + ' 주인공' + (isPk ? ' · ★ 내가 찍은 선수' : ''), g: face(c, p.name, sp.id) + (form.length >= 2 ? spark(form.concat([best.r])) : ''),
       l1: '<em>' + E(ln(p.name)) + '</em> 평점 ' + f1(best.r) + (d != null && Math.abs(d) >= 0.2 ? ' · 시즌 평균 ' + f1(avg) + ' <span class="nx-up' + (d < 0 ? ' dn' : '') + '">' + (d > 0 ? '▲' : '▼') + f1(Math.abs(d)) + '</span>' : ''), l2: st.join(' · ') };
   }
+  // potm-v1: the normal timed pool owns the per-match keys, category switches and event priority.
+  // Keep only our side's numbers in the existing 40 s buffer, only while a last-match card is pending.
+  function pmSnapshot(m, mh, men) {
+    var x = { date: m.date, home: m.home, away: m.away, comp: m.comp, stage: m.stage, time: m.time, minute: m.minute,
+      hs: m.hs, as: m.as, mineHome: mh, live: true };
+    x[mh ? 'hMen' : 'aMen'] = men.filter(Boolean).map(function (p) {
+      return { id: p.id, name: p.name, no: p.no, pos: p.pos, mins: p.mins, minutes: p.minutes, on: p.on, off: p.off, _cameOn: p._cameOn, _mtOff: p._mtOff,
+        x: { MatchTime: (p.x || {}).MatchTime }, rating: p.rating, goals: p.goals, assists: p.assists, keyPasses: p.keyPasses,
+        tackles: p.tackles, interceptions: p.interceptions, saves: p.saves, dribbles: p.dribbles, km: p.km };
+    });
+    return x;
+  }
+  function pmPicture(kind, p) {
+    var id = /^\d+$/.test(String(p.id)) ? p.id : null;
+    return '<span class="pm-note pm-note-' + kind + ' nx-ph">' + (H.faceHtml ? H.faceHtml(id, p.n, 'pm-note-fig') : E(ln(p.n).slice(0, 2))) + '</span>';
+  }
+  function pmRank(c, P) {
+    var best = null;
+    ['kp', 'g', 'a', 'tk', 'r'].forEach(function (key) {
+      var top = P.lgTop(c.d, key); if (!top) return;
+      var rows = top.rows || [];
+      rows.forEach(function (p) {
+        if (!p.us || !p.n || !(p.value > 0) || !(p.rank > 0)) return;
+        // One more ties the next value; with equal scores the next rank need not be rank-1.
+        var up = key !== 'r' && rows.find(function (x) { return +x.value === +p.value + 1 && x.rank < p.rank; });
+        if (!up && p.rank > 3) return;
+        var pri = (top.league ? 8 : 0) + (p.rank <= 3 ? 4 : 0) + (up ? 2 : 0) + (c.onPitch && c.onPitch[H.cleanName(p.n)] ? 1 : 0);
+        if (!best || pri > best.pri) best = { pri: pri, p: p, top: top, up: up };
+      });
+    });
+    if (!best) return null;
+    var p = best.p, t = best.top, val = t.key === 'r' ? f2(+p.value) : +p.value + '개';
+    return { tag: '기록', t: t.league ? '리그 순위' : '팀 안 순위', g: pmPicture('lgrank', p),
+      l1: E(ln(p.n)) + ' ' + E(t.label) + ' <em>' + (+p.rank) + '위</em>',
+      l2: val + (best.up ? ' · 1개 더면 공동 ' + (+best.up.rank) + '위' : ' · 이번 시즌') };
+  }
+  function pmCard(c, kind) {
+    var m = c.m, d = c.d;
+    if (!m || !m.live || m.done || S.n + (S.boardN || 0) >= MAX || (Y.isFriendlyComp && Y.isFriendlyComp(m.comp))) return null;
+    var P = Y.potm, ym = String(m.date || d.gameDate || '').slice(0, 7);
+    if (!P) {
+      if (!S.pmAsk && Y.loadMod) { S.pmAsk = 1; Y.loadMod('potm'); }
+      return null;
+    }
+    var last = /^\d{4}-\d\d$/.test(ym) && P.isLast(d, ym, m);
+    if (last) S.pmWatch = S.id;
+    if (kind === 'lgrank') return pmRank(c, P);
+    if (!last) return null;
+    var now = Date.now(), old = null, mo = +ym.slice(5) + '월';
+    for (var j = S.buf.length - 1; j >= 0; j--) {
+      if (S.buf[j].pm && S.buf[j].pm.date === m.date && now - S.buf[j].t >= 15000) { old = S.buf[j].pm; break; }
+    }
+    // With no delayed sample yet, use completed games only. Never add the current live values.
+    if (kind === 'mlead') {
+      var order = ['tk', 'kp', 'g', 'a', 'it', 'sv', 'dr', 'km'];
+      var L = P.leaders(d, ym, old).filter(function (p) { return p.n && p.value > 0; })
+        .sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
+      if (!L.length) return null;
+      var line = function (p) { return E(p.label) + ' ' + E(ln(p.n)) + ' ' + E(p.value) + (p.key === 'km' ? 'km' : ''); };
+      return { tag: '기록', t: mo + ' 리더', g: pmPicture(kind, L[0]), l1: line(L[0]), l2: L[1] ? line(L[1]) : '우리 팀 공식 경기' };
+    }
+    var M = P.month(d, ym, old), q = M && M.cand && M.cand[0];
+    if (!q || !q.n || !q.stat) return null;
+    return { tag: '이달의 선수', t: '이달의 선수 후보 · ' + mo, g: pmPicture(kind, q), l1: E(ln(q.n)) + ' <em>' + E(q.stat) + '</em>',
+      l2: (+q.c) + '경기 · 평균 평점 ' + f2(+q.r) };
+  }
   var CARDS = [
     // ── 상황 카드 ──
     { id: 'race', cat: 'sit', sit: ['goal_us'], make: function (c) {
@@ -378,6 +444,9 @@
       return { tag: '경기 숫자', t: '오늘 우리 키퍼', g: face(c, k.name) + icon('🧤'), l1: '<em>' + E(ln(k.name)) + '</em> 선방 ' + k.saves + '개', l2: on && on[1] >= k.saves ? '상대 유효 슈팅 ' + on[1] + '개 중' : '' }; } },
     { id: 'lateconc', cat: 'sit', at: [80, 89], make: function (c) { if (c.sc.us <= c.sc.th) return null; var G = goalsT(c, 0), n = G.filter(function (t) { return t >= 80; }).length; if (G.length < 5 || n < 3) return null;
       return { tag: '주의보', t: '막판 실점', g: icon('⏳'), l1: '80분 이후 실점 <em>' + n + '골</em>', l2: '본 경기 실점 ' + G.length + '골 중 · 끝까지 집중' }; } },
+    { id: 'lgrank', cat: 'season', at: [12, 48], make: function (c) { return pmCard(c, 'lgrank'); } },
+    { id: 'mlead', cat: 'season', at: [31, 68], make: function (c) { return pmCard(c, 'mlead'); } },
+    { id: 'potmc', cat: 'race', at: [54, 89], make: function (c) { return pmCard(c, 'potmc'); } },
     { id: 'mem1', cat: 'mem', make: memCard }, { id: 'mem2', cat: 'mem', make: memCard },
     { id: 'board', cat: 'mood', make: function (c) { var B = c.d.board; if (!B || !B.overall) return null; var o = bgist(B.overall), m = bgist(B.matches); return { tag: '보드', t: '보드 평가', g: icon('🏛'), l1: '전체 <em>' + E(o) + '</em>' + (m && m !== o ? ' · 경기 <em>' + E(m) + '</em>' : ''), l2: '' }; } },   /* bd-short-v1: FM's sentences → one short line */
     { id: 'cup', cat: 'cup', make: function (c) { var C = (c.d.cupRuns || []).filter(function (x) { return x && x.status === 'alive' && x.next && H.cleanName(x.next.opp) !== H.cleanName(c.oppName); })[0]; if (!C) return null; var n = C.next, days = c.d.gameDate && n.date ? Math.round((Date.parse(n.date) - Date.parse(c.d.gameDate)) / 864e5) : null; return { tag: '컵', t: E(C.name + (n.stage ? ' ' + n.stage : '')), g: icon('🏆'), l1: '<em>' + (n.home ? '홈' : '원정') + ' · ' + E(H.cleanName(n.opp)) + '</em>', l2: (days != null && days >= 0 && days <= 60 ? days + '일 뒤 · ' : '') + (C.objective ? '목표 ' + E(C.objective) : '') }; } },
@@ -594,11 +663,13 @@
   // board-v1: the match memory (15 s old numbers, subs · cards · goals as events) is kept by feed(), for the card window and for the info board alike
   function feed(d, m, mh, now, min) {
     var id = H.mcId(m);
-    if (S.id !== id) { var M0 = (H.loadJson('yagobi.pnote.m', {}) || {})[id] || {}; S.id = id; S.n = M0.n || 0; S.x = M0.x || 0; S.off = S.x >= 2 ? 1 : 0; S.last = -99; S.shown = {}; S.buf = []; S.sbuf = []; S.flow = {}; S.q = []; S.facts = null; S.goalAt = 0; S.vis0 = null; S.gl = null; S.seen = null; S.yel = {}; S.red = {}; S.subOut = {}; S.subMin = {}; if (!S.bd) hide(); }   /* board-v1: the board never sends the card window's ov:hide */
+    if (S.id !== id) { S.boardN = 0; S.pmWatch = null; S.pmAsk = 0;
+      var M0 = (H.loadJson('yagobi.pnote.m', {}) || {})[id] || {}; S.id = id; S.n = M0.n || 0; S.x = M0.x || 0; S.off = S.x >= 2 ? 1 : 0; S.last = -99; S.shown = {}; S.buf = []; S.sbuf = []; S.flow = {}; S.q = []; S.facts = null; S.goalAt = 0; S.vis0 = null; S.gl = null; S.seen = null; S.yel = {}; S.red = {}; S.subOut = {}; S.subMin = {}; if (!S.bd) hide(); }   /* board-v1: the board never sends the card window's ov:hide */
     if (!S.facts) { try { S.facts = buildFacts(d, m, mh); S.factsFor = S.id; } catch (e) { S.facts = {}; } }
     // numbers from ≥15 s ago (FM's data runs ahead of its highlight)
     var men = (mh ? m.hMen : m.aMen) || [], snap = { t: now, r: {}, c: {}, g: {} };
     men.forEach(function (p) { if (p && p.name) { if (p.rating > 0) snap.r[p.name] = +p.rating; if (p.cond != null) snap.c[p.name] = Math.round(p.cond); snap.g[p.name] = p.goals | 0; } });
+    if (S.pmWatch === S.id && !(S.shown.mlead && S.shown.potmc)) snap.pm = pmSnapshot(m, mh, men);
     S.buf.push(snap); while (S.buf.length && now - S.buf[0].t > 40000) S.buf.shift();
     var ss = { t: now, min: min, us: pickStats(mh ? m.hStats : m.aStats), th: pickStats(mh ? m.aStats : m.hStats) };
     if (min != null && min >= 1 && now - (S.tsAt || 0) > 30000) { S.tsAt = now; try { var TS = H.loadJson('yagobi.pnote.ts', {}) || {}; TS[S.id] = { min: Math.min(min, 90), s: ss.us }; var tk = Object.keys(TS); while (tk.length > 12) delete TS[tk.shift()]; H.saveJson('yagobi.pnote.ts', TS); } catch (e) { } }
@@ -636,6 +707,7 @@
       else k = choose(c, now, null);
     } catch (e) { k = null; } BMODE = 0;
     if (!k) return null;
+    S.boardN = (S.boardN || 0) + 1;   // board() does not pass through put(); count its selections for the POTM limit.
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }
     try { if (k._id) { var seen = H.loadJson('yagobi.pnote.seen', []) || []; seen = seen.filter(function (x) { return x !== k._id; }); seen.push(k._id); while (seen.length > 30) seen.shift(); H.saveJson('yagobi.pnote.seen', seen); } } catch (e) { }
     return { id: k._id || '', kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '' };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */

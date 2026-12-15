@@ -84,7 +84,8 @@
   function finHtml(d) {
     var m = d.market, cfOn = !!(d.finance && d.finance.bal != null), CF = cfOn && Y.mods.coffer;   // coffer-v1: 💷 구단 금고 (mod-coffer, lazy) in the same card
     if (cfOn && !CF && Y.loadMod) Y.loadMod('coffer', function () { try { finPaint(); } catch (e) { } });
-    if (!m || (m.wagesRaw == null && m.transferBudgetRaw == null)) { if (!CF) return ''; m = {}; }
+    if (!m && !CF) return '';
+    m = m || {};
     var open = ls('yagobi.kit.fin') !== '0';
     var w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, left = m.wageLeftRaw != null ? +m.wageLeftRaw : (wb ? wb - w : null);
     
@@ -92,17 +93,17 @@
     var sq = (d.squad || []).filter(function (p) { return +p.wage > 0; });
     var end = String(d.season || '').match(/\d{4}\/(\d{2,4})/), endY = end ? (end[1].length === 2 ? '20' + end[1] : end[1]) : null;
     var exp = endY ? sq.filter(function (p) { return String(p.contract || '').slice(0, 4) === endY; }) : [], expW = exp.reduce(function (a, p) { return a + (+p.wage || 0); }, 0);
-    var head = '<div class="yk-h">' + (CF ? '💷 구단 금고 <small>잔고 · 달마다 늘고 준 돈 · 주급 부담 · 영입 계산기 — FM 재정 숫자로 계산</small>' : '💰 영입하면 얼마 남나 <small>주급 계산기 · FM 재정 숫자로 계산</small>') + '<span class="yk-r"><button type="button" class="yk-fold" data-ykfin="1">' + (open ? '접기' : '펼치기') + '</button></span></div>';
+    var head = '<div class="yk-h">' + (CF ? '💷 구단 금고 <small>잔고 · 달마다 늘고 준 돈 · 주급 부담 · 영입 장바구니 — FM 재정 숫자로 계산</small>' : '🛒 영입하면 얼마 남나 <small>영입 장바구니 · FM 재정 숫자로 계산</small>') + '<span class="yk-r"><button type="button" class="yk-fold" data-ykfin="1">' + (open ? '접기' : '펼치기') + '</button></span></div>';
     var facts = [left != null && !(Y.mods && Y.mods.warroom) ? '주급 여유 <b>' + money(left) + '/주</b>' + (pct != null ? ' (예산의 ' + pct + '% 사용)' : '') : '', exp.length ? endY + '년 여름 계약 끝나는 <b>' + exp.length + '명</b>의 주급 <b>' + money(expW) + '/주</b>가 비어요' : '', m.net ? '이번 시즌 이적 수지 <b>' + esc(Y.tfNet ? Y.tfNet(d, m.netRaw).v : m.net) + '</b>' + (m.paid || m.received ? ' (씀 ' + esc(m.paid || '0') + ' · 받음 ' + esc(m.received || '0') + ')' : '') : ''].filter(Boolean);
     var line = facts.length ? '<p class="yk-ok" style="margin:0">' + facts.join(' · ') + '</p>' : '';
     if (!open) return '<div class="yk-card" id="yk-fin">' + head + (CF ? '<p class="yk-ok" style="margin:0 0 4px">' + CF.line(d) + '</p>' : '') + line + '</div>';
     var cfh = CF ? CF.html(d) : '';
     var opts = '<option value="">팔 선수 없음</option>' + sq.slice().sort(function (a, b) { return b.wage - a.wage; }).map(function (p) { return '<option value="' + esc(p.name) + '"' + (FIN.sell === p.name ? ' selected' : '') + '>' + esc(p.name + ' · ' + (p.pos || '') + ' · ' + money(+p.wage) + '/주') + '</option>'; }).join('');
-    var calc = (cfh ? '<div class="yk-sub" style="margin:2px 0 4px;font-weight:700">🧮 영입하면 얼마 남나</div>' : '') + '<div class="yk-calc yk-row"><label>데려올 선수 주급 ' + (rate() ? '원' : '£') + '<input type="number" min="0" step="' + (rate() ? 1000000 : 500) + '" placeholder="' + (rate() ? '예: 50000000' : '예: 32000') + '" data-ykbuy value="' + esc(FIN.buy) + '">/주</label>'
+    var cart = Y.modPiece('xai', 'cart', [d]);
+    var calc = '<div class="yk-calc yk-row"><label>직접 입력 · 데려올 선수 주급 ' + (rate() ? '원' : '£') + '<input type="number" min="0" step="' + (rate() ? 1000000 : 500) + '" placeholder="' + (rate() ? '예: 50000000' : '예: 32000') + '" data-ykbuy value="' + esc(FIN.buy) + '">/주</label>'
       + '<label>같이 팔 선수 <select data-yksell>' + opts + '</select></label><div class="yk-res" id="yk-finres">' + finRes(d) + '</div></div>';
     var noWage = (d.squad || []).length && !sq.length ? '<p class="yk-sub">선수 주급이 아직 안 읽혀서 "팔 선수"는 비어 있어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p>' : '';
-    if (!m.budgetRaw && cfh) calc = '';
-    return '<div class="yk-card" id="yk-fin">' + head + cfh + calc + line.replace('margin:0', 'margin:8px 0 0') + noWage + '</div>';
+    return '<div class="yk-card" id="yk-fin">' + head + cfh + cart + calc + line.replace('margin:0', 'margin:8px 0 0') + noWage + '</div>';
   }
   // bo-now-v1: one wage calculator — this card and 이적시장 › 🧩 스쿼드 보강판's 가정 table (Y.mods.kit.fin). Raw game units.
   function finCalc(d, buy, sell) {
@@ -115,20 +116,25 @@
     if (!wb) return '<span class="yk-sub">주급 예산이 읽히면 계산돼요.</span>';
     if (!buy && !FIN.sell) return '<span class="yk-sub">주급을 넣으면 예산 안에 들어오는지 바로 보여줘요.</span>';
     var R = finCalc(d, buy, FIN.sell ? [FIN.sell] : []), after = R.after, room = R.room;
+    var sp = FIN.sell && (d.squad || []).find(function (p) { return p.name === FIN.sell; }), sw = sp ? +sp.wage || 0 : 0;
     var tag = room < 0 ? '<span class="yk-tag yk-t-r">예산 넘음</span>' : room < wb * 0.03 ? '<span class="yk-tag yk-t-a">빠듯</span>' : '<span class="yk-tag yk-t-g">여유 있음</span>';
     return '영입 뒤 주급 <b>' + money(after) + '</b> / ' + money(wb) + ' · 남는 여유 <b style="color:' + (room < 0 ? 'var(--uic1_15_1, #ff8a8d)' : 'var(--uic5_16_1, #5fd39a)') + '">' + money(room) + '/주</b> ' + tag
       + (sp ? '<div class="yk-sub">' + esc(last(sp.name)) + '를 팔면 ' + money(sw) + '/주가 비고, ' + (GN[posGroup(sp.pos)] || '같은 자리') + ' 선수가 ' + Math.max(0, depth(d, sp) - 1) + '명 남아요.</div>' : '');
   }
   function depth(d, p) { var g = posGroup(p.pos); return (d.squad || []).filter(function (x) { return posGroup(x.pos) === g; }).length; }
   var finObs = null;
+  // xai: insert both cards after the deadline strip, even while its module is loading.
+  function marketHead(v) { var b = v.firstElementChild; return b && b.matches('.xd-strip,.xd-wait') ? b.nextElementSibling : b; }
   function finPaint() {
-    var v = $('view-market'); if (!v || live() || !D) return;
-    var h = finHtml(D), old = $('yk-fin'); if (!h) { if (old) old.remove(); return; }
-    if (old && old.contains(document.activeElement)) return;   // typing in the calculator: leave it alone
+    var v = $('view-market'); if (!v || live() || !D || Y.state.view !== 'market' || Y.state.mode === 'report') return;
+    var old = $('yk-fin'), ae = document.activeElement;
+    if (old && old.contains(ae) && ae.matches('input,select') && old.__save === Y.careerKey(D, 'xcart')) return;   // typing or selecting a player
+    var h = finHtml(D); if (!h) { if (old) old.remove(); return; }
     var tmp = document.createElement('div'); tmp.innerHTML = h; var el = tmp.firstChild;
-    if (old) old.replaceWith(el); if (el.parentNode !== v) v.insertBefore(el, v.firstChild);
+    el.__save = Y.careerKey(D, 'xcart');
+    if (old) old.replaceWith(el); if (el.parentNode !== v) v.insertBefore(el, marketHead(v));
     try { offerPaint(); } catch (e) { }   // todo-v1: 들어온 제의는 계산기 바로 위
-    if (!finObs && window.MutationObserver) { var q = 0; finObs = new MutationObserver(function () { if (q || live()) return; if (v.firstChild && v.firstChild.id !== 'yk-fin' && v.firstChild.id !== 'yk-offer') { q = 1; setTimeout(function () { q = 0; finPaint(); }, 60); } }); finObs.observe(v, { childList: true }); }
+    if (!finObs && window.MutationObserver) { var q = 0; finObs = new MutationObserver(function () { if (q || live()) return; var head = marketHead(v); if (head && head.id !== 'yk-fin' && head.id !== 'yk-offer') { q = 1; setTimeout(function () { q = 0; finPaint(); }, 60); } }); finObs.observe(v, { childList: true }); }
   }
 
   // ── ③ 기록 내보내기 ─────────────────────────────────────────────
@@ -243,7 +249,7 @@
     var h = offerHtml(D); if (!h) { if (old) old.remove(); return; }
     if (old && old._h === h && old.parentNode === v) return;
     var tmp = document.createElement('div'); tmp.innerHTML = h; var el = tmp.firstChild; el._h = h;
-    if (old) old.remove(); v.insertBefore(el, v.firstChild);
+    if (old) old.remove(); v.insertBefore(el, marketHead(v));
   }
 
   // ── ⑤ Esc = 맨 위 창 닫기 ───────────────────────────────────────
@@ -305,6 +311,6 @@
     try { expPaint(); } catch (e) { }
   }
   Y.mods = Y.mods || {};
-  Y.mods.kit = { tick: tick, finPaint: function () { finPaint(); }, dealBox: dealBox, checkExtra: checkExtra, asks: asks, fin: finCalc, _: { table: table, posGroup: posGroup } };
+  Y.mods.kit = { tick: tick, finPaint: function (d) { if (d) D = d; finPaint(); }, dealBox: dealBox, checkExtra: checkExtra, asks: asks, fin: finCalc, _: { table: table, posGroup: posGroup } };
   try { a11y(); } catch (e) { }
 })();
