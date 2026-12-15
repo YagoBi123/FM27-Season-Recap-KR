@@ -20100,7 +20100,7 @@
   function ifPc(w) {
     try {
       var lm = state.data && state.data.liveMatch;
-      if (lm && lm.infm === false) return false;
+      if (!lm || lm.infm !== true) return false;   // Fable c23 FIX-1: the DLL sends true or null, never false
       // The overlay never runs v52Tick. The DLL's active word is sufficient even before the lab flag arrives.
       return (w === 'scorer' || labInfm()) && (localStorage.getItem('yagobi.infm.pcs') || '').indexOf(',' + w + ',') >= 0;
     } catch (e) { return false; }
@@ -20116,7 +20116,7 @@
   // Only the DLL's current words include _scorerOn && !_scorerBroken. Config alone cannot decide this.
   function fjCheckOwner(d) {
     var lm = d && d.liveMatch, m = lm && lm.match;
-    if (!m || !m.live || m.done || lm.infm === false || state.fjApiGone || typeof fetch !== 'function' || !fjCardOn()) return;
+    if (!m || !m.live || m.done || lm.infm !== true || state.fjApiGone || typeof fetch !== 'function' || !fjCardOn()) return;
     try {
       var at = Date.now(), id = mcId(m), tick = 'yagobi.infm.pcsAt', probe = 'yagobi.infm.fjProbe';
       var prev = Math.max(+localStorage.getItem(tick) || 0, +localStorage.getItem(probe) || 0);
@@ -20129,7 +20129,7 @@
         return r.ok ? r.json() : null;
       }).then(function (j) {
         var live = state.data && state.data.liveMatch, cur = live && live.match;
-        if (!j || !Array.isArray(j.words) || !cur || !cur.live || cur.done || live.infm === false || mcId(cur) !== id ||
+        if (!j || !Array.isArray(j.words) || !cur || !cur.live || cur.done || live.infm !== true || mcId(cur) !== id ||
             Date.now() - at >= 3000 || +localStorage.getItem(tick) >= at) return;
         var key = 'yagobi.infm.pcs', words = localStorage.getItem(key) || '', on = j.on && j.words.indexOf('scorer') >= 0;
         localStorage.setItem(tick, String(at));
