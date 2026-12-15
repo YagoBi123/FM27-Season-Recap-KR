@@ -266,6 +266,7 @@ namespace SeasonReview
                 var card = LiveMatch.CardNow;
                 if (card == null)
                 {
+                    if (_igBind != GoalBind.None) DismissInFmGoal();
                     if (Parked(KickPart.Goal)) return;
                     if (_igObject != null) HideInFmGoal("no live match");
                     _igHomeRaw = _igAwayRaw = _igFjUsed = null;
@@ -616,7 +617,7 @@ namespace SeasonReview
             string delta = _igCounts.ScorerDelta(ours, _scorerMenBuf, 0);
             if (ours < prior)
             {
-                bool pull = _igMode == IgMode.Band;
+                bool pull = _igMode == IgMode.Band && (_igBind == GoalBind.None || _igBind == GoalBind.Refresh);
                 _igActiveIncCount = 0;
                 ShowInFmVar(now, hs, @as, c.Min, c.Period, pull);
                 return;
@@ -644,8 +645,26 @@ namespace SeasonReview
             RefreshInFmGoalDetails(now, ours, info, delta, c.Scorers);
         }
 
+        // Recheck the released score before every delayed write. VAR bypasses the
+        // spoiler delay. Never hold on to a live Detail or a UI object across fixtures.
+        private bool StillReleasedGoal(DateTime now, string date, string home, string away, bool mineHome, int hs, int awayScore)
+        {
+            var match = LiveMatch.MatchNow;
+            if (match == null || match.date != date || match.home != home || match.away != away ||
+                match.mineHome != mineHome || string.Equals(match.replay, "True", StringComparison.OrdinalIgnoreCase) ||
+                IsHalfTimePeriod(match.period) || IsFullTimePeriod(match.period) || IsMatchFinished(match.done, match.period, match.time) ||
+                LiveMatch.CardNow is not { } card) return false;
+            var released = HoldForSpoiler(now, card);
+            return Whole(released.Hs) == hs && Whole(released.As) == awayScore;
+        }
+
+        private enum GoalBind { None, Header, Names, Refresh }
+        private GoalBind _igBind;
+        private string _igBindDate, _igBindMinute;
+
         private void ShowInFmGoal(DateTime now, int hs, int @as, bool home, string rawMin, string period)
         {
+            if (_igMode != IgMode.None) DismissInFmGoal();
             _igGoals++;
             _igShownAt = now;
             _igHomeScored = home;
@@ -659,14 +678,45 @@ namespace SeasonReview
             string minute = CardMinute(rawMin, period);
             _igClockAtGoal = FirstMinuteNumber(minute);
             _igGoalPeriod = period;
-            SetGoalText(_igBandHero, ref _igBandHeroCache, "GOAL!");
-            SetGoalText(_igMinute, ref _igMinText, minute);
-            SetGoalText(_igBandScore, ref _igBandScoreCache, ScoreText(hs) + " – " + ScoreText(@as));
-            SetGoalText(_igBandWho, ref _igBandWhoCache, IgWaiting);
-            SetGoalText(_igBandMeta, ref _igBandMetaCache, "");
-            SetBandWidth(0f);
-            _igCard.style.opacity = new StyleFloat(1f);
-            _igCard.style.display = DisplayStyle.Flex;
+            _igBindDate = lm?.date;
+            _igBindMinute = minute;
+            _igBind = GoalBind.Header;
+        }
+
+        // Detection stays synchronous (the scorer delta is transient). Coalesce late
+        // incident details into the latest name binding, then reveal the whole band.
+        private bool AdvanceGoalBind(DateTime now)
+        {
+            if (!StillReleasedGoal(now, _igBindDate, _igHomeRaw, _igAwayRaw, _igHomeScored, _igHs, _igAs))
+            {
+                DismissInFmGoal();
+                _igNextLook = DateTime.MinValue;
+                return false;
+            }
+            if (!TryInFmWork(InFmWork.Goal)) return _igBind == GoalBind.Refresh;
+            if (_igBind == GoalBind.Header)
+            {
+                SetGoalText(_igBandHero, ref _igBandHeroCache, "GOAL!");
+                SetGoalText(_igMinute, ref _igMinText, _igBindMinute);
+                SetGoalText(_igBandScore, ref _igBandScoreCache, ScoreText(_igHs) + " – " + ScoreText(_igAs));
+                _igBind = GoalBind.Names;
+                return false;
+            }
+            if (_igHasIncident) BindGoalDetails();
+            else
+            {
+                SetGoalText(_igBandWho, ref _igBandWhoCache, IgWaiting);
+                SetGoalText(_igBandMeta, ref _igBandMetaCache, "");
+            }
+            if (_igBind == GoalBind.Names)
+            {
+                _igShownAt = now;
+                SetBandWidth(0f);
+                _igCard.style.opacity = new StyleFloat(1f);
+                _igCard.style.display = DisplayStyle.Flex;
+            }
+            _igBind = GoalBind.None;
+            return true;
         }
 
         private FjData GoalBandFeed(int sideScore)
@@ -729,6 +779,13 @@ namespace SeasonReview
             _igRawAssist = ast;
             _igRawMin = minute;
             _igBandOwnGoal = ownGoal;
+            if (_igBind == GoalBind.None) _igBind = GoalBind.Refresh;
+        }
+
+        private void BindGoalDetails()
+        {
+            string who = _igRawName, ast = _igRawAssist, minute = _igRawMin;
+            bool ownGoal = _igBandOwnGoal;
             SetGoalText(_igBandWho, ref _igBandWhoCache, ShortPerson(who));
             if (!string.IsNullOrWhiteSpace(minute))
                 SetGoalText(_igMinute, ref _igMinText, CardMinute(minute, _igGoalPeriod));
@@ -740,6 +797,7 @@ namespace SeasonReview
 
         private void ShowInFmVar(DateTime now, int hs, int @as, string rawMin, string period, bool pull)
         {
+            _igBind = GoalBind.None;
             _igBandPullFromPct = Mathf.Clamp(_igBandLastWipe, 8f, 100f);
             _igMode = pull ? IgMode.BandPullback : IgMode.Var;
             _igShownAt = now;
@@ -770,6 +828,12 @@ namespace SeasonReview
             {
                 DismissInFmGoal();
                 return;
+            }
+            if (_igBind != GoalBind.None)
+            {
+                if (!AdvanceGoalBind(now)) return;
+                age = (now - _igShownAt).TotalSeconds;
+                total = GoalTotalNow();
             }
             _igShownFrames++;
             if (_igMode == IgMode.BandPullback)
@@ -807,6 +871,7 @@ namespace SeasonReview
 
         private void DismissInFmGoal()
         {
+            _igBind = GoalBind.None;
             _igActiveIncCount = 0;
             _igMode = IgMode.None;
             _igShownAt = DateTime.MinValue;
@@ -936,6 +1001,7 @@ namespace SeasonReview
                 drag.style.justifyContent = Justify.FlexEnd;
                 drag.style.alignItems = Align.Center;
                 card.Add(drag);
+                yield return ("goal", "BandDrag");
                 _mvGoal.AttachHeader(this, drag, holder, card, GoalChrome(), false,
                     (1920f - IgBandBoxW) * 0.5f, (1080f - IgBandBoxH) * 0.5f, w, FoldGoalBand);
             }
@@ -1049,6 +1115,7 @@ namespace SeasonReview
 
         private void HideInFmGoal(string why)
         {
+            _igBind = GoalBind.None;
             _igSteps?.Dispose();
             _igSteps = null;
             bool had = _igObject != null;
