@@ -380,9 +380,11 @@ namespace SeasonReview
             int cfgSig = 0;
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
+            _ngEnabled = false; // fm-popup-v1: switch word nativegoal=on (lab, default off)
             bool labMaster = false;
             HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
             _hitchLab = false;
+            _ppWhyDiag = false;
             try
             {
                 InFmCfg.ConfigFolder ??= BepInEx.Paths.ConfigPath;
@@ -402,7 +404,9 @@ namespace SeasonReview
                         for (int i = 1; i < words.Length; i++)
                         {
                             string w = words[i];
-                            if (w.Equals("tc", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tc";
+                            if (w.Equals("nativegoal=on", StringComparison.OrdinalIgnoreCase)) _ngEnabled = master;
+                            else if (w.Equals("ppwhy", StringComparison.OrdinalIgnoreCase)) _ppWhyDiag = master;
+                            else if (w.Equals("tc", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tc";
                             else if (w.Equals("tr", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tr";
                             else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";
                             else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) { delay = Math.Max(0, Math.Min(30, dsec)); hasDelay = true; }
