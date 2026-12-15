@@ -1142,7 +1142,26 @@ namespace SeasonReview
 
         /// <summary>A Korean font installed with Windows (Malgun Gothic first), as a panel font.
         /// Every step is looked up at run time: a game build without one of them simply skips this.</summary>
+        // sysfont-cache-v1 (PC c28c: coin warm 'peak 103 ms at ResolvePanelFont' = this, run on every
+        // document build since Font=system is the default; each call also made a new OS font + font asset).
+        private static FontDefinition _sysFontDef;
+        private static bool _sysFontOk;
         private static bool TrySystemFont(out FontDefinition definition)
+        {
+            if (_sysFontOk)
+            {
+                bool alive;
+                try { alive = (_sysFontDef.fontAsset != null) || (_sysFontDef.font != null); } catch (Exception) { alive = false; }
+                if (alive) { definition = _sysFontDef; return true; }
+                _sysFontOk = false;
+            }
+            if (!TrySystemFontNew(out definition)) return false;
+            _sysFontDef = definition;
+            _sysFontOk = true;
+            return true;
+        }
+
+        private static bool TrySystemFontNew(out FontDefinition definition)
         {
             definition = default;
             try
