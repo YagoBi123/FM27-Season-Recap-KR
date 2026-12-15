@@ -22,9 +22,9 @@
     } catch (e) { return 0; }
   }
 
-  function liveMatchOf(d) {
+  function liveMatchOf(d, allowReplay) {
     var m = d && d.liveMatch && d.liveMatch.match;
-    if (!m || !m.live || m.done || m.replay === 'True') return null;
+    if (!m || !m.live || m.done || (!allowReplay && (m.replay === 'True' || m.replay === true))) return null;
     if (d.club && Y.cleanName && Y.cleanName(m.home) !== Y.cleanName(d.club) && Y.cleanName(m.away) !== Y.cleanName(d.club)) return null;
     return m;
   }
@@ -597,13 +597,17 @@
     }
     if (cut(ALERT.goal)) { ALERT.item = ALERT.goal = null; ALERT.until = 0; }
     if (PN.mid === mid) {
+      var shownAt = PN.calcAt;
       PN.cutAt = Date.now(); PN.calcAt = 0;
-      if (PN.goal && (!Y.cancelledNote || Y.cancelledNote(PN.goal, mid))) {
+      if (PN.goal && (!Y.cancelledNote || Y.cancelledNote(PN.goal, mid, shownAt))) {
         PN.key = ''; PN.item = PN.goal = null; PN.until = 0;
       }
     }
     // Invalidate outstanding lazy-load/timer tokens before the next fjWatch tick.
-    if (ours && FJ && FJ.id === mid && FJ.u > us) { FJ.cur = null; FJ.sent = Object.create(null); }
+    if (ours && FJ && FJ.id === mid && FJ.u > us) {
+      fjWhoLog(S.lastData, FJ.cur, 'cancelled');
+      FJ.cur = null; FJ.sent = Object.create(null);
+    }
     if (S.on && (hasWord('cap') || hasWord('note'))) S.varDirty = true;
   }
 
@@ -775,14 +779,23 @@
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
     if (PN.mid !== mid) { PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = PN.cutAt = 0; PN.goal = null; }
 
+    function expired(nk) {
+      return nk && nk.goalMin != null && Y.expiredGoalNote(nk, Y.mcMinute(m));
+    }
+    // Check the sticky item on every poll, including the gap between page recalculations.
+    if (PN.item && expired(PN)) { PN.key = ''; PN.item = PN.goal = null; PN.until = 0; }
+
     if (now - PN.calcAt >= 950) {
       PN.calcAt = now;
       var picked = null, pKey = '', cur = null, sh = null;
       try {
         if (now - (+localStorage.getItem('yagobi.ovnote.hb') || 0) < 4500) {
           var saved = JSON.parse(localStorage.getItem('yagobi.ovnote.cur') || 'null');
-          if (saved && (!saved.mid || saved.mid === mid) && now - (saved.at || 0) < 15000 &&
-              !(saved.nk && saved.at <= PN.cutAt && Y.goalNote && Y.goalNote(saved.nk))) cur = saved;
+          if (saved && (!saved.mid || saved.mid === mid) && now - (saved.at || 0) < 15000) {
+            var revoked = saved.nk && (Y.cancelledNote ? Y.cancelledNote(saved.nk, mid, saved.at) :
+              saved.at <= PN.cutAt && Y.goalNote && Y.goalNote(saved.nk));
+            if (!revoked) cur = saved;
+          }
         }
       } catch (e) { cur = null; }
       // ovnote.cur has no page index and does not carry the xG page.
@@ -795,21 +808,22 @@
       } else {
         var key = p && p.nk ? 'nk:' + (p.nk.id || p.nk.t || '') :
           p && p.t === 'card' ? 'card:' + (p.rows || []).map(function (r) { return r.n; }).join(',') : '';
-        if (cur && cur.key) {
+        if (cur && cur.key && !expired(cur.nk)) {
           picked = cur; pKey = cur.key;
           if (key === pKey || (p && p.nk && cur.nk && p.nk.id && p.nk.id === cur.nk.id)) picked.pg = pg;
-        } else if (key) {
+        } else if (key && !expired(p.nk)) {
           picked = { nk: p.nk, rows: p.rows, pg: pg };
           pKey = key;
         }
       }
-      if (picked && picked.nk && Y.cancelledNote && Y.cancelledNote(picked.nk, mid)) picked = null;
+      if (picked && picked.nk && Y.cancelledNote && Y.cancelledNote(picked.nk, mid, picked.at)) picked = null;
       if (picked && pKey) {
         pKey += '|' + (picked.pg || '');
         var sensitive = !!(picked.race || pnBlocked(picked.nk));
         if (sensitive && ntSpoilHolding(d)) { PN.key = ''; PN.item = null; }
-        else if (pKey !== PN.key) {
+        else if (pKey !== PN.key || PN.goalMin !== (picked.nk && picked.nk.goalMin)) {
           PN.key = pKey; PN.sensitive = sensitive;
+          PN.goalMin = picked.nk && picked.nk.goalMin;
           PN.goal = picked.nk && Y.goalNote && Y.goalNote(picked.nk) ? picked.nk : null;
           PN.item = pnBuildItem(d, m, picked);
           PN.until = now + 21500;
@@ -945,18 +959,29 @@
     return u - t >= 3 || (u - t >= 2 && min >= 75) ? '쐐기골' : '달아나는 골';
   }
 
+  // The main lab feed is the sole writer. Report the failed gate once, never once per poll.
+  function fjWhoLog(d, c, result) {
+    if (!c || c.logged || !S.on || !d || !d.liveMatch || d.liveMatch.infm !== true) return;
+    c.logged = true;
+    var line = '[goal-diag who] goal #' + c.score + ' ' + (c.incMn || c.minute || '?') +
+      ' result=' + result + ' step=' + (c.fjMiss || 'ok') + ' replay=' + (c.sawReplay ? 1 : 0);
+    try { fetch('/api/log', { method:'POST', cache:'no-store', body:line }).catch(function () {}); } catch (e) {}
+  }
+
   function fjSend(d, m, mh, g, c, inc, minute) {
     if (!c.who || (Y.ov3 && Y.ov3.fjKnown ? !Y.ov3.fjKnown(c.who) : /[?？]|^unknown$/i.test(c.who))) return;
     var key = JSON.stringify([g.id, c.score, minute, c.who]);
     if (g.sent[key]) return;
     var token = g.sent[key] = {};
+    fjWhoLog(d, c, c.fjSource || 'incident');
+    function scorer(n) { return n && (cn(n) === c.who || (c.incWho && cn(n) === c.incWho)); }
     var I = { who: c.who, ast: c.ast || '', tdy: Math.max(1, c.today || 0), tdyA: c.ast ? 1 : 0,
       lg: !!(Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)), mn: minute };
     I.opp = mh ? m.away : m.home;
     // Use the raw type only for this exact goal. The previous goal may belong to the same player.
     if (c.giOk || inc.length === c.score) {
       var matching = (c.allGoals || inc).filter(function (i) {
-        return i.p && cn(i.p) === I.who && Y.mcIncMin(i) === minute;
+        return scorer(i.p) && Y.mcIncMin(i) === minute;
       });
       if (matching.length === 1) I.goalType = matching[0].type;
     }
@@ -973,7 +998,7 @@
       if (I.ast && name === I.ast) I.tdyA = Math.max(I.tdyA, p.assists | 0);
     });
     var n = 0, a = 0;
-    inc.forEach(function (i) { if (cn(i.p) === I.who) n++; if (I.ast && cn(i.p2) === I.ast) a++; });
+    inc.forEach(function (i) { if (scorer(i.p)) n++; if (I.ast && cn(i.p2) === I.ast) a++; });
     I.tdy = Math.max(n, I.tdy); I.tdyA = Math.max(a, I.tdyA);
     // Snapshot the spoiler-safe score before waiting for the optional module.
     var view = Y.ov3 || {}, score = c.score, batch = g.u, stamp = Date.now(), timer, sent, ready;
@@ -989,6 +1014,7 @@
 
     function send() {
       if (ready || FJ !== g || g.u !== batch || g.sent[key] !== token || !S.on || !fjWanted() || Date.now() - stamp > 20000) return;
+      if (g.replay) { token.resume = send; return; }
       var showCard = !Y.ovAllows || Y.ovAllows('fj');
       if (!showCard && !hasWord('goal')) return;
       var mod = Y.mods.fjcard, cache = {}, body;
@@ -1028,8 +1054,22 @@
     g.us = Y.ov3 && Y.ov3.fjCounts ? Y.ov3.fjCounts(g.us, rows, g.u) : rows;
   }
   function fjWatch(d) {
-    var m = liveMatchOf(d);
+    var m = liveMatchOf(d, true);
     if (!S.on || !fjWanted() || !m) { FJ = null; return; }
+    // A replay is not a new match. Freeze the last released score, including an unresolved goal.
+    // Do not learn a replay score, emit a feed, or extend the 20 s deadline.
+    if (m.replay === 'True' || m.replay === true) {
+      if (FJ && (FJ.date !== m.date || FJ.home !== m.home || FJ.away !== m.away)) FJ = null;
+      if (FJ) {
+        FJ.replay = true;
+        if (FJ.cur) {
+          FJ.cur.sawReplay = true;
+          if (Date.now() - FJ.cur.at > 20000) { fjWhoLog(d, FJ.cur, 'timeout'); FJ.cur = null; }
+        }
+      }
+      return;
+    }
+    if (!/^\d+$/.test(String(m.hs).trim()) || !/^\d+$/.test(String(m.as).trim())) return;
     var mh = m.mineHome != null ? !!m.mineHome : cn(m.home) === cn(d.club);
     var g = FJ, rawU = +(mh ? m.hs : m.as) || 0, rawT = +(mh ? m.as : m.hs) || 0;
     if (!g || g.date !== m.date || g.home !== m.home || g.away !== m.away || g.mh !== mh) {
@@ -1038,6 +1078,13 @@
         u: rawU, t: rawT, us: {}, sent: Object.create(null), behind: rawU < rawT };
       fjRemember(g, m, mh);
       return;
+    }
+    if (g.replay) {
+      g.replay = false;
+      if (rawU === g.u) Object.keys(g.sent).forEach(function (key) {
+        var token = g.sent[key], run = token.resume;
+        if (run) { delete token.resume; run(); }
+      });
     }
     if (rawU === g.u && rawT === g.t && !g.cur) {
       if (g.voided && Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, rawU);
@@ -1050,6 +1097,7 @@
       var mn = sp.mn != null ? sp.mn : Y.mcMinute(m);
       g.cur = { ours: true, first: g.cur ? g.cur.first : g.u + 1, score: u, minute: mn, at: Date.now(), mean: fjMean(u, t, g.behind, mn) };
     } else if (u < g.u) {
+      fjWhoLog(d, g.cur, 'cancelled');
       g.cur = null; g.sent = Object.create(null); g.us = {}; g.review = Date.now();
       if (Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, u);
       g.u = u; fjRemember(g, m, mh);
@@ -1057,10 +1105,11 @@
     g.u = u; g.t = t; if (u < t) g.behind = true;
     var c = g.cur;
     if (!c) return;
-    if (Date.now() - c.at > 20000) { g.cur = null; return; }
+    if (Date.now() - c.at > 20000) { fjWhoLog(d, c, 'timeout'); g.cur = null; return; }
+    if (sp.wait || rawU !== u) { c.fjMiss = 'held'; return; }
     // Web resolver: the matching incident wins, otherwise only a single player whose count rose.
     if (Y.ov3 && Y.ov3.gsWho) Y.ov3.gsWho(d, m, mh, g);
-    if (c.og) { g.cur = null; return; }
+    if (c.og) { fjWhoLog(d, c, 'own-goal'); g.cur = null; return; }
     var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && Y.mcIncKind(i.type) === 'goal'; });
     // Two goals may arrive in one refresh. Only reconstruct earlier goals when
     // every slot has a named, timed incident. Never use the final player line for an earlier goal.
@@ -1070,7 +1119,7 @@
       prior[mh ? 'hMen' : 'aMen'] = [];
       for (var j = c.first; j < u; j++) {
         var item = inc[j - 1], name = cn(item.p), at = Y.mcIncMin(item);
-        fjSend(d, prior, mh, g, { score: j, who: name, ast: item.p2 && cn(item.p2) !== name ? cn(item.p2) : '',
+        fjSend(d, prior, mh, g, { score: j, minute: at, who: name, ast: item.p2 && cn(item.p2) !== name ? cn(item.p2) : '',
           mean: fjMean(j, t, g.behind, at), allGoals: inc }, inc.slice(0, j), at);
       }
       c.first = u;
@@ -1083,10 +1132,11 @@
     if (ev && inc.length === u && ev.p && !c.who && !(Y.ov3 && Y.ov3.gsWho)) {
       c.who = cn(ev.p); c.ast = ev.p2 && cn(ev.p2) !== c.who ? cn(ev.p2) : '';
     }
-    if (!c.who) return;
-    if (ev && cn(ev.p) === c.who && (c.giOk || inc.length === u)) minute = Y.mcIncMin(ev);
+    if (!c.who) { if (!c.fjMiss) c.fjMiss = 'no-resolver'; return; }
+    if (c.incMn != null) minute = c.incMn;
+    else if (ev && cn(ev.p) === c.who && (c.giOk || inc.length === u)) minute = Y.mcIncMin(ev);
     if (minute == null) minute = Y.mcMinute(m);
-    if (minute == null) return;
+    if (minute == null) { c.fjMiss = 'no-minute'; return; }
     g.cur = null;
     var strip = Y.state && Y.state.gs;
     if (strip && strip.id === g.id && strip.u === c.score && strip.cur && strip.cur.ours && strip.cur.mean)

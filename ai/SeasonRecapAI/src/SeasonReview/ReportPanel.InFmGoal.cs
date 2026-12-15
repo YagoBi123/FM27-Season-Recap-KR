@@ -134,7 +134,7 @@ namespace SeasonReview
         private enum IgMode : byte { None = 0, Var = 2, Band = 3, BandPullback = 4 }
 
         private static readonly char[] SwitchSeparators = { ' ', '\t', '\r', '\n', ',' };
-        private static readonly char[] ScorerSeparators = { ',', ';', '\n' };
+        private static readonly char[] ScorerSeparators = { ',', ';', '\n', '|' };
         private static readonly string[] SmallNumbers =
         {
             "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
@@ -207,6 +207,7 @@ namespace SeasonReview
         private string _igHomeRaw, _igAwayRaw;
         private int _igHs = -1, _igAs = -1;
         private int _igActiveIncCount;
+        private readonly GoalCounts _igCounts = new();
 
         private Color? _igClubColor;
         private bool _igClubColorDone;
@@ -269,6 +270,7 @@ namespace SeasonReview
                     _igHomeRaw = _igAwayRaw = _igFjUsed = null;
                     _igHs = _igAs = -1;
                     _igActiveIncCount = 0;
+                    _igCounts.Clear();
                     _igMode = IgMode.None;
                     return;
                 }
@@ -555,6 +557,7 @@ namespace SeasonReview
                 _igAwayRaw = c.Away;
                 _igClubColorDone = false;
                 _igActiveIncCount = 0;
+                _igCounts.Clear();
             }
             int hs = Whole(c.Hs), @as = Whole(c.As);
             if (hs >= 0) _igHs = hs;
@@ -563,10 +566,12 @@ namespace SeasonReview
 
         private void InspectInFmGoalData(DateTime now, (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
         {
+            if (string.Equals(LiveMatch.MatchNow?.replay, "True", StringComparison.OrdinalIgnoreCase)) return;
             if (c.Home != _igHomeRaw || c.Away != _igAwayRaw)
             {
                 _igHomeRaw = c.Home;
                 _igAwayRaw = c.Away;
+                _igCounts.Clear();
                 _igHs = _igAs = -1;
                 _igActiveIncCount = 0;
                 _igClubColorDone = false;
@@ -589,6 +594,7 @@ namespace SeasonReview
                 {
                     _igHs = hs;
                     _igAs = @as;
+                    _igCounts.ScorerDelta(c.MineHome ? hs : @as, _scorerMenBuf, 0);
                 }
                 return;
             }
@@ -600,6 +606,10 @@ namespace SeasonReview
             bool theirsChanged = home ? @as != _igAs : hs != _igHs;
             _igHs = hs;
             _igAs = @as;
+            if (ours < prior) _igCounts.Clear(rollback: true);
+            if (_igCounts.AfterVar && ours <= prior && LiveMatch.LastGoalNow(home) is { } oldGoal && oldGoal.Count > ours)
+                _igCounts.Voided = (oldGoal.Scorer, oldGoal.Min);
+            string delta = _igCounts.ScorerDelta(ours, _scorerMenBuf, 0);
             if (ours < prior)
             {
                 bool pull = _igMode == IgMode.Band;
@@ -625,8 +635,9 @@ namespace SeasonReview
             {
                 _igActiveIncCount = 0;
                 ShowInFmGoal(now, hs, @as, home, c.Min, c.Period);
+                _igCounts.Begin(now, CardMinute(c.Min, c.Period), !theirsChanged && ours == prior + 1);
             }
-            RefreshInFmGoalDetails(now, ours, info);
+            RefreshInFmGoalDetails(now, ours, info, delta, c.Scorers);
         }
 
         private void ShowInFmGoal(DateTime now, int hs, int @as, bool home, string rawMin, string period)
@@ -654,15 +665,37 @@ namespace SeasonReview
             _igCard.style.display = DisplayStyle.Flex;
         }
 
+        private FjData GoalBandFeed(int sideScore)
+        {
+            if (_igFjMatch == null && LiveMatch.MatchNow is { } lm)
+                _igFjMatch = lm.date + "|" + lm.home + "|" + lm.away;
+            if (_igFjMatch == null) return null;
+            var fj = InFmFjStore.LatestFor(_igFjMatch, _igCounts.FeedAfter);
+            if (!ScorerNamed(fj?.Who) || (fj.GoalNo.HasValue && fj.GoalNo != sideScore)) return null;
+            if (fj.Card?.Score is { } score)
+            {
+                if (score.Hs != _igHs || score.As != _igAs || score.Side != (_igHomeScored ? "h" : "a")) return null;
+            }
+            else
+            {
+                if (_igClockAtGoal < 0 || Math.Abs(fj.T - _igClockAtGoal) > 3) return null;
+                string key = fj.Mid + "|" + fj.T + "|" + fj.Who;
+                if (_igFjUsed == key) return null;
+                _igFjUsed = key;
+            }
+            return fj;
+        }
+
         private void RefreshInFmGoalDetails(DateTime now, int sideScore,
-            (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? info)
+            (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? info, string delta, string scorers)
         {
             string who, ast, minute;
             bool ownGoal;
-            if (info is { } g && g.Count == sideScore && !string.IsNullOrWhiteSpace(g.Scorer))
+            if (info is { } g && g.Count == sideScore &&
+                _igCounts.Current(g.Scorer, g.Min) &&
+                (who = g.OwnGoal ? (ScorerNamed(g.Scorer) ? g.Scorer.Trim() : "자책골") : NativeScorerName(g.Scorer)) != null)
             {
                 _igActiveIncCount = g.Count;
-                who = g.Scorer.Trim();
                 ast = g.Assist?.Trim();
                 if (!g.OwnGoal && string.IsNullOrEmpty(ast) && string.Equals(_igRawName, who, StringComparison.OrdinalIgnoreCase))
                     ast = _igRawAssist;
@@ -674,28 +707,12 @@ namespace SeasonReview
             else
             {
                 if (_igActiveIncCount > 0) return;
-                if (_igFjMatch == null)
-                {
-                    var lm = LiveMatch.MatchNow;
-                    if (lm == null) return;
-                    _igFjMatch = lm.date + "|" + lm.home + "|" + lm.away;
-                }
-                var fj = InFmFjStore.LatestFor(_igFjMatch, _igShownAt.AddSeconds(-2));
-                if (fj == null || string.IsNullOrWhiteSpace(fj.Who)) return;
-                if (fj.Card?.Score is { } score)
-                {
-                    if (score.Hs != _igHs || score.As != _igAs || score.Side != (_igHomeScored ? "h" : "a")) return;
-                }
-                else
-                {
-                    if (_igClockAtGoal < 0 || Math.Abs(fj.T - _igClockAtGoal) > 3) return;
-                    string key = fj.Mid + "|" + fj.T + "|" + fj.Who;
-                    if (_igFjUsed == key) return;
-                    _igFjUsed = key;
-                }
-                who = fj.Who.Trim();
-                ast = fj.Ast?.Trim();
-                minute = fj.Card?.Score?.Min ?? ScoreText(fj.T);
+                var fj = GoalBandFeed(sideScore);
+                if (fj == null && _igHasIncident) return;
+                who = fj?.Who?.Trim() ?? NativeScorerName(delta) ?? ScorerFromCard(scorers, _igCounts);
+                if (who == null) return;
+                ast = fj?.Ast?.Trim();
+                minute = fj == null ? _igCounts.Minute : fj.Card?.Score?.Min ?? ScoreText(fj.T);
                 ownGoal = false;
                 if (_igHasIncident && _igRawName == who && _igRawAssist == ast && _igRawMin == minute) return;
             }

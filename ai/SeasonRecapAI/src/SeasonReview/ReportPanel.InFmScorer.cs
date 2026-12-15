@@ -119,20 +119,19 @@ namespace SeasonReview
         private IEnumerator<(string Piece, string Op)> _scorerSteps;
         private Action _scorerBuildAction;
         private float _scorerBuildWantX, _scorerBuildWantY;
-        private int _scorerUploadIndex, _scorerLastMenCount, _scorerErrCount, _scorerHs = -1, _scorerAs = -1, _scorerSnapScore = -1;
+        private int _scorerUploadIndex, _scorerLastMenCount, _scorerErrCount, _scorerHs = -1, _scorerAs = -1;
         private int _scorerGoalPrevOur, _scorerGoalPrevOpp;
         private DateTime _scorerNextPreloadTry = DateTime.MinValue, _scorerNextLook = DateTime.MinValue, _scorerRetryAt = DateTime.MinValue;
         private DateTime _scorerGoalAt = DateTime.MinValue, _scorerShownAt = DateTime.MinValue, _scorerLogAt = DateTime.MinValue;
-        private DateTime _scorerNameAt, _scorerFeedAfter;
+        private DateTime _scorerNameAt;
         private double _scorerHold;
-        private bool _scorerPreloadDone, _scorerBroken, _scorerShowing, _scorerPendingGoal, _scorerAfterVar, _scorerGoalPen;
+        private bool _scorerPreloadDone, _scorerBroken, _scorerShowing, _scorerPendingGoal, _scorerGoalPen;
         private bool _scorerPreviewMode, _scorerPreviewSparse;
         private string _scorerBuiltPlace, _scorerHomeRaw, _scorerAwayRaw, _scorerActiveName, _scorerActiveFaceKey, _scorerErrMatch;
         private string _scorerWaitWho, _scorerWaitAst, _scorerWaitMinRaw, _scorerPreviewKey;
         private FjData _scorerWaitFj;
         private string _scorerFaceAsked;
-        private (string Who, string Min) _scorerVoided;
-        private readonly Dictionary<string, int> _scorerGoals = new(StringComparer.OrdinalIgnoreCase);
+        private readonly GoalCounts _scorerCounts = new();
         private string _scorerMatchKey, _scorerFjMatch;
         private float _scorerSizeK;
         private Action _scorerDismissAction;
@@ -399,9 +398,9 @@ namespace SeasonReview
 
         private void ResetScorerMatch(string home, string away)
         {
-            _scorerAfterVar = false; _scorerVoided = default; _scorerMatchKey = home + "|" + away;
+            _scorerMatchKey = home + "|" + away;
             _scorerHomeRaw = home; _scorerAwayRaw = away; _scorerHs = _scorerAs = -1;
-            _scorerGoals.Clear(); _scorerSnapScore = -1; _scorerLastMenCount = _scorerUploadIndex = 0;
+            _scorerCounts.Clear(); _scorerLastMenCount = _scorerUploadIndex = 0;
             _scorerPendingGoal = _scorerPreloadDone = _scorerGoalPen = false;
             _scorerWaitFj = null; _scorerActiveFaceKey = null;
             _scorerPreloadTask = null; _scorerUploadQueue = null; _scorerNextPreloadTry = DateTime.MinValue;
@@ -411,6 +410,7 @@ namespace SeasonReview
         private void InspectInFmScorer(DateTime now,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, bool quiet)
         {
+            if (string.Equals(LiveMatch.MatchNow?.replay, "True", StringComparison.OrdinalIgnoreCase)) return;
             if (c.Home != _scorerHomeRaw || c.Away != _scorerAwayRaw) ResetScorerMatch(c.Home, c.Away);
             if (_scorerPreloadTask == null && _scorerUploadQueue == null && now >= _scorerNextPreloadTry)
                 TryStartScorerFacePreload(now, c.Home, c.Away, null);
@@ -431,22 +431,15 @@ namespace SeasonReview
                 _scorerGoalPrevOur = c.MineHome ? _scorerHs : _scorerAs;
                 _scorerGoalPrevOpp = c.MineHome ? _scorerAs : _scorerHs;
                 _scorerPendingGoal = !quietNow && !rollback && _scorerGoalPrevOur >= 0 && ours > _scorerGoalPrevOur;
-                if (!_scorerAfterVar) _scorerVoided = default;
                 _scorerHs = hs; _scorerAs = @as;
                 _scorerWaitWho = _scorerWaitAst = _scorerFaceAsked = _scorerFjMatch = null;
                 _scorerWaitFj = null;
-                if (rollback)
-                {
-                    _scorerAfterVar = true;
-                    _scorerSnapScore = -1; _scorerGoals.Clear();
-                }
+                if (rollback) _scorerCounts.Clear(rollback: true);
                 if (_scorerPendingGoal)
                 {
                     _scorerGoalAt = now;
-                    // A cancelled card can carry exactly the same score as the next valid goal.
-                    _scorerFeedAfter = _scorerAfterVar ? now : now.AddSeconds(-2);
-                    _scorerAfterVar = false;
                     _scorerWaitMinRaw = CardMinute(c.Min, c.Period);
+                    _scorerCounts.Begin(now, _scorerWaitMinRaw, ours == _scorerGoalPrevOur + 1 && (c.MineHome ? @as : hs) == _scorerGoalPrevOpp);
                     _scorerGoalPen = false;
                 }
             }
@@ -466,22 +459,21 @@ namespace SeasonReview
                 }
             }
 
-            string delta = ScorerDelta(ours);
+            string delta = _scorerCounts.ScorerDelta(ours, _scorerMenBuf, _scorerLastMenCount);
             if (!_scorerPendingGoal)
             {
-                if (!_scorerAfterVar && !quietNow) RefreshScorerModel(now, c.MineHome, ours);
-                if (_scorerAfterVar)
-                    _scorerVoided = LiveMatch.LastGoalNow(c.MineHome) is { } oldGoal && oldGoal.Count > ours
-                        ? (oldGoal.Scorer, oldGoal.Min) : default;
+                if (!_scorerCounts.AfterVar && !quietNow) RefreshScorerModel(now, c.MineHome, ours);
+                if (_scorerCounts.AfterVar && LiveMatch.LastGoalNow(c.MineHome) is { } oldGoal && oldGoal.Count > ours)
+                    _scorerCounts.Voided = (oldGoal.Scorer, oldGoal.Min);
                 return;
             }
             if (((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.IsClosed(_scorerMatchKey))
             { _scorerPendingGoal = false; return; }
 
             double elapsed = (now - _scorerGoalAt).TotalSeconds;
-            if (_scorerWaitWho == null && elapsed > ScorerIncidentWaitMax) { SkipScorer(); return; }
+            if (elapsed > ScorerIncidentWaitMax) { SkipScorer(); return; }
             var info = LiveMatch.LastGoalNow(c.MineHome);
-            bool current = info is { } g && g.Count == ours && (_scorerVoided.Who == null || _scorerVoided != (g.Scorer, g.Min));
+            bool current = info is { } g && g.Count == ours && _scorerCounts.Current(g.Scorer, g.Min);
             if (info is { } ev && (IsMatchFinished(ev.Done, c.Period, c.Min) || (current && ev.OwnGoal)))
             { _scorerPendingGoal = false; return; }
 
@@ -489,7 +481,7 @@ namespace SeasonReview
             if (_scorerFjMatch == null && LiveMatch.MatchNow is { } lm)
                 _scorerFjMatch = lm.date + "|" + lm.home + "|" + lm.away;
             var fj = _scorerFjMatch == null ? null :
-                InFmFjStore.LatestFor(_scorerFjMatch, _scorerFeedAfter);
+                InFmFjStore.LatestFor(_scorerFjMatch, _scorerCounts.FeedAfter);
             if (fj?.Card?.Score is { } s)
             {
                 if (s.Hs != hs || s.As != @as || s.Side != (c.MineHome ? "h" : "a") || !ScorerNamed(fj.Card.Who?.Last)) fj = null;
@@ -497,14 +489,9 @@ namespace SeasonReview
             else if (fj?.GoalNo != ours) fj = null;
             if (ScorerNamed(fj?.Who) && (!fj.GoalNo.HasValue || fj.GoalNo == ours)) _scorerWaitFj = fj;
 
-            string incident = current ? LiveHub.FullName(info.Value.Scorer?.Trim()) : null;
-            if (!ScorerNamed(incident)) incident = null;
-            else if (incident.IndexOf(' ') <= 2)
-            {
-                var match = ResolveLiveHubFace(incident, out bool ambiguous);
-                incident = ambiguous ? null : match.Key ?? incident;
-            }
-            string who = incident ?? delta ?? _scorerWaitWho ?? _scorerWaitFj?.Who?.Trim();
+            string incident = current ? NativeScorerName(info.Value.Scorer) : null;
+            string who = incident ?? NativeScorerName(delta) ?? _scorerWaitWho ?? _scorerWaitFj?.Who?.Trim() ??
+                ScorerFromCard(c.Scorers, _scorerCounts);
             if (ScorerNamed(who))
             {
                 if (_scorerWaitWho == null || !SameScorer(_scorerWaitWho, who)) _scorerNameAt = now;
@@ -573,32 +560,127 @@ namespace SeasonReview
             return false;
         }
 
-        // Compare complete, score-aligned snapshots. A lagging first goal cannot name the second.
-        private string ScorerDelta(int ours)
+        // Separate baselines: the GOAL band and scorer can each run alone and poll in either order.
+        private sealed class GoalCounts
         {
-            if (_scorerSnapScore == ours && _scorerGoals.Count >= _scorerLastMenCount) return null;
-            int count = LiveMatch.CopyOurMen(_scorerMenBuf), sum = 0;
-            for (int i = 0; i < count; i++) sum += _scorerMenBuf[i].Goals;
-            if (count == 0 || sum != ours) return null;
-            bool ok = _scorerSnapScore == ours - 1;
+            internal Dictionary<string, int> Goals = new(StringComparer.OrdinalIgnoreCase);
+            private Dictionary<string, int> _next = new(StringComparer.OrdinalIgnoreCase);
+            internal int Score = -1;
+            private bool _needBaseline;
+            internal bool AfterVar, AllowText;
+            internal string Minute;
+            internal DateTime FeedAfter;
+            internal (string Who, string Min) Voided;
+            private (string Who, string Min) _last;
+
+            internal bool Current(string who, string min)
+            {
+                if (Voided.Who != null && Voided == (who, min)) return false;
+                if (!string.IsNullOrWhiteSpace(who)) _last = (who, min);
+                return true;
+            }
+
+            internal void Clear(bool rollback = false)
+            {
+                Goals.Clear();
+                Score = -1;
+                AfterVar = _needBaseline = rollback;
+                AllowText = false;
+                // The incident may already have disappeared by the first rollback poll.
+                Voided = rollback ? _last : default;
+                _last = default;
+            }
+
+            internal void Begin(DateTime now, string minute, bool single)
+            {
+                Minute = minute;
+                // Neither an old scorer string nor an early envelope proves a re-awarded goal.
+                AllowText = single && !AfterVar;
+                FeedAfter = AfterVar ? now : now.AddSeconds(-2);
+                if (!AfterVar) Voided = default;
+                _last = default;
+                AfterVar = false;
+            }
+
+            internal string ScorerDelta(int ours, LiveMatch.PlayerSnap[] rows, int lastCount)
+            {
+                if (Score == ours && Goals.Count >= lastCount) return null;
+                int count = LiveMatch.CopyOurMen(rows), sum = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    if (rows[i].Goals < 0 || string.IsNullOrWhiteSpace(rows[i].Name)) return null;
+                    sum += rows[i].Goals;
+                }
+                if (count == 0 || sum != ours) return null;
+
+                // At 0 → 1 the complete aligned sum proves every prior count was zero,
+                // even if the scorer was a substitute. A VAR needs a fresh aligned baseline.
+                bool first = ours == 1 && Score <= 0 && !_needBaseline;
+                bool ok = first || Score == ours - 1;
+                _next.Clear();
+                string found = null;
+                for (int i = 0; i < count; i++)
+                {
+                    var p = rows[i];
+                    if (!_next.TryAdd(p.Name.Trim(), p.Goals)) return null;
+                    if (p.Goals == 0) continue;
+                    if (!Goals.TryGetValue(p.Name.Trim(), out int n) && !first) ok = false;
+                    if (p.Goals == n) continue;
+                    if (found != null || p.Goals != n + 1) ok = false;
+                    found = p.Name;
+                }
+                (_next, Goals) = (Goals, _next);
+                Score = ours;
+                _needBaseline = false;
+                return ok ? found : null;
+            }
+        }
+
+        private string NativeScorerName(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            raw = raw.Trim();
+            string name = LiveHub.FullName(raw) ?? raw;
+            if (!ScorerNamed(name)) return null;
+            if (name.IndexOf(' ') > 2) return name;
+            var match = ResolveLiveHubFace(name, out bool ambiguous);
+            return ambiguous ? null : match.Key ?? name;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex GoalRowMinute =
+            new(@"(?<![\d+:])\d{1,3}(?:\s*\+\s*\d{1,2})?\s*['′\u2019분]?(?![\d+:])");
+
+        // CardNow.Scorers may contain both sides. Use exactly one minute-matched row,
+        // and only when its entire name identifies one player among our match rows.
+        private string ScorerFromCard(string scorers, GoalCounts counts)
+        {
+            if (!counts.AllowText || string.IsNullOrWhiteSpace(scorers) || scorers.Length > 2048) return null;
             string found = null;
-            for (int i = 0; i < count; i++)
+            foreach (string row in scorers.Split(ScorerSeparators, StringSplitOptions.RemoveEmptyEntries))
             {
-                var p = _scorerMenBuf[i];
-                if (p.Goals == 0) continue;
-                if (p.Name == null || !_scorerGoals.TryGetValue(p.Name, out int n)) { ok = false; break; }
-                if (p.Goals == n) continue;
-                if (found != null || p.Goals != n + 1) ok = false;
-                found = p.Name;
+                var m = GoalRowMinute.Match(row);
+                if (!m.Success || FormatMinute(m.Value.Replace('\u2019', '′')) != counts.Minute) continue;
+                if (found != null || m.NextMatch().Success) return null;
+                string name = row.Remove(m.Index, m.Length).Trim();
+                if (name.EndsWith("(P)", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 3).Trim();
+                if (!ScorerNamed(name) || name.Contains('(') || name.Contains(')') || name.Contains("자책")) return null;
+                int count = LiveMatch.CopyOurMen(_scorerMenBuf);
+                int sp = name.IndexOf(' ');
+                bool initial = sp == 1 || (sp == 2 && name[1] == '.');
+                string last = sp < 0 ? name : name.Substring(sp + 1);
+                for (int i = 0; i < count; i++)
+                {
+                    string player = _scorerMenBuf[i].Name?.Trim();
+                    if (!ScorerNamed(player)) continue;
+                    bool shortName = sp < 0 || (initial && char.ToUpperInvariant(player[0]) == char.ToUpperInvariant(name[0]));
+                    if (!string.Equals(player, name, StringComparison.OrdinalIgnoreCase) &&
+                        !(shortName && string.Equals(LastPersonToken(player), last, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (found != null) return null;
+                    found = player;
+                }
+                if (found == null) return null;
             }
-            _scorerGoals.Clear();
-            for (int i = 0; i < count; i++)
-            {
-                var p = _scorerMenBuf[i];
-                if (p.Name == null || !_scorerGoals.TryAdd(p.Name, p.Goals)) { _scorerGoals.Clear(); return null; }
-            }
-            _scorerSnapScore = ours;
-            return ok ? found : null;
+            return NativeScorerName(found);
         }
 
         private static string LastPersonToken(string raw)
@@ -808,7 +890,7 @@ namespace SeasonReview
         {
             // A valid early card can be followed by history for the same released goal.
             if (!_scorerShowing || _scorerPreviewMode || _scorerFjMatch == null) return;
-            var next = InFmFjStore.LatestFor(_scorerFjMatch, _scorerFeedAfter);
+            var next = InFmFjStore.LatestFor(_scorerFjMatch, _scorerCounts.FeedAfter);
             if (ReferenceEquals(_scorerWaitFj, next)) return;
             var card = next?.Card;
             if (card?.Score == null || card.Score.Hs != _scorerHs || card.Score.As != _scorerAs ||
@@ -835,7 +917,7 @@ namespace SeasonReview
             string ast = ScorerNamed(assister) ? ResolveLiveHubFace(assister, out _).Key ?? assister.Trim() : null;
             if (string.Equals(name, ast, StringComparison.OrdinalIgnoreCase)) ast = null;
             int? today = fj?.Tdy?.G;
-            if (today == null && _scorerSnapScore == ours && _scorerGoals.TryGetValue(name, out int observed)) today = observed;
+            if (today == null && _scorerCounts.Score == ours && _scorerCounts.Goals.TryGetValue(name, out int observed)) today = observed;
             if (today == null && ours == 1) today = 1; // the named scorer of our only goal
             if (today <= 0 || today > ours) return null;
             int? goals = fj?.Sea?.G ?? (LiveHub.SeasonByName(name)?.Goals + today);
