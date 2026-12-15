@@ -43,7 +43,7 @@ assert.match(styles['fj7-css'].textContent,/\.f7charts\{[^}]*minmax\(0,1fr\)[^}]
 const two=sample([6.1,7]);
 assert.deepEqual(two.cols,['today','shots']);
 assert.equal(two.g.ratings,undefined);
-for(const label of ['오늘 기록','유효<b>2','터치<b>37']) assert.ok(two.html.includes(label));
+for(const label of ['오늘 기록','유효 슈팅</i><b>2','터치</i><b>37']) assert.ok(two.html.includes(label));
 for(const label of ['슈팅<b>4','xG<b>0.56']) assert.ok(!two.html.includes(label));   // Fable c27 U-3: shot panel shows them
 assert.deepEqual(sample([null,0,6,'',7]).cols,['season','games','today','shots']);
 assert.deepEqual(sample([9,0,'6.5',-1,7,8]).g.ratings,[6.5,7,8]); // no sixth game, no inferred rating
@@ -56,9 +56,9 @@ const only=sample([6.5,7,8],(d,s,p)=>{
 assert.deepEqual(only.cols,['ratings']); assert.deepEqual(only.g.ratings,[6.5,7,8]);
 const three=sample([null,7,8],(d,s,p)=>{p.shots=s.fjIn.sh=null; p.onTarget=p.touches=0;});
 assert.deepEqual(three.cols,['season','games','today']);
-assert.match(three.html,/유효<b>0/); assert.match(three.html,/터치<b>0/);
+assert.match(three.html,/유효 슈팅<\/i><b>0/); assert.match(three.html,/터치<\/i><b>0/);
 const zero=sample([null],(d,s,p)=>{s.fjIn.sh=p.shots=p.onTarget=p.touches=null; s.fjIn.xg=0;});
-assert.deepEqual(zero.cols,['today']); assert.match(zero.html,/xG<b>0\.00/);
+assert.deepEqual(zero.cols,['today']); assert.match(zero.html,/xG<\/i><b>0\.00/);
 const none=sample([7],(d,s)=>{s.fjIn.xg=s.fjIn.sh=null; d.liveMatch.match.as=2;});
 assert.deepEqual(none.cols,[]); assert.ok(none.model.polish.fact); assert.equal(none.model.h,272);
 console.log('PASS fj4: 5 / 2 games, equal columns, leader, colours, measured-only ratings, chips and sparse cards');

@@ -685,6 +685,11 @@
     if (xg!=null && xg<=200) graph.xg=xg;
     if (onTarget!=null && onTarget<=200 && (shots==null || onTarget<=shots)) graph.onTarget=onTarget;
     if (touches!=null && touches<=999) graph.touches=touches;
+    // today-plus-v1 (jacob 12-15 22:32 '밑 부분 더 잘' + '한두개 정보 추가'): pass accuracy, key passes, today's rating
+    const passes=r7Count(live?.passes), passesOk=r7Count(live?.passesOk), keyPasses=r7Count(live?.keyPasses);
+    if (passes>0 && passes<=999 && passesOk!=null && passesOk<=passes) { graph.passes=passes; graph.passesOk=passesOk; }
+    if (keyPasses!=null && keyPasses<=99) graph.keyPasses=keyPasses;
+    if (rating!=null) graph.rate=rating;
     let verified;
     try { verified=r7History(d,sh,a,m,team,total,today,card,graph,rating,xg); } catch (_) { /* retain the live figures */ }
     let extra=cache && cache.extra;
@@ -783,10 +788,14 @@
 .f7key{gap:6px;line-height:15px;font-size:11.5px}
 .f7key>b{flex:none;margin-left:auto}
 .f7key .f7lead{flex:1;text-align:right}.f7key .f7lead:only-child{text-align:left}
-.f7stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:4px;height:66px;margin-top:5px}
-.f7stats span{display:flex;align-items:center;justify-content:space-between;background:#182334;border:1px solid #283952;border-radius:4px;padding:0 6px}
-.f7stats span:last-child:nth-child(odd){grid-column:1/-1}
-.f7stats b{color:#f3f6fa;font-size:13px}
+.f7stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;height:66px;margin-top:5px}
+.f7stats span{display:flex;flex-direction:column;justify-content:center;gap:3px;background:#141d2b;border-left:3px solid var(--tc);border-radius:3px;padding:0 8px;min-width:0}
+.f7stats i{font-style:normal;font-size:11.5px;color:#9fb0c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f7stats b{color:#f3f6fa;font-size:19px;line-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f7stats b small{font-size:11px;color:#8fa0b8;margin-left:3px;font-weight:600}
+.f7stats u{display:block;height:3px;background:#26324a;border-radius:2px;overflow:hidden}
+.f7stats u s{display:block;height:100%;background:var(--g)}
+.f7stats u.f7nb{visibility:hidden}
 .f7 .fjc-bt{position:absolute;display:flex;justify-content:end;right:1px;top:2px;align-items:center;width:208px;height:32px;gap:5px;padding:0 6px;background:#0a0e15;opacity:0}
 .f7 .fjc-bt:hover,.f7 .fjc-bt:focus-within{opacity:1}
 .f7 .fjc-bt button{position:static;background:#273246;height:25px;cursor:pointer;color:#fff;border:none;border-radius:4px;font:inherit}
@@ -831,9 +840,14 @@
     function charts(){
       const {season:p,leader:l,games:b,ratings,shots:n,goals:y,xg,onTarget,touches}=g, items=[];
       const shots=Number.isInteger(n)&&n>0&&n<=200, rated=ratings?.length>=3;
-      let facts=rated?[]:[['슈팅',n],['유효',onTarget],['xG',xg?.toFixed(2)],['터치',touches]].filter(([,v])=>v!=null);
-      // Fable c27 U-3: the shot panel already shows 슈팅 and xG; keep 유효/터치 unless nothing is left
-      if (shots && facts.some(([k])=>k==='유효'||k==='터치')) facts=facts.filter(([k])=>k!=='슈팅'&&k!=='xG');
+      const {passes,passesOk,keyPasses,rate}=g, pc=(a,b)=>b>0?Math.round(100*a/b):null;
+      // today-plus-v1: [label, value, small unit/sub, bar 0–100 or null]
+      let facts=rated?[]:[['슈팅',n,'회',null],['유효 슈팅',onTarget,n>0?'/ '+n:'',n>0&&onTarget!=null?pc(onTarget,n):null],
+        ['xG',xg?.toFixed(2),'',null],['패스 성공',passes?pc(passesOk,passes)+'%':null,'',passes?pc(passesOk,passes):null],
+        ['키패스',keyPasses,'회',null],['터치',touches,'회',null]].filter(([,v])=>v!=null);
+      // Fable c27 U-3: the shot panel already shows 슈팅 and xG; keep the rest unless nothing is left
+      if (shots && facts.some(([k])=>k!=='슈팅'&&k!=='xG')) facts=facts.filter(([k])=>k!=='슈팅'&&k!=='xG');
+      facts=facts.slice(0,4);
       const count=[p?.length,b?.length,rated || facts.length,shots].filter(Boolean).length;
       if (!count) return '';
       const W=Math.floor(698/count-20);
@@ -876,8 +890,9 @@
         const bars=`<path stroke="#3a465a" d="M0 49.5H${W}"/>`+ratings.map((v,i)=>`<rect x="${3+x0+step*(i+.5)-bar/2}" y="${Y(v)}" width="${bar}" height="${49-Y(v)}" rx="2" fill="${r7RatingColor(v)}"><title>${v.toFixed(1)}</title></rect>`).join('');
         chart('ratings','최근 '+ratings.length+'경기 평점',last.toFixed(1),guides+bars,'<span>'+ratings.map(v=>'<b style="color:'+({'#2563eb':'#5b9bff','#dc2626':'#ff7575'}[r7RatingColor(v)]||r7RatingColor(v))+'">'+v.toFixed(1)+'</b>').join(' ')+'</span>',r7RatingColor(last));   // Fable c27 U-1: every value readable
       } else if (facts.length) {
-        const chips=facts.map(([key,value])=>`<span>${key}<b>${esc(value)}</b></span>`).join('');
-        items.push(`<div class="f7today"><div class="f7title"><span>오늘 기록</span></div><div class="f7stats">${chips}</div></div>`);
+        const chips=facts.map(([key,value,sub,bar])=>`<span><i>${key}</i><b>${esc(value)}<small>${esc(sub||'')}</small></b><u${bar==null?' class="f7nb"':''}>${bar!=null?'<s style="width:'+Math.max(4,Math.min(100,bar))+'%"></s>':''}</u></span>`).join('');
+        const rc=rate!=null?({'#2563eb':'#5b9bff','#dc2626':'#ff7575'}[r7RatingColor(rate)]||r7RatingColor(rate)):'';
+        items.push(`<div class="f7today"><div class="f7title"><span>오늘 기록</span>${rate!=null?'<b style="color:'+rc+'">평점 '+rate.toFixed(1)+'</b>':''}</div><div class="f7stats f7n${facts.length}">${chips}</div></div>`);
       }
       if (shots) {
         const rows=Math.ceil(n/12), cols=Math.ceil(n/rows), dx=Math.min(24,(W-18)/cols), dy=42/rows;
