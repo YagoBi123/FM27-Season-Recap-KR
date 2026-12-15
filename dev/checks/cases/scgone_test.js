@@ -78,6 +78,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('mail: our own player (Metcalfe) not stored as taken', TA && !TA['Jenson Metcalfe'] && TA['Pricey Star'] && TA['Pricey Star'].c === '레스터', JSON.stringify(TA));
   const chip = await pg.evaluate(() => { const c = document.querySelector('#view-scout .sc-gone'); return c ? c.textContent + '|' + c.title : ''; });
   ok('✈️ chip counts 3 and names where they went', /다른 팀 이적 3명 뺌/.test(chip) && /Pricey Star → 레스터/.test(chip) && /Mid Two → 다른 FC/.test(chip), chip);
+  // Fable cases: rumour / offer titles, a surname-only mail when two pool men share it, a collapsed deal, a December pre-contract
+  await pg.evaluate(() => YG.xferLearn({ date: '2028-08-19', items: [{ id: 'r1', title: 'Mid One, 레스터로 이적설', body: '' }, { id: 'r2', title: '레스터, Kav Twin를 영입 추진', body: '' }, { id: 'r3', title: 'Twin, 번리와의 계약에 합의', body: '' }] }));
+  const TA2 = await pg.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /^yagobi\.sctaken\./.test(k)))));
+  ok('Fable: rumour (이적설) and 영입 추진 not learned', !TA2['Mid One'] && !TA2['Kav Twin'], JSON.stringify(TA2));
+  const twin = await pg.evaluate(() => { const M = YG.scModel(YG.state.data); return M.list.filter(x => /Twin$/.test(x.name)).map(x => x.name + ':' + !!x.moved); });
+  ok('Fable: surname-only mail hides the one pool man with it, not others', twin.length >= 1 && (twin.length > 1 ? twin.every(t => /:false$/.test(t)) : twin[0] === 'Kav Twin:true'), twin.join(','));
+  await pg.evaluate(() => YG.xferLearn({ date: '2028-08-19', items: [{ id: 'c1', title: 'Twin의 번리 이적 무산', body: '' }] }));
+  const twin2 = await pg.evaluate(() => { YG.state.scM = null; const M = YG.scModel(YG.state.data); const x = M.list.find(x => x.name === 'Kav Twin'); return x ? !!x.moved : null; });
+  ok('Fable: 무산 mail ends the mark (tombstone)', twin2 === false, String(twin2));
+  const due = await pg.evaluate(() => [YG.scPreDue('2028-12-10'), YG.scPreDue('2029-02-01')]);
+  ok('Fable: pre-contract due = next 7/1 (Dec → next year)', due[0] === '2029-07-04' && due[1] === '2029-07-04', due.join(','));
   // 오늘의 답 / other readers of scRank
   const ans = await pg.evaluate(() => { YG.state.scTab = 'today'; YG.renderScout(); return document.querySelector('#view-scout').textContent; });
   ok('오늘 할 일 never names the 3', !/Pricey Star|Cheap Gem|Mid Two/.test(ans.replace(/✈️[^]*?뺌/, '')), '');
