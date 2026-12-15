@@ -230,7 +230,7 @@ namespace SeasonReview
 
         // The transient goal card owns only its document. Keep the top band clear
         // in reference coordinates without reading or attaching to any FM widget.
-        private const float ScorerTopInset = 72f;
+        private const float ScorerTopInset = 68f;   // snug-v1 (jacob 12-15 "스코어보드 밑까지 붙고"): 4 px under FM's scoreboard
         private float ScorerSafeTop() => Mathf.Max(PpPx(ScorerTopInset), ScorerTopInset / PpPanelScale());
         private void ComputeScorerDefaultPos(out float wantX, out float wantY)
         {
