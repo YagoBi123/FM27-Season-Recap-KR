@@ -1377,7 +1377,7 @@
     });
     // pd-calm-v1 (test build 12-10: during a match the player popup was rebuilt twice a second, which wiped the 감독 메모 being typed and
     // sent the next keys to 찾기): it is not rebuilt while anything inside it has focus, and during a live match at most every 5 s.
-    if (!$('drawer').hidden && state.player) {
+    if (!$('drawer').hidden && state.player && !$('drawer').querySelector('[data-cmpswap]')) {   // Fable r2: keep the 비교 4/4 swap picker open across data refreshes
       var pdAe = document.activeElement, pdTyp = pdAe && pdAe !== document.body && $('drawer').contains(pdAe) && /^(input|textarea|select)$/i.test(pdAe.tagName), pdLm = d.liveMatch && d.liveMatch.match, pdNow = Date.now();
       if (!pdTyp && (first || phaseChanged || !(pdLm && pdLm.live && !pdLm.done) || pdNow - (state.pdAt || 0) >= 5000)) { state.pdAt = pdNow; try { openPlayer(state.player); } catch (e) { closePlayer(); } }
     }
@@ -4545,7 +4545,7 @@
   function sndSet(mode) {
     try {
       if (mode === 'off') localStorage.setItem('yagobi.mute', '1');
-      else localStorage.removeItem('yagobi.mute');
+      else { localStorage.removeItem('yagobi.mute'); if (!localStorage.getItem('yagobi.mute.alert') && !localStorage.getItem('yagobi.mute.goal') && localStorage.getItem('yagobi.sound') === 'off') localStorage.setItem('yagobi.sound', 'on'); }   // Fable r2: old full-mute also wrote yagobi.sound=off
     } catch (e) { }
     soundButton();
   }
