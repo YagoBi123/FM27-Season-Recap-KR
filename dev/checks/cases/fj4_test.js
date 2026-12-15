@@ -27,7 +27,7 @@ function sample(values, edit=()=>{}) {
   edit(d,sh,live);
   const model=JSON.parse(JSON.stringify(fj.goalModel(d,sh)));
   const {w,h,html}=fj.goal(d,sh);
-  const cols=[...html.matchAll(/<div class="f7(season|games|ratings|today|shots)"/g)].map(v=>v[1]);
+  const cols=[...html.matchAll(/<div class="f7(season|games|ratings|today|shots|one)"/g)].map(v=>v[1]);
   assert.equal(w,700); assert.equal(h,model.h);
   assert.doesNotMatch(html,/NaN|undefined|Infinity|2fr 1fr/);
   return {model,g:model.graphs,cols,html};
@@ -41,9 +41,9 @@ assert.match(five.html,/stroke-dasharray="3 3".*White/);
 for(const c of ['dc2626','d97706','16a34a','2563eb']) assert.ok(five.html.includes('fill="#'+c+'"'));
 assert.match(styles['fj7-css'].textContent,/\.f7charts\{[^}]*minmax\(0,1fr\)[^}]*height:100px/);
 const two=sample([6.1,7]);
-assert.deepEqual(two.cols,['today','shots']);
+assert.deepEqual(two.cols,['one','one','shots']);   // five-equal-v1: each figure its own panel
 assert.equal(two.g.ratings,undefined);
-for(const label of ['오늘 기록','유효 슈팅</i><b>2','터치</i><b>37']) assert.ok(two.html.includes(label));
+for(const label of ['유효 슈팅</span><b></b></div><b>2','터치</span><b></b></div><b>37']) assert.ok(two.html.includes(label));
 for(const label of ['슈팅<b>4','xG<b>0.56']) assert.ok(!two.html.includes(label));   // Fable c27 U-3: shot panel shows them
 assert.deepEqual(sample([null,0,6,'',7]).cols,['season','games','today','shots']);
 assert.deepEqual(sample([9,0,'6.5',-1,7,8]).g.ratings,[6.5,7,8]); // no sixth game, no inferred rating
@@ -58,7 +58,7 @@ const three=sample([null,7,8],(d,s,p)=>{p.shots=s.fjIn.sh=null; p.onTarget=p.tou
 assert.deepEqual(three.cols,['season','games','today']);
 assert.match(three.html,/유효 슈팅<\/i><b>0/); assert.match(three.html,/터치<\/i><b>0/);
 const zero=sample([null],(d,s,p)=>{s.fjIn.sh=p.shots=p.onTarget=p.touches=null; s.fjIn.xg=0;});
-assert.deepEqual(zero.cols,['today']); assert.match(zero.html,/xG<\/i><b>0\.00/);
+assert.deepEqual(zero.cols,['one']); assert.match(zero.html,/xG<\/span><b><\/b><\/div><b>0\.00/);
 const none=sample([7],(d,s)=>{s.fjIn.xg=s.fjIn.sh=null; d.liveMatch.match.as=2;});
 assert.deepEqual(none.cols,[]); assert.ok(none.model.polish.fact); assert.equal(none.model.h,272);
 console.log('PASS fj4: 5 / 2 games, equal columns, leader, colours, measured-only ratings, chips and sparse cards');
