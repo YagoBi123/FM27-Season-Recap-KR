@@ -7,13 +7,18 @@
   var scope = '', mid = '', lastLive = 0, leaseAt = 0, queue = [], batch, recent = new Map();
   var serial = 0, baseline = null, pendingWallet = [], wasLive = false, clearId = '', rcv = 0, gate = '';
   var now = Date.now;
-  var joins = null, smallAfter = 0;
+  // Keep in sync with InFmCoinStore. JS only forwards display events.
+  const BIG_DONATION_COINS = 1000, LONG_SUB_MONTHS = 12;
+  var joins = null, smallAfter = 0, replay = false, modeSince = 0;
+  // First-month greetings bypass renewal grouping, but do not trigger the big pop.
+  function immediate(e) { return e.big || (e.k === 'join' && e.months === 1); }
   function positive(n) { return Number.isSafeInteger(n) && n > 0 && n <= 2147483647; }
   function memberEvent(x, at) {
     if (x.k === 'join') {
       var who = typeof x.who === 'string' && clean(x.who, 24);
       if (!who || !positive(x.months)) return null;
-      return { k:'join', who:who, months:x.months, at:at, big:[1,12,24,36].includes(x.months) };
+      return { k:'join', who:who, months:x.months, at:at, big:x.months >= LONG_SUB_MONTHS,
+        q:clean(x.q,96) || clean(x.line,96), mn:Number.isFinite(x.mn) ? Math.max(-1, Math.min(180, Math.trunc(x.mn))) : -1 };
     }
     if (!positive(x.delta) || !positive(x.total) || x.total < x.delta) return null;
     return { k:'subs', delta:x.delta, total:x.total, big:x.delta >= 1000 };
@@ -26,6 +31,9 @@
   function stop() {
     if (scope) { clearId = mid; try { localStorage.removeItem(leaseKey); } catch (_) {} }
     scope = mid = ''; leaseAt = lastLive = 0; wasLive = false;
+    replay = false; modeSince = 0; clearPending();
+  }
+  function clearPending() {
     joins = null; smallAfter = 0;
     queue.length = pendingWallet.length = 0; recent.clear(); batch = null; baseline = null;
   }
@@ -55,19 +63,20 @@
     var t = now();
     if (!scope || !p || p.scope !== scope || p.mid !== mid || t - p.at > 30000 || p.at > t + 2000 ||
         !p.key || recent.has(p.key) || !p.ev) return;
-    if (!Number.isSafeInteger(p.at) || p.at < 0) return;
+    if (!Number.isSafeInteger(p.at) || p.at < modeSince) return;
     var x = p.ev, n = Math.round(x.n), membership = x.k === 'join' || x.k === 'subs';
     var item = membership ? memberEvent(x, p.at) : null;
     if (membership ? !item : (!/^(don|hit|miss|ybet|ach|bigach)$/.test(x.k) || !Number.isSafeInteger(n) || n < 0 || n > 2147483647)) return;
     recent.set(p.key, t); rcv++;
     if (recent.size > 512) recent.delete(recent.keys().next().value);
-    var e = item || { k: x.k === 'don' && n >= 500 ? 'bigdon' : x.k, who: clean(x.who,24), line: clean(x.line,96),
+    var e = item || { k: x.k === 'don' && n >= BIG_DONATION_COINS ? 'bigdon' : x.k, who: clean(x.who,24), line: clean(x.line,96),
       q: clean(x.q,96), n: n, mn: Math.max(-1, Math.min(180, Math.trunc(x.mn) || 0)), next: clean(x.next,96),
       hits: Math.max(0, x.hits | 0), of: Math.max(0, x.of | 0) };
+    e.replay = replay;
     flush(t);
     var ready = p.at + spoil();
     // Keep members separate from money. Group renewals alone, preserving the first badge and its true months.
-    if (e.k === 'join' && !e.big) {
+    if (e.k === 'join' && !immediate(e)) {
       if (!joins) joins = { e:e, count:1, end:t + 10000, ready:ready };
       else { joins.count++; joins.ready = Math.max(joins.ready, ready); }
     } else if (e.k === 'don' && n < 20) {
@@ -94,16 +103,24 @@
         (cn(d.club) !== cn(m.home) && cn(d.club) !== cn(m.away)) ||
         (!live && !(ft && wasLive && nextScope === scope && t - lastLive <= 45000))) {
       gate = !m ? 'nomatch' : !d.club || (cn(d.club) !== cn(m.home) && cn(d.club) !== cn(m.away)) ? 'club' : d.archive ? 'archive' : /^true$/i.test(String(m.replay)) ? 'replay' : 'notlive';
-      stop(); return clearId ? { clear: true, mid: clearId, dbg: dbg() } : { dbg: dbg() };
+      stop(); return clearId ? { clear: true, mid: clearId, replay:rep, dbg: dbg() } : { replay:rep, dbg: dbg() };
     }
-    if (nextScope !== scope) { stop(); clearId = ''; scope = nextScope; mid = id; }
+    if (nextScope !== scope) { stop(); clearId = ''; scope = nextScope; mid = id; replay = rep; }
+    else if (replay !== rep) {
+      // Keep accepted display events, their original mode, IDs and anti-spoiler deadlines.
+      // Seal groups so a replay message cannot be coalesced into a live one.
+      if (joins) joins.end = t;
+      if (batch) batch.end = t;
+      flush(t);
+      pendingWallet.length = 0; baseline = null; replay = rep; modeSince = t;
+    }
     if (live) { lastLive = t; wasLive = true; }
     if (!leaseAt || t - leaseAt >= 2000) {
       localStorage.setItem(leaseKey, JSON.stringify({scope:scope, mid:mid, until:t+5500})); leaseAt = t;
     }
     var delay = spoil(), waiting = !ft && (delay === Infinity || (Y.spoilSc && Y.spoilSc(m,true).wait));
     gate = rep ? 'ok-rep' : 'ok';
-    var out = { dbg:dbg(), mid:mid, scope:scope, opt:{chip:+!words.includes('-coinchip'),cards:+!words.includes('-coincards'),flash:+!words.includes('-coinflash')}, ev:[] };
+    var out = { dbg:dbg(), mid:mid, scope:scope, replay:rep, opt:{chip:+!words.includes('-coinchip'),cards:+!words.includes('-coincards'),flash:+!words.includes('-coinflash')}, ev:[] };
     if (Y.shop && Y.shop.eq) {
       var skin = Y.shop.eq('alert'), stored = Y.ybx_ && Y.ybx_.shop && Y.ybx_.shop();
       if (stored && stored.eq && stored.eq.alert !== skin) skin = '';
@@ -130,7 +147,7 @@
       if (t-q.ready >= 30000) return false;
       if (!q.id) {
         // Throttle first delivery only. A retry must retain the same id even inside the cooldown.
-        if ((q.ev.k === 'join' || q.ev.k === 'subs') && !q.ev.big) {
+        if ((q.ev.k === 'join' || q.ev.k === 'subs') && !immediate(q.ev)) {
           if (t < smallAfter) return true;
           smallAfter = t + 20000;
         }
@@ -148,7 +165,7 @@
     if (!p) return;
     if (p.clear) { if (clearId === p.mid) clearId=''; return; }
     if (p.scope !== scope) return;
-    if ('w' in p) {
+    if (!replay && !p.replay && 'w' in p) {
       var i = -1;
       for (var j=0;j<pendingWallet.length;j++) if (pendingWallet[j].w === p.w && (pendingWallet[j].ready <= t || pendingWallet[j].ready === Infinity)) i=j;
       if (i >= 0) pendingWallet.splice(0,i+1);
