@@ -207,7 +207,7 @@ namespace SeasonReview
 
             var card = LiveMatch.CardNow;
             if (!card.HasValue) _ipNoteKey = _ipNoteDoneKey = null;
-            bool inPlay = card.HasValue && !IsHalfTimePeriod(card.Value.Period) && !IsFullTimePeriod(card.Value.Period);
+            bool inPlay = card.HasValue && !IsHalfTimePeriod(card.Value.Period) && !IsFullTimePeriod(card.Value.Period) && !IsShootoutOrBreak(card.Value.Period, card.Value.Min);   // cap-nopk-v1 (jacob 12-15 '승부차기화면 밑에있는거'): no 비서 caption/notes over the shoot-out
             bool goalOrScorer = _igMode != IgMode.None || _scorerShowing;
             for (int s = 0; s < IpSlotCount; s++)
             {
