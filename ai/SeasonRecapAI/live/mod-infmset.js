@@ -395,6 +395,7 @@
       } else if (p.id === 'goal' && (s.hold === 5 || s.hold === 7 || s.hold === 10)) d.hold = s.hold;
       else if (p.id === 'scorer' && typeof s.season === 'boolean') d.season = s.season;
       else if (p.id === 'cap' && (s.mode === 'pin' || s.mode === '15')) d.mode = s.mode;
+      if (p.id === 'cap' && (s.urgent === 'on' || s.urgent === 'off')) d.urgent = s.urgent;   // urgent-off-v1
       else if (p.id === 'notice' && Array.isArray(s.kinds)) d.kinds = s.kinds.filter(function (x) { return typeof x === 'string'; });
       else if (p.id === 'ft' && (s.auto === 0 || s.auto === 120 || s.auto === 600)) d.auto = s.auto;
       if (p.id === 'bar' && (s.fmBoard === 'hide' || s.fmBoard === 'cover' || s.fmBoard === 'both')) d.fmBoard = s.fmBoard;
@@ -605,7 +606,8 @@
     }
     if (id === 'goal') return '<div class="ifs-row"><span>보이는 시간</span>' + segHtml('pint', 'goal.hold', [[5, '5초'], [7, '7초 (기본)'], [10, '10초']], pcfg.hold) + '</div>';
     if (id === 'scorer') return '<div class="ifs-row"><span>시즌 골 · 도움 칸</span>' + segHtml('pbool', 'scorer.season', [['1', '켜기'], ['0', '끄기']], pcfg.season ? '1' : '0') + '</div>';
-    if (id === 'cap') return '<div class="ifs-row"><span>자막 유지</span>' + segHtml('pstr', 'cap.mode', [['15', '15초 뒤 닫힘'], ['pin', '다음 말까지 고정']], pcfg.mode) + '</div>';
+    if (id === 'cap') return '<div class="ifs-row"><span>자막 유지</span>' + segHtml('pstr', 'cap.mode', [['15', '15초 뒤 닫힘'], ['pin', '다음 말까지 고정']], pcfg.mode) + '</div>'
+      + '<div class="ifs-row"><span>긴급 비서 강조</span>' + segHtml('pstr', 'cap.urgent', [['off', '끄기 (보통 자막)'], ['on', '빨간 강조']], pcfg.urgent || 'off') + '</div>';   // urgent-off-v1: default off
     if (id === 'notice') {
       return '<div class="ifs-row"><span>알림 종류</span><div class="ifs-cks">'
         + NOTICE_K.map(function (nk) { var on = pcfg.kinds.indexOf(nk[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="nkind" data-v="' + nk[0] + '">' + (on ? '✓ ' : '') + esc(nk[1]) + '</button>'; }).join('')

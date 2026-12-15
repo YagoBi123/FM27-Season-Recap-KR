@@ -2067,6 +2067,7 @@ namespace SeasonReview
         }
 
         // ppmix-v1: >=90 green #3fd17a, >=84 yellow #f2b134, <84 red #ff6b6b; full 12/12 ring reserved strictly for 100%
+        private int _ppRingLogs;
         private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond)
         {
             if (el == null) return;
@@ -2082,6 +2083,7 @@ namespace SeasonReview
                 tex = _ppRingTextures[tier, step];
                 if (tex == null && _ppRingEmptyTex != null) { try { tex = _ppRingTextures[tier, step] = BakePpRingStepTex(_ppCondPal[tier], step); } catch (Exception) { tex = null; } }   // a new FM colour: one 48 px ring, once
             }
+            if (_ppRingLogs < 4) { _ppRingLogs++; try { var wb = el.worldBound; Plugin.L.LogInfo($"[pp-ring] cond {cond} step {step} tier {tier} tex {(tex == null ? "null" : tex.width + "x" + tex.height)} empty {(_ppRingEmptyTex != null)} box {wb.width:0}x{wb.height:0} shown {el.resolvedStyle.display}/{el.resolvedStyle.opacity:0.00}"); } catch (Exception) { } }   // pp-ring-why-v1 (jacob 12-16 shot: no rings on the board)
             if (tex != null) SetPicture(el, tex);
             else
             {
