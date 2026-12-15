@@ -89,6 +89,10 @@ namespace SeasonReview
             return c.Length <= 8 ? c : c.Substring(0, 7) + "…";
         }
 
+        // Button identity is needed before the 1 Hz data refresh. Keep its page-reset state separate.
+        private string _infoKeyHome, _infoKeyAway, _infoKeyValue;
+        private Action _infoCloseAction, _infoBuildBelow, _infoBuildTop;
+
         private void TickInFmInfo()
         {
             var now = DateTime.UtcNow;
@@ -104,6 +108,7 @@ namespace SeasonReview
                 {
                     if (_infoObject != null) HideInFmInfo("no live match");
                     _infoHomeRaw = _infoAwayRaw = null;
+                    _infoKeyHome = _infoKeyAway = _infoKeyValue = null;
                     return;
                 }
 
@@ -114,10 +119,16 @@ namespace SeasonReview
                     return;
                 }
                 if (InFmPushStore.WebChatOn) { SetInfoVisible(false); return; }   // chat-one-v1: the web chat's stat strip already shows these numbers
-                if (InfoButtonsTick(raw.Home + "|" + raw.Away)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
+                if (_infoKeyValue == null || _infoKeyHome != raw.Home || _infoKeyAway != raw.Away)
+                {
+                    _infoKeyValue = raw.Home + "|" + raw.Away;
+                    _infoKeyHome = raw.Home;
+                    _infoKeyAway = raw.Away;
+                }
+                string infoMk = _infoKeyValue;
+                if (InfoButtonsTick(infoMk)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
 
                 bool mvInfoOn = (_moveOn || _uiThin) && !_moveBroken;
-                string infoMk = raw.Home + "|" + raw.Away;
                 if (mvInfoOn && _mvInfo.IsClosed(infoMk)) { SetInfoVisible(false); return; }
                 bool popupSharing = !(mvInfoOn && _mvInfo.HasCustomPos) && ((IsInFmGoalShowing && _igPlace == _infoPlace)
                     || (IsInFmScorerShowing && _scorerPlace == _infoPlace));
@@ -130,7 +141,10 @@ namespace SeasonReview
                 if (_infoObject == null || _infoBuiltPlace != _infoPlace || _infoBuiltLookB != wantLookB || _infoBuiltThin != (_uiThin && !_moveBroken) || _infoBuilt720 != want720)
                 {
                     if (_infoObject != null) HideInFmInfo("place changed");
-                    EnqueueBuild("info", () => BuildInFmInfo(belowBar), true); return;   // buildspike-v1
+                    Action build = belowBar
+                        ? (_infoBuildBelow ??= () => BuildInFmInfo(true))
+                        : (_infoBuildTop ??= () => BuildInFmInfo(false));
+                    EnqueueBuild("info", build, true); return;   // buildspike-v1
                 }
                 else if (belowBar != _infoBelowBar && (!(_moveOn && _mvInfo.HasCustomPos) || (belowBar && InfoTopUnderBar())))
                 {
@@ -153,7 +167,7 @@ namespace SeasonReview
 
                 StepInFmInfoRotation(now);
                 SetInfoVisible(true);
-                if (mvInfoOn) _mvInfo.Tick(this, infoMk, _infoVisible, () => SetInfoVisible(false));
+                if (mvInfoOn) _mvInfo.Tick(this, infoMk, _infoVisible, _infoCloseAction ??= () => SetInfoVisible(false));
                 AnimateInFmInfoFade(now);
                 _infoShownFrames++;
             }

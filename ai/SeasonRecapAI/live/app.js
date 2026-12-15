@@ -9404,7 +9404,7 @@
     r.votes = r.votes || {};
     var perf = {}; try { gradeSignings(d).forEach(function (x) { perf[cleanName(x.t.player)] = x.key; }); } catch (e) { }
     var fresh = r.live || !r.closedAt || (Date.parse(d.gameDate || '') - Date.parse(r.closedAt)) / 86400000 < 30;
-    var old = document.querySelector('.tw-ov'); if (old) old.remove();
+    var old = document.querySelector('.tw-ov'); if (old) { if (typeof old._ygCloseAi === 'function') old._ygCloseAi(); else old.remove(); }
     var M = function (n) { return moneyRaw(d, n); };
     var seed = 0; (r.id + (r.club || '')).split('').forEach(function (c) { seed = (seed * 31 + c.charCodeAt(0)) % 9973; });
     var pick = function (list, salt) { return list[(seed + salt * 7) % list.length]; };

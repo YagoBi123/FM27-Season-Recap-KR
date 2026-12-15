@@ -591,22 +591,27 @@ namespace SeasonReview
         public static string Note, NoteLogged, Note2;
 
         /// <summary>The fixture record of <paramref name="key"/> with the away half (read separately) folded in. Never throws.</summary>
-        public static GameRecord Fixture(GameRecord r, string key)
+        public static GameRecord Fixture(GameRecord r, string key) => FixtureCore(r, key, true);
+
+        private static GameRecord FixtureCore(GameRecord r, string key, bool diagnostics)
         {
             try
             {
                 var f = r.Items(key).FirstOrDefault();
                 var b = r.Items(key + SeasonSpec.MatchAwayKey).FirstOrDefault();
-                try
+                if (diagnostics)
                 {
-                    string Team(GameRecord x) => x == null ? "-" : x.Values.Count(v => v.Key.StartsWith("Stats.", StringComparison.Ordinal) && v.Value != null).ToString();
-                    string Count(GameRecord x, string k) => x == null ? "-" : x.Items(k).Count + (x.ListNotes.TryGetValue(k, out var n) ? " (" + n + ")" : "");
-                    Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
-                        ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
-                        ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
-                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f, b) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                    try
+                    {
+                        string Team(GameRecord x) => x == null ? "-" : x.Values.Count(v => v.Key.StartsWith("Stats.", StringComparison.Ordinal) && v.Value != null).ToString();
+                        string Count(GameRecord x, string k) => x == null ? "-" : x.Items(k).Count + (x.ListNotes.TryGetValue(k, out var n) ? " (" + n + ")" : "");
+                        Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
+                            ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
+                            ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
+                            "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f, b) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                    }
+                    catch (Exception) { }
                 }
-                catch (Exception) { }
                 if (key == SeasonSpec.MatchLast) return LastPair(f, b);
                 if (f != null && b != null)
                     foreach (var value in b.Values.ToList())
@@ -1631,9 +1636,8 @@ namespace SeasonReview
             {
                 var last = _last;
                 if (last?.match == null) return null;
-                string note = Note;
-                var f = Fixture(r, SeasonSpec.MatchView);
-                Note = note;
+                // The small tick needs the same merge, without constructing and discarding the full-read log.
+                var f = FixtureCore(r, SeasonSpec.MatchView, false);
                 var m = DetailOf(f, last.club, true, last.match.date, null);
                 if (m != null && m.live && (m.home != last.match.home || m.away != last.match.away)) return null;
                 if (m == null || !m.live)
