@@ -33,6 +33,36 @@ namespace SeasonReview
         internal static bool Enabled { get; private set; }   // Fable P-1: off until the lab switch says on
         private static int _frames;
         private static long _until;
+        private static GcSample _gcStart;
+
+        // The plugin's System.GC only. No native/Unity calls, forced collection or per-frame polling.
+        private readonly record struct GcSample(int? Gen0, int? Gen1, int? Gen2, long? Bytes);
+
+        private static int? ReadCollectionCount(int generation)
+        {
+            try { return generation <= System.GC.MaxGeneration ? System.GC.CollectionCount(generation) : null; }
+            catch (Exception) { return null; }
+        }
+
+        private static GcSample ReadGc()
+        {
+            long? bytes = null;
+            try { bytes = System.GC.GetTotalMemory(false); } catch (Exception) { }
+            return new GcSample(ReadCollectionCount(0), ReadCollectionCount(1), ReadCollectionCount(2), bytes);
+        }
+
+        private static string Delta(long? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "n/a";
+
+        private static void PublishGc()
+        {
+            var previous = _gcStart;
+            var current = _gcStart = ReadGc();
+            try
+            {
+                Plugin.L.LogInfo($"[gc] gen0={Delta(current.Gen0 - previous.Gen0)} gen1={Delta(current.Gen1 - previous.Gen1)} gen2={Delta(current.Gen2 - previous.Gen2)} totalMemoryDeltaBytes={Delta(current.Bytes - previous.Bytes)}");
+            }
+            catch (Exception) { }
+        }
 
         internal static void SetEnabled(bool enabled)
         {
@@ -40,6 +70,7 @@ namespace SeasonReview
             Enabled = enabled;
             _json = enabled ? Waiting : Off;
             _until = 0;
+            _gcStart = default;
             _frames = 0;
             Array.Clear(Samples, 0, Samples.Length);
         }
@@ -47,7 +78,11 @@ namespace SeasonReview
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool NextFrame(long now)
         {
-            if (_until == 0) _until = now + 60000L;
+            if (_until == 0)
+            {
+                _until = now + 60000L;
+                if (Enabled) _gcStart = ReadGc();
+            }
             if (now >= _until && _frames > 0) return true;
             ++_frames;
             return false;
@@ -108,6 +143,7 @@ namespace SeasonReview
 
         internal static void Publish(long now)
         {
+            if (Enabled) PublishGc();
             var rows = new StringBuilder(2600);
             var details = new StringBuilder(260);
             var heavy = new StringBuilder();

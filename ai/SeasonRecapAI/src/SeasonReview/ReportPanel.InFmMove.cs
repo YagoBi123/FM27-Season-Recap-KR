@@ -127,52 +127,58 @@ namespace SeasonReview {
                     _scale = LimitPp4Zoom(_scale);
                     if (_scale != 1f) ApplyResize();
                     if (!_resizeOn) return;
-                    var handle = _corner = new VisualElement { pickingMode = PickingMode.Position };
-                    handle.style.position = Position.Absolute;
-                    // resize-see-v1 (PC 8e1: 'no corner handle visible', the tester tried the other corner): a 20 px dark chip with
-                    // brighter strokes. Right-anchored pieces grow to the left, so their handle is bottom-LEFT.
-                    handle.style.width = handle.style.height = 20f;
-                    handle.style.bottom = 0f;
-                    handle.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.55f));
-                    handle.style.borderTopLeftRadius = handle.style.borderTopRightRadius = handle.style.borderBottomLeftRadius = handle.style.borderBottomRightRadius = 3f;
-                    if (right) handle.style.left = 0f; else handle.style.right = 0f;
-                    // Two diagonal strokes drawn in pixels, independent of the game font.
-                    for (int line = 0; line < 2; line++)
-                        for (int step = 0; step < 4 - 2 * line; step++) {
-                            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-                            dot.style.position = Position.Absolute;
-                            dot.style.width = dot.style.height = 3f;
-                            float x = 3f + 3f * step + line * 6f;
-                            if (right) dot.style.left = x; else dot.style.right = x;
-                            dot.style.bottom = 12f - step * 3f;
-                            dot.style.backgroundColor = new StyleColor(new Color(0.95f, 0.74f, 0.33f, 1f));
-                            handle.Add(dot);
-                        }
-                    var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _rszHot = true));
-                    var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _rszHot = false));
-                    var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e => {
-                        if (e.button != 0 || !_resizeOn || !ReferenceEquals(_corner, handle) ||
-                            (Id == "month" ? owner._moMin : Folded) || !GameHasFocus()) return;
-                        e.StopPropagation();
-                        try { BeginResize(); } catch (Exception ex) { FailResize(ex); }
-                    }));
-                    handle.RegisterCallback(enter, TrickleDown.NoTrickleDown);
-                    handle.RegisterCallback(leave, TrickleDown.NoTrickleDown);
-                    handle.RegisterCallback(down, TrickleDown.TrickleDown);
-                    _sizeCallbacks.Add(enter); _sizeCallbacks.Add(leave); _sizeCallbacks.Add(down);
-                    if (pp) {
-                        // Inside the rounded clip. Do not depend on the shared hover coordinates
-                        // or its bounded list of transient controls to make this target pickable.
-                        handle.style.bottom = 2f;
-                        if (right) handle.style.left = 2f; else handle.style.right = 2f;
-                        handle.style.visibility = Visibility.Visible;
-                        _cornerFolded = Folded;
-                        handle.style.display = Folded ? DisplayStyle.None : DisplayStyle.Flex;
-                    }
-                    box.Add(handle);
-                    if (!pp) owner.HoverReveal(box, handle);
-                    else ResizeLog($"attach host#{host.GetHashCode()} box#{box.GetHashCode()} right {right} visible {owner._ppVisible && !Folded}");
+                    AttachResizeCorner(owner, host, box, right, pp);
                 } catch (Exception ex) { FailResize(ex); }
+            }
+
+            // Keep the captured handle/owner out of the unchanged path (14 probes every 80 ms).
+            private void AttachResizeCorner(ReportPanel owner, VisualElement host, VisualElement box, bool right, bool pp)
+            {
+                var handle = _corner = new VisualElement { pickingMode = PickingMode.Position };
+                handle.style.position = Position.Absolute;
+                // resize-see-v1 (PC 8e1: 'no corner handle visible', the tester tried the other corner): a 20 px dark chip with
+                // brighter strokes. Right-anchored pieces grow to the left, so their handle is bottom-LEFT.
+                handle.style.width = handle.style.height = 20f;
+                handle.style.bottom = 0f;
+                handle.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.55f));
+                handle.style.borderTopLeftRadius = handle.style.borderTopRightRadius = handle.style.borderBottomLeftRadius = handle.style.borderBottomRightRadius = 3f;
+                if (right) handle.style.left = 0f; else handle.style.right = 0f;
+                // Two diagonal strokes drawn in pixels, independent of the game font.
+                for (int line = 0; line < 2; line++)
+                    for (int step = 0; step < 4 - 2 * line; step++) {
+                        var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                        dot.style.position = Position.Absolute;
+                        dot.style.width = dot.style.height = 3f;
+                        float x = 3f + 3f * step + line * 6f;
+                        if (right) dot.style.left = x; else dot.style.right = x;
+                        dot.style.bottom = 12f - step * 3f;
+                        dot.style.backgroundColor = new StyleColor(new Color(0.95f, 0.74f, 0.33f, 1f));
+                        handle.Add(dot);
+                    }
+                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _rszHot = true));
+                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _rszHot = false));
+                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e => {
+                    if (e.button != 0 || !_resizeOn || !ReferenceEquals(_corner, handle) ||
+                        (Id == "month" ? owner._moMin : Folded) || !GameHasFocus()) return;
+                    e.StopPropagation();
+                    try { BeginResize(); } catch (Exception ex) { FailResize(ex); }
+                }));
+                handle.RegisterCallback(enter, TrickleDown.NoTrickleDown);
+                handle.RegisterCallback(leave, TrickleDown.NoTrickleDown);
+                handle.RegisterCallback(down, TrickleDown.TrickleDown);
+                _sizeCallbacks.Add(enter); _sizeCallbacks.Add(leave); _sizeCallbacks.Add(down);
+                if (pp) {
+                    // Inside the rounded clip. Do not depend on the shared hover coordinates
+                    // or its bounded list of transient controls to make this target pickable.
+                    handle.style.bottom = 2f;
+                    if (right) handle.style.left = 2f; else handle.style.right = 2f;
+                    handle.style.visibility = Visibility.Visible;
+                    _cornerFolded = Folded;
+                    handle.style.display = Folded ? DisplayStyle.None : DisplayStyle.Flex;
+                }
+                box.Add(handle);
+                if (!pp) owner.HoverReveal(box, handle);
+                else ResizeLog($"attach host#{host.GetHashCode()} box#{box.GetHashCode()} right {right} visible {owner._ppVisible && !Folded}");
             }
 
             private void BeginResize()
@@ -366,6 +372,7 @@ namespace SeasonReview {
             }
 
             public void Tick(ReportPanel p, string matchKey, bool visible, Action onClosed) {
+                if (Id != "subq" && (p._ifAside || p._ifAsideChanged)) return;
                 if (_fitResize && _scaleBox != null) FinishResizeLayout();
                 if (Id == "subq" && ReferenceEquals(p._activeResize, this) && p._ifAside) DragResize();
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
@@ -512,10 +519,11 @@ namespace SeasonReview {
         }
 
         // infm-aside-v1 (PC 12-14 kit-023eae98): step aside while FM's in-match tactics screen is open; Fable S-3 keeps scorer faces.
-        private bool _ifAside;
+        private bool _ifAside, _ifAsideChanged;
         private bool InFmStepAside() {
             bool tac = TacWatch.On, dlg = !tac && FmDialogOpen, aside = tac || dlg;   // + infm-fmmodal-v1
-            if (aside == _ifAside) return aside;
+            _ifAsideChanged = aside != _ifAside;
+            if (!_ifAsideChanged) return aside;
             _ifAside = aside;
             if (!aside) { AsideShowAll(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
             string why = tac ? "FM tactics screen" : "FM dialog";
@@ -533,7 +541,7 @@ namespace SeasonReview {
             try {
                 if (_scorerObject != null) {
                     if (!AsideHide(_scorerObject)) DestroyScorerDocument(why);
-                    else if (_scorerShowing || _scorerResume) DismissInFmScorer();
+                    else DismissInFmScorer();   // Also cancel a sliced bind before its first visible frame.
                 }
             } catch (Exception) { }
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
@@ -616,6 +624,7 @@ namespace SeasonReview {
             }
         }
         private void TickHoverReveal() {
+            if (_ifAside || _ifAsideChanged) return; // No resize probes, bounds reads or hover restyling on the switch frame.
             _activeResize?.DragResize();
             int t = Environment.TickCount; if (unchecked(t - _hovAt) < 80) return; _hovAt = t;
             SyncResizeCards();

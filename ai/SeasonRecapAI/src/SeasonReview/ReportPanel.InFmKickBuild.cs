@@ -14,7 +14,8 @@ namespace SeasonReview
 
         private readonly record struct KickStyle((string, string) Font, int Width, int Height,
             float Text, bool Thin, bool Hover, bool Move, bool Web, int Config, SkinParts Skins,
-            string Set, string Place, float ScorerScale, bool Four, string Cols);
+            string Set, string Place, float ScorerScale, bool Four,
+            (string Csv, bool Json, bool Cond, bool Body, bool Injury) Cols);
 
         private KickStyle KickStyleNow() => new(PanelFontKey, Screen.width, Screen.height,
             InFmTextK(), _uiThin && !_moveBroken, _uiHover, _moveOn && !_moveBroken, _weblookOn,
