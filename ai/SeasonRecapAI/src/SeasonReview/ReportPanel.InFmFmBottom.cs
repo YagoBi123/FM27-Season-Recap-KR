@@ -21,7 +21,7 @@ namespace SeasonReview {
         private bool _fbHidden;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
-        private int _fbTries, _fbAt, _fbLogs; private string _fbMatch;
+        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
         {
@@ -35,14 +35,17 @@ namespace SeasonReview {
             // in the pre-kick window (find only, nothing hidden; tries not counted), so the hide is instant at KO.
             if (!want && _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && IsPreKick(cn.Value.Min))
             {
-                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbSquad = _fbCom = null; _fbHidden = false; _fbNextFind = DateTime.UtcNow.AddSeconds(2); }
+                if (_fbHidden) ShowFmBottom("pre-kick");   // Fable S-1: never keep FM's bar hidden while the clock reads pre-kick
+                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbPreMiss = 0; _fbSquad = _fbCom = null; _fbHidden = false; _fbNextFind = DateTime.UtcNow.AddSeconds(2); }
                 var pnow = DateTime.UtcNow;
                 if (_fmColNext < pnow.AddSeconds(4)) _fmColNext = pnow.AddSeconds(4);   // FM colour read ~4 s after KO, not on the KO frame
                 if (_fbSquad == null && pnow >= _fbNextFind)
                 {
-                    _fbNextFind = pnow.AddSeconds(3);
                     _inFmBudget.Hold();
                     try { FindFmBottom(); } catch (Exception) { _fbSquad = _fbCom = null; }
+                    // Fable S-2: back off after 5 misses (then every 20 s); log the miss once
+                    if (_fbSquad == null && ++_fbPreMiss == 5 && _fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] no card bar before kick-off after 5 looks; slowing down.");
+                    _fbNextFind = pnow.AddSeconds(_fbPreMiss >= 5 ? 20 : 3);
                     if (_fbSquad != null)
                     {
                         _fbRecheck = pnow.AddSeconds(30);
