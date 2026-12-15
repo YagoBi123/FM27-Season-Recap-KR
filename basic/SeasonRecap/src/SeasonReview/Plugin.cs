@@ -38,6 +38,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> FullScreenPanel;
         internal static ConfigEntry<string> PanelSizeText;
         internal static ConfigEntry<bool> MidSeasonPopup;
+        internal static ConfigEntry<bool> MonthPopup;
         internal static ConfigEntry<bool> AchievementToasts;
         internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> InFmGoal;   // infm-goal-v1 (lab)
@@ -224,6 +225,9 @@ namespace SeasonReview
                 "결산만 (recap-only) installs only: download a newer version in the background and install it after FM27 is closed. false = only show the 'new version' button.");
             try { RecapOnly = File.Exists(Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", RecapMarker)); }
             catch (Exception) { RecapOnly = false; }
+            if (RecapOnly)
+                MonthPopup = Config.Bind("Panel", "MonthPopup", true,
+                    "In recap-only mode, show one quiet notice after the first completed read of a new month. Never opens the panel.");
             if (RecapOnly) L.LogInfo("결산만 (recap-only): Yagobi and its in-match reads stay off; the in-game season recap runs as usual.");
             PanelFont = Config.Bind("Panel", "Font", "system",
                 "Font of the in-game review: system (the Windows Korean font, Malgun Gothic; the default because some skins show no Korean with the game font), auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font).");

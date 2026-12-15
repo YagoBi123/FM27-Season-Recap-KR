@@ -394,7 +394,7 @@ namespace SeasonReview
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
             _loading = true; _loadingBusySince = DateTime.MinValue;
             _loadStartedAt = DateTime.UtcNow; _nextLoadLine = DateTime.MinValue;
-            if (_toastObject != null && _queuedToast) HideToast();
+            if (_toastObject != null && (_queuedToast || _monthToastVisible)) HideToast();
             if (stale) Render(WithNotice(last, strings.Format(_lastShownPre ? "panel.pre" : "panel.stale", ("when", _lastShownAt.ToString("HH:mm")))));
             else Render(PanelModelBuilder.Message(strings, "panel.loading"));
 
@@ -429,6 +429,14 @@ namespace SeasonReview
                     if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
                 }
                 _careerLoaded = loaded;
+                // A quiet notice waits behind a mid-season / achievement notice and the
+                // game busy gate. Use the existing two-second check, never open a panel.
+                if (Plugin.RecapOnly && loaded && !_openWhenIdle && _toastObject == null && GameHasFocus()
+                    && _controller.TakeMonthToast() is { } monthToast)
+                {
+                    ShowToast(monthToast);
+                    _monthToastVisible = true;
+                }
                 // Reuse the existing career check, queue and read takeover. A failed
                 // month read is spent too: never reschedule it on every idle check.
                 if (Plugin.RecapOnly && loaded && !_openWhenIdle && !_prefetching && GameHasFocus()
@@ -1569,7 +1577,19 @@ namespace SeasonReview
 
         private void MovePage(int step)
         {
-            if (_model == null || _recapSettings || _recapMode != RecapMode.Season) return;
+            if (_model == null || _recapSettings) return;
+            if (_recapMode == RecapMode.Month && _model.Document?.Data is { } data)
+            {
+                var choices = MonthlyRecap.Available(data, MonthBook.ForPanel(data));
+                int at = choices.IndexOf(_recapMonth) + step;
+                if (at >= 0 && at < choices.Count)
+                {
+                    _recapMonth = choices[at];
+                    PickPeriod(RecapMode.Month);
+                }
+                return;
+            }
+            if (_recapMode != RecapMode.Season) return;
             int target = _pageIndex + step;
             if (target >= 0 && target < _model.Tabs.Count) SelectTab(target);
         }
