@@ -480,7 +480,7 @@ namespace SeasonReview
             if (_job == Job.PiProbe)
             {
                 PiProbe.Cancel(_piRead);
-                Plugin.L.LogInfo($"Yagobi ef-pi: cancelled read={_piRead?.Index + 1}/{PiProbe.Parts} ms={_piRead?.Clock.ElapsedMilliseconds}");
+                Plugin.L.LogInfo($"Yagobi ef-pi: cancelled read={_piRead?.Index + 1}/{PiProbe.Parts} wallMs={_piRead?.Clock.ElapsedMilliseconds}");
                 _piRead = null;
             }
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
@@ -1584,7 +1584,7 @@ namespace SeasonReview
             _bindings = null;
             if (read == null) return;
             _ = PiProbe.Finish(read, raw);
-            Plugin.L.LogInfo($"Yagobi ef-pi: read={read.Index + 1}/{PiProbe.Parts} ms={read.Clock.ElapsedMilliseconds}");
+            Plugin.L.LogInfo($"Yagobi ef-pi: read={read.Index + 1}/{PiProbe.Parts} wallMs={read.Clock.ElapsedMilliseconds} (time across many frames, not one frame; see frame cost line)");
         }
 
         private void OnLiveTactic(GameRecord raw)

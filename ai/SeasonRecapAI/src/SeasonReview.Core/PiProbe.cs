@@ -178,7 +178,7 @@ namespace SeasonReview
             text.AppendLine("slot\tphase\tgroup\trole\tlocked\tselected\toptions");
             for (int p = 0; p < Parts; p++)
             {
-                text.AppendLine($"# read={p + 1}/{Parts} ms={b.Ms[p]}");
+                text.AppendLine($"# read={p + 1}/{Parts} wallMs={b.Ms[p]}");
                 foreach (var slot in slots)
                 foreach (string phase in new[] { "ip", "oop" })
                 {
