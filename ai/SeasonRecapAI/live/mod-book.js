@@ -53,10 +53,10 @@
     var W = 600, H = 34 + nT * 46, X0 = 124, X1 = W - 22, IN = 18, band = 46, n = pts.length, rr = n > 14 ? 8 : 11;
     var xs = function (i) { return n === 1 ? (X0 + X1) / 2 : X0 + IN + (X1 - X0 - 2 * IN) * i / (n - 1); };
     var ys = function (p) { return 18 + (hi - p.t) * band + Math.min(1, (p.r.pos - 1) / Math.max(1, (p.r.teams || 20) - 1)) * (band - 2 * rr - 4) + rr + 2; };
-    var lab = {}; Object.keys(tierOf).forEach(function (k) { lab[tierOf[k]] = lab[tierOf[k]] ? lab[tierOf[k]] + ' / ' + k : k; });
+    var lab = {}; Object.keys(tierOf).forEach(function (k) { (lab[tierOf[k]] = lab[tierOf[k]] || []).push(k); });
     var cut = function (x) { x = String(x || ''); return x.length > 14 ? x.slice(0, 13) + '…' : x; };
     var svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" role="img" aria-label="커리어 등반 그래프">';
-    for (var k = hi; k >= lo; k--) { var y = 18 + (hi - k) * band; svg += '<rect x="' + X0 + '" y="' + y + '" width="' + (X1 - X0) + '" height="' + (band - 2) + '" class="bd' + ((hi - k) % 2) + '"/><text x="' + (X0 - 8) + '" y="' + (y + band / 2 + 4) + '" class="tl">' + esc(cut(lab[k])) + '</text>'; }
+    for (var k = hi; k >= lo; k--) { var y = 18 + (hi - k) * band; svg += '<rect x="' + X0 + '" y="' + y + '" width="' + (X1 - X0) + '" height="' + (band - 2) + '" class="bd' + ((hi - k) % 2) + '"/>' + (function (L) { L = (L || []).slice(0, 2); return '<text x="' + (X0 - 8) + '" y="' + (y + band / 2 + 4 - (L.length - 1) * 7) + '" class="tl">' + L.map(function (x, j) { return '<tspan x="' + (X0 - 8) + '"' + (j ? ' dy="14"' : '') + '>' + esc(cut(x)) + '</tspan>'; }).join('') + '</text>'; })(lab[k]); }
     svg += '<polyline class="ln" points="' + pts.map(function (p, i) { return xs(i).toFixed(1) + ',' + ys(p).toFixed(1); }).join(' ') + '"/>';
     pts.forEach(function (p, i) { var x = xs(i), y = ys(p); svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rr + '" class="dt ' + (p.r.cur ? 'cur' : p.r.h[2]) + '"/><text x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" class="dn' + (rr < 10 ? ' sm' : '') + '">' + p.r.pos + '</text>'
       + (n <= 12 || (i % 2 === 0 && i !== n - 2) || i === n - 1 ? '<text x="' + x.toFixed(1) + '" y="' + (H + 12) + '" class="sl">' + esc(String(p.r.x.season).replace(/^20(\d\d)\/(\d\d)$/, '$1/$2')) + '</text>' : ''); });
