@@ -505,6 +505,8 @@ namespace SeasonReview
             if (ScorerNamed(fj?.Who) && (!fj.GoalNo.HasValue || fj.GoalNo == ours)) _scorerWaitFj = fj;
 
             string incident = current ? NativeScorerName(info.Value.Scorer) : null;
+            GoalSrcLog(now, "incident", incident); GoalSrcLog(now, "rows", NativeScorerName(delta)); GoalSrcLog(now, "web", _scorerWaitFj?.Who?.Trim());
+            GoalSrcLog(now, "card-text", ScorerFromCard(c.Scorers, _scorerCounts)); GoalSrcLog(now, "commentary", ComScorerNear(_scorerGoalAt));
             string who = incident ?? NativeScorerName(delta) ?? _scorerWaitWho ?? _scorerWaitFj?.Who?.Trim() ??
                 ScorerFromCard(c.Scorers, _scorerCounts) ?? NativeScorerName(ComScorerNear(_scorerGoalAt));   // com-name-v1: FM commentary as the last source
             if (ScorerNamed(who))
@@ -546,6 +548,15 @@ namespace SeasonReview
             string minute = fj?.Card?.Score?.Min ?? _scorerWaitMinRaw;
             _scorerGoalPen = ScorerMarkedPen(c.Scorers, who, minute);
             ShowInFmScorer(who, _scorerWaitAst ?? fj?.Ast ?? "", minute, fj?.T ?? FirstMinuteNumber(minute), c, fj);
+        }
+
+        // goal-src-v1 (jacob 12-16 'JH는 어케 하나'): per goal, when each FM-side source first gives the scorer (s after our goal sighting).
+        private readonly HashSet<string> _goalSrcSeen = new HashSet<string>(); private DateTime _goalSrcFor = DateTime.MinValue;
+        private void GoalSrcLog(DateTime now, string src, string name)
+        {
+            if (_goalSrcFor != _scorerGoalAt) { _goalSrcFor = _scorerGoalAt; _goalSrcSeen.Clear(); }
+            if (string.IsNullOrWhiteSpace(name) || !_goalSrcSeen.Add(src)) return;
+            try { Plugin.L.LogInfo(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[goal-src] {0} '{1}' after {2:0.0} s · replay {3}", src, name.Trim(), (now - _scorerGoalAt).TotalSeconds, LiveMatch.MatchNow?.replay)); } catch (Exception) { }
         }
 
         private void SkipScorer()
