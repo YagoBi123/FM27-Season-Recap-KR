@@ -21033,7 +21033,7 @@
   }
   // Match the pnote queue's expiry even after a card has been dealt or pinned.
   function expiredGoalNote(n, min) {
-    return n && n.goalMin != null && (min == null || min < n.goalMin || min - n.goalMin > 3);
+    return n && n.goalMin != null && min != null && (min < n.goalMin || min - n.goalMin > 3);
   }
   function dropExpiredGoalNotes(C, min) {
     if (expiredGoalNote(C.qk, min)) { C.qk = null; C.qAt = 0; }

@@ -448,7 +448,7 @@
     rare('fjsign', 'money', { fj: 1 }),
     rare('fjlast', 'season', { fj: 1 }),
     // event strips (방송 플러그인 이벤트 띠 대신): answered on our goal, after the card for it; or in their minute window
-    { id: 'fjsuper', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, sm = n && (S.subMin || {})[n]; if (!n || sm == null || !(sm > 0) || (S.xiL || {})[xiKey(n)] || c.ev.goalMin == null || sm > c.ev.goalMin) return null; return { tag: '이벤트', t: '슈퍼 서브', g: face(c, n) + fji('g06'), l1: '<em>' + E(ln(n)) + '</em> 교체 ' + Math.max(1, c.ev.goalMin - sm) + '분 만에 골', l2: sm + '′ 투입' }; } },
+    { id: 'fjsuper', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, sm = n && (S.subMin || {})[n]; if (!n || sm == null || !(sm > 0) || isXi(n) || c.ev.goalMin == null || sm > c.ev.goalMin) return null; return { tag: '이벤트', t: '슈퍼 서브', g: face(c, n) + fji('g06'), l1: '<em>' + E(ln(n)) + '</em> 교체 ' + Math.max(1, c.ev.goalMin - sm) + '분 만에 골', l2: sm + '′ 투입' }; } },
     { id: 'fjdbl', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, p = n && manOf(c, n); if (!p || !(p.assists > 0)) return null; return { tag: '이벤트', t: '골 + 도움', g: face(c, n), l1: '<em>' + E(ln(n)) + '</em> 오늘 ' + (c.ev.today || 1) + '골 ' + p.assists + '도움', l2: '공격 포인트 ' + ((c.ev.today || 1) + p.assists) + '개' }; } },
     rare('fjhatw', 'sit', { fj: 1, at: [55, 86] }),
     rare('fjsaves', 'sit', { fj: 1, at: [60, 88] }),
@@ -1117,7 +1117,11 @@
     }
     return dots;
   }
-  function xiKey(n) { var w = String(n || '').trim().toLowerCase().split(/\s+/); return w[w.length - 1].replace(/[.…]+$/, ''); }   // sub-real-v2 (PC c24: starter Stansfield got '슈퍼 서브' again): a name whose surname was in the first XI read is never a sub
+  function xiWords(n) { return String(n || '').trim().toLowerCase().replace(/[.…]+$/, '').split(/\s+/); }
+  function xiKey(n) { var w = xiWords(n); return (w.length > 1 ? w[0].charAt(0) + ' ' : '') + w[w.length - 1]; }
+  function xiMark(n) { var w = xiWords(n), sur = w[w.length - 1]; xiMark(n); S.xiL['any:' + sur] = 1; if (w.length === 1) S.xiL['one:' + sur] = 1; }
+  // sub-real-v2 + Fable c26 S-2: a starter is the same initial+surname, or a surname where either side shows the surname alone
+  function isXi(n) { var L = S.xiL || {}, w = xiWords(n), sur = w[w.length - 1]; return !!(L[xiKey(n)] || L['one:' + sur] || (w.length === 1 && L['any:' + sur])); }
   function pn6Main(v) {
     var sf = v.sideFs ? ' style="font-size:'+v.sideFs+'px"' : '';
     return '<span class="side"'+sf+'>'+esc(v.left)+'</span><b class="'+(v.name?'player':'')+'" style="font-size:'+v.size+'px">'+esc(v.big)+'</b>'
@@ -1571,7 +1575,7 @@
     S.q.unshift(ev);  // visible goals have already passed spoilSc; don't wait behind old subs
   }
   function staleGoal(ev, min) {
-    return ev && ev.goalMin != null && (min == null || min < ev.goalMin || min - ev.goalMin > 3);
+    return ev && ev.goalMin != null && min != null && (min < ev.goalMin || min - ev.goalMin > 3);
   }
   function trimEvents(min, now, m, mh) {
     if (!S.q.length) return;
@@ -1612,9 +1616,9 @@
     var o15 = null; for (var i = 0; i < S.sbuf.length; i++) if (now - S.sbuf[i].t >= 15000) o15 = S.sbuf[i]; if (o15 && o15.min != null) S.flow[o15.min] = o15;
     // events: subs (a new name), cards (first seen ≥15 s later), goals (when the score FM shows changes)
     var names = {}; men.forEach(function (p) { if (p && p.name) names[p.name] = p; });
-    if (!S.seen) { S.seen = {}; S.xiL = {}; Object.keys(names).forEach(function (n) { S.seen[n] = 1; S.xiL[xiKey(n)] = 1; if (names[n].yellow) S.yel[n] = 1; if (names[n].red) S.red[n] = 1; }); }
+    if (!S.seen) { S.seen = {}; S.xiL = {}; Object.keys(names).forEach(function (n) { S.seen[n] = 1; xiMark(n); if (names[n].yellow) S.yel[n] = 1; if (names[n].red) S.red[n] = 1; }); }
     Object.keys(names).forEach(function (n) { var p = names[n];
-      if (!S.seen[n]) { S.seen[n] = 1; if (+p.on > 0 && !(S.xiL || {})[xiKey(n)]) { S.q.push({ k: 'sub_in', name: n, at: now }); (S.subMin = S.subMin || {})[n] = +p.on; } }   // sub-real-v1 (PC c23: starters Bird/Stansfield got '슈퍼 서브'): only FM's own 'came on' minute makes a sub (a late-read or renamed starter is not one)
+      if (!S.seen[n]) { S.seen[n] = 1; if (+p.on > 0 && !isXi(n)) { S.q.push({ k: 'sub_in', name: n, at: now }); (S.subMin = S.subMin || {})[n] = +p.on; } }   // sub-real-v1 (PC c23: starters Bird/Stansfield got '슈퍼 서브'): only FM's own 'came on' minute makes a sub (a late-read or renamed starter is not one)
       if (p.yellow && !S.yel[n]) { S.yel[n] = 1; if (!p.red) S.q.push({ k: 'yellow', name: n, at: now }); }
       if (p.red && !S.red[n]) { S.red[n] = 1; S.q.push({ k: 'red_us', name: n, at: now }); } });
     try { var sp = H.spoilSc(m, 1), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });

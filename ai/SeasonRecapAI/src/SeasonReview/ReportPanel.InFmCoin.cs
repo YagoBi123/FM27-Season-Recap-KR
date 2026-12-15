@@ -1279,15 +1279,23 @@ namespace SeasonReview
 
         // Main thread only. Find the game document once, then sample only its top
         // level and page boundaries. No text, pixel reads, event hooks or tree walk.
+        private int _coinMenuMiss;
         private bool CoinMenuStamp(out int stamp)
         {
             stamp = 0;
             if (_coinMenuDoc == null || !_coinMenuDoc.isActiveAndEnabled)
             {
                 _coinMenuDoc = null;
+                // Fable c26 R-2: stop the 2 s document search after 10 misses; idle input alone then gates the warm-up.
+                if (_coinMenuMiss >= 10) return true;
                 foreach (var doc in ActiveGameDocuments())
                     if (doc.gameObject.name == "MainUIDocument") { _coinMenuDoc = doc; break; }
-                if (_coinMenuDoc == null) return false;
+                if (_coinMenuDoc == null)
+                {
+                    if (++_coinMenuMiss == 10) Plugin.L.LogInfo("[coin-warm] MainUIDocument not found 10x; menu sampling off (input idle only).");
+                    return false;
+                }
+                _coinMenuMiss = 0;
             }
             var root = _coinMenuDoc.rootVisualElement;
             if (root == null || root.childCount == 0) return false;
@@ -1356,7 +1364,7 @@ namespace SeasonReview
         private void QueueIdleCoin(DateTime now)
         {
             if (_coinWarmFailed || now < _coinNextWarmCheck) return;
-            _coinNextWarmCheck = now.AddMilliseconds(250);
+            _coinNextWarmCheck = now.AddMilliseconds(500);   // Fable c26 R-1: 2/s is enough
             if (_coinWarmReady)
             {
                 if (_careerLoaded && WarmCoinMatches()) return;
