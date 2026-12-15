@@ -3410,3 +3410,7 @@ rcu.h.all = 시즌 결산 전체 보기 >
 rcu.h.note = 선수 기록은 이번 시즌 공식전 전체 기준이에요
 rcu.h.none = 표시할 기록이 아직 없어요
 rcu.h.gbp = GBP {amount}
+
+# rcu-4
+rcu.more = 더 보기 ({count}줄)
+rcu.less = 접기
