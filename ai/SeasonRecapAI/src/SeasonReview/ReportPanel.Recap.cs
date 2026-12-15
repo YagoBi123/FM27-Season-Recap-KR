@@ -51,6 +51,13 @@ namespace SeasonReview
             ver.style.marginBottom = new StyleLength(6f);
             Try(() => ver.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(ver);
+            string panelStatus = InFmCfg.PanelStatus;
+            if (!string.IsNullOrEmpty(panelStatus))
+            {
+                var status = Text(panelStatus, 13f, NoticeColor);
+                Try(() => status.style.width = new StyleLength(Length.Percent(100f)));
+                row.Add(status);
+            }
             void Link(string key, Func<string> url, Action after = null)
             {
                 var b = MakeButton(strings.Get(key), TabBg, () =>

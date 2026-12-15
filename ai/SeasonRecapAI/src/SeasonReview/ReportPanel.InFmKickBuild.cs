@@ -108,7 +108,7 @@ namespace SeasonReview
             _kickFailed = 0;
             _kickPeak = 0;
             _kickDay = default;
-            _igHomeRaw = _igAwayRaw = _igFjUsed = null;
+            _igHomeRaw = _igAwayRaw = null;
             _igHs = _igAs = -1;
             _igClubColorDone = false;
             _scorerHomeRaw = _scorerAwayRaw = _scorerMatchKey = null;
@@ -124,8 +124,9 @@ namespace SeasonReview
         private KickPart KickEnabled()
         {
             KickPart mask = 0;
-            if (_igOn && !_igBroken) mask |= KickPart.Goal;
-            if (_scorerOn && !_scorerBroken && !_infmNamed.Contains("scorerpreview")
+            long now = Environment.TickCount64;
+            if (_igOn && _goalRecovery.CanRun(now)) mask |= KickPart.Goal;
+            if (_scorerOn && _scorerRecovery.CanRun(now) && !_infmNamed.Contains("scorerpreview")
                 && !_infmNamed.Contains("scorerpreview-sparse")) mask |= KickPart.Scorer;
             if (_ppOn && !_ppBroken) mask |= KickPart.Pp;
             if (!_ipBroken && (_capOn || _pushOn || _noteOn || _mcardOn || _noticeOn)) mask |= KickPart.Push;

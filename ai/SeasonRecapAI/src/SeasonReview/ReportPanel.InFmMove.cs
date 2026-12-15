@@ -54,6 +54,7 @@ namespace SeasonReview {
             private float _scale = 1f, _startScale, _startWidth;
             private bool IsPp4 => Id == "pp" && _owner?._ppBuiltFour == true;
             internal float Pp4Scale => _scale;
+            internal bool Placing => _dragging || (_owner != null && ReferenceEquals(_owner._activeResize, this));
             private float LimitPp4Zoom(float scale)
             {
                 // CoinFs already spends its full text margin at 720p. Respect that floor on old saves too.
@@ -388,7 +389,8 @@ namespace SeasonReview {
                     if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); }   // Fable R-1: save fold immediately
                     if (_closeAsk) { _closeAsk = false; _closedMatch = OnlyThis ? null : matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): " + (OnlyThis ? "this card closed (×)." : "closed for this match (×).")); return; }
                     bool lmb = IsDown(VkLButton) && GameHasFocus();
-                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this) && GetCursorPos(out var pt)) {
+                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this)
+                        && (Id != "pp" || !p._mvSub.Placing) && GetCursorPos(out var pt)) {
                         if (_nudgeX != 0f || _nudgeY != 0f) Nudge(0f, 0f);
                         _dragging = true; _dragFrom = pt; p._moveActions++;
                         float k = PpPanelScale(), refW = Screen.width / k;
@@ -454,6 +456,14 @@ namespace SeasonReview {
                 _y = Mathf.Max(0f, refH - h); ApplyPlace();
             }
 
+            internal void StartScorerFold(bool folded)
+            {
+                // An existing saved place file also stores the user's fold choice.
+                if (_savedScale || _onFold == null) return;
+                Folded = folded;
+                ApplyFold();
+            }
+
             public void ApplyFold() {
                 if (_minBtn != null) _minBtn.text = Folded ? "+" : "–";
                 if (_foldLbl != null) _foldLbl.style.display = new StyleEnum<DisplayStyle>(Folded ? DisplayStyle.Flex : DisplayStyle.None);
@@ -463,6 +473,7 @@ namespace SeasonReview {
                     else { b.position = new StyleEnum<Position>(Position.Absolute); b.left = b.right = b.top = new StyleLength(0f); b.height = b.minHeight = new StyleLength(Mathf.Max(16f, 14f / PpPanelScale()));   /* drag-zone-v1 (jacob 12-14 15:46 "위에 드레그해서 옮길수있게"): an easy 16 px grab zone over the top, see-through */ b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
                 }
                 _onFold?.Invoke(Folded);
+                if (Id == "pp" || Id == "subcard") _owner?.InvalidateSubPlacement();
             }
 
             public void Detach() {
