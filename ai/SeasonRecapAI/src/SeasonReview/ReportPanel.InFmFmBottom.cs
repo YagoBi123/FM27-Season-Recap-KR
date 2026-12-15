@@ -21,7 +21,7 @@ namespace SeasonReview {
         private bool _fbHidden;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
-        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss; private string _fbMatch;
+        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss; private bool _fbWasPre; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
         {
@@ -38,6 +38,7 @@ namespace SeasonReview {
                 if (_fbHidden) ShowFmBottom("pre-kick");   // Fable S-1: never keep FM's bar hidden while the clock reads pre-kick
                 if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbPreMiss = 0; _fbSquad = _fbCom = null; _fbHidden = false; _fbNextFind = DateTime.UtcNow.AddSeconds(2); }
                 var pnow = DateTime.UtcNow;
+                _fbWasPre = true;
                 if (_fmColNext < pnow.AddSeconds(4)) _fmColNext = pnow.AddSeconds(4);   // FM colour read ~4 s after KO, not on the KO frame
                 if (_fbSquad == null && pnow >= _fbNextFind)
                 {
@@ -64,7 +65,9 @@ namespace SeasonReview {
             }
             int t = Environment.TickCount; if (unchecked(t - _fbAt) < 80) return; _fbAt = t;
             var now = DateTime.UtcNow;
-            if (_fbPreMiss > 0) { _fbPreMiss = 0; if (_fbNextFind > now.AddSeconds(2)) _fbNextFind = now.AddSeconds(2); }   // Fable: leaving pre-kick after back-off
+            // fb-ko-fast-v1 (PC c28g: FM builds the bar only at KO, so pre-kick never finds it): leaving pre-kick, look
+            // ~0.3 s after KO (out of the KO frame, bar visible well under 1 s) instead of 2 s
+            if (_fbWasPre) { _fbWasPre = false; _fbPreMiss = 0; if (_fbSquad == null) _fbNextFind = now.AddSeconds(0.3); }
             try
             {
                 if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = now.AddSeconds(2); }   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
