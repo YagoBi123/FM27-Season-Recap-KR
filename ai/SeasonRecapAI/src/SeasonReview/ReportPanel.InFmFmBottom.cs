@@ -21,6 +21,7 @@ namespace SeasonReview {
         private bool _fbHidden;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
+        private const string KickKey = "\0kick";
         private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
@@ -35,11 +36,34 @@ namespace SeasonReview {
             bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !blankClock
                 && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period)   // R-1: FM's own bar at HT/FT
                 && !IsShootoutOrBreak(cn.Value.Period, cn.Value.Min);   // fb-pk-v1 (jacob 12-15 '승부차기화면 밑에…에펨기본기능'): FM's own shoot-out display keeps its place
+            // fb-kick-v1 (PC c29: our match read lands 2–5 s after FM's kick-off event, so the bar stayed up to ~7 s): in the
+            // 10 s after FM's own kick-off event with no match card yet, find and hide the bar under a placeholder key.
+            if (mk == null && _fmBottomOn && !_fbBroken && !aside && !_open && KickWatch.Last != 0
+                && unchecked((uint)(Environment.TickCount - KickWatch.Last)) < 10000u)
+            {
+                var en = DateTime.UtcNow;
+                if (_fbMatch != KickKey) { _fbMatch = KickKey; _fbSquad = _fbCom = null; _fbHidden = false; _fbTries = 0; _fbNextFind = en.AddSeconds(0.3); }
+                if (_fbSquad == null && en >= _fbNextFind)
+                {
+                    _fbNextFind = en.AddSeconds(0.5);
+                    _inFmBudget.Hold();
+                    try { FindFmBottom(); } catch (Exception) { _fbSquad = _fbCom = null; }
+                    if (_fbSquad != null)
+                    {
+                        _fbRecheck = en.AddSeconds(30);
+                        if (_fmColNext < en.AddSeconds(2)) _fmColNext = en.AddSeconds(2);
+                        if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found at FM's kick-off event.");
+                    }
+                }
+                if (_fbSquad != null && !_fbHidden) { try { HideFmBottom(); } catch (Exception) { } }
+                return;
+            }
             // fb-prekick-v1 (PC c28f: FM's bar showed ~4 s after KO while we waited to look for it): look for the bar
             // in the pre-kick window (find only, nothing hidden; tries not counted), so the hide is instant at KO.
             if (!want && _fmBottomOn && !_fbBroken && !aside && !_open && blankClock)
             {
                 if (_fbHidden) ShowFmBottom("pre-kick");   // Fable S-1: never keep FM's bar hidden while the clock reads pre-kick
+                if (_fbMatch == KickKey && _fbSquad != null) _fbMatch = mk;   // fb-kick-v1: blank clock right after kick-off keeps the pick
                 if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbPreMiss = 0; _fbZeroLooks = 0; _fbSquad = _fbCom = null; _fbHidden = false; _fbNextFind = DateTime.UtcNow.AddSeconds(2); }
                 var pnow = DateTime.UtcNow;
                 _fbWasPre = true;
@@ -65,7 +89,7 @@ namespace SeasonReview {
             if (_fbWasPre) { _fbWasPre = false; _fbPreMiss = 0; if (_fbSquad == null) _fbNextFind = now.AddSeconds(0.3); }
             try
             {
-                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbZeroLooks = 0; _fbNextFind = now.AddSeconds(2); }   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
+                if (_fbMatch == KickKey) _fbMatch = mk; else if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbZeroLooks = 0; _fbNextFind = now.AddSeconds(2); }   // fb-kick-v1: keep the kick-off pick   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
                 if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
                 if (_fbSquad == null)
                 {
