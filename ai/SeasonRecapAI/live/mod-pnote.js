@@ -276,7 +276,7 @@
     if (!f || f.id !== S.id || !f.ready.length || now < f.next || now < f.ready[0].readyAt || (S.goalAt && now - S.goalAt < 25000) || m._menOld != null) return null;
     if (!sfOn() || m.replay === true || m.replay === 'True') return null;
     var sp = H.spoilSc(m, 1); if (sp.wait || sp.ft) return null;
-    if (S.q.some(function (e) { return /^goal|^red/.test(e.k) && now - e.at >= 15000; })) return null;
+    if (S.q.some(function (e) { return e.goal || /^red/.test(e.k) && now - e.at >= 15000; })) return null;
     var men = (mh ? m.hMen : m.aMen) || [], rows = [], saved = H.loadJson('yagobi.pnote.sf', {}) || {};
     var used = saved.id === S.id && Array.isArray(saved.names) ? saved.names : [];
     f.ready = f.ready.filter(function (r) {
@@ -448,7 +448,7 @@
     rare('fjsign', 'money', { fj: 1 }),
     rare('fjlast', 'season', { fj: 1 }),
     // event strips (방송 플러그인 이벤트 띠 대신): answered on our goal, after the card for it; or in their minute window
-    { id: 'fjsuper', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, sm = n && (S.subMin || {})[n]; if (sm == null || (S.xiL || {})[xiKey(n)] || !(sm > 0 && sm < c.min)) return null; return { tag: '이벤트', t: '슈퍼 서브', g: face(c, n) + fji('g06'), l1: '<em>' + E(ln(n)) + '</em> 교체 ' + Math.max(1, c.min - sm) + '분 만에 골', l2: sm + '′ 투입' }; } },
+    { id: 'fjsuper', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, sm = n && (S.subMin || {})[n]; if (!n || sm == null || !(sm > 0) || (S.xiL || {})[xiKey(n)] || c.ev.goalMin == null || sm > c.ev.goalMin) return null; return { tag: '이벤트', t: '슈퍼 서브', g: face(c, n) + fji('g06'), l1: '<em>' + E(ln(n)) + '</em> 교체 ' + Math.max(1, c.ev.goalMin - sm) + '분 만에 골', l2: sm + '′ 투입' }; } },
     { id: 'fjdbl', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, p = n && manOf(c, n); if (!p || !(p.assists > 0)) return null; return { tag: '이벤트', t: '골 + 도움', g: face(c, n), l1: '<em>' + E(ln(n)) + '</em> 오늘 ' + (c.ev.today || 1) + '골 ' + p.assists + '도움', l2: '공격 포인트 ' + ((c.ev.today || 1) + p.assists) + '개' }; } },
     rare('fjhatw', 'sit', { fj: 1, at: [55, 86] }),
     rare('fjsaves', 'sit', { fj: 1, at: [60, 88] }),
@@ -1474,6 +1474,7 @@
     var off = cfg().off, strip = stripOn(), fjOn = !!(H.fj && H.fj()), ok = function (k) { return !off[k.cat] && !(k.strip && strip) && !(BMODE && (BX[k.id] || k.cat === 'player')) && (!k.fj || fjOn) && !(fjOn && FJ_SKIP[k.id]); }, tryK = function (k, key) { if (!ok(k) || S.shown[key || k.id]) return null; var r = null; try { r = k.make(c); } catch (e) { r = null; } if (r && BMODE && !r.l1) r = null;   /* board-v1: picture-only cards (rank lists) have no line to show */
       if (!r) return null;
       r._id = k.id; r._cat = k.cat;
+      if (ev && ev.goal) { r.goal = ev.goal; r.goalMin = ev.goalMin; }
       r.them = k.cat === 'opp' || !!(ev && ev.k === 'goal_them');
       r._col = Y.pn4On() && r.them ? c.T.col : c.U.col;
       r._opp = c.T.col;
@@ -1555,6 +1556,39 @@
     }
   }
 
+  // A board turn may come much later than the score. Date the event, never the turn.
+  function goalMinute(m, home, score) {
+    var inc = H.gwIncGoal && H.gwIncGoal(m, home, +score);
+    return inc && (inc.min ? H.mcMinute({ time: inc.min }) : inc.mn);
+  }
+  function queueGoal(m, home, score, sp, now, min, ev) {
+    var minute = goalMinute(m, home, score);
+    if (minute == null) minute = sp.mn != null ? sp.mn : min;
+    if (minute == null) return;
+    S.goalMin = ev.goalMin = minute;
+    ev.goal = { id: S.id, ours: ev.k === 'goal_us', n: +score, at: now };
+    ev.at = now;
+    S.q.unshift(ev);  // visible goals have already passed spoilSc; don't wait behind old subs
+  }
+  function staleGoal(ev, min) {
+    return ev && ev.goalMin != null && (min == null || min < ev.goalMin || min - ev.goalMin > 3);
+  }
+  function trimEvents(min, now, m, mh) {
+    if (!S.q.length) return;
+    S.q = S.q.filter(function (e) {
+      if (now - e.at >= 240000 || staleGoal(e, min)) return false;
+      // A late incident may predate the observed score. It can shorten but never restart the window.
+      if (e.goal && (m.hInc || m.aInc)) {
+        var actual = goalMinute(m, e.goal.ours ? mh : !mh, e.goal.n);
+        if (actual != null && actual < e.goalMin) e.goalMin = actual;
+      }
+      return !staleGoal(e, min);
+    });
+  }
+  function readyEvents(now) {
+    return S.q.filter(function (e) { return e.goal || now - e.at >= 15000; });
+  }
+
   // board-v1: the match memory (15 s old numbers, subs · cards · goals as events) is kept by feed(), for the card window and for the info board alike
   function feed(d, m, mh, now, min) {
     var id = H.mcId(m);
@@ -1590,9 +1624,18 @@
         ss.theirGoals = mh ? sp.as : sp.hs;
       }
       if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; S.goalMin = min; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, th = mh ? sp.as : sp.hs, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1], thWas = mh ? was[1] : was[0];
-        if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); if (who) S.lastSc = { n: who, at: now }; } else if (+th > +thWas) S.q.push({ k: 'goal_them', at: now - 20000 }); else { S.q = S.q.filter(function (e) { return e.k !== (+us < +usWas ? 'goal_us' : 'goal_them'); }); if (+us < +usWas) S.lastSc = null; }   /* gs-var-v2 (PC 221: after a VAR-cancelled goal the next card was '교체 27분 만에 골'): a goal taken back drops its queued goal cards */ S.gl = gl; }
+        if (us > usWas) {
+          var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0];
+          queueGoal(m, mh, us, sp, now, min, { k: 'goal_us', name: who || '', today: who ? gl[who] : 0 });
+          if (who) S.lastSc = { n: who, at: now };
+        } else if (+th > +thWas) queueGoal(m, !mh, th, sp, now, min, { k: 'goal_them' });
+        else { // VAR: remove queued cards for the side whose goal was taken back
+          S.q = S.q.filter(function (e) { return e.k !== (+us < +usWas ? 'goal_us' : 'goal_them'); });
+          if (+us < +usWas) S.lastSc = null;
+        }
+        S.gl = gl;
+      }
       if (S.vis0 == null) S.gl = gl; S.vis0 = vis; } catch (e) { }
-    S.q = S.q.filter(function (e) { return now - e.at < 240000; });
   }
   // board-v1 (jacob 12-08 22:31–22:34 KST "정보는 전에 엄청 많은 종류 만들지 않았어?" · "그걸 어떤 식으로 이용해야 잘 이용할지" → card A '상황 먼저 + 나머지 무작위'):
   // the info board over FM asks for one card per highlight. mode 'feed' only keeps the memory, 'sit' answers a goal · sub · card that is
@@ -1604,19 +1647,28 @@
     H = Y.pnoteH; if (!H) return null; var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done) return null;
     var now = Date.now(), mh = H.mineHome(d, m), min = H.mcMinute(m); if (min == null) return null;
     S.bd = 1;
-    if (now - (S.feedAt || 0) > 900) { S.feedAt = now; try { feed(d, m, mh, now, min); } catch (e) { } }
+    var due = S.id !== H.mcId(m) || now - (S.feedAt || 0) > 900;
+    try {
+      // Never miss a short clip's only situation turn because the last feed was <900 ms ago.
+      if (!due && mode === 'sit') {
+        var visible = H.spoilSc(m, 1);
+        due = S.vis0 !== visible.hs + '-' + visible.as;
+      }
+      if (due) { feed(d, m, mh, now, min); S.feedAt = now; }
+    } catch (e) { return null; }
+    trimEvents(min, now, m, mh);  // even between feeds the FM clock may jump forward
     if (mode === 'subform' || mode === 'subform1') return S.id === H.mcId(m) ? sfTake(m, mh, min, now, mode === 'subform1') : null;
     if (mode === 'feed') return null;
     if (!S.facts) { try { S.facts = buildFacts(d, m, mh); S.factsFor = S.id; } catch (e) { S.facts = {}; } }
     var c = ctxOf(d, m, mh, min), k = null, kind = 'rand';
     BMODE = 1; try {
-      if (mode === 'sit') { var ready = S.q.filter(function (e) { return now - e.at >= 15000; }); if (ready.length) { var ev = ready[0]; S.q.splice(S.q.indexOf(ev), 1); k = choose(c, now, ev); kind = 'sit'; } }
+      if (mode === 'sit') { var ready = readyEvents(now); if (ready.length) { var ev = ready[0]; S.q.splice(S.q.indexOf(ev), 1); k = choose(c, now, ev); kind = 'sit'; } }
       else k = choose(c, now, null, turnKey);
     } catch (e) { k = null; } BMODE = 0;
     if (!k) return null;
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }
     try { if (k._id) { var seen = H.loadJson('yagobi.pnote.seen', []) || []; seen = seen.filter(function (x) { return x !== k._id; }); seen.push(k._id); while (seen.length > 30) seen.shift(); H.saveJson('yagobi.pnote.seen', seen); } } catch (e) { }
-    return { id: k._id || '', op4:k.op4, _cat:k._cat, them:k.them, draw:k.draw, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
+    return { id: k._id || '', goal:k.goal, goalMin:k.goalMin, op4:k.op4, _cat:k._cat, them:k.them, draw:k.draw, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
   }
   function tick(d) {
     H = Y.pnoteH; if (!H) return;
@@ -1628,12 +1680,14 @@
     if (S.vis === 'mv') hide();
     if (!live || !H.labOn('pnote')) { if (S.cur) hide(); return; }
     var mh = H.mineHome(d, m), min = H.mcMinute(m); feed(d, m, mh, now, min);
+    trimEvents(min, now, m, mh);
+    if (S.cur && staleGoal(S.cur.k, min)) hide();
     // the card's time; hover keeps it
     if (S.cur && !S.cur.bye && !S.hover && !S.fading && now - S.cur.at > holdMs() - FADE_MS) fadeOut();
     var on3d = m.highlight === 'True' && m.overview !== 'True', start = false;
     if (on3d && !S.on3d && now - S.off3dAt > 1500) start = true;
     if (on3d && !S.on3d) S.on3dAt = now; if (!on3d && S.on3d) S.off3dAt = now; S.on3d = on3d;
-    var ready = S.q.filter(function (e) { return now - e.at >= 15000; });
+    var ready = readyEvents(now);
     var quiet = !start && m.playing === 'True' && now - (S.lastAt || 0) > 45000 && (on3d ? now - S.on3dAt > 60000 : now - S.off3dAt > 45000);
     var free = !S.cur || holdMs() === Infinity && now - S.cur.at > 20000;
     if (!free) return;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Il2CppInterop.Runtime;
 using UnityEngine;
@@ -159,7 +160,7 @@ namespace SeasonReview
             var now = DateTime.UtcNow;
             if (!_coinOn)
             {
-                if (_coinQuietSince != default) StopCoinWarmProbe();
+                if (_coinQuietSince != default || !ReferenceEquals(_coinMenuDoc, null)) StopCoinWarmProbe();
                 if (_coinObject != null || _coinSteps != null || _coinTexOwned.Count > 0 || _coinActive.Count > 0 || _coinQueue.Count > 0 || _cActive != null || _cPending != null)
                     HideInFmCoin("off");
                 return;
@@ -187,6 +188,7 @@ namespace SeasonReview
                 if (_coinMatchKey == null)
                 {
                     StopCoinWarmProbe();
+                    _coinMenuDoc = null;
                     _coinWarmFailed = false;
                     if (_coinWarmReady)
                     {
@@ -1264,9 +1266,89 @@ namespace SeasonReview
         private bool CoinIdle() => _careerLoaded && !InFmOwnPanels && !_ifAside && !_open && !_openWhenIdle
             && !_prefetching && _toastObject == null && !IsGoalCardBlockingCoin && !_controller.GameBusy() && GameHasFocus();
 
+        // c23: CareerLoaded can already be true during FM's startup menu. Wait for
+        // an actual season read and six stable seconds. Only the last input time is read.
+        private const int CoinStillSeconds = 6;
+        [StructLayout(LayoutKind.Sequential)]
+        private struct CoinLastInput { public uint Size, Time; }
+        [DllImport("user32.dll", EntryPoint = "GetLastInputInfo", ExactSpelling = true)]
+        private static extern bool ReadCoinLastInput(ref CoinLastInput info);
+
+        private UIDocument _coinMenuDoc;
+        private (uint Input, IntPtr Window, int Width, int Height, int Menu, DateTime? Day) _coinStill;
+
+        // Main thread only. Find the game document once, then sample only its top
+        // level and page boundaries. No text, pixel reads, event hooks or tree walk.
+        private bool CoinMenuStamp(out int stamp)
+        {
+            stamp = 0;
+            if (_coinMenuDoc == null || !_coinMenuDoc.isActiveAndEnabled)
+            {
+                _coinMenuDoc = null;
+                foreach (var doc in ActiveGameDocuments())
+                    if (doc.gameObject.name == "MainUIDocument") { _coinMenuDoc = doc; break; }
+                if (_coinMenuDoc == null) return false;
+            }
+            var root = _coinMenuDoc.rootVisualElement;
+            if (root == null || root.childCount == 0) return false;
+            int count = root.childCount;
+            stamp = HashCode.Combine(root.Pointer, count);
+            for (int i = 0; i < Math.Min(count, 24); i++)
+            {
+                var child = root.ElementAt(i);
+                int n = child.childCount;
+                stamp = HashCode.Combine(stamp, child.Pointer, child.resolvedStyle.display, n,
+                    n > 0 ? child.ElementAt(0).Pointer : IntPtr.Zero,
+                    n > 1 ? child.ElementAt(n - 1).Pointer : IntPtr.Zero);
+            }
+            return true;
+        }
+
+        private bool CoinStillEnough(DateTime now)
+        {
+            try
+            {
+                var input = new CoinLastInput { Size = (uint)Marshal.SizeOf<CoinLastInput>() };
+                if (!CoinIdle() || LiveMatch.LiveNow || (_lastShown == null && LiveHub.NoDataYet)
+                    || _controller.PanelReadPending || IsDown(VkLButton) || !ReadCoinLastInput(ref input)
+                    || unchecked((uint)Environment.TickCount - input.Time) < 750)
+                {
+                    StopCoinWarmProbe();
+                    return false;
+                }
+                var window = GetForegroundWindow();
+                int w = Screen.width, h = Screen.height;
+                if (window == IntPtr.Zero || w <= 0 || h <= 0 || !CoinMenuStamp(out int menu))
+                {
+                    StopCoinWarmProbe();
+                    _coinNextWarmCheck = now.AddSeconds(2); // loading / no observable UI
+                    return false;
+                }
+                var sample = (input.Time, window, w, h, menu, LiveHub.GameDate);
+                if (_coinQuietSince == default || sample != _coinStill)
+                {
+                    StopCoinWarmProbe();
+                    _coinStill = sample;
+                    _coinQuietSince = now;
+                    return false;
+                }
+                return (now - _coinQuietSince).TotalSeconds >= CoinStillSeconds;
+            }
+            catch (Exception e)
+            {
+                // A disappearing UI or a missing system API must never disable the live coin.
+                StopCoinWarmProbe();
+                _coinMenuDoc = null;
+                _coinWarmFailed = true;
+                Plugin.L.LogWarning("[coin-warm] idle check skipped: " + e.Message);
+                return false;
+            }
+        }
+
         private void StopCoinWarmProbe()
         {
             _coinQuietSince = default;
+            if (!_coinOn || !_careerLoaded) _coinMenuDoc = null;
             if (_coinWarmProbe != null && ReferenceEquals(_coinWarmProbe, _hitchProbe)) CancelFontProbe();
             _coinWarmProbe = null;
         }
@@ -1280,9 +1362,7 @@ namespace SeasonReview
                 if (_careerLoaded && WarmCoinMatches()) return;
                 DestroyCoinDocument("warm settings changed");
             }
-            if (!CoinIdle()) { StopCoinWarmProbe(); return; }
-            if (_coinQuietSince == default) _coinQuietSince = now;
-            if ((now - _coinQuietSince).TotalSeconds < 2) return;
+            if (_coinWarmProbe == null && !CoinStillEnough(now)) return;
             _coinNextWarmCheck = now; // subsequent sliced font probes use normal queue turns
             EnqueueBuild("coin", _coinBuildAction ??= BuildInFmCoin, true);
         }
@@ -1293,9 +1373,13 @@ namespace SeasonReview
             try
             {
                 // Recheck after waiting in the shared queue. Never warm across a match boundary.
-                if (!_coinOn || _coinBroken || _disabled || !Plugin.PanelEnabled.Value || _ifAside) return;
+                if (!_coinOn || _coinBroken || _disabled || !Plugin.PanelEnabled.Value || _ifAside)
+                {
+                    if (idle) StopCoinWarmProbe();
+                    return;
+                }
                 if (idle && (_coinQuietSince == default || _coinWarmReady || _coinWarmFailed || _coinObject != null
-                    || !CoinIdle() || LiveMatch.CardNow != null || LiveMatch.FullTimeNow != null)) return;
+                    || LiveMatch.CardNow != null || LiveMatch.FullTimeNow != null || !CoinStillEnough(DateTime.UtcNow))) return;
                 if (!idle && (IsGoalCardBlockingCoin || (_coinObject != null && _coinSteps == null))) return;
                 if (_coinObject == null && !PrepareInFmDocument("coin"))
                 {
@@ -1318,8 +1402,9 @@ namespace SeasonReview
                     _coinWarmScale = InFmTextK();
                     _coinWarmFont = PanelFontKey;
                     _coinQuietSince = default;
+                    _coinMenuDoc = null;
                     _coinWarmReady = true;
-                    Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] idle CreateDocument {ms:0.000} ms."));
+                    Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] idle CreateDocument {ms:0.000} ms. Stable for >= {CoinStillSeconds} s."));
                     return;
                 }
                 long sliceStart = Stopwatch.GetTimestamp();
@@ -1798,6 +1883,7 @@ namespace SeasonReview
         {
             StopCoinWarmProbe();
             _coinWarmReady = false;
+            _coinMenuDoc = null;
             _coinWarmPanel = null;
             _coinSteps?.Dispose();
             _coinSteps = null;
