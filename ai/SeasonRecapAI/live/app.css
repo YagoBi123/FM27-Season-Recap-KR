@@ -12694,3 +12694,4 @@ span.ef-live,span.ef-stale{box-sizing:border-box;display:inline-flex;align-items
 span.ef-live{color:var(--ef-ok);background:color-mix(in srgb,var(--ef-ok) 10%,var(--panel));border-color:color-mix(in srgb,var(--ef-ok) 30%,var(--panel))}
 .ef-live::before,.ef-stale::before{content:"";box-sizing:border-box;width:6px;height:6px;border-radius:50%;border:1px solid currentColor}
 .ef-live::before{background:currentColor}
+.v5cols.rc2 > .stack > .card { margin: 0 0 12px; min-width: 0; } /* rec-cols-v1 */

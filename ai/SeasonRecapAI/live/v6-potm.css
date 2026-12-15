@@ -283,3 +283,9 @@ dialog.pm-dialog {
 .pm-lead-f[open] > summary::after { content:'▴' }
 .pm-lead-f[open] > summary { margin-bottom:6px }
 .pm-lead-f > .pm-lead > h2 { display:none }   /* summary already names it */
+/* pm-pair-v1: 이달의 선수 진열장 (left) + 팀 안 순위 (right) share one row, both full height; one column under 1100 px */
+.pm-pair { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:14px; align-items:stretch; margin:0 0 16px }
+.pm-pair > :is(.pm-shelf,.pm-lg) { margin:0; max-width:none }
+.pm-pair .pm-shelf-row { grid-template-columns:repeat(12,minmax(0,1fr)) }
+@media (max-width:1500px) { .pm-pair { grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) } }
+@media (max-width:1100px) { .pm-pair { grid-template-columns:minmax(0,1fr) } }
