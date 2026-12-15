@@ -1,7 +1,9 @@
 {
- "checked_at": "2026-12-15T06:38:56Z",
+ "checked_at": "2026-12-15T09:00:48Z",
  "appid": "4530370",
- "errors": [],
+ "errors": [
+  "steamcmd: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'api.steamcmd.net'. (_ssl.c:1081)>"
+ ],
  "name": "Football Manager 27",
  "buildid": "27154886",
  "build_time": "1796817675",
