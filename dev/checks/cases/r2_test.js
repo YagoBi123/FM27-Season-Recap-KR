@@ -44,7 +44,7 @@ const R2LIVE = require('path').resolve(process.argv[2] || require('path').join(_
   const bars = a.homeSides(snapshot);   // side-tiles-back-v2: 홈 요새 · 원정 군단 cards, no bars, no fold
   assert.match(bars, /<small>홈 요새 · 원정 군단 /);
   assert.doesNotMatch(bars, /hm-ha/);
-  assert.match(bars, /<div class="ts-r">.*홈 요새.*경기당 2\.00.*LEVEL.*원정 군단.*경기당 1\.67.*LEVEL/);
+  assert.match(bars, /<div class="ts-r">.*홈 요새.*경기당 승점 <b>2\.00<\/b> · 7경기.*LEVEL.*원정 군단.*경기당 승점 <b>1\.67<\/b> · 6경기.*LEVEL/);
   assert.equal(grades, 2);
   console.log('PASS H3 · 홈 요새 · 원정 군단 cards as before 6.0.25');
 
