@@ -18459,7 +18459,7 @@
     var day = String(m.date || d.gameDate || '').slice(0, 10), op = mh ? m.away : m.home, g = (d.recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day && (!r.opp || !op || r.opp === op); })[0];
     var sc = String(m.mscore || ''), x = sc.match(/\(\s*(\d+)\s*[-:]\s*(\d+)\s*\)/), inc = (m.hInc || []).concat(m.aInc || []), so = inc.some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); });
     var h = null, a = null; if (x && +x[1] !== +x[2]) { h = +x[1]; a = +x[2]; }
-    else if (so) { var mp = loadJson('yagobi.psomap', null), cnt = function (L) { return (L || []).filter(function (i) { return i && String(i.type) === mp; }).length; }; if (mp) { h = cnt(m.hInc); a = cnt(m.aInc); if (h === a) h = a = null; } }
+    else if (so) { var mp = loadJson('yagobi.psomap', null) || '7', cnt = function (L) { return (L || []).filter(function (i) { return i && String(i.type) === mp; }).length; }; if (mp) { h = cnt(m.hInc); a = cnt(m.aInc); if (h === a) h = a = null; } }
     var w = g && (g.penWin || g.penLoss) ? (g.penWin ? 'W' : 'L') : h != null ? ((mh ? h > a : a > h) ? 'W' : 'L') : null;
     if (!w && !so && !x && !/pen|shoot|승부/i.test(String(m.period || '')) && !/(^|\s)p\s*\d|\d\s*p(\s|$)|\bpso\b|\bpens?\b|승부차기/i.test(sc)) return null;
     return { w: w, u: h == null ? null : mh ? h : a, t: h == null ? null : mh ? a : h, txt: '승부차기' + (h != null ? ' ' + (mh ? h + '-' + a : a + '-' + h) : '') + (w ? ' ' + (w === 'W' ? '승' : '패') : '') };
@@ -23205,6 +23205,7 @@
       var D = state.data || {}, mh = m.home === D.club, cnt = function (list, t) { return (list || []).filter(function (i) { return i && String(i.type) === t; }).length; }, mp = loadJson('yagobi.psomap', null);
       var day = String(m.date || D.gameDate || '').slice(0, 10), g = (D.recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day; })[0];
       if (!mp && g && (g.penWin || g.penLoss)) { ['7', '8'].some(function (t) { var u = cnt(mh ? m.hInc : m.aInc, t), th = cnt(mh ? m.aInc : m.hInc, t); if (u !== th && (u > th) === !!g.penWin) { mp = t; saveJson('yagobi.psomap', t); return true; } return false; }); }
+      if (!mp) mp = '7';   // pso-7-v1 (PC c17 12-15, FM 27.2: won 5-4 on pens, report said '무 · 승부차기'): the DLL's kick tracker confirms type 7 = a scored kick, so count with it until FM's own result teaches otherwise
       if (mp) x = [null, String(cnt(m.hInc, mp)), String(cnt(m.aInc, mp))]; else if (g && (g.penWin || g.penLoss)) return { h: null, a: null, w: g.penWin ? 'W' : 'L' };
     } catch (e) { } }
     return on ? { h: x ? x[1] : null, a: x ? x[2] : null } : null;
