@@ -198,7 +198,7 @@ namespace SeasonReview
                 if (_flowOn) CloseFlow();
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
-                if (_coinObject != null || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
+                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
                 InFmFtWanted = false;
@@ -225,7 +225,7 @@ namespace SeasonReview
                 if (_flowOn) CloseFlow();
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
-                if (_coinObject != null || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
+                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
                 InFmFtWanted = false;
@@ -722,8 +722,42 @@ namespace SeasonReview
         }
         private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
         {
+            // Existing synchronous callers still finish within this call.
+            using var draft = new PendingDocument();
+            foreach (var phase in CreateDocumentSteps(objectName, orderOffset, draft)) { }
+            return draft.Take(out ownSettings);
+        }
+
+        // A cancelled build owns only its inactive host and any PRIVATE settings.
+        // The shared panel stays published for other pieces. Never own an FM asset.
+        private sealed class PendingDocument : IDisposable
+        {
+            internal GameObject Host;
+            internal PanelSettings Own;
+            internal VisualElement Root;
+            internal string How;
+
+            internal (GameObject Host, VisualElement Root, string How) Take(out PanelSettings own)
+            {
+                own = Own;
+                Own = null;
+                var host = Host;
+                Host = null;
+                return (host, Root, How);
+            }
+
+            public void Dispose()
+            {
+                try { if (Host != null) UnityEngine.Object.Destroy(Host); } catch (Exception) { }
+                try { if (Own != null) UnityEngine.Object.Destroy(Own); } catch (Exception) { }
+                Host = null;
+                Own = null;
+            }
+        }
+
+        private IEnumerable<string> CreateDocumentSteps(string objectName, float orderOffset, PendingDocument draft)
+        {
             PanelSettings settings;
-            ownSettings = null;
             float documentOrder = 0f;
             string how;
             // one-panel-v1 (PC kit-00100b28 A/B: lab on 102 fps vs off 111 while our code is ~45 µs/frame): every in-FM piece made its
@@ -747,10 +781,16 @@ namespace SeasonReview
                 }
                 _sharedInFmSettings = null;
             }
+            // Consume the completed shared font probe before the first suspension.
+            var documents = _hitchPreparedDocs ?? ActiveGameDocuments();
+            ResolvePanelFont(documents);
+            var hangul = _hangulPanel;
+            yield return "ResolvePanelFont";
+
             var gameSettings = Resources.FindObjectsOfTypeAll(Il2CppType.Of<PanelSettings>())
                 .Select(o => o.TryCast<PanelSettings>())
                 .Where(p => p != null && !p.name.StartsWith(OwnName, StringComparison.Ordinal)).ToList();
-            var documents = _hitchPreparedDocs ?? ActiveGameDocuments();
+            yield return "ScanPanelSettings";
             PanelSettings activeTheme = null;
             foreach (var gameDocument in documents)
             {
@@ -761,12 +801,12 @@ namespace SeasonReview
                               ?? activeTheme ?? gameSettings.FirstOrDefault(HasTheme);
             float highestOrder = gameSettings.Count > 0 ? gameSettings.Max(p => p.sortingOrder) : 0f;
 
-            ResolvePanelFont(documents);
+            yield return "PanelTheme";
 
             try
             {
                 var own = ScriptableObject.CreateInstance(Il2CppType.Of<PanelSettings>()).Cast<PanelSettings>();
-                ownSettings = own;
+                draft.Own = own;
                 own.name = objectName + "Settings";
                 own.hideFlags = HideFlags.HideAndDontSave;
                 var appliedTheme = themeSource;
@@ -775,7 +815,7 @@ namespace SeasonReview
                 // The game's text settings hold its fallback fonts (Korean glyphs among them on some
                 // skins); without them our labels can lose every character the main font lacks.
                 bool textCopied = false;
-                foreach (var textSource in new[] { _hangulPanel, activeTheme, appliedTheme, themeSource }.Concat(gameSettings))
+                foreach (var textSource in new[] { hangul, activeTheme, appliedTheme, themeSource }.Concat(gameSettings))
                 {
                     if (textSource == null) continue;
                     if (Try(() =>
@@ -799,7 +839,7 @@ namespace SeasonReview
                 if (sharePanel)
                 {
                     own.name = OwnName + "InFmSharedSettings"; own.sortingOrder = highestOrder + 102f;
-                    _sharedInFmSettings = own; _sharedInFmTk = shareTk; ownSettings = null;   // pieces must not destroy the shared one
+                    _sharedInFmSettings = own; _sharedInFmTk = shareTk; draft.Own = null;   // pieces must not destroy the shared one
                     documentOrder = orderOffset * 100f;
                 }
                 how = $"own panel settings above the game's (order {own.sortingOrder}), theme from '{(appliedTheme != null ? appliedTheme.name : "none")}'";
@@ -807,20 +847,25 @@ namespace SeasonReview
             catch (Exception e)
             {
                 // Known alternative, not an error: share the game's themed panel, drawn last.
-                try { if (ownSettings != null) UnityEngine.Object.Destroy(ownSettings); } catch (Exception) { }
-                ownSettings = null;
+                try { if (draft.Own != null) UnityEngine.Object.Destroy(draft.Own); } catch (Exception) { }
+                draft.Own = null;
                 settings = activeTheme ?? themeSource ?? throw new InvalidOperationException("no panel settings available: " + e.Message);
                 documentOrder = 10000f + orderOffset;
                 how = $"shared panel settings '{settings.name}' (own ones could not be created: {e.Message})";
             }
 
-            haveSettings: ;
-            var host = new GameObject(objectName);
+            haveSettings:
+            yield return "PanelSettings";
+            var host = draft.Host = new GameObject(objectName);
             host.SetActive(false); // configure before UIDocument.OnEnable runs
             UnityEngine.Object.DontDestroyOnLoad(host);
+            yield return "InactiveHost";
             var overlayDocument = host.AddComponent(Il2CppType.Of<UIDocument>()).Cast<UIDocument>();
+            yield return "AddUIDocument";
             overlayDocument.panelSettings = settings;
             overlayDocument.sortingOrder = documentOrder;
+            yield return "BindPanel";
+            // Keep OnEnable, click-through and publication atomic on the main thread.
             host.SetActive(true);
 
             // Our document's full-screen root: lets clicks outside the box through to the game.
@@ -830,7 +875,8 @@ namespace SeasonReview
             root.style.width = new StyleLength(Length.Percent(100f));
             root.style.height = new StyleLength(Length.Percent(100f));
             _docRoots[host.Pointer] = (host, root);   // aside-keep-v1
-            return (host, root, how);
+            draft.Root = root;
+            draft.How = how;
         }
 
         private void CreateHost()
