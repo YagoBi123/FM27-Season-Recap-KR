@@ -75,7 +75,7 @@ namespace SeasonReview
         // The compact fallback retains its six-second timing.
         private const double ScorerFadeIn = 0.22, ScorerFadeOut = 0.35, ScorerTotal = 6.0, ScorerIncidentWaitMax = 20.0;
         private const double ScorerFjWaitMax = 0.5;
-        private DateTime _scorerReplayTick = DateTime.MinValue;
+        private DateTime _scorerReplayTick = DateTime.MinValue; private double _scorerReplayHeld; private DateTime _scorerSrcAt = DateTime.MinValue;
         private const int ScorerMaxTags = 3, ScorerTileCount = 3, ScorerFormMax = 5;
 
         private GameObject _scorerObject;
@@ -447,7 +447,7 @@ namespace SeasonReview
                 {
                     _scorerBindDate = LiveMatch.MatchNow?.date;
                     _scorerBindHome = c.MineHome;
-                    _scorerGoalAt = now;
+                    _scorerGoalAt = now; _scorerReplayHeld = 0; _scorerReplayTick = now; _scorerSrcAt = DateTime.MinValue;
                     _scorerWaitMinRaw = CardMinute(c.Min, c.Period);
                     _scorerCounts.Begin(now, _scorerWaitMinRaw, ours == _scorerGoalPrevOur + 1 && (c.MineHome ? @as : hs) == _scorerGoalPrevOpp);
                     _scorerGoalPen = false;
@@ -480,12 +480,15 @@ namespace SeasonReview
             if (((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.IsClosed(_scorerMatchKey))
             { _scorerPendingGoal = false; return; }
 
-            double elapsed = (now - _scorerGoalAt).TotalSeconds;
+            // replay-wait-v2 (Fable c33d FIX-1): _scorerGoalAt stays the real sighting time (cap, log key, commentary window);
+            //   replay seconds are counted apart and only the 20 s wait subtracts them. Hard cap 90 s from the sighting.
+            double since = (now - _scorerGoalAt).TotalSeconds;
             // replay-wait-v1 (PC live-0331: 38′ goal skipped 'no name' with replay=1): FM's record and the player rows stand still while the
             //   user watches a replay, so the 20 s clock only runs outside replays (hard cap 90 s).
-            if (string.Equals(LiveMatch.MatchNow?.replay, "True", StringComparison.OrdinalIgnoreCase) && elapsed < 90)
-            { _scorerGoalAt = _scorerGoalAt.AddSeconds(Math.Min(0.5, Math.Max(0, (now - _scorerReplayTick).TotalSeconds))); elapsed = (now - _scorerGoalAt).TotalSeconds; }
+            if (string.Equals(LiveMatch.MatchNow?.replay, "True", StringComparison.OrdinalIgnoreCase) && since < 90)
+                _scorerReplayHeld += Math.Min(0.5, Math.Max(0, (now - _scorerReplayTick).TotalSeconds));
             _scorerReplayTick = now;
+            double elapsed = since < 90 ? since - _scorerReplayHeld : since;
             if (elapsed > ScorerIncidentWaitMax) { SkipScorer(); return; }
             var info = LiveMatch.LastGoalNow(c.MineHome);
             bool current = info is { } g && g.Count == ours && _scorerCounts.Current(g.Scorer, g.Min);
@@ -505,10 +508,14 @@ namespace SeasonReview
             if (ScorerNamed(fj?.Who) && (!fj.GoalNo.HasValue || fj.GoalNo == ours)) _scorerWaitFj = fj;
 
             string incident = current ? NativeScorerName(info.Value.Scorer) : null;
-            GoalSrcLog(now, "incident", incident); GoalSrcLog(now, "rows", NativeScorerName(delta)); GoalSrcLog(now, "web", _scorerWaitFj?.Who?.Trim());
-            GoalSrcLog(now, "card-text", ScorerFromCard(c.Scorers, _scorerCounts)); GoalSrcLog(now, "commentary", ComScorerOurs());
-            string who = incident ?? NativeScorerName(delta) ?? _scorerWaitWho ?? _scorerWaitFj?.Who?.Trim() ??
-                ScorerFromCard(c.Scorers, _scorerCounts) ?? ComScorerOurs();   // com-name-v1: FM commentary as the last source
+            string rowsWho = NativeScorerName(delta), webWho = _scorerWaitFj?.Who?.Trim();
+            // Fable c33d S-1: the slow sources (card split, commentary regex + CopyOurMen) run once per 250 ms, each once.
+            string cardWho = null, comWho = null;
+            bool slowNow = (now - _scorerSrcAt).TotalSeconds >= 0.25;
+            if (slowNow) { _scorerSrcAt = now; cardWho = ScorerFromCard(c.Scorers, _scorerCounts); comWho = ComScorerOurs(); }
+            GoalSrcLog(now, "incident", incident); GoalSrcLog(now, "rows", rowsWho); GoalSrcLog(now, "web", webWho);
+            GoalSrcLog(now, "card-text", cardWho); GoalSrcLog(now, "commentary", comWho);
+            string who = incident ?? rowsWho ?? _scorerWaitWho ?? webWho ?? cardWho ?? comWho;   // com-name-v1: FM commentary as the last source
             if (ScorerNamed(who))
             {
                 if (_scorerWaitWho == null || !SameScorer(_scorerWaitWho, who)) _scorerNameAt = now;
@@ -1058,7 +1065,7 @@ namespace SeasonReview
             {
                 bool expired = (_scorerBindResume || _scorerShowing)
                     ? (now - _scorerShownAt).TotalSeconds >= _scorerHold
-                    : (now - _scorerGoalAt).TotalSeconds > ScorerIncidentWaitMax;
+                    : (now - _scorerGoalAt).TotalSeconds - _scorerReplayHeld > ScorerIncidentWaitMax;
                 if (expired || !StillReleasedGoal(now, _scorerBindDate, _scorerHomeRaw, _scorerAwayRaw,
                         _scorerBindHome, _scorerHs, _scorerAs) ||
                     (((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.IsClosed(_scorerMatchKey)))
