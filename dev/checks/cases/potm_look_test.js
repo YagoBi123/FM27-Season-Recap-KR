@@ -1,7 +1,7 @@
 // node dev/checks/cases/potm_look_test.js <live directory> [screenshot folder]
 const fs=require('node:fs'),path=require('node:path'),{run}=require('./potm_test');
 const dest=process.argv[3] && path.resolve(process.argv[3]);
-const skins = ['claude-classic','claude-claret','claude-desk','claude-glass','claude-pitch','claude-trophy',
+const skins = ['claude-classic','claude-claret','claude-glass','claude-pitch','claude-trophy',
   'gemini-atelier','gemini-broadcast','gemini-dugout','gemini-hud','gemini-matchbook','gpt-floodlight'];
 
 async function useSkin(page, name) {
@@ -185,6 +185,6 @@ async function checks(page) {
     return r.top>=0 && r.bottom<=innerHeight && r.width<=innerWidth && Math.abs(post.offsetWidth/post.offsetHeight-.75)<.01;
   });
   if(!small) throw Error('small poster bounds');
-  console.log('PASS 12 skins × 2 widths, 6 note layouts, fallback and small window');
+  console.log('PASS 11 skins × 2 widths, 6 note layouts, fallback and small window');
 }
 run(path.resolve(process.argv[2]),checks).catch(e=>{console.error(e);process.exitCode=1;});
