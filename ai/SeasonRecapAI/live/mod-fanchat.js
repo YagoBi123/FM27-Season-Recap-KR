@@ -522,7 +522,7 @@
   function mildPool(p) { if (!p || HEAT !== 'mild') return p; if (!p._m) { var f = p.filter(function (t) { return !FC_HARSH.test(String(t)); }); p._m = f; } return p._m.length ? p._m : null; }
   function poolFor(per, sit) {
     if (sit === 'conc') return /^(jjin|crowd|live|abroad|old|capo|youth)$/.test(per) ? CONC_FANS : null;
-    if (PHASE_SIT.test(sit) || BF_SIT.test(sit) || M2_SIT.test(sit)) return Y.fcLines ? Y.fcLines.pool(per, sit, C) : null;
+    if (PHASE_SIT.test(sit) || BF_SIT.test(sit) || M2_SIT.test(sit)) return Y.fcPhase ? Y.fcPhase.pool(per, sit, C) : null;
     var P = L[per] || {}, p = P[sit]; if (!p && /^idle/.test(sit)) p = P[sit] || P.idle || P.idleD;
     var a = aiPool(per, sit); if (a && (!p || chance(0.5))) return mildPool(a);
     return p && p.length ? mildPool(p) : null;
@@ -567,9 +567,18 @@
   function pickFresh(pool, R) { R = R || []; var b = pool.filter(function (l) { return R.indexOf(l) < 0; }); if (!b.length) b = pool; var top = -1, a = []; b.forEach(function (l) { var g = Math.min(UM_KEEP + 1, umAge(l)); if (g > top) { top = g; a = [l]; } else if (g === top) a.push(l); }); var t = rnd(a.length ? a : pool); umMark(t); return t; }
   // fv-gen-v1: the big line book (mod-fclines.js, loaded when a match starts) adds lines for the everyday voices, some built from this match and season
   var FV_PER = /^(jjin|crowd|old|live|abroad|joke|doom|stat|tac|newb|prophet|youth|xfer|capo|fmer|caster|rival|troll|press)$/;
-  var PP = { id: null, m: {}, ask: 0 };
-  function poolPlus(pool, per, sit) { try { var X = Y.fcLines; if (!X && !PP.ask && Y.loadMod) { PP.ask = 1; Y.loadMod('fclines'); } if (!FV_PER.test(per) || (C.ai && C.ai[per])) return pool;
-    if (PP.id !== C.id) PP = { id: C.id, m: {}, ask: PP.ask }; var g = X ? X.pool(per, sit, C) : null, k = per + '|' + sit + '|' + HEAT, c = PP.m[k]; if (c && c.src === pool && c.g === g) return c.a;   // the book hands out a new list when the score or the men change
+  // W-4 · Chat also runs the shop before matches. Fetch both books on the first
+  // live tick, even if an AI voice or another window owns the current line.
+  // Keep fixture detection synchronous so joining late never loses the first event.
+  var PP = { id: null, m: {} }, bookRetry = 0;
+  function matchBooks() {
+    if ((Y.fcLines && Y.fcPhase) || !Y.loadMod || Date.now() < bookRetry) return;
+    bookRetry = Date.now() + 4000;
+    if (!Y.fcLines) try { Y.loadMod('fclines'); } catch (e) { }
+    if (!Y.fcPhase) try { Y.loadMod('fcphase'); } catch (e) { }
+  }
+  function poolPlus(pool, per, sit) { try { var X = Y.fcLines; if (!FV_PER.test(per) || (C.ai && C.ai[per])) return pool;
+    if (PP.id !== C.id) PP = { id: C.id, m: {} }; var g = X ? X.pool(per, sit, C) : null, k = per + '|' + sit + '|' + HEAT, c = PP.m[k]; if (c && c.src === pool && c.g === g) return c.a;   // the book hands out a new list when the score or the men change
     var P = L[per] || {}, a = pool; if (/^idle./.test(sit) && P.idle && pool !== P.idle && pool !== P.idle._m) a = a.concat(mildPool(P.idle) || []);   // an idle moment also takes the voice's everyday lines
     if (g && g.length) a = a.concat(mildPool(g) || []); PP.m[k] = { src: pool, g: g, a: a }; return a; } catch (e) { return pool; } }
   // pl-spread-v1 (PC 6.0.5 real match: "talk sometimes piled onto one player"): the player a line is about ({g} {p} {a}, or a name of
@@ -1290,28 +1299,9 @@
   }
   function phaseJobs(sit, x, n, spread) {
     var now = Date.now();
-    if (!Y.fcLines && Y.loadMod && !(PP.retry > now)) { PP.retry = now + 4000; Y.loadMod('fclines'); }
+    matchBooks();
     for (var i = 0; i < n; i++) C.q.push({ at: now + ((x && x.delay) || 0) + Math.round(i * (spread || 0) / n), sit: sit, x: x || {}, book: 1, firstBF: !i && x && x.bf });
     C.q.sort(function (a, b) { return a.at - b.at; });
-  }
-  // Pick at display time: the book may still be loading when joining a match directly in PK.
-  function bfChoice(pool, j) {
-    var B = C.prev.bf || {}, s = C.snap, extra = [];
-    if (j.firstBF && j.sit === 'runKeep' && B.record) return ['오늘 버티면 무패 신기록!'];
-    if (j.firstBF && j.sit === 'bigWin') return ['{z} 확정!!!'];
-    if (j.firstBF && j.sit === 'bigLose') return ['{z} 무산이라니…'];
-    if (j.firstBF && j.sit === 'cupWin') return [B.cup === 'semi' ? '결승 진출 확정!!' : B.cup === 'playoff' ? '승격이다!!!' : '우승!!!'];
-    if (j.sit === 'bigLate') {
-      if (B.good) extra.push(B.left ? '지금 {pos}위 지켜야 돼' : '이대로면 {z}!');
-      if (B.behind) extra.push('{r} 지고 있다 이대로만');
-      if (B.left === 0) extra.push('마지막 경기라 더 떨린다');
-      if (B.left > 0) extra.push('오늘 뒤로 ' + B.left + '경기 남았다');
-      if (B.duel) extra.push('1·2위 맞대결 미쳤다');
-      if (B.stake && B.stake.need !== '다른 경기 결과 필요') extra.push(B.stake.need + '이잖아');
-    }
-    if (/^(bigHold|cupHold)$/.test(j.sit) && s.min >= 85 && s.min < 90) extra.push((90 - s.min) + '분만 버티자');
-    if (j.sit === 'cupLevel' && phase() === 'et') return pool.filter(function (t) { return t.indexOf('연장') < 0; });
-    return extra.length && chance(0.38) ? extra : pool;
   }
   // Three short, book-only fan lines. Keep the existing score pin, spoiler gate, queue, pace and VAR cancellation.
   var CONC_FANS = ['아… 아쉽다', '괜찮아, 고개 들자', '끝까지 같이 뛰자'];
@@ -1331,6 +1321,7 @@
     }
     C.q.sort(function (a, b) { return a.at - b.at; });
   }
+  // Pick at display time: the book may still be loading when joining a match directly in PK.
   function phaseLine(j) {
     var now = Date.now(), recent = C.msgs.slice(-3), fans = [], free = [], fresh = [];
     C.roster.forEach(function (w) {
@@ -1346,14 +1337,7 @@
       if (Y.loadJson && (Y.loadJson('yagobi.overlay', {}) || {}).concede === false) return null;
       pool = concedeLines(x.beat, x.gap, C.snap.min, phase() === 'et');
     }
-    if (x.m2) {
-      var A = C.prev.m2 || {};
-      if (j.sit === 'golazo' && A.style && chance(0.65)) pool = [{long:'와 중거리 그대로 꽂았다!',free:'프리킥이 그대로 들어갔다!',head:'헤더로 꽂았다!!'}[A.style]];
-      if (j.sit === 'xiSurprise') {
-        var tag = {rotation:'선발 네 자리 이상 바뀌었네',kid:'{p} 유스가 선발이네!',return:'{p} 복귀하자마자 선발!'};
-        if (tag[A.surprise] && fill(tag[A.surprise],x).length <= 22 && chance(0.65)) pool = [tag[A.surprise]];
-      }
-    } else if (x.bf) pool = bfChoice(pool,j);
+    if ((x.m2 || x.bf) && Y.fcPhase) pool = Y.fcPhase.choice(pool, j, C, phase, chance, fill);
     var choices = pool.filter(function (t) {
       if (x.bf && t.indexOf('{') >= 0) {
         if (/\{(p|num|r|z|pos)\}/.test(t) && t.match(/\{(p|num|r|z|pos)\}/g).some(function (a) { return !x[a.slice(1,-1)]; })) return false;
@@ -1604,6 +1588,7 @@
     try { ybDoor(d); } catch (e) { Y.diag('ybdoor', e); }   // yb-door-v1   // yb-up-v1: 조합 · 다음 골 · 스코어 6 (mod-ybx.js)
     if (!m || !m.live) { genFixPay(d); aiPre(d); if (C && !C.over && C.prev) finish(d, m); if (C && C.waitPk && (!TIMER || LEAD)) resolvePk(d); if (C && C.qf) qfTry(d); if (C && C.over) bfAfter(d,m); return; }
     if (!c.on) return;
+    matchBooks();
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
     // rep-ft-v1 (PC log 12-04 17:33-17:35, 카디프): after our settle FM keeps the match 'live' on its post-match screen (clock 90:00) for
     // up to 2 min. That read was taken for a replay of a paid match: the chat restarted with '이미 정산한 경기' and every coin (card
@@ -1966,7 +1951,7 @@
       if (/ysk-ntag-/.test(document.body.className)) setTimeout(function () { try { [].slice.call(sbG.querySelectorAll('.sbh-sl em'), -1).forEach(function (em) { var n = +((/(\d+)\s*호/.exec(em.textContent) || [])[1] || 0); if (n && (n % 10 === 0 || n === 25 || n === 15)) em.classList.add('ys-ms'); }); } catch (e) { } }, 1500); } } catch (e) { } } }   /* flow-v6: a goal lets the flow line move for 6 s */ }
     var due = 0; for (var qk = 0; qk < C.q.length && C.q[qk].at <= now; qk++) due++; if (due > 14) { var cut = due - 14; C.q = C.q.filter(function (j, i) { if (i < due && cut > 0 && !j.book && !j.sys && !j.don && !j.subMsg && !j.staff && !j.ev && !j.keep) { cut--; return false; } return true; }); }
     while (C.q.length && C.q[0].at <= now && out < mx) {
-      if (C.q[0].book && !Y.fcLines && now - C.q[0].at < 4000) break;
+      if (C.q[0].book && !(C.q[0].sit === 'conc' ? Y.fcLines : Y.fcPhase) && now - C.q[0].at < 4000) break;
       if (hot && !C.q[0].sys && now < (B.nextFan || 0)) break;
       var jq = C.q.shift(); if (jq.gm != null && C.snap && !C.over && (C.snap.min || 0) - jq.gm >= 3 && !/^(ft|half)/.test(jq.sit || '')) continue; emit(jq); if (hot && !jq.sys) B.nextFan = now + 800; out++; }   // chat-sync-v1: a reaction the match has left behind is dropped
     // quiet spells: someone always has something to say
