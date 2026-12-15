@@ -63,6 +63,15 @@ namespace SeasonReview
             if (ticks > row.Peak) row.Peak = ticks;
         }
 
+        // A current-frame ppRows job runs after TickInFmPp. Charge the same frame
+        // its UI time without incrementing the frame count or including worker latency.
+        internal static void AddPpQueueTime(long spent, long tick)
+        {
+            ref var row = ref Samples[(int)PerfPart.Pp];
+            row.Ticks += spent;
+            if (tick + spent > row.Peak) row.Peak = tick + spent;
+        }
+
         internal static long Ticks(PerfPart part) => Samples[(int)part].Ticks;
 
         // Use a value type for paths which lack their own stopwatch. Builds are a

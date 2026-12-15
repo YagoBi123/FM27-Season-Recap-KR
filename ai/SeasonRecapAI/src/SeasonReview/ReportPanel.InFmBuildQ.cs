@@ -114,8 +114,12 @@ namespace SeasonReview
                         return true;
                     }
                     (piece, op) = steps.Current;
-                    // Never start a second push position or the bench in the same turn.
-                    if (op is "PublishSlot" or "BuildMore") return false;
+                    // Separate large iterator entry points and the first header mount, even on a cold join.
+                    if (op is "PublishSlot" or "BuildMore" or "AttachBandHeader" ||
+                        (piece == "goal" && op == "BuildBandNames") || (piece == "cap" && op == "BuildFrame") ||
+                        (piece == "pp" && op == "BuildMvp") ||
+                        (piece == "scorer" && op is "BuildHeroAndTiles" or "CompactDone") ||
+                        (op == "CreateDocument" && piece is "goal" or "scorer" or "push" or "pp")) return false;
                 }
                 while (Stopwatch.GetTimestamp() - start < Stopwatch.Frequency / 500);
                 return false;
@@ -130,15 +134,18 @@ namespace SeasonReview
             }
         }
 
-        private void EnqueueBuild(string id, Action build, bool currentOnly = false) =>
+        private void EnqueueBuild(string id, Action build, bool currentOnly = false)
+        {
+            if (currentOnly && HoldKickBuild(id)) return;
             (_buildQueue ??= new InFmBuildQueue()).EnqueueBuild(id, build, currentOnly ? UnityEngine.Time.frameCount : null);
+        }
 
         private void CheckBuildTime(InFmBuildQueue q)
         {
             // Include JIT, preparation and the queue callback, even when split scopes were each under 8 ms.
             if (!_hitchLab || !q.OverBudget) return;
             if (q.LastId == "ft") LogHitch("ft", "BuildInFmFt", q.LastMs);
-            else if (q.LastId is "push" or "coin" or "pp")
+            else if (q.LastId is "push" or "coin" or "pp" or "goal" or "scorer" or "warm")
                 LogHitch(_slicePiece ?? q.LastId, _sliceOp ?? "PrepareDocument", q.LastMs);
         }
 

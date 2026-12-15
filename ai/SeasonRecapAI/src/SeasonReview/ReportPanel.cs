@@ -132,6 +132,44 @@ namespace SeasonReview
             try { Teardown(); } catch (Exception) { }
         }
 
+        // Separate active-frame cost from the minute line, which sums document work across many turns.
+        private long _kickSampleUntil, _kickSamplePeak;
+        private int _kickSamples, _kickOver;
+        private bool _kickGoalUp;
+        private string _kickSampleKind;
+
+        private void NoteKickFrame(long start, bool entered)
+        {
+            if (start == 0 || !_hitchLab) return;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            long freq = System.Diagnostics.Stopwatch.Frequency;
+            bool goal = IsInFmGoalShowing || IsInFmScorerShowing;
+            bool rising = goal && !_kickGoalUp;
+            _kickGoalUp = goal;
+            if (_kickSampleUntil != 0 && (now >= _kickSampleUntil || entered || rising || !_kickBound))
+            {
+                try { Plugin.L.LogInfo(FormattableString.Invariant(
+                    $"[infm-build] {_kickSampleKind} overlay peak {_kickSamplePeak * 1000d / freq:0.000} ms frames {_kickSamples} over8 {_kickOver}")); }
+                catch (Exception) { }
+                _kickSampleUntil = 0;
+            }
+            if (entered || rising)
+            {
+                _kickSampleKind = rising ? "goal" : "KO";
+                _kickSampleUntil = now + 5 * freq;
+                _kickSamplePeak = _kickSamples = _kickOver = 0;
+            }
+            if (_kickSampleUntil == 0) return;
+            long ticks = now - start;
+            _kickSamplePeak = Math.Max(_kickSamplePeak, ticks);
+            _kickSamples++;
+            if (ticks * 1000d / freq > 8d)
+            {
+                _kickOver++;
+                LogHitch("infm", _kickSampleKind, ticks * 1000d / freq);
+            }
+        }
+
         public void Tick()
         {
             if (InFmPerf.Enabled && !_disabled) BeginPerfFrame();
@@ -142,6 +180,7 @@ namespace SeasonReview
             }
             if (_disabled)
             {
+                StopKickWindow();
                 // A switched-off panel still takes its achievement notice away.
                 if (_toastObject != null) HideToast();
                 if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
@@ -168,6 +207,7 @@ namespace SeasonReview
             // v5.16.4: switched off from Yagobi while the game runs: no key, no pop-ups, and an open panel closes.
             if (!Plugin.PanelEnabled.Value)
             {
+                StopKickWindow();
                 if (_open) Guarded("off", () => Close());
                 if (_toastObject != null) HideToast();
                 if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
@@ -197,9 +237,13 @@ namespace SeasonReview
                 FitPitch();
                 TickArtwork();
                 TickToast();
-                if (!InFmStepAside())   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
+                long kickStart = _hitchLab ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+                bool wasPlaying = _kickPlayed;
+                if (InFmStepAside()) StopKickWindow();
+                else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
                 {
                 TickInFm();   // infm-v1 (lab, default off)
+                TickKickBuild(DateTime.UtcNow);
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
@@ -224,6 +268,7 @@ namespace SeasonReview
                 }
                 TickInFmRecap();  // infm-recap-v1 (lab, Gemini, default off)
                 TickBuildQueue(); // buildspike-v1 (GPT 61)
+                NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
