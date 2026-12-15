@@ -288,6 +288,8 @@
     if (/^(QUEENSPARKRANGERS|퀸[즈스]파크레인저스)$/.test(id)) return 'QPR';
     return cn(s).length<=4 ? cn(s) : '';
   }
+  // bar-label-v1 (PC c26: 3rd bar had no name): 왓퍼드 → 왓퍼, Watford → WAT
+  function r7Short(s) { const t=cn(s).replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town)$/i,'').trim(); if (!t) return ''; return /[가-힣]/.test(t) ? t.replace(/\s+/g,'').slice(0,2) : t.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(); }
   function fjMatch(d,sh) {
     const raw=d.liveMatch && d.liveMatch.match;
     return raw && cn(raw.home)===cn(sh.home) && cn(raw.away)===cn(sh.away) &&
@@ -429,7 +431,15 @@
     return {pos,tied,first};
   }
 
-  function r7History(d,sh,a,m,team,total,today,card,graph) {
+  function r7Rating(raw) {
+    const v=r7Number(raw);
+    return v>0 && v<=10 ? v : null;
+  }
+  function r7RatingColor(v) {
+    return v>=8?'#2563eb':v>=7?'#16a34a':v>=6?'#d97706':'#dc2626';   // same tiers as the pp board (P4Tiers)
+  }
+
+  function r7History(d,sh,a,m,team,total,today,card,graph,liveRating,liveXg) {
     const I=sh.fjIn, h=H(), perf=h.perfAll || Y.perfAll, store=h.mcStore || Y.mcStore;
     const date=fjDay(m.date) || fjDay(String(sh.mid || '').split('|')[0]) || fjDay(d.gameDate);
     const opp=cn(I.opp || (sh.side==='h'?sh.away:sh.home));
@@ -503,7 +513,33 @@
       if (item.gap) break;
       if (item.played) recent.unshift(item);
     }
-    recent.push({opp,g:today,xg:r7Number(I.xg)});
+    // perfTick's ps.r is an estimate from season averages. Only count measured match ratings.
+    // Look back four appearances, not four non-empty ratings. Do not borrow a sixth game.
+    const ratings=[];
+    // With no performance ledger yet, the match archive alone can still supply actual ratings.
+    // Do not synthesize any goals, form or xG history from this fallback.
+    if (!games.length && d.season && fixtures.size) {
+      let seen=0;
+      for (const key of [...fixtures.keys()].sort().reverse()) {
+        if (seen===4 || (apps!=null && seen>=apps) || incomplete.has(key) || !fixtures.get(key)) break;
+        const player=fjOne(fixtures.get(key),'name',a.k,a.p.id);
+        if (!player) continue;
+        seen++;
+        const rt=r7Rating(player.rating);
+        if (rt!=null) ratings.unshift(rt);
+      }
+    }
+    for (const game of recent) {
+      const key=game.day+'|'+game.opp;
+      if (!game.opp || incomplete.has(key)) continue;
+      const player=fjOne(fixtures.get(key),'name',a.k,a.p.id);
+      if (!player || (player.goals!=null && r7Count(player.goals)!==game.g)) continue;
+      const rt=r7Rating(player.rating);
+      if (rt!=null) ratings.push(rt);
+    }
+    if (liveRating!=null) ratings.push(liveRating);
+    if (ratings.length>=3) graph.ratings=ratings;
+    recent.push({opp,g:today,xg:liveXg});
     card.form=recent.map(r=>r.g);
     // Keep a continuous suffix of measured xG, never an assumed zero.
     const bars=[];
@@ -576,7 +612,11 @@
       q.formLead='최근 '+n+'경기';
       q.formGold=sum+'골';
     }
-    if (g.season?.length>=3 || g.games?.length>=3) { c.graphs=g; return; }
+    // A short history can still have a real shot panel and today's stat chips.
+    if (g.season && g.season.length<3) { delete g.season; delete g.leader; delete g.leaderName; }
+    if (g.season || g.games || g.ratings || g.shots!=null || g.xg!=null || g.onTarget!=null || g.touches!=null) {
+      c.graphs=g; return;
+    }
     const f=q.fact={
       title:club && x.clubGoals===1 ? ln(a.k)+', '+club+' 첫 골' : q.title,
       label:x.clubGoals?'통산 골':'시즌 골', value:String(x.clubGoals || N)
@@ -602,15 +642,21 @@
     const a=cache && cache.a || {k,sq,p,cx:sh.cx || {}};
     const today=r7Count(I.tdy), was=r7Count(p.goals), hs=r7Count(sh.hs), away=r7Count(sh.as);
     if (hs==null || away==null || !today || was==null) return null;
-    const total=was+today, apps=r7Count(p.apps), xg=r7Number(I.xg), shots=r7Count(I.sh);
+    const total=was+today, apps=r7Count(p.apps);
     if (!fjCount(total)) return null;
     const m=fjMatch(d,sh);
+    // Only supplement the frozen envelope from the same released score, team and scorer.
+    const live=m.replay!==true && m.replay!=='True' && r7Count(m.hs)===hs && r7Count(m.as)===away
+      ? fjOne(sh.side==='h'?m.hMen:m.aMen,'name',k,p.id) : null;
+    const rating=r7Rating(I.r) ?? r7Rating(live?.rating);
+    const xg=r7Number(I.xg) ?? r7Number(live?.xg), shots=r7Count(I.sh) ?? r7Count(live?.shots);
+    const onTarget=r7Count(live?.onTarget), touches=r7Count(live?.touches);
     const team=r7Team(d,sh,a,total,m), tags=[];
     if (fjName(sh.mean)) tags.push({t:sh.mean,b:false});
     const tiles=[{label:'이번 시즌 전체',value:String(total),unit:'호골',hl:true,
       sub:apps==null?'오늘 '+today+'골':(apps+1)+'경기 출전'}];
     if (xg!=null && xg<=200) tiles.push({label:'오늘 기대득점',value:xg.toFixed(2),unit:'xG',
-      sub:shots<=200 && shots>=today?'슈팅 '+shots:r7Number(I.r)>0?'평점 '+(+I.r).toFixed(1):''});
+      sub:shots<=200 && shots>=today?'슈팅 '+shots:rating!=null?'평점 '+rating.toFixed(1):''});
     if (team) tiles.push({label:'팀 득점 순위',value:(team.tied?'공동 ':'')+team.pos+'위',unit:'',
       sub:team.pos===1?(team.tied?'공동 선두':'팀 내 최다'):(team.first.v-total>9?'':'1위와 ')+(team.first.v-total)+'골 차'});
     const col=String((sh.side==='h'?m.hcol:m.acol) || sh.col || d.color || '').replace(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/,(_,r,g,b)=>'#'+((1<<24)+(r<<16)+(g<<8)+ +b).toString(16).slice(1));
@@ -635,12 +681,12 @@
       if (rank.facts?.length || rank.g.length || rank.a.length) card.rank=rank;
     }
     const graph={};
-    if (shots>=today && shots<=200) {
-      graph.shots=shots; graph.goals=today;
-      if (xg!=null && xg<=200) graph.xg=xg;
-    }
+    if (shots>=today && shots<=200) { graph.shots=shots; graph.goals=today; }
+    if (xg!=null && xg<=200) graph.xg=xg;
+    if (onTarget!=null && onTarget<=200 && (shots==null || onTarget<=shots)) graph.onTarget=onTarget;
+    if (touches!=null && touches<=999) graph.touches=touches;
     let verified;
-    try { verified=r7History(d,sh,a,m,team,total,today,card,graph); } catch (_) { /* retain the live figures */ }
+    try { verified=r7History(d,sh,a,m,team,total,today,card,graph,rating,xg); } catch (_) { /* retain the live figures */ }
     let extra=cache && cache.extra;
     if (!extra) try {
       const pre=H().loadJson?.('yagobi.fj.pre',null);
@@ -728,12 +774,19 @@
 .f7ast b{font-size:13px;color:white;overflow:hidden;text-overflow:ellipsis}
 .f7ast label{font-size:11.5px;background:#112d23;color:#65e498;border:1px solid #1d8451}
 .f7ast span{margin-left:auto;color:var(--w)}
-.f7charts{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;height:100px}
-.f7charts>div{padding:5px 10px}
-.f7charts>div+div{border-left:var(--b)}
+.f7charts{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;height:100px;color:var(--w)}
+.f7charts>div{padding:5px 10px;background:#0b0f17;overflow:hidden}
+.f7charts>div+div{box-shadow:inset 1px 0 #283347}
 .f7charts svg{width:100%;height:52px;display:block;margin:2px 0}
-.f7key{gap:8px;line-height:15px}.f7games .f7title{letter-spacing:-.05em}
-.f7key b{margin-left:auto}
+.f7charts .f7title{font-size:12px;letter-spacing:-.035em}
+.f7charts .f7title b{font-size:13px}
+.f7key{gap:6px;line-height:15px;font-size:11.5px}
+.f7key>b{flex:none;margin-left:auto}
+.f7key .f7lead{flex:1;text-align:right}.f7key .f7lead:only-child{text-align:left}
+.f7stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:4px;height:66px;margin-top:5px}
+.f7stats span{display:flex;align-items:center;justify-content:space-between;background:#182334;border:1px solid #283952;border-radius:4px;padding:0 6px}
+.f7stats span:last-child:nth-child(odd){grid-column:1/-1}
+.f7stats b{color:#f3f6fa;font-size:13px}
 .f7 .fjc-bt{position:absolute;display:flex;justify-content:end;right:1px;top:2px;align-items:center;width:208px;height:32px;gap:5px;padding:0 6px;background:#0a0e15;opacity:0}
 .f7 .fjc-bt:hover,.f7 .fjc-bt:focus-within{opacity:1}
 .f7 .fjc-bt button{position:static;background:#273246;height:25px;cursor:pointer;color:#fff;border:none;border-radius:4px;font:inherit}
@@ -776,22 +829,29 @@
       <div class="f7main">${name}${detail}<div class="f7tiles">${tiles}</div></div>${boards?'<div class="f7r">'+boards+'</div>':''}</div>${assist}${g?charts():fact}${controls}</div>`;
 
     function charts(){
-      const {season:p,leader:l,games:b,shots:n,goals:y,xg}=g, items=[];
-      const shots=Number.isInteger(n)&&n>0&&n<=200;
-      const count=[p?.length,b?.length,shots].filter(Boolean).length;
-      const W=count===1?677:count===2?328:154;
+      const {season:p,leader:l,games:b,ratings,shots:n,goals:y,xg,onTarget,touches}=g, items=[];
+      const shots=Number.isInteger(n)&&n>0&&n<=200, rated=ratings?.length>=3;
+      const facts=rated?[]:[['슈팅',n],['유효',onTarget],['xG',xg?.toFixed(2)],['터치',touches]].filter(([,v])=>v!=null);
+      const count=[p?.length,b?.length,rated || facts.length,shots].filter(Boolean).length;
+      if (!count) return '';
+      const W=Math.floor(698/count-20);
       const dot=(x,y,r,goal=true)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${goal?'#f2b134':'none'}" stroke="${goal?'white':'#9cc2ff'}" stroke-width="1.2"/>`;
-      const chart=(key,name,value,width,svg,legend)=>items.push(`<div class="f7${key}">${title(name,value)}<svg role="img" aria-label="${esc(name+' '+value)}" viewBox="0 0 ${width} 52">${svg}</svg><div class="f7key">${legend}</div></div>`);
+      const chart=(key,name,value,svg,legend,color)=>items.push(`<div class="f7${key}"${color?' style="--g:'+color+'"':''}>${title(name,value)}<svg role="img" aria-label="${esc(name+' '+value)}" viewBox="0 0 ${W} 52">${svg}</svg><div class="f7key">${legend}</div></div>`);
       if (p?.length) {
-        const width=count===3?329:W, end=a=>a[a.length-1], high=Math.max(end(p),l?.length?end(l):0)+1;
+        const width=W, end=a=>a[a.length-1], high=Math.max(end(p),l?.length?end(l):0)+1;
         const Y=v=>49-44*v/high;
         const path=(a,style)=>`<polyline fill="none" ${style} points="${g.partial?'':'0,49 '}${a.map((v,i)=>(width-6)*(g.partial?i/(a.length-1):(i+1)/a.length)+','+Y(v)).join(' ')}"/>`;
         let svg=`<path stroke="#202834" d="M0 17H${width}M0 34H${width}"/>`, legend=`<span><b class="gold">━</b> ${esc(ln(sh.fjIn.who))}</span>`;
         if (l?.length) {
           svg+=path(l,'stroke="#5b9bff" stroke-width="1.4" stroke-dasharray="3 3"');
-          legend+=`<span><b style="color:#5b9bff">━</b> ${esc(ln(g.leaderName))}</span>`;
+          const peer=ln(g.leaderName), units=t=>t.replace(/[^\x00-\x7f]/g,'xx').length;
+          const compact=(units(ln(sh.fjIn.who))+units(peer))*7+42>width;
+          const leadName=compact && units(peer)*7+80>width?'선두':peer;
+          if (compact) legend='';
+          legend+=`<span class="f7lead" title="${esc(g.leaderName)}"><b style="color:#5b9bff">┄</b> ${esc(leadName)}${compact?' '+end(l)+'골':''}</span>`;
         }
-        chart('season','시즌 골 흐름',end(p)+'골',width,svg+path(p,'stroke="#f2b134" stroke-width="2.4"')+dot(width-6,Y(end(p)),4),legend+`<b>${g.partial?"최근 ":""}${p.length}경기</b>`);
+        if (!l?.length) legend+=`<b>${g.partial?"최근 ":""}${p.length}경기</b>`;
+        chart('season','시즌 골 흐름',end(p)+'골',svg+path(p,'stroke="#f2b134" stroke-width="2.4"')+dot(width-6,Y(end(p)),4),legend);
       }
       if (b?.length) {
         const high=Math.max(.05,...b.map(v=>v.xg)), step=(W-6)/b.length;
@@ -799,9 +859,23 @@
         const svg=b.map((v,i)=>{
           sum+=v.xg; goals+=v.g;
           const x=3+step*(i+.5), h=26*v.xg/high;
-          return `<rect x="${x-11}" y="${37-h}" width="22" height="${h}" rx="2" fill="${i===b.length-1?'#2f6bff':'#2a3550'}"/>${v.g?dot(x,31-h,4):''}<text x="${x}" y="50" text-anchor="middle" lengthAdjust="spacingAndGlyphs" ${step<=30?'textLength="24"':''} fill="#8b99af">${esc(r7Club(v.opp))}</text>`;
+          const fits=t=>t && t.replace(/[^\x00-\x7f]/g,'xx').length*7<=step, last=i===b.length-1;
+          const code=last?'':r7Club(v.opp), short=last?'':r7Short(v.opp), fallback=last?'오늘':String(i+1);
+          const label=fits(code) ? code : fits(short) ? short : fallback;
+          return `<rect x="${x-11}" y="${37-h}" width="22" height="${h}" rx="2" fill="${i===b.length-1?'#2f6bff':'#2a3550'}"/>${v.g?dot(x,31-h,4):''}<text x="${x}" y="50" text-anchor="middle" fill="#acbad0">${esc(label)}</text>`;
         }).join('');
-        chart('games','경기별 xG · 골',sum.toFixed(2)+' xG → '+goals+'골',W,svg,'<span>▬ xG</span><span><b class="gold">●</b> 골</span>');
+        const result=sum.toFixed(2)+' → '+goals;
+        chart('games',result.length>10 && W<180?'xG · 골':'경기별 xG · 골',result,svg,'<span>▬ xG</span><span><b class="gold">●</b> 골</span>');
+      }
+      if (rated) {
+        const last=ratings[ratings.length-1], lo=Math.min(5,Math.min(...ratings)-.5), hi=Math.max(8.5,Math.max(...ratings)+.25);
+        const Y=v=>49-46*(v-lo)/(hi-lo), step=(W-6)/ratings.length, bar=Math.min(22,step*.65);
+        const guides=[6,7].map(v=>`<path stroke="#65738b" stroke-dasharray="3 3" d="M0 ${Y(v)}H${W}"/>`).join('');
+        const bars=ratings.map((v,i)=>`<rect x="${3+step*(i+.5)-bar/2}" y="${Y(v)}" width="${bar}" height="${49-Y(v)}" rx="2" fill="${r7RatingColor(v)}"><title>${v.toFixed(1)}</title></rect>`).join('');
+        chart('ratings','최근 '+ratings.length+'경기 평점',last.toFixed(1),guides+bars,'<span>기준 6.0 · 7.0</span>',r7RatingColor(last));
+      } else if (facts.length) {
+        const chips=facts.map(([key,value])=>`<span>${key}<b>${esc(value)}</b></span>`).join('');
+        items.push(`<div class="f7today"><div class="f7title"><span>오늘 기록</span></div><div class="f7stats">${chips}</div></div>`);
       }
       if (shots) {
         const rows=Math.ceil(n/12), cols=Math.ceil(n/rows), dx=Math.min(24,(W-18)/cols), dy=42/rows;
@@ -810,10 +884,10 @@
           const row=Math.floor(i/cols), len=Math.min(cols,n-row*cols);
           strip+=dot(W/2+(i%cols-(len-1)/2)*dx,5+(row+.5)*dy,Math.min(5,dy*.35,dx*.35),i<y);
         }
-        chart('shots','오늘 슈팅',n+'슈팅'+(y==null?'':' · '+y+'골'),W,strip,
+        chart('shots','오늘 슈팅',n+'슈팅'+(y==null?'':' · '+y+'골'),strip,
           (xg==null?'':span(xg.toFixed(2)+' xG'))+(y==null?'':`<b><span class="gold">●</span> 골　○ 기타</b>`));
       }
-      return items.length?`<div class="f7charts" style="${count===3?'grid-template-columns:2fr 1fr 1fr':''}">${items.join('')}</div>`:'';
+      return `<div class="f7charts">${items.join('')}</div>`;
     }
   }
 
