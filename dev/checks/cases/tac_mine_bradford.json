@@ -1,0 +1,13 @@
+{"ok":true,"at":"2027-12-14","name":"Bradford 4231","slot":0,"slots":["Bradford 4231","Bradford 433 Lead",null],"ip":"4-2-3-1","oop":"4-4-1-1","mentality":"공격형",
+ "ti":{"Tempo":1345339954,"TacticWidth":1347573861,"PassingDirectness":2019653698},
+ "men":[{"i":0,"name":"Aznar","ipPos":"GK","ipRole":"Ball-Playing Goalkeeper","oopPos":"GK","oopRole":""},
+ {"i":1,"name":"Neufville","ipPos":"DR","ipRole":"Wing-Back","oopPos":"DR","oopRole":""},
+ {"i":2,"name":"Sanderson","ipPos":"DCR","ipRole":"Ball-Playing Centre-Back","oopPos":"DCR","oopRole":""},
+ {"i":3,"name":"Baldwin","ipPos":"DCL","ipRole":"Centre-Back","oopPos":"DCL","oopRole":""},
+ {"i":4,"name":"Touray","ipPos":"DL","ipRole":"Full-Back","oopPos":"DL","oopRole":""},
+ {"i":5,"name":"Cartwright","ipPos":"DMCR","ipRole":"Defensive Midfielder","oopPos":"DMCR","oopRole":""},
+ {"i":6,"name":"Devlin","ipPos":"DMCL","ipRole":"Deep-Lying Playmaker","oopPos":"DMCL","oopRole":""},
+ {"i":7,"name":"Pointon","ipPos":"AMR","ipRole":"Inside Forward","oopPos":"MR","oopRole":""},
+ {"i":8,"name":"Detourbet","ipPos":"AMC","ipRole":"Free Role","oopPos":"AMC","oopRole":""},
+ {"i":9,"name":"Monga","ipPos":"AML","ipRole":"Winger","oopPos":"ML","oopRole":""},
+ {"i":10,"name":"Swan","ipPos":"STC","ipRole":"Channel Forward","oopPos":"STC","oopRole":""}],"fam":null}

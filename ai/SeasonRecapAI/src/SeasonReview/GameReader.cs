@@ -152,7 +152,8 @@ namespace SeasonReview
                 }
                 var span = Il2CppMemory.AsSpan(container + ".src");
                 var key = _bindings.Set(ref span, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
-                _scopes.Enqueue(new Scope { Root = key, Spec = global.Item, GameRecord = record });
+                _scopes.Enqueue(new Scope { Root = key, Spec = global.Item, GameRecord = record,
+                    TeamContext = global.Item.MatchTeamContext ? payload : null });
             }
             catch (Exception e) { Plugin.L.LogDebug($"Skipped the top-level '{global.Path}': {e.Message}"); }
         }
@@ -646,6 +647,16 @@ namespace SeasonReview
                 if (wrapped != null) payload = wrapped.Get();
                 if (payload == null) return;
                 var itemSpec = work.Request.List.Item;
+                // EF-3: Match.Tactic resolves on Match with the real home/away reference beside it.
+                // Re-use this read's parked Match, never another live node or an inferred team id.
+                Il2CppSystem.Object matchTeam = null;
+                if (itemSpec.MatchTeamContext)
+                {
+                    matchTeam = payload;
+                    payload = work.Request.TeamContext;
+                    if (payload == null) return;
+                    wrapped = null;
+                }
                 string payloadType = work.ItemType == "-" || itemSpec.AwardHistory || itemSpec.AwardEntry ||
                     itemSpec.FixtureFinal || itemSpec.SeasonHonours || itemSpec.MatchPlayer || itemSpec.FixtureLineup
                     ? payload.GetIl2CppType().FullName : null;
@@ -663,7 +674,7 @@ namespace SeasonReview
                     GameBindings.AddHistoryContexts(payloadType, _seasonYear, contexts);
                 }
                 if (itemSpec.CaptureHuman) _human = payload;
-                Il2CppSystem.Object team = itemSpec.FixtureLineup || itemSpec.OwnerTeamContext ? work.Request.TeamContext : null;
+                Il2CppSystem.Object team = matchTeam ?? (itemSpec.FixtureLineup || itemSpec.OwnerTeamContext ? work.Request.TeamContext : null);
                 if (team != null)
                 {
                     SetContext(container, "team", ReferenceValue(team));

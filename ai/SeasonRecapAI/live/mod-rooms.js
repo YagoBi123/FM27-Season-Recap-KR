@@ -237,7 +237,7 @@
     if (side && !$('v6edge')) { var eg = document.createElement('button'); eg.type = 'button'; eg.id = 'v6edge'; eg.setAttribute('data-v6fold', '1'); eg.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg>'; side.appendChild(eg); }
     if (!$('v6bar')) {
       var ct = document.querySelector('.content'), first = ct && ct.querySelector('.view');
-      if (first) { var bar = document.createElement('div'); bar.id = 'v6bar'; first.parentNode.insertBefore(bar, first); }
+      if (first) { var bar = document.createElement('div'); bar.id = 'v6bar'; bar.className = 'bc-rail'; first.parentNode.insertBefore(bar, first); }
     }
   }
   // gem-in-v1 (jacob 12-10 '스킨 5가지 문제없으면 그대로'): Gemini 스킨은 고른 동안만 mod-gemini-<id>.js 의 위쪽 판(#gm-stage)을 그려요; 다른 스킨이면 닫아요
@@ -298,12 +298,13 @@
   Y.clubTintRedo = function () { CT.k = null; if (on()) draw(); };
   function draw() {
     window.__v6no2d = on();
-    if (!on()) { try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); clubTint(false); tg(); return; }
+    if (!on()) { try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
     build(); document.body.classList.add('v6'); tg();
     var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo); var eg2 = $('v6edge'); if (eg2) eg2.title = fo ? '메뉴 펼치기' : '메뉴 접기'; var fb = document.querySelector('#v6rooms .v6fold'); if (fb) { fb.title = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)'; fb.setAttribute('aria-expanded', fo ? 'false' : 'true'); }
     // 레이아웃 (6 only): yagobi.layout 'yg' (default) | 'lite' → body.v6.yl; 색·모양 (yagobi.look) is a separate setting
     var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
     var key = curKey(), r = roomOf(key), live = false;
+    sheet('v6-bcast', !!r);
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
     [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {
       var k = b.getAttribute('data-v6room'); b.classList.toggle('on', !!r && r.k === k); if (k === 'match') { b.classList.toggle('live', live && !(r && r.k === 'match')); b.classList.toggle('lv', live); }   // side-6-v1: LIVE chip replaces the old LIVE button
@@ -324,7 +325,7 @@
     if (r && key !== '@report') { LAST[r.k] = key; if (g && g[3]) LAST['g:' + g[0]] = key; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } }
     var tabs = r.tabs.filter(function (t) { return gShow(t, key); });
     if (r.k === 'rec' && seasonOver()) tabs.sort(function (a, b) { return (b[0] === '@report') - (a[0] === '@report'); });   // season over: 시즌 결산 first
-    var html = tabs.map(function (t) {
+    var html = '<span class="bc-room"><b aria-hidden="true">0' + r.key + '</b>' + esc(r.n) + '</span>' + tabs.map(function (t) {
       if (t[0] === '@report') return '<button type="button" data-v6tab="@report" class="v6rep' + (key === '@report' ? ' on' : '') + '">' + esc(t[1]) + (seasonOver() && key !== '@report' ? '<i class="v6new">NEW</i>' : '') + '</button>';
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
@@ -378,7 +379,7 @@
     return o;
   }
   // nfold-v1 (jacob 12-08 14:43 KST '이런 것들 … 그 빈자리에 알람들같은걸'): the notice bars stacked above 홈's first card
-  //   (지난 경기 뒤 바뀐 것 · 클럽하우스 소식 · 지난번 여기까지 · 경기 전 점검 · 숫자 고정 …) fold into ONE line '알림 N ▾' above the room;
+  //   (지난 경기 뒤 바뀐 것 · 클럽하우스 소식 · 지난번 여기까지 · 경기 전 점검 · 숫자 고정 …) fold into ONE line '소식 N개 펼치기' above the room;
   //   (a right-hand column was weighed: with fit-v1 zoom a spare side strip only exists past ~2600px, so it is not built). Nothing is moved: each module keeps
   //   its own element where it puts it; only a class is set, so no module fights over the first slot.
   // wel-open-v1 (screens-up ③): the first-run welcome card is never folded into a chip (it was cut to '야고비 처음이세요? 이 세 가지만…').
@@ -388,7 +389,7 @@
     var list = [];
     if (v && S.view === 'now') {
       var stop = v.querySelector(':scope > .card.hh, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .gpt-home');   // gpt-today-v1: GPT 홈 배치 묶음은 알림 접기에 안 들어가요
-      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('.ycfront,.locker-home,.mp-cover,.yb-welcome') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
+      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
       [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
       if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
     }
@@ -420,12 +421,12 @@
     var insH = INS.length ? '<span class="nf-ins' + (NF.insOpen ? ' on' : '') + '"><b>💡 인사이트</b><span class="nf-it">' + esc(insTx(INS[0][1])) + '</span>' + '<button type="button" class="nf-ia" data-nfins="1" aria-expanded="' + !!NF.insOpen + '">' + (NF.insOpen ? '접기 ▴' : '전부 보기 ' + INS.length + ' ›') + '</button>'
       + (NF.insOpen ? '<div class="nf-insp">' + INS.map(function (f) { return '<p><span>' + f[0] + '</span> ' + f[1] + '</p>'; }).join('') + '</div>' : '') + '</span>' : '';
     // head-one-v1: the 🔔 알림함's two worked-out groups as counts at the right end (one click opens it); the status line (NF.hl) at the left
-    var cnt = gN || gP ? '<button type="button" class="nf-cnt" data-nfbell="1" title="🔔 알림함 열기">' + (gN ? '<span class="nf-g1">지금 처리 ' + gN + '</span>' : '') + (gP ? '<span class="nf-g2">다음 경기 전 ' + gP + '</span>' : '') + '<em>알림함 →</em></button>' : '';
-    var html = (NF.hl ? '<span class="nf-hl">' + NF.hl + '</span>' : '') + (fold ? '<span class="nf-n">알림 <b>' + list.length + '</b></span><span class="nf-chips">' + list.map(function (x, i) { return '<button type="button" class="nf-chip' + (!allOpen && x === NF.one ? ' on' : '') + '" data-nfi="' + i + '" aria-pressed="' + (!allOpen && x === NF.one) + '">' + chipTxt(x) + '</button>'; }).join('') + '</span>'
-      : '') + insH + (fold ? '<button type="button" class="nf-c" data-nfall="1">' + (allOpen ? '모두 접기 ▴' : '모두 펼치기 ▾') + '</button>' : '') + cnt;
+    var cnt = gN || gP ? '<button type="button" class="nf-cnt" data-nfbell="1" title="알림함에서 지금 처리할 일 보기">' + (gN ? '<span class="nf-g1">오늘 할 일 ' + gN + '건</span>' : '') + (gP ? '<span class="nf-g2">다음 경기 전 ' + gP + '건</span>' : '') + '<em>알림함 →</em></button>' : '';
+    var html = (NF.hl ? '<span class="nf-hl">' + NF.hl + '</span>' : '') + (fold ? '<button type="button" class="nf-c nf-n" data-nfall="1" aria-expanded="' + allOpen + '">소식 ' + list.length + '개 ' + (allOpen ? '접기 ▴' : '펼치기 ▾') + '</button><span class="nf-chips">' + list.map(function (x, i) { return '<button type="button" class="nf-chip' + (!allOpen && x === NF.one ? ' on' : '') + '" data-nfi="' + i + '" aria-pressed="' + (!allOpen && x === NF.one) + '">' + chipTxt(x) + '</button>'; }).join('') + '</span>'
+      : '') + insH + cnt;
     if (!bar) { bar = document.createElement('div'); bar.id = 'v6alerts'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '알림');
       bar.onclick = function (e) {
-        if (e.target.closest && e.target.closest('[data-nfbell]')) { try { Y.qol.alarm(); } catch (er) { } return; }
+        if (e.target.closest && e.target.closest('[data-nfbell]')) { e.stopPropagation(); try { Y.qol.alarm('tasks'); } catch (er) { } return; }
         var ib = e.target.closest && e.target.closest('[data-nfins]'); if (ib) { NF.insOpen = !NF.insOpen; bar._h = ''; nfold(); return; }
         var t = e.target.closest && e.target.closest('[data-nfi], [data-nfall]'); if (!t) return;
         if (t.hasAttribute('data-nfall')) { document.body.classList.toggle('nf-open'); NF.one = null; }

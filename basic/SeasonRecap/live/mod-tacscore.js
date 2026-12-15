@@ -74,7 +74,7 @@
     var out = [];
     P.cl.forEach(function (c) { out.push({ w: c.fm, h: c.h, why: c.p, eff: '부딪힘 없애기', src: '지침 상충 규칙' }); });
     var defFirst = cur && cur.dif < 0.3, md = P.md.slice().sort(function (a, b) { var da = a.g === 'ip' ? 1 : 0, db = b.g === 'ip' ? 1 : 0; return defFirst ? da - db : db - da; });
-    md.forEach(function (m) { out.push({ w: GRP[m.g] + ' › ' + m.k, from: m.v, to: m.want, eff: EFF[m.k] || '', src: 'FMAX 테스트 상위 경향 (27.1.1)' }); });
+    md.forEach(function (m) { out.push({ w: GRP[m.g] + ' › ' + m.k, from: m.v, to: m.want, eff: EFF[m.k] || '', src: 'FMAX 테스트 상위 경향' }); });
     return out.slice(0, 3);
   }
   // 바꾼 뒤 5경기 vs 바꾸기 전 5경기

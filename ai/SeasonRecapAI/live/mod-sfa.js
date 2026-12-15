@@ -16,7 +16,11 @@
   function mineHome(d, r) { return r.mineHome != null ? !!r.mineHome : r.home === d.club; }
   function st(r, home, k) { var s = home ? r.hStats : r.aStats; return s && s[k] != null && s[k] !== '' && !isNaN(s[k]) ? +s[k] : null; }
   function officialPlayed(d) {   // 공식 경기 수 (FM 기록): 대회별 팀 기록의 합
-    var n = 0; ((d.records && d.records.comps) || []).forEach(function (c) { if (c && !c.sep && c.played && !H.isFriendlyComp(c.name)) n += +c.played || 0; }); return n;
+    var n = null;
+    ((d.records && d.records.comps) || []).forEach(function (c) {
+      if (c && !c.sep && c.played != null && !H.isFriendlyComp(c.name)) n = (n || 0) + (+c.played || 0);
+    });
+    return n;
   }
   function season(d) { try { return Y.mcSeason ? Y.mcSeason(d) : []; } catch (e) { return []; } }
 
@@ -130,17 +134,20 @@
     return { L: L, rng: rng, chips: chips };
   }
   function style(d) {
-    css(); if (!d || !d.club || (d.table || []).length < 4) return '';
-    var M = season(d), P = pick(d, M), L = P.L, N = officialPlayed(d), seen = M.length;
-    var chips = '<span class="sfa-chips" data-sfachips="rng">' + P.chips.map(function (c) { return '<button type="button" data-sfarng="' + c.k + '" class="' + (c.k === P.rng ? 'on' : '') + '"' + (c.ok ? '' : ' disabled title="8경기 이상 쌓이면 볼 수 있어요"') + '>' + c.t + '</button>'; }).join('') + '</span>';
+    css(); if (!d || !d.club) return '';
+    var M = season(d).filter(function (r) { return r && r.hStats && r.aStats; }), P = pick(d, M), L = P.L, N = officialPlayed(d), seen = M.length;
+    var chips = '<span class="sfa-chips" data-sfachips="rng">' + P.chips.map(function (c) { return '<button type="button" data-sfarng="' + c.k + '" class="' + (c.k === P.rng ? 'on' : '') + '"' + (c.ok ? '' : ' disabled title="상세 기록 8건부터 볼 수 있어요"') + '>' + c.t + '</button>'; }).join('') + '</span>';
     var head = '<h3>🎨 우리 팀 색깔<small>경기 숫자로 본 축구 스타일</small>' + chips + '</h3>';
-    var foot = '<p class="sfa-note">공식 ' + (N || seen) + '경기 중 야고비가 본 <b>' + seen + '경기</b> 기준 · 상황별 승률은 <a data-go="story">클럽하우스 › 신문 › 상황별 성적표</a> · 연구실 스타일과 비교는 <a data-go="tactic">전술 연구실</a></p>';
-    if (seen < 5) return '<div class="card sfa sfa-st">' + head + '<p class="sfa-empty">공식 경기 5경기부터 우리 팀 색깔을 보여 줄게요. (지금 ' + seen + '경기)</p>' + foot + '</div>';
+    var need = Math.min(5, seen), scope = N != null ? '공식 ' + N + '경기' + (seen <= N ? ' 중 ' : ' · ') : '공식 경기 수 확인 중 · ';
+    head += '<p class="sfa-note">' + scope + '상세 기록 ' + seen + '건 · 분석까지 ' + need + '/5 '
+      + '<progress max="5" value="' + need + '" aria-label="분석에 필요한 상세 기록"></progress>'
+      + (seen < 8 ? ' · 최근 10경기는 상세 기록 8건부터 열려요.' : '') + '</p>';
+    var foot = '<p class="sfa-note">' + (seen >= 5 && N && seen < N * 0.6 ? '상세 기록이 있는 경기만 분석했어요. ' : '') + '연구실 스타일과 비교는 <a data-go="tactic">전술 연구실</a></p>';
+    if (seen < 5) return '<div class="card sfa sfa-st">' + head + '<p class="sfa-empty">상세 기록이 ' + (5 - seen) + '건 더 쌓이면 분석이 열려요.</p>' + foot + '</div>';
     // left: sentence + evidence
     var A = agg(d, L); A._possList = L.map(function (r) { return st(r, mineHome(d, r), 'TotalPossession'); }).filter(function (v) { return v != null; });
     var left;
-    if (N && seen < N * 0.6) left = '<p class="sfa-say quiet">야고비가 본 경기가 적어서 아직 말하지 않아요 (' + seen + '/' + N + '경기)</p>';
-    else if (A.n < 5) left = '<p class="sfa-say quiet">이 구간은 경기 숫자가 있는 경기가 5경기보다 적어요.</p>';
+    if (A.n < 5) left = '<p class="sfa-say quiet">이 구간은 경기 숫자가 있는 경기가 5경기보다 적어요.</p>';
     else {
       var S = slots(A), say = sentence(S, A.n), pr = possRank(d);
       var tags = S.on.map(function (o) { return o.tag; }).concat(S.tags).slice(0, 4);
@@ -308,14 +315,24 @@
     var list = teamGoals < 10 ? '<p class="sfa-empty sm">팀 골이 10골이 되면 목록이 나와요. 지금은 점만 보세요 (우연이 커요).</p>'
       : '<div class="sfa-cap">기대보다 더 ' + (A ? '도운' : '넣은') + ' 선수</div>' + (over.map(row).join('') || '<p class="sfa-empty sm">아직 크게 벗어난 선수가 없어요.</p>')
       + '<div class="sfa-cap" style="margin-top:8px">기대보다 덜 ' + (A ? '도운' : '넣은') + ' 선수</div>' + (under.map(row).join('') || '<p class="sfa-empty sm">아직 크게 벗어난 선수가 없어요.</p>');
-    return '<div class="card sfa sfa-xp"><h3>🎯 기대 대비 결과<small>' + (A ? '도움 vs xA' : '골 vs xG') + ' · 공식 경기 전체 · 180분 이상 · 골키퍼 제외</small></h3><div class="sfa-xg"><div class="sfa-scw">' + svg + '</div><div>' + list
-      + '<p class="sfa-note">점 하나 = 선수 1명 (클수록 오래 뜀) · 대각선 위면 기대보다 잘 ' + (A ? '도운' : '넣은') + ' 거예요. 초록·빨강은 1개 이상 차이일 때만 · ' + (A ? 'xA = 그 패스가 골이 될 만했던 정도의 합' : 'xG = 슈팅 위치와 상황으로 본 "들어갈 만한 골 수" · PK 포함') + ' · 점이나 이름을 누르면 선수 정보</p></div></div></div>';
+    return '<div class="card sfa sfa-xp"><h3>🎯 기대 대비 결과<small>' + (A ? '도움 vs xA' : '골 vs xG') + ' · 공식 경기 전체 · 180분 이상 · 골키퍼 제외</small></h3>'
+      + '<div class="ps-basis">시즌 합계 고정</div><details class="ps-explain" data-ps="' + (A ? 'xa' : 'xg') + '"><summary>' + (A ? 'xA · 기대 도움' : 'xG · 기대 득점') + ' 뜻 보기</summary></details><div class="sfa-xg"><div class="sfa-scw">' + svg + '</div><div>' + list
+      + '<p class="sfa-note">점 하나 = 선수 1명 (클수록 오래 뜀) · 대각선 위면 기대보다 잘 ' + (A ? '도운' : '넣은') + ' 거예요. 초록·빨강은 1개 이상 차이일 때만 · 점이나 이름을 누르면 선수 정보</p></div></div></div>';
   }
 
   // ── clicks (delegated once): range chips, xG/goal chip, view chips, dots ──
   var wired = false;
   function wire() {
     if (wired) return; wired = true;
+    document.addEventListener('toggle', function (e) {
+      var box = e.target;
+      if (!box.open || !box.matches || !box.matches('details.ps-explain') || box.querySelector('p')) return;
+      var p = document.createElement('p');
+      p.textContent = box.getAttribute('data-ps') === 'xa'
+        ? 'xA는 패스가 득점으로 이어질 확률을 더한 기대 도움 수예요.'
+        : 'xG는 슈팅 위치와 상황에 따라 득점 확률을 더한 기대 득점 수예요. 페널티킥도 포함해요.';
+      box.appendChild(p);
+    }, true);
     document.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-sfarng],[data-sfabm],[data-sfalv],[data-sfadot]') : null; if (!t) return;
       if (t.hasAttribute('data-sfadot')) { var row = t.closest('.sfa-row'), pk = row && row.querySelector('.sfa-pick'); if (pk) { pk.textContent = t.getAttribute('data-sfadot'); pk.hidden = false; } return; }

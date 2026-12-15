@@ -286,13 +286,21 @@
     if (!s) return null;
     (s.sc || []).forEach(function (x) { var st = score(d, x); if (st !== x.st) { x.st = st; x.at = today(d); ch = true; } });
     if (ch) Y.saveJson(sKey(d), s);
+    book(d, s);
+    return s;
+  }
+  function book(d, s) {
+    s = s || store(d) || { sc: [] };
     try {
       var hit = s.sc.filter(function (x) { return x.st === 'hit'; }).length, done = s.sc.filter(function (x) { return x.st !== 'open'; }).length;
       var body = { Career: d.career || null, Club: d.club, Season: d.season, Fav: s.fav || null, Pos: s.mp || null, Lo: s.rng ? s.rng[0] : null, Hi: s.rng ? s.rng[1] : null, Hit: hit, Done: done, Total: s.sc.length, At: today(d) };
+      var cap = d.seasonComplete && Y.capsuleKept(d);
+      if (cap && cap.result) {
+        body.CapsuleHit = cap.result.hit; body.CapsuleTotal = cap.result.total;
+      }
       var sig = JSON.stringify(body).replace(/"At":"[^"]*"/, '');
-      if (body.Career && (body.Lo || body.Total) && sig !== BOOK.sig) { BOOK.sig = sig; fetch('/api/preview/book', { method: 'POST', cache: 'no-store', body: JSON.stringify(body) }).catch(function () { }); }
+      if (body.Career && (body.Lo || body.Total || body.CapsuleTotal) && sig !== BOOK.sig) { BOOK.sig = sig; fetch('/api/preview/book', { method: 'POST', cache: 'no-store', body: JSON.stringify(body) }).catch(function () { }); }
     } catch (e) { }
-    return s;
   }
 
   // ── ⑧ the story (templates with the real numbers; the AI writes it instead when connected) ──
@@ -479,7 +487,7 @@
     // 새 얼굴 적응
     var c4 = NF.length ? '<div class="prs-nf">' + NF.map(function (x) { return '<div><b>' + esc(ln(x.name)) + '</b><small>' + esc(x.from) + (x.loan ? ' 임대' : '') + '</small><em>' + (x.n ? x.n + '경기' + (x.r != null ? ' · ' + n1(x.r) : '') + (x.g ? ' · ' + x.g + '골' : '') + (x.a ? ' · ' + x.a + '도움' : '') : '<s>아직 0경기</s>') + '</em></div>'; }).join('') + '</div>' + (NF.some(function (x) { return !x.n; }) ? '<p class="prs-tip">👉 아직 안 뛴 새 얼굴은 남은 친선에서 손발 맞추기</p>' : '') : '<p class="prs-note">이번 여름 새로 온 선수가 생기면 친선 출전 · 평점이 여기에 떠요</p>';
     var g0 = goalHtml ? '<div class="prs-goal">' + goalHtml + '</div>' : '';
-    return '<div class="card prs-band">' + strip + '<div class="prs-g">' + g0 + cell('c-fr', '친선 성적표', S.played.length ? S.played.length + '경기' : '', c1, 'game')
+    return '<div class="card prs-band">' + strip + Y.modPiece('capsule', 'render', [d, 'home']) + '<div class="prs-g">' + g0 + cell('c-fr', '친선 성적표', S.played.length ? S.played.length + '경기' : '', c1, 'game')
       + cell('c-sh', '몸 만들기', '경기 감각 낮은 순', c2, 'squad') + cell('c-t3', '친선 TOP 3', '득점 · 도움 · 평점', c3) + cell('c-nf', '새 얼굴 적응', NF.length ? NF.length + '명' : '', c4, 'squad') + '</div></div>';
   }
   function depth(d) {
@@ -517,6 +525,9 @@
     return '<div class="prs-sc">' + s.map(function (x) { var q = st[x.st] || st.open; return '<div class="' + (live ? q[1] : '') + '"><small>' + x.ic + ' ' + esc(x.tag) + (live ? '<i>' + q[0] + '</i>' : '') + '</small><b>' + esc(x.t) + '</b><em>' + esc(x.sub || '') + '</em></div>'; }).join('') + '</div>';
   }
   function page(d) {
+    return Y.modPiece('capsule', 'render', [d, 'preview']) + previewPage(d);
+  }
+  function previewPage(d) {
     css(); var J = pv(d), pre = on(d), S0 = tick(d);
     if (!pre) {
       if (!S0) return '';
@@ -648,6 +659,6 @@
     document.head.appendChild(c);
   }
 
-  Y.mods.prs = { on: on, popup: popup, homeOn: homeOn, band: band, depth: depth, last: lastCard, card: card, page: page, tick: function (d) { pv(d); return tick(d); },
+  Y.mods.prs = { book: book, on: on, popup: popup, homeOn: homeOn, band: band, depth: depth, last: lastCard, card: card, page: page, tick: function (d) { pv(d); return tick(d); },
     _: { money: money, watch: watch, ladder: ladder, sim: sim, chapters: chapters, derbies: derbies, makeScen: makeScen, score: score, frSum: frSum, ready: ready, ourStory: ourStory, champStory: champStory, PV: PV, png: png } };
 })();

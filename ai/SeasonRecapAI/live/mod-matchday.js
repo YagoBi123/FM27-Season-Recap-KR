@@ -227,6 +227,7 @@
   }
   function progClose() { var el = document.getElementById('md-prog'); if (el) el.remove(); document.removeEventListener('keydown', progKey, true); }
   function progKey(e) { var o8 = document.querySelector('#md-prog .d8o'); if (o8) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); o8.remove(); } return; }   // desk8-v1: the opening takes keys first (Enter/Space press its buttons, Esc closes it)
+    if (e.key !== 'Escape' && e.target && e.target.closest && e.target.closest('[data-ysmore]')) return;
     if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); progClose(); } }
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();

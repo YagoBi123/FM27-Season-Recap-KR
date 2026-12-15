@@ -11,3 +11,7 @@ setup/YagobiManager/obj/
 setup/YagobiManager.Tests/bin/
 setup/YagobiManager.Tests/obj/
 __pycache__/
+
+# tlx-v1: private .fmf codec (jacob PC only, never public)
+ai/SeasonRecapAI/live/mod-fmfc.js
+basic/SeasonRecap/live/mod-fmfc.js

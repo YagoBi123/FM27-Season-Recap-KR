@@ -93,6 +93,10 @@
         return '<button type="button" class="gc-b' + (ours ? ' us' : '') + '" data-gcplay="' + esc(x.uid) + '">▶ ' + esc(String(x.min || '').replace(/'$/, '')) + '′ ' + (w ? esc(w) + ' ' : '') + '<em>' + esc(x.hs + '-' + x.as) + '</em>' + (x.pin ? ' ⭐' : '') + '</button>';
       }).join('');
       S.r = r;
+      // gapfreeze-v1: the report has the clips already. Don't decode any frames until a user opens one.
+      if (Y.loadMod && L.some(function (x) { return x.mine !== (x.side === 'h'); })) {
+        Y.loadMod('gapfreeze', function () { if (el.isConnected && Y.mods.gapfreeze) Y.mods.gapfreeze.report(el, L, d, r); });
+      }
     }).catch(function () { });
   }
 
@@ -121,9 +125,26 @@
   function open(uid) {
     tx('readonly', function (s) { return s.get(uid); }).then(function (x) { if (x) show(x); }).catch(function () { });
   }
+  // EF-7a. Only the finished report can enable this. Never touch the collector or its 8-second poll.
+  function afterMatch(r) {
+    var d = Y.data && Y.data(), lm = d && d.liveMatch && d.liveMatch.match;
+    return !!(d && r && !r.live && r.done !== false && r.hs != null && r.as != null && !(lm && lm.live && !lm.done));
+  }
+  function passShare() {
+    var f = S.fx, el = S.el;
+    if (!f || S.rec || !afterMatch(f.report)) return;
+    Y.loadMod('share', function () {
+      if (S.el !== el || S.fx !== f || S.rec || !afterMatch(f.report) || !Y.mods.share) return;
+      var cv = document.createElement('canvas'); cv.width = 1050; cv.height = 680;
+      var g = cv.getContext('2d'); draw(g, S.C, f.t, true); f.paint(g, 3400);
+      S.play = false; el.querySelector('[data-gcpp]').textContent = '▶ 재생';
+      Y.mods.share.open(Y.data(), f.report, { image: cv, minute: f.minute });
+    });
+  }
   function show(x) {
     close(); addCss();
     var C = decode(x.clip), T = teams(C), ours = x.mine === (x.side === 'h'), w = who(S.r && rKey(S.r) === x.mk ? S.r : null, x);
+    if (!C.fr.length) return;
     var us = x.mine ? x.home : x.away, them = x.mine ? x.away : x.home, kUs = T ? (ours ? T.scorer : T.conceder) : null, kThem = T ? (ours ? T.conceder : T.scorer) : null;
     var dot = function (k) { var p = C.pal[k]; return p ? '<i class="gc-dot" style="background:' + p.bg + ';border-color:' + p.fg + '"></i>' : ''; };
     var el = document.createElement('div'); el.className = 'gc-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '골 2D 다시 보기');
@@ -132,13 +153,36 @@
       + '<canvas class="gc-cv" width="1050" height="680"></canvas>'
       + '<div class="gc-ctl"><button type="button" data-gcpp>❚❚ 멈춤</button><span class="gc-sp">' + [0.5, 1, 1.5].map(function (v) { return '<button type="button" data-gcsp="' + v + '"' + (v === 1 ? ' class="on"' : '') + '>' + v + '배</button>'; }).join('') + '</span>'
       + '<button type="button" data-gcpin>' + (x.pin ? '⭐ 보관됨' : '☆ 보관') + '</button>' + (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? '<button type="button" data-gcrec>🎬 영상 저장</button>' : '')
+      + '<button type="button" data-gcpass hidden>패스 순간 공유</button>'
       + '<small>골 직전 약 ' + Math.round(((C.fr[C.fr.length - 1] || {}).t || 0) / 1000) + '초 · FM 2D 화면이 보여 준 자리 그대로 · 점선 = 공이 지나간 길</small></div></div>';
     document.body.appendChild(el); S.el = el; S.x = x; S.C = C; S.spd = 1; S.play = true; S.t = 0; S.last = 0;
     var cv = el.querySelector('canvas'), g = cv.getContext('2d');
     var end = (C.fr[C.fr.length - 1] || { t: 0 }).t + 800;
+    var report = S.r && rKey(S.r) === x.mk ? S.r : null, share = el.querySelector('[data-gcpass]');
+    S.fx = null;
+    if (T && afterMatch(report) && Y.popOn && Y.popOn('gcpass') && Y.loadMod) Y.loadMod('gcpass', function () {
+      if (S.el !== el || !afterMatch(report)) return;
+      S.fx = Y.mods.gcpass.prepare(C, T, x, report);
+      if (S.fx) {
+        share.hidden = false;
+        el.querySelector('.gc-ctl small').textContent = '노란 점선은 뛰어간 길이에요 · 마지막 패스는 공과 선수 위치로 추정해요';
+      }
+    });
     var frame = function (ts) {
-      if (!S.el) return;
-      if (S.last && S.play) S.t += (ts - S.last) * S.spd; S.last = ts;
+      if (S.el !== el) return;
+      var dt = S.last && S.play ? ts - S.last : 0, f = S.fx; S.last = ts;
+      if (f && !afterMatch(f.report)) { f = S.fx = null; share.hidden = true; }
+      // Hold at the kick once, in real seconds even when the replay speed changes.
+      if (f && f.elapsed < 4000 && S.t + dt * S.spd >= f.t) {
+        f.elapsed += Math.max(0, dt - Math.max(0, f.t - S.t) / S.spd);
+        S.t = f.t;
+        if (f.elapsed < 4000) {
+          draw(g, C, f.t, true); f.paint(g, f.elapsed);
+          S.raf = requestAnimationFrame(frame); return;
+        }
+        dt = f.elapsed - 4000;
+      }
+      S.t += dt * S.spd;
       if (S.t > end) { S.t = S.rec ? end : 0; if (S.rec) { stopRec(); } }
       draw(g, C, S.t); S.raf = requestAnimationFrame(frame);
     };
@@ -151,7 +195,7 @@
     var bm = {}; b.p.forEach(function (p) { bm[p.k + ':' + p.n] = p; });
     return { i: i, bx: L(a.bx, b.bx), by: L(a.by, b.by), p: a.p.map(function (p) { var q2 = bm[p.k + ':' + p.n] || p; return { k: p.k, n: p.n, x: L(p.x, q2.x), y: L(p.y, q2.y) }; }) };
   }
-  function draw(g, C, t) {
+  function draw(g, C, t, freeze) {
     var W = 1050, H = 680, m = 30, X = function (x) { return m + x * (W - 2 * m); }, Yp = function (y) { return m + y * (H - 2 * m); };
     g.fillStyle = '#2f7a3d'; g.fillRect(0, 0, W, H);
     for (var s = 0; s < 10; s++) if (s % 2) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(X(s / 10), m, (W - 2 * m) / 10, H - 2 * m); }
@@ -164,6 +208,7 @@
       g.strokeRect(X(dir > 0 ? x0 : x0 - sw), Yp(0.5 - sh / 2), sw * (W - 2 * m), sh * (H - 2 * m));
       g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(X(x0) - (dir > 0 ? 8 : 0), Yp(0.5 - 3.66 / 68), 8, 7.32 / 68 * (H - 2 * m));
     });
+    if (freeze) return; // pass scene adds its own bright players and run, without the white trail
     var P = at(C, t);
     // ball trail (last 1.5 s)
     g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath();
@@ -186,11 +231,12 @@
       a.download = 'Yagobi_골2D_' + (x.date || '') + '_' + String(x.min || '').replace(/[^\d+]/g, '') + '분.webm'; document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); rec = null; S.rec = false; var b = S.el && S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = false; b.textContent = '🎬 영상 저장'; }
     };
-    S.t = 0; S.spd = 1; S.play = true; S.rec = true; rec.start();
+    if (S.fx) S.fx.elapsed = 0;
+    S.t = 0; S.last = 0; S.spd = 1; S.play = true; S.rec = true; rec.start();
     var b = S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = true; b.textContent = '⏺ 녹화 중…'; }
   }
   function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); S.rec = false; }
-  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); S.el = null; }
+  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); S.el = S.fx = null; }
   document.addEventListener('click', function (e) {
     var t = e.target, b;
     if (!t || !t.closest) return;
@@ -200,9 +246,10 @@
     if ((b = t.closest('[data-gcpp]'))) { S.play = !S.play; b.textContent = S.play ? '❚❚ 멈춤' : '▶ 재생'; return; }
     if ((b = t.closest('[data-gcsp]'))) { S.spd = +b.getAttribute('data-gcsp') || 1; [].forEach.call(S.el.querySelectorAll('[data-gcsp]'), function (z) { z.classList.toggle('on', z === b); }); return; }
     if ((b = t.closest('[data-gcpin]'))) { var x = S.x; x.pin = !x.pin; put(x).catch(function () { }); b.textContent = x.pin ? '⭐ 보관됨' : '☆ 보관'; var sb = document.querySelector('[data-gcplay="' + (window.CSS && CSS.escape ? CSS.escape(x.uid) : x.uid) + '"]'); if (sb) sb.innerHTML = sb.innerHTML.replace(/ ⭐$/, '') + (x.pin ? ' ⭐' : ''); return; }
+    if (t.closest('[data-gcpass]')) { passShare(); return; }
     if ((b = t.closest('[data-gcrec]'))) { startRec(); return; }
   });
-  document.addEventListener('keydown', function (e) { if (S.el && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+  document.addEventListener('keydown', function (e) { if (S.el && e.key === 'Escape' && !document.querySelector('.ysh-ov')) { e.stopPropagation(); close(); } }, true);
   var css = false;
   function addCss() {
     if (css) return; css = true; var s = document.createElement('style'); s.id = 'gc-css';
@@ -221,5 +268,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, show: show, put: put } };
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put } };
 })();
