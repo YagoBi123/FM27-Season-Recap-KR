@@ -288,6 +288,8 @@
     if (/^(QUEENSPARKRANGERS|퀸[즈스]파크레인저스)$/.test(id)) return 'QPR';
     return cn(s).length<=4 ? cn(s) : '';
   }
+  // bar-label-v1 (PC c26: 3rd bar had no name): 왓퍼드 → 왓퍼, Watford → WAT
+  function r7Short(s) { const t=cn(s).replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town)$/i,'').trim(); if (!t) return ''; return /[가-힣]/.test(t) ? t.replace(/\s+/g,'').slice(0,2) : t.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(); }
   function fjMatch(d,sh) {
     const raw=d.liveMatch && d.liveMatch.match;
     return raw && cn(raw.home)===cn(sh.home) && cn(raw.away)===cn(sh.away) &&
@@ -434,7 +436,7 @@
     return v>0 && v<=10 ? v : null;
   }
   function r7RatingColor(v) {
-    return v>=8?'#51caff':v>=7?'#5fe08f':v>=6?'#f2b134':'#ff7575';
+    return v>=8?'#2563eb':v>=7?'#16a34a':v>=6?'#d97706':'#dc2626';   // same tiers as the pp board (P4Tiers)
   }
 
   function r7History(d,sh,a,m,team,total,today,card,graph,liveRating,liveXg) {
@@ -857,8 +859,9 @@
         const svg=b.map((v,i)=>{
           sum+=v.xg; goals+=v.g;
           const x=3+step*(i+.5), h=26*v.xg/high;
-          const code=r7Club(v.opp), fallback=i===b.length-1?'오늘':String(i+1);
-          const label=code && code.replace(/[^\x00-\x7f]/g,'xx').length*7<=step ? code : fallback;
+          const fits=t=>t && t.replace(/[^\x00-\x7f]/g,'xx').length*7<=step, last=i===b.length-1;
+          const code=last?'':r7Club(v.opp), short=last?'':r7Short(v.opp), fallback=last?'오늘':String(i+1);
+          const label=fits(code) ? code : fits(short) ? short : fallback;
           return `<rect x="${x-11}" y="${37-h}" width="22" height="${h}" rx="2" fill="${i===b.length-1?'#2f6bff':'#2a3550'}"/>${v.g?dot(x,31-h,4):''}<text x="${x}" y="50" text-anchor="middle" fill="#acbad0">${esc(label)}</text>`;
         }).join('');
         const result=sum.toFixed(2)+' → '+goals;

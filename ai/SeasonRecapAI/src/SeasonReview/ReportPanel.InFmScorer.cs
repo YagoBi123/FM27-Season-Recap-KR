@@ -1894,6 +1894,21 @@ namespace SeasonReview
             internal string Hex(int rgb) => Packed(rgb).ToString("X6", CultureInfo.InvariantCulture);
         }
 
+        private static string FjBarShort(string team)
+        {
+            string t = (team ?? "").Trim();
+            foreach (var tail in new[] { " FC", " AFC", "시티", "유나이티드", " United", " City", " Town" })
+                if (t.Length > tail.Length + 1 && t.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) { t = t[..^tail.Length].Trim(); break; }
+            bool hangul = false; foreach (char c in t) if (c >= 0xAC00 && c <= 0xD7A3) { hangul = true; break; }
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in t)
+            {
+                if (hangul ? (c >= 0xAC00 && c <= 0xD7A3) : char.IsLetter(c)) sb.Append(hangul ? c : char.ToUpperInvariant(c));
+                if (sb.Length >= (hangul ? 2 : 3)) break;
+            }
+            return sb.ToString();
+        }
+
         private static string FjNum(int n) => n.ToString(CultureInfo.InvariantCulture);
         private static string FjXg(double xg) => xg.ToString("0.00", CultureInfo.InvariantCulture) + " xG";
 
@@ -2529,7 +2544,7 @@ namespace SeasonReview
         }
 
         private static int FjRatingInk(double value) =>
-            value >= 8 ? 0x51CAFF : value >= 7 ? 0x5FE08F : value >= 6 ? 0xF2B134 : 0xFF7575;
+            value >= 8 ? 0x2563EB : value >= 7 ? 0x16A34A : value >= 6 ? 0xD97706 : 0xDC2626;   // pp board tiers (P4Tiers)
 
         private static void BindFjToday(ScorerFjView v, FjGraphs g)
         {
@@ -2609,8 +2624,10 @@ namespace SeasonReview
                         if (!show) continue;
                         var game = graphs.Games[j];
                         string code = FjRank.ClubCode(game.Opp);
-                        opp.text = !string.IsNullOrEmpty(code) && FjHeaderEm(code) * em * graphs.Games.Count <= inner * v.K
-                            ? code : j == graphs.Games.Count - 1 ? "오늘" : FjNum(j + 1);
+                        // bar-label-v1 (PC c26: 3rd bar had no name): code, else 2-char/3-letter short, else index
+                        bool BarFits(string t) => !string.IsNullOrEmpty(t) && FjHeaderEm(t) * em * graphs.Games.Count <= inner * v.K;
+                        string shortName = FjBarShort(game.Opp);
+                        opp.text = j == graphs.Games.Count - 1 ? "오늘" : BarFits(code) ? code : BarFits(shortName) ? shortName : FjNum(j + 1);
                         xg += game.Xg; goals += game.G;
                     }
                     string result = xg.ToString("0.00", CultureInfo.InvariantCulture) + " → " + FjNum(goals);

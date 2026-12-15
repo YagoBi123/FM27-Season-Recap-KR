@@ -38,7 +38,7 @@ assert.deepEqual(five.cols,['season','games','ratings','shots']);
 assert.match(five.html,/최근 5경기 평점<\/span><b>8\.3/);
 assert.match(five.html,/기준 6\.0 · 7\.0/);
 assert.match(five.html,/stroke-dasharray="3 3".*White/);
-for(const c of ['ff7575','f2b134','5fe08f','51caff']) assert.ok(five.html.includes('fill="#'+c+'"'));
+for(const c of ['dc2626','d97706','16a34a','2563eb']) assert.ok(five.html.includes('fill="#'+c+'"'));
 assert.match(styles['fj7-css'].textContent,/\.f7charts\{[^}]*minmax\(0,1fr\)[^}]*height:100px/);
 const two=sample([6.1,7]);
 assert.deepEqual(two.cols,['today','shots']);
