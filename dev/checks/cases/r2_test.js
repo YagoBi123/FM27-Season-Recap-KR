@@ -343,7 +343,7 @@ const R2LIVE = require('path').resolve(process.argv[2] || require('path').join(_
   const H = { esc, lastName:String, matchLogKey:()=>'log', loadJson:()=>log, isFriendlyComp:k=>k==='친선', state:{ data:d } };
   const Y = { mods:{}, mcSeason:()=>archive.slice() };
   const window = { YG:Y, YG_IN:()=>H, addEventListener:()=>{} };
-  const ctx = vm.createContext({document, window, esc, num:(v,n)=>Number(v).toFixed(n || 0), state:H.state});
+  const ctx = vm.createContext({document, window, esc, num:(v,n)=>Number(v).toFixed(n || 0), state:H.state, capsuleKept:()=>false});   // capsule-v1 lives elsewhere in app.js
   const run = s => vm.runInContext(s, ctx);
   run(js('mod-sfa')); run(js('mod-insight'));
   run(['rcVenue','rcSituJump','trophyYears','rcBasis','rcBuild','renderRecap'].map(fn).join('\n'));
