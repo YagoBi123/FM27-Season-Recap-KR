@@ -272,7 +272,7 @@
     var o = v && v.querySelector('.pv6o');
     if (!p || !L || !R || !P || !v.classList.contains('on') || window.innerWidth < 1440) { if (o && P && o.parentNode !== P) P.insertBefore(o, P.firstChild); if (p && P && p.parentNode !== P) P.appendChild(p); return; }   // narrow: 최종 순위 | 전망 변화 + race + 페이스 as before
     if (o && o.parentNode !== R) R.appendChild(o);
-    var fm = document.getElementById('v6fmt'), lb = L.getBoundingClientRect().top - (fm && fm.parentNode === v ? fm.getBoundingClientRect().top : R.getBoundingClientRect().top), lh = 0, rh = R.offsetHeight;
+    var fm = document.getElementById('v6fmt'), lb = L.getBoundingClientRect().top - (fm && fm.parentNode === v ? fm.getBoundingClientRect().top : R.getBoundingClientRect().top), lh = 0, rh = R.offsetHeight - (p.parentNode === R ? p.offsetHeight + 12 : 0);   /* pv6-bal-v2 (Fable FIX-R1): both sides measured without the pace card, so the 3 timed calls agree */
     [].forEach.call(L.children, function (c) { if (c !== p) lh += c.offsetHeight + 12; }); lh += Math.max(0, lb);
     var to = lh <= rh ? L : R; if (p.parentNode !== to) to.appendChild(p);
   }
