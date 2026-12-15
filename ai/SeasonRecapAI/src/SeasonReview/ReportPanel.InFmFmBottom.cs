@@ -31,6 +31,26 @@ namespace SeasonReview {
             bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !IsPreKick(cn.Value.Min)
                 && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period)   // R-1: FM's own bar at HT/FT
                 && !IsShootoutOrBreak(cn.Value.Period, cn.Value.Min);   // fb-pk-v1 (jacob 12-15 '승부차기화면 밑에…에펨기본기능'): FM's own shoot-out display keeps its place
+            // fb-prekick-v1 (PC c28f: FM's bar showed ~4 s after KO while we waited to look for it): look for the bar
+            // in the pre-kick window (find only, nothing hidden; tries not counted), so the hide is instant at KO.
+            if (!want && _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && IsPreKick(cn.Value.Min))
+            {
+                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbSquad = _fbCom = null; _fbHidden = false; _fbNextFind = DateTime.UtcNow.AddSeconds(2); }
+                var pnow = DateTime.UtcNow;
+                if (_fmColNext < pnow.AddSeconds(4)) _fmColNext = pnow.AddSeconds(4);   // FM colour read ~4 s after KO, not on the KO frame
+                if (_fbSquad == null && pnow >= _fbNextFind)
+                {
+                    _fbNextFind = pnow.AddSeconds(3);
+                    _inFmBudget.Hold();
+                    try { FindFmBottom(); } catch (Exception) { _fbSquad = _fbCom = null; }
+                    if (_fbSquad != null)
+                    {
+                        _fbRecheck = pnow.AddSeconds(30);
+                        if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found before kick-off.");
+                    }
+                }
+                return;
+            }
             if (!want)
             {
                 ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match");
