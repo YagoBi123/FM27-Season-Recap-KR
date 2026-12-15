@@ -33,6 +33,7 @@ namespace SeasonReview
         private static Dictionary<string, string> _posByName;
         private static List<(string Date, int Month, string Opp, int Us, int Them)> _h2hResults;
         private static Dictionary<string, (string Name, int Goals)> _oppTopScorers;   // jacob 12-14 '등번호보다 포지션': the in-FM player board's first column   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
+        private static List<ScorerEntry> _leagueGoals, _leagueAssists;
         private static string _division;
         private static DateTime? _gameDate;
         private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
@@ -212,7 +213,7 @@ namespace SeasonReview
             {
                 _statsJson = json;
                 _statsDate = gameDate;
-                _oppTopScorers = ParseLeagueTopScorers(json);
+                _oppTopScorers = ParseLeagueTopScorers(json, out _leagueGoals, out _leagueAssists);
                 _version++; _fullVersion++;
             }
         }
@@ -221,7 +222,7 @@ namespace SeasonReview
         /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
         public static void Release()
         {
-            lock (Gate) { _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
+            lock (Gate) { ClearScorerBoards(); _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
             try { Pictures.Clear(); } catch (Exception) { }
         }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
@@ -254,7 +255,7 @@ namespace SeasonReview
         public static string NoClubJson => _noClubJson;
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
-            if (on) lock (Gate) { _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
+            if (on) lock (Gate) { ClearScorerBoards(); _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
             string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
             _noClubJson = j;
         }
@@ -321,6 +322,7 @@ namespace SeasonReview
                     // Three short reads in a row: the game really has fewer now (a match removed, a reload).
                 }
                 _shortReads = 0;
+                if (_lastWho != null && who != _lastWho) ClearScorerBoards();
                 _lastWho = who;
                 LastSeasonData = data;
                 try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
@@ -484,29 +486,122 @@ namespace SeasonReview
             }
         }
 
-        private static Dictionary<string, (string Name, int Goals)> ParseLeagueTopScorers(string json)
+        // R7 uses the full, unmodified league lists. Weekly stats are parsed once, never on a goal.
+        private sealed record ScorerEntry(string Name, string Team, int Value, bool Mine, string Rank);
+
+        private static void ClearScorerBoards()
         {
+            _leagueGoals = _leagueAssists = null;
+            _oppTopScorers = null;
+        }
+
+        private static Dictionary<string, (string Name, int Goals)> ParseLeagueTopScorers(
+            string json, out List<ScorerEntry> goals, out List<ScorerEntry> assists)
+        {
+            static string Text(JsonElement e, string key) =>
+                e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()?.Trim() : null;
+
             var map = new Dictionary<string, (string Name, int Goals)>(StringComparer.OrdinalIgnoreCase);
+            goals = assists = null;
             try
             {
                 using var doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("league", out var lg) || lg.ValueKind != JsonValueKind.Array) return map;
+                if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                    !doc.RootElement.TryGetProperty("league", out var lg) || lg.ValueKind != JsonValueKind.Array) return map;
                 foreach (var b in lg.EnumerateArray())
                 {
-                    string k = b.TryGetProperty("key", out var ke) && ke.ValueKind == JsonValueKind.String ? ke.GetString() : "";
-                    if (k == null || (k.IndexOf("Goal", StringComparison.OrdinalIgnoreCase) < 0 && !k.Contains("득점")) || k.IndexOf("Expected", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                    if (!b.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array) continue;
+                    if (b.ValueKind != JsonValueKind.Object || !b.TryGetProperty("rows", out var rows) ||
+                        rows.ValueKind != JsonValueKind.Array) continue;
+                    string k = (Text(b, "key") + " " + Text(b, "type") + " " + Text(b, "title")).ToLowerInvariant();
+                    if (k.Contains("expected") || k.Contains("기대") || k.Contains("평균") || k.Contains("당") ||
+                        k.Contains("90") || k.Contains('%') || k.Contains("xg") || k.Contains("xa") ||
+                        k.Contains("conceded") || k.Contains("own goal") || k.Contains("owngoal") || k.Contains("자책")) continue;
+                    bool g = k.Contains("goal") || k.Contains("득점") || k.Contains("골");
+                    bool a = k.Contains("assist") || k.Contains("도움") || k.Contains("어시스트");
+                    if (a && g)
+                    {
+                        if (k.Contains('+') || k.Contains('&') || k.Contains('/') || k.Contains("and") || k.Contains("공격포인트")) continue;
+                        g = false; // e.g. GoalAssists
+                    }
+                    if ((!g && !a) || (g ? goals : assists) != null) continue;
+
+                    var list = new List<ScorerEntry>();
+                    var ranks = new Dictionary<int, (int Start, int Count)>();
+                    int index = 0;
                     foreach (var r in rows.EnumerateArray())
                     {
-                        string cl = r.TryGetProperty("club", out var ce) && ce.ValueKind == JsonValueKind.String ? ce.GetString()?.Trim() : null;
-                        string nm = r.TryGetProperty("name", out var ne) && ne.ValueKind == JsonValueKind.String ? ne.GetString()?.Trim() : null;
-                        int g = r.TryGetProperty("value", out var ve) && ve.ValueKind == JsonValueKind.Number ? (int)Math.Round(ve.GetDouble()) : 0;
-                        if (!string.IsNullOrEmpty(cl) && !string.IsNullOrEmpty(nm) && g > 0 && (!map.TryGetValue(cl, out var cur) || g > cur.Goals)) map[cl] = (nm, g);
+                        index++;
+                        if (r.ValueKind != JsonValueKind.Object) continue;
+                        string name = Text(r, "name"), team = Text(r, "club");
+                        if (string.IsNullOrEmpty(team)) team = Text(r, "team");
+                        if (string.IsNullOrEmpty(name)) continue;
+                        string raw = r.TryGetProperty("value", out var value) && value.ValueKind != JsonValueKind.Null
+                            ? value.ToString() : Text(r, "text");
+                        if (!int.TryParse(raw, NumberStyles.Integer | NumberStyles.AllowDecimalPoint,
+                            CultureInfo.InvariantCulture, out int v) || v < 0) continue;
+                        bool mine = r.TryGetProperty("mine", out var m) && m.ValueKind == JsonValueKind.True;
+                        list.Add(new ScorerEntry(name, team, v, mine, null));
+                        ranks[v] = ranks.TryGetValue(v, out var rk) ? (rk.Start, rk.Count + 1) : (index, 1);
+                        if (g && !string.IsNullOrEmpty(team) && v > 0 && (!map.TryGetValue(team, out var cur) || v > cur.Goals))
+                            map[team] = (name, v);
                     }
+                    if (list.Count == 0) continue;
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        var rk = ranks[list[i].Value];
+                        list[i] = list[i] with { Rank = (rk.Count > 1 ? "=" : "") + rk.Start.ToString(CultureInfo.InvariantCulture) };
+                    }
+                    if (g) goals = list; else assists = list;
                 }
             }
             catch (Exception) { }
             return map;
+        }
+
+        // Native-only fallback when there was no web model. A null rank on a received R7
+        // card means the user disabled the panel and must not trigger a second lookup.
+        internal static FjRank ScorerRanks(string scorer, string assister, int? seasonGoals, int? seasonAssists)
+        {
+            List<ScorerEntry> goals, assists;
+            string club;
+            lock (Gate) { goals = _leagueGoals; assists = _leagueAssists; club = _statsClub?.Trim(); }
+            if (goals == null && assists == null) return null;
+            return new FjRank { N = 4, G = Pick(goals, scorer, seasonGoals, true), A = Pick(assists, assister, seasonAssists, false) };
+
+            List<FjRankRow> Pick(List<ScorerEntry> board, string player, int? total, bool goal)
+            {
+                var result = new List<FjRankRow>(goal ? 4 : 2);
+                if (board == null) return result;
+                string name = player?.Trim();
+                ScorerEntry picked = null;
+                int quality = 0;
+                foreach (var r in board)
+                {
+                    if (!string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+                    bool known = !string.IsNullOrEmpty(club) && !string.IsNullOrEmpty(r.Team);
+                    bool ours = r.Mine || (known && string.Equals(r.Team, club, StringComparison.OrdinalIgnoreCase));
+                    int q = ours ? 2 : known ? 0 : 1;
+                    if (q == 0 || q < quality) continue;
+                    picked = q > quality ? r : null; // unresolved same-club names cannot claim a rank
+                    quality = q;
+                }
+                void Add(ScorerEntry r, bool highlight) => result.Add(new FjRankRow {
+                    Rk = r.Rank, N = r.Name, Team = r.Team, V = r.Value,
+                    Me = goal && highlight, As = !goal && highlight
+                });
+                int n = Math.Min(board.Count, goal ? 3 : 1);
+                bool shown = false;
+                for (int i = 0; i < n; i++)
+                {
+                    bool hit = ReferenceEquals(board[i], picked);
+                    Add(board[i], hit);
+                    shown |= hit;
+                }
+                if (picked != null && !shown) Add(picked, true);
+                else if (quality == 0 && !string.IsNullOrEmpty(name) && total >= 0)
+                    Add(new ScorerEntry(name, club, total.Value, true, "–"), true);
+                return result;
+            }
         }
 
         internal static string LastH2hLine(string opp, string todayDate)
