@@ -12,6 +12,7 @@ namespace SeasonReview {
     /// One bounded walk (≤ 6000 nodes) on the main thread under the frame budget's Hold.
     /// </summary>
     internal sealed partial class ReportPanel {
+        private const bool PpClearAuto = false;
         private string _ppWhyMatch; private DateTime _ppWhyAt = DateTime.MaxValue; private int _ppWhyRuns;
 
         private void TickPpOverlapWhy(string key, DateTime now)
@@ -20,7 +21,7 @@ namespace SeasonReview {
             if (_ppWhyMatch != key) { _ppWhyMatch = key; _ppWhyRuns = 0; _ppWhyAt = now.AddSeconds(12); _mvPp.AutoMinX = 0f; return; }   // Fable FIX-1: new match resets before the cap
             if (_ppWhyRuns >= 6) return;   // pp-clear-v1: first look 12 s after the board is up
             if (now < _ppWhyAt) return;
-            _ppWhyAt = now.AddSeconds(90); _ppWhyRuns++;   // pp-clear-v1: look again (FM tiles come and go), ≤ 6 per match
+            _ppWhyAt = DateTime.MaxValue; _ppWhyRuns++;   // pp-clear-off: one look per match (log only; HT walk cost 10 ms)
             _inFmBudget.Hold();
             var sw = System.Diagnostics.Stopwatch.StartNew();
             try { LogPpOverlap(sw); } catch (Exception e) { Plugin.L.LogInfo("[pp-over] failed: " + e.GetType().Name); }
@@ -75,7 +76,9 @@ namespace SeasonReview {
             for (int i = 0; i < hits.Count && i < 12; i++) Plugin.L.LogInfo("[pp-over]   " + hits[i].Text);
             // pp-clear-v1 (jacob 12-16 shot: board over FM's live-table tile): on its default place the board steps right of those panels.
             //   A place the user dragged to wins. Only rightwards, only from FM panels in the left 40 % of the screen.
-            if (clearX > ours.x + 4f && !_mvPp.HasSavedCustomPos())
+            // pp-clear-off (PC c31b): transient FM panels (goal player card, HT overview) walked the board to mid-screen and it never came back;
+            //   jacob's real overlap was on his own dragged place, which this never moves. Log only now.
+            if (PpClearAuto && clearX > ours.x + 4f && !_mvPp.HasSavedCustomPos())
             {
                 float want = (clearX + 8f) / PpPanelScale();
                 if (want > _mvPp.AutoMinX + 1f) { _mvPp.AutoMinX = want; try { _mvPp.ApplyPlace(); } catch (Exception) { } Plugin.L.LogInfo(string.Format(CultureInfo.InvariantCulture, "[pp-over] auto-move right of FM panels: x {0:0} px by {1}", clearX + 8f, clearBy)); }
