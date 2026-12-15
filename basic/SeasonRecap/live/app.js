@@ -2059,19 +2059,20 @@
     });
     return sds.sort(function (a, b) { return (a.kind === 'home' ? 0 : 1) - (b.kind === 'home' ? 0 : 1); }).slice(0, 2);
   }
-  // r2g H3. The two bars use all competitive games. The league grades are built only on expansion.
+  // side-tiles-back-v2 (jacob 12-16 '원래처럼 홈요새 원정군단으로'): r2g H3's 경기당 승점 bars + fold are gone; the box is the
+  //   홈 요새 · 원정 군단 cards again, exactly as before 6.0.25.
   function homeSides(d) {
-    var r = d.records || {};
-    if (!((r.home || {}).played || (r.away || {}).played || (d.sides || []).length) && (state.noClub || noGamesYet(d))) return '';
-    var rows = ['home', 'away'].map(function (key) {
-      var rec = r[key], pp = sidePpg(rec), n = rec && +rec.played || 0;
-      return '<div class="hm-ha-row" data-side="' + key + '"><b>' + (key === 'home' ? '홈' : '원정') + '</b>'
-        + '<i class="hm-ha-bar" style="--v:' + (pp == null ? 0 : Math.min(1, Math.max(0, pp / 3))) + '"></i>'
-        + '<em>' + (pp == null ? '–' : num(pp, 2) + '점') + ' · ' + n + '경기</em></div>';
-    }).join('');
-    return '<div class="td-sides"><small>경기당 승점 <u class="ts-all">전체 대회</u></small>'
-      + '<div class="hm-ha" data-go="records" title="팀 기록 보기">' + rows + '</div>'
-      + '<details class="hm-ha-more"><summary>리그 등급과 최근 전적</summary><div class="ts-r"></div></details></div>';
+    var sdHtml = '';
+    try { var sds = (d.sides || []).filter(function (x) { return x && x.title; }).slice(0, 2); sds = sideFill(d, sds); if (sds.length) sdHtml = '<div class="td-sides" data-go="records"><small>홈 요새 · 원정 군단 <u class="ts-all" title="리그·컵 등 이번 시즌 공식 경기 전체">전체 대회</u></small><div class="ts-r">' + sds.map(function (x) {
+      // v5.18.5: the five bars were the grade ladder (all lit at the top grade, so they read as empty placeholders):
+      // now the last five home (or away) results, oldest left, latest right, like the league table.
+      var det = String(x.detail || '').split(' · '), isHome = x.kind === 'home', sg = [];
+      try { sg = seasonGames(d).filter(function (m) { return (m.res === 'W' || m.res === 'D' || m.res === 'L') && !!m.home === isHome && !/친선|friendly/i.test(m.comp || ''); }); } catch (e) { sg = []; }
+      var rc = (d.records || {})[x.kind], pp = rc && rc.played ? (rc.won * 3 + rc.drawn) / rc.played : null;
+      return '<span class="ts-c tsl ' + (isHome ? 'home' : 'away') + '" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><span class="tsl-top"><b>' + esc(x.title ? x.title.replace(/ 지수$/, '').replace('홈구장 ', '홈 ') : '') + '</b>' + tsStreak(sg, isHome) + '<em title="' + (pp != null ? rc.won + '승 ' + rc.drawn + '무 ' + rc.lost + '패' : '') + '">' + (pp != null ? '경기당 ' + num(pp, 2) : esc((x.stub && x.locked ? det.slice(1, 2) : det.slice(0, 2)).join(' · ').replace(/^리그 /, ''))) + '</em></span>'
+        + tsLadder(x, isHome) + '<span class="tsl-bot"><em>' + esc(x.locked ? '등급 준비 중 · ' + (det[0] || '') : x.next ? (/^최고 등급/.test(x.next) ? '최고 등급 달성' : '다음 ' + String(x.next).replace(/까지 (?:원정 )?경기당 승점 ([\d.]+) 더/, ' · +$1')) : '') + '</em>' + (sg.length ? tsForm(sg, isHome) : '') + '</span></span>';
+    }).join('') + '</div></div>'; } catch (e) { sdHtml = ''; }
+    return sdHtml;
   }
   function homeSideGrades(d) {
     var sds = (d.sides || []).filter(function (x) { return x && x.title; }).slice(0, 2);
