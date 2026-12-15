@@ -164,10 +164,13 @@
     try {
       var src = function (id, nm) { return Y.logoSrc ? Y.logoSrc(id, nm) : id != null ? '/img/club/' + id : null; };
       var own = d.hasCrest ? '/img/crest?v=' + encodeURIComponent(str(d.club)) : null;
-      var opp = g.logo != null ? g.logo : rec && rec.oppLogo;
-      var oppSrc = opp != null ? src(opp) : null;
-      if (f.mine != null) { f.hc = f.mine ? own : oppSrc; f.ac = f.mine ? oppSrc : own; }
-      else if (rec) { f.hc = rec.hLogo != null ? src(rec.hLogo, f.home) : null; f.ac = rec.aLogo != null ? src(rec.aLogo, f.away) : null; }
+      var hId = pick(records, function (r) { return r.homeLogo != null ? r.homeLogo : null; });
+      var aId = pick(records, function (r) { return r.awayLogo != null ? r.awayLogo : null; });
+      if (g.logo != null && f.mine === true && aId == null) aId = g.logo;
+      if (g.logo != null && f.mine === false && hId == null) hId = g.logo;
+      f.hc = f.mine === true && own || (hId != null ? src(hId, f.home) : null);
+      f.ac = f.mine === false && own || (aId != null ? src(aId, f.away) : null);
+      if (!f.hc || !f.ac) { f.hc = f.ac = null; }   // Fable: one crest alone looks lopsided → none
     } catch (ignore) { /* no crest, plain card */ }
     var color = /^#?([a-f\d]{6})$/i.exec(str(d.color));
     f.color = color && f.mine != null ? '#' + color[1] : null;
@@ -314,11 +317,11 @@
         if (f.poss) stats.push(['점유율', f.poss[0] + '%', f.poss[1] + '%']);
         // Up to 4 rows: a wide box lays them 2 × 2, a narrow one stacks them smaller.
         var wide = stats.length > 2 && width > 700, per = wide ? Math.ceil(stats.length / 2) : stats.length;
-        var tight = !wide && stats.length > 2, step = tight ? 29 : 51, big = tight ? 24 : 29, gapX = tight ? 92 : 100;
+        var tight = !wide && stats.length > 2, step = tight ? 27 : 51, big = tight ? 22 : 29, gapX = tight ? 92 : 100;
         stats.forEach(function (s, k) {
           var col = wide ? Math.floor(k / per) : 0, row = wide ? k % per : k;
           var sx = wide ? x + width * (col ? 0.72 : 0.28) : cx;
-          var y = stats.length === 1 ? 590 : (tight ? 556 : 565) + row * step;
+          var y = stats.length === 1 ? 590 : (tight ? 550 : 565) + row * step;
           label(s[1], sx-gapX, y, big, f.mine === true ? gold : paper, 'center', 110);
           label(s[0], sx, y, 19, '#bdc7d8', 'center', 96);
           label(s[2], sx+gapX, y, big, f.mine === false ? gold : paper, 'center', 110);
@@ -349,7 +352,8 @@
   }
   function mount(slot, prev, d, g, rec) {
     var f = model(prev, d, g, rec);
-    if (!f) { slot.hidden = true; slot.replaceChildren(); return; }
+    var host = slot.closest('.mrcard');
+    if (!f) { slot.hidden = true; slot.replaceChildren(); if (host) host.classList.remove('ft-hero'); return; }
     var stamp = JSON.stringify(f);
     if (slot.ftStamp === stamp && !slot.hidden) return;
     var canvas = document.createElement('canvas'), crest = {};
@@ -360,7 +364,7 @@
       var im = new Image();
       im.onload = im.onerror = function () {
         if (im.naturalWidth) crest[x[0]] = im;
-        if (--left === 0 && slot.ftStamp === stamp && (crest.h || crest.a)) draw(canvas, f, crest);
+        if (--left === 0 && slot.ftStamp === stamp && crest.h && crest.a) draw(canvas, f, crest);
       };
       im.src = x[1];
     });
@@ -388,10 +392,11 @@
       download(canvas, f, save, status);
     };
     var card = slot.closest('.mrcard');
-    if (card) { card.style.maxHeight = '82vh'; card.style.overflowY = 'auto'; if (!rec) card.classList.add('ft-hero'); }   // ft-hero-v1: the card is the popup's main score
+    if (card) { card.style.maxHeight = '82vh'; card.style.overflowY = 'auto'; }
     slot.style.cssText = slot.closest('.mr-r') ? 'width:100%;margin:0 0 12px;box-sizing:border-box'   // ft-2col-v1: top of the right column, full column width
       : 'width:100%;max-width:' + (rec ? '900px' : '480px') + ';margin:16px auto;box-sizing:border-box';
     row.append(status, save); slot.replaceChildren(canvas, row); slot.ftStamp = stamp; slot.hidden = false;
+    if (card && !rec) card.classList.add('ft-hero');   // ft-hero-v1: the card is the popup's main score (only once it is really up)
   }
   Y.mods.ftcard = { mount: mount, model: model, draw: draw };
 })();

@@ -5903,7 +5903,7 @@
     loadMod('ftcard', function () {
       if (box.querySelector('[data-ftcard]') !== slot || !window.YG.mods.ftcard) return;
       try { window.YG.mods.ftcard.mount(slot, prev, d, g, record); }
-      catch (err) { slot.hidden = true; } // keep the existing result usable if canvas is unavailable
+      catch (err) { slot.hidden = true; var mc = slot.closest('.mrcard'); if (mc) mc.classList.remove('ft-hero'); } // keep the existing result usable if canvas is unavailable (ft-hero-v1: score row back)
     });
   }
   function matchCard(prev, d, g) {
