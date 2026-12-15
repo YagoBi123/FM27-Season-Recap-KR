@@ -658,7 +658,7 @@ namespace Yagobi
         // are in WinRules.cs.
         private static string ProcName(IntPtr w)
         {
-            try { GetWindowThreadProcessId(w, out uint pid); using (var pr = System.Diagnostics.Process.GetProcessById((int)pid)) return pr.ProcessName; } catch (Exception) { return "?"; }
+            try { GetWindowThreadProcessId(w, out uint pid); return ProcCache.Name(pid) ?? "?"; } catch (Exception) { return "?"; }   // proc-cache-v1
         }
         private volatile bool _kbdWant;
         // v5.19 📌 (jacob: "야고비 맨 위로 고정할 수 있는 버튼"): the page sends pin:1 / pin:0 once when the button is pressed
@@ -684,11 +684,7 @@ namespace Yagobi
             {
                 if (w == IntPtr.Zero) return false;
                 GetWindowThreadProcessId(w, out uint pid);
-                using (var pr = System.Diagnostics.Process.GetProcessById((int)pid))
-                {
-                    string n = pr.ProcessName ?? "";
-                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
-                }
+                return ProcCache.IsFmName(ProcCache.Name(pid));   // proc-cache-v1
             }
             catch (Exception) { return false; }
         }
@@ -697,14 +693,9 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
         // v5.18.8: the game's window, remembered for 5 seconds. Looking it up lists every process on the PC, and the
         // 1-second timers did that on the window's own thread all the time.
-        private static IntPtr _fmWin; private static DateTime _fmWinAt;
         private static IntPtr FmWindow()
         {
-            if (_fmWin != IntPtr.Zero && (DateTime.UtcNow - _fmWinAt).TotalSeconds < 5 && IsWindow(_fmWin)) return _fmWin;
-            _fmWin = IntPtr.Zero; _fmWinAt = DateTime.UtcNow;
-            foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
-                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (_fmWin == IntPtr.Zero && pr.MainWindowHandle != IntPtr.Zero) _fmWin = pr.MainWindowHandle;
-            return _fmWin;
+            return ProcCache.FmWindow();   // proc-cache-v1: one shared memory with the overlay windows, "not found" remembered for 2 s
         }
         // Game overlays (Xbox Game Bar, NVIDIA, Razer, Logitech, FPS counters) take the front window without being an app the
         // user went to: they never count as "another app in front".
