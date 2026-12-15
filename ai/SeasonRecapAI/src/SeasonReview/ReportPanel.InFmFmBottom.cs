@@ -22,7 +22,7 @@ namespace SeasonReview {
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
         private const string KickKey = "\0kick";
-        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
+        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks, _fbKickLooks; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
         {
@@ -31,21 +31,27 @@ namespace SeasonReview {
             string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
             // fb-zero-v1 (PC c28h: FM shows the live pitch + bar at 00:00 for 1–2 s before our KO): a shown 00:00 clock
             // counts as play for the bar; only a blank clock is pre-kick. Looks at 00:00 retry every 0.5 s, uncounted.
-            bool blankClock = mk != null && string.IsNullOrWhiteSpace(cn.Value.Min);
+            bool kickWin = KickWatch.Last != 0 && unchecked((uint)(Environment.TickCount - KickWatch.Last)) < 10000u;
+            bool blankClock = mk != null && string.IsNullOrWhiteSpace(cn.Value.Min) && !kickWin;   // Fable c30 S-1: blank clock right after kick-off = play
             bool zeroClock = mk != null && !blankClock && IsPreKick(cn.Value.Min);
             bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !blankClock
                 && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period)   // R-1: FM's own bar at HT/FT
                 && !IsShootoutOrBreak(cn.Value.Period, cn.Value.Min);   // fb-pk-v1 (jacob 12-15 '승부차기화면 밑에…에펨기본기능'): FM's own shoot-out display keeps its place
             // fb-kick-v1 (PC c29: our match read lands 2–5 s after FM's kick-off event, so the bar stayed up to ~7 s): in the
             // 10 s after FM's own kick-off event with no match card yet, find and hide the bar under a placeholder key.
-            if (mk == null && _fmBottomOn && !_fbBroken && !aside && !_open && KickWatch.Last != 0
-                && unchecked((uint)(Environment.TickCount - KickWatch.Last)) < 10000u)
+            if (mk == null && _fmBottomOn && !_fbBroken && !aside && !_open && kickWin)
             {
                 var en = DateTime.UtcNow;
-                if (_fbMatch != KickKey) { _fbMatch = KickKey; _fbSquad = _fbCom = null; _fbHidden = false; _fbTries = 0; _fbNextFind = en.AddSeconds(0.3); }
-                if (_fbSquad == null && en >= _fbNextFind)
+                if (_fbMatch != KickKey)
                 {
-                    _fbNextFind = en.AddSeconds(0.5);
+                    // Fable c30 FIX-1: keep a live hidden pick (2nd half / ET read gap); only a fresh start resets (S-2: per-match fields too)
+                    if (_fbSquad == null) { _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbZeroLooks = 0; _fbPreMiss = 0; _fbTries = 0; _fbNextFind = en.AddSeconds(0.3); _fbKickLooks = 0; }
+                    _fbMatch = KickKey;
+                }
+                if (_fbSquad == null && en >= _fbNextFind && _fbKickLooks < 8)   // Fable c30 R-1: ≤8 looks in the window
+                {
+                    _fbKickLooks++;
+                    _fbNextFind = en.AddSeconds(_fbKickLooks < 3 ? 0.5 : 1.5);
                     _inFmBudget.Hold();
                     try { FindFmBottom(); } catch (Exception) { _fbSquad = _fbCom = null; }
                     if (_fbSquad != null)
@@ -63,7 +69,6 @@ namespace SeasonReview {
             if (!want && _fmBottomOn && !_fbBroken && !aside && !_open && blankClock)
             {
                 if (_fbHidden) ShowFmBottom("pre-kick");   // Fable S-1: never keep FM's bar hidden while the clock reads pre-kick
-                if (_fbMatch == KickKey && _fbSquad != null) _fbMatch = mk;   // fb-kick-v1: blank clock right after kick-off keeps the pick
                 if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbPreMiss = 0; _fbZeroLooks = 0; _fbSquad = _fbCom = null; _fbHidden = false; _fbNextFind = DateTime.UtcNow.AddSeconds(2); }
                 var pnow = DateTime.UtcNow;
                 _fbWasPre = true;
