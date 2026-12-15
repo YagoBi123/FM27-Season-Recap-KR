@@ -3305,3 +3305,15 @@ ground.value = Figure
 ground.item = Item
 ground.ticketsof = {count} season tickets
 ground.count = {count} games
+
+# rcu-1
+rcu.tab.month = Month
+rcu.tab.half = Half-season
+rcu.tab.season = Season
+rcu.tab.history = History
+rcu.month.wait = Individual stats will start next month.
+rcu.history.empty = No past season reports have been saved for this career yet.
+rcu.history.hint = Choose a season to open its saved report in the browser.
+rcu.settings = Settings
+rcu.settings.close = Close settings
+rcu.settings.update = Settings and update

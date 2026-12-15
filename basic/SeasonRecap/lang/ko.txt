@@ -3293,3 +3293,15 @@ ground.value = 기록
 ground.item = 항목
 ground.ticketsof = 시즌권 {count}명
 ground.count = {count}경기
+
+# rcu-1
+rcu.tab.month = 월간
+rcu.tab.half = 반기
+rcu.tab.season = 시즌
+rcu.tab.history = 지난 기록
+rcu.month.wait = 선수별 숫자는 다음 달부터 쌓여요
+rcu.history.empty = 아직 이 커리어에 저장한 지난 시즌 결산이 없어요.
+rcu.history.hint = 시즌을 선택하면 저장해 둔 결산이 브라우저에서 열려요.
+rcu.settings = 설정
+rcu.settings.close = 설정 닫기
+rcu.settings.update = 설정 및 업데이트

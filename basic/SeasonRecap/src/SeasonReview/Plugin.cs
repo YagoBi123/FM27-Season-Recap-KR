@@ -276,6 +276,13 @@ namespace SeasonReview
                 return;
             }
             try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
+            // The recap-only marker keeps LiveServer off. Reuse its cache path, not its server.
+            if (RecapOnly)
+            {
+                MonthBook.RecapOnly = true;
+                try { MonthBook.File = Path.Combine(Paths.ConfigPath, Guid + ".live-months.json"); }
+                catch (Exception e) { L.LogWarning("Monthly snapshots will be session-only: " + e.Message); }
+            }
             UpdateNotice.Start();
             LiveServer.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
