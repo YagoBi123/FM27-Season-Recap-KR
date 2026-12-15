@@ -2936,14 +2936,7 @@
      scorer card, no goal strip in the info window); the 득점 카드 is a 🧪 실험 switch, off by default */
   // Explicit R8 selection lets the web renderer use the card without an experimental switch.
   // The broadcast panel and its visibility mode still control whether the card can be shown.
-  function ysWornScorer() {
-    try {
-      var parts = localStorage.getItem('yagobi.ovparts') || '';
-      if (/(^|\s)ovfjc-/.test(parts)) return /(^|\s)ovfjc-(bcast|sprint|folio|orbit)(\s|$)/.test(parts);
-      return /^(bcast|sprint|folio|orbit)$/.test(localStorage.getItem('yagobi.ovset'));
-    } catch (e) { return false; }
-  }
-  function fjCardOn(raw) { return fjAll() && (labOn('fjcard') || ysWornScorer()) && (raw || ovAllows('fj')); }
+  function fjCardOn(raw) { return fjAll() && labOn('fjcard') && (raw || ovAllows('fj')); }   // coordinator 12-15: a worn set only restyles pieces already on, never turns the 득점 카드 on
   function gwOnly() { return fjAll() && (!fjCardOn() || ifPc('scorer')); }
   /* fj-calm-v1 (jacob 12-13 13:48 KST '정신없고 안이뻐', 시안 A): with the 방송 패널 on, a goal is ONE small box under FM's score (GOAL → the scorer, 500×128);
      R7 uses the same yagobi.fjlook key. Honour explicit choices even on small screens. */
@@ -5040,10 +5033,7 @@
     return text;
   }
   function hostMessage(text) {
-    if (isOverlay && typeof text === 'string' && text.indexOf('ov:op:') === 0 && +text.slice(6) < 94) {
-      var part = isPP ? 'pp' : isCap ? 'cap' : isGoalW ? 'goal' : isFjW ? 'scorer' : isNoteW ? (document.querySelector('#ovRoot .ys-other') ? 'other' : document.querySelector('#ovRoot .fjc,#ovRoot .fjq') ? 'scorer' : 'top') : '';
-      if (part && document.body.hasAttribute('data-ys-' + part)) text = 'ov:op:94';
-    }
+    /* Fable c22 F-1: no 94 floor for worn sets, the 진하기 slider works on every window */
     ovrNote(text); try { if (window.chrome && window.chrome.webview) { try { text = ovArrangeMsg(text); } catch (a) { } window.chrome.webview.postMessage(ovFitMsg(text)); return true; } } catch (e) { } return false; }
   // win-v2 (jacob 12-07 "진행이랑 경기 중 전환 새로 만들어서 고쳐보자 · 에러 안 나게"): one door to the window pairing in
   // Yagobi.exe (WinDirector). The window tells the page where it stands after every change (yWin), so no module guesses
