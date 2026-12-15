@@ -24165,9 +24165,9 @@
     var hl = L.offsetHeight - (w.parentNode === L ? w.offsetHeight : 0), hr = R.offsetHeight - (w.parentNode === R ? w.offsetHeight : 0), to = hl < hr ? L : R;
     if (w.parentNode !== to) to.appendChild(w);
   }
-  // np-look-v1 (jacob 12-16 02:32 KST): 다음 경기 paper look — opta (default) · paper (신문) · skin (지금 스킨 그대로, 먹빛 etc.)
-  function npLook() { try { var v = localStorage.getItem('yagobi.v6.nplook'); return v === 'paper' || v === 'skin' ? v : 'opta'; } catch (e) { return 'opta'; } }
-  document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-nplook]'); if (!b) return; var v = b.value === 'paper' || b.value === 'skin' ? b.value : 'opta'; try { localStorage.setItem('yagobi.v6.nplook', v); } catch (er) { } document.querySelectorAll('.gxp-pp[data-look]').forEach(function (x) { x.setAttribute('data-look', v); }); });
+  // np-look-v1 (jacob 12-16 02:32/02:35 KST): 다음 경기 paper look — skin (default, 지금 스킨 = 먹빛) · opta · paper (신문)
+  function npLook() { try { var v = localStorage.getItem('yagobi.v6.nplook'); return v === 'paper' || v === 'opta' ? v : 'skin'; } catch (e) { return 'skin'; } }   // jacob 12-16 02:35 KST: 먹빛(지금 스킨) is the default
+  document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-nplook]'); if (!b) return; var v = b.value === 'paper' || b.value === 'opta' ? b.value : 'skin'; try { localStorage.setItem('yagobi.v6.nplook', v); } catch (er) { } document.querySelectorAll('.gxp-pp[data-look]').forEach(function (x) { x.setAttribute('data-look', v); }); });
   function prePaperArticle(d, nx) {
     var P = prePaperData(d, nx), T = P.T, me = P.me, op = P.op, cup = P.cup, club = P.club;
     var rk = function (k, low) { if (!T.length) return null; var L = T.filter(function (r) { return r.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); for (var i = 0; i < L.length; i++) if (L[i] === me) return i + 1; return null; };
