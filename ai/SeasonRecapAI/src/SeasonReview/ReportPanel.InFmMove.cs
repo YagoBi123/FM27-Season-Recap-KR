@@ -62,7 +62,7 @@ namespace SeasonReview {
                 float width = Mathf.Max(1, _owner._pp4?.Width ?? _approxW);
                 float max = Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width);
                 // The expanded player and the full 42px detail need to fit together.
-                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (222f * Pp4Unit())));
+                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit())));
                 return Mathf.Clamp(scale, min, max);
             }
             private int _startCursorX;
