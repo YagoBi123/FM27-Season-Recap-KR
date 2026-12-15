@@ -1,14 +1,22 @@
 {
- "checked_at": "2026-12-15T12:32:42Z",
+ "checked_at": "2026-12-15T14:20:54Z",
  "appid": "4530370",
  "errors": [],
  "name": "Football Manager 27",
- "buildid": "27154886",
- "build_time": "1796817675",
+ "buildid": "27314995",
+ "build_time": "1797343238",
  "branches": {
-  "public": "27154886"
+  "public": "27314995"
  },
  "news": [
+  {
+   "gid": "1851729137133652",
+   "title": "FM27 Update 27.2.1 Changelist",
+   "date": 1797344085,
+   "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851729137133652",
+   "feed": "Community Announcements",
+   "text": "FM27 Update 27.2.1 Changelist  Hey everyone, hope you're doing well,  A minor update for FM27 is now rolling out. As always, please allow time for Update 27.2.1 to propagate and consider logging out and back into your platform profile to ensure the update appears. The same update for FM27 Console is also available now, followed by FM27 Touch later today. Official FM channels will keep you posted on news for all versions of FM27. Below are the confirmed patch notes, all of which will apply to existing saves:  Resolved an error causing some previous matches to display incorrect details and highlights when reloaded  Resolved rare instances of a match outcome being altered when the player selects Instant Result at specific moments during a match Resolved instances of a soft lock on Start Screen when selecting option to load saved games from previous versions  "
+  },
   {
    "gid": "1851729137110145",
    "title": "FM27 27.2.0 Update Out Now",
@@ -80,14 +88,6 @@
    "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849192144183771",
    "feed": "Community Announcements",
    "text": "Whether you’re a veteran FM player or about to begin your first save, nothing beats the feeling of starting a new FM career. Football Manager 27 allows you to create your own footballing story, build a legacy and carve your name into the history books.  To help you hit the ground running, here are some tips for getting started in FM27. "
-  },
-  {
-   "gid": "1849192144179862",
-   "title": "Sports Interactive выпустила новый трейлер Football Manager 27 - игра получила \"Очень положительные\" отзывы в Steam",
-   "date": 1794420855,
-   "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849192144179862",
-   "feed": "PlayGround.ru - официальная группа",
-   "text": "Новый трейлер Football Manager 27 получился коротким, но эмоциональным: он строится вокруг реакции игрока на удачную серию и его попыток руководить командой через крик в монитор. Разработчики отдельно отметили, что некоторые элементы интерфейса были добавлены «для целей трейлера», однако сам игровой процесс на поле показан в реальном времени — это даёт представление о том, как ведут себя футболисты и как выглядят ключевые моменты вроде пенальти. Football Manager 27 доступна на ПК, PS5, Xbox Series X/S, iOS и Android. Игра развивает изменения, заложенные в Football Manager 26: обновлённый интерфейс, доработанный игровой движок и новые уровни управления. Среди нововведений — система «тактической эффективности» в тренировках, динамические кат-сцены перед матчем, улучшенные эффекты присутствия болельщиков, погоды и освещения. Отдельно студия поработала над навигацией: количество меню сокращено, а полноэкранный режим стал более интуитивным и масштабируется под разрешение экрана, не скрывая важную информацию. В отличие от предыдущей части, получившей смешанные отзывы, новая игра принята теплее. На момент публикации средний рейтинг пользователей в Steam — «Очень положительный», 91% отзывов положительные. Перед релизом Sports Interactive также провела бесплатную предварительную версию, которая длилась до 3 ноября и заменила прежнюю бету, доступную в более дорогих изданиях. "
   }
  ],
  "si_hits": [
@@ -96,5 +96,5 @@
    "text": "update"
   }
  ],
- "last_change": "2026-12-09T12:32:43Z"
+ "last_change": "2026-12-15T14:20:54Z"
 }
