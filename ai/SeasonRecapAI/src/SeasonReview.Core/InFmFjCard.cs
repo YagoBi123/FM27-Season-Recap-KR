@@ -49,8 +49,10 @@ namespace SeasonReview
 
     internal sealed class FjGraphs
     {
-        // Arrays include the current goal. Two finished matches suffice. A shot count alone does not.
-        [JsonIgnore] public bool HasHistory => Season?.Length >= 3 || Games?.Count >= 3;
+        // Ratings are independent of xG availability. A short sample uses today's measured chips.
+        [JsonIgnore] public bool HasRatings => Ratings?.Length is >= 3 and <= 5;
+        [JsonIgnore] public bool HasFacts => Shots.HasValue || OnTarget.HasValue || Xg.HasValue || Touches.HasValue;
+        [JsonIgnore] public bool HasHistory => Season?.Length >= 3 || Games?.Count >= 3 || HasRatings;
 
         [JsonPropertyName("partial")] public bool Partial { get; init; }
         // Cumulative goals, aligned by fixture. The comparison is optional.
@@ -58,8 +60,12 @@ namespace SeasonReview
         [JsonPropertyName("leader")] public int[] Leader { get; init; }
         [JsonPropertyName("leaderName")] public string LeaderName { get; init; }
         [JsonPropertyName("games")] public List<FjGame> Games { get; init; }
+        // Real ratings only, oldest to newest within the last five appearances.
+        [JsonPropertyName("ratings")] public double[] Ratings { get; init; }
         // Today's observed totals. The current feed has no individual shot positions.
         [JsonPropertyName("shots")] public int? Shots { get; init; }
+        [JsonPropertyName("onTarget")] public int? OnTarget { get; init; }
+        [JsonPropertyName("touches")] public int? Touches { get; init; }
         [JsonPropertyName("goals")] public int? Goals { get; init; }
         [JsonPropertyName("xg")] public double? Xg { get; init; }
     }

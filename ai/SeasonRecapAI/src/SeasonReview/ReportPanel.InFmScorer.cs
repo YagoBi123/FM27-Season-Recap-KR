@@ -926,7 +926,7 @@ namespace SeasonReview
                 string sender = fj?.Card == null ? fj == null ? "none" : "envelope" : "v" + FjNum(fj.Card.V);
                 int plots = model != null && !folded ? _fjView.PlotCount : 0;
                 string footer = folded ? "folded" : model == null ? "compact" : plots > 0 ? "graphs" : "fact";
-                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots}"));
+                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} ratings={g?.Ratings?.Length ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots}"));
             }
         }
 
@@ -1759,8 +1759,11 @@ namespace SeasonReview
             public readonly (VisualElement Box, Label Top)[] Groups = new (VisualElement, Label)[2];
             public readonly (VisualElement Box, Label Rk, Label Name, Label Team, Label Value, VisualElement Bar)[] Leaders =
                 new (VisualElement, Label, Label, Label, Label, VisualElement)[6];
-            public readonly (VisualElement Box, Label Head, VisualElement Canvas, Label Key, Label Info)[] Plots =
-                new (VisualElement, Label, VisualElement, Label, Label)[3];
+            public readonly (VisualElement Box, Label Title, Label Head, VisualElement Canvas, Label Key, Label Info)[] Plots =
+                new (VisualElement, Label, Label, VisualElement, Label, Label)[4];
+            public VisualElement Today, RatingLegend;
+            public readonly VisualElement[] TodayRows = new VisualElement[2];
+            public readonly (VisualElement Box, Label Cap, Label Value)[] TodayChips = new (VisualElement, Label, Label)[4];
         }
 
         private ScorerFjView _fjView;
@@ -2055,12 +2058,13 @@ namespace SeasonReview
             }
 
             var graphs = v.Graphs = Box(main, 698, 100, FjSub, true); Rule(graphs);
-            for (int i = 0; i < 3; i++)
+            graphs.style.backgroundColor = new StyleColor(FjRgb(palette.Packed(FjSub)));
+            for (int i = 0; i < v.Plots.Length; i++)
             {
                 var plot = Box(graphs, 0, 99); PadX(plot, 9); plot.style.paddingTop = 3 * k;
                 plot.style.borderRightColor = new StyleColor(palette.Ink(FjLine));
                 var header = Box(plot, 0, 19, row: true);
-                Txt(header, i == 0 ? "시즌 골 흐름" : i == 1 ? "경기별 xG · 골" : "오늘 슈팅", 11.5f, FjDim);
+                var title = Txt(header, i == 0 ? "시즌 골 흐름" : i == 3 ? "오늘 슈팅" : "", 11.5f, FjDim);
                 var plotHead = Txt(header, "", 11.5f, FjGold); FjStretch(plotHead); Right(plotHead);
                 var canvas = Box(plot, 0, i == 1 ? 36 : 52, FjSub);
                 yield return ("scorer", "FjPlot");
@@ -2077,12 +2081,29 @@ namespace SeasonReview
                 var legend = Box(plot, 0, 20, row: true);
                 var key = Txt(legend, "", 11.5f, FjDim); FjStretch(key); key.enableRichText = true;
                 var info = Txt(legend, "", 11.5f, FjDim); Right(info);
-                v.Plots[i] = (plot, plotHead, canvas, key, info);
+                v.Plots[i] = (plot, title, plotHead, canvas, key, info);
                 yield return ("scorer", "FjLegend");
+                if (i != 2) continue;
+                v.RatingLegend = legend;
+                v.Today = Box(plot, 0, 72);
+                v.Today.style.justifyContent = Justify.Center;
+                for (int row = 0; row < 2; row++)
+                {
+                    var pair = v.TodayRows[row] = Box(v.Today, 0, 34, row: true);
+                    if (row > 0) pair.style.marginTop = 3 * k;
+                    for (int j = 0; j < 2; j++)
+                    {
+                        var cell = Box(pair, 0, 34); FjStretch(cell); Round(cell, chip * k);
+                        cell.style.backgroundColor = new StyleColor(FjRgb(palette.Packed(FjCell)));
+                        if (j > 0) cell.style.marginLeft = 3 * k;
+                        var caption = Txt(cell, "", 11.5f, FjMuted, h: 16); Centre(caption);
+                        var number = Txt(cell, "", 13, FjText, h: 18); Centre(number);
+                        v.TodayChips[2 * row + j] = (cell, caption, number);
+                    }
+                    yield return ("scorer", "FjToday");
+                }
             }
         }
-
-        private static bool FjHasHistory(FjGraphs g) => g?.HasHistory == true;
 
         private static string FallbackFjStreak(FjData source, int? goals) =>
             goals > 1 && source?.Streak >= 2 && source.Streak <= (source.Car?.G ?? goals)
@@ -2119,7 +2140,7 @@ namespace SeasonReview
             string detail = kind == null ? state : state == null ? kind : kind + " · " + state;
             string title = goals > 0 ? "시즌 " + FjNum(goals.Value) + "호 골" : null;
             FjFact fact = null;
-            if (title != null && !FjHasHistory(graphs))
+            if (title != null && graphs?.HasHistory != true && graphs?.HasFacts != true)
             {
                 int? apps = source?.Sea?.Apps, career = source?.Car?.G;
                 bool hasCareer = career >= goals;
@@ -2272,12 +2293,6 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(competition)) competition = "이번 경기";
             v.WithRank = facts && BindFjCupFacts(v, card, source, competition);
             SetScorerDisplay(v.CupBox, v.WithRank);
-            static float HeaderEm(string text)
-            {
-                float em = 0;
-                foreach (char ch in text) em += ch == ' ' ? .4f : ch < 128 ? .75f : 1.04f;
-                return em;
-            }
             for (int g = 0; g < 2; g++)
             {
                 var group = v.Groups[g];
@@ -2300,7 +2315,7 @@ namespace SeasonReview
                         ? "1위와 " + FjNum(leader - mine.V) + "골 차"
                         : (mine.Rk[0] == '=' ? "공동 " : "") + FjNum(rank) + "위";
                 // Keep the competition title over the optional gap on narrow displays.
-                SetScorerDisplay(group.Top, !cup || (HeaderEm(v.Heading[g].text) + HeaderEm(group.Top.text))
+                SetScorerDisplay(group.Top, !cup || (FjHeaderEm(v.Heading[g].text) + FjHeaderEm(group.Top.text))
                     * Mathf.Max(11.5f * v.K, v.FontFloor) <= 208 * v.K);
                 for (int i = 0; i < limit; i++)
                 {
@@ -2420,40 +2435,83 @@ namespace SeasonReview
             return t;
         }
 
+        private static float FjHeaderEm(string text)
+        {
+            float em = 0;
+            foreach (char ch in text) em += ch == ' ' ? .4f : ch < 128 ? .75f : 1.04f;
+            return em;
+        }
+
+        private static int FjRatingInk(double value) =>
+            value >= 8 ? 0x51CAFF : value >= 7 ? 0x5FE08F : value >= 6 ? 0xF2B134 : 0xFF7575;
+
+        private static void BindFjToday(ScorerFjView v, FjGraphs g)
+        {
+            // Pack only present values, including measured zeroes. No texture for chips.
+            int used = 0;
+            void Add(string label, string value)
+            {
+                if (value == null) return;
+                var chip = v.TodayChips[used++];
+                chip.Cap.text = label; chip.Value.text = value;
+            }
+            Add("슈팅", g.Shots?.ToString(CultureInfo.InvariantCulture));
+            Add("유효", g.OnTarget?.ToString(CultureInfo.InvariantCulture));
+            Add("xG", g.Xg?.ToString("0.00", CultureInfo.InvariantCulture));
+            Add("터치", g.Touches?.ToString(CultureInfo.InvariantCulture));
+            for (int i = 0; i < v.TodayChips.Length; i++) SetScorerDisplay(v.TodayChips[i].Box, i < used);
+            SetScorerDisplay(v.TodayRows[1], used > 2);
+        }
+
         private bool BindFjPlots(FjCard card, bool season)
         {
             var v = _fjView;
             string Mark(int rgb, string mark) => "<color=#" + v.Palette.Hex(rgb) + ">" + mark + "</color>";
             var graphs = card.Graphs;
-            bool enough = FjHasHistory(graphs);
-            bool line = enough && season && graphs.Season?.Length > 0;
-            bool bars = enough && graphs.Games?.Count > 0;
-            bool shots = (line || bars) && graphs.Shots.HasValue;
-            int count = (line ? 1 : 0) + (bars ? 1 : 0) + (shots ? 1 : 0);
-            int placed = 0;
+            bool line = season && graphs?.Season?.Length >= 3;
+            bool bars = graphs?.Games?.Count >= 3;
+            bool ratings = graphs?.HasRatings == true;
+            bool today = ratings || graphs?.HasFacts == true;
+            bool shots = graphs?.Shots > 0;
+            int count = (line ? 1 : 0) + (bars ? 1 : 0) + (today ? 1 : 0) + (shots ? 1 : 0);
+            float inner = 698f / Math.Max(1, count) - 19;
+            float em = Mathf.Max(11.5f * v.K, v.FontFloor);
+            bool Fits(string text) => FjHeaderEm(text) * em <= (inner - 3) * v.K;
+            int placed = 0, visible = 0;
             for (int i = 0; i < v.Plots.Length; i++)
             {
                 var plot = v.Plots[i];
-                bool on = i == 0 ? line : i == 1 ? bars : shots && placed > 0;
+                bool on = i == 0 ? line : i == 1 ? bars : i == 2 ? today : shots;
                 SetScorerDisplay(plot.Box, on);
                 if (!on) continue;
-                // Four equal units only when all plots are present. With any
-                // one missing, the two survivors split the full width evenly.
-                float units = count == 3 && i == 0 ? 2 : 1;
-                float width = 698f * units / (count == 3 ? 4 : count);
-                var texture = BakeFjPlot(i, graphs, Mathf.RoundToInt(width - 19), i == 1 ? 36 : 52);
-                if (texture == null) { SetScorerDisplay(plot.Box, false); continue; }
-                SetPicture(plot.Canvas, texture);
-                FjStretch(plot.Box, units);
-                plot.Box.style.flexBasis = width * v.K; // include padding and rules in the 2:1:1 columns
-                plot.Box.style.borderRightWidth = ++placed == count ? 0f : v.K;
+                if (i != 2 || ratings)
+                {
+                    var texture = BakeFjPlot(i, graphs, Mathf.RoundToInt(inner), i == 1 ? 36 : 52);
+                    if (texture != null) SetPicture(plot.Canvas, texture);
+                    else if (i == 2 && graphs.HasFacts) ratings = false;
+                    else { SetScorerDisplay(plot.Box, false); continue; }
+                }
+                visible |= 1 << i;
+                placed++;
                 if (i == 0)
                 {
                     int games = graphs.Season.Length;
                     plot.Head.text = FjNum(graphs.Season[games - 1]) + "골";
-                    plot.Info.text = (graphs.Partial ? "최근 " : "") + FjNum(games) + "경기";
-                    plot.Key.text = Mark(FjGold, "━") + " " + Safe(card.Who.Last) +
-                        (graphs.Leader?.Length == games ? "   " + Mark(0x5b9bff, "┄") + " " + Safe(LastPersonToken(graphs.LeaderName)) : "");
+                    string note = (graphs.Partial ? "최근 " : "") + FjNum(games) + "경기";
+                    string me = Safe(card.Who.Last), peer = Safe(LastPersonToken(graphs.LeaderName));
+                    bool compare = graphs.Leader?.Length == games;
+                    string legend = "━ " + me + (compare ? "   ┄ " + peer : "");
+                    if (Fits(legend + "  " + note))
+                        plot.Key.text = Mark(FjGold, "━") + " " + me + (compare ? "   " + Mark(0x5b9bff, "┄") + " " + peer : "");
+                    else if (compare)
+                    {
+                        string goals = FjNum(graphs.Leader[games - 1]) + "골";
+                        string leader = Fits("┄ " + peer + " " + goals + "  " + note) ? peer : "선두";
+                        plot.Key.text = Mark(0x5b9bff, "┄") + " " + leader + " " + goals;
+                        if (!Fits("┄ " + leader + " " + goals + "  " + note)) note = "";
+                    }
+                    else plot.Key.text = Mark(FjGold, "━") + " 누적";
+                    plot.Info.text = note;
                 }
                 else if (i == 1)
                 {
@@ -2464,18 +2522,52 @@ namespace SeasonReview
                         var opp = v.Opponent[j]; SetScorerDisplay(opp, show);
                         if (!show) continue;
                         var game = graphs.Games[j];
-                        opp.text = FjRank.ClubCode(game.Opp);
+                        string code = FjRank.ClubCode(game.Opp);
+                        opp.text = !string.IsNullOrEmpty(code) && FjHeaderEm(code) * em * graphs.Games.Count <= inner * v.K
+                            ? code : j == graphs.Games.Count - 1 ? "오늘" : FjNum(j + 1);
                         xg += game.Xg; goals += game.G;
                     }
-                    plot.Head.text = FjXg(xg) + " → " + FjNum(goals) + "골";
+                    string result = xg.ToString("0.00", CultureInfo.InvariantCulture) + " → " + FjNum(goals);
+                    plot.Title.text = result.Length <= 9 || Fits("경기별 xG · 골  " + result) ? "경기별 xG · 골" : "xG · 골";
+                    plot.Head.text = result;
                     plot.Key.text = Mark(0x5974a6, "━") + " xG   " + Mark(FjGold, "●") + " 골";
+                }
+                else if (i == 2)
+                {
+                    SetScorerDisplay(plot.Canvas, ratings);
+                    SetScorerDisplay(v.RatingLegend, ratings);
+                    SetScorerDisplay(v.Today, !ratings);
+                    if (ratings)
+                    {
+                        double last = graphs.Ratings[graphs.Ratings.Length - 1];
+                        plot.Title.text = "최근 " + FjNum(graphs.Ratings.Length) + "경기 평점";
+                        plot.Head.text = last.ToString("0.0", CultureInfo.InvariantCulture);
+                        plot.Head.style.color = new StyleColor(FjRgb(FjRatingInk(last)));
+                        plot.Key.text = "기준 6.0 · 7.0";
+                    }
+                    else
+                    {
+                        plot.Title.text = "오늘 기록";
+                        plot.Head.text = "";
+                        BindFjToday(v, graphs);
+                    }
                 }
                 else
                 {
-                    plot.Head.text = FjNum(graphs.Shots.Value) + "슈팅" + (graphs.Goals.HasValue ? " · " + FjNum(graphs.Goals.Value) + "골" : "");
-                    plot.Key.text = (graphs.Xg.HasValue ? FjXg(graphs.Xg.Value) + "   " : "") +
-                        (graphs.Goals.HasValue ? Mark(FjGold, "●") + " 골   " + Mark(0x9cc2ff, "○") + " 기타" : "슈팅");
+                    plot.Head.text = FjNum(graphs.Shots.Value) + "회" + (graphs.Goals.HasValue ? " · " + FjNum(graphs.Goals.Value) + "골" : "");
+                    plot.Key.text = (graphs.Xg.HasValue ? FjXg(graphs.Xg.Value) + "  " : "") +
+                        (graphs.Goals.HasValue ? Mark(FjGold, "●") + " 골  " + Mark(0x9cc2ff, "○") + " 기타" : "슈팅");
                 }
+            }
+            // Include padding and separators in each equal share, even after a failed texture upload.
+            int remaining = placed;
+            for (int i = 0; i < v.Plots.Length; i++)
+            {
+                if ((visible & (1 << i)) == 0) continue;
+                var box = v.Plots[i].Box;
+                FjStretch(box);
+                box.style.flexBasis = 698f / placed * v.K;
+                box.style.borderRightWidth = --remaining > 0 ? v.K : 0f;
             }
             v.PlotCount = placed;
             SetScorerDisplay(v.Graphs, placed > 0);
@@ -2486,14 +2578,15 @@ namespace SeasonReview
         // R7 option B. Text belongs to UITK so the 720p type floor also applies to
         // legends. Only the unlabelled, opaque chart areas are rasterized here.
         // Called from BindScorerFj on the main thread, never by the fj HTTP reader.
-        private readonly FjPlot[] _fjPlots = new FjPlot[3];
+        private readonly FjPlot[] _fjPlots = new FjPlot[4];
 
         private Texture2D BakeFjPlot(int index, FjGraphs graphs, int width, int height)
         {
             if (graphs == null || width < 16 || height < 16 || width > 2048 || height > 256 ||
                 (index == 0 && !(graphs.Season?.Length > 0)) ||
                 (index == 1 && !(graphs.Games?.Count > 0)) ||
-                (index == 2 && !graphs.Shots.HasValue)) return null;
+                (index == 2 && !graphs.HasRatings) ||
+                (index == 3 && !(graphs.Shots > 0))) return null;
             try
             {
                 var plot = _fjPlots[index];
@@ -2616,7 +2709,8 @@ namespace SeasonReview
                 if (_source == null) return false;
                 if (ReferenceEquals(_source, g)) return true;
                 if (index == 0) return _source.Partial == g.Partial && Equal(_source.Season, g.Season) && Equal(_source.Leader, g.Leader);
-                if (index == 2) return _source.Shots == g.Shots && _source.Goals == g.Goals;
+                if (index == 2) return _source.Ratings.AsSpan().SequenceEqual(g.Ratings);
+                if (index == 3) return _source.Shots == g.Shots && _source.Goals == g.Goals;
                 if (_source.Games.Count != g.Games.Count) return false;
                 for (int i = 0; i < g.Games.Count; i++)
                     if (_source.Games[i].Xg != g.Games[i].Xg || _source.Games[i].G != g.Games[i].G) return false;
@@ -2629,6 +2723,7 @@ namespace SeasonReview
                 Array.Fill(_pixels, Ink(Paper));
                 if (index == 0) Season(g);
                 else if (index == 1) Bars(g);
+                else if (index == 2) Ratings(g.Ratings);
                 else Attempts(g);
                 if (_texture == null)
                 {
@@ -2729,6 +2824,30 @@ namespace SeasonReview
                 }
             }
 
+            private void Ratings(double[] points)
+            {
+                // Same range and order as the web graph. Keep both guides in view even for outliers.
+                double low = 5, high = 8.5, step = (double)W / points.Length;
+                foreach (double value in points)
+                {
+                    low = Math.Min(low, value - .5);
+                    high = Math.Max(high, value + .25);
+                }
+                double Y(double value) => (H - 2) * (value - low) / (high - low);
+                var guide = Ink(_palette.Packed(FjDim));
+                for (int mark = 6; mark <= 7; mark++)
+                {
+                    int offset = (int)Math.Round(Y(mark)) * W;
+                    for (int x = 0; x < W; x += 6) Array.Fill(_pixels, guide, offset + x, Math.Min(3, W - x));
+                }
+                for (int i = 0; i < points.Length; i++)
+                {
+                    double height = Y(points[i]);
+                    Shape(step * (i + .5) - .5, height / 2 - .5, Math.Min(11, step * .33), height / 2, 2,
+                        FjRatingInk(points[i]));
+                }
+            }
+
             // Aggregate attempts only. These dots are grouped by outcome, not by
             // position or minute. Never substitute the player's total xG for a shot.
             private void Attempts(FjGraphs g)
@@ -2819,6 +2938,7 @@ namespace SeasonReview
                     new() { Opp = "WAT", Xg = .05, G = 0 }, new() { Opp = "HUL", Xg = .21, G = 0 },
                     new() { Opp = "QPR", Xg = .17, G = 1 }
                 },
+                Ratings = new[] { 6.4, 7.2, 5.9, 6.9, 8.1 },
                 Shots = 3, Goals = 1, Xg = .17
             }
         };
