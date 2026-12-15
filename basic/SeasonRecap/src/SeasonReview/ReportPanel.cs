@@ -12,8 +12,8 @@ namespace SeasonReview
     /// The season review inside the game: a UI Toolkit panel on our own GameObject, UIDocument
     /// and PanelSettings, drawn from a <see cref="PanelModel"/>. It only reads from the game
     /// (the list of UI documents and panel settings, and the font of one game label) and only
-    /// creates and removes its own objects; no game element is changed and nothing is written
-    /// to disk (every entry point runs with disk writes forbidden).
+    /// creates and removes its own objects. No game element is changed. The guarded panel
+    /// handlers only queue exports. PNG files are written outside the read-only scope.
     ///
     /// The panel is an extra. Its first unexpected error disables it for the rest of the
     /// session, logs once and removes its own objects; the report writer is never involved.
@@ -125,6 +125,7 @@ namespace SeasonReview
                 ParseHotkey();
                 FitPitch();
                 TickArtwork();
+                if (_open && Plugin.RecapOnly && PngTick()) return;
                 TickToast();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
@@ -445,6 +446,7 @@ namespace SeasonReview
         /// <summary>Removes only what we created.</summary>
         private void Teardown()
         {
+            CancelPng();
             ClearArtwork();
             try { if (_object != null) UnityEngine.Object.Destroy(_object); }
             catch (Exception e) { Plugin.L.LogWarning("Panel: could not remove its GameObject: " + e.Message); }
@@ -469,11 +471,12 @@ namespace SeasonReview
             _groupLabels.Clear();
             _subBar = null;
             _handlers.Clear();
+            _pngButtons.Clear();
         }
 
         // ── Safety ─────────────────────────────────────────────────────────
 
-        /// <summary>Every entry point of the panel: read-only on disk, and an error only ever disables the panel.</summary>
+        /// <summary>Guarded handlers run read-only. Their errors only disable the panel.</summary>
         private void Guarded(string what, Action action)
         {
             if (_disabled) return;
@@ -924,6 +927,7 @@ namespace SeasonReview
 
         private void Render(PanelModel model, int initialPage = 0)
         {
+            if (!_pngRebuilding) CancelPng();
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
             Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
@@ -946,6 +950,7 @@ namespace SeasonReview
             _groupLabels.Clear();
             _subBar = null;
             _handlers.Clear();
+            _pngButtons.Clear();
             _hoverHandlers.Clear();
             _tabViews = new ScrollView[model.Tabs.Count];
 
@@ -1947,7 +1952,8 @@ namespace SeasonReview
             Try(() => row.style.alignItems = new StyleEnum<Align>(Align.Center));
             if (Plugin.RecapOnly)
             {
-                row.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+                row.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
                 if (reports.Count == 0) parent.Add(Spaced(Text(strings.Get("rcu.history.empty"), 13f, DimColor), 8f, 10f));
             }
             var label = Text(strings.Get("panel.past"), 12.5f, DimColor, wrap: false);
@@ -1957,7 +1963,7 @@ namespace SeasonReview
             {
                 string file = path;
                 Button button = null;
-                button = MakeButton(name, TabBg, () =>
+                button = MakeButton(Plugin.RecapOnly ? strings.Get("panel.openhtml") : name, TabBg, () =>
                 {
                     bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
                         || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
@@ -1965,7 +1971,16 @@ namespace SeasonReview
                     if (!opened) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 });
                 SmallButton(button);
-                row.Add(button);
+                if (!Plugin.RecapOnly) row.Add(button);
+                else
+                {
+                    // Preserve season names in the PNG while hiding clickable controls.
+                    var entry = BriefRow(38f, true);
+                    entry.style.width = new StyleLength(640f);
+                    entry.Add(BriefLabel(name, 13f, TextColor, true, true));
+                    entry.Add(button);
+                    row.Add(entry);
+                }
             }
             var folderButton = MakeButton(strings.Get("panel.past.folder"), TabBg, () =>
             {
@@ -2075,6 +2090,7 @@ namespace SeasonReview
             button.style.borderTopColor = button.style.borderBottomColor =
                 button.style.borderLeftColor = button.style.borderRightColor = new StyleColor(CardBorder);
             button.add_clicked(handler);
+            if (Plugin.RecapOnly && !string.IsNullOrEmpty(text)) _pngButtons.Add(button);
             return button;
         }
 

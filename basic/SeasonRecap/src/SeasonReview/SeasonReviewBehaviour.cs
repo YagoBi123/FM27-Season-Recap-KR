@@ -102,6 +102,7 @@ namespace SeasonReview
         private bool _panelUserWaiting;   // recap-fast-v1: the player is looking at '불러오는 중' (not a quiet pre-read)
 
         public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
+        internal MonoBehaviour CaptureHost => _owner as MonoBehaviour;
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
         // while a match is on, and whenever a single frame cost more than 25 ms.
