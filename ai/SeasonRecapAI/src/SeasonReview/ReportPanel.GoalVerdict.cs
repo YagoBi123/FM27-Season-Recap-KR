@@ -67,6 +67,8 @@ namespace SeasonReview
             bool own = record && info.Value.OwnGoal;
             string incident = record && !own ? GoalPlayer(info.Value.Scorer) : null;
             string popup = NativeScorerNow(ours, hs, away);
+            bool popupOwn = popup != null && NativeOwnGoalNow(ours, hs, away);
+            if (popupOwn) popup = null;
             string rows = GoalPlayer(delta);
             var next = InFmFjStore.LatestFor(v.Fixture, v.Since);
             if (next != null && (!GoalReaward || next.Review.HasValue) && !ReferenceEquals(next, v.Candidate) &&
@@ -90,7 +92,7 @@ namespace SeasonReview
             GoalSrcLog(v.At, now, "web", web);
             GoalSrcLog(v.At, now, "card-text", card);
             GoalSrcLog(v.At, now, "commentary", com);
-            v.Name.Observe(record, own, incident, popup, rows, web, card, com, SameGoalPlayer);
+            v.Name.Observe(record, own, incident, popup, rows, web, card, com, SameGoalPlayer, popupOwn);
             if (record)
             {
                 v.OfficialMinute = info.Value.Min;
