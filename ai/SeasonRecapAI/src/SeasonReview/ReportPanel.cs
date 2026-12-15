@@ -237,13 +237,22 @@ namespace SeasonReview
                 FitPitch();
                 TickArtwork();
                 TickToast();
-                long kickStart = _hitchLab ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-                bool wasPlaying = _kickPlayed;
-                if (InFmStepAside()) StopKickWindow();
+                long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
+                bool wasPlaying = _kickPlayed, wasAside = _ifAside;
+                if (InFmStepAside() || wasAside)
+                {
+                    // Hide immediately. On close, let FM finish its own layout first.
+                    _inFmBudget.Hold();
+                    StopKickWindow();
+                }
                 else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
                 {
                 TickInFm();   // infm-v1 (lab, default off)
                 TickKickBuild(DateTime.UtcNow);
+                // Only observe scores / advance clocks on entry. Defer the first
+                // sample, bind, texture upload and any cold queue work until later.
+                if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
@@ -265,8 +274,9 @@ namespace SeasonReview
                     TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
                 if (_flowOn) TickInFmFlow();
                 TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
+                if (_asideRestoring) RestoreAsideRoot();
                 }
-                TickInFmRecap();  // infm-recap-v1 (lab, Gemini, default off)
+                if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
                 TickBuildQueue(); // buildspike-v1 (GPT 61)
                 NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 TickAi();
@@ -627,8 +637,9 @@ namespace SeasonReview
             }
             try
             {
+                if (!InFmTimeLeft()) return false;
                 while (_hitchProbe.MoveNext())
-                    if (System.Diagnostics.Stopwatch.GetTimestamp() - start >= System.Diagnostics.Stopwatch.Frequency / 500)
+                    if (!InFmTimeLeft() || System.Diagnostics.Stopwatch.GetTimestamp() - start >= System.Diagnostics.Stopwatch.Frequency / 500)
                         return false;
             }
             catch (Exception)
@@ -673,24 +684,40 @@ namespace SeasonReview
         private PanelSettings _sharedInFmSettings; private float _sharedInFmTk;
         /// <summary>one-panel-v1 fallback: switch word 'ownpanels' (read in SyncInFmSwitches) = one panel per piece as before.</summary>
         internal static bool InFmOwnPanels;
-        private readonly List<GameObject> _asideHidden = new();
+        private readonly List<GameObject> _asideHidden = new(6);
+        private bool _asideRestoring;
         private bool AsideHide(GameObject host)
         {
             if (host == null) return false;
             try
             {
                 if (!_docRoots.TryGetValue(host.Pointer, out var e) || e.Root == null) return false;
-                e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); _asideHidden.Add(host); return true;
+                if (!_asideHidden.Contains(host))
+                {
+                    e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    _asideHidden.Add(host);
+                }
+                return true;
             }
             catch (Exception) { return false; }
         }
-        private void AsideShowAll()
+        // Called by InFmStepAside on close. No relayout on the transition itself.
+        private void AsideShowAll() => _asideRestoring = _asideHidden.Count != 0;
+
+        private void RestoreAsideRoot()
         {
-            foreach (var h in _asideHidden)
+            if (!TryInFmWork(InFmWork.Restore)) return;
+            // The list is tiny. A second dialog can open before restoration finishes.
+            var h = _asideHidden[0];
+            _asideHidden.RemoveAt(0);
+            _asideRestoring = _asideHidden.Count != 0;
+            try
             {
-                try { if (h != null && _docRoots.TryGetValue(h.Pointer, out var e) && e.Root != null) e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex); } catch (Exception) { }
+                if (h != null && _docRoots.TryGetValue(h.Pointer, out var e) && e.Host == h && e.Root != null)
+                    e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
             }
-            _asideHidden.Clear();
+            catch (Exception) { }
+            if (_asideRestoring) return;
             if (_docRoots.Count > 64) { var dead = new List<IntPtr>(); foreach (var kv in _docRoots) { bool gone; try { gone = kv.Value.Host == null; } catch (Exception) { gone = true; }   /* Fable S-1: .panel is always null in IL2CPP; test the host */ if (gone) dead.Add(kv.Key); } foreach (var k in dead) _docRoots.Remove(k); }
         }
         private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
