@@ -4470,7 +4470,7 @@
     }; }, run, failed);
   }
   function openNotiSettings(goSec, findQ) {
-    stPrefs(function (m) { m.openNotiSettings(goSec, findQ); });
+    stPrefs(function (m) { m.openNotiSettings(goSec, findQ); }, paneFail);
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   function themeNow() { try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
@@ -5440,9 +5440,11 @@
       openHelp, openMenuEdit, pkIdx, saveJson, state, yagobiKeys
     }; }, run, failed);
   }
-  function openBackup() { stTools(function (m) { m.openBackup(); }); }
-  function openUninstall() { stTools(function (m) { m.openUninstall(); }); }
-  function openKeysHelp() { stTools(function (m) { m.openKeysHelp(); }); }
+  // Fable c19 FIX-2: a click that can't open its pane says so once
+  function paneFail() { try { toast('⚠', '이 화면을 불러오지 못했어요', '야고비를 다시 켜 보세요'); } catch (e) { } }
+  function openBackup() { stTools(function (m) { m.openBackup(); }, paneFail); }
+  function openUninstall() { stTools(function (m) { m.openUninstall(); }, paneFail); }
+  function openKeysHelp() { stTools(function (m) { m.openKeysHelp(); }, paneFail); }
 
   // "🧰 문제 보고": what to do when something breaks, and the zip with the logs.
   function diagPage() {
