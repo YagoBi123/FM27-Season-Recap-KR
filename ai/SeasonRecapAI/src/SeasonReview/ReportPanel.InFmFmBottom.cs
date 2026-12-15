@@ -49,7 +49,7 @@ namespace SeasonReview {
                 {
                     if (now < _fbNextFind) return;
                     _fbTries++; _fbNextFind = now.AddSeconds(_fbTries < 6 ? 3 : 60);
-                    var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
+                    _inFmBudget.Hold(); var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
                     if (_fbSquad == null) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
                     _fbRecheck = now.AddSeconds(30);                                   // ko-stagger-v1: no recheck walk right after a find
                     if (_fmColNext < now.AddSeconds(1)) _fmColNext = now.AddSeconds(1); // ko-stagger-v1: FM colour read 1 s later, not same frame
@@ -73,7 +73,7 @@ namespace SeasonReview {
                 {
                     _fbRecheck = now.AddSeconds(30);   // Fable R-1: every 30 s (a walk can visit up to 8,000 nodes)
                     var oldSq = _fbSquad; var oldCom = _fbCom;
-                    var rsw = System.Diagnostics.Stopwatch.StartNew(); bool got = FindFmBottomFresh(oldSq, out var nSq, out var nCom, out float nPx); rsw.Stop();
+                    _inFmBudget.Hold(); var rsw = System.Diagnostics.Stopwatch.StartNew(); bool got = FindFmBottomFresh(oldSq, out var nSq, out var nCom, out float nPx); rsw.Stop();
                     if (!_fbRecheckLogged) { _fbRecheckLogged = true; Plugin.L.LogInfo("[fmbottom] recheck walk " + rsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms."); }
                     if (got && nSq != oldSq)
                     {

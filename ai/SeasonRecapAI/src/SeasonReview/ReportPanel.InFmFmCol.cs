@@ -66,6 +66,7 @@ namespace SeasonReview {
             if (squad == null) return;
             var now = DateTime.UtcNow; if (now < _fmColNext) return; _fmColNext = now.AddSeconds(_fmColCond == 0 && _fmRtS.Count > 0 && _fmColRuns > 3 ? 300 : 60); _fmColRuns++;
             if (matchKey != _fmColMatch) { _fmColMatch = matchKey; _fmColLogs = 0; }
+            _inFmBudget.Hold();   // ko-stagger-v1 Fable S-1
             var sw = Stopwatch.StartNew(); int visited = 0, nc = 0, nr = 0;
             try
             {
