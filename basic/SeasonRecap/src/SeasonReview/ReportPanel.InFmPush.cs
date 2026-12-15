@@ -1473,7 +1473,7 @@ namespace SeasonReview
         }
 
         private bool IsCapUrgentRestyleOn() =>
-            InFmExtraOn("capurgent") && (!InFmCfg.HasJson || InFmCfg.GetBool("cap", "capurgent", true));
+            InFmExtraOn("capurgent") && InFmCfg.HasJson && InFmCfg.GetStr("cap", "urgent", "off") == "on";   // urgent-off-v1 (jacob 12-16 '비서 긴급도 디폴트는 꺼놓자'): the urgent look (red tag, slide, sticky) only when 설정 says 켜기; the lines still show as normal 비서 captions
 
         private static bool ReadCapUrgentFlag(JsonElement item)
         {
