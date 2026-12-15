@@ -3640,7 +3640,7 @@
   function dqEmit(j) { var now = Date.now(); if (!j.who || (j.who.mutedTill && j.who.mutedTill > now)) return;
     var t = yTier(j.don), q = t >= 4 ? 3 : t >= 3 ? 2 : 1, txt = fill(j.tpl, j.x), msg = { who: j.who, dq: q, html: txt, yt: t, am: Math.max(1000, Math.round(j.don * ECON_K * DQ_K / 1000) * 1000) };   /* dq-num-v1 (jacob 12-12 "채팅에 숫자나오게"): the coins this fan sent, already counted inside the match bonus */
     msg.am = C.settled ? 0 : Math.min(msg.am, dqRoom(), dqOne()); if (msg.am < 1000) msg.am = 0; else msg.am = Math.round(msg.am / 1000) * 1000;   /* Fable r2 D1/D2: after settlement or once half the pay is shown → no number, no big/legend block, plain thanks; one gift ≤ a third of that half */
-    var np = noPay() && !j.demo, am0 = msg.am; if (np) msg.am = 0;   // don-replay-v1: no coins, no records on a replay
+    var np = noPay() && !j.demo, am0 = np ? Math.max(1000, Math.round(j.don * ECON_K * DQ_K / 1000) * 1000) : msg.am; if (np) msg.am = 0;   // coin-replay-pop-v2 (PC m4: 'chat zero' = settled/room 0 on a replay): the pop shows the gift's own size   // don-replay-v1: no coins, no records on a replay
     if (!msg.am) { if (q === 3) q = 2; if (t > 3) t = 3; msg.dq = q; msg.yt = t; }   /* Fable: no number once the bonus is paid · the chat's coins stay within half a match's pay */
     if (!j.demo) coinDonation(j.who.nick,np ? am0 : msg.am,txt,np);   // coin-replay-pop-v1 (jacob 12-15 '코인쏘는거 안나오는듯'): the in-FM pop shows on a replay too (display only, no coins)
     C.dqSum = (C.dqSum || 0) + msg.am; C.dqC = (C.dqC || 0) + 1;

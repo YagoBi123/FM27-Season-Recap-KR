@@ -89,7 +89,8 @@
     var nextScope = owner + '@' + id;
     var ft = m && (m.done || /^(ft|fulltime|afterextratime|afterpenalties)$/i.test(m.period || ''));
     var live = m && m.live && !ft;
-    if (!m || !m.date || !m.home || !m.away || !d.club || d.archive || /^true$/i.test(String(m.replay)) ||
+    var rep = /^true$/i.test(String(m && m.replay));   // coin-replay-pop-v2: a replay feeds the pop (display only; the fan chat sends only show-only donations then), never the wallet
+    if (!m || !m.date || !m.home || !m.away || !d.club || d.archive ||
         (cn(d.club) !== cn(m.home) && cn(d.club) !== cn(m.away)) ||
         (!live && !(ft && wasLive && nextScope === scope && t - lastLive <= 45000))) {
       gate = !m ? 'nomatch' : !d.club || (cn(d.club) !== cn(m.home) && cn(d.club) !== cn(m.away)) ? 'club' : d.archive ? 'archive' : /^true$/i.test(String(m.replay)) ? 'replay' : 'notlive';
@@ -101,14 +102,14 @@
       localStorage.setItem(leaseKey, JSON.stringify({scope:scope, mid:mid, until:t+5500})); leaseAt = t;
     }
     var delay = spoil(), waiting = !ft && (delay === Infinity || (Y.spoilSc && Y.spoilSc(m,true).wait));
-    gate = 'ok';
+    gate = rep ? 'ok-rep' : 'ok';
     var out = { dbg:dbg(), mid:mid, scope:scope, opt:{chip:+!words.includes('-coinchip'),cards:+!words.includes('-coincards'),flash:+!words.includes('-coinflash')}, ev:[] };
     if (Y.shop && Y.shop.eq) {
       var skin = Y.shop.eq('alert'), stored = Y.ybx_ && Y.ybx_.shop && Y.ybx_.shop();
       if (stored && stored.eq && stored.eq.alert !== skin) skin = '';
       out.skin = skin && skin !== 'base' && (!Y.shop.owns || Y.shop.owns('alert:' + skin)) ? clean(skin,40) : '';
     }
-    if (Y.shop && Y.shop.wallet) {
+    if (!rep && Y.shop && Y.shop.wallet) {
       var w = Y.shop.wallet(), last = pendingWallet.length ? pendingWallet[pendingWallet.length-1].w : baseline;
       if (Number.isSafeInteger(w) && w >= 0 && w !== last) {
         pendingWallet.push({w:w, ready:t+delay});

@@ -484,7 +484,7 @@ namespace SeasonReview
             bool wallet = coinJson ? InFmCfg.GetBool("coin", "chip", false)
                 : _infmNamed.Contains("coinchip") && InFmExtraOn("coinchip");
             InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, wallet, CoinOption("cards"), CoinOption("flash"),
-                cm == null ? null : string.Equals(cm.replay, "True", StringComparison.OrdinalIgnoreCase) ? "" : cm.date + "|" + cm.home + "|" + cm.away);
+                cm == null ? null : cm.date + "|" + cm.home + "|" + cm.away);   // coin-replay-pop-v2: a replay keeps its fixture; the page sends only show-only donations and no wallet then
             Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;
             var goalOnly = _igOn && !_igBroken && (!_scorerOn || _scorerBroken) ? LiveMatch.MatchNow : null;
             InFmFjStore.SetGoalFixture(goalOnly == null || string.Equals(goalOnly.replay, "True", StringComparison.OrdinalIgnoreCase)
