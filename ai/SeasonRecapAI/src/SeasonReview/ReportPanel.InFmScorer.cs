@@ -506,9 +506,9 @@ namespace SeasonReview
 
             string incident = current ? NativeScorerName(info.Value.Scorer) : null;
             GoalSrcLog(now, "incident", incident); GoalSrcLog(now, "rows", NativeScorerName(delta)); GoalSrcLog(now, "web", _scorerWaitFj?.Who?.Trim());
-            GoalSrcLog(now, "card-text", ScorerFromCard(c.Scorers, _scorerCounts)); GoalSrcLog(now, "commentary", ComScorerNear(_scorerGoalAt));
+            GoalSrcLog(now, "card-text", ScorerFromCard(c.Scorers, _scorerCounts)); GoalSrcLog(now, "commentary", ComScorerOurs());
             string who = incident ?? NativeScorerName(delta) ?? _scorerWaitWho ?? _scorerWaitFj?.Who?.Trim() ??
-                ScorerFromCard(c.Scorers, _scorerCounts) ?? NativeScorerName(ComScorerNear(_scorerGoalAt));   // com-name-v1: FM commentary as the last source
+                ScorerFromCard(c.Scorers, _scorerCounts) ?? ComScorerOurs();   // com-name-v1: FM commentary as the last source
             if (ScorerNamed(who))
             {
                 if (_scorerWaitWho == null || !SameScorer(_scorerWaitWho, who)) _scorerNameAt = now;
@@ -559,10 +559,33 @@ namespace SeasonReview
             try { Plugin.L.LogInfo(string.Format(System.Globalization.CultureInfo.InvariantCulture, "[goal-src] {0} '{1}' after {2:0.0} s · replay {3}", src, name.Trim(), (now - _scorerGoalAt).TotalSeconds, LiveMatch.MatchNow?.replay)); } catch (Exception) { }
         }
 
+        // Fable c33 FIX: a commentary name counts only when it is exactly one of OUR players in the match rows (surname or full name).
+        private readonly LiveMatch.PlayerSnap[] _comMenBuf = new LiveMatch.PlayerSnap[24];
+        private string ComScorerOurs()
+        {
+            string raw = ComScorerNear(_scorerGoalAt); if (string.IsNullOrWhiteSpace(raw)) return null;
+            raw = raw.Trim().TrimEnd('.');
+            int n = LiveMatch.CopyOurMen(_comMenBuf); string hit = null; int hits = 0;
+            for (int i = 0; i < n && i < _comMenBuf.Length; i++)
+            {
+                string nm = _comMenBuf[i].Name?.Trim(); if (string.IsNullOrEmpty(nm)) continue;
+                int sp = nm.LastIndexOf(' '); string last = sp >= 0 ? nm.Substring(sp + 1) : nm;
+                if (string.Equals(nm, raw, StringComparison.OrdinalIgnoreCase) || string.Equals(last, raw, StringComparison.OrdinalIgnoreCase)) { hit = nm; hits++; }
+            }
+            return hits == 1 ? hit : null;
+        }
+
         private void SkipScorer()
         {
             _scorerPendingGoal = false;
             Plugin.L.LogInfo($"[goal-diag card] goal {_scorerWaitMinRaw} · skipped after 20 s ({(_scorerWaitWho == null ? "no name" : "photo pending")})");
+            try   // Fable c33 root-cause diag: did the rows / incidents / replay flag move at all?
+            {
+                int n = LiveMatch.CopyOurMen(_comMenBuf), g = 0; for (int i = 0; i < n && i < _comMenBuf.Length; i++) g += _comMenBuf[i].Goals;
+                var hg = LiveMatch.LastGoalNow(true); var ag = LiveMatch.LastGoalNow(false); var mm = LiveMatch.MatchNow;
+                Plugin.L.LogInfo($"[goal-diag card] why: our rows goals now {g} (rows {n}, last men count {_scorerLastMenCount}) · incidents h {(hg?.Count.ToString() ?? "-")} a {(ag?.Count.ToString() ?? "-")} · score {_scorerHs}-{_scorerAs} · replay '{mm?.replay}' (match read) · flags {LiveHub.Flags}");
+            }
+            catch (Exception) { }
         }
 
         private string ScorerFaceKey(FjData fj, string who)
