@@ -64,7 +64,7 @@ namespace SeasonReview
             }
             Check(seen.Count == 1056 && PiProbe.Take(day.AddHours(9)) == null, "four reads / one day");
             var lines = File.ReadAllLines(report);
-            Check(lines.Count(x => x.StartsWith("# read=") && x.Contains(" ms=")) == 4, "time");
+            Check(lines.Count(x => x.StartsWith("# read=") && x.Contains(" wallMs=")) == 4, "time");
             var rows = lines.Where(x => x.StartsWith("10\t")).Select(x => x.Split('\t')).ToArray();
             Check(rows.Length == 96 && rows.All(x => x.Length == 7 && x[3] == (x[1] == "ip" ? "공격수" : "수비수")
                 && x[5] == "raw line value" && x[6].Length == 120), "role and raw data");
