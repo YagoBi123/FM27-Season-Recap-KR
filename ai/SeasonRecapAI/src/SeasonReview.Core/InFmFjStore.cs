@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -36,6 +37,15 @@ namespace SeasonReview
         // The v1/v2 card is optional. Keep the original JSON only for the three retained goals.
         [JsonIgnore] public FjCard Card { get; private set; }
         [JsonIgnore] internal string RawCard { get; private set; }
+
+        // A late goals board and late graph history can arrive independently. Keep published
+        // objects immutable and RawCard as received, for diagnostics of the underlying frame.
+        internal FjData WithRank(FjCard source)
+        {
+            var copy = (FjData)MemberwiseClone();
+            copy.Card = Card with { Rank = source.Rank, Score = string.IsNullOrWhiteSpace(Card.Score.Comp) ? source.Score : Card.Score };
+            return copy;
+        }
 
         private void ReadCard(JsonElement root, JsonSerializerOptions json)
         {
@@ -80,15 +90,57 @@ namespace SeasonReview
                 c.Foot?.Today?.TrueForAll(Runs) == false) return false;
             if (c.V == 2)
             {
-                if (c.H != 216 + (c.Ast == null ? 0 : 32) + (c.Graphs == null ? 0 : 100) ||
+                bool fact = c.Polish?.Fact != null;
+                if ((fact && c.Graphs != null) || !ValidPolish(c.Polish) ||
+                    c.H != 216 + (c.Ast == null ? 0 : 32) + (fact ? 56 : c.Graphs == null ? 0 : 100) ||
                     c.Form?.Length > 5 || (c.Form != null && Array.Exists(c.Form, g => g < 0)) ||
                     !ValidGraphs(c.Graphs)) return false;
-                return c.Rank == null || (c.Rank.N == 4 && Rows(c.Rank.G, 4) && Rows(c.Rank.A, 2));
+                return c.Rank == null || (c.Rank.N == 4 && Rows(c.Rank.G, 4) && Rows(c.Rank.A, 2) &&
+                    ValidCup(c.Rank));
             }
-            if (c.Form != null || c.Graphs != null ||
+            if (c.Form != null || c.Graphs != null || c.Polish != null ||
                 c.H != 210 + (c.Ast == null ? 0 : 44) + (c.Foot == null ? 0 : 40)) return false;
             return c.Rank == null || (c.Rank.N is 3 or 5 &&
                 Rows(c.Rank.G, c.Rank.N) && Rows(c.Rank.A, c.Rank.N));
+        }
+
+        private static bool ValidCup(FjRank rank)
+        {
+            static bool Plain(string text, int max)
+            {
+                if (string.IsNullOrWhiteSpace(text) || text.Length > max) return false;
+                foreach (char ch in text) if (char.IsControl(ch) || ch is '<' or '>') return false;
+                return true;
+            }
+            if (rank.Competition != null && !Plain(rank.Competition, 128)) return false;
+            return rank.Facts == null || (rank.Cup && rank.Facts.Count <= 3 &&
+                rank.Facts.TrueForAll(f => f != null && Plain(f.Label, 30) && Plain(f.Value, 30)));
+        }
+
+        // The web producer selects the layout. Only accept plain single-line text and
+        // optional metric strings, without manufacturing zeroes for unknown values.
+        private static bool ValidPolish(FjPolish p)
+        {
+            if (p == null) return true; // Existing R7 messages do not carry this block.
+            static bool Text(string s)
+            {
+                if (s == null) return true;
+                if (s.Length > 320) return false;
+                foreach (char ch in s) if (char.IsControl(ch) || ch is '<' or '>') return false;
+                return true;
+            }
+            static bool Count(string s, int max) => string.IsNullOrEmpty(s) ||
+                (s.Length <= 10 && Text(s) &&
+                 int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= max);
+            if (!Text(p.Title) || !Text(p.Detail) || !Text(p.FormLead) ||
+                !Text(p.FormGold) || !Text(p.FormTail)) return false;
+            var f = p.Fact;
+            if (f == null) return true;
+            return !string.IsNullOrWhiteSpace(f.Title) && Text(f.Title) && Text(f.Sub) && Text(f.Label) &&
+                Count(f.Value, int.MaxValue) && Count(f.Shots, 200) &&
+                (string.IsNullOrEmpty(f.Xg) || (f.Xg.Length <= 10 && Text(f.Xg) &&
+                 decimal.TryParse(f.Xg, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture,
+                    out var xg) && xg is >= 0 and <= 200));
         }
 
         // Keep malformed lengths and values out of the main-thread rasterizer.
@@ -233,6 +285,47 @@ namespace SeasonReview
             while (Recent.Count > 0 && now - Recent[0].At >= Life) Recent.RemoveAt(0);
         }
 
+        private static FjData EnrichGoal(FjData old, FjData next)
+        {
+            var a = old.Card; var b = next.Card;
+            bool richer = Enrich(a, b);
+            if (a?.V != 2 || b?.V != 2) return richer ? next : old;
+            var prev = a.Rank; var incoming = b.Rank;
+            if (prev?.IsCup(a.Score.Comp) != true && incoming?.IsCup(b.Score.Comp) != true)
+                return richer ? next : old;
+            // Never replace a scoped result with a different competition, even when the
+            // second packet has more graphs. Missing rank on a full card means disabled.
+            string key = FjRank.CompetitionKey(a.Score.Comp);
+            if (key.Length > 0 && key != FjRank.CompetitionKey(b.Score.Comp)) return old;
+            if (prev == null || incoming == null) return richer ? next : old;
+            static int Quality(FjRank rank, string comp) => rank.HasCupBoard(comp) ? 10 :
+                rank.MatchesCompetition(comp) ? rank.Facts?.Count ?? 0 : 0;
+            int quality = Quality(incoming, b.Score.Comp) - Quality(prev, a.Score.Comp);
+            if (richer) return quality < 0 ? next.WithRank(a) : next;
+            if (quality <= 0) return old;
+            return old.WithRank(b);
+        }
+
+        // A valid first card can be only a placeholder while the performance history loads.
+        // Promote richer data for that goal without accepting an older reply that removes graphs.
+        private static bool Enrich(FjCard old, FjCard next)
+        {
+            if (next == null) return false;
+            if (old == null || next.V != old.V) return old == null || next.V > old.V;
+            var a = old.Graphs;
+            var b = next.Graphs;
+            if (a?.HasHistory != true)
+                return b?.HasHistory == true || (old.Polish?.Fact == null && next.Polish?.Fact != null);
+            if (b?.HasHistory != true) return false;
+            int ds = (b.Season?.Length ?? 0) - (a.Season?.Length ?? 0);
+            int dg = (b.Games?.Count ?? 0) - (a.Games?.Count ?? 0);
+            if (ds < 0 || dg < 0 || (!a.Partial && b.Partial && a.Season != null)) return false;
+            if (ds > 0 || dg > 0 || (a.Partial && !b.Partial)) return true;
+            // Equal-length updates must not oscillate between incompatible subsets.
+            if ((a.Leader != null && b.Leader == null) || (a.Shots != null && b.Shots == null)) return false;
+            return (a.Leader == null && b.Leader != null) || (a.Shots == null && b.Shots != null);
+        }
+
         // Return true even for an invalid fj envelope so it never replaces an unrelated notification.
         internal static bool Consume(string body)
         {
@@ -267,7 +360,7 @@ namespace SeasonReview
                         (a.Hs != b.Hs || a.As != b.As || a.Side != b.Side)) continue;
                     // Slow web module: enrich the same slot atomically. Preserve its original
                     // timestamp/order so it cannot be borrowed by a newer goal or replayed.
-                    if (e.Data.Card == null && d.Card != null) Recent[i] = (e.At, d);
+                    Recent[i] = (e.At, EnrichGoal(e.Data, d));
                     return true;
                 }
                 if (Recent.Count == 3) Recent.RemoveAt(0);

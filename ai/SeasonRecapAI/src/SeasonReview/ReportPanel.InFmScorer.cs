@@ -230,11 +230,11 @@ namespace SeasonReview
 
         // The transient goal card owns only its document. Keep the top band clear
         // in reference coordinates without reading or attaching to any FM widget.
-        private const float ScorerTopInset = 72f;
+        private const float ScorerTopInset = 68f;   // snug-v1 (jacob 12-15 "스코어보드 밑까지 붙고"): 4 px under FM's scoreboard
         private float ScorerSafeTop() => Mathf.Max(PpPx(ScorerTopInset), ScorerTopInset / PpPanelScale());
         private void ComputeScorerDefaultPos(out float wantX, out float wantY)
         {
-            wantX = _scorerPlace == "tc" ? 0f : PpPx(ScorerSideX);
+            wantX = _scorerPlace == "tc" ? 0f : ScorerSideX / PpPanelScale();
             wantY = _scorerPlace == "bl" ? PpPx(144f) : ScorerSafeTop();
         }
 
@@ -778,8 +778,10 @@ namespace SeasonReview
         // enrichment only for the same released goal, without restarting its timer.
         private void RefreshScorerModel(DateTime now, bool mineHome, int ours)
         {
-            if (!_scorerShowing || _scorerPreviewMode || _scorerWaitFj?.Card != null || _scorerFjMatch == null) return;
+            // A valid early card can be followed by history for the same released goal.
+            if (!_scorerShowing || _scorerPreviewMode || _scorerFjMatch == null) return;
             var next = InFmFjStore.LatestFor(_scorerFjMatch, _scorerFeedAfter);
+            if (ReferenceEquals(_scorerWaitFj, next)) return;
             var card = next?.Card;
             if (card?.Score == null || card.Score.Hs != _scorerHs || card.Score.As != _scorerAs ||
                 card.Score.Side != (mineHome ? "h" : "a") || (next.GoalNo.HasValue && next.GoalNo != ours) ||
@@ -788,13 +790,13 @@ namespace SeasonReview
             _scorerWaitFj = next;
             _scorerActiveFaceKey = ScorerFaceKey(next, _scorerActiveName);
             _fjView.Full = true;
-            BindScorerFj(card);
+            BindScorerFj(card, next);
             RefreshActiveScorerFace(now);
             SetScorerFold(((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.Folded);
         }
 
-        // With no web model, the published league tables and released player
-        // snapshot can still populate the R7 frame. No league row is projected.
+        // With no web model use only the competition confirmed for this fixture.
+        // An unscoped table is never a substitute for a cup scoring list.
         private FjCard NativeScorerFj(string who, string assister, string minute, FjData fj,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
         {
@@ -812,32 +814,46 @@ namespace SeasonReview
             int? assists = fj?.AstLine?.Tdy;
             if (assists <= 0 || assists > ours) assists = null;
             int? totalAst = ast == null ? null : LiveHub.SeasonByName(ast)?.Assists + assists;
-            var rank = LiveHub.ScorerRanks(name, ast, goals, totalAst);
-            if (rank == null) return null; // keep the compact fallback and legacy extra fields
+            int? appearances = fj?.Sea?.Apps;
             var tiles = new List<FjTile>(3);
             if (goals > 0) tiles.Add(new FjTile { Label = "이번 시즌 전체", Value = FjNum(goals.Value), Unit = "호골", Hl = true,
-                Sub = today.HasValue ? "오늘 " + FjNum(today.Value) + "골" : "" });
+                Sub = appearances > 0 ? FjNum(appearances.Value) + "경기 출전" :
+                    today.HasValue ? "오늘 " + FjNum(today.Value) + "골" : "" });
             else if (today.HasValue) tiles.Add(new FjTile { Label = "이 경기", Value = FjNum(today.Value), Unit = "골", Hl = true });
             var t = fj?.Tdy;
             if (t?.Xg is double xg && double.IsFinite(xg) && xg >= 0)
                 tiles.Add(new FjTile { Label = "오늘 기대득점", Value = xg.ToString("0.00", CultureInfo.InvariantCulture), Unit = "xG",
-                    Sub = t.Sh >= 0 ? "슈팅 " + FjNum(t.Sh.Value) : "" });
+                    Sub = t.Sh is >= 1 and <= 200 && !(t.Sh < today) ? "슈팅 " + FjNum(t.Sh.Value) : "" });
             if (tiles.Count == 0) return null;
+            // Load the competition once, only if this goal can use the full card.
+            var rank = LiveHub.ScorerRanks(name, ast, goals, totalAst, c.Home, c.Away, today, ours);
             string last = LastPersonToken(name);
             var tags = new List<FjTag>();
-            string situation = _scorerGoalPrevOur == 0 && _scorerGoalPrevOpp == 0 ? "선제골"
-                : ours == _scorerGoalPrevOpp ? "동점골" : _scorerGoalPrevOur == _scorerGoalPrevOpp ? "역전골" : "";
+            bool singleGoal = ours == _scorerGoalPrevOur + 1 && _scorerGoalPrevOpp == Whole(c.MineHome ? c.As : c.Hs);
+            string situation = !singleGoal ? "" : _scorerGoalPrevOur == 0 && _scorerGoalPrevOpp == 0 ? "선제골"
+                : ours == _scorerGoalPrevOpp ? "동점골" : _scorerGoalPrevOur == _scorerGoalPrevOpp ? "앞서가는 골" : "";
             if (situation.Length > 0) tags.Add(new FjTag { T = situation });
-            if (goals > 0) tags.Add(new FjTag { T = goals == 1 ? "시즌 첫 골" : "시즌 " + FjNum(goals.Value) + "호골", B = true });
-            var graphs = t?.Sh is >= 0 and <= 200 && !(t.Sh < today)
-                ? new FjGraphs { Shots = t.Sh, Goals = today, Xg = t.Xg >= 0 && t.Xg <= 200 ? t.Xg : null } : null;
+            if (goals == 1) tags.Add(new FjTag { T = "시즌 첫 골", B = true });
+            else if (FallbackFjStreak(fj, goals) is string streak) tags.Add(new FjTag { T = streak, B = true });
+
+            // In the outer envelope Form stops before today. In the v2 card it includes today.
+            int[] form = today > 0 ? new[] { today.Value } : null;
+            if (fj?.Form?.Length > 0 && today.HasValue)
+            {
+                int count = Math.Min(4, fj.Form.Length);
+                form = new int[count + 1];
+                Array.Copy(fj.Form, fj.Form.Length - count, form, 0, count);
+                form[count] = today.Value;
+            }
+            var polish = FallbackFjPolish(goals, form, situation, minute, null, fj, _scorerGoalPen);
             var line = new List<FjSeg>();
             if (totalAst > 0) line.Add(new FjSeg { T = "시즌 " + FjNum(totalAst.Value) + "도움" });
             return new FjCard {
-                V = 2, H = 216 + (ast == null ? 0 : 32) + (graphs == null ? 0 : 100),
+                V = 2, H = 216 + (ast == null ? 0 : 32) + (polish.Fact == null ? 0 : 56),
                 Who = new FjWho { First = name.Substring(0, name.Length - last.Length).TrimEnd(), Last = last.ToUpperInvariant(), FaceKey = name },
-                Score = new FjScore { Home = c.Home, Away = c.Away, Hs = Whole(c.Hs), As = Whole(c.As), Min = minute, Side = c.MineHome ? "h" : "a" },
-                Tiles = tiles, Tags = tags, Rank = rank, Graphs = graphs,
+                Score = new FjScore { Home = c.Home, Away = c.Away, Hs = Whole(c.Hs), As = Whole(c.As), Min = minute,
+                    Side = c.MineHome ? "h" : "a", Comp = rank?.Competition },
+                Tiles = tiles, Tags = tags, Rank = rank, Wm = goals, Form = form, Polish = polish,
                 Ast = ast == null ? null : new FjAst { Name = ast, Today = assists > 0 ? "오늘 " + FjNum(assists.Value) + "도움" : "", Line = line }
             };
         }
@@ -853,7 +869,7 @@ namespace SeasonReview
             _scorerActiveFaceKey = sample ? model.Who.FaceKey : ScorerFaceKey(fj, scorerRaw);
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false;
             _scorerCard.style.opacity = new StyleFloat(0f);
-            if (model != null) BindScorerFj(model);
+            if (model != null) BindScorerFj(model, fj);
             else
             {
                 var look = ResolveScorerWebLook();
@@ -865,13 +881,21 @@ namespace SeasonReview
                 PopulateScorerStats(scorerRaw, astRaw, minRaw, minNum, c, fj);
             }
             RefreshActiveScorerFace(now);
-            SetScorerFold(((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.Folded);
+            bool folded = ((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.Folded;
+            SetScorerFold(folded);
             _scorerCard.style.display = DisplayStyle.Flex;
             _scorerShowing = true;
             _scorerShownAt = now; _scorerLastOpacity = -1f;
             _scorerHold = (model == null ? ScorerTotal : ScorerFjTotal) + Math.Clamp((now - _scorerGoalAt).TotalSeconds, 0d, 3d);
             if (!_scorerPreviewMode)
-                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s"));
+            {
+                // Distinguish an empty sender payload from a renderer fallback in the existing goal log.
+                var g = fj?.Card?.Graphs;
+                string sender = fj?.Card == null ? fj == null ? "none" : "envelope" : "v" + FjNum(fj.Card.V);
+                int plots = model != null && !folded ? _fjView.PlotCount : 0;
+                string footer = folded ? "folded" : model == null ? "compact" : plots > 0 ? "graphs" : "fact";
+                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots}"));
+            }
         }
 
         private void ApplyScorerInitialRingColor(InFmLook look, Color edge)
@@ -1002,25 +1026,28 @@ namespace SeasonReview
 
             // 3. Three fixed-width stat tiles: (시즌 골 / 리그 득점 순위 / 통산); missing tiles hide without stretching siblings.
             bool allowSeason = !InFmCfg.HasJson || InFmCfg.GetBool("scorer", "season", true);
+            // Legacy envelopes cannot scope a race to a cup. Never reuse that league
+            // context in the compact fallback if the fixture is a cup or is unknown.
+            bool leagueMatch = fj != null && (_scorerPreviewMode || LiveHub.ScorerLeagueMatch(c.Home, c.Away));
             if (fj != null)
             {
                 int? seaG = fj.Sea?.G ?? (localSeaG >= 0 ? localSeaG : (int?)null);
                 if (allowSeason && seaG.HasValue)
                 {
                     string seaSub = fj.Sea?.Apps is int ap && ap > 0 ? ScoreText(ap) + "경기"
-                        : (fj.Lg?.N is int lgn && fj.Sea?.G != null && fj.Sea.G != lgn ? "리그 " + ScoreText(lgn) + "골"
+                        : (leagueMatch && fj.Lg?.N is int lgn && fj.Sea?.G != null && fj.Sea.G != lgn ? "리그 " + ScoreText(lgn) + "골"
                         : (preApps >= 0 ? ScoreText(preApps + 1) + "경기" : "이번 시즌"));
                     SetScorerTile(0, "시즌 골", ScoreText(seaG.Value) + "골", seaSub, true);
                 }
                 else SetScorerTile(0, "이 경기", ScoreText(mg) + "골", "오늘 득점", true);
 
-                if (fj.Lg?.Rk is int rk && rk > 0)
+                if (leagueMatch && fj.Lg?.Rk is int rk && rk > 0)
                 {
                     string rkVal = (fj.Lg.Tie == true ? "공동 " : "") + ScoreText(rk) + "위";
                     string rkSub = fj.Lg.N is int lgn ? "리그 " + ScoreText(lgn) + "호골" : "리그 순위";
                     SetScorerTile(1, "리그 득점 순위", rkVal, rkSub, true);
                 }
-                else if (fj.Lg?.N is int lgOnly && lgOnly > 0)
+                else if (leagueMatch && fj.Lg?.N is int lgOnly && lgOnly > 0)
                 {
                     SetScorerTile(1, "리그 득점", ScoreText(lgOnly) + "호골", "리그 기록", true);
                 }
@@ -1077,7 +1104,7 @@ namespace SeasonReview
             SetScorerDisplay(_scorerFormOppRow, hasForm || hasVsOpp);
 
             // 5. Race line (keep existing) + Next Milestone line (nextMs from CONTRACT-scorer2, <=16 chars)
-            string raceTxt = CleanScorerTag(fj?.Race);
+            string raceTxt = leagueMatch ? CleanScorerTag(fj.Race) : "";
             string nextMsTxt = CleanScorerTag(s2.NextMs);
             if (nextMsTxt.Length > 18) nextMsTxt = nextMsTxt.Substring(0, 17) + "…";
             string legacyMsTxt = CleanScorerTag(fj?.Ms);
@@ -1113,7 +1140,7 @@ namespace SeasonReview
                 string astDisp = LastPersonToken(astWho);
                 if (astDisp.Length <= 1) astDisp = ShortPerson(astWho);
                 SetScorerText(_scorerAstName, ref _scorerAstNameCache, astDisp);
-                int? astSeasonN = fj?.AstLine?.Lg;
+                int? astSeasonN = leagueMatch ? fj.AstLine?.Lg : null;
                 if (!astSeasonN.HasValue)
                 {
                     var ass = LiveHub.SeasonByName(astWho);
@@ -1132,7 +1159,7 @@ namespace SeasonReview
                 SetScorerText(_scorerAstSea, ref _scorerAstSeaCache, seaPart);
                 SetScorerDisplay(_scorerAstSea, seaPart.Length > 0);
 
-                string metaPart = fj?.AstLine?.Rk is int ark && ark > 0 ? "리그 " + ScoreText(ark) + "위" : "";
+                string metaPart = leagueMatch && fj.AstLine?.Rk is int ark && ark > 0 ? "리그 " + ScoreText(ark) + "위" : "";
                 SetScorerText(_scorerAstMeta, ref _scorerAstMetaCache, metaPart);
                 SetScorerDisplay(_scorerAstMeta, metaPart.Length > 0);
                 SetScorerDisplay(_scorerAstRow, true);
@@ -1649,11 +1676,18 @@ namespace SeasonReview
         {
             public float K, FontFloor;
             public bool WithRank, Full;
+            public int PlotCount;
             public VisualElement Edge, TagGroup, Main, Side, Grip, Tab, Portrait, Face, Pick, Tiles, Assist, Graphs, Opponents;
-            public Label Comp, Minute, Home, Hs, As, Away, FormTitle, Initials, CrestLetter, First, Last, AstName, AstToday, AstLine;
-            public VisualElement Crest, HomeLogo, AwayLogo;
+            public Label Comp, Minute, Home, Hs, As, Away, FormTitle, Initials, CrestLetter, FullName, AstName, AstToday, AstLine;
+            public VisualElement Crest, HomeLogo, AwayLogo, PhotoBase;
+            public VisualElement CupBox;
+            public Label CupTitle;
+            public readonly (VisualElement Box, Label Label, Label Value)[] CupFacts = new (VisualElement, Label, Label)[3];
+            public readonly Label[] Heading = new Label[2];
             public readonly Label[] Tags = new Label[ScorerMaxTags], Opponent = new Label[5];
-            public readonly VisualElement[] FormDots = new VisualElement[5];
+            public Label FormGold, FormTail, NameTitle, NameDetail, FactNumber, FactTitle, FactSub;
+            public VisualElement NameLine, Fact;
+            public readonly (VisualElement Box, Label Value, Label Cap)[] Facts = new (VisualElement, Label, Label)[3];
             public readonly (VisualElement Box, Label Cap, Label Value, Label Unit, Label Sub)[] Stats =
                 new (VisualElement, Label, Label, Label, Label)[3];
             public readonly (VisualElement Box, Label Top)[] Groups = new (VisualElement, Label)[2];
@@ -1757,12 +1791,11 @@ namespace SeasonReview
             v.Away = Txt(head, "", 14); FjStretch(v.Away); PadX(v.Away, 10);
             yield return ("scorer", "FjScore");
             var form = Box(head, 0, 32, row: true); form.style.paddingRight = 12 * k;
-            v.FormTitle = Txt(form, "", 11.5f, FjDim);
-            for (int i = 0; i < v.FormDots.Length; i++)
-            {
-                var dot = v.FormDots[i] = Box(form, 8, 8, 0x273246);
-                dot.style.marginLeft = 4 * k; Frame(dot, 0x3d4d69, 5);
-            }
+            v.FormTitle = Txt(form, "", 12, FjMuted);
+            v.FormTitle.style.maxWidth = 104 * k;
+            v.FormGold = Txt(form, "", 12, FjGold);
+            v.FormGold.style.marginLeft = 4 * k;
+            v.FormTail = Txt(form, "", 12, FjMuted);
             yield return ("scorer", "FjForm");
 
             var body = Box(main, 698, 178, FjPlate, true);
@@ -1770,23 +1803,27 @@ namespace SeasonReview
             photo.style.borderRightWidth = k; photo.style.borderRightColor = new StyleColor(FjRgb(FjLine));
             if (_clip) photo.style.overflow = _hidden;
             v.Initials = Txt(photo, "", 48, 0xffffff, 137, 178); At(v.Initials, 0, 0); Centre(v.Initials);
-            v.Face = Box(photo, 137, 178); At(v.Face, 0, 0);
+            // B: 90% of the original column, centred and aligned to its bottom.
+            v.Face = Box(photo, 124, 160); At(v.Face, 7, 18);
+            Round(v.Face, 5 * k);
             if (_clip) v.Face.style.overflow = _hidden;
             var badge = Box(photo, 26, 26, 0x0b101a); At(badge, 105, 146); Frame(badge, FjLine, 13);
             v.CrestLetter = Txt(badge, "", 13, FjGold, 24, 24); Centre(v.CrestLetter);
             v.Crest = Box(badge, 20, 20); At(v.Crest, 2, 2);
             var edge = v.Edge = Box(photo, 4, 178, FjPlate); At(edge, 0, 0);
+            v.PhotoBase = Box(photo, 137, 5, FjGold); At(v.PhotoBase, 0, 173);
             v.Pick = Txt(photo, "★ 내가 찍은 선수", 11.5f, FjGold, h: 20); At(v.Pick, 7, 6);
             Round(v.Pick, 4 * k); PadX(v.Pick, 5); v.Pick.style.backgroundColor = new StyleColor(FjRgb(0x291d08));
             yield return ("scorer", "FjPortrait");
 
             var mid = Box(body, 0, 178, FjPlate); FjStretch(mid);
             mid.style.borderRightWidth = k; mid.style.borderRightColor = new StyleColor(FjRgb(FjLine));
-            PadX(mid, 14); mid.style.paddingTop = mid.style.paddingBottom = 10 * k;
+            PadX(mid, 11); mid.style.paddingTop = mid.style.paddingBottom = 10 * k;
             var names = Box(mid, 0, 32, row: true); names.style.alignItems = Align.FlexEnd;
-            v.First = Txt(names, "", 13.5f, FjMuted); v.First.style.maxWidth = 78 * k;
-            v.First.style.marginRight = 7 * k; v.First.style.marginBottom = 4 * k; v.First.style.flexShrink = 1f;
-            v.Last = Txt(names, "", 26, 0xffffff); v.Last.style.flexShrink = 1f; v.Last.style.minWidth = 65 * k;
+            // A single text run keeps the two sizes on exactly the same baseline.
+            v.FullName = Txt(names, "", 26, 0xffffff);
+            v.FullName.enableRichText = true;
+            v.FullName.style.flexShrink = 1f; v.FullName.style.minWidth = 65 * k;
             var badges = v.TagGroup = Box(names, 0, 24, row: true);
             badges.style.flexShrink = 1f; badges.style.minWidth = 0f;
             yield return ("scorer", "FjNames");
@@ -1796,14 +1833,21 @@ namespace SeasonReview
                 Centre(tag); tag.style.marginLeft = 7 * k; tag.style.marginBottom = 1 * k; tag.style.flexShrink = 1f;
                 Frame(tag, 0x2f6bff, 4); PadX(tag, 6);
             }
+            yield return ("scorer", "FjTags");
+
+            FjStretch(Box(mid));
+            var line = v.NameLine = Box(mid, 0, 21, row: true);
+            v.NameTitle = Txt(line, "", 13, FjGold);
+            v.NameDetail = Txt(line, "", 13, FjMuted); FjStretch(v.NameDetail);
+            if (_clip) line.style.overflow = _hidden;
             FjStretch(Box(mid));
             var tiles = v.Tiles = Box(mid, 0, 71, row: true);
-            yield return ("scorer", "FjTags");
+            yield return ("scorer", "FjGoalLine");
             for (int i = 0; i < v.Stats.Length; i++)
             {
                 var tile = Box(tiles, 0, 71);
-                tile.style.paddingTop = 4 * k; FjStretch(tile, i == 0 ? 1.08f : i == 1 ? 1.14f : 1f);
-                Frame(tile, FjLine, 4); PadX(tile, 4);
+                tile.style.paddingTop = 4 * k; FjStretch(tile);
+                Frame(tile, FjLine, 4); PadX(tile, 3);
                 var cap = Txt(tile, "", 11.5f, FjDim, h: 17);
                 var num = Box(tile, 0, 27, row: true);
                 var val = Txt(num, "", 22); val.style.flexShrink = 1f;
@@ -1821,7 +1865,8 @@ namespace SeasonReview
                 var group = Box(side, 212);
                 if (g == 1) group.style.marginTop = 5 * k;
                 var title = Box(group, 212, 20, row: true);
-                Txt(title, g == 0 ? "리그 득점왕 레이스" : "리그 도움 레이스", 11.5f, FjDim);
+                v.Heading[g] = Txt(title, "", 11.5f, FjDim);
+                v.Heading[g].style.maxWidth = 212 * k;
                 var top = Txt(title, "", 11.5f, FjGold); FjStretch(top); Right(top);
                 top.style.marginLeft = 4 * k;
                 v.Groups[g] = (group, top);
@@ -1830,14 +1875,32 @@ namespace SeasonReview
                 {
                     var row = Box(group, 212, 19, row: true);
                     var rk = Txt(row, "", 11.5f, FjDim, w: 26);
-                    var name = Txt(row, "", 11.5f, FjMuted); name.style.flexShrink = 1f; name.style.maxWidth = 102 * k;
-                    var team = Txt(row, "", 11.5f, FjDim); FjStretch(team); team.style.marginLeft = 3 * k;
+                    var name = Txt(row, "", 11.5f, FjMuted); name.style.flexShrink = 1f;
+                    var team = Txt(row, "", 11.5f, FjDim); team.style.marginLeft = 3 * k;
+                    // The club abbreviation keeps its whole width; only the player's name may shrink.
+                    var spacer = Box(row); FjStretch(spacer);
                     var track = Box(row, 34, 5, 0x263145); track.style.marginLeft = 5 * k; Round(track, 2 * k);
                     var bar = Box(track, 0, 5); Round(bar, 2 * k);
                     var value = Txt(row, "", 11.5f, FjMuted, w: 26); Right(value);
                     v.Leaders[4 * g + i] = (row, rk, name, team, value, bar);
                     yield return ("scorer", "FjLeagueRow");
                 }
+            }
+
+            // The same side column switches between race rows and cup facts.
+            var cup = v.CupBox = Box(side, 212, 166);
+            v.CupTitle = Txt(cup, "", 12, FjDim, 212, 30);
+            SetScorerDisplay(cup, false);
+            yield return ("scorer", "FjCupHead");
+            for (int i = 0; i < v.CupFacts.Length; i++)
+            {
+                var row = Box(cup, 212, 44, row: true);
+                Rule(row);
+                var caption = Txt(row, "", 12, FjMuted); FjStretch(caption);
+                var value = Txt(row, "", 15, i == 0 ? FjGold : FjText); Right(value);
+                value.style.maxWidth = 124 * k;
+                v.CupFacts[i] = (row, caption, value);
+                yield return ("scorer", "FjCupRow");
             }
 
             var ast = v.Assist = Box(main, 698, 32, FjSub, true); Rule(ast); PadX(ast, 12);
@@ -1849,6 +1912,26 @@ namespace SeasonReview
             v.AstLine = Txt(ast, "", 12, FjMuted); FjStretch(v.AstLine); Right(v.AstLine);
             v.AstLine.style.marginLeft = 10 * k;
             yield return ("scorer", "FjAssist");
+
+            // Build both footer variants in slices. A goal only switches visibility and labels.
+            var fact = v.Fact = Box(main, 698, 56, FjSub, true);
+            Rule(fact); PadX(fact, 14); SetScorerDisplay(fact, false);
+            v.FactNumber = Txt(fact, "", 13, FjGold, 30, 30);
+            Centre(v.FactNumber); Frame(v.FactNumber, FjGold, 15);
+            v.FactNumber.style.backgroundColor = new StyleColor(FjRgb(0x2a2006));
+            v.FactNumber.style.marginRight = 12 * k;
+            var copy = Box(fact); FjStretch(copy);
+            v.FactTitle = Txt(copy, "", 14, 0xffffff, h: 20);
+            v.FactSub = Txt(copy, "", 13, FjMuted, h: 18);
+            yield return ("scorer", "FjFact");
+            for (int i = 0; i < v.Facts.Length; i++)
+            {
+                var metric = Box(fact); metric.style.marginLeft = 14 * k;
+                var value = Txt(metric, "", 16, 0xffffff, h: 21); Right(value);
+                var cap = Txt(metric, "", 11.5f, FjDim, h: 17); Right(cap);
+                v.Facts[i] = (metric, value, cap);
+                yield return ("scorer", "FjFactMetric");
+            }
 
             var graphs = v.Graphs = Box(main, 698, 100, FjSub, true); Rule(graphs);
             for (int i = 0; i < 3; i++)
@@ -1878,9 +1961,65 @@ namespace SeasonReview
             }
         }
 
+        private static bool FjHasHistory(FjGraphs g) => g?.HasHistory == true;
+
+        private static string FallbackFjStreak(FjData source, int? goals) =>
+            goals > 1 && source?.Streak >= 2 && source.Streak <= (source.Car?.G ?? goals)
+                ? FjNum(source.Streak.Value) + "경기 연속" : null;
+
+        // Only needed for a local snapshot or a sender predating the shared Polish section.
+        // A short form array is evidence for those appearances, not for a club career total.
+        private static FjPolish FallbackFjPolish(int? goals, int[] form, string meaning, string minute,
+            FjGraphs graphs, FjData source = null, bool penalty = false)
+        {
+            string lead = null, gold = null;
+            if (form?.Length is >= 1 and <= 5 && !Array.Exists(form, n => n < 0 || n > 200))
+            {
+                int total = 0;
+                foreach (int g in form) total += g;
+                lead = "최근 " + FjNum(form.Length) + "경기";
+                gold = FjNum(total) + "골";
+            }
+            if (source?.Sea?.Apps is int played && played > (form?.Length ?? 0) && played <= 5 &&
+                goals > 0 && goals == source.Sea.G)
+            {
+                // In the first five appearances the official season totals cover the whole window.
+                lead = "최근 " + FjNum(played) + "경기";
+                gold = FjNum(goals.Value) + "골";
+            }
+            string kind = penalty ? "PK" : source?.Kind == "리바운드" ? null : source?.Kind;
+            string state = meaning switch
+            {
+                "동점골" or "동점" => string.IsNullOrWhiteSpace(minute) ? "동점골" : minute.Trim().TrimEnd('′', '\'') + "′ 동점",
+                "역전골" or "선제골" or "결승골" or "앞서가는 골" or "추격골" or "달아나는 골" => meaning,
+                _ => null
+            };
+            if (FallbackFjStreak(source, goals) is string streak) state = streak + " 골";
+            string detail = kind == null ? state : state == null ? kind : kind + " · " + state;
+            string title = goals > 0 ? "시즌 " + FjNum(goals.Value) + "호 골" : null;
+            FjFact fact = null;
+            if (title != null && !FjHasHistory(graphs))
+            {
+                int? apps = source?.Sea?.Apps, career = source?.Car?.G;
+                bool hasCareer = career >= goals;
+                double? xg = graphs?.Xg ?? source?.Tdy?.Xg;
+                int? shots = graphs?.Shots ?? source?.Tdy?.Sh;
+                fact = new FjFact
+                {
+                    Title = title,
+                    Sub = apps > 0 ? FjNum(apps.Value) + "경기 출전" : null,
+                    Label = hasCareer ? "통산 골" : "시즌 골",
+                    Value = FjNum(hasCareer ? career.Value : goals.Value),
+                    Xg = xg is >= 0 and <= 200 ? xg.Value.ToString("0.00", CultureInfo.InvariantCulture) : null,
+                    Shots = shots is >= 1 and <= 200 && !(shots < source?.Tdy?.G) ? FjNum(shots.Value) : null
+                };
+            }
+            return new FjPolish { Title = title, Detail = detail, FormLead = lead, FormGold = gold, Fact = fact };
+        }
+
         // Main-thread binding of immutable models. Older senders keep their score,
         // tiles and highlights; height depends only on visible R7 sections.
-        private void BindScorerFj(FjCard card)
+        private void BindScorerFj(FjCard card, FjData source)
         {
             var v = _fjView;
             var s = card.Score;
@@ -1900,7 +2039,8 @@ namespace SeasonReview
             string minute = (s.Min ?? "").Trim().TrimEnd('\'', '′').TrimEnd();
             if (minute.Length != 0) minute += "′";
             v.Tab.style.borderLeftColor = v.Edge.style.backgroundColor = edge;
-            v.Portrait.style.backgroundColor = new StyleColor(ResolveScorerPortraitClubFill(club));
+            BindFjBackdrop(v.Portrait, club);
+            v.Initials.style.color = new StyleColor(FjRgb(RelLum(club) > .28f ? 0x0b101a : 0xffffff));
             v.Comp.text = string.IsNullOrWhiteSpace(s.Comp) ? "경기" : s.Comp;
             v.Minute.text = minute; SetScorerDisplay(v.Minute, minute.Length > 0);
             v.Home.text = s.Home ?? ""; v.Away.text = s.Away ?? ""; BindScorerTeamLogos();
@@ -1908,28 +2048,44 @@ namespace SeasonReview
             v.Home.style.color = away ? muted : ink; v.Away.style.color = away ? ink : muted;
             v.Hs.style.color = away ? ink : gold; v.As.style.color = away ? gold : ink;
 
-            int form = Math.Min(v.FormDots.Length, card.Form?.Length ?? 0);
-            v.FormTitle.text = form == 0 ? "" : "최근 " + FjNum(form) + "G";
-            for (int i = 0; i < v.FormDots.Length; i++)
+            var polish = card.Polish;
+            if (polish == null)
             {
-                var dot = v.FormDots[i];
-                SetScorerDisplay(dot, i < form);
-                if (i >= form) continue;
-                bool current = i == form - 1, hit = card.Form[i] > 0;
-                dot.style.width = dot.style.height = (current ? 10 : 8) * v.K;
-                dot.style.backgroundColor = current ? gold : new StyleColor(FjRgb(hit ? 0x3fd17a : 0x273246));
-                FjFrameInk(dot, FjRgb(current ? 0xffe082 : hit ? 0x6ee7a0 : 0x3d4d69));
+                // Old v2 Form includes today. Use other known values from this same envelope only.
+                string meaning = card.Tags?.Find(t => !t.B)?.T;
+                polish = FallbackFjPolish(card.Wm ?? source?.Sea?.G, card.Form, meaning, minute, card.Graphs, source, _scorerGoalPen);
             }
+            bool showForm = season || string.IsNullOrEmpty(polish?.FormTail);
+            string head = showForm ? polish?.FormLead : null;
+            string highlight = showForm ? polish?.FormGold : null;
+            v.FormTitle.text = head ?? "";
+            v.FormGold.text = highlight ?? "";
+            bool hasTail = showForm && !string.IsNullOrEmpty(polish?.FormTail);
+            v.FormTail.text = hasTail ? " · " + polish.FormTail : "";
+            SetScorerDisplay(v.FormTitle, !string.IsNullOrEmpty(head));
+            SetScorerDisplay(v.FormGold, !string.IsNullOrEmpty(highlight));
+            SetScorerDisplay(v.FormTail, hasTail);
 
-            // Long names can use the spare line above the KPI tiles. Keep the
-            // same label instances and never shrink type below the 720p floor.
+            string title = season ? polish?.Title : null;
+            string detail = polish?.Detail;
+            bool named = !string.IsNullOrEmpty(title), described = !string.IsNullOrEmpty(detail);
+            v.NameTitle.text = title ?? "";
+            v.NameDetail.text = described ? (named ? " · " : "") + detail : "";
+            SetScorerDisplay(v.NameTitle, named);
+            SetScorerDisplay(v.NameDetail, described);
+            SetScorerDisplay(v.NameLine, named || described);
+
+            // When badges wrap under a long name, reserve their height above the goal line.
             bool split = card.Rank != null && (w.First?.Length > 8 || w.Last?.Length > 8 || card.Tags?.Count > 2);
             v.TagGroup.style.position = split ? Position.Absolute : Position.Relative;
-            v.TagGroup.style.top = split ? 38 * v.K : 0f;
+            v.TagGroup.style.top = split ? 34 * v.K : 0f;
+            v.NameLine.style.marginTop = split ? 28 * v.K : 0f;
             v.TagGroup.style.left = split ? -7 * v.K : 0f;
             v.TagGroup.style.maxWidth = (split ? 302 : 214) * v.K;
-            v.First.text = w.First ?? ""; SetScorerDisplay(v.First, !string.IsNullOrEmpty(w.First));
-            v.Last.text = w.Last ?? ""; SetScorerDisplay(v.Pick, w.Pick);
+            static string SafeName(string n) => (n ?? "").Replace('<', '‹').Replace('>', '›');
+            v.FullName.text = (string.IsNullOrWhiteSpace(w.First) ? "" :
+                "<size=62%><color=#B7C2D4>" + SafeName(w.First) + "</color></size> ") + SafeName(w.Last);
+            SetScorerDisplay(v.Pick, w.Pick);
             v.Initials.text = ScorerInitials(_scorerActiveFaceKey ?? _scorerActiveName ?? w.Last);
             v.CrestLetter.text = PpCrestLetter((away ? s.Away : s.Home) ?? "");
             BindScorerCrest();
@@ -1938,10 +2094,14 @@ namespace SeasonReview
             {
                 var item = i < (card.Tags?.Count ?? 0) ? card.Tags[i] : null;
                 var tag = v.Tags[i];
-                bool show = !string.IsNullOrEmpty(item?.T) && (season || !item.T.Contains("시즌"));
+                string caption = item?.T;
+                if (card.V == 2 && item?.B == true && caption?.StartsWith("시즌 ", StringComparison.Ordinal) == true &&
+                    (caption != "시즌 첫 골" || card.Wm > 1))
+                    caption = card.Polish == null ? FallbackFjStreak(source, card.Wm) : null;
+                bool show = !string.IsNullOrEmpty(caption) && (season || !caption.Contains("시즌"));
                 SetScorerDisplay(tag, show);
                 if (!show) continue;
-                tag.text = item.T;
+                tag.text = caption;
                 tag.style.backgroundColor = item.B ? new StyleColor(FjRgb(0x102041)) : gold;
                 FjFrameInk(tag, FjRgb(item.B ? 0x2f6bff : FjGold));
                 tag.style.color = new StyleColor(FjRgb(item.B ? 0x9cc8ff : 0x171102));
@@ -1955,24 +2115,51 @@ namespace SeasonReview
                 bool show = t != null && (season || !t.Label.Contains("시즌"));
                 SetScorerDisplay(e.Box, show);
                 if (!show) continue;
-                e.Box.style.marginLeft = hadTile ? 7 * v.K : 0f; hadTile = true;
+                e.Box.style.marginLeft = hadTile ? 6 * v.K : 0f; hadTile = true;
                 e.Box.style.backgroundColor = new StyleColor(FjRgb(t.Hl ? 0x1f190b : 0x151b27));
                 FjFrameInk(e.Box, FjRgb(t.Hl ? 0x7a5915 : FjLine));
                 e.Cap.text = t.Label; e.Value.text = t.Value ?? ""; e.Unit.text = t.Unit ?? "";
                 e.Value.style.fontSize = Mathf.Max(v.FontFloor, (t.Label.Contains("순위") ? 18 : 22) * v.K);
-                e.Sub.text = t.Sub ?? ""; e.Value.style.color = t.Hl ? gold : ink;
+                e.Sub.text = FjTileSub(t.Sub); e.Value.style.color = t.Hl ? gold : ink;
             }
             SetScorerDisplay(v.Tiles, hadTile);
-            v.WithRank = false;
+            // Older senders marked cup=true but attached the league table. A cup
+            // race needs an explicit match on the board's own competition as well.
+            bool cup = card.Rank?.IsCup(s.Comp) == true;
+            bool facts = cup && !card.Rank.HasCupBoard(s.Comp);
+            if (facts && source?.Card != null && !string.IsNullOrWhiteSpace(s.Comp))
+            {
+                var local = LiveHub.ScorerRanks(source.Who, card.Ast?.Name, null, null, s.Home, s.Away,
+                    source.Tdy?.G, away ? s.As : s.Hs, s.Comp);
+                if (local?.HasCupBoard(s.Comp) == true)
+                {
+                    card = card with { Rank = local };
+                    facts = false;
+                }
+            }
+            string competition = string.IsNullOrWhiteSpace(s.Comp) ? card.Rank?.Competition : s.Comp.Trim();
+            if (string.IsNullOrWhiteSpace(competition)) competition = "이번 경기";
+            v.WithRank = facts && BindFjCupFacts(v, card, source, competition);
+            SetScorerDisplay(v.CupBox, v.WithRank);
+            static float HeaderEm(string text)
+            {
+                float em = 0;
+                foreach (char ch in text) em += ch == ' ' ? .4f : ch < 128 ? .75f : 1.04f;
+                return em;
+            }
             for (int g = 0; g < 2; g++)
             {
                 var group = v.Groups[g];
-                var list = g == 0 ? card.Rank?.G : card.Rank?.A;
+                var list = facts ? null : g == 0 ? card.Rank?.G : card.Rank?.A;
                 int limit = g == 0 ? 4 : 2;
                 int count = Math.Min(limit, list?.Count ?? 0);
                 SetScorerDisplay(group.Box, count > 0);
                 if (count == 0) continue;
                 v.WithRank = true;
+                string stat = g == 0 ? "득점" : "도움";
+                string league = card.Rank.League?.Trim();
+                v.Heading[g].text = cup ? competition + " " + stat + " 순위" :
+                    (string.IsNullOrEmpty(league) ? "리그" : league) + " " + stat;
                 int personal = list.FindIndex(x => g == 0 ? x.Me : x.As);
                 var mine = personal < 0 ? null : list[personal];
                 int leader = list[0].V, top = Math.Max(leader, mine?.V ?? 0);
@@ -1980,8 +2167,10 @@ namespace SeasonReview
                 if (!string.IsNullOrEmpty(mine?.Rk) && int.TryParse(mine.Rk.TrimStart('='), out int rank) && rank > 0)
                     group.Top.text = g == 0 && leader > mine.V
                         ? "1위와 " + FjNum(leader - mine.V) + "골 차"
-                        : (g == 1 ? LastPersonToken(mine.N) + " " : "") +
-                          (mine.Rk[0] == '=' ? "공동 " : "") + FjNum(rank) + "위";
+                        : (mine.Rk[0] == '=' ? "공동 " : "") + FjNum(rank) + "위";
+                // Keep the competition title over the optional gap on narrow displays.
+                SetScorerDisplay(group.Top, !cup || (HeaderEm(v.Heading[g].text) + HeaderEm(group.Top.text))
+                    * Mathf.Max(11.5f * v.K, v.FontFloor) <= 208 * v.K);
                 for (int i = 0; i < limit; i++)
                 {
                     // A v1 list may have five entries with the personal row last.
@@ -1989,7 +2178,7 @@ namespace SeasonReview
                     var e = v.Leaders[4 * g + i]; SetScorerDisplay(e.Box, row != null);
                     if (row == null) continue;
                     e.Rk.text = row.Rk ?? "–"; e.Name.text = LastPersonToken(row.N);
-                    e.Team.text = FjClubCode(row.Team); e.Value.text = FjNum(row.V);
+                    e.Team.text = FjRank.ClubCode(row.Team); e.Value.text = FjNum(row.V);
                     var tint = row.Me ? gold : row.As ? new StyleColor(FjRgb(0x9cc8ff)) : new StyleColor(FjRgb(FjMuted));
                     e.Rk.style.color = e.Team.style.color = row.Me || row.As ? tint : muted;
                     e.Name.style.color = e.Value.style.color = tint;
@@ -2009,29 +2198,106 @@ namespace SeasonReview
                 v.AstLine.text = line.ToString();
             }
             bool graphs = BindFjPlots(card, season);
-            v.Main.style.height = (216 + (ast == null ? 0 : 32) + (graphs ? 100 : 0)) * v.K;
+            // Keep a real fact strip even if a sender has no graphs, the season toggle
+            // hides the only line, or the renderer failed to upload the chart texture.
+            SetScorerDisplay(v.Fact, !graphs);
+            if (!graphs)
+            {
+                int? number = season ? card.Wm ?? source?.Sea?.G : null;
+                var fact = number > 0 ? polish?.Fact : null;
+                if (fact == null && number > 0)
+                    fact = FallbackFjPolish(number, null, null, minute, null, source).Fact;
+                if (fact == null)
+                {
+                    string state = card.Tags?.Find(t => !t.B && !string.IsNullOrEmpty(t.T) && !t.T.Contains("시즌"))?.T;
+                    fact = new FjFact { Title = ((minute.Length > 0 ? minute + " " : "") + (state ?? "득점")) };
+                }
+                SetScorerDisplay(v.FactNumber, number > 0);
+                v.FactNumber.text = number > 0 ? FjNum(number.Value) : "";
+                v.FactTitle.text = fact.Title;
+                v.FactSub.text = fact.Sub ?? "";
+                SetScorerDisplay(v.FactSub, !string.IsNullOrEmpty(fact.Sub));
+                double? xg = card.Graphs?.Xg ?? source?.Tdy?.Xg;
+                int? shots = card.Graphs?.Shots ?? source?.Tdy?.Sh;
+                for (int i = 0; i < v.Facts.Length; i++)
+                {
+                    var metric = v.Facts[i];
+                    string cap = i == 0 ? fact.Label : i == 1 ? "오늘 xG" : "오늘 슈팅";
+                    string val = i == 0 ? fact.Value : i == 1 ? fact.Xg ?? polish?.Fact?.Xg : fact.Shots ?? polish?.Fact?.Shots;
+                    if (i == 1 && val == null && xg is >= 0 and <= 200)
+                        val = xg.Value.ToString("0.00", CultureInfo.InvariantCulture);
+                    if (i == 2 && val == null && shots is >= 1 and <= 200 && !(shots < source?.Tdy?.G)) val = FjNum(shots.Value);
+                    metric.Cap.text = cap ?? "";
+                    metric.Value.text = val ?? "";
+                    SetScorerDisplay(metric.Box, !string.IsNullOrEmpty(val) && !string.IsNullOrEmpty(cap));
+                }
+            }
+            v.Main.style.height = (216 + (ast == null ? 0 : 32) + (graphs ? 100 : 56)) * v.K;
         }
 
-        private static string FjClubCode(string team)
+        private static bool BindFjCupFacts(ScorerFjView v, FjCard card, FjData source, string competition)
         {
-            string t = (team ?? "").Trim();
-            int limit = t.Length > 0 && t[0] >= 0x2e80 ? 2 : 3;
-            return (t.Length > limit ? t.Substring(0, limit) : t).ToUpperInvariant();
+            var s = card.Score;
+            var rank = card.Rank;
+            v.CupTitle.text = competition + " 기록";
+            int used = 0;
+            void Add(string label, string value)
+            {
+                if (used == v.CupFacts.Length || string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(value)) return;
+                var row = v.CupFacts[used++];
+                row.Label.text = label;
+                row.Value.text = value;
+            }
+            if (rank.Cup && rank.MatchesCompetition(s.Comp) && rank.Facts != null)
+                foreach (var fact in rank.Facts) Add(fact?.Label, fact?.Value);
+            if (used == 0)
+            {
+                // Only released match numbers are safe for legacy / mismatched senders.
+                int ours = s.Side == "a" ? s.As : s.Hs;
+                int? today = source?.Tdy?.G ?? card.Graphs?.Goals;
+                if (today > 0 && today <= ours) Add("오늘 개인 득점", FjNum(today.Value) + "골");
+                if (ours > 0) Add("오늘 팀 득점", FjNum(ours) + "골");
+            }
+            for (int i = 0; i < v.CupFacts.Length; i++)
+            {
+                var row = v.CupFacts[i];
+                SetScorerDisplay(row.Box, i < used);
+                if (i < used) row.Box.style.height = (used < 3 ? 58 : 44) * v.K;
+            }
+            return used > 0;
+        }
+
+        // Also compact the previous web sender's long two-part sublines.
+        private static string FjTileSub(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "";
+            int sep = value.IndexOf('·');
+            string t = (sep >= 0 ? value.Substring(0, sep) : value).Trim();
+            if (t.EndsWith("경기", StringComparison.Ordinal)) return t + " 출전";
+            if (t.StartsWith("팀 내 최다", StringComparison.Ordinal)) return "팀 내 최다";
+            if (t.EndsWith("골 차", StringComparison.Ordinal) &&
+                (t.StartsWith("선두와 ", StringComparison.Ordinal) || t.StartsWith("1위와 ", StringComparison.Ordinal)))
+            {
+                string gap = t.Substring(t.IndexOf(' ') + 1);
+                return gap.Length > 4 ? gap : "1위와 " + gap;
+            }
+            return t;
         }
 
         private bool BindFjPlots(FjCard card, bool season)
         {
             var v = _fjView;
             var graphs = card.Graphs;
-            bool line = season && graphs?.Season?.Length > 0;
-            bool bars = graphs?.Games?.Count > 0;
-            bool shots = graphs?.Shots != null;
+            bool enough = FjHasHistory(graphs);
+            bool line = enough && season && graphs.Season?.Length > 0;
+            bool bars = enough && graphs.Games?.Count > 0;
+            bool shots = (line || bars) && graphs.Shots.HasValue;
             int count = (line ? 1 : 0) + (bars ? 1 : 0) + (shots ? 1 : 0);
             int placed = 0;
             for (int i = 0; i < v.Plots.Length; i++)
             {
                 var plot = v.Plots[i];
-                bool on = i == 0 ? line : i == 1 ? bars : shots;
+                bool on = i == 0 ? line : i == 1 ? bars : shots && placed > 0;
                 SetScorerDisplay(plot.Box, on);
                 if (!on) continue;
                 // Four equal units only when all plots are present. With any
@@ -2048,7 +2314,7 @@ namespace SeasonReview
                 {
                     int games = graphs.Season.Length;
                     plot.Head.text = FjNum(graphs.Season[games - 1]) + "골";
-                    plot.Info.text = FjNum(games) + "경기";
+                    plot.Info.text = (graphs.Partial ? "최근 " : "") + FjNum(games) + "경기";
                     plot.Key.text = "<color=#F2B134>━</color> " + Safe(card.Who.Last) +
                         (graphs.Leader?.Length == games ? "   <color=#5B9BFF>┄</color> " + Safe(LastPersonToken(graphs.LeaderName)) : "");
                 }
@@ -2061,7 +2327,7 @@ namespace SeasonReview
                         var opp = v.Opponent[j]; SetScorerDisplay(opp, show);
                         if (!show) continue;
                         var game = graphs.Games[j];
-                        opp.text = FjClubCode(game.Opp);
+                        opp.text = FjRank.ClubCode(game.Opp);
                         xg += game.Xg; goals += game.G;
                     }
                     plot.Head.text = FjXg(xg) + " → " + FjNum(goals) + "골";
@@ -2074,6 +2340,7 @@ namespace SeasonReview
                         (graphs.Goals.HasValue ? "<color=#F2B134>●</color> 골   <color=#9CC2FF>○</color> 기타" : "슈팅");
                 }
             }
+            v.PlotCount = placed;
             SetScorerDisplay(v.Graphs, placed > 0);
             return placed > 0;
             static string Safe(string name) => (name ?? "").Replace('<', '‹').Replace('>', '›');
@@ -2109,8 +2376,70 @@ namespace SeasonReview
             }
         }
 
+        // Option B. This is only called by the main-thread view binder. The half-scale
+        // texture is bilinearly filtered. The club gradient and ring are opaque, even
+        // when the player's cutout contains transparent pixels or the photo is missing.
+        private Texture2D _fjBackdrop;
+        private int _fjBackdropKey = -1;
+
+        private void BindFjBackdrop(VisualElement holder, Color club)
+        {
+            const int width = 69, height = 89;
+            static int Byte(float v) => Mathf.RoundToInt(Mathf.Clamp01(v) * 255f);
+            int r = Byte(club.r), g = Byte(club.g), b = Byte(club.b), key = (r << 16) | (g << 8) | b;
+            if (key == _fjBackdropKey) return;
+            holder.style.backgroundColor = new StyleColor(ResolveScorerPortraitClubFill(club));
+            try
+            {
+                var pixels = new Color32[width * height];
+                for (int y = 0; y < height; y++)
+                {
+                    // Sample the web's 145-degree gradient. Unity starts at the bottom.
+                    float fromTop = height - y - .5f, dy = fromTop - 20f;
+                    for (int x = 0; x < width; x++)
+                    {
+                        float h = ((x + .5f) * .573576f + fromTop * .819152f) /
+                            (width * .573576f + height * .819152f);
+                        float light = Math.Max(0f, 1f - h / .46f) * .28f;
+                        float deep = Math.Max(0f, (h - .46f) / .54f) * .72f;
+                        // Quiet watermark, radius 48 and centre (110, 40) in card pixels.
+                        float dx = x + .5f - 55f;
+                        float ring = .10f * Math.Clamp((104f - Math.Abs(dx * dx + dy * dy - 576f)) / 43f, 0f, 1f);
+                        float scale = (1f - light - deep) * (1f - ring);
+                        float tint = 255f * (light + (1f - light) * ring) + .5f;
+                        float baseInk = deep * (1f - ring);
+                        pixels[y * width + x] = new Color32((byte)(r * scale + tint + 6 * baseInk),
+                            (byte)(g * scale + tint + 12 * baseInk), (byte)(b * scale + tint + 24 * baseInk), 255);
+                    }
+                }
+                if (_fjBackdrop == null)
+                {
+                    _fjBackdrop = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                    _fjBackdrop.wrapMode = TextureWrapMode.Clamp;
+                    _fjBackdrop.filterMode = FilterMode.Bilinear;
+                }
+                _fjBackdrop.SetPixels32(pixels);
+                _fjBackdrop.Apply(false, false);
+                SetPicture(holder, _fjBackdrop);
+            }
+            catch (Exception e)
+            {
+                ReleaseFjBackdrop();
+                Plugin.L.LogInfo("[scorer] portrait uses solid club fill: " + e.GetType().Name);
+            }
+            _fjBackdropKey = key;
+        }
+
+        private void ReleaseFjBackdrop()
+        {
+            try { if (_fjBackdrop != null) UnityEngine.Object.Destroy(_fjBackdrop); } catch (Exception) { }
+            _fjBackdrop = null;
+            _fjBackdropKey = -1;
+        }
+
         private void ReleaseFjPlots()
         {
+            ReleaseFjBackdrop();
             for (int i = 0; i < _fjPlots.Length; i++)
             {
                 _fjPlots[i]?.Release();
@@ -2146,7 +2475,7 @@ namespace SeasonReview
                     (a != null && b != null && a.AsSpan().SequenceEqual(b));
                 if (_source == null) return false;
                 if (ReferenceEquals(_source, g)) return true;
-                if (index == 0) return Equal(_source.Season, g.Season) && Equal(_source.Leader, g.Leader);
+                if (index == 0) return _source.Partial == g.Partial && Equal(_source.Season, g.Season) && Equal(_source.Leader, g.Leader);
                 if (index == 2) return _source.Shots == g.Shots && _source.Goals == g.Goals;
                 if (_source.Games.Count != g.Games.Count) return false;
                 for (int i = 0; i < g.Games.Count; i++)
@@ -2225,10 +2554,12 @@ namespace SeasonReview
                 void Curve(int[] goals, bool dashed)
                 {
                     var ink = Ink(dashed ? 0x5B9BFF : Gold);
-                    double x0 = 0, y0 = 5, length = 0;
-                    for (int i = 0; i < n; i++)
+                    // A partial series begins at the first known cumulative value, not zero.
+                    int begin = g.Partial && n > 1 ? 1 : 0;
+                    double x0 = 0, y0 = 5 + (begin == 0 ? 0d : (H - 11d) * goals[0] / top), length = 0;
+                    for (int i = begin; i < n; i++)
                     {
-                        double x1 = (W - 6d) * (i + 1) / n, y1 = 5 + (H - 11d) * goals[i] / top;
+                        double x1 = (W - 6d) * (i + 1 - begin) / (n - begin), y1 = 5 + (H - 11d) * goals[i] / top;
                         double dx = x1 - x0, dy = y1 - y0, sq = dx * dx + dy * dy, span = Math.Sqrt(sq);
                         for (int y = Math.Max(0, (int)y0 - 2); y < H && y <= y1 + 2; y++)
                         for (int x = Math.Max(0, (int)x0 - 2); x < W && x <= x1 + 2; x++)
@@ -2319,17 +2650,18 @@ namespace SeasonReview
         // Explicit scorerpreview fixture only. Never used as a live fallback.
         private static FjCard PreviewScorerFj() => new FjCard
         {
-            V = 2, Col = "#1b5ce6", H = 348, Form = new[] { 0, 0, 0, 0, 1 },
+            V = 2, Col = "#1b5ce6", H = 348, Wm = 1, Form = new[] { 0, 0, 0, 0, 1 },
+            Polish = new FjPolish { Title = "시즌 1호 골", Detail = "오른발 · 54′ 동점", FormLead = "최근 5경기", FormGold = "1골" },
             Score = new FjScore { Home = "버밍엄", Away = "QPR", Hs = 1, As = 1, Min = "54", Side = "h", Comp = "EFL컵" },
             Who = new FjWho { First = "Carlos", Last = "VICENTE", FaceKey = "Carlos Vicente" },
             Tags = new() { new() { T = "동점골" }, new() { T = "시즌 첫 골", B = true } },
             Tiles = new() {
-                new() { Label = "이번 시즌 전체", Value = "1", Unit = "호골", Sub = "5경기 · 오늘 1골", Hl = true },
-                new() { Label = "오늘 기대득점", Value = "0.17", Unit = "xG", Sub = "슈팅 3 · 평점 7.1" },
+                new() { Label = "이번 시즌 전체", Value = "1", Unit = "호골", Sub = "5경기 출전", Hl = true },
+                new() { Label = "오늘 기대득점", Value = "0.17", Unit = "xG", Sub = "슈팅 3" },
                 new() { Label = "팀 득점 순위", Value = "공동 3위", Sub = "1위와 1골 차" }
             },
             Ast = new FjAst { Name = "J. Stansfield", Today = "오늘 1도움", Line = new() { new() { T = "시즌 2도움" } } },
-            Rank = new FjRank { N = 4, G = new() {
+            Rank = new FjRank { N = 4, Cup = true, Competition = "EFL컵", G = new() {
                 new() { Rk = "1", N = "Koné", V = 5, Team = "QPR" },
                 new() { Rk = "2", N = "Swan", V = 4, Team = "DER" },
                 new() { Rk = "3", N = "Stansfield", V = 2, Team = "BIR" },

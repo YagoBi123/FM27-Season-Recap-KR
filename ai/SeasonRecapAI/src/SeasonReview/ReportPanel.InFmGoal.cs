@@ -344,6 +344,7 @@ namespace SeasonReview
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
             bool labMaster = false;
+            HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
             _hitchLab = false;
             try
             {
@@ -376,6 +377,7 @@ namespace SeasonReview
                         }
                         bool has = false; foreach (var nw in named) if (nw.Length > 0 && nw[0] != '-') { has = true; break; }
                         _infmNamed = named;
+                        if (has) { swNamed = named; try { swMt = File.GetLastWriteTimeUtc(path); } catch (Exception) { } }
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         subcardOn = On("subcard", subcardOn);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
@@ -427,6 +429,12 @@ namespace SeasonReview
                     string fb = InFmCfg.GetStr("bar", "fmBoard", "cover"); fmBoard = fb == "hide" || fb == "both" ? fb : "cover";
                     subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
                     otherAll = InFmCfg.GetBool("othergoal", "all", otherAll);
+                    if (swNamed != null && swMt > DateTime.MinValue && InFmCfg.JsonOlderThan(swMt))
+                    {   // switch-wins-v1: a kit switch written after the settings json decides the lab pieces it lists (and those it leaves out)
+                        goalOn = swNamed.Contains("goal"); scorerOn = swNamed.Contains("scorer"); ppOn = swNamed.Contains("pp"); capOn = swNamed.Contains("cap");
+                        subcardOn = swNamed.Contains("subcard"); othergoalOn = swNamed.Contains("othergoal"); coin = swNamed.Contains("coin"); pktrackOn = swNamed.Contains("pktrack"); lineupOn = swNamed.Contains("lineup");
+                        fmBottom = swNamed.Contains("hidebottom");
+                    }
                     pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
                     setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
                     explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
@@ -447,7 +455,7 @@ namespace SeasonReview
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
             _subcardOn = subcardOn; _subTheirs = subTheirs;
             Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", "c"); Say(barOn, _barOn, "bar", nonPpPlace);
-            string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place", "tl") ?? "tl") : "tl";
+            string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place7", null) ?? "tl") : "tl";   // scorer-tl-v1 (c20 PC: old json place "tc" from the small card put the R7 card top-centre): the R7 card reads its own key, default tl
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", scorerPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
             Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null); Say(sbskinOn, _sbskinOn, "sbskin", chosenSkin); Say(lineupOn, _lineupOn, "lineup", "tr"); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
@@ -476,7 +484,7 @@ namespace SeasonReview
             bool wallet = coinJson ? InFmCfg.GetBool("coin", "chip", false)
                 : _infmNamed.Contains("coinchip") && InFmExtraOn("coinchip");
             InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, wallet, CoinOption("cards"), CoinOption("flash"),
-                cm == null ? null : string.Equals(cm.replay, "True", StringComparison.OrdinalIgnoreCase) ? "" : cm.date + "|" + cm.home + "|" + cm.away);
+                cm == null ? null : cm.date + "|" + cm.home + "|" + cm.away);   // coin-replay-pop-v2: a replay keeps its fixture; the page sends only show-only donations and no wallet then
             Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;
             var goalOnly = _igOn && !_igBroken && (!_scorerOn || _scorerBroken) ? LiveMatch.MatchNow : null;
             InFmFjStore.SetGoalFixture(goalOnly == null || string.Equals(goalOnly.replay, "True", StringComparison.OrdinalIgnoreCase)

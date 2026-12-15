@@ -463,6 +463,8 @@ namespace SeasonReview
                     _ppFreshState = LiveMatch.RequestFreshPlayers(now);
                     RefreshInFmPpData(now, c, spoilerHeld);
                 }
+                // Data is sampled at 1 Hz. Only advance an active digit roll on the UI tick.
+                if (_pp4?.Rolling == true) TickPp4Counters(_pp4, Stopwatch.GetTimestamp());
                 if (_ppVisible) _ppShownFrames++;
             }
             catch (Exception e)

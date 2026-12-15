@@ -716,7 +716,7 @@
     if (act === 'board') { CFG.board = v || 'fm'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
     if (act === 'place') {
       if (v === 'custom') return;
-      CFG.pieces[k].place = v; delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return;
+      CFG.pieces[k].place = v; if (k === 'scorer') CFG.pieces[k].place7 = v; delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return;
     }
     if (act === 'reset') { delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return; }
     if (act === 'stat') {

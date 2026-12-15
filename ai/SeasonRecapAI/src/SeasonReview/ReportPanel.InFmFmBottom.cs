@@ -29,7 +29,8 @@ namespace SeasonReview {
             var cn = LiveMatch.CardNow;
             string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
             bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !IsPreKick(cn.Value.Min)
-                && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period);   // R-1: FM's own bar at HT/FT
+                && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period)   // R-1: FM's own bar at HT/FT
+                && !IsShootoutOrBreak(cn.Value.Period, cn.Value.Min);   // fb-pk-v1 (jacob 12-15 '승부차기화면 밑에…에펨기본기능'): FM's own shoot-out display keeps its place
             if (!want)
             {
                 ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match");
