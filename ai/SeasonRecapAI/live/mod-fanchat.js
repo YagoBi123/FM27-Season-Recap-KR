@@ -2028,7 +2028,7 @@
     if (!(amount > 0)) coinWhy('zero');   // coin-diag-v2 (PC 1e5: rcv 0, chat '-'): a donation reached us with no coins
     else if (!C) coinWhy('nochat');
     if (amount > 0 && C) coinEvent(C.id,function () {
-      return {k:'don',who:who,line:'팬 후원',q:text,n:Math.round(amount/CUR.per)};
+      return {k:'don',who:who,line:show ? '팬 후원 · 다시보기 (지급 없음)' : '팬 후원',q:text,n:Math.round(amount/CUR.per)};   // Fable c21 R-3: a replay pop says nothing was paid
     }, show);
   }
   function coinPick(kind, who, stake, amount, hit, key, minute) {
