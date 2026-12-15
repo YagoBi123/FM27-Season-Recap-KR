@@ -22,7 +22,7 @@
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
     { id: 'goal', lab: true, ic: '⚽', t: 'GOAL 띠 (FM 안)', s: '우리 팀 득점 때만 화면 중앙에 표시해요', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 양 팀의 성공 · 실패를 표시해요', defOn: true, pl: [] },
+    { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 성공 · 실패 (기본 꺼짐: FM 경기 화면에 이미 나와요)', defOn: false, pl: [] },
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
     { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: false, pl: [] },
     { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
