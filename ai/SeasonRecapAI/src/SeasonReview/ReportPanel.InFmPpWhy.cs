@@ -16,15 +16,17 @@ namespace SeasonReview {
 
         private void TickPpOverlapWhy(string key, DateTime now)
         {
-            if (key == null || _ppBoard == null || !_ppVisible || _ppWhyRuns >= 6) return;
-            if (_ppWhyMatch != key) { _ppWhyMatch = key; _ppWhyRuns = 0; _ppWhyAt = now.AddSeconds(12); _mvPp.AutoMinX = 0f; return; }   // pp-clear-v1: first look 12 s after the board is up
+            if (key == null || _ppBoard == null || !_ppVisible) return;
+            if (_ppWhyMatch != key) { _ppWhyMatch = key; _ppWhyRuns = 0; _ppWhyAt = now.AddSeconds(12); _mvPp.AutoMinX = 0f; return; }   // Fable FIX-1: new match resets before the cap
+            if (_ppWhyRuns >= 6) return;   // pp-clear-v1: first look 12 s after the board is up
             if (now < _ppWhyAt) return;
             _ppWhyAt = now.AddSeconds(90); _ppWhyRuns++;   // pp-clear-v1: look again (FM tiles come and go), ≤ 6 per match
             _inFmBudget.Hold();
-            try { LogPpOverlap(); } catch (Exception e) { Plugin.L.LogInfo("[pp-over] failed: " + e.GetType().Name); }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            try { LogPpOverlap(sw); } catch (Exception e) { Plugin.L.LogInfo("[pp-over] failed: " + e.GetType().Name); }
         }
 
-        private void LogPpOverlap()
+        private void LogPpOverlap(System.Diagnostics.Stopwatch sw)
         {
             Rect ours;
             {
@@ -34,7 +36,7 @@ namespace SeasonReview {
                 ours = new Rect(ob.x * s, ob.y * s, ob.width * s, ob.height * s);
             }
             var hits = new List<(float Area, string Text)>(16);
-            float clearX = 0f;   // pp-clear-v1: right edge of FM's own panels that sit in the board's left half
+            float clearX = 0f; string clearBy = "";   // pp-clear-v1: right edge of FM's own panels that sit in the board's left half
             var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
             if (all == null) return;
             var queue = new Queue<VisualElement>(); int visited = 0;
@@ -52,15 +54,15 @@ namespace SeasonReview {
                 while (queue.Count > 0 && visited < 6000)
                 {
                     var el = queue.Dequeue(); visited++;
-                    bool shown = true;
-                    try { var rs = el.resolvedStyle; shown = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.01f; } catch (Exception) { }
+                    bool shown = true, paints = false;
+                    try { var rs = el.resolvedStyle; shown = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.01f; paints = rs.backgroundColor.a > 0.05f || rs.borderTopWidth > 0.5f || rs.borderLeftWidth > 0.5f; } catch (Exception) { }   // Fable R-1: only panels that paint move the board
                     if (!shown) continue;
                     var w = el.worldBound; var r = new Rect(w.x * px, w.y * px, w.width * px, w.height * px);
                     if (r.width >= 120f && r.height >= 60f && r.width < Screen.width * 0.6f && r.Overlaps(ours))
                     {
                         string nm = ""; try { nm = el.name ?? ""; } catch (Exception) { }
                         string cl = ""; try { cl = el.parent?.name ?? ""; } catch (Exception) { }   // parent name (IL2CPP class lists do not enumerate here)
-                        if (r.height >= 100f && r.x < ours.x + ours.width * 0.5f && r.xMax < Screen.width * 0.4f && r.xMax > clearX) clearX = r.xMax;
+                        if (paints && r.height >= 100f && r.x < ours.x + ours.width * 0.5f && r.xMax < Screen.width * 0.4f && r.xMax > clearX) { clearX = r.xMax; clearBy = gname + " '" + nm + "' [" + cl + "]"; }
                         hits.Add((r.width * r.height, string.Format(CultureInfo.InvariantCulture, "{0} '{1}' [{2}] {3:0},{4:0} {5:0}x{6:0}", gname, nm, cl, r.x, r.y, r.width, r.height)));
                     }
                     int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
@@ -68,15 +70,15 @@ namespace SeasonReview {
                 }
             }
             hits.Sort((a, b) => a.Area.CompareTo(b.Area));
-            Plugin.L.LogInfo(string.Format(CultureInfo.InvariantCulture, "[pp-over] board {0:0},{1:0} {2:0}x{3:0} · screen {4}x{5} · nodes {6} · overlaps {7}",
-                ours.x, ours.y, ours.width, ours.height, Screen.width, Screen.height, visited, hits.Count));
+            Plugin.L.LogInfo(string.Format(CultureInfo.InvariantCulture, "[pp-over] board {0:0},{1:0} {2:0}x{3:0} · screen {4}x{5} · nodes {6} · overlaps {7} · walk {8:0.0} ms",
+                ours.x, ours.y, ours.width, ours.height, Screen.width, Screen.height, visited, hits.Count, sw.Elapsed.TotalMilliseconds));   // Fable R-3
             for (int i = 0; i < hits.Count && i < 12; i++) Plugin.L.LogInfo("[pp-over]   " + hits[i].Text);
             // pp-clear-v1 (jacob 12-16 shot: board over FM's live-table tile): on its default place the board steps right of those panels.
             //   A place the user dragged to wins. Only rightwards, only from FM panels in the left 40 % of the screen.
             if (clearX > ours.x + 4f && !_mvPp.HasSavedCustomPos())
             {
                 float want = (clearX + 8f) / PpPanelScale();
-                if (want > _mvPp.AutoMinX + 1f) { _mvPp.AutoMinX = want; try { _mvPp.ApplyPlace(); } catch (Exception) { } Plugin.L.LogInfo(string.Format(CultureInfo.InvariantCulture, "[pp-over] auto-move right of FM panels: x {0:0} px", clearX + 8f)); }
+                if (want > _mvPp.AutoMinX + 1f) { _mvPp.AutoMinX = want; try { _mvPp.ApplyPlace(); } catch (Exception) { } Plugin.L.LogInfo(string.Format(CultureInfo.InvariantCulture, "[pp-over] auto-move right of FM panels: x {0:0} px by {1}", clearX + 8f, clearBy)); }
             }
         }
     }
