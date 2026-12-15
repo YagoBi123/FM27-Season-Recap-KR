@@ -24155,14 +24155,15 @@
     var head = '<div class="gxp-mast">' + esc(meta.join(' · ')) + '<b>THE MATCH DAY</b></div><h2>' + esc(title) + '</h2>';
     var fold = '<details class="np1-fold"><summary>' + (P.cup || !P.me || !P.op ? '기사 보기' : '기사 · 순위표 보기') + '</summary><div data-np1-article></div></details>';
     // Each column flows independently, including after lazy module replacement.
-    setTimeout(npBalance, 0);   // fable U-1: 오늘의 줄거리 goes to whichever column is shorter
+    [0, 400, 1500].forEach(function (t) { setTimeout(npBalance, t); });   // fable U-1 (+N1: lazy cards fill in later, so check again twice; one-shots, no observers): 오늘의 줄거리 goes to whichever column is shorter
     return '<div class="gx-v gx-next gxp"><div class="gxp-pp" data-look="' + npLook() + '"><div class="gxp-art">' + head + cmp + fold + (opp || '') + (pc || '')
       + '</div><div class="gxp-pv">' + (pvC || '') + (stake || '') + (plot ? '<div class="gxp-plotw">' + plot + '</div>' : '') + '</div></div></div>';
   }
   function npBalance() {   // one-shot after render, no observers: compare columns without the story block, put it under the shorter one
     var pp = document.querySelector('.gxp-pp'), w = pp && pp.querySelector('.gxp-plotw'); if (!w) return;
     var L = pp.querySelector('.gxp-art'), R = pp.querySelector('.gxp-pv'); if (!L || !R || L.offsetTop !== R.offsetTop) return;   // stacked = one column, leave it
-    var hl = L.offsetHeight - (w.parentNode === L ? w.offsetHeight : 0), hr = R.offsetHeight - (w.parentNode === R ? w.offsetHeight : 0), to = hl < hr ? L : R;
+    var h = function (c) { var t = 0; for (var i = 0; i < c.children.length; i++) if (c.children[i] !== w) t += c.children[i].offsetHeight; return t; };   // fable N1: grid items stretch to equal height, so sum the content
+    var hl = h(L), hr = h(R), to = hl < hr ? L : R;
     if (w.parentNode !== to) to.appendChild(w);
   }
   // np-look-v1 (jacob 12-16 02:32/02:35 KST): 다음 경기 paper look — skin (default, 지금 스킨 = 먹빛) · opta · paper (신문)

@@ -12160,7 +12160,7 @@ body.v6 .gx.gx-next > .gx-v.gxp { display:block !important; margin-top:14px }
   .gxp-pp .fjp-t small { grid-area:2/1/3/-1 }
   .gxp-pp .fjp-b em { grid-area:1/3 }
 }
-.gxp-pp .stx-tag.ar { color:var(--uic10_9_2,#5b3fa8) !important }
+.gxp-pp:not([data-look="skin"]):not([data-look="opta"]) .stx-tag.ar { color:var(--uic10_9_2,#5b3fa8) !important }
 .gxp-pp .gxp-nopv { color:var(--muted); font-size:13px; margin:8px 0 }
 .gxp-pp .hx-stk .w b { color:var(--ok) !important }
 .gxp-pp .hx-stk .l b { color:var(--bad) !important }
@@ -12822,3 +12822,12 @@ span.ef-live{color:var(--ef-ok);background:color-mix(in srgb,var(--ef-ok) 10%,va
 .ef-live::before{background:currentColor}
 .v5cols.rc2 > .stack > .card { margin: 0 0 12px; min-width: 0; } /* rec-cols-v1 */
 .gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .card .oc-n b{color:var(--ink) !important}
+/* np-look fable N2 + smalls: opta keeps its own colours on every theme; skin look on light theme keeps the green readable */
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) :is(.ef-stale,.ef-now,.pc-n) { background:transparent !important; border:1px solid rgba(255,255,255,.22) !important; color:#c9d5e3 !important }
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .pc-n.ok, .gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .pc-none { color:#3ddc97 !important }
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .hx-stk .w b { color:#3ddc97 !important } .gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .hx-stk .l b { color:#ff7a92 !important }
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .stx-tag { background:rgba(255,255,255,.1) !important; color:#e4ebf3 !important }
+.gxp-pp:is([data-look="opta"],[data-look="skin"]) .stx-tag.ar { color:#c9b8ff !important; background:rgba(150,120,255,.16) !important }
+html[data-theme="light"] .gxp-pp[data-look="skin"] .stx-tag.ar { color:#4c2f9c !important; background:rgba(91,63,168,.12) !important }
+html[data-theme="light"] .gxp-pp[data-look="skin"] :is(.pc-n.ok,.pc-none) { color:#17603f !important }
+html[data-theme="light"] .gxp-pp[data-look="skin"] .pc-n.ok { background:rgba(23,96,63,.12) !important }
