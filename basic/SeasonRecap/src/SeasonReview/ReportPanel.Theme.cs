@@ -52,6 +52,19 @@ namespace SeasonReview
             DimColor = C(0.235f, 0.235f, 0.224f), AccentColor = C(0.604f, 0.392f, 0.000f), NoticeColor = C(0.604f, 0.392f, 0.000f),
         };
 
+        // Created lazily so the full edition keeps its original palette.
+        private static class RecapPalette
+        {
+            internal static readonly PanelPalette Light = MakeLight();
+            private static PanelPalette MakeLight()
+            {
+                var palette = (PanelPalette)MukLight.MemberwiseClone();
+                palette.PagingActionBg = palette.AccentColor = palette.NoticeColor = C(0.486f, 0.310f, 0.000f);
+                return palette;
+            }
+        }
+        internal static PanelPalette LightReview => RecapPalette.Light;
+
         /// <summary>Dark surfaces in the club's hue with a bright accent of the same hue; black, white
         /// and grey clubs get neutral greys so they never turn an odd colour.</summary>
         public static PanelPalette Club(byte r, byte g, byte b)
@@ -63,7 +76,7 @@ namespace SeasonReview
             // Deep blues and purples are dark even at full brightness: take saturation out until the
             // accent reads well on the dark surfaces.
             float accentSat = Math.Min(0.75f, sat);
-            while (!neutral && accentSat > 0.2f && Luminance(Hsv(1f, accentSat)) < 0.28f) accentSat -= 0.05f;
+            while (!neutral && accentSat > 0.2f && Luminance(Hsv(1f, accentSat)) < (Plugin.RecapOnly ? 0.52f : 0.28f)) accentSat -= 0.05f;
             var accent = neutral ? C(0.91f, 0.91f, 0.93f) : Hsv(1f, accentSat);
             return new PanelPalette
             {
@@ -76,7 +89,7 @@ namespace SeasonReview
         }
 
         /// <summary>WCAG relative luminance of a colour (0 black … 1 white).</summary>
-        private static float Luminance(Color c)
+        internal static float Luminance(Color c)
         {
             static float Linear(float x) => x <= 0.03928f ? x / 12.92f : (float)Math.Pow((x + 0.055f) / 1.055f, 2.4f);
             return 0.2126f * Linear(c.r) + 0.7152f * Linear(c.g) + 0.0722f * Linear(c.b);
@@ -123,7 +136,7 @@ namespace SeasonReview
             {
                 string theme = PanelPalette.Normalize(Plugin.PanelTheme?.Value);
                 if (theme == "muk") { _palette = PanelPalette.Muk; return; }
-                if (theme == "muk-light") { _palette = PanelPalette.MukLight; return; }
+                if (theme == "muk-light") { _palette = Plugin.RecapOnly ? PanelPalette.LightReview : PanelPalette.MukLight; return; }
                 if (theme == "paper") { _palette = PanelPalette.Paper; return; }
                 if (theme == "classic" || document?.Artwork == null) { _palette = PanelPalette.Classic; return; }
                 var (r, g, b) = document.Artwork.ClubColor;

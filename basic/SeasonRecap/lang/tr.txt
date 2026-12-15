@@ -3402,3 +3402,7 @@ rcu.h.all = Full season review >
 rcu.h.note = Player stats cover all competitions to date
 rcu.h.none = No entries to show yet
 rcu.h.gbp = GBP {amount}
+
+# rcu-4
+rcu.more = Show more ({count})
+rcu.less = Show less
