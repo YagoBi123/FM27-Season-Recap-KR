@@ -796,6 +796,13 @@
 .f7stats u{display:block;height:3px;background:#26324a;border-radius:2px;overflow:hidden}
 .f7stats u s{display:block;height:100%;background:var(--g)}
 .f7stats u.f7nb{visibility:hidden}
+.f7one{display:flex;flex-direction:column}
+.f7one>b{font-size:26px;line-height:30px;margin-top:8px;color:#f3f6fa;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f7one>b small{font-size:12px;color:#8fa0b8;margin-left:3px;font-weight:600}
+.f7one>u{display:block;height:4px;background:#26324a;border-radius:2px;overflow:hidden;margin-top:6px}
+.f7one>u s{display:block;height:100%;background:var(--g)}
+.f7one>i{font-style:normal;font-size:11.5px;color:#9fb0c8;margin-top:auto}
+.f7one>i em{font-style:normal;font-weight:800}
 .f7 .fjc-bt{position:absolute;display:flex;justify-content:end;right:1px;top:2px;align-items:center;width:208px;height:32px;gap:5px;padding:0 6px;background:#0a0e15;opacity:0}
 .f7 .fjc-bt:hover,.f7 .fjc-bt:focus-within{opacity:1}
 .f7 .fjc-bt button{position:static;background:#273246;height:25px;cursor:pointer;color:#fff;border:none;border-radius:4px;font:inherit}
@@ -850,7 +857,10 @@
       facts=facts.slice(0,4);
       const count=[p?.length,b?.length,rated || facts.length,shots].filter(Boolean).length;
       if (!count) return '';
-      const W=Math.floor(698/count-20);
+      // five-equal-v1 (jacob 12-15 22:49 '오늘슈팅 … 너무 큰거같은데' + '5개 크기 동일하게'): without season/games/ratings
+      // every 오늘 기록 figure is its own panel, the same width as 오늘 슈팅
+      const split=!rated && facts.length>0 && !p?.length && !b?.length;
+      const W=Math.floor(698/(split?facts.length+(shots?1:0):count)-20);
       const dot=(x,y,r,goal=true)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${goal?'#f2b134':'none'}" stroke="${goal?'white':'#9cc2ff'}" stroke-width="1.2"/>`;
       const chart=(key,name,value,svg,legend,color)=>items.push(`<div class="f7${key}"${color?' style="--g:'+color+'"':''}>${title(name,value)}<svg role="img" aria-label="${esc(name+' '+value)}" viewBox="0 0 ${W} 52">${svg}</svg><div class="f7key">${legend}</div></div>`);
       if (p?.length) {
@@ -889,6 +899,11 @@
         const guides=[6,7].map(v=>`<path stroke="#65738b" stroke-dasharray="3 3" d="M0 ${Y(v)}H${W}"/>`).join('');
         const bars=`<path stroke="#3a465a" d="M0 49.5H${W}"/>`+ratings.map((v,i)=>`<rect x="${3+x0+step*(i+.5)-bar/2}" y="${Y(v)}" width="${bar}" height="${49-Y(v)}" rx="2" fill="${r7RatingColor(v)}"><title>${v.toFixed(1)}</title></rect>`).join('');
         chart('ratings','최근 '+ratings.length+'경기 평점',last.toFixed(1),guides+bars,'<span>'+ratings.map(v=>'<b style="color:'+({'#2563eb':'#5b9bff','#dc2626':'#ff7575'}[r7RatingColor(v)]||r7RatingColor(v))+'">'+v.toFixed(1)+'</b>').join(' ')+'</span>',r7RatingColor(last));   // Fable c27 U-1: every value readable
+      } else if (split) {
+        const rc=rate!=null?({'#2563eb':'#5b9bff','#dc2626':'#ff7575'}[r7RatingColor(rate)]||r7RatingColor(rate)):'';
+        facts.forEach(([key,value,sub,bar],i)=>items.push(`<div class="f7one">${title(key,'')}<b>${esc(value)}<small>${esc(sub||'')}</small></b>`+
+          (bar!=null?`<u><s style="width:${Math.max(4,Math.min(100,bar))}%"></s></u>`:'')+
+          (i===0&&rate!=null?`<i>오늘 평점 <em style="color:${rc}">${rate.toFixed(1)}</em></i>`:'')+`</div>`));
       } else if (facts.length) {
         const chips=facts.map(([key,value,sub,bar])=>`<span><i>${key}</i><b>${esc(value)}<small>${esc(sub||'')}</small></b><u${bar==null?' class="f7nb"':''}>${bar!=null?'<s style="width:'+Math.max(4,Math.min(100,bar))+'%"></s>':''}</u></span>`).join('');
         const rc=rate!=null?({'#2563eb':'#5b9bff','#dc2626':'#ff7575'}[r7RatingColor(rate)]||r7RatingColor(rate)):'';
@@ -902,7 +917,7 @@
           strip+=dot(W/2+(i%cols-(len-1)/2)*dx,5+(row+.5)*dy,Math.min(5,dy*.35,dx*.35),i<y);
         }
         chart('shots','오늘 슈팅',n+'슈팅'+(y==null?'':' · '+y+'골'),strip,
-          (xg==null?'':span(xg.toFixed(2)+' xG'))+(y==null?'':`<b><span class="gold">●</span> 골　○ 기타</b>`));
+          (xg==null?'':span(xg.toFixed(2)+' xG'))+(y==null?'':split?`<b><span class="gold">●</span> 골</b>`:`<b><span class="gold">●</span> 골　○ 기타</b>`));
       }
       return `<div class="f7charts">${items.join('')}</div>`;
     }
