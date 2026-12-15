@@ -1949,6 +1949,7 @@ namespace SeasonReview
             public VisualElement Today, RatingLegend;
             public readonly VisualElement[] TodayRows = new VisualElement[2];
             public readonly (VisualElement Box, Label Cap, Label Value)[] TodayChips = new (VisualElement, Label, Label)[4];
+            public readonly (VisualElement Track, VisualElement Fill, Label Note)[] TodayMore = new (VisualElement, VisualElement, Label)[4];
         }
 
         private ScorerFjView _fjView;
@@ -2297,8 +2298,14 @@ namespace SeasonReview
                         cell.style.backgroundColor = new StyleColor(FjRgb(palette.Packed(FjCell)));
                         if (j > 0) cell.style.marginLeft = 3 * k;
                         var caption = Txt(cell, "", 11.5f, FjMuted, h: 16); Centre(caption);
-                        var number = Txt(cell, "", 13, FjText, h: 18); Centre(number);
+                        var number = Txt(cell, "", 13, FjText, h: 18); Centre(number); number.enableRichText = true;
+                        // five-equal-v1: ratio bar + note line, used when each figure is its own panel
+                        var track = Box(cell, 0, 4, FjLine); Round(track, 2 * k); track.style.overflow = Overflow.Hidden;
+                        var fill = Box(track, 0, 4, FjGold); fill.style.height = Length.Percent(100);
+                        var note = Txt(cell, "", 11.5f, FjMuted, h: 16); note.enableRichText = true;
+                        SetScorerDisplay(track, false); SetScorerDisplay(note, false);
                         v.TodayChips[2 * row + j] = (cell, caption, number);
+                        v.TodayMore[2 * row + j] = (track, fill, note);
                     }
                     yield return ("scorer", "FjToday");
                 }
@@ -2661,24 +2668,75 @@ namespace SeasonReview
         private static int FjRatingInk(double value) =>
             value >= 8 ? 0x2563EB : value >= 7 ? 0x16A34A : value >= 6 ? 0xD97706 : 0xDC2626;   // pp board tiers (P4Tiers)
 
-        private static void BindFjToday(ScorerFjView v, FjGraphs g, bool shotPanel = false)
+        // today-plus-v1 / five-equal-v1 (jacob 12-15 22:32–22:52, web twin mod-fjcard facts): label, value, unit, bar 0–100 or -1.
+        // Fable c27 U-3: with the shot panel on, 슈팅 and xG are already shown; keep the rest unless nothing is left.
+        private static List<(string Label, string Value, string Unit, int Bar)> FjTodayFacts(FjGraphs g, bool shotPanel)
+        {
+            var list = new List<(string, string, string, int)>(6);
+            if (g == null) return list;
+            static int Pc(int a, int b) => b > 0 ? (int)Math.Round(100.0 * a / b) : -1;
+            string N(int? x) => x?.ToString(CultureInfo.InvariantCulture);
+            if (g.Shots.HasValue) list.Add(("슈팅", N(g.Shots), "회", -1));
+            if (g.OnTarget.HasValue) list.Add(("유효 슈팅", N(g.OnTarget), g.Shots > 0 ? "/ " + N(g.Shots) : "", g.Shots > 0 ? Pc(g.OnTarget.Value, g.Shots.Value) : -1));
+            if (g.Xg.HasValue) list.Add(("xG", g.Xg.Value.ToString("0.00", CultureInfo.InvariantCulture), "", -1));
+            if (g.Passes > 0 && g.PassesOk.HasValue && g.PassesOk <= g.Passes) { int pc = Pc(g.PassesOk.Value, g.Passes.Value); list.Add(("패스 성공", pc + "%", "", pc)); }
+            if (g.KeyPasses.HasValue) list.Add(("키패스", N(g.KeyPasses), "회", -1));
+            if (g.Touches.HasValue) list.Add(("터치", N(g.Touches), "회", -1));
+            if (shotPanel && list.Exists(f => f.Item1 != "슈팅" && f.Item1 != "xG")) list.RemoveAll(f => f.Item1 == "슈팅" || f.Item1 == "xG");
+            if (list.Count > 4) list.RemoveRange(4, list.Count - 4);
+            return list;
+        }
+
+        private static void BindFjToday(ScorerFjView v, FjGraphs g, bool shotPanel = false, bool split = false)
         {
             // Pack only present values, including measured zeroes. No texture for chips.
-            // Fable c27 U-3: with the shot panel on, 슈팅 and xG are already shown twice; keep only 유효/터치 unless nothing is left.
-            bool lean = shotPanel && (g.OnTarget.HasValue || g.Touches.HasValue);
-            int used = 0;
-            void Add(string label, string value)
+            var facts = FjTodayFacts(g, shotPanel);
+            int used = facts.Count;
+            float k = v.K;
+            var row0 = v.TodayRows[0];
+            for (int i = 0; i < v.TodayChips.Length; i++)
             {
-                if (value == null) return;
-                var chip = v.TodayChips[used++];
-                chip.Cap.text = label; chip.Value.text = value;
+                var chip = v.TodayChips[i]; var more = v.TodayMore[i];
+                var want = split || i < 2 ? row0 : v.TodayRows[1];
+                if (chip.Box.parent != want) want.Add(chip.Box);
+                bool on = i < used;
+                SetScorerDisplay(chip.Box, on);
+                if (!on) continue;
+                var (label, value, unit, bar) = facts[i];
+                chip.Cap.text = label;
+                string u = string.IsNullOrEmpty(unit) ? "" : "<size=" + Mathf.RoundToInt(Mathf.Max(11.5f * k, v.FontFloor)) + "><color=#8fa0b8> " + unit + "</color></size>";
+                chip.Value.text = value + (split ? u : "");
+                var st = chip.Box.style;
+                st.marginLeft = split || i % 2 == 0 ? 0 : 3 * k;
+                st.backgroundColor = new StyleColor(split ? new Color(0, 0, 0, 0) : v.Palette.Ink(FjCell));
+                st.borderTopLeftRadius = st.borderTopRightRadius = st.borderBottomLeftRadius = st.borderBottomRightRadius = split ? 0 : 4 * k;
+                st.borderRightWidth = split && i < used - 1 ? k : 0;
+                st.borderRightColor = new StyleColor(v.Palette.Ink(FjLine));
+                st.paddingLeft = st.paddingRight = split ? 9 * k : 0;
+                st.paddingTop = split ? 3 * k : 0;
+                st.height = split ? 99 * k : 34 * k;
+                st.alignItems = split ? Align.Stretch : Align.Center;
+                st.justifyContent = split ? Justify.FlexStart : Justify.Center;
+                chip.Cap.style.unityTextAlign = split ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+                chip.Value.style.unityTextAlign = split ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+                chip.Value.style.fontSize = Mathf.Max(v.FontFloor, (split ? 25 : 13) * k);
+                chip.Value.style.height = (split ? 34 : 18) * k;
+                chip.Value.style.marginTop = split ? 6 * k : 0;
+                bool showBar = split && bar >= 0;
+                SetScorerDisplay(more.Track, showBar);
+                if (showBar) { more.Track.style.marginTop = 5 * k; more.Fill.style.width = Length.Percent(Mathf.Clamp(bar, 4, 100)); }
+                bool note = split && i == 0 && g.Rate is double r && r > 0 && r <= 10;
+                SetScorerDisplay(more.Note, note);
+                if (note)
+                {
+                    int ink = FjRatingInk(g.Rate.Value);
+                    more.Note.text = "오늘 평점 <color=#" + v.Palette.Hex(ink == 0x2563EB ? 0x5b9bff : ink == 0xDC2626 ? 0xff7575 : ink) + "><b>" + g.Rate.Value.ToString("0.0", CultureInfo.InvariantCulture) + "</b></color>";
+                    more.Note.style.marginTop = StyleKeyword.Auto;
+                }
             }
-            if (!lean) Add("슈팅", g.Shots?.ToString(CultureInfo.InvariantCulture));
-            Add("유효", g.OnTarget?.ToString(CultureInfo.InvariantCulture));
-            if (!lean) Add("xG", g.Xg?.ToString("0.00", CultureInfo.InvariantCulture));
-            Add("터치", g.Touches?.ToString(CultureInfo.InvariantCulture));
-            for (int i = 0; i < v.TodayChips.Length; i++) SetScorerDisplay(v.TodayChips[i].Box, i < used);
-            SetScorerDisplay(v.TodayRows[1], used > 2);
+            SetScorerDisplay(v.TodayRows[1], !split && used > 2);
+            row0.style.height = (split ? 99 : 34) * k;
+            v.Today.style.height = (split ? 99 : 72) * k;
         }
 
         // A fact-only Today column still consumes width but requires no texture.
@@ -2690,6 +2748,8 @@ namespace SeasonReview
             bool today = graphs?.HasRatings == true || graphs?.HasFacts == true;
             bool shots = graphs?.Shots > 0;
             int count = (line ? 1 : 0) + (bars ? 1 : 0) + (today ? 1 : 0) + (shots ? 1 : 0);
+            // five-equal-v1: only 오늘 figures (+ shots) → every figure and the shot panel share the width equally
+            if (today && !line && !bars && graphs?.HasRatings != true) count = Math.Max(1, FjTodayFacts(graphs, shots).Count) + (shots ? 1 : 0);
             int mask = (line ? 1 : 0) | (bars ? 2 : 0) | (today ? 4 : 0) | (shots ? 8 : 0);
             return (mask, 698f / Math.Max(1, count) - 19);
         }
@@ -2732,6 +2792,8 @@ namespace SeasonReview
             var graphs = card.Graphs;
             var (mask, inner) = FjPlotLayout(graphs, season);
             bool ratings = graphs?.HasRatings == true;
+            bool split = !ratings && (mask & 4) != 0 && (mask & 3) == 0;
+            int splitN = split ? Math.Max(1, FjTodayFacts(graphs, graphs?.Shots > 0).Count) : 0;
             // A live enrichment uses the spare cache so a resized or updated plot
             // cannot invalidate the visible image while the rest are still baking.
             if (_scorerShowing && mask != 0) (_fjPlots, _fjSparePlots) = (_fjSparePlots, _fjPlots);
@@ -2814,8 +2876,13 @@ namespace SeasonReview
                     {
                         plot.Title.text = "오늘 기록";
                         plot.Head.text = "";
-                        BindFjToday(v, graphs, graphs?.Shots > 0);
+                        BindFjToday(v, graphs, graphs?.Shots > 0, split);
                     }
+                    // five-equal-v1: in split mode the column is only the figure panels (no head/legend, no padding)
+                    SetScorerDisplay(plot.Title.parent, !split);
+                    if (split) SetScorerDisplay(v.RatingLegend, false);
+                    plot.Box.style.paddingLeft = plot.Box.style.paddingRight = (split ? 0 : 9) * v.K;
+                    plot.Box.style.paddingTop = (split ? 0 : 3) * v.K;
                 }
                 else
                 {
@@ -2831,7 +2898,8 @@ namespace SeasonReview
                 if ((visible & (1 << i)) == 0) continue;
                 var box = v.Plots[i].Box;
                 FjStretch(box);
-                box.style.flexBasis = 698f / placed * v.K;
+                float share = split ? (i == 2 ? 698f * splitN / (splitN + (placed - 1)) : 698f / (splitN + (placed - 1))) : 698f / placed;
+                box.style.flexBasis = share * v.K;
                 box.style.borderRightWidth = --remaining > 0 ? v.K : 0f;
             }
             v.PlotCount = placed;
