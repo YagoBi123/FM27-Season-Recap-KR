@@ -20214,6 +20214,8 @@
   }
   function coachTips(d, m) {
     var mh = mnMineHome(d, m), min = mcMinute(m) || 0, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, diff = us - ts, T = [];
+    // tip-pk-v1: no play tips once the shoot-out starts or the match is over
+    try { if (m.done || /penalt|shoot|승부차기/i.test(String(m.period || '')) || (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); })) return T; } catch (e) { }
     var g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, sqPos = {};
     ((d && d.squad) || []).forEach(function (p) { sqPos[cleanName(p.name)] = posName(p.pos) || ''; });
     var pos = function (p, ours) { return mcBitPos(p) || (ours ? sqPos[cleanName(p.name)] : '') || ''; };
@@ -23043,7 +23045,7 @@
   function gwGoalNow() { return Date.now() - gwGoalAt() < 900; }
   function fjWide() { try { if (localStorage.getItem('yagobi.fjrank') === '0') return 900; } catch (e) { } return 1158; }   /* Fable F-1 (fj-rank-wide-v1): the big card is 1158 wide with the ranking box */
   function fjZBig(W, H, h, w) { return Math.min(Math.max(0.55, fjBigZ(W, H, h)) * FJ_K, 900 / (w || fjWide())); }   /* never past the exe's 900 CSS px window cap */
-  var FJ_K = 0.92;   // fj-92-v1 (jacob 12-15 02:25 KST '5퍼말고 8퍼로'): 0.85 × 1.08   // fj-85-v1 (jacob 12-15 01:37 KST '골넣고나서 나오는 선수 사이즈 15% 줄여'): the big 득점 카드 (+ ranking box) everywhere it is sized
+  var FJ_K = 1.01;   // fj-101-v1 (jacob 12-15 13:05 KST '크기도 10퍼 키우고'): 0.92 × 1.10   // fj-92-v1 (jacob 12-15 02:25 KST '5퍼말고 8퍼로'): 0.85 × 1.08   // fj-85-v1 (jacob 12-15 01:37 KST '골넣고나서 나오는 선수 사이즈 15% 줄여'): the big 득점 카드 (+ ranking box) everywhere it is sized
   function fjBigZ(W, H, h) { var top = 84; try { if (fjWinUp()) top = Math.max(106, H * 106 / 1080); else if (pnPlace() === 'tc0') top = 6; } catch (e) { } return Math.min(1, W * 0.40 / 900, Math.min(H * 0.77 - top, H * 0.42 - 76 - top) / (h || 412)); }   /* tc-big-v1 (jacob 12-13 00:09 'ㅇㅇ'): the separate scoring card leaves room above; the story window retains its own setting */   /* card-v3: ≤ 900 px (the exe's window cap) · ends above the centre GOAL (its centre sits at 42 % of the height: 64 + 84 + 12 gap, Fable G1) */
   function fjSeq() { try { return localStorage.getItem('yagobi.fjseq') === '1'; } catch (e) { return false; } }   /* card-v3 (jacob 12-13 23:14 'goal이랑 선수정보랑 동시에'): GOAL + card together; '1' = the old 차례로 */
   function fjGoalWait(c, now) { if (!c || c.gwD || !fjSeq() || !gwOn()) return false; var ga = gwGoalAt(); if (ga >= c.at - 500) c.gwS = 1; /* Fable FIX-2: the two windows read on their own → wait for this goal's GOAL (≤2 s), then while it stays */ if (now - c.at < 700 || (!c.gwS && now - c.at < 2000) || gwGoalNow()) { fjWake(); return true; } c.hold = (c.hold || 0) + Math.max(0, now - c.at); c.gwD = 1; return false; }
@@ -23545,7 +23547,7 @@
       if ((c.cap && (capAlive() || capPinHost())) || capOffX()) want = [];   /* cap-off-v1: switched off by hand = no 비서 line here either */   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
       if (c.style === 'pop') want = want.slice(-1);
       try { if (ovcChat()) want = []; } catch (e) { }   // ov-look-v1: in C the 비서 line is the top window's card
-      if (near3d && !talkNow && c.strip && po != null) stripHtml = '<span class="ov-tag"><i></i><b>' + (sbxPens(m) ? '승부차기' : minute != null ? mcLabel(m) + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
+      if (near3d && !talkNow && c.strip && po != null) stripHtml = '<span class="ov-tag"><i></i><b>' + (m.done || /^Full.?Time|^End/i.test(String(m.period || '')) ? '종료' : sbxPens(m) ? '승부차기' : minute != null ? mcLabel(m) + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
     }
     set(head, headHtml);
     // ov-one-v1: the board sits under the chat lines while the chat box itself is up (never with the small 'back soon' chip)
