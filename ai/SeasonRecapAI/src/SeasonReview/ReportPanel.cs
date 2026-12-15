@@ -655,9 +655,9 @@ namespace SeasonReview
             return true;
         }
 
-        private void ResolvePanelFont(List<UIDocument> documents)
+        private void ResolvePanelFont(List<UIDocument> documents, bool scanned = false)
         {
-            if (_hitchPreparedDocs == null)
+            if (_hitchPreparedDocs == null && !scanned)
             {
                 // A skin change can replace the font assets between openings.
                 _font = default;
@@ -783,7 +783,31 @@ namespace SeasonReview
             }
             // Consume the completed shared font probe before the first suspension.
             var documents = _hitchPreparedDocs ?? ActiveGameDocuments();
-            ResolvePanelFont(documents);
+            // font-slice-v1 (PC c28b: coin warm 'peak 103 ms at ResolvePanelFont'): the game font
+            // scan walks up to 8000 FM elements. Here it runs in ≤2 ms slices across frames.
+            bool fontScanned = false;
+            if (_hitchPreparedDocs == null)
+            {
+                _font = default; _haveFont = false; _hangulPanel = null;
+                IEnumerator<int> scan = null;
+                try { scan = FindGameFontSteps(documents).GetEnumerator(); } catch (Exception) { }
+                long sliceAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                long slice = System.Diagnostics.Stopwatch.Frequency / 500;
+                while (scan != null)
+                {
+                    bool more;
+                    try { more = scan.MoveNext(); } catch (Exception) { more = false; }
+                    if (!more) break;
+                    if (System.Diagnostics.Stopwatch.GetTimestamp() - sliceAt > slice)
+                    {
+                        yield return "FontScan";
+                        sliceAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                    }
+                }
+                try { scan?.Dispose(); } catch (Exception) { }
+                fontScanned = true;
+            }
+            ResolvePanelFont(documents, fontScanned);
             var hangul = _hangulPanel;
             yield return "ResolvePanelFont";
 
