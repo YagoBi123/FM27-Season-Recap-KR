@@ -5216,7 +5216,7 @@ body.derby-week .side .sub.on { box-shadow: inset 3px 0 0 var(--uic1_12_2, #e031
 .bk-climb .tl { font-size: 12px; fill: var(--pmute); text-anchor: end; } .bk-climb .sl { font-size: 11.5px; fill: var(--pmute); text-anchor: middle; }
 .bk-climb .ln { fill: none; stroke: var(--pacc); stroke-width: 2.5; stroke-linejoin: round; }
 .bk-climb .dt { fill: var(--paper); stroke: var(--pacc); stroke-width: 2.5; } .bk-climb .dt.champ, .bk-climb .dt.cup { fill: #f2b134; stroke: #9a6b00; } .bk-climb .dt.up { fill: #cfe9d6; stroke: #1f6b3a; } .bk-climb .dt.down { fill: #f1d2cc; stroke: #a3281c; } .bk-climb .dt.cur { stroke-dasharray: 4 3; }
-.bk-climb .dn { font-size: 13px; font-weight: 900; text-anchor: middle; fill: var(--pink); }
+.bk-climb .dn { font-size: 12px; font-weight: 900; text-anchor: middle; fill: var(--pink); } .bk-climb .dn.sm { font-size: 9px; }
 .bk-toc .bk-climb + ol { margin-top: 4px; }
 /* v5.17 locker room map */
 .rm-top { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }

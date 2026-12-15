@@ -36,7 +36,7 @@
     if (L.length < 5) return '';
     var uw = 0, ub = 0, cw = 0, cb = 0;
     L.forEach(function (m) { cw = m.res === 'W' ? cw + 1 : 0; cb = m.res !== 'L' ? cb + 1 : 0; if (cw > uw) uw = cw; if (cb > ub) ub = cb; });
-    var tip = function (m) { return esc((m.home ? '' : '@ ') + (m.opp || '') + ' ' + (m.gf != null ? m.gf + '-' + m.ga : '') + ' · ' + Y.md(m.date)); };
+    var tip = function (m) { return esc((m.home ? '' : '@ ') + (m.opp || '') + ' ' + (m.gf != null && m.ga != null ? m.gf + '-' + m.ga : '') + ' · ' + Y.md(m.date)); };
     return '<div class="bk-form"><div class="bk-fs" style="grid-template-columns:repeat(' + L.length + ',minmax(0,1fr))">' + L.map(function (m) { return '<i class="' + m.res.toLowerCase() + '" title="' + tip(m) + '"></i>'; }).join('') + '</div>'
       + '<p><span>리그 ' + L.length + '경기 순서대로' + (r.played && L.length < r.played ? ' (야고비 기록 ' + L.length + '/' + r.played + ')' : '') + '</span><span>최장 무패 <b>' + ub + '</b> · 최장 연승 <b>' + uw + '</b></span></p></div>';
   }
@@ -46,19 +46,20 @@
     R.forEach(function (r) {
       var dv = r.div || '?';
       if (tierOf[dv] != null) t = tierOf[dv];
-      else if (prev && prev.div !== dv) { if (/^(up|champ)$/.test(prev.h[2]) && prev.x.club === r.x.club) t += 1; else if (prev.h[2] === 'down' && prev.x.club === r.x.club) t -= 1; }
+      else if (prev && prev.div !== dv && prev.x.club === r.x.club) { var pt = prev.teams || 20; if (/^(up|champ)$/.test(prev.h[2]) || (prev.h[2] !== 'down' && prev.pos <= 3)) t += 1; else if (prev.h[2] === 'down' || prev.pos > pt - 4) t -= 1; }
       if (tierOf[dv] == null) tierOf[dv] = t; pts.push({ r: r, t: t }); prev = r;
     });
     var lo = Math.min.apply(null, pts.map(function (p) { return p.t; })), hi = Math.max.apply(null, pts.map(function (p) { return p.t; })), nT = hi - lo + 1;
-    var W = 600, H = 34 + nT * 46, X0 = 92, X1 = W - 26, band = 46, n = pts.length;
-    var xs = function (i) { return n === 1 ? (X0 + X1) / 2 : X0 + (X1 - X0) * i / (n - 1); };
-    var ys = function (p) { return 18 + (hi - p.t) * band + Math.min(1, (p.r.pos - 1) / Math.max(1, (p.r.teams || 20) - 1)) * (band - 14) + 7; };
-    var lab = {}; Object.keys(tierOf).forEach(function (k) { if (lab[tierOf[k]] == null) lab[tierOf[k]] = k; });
+    var W = 600, H = 34 + nT * 46, X0 = 124, X1 = W - 22, IN = 18, band = 46, n = pts.length, rr = n > 14 ? 8 : 11;
+    var xs = function (i) { return n === 1 ? (X0 + X1) / 2 : X0 + IN + (X1 - X0 - 2 * IN) * i / (n - 1); };
+    var ys = function (p) { return 18 + (hi - p.t) * band + Math.min(1, (p.r.pos - 1) / Math.max(1, (p.r.teams || 20) - 1)) * (band - 2 * rr - 4) + rr + 2; };
+    var lab = {}; Object.keys(tierOf).forEach(function (k) { lab[tierOf[k]] = lab[tierOf[k]] ? lab[tierOf[k]] + ' / ' + k : k; });
+    var cut = function (x) { x = String(x || ''); return x.length > 14 ? x.slice(0, 13) + '…' : x; };
     var svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '" role="img" aria-label="커리어 등반 그래프">';
-    for (var k = hi; k >= lo; k--) { var y = 18 + (hi - k) * band; svg += '<rect x="' + X0 + '" y="' + y + '" width="' + (X1 - X0) + '" height="' + (band - 2) + '" class="bd' + ((hi - k) % 2) + '"/><text x="' + (X0 - 8) + '" y="' + (y + band / 2 + 4) + '" class="tl">' + esc(String(lab[k] || '').slice(0, 9)) + '</text>'; }
+    for (var k = hi; k >= lo; k--) { var y = 18 + (hi - k) * band; svg += '<rect x="' + X0 + '" y="' + y + '" width="' + (X1 - X0) + '" height="' + (band - 2) + '" class="bd' + ((hi - k) % 2) + '"/><text x="' + (X0 - 8) + '" y="' + (y + band / 2 + 4) + '" class="tl">' + esc(cut(lab[k])) + '</text>'; }
     svg += '<polyline class="ln" points="' + pts.map(function (p, i) { return xs(i).toFixed(1) + ',' + ys(p).toFixed(1); }).join(' ') + '"/>';
-    pts.forEach(function (p, i) { var x = xs(i), y = ys(p); svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="13" class="dt ' + (p.r.cur ? 'cur' : p.r.h[2]) + '"/><text x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" class="dn">' + p.r.pos + '</text>'
-      + (n <= 12 || i % 2 === 0 || i === n - 1 ? '<text x="' + x.toFixed(1) + '" y="' + (H + 12) + '" class="sl">' + esc(String(p.r.x.season).replace(/^20(\d\d)\/(\d\d)$/, '$1/$2')) + '</text>' : ''); });
+    pts.forEach(function (p, i) { var x = xs(i), y = ys(p); svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rr + '" class="dt ' + (p.r.cur ? 'cur' : p.r.h[2]) + '"/><text x="' + x.toFixed(1) + '" y="' + (y + 4.5).toFixed(1) + '" class="dn' + (rr < 10 ? ' sm' : '') + '">' + p.r.pos + '</text>'
+      + (n <= 12 || (i % 2 === 0 && i !== n - 2) || i === n - 1 ? '<text x="' + x.toFixed(1) + '" y="' + (H + 12) + '" class="sl">' + esc(String(p.r.x.season).replace(/^20(\d\d)\/(\d\d)$/, '$1/$2')) + '</text>' : ''); });
     return '<div class="bk-climb"><small>커리어 등반 · 리그 순위</small>' + svg + '</svg></div>';
   }
   function cmpOf(r, pr) {
@@ -66,7 +67,7 @@
     var it = [], add = function (lab, a, b, lowGood) { if (a == null || b == null || isNaN(a) || isNaN(b)) return; var dl = a - b, good = lowGood ? dl < 0 : dl > 0; it.push('<span><small>' + lab + '</small><b>' + a + '</b>' + (dl ? '<i class="' + (good ? 'up' : 'dn') + '">' + (dl > 0 ? '▲' : '▼') + Math.abs(dl) + '</i>' : '<i>＝</i>') + '</span>'); };
     add('승점', n(r.pts), n(pr.pts)); add('득점', n(r.gf), n(pr.gf)); add('실점', n(r.ga), n(pr.ga), true);
     if (r.c.top && pr.c.top) add('득점 1위', n(r.c.top.g), n(pr.c.top.g));
-    return it.length >= 2 ? '<div class="bk-cmp"><em>앞 장보다</em>' + it.join('') + (pr.div && r.div && pr.div !== r.div ? '<small class="bk-cmpn">' + esc(pr.div) + ' → ' + esc(r.div) + '</small>' : '') + '</div>' : '';
+    return it.length >= 2 ? '<div class="bk-cmp"><em>앞 장보다</em>' + it.join('') + (pr.x.club && r.x.club && pr.x.club !== r.x.club ? '<small class="bk-cmpn">' + esc(pr.x.club) + ' → ' + esc(r.x.club) + '</small>' : pr.div && r.div && pr.div !== r.div ? '<small class="bk-cmpn">' + esc(pr.div) + ' → ' + esc(r.div) + '</small>' : '') + '</div>' : '';
   }
 
   function pages(d) {
