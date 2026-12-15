@@ -143,6 +143,10 @@ namespace SeasonReview
                         if (!_open) CreateHost();
                         _open = true;
                         _escWasDown = _leftWasDown = _rightWasDown = true;
+                        _recapMode = RecapMode.Season;
+                        _recapSettings = false;
+                        _periodPicked = true;
+                        _recapMonth = RecapCalendar.Previous(completed.Document?.Data?.Date);
                         Render(completed);
                         shown = true;
                     });
@@ -255,7 +259,12 @@ namespace SeasonReview
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
             // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
             // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
+            _periodPicked = _recapSettings = false;
+            _recapMode = RecapMode.Season;
+            _recapMonth = default;
+            _pageIndex = 0;
             var last = _lastShown;
+            StartPeriod(last);
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
             _loading = true; _loadingBusySince = DateTime.MinValue;
             _loadStartedAt = DateTime.UtcNow; _nextLoadLine = DateTime.MinValue;
@@ -269,6 +278,7 @@ namespace SeasonReview
                 if (!_open || generation != _generation) return;
                 _loading = false;
                 if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = false; }
+                StartPeriod(model);
                 Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
             });
             // recap-pre-v1: a quiet pre-read already under way is taken over, not started again.
@@ -288,10 +298,19 @@ namespace SeasonReview
                 bool loaded = SeasonController.CareerLoaded();
                 if (!loaded && _careerLoaded)
                 {
+                    if (Plugin.RecapOnly) _controller.ResetPanelMonth();
                     _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
                     if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
                 }
                 _careerLoaded = loaded;
+                // Reuse the existing career check, queue and read takeover. A failed
+                // month read is spent too: never reschedule it on every idle check.
+                if (Plugin.RecapOnly && loaded && !_openWhenIdle && !_prefetching && GameHasFocus()
+                    && _controller.ObservePanelMonth(CacheQuietMonth))
+                {
+                    _prefetching = _prefetchDone = true;
+                    return;
+                }
             }
             if (_prefetchDone || !_careerLoaded || _openWhenIdle || Plugin.PanelPrefetch?.Value == false) return;
             if (_controller.GameBusy() || !GameHasFocus()) { _idleSince = DateTime.MaxValue; return; }
@@ -307,6 +326,15 @@ namespace SeasonReview
                 _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = true;
                 Plugin.L.LogInfo("Panel: pre-read ready.");
             }), userWaiting: false);
+        }
+
+        private void CacheQuietMonth(PanelModel model)
+        {
+            _prefetching = false;
+            if (model == null || model.Message != null) return;
+            _lastShown = model;
+            _lastShownAt = DateTime.Now;
+            _lastShownPre = true;
         }
 
         private PanelModel _lastShown;
@@ -392,6 +420,7 @@ namespace SeasonReview
             _tooltip = null;
             _body = null;
             _model = null;
+            _recapStrings = null;
             _tabViews = null;
             _pitchRows.Clear();
             _shirtNumbers.Clear();
@@ -848,6 +877,10 @@ namespace SeasonReview
             ChoosePalette(model?.Document);
             Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
             _model = model;
+            _recapStrings ??= Plugin.LoadStrings();
+            _pageIndex = Math.Clamp(initialPage, 0, Math.Max(0, model.Tabs.Count - 1));
+            _body = null;
+            _loadLine = null;
             _box.style.backgroundColor = new StyleColor(BoxBg);
             _box.Clear();
             _tooltip = null;
@@ -865,6 +898,113 @@ namespace SeasonReview
             _hoverHandlers.Clear();
             _tabViews = new ScrollView[model.Tabs.Count];
 
+            bool periods = Plugin.RecapOnly && model.Message == null && model.Document?.Data != null;
+            if (periods)
+            {
+                PeriodBar(model);
+                if (_recapSettings)
+                {
+                    var drawer = new ScrollView(ScrollViewMode.Vertical);
+                    drawer.style.flexGrow = new StyleFloat(1f);
+                    drawer.Add(StandardBar(model, drawer: true));
+                    drawer.Add(RecapSettingsRow());
+                    _box.Add(drawer);
+                    return;
+                }
+            }
+            else _box.Add(StandardBar(model, drawer: false));
+
+            if ((!periods || _recapMode == RecapMode.Season || _loading) && !string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
+
+            if (model.Message != null)
+            {
+                _box.Add(Spaced(Text(model.Message, 18f, TextColor), 24f, 0f));
+                if (_loading) { _loadLine = Text(LoadingLine(), 15f, AccentColor); _box.Add(Spaced(_loadLine, 10f, 0f)); }
+                return;
+            }
+            if (_loading) { _loadLine = Text(LoadingLine(), 14f, AccentColor); _box.Add(Spaced(_loadLine, 2f, 0f)); }
+
+            if (periods && _recapMode != RecapMode.Season)
+            {
+                PeriodContent(model);
+                return;
+            }
+
+            // Main tabs (one per group) on top; the pages of the open group as smaller tabs below.
+            // The contents stay reachable when the game runs in a narrow window.
+            var groupStrings = _recapStrings;
+            var tabBar = new ScrollView(ScrollViewMode.Horizontal);
+            tabBar.style.flexShrink = new StyleFloat(0f);
+            tabBar.style.marginTop = new StyleLength(8f);
+            // The main tabs sit on a band of their own, closed by a line: the page tabs below are pills.
+            tabBar.style.backgroundColor = new StyleColor(TitleBg);
+            tabBar.style.borderBottomWidth = new StyleFloat(1f);
+            tabBar.style.borderBottomColor = new StyleColor(CardBorder);
+            tabBar.style.paddingTop = new StyleLength(4f);
+            tabBar.style.paddingLeft = new StyleLength(4f);
+            var subBar = new ScrollView(ScrollViewMode.Horizontal);
+            subBar.style.flexShrink = new StyleFloat(0f);
+            subBar.style.marginTop = new StyleLength(8f);
+            subBar.style.marginBottom = new StyleLength(8f);
+            subBar.style.paddingLeft = new StyleLength(8f);
+            for (int i = 0; i < model.Tabs.Count; i++)
+            {
+                int index = i;
+                int group = model.Tabs[i].Group;
+                if (i == 0 || group != model.Tabs[i - 1].Group)
+                {
+                    string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
+                        ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
+                    var main = MainTab(label, group, () => SelectTab(index));
+                    _groupButtons.Add(main);
+                    _groupOfButton.Add(group);
+                    tabBar.Add(main);
+                }
+                var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
+                _tabButtons.Add(button);
+                subBar.Add(button);
+            }
+            _box.Add(tabBar);
+            _subBar = subBar;
+            _box.Add(subBar);
+
+            _body = new VisualElement();
+            _body.style.flexGrow = new StyleFloat(1f);
+            _body.style.flexShrink = new StyleFloat(1f);
+            _body.style.flexBasis = new StyleLength(0f);
+            _box.Add(_body);
+
+            if (model.Tabs.Count > 0)
+            {
+                var pager = new VisualElement();
+                if (_rows)
+                {
+                    pager.style.flexDirection = _rowDirection;
+                    pager.style.alignItems = new StyleEnum<Align>(Align.Center);
+                }
+                pager.style.flexShrink = new StyleFloat(0f);
+                pager.style.backgroundColor = new StyleColor(TitleBg);
+                Pad(pager, 10f, 4f);
+                _previousPage = MakeButton("‹  " + model.PreviousPage, TabBg, () => MovePage(-1));
+                _nextPage = MakeButton(model.NextPage + "  ›", PagingActionBg, () => MovePage(1));
+                _nextPage.style.color = new StyleColor(BoxBg);
+                _previousPage.style.fontSize = _nextPage.style.fontSize = new StyleLength(16f);
+                _pagePosition = Text("", 16f, TextColor);
+                _pagePosition.style.flexGrow = new StyleFloat(1f);
+                _pagePosition.style.flexShrink = new StyleFloat(1f);
+                _pagePosition.style.minWidth = new StyleLength(0f);
+                if (_right) _pagePosition.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                Pad(_pagePosition, 10f, 3f);
+                pager.Add(_previousPage);
+                pager.Add(_pagePosition);
+                pager.Add(_nextPage);
+                _box.Add(Spaced(pager, 6f, 0f));
+                SelectTab(_pageIndex, fromRender: true);
+            }
+        }
+
+        private VisualElement StandardBar(PanelModel model, bool drawer)
+        {
             // Title bar with the Close button.
             var bar = new VisualElement();
             bar.style.backgroundColor = new StyleColor(TitleBg);
@@ -874,10 +1014,11 @@ namespace SeasonReview
             var title = Text(PanelText.Bold(model.Title), 21f, TextColor, rich: true);
             title.style.flexGrow = new StyleFloat(1f);
             title.style.flexShrink = new StyleFloat(1f);
-            bar.Add(title);
+            if (!drawer) bar.Add(title);
+            else Try(() => bar.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap));
             // The buttons sit in a column on the right; past seasons go in the row under them.
             VisualElement side = null, actions = bar;
-            if (model.Message == null && model.Document != null)
+            if (!drawer && model.Message == null && model.Document != null)
             {
                 side = new VisualElement();
                 side.style.flexShrink = new StyleFloat(0f);
@@ -942,7 +1083,7 @@ namespace SeasonReview
                 theme.style.fontSize = new StyleLength(13f);
                 if (!_rows) theme.style.width = new StyleLength(200f);
                 actions.Add(theme);
-                if (Plugin.RecapOnly)
+                if (!drawer && Plugin.RecapOnly)
                 {
                     // recap-only-v1: the 결산만 install has no Yagobi settings screen; its few choices open here.
                     var gear = MakeButton(Plugin.LoadStrings().Get(_recapSettings ? "recap.settings.close" : "recap.settings"), TabBg, () =>
@@ -1010,6 +1151,7 @@ namespace SeasonReview
                 if (!_rows) update.style.width = new StyleLength(200f);
                 actions.Add(update);
             }
+            if (drawer) return bar;
             // close-btn-v1 (PC 6.0.5: 닫기 did not close, Ctrl+F6 did): the button's click is one route; a second one does not
             // depend on UI Toolkit's click: the pointer is over 닫기 (hover events work on this build) and the left button
             // goes up there → close. Both log, so the next check shows which one fired.
@@ -1021,91 +1163,7 @@ namespace SeasonReview
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
-            _box.Add(bar);
-            if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
-
-            if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
-
-            _loadLine = null;
-            if (model.Message != null)
-            {
-                _box.Add(Spaced(Text(model.Message, 18f, TextColor), 24f, 0f));
-                if (_loading) { _loadLine = Text(LoadingLine(), 15f, AccentColor); _box.Add(Spaced(_loadLine, 10f, 0f)); }
-                return;
-            }
-            if (_loading) { _loadLine = Text(LoadingLine(), 14f, AccentColor); _box.Add(Spaced(_loadLine, 2f, 0f)); }
-
-            // Main tabs (one per group) on top; the pages of the open group as smaller tabs below.
-            // The contents stay reachable when the game runs in a narrow window.
-            var groupStrings = Plugin.LoadStrings();
-            var tabBar = new ScrollView(ScrollViewMode.Horizontal);
-            tabBar.style.flexShrink = new StyleFloat(0f);
-            tabBar.style.marginTop = new StyleLength(8f);
-            // The main tabs sit on a band of their own, closed by a line: the page tabs below are pills.
-            tabBar.style.backgroundColor = new StyleColor(TitleBg);
-            tabBar.style.borderBottomWidth = new StyleFloat(1f);
-            tabBar.style.borderBottomColor = new StyleColor(CardBorder);
-            tabBar.style.paddingTop = new StyleLength(4f);
-            tabBar.style.paddingLeft = new StyleLength(4f);
-            var subBar = new ScrollView(ScrollViewMode.Horizontal);
-            subBar.style.flexShrink = new StyleFloat(0f);
-            subBar.style.marginTop = new StyleLength(8f);
-            subBar.style.marginBottom = new StyleLength(8f);
-            subBar.style.paddingLeft = new StyleLength(8f);
-            for (int i = 0; i < model.Tabs.Count; i++)
-            {
-                int index = i;
-                int group = model.Tabs[i].Group;
-                if (i == 0 || group != model.Tabs[i - 1].Group)
-                {
-                    string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
-                        ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
-                    var main = MainTab(label, group, () => SelectTab(index));
-                    _groupButtons.Add(main);
-                    _groupOfButton.Add(group);
-                    tabBar.Add(main);
-                }
-                var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
-                _tabButtons.Add(button);
-                subBar.Add(button);
-            }
-            _box.Add(tabBar);
-            _subBar = subBar;
-            _box.Add(subBar);
-
-            _body = new VisualElement();
-            _body.style.flexGrow = new StyleFloat(1f);
-            _body.style.flexShrink = new StyleFloat(1f);
-            _body.style.flexBasis = new StyleLength(0f);
-            _box.Add(_body);
-
-            if (model.Tabs.Count > 0)
-            {
-                var pager = new VisualElement();
-                if (_rows)
-                {
-                    pager.style.flexDirection = _rowDirection;
-                    pager.style.alignItems = new StyleEnum<Align>(Align.Center);
-                }
-                pager.style.flexShrink = new StyleFloat(0f);
-                pager.style.backgroundColor = new StyleColor(TitleBg);
-                Pad(pager, 10f, 4f);
-                _previousPage = MakeButton("‹  " + model.PreviousPage, TabBg, () => MovePage(-1));
-                _nextPage = MakeButton(model.NextPage + "  ›", PagingActionBg, () => MovePage(1));
-                _nextPage.style.color = new StyleColor(BoxBg);
-                _previousPage.style.fontSize = _nextPage.style.fontSize = new StyleLength(16f);
-                _pagePosition = Text("", 16f, TextColor);
-                _pagePosition.style.flexGrow = new StyleFloat(1f);
-                _pagePosition.style.flexShrink = new StyleFloat(1f);
-                _pagePosition.style.minWidth = new StyleLength(0f);
-                if (_right) _pagePosition.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
-                Pad(_pagePosition, 10f, 3f);
-                pager.Add(_previousPage);
-                pager.Add(_pagePosition);
-                pager.Add(_nextPage);
-                _box.Add(Spaced(pager, 6f, 0f));
-                SelectTab(Math.Min(initialPage, model.Tabs.Count - 1));
-            }
+            return bar;
         }
 
         /// <summary>
@@ -1140,14 +1198,15 @@ namespace SeasonReview
 
         private void MovePage(int step)
         {
-            if (_model == null) return;
+            if (_model == null || _recapSettings || _recapMode != RecapMode.Season) return;
             int target = _pageIndex + step;
             if (target >= 0 && target < _model.Tabs.Count) SelectTab(target);
         }
 
-        private void SelectTab(int index)
+        private void SelectTab(int index, bool fromRender = false)
         {
             if (_model == null || _body == null || index < 0 || index >= _model.Tabs.Count) return;
+            if (!fromRender) _periodPicked = true;
             _pageIndex = index;
             Trail.Mark("tab " + _model.Tabs[index].Id + (_tabViews[index] == null ? " (build)" : ""));
             int openGroup = _model.Tabs[index].Group;
@@ -1761,6 +1820,11 @@ namespace SeasonReview
             row.style.marginTop = new StyleLength(6f);
             if (_rows) row.style.flexDirection = _rowDirection;
             Try(() => row.style.alignItems = new StyleEnum<Align>(Align.Center));
+            if (Plugin.RecapOnly)
+            {
+                row.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                if (reports.Count == 0) parent.Add(Spaced(Text(strings.Get("rcu.history.empty"), 13f, DimColor), 8f, 10f));
+            }
             var label = Text(strings.Get("panel.past"), 12.5f, DimColor, wrap: false);
             label.style.marginRight = new StyleLength(6f);
             row.Add(label);

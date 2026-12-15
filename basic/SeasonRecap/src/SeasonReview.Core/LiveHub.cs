@@ -599,6 +599,9 @@ namespace SeasonReview
     internal static class MonthBook
     {
         internal static string File; // set by the plugin
+        internal static bool RecapOnly;
+        private static bool _dirty;
+        private static string _loadedPath;
         private static readonly object Gate = new();
         private static Book _book;
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
@@ -606,12 +609,17 @@ namespace SeasonReview
         internal sealed class Book
         {
             public string Key;
+            // Recap-only: one current season per save in the same file. Keep the original
+            // top-level Key and Months for compatibility with the dashboard.
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Owner;
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string, Book> Others;
             public Dictionary<string, Start> Months = new(StringComparer.Ordinal);
         }
 
         internal sealed class Start
         {
             public string Date;
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Partial;
             public Dictionary<string, Totals> Players = new(StringComparer.Ordinal);
         }
 
@@ -635,7 +643,13 @@ namespace SeasonReview
         };
 
         /// <summary>Notes this read and returns up to the last four months (newest first).</summary>
-        public static List<Month> Update(SeasonData d)
+        public static List<Month> Update(SeasonData d) => Read(d, capture: true);
+
+        /// <summary>All dependable months for this panel, including more than the live JSON's
+        /// four. Never record, rewind or persist anything while navigating a stale panel.</summary>
+        internal static IReadOnlyList<Month> ForPanel(SeasonData d) => Read(d, capture: false);
+
+        private static List<Month> Read(SeasonData d, bool capture)
         {
             var result = new List<Month>();
             try
@@ -644,45 +658,70 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "");
-                    if (_book == null || _book.Key != key) _book = Load(key);
+                    var owner = RecapOnly ? MonthReadPlan.SaveOf(d) : null;
+                    if (RecapOnly && (owner == null || string.IsNullOrEmpty(d.Club) || string.IsNullOrEmpty(d.Season))) return result;
                     string month = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-                    var squad = d.Squad.Where(p => p.Name != null).ToList();
-                    var now = squad.GroupBy(KeyOf).ToDictionary(g => g.Key, g => TotalsOf(g.First()), StringComparer.Ordinal);
-                    bool changed = false;
-                    // An older save loaded: drop months after today.
-                    foreach (var later in _book.Months.Keys.Where(m => string.CompareOrdinal(m, month) > 0).ToList()) { _book.Months.Remove(later); changed = true; }
-                    if (!_book.Months.ContainsKey(month))
+                    string stamp = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    var now = d.Squad.Where(p => p.Name != null).GroupBy(KeyOf)
+                        .ToDictionary(g => g.Key, g => TotalsOf(g.First()), StringComparer.Ordinal);
+                    if (capture)
                     {
-                        _book.Months[month] = new Start { Date = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Players = now };
-                        changed = true;
+                        if (RecapOnly && now.Count == 0) return result;
+                        SelectBook(key, owner);
+                        // An older save loaded: drop later snapshots, including a later day in this month.
+                        foreach (var later in _book.Months.Where(p => string.CompareOrdinal(p.Key, month) > 0 ||
+                            (RecapOnly && p.Key == month && string.CompareOrdinal(p.Value?.Date, stamp) > 0))
+                            .Select(p => p.Key).ToList()) { _book.Months.Remove(later); _dirty = true; }
+                        if (!_book.Months.ContainsKey(month))
+                        {
+                            bool partial = RecapOnly && ((today.Day > 1 && _book.Months.Count == 0) ||
+                                PlayedAlready(d, today));
+                            _book.Months[month] = new Start { Date = stamp, Players = now, Partial = partial };
+                            _dirty = true;
+                        }
+                        Flush();
                     }
-                    if (changed) Save();
+                    if (_book == null || _book.Key != key || _book.Owner != owner || _loadedPath != File) return result;
 
-                    var months = _book.Months.Keys.OrderBy(m => m, StringComparer.Ordinal).ToList();
-                    for (int i = months.Count - 1; i >= 0 && result.Count < 4; i--)
+                    bool strict = RecapOnly || !capture;
+                    var months = _book.Months.Keys.Where(m => string.CompareOrdinal(m, month) <= 0)
+                        .OrderBy(m => m, StringComparer.Ordinal).ToList();
+                    for (int i = months.Count - 1; i >= 0 && (!capture || result.Count < 4); i--)
                     {
                         var start = _book.Months[months[i]];
-                        bool current = i == months.Count - 1;
-                        var end = current ? now : _book.Months[months[i + 1]].Players;
+                        bool current = months[i] == month;
+                        var next = i + 1 < months.Count ? _book.Months[months[i + 1]] : null;
+                        if (start?.Players == null || (!current && next?.Players == null)) continue;
+                        if (strict && (!CompleteStart(start, d, stamp) ||
+                            (!current && (!CompleteStart(next, d, stamp) || !Consecutive(months[i], months[i + 1]))))) continue;
+                        var end = current ? now : next.Players;
                         var m = new Month
                         {
                             month = months[i], from = start.Date, current = current,
-                            to = current ? today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : _book.Months[months[i + 1]].Date,
+                            to = current ? stamp : next.Date,
                         };
                         foreach (var pair in end)
                         {
                             start.Players.TryGetValue(pair.Key, out var before);
                             var after = pair.Value;
+                            // No baseline for a new signing (or a loan return): his previous club's
+                            // season totals are not this club's goals for the month.
+                            if (after == null || (strict && (before == null || after.Goals < before.Goals ||
+                                after.Assists < before.Assists || after.Minutes < before.Minutes))) continue;
                             int apps = after.Apps - (before?.Apps ?? 0);
                             if (apps <= 0) continue;
                             double sum = after.RatingSum - (before?.RatingSum ?? 0);
                             double? monthRating = sum > 0 ? Math.Round(sum / apps, 2) : (double?)null;
                             // The earlier total can be missing (an appearance that had no rating yet). Then the
                             // month would look far too good (9.90 for two quiet games): such a value cannot fit
-                            // the season average, so the season average stands in.
+                            // the season average. Keep the legacy dashboard fallback only there.
+                            // A recap never presents the season rating as a monthly result.
                             int others = after.Apps - apps;
                             if (monthRating != null && (monthRating > 10 || sum > after.RatingSum - 3.0 * others + 0.05))
-                                monthRating = after.Apps > 0 && after.RatingSum > 0 ? Math.Round(after.RatingSum / after.Apps, 2) : (double?)null;
+                                monthRating = !strict && after.Apps > 0 && after.RatingSum > 0
+                                    ? Math.Round(after.RatingSum / after.Apps, 2) : null;
+                            if (strict && (before.Apps > 0 && before.RatingSum <= 0 || sum > apps * 10 || !double.IsFinite(sum)))
+                                monthRating = null;
                             m.players.Add(new Line
                             {
                                 name = after.Name, id = after.Id, apps = apps,
@@ -691,7 +730,9 @@ namespace SeasonReview
                                 rating = monthRating,
                             });
                         }
-                        if (m.players.Count > 0) result.Add(m);
+                        // Preserve a completed quiet month in the panel navigator even if no
+                        // player appeared. Keep the original live JSON contract unchanged.
+                        if (m.players.Count > 0 || (!capture && !current)) result.Add(m);
                     }
                 }
             }
@@ -699,35 +740,70 @@ namespace SeasonReview
             return result;
         }
 
-        private static Book Load(string key)
+        private static bool PlayedAlready(SeasonData d, DateTime boundary) =>
+            d.Matches.Any(m => !m.Friendly && m.Date is DateTime date &&
+                date.Year == boundary.Year && date.Month == boundary.Month && date.Date <= boundary.Date);
+
+        private static bool CompleteStart(Start start, SeasonData d, string stamp) =>
+            !start.Partial && string.CompareOrdinal(start.Date, stamp) <= 0 &&
+            DateTime.TryParseExact(start.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            && (day.Day == 1 || !PlayedAlready(d, day));
+
+        private static bool Consecutive(string first, string second) =>
+            DateTime.TryParseExact(first + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            && day.AddMonths(1).ToString("yyyy-MM", CultureInfo.InvariantCulture) == second;
+
+        private static void SelectBook(string key, string owner)
         {
-            try
+            if (_book == null || _loadedPath != File)
             {
-                if (File != null && System.IO.File.Exists(File))
+                _loadedPath = File;
+                _dirty = false;
+                _book = null;
+                try
                 {
-                    var book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
-                    if (book != null && book.Key == key && book.Months != null)
-                    {
-                        book.Months = new Dictionary<string, Start>(book.Months, StringComparer.Ordinal);
-                        return book;
-                    }
+                    if (File != null && System.IO.File.Exists(File))
+                        _book = JsonSerializer.Deserialize<Book>(System.IO.File.ReadAllText(File), Options);
                 }
+                catch (Exception) { }
             }
-            catch (Exception) { }
-            return new Book { Key = key };
+            if (_book != null && _book.Key == key && _book.Owner == owner && _book.Months != null) return;
+            // Pre-upgrade / dashboard books have no save start in the key. Preserve that
+            // slot across edition changes, but do not treat it as a verified recap baseline.
+            const string dashboard = "live";
+            var others = _book?.Others;
+            if (_book != null && _book.Owner != owner)
+            {
+                others ??= new Dictionary<string, Book>(StringComparer.Ordinal);
+                _book.Others = null;
+                others[_book.Owner ?? dashboard] = _book;
+            }
+            if (others != null && others.Remove(owner ?? dashboard, out var saved) &&
+                saved?.Key == key && saved.Owner == owner && saved.Months != null)
+                _book = saved;
+            else
+                _book = new Book { Key = key, Owner = owner };
+            _book.Others = others?.Count > 0 ? others : null;
+            _dirty = true;
         }
 
-        private static void Save()
+        // PanelRead.Show runs under DiskWrites.Forbid. Only the controller, back outside the
+        // panel callback, flushes the changed month to the plugin's own config file.
+        internal static void Flush()
         {
-            try
+            lock (Gate)
             {
-                if (File == null) return;
-                string temp = File + ".tmp";
-                System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
-                System.IO.File.Copy(temp, File, true);
-                System.IO.File.Delete(temp);
+                if (!_dirty || File == null || DiskWrites.Forbidden || _loadedPath != File) return;
+                try
+                {
+                    DiskWrites.Demand("the monthly player snapshots");
+                    string temp = File + ".tmp";
+                    System.IO.File.WriteAllText(temp, JsonSerializer.Serialize(_book, Options));
+                    System.IO.File.Move(temp, File, overwrite: true);
+                    _dirty = false;
+                }
+                catch (Exception) { /* a read-only config directory still permits session snapshots */ }
             }
-            catch (Exception) { }
         }
     }
 
@@ -1298,7 +1374,8 @@ namespace SeasonReview
                 }).ToList();
             });
             Try(() => snap.records = BuildRecords(d, competitive));
-            Try(() => snap.months = MonthBook.Update(d));
+            // Recap-only reads are recorded by the controller even if Publish rejects a short read.
+            if (!MonthBook.RecapOnly) Try(() => snap.months = MonthBook.Update(d));
             Try(() => BuildCups(d, snap, competitive, blocks));
             Try(() =>
             {
