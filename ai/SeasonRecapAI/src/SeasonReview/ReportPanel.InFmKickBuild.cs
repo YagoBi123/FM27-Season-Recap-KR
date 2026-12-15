@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -28,6 +29,7 @@ namespace SeasonReview
         private Action _kickAction;
         private DateTime _kickQuiet, _kickLast, _kickPoll, _kickDay;
         private (string Date, string Home, string Away) _kickFixture;
+        private (DateTime Day, string Save, string Start, string Club, string Season) _kickCompleted;
         private (string Flow, string Screen, int W, int H, bool Card) _kickView;
         private string _kickScreen;
         private bool _kickBound, _kickPlayed;
@@ -66,13 +68,40 @@ namespace SeasonReview
             if ((parts & KickPart.Scorer) != 0 && (_scorerObject != null || _scorerSteps != null)) DestroyScorerDocument(why);
             if ((parts & KickPart.Pp) != 0 && (_ppObject != null || _ppSteps != null)) HideInFmPp(why);
             if ((parts & KickPart.Push) != 0 && (_ipObject != null || _ipSteps != null || _ipWanted != 0 || _ipPendingAny))
-                HideInFmPush(why, keepPending: !boundary);
+            {
+                // Only notifications can outlive a fixture. HideInFmPush rebuilds their wanted
+                // mask and BindPendingPush still measures TTL from the original arrival time.
+                if (boundary && _careerLoaded && _ipPendingAny)
+                {
+                    _ipPendingAny = false;
+                    for (int i = 0; i < IpSlotCount; ++i)
+                    {
+                        if (_ipPending[i].Id == null) continue;
+                        if (string.Equals(JsonStr(_ipPending[i].Item, "kind"), "notice", StringComparison.OrdinalIgnoreCase))
+                            _ipPendingAny = true;
+                        else _ipPending[i] = default;
+                    }
+                }
+                HideInFmPush(why, keepPending: !boundary || _careerLoaded);
+            }
             if (_kickWarm == 0) _kickPanel = null;
         }
 
-        private void EndKickFixture()
+        private bool SameKickFixture(LiveMatch.Detail m) => _kickFixture.Home == m.home && _kickFixture.Away == m.away &&
+            (_kickFixture.Date == null || m.date == null || _kickFixture.Date == m.date);
+
+        private void EndKickFixture(LiveMatch.Detail finished = null)
         {
             StopKickWindow();
+            if (_careerLoaded && finished != null)
+            {
+                // A late FT can arrive after the calendar advanced. Prefer the fixture's date.
+                if (!DateTime.TryParseExact(finished.date ?? _kickFixture.Date, "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+                    day = _kickDay != default ? _kickDay : LiveHub.GameDate?.Date ?? default;
+                var data = LiveHub.LastSeasonData;
+                _kickCompleted = (day, data?.SaveName ?? data?.Career, data?.CareerStart, data?.Club, data?.Season);
+            }
             DropKick(KickPart.All, "match boundary", true);
             _kickFixture = default;
             _kickBound = _kickPlayed = false;
@@ -123,6 +152,11 @@ namespace SeasonReview
         private void ScheduleKickBuild(DateTime now)
         {
             _kickWait = _kickTurn = 0;
+            if (!_careerLoaded && _kickCompleted.Day != default)
+            {
+                _kickCompleted = default;
+                if (_ipPendingAny) HideInFmPush("career unloaded");
+            }
             if (!_kickBound && _kickWarm == 0 && !_igOn && !_scorerOn && !_ppOn && !IsInFmPushChannelOn())
             {
                 StopKickWindow();
@@ -132,9 +166,7 @@ namespace SeasonReview
             bool card = m != null;
             if (card)
             {
-                if (_kickBound && (_kickFixture.Home != m.home || _kickFixture.Away != m.away ||
-                    (_kickFixture.Date != null && m.date != null && _kickFixture.Date != m.date)))
-                    EndKickFixture();
+                if (_kickBound && !SameKickFixture(m)) EndKickFixture();
                 if (!_kickBound)
                 {
                     _kickFixture = (m.date, m.home, m.away);
@@ -146,9 +178,11 @@ namespace SeasonReview
             }
             else
             {
-                if (!_careerLoaded || LiveMatch.FullTimeNow != null)
+                var finished = LiveMatch.FullTimeNow;
+                // A previous fixture's FT can overlap a gap in the next live card.
+                if (!_careerLoaded || (finished != null && (!_kickBound || SameKickFixture(finished))))
                 {
-                    if (_kickBound || _kickWarm != 0) EndKickFixture();
+                    if (_kickBound || _kickWarm != 0) EndKickFixture(finished);
                     StopKickWindow();
                     return;
                 }
@@ -191,6 +225,18 @@ namespace SeasonReview
                 else
                 {
                     _kickDay = day;
+                    // FullTimeNow expires after 75 s, but IsMatchDay may still refer to that
+                    // fixture. Suppress only speculative menu work, never an actual new card.
+                    if (_kickCompleted.Day != default)
+                    {
+                        var data = LiveHub.LastSeasonData;
+                        if ((day != default && day != _kickCompleted.Day) ||
+                            (data != null && _kickCompleted.Save != null &&
+                                (data.SaveName ?? data.Career, data.CareerStart, data.Club, data.Season) !=
+                                (_kickCompleted.Save, _kickCompleted.Start, _kickCompleted.Club, _kickCompleted.Season)))
+                            _kickCompleted = default;
+                        else { _kickQuiet = default; return; }
+                    }
                     bool before = _fmmodalOn && _fmFlowState is "Tactics" or "SubmitTeam" or "Match" or "WarmUp";
                     if (!before && (day == default || !LiveHub.IsMatchDay(day)))
                     {
