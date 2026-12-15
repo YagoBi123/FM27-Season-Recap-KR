@@ -513,7 +513,11 @@ namespace SeasonReview
             // Fable c35 FIX-1: decided at the pick, same tick — FM's record for this goal number always wins (other scorer or own goal).
             if (popWho != null && info is { } rec && rec.Count == ours &&
                 (rec.OwnGoal || (incident != null && !SameScorer(popWho, incident)) ||
-                 (NativeScorerName(rec.Scorer) is string recWho && !SameScorer(popWho, recWho)))) popWho = null;
+                 (NativeScorerName(rec.Scorer) is string recWho && !SameScorer(popWho, recWho))))
+            {
+                if (_scorerWaitWho != null && SameScorer(_scorerWaitWho, popWho)) _scorerWaitWho = null;   // Fable c35b: no sticky popup name
+                popWho = null;
+            }
             // Fable c33d S-1: the slow sources (card split, commentary regex + CopyOurMen) run once per 250 ms, each once.
             string cardWho = null, comWho = null;
             bool slowNow = (now - _scorerSrcAt).TotalSeconds >= 0.25;
