@@ -150,7 +150,7 @@ namespace SeasonReview
             m.Ratings = rated.Take(5).ToList();
             m.Star = rated.FirstOrDefault(p => p.apps >= 4);
             m.ByRating = m.Star != null;
-            m.Star ??= players.OrderByDescending(p => p.goals + p.assists).ThenByDescending(p => p.goals)
+            m.Star ??= players.Where(p => p.goals + p.assists > 0).OrderByDescending(p => p.goals + p.assists).ThenByDescending(p => p.goals)
                 .ThenByDescending(p => p.rating).ThenByDescending(p => p.apps).ThenBy(p => p.name, StringComparer.Ordinal).FirstOrDefault();
             m.Title = Head(s, start, f, m.RankFrom, m.RankTo, m.Scorers.FirstOrDefault());
             m.Summary = s.Format("rcu.m.record", ("games", s.Count(f.Games.Count, "match")),

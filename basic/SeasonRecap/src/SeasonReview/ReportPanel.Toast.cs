@@ -15,6 +15,7 @@ namespace SeasonReview
         private const double ToastSeconds = 9;
         private GameObject _toastObject;
         private bool _monthToastVisible;
+        private bool _toastPlain; // rcu fix: only the month notice drops the star and wraps; every other notice looks as before
         private PanelSettings _toastSettings;
         private DateTime _toastUntil;
         // Kept here (not in the panel's handler list, which a re-render clears) while the notice is up.
@@ -109,7 +110,7 @@ namespace SeasonReview
             if (_rows) head.style.flexDirection = _rowDirection;
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
             head.style.marginBottom = new StyleLength(6f);
-            var title = Keep(Text(PanelText.Bold(toast.Badges.Count > 0 ? "★ " + toast.Title : toast.Title), 17f, AccentColor, rich: true, wrap: false));
+            var title = Keep(Text(PanelText.Bold(_toastPlain ? toast.Title : "★ " + toast.Title), 17f, AccentColor, rich: true, wrap: false));
             title.style.flexGrow = new StyleFloat(1f);
             title.style.flexShrink = new StyleFloat(1f);
             title.style.minWidth = new StyleLength(0f);
@@ -144,7 +145,7 @@ namespace SeasonReview
             }
             if (!string.IsNullOrEmpty(toast.More))
             {
-                var more = Keep(Text(toast.More, 12f, DimColor, wrap: toast.Badges.Count == 0));
+                var more = Keep(Text(toast.More, 12f, DimColor, wrap: _toastPlain));
                 more.style.marginTop = new StyleLength(6f);
                 card.Add(more);
             }

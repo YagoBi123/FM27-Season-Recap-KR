@@ -460,10 +460,11 @@ namespace SeasonReview
                 _careerLoaded = loaded;
                 // A quiet notice waits behind a mid-season / achievement notice and the
                 // game busy gate. Use the existing two-second check, never open a panel.
-                if (Plugin.RecapOnly && loaded && !_openWhenIdle && _toastObject == null && GameHasFocus()
+                if (Plugin.RecapOnly && loaded && !_open && !_openWhenIdle && _toastObject == null && GameHasFocus()
                     && _controller.TakeMonthToast() is { } monthToast)
                 {
-                    ShowToast(monthToast);
+                    _toastPlain = true;
+                    try { ShowToast(monthToast); } finally { _toastPlain = false; }
                     _monthToastVisible = true;
                 }
                 // Reuse the existing career check, queue and read takeover. A failed
