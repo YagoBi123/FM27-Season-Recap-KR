@@ -219,6 +219,7 @@ namespace SeasonReview
             _ngFirst.Read(state.m_lowerThirdPlayer1?.Value, _ngUi, b);
             _ngSecond.Read(state.m_lowerThirdPlayer2?.Value, _ngUi, b);
             var t = state.m_lowerThirdEventTime?.Value;
+            _ngRawMin = t;
             int minute = FirstMinuteNumber(CardMinute(t, per)), clock = FirstMinuteNumber(CardMinute(m.time, per));
             if (_ngMinute != null && (_ngMinute != t || _ngPlayerId != _ngFirst.Id))
             { _ngRefused = _ngSerial; DropNativeResult(); return; }
@@ -244,7 +245,7 @@ namespace SeasonReview
         }
 
         private bool _ngReading;
-        private long _ngReplayAt;
+        private long _ngReplayAt; private int _ngWhySerial; private string _ngRawMin;
         private string CheckNativePerson(NativePerson p, LiveMatch.Detail m, int minute, int clock, int h, int a)
         {
             if (p.Id <= 0 || !ScorerNamed(p.Name)) return null;
@@ -268,8 +269,15 @@ namespace SeasonReview
                     if (row != null && string.Equals(row.name, p.Name, StringComparison.OrdinalIgnoreCase)) others++;
             bool sameMatch = m.home == _ngA && m.away == _ngB && m.date == _ngDate && m.mineHome == _ngHome;
             bool scoreOk = h == _igSpoilH && a == _igSpoilA && Whole(m.hs) == h && Whole(m.@as) == a;
-            return NativeGoalWindow.Eligible(p.Id, hits, others, minute, clock, active,
-                _ngRefused == _ngSerial, sameMatch, scoreOk) ? name : null;
+            bool ok = NativeGoalWindow.Eligible(p.Id, hits, others, minute, clock, active,
+                _ngRefused == _ngSerial, sameMatch, scoreOk);
+            // ng-why-v1 (PC kc35 m2: popup read 'Max Bird' but never accepted): once per goal, say which check said no.
+            if (!ok && _ngWhySerial != _ngSerial)
+            {
+                _ngWhySerial = _ngSerial;
+                try { Plugin.L.LogInfo(FormattableString.Invariant($"[native-goal] why no: name '{p.Name}' ours {hits} theirs {others} active {active} min {minute} (raw '{_ngRawMin}') clock {clock} (raw '{m.time}') refused {_ngRefused == _ngSerial} match {sameMatch} score {scoreOk} (spoil {_igSpoilH}-{_igSpoilA} live {m.hs}-{m.@as})")); } catch (Exception) { }
+            }
+            return ok ? name : null;
         }
 
         // Temporary labels only. The normal incident, FJ feed and timer keep their existing priority.
