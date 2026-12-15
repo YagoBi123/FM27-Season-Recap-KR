@@ -2814,7 +2814,7 @@ namespace SeasonReview
                     {
                         plot.Title.text = "오늘 기록";
                         plot.Head.text = "";
-                        BindFjToday(v, graphs, shots);
+                        BindFjToday(v, graphs, graphs?.Shots > 0);
                     }
                 }
                 else
