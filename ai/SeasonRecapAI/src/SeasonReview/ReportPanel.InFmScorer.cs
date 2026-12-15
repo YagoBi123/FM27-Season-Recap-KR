@@ -530,11 +530,10 @@ namespace SeasonReview
                     _scorerFaceAsked = key;
                     TryStartScorerFacePreload(now, c.Home, c.Away, key);
                 }
-                if (_scorerPreloadTask != null || _scorerUploadQueue != null)
-                {
-                    if (elapsed >= ScorerIncidentWaitMax) SkipScorer();
+                // photo-cap-v1 (jacob 12-16 '확인 중 너무 오래 · 왼쪽 위 안 나와'): a known name never waits more than 2.5 s for its photo;
+                //   the card shows now and the face binds when it lands (late-bind path in TickScorerFace). Never skip a named goal.
+                if ((_scorerPreloadTask != null || _scorerUploadQueue != null) && (now - _scorerNameAt).TotalSeconds < 2.5)
                     return;
-                }
             }
             if (fj?.Card == null && (now - _scorerNameAt).TotalSeconds < ScorerFjWaitMax && elapsed < ScorerIncidentWaitMax) return;
             _scorerPendingGoal = false;
@@ -865,7 +864,7 @@ namespace SeasonReview
             AddScorerAliasFace(LastPersonToken(item.Name), tex);
             try { GetOrMakeScorerTopCover(tex); } catch (Exception) { }   // crop-prebake-v1: crop when the face arrives (preload), not at the goal
 
-            if (_scorerPreviewMode && _scorerShowing && _scorerBoundFace == null && _scorerPhoto != null && TryLookupCachedScorerFace(_scorerActiveFaceKey, _scorerActiveName, out var activeTex))
+            if (_scorerShowing && _scorerBoundFace == null && _scorerPhoto != null && TryLookupCachedScorerFace(_scorerActiveFaceKey, _scorerActiveName, out var activeTex))
                 ApplyScorerFace(activeTex);
         }
 
