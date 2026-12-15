@@ -49,7 +49,8 @@
       var ids = f[2].map(function (t) { return t[0]; }), rep = ids.indexOf(UI.sel) >= 0 ? UI.sel : ids.indexOf(c) >= 0 ? c : ids[0], k = byId(rep);
       s = { id: k.id, name: f[1], author: k.author, desc: f[3], modes: k.modes, pv: k.pv, r: k.r };
       return '<div class="usk-fam">' + card1(s, c, b, ids.indexOf(c) >= 0, ids.indexOf(UI.sel) >= 0) + '<div class="usk-dots" role="group" aria-label="' + esc(f[1]) + ' 색">'
-        + f[2].map(function (t) { var o = UI.sel === t[0]; return '<button type="button" class="usk-dot' + (o ? ' on' : '') + (c === t[0] ? ' use' : '') + '" data-uisk="' + t[0] + '" aria-pressed="' + o + '" title="' + esc(f[1] + ' · ' + t[1]) + '"><i style="background:' + t[2] + '"></i>' + esc(t[1]) + '</button>'; }).join('') + '</div></div>';
+        + f[2].map(function (t) { var o = UI.sel === t[0]; return '<button type="button" class="usk-dot' + (o ? ' on' : '') + (c === t[0] ? ' use' : '') + '" data-uisk="' + t[0] + '" aria-pressed="' + o + '" aria-label="' + esc(f[1] + ' · ' + t[1]) + '" title="' + esc(f[1] + ' · ' + t[1] + (c === t[0] ? ' (사용 중)' : '')) + '"><i style="background:' + t[2] + '"></i></button>'; }).join('')
+        + '<span class="usk-tn">' + esc(f[2][ids.indexOf(rep)][1]) + '</span></div></div>';   // th-tidy FIX-3 (Fable): 동그라미만 한 줄 + 고른 색 이름 (설정 좁은 칸 4열에서도 한 줄)
     }
     return card1(s, c, b, c === s.id, UI.sel === s.id);
   }
@@ -116,7 +117,7 @@
       '.usk-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:12px;align-items:start;margin-top:6px}',
       '@media (max-width:1100px){.usk-wrap{grid-template-columns:minmax(0,1fr)}}',
       '.usk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}',
-      '.usk-fam{display:flex;flex-direction:column;gap:4px;min-width:0}.usk-fam>.usk-card{flex:1}.usk-dots{display:flex;flex-wrap:wrap;gap:3px}.usk-dot{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 4px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font:inherit;font-size:12px;cursor:pointer}.usk-dot i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}.usk-dot.on{border-color:var(--acc);color:var(--ink)}.usk-dot.use::after{content:"✓";font-size:11px;color:var(--acc)}',
+      '.usk-grid{align-items:start}.usk-fam{display:flex;flex-direction:column;gap:4px;min-width:0}.usk-dots{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0}.usk-dot{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}.usk-dot i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}.usk-dot.use{border-color:var(--line)}.usk-dot.on{border-color:var(--acc)}.usk-dot:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.usk-tn{margin-left:3px;font-size:12px;color:var(--muted);white-space:nowrap}.st-csk .usk-tn{display:none}',
       '.usk-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding:7px 7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);text-align:left;font:inherit;cursor:pointer}',
       '.usk-card:hover{border-color:var(--muted)}.usk-card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}',
       '.usk-card.on{border-color:var(--acc)}.usk-card.sel{box-shadow:inset 0 0 0 2px var(--acc)}',
