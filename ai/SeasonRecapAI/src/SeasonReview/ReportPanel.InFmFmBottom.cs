@@ -21,7 +21,7 @@ namespace SeasonReview {
         private bool _fbHidden;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
-        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks; private bool _fbWasPre; private string _fbMatch;
+        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
         {
@@ -59,6 +59,9 @@ namespace SeasonReview {
             var now = DateTime.UtcNow;
             // fb-ko-fast-v1 (PC c28g: FM builds the bar only at KO, so pre-kick never finds it): leaving pre-kick, look
             // ~0.3 s after KO (out of the KO frame, bar visible well under 1 s) instead of 2 s
+            // Fable FIX-1 (c28i): a long shown 00:00 pre-match can spend the looks; when the clock first leaves zero, start fresh
+            if (zeroClock) _fbWasZero = true;
+            else if (_fbWasZero) { _fbWasZero = false; if (_fbSquad == null) { _fbTries = 0; _fbNextFind = now.AddSeconds(0.3); } }
             if (_fbWasPre) { _fbWasPre = false; _fbPreMiss = 0; if (_fbSquad == null) _fbNextFind = now.AddSeconds(0.3); }
             try
             {
@@ -70,7 +73,7 @@ namespace SeasonReview {
                     bool zl = zeroClock && ++_fbZeroLooks <= 20;   // ≤ 10 s of uncounted 00:00 looks per match
                     if (zl) _fbNextFind = now.AddSeconds(0.5); else _fbTries++; if (!zl) _fbNextFind = now.AddSeconds(_fbTries switch { 1 => 0.3, 2 => 0.6, 3 => 1.2, < 7 => 3, _ => 60 });   // Fable S-2: short ladder right after KO
                     _inFmBudget.Hold(); var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
-                    if (_fbSquad == null) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
+                    if (_fbSquad == null) { if (!zl && _fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
                     _fbRecheck = now.AddSeconds(30);                                   // ko-stagger-v1: no recheck walk right after a find
                     if (_fmColNext < now.AddSeconds(1)) _fmColNext = now.AddSeconds(1); // ko-stagger-v1: FM colour read 1 s later, not same frame
                     if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found" + (_fbCom != null ? " + commentary line" : "") + " (" + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms).");
