@@ -344,7 +344,8 @@
     };
     var card = slot.closest('.mrcard');
     if (card) { card.style.maxHeight = '82vh'; card.style.overflowY = 'auto'; }
-    slot.style.cssText = 'width:100%;max-width:' + (rec ? '900px' : '480px') + ';margin:16px auto;box-sizing:border-box';
+    slot.style.cssText = slot.closest('.mr-r') ? 'width:100%;margin:0 0 12px;box-sizing:border-box'   // ft-2col-v1: top of the right column, full column width
+      : 'width:100%;max-width:' + (rec ? '900px' : '480px') + ';margin:16px auto;box-sizing:border-box';
     row.append(status, save); slot.replaceChildren(canvas, row); slot.ftStamp = stamp; slot.hidden = false;
   }
   Y.mods.ftcard = { mount: mount, model: model, draw: draw };

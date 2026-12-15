@@ -5957,9 +5957,9 @@
     }
     var move = before && after && g.league ? (after < before ? '<span class="up">▲ ' + (before - after) + '계단 상승</span>' : after > before ? '<span class="dn">▼ ' + (after - before) + '계단 하락</span>' : '<span>순위 유지</span>') : '';
     return '<div class="cb-card mrcard res-' + (g.penWin ? 'W' : g.penLoss ? 'L' : g.res) + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><span class="cb-kicker">경기 종료 · ' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</span>'
-      + mcScoreHtml(d, g, res)
+      + '<div class="mr-2c"><div class="mr-l">' + mcScoreHtml(d, g, res)   // ft-2col-v1 (jacob 12-16): left = score … 팬 MOM 투표, right = share card (top, bigger) · YagoBet · 후원
       + (after && g.league ? '<div class="mr-pos">리그 <b>' + after + '위</b> ' + move + '</div>' : mrCupLine(d, g))
-      + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + matchReviewMini(d, g) + fvMatchHtml(d, g) + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '<div data-ftcard hidden></div><button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
+      + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + matchReviewMini(d, g) + fvMatchHtml(d, g) + '</div><div class="mr-r"><div data-ftcard hidden></div>' + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '</div></div><button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
   }
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
