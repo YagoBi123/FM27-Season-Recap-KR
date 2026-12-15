@@ -21,6 +21,13 @@ namespace SeasonReview
             if (replay && _haveScore)
             {
                 // Neither release nor confirm a reduction on replay clock reversal.
+                // replay-rise-v1 (Fable c36e R-1): with no spoiler delay, a plain RISE during a replay is released at once,
+                //   so a goal that lands while FM is in replay can pair with its popup.
+                if (delay <= 0 && h >= 0 && a >= 0 && h >= Home && a >= Away && (h > Home || a > Away))
+                {
+                    Home = h; Away = a;
+                    if (h != _seenHome || a != _seenAway) { _seenHome = h; _seenAway = a; _seenMs = nowMs; SeenAt = utc; }
+                }
                 StatsHeld = delay > 0 && (StatsHeld || h != Home || a != Away);
                 return;
             }
