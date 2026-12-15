@@ -256,11 +256,12 @@ namespace SeasonReview
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
-                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
-                else TickInFmCoin();
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                // Both blockers must be current before showing a pop, including the first scorer frame.
+                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
+                else TickInFmCoin();
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)

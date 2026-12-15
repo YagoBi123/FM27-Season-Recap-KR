@@ -15,11 +15,9 @@ namespace SeasonReview
     /// coinpop-v2 (default OFF, word <c>coin</c>): draws Y-coin &amp; fan-support moments inside FM27:
     ///   1. Optional wallet (20 px @1080p) inside the active A card only:
     ///      gold Y coin + wallet count, green border + accumulated '+N' for 3.0 s on gain, then 0.4 s number roll.
-    ///   2. A Cards (264 px wide, current event with up to 2 pending summaries): kind-colored header pill,
-    ///      2 px gold/skin border on big donations, 3 px bottom timer bar (6 s, 4 s on miss), hover-pause, drag / – / ×.
-    ///   3. C Flash (top-centre, 2.0 s = 0.2 s in + 1.6 s hold + 0.2 s out, bigdon &amp; bigach only):
-    ///      priority Goal &gt; C &gt; A (waits while GOAL is up, max once per 20 s, overflow goes straight to A),
-    ///      transitions into its A card on completion, and wears the bought FlashSkin ('fire', 'ribbon', 'board', or base).
+    ///   2. A support cards, compact summaries for other traffic. Hover-pause, drag / – / ×.
+    ///   3. B support pop, 3 visible seconds before its A. Legacy achievement flash retains
+    ///      its 2 s animation and cooldown. Both yield to GOAL and scorer.
     /// Zero win-probability text anywhere; zero cost when 'coin' is off; zero per-frame element allocations.
     /// </summary>
     internal sealed partial class ReportPanel
@@ -30,16 +28,20 @@ namespace SeasonReview
         // 1080p design pixels. The shared document already multiplies by InFmTextK.
         private static float CoinPx(float px) => px / InFmTextK();
         private static float CoinFs(float px) => Mathf.Max(CoinPx(px), 11.5f / PpPanelScale());
-        private static float CoinWidth => Mathf.Max(CoinPx(264f), CoinFs(12f) * 21f);
+        private static float CoinWidth => Mathf.Max(CoinPx(430f), CoinFs(12f) * 24f);
         // Older partials still reference these names. No element is discovered, anchored or modified.
         private const float CoinChipGapRef = 7.5f;
         private VisualElement _coinFmEl => null;
         private void SetCoinChipVisible(bool show) { }
         private const float CoinSafeTop = 106f, CoinStartY = 176f;
         private static float CoinChipHeight => Mathf.Max(CoinPx(20f), CoinFs(12f) + CoinPx(7f));
-        private const int CoinBigThreshold = 500;
+        private const double CoinPopSeconds = 3.0;
+        private static bool IsCoinSupport(CoinEv ev) =>
+            ev.Kind is CoinEvKind.Don or CoinEvKind.BigDon || (ev.Kind == CoinEvKind.Join && ev.Months > 0);
+        private static bool IsCoinPop(CoinEv ev) =>
+            ev.Kind == CoinEvKind.BigDon || (ev.Kind == CoinEvKind.Join && ev.Months >= InFmCoinStore.PopMonths);
         private const double CoinHoldNormal = 6.0, CoinHoldMiss = 4.0;
-        private const double CoinFlashIn = 0.20, CoinFlashHold = 1.60, CoinFlashOut = 0.20, CoinFlashTotal = 2.00;
+        private const double CoinFlashIn = 0.20, CoinFlashOut = 0.20, CoinFlashTotal = 2.00;
         private const double CoinFlashCooldown = 20.0, CoinChipPlusSec = 3.0, CoinChipRollSec = 0.40;
 
         private static readonly Color CoinBgCol = new(22f / 255f, 22f / 255f, 22f / 255f, 0.96f);       // #161616
@@ -53,7 +55,6 @@ namespace SeasonReview
         private static readonly Color CoinPurpleCol = new(184f / 255f, 140f / 255f, 255f / 255f, 1f);   // #b88cff
         private static readonly Color CoinTextCol = new(237f / 255f, 237f / 255f, 237f / 255f, 1f);     // #ededed
         private static readonly Color CoinDimCol = new(0.8f, 0.8f, 0.8f, 1f);      // #ccc
-        private static readonly Color CoinMetaCol = new(122f / 255f, 122f / 255f, 122f / 255f, 1f);
         private static readonly Color CoinJoinCol = new(229f / 255f, 72f / 255f, 77f / 255f, 1f);       // #e5484d (구독 · 가입)
         private static readonly Color CoinDarkInk = new(20f / 255f, 18f / 255f, 14f / 255f, 1f);
 
@@ -62,12 +63,10 @@ namespace SeasonReview
         private static readonly Color SkinFireEdgeA = new(255f / 255f, 94f / 255f, 43f / 255f, 1f);     // #ff5e2b
         private static readonly Color SkinFireEdgeB = new(255f / 255f, 174f / 255f, 66f / 255f, 1f);    // #ffae42
         private static readonly Color SkinRibbonBg = new(238f / 255f, 213f / 255f, 152f / 255f, 0.98f); // #eed598
-        private static readonly Color SkinRibbonEdge = new(198f / 255f, 146f / 255f, 44f / 255f, 1f);   // #c6922c
         private static readonly Color SkinRibbonCardEdge = new(230f / 255f, 190f / 255f, 90f / 255f, 1f);
         private static readonly Color SkinRibbonInk = new(32f / 255f, 22f / 255f, 8f / 255f, 1f);
         private static readonly Color SkinBoardBg = new(8f / 255f, 9f / 255f, 8f / 255f, 0.98f);        // #080908
         private static readonly Color SkinBoardEdge = new(255f / 255f, 176f / 255f, 0f / 255f, 1f);     // #ffb000
-        private static readonly Color SkinBoardBezel = new(132f / 255f, 92f / 255f, 18f / 255f, 1f);
 
         // Three value slots in the existing bounded list. The event itself is shared.
         private struct CoinCardEntry
@@ -81,6 +80,10 @@ namespace SeasonReview
             public VisualElement Card, HeadRow, KindPill, Line1Row, TimerTrack, TimerFill;
             public Label KindLbl, MinLbl, MetaLbl, Pre1Lbl, Hi1Lbl, Post1Lbl, Line2Lbl;
             public Button CloseBtn;
+            public CoinBadgeView Badge;
+            public VisualElement Gradient;
+            public Label Waiting, Replay;
+            public string WaitingCache, BoundSet;
             public long BoundId = -1;
             public string BoundLine;
             public int BoundWaiting = -1;
@@ -91,6 +94,8 @@ namespace SeasonReview
             public bool Visible, Hovered, MetaHidden;
         }
 
+        private bool _coinReplay;
+        private float _coinDraftScale;
         private bool _coinOn, _coinBroken, _coinBuiltThin, _coinRootShown;
         private int _coinErrCount, _coinMatchLogs;
         private string _coinErrMatch, _coinMatchKey, _coinHome, _coinAway;
@@ -117,7 +122,7 @@ namespace SeasonReview
         private readonly CoinCardView[] _coinViews = new CoinCardView[CoinMaxActiveCards];
         private readonly List<CoinCardEntry> _coinActive = new(CoinMaxActiveCards);
         private readonly Queue<CoinEv> _coinQueue = new(CoinMaxQueue);
-        private readonly List<CoinEv> _coinTakeBuf = new(8);
+        private readonly List<CoinEv> _coinTakeBuf = new(16); // eight money events + eight memberships
         private readonly List<object> _coinCbs = new(8);
         private long _coinSeenEvId;
         private float _coinStackRight, _coinCardWidth, _coinStackGap, _coinTopLimit;
@@ -127,18 +132,21 @@ namespace SeasonReview
         private bool _coinStackVisible;
 
         // 3. C Flash fields
-        private VisualElement _coinFlashHolder, _coinFlashBox, _coinFlashSkinImg, _coinFlashCoinIcon, _coinFlashMedalIcon, _coinFlashRibbonIcon, _coinFlashLedDots;
+        private VisualElement _coinFlashHolder, _coinFlashBox, _coinFlashSkinImg, _coinFlashMedalIcon, _coinFlashLedDots;
+        private VisualElement _coinPopGlow;
+        private CoinBadgeView _coinPopBadge;
+        private Label _coinPopTier, _coinPopMessage, _coinPopReplay;
+        private string _coinPopSet, _coinPopMessageCache, _coinPopUnitCache;
         private Label _coinFlashPreLbl, _coinFlashHiLbl, _coinFlashUnitLbl;
-        private string _coinFlashPreCache, _coinFlashHiCache, _coinFlashFullBoardText;
+        private string _coinFlashPreCache, _coinFlashHiCache;
         private CoinEv _cPending, _cActive;
         private double _cElapsed;
         private DateTime _cLastStartedAt = DateTime.MinValue;
         private bool _cVisible, _cFirePhase;
         private float _cLastAlpha = -1f, _cLastScale = -1f, _cLastTy = -999f;
-        private int _cLastBoardChars = -1;
         private CoinSkinKind _cAppliedSkin, _coinResolvedSkin;
         private string _coinRawSkin, _coinRequestedSkinKey;
-        private bool _cNeedsBind;
+        private bool _cNeedsBind, _coinLogPop;
 
         // 4. Optional custom skin texture (loaded at most once per match + skin id)
         private string _coinSkinTexKey, _coinSkinTriedKey;
@@ -150,10 +158,10 @@ namespace SeasonReview
         private long _coinTicks, _coinTicksMax, _coinFrames, _coinUpdates, _coinShownFrames;
         private double _coinCreateMs = -1;
 
-        private bool CoinChipEnabled => InFmCoinStore.ChipOn && InFmExtraOn("coinchip")
-            && (InFmCfg.HasJson ? InFmCfg.GetBool("coin", "chip", false) : _infmNamed.Contains("coinchip"));
-        private bool CoinCardsEnabled => InFmCoinStore.CardsOn && (!InFmCfg.HasJson || InFmCfg.GetBool("coin", "cards", true)) && InFmExtraOn("coincards");
-        private bool CoinFlashEnabled => InFmCoinStore.FlashOn && (!InFmCfg.HasJson || InFmCfg.GetBool("coin", "flash", true)) && InFmExtraOn("coinflash");
+        private bool _coinAllowChip, _coinAllowCards, _coinAllowFlash;
+        private bool CoinChipEnabled => !_coinReplay && _coinAllowChip && InFmCoinStore.ChipOn;
+        private bool CoinCardsEnabled => _coinAllowCards && InFmCoinStore.CardsOn;
+        private bool CoinFlashEnabled => _coinAllowFlash && InFmCoinStore.FlashOn;
         private bool IsGoalCardBlockingCoin => IsInFmGoalShowing || IsInFmScorerShowing || (_ifOn && _ifGoalShown);
 
         private void TickInFmCoin()
@@ -207,6 +215,19 @@ namespace SeasonReview
                 string away = card.HasValue ? card.Value.Away : (ftDet?.away ?? "");
                 string period = card.HasValue ? card.Value.Period : "FT";
                 string minStr = card.HasValue ? card.Value.Min : "FT";
+                var detail = LiveMatch.MatchNow ?? ftDet;
+                bool replay = detail == null ? _coinReplay : string.Equals(detail.replay, "True", StringComparison.OrdinalIgnoreCase);
+                if (replay != _coinReplay)
+                {
+                    // A goal replay can interrupt B. Do not discard it or the waiting A cards.
+                    _coinReplay = replay;
+                    SetCoinHeaderWalletVisible(false);
+                    _coinWalletReady = _coinRolling = false;
+                    _coinPlusSum = 0;
+                    _coinSeenWalletVer = _coinShownWallet = _coinTargetWallet = -1;
+                    if (_coinDeltaLbl != null) SetIpDisplay(_coinDeltaLbl, false);
+                    SetCoinChipGreenState(false);
+                }
                 if (_coinMatchKey == null || home != _coinHome || away != _coinAway)
                 {
                     _coinHome = home;
@@ -216,12 +237,12 @@ namespace SeasonReview
                 string mk = _coinMatchKey;
 
                 bool wantThin = _uiThin && !_moveBroken;
-                if (_coinObject != null && _coinBuiltThin != wantThin)
-                    DestroyCoinDocument("thin switch");
+                if (_coinObject != null && (_coinBuiltThin != wantThin ||
+                    Mathf.Abs(_coinDraftScale - PpPanelScale()) > 0.001f || Mathf.Abs(_coinWarmScale - InFmTextK()) > 0.001f))
+                    DestroyCoinDocument("layout or scale changed");
 
                 // Always drain new events so nothing is missed, even during a momentary pause.
                 DrainIncomingCoinEvents(now);
-                DrainJoinEvents();   // join-wire-v1
                 if (_coinObject == null || _coinSteps != null)
                 {
                     // A cold start or a settings change can miss the idle window. Keep draining
@@ -257,10 +278,10 @@ namespace SeasonReview
                 // 1. Update the optional A-header wallet. No standalone wallet is drawn.
                 TickCoinChip(now);
 
-                // 2. C Flash (top-centre; Goal > C > A)
+                // 2. Centre pop (GOAL / scorer > B > A)
                 TickCoinFlash(now, dt, skin);
 
-                // 3. A Cards (up to 3 stacked; hover pauses countdown; drag / – / ×)
+                // 3. A card with waiting count or legacy compact summaries
                 TickCoinCards(dt, mk, skin);
 
                 if (_cVisible || _coinStackVisible) _coinShownFrames++;
@@ -285,6 +306,9 @@ namespace SeasonReview
         private void ResetCoinForNewMatch(string mk)
         {
             _coinMatchKey = mk;
+            SetCoinHeaderWalletVisible(false);
+            SetCoinFlashVisible(false);
+            SetCoinStackVisible(false);
             _coinMatchLogs = 0;
             _coinSeenWalletVer = -1;
             _coinShownWallet = _coinTargetWallet = -1;
@@ -306,7 +330,14 @@ namespace SeasonReview
         private void DrainIncomingCoinEvents(DateTime now)
         {
             _coinTakeBuf.Clear();
-            if (!InFmCoinStore.TryTake(ref _coinSeenEvId, _coinTakeBuf) || _coinTakeBuf.Count == 0) return;
+            InFmCoinStore.TryTake(ref _coinSeenEvId, _coinTakeBuf);
+            // The two store buffers share one serial. Merge a bounded batch in wire order.
+            for (int j = 0; j < 8; ++j)
+            {
+                if (!InFmCoinStore.TakeJoin(out var join)) break;
+                if (join != null && (CoinCardsEnabled || CoinFlashEnabled)) MergeCoinJoin(join);
+            }
+            if (_coinTakeBuf.Count == 0) return;
 
             bool flashOn = CoinFlashEnabled;
             bool cardsOn = CoinCardsEnabled;
@@ -314,12 +345,14 @@ namespace SeasonReview
             {
                 var ev = _coinTakeBuf[i];
                 if (ev == null) continue;
+                if (ev.Kind == CoinEvKind.Join) ev.Id = -ev.Id - 1; // preserve the join display namespace
                 // Use the displayed amount, even if an older sender mislabeled a donation.
                 // Combined small donations are one summary, never a large-donor flash.
                 if (ev.Kind is CoinEvKind.Don or CoinEvKind.BigDon)
-                    ev.Kind = ev.Amount >= CoinBigThreshold && !IsCoinBatch(ev.Who) ? CoinEvKind.BigDon : CoinEvKind.Don;
-                bool isBig = ev.Kind == CoinEvKind.BigDon || ev.Kind == CoinEvKind.BigAch;
-                if (isBig && flashOn)
+                    ev.Kind = ev.Amount >= InFmCoinStore.PopCoins && !IsCoinBatch(ev.Who) ? CoinEvKind.BigDon : CoinEvKind.Don;
+                // Each eligible support event takes one FIFO position. Bursts never lose B
+                // to the legacy achievement cooldown and never display A before B.
+                if (ev.Kind == CoinEvKind.BigAch && flashOn)
                 {
                     bool cooling = _cActive != null || _cPending != null
                         || (_cLastStartedAt != DateTime.MinValue && (now - _cLastStartedAt).TotalSeconds < CoinFlashCooldown);
@@ -329,22 +362,34 @@ namespace SeasonReview
                         continue;
                     }
                 }
-                if (cardsOn) EnqueueCoinCard(ev);
+                if (cardsOn || (flashOn && IsCoinPop(ev))) EnqueueCoinCard(ev);
             }
             _coinTakeBuf.Clear();
         }
 
-        // Join events use a free A slot. The store already throttles repeat renewals.
-        private void DrainJoinEvents()
+        // Keep repeat throttling in the store. A busy front card must not strand a milestone.
+        private void MergeCoinJoin(JoinEv j)
         {
-            if (_coinActive.Count + _coinQueue.Count >= CoinMaxActiveCards || !CoinCardsEnabled) return;
-            if (!InFmCoinStore.TakeJoin(out var j) || j == null) return;
-            // join-empty-v1 (PC c23 m3: blank dark box over the pitch, '[coin] shown k=join … n=0'): nothing to say → no card
-            if (j.Kind == JoinEvKind.Subs ? j.Delta <= 0 : (string.IsNullOrWhiteSpace(j.Who) || j.Months <= 0)) { if (_coinMatchLogs < CoinMaxLogsPerMatch) { _coinMatchLogs++; Plugin.L.LogInfo($"[coin] join skipped (empty) kind={j.Kind} who={(j.Who ?? "-").Length} m={j.Months} d={j.Delta}"); } return; }
-            var ev = new CoinEv { Id = -Math.Abs(j.Id) - 1, Kind = CoinEvKind.Join };
+            if (j.Kind == JoinEvKind.Subs ? j.Delta <= 0 : (string.IsNullOrWhiteSpace(j.Who) || j.Months <= 0))
+            {
+                if (_coinMatchLogs < CoinMaxLogsPerMatch)
+                {
+                    _coinMatchLogs++;
+                    Plugin.L.LogInfo($"[coin] join skipped (empty) kind={j.Kind} m={j.Months} d={j.Delta}");
+                }
+                return;
+            }
+            var ev = new CoinEv { Id = j.Id, Kind = CoinEvKind.Join, Months = j.Months,
+                Quote = j.Quote, Minute = j.Minute, Replay = j.Replay };
             if (j.Kind == JoinEvKind.Subs) { ev.Line = "+" + FormatCoins(j.Delta); ev.Next = "총 " + FormatCoins(j.Total) + "명"; }
-            else { ev.Who = j.Who; ev.Line = (j.Months >= 12 && j.Months % 12 == 0 ? (j.Months / 12) + "년" : j.Months + "개월") + (j.Months == 1 ? " 가입" : " 구독") + (j.Count > 1 ? " 외 " + (j.Count - 1) + "명" : ""); }
-            EnqueueCoinCard(ev);
+            else
+            {
+                ev.Who = j.Who;
+                ev.Line = j.Months + "개월 구독" + (j.Count > 1 ? " 외 " + (j.Count - 1) + "명" : "");
+            }
+            int index = _coinTakeBuf.Count;
+            while (index > 0 && _coinTakeBuf[index - 1].Id > ev.Id) --index;
+            _coinTakeBuf.Insert(index, ev);
         }
 
         private static bool IsCoinBatch(string who) => who != null && who.StartsWith("후원 ", StringComparison.Ordinal)
@@ -355,11 +400,11 @@ namespace SeasonReview
         {
             if (ev == null) return;
             // Small (<20 coin) rapid donations waiting in queue coalesce into '후원 N건 · M 코인' (ref-13 Section 1 right)
-            if (ev.Kind == CoinEvKind.Don && ev.Amount > 0 && ev.Amount < 20 && string.IsNullOrWhiteSpace(ev.Line) && _coinActive.Count >= CoinMaxActiveCards && _coinQueue.Count > 0)
+            if (ev.Kind == CoinEvKind.Don && ev.Amount > 0 && ev.Amount < 20 && string.IsNullOrWhiteSpace(ev.Line) && _coinActive.Count + _coinQueue.Count >= CoinMaxActiveCards && _coinQueue.Count > 0)
             {
                 foreach (var q in _coinQueue)
                 {
-                    if (q.Kind == CoinEvKind.Don && q.Amount > 0 && (q.Amount < 20 || (q.Line != null && q.Line.StartsWith("후원 ", StringComparison.Ordinal))))
+                    if (q.Kind == CoinEvKind.Don && q.Replay == ev.Replay && q.Amount > 0 && (q.Amount < 20 || (q.Line != null && q.Line.StartsWith("후원 ", StringComparison.Ordinal))))
                     {
                         int prevCnt = 1;
                         if (q.Line != null && q.Line.StartsWith("후원 ", StringComparison.Ordinal))
@@ -369,10 +414,10 @@ namespace SeasonReview
                         }
                         int nextCnt = prevCnt + 1;
                         q.Amount += ev.Amount;
-                        q.Who = "";
+                        q.Who = "후원 " + ScoreText(nextCnt) + "건";
                         q.Quote = null;
                         q.Minute = ev.Minute != 0 ? ev.Minute : q.Minute;
-                        q.Line = "후원 " + ScoreText(nextCnt) + "건 · " + FormatCoins(q.Amount) + " 코인";
+                        q.Line = q.Who + " · " + FormatCoins(q.Amount) + " 코인";
                         return;
                     }
                 }
@@ -406,6 +451,7 @@ namespace SeasonReview
             if (_coinChip == null || !CoinChipEnabled)
             {
                 _coinWalletReady = false;
+                SetCoinHeaderWalletVisible(false);
                 return;
             }
 
@@ -460,6 +506,7 @@ namespace SeasonReview
             if (_coinTargetWallet < 0)
             {
                 _coinWalletReady = false;
+                SetCoinHeaderWalletVisible(false);
                 return;
             }
 
@@ -517,39 +564,43 @@ namespace SeasonReview
             _coinChip.style.borderTopColor = _coinChip.style.borderBottomColor = _coinChip.style.borderLeftColor = _coinChip.style.borderRightColor = new StyleColor(bc);
         }
 
-        // ── 2. C Flash (top-centre 2.0 s, Goal > C > A) ────────────────────
+        // B takes the head once. Completion hands the same event to A without requeueing it.
 
         private void TickCoinFlash(DateTime now, double dt, CoinSkinKind skin)
         {
             if (_coinFlashBox == null) return;
             if (!CoinFlashEnabled)
             {
-                if (_cActive != null) { if (CoinCardsEnabled) EnqueueCoinCard(_cActive); _cActive = null; }
-                if (_cPending != null) { if (CoinCardsEnabled) EnqueueCoinCard(_cPending); _cPending = null; }
+                if (_cActive != null) { ReturnCoinToCards(_cActive); _cActive = null; }
+                if (_cPending != null) { ReturnCoinToCards(_cPending); _cPending = null; }
                 SetCoinFlashVisible(false);
                 return;
             }
 
-            // Priority rule: Goal card > C > A. Wait quietly while GOAL is showing.
+            // A GOAL or scorer pauses elapsed time, including when it interrupts a pop.
             if (IsGoalCardBlockingCoin)
             {
-                // Preserve the same animation and cooldown. A score during C must not
-                // restart it from zero or dispatch the same donation twice.
+                // Resume the same animation without dispatching the donation twice.
                 SetCoinFlashVisible(false);
                 return;
             }
 
+            if (_cActive == null && _cPending == null && _coinActive.Count == 0)
+            {
+                if (!CoinCardsEnabled)
+                    while (_coinQueue.Count > 0 && !IsCoinPop(_coinQueue.Peek())) _coinQueue.Dequeue();
+                if (_coinQueue.Count > 0 && IsCoinPop(_coinQueue.Peek())) _cPending = _coinQueue.Dequeue();
+            }
             if (_cActive == null && _cPending != null)
             {
                 _cActive = _cPending;
                 _cPending = null;
                 _cElapsed = 0.0;
-                _cLastStartedAt = now;
+                if (_cActive.Kind == CoinEvKind.BigAch) _cLastStartedAt = now;
                 _cLastAlpha = _cLastScale = -1f;
                 _cLastTy = -999f;
-                _cLastBoardChars = -1;
                 _cNeedsBind = true;
-                LogCoinShown(_cActive, "c");
+                _coinLogPop = true;
             }
 
             if (_cActive == null)
@@ -559,39 +610,31 @@ namespace SeasonReview
             }
 
             // A document can be recreated while a flash is in progress.
-            if (_cNeedsBind)
+            if (_cNeedsBind || _coinPopSet != PieceId("coin"))
             {
+                if (!TryInFmWork(InFmWork.Coin)) return;
                 BindCoinFlashContent(_cActive, skin);
-                _cLastBoardChars = -1;
+                if (_coinLogPop)
+                {
+                    _coinLogPop = false;
+                    LogCoinShown(_cActive, IsCoinPop(_cActive) ? "b" : "c");
+                }
                 _cNeedsBind = false;
             }
-            _cElapsed += dt;
-            if (_cElapsed >= CoinFlashTotal)
+            double duration = IsCoinPop(_cActive) ? CoinPopSeconds : CoinFlashTotal;
+            if (_cVisible) _cElapsed += dt; // don't charge a hidden, interrupted or budget-deferred frame
+            if (_cElapsed >= duration)
             {
                 var finished = _cActive;
                 _cActive = null;
                 SetCoinFlashVisible(false);
-                // Keep the partially read card. Return the last preview to the
-                // front of the bounded waiting queue, without building a fourth view.
-                if (CoinCardsEnabled)
-                {
-                    if (_coinActive.Count >= CoinMaxActiveCards)
-                    {
-                        int last = _coinActive.Count - 1;
-                        if (_coinQueue.Count == CoinMaxQueue) _coinQueue.Dequeue();
-                        int queued = _coinQueue.Count;
-                        _coinQueue.Enqueue(_coinActive[last].Ev);
-                        while (queued-- > 0) _coinQueue.Enqueue(_coinQueue.Dequeue());
-                        _coinActive.RemoveAt(last);
-                    }
-                    _coinActive.Insert(0, CoinCardEntryFor(finished));
-                }
+                ReturnCoinToCards(finished);
                 return;
             }
 
             SetCoinFlashVisible(true);
 
-            // Shop skin specific 2.0 s animation (0.2 s in -> 1.6 s hold -> 0.2 s out)
+            // Entrance and exit are included in the visible duration for either skin.
             CoinSkinKind effSkin = _cAppliedSkin;
             float alpha = 1f, scale = 1f, ty = 0f;
             if (_cElapsed < CoinFlashIn)
@@ -607,14 +650,14 @@ namespace SeasonReview
                 else
                 {
                     // '0.2초 커지며 등장'
-                    scale = Mathf.Lerp(0.86f, 1.02f, ease);
+                    scale = Mathf.Lerp(1f, 1.02f, ease);
                 }
             }
-            else if (_cElapsed > CoinFlashTotal - CoinFlashOut)
+            else if (_cElapsed > duration - CoinFlashOut)
             {
-                float p = Mathf.Clamp01((float)((_cElapsed - (CoinFlashTotal - CoinFlashOut)) / CoinFlashOut));
+                float p = Mathf.Clamp01((float)((_cElapsed - (duration - CoinFlashOut)) / CoinFlashOut));
                 alpha = 1f - p;
-                scale = Mathf.Lerp(1f, 0.92f, p);
+                scale = 1f; // fade only, preserve the 11.5 screen-pixel floor
             }
 
             // Fire skin: '테두리가 1초 일렁임'
@@ -626,19 +669,6 @@ namespace SeasonReview
                     _cFirePhase = phase;
                     Color fc = phase ? SkinFireEdgeB : SkinFireEdgeA;
                     _coinFlashBox.style.borderTopColor = _coinFlashBox.style.borderBottomColor = _coinFlashBox.style.borderLeftColor = _coinFlashBox.style.borderRightColor = new StyleColor(fc);
-                }
-            }
-
-            // Board/LED skin: '글자가 한 칸씩 커짐'
-            if (effSkin == CoinSkinKind.Board && !string.IsNullOrEmpty(_coinFlashFullBoardText))
-            {
-                int totalLen = _coinFlashFullBoardText.Length;
-                int showChars = _cElapsed >= 0.44 ? totalLen : Math.Clamp(1 + (int)(_cElapsed / 0.44 * totalLen), 1, totalLen);
-                if (showChars != _cLastBoardChars)
-                {
-                    _cLastBoardChars = showChars;
-                    string part = showChars >= totalLen ? _coinFlashFullBoardText : _coinFlashFullBoardText.Substring(0, showChars);
-                    SetCoinLabel(_coinFlashHiLbl, ref _coinFlashHiCache, part);
                 }
             }
 
@@ -659,81 +689,113 @@ namespace SeasonReview
             }
         }
 
+        // The supplied wardrobe has six per-piece keys. PieceLook inherits the full
+        // worn palette for coin. Explicit alert cosmetics still own their trim.
+        private (Color Ink, Color Dim, Color Amount, Color Track, Color Message, Color Bubble)
+            PaintCoinSurface(VisualElement box, VisualElement layer, bool pop, bool sub, CoinSkinKind skin)
+        {
+            var look = PieceLook("coin");
+            bool worn = !PieceStock("coin");
+            bool plain = !worn && skin == CoinSkinKind.Base;
+            Color bg = worn ? look.Bg : skin switch
+            {
+                CoinSkinKind.Fire => SkinFireBg,
+                CoinSkinKind.Ribbon => SkinRibbonBg,
+                CoinSkinKind.Board => SkinBoardBg,
+                _ => pop ? Pc(21, 23, 27, .96f) : Pc(20, 23, 27, .95f)
+            };
+            bool light = worn ? look.Light : skin == CoinSkinKind.Ribbon;
+            Color ink = worn ? look.Text : light ? SkinRibbonInk : Color.white;
+            Color dim = worn ? look.Dim : light ? SkinRibbonInk : pop ? Pc(232, 220, 196) : Pc(207, 196, 174);
+            Color amount = worn ? (sub && look.Modern ? look.Assist : look.Accent) : skin switch
+            {
+                CoinSkinKind.Fire => SkinFireEdgeB,
+                CoinSkinKind.Ribbon => SkinRibbonInk,
+                CoinSkinKind.Board => SkinBoardEdge,
+                _ => sub ? Pc(255, 135, 150) : Pc(255, 210, 87)
+            };
+            if (!plain) amount = EnsureContrast(amount, bg, 4.5f, light);
+            Color track = skin != CoinSkinKind.Base ? SkinBorderColor(skin) : worn ? amount
+                : sub ? Pc(229, 72, 93) : Pc(224, 168, 34);
+            Color edge = pop && skin == CoinSkinKind.Base ? amount : track;
+            edge.a = plain ? (pop ? .40f : .333f) : .78f;
+            box.style.backgroundColor = new StyleColor(bg);
+            box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth =
+                box.style.borderRightWidth = new StyleFloat(CoinPx(pop ? 1.5f : 1f));
+            box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor =
+                box.style.borderRightColor = new StyleColor(edge);
+            var fill = pop ? (sub ? CoinPaint.GlowPink : CoinPaint.GlowGold)
+                : (sub ? CoinPaint.CardPink : CoinPaint.CardGold);
+            var texture = _coinPaint[(int)fill];
+            if (texture != null) SetPicture(layer, texture);
+            SetIpDisplay(layer, texture != null);
+            layer.style.opacity = new StyleFloat(plain ? 1f : light ? .08f : .32f);
+            return (ink, dim, amount, track, plain && !pop ? Pc(242, 237, 227) : ink,
+                light ? Pc(0, 0, 0, .07f) : Pc(255, 255, 255, .063f));
+        }
+
+        private static string CoinSupportMessage(CoinEv ev)
+        {
+            string quote = CleanCoinText(ev.Quote, 72).Trim('\u0022', '\u201c', '\u201d');
+            return quote.Length > 0 ? "\"" + quote + "\"" : "";
+        }
+
         private void BindCoinFlashContent(CoinEv ev, CoinSkinKind skin)
         {
             using var timer = TimeHitch("coin", nameof(BindCoinFlashContent));
-            bool isAch = ev.Kind == CoinEvKind.BigAch;
-            CoinSkinKind eff = isAch ? CoinSkinKind.Base : skin;
-            _cAppliedSkin = eff;
+            bool ach = ev.Kind == CoinEvKind.BigAch;
+            bool sub = ev.Kind == CoinEvKind.Join;
+            _coinPopSet = PieceId("coin");
+            _cAppliedSkin = ach ? CoinSkinKind.Base : skin;
             _cFirePhase = false;
-            _coinFlashFullBoardText = null;
-
-            Color bg = isAch ? new Color(24f / 255f, 18f / 255f, 36f / 255f, 0.97f)
-                : eff == CoinSkinKind.Fire ? SkinFireBg
-                : eff == CoinSkinKind.Ribbon ? SkinRibbonBg
-                : eff == CoinSkinKind.Board ? SkinBoardBg
-                : CoinBgCol;
-            Color edge = isAch ? CoinPurpleCol
-                : eff == CoinSkinKind.Fire ? SkinFireEdgeA
-                : eff == CoinSkinKind.Ribbon ? SkinRibbonEdge
-                : eff == CoinSkinKind.Board ? SkinBoardBezel
-                : CoinGoldCol;
-            Color mainTxt = isAch ? CoinTextCol
-                : eff == CoinSkinKind.Ribbon ? SkinRibbonInk
-                : eff == CoinSkinKind.Board ? SkinBoardEdge
-                : CoinTextCol;
-            Color hiTxt = isAch ? CoinPurpleCol
-                : eff == CoinSkinKind.Fire ? SkinFireEdgeB
-                : eff == CoinSkinKind.Ribbon ? SkinRibbonInk
-                : eff == CoinSkinKind.Board ? SkinBoardEdge
-                : CoinGoldCol;
-
-            _coinFlashBox.style.backgroundColor = new StyleColor(bg);
-            _coinFlashBox.style.borderTopWidth = _coinFlashBox.style.borderBottomWidth = _coinFlashBox.style.borderLeftWidth = _coinFlashBox.style.borderRightWidth = new StyleFloat(CoinPx(eff == CoinSkinKind.Board ? 2f : 1f));
-            _coinFlashBox.style.borderTopColor = _coinFlashBox.style.borderBottomColor = _coinFlashBox.style.borderLeftColor = _coinFlashBox.style.borderRightColor = new StyleColor(edge);
-            Round(_coinFlashBox, eff == CoinSkinKind.Board ? 2.5f : eff == CoinSkinKind.Ribbon ? 3f : 4f);
-
-            bool hasCustomBg = !isAch && _coinSkinTex != null && _coinSkinTexKey == _coinRequestedSkinKey;
-            if (_coinFlashSkinImg != null)
-            {
-                if (hasCustomBg) SetPicture(_coinFlashSkinImg, _coinSkinTex);
-                SetIpDisplay(_coinFlashSkinImg, hasCustomBg);
-            }
-
-            SetIpDisplay(_coinFlashMedalIcon, isAch);
-            SetIpDisplay(_coinFlashRibbonIcon, !isAch && eff == CoinSkinKind.Ribbon);
-            SetIpDisplay(_coinFlashCoinIcon, !isAch && (eff == CoinSkinKind.Base || eff == CoinSkinKind.Fire));
-            SetIpDisplay(_coinFlashLedDots, !isAch && eff == CoinSkinKind.Board);
-
-            _coinFlashPreLbl.style.color = new StyleColor(mainTxt);
-            _coinFlashHiLbl.style.color = new StyleColor(hiTxt);
-            _coinFlashUnitLbl.style.color = new StyleColor(mainTxt);
-            _coinFlashHiLbl.style.fontSize = new StyleLength(CoinFs(isAch || eff == CoinSkinKind.Board ? 15f : 19f));
-            _coinFlashHiLbl.style.flexShrink = new StyleFloat(isAch || eff == CoinSkinKind.Board ? 1f : 0f);
-            SetIpDisplay(_coinFlashUnitLbl, !isAch && eff != CoinSkinKind.Board);
-
+            bool hasCustomBg = !ach && _coinSkinTex != null && _coinSkinTexKey == _coinRequestedSkinKey;
+            if (hasCustomBg) SetPicture(_coinFlashSkinImg, _coinSkinTex);
+            SetIpDisplay(_coinFlashSkinImg, hasCustomBg);
+            SetIpDisplay(_coinFlashMedalIcon, ach);
+            SetIpDisplay(_coinFlashLedDots, !ach && skin == CoinSkinKind.Board);
+            SetIpDisplay(_coinPopBadge.Box, !ach);
+            SetIpDisplay(_coinPopTier, !ach);
+            SetIpDisplay(_coinFlashPreLbl, !ach);
+            SetIpDisplay(_coinFlashUnitLbl, !ach);
+            SetIpDisplay(_coinPopReplay, ev.Replay);
             string who = CleanCoinText(ev.Who, 24);
-            if (isAch)
+            _coinFlashBox.style.width = new StyleLength(CoinPx(ach ? 376f : 470f));
+            Pad(_coinFlashBox, CoinPx(16f), CoinPx(ach ? 5f : 14f));
+            Round(_coinFlashBox, CoinPx(ach ? 4f : 18f));
+            _coinFlashHiLbl.style.fontSize = new StyleLength(CoinFs(ach ? 15f : 38f));
+            if (ach)
             {
-                string achTitle = who.Length > 0 ? who : CleanCoinText(ev.Line, 28);
-                SetCoinLabel(_coinFlashPreLbl, ref _coinFlashPreCache, "업적 · ");
-                SetCoinLabel(_coinFlashHiLbl, ref _coinFlashHiCache, achTitle.Length > 0 ? achTitle : "달성!");
-                SetIpDisplay(_coinFlashPreLbl, true);
+                SetIpDisplay(_coinPopGlow, false);
+                SetIpDisplay(_coinPopMessage, false);
+                _coinFlashBox.style.backgroundColor = new StyleColor(Pc(24, 18, 36, .97f));
+                _coinFlashBox.style.borderTopWidth = _coinFlashBox.style.borderBottomWidth = _coinFlashBox.style.borderLeftWidth =
+                    _coinFlashBox.style.borderRightWidth = new StyleFloat(CoinPx(1f));
+                _coinFlashBox.style.borderTopColor = _coinFlashBox.style.borderBottomColor = _coinFlashBox.style.borderLeftColor =
+                    _coinFlashBox.style.borderRightColor = new StyleColor(CoinPurpleCol);
+                _coinFlashHiLbl.style.color = new StyleColor(CoinPurpleCol);
+                _coinPopReplay.style.color = new StyleColor(CoinDimCol);
+                string title = who.Length > 0 ? who : CleanCoinText(ev.Line, 28);
+                SetCoinLabel(_coinFlashHiLbl, ref _coinFlashHiCache, "업적 · " + (title.Length > 0 ? title : "달성!"));
+                return;
             }
-            else if (eff == CoinSkinKind.Board)
-            {
-                string upWho = (who.Length > 0 ? who : "FAN").ToUpperInvariant();
-                _coinFlashFullBoardText = upWho + "  +" + FormatCoins(Math.Max(0, ev.Amount));
-                SetIpDisplay(_coinFlashPreLbl, false);
-                SetCoinLabel(_coinFlashHiLbl, ref _coinFlashHiCache, _coinFlashFullBoardText.Substring(0, 1));
-            }
-            else
-            {
-                string prefix = who.Length > 0 ? (who + " 님 ") : "후원 ";
-                SetCoinLabel(_coinFlashPreLbl, ref _coinFlashPreCache, prefix);
-                SetCoinLabel(_coinFlashHiLbl, ref _coinFlashHiCache, FormatCoins(Math.Max(0, ev.Amount)));
-                SetIpDisplay(_coinFlashPreLbl, true);
-            }
+
+            var c = PaintCoinSurface(_coinFlashBox, _coinPopGlow, true, sub, skin);
+            BindCoinBadge(_coinPopBadge, sub ? ev.Months : 0, true);
+            _coinPopTier.text = sub ? "장기 구독" : "대박 후원";
+            _coinPopTier.style.backgroundColor = new StyleColor(c.Amount);
+            _coinPopTier.style.color = new StyleColor(RelLum(c.Amount) > .20f ? CoinDarkInk : Color.white);
+            _coinFlashPreLbl.style.color = new StyleColor(c.Ink);
+            _coinFlashHiLbl.style.color = _coinFlashUnitLbl.style.color = new StyleColor(c.Amount);
+            _coinPopMessage.style.color = new StyleColor(c.Message);
+            _coinPopReplay.style.color = new StyleColor(c.Dim);
+            SetCoinLabel(_coinFlashPreLbl, ref _coinFlashPreCache,
+                who.Length > 0 ? who + " 님" : sub ? "구독" : "후원");
+            SetCoinLabel(_coinFlashHiLbl, ref _coinFlashHiCache,
+                sub ? ScoreText(ev.Months) : FormatCoins(Math.Max(0, ev.Amount)));
+            SetCoinLabel(_coinFlashUnitLbl, ref _coinPopUnitCache, sub ? "개월 구독" : "코인");
+            string message = CoinSupportMessage(ev);
+            SetCoinLabel(_coinPopMessage, ref _coinPopMessageCache, message);
+            SetIpDisplay(_coinPopMessage, message.Length > 0);
         }
 
         private void SetCoinFlashVisible(bool show)
@@ -743,7 +805,24 @@ namespace SeasonReview
             _coinFlashHolder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
-        // ── 3. A Cards (330 frame, up to 3 stacked, hover pause, drag/–/×) ─
+        private void ReturnCoinToCards(CoinEv ev)
+        {
+            if (!CoinCardsEnabled) return;
+            // Only a legacy achievement can interrupt a stack. Preserve the partially
+            // read card and put its last preview back at the head of the bounded queue.
+            if (_coinActive.Count >= CoinMaxActiveCards)
+            {
+                int last = _coinActive.Count - 1;
+                if (_coinQueue.Count == CoinMaxQueue) _coinQueue.Dequeue();
+                int queued = _coinQueue.Count;
+                _coinQueue.Enqueue(_coinActive[last].Ev);
+                while (queued-- > 0) _coinQueue.Enqueue(_coinQueue.Dequeue());
+                _coinActive.RemoveAt(last);
+            }
+            _coinActive.Insert(0, CoinCardEntryFor(ev));
+        }
+
+        // ── 3. A cards (hover pause, drag/–/×) ─
 
         private void TickCoinCards(double dt, string mk, CoinSkinKind skin)
         {
@@ -751,13 +830,13 @@ namespace SeasonReview
             if (!CoinCardsEnabled)
             {
                 _coinActive.Clear();
-                _coinQueue.Clear();
+                if (!CoinFlashEnabled) _coinQueue.Clear();
                 SetCoinStackVisible(false);
                 return;
             }
 
-            // A never runs down off screen. C yields to the goal and scorer, then its
-            // matching A goes to the head of the stack, followed by ordinary traffic.
+            // A never runs down off screen. The centre pop yields to GOAL and the scorer,
+            // then hands its matching A to the stack ahead of later arrivals.
             if (IsGoalCardBlockingCoin || _cActive != null || _cPending != null)
             {
                 SetCoinStackVisible(false);
@@ -776,7 +855,14 @@ namespace SeasonReview
             if (_coinActive.Count > 0 && _coinStackVisible) AdvanceCoinCard(dt, folded);
 
             while (_coinActive.Count < CoinMaxActiveCards && _coinQueue.Count > 0)
+            {
+                var next = _coinQueue.Peek();
+                // Never leak the milestone as a compact preview. A pending B starts
+                // on the next flash turn once the last older A has left the screen.
+                if (IsCoinPop(next) && CoinFlashEnabled) break;
+                if (_coinActive.Count != 0 && (IsCoinSupport(next) || IsCoinSupport(_coinActive[0].Ev))) break;
                 _coinActive.Add(CoinCardEntryFor(_coinQueue.Dequeue()));
+            }
 
             int count = _coinActive.Count;
             if (count == 0)
@@ -794,8 +880,19 @@ namespace SeasonReview
                 }
             }
 
-            SetCoinStackVisible(true);
             int total = _coinActive.Count + _coinQueue.Count;
+            if (IsCoinSupport(_coinActive[0].Ev)) count = 1;
+            else
+                for (int i = 1; i < count; ++i)
+                    if (IsCoinSupport(_coinActive[i].Ev)) { count = i; break; }
+            bool replaceFront = _coinViews[0].BoundId != _coinActive[0].Ev.Id;
+            if ((replaceFront || _coinViews[0].BoundSet != PieceId("coin") || _coinViews[0].BoundSkin != skin)
+                && !TryInFmWork(InFmWork.Coin))
+            {
+                if (replaceFront) SetCoinStackVisible(false);
+                return;
+            }
+            SetCoinStackVisible(true);
             if (_coinFoldLbl != null && _coinFoldCount != total)
             {
                 _coinFoldCount = total;
@@ -888,20 +985,29 @@ namespace SeasonReview
         {
             var ev = entry.Ev;
             bool compact = slot > 0;
-            if (v.BoundWaiting != waiting)
+            bool support = !compact && IsCoinSupport(ev);
+            bool rebind = v.BoundId != ev.Id || v.BoundKind != ev.Kind || v.BoundSkin != skin
+                || v.BoundSet != PieceId("coin") || (ev.Kind == CoinEvKind.Don && ev.Line != v.BoundLine);
+            if (v.BoundWaiting != waiting || rebind)
             {
                 v.BoundWaiting = waiting;
-                SetCoinLabel(v.MetaLbl, ref v.MetaCache, compact ? "대기 " + ScoreText(slot)
-                    + (waiting > 0 ? " +" + ScoreText(waiting) : "") : "정보창");
+                if (!compact)
+                {
+                    SetIpDisplay(v.Waiting, support && waiting > 0);
+                    if (support && waiting > 0)
+                        SetCoinLabel(v.Waiting, ref v.WaitingCache, "다음 " + ScoreText(waiting) + "개 대기 ▸");
+                }
+                if (!support)
+                    SetCoinLabel(v.MetaLbl, ref v.MetaCache, compact ? "대기 " + ScoreText(slot)
+                        + (waiting > 0 ? " +" + ScoreText(waiting) : "") : "정보창");
             }
-            // Leave room for the floating controls, including when hovering a lower card.
             bool hideMeta = (compact || _coinBuiltThin) && (!_uiHover || v.Hovered
                 || (!compact && (_coinViews[1].Hovered || _coinViews[2].Hovered)));
             if (!compact)
             {
-                bool wallet = _coinWalletReady && !hideMeta;
+                bool wallet = !ev.Replay && _coinWalletReady && !hideMeta;
                 SetCoinHeaderWalletVisible(wallet);
-                hideMeta |= wallet;
+                hideMeta |= wallet || support;
             }
             if (v.MetaHidden != hideMeta)
             {
@@ -909,8 +1015,6 @@ namespace SeasonReview
                 SetIpDisplay(v.MetaLbl, !hideMeta);
             }
 
-            bool rebind = v.BoundId != ev.Id || v.BoundKind != ev.Kind || v.BoundSkin != skin
-                || (ev.Kind == CoinEvKind.Don && ev.Line != v.BoundLine);
             if (rebind)
             {
                 using var timer = TimeHitch("coin", nameof(BindCoinCardSlot));
@@ -918,94 +1022,10 @@ namespace SeasonReview
                 v.BoundId = ev.Id;
                 v.BoundKind = ev.Kind;
                 v.BoundSkin = skin;
-
-                Color skinBorder = SkinBorderColor(skin);
-                Color pillBg, pillFg, timerCol, cardBorder = CoinBorderCol;
-                float borderW = CoinPx(1f);
-                string kindText;
-
-                switch (ev.Kind)
-                {
-                    case CoinEvKind.BigDon:
-                        kindText = "큰 후원";
-                        pillBg = skin == CoinSkinKind.Fire ? SkinFireEdgeA : CoinGoldCol;
-                        pillFg = CoinDarkInk;
-                        timerCol = skinBorder;
-                        cardBorder = skinBorder;
-                        borderW = CoinPx(2f);
-                        break;
-                    case CoinEvKind.Don:
-                        kindText = "후원";
-                        pillBg = CoinGoldCol;
-                        pillFg = CoinDarkInk;
-                        timerCol = skin != CoinSkinKind.Base ? skinBorder : CoinGoldCol;
-                        cardBorder = skin != CoinSkinKind.Base ? new Color(skinBorder.r, skinBorder.g, skinBorder.b, 0.65f) : CoinBorderCol;
-                        break;
-                    case CoinEvKind.Hit:
-                        kindText = "예측 적중";
-                        pillBg = CoinGreenCol;
-                        pillFg = new Color(10f / 255f, 28f / 255f, 16f / 255f, 1f);
-                        timerCol = CoinGreenCol;
-                        break;
-                    case CoinEvKind.YBet:
-                        kindText = "YagoBet";
-                        pillBg = CoinGreenCol;
-                        pillFg = new Color(10f / 255f, 28f / 255f, 16f / 255f, 1f);
-                        timerCol = CoinGreenCol;
-                        break;
-                    case CoinEvKind.Join:
-                        kindText = "구독";
-                        pillBg = CoinJoinCol;
-                        pillFg = Color.white;
-                        timerCol = CoinJoinCol;
-                        break;
-                    case CoinEvKind.Miss:
-                        kindText = "빗나감";
-                        pillBg = CoinGreyCol;
-                        pillFg = CoinTextCol;
-                        timerCol = CoinGreyCol;
-                        break;
-                    case CoinEvKind.BigAch:
-                        kindText = "업적";
-                        pillBg = CoinPurpleCol;
-                        pillFg = new Color(20f / 255f, 14f / 255f, 34f / 255f, 1f);
-                        timerCol = CoinPurpleCol;
-                        cardBorder = new Color(CoinPurpleCol.r, CoinPurpleCol.g, CoinPurpleCol.b, 0.60f);
-                        break;
-                    default: // CoinEvKind.Ach
-                        kindText = "업적";
-                        pillBg = CoinPurpleCol;
-                        pillFg = new Color(20f / 255f, 14f / 255f, 34f / 255f, 1f);
-                        timerCol = CoinPurpleCol;
-                        break;
-                }
-
-                v.Card.style.borderTopWidth = v.Card.style.borderRightWidth = v.Card.style.borderBottomWidth = new StyleFloat(borderW);
-                v.Card.style.borderTopColor = v.Card.style.borderRightColor = v.Card.style.borderBottomColor = new StyleColor(cardBorder);
-                v.Card.style.borderLeftColor = new StyleColor(timerCol);
-                v.KindPill.style.backgroundColor = new StyleColor(pillBg);
-                v.KindLbl.style.color = new StyleColor(pillFg);
-                SetCoinLabel(v.KindLbl, ref v.KindCache, kindText);
-                if (!compact) v.TimerFill.style.backgroundColor = new StyleColor(timerCol);
-
-                string minTxt = ev.Minute < 0 ? "FT" : ev.Minute > 0 ? (ScoreText(ev.Minute) + "'") : "";
-                SetCoinLabel(v.MinLbl, ref v.MinCache, minTxt);
-                SetIpDisplay(v.MinLbl, minTxt.Length > 0);
-
-                FormatCoinCardBody(ev, out string pre1, out string hi1, out string post1, out Color l1Col, out Color hi1Col, out string line2, out Color l2Col);
-                v.Pre1Lbl.style.color = v.Post1Lbl.style.color = new StyleColor(l1Col);
-                v.Hi1Lbl.style.color = new StyleColor(hi1Col);
-                if (!compact) v.Line2Lbl.style.color = new StyleColor(l2Col);
-
-                SetCoinLabel(v.Pre1Lbl, ref v.Pre1Cache, pre1);
-                SetCoinLabel(v.Hi1Lbl, ref v.Hi1Cache, hi1);
-                SetCoinLabel(v.Post1Lbl, ref v.Post1Cache, post1);
-                SetCoinLabel(v.Line2Lbl, ref v.Line2Cache, line2);
-
-                SetIpDisplay(v.Pre1Lbl, pre1.Length > 0);
-                SetIpDisplay(v.Hi1Lbl, hi1.Length > 0);
-                SetIpDisplay(v.Post1Lbl, post1.Length > 0);
-                if (!compact) SetIpDisplay(v.Line2Lbl, line2.Length > 0);
+                v.BoundSet = PieceId("coin");
+                if (!compact) SetIpDisplay(v.Replay, ev.Replay);
+                if (support) BindCoinSupport(v, ev, skin);
+                else BindCoinSummary(v, ev, compact);
             }
             if (compact) return;
 
@@ -1032,6 +1052,146 @@ namespace SeasonReview
             }
         }
 
+        private void BindCoinSummary(CoinCardView v, CoinEv ev, bool compact)
+        {
+            Color pillBg, pillFg, timerCol, cardBorder = CoinBorderCol;
+            float borderW = CoinPx(1f);
+            string kindText;
+
+            switch (ev.Kind)
+            {
+                case CoinEvKind.Hit:
+                    kindText = "예측 적중";
+                    pillBg = CoinGreenCol;
+                    pillFg = new Color(10f / 255f, 28f / 255f, 16f / 255f, 1f);
+                    timerCol = CoinGreenCol;
+                    break;
+                case CoinEvKind.YBet:
+                    kindText = "YagoBet";
+                    pillBg = CoinGreenCol;
+                    pillFg = new Color(10f / 255f, 28f / 255f, 16f / 255f, 1f);
+                    timerCol = CoinGreenCol;
+                    break;
+                case CoinEvKind.Join:
+                    kindText = "구독";
+                    pillBg = CoinJoinCol;
+                    pillFg = Color.white;
+                    timerCol = CoinJoinCol;
+                    break;
+                case CoinEvKind.Miss:
+                    kindText = "빗나감";
+                    pillBg = CoinGreyCol;
+                    pillFg = CoinTextCol;
+                    timerCol = CoinGreyCol;
+                    break;
+                case CoinEvKind.BigAch:
+                    kindText = "업적";
+                    pillBg = CoinPurpleCol;
+                    pillFg = new Color(20f / 255f, 14f / 255f, 34f / 255f, 1f);
+                    timerCol = CoinPurpleCol;
+                    cardBorder = new Color(CoinPurpleCol.r, CoinPurpleCol.g, CoinPurpleCol.b, 0.60f);
+                    break;
+                default: // CoinEvKind.Ach
+                    kindText = "업적";
+                    pillBg = CoinPurpleCol;
+                    pillFg = new Color(20f / 255f, 14f / 255f, 34f / 255f, 1f);
+                    timerCol = CoinPurpleCol;
+                    break;
+            }
+
+            if (!compact) ResetCoinFront(v);
+            v.Card.style.borderTopWidth = v.Card.style.borderRightWidth = v.Card.style.borderBottomWidth = new StyleFloat(borderW);
+            v.Card.style.borderTopColor = v.Card.style.borderRightColor = v.Card.style.borderBottomColor = new StyleColor(cardBorder);
+            v.Card.style.borderLeftColor = new StyleColor(timerCol);
+            v.KindPill.style.backgroundColor = new StyleColor(pillBg);
+            v.KindLbl.style.color = new StyleColor(pillFg);
+            SetCoinLabel(v.KindLbl, ref v.KindCache, kindText);
+            if (!compact) v.TimerFill.style.backgroundColor = new StyleColor(timerCol);
+
+            string minTxt = ev.Minute < 0 && ev.Kind != CoinEvKind.Join ? "FT" : ev.Minute > 0 ? (ScoreText(ev.Minute) + "'") : "";
+            SetCoinLabel(v.MinLbl, ref v.MinCache, minTxt);
+            SetIpDisplay(v.MinLbl, minTxt.Length > 0);
+
+            FormatCoinCardBody(ev, out string pre1, out string hi1, out string post1, out Color l1Col, out Color hi1Col, out string line2, out Color l2Col);
+            v.Pre1Lbl.style.color = v.Post1Lbl.style.color = new StyleColor(l1Col);
+            v.Hi1Lbl.style.color = new StyleColor(hi1Col);
+            if (!compact) v.Line2Lbl.style.color = new StyleColor(l2Col);
+
+            SetCoinLabel(v.Pre1Lbl, ref v.Pre1Cache, pre1);
+            SetCoinLabel(v.Hi1Lbl, ref v.Hi1Cache, hi1);
+            SetCoinLabel(v.Post1Lbl, ref v.Post1Cache, post1);
+            SetCoinLabel(v.Line2Lbl, ref v.Line2Cache, line2);
+
+            SetIpDisplay(v.Pre1Lbl, pre1.Length > 0);
+            SetIpDisplay(v.Hi1Lbl, hi1.Length > 0);
+            SetIpDisplay(v.Post1Lbl, post1.Length > 0);
+            if (!compact) SetIpDisplay(v.Line2Lbl, line2.Length > 0);
+        }
+
+        private void BindCoinSupport(CoinCardView v, CoinEv ev, CoinSkinKind skin)
+        {
+            bool sub = ev.Kind == CoinEvKind.Join;
+            float px = CoinPx(1f);
+            var c = PaintCoinSurface(v.Card, v.Gradient, false, sub, skin);
+            SetIpDisplay(v.Badge.Box, true);
+            BindCoinBadge(v.Badge, sub ? ev.Months : 0, false);
+            v.KindPill.style.backgroundColor = new StyleColor(Color.clear);
+            Pad(v.KindPill, 0f, 0f);
+            v.KindLbl.style.fontSize = new StyleLength(CoinFs(15f));
+            v.KindLbl.style.color = new StyleColor(c.Ink);
+            v.MinLbl.style.color = v.Replay.style.color = new StyleColor(c.Dim);
+            v.Hi1Lbl.style.color = v.Post1Lbl.style.color = new StyleColor(c.Amount);
+            v.Hi1Lbl.style.fontSize = new StyleLength(CoinFs(26f));
+            v.Post1Lbl.style.fontSize = new StyleLength(CoinFs(14f));
+            v.Post1Lbl.style.marginTop = new StyleLength(8f * px);
+            v.Post1Lbl.style.marginLeft = new StyleLength(3f * px);
+            v.Line2Lbl.style.backgroundColor = new StyleColor(c.Bubble);
+            v.Line2Lbl.style.color = new StyleColor(c.Message);
+            v.TimerFill.style.backgroundColor = new StyleColor(c.Track);
+
+            string who = CleanCoinText(ev.Who, 24);
+            string line = CleanCoinText(ev.Line, 72);
+            bool batch = IsCoinBatch(who);
+            if (!sub && who.Length == 0 && line.StartsWith("후원 ", StringComparison.Ordinal))
+            {
+                int split = line.IndexOf("건 · ", StringComparison.Ordinal);
+                if (split > 0) { who = line.Substring(0, split + 1); batch = true; }
+            }
+            string minute = ev.Minute < 0 && !sub ? "FT" : ev.Minute > 0 ? ScoreText(ev.Minute) + "′" : "";
+            string suffix = !batch && who.Length > 0 ? "님" : "";
+            if (minute.Length > 0) suffix += (suffix.Length > 0 ? " · " : "") + minute;
+            string amount = sub ? ScoreText(ev.Months) + "개월 구독" : FormatCoins(Math.Max(0, ev.Amount));
+            int extra = sub ? line.IndexOf(" 외 ", StringComparison.Ordinal) : -1;
+            string tail = !sub ? "코인 후원" : extra >= 0 ? line.Substring(extra + 1) : "";
+            string message = CoinSupportMessage(ev);
+
+            SetCoinLabel(v.KindLbl, ref v.KindCache, who.Length > 0 ? who : sub ? "구독" : "후원");
+            SetCoinLabel(v.MinLbl, ref v.MinCache, suffix);
+            SetCoinLabel(v.Hi1Lbl, ref v.Hi1Cache, amount);
+            SetCoinLabel(v.Post1Lbl, ref v.Post1Cache, tail);
+            SetCoinLabel(v.Line2Lbl, ref v.Line2Cache, message);
+            SetIpDisplay(v.MinLbl, suffix.Length > 0);
+            SetIpDisplay(v.Pre1Lbl, false);
+            SetIpDisplay(v.Hi1Lbl, true);
+            SetIpDisplay(v.Post1Lbl, tail.Length > 0);
+            SetIpDisplay(v.Line2Lbl, message.Length > 0);
+        }
+
+        private static void ResetCoinFront(CoinCardView v)
+        {
+            // A support slot can be reused by a prediction, subscriber total or achievement.
+            SetIpDisplay(v.Badge.Box, false);
+            SetIpDisplay(v.Gradient, false);
+            v.Card.style.backgroundColor = new StyleColor(CoinBgCol);
+            v.Card.style.borderLeftWidth = new StyleFloat(CoinPx(4f));
+            v.MinLbl.style.color = v.Replay.style.color = new StyleColor(CoinDimCol);
+            Pad(v.KindPill, CoinPx(5f), 0f);
+            v.KindLbl.style.fontSize = new StyleLength(CoinFs(11.5f));
+            v.Hi1Lbl.style.fontSize = v.Post1Lbl.style.fontSize = new StyleLength(CoinFs(13f));
+            v.Post1Lbl.style.marginTop = v.Post1Lbl.style.marginLeft = new StyleLength(0f);
+            v.Line2Lbl.style.backgroundColor = new StyleColor(Color.clear);
+        }
+
         private static void FormatCoinCardBody(CoinEv ev,
             out string pre1, out string hi1, out string post1,
             out Color l1Col, out Color hi1Col,
@@ -1050,21 +1210,6 @@ namespace SeasonReview
 
             switch (ev.Kind)
             {
-                case CoinEvKind.Don:
-                case CoinEvKind.BigDon:
-                    hi1Col = CoinAmountCol;
-                    if (IsCoinBatch(who)) pre1 = who + " · ";
-                    else if (line.StartsWith("후원 ", StringComparison.Ordinal) && line.Contains("건 · "))
-                        pre1 = line.Substring(0, line.IndexOf("건 · ", StringComparison.Ordinal) + 4);
-                    else
-                    {
-                        pre1 = who.Length > 0 ? who + " 님 " : "후원 ";
-                        if (ev.Kind == CoinEvKind.Don && quote.Length > 0 && who.Length > 0) post1 = " 후원";
-                    }
-                    hi1 = amtStr + " 코인";
-                    if (quote.Length > 0) line2 = "\"" + quote.Trim('\u0022', '\u201c', '\u201d') + "\"";
-                    break;
-
                 case CoinEvKind.Hit:
                     hi1Col = CoinGreenTxtCol;
                     if (line.IndexOf("코인", StringComparison.Ordinal) >= 0 && !line.EndsWith("걸고", StringComparison.Ordinal))
@@ -1430,6 +1575,7 @@ namespace SeasonReview
                     _coinDraftOwn = InFmOwnPanels;
                     _coinBuiltThin = _uiThin && !_moveBroken;
                     _coinWarmScale = InFmTextK();
+                    _coinDraftScale = PpPanelScale();
                     _coinWarmFont = PanelFontKey;
                     _coinSteps = BuildInFmCoinSteps(_coinBuiltThin).GetEnumerator();
                 }
@@ -1478,6 +1624,197 @@ namespace SeasonReview
                 OnInFmPieceError("coin", e, DateTime.UtcNow, ref _coinBroken, ref _coinErrMatch, ref _coinErrCount, ref _coinRetryAt);
                 HideInFmCoin("error");
             }
+        }
+
+        // Eight tiny immutable textures. No per-amount/month textures and no work on bind.
+        // This iterator is advanced only on the main thread by BuildSlice.
+        private enum CoinPaint { Gold, Pink, Burst, MonthRing, CardGold, CardPink, GlowGold, GlowPink }
+        private readonly Texture2D[] _coinPaint = new Texture2D[(int)CoinPaint.GlowPink + 1];
+
+        private static Texture2D BakeCoinPaint(CoinPaint kind)
+        {
+            bool burst = kind == CoinPaint.Burst;
+            bool badge = burst || kind is CoinPaint.Gold or CoinPaint.Pink or CoinPaint.MonthRing;
+            bool radial = kind is CoinPaint.GlowGold or CoinPaint.GlowPink;
+            bool pink = kind is CoinPaint.Pink or CoinPaint.MonthRing or CoinPaint.CardPink or CoinPaint.GlowPink;
+            bool disc = badge && kind != CoinPaint.MonthRing;
+            int width = burst ? 120 : disc ? 81 : 64;
+            int height = burst ? 60 : badge ? width : radial ? 24 : 16;
+            Texture2D tex = null;
+            try
+            {
+                var pixels = new Color32[width * height];
+                for (int y = 0; y < height; y++)
+                {
+                    float v = (y + .5f) / height;
+                    if (disc) v = (v - .5f) * 1.5f + .5f;
+                    for (int x = 0; x < width; x++)
+                    {
+                        float u = (x + .5f) / width;
+                        if (disc) u = (u - .5f) * (burst ? 3f : 1.5f) + (burst ? 1.075f : .5f);
+                        float dx = u - .5f, dy = v - .5f;
+                        int rgb;
+                        float alpha;
+                        if (!badge)
+                        {
+                            // 100° A tint ending at 60%, or B's top-centre ellipse.
+                            rgb = radial ? (pink ? 0x4a1020 : 0x4a3510) : (pink ? 0x1d0b10 : 0x1b1406);
+                            alpha = radial ? 1f - (float)Math.Sqrt(4f * dx * dx + v * v) / .99f
+                                : 1f - (u + .041f * v) / .625f;
+                        }
+                        else
+                        {
+                            float r = (float)Math.Sqrt(dx * dx + dy * dy);
+                            alpha = (.50f - r) * width + .5f;
+                            if (kind == CoinPaint.MonthRing)
+                            {
+                                // Decorative three-quarter arc, not a claim about renewal progress.
+                                int rim = dx < 0f && dy < 0f ? 0x56313c : 0xff8796;
+                                rgb = BlendCoinRgb(0x2a1118, rim, (r - .421875f) * width + .5f);
+                            }
+                            else
+                            {
+                                // A faint halo and three gold glints in B. No emoji glyphs.
+                                if (r > .5f)
+                                {
+                                    rgb = pink ? 0xe5485d : 0xe0a822;
+                                    float glow = Math.Max(0f, (.75f - r) * 4f);
+                                    alpha = .34f * glow * glow;
+                                    if (burst && u > 1f)
+                                    {
+                                        float spark = Math.Max(CoinSpark(u - 1.84f, v - .46f, .30f),
+                                            Math.Max(CoinSpark(u - 1.39f, v - .69f, .14f), CoinSpark(u - 1.54f, v - .19f, .10f)));
+                                        alpha = Math.Max(alpha, spark);
+                                        rgb = 0xffda50;
+                                    }
+                                }
+                                else
+                                {
+                                    float a = u - .35f, b = v - .30f;
+                                    float t = (float)Math.Sqrt(a * a + b * b) / .955f;
+                                    int mid = pink ? 0xe5485d : 0xe0a822;
+                                    rgb = t < .55f ? BlendCoinRgb(pink ? 0xffb3bd : 0xffe9a3, mid, t / .55f)
+                                        : BlendCoinRgb(mid, pink ? 0x7a1020 : 0x8a5d00, (t - .55f) / .45f);
+                                    if (!pink)
+                                    {
+                                        // Bake the Y too, so its shape does not depend on the installed font.
+                                        float side = Math.Abs(dx);
+                                        float arms = Math.Max(Math.Abs(side - (.535f - v) * .68f) - .049f,
+                                            Math.Max(.31f - v, v - .535f));
+                                        float stem = Math.Max(side - .043f, Math.Max(.505f - v, v - .69f));
+                                        rgb = BlendCoinRgb(rgb, 0x6b4300, .5f - width * Math.Min(arms, stem));
+                                    }
+                                }
+                            }
+                        }
+                        pixels[(height - 1 - y) * width + x] = new Color32
+                        {
+                            r = (byte)(rgb >> 16), g = (byte)((rgb >> 8) & 255), b = (byte)(rgb & 255),
+                            a = (byte)(255f * Math.Clamp(alpha, 0f, 1f) + .5f)
+                        };
+                    }
+                }
+                tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
+                    { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                tex.SetPixels32(pixels);
+                tex.Apply(false, false);
+                return tex;
+            }
+            catch (Exception e)
+            {
+                try { if (tex != null) UnityEngine.Object.Destroy(tex); } catch (Exception) { }
+                Plugin.L.LogInfo("[coin] solid fallback " + kind + " " + e.GetType().Name);
+                return null;
+            }
+        }
+
+        private static float CoinSpark(float x, float y, float radius)
+        {
+            float u = Math.Abs(x) * 1.38f, v = Math.Abs(y);
+            return .5f + 40f * (radius - u - v - 1.7f * Math.Min(u, v));
+        }
+
+        private static int BlendCoinRgb(int a, int b, float f)
+        {
+            int w = (int)(Math.Clamp(f, 0f, 1f) * 256f);
+            int rb = (((a & 0xff00ff) * (256 - w) + (b & 0xff00ff) * w) >> 8) & 0xff00ff;
+            int g = (((a & 0x00ff00) * (256 - w) + (b & 0x00ff00) * w) >> 8) & 0x00ff00;
+            return rb | g;
+        }
+
+        private void ClearCoinPaint()
+        {
+            for (int i = 0; i < _coinPaint.Length; i++)
+            {
+                try { if (_coinPaint[i] != null) UnityEngine.Object.Destroy(_coinPaint[i]); } catch (Exception) { }
+                _coinPaint[i] = null;
+            }
+        }
+
+        private static VisualElement CoinLayer(VisualElement parent)
+        {
+            VisualElement layer;
+            try
+            {
+                var image = new Image();
+                // The ScaleMode enum lives in an optional interop assembly.
+                var prop = typeof(Image).GetProperty("scaleMode");
+                if (prop?.CanWrite != true || !prop.PropertyType.IsEnum) layer = new VisualElement();
+                else
+                {
+                    prop.SetValue(image, Enum.Parse(prop.PropertyType, "StretchToFill"));
+                    layer = image;
+                }
+            }
+            catch (Exception) { layer = new VisualElement(); }
+            layer.pickingMode = PickingMode.Ignore;
+            layer.style.position = new StyleEnum<Position>(Position.Absolute);
+            layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = new StyleLength(0f);
+            parent.Add(layer);
+            return layer;
+        }
+
+        private sealed class CoinBadgeView
+        {
+            public VisualElement Box, Art;
+            public Label Number, Unit;
+            public string NumberCache;
+        }
+
+        private CoinBadgeView BuildCoinBadge(bool pop)
+        {
+            var v = new CoinBadgeView();
+            var box = v.Box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.style.flexShrink = new StyleFloat(0f);
+            box.style.alignItems = new StyleEnum<Align>(Align.Center);
+            box.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            v.Art = CoinLayer(box);
+            v.Number = GoalLabel("", CoinFs(pop ? 22f : 15f), Color.white, true);
+            v.Unit = GoalLabel("개월", CoinFs(11.5f), pop ? Pc(255, 194, 202) : Color.white, true);
+            v.Number.style.maxWidth = new StyleLength(new Length(95f, LengthUnit.Percent));
+            box.Add(v.Number);
+            box.Add(v.Unit);
+            return v;
+        }
+
+        private void BindCoinBadge(CoinBadgeView v, int months, bool pop)
+        {
+            bool sub = months > 0;
+            float size = CoinPx(!pop ? 54f : sub ? 64f : 40f);
+            v.Box.style.width = v.Box.style.height = new StyleLength(size);
+            v.Art.style.left = v.Art.style.right = new StyleLength(pop ? (sub ? 0f : -size) : -.25f * size);
+            v.Art.style.top = v.Art.style.bottom = new StyleLength(pop && sub ? 0f : -.25f * size);
+            var tex = _coinPaint[(int)(sub ? (pop ? CoinPaint.MonthRing : CoinPaint.Pink)
+                : (pop ? CoinPaint.Burst : CoinPaint.Gold))];
+            if (tex != null) SetPicture(v.Art, tex);
+            SetIpDisplay(v.Art, tex != null);
+            v.Box.style.backgroundColor = new StyleColor(tex != null ? Color.clear : sub ? Pc(190, 46, 76) : Pc(224, 168, 34));
+            Round(v.Box, size * .5f);
+            SetIpDisplay(v.Number, sub || tex == null);
+            SetIpDisplay(v.Unit, sub);
+            v.Number.style.color = new StyleColor(sub ? Color.white : Pc(107, 67, 0));
+            v.Number.style.fontSize = new StyleLength(CoinFs(!sub ? 22f : pop && months < 100 ? 22f : 15f));
+            SetCoinLabel(v.Number, ref v.NumberCache, sub ? ScoreText(months) : "Y");
         }
 
         private IEnumerable<(string Piece, string Op)> BuildInFmCoinSteps(bool thin)
@@ -1554,7 +1891,14 @@ namespace SeasonReview
             }
             yield return ("coin", "BuildChip");
 
-            // (B) C Flash (top-centre, 36 real px tall @1080p)
+            // Keep document art independent of the match-scoped shop PNG cache.
+            for (int i = 0; i < _coinPaint.Length; i++)
+            {
+                _coinPaint[i] = BakeCoinPaint((CoinPaint)i);
+                yield return ("coin", "BakeCoinPaint");
+            }
+
+            // (B) Centred support pop. Big achievements reuse the compact medal row.
             _coinFlashHolder = new VisualElement { pickingMode = PickingMode.Ignore };
             _coinFlashHolder.style.position = new StyleEnum<Position>(Position.Absolute);
             _coinFlashHolder.style.left = _coinFlashHolder.style.right = new StyleLength(0f);
@@ -1562,74 +1906,71 @@ namespace SeasonReview
             _coinFlashHolder.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
 
             _coinFlashBox = new VisualElement { pickingMode = PickingMode.Ignore };
-            _coinFlashBox.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             _coinFlashBox.style.alignItems = new StyleEnum<Align>(Align.Center);
             _coinFlashBox.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            _coinFlashBox.style.minHeight = new StyleLength(36f * px);
-            _coinFlashBox.style.minWidth = new StyleLength(Mathf.Max(244f * px, fs13 * 18f));
-            _coinFlashBox.style.maxWidth = new StyleLength(Mathf.Max(376f * px, fs13 * 26f));
-            _coinFlashBox.style.backgroundColor = new StyleColor(CoinBgCol);
-            if (_clip) _coinFlashBox.style.overflow = _hidden;
-            Pad(_coinFlashBox, 12f * px, 4f * px);
-            Round(_coinFlashBox, 4f);
-            Try(() => _coinFlashBox.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(new Length(50f, LengthUnit.Percent), new Length(50f, LengthUnit.Percent), 0f)));
-
-            try { _coinFlashSkinImg = new Image(); } catch (Exception) { _coinFlashSkinImg = new VisualElement(); }
-            _coinFlashSkinImg.pickingMode = PickingMode.Ignore;
-            _coinFlashSkinImg.style.position = new StyleEnum<Position>(Position.Absolute);
-            _coinFlashSkinImg.style.left = _coinFlashSkinImg.style.right = _coinFlashSkinImg.style.top = _coinFlashSkinImg.style.bottom = new StyleLength(0f);
-            _coinFlashSkinImg.style.opacity = new StyleFloat(0.28f);
-            _coinFlashSkinImg.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _coinFlashBox.Add(_coinFlashSkinImg);
-
+            _coinFlashBox.style.maxWidth = new StyleLength(new Length(96f, LengthUnit.Percent));
+            _coinFlashBox.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+            Try(() => _coinFlashBox.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(
+                new Length(50f, LengthUnit.Percent), new Length(50f, LengthUnit.Percent), 0f)));
+            _coinPopGlow = CoinLayer(_coinFlashBox);
+            _coinFlashSkinImg = CoinLayer(_coinFlashBox);
+            _coinFlashSkinImg.style.opacity = new StyleFloat(.18f);
             _coinFlashLedDots = new VisualElement { pickingMode = PickingMode.Ignore };
             _coinFlashLedDots.style.position = new StyleEnum<Position>(Position.Absolute);
-            _coinFlashLedDots.style.left = _coinFlashLedDots.style.right = new StyleLength(4f);
-            _coinFlashLedDots.style.bottom = new StyleLength(2f);
-            _coinFlashLedDots.style.height = new StyleLength(2f);
-            _coinFlashLedDots.style.backgroundColor = new StyleColor(new Color(1f, 0.69f, 0f, 0.24f));
-            _coinFlashLedDots.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _coinFlashLedDots.style.left = _coinFlashLedDots.style.right = new StyleLength(8f * px);
+            _coinFlashLedDots.style.bottom = new StyleLength(2f * px);
+            _coinFlashLedDots.style.height = new StyleLength(2f * px);
+            _coinFlashLedDots.style.backgroundColor = new StyleColor(new Color(1f, .69f, 0f, .24f));
             _coinFlashBox.Add(_coinFlashLedDots);
             yield return ("coin", "BuildFlashBox");
 
-            _coinFlashCoinIcon = new VisualElement { pickingMode = PickingMode.Ignore };
-            _coinFlashCoinIcon.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _coinFlashCoinIcon.style.flexShrink = new StyleFloat(0f);
-            _coinFlashCoinIcon.style.backgroundColor = new StyleColor(CoinBgCol);
-            _coinFlashCoinIcon.style.borderTopWidth = _coinFlashCoinIcon.style.borderBottomWidth =
-                _coinFlashCoinIcon.style.borderLeftWidth = _coinFlashCoinIcon.style.borderRightWidth = new StyleFloat(px);
-            _coinFlashCoinIcon.style.borderTopColor = _coinFlashCoinIcon.style.borderBottomColor =
-                _coinFlashCoinIcon.style.borderLeftColor = _coinFlashCoinIcon.style.borderRightColor = new StyleColor(CoinGoldCol);
-            Pad(_coinFlashCoinIcon, 5.5f * px, 2f * px);
-            Round(_coinFlashCoinIcon, badge);
-            _coinFlashCoinIcon.Add(BuildYCoinCircle(badge, fs11));
-            _coinFlashCoinIcon.style.marginRight = new StyleLength(8f * px);
+            _coinPopBadge = BuildCoinBadge(true);
+            _coinFlashBox.Add(_coinPopBadge.Box);
+            _coinPopTier = GoalLabel("", fs11, CoinDarkInk, true);
+            _coinPopTier.style.position = new StyleEnum<Position>(Position.Absolute);
+            _coinPopTier.style.top = new StyleLength(10f * px);
+            _coinPopTier.style.right = new StyleLength(12f * px);
+            Pad(_coinPopTier, 8f * px, 2f * px);
+            Round(_coinPopTier, 10f * px);
+            _coinFlashBox.Add(_coinPopTier);
             yield return ("coin", "BuildFlashBadge");
-            _coinFlashMedalIcon = BuildMedalEmblem();
-            _coinFlashMedalIcon.style.marginRight = new StyleLength(9f);
-            _coinFlashMedalIcon.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _coinFlashRibbonIcon = BuildRibbonEmblem();
-            _coinFlashRibbonIcon.style.marginRight = new StyleLength(9f);
-            _coinFlashRibbonIcon.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
 
-            yield return ("coin", "BuildFlashEmblems");
-            _coinFlashPreLbl = GoalLabel("", fs13, CoinTextCol, bold: true);
-            _coinFlashPreLbl.style.minWidth = new StyleLength(0f);
-            _coinFlashPreLbl.style.flexShrink = new StyleFloat(1f);
-            _coinFlashHiLbl = GoalLabel("", CoinFs(19f), CoinGoldCol, bold: true);
-            _coinFlashUnitLbl = GoalLabel(" 코인!", fs13, CoinTextCol, bold: true);
-            _coinFlashUnitLbl.style.flexShrink = new StyleFloat(0f);
-
-            _coinFlashBox.Add(_coinFlashCoinIcon);
-            _coinFlashBox.Add(_coinFlashMedalIcon);
-            _coinFlashBox.Add(_coinFlashRibbonIcon);
+            _coinFlashPreLbl = GoalLabel("", CoinFs(14f), Color.white, true);
+            _coinFlashPreLbl.style.marginTop = new StyleLength(4f * px);
+            _coinFlashPreLbl.style.maxWidth = new StyleLength(new Length(100f, LengthUnit.Percent));
             _coinFlashBox.Add(_coinFlashPreLbl);
-            _coinFlashBox.Add(_coinFlashHiLbl);
-            _coinFlashBox.Add(_coinFlashUnitLbl);
+            var amountRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            amountRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            amountRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            amountRow.style.maxWidth = new StyleLength(new Length(100f, LengthUnit.Percent));
+            _coinFlashMedalIcon = BuildMedalEmblem();
+            _coinFlashMedalIcon.style.marginRight = new StyleLength(9f * px);
+            amountRow.Add(_coinFlashMedalIcon);
+            yield return ("coin", "BuildFlashEmblems");
+
+            _coinFlashHiLbl = GoalLabel("", CoinFs(38f), CoinGoldCol, true);
+            _coinFlashHiLbl.style.minWidth = new StyleLength(0f);
+            _coinFlashHiLbl.style.flexShrink = new StyleFloat(1f);
+            _coinFlashUnitLbl = GoalLabel("", CoinFs(16f), CoinGoldCol, true);
+            _coinFlashUnitLbl.style.flexShrink = new StyleFloat(0f);
+            _coinFlashUnitLbl.style.marginLeft = new StyleLength(4f * px);
+            _coinFlashUnitLbl.style.marginTop = new StyleLength(14f * px);
+            amountRow.Add(_coinFlashHiLbl);
+            amountRow.Add(_coinFlashUnitLbl);
+            _coinFlashBox.Add(amountRow);
+            yield return ("coin", "BuildFlashAmount");
+
+            _coinPopMessage = GoalLabel("", CoinFs(14f), Color.white, true);
+            _coinPopMessage.style.maxWidth = new StyleLength(340f * px);
+            _coinPopMessage.style.marginTop = new StyleLength(8f * px);
+            _coinFlashBox.Add(_coinPopMessage);
+            _coinPopReplay = GoalLabel("다시 보기 (지급 없음)", fs11, CoinDimCol, true);
+            _coinPopReplay.style.marginTop = new StyleLength(4f * px);
+            _coinFlashBox.Add(_coinPopReplay);
             _coinFlashHolder.Add(_coinFlashBox);
             stage.Add(_coinFlashHolder);
             _cVisible = false;
-            _coinFlashPreCache = _coinFlashHiCache = null;
+            _coinPopMessageCache = _coinPopUnitCache = _coinFlashPreCache = _coinFlashHiCache = null;
             _cNeedsBind = true;
             _cLastAlpha = _cLastScale = -1f;
             _cLastTy = -999f;
@@ -1650,7 +1991,7 @@ namespace SeasonReview
             _coinCardsWrap = new VisualElement { pickingMode = PickingMode.Ignore };
             _coinCardsWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
 
-            var look = InFmLook.MukWeb;
+            var look = PieceLook("coin");
             _coinFoldLbl = null;
             Action<bool> onFold = f =>
             {
@@ -1695,59 +2036,68 @@ namespace SeasonReview
                 var cv = _coinViews[s] = new CoinCardView();
                 var card = cv.Card = new VisualElement { pickingMode = PickingMode.Ignore };
                 bool compact = s > 0;
-                float lineH = Mathf.Max(18f * px, 1.5f * fs12);
                 card.style.width = card.style.minWidth = card.style.maxWidth = new StyleLength(_coinCardWidth);
                 card.style.backgroundColor = new StyleColor(CoinBgCol);
                 card.style.borderLeftWidth = new StyleFloat(4f * px);
                 card.style.flexShrink = new StyleFloat(0f);
-                if (_clip) card.style.overflow = _hidden;
-                Round(card, 3f * px);
+                card.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                card.style.alignItems = new StyleEnum<Align>(Align.Center);
+                card.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                Round(card, (compact ? 4f : 14f) * px);
+                Pad(card, (compact ? 8f : 14f) * px, (compact ? 4f : 10f) * px);
                 if (compact) card.style.marginTop = new StyleLength(4f * px);
-                card.style.paddingBottom = new StyleLength((compact ? 5f : 13f) * px);
                 card.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                if (!compact)
+                {
+                    card.style.minHeight = new StyleLength(100f * px);
+                    cv.Gradient = CoinLayer(card);
+                    cv.Badge = BuildCoinBadge(false);
+                    cv.Badge.Box.style.marginRight = new StyleLength(12f * px);
+                    card.Add(cv.Badge.Box);
+                    yield return ("coin", "BuildCardIcon");
+                }
+                var content = new VisualElement { pickingMode = PickingMode.Ignore };
+                content.style.flexGrow = new StyleFloat(1f);
+                content.style.flexShrink = new StyleFloat(1f);
+                content.style.minWidth = new StyleLength(0f);
+                card.Add(content);
 
                 var head = cv.HeadRow = new VisualElement { pickingMode = PickingMode.Ignore };
                 head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 head.style.alignItems = new StyleEnum<Align>(Align.Center);
-                head.style.height = new StyleLength(Mathf.Max(22f * px, 1.85f * fs11));
-                head.style.borderBottomWidth = new StyleFloat(px);
-                head.style.borderBottomColor = new StyleColor(CoinBorderCol);
-                Pad(head, 8f * px, 0f);
-
+                head.style.minHeight = new StyleLength(Mathf.Max(20f * px, 1.25f * fs11));
+                // Keep the hover buttons free even with long Korean names at 720p.
+                if (thin || compact) head.style.paddingRight = new StyleLength(
+                    Mathf.Max((compact ? 24f : 52f) * px, (compact ? 20f : 46f) / PpPanelScale()));
                 var pill = cv.KindPill = new VisualElement { pickingMode = PickingMode.Ignore };
-                pill.style.backgroundColor = new StyleColor(CoinGoldCol);
-                pill.style.marginRight = new StyleLength(6f * px);
-                pill.style.flexShrink = new StyleFloat(0f);
-                Round(pill, 2f * px); Pad(pill, 5f * px, 0f);
-                pill.style.minHeight = new StyleLength(Mathf.Max(15f * px, fs11 * 1.3f));
-                pill.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-                cv.KindLbl = GoalLabel("후원", fs11, CoinDarkInk, bold: true);
+                pill.style.marginRight = new StyleLength(4f * px);
+                pill.style.flexShrink = new StyleFloat(1f);
+                pill.style.minWidth = new StyleLength(0f);
+                Round(pill, 3f * px);
+                Pad(pill, 5f * px, 0f);
+                cv.KindLbl = GoalLabel("", fs11, CoinDarkInk, true);
                 pill.Add(cv.KindLbl);
-
-                cv.MinLbl = GoalLabel("", fs11, new Color(.57f, .57f, .57f, 1f), bold: true);
-                cv.MinLbl.style.marginRight = new StyleLength(6f);
+                cv.MinLbl = GoalLabel("", fs13, CoinDimCol, false);
+                cv.MinLbl.style.flexShrink = new StyleFloat(0f);
+                cv.MinLbl.style.marginRight = new StyleLength(5f * px);
                 var hSp = new VisualElement { pickingMode = PickingMode.Ignore };
                 hSp.style.flexGrow = new StyleFloat(1f);
-                cv.MetaLbl = GoalLabel("정보창", fs11, CoinMetaCol, bold: false);
-
+                cv.MetaLbl = GoalLabel("정보창", fs11, CoinDimCol, false);
                 head.Add(pill);
                 head.Add(cv.MinLbl);
                 head.Add(hSp);
                 head.Add(cv.MetaLbl);
                 if (!compact) head.Add(_coinChip);
-                card.Add(head);
+                content.Add(head);
                 yield return ("coin", "BuildCardHead");
 
                 var l1 = cv.Line1Row = new VisualElement { pickingMode = PickingMode.Ignore };
                 l1.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 l1.style.alignItems = new StyleEnum<Align>(Align.Center);
-                l1.style.height = new StyleLength(lineH);
-                l1.style.marginTop = new StyleLength(5f * px);
-                Pad(l1, 8f * px, 0f);
-                cv.Pre1Lbl = GoalLabel("", fs12, CoinTextCol, bold: false);
-                cv.Hi1Lbl = GoalLabel("", fs12, CoinAmountCol, bold: true);
-                cv.Post1Lbl = GoalLabel("", fs12, CoinTextCol, bold: false);
-                // Ellipsize the nickname/description before the amount or membership term.
+                l1.style.minHeight = new StyleLength((compact ? 18f : 28f) * px);
+                cv.Pre1Lbl = GoalLabel("", fs13, CoinTextCol, false);
+                cv.Hi1Lbl = GoalLabel("", fs13, CoinAmountCol, true);
+                cv.Post1Lbl = GoalLabel("", fs13, CoinTextCol, true);
                 cv.Pre1Lbl.style.minWidth = cv.Post1Lbl.style.minWidth = new StyleLength(0f);
                 cv.Pre1Lbl.style.flexShrink = cv.Post1Lbl.style.flexShrink = new StyleFloat(1f);
                 cv.Hi1Lbl.style.flexShrink = new StyleFloat(0f);
@@ -1755,30 +2105,31 @@ namespace SeasonReview
                 l1.Add(cv.Pre1Lbl);
                 l1.Add(cv.Hi1Lbl);
                 l1.Add(cv.Post1Lbl);
-                card.Add(l1);
-
+                content.Add(l1);
                 yield return ("coin", "BuildCardBody");
+
                 if (!compact)
                 {
-                    cv.Line2Lbl = GoalLabel("", fs12, CoinDimCol, bold: false);
-                    cv.Line2Lbl.style.height = new StyleLength(lineH);
-                    cv.Line2Lbl.style.marginLeft = cv.Line2Lbl.style.marginRight = new StyleLength(8f * px);
-                    cv.Line2Lbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    cv.Line2Lbl = GoalLabel("", fs13, CoinDimCol, false);
+                    cv.Line2Lbl.style.marginTop = new StyleLength(5f * px);
                     Try(() => cv.Line2Lbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft));
-                    card.Add(cv.Line2Lbl);
+                    Pad(cv.Line2Lbl, 8f * px, 5f * px);
+                    Round(cv.Line2Lbl, 8f * px);
+                    content.Add(cv.Line2Lbl);
+                    cv.Replay = GoalLabel("다시 보기 (지급 없음)", fs11, CoinDimCol, true);
+                    cv.Replay.style.marginTop = new StyleLength(3f * px);
+                    content.Add(cv.Replay);
+                    yield return ("coin", "BuildCardMessage");
 
                     var track = cv.TimerTrack = new VisualElement { pickingMode = PickingMode.Ignore };
                     track.style.position = new StyleEnum<Position>(Position.Absolute);
-                    track.style.left = track.style.right = new StyleLength(8f * px);
-                    track.style.bottom = new StyleLength(5f * px);
+                    track.style.left = track.style.right = track.style.bottom = new StyleLength(0f);
                     track.style.height = new StyleLength(3f * px);
-                    track.style.backgroundColor = new StyleColor(CoinBorderCol);
-                    Round(track, 1.5f * px);
+                    track.style.backgroundColor = new StyleColor(Pc(255, 255, 255, .055f));
                     var fill = cv.TimerFill = new VisualElement { pickingMode = PickingMode.Ignore };
                     fill.style.height = new StyleLength(3f * px);
                     fill.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
                     fill.style.backgroundColor = new StyleColor(CoinGoldCol);
-                    Round(fill, 1.5f * px);
                     track.Add(fill);
                     card.Add(track);
                 }
@@ -1793,6 +2144,17 @@ namespace SeasonReview
                 }
 
                 _coinCardsWrap.Add(card);
+                if (!compact)
+                {
+                    cv.Waiting = GoalLabel("", fs11, Pc(168, 176, 184), bold: true);
+                    cv.Waiting.style.alignSelf = new StyleEnum<Align>(Align.FlexEnd);
+                    cv.Waiting.style.marginTop = new StyleLength(6f * px);
+                    cv.Waiting.style.backgroundColor = new StyleColor(Pc(10, 12, 15, .82f));
+                    Round(cv.Waiting, 6f * px);
+                    Pad(cv.Waiting, 7f * px, 2f * px);
+                    SetIpDisplay(cv.Waiting, false);
+                    _coinCardsWrap.Add(cv.Waiting);
+                }
                 yield return ("coin", "BuildCard");
             }
 
@@ -1877,21 +2239,6 @@ namespace SeasonReview
             return wrap;
         }
 
-        private VisualElement BuildRibbonEmblem()
-        {
-            var c = new VisualElement { pickingMode = PickingMode.Ignore };
-            c.style.width = c.style.height = new StyleLength(20f);
-            c.style.flexShrink = new StyleFloat(0f);
-            c.style.backgroundColor = new StyleColor(SkinRibbonInk);
-            c.style.alignItems = new StyleEnum<Align>(Align.Center);
-            Try(() => c.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            Round(c, 10f);
-            var lbl = GoalLabel("Y", CoinFs(11.5f), SkinRibbonBg, bold: true);
-            Try(() => lbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            c.Add(lbl);
-            return c;
-        }
-
         private Button BuildCoinSlotCloseBtn(InFmLook look, Action onClick)
         {
             var b = new Button { text = "×", pickingMode = PickingMode.Position };
@@ -1949,7 +2296,11 @@ namespace SeasonReview
             _coinCbs.Clear();
             _coinObject = null; _coinSettings = null; _coinRoot = _coinSafe = _coinStage = null;
             _coinChip = _coinChipBadge = null; _coinWalletLbl = _coinDeltaLbl = null;
-            _coinFlashHolder = _coinFlashBox = _coinFlashSkinImg = _coinFlashCoinIcon = _coinFlashMedalIcon = _coinFlashRibbonIcon = _coinFlashLedDots = null;
+            _coinFlashHolder = _coinFlashBox = _coinFlashSkinImg = _coinFlashMedalIcon = _coinFlashLedDots = null;
+            _coinPopGlow = null;
+            _coinPopBadge = null;
+            _coinPopTier = _coinPopMessage = _coinPopReplay = null;
+            ClearCoinPaint();
             _coinFlashPreLbl = _coinFlashHiLbl = _coinFlashUnitLbl = null;
             _coinStackHolder = _coinStackBox = _coinCardsWrap = null; _coinFoldLbl = null;
             for (int i = 0; i < CoinMaxActiveCards; i++) _coinViews[i] = null;
@@ -2015,7 +2366,7 @@ namespace SeasonReview
         {
             if (ev == null || _coinMatchLogs >= CoinMaxLogsPerMatch) return;
             _coinMatchLogs++;
-            try { Plugin.L.LogInfo($"[coin] shown k={CoinKindKey(ev.Kind)} stage={stage} id={ev.Id} n={ev.Amount} who={(ev.Who ?? "").Length} line='{ev.Line ?? ""}'"); }   // join-empty-v1: what the card says
+            try { Plugin.L.LogInfo($"[coin] shown k={CoinKindKey(ev.Kind)} stage={stage} id={ev.Id} n={ev.Amount} months={ev.Months} replay={ev.Replay} who={(ev.Who ?? "").Length} line='{ev.Line ?? ""}'"); }   // join-empty-v1: what the card says
             catch (Exception) { }
         }
 
@@ -2041,7 +2392,12 @@ namespace SeasonReview
     internal enum CoinEvKind { Don, BigDon, Hit, Miss, YBet, Ach, BigAch, Join }
     internal enum JoinEvKind { Join, Subs }
     internal sealed record JoinEv(long Id, JoinEvKind Kind, string Who, int Months, long At,
-        int Delta, int Total, bool Big, int Count);
+        int Delta, int Total, bool Big, int Count)
+    {
+        public string Quote { get; init; }
+        public int Minute { get; init; } = -1;
+        public bool Replay { get; init; }
+    }
 
     internal sealed class CoinEv
     {
@@ -2050,7 +2406,8 @@ namespace SeasonReview
         public string Who;
         public string Line;
         public string Quote;
-        public int Amount;
+        public int Amount, Months;
+        public bool Replay;
         public int Minute;
         public string Next;
         public int Hits, Of;
@@ -2058,9 +2415,10 @@ namespace SeasonReview
 
     internal static class InFmCoinStore
     {
+        internal const int PopCoins = 1000, PopMonths = 12;
         internal static void Consume(string body) { }
         internal static bool Enabled => false;
-        internal static void Configure(bool on, bool chip, bool cards, bool flash, string fixture) { }
+        internal static void Configure(bool on, bool chip, bool cards, bool flash, string fixture, bool replay = false) { }
         internal static bool TakeJoin(out JoinEv item) { item = null; return false; }
         internal static bool TryTake(ref long seenId, List<CoinEv> into) => false;
         internal static int Wallet => -1;

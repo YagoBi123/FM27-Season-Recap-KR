@@ -56,6 +56,8 @@ namespace SeasonReview {
             internal float Pp4Scale => _scale;
             private float LimitPp4Zoom(float scale)
             {
+                // CoinFs already spends its full text margin at 720p. Respect that floor on old saves too.
+                if (Id == "coin") return Mathf.Max(scale, 11.5f / (CoinFs(11.5f) * PpPanelScale()));
                 if (!IsPp4) return scale;
                 // Keep the smallest R6 text at 11.5 screen pixels, including saved resize transforms.
                 float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));

@@ -564,7 +564,7 @@
   }
 
   function pieceExtraHtml(id, pcfg) {
-    if (id === 'coin') return [['chip','후원 카드 안에 잔액 표시'],['cards','후원·구독·예측 카드'],['flash','큰 연출 (500 코인↑·큰 업적)']].map(function (a) {
+    if (id === 'coin') return [['chip','후원 카드 안에 잔액 표시'],['cards','후원·구독·예측 카드'],['flash','큰 연출 (1,000코인 이상 · 12개월 이상 · 큰 업적)']].map(function (a) {
       return '<div class="ifs-row"><span>'+a[1]+'</span>'+segHtml('pbool','coin.'+a[0],[['1','켜기'],['0','끄기']],pcfg[a[0]]?'1':'0')+'</div>';
     }).join('');
     if (id === 'subcard') {

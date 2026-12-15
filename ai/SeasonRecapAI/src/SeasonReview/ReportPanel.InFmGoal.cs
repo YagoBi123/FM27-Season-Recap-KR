@@ -517,7 +517,8 @@ namespace SeasonReview
             Say(subQ, _sqOn, "subq", null);
             if (_sqPlan?.Closed == true && (!subQ || !_sqPlan.Same(LiveMatch.MatchNow ?? LiveMatch.FullTimeNow))) DisposeSubQ();
             _sqOn = subQ;
-            _styleFeed = goalOn || scorerOn || ppOn || capOn || infoOn || noteOn || othergoalOn;
+            _styleFeed = goalOn || scorerOn || ppOn || capOn || infoOn || noteOn || othergoalOn
+                || (coin && !InFmCfg.MasterExplicitlyOff);
             _partsOn = partsOn;
             _othergoalOn = othergoalOn; _otherAll = otherAll;
             if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
@@ -526,8 +527,13 @@ namespace SeasonReview
             var cm = coin ? LiveMatch.MatchNow : null;
             bool wallet = coinJson ? InFmCfg.GetBool("coin", "chip", false)
                 : _infmNamed.Contains("coinchip") && InFmExtraOn("coinchip");
-            InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, wallet, CoinOption("cards"), CoinOption("flash"),
-                cm == null ? null : cm.date + "|" + cm.home + "|" + cm.away);   // coin-replay-pop-v2: a replay keeps its fixture; the page sends only show-only donations and no wallet then
+            // Resolve config strings only on the switch cadence. The page can still mute a piece immediately.
+            _coinAllowChip = wallet && InFmExtraOn("coinchip");
+            _coinAllowCards = CoinOption("cards") && InFmExtraOn("coincards");
+            _coinAllowFlash = CoinOption("flash") && InFmExtraOn("coinflash");
+            InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, _coinAllowChip, _coinAllowCards, _coinAllowFlash,
+                cm == null ? null : cm.date + "|" + cm.home + "|" + cm.away,
+                string.Equals(cm?.replay, "True", StringComparison.OrdinalIgnoreCase));
             Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;
             var goalOnly = _igOn && !_igBroken && (!_scorerOn || _scorerBroken) ? LiveMatch.MatchNow : null;
             InFmFjStore.SetGoalFixture(goalOnly == null || string.Equals(goalOnly.replay, "True", StringComparison.OrdinalIgnoreCase)
