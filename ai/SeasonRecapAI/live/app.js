@@ -21283,7 +21283,7 @@
       state.pnCssOn = 1;
       var stP = document.createElement('style'), s0 = document.getElementById('storysize-css');
       stP.id = 'pnt-css-gs';
-      stP.textContent = (PM.ensureCss || document.getElementById('pnt-css') ? '' : PM._css) + '.gt-pic,.g2-sd .gt-pic{width:118px;min-width:118px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;border-left:1px solid rgba(255,255,255,.14);padding:0 6px;overflow:hidden;box-sizing:border-box}.gs.gt.gt-nk{width:480px!important;min-width:480px!important;max-width:480px!important;box-sizing:border-box}.gs.gt.gt-nk .gt-mid{min-width:0;flex:1}';
+      stP.textContent = (PM.ensureCss || document.getElementById('pnt-css') ? '' : PM._css) + '.gt-pic,.g2-sd .gt-pic{width:118px;min-width:118px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;border-left:1px solid rgba(255,255,255,.14);padding:0 6px;overflow:hidden;box-sizing:border-box}.gs.gt.gt-nk{width:560px!important;min-width:560px!important;max-width:560px!important;box-sizing:border-box}.gs.gt.gt-nk .gt-mid{min-width:0;flex:1}';
       if (s0 && s0.parentNode) s0.parentNode.insertBefore(stP, s0);
       else document.head.appendChild(stP);
     }
