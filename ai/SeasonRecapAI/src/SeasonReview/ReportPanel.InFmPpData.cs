@@ -440,13 +440,16 @@ namespace SeasonReview
         private sealed class PpPool
         {
             private readonly (PpData Data, Task<PpData> Writer)[] _slots = new (PpData, Task<PpData>)[2];
-            private int _active = -1;
+            private int _active = -1, _last = -1;
 
             internal PpData Rent()
             {
                 if (_active >= 0) return null; // includes multi-frame paint after the worker finished
-                for (int i = 0; i < _slots.Length; ++i)
+                // pool-alt-v1: start after the last rented slot so the rows still painted
+                // from it are not reset while the next sample shapes.
+                for (int n = 0; n < _slots.Length; ++n)
                 {
+                    int i = (_last + 1 + n) % _slots.Length;
                     ref var slot = ref _slots[i];
                     if (slot.Writer != null)
                     {
@@ -457,6 +460,7 @@ namespace SeasonReview
                     if (slot.Data == null) slot.Data = new PpData();
                     else slot.Data.Reset();
                     _active = i;
+                    _last = i;
                     return slot.Data;
                 }
                 return null;

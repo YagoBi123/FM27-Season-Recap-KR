@@ -13,6 +13,8 @@ namespace SeasonReview
         private readonly long _limit = Math.Max(1L, Stopwatch.Frequency / 250); // 4 ms
         private long _start;
         private int _cursor, _denied, _reserved;
+        // budget-starve-v1: frames in a row where something was refused and nothing ran.
+        private int _starve, _starveLogs;
         private bool _started, _used;
         internal int Frame { get; private set; }
 
@@ -22,9 +24,11 @@ namespace SeasonReview
             _started = true;
             Frame = frame;
             _start = now;
+            bool usedPrev = _used;
             _used = false;
             // Demand is renewed by the caller, never by retaining an old action or a model.
             // A piece that went away can leave at most one unused reservation.
+            _starve = (_denied != 0 && !usedPrev) ? _starve + 1 : 0;
             _reserved = 0;
             if (_denied != 0)
                 for (int n = 0; n < (int)InFmWork.Count; ++n)
@@ -46,6 +50,20 @@ namespace SeasonReview
             if (!_started || _used || (_reserved != 0 && _reserved != bit) ||
                 now - _start >= _limit - _limit / 4)
             {
+                // budget-starve-v1: a slow frame start (polling over 3 ms) must not starve
+                // every piece forever. After ~30 empty frames grant one permit.
+                if (_started && !_used && _starve >= 30)
+                {
+                    _starve = 0;
+                    _used = true;
+                    _cursor = ((int)part + 1) % (int)InFmWork.Count;
+                    if (_starveLogs < 20)
+                    {
+                        _starveLogs++;
+                        try { Plugin.L.LogInfo("[infm-budget] starved " + part); } catch { }
+                    }
+                    return true;
+                }
                 _denied |= bit;
                 return false;
             }
