@@ -268,6 +268,7 @@ namespace SeasonReview {
             }
 
             public InFmMover(string id, bool defaultRight = false, bool alwaysPlace = false) { Id = id; UseRight = defaultRight; AlwaysPlace = alwaysPlace; }
+            internal float AutoMinX;   // pp-clear-v1 (panel units; 0 = none)
             public float PosX => _x >= 0f ? _x : _defX;
             public float PosY => _y >= 0f ? _y : _defY;
             private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + (Id == "scorer" ? "scorer7" : Id) + ".txt");
@@ -417,8 +418,10 @@ namespace SeasonReview {
                     var view = _owner._pp4;
                     if (view == null) return;
                     float h = (Folded ? view.HeaderH : view.FixedH + view.ListHeight) * _scale;
+                    float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
                     float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
                     float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - 6f / PpPanelScale() - h));   // pp-drag-low-v1 (jacob 12-15 '채팅창만큼 내리고싶은데'): drag down to the screen bottom
+                    if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;
                     _holder.style.left = left; _holder.style.top = top;
