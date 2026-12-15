@@ -192,6 +192,7 @@ namespace SeasonReview
             string left = Text(_subsLeft), stops = Text(_stopsLeft);
             _lines.Add("남은 교체 " + (left ?? "?") + " · 남은 교체 기회 " + (stops ?? "?"));
             _lines.Add("명단 " + string.Join(", ", map.OrderBy(p => p.Value.Slot).Select(p => p.Value.Slot + ":" + p.Key)));
+            try { LiveHub.NoteNames(map.Keys); } catch (Exception) { }   // name-full-v2
             // Kept for the tactics tweaks (TweakWriter): our match tactic and the people in the slots.
             LastTactic = _tacticRef;
             LastPeople = map.ToDictionary(p => p.Key, p => p.Value.Person, StringComparer.Ordinal);

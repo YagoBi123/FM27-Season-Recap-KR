@@ -417,7 +417,10 @@
   var CACHE = { id: null, m: {}, cx: null, ml: null, mk: -1 };
   function sideOf(C) { var s = C.snap || {}, g = (s.us || 0) - (s.ts || 0); return g > 0 ? 'W' : g < 0 ? 'L' : 'D'; }
   function pool(per, sit, C) {
-    if (!C) return null; if (CACHE.id !== C.id) CACHE = { id: C.id, m: {}, cx: ctxLines(C), ml: null, mk: -1 };
+    if (!C) return null;
+    // Keep fcLines.pool available to callers after the two books have arrived.
+    if (Y.fcPhase && Y.fcPhase.has(sit)) return Y.fcPhase.pool(per, sit, C);
+    if (CACHE.id !== C.id) CACHE = { id: C.id, m: {}, cx: ctxLines(C), ml: null, mk: -1 };
     var idle = /^idle/.test(sit), core = CORE.test(per), fan = FANP.test(per), T = TONE[per]; if (!fan && !T && !SHARE.test(per)) return null;
     var sd = sideOf(C), home = !(C.snap && C.snap.mh === false), mk = Math.floor(((C.snap && C.snap.min) || 0) / 10);
     if (idle && CACHE.mk !== mk) { CACHE.ml = menLines(C); CACHE.mk = mk; CACHE.m = {}; }
@@ -437,5 +440,18 @@
     if (!fan && SHARE.test(per) && (SHARE_SIT.test(sit) || (idle && SHARE_IDLE.test(per)))) { var sh = (FAN[sit] || []).concat(/^(half|half2|late)$/.test(sit) ? FAN[sit + sd] || [] : [], idle ? FAN.idle : []); a = a.concat(sh.filter(function (t) { return t.charAt(0) !== '~'; })); }
     return (CACHE.m[k] = a);
   }
-  Y.fcLines = { pool: pool, _fan: FAN, _tone: TONE, _ctx: ctxLines, _men: menLines, _dst: DST, _flags: dripFlags };
+  // Separate from the free-form conc voices (rival, troll, AI). Recompute time only when a line appears.
+  function concede(beat, gap, left) {
+    if (!beat) return ['아… 저게 들어가네', '한 끗이 아쉽다', '아이고 아까워 ㅠ', '아… 숨 멎는 줄', '이 한 골이 아프다', '아 진짜 아쉽다'];
+    if (beat === 1) {
+      if (left == null) return ['괜찮아 고개 들자', '다시 집중하자', '한 호흡 쉬고 가자'];
+      if (!left) return ['휘슬 불 때까지 가자', '마지막 공까지 집중!', '끝까지 같이 뛰자', '아직 휘슬 안 불었어'];
+      if (left <= 5) return ['남은 ' + left + '분 집중하자', '마지막 ' + left + '분 힘내자', left + '분이면 기회는 와'];
+      return ['괜찮아 아직 ' + left + '분', '아직 ' + left + '분 남았다', left + '분이면 충분해', '남은 ' + left + '분 다시 가자'];
+    }
+    if (gap > 0) return ['아직 우리가 앞서', '리드 지켜내자', '다들 침착하게 지키자', '수비 한 번 더 집중!'];
+    if (!gap) return ['다시 한 골 가자', '동점이야 고개 들어', '우리 한 번만 더!', '다시 우리 차례다'];
+    return ['한 골부터 따라가자', '다시 응원하자 얘들아', '끝까지 포기 말자', '다시 힘내서 한 골!', '우리도 할 수 있어'];
+  }
+  Y.fcLines = { concede: concede, pool: pool, _fan: FAN, _tone: TONE, _ctx: ctxLines, _men: menLines, _dst: DST, _flags: dripFlags };
 })();

@@ -70,18 +70,9 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr window, out RECT rect);   // ov-area-v1
         [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
-        private static IntPtr _fmMain; private static DateTime _fmMainAt;
         private static IntPtr FmMain()
         {
-            if (_fmMain != IntPtr.Zero && (DateTime.UtcNow - _fmMainAt).TotalSeconds < 5) return _fmMain;
-            _fmMain = IntPtr.Zero; _fmMainAt = DateTime.UtcNow;
-            try
-            {
-                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
-                    foreach (var p in Process.GetProcessesByName(name)) using (p) if (_fmMain == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero) _fmMain = p.MainWindowHandle;
-            }
-            catch (Exception) { }
-            return _fmMain;
+            return ProcCache.FmWindow();   // proc-cache-v1: "not found" is remembered too (was: every 40 ms tick listed every process, three times)
         }
         public bool Moving => _moving;
 
@@ -306,11 +297,9 @@ namespace Yagobi
                 GetWindowThreadProcessId(fg, out uint pid);
                 if (pid == SelfId) return true;
                 if (MainForm.IsStealer(fg)) return true; // v5.18.7: a Steam toast or game overlay in front of FM still counts as the game
-                using (var pr = Process.GetProcessById((int)pid))
-                {
-                    string n = pr.ProcessName ?? "";
-                    if (n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase)) return true;
-                }
+                // proc-cache-v1: the name by id, remembered 3 s (Process.GetProcessById listed every process on each 40 ms tick)
+                string n = ProcCache.Name(pid); if (n == null) return true;   // as before: when Windows will not say, the panels stay
+                if (ProcCache.IsFmName(n)) return true;
                 // v5.19.2 (jacob: "fm 누르고 있을 때는 채팅이랑 비서 뜨는데 다른 거 누르면 안 떠"): another app in front no longer
                 // hides the panels by itself. They stay while FM is on screen (not minimised) and that app's window does not
                 // reach over the panel; a window over it (a maximised browser, say) still hides it.
@@ -817,13 +806,8 @@ namespace Yagobi
         {
             try
             {
-                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
-                    foreach (var process in Process.GetProcessesByName(name))
-                        using (process)
-                        {
-                            var window = process.MainWindowHandle;
-                            if (window != IntPtr.Zero) return Screen.FromHandle(window);
-                        }
+                var window = ProcCache.FmWindow();   // proc-cache-v1
+                if (window != IntPtr.Zero) return Screen.FromHandle(window);
             }
             catch (Exception) { }
             return Screen.PrimaryScreen;

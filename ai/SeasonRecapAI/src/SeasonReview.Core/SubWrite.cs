@@ -49,8 +49,25 @@ namespace SeasonReview
             }
             catch (Exception) { return "{\"ok\":false,\"error\":\"bad body\"}"; }
             if (order.Pairs.Count == 0 && !order.DryRun) return "{\"ok\":false,\"error\":\"nothing to do\"}";
-            lock (Gate) { _pending = order; _last = "{\"state\":\"queued\",\"count\":" + order.Pairs.Count + "}"; }
+            lock (Gate)
+            {
+                _pending = order; _last = "{\"state\":\"queued\",\"count\":" + order.Pairs.Count + "}";
+                if (!order.DryRun) foreach (var pr in order.Pairs) if (!pr.Swap) { _sent.RemoveAll(x => x.Out == pr.Out); _sent.Add((pr.Out, pr.In, DateTime.UtcNow)); if (_sent.Count > 20) _sent.RemoveAt(0); }
+            }
             return "{\"ok\":true,\"queued\":" + order.Pairs.Count + "}";
+        }
+
+        // sub-pair-v1 (PC kf53: two subs in the same minute showed as Gray → Vázquez / Stansfield → Roberts while we sent
+        // Stansfield → Vázquez and Gray → Roberts): remember what we sent so boards pair by our order, not by guess.
+        private static readonly List<(string Out, string In, DateTime At)> _sent = new();
+        /// <summary>The man we sent on for <paramref name="outName"/> in the last 3 hours, or null.</summary>
+        public static string SentIn(string outName)
+        {
+            if (string.IsNullOrEmpty(outName)) return null;
+            lock (Gate)
+                for (int i = _sent.Count - 1; i >= 0; i--)
+                    if (_sent[i].Out == outName && (DateTime.UtcNow - _sent[i].At).TotalHours < 3) return _sent[i].In;
+            return null;
         }
 
         public static Order Take() { lock (Gate) { var p = _pending; _pending = null; return p; } }
