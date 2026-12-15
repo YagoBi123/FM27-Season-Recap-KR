@@ -2030,6 +2030,7 @@
     if (amount > 0 && C) coinEvent(C.id,function () {
       return {k:'don',who:who,line:show ? '팬 후원 · 다시보기 (지급 없음)' : '팬 후원',q:text,n:Math.round(amount/CUR.per)};   // Fable c21 R-3: a replay pop says nothing was paid
     }, show);
+    try { donWhy('pop ' + (show ? 'rep ' : '') + String(localStorage.getItem('yagobi.infm.coin.why') || '-').split('@')[0] + ' am=' + amount); } catch (_) { }   // coin-pop-why-v1 (PC m5: pop unseen, DLL feed lines never flushed): the coin path's last reason in the [don] log
   }
   function coinPick(kind, who, stake, amount, hit, key, minute) {
     if (C) coinEvent(C.id,function () { return {k:hit?'hit':'miss',who:who,
