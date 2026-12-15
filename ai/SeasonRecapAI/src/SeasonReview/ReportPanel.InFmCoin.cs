@@ -1439,6 +1439,8 @@ namespace SeasonReview
                     long start = Stopwatch.GetTimestamp();
                     if (!_coinSteps.MoveNext()) throw new InvalidOperationException("coin host not built");
                     double ms = (Stopwatch.GetTimestamp() - start) * 1000d / Stopwatch.Frequency;
+                    _sliceOp = _coinSteps.Current.Op;   // build-why-v1: name the idle step in '[infm-build]'
+                    if (ms > 30d && _hitchLab) Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] slow step {_sliceOp} {ms:0.0} ms"));
                     _coinWarmPanel = _sharedInFmSettings;
                     _coinWarmTotalMs += ms;
                     if (ms >= _coinWarmPeakMs)

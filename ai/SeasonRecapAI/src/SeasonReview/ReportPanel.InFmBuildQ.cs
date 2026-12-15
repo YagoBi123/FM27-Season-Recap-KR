@@ -245,10 +245,12 @@ namespace SeasonReview
             try
             {
                 _slicePiece = _sliceOp = null;
+                int gc2 = GC.CollectionCount(2), gc0 = GC.CollectionCount(0);
                 if (!q.RunOne(_inFmBudget.Frame, _inFmBudget)) return;
                 CheckBuildTime(q);
+                // build-why-v1 (PC c28e: 'coin 1199.74 ms' after FM restart, no op named): GC counts in that job
                 if (q.OverBudget && InFmPerf.Enabled)
-                    Plugin.L.LogInfo(FormattableString.Invariant($"[infm-build] {q.LastId} {q.LastMs:0.00} ms, queued {q.Count}"));
+                    Plugin.L.LogInfo(FormattableString.Invariant($"[infm-build] {q.LastId} {q.LastMs:0.00} ms, queued {q.Count}, op {_sliceOp ?? "-"}, gc0 +{GC.CollectionCount(0) - gc0} gc2 +{GC.CollectionCount(2) - gc2}"));
             }
             catch (Exception ex)
             {
