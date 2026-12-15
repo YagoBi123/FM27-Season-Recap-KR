@@ -2289,7 +2289,11 @@ namespace SeasonReview
             SetScorerDisplay(v.NameLine, named || described);
 
             // When badges wrap under a long name, reserve their height above the goal line.
-            bool split = card.Rank != null && (w.First?.Length > 8 || w.Last?.Length > 8 || card.Tags?.Count > 2);
+            // tag-fit-v1 (PC c26 'Carlos VICE...' + '달아나...' '시즌 ...'): split whenever name + chips would not fit one row (~300 px of 178+)
+            static float ScW(string t, float fs) { float x = 0; foreach (char ch in t ?? "") x += ch >= 0xAC00 && ch <= 0xD7A3 ? fs * 0.95f : ch == ' ' ? fs * 0.3f : fs * 0.62f; return x; }
+            float rowNeed = ScW(w.First, 26 * 0.62f) + 8 + ScW((w.Last ?? "").ToUpperInvariant(), 26);
+            if (card.Tags != null) foreach (var tg in card.Tags) if (!string.IsNullOrEmpty(tg?.T)) rowNeed += ScW(tg.T, 11.5f) + 19;
+            bool split = (card.Rank != null && (w.First?.Length > 8 || w.Last?.Length > 8 || card.Tags?.Count > 2)) || rowNeed > 300;
             v.TagGroup.style.position = split ? Position.Absolute : Position.Relative;
             v.TagGroup.style.top = split ? 34 * v.K : 0f;
             v.NameLine.style.marginTop = split ? 28 * v.K : 0f;
