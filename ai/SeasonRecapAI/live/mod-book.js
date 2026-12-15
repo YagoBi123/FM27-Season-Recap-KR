@@ -57,23 +57,23 @@
       if (hk === 'champ' && !r.cur) for (var j = i; j >= 0 && rows[j].h[2] === 'champ' && !rows[j].cur; j--) streak++;
       var rib = r.cur ? '지금 쓰는 중' : (r.cs.outcome ? String(r.cs.outcome) : r.h[1]) + (streak > 1 ? ' · ' + streak + '년 연속' : '');
       var sub = [];
-      if (r.played) sub.push(r.played + '경기' + (r.l != null && !r.cur && r.l <= 3 ? ' 단 ' + r.l + '패' : ''));
+      if (r.played) sub.push(r.played + '경기' + (r.l != null && !r.cur && r.l <= 3 ? (r.l === 0 ? ' 무패' : ' 단 ' + r.l + '패') : ''));
       if (r.gf != null && r.w == null) sub.push('득실 ' + (r.gf - (r.ga || 0) > 0 ? '+' : '') + (r.gf - (r.ga || 0)));
-      if (pr && r.div && pr.div && pr.div !== r.div && /up|champ/.test(pr.h[2]) && pr.x.club === r.x.club) sub.push('승격 첫 시즌');
+      if (pr && r.div && pr.div && pr.div !== r.div && /^(up|champ)$/.test(pr.h[2]) && pr.x.club === r.x.club) sub.push('승격 첫 시즌');
       if (!r.pos && r.cs.position) sub.unshift(esc(r.cs.position));
       var A = null; try { A = Y.mods.ai && Y.mods.ai.bookChapter ? Y.mods.ai.bookChapter(d, r) : null; } catch (e) { A = null; }   // v5.18: the AI writer's chapter
       var hero = '<div class="bk-hero k-' + hk + (tro0 ? '' : ' nopic') + '">' + (tro0 ? Y.compPic(tro0, 'tr-pic bk-big') : '<span class="bk-hemo">' + r.h[0] + '</span>')
-        + '<div class="bk-hx"><span class="bk-rib">' + esc(rib) + '</span>'
+        + '<div class="bk-hx">' + (r.cur || r.cs.outcome || streak > 1 ? '<span class="bk-rib">' + esc(rib) + '</span>' : '')
         + (r.pos ? '<div class="bk-pos">' + r.pos + '위' + (r.teams ? '<small>/ ' + r.teams + '팀</small>' : '') + '</div>' : '')
         + '<h2>' + (r.div ? esc(r.div) + ' · ' : '') + esc(r.h[1]) + '</h2>'
         + (sub.length ? '<p>' + sub.join(' · ') + '</p>' : '')
         + (r.tro.length > 1 ? '<div class="bk-tro">' + r.tro.slice(1, 4).map(function (t) { return '<span>' + Y.compPic(t, 'tr-pic sm') + '<small>' + esc(t) + '</small></span>'; }).join('') + '</div>' : '') + '</div></div>';
       var gd = r.gf != null ? r.gf - (r.ga || 0) : null, tot = (r.w || 0) + (r.dr || 0) + (r.l || 0);
-      P.push('<div class="bk-ch h-' + hk + '">' + hero.replace('<div class="bk-hx">', '<div class="bk-hx"><span class="bk-no">제' + (i + 1) + '장 · ' + rg('ss:' + r.x.season + '|' + (r.x.club || d.club), r.x.season) + ' · ' + esc(r.x.club || '') + '</span>')
+      P.push('<div class="bk-ch h-' + hk + '">' + hero.replace('<div class="bk-hx">', function () { return '<div class="bk-hx"><span class="bk-no">제' + (i + 1) + '장 · ' + rg('ss:' + r.x.season + '|' + (r.x.club || d.club), r.x.season) + ' · ' + esc(r.x.club || '') + '</span>'; })
         + (A && A.story ? '<p class="bk-story ai">' + A.story + '</p>' : '')
         + (r.w != null ? '<div class="bk-rec"><span class="w"><b>' + r.w + '</b>승</span><span class="d"><b>' + (r.dr || 0) + '</b>무</span><span class="l"><b>' + (r.l || 0) + '</b>패</span>' + (r.gf != null ? '<span><b>' + r.gf + ':' + (r.ga || 0) + '</b>득실 ' + (gd > 0 ? '+' : '') + gd + '</span>' : '') + (r.pts != null ? '<span class="pt"><b>' + r.pts + '</b>승점</span>' : '') + '</div>'
           + (tot ? '<div class="bk-bar"><i class="w" style="flex:' + (r.w || 0) + '"></i><i class="d" style="flex:' + (r.dr || 0) + '"></i><i class="l" style="flex:' + (r.l || 0) + '"></i></div>' : '') : '')
-        + (cards.length ? '<div class="bk-pcs">' + cards.slice(0, 4).map(function (f) { return '<div><small>' + f[0] + '</small><b>' + f[1] + '</b>' + (f[2] ? '<em>' + f[2] + '</em>' : '') + '</div>'; }).join('') + '</div>' : (r.cur ? '' : '<p class="bk-none">야고비를 쓰기 전의 시즌이라 세부 기록은 게임의 커리어 기록만 있어요.</p>'))
+        + (cards.length ? '<div class="bk-pcs">' + cards.slice(0, 5).map(function (f) { return '<div><small>' + f[0] + '</small><b>' + f[1] + '</b>' + (f[2] ? '<em>' + f[2] + '</em>' : '') + '</div>'; }).join('') + '</div>' : (r.cur ? '' : '<p class="bk-none">야고비를 쓰기 전의 시즌이라 세부 기록은 게임의 커리어 기록만 있어요.</p>'))
         + (mom.length ? '<div class="bk-mom"><small>앨범의 장면</small>' + mom.map(function (m) { return '<span>' + esc(m.icon || '⭐') + ' ' + esc(m.title || '') + '</span>'; }).join('') + '</div>' : '')
         + (wb.length ? '<div class="bk-wall"><small>딴 배지</small>' + wb.map(function (b) { return '<span class="t' + b[2] + '">' + b[0] + ' ' + esc(b[1]) + '</span>'; }).join('') + '</div>' : '')
         + (A && A.bar ? '<div class="bk-aibar">' + A.bar + '</div>' : '')
