@@ -1570,7 +1570,7 @@
     var names = {}; men.forEach(function (p) { if (p && p.name) names[p.name] = p; });
     if (!S.seen) { S.seen = {}; Object.keys(names).forEach(function (n) { S.seen[n] = 1; if (names[n].yellow) S.yel[n] = 1; if (names[n].red) S.red[n] = 1; }); }
     Object.keys(names).forEach(function (n) { var p = names[n];
-      if (!S.seen[n]) { S.seen[n] = 1; S.q.push({ k: 'sub_in', name: n, at: now }); (S.subMin = S.subMin || {})[n] = min; }
+      if (!S.seen[n]) { S.seen[n] = 1; if (+p.on > 0) { S.q.push({ k: 'sub_in', name: n, at: now }); (S.subMin = S.subMin || {})[n] = +p.on; } }   // sub-real-v1 (PC c23: starters Bird/Stansfield got '슈퍼 서브'): only FM's own 'came on' minute makes a sub (a late-read or renamed starter is not one)
       if (p.yellow && !S.yel[n]) { S.yel[n] = 1; if (!p.red) S.q.push({ k: 'yellow', name: n, at: now }); }
       if (p.red && !S.red[n]) { S.red[n] = 1; S.q.push({ k: 'red_us', name: n, at: now }); } });
     try { var sp = H.spoilSc(m, 1), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });
