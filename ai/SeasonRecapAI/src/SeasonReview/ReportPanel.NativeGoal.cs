@@ -136,19 +136,9 @@ namespace SeasonReview
             if (m == null || string.IsNullOrEmpty(m.date) || string.IsNullOrEmpty(m.home) ||
                 string.IsNullOrEmpty(m.away) || m.done)
             { StopNativeGoal(); return; }
-            // replay-pause-v1 (Fable c34 R-5; live-0331 38′ had FM's MatchIsInReplay True): a replay PAUSES this reader (state kept,
-            //   pairing clock shifted by the replay length) instead of resetting it, so a popup after the replay can still pair.
-            bool inReplay = !string.IsNullOrEmpty(m.replay) && !string.Equals(m.replay, "False", StringComparison.OrdinalIgnoreCase) && m.replay != "0";
-            if (inReplay)
-            {
-                if (_ngReplayAt == 0) _ngReplayAt = System.Environment.TickCount64;
-                return;
-            }
-            if (_ngReplayAt != 0)
-            {
-                long d = System.Environment.TickCount64 - _ngReplayAt; _ngReplayAt = 0;
-                if (d > 0 && d < 120000) { if (_ngWindow.Rise >= 0) _ngWindow.Rise += d; if (_ngWindow.Edge >= 0) _ngWindow.Edge += d; }
-            }
+            // replay-read-v1 (PC kc35 m5 22′ + live-0331 38′: goals that land while FM's MatchIsInReplay is True were missed because
+            //   this reader paused). FM still shows its goal popup then, so we keep reading; a replayed OLD popup cannot pair, since
+            //   pairing needs a single released score rise within −2.5..+3 s (6 s life) and FM's record still wins at the pick.
             if (!_ngRunning || m.date != _ngDate || m.home != _ngA || m.away != _ngB || m.mineHome != _ngHome)
             {
                 StopNativeGoal();

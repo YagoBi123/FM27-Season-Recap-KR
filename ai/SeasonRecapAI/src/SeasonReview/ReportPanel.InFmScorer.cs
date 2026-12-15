@@ -940,6 +940,7 @@ namespace SeasonReview
             foreach (int step in BindScorerFj(next.Card, next)) yield return step;
             _fjView.Full = true;
             RefreshActiveScorerFace(DateTime.UtcNow);
+            try { Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] filled in place after {(DateTime.UtcNow - _scorerGoalAt).TotalSeconds:0.0} s · sender=v{FjNum(next.Card.V)} plots={_fjView.PlotCount}")); } catch (Exception) { }
             SetScorerFold(ScorerFolded);
         }
 
@@ -1139,7 +1140,7 @@ namespace SeasonReview
             bool broadcast = PieceId("scorer") == "bcast";
             if (!resume)
             {
-                bool line = !_scorerPreviewMode && !broadcast;
+                bool line = false;   // card-full-v1 (jacob wants the full scorer card; GPT 08's one-line start is not the default)
                 if (ScorerHasMover) _mvScorer.StartScorerFold(line);
                 else _scorerLine = line && _scorerExpand != null;
             }
@@ -1155,7 +1156,7 @@ namespace SeasonReview
             _scorerLastOpacity = -1f;
             if (resume) yield break;
             _scorerShownAt = now;
-            _scorerHold = GoalPresentation.Hold(broadcast);
+            _scorerHold = GoalPresentation.Hold(true);   // card-full-v1: 12 s for every look (was 5 s outside 방송)
             if (!_scorerPreviewMode)
             {
                 // Distinguish an empty sender payload from a renderer fallback in the existing goal log.
