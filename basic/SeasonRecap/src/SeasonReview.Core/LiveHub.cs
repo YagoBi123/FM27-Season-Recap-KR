@@ -241,6 +241,7 @@ namespace SeasonReview
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
             string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
+            if (on) PiProbe.Owner(null, null);
             _noClubJson = j;
         }
         /// <summary>mid-day-v1 (버밍엄 1/1: the mid-season review opened on the team screen a minute before kick-off): whether the game day is our next match day.</summary>
@@ -292,6 +293,7 @@ namespace SeasonReview
             int played = data.Matches?.Count ?? 0;
             string who = (data.Career ?? "") + "|" + (data.Club ?? "") + "|" + (data.Season ?? "");
             MyTactic.Owner(data.Career, data.Club);
+            PiProbe.Owner(data.Career, data.Club);
             SeasonPreview.Owner(data.Career, data.Club);   // prv-fm-v1   // my-tac-v1: another save → the old club's tactic goes
             lock (Gate)
             {
@@ -305,6 +307,7 @@ namespace SeasonReview
                     // Three short reads in a row: the game really has fewer now (a match removed, a reload).
                 }
                 _shortReads = 0;
+                if (_lastWho != null && _lastWho != who) LiveMatch.ResetTimeline();
                 _lastWho = who;
                 try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
                 _lastPlayed = played;
@@ -1349,7 +1352,7 @@ namespace SeasonReview
             Try(() => BuildStory(d, snap, blocks));
             Try(() => BuildYouth(d, snap, money));
             Try(() => BuildScouting(d, snap, money));
-            Try(() => { var m = LiveMatch.DetailOf(d.LastMatchRaw, d.Club); if (m != null && m.done) snap.lastMatch = m; });
+            Try(() => { var m = LiveMatch.DetailOf(d.LastMatchRaw, d.Club); if (m != null && m.done) { m.tacTl = LiveMatch.FinishedTimeline(m); snap.lastMatch = m; } });
             Try(() => BuildRoom(d, snap));
             Try(() => snap.training = TrainingRead.Build(d.TrainingRaw, d.TrainingYouthRaw));
             Try(() => snap.ai = LiveHub.AiPart?.Invoke(doc));

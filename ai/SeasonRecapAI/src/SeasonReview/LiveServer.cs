@@ -33,6 +33,7 @@ namespace SeasonReview
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
                 LiveHub.ModVersion = Plugin.Version;
+                try { PiProbe.Configure(Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview")); } catch (Exception) { }
                 LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();
                 try { LeagueForm.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-form.json"); } catch (Exception) { }
                 try { MonthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-months.json"); } catch (Exception) { }
@@ -263,6 +264,12 @@ namespace SeasonReview
                         // v5.19.7: 경기 중 성능 (preset and single reads) from Yagobi's settings; the window switch state from the page.
                         if (method == "POST") MatchPerf.Apply(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "");
                         Send(stream, 200, "application/json; charset=utf-8", MatchPerf.Json());
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/tactics/pilocks")
+                    {
+                        // Snapshot only. No FM access and no probe start from HTTP.
+                        Send(stream, 200, "application/json; charset=utf-8", PiProbe.Json);
                         return;
                     }
                     if (path == "/api/tactics/mine")

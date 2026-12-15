@@ -35,6 +35,8 @@ namespace SeasonReview
         internal sealed class Detail
         {
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
+            internal string matchClock; // MatchTime only, never a scheduled kick-off or latest-score time
+            public TacticTimeline.Change[] tacTl;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
             /// <summary>v5.18.4: two more screen values, to tell the in-match tactics screen from the match view.</summary>
@@ -638,6 +640,7 @@ namespace SeasonReview
                     @as = SeasonDataBuilder.Text(f.Get("MatchAwayScore")) ?? SeasonDataBuilder.Text(f.Get("AwayScore")),
                     overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"), commentary = f.Get("MatchIsCommentaryOnly"), banner = f.Get("MatchEventBannerVisibility"), period = SeasonDataBuilder.Text(f.Get("MatchStatePeriod")), mscore = SeasonDataBuilder.Text(f.Get("MatchScore")),
                     live = live, done = done,
+                    matchClock = clock,
                     time = (live ? clock : null) ?? SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     comp = SeasonDataBuilder.Text(f.Get("Competition.Name")), stage = SeasonDataBuilder.Text(f.Get("StageName")),
                     date = day,
@@ -793,6 +796,7 @@ namespace SeasonReview
             }
             catch (Exception) { }
             HoldScore(result.match);
+            if (result.match != null) AttachTimeline(result.match);
             // ko-gap-v2 (Fable 615 R-1): the full read that the tick asks for when it ends the live state can also find no match node while FM
             // is still settling; dropping _last then stopped the tick (LiveNow false) until the next full read 15-30 s later. For 15 s after
             // the tick ended a live match the old one is kept (not live), so the tick goes on looking and brings it back the moment FM shows it.
@@ -800,6 +804,54 @@ namespace SeasonReview
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             return JsonSerializer.Serialize(result, Options);
+        }
+
+        // EF-3. The full match read alone checks whether to arm the sampler. No disk polling every tick.
+        internal static string TimelineFlag;
+        private static TacticTimeline _timeline;
+        internal static void ResetTimeline() => _timeline = null;
+        private static string TimelineKey(Detail d) => d.home + "|" + d.away + "|" + d.date;
+        private static bool Same(TacticTimeline t, Detail d) =>
+            t != null && d != null && t.Home == d.mineHome && t.Key == TimelineKey(d);
+        private static void AttachTimeline(Detail d)
+        {
+            if (d.date == null) return; // missing metadata cannot re-arm a stopped match
+            if (!Same(_timeline, d)) ResetTimeline();
+            if (!System.IO.File.Exists(TimelineFlag)) return;
+            _timeline ??= new TacticTimeline(TimelineKey(d), d.mineHome);
+            d.tacTl = _timeline.Entries;
+        }
+
+        // The finished fixture can arrive after ClearMatch. Never reuse the data under another key.
+        internal static TacticTimeline.Change[] FinishedTimeline(Detail d) =>
+            Same(_timeline, d) && System.IO.File.Exists(TimelineFlag) ? _timeline.Entries : null;
+
+        internal static TacticTimeline DueTimeline(out int minute)
+        {
+            minute = 0;
+            var t = _timeline;
+            if (t == null || !t.Due(Environment.TickCount64)) return null;
+            var d = _last?.match;
+            if (!Same(t, d) || d.tacTl == null || !d.live || d.done || d.replay == "True" || VizFm.IsFullTime(d.period)
+                || TacticTimeline.Minute(d.matchClock) is not int min) return null;
+            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; return null; }
+            minute = min;
+            return t;
+        }
+
+        internal static int ApplyTimeline(TacticTimeline t, GameRecord raw, int minute)
+        {
+            var d = _last?.match;
+            if (t != _timeline || !Same(t, d) || !LiveNow || !d.live || d.done) return 0;
+            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; return 0; }
+            int added = t.Take(raw, minute);
+            if (added != 0)
+            {
+                d.tacTl = t.Entries;
+                // The last stats' timestamp stays unchanged. This tick only sampled tactics.
+                LiveHub.PublishMatch(JsonSerializer.Serialize(_last, Options));
+            }
+            return added;
         }
 
         private static Result _last;
@@ -878,6 +930,7 @@ namespace SeasonReview
                 if (!d.live && !m.done) { d.live = true; ReadWanted = true; Note = "live again (tick)"; }
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
                 if (m.time != null) d.time = m.time;
+                d.matchClock = m.matchClock;
                 // goal-now-v1 (jacob 12-11 'FMJH 득점 패널은 골 순간 바로 뜨는데'): the 1-2 s tick sees the score first; the goal's incident
                 // (scorer, time slice) only came with the next full read, 15-30 s later, and the page held the goal until then. A score
                 // that went up asks for the full read now, so the incident and its slice arrive within a second or two and the page's

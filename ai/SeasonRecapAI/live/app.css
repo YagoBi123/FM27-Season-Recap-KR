@@ -12674,3 +12674,11 @@ u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e
 .scg-first h3 { margin: 0; } .scg-first { padding-bottom: 10px; }
 .tl-ver { margin: 0 0 8px; padding: 5px 10px; border-radius: 6px; background: rgba(245, 158, 11, .1); color: var(--ink2, inherit); font-size: 12px; }   /* tac-label-v1 */
 .tl-meta > .tl-ver { grid-column: 1 / -1; }
+
+/* EF-8 · semantic colours follow the active skin. */
+:root{--ef-ok:#3fb67a;--ef-warn:#e8a33d;--ef-bad:#e5534b;--ef-blue:#5b9bd5}
+html[data-theme="light"],body.light{--ef-ok:#15804d;--ef-warn:#a86508;--ef-bad:#c93a33;--ef-blue:#2563eb}
+span.ef-live,span.ef-stale{box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;margin-inline-start:6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font:600 11px/1 Pretendard,system-ui;font-variant-numeric:tabular-nums;vertical-align:middle;white-space:nowrap}
+span.ef-live{color:var(--ef-ok);background:color-mix(in srgb,var(--ef-ok) 10%,var(--panel));border-color:color-mix(in srgb,var(--ef-ok) 30%,var(--panel))}
+.ef-live::before,.ef-stale::before{content:"";box-sizing:border-box;width:6px;height:6px;border-radius:50%;border:1px solid currentColor}
+.ef-live::before{background:currentColor}

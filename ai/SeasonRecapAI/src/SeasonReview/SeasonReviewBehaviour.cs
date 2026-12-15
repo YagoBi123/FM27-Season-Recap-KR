@@ -62,7 +62,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PiProbe }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -232,6 +232,8 @@ namespace SeasonReview
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
+                if (_job == Job.PiProbe && (LiveMatch.LiveNow || _bindings == null || BusyInGame(_bindings) || !PiProbe.Enabled))
+                    DeferActiveRead();
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
                 // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
@@ -239,7 +241,14 @@ namespace SeasonReview
                 GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 long r0 = MatchPerf.Start(); var rjob = _job;
-                _reader.Tick();
+                if (_efCost == null) _reader.Tick();
+                else
+                {
+                    // Sum the actual work on the game's frames. Do not count time waiting between frames.
+                    var cost = _efCost;
+                    cost.Start();
+                    try { _reader.Tick(); } finally { cost.Stop(); }
+                }
                 if (_job != Job.None && _job != Job.LiveFlags) ReadOtherAt = Environment.TickCount;   // flag-busy-v1: another read holds the reader, so the fast flags wait
                 if (LiveMatch.LiveNow) MatchPerf.Stop(rjob == Job.LiveFlags ? MatchPerf.FlagsK : rjob == Job.LiveTick ? MatchPerf.TickK : rjob == Job.LiveMatch ? MatchPerf.FullK : MatchPerf.ReaderK, r0);
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
@@ -468,6 +477,12 @@ namespace SeasonReview
                 return;
             }
             if (_job == Job.None) return;
+            if (_job == Job.PiProbe)
+            {
+                PiProbe.Cancel(_piRead);
+                Plugin.L.LogInfo($"Yagobi ef-pi: cancelled read={_piRead?.Index + 1}/{PiProbe.Parts} ms={_piRead?.Clock.ElapsedMilliseconds}");
+                _piRead = null;
+            }
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
             if (_job == Job.ScoutWorld) ScoutWorld.Paused(LiveMatch.LiveNow ? "match" : "busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
@@ -479,6 +494,7 @@ namespace SeasonReview
                 _lastTries--; _lastCancels++; _nextLastRead = DateTime.UtcNow.AddSeconds(10);
                 if (_lastCancels == 1) Plugin.L.LogInfo("Yagobi last match retry: cut short by the game, tried again when it is free (" + _lastTried + ")");
             }
+            _efCost = null;
             if (_job is Job.HotkeyHeader or Job.HotkeyReport) _turns.DeferReport();
             else if (_job != Job.PopupHeader) _lastCheck = null;
             _job = Job.None;
@@ -1130,12 +1146,50 @@ namespace SeasonReview
         private int _ticks;
         private double _tickMs;
 
+        private System.Diagnostics.Stopwatch _efCost;
+        private bool TryTacticTimeline(SI.Bindable.Bindings bindings)
+        {
+            try
+            {
+                var t = LiveMatch.DueTimeline(out int minute);
+                if (t == null || TacWatch.On) return false; // do not sample a draft on FM's own tactics screen
+                var wall = System.Diagnostics.Stopwatch.StartNew();
+                var cost = System.Diagnostics.Stopwatch.StartNew();
+                string way = t.Way;
+                if (!_reader.Start(bindings, _owner, t.Build(), raw =>
+                {
+                    _job = Job.None;
+                    _bindings = null;
+                    _efCost = null;
+                    int added = 0;
+                    try { if (!TacWatch.On) added = LiveMatch.ApplyTimeline(t, raw, minute); }
+                    catch (Exception e) { Plugin.L.LogWarning("Yagobi ef-tl failed: " + e.GetType().Name); }
+                    finally
+                    {
+                        cost.Stop();
+                        double ms = cost.Elapsed.TotalMilliseconds;
+                        t.Timed(ms);
+                        Plugin.L.LogInfo($"Yagobi ef-tl way={way} via={t.Via ?? "-"} min={minute} added={added} ms={ms:F3} wallMs={wall.Elapsed.TotalMilliseconds:F1}"
+                            + (t.Stopped ? " STOP (>25 ms twice)" : ""));
+                    }
+                })) return false;
+                t.Started(Environment.TickCount64);
+                _bindings = bindings;
+                _job = Job.LiveTick;
+                _efCost = cost;
+                cost.Stop();
+                return true;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi ef-tl start failed: " + e.GetType().Name); return false; }
+        }
+
         private bool TryMatchTick()
         {
             try
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
+                if (TryTacticTimeline(bindings)) return true; // EF-3 replaces this tick, never a parallel reader
                 bool tpAsk = LiveMatch.WantTickPlayers();
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(tpAsk, LiveMatch.TickCondNow), OnMatchTick)) { if (tpAsk) LiveMatch.TickPNotSent(); return false; }
                 _tickStart = DateTime.UtcNow;
@@ -1172,6 +1226,7 @@ namespace SeasonReview
             try
             {
                 NoteMatchState(raw, "live");
+                LiveMatch.TimelineFlag ??= System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "ef-tl.flag");
                 string json = LiveMatch.Build(raw);
                 try { if (++_matchReads <= 3 || _matchReads % 60 == 0) Plugin.L.LogInfo($"Yagobi match read #{_matchReads}: {(DateTime.UtcNow - _matchReadStart).TotalMilliseconds:0} ms, {(json == null ? "nothing live" : json.Length + " bytes")}; {LiveMatch.Note2}; {LiveMatch.Note}"); } catch (Exception) { }
                 try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
@@ -1231,6 +1286,8 @@ namespace SeasonReview
                             return true;
                         }
                     }
+                    // EF-2: after the first report, while idle. At most one slice per existing refresh turn.
+                    if (day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && TryPiProbe(bindings, day.Value)) return true;
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day))
                     {
@@ -1492,6 +1549,44 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("Yagobi preview read failed: " + e.Message); }
         }
 
+        private PiProbe.Read _piRead;
+        private bool TryPiProbe(SI.Bindable.Bindings bindings, DateTime day)
+        {
+            // TryLiveRefresh has already rejected processing, an active match and a busy reader.
+            var read = PiProbe.Take(day);
+            if (read == null) return false;
+            try
+            {
+                var spec = PiProbe.Build(read.Index);
+                read.Clock.Start();
+                if (!PiProbe.Enabled || LiveMatch.LiveNow || BusyInGame(bindings) || !_reader.Start(bindings, _owner, spec, OnPiProbe))
+                {
+                    PiProbe.Cancel(read);
+                    return false;
+                }
+                _piRead = read;
+                _bindings = bindings;
+                _job = Job.PiProbe;
+                return true;
+            }
+            catch (Exception)
+            {
+                PiProbe.Cancel(read);
+                throw;
+            }
+        }
+
+        private void OnPiProbe(GameRecord raw)
+        {
+            var read = _piRead;
+            _piRead = null;
+            _job = Job.None;
+            _bindings = null;
+            if (read == null) return;
+            _ = PiProbe.Finish(read, raw);
+            Plugin.L.LogInfo($"Yagobi ef-pi: read={read.Index + 1}/{PiProbe.Parts} ms={read.Clock.ElapsedMilliseconds}");
+        }
+
         private void OnLiveTactic(GameRecord raw)
         {
             _job = Job.None;
@@ -1500,7 +1595,7 @@ namespace SeasonReview
             {
                 MyTactic.Publish(raw);
                 LiveHub.PastChanged();   // the window fetches again
-                Plugin.L.LogInfo("Yagobi tactic: " + (MyTactic.Json.Length > 160 ? MyTactic.Json.Substring(0, 160) : MyTactic.Json));
+                Plugin.L.LogInfo("Yagobi tactic: " + (MyTactic.Json.Length > 160 ? MyTactic.Json.Substring(0, 160) : MyTactic.Json) + " " + MyTactic.DetailLog(raw));
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi tactic read failed: " + e.Message); }
         }
