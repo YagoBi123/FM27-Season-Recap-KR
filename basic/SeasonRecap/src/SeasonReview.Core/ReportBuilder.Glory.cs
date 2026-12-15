@@ -188,14 +188,15 @@ namespace SeasonReview
             };
             var best = fields.Where(f => f.Value(player) > 0)
                 .Select(f => (Field: f, Rank: 1 + careers.Count(p => f.Value(p) > f.Value(player))))
-                .OrderBy(x => x.Rank).First();
-            var stat = best.Field;
+                .OrderBy(x => x.Rank).ToList();
+            if (best.Count == 0) return;
+            var stat = best[0].Field;
             int value = stat.Value(player);
             bool tie = careers.Any(p => p != player && stat.Value(p) == value);
             int seasons = _d.PastPlayers.Count + 1;
             string text = _s.Code == "ko"
-                ? $"{mvp.Name} · 구단 {stat.Ko} {(tie ? "공동 " : "")}{N(best.Rank)}위 · {N(value)}{stat.Unit} ({N(seasons)}시즌 기준)"
-                : $"{mvp.Name} · {_s.Get("legend." + stat.Key)} #{N(best.Rank)} · {_s.Format("mile." + stat.Key, ("count", N(value)))}";
+                ? $"{mvp.Name} · 구단 {stat.Ko} {(tie ? "공동 " : "")}{N(best[0].Rank)}위 · {N(value)}{stat.Unit} ({N(seasons)}시즌 기준)"
+                : $"{mvp.Name} · {_s.Get("legend." + stat.Key)} #{N(best[0].Rank)} · {_s.Format("mile." + stat.Key, ("count", N(value)))}";
             facts.Items.Add((_s.Code == "ko" ? "시즌 MVP" : _s.Get("players.pots"), text));
         }
 

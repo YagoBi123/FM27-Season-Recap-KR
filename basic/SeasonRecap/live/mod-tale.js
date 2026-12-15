@@ -410,21 +410,57 @@
     if (fresh && !first) note('✎', '선수 서사 · ' + ln(fresh.p.name) + ': ' + ARC[fresh.kind][0], fresh.why, 'squad');
   }
 
+  // ── dash value history (pval): weekly public value-range max per first-team player ──
+  function dpDay(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return NaN;
+    var t = Date.parse(v);
+    return isFinite(t) && new Date(t).toISOString().slice(0, 10) === v ? t / 86400000 : NaN;
+  }
+  function dpId(p) {
+    if (!p || p.id == null || p.loanedOut || p.firstTeam === false) return '';
+    var id = String(p.id);
+    return /^[a-z0-9_-]+$/i.test(id) && !(id in Object.prototype) && id !== '0' ? id : '';
+  }
+  function dpMaxText(p) {
+    var range = typeof p.valueMax === 'string' && p.valueMax.trim() ? p.valueMax : p.value;
+    if (typeof range !== 'string' || /^\s*[-–—]/.test(range)) return '';
+    return range.split(/\s*(?:[-–—~～]|\bto\b)\s*/i).pop().trim();
+  }
+  function dpHistory(d) {
+    var s = Y.loadJson(Y.careerKey(d, 'pval'), {});
+    return s && typeof s === 'object' && !Array.isArray(s) ? s : {};
+  }
+  // Called by the existing FM date tick only. Neither opening a drawer nor
+  // rendering a chart may append a sample.
+  function valueTick(d) {
+    var lm = d && d.liveMatch && d.liveMatch.match;
+    if (!d || !d.club || !Array.isArray(d.squad) || !d.squad.length || (lm && lm.live && !lm.done) || (Y.matchOn && Y.matchOn())) return;
+    var now = dpDay(d.gameDate);
+    if (!isFinite(now)) return;
+    var s = dpHistory(d), changed = false;
+    d.squad.forEach(function (p) {
+      var id = dpId(p); if (!id) return;
+      var pts = Array.isArray(s[id]) ? s[id] : [], last = pts[pts.length - 1];
+      if (last && now - dpDay(last[0]) < 7) return;
+      var str = dpMaxText(p); if (!str) return;
+      // Preserve Korean compounds like 1억 5천만 원 in the display unit.
+      var v = Y.parseMoney(str.replace(/([0-9.,]+)\s*천\s*만/g, function (_, n) { return (+n.replace(/,/g, '') * 1000) + '만'; }));
+      if (!(v > 0 && isFinite(v))) return;
+      s[id] = pts.slice(-59).concat([[d.gameDate, v]]);
+      changed = true;
+    });
+    // Bounded: drop players whose last sample is over a year old (left the club).
+    Object.keys(s).forEach(function (id) { var L = s[id], last = Array.isArray(L) && L[L.length - 1]; if (!last || !(now - dpDay(last[0]) <= 365)) { delete s[id]; changed = true; } });
+    if (changed) Y.saveJson(Y.careerKey(d, 'pval'), s);
+  }
+
   // ── tick: once per FM day / new result, never in a match ──
   var LAST = { k: '', t: 0 }, valueDay = '';
   function tick(d) {
     if (!d || !d.club) return; try { if (Y.matchOn && Y.matchOn()) return; } catch (e) { }
     var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live && !lm.done) return;
     var day = [d.career, d.club, d.gameDate].join('|');
-    if (d.gameDate && d.squad && d.squad.length && day !== valueDay && Y.loadMod && d.squad.some(function (p) { return p && (p.valueMax || p.value); })) {
-      valueDay = day;
-      Y.loadMod('dash', function () {
-        var now = (Y.state && Y.state.data) || d;
-        if (!Y.dash || day !== [now.career, now.club, now.gameDate].join('|')) return;
-        if (Y.matchOn && Y.matchOn()) { valueDay = ''; return; }
-        Y.dash.valueTick(now);
-      });
-    }
+    if (d.gameDate && d.squad && d.squad.length && day !== valueDay) { valueDay = day; try { valueTick(d); } catch (e) { } }
     var k = dkey(d); if (LAST.k === k) return; LAST.k = k; LAST.t = Date.now();
     var S = store(d), before = JSON.stringify([S.jx.last, (S.jx.broke || []).length, S.ch.init, (S.ch.done || []).length, Object.keys(S.ch.seen || {}).length, S.arc[d.season || ''] ? Object.keys(S.arc[d.season]).length : -1, S.arc.init]);
     try { jinxTick(d, S); } catch (e) { } try { chaseTick(d, S); } catch (e) { } try { arcTick(d, S); } catch (e) { }
@@ -487,6 +523,7 @@
     + '.tz-jt th:first-child{text-align:left;color:var(--muted);font-weight:700}.tz-jt tr:first-child th{border-top:0;color:var(--faint);font-size:12px}.tz-jt td.tz-jn{font-weight:800}.tz-jt td.g{color:var(--ok)}.tz-jt td.b{color:var(--bad)}';
 
   Y.mods.tale = {
+    valueTick: valueTick,
     tick: tick,
     jinx: wrap(mm('jinx', jinxCard)),
     chases: chases,
