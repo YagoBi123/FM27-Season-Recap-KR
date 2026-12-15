@@ -18554,7 +18554,14 @@
   // idle-QA 12-04 (EFL컵 경기에 리그 '이대로 끝나면'): only a league match moves the league table. A cup tie (or any match whose
   // competition is not our division) shows no league stakes.
   function mcLeagueMatch(d, m) {
-    var c = String((m && m.comp) || '').trim(); if (!c) return false;
+    var c = String((m && m.comp) || '').trim();
+    if (!c) {   // league-empty-v2 (Fable FIX-1): comp is empty after a fast-tick revive / before the first full read → decide from today's fixture
+      var nm = function (x) { return String(x || '').replace(/\s+/g, '').toLowerCase(); }, me = nm(d && d.club), op = m ? (nm(m.home) === me ? nm(m.away) : nm(m.away) === me ? nm(m.home) : '') : '', day = String((d && d.gameDate) || '').slice(0, 10);
+      if (!op) return false;
+      var fx = [].concat((d && d.next) || [], (d && d.recent) || []).filter(function (f) { var o = nm(f && f.opp); return o && (o === op || o.indexOf(op) >= 0 || op.indexOf(o) >= 0); });
+      var f0 = fx.filter(function (f) { return day && String(f.date || '').slice(0, 10) === day; })[0] || (fx[0] && fx[0] === ((d && d.next) || [])[0] ? fx[0] : null);   // no date match → only the very next fixture, never a later meeting
+      return !!f0 && f0.league !== false && !/컵|cup|trophy|트로피|플레이\s*오프|play[\s-]?off|친선|friendl/i.test(String(f0.comp || ''));
+    }
     var div = String(((d && d.liveMatch) || {}).division || (d && d.division) || '').trim(), n = function (x) { return x.replace(/\s+/g, '').toLowerCase(); };
     if (div && n(c) === n(div)) return true; // exact name, including leagues named Conference
     // A playoff or a league cup can contain the complete league name.
