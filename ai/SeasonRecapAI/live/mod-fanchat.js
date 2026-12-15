@@ -1514,7 +1514,7 @@
   function sys(kind, tpl, x, delay) { C.q.push({ at: Date.now() + (delay || 0), sys: kind, tpl: tpl, x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; }); }
   // don-why-v1 (jacob 12-15 '후원 안나오는거같아'): lab testers get one '[don]' log line per reason a minute
   var DON_WHY = {};
-  function donWhy(r) { try { if (localStorage.getItem('yagobi.infm') !== '1') return; var now = Date.now(), k = r.split(' ')[0]; if (now - (DON_WHY[k] || 0) < 60000) return; DON_WHY[k] = now;
+  function donWhy(r) { try { if (localStorage.getItem('yagobi.infm') !== '1') return; var now = Date.now(), k = r.split(' ').slice(0, 2).join(' '); if (now - (DON_WHY[k] || 0) < 60000) return; DON_WHY[k] = now;
     fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[don] ' + r + ' · ' + (IS_OV ? 'ov' : 'main') + ' lead=' + (LEAD ? 1 : 0) + ' dqN=' + ((C && C.dqN) || 0) + ' sum=' + ((C && C.donSum) || 0) + ' T=' + ((C && C.econ && C.econ.T) || 0) + ' noPay=' + (noPay() ? 1 : 0) + ' rep=' + (repOn() ? 1 : 0) }).catch(function () { }); } catch (e) { } }
   function donate(sit, x, delay, big) {
     if (C.so) return donWhy('skip shootout ' + sit);

@@ -299,6 +299,7 @@
     .live {display:flex;align-items:center;gap:5px;margin-left:auto;color:#62f8a5;background:#113328;border:1px solid #275640;border-radius:5px;padding:2px 7px;font-size:12px}
     .live i {width:6px;height:6px;background:#43e38e;border-radius:50%}
     .scorers {height:18px;justify-content:space-between;color:#ddcbd1;font-weight:600}
+    .ours .score strong,.ours .score .away,.ours .crest.opp,.ours .scorers,.ours [data-act="team"] {display:none!important}   /* pp-ours-only-v1 (jacob 12-15 '스코어는 필요없고 · 버밍엄만') */
     .pod {height:34px;padding:0 6px;background:#1c1f27;border-bottom:1px solid #303541}
     .chip {flex:1;justify-content:space-between;font-weight:700;height:20px;padding:0 6px;gap:3px}
     .chip+.chip {border-left:1px solid #3c424e}
@@ -335,7 +336,7 @@
     .row .stm {width:26px;height:26px;position:relative;display:grid;place-items:center;font-size:11px;margin-left:2px}
     .row .stm svg {position:absolute;inset:0;width:26px;height:26px;transform:rotate(-90deg)}
     .row .stm svg circle {fill:none;stroke-width:2.2}
-    .row .stm b {position:relative;font-variant-numeric:tabular-nums}
+    .row .stm b {position:absolute;inset:0;display:grid;place-items:center;font-variant-numeric:tabular-nums}
     .meter i {display:block;height:100%}
     .rating {display:inline-flex;align-items:center;justify-content:center;color:white;background:#36363b;width:38px;height:21px;font-size:13px;font-weight:800;border-radius:4px}
     .r8 {background:var(--rt-8)}
@@ -877,7 +878,8 @@
   // The overlay WebView resizes to the panel. Its viewport height cannot select its own layout.
   function cap4() { return Math.floor((screen.height || 1080) * .55); }
   function paint4(v, d, m, mh) {
-    var q = v.q, c = cfg(), hasOpp = !!((mh ? m.aMen : m.hMen) || []).length, opp = hasOpp && !!c.fold.opp;
+    var q = v.q, c = cfg(), hasOpp = !!((mh ? m.aMen : m.hMen) || []).length, opp = hasOpp && !!c.fold.opp && !v.ov;   // pp-ours-only-v1: the board over FM = our team only
+    v.box.classList.toggle('ours', !!v.ov);
     var id = [m.date, m.home, m.away, opp, mh].join('|');
     if (v.id !== id) { v.id = id; v.rows.clear(); v.pins.clear(); v.tab = 0; v.off = false; v.fullBench = false; v.open = null; v.tools = false; v.pick = false; q('.body').scrollTop = 0; }
     v.d = d; v.m = m; v.mh = mh;
