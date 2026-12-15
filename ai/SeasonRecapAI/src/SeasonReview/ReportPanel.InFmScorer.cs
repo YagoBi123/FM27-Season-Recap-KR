@@ -2546,9 +2546,11 @@ namespace SeasonReview
         private static int FjRatingInk(double value) =>
             value >= 8 ? 0x2563EB : value >= 7 ? 0x16A34A : value >= 6 ? 0xD97706 : 0xDC2626;   // pp board tiers (P4Tiers)
 
-        private static void BindFjToday(ScorerFjView v, FjGraphs g)
+        private static void BindFjToday(ScorerFjView v, FjGraphs g, bool shotPanel = false)
         {
             // Pack only present values, including measured zeroes. No texture for chips.
+            // Fable c27 U-3: with the shot panel on, 슈팅 and xG are already shown twice; keep only 유효/터치 unless nothing is left.
+            bool lean = shotPanel && (g.OnTarget.HasValue || g.Touches.HasValue);
             int used = 0;
             void Add(string label, string value)
             {
@@ -2556,9 +2558,9 @@ namespace SeasonReview
                 var chip = v.TodayChips[used++];
                 chip.Cap.text = label; chip.Value.text = value;
             }
-            Add("슈팅", g.Shots?.ToString(CultureInfo.InvariantCulture));
+            if (!lean) Add("슈팅", g.Shots?.ToString(CultureInfo.InvariantCulture));
             Add("유효", g.OnTarget?.ToString(CultureInfo.InvariantCulture));
-            Add("xG", g.Xg?.ToString("0.00", CultureInfo.InvariantCulture));
+            if (!lean) Add("xG", g.Xg?.ToString("0.00", CultureInfo.InvariantCulture));
             Add("터치", g.Touches?.ToString(CultureInfo.InvariantCulture));
             for (int i = 0; i < v.TodayChips.Length; i++) SetScorerDisplay(v.TodayChips[i].Box, i < used);
             SetScorerDisplay(v.TodayRows[1], used > 2);
@@ -2646,13 +2648,16 @@ namespace SeasonReview
                         plot.Title.text = "최근 " + FjNum(graphs.Ratings.Length) + "경기 평점";
                         plot.Head.text = last.ToString("0.0", CultureInfo.InvariantCulture);
                         plot.Head.style.color = new StyleColor(FjRgb(FjRatingInk(last)));
-                        plot.Key.text = "기준 6.0 · 7.0";
+                        // Fable c27 U-1: no hover in an overlay, so every bar's value sits in the key line, coloured by tier
+                        var sb = new System.Text.StringBuilder();
+                        foreach (double r in graphs.Ratings) { if (sb.Length > 0) sb.Append(' '); sb.Append(Mark(FjRatingInk(r), r.ToString("0.0", CultureInfo.InvariantCulture))); }
+                        plot.Key.text = sb.ToString();
                     }
                     else
                     {
                         plot.Title.text = "오늘 기록";
                         plot.Head.text = "";
-                        BindFjToday(v, graphs);
+                        BindFjToday(v, graphs, shots);
                     }
                 }
                 else
@@ -2930,7 +2935,7 @@ namespace SeasonReview
             private void Ratings(double[] points)
             {
                 // Same range and order as the web graph. Keep both guides in view even for outliers.
-                double low = 5, high = 8.5, step = (double)W / points.Length;
+                double low = 5, high = 8.5, step = Math.Min((double)W / points.Length, 40), x0 = (W - step * points.Length) / 2;   // Fable c27 U-2: bars stay together in a wide box
                 foreach (double value in points)
                 {
                     low = Math.Min(low, value - .5);
@@ -2943,10 +2948,11 @@ namespace SeasonReview
                     int offset = (int)Math.Round(Y(mark)) * W;
                     for (int x = 0; x < W; x += 6) Array.Fill(_pixels, guide, offset + x, Math.Min(3, W - x));
                 }
+                Array.Fill(_pixels, guide, 0, W);   // baseline under the bars
                 for (int i = 0; i < points.Length; i++)
                 {
                     double height = Y(points[i]);
-                    Shape(step * (i + .5) - .5, height / 2 - .5, Math.Min(11, step * .33), height / 2, 2,
+                    Shape(x0 + step * (i + .5) - .5, height / 2 - .5, Math.Min(11, step * .33), height / 2, 2,
                         FjRatingInk(points[i]));
                 }
             }
