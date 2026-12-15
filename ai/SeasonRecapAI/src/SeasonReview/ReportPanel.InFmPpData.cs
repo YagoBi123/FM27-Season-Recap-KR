@@ -12,7 +12,7 @@ namespace SeasonReview
         // crosses the thread boundary. No links back to the panel, its buffers or LiveHub.
         private sealed class PpData
         {
-            internal LiveMatch.Detail Detail;
+            internal readonly LiveMatch.Detail Detail = new();
             internal readonly LiveMatch.PlayerSnap[] Players = new LiveMatch.PlayerSnap[24];
             internal readonly string[] Fallback = new string[24], Full = new string[24], Sent = new string[11];
             internal readonly int[] Order = new int[24], Group = new int[24], TopOrder = new int[3];
@@ -33,6 +33,97 @@ namespace SeasonReview
             internal readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal);
             internal readonly HashSet<string> Playing = new(StringComparer.OrdinalIgnoreCase);
 
+            internal readonly Func<PpData> Work;
+            private readonly Action<PpFour.Mark> _mark;
+            private readonly PpFour.EventBuffer _events = new();
+            private readonly PpRows<LiveMatch.Bench> _hBench = new(CopyBench), _aBench = new(CopyBench);
+            private readonly PpRows<LiveMatch.Inc> _hInc = new(CopyIncident), _aInc = new(CopyIncident);
+            private readonly PpRows<LiveMatch.Man> _hMen, _aMen;
+            private readonly List<Dictionary<string, double>> _extras = new();
+            private int _nextExtra;
+
+            // Only immutable, keyed text survives Reset. Never share caches across workers.
+            private struct RowText
+            {
+                internal string Name, Display, Short, Fitness, Rating;
+                internal bool Four;
+                internal int Cond;
+                internal float Value;
+            }
+            private readonly RowText[] _text = new RowText[24];
+
+            internal PpData()
+            {
+                Work = Shape;
+                _mark = Mark;
+                _hMen = new(CopyMan);
+                _aMen = new(CopyMan);
+            }
+
+            internal void Reset()
+            {
+                Array.Clear(Players); Array.Clear(Fallback); Array.Clear(Full); Array.Clear(Sent);
+                Array.Clear(Order); Array.Clear(Group); Array.Clear(TopOrder);
+                Array.Clear(Position); Array.Clear(Display); Array.Clear(ShortNames); Array.Clear(Summary);
+                Array.Clear(Fitness); Array.Clear(Rating); Array.Clear(Tone); Array.Clear(Word);
+                Array.Clear(SubOn); Array.Clear(SubOff); Array.Clear(SubMin); Array.Clear(Marks);
+                Total = Best = Count = Pairs = 0;
+                Four = ByRating = Body = ViewHome = ViewOurs = Held = false;
+                Home = Away = Hs = As = Min = LeftGoals = RightGoals = Ticker = null;
+                WorkerMs = 0;
+                NextAt = default;
+                Last = default;
+                Aliases.Clear();
+                Playing.Clear();
+                _events.Clear();
+            }
+
+            // Main thread only. Keep the null/empty distinctions and gaps in the
+            // original lists. No source list, row or Man.x ever reaches the worker.
+            internal void CopyDetail(LiveMatch.Detail d)
+            {
+                _nextExtra = 0;
+                Detail.date = d.date; Detail.time = d.time; Detail.done = d.done;
+                Detail.cs = d.cs; Detail.lcs = d.lcs;
+                Detail.HomePrimary = d.HomePrimary; Detail.AwayPrimary = d.AwayPrimary;
+                Detail.homeLogo = d.homeLogo; Detail.awayLogo = d.awayLogo;
+                Detail.qsSubs = d.qsSubs; Detail.qsStops = d.qsStops;
+                Detail.hMen = _hMen.Copy(Four ? d.hMen : null);
+                Detail.aMen = _aMen.Copy(Four ? d.aMen : null);
+                Detail.hInc = _hInc.Copy(Four ? d.hInc : null);
+                Detail.aInc = _aInc.Copy(Four ? d.aInc : null);
+                Detail.hBench = _hBench.Copy(d.hBench);
+                Detail.aBench = _aBench.Copy(d.aBench);
+            }
+
+            private static void CopyBench(LiveMatch.Bench b, LiveMatch.Bench dst)
+            {
+                dst.name = b.name; dst.no = b.no;
+            }
+
+            private static void CopyIncident(LiveMatch.Inc i, LiveMatch.Inc dst)
+            {
+                dst.type = i.type; dst.time = i.time; dst.slice = i.slice; dst.p = i.p; dst.p2 = i.p2;
+            }
+
+            private void CopyMan(LiveMatch.Man m, LiveMatch.Man dst)
+            {
+                dst.name = m.name; dst.red = m.red; dst.yellow = m.yellow;
+                dst.on = m.on; dst.off = m.off; dst.gone = m.gone;
+                dst.saves = m.saves; dst.tackles = m.tackles; dst.interceptions = m.interceptions;
+                dst.dribbles = m.dribbles; dst.keyPasses = m.keyPasses;
+                var src = m.x;
+                if (src == null) { dst.x = null; return; }
+                if (_nextExtra == _extras.Count) _extras.Add(null);
+                var x = _extras[_nextExtra];
+                if (x == null || !ReferenceEquals(x.Comparer, src.Comparer))
+                    _extras[_nextExtra] = x = new Dictionary<string, double>(src.Count, src.Comparer);
+                else x.Clear();
+                _nextExtra++;
+                foreach (var pair in src) x.Add(pair.Key, pair.Value);
+                dst.x = x;
+            }
+
             internal PpData Shape()
             {
                 long start = Stopwatch.GetTimestamp();
@@ -48,18 +139,36 @@ namespace SeasonReview
                     var p = Players[i];
                     Playing.Add(p.Name?.Trim());
                     Playing.Add(Full[i]);
-                    Display[i] = PpResolvedName(Full[i]);
-                    string cond = p.Cond > 0 ? Math.Min(100, p.Cond).ToString(CultureInfo.InvariantCulture) : "–";
-                    Fitness[i] = Four ? cond : PpTabDigits(cond, "0.56em");
-                    Rating[i] = PpTabDigits(p.Rating > 0 ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–",
-                        Four ? "0.57em" : "0.58em");
+                    ref var text = ref _text[i];
+                    if (text.Display == null || text.Name != Full[i])
+                    {
+                        text.Name = Full[i];
+                        text.Display = PpResolvedName(text.Name);
+                        text.Short = null;
+                    }
+                    Display[i] = text.Display;
+                    if (text.Fitness == null || text.Four != Four || text.Cond != p.Cond)
+                    {
+                        text.Cond = p.Cond;
+                        string cond = p.Cond > 0 ? Math.Min(100, p.Cond).ToString(CultureInfo.InvariantCulture) : "–";
+                        text.Fitness = Four ? cond : PpTabDigits(cond, "0.56em");
+                    }
+                    if (text.Rating == null || text.Four != Four || text.Value != p.Rating)
+                    {
+                        text.Value = p.Rating;
+                        text.Rating = PpTabDigits(p.Rating > 0 ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–",
+                            Four ? "0.57em" : "0.58em");
+                    }
+                    text.Four = Four;
+                    Fitness[i] = text.Fitness;
+                    Rating[i] = text.Rating;
                     if (Body)
                     {
                         Tone[i] = PpBodyTone(p.Body);
                         Word[i] = PpBodyShort(p.Body, Tone[i]);
                     }
                     if (!Four) continue;
-                    ShortNames[i] = PpResolvedShortName(Full[i]);
+                    ShortNames[i] = text.Short ??= PpResolvedShortName(text.Name);
                     // CopySideMen skips gaps. Keep the extra-stat cursor in lockstep.
                     while (men != null && cursor < men.Count && string.IsNullOrWhiteSpace(men[cursor]?.name)) cursor++;
                     var extra = men != null && cursor < men.Count ? men[cursor++] : null;
@@ -67,7 +176,7 @@ namespace SeasonReview
                 }
                 if (Four)
                 {
-                    var goals = PpFour.Events(Detail, Hs, As, Mark);
+                    var goals = PpFour.Events(Detail, Hs, As, _mark, _events);
                     LeftGoals = ViewHome ? goals.Home : goals.Away;
                     RightGoals = ViewHome ? goals.Away : goals.Home;
                 }
@@ -181,8 +290,8 @@ namespace SeasonReview
                 }
                 Best = mvpIdx;
                 int count = 0;
-                var mask = new int[Players.Length];
-                var groups = new byte[PpMaxRows];
+                Span<int> mask = stackalloc int[24];
+                Span<byte> groups = stackalloc byte[PpMaxRows];
                 PpWebOrder(total, PpMaxRows, ref count, mask);
                 Count = count;
                 bool sortByRat = ByRating;
@@ -221,10 +330,11 @@ namespace SeasonReview
                 }
             }
 
-            private void PpWebOrder(int total, int maxRows, ref int count, int[] mask)
+            private void PpWebOrder(int total, int maxRows, ref int count, Span<int> mask)
             {
                 int n = total;
-                var used = new bool[total];
+                Span<bool> used = stackalloc bool[total];
+                used.Clear();
                 Pairs = 0;
 
                 for (int i = 0; i < n && count < maxRows; i++)
@@ -300,30 +410,63 @@ namespace SeasonReview
             }
         }
 
-        // Copy only the fields used by the palette, the bench, PpFour.Events and P4Summary.
-        // In particular never hand a mutable source Man.x, incident or list to Task.Run.
-        private static LiveMatch.Detail CopyPpDetail(LiveMatch.Detail d, bool four)
+        // Keep backing rows even across a short list or a temporary null entry.
+        private sealed class PpRows<T> where T : class, new()
         {
-            static LiveMatch.Bench Bench(LiveMatch.Bench b) => b == null ? null : new LiveMatch.Bench { name = b.name, no = b.no };
-            static LiveMatch.Inc Incident(LiveMatch.Inc i) => i == null ? null : new LiveMatch.Inc
-                { type = i.type, time = i.time, slice = i.slice, p = i.p, p2 = i.p2 };
-            static LiveMatch.Man Man(LiveMatch.Man m) => m == null ? null : new LiveMatch.Man
+            private readonly List<T> _rows = new(), _spares = new();
+            private readonly Action<T, T> _copy;
+
+            internal PpRows(Action<T, T> copy) => _copy = copy;
+
+            internal List<T> Copy(List<T> source)
             {
-                name = m.name, red = m.red, yellow = m.yellow, on = m.on, off = m.off, gone = m.gone,
-                saves = m.saves, tackles = m.tackles, interceptions = m.interceptions, dribbles = m.dribbles,
-                keyPasses = m.keyPasses, x = m.x == null ? null : new Dictionary<string, double>(m.x, m.x.Comparer)
-            };
-            return new LiveMatch.Detail
-            {
-                date = d.date, time = d.time, done = d.done, cs = d.cs, lcs = d.lcs,
-                HomePrimary = d.HomePrimary, AwayPrimary = d.AwayPrimary, homeLogo = d.homeLogo, awayLogo = d.awayLogo,
-                qsSubs = d.qsSubs, qsStops = d.qsStops,
-                hMen = four ? d.hMen?.ConvertAll(Man) : null, aMen = four ? d.aMen?.ConvertAll(Man) : null,
-                hInc = four ? d.hInc?.ConvertAll(Incident) : null, aInc = four ? d.aInc?.ConvertAll(Incident) : null,
-                hBench = d.hBench?.ConvertAll(Bench), aBench = d.aBench?.ConvertAll(Bench)
-            };
+                _rows.Clear();
+                if (source == null) return null;
+                int next = 0;
+                foreach (var row in source)
+                {
+                    if (row == null) { _rows.Add(null); continue; }
+                    if (next == _spares.Count) _spares.Add(new T());
+                    T dst = _spares[next++];
+                    _copy(row, dst);
+                    _rows.Add(dst);
+                }
+                return _rows;
+            }
         }
 
+        // Main-thread leases. A discarded sample can still be shaping in the background.
+        // Its slot is quarantined until completion, even after a hide, click or match switch.
+        private sealed class PpPool
+        {
+            private readonly (PpData Data, Task<PpData> Writer)[] _slots = new (PpData, Task<PpData>)[2];
+            private int _active = -1;
+
+            internal PpData Rent()
+            {
+                if (_active >= 0) return null; // includes multi-frame paint after the worker finished
+                for (int i = 0; i < _slots.Length; ++i)
+                {
+                    ref var slot = ref _slots[i];
+                    if (slot.Writer != null)
+                    {
+                        if (!slot.Writer.IsCompleted) continue;
+                        if (slot.Writer.IsFaulted) _ = slot.Writer.Exception;
+                        slot.Writer = null;
+                    }
+                    if (slot.Data == null) slot.Data = new PpData();
+                    else slot.Data.Reset();
+                    _active = i;
+                    return slot.Data;
+                }
+                return null;
+            }
+
+            internal Task<PpData> Track(Task<PpData> writer) => _slots[_active].Writer = writer;
+            internal void Release() => _active = -1;
+        }
+
+        private readonly PpPool _ppPool = new();
         private PpData _ppPending;
         private Task<PpData> _ppShape;
         private IEnumerator<(string Piece, string Op)> _ppPaint;
@@ -343,12 +486,13 @@ namespace SeasonReview
             _ppPaint = null;
             _ppShape = null;
             _ppPending = null;
+            _ppPool.Release();
         }
 
         private void AdvancePpData()
         {
             var d = _ppPending;
-            if (d == null) return;
+            if (d == null || !InFmTimeLeft()) return;
             long started = Stopwatch.GetTimestamp();
             try
             {
@@ -373,6 +517,7 @@ namespace SeasonReview
                 _ppMaxSlice = Math.Max(_ppMaxSlice, _ppPaintMs - before);
                 if (!complete) return;
                 _ppPending = null;
+                _ppPool.Release();
                 if (_hitchLab && (DateTime.UtcNow >= _ppPerfNext || _ppMaxSlice > 2 || _ppSampleMs > 2))
                 {
                     _ppPerfNext = DateTime.UtcNow.AddSeconds(10);

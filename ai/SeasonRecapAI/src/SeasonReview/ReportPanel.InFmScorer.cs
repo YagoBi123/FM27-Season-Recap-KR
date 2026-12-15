@@ -219,7 +219,7 @@ namespace SeasonReview
         private long _scorerTicks, _scorerTicksMax, _scorerFrames, _scorerUpdates, _scorerShownFrames;
         private double _scorerCreateMs = -1;
 
-        private bool IsInFmScorerShowing => _scorerOn && (_scorerShowing || _scorerResume);
+        private bool IsInFmScorerShowing => _scorerOn && (_scorerShowing || _scorerResume || _scorerBind != null);
 
         private InFmLook ResolveScorerWebLook() => PieceStock("scorer") ? InFmLook.MukWeb : PieceLook("scorer");
 
@@ -230,9 +230,9 @@ namespace SeasonReview
         private void RefreshScorerLook()
         {
             if (_scorerObject == null && _scorerSteps == null) return;
-            bool resume = _scorerResume || (_scorerShowing && !_scorerPreviewMode && !_scorerDismissAsk);
-            string closedPreview = _scorerPreviewMode && (!_scorerShowing || _scorerDismissAsk) ? _scorerPreviewKey : null;
-            DestroyScorerDocument("scorer look");
+            bool resume = _scorerResume || _scorerBindResume || (_scorerShowing && !_scorerPreviewMode && !_scorerDismissAsk);
+            string closedPreview = _scorerPreviewMode && ((!_scorerShowing && _scorerBind == null) || _scorerDismissAsk) ? _scorerPreviewKey : null;
+            DestroyScorerDocument("scorer look", rebind: true);
             _scorerPreviewMode = closedPreview != null;
             _scorerPreviewKey = closedPreview;
             _scorerResume = resume;
@@ -258,7 +258,6 @@ namespace SeasonReview
             try
             {
                 _scorerFrames++;
-                PumpScorerFaceUploads();
                 if (_scorerDismissAsk) { _scorerDismissAsk = false; DismissInFmScorer(); }
                 else if (_scorerShowing && (_scorerHot || _scorerLmbWasDown))
                 {
@@ -274,6 +273,7 @@ namespace SeasonReview
                 var card = LiveMatch.CardNow;
                 if (card == null && !wantPreview)
                 {
+                    if (_scorerBind != null || _scorerPendingGoal) DismissInFmScorer();
                     if (Parked(KickPart.Scorer)) return;
                     if (_scorerObject != null || _scorerSteps != null || _scorerResume || _scorerOwnedTextures.Count > 0) HideInFmScorer("no live match");
                     _scorerHomeRaw = _scorerAwayRaw = _scorerPreviewKey = null; _scorerHs = _scorerAs = -1;
@@ -287,7 +287,7 @@ namespace SeasonReview
 
                 if (_open)
                 {
-                    if (_scorerShowing || _scorerResume) DismissInFmScorer();
+                    if (_scorerShowing || _scorerResume || _scorerBind != null) DismissInFmScorer();
                     _scorerPendingGoal = false;
                     if (card != null && now >= _scorerNextLook) { _scorerNextLook = now.AddMilliseconds(250); InspectInFmScorer(now, HoldForSpoiler(now, raw), quiet: true); }
                     return;
@@ -298,7 +298,7 @@ namespace SeasonReview
                 bool want720 = PpPanelScale() < 0.74f;
                 if (_scorerObject != null && (_scorerBuiltPlace != _scorerPlace || _scorerBuiltThin != wantThin || _scorerBuilt720 != want720 ||
                     (now >= _scorerNextLook && _scorerSteps == null && Math.Abs(_scorerSizeK - FjScale(InFmCfg.ScaleFactor("scorer"))) > .001f)))
-                    DestroyScorerDocument("place/scale changed");
+                    DestroyScorerDocument("place/scale changed", rebind: true);
                 if (_scorerObject == null || _scorerSteps != null)
                 {
                     _scorerBuildWantX = wantX;
@@ -324,14 +324,18 @@ namespace SeasonReview
                 if (wantPreview)
                 {
                     string pk = wantPreviewFull ? "full" : "sparse";
-                    if (!_scorerShowing && _scorerPreviewMode && _scorerPreviewKey == pk) return; // × stays closed until switched
+                    if (!_scorerShowing && _scorerBind == null && _scorerPreviewMode && _scorerPreviewKey == pk) return; // × stays closed until switched
                     if (!_scorerPreviewMode || _scorerPreviewKey != pk)
                     {
+                        DismissInFmScorer();
                         _scorerPreviewMode = true;
                         _scorerPreviewSparse = wantPreviewSparse;
                         _scorerPreviewKey = pk;
-                        ShowScorerPreviewSample(now, raw, wantPreviewSparse);
+                        ShowScorerPreviewSample(raw, wantPreviewSparse);
                     }
+                    AdvanceScorerBind(now);
+                    PumpScorerFaceUploads();
+                    if (!_scorerShowing) return;
                     _scorerShownAt = now; // hold steady while preview word is active
                     if (_scorerCard.style.opacity != 1f) _scorerCard.style.opacity = new StyleFloat(1f);
                     _scorerResume = false;
@@ -345,6 +349,8 @@ namespace SeasonReview
                 }
 
                 if (now >= _scorerNextLook) { _scorerNextLook = now.AddMilliseconds(250); InspectInFmScorer(now, HoldForSpoiler(now, raw), quiet: false); }
+                AdvanceScorerBind(now);
+                PumpScorerFaceUploads();
                 AnimateInFmScorer(now);
             }
             catch (Exception e)
@@ -366,7 +372,7 @@ namespace SeasonReview
             }
         }
 
-        private void ShowScorerPreviewSample(DateTime now,
+        private void ShowScorerPreviewSample(
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) raw, bool sparse)
         {
             string sampleWho = LiveHub.LastSeasonData?.Players is { Count: > 0 } pls && !string.IsNullOrWhiteSpace(pls[0]?.Name)
@@ -394,7 +400,7 @@ namespace SeasonReview
                     AstLine = new FjData.Assist { Tdy = 1, Lg = 5, Rk = 2 },
                     Tdy = new FjData.Today { G = 2, Sh = 3, Xg = 0.64, R = 8.2 }
                 };
-            ShowInFmScorer(now, sampleWho, sparse ? "" : "Bobby Pointon", "34′", 34, raw, sampleFj);
+            ShowInFmScorer(sampleWho, sparse ? "" : "Bobby Pointon", "34′", 34, raw, sampleFj);
         }
 
         private void ResetScorerMatch(string home, string away)
@@ -420,7 +426,7 @@ namespace SeasonReview
             bool quietNow = quiet || IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period);
             if (quietNow)
             {
-                if (_scorerShowing || _scorerResume) DismissInFmScorer();
+                if (_scorerShowing || _scorerResume || _scorerBind != null) DismissInFmScorer();
                 _scorerPendingGoal = false;
             }
             if (hs < 0 || @as < 0) return;
@@ -428,7 +434,7 @@ namespace SeasonReview
             bool rollback = hs < _scorerHs || @as < _scorerAs;
             if (hs != _scorerHs || @as != _scorerAs)
             {
-                if (_scorerShowing || _scorerResume) DismissInFmScorer();
+                if (_scorerShowing || _scorerResume || _scorerBind != null) DismissInFmScorer();
                 _scorerGoalPrevOur = c.MineHome ? _scorerHs : _scorerAs;
                 _scorerGoalPrevOpp = c.MineHome ? _scorerAs : _scorerHs;
                 _scorerPendingGoal = !quietNow && !rollback && _scorerGoalPrevOur >= 0 && ours > _scorerGoalPrevOur;
@@ -438,6 +444,8 @@ namespace SeasonReview
                 if (rollback) _scorerCounts.Clear(rollback: true);
                 if (_scorerPendingGoal)
                 {
+                    _scorerBindDate = LiveMatch.MatchNow?.date;
+                    _scorerBindHome = c.MineHome;
                     _scorerGoalAt = now;
                     _scorerWaitMinRaw = CardMinute(c.Min, c.Period);
                     _scorerCounts.Begin(now, _scorerWaitMinRaw, ours == _scorerGoalPrevOur + 1 && (c.MineHome ? @as : hs) == _scorerGoalPrevOpp);
@@ -455,7 +463,7 @@ namespace SeasonReview
                 {
                     var prior = _scorerWaitFj;
                     string min = prior?.Card?.Score?.Min ?? _scorerWaitMinRaw;
-                    ShowInFmScorer(now, _scorerWaitWho, _scorerWaitAst ?? prior?.Ast ?? "", min,
+                    ShowInFmScorer(_scorerWaitWho, _scorerWaitAst ?? prior?.Ast ?? "", min,
                         prior?.T ?? FirstMinuteNumber(min), c, prior, resume: true);
                 }
             }
@@ -463,7 +471,7 @@ namespace SeasonReview
             string delta = _scorerCounts.ScorerDelta(ours, _scorerMenBuf, _scorerLastMenCount);
             if (!_scorerPendingGoal)
             {
-                if (!_scorerCounts.AfterVar && !quietNow) RefreshScorerModel(now, c.MineHome, ours);
+                if (!_scorerCounts.AfterVar && !quietNow) RefreshScorerModel(c.MineHome, ours);
                 if (_scorerCounts.AfterVar && LiveMatch.LastGoalNow(c.MineHome) is { } oldGoal && oldGoal.Count > ours)
                     _scorerCounts.Voided = (oldGoal.Scorer, oldGoal.Min);
                 return;
@@ -532,7 +540,7 @@ namespace SeasonReview
             _scorerPendingGoal = false;
             string minute = fj?.Card?.Score?.Min ?? _scorerWaitMinRaw;
             _scorerGoalPen = ScorerMarkedPen(c.Scorers, who, minute);
-            ShowInFmScorer(now, who, _scorerWaitAst ?? fj?.Ast ?? "", minute, fj?.T ?? FirstMinuteNumber(minute), c, fj);
+            ShowInFmScorer(who, _scorerWaitAst ?? fj?.Ast ?? "", minute, fj?.T ?? FirstMinuteNumber(minute), c, fj);
         }
 
         private void SkipScorer()
@@ -835,6 +843,7 @@ namespace SeasonReview
             }
             if (_scorerUploadQueue == null) return;
             if (_scorerUploadIndex >= _scorerUploadQueue.Count) { _scorerUploadQueue = null; return; }
+            if (!TryInFmWork(InFmWork.Scorer)) return;
             var item = _scorerUploadQueue[_scorerUploadIndex++];
             var tex = UploadPicture(item.Image, item.Pixels, item.Error);
             if (tex == null) return;
@@ -887,10 +896,10 @@ namespace SeasonReview
 
         // The small fj envelope can arrive before the complete model. Accept the
         // enrichment only for the same released goal, without restarting its timer.
-        private void RefreshScorerModel(DateTime now, bool mineHome, int ours)
+        private void RefreshScorerModel(bool mineHome, int ours)
         {
             // A valid early card can be followed by history for the same released goal.
-            if (!_scorerShowing || _scorerPreviewMode || _scorerFjMatch == null) return;
+            if (!_scorerShowing || _scorerBind != null || _scorerPreviewMode || _scorerFjMatch == null) return;
             var next = InFmFjStore.LatestFor(_scorerFjMatch, _scorerCounts.FeedAfter);
             if (ReferenceEquals(_scorerWaitFj, next)) return;
             var card = next?.Card;
@@ -899,10 +908,15 @@ namespace SeasonReview
                 !ScorerNamed(card.Who?.Last) || !ScorerNamed(next.Who) || !SameScorer(_scorerActiveName, next.Who.Trim()) ||
                 (_scorerWaitFj != null && (_scorerWaitFj.T != next.T || _scorerWaitFj.Review != next.Review))) return;
             _scorerWaitFj = next;
+            _scorerBind = RefreshScorerSteps(next).GetEnumerator();
+        }
+
+        private IEnumerable<int> RefreshScorerSteps(FjData next)
+        {
             _scorerActiveFaceKey = ScorerFaceKey(next, _scorerActiveName);
+            foreach (int step in BindScorerFj(next.Card, next)) yield return step;
             _fjView.Full = true;
-            BindScorerFj(card, next);
-            RefreshActiveScorerFace(now);
+            RefreshActiveScorerFace(DateTime.UtcNow);
             SetScorerFold(((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.Folded);
         }
 
@@ -969,18 +983,84 @@ namespace SeasonReview
             };
         }
 
-        private void ShowInFmScorer(DateTime now, string scorerRaw, string astRaw, string minRaw, int minNum,
+        private void ShowInFmScorer(string scorerRaw, string astRaw, string minRaw, int minNum,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, FjData fj, bool resume = false)
+        {
+            _scorerBindResume = resume;
+            _scorerBind = BindScorerSteps(scorerRaw, astRaw, minRaw, minNum, c, fj, resume).GetEnumerator();
+        }
+
+        // Only one iterator owns the view. New scores, VAR, closing the overlay and
+        // document teardown dispose it before another write can touch the old tree.
+        private IEnumerator<int> _scorerBind;
+        private string _scorerBindDate;
+        private bool _scorerBindHome, _scorerBindResume;
+
+        private void CancelScorerBind()
+        {
+            _scorerBind?.Dispose();
+            _scorerBind = null;
+            _scorerBindResume = false;
+            ResetPlotPreparation();
+        }
+
+        private void AdvanceScorerBind(DateTime now)
+        {
+            if (_scorerBind == null)
+            {
+                // While only waiting for a name, leave the existing 250 ms poll
+                // alone. A replay must not discard an unbound pending incident.
+                var waiting = _scorerWaitFj?.Card?.Graphs;
+                if (!_scorerPendingGoal || waiting == null ||
+                    (ReferenceEquals(waiting, _fjPrepGraphs) && _fjPrepNext == _fjPrepared.Length) ||
+                    string.Equals(LiveMatch.MatchNow?.replay, "True", StringComparison.OrdinalIgnoreCase)) return;
+            }
+            if (!_scorerPreviewMode)
+            {
+                bool expired = (_scorerBindResume || _scorerShowing)
+                    ? (now - _scorerShownAt).TotalSeconds >= _scorerHold
+                    : (now - _scorerGoalAt).TotalSeconds > ScorerIncidentWaitMax;
+                if (expired || !StillReleasedGoal(now, _scorerBindDate, _scorerHomeRaw, _scorerAwayRaw,
+                        _scorerBindHome, _scorerHs, _scorerAs) ||
+                    (((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.IsClosed(_scorerMatchKey)))
+                {
+                    if (expired && _scorerPendingGoal) SkipScorer();
+                    DismissInFmScorer();
+                    _scorerNextLook = DateTime.MinValue;
+                    return;
+                }
+            }
+            if (_scorerBind == null)
+            {
+                // A score-checked feed can beat the photo queue and FM's incident.
+                // Never infer a graph from a different player, fixture or score.
+                if (_scorerWaitFj?.Card?.Graphs is { } early)
+                    PrepareNextPlot(early, ShowScorerSeason(), requestTurn: true);
+                return;
+            }
+            if (!TryInFmWork(InFmWork.Scorer)) return;
+            if (!_scorerBind.MoveNext()) CancelScorerBind();
+        }
+
+        private IEnumerable<int> BindScorerSteps(string scorerRaw, string astRaw, string minRaw, int minNum,
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, FjData fj, bool resume)
         {
             bool sample = _scorerPreviewMode && !_scorerPreviewSparse;
             FjCard model = sample ? PreviewScorerFj() : fj?.Card;
-            if (model == null && !_scorerPreviewMode) model = NativeScorerFj(scorerRaw, astRaw, minRaw, fj, c);
+            if (model == null && !_scorerPreviewMode)
+            {
+                model = NativeScorerFj(scorerRaw, astRaw, minRaw, fj, c);
+                yield return 0;
+            }
             _fjView.Full = model != null;
             _scorerActiveName = scorerRaw;
             _scorerActiveFaceKey = sample ? model.Who.FaceKey : ScorerFaceKey(fj, scorerRaw);
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false;
             _scorerCard.style.opacity = new StyleFloat(_fjView.Palette.Stock ? 0f : 1f);
-            if (model != null) BindScorerFj(model, fj);
+            if (model != null)
+            {
+                foreach (int step in BindScorerFj(model, fj)) yield return step;
+            }
             else
             {
                 var look = ResolveScorerWebLook();
@@ -990,15 +1070,28 @@ namespace SeasonReview
                 _scorerPhotoBox.style.borderTopColor = _scorerPhotoBox.style.borderRightColor = _scorerPhotoBox.style.borderBottomColor = _scorerPhotoBox.style.borderLeftColor = new StyleColor(look.Border);
                 ApplyScorerInitialRingColor(look, edge);
                 SetScorerText(_scorerInitLbl, ref _scorerInitCache, ScorerInitials(_scorerActiveFaceKey ?? scorerRaw));
-                PopulateScorerStats(scorerRaw, astRaw, minRaw, minNum, c, fj);
+                yield return 0;
+                foreach (int step in PopulateScorerStats(scorerRaw, astRaw, minRaw, minNum, c, fj)) yield return step;
             }
+            // An FM incident may have corrected the provisional scorer during
+            // the hidden passes. An own goal must never publish a scorer card.
+            if (!_scorerPreviewMode && LiveMatch.LastGoalNow(c.MineHome) is { } latest &&
+                latest.Count == (c.MineHome ? _scorerHs : _scorerAs) && _scorerCounts.Current(latest.Scorer, latest.Min) &&
+                (latest.OwnGoal || (NativeScorerName(latest.Scorer) is string corrected && !SameScorer(corrected, scorerRaw))))
+            {
+                _scorerActiveName = _scorerActiveFaceKey = null;
+                _scorerPendingGoal = !latest.OwnGoal && !resume;
+                _scorerNextLook = DateTime.MinValue;
+                yield break;
+            }
+            var now = DateTime.UtcNow;
             RefreshActiveScorerFace(now);
             bool folded = ((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.Folded;
             SetScorerFold(folded);
             _scorerCard.style.display = DisplayStyle.Flex;
             _scorerShowing = true;
             _scorerLastOpacity = -1f;
-            if (resume) return;
+            if (resume) yield break;
             _scorerShownAt = now;
             _scorerHold = (model == null ? ScorerTotal : ScorerFjTotal) + Math.Clamp((now - _scorerGoalAt).TotalSeconds, 0d, 3d);
             if (!_scorerPreviewMode)
@@ -1036,18 +1129,21 @@ namespace SeasonReview
             return c0.ToString();
         }
 
-        private void PopulateScorerStats(string scorerRaw, string astRaw, string minRaw, int minNum,
+        // The shared match buffer is reused by several polls between these steps.
+        private readonly LiveMatch.PlayerSnap[] _scorerBindMen = new LiveMatch.PlayerSnap[24];
+
+        private IEnumerable<int> PopulateScorerStats(string scorerRaw, string astRaw, string minRaw, int minNum,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, FjData fj)
         {
             var look = ResolveScorerWebLook();
             var s2 = ExtractScorer2(fj, _scorerPreviewMode && !_scorerPreviewSparse);
             bool hasAllowedKind = IsAllowedGoalKind(s2.Kind, out string goalKind);
 
-            int count = LiveMatch.CopyOurMen(_scorerMenBuf), idx = -1;
+            int count = LiveMatch.CopyOurMen(_scorerBindMen), idx = -1;
             string shortTarget = ShortPerson(scorerRaw);
             for (int i = 0; i < count; i++)
             {
-                string nm = _scorerMenBuf[i].Name?.Trim() ?? "";
+                string nm = _scorerBindMen[i].Name?.Trim() ?? "";
                 if (string.Equals(nm, scorerRaw, StringComparison.OrdinalIgnoreCase)
                     || (shortTarget.Length > 0 && string.Equals(ShortPerson(nm), shortTarget, StringComparison.OrdinalIgnoreCase)))
                 { idx = i; break; }
@@ -1066,7 +1162,7 @@ namespace SeasonReview
             var ss = LiveHub.SeasonByName(s2.FaceKey ?? scorerRaw) ?? LiveHub.SeasonByName(scorerRaw);
             int preApps = FindPreMatchApps(s2.FaceKey ?? scorerRaw);
             if (preApps < 0) preApps = FindPreMatchApps(scorerRaw);
-            int mg = fj?.Tdy?.G is int tg && tg > 0 ? tg : (idx >= 0 ? Math.Max(1, _scorerMenBuf[idx].Goals) : 1);
+            int mg = fj?.Tdy?.G is int tg && tg > 0 ? tg : (idx >= 0 ? Math.Max(1, _scorerBindMen[idx].Goals) : 1);
             if (!_scorerPreviewMode)
                 mg = Math.Min(Math.Max(1, c.MineHome ? _scorerHs : _scorerAs), Math.Max(mg, LiveMatch.GoalsInMatchBy(c.MineHome, scorerRaw)));
             int localSeaG = ss.HasValue ? ss.Value.Goals + mg : -1;
@@ -1105,6 +1201,7 @@ namespace SeasonReview
             }
             else SetScorerDisplay(_scorerKindPill, false);
 
+            yield return 0;
             // 2. Hero row: #no + 이름 + streak chip ('n경기 연속골' when streak >= 2)
             string spName = LastPersonToken(!string.IsNullOrWhiteSpace(fj?.Who) ? fj.Who : scorerRaw);
             if (spName.Length <= 1) spName = ShortPerson(!string.IsNullOrWhiteSpace(fj?.Who) ? fj.Who : scorerRaw);
@@ -1114,7 +1211,7 @@ namespace SeasonReview
                 string ft = "득점 · " + minDisp + " " + spName;
                 if (_scorerFoldLbl.text != ft) _scorerFoldLbl.text = ft;
             }
-            int shirtNo = idx >= 0 ? _scorerMenBuf[idx].No : (_scorerPreviewMode && !_scorerPreviewSparse ? 9 : 0);
+            int shirtNo = idx >= 0 ? _scorerBindMen[idx].No : (_scorerPreviewMode && !_scorerPreviewSparse ? 9 : 0);
             if (shirtNo > 0)
             {
                 SetScorerText(_scorerNo, ref _scorerNoCache, "#" + ScoreText(shirtNo));
@@ -1138,6 +1235,7 @@ namespace SeasonReview
             }
             else SetScorerDisplay(_scorerTodayRow, false);
 
+            yield return 0;
             // 3. Three fixed-width stat tiles: (시즌 골 / 리그 득점 순위 / 통산); missing tiles hide without stretching siblings.
             bool allowSeason = !InFmCfg.HasJson || InFmCfg.GetBool("scorer", "season", true);
             // Legacy envelopes cannot scope a race to a cup. Never reuse that league
@@ -1189,6 +1287,7 @@ namespace SeasonReview
                 SetScorerTile(2, "", "", "", false);
             }
 
+            yield return 0;
             // 4. Form & vsOpp row: '최근 5경기' dots (oldest first) | '상대로 통산 n골' (hide cleanly when unknown)
             bool hasForm = s2.Form != null && s2.Form.Count > 0;
             if (hasForm)
@@ -1247,6 +1346,7 @@ namespace SeasonReview
             }
             else SetScorerDisplay(_scorerMsRow, false);
 
+            yield return 0;
             // 6. Assist row: 도움 · 이름 (시즌 n)   리그 k위
             string astWho = !string.IsNullOrWhiteSpace(fj?.Ast) ? fj.Ast.Trim() : (astRaw ?? "");
             if (astWho.Length > 0 && !string.Equals(astWho, scorerRaw, StringComparison.OrdinalIgnoreCase))
@@ -1262,10 +1362,10 @@ namespace SeasonReview
                     string astShort = ShortPerson(astWho);
                     for (int i = 0; i < count; i++)
                     {
-                        string nm = _scorerMenBuf[i].Name?.Trim() ?? "";
+                        string nm = _scorerBindMen[i].Name?.Trim() ?? "";
                         if (string.Equals(nm, astWho, StringComparison.OrdinalIgnoreCase)
                             || (astShort.Length > 0 && string.Equals(ShortPerson(nm), astShort, StringComparison.OrdinalIgnoreCase)))
-                        { tdyAst = Math.Max(1, _scorerMenBuf[i].Assists); break; }
+                        { tdyAst = Math.Max(1, _scorerBindMen[i].Assists); break; }
                     }
                     if (ass.HasValue && ass.Value.Assists >= 0) astSeasonN = ass.Value.Assists + tdyAst;
                 }
@@ -1279,6 +1379,7 @@ namespace SeasonReview
                 SetScorerDisplay(_scorerAstRow, true);
             }
             else SetScorerDisplay(_scorerAstRow, false);
+            yield return 0;
         }
 
         private static string BuildTodayStripText(FjData.Today tdy)
@@ -1404,6 +1505,8 @@ namespace SeasonReview
 
         private void DismissInFmScorer()
         {
+            CancelScorerBind();
+            _scorerPendingGoal = false;
             _scorerBoundFace = null;
             _scorerResume = _scorerShowing = false; _scorerActiveName = _scorerActiveFaceKey = null;
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _mvScorer.ClearHot();
@@ -2258,14 +2361,17 @@ namespace SeasonReview
 
         // Main-thread binding of immutable models. Older senders keep their score,
         // tiles and highlights; height depends only on visible R7 sections.
-        private void BindScorerFj(FjCard card, FjData source)
+        private static bool ShowScorerSeason() => !InFmCfg.HasJson || InFmCfg.GetBool("scorer", "season", true);
+
+        private IEnumerable<int> BindScorerFj(FjCard card, FjData source)
         {
             var v = _fjView;
             var palette = v.Palette;
             bool broadcast = palette.Look.Id == "bcast";
             var s = card.Score;
             var w = card.Who;
-            bool season = !InFmCfg.HasJson || InFmCfg.GetBool("scorer", "season", true);
+            bool season = ShowScorerSeason();
+            while (PrepareNextPlot(card.Graphs, season)) yield return 0;
             int colour = 0x1b5ce6;
             if (card.Col?.Length == 7 && card.Col[0] == '#' &&
                 int.TryParse(card.Col.Substring(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb))
@@ -2281,6 +2387,7 @@ namespace SeasonReview
             if (minute.Length != 0) minute += "′";
             v.Tab.style.borderLeftColor = v.Edge.style.backgroundColor = edge;
             BindFjBackdrop(v.Portrait, club);
+            yield return 0;
             if (broadcast)
             {
                 var fill = ResolveScorerPortraitClubFill(club);
@@ -2297,6 +2404,7 @@ namespace SeasonReview
             v.Home.style.color = away ? secondary : primary; v.Away.style.color = away ? primary : secondary;
             v.Hs.style.color = away ? ink : gold; v.As.style.color = away ? gold : ink;
 
+            yield return 0;
             var polish = card.Polish;
             if (polish == null)
             {
@@ -2324,6 +2432,7 @@ namespace SeasonReview
             SetScorerDisplay(v.NameDetail, described);
             SetScorerDisplay(v.NameLine, named || described);
 
+            yield return 0;
             // When badges wrap under a long name, reserve their height above the goal line.
             // tag-fit-v1 (PC c26 'Carlos VICE...' + '달아나...' '시즌 ...'): split whenever name + chips would not fit one row (~300 px of 178+)
             static float ScW(string t, float fs) { float x = 0; foreach (char ch in t ?? "") x += ch >= 0xAC00 && ch <= 0xD7A3 ? fs * 0.95f : ch == ' ' ? fs * 0.3f : fs * 0.62f; return x; }
@@ -2360,6 +2469,7 @@ namespace SeasonReview
                 tag.style.color = new StyleColor(palette.Ink(item.B ? 0x9cc8ff : 0x171102));
             }
 
+            yield return 0;
             bool hadTile = false;
             for (int i = 0; i < v.Stats.Length; i++)
             {
@@ -2376,6 +2486,7 @@ namespace SeasonReview
                 e.Sub.text = FjTileSub(t.Sub); e.Value.style.color = t.Hl ? gold : ink;
             }
             SetScorerDisplay(v.Tiles, hadTile);
+            yield return 0;
             // Older senders marked cup=true but attached the league table. A cup
             // race needs an explicit match on the board's own competition as well.
             bool cup = card.Rank?.IsCup(s.Comp) == true;
@@ -2394,8 +2505,10 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(competition)) competition = "이번 경기";
             v.WithRank = facts && BindFjCupFacts(v, card, source, competition);
             SetScorerDisplay(v.CupBox, v.WithRank);
+            yield return 0;
             for (int g = 0; g < 2; g++)
             {
+                if (g != 0) yield return 0;
                 var group = v.Groups[g];
                 var list = facts ? null : g == 0 ? card.Rank?.G : card.Rank?.A;
                 int limit = g == 0 ? 4 : 2;
@@ -2449,6 +2562,7 @@ namespace SeasonReview
                 if (season && ast.Line != null) foreach (var segment in ast.Line) line.Append(segment.T);
                 v.AstLine.text = line.ToString();
             }
+            yield return 0;
             bool graphs = BindFjPlots(card, season);
             // Keep a real fact strip even if a sender has no graphs, the season toggle
             // hides the only line, or the renderer failed to upload the chart texture.
@@ -2485,6 +2599,7 @@ namespace SeasonReview
                 }
             }
             v.Main.style.height = (216 + (broadcast ? 2 : 0) + (ast == null ? 0 : 32) + (graphs ? 100 : 56)) * v.K;
+            yield return 0;
         }
 
         private static bool BindFjCupFacts(ScorerFjView v, FjCard card, FjData source, string competition)
@@ -2566,30 +2681,72 @@ namespace SeasonReview
             SetScorerDisplay(v.TodayRows[1], used > 2);
         }
 
+        // A fact-only Today column still consumes width but requires no texture.
+        // Keep one layout calculation for pre-baking and the actual legend binding.
+        private static (int Mask, float Inner) FjPlotLayout(FjGraphs graphs, bool season)
+        {
+            bool line = season && graphs?.Season?.Length >= 3;
+            bool bars = graphs?.Games?.Count >= 3;
+            bool today = graphs?.HasRatings == true || graphs?.HasFacts == true;
+            bool shots = graphs?.Shots > 0;
+            int count = (line ? 1 : 0) + (bars ? 1 : 0) + (today ? 1 : 0) + (shots ? 1 : 0);
+            int mask = (line ? 1 : 0) | (bars ? 2 : 0) | (today ? 4 : 0) | (shots ? 8 : 0);
+            return (mask, 698f / Math.Max(1, count) - 19);
+        }
+
+        private FjGraphs _fjPrepGraphs;
+        private int _fjPrepMask, _fjPrepNext;
+        private readonly Texture2D[] _fjPrepared = new Texture2D[4];
+
+        private void ResetPlotPreparation()
+        {
+            _fjPrepGraphs = null;
+            _fjPrepMask = _fjPrepNext = 0;
+            Array.Clear(_fjPrepared, 0, _fjPrepared.Length);
+        }
+
+        // The sender publishes immutable cards. A replacement or changed season
+        // setting invalidates partial work. The renderer still reuses identical plots.
+        private bool PrepareNextPlot(FjGraphs graphs, bool season, bool requestTurn = false)
+        {
+            if (graphs == null) return false;
+            var (mask, inner) = FjPlotLayout(graphs, season);
+            if (!ReferenceEquals(graphs, _fjPrepGraphs) || mask != _fjPrepMask)
+            {
+                ResetPlotPreparation();
+                _fjPrepGraphs = graphs;
+                _fjPrepMask = mask;
+            }
+            int render = graphs.HasRatings ? mask : mask & ~4;
+            while (_fjPrepNext < _fjPrepared.Length && (render & (1 << _fjPrepNext)) == 0) _fjPrepNext++;
+            if (_fjPrepNext == _fjPrepared.Length || (requestTurn && !TryInFmWork(InFmWork.Scorer))) return false;
+            int index = _fjPrepNext++;
+            _fjPrepared[index] = BakeFjPlot(index, graphs, Mathf.RoundToInt(inner), index == 1 ? 36 : 52);
+            return true;
+        }
+
         private bool BindFjPlots(FjCard card, bool season)
         {
             var v = _fjView;
             string Mark(int rgb, string mark) => "<color=#" + v.Palette.Hex(rgb) + ">" + mark + "</color>";
             var graphs = card.Graphs;
-            bool line = season && graphs?.Season?.Length >= 3;
-            bool bars = graphs?.Games?.Count >= 3;
+            var (mask, inner) = FjPlotLayout(graphs, season);
             bool ratings = graphs?.HasRatings == true;
-            bool today = ratings || graphs?.HasFacts == true;
-            bool shots = graphs?.Shots > 0;
-            int count = (line ? 1 : 0) + (bars ? 1 : 0) + (today ? 1 : 0) + (shots ? 1 : 0);
-            float inner = 698f / Math.Max(1, count) - 19;
+            // A live enrichment uses the spare cache so a resized or updated plot
+            // cannot invalidate the visible image while the rest are still baking.
+            if (_scorerShowing && mask != 0) (_fjPlots, _fjSparePlots) = (_fjSparePlots, _fjPlots);
             float em = Mathf.Max(11.5f * v.K, v.FontFloor);
             bool Fits(string text) => FjHeaderEm(text) * em <= (inner - 3) * v.K;
             int placed = 0, visible = 0;
             for (int i = 0; i < v.Plots.Length; i++)
             {
                 var plot = v.Plots[i];
-                bool on = i == 0 ? line : i == 1 ? bars : i == 2 ? today : shots;
+                bool on = (mask & (1 << i)) != 0;
                 SetScorerDisplay(plot.Box, on);
                 if (!on) continue;
                 if (i != 2 || ratings)
                 {
-                    var texture = BakeFjPlot(i, graphs, Mathf.RoundToInt(inner), i == 1 ? 36 : 52);
+                    var texture = _fjPrepared[i];
                     if (texture != null) SetPicture(plot.Canvas, texture);
                     else if (i == 2 && graphs.HasFacts) ratings = false;
                     else { SetScorerDisplay(plot.Box, false); continue; }
@@ -2686,7 +2843,7 @@ namespace SeasonReview
         // R7 option B. Text belongs to UITK so the 720p type floor also applies to
         // legends. Only the unlabelled, opaque chart areas are rasterized here.
         // Called from BindScorerFj on the main thread, never by the fj HTTP reader.
-        private readonly FjPlot[] _fjPlots = new FjPlot[4];
+        private FjPlot[] _fjPlots = new FjPlot[4], _fjSparePlots = new FjPlot[4];
 
         private Texture2D BakeFjPlot(int index, FjGraphs graphs, int width, int height)
         {
@@ -2695,20 +2852,21 @@ namespace SeasonReview
                 (index == 1 && !(graphs.Games?.Count > 0)) ||
                 (index == 2 && !graphs.HasRatings) ||
                 (index == 3 && !(graphs.Shots > 0))) return null;
+            var cache = _scorerShowing ? _fjSparePlots : _fjPlots;
             try
             {
-                var plot = _fjPlots[index];
+                var plot = cache[index];
                 if (plot == null || plot.W != width || plot.H != height)
                 {
                     plot?.Release();
-                    _fjPlots[index] = plot = new FjPlot(width, height, _fjView.Palette);
+                    cache[index] = plot = new FjPlot(width, height, _fjView.Palette);
                 }
                 return plot.Render(index, graphs);
             }
             catch (Exception e)
             {
-                _fjPlots[index]?.Release();
-                _fjPlots[index] = null;
+                cache[index]?.Release();
+                cache[index] = null;
                 Plugin.L.LogInfo("[scorer] R7 chart unavailable: " + e.GetType().Name);
                 return null;
             }
@@ -2782,6 +2940,8 @@ namespace SeasonReview
             {
                 _fjPlots[i]?.Release();
                 _fjPlots[i] = null;
+                _fjSparePlots[i]?.Release();
+                _fjSparePlots[i] = null;
             }
         }
 
@@ -3100,8 +3260,13 @@ namespace SeasonReview
             _scorerOwnedTextures.Clear();
         }
 
-        private void DestroyScorerDocument(string why)
+        private void DestroyScorerDocument(string why, bool rebind = false)
         {
+            // A style rebuild may discard an as-yet hidden view. Resolve it again
+            // under the original incident deadline when the new document is ready.
+            if (rebind && _scorerBind != null && !_scorerShowing && !_scorerBindResume && !_scorerPreviewMode)
+                _scorerPendingGoal = true;
+            CancelScorerBind();
             _scorerSteps?.Dispose();
             _scorerSteps = null;
             bool had = _scorerObject != null;

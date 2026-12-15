@@ -108,10 +108,11 @@ namespace SeasonReview
         private Task<(string Spec, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipFaceTask;
         private ArtworkImage _ipFacePending;
         private Task<(string Id, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipAsstTask;
-        private string _ipAsstId, _ipAsstPendingId;
+        private string _ipAsstId, _ipAsstPendingId, _ipAsstImageKey;
         private Texture2D _ipAsstTex, _ipCapPlayGoldTex, _ipCapPlayLightTex;
         private long _ipCapFaceTicks, _ipCapFaceUploads;
-        private string _ipNoteKey, _ipNoteDoneKey;
+        private readonly record struct PushNoteKey(string Title, string Lead, string Kind = null, string Big = null, string Page = null);
+        private PushNoteKey? _ipNoteKey, _ipNoteDoneKey;
         private DateTime _noteCycleAt = DateTime.MinValue, _ipNoteShownAt = DateTime.MinValue, _ipNoteVisAt = DateTime.MinValue, _ipNoteFadeAt = DateTime.MinValue;
         private double _ipNoteTtlSec = 12.0;
         private float _ipNoteAlpha = 1f;
@@ -163,7 +164,13 @@ namespace SeasonReview
                     for (int i = 0; i < IpSlotCount; i++)
                         if (_ipSlots[i] is { } sl) _mvPush[i].Tick(this, _ipClosedMatch, sl.Visible, sl.Close);
                 }
-                if (now >= _ipNextLook) { _ipNextLook = now.AddMilliseconds(250); LookInFmPush(now); }
+                // Retry next frame without consuming the snapshot or advancing the poll on denial.
+                // Builds have their own turn. Expiry animations and pointer handling still run every frame.
+                if (now >= _ipNextLook && TryInFmWork(InFmWork.Push))
+                {
+                    _ipNextLook = now.AddMilliseconds(250);
+                    LookInFmPush(now);
+                }
                 if (_ipWanted != 0 || _ipSteps != null)
                     EnqueueBuild("push", _ipBuildAction ??= BuildInFmPush, true);
                 AnimatePushCaption(now);
@@ -328,7 +335,7 @@ namespace SeasonReview
                 if (_ipSlots[i] == null) { _ipPendingAny = true; continue; }
                 _ipPending[i] = default;
                 // Preserve arrival time so queueing cannot extend the TTL.
-                try { BindPushSlot(pending.Received, _ipSlots[i], pending.Id, pending.Item); }
+                try { BindPushSlot(pending.Received, _ipSlots[i], pending.Id, pending.Item, JsonStr(pending.Item, "kind")); }
                 catch (Exception e) { Plugin.L.LogWarning("In-FM push (lab): dropped delayed item: " + e.Message); }
             }
         }
@@ -355,7 +362,7 @@ namespace SeasonReview
                 }
 
                 if (_capOn && root.TryGetProperty("assistant", out var asst) && asst.ValueKind == JsonValueKind.Object)
-                    QueueAssistantFaceDecode(JsonStr(asst, "id"), JsonStr(asst, "img"));
+                    ConsiderAssistantFace(asst);
                 bool hasParts = root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object;
                 var parts = hasParts ? new SkinParts(JsonStr(pt, "scorer"), JsonStr(pt, "pp"), JsonStr(pt, "top"),
                                                       JsonStr(pt, "goal"), JsonStr(pt, "cap"), JsonStr(pt, "other")) : default;
@@ -370,8 +377,9 @@ namespace SeasonReview
                 foreach (var item in items.EnumerateArray())
                 {
                     if (item.ValueKind != JsonValueKind.Object) continue;
-                    string id = JsonStr(item, "id"); if (string.IsNullOrEmpty(id) || (id == "note" && !_noteOn) || (_lineupOn && id.StartsWith("mcard-pre-", StringComparison.Ordinal))) continue;
-                    int idx = PlaceIndex(id == "note" ? (_infoPlace ?? "tr") : string.Equals(JsonStr(item, "kind"), "caption", StringComparison.OrdinalIgnoreCase) ? "bc" : JsonStr(item, "place"));
+                    string id = PushString(item, "id", "cap"); if (string.IsNullOrEmpty(id) || (id == "note" && !_noteOn) || (_lineupOn && id.StartsWith("mcard-pre-", StringComparison.Ordinal))) continue;
+                    string kind = PushString(item, "kind", "caption");
+                    int idx = PlaceIndex(id == "note" ? (_infoPlace ?? "tr") : string.Equals(kind, "caption", StringComparison.OrdinalIgnoreCase) ? "bc" : JsonStr(item, "place"));
                     _ipSeenInPush[idx] = true;
                     if (_ipSlots[idx] == null)
                     {
@@ -383,7 +391,7 @@ namespace SeasonReview
                     else
                     {
                         _ipPending[idx] = default;
-                        BindPushSlot(now, _ipSlots[idx], id, item);
+                        BindPushSlot(now, _ipSlots[idx], id, item, kind);
                     }
                 }
                 var pCard = LiveMatch.CardNow;
@@ -411,11 +419,11 @@ namespace SeasonReview
             }
         }
 
-        private void BindPushSlot(DateTime now, IpSlot slot, string id, JsonElement item)
+        private void BindPushSlot(DateTime now, IpSlot slot, string id, JsonElement item, string kind)
         {
             string prevId = slot.Id, prevSub = slot.SubCache; DateTime prevExp = slot.ExpiresAt;
             slot.Id = id;
-            slot.Kind = (JsonStr(item, "kind") ?? "card").ToLowerInvariant();
+            slot.Kind = (kind ?? "card").ToLowerInvariant();
             bool isCap = slot.Kind == "caption";
             var look = isCap ? PieceLook("cap") : id == "note" ? PieceLook("top") : _igLook;
             using var timer = TimeHitch(isCap ? "cap" : "push", nameof(BindPushSlot));
@@ -425,14 +433,15 @@ namespace SeasonReview
             slot.ExpiresAt = now.AddSeconds(Math.Min(600.0, ttl));
 
             bool ours = !item.TryGetProperty("ours", out var op) || op.ValueKind != JsonValueKind.False, isNote = slot.Id == "note";
-            string rawTitle = JsonStr(item, "title") ?? "", sub = JsonStr(item, "sub") ?? "", tag = "", title = rawTitle;
+            string rawTitle = PushString(item, "title", slot.AppliedCap?.Title ?? slot.TitleCache) ?? "";
+            string sub = PushString(item, "sub", prevSub) ?? "", tag = "", title = rawTitle;
             if (isCap)
             {
                 var cLook = ResolveCaptionLook();
                 bool restyleOn = IsCapUrgentRestyleOn();
                 bool itemUrgent = ReadCapUrgentFlag(item);
                 bool isUrgent = restyleOn && itemUrgent;
-                string rawTone = (JsonStr(item, "tone") ?? "").Trim().ToLowerInvariant();
+                string rawTone = (PushString(item, "tone", slot.CapToneCache) ?? "").Trim().ToLowerInvariant();
                 string rawNx = JsonStr(item, "nx") ?? JsonStr(item, "next") ?? JsonStr(item, "nextAction") ?? "";
                 string nx = restyleOn ? CleanCapNextAction(rawNx) : "";
                 if (HasForbiddenWinProb(nx)) nx = "";
@@ -444,7 +453,7 @@ namespace SeasonReview
                 }
 
                 if (!isUrgent && restyleOn && slot.CapUrgent && slot.Visible && prevSub == sub && now < prevExp) isUrgent = true;   // cap-calm-v1: same line keeps its urgent look (no restyle flicker)
-                string uKey = JsonStr(item, "urgentKey") ?? "";
+                string uKey = PushString(item, "urgentKey", slot.CapUrgentKeyCache) ?? "";
                 bool isNewLine = prevId != id || prevSub != sub || (uKey.Length > 0 && uKey != slot.CapUrgentKeyCache) || slot.CapUrgent != isUrgent;
                 slot.CapUrgent = isUrgent;
                 slot.CapSingleLine = restyleOn;
@@ -466,7 +475,7 @@ namespace SeasonReview
                 }
 
                 bool capFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
-                BindPushImage(slot, JsonStr(item, "img"));
+                BindPushImage(slot, PushString(item, "img", "face:assistant"));
                 bool hasImg = slot.ImgEl.style.display == DisplayStyle.Flex;
                 Color club = cLook.ResolveClubEdge(TryGetOurClubColor());
                 var key = new CapKey(title, sub, rawTone, nx, PieceId("cap"), isUrgent, restyleOn, capFold, hasImg, _uiHover);
@@ -515,7 +524,7 @@ namespace SeasonReview
                 slot.NoteOurs = ours;
                 Color edge = ours || (isNote && !PieceStock("top")) ? look.ResolveClubEdge(TryGetOurClubColor()) : look.OpponentEdge;
                 if (slot.IsCapStyle) ApplyPushKindStyle(slot, look, false);
-                string ck = JsonStr(item, "ck");
+                string ck = PushString(item, "ck", slot.NbCkCache);
                 if (!string.IsNullOrWhiteSpace(ck))
                 {
                     BindNoteCardBSlot(now, slot, id, item, ck.Trim().ToLowerInvariant(), ttl, ours, isNote, rawTitle, sub);
@@ -544,7 +553,7 @@ namespace SeasonReview
                 SetIpDisplay(slot.Sub, sub.Length > 0);
                 SetIpText(slot.Sub, ref slot.SubCache, sub);
 
-                BindPushImage(slot, JsonStr(item, "img"));
+                BindPushImage(slot, PushString(item, "img", slot.ImgCache));
             }
 
             bool is720 = _ipBuilt720;
@@ -555,14 +564,15 @@ namespace SeasonReview
                 foreach (var le in lines.EnumerateArray())
                 {
                     if (ln >= maxLines) break;
-                    string txt = le.ValueKind == JsonValueKind.String ? le.GetString() : le.ValueKind == JsonValueKind.Object ? JsonStr(le, "t") : null;
+                    string txt = le.ValueKind == JsonValueKind.String ? PushString(le, slot.LineCache[ln]) :
+                        le.ValueKind == JsonValueKind.Object ? PushString(le, "t", slot.LineCache[ln]) : null;
                     if (string.IsNullOrEmpty(txt)) continue;
-                    string tone = le.ValueKind == JsonValueKind.Object ? JsonStr(le, "s") : null;
+                    string tone = le.ValueKind == JsonValueKind.Object ? PushString(le, "s", slot.LineTones[ln]) : null;
                     bool bold = le.ValueKind == JsonValueKind.Object && le.TryGetProperty("b", out var bp) && bp.ValueKind == JsonValueKind.True;
                     var lbl = slot.Lines[ln];
                     slot.LineTones[ln] = tone;
                     lbl.style.color = new StyleColor(ResolveLineColor(look, tone));
-                    Try(() => lbl.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>((bold || (!isCap && ln == 0)) ? FontStyle.Bold : FontStyle.Normal));
+                    try { lbl.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>((bold || (!isCap && ln == 0)) ? FontStyle.Bold : FontStyle.Normal); } catch (Exception) { }
                     SetIpDisplay(lbl, true);
                     SetIpText(lbl, ref slot.LineCache[ln], txt);
                     ln++;
@@ -582,7 +592,7 @@ namespace SeasonReview
                     foreach (var ce in re.EnumerateArray())
                     {
                         if (cn >= 3) break;
-                        string cell = ce.ValueKind == JsonValueKind.String ? ce.GetString() : ce.ToString();
+                        string cell = ce.ValueKind == JsonValueKind.String ? PushString(ce, slot.CellCache[rn, cn]) : ce.ToString();
                         SetIpDisplay(slot.Cells[rn, cn], true);
                         slot.Cells[rn, cn].style.color = new StyleColor(cn == 0 ? look.Dim : cn == 2 ? look.Accent : look.Text);
                         SetIpText(slot.Cells[rn, cn], ref slot.CellCache[rn, cn], cell);
@@ -600,7 +610,7 @@ namespace SeasonReview
             if (!isCap) SetIpDisplay(slot.HeadRow, _ipBuiltThin ? (!pFold && (tag.Length > 0 || title.Length > 0 || sub.Length > 0)) : (_moveOn || tag.Length > 0 || title.Length > 0 || sub.Length > 0));
             if (isCap) SetIpDisplay(slot.LinesWrap, !pFold && ln > 0);
             SetIpDisplay(slot.RowsWrap, !pFold && rn > 0); SetIpDisplay(slot.BodyRow, !pFold && (ln > 0 || slot.ImgEl.style.display == DisplayStyle.Flex));
-            string nk = isNote ? rawTitle + "|" + (ln > 0 ? slot.LineCache[0] : "") : null;
+            var nk = new PushNoteKey(rawTitle, ln > 0 ? slot.LineCache[0] : "");
             if (isNote && nk != _ipNoteKey) { _ipNoteKey = nk; _ipNoteShownAt = slot.Visible ? now : DateTime.MinValue; if (slot.Visible) { _ipNoteFadeAt = now; _ipNoteAlpha = -1f; } }
         }
 
@@ -612,7 +622,7 @@ namespace SeasonReview
             {
                 if (_ipAsstTex != null)
                 {
-                    string key = "face:assistant:" + _ipAsstId;
+                    string key = _ipAsstImageKey;
                     if (slot.ImgCache != key)
                     {
                         slot.ImgCache = key;
@@ -633,7 +643,7 @@ namespace SeasonReview
                 if (uint.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint cid)) img = art.ClubLogo(cid);
                 else if (string.Equals(k, _model?.Club ?? _lastShown?.Club, StringComparison.OrdinalIgnoreCase)) img = art.Crest;
             }
-            else if (art != null && spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase) && uint.TryParse(spec.Substring(5).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint pid))
+            else if (art != null && spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase) && uint.TryParse(spec.AsSpan(5).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint pid))
                 img = art.Face(pid);
 
             if (img != null && !ReferenceEquals(img, art?.Kit) && _textures.TryGetValue(img, out var tex) && tex != null) { SetPicture(slot.ImgEl, tex); SetIpDisplay(slot.ImgEl, true); return; }
@@ -642,11 +652,27 @@ namespace SeasonReview
                 if (_ipFaces.TryGetValue(fimg, out var ftex) && ftex != null) { SetPicture(slot.ImgEl, ftex); SetIpDisplay(slot.ImgEl, true); return; }
                 if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg) && TryPreparePushDecoder())
                 {
-                    _ipFacePending = fimg; string sp = spec;
-                    _ipFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (fimg.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable."); return (sp, fimg, ArtworkPixels.Decode(fimg, 128), (Exception)null); } } catch (Exception e) { return (sp, fimg, null, e.GetBaseException()); } });
+                    _ipFacePending = fimg;
+                    _ipFaceTask = DecodePushFace(spec, fimg);
                 }
             }
             SetIpDisplay(slot.ImgEl, false);
+        }
+
+        private static Task<(string, ArtworkImage, ArtworkPixels, Exception)> DecodePushFace(string spec, ArtworkImage image)
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    using (DiskWrites.Forbid(PanelRead.Reason))
+                    {
+                        if (image.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable.");
+                        return (spec, image, ArtworkPixels.Decode(image, 128), (Exception)null);
+                    }
+                }
+                catch (Exception e) { return (spec, image, null, e.GetBaseException()); }
+            });
         }
 
         // Call only from the UI consumer, before scheduling image work (same as PP and scorer).
@@ -654,6 +680,15 @@ namespace SeasonReview
         {
             try { Plugin.LoadArtworkDecoder(); return true; }
             catch (Exception) { return false; }
+        }
+
+        private void ConsiderAssistantFace(JsonElement assistant)
+        {
+            // Do not materialise a repeated base64 image (up to 64 KiB) on every heartbeat.
+            if (_ipAsstTask != null || !assistant.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String ||
+                (_ipAsstId != null && id.ValueEquals(_ipAsstId)) ||
+                (_ipAsstPendingId != null && id.ValueEquals(_ipAsstPendingId))) return;
+            QueueAssistantFaceDecode(id.GetString(), JsonStr(assistant, "img"));
         }
 
         private void QueueAssistantFaceDecode(string id, string dataUrl)
@@ -665,8 +700,12 @@ namespace SeasonReview
             _ipAsstLastId = id; _ipAsstLastUrl = dataUrl;
             if (!TryPreparePushDecoder()) return; // keep the normal retry path, no pending task
             _ipAsstPendingId = id;
-            string b64 = dataUrl.Substring(comma + 1);
-            _ipAsstTask = Task.Run(() =>
+            _ipAsstTask = DecodeAssistantFace(id, dataUrl.Substring(comma + 1));
+        }
+
+        private static Task<(string, ArtworkImage, ArtworkPixels, Exception)> DecodeAssistantFace(string id, string b64)
+        {
+            return Task.Run(() =>
             {
                 try
                 {
@@ -699,10 +738,10 @@ namespace SeasonReview
             var tex = aimg != null ? UploadPicture(aimg, pix, err) : null;
             if (tex == null) return;
             if (_ipAsstTex != null) try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { }
-            _ipAsstTex = tex; _ipAsstId = id; _ipCapFaceUploads++;
+            _ipAsstTex = tex; _ipAsstId = id; _ipAsstImageKey = "face:assistant:" + id; _ipCapFaceUploads++;
             if (_ipSlots[5] is { Kind: "caption" } cap)
             {
-                cap.ImgCache = "face:assistant:" + id;
+                cap.ImgCache = _ipAsstImageKey;
                 SetPicture(cap.ImgEl, tex);
                 SetIpDisplay(cap.ImgEl, true);
                 SetIpDisplay(cap.CapInitLbl, false);
@@ -976,6 +1015,12 @@ namespace SeasonReview
             return 0;
         }
         private static string JsonStr(JsonElement obj, string prop) => obj.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        private static string PushString(JsonElement value, string previous) =>
+            previous != null && value.ValueEquals(previous) ? previous : value.GetString();
+
+        private static string PushString(JsonElement obj, string prop, string previous) =>
+            obj.TryGetProperty(prop, out var value) && value.ValueKind == JsonValueKind.String ? PushString(value, previous) : null;
 
         private IEnumerator<(string Piece, string Op)> _ipSteps;
         private Action _ipBuildAction;
@@ -1356,7 +1401,7 @@ namespace SeasonReview
             if (sub != null)
             {
                 sub.style.maxHeight = new StyleLength(Mathf.Max(44f, 12f / PpPanelScale() * 2.6f));
-                if (_wrap) Try(() => sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
+                if (_wrap) try { sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal); } catch (Exception) { }
                 if (_clip) sub.style.overflow = _hidden;
             }
         }
@@ -1370,7 +1415,7 @@ namespace SeasonReview
             if (sub != null)
             {
                 sub.style.maxHeight = new StyleLength(Mathf.Max(42f, 12f / PpPanelScale() * 2.6f));
-                if (_wrap) Try(() => sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
+                if (_wrap) try { sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal); } catch (Exception) { }
                 if (_clip) sub.style.overflow = _hidden;
             }
         }
@@ -1418,10 +1463,10 @@ namespace SeasonReview
                 slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(_ipBuiltThin ? 36f : 32f); Round(slot.ImgEl, 4f);
                 slot.Title.style.fontSize = new StyleLength(_ipBuiltThin ? tagFs : Mathf.Max(16.5f, minFs));
                 slot.Sub.style.fontSize = new StyleLength(tagFs); slot.Sub.style.marginTop = new StyleLength(1f);
-                Try(() => slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
-                if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap));
+                try { slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis); } catch (Exception) { }
+                if (_wrap) try { slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap); } catch (Exception) { }
                 ApplyPushSlotFrame(slot.Card, slot.Sub);
-                Try(() => slot.Sub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Normal));
+                try { slot.Sub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Normal); } catch (Exception) { }
                 SetIpDisplay(slot.TopBand, false); SetIpDisplay(slot.CapBadge, false);
                 if (slot.LastAlpha != 1f) { slot.LastAlpha = 1f; slot.Card.style.opacity = new StyleFloat(1f); }
             }
@@ -1513,17 +1558,17 @@ namespace SeasonReview
         {
             if (string.IsNullOrEmpty(sub) || string.IsNullOrEmpty(cleanNx)) return sub ?? "";
             // GPT 65 mod-infm.js appends ' · ' + nx to sub for pre-59 compatibility; strip when rendering dedicated '▶ nx' row.
-            string rawTrim = (rawNx ?? "").Trim();
-            if (rawTrim.Length > 0)
-            {
-                string sufRaw = " · " + rawTrim;
-                if (sub.EndsWith(sufRaw, StringComparison.Ordinal) && sub.Length > sufRaw.Length)
-                    return sub.Substring(0, sub.Length - sufRaw.Length).TrimEnd();
-            }
-            string sufClean = " · " + cleanNx;
-            if (sub.EndsWith(sufClean, StringComparison.Ordinal) && sub.Length > sufClean.Length)
-                return sub.Substring(0, sub.Length - sufClean.Length).TrimEnd();
-            return sub;
+            int end = CapActionStart(sub, rawNx.AsSpan().Trim());
+            if (end < 0) end = CapActionStart(sub, cleanNx.AsSpan());
+            return end < 0 ? sub : sub.AsSpan(0, end).TrimEnd().ToString();
+        }
+
+        private static int CapActionStart(string sub, ReadOnlySpan<char> action)
+        {
+            const string separator = " · ";
+            int start = sub.Length - action.Length - separator.Length;
+            return start > 0 && !action.IsEmpty && sub.AsSpan(start, separator.Length).SequenceEqual(separator.AsSpan())
+                && sub.AsSpan(start + separator.Length).SequenceEqual(action) ? start : -1;
         }
 
         private void ApplyCapLineMode(IpSlot slot, bool singleLine)
@@ -1533,8 +1578,8 @@ namespace SeasonReview
             float capBodyFs = IpFs(13f, _ipBuilt720, minFs);
             float capLineH = capBodyFs * 1.4f;
             slot.Sub.style.maxHeight = new StyleLength(Mathf.Ceil(capLineH * (singleLine ? 1.18f : 3.08f)));
-            Try(() => slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(singleLine ? TextOverflow.Ellipsis : TextOverflow.Clip));
-            if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(singleLine ? WhiteSpace.NoWrap : WhiteSpace.Normal));
+            try { slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(singleLine ? TextOverflow.Ellipsis : TextOverflow.Clip); } catch (Exception) { }
+            if (_wrap) try { slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(singleLine ? WhiteSpace.NoWrap : WhiteSpace.Normal); } catch (Exception) { }
         }
 
         private void EnsureCapPlayIcons()
@@ -1663,8 +1708,8 @@ namespace SeasonReview
             if (Mathf.Abs(qty - slot.CapLastSlideY) < 0.05f) return;
             slot.CapLastSlideY = qty;
             var target = slot.CapStage ?? slot.Card;
-            if (target != null)
-                Try(() => target.style.translate = new StyleTranslate(new Translate(new Length(0f, LengthUnit.Pixel), new Length(qty, LengthUnit.Pixel), 0f)));
+            if (target == null) return;
+            try { target.style.translate = new StyleTranslate(new Translate(new Length(0f, LengthUnit.Pixel), new Length(qty, LengthUnit.Pixel), 0f)); } catch (Exception) { }
         }
 
         private static void UpdateCapTtlBar(DateTime now, IpSlot slot)
@@ -2167,7 +2212,7 @@ namespace SeasonReview
             }
 
             // 2. Hero / Record / xG / Other upper section
-            string imgSpec = JsonStr(item, "img") ?? "none";
+            string imgSpec = PushString(item, "img", slot.ImgCache) ?? "none";
             bool wantHeroRow = ck == "hero" || (ck == "other" && imgSpec != "none" && imgSpec.Length > 0);
             SetIpDisplay(slot.NbHeroRow, wantHeroRow);
             if (wantHeroRow)
@@ -2245,7 +2290,7 @@ namespace SeasonReview
             BindNoteCardBTilesAndForm(slot, item, ck, hasForm ? gfxEl : default, hasForm, look);
 
             // 5. Bottom 16 px row: pg + remaining TTL bar
-            string pg = JsonStr(item, "pg") ?? "";
+            string pg = PushString(item, "pg", slot.NbPgCache) ?? "";
             SetIpDisplay(slot.NbPgLbl, pg.Length > 0);
             if (pg.Length > 0)
             {
@@ -2254,9 +2299,9 @@ namespace SeasonReview
 
             SetIpDisplay(slot.NbBody, !pFold);
 
-            string nk = isNote ? rawTitle + "|" + ck + "|" + l0 + "|" + big + "|" + pg : null;
             if (isNote)
             {
+                var nk = new PushNoteKey(rawTitle, l0, ck, big, pg);
                 if (nk != _ipNoteKey)
                 {
                     _ipNoteKey = nk;
@@ -2302,7 +2347,7 @@ namespace SeasonReview
                 else if (string.Equals(k, _model?.Club ?? _lastShown?.Club, StringComparison.OrdinalIgnoreCase)) img = art.Crest;
             }
             else if (art != null && spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase)
-                && uint.TryParse(spec.Substring(5).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint pid))
+                && uint.TryParse(spec.AsSpan(5).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint pid))
                 img = art.Face(pid);
 
             if (img != null && !ReferenceEquals(img, art?.Kit) && _textures.TryGetValue(img, out var tex) && tex != null)
@@ -2314,8 +2359,9 @@ namespace SeasonReview
             }
             if (spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase))
             {
-                string faceKey = CleanPushPersonName(spec.Substring(5).Trim());
-                var fimg = LiveHub.FaceByName(faceKey) ?? LiveHub.FaceByName(spec.Substring(5).Trim());
+                string original = spec.Substring(5).Trim();
+                string faceKey = CleanPushPersonName(original);
+                var fimg = LiveHub.FaceByName(faceKey) ?? LiveHub.FaceByName(original);
                 if (fimg != null)
                 {
                     if (_ipFaces.TryGetValue(fimg, out var ftex) && ftex != null)
@@ -2327,8 +2373,8 @@ namespace SeasonReview
                     }
                     if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg) && TryPreparePushDecoder())
                     {
-                        _ipFacePending = fimg; string sp = spec;
-                        _ipFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (fimg.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable."); return (sp, fimg, ArtworkPixels.Decode(fimg, 128), (Exception)null); } } catch (Exception e) { return (sp, fimg, null, e.GetBaseException()); } });
+                        _ipFacePending = fimg;
+                        _ipFaceTask = DecodePushFace(spec, fimg);
                     }
                 }
             }
@@ -2390,7 +2436,7 @@ namespace SeasonReview
                 {
                     slot.NbBarMeCache[i] = meState;
                     ApplyNoteBarColors(slot, look, i, me);
-                    Try(() => slot.NbBarLbls[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(me ? FontStyle.Bold : FontStyle.Normal));
+                    try { slot.NbBarLbls[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(me ? FontStyle.Bold : FontStyle.Normal); } catch (Exception) { }
                 }
                 int pct = rn <= 0 ? 0 : Mathf.Clamp(Mathf.RoundToInt((float)(rn / maxN) * 100f), 4, 100);
                 if (slot.NbBarPctCache[i] != pct)
@@ -2665,7 +2711,7 @@ namespace SeasonReview
             for (int i = 0; i < _ipOwnedTextures.Count; i++) { try { if (_ipOwnedTextures[i] != null) UnityEngine.Object.Destroy(_ipOwnedTextures[i]); } catch (Exception) { } }
             _ipOwnedTextures.Clear(); _ipFaces.Clear(); _ipFacePending = null; _noteCycleAt = _ipNoteShownAt = _ipNoteVisAt = _ipNoteFadeAt = DateTime.MinValue;
             if (why == "off" || why == "shutdown" || why == "panel off" || why == "error") {
-                if (_ipAsstTex != null) { try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } _ipAsstTex = null; _ipAsstId = null; }
+                if (_ipAsstTex != null) { try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } _ipAsstTex = null; _ipAsstId = _ipAsstImageKey = null; }
                 if (_ipCapPlayGoldTex != null) { try { UnityEngine.Object.Destroy(_ipCapPlayGoldTex); } catch (Exception) { } _ipCapPlayGoldTex = null; }
                 if (_ipCapPlayLightTex != null) { try { UnityEngine.Object.Destroy(_ipCapPlayLightTex); } catch (Exception) { } _ipCapPlayLightTex = null; }
             }

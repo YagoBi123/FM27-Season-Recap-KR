@@ -69,7 +69,8 @@ namespace SeasonReview
         private static readonly Color SkinBoardEdge = new(255f / 255f, 176f / 255f, 0f / 255f, 1f);     // #ffb000
         private static readonly Color SkinBoardBezel = new(132f / 255f, 92f / 255f, 18f / 255f, 1f);
 
-        private sealed class CoinCardEntry
+        // Three value slots in the existing bounded list. The event itself is shared.
+        private struct CoinCardEntry
         {
             public CoinEv Ev;
             public double TotalSec, RemainingSec, ShownSec;
@@ -247,7 +248,8 @@ namespace SeasonReview
                     _cNeedsBind = true;
                     RequestCoinSkinTexture(canonical, rawSkin);
                 }
-                if (_coinSkinTask != null) PumpCoinSkinTexture();
+                if (_coinSkinTask != null && _coinSkinTask.IsCompleted && TryInFmWork(InFmWork.Coin))
+                    PumpCoinSkinTexture();
                 CoinSkinKind skin = _coinResolvedSkin;
 
                 if (_cPending != null || _cActive != null || _coinActive.Count != 0 || _coinQueue.Count != 0)
@@ -363,7 +365,7 @@ namespace SeasonReview
                         if (q.Line != null && q.Line.StartsWith("후원 ", StringComparison.Ordinal))
                         {
                             int gIdx = q.Line.IndexOf("건", StringComparison.Ordinal);
-                            if (gIdx > 3 && int.TryParse(q.Line.Substring(3, gIdx - 3), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pc)) prevCnt = pc;
+                            if (gIdx > 3 && int.TryParse(q.Line.AsSpan(3, gIdx - 3), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pc)) prevCnt = pc;
                         }
                         int nextCnt = prevCnt + 1;
                         q.Amount += ev.Amount;
@@ -477,6 +479,7 @@ namespace SeasonReview
 
             if (_coinRolling)
             {
+                int beforeRoll = _coinShownWallet;
                 double rAge = (now - _coinRollAt).TotalSeconds;
                 if (rAge >= CoinChipRollSec)
                 {
@@ -489,7 +492,9 @@ namespace SeasonReview
                     float ease = 1f - (1f - t) * (1f - t);
                     _coinShownWallet = Mathf.RoundToInt(Mathf.Lerp(_coinRollFrom, _coinTargetWallet, ease));
                 }
-                SetCoinLabel(_coinWalletLbl, ref _coinWalletCache, FormatCoins(_coinShownWallet));
+                // Round first. Do not format an identical number every frame of the roll.
+                if (_coinShownWallet != beforeRoll)
+                    SetCoinLabel(_coinWalletLbl, ref _coinWalletCache, FormatCoins(_coinShownWallet));
             }
 
             _coinWalletReady = true;
@@ -768,17 +773,7 @@ namespace SeasonReview
                 _coinStackHolder.style.top = new StyleLength(_coinTopLimit);
             bool folded = mvOn && _mvCoin.Folded;
             if (_coinStackVisible && !folded) UpdateCoinCardHoverFlags();
-            if (_coinActive.Count > 0 && _coinStackVisible)
-            {
-                var current = _coinActive[0];
-                var first = _coinViews[0];
-                if (first.BoundId == current.Ev.Id)
-                {
-                    current.ShownSec += dt;
-                    if (folded || !first.Hovered) current.RemainingSec -= dt;
-                    if (current.RemainingSec <= 0.0) _coinActive.RemoveAt(0);
-                }
-            }
+            if (_coinActive.Count > 0 && _coinStackVisible) AdvanceCoinCard(dt, folded);
 
             while (_coinActive.Count < CoinMaxActiveCards && _coinQueue.Count > 0)
                 _coinActive.Add(CoinCardEntryFor(_coinQueue.Dequeue()));
@@ -821,6 +816,17 @@ namespace SeasonReview
                 if (s == 0 && v.BoundId != entry.Ev.Id) LogCoinShown(entry.Ev, "a");
                 BindCoinCardSlot(v, entry, skin, s, s == count - 1 ? total - count : 0);
             }
+        }
+
+        private void AdvanceCoinCard(double dt, bool folded)
+        {
+            var current = _coinActive[0];
+            var first = _coinViews[0];
+            if (first.BoundId != current.Ev.Id) return;
+            current.ShownSec += dt;
+            if (folded || !first.Hovered) current.RemainingSec -= dt;
+            if (current.RemainingSec <= 0.0) _coinActive.RemoveAt(0);
+            else _coinActive[0] = current;
         }
 
         private static CoinCardEntry CoinCardEntryFor(CoinEv ev)
@@ -1259,7 +1265,13 @@ namespace SeasonReview
         private double _coinLiveSlicePeak;
         private IEnumerator<int> _coinWarmProbe;
 
-        private bool WarmCoinMatches() => _coinObject != null && _coinSteps != null && !InFmOwnPanels
+        private double _coinWarmTotalMs, _coinWarmPeakMs;
+        private string _coinWarmPeakOp;
+        private bool _coinDraftOwn, _coinDraftStarted;
+
+        private bool WarmCoinMatches() => _coinObject != null && _coinSteps != null && !InFmOwnPanels && CoinDraftMatches();
+
+        private bool CoinDraftMatches() => _coinDraftOwn == InFmOwnPanels
             && _coinWarmPanel == _sharedInFmSettings && _coinWarmFont == PanelFontKey
             && _coinBuiltThin == (_uiThin && !_moveBroken) && Mathf.Abs(_coinWarmScale - InFmTextK()) < 0.001f;
 
@@ -1359,6 +1371,13 @@ namespace SeasonReview
             if (!_coinOn || !_careerLoaded) _coinMenuDoc = null;
             if (_coinWarmProbe != null && ReferenceEquals(_coinWarmProbe, _hitchProbe)) CancelFontProbe();
             _coinWarmProbe = null;
+            // Input, menu change or KO mid-stage: release only the uncommitted idle host.
+            if (_coinMatchKey == null && _coinObject == null && _coinSteps != null)
+            {
+                _coinSteps.Dispose();
+                _coinSteps = null;
+                _coinWarmPanel = null;
+            }
         }
 
         private void QueueIdleCoin(DateTime now)
@@ -1370,7 +1389,7 @@ namespace SeasonReview
                 if (_careerLoaded && WarmCoinMatches()) return;
                 DestroyCoinDocument("warm settings changed");
             }
-            if (_coinWarmProbe == null && !CoinStillEnough(now)) return;
+            if (_coinWarmProbe == null && _coinSteps == null && !CoinStillEnough(now)) return;
             _coinNextWarmCheck = now; // subsequent sliced font probes use normal queue turns
             EnqueueBuild("coin", _coinBuildAction ??= BuildInFmCoin, true);
         }
@@ -1389,34 +1408,55 @@ namespace SeasonReview
                 if (idle && (_coinQuietSince == default || _coinWarmReady || _coinWarmFailed || _coinObject != null
                     || LiveMatch.CardNow != null || LiveMatch.FullTimeNow != null || !CoinStillEnough(DateTime.UtcNow))) return;
                 if (!idle && (IsGoalCardBlockingCoin || (_coinObject != null && _coinSteps == null))) return;
-                if (_coinObject == null && !PrepareInFmDocument("coin"))
+                // A different queued piece may have published a shared panel during a yield.
+                if (_coinObject == null && _coinSteps != null && !CoinDraftMatches())
+                {
+                    DestroyCoinDocument("draft settings changed");
+                    if (idle) return;
+                }
+                // BuildSlice can run out of time before its first MoveNext. The queue then drops the font result.
+                if (_coinObject == null && (_coinSteps == null || !_coinDraftStarted) && !PrepareInFmDocument("coin"))
                 {
                     if (idle) _coinWarmProbe = _hitchProbe;
                     return;
                 }
                 _coinWarmProbe = null;
+                if (!InFmTimeLeft()) return;
                 if (_coinSteps == null)
                 {
-                    _coinCreateMs = _coinLiveSlicePeak = 0d;
-                    _coinSteps = BuildInFmCoinSteps(_uiThin && !_moveBroken).GetEnumerator();
+                    _coinDraftStarted = false;
+                    _coinCreateMs = _coinLiveSlicePeak = _coinWarmTotalMs = _coinWarmPeakMs = 0d;
+                    _coinWarmPeakOp = null;
+                    _coinDraftOwn = InFmOwnPanels;
+                    _coinBuiltThin = _uiThin && !_moveBroken;
+                    _coinWarmScale = InFmTextK();
+                    _coinWarmFont = PanelFontKey;
+                    _coinSteps = BuildInFmCoinSteps(_coinBuiltThin).GetEnumerator();
                 }
                 if (idle)
                 {
-                    // First yield = CreateDocument + hidden root. Leave all visual content on BuildSlice.
+                    // One stage per idle queue turn. Stop as soon as the real root is hidden.
                     long start = Stopwatch.GetTimestamp();
                     if (!_coinSteps.MoveNext()) throw new InvalidOperationException("coin host not built");
                     double ms = (Stopwatch.GetTimestamp() - start) * 1000d / Stopwatch.Frequency;
                     _coinWarmPanel = _sharedInFmSettings;
-                    _coinWarmScale = InFmTextK();
-                    _coinWarmFont = PanelFontKey;
+                    _coinWarmTotalMs += ms;
+                    if (ms >= _coinWarmPeakMs)
+                    {
+                        _coinWarmPeakMs = ms;
+                        _coinWarmPeakOp = _coinSteps.Current.Op;
+                    }
+                    if (_coinObject == null) return;
                     _coinQuietSince = default;
                     _coinMenuDoc = null;
                     _coinWarmReady = true;
-                    Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] idle CreateDocument {ms:0.000} ms. Stable for >= {CoinStillSeconds} s."));
+                    Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] idle CreateDocument {_coinWarmPeakMs:0.000} ms. Stable for >= {CoinStillSeconds} s."));
+                    if (_hitchLab) Plugin.L.LogInfo(FormattableString.Invariant($"[coin-warm] staged total {_coinWarmTotalMs:0.000} ms, peak {_coinWarmPeakMs:0.000} ms at {_coinWarmPeakOp}."));
                     return;
                 }
                 long sliceStart = Stopwatch.GetTimestamp();
                 bool done = BuildSlice(ref _coinSteps, "coin", nameof(BuildInFmCoin), ref _coinCreateMs);
+                _coinWarmPanel = _coinObject == null ? _sharedInFmSettings : null;
                 _coinLiveSlicePeak = Math.Max(_coinLiveSlicePeak, (Stopwatch.GetTimestamp() - sliceStart) * 1000d / Stopwatch.Frequency);
                 if (done)
                 {
@@ -1440,10 +1480,14 @@ namespace SeasonReview
 
         private IEnumerable<(string Piece, string Op)> BuildInFmCoinSteps(bool thin)
         {
-            var (host, root, _) = CreateDocument(OwnName + "InFmCoin", 2.65f, out var own);
-            _coinObject = host;
-            _coinSettings = own;
-            _coinRoot = root;
+            _coinDraftStarted = true;
+            using (var draft = new PendingDocument())
+            {
+                foreach (string phase in CreateDocumentSteps(OwnName + "InFmCoin", 2.65f, draft))
+                    yield return ("coin", phase);
+                (_coinObject, _coinRoot, _) = draft.Take(out _coinSettings);
+            }
+            var root = _coinRoot;
             _coinBuiltThin = thin;
             _coinRootShown = true;
             SetCoinRootShown(false);
