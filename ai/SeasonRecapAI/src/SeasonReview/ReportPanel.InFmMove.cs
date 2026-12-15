@@ -223,7 +223,7 @@ namespace SeasonReview {
 
             // Only these event cards reserve the top strip. No scene/scoreboard lookup.
             private bool EventCard => Id is "goal" or "scorer" or "coin" or "subcard" or "lineup" or "othergoal";
-            private float EventTop => EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
+            private float EventTop => Id == "scorer" ? ScorerTopInset / PpPanelScale() : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
             private float LimitTop(float y, float room)
             {
                 float min = EventTop;
@@ -264,7 +264,7 @@ namespace SeasonReview {
             public InFmMover(string id, bool defaultRight = false, bool alwaysPlace = false) { Id = id; UseRight = defaultRight; AlwaysPlace = alwaysPlace; }
             public float PosX => _x >= 0f ? _x : _defX;
             public float PosY => _y >= 0f ? _y : _defY;
-            private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + Id + ".txt");
+            private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + (Id == "scorer" ? "scorer7" : Id) + ".txt");
             public bool HasSavedCustomPos() { if (!_loaded) Load(); return HasCustomPos; }
             public bool IsClosed(string matchKey) => !string.IsNullOrEmpty(matchKey) && _closedMatch == matchKey;
             internal void CheckSizeReset()
