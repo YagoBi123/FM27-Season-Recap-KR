@@ -2934,8 +2934,17 @@
   function fjAll() { return fjMode() === 'all'; }
   /* goal-only-v1 (jacob 12-13 21:29 KST '가운데 goal 만나오게' · '선수정보는 실험실에'): at our goal only the GOAL in the middle (score + minute, no
      scorer card, no goal strip in the info window); the 득점 카드 is a 🧪 실험 switch, off by default */
-  function fjCardOn(raw) { return fjAll() && labOn('fjcard') && (raw || ovAllows('fj')); }
-  function gwOnly() { return fjAll() && (!labOn('fjcard') || !ovAllows('fj') || ifPc('scorer')); }
+  // Explicit R8 selection lets the web renderer use the card without an experimental switch.
+  // The broadcast panel and its visibility mode still control whether the card can be shown.
+  function ysWornScorer() {
+    try {
+      var parts = localStorage.getItem('yagobi.ovparts') || '';
+      if (/(^|\s)ovfjc-/.test(parts)) return /(^|\s)ovfjc-(bcast|sprint|folio|orbit)(\s|$)/.test(parts);
+      return /^(bcast|sprint|folio|orbit)$/.test(localStorage.getItem('yagobi.ovset'));
+    } catch (e) { return false; }
+  }
+  function fjCardOn(raw) { return fjAll() && (labOn('fjcard') || ysWornScorer()) && (raw || ovAllows('fj')); }
+  function gwOnly() { return fjAll() && (!fjCardOn() || ifPc('scorer')); }
   /* fj-calm-v1 (jacob 12-13 13:48 KST '정신없고 안이뻐', 시안 A): with the 방송 패널 on, a goal is ONE small box under FM's score (GOAL → the scorer, 500×128);
      R7 uses the same yagobi.fjlook key. Honour explicit choices even on small screens. */
   function fjLook() {
@@ -5030,7 +5039,12 @@
     }
     return text;
   }
-  function hostMessage(text) { ovrNote(text); try { if (window.chrome && window.chrome.webview) { try { text = ovArrangeMsg(text); } catch (a) { } window.chrome.webview.postMessage(ovFitMsg(text)); return true; } } catch (e) { } return false; }
+  function hostMessage(text) {
+    if (isOverlay && typeof text === 'string' && text.indexOf('ov:op:') === 0 && +text.slice(6) < 94) {
+      var part = isPP ? 'pp' : isCap ? 'cap' : isGoalW ? 'goal' : isFjW ? 'scorer' : isNoteW ? (document.querySelector('#ovRoot .ys-other') ? 'other' : document.querySelector('#ovRoot .fjc,#ovRoot .fjq') ? 'scorer' : 'top') : '';
+      if (part && document.body.hasAttribute('data-ys-' + part)) text = 'ov:op:94';
+    }
+    ovrNote(text); try { if (window.chrome && window.chrome.webview) { try { text = ovArrangeMsg(text); } catch (a) { } window.chrome.webview.postMessage(ovFitMsg(text)); return true; } } catch (e) { } return false; }
   // win-v2 (jacob 12-07 "진행이랑 경기 중 전환 새로 만들어서 고쳐보자 · 에러 안 나게"): one door to the window pairing in
   // Yagobi.exe (WinDirector). The window tells the page where it stands after every change (yWin), so no module guesses
   // whether a switch worked. ask('layer:run') / ask('fm') resolve with that answer (null: no window program, an older
@@ -17995,7 +18009,7 @@
       C.note = null; C.key = ''; if (C.pend === 'note') C.pend = null;
     }
     gsNoteMod(d); // keep the usual player/stat snapshots warm while the flash is visible
-    if (!ev.page) ev.page = { kind: 'live', pages: [{ t: 'note', nk: ev.nk, cls: ' even', l1: ev.nk.l1, l2: '' }],
+    if (!ev.page) ev.page = { kind: 'live', pages: [{ t: 'note', nk: ev.nk, cls: ' even ys-other', l1: ev.nk.l1, l2: '' }],
       i: 0, tm: C.tm || { cu: d.color }, pa: ev.at, pin: false, mn: ev.minute };
     return ev.page;
   }
@@ -21311,6 +21325,19 @@
     try { return localStorage.getItem('yagobi.opta4') !== '0'; } catch (_) { return true; }
   }
 
+  function ysOther(sh) {
+    var p = sh && sh.pages && sh.pages[sh.i || 0];
+    return !!(p && p.nk && p.nk.id === 'othergoal');
+  }
+  function ysMark(el, sh) {
+    if (!el) return;
+    var other = ysOther(sh);
+    el.classList.toggle('ys-other', other);
+    el.classList.toggle('ys-info', !other && sh.kind === 'live' && !sh.ovc && !sh.preko);
+  }
+  function ysStory(sh, html) {
+    return html && ysOther(sh) ? html.replace(/^(\s*<[\w-]+\b[^>]*?\sclass=["'])/, '$1ys-other ') : html;
+  }
   function gsWinTick(d) {
     if (!ovAllows('info')) return true;   // old timers may fire after a mode change
     var root = $('ovRoot'), now = Date.now(), mv = !!state.ovMove, c = null; ovGlassSync();
@@ -21356,11 +21383,13 @@
     if (view4 && state.gsShown === key && root.__pn4 !== view4.model) {
       view4.renderer.patch(root.firstElementChild,root.__pn4,view4.model);
       root.__pn4 = view4.model;
+      ysMark(root.firstElementChild, sh);
     }
     if (state.gsShown !== key) {
       state.gsFade = 0; state.gsShown = key; document.documentElement.classList.add('gswin'); root.className = 'gsroot' + (skinOn ? ' gt-on' : '') + (slimOn ? ' gt-slim' : '') + (sh.ovc ? ' ovc-on' : ''); root.style.setProperty('--gsz', view4 && view4.model.compact ? Math.max(1,gsZoom()) : gsZoom()); root.style.setProperty('--gsmax', gsMax() + 'px');
       root.__pn4 = view4 && view4.model;
       root.innerHTML = (view4 ? view4.renderer.markup(view4.model,now) : sh.kind === 'live' ? liveHtml : sh.kind === 'red' ? gxHtml(sh) : sh.kind === 'ft' ? gfHtml(sh, skinOn) : gsHtml(sh, !!sh.smp)) + (sh.smp ? '<div class="gs-mv">' + ovMvBtns() + '</div>' : '') + (sh.smp ? '' : ovGearHtml('gslive', 'gsx gsg') + '<button type="button" class="gsx" data-gsx="1" aria-label="닫기" title="한 번: 잠깐 쉬기 · 두 번: 이 경기 동안 끄기">\u2715</button>');
+      ysMark(root.firstElementChild, sh);
       if (view4 && view4.renderer.enter) view4.renderer.enter(root.firstElementChild);
       if (!root.__gsx) { root.__gsx = 1; root.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-gsx]'); if (!t) return; e.stopPropagation(); try { var m0 = state.data && state.data.liveMatch && state.data.liveMatch.match, id0 = m0 ? mcId(m0) : '', o = state.gsX && state.gsX.id === id0 ? state.gsX : { id: id0, n: 0 }; o.n++; o.until = Date.now() + 90000; state.gsX = o; } catch (er) { } try { gsWinTick(state.data); } catch (er) { } }); }
       try { var ge = root.querySelector('.gt'); if (ge) { var gk = ge.getAttribute('data-gk'); if (state.gsGk !== gk) { state.gsGk = gk; ge.classList.add('gt-in'); } var pr = ge.querySelector('.gt-pr'); if (pr) { try { var pt = sh.pages && sh.pages[sh.i] && sh.pages[sh.i].t; if (pt === 'rank') pr.style.animationDuration = (sh.mn >= 75 ? 60 : (GSL_ROT + 4000) / 1000) + 's'; } catch (e) { } } if (pr) pr.style.animationDelay = '-' + Math.max(0, Math.min(GSL_LONG - 100, now - (+pr.getAttribute('data-pa') || now))) + 'ms'; } else state.gsGk = ''; } catch (e) { }   /* top-skin-v1: a new page slides in once; the thin line keeps its time through redraws */
@@ -21880,11 +21909,49 @@
     try { var c = String((state.data && state.data.color) || ''), q = /^#?([0-9a-f]{6})$/i.exec(c); if (q) { var n = parseInt(q[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, L = (0.299 * r + 0.587 * g + 0.114 * b) / 255, k = L > 0.34 ? 0.34 / L : 1, ds = document.body.style;   /* on body (the set re-declares its defaults there); bright club colours darkened so white and amber text stay readable */
       ds.setProperty('--os-c1', 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')'); ds.setProperty('--os-c2', r > 180 && g > 140 && b < 120 ? '#ffffff' : '#f2b632'); } } catch (e) { }
   }
-  function ovSetSync() { var id = ''; try { id = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } if (!/^(night|hall|terrace|paper|chalk|led|day)$/.test(id)) id = '';   /* only the 7 sets: 'base' or anything else = no set */ try { if ((id === 'paper' || id === 'day') && !isNoteW && !isPP && !isCK && !isCap && !isGoalW && !isFjW && /(^| )ovchat-(glass|kit|led|radio|booth)( |$)/.test(String(localStorage.getItem('yagobi.ovparts') || ''))) id = ''; } catch (e) { }   /* ovset-fix-v1: a dark 채팅 꾸미기 on a light set left dark text on a dark ground → in the chat window the part wins alone */ if (id === state.ovSetId && (!id || state.ovSetC === (state.data && state.data.color) && document.body.classList.contains('ysk-ovset-' + id))) return;   /* the overlay page resets body classes on some ticks: put it back */ state.ovSetId = id; state.ovSetC = state.data && state.data.color;
+  // Six independent channels. Set only attributes, keeping clocks, scroll and DOM nodes alive.
+  var ysSlots = {ovfjc:'scorer', ovpp:'pp', ovtop:'top', ovgoal:'goal', cap:'cap', ovother:'other'};
+  function ysSync(raw) {
+    if (!isOverlay || isCK || isRepW) return;
+    var b = document.body, c = state.data && state.data.color || '', parts = localStorage.getItem('yagobi.ovparts') || '';
+    if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) return;
+    // Unworn and reset slots inherit e74e803d's native 먹빛 DOM, including the 96 counters.
+    var base = /^(bcast|sprint|folio|orbit)$/.test(raw) ? raw : '';
+    var wear = Object.create(null), active = false;
+    var legacy = [];
+    parts.split(/\s+/).forEach(function (word) {
+      var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
+      if (word && (!m || !/^(bcast|sprint|folio|orbit)$/.test(m[2]))) legacy.push(word);
+      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit)$/.test(m[2]) ? m[2] : '';
+    });
+    state.ysLegacy = legacy.join(" ");
+    Object.keys(ysSlots).forEach(function (key) {
+      var attr = 'data-ys-' + ysSlots[key], val = key in wear ? wear[key] : base;
+      if (val) { active = true; if (b.getAttribute(attr) !== val) b.setAttribute(attr, val); }
+      else b.removeAttribute(attr);
+    });
+    if (active) {
+      var q = /^#?([0-9a-f]{6})$/i.exec(c), hex = q ? q[1] : '0039A6', n = parseInt(hex, 16);
+      function lum(x) { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }
+      var l = .2126 * lum(n >> 16) + .7152 * lum(n >> 8 & 255) + .0722 * lum(n & 255);
+      b.style.setProperty('--ys-club', '#' + hex);
+      b.style.setProperty('--ys-club-ink', l > .179 ? '#000' : '#fff');
+      if (!document.getElementById('ysCss')) {
+        var link = document.createElement('link'); link.id = 'ysCss'; link.rel = 'stylesheet';
+        link.href = '/v6-ovsets2.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(link);
+      }
+    }
+    else if (state.ysActive) { b.style.removeProperty('--ys-club'); b.style.removeProperty('--ys-club-ink'); }
+    state.ysActive = active;
+    var pp = window.YG && YG.mods && YG.mods.ppview;
+    if (pp && pp.ysSync) pp.ysSync();
+    state.ysBody = b; state.ysC = c; state.ysId = raw; state.ysParts = parts;
+  }
+  function ovSetSync() { var id = ''; try { id = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } try { ysSync(id); } catch (e) { } if (!/^(night|hall|terrace|paper|chalk|led|day)$/.test(id)) id = '';   /* only the 7 sets: 'base' or anything else = no set */ try { if ((id === 'paper' || id === 'day') && !isNoteW && !isPP && !isCK && !isCap && !isGoalW && !isFjW && /(^| )ovchat-(glass|kit|led|radio|booth)( |$)/.test(String(localStorage.getItem('yagobi.ovparts') || ''))) id = ''; } catch (e) { }   /* ovset-fix-v1: a dark 채팅 꾸미기 on a light set left dark text on a dark ground → in the chat window the part wins alone */ if (id === state.ovSetId && (!id || state.ovSetC === (state.data && state.data.color) && document.body.classList.contains('ysk-ovset-' + id))) return;   /* the overlay page resets body classes on some ticks: put it back */ state.ovSetId = id; state.ovSetC = state.data && state.data.color;
     var bc = document.body.classList; [].slice.call(bc).forEach(function (k) { if (/^ysk-ovset-/.test(k) && k !== 'ysk-ovset-' + id) bc.remove(k); }); if (id) { bc.add('ysk-ovset-' + id); ovSetCss(); } }
   /* ov-parts-v1 (jacob 12-11 coin shop 'overlay parts'): the shop writes the worn parts to yagobi.ovparts ('ovchat-glass ovtop-dot …'); each overlay page
      wears body.ysk-<part> and loads v6-ovparts.css once (never without a part). A part sits on top of a 중계 세트 (its selectors are heavier). */
-  function ovPartSync() { var v = ''; try { v = String(localStorage.getItem('yagobi.ovparts') || ''); } catch (e) { } var vk = v + (/ovchat-crest/.test(v) && state.data && state.data.hasCrest ? '|' + (state.data.club || '') : ''); if (vk === state.ovPartV && (!v || document.body.classList.contains('ysk-' + v.split(' ')[0]))) return; state.ovPartV = vk;
+  function ovPartSync() { var v = ''; try { v = state.ysLegacy != null ? state.ysLegacy : String(localStorage.getItem('yagobi.ovparts') || ''); } catch (e) { } var vk = v + (/ovchat-crest/.test(v) && state.data && state.data.hasCrest ? '|' + (state.data.club || '') : ''); if (vk === state.ovPartV && (!v || document.body.classList.contains('ysk-' + v.split(' ')[0]))) return; state.ovPartV = vk;
     var want = v.split(' ').filter(function (x) { return /^(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap|ovfjc|ovft|ovrank|ovsub|ovcard|ovko|ovwh|ovng|ovhts)-[a-z0-9]{2,10}$/.test(x) || /^lv[23]-(ovchat|ovnick|ovtop|ovpred)$/.test(x); }).map(function (x) { return 'ysk-' + x; }), bc = document.body.classList;
     [].slice.call(bc).forEach(function (k) { if (/^ysk-(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap|ovfjc|ovft|ovrank|ovsub|ovcard|ovko|ovwh|ovng|ovhts|lv[23])-/.test(k) && want.indexOf(k) < 0) bc.remove(k); }); want.forEach(function (k) { bc.add(k); });
     try { ovClubVars(want.length); } catch (e) { }   // shop-new-20: club colours for 머플러 · 홈 줄무늬 · 페넌트
@@ -21911,7 +21978,7 @@
     var P = YG.mods && YG.mods.pptab; if (!P) { if (show) loadMod('pptab', function () { try { ppTick(state.data); } catch (e) { } }); else if (!state.ppHid) { state.ppHid = 1; hostMessage('ov:hide'); } return; }
     var opm = 'ov:op:' + gsOp(); if (show && (state.ppOpSent !== opm || Date.now() - (state.ppOpAt || 0) > 15000)) { state.ppOpSent = opm; state.ppOpAt = Date.now(); hostMessage(opm); }   // pp-op-v1 (jacob 12-12 22:55 KST '채팅같이 통일 · 투명도'): the panel wears the same 진하기 as the chat (was the exe's 86 %)
     var inf = '', merge = ovAllows('info') ? ppMerge() : 'off';   // pp-merge-v1: the info board on top (A) or as the head line (B)
-    if (show && merge !== 'off') { try { gsClickOn(); var ish = gsLive(d, now, gs4Enabled() ? 'pp' : true, true); if (ish && ish.pages && ish.pages.length) { var gX = state.gsX; if (!(gX && gX.id === mcId(m) && (gX.n >= 2 || now < gX.until))) inf = gsSkinHtml(ish, merge === 'line'); } } catch (e) { inf = ''; } }
+    if (show && merge !== 'off') { try { gsClickOn(); var ish = gsLive(d, now, gs4Enabled() ? 'pp' : true, true); if (ish && ish.pages && ish.pages.length) { var gX = state.gsX; if (!(gX && gX.id === mcId(m) && (gX.n >= 2 || now < gX.until))) inf = ysStory(ish, gsSkinHtml(ish, merge === 'line')); } } catch (e) { inf = ''; } }
     P.ovTick(d, show, hostMessage, inf, merge);
     try { var gpr = inf && document.querySelector('#ovRoot .pp-info .gt-pr'); if (gpr && !gpr.__d) { gpr.__d = 1; gpr.style.animationDelay = '-' + Math.max(0, Math.min(GSL_LONG - 100, now - (+gpr.getAttribute('data-pa') || now))) + 'ms'; } } catch (e) { }   /* the 4-s line keeps its time through redraws */
     if (show && now - (state.ppHAt || 0) > 900) { state.ppHAt = now; try { var dpr = window.devicePixelRatio || 1, h = Math.round(window.innerHeight * dpr); localStorage.setItem('yagobi.pph', JSON.stringify({ h: h, dpr: dpr, at: now })); } catch (e) { } }   // ov-lay-v1: the info window (배치 C) sits on top of this panel
@@ -22037,7 +22104,7 @@
     }
     set(head, headHtml);
     // ov-one-v1: the board sits under the chat lines while the chat box itself is up (never with the small 'back soon' chip)
-    try { var oneEl = $('ovOne'), oneHtml = ''; if (!mv && live && near3d && !away && ovOneOn()) { var oneSh = gsLive(d, now, true); if (oneSh && oneSh.pages.length) oneHtml = gsLiveHtml(oneSh); } if (oneHtml || oneEl) { if (!oneEl) { oneEl = document.createElement('div'); oneEl.id = 'ovOne'; root.appendChild(oneEl); } state.ovOneHtml = oneHtml; } } catch (e) { }
+    try { var oneEl = $('ovOne'), oneHtml = ''; if (!mv && live && near3d && !away && ovOneOn()) { var oneSh = gsLive(d, now, true); if (oneSh && oneSh.pages.length) oneHtml = ysStory(oneSh, gsLiveHtml(oneSh)); } if (oneHtml || oneEl) { if (!oneEl) { oneEl = document.createElement('div'); oneEl.id = 'ovOne'; root.appendChild(oneEl); } state.ovOneHtml = oneHtml; } } catch (e) { }
     root.classList.toggle('pop', c.style === 'pop' && !mv);
     var fg = 'ov:fg:' + (c.top === 'any' ? 'any' : 'game'); if (state.ovFgSent !== fg) { state.ovFgSent = fg; hostMessage(fg); }
     var chatCls = c.dir === 'up' ? '' : 'up';   // 'down' = older lines pushed down, the newest on top

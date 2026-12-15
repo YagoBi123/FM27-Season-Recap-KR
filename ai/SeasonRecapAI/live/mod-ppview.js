@@ -780,11 +780,26 @@
       txt(q('.ticker em'), note); txt(q('.ticker span'), help); attr(q('.ticker'), 'title', note + ' ' + help);
     }
   }
+  // The ordinary stylesheet cannot reach inside the board. Mirror only the
+  // effective PP id and reuse the cached, lazy sheet inside overlay shadows.
+  // Called on mount or an equipment change, never from paint4.
+  function ysMount(host) {
+    var shadow = host && host.shadowRoot, sheet = document.getElementById('ysCss');
+    if (!shadow) return;
+    var id = document.body.getAttribute('data-ys-pp');
+    if (!id || !sheet) { host.removeAttribute('data-ys-pp'); return; }
+    if (!shadow.getElementById('ysCss')) shadow.appendChild(sheet.cloneNode(false));
+    attr(host, 'data-ys-pp', id);
+  }
+  function ysSync() {
+    document.querySelectorAll('yg-pp-four[ov]').forEach(ysMount);
+  }
   function mount4(host, view) {
     if (!host.shadowRoot) {
       var shadow = host.attachShadow({ mode: 'open' }), style = document.createElement('style');
       style.textContent = css4; shadow.appendChild(style);
     }
+    if (view.ov && view.box.parentNode !== host.shadowRoot) ysMount(host);
     if (view.box.parentNode !== host.shadowRoot) host.shadowRoot.appendChild(view.box);
   }
   if (window.customElements && !customElements.get('yg-pp-four')) customElements.define('yg-pp-four', class extends HTMLElement {
@@ -799,5 +814,5 @@
     if (deskView && deskView.box.isConnected) paint4(deskView, d, m, mh);
     return '<yg-pp-four></yg-pp-four>';
   }
-  Y.mods.ppview = { deskFour, create4, mount4, paint4, cap4, visible };
+  Y.mods.ppview = { deskFour, create4, mount4, paint4, cap4, visible, ysSync };
 })();

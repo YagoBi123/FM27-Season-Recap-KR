@@ -8,7 +8,11 @@
   if (Y.mods.infmset) return;
 
   var SETS = [
-    ['muk', '먹빛 (기본)', '#0e1117', '#303641', '#f1f3f7', '#a7afbc', '#f2b134', true],
+    ['muk', '먹빛 (기본)', '#161616', '#2E2E2E', '#EDEDED', '#BDBDBD', '#F2B134', true],
+    ['bcast', '방송', '#0A0A0C', '#24242A', '#F4F5F7', '#C9CCD3', '#F2B134', false],
+    ['sprint', '스프린트', '#101419', '#34404B', '#F6F9FA', '#C0CBD4', '#DEFF48', false],
+    ['folio', '폴리오', '#F8FBFF', '#BDCDDF', '#111E33', '#354963', '#143F87', false],
+    ['orbit', '오비트', '#1B162C', '#493A67', '#FAF8FF', '#D8D0E7', '#66F0CD', false],
     ['terrace', '🧣 테라스', '#17101a', '#4c3f52', '#fbefe8', '#d9c6c9', '#f2b632', false],
     ['paper', '📰 1면 헤드라인', '#efe9dc', '#16130f', '#16130f', '#4e463c', '#b80d29', false],
     ['day', '⛅ 토요일 3시', '#f8fafc', '#cdd6e2', '#0f1b2d', '#4a5a72', '#b0122f', false],
@@ -129,6 +133,9 @@
     st.textContent = ''
       + '.ifs-wrap{display:flex;flex-direction:column;gap:8px;font-size:13px}'
       + '.ifs-top{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));border:1px solid var(--line,rgba(255,255,255,.1))}'
+      + '.ifs-wardrobe{display:block!important}.ifs-looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:4px;margin-top:6px}'
+      + '.ifs-look{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--panel,#141a24);border-radius:5px;font-size:12px}.ifs-look>span{margin-right:auto}.ifs-look.custom b{color:var(--acc,#f2b134)}'
+      + '.ifs-look :is(button,small){font-size:12px}.ifs-look button{padding:2px 5px;border:1px solid var(--line,#435165);border-radius:4px;background:none;color:inherit;cursor:pointer}'
       + '.ifs-sets{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0}'
       + '.ifs-set{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;border:1px solid var(--line,#2c3547);background:var(--panel,#141a24);color:inherit;font-size:12.5px;font-weight:700;cursor:pointer}'
       + '.ifs-set.on{border-color:var(--acc,#f2b134);box-shadow:0 0 0 1px var(--acc,#f2b134)}'
@@ -180,21 +187,80 @@
     document.head.appendChild(st);
   }
 
+  // The coin shop is the sole owner of the wardrobe. Do not mirror it into
+  // independent per-piece preferences: unwear/refund must immediately inherit.
+  var LOOK_SLOTS = [
+    ['ovfjc', 'scorer', 'scorer', '득점자 카드'], ['ovpp', 'pp', 'pp', '선수 기록 판'],
+    ['ovtop', 'top', 'info', '정보창'], ['ovgoal', 'goal', 'goal', 'GOAL 띠'],
+    ['cap', 'cap', 'cap', '비서 자막'], ['ovother', 'other', 'othergoal', '타 구장 득점']
+  ];
+  var txtLooks = {}, hadShopSet = false, wearing = false;
+  function shopSet() {
+    var id;
+    try { id = localStorage.getItem('yagobi.ovset'); } catch (e) { return ''; }
+    if (id == null && !hadShopSet) return '';
+    hadShopSet = true;
+    return setPalette(id)[0];
+  }
+  function shopPieces() {
+    var worn = {}, X = Y.shop && Y.shop.__x;
+    try {
+      String(localStorage.getItem('yagobi.ovparts') || '').split(/\s+/).forEach(function (word) {
+        var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
+        if (m && (/^(bcast|sprint|folio|orbit)$/.test(m[2]) ||
+          (X && X.item && m[2] !== 'base' && X.item(m[1], m[2])) ||
+          (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|s\d\d)$/.test(m[2])) ||
+          (m[1] === 'ovtop' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s\d\d)$/.test(m[2])))) {
+          if (m[2] !== 'sea' || !worn[m[1]]) worn[m[1]] = m[2];
+        }
+      });
+    } catch (e) { }
+    return worn;
+  }
+  function styleRow(pal, perPiece) {
+    var worn = shopPieces(), X = Y.shop && Y.shop.__x;
+    var rows = LOOK_SLOTS.map(function (slot) {
+      var cat = slot[0], saved = worn[cat], id = saved || txtLooks[slot[1]];
+      var look = id && setPalette(id)[0] === id ? setPalette(id) : pal;
+      perPiece[slot[2]] = look;
+      var name = look[1];
+      if (id && id !== look[0]) {
+        var item = X && X.item && X.item(cat, id);
+        name = item && item[1] || (/^s\d\d$/.test(id) || id === 'sea' ? '시즌 에디션' : '개별 장착');
+      }
+      return '<div class="ifs-look' + (id ? ' custom' : '') + '"><span>' + esc(slot[3]) + '</span><b>' + esc(name) + '</b>'
+        + (saved ? '<button type="button" data-ifs="inherit" data-k="' + cat + '" aria-label="' + esc(slot[3]) + ' 개별 장착 해제">해제</button>'
+          : id ? '<small>TXT</small>' : '') + '</div>';
+    }).join('');
+    return '<div class="ifs-looks" aria-live="polite">' + rows + '</div>';
+  }
+  function wornChanged() {
+    if (wearing || !CFG || !HOST_EL || HOST_EL.isConnected === false || HOST_EL.closest('details:not([open])')) return;
+    render();
+  }
+  function wearLook(cat, id) {
+    function failed() { setStatus('코인샵 장착 상태를 확인해 주세요'); }
+    function wear() {
+      wearing = true;
+      try { if (!Y.shop || !Y.shop.wearOverlay || !Y.shop.wearOverlay(cat, id)) { failed(); return; } }
+      catch (e) { failed(); return; }
+      finally { wearing = false; }
+      render();
+      if (cat === 'ovset') scheduleSave();
+    }
+    if (Y.shop && Y.shop.wearOverlay) wear();
+    else if (Y.loadMod) Y.loadMod('fanchat', wear, failed);
+    else failed();
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'yagobi.ovparts' || e.key === 'yagobi.ovset') wornChanged();
+  });
+
   function ownedOvSets() {
     var own = { muk: 1 };
     try {
       var X = Y.shop && Y.shop.__x;
       if (X && X.own) SETS.forEach(function (s) { if (s[0] !== 'muk' && X.own('ovset', s[0])) own[s[0]] = 1; });
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i) || '';
-        if (k === 'yagobi.shop.all' || k.indexOf('yagobi.fc.') === 0) {
-          var o = JSON.parse(localStorage.getItem(k) || 'null');
-          var so = o && (o.own || (o.shop && o.shop.own));
-          if (so) Object.keys(so).forEach(function ( ik ) { if (ik.indexOf('ovset.') === 0 && so[ik]) own[ik.slice(6)] = 1; });
-        }
-      }
-      var cur = localStorage.getItem('yagobi.ovset') || '';
-      if (cur) own[cur] = 1;
     } catch (e) { }
     return own;
   }
@@ -246,7 +312,7 @@
     pcs.cap.mode = '15';
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
     pcs.bar.fmBoard = 'cover';
-    var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
+    var wSet = shopSet();
     return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true, bottom: false, compare: false }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
 
@@ -277,6 +343,11 @@
   }
   function normCfg(raw, txt) {
     var base = defaultCfg();
+    txtLooks = {};
+    String(txt || '').toLowerCase().split(/[\s,]+/).forEach(function (word) {
+      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit)$/.exec(word);
+      if (m) txtLooks[m[1]] = m[2];
+    });
     TXT_ON = /^\s*(?:1|on)(?:[\s,]|$)/i.test(txt || '');
     base.ui.compare = TXT_ON && /(?:^|[\s,])compare(?:[\s,]|$)/i.test(txt || '');
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
@@ -453,6 +524,7 @@
   function miniPreview(pid, pal, pcfg) {
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
+    if (/^(muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|info|goal|cap|othergoal)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'bar') {
@@ -625,7 +697,9 @@
 
   function render() {
     if (!HOST_EL || !CFG) return;
-    var pal = setPalette(CFG.set), own = ownedOvSets();
+    CFG.set = shopSet() || setPalette(String(CFG.set || '').toLowerCase())[0];
+    var pal = setPalette(CFG.set), own = ownedOvSets(), perPiece = {};
+    var looks = styleRow(pal, perPiece);
     var html = '<div class="ifs-wrap">' + offNotice()
       + '<div class="ifs-top">'
       + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic">🎮</span><span><b>FM 안에 직접 그리기</b><small>별도 창 대신 FM27 화면 안에 중계 그래픽을 그려요</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
@@ -633,12 +707,12 @@
       + segHtml('web', 'webMode', [['both', '웹 오버레이와 같이 보기'], ['infm', 'FM 안만 보기']], CFG.webMode)
       + (CFG.webMode === 'infm' ? '<small style="display:block;color:var(--muted,#9aa4b5);margin-top:4px">FM 안만 보기 = 별도 오버레이 창이 안 떠요 · 팬 채팅도 안 보여요 (FM 안에 그리는 중일 때만)</small>' : '')   // infmset-fix-v1 (Fable FIX-4)
       + '</div>'
-      + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🎨 중계 색 세트</b><small>코인샵에서 보유한 중계 세트를 FM 안 조각에도 입혀요</small></span>'
+      + '<div class="st-opt ifs-wardrobe" style="padding:8px 10px"><span class="st-ol"><b>FM 안 세트 · ' + esc(pal[1]) + '</b><small>웹과 FM 안에 함께 적용돼요. 코인샵에서 따로 장착한 조각은 세트를 바꿔도 유지돼요.</small></span>'
       + '<div class="ifs-sets">' + SETS.map(function (s) {
         var has = !!own[s[0]];
         return '<button type="button" class="ifs-set' + (CFG.set === s[0] ? ' on' : '') + (has ? '' : ' lk') + '" data-ifs="set" data-v="' + s[0] + '"' + (has ? '' : ' disabled title="코인샵 › 중계 세트에서 구입 후 고를 수 있어요"') + '>'
           + '<i class="ifs-sw" style="background:' + s[2] + ';border-color:' + s[6] + '"></i>' + esc(s[1]) + (has ? '' : ' 🔒') + '</button>';
-      }).join('') + '</div></div>'
+      }).join('') + '</div>' + looks + '</div>'
       + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🧩 모든 조각 공통</b><small>각각 따로 켜고 끌 수 있어요</small></span><div class="ifs-cks">'
       + UI_OPTS.map(function (o) { var on = CFG.ui[o[0]] !== false; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] + '" title="' + esc(o[2]) + '">' + (on ? '✓ ' : '') + esc(o[1]) + '</button>'; }).join('')
       + '</div></div>'
@@ -656,7 +730,7 @@
           + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
           + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (m.id === 'goal' ? '<span class="ifs-tag">🧪 실험실</span>' : '') + '</b>'
           + '<small>' + esc(pieceSummary(m, pc)) + '</small></div>'
-          + miniPreview(m.id, pal, pc)
+          + miniPreview(m.id, perPiece[m.id] || pal, pc)
           + '<span class="ifs-arr">' + (isOpen ? '▴' : '▾') + '</span></div>'
           + (isOpen ? '<div class="ifs-bd">'
             + '<div class="ifs-row"><span>설명</span><small style="color:var(--muted,#9aa4b5)">' + esc(m.s) + '</small></div>'
@@ -712,7 +786,8 @@
       if (v === 'compare' && CFG.ui.compare) CFG.webMode = 'both';
       render(); scheduleSave(); return;
     }
-    if (act === 'set') { CFG.set = v || 'muk'; render(); scheduleSave(); return; }
+    if (act === 'set') { if (ownedOvSets()[v] && setPalette(v)[0] === v) wearLook('ovset', v); return; }
+    if (act === 'inherit' && LOOK_SLOTS.some(function (s) { return s[0] === k; })) { wearLook(k, 'base'); return; }
     if (act === 'board') { CFG.board = v || 'fm'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
     if (act === 'place') {
       if (v === 'custom') return;
@@ -812,6 +887,16 @@
     if (HOST_EL !== el) selected = '';
     HOST_EL = el; OV_EL = ov;
     startPerf(el);
+    // Resolve ownership from this career (including shared wallets and bundle entitlements).
+    // Never scan other saves for a matching receipt. The shop stays lazy until this fold opens.
+    function ready() {
+      var X = Y.shop && Y.shop.__x;
+      if (HOST_EL !== el || !X || !X.ensure) return;
+      X.ensure();
+      if (CFG) wornChanged();
+    }
+    if (!Y.shop && Y.loadMod) Y.loadMod('fanchat', ready);
+    else if (Y.shop && Y.shop.__x && Y.shop.__x.ensure) Y.shop.__x.ensure();
     if (!el.__ifsBound) {
       el.__ifsBound = 1;
       el.addEventListener('click', onClick);
@@ -844,5 +929,5 @@
       });
   }
 
-  Y.mods.infmset = { mount: mount };
+  Y.mods.infmset = { mount: mount, wornChanged: wornChanged };
 })();
