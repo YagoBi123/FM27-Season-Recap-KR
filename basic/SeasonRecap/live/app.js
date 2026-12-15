@@ -267,6 +267,15 @@
       if (m && m[0].length && /[^\s]/.test(m[0]) && (m[0].length < t.length || n.nextSibling)) n.nodeValue = t.slice(m[0].length);
     });
   }
+  function pv6Bal(v) {   // pv6-flow-v1: put 같은 시점 페이스 under the shorter column (wide screens only)
+    var p = v && v.querySelector('.pv6p'), L = v && v.querySelector('.pv6L'), R = v && v.querySelector('.pv6R'), P = v && v.querySelector('.pv6P');
+    var o = v && v.querySelector('.pv6o');
+    if (!p || !L || !R || !P || !v.classList.contains('on') || window.innerWidth < 1440) { if (o && P && o.parentNode !== P) P.insertBefore(o, P.firstChild); if (p && P && p.parentNode !== P) P.appendChild(p); return; }   // narrow: 최종 순위 | 전망 변화 + race + 페이스 as before
+    if (o && o.parentNode !== R) R.appendChild(o);
+    var fm = document.getElementById('v6fmt'), lb = L.getBoundingClientRect().top - (fm && fm.parentNode === v ? fm.getBoundingClientRect().top : R.getBoundingClientRect().top), lh = 0, rh = R.offsetHeight;
+    [].forEach.call(L.children, function (c) { if (c !== p) lh += c.offsetHeight + 12; }); lh += Math.max(0, lb);
+    var to = lh <= rh ? L : R; if (p.parentNode !== to) to.appendChild(p);
+  }
   function balanceCols(v) {
     if (v && v._yagobiPrep && !v.querySelector('.cols, .bf-rows')) return;   // bal-live-v1: headings done in morphView, nothing here to line up → no page measure
     if (!v || !v.offsetParent || v.closest('.view:not(.on)')) return;   // sw-cv-v1
@@ -2989,10 +2998,12 @@
     // outlook-v1 (6.0.0): under 6 = top 순위표 (FM 순서, placed by mod-rooms) | 우리 팀 시즌 전망 + 목표별 필요 승점 + 만약에 계산기;
     // below 최종 순위 예측 bars | 시즌 전망 변화 + 같은 시점 페이스 + 승격 경우의 수; then 기여 승점
     if (pv6) {
-      html = prsTop + '<div class="cols pv6row pv6a"><div class="stack">' + outlookSide + targetsCard(d, me, cuts) + modPiece('plus', 'whatif', [d, 1]) + '</div></div>'
-        + '<div class="cols pv6row pv6b"><div class="stack">' + safeCard(function () { return predBars(d, sim, zoneKeys, cuts); }) + '</div><div class="stack">' + modPiece('insight', 'outlook', [d]) + modPiece('deep', 'pace', [d]) + '<div id="ypl-race"></div></div></div>'
+      // pv6-flow-v1 (jacob 12-16 '최종순위를 올리고 그 자리에 같은시점페이스를'): wide screens = two free columns, left 순위표 → 최종 순위 예측,
+      //   right 시즌 전망 → 목표 → 만약에 → 시즌 전망 변화 → race; 같은 시점 페이스 goes under whichever column ends higher (pv6Bal)
+      html = prsTop + '<div class="cols pv6row pv6a"><div class="stack pv6R">' + outlookSide + targetsCard(d, me, cuts) + modPiece('plus', 'whatif', [d, 1]) + '<div class="pv6o">' + modPiece('insight', 'outlook', [d]) + '<div id="ypl-race"></div></div></div></div>'
+        + '<div class="cols pv6row pv6b"><div class="stack pv6L">' + safeCard(function () { return predBars(d, sim, zoneKeys, cuts); }) + '</div><div class="stack pv6P"><div class="pv6p">' + modPiece('deep', 'pace', [d]) + '</div></div></div>'
         + '<div style="margin-top:14px">' + modPiece('mlb', 'season', [d]) + '</div>';
-      setView(v, html);
+      setView(v, html); [60, 700, 2000].forEach(function (t) { setTimeout(function () { pv6Bal(v); }, t); });
       try { if (Y6plus()) Y6plus().wiSync(); } catch (e) { }
       return;
     }
@@ -3881,8 +3892,12 @@
         return '<div class="award"' + (id != null || ids.hasOwnProperty(a.winner) ? ' data-pid="' + esc(a.winner) + '"' : '') + '><span class="trophy">' + esc(a.icon || '🏅') + '</span><div><b>' + esc(a.name) + '</b><span>' + esc(a.winner || '') + (a.detail ? ' · ' + esc(a.detail) : '') + '</span></div>' + (id != null ? faceHtml(id, a.winner) : '') + '</div>';
       }).join('') + '</div>' : '<p class="empty">경기가 쌓이면 팀 내 시상이 나와요.</p>') + '</div></div>';
     var extra = (v6On() ? safeCard(function () { return jinxCard(d, jump); }) /* club6-v1: 징크스 · 명경기 · 상황별 성적표 moved here from 신문 */ : safeCard(function () { return rivalDiaryCard(d); })) + safeCard(function () { return seasonsCard(d); }) + safeCard(function () { return crowdCard(d); });
-    if (extra) html += '<div class="cols v5cols">' + extra + '</div>';
-    html += safeCard(function () { return h2hCard(d); }) + modPiece('tale', 'chase', [d]);   // tale-v1
+    // rec-cols-v1 (jacob 12-16 '여기도' empty right side): under 6 the left column is 징크스 · 명경기 (+ 상황별 성적표), the right one
+    //   시즌 비교 → 홈 관중 → 상대 전적, so both end near the same line (balanceCols may still move a card across)
+    var jxH = v6On() ? safeCard(function () { return jinxCard(d, jump); }) : '', h2hH = safeCard(function () { return h2hCard(d); });
+    if (jxH) { html += '<div class="cols v5cols rc2"><div class="stack">' + jxH + '</div><div class="stack">' + safeCard(function () { return seasonsCard(d); }) + safeCard(function () { return crowdCard(d); }) + h2hH + '</div></div>'; h2hH = ''; }
+    else if (extra) html += '<div class="cols v5cols">' + extra + '</div>';
+    html += h2hH + modPiece('tale', 'chase', [d]);   // tale-v1
     if (v6On() && html) html += modPiece('desk8', 'passport', [d]) + modPiece('desk9', 'away', [d]);   // desk9-v1 ⑳: 원정 부진 진단서 under the passport   // desk8-v1 ⑪: 원정 티켓 여권 (야고비 경기 기록의 원정 경기)
     v.innerHTML = html || '<div class="card"><p class="empty">경기 기록이 쌓이면 나와요.</p></div>';
     if (jump) jump.bind(v.querySelector('[data-rc-jump]'));
@@ -12474,7 +12489,7 @@
       card('공격 · 수비 지도', '점선은 리그 중간값 · 우리 팀은 테두리', labMap(d)), card('팀 기록 지도', '리그 팀 기록 두 가지를 골라 비교 · 점선은 중간값', labTeamMap(d))].filter(Boolean);
     for (var l4 = 0; l4 < lab4.length; l4 += 2) raceH += labPair(lab4[l4], lab4[l4 + 1], l4 ? 'lab-maps' : 'lab-tabs2');
     raceH += modPiece('mlb', 'season', [d, 'imp']);   // mlb-v1: 남은 일정 중요도 · 최종 승점 띠
-    var teamH = deckH + modPiece('labx', 'xg', [d]) + modPiece('labx', 'net', [d]) + '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + modPiece('mlb', 'season', [d, 'lead']) + '</div><div class="rvx-col">' + modPiece('mlb', 'drama', [d]) + '</div></div>';   // mlb-v1
+    var teamH = deckH + '<div class="rvx-grid g2 lab-grid lab-xn"><div class="rvx-col">' + modPiece('labx', 'xg', [d]) + '</div><div class="rvx-col">' + modPiece('labx', 'net', [d]) + '</div></div>' /* lab-xn-v1 (jacob 12-16 '가로 반씩 줄여서 한줄에'): xG 추세 | 골 연결망 */ + '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + modPiece('mlb', 'season', [d, 'lead']) + '</div><div class="rvx-col">' + modPiece('mlb', 'drama', [d]) + '</div></div>';   // mlb-v1
     // lab-pl-v1 (jacob 12-10 '선수 휠 옆에 퍼센타일 카드 · 선수맞대결을 그 밑으로 · 셋 사이즈 맞추고 남는곳에 추가로'): 휠 | 퍼센타일 (same man),
     // 맞대결 | 최근 12경기 평점 흐름 (the wheel's man, from the same per-game ratings as 최근 5경기 폼); each row's two cards the same height
     var playerH = '<div class="rvx-grid g2 lab-grid lab-pair lab-pl">' + '<div class="rvx-col">' + wheelCard + '</div><div class="rvx-col">' + (who ? modPiece('mlb', 'pct', [d, who.p, true]) : '') + '</div></div>'
