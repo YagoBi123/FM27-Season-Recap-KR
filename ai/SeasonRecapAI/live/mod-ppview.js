@@ -169,7 +169,7 @@
     .panel.short .row{height:32px}
     /* pp-tight-v1 (Fable FIX-1): when the starters do not fit under the cap, rows go compact and the TOP 3 strip folds away */
     .panel.tight .pod{display:none}.panel.tight .row{height:25px}.panel.tight .name small{display:none}
-    .panel.tight .fc{width:19px;height:19px;margin-right:5px}.panel.tight .stm{width:22px;height:22px;font-size:10.5px;margin:0 5px}.panel.tight .row .rating{height:18px;font-size:12px}
+    .panel.tight .fc{width:19px;height:19px;margin-right:5px}.panel.tight .row .stm{width:22px;height:22px;font-size:11px;margin:0 9px}.panel.tight .row .stm svg{width:22px;height:22px}.panel.tight .row .rating{height:18px;font-size:12px}
     @container (max-width:340px){
       .tabs{padding-left:4px;gap:0}.nav,.tools button{padding:0 2px}.score{gap:5px}.chip{padding:5px 4px}.sub-strip{gap:3px}
       .row,.cols{padding:0 5px}.row .kit,.cols b:first-child,.fc{margin-right:4px}
