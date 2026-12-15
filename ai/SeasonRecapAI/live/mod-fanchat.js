@@ -3101,6 +3101,7 @@
     if (keep.some(function (k) { return /^ysk-q15-(?!base$)/.test(k); }) && !document.getElementById('q15Css')) { try { var lq = document.createElement('link'); lq.id = 'q15Css'; lq.rel = 'stylesheet'; lq.href = '/v6-q15.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(lq); } catch (e) { } }   // q15-v2: lazy, only while a 15분 패널 look is worn
     if (!IS_OV) {
       try {
+        ovp = ovp.filter(function (w) { var p = w.split('-'); return !ysItem(p[0], p[1]) || shOwn(p[0], p[1]); });   // Fable c22: a refunded set/piece never stays worn
         var ovs = ovp.join(' '), prevOv = localStorage.getItem('yagobi.ovparts');
         if (prevOv !== ovs && (ovs || prevOv != null || YS_PARTS.some(function (cat) { return eq[cat] === 'base'; }))) {
           localStorage.setItem('yagobi.ovparts', ovs); ovChanged = true;
@@ -3125,6 +3126,7 @@
       try {
         var ov0 = shEq('ovset');
         if (!ov0 || ov0 === 'base') ov0 = eq.ovset === 'base' ? 'muk' : '';
+        if (ysItem('ovset', ov0) && !shOwn('ovset', ov0)) ov0 = 'muk';   // Fable c22: refunded set → back to 먹빛
         if ((localStorage.getItem('yagobi.ovset') || '') !== ov0) {
           localStorage.setItem('yagobi.ovset', ov0); ovChanged = true;
         }
