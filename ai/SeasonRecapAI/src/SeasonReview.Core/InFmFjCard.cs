@@ -51,7 +51,7 @@ namespace SeasonReview
     {
         // Ratings are independent of xG availability. A short sample uses today's measured chips.
         [JsonIgnore] public bool HasRatings => Ratings?.Length is >= 3 and <= 5;
-        [JsonIgnore] public bool HasFacts => Shots.HasValue || OnTarget.HasValue || Xg.HasValue || Touches.HasValue;
+        [JsonIgnore] public bool HasFacts => Shots.HasValue || OnTarget.HasValue || Xg.HasValue || Touches.HasValue || Passes > 0 || KeyPasses.HasValue;
         [JsonIgnore] public bool HasHistory => Season?.Length >= 3 || Games?.Count >= 3 || HasRatings;
 
         [JsonPropertyName("partial")] public bool Partial { get; init; }
@@ -66,6 +66,11 @@ namespace SeasonReview
         [JsonPropertyName("shots")] public int? Shots { get; init; }
         [JsonPropertyName("onTarget")] public int? OnTarget { get; init; }
         [JsonPropertyName("touches")] public int? Touches { get; init; }
+        // today-plus-v1 / five-equal-v1 (jacob 12-15 22:32–22:52): pass accuracy, key passes, today's rating
+        [JsonPropertyName("passes")] public int? Passes { get; init; }
+        [JsonPropertyName("passesOk")] public int? PassesOk { get; init; }
+        [JsonPropertyName("keyPasses")] public int? KeyPasses { get; init; }
+        [JsonPropertyName("rate")] public double? Rate { get; init; }
         [JsonPropertyName("goals")] public int? Goals { get; init; }
         [JsonPropertyName("xg")] public double? Xg { get; init; }
     }
