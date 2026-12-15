@@ -18560,7 +18560,7 @@
       if (!op) return false;
       var fx = [].concat((d && d.next) || [], (d && d.recent) || []).filter(function (f) { var o = nm(f && f.opp); return o && (o === op || o.indexOf(op) >= 0 || op.indexOf(o) >= 0); });
       var f0 = fx.filter(function (f) { return day && String(f.date || '').slice(0, 10) === day; })[0] || (fx[0] && fx[0] === ((d && d.next) || [])[0] ? fx[0] : null);   // no date match → only the very next fixture, never a later meeting
-      return !!f0 && f0.league !== false && !/컵|cup|trophy|트로피|플레이\s*오프|play[\s-]?off|친선|friendl/i.test(String(f0.comp || ''));
+      return !!f0 && f0.league !== false && !/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이\s*오프|play[\s-]?off|shield|실드|친선|friendl/i.test(String(f0.comp || ''));
     }
     var div = String(((d && d.liveMatch) || {}).division || (d && d.division) || '').trim(), n = function (x) { return x.replace(/\s+/g, '').toLowerCase(); };
     if (div && n(c) === n(div)) return true; // exact name, including leagues named Conference
