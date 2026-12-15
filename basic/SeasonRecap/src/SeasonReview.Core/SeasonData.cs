@@ -55,6 +55,8 @@ namespace SeasonReview
         public string Name;
         public uint? PersonId;
         public int Age, Appearances, Goals, Assists, Minutes;
+        // rcu-3: FM can report a true zero. Keep missing stats distinct without changing the old numeric fields.
+        public bool MinutesReported, AppearancesReported;
         public int? Starts;
         public double AverageRating;
 
@@ -1318,17 +1320,21 @@ namespace SeasonReview
             {
                 var name = Text(p.Get("Name"));
                 if (name == null) continue;
+                var minutes = Int(p.Get("Minutes.PropertyValue"));
+                var appearances = Int(p.Get("ClubAppearancesThisSeason"));
                 data.Players.Add(new PlayerSeason
                 {
                     Name = name,
                     PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                     Age = Int(p.Get("Age")) ?? 0,
-                    Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0,
+                    Appearances = appearances ?? 0,
+                    AppearancesReported = appearances.HasValue,
                     Starts = FmStarts(p),
                     Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
                     Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
                     AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
-                    Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
+                    Minutes = minutes ?? 0,
+                    MinutesReported = minutes.HasValue,
                     ContractEnd = Date(p.Get("FullContract.EndDate")),
                     ClubJoined = Date(p.Get("ClubJoinDate")),
                     LoanIn = string.IsNullOrWhiteSpace(p.Get("IsLoanIn")) ? (bool?)null : Bool(p.Get("IsLoanIn")) || p.Get("IsLoanIn").Trim() == "1",

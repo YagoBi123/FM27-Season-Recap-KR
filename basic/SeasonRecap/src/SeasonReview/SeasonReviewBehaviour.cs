@@ -574,6 +574,7 @@ namespace SeasonReview
         internal void ResetPanelMonth()
         {
             _monthReads?.Leave();
+            _midSeasonDue = false;
             _monthNotice = null;
             _deliveredMonth = null;
         }
@@ -652,9 +653,10 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings != null && BusyInGame(bindings)) return null;
+                if (_midSeasonDue) return null;
                 _monthNotice = null;
                 if (bindings == null || Plugin.MonthPopup?.Value != true || pending.Ticket != Months.Ticket ||
-                    _completedPanel != null || _midSeasonDue || _midSeasonDate == pending.Date) return null;
+                    _completedPanel != null) return null;
                 var name = SeasonEnd.CareerName(SeasonDataBuilder.Text(GameReader.Peek(bindings, "GameName")));
                 var start = SeasonDataBuilder.Text(GameReader.Peek(bindings, "GameStartDate"));
                 if (name != null && start != null && MonthReadPlan.SaveOf(name, start) != Months.Save) return null;
@@ -889,6 +891,7 @@ namespace SeasonReview
         {
             try
             {
+                if (Plugin.RecapOnly && _midSeasonDue && _midSeasonKey != key + "|midseason") _midSeasonDue = false;
                 if (!Plugin.PanelEnabled.Value || !Plugin.MidSeasonPopup.Value || _midSeasonDue) return;
                 if (SeasonDataBuilder.SeasonStart(season) is not DateTime start) return;
                 var middle = start.AddMonths(6);
@@ -903,10 +906,27 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning($"Mid-season check failed: {e.Message}"); }
         }
 
+        // The same fields and order as SeasonEnd.KeyOf, including the original save
+        // name when several careers share an archive.
+        internal bool SameCheckpoint(SeasonData data) =>
+            RecapCalendar.SameCheckpoint(data, _headerDay, _midSeasonKey);
+
         /// <summary>True once, when the mid-season review should open now.</summary>
         public bool TakeMidSeasonPopup()
         {
             if (!_midSeasonDue || _completedPanel != null) return false;
+            if (Plugin.RecapOnly)
+            {
+                if (LiveMatch.LiveNow) return false;
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || BusyInGame(bindings)) return false;
+                if (!Plugin.MidSeasonPopup.Value || _headerDay < _midSeasonDate ||
+                    _headerDay >= _midSeasonDate.AddDays(MidSeasonDays))
+                {
+                    _midSeasonDue = false;
+                    return false;
+                }
+            }
             // mid-day-v1 (jacob 12-06 '1월1일 중간결산은 안나오게'): never on our match day; it opens on the next day without a match
             if (_headerDay != default && LiveHub.IsMatchDay(_headerDay)) { if (!_midDayNoted) { _midDayNoted = true; Plugin.L.LogInfo("Mid-season review waits: today is a match day."); } return false; }
             _midSeasonDue = false;
@@ -1933,7 +1953,7 @@ namespace SeasonReview
             if (_mainThreadId < 0) _mainThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId;
         }
 
-        private static string Money(double pounds)
+        internal static string Money(double pounds)
         {
             string plain = "£" + pounds.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
             if (_mainThreadId < 0 || System.Threading.Thread.CurrentThread.ManagedThreadId != _mainThreadId)
