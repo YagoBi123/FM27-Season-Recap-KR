@@ -459,6 +459,7 @@
   function goal(d,sh) {
     const card=goalModel(d,sh);
     if (!card) return null;
+    try { const m=d.liveMatch&&d.liveMatch.match; if (m && card.score) { card.score.hl=m.homeLogo; card.score.al=m.awayLogo; card.score.me=d.club; } } catch (e) {}   // team-logo-v1 (jacob 12-15 '팀 이름옆에 로고')
     return {html:r7Html(card,sh),w:700,h:card.h,gx:!!card.graphs,hot:[491,2,208,32]};
   }
 
@@ -476,6 +477,7 @@
 .f7head{height:36px;border-top:2px solid var(--g);border-bottom:var(--b);background:#0a0e15;padding-right:12px;font-weight:800}
 .f7head>div:first-child{background:#192130;border-left:4px solid var(--tc);border-right:var(--b);padding:0 11px;height:100%;max-width:175px;color:var(--w);font-size:12px}
 .f7head .f7score{margin:auto;gap:10px;font-size:14px}
+.f7score .f7lg{display:inline-flex;width:22px;height:22px;flex:none}.f7score .f7lg img{width:22px;height:22px;object-fit:contain}.f7score .f7lg .none{display:none}
 .f7score b{flex:none;background:#192130;border:var(--b);border-radius:4px;padding:1px 10px;font-size:16px;color:#fff}
 .f7 .f7form{gap:4px;flex:none}
 .f7form i{border-radius:50%;width:8px;height:8px;background:#273246;border:1px solid #3d4d69}
@@ -544,9 +546,10 @@
       return `<div class="${assist?'f7a':'f7g'}">${title(assist?'리그 도움 레이스':'리그 득점왕 레이스',note)}${rows.map(t=>`<div class="f7row${t.me?' gold':''}">${span(t.rk)}<span>${esc(ln(t.n))} <small>${esc(abbr(t.team))}</small></span><i><u style="width:${100*t.v/max}%"></u></i><b>${esc(t.v)}</b></div>`).join('')}</div>`;
     }
     const boards=r && race(r.g,false)+race(r.a,true);
+    const logo=(id,nm)=>(H().mcLogo && (id!=null || (nm && nm===s.me))) ? '<i class="f7lg">'+H().mcLogo(id,nm)+'</i>' : '';
     const line=(text,on)=>`<span style="${on?'color:white;font-weight:900':''}">${esc(text)}</span>`;
     const head=`<div class="f7head"><div>${span(s.comp)}${s.min?'<label>'+esc(s.min)+'′</label>':''}</div>
-      <div class="f7score">${line(s.home,home)}<b><span class="${home?'gold':''}">${esc(s.hs)}</span> <span style="color:#7e8ca3">–</span> <span class="${home?'':'gold'}">${esc(s.as)}</span></b>${line(s.away,!home)}</div>
+      <div class="f7score">${line(s.home,home)}${logo(s.hl,s.home)}<b><span class="${home?'gold':''}">${esc(s.hs)}</span> <span style="color:#7e8ca3">–</span> <span class="${home?'':'gold'}">${esc(s.as)}</span></b>${logo(s.al,s.away)}${line(s.away,!home)}</div>
       <div class="f7form">${form.length?'최근 '+form.length+'G':''}${form.map(n=>`<i class="${n?'hit':''}"></i>`).join('')}</div></div>`;
     const pic=portrait(sh,'f7face')+(H().mcLogo?'<b>'+H().mcLogo(sh.logo,sh.team)+'</b>':'');
     const name=`<div class="f7name">${w.first?span(w.first):''}<strong>${w.pick?'★ ':''}${esc(w.last)}</strong><div class="f7tags">${(card.tags||[]).map(t=>`<label class="${t.b?'blue':''}">${esc(t.t)}</label>`).join('')}</div></div>`;
