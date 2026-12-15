@@ -96,7 +96,7 @@ namespace SeasonReview
 
         private void StopNativeGoal()
         {
-            if (!_ngRunning && !_ngShown && !_ngBand) return;
+            if (!_ngRunning && !_ngShown) return;
             try { DropNativeResult(); } catch (Exception) { }
             _ngRunning = false; _ngUi = null; _ngWindow.Clear();
             _ngSerial = _ngRefused = _ngAttempts = 0; _ngNext = _ngFindAt = 0;
@@ -114,7 +114,6 @@ namespace SeasonReview
             _ngFirst.Close(); _ngSecond.Close(); _ngReading = false;
             _ngName = _ngHelper = _ngMinute = null;
             HideNativePeek();
-            RestoreNativeBand();
         }
 
         private void TickNativeGoal()
@@ -158,9 +157,9 @@ namespace SeasonReview
             if (_ngShown && (_scorerShowing || (!_scorerPendingGoal && _scorerBind == null) || !_scorerOn ||
                 _scorerBroken || _scorerObject == null || _scorerHolder == null)) HideNativePeek();
             // Rollback/transition: clear the provisional surface even before the next 100 ms sample.
-            if ((_ngShown || _ngBand) && (Whole(m.hs) != (_ngHome ? _ngWindow.Our : _ngWindow.Their) ||
+            if ((_ngShown) && (Whole(m.hs) != (_ngHome ? _ngWindow.Our : _ngWindow.Their) ||
                 Whole(m.@as) != (_ngHome ? _ngWindow.Their : _ngWindow.Our)))
-            { HideNativePeek(); RestoreNativeBand(); }
+            { HideNativePeek(); }
             long ms = System.Environment.TickCount64;
             if (ms < _ngNext) return;
             _ngNext = ms + 100;
@@ -196,7 +195,7 @@ namespace SeasonReview
             }
             if (!slot || _ngSerial == 0 || _ngRefused == _ngSerial || h != Whole(m.hs) || a != Whole(m.@as))
             {
-                if (_ngFirst.Id != 0 || _ngShown || _ngBand || _ngReading) DropNativeResult();
+                if (_ngFirst.Id != 0 || _ngShown || _ngReading) DropNativeResult();
                 _ngReading = false;
                 return;
             }
@@ -233,7 +232,7 @@ namespace SeasonReview
             if (_ngHelper == name) _ngHelper = null;
             if (_ngHelper != null && official is { } latest && latest.Count == ours &&
                 (string.IsNullOrWhiteSpace(latest.Assist) || !SameScorer(latest.Assist, _ngHelper))) _ngHelper = null;
-            bool band = PublishNativeBand(h, a);
+            bool band = _igMode == IgMode.Band && _igHasIncident && _igRawName == name;
             bool peek = false;
             if (!_ngLogged && _ngName != null)
             {
@@ -273,9 +272,8 @@ namespace SeasonReview
         }
 
         // Temporary labels only. The normal incident, FJ feed and timer keep their existing priority.
-        private bool _ngShown, _ngBand;
-        private string _ngOldWho, _ngOldMeta, _ngBandText;
-        private Label _ngOldLabel, _ngLine1, _ngLine2, _ngLine3;
+        private bool _ngShown;
+        private Label _ngLine1, _ngLine2, _ngLine3;
         private VisualElement _ngPeek;
         private Image _ngPortrait;
 
@@ -284,39 +282,15 @@ namespace SeasonReview
         {
             if (!NativeGoalEnabled || _ngName == null || _ngRefused == _ngSerial) return null;
             int h = _igSpoilH, a = _igSpoilA;
-            if (h != hs || a != @as || (_ngHome ? h : a) != ours) return null;
+            var m = LiveMatch.MatchNow;
+            if (m == null || m.date != _ngDate || m.home != _ngA || m.away != _ngB || m.mineHome != _ngHome ||
+                h != hs || a != @as || (_ngHome ? h : a) != ours || _ngWindow.Our != ours ||
+                _ngWindow.Their != (_ngHome ? a : h)) return null;
             return _ngName;
         }
 
-        private bool PublishNativeBand(int h, int a)
-        {
-            if (!_igOn || _igBroken || _igMode != IgMode.Band || _igBind != GoalBind.None ||
-                _igHasIncident || _igBandWho == null || _igBandMeta == null || _igHomeScored != _ngHome ||
-                h != _igHs || a != _igAs || _igBindDate != _ngDate || _igHomeRaw != _ngA || _igAwayRaw != _ngB)
-            { RestoreNativeBand(); return false; }
-            if (!_ngBand)
-            {
-                _ngOldWho = _igBandWhoCache; _ngOldMeta = _igBandMetaCache; _ngOldLabel = _igBandWho;
-            }
-            _ngBand = true; _ngBandText = ShortPerson(_ngName);
-            SetGoalText(_igBandWho, ref _igBandWhoCache, _ngBandText);
-            SetGoalText(_igBandMeta, ref _igBandMetaCache, _ngHelper == null ? "" : "· 도움 " + ShortPerson(_ngHelper));
-            return true;
-        }
-
-        private void RestoreNativeBand()
-        {
-            if (!_ngBand) return;
-            _ngBand = false;
-            if (!_igHasIncident && _igMode == IgMode.Band && _igBind == GoalBind.None &&
-                _igBandWho != null && ReferenceEquals(_ngOldLabel, _igBandWho) && _igBandWhoCache == _ngBandText)
-            {
-                SetGoalText(_igBandWho, ref _igBandWhoCache, _ngOldWho ?? "");
-                SetGoalText(_igBandMeta, ref _igBandMetaCache, _ngOldMeta ?? "");
-            }
-            _ngOldLabel = null;
-        }
-
+        // Only ResolveGoalVerdict may publish the popup. No saved label can
+        // overwrite the next official correction when the FM popup closes.
         private void HideNativePeek()
         {
             if (!_ngShown) return;

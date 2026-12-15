@@ -91,8 +91,15 @@ namespace SeasonReview
             catch (InvalidOperationException) { return 0; } // invalid escaped UTF-16
         }
 
+        internal static volatile int SpoilSeconds = -1;
+        internal static long LatestSequence => Interlocked.Read(ref _seq);
         internal static void Receive(string body)
         {
+            if (body != null && body.Length <= MaxBodyBytes)
+            {
+                int delay = InFmReleaseGate.ReadDelay(body);
+                if (delay >= 0) SpoilSeconds = delay;
+            }
             InFmCoinStore.Consume(body);
             if (InFmFjStore.Consume(body)) return;
             lock (CaptionGate)
@@ -115,9 +122,10 @@ namespace SeasonReview
                 _capEnabled = on && wordsJson?.Contains("\"cap\"", StringComparison.Ordinal) == true;
                 if (!_capEnabled) { _pendingUntil = 0; Interlocked.Exchange(ref _lastCapUrgentUntil, 0); }
             }
+            if (!on) SpoilSeconds = -1;
             On = on;
             _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson +
-                ",\"compare\":" + (InFmCfg.Compare ? "true" : "false") + "}";
+                ",\"compare\":" + (InFmCfg.Compare ? "true" : "false") + InFmCfg.PanelStatusField + "}";
         }
 
         internal static DateTime LastPushUtc
@@ -149,6 +157,16 @@ namespace SeasonReview
         private static string _setId, _boardSkin, _clientFlagsJson = "{}";
         private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
         internal static string ConfigFolder;
+        // Read-only view state. Never merged into the saved cfg or the lab switch text.
+        internal static volatile string PanelStatus = "";
+        internal static string PanelStatusField
+        {
+            get
+            {
+                string message = PanelStatus;
+                return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
+            }
+        }
         private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "month", "flow", "subq", "strip" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
@@ -237,7 +255,7 @@ namespace SeasonReview
             try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
             sb.Append(",\"txt\":\"");
             foreach (char c in txt) { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c >= ' ') sb.Append(c); else sb.Append(' '); }
-            return sb.Append("\"}").ToString();
+            return sb.Append('"').Append(PanelStatusField).Append('}').ToString();
         }
 
         private static readonly object SaveGate = new();

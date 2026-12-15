@@ -72,17 +72,17 @@ namespace SeasonReview
                     if (_luObject != null) HideInFmLineup("no live match");
                     return;
                 }
-                if (_luHome != m.home || _luAway != m.away || (!string.IsNullOrEmpty(_luDate) &&
+                if (_luMatchKey != OverlayMatchKey || _luHome != m.home || _luAway != m.away || (!string.IsNullOrEmpty(_luDate) &&
                     !string.IsNullOrEmpty(m.date) && m.date != _luDate))
                 {
                     if (_luObject != null) HideInFmLineup("match change");
                     _luHome = m.home; _luAway = m.away; _luDate = m.date;
-                    _luMatchKey = m.home + "|" + m.away + "|" + m.date;
+                    _luMatchKey = OverlayMatchKey;
                     _luDone = false; _luShownAt = _luNextLook = default;
                 }
                 else if (string.IsNullOrEmpty(_luDate) && !string.IsNullOrEmpty(m.date))
                 {
-                    _luDate = m.date; _luMatchKey = m.home + "|" + m.away + "|" + m.date;
+                    _luDate = m.date;
                 }
 
                 if (_luDone && _luObject == null) return;

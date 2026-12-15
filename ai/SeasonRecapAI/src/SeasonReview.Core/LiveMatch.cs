@@ -192,19 +192,19 @@ namespace SeasonReview
                         foreach (var nk in new[] { "Player.Person.Name" })
                         {
                             var n = SeasonDataBuilder.Text(q.Get(nk));
-                            if (n != null && !by.ContainsKey(n)) by[n] = q;
+                            if (n != null && !by.TryAdd(n, q)) by[n] = null;
                         }
                 int hit = 0;
                 foreach (var m in men)
                 {
-                    if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
-                    var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
+                    if (m.name == null || !by.TryGetValue(m.name, out var q) || q == null) continue;
+                    var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; m.ConditionSeen = DateTime.UtcNow; hit++; }
                     m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf;
                     var b1 = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")); var b2 = b1 == null ? SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) : null;
                     var b3 = b1 == null && b2 == null ? SeasonDataBuilder.Text(q.Get("Player.Person.BodyLanguage.InteractionBodyLanguageString")) : null;
                     if (b1 != null) BodyHit[0]++; else if (b2 != null) BodyHit[1]++; else if (b3 != null) BodyHit[2]++;
                     m.body = b1 ?? b2 ?? b3 ?? m.body;   // body-probe-v1 (+ Fable r2: count which path answers, 'body hit a/b/c' on the read log)
-                    lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, DateTime.UtcNow);   // read-diet-v1
+                    lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, c.HasValue ? m.ConditionSeen : DateTime.UtcNow);   // read-diet-v1
                 }
                 return hit;
             }
@@ -329,6 +329,7 @@ namespace SeasonReview
         private static int TickPlayers(GameRecord r, Detail d)
         {
             int n = 0;
+            var readAt = DateTime.UtcNow;
             try
             {
                 foreach (var (key, men) in new[] { (SeasonSpec.TickHome, d.hMen), (SeasonSpec.TickAway, d.aMen) })
@@ -352,26 +353,35 @@ namespace SeasonReview
                         var rt = Num(p.Get("TotalRating"));
                         if (rt is double v && v > 0 && v <= 10)
                         {
-                            if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.RatingSeen = DateTime.UtcNow;
+                            man.RatingSeen = readAt;
+                            if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.RatingSeen = readAt;
                             var rr = Math.Round(v, 1);
                             if (man.rating != rr) { man.rating = rr; n++; }
                         }
+                        else if (man.rating.HasValue) { man.rating = null; n++; }
                     }
                 }
                 var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
                 if (lc != null)
                 {
                     var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
-                    foreach (var q in lc.Items(SeasonSpec.MatchLiveAll)) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.ContainsKey(nm)) by[nm] = q; }
+                    foreach (var q in lc.Items(SeasonSpec.MatchLiveAll)) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.TryAdd(nm, q)) by[nm] = null; }
                     foreach (var men in new[] { d.hMen, d.aMen })
                         if (men != null)
                             foreach (var m in men)
                             {
-                                if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
-                                var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c == null) continue;
-                                if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.ConditionSeen = DateTime.UtcNow;
+                                if (m.name == null || by.Count == 0) continue;
+                                // No condition query on most ticks. A sampled list with a missing
+                                // or ambiguous row, however, must not keep an old low warning.
+                                by.TryGetValue(m.name, out var q);
+                                var c = q == null ? null : CondOf(q, "Player.Condition", "Player.Condition");
+                                if (c.HasValue)
+                                {
+                                    m.ConditionSeen = readAt;
+                                    if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.ConditionSeen = readAt;
+                                }
                                 if (m.cond != c) { m.cond = c; n++; }
-                                lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, DateTime.UtcNow); }
+                                lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, readAt); }
                             }
                 }
             }
@@ -384,6 +394,27 @@ namespace SeasonReview
         public static void TickPNotSent() { _tickPAsked = DateTime.MinValue; if (TickCondNow) _tickCAsked = DateTime.MinValue; }
         public static string SubAskNote;   // Fable r2 P1: shown once on the next full read's note line
 
+        // Full reads replace the Man objects. Carry timestamps, never substitute a previous
+        // number for a missing one. Ignore ambiguous rows and different shirt numbers.
+        internal static void KeepPlayerTimes(List<Man> incoming, List<Man> previous)
+        {
+            if (incoming == null || previous == null) return;
+            foreach (var man in incoming)
+            {
+                if (man?.name == null || (man.ConditionSeen != default && man.RatingSeen != default)) continue;
+                Man old = null;
+                foreach (var candidate in previous)
+                {
+                    if (candidate?.name != man.name || candidate.no != man.no) continue;
+                    if (old != null) { old = null; break; }
+                    old = candidate;
+                }
+                if (old == null) continue;
+                if (man.ConditionSeen == default) man.ConditionSeen = old.ConditionSeen;
+                if (man.RatingSeen == default) man.RatingSeen = old.RatingSeen;
+            }
+        }
+
         private static int CondKept(List<Man> men)
         {
             if (men == null) return 0;
@@ -392,7 +423,7 @@ namespace SeasonReview
                 foreach (var m in men)
                 {
                     if (m.name == null || !CondCache.TryGetValue(m.name, out var v) || (now - v.at).TotalSeconds > 90) continue;
-                    if (v.cond != null) { m.cond = v.cond; n++; }
+                    if (v.cond != null) { m.cond = v.cond; m.ConditionSeen = v.at; n++; }
                     m.perf = v.perf ?? m.perf; m.body = v.body ?? m.body;
                 }
             return n;
@@ -432,6 +463,8 @@ namespace SeasonReview
             public int? aerialOk, aerial; // preserve real 0/3, distinct from missing extras
             /// <summary>Condition in percent as the game shows it (null when it gave none).</summary>
             public int? cond;
+            // Per player. Internal fields never change the live JSON contract.
+            internal DateTime ConditionSeen, RatingSeen;
             public bool yellow, red;
             /// <summary>v5.14.2: the minute he came on or went off (null when the game gave none).</summary>
             public int? on, off;
@@ -486,7 +519,12 @@ namespace SeasonReview
 
         private static Dictionary<string, double> MergeStats(Dictionary<string, double> old, Dictionary<string, double> now)
         {
-            if (old == null || old.Count <= now.Count) return now;
+            if (old == null) return now;
+            // A sparse tick may supply only a previously missing field (including 0.00).
+            // Preserve other known keys even when the two dictionaries have the same size.
+            bool complete = old.Count <= now.Count;
+            if (complete) foreach (var key in old.Keys) if (!now.ContainsKey(key)) { complete = false; break; }
+            if (complete) return now;
             var d = new Dictionary<string, double>(old, StringComparer.Ordinal);
             foreach (var kv in now) d[kv.Key] = kv.Value;
             return d;
@@ -498,7 +536,7 @@ namespace SeasonReview
             new[] { "ExpectedGoals", "ExpectedGoals" }, new[] { "Corners", "Corners" }, new[] { "Fouls", "FoulsMade" },
         };
 
-        /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 1 and 100.</summary>
+        /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 0 and 100.</summary>
         internal static int? CondOf(GameRecord p) => CondOf(p, "Player.ConditionString", "Player.Condition");
 
         private static int? CondOf(GameRecord p, string text, string number)
@@ -507,7 +545,7 @@ namespace SeasonReview
             if (n == null) return null;
             double v = n.Value;
             if (v > 100 && v <= 10000) v /= 100;
-            return v >= 1 && v <= 100 ? (int?)Math.Round(v) : null;
+            return v >= 0 && v <= 100 ? (int?)Math.Round(v) : null;
         }
 
         private static Dictionary<string, double> ExtrasOf(GameRecord p)
@@ -546,7 +584,7 @@ namespace SeasonReview
                     m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
                     m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel")) ?? m.bodyLv;
                     m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType")) ?? m.bodyCh;
-                    var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
+                    var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) { m.cond = lc; m.ConditionSeen = DateTime.UtcNow; }   // cond-live-v1: the live match condition wins over the squad value
                     m.mor = SeasonDataBuilder.Text(q.Get("Morale")) ?? m.mor; m.perf = SeasonDataBuilder.Text(q.Get("Performance")) ?? m.perf;
                 }
             }
@@ -557,12 +595,13 @@ namespace SeasonReview
         private static List<Man> MenOf(List<GameRecord> rows)
         {
             var list = new List<Man>();
+            var readAt = DateTime.UtcNow;
             foreach (var p in rows)
             {
                 string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name")));
                 if (name == null) continue;
                 var rating = Num(p.Get("TotalRating"));
-                list.Add(new Man
+                var man = new Man
                 {
                     name = name, no = Whole(p.Get("SquadNumber")),
                     rating = rating is double r && r > 0 && r <= 10 ? Math.Round(r, 1) : null,
@@ -578,7 +617,10 @@ namespace SeasonReview
                     body = SeasonDataBuilder.Text(p.Get("MatchPlayer.BodyLanguage.InteractionBodyLanguageString")), perf = SeasonDataBuilder.Text(p.Get("MatchPlayer.Performance")), mor = SeasonDataBuilder.Text(p.Get("MatchPlayer.Morale")),
                     on = Minute(p, "Player.CameOnMinute", "CameOnMinute"), off = Minute(p, "Player.CameOffMinute", "CameOffMinute"),
                     gone = p.Get(GoneKey) == "True" ? true : null,
-                });
+                };
+                if (man.cond.HasValue) man.ConditionSeen = readAt;
+                if (man.rating.HasValue) man.RatingSeen = readAt;
+                list.Add(man);
             }
             return list.Count > 0 ? list : null;
         }
@@ -893,7 +935,11 @@ namespace SeasonReview
                 if (m.home != best.home || m.away != best.away) continue; // only the same match may fill gaps
                 if (best.hMen == null && m.hMen != null) { best.hMen = m.hMen; best.aMen = m.aMen ?? best.aMen; }
                 if (best.hBench == null && m.hBench != null) { best.hBench = m.hBench; best.aBench = m.aBench ?? best.aBench; }
-                if (best.hStats == null && m.hStats != null) { best.hStats = m.hStats; best.aStats = m.aStats ?? best.aStats; }
+                if (best.date == m.date)
+                {
+                    best.hStats ??= m.hStats;
+                    best.aStats ??= m.aStats;
+                }
                 best.hs = best.hs ?? m.hs; best.@as = best.@as ?? m.@as;
             }
             Note = notes;
@@ -911,6 +957,12 @@ namespace SeasonReview
                     if (first != null) Note += " first: " + string.Join(", ", first.Values.Select(kv => kv.Key + "=" + kv.Value));
                 }
                 // cond-live-v4: the live condition from the match's own player lists (by name) wins over the stats rows' frozen value
+                var prev = _last?.match;
+                if (m != null && (prev == null || prev.done || prev.date != m.date || prev.home != m.home ||
+                    prev.away != m.away || prev.mineHome != m.mineHome))
+                {
+                    lock (CondCache) CondCache.Clear();
+                }
                 var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
                 if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
                 if (SubAskNote != null) { Note += " || " + SubAskNote; SubAskNote = null; }
@@ -950,19 +1002,25 @@ namespace SeasonReview
             bool keepLast = result.match == null && _last?.match != null && !_last.match.live && !_last.match.done && (DateTime.UtcNow - _liveEndAt).TotalSeconds < 15;
             if (!keepLast && result.match is { } incoming) {
                 var previous = _last?.match;
-                if (previous != null && incoming.date == previous.date && incoming.home == previous.home && incoming.away == previous.away) {
+                if (previous != null && incoming.date == previous.date && incoming.home == previous.home && incoming.away == previous.away
+                    && incoming.mineHome == previous.mineHome && !previous.done) {
+                    KeepPlayerTimes(incoming.hMen, previous.hMen);
+                    KeepPlayerTimes(incoming.aMen, previous.aMen);
                     if (incoming.ConditionSeen == default) incoming.ConditionSeen = previous.ConditionSeen;
                     incoming.RatingSeen = previous.RatingSeen; incoming.TickSeen = previous.TickSeen;
                 }
                 var men = incoming.mineHome ? incoming.hMen : incoming.aMen;
                 if (men != null) foreach (var man in men) if (man?.rating > 0) { incoming.RatingSeen = DateTime.UtcNow; break; }
             }
+            if (!keepLast && result.match != null) FullReadVersion++;
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             result.infm = InFmPushStore.On ? true : null;
             return JsonSerializer.Serialize(result, Options);
         }
 
+        // Main-thread sequence for consumers distinguishing full reads from tick merges.
+        internal static long FullReadVersion { get; private set; }
         private static Result _last;
         private static DateTime _liveEndAt = DateTime.MinValue;
         private static string _heldMatch;
@@ -1305,6 +1363,11 @@ namespace SeasonReview
         {
             public string Label;
             public double Home, Away;
+            public bool HasHome, HasAway;
+            public readonly bool Both => HasHome && HasAway;
+            public readonly bool Any => HasHome || HasAway;
+            public readonly bool HomeLead => Both && Home > Away + 0.005;
+            public readonly bool AwayLead => Both && Away > Home + 0.005;
             public byte Decimals;
             public bool Percent;
         }
@@ -1321,7 +1384,7 @@ namespace SeasonReview
         private static readonly (string Key, string AltKey, string Label, byte Decimals, bool Percent)[] InfoStatCatalog =
         {
             ("TotalPossession", "Possession", "점유율", 0, true),
-            ("ExpectedGoals", null, "xG", 1, false),
+            ("ExpectedGoals", null, "xG", 2, false),
             ("TotalShots", "Shots", "슈팅", 0, false),
             ("ShotsOnTarget", null, "유효 슈팅", 0, false),
             ("ChancesCreated", null, "기회 창출", 0, false),
@@ -1349,20 +1412,32 @@ namespace SeasonReview
             {
                 if (allow != null && allow.IndexOf(InfoStatShortIds[i], StringComparison.OrdinalIgnoreCase) < 0) continue;
                 var def = InfoStatCatalog[i];
-                bool hasH = TryGetStatValue(m.hStats, def.Key, def.AltKey, out double hv);
-                bool hasA = TryGetStatValue(m.aStats, def.Key, def.AltKey, out double av);
-                if (!hasH && !hasA) continue;
-                dst[n++] = new StatSnap { Label = def.Label, Home = hasH ? hv : 0, Away = hasA ? av : 0, Decimals = def.Decimals, Percent = def.Percent };
+                var stat = ReadStat(m.hStats, m.aStats, def.Key, def.AltKey, def.Decimals, def.Percent);
+                if (!stat.Any) continue;
+                stat.Label = def.Label;
+                dst[n++] = stat;
             }
             return n;
+        }
+
+        // A zero in a double slot is meaningful only if its side answered. Rebuild both flags
+        // on every copy, even if this array slot held a complete pair on the previous sample.
+        internal static StatSnap ReadStat(Dictionary<string, double> home, Dictionary<string, double> away,
+            string key, string alt = null, byte decimals = 0, bool percent = false)
+        {
+            var s = new StatSnap { Decimals = decimals, Percent = percent };
+            s.HasHome = TryGetStatValue(home, key, alt, out s.Home);
+            s.HasAway = TryGetStatValue(away, key, alt, out s.Away);
+            return s;
         }
 
         private static bool TryGetStatValue(Dictionary<string, double> map, string k1, string k2, out double val)
         {
             val = 0;
             if (map == null) return false;
-            if (map.TryGetValue(k1, out val) && double.IsFinite(val)) return true;
-            if (k2 != null && map.TryGetValue(k2, out val) && double.IsFinite(val)) return true;
+            if (map.TryGetValue(k1, out val) && double.IsFinite(val) && val >= 0) return true;
+            if (k2 != null && map.TryGetValue(k2, out val) && double.IsFinite(val) && val >= 0) return true;
+            val = 0;
             return false;
         }
 
@@ -1488,6 +1563,25 @@ namespace SeasonReview
         {
             public string Name;
             public int No, Goals, Assists, Shots, OnTarget, Cond, On, Off;
+            public bool HasGoals, HasAssists, HasCond, HasRating;
+            public DateTime ConditionSeen, RatingSeen;
+            public readonly bool LowCondition => HasCond && Cond < 55 && !SubbedOff;
+
+            // Reused row keys and the existing scorer delta use negative sentinels.
+            // The presence bits also keep default(PlayerSnap) from becoming a real zero.
+            internal void CopyNumbers(Man p)
+            {
+                HasGoals = p.goals is >= 0;
+                HasAssists = p.assists is >= 0;
+                HasCond = p.cond is >= 0 and <= 100;
+                HasRating = p.rating is > 0 and <= 10; // FM uses unrated zero for unused substitutes.
+                Goals = HasGoals ? p.goals.Value : -1;
+                Assists = HasAssists ? p.assists.Value : -1;
+                Cond = HasCond ? p.cond.Value : -1;
+                Rating = HasRating ? (float)p.rating.Value : -1f;
+                ConditionSeen = p.ConditionSeen;
+                RatingSeen = p.RatingSeen;
+            }
             /// <summary>pp-web-pos-v1: FM's match position bit mask (x.Position, same as the web board) and the MatchTime minute (0 = none).</summary>
             public int PosMask, Mt;
             public float Rating, Xg;
@@ -1536,20 +1630,16 @@ namespace SeasonReview
                 bool off = p.off != null || p.gone == true;
                 int mtm = p.x != null && p.x.TryGetValue("MatchTime", out var pm) ? (int)pm : 0;
                 bool hurt = i < 11 && !off && !p.yellow && !p.red && mtm > 0 && !Came(mtm);
-                dst[n++] = new PlayerSnap
+                var snap = new PlayerSnap
                 {
                     Name = LiveHub.FullName(p.name),   // name-full-v3 (PC 00100b28: pp/subq still "Dael F..."; FullName was only used for sub pairing)
                     No = p.no ?? 0,
-                    Goals = p.goals ?? 0,
-                    Assists = p.assists ?? 0,
                     Shots = p.shots ?? -1,
                     OnTarget = p.onTarget ?? -1,
                     PassesOk = p.passesOk ?? -1, Passes = p.passes ?? -1,
                     AerialOk = p.aerialOk ?? -1, Aerial = p.aerial ?? -1,
-                    Cond = p.cond ?? 0,
                     On = p.on ?? 0,
                     Off = p.off ?? 0,
-                    Rating = p.rating is double r && double.IsFinite(r) ? (float)r : 0f,
                     Xg = p.xg is double x && double.IsFinite(x) ? (float)x : -1f,
                     Yellow = p.yellow,
                     Red = p.red,
@@ -1559,6 +1649,8 @@ namespace SeasonReview
                     PosMask = p.x != null && p.x.TryGetValue("Position", out var px) && px > 0 ? (int)px : 0,
                     Mt = mtm,
                 };
+                snap.CopyNumbers(p);
+                dst[n++] = snap;
             }
             return n;
         }
@@ -1620,8 +1712,8 @@ namespace SeasonReview
                 NoteFullTimeCandidate(d);
                 // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
-                if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
-                if (m.aStats != null && m.aStats.Count >= 6) d.aStats = MergeStats(d.aStats, m.aStats);
+                if (m.hStats != null) d.hStats = MergeStats(d.hStats, m.hStats);
+                if (m.aStats != null) d.aStats = MergeStats(d.aStats, m.aStats);
                 TickPlayers(r, d);   // pp-fast-v1
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null;
                 return JsonSerializer.Serialize(last, Options);

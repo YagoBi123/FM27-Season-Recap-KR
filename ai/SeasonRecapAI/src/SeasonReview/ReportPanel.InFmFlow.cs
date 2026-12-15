@@ -20,7 +20,6 @@ namespace SeasonReview
         {
             public int Minute, Goals;
             public FlowPair Shots, Target, Xg, Corners, Poss;
-            public string HeldH, HeldA;
         }
 
         private bool _flowOn, _flowBroken, _flowPending, _flowAverage, _flowHalfFinal;
@@ -92,9 +91,10 @@ namespace SeasonReview
                 return;
             }
 
-            var safe = HoldForSpoiler(now, c);
-            bool held = safe.Hs != c.Hs || safe.As != c.As;
-            int h = Whole(safe.Hs), a = Whole(safe.As), goals = h >= 0 && a >= 0 ? h + a : -1;
+            // Do not put delayed statistics into the ring. A cancelled score must
+            // not become the next 15-minute comparison's starting point.
+            if (InFmStatsHeld) return;
+            int h = Whole(c.Hs), a = Whole(c.As), goals = h >= 0 && a >= 0 ? h + a : -1;
             // 45+ added time belongs to the first half. Prefer the HT totals as the 60' baseline.
             bool added = min >= 45 && !ht && (c.Period?.Contains("First", StringComparison.OrdinalIgnoreCase) == true
                 || c.Period?.Contains("전반") == true || c.Min?.StartsWith("45+", StringComparison.Ordinal) == true);
@@ -111,7 +111,6 @@ namespace SeasonReview
                     Xg = FlowStat(m, n, "xG", "ExpectedGoals"),
                     Corners = FlowStat(m, n, "코너킥", "Corners"),
                     Poss = FlowStat(m, n, "점유율", "TotalPossession", "Possession") };
-                if (held) { s.HeldH = c.Hs; s.HeldA = c.As; } // identity only, never parse or draw a held value
                 if (!finishHalf || (m.hStats != null && m.aStats != null)) _flowRing[min & 15] = s;
                 if (min is 15 or 30 or 60 or 75) {
                     CloseFlow();
@@ -122,12 +121,10 @@ namespace SeasonReview
                     _flowPending = _flowFrom.Minute == min - 15;
                 }
             }
-            if (!held && goals >= 0) {
-                // Resolve a delayed boundary only against its own released score, not a later goal.
+            if (goals >= 0) {
                 int edge = _flowLast >= 60 ? 60 : _flowLast >= 45 ? 45 : 15;
-                if (_flowRing[edge & 15].Minute == edge)
-                    ResolveFlowScore(ref _flowRing[edge & 15], safe.Hs, safe.As, goals);
-                if (_flowPending) ResolveFlowScore(ref _flowTo, safe.Hs, safe.As, goals);
+                ref var previous = ref _flowRing[edge & 15];
+                if (previous.Minute == edge && previous.Goals > goals) previous.Goals = goals;
                 // VAR can retract a goal after the first safe read, while another card has priority.
                 if (_flowPending && goals < _flowTo.Goals) _flowTo.Goals = goals;
                 if (_flowBox != null && goals < _flowTo.Goals) { CloseFlow(); return; }
@@ -142,7 +139,7 @@ namespace SeasonReview
                 _flowTalkCheck = now.AddMilliseconds(500);
                 if (ReadFmFlow(now) != null) { CloseFlow(); return; }
             }
-            if (!_flowPending || held || FlowBusy()) return;
+            if (!_flowPending || FlowBusy()) return;
             _flowPending = false;
             DrawFlow(now, c.MineHome);
         }
@@ -161,17 +158,6 @@ namespace SeasonReview
             return true;
         }
 
-        private static void ResolveFlowScore(ref FlowSample s, string home, string away, int goals)
-        {
-            if (s.HeldH == null) {
-                if (goals < s.Goals) s.Goals = goals;
-                return;
-            }
-            if (s.HeldH == home && s.HeldA == away) s.Goals = goals;
-            else if (goals != s.Goals) s.Goals = -1;
-            s.HeldH = s.HeldA = null;
-        }
-
         // CopyMatchStats respects info.stats. Recover filtered fields only from the same read-only detail.
         private FlowPair FlowStat(LiveMatch.Detail m, int n, string label, string key, string alt = null)
         {
@@ -181,9 +167,7 @@ namespace SeasonReview
             for (int i = 0; i < n; i++) {
                 ref var stat = ref _flowStats[i];
                 if (stat.Label != label) continue;
-                // CopyMatchStats uses 0 for a missing side. Keep real zeros distinct from unknown.
-                return new(stat.Home > 0 ? stat.Home : Read(m.hStats, key, alt),
-                    stat.Away > 0 ? stat.Away : Read(m.aStats, key, alt));
+                return new(stat.HasHome ? stat.Home : double.NaN, stat.HasAway ? stat.Away : double.NaN);
             }
             return new(Read(m.hStats, key, alt), Read(m.aStats, key, alt));
         }
@@ -204,7 +188,7 @@ namespace SeasonReview
             var x = _flowTo; var b = _flowFrom;
             var shots = x.Shots.Since(b.Shots); var target = x.Target.Since(b.Target);
             var xg = x.Xg.Since(b.Xg); var corners = x.Corners.Since(b.Corners);
-            int goals = b.Goals >= 0 && x.Goals >= 0 && b.HeldH == null && x.HeldH == null ? x.Goals - b.Goals : 0;
+            int goals = b.Goals >= 0 && x.Goals >= 0 ? x.Goals - b.Goals : 0;
             var (host, root, _) = CreateDocument(OwnName + "InFmFlow", 2.02f, out _flowSettings);
             _flowObject = host; root.pickingMode = PickingMode.Ignore;
             var l = _igLook;
@@ -241,8 +225,8 @@ namespace SeasonReview
             TextAt(cols, "팀", 14f, l.Dim, 54f); TextAt(ours, "우리", 15f, l.Accent, 54f);
             TextAt(theirs, "상대", 15f, l.Text, 54f);
             void Column(string title, FlowPair pair, float width, bool dec = false, bool pct = false) {
-                string Value(double v) => !double.IsFinite(v) ? "–" : pct ? FormatStatNumber(v, 0, true)
-                    : "+" + v.ToString(dec ? "0.0" : "0", CultureInfo.InvariantCulture);
+                string Value(double v) => !double.IsFinite(v) ? "—" : pct ? FormatStatNumber(v, 0, true)
+                    : "+" + v.ToString(dec ? "0.00" : "0", CultureInfo.InvariantCulture);
                 TextAt(cols, title, 14f, l.Dim, width);
                 double us = pair.At(home), them = pair.At(!home);
                 TextAt(ours, Value(us), 17f, us > them ? l.Accent : l.Text, width);

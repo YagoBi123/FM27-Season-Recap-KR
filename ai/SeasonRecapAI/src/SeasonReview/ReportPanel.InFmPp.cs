@@ -102,7 +102,7 @@ namespace SeasonReview
             if (l == null) return;
             try
             {
-                l.text = PpTabDigits(v > 0 ? ScoreText(v) : "–");
+                l.text = PpTabDigits(v >= 0 ? ScoreText(v) : "—");
                 l.style.color = new StyleColor(v > 0 ? on : P4Stock ? new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f) : _ppLook.Muted);
             }
             catch (Exception) { }
@@ -215,7 +215,7 @@ namespace SeasonReview
 
         private bool _ppBroken, _ppVisible, _ppKickedOff;
         private int _ppErrCount;
-        private string _ppHomeRaw, _ppAwayRaw, _ppKeyHome, _ppKeyAway, _ppKeyCached, _ppErrMatch, _ppFreshState;
+        private string _ppHomeRaw, _ppAwayRaw, _ppKeyCached, _ppErrMatch, _ppFreshState;
         private PpClubBandPalette _ppAppliedBandPal;
         private DateTime _ppNextData = DateTime.MinValue, _ppLogAt = DateTime.MinValue, _ppRetryAt = DateTime.MinValue, _ppDiagAt = DateTime.MinValue;
 
@@ -399,16 +399,17 @@ namespace SeasonReview
                         if (LiveMatch.FullTimeNow == null) return;
                         HideInFmPp("full time");
                     }
-                    _ppHomeRaw = _ppAwayRaw = _ppKeyHome = _ppKeyAway = _ppKeyCached = null;
+                    _ppHomeRaw = _ppAwayRaw = _ppKeyCached = null;
                     _ppKickedOff = false;
                     return;
                 }
 
                 var raw = card.Value;
-                if (raw.Home != _ppKeyHome || raw.Away != _ppKeyAway || _ppKeyCached == null)
+                if (OverlayMatchKey == null) { SetPpVisible(false); return; }
+                if (_ppKeyCached != OverlayMatchKey)
                 {
-                    _ppKeyHome = raw.Home; _ppKeyAway = raw.Away;
-                    _ppKeyCached = (raw.Home ?? "") + "|" + (raw.Away ?? "");
+                    SetPpVisible(false); // also detaches any outstanding row worker
+                    _ppKeyCached = OverlayMatchKey;
                     _ppKickedOff = false;
                     _ppShowOpp = false;
                     _ppNextData = default;
@@ -455,7 +456,13 @@ namespace SeasonReview
                 if (_pp4?.RepeatScroll == true) ApplyPp4Scroll(_pp4, false);
 
                 var c = HoldForSpoiler(now, raw);
-                bool spoilerHeld = c.Hs != raw.Hs || c.As != raw.As;
+                bool spoilerHeld = InFmStatsHeld;
+                if (spoilerHeld)
+                {
+                    TickHeldPp(now, raw.Min);
+                    if (_ppVisible) _ppShownFrames++;
+                    return;
+                }
 
                 // Only today's board, side, spoiler gate and selection may publish.
                 // A click sets NextData to default. Discard, never wait for, a superseded worker.
@@ -509,6 +516,59 @@ namespace SeasonReview
             return code.Length > 0 ? code.Substring(0, 1).ToUpperInvariant() : "B";
         }
 
+        // A held frame may update the clock and replay a user's tab/detail change
+        // from an already completed, detached snapshot. Never start a new sample.
+        private PpData _ppReleased;
+        private void TickHeldPp(DateTime now, string minute)
+        {
+            var d = _ppReleased;
+            if (_ppPending != null && (!ReferenceEquals(_ppPending, d) || _ppNextData == default))
+                DropPpData();
+            if (d == null || d.Home != _ppHomeRaw || d.Away != _ppAwayRaw ||
+                d.Detail.date != LiveMatch.MatchNow?.date || d.Four != (_pp4 != null))
+            {
+                SetPpVisible(false);
+                return;
+            }
+            if (_ppPaint != null)
+            {
+                EnqueueBuild("ppRows", _ppAdvance ??= AdvancePpData, true);
+                return;
+            }
+            if (now >= _ppNextData && TryInFmWork(InFmWork.Pp))
+            {
+                bool redraw = _ppNextData == default;
+                _ppNextData = now.AddSeconds(1);
+                d.Min = LiveMatch.BoardClock(minute, now, false);
+                UpdatePpMinute(d.Min);
+                if (redraw)
+                {
+                    d.NextAt = _ppNextData;
+                    _ppPending = d;
+                    _ppPaint = PaintPpData(d).GetEnumerator();
+                }
+            }
+            if (_pp4?.Rolling == true) TickPp4Counters(_pp4, Stopwatch.GetTimestamp());
+        }
+
+        private void UpdatePpMinute(string minute)
+        {
+            if (_pp4 is { } v)
+            {
+                int colon = minute?.IndexOf(':') ?? -1;
+                string text = colon > 0 ? minute.Substring(0, colon) : minute;
+                SetPpText(v.Min, ref v.MinCache, PpTabDigits(FormatMinute(text)?.Replace("<", "").Replace(">", "")));
+                return;
+            }
+            string mn = FormatMinute(minute) ?? "";
+            if (mn != _ppMinCache)
+            {
+                var mw = mn.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_ppMinPill.style.display != mw) _ppMinPill.style.display = new StyleEnum<DisplayStyle>(mw);
+            }
+            SetPpText(_ppMinPill, ref _ppMinCache, mn);
+        }
+
         private void RefreshInFmPpData(
             DateTime now,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
@@ -526,8 +586,8 @@ namespace SeasonReview
             }
             if (det == null) { SetPpVisible(false); return; }
             if (_ppVisible && _ppBuiltFour && _ppColCond && !_ppRingLayoutLogged) LogPpRingLayout();
-            if (_pp4 != null && spoilerHeld) return;   // keep the last released frame, including all event marks
-            var data = _ppPool.Rent();
+            if (spoilerHeld) return;
+            var data = _ppPool.Rent(_ppReleased);
             if (data == null) { _ppNextData = now.AddMilliseconds(50); return; }
             data.Home = c.Home; data.Away = c.Away; data.Hs = c.Hs; data.As = c.As; data.Min = c.Min;
             data.Held = spoilerHeld; data.Four = _pp4 != null; data.Body = _ppColBody;
@@ -632,16 +692,10 @@ namespace SeasonReview
             ApplyPpCrestVisual(crestSlot, viewedClubRaw);
 
             // ppmix-v1: header shows only crest/letter + '선수 기록' + minute chip (no score)
-            string mn = FormatMinute(c.Min) ?? "";
-            if (mn != _ppMinCache)
-            {
-                var mw = mn.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                if (_ppMinPill.style.display != mw) _ppMinPill.style.display = new StyleEnum<DisplayStyle>(mw);
-            }
-            SetPpText(_ppMinPill, ref _ppMinCache, mn);
+            UpdatePpMinute(c.Min);
 
             var mvp = _ppBuf[c.Best];
-            SetPpText(_ppMvpNameLbl, ref _ppMvpNameCache, c.Display[c.Best]);
+            SetPpText(_ppMvpNameLbl, ref _ppMvpNameCache, mvp.HasRating ? c.Display[c.Best] : "—");
             string mvpRtTxt = c.Rating[c.Best];
             SetPpText(_ppMvpRtLbl, ref _ppMvpRtCache, mvpRtTxt);
             byte mvpTone = mvp.Rating > 0f ? (byte)2 : (byte)1;
@@ -651,7 +705,7 @@ namespace SeasonReview
                 _ppMvpRtLbl.style.color = new StyleColor(P4Stock ? (mvpTone == 2 ? PpGreen : PpPosCol)
                     : (mvpTone == 2 ? _ppLook.Accent : _ppLook.Muted));
             }
-            PumpAndApplyPpMvpFace(crestMk, mvp.Name);
+            PumpAndApplyPpMvpFace(crestMk, mvp.HasRating ? mvp.Name : null);
             yield return ("pp", "Mvp");
             PumpPpRowFaces(crestMk);   // pp-rowface-v1
             yield return ("pp", "Faces");
@@ -677,7 +731,7 @@ namespace SeasonReview
                 int onMin = p.On > 0 ? p.On : (bufIdx >= 11 ? p.Mt : 0);
                 string pos = _ppColPos ? c.Position[bufIdx] : null;
                 string dispName = c.Display[bufIdx];
-                bool blink = warnOn && !p.SubbedOff && p.Cond > 0 && p.Cond < 55 && _ppBlink;   // card-plain-v1 (jacob 12-15 01:58 KST '카드나오면 반짝이는거말고 그냥 노란색'): a card never blinks
+                bool blink = warnOn && p.LowCondition && _ppBlink;   // card-plain-v1 (jacob 12-15 01:58 KST '카드나오면 반짝이는거말고 그냥 노란색'): a card never blinks
 
                 // ppmix-v1: resolve live FM rating chip colour (or FM default fallback) per tick
                 Color rtBg = Color.clear, rtFg = PpPosCol;
@@ -689,8 +743,8 @@ namespace SeasonReview
                     rtFgPack = PackPpColor32(rtFg);
                 }
 
-                var key = new PpRowKey(p.Name, dispName, pos, p.Body, spoilerHeld ? 0 : p.Goals,
-                    spoilerHeld ? 0 : p.Assists, onMin, p.Off, p.Cond, p.Rating, rtBgPack, rtFgPack,
+                var key = new PpRowKey(p.Name, dispName, pos, p.Body, spoilerHeld || !p.HasGoals ? -1 : p.Goals,
+                    spoilerHeld || !p.HasAssists ? -1 : p.Assists, onMin, p.Off, p.Cond, p.Rating, rtBgPack, rtFgPack,
                     p.SubbedOff, p.Red, p.Yellow, p.Injured, warnOn, blink,
                     _ppColCond && p.Cond > 0 ? PackPpColor32(PpCondColour(p.Cond)) : 0);
                 if (_ppRowKeys[r] == key) { _ppSkips++; continue; }
@@ -736,8 +790,8 @@ namespace SeasonReview
             // ppmix-v1: right-aligned .ga cell (ball + white count when >=2; gold pill 'A' / 'A2')
             if (_ppColGoal || _ppColAst)
             {
-                int gVal = _ppColGoal ? key.Goals : 0;
-                int aVal = _ppColAst ? key.Assists : 0;
+                int gVal = _ppColGoal ? key.Goals : -1;
+                int aVal = _ppColAst ? key.Assists : -1;
                 if (gVal != _ppGoalsCache[r])
                 {
                     _ppGoalsCache[r] = gVal;
@@ -780,7 +834,7 @@ namespace SeasonReview
             {
                 ApplyPpFitnessRing(_ppCondRing[r], ref _ppRingKey[r], p.Cond);
                 SetPpText(_ppCond[r], ref _ppCondCache[r], c.Fitness[bufIdx]);
-                bool lowBlink = key.Warn && p.Cond > 0 && p.Cond < 55 && !p.SubbedOff;
+                bool lowBlink = key.Warn && p.LowCondition;
                 byte cTone = lowBlink ? (byte)(_ppBlink ? 3 : 2) : (byte)1;
                 if (cTone != _ppCondTier[r])
                 {
@@ -1242,7 +1296,7 @@ namespace SeasonReview
                 // ga-num-v1: two fixed tabular right-aligned number cells
                 for (int k = 0; k < 2; k++)
                 {
-                    var nl = GoalLabel(PpTabDigits("–"), gaAstFs, P4Stock ? new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f) : look.Muted, bold: true);
+                    var nl = GoalLabel(PpTabDigits("—"), gaAstFs, P4Stock ? new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f) : look.Muted, bold: true);
                     nl.enableRichText = true;
                     nl.style.width = new StyleLength(gaFixedW * 0.5f);
                     nl.style.paddingRight = new StyleLength(k == 0 ? gaColPadR : PpMixUnit(1.5f, is720));
@@ -1341,7 +1395,7 @@ namespace SeasonReview
                 _ppGoalCntCache[r] = _ppAstCache[r] = _ppCondCache[r] = _ppRatingCache[r] = null;
                 _ppCardState[r] = _ppBodyTier[r] = _ppRingKey[r] = _ppCondTier[r] = 255;
                 _ppRatingBgCache[r] = _ppRatingFgCache[r] = uint.MaxValue;
-                _ppGoalsCache[r] = _ppAssistsCache[r] = -1;
+                _ppGoalsCache[r] = _ppAssistsCache[r] = -2;
                 _ppInjState[r] = _ppDimState[r] = false;
                 _ppRowKeys[r] = null;
                 _ppDisplay[r] = 255;
@@ -2357,6 +2411,7 @@ namespace SeasonReview
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;
             if (!on) _mvPp.ClearHot();
+            else InvalidateSubPlacement();
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
@@ -2372,6 +2427,7 @@ namespace SeasonReview
 
         private void ClearPpMatchTextures()
         {
+            _ppReleased = null;
             if (_ppPending != null) { DropPpData(); _ppNextData = default; }
             Array.Clear(_ppRowKeys);
             if (_pp4 != null) _pp4.ResetMatch();

@@ -47,6 +47,8 @@ namespace SeasonReview
         private readonly VisualElement[] _infoStatRows = new VisualElement[InfoMaxStats], _infoBarH = new VisualElement[InfoMaxStats], _infoBarA = new VisualElement[InfoMaxStats];
         private readonly Label[] _infoStatH = new Label[InfoMaxStats], _infoStatK = new Label[InfoMaxStats], _infoStatA = new Label[InfoMaxStats];
         private readonly string[] _infoStatHCache = new string[InfoMaxStats], _infoStatKCache = new string[InfoMaxStats], _infoStatACache = new string[InfoMaxStats];
+        private readonly VisualElement[] _infoBarTracks = new VisualElement[InfoMaxStats];
+        private readonly bool[] _infoComparable = new bool[InfoMaxStats];
         private readonly float[] _infoBarHWidth = new float[InfoMaxStats], _infoBarAWidth = new float[InfoMaxStats];
         private readonly byte[] _infoStatHTone = new byte[InfoMaxStats], _infoStatATone = new byte[InfoMaxStats];
         private readonly Color[] _infoBarHCol = new Color[InfoMaxStats], _infoBarACol = new Color[InfoMaxStats];
@@ -114,10 +116,10 @@ namespace SeasonReview
                     return;
                 }
                 if (InFmPushStore.WebChatOn) { SetInfoVisible(false); return; }   // chat-one-v1: the web chat's stat strip already shows these numbers
-                if (InfoButtonsTick(raw.Home + "|" + raw.Away)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
+                if (InfoButtonsTick(OverlayMatchKey)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
 
                 bool mvInfoOn = (_moveOn || _uiThin) && !_moveBroken;
-                string infoMk = raw.Home + "|" + raw.Away;
+                string infoMk = OverlayMatchKey;
                 if (mvInfoOn && _mvInfo.IsClosed(infoMk)) { SetInfoVisible(false); return; }
                 bool popupSharing = !(mvInfoOn && _mvInfo.HasCustomPos) && ((IsInFmGoalShowing && _igPlace == _infoPlace)
                     || (IsInFmScorerShowing && _scorerPlace == _infoPlace));
@@ -139,9 +141,9 @@ namespace SeasonReview
                 }
 
                 var c = HoldForSpoiler(now, raw);
-                bool spoilerHeld = c.Hs != raw.Hs || c.As != raw.As;
+                bool spoilerHeld = InFmStatsHeld;
 
-                if (now >= _infoNextData)
+                if (now >= _infoNextData && InFmTimeLeft())
                 {
                     _infoNextData = now.AddMilliseconds(1000);
                     RefreshInFmInfoData(now, c, spoilerHeld);
@@ -187,7 +189,7 @@ namespace SeasonReview
                 _infoPage = 0;
                 _infoShownPage = -1;
                 _infoPageAt = now;
-                _infoHasTable = false;
+                _infoHasStats = _infoHasTable = false;
             }
 
             var look = _infoBuiltLookB ? ResolveInfoLookB() : TopPartLook;
@@ -203,6 +205,9 @@ namespace SeasonReview
                 string nextMin = FormatMinute(c.Min);
                 if (nextMin != _infoMinDisp) { _infoMinDisp = nextMin; UpdateInfoLookBFooterTitle(_infoShownPage >= 0 ? _infoShownPage : _infoPage); }
             }
+            // Clock and controls remain live. Never sample comparison bars, table or
+            // either look's score text while the current detail is not public.
+            if (spoilerHeld) return;
             int statCount = LiveMatch.CopyMatchStats(_infoStatBuf);
             _infoHasStats = statCount > 0;
             Color homeBarCol = c.MineHome ? edge : look.OpponentEdge;
@@ -212,7 +217,7 @@ namespace SeasonReview
             SetInfoText(_infoHomeClub, ref _infoHomeClubCache, _infoBuiltLookB ? Short3Club(c.Home) : InfoClub(c.Home));
             SetInfoText(_infoAwayClub, ref _infoAwayClubCache, _infoBuiltLookB ? Short3Club(c.Away) : InfoClub(c.Away));
             {
-                bool sc = !spoilerHeld && !string.IsNullOrWhiteSpace(c.Hs) && !string.IsNullOrWhiteSpace(c.As);
+                bool sc = !string.IsNullOrWhiteSpace(c.Hs) && !string.IsNullOrWhiteSpace(c.As);
                 string mid = _infoBuiltLookB
                     ? (sc ? c.Hs.Trim() + "–" + c.As.Trim() : "·")
                     : (sc ? c.Hs.Trim() + " - " + c.As.Trim() : (_infoMini ? "·" : "VS"));
@@ -260,16 +265,22 @@ namespace SeasonReview
                     if (!show) continue;
 
                     var s = _infoStatBuf[i];
-                    SetInfoText(_infoStatH[i], ref _infoStatHCache[i], FormatStatNumber(s.Home, s.Decimals, s.Percent));
+                    SetInfoText(_infoStatH[i], ref _infoStatHCache[i], StatSide(s, true));
                     SetInfoText(_infoStatK[i], ref _infoStatKCache[i], s.Label);
-                    SetInfoText(_infoStatA[i], ref _infoStatACache[i], FormatStatNumber(s.Away, s.Decimals, s.Percent));
-                    byte hTone = s.Home > s.Away + 0.01 ? (byte)2 : (byte)1, aTone = s.Away > s.Home + 0.01 ? (byte)2 : (byte)1;
+                    SetInfoText(_infoStatA[i], ref _infoStatACache[i], StatSide(s, false));
+                    byte hTone = s.HomeLead ? (byte)2 : (byte)1, aTone = s.AwayLead ? (byte)2 : (byte)1;
                     if (hTone != _infoStatHTone[i]) { _infoStatHTone[i] = hTone; _infoStatH[i].style.color = new StyleColor(hTone == 2 ? look.Accent : look.Text); }
                     if (aTone != _infoStatATone[i]) { _infoStatATone[i] = aTone; _infoStatA[i].style.color = new StyleColor(aTone == 2 ? look.Accent : look.Text); }
 
+                    if (_infoComparable[i] != s.Both)
+                    {
+                        _infoComparable[i] = s.Both;
+                        // Keep row height fixed while hiding both tracks and their fills.
+                        _infoBarTracks[i].style.opacity = new StyleFloat(s.Both ? 1f : 0f);
+                    }
                     double sum = Math.Max(0.001, s.Home + s.Away);
-                    float hw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Home / sum)) * InfoBarMaxNow);
-                    float aw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Away / sum)) * InfoBarMaxNow);
+                    float hw = !s.Both || (s.Home <= 0 && s.Away <= 0) ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Home / sum)) * InfoBarMaxNow);
+                    float aw = !s.Both || (s.Home <= 0 && s.Away <= 0) ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Away / sum)) * InfoBarMaxNow);
                     if (hw != _infoBarHWidth[i]) { _infoBarHWidth[i] = hw; _infoBarH[i].style.width = new StyleLength(hw); }
                     if (aw != _infoBarAWidth[i]) { _infoBarAWidth[i] = aw; _infoBarA[i].style.width = new StyleLength(aw); }
                     if (_infoBarHCol[i] != homeBarCol) { _infoBarHCol[i] = homeBarCol; _infoBarH[i].style.backgroundColor = new StyleColor(homeBarCol); }
@@ -277,7 +288,6 @@ namespace SeasonReview
                 }
             }
 
-            if (spoilerHeld) return;
             int tblCount = (!InFmCfg.HasJson || InFmCfg.GetBool("info", "table", true)) ? LiveMatch.CopyLiveTableWindow(_infoTblBuf) : 0;
             _infoHasTable = tblCount > 0;
             Color mineBg = new Color(edge.r, edge.g, edge.b, 0.20f);
@@ -493,7 +503,8 @@ namespace SeasonReview
                 Try(() => _infoStatA[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                 line.Add(_infoStatH[i]); line.Add(_infoStatK[i]); line.Add(_infoStatA[i]);
 
-                var bars = new VisualElement { pickingMode = PickingMode.Ignore };
+                var bars = _infoBarTracks[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                _infoComparable[i] = true;
                 bars.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 bars.style.height = new StyleLength(3.5f);
                 bars.style.marginTop = new StyleLength(1.5f);
@@ -620,11 +631,11 @@ namespace SeasonReview
                 if (!show) continue;
 
                 var s = _infoStatBuf[_infoLookBOrder[i]];
-                SetInfoText(_infoStatH[i], ref _infoStatHCache[i], FormatStatNumber(s.Home, s.Decimals, s.Percent));
+                SetInfoText(_infoStatH[i], ref _infoStatHCache[i], StatSide(s, true));
                 SetInfoText(_infoStatK[i], ref _infoStatKCache[i], ShortenLookBStatLabel(s.Label));
-                SetInfoText(_infoStatA[i], ref _infoStatACache[i], FormatStatNumber(s.Away, s.Decimals, s.Percent));
+                SetInfoText(_infoStatA[i], ref _infoStatACache[i], StatSide(s, false));
 
-                bool hLead = s.Home > s.Away + 0.005, aLead = s.Away > s.Home + 0.005;
+                bool hLead = s.HomeLead, aLead = s.AwayLead;
                 byte hTone = hLead ? (byte)3 : aLead ? (byte)1 : (byte)2;
                 byte aTone = aLead ? (byte)3 : hLead ? (byte)1 : (byte)2;
                 if (hTone != _infoStatHTone[i])
@@ -758,7 +769,7 @@ namespace SeasonReview
                 line.Add(_infoStatK[i]);
                 line.Add(_infoStatA[i]);
                 statsList.Add(_infoStatRows[i] = line);
-                _infoBarH[i] = _infoBarA[i] = null;
+                _infoBarTracks[i] = _infoBarH[i] = _infoBarA[i] = null;
                 _infoStatHCache[i] = _infoStatKCache[i] = _infoStatACache[i] = null;
                 _infoBarHWidth[i] = _infoBarAWidth[i] = -1f;
                 _infoStatHTone[i] = _infoStatATone[i] = 0;
@@ -903,9 +914,12 @@ namespace SeasonReview
             return cell;
         }
 
+        private static string StatSide(in LiveMatch.StatSnap s, bool home) =>
+            (home ? s.HasHome : s.HasAway) ? FormatStatNumber(home ? s.Home : s.Away, s.Decimals, s.Percent) : "—";
+
         private static string FormatStatNumber(double v, byte decimals, bool percent)
         {
-            if (decimals > 0) return v.ToString("0.0", CultureInfo.InvariantCulture);
+            if (decimals > 0) return v.ToString(decimals == 2 ? "0.00" : "0.0", CultureInfo.InvariantCulture);
             int n = (int)Math.Round(v);
             string s = n >= 0 ? ScoreText(n) : "-" + ScoreText(-n);
             return percent ? s + "%" : s;
@@ -937,6 +951,7 @@ namespace SeasonReview
             _mvInfo.Detach(); _infoHolder = _infoCard = _infoTopBand = _infoFooterRow = _infoPagePill = _infoPagePillTbl = _infoHomeMark = _infoAwayMark = _infoStatsPage = _infoTablePage = null;
             _infoHeaderTitle = _infoHeaderPage = _infoHeaderPageTbl = _infoFoldLbl = _infoHomeClub = _infoAwayClub = null;
             _infoBuiltPlace = null; _infoVisible = false; _infoShownPage = -1;
+            _infoHasStats = _infoHasTable = false; _infoNextData = default;
         }
 
         private void LogInFmInfoMinute(DateTime now)
