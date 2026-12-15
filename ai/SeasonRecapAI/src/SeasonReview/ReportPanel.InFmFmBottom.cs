@@ -135,7 +135,7 @@ namespace SeasonReview {
                     }
                 }
                 if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom();  try { ProbeFmCols(_fbSquad, mk); } catch (Exception) { } }
-                if (_fbCom != null && now >= _fbComAt) { _fbComAt = now.AddMilliseconds(500); try { ProbeCommentary(cn.Value, mk); } catch (Exception) { } }   // com-probe-v1
+                if (_fbCom != null && now >= _fbComAt && (_scorerPendingGoal || _fbComN < 120)) { _fbComAt = now.AddMilliseconds(500);   /* Fable c33 R-1: after the 120 logged lines, walk only while a goal waits for its name */ try { ProbeCommentary(cn.Value, mk); } catch (Exception) { } }   // com-probe-v1
                 if (_fbHidden && now >= _fbLiftAt) { _fbLiftAt = now.AddMilliseconds(1000); try { LiftFmPopsCheap(); } catch (Exception) { } }   // FM's binding may set values back → re-apply once a second
             }
             catch (Exception e)
