@@ -110,7 +110,7 @@ namespace SeasonReview
         private enum PpColKind : byte { Pos = 0, Name = 1, Ga = 2, Cond = 3, Rt = 4, Body = 5 }
         private readonly PpColKind[] _ppColLayout = new PpColKind[6];
         private int _ppColCount = 5;
-        private string _ppBuiltColsSig;
+        private (string Csv, bool Json, bool Cond, bool Body, bool Injury) _ppBuiltColsSig;
 
         private GameObject _ppObject;
         private PanelSettings _ppSettings;
@@ -156,9 +156,11 @@ namespace SeasonReview
         private readonly uint[] _ppRatingBgCache = new uint[PpMaxRows], _ppRatingFgCache = new uint[PpMaxRows];
         private readonly int[] _ppGoalsCache = new int[PpMaxRows], _ppAssistsCache = new int[PpMaxRows];
 
-        private LiveMatch.PlayerSnap[] _ppBuf;
+        // UI retains its own arrays between samples and through cancelled paints.
+        private readonly LiveMatch.PlayerSnap[] _ppBuf = new LiveMatch.PlayerSnap[24];
         private int _ppSubPairCount;
-        private int[] _ppSubOffIdx, _ppSubOnIdx, _ppSubMin;
+        private readonly int[] _ppSubOffIdx = new int[PpMaxSubLines], _ppSubOnIdx = new int[PpMaxSubLines],
+            _ppSubMin = new int[PpMaxSubLines];
 
         // Pre-baked procedural textures (0 per-frame work) + async crest & MVP portrait decode
         private readonly List<Texture2D> _ppUiTextures = new();
@@ -198,7 +200,7 @@ namespace SeasonReview
         private readonly (PpClubBandPalette Palette, Texture2D Gradient, Texture2D Plate)[] _ppBands =
             new (PpClubBandPalette, Texture2D, Texture2D)[2];
 
-        private string _ppCrestMatchKey;
+        private string _ppCrestMatchKey, _ppCrestDate;
         private byte _ppCrestTriedMask;
         private readonly int[] _ppCrestBgPacked = { -1, -1 };
         private readonly Texture2D[] _ppCrestTex = new Texture2D[2]; // 0 = home, 1 = away
@@ -221,15 +223,14 @@ namespace SeasonReview
         private double _ppCreateMs = -1;
 
         // ppmix-v1: current effective signature for pp.cols so changes rebuild the board immediately
-        private string CurrentPpColsSig()
+        private (string Csv, bool Json, bool Cond, bool Body, bool Injury) CurrentPpColsSig()
         {
             if (InFmCfg.HasJson)
             {
                 string csv = InFmCfg.GetStr("pp", "cols", null);
-                if (csv != null) return "json:" + csv;
-                return "jdef:" + (InFmCfg.GetBool("pp", "cond", true) ? "1" : "0");
+                return (csv, true, csv == null && InFmCfg.GetBool("pp", "cond", true), false, false);
             }
-            return "txt:" + (_infmNamed.Contains("ppbody") ? "1" : "0") + ":" + (InFmExtraOn("ppinj") ? "1" : "0");
+            return (null, false, false, _infmNamed.Contains("ppbody"), InFmExtraOn("ppinj"));
         }
 
         // ppmix-v1: reads on/off state + ordered column array from pp.cols (default = pos, name(+card), ga, cond, rt; body off)
@@ -360,13 +361,17 @@ namespace SeasonReview
             }
         }
 
+        private static readonly string[] PpBadWords = { "부진", "나쁨", "좋지 않", "형편", "poor", "bad", "awful", "불만", "불안", "화남", "화가", "분노", "짜증", "실망", "위축", "긴장", "겁", "unhappy", "nervous", "angry", "frustrat", "annoy", "anxious", "subdued" };
+        private static readonly string[] PpGoodWords = { "좋음", "훌륭", "뛰어", "good", "excellent", "great", "의욕", "자신", "좋아", "집중", "침착", "당당", "기뻐", "만족", "motivat", "confident", "focus", "happy", "calm", "delight" };
+        private static readonly string[] PpTiredWords = { "지쳐", "피곤", "답답", "힘들", "무기력", "tired", "fatigu", "jaded", "listless" };
+
         private static byte PpBodyTone(string t)
         {
             if (string.IsNullOrEmpty(t)) return 0;
-            static bool Any(string s, params string[] ks) { foreach (var k in ks) if (s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true; return false; }
-            if (Any(t, "부진", "나쁨", "좋지 않", "형편", "poor", "bad", "awful", "불만", "불안", "화남", "화가", "분노", "짜증", "실망", "위축", "긴장", "겁", "unhappy", "nervous", "angry", "frustrat", "annoy", "anxious", "subdued")) return 3;
-            if (Any(t, "좋음", "훌륭", "뛰어", "good", "excellent", "great", "의욕", "자신", "좋아", "집중", "침착", "당당", "기뻐", "만족", "motivat", "confident", "focus", "happy", "calm", "delight")) return 1;
-            if (Any(t, "지쳐", "피곤", "답답", "힘들", "무기력", "tired", "fatigu", "jaded", "listless")) return 2;
+            static bool Any(string s, string[] ks) { foreach (var k in ks) if (s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true; return false; }
+            if (Any(t, PpBadWords)) return 3;
+            if (Any(t, PpGoodWords)) return 1;
+            if (Any(t, PpTiredWords)) return 2;
             return 0;
         }
 
@@ -443,7 +448,7 @@ namespace SeasonReview
                     EnqueueBuild("pp", _ppBuildAction ??= BuildInFmPp, true); return;
                 }
 
-                _mvPp.Tick(this, ppKey, _ppVisible, () => SetPpVisible(false));
+                _mvPp.Tick(this, ppKey, _ppVisible, _ppCloseAction ??= () => SetPpVisible(false));
                 if (_mvPp.IsClosed(ppKey)) return;
                 TickInFmPpBench();
                 if (_pp4?.RepeatScroll == true) ApplyPp4Scroll(_pp4, false);
@@ -461,7 +466,7 @@ namespace SeasonReview
                     DropPpData();
                     _ppNextData = default;
                 }
-                if (_ppPending == null && now >= _ppNextData)
+                if (_ppPending == null && now >= _ppNextData && TryInFmWork(InFmWork.Pp))
                 {
                     _ppNextData = now.AddMilliseconds(1000);
                     c.Min = LiveMatch.BoardClock(raw.Min, now, true);
@@ -511,8 +516,8 @@ namespace SeasonReview
             using var timer = TimeHitch("pp", nameof(RefreshInFmPpData));
             long started = Stopwatch.GetTimestamp();
             var det = LiveMatch.MatchNow;
-            string crestMk = (c.Home ?? "") + "|" + (c.Away ?? "") + "|" + (det?.date ?? "");
-            if (c.Home != _ppHomeRaw || c.Away != _ppAwayRaw || (_ppCrestMatchKey != null && _ppCrestMatchKey != crestMk))
+            if (c.Home != _ppHomeRaw || c.Away != _ppAwayRaw ||
+                (_ppCrestMatchKey != null && (_ppCrestDate ?? "") != (det?.date ?? "")))
             {
                 SetPpVisible(false);
                 _ppHomeRaw = c.Home; _ppAwayRaw = c.Away;
@@ -520,8 +525,10 @@ namespace SeasonReview
             }
             if (det == null) { SetPpVisible(false); return; }
             if (_pp4 != null && spoilerHeld) return;   // keep the last released frame, including all event marks
-            var data = new PpData { Home = c.Home, Away = c.Away, Hs = c.Hs, As = c.As, Min = c.Min,
-                Held = spoilerHeld, Four = _pp4 != null, Body = _ppColBody };
+            var data = _ppPool.Rent();
+            if (data == null) { _ppNextData = now.AddMilliseconds(50); return; }
+            data.Home = c.Home; data.Away = c.Away; data.Hs = c.Hs; data.As = c.As; data.Min = c.Min;
+            data.Held = spoilerHeld; data.Four = _pp4 != null; data.Body = _ppColBody;
             if (_pp4 != null) _ppShowOpp = false;   // pp-ours-only-v1
             bool viewHome = _ppShowOpp ? !c.MineHome : c.MineHome;
             bool viewOurs = !_ppShowOpp;
@@ -532,7 +539,7 @@ namespace SeasonReview
                 _ppShowOpp = false; viewHome = c.MineHome; viewOurs = true;
                 total = LiveMatch.CopyOurMen(data.Players);
             }
-            if (total <= 0) { SetPpVisible(false); return; }
+            if (total <= 0) { _ppPool.Release(); SetPpVisible(false); return; }
 
             if (now >= _ppDiagAt)
             {
@@ -546,7 +553,7 @@ namespace SeasonReview
 
         private void QueuePpSnapshot(PpData data, LiveMatch.Detail det, int total, bool viewHome, bool viewOurs)
         {
-            data.Detail = CopyPpDetail(det, data.Four);
+            data.CopyDetail(det);
             data.NextAt = _ppNextData;
             if (data.Four)
             {
@@ -580,14 +587,14 @@ namespace SeasonReview
             _ppPaintMs = _ppMaxSlice = 0;
             _ppTurns = _ppWrites = _ppSkips = 0;
             _ppPending = data;
-            _ppShape = Task.Run(data.Shape);
+            _ppShape = _ppPool.Track(Task.Run(data.Work));
         }
 
         private IEnumerable<(string Piece, string Op)> PaintPpData(PpData c)
         {
             var det = c.Detail;
             bool viewHome = c.ViewHome, viewOurs = c.ViewOurs;
-            _ppBuf = c.Players;
+            c.Players.CopyTo(_ppBuf, 0);
             PpClubBandPalette bandPal = ResolvePpClubBandPalette(det, viewHome, viewOurs);
             if (bandPal != _ppAppliedBandPal)
             {
@@ -596,9 +603,10 @@ namespace SeasonReview
             }
 
             // Async club crest decode & slot binding
-            string crestMk = (c.Home ?? "") + "|" + (c.Away ?? "") + "|" + (det?.date ?? "");
+            string crestMk = _ppCrestMatchKey ?? ((c.Home ?? "") + "|" + (c.Away ?? "") + "|" + (det?.date ?? ""));
             yield return ("pp", "HeaderPalette");
             _ppCrestMatchKey = crestMk;
+            _ppCrestDate = det?.date;
             PumpPpCrestDecode(crestMk, det, c.Home, c.Away, viewHome == viewOurs);
             yield return ("pp", "Crest");
 
@@ -691,7 +699,9 @@ namespace SeasonReview
             }
 
             _ppSubPairCount = c.Pairs;
-            _ppSubOnIdx = c.SubOn; _ppSubOffIdx = c.SubOff; _ppSubMin = c.SubMin;
+            c.SubOn.CopyTo(_ppSubOnIdx, 0);
+            c.SubOff.CopyTo(_ppSubOffIdx, 0);
+            c.SubMin.CopyTo(_ppSubMin, 0);
             RefreshInFmPpBench(c.Detail, c.Total, viewHome, viewOurs);
             yield return ("pp", "Bench");
             SetPpVisible(true);
@@ -802,7 +812,7 @@ namespace SeasonReview
         }
 
         private IEnumerator<(string Piece, string Op)> _ppSteps;
-        private Action _ppBuildAction;
+        private Action _ppBuildAction, _ppCloseAction;
 
         private void BuildInFmPp()
         {
@@ -2252,7 +2262,7 @@ namespace SeasonReview
             if (_ppPending != null) { DropPpData(); _ppNextData = default; }
             Array.Clear(_ppRowKeys);
             if (_pp4 != null) _pp4.ResetMatch();
-            _ppCrestMatchKey = null;
+            _ppCrestMatchKey = _ppCrestDate = null;
             _ppCrestTriedMask = 0;
             _ppCrestBgPacked[0] = _ppCrestBgPacked[1] = -1;
             _ppAppliedCrestSlot = -1;
@@ -2281,7 +2291,7 @@ namespace SeasonReview
         private void HideInFmPp(string why)
         {
             DropPpData();
-            _ppBuf = null;
+            Array.Clear(_ppBuf);
             _ppSteps?.Dispose();
             _ppSteps = null;
             Array.Clear(_ppRowKeys);

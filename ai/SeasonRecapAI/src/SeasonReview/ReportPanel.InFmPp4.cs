@@ -323,9 +323,9 @@ namespace SeasonReview
             public int PreviousCount;
             public bool Rolling;
             public readonly Pp4Tile[] Top = new Pp4Tile[3], Pitch = new Pp4Tile[11], Swaps = new Pp4Tile[2];
-            public int[] Order, Group;
+            public readonly int[] Order = new int[24], Group = new int[24];
             public readonly int[] Lane = new int[24], Lanes = new int[6], LaneRow = new int[6];
-            public string[] Position;
+            public readonly string[] Position = new string[24];
             public string Shape;
             public int? TagTone;
             public readonly Label[] Bench = new Label[3], BenchSummary = new Label[3];
@@ -1153,9 +1153,9 @@ namespace SeasonReview
             BindPp4Ticker(v, d.Last, d.Ticker);
             yield return ("pp", "Events");
 
-            v.Position = d.Position;
-            v.Group = d.Group;
-            v.Order = d.Order;
+            d.Position.CopyTo(v.Position, 0);
+            d.Group.CopyTo(v.Group, 0);
+            d.Order.CopyTo(v.Order, 0);
             int best = d.Best;
             int active = total;
             while (active > 0 && v.Group[v.Order[active - 1]] == 5) --active;
@@ -1305,10 +1305,10 @@ namespace SeasonReview
                 if (first == null) first = s;
                 else if (first != s && second == null) second = s;
             }
-            void Count(string title, int? n) { if (n > 0) Add(title + " " + n); }
+            void Count(string title, int? n) { if (second == null && n > 0) Add(title + " " + n); }
             void Extra(string title, string key)
             {
-                if (man?.x != null && man.x.TryGetValue(key, out double x) && x > 0 && x < 1000)
+                if (second == null && man?.x != null && man.x.TryGetValue(key, out double x) && x > 0 && x < 1000)
                     Count(title, (int)x);
             }
             string aerial = p.Aerial > 0 && p.AerialOk >= 0 && p.AerialOk <= p.Aerial ? "공중볼 " + p.AerialOk + "/" + p.Aerial : null;
@@ -1343,6 +1343,7 @@ namespace SeasonReview
                     if (p.Xg >= 0 && float.IsFinite(p.Xg)) Add("xG " + p.Xg.ToString("0.00", CultureInfo.InvariantCulture));
                     break;
             }
+            if (second != null) return first + " · " + second;
             string passes = P4Pass(p);
             Add(passes);
             if (p.Passes >= 0 && passes == null) Add("패스 " + p.Passes);

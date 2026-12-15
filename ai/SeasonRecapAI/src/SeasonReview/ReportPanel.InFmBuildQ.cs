@@ -4,6 +4,57 @@ using System.Diagnostics;
 
 namespace SeasonReview
 {
+    // One permit covers an indivisible UI operation or one bounded iterator turn.
+    // Only the main thread calls this. No timers, delegates or lists per request.
+    internal enum InFmWork { Goal, Scorer, Pp, Push, Coin, Kick, Build, Restore, Count }
+
+    internal sealed class InFmFrameBudget
+    {
+        private readonly long _limit = Math.Max(1L, Stopwatch.Frequency / 250); // 4 ms
+        private long _start;
+        private int _cursor, _denied, _reserved;
+        private bool _started, _used;
+        internal int Frame { get; private set; }
+
+        internal void Begin(int frame, long now)
+        {
+            if (_started && Frame == frame) return;
+            _started = true;
+            Frame = frame;
+            _start = now;
+            _used = false;
+            // Demand is renewed by the caller, never by retaining an old action or a model.
+            // A piece that went away can leave at most one unused reservation.
+            _reserved = 0;
+            if (_denied != 0)
+                for (int n = 0; n < (int)InFmWork.Count; ++n)
+                {
+                    int bit = 1 << ((_cursor + n) % (int)InFmWork.Count);
+                    if ((_denied & bit) != 0) { _reserved = bit; break; }
+                }
+            _denied = 0;
+        }
+
+        internal bool HasTime(long now) => _started && now - _start < _limit;
+        internal void Hold() => _used = true;
+
+        internal bool TryTake(InFmWork part, long now)
+        {
+            int bit = 1 << (int)part;
+            // Leave one millisecond for the start of a cooperative slice. Elapsed
+            // includes polling, layout requests and other work before the queue.
+            if (!_started || _used || (_reserved != 0 && _reserved != bit) ||
+                now - _start >= _limit - _limit / 4)
+            {
+                _denied |= bit;
+                return false;
+            }
+            _used = true;
+            _cursor = ((int)part + 1) % (int)InFmWork.Count;
+            return true;
+        }
+    }
+
     // Main thread only. The list normally holds 0–5 items. Repeated requests replace
     // stale arguments in place without moving that piece to the back of the queue.
     internal sealed class InFmBuildQueue
@@ -30,7 +81,7 @@ namespace SeasonReview
         private static bool CanWait(string id, int? needed) => needed.HasValue &&
             id is "info" or "push" or "pp" or "coin" or "flow" or "lineup" or "subcard" or "othergoal";
 
-        internal bool RunOne(int frame)
+        internal bool RunOne(int frame, InFmFrameBudget budget)
         {
             if (_running || _ran == frame) return false;
             // A recurring builder must still have been requested in this frame.
@@ -40,12 +91,20 @@ namespace SeasonReview
             if (_pending.Count == 0) return false;
             int index = 0;
             // Only requested-each-frame work can wait. Preserve one-shots, visibility and native UI.
-            if (MatchPerf.LightActive && (_deferRefresh = !_deferRefresh))
+            bool light = MatchPerf.LightActive;
+            if (light && (_deferRefresh = !_deferRefresh))
             {
                 while (index < _pending.Count && CanWait(_pending[index].Id, _pending[index].Needed)) ++index;
                 if (index == _pending.Count) return false;
             }
             var job = _pending[index];
+            // The FIFO preserves its head on refusal. Recurring jobs which ran
+            // rejoin at the tail, including PP row painting and the four KO trees.
+            if (!budget.TryTake(job.Id == "warm" ? InFmWork.Kick : InFmWork.Build, Stopwatch.GetTimestamp()))
+            {
+                if (light) _deferRefresh = !_deferRefresh; // retry even on alternate-frame mode
+                return false;
+            }
             _pending.RemoveAt(index);
             _ran = frame; _running = true; LastId = job.Id;
             long start = Stopwatch.GetTimestamp();
@@ -62,6 +121,9 @@ namespace SeasonReview
 
     internal sealed partial class ReportPanel
     {
+        private readonly InFmFrameBudget _inFmBudget = new();
+        private bool TryInFmWork(InFmWork part) => _inFmBudget.TryTake(part, Stopwatch.GetTimestamp());
+        private bool InFmTimeLeft() => _inFmBudget.HasTime(Stopwatch.GetTimestamp());
         private InFmBuildQueue _buildQueue;
         private bool _hitchLab;
         private string _slicePiece, _sliceOp;
@@ -105,7 +167,8 @@ namespace SeasonReview
             long start = Stopwatch.GetTimestamp();
             try
             {
-                do
+                long now = start;
+                while (now - start < Stopwatch.Frequency / 500 && _inFmBudget.HasTime(now))
                 {
                     if (!steps.MoveNext())
                     {
@@ -116,12 +179,13 @@ namespace SeasonReview
                     (piece, op) = steps.Current;
                     // Separate large iterator entry points and the first header mount, even on a cold join.
                     if (op is "PublishSlot" or "BuildMore" or "AttachBandHeader" ||
+                        (piece == "coin" && (_coinObject == null || op == "CreateDocument")) ||
                         (piece == "goal" && op == "BuildBandNames") || (piece == "cap" && op == "BuildFrame") ||
                         (piece == "pp" && op == "BuildMvp") ||
                         (piece == "scorer" && op is "BuildHeroAndTiles" or "CompactDone") ||
                         (op == "CreateDocument" && piece is "goal" or "scorer" or "push" or "pp")) return false;
+                    now = Stopwatch.GetTimestamp();
                 }
-                while (Stopwatch.GetTimestamp() - start < Stopwatch.Frequency / 500);
                 return false;
             }
             finally
@@ -163,7 +227,7 @@ namespace SeasonReview
             try
             {
                 _slicePiece = _sliceOp = null;
-                if (!q.RunOne(UnityEngine.Time.frameCount)) return;
+                if (!q.RunOne(_inFmBudget.Frame, _inFmBudget)) return;
                 CheckBuildTime(q);
                 if (q.OverBudget && InFmPerf.Enabled)
                     Plugin.L.LogInfo(FormattableString.Invariant($"[infm-build] {q.LastId} {q.LastMs:0.00} ms, queued {q.Count}"));

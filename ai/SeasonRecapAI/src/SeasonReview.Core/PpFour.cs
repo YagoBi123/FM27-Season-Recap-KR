@@ -67,15 +67,32 @@ namespace SeasonReview
         private static string Stamp(int order) =>
             order % 100 == 0 ? $"{order / 100}′" : $"{order / 100}+{order % 100}′";
 
+        // Per snapshot, never static. Other callers may omit the scratch buffer.
+        internal sealed class EventBuffer
+        {
+            internal readonly List<Mark> Items = new();
+            internal readonly StringBuilder[] Lines = { new(), new() };
+            internal readonly string[] Previous = new string[2];
+
+            internal void Clear()
+            {
+                Items.Clear();
+                Lines[0].Clear(); Lines[1].Clear();
+                Array.Clear(Previous);
+            }
+        }
+
         // Count goals only up to each side's released score, after restoring chronological
         // order. Never guess an incident type for an unrecognised numeric FM code.
         internal static (string Home, string Away, string Ticker) Events(LiveMatch.Detail m, string safeHome, string safeAway,
-            Action<Mark> released = null)
+            Action<Mark> released = null, EventBuffer buffer = null)
         {
             if (m == null) return ("", "", "");
             int clock = Order(m.time);
             int slice = Math.Min(m.cs is >= 0 ? m.cs.Value : int.MaxValue, m.lcs is >= 0 ? m.lcs.Value : int.MaxValue);
-            var items = new List<Mark>();
+            buffer ??= new EventBuffer();
+            buffer.Clear();
+            var items = buffer.Items;
             bool Shown(int at) => at >= 0 && (m.done || clock < 0 || at <= clock);
             void Read(bool home, List<LiveMatch.Inc> list, List<LiveMatch.Man> men)
             {
@@ -131,9 +148,9 @@ namespace SeasonReview
             items.Sort((a, b) => a.Order != b.Order ? a.Order.CompareTo(b.Order) : a.Slice.CompareTo(b.Slice));
             int.TryParse(safeHome, out int h);
             int.TryParse(safeAway, out int a);
-            var lines = new[] { new StringBuilder(), new StringBuilder() };
-            var previous = new string[2];
-            string ticker = "";
+            var lines = buffer.Lines;
+            var previous = buffer.Previous;
+            Mark last = default;
             foreach (var mark in items)
             {
                 if (mark.Goal)
@@ -150,8 +167,9 @@ namespace SeasonReview
                 }
                 // Player badges must obey exactly the same clock, slice and score gates as the ticker.
                 released?.Invoke(mark);
-                ticker = mark.Time + "  " + mark.Label + "  " + mark.Body;
+                last = mark;
             }
+            string ticker = last.Time == null ? "" : last.Time + "  " + last.Label + "  " + last.Body;
             return (lines[0].ToString(), lines[1].ToString(), ticker);
         }
     }
