@@ -305,6 +305,12 @@ table.predict td.lo { color: var(--faint); }
 
 /* ── Player drawer ───────────────────────── */
 .drawer { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; background: rgba(var(--d6_9_14, 6, 9, 14), .55); backdrop-filter: blur(2px); }
+/* dpl: the wide profile alone. Other drawer tabs retain their width. */
+#drawer.dp-wide { z-index: 9651; }
+#drawer.dp-wide #drawerCard { width: min(92vw, 1180px); }
+#drawer.dp-wide .dp-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#drawer.dp-wide .dp-board > * { min-width: 0; }
+@media (max-width: 1279px) { #drawer.dp-wide .dp-board { grid-template-columns: minmax(0, 1fr); } }
 .drawer-card { position: relative; width: min(460px, 94vw); height: 100%; overflow: auto; padding: 22px 22px 30px; background: var(--bg2); border-left: 1px solid var(--line); box-shadow: -20px 0 40px -20px #000; animation: slide .18s ease-out; }
 @keyframes slide { from { transform: translateX(30px); opacity: 0; } }
 .drawer .close { position: absolute; right: 16px; top: 16px; width: 34px; height: 34px; padding: 0; font-size: 15px; }

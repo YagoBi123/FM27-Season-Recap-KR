@@ -2,7 +2,7 @@
    Facts come only from what 야고비 already keeps: the career match log (recordMatches: every match of this career, every season and club),
    the 레전드관 season rows (lgAll), careerSeasons, today's squad numbers. Worked out once a match (cached by match id), nothing read in play.
    Memory 'yagobi.cohmem.<career>': { n: matches seen, ids: {matchId: n}, f: {factKey: n}, w: {wordingKey: n} } — a fact is not used again
-   within GAP matches (about one season), and each kind's wordings go oldest-first over the whole career. Lazy: loaded in a live match only. */
+   within GAP matches (about one season), and each kind's wordings go oldest-first over the whole career. Loaded by the match assistant and by the optional season comparison. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.coHist) return;
@@ -22,6 +22,37 @@
   function resKo(r) { return r === 'W' ? '승' : r === 'D' ? '무' : '패'; }
   function yrs(a, b) { var x = Date.parse(String(a).slice(0, 10)), y = Date.parse(String(b).slice(0, 10)); return isNaN(x) || isNaN(y) ? 0 : Math.floor((y - x) / (365.25 * 864e5)); }
   function seaKey(s) { var q = /(\d{4})/.exec(String(s || '')); return q ? +q[1] : 0; }
+  function pts(A) {
+    return A.reduce(function (t, g) { return t + (g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0); }, 0);
+  }
+  // A single league filter for the assistant, the home row and the recap. Never substitute a cup or a skipped year.
+  function leagueHistory(d, log) {
+    var sea = d.season, year = seaKey(sea), cur = [], seas = Object.create(null);
+    (log || []).forEach(function (g) {
+      if (!g || !g.season || !g.date || g.club !== d.club || !/^[WDL]$/.test(g.res) || g.lg === false || g.league === false) return;
+      if (/친선|friendl|컵|cup|trophy|트로피|챔피언스|유로파|컨퍼런스 리그|플레이오프|play[ -]?off|shield|실드|champions league|europa league|conference league/i.test(g.comp || '')) return;
+      if (g.season === sea) cur.push(g);
+      else if (seaKey(g.season) < year) (seas[g.season] = seas[g.season] || []).push(g);
+    });
+    return { cur: cur, seas: seas };
+  }
+  function lastYear(d, history) {
+    var year = seaKey(d.season), cur = history.cur, seas = history.seas, n = cur.length;
+    var prev = Object.keys(seas).filter(function (s) { return seaKey(s) === year - 1; })[0];
+    if (!prev || n < 3 || seas[prev].length < n) return null;
+    function total(a) {
+      function sum(k) { return a.every(function (g) { return g[k] != null && isFinite(+g[k]); }) ?
+        a.reduce(function (v, g) { return v + (+g[k]); }, 0) : null; }
+      var end = a[n - 1];
+      return { points: pts(a), gf: sum('gf'), ga: sum('ga'), pos: +(end.pos || end.position) || null, comp: end.comp };
+    }
+    return { n: n, prev: prev, before: total(seas[prev].slice(0, n)), now: total(cur) };
+  }
+  function compare(d, log) {
+    return lastYear(d, leagueHistory(d, (log || []).filter(Boolean).sort(function (a,b) {
+      return String(a.date).localeCompare(String(b.date));
+    })));
+  }
   // ── the facts of today (once a match) ──
   function build(d, m, mh) {
     var F = [], today = String(m.date || d.gameDate || '').slice(0, 10), opp = h().cleanName(mh ? m.away : m.home), oK = nk(opp), club = d.club || '', sea = d.season || '';
@@ -52,10 +83,9 @@
     if (ago) { var ay = +today.slice(0, 4) - +String(ago.date).slice(0, 4); add('ago:' + ago.date, 'ago', 65, { tag: '오늘의 기억', ic: '📅', t: ay + '년 전 오늘', l1: E(ago.opp) + '전 <em>' + ago.gf + '-' + ago.ga + ' ' + resKo(ago.res) + '</em>', l2: E((ago.club && ago.club !== club ? ago.club + ' · ' : '') + (ago.season || '')) },
       [ay + '년 전 오늘 기억나요? ' + E(ago.opp) + '전 ' + ago.gf + '-' + ago.ga + (ago.res === 'W' ? ' 승리였어요.' : ago.res === 'D' ? ' 무승부였어요.' : '로 졌어요.'), '오늘 날짜에 ' + ay + '년 전엔 ' + E(ago.opp) + '전이 있었어요. ' + ago.gf + '-' + ago.ga + '.', '딱 ' + ay + '년 전 오늘, ' + josa(E(ago.opp), '을', '를') + ' 상대로 ' + ago.gf + '-' + ago.ga + '. 시간 빠르네요.']); }
     // 3 작년 이맘때 (league games of this club)
-    var LG = function (g) { return g.club === club && g.lg !== false && !/컵|cup|trophy|트로피|챔피언스|유로파|컨퍼런스|플레이오프|play-?off|shield|실드/i.test(String(g.comp || '')); };
-    var cur = L.filter(function (g) { return LG(g) && g.season === sea; }), seas = {}; L.forEach(function (g) { if (LG(g) && g.season !== sea) (seas[g.season] = seas[g.season] || []).push(g); });
-    var prevS = Object.keys(seas).sort(function (a, b) { return seaKey(b) - seaKey(a); })[0], pts = function (A) { return A.reduce(function (t, g) { return t + (g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0); }, 0); };
-    if (prevS && cur.length >= 3 && seas[prevS].length >= cur.length) { var P0 = seas[prevS].slice(0, cur.length), p0 = pts(P0), p1 = pts(cur), n0 = cur.length, f0 = P0.reduce(function (t, g) { return t + (+g.gf || 0); }, 0), f1 = cur.reduce(function (t, g) { return t + (+g.gf || 0); }, 0);
+    var history = leagueHistory(d, L), cur = history.cur, seas = history.seas, ly = lastYear(d, history);
+    if (ly && ly.before.gf != null && ly.now.gf != null) {
+      var prevS = ly.prev, p0 = ly.before.points, p1 = ly.now.points, n0 = ly.n, f0 = ly.before.gf, f1 = ly.now.gf;
       add('lastyr:' + sea + ':' + n0, 'lastyr', 55, [{ tag: '작년 이맘때', ic: '🔁', t: '리그 ' + n0 + '경기 기준', l1: '승점 ' + p0 + ' → <em>' + p1 + '</em>', l2: '득점 ' + f0 + ' → ' + f1 + ' · ' + E(prevS) }, { tag: '작년 이맘때', ic: '🔁', t: E(prevS) + ' 같은 시점', l1: '<em>' + (p1 >= p0 ? '+' : '') + (p1 - p0) + '</em> 승점 차이', l2: n0 + '경기 · 승점 ' + p0 + ' → ' + p1 }, { tag: '시즌 비교', ic: '🔁', t: '지난 시즌 ' + n0 + '경기째', l1: '득점 ' + f0 + ' → <em>' + f1 + '</em>', l2: '승점 ' + p0 + ' → ' + p1 }],
         ['작년 이맘때(' + n0 + '경기)는 승점 ' + p0 + '이었어요. 올해는 ' + p1 + '. ' + (p1 > p0 ? '확실히 좋아졌어요.' : p1 < p0 ? '조금 더 힘내야 해요.' : '똑같은 페이스예요.'), '지난 시즌 같은 ' + n0 + '경기에서 승점 ' + p0 + ', 지금은 ' + p1 + '이에요.', n0 + '경기 기준으로 작년보다 승점이 ' + (p1 >= p0 ? (p1 - p0) + '점 많아요.' : (p0 - p1) + '점 적어요.')]); }
     // 4 감독 · 클럽 이정표
@@ -102,6 +132,7 @@
     C.used[f.key] = 1; C.kinds[md + f.kind] = 1; o.M.f[f.key] = n; o.M.k[md + f.kind] = n; return { f: f, o: o, n: n };
   }
   Y.coHist = {
+    lastYear: compare,
     // a card for the top strip / note window (pnote shape: tag · t · g · l1 · l2)
     strip: function (d, m, mh, icon) { var r = next(d, m, mh, 's'); if (!r) return null; var s = Array.isArray(r.f.strip) ? pickW(r.o, r.f.kind + ':s', r.f.strip, r.n) : r.f.strip; memSave(r.o); return { tag: s.tag, t: s.t, g: icon ? icon(s.ic) : '', l1: s.l1, l2: s.l2 || '', _mem: r.f.key }; },
     // one 비서 line (plain text; the caller adds the voice)
