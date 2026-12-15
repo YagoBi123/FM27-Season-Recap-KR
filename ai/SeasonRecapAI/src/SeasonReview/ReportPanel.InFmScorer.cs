@@ -669,6 +669,16 @@ namespace SeasonReview
                     var art = LiveHub.LastSeasonData?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork;
                     if (art?.Crest is { } crest) requests.Add((ScorerCrestKey, crest));
                 }
+                try   // team-logo-v1: both clubs' logos for the head row (no logo → nothing shown)
+                {
+                    var art2 = LiveHub.LastSeasonData?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork; var sd2 = LiveHub.LastSeasonData;
+                    if (art2 != null && sd2?.TeamIds != null)
+                    {
+                        if (_scorerHomeLogo == null && !string.IsNullOrEmpty(home) && sd2.TeamIds.TryGetValue(home, out var hid) && art2.ClubLogo(hid) is { } hl && hl.Bytes != null) requests.Add((ScorerHomeKey, hl));
+                        if (_scorerAwayLogo == null && !string.IsNullOrEmpty(away) && sd2.TeamIds.TryGetValue(away, out var aid) && art2.ClubLogo(aid) is { } al && al.Bytes != null) requests.Add((ScorerAwayKey, al));
+                    }
+                }
+                catch (Exception) { }
                 for (int i = 0; i < count; i++) AddCandidate(_scorerMenBuf[i].Name);
                 var squad = LiveHub.LastSeasonData?.Players;
                 if (squad != null)
@@ -691,7 +701,7 @@ namespace SeasonReview
                         using (DiskWrites.Forbid(PanelRead.Reason))
                         {
                             if (img.Bytes == null) throw new InvalidDataException("Face bytes unavailable.");
-                            results.Add((nm, img, ArtworkPixels.Decode(img, nm == ScorerCrestKey ? 64 : 192), null));
+                            results.Add((nm, img, ArtworkPixels.Decode(img, nm == ScorerCrestKey || nm == ScorerHomeKey || nm == ScorerAwayKey ? 64 : 192), null));
                         }
                     }
                     catch (Exception e) { results.Add((nm, img, null, e.GetBaseException())); }
@@ -718,6 +728,12 @@ namespace SeasonReview
             var tex = UploadPicture(item.Image, item.Pixels, item.Error);
             if (tex == null) return;
             _scorerOwnedTextures.Add(tex);
+            if (item.Name == ScorerHomeKey || item.Name == ScorerAwayKey)
+            {
+                if (item.Name == ScorerHomeKey) _scorerHomeLogo = tex; else _scorerAwayLogo = tex;
+                if (_scorerShowing && _fjView?.Full == true) BindScorerTeamLogos();
+                return;
+            }
             if (item.Name == ScorerCrestKey)
             {
                 _scorerCrest = tex;
@@ -1635,7 +1651,7 @@ namespace SeasonReview
             public bool WithRank, Full;
             public VisualElement Edge, TagGroup, Main, Side, Grip, Tab, Portrait, Face, Pick, Tiles, Assist, Graphs, Opponents;
             public Label Comp, Minute, Home, Hs, As, Away, FormTitle, Initials, CrestLetter, First, Last, AstName, AstToday, AstLine;
-            public VisualElement Crest;
+            public VisualElement Crest, HomeLogo, AwayLogo;
             public readonly Label[] Tags = new Label[ScorerMaxTags], Opponent = new Label[5];
             public readonly VisualElement[] FormDots = new VisualElement[5];
             public readonly (VisualElement Box, Label Cap, Label Value, Label Unit, Label Sub)[] Stats =
@@ -1649,7 +1665,8 @@ namespace SeasonReview
 
         private ScorerFjView _fjView;
         private VisualElement _scorerCompact;
-        private Texture2D _scorerCrest;
+        private Texture2D _scorerCrest, _scorerHomeLogo, _scorerAwayLogo;
+        private const string ScorerHomeKey = "\0fj-home", ScorerAwayKey = "\0fj-away";
         private const string ScorerCrestKey = "\0fj-crest";
         private const float ScorerFjK = 1.01f, ScorerFjW = 700f;
         private const double ScorerFjTotal = 9d, ScorerFjFade = .4d;
@@ -1731,10 +1748,12 @@ namespace SeasonReview
             yield return ("scorer", "FjComp");
 
             v.Home = Txt(head, "", 14); FjStretch(v.Home); Right(v.Home); PadX(v.Home, 10);
+            v.HomeLogo = Box(head, 22, 22); v.HomeLogo.style.marginRight = 8 * k; v.HomeLogo.style.display = DisplayStyle.None;   // team-logo-v1 (jacob 12-15 '팀 이름옆에 로고')
             var score = Box(head, 0, 25, FjCell, true); PadX(score, 11); Frame(score, FjLine, 4);
             v.Hs = Txt(score, "", 16);
             var dash = Box(score, 8, 2, FjDim); dash.style.marginLeft = dash.style.marginRight = 6 * k;
             v.As = Txt(score, "", 16);
+            v.AwayLogo = Box(head, 22, 22); v.AwayLogo.style.marginLeft = 8 * k; v.AwayLogo.style.display = DisplayStyle.None;
             v.Away = Txt(head, "", 14); FjStretch(v.Away); PadX(v.Away, 10);
             yield return ("scorer", "FjScore");
             var form = Box(head, 0, 32, row: true); form.style.paddingRight = 12 * k;
@@ -1884,7 +1903,7 @@ namespace SeasonReview
             v.Portrait.style.backgroundColor = new StyleColor(ResolveScorerPortraitClubFill(club));
             v.Comp.text = string.IsNullOrWhiteSpace(s.Comp) ? "경기" : s.Comp;
             v.Minute.text = minute; SetScorerDisplay(v.Minute, minute.Length > 0);
-            v.Home.text = s.Home ?? ""; v.Away.text = s.Away ?? "";
+            v.Home.text = s.Home ?? ""; v.Away.text = s.Away ?? ""; BindScorerTeamLogos();
             v.Hs.text = FjNum(s.Hs); v.As.text = FjNum(s.As);
             v.Home.style.color = away ? muted : ink; v.Away.style.color = away ? ink : muted;
             v.Hs.style.color = away ? ink : gold; v.As.style.color = away ? gold : ink;
@@ -2266,6 +2285,15 @@ namespace SeasonReview
             }
         }
 
+        private void BindScorerTeamLogos()
+        {
+            if (_fjView?.HomeLogo == null) return;
+            if (_scorerHomeLogo != null) SetPicture(_fjView.HomeLogo, _scorerHomeLogo);
+            if (_scorerAwayLogo != null) SetPicture(_fjView.AwayLogo, _scorerAwayLogo);
+            SetScorerDisplay(_fjView.HomeLogo, _scorerHomeLogo != null);
+            SetScorerDisplay(_fjView.AwayLogo, _scorerAwayLogo != null);
+        }
+
         private void BindScorerCrest()
         {
             if (_fjView == null) return;
@@ -2359,7 +2387,7 @@ namespace SeasonReview
 
         private void ClearScorerFaces()
         {
-            _scorerBoundFace = _scorerCrest = null;
+            _scorerBoundFace = _scorerCrest = _scorerHomeLogo = _scorerAwayLogo = null;
             _scorerTopCoverFaces.Clear();
             _scorerFaces.Clear();
             _scorerFaceAmbig.Clear();
