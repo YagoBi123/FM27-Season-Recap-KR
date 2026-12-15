@@ -24593,11 +24593,11 @@
     try { ((YG.mods && YG.mods.subs && YG.mods.subs._state.pend) || []).forEach(function (x) { played[cleanName(x.in)] = 1; }); } catch (e) { }
     B = B.filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }); if (!B.length) return '';
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
-    var d8b = v6On() && !labOn() && !!(window.YG && YG.mods && YG.mods.desk8);   // desk8-v1 ⑬: ⇄ on a 후보 row opens the 교체 타이밍 보드 with him (Quick Sub+ off)
+    var d8b = v6On() && !labOn() && !!(window.YG && YG.mods && YG.mods.desk8);   // desk8-v1 ⑬ (bench-view-icon-v1: 📊 not ⇄, so it never reads as a sub button): on a 후보 row opens the 교체 타이밍 보드 with him (Quick Sub+ off)
     return '<div class="mtc-bench"><h5>🪑 후보 <small>' + B.length + '명</small></h5>' + B.map(function (p) {
       var q = sq[cleanName(p.name)] || {}, c = p.cond != null ? +p.cond : q.cond, sh = p.sharp != null ? +p.sharp : q.sharp, ps = posName(p.pos || q.bestPos || q.pos) || p.pos || q.bestPos || q.pos || '';
       return '<div class="mtc-bn' + (d8b ? ' d8bn' : '') + '" draggable="true" data-bench="' + esc(cleanName(p.name)) + '" data-pid="' + esc(cleanName(p.name)) + '"><span class="ps">' + esc(String(ps).split(/[ ,/]/)[0] || '–') + '</span>' + faceHtml(p.id || q.id, cleanName(p.name), 'face xs', 'me') + '<b>' + (p.no ? '<small>' + esc(p.no) + '</small> ' : '') + esc(cleanName(p.name)) + '</b>'
-        + (c != null && !isNaN(c) ? '<i class="' + (c >= 90 ? 'ok' : c >= 75 ? 'mid' : 'low') + '" title="컨디션">' + Math.round(c) + '%</i>' : '<i></i>') + (sh != null && !isNaN(sh) ? '<em title="경기력">· ' + Math.round(sh) + '%</em>' : '<em></em>') + (d8b ? '<button type="button" class="d8-bp" data-d8bp="' + esc(cleanName(p.name)) + '" title="교체 타이밍 보드에서 이 선수와 비교" aria-label="' + esc(cleanName(p.name)) + ' 교체 비교">⇄</button>' : '') + '</div>';
+        + (c != null && !isNaN(c) ? '<i class="' + (c >= 90 ? 'ok' : c >= 75 ? 'mid' : 'low') + '" title="컨디션">' + Math.round(c) + '%</i>' : '<i></i>') + (sh != null && !isNaN(sh) ? '<em title="경기력">· ' + Math.round(sh) + '%</em>' : '<em></em>') + (d8b ? '<button type="button" class="d8-bp" data-d8bp="' + esc(cleanName(p.name)) + '" title="교체 타이밍 보드에서 이 선수 보기 (보기만 · FM에 보내지 않아요)" aria-label="' + esc(cleanName(p.name)) + ' 교체 타이밍 보기">📊</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
   // v5.18 Quick Sub (mod-subs.js): 비서's sub suggestions and the queue above 지금 평점; tap a row or drag a 후보 onto it.
