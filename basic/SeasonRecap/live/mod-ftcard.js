@@ -157,6 +157,9 @@
     f.rank = position(prev, d, g, f);
     f.xg = pair(records, 'ExpectedGoals', false);
     f.shots = pair(records, 'TotalShots', true);
+    f.sot = pair(records, 'ShotsOnTarget', true);   // ft-hero-v1 (jacob '경기 기록 중요한거 한두개 더')
+    f.poss = pair(records, 'TotalPossession', true);
+    if (f.poss && (f.poss[0] + f.poss[1] < 90 || f.poss[0] + f.poss[1] > 110)) f.poss = null;
     // ft-hero-v1 (jacob 12-16 '이느낌을 메인으로 로고넣고'): both crests on the card, same sources as the popup header.
     try {
       var src = function (id, nm) { return Y.logoSrc ? Y.logoSrc(id, nm) : id != null ? '/img/club/' + id : null; };
@@ -203,7 +206,7 @@
     var cells = [];
     if (f.star) cells.push('star');
     if (f.rank) cells.push('rank');
-    if (f.xg || f.shots) cells.push('stats');
+    if (f.xg || f.shots || f.sot || f.poss) cells.push('stats');
     var filled = cells.length > 0, top = filled ? 0 : 90;
     rect(0, 0, 1280, 720, '#0b101a');
     var shade = c.createLinearGradient(0, 0, 1280, 460);
@@ -230,7 +233,6 @@
 
     var mid = top + 247, anyGoals = f.hg.length || f.ag.length || f.scorers, logos = !!(crest.h || crest.a);
     if (!anyGoals) mid += 34;
-    if (logos) mid += 26;
     function badge(img, x, y, box) {
       if (!img || !img.naturalWidth) return;
       var k = Math.min(box / img.naturalWidth, box / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
@@ -240,10 +242,17 @@
     function team(isHome) {
       var x = isHome ? 263 : 1017, mine = f.mine === isHome, players = isHome ? f.hg : f.ag;
       var role = isHome ? 'H O M E' : 'A W A Y', img = isHome ? crest.h : crest.a;
-      if (logos && crest.wm && img && img.naturalWidth) { c.save(); c.globalAlpha = 0.07; badge(img, x, mid - 10, 330); c.restore(); }
-      if (logos) badge(img, x, mid - 118, 96);
-      label(role, x, mid-(logos ? 52 : 64), logos ? 16 : 18, mine ? gold : gray, 'center', 340, 800);
-      label(isHome ? f.home : f.away, x, mid, 53, paper, 'center', 425, 800);
+      var has = img && img.naturalWidth;
+      if (has && crest.wm !== false) { c.save(); c.globalAlpha = 0.08; badge(img, x, mid + 10, 330); c.restore(); }
+      label(role, x, mid-64, 18, mine ? gold : gray, 'center', 340, 800);
+      if (has) {
+        // Crest beside the name on the outer side (TV score-bug order: crest · home  2-0  away · crest).
+        var nm = isHome ? f.home : f.away, size = 53;
+        c.font = '800 ' + size + 'px "Segoe UI", "Malgun Gothic", sans-serif';
+        var tw = Math.min(c.measureText(nm).width, 300), gw = 64 + 14 + tw, gx = x - gw/2;
+        if (isHome) { badge(img, gx + 32, mid, 64); label(nm, gx + 78 + tw/2, mid, size, paper, 'center', 300, 800); }
+        else { label(nm, gx + tw/2, mid, size, paper, 'center', 300, 800); badge(img, gx + tw + 14 + 32, mid, 64); }
+      } else label(isHome ? f.home : f.away, x, mid, 53, paper, 'center', 425, 800);
       if (mine && f.color) { rect(x-42, mid+49, 84, 6, '#ffffff25'); rect(x-41, mid+50, 82, 4, f.color); }
       if (!players.length) return;
       var rows = players.map(function (p) { return { name: p.name, times: p.minute }; });
@@ -301,11 +310,18 @@
         var stats = [];
         if (f.xg) stats.push(['xG', f.xg[0].toFixed(2), f.xg[1].toFixed(2)]);
         if (f.shots) stats.push(['슈팅', f.shots[0], f.shots[1]]);
+        if (f.sot) stats.push(['유효 슈팅', f.sot[0], f.sot[1]]);
+        if (f.poss) stats.push(['점유율', f.poss[0] + '%', f.poss[1] + '%']);
+        // Up to 4 rows: a wide box lays them 2 × 2, a narrow one stacks them smaller.
+        var wide = stats.length > 2 && width > 700, per = wide ? Math.ceil(stats.length / 2) : stats.length;
+        var tight = !wide && stats.length > 2, step = tight ? 29 : 51, big = tight ? 24 : 29, gapX = tight ? 92 : 100;
         stats.forEach(function (s, k) {
-          var y = (stats.length === 1 ? 590 : 565 + k*51);
-          label(s[1], cx-82, y, 29, f.mine === true ? gold : paper, 'center', 87);
-          label(s[0], cx, y, 19, '#bdc7d8', 'center');
-          label(s[2], cx+82, y, 29, f.mine === false ? gold : paper, 'center', 87);
+          var col = wide ? Math.floor(k / per) : 0, row = wide ? k % per : k;
+          var sx = wide ? x + width * (col ? 0.72 : 0.28) : cx;
+          var y = stats.length === 1 ? 590 : (tight ? 556 : 565) + row * step;
+          label(s[1], sx-gapX, y, big, f.mine === true ? gold : paper, 'center', 110);
+          label(s[0], sx, y, 19, '#bdc7d8', 'center', 96);
+          label(s[2], sx+gapX, y, big, f.mine === false ? gold : paper, 'center', 110);
         });
       }
     });
