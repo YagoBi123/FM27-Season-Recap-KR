@@ -64,6 +64,7 @@ namespace SeasonReview {
             }
             int t = Environment.TickCount; if (unchecked(t - _fbAt) < 80) return; _fbAt = t;
             var now = DateTime.UtcNow;
+            if (_fbPreMiss > 0) { _fbPreMiss = 0; if (_fbNextFind > now.AddSeconds(2)) _fbNextFind = now.AddSeconds(2); }   // Fable: leaving pre-kick after back-off
             try
             {
                 if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = now.AddSeconds(2); }   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
