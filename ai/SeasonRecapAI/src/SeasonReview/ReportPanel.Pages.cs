@@ -517,6 +517,7 @@ namespace SeasonReview
             AddGrid(page, tab, tab.Blocks.Where(b => b.Source is not TrophyShelf).ToList(), 2);
             // motta-ui-v1: the season wrap / MVP pack shortcuts are one small row at the end, not two big buttons on top.
             if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument, compact: true)));
+            AddInFmRecapSection(page);
         }
 
         private VisualElement CoverTrophies(IReadOnlyList<PanelRow> rows, bool standalone = false)

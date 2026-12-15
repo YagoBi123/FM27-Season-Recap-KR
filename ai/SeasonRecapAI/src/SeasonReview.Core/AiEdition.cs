@@ -626,6 +626,15 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
         }
 
         private static readonly HashSet<Process> Running = new();
+
+        /// <summary>ai-quit-v1 (PC c28e: FM stayed alive ~4 min after quit while a 300 s codex ask ran;
+        /// ProcessExit does not fire under IL2CPP): FM's quit hook ends every AI tool we started.</summary>
+        public static void KillRunning()
+        {
+            Process[] left;
+            lock (Running) left = Running.ToArray();
+            foreach (var p in left) try { if (!p.HasExited) p.Kill(true); } catch (Exception) { }
+        }
         private static int _exitWatched;
         private static void WatchExit()
         {

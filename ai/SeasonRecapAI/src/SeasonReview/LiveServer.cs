@@ -198,6 +198,26 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
+                    if (method == "GET" && path == "/api/infm/perf") { Send(stream, 200, "application/json; charset=utf-8", InFmPerf.Json); return; }
+                    if (path == "/api/infm/config")
+                    {
+                        if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
+                        if (method == "GET") { Send(stream, 200, "application/json; charset=utf-8", InFmCfg.ReadHttpJson()); return; }
+                        if (method == "POST")
+                        {
+                            if (length > InFmCfg.MaxConfigBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                            Send(stream, 200, "application/json; charset=utf-8", InFmCfg.SaveHttpJson(ReadBody(stream, rest, length, InFmCfg.MaxConfigBytes))); return;
+                        }
+                    }
+                    if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ if (target.IndexOf("chat=1", StringComparison.Ordinal) > 0) InFmPushStore.NoteWebChat(); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "POST" && path == "/api/infm/push")
+                    {
+                        // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
+                        if (length > InFmPushStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        InFmPushStore.Receive(ReadBody(stream, rest, length, InFmPushStore.MaxBodyBytes));
+                        Send(stream, 200, "application/json", "{\"ok\":true}");
+                        return;
+                    }
                     if (path == "/api/ingame")
                     {
                         // v5.16.4: the in-game season panel (its key, its pop-ups and notices) on or off, from Yagobi's settings.
@@ -734,10 +754,10 @@ namespace SeasonReview
             return b.ToString();
         }
 
-        private static string ReadBody(NetworkStream stream, byte[] rest, int length)
+        private static string ReadBody(NetworkStream stream, byte[] rest, int length, int maxBytes = 32 * 1024)
         {
             if (length <= 0) return "";
-            length = Math.Min(length, 32 * 1024);
+            length = Math.Min(length, maxBytes);
             var body = new byte[length];
             int have = Math.Min(rest.Length, length);
             Array.Copy(rest, body, have);
@@ -755,7 +775,7 @@ namespace SeasonReview
 
         private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null)
         {
-            string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", _ => "Error" };
+            string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 413 => "Payload Too Large", _ => "Error" };
             var head = new StringBuilder();
             head.Append("HTTP/1.1 ").Append(status).Append(' ').Append(reason).Append("\r\n");
             head.Append("Content-Type: ").Append(type).Append("\r\n");

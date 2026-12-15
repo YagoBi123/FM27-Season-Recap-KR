@@ -5,6 +5,7 @@
        same files into its own single DLL. -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);INFM_SCORER2</DefineConstants>
     <RootNamespace>SeasonReview</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>

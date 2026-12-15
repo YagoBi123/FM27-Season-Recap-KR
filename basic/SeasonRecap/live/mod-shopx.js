@@ -30,7 +30,7 @@
 
   // ── state ─────────────────────────────────────────────────
   function S() { return X.shop(); }
-  function save(s) { s.rev = Date.now(); X.save(); }
+  function save(s) { s.rev = Math.max(Date.now(), (+s.rev || 0) + 1); X.save(); }   // shop review 3: same rule as the set code, a refund never loses a same-ms merge
   function dat() { return Y.state && Y.state.data; }
   function seaKey() { var d = dat(); return String((d && d.season) || String((d && d.gameDate) || '').slice(0, 4) || '?'); }
   function toast(i, t, b) { try { Y.toast(i, t, b); } catch (e) { } }
@@ -145,6 +145,7 @@
   var RF_MAX = 3, RF_ASK = '';
   function rfState() { var s = S(); s.rfd = s.rfd || {}; if (s.rfd.sea !== seaKey()) { s.rfd = { sea: seaKey(), n: 0 }; } return s.rfd; }
   function rfInfo(c, id) {   // null = not refundable; else { v, keys, set }
+    if (/^(bcast|sprint|folio|orbit)$/.test(id) && c !== 'ovset' && !((S() || {}).own || {})[c + '.' + id]) return null;   // shop review 1: a piece that comes with a set has no refund of its own
     var s = S(), k = c + '.' + id, it = X.item(c, id); if (!s || !it || id === 'base' || !X.own(c, id) || c === 'engr' || c === 'title') return null;
     if (X.secret(c, id) || (it[4] && /^(trk|dex|engr):/.test(it[4])) || !(it[2] > 0)) return null;
     if (/^s\d\d$/.test(id)) { try { var Z3 = Y.shop.__x3; if (!Z3 || +id.slice(1) !== Z3.yy()) return null; } catch (e) { return null; } }   // a past season's edition can't be bought again → no refund
