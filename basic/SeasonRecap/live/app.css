@@ -12124,7 +12124,9 @@ body.v6 #view-now .td-wx.wxi .td-wxr.sf-wx .wx-pp { margin: 4px 12px 0 !importan
 
 /* Matchday paper: independent columns, attack against defence. */
 body.v6 .gx.gx-next > .gx-v.gxp { display:block !important; margin-top:14px }
-.gxp-pp {
+.gxp-pp { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr)); gap:24px; padding:18px 22px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.gxp-pp[data-look="skin"] { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px }
+.gxp-pp:not([data-look="skin"]) {
   --ink:var(--uin9,#211e1b); --muted:var(--uin18,#534e47); --faint:var(--uin20,#625d56); --line:rgba(0,0,0,.2); --hair:rgba(0,0,0,.12); --soft:rgba(0,0,0,.04); --uin24r:60,52,40;
   --acc:var(--uic2_10_1,#794312); --acc-t:var(--acc); --ok:var(--uic5_10_1,#17603f); --good:var(--ok); --warn:var(--uic2_9_1,#754804); --bad:var(--uic1_10_2,#9e3028);
   background:var(--uin38,#f6f4ef); color:var(--ink); padding:18px 22px; border-radius:6px; box-shadow:0 2px 14px rgba(0,0,0,.35);
@@ -12162,6 +12164,44 @@ body.v6 .gx.gx-next > .gx-v.gxp { display:block !important; margin-top:14px }
 .gxp-pp .gxp-nopv { color:var(--muted); font-size:13px; margin:8px 0 }
 .gxp-pp .hx-stk .w b { color:var(--ok) !important }
 .gxp-pp .hx-stk .l b { color:var(--bad) !important }
+/* fable S-2/S-3 on the paper: precheck reason line wraps instead of cutting; stale chip + YagoBet '열기' readable */
+.gxp-pp .pc-k { white-space:normal; flex-wrap:wrap } .gxp-pp .pc-k em { white-space:normal }
+.gxp-pp .ef-stale { color:var(--muted) !important; opacity:1 !important }
+.gxp-pp:not([data-look="opta"]) .ybl-b em { color:var(--ok) !important }
+/* np-look-v1 (jacob 12-16 02:32 KST "정할수있게하는데 옵타느낌이좋다"): 다음 경기 paper has two looks, opta (default) and paper (신문); both share the column rule + square corners */
+.gxp-pp[data-look]:not([data-look="skin"]) :is(div,p,section,details,summary,button,a,span,em,dl):not(.np1-f) { border-radius:0 !important; box-shadow:none !important }
+.gxp-pp[data-look] { column-gap:0 }
+.gxp-pp[data-look] > .gxp-art { padding-right:22px }
+.gxp-pp[data-look] > .gxp-pv { padding-left:22px; border-left:1px solid var(--line) }
+@media (max-width:1180px) { .gxp-pp[data-look] > .gxp-art { padding-right:0 } .gxp-pp[data-look] > .gxp-pv { padding-left:0; border-left:0; border-top:1px solid var(--line); padding-top:14px } }
+.gxp-pp[data-look="paper"]:not(#np-a):not(#np-b):not(#np-c) .card > :is(h3,h4)::before, .gxp-pp[data-look="paper"]:not(#np-a):not(#np-b):not(#np-c) .card > :is(h3,h4)::after { display:none !important }
+/* np-ink-v1 (jacob 12-16 02:30 KST "색상이나 그런거 신문느낌나게"): newsprint look — cream paper, black ink, serif heads, hairline rules, square corners */
+.gxp-pp[data-look="paper"] { --ink:#1b1712; --muted:#5a5144; --faint:#6e6455; --line:rgba(27,23,18,.55); --hair:rgba(27,23,18,.18); --soft:rgba(90,70,30,.06); --acc:#8e1b14; --np-serif:"Noto Serif KR","Nanum Myeongjo",Georgia,"Batang","바탕",serif;
+  background:#f1ead9 linear-gradient(180deg,rgba(255,252,240,.55),rgba(0,0,0,0) 40%); border-radius:2px; box-shadow:0 2px 14px rgba(0,0,0,.45); column-gap:0 }
+.gxp-pp[data-look="paper"] .gxp-mast { display:grid; grid-template-columns:1fr; justify-items:center; text-align:center; gap:2px; padding:0 0 4px; border-top:1px solid var(--ink); border-bottom:3px double var(--ink); font-size:12px; letter-spacing:.04em }
+.gxp-pp[data-look="paper"] .gxp-mast b { order:-1; font:900 34px/1.15 var(--np-serif); letter-spacing:.03em; padding-top:6px }
+.gxp-pp[data-look="paper"] .gxp-art > h2 { font-family:var(--np-serif); font-weight:900; letter-spacing:-.02em; margin:12px 0 10px; padding-bottom:8px; border-bottom:1px solid var(--line) }
+.gxp-pp[data-look="paper"] .gxp-duel > * { font-family:var(--np-serif); font-weight:800 }
+.gxp-pp[data-look="paper"] .gxp-duel > :nth-child(-n+3) { background:none; border-bottom:2px solid var(--ink); font-family:inherit; font-weight:800 }
+.gxp-pp[data-look="paper"] .gxp-duel .gxp-us { background:rgba(142,27,20,.06) }
+.gxp-pp[data-look="paper"]:not(#np-a):not(#np-b):not(#np-c) :is(.card > h3,.card > h4,.stx-hd > h3) { background:none !important; color:var(--ink) !important; border:0 !important; border-top:3px solid var(--ink) !important; border-bottom:1px solid var(--ink) !important; padding:5px 0 4px !important; font:900 17px/1.3 var(--np-serif) !important; letter-spacing:-.01em }
+.gxp-pp[data-look="paper"]:not(#np-a):not(#np-b):not(#np-c) .card > :is(h3,h4) :is(small,span,b) { color:var(--muted) !important; background:none !important; font-family:"Noto Sans KR",sans-serif; font-weight:600 }
+.gxp-pp[data-look="paper"] .card :is(h3,h4) :is(.badge,.chip,button) { background:none !important; color:var(--acc) !important; border:1px solid var(--acc) !important }
+.gxp-pp[data-look="paper"] .card :is(.hx-stk > div,.pc-sec,.oc-sw > div,.fjp-b,.pv-bar,.plot-box,.ybet-box) { background:rgba(255,255,255,.35) !important; border-color:var(--hair) !important }
+/* np-look-v1 opta: navy data-broadcast look (style cues only, no logos) */
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c){--ink:#eef3f8;--muted:#9fb0c3;--faint:#7f91a6;--line:rgba(255,255,255,.14);--hair:rgba(255,255,255,.08);--soft:rgba(255,255,255,.04);--acc:#00d1b2;--ok:#3ddc97;--bad:#ff5c7a;--warn:#ffb347;background:#0b1726 !important;color:var(--ink);font-family:"Pretendard","Noto Sans KR",sans-serif}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) :is(.card > h3,.card > h4,.stx-hd > h3){background:none !important;color:#fff !important;border:0 !important;border-top:0 !important;border-bottom:2px solid #00d1b2 !important;padding:4px 0 6px !important;font:800 13px/1.3 "Pretendard",sans-serif !important;letter-spacing:.08em;text-transform:uppercase}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) :is(.card > h3,.card > h4) small{color:var(--muted) !important;letter-spacing:0;text-transform:none}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .gxp-mast{border:0;border-bottom:1px solid var(--line);justify-items:start;text-align:left;color:var(--muted)}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .gxp-mast b{font:900 13px "Pretendard",sans-serif;letter-spacing:.2em;color:#00d1b2}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .gxp-art>h2{font:800 26px/1.25 "Pretendard",sans-serif;border-bottom:0;color:#fff}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .gxp-duel>*{font-family:"Pretendard",sans-serif;font-size:20px;font-weight:800;border-bottom:1px solid var(--hair)}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .gxp-duel dt{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .gxp-duel>:nth-child(-n+3){font-size:12px;border-bottom:2px solid #00d1b2;color:var(--muted);background:none}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .gxp-duel .gxp-us{background:rgba(0,209,178,.10);color:#fff}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .card :is(.hx-stk>div,.pc-sec,.oc-sw>div,.fjp-b){background:rgba(255,255,255,.04) !important;border-color:var(--line) !important;color:var(--ink)}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .card :is(div,p,span,small,em,b,strong,a,button,summary,h5){color:inherit}
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .card :is(small,em,.oc-foot,.oc-n,h5,.note){color:var(--muted) !important}
 
 /* sb-big-v1 (jacob 12-11 '2번사진을 더 크게 · 넘 비어있어보여'): on a wide 매치센터 the board's middle band (teams · score · clock) is drawn
    1.3× between 경기 흐름 and 누적 xG; zoom scales the band as one piece (no per-tick cost: a static rule, no :has) */
@@ -12781,3 +12821,4 @@ span.ef-live{color:var(--ef-ok);background:color-mix(in srgb,var(--ef-ok) 10%,va
 .ef-live::before,.ef-stale::before{content:"";box-sizing:border-box;width:6px;height:6px;border-radius:50%;border:1px solid currentColor}
 .ef-live::before{background:currentColor}
 .v5cols.rc2 > .stack > .card { margin: 0 0 12px; min-width: 0; } /* rec-cols-v1 */
+.gxp-pp[data-look="opta"]:not(#a):not(#b):not(#c) .card .oc-n b{color:var(--ink) !important}

@@ -24118,7 +24118,8 @@
     var meta = [nx.comp || (!P.cup ? d.division : ''), nx.stage, String(nx.date || '').slice(0, 10).replace(/-/g, '.'), nx.stadium || nx.venue, ha].filter(Boolean);
     // Pair the scoring side with the other defence. Keep the same left/right order as previewCard.
     var mine = P.me, theirs = P.op, other = nx.opp || '상대';
-    var title = home ? P.club + ' vs ' + other : other + ' vs ' + P.club;
+    var hm = home !== false;   // fable S-1: unknown venue keeps our side on the left (same as previewCard)
+    var title = hm ? P.club + ' vs ' + other : other + ' vs ' + P.club;
     var cmp = '', paired = !P.cup && P.gap != null && isFinite(P.gap);
     if (paired) {
       title = P.gap ? P.club + ', ' + other + '보다 승점 ' + num(P.gap) + '점 ' + (+mine.points > +theirs.points ? '앞서' : '뒤져')
@@ -24129,7 +24130,7 @@
     }
     function row(label, us, them) {
       var a = '<dd class="gxp-us">' + us + '</dd>', b = '<dd>' + them + '</dd>';
-      return '<dt>' + label + '</dt>' + (home ? a + b : b + a);
+      return '<dt>' + label + '</dt>' + (hm ? a + b : b + a);
     }
     function rate(r, key) {
       var v = pvRate(r, key);
@@ -24147,16 +24148,26 @@
           + row('우리 공격', gf, oga) + row('우리 수비', ga, ogf) + '</dl>';
       } else {
         var us = summary(mine, P.club, gf, ga), them = summary(theirs, other, ogf, oga);
-        cmp = home ? us + them : them + us;
+        cmp = hm ? us + them : them + us;
       }
     }
     if (P.old && cmp) meta.push(String(d._tableOld || '').slice(0, 10) + ' 저장 순위 기준');
     var head = '<div class="gxp-mast">' + esc(meta.join(' · ')) + '<b>THE MATCH DAY</b></div><h2>' + esc(title) + '</h2>';
     var fold = '<details class="np1-fold"><summary>' + (P.cup || !P.me || !P.op ? '기사 보기' : '기사 · 순위표 보기') + '</summary><div data-np1-article></div></details>';
     // Each column flows independently, including after lazy module replacement.
-    return '<div class="gx-v gx-next gxp"><div class="gxp-pp"><div class="gxp-art">' + head + cmp + fold + (opp || '') + (pc || '')
-      + '</div><div class="gxp-pv">' + (pvC || '') + (stake || '') + (plot || '') + '</div></div></div>';
+    setTimeout(npBalance, 0);   // fable U-1: 오늘의 줄거리 goes to whichever column is shorter
+    return '<div class="gx-v gx-next gxp"><div class="gxp-pp" data-look="' + npLook() + '"><div class="gxp-art">' + head + cmp + fold + (opp || '') + (pc || '')
+      + '</div><div class="gxp-pv">' + (pvC || '') + (stake || '') + (plot ? '<div class="gxp-plotw">' + plot + '</div>' : '') + '</div></div></div>';
   }
+  function npBalance() {   // one-shot after render, no observers: compare columns without the story block, put it under the shorter one
+    var pp = document.querySelector('.gxp-pp'), w = pp && pp.querySelector('.gxp-plotw'); if (!w) return;
+    var L = pp.querySelector('.gxp-art'), R = pp.querySelector('.gxp-pv'); if (!L || !R || L.offsetTop !== R.offsetTop) return;   // stacked = one column, leave it
+    var hl = L.offsetHeight - (w.parentNode === L ? w.offsetHeight : 0), hr = R.offsetHeight - (w.parentNode === R ? w.offsetHeight : 0), to = hl < hr ? L : R;
+    if (w.parentNode !== to) to.appendChild(w);
+  }
+  // np-look-v1 (jacob 12-16 02:32 KST): 다음 경기 paper look — opta (default) · paper (신문) · skin (지금 스킨 그대로, 먹빛 etc.)
+  function npLook() { try { var v = localStorage.getItem('yagobi.v6.nplook'); return v === 'paper' || v === 'skin' ? v : 'opta'; } catch (e) { return 'opta'; } }
+  document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-nplook]'); if (!b) return; var v = b.value === 'paper' || b.value === 'skin' ? b.value : 'opta'; try { localStorage.setItem('yagobi.v6.nplook', v); } catch (er) { } document.querySelectorAll('.gxp-pp[data-look]').forEach(function (x) { x.setAttribute('data-look', v); }); });
   function prePaperArticle(d, nx) {
     var P = prePaperData(d, nx), T = P.T, me = P.me, op = P.op, cup = P.cup, club = P.club;
     var rk = function (k, low) { if (!T.length) return null; var L = T.filter(function (r) { return r.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); for (var i = 0; i < L.length; i++) if (L[i] === me) return i + 1; return null; };
