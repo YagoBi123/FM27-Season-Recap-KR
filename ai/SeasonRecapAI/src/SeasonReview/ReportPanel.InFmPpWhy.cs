@@ -13,11 +13,13 @@ namespace SeasonReview {
     /// </summary>
     internal sealed partial class ReportPanel {
         private const bool PpClearAuto = false;
+        private bool _ppWhyDiag;
         private string _ppWhyMatch; private DateTime _ppWhyAt = DateTime.MaxValue; private int _ppWhyRuns;
 
         private void TickPpOverlapWhy(string key, DateTime now)
         {
-            if (key == null || _ppBoard == null || !_ppVisible) return;
+            // ppwhy-diag-v1 (overlay review 07): the FM UI walk only runs when asked (switch word 'ppwhy'); normal play = 0 walks.
+            if (!_ppWhyDiag || key == null || _ppBoard == null || !_ppVisible) return;
             if (_ppWhyMatch != key) { _ppWhyMatch = key; _ppWhyRuns = 0; _ppWhyAt = now.AddSeconds(12); _mvPp.AutoMinX = 0f; return; }   // Fable FIX-1: new match resets before the cap
             if (_ppWhyRuns >= 6) return;   // pp-clear-v1: first look 12 s after the board is up
             if (now < _ppWhyAt) return;
