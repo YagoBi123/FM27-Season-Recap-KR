@@ -157,13 +157,23 @@
     f.rank = position(prev, d, g, f);
     f.xg = pair(records, 'ExpectedGoals', false);
     f.shots = pair(records, 'TotalShots', true);
+    // ft-hero-v1 (jacob 12-16 '이느낌을 메인으로 로고넣고'): both crests on the card, same sources as the popup header.
+    try {
+      var src = function (id, nm) { return Y.logoSrc ? Y.logoSrc(id, nm) : id != null ? '/img/club/' + id : null; };
+      var own = d.hasCrest ? '/img/crest?v=' + encodeURIComponent(str(d.club)) : null;
+      var opp = g.logo != null ? g.logo : rec && rec.oppLogo;
+      var oppSrc = opp != null ? src(opp) : null;
+      if (f.mine != null) { f.hc = f.mine ? own : oppSrc; f.ac = f.mine ? oppSrc : own; }
+      else if (rec) { f.hc = rec.hLogo != null ? src(rec.hLogo, f.home) : null; f.ac = rec.aLogo != null ? src(rec.aLogo, f.away) : null; }
+    } catch (ignore) { /* no crest, plain card */ }
     var color = /^#?([a-f\d]{6})$/i.exec(str(d.color));
     f.color = color && f.mine != null ? '#' + color[1] : null;
     var win = f.hs !== f.as && (f.hs > f.as) === f.mine;
     f.outcome = f.mine == null ? '' : g.penWin ? '승부차기 승' : g.penLoss ? '승부차기 패' : f.hs === f.as ? '무승부' : win ? '승리' : '패배';
     return f;
   }
-  function draw(canvas, f) {
+  function draw(canvas, f, crest) {
+    crest = crest || {};
     canvas.width = 1280; canvas.height = 720;
     var c = canvas.getContext('2d'), paper = '#f7f8fc', gray = '#abb6c9', gold = '#ffbb43';
     function rect(x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
@@ -218,12 +228,21 @@
     label([f.comp, f.date.replace(/-/g, '.')].filter(Boolean).join('    /    '), 1224, 58, 21, '#d5dce7', 'right', 780, 600);
     rect(56, 99, 1168, 1, '#ffffff25');
 
-    var mid = top + 247, anyGoals = f.hg.length || f.ag.length || f.scorers;
+    var mid = top + 247, anyGoals = f.hg.length || f.ag.length || f.scorers, logos = !!(crest.h || crest.a);
     if (!anyGoals) mid += 34;
+    if (logos) mid += 26;
+    function badge(img, x, y, box) {
+      if (!img || !img.naturalWidth) return;
+      var k = Math.min(box / img.naturalWidth, box / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      c.save(); c.shadowColor = '#00000099'; c.shadowBlur = 18; c.shadowOffsetY = 6;
+      c.drawImage(img, x - w/2, y - h/2, w, h); c.restore();
+    }
     function team(isHome) {
       var x = isHome ? 263 : 1017, mine = f.mine === isHome, players = isHome ? f.hg : f.ag;
-      var role = isHome ? 'H O M E' : 'A W A Y';
-      label(role, x, mid-64, 18, mine ? gold : gray, 'center', 340, 800);
+      var role = isHome ? 'H O M E' : 'A W A Y', img = isHome ? crest.h : crest.a;
+      if (logos && crest.wm && img && img.naturalWidth) { c.save(); c.globalAlpha = 0.07; badge(img, x, mid - 10, 330); c.restore(); }
+      if (logos) badge(img, x, mid - 118, 96);
+      label(role, x, mid-(logos ? 52 : 64), logos ? 16 : 18, mine ? gold : gray, 'center', 340, 800);
       label(isHome ? f.home : f.away, x, mid, 53, paper, 'center', 425, 800);
       if (mine && f.color) { rect(x-42, mid+49, 84, 6, '#ffffff25'); rect(x-41, mid+50, 82, 4, f.color); }
       if (!players.length) return;
@@ -317,8 +336,18 @@
     if (!f) { slot.hidden = true; slot.replaceChildren(); return; }
     var stamp = JSON.stringify(f);
     if (slot.ftStamp === stamp && !slot.hidden) return;
-    var canvas = document.createElement('canvas');
-    draw(canvas, f);
+    var canvas = document.createElement('canvas'), crest = {};
+    draw(canvas, f, crest);
+    // Crests come from the app's own server (same origin: the PNG export stays allowed). Redraw once both settle.
+    var wait = [['h', f.hc], ['a', f.ac]].filter(function (x) { return x[1]; }), left = wait.length;
+    wait.forEach(function (x) {
+      var im = new Image();
+      im.onload = im.onerror = function () {
+        if (im.naturalWidth) crest[x[0]] = im;
+        if (--left === 0 && slot.ftStamp === stamp && (crest.h || crest.a)) draw(canvas, f, crest);
+      };
+      im.src = x[1];
+    });
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', [f.home, f.hs, '대', f.as, f.away, f.outcome].join(' '));
     canvas.style.cssText = 'display:block;width:100%;height:auto;border-radius:10px';
@@ -338,12 +367,12 @@
       if (!rec && latest && latest.club === d.club && latest.career === d.career && latest.season === d.season &&
           resultFor(f, list(latest.recent)[0])) {
         var next = model(prev, latest, g);
-        if (next && JSON.stringify(next) !== stamp) { draw(canvas, next); f = next; stamp = slot.ftStamp = JSON.stringify(next); }
+        if (next && JSON.stringify(next) !== stamp) { draw(canvas, next, crest); f = next; stamp = slot.ftStamp = JSON.stringify(next); }
       }
       download(canvas, f, save, status);
     };
     var card = slot.closest('.mrcard');
-    if (card) { card.style.maxHeight = '82vh'; card.style.overflowY = 'auto'; }
+    if (card) { card.style.maxHeight = '82vh'; card.style.overflowY = 'auto'; if (!rec) card.classList.add('ft-hero'); }   // ft-hero-v1: the card is the popup's main score
     slot.style.cssText = slot.closest('.mr-r') ? 'width:100%;margin:0 0 12px;box-sizing:border-box'   // ft-2col-v1: top of the right column, full column width
       : 'width:100%;max-width:' + (rec ? '900px' : '480px') + ';margin:16px auto;box-sizing:border-box';
     row.append(status, save); slot.replaceChildren(canvas, row); slot.ftStamp = stamp; slot.hidden = false;
