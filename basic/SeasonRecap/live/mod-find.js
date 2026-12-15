@@ -47,9 +47,11 @@
   function people(d) {
     var out = [], seen = {};
     (d.squad || []).forEach(function (p) {
-      if (!p || !p.name || seen[p.name]) return; seen[p.name] = 1;
+      if (!p || !p.name) return;
+      var key = p.id != null ? 'id:' + p.id : p.name;
+      if (seen[key]) return; seen[key] = seen[p.name] = 1;
       var bits = [p.pos, p.age ? p.age + '세' : '', p.injured ? '부상' : '', p.goals ? p.goals + '골' : '', p.rating ? '평점 ' + Number(p.rating).toFixed(2) : ''].filter(Boolean);
-      out.push({ g: '우리 선수', icon: '👤', face: p, t: p.name, s: bits.join(' · '), k: (p.pos || '') + ' ' + (p.number || ''), go: function () { openSquad(p.name); } });
+      out.push({ g: '우리 선수', icon: '👤', face: p, t: p.name, s: bits.join(' · '), k: (p.pos || '') + ' ' + (p.number || ''), go: function () { openSquad(p.name, p.id); } });
     });
     try {
       var M = Y.scModel && (d.scouting || d.scouted || d.scoutSearch) ? Y.scModel(d) : null;
@@ -100,8 +102,8 @@
     }); });
     return out;
   }
-  function openSquad(name) {
-    if (Y.openPlayer) return Y.openPlayer(name);
+  function openSquad(name, id) {
+    if (Y.openPlayer) return Y.openPlayer({ name: name, id: id });
     var a = document.createElement('i'); a.setAttribute('data-pid', name); a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
   }
   function index() {
