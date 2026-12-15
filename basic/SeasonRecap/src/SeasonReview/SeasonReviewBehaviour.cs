@@ -571,7 +571,12 @@ namespace SeasonReview
             Months.Observe(save, day);
         }
 
-        internal void ResetPanelMonth() => _monthReads?.Leave();
+        internal void ResetPanelMonth()
+        {
+            _monthReads?.Leave();
+            _monthNotice = null;
+            _deliveredMonth = null;
+        }
 
         /// <summary>Called only inside the panel's existing two-second career check.</summary>
         internal bool ObservePanelMonth(Action<PanelModel> ready)
@@ -615,7 +620,59 @@ namespace SeasonReview
             if (!Plugin.RecapOnly || data?.Date is not DateTime date || string.IsNullOrWhiteSpace(data.Club) ||
                 string.IsNullOrWhiteSpace(data.Season)) return;
             MonthBook.Update(data);
-            Months.Complete(MonthReadPlan.SaveOf(data), date);
+            if (!Months.Complete(MonthReadPlan.SaveOf(data), date) || Plugin.MonthPopup?.Value != true ||
+                !Plugin.PanelEnabled.Value) return;
+            try
+            {
+                var month = Months.Month.AddMonths(-1);
+                var lines = MonthBook.ForPanel(data);
+                if (!MonthlyRecap.Available(data, lines).Contains(month)) return; // no matching page at a season reset
+                var strings = Plugin.LoadStrings();
+                var headline = MonthlyRecap.Headline(data, strings, month, lines);
+                string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey;
+                var hint = Hotkey.TryParse(key, out var parsed) && parsed.Disabled ? null :
+                    strings.Format("rcu.month.hint", ("key", key));
+                _monthNotice = (Months.Ticket, date.Date, new AchievementToast(
+                    strings.Format("rcu.month.ready", ("month", strings.Month(month.Month))),
+                    headline, hint, new System.Collections.Generic.List<ToastBadge>()));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Monthly notice skipped: " + e.Message); }
+        }
+
+        private (string Ticket, DateTime Date, AchievementToast Toast)? _monthNotice;
+        private (string Ticket, DateTime Date)? _deliveredMonth;
+        internal DateTime? MonthToastDate =>
+            _deliveredMonth is { } sent && sent.Ticket == Months.Ticket ? sent.Date : null;
+
+        /// <summary>The ordinary notice slot calls this only when free. No panel is opened.</summary>
+        internal AchievementToast TakeMonthToast()
+        {
+            if (_monthNotice is not { } pending || LiveMatch.LiveNow || GameBusy()) return null;
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings != null && BusyInGame(bindings)) return null;
+                _monthNotice = null;
+                if (bindings == null || Plugin.MonthPopup?.Value != true || pending.Ticket != Months.Ticket ||
+                    _completedPanel != null || _midSeasonDue || _midSeasonDate == pending.Date) return null;
+                var name = SeasonEnd.CareerName(SeasonDataBuilder.Text(GameReader.Peek(bindings, "GameName")));
+                var start = SeasonDataBuilder.Text(GameReader.Peek(bindings, "GameStartDate"));
+                if (name != null && start != null && MonthReadPlan.SaveOf(name, start) != Months.Save) return null;
+                if (GameText.TryParseGameDate(GameReader.Peek(bindings, "CurrentGameDate"), out var date)
+                    && (date.Date < pending.Date || date.Year != pending.Date.Year || date.Month != pending.Date.Month)) return null;
+                string key = pending.Ticket + "|notice";
+                if (Popups.Contains(key)) return null;
+                try { Popups.Confirm(key, pending.Date); }
+                catch (Exception e) { Plugin.L.LogWarning("Could not remember monthly notice: " + e.Message); }
+                _deliveredMonth = (pending.Ticket, pending.Date);
+                return pending.Toast;
+            }
+            catch (Exception e)
+            {
+                _monthNotice = null;
+                Plugin.L.LogWarning("Monthly notice skipped: " + e.Message);
+                return null;
+            }
         }
 
         // ── Season-end watch ───────────────────────────────────────────────

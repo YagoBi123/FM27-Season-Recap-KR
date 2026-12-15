@@ -118,6 +118,7 @@ namespace SeasonReview
             }
             Toggle(Plugin.AutoOpenPanel, "recap.set.autoopen");
             Toggle(Plugin.MidSeasonPopup, "recap.set.midseason");
+            Toggle(Plugin.MonthPopup, "recap.set.month");
             Toggle(Plugin.AchievementToasts, "toast.toggle", () => { if (!Plugin.AchievementToasts.Value) HideToast(); });
             Toggle(Plugin.RecapAutoInstall, "recap.set.autoupdate");
             Toggle(Plugin.PanelArt, "recap.set.art", () => { try { if (_model != null) Render(_model, _pageIndex); } catch (Exception) { } });   // mg-art-v1

@@ -17,7 +17,7 @@ namespace SeasonReview
         private void StartPeriod(PanelModel model)
         {
             if (_periodPicked || !Plugin.RecapOnly || model?.Document?.Data is not { } data) return;
-            _recapMode = RecapCalendar.Home(data, RecapCalendar.MidDays);
+            _recapMode = RecapCalendar.Home(data, RecapCalendar.MidDays, _controller.MonthToastDate);
             _recapMonth = RecapCalendar.Previous(data.Date);
         }
 
@@ -123,15 +123,14 @@ namespace SeasonReview
             }
             if (_recapMode == RecapMode.Month)
             {
-                var matches = d.Matches.Where(m => !m.Friendly && m.Date?.Year == _recapMonth.Year &&
-                    m.Date?.Month == _recapMonth.Month).ToList();
-                _body.Add(Text(s.Format("month.label", ("month", _recapMonth.Month.ToString())), 23f, AccentColor));
-                _body.Add(Tiles(new[] {
-                    (s.Get("tile.record"), string.Join("-", "WDL".Select(c => matches.Count(m => m.Outcome == c)))),
-                    (s.Get("tile.goals"), matches.Sum(m => m.GoalsFor) + "-" + matches.Sum(m => m.GoalsAgainst))
-                }));
-                if (!MonthBook.ForPanel(d).Any(m => m.month == _recapMonth.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture)))
-                    _body.Add(Text(s.Get("rcu.month.wait"), 12f, DimColor));
+                var months = MonthBook.ForPanel(d);
+                var choices = MonthlyRecap.Available(d, months);
+                if (!choices.Contains(_recapMonth)) _recapMonth = choices.LastOrDefault();
+                DrawMonthly(_body, d, s, _recapMonth, months, selected =>
+                {
+                    _recapMonth = selected;
+                    PickPeriod(RecapMode.Month);
+                });
                 return;
             }
             _body.Add(Text(s.Get("rcu.tab.half"), 23f, AccentColor));
