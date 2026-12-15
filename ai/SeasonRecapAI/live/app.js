@@ -18536,7 +18536,7 @@
     //   read '1위 ▲10'): FM gave no live table, so every other ground's score (live or just finished) is added the same way as ours
     var fr = function (n) { var k = nk(n); if (k.length < 2) return null; return T.filter(function (r) { return r.team === n; })[0] || T.filter(function (r) { return nk(r.team) === k; })[0]
       || T.filter(function (r) { var t = nk(r.team); return t.length >= 2 && (t.indexOf(k) === 0 || k.indexOf(t) === 0); })[0] || null; };
-    (((d.liveMatch || {}).scores) || []).forEach(function (s) { if (!s || s.mine || !s.home || !s.away || s.hs == null || s.hs === '' || !(s.live || s.done)) return;
+    (((d.liveMatch || {}).scores) || []).forEach(function (s) { if (!s || s.mine || !s.home || !s.away || !raceScore(s.hs) || !raceScore(s.as) || !(s.live || s.done)) return;
       var rh = fr(s.home), ra = fr(s.away), h = +s.hs || 0, a = +s['as'] || 0; if (!rh || !ra || rh === ra || rh === me || ra === me || rh === op || ra === op || rh._lv || ra._lv) return;
       set(rh, h, a); set(ra, a, h); rh._lv = ra._lv = 1; });
     var P0 = T.map(function (r) { return +r.pos || 0; }).sort(function (a, b) { return a - b; });   // the places these rows hold (a part-table keeps its numbers)
@@ -18554,10 +18554,11 @@
   // idle-QA 12-04 (EFL컵 경기에 리그 '이대로 끝나면'): only a league match moves the league table. A cup tie (or any match whose
   // competition is not our division) shows no league stakes.
   function mcLeagueMatch(d, m) {
-    var c = String((m && m.comp) || '').trim(); if (!c) return true;
+    var c = String((m && m.comp) || '').trim(); if (!c) return false;
     var div = String(((d && d.liveMatch) || {}).division || (d && d.division) || '').trim(), n = function (x) { return x.replace(/\s+/g, '').toLowerCase(); };
-    if (div && (n(c) === n(div) || n(c).indexOf(n(div)) >= 0 || n(div).indexOf(n(c)) >= 0)) return true;
-    if (/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이오프|play-?off|shield|실드|친선|friendl/i.test(c)) return false;
+    if (div && n(c) === n(div)) return true; // exact name, including leagues named Conference
+    // A playoff or a league cup can contain the complete league name.
+    if (/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이\s*오프|play[\s-]?off|shield|실드|친선|friendl/i.test(c)) return false;
     return true;   // race-pc-v1: a comp that is not a cup / europe / friendly is our league even when FM names the division differently
   }
   // racelive: same observer for each consumer. Hold only this fixture's scores,
@@ -23839,13 +23840,13 @@
   function gmLiveTable(d) {
     var lm = d.liveMatch || {}, L = lm.table || [], B = {}; (d.table || []).forEach(function (r) { if (r && r.team) B[r.team] = r; });
     if (!L.length) return d.table || [];
-    var M = [], m = lm.match; if (m && m.home && m.away && m.hs != null && m.hs !== '') M.push(m);
-    (lm.scores || []).forEach(function (s) { if (s && !s.mine && s.home && s.away && s.hs != null && s.hs !== '' && (s.live || s.done)) M.push(s); });
+    var M = [], m = lm.match; if (m && m.home && m.away && raceScore(m.hs) && raceScore(m.as)) M.push(m);
+    (lm.scores || []).forEach(function (s) { if (s && !s.mine && s.home && s.away && raceScore(s.hs) && raceScore(s.as) && (s.live || s.done)) M.push(s); });
     var res = {}; M.forEach(function (x) { var h = +x.hs || 0, a = +x['as'] || 0; res[x.home] = [h, a]; res[x.away] = [a, h]; });
     // idle-QA 12-04 (1-0으로 이기는데 17위 · 11점 그대로): the match and the table can name a club differently ("Spurs" / "토트넘",
     // "버밍엄" / "버밍엄 시티"). Our match is matched by the clubs' logo ids (and our row by 'mine'), other scores by a loose name.
     var RL = {}, BL = {}, BM = null, myG = null;
-    if (m && m.hs != null && m.hs !== '') { var h0 = +m.hs || 0, a0 = +m['as'] || 0; if (m.homeLogo != null) RL[m.homeLogo] = [h0, a0]; if (m.awayLogo != null) RL[m.awayLogo] = [a0, h0]; if (m.mineHome != null) myG = m.mineHome ? [h0, a0] : [a0, h0]; }
+    if (m && raceScore(m.hs) && raceScore(m.as)) { var h0 = +m.hs || 0, a0 = +m['as'] || 0; if (m.homeLogo != null) RL[m.homeLogo] = [h0, a0]; if (m.awayLogo != null) RL[m.awayLogo] = [a0, h0]; if (m.mineHome != null) myG = m.mineHome ? [h0, a0] : [a0, h0]; }
     (d.table || []).forEach(function (r) { if (!r) return; if (r.logo != null) BL[r.logo] = r; if (r.mine) BM = r; });
     var nm = function (x) { return String(x || '').toLowerCase().replace(/[\s.'’-]+/g, '').replace(/^(fc|afc)(?=.)/, ''); };
     var loose = function (t) { var k = nm(t); if (k.length < 2) return null; for (var q in res) { var z = nm(q); if (z.length >= 2 && (z === k || z.indexOf(k) === 0 || k.indexOf(z) === 0)) return res[q]; } return null; };
@@ -23904,7 +23905,7 @@
     //   place in the list, and our row is found by 'mine', then by our crest id, then by our club name; an empty live table falls back to d.table
     var lm = d.liveMatch || {}, T = gmLiveTable(d), proj = false; if (!T || !T.length) T = (d.table || []).length ? d.table : d._tableShow || [];   /* race-cache-v1 (PC 12-11 racewhy 'rows 0 … live 0 base 0': no table at all in the match → the last saved table of this season) */
     // live-proj-v1: FM gives no live table (PC 114) → this score on top of the pre-match table, the same sum as the overlay (liveProj)
-    try { var pm = lm.match; if (!(lm.table || []).length && pm && pm.hs != null && pm.hs !== '') { var us0 = +(pm.mineHome ? pm.hs : pm['as']) || 0, ts0 = +(pm.mineHome ? pm['as'] : pm.hs) || 0, PJ = liveProj(d, pm, us0, ts0); if (PJ) { T = PJ.T; proj = true; } } } catch (e) { }
+    try { var pm = lm.match; if (!(lm.table || []).length && pm && raceScore(pm.hs) && raceScore(pm.as)) { var us0 = +(pm.mineHome ? pm.hs : pm['as']) || 0, ts0 = +(pm.mineHome ? pm['as'] : pm.hs) || 0, PJ = liveProj(d, pm, us0, ts0); if (PJ) { T = PJ.T; proj = true; } } } catch (e) { }
     T = T.filter(Boolean).map(function (r, i) { if (r.pos != null && r.pos !== '') return r; var o = {}; for (var k in r) o[k] = r[k]; o.pos = i + 1; return o; }).sort(function (a, b) { return a.pos - b.pos; });
     var me = T.filter(function (r) { return r.mine; })[0];
     if (!me) { var mm0 = lm.match || {}, myLogo = mm0.mineHome != null ? (mm0.mineHome ? mm0.homeLogo : mm0.awayLogo) : null, nk = function (x) { return String(x || '').toLowerCase().replace(/[\s.'’-]+/g, ''); }, myN = nk(d.club);
@@ -23922,8 +23923,8 @@
     var base = B[me.team], moved = base && base.pos != null ? base.pos - me.pos : 0;
     var gap = me.pos === 1 && T[1] ? ['2위와', me.points - T[1].points, T[1]] : T[i - 1] ? [(T[i - 1].pos) + '위와', T[i - 1].points - me.points, T[i - 1]] : null;
     // each team's game right now (ours and the others), for the small live-score chip
-    var G = {}, add = function (x) { if (!x || !x.home || !x.away || x.hs == null || x.hs === '') return; var h = +x.hs || 0, a = +x['as'] || 0, t = x.time || (x.done ? '종료' : ''); G[x.home] = [h, a, t, x.done]; G[x.away] = [a, h, t, x.done]; };
-    add(lm.match); (lm.scores || []).forEach(function (x) { if (!x.mine) add(x); });
+    var G = {}, add = function (x) { if (!x || !x.home || !x.away || !raceScore(x.hs) || !raceScore(x.as)) return; var h = +x.hs || 0, a = +x['as'] || 0, t = x.time || (x.done ? '종료' : ''); G[x.home] = [h, a, t, x.done]; G[x.away] = [a, h, t, x.done]; };
+    add(lm.match); (lm.scores || []).forEach(function (x) { if (x && !x.mine) add(x); });
     var last = state.raceLast || {}, flash = {}; T.forEach(function (r) { if (last[r.team] != null && last[r.team] !== r.pos) flash[r.team] = 1; }); var nl = {}; T.forEach(function (r) { nl[r.team] = r.pos; }); state.raceLast = nl;
     // race-zone-v1 (jacob 12-10 시안 '실시간 순위'): the colour bar belongs to the PLACE, not the club (a club that drops into the bottom
     //   three turns red at once). Places come from the DLL's LeagueRules, read off the pre-match table's rows (pos → zone); a legend under
