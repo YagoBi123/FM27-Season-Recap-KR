@@ -1,4 +1,5 @@
 'use strict';
+{ const p=require('node:path').resolve(__dirname,'../../../'+(process.env.LIVE||'ai/SeasonRecapAI/live')+'/mod-fmfc.js'); if(!require('node:fs').existsSync(p)){ console.log('SKIP tlx_save: private mod-fmfc.js not present (jacob PC only)'); process.exit(0); } }
 const assert=require('node:assert/strict'), fs=require('node:fs');
 global.window=globalThis;
 const source=fs.readFileSync(require.resolve('../../../'+(process.env.LIVE||'ai/SeasonRecapAI/live')+'/app.js'),'utf8');
