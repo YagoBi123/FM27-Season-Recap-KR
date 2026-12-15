@@ -38,12 +38,15 @@ namespace SeasonReview
             public string Key, Player, NameCache, NoCache, RatingCache, EventCache;
             public int Shirt = -1, Fitness = -1, Tier = -1;
             public bool? Keeper;
+            public bool PosChip;   // pp-pos-face-v1: row chip shows the position, not the shirt number
             public float LastRating = -1;
         }
 
         private sealed class Pp4Row
         {
-            public VisualElement Root, GroupBand, Injury, Meter;
+            public VisualElement Root, GroupBand, Injury, Meter, Face, Ring;   // pp-pos-face-v1 / pp-ring-v1
+            public string FaceName, ChipCache;
+            public byte RingKey = 255;
             public Label Group, Code, Name, No, Sub, Pos, Summary, Goal, Assist, Body, Card, Cond, Rating;
             public Pp4Tile Tile;
             public string Key => Tile.Key;
@@ -172,6 +175,7 @@ namespace SeasonReview
 
         private IEnumerable<(string Piece, string Op)> BuildPp4Steps(VisualElement root)
         {
+            foreach (var step in BakePpUiTextureSteps()) yield return step;   // pp-ring-v1: baked fitness rings (sliced, once)
             var v = _pp4 = new Pp4View();
             float u = v.Unit = Pp4Unit();
             v.Floor = 11.5f * u;
@@ -194,7 +198,7 @@ namespace SeasonReview
             Round(board, 10f * u);
             yield return ("pp", "BuildBoard");
 
-            float headerH = 54f * u;
+            float headerH = 38f * u;   // pp-ours-only-v1: one line (no score, no scorers row)
             v.HeaderH = headerH + 2f * u; // both outside borders, also when folded
             var head = P4Box(board);
             var band = _ppHeaderBand = P4Box(head, headerH, false, 10f * u);
@@ -245,6 +249,9 @@ namespace SeasonReview
             v.AGoals = P4Text(v.Scorers, "", 11.5f, Color.white, true);
             v.AGoals.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
             P4Grow(v.HGoals); P4Grow(v.AGoals);
+            // pp-ours-only-v1 (jacob 12-15 '스코어는 필요없고 · 그냥 버밍엄만'): header = our crest + club + clock only
+            P4Show(v.Score, false); P4Show(v.Away, false); P4Show(v.Scorers, false);
+            if (v.Crests[1]?.parent != null) P4Show(v.Crests[1].parent, false);
             yield return ("pp", "BuildHeader");
 
             v.Pod = P4Box(head, 34 * u, true, 6 * u);
@@ -438,6 +445,18 @@ namespace SeasonReview
             return P4Box(track, h * u);
         }
 
+        // pp-pos-face-v1: shares the pp photo map + one-at-a-time decode queue (PumpPpRowFaces)
+        private void P4RowFace(Pp4Row r, string rawName)
+        {
+            if (r.Face == null) return;
+            string key = (rawName ?? "").Trim();
+            if (r.FaceName == key) return;
+            r.FaceName = key;
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(key, out var t) && t != null) { SetPicture(r.Face, t); return; }
+            try { r.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
+            if (key.Length > 0 && _ppRowFaceTried.Add(key)) _ppRowFaceWant.Enqueue(key);
+        }
+
         private static void P4RowColour(Pp4Row r)
         {
             r.Root.style.backgroundColor = new StyleColor(r.Hot ? P4Hover : r.Expanded == true ? P4Rgb(0x1a2438)
@@ -477,11 +496,20 @@ namespace SeasonReview
                     case PpColKind.Name:
                         r.No = tile.No = P4Text(row, "", 12, P4Ink, true, true);
                         r.No.enableRichText = true;
-                        r.No.style.width = 24 * u;
+                        r.No.style.width = 31 * u;   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션'): fits AMC/DMC
                         r.No.style.height = 20 * u;
+                        r.No.style.fontSize = 11.5f * u;
                         r.No.style.borderLeftWidth = 3 * u;
-                        r.No.style.marginRight = 8 * u;
+                        r.No.style.marginRight = 6 * u;
                         Round(r.No, 4 * u);
+                        tile.PosChip = true;
+                        var face = r.Face = new VisualElement { pickingMode = PickingMode.Ignore };   // pp-pos-face-v1: face next to the name
+                        face.style.width = face.style.height = 24 * u;
+                        face.style.flexShrink = 0;
+                        face.style.marginRight = 7 * u;
+                        face.style.backgroundColor = new StyleColor(P4Rgb(0x2a303c));
+                        Round(face, 12 * u);
+                        row.Add(face);
                         var info = P4Box(row, 28 * u);
                         P4Grow(info);
                         info.style.overflow = _hidden;
@@ -500,7 +528,7 @@ namespace SeasonReview
                         if (_ppColAst) r.Assist = P4Badge(first, P4AssistBg, P4Assist);
                         r.Sub = P4Badge(first, P4GreenBg, P4Green);
                         var second = P4Box(info, 13 * u, true);
-                        if (_ppColPos) r.Pos = P4Text(second, "", 11.5f, P4Rgb(0xcbd4e1), true);
+                        // pp-pos-face-v1: position lives in the left chip now, not on line 2
                         r.Summary = P4Text(second, "", 11.5f, P4Rgb(0xa6b2c8));
                         P4Grow(r.Summary);
                         break;
@@ -509,13 +537,15 @@ namespace SeasonReview
                         r.Body.style.maxWidth = 31 * u;
                         break;
                     case PpColKind.Cond:
-                        var stm = P4Box(row, 21 * u, true);
-                        stm.style.marginLeft = 6 * u;
-                        r.Meter = tile.Meter = P4Meter(stm, 32, 4);
-                        r.Cond = P4Text(stm, "", 12, P4Rgb(0xe1e6f1), true);
-                        r.Cond.style.width = 21 * u;
-                        r.Cond.style.marginLeft = 3 * u;
-                        r.Cond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
+                        // pp-ring-v1 (jacob 12-15 '체력은 막대말고 원 안에 숫자'): FM-coloured ring, number inside
+                        var ring = r.Ring = MakePpRingElement(26 * u);
+                        ring.style.marginLeft = 6 * u;
+                        ring.style.position = new StyleEnum<Position>(Position.Relative);
+                        row.Add(ring);
+                        r.Cond = P4Text(ring, "", 11.5f, P4Rgb(0xe1e6f1), true, true);
+                        r.Cond.style.position = new StyleEnum<Position>(Position.Absolute);
+                        r.Cond.style.left = r.Cond.style.right = r.Cond.style.top = r.Cond.style.bottom = 0;
+                        r.Cond.style.marginLeft = r.Cond.style.marginRight = r.Cond.style.paddingLeft = r.Cond.style.paddingRight = 0;
                         r.Cond.enableRichText = true;
                         break;
                     case PpColKind.Rt:
@@ -752,6 +782,7 @@ namespace SeasonReview
                 }
             }
             bool canSwitch = !viewOurs || (viewHome ? det?.aMen?.Count : det?.hMen?.Count) > 0;
+            canSwitch = false;   // pp-ours-only-v1 (jacob 12-15 '그냥 버밍엄만나오게'): our team only, no 상대 switch
             P4Show(v.Side, canSwitch);
             if (canSwitch) SetPpText(v.Side, ref v.SideCache, viewOurs ? "상대" : "우리");
             P4Show(v.Pod, v.HasPod = best >= 0);
@@ -906,7 +937,7 @@ namespace SeasonReview
                 string name = compact ? PpShortOutInName(p.Name) : PpName(p.Name);
                 if (numbered && p.No > 0) name = "#" + p.No + " " + name;
                 SetPpText(tile.Name, ref tile.NameCache, name);
-                SetPpText(tile.No, ref tile.NoCache, PpTabDigits(p.No > 0 ? ScoreText(p.No) : "–", "0.54em"));
+                if (!tile.PosChip) SetPpText(tile.No, ref tile.NoCache, PpTabDigits(p.No > 0 ? ScoreText(p.No) : "–", "0.54em"));
             }
             if (tile.No != null && tile.Keeper != keeper)
             {
@@ -1055,17 +1086,14 @@ namespace SeasonReview
                 string pos = v.Position[index];
                 bool left = v.Group[index] == 5;
                 int group = v.ByRating && !left ? 6 : v.Group[index];
-                P4Show(r.GroupBand, group != previous);
-                if (group != previous)
-                {
-                    previous = group;
-                    SetPpText(r.Group, ref r.GroupCache, group == 6 ? "평점순" : PpFour.GroupName(group));
-                    SetPpText(r.Code, ref r.CodeCache, group switch { 0 => "GK", 1 => "DF", 2 => "MF", 3 => "FW", 5 => "OUT", _ => "" });
-                    y += v.GroupH;
-                }
+                P4Show(r.GroupBand, false);   // pp-flat-v1 (jacob 12-15 '골키퍼 수비 미드필더 공격 나누지말고 그냥 놓자'): one plain list, still in position order
+                previous = group;
                 y += v.RowH;
                 if (r.Cond != null && r.Tile.Fitness != p.Cond)
-                    SetPpText(r.Cond, ref r.CondCache, PpTabDigits(p.Cond > 0 ? ScoreText(Math.Min(100, p.Cond)) : "–", "0.54em"));
+                    SetPpText(r.Cond, ref r.CondCache, p.Cond > 0 ? ScoreText(Math.Min(100, p.Cond)) : "–");
+                if (r.Ring != null) { r.Tile.Fitness = p.Cond; ApplyPpFitnessRing(r.Ring, ref r.RingKey, p.Cond); }
+                SetPpText(r.No, ref r.ChipCache, string.IsNullOrEmpty(pos) ? "–" : pos);   // pp-pos-face-v1
+                P4RowFace(r, p.Name);
                 BindPp4Tile(r.Tile, p, false, pos == "GK");
                 bool expand = !opened && v.Expanded == r.Key;
                 if (expand)

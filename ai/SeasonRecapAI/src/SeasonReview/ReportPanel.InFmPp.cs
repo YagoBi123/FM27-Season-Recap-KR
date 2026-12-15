@@ -505,6 +505,7 @@ namespace SeasonReview
             }
 
             var det = LiveMatch.MatchNow;
+            if (_pp4 != null) _ppShowOpp = false;   // pp-ours-only-v1
             bool viewHome = _ppShowOpp ? !c.MineHome : c.MineHome;
             bool viewOurs = !_ppShowOpp;
 
@@ -538,6 +539,7 @@ namespace SeasonReview
             if (_pp4 != null)
             {
                 RefreshPp4(det, total, viewHome, viewOurs, c.Home, c.Away, c.Hs, c.As, c.Min, spoilerHeld);
+                PumpPpRowFaces(crestMk);   // pp-pos-face-v1
                 if (!spoilerHeld) SetPpVisible(true);
                 return;
             }
@@ -1647,6 +1649,7 @@ namespace SeasonReview
                         _ppMatchTextures.Add(tex);
                         _ppMvpFaceTexMap[done.Result.PlayerKey] = tex;
                         for (int r = 0; r < PpMaxRows; r++) if (_ppFaceImg[r] != null && _ppFaceName[r] == done.Result.PlayerKey) { SetPicture(_ppFaceImg[r], tex); _ppFaceHas[r] = true; }
+                        if (_pp4 != null) foreach (var pr in _pp4.Rows) if (pr?.Face != null && pr.FaceName == done.Result.PlayerKey) SetPicture(pr.Face, tex);   // pp-pos-face-v1
                     }
                 }
             }
@@ -2274,6 +2277,7 @@ namespace SeasonReview
             _ppMvpFaceTexMap.Clear();
             _ppMvpFaceTried.Clear();
             _ppRowFaceTried.Clear(); _ppRowFaceWant.Clear(); Array.Clear(_ppFaceName); Array.Clear(_ppFaceHas);
+            if (_pp4 != null) foreach (var pr in _pp4.Rows) if (pr != null) { pr.FaceName = null; if (pr.Face != null) try { pr.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { } }   // pp-pos-face-v1
             _ppAppliedMvpFaceKey = null;
             for (int i = 0; i < _ppMatchTextures.Count; i++)
                 try { if (_ppMatchTextures[i] != null) UnityEngine.Object.Destroy(_ppMatchTextures[i]); } catch (Exception) { }
