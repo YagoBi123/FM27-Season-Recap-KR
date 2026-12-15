@@ -22072,8 +22072,8 @@
   //   (tactics screen, 2D overview, full time). Four or more show/hide flips in 30 s log one '[ovchat] flip' line (≤ 1/min) with the inputs.
   function ovFanSteady(want, live, mv, now, m, why) {
     var S = state.fanSt || (state.fanSt = { on: false, at: 0, flips: [], log: 0 });
-    var hard = !live || mv || fmTac(now) || (m && m.overview === 'True') || !!(state.coPrev && state.coPrev.over);
-    if (want) S.at = now; else if (!hard && S.on && now - S.at < 2500) want = true;
+    var f0 = fmFlFresh(now), hard = !live || mv || fmTac(now) || (m && m.overview === 'True') || !!(f0 && (f0.o === 1 || (state.fmAwN || 0) >= 2)) || !!(state.coPrev && state.coPrev.over);   /* Fable C2: fast flags count too */
+    S.held = false; if (want) S.at = now; else if (!hard && S.on && now - S.at < 2500) { want = true; S.held = true; }
     if (want !== S.on) { S.on = want; S.flips.push(now); S.flips = S.flips.filter(function (t) { return now - t < 30000; });
       if (S.flips.length >= 4 && now - S.log > 60000 && localStorage.getItem('yagobi.infm') === '1') { S.log = now; try { var f = state.fmFl || {}; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovchat] flip ' + S.flips.length + '/30s now=' + (want ? 'on' : 'off') + ' away=' + !!why.away + ' stale=' + fmFlStale(now) + ' awN=' + (state.fmAwN || 0) + ' run=' + !!why.run + ' n3=' + !!why.n3 + ' flagAge=' + (now - (state.fmFlAt || 0)) + ' h/o/p=' + f.h + '/' + f.o + '/' + f.p + ' clkAge=' + (now - (state.ovClkAt || 0)) }).catch(function () { }); } catch (e) { } } }
     return want;
@@ -22390,7 +22390,7 @@
     // legends QA 12-03 (fan chat thread + legends: the chat sat over FM's team-talk lines for the 8-second grace): on FM's
     // talk screen (no overview, no highlight, no play, the clock standing 2 s) the chat steps aside at once.
     var fanWant = live && (near3d || (c.when === 'match' && ovRun)); try { fanWant = ovFanSteady(fanWant, live, mv, now, m, { away: away, run: ovRun, n3: near3d }); } catch (e) { }   /* chat-steady-v1 (jacob 12-16 '채팅창이 깜박깜박'): a short drop of the show rule keeps the chat 2.5 s + [ovchat] flip log */
-    var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(fanWant, m, !near3d && !fanWant); if (!fanHtml && !mv && !(live && (near3d || (c.when === 'match' && ovRun)))) ovChatWhy('show off live=' + !!live + ' near3d=' + !!near3d + ' when=' + c.when + ' run=' + !!ovRun); else if (!fanHtml && talkNow) ovChatWhy('talk'); } catch (e) { fanHtml = ''; }
+    var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(fanWant, m, !near3d && !(state.fanSt && state.fanSt.held));   /* Fable C1 */ if (!fanHtml && !mv && !(live && (near3d || (c.when === 'match' && ovRun)))) ovChatWhy('show off live=' + !!live + ' near3d=' + !!near3d + ' when=' + c.when + ' run=' + !!ovRun); else if (!fanHtml && talkNow) ovChatWhy('talk'); } catch (e) { fanHtml = ''; }
     // ovchip-v3 (블랙번 8/7 ㊹: the chip stayed all match top right and covered 방송 플러그인's pre-match title): it says why for 8 s each time the chat
     // steps away, and never before the clock has run
     var chipOk = true; try { if (fanHtml || mv) state.ovChipAt = 0; else if (!state.ovChipAt) state.ovChipAt = now; chipOk = !!state.ovChipAt && now - state.ovChipAt < 8000 && (mcMinute(m) || 0) >= 1; } catch (e) { }
