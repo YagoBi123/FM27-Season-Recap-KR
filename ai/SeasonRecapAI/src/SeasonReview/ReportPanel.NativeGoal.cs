@@ -220,6 +220,9 @@ namespace SeasonReview
             var t = state.m_lowerThirdEventTime?.Value;
             _ngRawMin = t;
             int minute = FirstMinuteNumber(CardMinute(t, per)), clock = FirstMinuteNumber(CardMinute(m.time, per));
+            // ng-min-v1 (PC kc35 m4 58′: FM's popup time was empty → minute -1 refused a right name). The popup is already paired
+            //   with a released score rise within seconds, so an empty popup time falls back to the live clock.
+            if (minute <= 0 && string.IsNullOrWhiteSpace(t)) minute = clock;
             if (_ngMinute != null && (_ngMinute != t || _ngPlayerId != _ngFirst.Id))
             { _ngRefused = _ngSerial; DropNativeResult(); return; }
             string name = CheckNativePerson(_ngFirst, m, minute, clock, h, a);
