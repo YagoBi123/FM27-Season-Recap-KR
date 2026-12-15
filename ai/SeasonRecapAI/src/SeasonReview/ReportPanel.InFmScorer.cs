@@ -75,6 +75,7 @@ namespace SeasonReview
         // The compact fallback retains its six-second timing.
         private const double ScorerFadeIn = 0.22, ScorerFadeOut = 0.35, ScorerTotal = 6.0, ScorerIncidentWaitMax = 20.0;
         private const double ScorerFjWaitMax = 0.5;
+        private DateTime _scorerReplayTick = DateTime.MinValue;
         private const int ScorerMaxTags = 3, ScorerTileCount = 3, ScorerFormMax = 5;
 
         private GameObject _scorerObject;
@@ -480,6 +481,11 @@ namespace SeasonReview
             { _scorerPendingGoal = false; return; }
 
             double elapsed = (now - _scorerGoalAt).TotalSeconds;
+            // replay-wait-v1 (PC live-0331: 38′ goal skipped 'no name' with replay=1): FM's record and the player rows stand still while the
+            //   user watches a replay, so the 20 s clock only runs outside replays (hard cap 90 s).
+            if (string.Equals(LiveMatch.MatchNow?.replay, "True", StringComparison.OrdinalIgnoreCase) && elapsed < 90)
+            { _scorerGoalAt = _scorerGoalAt.AddSeconds(Math.Min(0.5, Math.Max(0, (now - _scorerReplayTick).TotalSeconds))); elapsed = (now - _scorerGoalAt).TotalSeconds; }
+            _scorerReplayTick = now;
             if (elapsed > ScorerIncidentWaitMax) { SkipScorer(); return; }
             var info = LiveMatch.LastGoalNow(c.MineHome);
             bool current = info is { } g && g.Count == ours && _scorerCounts.Current(g.Scorer, g.Min);
