@@ -11,8 +11,8 @@ namespace SeasonReview
     /// (평균 위치 전체 · 공 소유 시 · 공 미소유 시, 패스 연결, 구역별 패스), read once per played match through the normal
     /// reader on FM's main thread (PC probe round 3: all of it answers with no analysis screen open). Read only.
     /// The page gets it as "vizFm" (app.js vizFmTick → mod-viz putFm):
-    ///   { date, home, away, form, raw: { len, wid, us: { all, att, def: [[shirt, name, X, Y]], pass: [[shirt, name, X, Y, total, pct, [[partner, colour]]]],
-    ///     thirds: [D, M, F] }, op: { same } } }   X/Y are FM's metres as given.
+    ///   { date, home, away, form, raw: { len, wid, us: { all, att, def: [[shirt, name, X, Y]], pass: [[shirt, name, X, Y, total, pct, [[partner, colour, size?]]]],
+    ///     thirds: [D, M, F] }, op: { same }, shots?: { us: [[zone, n, xg?]], op: [...] } } }   X/Y are FM's metres as given.
     /// Never reflects FM's UI objects (the 12-07 probe that walked FMPassMapPanel crashed FM).
     /// </summary>
     internal static class VizFm
@@ -27,6 +27,18 @@ namespace SeasonReview
         private static readonly string[] Sides = { "Home", "Away" };
         private static readonly string[] Views = { "CombinedPlayerData", "InPossessionPlayerData", "OutOfPossessionPlayerData" };
         private static readonly string[] Keys = { "all", "att", "def" };
+
+        // Published zone ids are 1-based, in ShotLocationPitchReference order (probe-properties.txt 13119–13160).
+        // Each reference supplies SubjectStatValue and XgValue. No UI walk or unverified enum values.
+        private static readonly string[] ShotZones =
+        {
+            "LocationOutsideBoxFarFromGoal", "LocationOutsideBoxLeftCentral", "LocationOutsideBoxLeftCornerFlag",
+            "LocationOutsideBoxRightCentral", "LocationOutsideBoxRightCornerFlag", "LocationOutsideBoxWideLeft",
+            "LocationOutsideBoxWideRight", "LocationPenaltyBoxLeftClose", "LocationPenaltyBoxLeftCorner",
+            "LocationPenaltyBoxNearSpot", "LocationPenaltyBoxRightClose", "LocationPenaltyBoxRightCorner", "LocationSixYardBox"
+        };
+
+        private static string ShotPath(string side, string zone) => "LastFixture." + side + "ShotMap.ShotLocationPitch." + zone + ".";
 
         public static string Json { get { lock (Gate) return _json; } }
 
@@ -54,7 +66,7 @@ namespace SeasonReview
             var us = new Spec().Context("team", Spec.Self).Context("human", Spec.Human).Context("TeamRequestingReport", Spec.Self)
                 .Value("Name", "LastFixture.FixtureDate", "LastFixture.HomeTeam.Name", "LastFixture.AwayTeam.Name");
             var pos = new Spec().Value("SquadNumber", "Player.Name", "AveragePosition.XaxisData", "AveragePosition.YaxisData");
-            var combo = new Spec().Value("PassMapColourScale", "Player.Name");
+            var combo = new Spec().Value("PassMapColourScale", "Player.Name", "PassMapSize");
             var pass = new Spec().Value("TotalPassCombinations", "PassCompletionPercentage", "PlayerMatchData.SquadNumber", "PlayerMatchData.Player.Name",
                     "PlayerMatchData.AveragePosition.XaxisData", "PlayerMatchData.AveragePosition.YaxisData")
                 .List("PassCombinations", combo, 14, "PassCombinations");
@@ -65,6 +77,12 @@ namespace SeasonReview
                 us.List(pm + ".SubjectTeamPlayerData", pass, 14, s + ":pass");
                 us.Value(pm + ".PassCompletionData.DefensiveThirdPassesCompleted", pm + ".PassCompletionData.MiddleThirdPassesCompleted",
                     pm + ".PassCompletionData.FinalThirdPassesCompleted");
+                // Only in the post-match LastFixture read, never BuildHt or the live reader.
+                foreach (var zone in ShotZones)
+                {
+                    string path = ShotPath(s, zone);
+                    us.Value(path + "SubjectStatValue", path + "XgValue");
+                }
             }
             us.Value("LastFixture.HomePassMap.TeamMatchVisualisationData.PitchLength", "LastFixture.HomePassMap.TeamMatchVisualisationData.PitchWidth");
 
@@ -75,11 +93,12 @@ namespace SeasonReview
             return spec;
         }
 
-        /// <summary>Turns the read into the page's record. A read with no positions keeps the last good one. Never throws.</summary>
+        /// <summary>Turns the read into the page's record. A read with neither positions nor shot zones keeps the last good one. Never throws.</summary>
         public static void Take(GameRecord raw, Action<string> log)
         {
             try
             {
+                if (string.Equals(raw?.Get("IsDuringMatch"), "True", StringComparison.OrdinalIgnoreCase)) return;
                 var us = raw?.Items("Us").FirstOrDefault();
                 if (us == null) { log?.Invoke("Yagobi viz: no team in the read"); return; }
                 string club = Name(us.Get("Name")), home = Name(us.Get("LastFixture.HomeTeam.Name")), away = Name(us.Get("LastFixture.AwayTeam.Name"));
@@ -95,15 +114,47 @@ namespace SeasonReview
                 int n = 0;
                 sb.Append(",\"us\":"); n += Side(sb, us, usSide);
                 sb.Append(",\"op\":"); Side(sb, us, opSide);
+                int own = 0, opp = 0;
+                if (club == home || club == away)
+                {
+                    int start = sb.Length;
+                    sb.Append(",\"shots\":{\"us\":");
+                    own = ShotRows(sb, us, usSide);
+                    sb.Append(",\"op\":");
+                    opp = ShotRows(sb, us, opSide);
+                    sb.Append('}');
+                    if (own + opp == 0) sb.Length = start;   // no binding answers: omit, never invent a zero
+                }
                 sb.Append("}}");
+                bool keep = n > 0 || own + opp > 0;
                 lock (Gate)
                 {
                     _readFor = _played ?? date;
-                    if (n > 0) _json = sb.ToString();
+                    if (keep) _json = sb.ToString();
                 }
-                log?.Invoke("Yagobi viz: " + date + " " + home + "–" + away + ", " + n + " positions" + (n > 0 ? "" : " (kept the last one)"));
+                log?.Invoke("Yagobi viz: " + date + " " + home + "–" + away + ", " + n + " positions, ShotMap zones us/op "
+                    + own + "/" + opp + (own + opp == 0 ? " (unavailable)" : "") + (keep ? "" : " (kept the last one)"));
             }
             catch (Exception e) { log?.Invoke("Yagobi viz read failed: " + e.Message); }
+        }
+
+        // At most 26 ASCII rows. A row with its delimiter takes at most 31 bytes
+        // (2 digit zone, 10 digit count, at most 10 + 4 for xG), so the shots field fits in 1 KiB.
+        private static int ShotRows(StringBuilder sb, GameRecord us, string side)
+        {
+            int rows = 0;
+            sb.Append('[');
+            for (int i = 0; i < ShotZones.Length; i++)
+            {
+                string path = ShotPath(side, ShotZones[i]);
+                if (!Num(us.Get(path + "SubjectStatValue"), out var count) || count < 0 || count > int.MaxValue || count != Math.Truncate(count)) continue;
+                if (rows++ > 0) sb.Append(',');
+                sb.Append('[').Append((i + 1).ToString(CultureInfo.InvariantCulture)).Append(',')
+                  .Append(((int)count).ToString(CultureInfo.InvariantCulture)).Append(',');
+                sb.Append(Num(us.Get(path + "XgValue"), out var xg) && xg >= 0 && xg <= count ? F(xg, 3) : "null").Append(']');
+            }
+            sb.Append(']');
+            return rows;
         }
 
         private static int Side(StringBuilder sb, GameRecord us, string side, string pre = "LastFixture.")
@@ -138,7 +189,9 @@ namespace SeasonReview
                     var nm = Name(c.Get("Player.Name")); if (nm == null) continue;
                     if (!f3) sb.Append(','); f3 = false;
                     Num(c.Get("PassMapColourScale"), out var cs);
-                    sb.Append('[').Append(Q(nm)).Append(',').Append(F(cs, 3)).Append(']');
+                    sb.Append('[').Append(Q(nm)).Append(',').Append(F(cs, 3));
+                    if (Num(c.Get("PassMapSize"), out var size) && size >= 0 && size <= 1) sb.Append(',').Append(F(size, 3));
+                    sb.Append(']');
                 }
                 sb.Append("]]");
             }
