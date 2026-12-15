@@ -149,10 +149,14 @@ namespace SeasonReview {
            FM's goal record (5–19 s late). Log every change of its text (≤40 labels, every 0.5 s, ≤120 lines a match) with the score, to compare
            against '[goal-diag]' times on the PC. Read only. */
         private DateTime _fbComAt = DateTime.MinValue; private string _fbComLast, _fbComMatch; private int _fbComN;
+        // com-name-v1 (jacob 12-16 'JH는 문제없는데 우리는 왜'): scorer from FM's commentary line. Korean '<이름>의 골' / English '<Name> scores'.
+        private static readonly System.Text.RegularExpressions.Regex ComGoalRx = new(@"(?:(?<n>[\p{L}][\p{L}'\-\.]{1,30})(?:\s*선수)?의\s*골(?!키|문|대|망|라인|킥|에어리어|득실))|(?:(?<e>[\p{Lu}][\p{L}'\-]{1,30})\s+scores)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        private string _comGoalName; private DateTime _comGoalAt = DateTime.MinValue;
+        /// <summary>The commentary scorer seen within [goalAt − 2 s, goalAt + 20 s], or null.</summary>
+        private string ComScorerNear(DateTime goalAt) => _comGoalName != null && _comGoalAt >= goalAt.AddSeconds(-2) && _comGoalAt <= goalAt.AddSeconds(20) ? _comGoalName : null;
         private void ProbeCommentary((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) cn, string mk)
         {
-            if (_fbComMatch != mk) { _fbComMatch = mk; _fbComN = 0; _fbComLast = null; }
-            if (_fbComN >= 120) return;
+            if (_fbComMatch != mk) { _fbComMatch = mk; _fbComN = 0; _fbComLast = null; _comGoalName = null; }
             var sb = new System.Text.StringBuilder(); int seen = 0;
             var stack = new Stack<VisualElement>(); stack.Push(_fbCom);
             while (stack.Count > 0 && seen < 40)
@@ -163,7 +167,10 @@ namespace SeasonReview {
                 for (int i = el.childCount - 1; i >= 0; i--) stack.Push(el[i]);
             }
             string t = sb.ToString(); if (t.Length > 160) t = t.Substring(0, 160);
-            if (t == _fbComLast) return; _fbComLast = t; _fbComN++;
+            if (t == _fbComLast) return; _fbComLast = t;
+            var gm = ComGoalRx.Match(t);   // com-name-v1: FM's own line names the scorer ~3 s after the goal ('들어갑니다!!! Stansfield의 골!!!')
+            if (gm.Success) { _comGoalName = gm.Groups["n"].Success && gm.Groups["n"].Length > 0 ? gm.Groups["n"].Value : gm.Groups["e"].Value; _comGoalAt = DateTime.UtcNow; Plugin.L.LogInfo("[com-name] " + _comGoalName + " at " + cn.Min); }
+            if (++_fbComN > 120) return;
             Plugin.L.LogInfo("[com-probe] " + DateTime.Now.ToString("HH:mm:ss.f") + " " + cn.Hs + "-" + cn.As + " " + cn.Min + " · " + t);
         }
 

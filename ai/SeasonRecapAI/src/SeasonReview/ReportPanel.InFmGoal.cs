@@ -143,7 +143,8 @@ namespace SeasonReview
 
         // Keep polling beyond 15 s (one 250 ms poll of slack plus a fade). A late
         // scorer always gets three full seconds of reading time after the name arrives.
-        private const double IgBandWait = 16.0, IgBandAfterName = 3.0, IgBandWipeIn = 0.18,
+        private const double IgBandWait = 8.0, IgBandAfterName = 3.0,   /* band-short-v1 (jacob 12-16 '확인 중 너무 오래'): 16 → 8 s; the scorer card still comes when the name lands */
+            IgBandWipeIn = 0.18,
             IgBandFadeOut = 0.4, IgBandPullback = 0.20, IgVarTotal = 3.0;
         private const float IgBandBoxW = 500f, IgBandBoxH = 128f;
         private const string IgWaiting = "득점자 확인 중";
