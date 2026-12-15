@@ -92,6 +92,186 @@
     + '.d8r{max-width:760px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.d8r-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.d8r-hd h4{margin:0;font-size:14px}.d8r-hd small{color:var(--muted);font-size:12px}'
     + '.d8r-v{margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:14px}.d8r-v b{display:block;font-size:16px}.d8r-v.ok{border-color:var(--win)}.d8r-v.no{border-color:var(--bad)}.d8r-v.hold{border-color:var(--warn)}'
     + '.d8r table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.d8r th,.d8r td{padding:4px 6px;border-bottom:1px solid var(--hair,var(--line));text-align:right}.d8r th:nth-child(2),.d8r td:nth-child(2){text-align:left}.d8r thead th{color:var(--muted);font-weight:700}.d8r tr.me td{font-weight:800;background:color-mix(in srgb,var(--acc) 12%,transparent)}.d8r tr.cut td{border-bottom:2px solid var(--acc)}';
+  // desk-tidy · scoped to the match desk and its two inserts. No new startup request.
+  CSS += "/* Calm plates on this desk only. Preserve the skin fonts, pitch artwork and event colours. */"
+    + "#view-game .mtc-desk.d98{--d-ink:#edf6f1;--d-mid:#b3c7bd;--d-bg:#131b18;--d-line:#293c33;--d-alt:#1b2923;--d-green:#7bdfb1;--d-chip:#224b3b;--d-gold:#ffd177;--d-bad:#ff978f;--d-home:var(--sbhb,#488bea);--d-away:var(--sbab,#d4ae65);--d-gap:10px;gap:var(--d-gap);font-variant-numeric:tabular-nums}"
+    + "html[data-theme=\"light\"] #view-game .mtc-desk.d98{--d-ink:#112c22;--d-mid:#445f53;--d-bg:#fff;--d-alt:#edf5f1;--d-line:#c7dcd1;--d-green:#086340;--d-chip:#d2f0e0;--d-gold:#82500b;--d-bad:#a62322}"
+    + "#view-game .d98 .dk-col{gap:var(--d-gap)}"
+    + "#view-game .d98 .dk-pair{gap:var(--d-gap);grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}"
+    + "#view-game .d98 .dk-pair.one,#view-game .d98.mcl-pitch .dk-pair{grid-template-columns:minmax(0,1fr)}"
+    + "@media(min-width:1220px){"
+    + "#view-game .d98:not(.nochat):not(.mcl-pitch):not(.mcl-grid){grid-template-columns:minmax(0,.92fr) minmax(0,1.15fr) minmax(0,1.1fr);grid-template-areas:'d b c'}"
+    + "}"
+    + "@media(min-width:1220px) and (max-width:1499px){"
+    + "#view-game .d98:not(.nochat):not(.mcl-pitch):not(.mcl-grid){grid-template-areas:'b d c';grid-template-columns:minmax(0,1.18fr) minmax(0,.91fr) minmax(0,1.06fr)}"
+    + "#view-game .d98:not(.mcl-pitch):not(.mcl-grid) .dk-b{display:flex;align-items:stretch}"
+    + "}"
+    + "@media(max-width:1219px){"
+    + "#view-game .d98:not(.nochat){grid-template-areas:'b b' 'd c'}"
+    + "#view-game .d98 .dk-b{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}"
+    + "}"
+    + "@media(max-width:999px){"
+    + "#view-game .d98:not(.nochat){grid-template-columns:minmax(0,1fr);grid-template-areas:'b' 'c' 'd'}"
+    + "#view-game .d98 .dk-b{display:flex;align-items:stretch}"
+    + "}"
+    + "@media(max-width:590px){#view-game .d98 .dk-pair{grid-template-columns:minmax(0,1fr)}}"
+    + "#view-game .d98 :is(.dk-card,.dk-ltab){--acc:var(--d-green);--acc-t:var(--d-green);--acc-rgb:74,187,142;--line:var(--d-line);--ink:var(--d-ink);--muted:var(--d-mid);--faint:var(--d-mid);--panel:var(--d-bg);--soft:var(--d-alt);color:var(--d-ink)}"
+    + "#view-game .d98 .dk-card{padding:11px 13px;border:1px solid var(--d-line);background:var(--d-bg);border-radius:9px;box-shadow:none}"
+    + "#view-game .d98 .dk-pair .dk-card{padding:11px}"
+    + "#view-game .d98 .dk-card h4,#view-game .d98 .mxg-h{font-size:14px;line-height:20px;letter-spacing:0;color:var(--d-ink);background:none;padding:0;margin:0 0 8px}"
+    + "#view-game .d98 .dk-card :is(h4 small,.mxg-h small,.pp-tools small,.mtc-ev small,.pp-oh em,.pp-oh small,.mtc-bench h5 small,.d8b small){color:var(--d-mid)}"
+    + "#view-game .d98 :is(.mxg-h small,.mtc-lv,.mtc-vw button,.pp-tools small,.pp-mks i,.pp-oh small,.pp-oh em,h5 small,.dk-new,.d8b small,.d8-lb,.msr2-r.lb em,.msr2-h small,.msr2-t button,.msr2-r u,.msr2-r>i,.pp-bt,.pp-t th,.pp-t .c-pos,.mtc-ev small,.mtc-ev em,.mtc-bn .ps,.dk-co em,.dk-co i){font-size:12px!important}"
+    + "#view-game .d98 .dk-ltab{margin:0;gap:4px;padding:3px;width:100%;border:1px solid var(--d-line);border-radius:9px;background:var(--d-bg)}"
+    + "#view-game .d98 .dk-ltab button{border:none;border-radius:6px;color:var(--d-mid);font-size:13px;flex:1 1 auto;background:none;padding:6px 4px;line-height:18px}"
+    + "#view-game .d98 :is(.dk-ltab button,.mtc-vw button,.msr2-t button,.d8b-p):is(.on,:hover){color:var(--d-green)!important;background:var(--d-chip)!important}"
+    + "#view-game .d98 .dk-new{background:var(--d-green);color:var(--d-bg)}"
+    + "#view-game .d98 .gm-sc .gm-s{padding-block:4px}"
+    + "#view-game .d98 .dk-brief98{display:grid;grid-template-columns:minmax(80px,1.05fr) repeat(2,minmax(0,1fr));align-items:center;text-align:center;font-size:13px;line-height:19px;gap:0 6px}"
+    + "#view-game .d98 .dk-brief98>:nth-child(3n+1){text-align:left}"
+    + "#view-game .d98 .dk-brief98>strong,#view-game .d98 .dk-brief98>span{color:var(--d-mid);font-size:12px}"
+    + "#view-game .d98 .dk-brief98>b{font-size:15px}"
+    + "#view-game .d98 .dk-brief98>:first-child{font-size:14px}"
+    + "#view-game .d98 .dk-brief98>:nth-child(n+4){border-top:1px solid var(--d-line);padding-top:9px;margin-top:9px}"
+    + "#view-game .d98 .dk-brief98 div span{color:var(--d-gold);display:block;overflow-wrap:anywhere;font-weight:600}"
+    + "#view-game .d98 .dk-brief98 div span:before{display:inline-block;content:\"\";width:7px;height:10px;background:#f5c14c;border-radius:1px;margin-right:6px}"
+    + "#view-game .d98 .dk-card:has(.d8b),#view-game .d98 .dk-card:has(.d98-race){padding-block:7px}"
+    + "#view-game .d98 .d8b summary{min-height:28px;flex-wrap:wrap;gap:4px 8px;color:var(--d-ink)}"
+    + "#view-game .d98 .d8b summary b{margin-left:auto;font-size:12px;color:var(--d-green)}"
+    + "#view-game .d98 .d8b-g{grid-template-columns:repeat(2,minmax(0,1fr))}"
+    + "#view-game .d98 .d8b-pv{grid-column:1/-1}"
+    + "#view-game .d98 .d8b-p{padding-inline:5px}"
+    + "#view-game .d98 .d8b-p span{white-space:normal;overflow-wrap:anywhere}"
+    + "#view-game .d98 .d8b .d8-btn.main{color:var(--d-bg)}"
+    + "/* Same home/away orientation and leading-side semantics as mcSplitRow, including fouls. */"
+    + "#view-game .d98 .mtc-bars .mtc-bar.sp{grid-template-columns:minmax(36px,auto) minmax(0,1fr) minmax(36px,auto);column-gap:3px;row-gap:4px;padding:5px 0;line-height:17px}"
+    + "#view-game .d98 .mtc-bar.sp .spb{height:6px;border-radius:2px;background:var(--d-alt);overflow:hidden}"
+    + "#view-game .d98 .mtc-bar.sp .spb i.h{background:var(--d-home)!important}"
+    + "#view-game .d98 .mtc-bar.sp .spb i.a{background:var(--d-away)!important}"
+    + "#view-game .d98 .mtc-bar.sp .spb i{opacity:1!important}"
+    + "#view-game .d98 .mtc-bar.sp .mlead.h~.spb i.a,#view-game .d98 .mtc-bar.sp .mlead.a~.spb i.h{opacity:.52!important}"
+    + "#view-game .d98 .mtc-bar.sp :is(em,b:not(.mlead)){color:var(--d-mid)!important;opacity:1}"
+    + "#view-game .d98 .mtc-bar.sp b.mlead{color:var(--d-ink)!important}"
+    + "#view-game .d98 .mtc-bhd b.h{border-color:var(--d-home)!important}"
+    + "#view-game .d98 .mtc-bhd b.a{border-color:var(--d-away)!important}"
+    + "#view-game .d98 .mtc-bhd b{max-width:49%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    + "#view-game .d98 .dk-col .shp6 .mxg-h{display:grid;gap:2px}"
+    + "#view-game .d98 .dk-col .shp6 .mxg-h small{margin:0}"
+    + "#view-game .d98 .zt td,#view-game .d98 .zt th{height:29px}"
+    + "#view-game .d98 .zt .d98-gap td{text-align:center;color:var(--d-mid);font-size:12px;opacity:1}"
+    + "#view-game .d98 .zt th,#view-game .d98 .zt tr.cur,#view-game .d98 .bc.u{background:var(--d-alt)}"
+    + "#view-game .d98 .zt .zt-pb{background:#46565e;color:#fff}"
+    + "#view-game .d98 .zt .zt-pb i{background:#216548;color:#fff}"
+    + "#view-game .d98 .zt .zt-pb u{color:white}"
+    + "#view-game .d98 :is(.zt b.u,.zt .cur .t,.zt-say.u,.mxg-h .us,.bc-f .u,.mtc-ev.us span>b){color:var(--d-green)!important}"
+    + "#view-game .d98 .bc.u .x i{background:var(--d-green)}"
+    + "#view-game .d98 .mtc-tl{max-height:216px;gap:0;overflow-y:auto;scroll-snap-type:y proximity;margin:0}"
+    + "#view-game .d98 .mtc-tl .mtc-ev{min-height:27px;line-height:19px;padding:3px 1px;scroll-snap-align:start;margin:0;border-color:var(--d-line);font-size:13px}"
+    + "#view-game .d98 .mtc-ev>b{color:var(--d-mid)}"
+    + "#view-game .d98 .mtc-ev>span{min-width:0;white-space:normal;overflow-wrap:anywhere}"
+    + "#view-game .d98 .d98-race{display:flex;align-items:center;gap:10px;width:100%;padding:6px 0;cursor:pointer;font:inherit;font-size:14px;font-weight:700;line-height:18px;color:var(--d-ink);background:none;border:0;white-space:nowrap}"
+    + "#view-game .d98 .d98-race span{min-width:0;margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;color:var(--d-mid)}"
+    + "#view-game .d98 .d98-race:after{content:'▾';color:var(--d-green)}"
+    + "#view-game .d98 .d98-race[aria-expanded=true]:after{content:'▴'}"
+    + "#view-game .d98 .msr2{margin-top:8px}"
+    + "#view-game .d98 .dk-msum{margin:0 0 5px;background:var(--d-alt);padding:7px 11px;color:var(--d-mid);gap:16px}"
+    + "#view-game .d98 .dk-msum:empty{display:none}"
+    + "#view-game .d98 .dk-msum b{color:var(--d-ink)}"
+    + "#view-game .d98 .dk-men .pp-t tbody tr:nth-child(even){background:var(--d-alt)}"
+    + "#view-game .d98 .dk-men .pp-t :is(td,th){height:27px;padding-block:3px;line-height:18px}"
+    + "#view-game .d98 .dk-men :is(.pp-t .pp-ft.r b,.pp-sb.off,.pp-rt.lo,.mtc-lv){color:var(--d-bad)}"
+    + "#view-game .d98 .dk-men .pp-t tr.gone td{opacity:.92;color:var(--d-mid)}"
+    + "#view-game .d98 .dk-men .pp-mks i{line-height:15px;min-width:14px}"
+    + "#view-game .d98 .mtc-bench{margin-top:6px;padding-top:7px}"
+    + "#view-game .d98 .mtc-bench .mtc-bn{padding-block:2px;min-height:29px}"
+    + "#view-game .d98 .mtc-bench .mtc-bn .mid{color:var(--d-gold)}"
+    + "#view-game .d98 .mtc-bench .mtc-bn b{min-width:0;white-space:normal;overflow-wrap:anywhere}"
+    + "body.v6 .sbh-co .co-cat{font-size:12px}"
+    + "body.v6 #sbSlim .sbh-co{padding-right:38px}"
+    + "#view-game .d98 .dk-brief98 b small{margin-top:2px;display:block;color:var(--d-mid);font-size:12px;font-weight:500}"
+    + "#view-game .d98 .dk-card .mtc-slot.w-stats:has([data-slot=\"d8sub\"]:only-child){margin:0;padding:0}"
+    + "#view-game .d98 .dk-col .d8b summary{min-height:32px}"
+    + "#view-game .d98 .pp-t :is(.pp-sb.on,.pp-rt.ok){color:var(--d-green)}"
+    + "#view-game .d98 .pp-t .pp-rt.ok.fr8{color:white;background:#197240}"
+    + "#view-game .d98 .dk-col .bc .x b{color:var(--d-ink)}"
+    + "#view-game .d98 .bc-w .bc-l{gap:5px}"
+    + "#view-game .d98 .bc-w .bc{padding-block:6px}"
+    + "#view-game .d98 .dk-col .mxg-h .them{color:var(--d-mid);opacity:1}"
+    + "#view-game .d98 .dk-col .dk-oth .gm-s em{color:var(--d-bad)}"
+    + "#view-game .d98 .dk-col .pp-t .pp-mks{gap:3px}"
+    + "#view-game .d98 .dk-brief98 div span:before{border:1px solid #9c710a}"
+    + "#view-game .d98 .dk-brief98 b small{white-space:nowrap}"
+    + "#view-game .d98 .zt .zt-pb{min-width:66px}"
+    + "#view-game .d98 .zt .zt-pb i,#view-game .d98 .zt .zt-pb u{font-size:12px}"
+    + "#view-game .d98 .mtc-ev small{opacity:1}"
+    + "#view-game .d98 .dk-col .msr2-h{flex-wrap:wrap}"
+    + "#view-game .d98 .dk-col .msr2-h small{white-space:normal}"
+    + "#view-game .d98 .dk-col .msr2-r.lb{border-color:var(--d-line)}"
+    + "#view-game .d98 .d98-race:hover{color:var(--d-green)}"
+    + "html[data-theme=\"light\"] #view-game .d98 .pp-t :is(.pp-ft.y b,.pp-ft.o b,.pp-ft.m b,.mid){color:var(--d-gold)}"
+    + "html[data-theme=\"light\"] #view-game .d98 .pp-t :is(.pp-ft.g b,.pp-ft.h b){color:var(--d-green)}"
+    + "@media(min-width:1220px){#view-game .d98 .dk-d>.dk-card:has(>.dk-brief98):not(:has(.dk-brief98 div span+span)){display:flex;flex-direction:column;justify-content:center;flex:1 0 auto;max-height:175px}}"
+    + "#view-game .d98 .dk-d .fc :is(.fc-live,.fc-bd,.fc-ft span,.fc-ft b){font-size:12px!important}"
+    + "#view-game .d98 .d98-watch summary{color:var(--d-green);cursor:pointer;font-weight:700;line-height:26px;font-size:13px}"
+    + "#view-game .d98 .d98-watch .mtc-subh{display:none}"
+    + "#view-game .d98 .d98-watch .mtc-subl{margin:6px 0}"
+    + "/* Keep team names legible on a league desk with all nine columns. */"
+    + "#view-game .d98 .gm-race.full{container-type:inline-size}"
+    + "#view-game .d98 .gm-race.full .gm-rr>span{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:16px}"
+    + "#view-game .d98 .gm-race.full .gm-rr.gr-hd{font-size:12px}"
+    + "#view-game .d98 .gr-sw button.on{color:var(--d-green);background:var(--d-chip)}"
+    + "@container (max-width:440px){"
+    + "#view-game .d98 .gm-race.full .gm-rr{column-gap:3px;padding-inline:4px;grid-template-columns:19px 24px 19px minmax(0,1fr) 38px 24px 54px 29px 27px}"
+    + "#view-game .d98 .gm-race.full .gm-rr img{width:18px;height:18px}"
+    + "}"
+    + "@container (max-width:350px){"
+    + "#view-game .d98 .gm-race.full .gm-rr{grid-template-columns:18px 23px 16px minmax(0,1fr) 35px 24px 49px 27px 25px;column-gap:2px;padding-inline:2px;font-size:12px}"
+    + "#view-game .d98 .gm-race.full .gm-rr img{width:15px;height:15px}"
+    + "#view-game .d98 .gm-race.full>h4{flex-wrap:wrap}"
+    + "}"
+    + "#view-game .d98 .zt-w .mxg-h .them:before{content:\" : \";margin-right:3px}"
+    + "#view-game .d98 .d98-race:focus-visible,#view-game .d98 summary:focus-visible{outline:2px solid var(--d-green);outline-offset:2px}"
+    + "/* Keep the rating and name level even when a substitute has a third line. */"
+    + "#view-game .dk-wslot .shp6 .shp-p{min-height:var(--pitch-h,320px);container-type:inline-size}"
+    + "#view-game .dk-wslot .shp6 .mx-p{width:min(92px,calc(var(--lane,33%) - 3px));grid-template-columns:minmax(0,1fr);grid-template-rows:17px 17px;gap:1px}"
+    + "#view-game .dk-wslot .shp6 .mx-f{display:grid;place-items:center;max-width:100%;min-width:0}"
+    + "#view-game .dk-wslot .shp6 .mx-r{font-size:12px;line-height:15px;padding:1px 2px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}"
+    + "#view-game .dk-wslot .shp6 .mx-t{box-sizing:border-box;padding:0 2px;min-width:0;max-width:100%;display:block;overflow:hidden;border-radius:4px}"
+    + "#view-game .dk-wslot .shp6 .mx-t>b{min-width:0;max-width:100%;font-size:12px;line-height:16px;font-weight:650;color:white}"
+    + "#view-game .dk-wslot .shp6 .mx-p[data-on]::after{content:'↗' attr(data-on);position:absolute;top:calc(100% + 1px);max-width:100%;overflow:hidden;font-size:12px;line-height:15px;border-radius:4px;color:#e9fff0;background:#124531}"
+    + "@container (min-width:235px){#view-game .dk-wslot .shp6 .mx-r.t-star:after{content:'★'}}"
+    + "/* Only the two live desk inserts. The flow heading already carries the full explanation. */"
+    + "body.v6 .sbh-fl.l>.mfl-cap{display:none}"
+    + "body.v6 .sbh-fl.l>.mfl{position:relative;grid-template-columns:minmax(0,1fr);--acc:#63dbab;--acc-rgb:99,219,171;--acc-t:#77e6bc}"
+    + "body.v6 .sbh-fl.l>.mfl .mfl-side{position:absolute;right:0;bottom:calc(100% + 6px);display:flex;gap:9px;padding:0;font-size:12px}"
+    + "body.v6 .sbh-fl.l .mfl-side span{display:flex}"
+    + "body.v6 .sbh-fl.l .mfl-side .us:before{content:\"↑ \"}"
+    + "body.v6 .sbh-fl.l .mfl-side .them:before{content:\"↓ \"}"
+    + "body.v6 .sbh-fl.l .mfl-plot :is(.mk,.mk small,.now em,u),body.v6 .sbh-fl.r :is(.msl,.msl b,.msl .tg,.msl-rule,.mtc-subh small){font-size:12px!important}"
+    + "body.v6 .sbh-fl.l .mfl-plot .now.late em{left:auto;right:12px}"
+    + "body.v6 .sbh-fl.l .mfl-plot .now em{top:21%;background:#a63838}"
+    + "body.v6 .sbh-fl.l .mfl-plot u:nth-last-of-type(2){transform:translateX(-75%)}"
+    + "body.v6 .sbh-fl.r :is(.mtc-subl,.mtc-subh){gap:3px;line-height:16px}"
+    + "body.v6 .sbh-fl.r .mtc-subh{margin:0 0 5px;flex-wrap:wrap}"
+    + "body.v6 .sbh-fl.r .dk-xgl{gap:5px;padding-inline:2px;font-size:12px}"
+    + "body.v6 .sbh-fl.r .msl{padding-inline:5px;gap:5px}"
+    + "body.v6 .sbh-fl.r .msl>b{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}"
+    + "body.v6 .sbh-main .sbh-fl.r .msl .why{flex:1 0 auto}"
+    + "body.v6 .sbh-fl.r .msl .tg{padding:0 5px}"
+    + "body.v6 .sbh-main .sbh-fl.r .msl .msl-crit{display:none}"
+    + "body.v6 .sbh-main .sbh-fl :is(h4,.mfl-side .them,.mfl-plot u,.dk-xgl span,.dk-xgl em,.msl .tg:not(.on)){color:#c4d5ce}"
+    + "body.v6 .sbh-fl.r .msl-rule{padding:0;color:inherit}"
+    + "body.v6 .sbh-fl.r .mtc-subl:has(.msl-rule){gap:2px}"
+    + "body.v6 .sbh-main .sbh-fl.r :is(.msl>b,.msl-rule,.dk-xgl b){color:#edf8f2}"
+    + "body.v6 .sbh-main .sbh-fl.r :is(.msl,.dk-xgl){background:#18251f}"
+    + "body.v6 .sbh-main .sbh-fl.r .msl.bad .why{color:#ff958a}"
+    + "body.v6 .sbh-main .sbh-fl.r .msl .tg:not(.on){background:#2c3e35}"
+    + "html[data-theme=\"light\"] body.v6 .sbh-un .sbh-fl.l>.mfl{--acc:#12714d;--acc-rgb:18,113,77;--acc-t:#0f6041}"
+    + "body.v6 .sbh-un .sbh-fl.l .mfl-plot{height:178px}"
+    + "body.v6 .sbh-un .sbh-fl.r .msl-rule{color:var(--muted)}"
+    + "body.v6 .sbh-un .sbh-fl.r .msl-crit{font-size:12px}"
+    + "html[data-theme=\"light\"] body.v6 .sbh-un .sbh-fl :is(h4,.msl-rule,.mfl-side .them,.mfl-plot u,.mfl-wait){color:#394f46!important}"
+    + "html[data-theme=\"light\"] body.v6 .sbh-un .sbh-fl.l .mfl-plot .mk.goal{background:#30413b;border-radius:50%}"
+    + "html[data-theme=\"light\"] body.v6 .sbh-un .sbh-fl.r .msl-crit{color:#ffd084}";
   function css() { if (document.getElementById('d8-css')) return; var s = document.createElement('style'); s.id = 'd8-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   // ═════ 02 선수 커리어 카드 ═════
@@ -198,11 +378,49 @@
   function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(D|RB|LB|CB|WB)/.test(pos) ? 'D' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : 'A'; }
   function cc(v) { return v == null ? '' : v <= 72 ? 'lo' : v < 80 ? 'mid' : ''; }
   function pc(v) { return v == null ? '–' : Math.round(v) + '%'; }
+  function fitPitch(h, marker) {
+      // One lane per chip, preserving left/right order. Split malformed bands of >5 only.
+      var lanes = {}, dots = [], rows = [], k = 0, xy = /left:([\d.]+)%;top:(\d+)px/g;
+      h.replace(xy, function (_, x, y) { var p = { x: +x }; dots.push(p); (lanes[y] = lanes[y] || []).push(p); });
+      Object.keys(lanes).forEach(function (y) {
+        var r = lanes[y].sort(function (a, b) { return a.x - b.x; });
+        while (r.length) rows.push(r.splice(0, 5));
+      });
+      rows.forEach(function (r, i) {
+        r.forEach(function (p, j) {
+          var n = r.length, x = n === 1 ? Math.max(20, Math.min(80, p.x)) : n === 2 ? (j ? Math.min(81, Math.max(69, p.x)) : Math.max(19, Math.min(31, p.x))) : (j + .5) * 100 / n;
+          p.css = 'left:' + x.toFixed(2) + '%;top:' + (rows.length < 2 ? 50 : 14 + 72 * i / (rows.length - 1)).toFixed(2) + '%;--lane:' + Math.min(38, 100 / n).toFixed(2) + '%';
+        });
+      });
+      return h.replace(/★<\/i>/g, '</i>').replace(marker, 'class="mx-pitch shp-p" style="--pitch-h:' + Math.max(260, 74 * (rows.length - 1)) + 'px"').replace(xy, function () { return dots[k++].css; });
+  }
+  // Same live snapshot as the desk. No estimates for missing stats or a team without shots.
+  function compare(m, mh, ours) {
+    function side(home, men) {
+      var st = (home ? m.hStats : m.aStats) || {};
+      var shots = +st.TotalShots, xg = st.ExpectedGoals;
+      var rate = isFinite(shots) && shots > 0 && xg != null && xg !== '' && isFinite(+xg) && +xg >= 0 ? (+xg / shots).toFixed(3) : '';
+      var cards = (men || []).filter(function (p) {
+        return p && p.yellow && !p.red && p.name && !p.gone && !p._mtOff && !(p.off != null && !isNaN(p.off));
+      }).map(function (p) { return '<span title="' + esc(cn(p.name)) + '">' + esc(/[가-힣]/.test(p.name) ? cn(p.name) : ln(cn(p.name))) + '</span>'; }).join('');
+      return { rate: rate && rate + '<small>' + (+xg).toFixed(2) + ' ÷ ' + shots + '회</small>', cards: cards };
+    }
+    var us = side(mh, ours), opp = side(!mh, mh ? m.aMen : m.hMen);
+    var rate = us.rate || opp.rate, risk = us.cards || opp.cards;
+    if (!rate && !risk) return '';
+    return '<div class="dk-brief98"><b>양 팀 비교</b><strong>우리</strong><strong>상대</strong>'
+      + (rate ? '<span title="누적 기대 득점 ÷ 전체 슈팅 수">슈팅당 xG</span><b>' + (us.rate || '–') + '</b><b>' + (opp.rate || '–') + '</b>' : '')
+      + (risk ? '<span title="현재 뛰는 선수 중 경고를 받은 선수">경고 선수</span><div>' + (us.cards || '–') + '</div><div>' + (opp.cards || '–') + '</div>' : '') + '</div>';
+  }
+
   function subsSlot(d, m, mineHome) {
     if (!m || !m.live || m.done) return '';
     var C = sbCtx(d, m, mineHome); if (!C.on.length) return '';
     var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 72;   /* tired-one-v1 (Fable 12-12): one 'tired' line everywhere in-match = 72% (65% = 교체 권장) */ }).length, booked = C.on.filter(function (p) { return p.y; }).length;
-    var head = '<summary>🔁 교체 타이밍 보드 <small>지친 선수(72% 이하) ' + tired + '명 · 경고 ' + booked + '명 · 눌러서 ' + (SB.open ? '접기' : '비교') + '</small></summary>';
+    var left = function (v) { return v != null && /^\d+$/.test(String(v)); };
+    var info = [left(m.qsSubs) ? '남은 교체 ' + (+m.qsSubs) + '명' : '', left(m.qsStops) ? '기회 ' + (+m.qsStops) + '회' : ''].filter(Boolean).join(' · ');
+    var head = '<summary title="체력 72% 이하 ' + tired + '명 · 경고 ' + booked + '명">교체 타이밍 보드 <small>'
+      + (info || '체력 72% 이하 ' + tired + '명') + '</small><b>' + (SB.open ? '접기 ▴' : '비교 ▾') + '</b></summary>';
     if (!SB.open) return '<details class="d8b" data-d8sb="1">' + head + '</details>';
     css();
     var fx = (m.home || '') + '|' + (m.away || '') + '|' + (m.date || ''), st = store(d);
@@ -358,5 +576,5 @@
 
   css();
   try { Y.liveSlot('d8sub', subsSlot, 'stats'); } catch (e) { }
-  Y.mods.desk8 = { passport: passport, kits: kits, card: card, opening: opening, openingMount: openingMount, youth: youth, shelf: shelf, subsSlot: subsSlot, loan: loan, race: race };
+  Y.mods.desk8 = { passport: passport, kits: kits, card: card, opening: opening, openingMount: openingMount, youth: youth, shelf: shelf, fitPitch: fitPitch, compare: compare, subsSlot: subsSlot, loan: loan, race: race };
 })();
