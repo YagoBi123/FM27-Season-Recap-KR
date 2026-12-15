@@ -2047,7 +2047,6 @@
     if (j.x && j.x.race87 && ((Y.raceOn && !Y.raceOn()) || (Y.ovAllows && (!Y.ovAllows('extra') || !Y.ovAllows('chat'))))) return;
     var msg;
     if (j.pga) { if (!C || !C.dqPg || C.dqPg.done || !cfg().don || !dqPgAdd(j.who, j.pga)) return; }   /* dqbd-v1: a fan joins the 골 공약 (counted when the line shows) */
-    if (j.don && !j.sys && noPay() && !QUIET) j.don = 0; // don-replay-v2 (c20 PC: still 0 lines; this zeroed it before dqEmit, which already pays 0 on a replay) // v5.20: an archive visit gets no donations (the line stays a chat line)
     if (j.book) { msg = phaseLine(j); if (!msg) return; }
     else if (j.sys) { msg = { sys: j.sys, html: j.x && j.x.raw ? j.tpl : fill(j.tpl, j.x) }; if (j.x && j.x.px) msg.px = j.x.px; }   // fcp-v1: a 6.0.9 row keeps its state   // raw = our own markup (coins, a button), nothing from outside
     else if (j.don && QUIET) { if (!dqOk(j)) { donWhy('dropped dqOk ' + (j.dsit || '')); if (j.chain || j.ev) return; j.don = 0; return emit(j); } donWhy('shown ' + (j.dsit || '')); return dqEmit(j); }
