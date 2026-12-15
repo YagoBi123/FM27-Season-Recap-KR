@@ -112,7 +112,7 @@ namespace SeasonReview
                 catch (Exception) { }
             }
             _ngFirst.Close(); _ngSecond.Close(); _ngReading = false;
-            _ngName = _ngHelper = _ngMinute = null;
+            _ngName = _ngHelper = _ngMinute = null; _ngOwnGoal = false;
             HideNativePeek();
         }
 
@@ -215,14 +215,18 @@ namespace SeasonReview
             if (minute <= 0 && string.IsNullOrWhiteSpace(t)) minute = clock;
             if (_ngName != null && ((_ngMinute != null && !string.IsNullOrWhiteSpace(t) && _ngMinute != t) || _ngPlayerId != _ngFirst.Id))
             { _ngRefused = _ngSerial; DropNativeResult(); return; }
+            _ngAskOwn = true;
             string name = CheckNativePerson(_ngFirst, m, minute, clock, h, a);
+            bool ogNow = _ngLastOwn;
+            _ngAskOwn = false;
+            if (name != null && _ngName != null && ogNow != _ngOwnGoal) name = null;
             if (name == null || (_ngName != null && _ngName != name))
             {
                 if (_ngName != null) { _ngRefused = _ngSerial; DropNativeResult(); }
                 return;
             }
-            _ngName = name; if (!string.IsNullOrWhiteSpace(t)) _ngMinute = t; _ngPlayerId = _ngFirst.Id;
-            _ngHelper = _ngSecond.Id == _ngFirst.Id ? null : CheckNativePerson(_ngSecond, m, minute, clock, h, a);
+            _ngName = name; _ngOwnGoal = ogNow; if (!string.IsNullOrWhiteSpace(t)) _ngMinute = t; _ngPlayerId = _ngFirst.Id;
+            _ngHelper = ogNow || _ngSecond.Id == _ngFirst.Id ? null : CheckNativePerson(_ngSecond, m, minute, clock, h, a);
             if (_ngHelper == name) _ngHelper = null;
             if (_ngHelper != null && official is { } latest && latest.Count == ours &&
                 (string.IsNullOrWhiteSpace(latest.Assist) || !SameScorer(latest.Assist, _ngHelper))) _ngHelper = null;
@@ -232,11 +236,13 @@ namespace SeasonReview
             {
                 _ngLogged = true;
                 long assigned = System.Environment.TickCount64;
-                Plugin.L.LogInfo($"[native-goal] preview goal={ours} side={(_ngHome ? "h" : "a")} banner_ms={assigned - _ngWindow.Edge} released_ms={assigned - _ngWindow.Rise} band={band} card={peek}");
+                Plugin.L.LogInfo($"[native-goal] preview goal={ours} side={(_ngHome ? "h" : "a")} og={_ngOwnGoal} banner_ms={assigned - _ngWindow.Edge} released_ms={assigned - _ngWindow.Rise} band={band} card={peek}");
             }
         }
 
         private bool _ngReading;
+        // ng-og-v1 (PC kc35 m11 Osho OG): popup scorer uniquely on THEIR side = own goal for us.
+        private bool _ngOwnGoal, _ngAskOwn, _ngLastOwn;
         private long _ngReplayAt; private int _ngWhySerial; private string _ngRawMin;
         private string CheckNativePerson(NativePerson p, LiveMatch.Detail m, int minute, int clock, int h, int a)
         {
@@ -263,6 +269,14 @@ namespace SeasonReview
             bool scoreOk = h == _igSpoilH && a == _igSpoilA && Whole(m.hs) == h && Whole(m.@as) == a;
             bool ok = NativeGoalWindow.Eligible(p.Id, hits, others, minute, clock, active,
                 _ngRefused == _ngSerial, sameMatch, scoreOk);
+            _ngLastOwn = false;
+            // ng-og-v1: scorer only on their side (one row, none of ours) = own goal; same time/score checks.
+            if (!ok && _ngAskOwn && hits == 0 && others == 1 && NativeGoalWindow.Eligible(p.Id, 1, 0, minute, clock, true,
+                _ngRefused == _ngSerial, sameMatch, scoreOk))
+            {
+                foreach (var row in them)
+                    if (row != null && string.Equals(row.name, p.Name, StringComparison.OrdinalIgnoreCase)) { name = row.name; ok = _ngLastOwn = true; }
+            }
             // ng-why-v1 (PC kc35 m2: popup read 'Max Bird' but never accepted): once per goal, say which check said no.
             if (!ok && _ngWhySerial != _ngSerial)
             {
@@ -289,6 +303,8 @@ namespace SeasonReview
                 _ngWindow.Their != (_ngHome ? a : h)) return null;
             return _ngName;
         }
+
+        private bool NativeOwnGoalNow(int ours, int hs, int @as) => _ngOwnGoal && NativeScorerNow(ours, hs, @as) != null;
 
         // Only ResolveGoalVerdict may publish the popup. No saved label can
         // overwrite the next official correction when the FM popup closes.
