@@ -122,6 +122,18 @@ namespace SeasonReview
                 _body.Add(list);
                 return;
             }
+            // rcu fix: a failure in the new pages shows one quiet line instead of turning the whole panel off.
+            try { DrawPeriodBody(d, s); }
+            catch (Exception e)
+            {
+                Plugin.L.LogWarning("Recap period page failed: " + e);
+                _body.Clear();
+                _body.Add(Spaced(Text(s.Get("rcu.h.none"), 13f, DimColor), 4f, 8f));
+            }
+        }
+
+        private void DrawPeriodBody(SeasonData d, Strings s)
+        {
             if (_recapMode == RecapMode.Month)
             {
                 var months = MonthBook.ForPanel(d);

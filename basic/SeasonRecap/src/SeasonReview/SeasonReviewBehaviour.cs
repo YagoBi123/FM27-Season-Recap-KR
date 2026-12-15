@@ -918,9 +918,9 @@ namespace SeasonReview
             if (!_midSeasonDue || _completedPanel != null) return false;
             if (Plugin.RecapOnly)
             {
+                // rcu fix: this runs every idle frame while due; the caller already checks the cached GameBusy(),
+                // so no binding peeks here.
                 if (LiveMatch.LiveNow) return false;
-                var bindings = GameReader.TryGetBindings();
-                if (bindings == null || BusyInGame(bindings)) return false;
                 if (!Plugin.MidSeasonPopup.Value || _headerDay < _midSeasonDate ||
                     _headerDay >= _midSeasonDate.AddDays(MidSeasonDays))
                 {
