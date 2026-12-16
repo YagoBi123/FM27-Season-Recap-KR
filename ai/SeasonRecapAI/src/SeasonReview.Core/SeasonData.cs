@@ -359,6 +359,7 @@ namespace SeasonReview
         /// <summary>home-ground-v1: the home ground (name, seats, year built) and season-ticket holders; null when the game gives none.</summary>
         public string StadiumName, StadiumYear;
         public int? StadiumCapacity, SeasonTicketHolders;
+        public string TrainingFacilityLabel, YouthFacilityLabel;
         public int? HappinessIssueCount;
         public List<PromiseInfo> Promises = new();
         /// <summary>v5.14.2: the club's rivals by name, as the club screen lists them.</summary>
@@ -454,6 +455,27 @@ namespace SeasonReview
             Section("training-youth", () => { data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth1)); data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth2)); });
             Section("finances", () => BuildFinances(r, data));
             try { BuildYouthAndRoom(r, data, warn); } catch (Exception) { /* v5.0 extras are optional */ }
+            // A false or missing permission means no public labels in the snapshot.
+            try
+            {
+                var facility = r.Items("PtClubFacilities").FirstOrDefault();
+                if (facility != null && Bool(facility.Get("CanViewFacilities")))
+                {
+                    string Label(string prefix)
+                    {
+                        foreach (var suffix in new[] { ".DescriptionShort", ".Description" })
+                        {
+                            string value = Text(facility.Get(prefix + suffix));
+                            if (value != null && value.Length <= 80 && value.Any(char.IsLetter)
+                                && value.IndexOf('<') < 0 && value.IndexOf('>') < 0) return value;
+                        }
+                        return null;
+                    }
+                    data.TrainingFacilityLabel = Label("TrainingFacilityRating");
+                    data.YouthFacilityLabel = Label("YouthFacilityRating");
+                }
+            }
+            catch (Exception) { /* missing facility descriptions must not block the season */ }
             Section("injuries", () => InjuryHistory.Read(r, data));
             Section("confidence", () =>
             {
