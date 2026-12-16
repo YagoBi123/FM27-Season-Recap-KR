@@ -1137,3 +1137,7 @@ html.ypt200 #pt #wtRoute{left:57%}
 #pt #yhighstreet .gull14{background:#352133;clip-path:polygon(0 0,47% 27%,100% 0,50% 65%);height:.9cqw;width:1.7cqw}
 #pt #yhighstreet .yflag{animation:wave14 1.9s ease-in-out alternate 3;transform-origin:left top}
 @media(prefers-reduced-motion:reduce){#pt #yhighstreet .yflag{animation:none!important}}
+/* pt-drag-v1 (jacob 12-16 "위에 드레그로 위치이동"): with Yagobi's own title bar the town's top band drags the window,
+   like header.top does (Windows keeps the place, double-click maximises, edge snap); everything pressable stays clickable */
+body.frameless #ptHud{-webkit-app-region:drag;app-region:drag}
+body.frameless #pt :is(button,a,input,select,textarea,label,dialog,summary,[data-pt],[role=button],#ptMenu){-webkit-app-region:no-drag;app-region:no-drag}
