@@ -969,7 +969,8 @@ namespace SeasonReview
                     Sub = t.Sh is >= 1 and <= 200 && !(t.Sh < today) ? "슈팅 " + FjNum(t.Sh.Value) : "" });
             if (tiles.Count == 0) return null;
             // Load the competition once, only if this goal can use the full card.
-            var rank = LiveHub.ScorerRanks(name, ast, goals, totalAst, c.Home, c.Away, today, ours);
+            // ast-rank-v1: an unassisted goal ranks the scorer's own league assists (board value, no fake row)
+            var rank = LiveHub.ScorerRanks(name, ast ?? name, goals, ast == null ? null : totalAst, c.Home, c.Away, today, ours);
             string last = LastPersonToken(name);
             var tags = new List<FjTag>();
             bool singleGoal = ours == _scorerGoalPrevOur + 1 && _scorerGoalPrevOpp == Whole(c.MineHome ? c.As : c.Hs);
@@ -1916,11 +1917,24 @@ namespace SeasonReview
                 v.AstLine.text = FjAssistText(card.Ast, season);
             }
             string detail = "";
+            // ast-rank-v1 (jacob 12-16 '어시순위는 안나오나'): league assist rank of the assister, or of the scorer when unassisted
+            var ar = card.Rank?.A?.Find(r => r.As);
+            int arPos = ar == null ? 0 : FjRank.PositionOf(ar);
+            string arRank = arPos > 0 ? (ar.Rk[0] == '=' ? "공동 " : "") + FjNum(arPos) + "위" : "";
+            string arLg = cup ? "대회" : "리그";
             if (assist && !cup)
             {
                 detail = "도움  " + FjFitPerson(ast, 10);
                 string caption = FjAssistText(card.Ast, season);
-                if (caption.Length > 5 && FjHeaderEm(detail + caption) < 19) detail += caption[2..];
+                string withRank = arRank.Length > 0 ? " · " + arLg + " " + arRank : "";
+                if (caption.Length > 5 && FjHeaderEm(detail + caption[2..] + withRank) < 19) detail += caption[2..] + withRank;
+                else if (withRank.Length > 0 && FjHeaderEm(detail + withRank) < 19) detail += withRank;   // jacob asked for the rank: it beats the season count
+                else if (caption.Length > 5 && FjHeaderEm(detail + caption) < 19) detail += caption[2..];
+            }
+            else if (!assist && !cup && arRank.Length > 0 && ar.V > 0)
+            {
+                detail = arLg + " 도움 " + arRank + " (" + FjNum(ar.V) + "개)";
+                if (race && shots.HasValue) detail += "  ·  슈팅 " + FjCount(shots, "회");
             }
             else if (race)
             {
