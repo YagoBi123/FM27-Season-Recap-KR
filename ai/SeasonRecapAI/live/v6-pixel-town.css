@@ -2669,3 +2669,8 @@ html.ypt200 #ptWorldBook:has(.pt-chron) .pt-chron{
   & .pt-inscription>:is(b,div){min-width:min(70%,14em)}
  }
 }
+/* pt-drag-v3 (jacob 12-17 "홈에서 드래그로 이동 못함"): the band itself was only the gaps between the boxes (~60 px tall, mostly covered).
+   Make the whole top strip of the town a window handle; every button, link, dialog and hotspot inside stays clickable. */
+#pt::before{content:"";position:absolute;left:0;right:0;top:0;height:max(13%,88px);-webkit-app-region:drag;app-region:drag;pointer-events:none;z-index:2}
+#ptHud .pt-right,#ptHud>div{-webkit-app-region:drag;app-region:drag}
+dialog,dialog[open],#ptWorldBook{-webkit-app-region:no-drag;app-region:no-drag}
