@@ -915,7 +915,11 @@
     const left=logo(s.hl,s.home), right=logo(s.al,s.away);
     const clubName=(name,ours)=>{
       const limit=17-(left?2:0)-(right?2:0);
-      const text=units(name)>limit?r7Club(name)||r7Short(name)||name:name;
+      // club-side-web-v1 (jacob 12-17 web '맨체'): drop the club-type word first like the in-FM SideClub ('맨체스터 유나이티드' →
+      //   '맨체스터'); a derby (both sides the same after that) or a still-long name falls back to the old code/short form.
+      const side=t=>cn(t).replace(/\s*(FC|AFC|시티|유나이티드|타운|United|City|Town|앤\s*호브\s*앨비언|원더러스|로버스|애슬레틱|카운티)$/i,'').trim();
+      const mine=side(name), other=side(name===s.home?s.away:s.home);
+      const text=units(name)<=limit?name:mine && mine!==other && units(mine)<=limit?mine:r7Club(name)||r7Short(name)||name;
       return `<span class="f7clip${ours?' ours':''}" title="${esc(name)}">${esc(text||'—')}</span>`;
     };
     const head=`<div class="f7head"><div class="f7comp">${label(s.comp)}${s.min?`<b>${esc(s.min)}′</b>`:''}</div>`+
@@ -981,7 +985,7 @@
       if (!race) {
         if (!(sum>0)) return '';
         const before=games.slice(0,-1).reduce((t,v)=>t+v.xg,0);
-        return '<div class="f7pair">'+title('최근 '+n+'경기 개인 xG','합계 '+sum.toFixed(2))+'<div class="f7bars">'+
+        return '<div class="f7pair">'+title('최근 '+n+'경기 xG','합계 '+sum.toFixed(2))+'<div class="f7bars">'+
           bar('직전 '+(n-1)+'경기',before,sum,before.toFixed(2))+bar('오늘',g.xg,sum,g.xg.toFixed(2),true)+'</div></div>';
       }
       const max=Math.max(...games.map(t=>t.xg)), goals=games.reduce((t,v)=>t+v.g,0);
