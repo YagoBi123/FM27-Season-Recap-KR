@@ -1955,6 +1955,11 @@ namespace SeasonReview
             string last = LastPersonToken(player);
             v.SmallName.text = last;
             v.FullName.text = FjFitPerson(player, 11.5f);
+            {   // top-cut-v1 (jacob 12-17 '정보창 잘리는것들 없게'): a surname wider than the line (OBERSCHWARZENBERGER) steps the font down (≥20 of 28) instead of running out
+                float em = FjHeaderEm(v.FullName.text), size = em > 11.5f ? Mathf.Max(20f, 28f * 11.5f / em) : 28f;
+                int at = v.Labels.FindIndex(x => ReferenceEquals(x.Label, v.FullName));
+                if (at >= 0 && v.Labels[at].Size != size) { v.Labels[at] = (v.FullName, size); if (v.LayoutK > 0) v.FullName.style.fontSize = Mathf.Max(v.FontFloor, size * v.LayoutK); }
+            }
             v.Initials.text = v.SmallInitials.text = ScorerInitials(player);
             _scorerFoldLbl.text = "득점 · " + v.Minute.text + " " + last;
             string no = ScorerShirt(actual);
