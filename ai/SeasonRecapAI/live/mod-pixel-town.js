@@ -4993,7 +4993,7 @@ function attach(method){
     coinPaying=true;
     try{
       const shop=Y.shop,x=shop?.__x;
-      if(!x||x.ov||x.noPay?.()||Y.state?.data?.archive||Y.matchOn?.())return deny('지금은 구매할 수 없어요.');
+      if(!x||x.ov||Y.state?.data?.archive||Y.matchOn?.())return deny(Y.matchOn?.()?'경기 중에는 살 수 없어요. 경기가 끝나면 다시 눌러 주세요.':'지금은 구매할 수 없어요.');
       if(x.ensure?.()===false||!registerGoods()||!shopReady(cat))return deny('상점이 준비되면 다시 시도해 주세요.');
       if(owns(cat,id))return deny('이미 보유한 상품이에요.');
       const amount=priceFor(cat,id),have=balance();
