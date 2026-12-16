@@ -1502,7 +1502,7 @@ namespace SeasonReview
         // required. A new game binding (including loading from the menu) rearms 60 s.
         private LeagueBase.Walk _lab;
         private IntPtr _labGame;
-        private DateTime _labCheck, _labProbeUntil;
+        private DateTime _labCheck, _labProbeUntil, _labSkipLogAt;
 
         private bool SameLabGame(SI.Bindable.Bindings b)
         {
@@ -1542,7 +1542,15 @@ namespace SeasonReview
             if (LiveMatch.LiveNow || GameBusy() || ScoutWorld.Walking) return;
             var b = GameReader.TryGetBindings();
             if (!SameLabGame(b) || !_lab.Due || !LabIdle(b)) return;
-            if (!LeagueSnapshot.Wanted(LeagueSnapshot.Career(GameReader.Peek(b, "GameName"), GameReader.Peek(b, "GameStartDate")))) { _labCheck = now.AddSeconds(15); return; }
+            // dlg-want-v2 (PC 12-16: peeks gave no usable name): the career key comes from the last full read (CurrentLeague), peeks only as fallback.
+            if (string.IsNullOrWhiteSpace(LeagueSnapshot.Root)) { try { LeagueSnapshot.Root = Plugin.ReportFolder(); } catch (Exception) { } }
+            string labCareer = LiveServer.CurrentLeague?.Career ?? LeagueSnapshot.Career(GameReader.Peek(b, "GameName"), GameReader.Peek(b, "GameStartDate"));
+            if (!LeagueSnapshot.Wanted(labCareer))
+            {
+                _labCheck = now.AddSeconds(15);
+                if (now >= _labSkipLogAt) { _labSkipLogAt = now.AddMinutes(10); Plugin.L.LogInfo("LeagueBase skip: " + LeagueSnapshot.WantInfo(labCareer)); }
+                return;
+            }
             string day = GameReader.KeepDay(b, _owner) ?? GameReader.Peek(b, "CurrentGameDate");
             if (!_lab.WantsProbe(day, GameReader.Peek(b, "GameName"), GameReader.Peek(b, "GameStartDate"))) return;
 

@@ -57,6 +57,12 @@ namespace SeasonReview
             }
             catch (Exception) { }
         }
+        internal static string WantInfo(string career)
+        {
+            string path = null; bool on = false;
+            try { path = FileFor(career); on = path != null && File.Exists(Path.Combine(Path.GetDirectoryName(path), "league-want")); } catch (Exception) { }
+            return "career=" + (career ?? "null") + " root=" + (Root ?? "null") + " file=" + (path ?? "null") + " want=" + on;
+        }
         internal static bool Wanted(string career)
         {
             if (string.IsNullOrEmpty(career)) return false;
