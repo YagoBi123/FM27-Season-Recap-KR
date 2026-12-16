@@ -23,14 +23,14 @@
   ];
 
   var PIECES = [
-    { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
-    { id: 'goal', lab: true, ic: '⚽', t: 'GOAL 띠 (FM 안)', s: '우리 팀 득점 때만 화면 중앙에 표시해요', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'pp', ic: '📋', t: '선수 기록판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
+    { id: 'goal', lab: true, ic: '⚽', t: '득점 띠 (GOAL)', s: '우리 팀 득점 때만 화면 중앙에 표시해요', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
     { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 성공 · 실패 (기본 꺼짐: FM 경기 화면에 이미 나와요)', defOn: false, pl: [] },
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: false, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
     { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: false, pl: [] },
     { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
-    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
+    { id: 'recap', ic: '📒', t: '결산에 최근 경기 표시', s: '결산 창에서 최근 5경기를 확인합니다.', defOn: true, defPl: '', pl: [] },
     { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'info', lab: true, ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'note', lab: true, ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
@@ -42,11 +42,11 @@
   ];
   // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
   var UI_OPTS = [
-    ['compare', '웹 오버레이와 같이 보기 (비교)', '웹과 FM 안의 GOAL 창과 득점 카드를 동시에 보여요'],
+    ['compare', '두 득점 연출 비교', '켜면 함께 보기로 바뀌고 득점 띠와 카드를 양쪽에 표시합니다.'],
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
     ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요'],
-    ['bottom', 'FM 아래 선수 줄 자동 숨기기', '켜면: 경기 중 아래 선수 줄이 숨고, 화면 맨 아래에 마우스를 대면 다시 나와요 · 끄면 FM 그대로 (기본 꺼짐)']   // fm-bottom-v1 (jacob 12-14 16:32)
+    ['bottom', 'FM 아래 선수 줄 자동 숨김', '경기 중 숨기고 화면 아래에 마우스를 대면 다시 표시합니다.']   // fm-bottom-v1 (jacob 12-14 16:32)
   ];
   var FMB_OPTS = [['cover', 'FM 자리에 우리 판 (기본)'], ['hide', 'FM 판만 숨기기'], ['both', '둘 다 보기']];
 
@@ -57,11 +57,11 @@
   ];
   // ppmix-v1: configurable + reorderable items for 선수 기록 판 (name is always shown; body is off by default)
   var PP_COLS = [
-    ['pos', '자리', true],
+    ['pos', '포지션', true],
     ['card', '카드·부상 (이름 옆)', true],
     ['ga', '골·도움', true],
-    ['cond', '체력 원', true],
-    ['rt', '평점 칩', true],
+    ['cond', '체력', true],
+    ['rt', '평점', true],
     ['body', '컨디션 글자', false]
   ];
   var PP_DEF_COLS = ['pos', 'card', 'ga', 'cond', 'rt'];
@@ -184,6 +184,38 @@
       + '.ifs-top{grid-template-columns:1fr}.ifs-row{flex-wrap:wrap}.ifs-msg{white-space:nowrap}'
       + '.ifs-labhd{margin:10px 2px 4px;display:flex;gap:8px;align-items:baseline}.ifs-labhd small{color:var(--muted,#9aa4b5);font-size:12px}'
       + '.ifs-st{font-size:12px;color:var(--muted,#9aa4b5);display:flex;justify-content:space-between;align-items:center}';
+
+    st.textContent += [
+      '.st-infmset.ifp-host.ifp-wide{grid-template-columns:minmax(0,52fr) minmax(0,48fr)}',
+      '.st-infmset .ifp-panel,.st-infmset .ifs-wrap :is(.ifs-card,.ifs-top,.ifs-set,.ifs-ck){border-radius:3px}',
+      '.st-infmset .ifs-wrap{min-width:0;color:var(--ink);font-variant-numeric:tabular-nums;gap:10px}',
+      '.st-infmset .ifs-wrap :is(.ifs-top,.ifs-section,.ifs-list){min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:3px}',
+      '.st-infmset .ifs-wrap .ifs-top{padding:10px 14px;gap:8px}',
+      '.st-infmset .ifs-top label small{display:block}.st-infmset .ifs-wrap .ifs-use{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}',
+      '.st-infmset .ifs-wrap small{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}',
+      '.st-infmset .ifs-wrap .ifs-state{padding:9px 12px;border-left:3px solid var(--acc);background:var(--soft);display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
+      '.st-infmset .ifs-state b{color:var(--acc-t,var(--acc))}.st-infmset .ifs-state button{color:inherit;font-size:12px;text-decoration:underline;background:none;border:0;cursor:pointer}',
+      '.st-infmset .ifs-wrap .ifs-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1px;background:var(--line)}',
+      '.st-infmset .ifs-wrap .ifs-card{opacity:1;border:0;border-radius:0;background:var(--panel);min-width:0}',
+      '.st-infmset .ifs-wrap .ifs-card:has([aria-expanded=true]){grid-column:1/-1}',
+      '.st-infmset .ifs-wrap .ifs-card:has([aria-expanded=true]) .ifs-hd{background:var(--soft)}',
+      '.st-infmset .ifs-wrap .ifs-hd{box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:9px 11px;min-height:54px;cursor:default}',
+      '.st-infmset .ifs-wrap .ifs-hd input{width:16px;height:16px;flex:none;cursor:pointer;accent-color:var(--acc)}',
+      '.st-infmset .ifs-wrap button.ifs-meta{display:block;text-align:left;color:inherit;background:none;border:0;padding:0;cursor:pointer;line-height:1.45;white-space:normal}',
+      '.st-infmset .ifs-wrap .ifs-meta :is(b,small){white-space:normal;overflow:visible;word-break:keep-all;flex-wrap:wrap}',
+      '.st-infmset .ifs-wrap .ifs-meta b{justify-content:space-between}.st-infmset .ifs-meta small{margin-top:2px}',
+      '.st-infmset .ifs-wrap .ifs-st{font-size:13px;gap:5px;flex-wrap:wrap}.st-infmset .ifs-st b{color:var(--ink)}',
+      '.st-infmset .ifs-wrap .ifs-section>summary{cursor:pointer;font-size:13px;font-weight:600;padding:11px 13px;color:var(--ink)}',
+      '.st-infmset .ifs-wrap .ifs-section>summary small{margin-left:9px;font-weight:400}',
+      '.st-infmset .ifs-wrap .ifs-pref{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--panel)}',
+      '.st-infmset .ifs-wrap .ifs-pref small{display:block;margin-top:2px}.st-infmset .ifs-pref .ifs-ck{flex:none;min-width:48px;color:var(--ink)}',
+      '.st-infmset .ifs-section .ifs-pref{border-top:1px solid var(--line)}.st-infmset .ifs-pref.ifs-section{display:flex}',
+      '.st-infmset .ifs-wrap button:focus-visible,.st-infmset .ifs-wrap summary:focus-visible,.st-infmset .ifs-wrap input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}',
+      '.st-infmset .ifs-wrap .ifs-bd{background:var(--panel);padding:11px 13px;gap:11px}.st-infmset .ifs-wrap .ifs-col{min-height:32px}',
+      '.st-infmset .ifs-wrap .ifs-col-mv{width:28px;height:26px}.st-infmset .ifs-wrap .ifs-cks .ifs-ck{color:inherit}',
+      '.st-infmset .ifs-wrap .ifs-st .ifs-msg{white-space:normal}.st-infmset .ifs-wrap .ifs-sample{display:flex;align-items:center;flex-wrap:wrap;gap:8px}',
+      '.st-infmset .ifs-wrap .ifs-sample>small{flex:1;min-width:120px}.st-infmset .ifs-wrap .ifs-perf :is(tfoot,.is-heavy) :is(th,td){color:var(--acc-t,var(--acc))}'
+    ].join('');
     document.head.appendChild(st);
   }
 
@@ -290,11 +322,43 @@
     if (!key) return '';
     return '<button type="button" class="ghost sm" data-ifs="size" data-k="' + id + '" title="위치와 접힘 상태 유지">크기 100%</button>';
   }
-  function offNotice() {
-    if (CFG.on || (!TXT_ON && !masterEdited) || TXT_OFF) return '';
-    return '<div class="ifs-row ifs-off-note" role="status"><span>지금 FM 안 그리기가 꺼져 있어요 (설정이 스위치 파일보다 우선)</span>' +
-      '<button type="button" class="ghost sm" data-ifs="enable">켜기</button></div>';
+  // Explain what is selected separately from what the host can actually draw.
+  // The config endpoint does not expose TXT / JSON timestamps or an active list.
+  var READ_OK = false, original = null;
+  function updateGate() {
+    var node = HOST_EL && HOST_EL.querySelector('.ifs-state');
+    if (!node || !CFG) return;
+    var panel = OV_EL && OV_EL.dataset.sv2Panel;
+    var match = Y.state && Y.state.data && Y.state.data.liveMatch;
+    var name = '표시 대기', why = '경기 상황과 항목별 조건에 따라 표시됩니다.';
+    if (panel === 'off') { name = '결산 창 꺼짐'; why = 'FM 안 그래픽도 함께 꺼집니다.'; }
+    else if (!READ_OK) { name = '연결 대기'; why = '현재 설정을 확인할 수 없어 미리보기만 보여줍니다.'; }
+    else if (TXT_OFF) { name = '실험 파일에서 꺼짐'; why = '설정이 켜져 있어도 FM 안에는 표시되지 않습니다.'; }
+    else if (!CFG.on) { name = '전체 꺼짐'; why = '항목별 선택은 그대로 남습니다.'; }
+    else if (!TXT_ON) { name = '실험 파일 확인 필요'; why = '이 설정만으로는 경기 그래픽을 켤 수 없습니다.'; }
+    else if (panel !== 'on') { name = '결산 창 확인 대기'; why = '결산 창이 켜져 있어야 표시됩니다.'; }
+    else if (match && match.infm === true) {
+      name = 'FM 안 표시 감지'; why = '실제 표시 항목은 경기 상황과 파일 설정에 따라 달라집니다.';
+    }
+    var enable = !CFG.on && (TXT_ON || masterEdited) && !TXT_OFF && READ_OK;
+    node.innerHTML = '<b>' + name + '</b><small>' + why + '</small>' +
+      (panel === 'off' ? '<button type="button" data-ifs="panel">결산 창 설정으로</button>'
+        : enable ? '<button type="button" data-ifs="enable">전체 켜기</button>' : '');
   }
+  function syncGate(e) {
+    if (OV_EL === e.currentTarget) updateGate();
+  }
+
+  // Keep unknown config fields on explicit saves. Never replay command fields.
+  function keepExtras(dst, src) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+    Object.keys(src).forEach(function (k) {
+      if (k === 'resetPlace' || k === 'resetSize' || k === 'moved' || k === 'sizes' || k === 'txt' || k === 'panelStatus' || k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      if (!Object.prototype.hasOwnProperty.call(dst, k)) dst[k] = src[k];
+      else if (dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) keepExtras(dst[k], src[k]);
+    });
+  }
+
   function defaultCfg() {
     var pcs = {};
     PIECES.forEach(function (p) {
@@ -377,6 +441,7 @@
       if (s.scale === 90 || s.scale === 100 || s.scale === 115) d.scale = s.scale;
       if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
       if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
+      else if (p.id === 'othergoal' && typeof s.all === 'boolean') d.all = s.all;
       else if (p.id === 'coin') ['chip','cards','flash'].forEach(function (k) { if (typeof s[k] === 'boolean') d[k]=s[k]; });
       else if (p.id === 'info') {
         if (Array.isArray(s.stats)) d.stats = s.stats.filter(function (x) { return typeof x === 'string'; });
@@ -421,6 +486,7 @@
 
   var LAST_SAVED = '', pendingSizes = new Set(), pendingPlaces = new Set(), saving = false;
   function scheduleSave(resetId) {
+    if (!READ_OK) { setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
     applyWebCoexist();
     if (resetId) pendingPlaces.add(resetId);
     if (SAVE_T) clearTimeout(SAVE_T);
@@ -431,6 +497,7 @@
     SAVE_T = 0;
     if (saving) return;
     var cand = JSON.stringify(CFG), payload = JSON.parse(cand);
+    keepExtras(payload, original);
     var place = pendingPlaces.values().next().value;
     var sizes = Array.from(pendingSizes);
     if (cand === LAST_SAVED && !place && !sizes.length) { setStatus('준비됨'); return; }
@@ -541,7 +608,7 @@
   }
 
   function pieceSummary(meta, pcfg) {
-    if (!pcfg.on) return '꺼짐';
+    if (!pcfg.on) return '선택 안 함';
     var parts = [];
     if (meta.pl.length && CAN.place[meta.id]) parts.push(MOVED[meta.id] ? '내가 옮긴 자리' : (PL_LBL[pcfg.place] || pcfg.place));
     if (CAN.scale[meta.id]) parts.push(pcfg.scale + '%');
@@ -550,9 +617,9 @@
     else if (meta.id === 'pp') parts.push((pcfg.sort === 'rat' ? '평점순' : '포지션순') + ' · 항목 ' + pcfg.cols.length);
     else if (meta.id === 'goal') parts.push(pcfg.hold + '초');
     else if (meta.id === 'cap') parts.push(pcfg.mode === 'pin' ? '고정' : '15초');
-    else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : (pcfg.auto / 60) + '분');
+    else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : ((pcfg.auto == null ? 600 : pcfg.auto) / 60) + '분');
     else if (meta.id === 'subcard') parts.push(pcfg.theirs ? '양 팀 교체' : '우리 팀만');
-    else if (meta.id === 'othergoal') parts.push('순위 경쟁 팀만');
+    else if (meta.id === 'othergoal') parts.push(pcfg.all ? '전체 경기' : '순위 경쟁 팀만');
     else if (meta.id === 'lineup') parts.push('킥오프 전만');
     else if (meta.id === 'pktrack') parts.push('킥별 성공 · 실패');
     else if (meta.id === 'weblook') parts.push('웹 스타일 적용');
@@ -560,7 +627,7 @@
     else if (meta.id === 'flow') parts.push('15분마다 · 11초');
     if (meta.id === 'bar' && (CFG.board || 'fm') !== 'fm') parts.push(pcfg.fmBoard === 'hide' ? 'FM 판 숨김' : pcfg.fmBoard === 'both' ? 'FM 판도 같이' : 'FM 자리에');
     if (MOVERS[meta.id] && !CAN.place[meta.id] && MOVED[meta.id]) parts.push('옮긴 자리');
-    return parts.join(' · ');
+    return ['선택됨'].concat(parts).join(' · ');
   }
 
   function pieceExtraHtml(id, pcfg) {
@@ -590,13 +657,13 @@
       pcfg.cols.forEach(function (k) { onMap[k] = 1; });
       return '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
         + '<div class="ifs-row"><span>후보 칸 처음 모습</span>' + segHtml('pbool', 'pp.bench', [['0', '접기'], ['1', '펼치기']], pcfg.bench === true ? '1' : '0') + '</div>'
-        + '<div class="ifs-row"><span>항목 · 순서</span><small style="color:var(--muted,#9aa4b5)">이름은 항상 표시 · ▲▼ 또는 끌어서 순서 변경</small>'
+        + '<div class="ifs-row"><span>표시할 열과 순서</span><small style="color:var(--muted,#9aa4b5)">이름은 항상 표시 · ▲▼ 또는 끌어서 순서 변경</small>'
         + '<div class="ifs-cols">'
         + PP_UI_ORDER.map(function (cid, ix) {
           var on = !!onMap[cid], lbl = PP_COL_MAP[cid] || cid;
           return '<div class="ifs-col' + (on ? ' on' : '') + '" draggable="true" data-ppdrag="' + esc(cid) + '">'
             + '<span class="ifs-col-grip" title="끌어서 순서 바꾸기">⋮⋮</span>'
-            + '<button type="button" class="ifs-col-tog" data-ifs="ppcol" data-v="' + esc(cid) + '">'
+            + '<button type="button" class="ifs-col-tog" data-ifs="ppcol" aria-pressed="' + on + '" data-v="' + esc(cid) + '">'
             + '<span>' + (on ? '✓' : '○') + '</span><span>' + esc(lbl) + '</span></button>'
             + '<button type="button" class="ifs-col-mv" data-ifs="ppmove" data-k="' + esc(cid) + '" data-v="-1"' + (ix === 0 ? ' disabled' : '') + ' title="앞으로 이동" aria-label="' + esc(lbl) + ' 앞으로">▲</button>'
             + '<button type="button" class="ifs-col-mv" data-ifs="ppmove" data-k="' + esc(cid) + '" data-v="1"' + (ix === PP_UI_ORDER.length - 1 ? ' disabled' : '') + ' title="뒤로 이동" aria-label="' + esc(lbl) + ' 뒤로">▼</button>'
@@ -607,13 +674,13 @@
     if (id === 'goal') return '<div class="ifs-row"><span>보이는 시간</span>' + segHtml('pint', 'goal.hold', [[5, '5초'], [7, '7초 (기본)'], [10, '10초']], pcfg.hold) + '</div>';
     if (id === 'scorer') return '<div class="ifs-row"><span>시즌 골 · 도움 칸</span>' + segHtml('pbool', 'scorer.season', [['1', '켜기'], ['0', '끄기']], pcfg.season ? '1' : '0') + '</div>';
     if (id === 'cap') return '<div class="ifs-row"><span>자막 유지</span>' + segHtml('pstr', 'cap.mode', [['15', '15초 뒤 닫힘'], ['pin', '다음 말까지 고정']], pcfg.mode) + '</div>'
-      + '<div class="ifs-row"><span>긴급 비서 강조</span>' + segHtml('pstr', 'cap.urgent', [['off', '끄기 (보통 자막)'], ['on', '빨간 강조']], pcfg.urgent || 'off') + '</div>';   // urgent-off-v1: default off
+      + '<div class="ifs-row"><span>긴급 자막 강조</span>' + segHtml('pstr', 'cap.urgent', [['off', '끄기 (보통 자막)'], ['on', '빨간 강조']], pcfg.urgent || 'off') + '</div><small>강조를 꺼도 긴급 안내는 보통 자막으로 나옵니다.</small>';   // urgent-off-v1: default off
     if (id === 'notice') {
       return '<div class="ifs-row"><span>알림 종류</span><div class="ifs-cks">'
         + NOTICE_K.map(function (nk) { var on = pcfg.kinds.indexOf(nk[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="nkind" data-v="' + nk[0] + '">' + (on ? '✓ ' : '') + esc(nk[1]) + '</button>'; }).join('')
         + '</div></div>';
     }
-    if (id === 'ft') return '<div class="ifs-row"><span>자동 닫기</span>' + segHtml('pint', 'ft.auto', [[0, '끄기 (×로만)'], [120, '2분'], [600, '10분']], pcfg.auto) + '</div>';
+    if (id === 'ft') return '<div class="ifs-row"><span>자동 닫기</span>' + segHtml('pint', 'ft.auto', [[0, '끄기 (×로만)'], [120, '2분'], [600, '10분']], pcfg.auto == null ? 600 : pcfg.auto) + '</div>';
     return '';
   }
 
@@ -702,40 +769,66 @@
     CFG.set = shopSet() || setPalette(String(CFG.set || '').toLowerCase())[0];
     var pal = setPalette(CFG.set), own = ownedOvSets(), perPiece = {};
     var looks = styleRow(pal, perPiece);
-    var html = '<div class="ifs-wrap">' + offNotice()
+    var oldFocus = HOST_EL.contains(document.activeElement) && document.activeElement;
+    var oldStatus = HOST_EL.querySelector('.ifs-msg');
+    function fold(id, label, hint) {
+      return '<details class="ifs-section" data-ifs-fold="' + id + '"' +
+        (HOST_EL.querySelector('[data-ifs-fold="' + id + '"][open]') ? ' open' : '') + '><summary>' +
+        label + '<small>' + hint + '</small></summary>';
+    }
+    var chosen = PIECES.filter(function (m) { return CFG.pieces[m.id].on; }).length;
+    var first = ['pp', 'recap', 'scorer', 'cap', 'subcard', 'othergoal'];
+    var ordered = first.map(function (id) { return PIECES.find(function (p) { return p.id === id; }); })
+      .concat(PIECES.filter(function (m) { return first.indexOf(m.id) < 0; }));
+    function uiRow(o) {
+      var on = CFG.ui[o[0]] !== false;
+      return '<div class="ifs-pref' + (o[0] === 'bottom' ? ' ifs-section' : '') + '"><div><b>' + esc(o[1]) + '</b><small>' + esc(o[2]) +
+        '</small></div><button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] +
+        '" aria-label="' + esc(o[1]) + '" aria-pressed="' + on + '">' + (on ? '켬' : '끔') + '</button></div>';
+    }
+    var html = '<div class="ifs-wrap"><div class="ifs-state" role="status"></div>'
       + '<div class="ifs-top">'
-      + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic">🎮</span><span><b>FM 안에 직접 그리기</b><small>별도 창 대신 FM27 화면 안에 중계 그래픽을 그려요</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
-      + (TXT_OFF ? '<small>yagobi-infm.txt에서 꺼져 있어요. 설정을 저장해도 FM 안에는 표시되지 않아요.</small>' : '')
-      + segHtml('web', 'webMode', [['both', '웹 오버레이와 같이 보기'], ['infm', 'FM 안만 보기']], CFG.webMode)
-      + (CFG.webMode === 'infm' ? '<small style="display:block;color:var(--muted,#9aa4b5);margin-top:4px">FM 안만 보기 = 별도 오버레이 창이 안 떠요 · 팬 채팅도 안 보여요 (FM 안에 그리는 중일 때만)</small>' : '')   // infmset-fix-v1 (Fable FIX-4)
+      + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic" aria-hidden="true"></span><span><b>FM 안에 표시</b><small>FM 화면에 직접 표시합니다. 꺼도 항목별 선택은 남습니다.</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + '<div class="ifs-use"><b>별도 창과 함께 쓰기</b>'
+      + segHtml('web', 'webMode', [['both', '함께 보기'], ['infm', 'FM 안에서만']], CFG.webMode)
+      + '</div><small>FM 안에서만 표시할 때는 팬 채팅도 숨깁니다. 선택하면 두 득점 연출 비교가 꺼집니다.</small>'
       + '</div>'
+      + '<div class="ifs-st"><b>표시할 항목　' + chosen + ' / ' + PIECES.length + ' 선택</b><span class="ifs-msg" role="status">' + esc(oldStatus ? oldStatus.textContent : '설정 확인') + '</span></div>'
+      + '<div class="ifs-list">' + ordered.map(pieceHtml).join('') + '</div></details>'
+      + UI_OPTS.filter(function (o) { return o[0] === 'bottom'; }).map(uiRow).join('')
+      + fold('common', '고급 설정', '두 득점 연출 비교 · 창 동작 · 적용 조건')
+      + UI_OPTS.filter(function (o) { return o[0] !== 'bottom'; }).map(uiRow).join('')
+      + '<div class="ifs-pref"><small>실험 파일(yagobi-infm.txt)이 꺼져 있으면 별도 선택과 관계없이 표시되지 않습니다. '
+      + '파일이 없으면 FM 아래 선수 줄만 제어할 수 있습니다. 파일이 켜져 있을 때는 저장 시점이 같거나 더 최근인 전체 끔이 우선합니다. '
+      + '파일에서 항목을 나중에 지정하면 득점·선수판·자막 등의 실제 표시가 달라질 수 있습니다. '
+      + 'FM 득점 알림 읽기(nativegoal)는 파일 전용이며 득점 띠 또는 득점자 카드가 필요합니다.</small></div></details>'
+      + fold('looks', '중계 세트와 개별 장착', esc(pal[1]))
       + '<div class="st-opt ifs-wardrobe" style="padding:8px 10px"><span class="st-ol"><b>FM 안 세트 · ' + esc(pal[1]) + '</b><small>웹과 FM 안에 함께 적용돼요. 코인샵에서 따로 장착한 조각은 세트를 바꿔도 유지돼요.</small></span>'
       + '<div class="ifs-sets">' + SETS.map(function (s) {
         var has = !!own[s[0]];
         return '<button type="button" class="ifs-set' + (CFG.set === s[0] ? ' on' : '') + (has ? '' : ' lk') + '" data-ifs="set" data-v="' + s[0] + '"' + (has ? '' : ' disabled title="코인샵 › 중계 세트에서 구입 후 고를 수 있어요"') + '>'
           + '<i class="ifs-sw" style="background:' + s[2] + ';border-color:' + s[6] + '"></i>' + esc(s[1]) + (has ? '' : ' 🔒') + '</button>';
       }).join('') + '</div>' + looks + '</div>'
-      + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🧩 모든 조각 공통</b><small>각각 따로 켜고 끌 수 있어요</small></span><div class="ifs-cks">'
-      + UI_OPTS.map(function (o) { var on = CFG.ui[o[0]] !== false; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] + '" title="' + esc(o[2]) + '">' + (on ? '✓ ' : '') + esc(o[1]) + '</button>'; }).join('')
-      + '</div></div>'
-      + '<div class="ifs-st"><span>카드를 눌러 세부 설정을 확인하세요. 실험실 항목은 기본으로 꺼져 있어요.</span><span class="ifs-msg">준비됨</span></div>'
-      + '<div class="ifs-list">'
-      + PIECES.map(function (m, idx) {
+      + '</details><details class="ifs-perf"' + (HOST_EL.querySelector('.ifs-perf[open]') ? ' open' : '') + '><summary>성능 부담 · 지난 1분　<small>평균 μs/프레임 · 최대 ms · FPS 미제공</small></summary><div class="ifs-perf-data">' +
+        (perfHtml || '측정값 확인 중') + '</div></details></div>';
+    function pieceHtml(m, idx) {
         var pc = CFG.pieces[m.id], isOpen = !!OPEN_MAP[m.id], hasMoved = !!MOVED[m.id];
         var resetSize = sizeButton(m.id);
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
-        var labHd = m.lab && m.id !== 'goal' && !(PIECES[idx - 1] || {}).lab ? '<div class="ifs-labhd"><b>🧪 실험실</b><small>기본 꺼짐 · 켜면 웹 쪽 같은 조각은 숨어요</small></div>' : '';
-        return labHd + '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
-          + '<div class="ifs-hd" data-ifs="open" data-k="' + m.id + '">'
+        var labHd = idx === first.length ? '</div>' + fold('more', '나머지 항목', '득점 띠 · 승부차기 등 ' + (PIECES.length - first.length) + '개') + '<div class="ifs-list">' : '';
+        var hint = ({ pp: '선수별 평점과 체력', recap: '결산 창에 최근 5경기', scorer: '득점한 선수의 시즌 기록',
+          cap: '경기 중 비서 한마디', subcard: '교체 시각과 선수', othergoal: pc.all ? '다른 경기 득점' : '경쟁 팀 득점과 순위 변화' })[m.id];
+        return labHd + '<div class="ifs-card' + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
+          + '<div class="ifs-hd">'
           + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
-          + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (m.id === 'goal' ? '<span class="ifs-tag">🧪 실험실</span>' : '') + '</b>'
-          + '<small>' + esc(pieceSummary(m, pc)) + '</small></div>'
-          + miniPreview(m.id, perPiece[m.id] || pal, pc)
-          + '<span class="ifs-arr">' + (isOpen ? '▴' : '▾') + '</span></div>'
+          + '<button type="button" class="ifs-meta" data-ifs="open" data-k="' + m.id + '" aria-expanded="' + isOpen + '">'
+          + '<b><span>' + esc(m.t) + '</span><span class="ifs-arr" aria-hidden="true">' + (isOpen ? '▴' : '▾') + '</span></b>'
+          + '<small>' + esc(hint || pieceSummary(m, pc)) + '</small></button></div>'
           + (isOpen ? '<div class="ifs-bd">'
-            + '<div class="ifs-row"><span>설명</span><small style="color:var(--muted,#9aa4b5)">' + esc(m.s) + '</small></div>'
+            + '<div class="ifs-sample">' + miniPreview(m.id, perPiece[m.id] || pal, pc)
+            + '<small>표시 예시 · ' + esc(pieceSummary(m, pc)) + '<br>' + esc(m.s) + '</small></div>'
             + (m.pl.length && CAN.place[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
               + (m.pl.length > 1 || hasMoved ? segHtml('place', m.id, plOpts, curPl) : '<small style="color:var(--muted)">오른쪽 고정 (끌어서 이동)</small>')
               + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button>' + resetSize + '</div></div>'
@@ -746,10 +839,25 @@
             + pieceExtraHtml(m.id, pc)
             + '</div>' : '')
           + '</div>';
-      }).join('')
-      + '</div><section class="ifs-perf"><b>무게 (지난 1분)</b><div class="ifs-perf-data">' +
-        (perfHtml || '무게표 연결 대기 중') + '</div></section></div>';
+    }
     HOST_EL.innerHTML = html;
+    var weight = HOST_EL.querySelector('.ifs-perf');
+    if (weight) weight.addEventListener('toggle', function () {
+      if (!this.isConnected || !HOST_EL.contains(this)) return;
+      if (this.open && !perfTimer) startPerf(HOST_EL);
+      else if (!this.open) stopPerf();
+    });
+    updateGate();
+    if (oldFocus && oldFocus.matches('button, input')) {
+      var selector = ['data-ifs', 'data-ifs-master', 'data-ifs-pon', 'data-k', 'data-v'].map(function (n) {
+        return oldFocus.hasAttribute(n) ? '[' + n + '="' + CSS.escape(oldFocus.getAttribute(n)) + '"]' : '';
+      }).join('');
+      var next = selector && HOST_EL.querySelector(selector);
+      if (next) {
+        if (next.disabled) next = next.parentElement.querySelector('button:not(:disabled)');
+        if (next) next.focus({ preventScroll: true });
+      }
+    }
     preview();
     if (OV_EL && OV_EL.__stRefresh) try { OV_EL.__stRefresh(); } catch (e) { }
   }
@@ -765,6 +873,10 @@
     var b = e.target && e.target.closest ? e.target.closest('[data-ifs]') : null;
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-ifs'), k = b.getAttribute('data-k') || '', v = b.getAttribute('data-v') || '';
+    if (act === 'panel') {
+      b.dispatchEvent(new CustomEvent('sv2-goto', { bubbles: true, detail: { selector: '[data-nsig]' } }));
+      return;
+    }
     if (act === 'open') selected = OPEN_MAP[k] ? '' : k;
     else if (act === 'board') selected = 'bar';
     else if (act === 'stat' || act === 'nkind') selected = act === 'stat' ? 'info' : 'notice';
@@ -772,7 +884,7 @@
     else if (act === 'web' || act === 'ui' || act === 'set') selected = '';
     else if (CFG.pieces[k.split('.')[0]]) selected = k.split('.')[0];
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
-    if (act === 'enable') { CFG.on = true; render(); scheduleSave(); return; }
+    if (act === 'enable') { CFG.on = true; render(); scheduleSave(); HOST_EL.querySelector('[data-ifs-master]').focus({ preventScroll:true }); return; }
     if (act === 'size') {
       var id = moverId(k);
       if (id) { pendingSizes.add(id); SIZES[id] = 1; render(); scheduleSave(); }
@@ -788,6 +900,7 @@
       if (v === 'compare' && CFG.ui.compare) CFG.webMode = 'both';
       render(); scheduleSave(); return;
     }
+    if (!READ_OK && (act === 'set' || act === 'inherit')) { setStatus('연결 대기 · 장착 상태를 유지합니다.'); return; }
     if (act === 'set') { if (ownedOvSets()[v] && setPalette(v)[0] === v) wearLook('ovset', v); return; }
     if (act === 'inherit' && LOOK_SLOTS.some(function (s) { return s[0] === k; })) { wearLook(k, 'base'); return; }
     if (act === 'board') { CFG.board = v || 'fm'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
@@ -888,7 +1001,10 @@
     injectCss();
     if (HOST_EL !== el) selected = '';
     HOST_EL = el; OV_EL = ov;
-    startPerf(el);
+    if (ov) ov.addEventListener('sv2-panel', syncGate);
+    stopPerf();
+    perfHtml = '';
+    if (ov) ov.addEventListener('sv2-close', stopPerf);
     // Resolve ownership from this career (including shared wallets and bundle entitlements).
     // Never scan other saves for a matching receipt. The shop stays lazy until this fold opens.
     function ready() {
@@ -919,13 +1035,16 @@
         SIZES = j && j.sizes || {};
         MOVED = {};
         if (j && Array.isArray(j.moved)) j.moved.forEach(function (m) { MOVED[m] = 1; });
-        CFG = normCfg(j && j.cfg ? j.cfg : j, j && j.txt);
+        READ_OK = !!j;
+        original = j && (j.cfg || (typeof j.on === 'boolean' ? j : null));
+        CFG = normCfg(original, j && j.txt);
         LAST_SAVED = JSON.stringify(CFG);
         render();
       })
       .catch(function () {
-        CFG = defaultCfg();
-        syncPpUiOrder(CFG.pieces.pp.cols);
+        if (HOST_EL !== el) return;
+        READ_OK = false; original = null; masterEdited = false;
+        CFG = normCfg(null, '');
         render();
         setStatus('ℹ 오프라인 미리보기 상태예요 (FM 실행 후 바꾸면 저장돼요)');
       });
