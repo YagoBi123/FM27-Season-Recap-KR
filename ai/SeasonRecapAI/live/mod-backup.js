@@ -52,6 +52,7 @@
   }
   function mine(k, w) {
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
+    if (k.indexOf('yagobi.stand2.') === 0) return !!w.id && k === 'yagobi.stand2.' + w.id;
     if (w.c) return part(k, w.c) || k === 'yagobi.fanclub.' + canon(w.c);
     return !!w.club && part(k, w.club);   // no career id: the club name
   }

@@ -233,6 +233,7 @@ namespace SeasonReview
                     tab.Parts.Add((part.Id, tab.Blocks.Count));
                     // recap-join-v1: a joined section starts under its own heading.
                     var blocks = part == section ? part.Blocks : part.Blocks.Prepend(new Subheading { Text = part.Title, Key = "join." + part.Id });
+                    if (part.Id == "story") blocks = StandSeasonPaper.Project(blocks, doc, strings);
                     foreach (var block in blocks)
                     {
                         int start = tab.Rows.Count;
@@ -351,7 +352,8 @@ namespace SeasonReview
                     rows.Add(new PanelRow { Kind = PanelRowKind.Highlight, Cells = new[] { Clean(paper.Kicker), Clean(paper.Headline), Clean(paper.Subhead) } });
                     rows.Add(Single(PanelRowKind.Text, paper.Lead));
                     foreach (var line in paper.Body) rows.Add(Single(PanelRowKind.Text, line));
-                    rows.Add(Single(PanelRowKind.Note, "“" + paper.Quote + "” — " + paper.QuoteBy));
+                    if (!string.IsNullOrWhiteSpace(paper.Quote))
+                        rows.Add(Single(PanelRowKind.Note, "“" + paper.Quote + "” — " + paper.QuoteBy));
                     foreach (var line in paper.Side) rows.Add(Single(PanelRowKind.Bullet, line));
                     if (paper.Stats.Count > 0)
                     {

@@ -730,23 +730,25 @@ function attach(method){
       const close=()=>{if(dialog){dialog.close();dialog.remove();dialog=null}};
       function stop(){close();pending=last=seen=lastRows=past=''}
       // Use the same 8-match order as the native rack. Revalidate the chosen match on arrival.
-      const games=d=>Array.isArray(d.recent)?d.recent.filter(x=>x&&x.gf!=null).slice(0,8):[];
-      const matchKey=g=>JSON.stringify([g.date,g.opp,g.gf,g.ga]);
+      const games=d=>Array.isArray(d.recent)?d.recent.filter(x=>x&&x.date&&x.opp&&x.gf!=null&&x.ga!=null&&
+       x.done!==false&&!(x.live&&!x.done)&&!x.postponed&&!x.abandoned&&!x.cancelled&&(!d.gameDate||day(x.date)<=day(d.gameDate)))
+       .sort((a,b)=>day(b.date).localeCompare(day(a.date))).slice(0,8):[];
+      const matchKey=g=>JSON.stringify([g.date,g.opp,g.comp,g.home,g.gf,g.ga]);
       function previousGame(d){
        const nx=d.next?.[0];
        if(!nx?.opp||!nx.date||!d.gameDate||day(nx.date)<day(d.gameDate))return;
        return games(d).find(g=>g.opp===nx.opp&&g.date&&day(g.date)<day(nx.date)&&day(g.date)<=day(d.gameDate)&&g.ga!=null);
       }
       function current(d){
-       const g=Array.isArray(d.recent)&&d.recent.find(x=>x&&x.gf!=null);
+       const g=games(d)[0];
        const id=g&&g.ga!=null&&g.date&&g.opp?[g.date,g.opp,g.gf+'-'+g.ga,d.club].join('|'):'';
        const key='yagobi.pixel-town.issue.'+JSON.stringify([d.career||'',d.club]);
-       const cache=id?read('yagobi.kiosk'):{},pf=read('yagobi.outlets');
-       let papers=[];
-       if(id&&cache.id===id){
-        papers=[cache.big,...(Array.isArray(cache.rows)?cache.rows.slice(0,4):[])].filter(r=>r&&/^[a-z]+$/.test(r.k)&&typeof r.n==='string'&&typeof r.h==='string'&&r.h.trim()&&!/&(quot|amp|#39|lt|gt);/.test(r.h)&&pf.sub?.[r.k]!==false);
-        papers.sort((a,b)=>Number(b.k===pf.star)-Number(a.k===pf.star));
-       }
+       const book=id?read(Y.careerKey(d,'stand2')):{},pf=book.prefs||{};
+       const issue=Array.isArray(book.issues)&&book.issues.find(x=>x.club===d.club&&x.season===d.season&&
+        day(x.date)===day(g.date)&&x.opp===g.opp&&x.comp===g.comp&&x.home===g.home&&x.gf===g.gf&&x.ga===g.ga);
+       const papers=issue&&Array.isArray(pf.order)?pf.order.filter(k=>pf.sub?.[k]&&pf.names?.[k]&&issue.articles?.[k]?.title)
+        .sort((a,b)=>Number(b===pf.star)-Number(a===pf.star)).slice(0,5)
+        .map(k=>({k,n:(k==='chron'&&!pf.en?d.club+' ':'')+pf.names[k],h:issue.articles[k].title})):[];
        return {id,key,papers,game:g,date:id?day(g.date):'',score:id?g.opp+'  '+g.gf+'–'+g.ga+' '+(Number(g.gf)>Number(g.ga)?'승':Number(g.gf)<Number(g.ga)?'패':'무'):''};
       }
       function refresh(f){
