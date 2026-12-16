@@ -21,7 +21,8 @@ namespace SeasonReview {
         private bool _fbHidden;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
-        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
+        private const string KickKey = "\0kick";
+        private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks, _fbKickLooks, _fbKickSeen; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
         {
@@ -30,11 +31,40 @@ namespace SeasonReview {
             string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
             // fb-zero-v1 (PC c28h: FM shows the live pitch + bar at 00:00 for 1–2 s before our KO): a shown 00:00 clock
             // counts as play for the bar; only a blank clock is pre-kick. Looks at 00:00 retry every 0.5 s, uncounted.
-            bool blankClock = mk != null && string.IsNullOrWhiteSpace(cn.Value.Min);
+            bool kickWin = KickWatch.Last != 0 && unchecked((uint)(Environment.TickCount - KickWatch.Last)) < 10000u;
+            bool blankClock = mk != null && string.IsNullOrWhiteSpace(cn.Value.Min) && !kickWin;   // Fable c30 S-1: blank clock right after kick-off = play
             bool zeroClock = mk != null && !blankClock && IsPreKick(cn.Value.Min);
             bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !blankClock
                 && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period)   // R-1: FM's own bar at HT/FT
                 && !IsShootoutOrBreak(cn.Value.Period, cn.Value.Min);   // fb-pk-v1 (jacob 12-15 '승부차기화면 밑에…에펨기본기능'): FM's own shoot-out display keeps its place
+            // fb-kick-v1 (PC c29: our match read lands 2–5 s after FM's kick-off event, so the bar stayed up to ~7 s): in the
+            // 10 s after FM's own kick-off event with no match card yet, find and hide the bar under a placeholder key.
+            if (mk == null && _fmBottomOn && !_fbBroken && !aside && !_open && kickWin)
+            {
+                var en = DateTime.UtcNow;
+                if (_fbKickSeen != KickWatch.Last) { _fbKickSeen = KickWatch.Last; _fbKickLooks = 0; }   // Fable c30 N-1: fresh looks per kick-off event
+                if (_fbMatch != KickKey)
+                {
+                    // Fable c30 FIX-1: keep a live hidden pick (2nd half / ET read gap); only a fresh start resets (S-2: per-match fields too)
+                    if (_fbSquad == null) { _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbZeroLooks = 0; _fbPreMiss = 0; _fbTries = 0; _fbNextFind = en.AddSeconds(0.3); _fbKickLooks = 0; }
+                    _fbMatch = KickKey;
+                }
+                if (_fbSquad == null && en >= _fbNextFind && _fbKickLooks < 8)   // Fable c30 R-1: ≤8 looks in the window
+                {
+                    _fbKickLooks++;
+                    _fbNextFind = en.AddSeconds(_fbKickLooks < 3 ? 0.5 : 1.5);
+                    _inFmBudget.Hold();
+                    try { FindFmBottom(); } catch (Exception) { _fbSquad = _fbCom = null; }
+                    if (_fbSquad != null)
+                    {
+                        _fbRecheck = en.AddSeconds(30);
+                        if (_fmColNext < en.AddSeconds(2)) _fmColNext = en.AddSeconds(2);
+                        if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found at FM's kick-off event.");
+                    }
+                }
+                if (_fbSquad != null && !_fbHidden) { try { HideFmBottom(); } catch (Exception) { } }
+                return;
+            }
             // fb-prekick-v1 (PC c28f: FM's bar showed ~4 s after KO while we waited to look for it): look for the bar
             // in the pre-kick window (find only, nothing hidden; tries not counted), so the hide is instant at KO.
             if (!want && _fmBottomOn && !_fbBroken && !aside && !_open && blankClock)
@@ -65,7 +95,7 @@ namespace SeasonReview {
             if (_fbWasPre) { _fbWasPre = false; _fbPreMiss = 0; if (_fbSquad == null) _fbNextFind = now.AddSeconds(0.3); }
             try
             {
-                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbZeroLooks = 0; _fbNextFind = now.AddSeconds(2); }   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
+                if (_fbMatch == KickKey) _fbMatch = mk; else if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbZeroLooks = 0; _fbNextFind = now.AddSeconds(2); }   // fb-kick-v1: keep the kick-off pick   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
                 if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
                 if (_fbSquad == null)
                 {
@@ -105,7 +135,7 @@ namespace SeasonReview {
                     }
                 }
                 if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom();  try { ProbeFmCols(_fbSquad, mk); } catch (Exception) { } }
-                if (_fbCom != null && now >= _fbComAt) { _fbComAt = now.AddMilliseconds(500); try { ProbeCommentary(cn.Value, mk); } catch (Exception) { } }   // com-probe-v1
+                if (_fbCom != null && now >= _fbComAt && (_scorerPendingGoal || _fbComN < 120)) { _fbComAt = now.AddMilliseconds(500);   /* Fable c33 R-1: after the 120 logged lines, walk only while a goal waits for its name */ try { ProbeCommentary(cn.Value, mk); } catch (Exception) { } }   // com-probe-v1
                 if (_fbHidden && now >= _fbLiftAt) { _fbLiftAt = now.AddMilliseconds(1000); try { LiftFmPopsCheap(); } catch (Exception) { } }   // FM's binding may set values back → re-apply once a second
             }
             catch (Exception e)
@@ -119,10 +149,14 @@ namespace SeasonReview {
            FM's goal record (5–19 s late). Log every change of its text (≤40 labels, every 0.5 s, ≤120 lines a match) with the score, to compare
            against '[goal-diag]' times on the PC. Read only. */
         private DateTime _fbComAt = DateTime.MinValue; private string _fbComLast, _fbComMatch; private int _fbComN;
+        // com-name-v1 (jacob 12-16 'JH는 문제없는데 우리는 왜'): scorer from FM's commentary line. Korean '<이름>의 골' / English '<Name> scores'.
+        private static readonly System.Text.RegularExpressions.Regex ComGoalRx = new(@"(?:(?<n>[\p{L}][\p{L}'\-\.]{1,30})(?:\s*선수)?의\s*골(?!키|문|대|망|라인|킥|에어리어|득실))|(?:(?<e>[\p{Lu}][\p{L}'\-]{1,30})\s+scores)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        private string _comGoalName; private DateTime _comGoalAt = DateTime.MinValue;
+        /// <summary>The commentary scorer seen within [goalAt − 2 s, goalAt + 20 s], or null.</summary>
+        private string ComScorerNear(DateTime goalAt) => _comGoalName != null && _comGoalAt >= goalAt.AddSeconds(-2) && _comGoalAt <= goalAt.AddSeconds(20) ? _comGoalName : null;
         private void ProbeCommentary((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) cn, string mk)
         {
-            if (_fbComMatch != mk) { _fbComMatch = mk; _fbComN = 0; _fbComLast = null; }
-            if (_fbComN >= 120) return;
+            if (_fbComMatch != mk) { _fbComMatch = mk; _fbComN = 0; _fbComLast = null; _comGoalName = null; }
             var sb = new System.Text.StringBuilder(); int seen = 0;
             var stack = new Stack<VisualElement>(); stack.Push(_fbCom);
             while (stack.Count > 0 && seen < 40)
@@ -133,7 +167,10 @@ namespace SeasonReview {
                 for (int i = el.childCount - 1; i >= 0; i--) stack.Push(el[i]);
             }
             string t = sb.ToString(); if (t.Length > 160) t = t.Substring(0, 160);
-            if (t == _fbComLast) return; _fbComLast = t; _fbComN++;
+            if (t == _fbComLast) return; _fbComLast = t;
+            var gm = ComGoalRx.Match(t);   // com-name-v1: FM's own line names the scorer ~3 s after the goal ('들어갑니다!!! Stansfield의 골!!!')
+            if (gm.Success) { _comGoalName = gm.Groups["n"].Success && gm.Groups["n"].Length > 0 ? gm.Groups["n"].Value : gm.Groups["e"].Value; _comGoalAt = DateTime.UtcNow; Plugin.L.LogInfo("[com-name] " + _comGoalName + " at " + cn.Min); }
+            if (++_fbComN > 120) return;
             Plugin.L.LogInfo("[com-probe] " + DateTime.Now.ToString("HH:mm:ss.f") + " " + cn.Hs + "-" + cn.As + " " + cn.Min + " · " + t);
         }
 

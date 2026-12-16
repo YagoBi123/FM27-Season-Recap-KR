@@ -169,8 +169,8 @@ namespace SeasonReview
                 if (Set(ref r.Name, name)) { r.Short = PpName(name); layout = true; }
                 layout |= Set(ref r.Starter, starter);
                 layout |= Set(ref r.Pos, PpMatchPos(p.PosMask) ?? LiveHub.PosByName(name) ?? "–");
-                int cond = p.Cond > 0 ? p.Cond : reserveCond;
-                _dirty |= Set(ref r.Cond, cond > 0 ? Math.Min(100, cond) : -1);
+                int cond = p.HasCond ? p.Cond : reserveCond;
+                _dirty |= Set(ref r.Cond, cond >= 0 ? Math.Min(100, cond) : -1);
                 _dirty |= Set(ref r.Rating, p.Rating > 0 ? p.Rating : -1f);
                 _dirty |= Set(ref r.Injured, p.Injured && !p.SubbedOff);
                 _dirty |= Set(ref r.Booked, p.Yellow);

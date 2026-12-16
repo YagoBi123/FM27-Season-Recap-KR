@@ -219,7 +219,7 @@ namespace SeasonReview
             Try(() => element.style.backgroundImage = new StyleBackground(texture));
         }
 
-        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error)
+        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true)
         {
             if (!_textureApisChecked)
             {
@@ -255,7 +255,7 @@ namespace SeasonReview
             }
 
             // Small images have a native compatibility fallback on builds lacking the upload methods.
-            if (_nativeDecode != null && error is not InvalidDataException &&
+            if (allowNativeFallback && _nativeDecode != null && error is not InvalidDataException &&
                 artwork.Contents.IsValueCreated && artwork.Bytes is { Length: <= 262144 } bytes)
             {
                 Texture2D texture = null;

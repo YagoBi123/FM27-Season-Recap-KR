@@ -57,8 +57,8 @@ namespace SeasonReview {
                     return;
                 }
                 if (_open || m.replay == "True" || IsHalfTimePeriod(m.period)) { SetPkVisible(false); return; }
-                if (_pkDate != m.date || _pkHome != m.home || _pkAway != m.away || _pkMatchKey == null) {
-                    _pkDate = m.date; _pkHome = m.home; _pkAway = m.away; _pkMatchKey = m.home + "|" + m.away;
+                if (_pkDate != m.date || _pkHome != m.home || _pkAway != m.away || _pkMatchKey != OverlayMatchKey) {
+                    _pkDate = m.date; _pkHome = m.home; _pkAway = m.away; _pkMatchKey = OverlayMatchKey;
                     _pkEnded = false; _pkEndAt = _pkFindAt = _pkAskedAt = DateTime.MinValue;
                     _pkSpoilHN = _pkSpoilAN = _pkSpoilPh = _pkSpoilPa = _pkLines = _pkHitCode = 0;
                     _pkLastUiH = _pkLastUiA = -1; _pkScoreH = _pkScoreA = null; _pkDiagLogs = 0;
