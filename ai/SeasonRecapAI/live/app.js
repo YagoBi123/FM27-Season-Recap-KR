@@ -833,6 +833,10 @@
       if (!H) try { v52Tick(d); } catch (e) { }
       // hold-menu-v1 (jacob 12-11: 야고비 opened in the OLD menu while '기록 잠시 멈춤' was on): v52Tick is a saving step, so it waits during a hold —
       // but it is also what loads mod-rooms (the 6 menu). The menu is display only: it loads in a hold too.
+      if ((sjDueReport || sjDueClean) && d && !matchOnNow()) {
+        if (sjDueReport) sjStartReport();
+        if (sjDueClean) sjStartClean();
+      }
       if (H && d && d.club && !isMini && !/[?&]overlay=1/.test(location.search)) try { loadMod('rooms', function () { var m = window.YG.mods.rooms; if (m && m.tick && state.data) m.tick(state.data); }); } catch (e) { }
       if (!H) try { checkYagobiAch(d, !wprev); } catch (e) { }
       if (!H) try { recordDiary(wprev, d); } catch (e) { }
@@ -5540,20 +5544,32 @@
   function sjOldPools(key) { var cur = ''; try { cur = careerKey(state.data, 'scpool'); } catch (e) { } if (!cur) return; sjKeys().forEach(function (k) { if (k !== key && k !== cur && k.indexOf('yagobi.scpool.') === 0) try { localStorage.removeItem(k); } catch (e) { } }); }
   function sjPoolSlim(key) { try { var k = careerKey(state.data, 'scpool'); if (k === key) return; var A = JSON.parse(localStorage.getItem(k) || 'null'); if (!A || !A.p) return; var ks = Object.keys(A.p).sort(function (a, b) { return String(A.p[b].l || '').localeCompare(String(A.p[a].l || '')); }); ks.slice(150).forEach(function (x) { delete A.p[x]; }); if (A.log && A.log.length > 60) A.log = A.log.slice(-60); delete A.sig; localStorage.setItem(k, JSON.stringify(A)); } catch (e) { } }
   function sjPhoto() { try { var p = localStorage.getItem('yagobi.coach.photo') || ''; if (p.length < 400000 || !/^data:image\//.test(p)) return; var im = new Image(); im.onload = function () { try { var k = Math.min(1, 1000 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); var g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height); var n = cv.toDataURL('image/jpeg', 0.85); if (n.length < p.length) { localStorage.setItem('yagobi.coach.photo', n); sjLog('coach photo ' + Math.round(p.length * 2 / 1024) + 'KB -> ' + Math.round(n.length * 2 / 1024) + 'KB'); } } catch (e) { } }; im.src = p; } catch (e) { } }
-  setTimeout(function () { try { if (isOverlay || (state.data && state.data.liveMatch && state.data.liveMatch.match && state.data.liveMatch.match.live)) return; sjPhoto(); var z = sjSize(); if (z.kb > 7000) { try { localStorage.removeItem('yagobi.cofeed'); sjKeys().forEach(function (k) { if (k.indexOf('yagobi.yphoto.') === 0) localStorage.removeItem(k); }); } catch (e) { }   /* park-v1: other saves' reports and scouting pools are no longer trimmed here; they go to the save warehouse whole (sjRoom → pkTick) */ sjLog('start ' + z.kb + 'KB -> ' + sjSize().kb + 'KB (kept free)'); } } catch (e) { } sjRoom(); }, 6000);
+  var sjDueClean = false;
+  function sjStartClean() {
+    if (isOverlay) return;
+    if (matchOnNow()) { sjDueClean = true; return; }
+    sjDueClean = false;
+    try { sjPhoto(); var z = sjSize(); if (z.kb > 7000) { try { localStorage.removeItem('yagobi.cofeed'); sjKeys().forEach(function (k) { if (k.indexOf('yagobi.yphoto.') === 0) localStorage.removeItem(k); }); } catch (e) { }   /* park-v1: other saves' reports and scouting pools are no longer trimmed here; they go to the save warehouse whole (sjRoom → pkTick) */ sjLog('start ' + z.kb + 'KB -> ' + sjSize().kb + 'KB (kept free)'); } } catch (e) { } sjRoom(); }
+  setTimeout(sjStartClean, 6000);
   // save-fail-v1 (PC 12-05: 10240KB full, 1,344 saves lost: the match archive, diary, track, votes...): keep room before it is full,
   // at start and every 15 minutes. Opponents' player lists of older reports go first, then old flow points; never ours or scores.
-  function sjRoom() { try { if (isOverlay || !state.data) return; var lmR = state.data.liveMatch && state.data.liveMatch.match; if (lmR && lmR.live) return;   // never during a match (fps)
+  function sjRoom() { try { if (isOverlay || !state.data) return; var lmR = state.data.liveMatch && state.data.liveMatch.match; if (lmR && lmR.live && !lmR.done) return;   // never during a match (fps)
       var z = sjSize().kb; if (z < 8000) return; var cur = careerKey(state.data, 'matches'), z0 = z, put = function (k, f) { try { var c0 = localStorage.getItem(k), c1 = c0 && f(c0); if (c1 && c1 !== c0) localStorage.setItem(k, c1); } catch (e) { } };
       put(cur, function (v) { return sjSlimOpp(v, 20); }); z = sjSize().kb;   // park-v1: only this save; other saves go to the save warehouse whole (pkTick below), not trimmed
       try { PK.at = 0; PK.t0 = 0; if (PK.chk) pkTick(state.data); } catch (e) { }
       if (z >= 8500) { put(cur, function (v) { return sjSlimV(v, 30); }); z = sjSize().kb; }
       sjLog('room ' + z0 + 'KB -> ' + z + 'KB (kept free)'); } catch (e) { } }
   setInterval(sjRoom, 15 * 60000);
-  setTimeout(function () { try { if (isOverlay || (state.data && state.data.liveMatch && state.data.liveMatch.match && state.data.liveMatch.match.live)) return; var z = sjSize(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + z.kb + 'KB · ' + z.top.slice(0, 5).join(', ') }).catch(function () { }); if (z.kb >= 8000) setTimeout(sjProbe, 20000); } catch (e) { } }, 4000);
+  var sjDueReport = false;
+  function sjStartReport() {
+    if (isOverlay) return;
+    if (matchOnNow()) { sjDueReport = true; return; }
+    sjDueReport = false;
+    try { var z = sjSize(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[storage] ' + z.kb + 'KB · ' + z.top.slice(0, 5).join(', ') }).catch(function () { }); if (z.kb >= 8000) setTimeout(sjProbe, 20000); } catch (e) { } }
+  setTimeout(sjStartReport, 4000);
   // storage-probe-v1: when the store is over 8 MB, once per start (20 s after the size line, never in a live match) the events.log gets
   // what fills it: KB by kind, and for the 4 biggest archives the KB per field, so room can be made without guessing.
-  function sjProbe() { try { var lmP = state.data && state.data.liveMatch && state.data.liveMatch.match; if (isOverlay || lmP && lmP.live) return; var kb = function (n) { return Math.round(n * 2 / 1024); }, pre = {}, big = [];
+  function sjProbe() { try { var lmP = state.data && state.data.liveMatch && state.data.liveMatch.match; if (isOverlay || lmP && lmP.live && !lmP.done) return; var kb = function (n) { return Math.round(n * 2 / 1024); }, pre = {}, big = [];
       sjKeys().forEach(function (k) { var n = (localStorage.getItem(k) || '').length, p = k.split('.').slice(0, 2).join('.'); pre[p] = (pre[p] || 0) + n; if (/^yagobi\.(matches|cards|scpool)\./.test(k)) big.push([k, n]); });
       var out = ['kinds ' + Object.keys(pre).sort(function (a, b) { return pre[b] - pre[a]; }).slice(0, 12).map(function (p) { return p + ' ' + kb(pre[p]) + 'KB'; }).join(', ')];
       big.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4).forEach(function (x) { var S = null, f = {}; try { S = JSON.parse(localStorage.getItem(x[0])); } catch (e) { }

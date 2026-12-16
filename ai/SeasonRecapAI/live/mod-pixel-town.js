@@ -1,736 +1,25 @@
 (()=>{
 'use strict';
-// Clubhouse 13. A snapshot is built only on explicit open, never by a match tick.
-function makeClub13(Y,art){
-'use strict';
-const text=x=>typeof x==='string'||typeof x==='number'?String(x).trim():'';
-const esc=x=>text(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const arr=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
-const num=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;
-const fmt=x=>num(x)==null?'—':x.toLocaleString('ko-KR');
-const day=x=>{if(!/^\d{4}-\d\d-\d\d(?:$|[T ])/.test(text(x)))return '';const s=text(x).slice(0,10);return /^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s?s:''};
-const id=x=>/^[1-9]\d{0,18}$/.test(text(x?.id))?text(x.id):'';
-const yes=x=>x===true||x===1||x==='1'||x==='true';
-const playing=d=>{const m=d?.liveMatch?.match;return !!(yes(m?.live)&&!yes(m?.done)||d?.archive||!d?.club||!d?.career||!day(d?.gameDate)||Y.state?.noClub)};
-const identity=d=>JSON.stringify([d.career,d.club]),key=d=>'yagobi.club13.v1.'+identity(d);
-const pos=x=>text(x?.pos||x?.position||x?.posName).toUpperCase().replace(/\s/g,'');
-function role(x){
- const p=pos(x);
- if(/^(GK|골키퍼)/.test(p))return 'GK';
- if(/^(WB|[LR]WB|[LR]B|FB|D[LR]|D\([RL]|풀백|윙백)/.test(p))return 'FB';
- if(/^(DC|CB|D\(C|센터백|중앙수비)/.test(p))return 'CB';
- if(/^(DM|CDM|CM|MC|M\(C|중앙미드|수비형미드)/.test(p))return 'CM';
- if(/^(CAM|AMC|AM\(C|공격형미드)/.test(p))return 'AM';
- if(/^(AM[RL]|M[RL]|[LR][WM]|윙)/.test(p))return 'W';
- if(/^(ST|CF|FW|FC|공격수)/.test(p))return 'ST';return ''
-}
-const roles={GK:'골키퍼',FB:'측면 수비',CB:'중앙 수비',CM:'중앙·수비형 미드필더',AM:'공격형 미드필더',W:'측면 공격',ST:'최전방'};
-const plans={'4-2-3-1':[1,2,2,2,1,2,1],'4-3-3':[1,2,2,3,0,2,1],'4-4-2':[1,2,2,2,0,2,2]};
-const slots=['펍','팬숍','호텔','기념 광장'],widgets=['다음 경기','선수단','최근 전적','주인공','계약','관중'];
-const defaults=()=>({ver:1,focus:'',quality:'auto',layout:[0,1,2,3],home:[0,1,2],plan:'4-2-3-1',cards:[],xi:[],marks:[],lots:null,book:[],boards:[],date:''});
-const valid=p=>p&&p.ver===1&&extraOK(p)&&Array.isArray(p.marks)&&p.marks.length<=100&&p.marks.every(x=>x&&text(x.club)&&[x.x,x.y].every(q=>Number.isInteger(q)&&q>=0&&q<=1000))&&typeof p.plan==='string'&&typeof p.focus==='string'&&(!p.focus||id({id:p.focus})===p.focus)&&['auto','lite','high'].includes(p.quality)&&Object.hasOwn(plans,p.plan)&&
- [p.layout,p.home].every((a,i)=>Array.isArray(a)&&a.length===(i?3:4)&&new Set(a).size===a.length&&a.every(v=>Number.isInteger(v)&&v>=0&&v<(i?6:4)))&&
- Array.isArray(p.cards)&&p.cards.length<=50&&p.cards.every(c=>c&&day(c.date)===c.date&&c.date&&text(c.name)&&text(c.season)&&['명예','작별','사진'].includes(c.type)&&['apps','goals','assists'].every(k=>c[k]==null||num(c[k])!=null))&&
- Array.isArray(p.xi)&&p.xi.length<=11&&p.xi.every(c=>id(c)&&text(c.name))&&new Set(p.xi.map(id)).size===p.xi.length&&(!p.date||day(p.date)===p.date);
-function load(d){
- const a={raw:null,p:defaults(),lock:false};
- try{a.raw=localStorage.getItem(key(d));if(a.raw!==null){
-  const q=JSON.parse(a.raw);if(!valid(q)||q.date>day(d.gameDate)||q.cards.some(x=>x.date>day(d.gameDate)))a.lock=true;else a.p={...defaults(),...q}
- }}catch(_){a.lock=true}return a
-}
-function read(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(_){return []}}
-function usable(d){return d&&d.career&&d.club&&day(d.gameDate)&&!playing(d)}
-function data(d){
- const today=day(d.gameDate),season=text(d.season),club=d.club;
- const past=x=>!!day(x)&&day(x)<=today, before=s=>!!text(s)&&(s===season||/^\d{4}/.test(text(s))&&text(s).slice(0,4)<season.slice(0,4));
- const many=new Map(),bad=new Set();
- function match(x,s,local){
-  const date=day(x.date),opp=text(x.opp),gf=num(x.gf),ga=num(x.ga),res=text(x.res),comp=text(x.comp);
-  if(!past(date)||!before(s)||!opp||!['W','L','D'].includes(res)||![gf,ga].every(Number.isInteger)||x.friendly||Y.isFriendlyComp?.(comp)||/친선|friendly/i.test(comp)||!local&&day(d.clubJoined)>date||gf>ga&&res!=='W'||ga>gf&&res!=='L')return;
-  const k=JSON.stringify([s,date,opp,comp]),v={date,season:s,opp,gf,ga,res,comp,home:typeof x.home==='boolean'?x.home:null};
-  const a=many.get(k);if(a&&(a.gf!==gf||a.ga!==ga||a.res!==res||a.home!=null&&v.home!=null&&a.home!==v.home))bad.add(k);
-  if(!a||a.home==null)many.set(k,v)
+function townClub(Y,art){
+ let ui=null,ticket=null;
+ const identity=d=>JSON.stringify([d.career,d.club]),playing=d=>!d?.career||!d.club||d.archive||!d.gameDate||Y.state.noClub||Y.matchOn?.()||(d.liveMatch?.match?.live&&!d.liveMatch.match.done);
+ function load(d){
+  let quality='auto';try{const q=clubVault(Y,d,'club13').get();if(q)quality=q.world?.safe?'lite':q.quality}catch(_){}
+  return {p:{quality}}
  }
- for(const x of arr(read('yagobi.matchlog.'+d.career)))if(x.club===club)match(x,x.season,true);
- for(const x of arr(d.fixtures))if((!x.club||x.club===club)&&(!x.season||x.season===season))match({date:x.d,opp:x.o,gf:x.gf,ga:x.ga,comp:x.c,home:x.h,res:x.r,friendly:x.friendly},season,false);
- for(const x of arr(d.recent))if((!x.club||x.club===club)&&(!x.season||x.season===season))match(x,season,false);
- const all=[...many].filter(([k])=>!bad.has(k)).map(x=>x[1]).sort((a,b)=>b.date.localeCompare(a.date));
- const games=all.filter(x=>x.season===season),sq=arr(d.squad).filter(x=>text(x.name)),leg=arr(d.legends).filter(x=>x.name&&(!x.club||x.club===club)&&(!x.first||before(x.first)));
- const pupils=new Map(),add=(x,c)=>{if(!id(x)||!x.name||c&&!before(c)||x.joined&&!past(x.joined))return;const old=pupils.get(id(x))||{};pupils.set(id(x),{...old,...x,cohort:c||old.cohort})};
- for(const c of arr(d.youth?.cohorts))if(!c.guess)for(const u of arr(c.members))add(u,c.season);
- for(const u of [...arr(d.youth?.alumni),...arr(d.youth?.players)])add({...u,...u.track},u.cohort||u.track?.cohort);
- const players=new Map();
- for(const [field,items] of [['sq',sq],['leg',leg],['y',[...pupils.values()]]]){
-  const seen=new Set(),duplicate=new Set();
-  for(const x of items)if(id(x)){if(seen.has(id(x)))duplicate.add(id(x));seen.add(id(x))}
-  for(const x of items)if(id(x)&&!duplicate.has(id(x))){
-   const a=players.get(id(x))||{id:id(x),name:x.name};a[field]=x;players.set(id(x),a)
-  }
+ function close(){ticket=null;ui?.close()}
+ function sync(d,hide){if(hide||playing(d)){if(ticket||ui?.active())close();return}ui?.sync(d,false)}
+ function open(tab,back){
+  const d=Y.state.data;if(ticket||playing(d))return;
+  const mark=ticket=[identity(d),d.gameDate,d.season];
+  Y.loadMod('townhub',()=>{
+    if(ticket!==mark)return;
+    ticket=null;const a=Y.state.data;
+    if(playing(a)||identity(a)!==mark[0]||mark[1]!==a.gameDate||mark[2]!==a.season||document.documentElement.dataset.uiskin!=='pixel-town')return;
+    ui??=Y.mods.townhub.create(Y,art);ui.open(tab,back)
+  },()=>{ticket=null;Y.toast?.('📖','구단 본부를 열지 못했어요','잠시 후 다시 열어 주세요.')})
  }
- const cups=[],seen=new Set();
- const cup=(s,n)=>{const k=s+'|'+n;if(before(s)&&n&&!seen.has(k)){seen.add(k);cups.push({s,n})}};
- for(const r of arr(d.trophyRooms))for(const sh of arr(r.shelves))for(const w of arr(sh.wins))if(w.club===club&&(!w.date||past(w.date)))cup(w.season,sh.name);
- const seasons=arr(d.careerSeasons).filter(x=>x.club&&before(x.season)&&(!x.date||past(x.date)));
- for(const x of seasons)if(x.club===club&&/^(리그\s*우승|우승|champions?|league champions?)$/i.test(text(x.outcome)))cup(x.season,x.division);
- const moves=k=>arr(d.market?.[k]).filter(x=>text(x.player||x.name)&&past(x.date)&&(!x.season||x.season===season));
- const away=moves('departures'),arrive=moves('arrivals'),next=arr(d.next).filter(x=>x.opp&&day(x.date)>=today&&(!x.club||x.club===club)).sort((a,b)=>day(a.date).localeCompare(day(b.date)));
- const health=sq.filter(x=>yes(x.injured)||text(x.injury)&&x.injury!=='0'&&x.injury!=='-'&&x.injury!=='없음'),exp=sq.filter(x=>!x.loanedIn&&day(x.contract)>=today&&(Date.parse(day(x.contract))-Date.parse(today))/864e5<=180).sort((a,b)=>day(a.contract).localeCompare(day(b.contract)));
- const hist=arr(read('yagobi.pixel-town.years.v1.'+identity(d))).filter(x=>x.club===club&&(!x.career||x.career===d.career)&&past(x.date)&&before(x.season)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-50);
- const pool=[],seenP=new Set();
- for(const x of [...arr(d.scouted),...arr(d.scouting),...arr(d.scoutSearch)]){
-  const n=text(x.name||x.player),k=id(x)||JSON.stringify([n,x.club,x.age,pos(x)]);
-  if(!n||seenP.has(k)||x.club===club||x.date&&!past(x.date)||id(x)&&players.get(id(x))?.sq)continue;
-  seenP.add(k);pool.push({...x,name:n})
- }
- return {today,season,club,past,before,all,games,sq,leg,pupils,players,cups,seasons,away,arrive,next,health,exp,hist,pool}
-}
-const summary=list=>list.reduce((t,x)=>{t[x.res]++;t.gf+=x.gf;t.ga+=x.ga;return t},{W:0,D:0,L:0,gf:0,ga:0});
-const form=list=>{const a=summary(list);return list.length?a.W+'승 '+a.D+'무 '+a.L+'패':'기록 없음'};
-let dlg,d,m,store,p,tab,sel,notice='',back,bridge,stamp='',preview=null;
-const tabs={town:'도시',office:'감독실',hero:'주인공',museum:'박물관',class:'유스',house:'자택',rival:'라이벌',tactics:'전술',scout:'영입',stats:'분석',press:'구단 신문',film:'다큐',career:'연대기',settings:'설정'};
-const $=s=>dlg.querySelector(s), make=(k,n,c='')=>'<button type="button" data-a="'+esc(k)+'" class="'+c+'">'+esc(n)+'</button>';
-const options=(k,items,current,title)=>'<select aria-label="'+esc(title)+'" data-v="'+k+'">'+items.map(([v,n])=>'<option value="'+esc(v)+'" '+(String(current)===String(v)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
-const empty=t=>'<p class="yempty">'+esc(t)+'</p>';
-const block=(label,html,tag='')=>'<section class="yc"><h3>'+esc(label)+(tag?'<small>'+esc(tag)+'</small>':'')+'</h3>'+html+'</section>';
-const row=(...a)=>'<div class="yr">'+a.map((v,i)=>'<span>'+esc(v==null?'—':v)+'</span>').join('')+'</div>';
-const grid=(...a)=>'<div class="yg">'+a.filter(Boolean).join('')+'</div>';
-const line=(...a)=>'<div class="yl">'+a.join('')+'</div>';
-const over=(title,sub='',ctrl='')=>'<div class="ytitle"><div><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div>'+ctrl+'</div>';
-const metric=(n,x,sub='')=>'<div class="ym"><small>'+esc(n)+'</small><strong>'+esc(x)+'</strong><small>'+esc(sub)+'</small></div>';
-const hero=()=>m.players.get(p.focus);
-const label=x=>text(x?.name||x?.player);
-const fnum=(x,u='')=>num(x)==null?'—':fmt(x)+u;
-const badge=(n,t='')=>'<b class="yb">'+esc(n)+'</b>'+esc(t);
-const stats=x=>line(metric('출전',fnum(x?.apps,'경기')),metric('득점',fmt(x?.goals)),metric('도움',fmt(x?.assists)),metric('평점',rating(x)));
-const rating=x=>{const a=num(x?.rating??x?.avg);return a>0?a.toFixed(2):'—'};
-const jersey=(x,big=false)=>'<div class="yshirt '+(big?'big':'')+'"><b>'+esc(x?.number||'★')+'</b></div>';
-const score=x=>row(x.date.slice(5),x.home===true?'홈':x.home===false?'원정':'—',x.opp,x.gf+' – '+x.ga,({W:'승',D:'무',L:'패'})[x.res],x.comp);
-const save=(edit,msg='저장했어요.')=>{
- if(!dlg||playing(Y.state.data)||store.lock||identity(d)!==identity(Y.state.data)||m.today!==day(Y.state.data.gameDate)){notice='기록을 보호하기 위해 저장을 중단했어요.';return false}
- try{
-  if(localStorage.getItem(key(d))!==store.raw)throw Error();
-  const q={...p,date:m.today};edit(q);
-  if(!valid(q)){notice='입력 항목을 확인하세요.';return false}
-  const s=JSON.stringify(q);localStorage.setItem(key(d),s);store.raw=s;store.p=p=q;notice=msg;return true
- }catch(_){store.lock=true;notice='다른 창의 변경 또는 저장소 오류가 있어 읽기만 가능해요.';return false}
-};
-function office(){
- const nx=m.next[0],r=m.games.slice(0,5),x=hero();
- const widgetsHTML=[['다음 경기',nx?.opp||'일정 없음',nx?[day(nx.date),nx.home===true?'홈':nx.home===false?'원정':'',nx.comp].filter(Boolean).join(' · '):'','press'],
- ['선수단',m.sq.length+'명','부상 표시 '+m.health.length+'명','tactics'],['최근 전적',form(r),'최근 '+r.length+'경기','stats'],
- ['주인공',x?.name||'지정하기',x?fnum(x.sq?.goals,'골'):'선수 기록 보기','hero'],['계약 만료 임박',m.exp.length+'명','180일 이내 · 임대 제외','office'],['평균 관중',fnum(d.crowd?.average,'명'),'수용 '+fnum(d.crowd?.capacity,'명'),'career']];
- const panel=p.home.map(i=>{const [n,v,b,k]=widgetsHTML[i];return '<button class="ytile" data-a="tab:'+k+'">'+metric(n,v,b)+'</button>'});
- return over('감독의 책상',m.season+'  /  '+text(d.division)+'  ·  '+m.today,make('tab:settings','위젯 설정'))+line(...panel)+grid(
- block('의무실',m.health.map(x=>row(x.name,pos(x),text(x.injury)||'부상',fnum(x.cond,'%'))).join('')||empty('표시된 부상 선수가 없어요.'),'부상 표시'),
- block('계약 확인',m.exp.map(x=>row(x.name,pos(x),day(x.contract))).join('')||empty('확인된 만료 예정 계약이 없어요.'),'180일 이내'),
- block('앞으로의 일정',m.next.slice(0,6).map(x=>row(day(x.date).slice(5),x.opp,x.home===true?'홈':x.home===false?'원정':'—',x.comp)).join('')||empty('예정된 경기 없음')),
- block('최근 경기',r.map(score).join('')||empty('공식전 기록 대기')))+line(make('go:tactic','전술판 열기 ↗'),make('go:scout','스카우팅 ↗'),make('tab:press','이번 주 신문'))
-}
-function people(){
- const a=new Map(m.players);
- for(const h of p.book)if(!a.has(h.id))a.set(h.id,{id:h.id,name:h.name,archive:true});
- return [...a.values()]
-}
-function moments(x){
- const y=x?.y||{},t=[['joined','유스 입단'],['firstTeam','1군 합류'],['firstApp','데뷔'],['firstStart','첫 선발'],['firstGoal','첫 골'],['firstAssist','첫 도움'],['hattrick','해트트릭'],['captain','주장'],['intDebut','대표팀 데뷔'],['left','팀을 떠난 날']].filter(([k])=>m.past(y[k])).map(([k,v])=>[day(y[k]),v]);
- for(const [list,tag] of [[m.arrive,'영입'],[m.away,'이적']])for(const a of list)if(id(a)===x.id)t.push([day(a.date),tag+' '+text(a.other||a.to||a.team||a.club)]);
- return t.sort((a,b)=>a[0].localeCompare(b[0]))
-}
-function realFace(x){
- if(!Y.faceHtml||x.archive||!x.sq||p.quality==='lite')return '';
- return '<span class="por14">'+Y.faceHtml(x.id,text(x.name),'portrait14')+'</span>'
-}
-function portrait(x,type){
- const a=x.sq||x.leg||x.y||{},statsLabel=x.archive?'보관한 일지':x.sq?'현재 선수단 기록':x.leg?'구단 통산':'유스 기록';
- const items=moments(x),seasonList=arr(x.leg?.list).filter(l=>m.before(l.s)).sort((a,b)=>text(b.s).localeCompare(text(a.s)));
- const saved=p.cards.filter(v=>v.id===x.id);
- return '<div class="yportrait">'+realFace(x)+jersey(a,true)+'<div><small>'+esc(type)+'　/　'+esc(statsLabel)+'</small><h2>'+esc(x.name)+'</h2><p>'+esc([pos(a),fnum(a.age,'세'),x.y?.cohort?x.y.cohort+' 동기':''].filter(v=>v&&v!=='—').join('　·　'))+'</p></div>'+(x.archive?'':make('pin:'+x.id,p.focus===x.id?'★ 주인공 해제':'☆ 주인공 지정','gold'))+'</div>'+chronicle(x,seasonList)+(x.archive?'':stats(a))+
- grid(block('선수의 발자취',items.map(([date,n])=>row(date,n)).join('')||empty('날짜가 확인된 사건이 아직 없어요.')),
- block('시즌별 활약',seasonList.map(l=>row(l.s,fnum(l.a,'경기'),fnum(l.g,'골'),fnum(l.x,'도움'))).join('')||empty('시즌별 구단 기록 대기')))+
- (x.leg?block('구단 통산',row(fnum(x.leg.apps,'경기'),fnum(x.leg.goals,'골'),fnum(x.leg.assists,'도움'),x.leg.first||'—',x.leg.last&&m.before(x.leg.last)?x.leg.last:'—')):'')+
- (x.archive?'':line(make('keep:명예:'+x.id,'명예 카드 보관'),make('keep:사진:'+x.id,'기념사진 보관'),make('add:'+x.id,'베스트 11에 추가'),make('tab:house','감독 자택 ▶')))+
- (saved.length?block('보관된 기록',saved.map(c=>row(c.date,c.type,fnum(c.apps,'경기'),fnum(c.goals,'골'))).join('')):'')
-}
-function person(){
- const list=people(),x=list.find(h=>h.id===sel.who)||hero()||list[0];
- if(!x)return empty('선수 ID가 확인되면 여기서 주인공을 고를 수 있어요.');
- sel.who=x.id;
- return over('나의 주인공',hero()?'현재 지정  ·  '+hero().name:'한 명을 골라 ★로 지정해 보세요.',options('who',list.map(v=>[v.id,v.name+'  ·  '+(v.archive?'보관한 일지':pos(v.sq||v.leg)||'기록')+' · '+v.id]),x.id,'주인공 후보'))+portrait(x,'PLAYER STORY')
-}
-const star=x=>num(x.goals)>=150||num(x.apps)>=300?'동상':num(x.goals)>=50||num(x.apps)>=100?'벽화':'명판';
-function souvenir(c){return '<div class="yphoto">'+jersey(c)+'<div><small>'+esc(c.type)+'　'+esc(c.date)+'</small><h3>'+esc(c.name)+'</h3><p>'+esc(c.season)+'　'+esc(c.other||pos(c))+'</p>'+row(fnum(c.apps,'경기'),fnum(c.goals,'골'),fnum(c.assists,'도움'))+'</div></div>'}
-function museum(){
- const list=people().filter(x=>x.leg).sort((a,b)=>(b.leg.apps||0)-(a.leg.apps||0)),x=list.find(v=>v.id===sel.legend)||list[0];
- return over('레전드 박물관','통산 100경기 또는 50골부터 벽화 · 300경기 또는 150골부터 동상',x?options('legend',list.map(v=>[v.id,v.name+' · '+star(v.leg)]),x.id,'선수 전시관'):'')+
- (x?portrait(x,'명예의 전당　·　'+star(x.leg)):empty('통산 기록에 선수 ID가 있는 선수를 전시합니다.'))+
- block('작별 인사',m.away.map((a,i)=>line(row(day(a.date),label(a),a.other||a.to||a.team||a.club||'행선지 미확인'),make('bye:'+i,'작별 카드 보관'))).join('')||empty('날짜가 확인된 이적이 없어요.'))+
- (p.cards.length?grid(...p.cards.slice().reverse().map(souvenir)):'')
-}
-function academy(){
- const pupils=[...m.pupils.values()].filter(x=>x.cohort),years=[...new Set(pupils.map(x=>text(x.cohort)))].sort().reverse(),year=sel.cohort||years[0];
- const group=pupils.filter(x=>text(x.cohort)===year);
- if(!group.length)return over('유스 졸업 앨범','확인된 입단 기수와 선수 ID가 필요해요.')+make('go:youth','야고비 아카데미 ↗');
- return over('유스 졸업 앨범','기수별 1군 데뷔와 현재까지의 구단 통산 기록',options('cohort',years.map(y=>[y,y+' 기수']),year,'입단 기수'))+
- line(metric('동기',group.length+'명'),metric('데뷔 확인',group.filter(x=>m.past(x.firstApp)).length+'명'),metric('첫 골 확인',group.filter(x=>m.past(x.firstGoal)).length+'명'))+
- block(year+' 동기',group.map(x=>{const a=m.players.get(id(x))?.leg;return line(make('who:'+id(x),x.name),row(m.past(x.firstApp)?day(x.firstApp):'데뷔 미확인',m.past(x.firstGoal)?day(x.firstGoal):'첫 골 미확인',fnum(a?.apps,'경기'),fnum(a?.goals,'골')))}).join(''))
-}
-function house(){
- const optionsXI=people().filter(x=>!x.archive&&!p.xi.some(z=>id(z)===x.id));
- const chosen=optionsXI.find(x=>x.id===sel.recruit)||optionsXI[0];
- const c=p.cards;
- return over('감독의 자택',text(d.manager)+'　/　'+m.club+'　·　기념 카드 '+c.length+' / 50')+
- block('트로피 선반',m.cups.length?'<div class="ycups">'+m.cups.map(x=>'<div><i></i><b>'+esc(x.n)+'</b><small>'+esc(x.s)+'</small></div>').join('')+'</div>':empty('확인된 구단 우승 기록이 없어요.'))+
- block('내가 고른 역대 베스트 11',line(chosen&&p.xi.length<11?options('recruit',optionsXI.map(x=>[x.id,x.name]),chosen.id,'선수 추가')+make('add:'+chosen.id,'추가'):'',make('tab:hero','선수 찾기'))+
- '<div class="yxi">'+p.xi.map((x,i)=>'<button data-a="drop:'+i+'" title="명단에서 빼기">'+jersey(x)+esc(x.name)+'  ×</button>').join('')+'</div>',p.xi.length+' / 11')+
- block('기념사진과 작별 카드',c.length?grid(...c.slice().reverse().map(souvenir)):empty('주인공 화면에서 유니폼과 기록을 기념사진으로 보관해 보세요.'))
-}
-function rival(){
- const names=[...new Set([...(Array.isArray(d.rivalsFierce)?d.rivalsFierce:[]),...(Array.isArray(d.rivals)?d.rivals:[]),...m.all.map(x=>x.opp)].map(x=>text(x?.name||x)).filter(Boolean))];
- const n=sel.rival||names[0],l=m.all.filter(x=>x.opp===n);
- return over('라이벌 연대기','같은 구단에서 치른 공식전 · 이름이 정확히 일치하는 상대만 비교',n?options('rival',names.map(x=>[x,x]),n,'라이벌 선택'):'')+
- (l.length?line(metric(n,form(l)),metric('가장 큰 승리',l.filter(x=>x.gf>x.ga).sort((a,b)=>b.gf-b.ga-(a.gf-a.ga)).map(x=>x.gf+' – '+x.ga)[0]||'—'),metric('무실점',l.filter(x=>!x.ga).length+'경기'))+
- [...new Set(l.map(x=>x.season))].map(s=>{const a=l.filter(x=>x.season===s);return block(s,a.map(score).join(''),form(a))}).join(''):empty('보관한 맞대결이 없어요.'))+make('go:rival','야고비 라이벌 기록 ↗')
-}
-function tactics(){
- const plan=p.plan,needed=plans[plan],rows=Object.keys(roles).map((k,i)=>{
- const a=m.sq.filter(x=>role(x)===k&&!m.health.includes(x)),n=needed[i];
- return {k,a,n,warning:!n?'선택':a.length<n?'부족':a.length===n?'후보 없음':'여유'}
- });
- const f=[['ST'],['W','AM','W'],['CM','CM'],['FB','CB','CB','FB'],['GK']];
- if(plan==='4-3-3')f.splice(0,3,['W','ST','W'],['CM','CM'],['CM']);
- if(plan==='4-4-2')f.splice(0,3,['ST','ST'],['W','CM','CM','W']);
- const use={};
- return over('전술 분석실','선발 기준 인원과 부상 표시가 없는 선수 비교 · 첫 표기 포지션 기준',options('plan',Object.keys(plans).map(v=>[v,v]),plan,'포메이션'))+lab()+
- grid('<div class="ypitch">'+f.map(a=>'<div>'+a.map(k=>{const i=use[k]||0;use[k]=i+1;const slot=rows.find(x=>x.k===k);return '<button data-a="need:'+k+'" class="'+(i>=slot.a.length?'warn':'')+'"><b>'+k+'</b><small>'+slot.a.length+' / '+slot.n+'</small></button>'}).join('')+'</div>').join('')+'</div>',
- block('포지션별 인원',rows.map(x=>'<button class="ydepth" data-a="need:'+x.k+'"><b>'+x.k+'</b><span>'+roles[x.k]+'</span><strong>'+x.a.length+' / '+x.n+'</strong><em class="'+(x.a.length<x.n?'bad':'')+'">'+x.warning+' ↗</em></button>').join('')+empty('미분류 '+m.sq.filter(x=>!role(x)).length+'명 · 포지션을 누르면 영입 후보로 이동해요.'),'가용 / 필요'))+
- line(make('go:tactic','야고비 전술판 ↗','gold'),make('tab:scout','영입 비교'),make('go:training','훈련장 ↗'))
-}
-function scout(){
- const k=sel.filter||'all',a=m.pool.filter(x=>k==='all'||role(x)===k),b=a.map((x,i)=>[i,x.name+'  ·  '+(x.club||pos(x)||'—')]);
- const box=(j,i)=>{const n=+(sel[j]??i),x=a[n];return !x?'':block(j==='left'?'후보 A':'후보 B',options(j,b,n,'영입 후보 '+j)+row('구단',x.club)+row('포지션',pos(x)||'—')+row('나이',fnum(x.age,'세'))+row('표시 가치',text(x.valueText)||text(x.value)||'—')+row('출전',fnum(x.apps,'경기'))+row('골 / 도움',fmt(x.goals)+' / '+fmt(x.assists))+row('평점',rating(x)))};
- return over('영입 비교','야고비가 전달한 스카우팅 명단과 검색 결과에서 '+a.length+'명',options('filter',[['all','모든 포지션'],...Object.entries(roles)],k,'영입 포지션'))+
- (a.length?grid(box('left',0),box('right',1)):empty('이 포지션에 표시할 후보가 없어요. 스카우팅에서 명단을 확인해 주세요.'))+
- (k!=='all'?block('현재 선수단 · '+roles[k],m.sq.filter(x=>role(x)===k).map(x=>row(x.name,pos(x),rating(x),fnum(x.apps,'경기'))).join('')||empty('분류된 선수 없음')):'')+line(make('go:scout','야고비 스카우팅 ↗','gold'),make('tab:tactics','전술 분석실'))
-}
-function analytics(){
- const comps=[...new Set(m.games.map(x=>x.comp).filter(Boolean))],list=m.games.filter(x=>!+sel.comp||x.comp===comps[sel.comp-1]);
- const v=summary(list);
- const pane=(n,a)=>{const t=summary(a);return block(n,a.length?'<div class="yform">'+a.slice(0,10).map(x=>'<i class="'+x.res+'" title="'+esc(x.opp+' '+x.gf+'–'+x.ga)+'">'+({W:'승',L:'패',D:'무'})[x.res]+'</i>').join('')+'</div>'+row('경기당 득점',(t.gf/a.length).toFixed(2))+row('경기당 실점',(t.ga/a.length).toFixed(2))+row('무실점',a.filter(x=>x.ga===0).length+'경기')+row('2실점 이상',a.filter(x=>x.ga>=2).length+'경기'):empty('기록 없음'),form(a))};
- const top=Math.max(1,...list.flatMap(x=>[x.gf,x.ga]));
- return over('데이터 분석실',m.season+' · 확인된 공식전만 집계 · 최근 순',options('comp',[[0,'모든 대회'],...comps.map((s,i)=>[i+1,s])],sel.comp||0,'대회'))+
- line(metric('전적',form(list),list.length+'경기'),metric('득점',list.length?v.gf:'—','무득점 '+list.filter(x=>x.gf===0).length+'경기'),metric('실점',list.length?v.ga:'—','장소 미확인 '+list.filter(x=>x.home==null).length+'경기'))+
- grid(pane('홈',list.filter(x=>x.home===true)),pane('원정',list.filter(x=>x.home===false)))+
- block('최근 12경기',list.slice(0,12).map(x=>'<div class="ybar"><small>'+x.date.slice(5)+'</small><b>'+esc(x.opp)+'</b><i><u style="width:'+100*x.gf/top+'%"></u></i><strong>'+x.gf+' – '+x.ga+'</strong><i><u style="width:'+100*x.ga/top+'%"></u></i></div>').join('')||empty('공식전 결과가 없습니다.'),'민트 득점　/　주황 실점')+make('go:lab','야고비 데이터 랩 ↗')
-}
-function events(){
- const a=m.games.map(x=>({kind:'match',date:x.date,tag:x.comp||'공식전',title:x.opp+'전 '+x.gf+'–'+x.ga+' '+({W:'승리',D:'무승부',L:'패배'})[x.res],body:x.home===true?'홈 경기':x.home===false?'원정 경기':'장소 미확인'}));
- for(const [k,l] of [['영입',m.arrive],['이적',m.away]])for(const x of l)a.push({date:day(x.date),tag:k,title:label(x),body:text(x.club||x.to||x.other)});
- for(const x of m.pupils.values())if(x.debut===m.season&&m.past(x.firstApp))a.push({date:day(x.firstApp),tag:'아카데미',title:x.name+' 1군 데뷔',body:text(x.cohort)});
- return a.sort((x,y)=>x.date.localeCompare(y.date))
-}
-function press(){
- const start=new Date(Date.parse(m.today)-6*864e5).toISOString().slice(0,10),a=events().filter(x=>x.date>=start).reverse(),lead=a[0],nx=m.next[0];
- return '<div class="ypaper"><div class="yphead">'+esc(m.club)+'　주간지</div><div class="ypdate">'+start+' — '+m.today+'　 /　'+esc(m.season)+'</div><h2>'+esc(lead?lead.title:nx?nx.opp+'전 준비':'이번 주 소식 대기')+'</h2>'+
- '<p>'+esc(lead?[lead.date,lead.tag,lead.body].filter(Boolean).join(' · '):'최근 7일 동안 확인된 새 기록이 없습니다.')+'</p>'+
- grid(block('이번 주 기록',a.length?a.map(x=>row(x.date.slice(5),x.tag,x.title)).join(''):empty('확인된 경기나 이적 없음')),block('다가오는 경기',m.next.slice(0,4).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('일정 대기')))+
- '<div class="ypdate">'+esc(m.club)+'　·　'+esc(form(m.games.filter(x=>x.date>=start)))+'　/　확인된 경기 기준</div></div>'+make('tab:film','시즌 다큐 보기 ▶')
-}
-
-function chapters14(){
- if(sel.filmId){
-  const x=people().find(z=>z.id===sel.filmId);
-  if(x){
-   const main=x.sq||x.leg||x.y||{};
-   const facts=moments(x).map(([date,title])=>({date,title,body:x.name,tag:'선수의 발자취'}));
-   const seasons=arr(x.leg?.list).filter(y=>m.before(y.s)).sort((a,b)=>text(a.s).localeCompare(text(b.s))).map(y=>({date:y.s,tag:'시즌별 기록',title:x.name,body:[fnum(y.a,'경기'),fnum(y.g,'골'),fnum(y.x,'도움')].join(' · ')}));
-   return [{date:m.season,tag:'선수 다큐',title:x.name,body:m.club,kind:'player'},...facts,...seasons,
-     {date:m.today,tag:x.sq?'선수단 기록':x.leg?'구단 통산':'기록 보관함',title:x.name,body:x.archive?m.club:[fnum(main.apps,'경기'),fnum(main.goals,'골'),fnum(main.assists,'도움')].join(' · '),kind:'player'}]
-  }
- }
- const a=events();if(!a.length)return [];
- const matches=m.games.slice().reverse(),s=summary(matches);
- return [{date:m.season,tag:'프롤로그',title:m.club,body:matches.length?'공식전 '+matches.length+'경기의 이야기':'구단의 기록',kind:'open'},...a,{date:m.today,tag:'에필로그',title:form(matches),body:matches.length?s.gf+'득점 · '+s.ga+'실점　'+m.cups.filter(c=>c.s===m.season).map(c=>c.n+' 우승').join('　'):'기록 기준일 '+m.today,kind:'end'}]
-}
-function film(){
- const a=chapters14();if(!a.length)return empty('시즌 경기와 날짜가 있는 사건이 쌓이면 여기서 넘겨 볼 수 있어요.');
- const n=Math.min(a.length-1,+sel.frame||0),e=a[n];if(n===a.length-1)sel.play=false;
- return over(sel.filmId?'선수 다큐':'시즌 다큐',m.season+' · '+m.club+'　/　기록을 따라가는 무성 단편',badge((n+1)+' / '+a.length))+
- '<article class="yframe'+(sel.play?' playing':'')+'"><canvas width="1280" height="720" aria-label="'+esc(e.title)+'"></canvas></article>'+
- '<input aria-label="다큐 장면" data-v="frame" type="range" min="0" max="'+(a.length-1)+'" value="'+n+'">'+
- line(sel.filmId?make('who:'+sel.filmId,'선수 기록으로'):'',n<a.length-1?make('play',sel.play?'일시정지':'자동 재생 ▷'):'',n?make('frame:'+(n-1),'◀ 이전'):'',make('frame:0','처음'),n<a.length-1?make('frame:'+(n+1),'다음 장면 ▶'):'',make('movie','영상 저장','gold'),options('length',[[0,'요약 · 최대 6장'],[1,'전체 · '+a.length+'장']],sel.length||0,'영상 분량'))+
- '<p>'+esc([e.date,e.tag,e.title,e.body].filter(Boolean).join('　·　'))+'</p>'+
- block('장면 선택',a.map((x,i)=>'<button class="ydepth '+(n===i?'sel':'')+'" data-a="frame:'+i+'">'+esc(x.date+'　'+x.tag+'　'+x.title)+'</button>').join(''))
-}
-function filmBind(){
- const canvas=$('.yframe canvas'),ctx=canvas.getContext('2d'),all=chapters14(),index=+sel.frame||0,still=p.quality==='lite'||matchMedia('(prefers-reduced-motion: reduce)').matches;
- let frame=0,stop=false,rec=null,stream=null;
- const shirt=dlg.style.getPropertyValue('--shirt'),gold='#f6cf81',light='#fffaeb';
- const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
- function label14(t,x,y,s,c=light,max=1110){
-  ctx.font='750 '+s+'px system-ui,sans-serif';ctx.fillStyle=c;ctx.fillText(t,x,y,max)
- }
- function paint(e,k,n,part){
-  const u=1-(1-Math.min(part*3.5,1))**3,mx=62*(1-u),g=ctx.createLinearGradient(0,0,1210,720);
-  g.addColorStop(0,'#11192a');g.addColorStop(.52,'#252039');g.addColorStop(1,shirt);
-  rect(0,0,1280,720,g);ctx.save();ctx.translate(0,0);
-  const games=m.games.filter(v=>e.kind==='end'||e.kind!=='open'&&v.date<=e.date).slice(0,12).reverse();
-  const isGame=e.kind==='match',end=e.kind==='end',trans=!isGame&&(!e.kind||e.kind==='player');
-  ctx.save();ctx.globalAlpha=.53;
-  if(!trans){
-   const x=831+part*65;
-   for(let i=0;i<10;i++){
-    ctx.beginPath();ctx.ellipse(x,338,444-i*21,233-i*11,-.24,0,Math.PI*2);ctx.lineWidth=i===0?8:2;ctx.strokeStyle=i%2?'#fbebbc87':'#f4ba9278';ctx.stroke()
-   }
-   ctx.translate(x,337);ctx.rotate(-.24);ctx.scale(1,.6);ctx.strokeStyle=gold;ctx.strokeRect(-210,-130,420,260);ctx.strokeRect(-210,-70,62,140);ctx.strokeRect(148,-70,62,140);ctx.strokeRect(-1,-130,2,260);
-   ctx.beginPath();ctx.arc(0,0,50,0,Math.PI*2);ctx.stroke()
-  }else{
-   ctx.translate(966-60*part,315);ctx.rotate(-.15);ctx.lineWidth=3;
-   for(let j=0;j<9;j++){
-    ctx.beginPath();ctx.moveTo(-89,-164);for(const [x,y] of [[-198,-75],[-139,9],[-108,-12],[-108,165],[108,165],[108,-12],[139,9],[198,-75],[89,-164],[48,-178],[0,-145],[-48,-178]])ctx.lineTo(x,y);
-    ctx.closePath();ctx.strokeStyle=j?'#ffcc8877':light;ctx.stroke();ctx.scale(.94,.94)
-   }
-  }
-  ctx.restore();for(let j=0;j<90;j++)rect((j*243+part*65)%1280,(j*j*53+part*30)%720,3,3,'#ffe8975c');
-  rect(75,73,38,5,gold);label14('YAGOBI    /    SEASON FILM',132,84,23,gold);
-  label14(String(k+1).padStart(2,'0')+'    /    '+n,1037,84,24,light,165);
-  rect(70,204,1130,241,'#10142296');rect(70,204,6,241,gold);
-  label14(e.date+'     /     '+e.tag,107,263,28,gold);label14(e.title,106+mx,355,69,light,1030);label14(e.body,108,412,30,light,1040);
-  if((isGame||end)&&games.length){
-   label14('최근 전적   /   '+form(games),76,500,24,gold);
-   games.forEach((v,i)=>{
-    const col={W:'#89edd0',L:'#ff9893',D:'#e6d6b3'}[v.res],x=76+i*94;
-    rect(x,594,80,-(v.res==='W'?77:v.res==='D'?50:31)*u,col);label14(v.gf+'–'+v.ga,x+6,585,22,'#17142c',70)
-   })
-  }else{
-   label14(e.kind==='open'?'감독의 기록　·　'+m.season:m.club,76,565,27,light);rect(75,588,1100*u,2,'#f2cd83ac')
-  }
-  rect(75,648,1128,3,'#ffffff42');rect(75,648,1128*(k+part)/n,3,gold);
-  ctx.restore()
- }
- let start=performance.now(),last=-999;
- const ok=()=>!stop&&dlg&&canvas.isConnected&&!playing(Y.state.data);
- const step=now=>{if(!ok())return;if(now-last>60){last=now;paint(all[index],index,all.length,Math.min(1,(now-start)/4000))}if(now-start<4000)frame=requestAnimationFrame(step)};
- paint(all[index],index,all.length,1);if(sel.play&&!still)frame=requestAnimationFrame(step);
- const halt=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
- dispose=()=>{stop=true;cancelAnimationFrame(frame);if(rec?.state==='recording')rec.stop();halt()};
- const bt=$('[data-a="movie"]'),status=$('#ynotice');
- bt.onclick=e=>{
-  e.stopPropagation();
-  if(rec||sel.play){sel.play=false;render($('main').scrollTop);if(!rec)$('#ynotice').textContent='재생을 멈췄어요. 영상 저장을 다시 눌러 주세요.';return}
-  const fmt=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'].find(x=>window.MediaRecorder?.isTypeSupported(x));
-  if(!fmt||!canvas.captureStream){status.textContent='이 환경에서는 녹화를 지원하지 않아요. 브라우저에서 재생할 수 있어요.';return}
-  const scenes=+sel.length||all.length<=6?all:[0,1,...[.33,.66].map(v=>Math.round((all.length-1)*v)),all.length-2,all.length-1].map(i=>all[i]);
-  const chunks=[];let done=false;
-  try{
-   stream=canvas.captureStream(20);rec=new MediaRecorder(stream,{mimeType:fmt,videoBitsPerSecond:2600000});
-   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-   rec.onerror=()=>{halt();if(ok()){status.textContent='영상 인코딩을 중지했어요.';bt.textContent='돌아가기'}};
-   rec.onstop=()=>{
-    halt();if(!done||!ok()||!chunks.length)return;
-    const url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'})),link=document.createElement('a');
-    link.href=url;link.download='Yagobi-'+(sel.filmId?'Player-'+sel.filmId+'-':'')+m.season.replace(/[^0-9-]/g,'-')+'.webm';dlg.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    status.textContent='영상 파일을 만들었어요. 다운로드를 확인하세요.';rec=null;bt.textContent='영상 저장';paint(all[index],index,all.length,1)
-   };
-   bt.textContent='저장 취소';rec.start(1000);start=performance.now();let completed=0;
-   const exportFrame=now=>{
-    if(!ok()){halt();return}
-    if(document.hidden){if(rec.state==='recording')rec.pause();frame=requestAnimationFrame(exportFrame);return}
-    if(rec.state==='paused'){rec.resume();start=now}
-    const time=completed+Math.max(0,Math.min(now-start,100));completed=time;start=now;
-    if(time>=scenes.length*2300){done=true;rec.stop();return}
-    const pos=Math.floor(time/2300);
-    if(now-last>=48){paint(scenes[pos],pos,scenes.length,time/2300-pos);last=now;status.textContent='영상 만드는 중　'+(pos+1)+' / '+scenes.length+'　·　화면을 유지해 주세요.'}
-    frame=requestAnimationFrame(exportFrame)
-   };frame=requestAnimationFrame(exportFrame)
-  }catch(_){halt();rec=null;bt.textContent='영상 저장';status.textContent='이 브라우저에서 영상 저장을 시작할 수 없어요.'}
- }
-}
-
-function geography(clubs){
- const names=[...new Set(clubs.map(c=>c.club))];
- if(!names.includes(sel.mapClub))sel.mapClub=d.club;
- const marks=clubs.map(c=>p.marks.find(v=>v.club===c.club));
- const xy=a=>a.x+','+(a.y*.35).toFixed(1);
- const route=marks.map((v,i)=>v&&marks[i-1]?'<path d="M'+xy(marks[i-1])+' L'+xy(v)+'" stroke="#ffcd6a" stroke-width="2" stroke-dasharray="5 5"/>':'').join('');
- return block('부임 지도',line(options('mapClub',names.map(x=>[x,x]),sel.mapClub,'지도에 표시할 구단'),make('unpin','위치 지우기'))+
- '<svg id="ygeo" viewBox="0 0 1000 350" role="img" aria-label="대륙 윤곽을 단순화한 부임 지도. 선택한 팀의 위치를 누르세요."><g fill="#436d70" stroke="#63958e" stroke-width="1.3">'+
- '<path d="M53 65L80 35 170 34 199 22 296 48 269 69 326 93 247 133 209 134 216 156 188 142 162 149 200 189 165 175 128 117 101 73 62 81Z M288 20L376 12 347 65 309 62Z M208 177L253 163 330 206 288 263 250 285 237 331 221 287 229 247 200 209Z M438 107L458 79 482 85 503 47 520 35 548 55 585 24 786 32 843 50 921 48 877 76 860 74 815 117 778 123 748 169 714 165 718 204 673 170 642 213 607 162 589 181 565 179 548 136 510 126 501 108 481 115 469 104 438 121Z M445 126L508 121 554 151 565 178 600 176 560 215 558 267 511 306 485 246 471 203 429 196 408 166Z M774 246L822 217 851 238 876 222 913 263 886 304 852 278 807 289 781 277Z M936 308L949 276 953 293 941 309Z M449 79L445 94 455 92Z M824 107L817 132 803 137 M715 199L737 221 802 229 777 210Z M586 245L579 268 587 263Z"/></g>'+route+
- marks.map((v,i)=>v?'<g transform="translate('+xy(v)+')"><circle r="7" fill="'+(v.club===sel.mapClub?'#ffda73':'#89efd0')+'" stroke="#19172e" stroke-width="3"/><text text-anchor="'+(v.x>800?'end':'start')+'" x="'+(v.x>800?-10:10)+'" y="'+(v.y>900?-7:6)+'">'+esc(v.club)+'</text></g>':'').join('')+'</svg>'+empty('구단을 고르고 지도에서 위치를 눌러 보세요. 직접 표시한 구단끼리 이동 경로가 연결됩니다. 실제 좌표를 표시하는 지도는 아닙니다.'))
-}
-function career(){
- const grouped=new Map();
- for(const a of m.seasons){const k=JSON.stringify([a.season,a.club]);if(!grouped.has(k))grouped.set(k,a)}
- const own={club:d.club,season:d.season,division:d.division,position:d.status?.position,points:d.status?.points};
- if(!grouped.has(JSON.stringify([own.season,d.club])))grouped.set(JSON.stringify([own.season,d.club]),own);
- const rows=[...grouped.values()].sort((a,b)=>text(a.season).localeCompare(text(b.season)));
- const clubs=rows.filter((x,i)=>rows[i-1]?.club!==x.club);
- const titles=new Set(m.cups.map(x=>x.s));let best=0,run=0,last=-2;
- for(const year of [...titles].map(x=>parseInt(x)).filter(Number.isInteger).sort((a,b)=>a-b)){run=year===last+1?run+1:1;best=Math.max(best,run);last=year}
- const comparison=(k,i)=>{const r=rows[+(sel[k]??i)],c=r.club===m.club?m.hist.find(x=>x.season===r.season):null;
-  return block(r.club,options(k,rows.map((x,j)=>[j,x.season+' · '+x.club]),sel[k]??i,'비교할 시즌 '+k)+row('리그',r.division)+row('순위 / 승점',text(r.position||r.pos||c?.pos)||'—',fmt(r.points??r.pts??c?.points))+row('성적',r.outcome||'—')+row('평균 관중',fnum(c?.avg,'명'))+row('수용 인원',fnum(c?.cap,'명')))};
- return over('감독의 세계 지도','시즌 순으로 연결한 부임 경로 · 같은 시즌의 순서는 제공된 순서를 따릅니다.')+
- '<div class="yroute">'+clubs.map(x=>'<div><small>'+esc(x.season)+'</small><b>'+esc(x.club)+'</b></div>').join('<span>→</span>')+'</div>'+
- line(metric('거친 구단',new Set(rows.map(x=>x.club)).size+'팀'),metric('현재 구단 우승',m.cups.length+'회'),metric('최장 연속 우승 시즌',best?best+'시즌':'—','현재 구단 · 모든 대회'))+
- geography(clubs)+grid(comparison('early',0),comparison('late',rows.length-1))+
- block('역대 시즌',rows.slice().reverse().map(x=>row(x.season,x.club,x.division,x.position||x.pos||'—',x.outcome||'—')).join(''))
-}
-function settings(){
- const editable=(a,n,k)=>a.map((v,i)=>line('<b>'+(i+1)+'</b>',options(k+i,n.map((x,j)=>[j,x]),v,'배치 '+k+' '+(i+1)))).join('');
- return over('내 화면 설정','같은 커리어 · 같은 구단에 저장합니다. 위치를 바꾸면 두 칸을 맞바꿉니다.')+
- grid(block('감독실 위젯',editable(p.home,widgets,'home')),block('기본 거리 순서 · 변경 시 자유 배치 초기화',editable(p.layout,slots,'slot')))+
- block('화질과 움직임',line(options('quality',[['auto','기본'],['lite','절전 · 정지'],['high','고화질 · 인파 추가']],p.quality,'화질'),make('tab:office','감독실 보기'),art?make('tab:town','도시 보기'):'')+empty('시스템 동작 줄이기와 픽셀 타운의 움직임 끄기를 우선합니다. 경기 중에는 새 화면을 닫습니다.'))+
- block('14.0 기록과 설정 백업',empty('선수 일지와 전술판, 거리 배치, 지도, 카드, 명단과 화면 설정을 담습니다. 같은 구단과 커리어에서만 가져올 수 있습니다. 적용하면 위 설정과 기록을 교체합니다. 이전 연감과 수첩은 기존 기록 보관소에서 따로 백업하세요.')+
- '<textarea id="ybackup" aria-label="설정 백업" placeholder="백업을 만들거나 여기에 붙여넣으세요."></textarea>'+
- line(make('export','백업 만들기'),make('inspect','가져오기 확인'),preview?make('restore','일지 '+preview.book.length+'개 · 카드 '+preview.cards.length+'개 · 명단 '+preview.xi.length+'명으로 교체','gold'):''))+
- (art?make('locker','기존 기록 보관소 ↗'):'')
-}
-
-// Version 14. Data is scoped by the existing career and club key.
-const shops=[...slots,'아카데미','기차역','신문사','감독 자택'];
-const seedLots=()=>[...p.layout.map((_,i)=>[[39,129],[127,136],[452,132],[535,128]][p.layout.indexOf(i)]),[82,194],[209,200],[367,200],[493,194]];
-const coords=()=>p.lots||seedLots();
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function canLand(a,i,x,y){
- return Number.isInteger(x)&&Number.isInteger(y)&&x>=33&&x<=543&&y>=111&&y<=204&&
-  !(x>133&&x<443&&y<179)&&!a.some(([u,v],j)=>i!==j&&Math.abs(x-u)<64&&Math.abs(y-v)<48)
-}
-function extraOK(q){
- const a=q.lots;
- if(a!=null&&(!Array.isArray(a)||a.length!==8||!a.every(t=>Array.isArray(t)&&t.length===2)||!a.every(([x,y],i)=>canLand(a,i,x,y))))return false;
- if(q.book!==undefined&&(!Array.isArray(q.book)||q.book.length>160||!q.book.every(x=>x&&id(x)===x.id&&text(x.name)&&text(x.name).length<=120&&text(x.date)&&day(x.date)===x.date&&x.date<=q.date&&text(x.season)&&text(x.season).length<=32&&typeof x.body==='string'&&x.body.length<=280&&text(x.body))))return false;
- return q.boards===undefined||Array.isArray(q.boards)&&q.boards.length<=6&&q.boards.every(checkBoard)&&new Set(q.boards.map(b=>b.plan+b.phase)).size===q.boards.length
-}
-function chronicle(x,list){
- const a=x.sq||{},c=x.leg||{},history=p.book.map((h,j)=>({...h,j})).filter(h=>x.id===h.id),u=x.y,steps=moments(x),facts=[];
- const joined=day(u?.joined),first=day(u?.firstApp),out=m.away.find(h=>id(h)===x.id),inside=m.arrive.find(h=>id(h)===x.id);
- const say=(title,s)=>facts.push([title,s]);
- if(x.sq){
-  const ranking=[['goals','득점','골'],['assists','도움','개'],['apps','출전','경기']].map(([k,title,unit])=>{
-   const l=m.sq.filter(z=>num(z[k])!=null);
-   const rank=l.filter(z=>z[k]>a[k]).length+1,tied=l.filter(z=>z[k]===a[k]).length>1;
-   return {k,title,unit,rank,tied,n:l.length}
-  }).filter(v=>v.n>1&&num(a[v.k])>0).sort((x,y)=>x.rank-y.rank)[0];
-  if(ranking){
-   const {k,title,unit,rank,tied,n}=ranking;
-   say('팀에서 빛난 기록',title+' 기록이 있는 '+n+'명 중 '+(tied?'공동 ':'')+rank+'위. '+x.name+'의 기록은 '+fmt(a[k])+unit+'다.')
-  }
- }
- const peak=list.filter(z=>num(z.g)>0).sort((a,b)=>b.g-a.g)[0];
- if(peak&&list.length>1)say('골이 가장 많았던 시즌','기록이 있는 '+list.length+'시즌 중 '+peak.s+'에 '+peak.g+'골을 넣었다.'+(peak.a>0?' 경기당 '+(peak.g/peak.a).toFixed(2)+'골이다.':''));
- if(m.past(u?.firstApp)&&m.past(u?.firstGoal)&&day(u.firstGoal)>=day(u.firstApp)){
-  const diff=Math.round((Date.parse(day(u.firstGoal))-Date.parse(day(u.firstApp)))/86400000);
-  say('첫 골',diff?day(u.firstGoal)+', 데뷔 후 '+fmt(diff)+'일 만에 첫 골을 기록했다.':'데뷔 당일 첫 골도 기록했다.')
- }
- if(m.past(first))say('데뷔의 날',first+'에 1군 데뷔를 기록했다.'+(m.past(joined)&&joined<=first?' 유스 입단 후 '+fmt(Math.round((Date.parse(first)-Date.parse(joined))/864e5))+'일 만이다.':''));
- if(inside)say('새 유니폼',day(inside.date)+'에 영입 명단에 올랐다.'+(a.number?' 이번 시즌 등번호는 '+a.number+'번이다.':''));
- if(list.length>=2){
-  const [l,b]=list,values=[['a','출전','경기'],['g','득점','골'],['x','도움','개']].filter(([k])=>num(l[k])!=null&&num(b[k])!=null);
-  if(values.length)say('두 시즌의 차이',l.s+' 기록을 '+b.s+'와 비교하면 '+values.map(([k,t,v])=>t+' '+(l[k]===b[k]?'동일':(l[k]>b[k]?'+':'−')+Math.abs(l[k]-b[k])+v)).join(', ')+'.')
- }
- const totals=[['apps','경기', [10,25,50,100,150,200,250,300,400,500]],['goals','골',[1,10,25,50,100,150,200,300]]];
- for(const [k,n,targets] of totals)if(num(c[k])>0){
-  const next=targets.find(v=>v>c[k]),prev=targets.filter(v=>v<=c[k]).pop();
-  say('통산 '+fmt(c[k])+n,(prev?'구단에서 '+prev+n+'을 '+(prev===c[k]?'채웠다.':'넘어섰다.'):'')+(next?' '+next+n+'까지 '+(next-c[k])+n+' 남았다.':''))
- }
- if(num(a.apps)>0)say('이번 시즌',fmt(a.apps)+'경기를 뛰었다.'+([a.goals,a.assists].every(v=>num(v)!=null)?' 득점과 도움을 합쳐 '+fmt(a.goals+a.assists)+'개, 출전당 '+((a.goals+a.assists)/a.apps).toFixed(2)+'개를 기록했다.':'')+(rating(a)!=='—'?' 평균 평점은 '+rating(a)+'점이다.':''));
- if(out)say('작별의 날',day(out.date)+'에 이적 명단에 올랐다.'+(text(out.other||out.to||out.club)?' 이적 기록에 적힌 구단은 '+text(out.other||out.to||out.club)+'다.':''));
- if(!facts.length)say('첫 페이지',x.sq?m.today+' 기준 '+m.club+'의 선수단에 이름을 올렸다.'+(pos(a)?' 등록 포지션은 '+pos(a)+'.':''):history.length?'선수단을 떠나도 이곳에서 기록해 둔 이야기를 읽을 수 있어요.':'확인할 수 있는 기록이 더 쌓이면 이야기가 이어집니다.');
- const edited=history.find(h=>h.j===sel.edit),title=out?'마지막 페이지':m.past(first)?'아카데미에서 1군으로':c.apps>=300?'세 자릿수의 발자취':inside?'우리 팀의 새 얼굴':x.sq?'시즌의 한가운데':'기록 보관함';
- return '<section class="bio14"><small>PLAYER JOURNAL　/　'+esc(m.season)+'　·　'+esc(title)+'</small>'+make('playerfilm:'+x.id,'선수 다큐 ▶','playerfilm14')+'<div class="story14">'+facts.map(([t,v],i)=>'<article><small>'+String(i+1).padStart(2,'0')+'　'+esc(t)+'</small><p>'+esc(v)+'</p></article>').join('')+'</div></section>'+
- block('감독이 남긴 이야기',history.slice().reverse().map(h=>'<div class="memo14"><small>'+esc(h.season)+'　·　'+h.date+'</small><p>'+esc(h.body)+'</p>'+line(make('edit:'+h.j,'수정'),make('erase:'+h.j,sel.erase===h.j?'한 번 더 눌러 삭제':'삭제'))+'</div>').join('')+
- '<textarea id="entry14" placeholder="이 선수의 어떤 장면을 기억하고 싶나요?" aria-label="선수별 감독 일지" maxlength="280">'+esc(edited?.body)+'</textarea>'+
- line(make('write:'+x.id,edited?'수정 저장':'오늘 기록 남기기','gold'),edited?make('edit:-1','취소'):'',badge(p.book.length+' / 160','  ·  구단 전체')),'내가 쓴 글　/　'+history.length+'편')
-}
-function record14(n){
- const x=people().find(x=>x.id===n),body=$('#entry14').value.trim(),old=p.book[sel.edit],edit=old&&old.id===n;
- if(!body||!x||!m.season||(!edit&&p.book.length>=160)){ $('#ynotice').textContent='내용, 시즌과 저장 한도를 확인해 주세요.';return false }
- const page=edit?{...old,body}:{id:n,name:text(x.name).slice(0,120),date:m.today,season:m.season,body};
- if(!save(q=>q.book=edit?q.book.map((h,i)=>i===sel.edit?page:h):q.book.concat(page),'선수 이야기를 보관했어요.')){$('#ynotice').textContent=notice;return false}
- delete sel.edit;return true
-}
-function groundInfo(){
- const c=d.crowd||{},rows=[...m.hist,{date:m.today,stadium:c.stadium,cap:c.capacity,season:m.season}].filter(x=>num(x.cap)>0);
- const changes=[];
- rows.forEach((x,i)=>{
-  if(!i)return;
-  const b=rows[i-1],other=!!text(b.stadium)&&!!text(x.stadium)&&![b.stadium,x.stadium].includes('홈구장')&&text(b.stadium)!==text(x.stadium);
-  if(other||x.cap!==b.cap)changes.push({b,x,other})
- });
- const recent=changes.at(-1),now=rows.at(-1)||{cap:12000},n=sel.ground||'now';
- const choice=n==='new'||n==='expand'?{b:now,x:{cap:Math.round(now.cap*(n==='new'?1.8:1.25))},other:n==='new'}:changes[+n];
- return {now,changes,recent,choice}
-}
-function groundBar(){
- const {changes,choice,recent}=groundInfo(),as=x=>(x.other?'구장명 변경':x.x.cap>x.b.cap?'좌석 증가':'좌석 감소')+' · '+fmt(x.b.cap)+' → '+fmt(x.x.cap)+'석';
- return line(options('ground',[['now','현재 구장'],...changes.map((c,i)=>[i,c.x.date+' '+as(c)]).reverse(),['expand','가상 증축 +25%'],['new','가상 신축 +80%']],sel.ground||'now','구장 변화'),choice?options('phase',[[0,'이전'],[1,'골조 공사'],[2,'지붕 조립'],[3,'완성']],sel.phase??3,'공사 단계'):'',
- choice?make('build',sel.build?'정지':'공사 재생 ▶','gold'):make('place',sel.place?'편집 끝내기':'자유 배치','gold'),
- choice?'<small>'+esc(['new','expand'].includes(sel.ground)?fmt(choice.b.cap)+' → '+fmt(choice.x.cap)+'석':as(choice))+'　·　공사 과정은 가상 연출</small>':sel.place?make('undo','되돌리기')+make('resetlots','기본 배치'):'<small>'+esc(recent?recent.x.date+' '+as(recent):'구장 기록이 쌓이면 이곳에서 변화를 볼 수 있어요.')+'</small>')
-}
-function townBind(){
- const el=$('.yscene'),{choice}=groundInfo(),v=art.model(d,m,p),phase=+(sel.phase??3),a=coords();
- const tune={...v,phase:choice?phase:3,other:!!choice?.other&&phase>0,capacity:choice?(phase===0?choice.b.cap:choice.x.cap):d.crowd?.capacity};
- art.scene(el,d,m,p,tune,a,sel.place);
- if(sel.build&&choice&&phase<3){
-  const timer=setTimeout(()=>{if(dlg&&el.isConnected&&!playing(Y.state.data)){sel.phase=phase+1;if(phase>=2)sel.build=false;render($('main').scrollTop)}},1350);
-  dispose=()=>clearTimeout(timer)
- }
- const targets=['rival','hero','office','museum','class','career','press','house'];
- function move(i,x,y){
-  if(x===a[i][0]&&y===a[i][1])return;
-  if(!canLand(a,i,x,y)){$('#ynotice').textContent='구장이나 다른 건물을 피해 빈 땅에 놓아 주세요.';return}
-  if(save(q=>q.lots=a.map((z,j)=>j===i?[x,y]:z),shops[i]+' 위치를 저장했어요.')){
-   sel.lastLots=a;render($('main').scrollTop);$('.lot14[data-i="'+i+'"]')?.focus({preventScroll:true})
-  }else $('#ynotice').textContent=notice
- }
- a.forEach(([x,y],i)=>{
-  const bt=document.createElement('button');bt.className='lot14';bt.dataset.i=i;bt.type='button';bt.title=shops[i]+(sel.place?' · 드래그 또는 화살표':' 열기');bt.setAttribute('aria-label',bt.title);
-  const put=(u,v)=>{bt.style.left=(u/5.76)+'%';bt.style.top=(v/2.5)+'%'};
-  put(x,y);el.append(bt);
-  if(!sel.place){bt.dataset.a='tab:'+targets[i];return}
-  el.classList.add('edit14');bt.textContent=shops[i];
-  bt.onkeydown=e=>{const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!delta)return;e.preventDefault();e.stopPropagation();move(i,x+delta[0]*(e.shiftKey?5:1),y+delta[1]*(e.shiftKey?5:1))};
-  bt.onpointerdown=e=>{
-   if(!e.isPrimary||e.button!==0)return;
-   e.preventDefault();bt.setPointerCapture(e.pointerId);const box=el.getBoundingClientRect();let u=x,v=y;
-   bt.onpointermove=f=>{
-    u=clamp(x+Math.round((f.clientX-e.clientX)*576/box.width),33,543);v=clamp(y+Math.round((f.clientY-e.clientY)*250/box.height),111,204);
-    put(u,v);bt.classList.toggle('no14',!canLand(a,i,u,v))
-   };
-   function end(){bt.onpointermove=bt.onpointerup=bt.onpointercancel=null;put(x,y);bt.classList.remove('no14')}
-   bt.onpointercancel=end;bt.onpointerup=()=>{end();move(i,u,v)}
-  }
- })
-}
-
-
-const setup14={
- '4-2-3-1':[[50,92],[13,74],[38,77],[62,77],[87,74],[36,57],[64,57],[13,31],[50,33],[87,31],[50,11]],
- '4-3-3':[[50,92],[13,74],[38,77],[62,77],[87,74],[50,61],[32,43],[14,23],[68,43],[86,23],[50,11]],
- '4-4-2':[[50,92],[13,74],[38,77],[62,77],[87,74],[36,52],[64,52],[13,45],[36,19],[87,45],[64,19]]};
-const role14={GK:['GK','SK'],FB:['FB','WB','IWB','IFB'],CB:['CB','BPD','COVER'],CM:['DM','DLP','BTB','CM','AP','SCREEN'],W:['W','WFD','IW','IF','WM'],AM:['FR','AM','SS','AP'],ST:['CFD','CF','AF','DLF']};
-const groups14=plan=>['GK','FB','CB','CB','FB','CM','CM','W',plan==='4-4-2'?'ST':plan==='4-3-3'?'CM':'AM','W','ST'];
-function checkBoard(b){
- if(!b||!Object.hasOwn(setup14,b.plan)||!['on','off'].includes(b.phase)||!Array.isArray(b.team)||b.team.length!==11)return false;
- const used=new Set(),g=groups14(b.plan);
- return b.team.every((a,i)=>{
-  if(!a||![a.x,a.y].every(u=>Number.isInteger(u)&&u>=7&&u<=93)||!role14[g[i]].includes(a.r)||a.id!==''&&(!id(a)||id(a)!==a.id||used.has(a.id)))return false;
-  if(a.id)used.add(a.id);return true
- })
-}
-function spot(i,r,phase){
- let [x,y]=setup14[p.plan][i],sign=x>50?-1:1;
- if(phase==='on'){
-  if(['WB','BTB','SS','WFD','SK','AP','IF','IWB'].includes(r))y-=r==='WB'?20:r==='SS'||r==='BTB'||r==='IWB'?12:7;
-  if(['IFB','IWB','WFD','IF','IW'].includes(r))x+=sign*13;
-  if(r==='DLF')y+=8;
-  if(r==='CFD')x+=8
- }else{
-  if(i>4)y+=i===7||i===9?15:8;
-  if(r==='COVER')y+=4;
-  if(r==='SCREEN')y=66;
-  if(i>0&&i<5)x+=sign*4
- }
- return {x:clamp(x,7,93),y:clamp(y,7,93)}
-}
-function board(phase=sel.ball||'on',fresh=false){
- const stored=!fresh&&p.boards.find(b=>b.plan===p.plan&&b.phase===phase);
- if(stored)return stored.team.map(h=>({...h}));
- const g=groups14(p.plan),used=new Set(),first=phase==='on'?['GK','FB','CB','BPD','WB','DM','DLP','WFD',p.plan==='4-4-2'?'DLF':p.plan==='4-3-3'?'BTB':'FR','IW','CFD']:['GK','FB','CB','CB','FB','SCREEN','DM','WM',p.plan==='4-4-2'?'CF':p.plan==='4-3-3'?'CM':'AM','WM','CF'];
- return g.map((k,i)=>{
-  const ok=v=>role(v.sq)===k&&!used.has(v.id)&&!m.health.includes(v.sq);
-  const all=[...m.players.values()].filter(ok),x=all.find(v=>[1,7].includes(i)?/L/.test(pos(v.sq)):[4,9].includes(i)?/R/.test(pos(v.sq)):true)||all[0];
-  if(x)used.add(x.id);
-  return {r:first[i],id:x?.id||'',...spot(i,first[i],phase)}
- })
-}
-function layoutSave(team){
- const phase=sel.ball||'on',plan=p.plan;
- return save(q=>q.boards=[...q.boards.filter(b=>b.phase!==phase||b.plan!==plan),{phase,plan,team}],'이 전술 배치를 저장했어요.')
-}
-function assess14(team){
- const a=team.slice(1),gap=(a,b)=>Math.hypot((a.x-b.x)*.68,(a.y-b.y)*1.05),size=k=>Math.round((Math.max(...a.map(t=>t[k]))-Math.min(...a.map(t=>t[k])))*(k==='x'?.68:1.05));
- const joins=[],alone=[],overlap=[];
- a.forEach((t,i)=>{
-  const near=a.filter(o=>o!==t&&gap(t,o)<=23);
-  if(!near.length)alone.push(t.r+' '+(i+2)+'번 칸');
-  for(const v of near)if(a.indexOf(v)>i){
-   const tight=gap(t,v)<8;if(tight)overlap.push(t.r+'·'+v.r);
-   joins.push('<line x1="'+t.x+'" y1="'+t.y+'" x2="'+v.x+'" y2="'+v.y+'" stroke="'+(tight?'#ff8d75':'#f3efa888')+'" stroke-width="'+(tight?1.1:.4)+'"/>')
-  }
- });
- return {joins:joins.join(''),alone,overlap,values:[size('x')+'m',size('y')+'m',alone.length+'명',overlap.length+'쌍',a.filter(t=>t.y>60).length+'명']}
-}
-function lab(){
- const a=board(),other=board(sel.ball==='off'?'on':'off'),i=+(sel.dot??4),v=a[i],g=groups14(p.plan),pool=[...m.players.values()].filter(x=>x.sq),now=assess14(a),b=assess14(other);
- const compare=sel.ball==='off'?'공 소유':'공 미소유',title=sel.ball==='off'?'공 미소유':'공 소유';
- const player=e=>m.players.get(e.id)?.sq;
- const names=pool.sort((x,y)=>(role(y.sq)===g[i])-(role(x.sq)===g[i])).map(x=>[x.id,x.name+' · '+pos(x.sq)+(m.health.includes(x.sq)?' · 부상':'')]);
- return grid('<div class="field14"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="none" stroke="#ccebdd85" stroke-width=".38" d="M3 3H97V97H3Z M3 50H97 M23 3V19H77V3 M23 97V81H77V97 M37 3V9H63V3 M37 97V91H63V97"/><ellipse cx="50" cy="50" rx="12" ry="9" stroke="#ccebdd85" fill="none" stroke-width=".4"/>'+now.joins+'</svg>'+a.map((t,j)=>'<button type="button" data-dot="'+j+'" style="left:'+t.x+'%;top:'+t.y+'%" class="'+(i===j?'sel':'')+'"><b>'+t.r+'</b><span>'+esc(player(t)?.name||'미배정')+'</span></button>').join('')+'</div>',
- block('전술 실험실',line(options('ball',[['on','공 소유'],['off','공 미소유']],sel.ball||'on','플레이 상황'),options('dot',g.map((k,j)=>[j,(j+1)+' · '+a[j].r]),i,'수정할 위치'),options('assignment',role14[g[i]].map(k=>[k,k]),v.r,'역할'))+
- line(options('pick14',[['','미배정'],...names],player(v)?v.id:'','배치 선수'),make('mirror14','좌우 반전'),make('reform','이 단계 초기화'))+
- '<p>'+esc((player(v)&&role(player(v))!==g[i]?'주 포지션과 달라요. ':'')+(m.health.includes(player(v))?'부상 표시가 있어요. ':'')+'드래그나 방향키로 이동합니다. 역할을 바꾸면 추천 위치로 옮깁니다.')+'</p>'+
- row('필드 선수',title,compare)+['폭','깊이','고립','밀집','후방 40%'].map((k,j)=>row(k,now.values[j],b.values[j])).join('')+
- '<p>'+esc((now.alone.length?'고립 · '+now.alone.join(', '):'23m 안에 동료가 있습니다.')+(now.overlap.length?'　8m 미만 · '+now.overlap.join(', '):''))+'</p><small>105 × 68m 기준의 배치 비교입니다. 실제 경기 예측과 무관합니다.</small>',p.plan))
-}
-function labChange(k,n){
- const a=board(),i=+(sel.dot??4);
- if(k==='assignment')a[i]={...a[i],r:n,...spot(i,n,sel.ball||'on')};
- if(k==='pick14'){
-  const j=n?a.findIndex(h=>h.id===n):-1;
-  if(j>=0)a[j].id=a[i].id;a[i].id=n
- }
- layoutSave(a)
-}
-function labBind(){
- const field=$('.field14');
- field.querySelectorAll('button').forEach(bt=>{
-  const i=+bt.dataset.dot;
-  const select=()=>{sel.dot=i;render($('main').scrollTop);$('.field14 [data-dot="'+i+'"]').focus({preventScroll:true})};
-  const move=(x,y)=>{const a=board();a[i].x=clamp(Math.round(x),7,93);a[i].y=clamp(Math.round(y),7,93);layoutSave(a);select()};
-  bt.onclick=e=>{if(!e.detail)select()};
-  bt.onkeydown=e=>{
-   const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!delta)return;
-   e.preventDefault();e.stopPropagation();const t=board()[i];move(t.x+delta[0],t.y+delta[1])
-  };
-  bt.onpointerdown=e=>{
-   if(!e.isPrimary||e.button!==0)return;e.preventDefault();bt.setPointerCapture(e.pointerId);
-   const r=field.getBoundingClientRect(),t=board()[i];let x=t.x,y=t.y;
-   bt.onpointermove=f=>{x=clamp(t.x+100*(f.clientX-e.clientX)/r.width,7,93);y=clamp(t.y+100*(f.clientY-e.clientY)/r.height,7,93);bt.style.left=x+'%';bt.style.top=y+'%'};
-   bt.onpointerup=()=>Math.abs(x-t.x)+Math.abs(y-t.y)>1?move(x,y):select();
-   bt.onpointercancel=select
-  }
- })
-}
-
-
-function town(){
- const v=art.model(d,m,p),a=m.hist.find(x=>x.season!==m.season),c=d.crowd||{},n=m.next[0],flags=v.win?'우승 퍼레이드':v.match?'매치데이':'마을 광장';
- const stage=['동네 거리','역 앞 상권','호텔 거리','구단 광장','기념 지구'][v.lv-1];
- return over(flags+'　·　'+v.name,v.desc,make('tab:settings','화면 설정'))+groundBar()+
- '<div class="yscene" aria-label="구단의 성장과 계절을 반영한 픽셀 거리"></div>'+
- (sel.place?'<p>건물을 끌거나 방향키로 옮기세요. Shift와 방향키를 함께 누르면 다섯 칸씩 움직입니다.</p>':'')+
- '<div class="ytalk"><b>'+esc(v.host)+'</b><span>'+esc(v.voice)+'</span>'+make('tab:press','주간지 ▶')+'</div>'+
- line(metric('마을 연출 단계 '+v.lv+' / 5',stage,'리그 성장 · 관중 · 우승 반영'),metric(text(c.stadium)||'홈구장',fnum(c.capacity,'석'),a?.cap&&num(c.capacity)!=null?'첫 기록 대비 '+(c.capacity>a.cap?'+':'')+(c.capacity-a.cap).toLocaleString('ko-KR')+'석':'수용 인원'),metric('평균 관중',fnum(c.average,'명'),n?day(n.date)+'　'+text(n.opp):'일정 미확인'))+
- line(make('scene','도시 변경'),make('weather','계절과 조명'),make('years','구장 기록'),v.win?make('fest','우승 행사 ▶','gold'):'')
-}
-function keep(type,x){
- if(p.cards.length>=50){notice='기념 카드 50장이 모두 찼어요.';return}
- const r=x.leg||x.sq||x,which=type==='작별'?day(x.date):m.today;
- const c={type,id:id(x),name:label(x),date:which,season:m.season,other:type==='작별'?text(x.club||x.to||x.other):'',apps:num(r.apps),goals:num(r.goals),assists:num(r.assists),number:text(x.sq?.number||r.number),pos:pos(x.sq||r)};
- if(p.cards.some(a=>a.type===type&&a.date===which&&a.name===c.name&&a.id===c.id)){notice='이미 보관한 카드예요.';return}
- save(q=>q.cards=[...q.cards,c],c.name+' · '+type+' 카드 보관 완료')
-}
-function act(a){
- const [k,n,z]=a.split(':');notice='';
- const old=tab,top=$('main').scrollTop;
- if(k==='exit')return close();
- if(k==='write'&&!record14(n))return;
- if(k==='edit')sel.edit=+n;
- if(k==='erase'&&sel.erase===+n){
-  save(q=>q.book=q.book.filter((h,i)=>i!==+n),'일지를 삭제했어요.');delete sel.edit;delete sel.erase
- }else if(k==='erase')sel.erase=+n;else delete sel.erase;
- if(k==='reform')layoutSave(board(sel.ball||'on',true));
- if(k==='mirror14'){
-  const a=board(),pairs=[[1,4],[2,3],[7,9],...(p.plan==='4-3-3'?[[6,8]]:p.plan==='4-4-2'?[[5,6],[8,10]]:[[5,6]])];
-  for(const h of a)h.x=100-h.x;
-  for(const [i,j] of pairs)[a[i],a[j]]=[a[j],a[i]];
-  layoutSave(a)
- }
- if(k==='place')sel.place=!sel.place;
- if(k==='resetlots'){const last=coords();if(save(q=>q.lots=null))sel.lastLots=last}
- if(k==='undo'){if(sel.lastLots){if(save(q=>q.lots=sel.lastLots,'위치를 되돌렸어요.'))delete sel.lastLots}else notice='되돌릴 배치가 없어요.'}
- if(k==='build'){sel.build=!sel.build;if(sel.build)sel.phase=0}
- if(k==='playerfilm'){sel.frame=0;sel.filmId=n;tab='film';sel.play=false}
- if(k==='tab'&&n==='film'){delete sel.filmId;sel.frame=0;sel.play=false}
- if(k==='tab'){sel.build=false;sel.place=false;delete sel.edit}
-
- if(k==='tab'&&Object.hasOwn(tabs,n))tab=n;
- if(k==='go'){close();Y.navGo(n);return}
- if(['years','scene','weather','fest','locker'].includes(k)&&art){close();art.link(k);return}
- if(k==='who'){delete sel.edit;delete sel.erase;sel.who=n;tab='hero'}
- if(k==='pin')save(q=>q.focus=p.focus===n?'':n,p.focus===n?'주인공 지정을 해제했어요.':'내 주인공으로 지정했어요.');
- if(k==='keep'){const x=m.players.get(z);if(x)keep(n,x)}
- if(k==='bye'){
-  const x=m.away[+n];if(x)keep('작별',{...x,name:label(x),leg:m.players.get(id(x))?.leg})
- }
- if(k==='add'){
-  const x=m.players.get(n);if(x&&!p.xi.some(c=>id(c)===n)&&p.xi.length<11)save(q=>q.xi=[...q.xi,{id:n,name:x.name,pos:pos(x.sq||x.leg),number:text(x.sq?.number)}],'명단에 추가했어요.');
-  else notice='이미 명단에 있거나 11명이 찼어요.'
- }
- if(k==='drop')save(q=>q.xi=q.xi.filter((_,i)=>i!==+n),'명단에서 뺐어요.');
- if(k==='need'){sel.filter=n;delete sel.left;delete sel.right;tab='scout'}
- if(k==='frame'){sel.frame=n;sel.play=false}
- if(k==='play')sel.play=!sel.play;
- if(k==='unpin')save(q=>q.marks=q.marks.filter(x=>x.club!==sel.mapClub),'지도에서 위치 표시를 지웠어요.');
- if(k==='export'){
-  const field=$('#ybackup');field.value=JSON.stringify({type:'club13',who:identity(d),when:m.today,p});field.select();$('#ynotice').textContent='선택된 내용을 복사해 개인 문서에 보관하세요.';return
- }
- if(k==='inspect'){
-  preview=null;
-  try{
-   const raw=$('#ybackup').value;if(raw.length>480000)throw Error();
-   const f=JSON.parse(raw);
-   if(f.type!=='club13'||f.who!==identity(d)||!m.past(f.when)||!valid(f.p)||f.p.date>f.when||f.p.cards.some(c=>c.date>f.when))throw Error();
-   preview={...defaults(),...f.p};notice='교체할 카드와 명단 수를 확인해 주세요.'
-  }catch(_){notice='날짜나 구단, 형식을 확인하세요. 기존 자료는 유지했어요.'}
- }
- if(k==='restore'&&preview){delete sel.lastLots;delete sel.edit;delete sel.erase;const q=preview;save(r=>{for(const prop of Object.keys(defaults()))if(prop!=='date')r[prop]=q[prop]},'가져왔어요.');preview=null}
- if(tab!=='settings')preview=null;if(tab!=='film')sel.play=false;
- render(old===tab&&k!=='frame'?top:0,a)
-}
-function change(k,n){
- notice='';const match=/^(home|slot)(\d)$/.exec(k);
- if(k==='ground'){sel.build=false;sel.phase=3;sel.place=false}
- if(k==='phase')sel.build=false;
- if(['who','legend'].includes(k)){delete sel.edit;delete sel.erase}
- if(k==='pick14'||k==='assignment')labChange(k,n);
- else if(match){
-  const prop=match[1]==='home'?'home':'layout',i=+match[2],a=[...p[prop]],at=a.indexOf(+n);
-  if(at>=0)a[at]=a[i];a[i]=+n;save(q=>{q[prop]=a;if(prop==="layout"){q.lots=null;delete sel.lastLots}})
- }else if(k==='quality'||k==='plan')save(q=>q[k]=n);
- else{sel[k]=n;if(k==='filter'){delete sel.left;delete sel.right}}
- render(k==='frame'?0:$('main').scrollTop,'',k)
-}
-let dispose=()=>{};
-function render(top=0,a='',k=''){
- dispose();dispose=()=>{};
- const body=({town,office,hero:person,museum,class:academy,house,rival,tactics,scout,stats:analytics,press,film,career,settings})[tab]();
- const nav=$('nav');nav.innerHTML=Object.entries(tabs).filter(([key])=>art||key!=='town').map(([key,t])=>make('tab:'+key,t,key===tab?'sel':'')).join('');
- const main=$('main');main.innerHTML=body;main.scrollTop=top;
- $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용입니다.':notice;
- if(tab==='film'&&sel.play){const frame=$('.yframe');frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
- if(tab==='career'){
-  const map=$('#ygeo');
-  map.onclick=e=>{const b=map.getBoundingClientRect(),point={club:sel.mapClub,x:Math.round(1000*(e.clientX-b.left)/b.width),y:Math.round(1000*(e.clientY-b.top)/b.height)};
-   save(q=>q.marks=[...q.marks.filter(x=>x.club!==sel.mapClub),point],'선택한 지점에 구단을 표시했어요.');render(main.scrollTop)}
- }
- if(tab==='town')townBind();
- if(tab==='tactics')labBind();
- if(tab==='film')filmBind();
- const focus=(k&&$('[data-v="'+k+'"]'))||(a&&!a.startsWith('tab:')&&main.querySelector('[data-a="'+a+'"]'))||$('nav .sel');
- focus?.focus({preventScroll:true});$('nav .sel')?.scrollIntoView({block:'nearest',inline:'nearest'})
-}
-function close(){
- const old=dlg;dlg=null;if(!old)return;dispose();dispose=()=>{};
- old.close();old.remove();m=d=p=store=preview=sel=null;notice='';stamp='';
- if(back?.isConnected)back.focus({preventScroll:true});back=null;
- bridge?.();bridge=null
-}
-function open(which='office',after){
- if(dlg||!usable(Y.state.data))return;
- d=Y.state.data;stamp=identity(d)+day(d.gameDate)+d.season;store=load(d);p=store.p;m=data(d);sel={};tab=art?which:which==='town'?'office':which;
- back=document.activeElement;bridge=after;
- dlg=document.createElement('dialog');dlg.id='y13';dlg.className=art?'ypixel':'yink';
- dlg.setAttribute('aria-label','야고비 구단 본부');dlg.style.setProperty('--shirt',/^#[0-9a-f]{6}$/i.test(d.color||d.clubColor)?d.color||d.clubColor:'#822a45');
- dlg.innerHTML='<header><div><small>YAGOBI　/　'+(art?'PIXEL TOWN':'CLUB')+'　14</small><b>'+esc(m.club)+'</b></div><span id="ynotice" role="status"></span><small>'+m.today+'</small>'+make('exit','닫기 ×')+'</header><nav aria-label="구단 본부 메뉴"></nav><main></main>';
- dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
- dlg.onclick=e=>{const a=e.target.closest('[data-a]');if(a&&dlg){e.stopPropagation();act(a.dataset.a)}};
- dlg.onchange=e=>{if(e.target.dataset.v)change(e.target.dataset.v,e.target.value)};
- dlg.oninput=e=>{if(e.target.id==='ybackup'&&preview){preview=null;$('[data-a="restore"]')?.remove()}};
- document.body.append(dlg);dlg.showModal();render()
-}
-function sync(d,hide){if(dlg&&(hide||playing(d)||stamp!==identity(d)+day(d.gameDate)+d.season))close()}
-return {open,sync,close,load,playing,identity,active:()=>!!dlg,inspect:data}
+ return {load,open,close,sync,identity,playing,active:()=>!!(ticket||ui?.active())}
 }
 
 // A painted pixel street. Cached while mounted. Motion uses only CSS transforms.
@@ -931,6 +220,32 @@ function townArt13(getView,link){
   el.insertAdjacentHTML('beforeend',a)
  }
  return {scene,model,link}
+}
+
+// careerKey is shared by all clubs of the career. Keep a separate value for each club.
+// v14 data is read only as a fallback. The next successful save promotes the data.
+function clubVault(Y,d,kind){
+ const key=kind==='club13'?Y.careerKey(d,'club13'):Y.careerKey(d,'oppnotes'),club=JSON.stringify([d.career,d.club]);
+ const legacy=(kind==='club13'?'yagobi.club13.v1.':'yagobi.opponents.notes.v1.')+club;
+ function read(k){
+  const v=Y.loadJson(k,null);
+  if(v===null&&k in localStorage)throw Error('unreadable');
+  return v
+ }
+ function root(){
+  const r=read(key);
+  if(r===null)return {v:1,clubs:{}};
+  if(r.v!==1||!r.clubs||typeof r.clubs!=='object'||Array.isArray(r.clubs))throw Error('unknown');
+  return r
+ }
+ function get(){const r=root();return Object.hasOwn(r.clubs,club)?r.clubs[club]:read(legacy)}
+ function raw(){const x=get();return x===null?null:JSON.stringify(x)}
+ function put(value){
+  const r=root();r.clubs[club]=value;
+  if(!Y.saveJson(key,r))throw Error('storage');
+  return true
+ }
+ return {get,raw,put,key}
 }
 
 const Y=window.YG,S=Y.state;
@@ -2069,12 +1384,12 @@ function attach(method){
   function opponentBook(d){
     const text=x=>String(x??'').trim(), day=bookDay, id=gameId;
     const list=x=>Array.isArray(x)?x.filter(Boolean):[];
-    const key='yagobi.opponents.notes.v1.'+JSON.stringify([d.career,d.club]);
+    const vault=clubVault(Y,d,'oppnotes'),key=vault.key;
     const today=day(d.gameDate), active=!!(today&&d.career&&d.club&&!d.archive);
     const valid=x=>scoped(x,d)&&day(x.date)&&typeof x.opp==='string'&&norm(x.opp)&&(x.home==null||typeof x.home==='boolean')&&(x.comp==null||typeof x.comp==='string');
     const future=today?list(d.next).filter(f=>valid(f)&&day(f.date)>=today).sort((a,b)=>day(a.date).localeCompare(day(b.date))):[];
     function load(k){
-      try{const t=localStorage.getItem(k);if(t===null)return [];const x=JSON.parse(t);return Array.isArray(x)?x:null}catch(_){return null}
+      try{const x=k===key?vault.get():Y.loadJson(k,[]);if(x===null)return [];return Array.isArray(x)?x:null}catch(_){return null}
     }
     const rows=active?load(key):null, values=list(rows).filter(x=>safeNote(x,d));
     const notes=values.filter(x=>day(x.written)<=today).sort((a,b)=>day(b.date).localeCompare(day(a.date)));
@@ -2111,7 +1426,7 @@ function attach(method){
         const one={opp:text(x.opp),date:day(x.date),comp:text(x.comp),season:text(d.season),home:x.home,written:today,note:text(note).slice(0,180)};
         if(ref(x))one.matchId=ref(x);
         const out=values.filter(n=>id(n)!==id(x)&&!(ref(x)&&ref(n)===ref(x)));
-        out.push(one);localStorage.setItem(key,JSON.stringify(out.slice(-120)));return true;
+        out.push(one);vault.put(out.slice(-120));return true;
       }catch(_){return false}
     }
     return {notes,match,lastNote,future,past,save,available,canEdit,meetings,id};
@@ -2427,7 +1742,7 @@ function attach(method){
        }
        return ticketFlash
       }
-      const clubNotes=()=>arr(get('yagobi.opponents.notes.v1.'+uid,[]));
+      const clubNotes=()=>arr(clubVault(Y,game,'oppnotes').get());
       function ticketMemo(d,m,notes=clubNotes()){
        const today=bookDay(d.gameDate);
        if(!today||!d.career||!d.club||d.archive)return '';
@@ -2528,7 +1843,7 @@ function attach(method){
        const current=d=>!!(d?.career&&d.club&&dt(d.gameDate)&&!d.archive&&!busy&&!replay);
        let plan=null;
        function reset(){plan=null}
-       const keys=()=>[chronKey,archiveKey(),boxKey(),'yagobi.opponents.notes.v1.'+uid];
+       const keys=()=>[chronKey,archiveKey(),boxKey(),clubVault(Y,game,'oppnotes').key];
        const base=()=>({format,club:game.club,career:game.career,date:dt(game.gameDate)});
        const want=test=>{if(!test)throw Error('invalid')};
        const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -2573,7 +1888,7 @@ function attach(method){
        }
        function snapshot(){
         want(current(game));
-        const raw=keys().map(k=>localStorage.getItem(k));
+        const raw=keys().map((k,i)=>i===3?clubVault(Y,game,'oppnotes').raw():localStorage.getItem(k));
         const data=base(),existing=[];
         for(const [i,k] of kinds.entries()){
          const values=arrMax(raw[i]==null?[]:JSON.parse(raw[i]),limit(k));
@@ -2619,20 +1934,22 @@ function attach(method){
         const active=plan;plan=null;
         if(!current(game)||!active||active.identity!==uid||active.when!==dt(game.gameDate)||active.input!==by('wtImport').value)throw Error('changed');
         const names=keys();
-        const same=i=>localStorage.getItem(names[i])===active.raw[i];
+        const v=clubVault(Y,game,'oppnotes');
+        const readAt=i=>i===3?v.raw():localStorage.getItem(names[i]);
+        const same=i=>readAt(i)===active.raw[i];
         if(!names.every((_,i)=>same(i)))throw Error('changed');
         const updated=[];
         try{
          for(const change of active.changes){
           if(!same(change.i))throw Error('changed');
-          localStorage.setItem(names[change.i],change.value);
+          if(change.i===3)v.put(JSON.parse(change.value));else localStorage.setItem(names[change.i],change.value);
           updated.push(change)
          }
         }catch(e){
          let partial=false;
          for(const {i,value} of updated.reverse())try{
-          if(localStorage.getItem(names[i])!==value){partial=true;continue}
-          if(active.raw[i]==null)localStorage.removeItem(names[i]);else localStorage.setItem(names[i],active.raw[i])
+          if(readAt(i)!==value){partial=true;continue}
+          if(i===3)v.put(JSON.parse(active.raw[i]||"[]"));else if(active.raw[i]==null)localStorage.removeItem(names[i]);else localStorage.setItem(names[i],active.raw[i])
          }catch(_){partial=true}
          throw Error(partial?'partial':e.message==='changed'?'changed':'storage')
         }
@@ -2712,7 +2029,7 @@ function attach(method){
       if(k==='scene')city.open(by('ycenter'));else if(k==='fest')world.festival();
       else world.open(k==='weather'?'climate':k,by('ycenter'))
     });
-    const centre=makeClub13(Y,village);
+    const centre=townClub(Y,village);
     function street(d,visible){
       const box=by('yhighstreet'),button=by('ycenter');
       centre.sync(d,!visible);
@@ -3417,11 +2734,11 @@ window.YgTown={
  start(recover){
   if(active)return;
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=140';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=200';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='140'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='200'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };

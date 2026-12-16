@@ -3,6 +3,31 @@
   'use strict';
   const y=window.YG;if(!y||y.mods.inkBook)return;
     // Notes share a key across optional ink and town views, but never with a different career or club.
+// careerKey is shared by all clubs of the career. Keep a separate value for each club.
+// v14 data is read only as a fallback. The next successful save promotes the data.
+function clubVault(Y,d,kind){
+ const key=kind==='club13'?Y.careerKey(d,'club13'):Y.careerKey(d,'oppnotes'),club=JSON.stringify([d.career,d.club]);
+ const legacy=(kind==='club13'?'yagobi.club13.v1.':'yagobi.opponents.notes.v1.')+club;
+ function read(k){
+  const v=Y.loadJson(k,null);
+  if(v===null&&k in localStorage)throw Error('unreadable');
+  return v
+ }
+ function root(){
+  const r=read(key);
+  if(r===null)return {v:1,clubs:{}};
+  if(r.v!==1||!r.clubs||typeof r.clubs!=='object'||Array.isArray(r.clubs))throw Error('unknown');
+  return r
+ }
+ function get(){const r=root();return Object.hasOwn(r.clubs,club)?r.clubs[club]:read(legacy)}
+ function raw(){const x=get();return x===null?null:JSON.stringify(x)}
+ function put(value){
+  const r=root();r.clubs[club]=value;
+  if(!Y.saveJson(key,r))throw Error('storage');
+  return true
+ }
+ return {get,raw,put,key}
+}
   function bookDay(value){
     if(typeof value!=='string'||!/^\d{4}-\d\d-\d\d(?:$|[T ])/.test(value))return '';
     const iso=value.slice(0,10),y=+iso.slice(0,4),m=+iso.slice(5,7),d=+iso.slice(8);
@@ -34,12 +59,12 @@
   function opponentBook(d){
     const text=x=>String(x??'').trim(), day=bookDay, id=gameId;
     const list=x=>Array.isArray(x)?x.filter(Boolean):[];
-    const key='yagobi.opponents.notes.v1.'+JSON.stringify([d.career,d.club]);
+    const vault=clubVault(y,d,'oppnotes'),key=vault.key;
     const today=day(d.gameDate), active=!!(today&&d.career&&d.club&&!d.archive);
     const valid=x=>scoped(x,d)&&day(x.date)&&typeof x.opp==='string'&&norm(x.opp)&&(x.home==null||typeof x.home==='boolean')&&(x.comp==null||typeof x.comp==='string');
     const future=today?list(d.next).filter(f=>valid(f)&&day(f.date)>=today).sort((a,b)=>day(a.date).localeCompare(day(b.date))):[];
     function load(k){
-      try{const t=localStorage.getItem(k);if(t===null)return [];const x=JSON.parse(t);return Array.isArray(x)?x:null}catch(_){return null}
+      try{const x=k===key?vault.get():y.loadJson(k,[]);if(x===null)return [];return Array.isArray(x)?x:null}catch(_){return null}
     }
     const rows=active?load(key):null, values=list(rows).filter(x=>safeNote(x,d));
     const notes=values.filter(x=>day(x.written)<=today).sort((a,b)=>day(b.date).localeCompare(day(a.date)));
@@ -76,7 +101,7 @@
         const one={opp:text(x.opp),date:day(x.date),comp:text(x.comp),season:text(d.season),home:x.home,written:today,note:text(note).slice(0,180)};
         if(ref(x))one.matchId=ref(x);
         const out=values.filter(n=>id(n)!==id(x)&&!(ref(x)&&ref(n)===ref(x)));
-        out.push(one);localStorage.setItem(key,JSON.stringify(out.slice(-120)));return true;
+        out.push(one);vault.put(out.slice(-120));return true;
       }catch(_){return false}
     }
     return {notes,match,lastNote,future,past,save,available,canEdit,meetings,id};
@@ -92,9 +117,9 @@
     }
     return first
   }
-  let rail=null,box=null,token='',frame=0,css=null,memory=null;
+  let rail=null,box=null,token='',css=null,memory=null;
   const theme=()=>/^claude-(classic|claret)$/.test(document.documentElement.dataset.uiskin);
-  const allowed=d=>!!(d?.career&&d.club&&bookDay(d.gameDate)&&!d.archive&&!y.state.noClub&&y.state.view==='now'&&y.state.mode!=='report'&&theme()&&y.mods.rooms?.on()&&!y.matchOnNow?.()&&!d.liveMatch?.match?.live&&!/[?&](overlay|mini|win|note)=/.test(location.search));
+  const allowed=d=>!!(d?.career&&d.club&&bookDay(d.gameDate)&&!d.archive&&!y.state.noClub&&y.state.view==='now'&&y.state.mode!=='report'&&theme()&&y.mods.rooms?.on()&&document.body.classList.contains("v6")&&!y.matchOn?.()&&!(d.liveMatch?.match?.live&&!d.liveMatch.match.done)&&!/[?&](overlay|mini|win|note)=/.test(location.search));
   function remove(){
     if(box){box.close();box.remove();box=null}
     rail?.remove();rail=null;token='';memory=null;css?.remove();css=null
@@ -124,7 +149,14 @@ html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#
 #yInkBook footer span{margin-right:auto}
 #yInkBook button{font:inherit;background:transparent;color:var(--fg);border:1px solid var(--rule);padding:.6em 1.3em;border-radius:4px;cursor:pointer}
 #yInkBook button[data-store]{background:var(--a);color:var(--bg)}
-#yInkBar:focus-visible,#yInkBook :focus-visible{outline:3px solid var(--a);outline-offset:2px}`;
+#yInkBar button{background:transparent;border:0;color:inherit;cursor:pointer;font:inherit;padding:.2em;white-space:nowrap}
+#yInkBar .yb-open{display:flex;align-items:center;gap:1em;flex:1;min-width:0;overflow:hidden}
+#yInkBar [data-club13]{color:var(--a);border-left:1px solid var(--rule);padding-left:1em}
+#yInkBar [data-fold]{color:var(--m)}
+#yInkBar.folded{min-height:0;padding:.12em .7em}
+#yInkBar.folded :is(small,span){display:none}
+@media(max-width:900px){#yInkBar .yb-open :is(small,span){display:none}#yInkBar em{max-width:55%}}
+#yInkBar :focus-visible,#yInkBook :focus-visible{outline:3px solid var(--a);outline-offset:2px}`;
    document.head.append(css)
   }
   const sign=(d,n)=>JSON.stringify([document.documentElement.dataset.uiskin,d.club,d.career,d.gameDate,d.season,n.opp,n.comp,n.date,n.home,ref(n),d.recent?.length,d.recent?.[0]?.date,d.recent?.[0]?.gf,d.recent?.[0]?.ga]);
@@ -172,33 +204,29 @@ html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#
     const d=y.state.data,root=document.getElementById('view-now');
     if(!allowed(d)||!root)return remove();
     const nx=inkFirst(d);
-    if(!nx)return remove();
-    const k=sign(d,nx);
+    const k=sign(d,nx||{});
     if(k!==token||!rail){
       remove();sheet();token=k;
       memory=opponentBook(d);
-      const now=memory.match(nx),summary=now?'이번 경기　'+now.note:remember(memory,nx).short;
-      rail=document.createElement('button');rail.type='button';rail.id='yInkBar';
-      rail.innerHTML='<b>상대별 수첩</b><em></em><small></small><span></span>';
-      rail.querySelector('em').textContent=nx.opp;
-      rail.querySelector('small').textContent=summary||'다음에 이 팀을 만났을 때 다시 볼 메모를 남겨 보세요.';
-      rail.querySelector('span').textContent=now&&memory.canEdit(nx)?'메모 수정 ↗':'수첩 열기 ↗';
-      rail.onclick=open
+      const now=nx&&memory.match(nx),summary=!nx?'':now?'이번 경기　'+now.note:remember(memory,nx).short;
+      rail=document.createElement('section');rail.id='yInkBar';
+      rail.innerHTML='<button type="button" class="yb-open"><b>상대별 수첩</b><em></em><small></small><span></span></button><button type="button" data-club13>구단 본부</button><button type="button" data-fold></button>';
+      const first=rail.querySelector('.yb-open'),fold=rail.querySelector('[data-fold]');
+      first.querySelector('em').textContent=nx?.opp||'예정된 경기 없음';
+      first.querySelector('small').textContent=summary||(nx?'다음 맞대결에 볼 메모를 남겨 보세요.':'');
+      first.querySelector('span').textContent=nx?(now&&memory.canEdit(nx)?'메모 수정 ↗':'수첩 열기 ↗'):'';
+      first.disabled=!nx;first.onclick=open;
+      function compact(v){rail.classList.toggle('folded',v);fold.textContent=v?'펼치기':'접기';fold.setAttribute('aria-expanded',String(!v))}
+      compact(!!y.loadJson('yagobi.ink.fold',false));
+      fold.onclick=()=>{const v=!rail.classList.contains('folded');compact(v);y.saveJson('yagobi.ink.fold',v)}
     }
     if(!rail.isConnected||rail.nextElementSibling!==root)root.before(rail)
   }
-  function draw(){if(!frame&&(rail||theme()))frame=requestAnimationFrame(()=>{frame=0;try{render()}catch(_){remove()}})}
-  // The app already tells rooms about changed snapshots. Preserve any other handler.
-  const rooms=y.mods.rooms, previous=rooms?.tick;
-  if(rooms)rooms.tick=function(d){
-    if(previous)previous.call(this,d);
-    if(!theme()&&!rail)return;
-    if(!allowed(d)){if(rail)remove();return}
-    const nx=inkFirst(d);
-    if(nx?(!rail||sign(d,nx)!==token):rail)draw()
-  };
-  y.mods.inkBook={draw};
-  window.addEventListener('yagobi:uiskin',draw);
-  window.addEventListener('yagobi:view',draw);
-  draw()
+  function draw(){try{render()}catch(_){remove()}}
+  function tick(d,ok){
+    if(!ok||!allowed(d)){if(rail||box)remove();return}
+    if(!rail?.isConnected||sign(d,inkFirst(d)||{})!==token)draw()
+  }
+  y.mods.inkBook={tick,active:()=>!!(rail||box)};
+  if(theme()&&!y.matchOn?.())draw()
 })();
