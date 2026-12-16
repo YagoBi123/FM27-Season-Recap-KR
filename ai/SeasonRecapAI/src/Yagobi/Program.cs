@@ -1427,12 +1427,55 @@ namespace Yagobi
             TopMost = _pin;
         }
 
+        // ovmem A1. --process-per-site alone would run the dashboard and live overlays on ONE
+        // renderer thread. Opt in only for a paired server and an engine with COEP credentialless.
+        // This dedicated path (including mini) is never the ordinary overlay entry on an old server.
+        private const string IsolatedEntry = "_ovmain.html";
+        private bool _ovShare;
+        private string MainAddress => _ovShare ? _home + IsolatedEntry : _home;
+
+        private static bool HasIsolatedEntry(string url)
+        {
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create(url);
+                req.Proxy = null;
+                req.AllowAutoRedirect = false;
+                req.Timeout = req.ReadWriteTimeout = 350;
+                req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.BypassCache);
+                using (var response = (HttpWebResponse)req.GetResponse())
+                {
+                    return response.StatusCode == HttpStatusCode.OK
+                        && response.Headers["Cross-Origin-Opener-Policy"] == "same-origin"
+                        && response.Headers["Cross-Origin-Embedder-Policy"] == "credentialless";
+                }
+            }
+            catch (WebException ex) { ex.Response?.Close(); return false; }
+            catch (Exception) { return false; }
+        }
+
+        private async Task<bool> CanShareOverlaysAsync()
+        {
+            try
+            {
+                if (StallLab.Has("noovshare")) return false;
+                var version = CoreWebView2Environment.GetAvailableBrowserVersionString();
+                if (!int.TryParse(version.Split('.')[0], out int major) || major < 106) return false;
+                string url = _home + IsolatedEntry;
+                return await Task.Run(() => HasIsolatedEntry(url));
+            }
+            catch (Exception) { return false; }
+        }
+
         private async Task StartAsync()
         {
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                _ovShare = await CanShareOverlaysAsync();
+                if (IsDisposed || Disposing) return;
+                if (StallLab.Has("ovmem")) YLog.Write("[ovmem] paired main / process-per-site = " + _ovShare);
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((_ovShare ? "--process-per-site " : "") + (StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 WvStat.Env = environment;   // wv-stat-v1
                 await _web.EnsureCoreWebView2Async(environment);
@@ -1628,6 +1671,15 @@ namespace Yagobi
                 // The waiting screen is up: show what is known about updates, and look once.
                 if (_offline) { if (e.IsSuccess) PushAuto(); return; }   // off-view-v1: the page is answered here (no FM), nothing of the waiting screen; settings › 자동 업데이트 switch still gets its state
                 if (!_onDashboard) { PushUpdate(); PushNews(); PushOffline(); CheckUpdate(false); return; }
+                if (_ovShare && e.HttpStatusCode == 404)
+                {
+                    // A mixed-version hot downgrade requires a fresh browser environment. Never
+                    // redirect to the old, unisolated home in a process-per-site environment.
+                    YLog.Write("[ovmem] 메인 분리 경로 없음. 이전 모드로 바꿨다면 야고비를 다시 열어 주세요.");
+                    _onDashboard = false;
+                    try { BeginInvoke((Action)ShowWaiting); } catch (Exception) { }
+                    return;
+                }
                 if (e.IsSuccess) { PushAuto(); FsHintOnce(); }   // fs-hint-v1
                 if (!e.IsSuccess)
                 {
@@ -2066,7 +2118,7 @@ namespace Yagobi
                 Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
                 TopMost = true;
                 try { Opacity = _miniOpacity; } catch (Exception) { }
-                if (OnPage) _web.CoreWebView2.Navigate(_home + "?mini=1");
+                if (OnPage) _web.CoreWebView2.Navigate(MainAddress + "?mini=1");
             }
             else
             {
@@ -2075,7 +2127,7 @@ namespace Yagobi
                 MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
-                if (OnPage) _web.CoreWebView2.Navigate(_home);
+                if (OnPage) _web.CoreWebView2.Navigate(MainAddress);
             }
         }
 
@@ -2400,8 +2452,10 @@ namespace Yagobi
         {
             if (!_ready || _onDashboard || _checking) return;
             _checking = true;
+            string paired = _ovShare ? MainAddress : null;
             bool up = await Task.Run(() =>
             {
+                if (paired != null) return HasIsolatedEntry(paired);
                 try
                 {
                     using (var client = new TcpClient())
@@ -2421,7 +2475,7 @@ namespace Yagobi
             OfflineStop();   // off-view-v1
             _onDashboard = true;
             YLog.Write("게임에 연결됨");
-            _web.CoreWebView2.Navigate(_home);
+            _web.CoreWebView2.Navigate(MainAddress);
         }
 
         private void NoEngine()
