@@ -26,7 +26,7 @@ namespace SeasonReview
 
         private void AddPotmLine(VisualElement row)
         {
-            if (_model == null || !PotmLines.TryGetValue(_model, out string line)) return;
+            if (_model == null || !(PotmLines.TryGetValue(_model, out string line) || (_model.Source != null && PotmLines.TryGetValue(_model.Source, out line)))) return;
             var summary = Text(line, 13f, TextColor);
             summary.style.marginBottom = new StyleLength(6f);
             Try(() => summary.style.width = new StyleLength(Length.Percent(100f)));
@@ -53,7 +53,7 @@ namespace SeasonReview
 
         private void AddCapsuleLine(VisualElement row)
         {
-            if (_model == null || !CapsuleLines.TryGetValue(_model, out var summary)) return;
+            if (_model == null || !(CapsuleLines.TryGetValue(_model, out var summary) || (_model.Source != null && CapsuleLines.TryGetValue(_model.Source, out summary)))) return;
             var label = Text(summary, 13f, AccentColor);
             label.style.marginBottom = new StyleLength(6f);
             Try(() => label.style.width = new StyleLength(Length.Percent(100f)));
@@ -103,6 +103,13 @@ namespace SeasonReview
             row.Add(ver);
             AddPotmLine(row);
             AddCapsuleLine(row);
+            string panelStatus = InFmCfg.PanelStatus;
+            if (!string.IsNullOrEmpty(panelStatus))
+            {
+                var status = Text(panelStatus, 13f, NoticeColor);
+                Try(() => status.style.width = new StyleLength(Length.Percent(100f)));
+                row.Add(status);
+            }
             void Link(string key, Func<string> url, Action after = null)
             {
                 var b = MakeButton(strings.Get(key), TabBg, () =>

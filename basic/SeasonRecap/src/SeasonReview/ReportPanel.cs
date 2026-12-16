@@ -50,6 +50,8 @@ namespace SeasonReview
         private readonly List<Button> _groupButtons = new();
         private readonly List<int> _groupOfButton = new();
         private VisualElement _subBar;
+        private bool _sideNav;   // rcfm-1
+        private VisualElement _pageHost;
         private Button _previousPage, _nextPage;
         private Label _pagePosition;
         private int _pageIndex;
@@ -218,6 +220,7 @@ namespace SeasonReview
                 bool wasPlaying = _kickPlayed, wasAside = _ifAside;
                 if (InFmStepAside() || wasAside)
                 {
+                    StopNativeGoal();
                     // Hide immediately. On close, let FM finish its own layout first.
                     _inFmBudget.Hold();
                     StopKickWindow();
@@ -229,14 +232,17 @@ namespace SeasonReview
                 // Only observe scores / advance clocks on entry. Defer the first
                 // sample, bind, texture upload and any cold queue work until later.
                 if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
+                TickGoalEffects();
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
-                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
-                else TickInFmCoin();
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
+                // Both blockers must be current before showing a pop, including the first scorer frame.
+                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
+                else TickInFmCoin();
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
@@ -303,7 +309,7 @@ namespace SeasonReview
                     _nextLoadLine = DateTime.UtcNow.AddMilliseconds(500);
                     try { _loadLine.text = LoadingLine(); } catch (Exception) { _loadLine = null; }
                 }
-                if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
+                if (_controller.TakePanelRefresh(_model?.Source ?? _model) is { } refreshed && _open)
                     Guarded("refresh", () => Render(refreshed, _pageIndex));
                 // panel-busy-v1 (버밍엄 1/1 09:50: the mid-season review opened on the team screen, the match started a minute later and the
                 // panel sat on '불러오는 중' over FM for the whole match): still loading and the game busy for 3 s → close, reopen when idle
@@ -585,6 +591,7 @@ namespace SeasonReview
             _settings = null;
             _box = null;
             _tooltip = null;
+            _pageHost = null;
             _body = null;
             _model = null;
             _recapStrings = null;
@@ -619,6 +626,7 @@ namespace SeasonReview
         private void Disable(string what, Exception e)
         {
             if (_disabled) return;
+            StopNativeGoal();
             _disabled = true;
             _open = false;
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
@@ -1308,13 +1316,27 @@ namespace SeasonReview
 
         private void Render(PanelModel model, int initialPage = 0)
         {
+            _sideNav = false;   // rcfm Fable S: set again only where the left list is built
             if (!_pngRebuilding) CancelPng();
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
             Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
-            _model = model;
             _recapStrings ??= Plugin.LoadStrings();
+            // A capture started on a period sheet also needs the season page count up front.
+            // Period sheets themselves continue to render the unchanged Document.Data.
+            if (!Plugin.RecapOnly || _recapMode == RecapMode.Season || Plugin.PanelPngSave?.Value == true)
+            {
+                var original = model;
+                model = RecapNavigation.Project(original, _recapStrings, SeasonController.Money);
+                if (!ReferenceEquals(original, model))
+                {
+                    if (PotmLines.TryGetValue(original, out var potm)) SetPotmLine(model, potm);
+                    if (CapsuleLines.TryGetValue(original, out var capsule)) CapsuleLines.Add(model, capsule);
+                }
+            }
+            _model = model;
             _pageIndex = Math.Clamp(initialPage, 0, Math.Max(0, model.Tabs.Count - 1));
+            _pageHost = null;
             _body = null;
             _loadLine = null;
             _box.style.backgroundColor = new StyleColor(BoxBg);
@@ -1381,50 +1403,91 @@ namespace SeasonReview
                 return;
             }
 
-            // Main tabs (one per group) on top; the pages of the open group as smaller tabs below.
-            // The contents stay reachable when the game runs in a narrow window.
-            var groupStrings = _recapStrings;
-            var tabBar = new ScrollView(ScrollViewMode.Horizontal);
-            tabBar.style.flexShrink = new StyleFloat(0f);
-            tabBar.style.marginTop = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
-            // The main tabs sit on a band of their own, closed by a line: the page tabs below are pills.
-            tabBar.style.backgroundColor = new StyleColor(TitleBg);
-            tabBar.style.borderBottomWidth = new StyleFloat(1f);
-            tabBar.style.borderBottomColor = new StyleColor(CardBorder);
-            tabBar.style.paddingTop = new StyleLength(4f);
-            tabBar.style.paddingLeft = new StyleLength(4f);
-            var subBar = new ScrollView(ScrollViewMode.Horizontal);
-            subBar.style.flexShrink = new StyleFloat(0f);
-            subBar.style.marginTop = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
-            subBar.style.marginBottom = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
-            subBar.style.paddingLeft = new StyleLength(8f);
-            for (int i = 0; i < model.Tabs.Count; i++)
+            // rcfm-1 list. Keep the split directly under the box as the season capture surface.
+            _sideNav = _rows && model.Tabs.Count > 0;
+            if (_sideNav)
             {
-                int index = i;
-                int group = model.Tabs[i].Group;
-                if (i == 0 || group != model.Tabs[i - 1].Group)
+                var nav = new VisualElement();
+                nav.style.width = new StyleLength(SideNavWidth - 8f);
+                nav.style.flexShrink = new StyleFloat(0f);
+                nav.style.backgroundColor = new StyleColor(TitleBg);
+                nav.style.borderRightWidth = new StyleFloat(1f);
+                nav.style.borderRightColor = new StyleColor(CardBorder);
+                nav.style.paddingTop = new StyleLength(6f);
+                for (int i = 0; i < model.Tabs.Count; i++)
                 {
-                    string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
-                        ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
-                    var main = MainTab(label, group, () => SelectTab(index));
-                    _groupButtons.Add(main);
-                    _groupOfButton.Add(group);
-                    tabBar.Add(main);
+                    int index = i;
+                    var tab = model.Tabs[i];
+                    var item = SideItem(tab, CompactRail, () => SelectTab(index));
+                    _tabButtons.Add(item);
+                    nav.Add(item);
                 }
-                var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
-                _tabButtons.Add(button);
-                subBar.Add(button);
+                var split = new VisualElement();
+                if (!Plugin.RecapOnly && _panelSize == PanelSize.Full)
+                {
+                    split.style.width = new StyleLength(Length.Percent(100f));
+                    split.style.maxWidth = new StyleLength(1536f);
+                    split.style.alignSelf = new StyleEnum<Align>(Align.Center);
+                }
+                split.style.flexDirection = _rowDirection;
+                split.style.flexGrow = new StyleFloat(1f);
+                split.style.flexShrink = new StyleFloat(1f);
+                split.style.flexBasis = new StyleLength(0f);
+                split.style.minHeight = new StyleLength(0f);
+                split.style.marginTop = new StyleLength(8f);
+                split.Add(nav);
+                _pageHost = new VisualElement();
+                _pageHost.style.flexGrow = new StyleFloat(1f);
+                _pageHost.style.flexShrink = new StyleFloat(1f);
+                _pageHost.style.flexBasis = new StyleLength(0f);
+                _pageHost.style.minWidth = _pageHost.style.minHeight = new StyleLength(0f);
+                _pageHost.style.marginLeft = new StyleLength(8f);
+                split.Add(_pageHost);
+                _body = split;
+                _box.Add(split);
+                _subBar = null;
+                SelectTab(_pageIndex, fromRender: true);
+                return;
             }
-            _box.Add(tabBar);
-            _subBar = subBar;
-            _box.Add(subBar);
+            // Preserve the original compatibility path if row styles are unavailable.
+            {
+                var groupStrings = _recapStrings;
+                var tabBar = new ScrollView(ScrollViewMode.Horizontal);
+                tabBar.style.flexShrink = new StyleFloat(0f);
+                var subBar = new ScrollView(ScrollViewMode.Horizontal);
+                subBar.style.flexShrink = new StyleFloat(0f);
+                subBar.style.marginTop = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
+                subBar.style.marginBottom = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
+                subBar.style.paddingLeft = new StyleLength(8f);
+                for (int i = 0; i < model.Tabs.Count; i++)
+                {
+                    int index = i;
+                    int group = model.Tabs[i].Group;
+                    if (i == 0 || group != model.Tabs[i - 1].Group)
+                    {
+                        string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
+                            ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
+                        var main = MainTab(label, group, () => SelectTab(index));
+                        _groupButtons.Add(main);
+                        _groupOfButton.Add(group);
+                        tabBar.Add(main);
+                    }
+                    var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
+                    _tabButtons.Add(button);
+                    subBar.Add(button);
+                }
+                _box.Add(tabBar);
+                _subBar = subBar;
+                _box.Add(subBar);
 
-            _body = new VisualElement();
-            _body.style.flexGrow = new StyleFloat(1f);
-            _body.style.flexShrink = new StyleFloat(1f);
-            _body.style.flexBasis = new StyleLength(0f);
-            if (Plugin.RecapOnly) _body.style.minHeight = new StyleLength(0f);
-            _box.Add(_body);
+                _body = new VisualElement();
+                _body.style.flexGrow = new StyleFloat(1f);
+                _body.style.flexShrink = new StyleFloat(1f);
+                _body.style.flexBasis = new StyleLength(0f);
+                if (Plugin.RecapOnly) _body.style.minHeight = new StyleLength(0f);
+                _box.Add(_body);
+                _pageHost = _body;
+            }
 
             if (model.Tabs.Count > 0)
             {
@@ -1461,7 +1524,7 @@ namespace SeasonReview
                 pager.Add(_previousPage);
                 pager.Add(_pagePosition);
                 pager.Add(_nextPage);
-                _box.Add(Spaced(pager, 6f, 0f));
+                if (!_sideNav) _box.Add(Spaced(pager, 6f, 0f));   // rcfm-1: the left list replaces prev/next
                 SelectTab(_pageIndex, fromRender: true);
             }
         }
@@ -1680,7 +1743,7 @@ namespace SeasonReview
 
         private void SelectTab(int index, bool fromRender = false)
         {
-            if (_model == null || _body == null || index < 0 || index >= _model.Tabs.Count) return;
+            if (_model == null || _pageHost == null || index < 0 || index >= _model.Tabs.Count) return;
             if (!fromRender) _periodPicked = true;
             _pageIndex = index;
             Trail.Mark("tab " + _model.Tabs[index].Id + (_tabViews[index] == null ? " (build)" : ""));
@@ -1688,6 +1751,7 @@ namespace SeasonReview
             bool several = _model.Tabs.Count(t => t.Group == openGroup) > 1;
             for (int i = 0; i < _tabButtons.Count; i++)
             {
+                if (_sideNav) { PaintSideItem(i, i == index); continue; }
                 PaintSubTab(_tabButtons[i], i == index);
                 // Only the pages of the open group, and only when it has more than one.
                 bool shown = several && i < _model.Tabs.Count && _model.Tabs[i].Group == openGroup;
@@ -1698,12 +1762,15 @@ namespace SeasonReview
                 PaintMainTab(g, _groupOfButton[g] == openGroup);
 
             _tabViews[index] ??= TabView(_model.Tabs[index], index == 0); // built the first time the tab is opened
-            _body.Clear();
-            _body.Add(_tabViews[index]);
+            _pageHost.Clear();
+            _pageHost.Add(_tabViews[index]);
             Trail.Mark("tab shown");
-            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);   // motta-ui-fix1: book.position already ends with the page name
-            Try(() => _previousPage.SetEnabled(index > 0));
-            Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
+            if (!_sideNav)
+            {
+                _pagePosition.text = NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);
+                Try(() => _previousPage.SetEnabled(index > 0));
+                Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
+            }
             if (!_loggedLayout)
             {
                 _measureView = _tabViews[index];
@@ -1817,8 +1884,21 @@ namespace SeasonReview
             content.width = new StyleLength(Length.Percent(100f));
             content.maxWidth = new StyleLength(Length.Percent(100f));
             content.minWidth = new StyleLength(0f);
+            if (tab.Id == "overview" && _rows && _model.Board != null)
+            {
+                // Keep the same viewport handle for keyboard and capture. An anchored board does
+                // not contribute to the scroll extent, and never needs a wheel or a scrollbar.
+                view.style.minHeight = new StyleLength(0f);
+                view.style.flexBasis = new StyleLength(0f);
+                var board = new VisualElement();
+                if (_absolute) { Anchor(board, 0f); view.contentViewport.Add(board); }
+                else view.Add(board);
+                AddSeasonBoard(board);
+                return view;
+            }
             _headingSink = cover ? null : new List<(string Text, VisualElement Element)>();
-            AddPageContent(view, tab, cover);
+            if (!cover && _model.Board != null) AddDensePage(view, tab);
+            else AddPageContent(view, tab, cover);
             var headings = _headingSink;
             _headingSink = null;
             if (headings != null) Try(() => AddJumpBar(view, headings));

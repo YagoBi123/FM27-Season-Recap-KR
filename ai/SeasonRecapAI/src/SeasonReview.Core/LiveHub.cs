@@ -602,7 +602,8 @@ namespace SeasonReview
                 {
                     if (b.ValueKind != JsonValueKind.Object || !b.TryGetProperty("rows", out var rows) ||
                         rows.ValueKind != JsonValueKind.Array) continue;
-                    string k = (Text(b, "key") + " " + Text(b, "type") + " " + Text(b, "title")).ToLowerInvariant();
+                    string k = (Text(b, "key") + " " + Text(b, "type") + " " + Text(b, "title") + " " + Text(b, "titleLong")).ToLowerInvariant();
+                    if (k.Contains("팀") || k.Contains("team") || k.Contains("실점")) continue;   // rank-team-v1: FM's '팀득점' board = players carrying their team's goals
                     if (k.Contains("expected") || k.Contains("기대") || k.Contains("평균") || k.Contains("당") ||
                         k.Contains("90") || k.Contains('%') || k.Contains("xg") || k.Contains("xa") ||
                         k.Contains('+') || k.Contains('&') || k.Contains('/') || k.Contains("공격포인트") ||
@@ -1307,6 +1308,7 @@ namespace SeasonReview
             public List<IssueRow> issues;
             public int? issuePlayers;
             public Crowd crowd;
+            public FacilityLabels facilities;
             public List<SeasonLine> seasonLines;
             /// <summary>Every season of the career so far (the current one last).</summary>
             public List<CareerRow> careerSeasons;
@@ -1500,6 +1502,7 @@ namespace SeasonReview
         internal sealed class PromiseRow { public string title, text, status, target, end; public int? daysLeft, pct; public bool ongoing; }
         internal sealed class IssueRow { public string text, player, severity; public int? level, agree, disagree; }
         internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames, capacity, full, tickets; public string bestOpp, bestDate, stadium, since; }
+        internal sealed class FacilityLabels { public string training, youth; }
         internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played, crowd; public double? bal, wages; public bool current; }
         internal sealed class Rival { public string title, team, subtitle, verdict; public int played, won, drawn, lost, gf, ga; public List<string> games = new(); }
         internal sealed class Stock { public string name, buy, now, grade; public double change; }
@@ -2459,6 +2462,8 @@ namespace SeasonReview
         /// <summary>v5.0: promises, the dressing room, the crowd and past seasons side by side.</summary>
         private static void BuildRoom(SeasonData d, Snap snap)
         {
+            if (d.TrainingFacilityLabel != null || d.YouthFacilityLabel != null)
+                snap.facilities = new FacilityLabels { training = d.TrainingFacilityLabel, youth = d.YouthFacilityLabel };
             Try(() => { if (d.RivalsFierce.Count > 0) snap.rivalsFierce = d.RivalsFierce.ToList(); if (d.RivalsOther.Count > 0) snap.rivals = d.RivalsOther.ToList(); });
             Try(() =>
             {

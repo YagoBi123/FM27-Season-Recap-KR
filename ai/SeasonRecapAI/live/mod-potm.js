@@ -229,7 +229,8 @@
   function lgTop(d, stat) {
     var key = pmCategory(stat) || 'g', stats = d.stats && (!d.stats.club || d.stats.club === d.club) ? d.stats : {};
     var board = (stats.league || []).find(function (b) {
-      return b && Array.isArray(b.rows) && b.rows.length && !/90|%|기대|성공률|당|per\s*game|expected/i.test(b.title || '') &&
+      return b && Array.isArray(b.rows) && b.rows.length && !/90|%|기대|성공률|당|per\s*game|expected|팀|team/i.test(b.title || '') &&   // rank-team-v1: never a team board
+       
         (pmCategory(b.type) || pmCategory(b.title)) === key;
     });
     var rows = board ? board.rows.map(function (x) {

@@ -59,6 +59,7 @@ namespace SeasonReview
             public int CapLastTtlPct = -1;
             public float CapLastSlideY;
             public bool CapUrgent, CapSingleLine, CapClosing, GoalPin;
+            public GoalEffectKey GoalOwner;
             public DateTime CapCloseEndAt;
             public Color CapEdgeCol, CapTagBgCol;
             public string CapNxCache, CapInitCache, CapToneCache, CapUrgentKeyCache;
@@ -94,15 +95,15 @@ namespace SeasonReview
         private GameObject _ipObject;
         private VisualElement _ipRoot;
         // One coalesced snapshot per position. JSON documents expire before the next queue turn.
-        private readonly (string Id, DateTime Received, JsonElement Item)[] _ipPending =
-            new (string, DateTime, JsonElement)[IpSlotCount];
+        private readonly (string Id, DateTime Received, JsonElement Item, GoalEffectKey Owner)[] _ipPending =
+            new (string, DateTime, JsonElement, GoalEffectKey)[IpSlotCount];
         private int _ipWanted;
         private bool _ipWarm;
         private PanelSettings _ipSettings;
         private readonly IpSlot[] _ipSlots = new IpSlot[IpSlotCount];
         private readonly bool[] _ipSeenInPush = new bool[IpSlotCount];
         private readonly HashSet<string> _ipClosedKinds = new(StringComparer.OrdinalIgnoreCase);
-        private string _ipClosedMatch, _ipClosedHome, _ipClosedAway;
+        private string _ipClosedMatch;
         private readonly Dictionary<ArtworkImage, Texture2D> _ipFaces = new();
         private readonly List<Texture2D> _ipOwnedTextures = new();
         private Task<(string Spec, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipFaceTask;
@@ -118,7 +119,8 @@ namespace SeasonReview
         private float _ipNoteAlpha = 1f;
         private bool _pushOn, _mcardOn, _noticeOn, _noteOn, _capOn, _ipBroken, _ipBuiltThin, _ipBuilt720;
         private bool _hasSwitchDelay;
-        private int _switchDelay, _pushDelay = -1;
+        private int _switchDelay;
+        private long _ipSkipThrough = -1;
         private long _ipSeenSeq, _ipTicks, _ipTicksMax, _ipFrames, _ipUpdates, _ipShownFrames;
         private DateTime _ipNextLook = DateTime.MinValue, _ipLogAt = DateTime.MinValue;
         private double _ipCreateMs = -1;
@@ -143,7 +145,6 @@ namespace SeasonReview
             if (_ipBroken) return;
             if (!IsInFmPushChannelOn())
             {
-                if (_pushDelay >= 0) { _pushDelay = -1; _ifDelay = _switchDelay; }
                 if (_ipObject != null || _ipWanted != 0 || _ipPendingAny) HideInFmPush("off");
                 return;
             }
@@ -153,12 +154,11 @@ namespace SeasonReview
             try
             {
                 _ipFrames++;
+                if (_effectClearCaptions) { RevokeGoalCaptions(); _effectClearCaptions = false; }
                 if (((_moveOn || _uiThin) && !_moveBroken) && _ipObject != null) {
-                    var pc = LiveMatch.CardNow;
-                    if (_ipClosedMatch == null || pc?.Home != _ipClosedHome || pc?.Away != _ipClosedAway)
+                    if (_ipClosedMatch != (OverlayMatchKey ?? ""))
                     {
-                        _ipClosedHome = pc?.Home; _ipClosedAway = pc?.Away;
-                        _ipClosedMatch = pc.HasValue ? _ipClosedHome + "|" + _ipClosedAway : "";
+                        _ipClosedMatch = OverlayMatchKey ?? "";
                         _ipClosedKinds.Clear();
                     }
                     for (int i = 0; i < IpSlotCount; i++)
@@ -211,7 +211,6 @@ namespace SeasonReview
             var lastPush = InFmPushStore.LastPushUtc;
             if (lastPush == DateTime.MinValue || (now - lastPush).TotalSeconds > 10.0)
             {
-                if (_pushDelay >= 0) { _pushDelay = -1; _ifDelay = _switchDelay; }
                 if (_ipPendingAny) { Array.Clear(_ipPending); _ipPendingAny = false; }
                 _noteCycleAt = DateTime.MinValue; ClearAllPushSlots(); return;
             }
@@ -332,10 +331,12 @@ namespace SeasonReview
             {
                 var pending = _ipPending[i];
                 if (pending.Id == null) continue;
-                if (_ipSlots[i] == null) { _ipPendingAny = true; continue; }
+                if (_ipSlots[i] == null || (InFmStatsHeld && !IndependentNotice(pending.Item)))
+                { _ipPendingAny = true; continue; }
                 _ipPending[i] = default;
                 // Preserve arrival time so queueing cannot extend the TTL.
-                try { BindPushSlot(pending.Received, _ipSlots[i], pending.Id, pending.Item, JsonStr(pending.Item, "kind")); }
+                if (pending.Owner.HasGoal && pending.Owner != _goalEffects.Last) continue;
+                try { BindPushSlot(pending.Received, _ipSlots[i], pending.Id, pending.Item, JsonStr(pending.Item, "kind"), pending.Owner); }
                 catch (Exception e) { Plugin.L.LogWarning("In-FM push (lab): dropped delayed item: " + e.Message); }
             }
         }
@@ -344,6 +345,21 @@ namespace SeasonReview
         // The next snapshot omits the revoked goal. A queued slot must not resurrect it.
         private static bool IsGoalPin(JsonElement item) =>
             item.TryGetProperty("goalPin", out var tag) && tag.ValueKind == JsonValueKind.True;
+
+        private void RevokeGoalCaptions()
+        {
+            for (int i = 0; i < IpSlotCount; ++i)
+            {
+                if (_goalEffects.Revoked(_ipPending[i].Owner)) _ipPending[i] = default;
+                if (_ipSlots[i] is { GoalPin: true } slot && _goalEffects.Revoked(slot.GoalOwner))
+                    ClearPushSlot(slot);
+            }
+        }
+
+        // The transport explicitly separates out-of-match notices (contracts,
+        // transfers, etc.) from captions and statistical cards.
+        private static bool IndependentNotice(JsonElement item) =>
+            !IsGoalPin(item) && string.Equals(JsonStr(item, "kind"), "notice", StringComparison.OrdinalIgnoreCase);
 
         private void ParseInFmPushBody(DateTime now, string raw)
         {
@@ -354,13 +370,8 @@ namespace SeasonReview
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object) return;
 
-                if (root.TryGetProperty("spoil", out var sp))
-                {
-                    _pushDelay = sp.ValueKind == JsonValueKind.String && string.Equals(sp.GetString(), "ft", StringComparison.OrdinalIgnoreCase) ? 7200
-                        : sp.ValueKind == JsonValueKind.Number && sp.TryGetInt32(out int sec) ? Math.Max(0, Math.Min(30, sec)) : 0;
-                    _ifDelay = _hasSwitchDelay ? _switchDelay : _pushDelay;
-                }
-
+                // The frame's setting was already sampled before goal, info and coin.
+                // A stale heartbeat is not permission to reveal a held score.
                 if (_capOn && root.TryGetProperty("assistant", out var asst) && asst.ValueKind == JsonValueKind.Object)
                     ConsiderAssistantFace(asst);
                 bool hasParts = root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object;
@@ -368,6 +379,9 @@ namespace SeasonReview
                                                       JsonStr(pt, "goal"), JsonStr(pt, "cap"), JsonStr(pt, "other")) : default;
                 ApplyWornStyles(JsonStr(root, "set"), hasParts, parts);
 
+                // Keep the released cards and their original expiry. Do not clone
+                // hidden recommendations, tables or xG fallbacks for a later VAR.
+                bool restrict = InFmStatsHeld || _ipSeenSeq <= _ipSkipThrough;
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
                 if (_ipObject == null && !_ipPendingAny && items.GetArrayLength() == 0) return;
                 if (_ipObject != null && (_ipBuiltThin != (_uiThin && !_moveBroken) || _ipBuilt720 != (PpPanelScale() < 0.74f)))
@@ -376,24 +390,38 @@ namespace SeasonReview
                 for (int i = 0; i < IpSlotCount; i++) _ipSeenInPush[i] = false;
                 foreach (var item in items.EnumerateArray())
                 {
-                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    if (item.ValueKind != JsonValueKind.Object || (restrict && !IndependentNotice(item))) continue;
                     string id = PushString(item, "id", "cap"); if (string.IsNullOrEmpty(id) || (id == "note" && !_noteOn) || (_lineupOn && id.StartsWith("mcard-pre-", StringComparison.Ordinal))) continue;
                     string kind = PushString(item, "kind", "caption");
                     int idx = PlaceIndex(id == "note" ? (_infoPlace ?? "tr") : string.Equals(kind, "caption", StringComparison.OrdinalIgnoreCase) ? "bc" : JsonStr(item, "place"));
+                    GoalEffectKey owner = default;
+                    if (IsGoalPin(item))
+                    {
+                        // A legacy goalPin has no generation. Do not re-stamp a
+                        // retry after cancellation or during a replay.
+                        owner = _goalEffects.Last;
+                        if (!owner.HasGoal || GoalReplay || _goalEffects.Repeated) continue;
+                        string caption = JsonStr(item, "sub");
+                        var receipt = new GoalEffects.Receipt(true, JsonStr(item, "title"), caption,
+                            string.IsNullOrEmpty(caption) ? JsonStr(item, "urgentKey") : null, 0, 0);
+                        if (_goalEffects.WasRevoked(receipt)) continue;
+                        _goalEffects.Remember(receipt);
+                    }
                     _ipSeenInPush[idx] = true;
                     if (_ipSlots[idx] == null)
                     {
                         // Captions and notes cannot show on the FM menu. A menu heartbeat must not build them.
                         if ((idx != 5 && id != "note") || LiveMatch.CardNow.HasValue) _ipWanted |= 1 << idx;
-                        _ipPending[idx] = (id, now, item.Clone());
+                        _ipPending[idx] = (id, now, item.Clone(), owner);
                         _ipPendingAny = true;
                     }
                     else
                     {
                         _ipPending[idx] = default;
-                        BindPushSlot(now, _ipSlots[idx], id, item, kind);
+                        BindPushSlot(now, _ipSlots[idx], id, item, kind, owner);
                     }
                 }
+                if (restrict) return; // omissions in a filtered packet cannot revoke released unrelated items
                 var pCard = LiveMatch.CardNow;
                 bool pInPlay = !_open && _capOn && _igMode == IgMode.None && !_scorerShowing
                     && pCard.HasValue && !IsHalfTimePeriod(pCard.Value.Period) && !IsFullTimePeriod(pCard.Value.Period);
@@ -419,7 +447,7 @@ namespace SeasonReview
             }
         }
 
-        private void BindPushSlot(DateTime now, IpSlot slot, string id, JsonElement item, string kind)
+        private void BindPushSlot(DateTime now, IpSlot slot, string id, JsonElement item, string kind, GoalEffectKey owner)
         {
             string prevId = slot.Id, prevSub = slot.SubCache; DateTime prevExp = slot.ExpiresAt;
             slot.Id = id;
@@ -428,6 +456,7 @@ namespace SeasonReview
             var look = isCap ? PieceLook("cap") : id == "note" ? PieceLook("top") : _igLook;
             using var timer = TimeHitch(isCap ? "cap" : "push", nameof(BindPushSlot));
             slot.GoalPin = isCap && IsGoalPin(item);
+            slot.GoalOwner = slot.GoalPin ? owner : default;
             slot.Keep = item.TryGetProperty("keep", out var kp) && kp.ValueKind == JsonValueKind.True;
             double ttl = item.TryGetProperty("ttl", out var tp) && tp.ValueKind == JsonValueKind.Number && tp.TryGetDouble(out double tv) && tv > 0 ? tv : (slot.Keep ? 300.0 : 10.0);
             slot.ExpiresAt = now.AddSeconds(Math.Min(600.0, ttl));
@@ -1793,6 +1822,7 @@ namespace SeasonReview
             slot.AppliedCap = null;
             slot.Id = slot.Kind = null;
             slot.GoalPin = slot.Keep = slot.CapClosing = slot.CapUrgent = false;
+            slot.GoalOwner = default;
             slot.CapUrgentKeyCache = slot.CapToneCache = null;
             if (wasCap) ApplyCapSlideOffset(slot, 0f);
             SetPushSlotDisplay(slot, false);
@@ -2495,18 +2525,16 @@ namespace SeasonReview
                 for (int i = 0; i < sc && tCnt < 2; i++)
                 {
                     var st = _ipXgStatBuf[i];
-                    double ourV = mineHome ? st.Home : st.Away;
-                    double oppV = mineHome ? st.Away : st.Home;
                     if (st.Label == "유효 슈팅" || (st.Label == "슈팅" && tl0 == null))
                     {
                         tl0 = st.Label;
-                        tv0 = ScoreText((int)Math.Round(ourV)) + " : " + ScoreText((int)Math.Round(oppV));
+                        tv0 = StatSide(st, mineHome) + " : " + StatSide(st, !mineHome);
                         if (tCnt == 0) tCnt = 1;
                     }
                     else if (st.Label == "점유율")
                     {
-                        if (tCnt == 0) { tl0 = "점유"; tv0 = ScoreText((int)Math.Round(ourV)) + "%"; tCnt = 1; }
-                        else { tl1 = "점유"; tv1 = ScoreText((int)Math.Round(ourV)) + "%"; tCnt = 2; }
+                        if (tCnt == 0) { tl0 = "점유"; tv0 = StatSide(st, mineHome); tCnt = 1; }
+                        else { tl1 = "점유"; tv1 = StatSide(st, mineHome); tCnt = 2; }
                     }
                 }
             }

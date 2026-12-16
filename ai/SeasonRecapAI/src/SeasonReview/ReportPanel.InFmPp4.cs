@@ -11,6 +11,16 @@ namespace SeasonReview
     {
         // R6 uses one prebuilt UI Toolkit tree. Sizes here are logical pixels, converted
         // once to panel units, with the saved user transform applied by the mover.
+        // Broadcast table. These heights are shared by layout, the scroll window and
+        // the mover so even the largest saved zoom still exposes the whole drawer.
+        private const float P4BandH = 40, P4PodH = 55, P4TabsH = 28, P4HeadingsH = 22,
+            P4TickerH = 26, P4RowH = 38, P4DrawerH = 42;
+        private const float Pp4MinOpen = P4BandH + 4 + P4PodH + P4TabsH + P4HeadingsH + P4TickerH + P4RowH + P4DrawerH;
+        private const float P4PosW = 40, P4CountW = 26, P4StatW = 44, P4BodyW = 31,
+            P4RingW = 30, P4ChipW = 40;
+        private static float P4Fixed(Pp4View v) => v.HeaderH +
+            (P4TabsH + (v.Tab == 0 ? P4HeadingsH : 0) + (v.HasPod ? v.PodH : 0) + (v.HasTicker ? P4TickerH : 0)) * v.Unit;
+
         private Pp4View _pp4;
         private bool _ppBuiltFour;
         private static float Pp4Unit() => Mathf.Max(PpPx(1f), 1f / PpPanelScale());
@@ -20,11 +30,11 @@ namespace SeasonReview
             Screen.height / PpPanelScale() - Pp4Top() - Pp4Bottom());
 
         private static Color P4Rgb(int rgb) => new((rgb >> 16) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-        private static readonly Color P4Paper = P4Rgb(0x13151a), P4Ink = P4Rgb(0xf1f4fa), P4Grey = P4Rgb(0xa8b4c8),
+        private static readonly Color P4Paper = P4Rgb(0x14181d), P4Ink = P4Rgb(0xeef1f4), P4Grey = P4Rgb(0xa8b4c8),
             P4Muted = P4Rgb(0xbdc6d7), P4Edge = P4Rgb(0x383e4a), P4Amber = P4Rgb(0xf2b134),
             P4Hover = P4Rgb(0x252b36), P4Selected = P4Rgb(0x6399ff), P4Green = P4Rgb(0x7bedad),
             P4GreenBg = P4Rgb(0x183d30), P4Yellow = P4Rgb(0xffde77), P4YellowBg = P4Rgb(0x443611),
-            P4Assist = P4Rgb(0xa2cdff), P4AssistBg = P4Rgb(0x1c3353);
+            P4Lead = P4Rgb(0x2fd17a), P4Assist = P4Rgb(0xa2cdff), P4AssistBg = P4Rgb(0x1c3353);
         private static readonly (Color Fill, Color Ink)[] P4Tiers =
         {
             (P4Rgb(0x2563eb), Color.white), (P4Rgb(0x16a34a), P4Rgb(0x071b0e)),
@@ -123,8 +133,8 @@ namespace SeasonReview
             {
                 board.style.backgroundColor = new StyleColor(CfgBg(P4Paper, "pp"));
                 P4Border(board, u, P4Edge);
-                Round(board, 10f * u);
-                v.HeaderH = 38f * u + 2f * u;
+                Round(board, 12f * u);
+                v.HeaderH = (P4BandH + 2) * u;
                 return;
             }
             board.style.backgroundColor = new StyleColor(_ppLook.Bg);
@@ -133,7 +143,7 @@ namespace SeasonReview
             board.style.borderTopWidth = (cast ? 3f : 1f) * u;
             board.style.borderTopColor = new StyleColor(cast ? _ppLook.Accent : _ppLook.Border);
             Round(board, _ppLook.Radius * u);
-            v.HeaderH = (38 + (cast ? 4 : 2)) * u;
+            v.HeaderH = (P4BandH + (cast ? 4 : 2)) * u;
         }
 
         private void P4Tabs(Pp4View v)
@@ -168,6 +178,23 @@ namespace SeasonReview
         private void P4Rate(Pp4Tile tile, bool restyle = true)
         {
             if (tile.Rating == null) return;
+            if (tile.Rank > 0)
+            {
+                var colour = tile.Rank == 1 ? (_ppLook.Light ? P4Rgb(0x087641) : P4Lead)
+                    : P4Stock ? P4Rgb(0xcfd6dd) : _ppLook.Dim;
+                tile.Rating.style.color = new StyleColor(colour);
+                return;
+            }
+            if (tile.TableRow)
+            {
+                // Rows follow the exact colours learned from the FM player bar. The
+                // pitch/bench still use their preset tiers and the matching legend.
+                ResolvePpRatingChipColours(tile.LastRating, out var bg, out var fg);
+                tile.Rating.style.backgroundColor = new StyleColor(bg);
+                tile.Rating.style.color = new StyleColor(tile.LastRating > 0 ? fg : P4Stock ? P4Grey : _ppLook.Dim);
+                P4Border(tile.Rating, _pp4.Unit, tile.LastRating >= 7f ? P4Lead : Color.clear);
+                return;
+            }
             var (fill, ink) = P4Tier(tile.Tier);
             tile.Rating.style.backgroundColor = new StyleColor(fill);
             tile.Rating.style.color = new StyleColor(ink);
@@ -192,31 +219,24 @@ namespace SeasonReview
 
         // Change both labels in place, including during a count-up. Keep the
         // previous-player snapshot, strip position and animation clock intact.
-        private void P4CounterSkin(Pp4Counter c, bool assist)
+        private void P4CounterSkin(Pp4Counter c)
         {
             if (c == null) return;
-            c.Fill = P4Stock ? (assist ? P4Rgb(0x68b8ff) : P4Amber) : (assist ? _ppLook.Assist : _ppLook.Accent);
-            c.Old.style.color = new StyleColor(P4Stock ? P4Rgb(0x171102) : P4Contrast(c.Fill));
-            Round(c.Box, (P4Stock ? 3 : Mathf.Min(8, _ppLook.Radius)) * _pp4.Unit);
+            c.Fill = P4Stock ? Color.white : _ppLook.Text;
+            c.Old.style.color = new StyleColor(c.Fill);
             P4CounterInk(c, c.Value);
         }
 
         private void P4CounterInk(Pp4Counter c, int next)
         {
-            c.Box.style.backgroundColor = new StyleColor(next <= 0 ? Color.clear : c.Fill);
-            c.Current.style.color = new StyleColor(P4Stock ? P4Rgb(next <= 0 ? 0x465368 : 0x171102)
-                : next <= 0 ? _ppLook.Muted : P4Contrast(c.Fill));
+            c.Current.style.color = new StyleColor(next > 0 ? c.Fill : P4Stock ? P4Rgb(0x4b5560) : _ppLook.Muted);
         }
 
         private void P4RowSkin(Pp4Row r)
         {
-            if (r.No != null)
-            {
-                r.Portrait.style.flexDirection = _ppLook.Id == "folio" ? FlexDirection.RowReverse : FlexDirection.Row;
-                Round(r.No, (P4Stock ? 4 : Mathf.Min(10, _ppLook.Radius)) * _pp4.Unit);
-            }
-            P4CounterSkin(r.Goal, false);
-            P4CounterSkin(r.Assist, true);
+            if (r.No != null) Round(r.No, 5 * _pp4.Unit);
+            P4CounterSkin(r.Goal);
+            P4CounterSkin(r.Assist);
         }
 
         private void P4NumberSkin(Pp4Tile tile, bool compact)
@@ -229,18 +249,10 @@ namespace SeasonReview
                 tile.No.style.color = new StyleColor(keeper ? Color.white : _ppAppliedBandPal.Kicker);
                 P4Border(tile.No, 2 * _pp4.Unit, keeper ? P4Rgb(0x46dec3) : P4Stock ? P4Amber : _ppLook.Accent);
             }
-            else if (P4Stock)
-            {
-                var kit = Color.Lerp(P4Paper, _ppAppliedBandPal.Left, .36f);
-                tile.No.style.backgroundColor = new StyleColor(keeper ? P4Rgb(0x153e36) : kit);
-                tile.No.style.color = new StyleColor(keeper ? P4Rgb(0xbfffee) : P4Rgb(0xffe7ae));
-                tile.No.style.borderLeftColor = new StyleColor(keeper ? P4Rgb(0x44dfba) : P4Amber);
-            }
             else
             {
-                tile.No.style.backgroundColor = new StyleColor(_ppLook.Cell);
-                tile.No.style.color = new StyleColor(_ppLook.Text);
-                tile.No.style.borderLeftColor = new StyleColor(_ppLook.Assist);
+                tile.No.style.backgroundColor = new StyleColor(P4Rgb(0x252c35));
+                tile.No.style.color = new StyleColor(P4Rgb(0xb8c2cc));
             }
         }
 
@@ -249,19 +261,19 @@ namespace SeasonReview
         private readonly record struct Pp4DetailStamp(int Shots, int Target, float Xg, int Passes,
             int Accurate, int Aerial, int Won);
         private readonly record struct Pp4Stamp(string Name, int Shirt, string Display, string Position,
-            string Summary, string Body, int Cond, uint Ring, float Rating, int Goals, int Assists,
+            string Summary, string Body, int Cond, uint Ring, float Rating, uint RateBg, uint RateFg, int Goals, int Assists,
             int When, bool Left, bool Red, bool Yellow, string Minute, bool Injured, bool Dim,
-            bool Best, bool Expanded, Pp4DetailStamp Stats);
+            bool Expanded, Pp4DetailStamp Stats);
         private sealed class Pp4Tile
         {
             public VisualElement Root, Meter;
             public Label Name, No, Rating, Event;
             public string Key, Player, NameCache, NoCache, RatingCache, EventCache;
-            public int Shirt = -1, Fitness = -1, Tier = -1;
+            public int Shirt = -1, Fitness = -2, Tier = -1, Rank;
             public bool? Keeper;
-            public bool PosChip;   // pp-pos-face-v1: row chip shows the position, not the shirt number
+            public bool TableRow;   // Position text is bound separately, including layouts with no position chip.
             public (int Count, int Rank, int Row, int Rows, bool Stagger, bool Narrow)? Geometry;
-            public float LastRating = -1;
+            public float LastRating = -2;
         }
 
         // Two labels per enabled counter, built once with the row. The lower one
@@ -273,7 +285,7 @@ namespace SeasonReview
             public Label Old, Current;
             public string OldCache, CurrentCache;
             public Color Fill;
-            public int Value = -1;
+            public int Value = -2;
             public long Start;
         }
 
@@ -281,7 +293,8 @@ namespace SeasonReview
         {
             public Pp4Stamp? Stamp;
             public bool? Visible;
-            public VisualElement Root, GroupBand, Injury, Meter, Face, Ring, Portrait;   // pp-pos-face-v1 / pp-ring-v1
+            public VisualElement Root, GroupBand, Injury, Meter, Face, Ring, Booking;   // pp-pos-face-v1 / pp-ring-v1
+            public Image RingArc;
             public string FaceName, ChipCache;
             public byte RingKey = 255;
             public Label Group, Code, Name, No, Sub, Pos, Summary, Body, Card, Cond, Rating;
@@ -290,7 +303,7 @@ namespace SeasonReview
             public string Key => Tile.Key;
             public string GroupCache, CodeCache, SubCache, PosCache, SummaryCache, CardCache, BodyCache, CondCache;
             public bool? Expanded;
-            public bool Hot, Best, Even, Scored, Made;
+            public bool Hot, Even;
             public bool? Dim;
         }
 
@@ -317,6 +330,7 @@ namespace SeasonReview
             public readonly string[] Letters = new string[2], StatsCache = new string[4], TitleCache = new string[4];
             public readonly Pp4Row[] Rows = new Pp4Row[24];
             public VisualElement Headings;
+            public Color Rim;
             public Label RatingHeading;
             // Snapshot by player, not by rank. A goal can move its scorer to another row.
             public readonly (string Name, int Shirt, int Goals, int Assists)[] Previous = new (string, int, int, int)[24];
@@ -332,7 +346,7 @@ namespace SeasonReview
             public readonly string[] BenchNames = new string[3], BenchCounts = new string[3];
             public VisualElement Detail, Field, Starters, Pod, BenchBody, Ticker, Scorers, SwapStrip, Key;
             public ScrollView List;
-            public float Unit, Floor, RowH, GroupH, FixedH, HeaderH, Width, DetailH, DetailTop, ScrollH, FieldH, ListHeight = -1;
+            public float Unit, Floor, RowH, PodH, GroupH, FixedH, HeaderH, Width, DetailH, DetailTop, ScrollH, FieldH, ListHeight = -1;
 
             public void ResetMatch()
             {
@@ -424,10 +438,14 @@ namespace SeasonReview
             _ppLook = PieceLook("pp");
             float u = v.Unit = Pp4Unit();
             v.Floor = 11.5f * u;
-            v.RowH = 30f * u;
+            // At 720p the 396px cap fits seven complete rows, even with the
+            // thicker broadcast border, all three leaders and a live ticker.
+            bool shortScreen = Screen.height <= 800;
+            v.RowH = (shortScreen ? 32f : P4RowH) * u;
+            v.PodH = shortScreen ? 52f : P4PodH;
             v.GroupH = 16f * u;
             v.FieldH = 366f * u;
-            v.DetailH = 42f * u;
+            v.DetailH = P4DrawerH * u;
             v.ByRating = InFmCfg.HasJson && InFmCfg.GetStr("pp", "sort", "pos") == "rat";
 
             var board = _ppBoard = P4Box(root);
@@ -435,34 +453,35 @@ namespace SeasonReview
             board.style.position = Position.Absolute;
             board.style.left = 18f * u;
             board.style.top = Pp4Top();
-            v.Width = Mathf.Min(Screen.width / PpPanelScale() * .5f, Mathf.Max(310f * u, PpWidthNow * InFmCfg.ScaleFactor("pp")));
+            v.Width = Mathf.Min(Screen.width / PpPanelScale() * .5f, Mathf.Max((_ppColBody ? 364f : 334f) * u, PpWidthNow * InFmCfg.ScaleFactor("pp")));
             board.style.width = v.Width;
             P4Frame(v);
             board.style.overflow = _hidden;
             yield return ("pp", "BuildBoard");
 
-            float headerH = 38f * u;   // pp-ours-only-v1: one line (no score, no scorers row)
             var head = P4Box(board);
-            var band = _ppHeaderBand = P4Box(head, headerH, false, 10f * u);
-            band.style.paddingTop = 6 * u;
-            P4Divider(band, u, P4Stock ? new Color(0, 0, 0, .20f) : _ppLook.Divider);
-            var line = P4Box(band, 25f * u, true);
+            var band = _ppHeaderBand = P4Box(head, P4BandH * u, false, 12 * u);
+            band.style.justifyContent = Justify.Center;
+            var line = P4Box(band, 24f * u, true);
             void Crest(int i)
             {
                 var cell = P4Box(line, 22 * u);
-                cell.style.width = 21 * u;
+                cell.style.width = 22 * u;
+                cell.style.alignItems = Align.Center;
                 cell.style.justifyContent = Justify.Center;
-                P4Paint(cell, i == 0 ? P4Rgb(0x8a1f30) : P4Rgb(0x2453b8), P4Tone.Cell);
-                P4Paint(cell, i == 0 ? P4Amber : P4Rgb(0xc8d9ff), P4Tone.Crest);
-                Round(cell, 6 * u);
-                v.Crests[i] = P4Text(cell, "", 11.5f, Color.white, P4Tone.Text, true, true);
+                cell.style.overflow = _hidden;
+                cell.style.backgroundColor = new StyleColor(P4Rgb(0xf4c542));
+                Round(cell, 11 * u);
+                v.Crests[i] = P4Text(cell, "", 12, P4Rgb(0x7a1f2b), true, true);
                 v.Logos[i] = P4Box(cell, 18 * u);
+                v.Logos[i].style.width = 18 * u;
                 P4Show(v.Logos[i], false);
             }
             Crest(0);
-            v.Home = P4Text(line, "", 13, Color.white, true);
+            v.Home = P4Text(line, "", 15, Color.white, true);
             v.Home.style.flexShrink = 1;
-            v.Home.style.marginLeft = 7 * u;
+            v.Home.style.minWidth = 0;
+            v.Home.style.marginLeft = 8 * u;
             v.Score = P4Text(line, "", 18, Color.white, true, true);
             v.Score.enableRichText = true;
             v.Score.style.marginLeft = v.Score.style.marginRight = 8 * u;
@@ -472,19 +491,18 @@ namespace SeasonReview
             Crest(1);
             P4Grow(P4Box(line));
             // Keep the hover controls off the clock, tabs and player names.
-            var live = P4Box(line, 21 * u, true, 6 * u);
+            var live = P4Box(line, 20 * u, true, 8 * u);
             live.style.minWidth = 44 * u;
             live.style.marginLeft = 48 * u;
             live.style.justifyContent = Justify.Center;
-            Round(live, 5 * u);
-            P4Paint(live, P4Rgb(0x275640), P4Tone.Rule);
-            P4Paint(live, P4Rgb(0x113328), P4Tone.Cell);
-            var dot = P4Box(live, 6 * u);
-            dot.style.width = 6 * u;
-            dot.style.marginRight = 5 * u;
-            dot.style.backgroundColor = new StyleColor(P4Rgb(0x43e38e));
-            Round(dot, 3 * u);
-            v.Min = P4Text(live, "", 12, P4Rgb(0x62f8a5), P4Tone.Accent, true);
+            Round(live, 10 * u);
+            live.style.backgroundColor = new StyleColor(new Color(0, 0, 0, .55f));
+            var dot = P4Box(live, 7 * u);
+            dot.style.width = 7 * u;
+            dot.style.marginRight = 4 * u;
+            dot.style.backgroundColor = new StyleColor(P4Ink);
+            Round(dot, 3.5f * u);
+            v.Min = P4Text(live, "", 12, P4Ink, true);
             v.Min.enableRichText = true;
             v.Scorers = P4Box(band, 18f * u, true);
             v.HGoals = P4Text(v.Scorers, "", 11.5f, Color.white, true);
@@ -496,29 +514,30 @@ namespace SeasonReview
             if (v.Crests[1]?.parent != null) P4Show(v.Crests[1].parent, false);
             yield return ("pp", "BuildHeader");
 
-            v.Pod = P4Box(head, 34 * u, true, 6 * u);
-            P4Paint(v.Pod, P4Rgb(0x1c1f27), P4Tone.Cell);
-            v.Pod.style.borderBottomWidth = u; P4Paint(v.Pod, P4Rgb(0x303541), P4Tone.Divider);
+            v.Pod = P4Box(head, v.PodH * u, true, 10 * u);
+            P4Paint(v.Pod, P4Rgb(0x0f1216), P4Tone.Head);
             for (int i = 0; i < 3; i++)
             {
-                var tile = v.Top[i] = new Pp4Tile();
-                tile.Root = P4Box(v.Pod, 20 * u, true, 6 * u);
+                var tile = v.Top[i] = new Pp4Tile { Rank = i + 1 };
+                tile.Root = P4Box(v.Pod, 39 * u, false, 7 * u);
                 P4Grow(tile.Root);
-                if (i > 0)
-                {
-                    tile.Root.style.borderLeftWidth = u;
-                    P4Paint(tile.Root, P4Rgb(0x3c424e), P4Tone.Left);
-                }
-                var rank = P4Text(tile.Root, ScoreText(i + 1), 11.5f, i == 0 ? P4Rgb(0xffd268) : P4Grey, i == 0 ? P4Tone.Accent : P4Tone.Dim, true);
-                rank.style.width = 10 * u;
-                tile.Name = P4Text(tile.Root, "", 11.5f, P4Ink, P4Tone.Text, true, true);
-                P4Grow(tile.Name);
-                P4Chip(tile, tile.Root, true);
+                if (i > 0) tile.Root.style.marginLeft = 6 * u;
+                tile.Root.style.justifyContent = Justify.Center;
+                P4Paint(tile.Root, P4Rgb(0x1c222a), P4Tone.Cell);
+                Round(tile.Root, 8 * u);
+                P4Text(tile.Root, i == 0 ? "오늘 1위" : i == 1 ? "2위" : "3위", 11.5f, P4Rgb(0x9aa6b2), P4Tone.Dim);
+                var data = P4Box(tile.Root, 17 * u, true);
+                tile.Name = BuildPp4Name(data, u);
+                P4Grow(P4Box(data));
+                tile.Rating = P4Text(data, "", 14, Color.white, true);
+                tile.Rating.enableRichText = true;
+                tile.Rating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
+                P4Rate(tile);
                 P4Click(tile.Root, () => P4Select(v, tile));
                 yield return ("pp", "BuildMvp");
             }
 
-            var tabs = P4Box(head, 34 * u, true, 10 * u);
+            var tabs = P4Box(head, P4TabsH * u, true, 10 * u);
             string[] names = { "선발", "포메이션", "후보" };
             for (int i = 0; i < 3; i++)
             {
@@ -541,27 +560,31 @@ namespace SeasonReview
             P4Click(v.Side, () => { _ppOppToggleAsk = true; v.Expanded = null; v.ShowOff = v.Reveal = false; });
             v.Columns = P4Text(tabs, "", 11.5f, P4Muted, P4Tone.Dim, true, true);
             v.Columns.style.flexShrink = 1;
-            var headings = v.Headings = P4Box(tabs, 24 * u, true);
-            void Heading(string title, float width, float gap, bool rating = false)
+            yield return ("pp", "BuildTabs");
+
+            var body = _ppBodyWrap = P4Box(board);
+            var headings = v.Headings = P4Box(body, P4HeadingsH * u, true, 10 * u);
+            void Heading(string title, float width, bool centre = true)
             {
-                var label = P4Text(headings, title, 11.5f, P4Muted, P4Tone.Dim, true, true);
-                label.style.width = width * u;
-                label.style.marginLeft = gap * u;
-                if (rating) v.RatingHeading = label;
+                var label = P4Text(headings, title, 11.5f, P4Rgb(0x8995a1), P4Tone.Dim, true, centre);
+                if (width > 0) label.style.width = width * u;
+                else P4Grow(label);
+                if (title == "평점") v.RatingHeading = label;
             }
+            // Identical order and fixed widths in BuildPp4Row. Only the name flexes.
             for (int i = 0; i < _ppColCount; i++)
             {
                 switch (_ppColLayout[i])
                 {
+                    case PpColKind.Pos: Heading("자리", P4PosW, false); break;
+                    case PpColKind.Name: Heading("선수", 0, false); break;
+                    case PpColKind.Body: Heading("상태", P4BodyW); break;
                     case PpColKind.Ga:
-                        if (_ppColGoal) Heading("골", 25, 4);
-                        if (_ppColAst) Heading("도움", 25, 4);
+                        if (_ppColGoal) Heading("골", P4CountW);
+                        if (_ppColAst) Heading("도움", P4CountW);
                         break;
-                    case PpColKind.Cond: Heading("체력", 26, 6); break;
-                    case PpColKind.Rt:
-                        Heading("평점", 38, 8, true);
-                        if (i < _ppColCount - 1) v.RatingHeading.style.marginRight = 6 * u;
-                        break;
+                    case PpColKind.Cond: Heading("체력", P4StatW); break;
+                    case PpColKind.Rt: Heading("평점", P4StatW); break;
                 }
             }
             P4Click(headings, () =>
@@ -573,7 +596,6 @@ namespace SeasonReview
             });
             yield return ("pp", "BuildColumns");
 
-            var body = _ppBodyWrap = P4Box(board);
             int before = band.childCount;
             void Fold(bool folded)
             {
@@ -595,7 +617,7 @@ namespace SeasonReview
                 close.style.left = -23 * u;
             }
             var d = LiveMatch.MatchNow;
-            _ppAppliedBandPal = ResolvePpClubBandPalette(d, d?.mineHome ?? true, true);
+            _ppAppliedBandPal = ResolvePpClubBandPalette(d, d?.mineHome ?? true, true, preferCrest: true);
             ApplyPpHeaderBandPalette(_ppAppliedBandPal, true);
             yield return ("pp", "BuildBand");
 
@@ -610,7 +632,7 @@ namespace SeasonReview
             var resize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(e =>
             {
                 float w = e.newRect.width;
-                if (w > 0) headings.style.marginRight = Mathf.Max(0, v.Width - (P4Stock ? 2 : 5) * u - w);
+                if (w > 0) headings.style.width = w;
             }));
             v.Starters.RegisterCallback(resize, TrickleDown.NoTrickleDown);
             _ppBenchCbs.Add(resize);
@@ -646,7 +668,7 @@ namespace SeasonReview
             BuildPp4Bench(v, list.contentContainer);
             yield return ("bench", "BuildChip");
 
-            v.Ticker = P4Box(body, 26 * u, true, 10 * u);
+            v.Ticker = P4Box(body, P4TickerH * u, true, 10 * u);
             P4Paint(v.Ticker, P4Rgb(0x1b1e26), P4Tone.Head);
             v.Ticker.style.borderTopWidth = u;
             P4Paint(v.Ticker, P4Rgb(0x303441), P4Tone.Top);
@@ -655,7 +677,7 @@ namespace SeasonReview
             v.Tick = P4Text(v.Ticker, "", 11.5f, P4Ink, P4Tone.Text, true);
             P4Grow(v.Tick);
             // Header + borders, podium, tabs, ticker. Only the middle viewport scrolls.
-            v.FixedH = v.HeaderH + (34 + 34 + 26) * u;
+            v.FixedH = P4Fixed(v);
             if (_mvPp.Folded) P4Show(body, false);
             _ppVisible = false;
             _ppNextData = default;
@@ -670,7 +692,24 @@ namespace SeasonReview
             if (v == null) return;
             var edge = P4Stock ? P4Selected : _ppLook.ResolveClubEdge(pal.Left);
             _ppBoard.style.borderLeftColor = new StyleColor(P4Stock ? P4Edge : edge);
-            _ppHeaderBand.style.backgroundColor = new StyleColor(pal.Left);
+            // Use the current primary (our side for PP4), with a brighter end
+            // derived from the same hue. Keep black/white title contrast on both
+            // stops, including white kits and clubs with very dark badges.
+            Color left = pal.Left;
+            Color right = new Color(Mathf.Clamp01(left.r * 1.333f), Mathf.Clamp01(left.g * 1.333f),
+                Mathf.Clamp01(left.b * 1.333f), 1f);
+            if (RelLum(left) >= .179f)
+                right = RelLum(left) > .8f ? Color.Lerp(left, Color.black, .12f) : Color.Lerp(left, Color.white, .2f);
+            else if (RelLum(left) < .01f) right = Color.Lerp(left, Color.white, .1f);
+            else if (RelLum(right) > .179f) right = Color.Lerp(left, Color.black, .18f);
+            var gradient = new PpClubBandPalette(left, Color.Lerp(left, right, .75f), right,
+                pal.Kicker, pal.CrestBg, pal.CrestFg);
+            CachePpBand(gradient, true);
+            _ppHeaderBand.style.backgroundColor = new StyleColor(left);
+            var texture = _ppBands[0].Gradient;
+            if (texture != null) SetPicture(_ppHeaderBand, texture);
+            else _ppHeaderBand.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+            v.Rim = right;
             P4Divider(_ppHeaderBand, (_ppLook.Id == "orbit" ? 3f : 1f) * v.Unit,
                 P4Stock ? new Color(0, 0, 0, .20f) : _ppLook.Id == "orbit" ? _ppLook.Assist : _ppLook.Divider);
             if (v.Detail != null) v.Detail.style.borderLeftColor = new StyleColor(edge);
@@ -680,6 +719,7 @@ namespace SeasonReview
             {
                 if (row == null) continue;
                 P4NumberSkin(row.Tile, false);
+                if (row.Face != null) P4Border(row.Face, 2 * v.Unit, v.Rim);
                 if (row.Expanded == true) row.Root.style.borderLeftColor = new StyleColor(edge);
             }
             var headerInk = new StyleColor(pal.Kicker);
@@ -705,9 +745,9 @@ namespace SeasonReview
             float u = _pp4.Unit;
             var rt = tile.Rating = P4Text(parent, "", compact ? 11.5f : 13, Color.white, true, true);
             rt.enableRichText = true;
-            rt.style.width = (compact ? 29 : 38) * u;
-            rt.style.height = (compact ? 17 : 21) * u;
-            Round(rt, (P4Stock ? 4 : Mathf.Min(10, _ppLook.Radius)) * u);
+            rt.style.width = (compact ? 29 : P4ChipW) * u;
+            rt.style.height = (compact ? 17 : 22) * u;
+            Round(rt, (compact ? (P4Stock ? 4 : Mathf.Min(10, _ppLook.Radius)) : 6) * u);
         }
 
         private Label P4Badge(VisualElement row, Color bg, Color fg)
@@ -739,7 +779,7 @@ namespace SeasonReview
             string key = (rawName ?? "").Trim();
             if (r.FaceName == key) return;
             r.FaceName = key;
-            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(key, out var t) && t != null) { SetPicture(r.Face, t); return; }
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetPicture(r.Face, t); return; }
             try { r.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
             if (key.Length > 0 && _ppRowFaceTried.Add(key)) _ppRowFaceWant.Enqueue(key);
         }
@@ -747,37 +787,36 @@ namespace SeasonReview
         private void P4RowColour(Pp4Row r)
         {
             r.Root.style.opacity = P4Stock && r.Dim == true ? .65f : 1f;
+            bool high = r.Tile.LastRating >= 7f;
             if (P4Stock)
             {
-                r.Root.style.backgroundColor = new StyleColor(r.Hot ? P4Hover : r.Expanded == true ? P4Rgb(0x1a2438)
-                    : r.Best ? P4Rgb(0x201b1c) : Color.clear);
-                r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? P4Selected : r.Best ? P4Amber : Color.clear);
+                var fill = high ? P4Rgb(0x1b2a20) : r.Even ? Color.clear : new Color(1, 1, 1, .02f);
+                if (r.Hot || r.Expanded == true) fill = high ? P4Rgb(0x21372c) : r.Hot ? P4Hover : P4Rgb(0x1a2438);
+                r.Root.style.backgroundColor = new StyleColor(fill);
+                r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? P4Selected : Color.clear);
                 if (r.Name != null) r.Name.style.color = new StyleColor(P4Ink);
                 return;
             }
-            var bg = r.Even && _ppLook.Id == "folio" ? _ppLook.Head : _ppLook.Bg;
-            if (r.Hot || r.Expanded == true) bg = _ppLook.Cell;
-            else if (r.Scored || r.Made || r.Best)
-                bg = Color.Lerp(_ppLook.Bg, r.Made && !r.Scored ? _ppLook.Assist : _ppLook.Accent, _ppLook.Light ? .06f : .08f);
+            var bg = r.Hot || r.Expanded == true ? _ppLook.Cell : r.Even ? _ppLook.Bg
+                : Color.Lerp(_ppLook.Bg, _ppLook.Text, .025f);
+            if (high) bg = Color.Lerp(bg, P4Lead, _ppLook.Light ? .10f : .12f);
             r.Root.style.backgroundColor = new StyleColor(bg);
-            r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? _ppLook.ResolveClubEdge(_ppAppliedBandPal.Left) :
-                r.Scored || r.Best ? _ppLook.Accent : r.Made ? _ppLook.Assist : bg);
+            r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? _ppLook.ResolveClubEdge(_ppAppliedBandPal.Left) : bg);
             if (r.Name != null) r.Name.style.color = new StyleColor(r.Dim == true ? _ppLook.Dim : _ppLook.Text);
         }
 
-        private Pp4Counter BuildPp4Counter(VisualElement row, Color fill)
+        private Pp4Counter BuildPp4Counter(VisualElement row)
         {
             float u = _pp4.Unit;
-            var c = new Pp4Counter { Fill = fill };
+            var c = new Pp4Counter();
             c.Box = P4Box(row, 22 * u);
-            c.Box.style.width = 25 * u;
-            c.Box.style.marginLeft = 4 * u;
+            c.Box.style.width = P4CountW * u;
             c.Box.style.overflow = _hidden;
             Round(c.Box, 3 * u);
             var strip = P4Box(c.Box, 44 * u);
             c.Motion = strip.style;
-            c.Old = P4Text(strip, "", 12.5f, P4Rgb(0x171102), true, true);
-            c.Current = P4Text(strip, "", 12.5f, P4Rgb(0x465368), true, true);
+            c.Old = P4Text(strip, "", 13, Color.white, true, true);
+            c.Current = P4Text(strip, "", 13, P4Rgb(0x4b5560), true, true);
             c.Old.style.height = c.Current.style.height = 22 * u;
             c.Old.style.marginTop = c.Old.style.marginBottom = 0;
             c.Current.style.marginTop = c.Current.style.marginBottom = 0;
@@ -800,8 +839,8 @@ namespace SeasonReview
                 for (int i = 0; i < v.PreviousCount; i++)
                     if (v.Previous[i].Shirt == p.No && v.Previous[i].Name == p.Name) { prior = i; break; }
             }
-            BindPp4Counter(v, row.Goal, prior == slot, prior < 0 ? -1 : v.Previous[prior].Goals, Math.Max(0, p.Goals));
-            BindPp4Counter(v, row.Assist, prior == slot, prior < 0 ? -1 : v.Previous[prior].Assists, Math.Max(0, p.Assists));
+            BindPp4Counter(v, row.Goal, prior == slot, prior < 0 ? -1 : v.Previous[prior].Goals, p.HasGoals ? p.Goals : -1);
+            BindPp4Counter(v, row.Assist, prior == slot, prior < 0 ? -1 : v.Previous[prior].Assists, p.HasAssists ? p.Assists : -1);
         }
 
         private void BindPp4Counter(Pp4View v, Pp4Counter c, bool sameSlot, int previous, int next)
@@ -809,14 +848,14 @@ namespace SeasonReview
             if (c == null || (sameSlot && c.Value == next)) return;
             if (c.Value != next)
             {
-                if (c.Value < 0 || (c.Value == 0) != (next == 0))
+                if (c.Value < 0 || (c.Value > 0) != (next > 0))
                     P4CounterInk(c, next);
                 c.Value = next;
-                SetPpText(c.Current, ref c.CurrentCache, next == 0 ? "·" : ScoreText(next));
+                SetPpText(c.Current, ref c.CurrentCache, next < 0 ? "—" : ScoreText(next));
             }
             if (previous >= 0 && next > previous)
             {
-                SetPpText(c.Old, ref c.OldCache, previous == 0 ? "·" : ScoreText(previous));
+                SetPpText(c.Old, ref c.OldCache, ScoreText(previous));
                 MovePp4Counter(c, 0f);
                 c.Start = System.Diagnostics.Stopwatch.GetTimestamp();
                 v.Rolling = true;
@@ -854,12 +893,12 @@ namespace SeasonReview
         // Scaling X leaves the text height intact and never shortens the string.
         private Label BuildPp4Name(VisualElement first, float u)
         {
-            var slot = P4Box(first, 15 * u, true);
+            var slot = P4Box(first, 17 * u, true);
             slot.style.flexShrink = 1;
             slot.style.minWidth = 0;
             slot.style.marginRight = 3 * u;
             slot.style.overflow = _hidden;
-            var label = P4Text(slot, "", 12.5f, P4Ink, true);
+            var label = P4Text(slot, "", 13, P4Ink, P4Tone.Text, true);
             label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             label.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip);
             label.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(0f, 0f, 0f));
@@ -891,8 +930,8 @@ namespace SeasonReview
             var row = r.Root = P4Box(v.Starters, v.RowH, true, 10 * u);
             row.style.paddingLeft = 7 * u;
             row.style.borderLeftWidth = 3 * u;
-            row.style.borderBottomWidth = u; P4Paint(row, P4Rgb(0x252933), P4Tone.Divider);
-            var tile = r.Tile = new Pp4Tile { Root = row };
+            row.style.borderBottomWidth = u; P4Paint(row, new Color(1, 1, 1, .05f), P4Tone.Divider);
+            var tile = r.Tile = new Pp4Tile { Root = row, TableRow = true };
             P4Click(row, () => P4Select(v, tile));
             var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ =>
                 { r.Hot = true; P4RowColour(r); }));
@@ -906,34 +945,33 @@ namespace SeasonReview
             {
                 switch (_ppColLayout[c])
                 {
-                    // The position, card, injury and substitution stay with the name.
+                    case PpColKind.Pos:
+                        r.No = tile.No = P4Text(row, "", 11.5f, P4Rgb(0xb8c2cc), true, true);
+                        r.No.style.width = 32 * u;
+                        r.No.style.height = 18 * u;
+                        r.No.style.marginRight = (P4PosW - 32) * u;
+                        break;
                     case PpColKind.Name:
-                        var portrait = r.Portrait = P4Box(row, 24 * u, true);
-                        r.No = tile.No = P4Text(portrait, "", 12, P4Ink, true, true);
-                        r.No.enableRichText = true;
-                        r.No.style.width = 31 * u;   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션'): fits AMC/DMC
-                        r.No.style.height = 20 * u;
-                        r.No.style.fontSize = 11.5f * u;
-                        r.No.style.borderLeftWidth = 3 * u;
-                        r.No.style.marginRight = 6 * u;
-                        tile.PosChip = true;
-                        var face = r.Face = new VisualElement { pickingMode = PickingMode.Ignore };   // pp-pos-face-v1: face next to the name
-                        face.style.width = face.style.height = 24 * u;
-                        face.style.flexShrink = 0;
+                        // The 24px cell includes the rim, even when no portrait is available.
+                        var face = r.Face = P4Box(row, 24 * u);
+                        face.style.width = 24 * u;
                         face.style.marginRight = 7 * u;
-                        P4Paint(face, P4Rgb(0x2a303c), P4Tone.Cell);
+                        face.style.overflow = _hidden;
+                        face.style.backgroundColor = new StyleColor(P4Rgb(0x3a434e));
+                        P4Border(face, 2 * u, v.Rim);
                         Round(face, 12 * u);
-                        portrait.Add(face);
-                        var info = P4Box(row, 28 * u);
+                        var info = P4Box(row, 31 * u);
                         P4Grow(info);
                         info.style.overflow = _hidden;
-                        var first = P4Box(info, 15 * u, true);
+                        var first = P4Box(info, 17 * u, true);
                         r.Name = tile.Name = BuildPp4Name(first, u);
                         if (_ppColCard)
                         {
-                            r.Card = P4Badge(first, P4YellowBg, P4Yellow);
-                            Pad(r.Card, 2 * u, 0);
-                            r.Card.style.marginRight = 2 * u;
+                            r.Booking = P4Box(first, 12 * u);
+                            r.Booking.style.width = 9 * u;
+                            r.Booking.style.marginRight = 2 * u;
+                            Round(r.Booking, 1.5f * u);
+                            r.Card = P4Text(first, "", 11.5f, P4Grey, P4Tone.Dim);
                         }
                         if (_ppColInj)
                         {
@@ -944,29 +982,31 @@ namespace SeasonReview
                         r.Sub = P4Badge(first, P4GreenBg, P4Green);
                         Pad(r.Sub, 2 * u, 0);
                         r.Sub.style.marginRight = 0;
-                        var second = P4Box(info, 13 * u, true);
+                        var second = P4Box(info, 14 * u, true);
                         // pp-pos-face-v1: position lives in the left chip now, not on line 2
-                        r.Summary = P4Text(second, "", 11.5f, P4Rgb(0xa6b2c8), P4Tone.Dim);
+                        r.Summary = P4Text(second, "", 11.5f, P4Rgb(0x8995a1), P4Tone.Dim);
                         P4Grow(r.Summary);
                         r.Summary.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
                         r.Summary.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
                         r.Summary.style.overflow = _hidden;
                         break;
                     case PpColKind.Ga:
-                        if (_ppColGoal) r.Goal = BuildPp4Counter(row, P4Amber);
-                        if (_ppColAst) r.Assist = BuildPp4Counter(row, P4Rgb(0x68b8ff));
+                        if (_ppColGoal) r.Goal = BuildPp4Counter(row);
+                        if (_ppColAst) r.Assist = BuildPp4Counter(row);
                         break;
                     case PpColKind.Body:
-                        r.Body = P4Text(row, "", 11.5f, PpRedRing, P4Tone.Alert, true);
-                        r.Body.style.maxWidth = 31 * u;
+                        r.Body = P4Text(row, "", 11.5f, PpRedRing, P4Tone.Alert, true, true);
+                        r.Body.style.width = P4BodyW * u;
                         break;
                     case PpColKind.Cond:
                         // pp-ring-v1 (jacob 12-15 '체력은 막대말고 원 안에 숫자'): FM-coloured ring, number inside
-                        var ring = r.Ring = MakePpRingElement(26 * u);
-                        ring.style.marginLeft = 6 * u;
+                        var ring = r.Ring = MakePpRingElement(P4RingW * u, out r.RingArc);
+                        ring.style.marginLeft = ring.style.marginRight = (P4StatW - P4RingW) * .5f * u;
                         ring.style.position = new StyleEnum<Position>(Position.Relative);
                         row.Add(ring);
-                        r.Cond = P4Text(ring, "", 11.5f, P4Rgb(0xe1e6f1), P4Tone.Text, true, true);
+                        r.Cond = P4Text(ring, "", 11.5f, P4Ink, true, true);
+                        r.Cond.style.backgroundColor = new StyleColor(Color.clear);
+                        r.Cond.style.backgroundImage = new StyleBackground(StyleKeyword.None);
                         r.Cond.style.position = new StyleEnum<Position>(Position.Absolute);
                         r.Cond.style.left = r.Cond.style.right = r.Cond.style.top = r.Cond.style.bottom = 0;
                         r.Cond.style.marginLeft = r.Cond.style.marginRight = r.Cond.style.paddingLeft = r.Cond.style.paddingRight = 0;
@@ -974,8 +1014,8 @@ namespace SeasonReview
                         break;
                     case PpColKind.Rt:
                         var slot = P4Box(row);
-                        slot.style.marginLeft = 8 * u;
-                        if (c < _ppColCount - 1) slot.style.marginRight = 6 * u;
+                        slot.style.width = P4StatW * u;
+                        slot.style.alignItems = Align.Center;
                         P4Chip(tile, slot, false);
                         r.Rating = tile.Rating;
                         break;
@@ -1132,9 +1172,7 @@ namespace SeasonReview
             string left = viewHome ? home : away, right = viewHome ? away : home;
             SetPpText(v.Home, ref v.HomeCache, left);
             SetPpText(v.Away, ref v.AwayCache, right);
-            int colon = min?.IndexOf(':') ?? -1;
-            string minuteText = colon > 0 ? min.Substring(0, colon) : min;
-            SetPpText(v.Min, ref v.MinCache, PpTabDigits(FormatMinute(minuteText)?.Replace("<", "").Replace(">", "")));
+            UpdatePpMinute(min);
             string score = int.TryParse(hs, out _) && int.TryParse(awayScore, out _)
                 ? (viewHome ? hs + " – " + awayScore : awayScore + " – " + hs) : "";
             SetPpText(v.Score, ref v.ScoreCache, PpTabDigits(score, "0.58em"));
@@ -1194,7 +1232,7 @@ namespace SeasonReview
                 int index = d.TopOrder[i];
                 var tile = v.Top[i];
                 P4Show(tile.Root, index >= 0);
-                if (index >= 0) BindPp4Tile(tile, _ppBuf[index], true);
+                if (index >= 0) BindPp4Tile(tile, _ppBuf[index], true, preparedName: d.ShortNames[index], preparedRating: d.Rating[index]);
             }
             SetPpText(v.Tabs[0], ref v.StartersCache, v.Width < 337 * v.Unit ? "선발" : "선발 " + active);
             yield return ("pp", "Top");
@@ -1202,11 +1240,11 @@ namespace SeasonReview
             if (v.Tab == 0 && v.RatingHeading != null)
                 SetPpText(v.RatingHeading, ref v.ColumnsCache, v.ByRating ? "평점↓" : "평점");
             if (v.Tab != 0) SetPpText(v.Columns, ref v.SideCaptionCache, v.Tab == 1 ? shape : swaps);
-            v.FixedH = v.HeaderH + (34 + (v.HasPod ? 34 : 0) + (v.HasTicker ? 26 : 0)) * v.Unit;
+            v.FixedH = P4Fixed(v);
             yield return ("pp", "Bench");
             if (v.Tab == 0)
             {
-                foreach (var step in BindPp4Rows(v, v.ShowOff ? total : active, best, d)) yield return step;
+                foreach (var step in BindPp4Rows(v, v.ShowOff ? total : active, d)) yield return step;
             }
             else v.ScrollH = (v.Tab == 1 ? v.FieldH + 20 * v.Unit : 119 * v.Unit) + (v.HasOff ? 30 * v.Unit : 0);
             FitPp4List(_mvPp.Pp4Scale);
@@ -1233,7 +1271,12 @@ namespace SeasonReview
             var v = _pp4;
             if (v?.List == null || v.FixedH <= 0) return;
             float h = Mathf.Min(v.ScrollH, Mathf.Max(0, Pp4Room() / zoom - v.FixedH));
-            if (h != v.ListHeight) { v.ListHeight = h; v.List.style.height = h; _mvPp.ApplyPlace(); }
+            if (h != v.ListHeight)
+            {
+                v.ListHeight = h; v.List.style.height = h;
+                if (_ppVisible) InvalidateSubPlacement();
+                _mvPp.ApplyPlace();
+            }
         }
 
         private void BindPp4Ticker(Pp4View v, PpFour.Mark last, string line)
@@ -1263,7 +1306,7 @@ namespace SeasonReview
                 string name = preparedName ?? (compact ? PpShortOutInName(p.Name) : PpName(p.Name));
                 if (numbered && p.No > 0) name = "#" + p.No + " " + name;
                 SetPpText(tile.Name, ref tile.NameCache, name);
-                if (!tile.PosChip) SetPpText(tile.No, ref tile.NoCache, PpTabDigits(p.No > 0 ? ScoreText(p.No) : "–", "0.54em"));
+                if (tile.No != null && !tile.TableRow) SetPpText(tile.No, ref tile.NoCache, PpTabDigits(p.No > 0 ? ScoreText(p.No) : "–", "0.54em"));
             }
             if (tile.No != null && tile.Keeper != keeper)
             {
@@ -1276,15 +1319,16 @@ namespace SeasonReview
                 tile.Meter.style.width = new StyleLength(Length.Percent(Mathf.Clamp(p.Cond, 0, 100)));
                 tile.Meter.style.backgroundColor = new StyleColor(P4Rgb(p.Cond >= 80 ? 0x40d396 : p.Cond >= 60 ? 0xb3d962 : 0xffac49));
             }
-            if (tile.Rating == null || tile.LastRating == p.Rating) return;
+            if (tile.LastRating == p.Rating) return;
             tile.LastRating = p.Rating;
+            if (tile.Rating == null) return;
             int tier = p.Rating >= 8 ? 0 : p.Rating >= 7 ? 1 : p.Rating >= 6 ? 2 : p.Rating > 0 ? 3 : 4;
             if (tile.Tier != tier)
             {
                 tile.Tier = tier;
-                P4Rate(tile, false);
+                if (!tile.TableRow) P4Rate(tile, false);
             }
-            SetPpText(tile.Rating, ref tile.RatingCache, preparedRating ?? PpTabDigits(p.Rating > 0 ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–", "0.57em"));
+            SetPpText(tile.Rating, ref tile.RatingCache, preparedRating ?? PpTabDigits(p.HasRating ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "—", "0.57em"));
         }
 
         private static int P4On(int index, LiveMatch.PlayerSnap p) =>
@@ -1372,14 +1416,14 @@ namespace SeasonReview
             {
                 Add("포지션", pos, false);
                 if (p.No > 0) Add("등번호", ScoreText(p.No));
-                if (p.Cond is > 0 and <= 100) Add("체력", p.Cond + "%");
+                if (p.HasCond) Add("체력", p.Cond + "%");
                 if (p.Rating > 0) Add("평점", p.Rating.ToString("0.0", CultureInfo.InvariantCulture));
                 if (used == 0) Add("선수 기록", "집계 중", false);
             }
             for (int i = 0; i < v.Cells.Length; i++) P4Show(v.Cells[i], i < used);
         }
 
-        private IEnumerable<(string Piece, string Op)> BindPp4Rows(Pp4View v, int total, int best, PpData d)
+        private IEnumerable<(string Piece, string Op)> BindPp4Rows(Pp4View v, int total, PpData d)
         {
             bool opened = false;
             float y = 0;
@@ -1416,9 +1460,12 @@ namespace SeasonReview
                 int when = left ? P4Off(p) : P4On(index, p);
                 var marks = d.Marks[index];
                 var stats = expand ? new Pp4DetailStamp(p.Shots, p.OnTarget, p.Xg, p.Passes, p.PassesOk, p.Aerial, p.AerialOk) : default;
+                Color rateBg = default, rateFg = default;
+                if (r.Rating != null) ResolvePpRatingChipColours(p.Rating, out rateBg, out rateFg);
                 var key = new Pp4Stamp(p.Name, p.No, d.Display[index], pos, d.Summary[index], d.Word[index],
-                    p.Cond, _ppColCond && p.Cond > 0 ? PackPpColor32(PpCondColour(p.Cond)) : 0, p.Rating, p.Goals, p.Assists,
-                    when, left, p.Red, p.Yellow, p.Red ? marks.Red : marks.Yellow, p.Injured, dim, index == best, expand, stats);
+                    p.Cond, _ppColCond && p.Cond > 0 ? PackPpColor32(PpCondColour(p.Cond)) : 0, p.Rating,
+                    PackPpColor32(rateBg), PackPpColor32(rateFg), p.Goals, p.Assists,
+                    when, left, p.Red, p.Yellow, p.Red ? marks.Red : marks.Yellow, p.Injured, dim, expand, stats);
                 if (r.Stamp == key) { _ppSkips++; continue; }
                 _ppWrites++;
                 // The first call also JITs the row binder and the counter binder.
@@ -1451,24 +1498,25 @@ namespace SeasonReview
             string pos = key.Position;
             var stats = key.Stats;
             var old = r.Stamp;
-            if (r.Cond != null && r.Tile.Fitness != p.Cond)
+            if (r.Cond != null && (old == null || r.Tile.Fitness != p.Cond))
                 SetPpText(r.Cond, ref r.CondCache, d.Fitness[index]);
             if (r.Ring != null && (old?.Cond != key.Cond || old?.Ring != key.Ring))
             {
                 r.Tile.Fitness = p.Cond;
-                ApplyPpFitnessRing(r.Ring, ref r.RingKey, p.Cond);
+                ApplyPpFitnessRing(r.Ring, ref r.RingKey, p.Cond, r.RingArc);
             }
             SetPpText(r.No, ref r.ChipCache, string.IsNullOrEmpty(pos) ? "–" : pos);
             if (old?.Name != p.Name) P4RowFace(r, p.Name);
             BindPp4Tile(r.Tile, p, false, pos == "GK", preparedName: d.Display[index], preparedRating: d.Rating[index]);
+            bool highChanged = old == null || (old.Value.Rating >= 7f) != (p.Rating >= 7f);
+            if (r.Rating != null && (highChanged || old?.RateBg != key.RateBg || old?.RateFg != key.RateFg))
+                P4Rate(r.Tile, false);
             if (expand && (old?.Expanded != true || old?.Stats != stats || old?.Name != p.Name || old?.Shirt != p.No ||
                 old?.Position != pos || old?.Cond != p.Cond || old?.Rating != p.Rating))
                 BindPp4Detail(v, p, pos);
-            bool scored = r.Goal != null && p.Goals > 0, made = r.Assist != null && p.Assists > 0;
-            if (expand != r.Expanded || r.Best != key.Best || r.Dim != dim || r.Scored != scored || r.Made != made)
+            if (expand != r.Expanded || r.Dim != dim || highChanged)
             {
-                r.Dim = dim; r.Scored = scored; r.Made = made;
-                r.Best = key.Best;
+                r.Dim = dim;
                 if (expand != r.Expanded) r.Root.style.marginBottom = expand ? v.DetailH : 0;
                 r.Expanded = expand;
                 P4RowColour(r);
@@ -1486,11 +1534,12 @@ namespace SeasonReview
             int when = key.When;
             // Preserve the card and direction on a busy line. Omit only
             // their minutes if there would be little room for the name.
-            bool compact = v.Width < 337 * v.Unit || _ppColBody || p.Injured ||
-                r.Tile.NameCache?.Length > 9 || ((p.Red || p.Yellow) && (left || when > 0));
+            bool compact = v.Width < 337 * v.Unit || (_ppColBody && v.Width < 380 * v.Unit) || p.Injured ||
+                r.Tile.NameCache?.Length > 12 || ((p.Red || p.Yellow) && (left || when > 0));
             bool hasSub = left || when > 0;
             if (old == null || (old.Value.Left || old.Value.When > 0) != hasSub) P4Show(r.Sub, hasSub);
-            if (hasSub)
+            if (hasSub && (old == null || old.Value.Left != left || old.Value.When != when || old.Value.Display != key.Display ||
+                old.Value.Injured != p.Injured || old.Value.Red != p.Red || old.Value.Yellow != p.Yellow))
             {
                 if (old == null || old.Value.Left != left || (!left && old.Value.When <= 0))
                 {
@@ -1498,28 +1547,23 @@ namespace SeasonReview
                     r.Sub.style.backgroundColor = new StyleColor(left ? PpSubOffBg : P4GreenBg);
                 }
                 string arrow = left ? "↓" : "↑";
-                SetPpText(r.Sub, ref r.SubCache, !compact && when > 0 ? arrow + " " + when + "′" : arrow);
+                SetPpText(r.Sub, ref r.SubCache, !compact && when > 0 ? arrow + when + "′" : arrow);
             }
-            if (old?.Red != p.Red || old?.Yellow != p.Yellow) P4Show(r.Card, p.Yellow || p.Red);
-            if (r.Card != null && (p.Yellow || p.Red))
+            if (r.Booking != null)
             {
+                bool booked = p.Yellow || p.Red;
                 if (old?.Red != p.Red || old?.Yellow != p.Yellow)
                 {
-                    r.Card.style.backgroundColor = new StyleColor(p.Red ? PpSubOffBg : P4YellowBg);
-                    r.Card.style.color = new StyleColor(p.Red ? PpSubOffFg : P4Yellow);
+                    P4Show(r.Booking, booked);
+                    if (booked) r.Booking.style.backgroundColor = new StyleColor(p.Red ? PpCardRed : PpCardYellow);
                 }
-                string card = p.Red ? "퇴장" : "경고";
-                SetPpText(r.Card, ref r.CardCache, compact ? card : card + key.Minute);
+                SetPpText(r.Card, ref r.CardCache, booked && !compact ? key.Minute : "");
             }
             if (old?.Injured != p.Injured) P4Show(r.Injury, p.Injured);
             if (old?.Name != p.Name || old?.Shirt != p.No || old?.Goals != p.Goals || old?.Assists != p.Assists)
                 BindPp4Counts(v, r, i, p);
-            if (r.Body != null && old?.Body != key.Body)
-            {
-                string body = key.Body ?? "";
-                SetPpText(r.Body, ref r.BodyCache, body);
-                P4Show(r.Body, body.Length > 0);
-            }
+            // Keep the optional body cell in the grid even for an empty value.
+            if (r.Body != null && old?.Body != key.Body) SetPpText(r.Body, ref r.BodyCache, key.Body);
         }
 
         private static string P4Initials(string raw)

@@ -34,7 +34,7 @@ namespace SeasonReview
         private DateTime _htNextLook = DateTime.MinValue, _htLogAt = DateTime.MinValue;
         private string _htHeadScoreCache, _htBestNameCache, _htBestValCache, _htWarnNameCache, _htWarnValCache, _htSubsCache, _htAdvCache;
         private readonly string[] _htHomeCache = new string[4], _htNameCache = new string[4], _htAwayCache = new string[4];
-        private readonly int[] _htPctCache = { -1, -1, -1, -1 };
+        private readonly int[] _htPctCache = { -2, -2, -2, -2 };
 
         private long _htTicks, _htTicksMax, _htFrames, _htUpdates, _htShownFrames;
         private double _htCreateMs = -1;
@@ -56,13 +56,14 @@ namespace SeasonReview
                     return;
                 }
 
-                string htMk = card.Value.Home + "|" + card.Value.Away;
+                string htMk = OverlayMatchKey;
                 if (_moveOn && _mvHt.IsClosed(htMk)) { if (_htObject != null) HideInFmHt("closed for match"); return; }
                 if (_moveOn && _htObject != null) _mvHt.Tick(this, htMk, true, () => HideInFmHt("closed for match"));
                 if (_htObject != null) _htShownFrames++;
                 if (now < _htNextLook && _htObject != null) return;
                 _htNextLook = now.AddSeconds(1);
 
+                if (InFmStatsHeld) return; // do not reveal ratings or advice on a delayed half-time goal
                 if (_htObject == null) BuildInFmHt();
                 if (_htCard != null && !(_moveOn && _mvHt.HasCustomPos)) { float r = RightBesidePp(HtRightX, HtWidth); if (Math.Abs(r - _htRightNow) > 0.5f) { _htRightNow = r; _htCard.style.right = new StyleLength(r); } }   // pp-side-v1
                 RefreshInFmHt(HoldForSpoiler(now, card.Value), LiveMatch.MatchNow);
@@ -102,7 +103,8 @@ namespace SeasonReview
             for (int i = 0; i < HtStatDefs.Length; i++)
             {
                 var def = HtStatDefs[i];
-                if (!TryGetHtStat(d?.hStats, d?.aStats, def.Key1, def.Key2, out double hv, out double av))
+                var stat = HtStatOf(d, i);
+                if (!stat.Any)
                 {
                     SetHtDisplay(_htStatRows[i], false);
                     continue;
@@ -110,20 +112,19 @@ namespace SeasonReview
                 shownStats++;
                 SetHtDisplay(_htStatRows[i], true);
                 SetHtText(_htStatName[i], ref _htNameCache[i], def.Label);
-                SetHtText(_htStatHome[i], ref _htHomeCache[i], FormatHtStat(hv, def.Kind));
-                SetHtText(_htStatAway[i], ref _htAwayCache[i], FormatHtStat(av, def.Kind));
-                _htStatHome[i].style.color = new StyleColor(c.MineHome && hv > av ? look.Accent : look.Text);
-                _htStatAway[i].style.color = new StyleColor(!c.MineHome && av > hv ? look.Accent : look.Text);
+                SetHtText(_htStatHome[i], ref _htHomeCache[i], StatSide(stat, true));
+                SetHtText(_htStatAway[i], ref _htAwayCache[i], StatSide(stat, false));
+                _htStatHome[i].style.color = new StyleColor(c.MineHome && stat.HomeLead ? look.Accent : look.Text);
+                _htStatAway[i].style.color = new StyleColor(!c.MineHome && stat.AwayLead ? look.Accent : look.Text);
                 _htBarHome[i].style.backgroundColor = new StyleColor(homeBar);
                 _htBarAway[i].style.backgroundColor = new StyleColor(awayBar);
 
-                double sum = hv + av;
-                int hPct = sum <= 0.0001 ? 50 : Mathf.Clamp(Mathf.RoundToInt((float)(hv * 100.0 / sum)), 6, 94);
+                int hPct = HtBarPercent(stat);
                 if (_htPctCache[i] != hPct)
                 {
                     _htPctCache[i] = hPct;
-                    _htBarHome[i].style.width = new StyleLength(new Length(hPct, LengthUnit.Percent));
-                    _htBarAway[i].style.width = new StyleLength(new Length(100 - hPct, LengthUnit.Percent));
+                    _htBarHome[i].style.width = new StyleLength(new Length(hPct < 0 ? 0 : hPct, LengthUnit.Percent));
+                    _htBarAway[i].style.width = new StyleLength(new Length(hPct < 0 ? 0 : 100 - hPct, LengthUnit.Percent));
                 }
             }
             SetHtDisplay(_htStatsSep, shownStats > 0);
@@ -159,11 +160,11 @@ namespace SeasonReview
                 if (hs < 0 || @as < 0) return "";
                 int us = c.MineHome ? hs : @as, them = c.MineHome ? @as : hs;
                 var ourS = c.MineHome ? d?.hStats : d?.aStats; var theirS = c.MineHome ? d?.aStats : d?.hStats;
-                bool hasXg = TryGetHtStat(ourS, theirS, "ExpectedGoals", "ExpectedGoals", out double ux, out double tx);
-                bool hasSh = TryGetHtStat(ourS, theirS, "TotalShots", "Shots", out double ush, out double tsh);
-                // flow > 0 = we create more, < 0 = they do (xG first, shots as fallback).
-                int flow = hasXg ? (ux - tx >= 0.4 ? 1 : tx - ux >= 0.4 ? -1 : 0)
-                         : hasSh ? (ush - tsh >= 4 ? 1 : tsh - ush >= 4 ? -1 : 0) : 0;
+                var xg = LiveMatch.ReadStat(ourS, theirS, "ExpectedGoals");
+                var shots = LiveMatch.ReadStat(ourS, theirS, "TotalShots", "Shots");
+                // Compare complete pairs only. Home is our side for this lookup.
+                int flow = xg.Both ? (xg.Home - xg.Away >= 0.4 ? 1 : xg.Away - xg.Home >= 0.4 ? -1 : 0)
+                         : shots.Both ? (shots.Home - shots.Away >= 4 ? 1 : shots.Away - shots.Home >= 4 ? -1 : 0) : 0;
                 string yellow = warn != null && warn.yellow ? ShortPerson(warn.name) : null;
                 if (us > them)
                     return flow < 0 ? "앞서 있지만 기회는 상대가 더 많아요. 라인을 지키고 역습을 노리세요."
@@ -181,19 +182,16 @@ namespace SeasonReview
             catch (Exception) { return ""; }
         }
 
-        private static bool TryGetHtStat(Dictionary<string, double> h, Dictionary<string, double> a, string k1, string k2, out double hv, out double av)
+        private static LiveMatch.StatSnap HtStatOf(LiveMatch.Detail d, int i)
         {
-            hv = av = 0;
-            if (h == null && a == null) return false;
-            bool hasH = (h != null && h.TryGetValue(k1, out hv)) || (k2 != k1 && h != null && h.TryGetValue(k2, out hv));
-            bool hasA = (a != null && a.TryGetValue(k1, out av)) || (k2 != k1 && a != null && a.TryGetValue(k2, out av));
-            return hasH || hasA;
+            var def = HtStatDefs[i];
+            return LiveMatch.ReadStat(d?.hStats, d?.aStats, def.Key1, def.Key2, (byte)(def.Kind == 1 ? 2 : 0), def.Kind == 2);
         }
 
-        private static string FormatHtStat(double v, int kind) =>
-            kind == 1 ? v.ToString("0.0", CultureInfo.InvariantCulture)
-            : kind == 2 ? Mathf.RoundToInt((float)v).ToString(CultureInfo.InvariantCulture) + "%"
-            : ScoreText(Mathf.RoundToInt((float)v));
+        // Negative means no comparison. Do not paint an advantage when one side is missing.
+        private static int HtBarPercent(in LiveMatch.StatSnap s) =>
+            !s.Both || s.Home + s.Away <= 0 ? -1 :
+            Mathf.Clamp(Mathf.RoundToInt((float)(100 * s.Home / (s.Home + s.Away))), 0, 100);
 
         private static void PickHtPlayers(List<LiveMatch.Man> men, out LiveMatch.Man best, out LiveMatch.Man warn)
         {
@@ -219,8 +217,8 @@ namespace SeasonReview
 
         private static string FormatHtMan(LiveMatch.Man m, bool showCard)
         {
-            string r = m.rating is double rv && rv > 0 ? rv.ToString("0.0", CultureInfo.InvariantCulture) : "-";
-            string c = m.cond.HasValue ? m.cond.Value.ToString(CultureInfo.InvariantCulture) + "%" : "-";
+            string r = m.rating is double rv && rv > 0 ? rv.ToString("0.0", CultureInfo.InvariantCulture) : "—";
+            string c = m.cond.HasValue ? m.cond.Value.ToString(CultureInfo.InvariantCulture) + "%" : "—";
             return showCard && m.yellow ? "경고 · " + r + " · " + c : r + " · " + c;
         }
 
@@ -280,7 +278,7 @@ namespace SeasonReview
                 wrap.Add(nums); wrap.Add(track);
                 _htBody.Add(_htStatRows[i] = wrap);
                 _htHomeCache[i] = _htNameCache[i] = _htAwayCache[i] = null;
-                _htPctCache[i] = -1;
+                _htPctCache[i] = -2;
             }
 
             _htBody.Add(_htMenSep = MakeHtSep(look));

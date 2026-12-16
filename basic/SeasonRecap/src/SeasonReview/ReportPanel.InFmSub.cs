@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
+using SubBounds = SeasonReview.SubCardPlacement.Box;
 
 namespace SeasonReview
 {
@@ -102,7 +103,11 @@ namespace SeasonReview
         private Texture2D _subTexture;
         private DateTime _subNext, _subStart, _subEnd, _subLog;
         private long _subTicks, _subFrames;
-        private float _subAlpha, _subRight, _subTop, _subUnit, _subFontFloor;
+        private float _subAlpha, _subUnit, _subFontFloor;
+        private DateTime _subPlaceAt;
+        private int _subLayoutFrame;
+        private bool _subWaitingForDrag;
+        private float _subMeasuredZoom, _subMeasuredPpZoom;
 
         private void TickInFmSub()
         {
@@ -119,8 +124,19 @@ namespace SeasonReview
                     EnqueueBuild("subcard", _subBuild ??= BuildSubQueued, true);
                     return;
                 }
+                // The invisible header must not start a second drag when PP crosses it.
+                bool ppDrag = _ppVisible && _mvPp.Placing;
+                if (ppDrag != _subWaitingForDrag)
+                {
+                    _subWaitingForDrag = ppDrag;
+                    _mvSub.ClearHot();
+                    _subBox.style.display = ppDrag ? DisplayStyle.None : DisplayStyle.Flex;
+                    InvalidateSubPlacement();
+                }
+                if (ppDrag) return;
                 _mvSub.Tick(this, _subH, true, _subClose ??= CloseSub);
                 if (!_subVisible) return;
+                if (!PlaceSub(now)) return;
                 if (_subDecode?.IsCompleted == true) EnqueueBuild("subcard", _subUpload ??= UploadSubFace, true);
                 float f = Mathf.Clamp01((float)Math.Min((now - _subStart).TotalSeconds, (_subEnd - now).TotalSeconds) / 0.4f);
                 if (f == _subAlpha) return;
@@ -177,32 +193,107 @@ namespace SeasonReview
                     break;
                 }
             }
-            if (_subVisible)
-            {
-                if (_subUnit != 1f / InFmTextK() || _subFontFloor != 11.5f / PpPanelScale()) DropSubView();
-                else PlaceSub();
-            }
+            if (_subVisible && (_subUnit != 1f / InFmTextK() || _subFontFloor != 11.5f / PpPanelScale())) DropSubView();
         }
 
-        private void PlaceSub()
+        // PP can appear during the queued paint, after this frame's subcard tick.
+        // Wait for fresh world bounds without extending the notice or persisting a move.
+        private void InvalidateSubPlacement()
         {
-            if (_mvSub.HasCustomPos) return;
-            float scale = PpPanelScale(), cardW = 480f * _subUnit, x0 = 24f * _subUnit;
-            float right = RightBesidePp(x0, cardW), x = Screen.width / scale - right, y = (right > x0 ? 232f : 148f) * _subUnit;
-            float estH = 64f * _subUnit;
-            void Avoid(VisualElement el)
+            if (!_subVisible) return;
+            _subLayoutFrame = _inFmBudget.Frame;
+            _subPlaceAt = default;
+            if (_subAlpha == 0f) return;
+            try { _subBox.style.opacity = new StyleFloat(_subAlpha = 0f); }
+            catch (Exception e) { FailSub(e); } // Keep a detached subcard from taking down PP.
+        }
+
+        private static SubBounds SubRect(Rect r) => new SubBounds(r.x, r.y, r.width, r.height);
+
+        // Each UIDocument owns a full-screen root. This also works with ownpanels
+        // and avoids relying on .panel, which can be null in the IL2CPP wrapper.
+        private SubBounds SubObstacle(GameObject host, VisualElement element, SubBounds root)
+        {
+            if (host == null || element == null || !_docRoots.TryGetValue(host.Pointer, out var doc) || doc.Root == null)
+                return default;
+            return SubRect(element.worldBound).RelativeTo(SubRect(doc.Root.worldBound), root.W, root.H);
+        }
+
+        private bool PlaceSub(DateTime now)
+        {
+            if (_subMeasuredZoom != _mvSub.Pp4Scale || _subMeasuredPpZoom != _mvPp.Pp4Scale)
             {
-                if (el == null) return;
-                var b = el.worldBound;
-                if (x > b.xMin && x - cardW < b.xMax && y < b.yMax && y + estH > b.yMin) y = b.yMax + 8f;
+                _subMeasuredZoom = _mvSub.Pp4Scale;
+                _subMeasuredPpZoom = _mvPp.Pp4Scale;
+                InvalidateSubPlacement();
             }
-            if (IsInFmGoalShowing) Avoid(_igCard);
-            if (IsInFmScorerShowing) Avoid(_scorerCard);
-            if (_infoVisible) Avoid(_infoCard);
-            foreach (var slot in _ipSlots) if (slot?.Visible == true) Avoid(slot.Card);
-            if (y + estH > Screen.height / scale - 230f) y = 148f * _subUnit;
-            if (_subRight != right) _subHolder.style.right = new StyleLength(_subRight = right);
-            if (_subTop != y) _subHolder.style.top = new StyleLength(_subTop = y);
+            if (_subLayoutFrame == _inFmBudget.Frame) return false;
+            if (now < _subPlaceAt && !_mvSub.Placing) return true;
+            if (!InFmTimeLeft()) return _subPlaceAt != default;
+            if (!_docRoots.TryGetValue(_subObject.Pointer, out var doc) || doc.Root == null) return false;
+            var root = SubRect(doc.Root.worldBound);
+            var card = SubRect(_subBox.worldBound).RelativeTo(root, root.W, root.H);
+            if (!card.Valid) { InvalidateSubPlacement(); return false; }
+
+            // Only the six-second card samples geometry. No scene walk, allocations,
+            // scoreboard lookup or changes to PP, the other notices or saved offsets.
+            Span<SubBounds> blocked = stackalloc SubBounds[IpSlotCount + 8];
+            int n = 0;
+            if (_ppVisible)
+            {
+                var pp = SubObstacle(_ppObject, _ppBoard, root);
+                if (!pp.Valid) { InvalidateSubPlacement(); return false; }
+                blocked[n++] = pp;
+            }
+            if (IsInFmGoalShowing) blocked[n++] = SubObstacle(_igObject, _igCard, root);
+            if (IsInFmScorerShowing) blocked[n++] = SubObstacle(_scorerObject, _scorerCard, root);
+            if (_infoVisible) blocked[n++] = SubObstacle(_infoObject, _infoCard, root);
+            if (_coinStackVisible) blocked[n++] = SubObstacle(_coinObject, _coinStackBox, root);
+            if (_cVisible) blocked[n++] = SubObstacle(_coinObject, _coinFlashBox, root);
+            if (_luVisible) blocked[n++] = SubObstacle(_luObject, _luCard, root);
+            if (_ogShown > 0 && !_ogDirty && _ogPaused == default) blocked[n++] = SubObstacle(_ogObject, _ogBox, root);
+            foreach (var slot in _ipSlots)
+                if (slot?.Visible == true) blocked[n++] = SubObstacle(_ipObject, slot.Card, root);
+
+            float px = root.H / Mathf.Max(1, Screen.height);
+            float top = Mathf.Max(106f * _subUnit, 106f * px);
+            float bottom = root.H - Mathf.Max(230f, Pp4Bottom());
+            var safe = new SubBounds(0, top, root.W, bottom - top);
+            var obstacles = blocked.Slice(0, n);
+            if (_mvSub.Placing || _mvSub.HasCustomPos)
+            {
+                // A pinned card cannot move either. Suppress only this notice if
+                // the pinned position conflicts. Let an ongoing drag finish first.
+                if (!card.Fits(safe, obstacles))
+                {
+                    if (_mvSub.Placing) InvalidateSubPlacement(); else CloseSub();
+                    return false;
+                }
+                _subPlaceAt = _mvSub.Placing ? default : now.AddMilliseconds(80);
+                return true;
+            }
+
+            float inset = 24f * _subUnit, left = Mathf.Max(inset, _mvPp.AutoMinX);
+            float start = Mathf.Max(148f * _subUnit, top + 2f * px);
+            var room = new SubBounds(left, start, root.W - inset - left, bottom - start - 2f * px);
+            if (!SubCardPlacement.Find(room, card.W, card.H, 8f * px, obstacles, out var target))
+            {
+                CloseSub(); // No safe slot. The underlying substitution stays in the app.
+                return false;
+            }
+            // Move by the transformed card's residual, not its unscaled width.
+            // Round-off below one screen pixel need not cause a new layout.
+            float dx = target.X - card.X, dy = target.Y - card.Y;
+            if (Mathf.Abs(dx) > px || Mathf.Abs(dy) > px || !card.Fits(safe, obstacles))
+            {
+                var layout = _subHolder.layout;
+                _subHolder.style.right = new StyleLength(root.W - layout.xMax - dx);
+                _subHolder.style.top = new StyleLength(layout.yMin + dy);
+                InvalidateSubPlacement();
+                return false;
+            }
+            _subPlaceAt = now.AddMilliseconds(80);
+            return true;
         }
 
         private void BuildSubQueued()
@@ -235,7 +326,7 @@ namespace SeasonReview
         private IEnumerable<(string Piece, string Op)> BuildSubSteps()
         {
             var (host, root, _) = CreateDocument(OwnName + "InFmSub", 2.02f, out _subSettings);
-            _subObject = host; root.pickingMode = PickingMode.Ignore; _subRight = _subTop = -1f;
+            _subObject = host; root.pickingMode = PickingMode.Ignore;
             float u = _subUnit = 1f / InFmTextK(), floor = _subFontFloor = 11.5f / PpPanelScale();
             var look = _igLook;
             float Fs(float px) => Mathf.Max(px * u, floor);
@@ -243,6 +334,8 @@ namespace SeasonReview
 
             var holder = _subHolder = MakeFtCol();
             holder.style.position = Position.Absolute;
+            holder.style.right = new StyleLength(24f * u);
+            holder.style.top = new StyleLength(148f * u);
             holder.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
             var box = _subBox = MakeFtRow();
             box.style.display = DisplayStyle.None;
@@ -335,16 +428,16 @@ namespace SeasonReview
             _subClub.text = NoEmoji(ShortClub(q.Home ? d.home : d.away));
             _subTitle.text = (_subFontFloor > 14f * _subUnit ? "교체·" : "교체 · ") + FormatMinute(ScoreText(q.Minute));
             string off = FtName(outgoing.name);
-            if (outgoing.rating is double r && r > 0 && double.IsFinite(r)) off += " · " + r.ToString("0.0", CultureInfo.InvariantCulture);
-            if (outgoing.cond is int c && c >= 0 && c <= 100) off += " · " + ScoreText(c) + "%";
+            if (!InFmStatsHeld && outgoing.rating is double r && r > 0 && double.IsFinite(r)) off += " · " + r.ToString("0.0", CultureInfo.InvariantCulture);
+            if (!InFmStatsHeld && outgoing.cond is int c && c >= 0 && c <= 100) off += " · " + ScoreText(c) + "%";
             _subOutName.text = NoEmoji(off);
             _subInName.text = NoEmoji(FtName(incoming.name));
             string pos = PpMatchPos(incoming.x != null && incoming.x.TryGetValue("Position", out var px) && px > 0 ? (int)px : 0)
                 ?? LiveHub.PosByName(incoming.name);
             _subPos.text = string.IsNullOrWhiteSpace(pos) ? "" : "· " + NoEmoji(pos);
             BindFtFace(_subRing, _subFace, _subInit, incoming.name, edge);
-            if (!_scorerFaces.ContainsKey(incoming.name.Trim()) && !_scorerFaces.ContainsKey(ShortPerson(incoming.name)) &&
-                LiveHub.FaceByName(incoming.name) is { } img)
+            // Substitution avatars stay square and use only the uncropped source.
+            if (ResolveLiveHubFace(incoming.name).Image is { } img)
             {
                 try
                 {
@@ -354,10 +447,10 @@ namespace SeasonReview
                 }
                 catch (Exception) { _subImage = null; _subDecode = null; }
             }
-            PlaceSub();
             if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(6); }
             _subAlpha = 0f; _subBox.style.opacity = new StyleFloat(0f);
             _subBox.style.display = DisplayStyle.Flex; _subVisible = true;
+            InvalidateSubPlacement();
         }
 
         private static ArtworkPixels DecodeSubFace(ArtworkImage image)
@@ -400,7 +493,7 @@ namespace SeasonReview
         {
             _mvSub.ClearHot();
             if (_subBox != null && _subVisible) _subBox.style.display = DisplayStyle.None;
-            _subVisible = false; _subDecode = null; _subImage = null;
+            _subVisible = _subWaitingForDrag = false; _subDecode = null; _subImage = null;
             try { if (_subTexture != null) UnityEngine.Object.Destroy(_subTexture); } catch (Exception) { }
             _subTexture = null;
         }

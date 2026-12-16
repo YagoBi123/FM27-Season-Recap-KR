@@ -19,6 +19,8 @@ namespace SeasonReview
         public ReportArtwork Artwork;
         /// <summary>The report behind the panel, for the "open in browser" button; null for messages.</summary>
         public ReportDocument Document;
+        internal RecapBoard Board; // populated only on the projected season panel
+        internal PanelModel Source; // rcfm Fable M-1: the model this projection was made from (refresh/POTM lookups)
         /// <summary>Label of the Close button.</summary>
         public string Close;
         /// <summary>Set for states without a report ("Loading...", no career loaded); then there are no tabs.</summary>
@@ -51,7 +53,7 @@ namespace SeasonReview
         /// <summary>recap-join-v1: one part of the page as a tab of its own (same rows), for the part's usual layout.</summary>
         public PanelTab Part(int index)
         {
-            if (Parts.Count <= 1) return this;
+            if (Parts.Count == 0 || (Parts.Count == 1 && Parts[0].Id == Id)) return this;
             var (id, first) = Parts[index];
             int end = index + 1 < Parts.Count ? Parts[index + 1].FirstBlock : Blocks.Count;
             var part = new PanelTab { Id = id, Label = Label, Title = Title, PagePosition = PagePosition, Group = Group };

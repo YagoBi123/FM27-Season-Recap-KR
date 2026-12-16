@@ -52,8 +52,8 @@ namespace SeasonReview
         private static readonly Color PpGrpCol = new Color(0.545f, 0.565f, 0.604f, 1f);          // #8b909a
         private static readonly Color PpPosCol = new Color(0.545f, 0.565f, 0.604f, 1f);          // #8b909a
         private static readonly Color PpFitNumCol = new Color(0.910f, 0.918f, 0.933f, 1f);       // #e8eaee
-        private static readonly Color PpRingTrack = new Color(0.169f, 0.180f, 0.208f, 1f);       // #2b2e35
-        private static readonly Color PpRingInnerBg = new Color(0.078f, 0.082f, 0.102f, 1f);     // #14151a (compat)
+        private static readonly Color PpRingTrack = new Color(42f / 255, 49f / 255, 58f / 255, 1f);  // #2a313a
+        private static readonly Color PpRingInnerBg = new Color(20f / 255, 24f / 255, 29f / 255, 1f); // #14181d
         private static readonly Color PpHdrBtnBg = new Color(0.05f, 0.06f, 0.08f, 0.82f);
         private static readonly Color PpHdrBtnFg = new Color(0.92f, 0.93f, 0.95f, 1f);
 
@@ -80,7 +80,7 @@ namespace SeasonReview
         private static readonly Color PpSubOffFg = new Color(1.000f, 0.541f, 0.478f, 1f);        // #ff8a7a
 
         private float PpWidthNow => _ppBuiltFour
-            ? 352f * Pp4Unit()
+            ? 380f * Pp4Unit()
             : (PpPanelScale() < .74f ? PpWidth720 / PpPanelScale() : PpPx(PpWidth1080));
 
         private static float PpPx(float px1080) => px1080 / InFmTextK();
@@ -102,7 +102,7 @@ namespace SeasonReview
             if (l == null) return;
             try
             {
-                l.text = PpTabDigits(v > 0 ? ScoreText(v) : "–");
+                l.text = PpTabDigits(v >= 0 ? ScoreText(v) : "—");
                 l.style.color = new StyleColor(v > 0 ? on : P4Stock ? new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f) : _ppLook.Muted);
             }
             catch (Exception) { }
@@ -215,7 +215,7 @@ namespace SeasonReview
 
         private bool _ppBroken, _ppVisible, _ppKickedOff;
         private int _ppErrCount;
-        private string _ppHomeRaw, _ppAwayRaw, _ppKeyHome, _ppKeyAway, _ppKeyCached, _ppErrMatch, _ppFreshState;
+        private string _ppHomeRaw, _ppAwayRaw, _ppKeyCached, _ppErrMatch, _ppFreshState;
         private PpClubBandPalette _ppAppliedBandPal;
         private DateTime _ppNextData = DateTime.MinValue, _ppLogAt = DateTime.MinValue, _ppRetryAt = DateTime.MinValue, _ppDiagAt = DateTime.MinValue;
 
@@ -399,16 +399,17 @@ namespace SeasonReview
                         if (LiveMatch.FullTimeNow == null) return;
                         HideInFmPp("full time");
                     }
-                    _ppHomeRaw = _ppAwayRaw = _ppKeyHome = _ppKeyAway = _ppKeyCached = null;
+                    _ppHomeRaw = _ppAwayRaw = _ppKeyCached = null;
                     _ppKickedOff = false;
                     return;
                 }
 
                 var raw = card.Value;
-                if (raw.Home != _ppKeyHome || raw.Away != _ppKeyAway || _ppKeyCached == null)
+                if (OverlayMatchKey == null) { SetPpVisible(false); return; }
+                if (_ppKeyCached != OverlayMatchKey)
                 {
-                    _ppKeyHome = raw.Home; _ppKeyAway = raw.Away;
-                    _ppKeyCached = (raw.Home ?? "") + "|" + (raw.Away ?? "");
+                    SetPpVisible(false); // also detaches any outstanding row worker
+                    _ppKeyCached = OverlayMatchKey;
                     _ppKickedOff = false;
                     _ppShowOpp = false;
                     _ppNextData = default;
@@ -451,10 +452,17 @@ namespace SeasonReview
                 _mvPp.Tick(this, ppKey, _ppVisible, _ppCloseAction ??= () => SetPpVisible(false));
                 if (_mvPp.IsClosed(ppKey)) return;
                 TickInFmPpBench();
+                TickPpOverlapWhy(ppKey, now);   // pp-overlap-why-v1 (lab, log only)
                 if (_pp4?.RepeatScroll == true) ApplyPp4Scroll(_pp4, false);
 
                 var c = HoldForSpoiler(now, raw);
-                bool spoilerHeld = c.Hs != raw.Hs || c.As != raw.As;
+                bool spoilerHeld = InFmStatsHeld;
+                if (spoilerHeld)
+                {
+                    TickHeldPp(now, raw.Min);
+                    if (_ppVisible) _ppShownFrames++;
+                    return;
+                }
 
                 // Only today's board, side, spoiler gate and selection may publish.
                 // A click sets NextData to default. Discard, never wait for, a superseded worker.
@@ -508,6 +516,59 @@ namespace SeasonReview
             return code.Length > 0 ? code.Substring(0, 1).ToUpperInvariant() : "B";
         }
 
+        // A held frame may update the clock and replay a user's tab/detail change
+        // from an already completed, detached snapshot. Never start a new sample.
+        private PpData _ppReleased;
+        private void TickHeldPp(DateTime now, string minute)
+        {
+            var d = _ppReleased;
+            if (_ppPending != null && (!ReferenceEquals(_ppPending, d) || _ppNextData == default))
+                DropPpData();
+            if (d == null || d.Home != _ppHomeRaw || d.Away != _ppAwayRaw ||
+                d.Detail.date != LiveMatch.MatchNow?.date || d.Four != (_pp4 != null))
+            {
+                SetPpVisible(false);
+                return;
+            }
+            if (_ppPaint != null)
+            {
+                EnqueueBuild("ppRows", _ppAdvance ??= AdvancePpData, true);
+                return;
+            }
+            if (now >= _ppNextData && TryInFmWork(InFmWork.Pp))
+            {
+                bool redraw = _ppNextData == default;
+                _ppNextData = now.AddSeconds(1);
+                d.Min = LiveMatch.BoardClock(minute, now, false);
+                UpdatePpMinute(d.Min);
+                if (redraw)
+                {
+                    d.NextAt = _ppNextData;
+                    _ppPending = d;
+                    _ppPaint = PaintPpData(d).GetEnumerator();
+                }
+            }
+            if (_pp4?.Rolling == true) TickPp4Counters(_pp4, Stopwatch.GetTimestamp());
+        }
+
+        private void UpdatePpMinute(string minute)
+        {
+            if (_pp4 is { } v)
+            {
+                int colon = minute?.IndexOf(':') ?? -1;
+                string text = colon > 0 ? minute.Substring(0, colon) : minute;
+                SetPpText(v.Min, ref v.MinCache, PpTabDigits(FormatMinute(text)?.Replace("<", "").Replace(">", "")));
+                return;
+            }
+            string mn = FormatMinute(minute) ?? "";
+            if (mn != _ppMinCache)
+            {
+                var mw = mn.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_ppMinPill.style.display != mw) _ppMinPill.style.display = new StyleEnum<DisplayStyle>(mw);
+            }
+            SetPpText(_ppMinPill, ref _ppMinCache, mn);
+        }
+
         private void RefreshInFmPpData(
             DateTime now,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
@@ -524,8 +585,9 @@ namespace SeasonReview
                 ClearPpMatchTextures();
             }
             if (det == null) { SetPpVisible(false); return; }
-            if (_pp4 != null && spoilerHeld) return;   // keep the last released frame, including all event marks
-            var data = _ppPool.Rent();
+            if (_ppVisible && _ppBuiltFour && _ppColCond && !_ppRingLayoutLogged) LogPpRingLayout();
+            if (spoilerHeld) return;
+            var data = _ppPool.Rent(_ppReleased);
             if (data == null) { _ppNextData = now.AddMilliseconds(50); return; }
             data.Home = c.Home; data.Away = c.Away; data.Hs = c.Hs; data.As = c.As; data.Min = c.Min;
             data.Held = spoilerHeld; data.Four = _pp4 != null; data.Body = _ppColBody;
@@ -595,7 +657,7 @@ namespace SeasonReview
             var det = c.Detail;
             bool viewHome = c.ViewHome, viewOurs = c.ViewOurs;
             c.Players.CopyTo(_ppBuf, 0);
-            PpClubBandPalette bandPal = ResolvePpClubBandPalette(det, viewHome, viewOurs);
+            PpClubBandPalette bandPal = ResolvePpClubBandPalette(det, viewHome, viewOurs, preferCrest: _ppBuiltFour);
             if (bandPal != _ppAppliedBandPal)
             {
                 _ppAppliedBandPal = bandPal;
@@ -630,16 +692,10 @@ namespace SeasonReview
             ApplyPpCrestVisual(crestSlot, viewedClubRaw);
 
             // ppmix-v1: header shows only crest/letter + '선수 기록' + minute chip (no score)
-            string mn = FormatMinute(c.Min) ?? "";
-            if (mn != _ppMinCache)
-            {
-                var mw = mn.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                if (_ppMinPill.style.display != mw) _ppMinPill.style.display = new StyleEnum<DisplayStyle>(mw);
-            }
-            SetPpText(_ppMinPill, ref _ppMinCache, mn);
+            UpdatePpMinute(c.Min);
 
             var mvp = _ppBuf[c.Best];
-            SetPpText(_ppMvpNameLbl, ref _ppMvpNameCache, c.Display[c.Best]);
+            SetPpText(_ppMvpNameLbl, ref _ppMvpNameCache, mvp.HasRating ? c.Display[c.Best] : "—");
             string mvpRtTxt = c.Rating[c.Best];
             SetPpText(_ppMvpRtLbl, ref _ppMvpRtCache, mvpRtTxt);
             byte mvpTone = mvp.Rating > 0f ? (byte)2 : (byte)1;
@@ -649,7 +705,7 @@ namespace SeasonReview
                 _ppMvpRtLbl.style.color = new StyleColor(P4Stock ? (mvpTone == 2 ? PpGreen : PpPosCol)
                     : (mvpTone == 2 ? _ppLook.Accent : _ppLook.Muted));
             }
-            PumpAndApplyPpMvpFace(crestMk, mvp.Name);
+            PumpAndApplyPpMvpFace(crestMk, mvp.HasRating ? mvp.Name : null);
             yield return ("pp", "Mvp");
             PumpPpRowFaces(crestMk);   // pp-rowface-v1
             yield return ("pp", "Faces");
@@ -675,7 +731,7 @@ namespace SeasonReview
                 int onMin = p.On > 0 ? p.On : (bufIdx >= 11 ? p.Mt : 0);
                 string pos = _ppColPos ? c.Position[bufIdx] : null;
                 string dispName = c.Display[bufIdx];
-                bool blink = warnOn && !p.SubbedOff && p.Cond > 0 && p.Cond < 55 && _ppBlink;   // card-plain-v1 (jacob 12-15 01:58 KST '카드나오면 반짝이는거말고 그냥 노란색'): a card never blinks
+                bool blink = warnOn && p.LowCondition && _ppBlink;   // card-plain-v1 (jacob 12-15 01:58 KST '카드나오면 반짝이는거말고 그냥 노란색'): a card never blinks
 
                 // ppmix-v1: resolve live FM rating chip colour (or FM default fallback) per tick
                 Color rtBg = Color.clear, rtFg = PpPosCol;
@@ -687,8 +743,8 @@ namespace SeasonReview
                     rtFgPack = PackPpColor32(rtFg);
                 }
 
-                var key = new PpRowKey(p.Name, dispName, pos, p.Body, spoilerHeld ? 0 : p.Goals,
-                    spoilerHeld ? 0 : p.Assists, onMin, p.Off, p.Cond, p.Rating, rtBgPack, rtFgPack,
+                var key = new PpRowKey(p.Name, dispName, pos, p.Body, spoilerHeld || !p.HasGoals ? -1 : p.Goals,
+                    spoilerHeld || !p.HasAssists ? -1 : p.Assists, onMin, p.Off, p.Cond, p.Rating, rtBgPack, rtFgPack,
                     p.SubbedOff, p.Red, p.Yellow, p.Injured, warnOn, blink,
                     _ppColCond && p.Cond > 0 ? PackPpColor32(PpCondColour(p.Cond)) : 0);
                 if (_ppRowKeys[r] == key) { _ppSkips++; continue; }
@@ -734,8 +790,8 @@ namespace SeasonReview
             // ppmix-v1: right-aligned .ga cell (ball + white count when >=2; gold pill 'A' / 'A2')
             if (_ppColGoal || _ppColAst)
             {
-                int gVal = _ppColGoal ? key.Goals : 0;
-                int aVal = _ppColAst ? key.Assists : 0;
+                int gVal = _ppColGoal ? key.Goals : -1;
+                int aVal = _ppColAst ? key.Assists : -1;
                 if (gVal != _ppGoalsCache[r])
                 {
                     _ppGoalsCache[r] = gVal;
@@ -778,7 +834,7 @@ namespace SeasonReview
             {
                 ApplyPpFitnessRing(_ppCondRing[r], ref _ppRingKey[r], p.Cond);
                 SetPpText(_ppCond[r], ref _ppCondCache[r], c.Fitness[bufIdx]);
-                bool lowBlink = key.Warn && p.Cond > 0 && p.Cond < 55 && !p.SubbedOff;
+                bool lowBlink = key.Warn && p.LowCondition;
                 byte cTone = lowBlink ? (byte)(_ppBlink ? 3 : 2) : (byte)1;
                 if (cTone != _ppCondTier[r])
                 {
@@ -1240,7 +1296,7 @@ namespace SeasonReview
                 // ga-num-v1: two fixed tabular right-aligned number cells
                 for (int k = 0; k < 2; k++)
                 {
-                    var nl = GoalLabel(PpTabDigits("–"), gaAstFs, P4Stock ? new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f) : look.Muted, bold: true);
+                    var nl = GoalLabel(PpTabDigits("—"), gaAstFs, P4Stock ? new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.72f) : look.Muted, bold: true);
                     nl.enableRichText = true;
                     nl.style.width = new StyleLength(gaFixedW * 0.5f);
                     nl.style.paddingRight = new StyleLength(k == 0 ? gaColPadR : PpMixUnit(1.5f, is720));
@@ -1339,7 +1395,7 @@ namespace SeasonReview
                 _ppGoalCntCache[r] = _ppAstCache[r] = _ppCondCache[r] = _ppRatingCache[r] = null;
                 _ppCardState[r] = _ppBodyTier[r] = _ppRingKey[r] = _ppCondTier[r] = 255;
                 _ppRatingBgCache[r] = _ppRatingFgCache[r] = uint.MaxValue;
-                _ppGoalsCache[r] = _ppAssistsCache[r] = -1;
+                _ppGoalsCache[r] = _ppAssistsCache[r] = -2;
                 _ppInjState[r] = _ppDimState[r] = false;
                 _ppRowKeys[r] = null;
                 _ppDisplay[r] = 255;
@@ -1379,11 +1435,14 @@ namespace SeasonReview
         /// ppmix-v1: resolves dynamic club-colour left border &amp; header gradient stops (linear-gradient 90deg club -> dark 75%)
         /// from LiveMatch.Detail.HomePrimary/AwayPrimary on the main thread with WCAG >= 4.5:1 white-text contrast.
         /// </summary>
-        private PpClubBandPalette ResolvePpClubBandPalette(LiveMatch.Detail det, bool sideHome, bool viewOurs)
+        private PpClubBandPalette ResolvePpClubBandPalette(LiveMatch.Detail det, bool sideHome, bool viewOurs, bool preferCrest = false)
         {
-            Color fallback = viewOurs ? (TryGetOurClubColor() ?? PpDefaultClub) : PpDefaultOpp;
+            // PP4 follows the club's loaded badge even in an alternate kit. Other callers
+            // (classic, goal, substitution) keep FM's side primary as their first choice.
+            Color? crest = viewOurs ? TryGetOurClubColor() : null;
+            Color fallback = viewOurs ? (crest ?? PpDefaultClub) : PpDefaultOpp;
             string primHex = det != null ? (sideHome ? det.HomePrimary : det.AwayPrimary) : null;
-            Color raw = BoardColor(primHex, fallback);
+            Color raw = preferCrest && crest.HasValue ? crest.Value : BoardColor(primHex, fallback);
             raw.a = 1f;
 
             float lum = RelLum(raw);
@@ -1691,6 +1750,7 @@ namespace SeasonReview
         // ppmix-v1: crops player portrait into a circle with 2 px #f2b134 gold border (System.Math only)
         // pp-rowface-v1: row photos share the 오늘의 선수 photo map (same 64 px circle, same match clear); one decode at a time, off the main thread
         private Task<(string MatchKey, string PlayerKey, ArtworkPixels Pix)> _ppRowFaceTask;
+        private bool _ppRowFacePlain; // reject a previous layout's result without starting two decodes
         private readonly Queue<string> _ppRowFaceWant = new Queue<string>();
         private readonly HashSet<string> _ppRowFaceTried = new HashSet<string>();
         // pp-face-retry-v1 (PC 230: AMC/AMR/AML/ST rows had no face): FM's face lookup can still be empty when a row first asks
@@ -1703,7 +1763,7 @@ namespace SeasonReview
             string key = (rawName ?? "").Trim();
             if (_ppFaceName[r] == key) return;
             _ppFaceName[r] = key; _ppFaceHas[r] = false;
-            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(key, out var t) && t != null) { SetPicture(el, t); _ppFaceHas[r] = true; return; }
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetPicture(el, t); _ppFaceHas[r] = true; return; }
             try { el.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
             if (key.Length > 0 && _ppRowFaceTried.Add(key)) _ppRowFaceWant.Enqueue(key);
         }
@@ -1713,13 +1773,18 @@ namespace SeasonReview
             {
                 if (!_ppRowFaceTask.IsCompleted) return;
                 var done = _ppRowFaceTask; _ppRowFaceTask = null;
-                if (done.Status == TaskStatus.RanToCompletion && done.Result.Pix != null && done.Result.MatchKey == mk)
+                if (done.Status == TaskStatus.RanToCompletion && done.Result.Pix != null && done.Result.MatchKey == mk && _ppRowFacePlain != _ppBuiltFour)
+                {   // Fable S-3: dropped by the layout check → ask again in the current crop instead of no photo until next match
+                    if (_ppRowFaceTried.Remove(done.Result.PlayerKey) && _ppRowFaceTried.Add(done.Result.PlayerKey)) _ppRowFaceWant.Enqueue(done.Result.PlayerKey);
+                }
+                else if (done.Status == TaskStatus.RanToCompletion && done.Result.Pix != null &&
+                    done.Result.MatchKey == mk && _ppRowFacePlain == _ppBuiltFour)
                 {
                     var tex = UploadPicture(null, done.Result.Pix, new InvalidDataException("pp-row-face"));
                     if (tex != null)
                     {
                         _ppMatchTextures.Add(tex);
-                        _ppMvpFaceTexMap[done.Result.PlayerKey] = tex;
+                        _ppMvpFaceTexMap[PpRowFaceMapKey(done.Result.PlayerKey, _ppRowFacePlain)] = tex;   // Fable S-3: plain row crop never shares the gold-rim MVP slot
                         for (int r = 0; r < PpMaxRows; r++) if (_ppFaceImg[r] != null && _ppFaceName[r] == done.Result.PlayerKey) { SetPicture(_ppFaceImg[r], tex); _ppFaceHas[r] = true; }
                         if (_pp4 != null) foreach (var pr in _pp4.Rows) if (pr?.Face != null && pr.FaceName == done.Result.PlayerKey) SetPicture(pr.Face, tex);   // pp-pos-face-v1
                     }
@@ -1733,7 +1798,7 @@ namespace SeasonReview
             while (_ppRowFaceWant.Count > 0)
             {
                 string key = _ppRowFaceWant.Dequeue();
-                if (_ppMvpFaceTexMap.ContainsKey(key)) { _ppRowFaceMiss.Remove(key); continue; }   // Fable S-1
+                if (_ppMvpFaceTexMap.ContainsKey(PpRowFaceMapKey(key, _ppBuiltFour))) { _ppRowFaceMiss.Remove(key); continue; }   // Fable S-1
                 string fullName = LiveHub.FullName(key) ?? key;
                 ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
                 if (faceImg == null) { _ppRowFaceMiss.TryGetValue(key, out int miss); if (miss < 10) _ppRowFaceMiss[key] = miss + 1; if (miss + 1 == 10) Plugin.L.LogInfo("[pp-face] gave up '" + key + "' (full '" + fullName + "') after 10 tries"); continue; }
@@ -1741,6 +1806,8 @@ namespace SeasonReview
                 _ppRowFaceMiss.Remove(key);
                 string mk0 = mk, k0 = key;
                 try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
+                // A live club-colour border surrounds the PP4 face. Only send the crop flag to the worker.
+                bool plain = _ppRowFacePlain = _ppBuiltFour;
                 _ppRowFaceTask = Task.Run(() =>
                 {
                     try
@@ -1749,7 +1816,7 @@ namespace SeasonReview
                         {
                             if (faceImg.Bytes == null) return (mk0, k0, (ArtworkPixels)null);
                             var rawPix = ArtworkPixels.Decode(faceImg, 64);
-                            return (mk0, k0, ComposePpCircleMvpFace(rawPix, 64));
+                            return (mk0, k0, ComposePpCircleMvpFace(rawPix, 64, plain));
                         }
                     }
                     catch (Exception) { return (mk0, k0, (ArtworkPixels)null); }
@@ -1758,13 +1825,15 @@ namespace SeasonReview
             }
         }
 
-        private static ArtworkPixels ComposePpCircleMvpFace(ArtworkPixels src, int sz)
+        private static string PpRowFaceMapKey(string key, bool plain) => plain ? "\u0001p|" + key : key;
+
+        private static ArtworkPixels ComposePpCircleMvpFace(ArtworkPixels src, int sz, bool plain = false)
         {
             if (src == null || src.Width <= 0 || src.Height <= 0) return null;
             var rgba = new byte[sz * sz * 4];
             float half = sz * 0.5f;
             float outerR = half - 0.5f;
-            float innerR = outerR - 4.2f; // ~2 px @ 31 px rendered size
+            float innerR = plain ? outerR : outerR - 4.2f; // classic MVP retains its gold rim
 
             float innerD = innerR * 2f;
             float scale = Math.Max(innerD / src.Width, innerD / src.Height);
@@ -1781,7 +1850,7 @@ namespace SeasonReview
                     float outerCov = Clamp01W(outerR + 0.5f - d);
                     if (outerCov <= 0f) continue;
 
-                    float ringMix = Clamp01W(d - innerR + 0.5f);
+                    float ringMix = plain ? 0f : Clamp01W(d - innerR + 0.5f);
                     float fr = 122f, fg = 122f, fb = 122f;
 
                     float sx = (x + 0.5f - offX) / scale - 0.5f;
@@ -1993,6 +2062,7 @@ namespace SeasonReview
             }
 
             // ppmix-v1: pp-ring-num-v1 shared mask matching SVG stroke-width 2.2 on viewBox 20x20 (~11% stroke width)
+            // ReadPpCols ran before the first document yield. The same Cond slot builds both the ring and digits.
             if (_ppBuiltFour && !_ppColCond) yield break;
             if (_ppRingMask == null)
             {
@@ -2076,28 +2146,125 @@ namespace SeasonReview
             return el;
         }
 
-        // ppmix-v1: >=90 green #3fd17a, >=84 yellow #f2b134, <84 red #ff6b6b; full 12/12 ring reserved strictly for 100%
-        private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond)
+        // PP4 owns two paint paths. The thin rounded border is independent of texture upload
+        // and survives a failed or silently clipped image. The 48 px arc sits above it, behind the label.
+        private VisualElement MakePpRingElement(float sz, out Image arc)
+        {
+            var host = MakePpRingElement(sz);
+            var style = host.style;
+            float stroke = sz / 15f;
+            style.backgroundColor = new StyleColor(PpRingInnerBg);
+            style.borderLeftWidth = style.borderRightWidth = style.borderTopWidth = style.borderBottomWidth = new StyleFloat(stroke);
+            style.borderLeftColor = style.borderRightColor = style.borderTopColor = style.borderBottomColor = new StyleColor(PpRingTrack);
+            arc = null;
+            try
+            {
+                var image = new Image { pickingMode = PickingMode.Ignore, tintColor = Color.white };
+                // As in Artwork.Picture, ScaleMode lives in an optional interop assembly.
+                try
+                {
+                    var scale = typeof(Image).GetProperty("scaleMode");
+                    if (scale?.CanWrite == true && scale.PropertyType.IsEnum)
+                        scale.SetValue(image, Enum.Parse(scale.PropertyType, "ScaleToFit"));
+                }
+                catch (Exception) { } // square texture and viewport have the same aspect ratio
+                var layer = image.style;
+                layer.position = Position.Absolute;
+                layer.left = layer.top = new StyleLength(-stroke); // offset the host border
+                layer.width = layer.height = new StyleLength(sz);
+                layer.flexShrink = 0f;
+                host.Add(image);
+                arc = image;
+            }
+            catch (Exception) { } // the independent border still carries the FM colour
+            return host;
+        }
+
+        private int _ppRingLogs;
+        private bool _ppRingLayoutLogged;
+
+        // Classic rows and the shared picker retain their own layout and background path.
+        private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond) =>
+            PaintPpFitnessRing(el, ref cacheKey, cond, null, false);
+
+        private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond, Image arc) =>
+            PaintPpFitnessRing(el, ref cacheKey, cond, arc, true);
+
+        private void PaintPpFitnessRing(VisualElement el, ref byte cacheKey, int cond, Image arc, bool board)
         {
             if (el == null) return;
             int step = cond <= 0 ? 0 : cond >= 100 ? 12 : Mathf.Clamp(Mathf.RoundToInt(cond * 12f / 100f), 1, 11);
-            Color col = PpCondColour(cond);
+            Color col = step == 0 ? PpRingTrack : PpCondColour(cond);
             int tier = step == 0 ? 0 : PpCondPalIdx(col);
             byte key = (byte)((tier << 4) | step);
             if (key == cacheKey) return;
-            cacheKey = key;
-            Texture2D tex = _ppRingEmptyTex;
-            if (step > 0)
+            Texture2D tex = step == 0 ? _ppRingEmptyTex : _ppRingTextures[tier, step];
+            if (step > 0 && tex == null && _ppRingEmptyTex != null)
             {
-                tex = _ppRingTextures[tier, step];
-                if (tex == null && _ppRingEmptyTex != null) { try { tex = _ppRingTextures[tier, step] = BakePpRingStepTex(_ppCondPal[tier], step); } catch (Exception) { tex = null; } }   // a new FM colour: one 48 px ring, once
+                // A newly sampled FM colour, once per missing step. No texture work on a cache hit.
+                try { tex = _ppRingTextures[tier, step] = BakePpRingStepTex(_ppCondPal[tier], step); }
+                catch (Exception) { tex = null; }
             }
-            if (tex != null) SetPicture(el, tex);
+
+            bool bound = false;
+            if (board)
+            {
+                // Four coarse quadrants under the precise clockwise arc. No dependence on
+                // backgroundImage, on the empty texture being ready, or on the current style set.
+                var rim = el.style;
+                var ink = new StyleColor(new Color(col.r, col.g, col.b, 1f));
+                var rest = new StyleColor(PpRingTrack);
+                rim.borderRightColor = step > 0 ? ink : rest;
+                rim.borderBottomColor = step >= 5 ? ink : rest;
+                rim.borderLeftColor = step >= 8 ? ink : rest;
+                rim.borderTopColor = step == 12 ? ink : rest;
+                if (arc != null)
+                {
+                    try
+                    {
+                        arc.image = tex;
+                        bound = tex != null && arc.image == tex;
+                    }
+                    catch (Exception) { try { arc.image = null; } catch (Exception) { } }
+                }
+            }
             else
             {
-                Color c = step == 0 ? PpRingTrack : col;
-                el.style.borderTopColor = el.style.borderBottomColor = el.style.borderLeftColor = el.style.borderRightColor = new StyleColor(c);
+                if (tex != null)
+                {
+                    try { el.style.backgroundImage = new StyleBackground(tex); bound = true; }
+                    catch (Exception) { }
+                }
+                if (!bound)
+                {
+                    var rim = el.style;
+                    rim.borderLeftWidth = rim.borderRightWidth = rim.borderTopWidth = rim.borderBottomWidth = new StyleFloat(2f);
+                    rim.borderLeftColor = rim.borderRightColor = rim.borderTopColor = rim.borderBottomColor = new StyleColor(col);
+                }
             }
+            // Never report a failed assignment as an atlas hit. A later bind can recover in place.
+            cacheKey = bound ? key : (byte)255;
+            if (board && _ppRingLogs < 4)
+            {
+                _ppRingLogs++;
+                try { Plugin.L.LogInfo($"[pp-ring] cond {cond} step {step} tier {tier} tex {(tex == null ? "null" : tex.width + "x" + tex.height)} empty {(_ppRingEmptyTex != null)} mask {_ppRingMask?.Length ?? 0} path {(bound ? "image+rim" : "rim")}"); }
+                catch (Exception) { }
+            }
+        }
+
+        // The first row binds while the document is hidden. Check its box only after publish/layout.
+        private void LogPpRingLayout()
+        {
+            var ring = _pp4?.Rows[0]?.Ring;
+            if (ring == null) return;
+            try
+            {
+                var wb = ring.worldBound;
+                if (!(wb.width > 0 && wb.height > 0)) return;
+                _ppRingLayoutLogged = true;
+                Plugin.L.LogInfo($"[pp-ring] visible box {wb.width:0}x{wb.height:0} shown {ring.resolvedStyle.display}/{ring.resolvedStyle.opacity:0.00}");
+            }
+            catch (Exception) { _ppRingLayoutLogged = true; }
         }
 
         private VisualElement MakePpBallIcon(float sz)
@@ -2255,6 +2422,7 @@ namespace SeasonReview
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;
             if (!on) _mvPp.ClearHot();
+            else InvalidateSubPlacement();
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
@@ -2270,6 +2438,7 @@ namespace SeasonReview
 
         private void ClearPpMatchTextures()
         {
+            _ppReleased = null;
             if (_ppPending != null) { DropPpData(); _ppNextData = default; }
             Array.Clear(_ppRowKeys);
             if (_pp4 != null) _pp4.ResetMatch();
@@ -2290,6 +2459,8 @@ namespace SeasonReview
 
         private void ClearPpUiTextures()
         {
+            _ppRingLogs = 0;
+            _ppRingLayoutLogged = false;
             _ppRingEmptyTex = _ppCrestPlateTex = _ppAmberLineTex = _ppGrpLineTex = _ppBallTex = _ppMvpGradTex = _ppMvpAvatarTex = null;
             Array.Clear(_ppBands);
             _ppAppliedBandPal = default;
