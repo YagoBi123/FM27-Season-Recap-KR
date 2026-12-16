@@ -218,6 +218,7 @@ namespace SeasonReview
                 bool wasPlaying = _kickPlayed, wasAside = _ifAside;
                 if (InFmStepAside() || wasAside)
                 {
+                    StopNativeGoal();
                     // Hide immediately. On close, let FM finish its own layout first.
                     _inFmBudget.Hold();
                     StopKickWindow();
@@ -229,14 +230,17 @@ namespace SeasonReview
                 // Only observe scores / advance clocks on entry. Defer the first
                 // sample, bind, texture upload and any cold queue work until later.
                 if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
+                TickGoalEffects();
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
-                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
-                else TickInFmCoin();
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
+                // Both blockers must be current before showing a pop, including the first scorer frame.
+                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
+                else TickInFmCoin();
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
@@ -619,6 +623,7 @@ namespace SeasonReview
         private void Disable(string what, Exception e)
         {
             if (_disabled) return;
+            StopNativeGoal();
             _disabled = true;
             _open = false;
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");

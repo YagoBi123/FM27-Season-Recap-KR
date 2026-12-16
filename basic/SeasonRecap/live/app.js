@@ -21439,6 +21439,14 @@
         G.chAt = Date.now(); G.ikt = gwIncKeys(m, !mh); return null;
       } else G.ikt = gwIncKeys(m, !mh);
     }
+    // gs-sus-v1 (PC 6.0.28 볼턴전 24′: our offside goal read as 0-1 for 8 s → '선제골 허용' + Stansfield): an opposing +1 while OUR men's
+    //   goals already add up to more than our score = FM credited our player, side unsure. Hold it (G untouched) until the same score held 6 s;
+    //   a drop back first is a silent no-op.
+    if (u === prevU && t === prevT + 1 && gsSus(m, mh, u)) {
+      var skey = u + '-' + t, snow = Date.now();
+      if (!G.sus || G.sus.k !== skey) G.sus = { k: skey, at: snow };
+      if (snow - G.sus.at < 6000) return null;
+    } else if (G.sus && (u !== prevU || t !== prevT + 1)) G.sus = null;
     if (u !== prevU || t !== prevT) G.chAt = Date.now();
     else if (!held) {
       var Gu = { us: u, ik: G.iku, chAt: G.chAt, lastMn: G.lastMnU };
@@ -21475,6 +21483,7 @@
   }
   // the scorer: FM's goal record first, else whose goal count went up; season count for our men = squad goals + today's
   // A cancelled record can outlive the rollback. Do not lend it to the next goal.
+  function gsSus(m, mh, u) { try { var n = 0; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.goals != null) n += (+p.goals || 0); }); return n > u; } catch (e) { return false; } }
   function fjCut(g, m, mh, u) { g.voided = gwIncGoal(m, mh, u + 1); }
   function fjIncident(g, m, mh, u) {
     var i = gwIncGoal(m, mh, u), v = g.voided;

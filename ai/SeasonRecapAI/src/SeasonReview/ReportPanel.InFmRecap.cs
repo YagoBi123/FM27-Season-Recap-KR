@@ -47,7 +47,7 @@ namespace SeasonReview {
                 if (card.HasValue) {
                     var raw = card.Value;
                     SyncRecapClubOwner(ShortClub(raw.MineHome ? raw.Home : raw.Away));
-                    if (IsHalfTimePeriod(raw.Period)) CaptureInFmRecapHt(HoldForSpoiler(now, raw), LiveMatch.MatchNow);
+                    if (!_ifAside && !InFmStatsHeld && IsHalfTimePeriod(raw.Period)) CaptureInFmRecapHt(HoldForSpoiler(now, raw), LiveMatch.MatchNow);
                 }
                 var ft = LiveMatch.FullTimeNow;
                 if (ft == null || ft.replay == "True" || !IsMatchFinished(ft.done, ft.period, ft.time)) return;
@@ -81,9 +81,10 @@ namespace SeasonReview {
             snap.Stats.Clear();
             for (int i = 0; i < HtStatDefs.Length; i++) {
                 var def = HtStatDefs[i];
-                if (!TryGetHtStat(d?.hStats, d?.aStats, def.Key1, def.Key2, out double hv, out double av)) continue;
-                int hPct = hv + av <= 0.0001 ? 50 : Mathf.Clamp(Mathf.RoundToInt((float)(hv * 100.0 / (hv + av))), 6, 94);
-                snap.Stats.Add((def.Label, FormatHtStat(hv, def.Kind), FormatHtStat(av, def.Kind), hPct, c.MineHome && hv > av, !c.MineHome && av > hv));
+                var stat = HtStatOf(d, i);
+                if (!stat.Any) continue;
+                snap.Stats.Add((def.Label, StatSide(stat, true), StatSide(stat, false), HtBarPercent(stat),
+                    c.MineHome && stat.HomeLead, !c.MineHome && stat.AwayLead));
             }
             PickHtPlayers(d == null ? null : (c.MineHome ? d.hMen : d.aMen), out var best, out var warn);
             snap.BestName = best != null ? ShortPerson(best.name) : ""; snap.BestVal = best != null ? FormatHtMan(best, false) : "";
@@ -196,8 +197,8 @@ namespace SeasonReview {
                         var nums = MakeFtRow(); Try(() => nums.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
                         nums.Add(GoalLabel(st.Home, 18f, st.HomeLead ? look.Accent : look.Text, bold: true)); nums.Add(GoalLabel(st.Label, 18f, look.Dim, bold: false)); nums.Add(GoalLabel(st.Away, 18f, st.AwayLead ? look.Accent : look.Text, bold: true));
                         var trk = MakeFtRow(); trk.style.height = new StyleLength(5f); trk.style.marginTop = new StyleLength(2f);
-                        var bL = new VisualElement { pickingMode = PickingMode.Ignore }; bL.style.height = new StyleLength(5f); bL.style.marginRight = new StyleLength(2f); bL.style.backgroundColor = new StyleColor(hBar); bL.style.width = new StyleLength(new Length(st.HomePct, LengthUnit.Percent)); Round(bL, 2f);
-                        var bR = new VisualElement { pickingMode = PickingMode.Ignore }; bR.style.height = new StyleLength(5f); bR.style.backgroundColor = new StyleColor(aBar); bR.style.width = new StyleLength(new Length(100 - st.HomePct, LengthUnit.Percent)); Round(bR, 2f);
+                        var bL = new VisualElement { pickingMode = PickingMode.Ignore }; bL.style.height = new StyleLength(5f); bL.style.marginRight = new StyleLength(2f); bL.style.backgroundColor = new StyleColor(hBar); bL.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : st.HomePct, LengthUnit.Percent)); Round(bL, 2f);
+                        var bR = new VisualElement { pickingMode = PickingMode.Ignore }; bR.style.height = new StyleLength(5f); bR.style.backgroundColor = new StyleColor(aBar); bR.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : 100 - st.HomePct, LengthUnit.Percent)); Round(bR, 2f);
                         trk.Add(bL); trk.Add(bR); sw.Add(nums); sw.Add(trk); htBox.Add(sw);
                     }
                 }

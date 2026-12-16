@@ -263,6 +263,48 @@ namespace SeasonReview
         private static bool _enabled;
         private static string _fixture, _goalFixture;
 
+        // A re-award may have exactly the same minute, scorer and score. Keep
+        // revoked review numbers separate from the three normal enrichment slots.
+        private static readonly List<(int After, int Through, long? Review)> RevokedReviews = new();
+        private static string _revokedFixture;
+
+        internal static void BeginGoalSession()
+        {
+            lock (Gate)
+            {
+                Recent.Clear();
+                RevokedReviews.Clear();
+                _revokedFixture = null;
+            }
+        }
+
+        private static int Ordinal(FjData d) => d.GoalNo ?? (d.Card?.Score is { } s
+            ? s.Side == "h" ? s.Hs : s.Side == "a" ? s.As : -1 : -1);
+
+        internal static void RevokeGoals(string mid, int ours, int previous)
+        {
+            lock (Gate)
+            {
+                _revokedFixture = mid;
+                bool identified = false;
+                for (int i = Recent.Count - 1; i >= 0; --i)
+                {
+                    var d = Recent[i].Data;
+                    int no = Ordinal(d);
+                    if (d.Mid != mid || (no >= 0 && (no <= ours || no > previous))) continue;
+                    if (d.Review is long rev)
+                    {
+                        RevokedReviews.Add((ours, previous, rev));
+                        identified = true;
+                    }
+                    Recent.RemoveAt(i);
+                }
+                // A missing generation cannot establish the freshness of a web
+                // retransmission. FM and fresh rows remain available in this case.
+                if (!identified) RevokedReviews.Add((ours, previous, null));
+            }
+        }
+
         // Set immediately before SetState. Some versions gate the shared feed on "scorer" alone.
         internal static void SetGoalFixture(string fixture)
         {
@@ -365,6 +407,13 @@ namespace SeasonReview
             lock (Gate)
             {
                 if (!_enabled || (_fixture != null && _fixture != d.Mid)) return true;
+                if (d.Mid == _revokedFixture)
+                {
+                    int no = Ordinal(d);
+                    foreach (var cut in RevokedReviews)
+                        if ((no < 0 || (no > cut.After && no <= cut.Through)) &&
+                            (!cut.Review.HasValue || !d.Review.HasValue || d.Review == cut.Review)) return true;
+                }
                 var now = DateTime.UtcNow;
                 Expire(now);
                 if (Recent.Count > 0 && Recent[0].Data.Mid != d.Mid) Recent.Clear();

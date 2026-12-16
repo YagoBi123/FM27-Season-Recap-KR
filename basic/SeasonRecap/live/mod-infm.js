@@ -871,24 +871,7 @@
   function buildPayload(d, now) {
     var items = [];
     var m = liveMatchOf(d);
-    if (m && hasWord('push')) {
-      // push-once-v1 (PC 12-14 kit-e5d6ee90): the link check shows once per match for 8 s, not for the whole match;
-      // no clock (the app's minute lags FM's), so nothing on it can go stale
-      var per = String(m.period || '');
-      var pk = matchKey(m);
-      if (S.testKey !== pk) { S.testKey = pk; S.testUntil = now + 8000; }
-      if (now < S.testUntil && !/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) {
-        items.push({
-          id: 'push-test',
-          kind: 'note',
-          place: 'tc',
-          ttl: 8,
-          title: '야고비 · FM 안 연결됨',
-          sub: '이 경기 FM 안 그리기 켜짐',
-          ours: true
-        });
-      }
-    }
+    // push-test-off-v1 (jacob 12-16 shot: an empty dark '… 이 경기 FM 안 그리기 켜짐' box): the 8 s link-check card is gone; the log says it
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     collectCaption(d, now, items);
