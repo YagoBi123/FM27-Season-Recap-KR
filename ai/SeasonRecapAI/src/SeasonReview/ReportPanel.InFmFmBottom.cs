@@ -97,8 +97,8 @@ namespace SeasonReview {
             }
             if (!want)
             {
-                if (aside) _fbAfterAside = 6;
-                if (_fbAfterAside > 0 && !aside) { string nw = _open ? "report open" : mk == null ? "no match card" : blankClock ? "blank clock" : "period " + cn.Value.Period; if (nw != _fbNoWhy) { _fbNoWhy = nw; try { Plugin.L.LogInfo("[fmbottom] after FM screen, not hiding: " + nw); } catch (Exception) { } } }
+                if (aside) { _fbAfterAside = 6; _fbNoWhy = null; }   // Fable c56 N-3: fresh reasons per spell
+                if (_fbAfterAside > 0 && !aside && _fmBottomOn && !_fbBroken) { string nw = _open ? "report open" : mk == null ? "no match card" : blankClock ? "blank clock" : "period " + cn.Value.Period; if (nw != _fbNoWhy) { _fbNoWhy = nw; try { Plugin.L.LogInfo("[fmbottom] after FM screen, not hiding: " + nw); } catch (Exception) { } } }
                 ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match");
                 // fm-bottom-v3 (PC a3a7b253 17f: after HT FM's new bar stayed up while we kept hiding the old one): every break, FM screen
                 // or match end drops the pick, so the bar is found fresh when play goes on
