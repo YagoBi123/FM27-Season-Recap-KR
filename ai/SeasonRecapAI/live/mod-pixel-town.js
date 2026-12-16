@@ -23,7 +23,7 @@ let stamp='';
 function tick(d){
  if(!active||!ready||!d||document.hidden)return;
  const m=d.liveMatch?.match||{};
- const signal=[d.club,d.career,d.division,d.gameDate,d.season,d.color,d.hasCrest,S.noClub,S.view,S.mode,S.rvPage,S.sqTab,S.dkTab,S.chTab,m.home,m.away,m.time,m.live,m.done,m.period,m.hs,m.as,m.live?'':[d.version,d.facilities?.training,d.facilities?.youth,d.facilities?.trainingTier,d.facilities?.youthTier,d.crowd?.capacity,d.next?.[0]?.opp].join('~')].join('|');
+ const signal=[d.club,d.career,d.division,d.gameDate,d.season,d.color,d.hasCrest,S.noClub,S.view,S.mode,S.rvPage,S.sqTab,S.dkTab,S.chTab,m.home,m.away,String(m.time||'').split(':')[0],m.live,m.done,m.period,m.hs,m.as,m.live?'':[d.version,d.facilities?.training,d.facilities?.youth,d.facilities?.trainingTier,d.facilities?.youthTier,d.crowd?.capacity,d.next?.[0]?.opp].join('~')].join('|');
  if(signal!==stamp){stamp=signal;draw()}
 }
 function draw(){
@@ -2268,7 +2268,7 @@ window.YgTown={
  draw,tick,
  start(recover){
   if(active)return;
-  active=true;fail=()=>{if(active){window.YgTown.stop();recover()}};
+  active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
   const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=93';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
