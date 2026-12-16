@@ -22,7 +22,7 @@ namespace SeasonReview
         private static string _sig;
         private static readonly StringBuilder Sb = new StringBuilder(256);
         private static bool _broken;
-        private static readonly string[] Hits = { "CardBody", "FloatingElement", "ModalDialog" };
+        private static readonly string[] Hits = { "CardBody", "ModalDialog" };   // fp-hide-v1: not FloatingElement — PC kc43 shows one from kick-off until the first FM screen (would hide everything for 3 min)
         private static UnityEngine.Object[] _docs; private static int _docsAt, _deepAt, _deepLogged; private static string _deepSig;   // fm-panel-probe2 (PC kc41: quick panel + settings window are not MainUIDocument root children)
 
         public static bool On => OpenAt != 0 && LiveMatch.LiveNow && unchecked((uint)(Environment.TickCount - OpenAt)) < 180000u;   // Fable c40 FIX-1: never longer than 3 minutes, like TacWatch
