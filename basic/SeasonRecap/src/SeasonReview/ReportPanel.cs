@@ -282,6 +282,7 @@ namespace SeasonReview
                         _recapSettings = false;
                         _periodPicked = true;
                         _recapMonth = RecapCalendar.Previous(completed.Document?.Data?.Date);
+                        _statusSlot = false; _loading = false;
                         Render(completed);
                         shown = true;
                     });
@@ -424,6 +425,7 @@ namespace SeasonReview
             }
             else StartPeriod(last);
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
+            _statusSlot = stale;
             _loading = true; _loadingBusySince = DateTime.MinValue;
             _loadStartedAt = DateTime.UtcNow; _nextLoadLine = DateTime.MinValue;
             if (_toastObject != null && (_queuedToast || _monthToastVisible)) HideToast();
@@ -513,6 +515,44 @@ namespace SeasonReview
         private bool _lastShownPre;
         private DateTime _lastShownAt;
 
+        /// <summary>panel-slot-v1 (PC 6.0.30: the 'read ahead … reading' line went away after ~10 s and the body jumped up):
+        /// when a panel opens on the earlier review, the notice and the reading line share one fixed line that keeps its
+        /// place after the read ends (then it says the review is up to date), so nothing below it moves.</summary>
+        private bool _statusSlot;
+        private static float StatusSlotHeight => Plugin.RecapOnly ? 22f : 26f;
+
+        private VisualElement StatusSlot(PanelModel model, float size)
+        {
+            var row = new VisualElement();
+            row.style.height = new StyleLength(StatusSlotHeight);
+            row.style.marginTop = new StyleLength(2f);
+            row.style.flexShrink = new StyleFloat(0f);
+            row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            row.style.alignItems = new StyleEnum<Align>(Align.Center);
+            // Left: the review's own notice (pre/stale, interim…). Right: the reading line, then 'up to date'.
+            row.Add(SlotLabel(string.IsNullOrEmpty(model.Notice) ? "" : model.Notice.Replace("\n", " · "), size, NoticeColor, grow: true));
+            if (_loading) { _loadLine = SlotLabel(LoadingLine(), size, AccentColor, grow: false); row.Add(_loadLine); }
+            else row.Add(SlotLabel(Plugin.LoadStrings().Format("panel.fresh", ("when", _lastShownAt.ToString("HH:mm"))), size, DimColor, grow: false));
+            return row;
+        }
+
+        private Label SlotLabel(string value, float size, Color ink, bool grow)
+        {
+            var l = Text(value ?? "", size, ink, wrap: false);
+            l.style.minWidth = new StyleLength(0f);
+            l.style.flexShrink = new StyleFloat(grow ? 1f : 0f);
+            if (grow) l.style.flexGrow = new StyleFloat(1f);
+            else l.style.marginLeft = new StyleLength(12f);
+            if (_wrap) l.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            if (_clip)
+            {
+                l.style.overflow = _hidden;
+                Try(() => l.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+            }
+            l.pickingMode = PickingMode.Ignore;
+            return l;
+        }
+
         /// <summary>panel-last-v1: the same review with one more line on top (the stored model itself is never changed).</summary>
         private static PanelModel WithNotice(PanelModel m, string line)
         {
@@ -569,6 +609,7 @@ namespace SeasonReview
         {
             _closeHot = false;
             _loading = false;
+            _statusSlot = false;
             _loadLine = null;
             _prefetching = false;
             Trail.Mark("close");
@@ -1375,7 +1416,7 @@ namespace SeasonReview
             else _box.Add(StandardBar(model, drawer: false));
 
             bool briefing = periods && _recapMode != RecapMode.Season;
-            if (!briefing && !string.IsNullOrEmpty(model.Notice))
+            if (!briefing && !_statusSlot && !string.IsNullOrEmpty(model.Notice))
                 _box.Add(Spaced(Text(model.Notice, Plugin.RecapOnly ? 12f : 15f, NoticeColor), Plugin.RecapOnly ? 2f : 4f, 0f));
 
             if (model.Message != null)
@@ -1384,7 +1425,8 @@ namespace SeasonReview
                 if (_loading) { _loadLine = Text(LoadingLine(), 15f, AccentColor); _box.Add(Spaced(_loadLine, 10f, 0f)); }
                 return;
             }
-            if (_loading)
+            if (_statusSlot) _box.Add(StatusSlot(model, Plugin.RecapOnly ? 12f : 14f));
+            else if (_loading)
             {
                 _loadLine = Text(LoadingLine(), Plugin.RecapOnly ? 12f : 14f, AccentColor);
                 if (briefing)

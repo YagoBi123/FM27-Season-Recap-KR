@@ -52,7 +52,7 @@
     if (!d || !id || !task || !text) return;
     if (writing(id) || queuedAt(id) >= 0) return;
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';   // v5.24 AI 강도
-    if (LV === 'rich') task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
+    if (LV === 'rich' && !/^wt20[.]/.test(id)) task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
     Q.push({ id: id, eligible: eligible, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글' });
     paint(); pump();
   }
@@ -79,7 +79,7 @@
     if (ST && ST.asking) return; // another request is running (a diary, the coach chat…): the status will call us again
     while (Q.length && Q[0].eligible && !Q[0].eligible()) Q.shift();
     if (!Q.length) return;
-    var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; SENT[j.id] = j; delete FAIL[j.id]; // v5.18.0: a status poll that lands before the server took the request must not count as done
+    var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; if (family(j.id) !== 'wt20') SENT[j.id] = j; delete FAIL[j.id]; // v5.18.0: a status poll that lands before the server took the request must not count as done
     fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j.wait ? { kind: 'piece', id: j.id, task: j.task, text: j.text, timeout: j.wait } : { kind: 'piece', id: j.id, task: j.task, text: j.text }) })
       .then(function (r) { return r.json(); })
       .then(function (s) {
@@ -87,10 +87,12 @@
         if (!s) throw new Error('no answer');
         if (s.asking === 'piece:' + j.id) { if (Q[0] === j) Q.shift(); }
         else if (!s.asking && s.askError) { if (Q[0] === j) Q.shift(); BUSY = null; noteFail(s); failed('AI 요청 실패', s.askError); }
-        else { BUSY = null; RETRY = setTimeout(pump, 6000); } // busy with something else: try again soon
+        else if (family(j.id) === 'wt20') { if(Q[0]===j)Q.shift();BUSY=null; } else { BUSY = null; RETRY = setTimeout(pump, 6000); } // busy with something else: try again soon
         Y.aiFeed(s);
       })
-      .catch(function () { INFLIGHT = false; BUSY = null; RETRY = setTimeout(pump, 8000); });
+      .catch(function () { INFLIGHT = false; BUSY = null;
+        if (family(j.id) === 'wt20') { if(Q[0]===j)Q.shift();if(Q.length)pump();return; }
+        RETRY = setTimeout(pump, 8000); });
   }
   function onStatus(d, s) {
     if (!s) return '';
@@ -675,7 +677,7 @@
   document.addEventListener('keydown', function (e) { if (!(e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq'))) return; if (e.isComposing || e.keyCode === 229) { sqIme = true; return; } sqIme = false; if (e.key === 'Enter') { e.preventDefault(); var d = Y.state.data; if (d) searchAsk(d, e.target.value); } }, true);
   document.addEventListener('keyup', function (e) { if (!sqIme || e.key !== 'Enter' || !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-aisq'))) return; sqIme = false; var d = Y.state.data; if (d) searchAsk(d, e.target.value); }, true);
 
-  Y.mods.ai = { preview: preview, chat: chat, chatDo: chatDo, chatHtml: chatHtml, chatState: chatState, VIEWS: VIEWS,
+  Y.mods.ai = { worldIdle: function(){return !!ST&&!ST.asking&&!BUSY&&!Q.length&&!INFLIGHT;}, preview: preview, chat: chat, chatDo: chatDo, chatHtml: chatHtml, chatState: chatState, VIEWS: VIEWS,
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,
     onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,

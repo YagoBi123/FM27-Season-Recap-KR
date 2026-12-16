@@ -468,7 +468,8 @@
     attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).join(' · '));
     txt(q('.kit'), x.pos || '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션 · 이름옆에 얼굴')
     face4(q('.fc img'), x.fid);
-    txt(q('.name b span'), x.name); txt(q('small span'), info.replace(/^ · /, ''));
+    var bodyW = bench || !cols.includes('body') ? '' : String(p.body || p.perf || '').trim(); if (/^(보통|normal|average)$/i.test(bodyW)) bodyW = '';
+    txt(q('.name b span'), x.name); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
     // Keep full booking details in the tooltip beside the compact card.
     visible(chips, marks.length);
     Array.from(chips.children).forEach(function (chip, i) {
@@ -483,6 +484,7 @@
     visible(q('.rating'), !bench && cols.includes('rt')); rate4(q('.rating'), x.rating);
     var extra = bench ? '' : cols.filter(function (k) { return DEF.indexOf(k) < 0; }).map(function (k) {
       var c = BY[k], v = k === 'body' ? (p.body || p.perf) : c[5] ? c[5](p) : c[4](p);
+      if (k === 'body') return '';   /* body-tag-v1 (jacob 12-16 '컨디션 보통 뺄까 아님 다른곳에'): 컨디션 never adds a second line; an unusual one rides the stats line under the name */
       return v == null || v === '' ? '' : c[1] + ' ' + v;
     }).filter(Boolean).join('　');
     visible(q('.extra'), extra); txt(q('.extra'), extra); attr(q('.extra'), 'title', extra);
@@ -510,10 +512,8 @@
       x.side = /L$/.test(x.pos) ? -2 : /R$/.test(x.pos) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0;
       lines[line].push(x);
     });
-    // With wingers but no central #10, display one band around the central midfield.
-    if (lines[3].length && lines[4].length && lines[4].every(function (x) { return /^AM[LR]$/.test(x.pos); })) {
-      lines[3] = lines[3].concat(lines[4]); lines[4] = [];
-    }
+    // wing-row-v1 (jacob 12-16 '양쪽 원래 윙이야'): AML/AMR keep their own band above the central midfield, as FM draws them
+    //   (DM + 2 CM + AML/AMR + ST = 4-1-2-2-1, not 4-1-4-1). A side midfielder (ML/MR) stays in the midfield band.
     var counts = lines.slice(1).map(function (r) { return r.length; }).filter(Boolean);
     return { title: unknown || !lines[0].length || !lines[1].length ? '' : counts.join('-'),
       lines: lines.reverse().filter(function (r) { return r.length; }) };

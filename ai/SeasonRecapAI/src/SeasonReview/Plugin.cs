@@ -461,18 +461,26 @@ namespace SeasonReview
         /// Report text in the configured language. A lang/&lt;code&gt;.txt file next to the plugin
         /// wins over the built-in copy, so translations can be added without rebuilding.
         /// </summary>
+        // lang-layer-v1 (PC 232 12-16: old lang\*.txt copies from 12-14 next to the core had no rcfm keys, so the AI 결산 showed raw
+        // [rcfm.*] keys): a file on disk still wins key by key (a translator's copy), but any key it lacks comes from the language built
+        // into this DLL, then English.
         internal static Strings LoadStrings()
         {
-            var english = Strings.Parse("en", ReadLanguage("en") ?? "");
+            var enEmb = Strings.Parse("en", ReadEmbedded("en") ?? "");
+            var enDisk = ReadDisk("en");
+            var english = enDisk != null ? Strings.Parse("en", enDisk, enEmb) : enEmb;
             var code = (Language.Value ?? "en").Trim().ToLowerInvariant();
             if (code == "en" || code.Length == 0) return english;
-            var text = ReadLanguage(code);
-            if (text != null) return Strings.Parse(code, text, english);
+            var emb = ReadEmbedded(code);
+            var codeEmb = emb != null ? Strings.Parse(code, emb, english) : null;
+            var disk = ReadDisk(code);
+            if (disk != null) return Strings.Parse(code, disk, codeEmb ?? english);
+            if (codeEmb != null) return codeEmb;
             L.LogWarning($"Language '{code}' not found; using English.");
             return english;
         }
 
-        private static string ReadLanguage(string code)
+        private static string ReadDisk(string code)
         {
             try
             {
@@ -484,7 +492,11 @@ namespace SeasonReview
                 }
             }
             catch (Exception e) { L.LogWarning($"Could not read language file '{code}': {e.Message}"); }
+            return null;
+        }
 
+        private static string ReadEmbedded(string code)
+        {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"SeasonReview.lang.{code}.txt");
             if (stream == null) return null;
             using var reader = new StreamReader(stream);

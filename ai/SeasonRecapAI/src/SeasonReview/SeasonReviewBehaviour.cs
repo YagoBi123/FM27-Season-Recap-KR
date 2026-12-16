@@ -1976,7 +1976,7 @@ namespace SeasonReview
             if (_mainThreadId < 0) _mainThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId;
         }
 
-        private static string Money(double pounds)
+        internal static string Money(double pounds)
         {
             string plain = "£" + pounds.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
             if (_mainThreadId < 0 || System.Threading.Thread.CurrentThread.ManagedThreadId != _mainThreadId)

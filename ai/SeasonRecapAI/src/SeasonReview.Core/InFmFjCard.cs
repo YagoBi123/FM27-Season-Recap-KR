@@ -51,7 +51,7 @@ namespace SeasonReview
     {
         // Ratings are independent of xG availability. A short sample uses today's measured chips.
         [JsonIgnore] public bool HasRatings => Ratings?.Length is >= 3 and <= 5;
-        [JsonIgnore] public bool HasFacts => Shots.HasValue || OnTarget.HasValue || Xg.HasValue || Touches.HasValue || Passes > 0 || KeyPasses.HasValue;
+        [JsonIgnore] public bool HasFacts => Shots.HasValue || OnTarget.HasValue || Xg.HasValue || Touches.HasValue || Passes > 0 || KeyPasses.HasValue || Rate is > 0 and <= 10;
         [JsonIgnore] public bool HasHistory => Season?.Length >= 3 || Games?.Count >= 3 || HasRatings;
 
         [JsonPropertyName("partial")] public bool Partial { get; init; }
@@ -83,7 +83,7 @@ namespace SeasonReview
         [JsonPropertyName("g")] public int G { get; init; } = -1;
     }
 
-    internal sealed class FjScore { [JsonPropertyName("home")] public string Home { get; init; } [JsonPropertyName("away")] public string Away { get; init; } [JsonPropertyName("hs")] public int Hs { get; init; } [JsonPropertyName("as")] public int As { get; init; } [JsonPropertyName("min")] public string Min { get; init; } [JsonPropertyName("side")] public string Side { get; init; } [JsonPropertyName("comp")] public string Comp { get; init; } }
+    internal sealed class FjScore { [JsonPropertyName("home")] public string Home { get; init; } [JsonPropertyName("away")] public string Away { get; init; } [JsonPropertyName("hs")] public int Hs { get; init; } = -1; [JsonPropertyName("as")] public int As { get; init; } = -1; [JsonPropertyName("min")] public string Min { get; init; } [JsonPropertyName("side")] public string Side { get; init; } [JsonPropertyName("comp")] public string Comp { get; init; } }
     internal sealed class FjWho { [JsonPropertyName("first")] public string First { get; init; } [JsonPropertyName("last")] public string Last { get; init; } [JsonPropertyName("faceKey")] public string FaceKey { get; init; } [JsonPropertyName("pick")] public bool Pick { get; init; } }
     internal sealed class FjTag { [JsonPropertyName("t")] public string T { get; init; } [JsonPropertyName("b")] public bool B { get; init; } }
     internal sealed class FjTile { [JsonPropertyName("label")] public string Label { get; init; } [JsonPropertyName("value")] public string Value { get; init; } [JsonPropertyName("unit")] public string Unit { get; init; } [JsonPropertyName("sub")] public string Sub { get; init; } [JsonPropertyName("hl")] public bool Hl { get; init; } }
@@ -162,6 +162,35 @@ namespace SeasonReview
                 key.Contains("실드") || key.Contains("SHIELD") || key.Contains("플레이오프") || key.Contains("PLAYOFF") ||
                 key.Contains("PLAY-OFF") || key.Contains("FRIENDLY") || key.Contains("친선");
 
+        // This is the league snapshot, never the team leader or an unranked season substitute.
+        // A dash row can carry an entirely different total. Do not use it for a gap.
+        internal static int PositionOf(FjRankRow row)
+        {
+            string r = row?.Rk;
+            if (string.IsNullOrEmpty(r)) return 0;
+            if (r[0] == '=') r = r[1..];
+            return r.Length is > 0 and <= 2 && r[0] != '0' &&
+                int.TryParse(r, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n)
+                && n is >= 1 and <= 30 ? n : 0;
+        }
+
+        internal FjRankRow LeagueScorer(string comp)
+        {
+            if (G == null || G.Count == 0 || IsCup(comp) || CompetitionKey(comp) is "" or "경기" ||
+                (!string.IsNullOrWhiteSpace(Competition) && CompetitionKey(Competition) != CompetitionKey(comp))) return null;
+            FjRankRow mine = null;
+            foreach (var row in G)
+            {
+                if (row?.Me != true) continue;
+                if (mine != null || row.V < 3 || string.IsNullOrWhiteSpace(row.N) || PositionOf(row) == 0) return null;
+                mine = row;
+            }
+            var first = G[0];
+            if (mine == null || PositionOf(first) != 1 || string.IsNullOrWhiteSpace(first.N) ||
+                first.V < mine.V || (first.V == mine.V) != (PositionOf(mine) == 1)) return null;
+            return mine;
+        }
+
         // Exact aliases only. Unknown names may fit as-is, but never invent a code from a prefix.
         public static string ClubCode(string team)
         {
@@ -182,5 +211,5 @@ namespace SeasonReview
             };
         }
     }
-    internal sealed class FjRankRow { [JsonPropertyName("rk")] public string Rk { get; init; } [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("team")] public string Team { get; init; } [JsonPropertyName("v")] public int V { get; init; } [JsonPropertyName("me")] public bool Me { get; init; } [JsonPropertyName("as")] public bool As { get; init; } [JsonPropertyName("up")] public int Up { get; init; } }
+    internal sealed class FjRankRow { [JsonPropertyName("rk")] public string Rk { get; init; } [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("team")] public string Team { get; init; } [JsonPropertyName("v")] public int V { get; init; } = -1; [JsonPropertyName("me")] public bool Me { get; init; } [JsonPropertyName("as")] public bool As { get; init; } [JsonPropertyName("up")] public int Up { get; init; } }
 }

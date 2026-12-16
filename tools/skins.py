@@ -461,7 +461,9 @@ def main(a):
     rc = 0
     for live in lives:
         if not os.path.isdir(live): continue
-        want = outputs(skins, live)
+        # ai-only-v1: a skin.json with "editions": ["ai"] (픽셀 타운) is built only into the AI live folder
+        sk = [x for x in skins if live == LIVES[0] or 'basic' in (x.get('editions') or ['ai', 'basic'])] if not test else skins
+        want = outputs(sk, live)
         have = {f for f in os.listdir(live) if re.fullmatch(r'v6-uiskin-[a-z0-9-]+\.css', f)}
         stale = [f for f, t in want.items() if not os.path.exists(os.path.join(live, f)) or open(os.path.join(live, f), encoding='utf-8').read() != t]
         extra = sorted(have - set(want))
