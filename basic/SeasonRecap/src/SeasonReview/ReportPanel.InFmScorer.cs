@@ -1812,6 +1812,13 @@ namespace SeasonReview
         private static bool FjCup(FjCard c) =>
             c.Rank?.IsCup(c.Score.Comp) ?? FjRank.IsCupKey(FjRank.CompetitionKey(c.Score.Comp));
 
+        private static string FjClubFull(string team)
+        {
+            if (string.IsNullOrWhiteSpace(team)) return "—";
+            var code = FjRank.ClubCode(team);
+            return FjHeaderEm(team) > 9 && code.Length > 0 ? code : ShortClub(team);
+        }
+
         private static string FjClub(string team)
         {
             if (string.IsNullOrWhiteSpace(team)) return "—";
@@ -1875,6 +1882,7 @@ namespace SeasonReview
             v.Comp.text = FjCup(card) && (comp == null || comp.Contains("리그")) ? "컵 경기" : comp ?? "경기";
             v.Home.text = FjClub(s.Home);
             v.Away.text = FjClub(s.Away);
+            if (v.Home.text == v.Away.text) { v.Home.text = FjClubFull(s.Home); v.Away.text = FjClubFull(s.Away); }   // Fable c43 S-1: '맨체스터 – 맨체스터' derby → old rule
             v.Hs.text = FjCount(s.Hs, ""); v.As.text = FjCount(s.As, "");
             v.SmallScore.text = v.Hs.text + "–" + v.As.text;
             v.SmallMinute.text = v.Minute.text + (season && card.Wm > 0 ? " · " + FjCount(card.Wm, "호골") : "");
