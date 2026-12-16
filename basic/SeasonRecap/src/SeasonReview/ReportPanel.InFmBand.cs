@@ -17,7 +17,10 @@ namespace SeasonReview
             public Texture2D FaceShown, CrestShown, HomeShown, AwayShown;
             public string Player, FaceKey;
             public float Width, Height;
-            public bool Folded;
+            public bool Folded, Ready, LegacyWordReady;
+            public float BaseWidth;
+            public BandR3 R3;
+            public bool Styled => !string.IsNullOrEmpty(R3?.Style);
             public int Club = -1, Opponent = -1, Background = -1;
             public bool Home;
 
@@ -75,6 +78,7 @@ namespace SeasonReview
             var v = _igBand;
             if (v == null || _igBandMeta == null) return;
             v.Width = width; v.Height = height;
+            if (v.Styled) { LayoutR3Band(); return; }
             float x = width / IgBandBoxW, y = height / IgBandBoxH, u = Mathf.Min(x, y);
             float min = 11.5f / PpPanelScale();
             float scoreH = v.Folded ? PpPx(50f) : 50f * y;
@@ -129,6 +133,7 @@ namespace SeasonReview
         // the last resort once we reach the 720p readability floor.
         private void FitBandText(Label label, string text)
         {
+            if (_igBand.Styled) return; // fitted together after the verdict's final text bind
             float x = _igBand.Width / IgBandBoxW, u = Mathf.Min(x, _igBand.Height / IgBandBoxH);
             bool score = ReferenceEquals(label, _igBandScore), scorer = ReferenceEquals(label, _igBandWho);
             float budget = (score ? 78f : scorer ? 197f : 108f) * x;
@@ -164,6 +169,7 @@ namespace SeasonReview
                 SetGoalText(_igBandMeta, ref _igBandMetaCache,
                     BandSituation(home ? _igHs : _igAs, home ? _igAs : _igHs));
             UpdateBandPictures(v, home);
+            if (v.Styled && _igMode == IgMode.Band) BindR3Band();
         }
 
         // Upload completion callback only, never called by the animation loop.
@@ -192,7 +198,7 @@ namespace SeasonReview
             }
             BandImage(v.HomeLogo, null, ref v.HomeShown, h);
             BandImage(v.AwayLogo, null, ref v.AwayShown, a);
-            BandImage(v.BadgeLogo, v.BadgeLetter, ref v.CrestShown, badge);
+            if (!v.Styled) BandImage(v.BadgeLogo, v.BadgeLetter, ref v.CrestShown, badge);
             BandImage(v.Photo, v.Initials, ref v.FaceShown, v.Player == null ? badge : face);
         }
 
@@ -204,9 +210,10 @@ namespace SeasonReview
             if (fallback != null) SetScorerDisplay(fallback, next == null);
         }
 
-        private void ApplyBandPalette()
+        private void ApplyBandPalette(bool allowStyleChange = true)
         {
             var v = _igBand;
+            if (allowStyleChange && SelectR3Band(v)) return;
             var d = LiveMatch.MatchNow;
             bool home = d?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
             var look = PieceLook("goal");

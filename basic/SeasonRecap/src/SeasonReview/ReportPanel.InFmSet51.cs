@@ -5,6 +5,18 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
+        // Per-piece precedence stays with the existing worn-set resolver.
+        // GoalLook is canonicalized by the config reader, never by a frame tick.
+        private string R3Style(string piece) => PieceStock(piece) ? InFmCfg.GoalLook : string.Empty;
+
+        private static float R3Unit() => Mathf.Max(.75f, BasePanelScale()) / PpPanelScale();
+
+        private static bool R3KickHold()
+        {
+            int last = KickWatch.Last;
+            return last != 0 && unchecked((uint)(System.Environment.TickCount - last)) < 2000u;
+        }
+
         // GPT-110 broadcast family. Value types only. No stylesheet, font, texture
         // or per-panel settings lookup is needed to paint a row.
         private static class Set51

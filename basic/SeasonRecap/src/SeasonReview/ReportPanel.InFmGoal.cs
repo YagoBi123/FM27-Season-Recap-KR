@@ -299,6 +299,8 @@ namespace SeasonReview
                 if (now >= _igNextLook)
                 {
                     _igNextLook = now.AddMilliseconds(250);
+                    // Same poll, no new timer. A graphic change must not restart a goal.
+                    PollBandStyle();
                     InspectInFmGoalData(now, HoldForSpoiler(now, c));
                 }
 
@@ -842,10 +844,15 @@ namespace SeasonReview
             SetGoalText(_igSideH, ref _igSideHCache, sh);
             SetGoalText(_igSideA, ref _igSideACache, sa);
             bool cancelled = _igMode == IgMode.Var || _igMode == IgMode.BandPullback;
-            SetScorerDisplay(_igBand.Lettering, !cancelled && _igBand.WordTexture != null);
-            SetScorerDisplay(_igBandHero, cancelled || _igBand.WordTexture == null);
-            SetScorerDisplay(_igBandMeta, !cancelled);
-            RefreshGoalLook();
+            if (!_igBand.Styled)
+            {
+                // Preserve worn club tint updates. R3 was prepared on the build or
+                // settings path, never prime a texture while binding an incident.
+                ApplyBandPalette(false);
+                SetScorerDisplay(_igBand.Lettering, !cancelled && _igBand.WordTexture != null);
+                SetScorerDisplay(_igBandHero, cancelled || _igBand.WordTexture == null);
+                SetScorerDisplay(_igBandMeta, !cancelled);
+            }
             if (cancelled) BindBandPlayer(null);
         }
 
@@ -862,6 +869,7 @@ namespace SeasonReview
             SetGoalText(_igBandScore, ref _igBandScoreCache, ScoreText(hs) + " – " + ScoreText(@as));
             SetGoalText(_igBandWho, ref _igBandWhoCache, "경기 기록 정정");
             SetGoalText(_igBandMeta, ref _igBandMetaCache, "");
+            if (_igBand.Styled) BindR3Band();
             if (pull) return;
             SetBandWidth(0f);
             _igCard.style.opacity = new StyleFloat(1f);
@@ -891,6 +899,11 @@ namespace SeasonReview
                 total = GoalTotalNow();
             }
             _igShownFrames++;
+            if (_igBand.Styled)
+            {
+                AnimateR3Band(age, total);
+                return;
+            }
             if (_igMode == IgMode.BandPullback)
             {
                 float t = Mathf.Clamp01((float)(age / IgBandPullback));
@@ -963,13 +976,16 @@ namespace SeasonReview
             _igSettings = own;
             _igBuiltK = InFmTextK();
             _igBuilt720 = PpPanelScale() < 0.74f;
-            float w = PpPx(IgBandBoxW), h = PpPx(IgBandBoxH);
+            string style = R3KickHold() ? "" : R3Style("goal");
+            float w = style.Length == 0 ? PpPx(IgBandBoxW) : BandR3Width(style) * R3Unit();
+            float h = style.Length == 0 ? PpPx(IgBandBoxH) : BandR3Height(style) * R3Unit();
             _igBandLastWipe = -1f;
             root.pickingMode = PickingMode.Ignore;
             yield return ("goal", "CreateDocument");
 
             var v = _igBand = new GoalBandView { Width = w, Height = h };
-            v.WordTexture = BakeBandWord();
+            if (style.Length != 0 && !R3KickHold()) R3Prime(style, false);
+            else { v.LegacyWordReady = true; v.WordTexture = BakeBandWord(); }
             yield return ("goal", "BakeBand");
 
             var holder = _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1025,6 +1041,11 @@ namespace SeasonReview
             _igBandMeta.style.backgroundColor = new StyleColor(Pc(255, 202, 82));
             _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = _igSideHCache = _igSideACache = null;
             yield return ("goal", "BuildBandNames");
+            if (style.Length != 0 && !R3KickHold())
+            {
+                v.R3 = CreateR3Band();
+                yield return ("goal", "BandDetails");
+            }
 
             if ((_moveOn || _uiThin) && !_moveBroken)
             {
@@ -1040,7 +1061,7 @@ namespace SeasonReview
                 card.Add(drag);
                 yield return ("goal", "BandDrag");
                 _mvGoal.AttachHeader(this, drag, holder, card, GoalChrome(), false,
-                    (1920f - IgBandBoxW) * 0.5f, (1080f - IgBandBoxH) * 0.5f, w, FoldGoalBand);
+                    CentreX(w), (1080f - h * InFmTextK()) * 0.5f, w, FoldGoalBand);
             }
             else
             {
@@ -1051,6 +1072,8 @@ namespace SeasonReview
                 card.Add(_igClose);
                 HoverReveal(card, _igClose);
             }
+            v.Ready = true;
+            v.BaseWidth = w;
             _mvGoal.BindReflow(w, h, LayoutGoalBand);
             yield return ("goal", "AttachBandHeader");
             RefreshGoalLook();
@@ -1257,7 +1280,7 @@ namespace SeasonReview
         private void RefreshGoalLook()
         {
             // The queued builder can be between yields. Its final step applies the latest palette again.
-            if (_igBandInner == null || _igBandMeta == null) return;
+            if (_igBandInner == null || _igBandMeta == null || _igBand?.Ready != true) return;
             ApplyBandPalette();
             if (_igClose != null) {
                 var chrome = GoalChrome();
