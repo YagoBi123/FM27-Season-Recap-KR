@@ -303,7 +303,7 @@ function filmBind(){
    rect(0,295,1280,330,shade);
    const y=e.credits&& !still?Math.round(50*(1-part)):0;
    label14(e.tag+'     /     '+e.date,73,459+y,26,gold);label14(e.title,70,541+y,63);label14(e.body,73,609+y,31);
-   label14('YAGOBI    /    WORLD  04',73,692,19,'#aad4d7');label14((k+1)+'  /  '+n,1125,692,22,gold);
+   label14('YAGOBI    /    WORLD',73,692,19,'#aad4d7');label14((k+1)+'  /  '+n,1125,692,22,gold);
    rect(0,713,1280*(k+part)/n,7,gold);return
   }
   filmCache3=null;
@@ -1157,11 +1157,11 @@ function local20(){
 }
 function world20(){
  const mode=sel.mode||'map';
- return line(make('arc:street','경기일 거리','gold'),make('arc:city','항구 개발'),make('arc:fans','응원석'),make('arc:studio','특집 방송'),make('arc:dna','전술 DNA'),make('arc:away','유럽 원정'),make('arc:book','감독 자서전'))+sub20('wmode',[['map','입체 지도'],['in','건물 안으로'],['panel','대시보드'],['year','구단 연감'],['health','성능 점검']],mode)+({map:city20,in:venue20,panel:dashboard20,year:recap20,health:health20})[mode]()
+ return sub20('wmode',[['map','입체 지도'],['in','건물 안으로'],['panel','대시보드'],['year','구단 연감'],['health','성능 점검']],mode)+({map:city20,in:venue20,panel:dashboard20,year:recap20,health:health20})[mode]()
 }
 function health20(){
  return over('성능과 기록 보호','FPS는 이 화면이 열려 있을 때만 짧게 측정합니다.',make('measure20','2초 측정'))+
- line(metric('화면 갱신율',sel.fps||'—','브라우저 프레임'),metric('JS 메모리',sel.heap||'—','브라우저가 제공할 때'),metric('구단 기록',fmt(new Blob([store.raw||'']).size)+' B','저장된 JSON 크기'))+
+ line(metric('화면 갱신율',sel.fps||'—','브라우저 프레임'),metric('JS 메모리',sel.heap||'—','브라우저가 제공할 때'),metric('구단 기록','저장 공간 약 '+Math.ceil(new Blob([store.raw||'']).size/1024).toLocaleString('ko-KR')+' KB'))+
  block('안전 모드',line(make('safe20',W().safe?'안전 모드 해제':'안전 모드 켜기','gold'),make('tab:settings','설정'))+empty('안전 모드에서는 거리 움직임, 사진 불러오기, 자동 앨범 갱신과 음악을 쉬어 갑니다. 손상된 저장소는 덮어쓰지 않아요.'))+
  empty('감독의 기록은 야고비의 세이브별 백업으로 관리합니다.')
 }
@@ -1617,17 +1617,114 @@ function monitor100(){
 function skin100(){
  const h=p.h100||init100();dlg.style.setProperty('--scale100',h.font+'%');dlg.dataset.font100=h.font;dlg.dataset.vision=h.contrast
 }
+
+// Group the existing routes without changing their action IDs or loading the archive early.
+// A disclosure changes only navigation state. Input, selection, playback and scroll stay intact.
+const hubMap=[
+ ['도시',[
+  ['동네 탐방', ['arc:metro','도시 탐방'],['arc:inside4','실내 탐방'],['arc:square','우리 동네'],['tab:town','도시 전경'],['tab:world','입체 지도']],
+  ['구장과 꾸미기', ['arc:bowl','경기장'],['arc:design','스튜디오'],['arc:fans','응원석'],['arc:city','항구 개발']]
+ ]],
+ ['선수',[
+  ['선수 이야기', ['tab:hero',tabs.hero],['arc:life4','선수 인생'],['arc:promise','출전 약속'],['arc:memo','선수의 편지'],['arc:people','선수 인연'],['arc:family','선수 계보']],
+  ['유스와 영입', ['tab:class','유스'],['arc:academy3','동창회'],['tab:scout','영입'],['arc:recruit','영입 회고']]
+ ]],
+ ['감독',[
+  ['오늘의 업무', ['tab:office','감독실'],['arc:desk3','먹빛 홈'],['arc:editor','먹빛 브리핑'],['arc:quest','감독 수첩'],['arc:council','감독 회의']],
+  ['감독 생활', ['arc:boss4','감독 계보'],['arc:homecoming','감독의 길'],['tab:house','자택과 카드'],['arc:study','감독실 꾸미기'],['tab:career','연대기'],['arc:book','감독 자서전']]
+ ]],
+ ['경기',[
+  ['대진과 원정', ['arc:game4','매치데이'],['arc:feud','라이벌 전적'],['tab:rival','라이벌 연대기'],['arc:street','경기일 거리'],['arc:tour','원정 일지'],['arc:away','유럽 원정']],
+  ['전술과 분석', ['tab:tactics','전술판'],['arc:tactic4','전술 분석'],['arc:lab','전술 비교'],['arc:pair','전술 연구소'],['arc:dna','전술 DNA'],['tab:stats','팀 분석']]
+ ]],
+ ['소식',[
+  ['팬과 신문', ['arc:fans4','팬 광장'],['arc:terrace','서포터즈'],['arc:press4','스포츠지'],['arc:gazette','오늘의 신문'],['tab:press','구단 신문']],
+  ['방송과 다큐', ['arc:tv3','방송국'],['arc:studio','특집 방송'],['arc:edit','방송 편집'],['tab:film','시즌 다큐']]
+ ]],
+ ['기록',[
+  ['구단의 역사', ['tab:museum','박물관'],['arc:museum4','기념관'],['arc:golden','역대 XI'],['arc:legacy','왕조'],['arc:decade','타임캡슐'],['arc:finale','엔딩']],
+  ['관리와 설정', ['arc:vault','기록 관리'],['tab:settings','위젯 설정'],['arc:access','화면·점검']]
+ ]]
+];
+const hubTownOnly=new Set(['arc:city','arc:fans','arc:studio','arc:dna','arc:away','arc:street','arc:lab','arc:recruit','arc:tour']);
+function hubAllowed([key]){
+ return key.startsWith('tab:')?Object.hasOwn(tabs,key.slice(4)):art||!hubTownOnly.has(key)
+}
+function hubHide(nav,restore=false){
+ const trigger=nav.querySelector('[data-hub][aria-expanded="true"]');
+ if(!trigger)return;
+ nav.querySelector('#'+trigger.getAttribute('aria-controls')).hidden=true;
+ trigger.setAttribute('aria-expanded','false');
+ if(restore)trigger.focus({preventScroll:true})
+}
+function hubShow(trigger,edge){
+ const nav=trigger.closest('nav'),panel=nav.querySelector('#'+trigger.getAttribute('aria-controls'));
+ const show=panel.hidden||edge;
+ hubHide(nav);
+ if(!show)return;
+ trigger.setAttribute('aria-expanded','true');
+ panel.hidden=false;
+ panel.style.maxHeight=Math.max(70,$('main').clientHeight-6)+'px';
+ panel.scrollTop=0;
+ if(edge)[...panel.querySelectorAll('button')].at(edge==='last'?-1:0)?.focus()
+}
+function hubDraw(){
+ const nav=$('nav');
+ if(!nav.children.length){
+  nav.innerHTML=hubMap.map(([name,rows],i)=>{
+   const links=rows.map(([heading,...entries])=>{
+    const items=entries.filter(hubAllowed);
+    return !items.length?'':'<div role="group" aria-label="'+esc(heading)+'"><strong>'+esc(heading)+'</strong><div>'+items.map(([key,caption])=>make(key,caption)).join('')+'</div></div>'
+   }).join('');
+   return '<div class="hubGroup"><button type="button" data-hub="'+i+'" id="hubKey'+i+'" aria-expanded="false" aria-controls="hubList'+i+'">'+esc(name)+'</button><div hidden class="hubList" id="hubList'+i+'" role="group" aria-labelledby="hubKey'+i+'">'+links+'</div></div>'
+  }).join('');
+  nav.addEventListener('click',e=>{
+   const t=e.target.closest('[data-hub]');
+   if(t){e.stopPropagation();hubShow(t)}
+   else if(e.target.closest('[data-a]'))hubHide(nav)
+  });
+  const outside=e=>{if(!nav.contains(e.target))hubHide(nav)};
+  dlg.addEventListener('pointerdown',outside);
+  dlg.addEventListener('focusin',outside)
+ }
+ hubHide(nav);
+ const key=sel.arc?'arc:'+sel.arc:'tab:'+tab;
+ if(nav.dataset.current===key)return;
+ const item=nav.querySelector('[data-a="'+key+'"]');
+ if(!item)return;
+ nav.dataset.current=key;
+ for(const link of dlg.querySelectorAll('header.hubHead button[data-a]'))link.hidden=link.dataset.a===key;
+ nav.querySelector('[aria-current="page"]')?.removeAttribute('aria-current');
+ nav.querySelector('[data-hub].sel')?.classList.remove('sel');
+ const trigger=item.closest('.hubGroup').querySelector('[data-hub]');
+ trigger.classList.add('sel');item.setAttribute('aria-current','page');
+ $('#hubHere').textContent=item.textContent
+}
+function hubKey(e){
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+ const nav=$('nav'),trigger=e.target.closest('[data-hub]'),panel=e.target.closest('.hubList');
+ if(e.key==='Escape'&&nav.querySelector('[aria-expanded="true"]')){
+  e.preventDefault();e.stopPropagation();hubHide(nav,true);return true
+ }
+ if(!trigger&&!panel)return;
+ const key=e.key;
+ if(trigger&&['ArrowDown','ArrowUp'].includes(key)){
+  e.preventDefault();hubShow(trigger,key==='ArrowDown'?'first':'last');return true
+ }
+ if(!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft','Home','End'].includes(key))return;
+ const items=[...(trigger?nav.querySelectorAll('[data-hub]'):panel.querySelectorAll('button'))];
+ const i=items.indexOf(e.target),step=['ArrowUp','ArrowLeft'].includes(key)?-1:1;
+ const j=key==='Home'?0:key==='End'?items.length-1:(i+step+items.length)%items.length;
+ e.preventDefault();if(trigger)hubHide(nav);items[j]?.focus();return true
+}
+
+
 function keys100(e){
+ if(hubKey(e))return;
  if(e.altKey&&e.key.toLowerCase()==='w'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();act(art?'arc:square':'arc:editor');return}
  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.isComposing)return;
- if(e.altKey&&['1','2','3'].includes(e.key)){e.preventDefault();$('nav').children[+e.key-1]?.click();return}
+ if(e.altKey&&['1','2','3'].includes(e.key)){e.preventDefault();$('nav [data-a="tab:'+Object.keys(tabs)[+e.key-1]+'"]')?.click();return}
  if(e.altKey&&e.key.toLowerCase()==='r'){e.preventDefault();act('arc:vault');return}
- if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
- const list=e.target.closest('nav,.rail30,.rail100,.routes200,.nav3');
- if(list&&['Home','End','ArrowRight','ArrowLeft'].includes(e.key)){
-  const a=[...list.querySelectorAll('button')],i=a.indexOf(e.target);
-  e.preventDefault();a[e.key==='Home'?0:e.key==='End'?a.length-1:(i+(e.key==='ArrowRight'?1:-1)+a.length)%a.length]?.focus()
- }
 }
 
 let archive=null,ticket=0;
@@ -1776,7 +1873,7 @@ function draw20(top=0,a='',k=''){
  stop20();
  dispose();dispose=()=>{};
  skin100();archive=null;const body=sel.arc?draw30():({town,world:world20,office,hero:person,museum,class:academy,house,rival,tactics,scout,stats:analytics,press,film,career,settings})[tab]();
- const nav=$('nav');nav.innerHTML=Object.entries(tabs).filter(([key])=>art||key!=='town').map(([key,t])=>make('tab:'+key,t,key===tab?'sel':'')).join('');
+ hubDraw();
  const main=$('main');main.innerHTML=(tab==='settings'||tab==='film'&&sel.play?'':ai20())+body;main.scrollTop=top;
  $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용입니다.':notice;
  if(tab==='film'&&sel.play){const frame=$('.yframe');frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
@@ -1803,7 +1900,8 @@ function open(which='office',after){
  back=document.activeElement;bridge=after;
  dlg=document.createElement('dialog');dlg.id='y13';dlg.className=art?'ypixel':'yink';
  dlg.setAttribute('aria-label','야고비 구단 본부');dlg.style.setProperty('--shirt',/^#[0-9a-f]{6}$/i.test(d.color||d.clubColor)?d.color||d.clubColor:'#822a45');
- dlg.innerHTML='<header><div><small>YAGOBI　/　'+(art?'PIXEL TOWN':'CLUB')+'</small><b>'+esc(m.club)+'</b></div><span id="ynotice" role="status"></span><small>'+m.today+'</small>' +make('arc:metro','도시 탐방','gold')+make('arc:square','구단 기록','world200')+make('arc:vault','기록 관리')+make('exit','닫기 ×')+'</header><nav aria-label="구단 본부 메뉴"></nav><main></main>';
+ dlg.innerHTML='<header class="hubHead"><div class="hubWhere"><b>'+esc(m.club)+'</b><span id="hubHere"></span></div><span id="ynotice" role="status"></span><small>'+m.today+'</small>'+make('arc:metro','도시 탐방','gold')+make('arc:vault','기록 관리')+make('exit','닫기 ×')+'</header><nav class="hubBar" aria-label="구단 본부 메뉴"></nav><main></main>';
+ const hubStyle=document.createElement('style');hubStyle.textContent="#y13>header.hubHead{padding:.67em 1.05em;gap:.65em;align-items:center;display:flex;flex-wrap:wrap}\n#y13>header.hubHead .hubWhere{flex:0 1 auto;align-items:center;display:flex;gap:.74em;max-width:55%}\n#y13>header.hubHead .hubWhere b{font-size:1.23em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#y13 #hubHere{display:inline-flex;align-items:center;font:650 1em var(--face);color:var(--acc);gap:.63em;white-space:nowrap}\n#y13 #hubHere:before{content:\"\";border-right:1px solid var(--line);height:1em}\n#y13>header.hubHead>button{padding:.42em .81em;min-height:2.3em;font-size:.92em}\n#y13 nav.hubBar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:.4em .75em;position:relative;z-index:20;overflow:visible;height:auto;background:var(--bg);border:0;border-bottom:1px solid var(--line)}\n#y13 nav.hubBar .hubGroup{position:static;display:block;min-width:0}\n#y13 nav.hubBar [data-hub]{display:flex;align-items:center;justify-content:center;width:100%;min-height:2.53em;gap:.75em;color:var(--mut);font:650 1em var(--face);padding:.4em .2em;white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:6px}\n#y13 nav.hubBar [data-hub]:after{content:\"\";width:.4em;height:.4em;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-.09em) rotate(45deg)}\n#y13 nav.hubBar [data-hub].sel{background:var(--acc);color:var(--bg)}\n#y13 nav.hubBar [data-hub]:hover,#y13 nav.hubBar [data-hub][aria-expanded=\"true\"]{border-color:var(--acc);background:var(--panel);color:var(--acc)}\n#y13 nav.hubBar [data-hub][aria-expanded=\"true\"]:after{transform:translateY(.1em) rotate(225deg)}\n#y13 nav.hubBar .hubList[hidden]{display:none!important}\n#y13 nav.hubBar .hubList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18em,100%),1fr));gap:1.1em;position:absolute;left:.74em;right:.74em;top:calc(100% - 1px);background:var(--panel);padding:1em 1.1em 1.15em;box-shadow:0 18px 32px #08071570;border:1px solid var(--line);border-top:2px solid var(--acc);border-radius:0 0 10px 10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) var(--panel)}\n#y13 nav.hubBar .hubList strong{display:block;text-align:left;color:var(--acc);font:700 .9em var(--face);margin:0 0 .65em}\n#y13 nav.hubBar .hubList [role=\"group\"]>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.42em}\n#y13 nav.hubBar .hubList button{background:var(--bg);color:var(--fg);padding:.66em .36em;line-height:1.4;font:600 .96em/1.4 var(--face);border:1px solid var(--line);border-radius:6px;word-break:keep-all;overflow-wrap:anywhere;min-height:40px;width:100%;text-align:center}\n#y13 nav.hubBar .hubList button[aria-current=\"page\"]{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 -2px var(--acc)}\n#y13 nav.hubBar .hubList button:hover{background:var(--acc);color:var(--bg)}\n#y13 nav.hubBar button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}\n@media(max-width:900px){\n #y13>header.hubHead .hubWhere{max-width:100%;flex:1;flex-wrap:nowrap}\n #y13>header.hubHead .hubWhere b{max-width:52%}\n #y13>header.hubHead #ynotice{order:8;flex-basis:100%}\n #y13>header.hubHead #ynotice:empty{display:none}\n #y13 nav.hubBar .hubList [role=\"group\"]>div{grid-template-columns:repeat(2,minmax(0,1fr))}\n}\n@media(max-width:680px){\n #y13>header.hubHead{gap:6px;padding:8px}\n #y13>header.hubHead .hubWhere b,#y13 #hubHere:before{display:none}\n #y13>header.hubHead #hubHere{font-size:.96em;white-space:normal;word-break:keep-all}\n #y13>header.hubHead>button{padding:5px 7px;min-height:32px;font-size:.85em}\n #y13 nav.hubBar{gap:2px;padding:5px 4px}\n #y13 nav.hubBar [data-hub]{gap:.4em;min-height:36px;font-size:.93em}\n #y13 nav.hubBar .hubList{left:4px;right:4px;gap:.77em;padding:.8em}\n #y13 nav.hubBar .hubList [role=\"group\"]>div{grid-template-columns:repeat(auto-fit,minmax(min(7.5em,100%),1fr))}\n}\n@media(max-width:460px){\n #y13>header.hubHead>button.gold{display:none}\n #y13 nav.hubBar [data-hub]{gap:.26em;padding:4px 0}\n #y13 nav.hubBar [data-hub]:after{width:.34em;height:.34em}\n #y13[data-vision=\"pattern\"] nav.hubBar,#y13[data-font100=\"150\"] nav.hubBar{grid-template-columns:repeat(3,minmax(0,1fr))}\n}\n@media(max-width:350px){#y13 nav.hubBar{grid-template-columns:repeat(3,minmax(0,1fr))}}\n\n#y13>header.hubHead>button[hidden]{display:none!important}\n#y13 .ar30 .yl.hubCapacity{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14em,100%),1fr));align-items:stretch}\n#y13 .hubCapacity .ym{min-width:0}\n#y13 .hubCapacity .ym strong{font-size:1.28em;word-break:keep-all;text-wrap:balance}\n";dlg.append(hubStyle);
  dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
  dlg.onclick=e=>{const a=e.target.closest('[data-a]');if(a&&dlg){e.stopPropagation();act(a.dataset.a)}};
  dlg.onchange=e=>{if(e.target.dataset.photo)return upload20(e.target);if(e.target.dataset.v)change(e.target.dataset.v,e.target.value)};
