@@ -272,6 +272,7 @@ namespace SeasonReview
                 if (now >= _scorerNextLook) { _scorerNextLook = now.AddMilliseconds(250); InspectInFmScorer(now, HoldForSpoiler(now, raw), quiet: false); }
                 AdvanceScorerBind(now);
                 PumpScorerFaceUploads();
+                RetryShownScorerFace(now);
                 AnimateInFmScorer(now);
             }
             catch (Exception e)
@@ -798,8 +799,10 @@ namespace SeasonReview
                 // roster resolver may expand an abbreviation, and only uniquely.
                 var (full, image) = ResolveLiveHubFace(raw, out bool ambiguous);
                 if (ambiguous) return false;
-                if (image?.Contents != null)
-                    return _scorerPortraitSources.TryGetValue(image.Contents, out face) && face != null;
+                // face-stale-v1 (jacob 12-17 '얼굴들이 다 안나와 3골다'): FM's artwork is rebuilt several times before kick-off and
+                //   every rebuild makes new Lazy sources, so a face cached under the old source was never found again.
+                //   The resolved name is the second key.
+                if (image?.Contents != null && _scorerPortraitSources.TryGetValue(image.Contents, out face) && face != null) return true;
                 return _scorerFaces.TryGetValue(full ?? raw, out face) && face != null;
             }
             if (Cached(faceKey, out tex)) return true;
@@ -946,6 +949,24 @@ namespace SeasonReview
 
             if (_scorerShowing && _scorerBoundFace == null && _fjView?.Face != null && TryLookupCachedScorerFace(_scorerActiveFaceKey, _scorerActiveName, out var activeTex))
                 ApplyScorerFace(activeTex);
+        }
+
+        // face-retry-v1: a card on screen without its photo asks for that one face again every 3 s (≤ 4 times per scorer),
+        //   the same way the pp board retries a missing face. One small decode off-thread, one upload.
+        private DateTime _scorerFaceRetryAt;
+        private int _scorerFaceRetries;
+        private string _scorerFaceRetryKey;
+        private void RetryShownScorerFace(DateTime now)
+        {
+            if (!_scorerShowing || _scorerPreviewMode || _scorerBoundFace != null || _fjView?.Face == null) return;
+            string q = !string.IsNullOrWhiteSpace(_scorerActiveFaceKey) ? _scorerActiveFaceKey : _scorerActiveName;
+            if (string.IsNullOrWhiteSpace(q)) return;
+            if (_scorerFaceRetryKey != q) { _scorerFaceRetryKey = q; _scorerFaceRetries = 0; _scorerFaceRetryAt = now.AddSeconds(1); }
+            if (now < _scorerFaceRetryAt || _scorerFaceRetries >= 4 || _scorerPreloadTask != null || _scorerUploadQueue != null) return;
+            _scorerFaceRetryAt = now.AddSeconds(3); _scorerFaceRetries++;
+            if (TryLookupCachedScorerFace(_scorerActiveFaceKey, _scorerActiveName, out var tex)) { ApplyScorerFace(tex); return; }
+            RefreshActiveScorerFace(now);   // logs '[fj-face]' once
+            TryStartScorerFacePreload(now, _scorerHomeRaw, _scorerAwayRaw, q);
         }
 
         private void ApplyScorerFace(Texture2D tex)
