@@ -1088,7 +1088,7 @@ function open(which='hero',after){
  back=document.activeElement;bridge=after;
  dlg=document.createElement('dialog');dlg.id='y13';dlg.className=art?'ypixel':'yink';
  dlg.setAttribute('aria-label','클럽하우스 · 구단 본부');dlg.style.setProperty('--shirt',/^#[0-9a-f]{6}$/i.test(d.color||d.clubColor)?d.color||d.clubColor:'#822a45');
- dlg.innerHTML='<header><div><small>YAGOBI　/　'+(art?'PIXEL TOWN':'CLUB')+'　v4.0.0-rc.1</small><b>'+esc(m.club)+'</b></div><span id="ynotice" role="status"></span><small>'+m.today+'</small>' +make('arc:desk3','먹빛 5.0','gold')+make('arc:editor','브리핑','world200')+make('arc:vault','기록 관리')+make('exit','닫기 ×')+'</header><nav aria-label="구단 본부 메뉴"></nav><main></main>';
+ dlg.innerHTML='<header><div><small>YAGOBI　/　'+(art?'PIXEL TOWN':'CLUB')+'</small><b>'+esc(m.club)+'</b></div><span id="ynotice" role="status"></span><small>'+m.today+'</small>' +make('arc:desk3','먹빛 5.0','gold')+make('arc:editor','브리핑','world200')+make('arc:vault','기록 관리')+make('exit','닫기 ×')+'</header><nav aria-label="구단 본부 메뉴"></nav><main></main>';
  dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
  dlg.onclick=e=>{const a=e.target.closest('[data-a]');if(a&&dlg){e.stopPropagation();act(a.dataset.a)}};
  dlg.onchange=e=>{if(e.target.dataset.photo)return upload20(e.target);if(e.target.dataset.v)change(e.target.dataset.v,e.target.value)};
