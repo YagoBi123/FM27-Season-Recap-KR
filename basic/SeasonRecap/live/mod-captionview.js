@@ -4,7 +4,7 @@
   window.YG.mods.captionview = function (hooks) {
   const {
     $, CO_CAT, bsvOn, capActsHtml, capHead, capOffX, capPinHost, capShort, capSize, capWorthy, ccSeed, cleanName,
-    coBigM, coBreak, coCatChip, coCatLbl, coCatOf, coLevel, coMuteBtn, coNext, coNums, coNxHtml, coToneOf, coWhen,
+    coBigM, coBreak, coCatChip, coCatLbl, coCatOf, coLevel, coMuteBtn, coNext, coNums, coNxHtml, coReplyLive, coToneOf, coWhen,
     coachAv, coachCfg, coachFlavor, coachFrame, coachMatchTick, coachName, coachSizeApply, coachVoice, emoTrim,
     esc, fjAll, fmPause3d, fmTac, gsBusy, gwOnNow, hostMessage, ifPc, jos, loadJson, logoSrc, mcId, mcIsFT, mcMinute,
     mnMineHome, ovAllows, ovCapBeat, ovCfg, ovGearHtml, ovMvBtns, sendCaption, sbxCol, state
@@ -40,9 +40,12 @@
     var reduced = !ovAllows('cap');
     if (live && (reduced || !ovCfg().on)) { try { coachMatchTick(d); } catch (e) { } }
     try { var fd = loadJson('yagobi.cofeed', null); if (!reduced && fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000 && !gsBusy(d) && !(fjAll() && gwOnNow())) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
+    // A game-minute jump or a major incident also closes a reply in always-on mode.
+    if (state.capEv && state.capEv.reply && (!live || !coReplyLive(m, state.capEv.reply))) state.capEv = null;
+    if (ev && ev.reply && (!live || !coReplyLive(m, ev.reply))) ev = null;
     // cap-once-v1 (버밍엄 더비전 2/2: the 32' card came back at half time from another window's feed): a line shown once this match is not shown again
     if (ev && state.capSaid && state.capSaid[ev.text]) ev = null; if (ev && ev.text) (state.capSaid = state.capSaid || {})[ev.text] = 1;
-    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { text: ev.text, id: ev.id, pr: ev.pr, k: ev.k, when: ev.when, at: now, cat: coCatOf(ev), tone: ev.tone, nx: ev.nx, catLbl: coCatLbl(ev), h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
+    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv && !state.capEv.reply) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { reply: ev.reply, chips: ev.chips, text: ev.text, id: ev.id, pr: ev.pr, k: ev.k, when: ev.when, at: now, cat: coCatOf(ev), tone: ev.tone, nx: ev.nx, catLbl: coCatLbl(ev), h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
     // v5.18.5 (jacob: "경기중 비서 계속 켜놓는 옵션없나?"): the caption follows '자막 시간' (7 / 15 / 30 s) like the panel
     // did; it used to stay a fixed 8 s. '항상 유지' keeps the 비서 on screen the whole match: the last thing said (dimmed
     // once it is old), or a quiet line before the first one.
@@ -94,7 +97,10 @@
       ? (cLbl ? coCatChip(cLbl, coToneOf(E)) : '') + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + (!capEmpty ? capActsHtml() : '')
       : (cmn || (E && E.cat) ? '<i>' + (E.cat ? CO_CAT[E.cat] + (cmn ? ' · ' : '') : '') + esc(cmn ? coWhen(cmn) : '') + '</i>' : '') + (state.ovMove || capEmpty ? '' : '<span class="co-tools" style="pointer-events:auto">' + ovGearHtml('cap', 'co-gear') + coMuteBtn() + '</span>');
     var nxLine = show && bsv && E && !capEmpty && !talk && E.k !== 'idle' && E.k !== 'move' ? coNxHtml(E) : '';
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + nmMeta + '</div><p>' + coNums(talk ? capFirst(E.text) : capHead(capShort(E))) + (bsv ? '' : coNext(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + nxLine + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
+    var body = show ? coNums(talk ? capFirst(E.text) : capHead(capShort(E))) : '';
+    // Keep nicknames and questions outside the number highlighter (e.g. O'Neil27).
+    if (show && E.reply) body = (hooks.capReply ? hooks.capReply(E) : '↳ 답장 ') + body;
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + nmMeta + '</div><p>' + body + (bsv ? '' : coNext(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + nxLine + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
     root.classList.toggle('bsv', bsv);
     // capchat-v1: four styles; 'pin' is drawn in the fan chat panel instead (when that panel is on)
     ['a', 'c', 'line', 'pin'].forEach(function (k) { root.classList.toggle('st-' + k, ovCfg().capStyle === k); });
