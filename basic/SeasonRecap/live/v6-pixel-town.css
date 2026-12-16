@@ -1022,7 +1022,7 @@ html.ypt200 #ptWorldBook #wtFind [type=submit]{background:#ffda72;color:#2b152c;
 html.ypt200 #ptWorldBook #wtFind [type=submit]:hover{background:#ffeeb5}
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7005}
+html.ypt200{--pt-ready:7006}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
 html.ypt200 #ptWorldBook .wt-recall>div{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
@@ -2410,6 +2410,180 @@ html.ypt200 #ptWorldBook{
  }
 }
 
+/* Coin1: a modal outside ptHud. All interactive targets are ordinary controls. */
+html.ypt200 #pcHome{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+html.ypt200 #pcHome canvas{position:absolute;width:clamp(38px,4.5%,86px);height:auto;transform:translate(-50%,-50%);image-rendering:pixelated;pointer-events:none}
+html.ypt200 #pt[data-pc-sky] #pcHome:before{position:absolute;inset:0;content:"";background:#ffde8421}
+html.ypt200 #pt[data-pc-sky=night] #pcHome:before{background:#0c19526b}
+html.ypt200 #ptCoins{inset:0;margin:auto;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;padding:0;color:#f7f5e9;background:#081928;font:500 16px/1.45 "Malgun Gothic",sans-serif;overflow:auto;color-scheme:dark;app-region:no-drag;-webkit-app-region:no-drag}
+#ptCoins::backdrop{background:#081928}
+#ptCoins *{box-sizing:border-box;font-family:inherit;letter-spacing:normal}
+#ptCoins :is(button,select,input){font-size:15px;min-width:0;cursor:pointer;app-region:no-drag;-webkit-app-region:no-drag}
+#ptCoins :is(button,input,select):focus-visible{outline:3px solid #fff2b0;outline-offset:2px}
+#ptCoins .pc-frame{height:100%;min-height:660px;max-width:1400px;margin:auto;display:grid;grid-template-rows:78px minmax(0,1fr) 42px}
+#ptCoins .pc-frame>header{display:flex;align-items:center;gap:17px;background:#0e263b;padding:0 24px;border-bottom:2px solid #bc9553}
+#ptCoins .pc-brand{display:grid;gap:1px;min-width:118px;max-width:180px;flex:1}
+#ptCoins .pc-brand span{font-size:23px;font-weight:900;color:#ffdf90}
+#ptCoins .pc-brand small{font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#afc9d7}
+#ptCoins .pc-tabs{display:flex;gap:5px;flex-wrap:nowrap;flex:1 0 auto;justify-content:center}
+#ptCoins .pc-cash{min-width:85px;max-width:150px;color:#ffda83;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:17px}
+#ptCoins #pcMsg{padding:9px 26px;color:#b8d6df;background:#0e263b;border-top:1px solid #32536c;font-size:15px;overflow:auto}
+#ptCoins .pcb,#ptCoins .pc-ware{color:#fdf9eb;border-radius:4px;border:1px solid #3d6076;background:#17364e;box-shadow:0 3px #040f1b;padding:9px 15px;line-height:1.4;font-weight:700;min-height:40px}
+#ptCoins .pcb.primary{background:#ffcf70;border-color:#ffe9ad;color:#17283b}
+#ptCoins .pcb.on,#ptCoins .pc-ware.pc-selected{background:#105255;color:#a0ffea;border-color:#6ee6cb}
+#ptCoins .pcb:hover,#ptCoins .pc-ware:hover{border-color:#ffdc8c;filter:brightness(1.1)}
+#ptCoins .pcb:disabled{opacity:.6;cursor:default}
+#ptCoins #pcBody{min-height:0;height:100%;position:relative;overflow:auto}
+#ptCoins .pc-editor{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%}
+#ptCoins :is(.pc-wide,.pc-picture,.pc-land){position:relative;min-height:0;height:100%;overflow:hidden}
+#ptCoins .pc-land canvas,#ptCoins .pc-past>img{height:100%;width:100%;display:block;object-fit:fill;image-rendering:pixelated}
+#ptCoins .pc-past{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#ptCoins .pc-spot{position:absolute;transform:translate(-50%,-50%);border:2px dashed #ffdf96;padding:2px 8px;color:#fff4d7;line-height:1.25;font-size:22px;background:#0a2032e6;font-weight:900;min-width:35px;min-height:35px;border-radius:4px;box-shadow:0 2px #091223}
+#ptCoins .pc-spot.here{transform:translate(-50%,calc(-50% - 56px));border-style:solid;font-size:15px;color:#15273b;background:#ffd77f}
+#ptCoins .pc-spot:hover{border-style:solid;color:#fff;background:#0d605c}
+#ptCoins .pc-chip,#ptCoins .pc-actions{position:absolute;top:17px;left:24px;display:flex;gap:9px}
+#ptCoins .pc-actions{left:auto;right:24px}
+#ptCoins .pc-chip{background:#0b1f33f5;border:1px solid #f1c87d;color:#ffe39e;padding:10px 17px;font-weight:800;border-radius:4px}
+#ptCoins .pc-controls{padding:16px 20px;background:#102c42;border-top:2px solid #e5bd71;display:grid;grid-template-columns:1fr 234px;gap:18px;align-items:center}
+#ptCoins .pc-wares{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+#ptCoins .pc-ware{display:grid;align-items:center;justify-items:center;padding:6px 3px;background:#091f32;gap:2px;font-size:16px}
+#ptCoins .pc-ware canvas{width:56px;height:56px;image-rendering:pixelated}
+#ptCoins .pc-ware small{display:block;color:#ffd486;font-size:14px;margin-top:4px}
+#ptCoins .pc-apply{text-align:center}
+#ptCoins .pc-apply b{font-size:18px;color:#fff0c8}
+#ptCoins .pc-apply div{display:grid;gap:6px;margin-top:8px}
+#ptCoins .pc-apply button{padding:6px 7px}
+#ptCoins .pc-books{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:0}
+#ptCoins .pc-books canvas{object-fit:cover;object-position:54% center}
+#ptCoins .pc-legend{position:absolute;inset:auto 0 0;padding:86px 32px 27px;background:linear-gradient(transparent,#041426f5);display:grid;gap:7px}
+#ptCoins .pc-legend strong{font-size:29px;color:#ffebbe}
+#ptCoins .pc-legend span{font-size:16px;color:white}
+#ptCoins .pc-shelf{display:flex;flex-direction:column;gap:10px;justify-content:center;background:#102b40;padding:18px 20px}
+#ptCoins .pc-shelf>strong{color:#ffdda0;font-size:21px}
+#ptCoins .pc-shelf p{margin:0;color:#bad4da;font-size:14px}
+#ptCoins .pc-row{display:flex;gap:6px}
+#ptCoins .pc-row>*{flex:1 1 auto}
+#ptCoins .pc-shelf section{display:grid;gap:8px;border:1px solid #365976;background:#0b1d31;padding:11px}
+#ptCoins .pc-shelf section.chosen{border-color:#58ddc0}
+#ptCoins .pc-shelf input{width:140px;border:1px solid #496577;color:#fffced;background:#122c42;padding:4px 8px}
+#ptCoins .pc-shelf button{padding:7px 10px;white-space:nowrap}
+@media(max-width:1150px){#ptCoins .pc-frame>header{gap:8px;padding:0 10px}#ptCoins .pc-tabs button{padding-inline:9px}#ptCoins .pc-cash{min-width:65px}#ptCoins .pc-brand{max-width:130px}}
+
+
+/* 엽서와 관중 직조소. 스튜디오가 닫히면 남는 캔버스가 없다. */
+#ptCoins :is(.pcf-photo,.pcf-loom){height:100%;min-height:0;box-sizing:border-box;color:#fff5da;font-size:16px;line-height:1.4}
+#ptCoins :is(.pcf-photo,.pcf-loom) :is(h3,b,strong,small,span){line-height:1.35;letter-spacing:normal}
+#ptCoins :is(.pcf-photo,.pcf-loom) small{font-size:14px;color:#bcd3dd;font-weight:500}
+#ptCoins :is(.pcf-photo,.pcf-loom) h3{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;font-size:21px;color:#ffedbe;font-weight:800}
+#ptCoins .pcf-photo{display:grid;grid-template-columns:minmax(0,1fr) clamp(365px,32%,430px);background:#0b1e30}
+#ptCoins .pcf-left{display:flex;flex-direction:column;justify-content:center;align-items:center;background:repeating-linear-gradient(0deg,#17314455 0 1px,transparent 1px 20px),#0b2031;padding:12px 3.5%;gap:18px;min-width:0}
+#ptCoins .pcf-meta{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:16px;color:#a5bcca;font-size:15px}
+#ptCoins .pcf-meta strong{font-size:19px;color:#ffedbe}
+#ptCoins .pcf-paper{width:100%;max-width:calc((100vh - 240px)*1.7777);position:relative;box-shadow:5px 6px 0 #061320,0 16px 32px #0003}
+#ptCoins .pcf-paper canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#ptCoins .pcf-paper em{position:absolute;top:7%;right:5%;padding:8px 14px;color:#142638;background:#ffd37b;font:700 15px/1.3 "Malgun Gothic",sans-serif}
+#ptCoins .pcf-caption{font-size:15px;color:#c6d7df;text-align:center}
+#ptCoins .pcf-panel{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.55vh,18px);min-width:0;padding:16px 22px;background:#102b40;border-left:1px solid #41596d}
+#ptCoins .pcf-panel h3 small{color:#76e4ce}
+#ptCoins .pcf-finishes{display:grid;gap:6px;padding-bottom:clamp(10px,1.7vh,19px);border-bottom:1px solid #3a5366}
+#ptCoins .pcf-option{display:flex;min-width:0;background:#0b2235;border:1px solid #35556b;border-radius:4px;align-items:stretch;min-height:clamp(37px,5.7vh,52px)}
+#ptCoins .pcf-option.pcf-picked{background:#11424b;border-color:#71dfc7}
+#ptCoins .pcf-option button,#ptCoins .pcf-flags button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:0;height:auto;box-shadow:none;line-height:1.3;padding:6px 11px;background:none;color:#fff5d9;font-size:15px;border:0;border-radius:3px;text-align:left;white-space:normal;word-break:keep-all}
+#ptCoins .pcf-option button:first-child{flex:1;justify-content:flex-start}
+#ptCoins .pcf-option button small{margin-left:auto;color:#83ebce}
+#ptCoins .pcf-option .pcf-price{color:#ffcf70;border-left:1px solid #34566c;min-width:74px;justify-content:center}
+#ptCoins :is(.pcf-option,.pcf-flags) button:hover:not(:disabled){background:#29516b}
+#ptCoins .pcf-sw,#ptCoins .pcf-flags i{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;background:#ffecc6;color:#0a2437;font:900 17px/1 "Segoe UI",sans-serif;border-radius:2px}
+#ptCoins .pcf-sw.pcf-matte{background:#dcbf8b}
+#ptCoins .pcf-sw.pcf-news{background:repeating-linear-gradient(0deg,#c3ced4 0 3px,#81939c 3px 4px)}
+#ptCoins .pcf-sw.pcf-prog{background:linear-gradient(130deg,#ffe4ac 0 27%,#d57559 27% 76%,#ffe4ac 76%)}
+#ptCoins .pcf-sw.pcf-holo{background:linear-gradient(130deg,#a1f5d7,#afa2fd,#fec8e0,#b5feed)}
+#ptCoins .pcf-flags{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#ptCoins .pcf-flags button{padding:7px 9px;background:#0b2235;border:1px solid #33546a;font-weight:600}
+#ptCoins .pcf-flags i{background:#2e4e61}
+#ptCoins .pcf-flags button[aria-pressed=true] i{background:#72e5cc}
+#ptCoins .pcf-flags button:disabled{opacity:.66;cursor:default}
+#ptCoins .pcf-save,#ptCoins .pcf-take{display:grid;gap:8px;text-align:center}
+#ptCoins :is(.pcf-save,.pcf-take) button{min-height:48px;font-size:18px}
+#ptCoins .pcf-save small{font-size:13px;color:#9bd8d1}
+#ptCoins .pcf-loom{display:grid;grid-template-rows:minmax(282px,1fr) auto auto;background:#091b2b}
+#ptCoins .pcf-cloth{display:flex;flex-direction:column;justify-content:center;gap:6px;background:radial-gradient(#36546975 1px,transparent 1px) 0 0/12px 12px,#103046;border-bottom:1px solid #456073;padding:14px 4% 17px}
+#ptCoins .pcf-title,#ptCoins .pcf-legend{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#ptCoins .pcf-title h3{font-size:24px;margin-bottom:7px}
+#ptCoins .pcf-title span{color:#c5d8df}
+#ptCoins .pcf-title strong{font:900 56px/1.35 "Segoe UI","Malgun Gothic",sans-serif;color:#ffcf70}
+#ptCoins .pcf-legend{font-size:15px;color:#c3dadf}
+#ptCoins .pcf-legend span:last-child{color:#ffde96}
+#ptCoins .pcf-pending{display:grid;place-items:center;min-height:120px;color:#ffeac4;border:1px dashed #537991;background:#0d283d;font-size:19px}
+#ptCoins .pcf-cloth canvas{display:block;max-width:100%;width:100%;min-height:0;height:auto;max-height:235px;object-fit:contain}
+#ptCoins .pcf-metrics{display:grid;grid-template-columns:1fr 1fr 1.22fr;margin:0 4%;padding:clamp(14px,2.4vh,28px) 0;border-bottom:1px solid #355268}
+#ptCoins .pcf-metrics>div{display:grid;gap:5px;min-width:0}
+#ptCoins .pcf-metrics>div+div{padding-left:9%;border-left:1px solid #375369}
+#ptCoins .pcf-metrics span{color:#bfd3df}
+#ptCoins .pcf-metrics strong{font-size:clamp(24px,2.4vw,33px);color:#fffaeb;font-variant-numeric:tabular-nums}
+#ptCoins .pcf-metrics>div:last-child strong{color:#76e4ce}
+#ptCoins .pcf-last{display:grid;grid-template-columns:minmax(0,1fr) 26%;align-items:center;gap:3%;padding:clamp(14px,2.4vh,30px) 4%}
+#ptCoins .pcf-last h3{margin-bottom:12px}
+#ptCoins .pcf-ends{display:grid;grid-template-columns:.85fr 1fr 1.2fr;gap:10px}
+#ptCoins .pcf-ends .pcf-option{min-height:49px}
+#ptCoins .pcf-ends .pcf-option button{gap:6px;padding:7px 8px}
+#ptCoins .pcf-ends .pcf-sw{background:linear-gradient(0deg,#efc26a 18%,#85d9ca 18% 82%,#efc26a 82%)}
+#ptCoins .pcf-ends .pcf-fringe{background:repeating-linear-gradient(0deg,#ffcb69 0 3px,#85d9ca 3px 6px)}
+#ptCoins .pcf-ends .pcf-double{background:linear-gradient(0deg,#ffcb69 12%,#397581 12% 20%,#ffcb69 20% 29%,#85d9ca 29% 71%,#ffcb69 71% 80%,#397581 80% 88%,#ffcb69 88%)}
+@media(max-width:1100px),(max-height:685px){
+ #ptCoins .pcf-photo{grid-template-columns:minmax(0,1fr) 340px}
+ #ptCoins .pcf-panel{padding:12px;gap:8px}
+ #ptCoins .pcf-loom{grid-template-rows:minmax(235px,1fr) auto auto}
+ #ptCoins .pcf-cloth{padding:10px 3%}
+ #ptCoins .pcf-last{grid-template-columns:minmax(0,1fr) 23%;padding:10px 3%}
+ #ptCoins .pcf-ends .pcf-option button{font-size:14px;padding:5px}
+ #ptCoins .pcf-title strong{font-size:42px}
+}
+
+/* H · native selects and an accessible manual divider; no continuous animation */
+#ptCoins .pch-view{display:grid;grid-template-rows:minmax(152px,1fr) clamp(124px,20vh,184px) clamp(66px,10.8vh,94px);height:100%;min-height:0;background:#081b2b;color:#fff6df}
+#ptCoins .pch-scene{position:relative;isolation:isolate;min-height:0;overflow:hidden;background:#102b3f;border-bottom:2px solid #d5ae70}
+#ptCoins .pch-art{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#ptCoins .pch-left{clip-path:inset(0 calc(100% - var(--pcx)) 0 0)}
+#ptCoins .pch-head{pointer-events:none;position:absolute;left:2%;right:2%;top:16px;display:flex;justify-content:space-between;gap:12px;z-index:5}
+#ptCoins .pch-pick,#ptCoins .pch-now,#ptCoins .pch-note{color:#fff6df;background:#081a29f5;border:1px solid #8ba7b8;box-shadow:0 3px #05162666;font-size:16px;font-weight:700;border-radius:4px}
+#ptCoins .pch-pick{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:4px 14px 4px 6px}
+#ptCoins .pch-pick:last-child,#ptCoins .pch-now{border-color:#ffd386;color:#ffd386}
+#ptCoins .pch-pick select{appearance:auto;width:auto;min-width:115px;max-width:min(28vw,272px);height:34px;padding:2px 8px;background:#19384b;border:0;border-radius:3px;color:inherit;font-size:17px;font-weight:700;cursor:pointer;outline-offset:2px}
+#ptCoins .pch-pick option{color:#fff6df;background:#10273b}
+#ptCoins .pch-pick option:disabled{color:#97a5af}
+#ptCoins .pch-now{padding:10px 16px}
+#ptCoins .pch-note{position:absolute;z-index:4;right:2%;bottom:14px;padding:7px 12px;font-size:14px;pointer-events:none;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ptCoins .pch-split{position:absolute;z-index:3;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#ptCoins .pch-scene:has(.pch-split:focus-visible){outline:3px solid #6afbe2;outline-offset:-4px}
+#ptCoins .pch-handle{position:absolute;pointer-events:none;inset:0 auto 0 var(--pcx);width:4px;background:#fff0c7;box-shadow:0 0 8px #081a29ae;transform:translateX(-50%);z-index:2}
+#ptCoins .pch-handle:after{position:absolute;content:'◀　▶';left:50%;top:50%;transform:translate(-50%,-50%);padding:11px 12px;background:#fff0c7;color:#0e283a;font-size:16px;font-weight:700;white-space:nowrap;border:2px solid #0e283a;border-radius:5px}
+#ptCoins .pch-stat{display:grid;grid-template-columns:55% 45%;padding:16px 2.2%;gap:0;align-items:center}
+#ptCoins .pch-stat>div{display:grid;gap:9px;padding-right:6%;min-width:0}
+#ptCoins .pch-stat>div+div{padding:6px 0 6px 7%;border-left:1px solid #355066;gap:13px}
+#ptCoins .pch-stat strong,#ptCoins .pch-empty strong{font-size:clamp(18px,1.5vw,24px);font-weight:800;color:#fff0c7}
+#ptCoins .pch-stat>div+div strong{font-size:clamp(21px,1.95vw,30px);line-height:1.25;overflow-wrap:anywhere}
+#ptCoins .pch-stat>div>span,#ptCoins .pch-empty span{font-size:clamp(15px,1.25vw,18px);line-height:1.45;color:#d7e9f4}
+#ptCoins .pch-line{display:grid;grid-template-columns:100px 1fr minmax(100px,max-content);align-items:center;gap:14px;color:#b9cfdf;font-size:16px;font-variant-numeric:tabular-nums}
+#ptCoins .pch-line span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ptCoins .pch-line b{font-size:18px;text-align:right}
+#ptCoins .pch-line:last-child{color:#6ee0c8}
+#ptCoins .pch-line>i{position:relative;display:block;height:16px;background:#213c52}
+#ptCoins .pch-line>i:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#081b2b calc(5% - 2px) 5%)}
+#ptCoins .pch-line>i>i{display:block;height:100%;background:currentColor}
+#ptCoins .pch-controls{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:8px 2.2%;background:#10293e;border-top:1px solid #355066}
+#ptCoins .pch-controls>span{margin-left:auto;padding-right:8px;font-size:14px;color:#b9cfdf}
+#ptCoins .pch-controls button{white-space:nowrap;min-height:40px;font-size:clamp(14px,1.2vw,17px)}
+#ptCoins .pch-empty{display:flex;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:9px;background:#10293e;text-align:center}
+@media (max-width:1090px){#ptCoins .pch-controls>span{display:none}#ptCoins .pch-controls{flex-wrap:wrap;gap:6px}#ptCoins .pch-controls button{padding-inline:9px}}
+
+
+html.ypt200 #ptCoins .pc-past .wt-monument{width:13%;position:absolute;bottom:15%;left:48%;aspect-ratio:1;background:url("/pt-buildings.webp") 0 0/300% 100%;z-index:1}
+html.ypt200 #ptCoins .pc-past .wt-monument.m2{bottom:4%;width:16%;left:4%;background-position:50% 0}
+html.ypt200 #ptCoins .pc-past .wt-monument.m3{bottom:3%;width:12%;left:84%;background-position:100% 0}
+html.ypt200 #ptCoins .pc-past .wt-monument.locked{filter:grayscale(1)}
+html.ypt200 #ptCoins .pc-past .wt-campus{position:absolute;top:26%;width:12%;left:66%;aspect-ratio:1;background:url("/pt-facilities.webp") var(--step) 0%/400% 200%;z-index:2}
+html.ypt200 #ptCoins .pc-past .wt-campus.c1{left:86%;background-position-y:100%}
 /* pt-drag-v1 (jacob 12-16 "위에 드레그로 위치이동"): pt-drag-v2: with or without our own title bar the town's top band drags the window,
    like header.top does (Windows keeps the place, double-click maximises, edge snap); everything pressable stays clickable */
 #ptHud{-webkit-app-region:drag;app-region:drag}

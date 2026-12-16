@@ -130,7 +130,9 @@ function promenade(host,v,quality,site='city',lots=[]){
    add('rail',avenue.rail,17,.47,'viaduct');
    const depot=document.createElement('i');depot.className='pt-station';track('depot').append(depot)
   }else if(district==='ferry'&&!lite)add('ferry',pct(avenue.ferry),42,.7,'bay',0,.83);
-  add(v.win||v.match?'bus':'car',avenue.south,19,v.win||v.match?.45:.47);
+  // Match-day coaches are drawn by fixturePaint for confirmed away finals only.
+  const parade=v.win&&!v.fixture;
+  add(parade?'bus':'car',avenue.south,19,parade?.45:.47);
   if(!lite)add('cab',avenue.north,10,.17);
   const {west,gate,front,plaza}=avenue;
   crowd(v.match?[west,gate,west,gate,plaza]:[west,gate,plaza,front])
@@ -556,7 +558,7 @@ function moduleLoaded(e){
  if(e.target.tagName==='SCRIPT'&&/\/mod-(dash|rooms|squad|halftime|outlets|olboard|olcol|oltoon)\.js/.test(e.target.src))draw();
 }
 function visibility(e){
- if(e?.type==='blur'||calm())freezeTown();
+ if(e?.type==='blur'||calm()){freezeTown();pixelTown.pauseCoins()}
  document.documentElement.classList.toggle('pt-pause',calm());
  if(!document.hidden)draw()
 }
@@ -848,9 +850,9 @@ function attach(method){
         courts=new Image();courts.src='/pt-courts.webp';
        }
        const next=d.next?.[0],today=!!next?.opp&&!!d.gameDate&&day(next.date)===day(d.gameDate);
-       const atHome=today&&yes(next.home)&&fixtureArt(d)!=='final';
+       const atHome=today&&yes(next.home);
        const fierce=list(d.rivalsFierce).some(r=>clean(r)===clean(next?.opp));
-       const rivalry=today&&fixtureArt(d)!=='final'&&(fierce||list(d.rivals).some(r=>clean(r)===clean(next.opp)));
+       const rivalry=today&&next.home===false&&fixtureArt(d)!=='final'&&(fierce||list(d.rivals).some(r=>clean(r)===clean(next.opp)));
        const expected=num(d.crowd?.expected);
        const rush=atHome&&v.cap&&(expected??v.avg)>=v.cap*.95;
        const intake=d.youth?.intakeDays===0;
@@ -959,7 +961,7 @@ function attach(method){
       const int=v=>v!=null&&v!==''&&Number.isFinite(+v)?Math.round(+v):null;
       const fmt=v=>int(v)!=null?int(v).toLocaleString('ko-KR'):'—';
       const dt=s=>/^\d{4}-\d\d-\d\d/.test(s||'')?String(s).slice(0,10):'';
-      const identity=d=>JSON.stringify([d.career||'',d.club||'']);
+      const identity=d=>JSON.stringify([d.career||'',d.club||'']);let lastCoinOwner='';
       let pendingLoad=false,uid='',host=null,from=null,page='',game=null,busy=false,stamp='',saved=true;
       const tabs={growth:'성장 기록',route:'노선도',walk:'마을 산책',travel:'원정 수첩',events:'광장 소식',hero:'명예의 거리',youth:'유스 앨범',years:'타임머신',annual:'구단 연감',post:'우체국',climate:'풍경',check:'연동 점검'};
       const btn=(k,v,c='')=>'<button type="button" class="'+c+'" data-w="'+esc(k)+'">'+esc(v)+'</button>';
@@ -1021,7 +1023,7 @@ function attach(method){
       }
       function sync(d,mode,live){
        const id=identity(d);
-       if(id!==uid){stop();uid=id;pendingLoad=true}
+       if(id!==uid||lastCoinOwner!==townScope(d)){stop();uid=id;lastCoinOwner=townScope(d);pendingLoad=true}
        if(!live&&pendingLoad){pendingLoad=false;load(d)}
        if(game&&(game.season!==d.season||game.gameDate!==d.gameDate||!!game.archive!==!!d.archive)){
         if(host)close();
@@ -1055,7 +1057,7 @@ function attach(method){
         makePrint(el,x)
        });
        if(k==='years')timePost();decorate(k);if(k==='climate')sky(by('wtWeatherView'),city.value?.map||'hill')}
-      function action(a){if(a.startsWith('lock:')){locker.act(a.slice(5));return}if(a.startsWith('ticket:')){ticketAct(a.slice(7));return}if(a.startsWith('annual')){annualAction(a);return}if(a.startsWith('life')){storyAction(a);return}if(a.startsWith('travel')){keepDraft();travelAction(a);return}if(a==='seal'){seal(game);return}chronAction(a);if(a.startsWith('tab:')){paint(a.slice(4));return}if(a.startsWith('go:')){goPage(a.slice(3));return}memories(a);if(a==='talk'||a.startsWith('visit:')){visit(a);return}if(a==='map'){close();city.open(by('ptCityButton'));return}if(a.startsWith('sky:'))weatherChange(a)}
+      function action(a){if(a.startsWith('coins:')){close();coins.open(a.slice(6));return}if(a.startsWith('lock:')){locker.act(a.slice(5));return}if(a.startsWith('ticket:')){ticketAct(a.slice(7));return}if(a.startsWith('annual')){annualAction(a);return}if(a.startsWith('life')){storyAction(a);return}if(a.startsWith('travel')){keepDraft();travelAction(a);return}if(a==='seal'){seal(game);return}chronAction(a);if(a.startsWith('tab:')){paint(a.slice(4));return}if(a.startsWith('go:')){goPage(a.slice(3));return}memories(a);if(a==='talk'||a.startsWith('visit:')){visit(a);return}if(a==='map'){close();city.open(by('ptCityButton'));return}if(a.startsWith('sky:'))weatherChange(a)}
       function update(d,mode){
        if(by('wtSummary').hidden!==busy)by('wtSummary').hidden=busy;
        if(mode==='map'){showWeather(d);prepare(d);record(d,city.value)}
@@ -1202,7 +1204,7 @@ function attach(method){
        const i=roomIndex,[n,who,k,a,k2,b]=roomsData[i],facts=details(i,d);
        return '<div class="wt-room" style="--seal:'+i+'" data-place="'+i+'"><div class="wt-picture">'+district(i)+'<strong>'+esc(n)+'</strong></div><article><div class="wt-head"><span>'+esc(who)+'</span><h3>'+esc(facts[0])+'</h3></div><div class="wt-speech">'+esc(facts[answer+1])+'</div>'+
        facts.slice(3).map(([n,v])=>line(n,v)).join('')+'<div class="wt-row">'+btn('talk',answer?'처음 대화':'더 듣기 ▸')+btn('go:'+k2,b)+btn('go:'+k,a,'wt-on')+'</div>'+bonus(i,d)+'</article></div>'+
-       '<div class="wt-row">'+btn('visit:'+(i+8)%9,'◀ 이전 건물')+btn('visit:-1','전체 건물')+btn('tab:route','노선도')+btn('visit:'+(i+1)%9,'다음 건물 ▶')+'</div>'
+       '<div class="wt-row">'+btn('visit:'+(i+8)%9,'◀ 이전 건물')+btn('visit:-1','전체 건물')+btn('tab:route','노선도')+btn('coins:F','사진관')+btn('visit:'+(i+1)%9,'다음 건물 ▶')+'</div>'
       }
       function bonus(i,d){return ({1:btn('tab:travel','원정 수첩 ▶')+btn('ticket:open','입장권 수첩 ▶'),3:btn('tab:youth','유스 앨범 ▶'),5:btn('tab:hero','명예의 거리 ▶')+btn('tab:annual','구단 연감 ▶'),7:btn('tab:post','시즌 우체국 ▶')+btn('tab:locker','기록 보관소 ▶')})[i]||''}
       function visit(a){
@@ -1305,7 +1307,7 @@ function attach(method){
        else if(wins.length)goal=wins[0].season+'  '+wins[0].name+' 우승';
        else if(debut.length)goal='유스 1군 데뷔  '+fmt(debut.length)+'명';
        else if(v.tickets!=null)goal='시즌권 '+fmt(v.tickets)+'장';
-       const nx=d.next?.[0],home=nx?.opp&&yes(nx.home)&&fixtureArt(d)!=='final'&&bookDay(nx.date)&&bookDay(nx.date)===bookDay(d.gameDate);
+       const nx=d.next?.[0],home=nx?.opp&&yes(nx.home)&&bookDay(nx.date)&&bookDay(nx.date)===bookDay(d.gameDate);
        const a={stage,section,prior,change,debut,arrival:arrivals[0],cups,goal,fans:home?section||0:0};
        a.medals=plaques(d,v,a,years);
        return a
@@ -1471,7 +1473,7 @@ function attach(method){
        return mast+'<ol>'+districts.map((s,i)=>'<li class="'+(i<a.stage?'built':'')+'" '+(i+1===a.stage?'aria-current="step"':'')+'>'+s+'</li>').join('')+'</ol>'+
         (goals|| (a.goal?'<p>'+esc(a.goal)+'</p>':''))+
         (lines.length?'<article><div><span>구단 기록</span><span>'+esc(p?.season||'')+'</span><span>'+esc(d.season||'현재')+'</span><span>변화 · 시설</span></div>'+lines.join('')+'</article>':'')+
-        '<footer>'+facts.join('')+btn('camp','마을 증축 ›','wt-on')+'</footer>'+
+        '<footer>'+facts.join('')+btn('coins:H','마을 타임랩스')+btn('coins:J','관중 직조소')+btn('camp','마을 증축 ›','wt-on')+'</footer>'+
         '<details><summary>성장 기준과 지난 기록</summary><p>리그와 승격 기록에 따라 마을이 자라요. 평균 관중 2만 명과 첫 우승을 달성하면 각각 한 단계씩 올라가요. 마을은 5단계까지 자랍니다. 좌석이 평균 60%, 80%, 95% 찰 때마다 깃발 한 쌍과 홈 경기일 응원 가게 한 곳이 생겨요. 통산 100경기 또는 50골은 벽화, 300경기 또는 150골은 동상으로 기념해요.</p>'+btn('tab:years','시즌 타임머신')+btn('tab:annual','구단 연감')+'</details></section>'
       }
 
@@ -1555,7 +1557,11 @@ function attach(method){
        let rows=[];
        if(d.career&&d.club)try{
         yearRaw=localStorage.getItem(chronKey);
-        if(yearRaw!==null)rows=JSON.parse(yearRaw)
+        if(yearRaw!==null)rows=JSON.parse(yearRaw);
+         if(Array.isArray(rows)&&rows.some(r=>r?.pcOwner&&r.pcOwner!==townScope(d))){
+          chronKey=Y.careerKey(d,'pt.years.v1.'+encodeURIComponent(townScope(d)));yearRaw=localStorage.getItem(chronKey);rows=yearRaw===null?[]:JSON.parse(yearRaw);
+          if(!Array.isArray(rows)||rows.some(r=>r?.pcOwner!==townScope(d))){yearLock=true;rows=[]}
+         }
        }catch(_){yearLock=true}
        const seen=new Set(),dups=new Set();
        const valid=arr(rows).filter(r=>{
@@ -1586,12 +1592,12 @@ function attach(method){
        replay=!!(decades.length&&decades.at(-1).date>dt(d.gameDate));
        if(replay)return;
        const pos=arr(d.table).find(x=>yes(x.mine))?.pos??d.status?.position;
-       const row={club:d.club,season:String(d.season),date:dt(d.gameDate),division:d.division||'',map:v.map,lv:v.lv,park:v.park,stadium:v.stadium,cap:v.cap,avg:v.avg,ratio:v.ratio,stars:v.stars,trophies:v.wins.length,train:v.training.step||null,kids:v.youth.step||null,pos:int(pos),points:int(d.status?.points),col:root.style.getPropertyValue('--shirt'),complete:yes(d.seasonComplete)};
+       const row={pcOwner:townScope(d),club:d.club,season:String(d.season),date:dt(d.gameDate),division:d.division||'',map:v.map,lv:v.lv,park:v.park,stadium:v.stadium,cap:v.cap,avg:v.avg,ratio:v.ratio,stars:v.stars,trophies:v.wins.length,train:v.training.step||null,kids:v.youth.step||null,pos:int(pos),points:int(d.status?.points),col:root.style.getPropertyValue('--shirt'),complete:yes(d.seasonComplete)};
        const key=JSON.stringify(row);if(key===lastRecord)return;lastRecord=key;
        const i=decades.findIndex(x=>x.season===row.season),old=decades[i];
        if(old?.complete&&!row.complete)return;
        if(old?.caption)row.caption=old.caption;
-       const next=decades.slice();
+       const next=decades.map(r=>r.pcOwner?r:{...r,pcOwner:townScope(d)});
        if(old)next[i]=row;else next.push(row);
        saveYears(next.slice(-50))
       }
@@ -1599,7 +1605,7 @@ function attach(method){
        const all=new Map(),firstYear=Number(String(d.season||'').slice(0,4));
        for(const row of arr(d.seasonLines)){
         const yy=Number(String(row.season).slice(0,4));
-        if(!d.club||row.club!==d.club||!row.season||yes(row.current)||row.date&&(!bookDay(row.date)||bookDay(row.date)>bookDay(d.gameDate))||!(yy>1800&&yy<firstYear&&yy<=Number(dt(d.gameDate).slice(0,4))))continue;
+        if(!d.club||row.club!==d.club||row.clubId!=null&&String(row.clubId)!==String(d.clubId)||!row.season||yes(row.current)||row.date&&(!bookDay(row.date)||bookDay(row.date)>bookDay(d.gameDate))||!(yy>1800&&yy<firstYear&&yy<=Number(dt(d.gameDate).slice(0,4))))continue;
         all.set(row.season,all.has(row.season)?null:row);
        }
        return [...all.values()].filter(Boolean)
@@ -2526,7 +2532,7 @@ function attach(method){
        '<p class="wt-tip">마을 단계가 오를 때마다 광장에 지름길이 생겨요. 모든 기록은 위 메뉴에서도 볼 수 있어요.</p>';
       }
 
-      return {stopFest,markup,open,sync,scene,stop,thumb,sky,festival,weather13:()=>({...weather(game),move:settings.move})};
+      return {coinYears:getYears,coinLandmarks:landmarks,stopFest,markup,open,sync,scene,stop,thumb,sky,festival,weather13:()=>({...weather(game),move:settings.move})};
     })();
 
     let streetKey='',styleKey='',quality='auto';
@@ -2549,11 +2555,11 @@ function attach(method){
       const view=world.weather13(),today=String(d.gameDate).slice(0,10),key=centre.identity(d)+today;
       if(styleKey!==key){quality=centre.load(d).p.quality;styleKey=key}
       const day=!!d.next?.[0]?.opp&&!!today&&d.next[0].date?.slice?.(0,10)===today;
-      const win=!!by('wtParade')||!!city.value?.story?.cups.length,home=d.next?.[0]?.home!==false&&fixtureArt(d)!=='final';
+      const win=!!by('wtParade')||!!city.value?.story?.cups.length,home=yes(d.next?.[0]?.home);
       const sig=[key,view.move,quality,day,home,view.map,view.s,view.hour,view.effect,win,motionPref.matches].join('|');
       root.toggleAttribute('data-fixture',day);root.toggleAttribute('data-restrained',quality==='lite'||view.move==='off');
       if(streetKey===sig)return;streetKey=sig;box.replaceChildren();
-      promenade(box,{...view,match:day&&home,win},quality)
+      promenade(box,{...view,match:day&&home,fixture:day,win},quality)
     }
 
     function menu(show) {
@@ -2574,6 +2580,7 @@ function attach(method){
         const target=Array.from(document.querySelectorAll('#rsubs button[data-rv]')).find(b=>b.dataset.rv===t.dataset.page);
         if(target)target.click();draw();return;
       }
+      if(key==='coins'){coins.open('A',by('ptMenuButton'));return}
       if(key==='city'||key==='honours'){city.open(t.closest('#ptMenu')?by('ptMenuButton'):t,key==='honours');return;}
       if(key==='centre'){centre.open('town',()=>{styleKey=streetKey='';draw()});return}
       if(key==='press'){stand.open();return;}
@@ -2625,10 +2632,10 @@ function attach(method){
     }
     function mount(){
       root=document.createElement('section');root.id='pt';root.setAttribute('aria-label','픽셀 타운');
-      root.innerHTML='<div id="ptWorld" aria-hidden="true"></div>'+
+      root.innerHTML='<div id="ptWorld" aria-hidden="true"></div><div id="pcHome" aria-hidden="true"></div>'+
         '<div id="ptHud">'+button('tools','<span id="ptBadge"></span><span class="pt-owner"><strong id="ptClub"></strong><span id="ptRank"></span></span><b class="pt-brand">YAGOBI</b>','pt-id pt-frame','오늘 요약과 기존 메뉴 열기')+
         '<div class="pt-right"><div class="pt-date pt-frame">'+sprite(7)+'<span id="ptDate"></span><button type="button" id="ptMenuButton" data-pt="menu" aria-label="설정과 도구" title="설정과 도구" aria-controls="ptMenu" aria-expanded="false">'+sprite(9)+'</button></div><div id="ptWin">'+['최소화','최대화','닫기'].map((v,i)=>'<button type="button" data-pt="win" data-kind="'+['min','max','close'][i]+'" aria-label="'+v+'">'+['−','□','×'][i]+'</button>').join('')+'</div></div></div>'+
-        '<div id="ptMenu" class="pt-frame" hidden><strong id="ptStatus"></strong>'+button('tools','오늘 요약 · 전체 도구')+button('world','연동 점검')+'<button type="button" data-pt="world" data-to="years">시즌 타임머신</button>'+button('city','도시 배경')+button('settings','설정 · 화면 테마')+button('face-style','선수 얼굴 표시')+button('facepack','사진 폴더 연결')+button('refresh','지금 갱신')+button('sound','효과음 전환')+button('help','도움말')+button('restore','이전 테마로')+'</div>'+
+        '<div id="ptMenu" class="pt-frame" hidden><strong id="ptStatus"></strong>'+button('coins','마을 꾸미기 · 사진관')+button('tools','오늘 요약 · 전체 도구')+button('world','연동 점검')+'<button type="button" data-pt="world" data-to="years">시즌 타임머신</button>'+button('city','도시 배경')+button('settings','설정 · 화면 테마')+button('face-style','선수 얼굴 표시')+button('facepack','사진 폴더 연결')+button('refresh','지금 갱신')+button('sound','효과음 전환')+button('help','도움말')+button('restore','이전 테마로')+'</div>'+
         '<div class="pt-places">'+city.html()+world.markup()+'<button id="ptStars" data-pt="honours" title="1부 리그 우승 기록" hidden></button>'+button('game','','pt-hit pt-pitch','경기장으로')+button('squad','','pt-hit pt-field','훈련장으로')+button('rec','','pt-hit pt-hall','박물관으로')+
         button('game','<span id="ptStage"></span><strong id="ptOpp"></strong><span id="ptFixture"></span><span id="ptKick"></span>','pt-match')+
         button('squad','선수단','pt-pin pt-sq')+button('rec','기록실','pt-pin pt-rc')+button('buy','이적시장','pt-pin pt-buy')+button('play','클럽하우스','pt-pin pt-pub')+'</div>'+
@@ -3018,7 +3025,7 @@ function attach(method){
 })();
 
     function close(){
-      freezeTown();journey=null;centre.close();styleKey=streetKey='';world.stop();city.stop();stand.stop();places.stop();places.disconnect();
+      coins.stop();freezeTown();journey=null;centre.close();styleKey=streetKey='';world.stop();city.stop();stand.stop();places.stop();places.disconnect();
       if(root){window.removeEventListener('resize',fit);root.remove();root=null;document.removeEventListener('pointerdown',onOutside,true);document.removeEventListener('keydown',onKey,true);}
       document.querySelectorAll('[data-pt-previous]').forEach(b=>delete b.dataset.ptPrevious);
       delete body.dataset.pt;delete body.dataset.ptRoom;delete body.dataset.ptState;delete body.dataset.ptHall;
@@ -3071,7 +3078,7 @@ function attach(method){
     }
     function venue(img,layer,style,occupancy){
       const can=document.createElement('canvas'),w=can.width=img.naturalWidth,h=can.height=img.naturalHeight;
-      const g=can.getContext('2d');g.drawImage(img,0,0);
+      const g=can.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
       if(layer){
        // Clip the registered stadium plate to the original site, preserving each skyline.
        const pts=style==='large'?[[.047,.596],[.047,.413],[.067,.38],[.103,.348],[.14,.33],[.21,.306],[.285,.28],[.37,.261],[.463,.248],[.531,.26],[.598,.295],[.657,.348],[.684,.402],[.68,.55],[.54,.65],[.36,.777],[.305,.76]]:
@@ -3377,6 +3384,7 @@ function attach(method){
       }
     }
 
+    function fixtureHome(n){return yes(n?.home)?true:n?.home===false?false:null}
     function fixtureArt(d){
       const n=d?.next?.[0],day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d(?=$|[T ])/.exec(x)?.[0];
       const date=day(n?.date);
@@ -3448,7 +3456,7 @@ function attach(method){
       for(const i of [24,96]){
        const x=383+i,t=y(i)+11;halo(x,t,17,trim+'61');(eu?star:cup)(x,t)
       }
-      // Grounded groups, scarves held aloft. The final always sends a coach.
+      // A departure coach belongs only to an explicitly away final.
       const fan=(x,y,i)=>{
        const c=i%4===1?base:i%4===2?accent:kit;
        r(x-3,y,9,2,shade);r(x-2,y-5,2,6,ink);r(x+1,y-5,2,6,ink);
@@ -3463,7 +3471,7 @@ function attach(method){
       for(let i=0;i<(fin?6:home?eu?20:13:5);i++){
        const x=fin?352+i*8:368+(i%12)*10+(i>11?6:0);fan(x,road(x)+(fin?8:i>11?10:2)+(i*7)%4,i)
       }
-      if(fin){
+      if(fin&&home===false){
        for(let i=0;i<68;i++){
         const x=396+i,j=i<11,t=road(x)+21-(j?9-i*.82:0);
         r(x-2,t-3,1,7,shade);r(x,t-27,1,26,ink);r(x,t-26,1,23,j?base:kit);
@@ -3480,7 +3488,7 @@ function attach(method){
        }
        halo(464,road(464)+14,16,'#ffca4fdc');r(460,road(460)+13,4,3,white)
       }
-      if(home&&!fin)for(let i=0;i<(eu?7:5);i++)fan(209+i*8,400+i*2.6,i)
+      if(home)for(let i=0;i<(eu?7:5);i++)fan(209+i*8,400+i*2.6,i)
     }
 
     function village4(x){return '마을 '+Math.min(5,(x?.lv||1)+Number(x?.avg>=20000)+Number((x?.wins?.length??x?.trophies??0)>0))+'/5'}
@@ -3789,7 +3797,7 @@ function attach(method){
       const view=map?world.weather13():{},match=map&&root.hasAttribute('data-fixture');
       const shirts=scene==='rooms-art'&&band===0?[...new Set((Array.isArray(S.data?.squad)?S.data.squad:[]).map(p=>String(p?.number)).filter(v=>/^[1-9]\d?$/.test(v)))].slice(0,5):[];
       const story=map?city.value?.story:null,wins=map?city.value?.wins.length:0;
-      const d=S.data,decor=map?{kind:fixtureArt(d),home:yes(d.next?.[0]?.home),works:worksModel(d,city.value),lv:city.value?.lv||1,
+      const d=S.data,decor=map?{kind:fixtureArt(d),home:fixtureHome(d.next?.[0]),works:worksModel(d,city.value),lv:city.value?.lv||1,
         accent:trimFor(kit,d.color2),badge:by('ptBadge').querySelector('img'),initials:by('ptBadge').querySelector('.pt-monogram')?.textContent}:null;
       const design=map?JSON.stringify([badgeKey,decor.accent,decor.lv,decor.kind,decor.home,decor.works,city.value?.training.step,city.value?.youth.step]):'';
       const key=[design,scene,kit,style,occupancy,band,shirts,wins,story?.section,story?.fans,story?.stage,story?.debut.length,!!story?.arrival,story?.cups.length,view.hour,view.s,view.effect,view.map,match].join('|'),host=by('ptWorld');
@@ -3834,6 +3842,785 @@ function attach(method){
     const yes=x=>x===true||x===1||/^true$/i.test(String(x));
     const day=x=>String(x||'').slice(0,10).replace(/-/g,'.');
     const clean=x=>x?(Y.cleanName?Y.cleanName(String(x)):String(x)):'';
+    // Coin studio. Pictures are static. Never submit transactions or game commands.
+    function townScope(x){return JSON.stringify([x.career,x.club,x.clubId??x.clubID??x.clubUid??x.teamId??x.teamUid??null])}
+    function coinStudio(Y){
+      let box=null,d=null,tab='A',cfg={},owner='',key='',raw='',locked=false,version='',undo=null,photoRow=null,
+          slot=0,pick='base',peek=0,confirmSlot=-1,compare=false,origin=null,homeKey='',visibleMode='',playing=false;
+      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const fmt=v=>v!=null&&v!==''&&Number.isFinite(+v)?Number(v).toLocaleString('ko-KR'):'—';
+      const titles={A:'마을 꾸미기',I:'풍경 보관함',F:'사진관',J:'관중 직조소',H:'마을 타임랩스'};
+      const bt=(a,t,k='')=>'<button type="button" data-pc="'+esc(a)+'" class="pcb '+esc(k)+'">'+esc(t)+'</button>';
+      const clone=x=>JSON.parse(JSON.stringify(x));
+      const scope=townScope;
+      const slots=[['광장',52,80],['입구',27,72],['가로수길',69,77],['공원',85,82],['역 앞',75,29],['거리',15,55],['상점',41,71],['강변',7,80],['언덕',55,23],['기념길',92,49]];
+      const limit=()=>5+Math.min(5,(city.value?.lv||1)+Number(city.value?.avg>=20000)+Number((city.value?.wins?.length||0)>0));
+      const ids=cat=>coinGoods.filter(o=>o.cat===cat).map(o=>o.id);
+      function shape(v){
+        const slots={},seen=new Set();
+        for(let i=0;i<10;i++){const id=v?.slots?.[i];if(ids('ptdeco').includes(id)&&!seen.has(id)){seen.add(id);slots[i]=id}}
+        return {slots,sky:['day','night'].includes(v?.sky)?v.sky:'auto'}
+      }
+      function sane(s){
+        const c={...shape(s),books:[0,1].map(i=>{const b=s?.books?.[i];return b?{...shape(b),name:String(b.name||'풍경 '+(i+1)).trim().slice(0,12)}:null}),
+          last:s?.last===1?1:0,finish:ids('pfin').includes(s?.finish)?s.finish:'base',yarn:ids('ptknit').includes(s?.yarn)?s.yarn:'base',
+          pair:Array.isArray(s?.pair)?s.pair.filter(v=>typeof v==='string'&&v.length<=32).slice(0,2):[],notice:String(s?.notice||'').slice(0,32),
+          stitch:s?.stitch===true,showClub:s?.showClub!==false,showDate:s?.showDate!==false,showCrowd:s?.showCrowd!==false};
+        return c
+      }
+      function read(){
+        locked=true;cfg=sane(null);raw='';key='';
+        if(!d?.career||!d.club||owner.length>600)return;
+        try{
+          key=Y.careerKey(d,'ptCoin1');if(!key)return;
+          const str=localStorage.getItem(key);
+          if(str&&str.length>131072)return;
+          const data=str===null?{v:1,clubs:{}}:JSON.parse(str);
+          if(data?.v!==1||!data.clubs||typeof data.clubs!=='object'||Array.isArray(data.clubs))return;
+          raw=str;cfg=sane(data.clubs[owner]);locked=false
+        }catch(_){}
+      }
+      function commit(){
+        try{
+          if(locked||d.archive||scope(S.data)!==owner||localStorage.getItem(key)!==raw)throw Error();
+          const data=raw===null?{v:1,clubs:{}}:JSON.parse(raw);
+          data.clubs[owner]=sane(cfg);
+          const next=JSON.stringify(data);
+          if(Object.keys(data.clubs).length>64||next.length>131072)throw Error();
+          if(next!==raw&&!Y.saveJson(key,data))throw Error();
+          raw=next;return true
+        }catch(_){read();message('저장할 수 없어요. 구단과 저장 공간을 확인해 주세요.');return false}
+      }
+      function live(){const m=S.data?.liveMatch?.match;return playing||Y.matchOn?.()||yes(m?.live)&&!yes(m?.done)}
+      function allowPlay(ongoing=false){return !!box&&!live()&&!calm()&&world.weather13().move!=='off'&&!root?.hasAttribute('data-restrained')&&(ongoing||canStart())}
+      function message(t){const m=box?.querySelector('#pcMsg');if(m)m.textContent=t}
+      function purchase(cat,id){
+        const before=coinLastOpen,tip=buy(cat,id);
+        if(coinLastOpen!==before){dismiss(false);return}
+        message(tip)
+      }
+      function currentRow(){
+        const v=city.value||{},count=x=>x!==null&&x!==undefined&&String(x).trim()!==''&&Number.isSafeInteger(+x)&&+x>=0?+x:null;
+        return {pcCurrent:true,club:d.club,season:String(d.season||''),date:day(d.gameDate).replaceAll('.','-'),map:v.map,avg:count(d.crowd?.average),cap:count(d.crowd?.capacity),stadium:d.crowd?.stadium||'',lv:v.lv,park:v.park,trophies:v.wins?.length,complete:yes(d.seasonComplete)}
+      }
+      function years(){
+        const now=currentRow(),all=world.coinYears(d).filter(r=>!r.pcOwner||r.pcOwner===owner);
+        const list=all.filter(r=>r.season!==now.season&&(!r.date||r.date<=now.date)&&(!r.prior||!r.clubId||String(r.clubId)===String(d.clubId)));
+        if(now.season&&now.date)list.push(now);
+        return list.slice(-50)
+      }
+      function toPostcard(row){goto('F',row)}
+      function panorama(row){
+        if(row?.prior||!city.maps[row?.map])return '';
+        return '<div class="pc-past wt-print"><img src="/pt-'+esc(city.maps[row.map][1])+'.webp" alt="">'+world.coinLandmarks(row)+'</div>'
+      }
+      function ownedItems(model,selection=false){
+        return Object.entries(model?.slots||{}).filter(([n,id])=>+n<limit()&&(selection&&+n===slot||owns('ptdeco',id)))
+      }
+      function reconcile(){
+        if(!key||locked||d.archive)return;
+        let changed=false;
+        if(shopReady('ptdeco'))for(const [n,id] of Object.entries(cfg.slots)){
+          if(!owns('ptdeco',id)){delete cfg.slots[n];changed=true}
+        }
+        for(const [k,c] of [['finish','pfin'],['yarn','ptknit']])if(cfg[k]!=='base'&&shopReady(c)&&coinCat(Y.shop?.__x,c)&&!owns(c,cfg[k])){cfg[k]='base';changed=true}
+        if(changed)commit()
+      }
+      function sync(data,mode,busy){
+        const identity=scope(data),v=JSON.stringify([data.gameDate,data.season,data.version,!!data.archive]);
+        const changed=identity!==owner;
+        playing=!!busy;visibleMode=mode;
+        if(changed||busy||mode!=='map'||d?.gameDate!==data.gameDate||d?.season!==data.season){if(box)dismiss(false)}
+        d=data;
+        if(changed){owner=identity;read();homeKey='';slot=0;pick='base'}
+        if(version!==v){version=v;if(box){historyStop();repaint()}}
+        if(!busy&&mode==='map'){
+          if(!changed&&key)try{if(localStorage.getItem(key)!==raw)read()}catch(_){}
+          if(Object.keys(cfg.slots).length||cfg.yarn!=='base'||cfg.finish!=='base'){registerGoods();reconcile()}
+        }
+        home();
+      }
+      function home(){
+        const h=by('pcHome');if(!h||!d)return;
+        const list=visibleMode==='map'&&!playing?ownedItems(cfg):[],sky=visibleMode==='map'&&!playing?cfg.sky:'auto';
+        const col=root.style.getPropertyValue('--shirt'),sig=JSON.stringify([list,col,sky,list.some(x=>x[1]==='bed')?world.weather13().s:'']);
+        if(homeKey===sig)return;homeKey=sig;
+        h.replaceChildren();
+        if(sky==='auto')root.removeAttribute('data-pc-sky');else root.dataset.pcSky=sky;
+        for(const [n,id] of list){
+          const c=document.createElement('canvas');c.width=c.height=64;c.dataset.piece=id;
+          c.style.left=slots[n][1]+'%';c.style.top=slots[n][2]+'%';piece(c.getContext('2d'),id,0,0,64);h.append(c)
+        }
+      }
+      // Static pixel tiles. These are local drawing instructions, not another animation loop.
+      function piece(g,id,x,y,size){
+        const kit=root?.style.getPropertyValue('--shirt')||'#04847f',ink='#15293b',gold='#ffc55c',snow='#fff4cf';
+        g.save();g.translate(Math.round(x),Math.round(y));g.scale(size/32,size/32);
+        const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},post=(x,y,w,h)=>{r(x,y,w,h,ink);r(x+1,y+1,1,h-2,'#efab5b')};
+        r(4,28,24,3,'#08141f83');r(1,27,30,2,'#11192965');
+        if(id==='base'||id==='bed'){
+          r(2,20,28,8,ink);r(3,21,26,6,'#91482d');r(3,21,26,2,'#fecc85');r(5,25,23,1,'#ba7446');
+          for(let i=0;i<7;i++){
+            const a=4+i*4,b=12+(i*7%5);r(a,b,2,21-b,'#064c3b');r(a-2,b+2,6,2,'#238a48');r(a+1,b+1,3,2,'#81c654');
+            const f=id==='bed'?({summer:['#feef75','#ff6e41','#ff475c'],fall:['#ff9c45','#ff6e26','#ffc730'],winter:['#e8fafc','#9ed9fa','#ffffff']}[world.weather13().s]||['#ff5f69','#ffb0dc','#de69ef'])[i%3]:i%2?snow:gold;
+            r(a-2,b-4,5,3,ink);r(a-1,b-5,3,5,f);r(a-2,b-4,5,3,f);r(a,b-3,1,1,'#ab4629')
+          }
+        }else if(id==='sign'){
+          [5,23].forEach(a=>post(a,5,4,24));r(1,5,30,17,ink);r(2,6,28,15,gold);r(3,7,26,13,kit);
+          r(6,10,20,2,snow);r(6,15,7,1,snow);r(19,15,7,1,snow);r(15,13,2,5,gold);r(14,14,4,2,gold)
+        }else if(id==='fountain'){
+          const stone='#c89868';r(4,21,24,8,ink);r(1,22,30,5,ink);r(3,21,26,5,stone);r(5,25,22,3,stone);r(2,21,28,3,snow);r(5,20,22,3,'#028db7');r(7,20,18,2,'#7af2ff');
+          r(13,7,6,15,ink);r(14,6,4,15,stone);r(15,6,2,14,snow);r(8,12,16,4,ink);r(9,13,14,2,stone);r(8,11,16,2,snow);
+          for(const h of [5,11])for(const i of [-1,1])for(let t=0;t<9;t++){const x=15+i*(t+(h===11?4:0)),y=h+Math.round(t*t*.13);r(x,y,2,3,'#007fa5');r(x,y,2,1,'#adf7ff')}
+          r(14,3,4,3,gold)
+        }else if(id==='lights'){
+          [1,28].forEach(a=>post(a,3,3,26));
+          for(let i=0;i<26;i++)r(i+3,4+Math.round(5*Math.sin(i/26*Math.PI)),1,2,ink);
+          for(let i=0;i<5;i++){let a=4+i*5,b=7+Math.round(5*Math.sin(i/4*Math.PI));r(a,b,4,8,ink);r(a,b+1,4,5,i%2?gold:'#ff7650');r(a+1,b+2,2,3,snow)}
+        }else if(id==='wheel'){
+          for(let i=0;i<=15;i++)for(const sign of [-1,1])r(15+sign*Math.round(i*.55),14+i,3,2,ink);
+          for(let i=0;i<64;i++){const a=i*Math.PI/32,p=Math.cos(a),q=Math.sin(a);
+            for(let j=i%8?11:0;j<=12;j++)r(15+Math.round(p*j),13+Math.round(q*j),2,2,j===12?ink:snow)}
+          for(let i=0;i<8;i++){const a=i*Math.PI/4,b=14+Math.round(Math.cos(a)*12),c=12+Math.round(Math.sin(a)*12);
+            r(b,c,4,5,ink);r(b,c+1,4,3,i%2?'#ff7858':gold)}
+          r(14,12,5,5,ink);r(15,13,3,3,gold)
+        }
+        g.restore()
+      }
+      async function drawScene(g,row,x,y,w,h,model=null,preview=false){
+        const token=owner,screen=box,now=row?.pcCurrent;
+        if(!screen||!row||row.prior||live())return false;
+        const v=city.maps[row.map];if(!v)return false;
+        let picture=preview&&now&&by('ptWorld')?.querySelector('canvas,img');
+        if(!picture||!(picture.width||picture.naturalWidth)){
+          const img=new Image();img.src='/pt-'+v[1]+'.webp';
+          try{await img.decode();picture=img;
+            const overlay=['small','large'].includes(row.park)?new Image():null;
+            if(overlay){overlay.src='/pt-'+row.park+'.webp';await overlay.decode()}
+            if(overlay||row.cap>0&&row.avg!=null)picture=venue(img,overlay,row.park,row.cap>0&&row.avg!=null?Math.min(100,Math.round(row.avg*100/row.cap)):null);
+          }catch(_){return false}
+        }
+        if(!box||screen!==box||token!==owner||live())return false;
+        g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.imageSmoothingEnabled=false;
+        const sw=picture.naturalWidth||picture.width,sh=picture.naturalHeight||picture.height,scale=Math.max(w/sw,h/sh);g.drawImage(picture,(sw-w/scale)/2,(sh-h/scale)*.56,w/scale,h/scale,x,y,w,h);
+        const style=model||(now?cfg:null);
+        if(style?.sky==='night'){g.fillStyle='rgba(12,25,82,.42)';g.fillRect(x,y,w,h)}
+        if(style?.sky==='day'){g.fillStyle='rgba(255,222,132,.13)';g.fillRect(x,y,w,h)}
+        if(style)for(const [i,id] of ownedItems(style,preview&&tab==='A'&&!compare)){
+          const [,a,b]=slots[i],s=Math.round(Math.min(w*.076,h*.205));
+          piece(g,id,x+w*a/100-s/2,y+h*b/100-s/2,s)
+        }
+        g.restore();return true
+      }
+        // Display prices in Y. pfin belongs to mod-shop10, including the base finish.
+  const coinGoods=[
+    ['ptdeco','base','기본 화단',0,'🌼'],
+    ['ptdeco','bed','계절 화단',150,'🌷'],
+    ['ptdeco','sign','구단색 간판',450,'🪧'],
+    ['ptdeco','fountain','돌 분수',1500,'⛲'],
+    ['ptdeco','lights','등불 줄',1500,'🏮'],
+    ['ptdeco','wheel','관람차',4900,'🎡'],
+    ['ptknit','base','기본 실',0,'🧶'],
+    ['ptknit','fringe','술 장식',150,'🧣'],
+    ['ptknit','double','두 겹 테두리',450,'🧵'],
+    ['pfin','base','기본 용지',0,'📸'],
+    ['pfin','matte','매트 인쇄',150,'📄'],
+    ['pfin','news','신문 1면',450,'📰'],
+    ['pfin','prog','매치데이 프로그램',1500,'📖'],
+    ['pfin','holo','홀로 포일 테두리',4900,'🌈']
+  ].map(([cat,id,name,price,icon])=>({cat,id,name,price,icon}));
+  let coinAdding=false,coinOpening=false,coinLastOpen=-Infinity;
+  function coinCat(x,cat){return x?.cat?.(cat)||x?.SHOP?.find(g=>g.cat===cat)}
+  function registerGoods(){
+    const shop=Y.shop,x=shop?.__x,per=Number(x?.CUR?.per);
+    if(coinAdding||!shop?.add||!Array.isArray(x?.SHOP)||x.ov||!Number.isSafeInteger(per)||per<=0)return false;
+    coinAdding=true;
+    try{
+      let redraw=false;
+      for(const cat of ['ptdeco','ptknit']){
+        const list=coinGoods.filter(o=>o.cat===cat),first=list[0];
+        let g=coinCat(x,cat);
+        // add() only accepts an existing category. A free row must bypass its price floor.
+        if(!g){
+          g={cat,name:cat==='ptdeco'?'⛲ 마을 꾸미기':'🧶 관중 직조소',multi:true,
+             note:'구매한 장식은 픽셀 타운에서 자유롭게 바꿀 수 있어요.',
+             items:[['base',first.name,0,first.icon]]};
+          x.SHOP.push(g);
+        }
+        const fresh=list.filter(o=>o.price&&!g.items.some(row=>row[0]===o.id));
+        if(fresh.length){
+          // Invert the legacy add() curve. Its floor and 10k/100k rounding cannot
+          // represent every price; correct only the rows inserted by THIS call.
+          try{
+            shop.add(cat,fresh.map(o=>{
+              const v=o.price*per;
+              return [o.id,o.name,(v<=11250000?v/.45:25000000+(v-11250000)/.08)/100,o.icon];
+            }));
+          }finally{
+            for(const o of fresh){
+              const row=g.items.find(it=>it[0]===o.id);
+              if(row&&row[2]!==o.price*per){row[2]=o.price*per;redraw=true}
+            }
+          }
+        }
+        // Same collection group as the existing poster finishes.
+        const group=shop.__x3?.grp?.find(t=>t[0]==='col')?.[2];
+        if(Array.isArray(group)&&!group.includes(cat))group.push(cat);
+      }
+      if(redraw&&x.isOpen?.())x.draw?.();
+      return true;
+    }catch(_){return false}finally{coinAdding=false}
+  }
+  function shopReady(cat='ptdeco'){
+    // shOwn('base') is false before the career's shop has been loaded.
+    try{return !!Y.shop?.owns?.(cat+':base')}catch(_){return false}
+  }
+  function owns(cat,id){
+    if(id==='base')return true;
+    try{return !!Y.shop?.owns?.(cat+':'+id)}catch(_){return false}
+  }
+  function balance(){
+    try{
+      const v=Y.shop?.wallet?.();
+      return Number.isFinite(v)&&v>=0?v:null;
+    }catch(_){return null}
+  }
+  function buy(cat,id){
+    const item=coinGoods.find(o=>o.cat===cat&&o.id===id);
+    if(!item)return '상품을 확인할 수 없어요.';
+    if(!item.price)return '무료로 사용할 수 있어요.';
+    const wait='상점을 준비 중이에요. 잠시 후 다시 눌러 주세요.';
+    if(coinOpening)return '상점에서 확인해 주세요.';
+    coinOpening=true;
+    try{
+      const shop=Y.shop;
+      if(owns(cat,id))return '이미 보유한 상품이에요.';
+      if(!shopReady(cat)||!shop?.open)return wait;
+      const have=balance();
+      if(have===null)return wait;
+      if(have<item.price)return item.price.toLocaleString('ko-KR')+'Y · '+(item.price-have).toLocaleString('ko-KR')+'Y 부족해요.';
+      const now=performance.now();
+      if(now-coinLastOpen<700)return '상점에서 확인해 주세요.';
+      registerGoods();
+      const x=shop.__x,g=coinCat(x,cat),row=g?.items.find(it=>it[0]===id);
+      // An unopened shop may still need to load mod-shop10 for pfin.
+      if(!g&&cat==='pfin'){
+        coinLastOpen=now;
+        shop.open('pfin:'+id);
+        return '상점에서 포스터 마감을 확인해 주세요.';
+      }
+      if(!row||row[2]!==item.price*x.CUR.per)return wait;
+      if(owns(cat,id))return '이미 보유한 상품이에요.';
+      coinLastOpen=now;
+      shop.open(cat+':'+id);
+      return '상점에서 구매를 확인한 뒤 다시 선택해 주세요.';
+    }catch(_){return wait}finally{coinOpening=false}
+  }
+
+      // H · Never copy the current club, map, decorations or level into an older season.
+let hPlay=null,hTimer=0,hCut=50;
+function historyActive(){return !!hTimer}
+function historyStop(reset=true){
+ clearTimeout(hTimer);hTimer=0;
+ if(reset){hPlay=null;hCut=50}
+ else if(hPlay)hPlay.paused=true;
+}
+function hRows(){
+ const rows=years().filter(x=>typeof x?.season==='string'&&x.season.trim()&&x.season.length<=64);
+ const seen=new Set(),dup=new Set();
+ for(const r of rows){if(seen.has(r.season))dup.add(r.season);seen.add(r.season)}
+ return rows.filter(r=>!dup.has(r.season)).slice(-50)
+}
+function hPair(rows){
+ const indices=(Array.isArray(cfg.pair)?cfg.pair:[]).slice(0,2).map(s=>rows.findIndex(x=>x.season===s));
+ if(indices.length===2&&indices[0]>=0&&indices[1]>indices[0])return indices;
+ const last=rows.length-1;
+ const earlier=rows.slice(0,last).map(r=>!r.prior&&!!r.map).lastIndexOf(true);
+ return [earlier>=0?earlier:Math.max(last-1,0),last]
+}
+function hSequence(rows,a,b){
+ const ids=rows.slice(a,b+1).filter(r=>!r.prior&&r.map).map(r=>r.season);
+ return ids.length<=6?ids:Array.from({length:6},(_,i)=>ids[Math.round(i*(ids.length-1)/5)])
+}
+function hQueue(){
+ const p=hPlay;
+ hTimer=setTimeout(()=>{
+  if(p!==hPlay)return;
+  hTimer=0;
+  if(!box?.querySelector('.pch-view')){historyStop();return}
+  if(!allowPlay(true)||performance.now()>=p.until){historyStop(false);repaint();return}
+  if(p.index+1<p.ids.length){p.index++;hQueue()}
+  repaint()
+ },Math.max(1,Math.min(2000,p.until-performance.now())))
+}
+function hStat(a,b){
+ const fields=[['avg','평균 관중','명'],['cap','수용 인원','석'],['train','훈련장','단계'],['kids','아카데미','단계'],['trophies','누적 우승','회']];
+ const valid=(r,k)=>Number.isSafeInteger(r[k])&&r[k]>=0&&(k!=='cap'||r[k]>0);
+ const same=a===b;
+ const [k,name,unit]=fields.find(([k])=>valid(a,k)&&valid(b,k)&&a[k]!==b[k])||
+  fields.find(([k])=>valid(a,k)&&valid(b,k))||fields.find(([k])=>valid(a,k)||valid(b,k))||fields[0];
+ const both=valid(a,k)&&valid(b,k),diff=both?b[k]-a[k]:null;
+ const top=Math.max(1,valid(a,k)?a[k]:0,valid(b,k)?b[k]:0);
+ const detail=r=>'<div class="pch-line"><span>'+esc(r.season)+'</span><i>'+
+  (valid(r,k)?'<i style="width:'+(r[k]/top*100)+'%"></i>':'')+'</i><b>'+(valid(r,k)?fmt(r[k])+unit:'미확인')+'</b></div>';
+ const title=same?'첫 시즌의 기록':!both?'비교할 수치가 부족해요':diff===0?name+' 변동 없음':name+' '+fmt(Math.abs(diff))+unit+(diff>0?' 증가':' 감소');
+ const hint=same?'다음 시즌이 기록되면 나란히 비교할 수 있어요.':
+  !both?'두 시즌에서 모두 확인한 수치만 비교해요.':
+  !b.prior&&k==='avg'&&b.avg<20000&&b.lv>=1&&b.lv<=4?'평균 관중 2만 명까지 '+fmt(20000-b.avg)+'명이 남았어요.':
+  '두 시즌을 같은 시간대의 기본 풍경으로 비교해요.';
+ return '<div class="pch-stat"><div><strong>'+name+'</strong>'+detail(a)+(same?'':detail(b))+'</div>'+
+  '<div><strong>'+title+'</strong><span>'+hint+'</span></div></div>'
+}
+function historyView(){
+ const rows=hRows();
+ if(!rows.length){historyStop();return '<div class="pch-empty"><strong>아직 기록된 풍경이 없어요.</strong><span>시즌과 게임 날짜가 확인되면 첫 풍경을 남겨요.</span></div>'}
+ const [a,b]=hPair(rows),l=rows[a],r=rows[b],ids=hSequence(rows,a,b);
+ let item=hPlay&&rows.find(x=>x.season===hPlay.ids[hPlay.index]);
+ if(hPlay&&(!item||item.prior||!item.map)){historyStop();item=null}
+ const dual=!item&&a!==b&&!l.prior&&!r.prior&&l.map&&r.map,one=item||(!r.prior&&r.map?r:l);
+ const picture=(x,cls='')=>'<div class="pch-art '+cls+'">'+panorama(x)+'</div>';
+ const tag=x=>x.prior?'기록만':x.complete?'시즌 결산':'중간 집계';
+ const pick=(side,idx)=>'<label class="pch-pick"><select aria-label="'+(side?'끝':'시작')+' 시즌" data-hside="'+side+'">'+
+  rows.map((x,i)=>'<option value="'+i+'"'+(idx===i?' selected':'')+(a!==b&&(side?i<=a:i>=b)?' disabled':'')+'>'+esc(x.season)+'</option>').join('')+
+  '</select><span>'+tag(rows[idx])+'</span></label>';
+ const poster=one&&!one.prior&&one.map;
+ const pic=dual?picture(r)+picture(l,'pch-left')+'<span class="pch-handle" aria-hidden="true"></span>'+
+  '<input type="range" class="pch-split" min="0" max="100" value="'+hCut+'" aria-label="이전 풍경이 차지하는 비율">':
+  poster?picture(one):'<div class="pch-empty"><strong>이 시점에는 풍경 기록이 없어요.</strong><span>확인된 시즌 수치만 보여 드려요.</span></div>';
+ const picks=item?'<span class="pch-now">'+esc(item.season)+'　·　'+tag(item)+'　　'+(hPlay.index+1)+' / '+hPlay.ids.length+'</span>':pick(0,a)+(a===b?'':pick(1,b));
+ const canPlay=ids.length>1;
+ const playText=historyActive()?'Ⅱ  일시 정지':hPlay?.paused&&hPlay.index+1<hPlay.ids.length?'▶  이어 보기':'▶  '+ids.length+'장 재생';
+ return '<section class="pch-view"><div class="pch-scene" style="--pcx:'+hCut+'%">'+pic+'<div class="pch-head">'+picks+'</div>'+
+  (poster?'<span class="pch-note">'+(dual?'선을 좌우로 움직여 비교하세요':esc(one.season)+'  ·  '+tag(one))+'</span>':'')+'</div>'+
+  hStat(l,r)+'<div class="pch-controls">'+(canPlay?bt('h-play',playText,'primary'):'')+
+  (hSequenceAll(rows).length>1?bt('h-prev','◀ 이전 시즌')+bt('h-next','다음 시즌 ▶'):'')+(rows.length>1?bt('h-pair',item?'비교로 돌아가기':'처음과 최근'):'')+
+  '<span>기본 풍경  ·  장식 숨김</span>'+(poster?bt('h-card',dual?'오른쪽 시즌 엽서':'엽서로 남기기','on'):'')+'</div></section>'
+}
+function historyInput(e){
+ if(!e.target?.matches('.pch-split'))return false;
+ hCut=Math.max(0,Math.min(100,Number(e.target.value)||0));
+ e.target.closest('.pch-scene')?.style.setProperty('--pcx',hCut+'%');return true
+}
+function historyChange(e){
+ if(historyInput(e))return true;
+ if(!e.target?.matches('select[data-hside]'))return false;
+ const rows=hRows(),ids=hPair(rows),side=Number(e.target.dataset.hside);
+ if(side!==0&&side!==1)return true;
+ ids[side]=Number(e.target.value);
+ if(rows[ids[0]]&&rows[ids[1]]&&ids[0]<ids[1]){
+  historyStop();cfg.pair=ids.map(i=>rows[i].season);commit();repaint()
+ }
+ return true
+}
+function historyAction(action){
+ if(!action.startsWith('h-'))return false;
+ const rows=hRows();if(!rows.length)return true;
+ const [a,b]=hPair(rows),ids=hSequence(rows,a,b),all=hSequenceAll(rows);
+ const shown=hPlay?.ids[hPlay.index]||(!rows[b].prior&&rows[b].map?rows[b].season:rows[a].season);
+ if(action==='h-card'){
+  const row=rows.find(r=>r.season===shown);
+  if(row&&!row.prior&&row.map){historyStop();toPostcard(row)}
+  return true
+ }
+ if(action==='h-play'){
+  if(historyActive()){historyStop(false);repaint();return true}
+  if(ids.length<2)return true;
+  if(!allowPlay()){message('재생이 꺼져 있어요. 이전·다음 시즌으로 직접 넘겨 보세요.');return true}
+  const idx=hPlay?.paused?ids.indexOf(shown):-1;
+  const now=performance.now();
+  hPlay={ids,index:idx>=0&&idx<ids.length-1?idx:0,until:hPlay?.paused&&hPlay.until>now?hPlay.until:now+14500};
+  hQueue()
+ }else if(action==='h-pair'){
+  const reset=!hPlay;historyStop();
+  if(reset&&rows.length>1){cfg.pair=[rows[0].season,rows.at(-1).season];commit()}
+ }else if(action==='h-next'||action==='h-prev'){
+  if(!all.length){message('저장된 풍경이 없어 수치로만 비교할 수 있어요.');return true}
+  historyStop();
+  const i=all.indexOf(shown);
+  hPlay={ids:all,index:(i+(action==='h-next'?1:-1)+all.length)%all.length}
+ }else return false;
+ repaint();return true
+}
+function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.season)}
+
+
+        // The studio stores style choices only. A preview never grants ownership.
+  let pcfTry='',pcfBusy=false,pcfEpoch=0;
+  function photoReset(){pcfEpoch++;pcfTry='';pcfBusy=false}
+  const pcfInt=x=>(typeof x==='number'||typeof x==='string'&&/^\d+$/.test(x.trim()))&&Number.isSafeInteger(+x)&&+x>=0?+x:null;
+  const pcfHas=(cat,id)=>id==='base'||!!(id&&coinGoods.some(o=>o.cat===cat&&o.id===id)&&owns(cat,id));
+  const pcfOwned=(cat,id)=>pcfHas(cat,id)?id:'base';
+  const pcfText=x=>String(x??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,96);
+  function pcfData(row){
+    const avg=pcfInt(row?.avg),cap=pcfInt(row?.cap);
+    const problem=avg==null?'평균 관중을 기다리고 있어요.':!cap?'수용 인원이 확인되면 목도리를 짤 수 있어요.':
+      avg>cap?'평균 관중이 수용 인원을 넘었어요. 원래 수치를 확인해 주세요.':'';
+    const ratio=problem?null:avg/cap;
+    return {avg,cap,problem,ratio,pct:ratio==null?'확인 대기':+(ratio*100).toFixed(1)+'%'};
+  }
+  function pcfGoods(cat,chosen){
+    const letter=cat==='pfin'?'f':'j';
+    return coinGoods.filter(o=>o.cat===cat).map(o=>{
+      const have=pcfHas(cat,o.id),checked=(pcfTry||chosen)===o.id;
+      const label=esc(o.name);
+      return '<div class="pcf-option'+(checked?' pcf-picked':'')+'">'+
+        '<button type="button" data-pc="'+letter+'-use-'+o.id+'" aria-pressed="'+checked+'"'+(have?'':' title="견본 보기"')+'>'+
+        '<i aria-hidden="true" class="pcf-sw pcf-'+o.id+'">'+(checked?'✓':'')+'</i><b>'+label+'</b>'+
+        (have?'<small>'+(o.price?'보유':'무료')+'</small>':'')+'</button>'+
+        (have?'':'<button class="pcf-price" type="button" data-pc="'+letter+'-buy-'+o.id+'" aria-label="'+label+' '+fmt(o.price)+' Y 상점 열기">'+fmt(o.price)+' Y</button>')+'</div>';
+    }).join('');
+  }
+  function photoView(){
+    const row=photoRow||currentRow(),m=pcfData(row),which=pcfOwned('pfin',cfg.finish);
+    const sample=pcfTry&&!pcfHas('pfin',pcfTry);
+    const toggle=(k,label,off=false)=>'<button type="button" data-pc="f-toggle-'+k+'" aria-pressed="'+(!!cfg[k]&&!off)+'"'+(off?' disabled':'')+'>'+label+'<i aria-hidden="true">'+(cfg[k]&&!off?'✓':'')+'</i></button>';
+    return '<section class="pcf-photo"><div class="pcf-left">'+
+      '<div class="pcf-meta"><strong>'+esc(photoRow?pcfText(row.season)+'  ·  기록 풍경':'지금 우리 마을')+'</strong>'+
+      (photoRow?bt('f-now','현재 풍경으로'):'<span>1280 × 720　PNG</span>')+'</div>'+
+      '<div class="pcf-paper"><canvas width="960" height="540" aria-label="저장할 엽서 미리 보기"></canvas>'+
+      (sample?'<em>견본 · 저장 시 기본 용지</em>':'')+'</div>'+
+      '<div class="pcf-caption">'+(sample?'마감 이름을 누르면 견본을 보고, 가격을 누르면 상점을 열어요.':'메뉴와 알림, 선수 이름은 사진에 담기지 않아요.')+'</div></div>'+
+      '<div class="pcf-panel"><h3>인쇄 마감 <small>포스터와 함께 사용</small></h3>'+
+      '<div class="pcf-finishes">'+pcfGoods('pfin',which)+'</div>'+
+      '<h3>엽서에 담기</h3><div class="pcf-flags">'+toggle('showClub','구단명',!row.club&&!d.club)+toggle('showDate','날짜',!row.date)+
+      toggle('showCrowd',m.avg==null?'관중 미확인':'평균 관중',m.avg==null)+toggle('stitch',m.problem?'직조 대기':'관중 목도리',!!m.problem)+'</div>'+
+      '<div class="pcf-save">'+bt('f-save',sample?'기본 용지로 PNG 저장':'PNG로 저장하기','primary')+
+      '<small>저장 무료　·　'+(m.problem?esc(m.problem):'가격을 누르면 기존 상점이 열려요.')+'</small></div></div></section>';
+  }
+  function knitView(){
+    const row=currentRow(),m=pcfData(row),which=pcfOwned('ptknit',cfg.yarn),sample=pcfTry&&!pcfHas('ptknit',pcfTry);
+    const prev=years().filter(r=>r.season&&row.season&&String(r.season).localeCompare(String(row.season),undefined,{numeric:true})<0).at(-1);
+    const p=pcfData(prev),diff=m.avg!=null&&p.avg!=null?m.avg-p.avg:null;
+    const delta=diff==null?'비교 기록 대기':diff===0?'같은 평균 관중':fmt(Math.abs(diff))+'명 '+(diff>0?'증가':'감소');
+    const extra=prev?esc(pcfText(prev.season))+' 대비'+(p.ratio!=null&&m.ratio!=null?'　'+p.pct+' → '+m.pct:''):'기록이 쌓이면 비교해요.';
+    const change=prev&&p.cap&&m.cap&&p.cap!==m.cap?'수용 인원 변경　'+fmt(p.cap)+'석 → '+fmt(m.cap)+'석':'';
+    const stat=(name,value,desc)=>'<div><span>'+name+'</span><strong>'+value+'</strong><small>'+desc+'</small></div>';
+    return '<section class="pcf-loom"><div class="pcf-cloth"><div class="pcf-title"><div>'+
+      '<h3>'+esc(pcfText(row.season))+' 시즌 목도리</h3><span>좌석의 4%마다 한 칸씩 구단색을 짜요.</span></div>'+
+      '<strong>'+m.pct+'</strong></div>'+
+      (m.problem?'<div class="pcf-pending">'+esc(m.problem)+'</div>':
+      '<canvas width="1200" height="194" role="img" aria-label="평균 점유율 '+m.pct+', 목도리 25칸"></canvas>')+
+      '<div class="pcf-legend"><span>'+(m.problem?'관중 수치가 확인된 시즌에만 직조해요.':Math.floor(m.avg*25/m.cap)+' / 25칸 완성　·　남은 비율도 다음 칸에 표시해요.')+'</span>'+
+      '<span>'+(m.problem||p.ratio==null?'':'◆　'+esc(pcfText(prev.season))+'　'+p.pct)+'</span></div></div>'+
+      '<div class="pcf-metrics">'+stat('홈 평균 관중',m.avg==null?'미확인':fmt(m.avg)+'명',row.complete?'시즌 결산':'시즌 중간 집계')+
+      stat('실제 수용 인원',m.cap?fmt(m.cap)+'석':'미확인',change||'구장 수용 인원 기준')+
+      stat('관중 변화',delta,extra)+'</div>'+
+      '<div class="pcf-last"><div><h3>끝단 마감 <small>'+(sample?'견본 · 엽서에는 기본 실 적용':'가격을 누르면 상점 열기')+'</small></h3>'+
+      '<div class="pcf-ends">'+pcfGoods('ptknit',which)+'</div></div>'+
+      '<div class="pcf-take">'+(m.problem?'<span>관중 수치 확인 후 부착 가능</span>':bt('j-paste','엽서에 붙이기','primary'))+
+      '<small>끝단을 바꿔도 관중 비율은 같아요.</small></div></div></section>';
+  }
+  function pcfThread(row){
+    const color=row.pcCurrent?(d.color||d.clubColor):row.col;
+    return /^#[a-f\d]{6}$/i.test(color||'')?color:'#157472';
+  }
+  // Stitch cells cover the measured fraction only. Tassels and trim sit outside.
+  function pcfScarf(g,x,y,w,h,row,yarn,mini){
+    const ratio=pcfData(row).ratio;
+    if(ratio==null)return;
+    const fill=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+    const gold='#ffcb69',teal='#103b49',trim=Math.round(h*.1),cell=w/25;
+    g.save();g.translate(x,y);
+    if(yarn==='fringe'){
+      for(let k=0;k<2;k++)for(let i=0;i<14;i++){
+        const len=w*(.023+.005*(i%3)),py=i*h/14;
+        fill(k?w:-len,py,len,h/18,i%2?gold:pcfThread(row));
+        fill(k?w:-len,py,len,h/70,'#ffffff77');
+      }
+    }
+    fill(0,0,w,h,'#ebd4a3');fill(0,0,w*ratio,h,pcfThread(row));
+    for(let i=0;i<25;i++){
+      if(i%2)fill(i*cell,0,cell,h,'#1422341f');
+      if(!mini){
+        for(let k=0;k<9;k++){
+          const s=Math.abs(k-4)*3,px=(i+.5)*cell,py=h/2+(k-4)*4;
+          fill(px-s-2,py,4,4,'#f8f2d99c');fill(px+s-2,py,4,4,'#f8f2d99c');
+        }
+      }
+      fill(i*cell,0,1,h,'#10243855');
+    }
+    if(!mini){
+      for(let a=0;a<h-5;a+=7)for(let b=1;b<w-5;b+=6){
+        fill(b,a,2,4,'#ffffff32');fill(b+2,a+2,2,4,'#0e1c2836');fill(b+4,a,1,4,'#ffffff27');
+      }
+    }
+    for(const offset of [-trim,h]){
+      fill(0,offset,w,trim,teal);fill(0,offset+trim*.33,w,trim*.33,gold);
+      if(yarn==='double'){
+        fill(0,offset<0?offset-trim*.66:offset+trim,w,trim*.66,gold);
+        fill(0,offset<0?offset-trim*.5:offset+trim*1.2,w,trim*.3,teal);
+      }
+    }
+    if(ratio>0&&ratio<1)fill(w*ratio-1,-trim,2,h+trim*2,gold);
+    g.restore();
+  }
+  function pcfLoom(canvas){
+    const row=currentRow(),g=canvas.getContext('2d'),x=75,w=1050;
+    const p=pcfData(years().filter(r=>r.season&&row.season&&String(r.season).localeCompare(String(row.season),undefined,{numeric:true})<0).at(-1));
+    pcfScarf(g,x,35,w,96,row,pcfTry||pcfOwned('ptknit',cfg.yarn),false);
+    g.fillStyle='#cadddf';g.textAlign='center';g.font='bold 18px "Segoe UI",sans-serif';
+    for(let n=0;n<=5;n++){
+      const mark=x+n*w/5;
+      g.fillRect(mark,152,2,8);g.fillText(n*20+'%',mark,183);
+    }
+    if(p.ratio!=null){
+      const k=x+w*p.ratio;
+      g.strokeStyle='#ffde96';g.lineWidth=3;g.setLineDash([4,4]);
+      g.beginPath();g.moveTo(k,15);g.lineTo(k,149);g.stroke();
+      g.fillStyle='#ffde96';g.translate(k,11);g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14);
+    }
+  }
+  async function pcfCard(canvas,row,finish,yarn,flags){
+    const g=canvas.getContext('2d'),scale=canvas.width/1280;
+    const paper={base:'#fff2cf',matte:'#edddbc',news:'#f2eee3',prog:'#0d3441',holo:'#f1ecff'}[finish];
+    const c=finish==='prog'?'#fff3cd':'#0e2937',accent=finish==='prog'?'#ffd189':finish==='news'?'#48392e':'#11635f';
+    const m=pcfData(row),scarf=flags.stitch&&m.ratio!=null;
+    const fill=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+    g.scale(scale,scale);
+    fill(0,0,1280,720,paper);
+    if(finish==='holo'){
+      const foil=g.createLinearGradient(0,0,1280,720);
+      ['#ffc0dd','#9afadc','#91c4ff','#ffeabb','#cda7f2','#8ee5fa'].forEach((s,i)=>foil.addColorStop(i/5,s));
+      fill(0,0,1280,720,foil);fill(16,16,1248,688,paper);
+    }
+    if(finish==='matte'){
+      for(let i=0;i<3100;i++)fill(i*1879%1280,i*251%719,2,2,i%2?'#4b3d2616':'#ffffff77');
+    }
+    g.lineWidth=2;g.strokeStyle=finish==='prog'?'#d7b573':'#ba955d';g.strokeRect(16,16,1248,688);
+    g.save();g.beginPath();g.rect(35,35,1210,423);g.clip();
+    if(finish==='news')g.filter='grayscale(1) contrast(1.12)';
+    const ok=await drawScene(g,row,35,35,1210,423);
+    g.restore();
+    if(!ok)throw Error('picture');
+    fill(35,458,1210,6,accent);
+    if(finish==='news')fill(35,470,1210,2,c);
+    const text=(s,x,y,size,cl,max,align='left')=>{
+      g.fillStyle=cl;g.textAlign=align;g.textBaseline='middle';
+      g.font='bold '+size+'px '+(finish==='news'?'"Batang",serif':'"Malgun Gothic",sans-serif');
+      let v=pcfText(s);
+      if(g.measureText(v).width>max){while(v.length&&g.measureText(v+'…').width>max)v=v.slice(0,-1);v+='…'}
+      g.fillText(v,x,y,max);
+    };
+    const name=flags.showClub?row.club||d.club:'';
+    const date=flags.showDate&&row.date?String(row.date).slice(0,10).replaceAll('-','. '):'';
+    const avg=flags.showCrowd&&m.avg!=null?'평균 관중 '+fmt(m.avg)+'명':'';
+    const info=[flags.showClub?row.stadium:'',avg].filter(Boolean).join('   ·   ');
+    text('픽셀 타운   /   '+({base:'마을 엽서',matte:'매트 인쇄',news:'신문 1면',prog:'매치데이 프로그램',holo:'홀로 포일'}[finish]),52,506,25,accent,765);
+    text(name||'우리 마을',50,568,48,c,770);
+    if(info)text(info,53,630,27,c,775);
+    if(date||scarf)fill(849,497,2,146,finish==='prog'?'#ffd189':'#b69564');
+    if(date)text(date,1053,scarf?529:572,35,c,345,'center');
+    if(scarf)pcfScarf(g,903,date?585:548,300,49,row,yarn,true);
+    for(let i=0;i<42;i++)fill(52+i*28,673,16,5,i%2?accent:'#d98261');
+  }
+  function photoAfter(){
+    if(tab==='J'){
+      const canvas=box.querySelector('.pcf-cloth canvas');if(canvas)pcfLoom(canvas);return;
+    }
+    if(tab!=='F')return;
+    const canvas=box.querySelector('.pcf-paper canvas');
+    if(!canvas)return;
+    pcfCard(canvas,photoRow||currentRow(),pcfTry||pcfOwned('pfin',cfg.finish),pcfOwned('ptknit',cfg.yarn),{...cfg}).catch(()=>{
+      if(canvas.isConnected)message('풍경을 불러오지 못했어요. 잠시 후 다시 열어 주세요.');
+    });
+  }
+  async function pcfSave(e){
+    if(!e?.isTrusted||pcfBusy||tab!=='F')return;
+    const token=pcfEpoch,owner=box,row={...(photoRow||currentRow())},flags={...cfg};
+    const finish=pcfTry?pcfOwned('pfin',pcfTry):pcfOwned('pfin',cfg.finish),yarn=pcfOwned('ptknit',cfg.yarn);
+    const valid=()=>token===pcfEpoch&&tab==='F'&&owner===box&&owner?.isConnected&&
+      pcfHas('pfin',finish)&&pcfHas('ptknit',yarn);
+    pcfBusy=true;
+    let canvas=null,stream=null;
+    try{
+      const fileName='픽셀타운-엽서.png';
+      let file=null;
+      if(typeof window.showSaveFilePicker==='function'){
+        try{file=await window.showSaveFilePicker({suggestedName:fileName,types:[{description:'PNG 이미지',accept:{'image/png':['.png']}}]})}
+        catch(err){if(err.name!=='NotSupportedError'&&err.name!=='SecurityError')throw err}
+      }
+      if(!valid())return;
+      canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
+      await pcfCard(canvas,row,finish,yarn,flags);
+      if(!valid())return;
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(!blob)throw Error('png');
+      if(!valid())return;
+      if(file){
+        stream=await file.createWritable();
+        if(!valid())return;
+        await stream.write(blob);
+        if(!valid())return;
+        await stream.close();stream=null;
+      }else{
+        const url=URL.createObjectURL(blob),a=document.createElement('a');
+        try{a.href=url;a.download=fileName;a.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),2000)}
+      }
+      if(valid())message(file?'엽서를 PNG로 저장했어요.':'엽서 PNG 다운로드를 요청했어요.');
+    }catch(err){
+      if(valid())message(err.name==='AbortError'?'엽서 저장을 취소했어요.':'엽서를 저장하지 못했어요. 풍경과 저장 권한을 확인해 주세요.');
+    }finally{
+      if(canvas)canvas.width=canvas.height=0;
+      if(stream)try{await stream.abort()}catch(_){}
+      if(token===pcfEpoch)pcfBusy=false;
+    }
+  }
+  function photoAction(a,e){
+    if(!/^[fj]-/.test(a))return false;
+    if((a[0]==='f'&&tab!=='F')||(a[0]==='j'&&tab!=='J')||pcfBusy)return true;
+    if(a==='f-save'){void pcfSave(e);return true}
+    if(a==='f-now'){photoRow=null;repaint();return true}
+    const old={...cfg},k=a.slice(9);
+    if(a.startsWith('f-toggle-')&&['showClub','showDate','showCrowd','stitch'].includes(k)){
+      cfg[k]=!cfg[k];
+    }else if(a==='j-paste'){
+      if(pcfData(currentRow()).problem)return true;
+      cfg.stitch=true;
+      if(pcfTry)cfg.yarn='base';
+    }else{
+      const cat=a[0]==='f'?'pfin':'ptknit',id=a.slice(6);
+      if(!coinGoods.some(o=>o.cat===cat&&o.id===id))return true;
+      if(a.slice(2,5)==='buy'){purchase(cat,id);return true}
+      if(a.slice(2,5)!=='use')return true;
+      if(!pcfHas(cat,id)){pcfTry=id;repaint();return true}
+      pcfTry='';
+      cfg[cat==='pfin'?'finish':'yarn']=id;
+    }
+    if(!commit()){Object.assign(cfg,old);message('저장하지 못해 원래 설정을 유지했어요.');return true}
+    if(a==='j-paste'){photoRow=null;goto('F')}else repaint();
+    return true;
+  }
+
+            function previewModel(){
+        const m=shape(cfg);
+        if(tab==='I')return cfg.books[peek]||m;
+        if(compare)return m;
+        for(const [n,v] of Object.entries(m.slots))if(v===pick)delete m.slots[n];
+        m.slots[slot]=pick;return m
+      }
+      function scenery(m){
+        return '<div class="pc-land"><canvas width="1100" height="430" data-land aria-label="마을 배치 미리 보기"></canvas>'+
+          (tab==='A'?slots.slice(0,limit()).map(([name,x,y],n)=>'<button data-pc="slot:'+n+'" style="left:'+x+'%;top:'+y+'%" class="pc-spot '+(n===slot?'here':'')+'" aria-label="'+name+' 자리" aria-pressed="'+(n===slot)+'">'+(n===slot?name+' ▼':(m.slots[n]?'◆':'+'))+'</button>').join(''):'')+
+          '</div>'
+      }
+      const products=()=>coinGoods.filter(o=>o.cat==='ptdeco');
+      function editView(){
+        const model=previewModel(),selected=products().find(p=>p.id===pick),isMine=owns(selected.cat,pick),n=ownedItems(cfg).length;
+        return '<div class="pc-editor"><div class="pc-wide">'+scenery(model)+'<div class="pc-chip">마을 '+(limit()-5)+'/5　·　장식 '+n+' / '+limit()+'</div>'+
+          '<div class="pc-actions">'+bt('compare',compare?'미리 보기':'원래 모습',compare?'on':'')+bt('undo','되돌리기')+'</div></div>'+
+          '<div class="pc-controls"><div class="pc-wares">'+products().map(o=>'<button type="button" data-pc="pick:'+o.id+'" class="pc-ware '+(pick===o.id?'pc-selected':'')+'" aria-pressed="'+(pick===o.id)+'"><canvas width="64" height="64" data-icon="'+o.id+'"></canvas><span>'+esc(o.name)+'<small>'+(!o.price?'무료':owns(o.cat,o.id)?'보유':fmt(o.price)+' Y')+'</small></span></button>').join('')+'</div>'+
+          '<div class="pc-apply"><b>'+slots[slot][0]+'　·　'+selected.name+'</b><div>'+bt('place',isMine?'이 자리에 놓기':fmt(selected.price)+' Y 상점에서 보기','primary')+bt('remove','해제')+'</div></div></div></div>'
+      }
+      const skies={auto:'기본',day:'낮빛',night:'밤빛'};
+      function bookView(){
+        const m=previewModel(),used=cfg.books[peek],count=ownedItems(m).length,skip=Object.keys(m.slots).length-count;
+        const save=confirmSlot===peek;
+        return '<div class="pc-books"><div class="pc-picture">'+scenery(m)+'<div class="pc-chip">'+(used?'미리 보기':'지금 배치')+'</div>'+
+        '<div class="pc-legend"><strong>'+esc(used?.name||'아직 비어 있는 칸이에요')+'</strong><span>'+skies[m.sky]+'　·　장식 '+count+'개'+(skip?'　·　잠김 또는 미보유 '+skip+'개 제외':'')+'</span></div></div>'+
+        '<div class="pc-shelf"><strong>보관할 풍경</strong><p>지금 배치의 조명을 골라 두 칸에 번갈아 저장해 보세요.</p><div class="pc-row">'+Object.entries(skies).map(([id,t])=>bt('sky:'+id,t,cfg.sky===id?'on':'')).join('')+'</div>'+
+        cfg.books.map((b,i)=>'<section class="'+(peek===i?'chosen':'')+'">'+bt('peek:'+i,'0'+(i+1)+'　'+(b?.name||'빈 보관함'),peek===i?'on':'')+
+        '<p>'+(b?skies[b.sky]+'　·　장식 '+Object.keys(b.slots).length+'개':'배치를 저장할 수 있어요.')+'</p>'+
+        (save&&i===peek?'<div class="pc-row">'+bt('save:'+i,'덮어쓰기','primary')+bt('abort','취소')+'</div>':'<div class="pc-row"><input aria-label="풍경 '+(i+1)+' 이름" id="pcName'+i+'" maxlength="12" value="'+esc(b?.name||['낮의 광장','해 질 녘 거리'][i])+'">'+bt('save:'+i,'현재 배치 저장')+'</div>')+'</section>').join('')+
+        '<div class="pc-row">'+bt('apply','이 풍경으로 바꾸기','primary')+bt('undo','되돌리기')+'</div>'+bt('default','기본 풍경으로 돌아가기')+'</div></div>'
+      }
+      function drawPreviews(){
+        const canvas=byLand();
+        if(canvas)drawScene(canvas.getContext('2d'),currentRow(),0,0,canvas.width,canvas.height,previewModel(),true).then(ok=>{if(!ok&&canvas.isConnected)message('풍경을 불러오지 못했어요. 잠시 후 다시 열어 주세요.')});
+        for(const c of box.querySelectorAll('[data-icon]'))piece(c.getContext('2d'),c.dataset.icon,0,0,64)
+      }
+      function byLand(){return box?.querySelector('[data-land]')}
+      function repaint(){
+        if(!box)return;
+        const node=box.querySelector('#pcBody'),focus=box.querySelector(':focus')?.dataset.pc;
+        box.querySelectorAll('.pc-tabs button').forEach(b=>{const on=b.dataset.pc==='tab:'+tab;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+        const v=balance();
+        box.querySelector('.pc-cash').textContent=tab==='A'||tab==='J'||tab==='F'?(v===null?'상점 대기':fmt(v)+' Y'):(d.season||'');
+        node.dataset.view=tab;
+        node.innerHTML=tab==='A'?editView():tab==='I'?bookView():tab==='F'?photoView():tab==='J'?knitView():historyView();
+        if(tab==='A'||tab==='I')drawPreviews();else if(tab==='F'||tab==='J')photoAfter();
+        if(focus)Array.from(box.querySelectorAll('[data-pc]')).find(el=>el.dataset.pc===focus)?.focus({preventScroll:true});
+        message(locked?'구단 또는 저장 상태를 확인할 때까지 미리 보기만 가능해요.':({A:'자리를 고르고 장식을 눌러 보세요. 이미 가진 장식은 무료로 옮길 수 있어요.',I:'저장한 풍경은 이 구단에서만 보여요. 구매 내역과 구단 기록은 바뀌지 않아요.',F:'기본 엽서는 무료예요. 원본 사진과 개인정보는 담지 않아요.',J:'실제 평균 관중으로 짠 무늬예요. 끝단만 꾸밀 수 있어요.',H:'기록이 있는 시즌만 표시해요. 지난 시즌에 지금의 장식을 덧씌우지 않아요.'})[tab]);
+      }
+      function goto(k,row=null){
+        if(!Object.hasOwn(titles,k))return;
+        historyStop();photoReset();tab=k;compare=false;confirmSlot=-1;photoRow=row;
+        if(k==='I')peek=cfg.last;
+        repaint()
+      }
+      function replace(model,msg){
+        const old=shape(cfg);Object.assign(cfg,shape(model));
+        if(!commit())return;undo=old;compare=false;home();repaint();message(msg)
+      }
+      let pendingName='';
+      function action(e){
+        const control=e.target.closest('button[data-pc]');if(!control||!box?.contains(control))return;
+        const a=control.dataset.pc,[k,value]=a.split(':'),n=Number(value);
+        if(a==='close'){dismiss();return}
+        if(scope(S.data)!==owner||live()){dismiss(false);return}
+        if(k==='tab'){goto(value);return}
+        if(tab==='H'){historyAction(a);return}
+        if(tab==='J'||tab==='F'){photoAction(a,e);return}
+        if(k!=='save')confirmSlot=-1;
+        if(k==='pick'&&ids('ptdeco').includes(value)){pick=value;compare=false}
+        else if(k==='slot'&&n>=0&&n<limit()){slot=n;compare=false}
+        else if(k==='compare')compare=!compare;
+        else if(k==='place'){
+          if(!owns('ptdeco',pick)){purchase('ptdeco',pick);return}
+          if(slot>=limit())return;
+          compare=false;replace(previewModel(),slots[slot][0]+'에 놓았어요.');return
+        }else if(k==='remove'){
+          const m=shape(cfg);delete m.slots[slot];compare=true;
+          replace(m,'장식을 보유함으로 돌려보냈어요.');compare=true;repaint();message('장식을 보유함으로 돌려보냈어요.');return
+        }else if(k==='undo'){
+          if(!undo){message('이 창에서 바꾼 배치가 없어요.');return}
+          replace(undo,'직전 배치로 돌아왔어요.');undo=null;compare=true;repaint();message('직전 배치로 돌아왔어요.');return
+        }else if(k==='peek'){peek=n}
+        else if(k==='save'&&(n===0||n===1)){
+          if(confirmSlot!==n)pendingName=box.querySelector('#pcName'+n)?.value.trim().slice(0,12)||'풍경 '+(n+1);
+          if(cfg.books[n]&&confirmSlot!==n){confirmSlot=peek=n;repaint();message('‘'+cfg.books[n].name+'’에 현재 배치를 덮어쓸까요?');return}
+          cfg.books[n]={...shape(cfg),name:pendingName};cfg.last=peek=n;confirmSlot=-1;if(!commit())return;
+          repaint();message('‘'+pendingName+'’에 지금 배치를 저장했어요.');return
+        }else if(k==='sky'){
+          const m=shape(cfg);m.sky=value;replace(m,'지금 배치의 조명만 바꿨어요. 저장하려면 보관함을 선택하세요.');return
+        }else if(k==='apply'){
+          const m=cfg.books[peek];if(!m){message('먼저 이 칸에 배치를 저장해 주세요.');return}
+          if(Object.values(m.slots).some(x=>x!=='base')&&!shopReady('ptdeco')){message('장식 보유 여부를 확인하고 있어요.');return}
+          cfg.last=peek;replace({slots:Object.fromEntries(ownedItems(m)),sky:m.sky},'선택한 풍경으로 바꿨어요.');return
+        }else if(k==='default'){replace({},'기본 풍경으로 돌아왔어요.');return}
+        repaint()
+      }
+      function pause(){if(box&&historyActive()){historyStop(false);repaint()}}
+      function dismiss(back=true){
+        historyStop();photoReset();photoRow=null;undo=null;pendingName='';
+        if(box){const el=box;box=null;el.close();el.remove()}
+        if(back&&origin?.isConnected)origin.focus({preventScroll:true});origin=null
+      }
+      function open(k='A',from){
+        if(!d||live()||visibleMode!=='map'||!root||box)return;
+        menu(false);origin=from||by('ptMenuButton');registerGoods();read();reconcile();home();
+        slot=Math.min(slot,limit()-1);
+        const el=box=document.createElement('dialog');el.id='ptCoins';el.setAttribute('aria-label','마을 공방');
+        el.innerHTML='<div class="pc-frame"><header><div class="pc-brand"><span>마을 공방</span><small>'+esc(d.club)+'</small></div>'+
+          '<nav class="pc-tabs">'+Object.entries(titles).map(([k,t])=>bt('tab:'+k,t)).join('')+'</nav><b class="pc-cash"></b>'+bt('close','닫기')+'</header>'+
+          '<main id="pcBody"></main><footer id="pcMsg" role="status"></footer></div>';
+        el.addEventListener('click',action);
+        el.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+        el.addEventListener('change',e=>{if(tab==='H')historyChange(e)});
+        el.addEventListener('input',e=>{if(tab==='H')historyInput(e)});
+        body.appendChild(el);el.showModal();goto(k);
+        if(yes(d.seasonComplete)&&d.season&&cfg.notice!==d.season&&years().length>1&&!locked){
+          cfg.notice=d.season;if(commit())message('시즌이 끝났어요. 마을 타임랩스에서 두 시즌을 비교해 보세요.')
+        }
+      }
+      function stop(){dismiss(false);d=null;owner=key=version=raw=homeKey='';cfg={};playing=false}
+      return {sync,open,pause,stop};
+
+
+    }
+    const coins=coinStudio(Y);
+
+
+
     function render(r,key){
       const d=S.data;
       if(special||html.dataset.uiskin!=='pixel-town'||!d||!d.club||S.noClub||!r||!on()){
@@ -3902,7 +4689,7 @@ function attach(method){
       const occasion=!match&&mode==='map'&&fixtureArt(d);
       set('ptStage',occasion?({cup:'CUP DAY',final:'CUP FINAL',europe:'EURO NIGHT'})[occasion]:!match&&mode==='map'&&city.value?.derby||stage);set('ptOpp',opponent?(score?score+'  ':'vs ')+opponent:'다음 경기 미정');
       by('ptOpp').classList.toggle('pt-long',by('ptOpp').textContent.replace(/[A-Za-z0-9 ]/g,'').length>6||by('ptOpp').textContent.length>12);
-      set('ptFixture',!match&&nx.opp&&day(nx.date)?day(nx.date).slice(5)+(occasion==='final'?' 응원단 출발':yes(nx.home)?' 홈':nx.home===false?' 원정':''):'');
+      set('ptFixture',!match&&nx.opp&&day(nx.date)?day(nx.date).slice(5)+(occasion==='final'?(fixtureHome(nx)?' 홈 관중 입장':fixtureHome(nx)===false?' 응원단 출발':' 결승전'):yes(nx.home)?' 홈':nx.home===false?' 원정':''):'');
       set('ptKick',match&&ft?'경기 결과  ▶':'매치센터  ▶');
       set('ptKicker',report?'시즌 결산':n===1?stage:['오늘','중계석','라커룸','이적 사무실','구단 박물관','서포터스 펍'][n]);
       set('ptTitle',report?reportLabel||'결산 리포트':key!=='game'?label:goal?'우리 팀 득점!':conceded?'상대 팀 득점':ht?'하프타임':active?'경기 중':match?'경기 종료':'다음 경기');
@@ -3919,6 +4706,7 @@ function attach(method){
       let show=false;
       try{show=places.update({d,key:report?'rv-'+selectedPage:key,mode,label:report?reportLabel:label,state,match,club,col});}
       catch(err){console.warn('Pixel Town pages fallback',err);fail();return;}
+      coins.sync(d,mode,!!(Y.matchOn?.()||active||safe?.wait||yes(candidate.live)&&!yes(candidate.done)&&!ft));
       places.faces(active);
       const entrance=show&&!report&&Object.hasOwn(doors,key);
       body.toggleAttribute('data-pt-hall',entrance);
@@ -3933,7 +4721,7 @@ function attach(method){
     function paint(r,key){
       try{render(r,key);}catch(err){console.warn('Pixel Town fallback',err);fail();}
     }
-    return {paint,close,connectFaces:places.connect};
+    return {paint,close,connectFaces:places.connect,pauseCoins:coins.pause};
   })();
 
 window.YgTown={
@@ -3942,11 +4730,11 @@ window.YgTown={
   if(active)return;
   firstTown=false;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7005';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7006';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7005'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7006'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
