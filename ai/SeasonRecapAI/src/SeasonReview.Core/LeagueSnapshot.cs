@@ -321,7 +321,7 @@ namespace SeasonReview
             var today = DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             var cards = PlayerCards(players, dropped, today);
             var rk = OurRanks(players, dropped);   // lrank-v1 (jacob live 12-16: scorer card had no league rank for a 4-goal player off FM's top-30 board)
-            var teams = LiveHub.LabTeamRuns(career, date, div, season, played);
+            var teams = LivePublished.LabTeamRuns(career, date, div, season, played);
             if (teams?.Length == 0) teams = null;
             bool? q21 = null;
             bool fractionalPassRate = players.Any(p => p.Stats.TryGetValue("pcp", out var v) && v > 0 && v < 1)

@@ -268,8 +268,21 @@ namespace SeasonReview
         /// No players, no tables (those come with the ten-second read). Unanswered values are dropped after 40 frames.
         /// </summary>
         public static Spec BuildMatchTick(bool players = false, bool cond = true)
+            => players ? (cond ? ShortPlans.Condition : ShortPlans.Ratings) : ShortPlans.Clock;
+
+        // Shared read-only query plans. No results, FM object references or clocks belong here.
+        // Lazy type initialization happens after SeasonSpec's Tick*Values arrays are populated.
+        private static class ShortPlans
         {
-            var spec = new Spec { RequestFrames = 40 }
+            internal static readonly Spec Clock = MakeTick(false, false);
+            internal static readonly Spec Ratings = MakeTick(true, false);
+            internal static readonly Spec Condition = MakeTick(true, true);
+            internal static readonly Spec Flags = MakeFlags();
+        }
+
+        private static Spec MakeTick(bool players, bool cond)
+        {
+            var spec = new Spec { RequestFrames = 40, ShortMatchRead = true }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
                 "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
                 "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
@@ -289,7 +302,8 @@ namespace SeasonReview
         public const string TickHome = ".TkH", TickAway = ".TkA", TickCond = ".TkC", TickMen = "Men";
 
         /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
-        public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
+        public static Spec BuildMatchFlags() => ShortPlans.Flags;
+        private static Spec MakeFlags() => new Spec { RequestFrames = 20, ShortMatchRead = true }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
                 "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice",
                 "MatchHomeScore", "MatchAwayScore"), MatchFlags);   // goal-now-v2: the score rides along, so a goal is caught within one flags read

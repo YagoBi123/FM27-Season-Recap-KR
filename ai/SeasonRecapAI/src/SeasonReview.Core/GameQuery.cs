@@ -32,6 +32,9 @@ namespace SeasonReview
         public int SeasonYear;
         /// <summary>How many frames an unanswered value is waited for (0 = the reader's default). Small for the match tick.</summary>
         public int RequestFrames;
+        // The short match reads consume exact scalar paths plus Stats.* only. Preserve
+        // general record expansion for all other plans, including the full live read.
+        public bool ShortMatchRead { get; init; }
 
         /// <summary>
         /// Context values some properties need (e.g. "YearIndex" for a fixture list). They are
@@ -96,6 +99,9 @@ namespace SeasonReview
         public readonly Dictionary<string, string> ListNotes = new();
 
         public string Get(string path) => Values.TryGetValue(path, out var v) ? v : null;
+
+        internal GameRecord FirstItem(string path) =>
+            Lists.TryGetValue(path, out var rows) && rows != null && rows.Count != 0 ? rows[0] : null;
 
         public List<GameRecord> Items(string path) =>
             Lists.TryGetValue(path, out var l) ? l : new List<GameRecord>();

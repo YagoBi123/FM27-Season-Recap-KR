@@ -48,13 +48,13 @@ namespace SeasonReview
             private readonly PpRows<LiveMatch.Bench> _hBench = new(CopyBench), _aBench = new(CopyBench);
             private readonly PpRows<LiveMatch.Inc> _hInc = new(CopyIncident), _aInc = new(CopyIncident);
             private readonly PpRows<LiveMatch.Man> _hMen, _aMen;
-            private readonly List<Dictionary<string, double>> _extras = new();
-            private int _nextExtra;
+            private readonly PpExtras _extras = new();
 
             // Only immutable, keyed text survives Reset. Never share caches across workers.
             private struct RowText
             {
-                internal string Name, Display, Short, Fitness, Rating;
+                internal string Name, Display, Short, Fitness, Rating, Summary;
+                internal PpSummaryInputs Inputs;
                 internal bool Four;
                 internal int Cond;
                 internal float Value;
@@ -94,7 +94,7 @@ namespace SeasonReview
             // original lists. No source list, row or Man.x ever reaches the worker.
             internal void CopyDetail(LiveMatch.Detail d)
             {
-                _nextExtra = 0;
+                _extras.Begin();
                 Detail.date = d.date; Detail.time = d.time; Detail.done = d.done;
                 Detail.cs = d.cs; Detail.lcs = d.lcs;
                 Detail.TickSeen = d.TickSeen; Detail.ConditionSeen = d.ConditionSeen; Detail.RatingSeen = d.RatingSeen;
@@ -127,20 +127,12 @@ namespace SeasonReview
                 dst.on = m.on; dst.off = m.off; dst.gone = m.gone;
                 dst.saves = m.saves; dst.tackles = m.tackles; dst.interceptions = m.interceptions;
                 dst.dribbles = m.dribbles; dst.keyPasses = m.keyPasses;
-                var src = m.x;
-                if (src == null) { dst.x = null; return; }
-                if (_nextExtra == _extras.Count) _extras.Add(null);
-                var x = _extras[_nextExtra];
-                if (x == null || !ReferenceEquals(x.Comparer, src.Comparer))
-                    _extras[_nextExtra] = x = new Dictionary<string, double>(src.Count, src.Comparer);
-                else x.Clear();
-                _nextExtra++;
-                foreach (var pair in src) x.Add(pair.Key, pair.Value);
-                dst.x = x;
+                dst.x = _extras.Copy(m.x);
             }
 
             internal PpData Shape()
             {
+                using var allocation = LiveAlloc.Measure(LiveAlloc.Shape);
                 long start = Stopwatch.GetTimestamp();
                 if (Four)
                 {
@@ -188,7 +180,14 @@ namespace SeasonReview
                     // CopySideMen skips gaps. Keep the extra-stat cursor in lockstep.
                     while (men != null && cursor < men.Count && string.IsNullOrWhiteSpace(men[cursor]?.name)) cursor++;
                     var extra = men != null && cursor < men.Count ? men[cursor++] : null;
-                    Summary[i] = P4Summary(p, extra, Position[i], PpFour.Group(Position[i], false), P4On(i, p) > 0);
+                    bool came = P4On(i, p) > 0;
+                    var inputs = PpSummaryInputs.Read(in p, extra, Position[i], came);
+                    if (text.Summary == null || text.Inputs != inputs)
+                    {
+                        text.Summary = P4Summary(p, extra, Position[i], PpFour.Group(Position[i], false), came);
+                        text.Inputs = inputs;
+                    }
+                    Summary[i] = text.Summary;
                 }
                 if (Four)
                 {
@@ -502,68 +501,7 @@ namespace SeasonReview
             }
         }
 
-        // Keep backing rows even across a short list or a temporary null entry.
-        private sealed class PpRows<T> where T : class, new()
-        {
-            private readonly List<T> _rows = new(), _spares = new();
-            private readonly Action<T, T> _copy;
-
-            internal PpRows(Action<T, T> copy) => _copy = copy;
-
-            internal List<T> Copy(List<T> source)
-            {
-                _rows.Clear();
-                if (source == null) return null;
-                int next = 0;
-                foreach (var row in source)
-                {
-                    if (row == null) { _rows.Add(null); continue; }
-                    if (next == _spares.Count) _spares.Add(new T());
-                    T dst = _spares[next++];
-                    _copy(row, dst);
-                    _rows.Add(dst);
-                }
-                return _rows;
-            }
-        }
-
-        // Main-thread leases. A discarded sample can still be shaping in the background.
-        // Its slot is quarantined until completion, even after a hide, click or match switch.
-        private sealed class PpPool
-        {
-            private readonly (PpData Data, Task<PpData> Writer)[] _slots = new (PpData, Task<PpData>)[2];
-            private int _active = -1, _last = -1;
-
-            internal PpData Rent(PpData released)
-            {
-                if (_active >= 0) return null; // includes multi-frame paint after the worker finished
-                // pool-alt-v1: start after the last rented slot so the rows still painted
-                // from it are not reset while the next sample shapes.
-                for (int n = 0; n < _slots.Length; ++n)
-                {
-                    int i = (_last + 1 + n) % _slots.Length;
-                    ref var slot = ref _slots[i];
-                    if (released != null && ReferenceEquals(slot.Data, released)) continue;
-                    if (slot.Writer != null)
-                    {
-                        if (!slot.Writer.IsCompleted) continue;
-                        if (slot.Writer.IsFaulted) _ = slot.Writer.Exception;
-                        slot.Writer = null;
-                    }
-                    if (slot.Data == null) slot.Data = new PpData();
-                    else slot.Data.Reset();
-                    _active = i;
-                    _last = i;
-                    return slot.Data;
-                }
-                return null;
-            }
-
-            internal Task<PpData> Track(Task<PpData> writer) => _slots[_active].Writer = writer;
-            internal void Release() => _active = -1;
-        }
-
-        private readonly PpPool _ppPool = new();
+        private readonly PpPool<PpData> _ppPool = new(static () => new PpData(), static d => d.Reset());
         private PpData _ppPending;
         private Task<PpData> _ppShape;
         private IEnumerator<(string Piece, string Op)> _ppPaint;

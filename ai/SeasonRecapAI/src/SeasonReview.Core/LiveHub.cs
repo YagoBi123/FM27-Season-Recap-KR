@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections.Concurrent;
+using static SeasonReview.LivePublished;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -20,14 +20,7 @@ namespace SeasonReview
     /// </summary>
     internal static class LiveHub
     {
-        private static readonly object Gate = new();
-        private static string _json, _html;
-        private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
-        private static long _version, _htmlVersion;
-        // live-part-v1: moves with everything but a match tick; starts from the clock so a new FM never repeats the last one's numbers
-        // (the Yagobi window outlives FM and keeps the old full answer under its fv)
-        private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
-        private static ReportArtwork _art;
+        // HTTP state (including Gate) lives in Core.LivePublished; producer API stays here.
         private static Dictionary<string, ArtworkImage> _facesByName;
         private static Dictionary<string, (int Goals, int Assists)> _seasonByName;
         private static Dictionary<string, string> _posByName;
@@ -35,38 +28,14 @@ namespace SeasonReview
         private static Dictionary<string, (string Name, int Goals)> _oppTopScorers;   // jacob 12-14 '등번호보다 포지션': the in-FM player board's first column   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
         private static Dictionary<string, ScorerBoards> _scorerBoards;
         private static string _scorerDivision, _scorerClubLong;
-        private static string _division;
-        private static DateTime? _gameDate;
-        private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
-        private static volatile bool _refreshRequested;
-        private static readonly ConcurrentDictionary<string, byte[]> Pictures = new(StringComparer.Ordinal);
-
-        /// <summary>The mod's version, shown in the dashboard (set by the plugin).</summary>
-        internal static string ModVersion;
+        private static DateTime _published = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
+        internal static string ModVersion { get => LivePublished.ModVersion; set => LivePublished.ModVersion = value; }
 
         /// <summary>v5.17.4: why the dashboard may never get data on this PC, for the waiting screen:
         /// "dup" (another copy of the mod took its place), "oldloader" (an old BepInEx), "paths" (the game ignored
         /// the names asked for). Code, a '|' and a detail. Null when nothing is known to be wrong.</summary>
-        public static volatile string Problem;
-
-        /// <summary>Problem as a JSON field for /api/version (",\"problem\":\"…\"", or empty).</summary>
-        public static string ProblemField()
-        {
-            var p = Problem;
-            if (string.IsNullOrEmpty(p)) return "";
-            var sb = new System.Text.StringBuilder(",\"problem\":\"");
-            foreach (char c in p)
-            {
-                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
-                else if (c < ' ') sb.Append(' ');
-                else if (c > 126) sb.Append("\\u").Append(((int)c).ToString("x4"));
-                else sb.Append(c);
-            }
-            return sb.Append('"').ToString();
-        }
-
-        /// <summary>Loads the picture decoder before pictures are made small (set by the plugin).</summary>
-        internal static Action BeforePictures;
+        public static string Problem { get => LivePublished.Problem; set => LivePublished.Problem = value; }
+        public static string ProblemField() => LivePublished.ProblemField(Problem);
 
         /// <summary>A dashboard has asked for something within the last 90 seconds.</summary>
         public static bool ClientActive
@@ -79,38 +48,47 @@ namespace SeasonReview
         /// full answer asks only <see cref="MatchPart"/> (a few KB) instead of the whole ~0.7 MB payload every second, for every window.</summary>
         public static long FullVersion { get { lock (Gate) return _fullVersion; } }
         /// <summary>live-part-v1: the parts of <see cref="Json"/> that change without <see cref="FullVersion"/> moving.</summary>
-        public static string MatchPart
-        {
-            get
-            {
-                lock (Gate)
-                {
-                    bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
-                    string viz = null;
-                    try { viz = VizFm.Json; } catch (Exception) { }
-                    string vht = null; try { if (match && VizFm.IsBreak(LiveMatch.PeriodNow)) vht = VizFm.HtJson; } catch (Exception) { }   // only during a break (the page keeps it as state.vizHt) · rep-viz-v2 (PC 228b: the HT/FT reads ran, but the page reads ?m=1 in a match, which had no vizHt)
-                    string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-                    return "{\"version\":" + _version.ToString(CultureInfo.InvariantCulture) + ",\"fv\":" + _fullVersion.ToString(CultureInfo.InvariantCulture)
-                        + ",\"liveMatch\":" + (match ? _matchJson : "null") + ",\"vizFm\":" + (viz ?? "null") + ",\"vizHt\":" + (vht ?? "null") + ",\"fmDay\":" + (fmDay != null ? "\"" + fmDay + "\"" : "null") + "}";
-                }
-            }
-        }
+        public static string MatchPart => LivePublished.Payload(true, false).Text();
         /// <summary>The game date of the last published read (hold-v1 compares FM's screen date with it).</summary>
         public static DateTime? GameDate { get { lock (Gate) return _gameDate; } }
         /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
         /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
-        public static volatile string Flags;
+        public static string Flags { get => LivePublished.Flags; set => LivePublished.Flags = value; }
         private static long _flagsSeq;
+        [ThreadStatic] private static System.Text.StringBuilder _flagsBuffer;
         public static void PublishFlags(string time, string ovw, string hl, string rep, string play, string com, string ban, string cs, string ms)
         {
             static string B(string v) => v == "True" ? "1" : v == "False" ? "0" : "null";
-            static string N(string v) => long.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null";
-            string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
+            static void N(System.Text.StringBuilder buffer, bool valid, long value)
+            {
+                Span<char> chars = stackalloc char[20];
+                if (valid && value.TryFormat(chars, out int n, default, CultureInfo.InvariantCulture))
+                    buffer.Append(chars.Slice(0, n));
+                else buffer.Append("null");
+            }
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
-            Slice = long.TryParse(cs, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? (int)sl : -1;
+            bool parsed = long.TryParse(cs, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sl);
+            Slice = parsed ? (int)sl : -1;
             LiveMatch.ObserveFlags(time, play, rep);
-            Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
-                + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
+            var b = _flagsBuffer ??= new System.Text.StringBuilder(256);
+            b.Clear().Append("{\"n\":").Append(seq).Append(",\"t\":");
+            if (time == null) b.Append("null");
+            else
+            {
+                b.Append('"');
+                foreach (char ch in time) if (ch != '\\' && ch != '"') b.Append(ch);
+                b.Append('"');
+            }
+            b.Append(",\"o\":").Append(B(ovw)).Append(",\"h\":").Append(B(hl))
+                .Append(",\"r\":").Append(B(rep)).Append(",\"p\":").Append(B(play))
+                .Append(",\"c\":").Append(B(com)).Append(",\"b\":").Append(B(ban)).Append(",\"cs\":");
+            N(b, parsed, sl);
+            b.Append(",\"ms\":");
+            bool parsedMs = long.TryParse(ms, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ticks);
+            N(b, parsedMs, ticks);
+            if (Lead is string lead) b.Append(",\"ld\":").Append(lead);
+            Flags = b.Append('}').ToString();
+            if (b.Capacity > 2048) _flagsBuffer = null;
         }
         /// <summary>v5.18.8: the next 3D clip's time slices from FM's match (HighlightLead), as a small JSON object, or null.</summary>
         public static volatile string Lead;
@@ -118,96 +96,18 @@ namespace SeasonReview
         public static volatile int Slice = -1;
         /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
         public static volatile int LeadCur = -1;
-        private static string _memo, _mJson, _mStats, _mPast, _mMatch, _mViz, _mVht, _mDay;   // json-memo-v1
-        /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
-        public static string Json
-        {
-            get
-            {
-                lock (Gate)
-                {
-                    if (_json == null) return null;
-                    bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
-                    // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
-                    string past = null;
-                    try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
-                    string viz = null;
-                    try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
-                    string vht = null; try { vht = VizFm.HtJson; } catch (Exception) { }   // viz-ht-v1
-                    // fm-day-v1 (PC 12-09 렉섬전 날 'D-1': gameDate stayed on the last match's day while the full read did not come):
-                    // FM's own day from the cheap main-thread peek, when it is past the last full read's day
-                    string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-                    if (_statsJson == null && !match && past == null && viz == null && vht == null && fmDay == null) return _json;
-                    int end = _json.LastIndexOf('}');
-                    if (end <= 0) return _json;
-                    // json-memo-v1 (GPT 2차 ② 렉): the main window and every overlay ask for the same answer after each match tick; the whole
-                    // payload (~0.7 MB on a real save) was glued together again for each of them inside FM's process. Same parts → same string.
-                    string m = match ? _matchJson : null;
-                    if (_memo != null && ReferenceEquals(_mJson, _json) && ReferenceEquals(_mStats, _statsJson) && ReferenceEquals(_mPast, past) && ReferenceEquals(_mMatch, m) && ReferenceEquals(_mViz, viz) && ReferenceEquals(_mVht, vht) && _mDay == fmDay) return _memo;
-                    _memo = _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
-                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (vht != null ? ",\"vizHt\":" + vht : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
-                    _mJson = _json; _mStats = _statsJson; _mPast = past; _mMatch = m; _mViz = viz; _mVht = vht; _mDay = fmDay;
-                    return _memo;
-                }
-            }
-        }
+        public static string Json => LivePublished.Payload(false, false)?.Text();
 
-        // dlg-cards-v1. One detached fixture table, replaced as a unit. Never part of
-        // LiveSnapshot/MatchPart. Workers only project these values, never GameRecord.
-        internal sealed record LabTeam(string Name, long? ClubId, int Mine, (int Day, int Home, int Gf, int Ga)[] Games);
-        internal sealed record LabTable(string Career, DateTime Day, string Division, string Season, int Played, LabTeam[] Teams);
-        internal static volatile LabTable LabResults;
+        internal static string LabTeamsJson(string career, DateTime? day, string division, string season) =>
+            LivePublished.LabTeamsJson(career, day, division, season);
 
-        private static LabTable LabFor(string career, DateTime? day, string division, string season)
-        {
-            var table = LabResults;
-            if (table == null || table.Career != career || table.Division != division || table.Season != season ||
-                !day.HasValue || table.Day > day.Value.Date) return null;
-            lock (Gate) if (_matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2)) return null;
-            return table;
-        }
-
-        // Only the explicit GET pays for conversion to JSON arrays. Day = YYYYMMDD.
-        internal static string LabTeamsJson(string career, DateTime? day, string division, string season)
-        {
-            var table = LabFor(career, day, division, season);
-            if (table == null) return "{}";
-            string json = JsonSerializer.Serialize(new
-            {
-                c = career, date = table.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), div = division, season,
-                teams = table.Teams.Select(t => new object[] { t.Name, t.ClubId, t.Mine,
-                    t.Games.Select(g => new[] { g.Day, g.Home, g.Gf, g.Ga }).ToArray() }).ToArray()
-            });
-            return ReferenceEquals(LabResults, table) ? json : "{}";
-        }
-
-        // Save worker: do not pair a stale round with a newer player walk.
-        internal static object[][] LabTeamRuns(string career, string date, string div, string season, int played)
-        {
-            if (!DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) return null;
-            var table = LabFor(career, day, div, season);
-            if (table == null || table.Played != played) return null;
-            return table.Teams.Where(t => t.Games.Length > 0).Select(t =>
-            {
-                int w = 0, u = 0, cs = 0, wins = 0, unbeaten = 0, shutouts = 0;
-                foreach (var g in t.Games)
-                {
-                    w = g.Gf > g.Ga ? w + 1 : 0;
-                    u = g.Gf >= g.Ga ? u + 1 : 0;
-                    cs = g.Ga == 0 ? cs + 1 : 0;
-                    wins = Math.Max(wins, w);
-                    unbeaten = Math.Max(unbeaten, u);
-                    shutouts = Math.Max(shutouts, cs);
-                }
-                return new object[] { t.Name, t.ClubId, t.Mine, wins, unbeaten, shutouts };
-            }).ToArray();
-        }
+        internal static object[][] LabTeamRuns(string career, string date, string div, string season, int played) =>
+            LivePublished.LabTeamRuns(career, date, div, season, played);
 
         // ── Stats read (player stats and league leaders): a separate, occasional read ──
-        private static string _statsJson, _statsClub;
+        private static string _statsClub;
         private static DateTime? _statsDate;
         private static DateTime _statsStarted = DateTime.MinValue;
-        private static volatile bool _statsRequested;
 
         /// <summary>A stats read is due: someone is watching, the season read is in, and the last
         /// stats are a week of game time old (or missing, or "refresh now" was pressed).</summary>
@@ -236,20 +136,22 @@ namespace SeasonReview
         }
 
         // ── Live match read (live table and other scores): only while a match is on ──
-        private static string _matchJson;
-        private static DateTime _matchAt = DateTime.MinValue;
 
         /// <summary>The match is over: stop handing out the last live answer.</summary>
         public static void ClearMatch()
         {
-            lock (Gate) { if (_matchJson == null) return; _matchJson = null; _matchAt = DateTime.MinValue; _version++; _fullVersion++; }
+            lock (Gate) { if (!HasMatchPayload) return; _matchJson = null; _matchUtf8 = null; _matchAt = DateTime.MinValue; _version++; _fullVersion++; }
         }
 
-        public static void PublishMatch(string json)
+        public static void PublishMatch(string json) => PublishPayload(json, null);
+        internal static void PublishTick(byte[] bytes) => PublishPayload(null, bytes);
+
+        private static void PublishPayload(string json, byte[] bytes)
         {
             lock (Gate)
             {
                 _matchJson = json;
+                _matchUtf8 = bytes;
                 _matchAt = DateTime.UtcNow;
                 _version++;
             }
@@ -274,8 +176,7 @@ namespace SeasonReview
         /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
         public static void Release()
         {
-            lock (Gate) { ClearScorerBoards(); _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
-            try { Pictures.Clear(); } catch (Exception) { }
+            lock (Gate) { ClearScorerBoards(); _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; LivePublished.ForgetPackets(); ResetPictures(); }
         }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
 
@@ -303,7 +204,6 @@ namespace SeasonReview
         public static bool RefreshPending => _refreshRequested;
         private static long _nextMatchDayTicks;
         // no-club-v1: the game gave no league season for the manager's team (sacked and without a club, a national team only, a save loading)
-        private static string _noClubJson = "{\"noClub\":false}";
         public static string NoClubJson => _noClubJson;
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
@@ -393,6 +293,7 @@ namespace SeasonReview
                     _version = version; _fullVersion++;
                     if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;
+                    bool divisionChanged = _division != data.Division;
                     _division = data.Division;
                     // Another save (another club): the last stats belong to it no more.
                     if (_statsClub != null && !string.Equals(_statsClub, data.Club, StringComparison.Ordinal))
@@ -400,10 +301,10 @@ namespace SeasonReview
                     _statsClub = data.Club;
                     _scorerClubLong = data.ClubLongName;
                     _published = DateTime.UtcNow;
-                    if (!ReferenceEquals(_art, data.Artwork))
+                    if (divisionChanged || !ReferenceEquals(_art, data.Artwork))
                     {
                         _art = data.Artwork;
-                        Pictures.Clear();
+                        ResetPictures();
                     }
                     if (data.Artwork != null)
                     {
@@ -439,7 +340,7 @@ namespace SeasonReview
                 {
                     try
                     {
-                        try { BeforePictures?.Invoke(); } catch (Exception) { }
+                        try { LivePublished.EnsureDecoder(); } catch (Exception) { }
                         string page = HtmlRenderer.Render(document, interactive: true);
                         lock (Gate)
                         {
@@ -714,14 +615,15 @@ namespace SeasonReview
         private static (string Comp, string Key, string Division, bool Cup, string Day) ScorerMatch(string home, string away)
         {
             string json, division;
+            byte[] bytes;
             lock (Gate)
             {
-                if (_matchJson == null || DateTime.UtcNow - _matchAt >= TimeSpan.FromMinutes(2)) return default;
-                json = _matchJson; division = _division ?? _scorerDivision;
+                if (!HasMatchPayload || DateTime.UtcNow - _matchAt >= TimeSpan.FromMinutes(2)) return default;
+                json = _matchJson; bytes = _matchUtf8; division = _division ?? _scorerDivision;
             }
             try
             {
-                using var doc = JsonDocument.Parse(json);
+                using var doc = bytes == null ? JsonDocument.Parse(json) : JsonDocument.Parse(bytes);
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("match", out var m) ||
                     m.ValueKind != JsonValueKind.Object || string.IsNullOrWhiteSpace(home) || string.IsNullOrWhiteSpace(away) ||
@@ -899,39 +801,7 @@ namespace SeasonReview
             return (string.IsNullOrWhiteSpace(opp) ? "상대 키맨" : opp.Trim(), "상대 주요 선수");
         }
 
-        /// <summary>The club crest, a face (or the kit) or another club's crest as a small PNG; null when there is none.</summary>
-        public static byte[] Picture(string kind, uint? id, string name = null)
-        {
-            ReportArtwork art;
-            lock (Gate) art = _art;
-            if (art == null) return null;
-            string key = kind + ":" + (id?.ToString(CultureInfo.InvariantCulture) ?? "") + ":" + (name ?? "");
-            if (Pictures.TryGetValue(key, out var cached)) return cached;
-            byte[] png = null;
-            try
-            {
-                var image = kind switch
-                {
-                    "crest" => art.Crest,
-                    "face" => art.Face(id),
-                    "club" => art.ClubLogo(id),
-                    "league" => art.Trophy(_division),
-                    "comp" => art.Trophy(name),
-                    "trophy" => art.TrophyOrDrawn(name),   // drawn-trophy-v1: cabinets and trophy rows (a drawn trophy when no pack has one)
-                    "complogo" => art.CompLogo(name),
-                    _ => null,
-                };
-                var bytes = image?.Contents?.Value;
-                if (bytes != null && bytes.Length > 0)
-                {
-                    try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" || kind == "trophy" ? 240 : kind == "complogo" ? 240 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
-                }
-            }
-            catch (Exception) { png = null; }
-            if (Pictures.Count < 400) Pictures[key] = png;
-            return png;
-        }
+        public static byte[] Picture(string kind, uint? id, string name = null) => LivePublished.Picture(kind, id, name);
     }
 
     /// <summary>
@@ -1000,7 +870,7 @@ namespace SeasonReview
                 var lab = today.HasValue && career != null && career == _fixtureCareer && live != null &&
                     live.Division == division && season != null && live.Season == season && club != null &&
                     (club == live.Club || club == live.ClubLongName) && raw.Get("IsDuringMatch") == "False" &&
-                    raw.Get("IsViewingMatch") == "False" ? new List<LiveHub.LabTeam>(rows.Count) : null;
+                    raw.Get("IsViewingMatch") == "False" ? new List<LivePublished.LabTeam>(rows.Count) : null;
                 var round = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
                 foreach (var row in rows)
                 {
@@ -1030,7 +900,7 @@ namespace SeasonReview
                         else
                         {
                             long? id = live.TeamIds != null && live.TeamIds.TryGetValue(team, out var teamId) ? (long?)teamId : null;
-                            lab.Add(new LiveHub.LabTeam(team, id, team == live.Club || team == live.ClubLongName ? 1 : 0,
+                            lab.Add(new LivePublished.LabTeam(team, id, team == live.Club || team == live.ClubLongName ? 1 : 0,
                                 ordered.Select(g => (g.When.Year * 10000 + g.When.Month * 100 + g.When.Day, g.Home, g.Gf, g.Ga)).ToArray()));
                         }
                     }
@@ -1043,10 +913,10 @@ namespace SeasonReview
                     string sig = Sig(division, sum);
                     // Early in a round fewer than half the clubs may have played; zero
                     // appearances are legitimate when the table itself also says zero.
-                    LiveHub.LabResults = lab != null && lab.Count == rows.Count && lab.Count == live.Standings.Count &&
+                    LivePublished.LabResults = lab != null && lab.Count == rows.Count && lab.Count == live.Standings.Count &&
                         lab.Count(t => t.Mine == 1) == 1 && lab.Select(t => t.Name).Distinct(StringComparer.Ordinal).Count() == lab.Count &&
                         sum > 0 && sum % 2 == 0 && sig == _tableSig && _fixtureCareer == career
-                        ? new LiveHub.LabTable(career, today.Value.Date, division, season, sum / 2, lab.ToArray()) : null;
+                        ? new LivePublished.LabTable(career, today.Value.Date, division, season, sum / 2, lab.ToArray()) : null;
                     if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
                     _exact = found;
                     _exactSig = sig;
@@ -1086,16 +956,16 @@ namespace SeasonReview
                     bool newBook = _book == null || _book.Key != key;
                     if (newBook) { _book = Load(key); _round = null; }
                     // Identical table totals are possible in different saves or after a rewind.
-                    if (newBook || _fixtureCareer != career || (LiveHub.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
+                    if (newBook || _fixtureCareer != career || (LivePublished.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
                     {
                         _fixtureCareer = career;
                         _exact.Clear();
                         _triedSig = _exactSig = null;
-                        LiveHub.LabResults = null;
+                        LivePublished.LabResults = null;
                     }
                     bool changed = false;
                     _tableSig = d.Standings.Count >= 4 ? Sig(d.Division, d.Standings.Sum(x => x.Record?.Played ?? 0)) : null;
-                    if (LiveHub.LabResults is { } held && _tableSig != Sig(held.Division, 2 * held.Played)) LiveHub.LabResults = null;
+                    if (LivePublished.LabResults is { } held && _tableSig != Sig(held.Division, 2 * held.Played)) LivePublished.LabResults = null;
                     foreach (var row in d.Standings)
                     {
                         if (row.Team == null || row.Record == null) continue;
@@ -1786,7 +1656,7 @@ namespace SeasonReview
             {
                 version = version,
                 source = source,
-                mod = LiveHub.ModVersion,
+                mod = LivePublished.ModVersion,
                 updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
                 gameDate = Day(d.Date),
                 club = d.Club,
