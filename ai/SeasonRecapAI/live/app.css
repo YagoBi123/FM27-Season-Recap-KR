@@ -793,7 +793,7 @@ body.mini .layout { display: block; }
 .mrcard .mr-2c { display: block; }
 .mrcard .mr-r:empty { display: none; }
 @media (min-width: 980px) {
-  .matchres .cb-card.mrcard:has(.mr-r > :not([hidden])) { width: min(1120px, 96vw); }
+  .matchres .cb-card.mrcard:has(.mr-r > :not([hidden])) { width: min(1210px, 96vw); }   /* ft-big-v1 (jacob 12-16 '한 15퍼 키워'): right column (share card) 598 → 688 px */
   .mrcard .mr-2c:has(.mr-r > :not([hidden])) { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: 22px; align-items: start; }
   .mrcard .mr-2c .mr-r { position: sticky; top: 0; }
 }
