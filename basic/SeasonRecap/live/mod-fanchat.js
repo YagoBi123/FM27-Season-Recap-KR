@@ -2609,6 +2609,7 @@
   // V2 is drawn by the overlay alone. Feed HTML is shared with the desktop,
   // so a settings change recolours the strip in place, including older rows.
   function fanSetCss() {
+    // Fable c60 FIX-2: V2 paper must beat the match-art terrace ground (v6-art.css body.mgart … .ov-fan{background:…!important}), else light sets (B/E) put dark ink on a dark photo.
     var host = 'html[data-yg-setchat="1"][data-yg-set] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="-ovchat"]):not([data-ys-other])';
     var box = ' #ovFan>.ov-fan:not(.ovf-chip)', panel = host + box, head = panel + '>.ovf-h';
     var plain = host + ':not([class*="-ovnick"]):not([class*="ysk-nick-"])' + box;
@@ -2620,7 +2621,7 @@
     }
     var frame = host.replace('html', 'html.chatwin') + ' #ovRoot:not(.cap):not(.gsroot):has(>#ovFan>.ov-fan:not(.ovf-chip))';
     return frame + '{border-color:var(--yg-rim);border-radius:var(--yg-r)}' + frame + '::before{display:none}'
-      + panel + '{--fan-dot:var(--yg-lead);--fan-fg:var(--yg-headink);--fan-bg:var(--yg-head);--fan-3:var(--yg-ink);--fan-avatar:var(--yg-inset);--fan-curve:50%;--fan-rule:1px solid var(--yg-rule);--fan-edge:inset 0 0 0 var(--yg-border) var(--yg-rim);background:var(--yg-paper);color:var(--yg-ink);border-radius:var(--yg-r);border-top-color:var(--yg-rim);box-shadow:var(--fan-edge);font-variant-numeric:tabular-nums}'
+      + panel + '{--fan-dot:var(--yg-lead);--fan-fg:var(--yg-headink);--fan-bg:var(--yg-head);--fan-3:var(--yg-ink);--fan-avatar:var(--yg-inset);--fan-curve:50%;--fan-rule:1px solid var(--yg-rule);--fan-edge:inset 0 0 0 var(--yg-border) var(--yg-rim);background:var(--yg-paper)!important;color:var(--yg-ink);border-radius:var(--yg-r);border-top-color:var(--yg-rim);box-shadow:var(--fan-edge);font-variant-numeric:tabular-nums}'
       + head + '{margin:-5px -10px 3px;padding:5px 10px;gap:5px;color:var(--fan-fg);background:var(--fan-bg);border-radius:var(--yg-r) var(--yg-r) 0 0;border-bottom:var(--fan-rule);white-space:nowrap}'
       + head + '>i{flex:none;background:var(--fan-dot)}'
       + head + '>b{font-family:var(--yg-font);font-size:1.1em;color:inherit}'
