@@ -4436,12 +4436,10 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
     pcfBusy=true;
     let canvas=null,stream=null;
     try{
-      const fileName='픽셀타운-엽서.png';
+      const fileName='Yagobi_픽셀타운_엽서.png';
       let file=null;
-      if(typeof window.showSaveFilePicker==='function'){
-        try{file=await window.showSaveFilePicker({suggestedName:fileName,types:[{description:'PNG 이미지',accept:{'image/png':['.png']}}]})}
-        catch(err){if(err.name!=='NotSupportedError'&&err.name!=='SecurityError')throw err}
-      }
+      // pt-save-v1 (PC 12-17): the Windows save dialog could hide behind Yagobi and block every click.
+      // Use the app's usual download path (Yagobi saves it, like the other PNG cards).
       if(!valid())return;
       canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
       await pcfCard(canvas,row,finish,yarn,flags);
@@ -4459,7 +4457,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         const url=URL.createObjectURL(blob),a=document.createElement('a');
         try{a.href=url;a.download=fileName;a.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),2000)}
       }
-      if(valid())message(file?'엽서를 PNG로 저장했어요.':'엽서 PNG 다운로드를 요청했어요.');
+      if(valid())message(file?'엽서를 PNG로 저장했어요.':'엽서 PNG를 다운로드 폴더에 저장했어요.');
     }catch(err){
       if(valid())message(err.name==='AbortError'?'엽서 저장을 취소했어요.':'엽서를 저장하지 못했어요. 풍경과 저장 권한을 확인해 주세요.');
     }finally{
