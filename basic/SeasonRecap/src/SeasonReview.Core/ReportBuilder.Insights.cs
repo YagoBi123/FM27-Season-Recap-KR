@@ -201,6 +201,7 @@ namespace SeasonReview
             if (_d.LongestUnbeatenRun >= 5) paper.Side.Add(_s.Format("paper.side.unbeaten", ("count", N(_d.LongestUnbeatenRun))));
             paper.Stats.Add((_s.Get("tile.points"), N(_d.PointsFromTable ?? total.Points)));
             paper.Stats.Add((_s.Get("tile.goals"), $"{total.GoalsFor}-{total.GoalsAgainst}"));
+            GxRecentPoints(paper.Stats);   // GX07: one record on the existing front page.
             paper.Stats.Add((_s.Get("paper.stat.cleansheets"), N(LeagueMatches().Count(m => m.GoalsAgainst == 0))));
             paper.Stats.Add((_s.Get("paper.stat.badges"), _s.Format("mgr.badges.value", ("count", N(_d.BadgeScore ?? 0)))));
             DateTime today = _d.Date?.Date ?? DateTime.Today;

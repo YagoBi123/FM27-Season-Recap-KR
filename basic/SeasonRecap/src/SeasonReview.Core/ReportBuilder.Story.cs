@@ -415,6 +415,31 @@ namespace SeasonReview
                 section.Add(new Note { Text = _s.Get("outlook.nocontracts") });
             else
             {
+                // GX05: same loan exclusions as the checklist. Keep unknown dates out of the bins.
+                var gxYears = squad.Where(p => p.LoanIn != true && p.ContractEnd.HasValue &&
+                        p.ContractEnd.Value.Year > 1 && (!_d.Date.HasValue || p.ContractEnd.Value.Date >= _d.Date.Value.Date))
+                    .GroupBy(p => p.ContractEnd.Value.Year).OrderBy(g => g.Key).ToList();
+                if (gxYears.Count > 0)
+                {
+                    bool gxKo = _s.Code == "ko";
+                    var gxTable = new Table
+                    {
+                        Headers = new[] { gxKo ? "만료 연도" : "Expiry year", gxKo ? "인원" : "Players",
+                            _s.Get("players.minutes"), gxKo ? "출전 비중" : "Minutes %" },
+                        Numeric = new[] { false, true, true, true }
+                    };
+                    int gxMinutes = squad.Where(p => p.LoanIn != true).Sum(p => Math.Max(0, p.Minutes));
+                    int gxPeak = gxYears.Max(g => g.Count());
+                    foreach (var gxYear in gxYears)
+                    {
+                        int gxPart = gxYear.Sum(p => Math.Max(0, p.Minutes));
+                        if (!gxTable.HighlightRow.HasValue && gxYear.Count() == gxPeak)
+                            gxTable.HighlightRow = gxTable.Rows.Count;
+                        gxTable.Rows.Add(new[] { gxYear.Key.ToString(CultureInfo.InvariantCulture), N(gxYear.Count()),
+                            N(gxPart), gxMinutes > 0 ? (100.0 * gxPart / gxMinutes).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "–" });
+                    }
+                    section.Add(gxTable);
+                }
                 // Every contract with less than three years left (shown as "2년, 77일" and less), counted
                 // from today's game date: under a year red, under two years orange, the rest white.
                 DateTime today = _d.Date?.Date ?? reference;
