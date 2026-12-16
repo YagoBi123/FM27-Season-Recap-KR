@@ -841,8 +841,10 @@ namespace SeasonReview
         private void BindGoalSides()
         {   // band-glass-v1: club names either side + tint on the scoring side (patched once per goal)
             if (_igSideH == null) return;
-            SetGoalText(_igSideH, ref _igSideHCache, SideClub(_igHomeRaw));
-            SetGoalText(_igSideA, ref _igSideACache, SideClub(_igAwayRaw));
+            string sh = SideClub(_igHomeRaw), sa = SideClub(_igAwayRaw);
+            if (string.Equals(sh, sa, StringComparison.OrdinalIgnoreCase)) { sh = ShortClub(_igHomeRaw); sa = ShortClub(_igAwayRaw); }   // Fable c37c FIX-1: 맨체스터 시티 v 맨체스터 유나이티드
+            SetGoalText(_igSideH, ref _igSideHCache, sh);
+            SetGoalText(_igSideA, ref _igSideACache, sa);
             int side = _igHomeScored ? 0 : 1;
             if (_igTint == null || side == _igTintSide) return;
             _igTintSide = side;
