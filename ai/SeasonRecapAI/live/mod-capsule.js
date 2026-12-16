@@ -59,7 +59,7 @@
   function boot(d, choice) {
     // League leaderboard, never the squad's all-competitions goal count. Include tied leaders.
     var b = (d.stats && d.stats.league || []).filter(function (x) {
-      return x && (x.type === 'goals' || /득점|골|goal/i.test(x.title || '') && !/평균|기대|90|당|xG|%|도움|실점|자책|방어|키퍼|경기당|against|conceded|keeper/i.test(x.title));
+      return x && (x.type === 'goals' || /득점|골|goal/i.test(x.title || '') && !/평균|기대|90|당|xG|%|도움|실점|자책|방어|키퍼|경기당|against|conceded|keeper|팀|team/i.test(x.title));   // rank-team-v1
     })[0], rows = b && b.rows, top = rows && rows[0];
     if (!top || !top.name) return null;
     var leaders = rows.filter(function (r) { return r === top || r && r.name && r.value != null && +r.value === +top.value; });

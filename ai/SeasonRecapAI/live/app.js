@@ -3113,7 +3113,7 @@
     var pre = loadJson('yagobi.fj.pre', {}) || {}, car = cleanName(pre.club || '') === cleanName(d.club || '') ? pre.car || {} : {}, ms = [];
     (d.squad || []).forEach(function (p) { if (!p || !p.name || ms.length >= 3) return; var gl = p.goals || 0, st = [5, 10, 15, 20, 25, 30, 40, 50].filter(function (x) { return x > gl; })[0], cc = car[cleanName(p.name)], cg = cc ? cc[1] : null, ns = cg != null ? (Math.floor(cg / 25) + 1) * 25 : null;
       if (cg != null && cg >= 20 && ns - cg <= 2) ms.push([p.name, '구단 통산 ' + ns + '골까지 ' + (ns - cg) + '골']); else if (st && gl >= 4 && st - gl <= 2) ms.push([p.name, '시즌 ' + st + '골까지 ' + (st - gl) + '골']); });
-    var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && /득점|골|goal/i.test(b.title || '') && !/평균|기대|90|당|xG|%/i.test(b.title || ''); })[0], dz = null;
+    var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && /득점|골|goal/i.test(b.title || '') && !/평균|기대|90|당|xG|%|팀|team/i.test(b.title || ''); })[0], dz = null;   // rank-team-v1: never a team board
     if (B && B.rows) B.rows.some(function (r, i) { if (r && cleanName(r.team || '') === cleanName(g.opp)) { dz = { n: r.name, v: r.value, rk: i + 1 }; return true; } return false; });
     var pk = fjPickSeason(d, key, null);
     return '<div class="fjp" data-fjk="' + esc(key) + '"><div class="fjp-h"><b>★ 오늘 주목할 선수 찍기</b><small>MOM이 되면 적중 · 골 카드와 경기 결과에 ★로 나와요' + (pk ? ' · 지금까지 ' + pk[0] + ' / ' + pk[1] : '') + '</small></div>'
@@ -5960,14 +5960,15 @@
   // ft-table-v1 (jacob 12-16 '옆에 리그순위같은것도 나오면좋을듯'): 5 rows of the league table around us, our row lit, ▲▼ = places moved by this round (prev table)
   function mrMiniTable(prev, d, g) {
     try {
-      if (!g || g.league === false || g.fast) return '';
+      if (!g || !g.league || g.fast) return '';   // R-3: the same league test as the 순위 line
       var T = (d.table || []).filter(function (r) { return r && r.team && r.pos != null; }).slice().sort(function (a, b) { return a.pos - b.pos; }), i = -1;
       T.forEach(function (r, k) { if (r.mine) i = k; }); if (i < 0 || T.length < 5) return '';
-      var P = {}; ((prev && prev.table) || []).forEach(function (r) { if (r && r.team && r.pos != null) P[cleanName(r.team)] = r.pos; });
+      var P = {}, pm = null; ((prev && prev.table) || []).forEach(function (r) { if (r && r.team && r.pos != null) P[cleanName(r.team)] = r.pos; if (r && r.mine) pm = r; });
+      if (prev !== d && pm && pm.played != null && T[i].played != null && T[i].played <= pm.played) return '';   // R-1: FM has not handed over this round's table yet (the late refill draws it)
       var s0 = Math.max(0, Math.min(i - 2, T.length - 5)), rows = T.slice(s0, s0 + 5);
       return '<div class="mr-mt"><div class="mr-mt-h"><span>#</span><span>팀</span><span>경기</span><span>득실</span><span>승점</span><span></span></div>' + rows.map(function (r) {
         var was = P[cleanName(r.team)], mv = was != null ? was - r.pos : 0, gd = r.gd != null ? +r.gd : r.gf != null && r.ga != null ? r.gf - r.ga : null;
-        return '<div class="mr-mt-r' + (r.mine ? ' me' : '') + '" style="--zc:' + (zoneColors[r.zone] || 'transparent') + '"><span>' + r.pos + '</span><span class="mr-mt-t">' + teamLogo(d, r.team, 'tlogo') + '<b>' + esc(cleanName(r.team)) + '</b></span><span>' + (r.played != null ? r.played : '') + '</span><span>' + (gd == null ? '' : gd > 0 ? '+' + gd : gd) + '</span><span class="mr-mt-p">' + (r.points != null ? r.points : '') + '</span><span class="' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'mr-mt-0') + '">' + (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '–') + '</span></div>';
+        return '<div class="mr-mt-r' + (r.mine ? ' me' : '') + '" style="--zc:' + (zoneColors[r.zone] || 'transparent') + '"><span>' + r.pos + '</span><span class="mr-mt-t">' + teamLogo(d, r.team, 'tlogo') + '<b>' + esc(cleanName(r.team)) + '</b></span><span>' + (r.played != null ? r.played : '') + '</span><span>' + (gd == null ? '' : gd > 0 ? '+' + gd : gd) + '</span><span class="mr-mt-p">' + (r.points != null ? r.points : '') + '</span><span class="' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'mr-mt-0') + '">' + (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '') + '</span></div>';
       }).join('') + '</div>';
     } catch (e) { return ''; }
   }
@@ -5996,9 +5997,9 @@
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
   // most, 60 since 5.24.1: FM hands them over only when its own post-match screens are left), it fills in as those arrive; checked every 10 s, and only ever with more, never less.
-  function ftParts(h) { return ['mr-pos', 'mr-odds', 'mr-rev', 'fv-block', 'mr-coin'].filter(function (c) { return h.indexOf('class="' + c) >= 0; }).length; }
+  function ftParts(h) { return ['mr-pos', 'mr-odds', 'mr-rev', 'fv-block', 'mr-coin', 'mr-mt'].filter(function (c) { return h.indexOf('class="' + c) >= 0; }).length; }
   function ftLateSet(prev, g, box) { if (!box) return; var c = box.querySelector('.mrcard'); state.ftLate = { prev: prev, g: g, box: box, at: Date.now(), t: 0, n: c ? ftParts(c.outerHTML) : 0 }; }
-  function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 5) { state.ftLate = null; return; }
+  function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 6) { state.ftLate = null; return; }
     if (Date.now() - L.t < 10000) return; L.t = Date.now();
     var h = mcCardHtml(L.prev, d, L.g), n = ftParts(h), c = L.box.querySelector('.mrcard');
     if (n <= L.n || !c) { if (c && window.YG.mods.ftcard) ftCardDock(L.box, L.prev, d, L.g); return; }
