@@ -162,7 +162,7 @@ namespace SeasonReview
         private PanelSettings _igSettings;
         private VisualElement _igHolder, _igCard, _igBandClip, _igBandInner, _igMainRow;
         private Label _igBandHero, _igBandWho, _igBandMeta, _igBandScore, _igMinute, _igSideH, _igSideA;   // band-glass-v1 (jacob 12-16 picked C 점수 중심 유리판)
-        private VisualElement _igTint, _igDotH, _igDotA;
+        private VisualElement _igTint, _igDotH, _igDotA, _igBandTop;
         private string _igSideHCache, _igSideACache; private int _igTintSide = -1;
         private Texture2D _igBandGradTex;
         private float _igBandPullFromPct = 100f, _igBandLastWipe = -1f, _igBuiltK;
@@ -1007,7 +1007,7 @@ namespace SeasonReview
             var tint = _igTint = new VisualElement { pickingMode = PickingMode.Ignore };
             tint.style.position = Position.Absolute;
             tint.style.top = tint.style.bottom = new StyleLength(0f);
-            tint.style.width = new StyleLength(new Length(44f, LengthUnit.Percent));
+            tint.style.width = new StyleLength(new Length(31f, LengthUnit.Percent));   // Fable R-2: ends before the score
             inner.Add(tint);
             _igTintSide = -1;
             yield return ("goal", "BuildBandFrame");
@@ -1040,19 +1040,20 @@ namespace SeasonReview
             mid.style.alignItems = Align.Center;
             mid.style.flexShrink = new StyleFloat(0f);
             mid.style.minWidth = new StyleLength(PpPx(190f));
+            mid.style.maxWidth = new StyleLength(PpPx(300f));   // Fable R-1
             mid.style.marginLeft = mid.style.marginRight = new StyleLength(PpPx(8f));
-            var top = new VisualElement { pickingMode = PickingMode.Ignore };
+            var top = _igBandTop = new VisualElement { pickingMode = PickingMode.Ignore };
             top.style.flexDirection = FlexDirection.Row;
             top.style.alignItems = Align.Center;
             _igBandHero = GoalLabel("GOAL", PpFs(14f, is720, minFs), look.Accent, true);
-            _igBandHero.style.letterSpacing = new StyleLength(PpPx(4f));
+            Try(() => _igBandHero.style.letterSpacing = new StyleLength(PpPx(4f)));   // Fable c37 FIX-1
             _igMinute = GoalLabel("", PpFs(14f, is720, minFs), look.Accent, true);
             _igMinute.style.marginLeft = new StyleLength(PpPx(8f));
             top.Add(_igBandHero);
             top.Add(_igMinute);
             mid.Add(top);
             _igBandScore = GoalLabel("", PpFs(46f, is720, minFs), Color.white, true);
-            _igBandScore.style.letterSpacing = new StyleLength(PpPx(2f));
+            Try(() => _igBandScore.style.letterSpacing = new StyleLength(PpPx(2f)));
             mid.Add(_igBandScore);
             yield return ("goal", "BuildBandScore");
 
@@ -1064,8 +1065,10 @@ namespace SeasonReview
             _igBandWho = GoalLabel("", PpFs(16f, is720, minFs), Color.white, true);
             _igBandMeta = GoalLabel("", PpFs(14f, is720, minFs), look.Dim, false);
             _igBandWho.style.minWidth = _igBandMeta.style.minWidth = new StyleLength(0f);
-            _igBandWho.style.flexShrink = new StyleFloat(0f);
+            _igBandWho.style.flexShrink = new StyleFloat(1f);
             _igBandMeta.style.flexShrink = new StyleFloat(1f);
+            _igBandWho.style.overflow = _igBandMeta.style.overflow = Overflow.Hidden;
+            _igBandWho.style.textOverflow = _igBandMeta.style.textOverflow = TextOverflow.Ellipsis;   // Fable R-1
             _igBandMeta.style.marginLeft = new StyleLength(PpPx(6f));
             names.Add(_igBandWho);
             names.Add(_igBandMeta);
@@ -1109,6 +1112,7 @@ namespace SeasonReview
         {
             if (_igCard == null || _igBandInner == null) return;
             _igMainRow.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;
+            if (_igBandTop != null) _igBandTop.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;   // Fable c37 FIX-2: folded = score only
             _igCard.style.height = new StyleLength(PpPx(folded ? 44f : IgBandBoxH));
             _igBandInner.style.paddingRight = new StyleLength(PpPx(folded ? 80f : 16f));
             _igBandScore.style.fontSize = new StyleLength(PpPx(folded ? 22f : 46f));
@@ -1213,7 +1217,7 @@ namespace SeasonReview
             _igSettings = null;
             _mvGoal.Detach();
             _igHolder = _igCard = _igMainRow = _igBandClip = _igBandInner = _igPartLayer = null;
-            _igBandHero = _igBandWho = _igBandMeta = _igBandScore = _igMinute = _igSideH = _igSideA = null; _igTint = _igDotH = _igDotA = null;
+            _igBandHero = _igBandWho = _igBandMeta = _igBandScore = _igMinute = _igSideH = _igSideA = null; _igTint = _igDotH = _igDotA = _igBandTop = null;
             _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = null;
             _igRawName = _igRawAssist = _igRawMin = _igGoalPeriod = null;
             _igNextLook = DateTime.MinValue;

@@ -40,7 +40,7 @@ const U = 'http://127.0.0.1:' + PORT;
   const GW = await pg.evaluate(() => { const O = YG.ov3, d = { season: '2027/28', squad: [{ name: 'Will Swan', goals: 8 }] }, m = { comp: 'EFL 챔피언십' };
     const a = O.gwCtx(d, m, true, 'Will Swan', 'Yuki Segawa', 1), b = O.gwCtx(d, m, true, 'Will Swan', 'Will Swan', 2);
     const h = O.gwHtml({ side: 'h', who: 'Will Swan', team: 'A', min: "34'", home: 'A', away: 'B', hs: 2, as: 0, cx: { n: 9, cn: 7, ct: '리그', ast: 'Segawa' } }), h0 = O.gwHtml({ side: 'h', who: 'Will Swan', team: 'A', min: "34'", home: 'A', away: 'B', hs: 2, as: 0 });
-    return { a, b, h: h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), cx: /gw-ctx/.test(h), h0: /gw-ctx/.test(h0) }; });
+    return { a, b, h: h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), cx: /gw-ctx|gcg-cx/.test(h), h0: /gw-ctx|gcg-cx/.test(h0) }; });
   ok('W1', GW.a.n === 9 && GW.a.ast === 'Segawa' && !GW.a.cn && GW.b.n === 10 && GW.b.ast === '' && GW.b.tag === '멀티골', 'GOAL 연출: 시즌 N호골 · 도움 · 멀티골 ' + JSON.stringify([GW.a, GW.b]));
   ok('W2', GW.cx && !GW.h0 && /시즌 9호골/.test(GW.h) && /리그 7호/.test(GW.h) && /도움 Segawa/.test(GW.h), 'GOAL 연출 둘째 줄: ' + GW.h.slice(0, 120));
   // gw-comp-v1 · gw-sctop-v1 · gw-plate-v1 · gw-up-v1 (jacob 12-12: 대회 이름 · 스코어 맨 위 가운데 고정 · 얼굴 · 골 의미 · 골 흐름 줄 끝에 순위)
