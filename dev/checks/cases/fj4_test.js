@@ -116,7 +116,7 @@ assert.match(photo.html,/data-fjface/); assert.doesNotMatch(photo.text,/\d+ê²½ê¸
 const gap=sample([6,6.5,7,7.5,8],d=>{
   d.perf[0].ps[0].xg=null; d.archive[3].aMen[0].xg=null;
 });
-assert.equal(gap.g.games,undefined); gap.has('pair',false); gap.has('ratings');
+assert.ok(Array.isArray(gap.g.games) && gap.g.games.length>=3 && gap.g.games.every(x=>x.xg!=null)); gap.has('ratings');   // gap-skip-v1: unmeasured xG games are stepped over, never zero
 const allZero=sample([6,6.5,7],(d,s,p)=>{
   d.perf.forEach(game=>{game.ps[0].xg=0;}); p.xg=s.fjIn.xg=0;
 });

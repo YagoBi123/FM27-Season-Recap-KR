@@ -537,6 +537,11 @@
       if (item.gap) break;
       if (item.played) recent.unshift(item);
     }
+    // gap-skip-v1 (coordinator 12-16, jacob live: Swan 16 apps but '최근 1경기'): graphs use the last four MEASURED
+    // appearances and step over games with no record (no archive, replay, multi) instead of stopping there.
+    // The form chip keeps the strict unbroken run (a skipped game could hide a goal).
+    const measured=[];
+    for (let i=history.length-1;i>=0 && measured.length<4;i--) { const item=history[i]; if (!item.gap && item.played) measured.unshift(item); }
     // perfTick's ps.r is an estimate from season averages. Only count measured match ratings.
     // Look back four appearances, not four non-empty ratings. Do not borrow a sixth game.
     const ratings=[];
@@ -553,7 +558,7 @@
         if (rt!=null) ratings.unshift(rt);
       }
     }
-    for (const game of recent) {
+    for (const game of measured) {
       const key=game.day+'|'+game.opp;
       if (!game.opp || incomplete.has(key)) continue;
       const player=fjOne(fixtures.get(key),'name',a.k,a.p.id);
@@ -566,10 +571,11 @@
     recent.push({opp,g:today,xg:liveXg});
     card.form=recent.map(r=>r.g);
     // Keep a continuous suffix of measured xG, never an assumed zero.
-    const bars=[];
-    for (let i=recent.length-1;i>=0;i--) {
-      const {opp,xg,g}=recent[i];
-      if (!fjName(opp) || g>200 || xg==null || xg>200) break;
+    const bars=[{opp,xg:liveXg,g:today}];
+    if (!fjName(opp) || today>200 || liveXg==null || liveXg>200) bars.length=0;
+    for (let i=measured.length-1;i>=0 && bars.length && bars.length<5;i--) {
+      const {opp,xg,g}=measured[i];
+      if (!fjName(opp) || g>200 || xg==null || xg>200) continue;   // gap-skip-v1: an unmeasured game is skipped, never a zero
       bars.unshift({opp,xg,g});
     }
     if (bars.length>=3) graph.games=bars;
