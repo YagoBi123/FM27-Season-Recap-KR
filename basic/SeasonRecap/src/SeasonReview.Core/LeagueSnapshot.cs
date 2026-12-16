@@ -202,7 +202,8 @@ namespace SeasonReview
 
                 if (Group(player.Position) == "GK")
                 {
-                    var starts = Stat("starts");
+                    // dlg-cs-v1 (PC 12-16: ClubStartsThisSeason empty at other clubs): keepers play whole games, so full 90s stand in.
+                    var starts = Stat("starts") is double st && st > 0 ? st : (double?)Math.Floor(player.Minutes / 90.0);
                     var cs = Stat("cs");
                     if (starts >= 5 && cs <= starts) Add("ev-cs", cs * 100 / starts, starts);
                     continue;
