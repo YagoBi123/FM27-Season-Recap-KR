@@ -600,7 +600,8 @@ namespace SeasonReview
                 {
                     if (b.ValueKind != JsonValueKind.Object || !b.TryGetProperty("rows", out var rows) ||
                         rows.ValueKind != JsonValueKind.Array) continue;
-                    string k = (Text(b, "key") + " " + Text(b, "type") + " " + Text(b, "title")).ToLowerInvariant();
+                    string k = (Text(b, "key") + " " + Text(b, "type") + " " + Text(b, "title") + " " + Text(b, "titleLong")).ToLowerInvariant();
+                    if (k.Contains("팀") || k.Contains("team") || k.Contains("실점")) continue;   // rank-team-v1: FM's '팀득점' board = players carrying their team's goals
                     if (k.Contains("expected") || k.Contains("기대") || k.Contains("평균") || k.Contains("당") ||
                         k.Contains("90") || k.Contains('%') || k.Contains("xg") || k.Contains("xa") ||
                         k.Contains('+') || k.Contains('&') || k.Contains('/') || k.Contains("공격포인트") ||
