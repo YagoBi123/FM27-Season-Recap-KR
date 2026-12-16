@@ -825,7 +825,7 @@
 .f7name{gap:7px;align-items:baseline;font-size:17px;font-weight:570;color:#e2e5e9;line-height:1.08}
 .f7name>span{flex:none}.f7name strong{font-size:27px;line-height:1.06;letter-spacing:0;color:#fff;font-weight:910}
 .f7name .f7tag{align-self:center;margin-left:3px;padding:3px 7px;background:var(--gold);color:#251903;border-radius:3px;font-size:13px;font-weight:820}
-.f7name.f7slim strong{font-size:21px;letter-spacing:-.03em}
+.f7name.f7slim strong{font-size:21px;letter-spacing:-.03em}.f7name.f7xs strong{font-size:17px;letter-spacing:-.04em}
 .f7summary{font-size:17px;font-weight:710;letter-spacing:-.03em}.f7summary b{color:var(--gold)}
 .f7details{color:var(--mist);font-size:13px}
 .f7tiles,.f7rank{height:100%;background:#1d2531;border-left:var(--edge)}
@@ -845,7 +845,7 @@
 .f7[data-state=cup] .f7photo{flex-basis:96px;padding-left:12px}
 .f7[data-state=cup] .f7summary{font-size:15px}
 .f7 .f7assistLine{gap:2px}.f7assistLine .f7summary{font-size:15px}
-.f7assistLine .f7name strong{font-size:23px}
+.f7assistLine .f7name strong{font-size:23px}.f7assistLine .f7name.f7slim strong{font-size:20px}.f7name.f7xs.f7xs strong{font-size:17px}
 .f7assistLine .f7ast{display:flex;align-items:baseline;gap:7px;background:none;padding:0;width:100%;font-size:13px}
 .f7assistLine .f7ast b{font-size:16px}
 .f7charts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:78px;border-top:var(--edge);background:#121821}
@@ -853,7 +853,7 @@
 .f7[data-state=race] .f7charts{height:88px}.f7charts.three{grid-template-columns:274fr 374fr 292fr}
 .f7[data-state=cup] .f7charts.two{grid-template-columns:459fr 481fr}
 .f7 .f7charts.four{grid-template-columns:repeat(var(--f7n,4),minmax(0,1fr));height:92px}.f7charts.four>div{padding:6px 9px 2px}
-.f7charts.four .f7bar{grid-template-columns:44px 1fr 34px;gap:5px;font-size:12px}.f7charts.four .f7bar b{font-size:13px}
+.f7charts.four .f7bar{grid-template-columns:60px 1fr 34px;gap:5px;font-size:12px}.f7charts.four .f7bar b{font-size:13px}
 .f7charts.four .f7col i{width:14px}.f7charts.four .f7col{font-size:11px}.f7charts.four .f7col b{font-size:10px}
 .f7charts.four .f7stats b{font-size:15px}.f7charts.four .f7axis{font-size:11px}.f7charts.four .f7stops b{font-size:12px}
 .f7charts.four svg{height:40px}
@@ -936,7 +936,8 @@
     if (first && !fits()) first=first[0]+'.';
     if (!fits()) tag='';
     if (!fits()) first='';
-    const name=`<div class="f7name${!fits()?' f7slim':''}" title="${esc(w.faceKey)}">${first?label(first):''}<strong>${w.pick?'★ ':''}${esc(w.last)}</strong>${tag?`<span class="f7tag">${esc(tag)}</span>`:''}</div>`;
+    const xs=units(w.last)*14+16>available;   /* top-cut-v1 (jacob 12-17 '정보창 잘리는것들 없게'): a very long surname (OBERSCHWARZENBERGER) steps down once more instead of '…' */
+    const name=`<div class="f7name${!fits()?' f7slim':''}${xs?' f7xs':''}" title="${esc(w.faceKey)}">${first?label(first):''}<strong>${w.pick?'★ ':''}${esc(w.last)}</strong>${tag?`<span class="f7tag">${esc(tag)}</span>`:''}</div>`;
     const helper=a&&(units(a.name)>13&&fn(a.name)?fn(a.name)[0]+'. '+ln(a.name):a.name);
     const note=a?.line?.find(v=>/^시즌 \d+도움$/.test(v.t))?.t || a?.today || '';
     // ast-rank-v1 (jacob 12-16 '어시순위는 안나오나'): assister's league assist rank, or the scorer's own when unassisted
