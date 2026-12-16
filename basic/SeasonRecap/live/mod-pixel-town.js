@@ -46,6 +46,10 @@ const commuters={
 };
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)');
 const calm=()=>document.hidden||Y.matchOn?.()||motionPref.matches;
+// pt-motion-v1 (Fable 5 FIX-1): the 14.5 s walk plays on the first mount or within 1.5 s of the user's own click/key
+// (홈 nav, opening 구단 본부); data repaints (date, version) only redraw still poses; never while Yagobi is unfocused.
+let ptArmed=-1e9,ptFirst=true;
+addEventListener('pointerdown',()=>{ptArmed=performance.now()},true);addEventListener('keydown',()=>{ptArmed=performance.now()},true);
 function promenade(host,v,quality,site='city',lots=[]){
  const city=site==='city',town=site==='town',night=v.hour==='night',lite=quality==='lite',still=lite||v.move==='off'||calm();
  const [w,h]=city?[900,563]:town?[576,250]:[704,366];
@@ -139,10 +143,12 @@ function promenade(host,v,quality,site='city',lots=[]){
  const start=performance.now();let last=-100;
  const run=now=>{
   if(!box.isConnected||now-start>=14500||calm()||city&&document.getElementById('y13')?.open)return;
-  if(now-last>=38){last=now;for(const paint of flow)paint((now-start)/1000)}
+  if(now-last>=50){last=now;for(const paint of flow)paint((now-start)/1000)}
   requestAnimationFrame(run)
  };
- flow.forEach(paint=>paint(0));if(!still)requestAnimationFrame(run)
+ flow.forEach(paint=>paint(0));
+ const play=(ptFirst||performance.now()-ptArmed<1500)&&document.hasFocus();ptFirst=false;
+ if(!still&&play)requestAnimationFrame(run)
 }
 
 
