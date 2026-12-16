@@ -25,7 +25,7 @@ namespace SeasonReview
         internal sealed record LeagueContext(string Career, DateTime? Day, string Division, string Season);
         internal static volatile LeagueContext CurrentLeague;
 
-        private static string LeagueJson(string target)
+        private static string LeagueJson(string target, bool teams)
         {
             var active = CurrentLeague;
             int q = target.IndexOf('?');
@@ -40,8 +40,9 @@ namespace SeasonReview
                     requested = Uri.UnescapeDataString(part.Substring(2).Replace('+', ' '));
                 }
                 if (!string.Equals(requested, active.Career, StringComparison.Ordinal)) return "{}";
-                LeagueSnapshot.Want(active.Career);
-                string json = LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
+                if (!teams) LeagueSnapshot.Want(active.Career);
+                string json = teams ? LiveHub.LabTeamsJson(active.Career, active.Day, active.Division, active.Season)
+                    : LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
                 return ReferenceEquals(CurrentLeague, active) && !string.IsNullOrEmpty(json) ? json : "{}";
             }
             catch (Exception) { return "{}"; }
@@ -282,9 +283,9 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
                         return;
                     }
-                    if (method == "GET" && path == "/api/lab/league")
+                    if (method == "GET" && (path == "/api/lab/league" || path == "/api/lab/teams"))
                     {
-                        Send(stream, 200, "application/json; charset=utf-8", LeagueJson(target));
+                        Send(stream, 200, "application/json; charset=utf-8", LeagueJson(target, path == "/api/lab/teams"));
                         return;
                     }
                     if (path == "/api/scout/world")

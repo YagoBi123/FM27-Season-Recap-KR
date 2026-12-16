@@ -151,6 +151,7 @@ namespace SeasonReview
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
             if (leagueFixtures)
             {
+                spec.Value("GameName", "GameStartDate", Division + ".SeasonName", "IsDuringMatch", "IsViewingMatch");
                 var fx = new Spec().Value("FixtureDate", "Competition.Name", "Competition.IsFriendly", "HomeTeam.Name", "AwayTeam.Name",
                     "HomeScore", "AwayScore", "HasResult", "IsPlayOffs", "IsLiveMatch");
                 var teamFx = FixtureContexts(new Spec()).Context("team", Spec.Self).List("FixtureList", fx, 80, LeagueFixList);
@@ -586,10 +587,24 @@ namespace SeasonReview
             ("KeyPasses", "kp"), ("ChancesCreated", "cc"), ("DribblesMade", "drb"),
             ("ProgressivePasses", "prog"), ("TackleCompleted", "tkc"), ("Interceptions", "int"),
             ("PassCompletionPercentage", "pcp"), ("HeaderCompleted", "hdc"),
+            ("DistanceRan", "dist"), ("SprintsPer90", "spr90"), ("ShotsOnTarget", "sot"),
+            ("FoulsAgainst", "fld"), ("YellowCards", "yc"), ("RedCards", "rc"),
+            ("Blocks", "blk"), ("Clearances", "clr"), ("CleanSheets", "cs"),
+            ("HeaderAttempts", "hda"), ("PossessionWon", "pwon"),
+        };
+
+        // dlg-cards-v1. Direct profile fields, unlike the stat records above.
+        internal static readonly (string Property, string Key)[] LeagueFields =
+        {
+            ("Age", "age"), ("ClubGoalsThisSeason", "goals"), ("ClubAssistsThisSeason", "assists"),
+            ("ClubAverageRatingThisSeason", "rating"), ("ClubAppearancesThisSeason", "apps"),
+            ("ClubStartsThisSeason", "starts"),
         };
 
         private static Spec LeagueTeam() => new Spec().Context("human", Spec.Human).Value("Name", "Club.UniqueId")
-            .List("Players", new Spec { PlayerPath = "" }.Value("Name", "BestPositionShortString", "Minutes")
+            .List("Players", new Spec { PlayerPath = "" }.Value("Name", "BestPositionShortString", "Minutes",
+                    "FullContract.EndDate", "Club.UniqueId")
+                .Value(LeagueFields.Select(s => s.Property).ToArray())
                 .Value(LeagueStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, WorldPlayers);
 
         private static Spec LeagueHeader() => new Spec().Value("CurrentGameDate", "GameName", "GameStartDate",

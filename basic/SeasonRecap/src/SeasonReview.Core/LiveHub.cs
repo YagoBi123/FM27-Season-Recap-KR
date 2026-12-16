@@ -152,6 +152,57 @@ namespace SeasonReview
             }
         }
 
+        // dlg-cards-v1. One detached fixture table, replaced as a unit. Never part of
+        // LiveSnapshot/MatchPart. Workers only project these values, never GameRecord.
+        internal sealed record LabTeam(string Name, long? ClubId, int Mine, (int Day, int Home, int Gf, int Ga)[] Games);
+        internal sealed record LabTable(string Career, DateTime Day, string Division, string Season, int Played, LabTeam[] Teams);
+        internal static volatile LabTable LabResults;
+
+        private static LabTable LabFor(string career, DateTime? day, string division, string season)
+        {
+            var table = LabResults;
+            if (table == null || table.Career != career || table.Division != division || table.Season != season ||
+                !day.HasValue || table.Day > day.Value.Date) return null;
+            lock (Gate) if (_matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2)) return null;
+            return table;
+        }
+
+        // Only the explicit GET pays for conversion to JSON arrays. Day = YYYYMMDD.
+        internal static string LabTeamsJson(string career, DateTime? day, string division, string season)
+        {
+            var table = LabFor(career, day, division, season);
+            if (table == null) return "{}";
+            string json = JsonSerializer.Serialize(new
+            {
+                c = career, date = table.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), div = division, season,
+                teams = table.Teams.Select(t => new object[] { t.Name, t.ClubId, t.Mine,
+                    t.Games.Select(g => new[] { g.Day, g.Home, g.Gf, g.Ga }).ToArray() }).ToArray()
+            });
+            return ReferenceEquals(LabResults, table) ? json : "{}";
+        }
+
+        // Save worker: do not pair a stale round with a newer player walk.
+        internal static object[][] LabTeamRuns(string career, string date, string div, string season, int played)
+        {
+            if (!DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) return null;
+            var table = LabFor(career, day, div, season);
+            if (table == null || table.Played != played) return null;
+            return table.Teams.Where(t => t.Games.Length > 0).Select(t =>
+            {
+                int w = 0, u = 0, cs = 0, wins = 0, unbeaten = 0, shutouts = 0;
+                foreach (var g in t.Games)
+                {
+                    w = g.Gf > g.Ga ? w + 1 : 0;
+                    u = g.Gf >= g.Ga ? u + 1 : 0;
+                    cs = g.Ga == 0 ? cs + 1 : 0;
+                    wins = Math.Max(wins, w);
+                    unbeaten = Math.Max(unbeaten, u);
+                    shutouts = Math.Max(shutouts, cs);
+                }
+                return new object[] { t.Name, t.ClubId, t.Mine, wins, unbeaten, shutouts };
+            }).ToArray();
+        }
+
         // ── Stats read (player stats and league leaders): a separate, occasional read ──
         private static string _statsJson, _statsClub;
         private static DateTime? _statsDate;
@@ -249,7 +300,7 @@ namespace SeasonReview
         public static string NoClubJson => _noClubJson;
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
-            if (on) lock (Gate) { ClearScorerBoards(); _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
+            if (on) lock (Gate) { LabResults = null; ClearScorerBoards(); _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
             string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
             if (on) PiProbe.Owner(null, null);
             _noClubJson = j;
@@ -905,7 +956,7 @@ namespace SeasonReview
         // played count they were read at. "Sig" = division + the table's total of games played: when the table
         // moves on (a round was played) the fixture lists are read again, once per change.
         private static Dictionary<string, (int Played, string Results)> _exact = new(StringComparer.Ordinal);
-        private static string _exactSig, _tableSig, _triedSig;
+        private static string _exactSig, _tableSig, _triedSig, _fixtureCareer;
 
         private static string Sig(string division, int playedSum) => (division ?? "") + "|" + playedSum.ToString(CultureInfo.InvariantCulture);
 
@@ -932,6 +983,16 @@ namespace SeasonReview
                 var found = new Dictionary<string, (int, string)>(StringComparer.Ordinal);
                 int sum = 0;
                 DateTime? today = SeasonDataBuilder.Date(raw.Get("CurrentGameDate"));
+                // Reuse the existing year-0 fixture pass. Bind the data to this read's own
+                // save, not the linked-career alias. Keep no game objects in the side cache.
+                var live = LiveHub.LastSeasonData;
+                string career = LeagueSnapshot.Career(raw.Get("GameName"), raw.Get("GameStartDate"));
+                string season = SeasonDataBuilder.Text(raw.Get(SeasonSpec.Division + ".SeasonName"));
+                string club = SeasonDataBuilder.Text(raw.Get(SeasonSpec.Team + ".Name"));
+                var lab = today.HasValue && career != null && career == _fixtureCareer && live != null &&
+                    live.Division == division && season != null && live.Season == season && club != null &&
+                    (club == live.Club || club == live.ClubLongName) && raw.Get("IsDuringMatch") == "False" &&
+                    raw.Get("IsViewingMatch") == "False" ? new List<LiveHub.LabTeam>(rows.Count) : null;
                 var round = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
                 foreach (var row in rows)
                 {
@@ -939,7 +1000,7 @@ namespace SeasonReview
                     int played = SeasonDataBuilder.Int(row.Get("LeagueGamesPlayed")) ?? -1;
                     if (played >= 0) sum += played;
                     if (team == null || played < 0) continue;
-                    var games = new List<(DateTime When, char Outcome)>();
+                    var games = new List<(DateTime When, int Home, int Gf, int Ga)>();
                     foreach (var f in row.Items(SeasonSpec.LeagueFixTeam).SelectMany(t => t.Items(SeasonSpec.LeagueFixList)))
                     {
                         try { AddRound(round, f, division, today); } catch (Exception) { }
@@ -950,17 +1011,37 @@ namespace SeasonReview
                         int? hs = SeasonDataBuilder.Int(f.Get("HomeScore")), aw = SeasonDataBuilder.Int(f.Get("AwayScore"));
                         if (hs == null || aw == null || (home != team && away != team)) continue;
                         int us = home == team ? hs.Value : aw.Value, them = home == team ? aw.Value : hs.Value;
-                        games.Add((SeasonDataBuilder.Date(f.Get("FixtureDate")) ?? DateTime.MaxValue, us > them ? 'W' : us < them ? 'L' : 'D'));
+                        games.Add((SeasonDataBuilder.Date(f.Get("FixtureDate")) ?? DateTime.MaxValue, home == team ? 1 : 0, us, them));
                     }
-                    if (games.Count == 0) continue;
-                    found[team] = (played, new string(games.OrderBy(g => g.When).Select(g => g.Outcome).ToArray()));
+                    var ordered = games.OrderBy(g => g.When).ToArray();
+                    if (lab != null)
+                    {
+                        // A partial list would shorten streaks and bias both PPG rankings.
+                        if (ordered.Length != played || ordered.Any(g => g.When.Date > today.Value.Date || g.Gf < 0 || g.Ga < 0))
+                            lab = null;
+                        else
+                        {
+                            long? id = live.TeamIds != null && live.TeamIds.TryGetValue(team, out var teamId) ? (long?)teamId : null;
+                            lab.Add(new LiveHub.LabTeam(team, id, team == live.Club || team == live.ClubLongName ? 1 : 0,
+                                ordered.Select(g => (g.When.Year * 10000 + g.When.Month * 100 + g.When.Day, g.Home, g.Gf, g.Ga)).ToArray()));
+                        }
+                    }
+                    if (ordered.Length == 0) continue;
+                    found[team] = (played, new string(ordered.Select(g => g.Gf > g.Ga ? 'W' : g.Gf < g.Ga ? 'L' : 'D').ToArray()));
                 }
                 lock (Gate) { if (round.Count > 0) _round = round.Values.OrderBy(x => x.d).ThenBy(x => x.h).Take(120).ToList(); }
                 lock (Gate)
                 {
+                    string sig = Sig(division, sum);
+                    // Early in a round fewer than half the clubs may have played; zero
+                    // appearances are legitimate when the table itself also says zero.
+                    LiveHub.LabResults = lab != null && lab.Count == rows.Count && lab.Count == live.Standings.Count &&
+                        lab.Count(t => t.Mine == 1) == 1 && lab.Select(t => t.Name).Distinct(StringComparer.Ordinal).Count() == lab.Count &&
+                        sum > 0 && sum % 2 == 0 && sig == _tableSig && _fixtureCareer == career
+                        ? new LiveHub.LabTable(career, today.Value.Date, division, season, sum / 2, lab.ToArray()) : null;
                     if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
                     _exact = found;
-                    _exactSig = Sig(division, sum);
+                    _exactSig = sig;
                 }
                 LiveHub.Trace?.Invoke($"Yagobi table form: read {found.Count} of {rows.Count} teams' fixture lists");
                 return found.Count;
@@ -993,9 +1074,20 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "") + "|" + (d.Division ?? "");
-                    if (_book == null || _book.Key != key) { _book = Load(key); _round = null; }   // yb-pre-v1 (Fable): another save/career never sees the last one's games
+                    string career = (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? "");
+                    bool newBook = _book == null || _book.Key != key;
+                    if (newBook) { _book = Load(key); _round = null; }
+                    // Identical table totals are possible in different saves or after a rewind.
+                    if (newBook || _fixtureCareer != career || (LiveHub.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
+                    {
+                        _fixtureCareer = career;
+                        _exact.Clear();
+                        _triedSig = _exactSig = null;
+                        LiveHub.LabResults = null;
+                    }
                     bool changed = false;
                     _tableSig = d.Standings.Count >= 4 ? Sig(d.Division, d.Standings.Sum(x => x.Record?.Played ?? 0)) : null;
+                    if (LiveHub.LabResults is { } held && _tableSig != Sig(held.Division, 2 * held.Played)) LiveHub.LabResults = null;
                     foreach (var row in d.Standings)
                     {
                         if (row.Team == null || row.Record == null) continue;

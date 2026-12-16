@@ -12,11 +12,17 @@ namespace SeasonReview
     {
         internal sealed class Player
         {
-            internal string Name, Position;
-            internal long? Id;
+            internal string Name, Position, Club;
+            internal long? Id, ClubId;
+            internal DateTime? ContractEnd;
             internal int Minutes;
             internal bool Ours;
-            internal readonly Dictionary<string, double> Stats = new();
+            // Compile paths once, on the first league row. No per-player path
+            // concatenations or repeated dictionary growth on the game thread.
+            internal static readonly (string Path, string Key)[] Numbers = SeasonSpec.LeagueStats
+                .Select(field => (Path: field.Property + ".PropertyValue", field.Key))
+                .Concat(SeasonSpec.LeagueFields.Select(field => (Path: field.Property, field.Key))).ToArray();
+            internal readonly Dictionary<string, double> Stats = new(Numbers.Length);
         }
 
         internal sealed class Walk
@@ -34,7 +40,7 @@ namespace SeasonReview
             private readonly HashSet<string> _teams = new(StringComparer.Ordinal);
             private readonly HashSet<string> _warned = new(StringComparer.Ordinal);
             private Task<(string Date, string Season, int Played)> _last;
-            private Task<string[]> _saving;
+            private Task<(string[] Dropped, int Bytes)> _saving;
 
             internal bool Due => !Sampling && DateTime.UtcNow >= _nextAt;
             internal bool Sampling => _active || _tail > 0;
@@ -80,8 +86,11 @@ namespace SeasonReview
                     _saving = null;
                     if (saved.IsFaulted) Log?.Invoke("LeagueBase save failed: " + saved.Exception.GetBaseException().Message);
                     else if (!saved.IsCanceled)
-                        foreach (string key in saved.Result)
+                    {
+                        Log?.Invoke($"LeagueBase league-base.json: {saved.Result.Bytes} bytes.");
+                        foreach (string key in saved.Result.Dropped)
                             if (_warned.Add(key)) Log?.Invoke("LeagueBase unavailable at other clubs: " + key);
+                    }
                 }
                 if (_last != null)
                 {
@@ -294,7 +303,7 @@ namespace SeasonReview
                     bool ours = _clubId.HasValue && clubId.HasValue ? _clubId == clubId : name == _club;
                     var players = team.Items(SeasonSpec.WorldPlayers);
                     if (players.Count == 0) { Stop("missing roster"); return; }
-                    foreach (var p in players) ReadPlayer(p, ours);
+                    foreach (var p in players) ReadPlayer(p, ours, name, clubId);
                 }
                 _skip += teams.Count;
                 if (_skip < count) return;
@@ -306,7 +315,7 @@ namespace SeasonReview
                 _complete = true;
             }
 
-            private void ReadPlayer(GameRecord raw, bool ours)
+            private void ReadPlayer(GameRecord raw, bool ours, string club, long? clubId)
             {
                 string name = SeasonDataBuilder.Text(raw.Get("Name"));
                 if (name == null) return;
@@ -314,14 +323,17 @@ namespace SeasonReview
                 {
                     Id = MatchLineups.ReadPersonId(raw.Get(MatchLineups.PersonId)),
                     Name = name,
+                    Club = club,
+                    ClubId = clubId ?? TrophyPack.DatabaseId(raw.Get("Club.UniqueId")),
+                    ContractEnd = SeasonDataBuilder.Date(raw.Get("FullContract.EndDate"))?.Date,
                     Position = SeasonDataBuilder.Text(raw.Get("BestPositionShortString")),
                     Minutes = SeasonDataBuilder.Int(raw.Get("Minutes.PropertyValue")) ?? SeasonDataBuilder.Int(raw.Get("Minutes")) ?? 0,
                     Ours = ours,
                 };
                 // Null is different from a genuine zero. Include low-minute players in the
-                // availability probe; LeagueSnapshot applies the 450-minute floor after that.
-                foreach (var (prop, key) in SeasonSpec.LeagueStats)
-                    if (SeasonDataBuilder.Number(raw.Get(prop + ".PropertyValue")) is double v && v >= 0)
+                // availability probe; the worker applies each board's own thresholds.
+                foreach (var (path, key) in Player.Numbers)
+                    if (SeasonDataBuilder.Number(raw.Get(path)) is double v && double.IsFinite(v) && v >= 0)
                         player.Stats[key] = v;
 
                 if (player.Id is long id)

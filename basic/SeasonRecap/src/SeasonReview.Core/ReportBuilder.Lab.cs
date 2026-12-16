@@ -40,6 +40,7 @@ namespace SeasonReview
             if (json == "{}") return;
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
+            Safe(() => AddLabLeagueTop(section, root));
             var ids = root.GetProperty("ids");
             var squad = _d.Squad.Where(p => p.Minutes >= 450 && !string.IsNullOrWhiteSpace(p.Name)).ToArray();
             var labels = new[] { "xG", "슈팅", "기대 도움", "키패스", "기회 창출", "드리블", "전진 패스", "태클 성공", "인터셉트", "패스 성공률", "공중볼 승리" };
@@ -81,6 +82,82 @@ namespace SeasonReview
                 table.Rows.Add(leader.Row);
             section.Add(new Subheading { Text = "리그에서 통한 우리 선수", Key = "lab.league.title" });
             section.Add(new Note { Text = root.GetProperty("date").GetString() + " 기준 · 같은 포지션 450분 이상 · 선수별 최고 기록만 표시 · 패스 성공률은 %" });
+            section.Add(table);
+        }
+
+        // dlg-cards-v1. Reuse the validated snapshot. The league leaders do not depend
+        // on a successful join to our current squad or a 450-minute percentile sample.
+        private static void AddLabLeagueTop(ReportSection section, JsonElement root)
+        {
+            if (!root.TryGetProperty("cards", out var cards) || cards.ValueKind != JsonValueKind.Object) return;
+            var lists = new List<(string Title, List<(string Text, bool Mine)> Rows)>();
+
+            static bool Mine(JsonElement row, int index) => row.GetArrayLength() > index &&
+                row[index].ValueKind == JsonValueKind.Number && row[index].TryGetInt32(out int flag) && flag == 1;
+            static string Club(string name, int limit)
+            {
+                name = name?.Trim();
+                if (string.IsNullOrEmpty(name) || name.Length <= limit) return name;
+                var text = new System.Globalization.StringInfo(name);
+                return text.LengthInTextElements <= limit ? name : text.SubstringByTextElements(0, limit - 1).TrimEnd() + "…";
+            }
+
+            void Players(string key, string title)
+            {
+                if (!cards.TryGetProperty(key, out var card) || card.ValueKind != JsonValueKind.Object ||
+                    !card.TryGetProperty("top", out var top) || top.ValueKind != JsonValueKind.Array) return;
+                var rows = new List<(string Text, bool Mine)>();
+                foreach (var row in top.EnumerateArray())
+                {
+                    if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() < 4 ||
+                        row[0].ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(row[0].GetString()) ||
+                        row[3].ValueKind != JsonValueKind.Number || !row[3].TryGetDouble(out double value) ||
+                        !double.IsFinite(value) || value < 0 || (key == "rate" && (value == 0 || value > 10))) continue;
+                    string score = value.ToString(key == "rate" ? "0.00" : "0", System.Globalization.CultureInfo.InvariantCulture);
+                    string club = row[1].ValueKind == JsonValueKind.String ? Club(row[1].GetString(), 12) : null;
+                    string player = row[0].GetString() + (string.IsNullOrEmpty(club) ? "" : " (" + club + ")");
+                    rows.Add(($"{score} · {player}", Mine(row, 4)));
+                    if (rows.Count == 5) break;
+                }
+                if (rows.Count > 0) lists.Add((title, rows));
+            }
+            Players("rate", "평점 TOP 5");
+            bool hasRatings = lists.Count > 0;
+            Players("ga", "공격 포인트 TOP 5");
+            if (lists.Count == 0) return;
+
+            if (root.TryGetProperty("teams", out var teams) && teams.ValueKind == JsonValueKind.Array)
+            {
+                var runs = new List<(string Team, int Unbeaten, bool Mine)>();
+                foreach (var row in teams.EnumerateArray())
+                {
+                    if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() < 5 ||
+                        row[0].ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(row[0].GetString()) ||
+                        row[4].ValueKind != JsonValueKind.Number || !row[4].TryGetInt32(out int run) || run <= 0) continue;
+                    runs.Add((row[0].GetString(), run, Mine(row, 2)));
+                }
+                if (runs.Count > 0)
+                    lists.Add(("팀 최장 무패 TOP 3", runs.OrderByDescending(r => r.Unbeaten)
+                        .ThenBy(r => r.Team, StringComparer.Ordinal).Take(3)
+                        .Select(r => ($"{N(r.Unbeaten)}경기 · {Club(r.Team, 22)}", r.Mine)).ToList()));
+            }
+
+            var table = new Table { Headers = lists.Select(l => l.Title).ToArray(), Numeric = new bool[lists.Count] };
+            int count = lists.Max(l => l.Rows.Count);
+            for (int i = 0; i < count; i++)
+            {
+                var cells = new string[lists.Count];
+                for (int j = 0; j < lists.Count; j++)
+                {
+                    var rows = lists[j].Rows;
+                    cells[j] = i < rows.Count ? rows[i].Text : "";
+                    if (i < rows.Count && rows[i].Mine) table.CellTones[(i, j)] = "good";
+                }
+                table.Rows.Add(cells);
+            }
+            section.Add(new Subheading { Text = "리그 전체 TOP", Key = "lab.league.top.title" });
+            if (root.TryGetProperty("date", out var day) && day.ValueKind == JsonValueKind.String)
+                section.Add(new Note { Text = day.GetString() + " 집계" + (hasRatings ? " · 평점은 5경기 이상 출전한 선수만 표시" : "") });
             section.Add(table);
         }
 

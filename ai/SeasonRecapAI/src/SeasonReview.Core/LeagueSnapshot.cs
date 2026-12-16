@@ -13,7 +13,7 @@ namespace SeasonReview
     {
         internal static string Root;
         internal static readonly string[] Keys = { "xg", "shots", "xa", "kp", "cc", "drb", "prog", "tkc", "int", "pcp", "hdc" };
-        private const int PointLimit = 700, ByteTarget = 40000;
+        private const int PointLimit = 700, ByteTarget = 64 * 1024;
         private static readonly JsonSerializerOptions Options = new()
         {
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
@@ -107,8 +107,11 @@ namespace SeasonReview
                 if (played < 1 || string.IsNullOrWhiteSpace(savedSeason) || root.GetProperty("n").ValueKind != JsonValueKind.Object ||
                     root.GetProperty("q").ValueKind != JsonValueKind.Object || root.GetProperty("p").ValueKind != JsonValueKind.Array) return "{}";
                 stamp = (day, savedSeason, played);
-                return date.HasValue && saved <= date.Value.Date && season == savedSeason &&
-                    root.GetProperty("q").EnumerateObject().Any() ? json : "{}";
+                // Minutes and goal totals can be ready before the first 450-minute cohort.
+                bool hasData = root.GetProperty("q").EnumerateObject().Any() ||
+                    (root.TryGetProperty("cards", out var cards) && cards.ValueKind == JsonValueKind.Object && cards.EnumerateObject().Any()) ||
+                    (root.TryGetProperty("teams", out var teams) && teams.ValueKind == JsonValueKind.Array && teams.GetArrayLength() > 0);
+                return date.HasValue && saved <= date.Value.Date && season == savedSeason && hasData ? json : "{}";
             }
             catch (Exception) { return "{}"; } // no cache, locked during rotation or malformed
         }
@@ -116,6 +119,7 @@ namespace SeasonReview
         internal static string Group(string position)
         {
             var pos = string.Concat((position ?? "").Where(c => !char.IsWhiteSpace(c) && c != '(' && c != ')')).ToUpperInvariant();
+            if (pos.StartsWith("GK", StringComparison.Ordinal) || pos is "G" or "GOALKEEPER") return "GK";
             if (pos.StartsWith("WB", StringComparison.Ordinal) || pos.StartsWith("D/WB", StringComparison.Ordinal) ||
                 pos is "LB" or "RB" or "LWB" or "RWB" or "FB" or "DL" or "DR" or "DLR" or "DRL") return "FB";
             if (pos.StartsWith("DC", StringComparison.Ordinal) || pos is "DLC" or "DRC" or "CB" or "SW" or "DSW") return "CB";
@@ -124,13 +128,15 @@ namespace SeasonReview
             if (pos is "W" or "LW" or "RW" or "LM" or "RM" or "ML" or "MR" or "MLR" or "MRL" or "AML" or "AMR" or "AMLR" or "AMRL") return "W";
             if (pos.StartsWith("AMC", StringComparison.Ordinal) || pos is "AM" or "CAM" or "AMLC" or "AMRC") return "AM";
             if (pos.StartsWith("ST", StringComparison.Ordinal) || pos is "CF" or "FC") return "ST";
-            return null; // keeper or unknown
+            return null; // unknown
         }
 
-        internal static string ShortName(string name)
+        internal static string ShortName(string name) => Clip(name, 14);
+
+        private static string Clip(string name, int limit)
         {
             string text = (name ?? "").Trim();
-            return text.Length <= 14 ? text : text.Substring(0, char.IsHighSurrogate(text[13]) ? 13 : 14).TrimEnd();
+            return text.Length <= limit ? text : text.Substring(0, char.IsHighSurrogate(text[limit - 1]) ? limit - 1 : limit).TrimEnd();
         }
 
         // Same unit epsilon and positive half-up rounding as labLeagueScore in app.js.
@@ -177,13 +183,119 @@ namespace SeasonReview
             return Math.Max(1, Math.Min(99, (int)Math.Round(index * 100 / (sorted.Length - 1), MidpointRounding.AwayFromZero)));
         }
 
+        // dlg-cards-v1. The map's sample is lossy. Rank complete rosters before sampling
+        // and keep the full-list index of our first entry, even when it misses the cut.
+        private static Dictionary<string, object> PlayerCards(List<LeagueBase.Player> players,
+            HashSet<string> dropped, DateTime today, int clubLimit = int.MaxValue)
+        {
+            var boards = new Dictionary<string, List<(LeagueBase.Player Player, double Score, double Tie)>>();
+            foreach (var player in players)
+            {
+                double? Stat(string key) => !dropped.Contains(key) && player.Stats.TryGetValue(key, out double v) ? v : null;
+                void Add(string key, double? score, double? tie = null)
+                {
+                    if (score is not double v || !double.IsFinite(v) || v < 0 || v > int.MaxValue) return;
+                    if (v == 0 && key is not ("expiry" or "x-air" or "x-acc" or "ev-cs")) return;
+                    if (!boards.TryGetValue(key, out var list)) boards[key] = list = new();
+                    list.Add((player, v, tie ?? 0));
+                }
+
+                if (Group(player.Position) == "GK")
+                {
+                    var starts = Stat("starts");
+                    var cs = Stat("cs");
+                    if (starts >= 5 && cs <= starts) Add("ev-cs", cs * 100 / starts, starts);
+                    continue;
+                }
+
+                int mins = player.Minutes;
+                var goals = Stat("goals");
+                var assists = Stat("assists");
+                var age = Stat("age");
+                var rating = Stat("rating");
+                Add("ga", goals + assists, goals);
+                if (Stat("apps") >= 5 && rating is > 0 and <= 10)
+                {
+                    Add("rate", rating);
+                    if (age >= 30) Add("vet", rating);
+                }
+                Add("mins", mins);
+                if (age is > 0 and <= 22) Add("young", mins);
+                if (goals >= 3 && mins > 0) Add("gpm", mins / goals);
+                if (mins >= 900 && !dropped.Contains("FullContract.EndDate") &&
+                    player.ContractEnd is DateTime end && end >= today)
+                    Add("expiry", (end - today).Days);
+
+                Add("x-cards", Stat("yc") + 2 * Stat("rc"));
+                if (mins < 270) continue;
+                var headers = Stat("hda");
+                var shots = Stat("shots");
+                if (headers >= 5 && Stat("hdc") is double won)
+                    Add("x-air", Math.Min(100, won * 100 / headers.Value), headers);
+                if (shots >= 8 && Stat("sot") <= shots) Add("x-acc", Stat("sot") * 100 / shots, shots);
+                var gap = Stat("xa") - assists;
+                if (gap >= 0.5) Add("x-xa", gap);
+                Add("x-fld", Stat("fld"));
+
+                if (mins < 450) continue;
+                double? Per90(double? v) => v * 90 / mins;
+                Add("cc", Per90(Stat("cc")));
+                Add("xg", Per90(Stat("xg")));
+                Add("drb", Per90(Stat("drb")));
+                Add("tkc", Per90(Stat("tkc")));
+                var distance = Per90(Stat("dist"));
+                if (distance > 3) Add("x-dist", distance);
+                Add("x-spr", Stat("spr90")); // already per 90
+                Add("x-prog", Per90(Stat("prog")));
+                Add("x-pwon", Per90(Stat("pwon")));
+                Add("x-wall", Per90(Stat("blk") + Stat("clr")));
+            }
+
+            var cards = new Dictionary<string, object>();
+            foreach (var board in boards)
+            {
+                bool ascending = board.Key is "gpm" or "expiry";
+                var ranked = board.Value.OrderBy(r => ascending ? r.Score : -r.Score)
+                    .ThenByDescending(r => r.Tie).ThenBy(r => r.Player.Name, StringComparer.Ordinal)
+                    .ThenBy(r => r.Player.Club, StringComparer.Ordinal).ThenBy(r => r.Player.Id);
+                var top = new List<object[]>(10);
+                object[] best = null;
+                int rank = 0;
+                foreach (var row in ranked)
+                {
+                    rank++;
+                    var player = row.Player;
+                    if (rank > 10 && best != null) break;
+                    if (rank > 10 && !player.Ours) continue;
+                    string name = Clip(player.Name, 18);
+                    object value = board.Key == "expiry"
+                        ? (object)player.ContractEnd.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                        : Round(row.Score);
+                    if (rank <= 10) top.Add(new object[] { name, Clip(player.Club, clubLimit), player.ClubId, value, player.Ours ? 1 : 0 });
+                    if (best == null && player.Ours) best = new object[] { name, rank, value };
+                }
+                cards[board.Key] = new { top, best };
+            }
+            return cards;
+        }
+
         // Called once on the worker after a complete read. A real zero counts as a reading.
         // p = [group, minutes, shortName, ...Keys]. Only our own players have a report join ID.
-        internal static string[] Save(string career, string date, string div, string season, int played, List<LeagueBase.Player> players)
+        internal static (string[] Dropped, int Bytes) Save(string career, string date, string div,
+            string season, int played, List<LeagueBase.Player> players)
         {
             string file = FileFor(career) ?? throw new IOException("Missing career folder");
-            var dropped = Keys.Where(key => !players.Any(p => !p.Ours && p.Stats.TryGetValue(key, out var v)
-                && double.IsFinite(v) && v >= 0 && (key != "pcp" || v <= 10000))).ToArray();
+            var keys = LeagueBase.Player.Numbers.Select(field => field.Key);
+            var dropped = new HashSet<string>(keys.Where(key => !players.Any(p => !p.Ours &&
+                p.Stats.TryGetValue(key, out var v) && double.IsFinite(v) && v >= 0 &&
+                (key != "pcp" || v <= 10000) && (key != "rating" || v is > 0 and <= 10))));
+            if (!players.Any(p => !p.Ours && p.ContractEnd.HasValue)) dropped.Add("FullContract.EndDate");
+            if (!players.Any(p => !p.Ours && p.ClubId.HasValue)) dropped.Add("Club.UniqueId");
+            var today = DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var cards = PlayerCards(players, dropped, today);
+            var teams = LiveHub.LabTeamRuns(career, date, div, season, played);
+            if (teams?.Length == 0) teams = null;
+            bool? q21 = null;
             bool fractionalPassRate = players.Any(p => p.Stats.TryGetValue("pcp", out var v) && v > 0 && v < 1)
                 && !players.Any(p => p.Stats.TryGetValue("pcp", out var v) && v > 1);
             var rows = new List<(string Group, bool Ours, long? Id, object[] Point)>();
@@ -191,7 +303,7 @@ namespace SeasonReview
             {
                 if (player.Minutes < 450) continue;
                 string group = Group(player.Position);
-                if (group == null) continue;
+                if (group == null || group == "GK") continue;
                 var point = new object[3 + Keys.Length];
                 point[0] = group; point[1] = player.Minutes; point[2] = ShortName(player.Name);
                 for (int i = 0; i < Keys.Length; i++)
@@ -239,13 +351,32 @@ namespace SeasonReview
                     .Select(i => others[(int)((i + 0.5) * others.Length / count)].Point)).ToArray();
                 // Sampled dots must not move the full league's mean lines.
                 var sums = p.Length < rows.Count ? totals : null;
-                return JsonSerializer.Serialize(new { c = career, date, div, season, played, n, q, counts, sums, ours = own.Length, ids, p }, Options);
+                return JsonSerializer.Serialize(new { c = career, date, div, season, played, n, q, q21, counts, sums,
+                    ours = own.Length, ids, p, cards, teams }, Options);
             }
+
             string json = Pack(take);
             if (Encoding.UTF8.GetByteCount(json) > ByteTarget)
             {
-                int low = 0, high = take;
                 json = Pack(0);
+                // If even the distributions + own dots + leaders do not fit, reuse the
+                // 21-point curves for smaller groups too. Never truncate a ranking or
+                // move its cut-off with the scatter plot's sample size.
+                if (Encoding.UTF8.GetByteCount(json) > ByteTarget)
+                {
+                    foreach (var group in q.Values)
+                        foreach (var key in group.Keys.ToArray())
+                            if (group[key].Length > 21) group[key] = Quantiles(group[key]);
+                    q21 = true;
+                    json = Pack(0);
+                }
+                if (Encoding.UTF8.GetByteCount(json) > ByteTarget)
+                {
+                    // Very long multibyte club labels repeat up to 220 times.
+                    cards = PlayerCards(players, dropped, today, clubLimit: 16);
+                    json = Pack(0);
+                }
+                int low = 0, high = take + 1;
                 while (high - low > 1)
                 {
                     int mid = (low + high) / 2;
@@ -254,6 +385,9 @@ namespace SeasonReview
                     else high = mid;
                 }
             }
+
+            int bytes = Encoding.UTF8.GetByteCount(json);
+            if (bytes > ByteTarget) throw new IOException($"league-base.json would exceed {ByteTarget} bytes ({bytes}); keeping previous file.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             string tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -264,7 +398,7 @@ namespace SeasonReview
                 else File.Move(tmp, file);
             }
             finally { if (File.Exists(tmp)) File.Delete(tmp); }
-            return dropped;
+            return (dropped.ToArray(), bytes);
         }
     }
 }
