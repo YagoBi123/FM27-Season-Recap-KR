@@ -6,7 +6,7 @@ prepare:Done app:Active loader:Pending firstrun:Pending sdk:Pending mod:Pending 
   | 결산만: 야고비 프로그램 파일 8개를 지웠어요 (기록은 그대로).
 prepare:Done app:Skipped loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
 prepare:Done app:Skipped loader:Active firstrun:Pending sdk:Pending mod:Pending finish:Pending
-  | PowerShell 5.1.26100.33822 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
+  | PowerShell 5.1.26100.34029 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
   | FM27 시즌 결산 [기본판 · AI 기능 없음] 설치
   | 게임 폴더  D:\a\_temp\Football Manager 27
   | 설치 형태  게임 안 시즌 결산만 (야고비 프로그램 없이)
@@ -18,4 +18,4 @@ prepare:Done app:Skipped loader:Done firstrun:Skipped sdk:Skipped mod:Done finis
 prepare:Done app:Skipped loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
   | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261215-200422.log
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261216-114923.log
