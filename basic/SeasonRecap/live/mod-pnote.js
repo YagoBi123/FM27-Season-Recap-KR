@@ -1067,6 +1067,70 @@
     + '.pn4:not(.gold) .pn4-mid{animation:pn4Next .3s ease-out}@keyframes pn4Next{from{transform:translateX(8px);opacity:0}}}'
     + '.pn4-pic .nx-person b{font-size:11px!important}';
 
+  // Sets A–F. Reuse pnt-css for the normal story, simple, preview and substitution cards.
+  // A worn broadcast/part owns its own slot, including when ysMark switches the current card.
+  (function () {
+    var card = ' body:not(.ysw-ovset,[class*="ysk-ovset-"]) :is(.pn4,.nx:has(>.nx-tg),.gt.sf-card)'
+      + ':not([data-ys-top] :not(.ys-other),[class*="ovtop-"] :not(.ys-other),[data-ys-other] .ys-other)';
+    var base = 'html[data-yg-set]' + card;
+    function look(id) { return 'html[data-yg-set="' + id + '"]' + card; }
+    CSS += `
+      ${base} {
+        --pn-bg:var(--yg-paper); --pn-tx:var(--yg-ink); --pn-mu:var(--yg-sub); --pn-mu2:var(--yg-sub);
+        --pn-ac:var(--yg-key); --pn-ln:var(--yg-rule); --pn-dot:var(--yg-track); --pn-trk:var(--yg-track);
+        --pn-up:var(--yg-good); --pn-dn:var(--yg-bad); --pn-bad:var(--yg-bad); --pn-cut:var(--yg-bad);
+        --pn-sbg:var(--yg-inset); --pn-lead:var(--yg-key); --pn-on-lead:var(--yg-inv);
+        --pn-rival:var(--yg-assist); --pn-save:var(--yg-good); --pn-chart:var(--yg-key); --pn-chart-ink:var(--yg-ink);
+        --pn-chart-sub:var(--yg-sub); --pn-chart-bg:var(--yg-inset); --pn-chart-track:var(--yg-track);
+        --pn-chart-bad:var(--yg-bad); --pn-chart-rule:var(--yg-rule);
+        background:var(--pn-bg)!important; color:var(--pn-tx)!important;
+        border-radius:var(--yg-r)!important; border-color:var(--yg-rim)!important;
+        box-shadow:none!important; outline:var(--yg-border) solid var(--yg-rim); outline-offset:calc(-1 * var(--yg-border));
+      }
+      ${base} .pn4-fill {background:none;border-left:0}
+      ${base} :is(.pn4-tag,.nx-tg,.gt-tab) {
+        background:var(--pn-lead)!important;color:var(--pn-on-lead)!important;border:0;box-shadow:none;
+        align-items:center;justify-content:center;text-align:center;clip-path:none;padding:0;gap:3px
+      }
+      ${base} .pn4-tag {width:103px}
+      ${base} .pn4-mid {gap:0;padding-top:3px}
+      ${base} .pn4-ctx.pn-brief {font-size:14px;line-height:19px}
+      ${base} :is(.pn4-tag,.nx-tg,.gt-tab) :is(s,b,small) {color:inherit!important;text-shadow:none}
+      ${base} .pn4-tag small {font-size:16px;line-height:20px;height:20px}
+      ${base} .pn4-tag i {font-style:normal;font-family:var(--yg-num),sans-serif!important}
+      ${base} .pn4-tag b {max-width:94px;line-height:22px}
+      ${base} .pn4-tag b:not(.long) {font-size:16px}
+      ${base} :is(.pn4-ctx,.pn4-main .vs,.pn4-main.form .unit) {color:var(--pn-mu)}
+      ${base} .pn4-main {height:37px;line-height:32px;margin-top:0}
+      ${base} .pn4-main b {color:var(--pn-tx);line-height:32px;height:37px}
+      ${base} .pn4-main.form b {width:auto;display:block}
+      ${base} .pn4-main .unit {line-height:24px}
+      ${base} .pn4-main u {color:var(--pn-rival);line-height:29px}
+      ${base} .pn4-main .side:not(:empty)+b {color:var(--pn-ac)}
+      ${base} .pn4-main.form b:first-of-type {color:var(--pn-up)}
+      ${base} .pn4-main em {background:var(--yg-inset);color:var(--pn-ac)}
+      ${base} .pn4-main em.cool {color:var(--pn-rival)}
+      ${base} .pn4-pic {background:none;color:var(--pn-mu);border-left:1px solid var(--pn-ln)}
+      ${base} .pn4-time {background:var(--pn-ac)}
+      ${base} .nx-v em {line-height:1.3}
+      ${base} .nx-mk.plus {color:var(--pn-bad)}
+      ${look("a")} {--pn-lead:#921e39;--pn-on-lead:white}
+      ${look("a")} :is(.pn4-tag,.nx-tg,.gt-tab) {box-shadow:inset 8px 0 var(--pn-ac)}
+      ${look("a")}::after, ${look("c")}::after {content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--pn-ac);pointer-events:none}
+      ${look("b")} {--pn-lead:var(--yg-head);--pn-on-lead:var(--yg-lead);--pn-save:#8d4700}
+      ${look("b")} :is(.pn4-tag,.nx-tg,.gt-tab) {box-shadow:inset -4px 0 #65e8c8}
+      ${look("d")}, ${look("d")} :is(.pn4-tag,.nx-tg,.gt-tab) {border-radius:34px!important}
+      ${look("d")} .pn4-pic {padding-right:12px}
+      ${look("d")} .pn4-pic svg[role="img"] {width:164px}
+      ${look("e")} {--pn-lead:var(--yg-hot);--pn-rival:#244b77}
+      ${look("e")} :is(.pn4-pic,.nx-vz) {border-left:3px double var(--pn-tx)}
+      ${look("e")} .pn4-main b.player {font-family:Georgia,"Noto Serif KR",serif!important;font-style:italic;padding-right:3px}
+      ${look("f")} {--pn-lead:#0e1110;--pn-on-lead:var(--pn-ac);outline:1px solid #5b635d;outline-offset:-3px}
+      ${look("f")} :is(.pn4-tag,.nx-tg,.gt-tab) {border-right:2px dotted #bd9048}
+      ${look("f")}::after {content:"";position:absolute;top:6px;left:6px;width:4px;height:4px;border-radius:50%;background:#797f73;box-shadow:544px 0 #797f73;pointer-events:none}
+    `;
+  }());
+
   function pn4Rows(rows) {
     return '<div class="pn4-list">' + rows.slice(0, 3).map(function (r) {
       return '<span' + (r.on ? ' class="on"' : '') + '><b>' + esc(r.k) + '</b><b>' + esc(r.v) + '</b></span>';
@@ -1198,12 +1262,14 @@
       + (v.wdl ? '<b style="font-size:30px">'+esc(v.wdl[1])+'</b><span class="unit">무</span><b style="font-size:30px">'+esc(v.wdl[2])+'</b><span class="unit">패</span>' : '')
       + '<span class="vs">'+(v.sub?'–':'')+'</span><u>'+esc(v.sub)+'</u><em class="'+v.tone+'">'+esc(v.em)+'</em>';
   }
+  // Enlarge only short context lines. Longer names keep their original metrics.
+  function pnBrief(v) { return strPx(v.ctx,14) <= 213; }
   function pn4Markup(v, now) {
     var pin = v.canPin ? ' data-gpin="1" title="이 카드 고정 / 해제"' : '', dots = pn4Nav(v);
     return '<div class="pn4'+(v.gold?' gold':'')+'" data-kind="'+v.type+'" data-gk="'+esc(v.id)+'" data-glb="'+esc(v.ko)+'" style="'+v.skin+'">'
       + '<div class="pn4-fill"><div class="pn4-tag"'+pin+'><small>'+pn6Icon(v.type)+'<i>'+esc(v.minute)+'</i></small>'
       + '<b class="'+(v.ko.length>6?'long':'')+'">'+esc(v.ko)+'</b></div>'
-      + '<div class="pn4-mid"'+pin+'><div class="pn4-ctx">'+esc(v.ctx)+'</div><div class="pn4-main'+(v.wdl?' form':'')+'">'+pn6Main(v)+'</div></div>'
+      + '<div class="pn4-mid"'+pin+'><div class="pn4-ctx' + (pnBrief(v) ? ' pn-brief' : '') + '">'+esc(v.ctx)+'</div><div class="pn4-main'+(v.wdl?' form':'')+'">'+pn6Main(v)+'</div></div>'
       + '<div class="pn4-pic">'+v.html+'</div></div><div class="pn4-nav">'+dots+'</div>'
       + '<span class="pn4-time"'+(v.ms && !v.pin?' style="animation-duration:'+v.ms+'ms;animation-delay:-'+Math.max(0,now-v.start)+'ms"':' hidden')+'></span></div>';
   }
@@ -1221,6 +1287,7 @@
       el.querySelector('.pn4-tag b').classList.toggle('long',b.ko.length > 6);
     }
     text('.pn4-tag i','minute'); text('.pn4-ctx','ctx');
+    if (a.ctx !== b.ctx) el.querySelector('.pn4-ctx').classList.toggle('pn-brief',pnBrief(b));
     if (a.type !== b.type || String(a.wdl) !== String(b.wdl) || a.left !== b.left || a.right !== b.right || a.sideFs !== b.sideFs) {
       var main = el.querySelector('.pn4-main');
       main.classList.toggle('form',!!b.wdl); main.innerHTML = pn6Main(b);

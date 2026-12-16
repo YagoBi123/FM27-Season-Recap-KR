@@ -2399,6 +2399,12 @@
     if (x.dq) return '<div class="fc-m dq' + (x.dq >= 3 ? ' big' : '') + (x.am ? ' dqr' + (x.yt || x.dq) : '') + '"><i class="fc-tg">후원</i>' + (x.rg ? '<span class="dq-rg">단골 ' + x.rg + '회</span>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span>' + (x.am ? '<span class="fc-dc dqt' + (x.yt || x.dq) + '">' + wonN(x.am) + ' ' + CUR.mark + '</span>' : '') + '</div>';   // chat-don-v1
     if (x.sub) return '<div class="fc-m subm"><i class="fc-tg">구독</i>' + nickHtml(x.who) + ' <span class="fc-t">' + (x.sub === 1 ? '새로 구독했어요' : '계속 응원 중') + '</span><span class="fc-dc">' + (x.sub === 1 ? '첫 달' : x.sub + '개월') + '</span></div>';   // chat-don-v1
     var mh0 = '<div class="fc-m' + (x.who.staff === 'bj' || x.who.staff === 'mgr' ? ' st-' + x.who.staff : '') + (x.who.mutedTill && x.who.mutedTill > Date.now() ? ' muted' : '') + (x.re ? ' re' : '') + '">' + (x.re ? '<i class="fc-re">↳@' + esc(x.re) + '</i>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span></div>', cc = ccx();
+    // Stable per fan, even when earlier lines leave. Only show the recorded match minute.
+    if (ov && !cc && !x.re && !x.who.staff) {
+      var mark = ' data-yg-f="' + Math.floor(hue(x.who.nick) / 120) + '"';
+      if (/^[1-9][0-9]{0,2}$/.test(x.t)) mark += ' data-yg-m="' + x.t + '′"';
+      mh0 = mh0.replace('">', '"' + mark + '>');
+    }
     return cc ? Y.fcConcept.deco(cc, x, mh0) : mh0;
   }
   function moodLabel(v) { return v >= 80 ? ['🔥', '열광'] : v >= 62 ? ['😆', '신남'] : v >= 42 ? ['😬', '긴장'] : v >= 22 ? ['😩', '한숨'] : ['🤬', '폭발 직전']; }
@@ -2600,6 +2606,75 @@
   }
 
   // ── look ──
+  // V2 is drawn by the overlay alone. Feed HTML is shared with the desktop,
+  // so a settings change recolours the strip in place, including older rows.
+  function fanSetCss() {
+    var host = 'html[data-yg-setchat="1"][data-yg-set] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="-ovchat"]):not([data-ys-other])';
+    var box = ' #ovFan>.ov-fan:not(.ovf-chip)', panel = host + box, head = panel + '>.ovf-h';
+    var plain = host + ':not([class*="-ovnick"]):not([class*="ysk-nick-"])' + box;
+    var row = panel + ' .ovf-rl>.fc-m', gift = row + ':is(.dq,.don,.subm)';
+    var pin = host + ':not([data-ys-cap]):not([class*="ysk-cap-"])' + box + ' :is(.ovf-pin,.ovf-capln):not(.skn):not(.cl-slot)';
+    function set(k) { return panel.replace('[data-yg-set]', '[data-yg-set="' + k + '"]'); }
+    function mark(d) {
+      return 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27none%27 stroke=%27black%27 stroke-width=%271.9%27 stroke-linejoin=%27round%27 stroke-linecap=%27round%27 d=%27' + d + '%27/%3E%3C/svg%3E")';
+    }
+    var frame = host.replace('html', 'html.chatwin') + ' #ovRoot:not(.cap):not(.gsroot):has(>#ovFan>.ov-fan:not(.ovf-chip))';
+    return frame + '{border-color:var(--yg-rim);border-radius:var(--yg-r)}' + frame + '::before{display:none}'
+      + panel + '{--fan-dot:var(--yg-lead);--fan-fg:var(--yg-headink);--fan-bg:var(--yg-head);--fan-3:var(--yg-ink);--fan-avatar:var(--yg-inset);--fan-curve:50%;--fan-rule:1px solid var(--yg-rule);--fan-edge:inset 0 0 0 var(--yg-border) var(--yg-rim);background:var(--yg-paper);color:var(--yg-ink);border-radius:var(--yg-r);border-top-color:var(--yg-rim);box-shadow:var(--fan-edge);font-variant-numeric:tabular-nums}'
+      + head + '{margin:-5px -10px 3px;padding:5px 10px;gap:5px;color:var(--fan-fg);background:var(--fan-bg);border-radius:var(--yg-r) var(--yg-r) 0 0;border-bottom:var(--fan-rule);white-space:nowrap}'
+      + head + '>i{flex:none;background:var(--fan-dot)}'
+      + head + '>b{font-family:var(--yg-font);font-size:1.1em;color:inherit}'
+      + head + '>:is(em,.ovf-std,.ovf-race){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}'
+      + head + '>.ovf-std{color:inherit;border-color:currentColor}'
+      + head + ' :is(.ovf-grip,.co-tools>*){background:transparent!important;border-color:transparent;color:var(--fan-fg)!important}'
+      + head + ' :is(.ovf-grip,.co-tools>*):hover{border-color:currentColor}'
+      + set('a') + ',' + set('c') + '{border-top-color:var(--yg-key);box-shadow:inset 0 2px var(--yg-key),var(--fan-edge)}'
+      + set('a') + '>.ovf-h{box-shadow:inset 7px 0 var(--yg-stripe1)}'
+      + set('c') + '{--fan-avatar:#40377a}'
+      + set('d') + '{--fan-bg:var(--yg-key);--fan-fg:var(--yg-inv);--fan-dot:var(--yg-inv)}'
+      + set('e') + '{--fan-fg:var(--yg-sub);--fan-3:#5b422d;--fan-rule:3px double var(--yg-ink);--fan-curve:2px}'
+      + set('e') + '>.ovf-h{margin-inline:0;padding-inline:0}'
+      + set('f') + '{--fan-rule:2px dotted var(--yg-key);--fan-bg:radial-gradient(circle at 5px 5px,#797f73 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#797f73 2px,transparent 2.5px),var(--yg-head);outline:1px solid #5b635d;outline-offset:-3px}'
+      + row + '{--fan-handle:var(--yg-key)}'
+      + row + ':is([data-yg-f="1"],.subm,.st-mgr){--fan-handle:var(--yg-assist)}'
+      + row + '[data-yg-f="2"]{--fan-handle:var(--fan-3)}'
+      + plain + ' .ovf-rl>.fc-m .fc-n{color:var(--fan-handle)!important;filter:none;text-shadow:none!important}'
+      + row + ':not(.sys) .fc-t{color:var(--yg-ink)!important;text-shadow:none!important}'
+      + row + ' :is(.fc-mo,.fc-bd.bj,.fc-bd.me,.fc-bd.mgr,.fc-emo,.fc-mem){background:var(--yg-inset)!important;color:var(--yg-key)!important;border-color:var(--yg-rule)!important}'
+      + row + '.sys:not(.goal,.px,.ent){background:var(--yg-inset);color:var(--yg-ink)}'
+      + row + '.sys:not(.goal,.px,.ent) .fc-t{color:inherit;text-shadow:none}'
+      + row + '.fc-coq .fc-ask,' + gift + ' .fc-tg{background:var(--fan-handle);color:var(--yg-inv);border-radius:min(4px,var(--yg-r))}'
+      + gift + '{color:var(--yg-ink)!important;background:var(--yg-inset)!important;border-color:var(--fan-handle)!important;border-radius:min(5px,var(--yg-r))!important}'
+      + gift + ' :is(.fc-da,.fc-dc){color:var(--fan-handle)!important;font-family:var(--yg-num)}'
+      + gift + ' :is(.dq-rg,.fc-dh em,.fc-da small){color:var(--yg-sub)!important;background:none}'
+      + gift + ' .fc-dk{border-color:var(--yg-rule)}'
+      + row + ':is(.dq,.subm){flex-wrap:wrap;line-height:1.4}'
+      + row + ':is(.dq,.subm)>.fc-n{flex:0 1 auto;min-width:0;margin-right:3px;max-width:100%}'
+      + row + ':is(.dq,.subm)>.fc-dc{margin-left:auto}'
+      + row + ':is(.dq,.subm)>.fc-t{order:1;flex:0 0 100%;margin:0;white-space:normal!important;overflow-wrap:anywhere}'
+      + panel + ' .ovf-al>.fc-al{background:var(--yg-inset)!important;border-color:var(--yg-rule)!important}'
+      + panel + ' .ovf-al>.fc-al :is(b,em){color:var(--yg-ink)!important;text-shadow:none!important}'
+      // Legacy captions (the newer .cl-slot renderer owns its entire card).
+      + pin + '{background:var(--yg-inset)!important;border-color:var(--yg-rule);border-left:3px solid var(--yg-key);border-radius:min(8px,var(--yg-r));color:var(--yg-ink)}'
+      + pin + ' :is(.op-h,.con,.op-h em,.cl-t){color:var(--yg-key)}'
+      + pin + ' :is(p,.op-hl,.op-rs,.fc-t){color:var(--yg-ink);text-shadow:none}'
+      + pin + ' .fc-bd.cap{background:var(--yg-key);color:var(--yg-inv)}'
+      + pin + ' .co-av{border-radius:var(--fan-curve);box-shadow:0 0 0 2px var(--yg-key)!important}'
+      // The rail shrinks around the pin/alert. Keep the inline form in short
+      // and narrow windows. No JS measuring and no extra animated row nodes.
+      + plain + ' .ovf-rows{container:yg-chat / size}'
+      + '@container yg-chat (min-width:260px) and (min-height:186px){'
+      + '#ovFan .ov-fan .ovf-rl>.fc-m[data-yg-f]{position:relative;display:block!important;padding:6px 0 6px 39px;line-height:1.4;box-shadow:inset 0 1px var(--yg-rule)}'
+      + '.ovf-rl>.fc-m[data-yg-f]>.fc-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600}'
+      + '.ovf-rl>.fc-m[data-yg-f]>.fc-n{font-size:.91em;overflow-wrap:anywhere}'
+      + '.ovf-rl>.fc-m[data-yg-m]>.fc-n{padding-right:2.6em}'
+      + '.ovf-rl>.fc-m[data-yg-m]::after{content:attr(data-yg-m);position:absolute;right:0;top:7px;color:var(--yg-sub);font:700 .9em/1.4 var(--yg-num)}'
+      + '.ovf-rl>.fc-m[data-yg-f]::before{content:"";position:absolute;left:0;top:8px;width:31px;height:31px;background:var(--fan-avatar);border-radius:var(--fan-curve)}'
+      + '.ovf-rl>.fc-m[data-yg-f]>.fc-n::before{content:"";position:absolute;left:7px;top:15px;width:17px;height:17px;background:var(--fan-handle);mask:var(--fan-icon) center/contain no-repeat}'
+      + '.ovf-rl>.fc-m[data-yg-f="0"]{--fan-icon:' + mark('M5 21V3m0 2c6-5 8 5 15-1v11c-7 5-10-5-15 0') + '}'
+      + '.ovf-rl>.fc-m[data-yg-f="1"]{--fan-icon:' + mark('M5 20v-5m6 5V9m6 11V3') + '}'
+      + '.ovf-rl>.fc-m[data-yg-f="2"]{--fan-icon:' + mark('M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3c-1 4-7 4-8 0Z') + '}}';
+  }
   var CSS = '.fc{display:flex;flex-direction:column;padding:0;overflow:hidden;margin:0 0 12px}'
     + '.fc-hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 12px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(var(--acc-rgb),.14),transparent)}'
     + '.fc-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;color:#fff;background:var(--uic1_13_2, #e5484d);border-radius:5px;padding:1px 7px;letter-spacing:.04em}.fc-live u{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}'
@@ -2639,7 +2714,7 @@
     + '.fc-club{padding:0 0 4px;border-bottom:1px solid var(--hair);margin-bottom:4px}.fc-club h5{margin:0 0 6px;font-size:12px;color:var(--muted)}.fc-cl{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 0}.fc-cl i{font-style:normal;color:var(--faint);font-weight:800}.fc-cl small{color:var(--faint)}.fc-cl u{text-decoration:none;color:var(--uic3_17_2, #fbbf24);font-weight:800}'
     + '@keyframes fcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
     + 'html[data-theme="light"] .fc-m.sys.conc{color:var(--uic1_9_2, #a81600)}html[data-theme="light"] .fc-bd.rv{color:var(--uic9_10_2, #1d4ed8)}html[data-theme="light"] .fc-m .fc-n{filter:brightness(.62) saturate(1.3)}';
-  (function () { if (document.getElementById('fc-css')) return; var st = document.createElement('style'); st.id = 'fc-css'; st.textContent = CSS; document.head.appendChild(st); })();
+  (function () { if (document.getElementById('fc-css')) return; var st = document.createElement('style'); st.id = 'fc-css'; st.textContent = CSS + (IS_OV ? fanSetCss() : ''); document.head.appendChild(st); })();
 
   // ══ 🛍 꾸미기 상점 (jacob 2026-12-02): the fans' made-up donations become points that dress up the 경기 중 screen,
   // and only that screen (every rule is scoped to .mtc-live.full, so the rest of Yagobi and the overlay stay as they are).

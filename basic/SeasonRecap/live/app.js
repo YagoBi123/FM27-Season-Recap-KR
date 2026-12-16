@@ -4757,7 +4757,7 @@
     }; }, run, failed);
   }
   function openNotiSettings(goSec, findQ) {
-    stPrefs(function (m) { m.openNotiSettings(goSec, findQ); }, paneFail);
+    stPrefs(function (m) { m.openNotiSettings(goSec, findQ); matchSet.settings(); }, paneFail);
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   function themeNow() { try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
@@ -21479,6 +21479,102 @@
   // ══ v5.14: the panel over the 3D match (Yagobi window only). This page opened with "?overlay=1" is the panel's
   // inside: the coach's line when he speaks and a thin row of match numbers. The window follows what we post.
   var isOverlay = /[?&]overlay=1/.test(location.search);
+  // match-set-web · Only the main view runs mod-infm. Exchange the last server
+  // response with its web panels, including panels that opened after the poll.
+  // No durable preference, polling loop or overlay redraw is needed here.
+  var matchSet = (function () {
+    var names = { e: '골 특보', a: '클럽 임팩트', b: '데이터 데스크', c: '나이트 매치', d: '터치라인', f: '홈 엔드' };
+    var root = document.documentElement, channel, current, revision = -1, reading = false;
+    function normal(raw) {
+      var key = raw && typeof raw.goallook === 'string' ? raw.goallook.trim().toLowerCase() : '';
+      return { goallook: /^[a-f]$/.test(key) ? key : 'e', setchat: !!raw && raw.setchat === true };
+    }
+    function summary() {
+      var label = document.querySelector('[data-match-set-label]');
+      if (label) label.textContent = current.goallook.toUpperCase() + ' ' + names[current.goallook] +
+        (current.setchat ? ' · V2  채팅·비서도 함께' : ' · V1  채팅·비서는 개별 설정');
+    }
+    function accept(raw, stamp) {
+      if (stamp != null && stamp !== revision) return;  // GET started before a newer save
+      var next = normal(raw);
+      revision++;
+      if (current && next.goallook === current.goallook && next.setchat === current.setchat) return;
+      current = next;
+      root.setAttribute('data-yg-set', next.goallook);
+      root.setAttribute('data-yg-setchat', next.setchat ? '1' : '0');
+      if (isOverlay || isMini) return;
+      if (channel) channel.postMessage(next);
+      summary();
+      var editor = window.YG && YG.mods && YG.mods.infmset;
+      if (editor && editor.syncSet) editor.syncSet(next);
+    }
+    // A web-only host may never load the in-FM lab module. Read once on first
+    // demand in that case, and use the existing settings GET/POST thereafter.
+    function ensure() {
+      if (reading || revision > 0 || typeof fetch !== 'function') return;
+      var stamp = revision;
+      reading = true;
+      fetch('/api/infm', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j) accept(j.cfg, stamp); })
+        .catch(function () {}).then(function () { reading = false; });
+    }
+    function settings() {
+      var area = document.getElementById('st-match');
+      if (!area || area.querySelector('[data-match-set-label]')) return;
+      var fold = area.querySelector('#st-infmset'), look = area.querySelector('[data-stov="look"]');
+      var anchor = fold || (look && look.closest('.st-opt'));
+      if (!anchor) return;
+      var row = document.createElement('div');
+      row.className = 'st-opt st-wide';
+      row.style.cssText = 'grid-column:1/-1;flex-wrap:wrap;gap:8px';
+      row.setAttribute('data-sttxt', '경기 화면 스타일 오버레이 채팅 비서도 스타일 맞추기 v1 v2 ' + Object.values(names).join(' '));
+      row.innerHTML = '<span class="st-ol"><b>경기 화면 스타일</b><small data-match-set-label></small></span>' +
+        '<button type="button" class="ghost sm">스타일 설정</button>';
+      anchor.parentNode.insertBefore(row, anchor);
+      summary();
+      if (!labInfm()) ensure();
+      var button = row.querySelector('button');
+      if (!fold) {
+        // The lab fold is hidden for web-only users. Mount just the same two
+        // controls and save through infmset, without enabling the lab.
+        fold = document.createElement('div');
+        fold.id = 'st-match-set'; fold.hidden = true;
+        fold.setAttribute('data-ifs-set-only', '1');
+        fold.style.gridColumn = '1/-1';
+        anchor.parentNode.insertBefore(fold, anchor);
+        button.setAttribute('aria-expanded', 'false');
+      }
+      button.setAttribute('aria-controls', fold.id);
+      button.onclick = function () {
+        if (fold.hasAttribute('data-ifs-set-only')) {
+          fold.hidden = !fold.hidden;
+          button.setAttribute('aria-expanded', String(!fold.hidden));
+          if (fold.hidden) return;
+          loadMod('infmset', function () {
+            if (fold.isConnected && !fold.hidden) window.YG.mods.infmset.mount(fold);
+          }, paneFail);
+        } else fold.open = true;
+        fold.scrollIntoView({ block: 'nearest' });
+      };
+    }
+    accept(null); // revision zero is the local default, before any server response
+    if (!isMini) {
+      try {
+        channel = new BroadcastChannel('yagobi.infm.matchSet');
+        channel.onmessage = function (ev) {
+          if (isOverlay) {
+            if (ev.data && typeof ev.data === 'object') accept(ev.data);
+          } else if (ev.data === 'read') {
+            channel.postMessage(current);
+            if (!labInfm()) ensure();
+          }
+        };
+        if (isOverlay) channel.postMessage('read');
+      } catch (e) { if (isOverlay) ensure(); }
+    }
+    return { names: names, normal: normal, accept: accept, board: function () { if (!isOverlay && !isMini && !labInfm()) ensure(); }, stamp: function () { return revision; }, settings: settings };
+  })();
+  // end match-set-web
   // jacob (the numbers row still under the fan chat): the panel windows over the game never reloaded, so after an update
   // they kept the old look until Yagobi restarted. The main window marks each start; the panels reload when it changes.
   (function () { try { var K = 'yagobi.mainboot'; if (!isOverlay) localStorage.setItem(K, String(Date.now())); else { var b0 = localStorage.getItem(K); window.addEventListener('storage', function (e) { if (e.key === K && e.newValue && e.newValue !== b0) setTimeout(function () { location.reload(); }, 800); }); } } catch (e) { } })();
@@ -21645,6 +21741,7 @@
       localStorage.setItem(probe, String(at));
       var ac = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = ac && setTimeout(function () { ac.abort(); }, 2500);
+      var lookStamp = matchSet.stamp();
       fetch('/api/infm', { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function (r) {
         if (r.status === 404) { state.fjApiGone = true; return { on: false, words: [] }; }
         return r.ok ? r.json() : null;
@@ -21652,6 +21749,7 @@
         var live = state.data && state.data.liveMatch, cur = live && live.match;
         if (!j || !Array.isArray(j.words) || !cur || !cur.live || cur.done || live.infm !== true || mcId(cur) !== id ||
             Date.now() - at >= 3000 || +localStorage.getItem(tick) >= at) return;
+        matchSet.accept(j.cfg, lookStamp);
         var key = 'yagobi.infm.pcs', words = localStorage.getItem(key) || '', on = j.on && j.words.indexOf('scorer') >= 0;
         localStorage.setItem(tick, String(at));
         if (!!on === (words.indexOf(',scorer,') >= 0)) return;
@@ -29043,6 +29141,7 @@
     ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, gwOn: function () { return gwOn(); }, gwPlace: function () { return gwPlace(); }, gsOn: function () { return gsOn(); }, pnDef: function () { return pnDef(); }, ovCfg: function () { return ovCfg(); }, ovMineSeed: function () { ovMineSeed(); },   // ov-map-v1
     ftPlace: function (d, m, mh, us, ts) { try { return mcLeagueMatch(d, m) ? flPlace(d, m, mh, us, ts) : null; } catch (e) { return null; } }, daysBetween: daysBetween,   // ft-rep-v1 (mod-halftime 경기 끝 리포트)
     liveShape: function (d) { try { return liveShape(d || state.data); } catch (e) { return null; } }, recShape: function (d, r) { try { return (r && r.shape) || (r && menShape(d || state.data, r)) || null; } catch (e) { return null; } }, openWho: function (ic) { return openWhoPopup(ic); }, restRank: restRank, mcStore: mcStore, mcSeason: mcThisSeason, mcFlow: mcFlow, mcMinute: mcMinute, spoilSc: spoilSc, flPlace: flPlace, liveProj: liveProj, mcLeagueMatch: mcLeagueMatch, coachNextGame: coachNextGame, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scPreDue: scPreDue, scMk: scMk, scWorldRows: scWorldRows, scWorldMeta: scWorldMeta, labOn: labOn, lfDays: lfDays, scStore: scStore, scTick: scTick, scSlots: scSlots, scRank: scRank, scShownOrder: scShownOrder, scTop5: scTop5, scPerf: scPerf, scWorldF: scWorldF, scWorldFSet: scWorldFSet, scAttrT: scAttrT, scEstM: scEstM, scBlocked: scBlocked, scNoSale: scNoSale, scWorldAll: function (d) { return scWorldRows(d); }, scFormOf: function (d) { return scFormOf(d || state.data); }, scSlotName: scSlotName, scBest: scBest, scOver: function (d, pl) { try { return scOver(d, pl); } catch (e) { return 0; } }, scPick: scPick, needLine: needLine, urgList: urgList, urgCount: urgCount, wrWindow: function (d) { return wrWindow(d); }, pendOutSet: pendOutSet, leaveSet: leaveSet, unregSet: unregSet, compSet: compSet, regInfo: regInfo, scFormNeed: scFormNeed, scAutoNeed: scAutoNeed, dkPos: dkPos, SC_FORM_LIST: SC_FORM_LIST, scFace: scFace, scVerdict: scVerdict, scGrade: scGrade, scGradeHtml: scGradeHtml, scGradeVs: scGradeVs, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, vizPlan: vizPlan, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
+  window.YG.matchSet = matchSet;
   try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; } catch (e) { }
   window.YG.coQuestion = coQuestion;
   window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)
