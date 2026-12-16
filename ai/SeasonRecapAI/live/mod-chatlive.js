@@ -97,8 +97,91 @@
     hit.done = 1; var tx = sit === 'conc' ? (hit.k === 'worry' ? rnd(['거봐 불안하댔지', '내 말 맞잖아 ㅠ', '이럴 줄 알았다']) : rnd(['설레발 친 내 잘못임', '내가 입 털어서 그럼 ㅠ'])) : rnd(['괜히 쫄았네 ㅋㅋ', '불안하다던 거 취소', '역시 믿어야 했다']);
     C.q.push({ at: now + 3200 + Math.random() * 2500, who: hit.w, tpl: tx, x: {}, sit: sit === 'conc' ? 'conc' : 'goal' }); C.q.sort(function (a, b) { return a.at - b.at; });
   }
-  function talk(C) {
-    reset(C); var s = C.snap || {}, mm = C.msgs.slice(-8).filter(function (m) { return m.who && m.html && !m.who.staff && m.who.per !== 'mom' && m.who.per !== 'rival' && String(m.who.nick || '').length <= 10 && Date.now() - (m.at || 0) < 40000 && !m.rep; });
+  // coach-fan-v1 · These prompts are tied to known tips, never inferred from chat text.
+  // Use the room's career-wide pickFresh history for both halves of the conversation.
+  var ASKS = {
+    halfshots: [
+      '후반 슈팅은 좀 어때?', '후반엔 찬스가 좋았나?', '후반 xG는 얼마야?', '후반에 잘 만든 슛 있어?',
+      '후반만 보면 기회 좀 났어?', '후반 슛은 위협적이었나?', '후반 슈팅 질은 어떤 편?', '후반 찬스 괜찮았어?',
+      '슈팅은 느는데 찬스도 좋아졌나?', '후반에 골 넣을 만했나?', '후반 기회는 어느 정도야?', '후반 xG만 볼 수 있나?',
+      '후반 슈팅 수랑 xG는?', '후반만 보면 잘 쐈어?', '후반엔 슛이 좀 날카롭나?', '후반 기회 좋았던 거 맞아?',
+      '후반 슛만 따지면 어때?', '후반에 찬스 많이 났나?', '후반 기대 득점은 어때?', '후반 슈팅은 실속 있나?'
+    ],
+    blocked: [
+      '수비에 막힌 슛 많아?', '우리 슛 몇 개나 막혔지?', '수비에 막힌 슛은 몇 개야?', '슛이 수비에 자꾸 걸리나?',
+      '슈팅 길이 많이 막혔어?', '수비 맞은 슛 몇 개야?', '우리 슛이 수비에 걸려?', '슛할 때 앞이 막혀 있나?',
+      '수비 블록이 많은 편이야?', '우리 슛 자꾸 걸리는 거야?', '슛이 수비를 못 뚫나?', '수비가 몇 번이나 막았지?',
+      '슛 길이 잘 안 열리나?', '상대 블록 몇 개나 돼?', '슛이 자꾸 수비 맞지 않아?', '수비에 걸린 게 몇 번이지?',
+      '슛을 수비가 다 읽나?', '상대 수비가 잘 막고 있나?', '막힌 슛 비중이 큰가?', '우리 슈팅 자주 차단돼?'
+    ],
+    long: [
+      '우리 중거리 몇 개야?', '멀리서 너무 자주 차나?', '중거리 비중이 높아?', '우리 슛 거리 좀 먼가?',
+      '먼 데서 몇 번이나 찼지?', '중거리 많이 나온 편이야?', '슛이 좀 멀다 싶지 않아?', '중거리 슛 자주 때리나?',
+      '우리 중거리 많지 않아?', '중거리 비율이 어때?', '우리 슛은 주로 멀리서야?', '멀리서 꽤 많이 쐈나?',
+      '중거리 슛이 몇 번이지?', '우리 너무 멀리서 때려?', '슛 거리가 먼 편인가?', '중거리가 절반은 되나?',
+      '멀리서 차는 게 많아?', '오늘 중거리 몇 번 나왔어?', '중거리가 얼마나 돼?', '우리 슛 좀 멀지 않나?'
+    ],
+    aim: [
+      '우리 유효 슈팅 몇 개야?', '골문 안으로는 몇 번 갔지?', '유효 슛 비중이 어때?', '우리 슛 정확도 괜찮아?',
+      '슈팅한 만큼 유효 슛 나와?', '유효 슈팅은 좀 쌓였나?', '골문으로 간 슛이 적어?', '오늘 유효 슛 몇 번이지?',
+      '유효 슈팅 비율 낮아?', '골문 쪽으로 잘 차고 있나?', '우리 유효 슛은 얼마나 돼?', '유효 슈팅이 적은 편인가?',
+      '유효 슛이 몇 개나 됐지?', '우리 슛 좀 부정확한가?', '슈팅 수에 비해 유효 슛은?', '제대로 간 슛은 몇 개야?',
+      '우리 슛 골문으로 잘 가?', '유효 슈팅 많이 부족해?', '유효 슛으로 보면 어때?', '유효 슈팅 기록 좀 볼까?'
+    ],
+    farshots: [
+      '슈팅은 많은데 xG는?', '우리 xG 지금 몇이야?', '우리 슛은 실속 있나?', '찬스의 질은 괜찮은가?',
+      '기대 득점도 꽤 쌓였어?', '슈팅 수만큼 xG도 나와?', '찬스가 좀 아쉬운 편인가?', '우리 쏜 만큼 위협적이야?',
+      '슈팅한 거 치고 xG 낮아?', '우리 xG 합치면 얼마야?', '슛 하나하나 질은 어때?', '우리 슛들 위협적이었나?',
+      '진짜 골 넣을 만했어?', '슛에 비해 찬스는 어때?', '기회가 잘 나고 있는 건가?', '우리 슈팅 내용은 괜찮아?',
+      '오늘 슛은 질도 좋은 편?', '기대 득점은 좀 나왔나?', '슈팅 수랑 xG 같이 보면?', '슛은 꽤 쐈는데 찬스는?'
+    ]
+  };
+  var REACTIONS = {
+    quality: [
+      '아 슈팅 수만 봤네', '그럼 한 번 더 주자', '좀 더 좋은 자리 만들자', '아 그래서 덜 위협적이구나',
+      '일단 찬스부터 만들자', '좋은 기회 하나만 더', '공 한 번 더 돌려 보자', '슛 숫자에 속을 뻔',
+      '생각보다 찬스가 약했네', '아 나도 이제 알겠다', '그러면 좀 더 만들어야지', '쏜 만큼은 아니었네',
+      '좋은 슛 하나가 필요하네', '그럼 급하게 찰 건 없네', '이래서 xG도 보는구나', '한 번 더 내주면 좋겠다',
+      '숫자 보니까 이해되네', '다음엔 더 좋은 찬스 보자', '아 슛만 많았구나', '기회부터 제대로 만들자'
+    ],
+    blocked: [
+      '아 수비에 걸린 거구나', '그럼 옆으로 한 번 빼자', '슛 길 열고 차야겠네', '상대 수비 꽤 잘 막네',
+      '공 한 번 돌려야겠다', '아 그래서 막혔구나', '한 박자 늦춰도 되겠네', '다음엔 옆에 보자',
+      '그럼 수비부터 끌어내자', '막힌 게 많긴 하네', '아 공간이 좀 필요하네', '한 번 더 주면 뚫릴 듯',
+      '좌우로 좀 벌려 보자', '수비 피해서 차 보자', '그러면 패스 한 번 더', '앞에 막히면 돌리자',
+      '수비가 발 잘 대네', '아 슛 길이 문제구나', '다음엔 각 좀 만들자', '비어 있는 쪽 찾아보자'
+    ],
+    long: [
+      '아 멀리서 많이 찼네', '그럼 좀 더 들어가자', '한 번 더 주고 차자', '다음엔 가까이서 보자',
+      '거리 좀 좁혀야겠다', '그럼 안쪽 먼저 보자', '아 중거리가 많긴 하네', '이제 박스 안까지 가 보자',
+      '너무 멀면 주고 가자', '한 번 더 좁히고 쏘자', '그 정도면 멀긴 하다', '이젠 가까이 붙어 보자',
+      '먼 데선 패스부터 보자', '아 그래서 말한 거구나', '안쪽에 한 번 찔러 주자', '다음엔 더 들어가서 차자',
+      '좀 더 가까이 가도 되겠다', '중거리 비중이 꽤 되네', '슛보다 패스 한 번 더', '박스 안에서 한 번만'
+    ],
+    aim: [
+      '골문 안으로 하나만 가자', '유효 슛이 아쉽긴 하네', '그럼 다음엔 정확하게', '한 번만 침착하게 차자',
+      '아 골문 쪽이 적었구나', '슈팅 수만 보면 안 되네', '일단 골대 안으로 가자', '그러면 각부터 만들자',
+      '다음 슛은 골문으로', '침착하게 하나만 넣자', '아 좀 더 정확해야겠네', '이번엔 힘 빼고 차 보자',
+      '그럼 좋은 자리부터 찾자', '유효 슈팅 하나 더 가자', '아 숫자 보니까 알겠네', '자 이번엔 골문 보자',
+      '한 번만 잘 맞아 보자', '골문 보고 차자 얘들아', '정확도가 아쉽네 진짜', '다음엔 제대로 가 보자'
+    ]
+  };
+  function question(topic, fresh) {
+    return Object.prototype.hasOwnProperty.call(ASKS, topic) ? fresh(ASKS[topic]) : '';
+  }
+  function talk(C, q, fresh) {
+    if (q) {
+      // One actual question row and a confirmed coach feed, never free chat or an echo.
+      var msg = C.msgs.slice(-30).find(function (m) { return m.qa === 1 && m.id === q.row; });
+      if (!msg || !msg.who || msg.who.nick !== q.nick || msg.who.mutedTill > Date.now() ||
+          C.msgs.slice(-2).some(function (m) { return m.who === msg.who; })) return null;
+      var fd = Y.loadJson('yagobi.cofeed', null), r = fd && fd.ev && fd.ev.reply;
+      if (!q.seq || !r || fd.id !== C.id || fd.seq !== q.seq || r.id !== C.id || r.row !== q.row ||
+          r.topic !== q.topic || r.turn !== q.turn || r.sec !== q.sec) return null;
+      var pool = REACTIONS[q.topic === 'halfshots' || q.topic === 'farshots' ? 'quality' : q.topic];
+      return Array.isArray(pool) ? { at: Date.now(), who: msg.who, tpl: fresh(pool), x: {}, sit: 'idle', echo: 1, qa: 2 } : null;
+    }
+    reset(C); var s = C.snap || {}, mm = C.msgs.slice(-8).filter(function (m) { return m.who && m.html && !m.who.staff && m.who.per !== 'mom' && m.who.per !== 'rival' && String(m.who.nick || '').length <= 10 && Date.now() - (m.at || 0) < 40000 && !m.rep && !m.qa; });
     var tg = mm.pop(); if (!tg) return null; var t = plain(tg.html), dU = (s.us || 0) - (s.ts || 0), at = '@' + tg.who.nick + ' ', L = [];
     if (WORRY.test(t)) { if (s.sh > s.osh + 2) L.push(at + '슈팅 ' + s.sh + ':' + s.osh + '임 진정'); if (dU > 0) L.push(at + '이기고 있잖아 ㅋㅋ'); L.push(at + '나도 불안함 ㅠ', at + '괜찮아 믿자'); }
     else if (HYPE.test(t)) { L.push(at + '설레발 금지 ㅋㅋ', at + 'ㄹㅇ 오늘 된다'); if (dU <= 0) L.push(at + '아직 ' + s.us + '-' + s.ts + '임 ㅋㅋ'); }
@@ -148,7 +231,7 @@
   function post3Html(p, esc) { return p ? '<ul class="co-p3"><li>👍 ' + esc(p.good || '') + '</li><li>👎 ' + esc(p.bad) + '</li><li>➡️ ' + esc(p.next) + '</li></ul>' : ''; }
 
   try { var st = document.createElement('style'); st.textContent = '.co-p3{list-style:none;margin:6px 0 0;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.05);display:grid;gap:3px;font-size:12.5px;line-height:1.45}.co-p3 li{margin:0}'; document.head.appendChild(st); } catch (e) { }
-  Y.chatLive = { hab: hab, note: note, line: line, heard: heard, talk: talk, coTick: coTick, coRecall: coRecall, post3: post3, post3Html: post3Html, _M: function () { return M; } };
+  Y.chatLive = { hab: hab, note: note, line: line, heard: heard, question: question, talk: talk, coTick: coTick, coRecall: coRecall, post3: post3, post3Html: post3Html, _M: function () { return M; } };
   // mytone-v1 · fill the gaps in coVary's 10-match memory. Keep the same observations and all figures.
   Y.chatLive.coAlt = [
     [/^(\d+)분 동안 슈팅 (\d+)-(\d+)(, xG [\d.]+-[\d.]+)?\.$/, [

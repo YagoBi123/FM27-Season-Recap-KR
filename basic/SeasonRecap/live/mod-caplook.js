@@ -135,6 +135,17 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 
 .cl-c.cl-small.cl-long .cl-photo {grid-area:1/1/2/2}
 .cl-c.cl-small.cl-long .cl-body {grid-column-start:1; padding-inline:9px}
+/* Keep the fan's question separate from the answer and both evidence chips. */
+.cl-reply {
+  display:flex; flex-wrap:wrap; align-items:center; gap:3px 7px; width:100%; min-width:0; margin:0 0 4px;
+  font:650 12.5px/1.4 "Malgun Gothic",sans-serif; letter-spacing:normal; text-shadow:none
+}
+.cl-reply .cl-link {background:#243449; color:#ffd276; padding:1px 6px; font-weight:800; border-radius:5px; white-space:nowrap}
+.cl-reply :is(.cl-nick,.cl-question), .cl-answer {max-width:100%; word-break:keep-all; white-space:normal; overflow-wrap:anywhere}
+.cl-reply .cl-nick {font-weight:800}
+.cl-reply .cl-question {opacity:.9}
+.cl-small .cl-reply, .ovf-pin .cl-reply {font-size:12px; gap:2px 5px}
+.cl-answer {display:block}
 .cl-skin-facts {display:flex; gap:4px; flex-wrap:wrap; margin-top:4px}
 .cl-skin-facts>span {border:1px solid currentColor; padding:1px 6px; border-radius:5px; font-size:12px}
 .ovf-pin.skn.ovf-capln {flex:none}
@@ -153,6 +164,13 @@ html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
         const safe = esc(s).replace(/&amp;(amp|lt|gt|quot);/g, '&$1;').replace(/&(?:amp;)?#39;/g, "'");
         return '<span>' + safe + '</span>';
       }).join('');
+    }
+    function reply(e) {
+      const q = e.reply;
+      if (!q) return '';
+      return '<span class="cl-reply"><span class="cl-link">↳ 답장</span>' +
+        (q.nick ? '<span class="cl-nick">' + esc(q.nick) + '</span>' : '') +
+        (q.question ? '<span class="cl-question">' + esc(q.question) + '</span>' : '') + '</span>';
     }
     let prevText, prevKind, prevLen, prevCopy;
     function copy(e, cfg) {
@@ -176,10 +194,10 @@ html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
       const chips = coNums(badges(e));
       const nx = coNxHtml(e);
       const facts = chips || nx ? '<div class="cl-facts">' + chips + nx + '</div>' : '';
-      const text = '<div class="cl-body"><div class="cl-text">' + copy(e, cfg) + '</div>' + facts + '</div>';
+      const text = '<div class="cl-body">' + reply(e) + '<div class="cl-text">' + copy(e, cfg) + '</div>' + facts + '</div>';
       const ph = '<div class="cl-photo">' + coachAv() + '</div>';
       const ticker = look === 'c';
-      const long = ticker && (String(e.text || '').length > (compact ? 23 : 42) || nx || chips);
+      const long = ticker && (e.reply || String(e.text || '').length > (compact ? 23 : 42) || nx || chips);
       const inside = ticker ? (tag || who) + text + minute + acts :
         '<div class="cl-main"><div class="cl-top">' + who + tag + minute + acts + '</div>' + text + '</div>';
       const size = '--cl-p:' + ({ s:.8, m:1, l:1.15, xl:1.32 }[cfg.capPh] || 1) +
@@ -240,14 +258,18 @@ html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
         if (key === 'yagobi.cofeed' && value && value.ev && value.id === state.capMid) feed = value;
         return value;
       };
+      // The four looks render their own question. Skins use the caption window's paragraph.
+      h.capReply = function (ev) { return current === ev ? '' : reply(ev); };
       h.capShort = function (ev) {
-        if (state.ovMove || !bsvOn()) return capShort(ev);
+        const bsv = bsvOn();
+        if (state.ovMove || (!bsv && !ev.reply)) return capShort(ev);
         // Older captionview copies only a subset of the event. Never borrow another line's chips.
         if (feed && feed.id === state.capMid && feed.seq === state.capSeq && feed.ev.text === ev.text &&
             feed.ev.id === ev.id && !ev.chips && feed.ev.chips) ev.chips = feed.ev.chips;
-        if (capSkin()) {
+        if (capSkin() || !bsv) {
           const extra = badges(ev);
-          return capShort(ev) + (extra ? '<span class="cl-skin-facts">' + extra + '</span>' : '');
+          const answer = ev.reply ? '<span class="cl-answer">' + capShort(ev) + '</span>' : capShort(ev);
+          return answer + (extra ? '<span class="cl-skin-facts">' + extra + '</span>' : '');
         }
         current = ev;
         return '<span data-cl-pending></span>';
@@ -291,6 +313,6 @@ html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
       };
       return h;
     }
-    return { bind, card, badges, progress };
+    return { bind, card, badges, reply, progress };
   };
 })();
