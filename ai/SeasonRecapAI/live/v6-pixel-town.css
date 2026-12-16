@@ -1022,7 +1022,7 @@ html.ypt200 #ptWorldBook #wtFind [type=submit]{background:#ffda72;color:#2b152c;
 html.ypt200 #ptWorldBook #wtFind [type=submit]:hover{background:#ffeeb5}
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7004}
+html.ypt200{--pt-ready:7005}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
 html.ypt200 #ptWorldBook .wt-recall>div{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
@@ -2416,3 +2416,82 @@ body.frameless #ptHud{-webkit-app-region:drag;app-region:drag}
 body.frameless #pt :is(button,a,input,select,textarea,label,dialog,summary,[data-pt],[role=button],#ptMenu){-webkit-app-region:no-drag;app-region:no-drag}
 /* Fable 6 R-2: home shows one growth scale (마을 n/5 in 성장 기록); the city chip keeps only the city name */
 html.ypt200 #pt #ptLevel{display:none}
+
+/* The painting and the accessible hotspots share the same plate coordinates. */
+html.ypt200 body[data-pt=map] #pt{
+ & #ptGround{top:49%;left:33.7%;background:linear-gradient(125deg,#12293afb,#192839ed);border-color:#f7dba6d9}
+ & .pt-places button.pt-land[id]{
+   aspect-ratio:auto;max-height:none;right:auto;bottom:auto;background:transparent;filter:none;box-shadow:none;border:0;
+   &:is(:hover,:focus-visible){outline:2px solid #ffe49e;outline-offset:1px;box-shadow:inset 0 -4px 10px #ffe28c4d}
+ }
+ & .pt-places #ptLand1.pt-land{left:52.45%;top:61.63%;width:10.44%;height:17.23%}
+ & .pt-places #ptLand2.pt-land{left:4.89%;top:66.78%;width:14.89%;height:24.34%}
+ & .pt-places #ptLand3.pt-land{left:80.78%;top:73%;width:9.56%;height:16%}
+ & #ptCupCount{bottom:-28%;background:#152435;color:#ffe2a0;border:1px solid #ffdf94;font:800 max(12px,.67em)/1.2 var(--pt-data);border-radius:2px;box-shadow:0 2px 0 #130e20}
+ & .pt-pin.pt-pub{top:56.6%;left:57.7%}
+ & .pt-pin.pt-buy{top:61.7%;left:11.6%}
+ & #ptBadge .pt-monogram{color:var(--pt-trim-color);text-shadow:none}
+ & #ptWorld>canvas{image-rendering:pixelated}
+}
+html.ypt200 :is(#ptWorldBook .wt-print,#ptCities .pt-sample):has(>canvas.pt-paved)>:is(i.pt-land,i.wt-monument){display:none}
+html.ypt200 #ptCities .pt-levels button{white-space:normal}
+html.ypt200 #ptCities .pt-levels b:empty{display:none}
+html.ypt200 #pt .pt-work{
+ position:absolute;pointer-events:none;z-index:2;transform:translateX(-50%);
+ bottom:55.7%;width:min(8.9vw,13.8vh);height:min(12vw,18.5vh);left:71.9%
+}
+html.ypt200 #pt .pt-work.youth{left:92.2%}
+html.ypt200 #pt .pt-work.stadium{left:18.78%;bottom:57.73%;height:0}
+html.ypt200 #pt .pt-work.stadium.cut{bottom:52.86%}
+html.ypt200 #pt .pt-work canvas{width:100%;height:100%;image-rendering:pixelated}
+html.ypt200 #pt .pt-work b{
+ position:absolute;bottom:100%;left:50%;transform:translate(-50%,-3px);
+ color:#fff0c8;background:#182635;border-left:4px solid #ffb843;border-radius:2px;
+ white-space:nowrap;box-shadow:0 2px 0 #10192c8c;padding:.28em .57em;
+ font:800 clamp(12px,.64em,20px)/1.25 var(--pt-data)
+}
+html.ypt200 #pt .pt-work.cut b{color:#ceffdf;border-color:#5ae6b4;background:#123932}
+html.ypt200 #pt .pt-places:has(.pt-work.training) #ptSite-training.up:before,
+html.ypt200 #pt .pt-places:has(.pt-work.youth) #ptSite-youth.up:before{display:none}
+
+/* Club chronicle: keep numbers in the text face, even on the small plaques. */
+html.ypt200 #ptWorldBook:has(.pt-chron) .pt-chron{
+ & :is(.pt-street button,.pt-awards button,.pt-stand,.pt-inscription,.pt-wrap){
+  font:500 max(14px,1em)/1.45 var(--pt-data);font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere
+ }
+ & .pt-books{flex-wrap:wrap}
+ & .pt-books button{flex:1 0 7em;min-height:2.7em}
+ & :is(.pt-books,.pt-awards,.pt-street) button:is(:hover,:focus-visible){outline:2px solid #ffe8ac;outline-offset:-3px}
+ & .pt-street{overflow-x:auto;justify-content:safe center;background:linear-gradient(#386588,#a1d3d1 calc(100% - 4.6em),#15293b 0)}
+ & .pt-street button{min-width:9em;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1.8em 1.8em;gap:0}
+ & .pt-street b{max-width:100%}
+ & .pt-street i{height:auto;aspect-ratio:1;max-height:21vh}
+ & .pt-street :is(span,strong){font-size:1em;line-height:1.8;background:#14283b;color:#e2eef8}
+ & .pt-street [aria-pressed=true] :is(span,strong){background:#203e54;color:#ffdf98}
+ & .pt-inscription{padding:.65em .85em;gap:.75em}
+ & .pt-inscription span:empty{display:none}
+ & .pt-inscription button{flex:none}
+ & .pt-awards{gap:.55em;margin:.72em 0}
+ & .pt-awards button{padding:.78em .9em;gap:.85em}
+ & .pt-awards button b{font:750 1.12em/1.4 var(--pt-data);white-space:normal;overflow-wrap:anywhere}
+ & .pt-awards button small{color:#dae9f5}
+ & .pt-awards.juniors{grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr))}
+ & .juniors button{padding:.62em .78em}
+ & .juniors .pt-seal{width:2.6em}
+ & .pt-stands{grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr))}
+ & .pt-stand{padding:.65em .4em;gap:.25em;text-align:center}
+ & .pt-stand strong{font:750 1.1em/1.4 var(--pt-data)}
+ & .pt-stand b{color:#ffdda0;font-size:1.12em}
+ & .pt-stand span{color:#dbe9f2}
+ & .pt-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21em),1fr));row-gap:0}
+ & .pt-wrap>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;max-width:none;margin:0;border-top:2px solid #58788e}
+ & .pt-wrap>div:last-child{border-color:#ffd68c}
+ & .pt-wrap>div:only-child{width:min(100%,40em);justify-self:center}
+ & .pt-wrap>div>:is(b,span){display:grid;place-items:center;line-height:1.5;text-wrap:balance}
+ & .pt-wrap>div>span{background:#142a3c;font-weight:650}
+ @media(max-width:720px){
+  & .pt-awards{grid-template-columns:1fr}
+  & .pt-inscription{flex-wrap:wrap}
+  & .pt-inscription>:is(b,div){min-width:min(70%,14em)}
+ }
+}
