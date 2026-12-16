@@ -1312,7 +1312,7 @@ namespace SeasonReview
         {
             CancelScorerBind();
             _scorerPendingGoal = _scorerRepair = false;
-            _scorerBoundFace = null;
+            _scorerBoundFace = null; _scorerFaceRetryKey = null;   // Fable c48 S-1: a second goal by the same man gets fresh tries
             if (_fjView != null)
             {
                 _fjView.Playing = false;
