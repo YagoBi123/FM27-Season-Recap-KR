@@ -160,7 +160,7 @@ function promenade(host,v,quality,site='city',lots=[]){
  const stop=()=>{clearTimeout(timer);for(const a of runs)a.cancel();runs=[]};
  function play(){
   if(runs.length||!flow.length||!visible()||!canStart())return;
-  stop();
+  stop();replayAt=performance.now(); // Fable 7 S-2: every run that starts (opening one too) stamps the 45 s replay gap
   // Six samples per 1.5 s, subdivided into five 50 ms compositor steps each.
   // Split the seam of a loop so a car never flies back through the stadium.
   for(const a of flow){
@@ -703,10 +703,13 @@ function attach(method){
        /^(?:vanarama|바나라마)?(?:내셔널리그|nationalleague)$/,
        /^(?:vanarama|바나라마)?(?:내셔널리그(?:북부|남부|노스|사우스)|nationalleague(?:north|south))$/
       ];
-      // Fable 6 R-1: leagues outside the list fall back to generic 1부/2부 names (Brasileirão, Süper Lig, Liga MX …).
+      // Fable 6 R-1 / Fable 7 S-1: leagues outside the list fall back to generic names, anchored at the end; a lower-league
+      // marker or a trailing 4+ wins over 'premier/primera/super' (노던 프리미어 리그 프리미어 디비전, Primera RFEF = 0 = unknown).
       function tier(v){const n=norm(v),i=tiers.findIndex(r=>r.test(n))+1;if(i||!n)return i;
-       if(/2부|segunda|s[eé]rieb|2liga|1lig|second|ligab|primeranacional|ligue2|superligab|challenger|primeradivisionb/.test(n))return 2;
-       if(/1부|1stdivision|firstdivision|primeradivision|primera|premier|프리미어|superlig|süperlig|superliga|쉬페르|슈퍼리그|s[eé]riea|브라질레이라|brasileir|liga1|1liga|ekstraklasa|allsvenskan|eliteserien|superligaen|proleague|jupiler|aleague|ligamx|ligaprofesional|bundesliga|eredivisie|ligue1|laliga|primeira|k리그1|j1/.test(n))return 1;
+       if(/노던|서던|이스미안|northern|southern|isthmian|rfef|페데라시온|federaci[oó]n|regional|reserve|youth|u\d\d|women|여자|디비전(?:원|투|1|2)|division(?:one|two)$|[4-9]$/.test(n))return 0;
+       if(/2$|2부|segunda|s[eé]rieb$|세리에b$|2liga|1lig$|second|ligue2$|challenger|primeranacional|primerab$|championship$/.test(n))return 2;
+       if(/3$|3부|s[eé]riec$|세리에c$|3liga/.test(n))return 3;
+       if(/1부|1stdivision|firstdivision|primeradivisi[oó]n$|premier(?:league|ship)?$|프리미어리그$|superlig$|süperlig$|superliga$|쉬페르리그$|슈퍼리그$|s[eé]riea$|세리에a$|브라질레이라|brasileir[aã]o(?:s[eé]riea)?$|liga1$|1liga$|ekstraklasa|allsvenskan|eliteserien|superligaen|proleague$|jupiler|aleague|ligamx$|ligaprofesional|betplay|bundesliga$|eredivisie$|ligue1$|laliga$|primeira(?:liga)?$|k리그1$|j1리그$/.test(n))return 1;
        return 0}
       const base=t=>Math.max(1,5-t);
       const uid=d=>'yagobi.pixel-town.city.v1.'+JSON.stringify([d.career||'',d.club]);
