@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yagobi</title>
-<link rel="stylesheet" href="/app.css">
+<script>
+// Select before parsing. Only host-created ?overlay=1 pages are #ovRoot-only.
+// Bare note/win flags historically leave the desktop active. Never strip its rooms.
+(function () {
+  var q = location.search, full = /[?&]ovfull=1(?:&|$)/.test(q);
+  var ov = !full && /[?&]overlay=1(?:&|$)/.test(q);
+  var mini = !full && /[?&]mini=1(?:&|$)/.test(q);
+  window.__ygEntry = ov ? '/mod-ovlean.js' : mini ? '/mod-minilean.js' : '/app.js';
+  document.write(ov
+    ? '<link rel="stylesheet" href="/v6-ovlean.css" onerror="this.onerror=null;this.href=\'/app.css\'">'
+    : '<link rel="stylesheet" href="/app.css">');
+})();
+</script>
 <link rel="stylesheet" href="/v6-bsv.css">
 </head>
 <body>
@@ -210,6 +222,11 @@
   window.addEventListener('load',function(){theme()},{once:true});
 })();
 </script>
-<script src="/app.js"></script>
+<script>
+document.write('<script src="' + window.__ygEntry + '" onerror="window.__ygMissing=true"><\/script>');
+</script>
+<script>
+if (window.__ygMissing && window.__ygEntry !== '/app.js') document.write('<script src="/app.js"><\/script>');
+</script>
 </body>
 </html>
