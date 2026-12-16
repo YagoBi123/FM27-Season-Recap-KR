@@ -607,7 +607,7 @@
       // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
-      try { state.fmTcAt = v.tc || v.fp && Date.now() - (state.fmFlAt || 0) > 900 ? Date.now() : 0;   /* Fable c40 FIX-1: fp counts only while FM's flags stand still (these panels freeze them); a generic name during play never hides */ } catch (e) { }   // tac-hide-v1: the core saw FM's in-match tactics screen open; fm-panel-v1: or FM's 경기 설정 window / 전술 조정 dropdown ("fp", no FM event, flags freeze like a stall)
+      try { state.fmTcAt = v.tc || v.fp && (!v.flags || v.flags.n === state.fmFlN) && Date.now() - (state.fmFlAt || 0) > 900 ? Date.now() : 0;   /* Fable c40 FIX-1: fp counts only while FM's flags stand still (these panels freeze them); a generic name during play never hides */ } catch (e) { }   // tac-hide-v1: the core saw FM's in-match tactics screen open; fm-panel-v1: or FM's 경기 설정 window / 전술 조정 dropdown ("fp", no FM event, flags freeze like a stall)
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay) fmFlTick(1); gmStallTick(); } catch (e) { } // ovtime-v1 react to tc even before the first flags
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
