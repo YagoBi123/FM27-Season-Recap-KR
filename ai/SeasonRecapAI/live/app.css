@@ -12878,3 +12878,55 @@ html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan
 #ovFan > .ov-fan:not(.ovf-chip):has(.fc-ask),
 #ovFan > .ov-fan:not(.ovf-chip) :is(.ovf-row,.ovf-list):has(.fc-ask) {min-height:min-content!important}
 #ovFan > .ov-fan:not(.ovf-chip) .ovf-rows:has(.fc-ask) {contain:size; min-height:70px}
+
+/* match-set-web · Shared by the story, player board (shadow host), chat and caption.
+   A is the base palette. The host chooses E when the key is absent. */
+html[data-yg-set] {
+  --yg-sans: Arial, "Noto Sans KR", "Malgun Gothic", sans-serif; --yg-serif: Georgia, "Noto Serif KR", "Batang", serif; --yg-font: var(--yg-sans); --yg-num: Arial;
+  --yg-ink: #f6f9ff; --yg-sub: #bdcee3; --yg-key: #ffce59; --yg-assist: #85dbfa;
+  --yg-paper: #101e33; --yg-inset: #152941; --yg-head: #081425; --yg-headink: var(--yg-ink);
+  --yg-lead: var(--yg-key); --yg-inv: #081425; --yg-hot: #88233d; --yg-hotink: #fff;
+  --yg-rule: #35485f; --yg-track: #48586b; --yg-rim: #13263b; --yg-r: 6px;
+  --yg-border: 2px; --yg-line: solid 1px var(--yg-rule); --yg-stripe1: #a61f3a; --yg-stripe2: #ffbf38;
+  --yg-stripe3: #771830; --yg-good: #53e8ae; --yg-ok: #afe16b; --yg-mid: #ffd360;
+  --yg-warn: #ff9850; --yg-bad: #ff7c77; --yg-score: #e8f0fc; --yg-average: #304660;
+  --yg-alt: var(--yg-inset); --yg-active: var(--yg-key); --yg-activeink: var(--yg-inv);
+}
+html[data-yg-set="b"], html[data-yg-set="e"] {
+  --yg-good: #057448; --yg-ok: #48722a; --yg-mid: #a76b0b; --yg-warn: #bc4a11;
+  --yg-bad: #b31824; --yg-score: #273d56; --yg-average: #dbe4e7;
+}
+html[data-yg-set="b"] {
+  --yg-paper: #f9fbfc; --yg-inset: #e2f0ef; --yg-ink: #0c2944; --yg-sub: #405b70;
+  --yg-key: #065d5b; --yg-assist: #144c95; --yg-head: #0b263f; --yg-lead: #7ef5ce;
+  --yg-rule: #b9d2d3; --yg-track: #cbdbdb; --yg-inv: #fff; --yg-hot: #a0f1d8;
+  --yg-hotink: #073334; --yg-rim: #0b263f; --yg-r: 4px; --yg-stripe1: #c4eae5;
+  --yg-stripe2: #009b90; --yg-stripe3: #006862; --yg-headink: white; --yg-alt: #f0f6f6;
+}
+html[data-yg-set="c"] {
+  --yg-paper: #1b1839; --yg-inset: #2c2554; --yg-ink: #fcfaff; --yg-sub: #d0cbef;
+  --yg-key: #cefa69; --yg-assist: #c7bcff; --yg-head: #100f29; --yg-rule: #49416f;
+  --yg-track: #524b77; --yg-inv: #161135; --yg-hot: #cdff65; --yg-hotink: #161135;
+  --yg-rim: #52458c; --yg-r: 10px; --yg-stripe1: #6554c5; --yg-stripe2: #cefa69;
+  --yg-stripe3: #b6a6ff; --yg-average: #443c70;
+}
+html[data-yg-set="d"] {
+  --yg-paper: #063831; --yg-inset: #0e463f; --yg-ink: #f6fffc; --yg-sub: #c0ddd6;
+  --yg-key: #83f4cf; --yg-assist: #a3ddff; --yg-head: #052e29; --yg-rule: #316259;
+  --yg-track: #34655e; --yg-inv: #032e26; --yg-hot: #83f4cf; --yg-hotink: #052e29;
+  --yg-rim: #0c4b41; --yg-r: 22px; --yg-average: #205b52;
+}
+html[data-yg-set="e"] {
+  --yg-paper: #f3ddbc; --yg-inset: #ebd0a8; --yg-ink: #271e18; --yg-sub: #614630;
+  --yg-key: #a22a1b; --yg-assist: #7c251b; --yg-head: #f3ddbc; --yg-rule: #bea17c;
+  --yg-track: #d7bf99; --yg-inv: #fff5e0; --yg-hot: #a52b1b; --yg-hotink: #fff3d9;
+  --yg-rim: #271e18; --yg-r: 0px; --yg-font: var(--yg-serif); --yg-border: 3px;
+  --yg-num: Georgia; --yg-alt: #f1d8b4; --yg-average: #e6c69c; --yg-score: #39291c;
+}
+html[data-yg-set="f"] {
+  --yg-paper: #1e2424; --yg-inset: #101514; --yg-ink: #fff8e8; --yg-sub: #cbd3cc;
+  --yg-key: #ffbb48; --yg-assist: #b6e2d6; --yg-head: #101514; --yg-rule: #47504d;
+  --yg-track: #46514d; --yg-inv: #1a180d; --yg-hot: #ffbb48; --yg-hotink: #161711;
+  --yg-rim: #111514; --yg-r: 8px; --yg-border: 3px; --yg-num: Consolas;
+  --yg-average: #39413c;
+}

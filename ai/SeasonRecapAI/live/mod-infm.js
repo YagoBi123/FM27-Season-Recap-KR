@@ -1146,6 +1146,7 @@
     S.pollAt = now;
     var chatQ = '';   // chat-one-v1: the web fan chat is on screen (stamped by mod-fanchat.js) → FM hides its 비서 caption + 경기 기록
     try { chatQ = Date.now() - (+localStorage.getItem('yagobi.fc.seen') || 0) < 5000 ? '?chat=1' : ''; } catch (e) { }
+    var lookStamp = Y.matchSet && Y.matchSet.stamp();
     fetch('/api/infm' + chatQ, { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
@@ -1154,6 +1155,7 @@
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
         S.cfg = (j && j.cfg) || null;
+        if (j && Y.matchSet) Y.matchSet.accept(S.cfg, lookStamp);
         /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,
            for the web windows to step aside (read by app.js ifPc) */
         try {

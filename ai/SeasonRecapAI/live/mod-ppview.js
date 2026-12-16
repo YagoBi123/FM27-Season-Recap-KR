@@ -3,9 +3,11 @@
   'use strict';
   var Y = window.YG, esc = Y.esc, cleanName = Y.cleanName, H = Y.mods.pptab._view;
   var { cfg, save, DEF, C, BY, GROUPS, POS, posOf, ppLast, clubTone, numOf, f1, f2, pct } = H;
+  if (Y.matchSet) Y.matchSet.board();
   // The initial desk tag may already be mounted when this custom element upgrades.
   var desk4 = H.pending; H.pending = null;
   var deskView, G4 = ['골키퍼', '수비', '미드필드', '공격', '포지션 미확인', '교체되어 나감'];
+  var freeBoard = ':host(:not([data-ys-pp])):host-context(body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-ys-pp]))';
   var css4 = `
     :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;width:380px;max-width:100%;min-width:0;font-family:inherit;-webkit-font-smoothing:antialiased}
     *{box-sizing:border-box;min-width:0} [hidden]{display:none!important}
@@ -184,6 +186,88 @@
     .picker label{display:flex;align-items:center;cursor:pointer;gap:4px}.picker input{accent-color:#2ee6c5}
     .out{flex-wrap:wrap;padding:5px 0;gap:4px}.out button{padding:4px 6px;border-radius:6px;background:#2c2d30;font-size:11.5px}
     .empty{padding:20px 12px;color:#c5c5c9;font-size:12px}
+
+    /* Web sets. The inherited palette follows the document through the shadow
+       boundary. Equipped board skins own the whole panel, including its rows. */
+    ${freeBoard}:host-context(html[data-yg-set]) .panel {
+      --rt-8:#1f5aaf;--rt-7:#086845;--rt-6:var(--yg-average);--rt-5:#b73132;
+      background:var(--yg-paper);color:var(--yg-ink);border-radius:var(--yg-r);
+      outline:2px solid var(--yg-rim);outline-offset:-2px;
+      button:focus-visible {outline-color:var(--yg-key)}
+      .header {background:var(--yg-head);color:var(--yg-headink)}
+      .score .cut {font-family:var(--yg-font)}
+      .score strong,.live,.ga,.chip .rating {font-family:var(--yg-num)}
+      .live {order:-1;margin:0;background:var(--yg-key);color:var(--yg-inv);border-radius:min(5px,var(--yg-r));font-size:15px;font-weight:800}
+      .live i {background:currentColor}
+      .pod {background:var(--yg-inset);box-shadow:inset 0 -1px var(--yg-rule)}
+      .chip {background:none;border-radius:0}
+      .chip+.chip {box-shadow:inset 1px 0 var(--yg-rule)}
+      .chip>span:first-child,.nav,.col-hd,.more,.name small,.ga,.row .kit,.detail span,
+      .bench-summary span,.tier-bar,.bench-names,.empty,.extra,.picker h5,.ticker span {color:var(--yg-sub)}
+      .chip:first-child,.chip:first-child>span:first-child,.chip:hover,.col-hd:hover,.col-hd[aria-pressed=true],
+      .cols b:nth-child(6),.ga.on,.more:hover,.tools button:hover,.card,.marker:hover .f-nm,
+      .bench-names:hover strong,.sub-strip:hover strong,.nav:hover {color:var(--yg-key)}
+      .nav,.tools button,.config button,.out button {border-radius:min(12px,var(--yg-r))}
+      .nav[aria-pressed=true],.config button:hover,.out button:hover {background:var(--yg-key);color:var(--yg-inv)}
+      .cols {box-shadow:inset 0 -1px var(--yg-ink)}
+      .entry .row {background:none;border-color:var(--yg-rule)}
+      .entry:nth-child(even) .row {background:var(--yg-alt)}
+      .entry.expanded .row,.entry .row:enabled:hover:not(.scored) {background:var(--yg-inset);box-shadow:inset 3px 0 var(--yg-key)}
+      .row .kit,.row .stm {background:none}
+      .fc {background:var(--yg-track);border-color:var(--yg-rule)}
+      .row .stm,.name small strong,.bench-names strong,.ticker em,.detail b,.bench-summary b {color:var(--yg-ink)}
+      .row .stm circle:first-child {stroke:var(--yg-track)}
+      .row .stm circle[stroke="#2fae5a"] {stroke:var(--yg-good)}
+      .row .stm circle[stroke="#8fd14f"] {stroke:var(--yg-ok)}
+      .row .stm circle[stroke="#f2c037"] {stroke:var(--yg-mid)}
+      .row .stm circle[stroke="#f08a24"] {stroke:var(--yg-warn)}
+      .row .stm circle[stroke="#e0453a"] {stroke:var(--yg-bad)}
+      .badges .ev.in,.sub-in {color:var(--yg-good)}
+      .badges .ev.down,.sub-out {color:var(--yg-bad)}
+      .row.hot .rating {box-shadow:none}
+      .rating {border-radius:min(5px,var(--yg-r))}
+      .rating.r6 {color:var(--yg-score)}
+      .pod .rating {color:inherit}
+      .entry .row.scored {background:var(--yg-hot);color:var(--yg-hotink);box-shadow:none}
+      .scored :is(.kit,.ga,.stm,small,.ev.in) {color:inherit}
+      .scored .stm circle:nth-child(2) {stroke:currentColor}
+      .scored .rating {color:var(--yg-hot);background:var(--yg-hotink)}
+      .detail,.bench-summary,.sub-strip,.pitch,.tools button,.config button,.bench-names b,.out button {
+        background:var(--yg-inset);color:var(--yg-ink);border-color:var(--yg-key)
+      }
+      .detail span+span,.bench-summary span+span {border-color:var(--yg-rule)}
+      .pitch svg>path {fill:var(--yg-alt)}
+      .pitch svg>g {stroke:var(--yg-rule)}
+      .marker .f-nm,.config,.ticker {background:var(--yg-paper);color:var(--yg-ink)}
+      .picker input {accent-color:var(--yg-key)}
+      .ticker {border-color:var(--yg-rule)}
+      .ticker b.goal {background:none;color:var(--yg-key)}
+    }
+    ${freeBoard}:host-context(html[data-yg-set="a"]) .panel {
+      .header {box-shadow:inset 0 5px var(--yg-key)}
+      .live {background:var(--yg-stripe1);border-right:4px solid var(--yg-key);border-radius:0;color:var(--yg-key)}
+    }
+    ${freeBoard}:host-context(html[data-yg-set="b"]) .panel {
+      color-scheme:light;
+      .live {background:none;color:var(--yg-lead)}
+    }
+    ${freeBoard}:host-context(html[data-yg-set="c"]) .panel .header {box-shadow:inset 0 5px var(--yg-key)}
+    ${freeBoard}:host-context(html[data-yg-set="d"]) .panel {
+      .live,.rating {border-radius:22px}
+    }
+    ${freeBoard}:host-context(html[data-yg-set="e"]) .panel {
+      color-scheme:light;
+      .header {box-shadow:inset 0 -1px var(--yg-ink),inset 0 -3px var(--yg-paper),inset 0 -4px var(--yg-ink)}
+      .scored .name-line b {font-family:var(--yg-font);font-style:italic}
+      .ticker {border-color:var(--yg-ink)}
+    }
+    ${freeBoard}:host-context(html[data-yg-set="f"]) .panel {
+      outline:1px solid #5b635d;
+      .header {background:radial-gradient(circle,#af8439 1px,transparent 1.5px) bottom left / 5px 3px repeat-x,var(--yg-head)}
+      .live {background:#23251b;color:var(--yg-key);box-shadow:inset 0 0 0 1px #505041;letter-spacing:1px}
+      .row .rating,.stm b {font-family:var(--yg-num)}
+      .row .rating {box-shadow:inset 0 0 0 1px #676b5a}
+    }
   `;
   function txt(el, value) {
     value = value == null ? '' : String(value);
@@ -463,6 +547,10 @@
     var b = q('.row'), chips = q('.badges'), marks = bench ? [] : marks4(x, model, cols, q), stats = stats4(x);
     if (bench) { visible(q('.ga.g'), false); visible(q('.ga.a'), false); }
     var info = stats.line.length ? ' · ' + stats.line.join(' · ') : '';
+    // Only the visible, clock-gated goal in the current minute can tint a row.
+    var last = model.ev[model.ev.length - 1];
+    b.classList.toggle('scored', !!(!bench && !model.score.wait && cols.includes('g') && last && last.k === 'goal' &&
+      !last.own && last.home === model.home && last.name === x.name && last.t != null && last.t === model.minute));
     b.classList.toggle('hot', !bench && x.rating >= 7); if (b.disabled !== bench) b.disabled = bench;
     attr(b, 'aria-expanded', !bench && selected);
     attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).join(' · '));
