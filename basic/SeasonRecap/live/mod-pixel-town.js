@@ -4073,11 +4073,11 @@ function attach(method){
   }
   function shopReady(cat='ptdeco'){
     // shOwn('base') is false before the career's shop has been loaded.
-    try{return !!Y.shop?.owns?.(cat+':base')}catch(_){return false}
+    try{return !!Y.shop?.owns?.(cat,'base')}catch(_){return false}
   }
   function owns(cat,id){
     if(id==='base')return true;
-    try{return !!Y.shop?.owns?.(cat+':'+id)}catch(_){return false}
+    try{return !!Y.shop?.owns?.(cat,id)}catch(_){return false}
   }
   function balance(){
     try{
