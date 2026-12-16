@@ -258,17 +258,17 @@ namespace SeasonReview
                 // sample, bind, texture upload and any cold queue work until later.
                 if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
                 TickGoalEffects();
-                TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
+                using (LiveAlloc.Measure(LiveAlloc.Goal)) TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
-                TickInFmScorer(); // infm-scorer-v1 (lab, default off)
-                TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
+                using (LiveAlloc.Measure(LiveAlloc.Scorer)) TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                using (LiveAlloc.Measure(LiveAlloc.Native)) TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
                 // Both blockers must be current before showing a pop, including the first scorer frame.
                 if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
                 else TickInFmCoin();
-                TickInFmPp();     // infm-pp-v1 (lab, default off)
+                using (LiveAlloc.Measure(LiveAlloc.Pp)) TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
                     MeasurePush();
@@ -284,7 +284,7 @@ namespace SeasonReview
                 if (_asideRestoring) RestoreAsideRoot();
                 }
                 if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
-                TickBuildQueue(); // buildspike-v1 (GPT 61)
+                using (LiveAlloc.Measure(LiveAlloc.Queue)) TickBuildQueue(); // buildspike-v1 (GPT 61)
                 NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();

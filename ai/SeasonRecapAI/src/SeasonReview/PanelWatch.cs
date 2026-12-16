@@ -15,7 +15,7 @@ namespace SeasonReview
     /// </summary>
     internal static class PanelWatch
     {
-        internal static volatile int OpenAt;
+        internal static int OpenAt { get => LivePublished.PanelAt; set => LivePublished.PanelAt = value; }
         internal static volatile string Why;
         private static UIDocument _doc;
         private static int _next, _nextFind, _logged, _misses;

@@ -62,12 +62,13 @@ namespace SeasonReview
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
             SampleInFmSpoiler(start);
+            using (LiveAlloc.Measure(LiveAlloc.Move))
             using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)
             {
                 TickInFmMove(start);
                 try { TickHoverReveal(); } catch (Exception) { }
             }
-            try { TickFmBottom(_ifAside); } catch (Exception) { }   // fm-bottom-v1
+            try { using (LiveAlloc.Measure(LiveAlloc.Bottom)) TickFmBottom(_ifAside); } catch (Exception) { }   // fm-bottom-v1
             if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
             if (_partsOn) _partsFrames++;
             if (_weblookOn) _weblookFrames++;

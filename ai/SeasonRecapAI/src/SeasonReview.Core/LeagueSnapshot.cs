@@ -294,7 +294,7 @@ namespace SeasonReview
             if (!players.Any(p => !p.Ours && p.ClubId.HasValue)) dropped.Add("Club.UniqueId");
             var today = DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             var cards = PlayerCards(players, dropped, today);
-            var teams = LiveHub.LabTeamRuns(career, date, div, season, played);
+            var teams = LivePublished.LabTeamRuns(career, date, div, season, played);
             if (teams?.Length == 0) teams = null;
             bool? q21 = null;
             bool fractionalPassRate = players.Any(p => p.Stats.TryGetValue("pcp", out var v) && v > 0 && v < 1)
