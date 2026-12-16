@@ -12,38 +12,32 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     /// <summary>
-    /// infm-push-v2 + infm-capurgent-v1 (54 mockmatch + 59 capurgent): main-thread consumer and reusable 6-slot renderer for POST /api/infm/push.
-    /// Matches Info Card B (<c>mock/info.html</c> <c>.bc</c> 330x160) and Urgent Secretary Caption A (<c>mock/caprec.html</c> <c>.cA</c> 440w,
-    /// '비서 · 긴급' #e5484d tag + r/o/y/g tone tags, thin red left edge, 1-line body + optional dim-gold '▶ next action' line,
-    /// 150 ms slide-in / 200 ms slide-out, bottom &gt;= 165 above FM commentary bar, &lt;= 6 s urgent window).
+    /// Main-thread renderer for POST /api/infm/push. The bottom centre slot has a single
+    /// subtitle layout. Urgency only controls the existing delivery window and transitions.
     /// </summary>
     internal sealed partial class ReportPanel
     {
         private const int IpSlotCount = 6, IpMaxLines = 6, IpMaxRows = 6;
         private const int IpNoteMaxTiles = 3, IpNoteFormBars = 7, IpNoteMaxBars = 3, IpNoteMaxLinePts = 12;
         private const double IpCapSlideInSec = 0.15, IpCapSlideOutSec = 0.20, IpCapUrgentMaxSec = 6.0;
-        private const float IpCapBottomFloor = 165f;
+        private const float IpCapDefaultY = 738f;
         private static readonly string[] IpPlaceIds = { "tc", "tr", "bl", "br", "c", "bc" };
 
         private static float IpCapSlideDist => IpPx(10f);
-        private static float IpCapRestBottom => IpCapBottomFloor + IpCapSlideDist;
 
         private static float IpPx(float px1080) => px1080 / InFmTextK();
         private static float IpFs(float px1080, bool is720, float minFs) =>
             is720 ? Mathf.Max(px1080 / InFmTextK(), minFs) : (px1080 / InFmTextK());
 
-        // infm-capband-v2 (54 mockmatch): broadcast subtitle width 440 actual px at 1080p (InFmTextK 0.8 -> 550 panel units).
-        private static float CapBandW => PpPanelScale() < 0.74f
-            ? Mathf.Max(IpPx(440f), (12f / PpPanelScale()) * 30.5f)
-            : IpPx(440f);
-
-        private readonly record struct CapKey(string Title, string Sub, string Tone, string Next,
-            string Set, bool Urgent, bool Restyle, bool Folded, bool HasImg, bool Hover);
+        private static float CapBandW => IpPx(720f);
+        private static float CapBandH => IpPx(76f);
+        private readonly record struct CapKey(string Title, string Sub, string Next, string Set,
+            bool Folded, bool HasImg, string Face, int Condition);
 
         private sealed class IpSlot
         {
             public CapKey? AppliedCap;
-            public bool LightIcon;
+
             // The style can change independently of the next POST. Keep values only, never a JsonElement.
             public Color WornClub;
             public bool NoteOurs, NbLeadHighlight;
@@ -51,25 +45,23 @@ namespace SeasonReview
             public int NbFormToday = -1;
             public readonly string[] LineTones = new string[IpMaxLines];
             public Action Close;
-            public VisualElement Holder, Card, TopBand, AccentBand, HeadRow, CapBadge, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
-            public VisualElement CapStage, CapBox, CapAvatarWrap, CapNamePill, CapTtlFill, CapNxRow;
+            public VisualElement Holder, Card, AccentBand, HeadRow, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
+            public VisualElement CapStage, CapBox, CapAvatarWrap, CapNamePill, CapNxRow, CapRing;
             public Image CapNxTri;
-            public Label Title, Sub, CapBadgeLbl, TagLbl, FoldLbl, CapInitLbl, CapMoreLbl, CapNxLbl;
+            public Label Title, Sub, TagLbl, FoldLbl, CapInitLbl, CapNxLbl;
             public double CapTtlSec = 15.0;
-            public int CapLastTtlPct = -1;
-            public float CapLastSlideY;
-            public bool CapUrgent, CapSingleLine, CapClosing, GoalPin;
+            public float CapLastSlideY, CapWidth, CapHeight;
+            public bool CapUrgent, CapClosing, GoalPin, CapFolded, CapAssistant, CapSlide;
             public GoalEffectKey GoalOwner;
             public DateTime CapCloseEndAt;
-            public Color CapEdgeCol, CapTagBgCol;
-            public string CapNxCache, CapInitCache, CapToneCache, CapUrgentKeyCache;
+            public string CapNxCache, CapInitCache, CapUrgentKeyCache, CapPortrait;
             public readonly Label[] Lines = new Label[IpMaxLines];
             public readonly VisualElement[] TableRows = new VisualElement[IpMaxRows];
             public readonly Label[,] Cells = new Label[IpMaxRows, 3];
             public string Id, Kind, TagCache, TitleCache, SubCache, ImgCache, BadgeCache;
             public readonly string[] LineCache = new string[IpMaxLines];
             public readonly string[,] CellCache = new string[IpMaxRows, 3];
-            public bool Keep, Visible, IsCapStyle, IsNoteStyle, IsNoteCardB; public DateTime ExpiresAt, ShownAt; public float LastAlpha = 1f;
+            public bool Keep, Visible, IsNoteStyle, IsNoteCardB; public DateTime ExpiresAt, ShownAt; public float LastAlpha = 1f;
 
             // infm-notecard-v2 (54 mockmatch): 330x160 fixed Card B widgets & caches (zero per-frame allocations)
             public VisualElement NbBody, NbHeroRow, NbFaceBox, NbFaceImg, NbRtBox, NbLeadBlock, NbXgRow, NbXgChart, NbBarsWrap, NbTilesRow, NbFormWrap, NbFootRow, NbTtlTrack, NbTtlFill;
@@ -110,7 +102,7 @@ namespace SeasonReview
         private ArtworkImage _ipFacePending;
         private Task<(string Id, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipAsstTask;
         private string _ipAsstId, _ipAsstPendingId, _ipAsstImageKey;
-        private Texture2D _ipAsstTex, _ipCapPlayGoldTex, _ipCapPlayLightTex;
+        private Texture2D _ipAsstTex;
         private long _ipCapFaceTicks, _ipCapFaceUploads;
         private readonly record struct PushNoteKey(string Title, string Lead, string Kind = null, string Big = null, string Page = null);
         private PushNoteKey? _ipNoteKey, _ipNoteDoneKey;
@@ -226,7 +218,7 @@ namespace SeasonReview
                 var slot = _ipSlots[s];
                 if (slot == null || slot.Id == null) continue;
                 bool isCap = slot.Kind == "caption";
-                bool canSlideOutCap = isCap && slot.Visible && inPlay && _capOn && !goalOrScorer && IsCapUrgentRestyleOn();
+                bool canSlideOutCap = isCap && slot.Visible && inPlay && _capOn && !goalOrScorer && CapUrgencyEnabled();
                 if (!slot.Keep && now >= slot.ExpiresAt)
                 {
                     if (canSlideOutCap && slot.LastAlpha > 0.08f && (!slot.CapClosing || now < slot.CapCloseEndAt))
@@ -394,6 +386,8 @@ namespace SeasonReview
                     string id = PushString(item, "id", "cap"); if (string.IsNullOrEmpty(id) || (id == "note" && !_noteOn) || (_lineupOn && id.StartsWith("mcard-pre-", StringComparison.Ordinal))) continue;
                     string kind = PushString(item, "kind", "caption");
                     int idx = PlaceIndex(id == "note" ? (_infoPlace ?? "tr") : string.Equals(kind, "caption", StringComparison.OrdinalIgnoreCase) ? "bc" : JsonStr(item, "place"));
+                    // The bottom centre slot is a subtitle, never a stats/table tree.
+                    if ((idx == 5) != string.Equals(kind, "caption", StringComparison.OrdinalIgnoreCase)) continue;
                     GoalEffectKey owner = default;
                     if (IsGoalPin(item))
                     {
@@ -435,7 +429,7 @@ namespace SeasonReview
                     if (_ipSlots[i] is { Id: "cap", GoalPin: true } pin) { ClearPushSlot(pin); continue; }
                     if (_ipSlots[i] is not { Id: not null, Keep: false } slot) continue;
                     if (slot.Kind == "caption" && slot.Visible && slot.CapUrgent && now < slot.ExpiresAt) continue;   // cap-calm-v1: a push without it does not cut a shown urgent line short
-                    if (slot.Kind == "caption" && slot.Visible && pInPlay && IsCapUrgentRestyleOn() && slot.LastAlpha > 0.08f)
+                    if (slot.Kind == "caption" && slot.Visible && pInPlay && CapUrgencyEnabled() && slot.LastAlpha > 0.08f)
                         BeginCapSlideOut(now, slot);
                     else
                         ClearPushSlot(slot);
@@ -467,34 +461,32 @@ namespace SeasonReview
             if (isCap)
             {
                 var cLook = ResolveCaptionLook();
-                bool restyleOn = IsCapUrgentRestyleOn();
+                bool urgencyOn = CapUrgencyEnabled();
                 bool itemUrgent = ReadCapUrgentFlag(item);
-                bool isUrgent = restyleOn && itemUrgent;
-                string rawTone = (PushString(item, "tone", slot.CapToneCache) ?? "").Trim().ToLowerInvariant();
-                string rawNx = JsonStr(item, "nx") ?? JsonStr(item, "next") ?? JsonStr(item, "nextAction") ?? "";
-                string nx = restyleOn ? CleanCapNextAction(rawNx) : "";
+                bool isUrgent = urgencyOn && itemUrgent;
+                string rawNx = PushString(item, "nx", slot.CapNxCache) ?? PushString(item, "next", slot.CapNxCache)
+                    ?? PushString(item, "nextAction", slot.CapNxCache) ?? "";
+                string nx = CleanCapNextAction(rawNx);
+                sub = CaptionCause(item, sub, rawNx, ref nx);
                 if (HasForbiddenWinProb(nx)) nx = "";
-                sub = StripCapInlineNextAction(sub, rawNx, nx);
                 if (isUrgent)
                 {
                     ttl = Math.Min(IpCapUrgentMaxSec, ttl);
                     slot.ExpiresAt = now.AddSeconds(Math.Max(0.1, ttl));
                 }
 
-                if (!isUrgent && restyleOn && slot.CapUrgent && slot.Visible && prevSub == sub && now < prevExp) isUrgent = true;   // cap-calm-v1: same line keeps its urgent look (no restyle flicker)
+                if (!isUrgent && urgencyOn && slot.CapUrgent && slot.Visible && prevSub == sub && now < prevExp) isUrgent = true;   // cap-calm-v1: same delivery window (no restyle flicker)
                 string uKey = PushString(item, "urgentKey", slot.CapUrgentKeyCache) ?? "";
                 bool isNewLine = prevId != id || prevSub != sub || (uKey.Length > 0 && uKey != slot.CapUrgentKeyCache) || slot.CapUrgent != isUrgent;
                 slot.CapUrgent = isUrgent;
-                slot.CapSingleLine = restyleOn;
+                slot.CapSlide = urgencyOn;
                 slot.CapUrgentKeyCache = uKey;
-                slot.CapToneCache = rawTone;
                 slot.CapClosing = false;
 
                 if (isNewLine)
                 {
                     slot.ShownAt = now;
                     slot.CapTtlSec = isUrgent ? Math.Clamp(ttl, 0.5, IpCapUrgentMaxSec) : Math.Clamp(ttl, 1.0, 600.0);
-                    slot.CapLastTtlPct = -1;
                     slot.LastAlpha = -1f;
                     slot.CapLastSlideY = -999f;
                 }
@@ -503,56 +495,16 @@ namespace SeasonReview
                     slot.CapTtlSec = Math.Min(600.0, ttl);
                 }
 
-                bool capFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
-                BindPushImage(slot, PushString(item, "img", "face:assistant"));
-                bool hasImg = slot.ImgEl.style.display == DisplayStyle.Flex;
-                Color club = cLook.ResolveClubEdge(TryGetOurClubColor());
-                var key = new CapKey(title, sub, rawTone, nx, PieceId("cap"), isUrgent, restyleOn, capFold, hasImg, _uiHover);
-                bool plain = (!item.TryGetProperty("lines", out var capLines) || capLines.ValueKind != JsonValueKind.Array || capLines.GetArrayLength() == 0)
-                    && (!item.TryGetProperty("rows", out var capRows) || capRows.ValueKind != JsonValueKind.Array || capRows.GetArrayLength() == 0);
-                if (plain && !isNewLine && slot.AppliedCap == key && SamePushClub(slot.WornClub, club)) return; // TTL/slide still animate independently.
-                slot.AppliedCap = null;
-                string dispName = ResolveCapNameTag(title, isUrgent);
-                ApplyCaptionPalette(slot, cLook, club, capFold);
-                if (slot.FoldLbl != null && slot.FoldLbl.text != dispName) slot.FoldLbl.text = dispName;
-
-                if (slot.CapInitLbl != null)
-                {
-                    SetIpText(slot.CapInitLbl, ref slot.CapInitCache, ResolveCapInitial(title));
-                }
-                SetIpDisplay(slot.CapInitLbl, !hasImg);
-                if (slot.CapNamePill != null)
-                {
-                    SetIpText(slot.Title, ref slot.TitleCache, dispName);
-                    SetIpDisplay(slot.Title, true);
-                    SetIpDisplay(slot.CapNamePill, !capFold);
-                }
-
-                ApplyCapLineMode(slot, restyleOn);
-                SetIpDisplay(slot.Sub, !capFold && sub.Length > 0);
-                SetIpText(slot.Sub, ref slot.SubCache, sub);
-
-                if (slot.CapNxRow != null)
-                {
-                    if (slot.CapNxLbl != null) SetIpText(slot.CapNxLbl, ref slot.CapNxCache, nx);
-                    SetIpDisplay(slot.CapNxRow, !capFold && nx.Length > 0);
-                }
-
-                if (slot.CapMoreLbl != null)
-                {
-                    SetIpDisplay(slot.CapMoreLbl, !capFold && !restyleOn && ExceedsCapThreeLines(sub));
-                }
-                SetIpDisplay(slot.CapStage, !capFold);
-                ClampCapAboveCommentaryBar(slot);
-                UpdateCapTtlBar(now, slot);
-                if (plain) slot.AppliedCap = key;
+                bool folded = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
+                BindCaptionLine(slot, item, title, sub, nx, cLook, folded);
+                return;
             }
             else
             {
                 slot.AppliedCap = null;
                 slot.NoteOurs = ours;
                 Color edge = ours || (isNote && !PieceStock("top")) ? look.ResolveClubEdge(TryGetOurClubColor()) : look.OpponentEdge;
-                if (slot.IsCapStyle) ApplyPushKindStyle(slot, look, false);
+
                 string ck = PushString(item, "ck", slot.NbCkCache);
                 if (!string.IsNullOrWhiteSpace(ck))
                 {
@@ -586,7 +538,7 @@ namespace SeasonReview
             }
 
             bool is720 = _ipBuilt720;
-            int maxLines = (!isCap && is720) ? 4 : IpMaxLines;
+            int maxLines = is720 ? 4 : IpMaxLines;
             int ln = 0;
             if (item.TryGetProperty("lines", out var lines) && lines.ValueKind == JsonValueKind.Array)
             {
@@ -601,7 +553,7 @@ namespace SeasonReview
                     var lbl = slot.Lines[ln];
                     slot.LineTones[ln] = tone;
                     lbl.style.color = new StyleColor(ResolveLineColor(look, tone));
-                    try { lbl.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>((bold || (!isCap && ln == 0)) ? FontStyle.Bold : FontStyle.Normal); } catch (Exception) { }
+                    try { lbl.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>((bold || ln == 0) ? FontStyle.Bold : FontStyle.Normal); } catch (Exception) { }
                     SetIpDisplay(lbl, true);
                     SetIpText(lbl, ref slot.LineCache[ln], txt);
                     ln++;
@@ -610,7 +562,7 @@ namespace SeasonReview
             for (int i = ln; i < IpMaxLines; i++) SetIpDisplay(slot.Lines[i], false);
             SetIpDisplay(slot.LinesWrap, ln > 0);
 
-            int maxRows = (!isCap && is720) ? (ln > 0 ? 3 : 4) : IpMaxRows;
+            int maxRows = is720 ? (ln > 0 ? 3 : 4) : IpMaxRows;
             int rn = 0;
             if (item.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
             {
@@ -634,10 +586,9 @@ namespace SeasonReview
                 }
             }
             for (int i = rn; i < IpMaxRows; i++) SetIpDisplay(slot.TableRows[i], false);
-            int sIdx = Array.IndexOf(IpPlaceIds, id == "note" ? (_infoPlace ?? "tr") : isCap ? "bc" : (JsonStr(item, "place") ?? "tc")); if (sIdx < 0) sIdx = 0;
+            int sIdx = Array.IndexOf(IpPlaceIds, id == "note" ? (_infoPlace ?? "tr") : (JsonStr(item, "place") ?? "tc")); if (sIdx < 0) sIdx = 0;
             bool pFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[sIdx].Folded;
-            if (!isCap) SetIpDisplay(slot.HeadRow, _ipBuiltThin ? (!pFold && (tag.Length > 0 || title.Length > 0 || sub.Length > 0)) : (_moveOn || tag.Length > 0 || title.Length > 0 || sub.Length > 0));
-            if (isCap) SetIpDisplay(slot.LinesWrap, !pFold && ln > 0);
+            SetIpDisplay(slot.HeadRow, _ipBuiltThin ? (!pFold && (tag.Length > 0 || title.Length > 0 || sub.Length > 0)) : (_moveOn || tag.Length > 0 || title.Length > 0 || sub.Length > 0));
             SetIpDisplay(slot.RowsWrap, !pFold && rn > 0); SetIpDisplay(slot.BodyRow, !pFold && (ln > 0 || slot.ImgEl.style.display == DisplayStyle.Flex));
             var nk = new PushNoteKey(rawTitle, ln > 0 ? slot.LineCache[0] : "");
             if (isNote && nk != _ipNoteKey) { _ipNoteKey = nk; _ipNoteShownAt = slot.Visible ? now : DateTime.MinValue; if (slot.Visible) { _ipNoteFadeAt = now; _ipNoteAlpha = -1f; } }
@@ -662,6 +613,8 @@ namespace SeasonReview
                 }
                 SetIpDisplay(slot.ImgEl, false); slot.ImgCache = null; return;
             }
+            // Other slots can already be using the single decode worker. Retry a deferred
+            // portrait on the next push instead of permanently caching an empty image.
             if (spec == slot.ImgCache) return;
             slot.ImgCache = spec;
             var art = _model?.Artwork ?? _lastShown?.Artwork;
@@ -679,6 +632,8 @@ namespace SeasonReview
             if (spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase) && LiveHub.FaceByName(spec.Substring(5).Trim()) is { } fimg)
             {
                 if (_ipFaces.TryGetValue(fimg, out var ftex) && ftex != null) { SetPicture(slot.ImgEl, ftex); SetIpDisplay(slot.ImgEl, true); return; }
+                if (slot.Kind == "caption" && _ipFaceTask != null && !ReferenceEquals(_ipFacePending, fimg))
+                    slot.ImgCache = null;
                 if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg) && TryPreparePushDecoder())
                 {
                     _ipFacePending = fimg;
@@ -768,13 +723,13 @@ namespace SeasonReview
             if (tex == null) return;
             if (_ipAsstTex != null) try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { }
             _ipAsstTex = tex; _ipAsstId = id; _ipAsstImageKey = "face:assistant:" + id; _ipCapFaceUploads++;
-            if (_ipSlots[5] is { Kind: "caption" } cap)
+            if (_ipSlots[5] is { Kind: "caption", CapAssistant: true } cap)
             {
                 cap.ImgCache = _ipAsstImageKey;
                 SetPicture(cap.ImgEl, tex);
                 SetIpDisplay(cap.ImgEl, true);
                 SetIpDisplay(cap.CapInitLbl, false);
-                SetIpDisplay(cap.CapBadge, false);
+
                 SetIpDisplay(cap.Title, !string.IsNullOrEmpty(cap.TitleCache));
             }
             _ipCapFaceTicks += Stopwatch.GetTimestamp() - t0;
@@ -799,7 +754,8 @@ namespace SeasonReview
                 {
                     SetPicture(sl.ImgEl, tex);
                     SetIpDisplay(sl.ImgEl, true);
-                    SetIpDisplay(sl.BodyRow, true);
+                    if (sl.Kind == "caption") SetIpDisplay(sl.CapInitLbl, false);
+                    else SetIpDisplay(sl.BodyRow, true);
                 }
             }
         }
@@ -824,7 +780,8 @@ namespace SeasonReview
                 {
                     slot.AppliedCap = null;
                     bool folded = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
-                    ApplyCaptionPalette(slot, visual, club, folded);
+                    ApplyCaptionPalette(slot, visual, folded);
+                    continue;
                 }
                 else if (slot.IsNoteCardB)
                 {
@@ -851,51 +808,18 @@ namespace SeasonReview
         // The six slots stay alive when a piece is removed. Restore the original small
         // type on unequip, and keep the 11.5 px minimum for equipped skins. At 720p
         // the shared builder already applies the higher 12 px minimum to every label.
-        private static void ApplyPushSmallType(IpSlot slot, bool cap, bool stock)
+        private static void ApplyPushSmallType(IpSlot slot, bool stock)
         {
             float floor = stock ? 0f : 11.5f / PpPanelScale();
             StyleLength Size(float px) => new StyleLength(Mathf.Max(IpPx(px), floor));
             slot.Title.style.fontSize = Size(10.5f);
-            if (cap)
-            {
-                slot.CapBadgeLbl.style.fontSize = Size(10.5f);
-                slot.CapNxLbl.style.fontSize = Size(11.5f);
-                if (slot.FoldLbl != null) slot.FoldLbl.style.fontSize = Size(10.5f);
-                return;
-            }
+
             slot.TagLbl.style.fontSize = slot.NbHeroSub.style.fontSize = slot.NbXgSub.style.fontSize = Size(10f);
             slot.Sub.style.fontSize = slot.NbLead2.style.fontSize = Size(10.5f);
             slot.NbRtCap.style.fontSize = Size(8f);
             slot.NbPgLbl.style.fontSize = Size(9.5f);
             for (int i = 0; i < IpNoteMaxBars; i++) slot.NbBarLbls[i].style.fontSize = Size(10f);
             for (int i = 0; i < IpNoteMaxTiles; i++) slot.NbTileLbls[i].style.fontSize = Size(9.5f);
-        }
-
-        private void ApplyCaptionPalette(IpSlot slot, InFmLook look, Color club, bool folded)
-        {
-            slot.WornClub = club;
-            if (!_ipBuilt720) ApplyPushSmallType(slot, true, PieceStock("cap"));
-            ResolveCapPalette(look, slot.CapUrgent, slot.CapToneCache, out Color bg, out Color fg,
-                out Color signal, out Color initial);
-            slot.CapTagBgCol = bg;
-            slot.CapEdgeCol = signal;
-            ApplyPushKindStyle(slot, look, true);
-            ApplyCapFoldChrome(slot, look, folded);
-            if (slot.FoldLbl != null) slot.FoldLbl.style.color = new StyleColor(look.Id == "muk" ? look.Dim : look.Text);
-            slot.CapInitLbl.style.color = new StyleColor(initial);
-            slot.CapNamePill.style.backgroundColor = new StyleColor(bg);
-            Round(slot.CapNamePill, IpPx(look.Modern ? Mathf.Min(look.Radius, 8f) : 2f));
-            slot.Title.style.color = new StyleColor(fg);
-            slot.Sub.style.color = new StyleColor(look.Text);
-            slot.CapNxLbl.style.color = new StyleColor(ResolveCapDimGold(look));
-            slot.CapMoreLbl.style.color = new StyleColor(look.Dim);
-            slot.CapTtlFill.style.backgroundColor = new StyleColor(signal);
-            if (slot.LightIcon != look.Light)
-            {
-                slot.LightIcon = look.Light;
-                var triTex = look.Light ? _ipCapPlayLightTex : _ipCapPlayGoldTex;
-                if (triTex != null) SetPicture(slot.CapNxTri, triTex);
-            }
         }
 
         private void ApplyPushFramePalette(IpSlot slot, InFmLook look, Color edge, bool note)
@@ -930,7 +854,7 @@ namespace SeasonReview
             slot.WornClub = club;
             slot.NbPaletteId = PieceId("top");
             bool stock = PieceStock("top");
-            if (!_ipBuilt720) ApplyPushSmallType(slot, false, stock);
+            if (!_ipBuilt720) ApplyPushSmallType(slot, stock);
             bool broadcast = look.Id == "bcast";
             Color cell = look.Modern ? look.Cell : look.CloseBg;
             cell.a = 1f;
@@ -1105,7 +1029,7 @@ namespace SeasonReview
                 if (place == "tr") { holder.style.right = new StyleLength(24f); holder.style.top = new StyleLength(148f); holder.style.alignItems = new StyleEnum<Align>(Align.FlexEnd); }
                 else if (place == "bl") { holder.style.left = new StyleLength(24f); holder.style.bottom = new StyleLength(110f); holder.style.alignItems = new StyleEnum<Align>(Align.FlexStart); }
                 else if (place == "br") { holder.style.right = new StyleLength(24f); holder.style.bottom = new StyleLength(110f); holder.style.alignItems = new StyleEnum<Align>(Align.FlexEnd); }
-                else if (place == "bc") { holder.style.left = holder.style.right = new StyleLength(0f); holder.style.bottom = new StyleLength(IpCapRestBottom);   /* cap-lift-v1 + capurgent-v1: resting bottom 165 + slideDist so animated bottom >= 165 always */ holder.style.alignItems = new StyleEnum<Align>(Align.Center); }
+                else if (place == "bc") { holder.style.left = holder.style.right = new StyleLength(0f); holder.style.top = new StyleLength(IpPx(IpCapDefaultY)); holder.style.alignItems = new StyleEnum<Align>(Align.Center); }
                 else if (place == "c") { holder.style.left = holder.style.right = new StyleLength(0f); holder.style.top = new StyleLength(230f); holder.style.alignItems = new StyleEnum<Align>(Align.Center); }
                 else { holder.style.left = holder.style.right = new StyleLength(0f); holder.style.top = new StyleLength(112f); holder.style.alignItems = new StyleEnum<Align>(Align.Center); }
 
@@ -1118,210 +1042,9 @@ namespace SeasonReview
                 Round(card, _weblookOn ? 3f : 6f); Pad(card, _weblookOn ? 10f : 12f, thin ? 6f : (_weblookOn ? 7f : 8f));
 
                 yield return (s == 5 ? "cap" : "push", "BuildFrame");
-                // Compile the caption subtree only if this position actually needs it.
-                IEnumerable<(string Piece, string Op)> CaptionSteps()
-                {
-                    // caprec.html .cA: 440w total, 46x46 circle w/ 3px #f2b134 ring overlapping top-left corner by 14px (margin-right:-14px -> 32px outside + 14px inside),
-                    // Stock keeps the configured 0.94 alpha and square left corners. Worn palettes use an opaque box.
-                    // .nm pill top -11px, left 18px (from .bx), #f2b134 bg, #14100a fg, 10.5px weight 900, pad 1px 7px, radius 2px,
-                    // .tx 13px line-height 1.4 max 3 lines, .pr bottom 2px #f2b134.
-                    EnsureCapPlayIcons();
-                    yield return ("cap", "BakeIcons");
-                    var cLook = ResolveCaptionLook();
-                    Color capRed = PieceStock("cap") ? Pc(229, 72, 77) : cLook.CancelEdge;
-                    Color dimGold = ResolveCapDimGold(cLook);
-                    float capW = CapBandW;
-                    float avSz = is720 ? Mathf.Max(IpPx(46f), minFs * 2.65f) : IpPx(46f);
-                    float avOutside = avSz - IpPx(14f); // 32 px @ 1080p so 46 px avatar overlaps box left edge by 14 px (caprec.html margin-right:-14px)
-                    float avBorder = IpPx(2.5f);
-                    float thinRedEdge = IpPx(2f);
-                    float capNameFs = IpFs(10.5f, is720, minFs);
-                    float capBodyFs = IpFs(13f, is720, minFs);
-                    float capNxFs = IpFs(11.5f, is720, minFs);
-                    float capLineH = capBodyFs * 1.4f;
-                    float pillLift = is720 ? Mathf.Max(IpPx(11f), capNameFs * 0.92f) : IpPx(11f);
-                    float boxPadTop = is720 ? Mathf.Max(IpPx(8f), capNameFs * 0.62f) : IpPx(8f);
-
-                    slot.IsCapStyle = true;
-                    slot.CapSingleLine = true;
-                    slot.CapEdgeCol = capRed;
-                    slot.CapTagBgCol = capRed;
-                    card.style.width = card.style.minWidth = card.style.maxWidth = new StyleLength(capW);
-                    card.style.height = new StyleLength(StyleKeyword.Auto);
-                    card.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
-                    card.style.backgroundColor = new StyleColor(Color.clear);
-                    card.style.borderTopWidth = card.style.borderRightWidth = card.style.borderBottomWidth = card.style.borderLeftWidth = new StyleFloat(0f);
-                    Pad(card, 0f, 0f);
-
-                    slot.TopBand = new VisualElement { pickingMode = PickingMode.Ignore };
-                    slot.TopBand.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    slot.CapBadge = new VisualElement { pickingMode = PickingMode.Ignore };
-                    slot.CapBadge.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    slot.CapBadgeLbl = GoalLabel("비서 · 긴급", capNameFs, capRed, bold: true);
-                    yield return ("cap", "BuildBadge");
-                    slot.CapBadge.Add(slot.CapBadgeLbl);
-
-                    var stage = slot.CapStage = new VisualElement { pickingMode = PickingMode.Ignore };
-                    stage.style.position = new StyleEnum<Position>(Position.Relative);
-                    stage.style.paddingLeft = new StyleLength(avOutside);
-                    stage.style.marginTop = new StyleLength(pillLift);
-                    stage.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
-
-                    var box = slot.CapBox = new VisualElement { pickingMode = PickingMode.Ignore };
-                    box.style.position = new StyleEnum<Position>(Position.Relative);
-                    box.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-                    Try(() => box.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-                    box.style.minHeight = new StyleLength(IpPx(36f));
-                    Color boxBg = CaptionBoxBg(cLook);
-                    box.style.backgroundColor = new StyleColor(boxBg);
-                    box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(0f);
-                    box.style.borderLeftWidth = new StyleFloat(thinRedEdge);
-                    box.style.borderLeftColor = new StyleColor(capRed);
-                    if (_clip) box.style.overflow = _hidden;
-                    box.style.borderTopLeftRadius = box.style.borderBottomLeftRadius = new StyleLength(0f);
-                    box.style.borderTopRightRadius = box.style.borderBottomRightRadius = new StyleLength(IpPx(4f));
-                    box.style.paddingLeft = new StyleLength(IpPx(22f));
-                    box.style.paddingRight = new StyleLength(thin && !_uiHover ? thinRight : IpPx(10f));
-                    box.style.paddingTop = new StyleLength(boxPadTop);
-                    box.style.paddingBottom = new StyleLength(IpPx(7f));
-
-                    var head = slot.HeadRow = new VisualElement { pickingMode = PickingMode.Ignore };
-                    head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                    head.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    Try(() => head.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
-                    head.style.display = new StyleEnum<DisplayStyle>(!thin && _moveOn ? DisplayStyle.Flex : DisplayStyle.None);
-                    box.Add(head);
-
-                    slot.Sub = GoalLabel("", capBodyFs, cLook.Text, bold: false);
-                    slot.Sub.style.maxHeight = new StyleLength(Mathf.Ceil(capLineH * 1.18f));
-                    slot.Sub.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
-                    Try(() => slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
-                    if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap));
-                    yield return ("cap", "BuildText");
-                    box.Add(slot.Sub);
-
-                    // Optional '▶ next action' row (`nx` from 비서 feed, dim gold, zero height when absent)
-                    var nxRow = slot.CapNxRow = new VisualElement { pickingMode = PickingMode.Ignore };
-                    nxRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                    nxRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    nxRow.style.marginTop = new StyleLength(IpPx(2f));
-                    nxRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-
-                    float triSz = IpPx(8.5f);
-                    var nxTri = slot.CapNxTri = new Image { pickingMode = PickingMode.Ignore };
-                    nxTri.style.width = nxTri.style.height = new StyleLength(triSz);
-                    nxTri.style.marginRight = new StyleLength(IpPx(4.5f));
-                    nxTri.style.flexShrink = new StyleFloat(0f);
-                    slot.LightIcon = cLook.Light;
-                    var initTriTex = cLook.Light ? _ipCapPlayLightTex : _ipCapPlayGoldTex;
-                    if (initTriTex != null) SetPicture(nxTri, initTriTex);
-
-                    var nxLbl = slot.CapNxLbl = GoalLabel("", capNxFs, dimGold, bold: true);
-                    nxLbl.style.flexGrow = nxLbl.style.flexShrink = new StyleFloat(1f);
-                    nxLbl.style.minWidth = new StyleLength(0f);
-                    nxLbl.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
-                    Try(() => nxLbl.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
-                    if (_wrap) Try(() => nxLbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap));
-
-                    nxRow.Add(nxTri);
-                    nxRow.Add(nxLbl);
-                    box.Add(nxRow);
-
-                    slot.CapMoreLbl = GoalLabel("…", capBodyFs, cLook.Dim, bold: true);
-                    slot.CapMoreLbl.style.marginTop = new StyleLength(-1f);
-                    slot.CapMoreLbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    yield return ("cap", "BuildNx");
-                    box.Add(slot.CapMoreLbl);
-
-                    slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore };
-                    slot.LinesWrap.style.marginTop = new StyleLength(IpPx(3f));
-                    slot.LinesWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    for (int i = 0; i < IpMaxLines; i++)
-                    {
-                        var lbl = slot.Lines[i] = GoalLabel("", capBodyFs, cLook.Text, bold: false);
-                        if (i > 0) lbl.style.marginTop = new StyleLength(IpPx(2f));
-                        lbl.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
-                        Try(() => lbl.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip));
-                        lbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                        slot.LinesWrap.Add(lbl);
-                        if (_wrap) Try(() => lbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
-                    }
-                    box.Add(slot.LinesWrap);
-
-                    var ttlFill = slot.CapTtlFill = new VisualElement { pickingMode = PickingMode.Ignore };
-                    ttlFill.style.position = new StyleEnum<Position>(Position.Absolute);
-                    ttlFill.style.right = new StyleLength(0f);   // cap-ttl-v1: shrink toward the right end, so the last second is no stray red stub under the photo
-                    ttlFill.style.bottom = new StyleLength(0f);
-                    ttlFill.style.height = new StyleLength(IpPx(2f));
-                    ttlFill.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
-                    ttlFill.style.backgroundColor = new StyleColor(capRed);
-                    box.Add(ttlFill);
-                    yield return ("cap", "BuildStage");
-                    stage.Add(box);
-
-                    // Top-straddling name pill ('비서 · 긴급' red #e5484d urgent / r,o,y,g tone / yellow non-urgent, top: -11px, left: 18px from .bx)
-                    var pill = slot.CapNamePill = new VisualElement { pickingMode = PickingMode.Ignore };
-                    pill.style.position = new StyleEnum<Position>(Position.Absolute);
-                    pill.style.left = new StyleLength(avOutside + IpPx(18f));
-                    pill.style.top = new StyleLength(-pillLift);
-                    pill.style.backgroundColor = new StyleColor(capRed);
-                    Round(pill, IpPx(2f));
-                    Pad(pill, IpPx(7f), IpPx(1f));
-                    slot.Title = GoalLabel("비서 · 긴급", capNameFs, Color.white, bold: true);
-                    pill.Add(slot.Title);
-                    yield return ("cap", "BuildTag");
-                    stage.Add(pill);
-
-                    // 46x46 avatar circle straddling the upper-left corner of CapBox
-                    var avWrap = slot.CapAvatarWrap = new VisualElement { pickingMode = PickingMode.Ignore };
-                    avWrap.style.position = new StyleEnum<Position>(Position.Absolute);
-                    avWrap.style.left = new StyleLength(0f);
-                    avWrap.style.top = new StyleLength(-IpPx(6f));
-                    avWrap.style.width = avWrap.style.height = new StyleLength(avSz);
-                    avWrap.style.backgroundColor = new StyleColor(CaptionAvatarBg(cLook));
-                    avWrap.style.borderTopWidth = avWrap.style.borderRightWidth = avWrap.style.borderBottomWidth = avWrap.style.borderLeftWidth = new StyleFloat(avBorder);
-                    avWrap.style.borderTopColor = avWrap.style.borderRightColor = avWrap.style.borderBottomColor = avWrap.style.borderLeftColor = new StyleColor(capRed);
-                    avWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    Try(() => avWrap.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-                    if (_clip) avWrap.style.overflow = _hidden;
-                    Round(avWrap, avSz * 0.5f);
-
-                    float innerAvSz = Mathf.Max(20f, avSz - IpPx(3f) * 2f);
-                    slot.ImgEl = new Image { pickingMode = PickingMode.Ignore };
-                    slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(innerAvSz);
-                    Round(slot.ImgEl, innerAvSz * 0.5f);
-                    slot.ImgEl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    slot.CapInitLbl = GoalLabel("비", IpFs(15f, is720, minFs), PieceStock("cap") ? Pc(255, 148, 152) : cLook.Text, bold: true);
-                    Try(() => slot.CapInitLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-                    avWrap.Add(slot.ImgEl);
-                    avWrap.Add(slot.CapInitLbl);
-                    yield return ("cap", "BuildAvatar");
-                    stage.Add(avWrap);
-
-                    Action<bool> onCapFold = f => {
-                        slot.Card.style.height = new StyleLength(StyleKeyword.Auto);
-                        ApplyCapFoldChrome(slot, ResolveCaptionLook(), f);
-                        SetIpDisplay(slot.CapStage, !f);
-                        SetIpDisplay(slot.Sub, !f && !string.IsNullOrEmpty(slot.SubCache));
-                        SetIpDisplay(slot.CapNxRow, !f && !string.IsNullOrEmpty(slot.CapNxCache));
-                        SetIpDisplay(slot.CapMoreLbl, !f && !slot.CapSingleLine && ExceedsCapThreeLines(slot.SubCache));
-                        SetIpDisplay(slot.LinesWrap, !f && !string.IsNullOrEmpty(slot.LineCache[0]));
-                        SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0]));
-                    };
-                    card.Add(stage);
-                    if (thin)
-                    {
-                        var bar = _mvPush[s].BuildHandleBar(this, holder, card, cLook, "비서 · 긴급", false, CentreX(capW), 840f, capW, onCapFold);
-                        _mvPush[s].HideGrip();   // cap-grip-v1 (jacob 20:35 '비서 이상한거'): the 3 px grip line ran over the name tab
-                        if (bar.childCount > 0 && bar.ElementAt(0)?.TryCast<Label>() is { } fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(capNameFs); }
-                        card.Add(bar);
-                    }
-                    else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, cLook, false, CentreX(capW), 840f, capW, onCapFold);
-                    yield return ("cap", "BuildHandle");
-                }
                 if (place == "bc")
                 {
-                    foreach (var step in CaptionSteps()) yield return step;
+                    foreach (var step in BuildCaptionSteps(slot, thin)) yield return step;
                 }
                 else
                 {
@@ -1333,7 +1056,7 @@ namespace SeasonReview
                     slot.Sub = GoalLabel("", tagFs, look.Dim, bold: true); slot.Sub.style.marginLeft = new StyleLength(5f);
                     head.Add(slot.TagPill); head.Add(slot.Title); head.Add(slot.Sub); int si = s;
                     Action<bool> onSlotFold = f => {
-                        slot.Card.style.height = f || slot.IsCapStyle ? new StyleLength(StyleKeyword.Auto) : new StyleLength(slot.IsNoteCardB ? NoteCardBH : cardH);
+                        slot.Card.style.height = f ? new StyleLength(StyleKeyword.Auto) : new StyleLength(slot.IsNoteCardB ? NoteCardBH : cardH);
                         if (thin) SetIpDisplay(slot.HeadRow, !f && (!string.IsNullOrEmpty(slot.TagCache) || !string.IsNullOrEmpty(slot.TitleCache) || !string.IsNullOrEmpty(slot.SubCache)));
                         if (slot.IsNoteCardB)
                         {
@@ -1376,28 +1099,31 @@ namespace SeasonReview
                     foreach (var step in BuildNoteCardBElements(slot, card, is720, minFs)) yield return step;
                 }
 
-                slot.RowsWrap = new VisualElement { pickingMode = PickingMode.Ignore };
-                slot.RowsWrap.style.marginTop = new StyleLength(4f);
-                for (int r = 0; r < IpMaxRows; r++)
+                if (place != "bc")
                 {
-                    var row = slot.TableRows[r] = new VisualElement { pickingMode = PickingMode.Ignore };
-                    row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                    row.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    Try(() => row.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
-                    if (r > 0) row.style.marginTop = new StyleLength(2.5f);
-                    if (_weblookOn) StyleWebHairlineRow(row, look);
-                    row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    for (int c = 0; c < 3; c++)
+                    slot.RowsWrap = new VisualElement { pickingMode = PickingMode.Ignore };
+                    slot.RowsWrap.style.marginTop = new StyleLength(4f);
+                    for (int r = 0; r < IpMaxRows; r++)
                     {
-                        float cFs = c == 2 ? valFs : bodyFs;
-                        var cell = slot.Cells[r, c] = GoalLabel("", cFs, c == 0 ? look.Dim : c == 2 ? look.Accent : look.Text, bold: c > 0);
-                        if (c == 0) cell.style.flexGrow = new StyleFloat(1f); else cell.style.marginLeft = new StyleLength(8f);
-                        row.Add(cell);
+                        var row = slot.TableRows[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                        row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                        row.style.alignItems = new StyleEnum<Align>(Align.Center);
+                        Try(() => row.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
+                        if (r > 0) row.style.marginTop = new StyleLength(2.5f);
+                        if (_weblookOn) StyleWebHairlineRow(row, look);
+                        row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                        for (int c = 0; c < 3; c++)
+                        {
+                            float cFs = c == 2 ? valFs : bodyFs;
+                            var cell = slot.Cells[r, c] = GoalLabel("", cFs, c == 0 ? look.Dim : c == 2 ? look.Accent : look.Text, bold: c > 0);
+                            if (c == 0) cell.style.flexGrow = new StyleFloat(1f); else cell.style.marginLeft = new StyleLength(8f);
+                            row.Add(cell);
+                        }
+                        slot.RowsWrap.Add(row);
+                        yield return ("push", "BuildTableRow");
                     }
-                    slot.RowsWrap.Add(row);
-                    yield return (s == 5 ? "cap" : "push", "BuildTableRow");
+                    card.Add(slot.RowsWrap);
                 }
-                card.Add(slot.RowsWrap);
                 holder.Add(card);
                 // Preserve the original stacking order even if a menu notification built out of order.
                 int before = 0;
@@ -1405,6 +1131,8 @@ namespace SeasonReview
                 _ipRoot.Insert(before, holder);
                 slot.Close = () => ClearPushSlot(slot);
                 _ipSlots[s] = slot;
+                if (place == "bc")
+                    _mvPush[5].BindReflow(CapBandW, CapBandH, (w, h) => LayoutCaption(slot, w, h));
                 _ipWanted &= ~(1 << s);
                 if (_ipPending[s].Id != null) _ipNextLook = default;
                 yield return (s == 5 ? "cap" : "push", "PublishSlot");
@@ -1449,60 +1177,8 @@ namespace SeasonReview
             }
         }
 
-        private void ApplyPushKindStyle(IpSlot slot, InFmLook look, bool isCap)
-        {
-            float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs);
-            if (isCap)
-            {
-                slot.IsCapStyle = true;
-                float capW = CapBandW;
-                Color edgeCol = slot.CapEdgeCol;
-                float avRingW = slot.CapUrgent ? IpPx(2.5f) : IpPx(3f);
-                slot.Card.style.width = slot.Card.style.minWidth = slot.Card.style.maxWidth = new StyleLength(capW);
-                slot.Card.style.height = new StyleLength(StyleKeyword.Auto);
-                if (slot.CapBox != null)
-                {
-                    var box = slot.CapBox;
-                    box.style.backgroundColor = new StyleColor(CaptionBoxBg(look));
-                    box.style.borderLeftWidth = new StyleFloat(IpPx(look.Modern ? 4f : slot.CapUrgent ? 2f : 3f));
-                    box.style.borderLeftColor = new StyleColor(look.Modern ? slot.WornClub : edgeCol);
-                    box.style.borderTopWidth = new StyleFloat(look.Id == "bcast" ? IpPx(3f) : 0f);
-                    box.style.borderTopColor = new StyleColor(look.Accent);
-                    Round(box, IpPx(look.Modern ? look.Radius : 4f));
-                    if (PieceStock("cap")) box.style.borderTopLeftRadius = box.style.borderBottomLeftRadius = new StyleLength(0f);
-                    float capNameFs = IpFs(10.5f, _ipBuilt720, minFs);
-                    float padTop = _ipBuilt720 ? Mathf.Max(IpPx(slot.CapSingleLine ? 8f : 9f), capNameFs * 0.62f) : IpPx(slot.CapSingleLine ? 8f : 9f);
-                    slot.CapBox.style.minHeight = new StyleLength(IpPx(slot.CapSingleLine ? 36f : 40f));
-                    slot.CapBox.style.paddingTop = new StyleLength(padTop);
-                    slot.CapBox.style.paddingRight = new StyleLength(_ipBuiltThin && !_uiHover ? ThinBtnClearRight() : IpPx(10f));
-                }
-                if (slot.CapAvatarWrap != null)
-                {
-                    slot.CapAvatarWrap.style.backgroundColor = new StyleColor(CaptionAvatarBg(look));
-                    slot.CapAvatarWrap.style.borderTopWidth = slot.CapAvatarWrap.style.borderRightWidth =
-                        slot.CapAvatarWrap.style.borderBottomWidth = slot.CapAvatarWrap.style.borderLeftWidth = new StyleFloat(avRingW);
-                    slot.CapAvatarWrap.style.borderTopColor = slot.CapAvatarWrap.style.borderRightColor =
-                        slot.CapAvatarWrap.style.borderBottomColor = slot.CapAvatarWrap.style.borderLeftColor = new StyleColor(edgeCol);
-                }
-            }
-            else if (slot.IsCapStyle && slot.CapStage == null)
-            {
-                slot.IsCapStyle = false;
-                Round(slot.Card, _weblookOn ? 3f : 6f); Pad(slot.Card, _weblookOn ? 10f : 12f, _ipBuiltThin ? 6f : 8f);
-                slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(_ipBuiltThin ? 36f : 32f); Round(slot.ImgEl, 4f);
-                slot.Title.style.fontSize = new StyleLength(_ipBuiltThin ? tagFs : Mathf.Max(16.5f, minFs));
-                slot.Sub.style.fontSize = new StyleLength(tagFs); slot.Sub.style.marginTop = new StyleLength(1f);
-                try { slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis); } catch (Exception) { }
-                if (_wrap) try { slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap); } catch (Exception) { }
-                ApplyPushSlotFrame(slot.Card, slot.Sub);
-                try { slot.Sub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Normal); } catch (Exception) { }
-                SetIpDisplay(slot.TopBand, false); SetIpDisplay(slot.CapBadge, false);
-                if (slot.LastAlpha != 1f) { slot.LastAlpha = 1f; slot.Card.style.opacity = new StyleFloat(1f); }
-            }
-        }
-
-        private bool IsCapUrgentRestyleOn() =>
-            InFmExtraOn("capurgent") && InFmCfg.HasJson && InFmCfg.GetStr("cap", "urgent", "off") == "on";   // urgent-off-v1 (jacob 12-16 '비서 긴급도 디폴트는 꺼놓자'): the urgent look (red tag, slide, sticky) only when 설정 says 켜기; the lines still show as normal 비서 captions
+        private bool CapUrgencyEnabled() =>
+            InFmExtraOn("capurgent") && InFmCfg.HasJson && InFmCfg.GetStr("cap", "urgent", "off") == "on";   // Preserves the optional six-second delivery window.
 
         private static bool ReadCapUrgentFlag(JsonElement item)
         {
@@ -1515,53 +1191,12 @@ namespace SeasonReview
             return InFmPushStore.CapUrgentNow;
         }
 
-        private void ResolveCapPalette(InFmLook look, bool isUrgent, string rawTone,
-            out Color tagBg, out Color tagFg, out Color edgeCol, out Color initCol)
-        {
-            Color urgentRed = look.Modern ? look.CancelEdge : Pc(229, 72, 77);
-            Color defYellow = look.Accent;
-            char tk = !string.IsNullOrEmpty(rawTone) ? rawTone[0] : (isUrgent ? 'r' : 'y');
-            switch (tk)
-            {
-                case 'r':
-                    tagBg = urgentRed;
-                    break;
-                case 'o':
-                case 'w': // orange / warn
-                    tagBg = Pc(240, 130, 36); // #f08224
-                    break;
-                case 'g':
-                    tagBg = Pc(27, 138, 75); // #1b8a4b
-                    break;
-                case 'y':
-                default:
-                    tagBg = defYellow;
-                    break;
-            }
-            if (look.Modern && isUrgent) tagBg = urgentRed;
-            tagFg = PieceStock("cap") ? (tk == 'r' || tk == 'g' ? Color.white : Pc(20, 16, 10))
-                : RelLum(tagBg) >= 0.179f ? Color.black : Color.white;
-            edgeCol = isUrgent ? urgentRed : tagBg;
-            initCol = look.Modern ? look.Text : isUrgent || tk == 'r' ? Pc(255, 148, 152) : tk == 'g' ? Pc(127, 224, 165) : tagBg;
-        }
-
-        private static Color ResolveCapDimGold(InFmLook look) =>
-            look.Modern ? look.Accent : look.Light ? Pc(122, 86, 16) : Pc(201, 154, 62); // #c99a3e dim gold on dark (7.29:1), #7a5610 on paper/day
-
-        private static string ResolveCapNameTag(string rawTitle, bool isUrgent)
+        private static string ResolveCapNameTag(string rawTitle)
         {
             string cfg = InFmCfg.HasJson ? InFmCfg.GetStr("cap", "name", null) : null;
             string nm = !string.IsNullOrWhiteSpace(cfg) ? cfg.Trim() : (rawTitle ?? "").Trim();
-            if (isUrgent)
-            {
-                if (nm.EndsWith("긴급", StringComparison.Ordinal)) return nm;
-                if (nm.Length == 0 || string.Equals(nm, "비서", StringComparison.Ordinal) || string.Equals(nm, "비서 카리나", StringComparison.Ordinal))
-                    return "비서 · 긴급";
-                string baseNm = nm.StartsWith("비서", StringComparison.Ordinal) ? nm : "비서 " + nm;
-                return baseNm + " · 긴급";
-            }
-            // Non-urgent fallback (only shown when no web chat)
-            if (nm.Length == 0 || string.Equals(nm, "비서", StringComparison.Ordinal)) return "비서 카리나";
+            if (nm.EndsWith("긴급", StringComparison.Ordinal)) nm = nm.Substring(0, nm.Length - 2).TrimEnd(' ', '·');
+            if (nm.Length == 0) return "비서";
             return nm.StartsWith("비서", StringComparison.Ordinal) ? nm : "비서 " + nm;
         }
 
@@ -1598,109 +1233,6 @@ namespace SeasonReview
             int start = sub.Length - action.Length - separator.Length;
             return start > 0 && !action.IsEmpty && sub.AsSpan(start, separator.Length).SequenceEqual(separator.AsSpan())
                 && sub.AsSpan(start + separator.Length).SequenceEqual(action) ? start : -1;
-        }
-
-        private void ApplyCapLineMode(IpSlot slot, bool singleLine)
-        {
-            if (slot?.Sub == null) return;
-            float minFs = 12f / PpPanelScale();
-            float capBodyFs = IpFs(13f, _ipBuilt720, minFs);
-            float capLineH = capBodyFs * 1.4f;
-            slot.Sub.style.maxHeight = new StyleLength(Mathf.Ceil(capLineH * (singleLine ? 1.18f : 3.08f)));
-            try { slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(singleLine ? TextOverflow.Ellipsis : TextOverflow.Clip); } catch (Exception) { }
-            if (_wrap) try { slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(singleLine ? WhiteSpace.NoWrap : WhiteSpace.Normal); } catch (Exception) { }
-        }
-
-        private void EnsureCapPlayIcons()
-        {
-            if (_ipCapPlayGoldTex == null) _ipCapPlayGoldTex = BakeCapPlayIcon(Pc(201, 154, 62));   // #c99a3e dim gold
-            if (_ipCapPlayLightTex == null) _ipCapPlayLightTex = BakeCapPlayIcon(Pc(122, 86, 16)); // #7a5610 light-skin dim gold
-        }
-
-        private Texture2D BakeCapPlayIcon(Color col)
-        {
-            const int w = 12, h = 12;
-            var pixels = new byte[w * h * 4];
-            byte r = (byte)Mathf.RoundToInt(col.r * 255f), g = (byte)Mathf.RoundToInt(col.g * 255f), b = (byte)Mathf.RoundToInt(col.b * 255f);
-            for (int y = 0; y < h; y++)
-            {
-                for (int x = 0; x < w; x++)
-                {
-                    float px = x - 1.5f;
-                    if (px < -0.4f || px > 8.6f) continue;
-                    float halfH = Mathf.Max(0f, (8.4f - px) * 0.54f);
-                    float dy = Mathf.Abs(y - 5.5f);
-                    if (dy > halfH + 0.55f) continue;
-                    float aa = Mathf.Clamp01(halfH + 0.55f - dy) * Mathf.Clamp01(px + 0.5f);
-                    int idx = (y * w + x) * 4;
-                    pixels[idx] = r; pixels[idx + 1] = g; pixels[idx + 2] = b;
-                    pixels[idx + 3] = (byte)Mathf.RoundToInt(aa * 255f);
-                }
-            }
-            var tex = UploadPicture(null, new ArtworkPixels(w, h, pixels), new System.IO.InvalidDataException("cap-play"));
-            if (tex != null) { tex.wrapMode = TextureWrapMode.Clamp; tex.filterMode = FilterMode.Bilinear; }
-            return tex;
-        }
-
-        private static bool ExceedsCapThreeLines(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return false;
-            int units = 0;
-            for (int i = 0; i < text.Length; i++)
-            {
-                char c = text[i];
-                if (c == (char)10) units += 34;
-                else units += c > 127 ? 2 : 1;
-            }
-            return units > 204;
-        }
-
-        private void ApplyCapFoldChrome(IpSlot slot, InFmLook look, bool folded)
-        {
-            if (slot?.Card == null) return;
-            if (folded)
-            {
-                slot.Card.style.backgroundColor = new StyleColor(PieceStock("cap") ? Pc(18, 18, 18, 0.94f) : look.Bg);
-                slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = new StyleFloat(1f);
-                slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Border);
-                slot.Card.style.borderTopWidth = new StyleFloat(look.Id == "bcast" ? IpPx(3f) : 1f);
-                slot.Card.style.borderTopColor = new StyleColor(look.Id == "bcast" ? look.Accent : look.Border);
-                slot.Card.style.borderLeftWidth = new StyleFloat(IpPx(look.Modern ? 4f : slot.CapUrgent ? 2f : 3f));
-                slot.Card.style.borderLeftColor = new StyleColor(look.Modern ? slot.WornClub : slot.CapEdgeCol);
-                Round(slot.Card, IpPx(look.Modern ? look.Radius : 4f));
-                Pad(slot.Card, IpPx(10f), IpPx(4f));
-            }
-            else
-            {
-                slot.Card.style.backgroundColor = new StyleColor(Color.clear);
-                slot.Card.style.borderTopWidth = slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = slot.Card.style.borderLeftWidth = new StyleFloat(0f);
-                Round(slot.Card, 0f);
-                Pad(slot.Card, 0f, 0f);
-            }
-        }
-
-        private void ClampCapAboveCommentaryBar(IpSlot slot)
-        {
-            if (slot?.Holder == null) return;
-            bool hasCustom = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].HasCustomPos;
-            if (!hasCustom)
-            {
-                float restBot = IsCapUrgentRestyleOn() ? IpCapRestBottom : IpCapBottomFloor;
-                slot.Holder.style.bottom = new StyleLength(restBot);
-                return;
-            }
-            if (slot.Card == null) return;
-            var wb = slot.Card.worldBound;
-            if (wb.height <= 1f) return;
-            float refH = Screen.height / PpPanelScale();
-            float slidePad = IsCapUrgentRestyleOn() ? IpCapSlideDist : 0f;
-            float maxBottomY = refH - IpCapBottomFloor - slidePad;
-            if (wb.yMax > maxBottomY)
-            {
-                float curTop = _mvPush[5].PosY;
-                float clampedTop = Mathf.Max(0f, curTop - (wb.yMax - maxBottomY));
-                slot.Holder.style.top = new StyleLength(clampedTop);
-            }
         }
 
         private static DateTime ResolveCapEffectiveEnd(IpSlot slot)
@@ -1741,32 +1273,11 @@ namespace SeasonReview
             try { target.style.translate = new StyleTranslate(new Translate(new Length(0f, LengthUnit.Pixel), new Length(qty, LengthUnit.Pixel), 0f)); } catch (Exception) { }
         }
 
-        private static void UpdateCapTtlBar(DateTime now, IpSlot slot)
-        {
-            if (slot?.CapTtlFill == null) return;
-            int pct;
-            if (slot.Keep) pct = 100;
-            else
-            {
-                double dur = slot.CapTtlSec > 0.2 ? slot.CapTtlSec : (slot.CapUrgent ? IpCapUrgentMaxSec : 15.0);
-                DateTime effEnd = slot.CapClosing ? slot.CapCloseEndAt : ResolveCapEffectiveEnd(slot);
-                double remShown = dur - (now - slot.ShownAt).TotalSeconds;
-                double remExp = (effEnd - now).TotalSeconds;
-                double rem = remExp < dur - 0.15 ? Math.Min(remShown, remExp) : remShown;
-                pct = Mathf.Clamp(Mathf.RoundToInt((float)(rem / dur) * 100f), 0, 100);
-            }
-            if (pct != slot.CapLastTtlPct)
-            {
-                slot.CapLastTtlPct = pct;
-                slot.CapTtlFill.style.width = new StyleLength(new Length(pct, LengthUnit.Percent));
-            }
-        }
-
         private void AnimatePushCaption(DateTime now)
         {
             var slot = _ipSlots[5];
             if (slot == null || !slot.Visible || slot.Kind != "caption") return;
-            bool slideOn = IsCapUrgentRestyleOn();
+            bool slideOn = slot.CapSlide;
             double dur = slot.CapTtlSec > 0.2 ? slot.CapTtlSec : (slot.CapUrgent ? IpCapUrgentMaxSec : 15.0);
             double inAge = Math.Max(0.0, (now - slot.ShownAt).TotalSeconds);
             DateTime effEnd = slot.CapClosing ? slot.CapCloseEndAt : ResolveCapEffectiveEnd(slot);
@@ -1810,7 +1321,7 @@ namespace SeasonReview
             if (!PieceStock("cap")) qa = Mathf.Max(0.94f, qa);
             if (qa != slot.LastAlpha) { slot.LastAlpha = qa; slot.Card.style.opacity = new StyleFloat(qa); }
             ApplyCapSlideOffset(slot, ty);
-            UpdateCapTtlBar(now, slot);
+
         }
 
         private bool AnyPushSlotVisible() { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null && _ipSlots[i].Visible) return true; return false; }
@@ -1823,7 +1334,7 @@ namespace SeasonReview
             slot.Id = slot.Kind = null;
             slot.GoalPin = slot.Keep = slot.CapClosing = slot.CapUrgent = false;
             slot.GoalOwner = default;
-            slot.CapUrgentKeyCache = slot.CapToneCache = null;
+            slot.CapUrgentKeyCache = null;
             if (wasCap) ApplyCapSlideOffset(slot, 0f);
             SetPushSlotDisplay(slot, false);
         }
@@ -1846,8 +1357,6 @@ namespace SeasonReview
         // ── infm-notecard-v2 (54 mockmatch): 정보창 카드 B (mock/info.html .bc 330x160 고정 틀) ──
         private InFmLook ResolvePushWebLook() => PieceStock("top") ? InFmLook.StockWeb : PieceLook("top");
         private InFmLook ResolveCaptionLook() => PieceStock("cap") ? InFmLook.StockWeb : PieceLook("cap");
-        private static Color CaptionBoxBg(InFmLook look) => look.Id == "muk" ? CfgBg(Pc(18, 18, 18, 0.94f), "cap") : look.Bg;
-        private static Color CaptionAvatarBg(InFmLook look) => look.Id == "muk" ? Pc(42, 42, 42) : look.Modern ? look.Cell : look.Bg;
 
         private static bool HasForbiddenWinProb(string s) =>
             !string.IsNullOrEmpty(s) && (s.IndexOf("승리 확률", StringComparison.Ordinal) >= 0
@@ -2738,10 +2247,11 @@ namespace SeasonReview
             if (had) Plugin.L.LogInfo("In-FM push (lab): removed (" + why + ").");
             for (int i = 0; i < _ipOwnedTextures.Count; i++) { try { if (_ipOwnedTextures[i] != null) UnityEngine.Object.Destroy(_ipOwnedTextures[i]); } catch (Exception) { } }
             _ipOwnedTextures.Clear(); _ipFaces.Clear(); _ipFacePending = null; _noteCycleAt = _ipNoteShownAt = _ipNoteVisAt = _ipNoteFadeAt = DateTime.MinValue;
+            _ipCapLeft = _ipCapRight = _ipCapPlay = null;
+            Array.Clear(_ipCapRings);
             if (why == "off" || why == "shutdown" || why == "panel off" || why == "error") {
                 if (_ipAsstTex != null) { try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } _ipAsstTex = null; _ipAsstId = _ipAsstImageKey = null; }
-                if (_ipCapPlayGoldTex != null) { try { UnityEngine.Object.Destroy(_ipCapPlayGoldTex); } catch (Exception) { } _ipCapPlayGoldTex = null; }
-                if (_ipCapPlayLightTex != null) { try { UnityEngine.Object.Destroy(_ipCapPlayLightTex); } catch (Exception) { } _ipCapPlayLightTex = null; }
+
             }
             _ipObject = null; _ipSettings = null;
             for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); _ipSlots[i] = null; }

@@ -346,7 +346,7 @@ namespace SeasonReview
             public readonly string[] BenchNames = new string[3], BenchCounts = new string[3];
             public VisualElement Detail, Field, Starters, Pod, BenchBody, Ticker, Scorers, SwapStrip, Key;
             public ScrollView List;
-            public float Unit, Floor, RowH, PodH, GroupH, FixedH, HeaderH, Width, DetailH, DetailTop, ScrollH, FieldH, ListHeight = -1;
+            public float Unit, Floor, RowH, PodH, GroupH, FixedH, HeaderH, Width, NaturalWidth, DetailH, DetailTop, ScrollH, FieldH, ListHeight = -1;
 
             public void ResetMatch()
             {
@@ -453,7 +453,7 @@ namespace SeasonReview
             board.style.position = Position.Absolute;
             board.style.left = 18f * u;
             board.style.top = Pp4Top();
-            v.Width = Mathf.Min(Screen.width / PpPanelScale() * .5f, Mathf.Max((_ppColBody ? 364f : 334f) * u, PpWidthNow * InFmCfg.ScaleFactor("pp")));
+            v.Width = v.NaturalWidth = Mathf.Min(Screen.width / PpPanelScale() * .5f, Mathf.Max((_ppColBody ? 364f : 334f) * u, PpWidthNow * InFmCfg.ScaleFactor("pp")));
             board.style.width = v.Width;
             P4Frame(v);
             board.style.overflow = _hidden;
@@ -1270,7 +1270,10 @@ namespace SeasonReview
         {
             var v = _pp4;
             if (v?.List == null || v.FixedH <= 0) return;
-            float h = Mathf.Min(v.ScrollH, Mathf.Max(0, Pp4Room() / zoom - v.FixedH));
+            float room = Mathf.Max(0, Pp4Room() / zoom - v.FixedH);
+            float natural = Mathf.Min(v.ScrollH, room);
+            float h = Mathf.Clamp((v.FixedH + natural) * _mvPp.HeightRatio - v.FixedH,
+                Mathf.Min(natural, (P4RowH + P4DrawerH) * v.Unit), room);
             if (h != v.ListHeight)
             {
                 v.ListHeight = h; v.List.style.height = h;

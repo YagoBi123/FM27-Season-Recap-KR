@@ -1,0 +1,363 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    internal sealed partial class ReportPanel
+    {
+        // Only these three textures belong to the goal document. Portraits and club logos
+        // belong to the existing scorer/PP caches and must never be destroyed by this view.
+        private sealed class GoalBandView
+        {
+            public VisualElement Plate, ScorePlate, Lettering, HomeLogo, AwayLogo;
+            public VisualElement FaceFrame, Ring, Photo, Badge, BadgeLogo;
+            public Label Initials, BadgeLetter, Shirt;
+            public Texture2D WordTexture, BodyTexture, ScoreTexture;
+            public Texture2D FaceShown, CrestShown, HomeShown, AwayShown;
+            public string Player, FaceKey;
+            public float Width, Height;
+            public bool Folded;
+            public int Club = -1, Opponent = -1, Background = -1;
+            public bool Home;
+
+            public void Release()
+            {
+                DropBandTexture(ref WordTexture);
+                DropBandTexture(ref BodyTexture);
+                DropBandTexture(ref ScoreTexture);
+            }
+        }
+
+        private static void DropBandTexture(ref Texture2D texture)
+        {
+            try { if (texture != null) UnityEngine.Object.Destroy(texture); } catch (Exception) { }
+            texture = null;
+        }
+
+        private static VisualElement BandBox(VisualElement parent)
+        {
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.style.position = Position.Absolute;
+            parent.Add(box);
+            return box;
+        }
+
+        private Label BandLabel(VisualElement parent, Color ink, TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var text = GoalLabel("", PpPx(18f), ink, true);
+            text.style.position = Position.Absolute;
+            text.style.unityTextAlign = new StyleEnum<TextAnchor>(align);
+            parent.Add(text);
+            return text;
+        }
+
+        private static void BandRect(VisualElement item, float x, float y, float w, float h)
+        {
+            var s = item.style;
+            s.left = x; s.top = y; s.width = w; s.height = h;
+        }
+
+        private static void BandCircle(VisualElement item, float x, float y, float d, float edge, Color color)
+        {
+            BandRect(item, x - d * .5f, y - d * .5f, d, d);
+            Round(item, d * .5f);
+            if (edge <= 0f) return;
+            var s = item.style;
+            s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = new StyleFloat(edge);
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(color);
+        }
+
+        // Reflow only at build, fold and resize. The score and text columns gain room
+        // independently of row height. Only the plate artwork follows both axes.
+        private void LayoutGoalBand(float width, float height)
+        {
+            var v = _igBand;
+            if (v == null || _igBandMeta == null) return;
+            v.Width = width; v.Height = height;
+            float x = width / IgBandBoxW, y = height / IgBandBoxH, u = Mathf.Min(x, y);
+            float min = 11.5f / PpPanelScale();
+            float scoreH = v.Folded ? PpPx(50f) : 50f * y;
+            float scoreY = v.Folded ? 0f : 2f * y;
+            float visible = v.Folded ? scoreH : height;
+            _igCard.style.width = width;
+            _igCard.style.height = visible;
+            _igBandInner.style.width = _igBandInner.style.minWidth = new StyleLength(width);
+            _igBandInner.style.height = visible;
+            _igBandClip.style.width = width * (.01f * Mathf.Max(0f, _igBandLastWipe));
+            BandRect(_igMainRow, 0, 0, width, height);
+            BandRect(v.Plate, 0, 54 * y, width, 152 * y);
+
+            BandRect(v.ScorePlate, 168 * x, scoreY, 414 * x, scoreH);
+            BandRect(_igSideH, 184 * x, scoreY, 110 * x, scoreH);
+            BandRect(_igSideA, 454 * x, scoreY, 112 * x, scoreH);
+            BandRect(_igBandScore, 334 * x, scoreY, 81 * x, scoreH);
+            FitBandText(_igSideH, _igSideHCache); FitBandText(_igSideA, _igSideACache);
+            FitBandText(_igBandScore, _igBandScoreCache);
+            float cy = scoreY + scoreH * .5f;
+            BandCircle(v.HomeLogo, 310 * x, cy, 23 * u, 0, Color.clear);
+            BandCircle(v.AwayLogo, 439 * x, cy, 23 * u, 0, Color.clear);
+
+            var amber = Pc(242, 169, 0);
+            float cx = 116 * x;
+            cy = 116 * y;
+            BandCircle(v.FaceFrame, cx, cy, 156 * u, 2 * u, Pc(255, 247, 220));
+            BandCircle(v.Ring, 76 * u, 76 * u, 145 * u, 5 * u, amber);
+            BandCircle(v.Photo, 76 * u, 76 * u, 128 * u, 0, Color.clear);
+            BandRect(v.Initials, 12 * u, 12 * u, 128 * u, 128 * u);
+            v.Initials.style.fontSize = 44 * u;
+            cx += 57 * u; cy += 57 * u;
+            BandCircle(v.Badge, cx, cy, 48 * u, 3 * u, amber);
+            BandRect(v.BadgeLetter, cx - 17 * u, cy - 17 * u, 34 * u, 34 * u);
+            v.BadgeLetter.style.fontSize = Mathf.Max(min, 22 * u);
+            BandRect(v.BadgeLogo, cx - 16 * u, cy - 16 * u, 32 * u, 32 * u);
+
+            BandRect(v.Lettering, 318 * x - 108 * u, 122 * y - 40 * u, 216 * u, 80 * u);
+            BandRect(_igBandHero, 207 * x, 76 * y, 216 * x, 92 * y);
+            _igBandHero.style.fontSize = 40 * u;
+            BandRect(_igMinute, 459 * x, 66 * y, 80 * x, 30 * y);
+            BandRect(v.Shirt, 550 * x, 66 * y, 95 * x, 30 * y);
+            _igMinute.style.fontSize = v.Shirt.style.fontSize = new StyleLength(Mathf.Max(min, 19 * u));
+            BandRect(_igBandWho, 459 * x, 99 * y, 201 * x, 40 * y);
+            FitBandText(_igBandWho, _igBandWhoCache);
+            BandRect(_igBandMeta, 459 * x, 144 * y, 125 * x, 31 * y);
+            _igBandMeta.style.fontSize = Mathf.Max(min, 19 * u);
+            Round(_igMinute, 4 * u); Round(_igBandMeta, 3 * u);
+        }
+
+        // A two-digit score and long names stay inside their own column. Ellipsis is
+        // the last resort once we reach the 720p readability floor.
+        private void FitBandText(Label label, string text)
+        {
+            float x = _igBand.Width / IgBandBoxW, u = Mathf.Min(x, _igBand.Height / IgBandBoxH);
+            bool score = ReferenceEquals(label, _igBandScore), scorer = ReferenceEquals(label, _igBandWho);
+            float budget = (score ? 78f : scorer ? 197f : 108f) * x;
+            float nominal = (score ? 30f : scorer ? 28f : 20f) * u;
+            float em = 0f;
+            foreach (char ch in text ?? "") em += ch == ' ' ? .32f : ch < 128 ? .58f : 1f;
+            float fs = Mathf.Min(nominal, budget / Mathf.Max(1f, em));
+            label.style.fontSize = Mathf.Max(11.5f / PpPanelScale(), fs);
+        }
+
+        private static string BandSituation(int ours, int theirs) =>
+            ours == 1 && theirs == 0 ? "선제골" :
+            ours == theirs ? "동점골" :
+            ours == theirs + 1 ? "앞서가는 골" :
+            ours > theirs ? "추가골" : "추격골";
+
+        // Use the verdict already accepted by the existing observer. No independent name
+        // polling, image decoding, delay, or rearming the presentation clock here.
+        private void BindBandPlayer(string name)
+        {
+            var v = _igBand;
+            bool home = LiveMatch.MatchNow?.mineHome ?? _igHomeScored;
+            string club = home ? _igHomeRaw : _igAwayRaw;
+            v.Player = v.FaceKey = name;
+            if (name != null && _goalVerdict is { } verdict && verdict.Serial == GoalEffectSerial &&
+                verdict.Hs == _igHs && verdict.As == _igAs && verdict.Name.Who == name)
+                v.FaceKey = ScorerFaceKey(verdict.Feed, name);
+            string number = name == null ? null : ScorerShirt(name);
+            v.Shirt.text = string.IsNullOrEmpty(number) ? "" : "#" + number;
+            v.BadgeLetter.text = PpCrestLetter(club);
+            v.Initials.text = name == null ? v.BadgeLetter.text : ScorerInitials(name);
+            if (_igMode == IgMode.Band)
+                SetGoalText(_igBandMeta, ref _igBandMetaCache,
+                    BandSituation(home ? _igHs : _igAs, home ? _igAs : _igHs));
+            UpdateBandPictures(v, home);
+        }
+
+        // Upload completion callback only, never called by the animation loop.
+        private void RefreshBandArtwork()
+        {
+            if (_igMode != IgMode.Band || _igBind != GoalBind.None || _igSteps != null ||
+                _igBand == null || _igBand.Player != (_igHasIncident && !_igBandOwnGoal ? _igRawName : null)) return;
+            try { UpdateBandPictures(_igBand, _igHomeScored); }
+            catch (Exception) { } // a detached optional band cannot break the scorer's upload queue
+        }
+
+        private void UpdateBandPictures(GoalBandView v, bool home)
+        {
+            bool scorer = _scorerHomeRaw == _igHomeRaw && _scorerAwayRaw == _igAwayRaw;
+            bool board = _ppHomeRaw == _igHomeRaw && _ppAwayRaw == _igAwayRaw &&
+                (_ppCrestDate ?? "") == (LiveMatch.MatchNow?.date ?? "");
+            Texture2D h = scorer ? _scorerHomeLogo : null, a = scorer ? _scorerAwayLogo : null;
+            if (board) { h ??= _ppCrestTex[0]; a ??= _ppCrestTex[1]; }
+            if (scorer) { if (home) h ??= _scorerCrest; else a ??= _scorerCrest; }
+            Texture2D badge = home ? h : a, face = null;
+            if (v.Player != null)
+            {
+                if (scorer) TryLookupCachedScorerFace(v.FaceKey, v.Player, out face);
+                if (face == null && board)
+                    _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(v.Player, _ppBuiltFour), out face);
+            }
+            BandImage(v.HomeLogo, null, ref v.HomeShown, h);
+            BandImage(v.AwayLogo, null, ref v.AwayShown, a);
+            BandImage(v.BadgeLogo, v.BadgeLetter, ref v.CrestShown, badge);
+            BandImage(v.Photo, v.Initials, ref v.FaceShown, v.Player == null ? badge : face);
+        }
+
+        private static void BandImage(VisualElement image, Label fallback, ref Texture2D shown, Texture2D next)
+        {
+            if (next != null && !ReferenceEquals(shown, next)) SetPicture(image, next);
+            shown = next;
+            SetScorerDisplay(image, next != null);
+            if (fallback != null) SetScorerDisplay(fallback, next == null);
+        }
+
+        private void ApplyBandPalette()
+        {
+            var v = _igBand;
+            var d = LiveMatch.MatchNow;
+            bool home = d?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
+            var look = PieceLook("goal");
+            bool stock = PieceStock("goal");
+            var club = BoardColor(home ? d?.HomePrimary : d?.AwayPrimary, TryGetOurClubColor() ?? look.ClubEdge);
+            var opp = BoardColor(home ? d?.AwayPrimary : d?.HomePrimary, look.OpponentEdge);
+            var bg = stock ? Pc(10, 22, 42) : DarkenForContrast(look.Bg, .16f);
+            int primary = BandRgb(club), other = BandRgb(opp), baseInk = BandRgb(bg);
+
+            if (v.Club != primary || v.Background != baseInk)
+            {
+                DropBandTexture(ref v.BodyTexture);
+                v.BodyTexture = BakeBandBody(primary, baseInk);
+                BandSurface(v.Plate, v.BodyTexture, bg);
+                _igMinute.style.backgroundColor = new StyleColor(DarkenForContrast(club, .16f));
+                v.Background = baseInk;
+            }
+            if (v.Club != primary || v.Opponent != other || v.Home != home)
+            {
+                DropBandTexture(ref v.ScoreTexture);
+                v.ScoreTexture = BakeBandScore(home, primary, other, BandRgb(DarkenForContrast(club, .14f)));
+                BandSurface(v.ScorePlate, v.ScoreTexture, Pc(17, 36, 59));
+                _igBandScore.style.color = new StyleColor(v.ScoreTexture != null ? Pc(9, 21, 39) : Color.white);
+                v.Club = primary; v.Opponent = other; v.Home = home;
+            }
+            bool cancel = _igMode == IgMode.Var || _igMode == IgMode.BandPullback;
+            _igBandHero.style.color = new StyleColor(cancel ? Pc(255, 154, 146) : Color.white);
+            _igBandMeta.style.backgroundColor = new StyleColor(stock ? Pc(255, 202, 82) : look.Accent);
+            _igBandMeta.style.color = new StyleColor(!stock && RelLum(look.Accent) < .18f ? Color.white : Pc(25, 24, 18));
+        }
+
+        private static void BandSurface(VisualElement box, Texture2D image, Color fallback)
+        {
+            box.style.backgroundColor = new StyleColor(image != null ? Color.clear : fallback);
+            if (image != null) SetPicture(box, image);
+            else box.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+        }
+
+        private static int BandRgb(Color c) => (Mathf.RoundToInt(c.r * 255f) << 16)
+            | (Mathf.RoundToInt(c.g * 255f) << 8) | Mathf.RoundToInt(c.b * 255f);
+
+        // Horizontal runs are baked once per palette in the panel's queue. The existing
+        // upload path makes a single bulk transfer instead of one interop call per pixel.
+        private sealed class BandBitmap
+        {
+            private readonly int _w, _h;
+            private readonly byte[] _rgba;
+            public BandBitmap(int w, int h) { _w = w; _h = h; _rgba = new byte[w * h * 4]; }
+
+            public void Run(int y, int x0, int x1, int rgb, byte alpha = 255)
+            {
+                int row = (_h - 1 - y) * _w;
+                int end = 4 * (row + Math.Min(_w, x1));
+                for (int i = 4 * (row + Math.Max(x0, 0)); i < end; i += 4)
+                {
+                    _rgba[i] = (byte)(rgb >> 16);
+                    _rgba[i + 1] = (byte)((rgb >> 8) & 255);
+                    _rgba[i + 2] = (byte)(rgb & 255);
+                    _rgba[i + 3] = alpha;
+                }
+            }
+
+            public Texture2D Bake(ReportPanel panel)
+            {
+                Texture2D tex = null;
+                try
+                {
+                    tex = panel.UploadPicture(null, new ArtworkPixels(_w, _h, _rgba), null, allowNativeFallback: false);
+                    if (tex == null) return null;
+                    tex.hideFlags = HideFlags.HideAndDontSave;
+                    tex.wrapMode = TextureWrapMode.Clamp;
+                    tex.filterMode = FilterMode.Bilinear;
+                    return tex;
+                }
+                catch (Exception) { DropBandTexture(ref tex); return null; }
+            }
+        }
+
+        private Texture2D BakeBandBody(int club, int bg)
+        {
+            var art = new BandBitmap(720, 152);
+            for (int y = 0; y < 149; y++)
+            {
+                int dx = (y * 41 + 71) / 142;
+                if (y >= 8) art.Run(y, 46 - dx, 706 - dx, 0x040c19, 165);
+                if (y >= 142) continue;
+                art.Run(y, 43 - dx, 705 - dx, y < 136 ? bg : club);
+                art.Run(y, 43 - dx, 200 - dx, club);
+                art.Run(y, 200 - dx, 214 - dx, 0xf2a900);
+                art.Run(y, 217 - dx, 220 - dx, 0xffd566);
+                art.Run(y, 661 - dx, 677 - dx, 0x1c304e);
+                art.Run(y, 678 - dx, 705 - dx, club);
+                art.Run(y, 710 - dx, 720 - dx, 0xf2a900);
+                if (y >= 24 && y < 113) art.Run(y, 455 - dx, 457 - dx, 0x45617e);
+                if (y < 136) continue;
+                art.Run(y, 43 - dx, 425 - dx, 0xf2a900);
+                art.Run(y, 434 - dx, 447 - dx, 0xffd567);
+                art.Run(y, 454 - dx, 460 - dx, 0xffd567);
+            }
+            return art.Bake(this);
+        }
+
+        private Texture2D BakeBandScore(bool home, int primary, int opponent, int darkClub)
+        {
+            var art = new BandBitmap(414, 50);
+            for (int y = 0; y < 50; y++)
+            {
+                int dx = (y * 15 + 25) / 50;
+                art.Run(y, 15 - dx, 172 - dx, y < 3 ? (home ? primary : opponent) : home ? darkClub : 0x11243b);
+                art.Run(y, 256 - dx, 414 - dx, y < 3 ? (home ? opponent : primary) : home ? 0x11243b : darkClub);
+                art.Run(y, 168 - dx, 172 - dx, home ? 0xf2a900 : opponent);
+                art.Run(y, 256 - dx, 259 - dx, home ? opponent : 0xf2a900);
+                art.Run(y, 172 - dx, 256 - dx, 0xf5f8fc);
+            }
+            return art.Bake(this);
+        }
+
+        // Draw the same condensed GOAL! lettering as the mockup, including its diagonal,
+        // at 2x. No rotated transforms or dependency on an installed display font.
+        private Texture2D BakeBandWord()
+        {
+            var art = new BandBitmap(448, 160);
+            for (int y = 2; y < 158; y++)
+            {
+                int x = 20 - (y * 12 + 50) / 100;
+                int edge = Math.Max(0, 30 - Math.Min(y - 2, 157 - y));
+                int round = 30 - (int)Math.Sqrt(900 - edge * edge);
+                int inside = Math.Max(0, 8 - Math.Min(y - 34, 125 - y));
+                inside = inside >= 8 ? 8 : 8 - (int)Math.Sqrt(64 - inside * inside);
+
+                // G and O
+                art.Run(y, x + 4 + round, x + 104 - round, 0xffffff);
+                art.Run(y, x + 116 + round, x + 218 - round, 0xffffff);
+                if (y >= 34 && y < 126)
+                {
+                    art.Run(y, x + 42 + inside, x + 68 - inside, 0xffffff, 0);
+                    art.Run(y, x + 154 + inside, x + 180 - inside, 0xffffff, 0);
+                    if (y >= 52 && y < 68) art.Run(y, x + 52, x + 105, 0xffffff, 0);
+                    if (y >= 68 && y < 96) art.Run(y, x + 56, x + 72, 0xffffff);
+                }
+                if (y < 4 || y >= 156) continue;
+                // A, L, !
+                art.Run(y, x + 252 - (y - 4) * 34 / 152, x + 300 + (y - 4) * 24 / 152, 0xffffff);
+                if (y >= 44 && y < 102)
+                    art.Run(y, x + 276 - (y - 44) * 12 / 58, x + 276 + (y - 44) * 6 / 58, 0xffffff, 0);
+                if (y >= 132) art.Run(y, x + 260 - (y - 132) / 6, x + 284 + (y - 132) / 12, 0xffffff, 0);
+                art.Run(y, x + 330, x + (y >= 122 ? 390 : 368), 0xffffff);
+                if (y < 110) art.Run(y, x + 392 + y / 14, x + 428, 0xffffff);
+                if (y >= 122) art.Run(y, x + 400, x + 428, 0xffffff);
+            }
+            return art.Bake(this);
+        }
+    }
+}

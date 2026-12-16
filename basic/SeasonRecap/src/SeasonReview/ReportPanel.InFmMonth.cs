@@ -311,7 +311,7 @@ namespace SeasonReview {
             if (!_moHdrHot && !_moDragging && !_moLmbWas) return;
             bool lmb = IsDown(VkLButton) && GameHasFocus();
             float w = _moBuiltSeason ? MoSeasonW : MoMonthW, defR = DefaultMonthRight(w), defT = _moBuiltSeason ? MoSeasonTopY : MoMonthTopY;
-            if (lmb && !_moLmbWas && _moHdrHot && !_moBtnHot && GetCursorPos(out var p))
+            if (lmb && !_moLmbWas && _moHdrHot && !_moBtnHot && !_monthSize.Placing && GetCursorPos(out var p))
             { _moDragging = true; _moDragFrom = p; _moDragRight = _moRight >= 0 ? _moRight : defR; _moDragTop = _moTop >= 0 ? _moTop : defT; }
             else if (lmb && _moDragging && GetCursorPos(out var q)) {
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k;
@@ -352,7 +352,7 @@ namespace SeasonReview {
         private void SaveMonthPlace() {
             try {
                 float w = _moBuiltSeason ? MoSeasonW : MoMonthW, r = _moRight >= 0 ? _moRight : DefaultMonthRight(w), t = _moTop >= 0 ? _moTop : (_moBuiltSeason ? MoSeasonTopY : MoMonthTopY);
-                File.WriteAllText(MoPlacePath, r.ToString("0", CultureInfo.InvariantCulture) + " " + t.ToString("0", CultureInfo.InvariantCulture) + (_moMin ? " min" : ""));
+                File.WriteAllText(MoPlacePath, r.ToString("0", CultureInfo.InvariantCulture) + " " + t.ToString("0", CultureInfo.InvariantCulture) + (_moMin ? " min" : "") + _monthSize.PlaceTail());
             } catch (Exception) { }
         }
         private void SetMonthVisible(bool on) {
