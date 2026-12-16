@@ -72,7 +72,8 @@
     var now = me.zones[z] || 0, lab = H.zoneLabel(z) || z;
     var so = H.sameOut ? H.sameOut(d, ['W', 'D', 'L'].map(function (r) { return pc((R[r] && R[r].zones && R[r].zones[z]) || 0); })) : null;   // same-out-v1
     if (so) return '<div class="hx-stk one"><div><small>결과와 상관없이</small><b>' + (so.z === z && so.sure ? so.sure : esc(lab) + ' ' + so.v) + '</b><em>이 경기 결과로는 안 바뀌어요</em></div></div>';
-    return '<div class="hx-stk" title="' + esc(lab) + ' 확률 지금 ' + pc(now) + ' · 이 경기 결과만 바꿔 다시 시뮬레이션">' + [['W', '이기면', 'w'], ['D', '비기면', ''], ['L', '지면', 'l']].map(function (o) {
+    var sw = Math.round(Math.abs(((R.W.zones && R.W.zones[z]) || 0) - ((R.L.zones && R.L.zones[z]) || 0)) * 100);   // nm-swing-v1 (GPT idea 4): how much this one game moves it
+    return (sw >= 1 ? '<p class="hx-swing">이기느냐 지느냐로 ' + esc(lab) + ' 확률 <b>' + sw + '%p</b> 차이</p>' : '') + '<div class="hx-stk" title="' + esc(lab) + ' 확률 지금 ' + pc(now) + ' · 이 경기 결과만 바꿔 다시 시뮬레이션">' + [['W', '이기면', 'w'], ['D', '비기면', ''], ['L', '지면', 'l']].map(function (o) {
       var v = (R[o[0]] && R[o[0]].zones && R[o[0]].zones[z]) || 0, dv = Math.round((v - now) * 100);
       return '<div class="' + o[2] + '"><small>' + o[1] + '</small><b>' + esc(lab) + ' ' + pc(v) + '</b><em>' + (dv > 0 ? '+' : '') + dv + '%p</em></div>';
     }).join('') + '</div>';

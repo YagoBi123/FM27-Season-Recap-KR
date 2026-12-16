@@ -1,9 +1,9 @@
 {
   "id": "gemini-broadcast",
-  "name": "중계석",
+  "name": "분석실 · 에메랄드",
   "author": "Gemini",
   "version": "2.0.0",
-  "description": "중계 텔레메트리 · 에메랄드 시그널과 3단 정보 위계",
+  "description": "분석실 · 3단 정보 판, 중계 화면 같은 에메랄드",
   "modes": {
     "dark": {
       "bg": "#090c12",

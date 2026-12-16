@@ -78,7 +78,15 @@ namespace SeasonReview
             var head = new VisualElement();
             if (_rows) head.style.flexDirection = _rowDirection;
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
-            Put(head, Text(PanelText.Bold(info.Name), 17f, TextColor, rich: true, wrap: false));
+            if (Plugin.RecapOnly)
+            {
+                head.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                Put(head, Text(PanelText.Bold(info.Name), 13f, TextColor, rich: true));
+            }
+            else
+            {
+                Put(head, Text(PanelText.Bold(info.Name), 17f, TextColor, rich: true, wrap: false));
+            }
             var chip = Text(PanelText.Bold(info.TierLabel ?? ""), 11.5f, new Color(0.10f, 0.08f, 0.03f, 1f), rich: true, wrap: false);
             chip.style.backgroundColor = new StyleColor(info.Color);
             chip.style.marginLeft = new StyleLength(10f);
@@ -136,7 +144,7 @@ namespace SeasonReview
                 _tooltip.pickingMode = PickingMode.Ignore;
                 _tooltip.style.position = new StyleEnum<Position>(Position.Absolute);
                 _tooltip.style.width = new StyleLength(380f);
-                _tooltip.style.backgroundColor = new StyleColor(new Color(0.035f, 0.055f, 0.090f, 0.98f));
+                _tooltip.style.backgroundColor = new StyleColor((Plugin.RecapOnly ? TitleBg : new Color(0.035f, 0.055f, 0.090f, 0.98f)));
                 _tooltip.style.borderTopWidth = _tooltip.style.borderBottomWidth = _tooltip.style.borderRightWidth = new StyleFloat(1f);
                 _tooltip.style.borderTopColor = _tooltip.style.borderBottomColor = _tooltip.style.borderRightColor = new StyleColor(CardBorder);
                 _tooltip.style.borderLeftWidth = new StyleFloat(4f);
@@ -247,25 +255,36 @@ namespace SeasonReview
             grid.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
             grid.style.marginTop = new StyleLength(4f);
             root.Add(grid);
-            var good = new Color(0.37f, 0.83f, 0.54f, 1f);
-            var bad = new Color(1f, 0.48f, 0.48f, 1f);
-            var going = new Color(1f, 0.83f, 0.30f, 1f);
+            var good = Plugin.RecapOnly ? BriefGood : new Color(0.37f, 0.83f, 0.54f, 1f);
+            var bad = Plugin.RecapOnly ? BriefBad : new Color(1f, 0.48f, 0.48f, 1f);
+            var going = Plugin.RecapOnly ? AccentColor : new Color(1f, 0.83f, 0.30f, 1f);
             foreach (var item in board.Items)
             {
                 var medalColor = MedalColor(item.Goal);
                 var info = new BadgeInfo(item.Name, item.GoalLabel, medalColor, (board.GoalLabel ?? "") + " " + item.GoalLabel,
                     item.Status, null, item.How, item.Steps, null);
                 Button tile = null;
-                tile = Selectable(Color.Lerp(TileBg, medalColor, item.State > 0 ? 0.16f : 0.06f), () => ShowInfo(tile, detail, info, labels));
+                tile = Selectable(Color.Lerp(TileBg, medalColor, (Plugin.RecapOnly ? item.State > 0 ? 0.08f : 0.04f : item.State > 0 ? 0.16f : 0.06f)), () => ShowInfo(tile, detail, info, labels));
                 if (_rows) tile.style.flexDirection = _rowDirection;
                 tile.style.alignItems = new StyleEnum<Align>(Align.Center);
-                tile.style.width = new StyleLength(244f);
-                tile.style.height = new StyleLength(64f);
+                if (Plugin.RecapOnly)
+                {
+                    tile.style.width = new StyleLength(Length.Percent(WidePage ? 32f : 48f));
+                    tile.style.minHeight = new StyleLength(64f);
+                }
+                else
+                {
+                    tile.style.width = new StyleLength(244f);
+                    tile.style.height = new StyleLength(64f);
+                }
                 tile.style.marginRight = new StyleLength(6f);
                 tile.style.marginBottom = new StyleLength(6f);
                 tile.style.borderLeftWidth = new StyleFloat(4f);
                 tile.style.borderLeftColor = new StyleColor(item.State > 0 ? good : item.State < 0 ? bad : medalColor);
-                if (item.State < 0) tile.style.opacity = new StyleFloat(0.6f);
+                if (!Plugin.RecapOnly)
+                {
+                    if (item.State < 0) tile.style.opacity = new StyleFloat(0.6f);
+                }
                 Round(tile, 6f);
                 Pad(tile, 8f, 4f);
                 var emblem = EmblemFor(item.Id, item.Category, item.Goal, medalColor, 44f, item.GoalLabel);
@@ -283,7 +302,7 @@ namespace SeasonReview
                 {
                     Text(PanelText.Bold(item.Name), 13.5f, TextColor, rich: true, wrap: false),
                     Text((board.GoalLabel ?? "") + " " + item.GoalLabel, 11f, DimColor, wrap: false),
-                    Text(PanelText.Bold((item.State > 0 ? "✓ " : item.State < 0 ? "✗ " : "") + item.Status), 11.5f, color, rich: true, wrap: false),
+                    Text(PanelText.Bold(((Plugin.RecapOnly ? item.State > 0 ? "+ " : item.State < 0 ? "- " : "" : item.State > 0 ? "✓ " : item.State < 0 ? "✗ " : "")) + item.Status), 11.5f, color, rich: true, wrap: false),
                 })
                 {
                     NoPointer(line);
@@ -332,13 +351,16 @@ namespace SeasonReview
                 box.style.marginLeft = new StyleLength(6f);
                 box.style.alignItems = new StyleEnum<Align>(Align.Center);
                 box.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, color, count > 0 ? 0.22f : 0.05f));
-                box.style.opacity = new StyleFloat(count > 0 ? 1f : 0.45f);
+                if (!Plugin.RecapOnly)
+                {
+                    box.style.opacity = new StyleFloat(count > 0 ? 1f : 0.45f);
+                }
                 Round(box, 7f);
                 Pad(box, 4f, 6f);
                 var tallyMedal = Medal(tier, shelf.TierLabel(tier), 24f);
                 NoPointer(tallyMedal);
                 box.Add(tallyMedal);
-                var number = Text(PanelText.Bold(count.ToString()), 19f, color, rich: true, wrap: false);
+                var number = Text(PanelText.Bold(count.ToString()), 19f, (Plugin.RecapOnly ? TextColor : color), rich: true, wrap: false);
                 number.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 box.Add(number);
                 var label = Text(shelf.TierLabel(tier), 11f, DimColor, wrap: false);
@@ -370,12 +392,20 @@ namespace SeasonReview
                     var info = new BadgeInfo(badge.Name, shelf.TierLabel(badge.Tier), medalColor, categoryLabel, badge.Detail,
                         shelf.History(badge), badge.How, badge.Steps, badge.Next);
                     Button tile = null;
-                    tile = Selectable(Color.Lerp(TileBg, medalColor, badge.Tier == BadgeTier.Legend ? 0.22f : 0.10f),
+                    tile = Selectable(Color.Lerp(TileBg, medalColor, (Plugin.RecapOnly ? badge.Tier == BadgeTier.Legend ? 0.14f : 0.08f : badge.Tier == BadgeTier.Legend ? 0.22f : 0.10f)),
                         () => ShowInfo(tile, detail, info, labels));
                     if (_rows) tile.style.flexDirection = _rowDirection;
                     tile.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    tile.style.width = new StyleLength(244f);
-                    tile.style.height = new StyleLength(64f);
+                    if (Plugin.RecapOnly)
+                    {
+                        tile.style.width = new StyleLength(Length.Percent(WidePage ? 32f : 48f));
+                        tile.style.minHeight = new StyleLength(64f);
+                    }
+                    else
+                    {
+                        tile.style.width = new StyleLength(244f);
+                        tile.style.height = new StyleLength(64f);
+                    }
                     tile.style.marginRight = new StyleLength(6f);
                     tile.style.marginBottom = new StyleLength(6f);
                     tile.style.borderLeftWidth = new StyleFloat(4f);
@@ -399,7 +429,7 @@ namespace SeasonReview
                     var name = Text(title, 13.5f, TextColor, rich: true, wrap: false);
                     NoPointer(name);
                     text.Add(name);
-                    var reason = Text(badge.Detail ?? "", 11.5f, DimColor, wrap: false);
+                    var reason = Text(badge.Detail ?? "", Plugin.RecapOnly ? 12f : 11.5f, DimColor, wrap: Plugin.RecapOnly);
                     NoPointer(reason);
                     text.Add(reason);
                     if (badge.Next != null && badge.Progress is double progress)
@@ -533,7 +563,7 @@ namespace SeasonReview
                     tile = Selectable(Color.Lerp(TileBg, color, entry.Now ? 0.24f : 0.14f), () => ShowInfo(tile, detail, info, labels));
                     if (_rows) tile.style.flexDirection = _rowDirection;
                     tile.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    tile.style.width = new StyleLength(186f);
+                    tile.style.width = (Plugin.RecapOnly ? new StyleLength(Length.Percent(WidePage ? 32f : 48f)) : new StyleLength(186f));
                     tile.style.height = new StyleLength(48f);
                     tile.style.marginRight = new StyleLength(5f);
                     tile.style.marginBottom = new StyleLength(5f);
@@ -585,7 +615,7 @@ namespace SeasonReview
                     Pad(chip, 7f, 2f);
                     string name = entry.Now ? entry.Name + " ●" : entry.Name;
                     var text = Text(earned ? PanelText.Bold(name) : PanelText.Escape(name), 11.5f,
-                        earned ? TextColor : new Color(DimColor.r, DimColor.g, DimColor.b, 0.6f), rich: true, wrap: false);
+                        earned ? TextColor : (Plugin.RecapOnly ? DimColor : new Color(DimColor.r, DimColor.g, DimColor.b, 0.6f)), rich: true, wrap: false);
                     NoPointer(text);
                     chip.Add(text);
                     chips.Add(chip);

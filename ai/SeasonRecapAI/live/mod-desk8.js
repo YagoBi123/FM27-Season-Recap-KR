@@ -21,7 +21,7 @@
   function nm(v) { return typeof v === 'number' && isFinite(v); }
   function key(d) { return Y.careerKey(d, 'desk8'); }
   function store(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; ['yp', 'ln', 'sub'].forEach(function (k) { if (!s[k] || typeof s[k] !== 'object') s[k] = {}; }); return s; }
-  function put(d, s) { var ok = true; try { Y.saveJson(key(d), s); } catch (e) { ok = false; } return ok; }
+  function put(d, s) { try { return Y.saveJson(key(d), s) === true; } catch (e) { return false; } }
   function face(id, name, cls) { try { return Y.faceHtml(id, name, cls || 'face'); } catch (e) { return ''; } }
   function art(k) { var A = Y.d8art; return A && A[k] ? A[k] : ''; }
   function needArt(done) { if (Y.d8art) return true; Y.loadMod('desk8art', done); return false; }
@@ -368,14 +368,18 @@
 
   // ═════ 06 교체 타이밍 보드 (경기 중, 접힘) ═════
   var SB = { open: false, out: null, inn: null };
+  function sbCond(v) {
+    if (typeof v !== 'number' && (typeof v !== 'string' || !v.trim())) return null;
+    return nm(+v) && +v >= 0 && +v <= 100 ? +v : null;
+  }
   function sbCtx(d, m, mineHome) {
     var sq = {}; (d.squad || []).forEach(function (p) { sq[cn(p.name)] = p; });
     var men = (mineHome ? m.hMen : m.aMen) || [], played = {}; men.forEach(function (p) { if (p && p.name) played[cn(p.name)] = 1; });
-    var on = men.filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && !p.red; }).slice(0, 11).map(function (p) { var q = sq[cn(p.name)] || {}; return { n: cn(p.name), pos: q.pos || p.pos || '', cond: nm(+p.cond) && p.cond != null ? +p.cond : null, y: !!p.yellow, r: p.rating != null ? +p.rating : null }; });
-    var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cn(p.name)]; }).map(function (p) { var q = sq[cn(p.name)] || {}; return { n: cn(p.name), pos: q.pos || p.pos || '', cond: p.cond != null && nm(+p.cond) ? +p.cond : q.cond != null && nm(+q.cond) ? +q.cond : null }; });   // bench-cond-v1: FM's bench rows carry no condition on the PC → the squad's (same as the 후보 list)
+    var on = men.filter(function (p) { return p && p.name && !p.gone && p._mtOff !== true && !(p.off != null && !isNaN(p.off)) && !p.red; }).slice(0, 11).map(function (p) { var q = sq[cn(p.name)] || {}; return { n: cn(p.name), pos: q.pos || p.pos || '', cond: sbCond(p.cond), y: !!p.yellow, r: p.rating != null ? +p.rating : null }; });
+    var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cn(p.name)]; }).map(function (p) { var q = sq[cn(p.name)] || {}; return { n: cn(p.name), pos: q.pos || p.pos || '', cond: sbCond(p.cond) != null ? +p.cond : sbCond(q.cond) }; });   // bench-cond-v1: FM's bench rows carry no condition on the PC → the squad's (same as the 후보 list)
     return { on: on, bench: bench };
   }
-  function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(D|RB|LB|CB|WB)/.test(pos) ? 'D' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : 'A'; }
+  function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : /^(D|RB|LB|CB|WB|LWB|RWB)/.test(pos) ? 'D' : 'A'; }
   function cc(v) { return v == null ? '' : v <= 72 ? 'lo' : v < 80 ? 'mid' : ''; }
   function pc(v) { return v == null ? '–' : Math.round(v) + '%'; }
   function fitPitch(h, marker) {
@@ -416,11 +420,19 @@
   function subsSlot(d, m, mineHome) {
     if (!m || !m.live || m.done) return '';
     var C = sbCtx(d, m, mineHome); if (!C.on.length) return '';
-    var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 72;   /* tired-one-v1 (Fable 12-12): one 'tired' line everywhere in-match = 72% (65% = 교체 권장) */ }).length, booked = C.on.filter(function (p) { return p.y; }).length;
+    var tired = 0, known = 0, booked = 0;
+    C.on.forEach(function (p) {
+      if (p.cond != null) { known++; if (p.cond <= 72) tired++; }
+      if (p.y) booked++;
+    });
+    // Count only observed conditions. The feed does not guarantee a full XI.
+    var fatigue = !known ? '체력 미확인' : known < C.on.length || C.on.length < 11
+      ? '체력 확인 ' + known + '명 · 72% 이하 ' + tired + '명'
+      : '체력 72% 이하 ' + tired + '명';
     var left = function (v) { return v != null && /^\d+$/.test(String(v)); };
     var info = [left(m.qsSubs) ? '남은 교체 ' + (+m.qsSubs) + '명' : '', left(m.qsStops) ? '기회 ' + (+m.qsStops) + '회' : ''].filter(Boolean).join(' · ');
-    var head = '<summary title="체력 72% 이하 ' + tired + '명 · 경고 ' + booked + '명">교체 타이밍 보드 <small>'
-      + (info || '체력 72% 이하 ' + tired + '명') + '</small><b>' + (SB.open ? '접기 ▴' : '비교 ▾') + '</b></summary>';
+    var head = '<summary title="' + fatigue + ' · 경고 ' + booked + '명">교체 타이밍 보드 <small>'
+      + (info || fatigue) + '</small><b>' + (SB.open ? '접기 ▴' : '비교 ▾') + '</b></summary>';
     if (!SB.open) return '<details class="d8b" data-d8sb="1">' + head + '</details>';
     css();
     var fx = (m.home || '') + '|' + (m.away || '') + '|' + (m.date || ''), st = store(d);
@@ -428,14 +440,14 @@
     var out = on.filter(function (p) { return p.n === SB.out; })[0] || on[0];
     var bench = C.bench.slice().sort(function (a, b) { return (grp(b.pos) === grp(out.pos) ? 1 : 0) - (grp(a.pos) === grp(out.pos) ? 1 : 0) || (b.cond || 0) - (a.cond || 0); });
     var inn = bench.filter(function (p) { return p.n === SB.inn; })[0] || bench[0];
-    var saved = st.sub[fx] && st.sub[fx][out.n], sp = saved ? bench.filter(function (b) { return b.n === saved; })[0] || { n: saved } : null;
+    var saved = st.sub[fx] && st.sub[fx][out.n], sp = saved ? bench.filter(function (b) { return b.n === saved; })[0] : null;
     var man = function (p, k, on0) { return '<button type="button" class="d8b-p' + (on0 ? ' on' : '') + '" data-d8sb' + k + '="' + esc(p.n) + '">' + (p.y ? '<i class="d8b-y" title="경고"></i>' : '') + '<span>' + esc(ln(p.n)) + ' <small>' + esc(p.pos) + '</small></span><em class="' + cc(p.cond) + '">' + pc(p.cond) + '</em></button>'; };
     var pitchL = '<div class="d8b-bx">' + lbl('피치 위 · 컨디션 낮은 순') + on.map(function (p) { return man(p, 'o', p === out); }).join('') + '</div>';
     return '<details class="d8b" data-d8sb="1" open>' + head + '<div class="d8b-g">'
       + '<div class="d8b-bx d8b-pv">' + lbl('교체안 미리보기') + '<div class="d8b-arw">' + esc(ln(out.n)) + ' → ' + esc(inn ? ln(inn.n) : '벤치 없음') + '</div><div class="d8b-big">' + pc(out.cond) + ' → ' + pc(inn && inn.cond) + '</div>'
       + '<p class="d8-note">' + esc(out.pos) + (out.y ? ' · 경고 1장' : '') + (out.r != null ? ' · 평점 ' + out.r.toFixed(1) : '') + '</p>'
       + (inn ? '<button type="button" class="d8-btn main" data-d8sbq="' + esc(inn.n) + '" data-fx="' + esc(fx) + '" data-out="' + esc(out.n) + '">교체안 담기</button>' : '')
-      + (sp ? '<p class="d8b-q" role="status">담긴 교체안 · ' + esc(ln(out.n)) + ' → ' + esc(ln(sp.n)) + '</p>' : '')
+      + (saved ? '<p class="d8b-q" role="status">' + (sp ? '담긴 교체안' : '이전 메모 · 벤치 재확인') + ' · ' + esc(ln(out.n)) + ' → ' + esc(ln(saved)) + '</p>' : '')
       + '<p class="d8-note">교체안은 이 기기 메모예요. 실제 교체는 FM 에서 해요' + (Y.labOn && Y.labOn() ? ' (Quick Sub+ 실험 기능이 켜져 있으면 거기서도)' : '') + '.</p></div>'
       + pitchL
       + '<div class="d8b-bx">' + lbl('벤치 · 같은 줄 먼저') + (bench.length ? bench.map(function (p) { return man(p, 'i', p === inn); }).join('') : '<p class="d8-note">남은 벤치 선수가 없어요</p>') + '</div></div></details>';
@@ -444,8 +456,13 @@
   // ═════ 07 임대생 관찰실 ═════
   function loan(d, k) {
     css(); var p = ((d.youth || {}).players || []).filter(function (x) { return x && x.onLoan && yk(x) === k; })[0]; if (!p) return '';
-    var log = ((p.track || {}).loans || []).filter(function (l) { return !p.loanClub || l.Club === p.loanClub; }), cells = [], prev = null;
-    log.forEach(function (l) { var a = nm(+l.Apps) ? +l.Apps : null; cells.push({ d: l.D, v: prev == null || a == null ? null : a - prev }); prev = a; });
+    var log = (p.track || {}).loans || [], cells = [], prev = null, club = '';
+    log.forEach(function (l) {
+      if (!l || (p.loanClub && l.Club !== p.loanClub)) { prev = null; return; }
+      var a = (typeof l.Apps === 'number' || typeof l.Apps === 'string') && /^\d+$/.test(l.Apps) ? +l.Apps : null;
+      var ok = a != null && prev != null && a >= prev && l.Club && l.Club === club;
+      cells.push({ d: l.D, v: ok ? a - prev : null }); prev = a; club = l.Club;
+    });
     cells = cells.slice(-4); while (cells.length < 4) cells.unshift(null);
     var max = Math.max.apply(null, cells.map(function (c) { return c && c.v != null ? c.v : 0; }).concat([3]));
     var bars = cells.map(function (c, i) { var v = c ? c.v : null; return '<div class="d8l-c"><b class="' + (v == null ? 'unk' : '') + '">' + (v == null ? '미확인' : v + '경기') + '</b><div class="d8l-tr"><i style="height:' + (v == null ? 0 : Math.max(v ? 6 : 0, Math.round(v / max * 100))) + '%"></i></div><small>' + (c && c.d ? esc(String(c.d).slice(5, 10).replace('-', '.')) : (i + 1) + '번째') + '</small></div>'; }).join('');
@@ -563,12 +580,12 @@
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return; var d = S.data; if (!d) return; var b;
     if ((b = t.closest('[data-d8flip]'))) { var k = b.getAttribute('data-d8flip'); CARD.flip[k] = !CARD.flip[k]; var sec = b.closest('.d8c'), p = (d.squad || []).filter(function (x) { return cn(x.name) === k; })[0] || { name: k }; if (sec) { var w = document.createElement('div'); w.innerHTML = card(d, p); sec.replaceWith(w.firstChild); var nb = document.querySelector('[data-d8flip="' + k.replace(/"/g, '') + '"]'); if (nb) nb.focus({ preventScroll: true }); } return; }
-    if ((b = t.closest('[data-d8lsave]'))) { var lk = b.getAttribute('data-d8lsave'), ta = b.closest('.d8l-card').querySelector('textarea'), s2 = store(d); s2.ln[lk] = { t: String(ta.value || '').slice(0, 500), at: today(d) }; var ok2 = put(d, s2); try { Y.toast('🔭', ok2 ? '점검 메모를 저장했어요' : '이 창에서만 유지돼요', '', false); } catch (er) { } var c3 = b.closest('.d8l-card'), w3 = document.createElement('div'); w3.innerHTML = loan(d, lk); if (c3 && w3.firstChild) c3.replaceWith(w3.firstChild); return; }
+    if ((b = t.closest('[data-d8lsave]'))) { var lk = b.getAttribute('data-d8lsave'), ta = b.closest('.d8l-card').querySelector('textarea'), s2 = store(d); s2.ln[lk] = { t: String(ta.value || '').slice(0, 500), at: today(d) }; var ok2 = put(d, s2); try { Y.toast('🔭', ok2 ? '점검 메모를 저장했어요' : '저장 실패 · 입력한 메모를 복사하거나 다시 저장해 주세요', '', false); } catch (er) { } if (!ok2) { ta.focus(); return; } var c3 = b.closest('.d8l-card'), w3 = document.createElement('div'); w3.innerHTML = loan(d, lk); if (c3 && w3.firstChild) c3.replaceWith(w3.firstChild); return; }
     if ((b = t.closest('.d8b summary'))) { e.preventDefault(); SB.open = !SB.open; redrawSlot(); return; }
     if ((b = t.closest('[data-d8sbo]'))) { SB.out = b.getAttribute('data-d8sbo'); SB.inn = null; redrawSlot(); return; }
     if ((b = t.closest('[data-d8sbi]'))) { SB.inn = b.getAttribute('data-d8sbi'); redrawSlot(); return; }
     if ((b = t.closest('[data-d8kdel]'))) { var kd = b.getAttribute('data-d8kdel'), stK = kitStore(d), SK = stK[KS.sea] || {}; if (SK[kd]) { delete SK[kd].img; Y.saveJson(kitKey(d), stK); } redrawCard('.d8k', kits(d)); return; }
-    if ((b = t.closest('[data-d8sbq]'))) { var s3 = store(d), fx = b.getAttribute('data-fx'); var keep = s3.sub[fx] || {}; s3.sub = {}; s3.sub[fx] = keep; s3.sub[fx][b.getAttribute('data-out')] = b.getAttribute('data-d8sbq'); put(d, s3); redrawSlot(); return; }
+    if ((b = t.closest('[data-d8sbq]'))) { var s3 = store(d), fx = b.getAttribute('data-fx'); var keep = s3.sub[fx] || {}; s3.sub = {}; s3.sub[fx] = keep; s3.sub[fx][b.getAttribute('data-out')] = b.getAttribute('data-d8sbq'); if (!put(d, s3)) { try { Y.toast('🔁', '교체안을 저장하지 못했어요', '', false); } catch (er) { } return; } redrawSlot(); return; }
   });
   // ⑬ ⇄ on a 후보 row (capture: the row itself opens the player window)
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-d8bp]'); if (!b) return; e.preventDefault(); e.stopPropagation(); SB.open = true; SB.inn = b.getAttribute('data-d8bp'); redrawSlot(); var bd = document.querySelector('.d8b'); if (bd) bd.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, true);

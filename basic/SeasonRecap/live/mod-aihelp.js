@@ -49,7 +49,7 @@
 
   function match(err) { if (!err) return null; for (var i = 0; i < P.length; i++) if (P[i][3].test(err)) return P[i][0]; return null; }
   function open(err) {
-    var old = document.querySelector('.ah-ov'); if (old) old.remove();
+    var old = document.querySelector('.ah-ov'); if (old) { if (typeof old._ygCloseAi === 'function') old._ygCloseAi(); else old.remove(); }
     var hit = match(err), list = hit ? P.filter(function (x) { return x[0] === hit; }).concat(P.filter(function (x) { return x[0] !== hit; })) : P;
     var ov = document.createElement('div'); ov.className = 'tw-ov ah-ov';
     ov.innerHTML = '<div class="tw-box ah-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><h2>🛠️ AI 연결 문제 해결</h2><button type="button" class="ghost ah-pick" data-aisetup>⚙️ AI 고르기</button><p class="ah-sub">위에서부터 하나씩 해 보세요. 대부분 1~2번에서 해결돼요.</p>'
@@ -58,6 +58,7 @@
       + '<div class="ah-foot">' + LOG.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div></div>';
     document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
+    ov._ygCloseAi = close;
     document.addEventListener('keydown', key);
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); });
   }

@@ -62,15 +62,22 @@ namespace SeasonReview
             return texture;
         }
 
-        /// <summary>A main tab: the group's picture above its name, underlined in the accent colour when open.</summary>
+        /// <summary>Main tab. Only the recap-only bar uses a horizontal icon and title.</summary>
         private Button MainTab(string label, int group, Action onClick)
         {
             var main = MakeButton("", TitleBg, onClick);
-            main.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            main.style.flexDirection = new StyleEnum<FlexDirection>((Plugin.RecapOnly ? FlexDirection.Row : FlexDirection.Column));
             main.style.alignItems = new StyleEnum<Align>(Align.Center);
             main.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             main.style.minWidth = new StyleLength(86f);
-            Pad(main, 12f, 6f);
+            if (Plugin.RecapOnly)
+            {
+                Pad(main, 10f, 3f);
+            }
+            else
+            {
+                Pad(main, 12f, 6f);
+            }
             main.style.marginRight = new StyleLength(2f);
             main.style.borderTopWidth = main.style.borderLeftWidth = main.style.borderRightWidth = new StyleFloat(0f);
             main.style.borderBottomWidth = new StyleFloat(3f);
@@ -80,9 +87,18 @@ namespace SeasonReview
 
             var icon = new VisualElement();
             icon.pickingMode = PickingMode.Ignore;
-            icon.style.width = new StyleLength(24f);
-            icon.style.height = new StyleLength(24f);
-            icon.style.marginBottom = new StyleLength(4f);
+            if (Plugin.RecapOnly)
+            {
+                icon.style.width = new StyleLength(16f);
+                icon.style.height = new StyleLength(16f);
+                icon.style.marginRight = new StyleLength(5f);
+            }
+            else
+            {
+                icon.style.width = new StyleLength(24f);
+                icon.style.height = new StyleLength(24f);
+                icon.style.marginBottom = new StyleLength(4f);
+            }
             icon.style.flexShrink = new StyleFloat(0f);
             var picture = TabIcon(group, DimColor);
             if (picture != null) SetPicture(icon, picture);
@@ -123,7 +139,7 @@ namespace SeasonReview
         private Button SubTab(string label, Action onClick)
         {
             var button = MakeButton(label, BoxBg, onClick);
-            button.style.fontSize = new StyleLength(12.5f * TextScale);
+            button.style.fontSize = new StyleLength((Plugin.RecapOnly ? RecapLayout.Font(12.5f, TextScale) : 12.5f * TextScale));
             Pad(button, 12f, 3f);
             button.style.marginRight = new StyleLength(6f);
             button.style.borderTopLeftRadius = button.style.borderTopRightRadius =
@@ -135,7 +151,7 @@ namespace SeasonReview
         private static void PaintSubTab(Button button, bool open)
         {
             button.style.backgroundColor = new StyleColor(open ? AccentColor : BoxBg);
-            button.style.color = new StyleColor(open ? BoxBg : TextColor);
+            button.style.color = new StyleColor(open ? (Plugin.RecapOnly ? OnAccent(AccentColor) : BoxBg) : TextColor);
             var border = new StyleColor(open ? AccentColor : CardBorder);
             button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor = button.style.borderRightColor = border;
         }
@@ -146,7 +162,7 @@ namespace SeasonReview
             var link = MakeButton(label, BoxBg, onClick);
             link.style.backgroundColor = new StyleColor(Color.clear);
             link.style.color = new StyleColor(DimColor);
-            link.style.fontSize = new StyleLength(12f * TextScale);
+            link.style.fontSize = new StyleLength((Plugin.RecapOnly ? RecapLayout.Font(12f, TextScale) : 12f * TextScale));
             Pad(link, 7f, 2f);
             link.style.borderTopWidth = link.style.borderBottomWidth = link.style.borderLeftWidth = link.style.borderRightWidth = new StyleFloat(0f);
             return link;

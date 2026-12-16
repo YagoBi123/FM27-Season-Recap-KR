@@ -83,7 +83,26 @@ namespace Yagobi
                         if (form.IsDisposed) return;
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
-                        { long posted = DateTime.UtcNow.Ticks; form.BeginInvoke((Action)(() => { long done = DateTime.UtcNow.Ticks; StallDiag.Beat((done - posted) / 1e7); Interlocked.Exchange(ref beat, done); Interlocked.Exchange(ref waiting, 0); })); }   // stall-diag-v1: how long each beat waited
+                        {
+                            long posted = DateTime.UtcNow.Ticks;
+                            try
+                            {
+                                form.BeginInvoke((Action)(() =>
+                                {
+                                    long done = DateTime.UtcNow.Ticks;
+                                    StallDiag.Beat((done - posted) / 1e7);
+                                    Interlocked.Exchange(ref beat, done);
+                                    Interlocked.Exchange(ref waiting, 0);
+                                }));
+                            }
+                            catch (Exception)
+                            {
+                                // A failed post has no pending UI beat. Retry on the next pass.
+                                Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks);
+                                Interlocked.Exchange(ref waiting, 0);
+                                continue;
+                            }
+                        }
                         else
                         {
                             try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
@@ -112,7 +131,7 @@ namespace Yagobi
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + UiStack(ui)); SysProbe.Start(); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + (StallLab.Has("nostack") ? "" : UiStack(ui))); SysProbe.Start(); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                             // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
                             if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }

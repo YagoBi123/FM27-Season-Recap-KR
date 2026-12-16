@@ -157,13 +157,29 @@
     f.rank = position(prev, d, g, f);
     f.xg = pair(records, 'ExpectedGoals', false);
     f.shots = pair(records, 'TotalShots', true);
+    f.sot = pair(records, 'ShotsOnTarget', true);   // ft-hero-v1 (jacob '경기 기록 중요한거 한두개 더')
+    f.poss = pair(records, 'TotalPossession', true);
+    if (f.poss && (f.poss[0] + f.poss[1] < 90 || f.poss[0] + f.poss[1] > 110)) f.poss = null;
+    // ft-hero-v1 (jacob 12-16 '이느낌을 메인으로 로고넣고'): both crests on the card, same sources as the popup header.
+    try {
+      var src = function (id, nm) { return Y.logoSrc ? Y.logoSrc(id, nm) : id != null ? '/img/club/' + id : null; };
+      var own = d.hasCrest ? '/img/crest?v=' + encodeURIComponent(str(d.club)) : null;
+      var hId = pick(records, function (r) { return r.homeLogo != null ? r.homeLogo : null; });
+      var aId = pick(records, function (r) { return r.awayLogo != null ? r.awayLogo : null; });
+      if (g.logo != null && f.mine === true && aId == null) aId = g.logo;
+      if (g.logo != null && f.mine === false && hId == null) hId = g.logo;
+      f.hc = f.mine === true && own || (hId != null ? src(hId, f.home) : null);
+      f.ac = f.mine === false && own || (aId != null ? src(aId, f.away) : null);
+      if (!f.hc || !f.ac) { f.hc = f.ac = null; }   // Fable: one crest alone looks lopsided → none
+    } catch (ignore) { /* no crest, plain card */ }
     var color = /^#?([a-f\d]{6})$/i.exec(str(d.color));
     f.color = color && f.mine != null ? '#' + color[1] : null;
     var win = f.hs !== f.as && (f.hs > f.as) === f.mine;
     f.outcome = f.mine == null ? '' : g.penWin ? '승부차기 승' : g.penLoss ? '승부차기 패' : f.hs === f.as ? '무승부' : win ? '승리' : '패배';
     return f;
   }
-  function draw(canvas, f) {
+  function draw(canvas, f, crest) {
+    crest = crest || {};
     canvas.width = 1280; canvas.height = 720;
     var c = canvas.getContext('2d'), paper = '#f7f8fc', gray = '#abb6c9', gold = '#ffbb43';
     function rect(x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
@@ -193,7 +209,7 @@
     var cells = [];
     if (f.star) cells.push('star');
     if (f.rank) cells.push('rank');
-    if (f.xg || f.shots) cells.push('stats');
+    if (f.xg || f.shots || f.sot || f.poss) cells.push('stats');
     var filled = cells.length > 0, top = filled ? 0 : 90;
     rect(0, 0, 1280, 720, '#0b101a');
     var shade = c.createLinearGradient(0, 0, 1280, 460);
@@ -218,13 +234,28 @@
     label([f.comp, f.date.replace(/-/g, '.')].filter(Boolean).join('    /    '), 1224, 58, 21, '#d5dce7', 'right', 780, 600);
     rect(56, 99, 1168, 1, '#ffffff25');
 
-    var mid = top + 247, anyGoals = f.hg.length || f.ag.length || f.scorers;
+    var mid = top + 247, anyGoals = f.hg.length || f.ag.length || f.scorers, logos = !!(crest.h || crest.a);
     if (!anyGoals) mid += 34;
+    function badge(img, x, y, box) {
+      if (!img || !img.naturalWidth) return;
+      var k = Math.min(box / img.naturalWidth, box / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      c.save(); c.shadowColor = '#00000099'; c.shadowBlur = 18; c.shadowOffsetY = 6;
+      c.drawImage(img, x - w/2, y - h/2, w, h); c.restore();
+    }
     function team(isHome) {
       var x = isHome ? 263 : 1017, mine = f.mine === isHome, players = isHome ? f.hg : f.ag;
-      var role = isHome ? 'H O M E' : 'A W A Y';
+      var role = isHome ? 'H O M E' : 'A W A Y', img = isHome ? crest.h : crest.a;
+      var has = img && img.naturalWidth;
+      if (has && crest.wm !== false) { c.save(); c.globalAlpha = 0.08; badge(img, x, mid + 10, 330); c.restore(); }
       label(role, x, mid-64, 18, mine ? gold : gray, 'center', 340, 800);
-      label(isHome ? f.home : f.away, x, mid, 53, paper, 'center', 425, 800);
+      if (has) {
+        // Crest beside the name on the outer side (TV score-bug order: crest · home  2-0  away · crest).
+        var nm = isHome ? f.home : f.away, size = 53;
+        c.font = '800 ' + size + 'px "Segoe UI", "Malgun Gothic", sans-serif';
+        var tw = Math.min(c.measureText(nm).width, 300), gw = 64 + 14 + tw, gx = x - gw/2;
+        if (isHome) { badge(img, gx + 32, mid, 64); label(nm, gx + 78 + tw/2, mid, size, paper, 'center', 300, 800); }
+        else { label(nm, gx + tw/2, mid, size, paper, 'center', 300, 800); badge(img, gx + tw + 14 + 32, mid, 64); }
+      } else label(isHome ? f.home : f.away, x, mid, 53, paper, 'center', 425, 800);
       if (mine && f.color) { rect(x-42, mid+49, 84, 6, '#ffffff25'); rect(x-41, mid+50, 82, 4, f.color); }
       if (!players.length) return;
       var rows = players.map(function (p) { return { name: p.name, times: p.minute }; });
@@ -282,11 +313,18 @@
         var stats = [];
         if (f.xg) stats.push(['xG', f.xg[0].toFixed(2), f.xg[1].toFixed(2)]);
         if (f.shots) stats.push(['슈팅', f.shots[0], f.shots[1]]);
+        if (f.sot) stats.push(['유효 슈팅', f.sot[0], f.sot[1]]);
+        if (f.poss) stats.push(['점유율', f.poss[0] + '%', f.poss[1] + '%']);
+        // Up to 4 rows: a wide box lays them 2 × 2, a narrow one stacks them smaller.
+        var wide = stats.length > 2 && width > 700, per = wide ? Math.ceil(stats.length / 2) : stats.length;
+        var tight = !wide && stats.length > 2, step = tight ? 27 : 51, big = tight ? 22 : 29, gapX = tight ? 92 : 100;
         stats.forEach(function (s, k) {
-          var y = (stats.length === 1 ? 590 : 565 + k*51);
-          label(s[1], cx-82, y, 29, f.mine === true ? gold : paper, 'center', 87);
-          label(s[0], cx, y, 19, '#bdc7d8', 'center');
-          label(s[2], cx+82, y, 29, f.mine === false ? gold : paper, 'center', 87);
+          var col = wide ? Math.floor(k / per) : 0, row = wide ? k % per : k;
+          var sx = wide ? x + width * (col ? 0.72 : 0.28) : cx;
+          var y = stats.length === 1 ? 590 : (tight ? 550 : 565) + row * step;
+          label(s[1], sx-gapX, y, big, f.mine === true ? gold : paper, 'center', 110);
+          label(s[0], sx, y, 19, '#bdc7d8', 'center', 96);
+          label(s[2], sx+gapX, y, big, f.mine === false ? gold : paper, 'center', 110);
         });
       }
     });
@@ -314,11 +352,22 @@
   }
   function mount(slot, prev, d, g, rec) {
     var f = model(prev, d, g, rec);
-    if (!f) { slot.hidden = true; slot.replaceChildren(); return; }
+    var host = slot.closest('.mrcard');
+    if (!f) { slot.hidden = true; slot.replaceChildren(); if (host) host.classList.remove('ft-hero'); return; }
     var stamp = JSON.stringify(f);
     if (slot.ftStamp === stamp && !slot.hidden) return;
-    var canvas = document.createElement('canvas');
-    draw(canvas, f);
+    var canvas = document.createElement('canvas'), crest = {};
+    draw(canvas, f, crest);
+    // Crests come from the app's own server (same origin: the PNG export stays allowed). Redraw once both settle.
+    var wait = [['h', f.hc], ['a', f.ac]].filter(function (x) { return x[1]; }), left = wait.length;
+    wait.forEach(function (x) {
+      var im = new Image();
+      im.onload = im.onerror = function () {
+        if (im.naturalWidth) crest[x[0]] = im;
+        if (--left === 0 && slot.ftStamp === stamp && crest.h && crest.a) draw(canvas, f, crest);
+      };
+      im.src = x[1];
+    });
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', [f.home, f.hs, '대', f.as, f.away, f.outcome].join(' '));
     canvas.style.cssText = 'display:block;width:100%;height:auto;border-radius:10px';
@@ -338,7 +387,7 @@
       if (!rec && latest && latest.club === d.club && latest.career === d.career && latest.season === d.season &&
           resultFor(f, list(latest.recent)[0])) {
         var next = model(prev, latest, g);
-        if (next && JSON.stringify(next) !== stamp) { draw(canvas, next); f = next; stamp = slot.ftStamp = JSON.stringify(next); }
+        if (next && JSON.stringify(next) !== stamp) { draw(canvas, next, crest); f = next; stamp = slot.ftStamp = JSON.stringify(next); }
       }
       download(canvas, f, save, status);
     };
@@ -347,6 +396,7 @@
     slot.style.cssText = slot.closest('.mr-r') ? 'width:100%;margin:0 0 12px;box-sizing:border-box'   // ft-2col-v1: top of the right column, full column width
       : 'width:100%;max-width:' + (rec ? '900px' : '480px') + ';margin:16px auto;box-sizing:border-box';
     row.append(status, save); slot.replaceChildren(canvas, row); slot.ftStamp = stamp; slot.hidden = false;
+    if (card && !rec) card.classList.add('ft-hero');   // ft-hero-v1: the card is the popup's main score (only once it is really up)
   }
   Y.mods.ftcard = { mount: mount, model: model, draw: draw };
 })();

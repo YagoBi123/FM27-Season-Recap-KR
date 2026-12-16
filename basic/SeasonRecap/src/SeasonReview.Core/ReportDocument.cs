@@ -9,6 +9,10 @@ namespace SeasonReview
     /// </summary>
     internal sealed class ReportDocument
     {
+        // The in-game views share the completed plain-data read. Never expose this
+        // reference in HTML or in a serialized report.
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal SeasonData Data;
         public string Language, Title, Subtitle, Notice, Banner;
         public string Seal;   // yic-v2: the cover's seal (master · peak · win · draw · loss), null for none
         public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;

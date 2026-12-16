@@ -9,13 +9,19 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private bool WidePage => _rows && _panelSize != PanelSize.Small &&
-            (float.IsNaN(_box.layout.width) || _box.layout.width >= 1000f);
+            (float.IsNaN(_box.layout.width) || (Plugin.RecapOnly && _box.layout.width <= 0f) || _box.layout.width >= 1000f);
 
         private void AddPageContent(VisualElement page, PanelTab tab, bool cover)
         {
             if (cover)
             {
                 Cover(page, tab);
+                return;
+            }
+
+            if (Plugin.RecapOnly)
+            {
+                AddRecapPage(page, tab);
                 return;
             }
 
@@ -237,6 +243,11 @@ namespace SeasonReview
 
         private void AddGrid(VisualElement page, PanelTab tab, List<PanelBlock> blocks, int columns)
         {
+            if (Plugin.RecapOnly)
+            {
+                AddRecapGrid(page, tab, blocks, columns);
+                return;
+            }
             if (blocks.Count == 0) return;
             if (!WidePage || columns < 2)
             {
@@ -357,7 +368,236 @@ namespace SeasonReview
             return Columns(new[] { Half(header + 1, header + 1 + firstHalf), Half(header + 1 + firstHalf, end) });
         }
 
-        private const float MvpPortraitSize = 158f;
+        // The full edition keeps the original section layout and tables above.
+        private void AddRecapPage(VisualElement page, PanelTab tab)
+        {
+            // One lead per *page*, regardless of the number of joined sections.
+            page.Add(SeasonLead(tab, out var promoted));
+            for (int part = 0; part < Math.Max(1, tab.Parts.Count); part++)
+            {
+                var partTab = tab.Part(part);
+                var blocks = partTab.Blocks.ToList();
+                if (blocks.Count == 0) continue;
+                if (blocks[0].Source is Subheading start && start.Key == "join." + partTab.Id)
+                {
+                    page.Add(Row(partTab.Rows[blocks[0].Start]));
+                    blocks.RemoveAt(0);
+                }
+                if (tab.Id == "awards" && partTab.Id == "awards" &&
+                    blocks.FirstOrDefault()?.Source is SeasonMvp) blocks.RemoveAt(0); // portrait and stats in lead
+                if (promoted != null)
+                {
+                    int at = blocks.FindIndex(b => ReferenceEquals(b.Source, promoted));
+                    if (at >= 0)
+                    {
+                        var facts = blocks[at];
+                        if (facts.Count > 4)
+                            blocks[at] = facts with { Start = facts.Start + 4, Count = facts.Count - 4 };
+                        else
+                        {
+                            blocks.RemoveAt(at);
+                            if (at > 0 && blocks[at - 1].Source is Subheading { Key: "now.where" })
+                                blocks.RemoveAt(at - 1);
+                        }
+                    }
+                }
+                if (blocks.Count > 0) AddRecapPart(page, partTab, blocks);
+            }
+        }
+
+        private void AddRecapPart(VisualElement page, PanelTab tab, List<PanelBlock> blocks)
+        {
+            switch (tab.Id)
+            {
+                case "league":
+                    // Similar-sized competition cards share a row. A single sparse cup
+                    // result should not get a trophy and a whole blank column beneath it.
+                    var competitions = blocks.Where(b => b.Source is CompetitionCard)
+                        .GroupBy(b => b.Count <= 2 ? 0 : b.Count <= 5 ? 1 : 2);
+                    foreach (var group in competitions)
+                        foreach (var cards in group.Chunk(WidePage ? 3 : 1))
+                        {
+                            var cups = Columns(cards.Select(b => RenderBlocks(tab, new[] { b })));
+                            cups.style.maxWidth = new StyleLength(cards.Length * (group.Key == 0 ? 360f : 560f));
+                            page.Add(cups);
+                        }
+                    AddRecapGrid(page, tab, blocks.Where(b => b.Source is not CompetitionCard).ToList(), 2);
+                    break;
+                case "lineup" when blocks.Any(b => b.Source is Pitch):
+                    var pitch = RenderBlocks(tab, blocks.Where(b => b.Source is Pitch));
+                    Pad(pitch, 10f, 6f);
+                    var details = blocks.Where(b => b.Source is not Pitch).ToList();
+                    if (details.Count == 0) page.Add(pitch);
+                    else
+                    {
+                        var side = new VisualElement();
+                        side.style.minWidth = new StyleLength(0f);
+                        AddRecapGrid(side, tab, details, 1);
+                        // Wrapper keeps a long expanded list from extending the pitch backdrop.
+                        var field = new VisualElement();
+                        field.style.minWidth = new StyleLength(0f);
+                        field.Add(pitch);
+                        page.Add(Columns(new[] { field, side }));
+                    }
+                    break;
+                case "transfers":
+                    // The loan split and best deals used to trail the exit list.
+                    // Keep them next to the four totals moved to the page lead.
+                    int at = blocks.FindIndex(b => b.Source is Facts);
+                    if (at > 0 && blocks.Take(at).Count(b => b.Source is Subheading) == 2)
+                    {
+                        var extra = blocks[at];
+                        blocks.RemoveAt(at);
+                        var deals = RenderBlocks(tab, new[] { extra });
+                        deals.style.maxWidth = new StyleLength(660f);
+                        page.Add(deals);
+                    }
+                    AddRecapGrid(page, tab, blocks, 2);
+                    break;
+                case "finances" when WidePage && blocks[0].Source is Facts:
+                    // Keep signs, the kit and ALL amounts, without a second wall of tiles.
+                    var figures = Card();
+                    figures.style.flexDirection = _rowDirection;
+                    figures.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    var totals = new VisualElement();
+                    totals.style.flexGrow = new StyleFloat(1f);
+                    totals.style.flexShrink = new StyleFloat(1f);
+                    totals.style.minWidth = new StyleLength(0f);
+                    SeasonRows(totals, tab, blocks[0].Start, blocks[0].Start + blocks[0].Count);
+                    figures.Add(totals);
+                    var kit = Picture(_model.Artwork?.Kit, 100f, 110f);
+                    if (kit != null)
+                    {
+                        kit.style.marginLeft = new StyleLength(12f);
+                        figures.Add(kit);
+                    }
+                    figures.style.maxWidth = new StyleLength(780f);
+                    page.Add(figures);
+                    AddRecapGrid(page, tab, blocks.Skip(1).ToList(), 3);
+                    break;
+                case "achievements":
+                case "fut":
+                case "wrapped":
+                    // Interactive grids use the width of the panel, not a nested column.
+                    page.Add(RenderBlocks(tab, blocks));
+                    break;
+                case "awards":
+                case "now":
+                case "outlook":
+                case "lab":
+                case "timeline":
+                case "injuries":
+                case "players":
+                case "youth":
+                case "board":
+                case "career":
+                case "story":
+                case "fans":
+                    AddRecapGrid(page, tab, blocks, 2);
+                    break;
+                default:
+                    AddRecapGrid(page, tab, blocks, 3);
+                    break;
+            }
+        }
+
+        // Measure the collapsed run, not the entire table. Adjacent cards with comparable
+        // height share a row. A narrative, a wide table or an interactive grid stands alone.
+        private void AddRecapGrid(VisualElement page, PanelTab tab, List<PanelBlock> blocks, int columns)
+        {
+            if (blocks.Count == 0) return;
+            var groups = new List<List<PanelBlock>>();
+            foreach (var b in blocks)
+            {
+                if (groups.Count == 0 || b.Source is Subheading or SeasonChart or Leaderboard or
+                    PlayerHonours or Headlines or Newspaper or CoverTeasers or ManagerLevelCard)
+                    groups.Add(new List<PanelBlock>());
+                groups[^1].Add(b);
+            }
+            float available = WidePage && _box.layout.width > 0f
+                ? Math.Max(850f, _box.layout.width - 100f) : 1060f;
+            int max = WidePage ? Math.Min(3, columns) : 1;
+            for (int i = 0; i < groups.Count;)
+            {
+                var first = groups[i];
+                if (first.Count == 1 && first[0].Source is Subheading)
+                {
+                    // A section title before a special grid is a heading, not an empty box.
+                    page.Add(Row(tab.Rows[first[0].Start]));
+                    i++;
+                    continue;
+                }
+                var (width, height) = Estimate(first);
+                int count = 1;
+                float shortest = height, tallest = height, widest = width;
+                while (count < max && i + count < groups.Count)
+                {
+                    var next = groups[i + count];
+                    if (next.Count == 1 && next[0].Source is Subheading) break;
+                    var (w, h) = Estimate(next);
+                    widest = Math.Max(widest, w);
+                    shortest = Math.Min(shortest, h);
+                    tallest = Math.Max(tallest, h);
+                    if (widest * (count + 1) + count * 10f > available || tallest > shortest * 2.2f) break;
+                    count++;
+                }
+                if (count == 1)
+                {
+                    var card = RenderBlocks(tab, first);
+                    // rcu-size-v1: a card alone on its row spans the row (no staircase of uneven widths).
+                    page.Add(card);
+                }
+                else
+                {
+                    // On expansion let the other cards hold their natural height.
+                    VisualElement row = null;
+                    int expanded = 0;
+                    void FoldChanged(bool open)
+                    {
+                        expanded += open ? 1 : -1;
+                        row.style.alignItems = new StyleEnum<Align>(expanded > 0 ? Align.FlexStart : Align.Stretch);
+                    }
+                    row = Columns(groups.Skip(i).Take(count).Select(g => RenderBlocks(tab, g, FoldChanged)));
+                    page.Add(row);
+                }
+                i += count;
+            }
+
+            (float Width, int Height) Estimate(List<PanelBlock> group)
+            {
+                float width = 315f;
+                int lines = 2;
+                foreach (var b in group)
+                {
+                    if (b.Source is Leaderboard or PlayerHonours or Headlines or MonthlyHeatmap or SeasonFlow or
+                        CoverTeasers or AchievementShelf or AchievementCodex or ChallengeBoard) width = available;
+                    if (b.Source is TeamProfile or SeasonChart or GradeCard) width = Math.Max(width, 480f);
+                    int run = 0;
+                    for (int n = b.Start; n < b.Start + b.Count; n++)
+                    {
+                        var entry = tab.Rows[n];
+                        if (entry.Kind is PanelRowKind.KeyValue or PanelRowKind.TableRow)
+                        {
+                            if (++run > SeasonPreviewRows + 1) continue;
+                        }
+                        else run = 0;
+                        if (entry.Kind == PanelRowKind.TableHeader)
+                            width = Math.Max(width, entry.PreferredWidth + 42f);
+                        else if (entry.Kind == PanelRowKind.KeyValue)
+                            width = Math.Max(width, Math.Min(650f, entry.Cells.Sum(c => PanelModelBuilder.DisplayWidth(c)) + 104f));
+                        else if (entry.Kind is PanelRowKind.Text or PanelRowKind.Note or PanelRowKind.Bullet or
+                            PanelRowKind.PositiveBullet or PanelRowKind.NegativeBullet)
+                            width = Math.Max(width, Math.Min(850f, PanelModelBuilder.DisplayWidth(entry.Text) + 70f));
+                        else if (entry.Kind is PanelRowKind.Highlight or PanelRowKind.Keywords or PanelRowKind.Squares)
+                            width = Math.Max(width, 530f);
+                        lines += entry.Kind == PanelRowKind.Highlight ? 3 : 1;
+                    }
+                }
+                return (width, lines);
+            }
+        }
+
+        private static float MvpPortraitSize => Plugin.RecapOnly ? 96f : 158f;
 
         private VisualElement MvpCard(SeasonMvp mvp)
         {
@@ -379,9 +619,20 @@ namespace SeasonReview
             copy.style.flexGrow = new StyleFloat(1f);
             copy.style.flexShrink = new StyleFloat(1f);
             copy.style.minWidth = new StyleLength(0f);
-            copy.Add(Text(PanelText.Bold(mvp.Title), 19f, NoticeColor, rich: true));
-            copy.Add(Spaced(Text(PanelText.Bold(mvp.Name), 36f, TextColor, rich: true), 3f, 8f));
-            copy.Add(Tiles(mvp.Stats.Items, compact: true));
+            if (Plugin.RecapOnly)
+            {
+                copy.Add(Text(PanelText.Bold(mvp.Title), 13f, NoticeColor, rich: true));
+                copy.Add(Spaced(Text(PanelText.Bold(mvp.Name), 20f, TextColor, rich: true), 3f, 8f));
+                copy.Add(Tiles(mvp.Stats.Items.Take(4), compact: true));
+                foreach (var stat in mvp.Stats.Items.Skip(4))
+                    copy.Add(Text(stat.Label + "  " + stat.Value, 12f, TextColor));
+            }
+            else
+            {
+                copy.Add(Text(PanelText.Bold(mvp.Title), 19f, NoticeColor, rich: true));
+                copy.Add(Spaced(Text(PanelText.Bold(mvp.Name), 36f, TextColor, rich: true), 3f, 8f));
+                copy.Add(Tiles(mvp.Stats.Items, compact: true));
+            }
             copy.Add(Spaced(Text(mvp.Selection, 13f, DimColor), 8f, 0f));
             card.Add(copy);
             return card;
@@ -396,7 +647,7 @@ namespace SeasonReview
             if (ReportArtwork.Scene is not { } scene || Picture(scene, 1024f, 328f, 1024, true) is not { } art) return;
             if (!Try(() => Anchor(art, 0f))) return;
             Try(() => { art.style.width = new StyleLength(Length.Percent(100f)); art.style.height = new StyleLength(Length.Percent(100f)); });
-            Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.55f); });
+            Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, (Plugin.RecapOnly ? 0.16f : 0.55f)); });
             Try(() => cover.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
             cover.Add(art);
         }
@@ -411,7 +662,7 @@ namespace SeasonReview
             if (!Try(() => Anchor(art, 0f))) return null;
             var band = Card();
             Try(() => band.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
-            Try(() => band.style.minHeight = new StyleLength(fullWin ? 60f : 82f));
+            Try(() => band.style.minHeight = new StyleLength((Plugin.RecapOnly ? fullWin ? 42f : 44f : fullWin ? 60f : 82f)));
             Try(() => band.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
             Try(() => { art.style.width = new StyleLength(Length.Percent(100f)); art.style.height = new StyleLength(Length.Percent(100f)); });
             Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.38f); });
@@ -420,7 +671,7 @@ namespace SeasonReview
             var veil = new VisualElement();
             if (Try(() => Anchor(veil, 0f)))
             {
-                veil.style.backgroundColor = new StyleColor(new Color(TitleBg.r, TitleBg.g, TitleBg.b, 0.35f));
+                veil.style.backgroundColor = new StyleColor(new Color(TitleBg.r, TitleBg.g, TitleBg.b, (Plugin.RecapOnly ? 0.72f : 0.35f)));
                 band.Add(veil);
             }
             band.Add(title);
@@ -436,7 +687,7 @@ namespace SeasonReview
                 identity.style.flexDirection = _rowDirection;
                 identity.style.alignItems = new StyleEnum<Align>(Align.Center);
             }
-            float crestSize = WidePage ? 174f : 112f;
+            float crestSize = (Plugin.RecapOnly ? WidePage ? 90f : 64f : WidePage ? 174f : 112f);
             var crest = Picture(_model.Artwork?.Crest, crestSize, crestSize);
             if (crest != null)
             {
@@ -448,12 +699,24 @@ namespace SeasonReview
             var copy = new VisualElement();
             copy.style.minWidth = new StyleLength(0f);
             copy.style.flexShrink = new StyleFloat(1f);
-            copy.Add(Spaced(Text(_model.Banner, 15f, NoticeColor), 4f, 5f));
-            copy.Add(Spaced(Text(PanelText.Bold(_model.Club), WidePage ? 56f : 32f,
-                TextColor, rich: true), 0f, 4f));
-            var coverTitle = Text(_model.CoverTitle, WidePage ? 37f : 23f, AccentColor);
+            Label coverTitle;
+            if (Plugin.RecapOnly)
+            {
+                copy.Add(Spaced(Text(PanelText.Bold(_model.Club), 23f, TextColor, rich: true), 0f, 3f));
+                copy.Add(Spaced(Text(_model.Banner, 13f, NoticeColor), 1f, 2f));
+                coverTitle = Text(_model.CoverTitle, 13f, AccentColor);
+                coverTitle.style.minWidth = new StyleLength(0f);
+                coverTitle.style.flexShrink = new StyleFloat(1f);
+            }
+            else
+            {
+                copy.Add(Spaced(Text(_model.Banner, 15f, NoticeColor), 4f, 5f));
+                copy.Add(Spaced(Text(PanelText.Bold(_model.Club), WidePage ? 56f : 32f,
+                    TextColor, rich: true), 0f, 4f));
+                coverTitle = Text(_model.CoverTitle, WidePage ? 37f : 23f, AccentColor);
+            }
             // yic-v2 (jacob 12-11 추가본 전각 도장): the season's seal right of the title (결산만 mode shows the same panel)
-            float sealSize = WidePage ? 58f : 42f;
+            float sealSize = (Plugin.RecapOnly ? WidePage ? 32f : 28f : WidePage ? 58f : 42f);
             var sealPic = _model.Document?.Seal is { } sealKey ? Picture(ReportArtwork.Seal(sealKey), sealSize, sealSize) : null;
             if (sealPic != null)
             {
@@ -467,7 +730,7 @@ namespace SeasonReview
                 copy.Add(titleRow);
             }
             else copy.Add(coverTitle);
-            copy.Add(Spaced(Text(_model.Subtitle, 16f, DimColor), 8f, 8f));
+            copy.Add(Spaced(Text(_model.Subtitle, Plugin.RecapOnly ? 12f : 16f, DimColor), Plugin.RecapOnly ? 3f : 8f, Plugin.RecapOnly ? 3f : 8f));
             identity.Add(copy);
 
             var cover = Card();
@@ -477,7 +740,7 @@ namespace SeasonReview
                 cover.style.flexDirection = _rowDirection;
                 cover.style.alignItems = new StyleEnum<Align>(Align.Center);
                 identity.style.flexBasis = new StyleLength(0f);
-                identity.style.flexGrow = new StyleFloat(1.35f);
+                identity.style.flexGrow = new StyleFloat((Plugin.RecapOnly ? 0.72f : 1.35f));
             }
             cover.Add(identity);
             // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the season's numbers always sit in the cover box; the trophies
@@ -486,7 +749,9 @@ namespace SeasonReview
             bool tilesInCover = _model.Tiles.Count > 0;
             if (tilesInCover)
             {
-                var numbers = Tiles(_model.Tiles, compact: true, notes: _model.TileNotes);
+                var numbers = Plugin.RecapOnly
+                    ? Tiles(_model.Tiles.Take(4), compact: !WidePage, notes: _model.TileNotes)
+                    : Tiles(_model.Tiles, compact: true, notes: _model.TileNotes);
                 if (WidePage)
                 {
                     numbers.style.flexBasis = new StyleLength(0f);
@@ -500,6 +765,15 @@ namespace SeasonReview
                 foreach (var shelf in shelves)
                     cover.Add(CoverTrophies(tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray()));
             page.Add(cover);
+            if (Plugin.RecapOnly)
+            {
+                for (int i = 4; i < _model.Tiles.Count; i++)
+                {
+                    var item = _model.Tiles[i];
+                    string note = i < _model.TileNotes.Count ? _model.TileNotes[i] : null;
+                    page.Add(Text(item.Label + "  " + item.Value + "  " + note, 12f, TextColor));
+                }
+            }
             if (tilesInCover)
                 foreach (var shelf in shelves)
                 {
@@ -541,6 +815,7 @@ namespace SeasonReview
             {
                 tiles.style.flexDirection = _rowDirection;
                 tiles.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                if (Plugin.RecapOnly) tiles.style.maxWidth = new StyleLength(660f);
             }
             foreach (var row in rows)
             {
@@ -552,14 +827,23 @@ namespace SeasonReview
                     continue;
                 }
                 var tile = new VisualElement();
-                tile.style.width = new StyleLength(150f);
-                tile.style.marginRight = new StyleLength(10f);
+                if (Plugin.RecapOnly)
+                {
+                    tile.style.width = new StyleLength(Length.Percent(WidePage ? 32f : 47f));
+                    tile.style.maxWidth = new StyleLength(210f);
+                    tile.style.marginRight = new StyleLength(Length.Percent(1f));
+                }
+                else
+                {
+                    tile.style.width = new StyleLength(150f);
+                    tile.style.marginRight = new StyleLength(10f);
+                }
                 tile.style.marginTop = new StyleLength(8f);
                 tile.style.alignItems = new StyleEnum<Align>(Align.Center);
                 Pad(tile, 6f, 4f);
-                var photo = TrophyDisplay(row.Image, 106f, 118f);
+                var photo = TrophyDisplay(row.Image, Plugin.RecapOnly ? 62f : 106f, Plugin.RecapOnly ? 68f : 118f);
                 if (photo != null) tile.Add(Spaced(photo, 0f, 7f));
-                var caption = Text(row.Text, 15f, TextColor);
+                var caption = Text(row.Text, (Plugin.RecapOnly ? 13f : 15f), TextColor);
                 if (_right) caption.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 tile.Add(caption);
                 tiles.Add(tile);
@@ -569,7 +853,7 @@ namespace SeasonReview
             return shelf;
         }
 
-        private VisualElement RenderBlocks(PanelTab tab, IEnumerable<PanelBlock> blocks)
+        private VisualElement RenderBlocks(PanelTab tab, IEnumerable<PanelBlock> blocks, Action<bool> foldChanged = null)
         {
             var card = Card();
             foreach (var block in blocks)
@@ -577,13 +861,20 @@ namespace SeasonReview
                 if (block.Source is CompetitionCard)
                 {
                     var heading = tab.Rows[block.Start];
-                    var cup = TrophyDisplay(heading.Image, 102f, 114f);
+                    var cup = TrophyDisplay(heading.Image, Plugin.RecapOnly ? 54f : 102f, Plugin.RecapOnly ? 60f : 114f);
                     if (cup != null) card.Add(Spaced(cup, 0f, 8f));
-                    card.Add(Text(PanelText.Bold(heading.Cells[1]), 22f, TextColor, rich: true));
+                    card.Add(Text(PanelText.Bold(heading.Cells[1]), (Plugin.RecapOnly ? 13f : 22f), TextColor, rich: true));
                     if (heading.Cells[2].Length > 0)
-                        card.Add(Spaced(Text(heading.Cells[2], 17f, NoticeColor), 3f, 5f));
-                    for (int i = block.Start + 1; i < block.Start + block.Count; i++)
-                        card.Add(Row(tab.Rows[i]));
+                        card.Add(Spaced(Text(heading.Cells[2], Plugin.RecapOnly ? 13f : 17f, NoticeColor), 3f, 5f));
+                    if (Plugin.RecapOnly)
+                    {
+                        SeasonRows(card, tab, block.Start + 1, block.Start + block.Count, foldChanged: foldChanged);
+                    }
+                    else
+                    {
+                        for (int i = block.Start + 1; i < block.Start + block.Count; i++)
+                            card.Add(Row(tab.Rows[i]));
+                    }
                     continue;
                 }
                 if (_rows && block.Source is Leaderboard board && board.Lists.Count > 0)
@@ -648,18 +939,32 @@ namespace SeasonReview
                 }
                 if (_rows && block.Source is SeasonChart chart && chart.Rounds.Count > 0)
                 {
-                    for (int i = block.Start; i < block.Start + block.Count; i++)
-                        card.Add(Row(tab.Rows[i]));
+                    if (Plugin.RecapOnly)
+                    {
+                        SeasonRows(card, tab, block.Start, block.Start + block.Count, foldChanged: foldChanged);
+                    }
+                    else
+                    {
+                        for (int i = block.Start; i < block.Start + block.Count; i++)
+                            card.Add(Row(tab.Rows[i]));
+                    }
                     card.Add(SeasonBars(chart));
                     continue;
                 }
-                if (_rows && tab.Id == "injuries" && block.Source is Facts severity)
+                if (Plugin.RecapOnly)
                 {
-                    card.Add(Tiles(severity.Items, compact: true));
-                    continue;
+                    SeasonRows(card, tab, block.Start, block.Start + block.Count, block.Source as Table, foldChanged);
                 }
-                for (int i = block.Start; i < block.Start + block.Count; i++)
-                    card.Add(Row(tab.Rows[i]));
+                else
+                {
+                    if (_rows && tab.Id == "injuries" && block.Source is Facts severity)
+                    {
+                        card.Add(Tiles(severity.Items, compact: true));
+                        continue;
+                    }
+                    for (int i = block.Start; i < block.Start + block.Count; i++)
+                        card.Add(Row(tab.Rows[i]));
+                }
             }
             return card;
         }
@@ -703,12 +1008,12 @@ namespace SeasonReview
                         face.style.marginRight = new StyleLength(6f);
                         line.Add(face);
                     }
-                    var name = Text(entry.Name, 13.5f, TextColor);
+                    var name = Text(entry.Name, (Plugin.RecapOnly ? 13f : 13.5f), TextColor);
                     name.style.flexGrow = new StyleFloat(1f);
                     name.style.flexShrink = new StyleFloat(1f);
                     name.style.minWidth = new StyleLength(0f);
                     line.Add(name);
-                    line.Add(Text(PanelText.Bold(entry.Value), 13.5f, i == 0 ? AccentColor : TextColor, rich: true, wrap: false));
+                    line.Add(Text(PanelText.Bold(entry.Value), (Plugin.RecapOnly ? 13f : 13.5f), i == 0 ? AccentColor : TextColor, rich: true, wrap: false));
                     panel.Add(line);
                 }
                 row.Add(panel);
@@ -726,7 +1031,7 @@ namespace SeasonReview
             var list = new VisualElement();
             list.style.flexShrink = new StyleFloat(0f);
             list.style.maxWidth = new StyleLength(620f);
-            if (!string.IsNullOrEmpty(profile.Summary)) list.Add(Spaced(Text(PanelText.Bold(profile.Summary), 14f, TextColor, rich: true), 2f, 6f));
+            if (!string.IsNullOrEmpty(profile.Summary)) list.Add(Spaced(Text(PanelText.Bold(profile.Summary), (Plugin.RecapOnly ? 13f : 14f), TextColor, rich: true), 2f, 6f));
             foreach (var stat in profile.Stats)
             {
                 var color = stat.Tone == ChipTone.Strength ? StrengthChip : stat.Tone == ChipTone.Weakness ? WeaknessChip : NeutralChip;
@@ -738,8 +1043,8 @@ namespace SeasonReview
                 line.style.borderBottomWidth = new StyleFloat(1f);
                 line.style.borderBottomColor = new StyleColor(CardBorder);
 
-                var chip = Text(PanelText.Bold(profile.ToneLabel(stat.Tone)), 11.5f, TextColor, rich: true, wrap: false);
-                chip.style.width = new StyleLength(44f);
+                var chip = Text(PanelText.Bold(profile.ToneLabel(stat.Tone)), Plugin.RecapOnly ? 12f : 11.5f, TextColor, rich: true, wrap: Plugin.RecapOnly);
+                chip.style.width = new StyleLength(Plugin.RecapOnly ? 60f : 44f);
                 chip.style.flexShrink = new StyleFloat(0f);
                 chip.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 chip.style.backgroundColor = new StyleColor(new Color(color.r, color.g, color.b, 0.28f));
@@ -750,10 +1055,10 @@ namespace SeasonReview
                 chip.style.marginRight = new StyleLength(10f);
                 line.Add(chip);
 
-                var metric = Text(stat.Metric, 13.5f, TextColor, wrap: false);
+                var metric = Text(stat.Metric, Plugin.RecapOnly ? 13f : 13.5f, TextColor, wrap: Plugin.RecapOnly);
                 metric.style.flexGrow = new StyleFloat(1f);
                 metric.style.flexShrink = new StyleFloat(1f);
-                metric.style.minWidth = new StyleLength(96f);
+                metric.style.minWidth = new StyleLength((Plugin.RecapOnly ? 0f : 96f));
                 line.Add(metric);
 
                 var dots = new VisualElement();
@@ -776,10 +1081,10 @@ namespace SeasonReview
                 var figures = new VisualElement();
                 figures.style.width = new StyleLength(132f);
                 figures.style.flexShrink = new StyleFloat(0f);
-                var value = Text(PanelText.Bold(stat.Value), 13.5f, TextColor, rich: true, wrap: false);
+                var value = Text(PanelText.Bold(stat.Value), Plugin.RecapOnly ? 13f : 13.5f, TextColor, rich: true, wrap: Plugin.RecapOnly);
                 if (_right) value.style.unityTextAlign = _alignRight;
                 figures.Add(value);
-                var rank = Text(stat.Rank, 11f, DimColor, wrap: false);
+                var rank = Text(stat.Rank, Plugin.RecapOnly ? 12f : 11f, DimColor, wrap: Plugin.RecapOnly);
                 if (_right) rank.style.unityTextAlign = _alignRight;
                 figures.Add(rank);
                 line.Add(figures);
@@ -822,7 +1127,7 @@ namespace SeasonReview
                 copy.style.flexShrink = new StyleFloat(1f);
                 copy.style.minWidth = new StyleLength(0f);
                 copy.Add(Text(PanelText.Bold(story.Kicker), 11.5f, AccentColor, rich: true));
-                copy.Add(Spaced(Text(PanelText.Bold(story.Title), 15f, TextColor, rich: true), 1f, 2f));
+                copy.Add(Spaced(Text(PanelText.Bold(story.Title), (Plugin.RecapOnly ? 13f : 15f), TextColor, rich: true), 1f, 2f));
                 if (!string.IsNullOrEmpty(story.Text)) copy.Add(Text(story.Text, 12.5f, DimColor));
                 item.Add(copy);
                 row.Add(item);
@@ -886,18 +1191,36 @@ namespace SeasonReview
             {
                 var color = HeatColors[Math.Max(0, Math.Min(HeatColors.Length - 1, cell.Level))];
                 var tile = new VisualElement();
-                tile.style.width = new StyleLength(96f);
-                tile.style.marginRight = new StyleLength(6f);
+                if (Plugin.RecapOnly)
+                {
+                    tile.style.width = new StyleLength(Length.Percent(WidePage ? 32f : 48f));
+                    tile.style.marginRight = new StyleLength(Length.Percent(1f));
+                }
+                else
+                {
+                    tile.style.width = new StyleLength(96f);
+                    tile.style.marginRight = new StyleLength(6f);
+                }
                 tile.style.marginBottom = new StyleLength(6f);
-                tile.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, color, 0.30f));
+                tile.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, color, (Plugin.RecapOnly ? 0.10f : 0.30f)));
                 tile.style.borderTopWidth = new StyleFloat(3f);
                 tile.style.borderTopColor = new StyleColor(color);
                 Round(tile, 6f);
                 Pad(tile, 8f, 6f);
-                tile.Add(Text(PanelText.Bold(cell.Month), 11.5f, DimColor, rich: true, wrap: false));
-                tile.Add(Text(PanelText.Bold(cell.Points), 20f, TextColor, rich: true, wrap: false));
-                tile.Add(Text(cell.Record + " · " + cell.Goals, 11f, TextColor, wrap: false));
-                tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 11.5f, DimColor, wrap: false));
+                if (Plugin.RecapOnly)
+                {
+                    tile.Add(Text(PanelText.Bold(cell.Month), 12f, DimColor, rich: true));
+                    tile.Add(Text(PanelText.Bold(cell.Points), 20f, TextColor, rich: true));
+                    tile.Add(Text(cell.Record + " · " + cell.Goals, 12f, TextColor));
+                    tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 12f, DimColor));
+                }
+                else
+                {
+                    tile.Add(Text(PanelText.Bold(cell.Month), 11.5f, DimColor, rich: true, wrap: false));
+                    tile.Add(Text(PanelText.Bold(cell.Points), 20f, TextColor, rich: true, wrap: false));
+                    tile.Add(Text(cell.Record + " · " + cell.Goals, 11f, TextColor, wrap: false));
+                    tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 11.5f, DimColor, wrap: false));
+                }
                 grid.Add(tile);
             }
             root.Add(grid);
@@ -908,8 +1231,8 @@ namespace SeasonReview
                 legend.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
                 for (int i = heat.LevelLabels.Length - 1; i >= 0; i--)
                 {
-                    var chip = Text(heat.LevelLabels[i], 11.5f, DimColor, wrap: false);
-                    chip.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, HeatColors[Math.Min(i, HeatColors.Length - 1)], 0.25f));
+                    var chip = Text(heat.LevelLabels[i], Plugin.RecapOnly ? 12f : 11.5f, DimColor, wrap: Plugin.RecapOnly);
+                    chip.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, HeatColors[Math.Min(i, HeatColors.Length - 1)], Plugin.RecapOnly ? 0.10f : 0.25f));
                     chip.style.marginRight = new StyleLength(4f);
                     Round(chip, 6f);
                     Pad(chip, 6f, 1f);
@@ -930,9 +1253,9 @@ namespace SeasonReview
             grid.style.marginTop = new StyleLength(4f);
             foreach (var title in honours.Titles)
             {
-                // Four equal columns: every row lines up instead of five wide and three stretched.
+                // Recap-only: at most three equal cells, with names allowed to wrap.
                 var cell = new VisualElement();
-                cell.style.width = new StyleLength(Length.Percent(25f));
+                cell.style.width = new StyleLength(Length.Percent((Plugin.RecapOnly ? WidePage ? 33.32f : 50f : 25f)));
                 cell.style.flexShrink = new StyleFloat(0f);
                 cell.style.paddingRight = new StyleLength(6f);
                 cell.style.paddingBottom = new StyleLength(6f);
@@ -955,9 +1278,18 @@ namespace SeasonReview
                 copy.style.flexGrow = new StyleFloat(1f);
                 copy.style.flexShrink = new StyleFloat(1f);
                 copy.style.minWidth = new StyleLength(0f);
-                copy.Add(Text(PanelText.Bold(title.Kicker), 11f, AccentColor, rich: true, wrap: false));
-                copy.Add(Text(PanelText.Bold(title.Title), 13.5f, TextColor, rich: true, wrap: false));
-                copy.Add(Text(title.Text ?? "", 11.5f, DimColor));
+                if (Plugin.RecapOnly)
+                {
+                    copy.Add(Text(PanelText.Bold(title.Kicker), 11f, AccentColor, rich: true));
+                    copy.Add(Text(PanelText.Bold(title.Title), 13f, TextColor, rich: true));
+                    copy.Add(Text(title.Text ?? "", 12f, DimColor));
+                }
+                else
+                {
+                    copy.Add(Text(PanelText.Bold(title.Kicker), 11f, AccentColor, rich: true, wrap: false));
+                    copy.Add(Text(PanelText.Bold(title.Title), 13.5f, TextColor, rich: true, wrap: false));
+                    copy.Add(Text(title.Text ?? "", 11.5f, DimColor));
+                }
                 tile.Add(copy);
                 cell.Add(tile);
                 grid.Add(cell);
@@ -1110,7 +1442,11 @@ namespace SeasonReview
             var row = new VisualElement();
             row.style.flexShrink = new StyleFloat(0f);
             row.style.minWidth = new StyleLength(0f);
-            if (WidePage) row.style.flexDirection = _rowDirection;
+            if (WidePage)
+            {
+                row.style.flexDirection = _rowDirection;
+                if (Plugin.RecapOnly) row.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            }
             bool separated = false;
             foreach (var card in cards)
             {
@@ -1133,7 +1469,7 @@ namespace SeasonReview
             var card = new VisualElement();
             card.style.minWidth = new StyleLength(0f);
             card.style.backgroundColor = new StyleColor(TitleBg);
-            card.style.marginBottom = new StyleLength(10f);
+            card.style.marginBottom = new StyleLength((Plugin.RecapOnly ? 8f : 10f));
             card.style.flexShrink = new StyleFloat(0f);
             card.style.borderTopWidth = card.style.borderBottomWidth =
                 card.style.borderLeftWidth = card.style.borderRightWidth = new StyleFloat(1f);
@@ -1141,7 +1477,7 @@ namespace SeasonReview
                 card.style.borderLeftColor = card.style.borderRightColor = new StyleColor(CardBorder);
             card.style.borderTopLeftRadius = card.style.borderTopRightRadius =
                 card.style.borderBottomLeftRadius = card.style.borderBottomRightRadius = new StyleLength(8f);
-            Pad(card, 14f, 8f);
+            Pad(card, Plugin.RecapOnly ? 12f : 14f, Plugin.RecapOnly ? 6f : 8f);
             return card;
         }
     }

@@ -1,9 +1,9 @@
 {
   "id": "gemini-hud",
-  "name": "상황실",
+  "name": "분석실 · 하늘",
   "author": "Gemini",
   "version": "2.0.0",
-  "description": "심해 네이비 상황실 · 시안 계기판과 포지션 레이더",
+  "description": "분석실 · 3단 정보 판, 심해 네이비 + 하늘색 계기판",
   "modes": {
     "dark": {
       "bg": "#070e18",

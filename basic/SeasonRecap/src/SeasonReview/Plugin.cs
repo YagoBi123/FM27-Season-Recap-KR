@@ -33,11 +33,13 @@ namespace SeasonReview
         internal static ConfigEntry<bool> AutoOpenPanel;
         internal static ConfigEntry<bool> PanelArt;   // mg-art-v1
         internal static ConfigEntry<bool> PanelFastRead, PanelPrefetch;   // recap-fast-v1, recap-pre-v1
+        internal static ConfigEntry<bool> PanelPngSave;   // rcu-png-v3
         internal static ConfigEntry<string> PanelHotkeyText;
         internal static ConfigEntry<string> PanelPositionText;
         internal static ConfigEntry<bool> FullScreenPanel;
         internal static ConfigEntry<string> PanelSizeText;
         internal static ConfigEntry<bool> MidSeasonPopup;
+        internal static ConfigEntry<bool> MonthPopup;
         internal static ConfigEntry<bool> AchievementToasts;
         internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> InFmGoal;   // infm-goal-v1 (lab)
@@ -116,6 +118,8 @@ namespace SeasonReview
                 "recap-fast-v1: while you wait on the panel's loading line (game idle, never in a match), read more per frame. Off = the old pace.");
             PanelPrefetch = Config.Bind("Panel", "PreRead", true,
                 "recap-pre-v1: once a save is loaded and the game sits idle for a few seconds, read the review quietly so Ctrl+F6 opens at once.");
+            PanelPngSave = Config.Bind("Panel", "PngSave", false,
+                "rcu-png-v3: 결산만 PNG save buttons (test). Off until the capture works on every PC.");
             AutoOpenPanel = Config.Bind("Panel", "AutoOpenPanel", true,
                 "Open the final review on the management screen once its June 1 date and fixture conditions are met. Requires AutoReport.");
             PanelHotkeyText = Config.Bind("Panel", "PanelHotkey", DefaultPanelHotkey,
@@ -224,6 +228,9 @@ namespace SeasonReview
                 "결산만 (recap-only) installs only: download a newer version in the background and install it after FM27 is closed. false = only show the 'new version' button.");
             try { RecapOnly = File.Exists(Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", RecapMarker)); }
             catch (Exception) { RecapOnly = false; }
+            if (RecapOnly)
+                MonthPopup = Config.Bind("Panel", "MonthPopup", true,
+                    "In recap-only mode, show one quiet notice after the first completed read of a new month. Never opens the panel.");
             if (RecapOnly) L.LogInfo("결산만 (recap-only): Yagobi and its in-match reads stay off; the in-game season recap runs as usual.");
             PanelFont = Config.Bind("Panel", "Font", "system",
                 "Font of the in-game review: system (the Windows Korean font, Malgun Gothic; the default because some skins show no Korean with the game font), auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font).");
@@ -276,6 +283,13 @@ namespace SeasonReview
                 return;
             }
             try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
+            // The recap-only marker keeps LiveServer off. Reuse its cache path, not its server.
+            if (RecapOnly)
+            {
+                MonthBook.RecapOnly = true;
+                try { MonthBook.File = Path.Combine(Paths.ConfigPath, Guid + ".live-months.json"); }
+                catch (Exception e) { L.LogWarning("Monthly snapshots will be session-only: " + e.Message); }
+            }
             UpdateNotice.Start();
             LiveServer.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
@@ -428,23 +442,27 @@ namespace SeasonReview
             return english;
         }
 
+        // rcu-lang-v1 (PC 12-16 R1: an old SeasonRecapKR\lang\ko.txt left by an earlier version hid every new key
+        // as raw 'rcu.*' text): the language built into the DLL wins. A file next to the DLL is used only when the
+        // DLL has no such language or the file was edited after this DLL was installed (a translator's copy).
         private static string ReadLanguage(string code)
         {
+            string embedded = null;
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"SeasonReview.lang.{code}.txt"))
+                if (stream != null) { using var reader = new StreamReader(stream); embedded = reader.ReadToEnd(); }
             try
             {
-                var folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                var dll = typeof(Plugin).Assembly.Location;
+                var folder = Path.GetDirectoryName(dll);
                 if (!string.IsNullOrEmpty(folder))
                 {
                     var file = Path.Combine(folder, "lang", code + ".txt");
-                    if (File.Exists(file)) return File.ReadAllText(file);
+                    if (File.Exists(file) && (embedded == null || File.GetLastWriteTimeUtc(file) > File.GetLastWriteTimeUtc(dll)))
+                        return File.ReadAllText(file);
                 }
             }
             catch (Exception e) { L.LogWarning($"Could not read language file '{code}': {e.Message}"); }
-
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"SeasonReview.lang.{code}.txt");
-            if (stream == null) return null;
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
+            return embedded;
         }
     }
 }
