@@ -19923,7 +19923,8 @@
       [].forEach.call(document.querySelectorAll('[data-coquiet]'), function (b) {
         b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.title = on ? '비서 조용히 켜짐 (' + m + '분 남음) · 다시 누르면 바로 해제해요' : '10분 동안 득점·실점 말고는 쉬어요';
-        if (b.textContent !== txt) b.textContent = txt;
+        if (b.classList.contains('cap-qbtn')) { b.setAttribute('aria-label', txt); if (b.textContent !== '🔇') b.textContent = '🔇'; }
+        else if (b.textContent !== txt) b.textContent = txt;
       });
       [].forEach.call(document.querySelectorAll('.co-ov [data-comute]'), function (b) { var t = on ? '다시 듣기 (' + m + '분 남음)' : '10분 조용히'; if (b.textContent !== t) b.textContent = t; });
     } catch (e) { }
@@ -21050,7 +21051,8 @@
       + '<div class="co-row"><label>비서 자막</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovcapon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().cap === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-capmove="1" data-capseparate>✥ 자막 따로 옮기기</button><small class="co-hint" data-capseparate>비서 말은 독립 자막으로 · Alt를 누른 채 끌어도 옮겨져요</small></div>'
       + '<div class="co-row"><label>골 연출</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovgoal="' + (o[0] ? 1 : 0) + '" class="' + (gwOn() === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-goalmove="1">✥ 골 연출 옮기기</button><small class="co-hint">우리 골이 들어가면 3D 경기 화면 위에 · 방송 패널이 켜져 있으면 왼쪽 위 점수판 밑, 아니면 가운데 · 장착한 스코어보드 스킨 모양 · 옮길 때는 FM 3D 경기 화면을 띄워 두면 실제와 같아요</small></div>'
       + '<div class="co-row"><label>골 알림 늦추기</label><div class="seg">' + [[0, '끔'], [2, '2초'], [5, '5초'], [10, '10초'], [15, '15초'], [20, '20초'], ['ft', '경기 끝나고']].map(function (o) { return '<button type="button" data-spoil="' + o[0] + '" class="' + ((o[0] === 'ft' ? spoilFt() : !spoilFt() && spoilMs() === o[0] * 1000) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">기본은 「끔」 = 골이 들어가자마자 바로 · FM 하이라이트보다 먼저 알려 주는 게 싫으면 몇 초 기다리게 골라요 · 「경기 끝나고」는 골 반응을 종료 휘슬 뒤에 한꺼번에 보여 줘요 (점수판 숫자는 그대로)</small></div>'   /* spoil-v1 */
-      + '<div class="co-row"><label>자막 스타일</label><div class="seg">' + [['a', 'A 말풍선'], ['c', 'C 코너 카드'], ['line', '채팅 한 줄'], ['pin', '채팅창 고정']].map(function (o) { return '<button type="button" data-ovcap="' + o[0] + '" class="' + (ovCfg().capStyle === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">A는 FM 자막 바로 위 오른쪽, C는 오른쪽 위 카드, 채팅 한 줄은 채팅 모양 한 줄, 채팅창 고정은 팬 채팅 맨 위에 📌로 붙어 마지막 한마디가 계속 남아요</small></div>'
+      + '<div class="co-row"><label>자막 스타일</label><div class="seg">' + [['a', '오른쪽 아래'], ['c', '오른쪽 위'], ['line', '채팅 한 줄'], ['pin', '채팅창 고정']].map(function (o) { return '<button type="button" data-ovcap="' + o[0] + '" class="' + (ovCfg().capStyle === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">독립 자막은 위치를 옮길 수 있어요. 채팅 한 줄은 아래에 잠시, 채팅창 고정은 맨 위에 계속 남아요.</small></div>'
+      + '<div class="co-row"><label>자막 모양</label><div class="seg">' + [['b', 'B 유리 카드 · 기본'], ['a', 'A 방송 하단 자막'], ['c', 'C 한 줄 티커'], ['d', 'D 말풍선']].map(function (o) { return '<button type="button" data-ovcaplook="' + o[0] + '" class="' + (ovCfg().capLook === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">상점 스킨을 입으면 그 모양이 먼저 보여요.</small></div>'
       + '<div class="co-row"><label>자막 사진 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcph="' + o[0] + '" class="' + (ovCfg().capPh === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>자막 글씨 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcfs="' + o[0] + '" class="' + (ovCfg().capFs === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>자막 길이</label><div class="seg">' + [['short', '짧게 (두 줄)'], ['full', '자세히 (전부)']].map(function (o) { return '<button type="button" data-ovclen="' + o[0] + '" class="' + (ovCfg().capLen === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">자세히는 비서가 한 말을 줄이지 않고 다 보여 줘요 (다음 경기 · 체력 안배 · 후반 계획)</small></div>'
@@ -21149,6 +21151,14 @@
       }
       var os = e.target.closest('[data-ovstack]');
       var ocp = e.target.closest('[data-ovcap]'); if (ocp) { var ost = ocp; ovSet('capStyle', ost.getAttribute('data-ovcap')); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === ost); }); capPvDraw(ov.querySelector('.co-cappv')); syncCaptionSpot(); try { overlayHostTick(state.data); } catch (er) { } return; }
+      var look = e.target.closest('[data-ovcaplook]');
+      if (look) {
+        ovSet('capLook', look.getAttribute('data-ovcaplook'));
+        [].forEach.call(ov.querySelectorAll('[data-ovcaplook]'), function (o) { o.classList.toggle('on', o === look); });
+        capPvDraw(ov.querySelector('.co-cappv'));
+        try { overlayHostTick(state.data); } catch (er) { }
+        return;
+      }
       if (os) { ovSet('capStack', os.getAttribute('data-ovstack') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovstack]'), function (o) { o.classList.toggle('on', o === os); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
       var ozp = e.target.closest('[data-ovcph]'), ozf = e.target.closest('[data-ovcfs]');
       if (ozp) { ovSet('capPh', ozp.getAttribute('data-ovcph')); [].forEach.call(ov.querySelectorAll('[data-ovcph]'), function (o) { o.classList.toggle('on', o === ozp); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
@@ -21228,19 +21238,61 @@
     var el = document.createElement('style'); el.id = 'capPvCss'; el.textContent = css.join('\n'); document.head.appendChild(el);
     try { [].forEach.call(el.sheet.cssRules, capSolidRule); } catch (e) { }
   }
+  // cap-look-v1. Keep the renderer, its CSS and the pane adapter out of the startup path.
+  var capLookUI, capLookLoading, capLookPreview, capLookWait, capLookFailed;   // Fable c58 S-1: a failed load or factory is not retried on every draw
+  function capSkin() {
+    var sk = '';
+    try { sk = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { }
+    return /^[a-z0-9]{2,12}$/.test(sk) && sk !== 'base' ? sk : '';
+  }
+  function capMinute(when) {
+    return String(when == null ? '' : when).replace(/^(\d{1,3}(?:\+\d+)?)(?:['′]|:\d{2}|분)?(?=$|\s)/, '$1′');
+  }
+  function capLookGet() {
+    if (!capLookUI && !capLookLoading && !capLookFailed) {
+      capLookLoading = true;
+      var settle = function () {
+        capLookLoading = false; if (!capLookUI) capLookFailed = true;
+        var pv = capLookPreview, wait = capLookWait;
+        capLookPreview = capLookWait = null;
+        if (wait) wait();
+        if (capLookUI && pv && pv.isConnected) capPvDraw(pv);
+      };
+      loadMod('caplook', function () {
+        try { capLookUI = window.YG.mods.caplook({ esc, coNums, coToneOf, coCatLbl, coNxHtml, capShort, coachName,
+          coachAv, capActsHtml, capMinute, capSkin, ovCfg, state, hostMessage, sendCaption, bsvOn }); }
+        catch (err) { modDiag('caplook', err); }
+        settle();
+      }, settle);
+    }
+    return capLookUI;
+  }
+  function capLookChat(ui, e, c, sample) {
+    var line = c.capStyle === 'line';
+    return '<div class="' + (line ? 'ovf-capln' : 'ovf-pin') + ' cl-slot">' + ui.card(e, c, true, sample) + '</div>';
+  }
   function capPvDraw(box) {
     if (!box) return; capPvCss(); var c = ovCfg();
-    var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(skin) || skin === 'base') skin = '';
+    var skin = capSkin(), chat = c.capStyle === 'pin' || c.capStyle === 'line', ui = capLookGet();
+    if (!ui && capLookLoading) capLookPreview = box;
+    if (ui && !skin && bsvOn()) {
+      var e = { k: 'press', cat: 'flow', tone: 'o', when: "55'", text: coachVoice('상대 Henry 평점이 8.5예요. 밀착 마크를 고려해 보세요.'), chips: ['슈팅 6', '유효 슈팅 4'] };
+      var sample = chat ? capLookChat(ui, e, c, true) : ui.card(e, c, false, true);
+      var rows = '<div class="pv-r"><b>원정석7</b>두 번째 공 잘 따내자</div><div class="pv-r"><b>북쪽스탠드</b>한 골만 더</div>';
+      box.innerHTML = '<div class="cappv cl-preview st-' + (chat ? 'pin' : c.capStyle) + '">' +
+        (chat ? '<div class="pv-h">● 팬 채팅</div>' + (c.capStyle === 'line' ? rows + sample : sample + rows) : sample) + '</div>';
+      return;
+    }
     var n = coachLine('halfD', {}) || '전반 수고했어요. 후반에 하나만 넣죠.', o1 = coachLine('ontop', { a: '1.24', b: '0.41' }, 0) || 'xG 1.24 대 0.41.', o2 = coachLine('tired', { p: '9번', v: 68 }, 0) || '9번 체력 68%.';
     var olds = c.capStack ? '<div class="cap-olds"><p class="cap-o"><i>31\'</i>' + coNums(o2) + '</p><p class="cap-o"><i>38\'</i>' + coNums(o1) + '</p></div>' : '';
     var pvChip = bsvOn() ? coCatChip('📈 최근 흐름', 'o') : '', pvNx = bsvOn() ? '<div class="co-nx">▶ 후반 첫 15분 라인 간격 유지</div>' : '';
-    if (c.capStyle === 'pin') { box.innerHTML = '<div class="cappv st-pin"><div class="pv-h">● 팬 채팅</div><div class="ovf-pin' + capPinSk() + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + (pvChip ? ' ' + coCatChip('📈 최근 흐름', 'o', 'span', 'op-cat') : '') + '<em>하프타임</em></div><p>' + coNums(n) + '</p>' + pvNx + '</div></div><div class="pv-r"><b>wolf98_</b>후반 가자</div><div class="pv-r"><b>찰턴바라기12</b>한 골만 더</div></div>'; return; }
-    box.innerHTML = '<div class="cappv cap' + (bsvOn() ? ' bsv' : '') + ' st-' + ovCfg().capStyle + (skin ? ' sk-' + skin + ' skn' : '') + '">' + olds + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + pvChip + '<i>하프타임</i></div><p>' + coNums(n) + '</p>' + pvNx + '</div></div></div>';
+    if (chat) { box.innerHTML = '<div class="cappv st-pin"><div class="pv-h">● 팬 채팅</div><div class="ovf-pin' + capPinSk() + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + (pvChip ? ' ' + coCatChip('📈 최근 흐름', 'o', 'span', 'op-cat') : '') + '<em>하프타임</em></div><p>' + coNums(n) + '</p>' + pvNx + '</div></div><div class="pv-r"><b>wolf98_</b>후반 가자</div><div class="pv-r"><b>찰턴바라기12</b>한 골만 더</div></div>'; return; }
+    box.innerHTML = '<div class="cappv cap' + (bsvOn() ? ' bsv' : '') + ' st-' + c.capStyle + (skin ? ' sk-' + skin + ' skn' : '') + '">' + olds + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + pvChip + '<i>하프타임</i></div><p>' + coNums(n) + '</p>' + pvNx + '</div></div></div>';
     capSize(box.firstChild);
   }
   // ov3-v1: on a 2560-wide screen the 비서's default photo and words are one step bigger (PC 12-07: too small to read); a size the user picked stays
   function ovBig() { try { return window.screen && screen.width >= 2400; } catch (e) { return false; } }
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'br' /* ov-lay-v1: every 배치 puts the chat + 📌비서 bottom right */, fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === '3d' ? '3d' : 'match',   /* when-match-v1 (jacob 12-14 02:05 'ㅇㅇㅇ'): with no pick the FM windows stay through the whole match, not only in highlights; a saved pick keeps */ style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capLook: typeof c.capLook === 'string' && /^[abcd]$/.test(c.capLook) ? c.capLook : 'b', capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'br' /* ov-lay-v1: every 배치 puts the chat + 📌비서 bottom right */, fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === '3d' ? '3d' : 'match',   /* when-match-v1 (jacob 12-14 02:05 'ㅇㅇㅇ'): with no pick the FM windows stay through the whole match, not only in highlights; a saved pick keeps */ style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
@@ -21638,7 +21690,6 @@
   function capAlive() { try { return Date.now() - (+localStorage.getItem('yagobi.capalive') || 0) < 15000; } catch (e) { return false; } }
   // v5.18.8: over FM's 3D view a caption is at most two short lines (about 38 characters each).
   // The half-time briefing becomes "전반 xG · 슈팅" and the second-half plan; the full version stays in 야고비.
-  function capCut(t, n) { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/[\s,·]+$/, '') + '…' : t; }
   function capPlain(t) { var el = document.createElement('div'); el.innerHTML = String(t || '').replace(/<br\s*\/?>/gi, '\n'); return el.textContent || ''; }
   // cap-pre-v1 (버밍엄 더비전 2/2, 코너 카드: '있잖아~ 압박을 올려 …' took 3 lines): over FM the personality's opening words go,
   // the advice stays (the full line is still in 야고비 and the 알림함)
@@ -21653,21 +21704,21 @@
     var raw = capPreCut(String(E && E.text || '')), full = ovCfg().capLen === 'full';
     if (E && E.k === 'half') {
       var ls = capPlain(raw).split('\n'), xl = ls.filter(function (l) { return /xG \d/.test(l); })[0], pl = ls.filter(function (l) { return l.indexOf('후반 계획') >= 0; })[0], o = [];
-      if (xl) { var q = xl.replace(/예요\.?\s*$/, '').split(/,\s*/).slice(0, full ? 9 : 2).join(' · '); o.push(full ? '전반 ' + q.slice(q.indexOf('xG')) : capCut('전반 ' + q.slice(q.indexOf('xG')), 40)); }
-      if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:?\s*/, ''); o.push(full ? '후반 계획: ' + pp : capCut('후반 계획: ' + pp.split(/[,.](\s|$)/)[0], 40)); }
+      if (xl) { var q = xl.replace(/예요\.?\s*$/, '').split(/,\s*/).slice(0, full ? 9 : 2).join(' · '); o.push('전반 ' + q.slice(q.indexOf('xG'))); }
+      if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:?\s*/, ''); o.push(full ? '후반 계획: ' + pp : '후반 계획: ' + pp.split(/[,.](\s|$)/)[0]); }
       if (o.length) return o.map(esc).join('<br>');
     }
-    // cap2-v1: two lines at most. Keep the first fact and the first piece of advice,
-    // drop cheers (할 수 있어!, 화이팅) when it is too long.
+    // Select whole sentences, never a character slice through a long name. Keep a fact and advice,
+    // and drop cheers (할 수 있어!, 화이팅) when it is too long.
     if (full) return raw;
     var pt = capPlain(raw).replace(/\s+/g, ' ').trim(), CAPN = 56; if (pt.length <= CAPN) return raw;
     var ss = (pt.match(/(?:[^.!?…~]|\.(?=\d))+[.!?…~]*\s*/g) || [pt]).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(할수있|화이팅|파이팅|믿어|가자|힘내)/.test(x.replace(/[^가-힣]/g, '').slice(0, 5)) && !/^[^가-힣A-Za-z0-9]*$/.test(x); });
-    if (!ss.length) return esc(capCut(pt, CAPN));
+    if (!ss.length) return esc(pt);
     var adv = ss.filter(function (x, k) { return k > 0 && /(해 ?봐|해 ?줘|하자|줘\b|바꿔|넣어|빼|올려|내려|주문|지시|체력|쉬게|아껴|안배|쏟아|일 뒤|주세요)/.test(x); })[0], out = ss[0];
     var sch = pt.match(/(\d+)일 뒤/), schT = sch ? '다음 경기 ' + sch[1] + '일 뒤. ' : '';   // cap-len-v1: the reason stays with the advice
     if (adv && (out + ' ' + adv).length <= CAPN) out += ' ' + adv; else if (adv && schT && (schT + adv).length <= CAPN) out = schT + adv; else if (adv && out.length > 30 && adv.length <= CAPN) out = adv;
     else if (!adv && ss[1] && (out + ' ' + ss[1]).length <= CAPN) out += ' ' + ss[1];
-    return esc(capCut(out, CAPN));
+    return esc(out);
   }
   // The pop-up's structure follows the shop's ⚽ GOAL 연출 item (yagobi.sb.goalfx); its colours follow the scoreboard skin unless
   // the item has its own. Higher tiers get a bigger window and much more going on.
@@ -22590,7 +22641,7 @@
     if (!bsvOn() || state.ovMove) return '';
     var m = coQuietMin(), on = m > 0;
     return '<span class="cap-acts">'
-      + '<button type="button" class="cap-qbtn' + (on ? ' on' : '') + '" data-coquiet="1" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + (on ? '비서 조용히 켜짐 (' + m + '분 남음) · 다시 누르면 바로 해제해요' : '10분 동안 급한 말 외 비서 자막·알림을 잠시 쉬게 해요') + '">' + esc(coQuietBtnText()) + '</button>'
+      + '<button type="button" class="cap-qbtn' + (on ? ' on' : '') + '" data-coquiet="1" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + (on ? '비서 조용히 켜짐 (' + m + '분 남음) · 다시 누르면 바로 해제해요' : '10분 동안 급한 말 외 비서 자막·알림을 잠시 쉬게 해요') + '" aria-label="' + esc(coQuietBtnText()) + '">🔇</button>'
       + ovGearHtml('cap', 'cap-gear')
       + '</span>';
   }
@@ -22608,7 +22659,7 @@
   try {
     window.addEventListener('storage', function (e) {
       if (e && (e.key === 'yagobi.lightguard' || (isOverlay || isMini) && e.key === 'yagobi.light.live')) { state.lightDirty = true; state.lightReadAt = 0; try { lightSync(); } catch (er) { } }
-    if (!e || !e.key || e.key === 'yagobi.coach') { coQuietSyncDom(); if (isCap) try { capTick(state.data); } catch (er) { } }
+    if (!e || !e.key || e.key === 'yagobi.coach') { if (isOverlay) coachSizeApply(); coQuietSyncDom(); if (isCap) try { capTick(state.data); } catch (er) { } }
       if (!e || !e.key || /^(yagobi\.bsv|yagobi\.off|yagobi\.hold\.bsv)$/.test(e.key)) { bsvSync(); if (isCap) try { capTick(state.data); } catch (er) { } }
     });
   } catch (e) { }
@@ -23146,13 +23197,21 @@
       saveJson('yagobi.fj.pre', { club: d.club, season: d.season, at: d.gameDate, car: car, ls: ls, best: best && best[0] > 0 ? best : null, tops: seas, last: last ? { season: last.season, pos: parseInt(last.position, 10) || null, div: last.division || '', out: last.outcome || '' } : null });
     } catch (e) { diagNote('fjPre ' + e); } }
   function captionView(run, failed) {
-    return pane('captionview', function () { return {
-      $, CO_CAT, bsvOn, capActsHtml, capHead, capOffX, capPinHost, capShort, capSize, capWorthy, ccSeed, cleanName,
-      coBigM, coBreak, coCatChip, coCatLbl, coCatOf, coLevel, coMuteBtn, coNext, coNums, coNxHtml, coToneOf, coWhen,
-      coachAv, coachCfg, coachFlavor, coachFrame, coachMatchTick, coachName, coachSizeApply, coachVoice, emoTrim,
-      esc, fjAll, fmPause3d, fmTac, gsBusy, gwOnNow, hostMessage, ifPc, jos, loadJson, logoSrc, mcId, mcIsFT, mcMinute,
-      mnMineHome, ovAllows, ovCapBeat, ovCfg, ovGearHtml, ovMvBtns, sendCaption, sbxCol, state
-    }; }, run, failed);
+    var ui = capLookGet();
+    function openPane() {
+      return pane('captionview', function () {
+        var hooks = {
+          $, CO_CAT, bsvOn, capActsHtml, capHead, capOffX, capPinHost, capShort, capSize, capWorthy, ccSeed, cleanName,
+          coBigM, coBreak, coCatChip, coCatLbl, coCatOf, coLevel, coMuteBtn, coNext, coNums, coNxHtml, coToneOf, coWhen,
+          coachAv, coachCfg, coachFlavor, coachFrame, coachMatchTick, coachName, coachSizeApply, coachVoice, emoTrim,
+          esc, fjAll, fmPause3d, fmTac, gsBusy, gwOnNow, hostMessage, ifPc, jos, loadJson, logoSrc, mcId, mcIsFT, mcMinute,
+          mnMineHome, ovAllows, ovCapBeat, ovCfg, ovGearHtml, ovMvBtns, sendCaption, sbxCol, state
+        };
+        return capLookUI ? capLookUI.bind(hooks) : hooks;
+      }, run, failed);
+    }
+    if (!ui && capLookLoading) { capLookWait = openPane; return; }
+    return openPane();
   }
   function sendCaption(msg) { if (msg !== ovSent) { ovSent = msg; hostMessage(msg); } }
   function capTick(d) {
@@ -23163,7 +23222,7 @@
   // capchat-v1: the fan chat panel hosts the 비서 when the style is 'pin' (the caption window then stays hidden)
   // v522 shop audit (jacob "스킨 사도 별 차이가 없어"): the default 📌 고정 caption sits in the fan chat, and it ignored the
   // caption skin bought in the shop. Its look now comes from the same skin rules (box, name, photo ring, the coloured edge).
-  function capPinSk() { var sk = ''; try { sk = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(sk) || sk === 'base') return ''; capPinCss(); return ' sk-' + sk + ' skn'; }
+  function capPinSk() { var sk = capSkin(); if (!sk) return ''; capPinCss(); return ' sk-' + sk + ' skn'; }
   function capPinCss() {
     if (document.getElementById('capPinCss')) return; var css = ['.ovf-pin.skn p{color:inherit}', '.ovf-pin.skn .op-h{color:inherit;opacity:.85}', '.ovf-pin.skn .op-h em{color:inherit;opacity:.7}'];
     var MAP = { 'p': '', 'p .con': ' p .con', '.cap-ph .co-av': ' .co-av' };   // the name line takes the box's own text colour (a light skin keeps it readable)
@@ -23176,15 +23235,29 @@
   function capPinHtml(m) {
     if (!capPinHost() || !m) return '';
     var now = Date.now(), id = mcId(m); if (state.pinMid !== id) { state.pinMid = id; state.pinEv = null; state.pinSeq = null; }
-    try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && fd.id === id && fd.seq !== state.pinSeq && now - (fd.at || 0) < 20000 && capWorthy(fd.ev) && !gsBusy()) { state.pinSeq = fd.seq; if (!state.pinEv || state.pinEv.text !== fd.ev.text || state.pinEv.id !== fd.ev.id) state.pinEv = { text: fd.ev.text, goal: fd.ev.goal, id: fd.ev.id, pr: fd.ev.pr, k: fd.ev.k, when: fd.ev.when, at: now, cat: coCatOf(fd.ev), tone: fd.ev.tone, nx: fd.ev.nx, catLbl: coCatLbl(fd.ev) }; } } catch (e) { }
+    try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && fd.id === id && fd.seq !== state.pinSeq && now - (fd.at || 0) < 20000 && capWorthy(fd.ev) && !gsBusy()) { state.pinSeq = fd.seq; if (!state.pinEv || state.pinEv.text !== fd.ev.text || state.pinEv.id !== fd.ev.id) state.pinEv = { chips: fd.ev.chips, text: fd.ev.text, goal: fd.ev.goal, id: fd.ev.id, pr: fd.ev.pr, k: fd.ev.k, when: fd.ev.when, at: now, cat: coCatOf(fd.ev), tone: fd.ev.tone, nx: fd.ev.nx, catLbl: coCatLbl(fd.ev) }; } } catch (e) { }
     var E = state.pinEv; if (!E || !capWorthy(E)) return '';
     var cfg = ovCfg();
     if ((cfg.capStyle !== 'line' || cfg.hold !== 0) && (/^(ack|res):/.test(E.id) && (coBreak(m) || mcMinute(m) >= 90))) return '';
     try { if (sbxPens(m)) { if (!state.pinSo) state.pinSo = now; if (E.at < state.pinSo) return ''; } else state.pinSo = 0; } catch (e) { }   // pk-chat-v1 (jacob 12-14 shot: 95:00 '밀착 마크와 강한 압박' pinned through the shoot-out): a play advice from before the shoot-out goes
     var hold = cfg.hold === 0 ? 0 : Math.max(cfg.hold * 1000, E.k === 'half' ? 14000 : 0), mn = E.k === 'half' ? '하프타임' : E.when || '', pLbl = E.catLbl || (E.cat && CO_CAT[E.cat]) || '';
     if (now - E.at <= (hold || 15000)) ovCapBeat(E.text, E.goal);   /* cap-once-fm-v1 */
-    if (cfg.capStyle === 'line') return hold && now - E.at > hold ? '' : '<div class="fc-m ovf-capln' + (now - E.at < 1500 ? ' fresh' : '') + '"><i class="fc-bd cap">' + esc(coachName()) + '</i> ' + (bsvOn() && pLbl ? coCatChip(pLbl, coToneOf(E)) + ' ' : '') + '<span class="fc-t">' + coNums(capShort(E)) + '</span>' + (mn ? '<em class="cl-t">' + esc(coWhen(mn)) + '</em>' : '') + coNxHtml(E) + '</div>';   // cap-line-in-v1: the newest line of the chat for as long as a caption stays, then gone
-    return '<div class="ovf-pin' + capPinSk() + (cfg.capLen === 'full' ? ' full' : '') + (hold && now - E.at > hold ? ' old' : now - E.at < 1500 ? ' fresh' : '') + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + (bsvOn() ? (pLbl ? coCatChip(pLbl, coToneOf(E), 'span', 'op-cat c-' + (E.cat || '0')) : '') : (E.cat ? '<span class="op-cat c-' + E.cat + '">' + CO_CAT[E.cat] + '</span>' : '')) + (mn ? '<em>' + esc(coWhen(mn)) + '</em>' : '') + '</div><p>' + coNums(capHead(capShort(E))) + '</p>' + coNxHtml(E) + '</div></div>';
+    var ui = capLookGet(), sk = capPinSk();
+    if (cfg.capStyle === 'line' && hold && now - E.at > hold) return '';
+    if (ui && !sk && bsvOn()) {
+      E.hold = hold;
+      return capLookChat(ui, E, cfg, false);
+    }
+    // With a worn skin use the shop panel in the same slot, including timed lines.
+    if (sk) {
+      var badges = ui ? coNums(ui.badges(E)) : '';
+      return '<div class="ovf-pin' + sk + (cfg.capStyle === 'line' ? ' ovf-capln' : '') + ' full">' + coachAv() +
+        '<div><div class="op-h">' + esc(coachName()) + (pLbl ? coCatChip(pLbl, coToneOf(E)) : '') +
+        (mn ? '<em>' + esc(capMinute(mn)) + '</em>' : '') + capActsHtml() + '</div><p>' + coNums(capShort(E)) +
+        '</p>' + (badges ? '<div class="cl-skin-facts">' + badges + '</div>' : '') + coNxHtml(E) + '</div></div>';
+    }
+    if (cfg.capStyle === 'line') return '<div class="fc-m ovf-capln' + (now - E.at < 1500 ? ' fresh' : '') + '"><i class="fc-bd cap">' + esc(coachName()) + '</i> ' + (bsvOn() && pLbl ? coCatChip(pLbl, coToneOf(E)) + ' ' : '') + '<span class="fc-t">' + coNums(capShort(E)) + '</span>' + (mn ? '<em class="cl-t">' + esc(capMinute(mn)) + '</em>' : '') + coNxHtml(E) + '</div>';   // cap-line-in-v1: the newest line of the chat for as long as a caption stays, then gone
+    return '<div class="ovf-pin' + sk + (cfg.capLen === 'full' ? ' full' : '') + (hold && now - E.at > hold ? ' old' : now - E.at < 1500 ? ' fresh' : '') + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + (bsvOn() ? (pLbl ? coCatChip(pLbl, coToneOf(E), 'span', 'op-cat c-' + (E.cat || '0')) : '') : (E.cat ? '<span class="op-cat c-' + E.cat + '">' + CO_CAT[E.cat] + '</span>' : '')) + (mn ? '<em>' + esc(capMinute(mn)) + '</em>' : '') + '</div><p>' + coNums(capHead(capShort(E))) + '</p>' + coNxHtml(E) + '</div></div>';
   }
   // grip-v1 (jacob 12-05 "아무것도 모르는 사람 기준"): a ✥ button on the fan chat starts 위치 조정 (the exe that sets __ovGrip lets
   // the mouse click it; the rest of the panel still lets clicks through to FM). The first time it shows, the mood word gives way
@@ -23619,8 +23692,15 @@
     var chipOk = true; try { if (fanHtml || mv) state.ovChipAt = 0; else if (!state.ovChipAt) state.ovChipAt = now; chipOk = !!state.ovChipAt && now - state.ovChipAt < 8000 && (mcMinute(m) || 0) >= 1; } catch (e) { }
     try { if (!fanHtml && !mv && live && m && !m.done && !preKo && chipOk && !away) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { if (ovLook() === 'c' && fe.style.getPropertyValue('--ovfl')) fe.style.removeProperty('--ovfl'); } catch (e) { }   /* ov-look-v1: the small chat never keeps the tall box it learned before */ try { var oneE2 = $('ovOne'); if (oneE2) { if (fe.nextSibling !== oneE2) root.insertBefore(oneE2, fe.nextSibling); set(oneE2, fanHtml && fanHtml.indexOf('ovf-chip') < 0 ? state.ovOneHtml || '' : ''); } } catch (e) { } ovFanSet(fe, fanHtml);
+    if (capLookUI && fanHtml && fanHtml.indexOf('cl-slot') >= 0) capLookUI.progress(fe.querySelector('.cl-slot .cl-card'), fe);
     try { var oneE3 = $('ovOne'), oneB = oneE3 && oneE3.firstElementChild; if (oneB && now - (state.ovOneUpAt || 0) > 1000) { state.ovOneUpAt = now; localStorage.setItem('yagobi.ovoneup', String(now)); }
-      if (window.__ovHot) { var hm = 'ov:hot:', gq = mv ? null : fe.querySelector('.co-tools, .ovf-gear'); if (gq) { var gqr = gq.getBoundingClientRect(); if (gqr.width > 0) hm += [Math.max(0, Math.round(gqr.left) - 2), Math.max(0, Math.round(gqr.top) - 2), Math.round(gqr.width) + 4, Math.round(gqr.height) + 4].join(':') + (oneB ? ';' : ''); } if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
+      if (window.__ovHot) {
+        var hm = 'ov:hot:', zones = [];
+        if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *), .ovf-pin .cap-acts, .ovf-capln .cap-acts'), function (bt) {
+          var r = bt.getBoundingClientRect();
+          if (r.width && r.height) zones.push([Math.max(0, Math.round(r.left) - 2), Math.max(0, Math.round(r.top) - 2), Math.round(r.width) + 4, Math.round(r.height) + 4].join(':'));
+        });
+        hm += zones.join(';') + (oneB && zones.length ? ';' : ''); if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
     if (window.__ovGrip) { var gb = mv ? null : fe.querySelector('.ovf-grip'), gm = 'ov:grip:0:0:0:0'; if (gb) { var gr = gb.getBoundingClientRect(); if (gr.width > 0) gm = 'ov:grip:' + Math.max(0, Math.round(gr.left)) + ':' + Math.max(0, Math.round(gr.top)) + ':' + Math.round(gr.width) + ':' + Math.round(gr.height); } if (gm !== state.ovGripSent) { state.ovGripSent = gm; hostMessage(gm); } }   // grip-v1
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
