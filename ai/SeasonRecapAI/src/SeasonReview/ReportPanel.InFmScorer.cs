@@ -1183,7 +1183,7 @@ namespace SeasonReview
                 string sender = fj?.Card == null ? fj == null ? "none" : "envelope" : "v" + FjNum(fj.Card.V);
                 int plots = model != null && !folded ? _fjView.PlotCount : 0;
                 string footer = folded ? "folded" : model == null ? "compact" : plots > 0 ? "graphs" : "fact";
-                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} ratings={g?.Ratings?.Length ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots}"));
+                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} ratings={g?.Ratings?.Length ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots} rank={(fj?.Card?.Rank == null ? "none" : (fj.Card.Rank.G?.Count ?? 0) + "/" + (fj.Card.Rank.A?.Count ?? 0) + (fj.Card.Rank.G?.Exists(r => r != null && r.Me) == true ? " me" : "") + (fj.Card.Rank.A?.Exists(r => r != null && r.As) == true ? " as" : ""))}"));   // scorer-fit-v1: why rank tiles show or not
             }
         }
 
@@ -1579,7 +1579,7 @@ namespace SeasonReview
             var head = v.Header = Box(main, 0x081323, true);
             head.style.alignItems = Align.Center;
             var tab = v.Tab = Box(head, row: true);
-            FjPct(tab, .245);
+            FjPct(tab, .17);   // scorer-fit-v1: 'EPL 9′' needs less; the clubs get the room
             tab.style.alignSelf = Align.Stretch;
             tab.style.alignItems = Align.Center;
             tab.style.borderLeftWidth = 6 * k;
@@ -1816,6 +1816,8 @@ namespace SeasonReview
         {
             if (string.IsNullOrWhiteSpace(team)) return "—";
             var code = FjRank.ClubCode(team);
+            string side = SideClub(team);   // scorer-fit-v1 (jacob live 12-16: '브래드포드 …' cut): '브래드포드 시티' → '브래드포드'
+            if (side.Length > 0 && FjHeaderEm(side) <= 7) return side;
             return FjHeaderEm(team) > 9 && code.Length > 0 ? code : ShortClub(team);
         }
 
@@ -2089,6 +2091,7 @@ namespace SeasonReview
                 foreach (char c in detail) budget -= c == ' ' ? .25f : c < 128 || c == '·' ? .55f : .96f;
                 float width = 0;
                 foreach (char c in ast) width += c == ' ' ? .25f : c < 128 ? .54f : .96f;
+                if (width > budget && detail != "도움") { detail = "도움"; budget = 14.8f - 2 * .96f; }   // scorer-fit-v1 (jacob live: 'Tyreik Wright 도움 · 시즌 …'): the name wins, the season count goes
                 string name = width <= budget ? ast : FjFitPerson(ast, Math.Max(5, budget));
                 v.Detail.text = "<color=#" + v.Palette.Hex(0x84def8) + ">" + name + "</color> " + detail;
                 v.SmallAssist.text = LastPersonToken(ast) + " 도움";
@@ -2128,7 +2131,7 @@ namespace SeasonReview
             {
                 Stat(0, "시즌 출전", apps > 0 ? FjCount(apps, "경기") : "—");
                 Stat(1, "시즌 득점", wm > 0 ? FjCount(wm, "골") : "—");
-                Stat(2, "팀 득점 순위", team ?? "—");
+                Stat(2, "팀 내 득점", team ?? "—");   // scorer-fit-v1: the old label was cut ("팀 득점 …")
             }
             void Chip(int i, string text)
             {
@@ -2251,10 +2254,12 @@ namespace SeasonReview
                 plots = new FjGraphs { Shots = shots, Goals = today, Ratings = g?.Ratings, Season = g?.Season };
             while (PrepareNextPlot(plots, season)) yield return 0;
             (_fjPlots, _fjSparePlots) = (_fjSparePlots, _fjPlots);
-            int count = BindFjSeason(card, source, season) ? 1 : 0;
-            if (BindFjGames(g, today, season)) count++;
-            if (BindFjShots(card, source, today, shots)) count++;
-            if (BindFjRatings(g, season)) count++;
+            bool sOk = BindFjSeason(card, source, season), gOk = BindFjGames(g, today, season), tOk = BindFjShots(card, source, today, shots), rOk = BindFjRatings(g, season);
+            int count = (sOk ? 1 : 0) + (gOk ? 1 : 0) + (tOk ? 1 : 0) + (rOk ? 1 : 0);
+            // scorer-fit-v1 (jacob live 12-16 '왜 안나오지': 최근 xG / 평점 showed '—'): a graph with no real history (fewer than 3
+            // measured games in a row) is not drawn as an empty box; the panels that have data share the row. Never all hidden.
+            bool any = count > 0;
+            SetScorerDisplay(v.Season.Box, sOk || !any); SetScorerDisplay(v.Games.Box, gOk); SetScorerDisplay(v.Attempts.Box, tOk || !any); SetScorerDisplay(v.Ratings.Box, rOk);
             v.PlotCount = count;
         }
 
