@@ -1262,7 +1262,11 @@
     }
   }
   // top-cut-v1: '브라이턴 앤 호브 앨비언 / 울버햄프턴 원더러스' did not fit the 246-px line → type word off, then the first word when still long
-  function shortClub(n) { n = H && H.cleanName ? H.cleanName(n || '') : String(n || ''); var t = n.replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town|원더러스|앨비언|Albion|Wanderers|홋스퍼|Hotspur)$/i, '').trim() || n; return t.length > 7 && t.indexOf(' ') > 0 ? t.split(' ')[0] : t; }
+  function shortClub(n, o) { var cl = function (x) { return H && H.cleanName ? H.cleanName(x || '') : String(x || ''); }, cut = function (x) { x = cl(x); return x.replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town|원더러스|앨비언|Albion|Wanderers|홋스퍼|Hotspur)$/i, '').trim() || x; };
+    n = cl(n); var t = cut(n), w = t.split(' ')[0];   // Fable c54 FIX-2: no bare prefix ('AFC', 'Real', 'West'), and a derby never reads the same on both sides
+    if (t.length > 7 && t.indexOf(' ') > 0 && w.length >= 4 && !/^(AFC|FC|Real|West|East|North|South|Sporting|Athletic|Atlético|Club|Inter|Deportivo|레알|웨스트|이스트|노스|사우스|스포르팅|아틀레티코)$/i.test(w)) t = w;
+    if (o != null) { var p = cut(o), pw = p.split(' ')[0]; if (t === p || t === pw || cut(n) === p) t = cut(n) === p ? n : cut(n); }
+    return t; }
   function pn6Page(p, c, d, o) {
     var m = d && d.liveMatch && d.liveMatch.match || {}, tm = c.tm || {};
     var us = tm.us || d && d.club || '우리 팀', them = tm.th || '상대', r = p.race;
@@ -1274,7 +1278,7 @@
         if (cell && [cell.a,cell.b].every(n => Number.isFinite(n) && n>=0))
           rows.push([label,cell.a,cell.b,cell.u || '']);
       }
-      return {type:'stat',ctx:'기대득점 · '+shortClub(us)+' / '+shortClub(them),big:mid.a.toFixed(2),sub:mid.b.toFixed(2),stats:rows};
+      return {type:'stat',ctx:'기대득점 · '+shortClub(us,them)+' / '+shortClub(them,us),big:mid.a.toFixed(2),sub:mid.b.toFixed(2),stats:rows};
     }
     if (p.t === 'flow' && p.bar && p.sp > 0 && Array.isArray(p.mo)) {
       var seg = p.bar.seg || [], a = seg[0], b = seg[2];
