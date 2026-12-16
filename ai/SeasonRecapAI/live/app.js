@@ -608,12 +608,12 @@
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
       try { state.fmTcAt = v.tc ? Date.now() : 0; } catch (e) { }   // tac-hide-v1: the core saw FM's in-match tactics screen open
-      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay) fmFlTick(1); gmStallTick(); } catch (e) { } // ovtime-v1 react to tc even before the first flags
+      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // gm-pause-v1: FM's real play/pause · flag-stale-v1: no new flags → the same check, so quiet flags hide the panels at 1.8 s
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
       try { compatTick(v.compat); } catch (e) { }   // hold-v1: the game-screen panel needs the hold too (it can run the fan chat); compatDraw stays off there
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
-      var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p, v.tc || 0].join() : String(v.tc || 0); if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ovtime-v1 a tactics edge can also wake a resting page
+      var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p].join() : ''; if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ov-rest-v1
       if (ovSkip) return;
       if (state.data && !isOverlay && !isMini) { if (state.problem || state.offline || !(v.version > 0)) efExpire(true); else efOpponent(); }
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
@@ -694,9 +694,6 @@
   // ov-once-v1: the match-part steps of load() for a window over FM whose rest of the answer was kept (same order as load()).
   var OV_ONCE = 1;
   function liveOverlayRead(d) {
-    // ovtime-v1 forget a previous fixture, including an identical sequence after an FM restart.
-    var last = state.data && state.data.liveMatch && state.data.liveMatch.match, next = d.liveMatch && d.liveMatch.match;
-    if (last && (!next || !next.live || next.done || mcId(last) !== mcId(next))) fmResetView();
     state.data = d; state.version = d.version; state.ovSeen = Date.now();
     // These views can run without a visible strip or a running desktop. GOAL uses
     // gsTrack with its held snapshot in gwConcede. Note and fjwin track before drawing.
@@ -5257,8 +5254,7 @@
   }
   function ovFitLearn() {
     try {
-      // ovtime-v1 the sizing timer must not replay a stale show after a page hide.
-      if (!OVR.vis || !OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
+      if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
       var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < (+window.__ovMax >= 300 ? +window.__ovMax : 560) - 5 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
       // ov-fit-v2 (jacob 12-08 17:16 KST "밑에 남는공간은 머지": the chat window stood about 65px taller than its content). Two holes: a factor
       // learned too big was never unlearned once the asked size reached the host's cap, and while the host stood still for a few
@@ -5286,7 +5282,7 @@
   /* aa-gate-v2 (Fable c14 G-1): auto-arrange default on, localStorage yagobi.autoarr '0' = off (setting row under 오버레이 모드) */
   function aaOn() { try { return localStorage.getItem('yagobi.autoarr') !== '0'; } catch (e) { return true; } }   /* jacob 03:52 (G-1 rec): on for everyone, off in 설정 › 경기 오버레이 */
   function ovArrangeMsg(text) {
-    if (!aaOn()) return text;   // ovtime-v1 disabling arrangement must still deliver show/hide
+    if (!aaOn()) return;
     if (state.ovAA) { if (!isOverlay && text === 'overlay:off') ovPlaceSent = ''; return state.ovAA(text); }
     if (!state.ovAALoad && !isCK && !isRepW && (isOverlay ? /^ov:show:/.test(text) : /^(overlay|goalfx|pnote|fjwin|ppov|caption):on:/.test(text))) {
       state.ovAALoad = true;
@@ -20797,10 +20793,8 @@
       // v5.18.6 (jacob picked "지난 맞대결 기억"): just after kick-off, once a match, the 비서 brings up the last meeting
       // with today's opponent from the matches Yagobi has kept (result, where, and a run against them when there is one).
       var BM = coBigM(d);
-      // ovtime-v1 a live KO can precede the slower playing field. Do not create a line on a break.
-      var koPlay = !fmAway(Date.now()) && (m.playing !== 'False' && !/^[-−]/.test(m.time || '') || min <= 4 && (fmFlFresh(Date.now()) || {}).p === 1);
-      if (!ev && memOn && BM && !cur.hype && min <= 4 && koPlay) { cur.hype = 1; var hy = bigLine('hype', BM, { opp: cleanName(mh ? m.away : m.home) }, min); if (hy) ev = { k: 'bighype', cls: 'goal', title: BM.label || '빅매치', text: hy }; }
-      if (!ev && memOn && !cur.ko && koPlay) { cur.ko = 1; if (!cur.hype && min <= 2 && c.freq !== 'goal') { try { var kt = coachKickoff(d, m, mh); if (kt) ev = { k: 'ko', cls: 'chat', title: '킥오프', text: kt, when: '킥오프' }; } catch (e) { diagNote('ko ' + e); } } }   // coach-kickoff-v1
+      if (!ev && memOn && BM && !cur.hype && min <= 4 && m.playing !== 'False') { cur.hype = 1; var hy = bigLine('hype', BM, { opp: cleanName(mh ? m.away : m.home) }, min); if (hy) ev = { k: 'bighype', cls: 'goal', title: BM.label || '빅매치', text: hy }; }
+      if (!ev && memOn && !cur.ko && m.playing !== 'False') { cur.ko = 1; if (!cur.hype && min <= 2 && c.freq !== 'goal') { try { var kt = coachKickoff(d, m, mh); if (kt) ev = { k: 'ko', cls: 'chat', title: '킥오프', text: kt, when: '킥오프' }; } catch (e) { diagNote('ko ' + e); } } }   // coach-kickoff-v1
       if (!ev && memOn && !cur.h2h && min >= 1 && min <= 10 && min - cur.said >= 2 && c.freq !== 'goal' && m.playing !== 'False') { cur.h2h = 1; try { var hh = coachH2H(d, m, mh); if (hh) ev = { k: 'h2h', cls: 'chat', title: '지난 맞대결', text: hh.text, h2h: hh.form }; } catch (e) { diagNote('h2h ' + e); } }
       // v5.22 🎯 a record reached today / ⏱ the clutch line (mod-matchday): one caption, said once
       if (!ev && memOn && !spz.wait) { try { var mdv = window.YG && YG.mday && YG.mday.ev ? YG.mday.ev(d, m, mh, min, us, ts) : null; if (mdv) ev = mdv; } catch (e) { } }
@@ -22132,68 +22126,34 @@
     var left = (K.next || []).filter(function (g) { return g && g.date && (!day || String(g.date).slice(0, 10) >= day); });
     if (left.length) { d.next = left; d._nxHeld = 1; }
   }
-  // ovtime-v1 screen evidence and grace periods belong to one fixture only.
-  function fmResetView() {
-    state.fmFl = state.fmFlN = state.fmSig = state.fanSt = state.flStDg = null;
-    state.fmPzOn = false; state.fmAwN = state.fm3dRunAt = state.fm2dAt = state.fmFlAt = state.fmRbAt = 0;
-    state.ov3dAt = state.pp3dAt = state.ovClkAt = state.ppClkAt = state.ovChipAt = 0;
-    state.ovClk = state.ppClk = null; state.ovFeedWake = null;
-  }
-  function ovGone() { var d = state.data; if (!d || !d.liveMatch) return; var c = {}, k; for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) c[k] = d[k]; c.liveMatch = null; state.data = c; state.seenVersion = 0; fmResetView(); state.fmTcAt = 0; overlayTick(c); }
+  function ovGone() { var d = state.data; if (!d || !d.liveMatch) return; var c = {}, k; for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) c[k] = d[k]; c.liveMatch = null; state.data = c; state.seenVersion = 0; state.fmFl = null; state.fmAwN = 0; overlayTick(c); }
   function fmFlFresh(now) { var f = state.fmFl; return f && now - (state.fmFlAt || 0) < 2500 ? f : null; }
-  // ovtime-v1 diagnose the former stale threshold on recovery. Silence alone never votes for another screen.
-  function fmFlStale(now) { var r = fmFlStale0(now); try { var S = state.flStDg || (state.flStDg = { on: false, at: 0, n: 0 }); if (r !== S.on && isOverlay) { S.on = r; if (r) { S.at = now; S.last = state.fmFlAt; } else if (S.n < 12 && now - S.at >= 400) { S.n++; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovstale] ' + String(location.search || '?').slice(0, 40) + ' stale window ' + (now - S.at) + ' ms · flag gap ' + (now - S.last) + ' · data age ' + (now - (state.lastOk || 0)) }).catch(function () { }); } } } catch (e) { } return r; }
+  // flag-stale-v1 (PC 6.0.5 AB4: on the FIRST visit to FM's tactics screen in a match the board and the fan chat stayed over it 6+ s; a later visit hid them):
+  //   the fast flags stopped coming while FM still answered, and the panels then fell back to the last 1-s match look, which still said '3D clip on'.
+  //   Flags that went quiet for 1.8 s in a running match while the game still answers now count as 'FM is on another screen'. Only for 45 s, so a flag
+  //   read that broke for good falls back to the old way (the match look) instead of hiding the panels for the rest of the match.
+  // flag-busy-v1 (jacob 12-11 live Bradford '계속 한번씩 없어져 · 잠깐잠깐'): the core reads the fast flags only when its reader is free, so the 20-s
+  //   live table read or a goal's refresh left them quiet 2-4 s and every panel over FM blinked out. Quiet flags while the core says another read
+  //   holds the reader ('rb') no longer count as 'FM is on another screen'.
+  function fmFlStale(now) { var r = fmFlStale0(now); try { var S = state.flStDg || (state.flStDg = { on: false, at: 0, n: 0 }); if (r !== S.on && isOverlay) { S.on = r; if (r) S.at = now; else if (S.n < 12 && now - S.at >= 400) { S.n++; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovstale] ' + String(location.search || '?').slice(0, 40) + ' hid all ' + (now - S.at) + ' ms · flag gap ' + Math.round(state.fmFlGap || 0) + ' · data age ' + (now - (state.lastOk || 0)) }).catch(function () { }); } } } catch (e) { } return r; }   /* ovstale-diag-v1 (jacob 12-16 '한번씩 다 사라져'): every window hides while FM's flags stand still (FM frame of 5.6 s in his log); one line per hide ≥0.4 s, ≤12 a page */
   function fmFlStale0(now) { var f = state.fmFl, a = now - (state.fmFlAt || 0); if (!f || !state.fmFlAt || a < 1800 || a > 45000 || now - (state.lastOk || 0) > 1500) return false; if (now - (state.fmRbAt || 0) < 1500 && a < 7000) return false;   /* rb-cap-v2 (PC 6.0.16: the full read holds the flags 5.0–5.6 s every ~15 s; 4.5 s made every window blink out for ~1 s) */   // rb-cap-v1 (PC 6.0.8 O1: FM's in-match 전술 screen stayed covered 12 s+ while other reads kept 'rb' on): the reader excuse covers a short gap (the 2-4 s table read), never a whole other screen
     var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return !!(m && m.live && !m.done && !/FullTime|pen|shoot/i.test(String(m.period || ''))); }
   // tac-hide-v1 (PC 6.0.8 O1): FM's in-match 전술 screen keeps the match running, so the flags still said 'playing' and the fan chat and the
   //   top board stayed over FM's tactics list. The core now listens to FM's own 'tactics screen open / closed' events and says "tc":1.
   function stripFitCss() { try { if (document.getElementById('ov-strip-fit')) return; var st = document.createElement('style'); st.id = 'ov-strip-fit'; st.textContent = '.ov-strip{max-width:100%;overflow:hidden}.ov-strip .ov-st{flex:0 1 auto;min-width:0;overflow:hidden}'; document.head.appendChild(st); } catch (e) { } }   /* strip-fit-v1 (jacob 12-16: xG cell cut at the right edge): the strip never runs past its window; cells shrink */
-  // ovtime-v1 hold the last screen through a hitch. If only the slow clock advances, fall back to it after 8 s.
-  function fmViewFlags(now) {
-    var f = fmFlFresh(now), m = state.data && state.data.liveMatch && state.data.liveMatch.match;
-    if (f || !isOverlay || !m || !m.live || m.done || now - (state.lastOk || 0) > 8000) return f;
-    return now - (state.fmFlAt || 0) < 8000 || m.time === state.fmViewTime ? state.fmFl : null;
-  }
-  function fmOverview(now, m) {
-    var f = fmViewFlags(now); return f && f.o != null ? f.o === 1 : !!(m && m.overview === 'True');
-  }
-  // ovtime-v1 explicit screens win over overview, old highlights, Space and every grace period.
-  function fmKick(i) { return i && /^[78]$/.test(i.type); }
-  function fmBreakScreen() {
-    var d = state.data, m = d && d.liveMatch && d.liveMatch.match;
-    if (!m || !m.live) return false;
-    var per = String(m.period || '');
-    return !!(gmBreak(d) || /^(?:HT|FT|FirstHalfEnd|EndOfFirstHalf|DressingRoom|Break|Interval|PK|PSO|Tactics|전반 종료|하프타임|경기 종료)$|TeamTalk|Dialog|Modal|Full.?Time|shoot|^pen(?:s?$|alt)|승부차기/i.test(per) ||
-      (m.hInc || []).some(fmKick) || (m.aInc || []).some(fmKick));
-  }
   function fm2dView(now, m) {
     if (!m || !m.live || m.done || fmOn3d(now)) { state.fm2dAt = 0; return false; }
-    var o = fmOverview(now, m);   // ovtime-v1 preserve the original 1200 ms strip rule
+    var f = fmFlFresh(now), o = f ? f.o === 1 : m.overview === 'True';
     if (!o) { state.fm2dAt = 0; return false; } if (!state.fm2dAt) state.fm2dAt = now; return now - state.fm2dAt > 1200;
   }
-  function fmTac(now) { return !!state.fmTcAt && (isOverlay || now - state.fmTcAt < 1500); }   // ovtime-v1 wait for the close response in overlay pages
-  function fmAway(now) { return fmTac(now) || fmBreakScreen() || !!(fmViewFlags(now) && state.fmAwN >= 2 && !fmPause3d(now)); }
-  function fmOn3d(now) { var f = fmViewFlags(now); return !!(f && f.h === 1 && f.o !== 1) || fmPause3d(now); }
+  function fmTac(now) { return !!state.fmTcAt && now - state.fmTcAt < 1500; }
+  function fmAway(now) { return fmTac(now) || !fmPause3d(now) && ( !!(fmFlFresh(now) && (state.fmAwN || 0) >= 2) || fmFlStale(now)); }
+  function fmOn3d(now) { var f = fmFlFresh(now); return !!(f && f.h === 1 && f.o !== 1) || fmPause3d(now); }
   // pause-3d-v1 (jacob 12-12 22:41 KST "3d중에 스페이스바 눌러서 멈출떄 사라지지않게 기본값"): Space pressed during a 3D clip stops FM on the same 3D
   // picture; every window over FM keeps showing. FM's own screens still clear them at once: the tactics screen (core tc), the 2D overview,
   // half-time and full time. The hold starts only when the stop comes straight out of a playing 3D clip.
   function fmPause3d(now) { if (!state.fmPzOn || fmTac(now)) return false; var f = state.fmFl || {}; if (f.o === 1 || f.p === 1 || f.r === 1) return false; var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return !(m && /^(HalfTime|FullTime)$/i.test(String(m.period || ''))); }
-  // ovtime-v1 only distinct stopped, non-overview samples confirm an ambiguous stop. Same n never extends Space.
-  function fmFlTick(same) {
-    var f = state.fmFl || {}, now = Date.now(), m = state.data && state.data.liveMatch && state.data.liveMatch.match;
-    if (!same) {
-      state.fmViewTime = m && m.time;
-      state.fmAwN = f.h === 0 && !fmOverview(now, m) && f.p === 0 && f.r !== 1 ? (state.fmAwN || 0) + 1 : 0;
-      if (f.h === 1 && f.o !== 1 && f.p === 1) state.fm3dRunAt = now;
-      state.fmPzOn = f.p === 0 && f.o !== 1 && f.r !== 1 && state.fmAwN < 2 &&
-        !!(state.fmPzOn || state.fm3dRunAt && now - state.fm3dRunAt < 3000);
-    }
-    var away = fmAway(now); if (away || f.o === 1) { state.fmPzOn = false; state.fm3dRunAt = 0; }
-    if (!isOverlay) return;
-    fmFlStale(now); f = fmViewFlags(now) || {};
-    var sig = [f.h, f.o, f.p, f.r, away ? 1 : 0].join('/');
-    if (sig !== state.fmSig) { state.fmSig = sig; if (state.data) overlayTick(state.data); }
-  }
+  function fmFlTick(same) { var f = state.fmFl || {}, now = Date.now(); if (f.h === 1 && f.o !== 1 && f.p === 1) state.fm3dRunAt = now; if (f.p === 0 && f.o !== 1) { if (!state.fmPzOn && state.fm3dRunAt && now - state.fm3dRunAt < 3000) state.fmPzOn = true; } else state.fmPzOn = false; if (fmTac(now)) state.fmPzOn = false;   /* pause-3d-v1 */ if (!same) state.fmAwN = f.h === 0 && f.p === 0 && f.r !== 1 ? (state.fmAwN || 0) + 1 : 0; if (!isOverlay) return; var sig = [f.h, f.o, f.p, fmAway(now) ? 1 : 0].join('/'); if (sig !== state.fmSig) { state.fmSig = sig; if (state.data) overlayTick(state.data); } }
   // glass-v1 (jacob 12-08 "왼쪽 뜨는 것처럼 불투명도 맞출 수 있어? 내 팝업들도"): 진하기 '유리처럼'. The host (an exe that sets __ovGlass) keys
   // the window and puts a 72 % dark sheet behind it; the page then paints no panel background, so only the panel is see-through.
   function ovGlassSync() { try { if (isCap || isGoalW || !isOverlay) return; var on = !!window.__ovGlass && ovCfg().glass === true; if (state.ovGl === on) return; state.ovGl = on; document.documentElement.classList.toggle('ov-glass', on); hostMessage('ov:glass:' + (on ? 72 : 0)); } catch (e) { } }
@@ -22303,11 +22263,7 @@
     if (/^FullTime$/i.test(String(m.period || '')) || /pen|shoot/i.test(String(m.period || '')) || (m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) return null;
     try { if (gmBreak(d)) return null; } catch (e) { }   /* gs-ht-v1 (PC 12-08): no board over FM's half-time screen in any mode */
     var min = mcMinute(m);
-    // ovtime-v1 a running clock belongs to live cards even at 00:00–00:09. Preserve stopped zero and countdown preview.
-    var ko = fmViewFlags(now) || {}, clock = String(m.time || '').trim();
-    if ((min == null || /^[-−]/.test(clock)) && ko.p === 1 && /^\d+:\d\d$/.test(ko.t || '')) { clock = ko.t; min = mcMinute({ time: clock }); }
-    if (min == null || /^[-−]/.test(clock) || /^0{1,2}(?::00)?$/.test(clock) &&
-        ko.p !== 1 && m.playing !== 'True' && !/^(?!0{1,2}:00$)\d+:\d\d$/.test(ko.t || ''))
+    if (min == null || /^\s*(?:0?0:0\d|0$|[-−])/.test(String(m.time || '')))
       return !one && isNoteW ? gsPreko(d, m, now) : null;
     if (state.preko) state.preko.over = true;
     var mh = mnMineHome(d, m), sp = spoilSc(m), u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0, g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); };
@@ -22334,7 +22290,7 @@
     var on3r = !awayG && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmOn3d(now)), on3 = on3r || hold3; var fresh = on3r && C.at3 && now - C.at3 > 2500; if (on3r) C.at3 = now;   // a new clip opens on a new page with a full turn
     var og = null; // 73 uses the bridge directly. Never feed a second copy through ovnote.
     if (one !== 'infm') try { og = raceLive(C, d, now); } catch (ex) { C.race87 = null; }
-    if (!on3 && !fmOverview(now, m) && ovCfg().when !== 'match' && !(m.overview !== 'True' && now - (C.at3 || 0) < 2500)) return null;   // ovtime-v1 overview is eligible even between 3D clips
+    if (!on3 && ovCfg().when !== 'match' && !(m.overview !== 'True' && now - (C.at3 || 0) < 2500)) return null;
     if (og) { var pg87 = racePage(C, d, now, og); if (pg87) return pg87; }
     // a new page every 5 s, picked at random, never the one just shown (jacob "몇 초마다 한 번씩 랜덤으로")
     // clip-pick-v1 (jacob 12-08 17:02 KST "하이라이트마다 나오는 거 다른 건 어때 · 아님 중요한 것만"): no more shuffling every few seconds. Each
@@ -22845,10 +22801,8 @@
     /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): ✕ once = this window rests 90 s; ✕ again in the same match = off until that match ends */
     try { var gX = state.gsX, mX = d && d.liveMatch && d.liveMatch.match; if (sh && !sh.smp && gX && mX && gX.id === mcId(mX) && (gX.n >= 2 || now < gX.until)) sh = null; } catch (e) { }
     var gsLm = d && d.liveMatch && d.liveMatch.match, gsAw = !!(gsLm && gsLm.live && !gsLm.done && fmAway(now));
-    var aside2 = !mv && fm2dView(now, gsLm);   // ovtime-v1 park only the scorer on a sustained overview
-    if (c) { if (!mv && fjq && (fmTac(now) || gsAw || aside2)) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 (6 thread: a goal while FM's quick-tactic panel is open lost its 득점 카드): the card's clock stands still while the window steps aside (1 min at most), then it plays its full time */
-    if (aside2 && sh && sh.kind === 'live') fjq = null;
-    if (!mv && (fmTac(now) || gsAw || aside2 && (!sh || sh.kind !== 'live'))) {
+    if (c) { if (!mv && fjq && (fmTac(now) || gsAw || fm2dView(now, gsLm))) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 (6 thread: a goal while FM's quick-tactic panel is open lost its 득점 카드): the card's clock stands still while the window steps aside (1 min at most), then it plays its full time */
+    if (!mv && (fmTac(now) || gsAw || fm2dView(now, gsLm))) {   /* gs-tac-v1/v2 (PC 222 O8 ⑤ + R3: the top info window stayed over FM's quick-tactic panel header; that panel sends no tactics event, so the chat's own rule fmAway counts too — gsLive already obeyed it, the goal strip / pinned page did not): it steps aside like the chat and the 선수 판 */
       if (state.gsShown) gsHide(root); try { var PT = window.YG && YG.mods && YG.mods.pnote; if (PT && PT.hide) PT.hide(); } catch (e) { } return true; }
     if (!mv && fjOwn && fjShowUp() && fjClash(eventPlace(fjPlace(), true), pnPlace())) { if (state.gsShown) gsHide(root); try { var PF = window.YG && YG.mods && YG.mods.pnote; if (PF && PF.hide) PF.hide(); } catch (e) { } return true; }   /* fj-win-v1: the card's window sits on this spot → the info steps aside while it shows */
     if (!mv && gwUpTl() && pnPlace() === 'tl') {   /* fj-tl-v1: GOAL! / the 득점 카드 sits in this spot now; the strip and the cards come back when it goes */
@@ -23015,11 +22969,6 @@
       if (G.show && (mh ? G.show.as : G.show.hs) != them && solo) G.show = null;
       if (us < them) G.bh = true;
       if (!j0) G.us = us; if (us === usR) G.men = fjCounts(G.men, men, us);   /* gw-join-v1: a fresh goal at join keeps G.us one short, so the next tick shows it */   // who-v3: a man who drops out of FM's list keeps the count we saw   // spoil-v1: the scorer is found when the held goal shows
-    }
-    // ovtime-v1 keep tracking scores behind FM screens, but never draw a goal or conceded strip there.
-    if (!state.ovMove && live && fmAway(now)) {
-      if (state.gwSent !== 'ov:hide') { state.gwSent = 'ov:hide'; hostMessage(state.gwSent); }
-      try { gsTrack(d, spg, mh); } catch (e) { } G.loss = null; return;
     }
     if (gwConcede(root, G, d, live && m, mh, spg, now)) return;
     if (state.gwAlt && G.show) { if (now - G.show.at - (state.gwAltEl || 0) > 60000) state.gwAlt = false; else G.show.hold = now - G.show.at - (state.gwAltEl || 0); } else if (state.gwAlt) state.gwAlt = false;   /* goal-hold-v1: the clock stands still while Alt is held (1 min at most); .hold = the time stood still */
@@ -23203,25 +23152,10 @@
       mnMineHome, ovAllows, ovCapBeat, ovCfg, ovGearHtml, ovMvBtns, sendCaption, sbxCol, state
     }; }, run, failed);
   }
-  // ovtime-v1 recheck the latest screen on async caption completion and on delayed sends.
-  function sendCaption(msg) {
-    var m = state.data && state.data.liveMatch && state.data.liveMatch.match;
-    if (!state.ovMove && /^ov:show:/.test(msg) && (!m || !m.live || m.done || fmAway(Date.now()))) msg = 'ov:hide';
-    if (msg !== ovSent) { ovSent = msg; hostMessage(msg); }
-  }
+  function sendCaption(msg) { if (msg !== ovSent) { ovSent = msg; hostMessage(msg); } }
   function capTick(d) {
-    if (!PANES.captionview) return captionView(function () { if (isCap) capTick(state.data || d); });
-    var now = Date.now(), m = d && d.liveMatch && d.liveMatch.match, f = fmViewFlags(now);
-    if (!state.ovMove && (!m || !m.live || m.done || fmAway(now))) return sendCaption('ov:hide');
-    // ovtime-v1 pass the observed view to the separate caption only. Never mutate the shared snapshot or event clock.
-    if (m && m.live && !m.done && !state.ovMove && f && (f.h === 1 || f.o === 1 || f.p === 1)) {
-      var view = Object.assign({}, m);
-      if (f.h != null) view.highlight = f.h ? 'True' : 'False';
-      if (f.o != null) view.overview = f.o ? 'True' : 'False';
-      if (f.p != null) view.playing = f.p ? 'True' : 'False';
-      d = Object.assign({}, d, { liveMatch: Object.assign({}, d.liveMatch, { match: view }) });
-    }
-    return PANES.captionview.capTick(d);
+    if (PANES.captionview) return PANES.captionview.capTick(d);
+    captionView(function (m) { if (isCap) m.capTick(state.data || d); });
   }
   var ovPlaceSent = '';
   // capchat-v1: the fan chat panel hosts the 비서 when the style is 'pin' (the caption window then stays hidden)
@@ -23342,11 +23276,11 @@
   function ovChatWhy(t) { try { if (localStorage.getItem('yagobi.infm') !== '1') return; var k = t.slice(0, 10), now = Date.now(); state.ovWhy = state.ovWhy || {}; if (now - (state.ovWhy[k] || 0) < 60000) return; state.ovWhy[k] = now; var L = loadJson('yagobi.fclead', null) || {}; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovchat] empty: ' + t + ' · lead ' + (L.who || '-') + ' ' + (L.at ? Math.round((now - L.at) / 1000) + 's' : '') + ' · mods fanchat=' + MODS.fanchat + ' fcclub=' + MODS.fcclub + ' · fold=' + ((loadJson('yagobi.fanchat', null) || {}).fold) }).catch(function () { }); } catch (e) { } }
   // chat-steady-v1: the show rule (3D clip / clock running / flags fresh) can drop for a moment in a live match (slow flag read,
   //   FM between clips) and the chat blinked out and back. Once shown it stays 2.5 s past a drop unless FM is really elsewhere
-  //   (tactics, team talk, breaks). Four or more flips in 30 s log one '[ovchat] flip' line (≤ 1/min).
+  //   (tactics screen, 2D overview, full time). Four or more show/hide flips in 30 s log one '[ovchat] flip' line (≤ 1/min) with the inputs.
   function ovFanSteady(want, live, mv, now, m, why) {
     var S = state.fanSt || (state.fanSt = { on: false, at: 0, flips: [], log: 0 });
-    var hard = !live || mv || why.away || why.talk || !!(state.coPrev && state.coPrev.over);   // ovtime-v1 overview is a match view, never hold across an actual stop
-    S.held = false; if (hard) want = false; else if (want) S.at = now; else if (S.on && now - S.at < 2500) { want = true; S.held = true; }
+    var f0 = fmFlFresh(now), hard = !live || mv || fmTac(now) || (m && m.overview === 'True') || !!(f0 && (f0.o === 1 || (state.fmAwN || 0) >= 2)) || !!(state.coPrev && state.coPrev.over);   /* Fable C2: fast flags count too */
+    S.held = false; if (want) S.at = now; else if (!hard && S.on && now - S.at < 2500) { want = true; S.held = true; }
     if (want !== S.on) { S.on = want; S.flips.push(now); S.flips = S.flips.filter(function (t) { return now - t < 30000; });
       if (S.flips.length >= 4 && now - S.log > 60000 && localStorage.getItem('yagobi.infm') === '1') { S.log = now; try { var f = state.fmFl || {}; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovchat] flip ' + S.flips.length + '/30s now=' + (want ? 'on' : 'off') + ' away=' + !!why.away + ' stale=' + fmFlStale(now) + ' awN=' + (state.fmAwN || 0) + ' run=' + !!why.run + ' n3=' + !!why.n3 + ' flagAge=' + (now - (state.fmFlAt || 0)) + ' h/o/p=' + f.h + '/' + f.o + '/' + f.p + ' clkAge=' + (now - (state.ovClkAt || 0)) }).catch(function () { }); } catch (e) { } } }
     return want;
@@ -23500,8 +23434,8 @@
     var away = !!(live && fmAway(now)), on3d = live && !away && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmOn3d(now));
     if (on3d) state.pp3dAt = now; if (away) state.pp3dAt = 0;
     if (m && m.time !== state.ppClk) { state.ppClk = m.time; state.ppClkAt = now; }
-    var ppRun = live && !away && (now - (state.ppClkAt || 0) < 8000 || (fmViewFlags(now) || {}).p === 1);   // pp-when-v1 (jacob 12-13 18:11 KST '선수기록도 정보다 채팅창처럼 하이라이트 중간에 안 내려가게'): 경기 중 계속 = the chat's rule (clock running, FM in front, no tactics/team talk/pause)
-    var show = ovAllows('pp') && ppOn() && live && !away && !ppAside(d) && !/^FullTime$/i.test(m.period || '') && (on3d || (fmOverview(now, m) && ovAllows('info') && ppMerge() !== 'off') || (ovCfg().when === 'match' && ppRun) || (m.overview !== 'True' && now - (state.pp3dAt || 0) < 4000));   // ovtime-v1 keep the merged info owner on overview · pp-3d-v1 (PC stage 221: the panel sat over FM's formation widget on the 2D screen) → pp-when-v1: 3D clips, or the whole running match when 보이는 때 = 경기 중 계속
+    var ppRun = live && !away && (now - (state.ppClkAt || 0) < 8000 || (fmFlFresh(now) || {}).p === 1);   // pp-when-v1 (jacob 12-13 18:11 KST '선수기록도 정보다 채팅창처럼 하이라이트 중간에 안 내려가게'): 경기 중 계속 = the chat's rule (clock running, FM in front, no tactics/team talk/pause)
+    var show = ovAllows('pp') && ppOn() && live && !ppAside(d) && !/^FullTime$/i.test(m.period || '') && (on3d || (ovCfg().when === 'match' && ppRun) || (m.overview !== 'True' && now - (state.pp3dAt || 0) < 4000));   // pp-3d-v1 (PC stage 221: the panel sat over FM's formation widget on the 2D screen) → pp-when-v1: 3D clips, or the whole running match when 보이는 때 = 경기 중 계속
     var P = YG.mods && YG.mods.pptab; if (!P) { if (show) loadMod('pptab', function () { try { ppTick(state.data); } catch (e) { } }); else if (!state.ppHid) { state.ppHid = 1; hostMessage('ov:hide'); } return; }
     var opm = 'ov:op:' + gsOp(); if (show && (state.ppOpSent !== opm || Date.now() - (state.ppOpAt || 0) > 15000)) { state.ppOpSent = opm; state.ppOpAt = Date.now(); hostMessage(opm); }   // pp-op-v1 (jacob 12-12 22:55 KST '채팅같이 통일 · 투명도'): the panel wears the same 진하기 as the chat (was the exe's 86 %)
     var inf = '', merge = ovAllows('info') ? ppMerge() : 'off';   // pp-merge-v1: the info board on top (A) or as the head line (B)
@@ -23579,16 +23513,6 @@
       else if (a[i].textContent !== b[i].textContent) a[i].textContent = b[i].textContent;
     }
   }
-  // ovtime-v1 wake only an empty chat on publication, including writes in this WebView (no storage event there).
-  function ovFeedReady() {
-    var now = Date.now();
-    if (!state.ovFeedWake || !state.data || state.ovMove || now - (state.ovSeen || 0) > 8000 || fmAway(now)) return;
-    state.ovFeedWake = null;
-    try { overlayTick(state.data); } catch (e) { }
-  }
-  if (isOverlay) window.addEventListener('storage', function (e) {
-    if (e.key === 'yagobi.fcfeed' && e.newValue && state.ovFeedWake) ovFeedReady();
-  });
   function overlayTick(d) {
     try { ovSetSync(); } catch (e) { }   // ov-sets-v1
     try { ovLookSync(); } catch (e) { }   // ov-look-v1
@@ -23636,8 +23560,7 @@
     // v5.18.5 (jacob: the panel sat over FM's team talk list): '경기 중 계속' means while the match is played; when the clock
     // stands still for 8 s (team talk, tactics, a pause, half-time) the panel steps aside for FM's own screens.
     if (m && m.time !== state.ovClk) { state.ovClk = m.time; state.ovClkAt = now; }
-    var ovRun = live && !away && (now - (state.ovClkAt || 0) < 8000 || (fmViewFlags(now) || {}).p === 1);
-    var overview = live && !away && fmOverview(now, m);   // ovtime-v1 independent of 3D, slow clock and the 8 s run grace
+    var ovRun = live && !away && (now - (state.ovClkAt || 0) < 8000 || (fmFlFresh(now) || {}).p === 1);
     var near3d = on3d || (live && c.when === 'match' && ovRun) || (live && m.overview !== 'True' && now - (state.ov3dAt || 0) < 4000);
     // v5.18.0 (jacob): after the final whistle (FM's full-time screens) the bar would cover FM's own panels: it goes.
     if (live && state.coPrev && state.coPrev.over && !(m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) near3d = false;
@@ -23655,7 +23578,7 @@
       headHtml = '<div class="ov-move"><span>✥ ' + (window.__ovAll ? '팬 채팅' + (c.strip ? ' · 숫자 줄' : '') + (c.cap && !capPinHost() ? '' : ' · 비서 한마디') : '여기를 잡고 끌어서 옮기세요') + '</span>' + (window.__ovGrip && ovLook() !== 'c' ? '<span class="ov-lines" title="팬 채팅 줄 수 (Alt+휠과 같아요)"><button type="button" data-ovlines="-1">−</button><b>줄</b><button type="button" data-ovlines="1">+</button></span>' : '') + ovMvBtns() + '</div>';   // grip-v1: Alt+wheel as buttons
       stripHtml = !c.strip ? '' : '<span class="ov-tag"><i></i><b>62\'</b></span>' + ovStatCell('점유율', 54, 46) + ovStatCell('슈팅', 13, 9) + ovStatCell('유효', 6, 4) + ovStatCell('xG', 1.84, 1.12, 2);
       want = c.cap ? [] : [{ id: 'ovm-s1', ev: { cls: 'bad', title: '견본', when: "55'", text: '먼저 나온 한마디는 이렇게 ' + (c.dir === 'up' ? '위에' : '아래에') + ' 남아요.' } }, { id: 'ovm-s2', ev: { cls: 'good', title: '견본', when: "62'", text: '새 한마디는 ' + (c.dir === 'up' ? '아래에' : '맨 위에') + ' 나와요. 원하는 곳에 놓고 완료를 누르세요.', chips: ['점유 54%', '슈팅 13 : 9'] } }];
-    } else if (c.on && live && !away && !talkNow) {   // ovtime-v1 no coach fallback or strip over an FM screen
+    } else if (c.on && live) {
       if (near3d) want = c.style === 'pop' ? list.slice(-1) : list.slice();
       else want = list.filter(function (x) { return x.ev.k === 'half'; });
       if (!ovAllows('cap') || (c.cap && (capAlive() || capPinHost())) || capOffX()) want = [];   /* cap-off-v1: switched off by hand = no 비서 line here either */   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
@@ -23665,7 +23588,7 @@
     }
     set(head, headHtml);
     // ov-one-v1: the board sits under the chat lines while the chat box itself is up (never with the small 'back soon' chip)
-    try { /* ovtime-v1 combined board */ var oneEl = $('ovOne'), oneHtml = ''; if (!mv && live && (near3d || overview) && !away && ovOneOn()) { var oneSh = gsLive(d, now, true); if (oneSh && oneSh.pages.length) oneHtml = ysStory(oneSh, gsLiveHtml(oneSh)); } if (oneHtml || oneEl) { if (!oneEl) { oneEl = document.createElement('div'); oneEl.id = 'ovOne'; root.appendChild(oneEl); } state.ovOneHtml = oneHtml; } } catch (e) { }
+    try { var oneEl = $('ovOne'), oneHtml = ''; if (!mv && live && near3d && !away && ovOneOn()) { var oneSh = gsLive(d, now, true); if (oneSh && oneSh.pages.length) oneHtml = ysStory(oneSh, gsLiveHtml(oneSh)); } if (oneHtml || oneEl) { if (!oneEl) { oneEl = document.createElement('div'); oneEl.id = 'ovOne'; root.appendChild(oneEl); } state.ovOneHtml = oneHtml; } } catch (e) { }
     root.classList.toggle('pop', c.style === 'pop' && !mv);
     var fg = 'ov:fg:' + (c.top === 'any' ? 'any' : 'game'); if (state.ovFgSent !== fg) { state.ovFgSent = fg; hostMessage(fg); }
     var chatCls = c.dir === 'up' ? '' : 'up';   // 'down' = older lines pushed down, the newest on top
@@ -23683,14 +23606,12 @@
     // v5.18: 💬 the newest lines of the fan chat (written by the main window), under the coach.
     // legends QA 12-03 (fan chat thread + legends: the chat sat over FM's team-talk lines for the 8-second grace): on FM's
     // talk screen (no overview, no highlight, no play, the clock standing 2 s) the chat steps aside at once.
-    var fanWant = live && !away && !talkNow && (near3d || overview);   // ovtime-v1 an overview alone can request the chat
-    try { fanWant = ovFanSteady(fanWant, live, mv, now, m, { away: away, talk: talkNow, run: ovRun, n3: near3d }); } catch (e) { }
-    var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(fanWant, m, !near3d && !(state.fanSt && state.fanSt.held));   /* Fable C1 */ if (!fanHtml && !mv && !fanWant && !talkNow) ovChatWhy('show off live=' + !!live + ' near3d=' + !!near3d + ' when=' + c.when + ' run=' + !!ovRun); else if (!fanHtml && talkNow) ovChatWhy('talk'); } catch (e) { fanHtml = ''; ovChatWhy('render error'); }
-    state.ovFeedWake = fanWant && !fanHtml && !mv ? ovFeedReady : null;   // ovtime-v1 a chip is not a feed
+    var fanWant = live && (near3d || (c.when === 'match' && ovRun)); try { fanWant = ovFanSteady(fanWant, live, mv, now, m, { away: away, run: ovRun, n3: near3d }); } catch (e) { }   /* chat-steady-v1 (jacob 12-16 '채팅창이 깜박깜박'): a short drop of the show rule keeps the chat 2.5 s + [ovchat] flip log */
+    var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(fanWant, m, !near3d && !(state.fanSt && state.fanSt.held));   /* Fable C1 */ if (!fanHtml && !mv && !(live && (near3d || (c.when === 'match' && ovRun)))) ovChatWhy('show off live=' + !!live + ' near3d=' + !!near3d + ' when=' + c.when + ' run=' + !!ovRun); else if (!fanHtml && talkNow) ovChatWhy('talk'); } catch (e) { fanHtml = ''; }
     // ovchip-v3 (블랙번 8/7 ㊹: the chip stayed all match top right and covered 방송 플러그인's pre-match title): it says why for 8 s each time the chat
     // steps away, and never before the clock has run
     var chipOk = true; try { if (fanHtml || mv) state.ovChipAt = 0; else if (!state.ovChipAt) state.ovChipAt = now; chipOk = !!state.ovChipAt && now - state.ovChipAt < 8000 && (mcMinute(m) || 0) >= 1; } catch (e) { }
-    try { if (!fanHtml && !mv && live && m && !m.done && !preKo && chipOk && !away && !talkNow && !(state.coPrev && state.coPrev.over)) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (fanWant ? '팬 채팅을 불러오고 있어요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovtime-v1 no fallback chip on blocked screens
+    try { if (!fanHtml && !mv && live && m && !m.done && !preKo && chipOk && !away) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { if (ovLook() === 'c' && fe.style.getPropertyValue('--ovfl')) fe.style.removeProperty('--ovfl'); } catch (e) { }   /* ov-look-v1: the small chat never keeps the tall box it learned before */ try { var oneE2 = $('ovOne'); if (oneE2) { if (fe.nextSibling !== oneE2) root.insertBefore(oneE2, fe.nextSibling); set(oneE2, fanHtml && fanHtml.indexOf('ovf-chip') < 0 ? state.ovOneHtml || '' : ''); } } catch (e) { } ovFanSet(fe, fanHtml);
     try { var oneE3 = $('ovOne'), oneB = oneE3 && oneE3.firstElementChild; if (oneB && now - (state.ovOneUpAt || 0) > 1000) { state.ovOneUpAt = now; localStorage.setItem('yagobi.ovoneup', String(now)); }
       if (window.__ovHot) { var hm = 'ov:hot:', gq = mv ? null : fe.querySelector('.co-tools, .ovf-gear'); if (gq) { var gqr = gq.getBoundingClientRect(); if (gqr.width > 0) hm += [Math.max(0, Math.round(gqr.left) - 2), Math.max(0, Math.round(gqr.top) - 2), Math.round(gqr.width) + 4, Math.round(gqr.height) + 4].join(':') + (oneB ? ';' : ''); } if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
@@ -24321,8 +24242,7 @@
   // v5.20 (jacob "야고비에서 경기 멈출수"): FM's match pause from 야고비, same as FM's own pause button. P toggles it.
   // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
   // fast flags (every 0.2-1 s) decides; the 20 s match read only when they are missing. The button follows them, not our guess.
-  // ovtime-v1 keep paused and inferred breaks on the same screen sample during an FM hitch.
-  function gmPaused(d) { var f = isOverlay ? fmViewFlags(Date.now()) : state.fmFl; if (f && f.p != null && (isOverlay || Date.now() - (state.fmFlAt || 0) < 4000)) return f.p === 0 && f.o !== 1; var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
+  function gmPaused(d) { var f = state.fmFl; if (f && f.p != null && Date.now() - (state.fmFlAt || 0) < 4000) return f.p === 0 && f.o !== 1; var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
   // fm-wait-v1 (PC 12-05 볼턴 75': FM stopped on its own '조정 확정 (예/아니요)' question and 야고비 said nothing): FM paused mid-play
   // for 12 s, not at a break and not by our own pause button, gets one note per stop. FM's dialogs themselves are not read.
   function gmStallTick() {
@@ -24359,8 +24279,7 @@
     state.gmPauseWant = null; b.classList.toggle('on', p); b.title = 'FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)'; b.innerHTML = (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>';
   }
   // ht-go-v2: 'ht' at a break (half-time, 90:00 before extra time), 'ft' at the whistle (no button), '' in play.
-  // ovtime-v1 a lagging 45:00 snapshot must not become half-time when only flags stall.
-  function gmBreak(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m) return ''; var f = isOverlay ? fmViewFlags(Date.now()) : state.fmFl, fr = f && (isOverlay || Date.now() - (state.fmFlAt || 0) < 4000), per = String(m.period || ''), t = String((fr && f.t) || m.time || '');
+  function gmBreak(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m) return ''; var f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, per = String(m.period || ''), t = String((fr && f.t) || m.time || '');
     if (m.done || /^FullTime$/i.test(per)) return 'ft'; if (/Half.?Time/i.test(per) || (/^(45|90|105):00/.test(t) && gmPaused(d))) return 'ht'; return ''; }
   // et-break-v1 (PC 12-05 허더즈필드: the 90' break before extra time was called 하프타임): which break it is, by the clock
   function gmBreakName(d) { try { var m = d.liveMatch.match, f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, mn = parseInt(String((fr && f.t) || m.time || ''), 10); return mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '90분 끝' : '하프타임'; } catch (e) { return '하프타임'; } }
