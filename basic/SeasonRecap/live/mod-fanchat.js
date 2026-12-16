@@ -2635,6 +2635,9 @@
       + set('d') + '{--fan-bg:var(--yg-key);--fan-fg:var(--yg-inv);--fan-dot:var(--yg-inv)}'
       + set('e') + '{--fan-fg:var(--yg-sub);--fan-3:#5b422d;--fan-rule:3px double var(--yg-ink);--fan-curve:2px}'
       + set('e') + '>.ovf-h{margin-inline:0;padding-inline:0}'
+      // Fable c60b S-1: on the light papers (B/E) the next-goal pick line and the header tip kept white/yellow text
+      + set('b') + ' .ovf-rl>.fc-m.sys.px,' + set('b') + ' .ovf-rl>.fc-m.sys.px *,' + set('e') + ' .ovf-rl>.fc-m.sys.px,' + set('e') + ' .ovf-rl>.fc-m.sys.px *{color:var(--yg-ink)!important;text-shadow:none!important}'
+      + set('b') + ' .ovf-tip,' + set('e') + ' .ovf-tip{color:var(--yg-key)!important;text-shadow:none!important}'
       + set('f') + '{--fan-rule:2px dotted var(--yg-key);--fan-bg:radial-gradient(circle at 5px 5px,#797f73 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#797f73 2px,transparent 2.5px),var(--yg-head);outline:1px solid #5b635d;outline-offset:-3px}'
       + row + '{--fan-handle:var(--yg-key)}'
       + row + ':is([data-yg-f="1"],.subm,.st-mgr){--fan-handle:var(--yg-assist)}'
