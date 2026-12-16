@@ -24,14 +24,26 @@ namespace SeasonReview
 
         private sealed class SubSide
         {
-            private readonly HashSet<string> _entered = new(), _left = new();
+            private readonly HashSet<string> _entered = new(), _left = new(), _xi = new();
             private readonly List<LiveMatch.Man> _out = new(), _in = new();
             private bool _ready;
-            public void Reset() { _entered.Clear(); _left.Clear(); _out.Clear(); _in.Clear(); _ready = false; }
+            public void Reset() { _entered.Clear(); _left.Clear(); _xi.Clear(); _out.Clear(); _in.Clear(); _ready = false; }
             public void Read(List<LiveMatch.Man> men, bool home, bool enabled, bool restart, List<SubBatch> queue)
             {
                 if (men == null || men.Count == 0) return;
                 if (!enabled) { _out.Clear(); _in.Clear(); }
+                // sub-ghost-v1 (FM코리아 12-17 '교체 안 한 선수가 교체로 뜸'): FM's on-pitch list can come back short for a moment
+                // (treatment, a half-read), which marks men on the pitch as gone. A man seen back on the pitch is not off: forget
+                // him, so he can't be paired with the next real sub. Only when the read has at most 11 men on counting the sent-off
+                // (gone marks applied; an unmarked full list has 11 + subs - reds men 'on').
+                int onNow = 0;
+                foreach (var p in men) if (p != null && (p.red || (!(p.off > 0) && p.gone != true))) ++onNow;
+                if (onNow <= 11)
+                    foreach (var p in men)
+                    {
+                        if (p == null || p.red || p.off > 0 || p.gone == true || string.IsNullOrWhiteSpace(p.name) || !_left.Remove(p.name)) continue;
+                        for (int j = _out.Count - 1; j >= 0; --j) if (_out[j].name == p.name) _out.RemoveAt(j);
+                    }
                 foreach (var p in men)
                 {
                     if (p == null || string.IsNullOrWhiteSpace(p.name)) continue;
@@ -43,11 +55,11 @@ namespace SeasonReview
                         continue;
                     }
                     if ((p.off > 0 || p.gone == true) && _left.Add(p.name) && _ready && enabled) _out.Add(p);
-                    if (p.on > 0 && _entered.Add(p.name) && _ready && enabled && !_left.Contains(p.name)) _in.Add(p);
+                    if (!_ready && !(p.on > 0)) _xi.Add(p.name);
+                    if (p.on > 0 && !_xi.Contains(p.name) && _entered.Add(p.name) && _ready && enabled && !_left.Contains(p.name)) _in.Add(p);   // sub-ghost-v1: a starter's stale 'came on' minute is no sub
                 }
                 _ready = true;
-                for (int pass = 0; pass < 2; ++pass)
-                for (int j = 0; j < _out.Count; ++j)
+                bool Pair(int j, int pass)
                 {
                     var a = _out[j];
                     for (int k = 0; k < _in.Count; ++k)
@@ -59,9 +71,12 @@ namespace SeasonReview
                         SubBatch batch = null;
                         foreach (var q in queue) if (q.Home == home && q.Minute == minute) { batch = q; break; }
                         if (batch == null) queue.Add(batch = new SubBatch { Home = home, Minute = minute, Restart = ht });
-                        batch.Pairs.Add((a, b)); _out.RemoveAt(j--); _in.RemoveAt(k); break;
+                        batch.Pairs.Add((a, b)); _out.RemoveAt(j); _in.RemoveAt(k); return true;
                     }
+                    return false;
                 }
+                for (int j = 0; j < _out.Count; ++j) if (Pair(j, 0)) --j;
+                for (int j = _out.Count - 1; j >= 0; --j) Pair(j, 1);   // sub-ghost-v1: no minute off → the newest gone man first (a man off for treatment went earlier)
             }
         }
 
