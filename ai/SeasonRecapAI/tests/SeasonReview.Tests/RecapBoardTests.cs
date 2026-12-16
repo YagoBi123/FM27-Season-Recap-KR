@@ -57,8 +57,8 @@ namespace SeasonReview.Tests
             Assert.Equal("good", b.Tiles[5].Tone);
             Assert.Contains("League target", b.Tiles[5].Label);
             Assert.Equal("Swan", Box(b, "leaders").Rows.First().Cells[1]);
-            Assert.Equal(7, Box(b, "league").Rows.Count);
-            Assert.Equal("9", Assert.Single(Box(b, "league").Rows, r => r.Tone == "us").Cells.Last());
+            Assert.Equal(5, Box(b, "league").Rows.Count);
+            Assert.Equal("9", Assert.Single(Box(b, "league").Rows, r => r.Tone == "us").Cells[4]);
             Assert.Equal(3, Box(b, "recent").Rows.Count);
             Assert.Equal(new[] { (1, 8), (3, 7), (6, 5) }, b.Trend.ToArray());
             Assert.True(b.BandStart > 0 && b.BandEnd > b.BandStart);

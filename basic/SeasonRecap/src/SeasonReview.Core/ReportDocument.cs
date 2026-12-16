@@ -499,6 +499,9 @@ namespace SeasonReview
         public readonly Dictionary<(int Row, int Column), string> CellTones = new();
         /// <summary>The manager's own club, drawn highlighted.</summary>
         public int? HighlightRow;
+        // Presentation metadata only. Keep the full table and export columns unchanged.
+        internal PanelStandings PanelLeague;
+        internal int[] PanelExpiryCounts;
         /// <summary>xbook-v1: band rows that head a group (a transfer window): drawn like the highlighted row, text only.</summary>
         public readonly HashSet<int> GroupRows = new();
         /// <summary>Let long texts wrap onto more lines in the panel (lists of names); other tables keep one line per row.</summary>
