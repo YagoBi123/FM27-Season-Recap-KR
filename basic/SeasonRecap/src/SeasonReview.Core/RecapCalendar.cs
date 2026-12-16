@@ -30,7 +30,10 @@ namespace SeasonReview
             string.Join("|", MonthReadPlan.SaveOf(data), data.Club ?? "-", data.Division ?? "-",
                 data.Season ?? "-", "midseason") == key;
 
+        // rcu-r1b (PC 12-16: 11/30 opened October): the first three days show the month that just ended,
+        // later days the running month.
         internal static DateTime Previous(DateTime? today) =>
-            today is DateTime d && d.Year > 1 ? new DateTime(d.Year, d.Month, 1).AddMonths(-1) : default;
+            today is DateTime d && d.Year > 1
+                ? new DateTime(d.Year, d.Month, 1).AddMonths(d.Day <= 3 ? -1 : 0) : default;
     }
 }

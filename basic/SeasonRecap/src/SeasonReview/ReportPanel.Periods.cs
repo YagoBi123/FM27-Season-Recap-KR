@@ -109,6 +109,8 @@ namespace SeasonReview
             _body.style.flexGrow = new StyleFloat(1f);
             _body.style.flexShrink = new StyleFloat(1f);
             _body.style.flexBasis = new StyleLength(0f);
+            // rcu-r1e: the box hugs its content in the full window (FitRecapHeight), so the body takes its own height there.
+            if (_panelSize == PanelSize.Full && _absolute) Try(() => _body.style.flexBasis = new StyleLength(StyleKeyword.Auto));
             _body.style.minHeight = _body.style.minWidth = new StyleLength(0f);
             _body.style.marginTop = new StyleLength(8f);
             _box.Add(_body);

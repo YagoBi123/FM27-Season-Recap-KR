@@ -53,6 +53,7 @@ namespace SeasonReview
         public bool ByRating;
         public List<MonthBook.Line> Ratings, Scorers;
         public List<(MatchResult Game, int? Rank)> Fixtures;
+        public bool FixturesNow; // rcu-r1b: the list is "from today", not the following month
         public List<string> Concerns;
 
         private static DateTime First(DateTime date) => new(date.Year, date.Month, 1);
@@ -159,8 +160,15 @@ namespace SeasonReview
                 m.Summary += " · " + (m.RankFrom is int before
                     ? s.Format("rcu.m.movement", ("from", s.Ordinal(before)), ("to", s.Ordinal(rank))) : s.Ordinal(rank));
             var next = start.AddMonths(1);
-            m.Fixtures = d.Upcoming.Where(g => !g.Friendly && g.Date is DateTime day && First(day) == next)
-                .OrderBy(g => g.Date).Select(g => (g, OpponentRank(d, g.Opponent))).ToList();
+            // rcu-r1b (PC 12-16): a past or running month showed "확인된 다음 일정이 없어요" although games were
+            // coming. Show the next month's games still to play; when there are none, the next games from today.
+            var today = d.Date?.Date;
+            var ahead = d.Upcoming.Where(g => !g.Friendly && g.Date is DateTime day && (today == null || day.Date >= today.Value))
+                .OrderBy(g => g.Date).ToList();
+            var inNext = ahead.Where(g => First(g.Date.Value) == next).ToList();
+            m.FixturesNow = inNext.Count == 0;
+            m.Fixtures = (m.FixturesNow ? ahead.Take(7) : inNext)
+                .Select(g => (g, OpponentRank(d, g.Opponent))).ToList();
             m.Concerns = ConcernsFor(f, s);
             return m;
         }

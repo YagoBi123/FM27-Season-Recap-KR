@@ -902,7 +902,7 @@ namespace SeasonReview
                 // Own recap surface only. Never modify a borrowed setting or the game's zoom.
                 // rcu-size-v1 (jacob 12-16 "글씨가 다 너무 커"): a 1280x720 reference blew the recap up 1.5x on 1080p and 2x on
                 // 1440p. Up to 900 px high the design is drawn 1:1; above that the canvas grows to 1600x900, so 1080p is 1.2x.
-                if (Plugin.RecapOnly && objectName == OwnName) own.referenceResolution = RecapReference();
+                if (Plugin.RecapOnly && objectName == OwnName) own.referenceResolution = RecapReference(activeTheme ?? themeSource);
                 else { float tk = orderOffset >= 2f ? InFmTextK() : 1f; own.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920f / tk), Mathf.RoundToInt(1080f / tk)); }   // fm-text-v1: in-FM pieces (order ≥ 2) drawn at FM's text size
                 own.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                 own.match = 0.5f;
@@ -1001,7 +1001,14 @@ namespace SeasonReview
             if (Plugin.RecapOnly)
             {
                 Pad(_box, RecapLayout.PaddingX, RecapLayout.PaddingY);
-                if (_panelSize != PanelSize.Full)
+                if (_panelSize == PanelSize.Full)
+                {
+                    // rcu-fmscale-v1 (jacob 12-16 "너무 크면 양쪽에 갭을넣어서라두 한눈에"): wide windows get side gaps, body ≤ 1600 design px.
+                    float gap = RecapLayout.SideGap(Mathf.Max(1, Screen.width) / Mathf.Max(0.1f, s_recapZoom), PanelLayout.FullScreenEdge);
+                    if (_absolute) { s.left = new StyleLength(gap); s.right = new StyleLength(gap); }
+                    else Try(() => { s.maxWidth = new StyleLength(RecapLayout.FullMaxWidth); s.marginLeft = s.marginRight = new StyleLength(StyleKeyword.Auto); });
+                }
+                else
                 {
                     s.maxHeight = new StyleLength(Length.Percent(RecapLayout.MaxHeight));
                     if (_panelSize == PanelSize.Small)
@@ -1345,6 +1352,7 @@ namespace SeasonReview
             else _box.Add(StandardBar(model, drawer: false));
 
             bool briefing = periods && _recapMode != RecapMode.Season;
+            FitRecapHeight(briefing);
             if (!briefing && !string.IsNullOrEmpty(model.Notice))
                 _box.Add(Spaced(Text(model.Notice, Plugin.RecapOnly ? 12f : 15f, NoticeColor), Plugin.RecapOnly ? 2f : 4f, 0f));
 
@@ -2256,10 +2264,42 @@ namespace SeasonReview
 
         /// <summary>recap-dense-v1 (jacob 12-12 "너무 다 큼지막해서 눈에안들어와"): the panel had ~16 different text sizes, so
         /// nothing stood out. Every label snaps to five steps (12 · 13.5 · 15 · 19 · 28) plus 36 for the cover number only.</summary>
-        private static Vector2Int RecapReference()
+        private static Vector2Int RecapReference(PanelSettings fm)
         {
-            var (w, h) = RecapLayout.ReferenceSize(Screen.height);
+            int sw = Mathf.Max(1, Screen.width), sh = Mathf.Max(1, Screen.height);
+            float fmZoom = float.NaN;
+            string read = "none";
+            if (fm != null)
+            {
+                try
+                {
+                    var rr = fm.referenceResolution;
+                    fmZoom = RecapLayout.PanelZoom((int)fm.scaleMode, fm.scale, rr.x, rr.y, (int)fm.screenMatchMode, fm.match,
+                        Screen.dpi, fm.referenceDpi, fm.fallbackDpi, sw, sh);
+                    read = $"'{fm.name}' {fm.scaleMode} x{fm.scale:0.##} ref {rr.x}x{rr.y} → {fmZoom:0.###}";
+                }
+                catch (Exception e) { read = "unreadable (" + e.GetType().Name + ")"; }
+            }
+            s_recapZoom = RecapLayout.Zoom(fmZoom, sw, sh);
+            var (w, h) = RecapLayout.ReferenceFor(s_recapZoom, sw, sh);
+            Plugin.L.LogInfo($"Panel: recap zoom {s_recapZoom:0.###} on {sw}x{sh} (FM panel {read}), canvas {w}x{h}.");
             return new Vector2Int(w, h);
+        }
+        private static float s_recapZoom = 1f;
+
+        /// <summary>rcu-r1e (PC 12-16 R1: half the window empty under 월간): the short month/half sheets end where their
+        /// content ends (up to the full height, then they scroll); the season pages keep the whole window.</summary>
+        private void FitRecapHeight(bool briefing)
+        {
+            if (!Plugin.RecapOnly || _panelSize != PanelSize.Full || !_absolute || _box == null) return;
+            float edge = PanelLayout.FullScreenEdge;
+            float canvasH = Mathf.Max(1, Screen.height) / Mathf.Max(0.1f, s_recapZoom);
+            var s = _box.style;
+            Try(() =>
+            {
+                if (briefing) { s.bottom = new StyleLength(StyleKeyword.Auto); s.maxHeight = new StyleLength(canvasH - edge * 2f); }
+                else { s.bottom = new StyleLength(edge); s.maxHeight = new StyleLength(StyleKeyword.None); }
+            });
         }
 
         internal static float TypeStep(float size)

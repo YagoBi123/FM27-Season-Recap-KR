@@ -439,23 +439,27 @@ namespace SeasonReview
             return english;
         }
 
+        // rcu-lang-v1 (PC 12-16 R1: an old SeasonRecapKR\lang\ko.txt left by an earlier version hid every new key
+        // as raw 'rcu.*' text): the language built into the DLL wins. A file next to the DLL is used only when the
+        // DLL has no such language or the file was edited after this DLL was installed (a translator's copy).
         private static string ReadLanguage(string code)
         {
+            string embedded = null;
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"SeasonReview.lang.{code}.txt"))
+                if (stream != null) { using var reader = new StreamReader(stream); embedded = reader.ReadToEnd(); }
             try
             {
-                var folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                var dll = typeof(Plugin).Assembly.Location;
+                var folder = Path.GetDirectoryName(dll);
                 if (!string.IsNullOrEmpty(folder))
                 {
                     var file = Path.Combine(folder, "lang", code + ".txt");
-                    if (File.Exists(file)) return File.ReadAllText(file);
+                    if (File.Exists(file) && (embedded == null || File.GetLastWriteTimeUtc(file) > File.GetLastWriteTimeUtc(dll)))
+                        return File.ReadAllText(file);
                 }
             }
             catch (Exception e) { L.LogWarning($"Could not read language file '{code}': {e.Message}"); }
-
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"SeasonReview.lang.{code}.txt");
-            if (stream == null) return null;
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
+            return embedded;
         }
     }
 }

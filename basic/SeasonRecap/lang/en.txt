@@ -3363,6 +3363,7 @@ rcu.m.line = {apps} apps · {goals} G · {assists} A
 rcu.m.top = Top 5 ratings
 rcu.m.concerns = Room to improve
 rcu.m.fixtures = Coming in {month}
+rcu.m.fixtures.now = Coming up
 rcu.m.none = No upcoming fixtures on record
 rcu.m.near = Milestones in reach
 rcu.m.now = As of today
