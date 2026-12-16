@@ -12853,13 +12853,13 @@ html[data-theme="light"] .gxp-pp[data-look="skin"] .pc-n.ok { background:rgba(23
 .mr-mt-h span:nth-child(-n+2), .mr-mt-r span:nth-child(-n+2) { text-align: left; }
 .ft-tw { margin-top: 10px; min-height: 176px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--faint); font-size: 12.5px; }
 /* chat-set-v1 (jacob 12-16 picked GPT 안: fan chat over FM in the GPT-110/112 set look; colours + rows only, layout untouched) */
-html.overlay .ov-fan{background:rgba(9,19,34,.94);border-radius:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#f7faff;font-variant-numeric:tabular-nums}
-html.overlay .ov-fan .ovf-h{background:#0b1729;border-bottom:1px solid #334860;border-radius:9px 9px 0 0;font-weight:750}
-html.overlay .ov-fan .ovf-h>i{background:#66edc4}
-html.overlay .ov-fan .fc-n{color:#9dc7fc;font-weight:700}
-html.overlay .ov-fan .fc-m.dq,html.overlay .ov-fan .fc-m.dqb{border-left:4px solid #ffca52;background:#392d1a;color:#fff2d2}
-html.overlay .ov-fan .fc-m.subm{border-left:4px solid #6dafff;background:#162e50;color:#ecf5ff}
-html.overlay .ov-fan .fc-m.dq .fc-tg,html.overlay .ov-fan .fc-m.dqb .fc-tg{background:#ffca52;color:#1d1406}
-html.overlay .ov-fan .fc-m.subm .fc-tg{background:#6dafff;color:#08162a}
-html.overlay .ov-fan .fc-m.dq .fc-n,html.overlay .ov-fan .fc-m.dqb .fc-n{color:#ffcd5c}
-html.overlay .ov-fan .fc-m.subm .fc-n{color:#9bcbff}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan{background:rgba(9,19,34,.94);border-radius:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#f7faff;font-variant-numeric:tabular-nums}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .ovf-h{background:#0b1729;border-bottom:1px solid #334860;border-radius:9px 9px 0 0;font-weight:750}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .ovf-h>i{background:#66edc4}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-n{color:#9dc7fc;font-weight:700}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dq,html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dqb{border-left:4px solid #ffca52;background:#392d1a;color:#fff2d2}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.subm{border-left:4px solid #6dafff;background:#162e50;color:#ecf5ff}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dq .fc-tg,html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dqb .fc-tg{background:#ffca52;color:#1d1406}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.subm .fc-tg{background:#6dafff;color:#08162a}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dq .fc-n,html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dqb .fc-n{color:#ffcd5c}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.subm .fc-n{color:#9bcbff}

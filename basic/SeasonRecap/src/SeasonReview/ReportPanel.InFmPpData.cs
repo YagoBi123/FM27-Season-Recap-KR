@@ -306,7 +306,7 @@ namespace SeasonReview
                         };
                     }
                 }
-                catch (JsonException) { _ipCaption = null; }
+                catch (Exception) { _ipCaption = null; }
             }
 
             private int SortPp4(int total)
