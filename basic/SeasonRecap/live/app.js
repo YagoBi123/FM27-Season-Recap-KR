@@ -12159,7 +12159,7 @@
       var same = list.filter(function (x) { return line(who) && line(who) === line(x); });
       if (same.length >= 6) pool = same;
       basis = '우리 팀 ' + (pool === same ? line(who) : '필드 선수') + ' ' + pool.length + '명 · 180분+';
-      if (!b) hint = '리그 기록을 아직 못 읽었어요 · 경기 날이 지나면 채워져요';
+      if (!b) hint = '리그 기록은 데이터랩을 처음 연 다음 경기 날부터 채워져요 · 그 전엔 우리 팀 기준';
       else if (!available) hint = p.minutes < 450 ? '450분 이상 뛰면 리그와 비교할 수 있어요' : '같은 포지션의 리그 기록이 부족해요';
     }
     var rows = [];

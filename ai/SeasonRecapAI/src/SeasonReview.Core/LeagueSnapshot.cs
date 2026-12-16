@@ -39,6 +39,31 @@ namespace SeasonReview
             return Path.Combine(root, folder, "league-base.json");
         }
 
+        // dlg-want-v1 (Fable R-2, lightness rule): the league walk runs only for a save where 데이터랩 or the
+        // 결산만 lab page was opened at least once. A small marker file next to league-base.json keeps that.
+        private static string _wantKey; private static bool _wantVal; private static DateTime _wantAt;
+        internal static void Want(string career)
+        {
+            try
+            {
+                string path = FileFor(career);
+                if (path == null) return;
+                string marker = Path.Combine(Path.GetDirectoryName(path), "league-want");
+                if (!File.Exists(marker)) { Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllText(marker, "1"); }
+                lock (Options) { _wantKey = career; _wantVal = true; _wantAt = DateTime.UtcNow; }
+            }
+            catch (Exception) { }
+        }
+        internal static bool Wanted(string career)
+        {
+            if (string.IsNullOrEmpty(career)) return false;
+            lock (Options) { if (_wantKey == career && (_wantVal || DateTime.UtcNow - _wantAt < TimeSpan.FromSeconds(60))) return _wantVal; }
+            bool on = false;
+            try { string path = FileFor(career); on = path != null && File.Exists(Path.Combine(Path.GetDirectoryName(path), "league-want")); } catch (Exception) { }
+            lock (Options) { _wantKey = career; _wantVal = on; _wantAt = DateTime.UtcNow; }
+            return on;
+        }
+
         internal static (string Date, string Season, int Played) Last(string career, string div)
         {
             Read(career, null, div, null, out var stamp);

@@ -40,6 +40,7 @@ namespace SeasonReview
                     requested = Uri.UnescapeDataString(part.Substring(2).Replace('+', ' '));
                 }
                 if (!string.Equals(requested, active.Career, StringComparison.Ordinal)) return "{}";
+                LeagueSnapshot.Want(active.Career);
                 string json = LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
                 return ReferenceEquals(CurrentLeague, active) && !string.IsNullOrEmpty(json) ? json : "{}";
             }

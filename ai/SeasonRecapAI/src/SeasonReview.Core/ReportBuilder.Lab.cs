@@ -35,6 +35,7 @@ namespace SeasonReview
         {
             string name = _d.SaveName ?? _d.Career;
             if (string.IsNullOrWhiteSpace(name)) return;
+            LeagueSnapshot.Want(name + "|" + (_d.CareerStart ?? ""));
             string json = LeagueSnapshot.Read(name + "|" + (_d.CareerStart ?? ""), _d.Date, _d.Division, _d.Season);
             if (json == "{}") return;
             using var doc = JsonDocument.Parse(json);

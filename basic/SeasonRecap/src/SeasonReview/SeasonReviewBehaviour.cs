@@ -1630,6 +1630,7 @@ namespace SeasonReview
             if (LiveMatch.LiveNow || GameBusy() || ScoutWorld.Walking) return;
             var b = GameReader.TryGetBindings();
             if (!SameLabGame(b) || !_lab.Due || !LabIdle(b)) return;
+            if (!LeagueSnapshot.Wanted(LeagueSnapshot.Career(GameReader.Peek(b, "GameName"), GameReader.Peek(b, "GameStartDate")))) { _labCheck = now.AddSeconds(15); return; }
             string day = GameReader.KeepDay(b, _owner) ?? GameReader.Peek(b, "CurrentGameDate");
             if (!_lab.WantsProbe(day, GameReader.Peek(b, "GameName"), GameReader.Peek(b, "GameStartDate"))) return;
 
