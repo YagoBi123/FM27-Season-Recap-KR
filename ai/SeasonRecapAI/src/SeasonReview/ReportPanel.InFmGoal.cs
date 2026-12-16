@@ -841,8 +841,8 @@ namespace SeasonReview
         private void BindGoalSides()
         {   // band-glass-v1: club names either side + tint on the scoring side (patched once per goal)
             if (_igSideH == null) return;
-            SetGoalText(_igSideH, ref _igSideHCache, ShortClub(_igHomeRaw) ?? "");
-            SetGoalText(_igSideA, ref _igSideACache, ShortClub(_igAwayRaw) ?? "");
+            SetGoalText(_igSideH, ref _igSideHCache, SideClub(_igHomeRaw));
+            SetGoalText(_igSideA, ref _igSideACache, SideClub(_igAwayRaw));
             int side = _igHomeScored ? 0 : 1;
             if (_igTint == null || side == _igTintSide) return;
             _igTintSide = side;
@@ -995,8 +995,8 @@ namespace SeasonReview
             var inner = _igBandInner = new VisualElement { pickingMode = PickingMode.Ignore };
             inner.style.width = inner.style.minWidth = new StyleLength(w);
             inner.style.flexGrow = new StyleFloat(1f);
-            inner.style.flexDirection = FlexDirection.Row;
-            inner.style.alignItems = Align.Center;
+            inner.style.flexDirection = FlexDirection.Column;
+            inner.style.justifyContent = Justify.Center;
             inner.style.paddingLeft = inner.style.paddingRight = new StyleLength(PpPx(16f));
             inner.style.paddingTop = inner.style.paddingBottom = new StyleLength(PpPx(8f));
             inner.style.borderTopWidth = inner.style.borderRightWidth = inner.style.borderBottomWidth = new StyleFloat(1f);
@@ -1025,6 +1025,8 @@ namespace SeasonReview
                 dot.style.width = dot.style.height = new StyleLength(PpPx(14f));
                 dot.style.flexShrink = new StyleFloat(0f);
                 Round(dot, PpPx(7f));
+                dot.style.borderTopWidth = dot.style.borderBottomWidth = dot.style.borderLeftWidth = dot.style.borderRightWidth = new StyleFloat(1.5f);   // Fable: dark club dot on the tint
+                dot.style.borderTopColor = dot.style.borderBottomColor = dot.style.borderLeftColor = dot.style.borderRightColor = new StyleColor(new Color(1f, 1f, 1f, 0.7f));
                 name = GoalLabel("", PpFs(16f, is720, minFs), Color.white, true);
                 name.style.minWidth = new StyleLength(0f);
                 name.style.flexShrink = new StyleFloat(1f);
@@ -1035,12 +1037,16 @@ namespace SeasonReview
                 if (home) { col.Add(dot); col.Add(name); } else { col.Add(name); col.Add(dot); }
                 return col;
             }
-            inner.Add(Side(true, out _igSideH, out _igDotH));
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };   // Fable c37b W-1: clubs + score on one row, scorer on its own row below
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            inner.Add(row);
+            row.Add(Side(true, out _igSideH, out _igDotH));
             var mid = new VisualElement { pickingMode = PickingMode.Ignore };
             mid.style.alignItems = Align.Center;
             mid.style.flexShrink = new StyleFloat(0f);
             mid.style.minWidth = new StyleLength(PpPx(190f));
-            mid.style.maxWidth = new StyleLength(PpPx(300f));   // Fable R-1
+
             mid.style.marginLeft = mid.style.marginRight = new StyleLength(PpPx(8f));
             var top = _igBandTop = new VisualElement { pickingMode = PickingMode.Ignore };
             top.style.flexDirection = FlexDirection.Row;
@@ -1072,9 +1078,9 @@ namespace SeasonReview
             _igBandMeta.style.marginLeft = new StyleLength(PpPx(6f));
             names.Add(_igBandWho);
             names.Add(_igBandMeta);
-            mid.Add(names);
-            inner.Add(mid);
-            inner.Add(Side(false, out _igSideA, out _igDotA));
+            row.Add(mid);
+            row.Add(Side(false, out _igSideA, out _igDotA));
+            inner.Add(names);
             _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = _igSideHCache = _igSideACache = null;
             yield return ("goal", "BuildBandNames");
 
@@ -1459,6 +1465,16 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(club)) return "?";
             club = club.Trim();
             return club.Length <= 12 ? club : club.Substring(0, 11) + "…";
+        }
+
+        private static readonly string[] SideSuffix = { " 시티", " 유나이티드", " 타운", " 로버스", " 원더러스", " 앨비언", " 알비온", " 카운티", " 웬즈데이", " City", " United", " Town", " Rovers", " Wanderers", " Albion", " County", " FC", " AFC" };
+        private static string SideClub(string club)
+        {   // band-glass-v1c: '브래드포드 시티' → '브래드포드' (like the web gwCalmHtml sn()), then the 12-char cap
+            if (string.IsNullOrWhiteSpace(club)) return "";
+            string c = club.Trim();
+            foreach (var x in SideSuffix)
+                if (c.Length > x.Length + 2 && c.EndsWith(x, StringComparison.OrdinalIgnoreCase)) { c = c.Substring(0, c.Length - x.Length); break; }
+            return ShortClub(c);
         }
 
         private static string ShortPerson(string name)
