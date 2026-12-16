@@ -10,6 +10,27 @@ namespace SeasonReview
         // resolved only for the standard piece, once per document / chart bind.
         private static int R3CardInk(string style, int token)
         {
+            bool d = style == "d", e = style == "e";
+            if (d || e || style == "f")
+            {
+                // The graph raster and the UI share these exact RGB values.
+                return token switch
+                {
+                    FjPlate => d ? 0x063831 : e ? 0xf3ddbc : 0x1e2424,
+                    FjSub => d ? 0x0e463f : e ? 0xf3ddbc : 0x101514,
+                    FjCell => d ? 0x063831 : e ? 0xf3ddbc : 0x101514,
+                    FjText => d ? 0xf6fffc : e ? 0x271e18 : 0xfff8e8,
+                    FjLine => d ? 0x316259 : e ? 0xbea17c : 0x47504d,
+                    FjDim or FjMuted => d ? 0xc0ddd6 : e ? 0x614630 : 0xcbd3cc,
+                    FjGold => d ? 0x83f4cf : e ? 0xa22a1b : 0xffbb48,
+                    0x84def8 => d ? 0xa3ddff : e ? 0x7c251b : 0xb6e2d6,
+                    0x69e7c5 => d ? 0x83f4cf : e ? 0xa22a1b : 0xffbb48,
+                    0x081323 => d ? 0x052e29 : e ? 0xf3ddbc : 0x101514,
+                    0x263a52 => d ? 0x11554a : e ? 0xf3ddbc : 0x39413c,
+                    0x1d3653 or 0x21334b or 0x3f3022 or 0x113c39 => d ? 0x0e463f : e ? 0xf3ddbc : 0x101514,
+                    _ => token
+                };
+            }
             bool b = style == "b", c = style == "c";
             return token switch
             {
@@ -106,23 +127,45 @@ namespace SeasonReview
         }
 
         private static bool R3HasLower(ScorerFjView v) => v.PlotCount > 0 || v.FactCount > 0;
-        private static float R3Header(ScorerFjView v) => v.Height * (v.Style == "c" ? 48f : 46f) / Mathf.Max(1f, v.BaseH);
+        private static float R3Header(ScorerFjView v) => v.Height *
+            (v.Style switch { "c" => 48f, "e" => 50f, "f" => 60f, _ => 46f }) / Mathf.Max(1f, v.BaseH);
+
+        // Natural row heights are shared by the initial identity, enrichment and
+        // manual edge reflow. A missing row gives all of its space back to FM.
+        private static float R3PlotH(string style) => style switch
+        {
+            "b" => 99, "c" => 112, "d" => 120, "e" => 127, "f" => 124, _ => 119
+        };
+        private static float R3StripH(string style) => style switch
+        {
+            "b" or "f" => 36, "d" => 40, "e" => 39, _ => 42
+        };
 
         private void UpdateR3Size(ScorerFjView v, bool force = false)
         {
             if (v.Mode == null) return;
-            bool desk = v.Style == "b", night = v.Style == "c";
-            // The name wins extra width before any reduction to the text floor.
-            float extra = Mathf.Max(0f, Mathf.Max((v.DomEm + v.MinuteEm) * 16 + 5, v.SideEm * 16) - 158);
-            v.MiniW = (v.RankCount == 2 ? 480 : v.RankCount == 1 ? 420 : 372) + Mathf.Min(440f, extra > 0 ? Mathf.Max(148f, extra) : 0f);
+            bool desk = v.Style == "b";
+            if (v.SmallTotal != null)
+            {
+                // One line with separate minute, score, photo, name, assist and ranks.
+                float baseWidth = v.Style == "d" ? 500 : v.Style == "e" ? 542 : 530;
+                float copy = v.DomEm * 20 + v.SideEm * 16 + (v.TotalEm > 0 ? v.TotalEm * 17 + 14 : 0);
+                float fixedW = Mathf.Max(54, v.MinuteEm * 20 + 14) + (!v.HasScore ? 0 : v.WideScore ? 85 : 60) + 58 + 76 + 18;
+                v.MiniW = Mathf.Max(baseWidth, Mathf.Min(920f, fixedW + copy)) + v.RankCount * 100;
+            }
+            else
+            {
+                float extra = Mathf.Max(0f, Mathf.Max(v.DomEm * 20 + v.MinuteEm * 16 + 5, v.SideEm * 16) - 150);
+                v.MiniW = (v.RankCount == 2 ? 500 : v.RankCount == 1 ? 430 : 372) + Mathf.Min(480f, extra > 0 ? Mathf.Max(72f, extra) : 0f);
+            }
             float w = v.Compact ? v.MiniW : v.LargeW;
-            float h = v.Compact ? ScorerCompactH : v.LargeH;
+            float h = !v.Compact ? v.LargeH : v.Style switch { "d" => 60, "e" => 62, "f" => 64, _ => ScorerCompactH };
             if (!v.Compact)
             {
                 // Name first: never paint the unbound numbers of an earlier incident.
-                if (!R3HasLower(v)) h -= desk ? 99 : night ? 112 : 119;
+                if (!R3HasLower(v)) h -= R3PlotH(v.Style);
                 if (desk && !v.SeasonVisible) h -= 54;
-                if (v.ChipCount == 0) h -= desk ? 36 : 42;
+                if (v.ChipCount == 0) h -= R3StripH(v.Style);
             }
             if (force || v.BaseW != w || v.BaseH != h)
             {
@@ -144,6 +187,29 @@ namespace SeasonReview
             label.style.fontSize = Mathf.Max(minimum, Mathf.Min(preferred, available / Mathf.Max(1f, em)));
         }
 
+        // The score row can lose a column's worth of space to a long added
+        // minute or a wide score. Always refit from the original club name.
+        private static void R3FitClub(Label label, string full, ref string shown, float em, float width, float target, float floor)
+        {
+            float min = Mathf.Max(.70f * target, floor);
+            float room = Mathf.Max(1f, width - 3f) / min;
+            string text = full ?? "";
+            if (em > room)
+            {
+                text = BandNameText(text, false, room, false);
+                em = R3Em(text);
+                if (em > room && text.Length != 0)
+                {
+                    var alias = FjRank.ClubCode(full);
+                    text = alias.Length > 0 && R3Em(alias) <= room ? alias :
+                        System.Globalization.StringInfo.GetNextTextElement(text) + ".";
+                    em = R3Em(text);
+                }
+            }
+            if (shown != text) label.text = shown = text;
+            R3FitText(label, target, min, width - 3f, em);
+        }
+
         private void ReflowScorer(float width, float height)
         {
             var v = _fjView;
@@ -163,15 +229,36 @@ namespace SeasonReview
             float head = v.Compact ? height : R3Header(v);
             v.Mode.style.right = Mathf.Max(8f, 7 * k);
             v.Mode.style.top = (head - (v.Compact ? 36 : 30) * k) / 2;
-            v.Mode.style.width = (v.Compact ? 42 : 74) * k;
+            v.Mode.style.width = (!v.Compact ? 74 : v.SmallTotal != null ? 60 : 42) * k;
             v.Mode.style.height = (v.Compact ? 36 : 30) * k;
             v.Mode.style.fontSize = Mathf.Max(floor, 16 * k);
-            if (v.Compact)
+            if (v.Compact && v.SmallTotal != null)
             {
+                float minuteW = Mathf.Max(54, v.MinuteEm * 20 + 14) * k;
+                float scoreW = (!v.HasScore ? 0 : v.WideScore ? 85 : 60) * k;
+                float totalW = v.TotalEm > 0 ? (v.TotalEm * 17 + 14) * k : 0;
+                float rankW = 100 * k * v.RankCount;
+                v.SmallMinute.style.width = minuteW;
+                v.SmallScore.style.width = scoreW;
+                v.SmallPhoto.style.width = 58 * k;
+                v.SmallTotal.style.width = totalW;
+                v.SmallRoom.style.width = 76 * k;
+                v.SmallRanks.style.width = rankW;
+                float copyW = width - minuteW - scoreW - totalW - rankW - (58 + 76) * k - 12 * v.K;
+                float first = Mathf.Max(1, v.DomEm * 20);
+                float share = first / (first + v.SideEm * 16);
+                v.SmallName.style.flexGrow = share;
+                v.SmallAssist.style.flexGrow = 1f - share;
+                R3FitText(v.SmallName, 20 * k, floor, copyW * share, v.DomEm);
+                R3FitText(v.SmallAssist, 16 * k, floor, copyW * (1f - share), v.SideEm);
+            }
+            else if (v.Compact)
+            {
+                v.SmallRoom.style.width = 53 * k;
                 v.SmallPhoto.style.width = 66 * k;
-                float rankW = Mathf.Max(71 * k, 4.4f * floor);
+                float rankW = Mathf.Max(82 * k, 4.9f * floor);
                 v.SmallRanks.style.width = v.RankCount * rankW;
-                float scoreW = (v.SmallScore.text?.Length > 3 ? 72 : 52) * k;
+                float scoreW = (!v.HasScore ? 0 : v.WideScore ? 72 : 52) * k;
                 v.SmallScore.style.width = scoreW;
                 float nameW = width - (66 + 53 + 12) * k - scoreW - v.RankCount * rankW;
                 R3FitText(v.SmallName, 20 * k, floor, nameW - v.MinuteEm * Mathf.Max(16 * k, floor), v.DomEm);
@@ -185,11 +272,12 @@ namespace SeasonReview
         private static void LayoutR3Card(ScorerFjView v, float w, float h, float x, float y, float k, float floor, float head)
         {
             bool desk = v.Style == "b", night = v.Style == "c";
+            bool touch = v.Style == "d", press = v.Style == "e", end = v.Style == "f";
             bool lower = R3HasLower(v);
-            float strip = v.ChipCount > 0 ? (desk ? 36 : 42) * y : 0;
+            float strip = v.ChipCount > 0 ? R3StripH(v.Style) * y : 0;
             float middle = h - head - strip;
-            float plotHeight = !lower ? 0 : night ? middle : (desk ? 99 : 119) * y;
-            float metrics = !v.SeasonVisible ? 0 : desk ? 54 * y : night ? 111 * y : 324 * x;
+            float plotHeight = !lower ? 0 : night ? middle : R3PlotH(v.Style) * y;
+            float metrics = !v.SeasonVisible ? 0 : desk ? 54 * y : night ? 111 * y : (press ? 205 : 324) * x;
             float left = night && lower ? (v.SeasonVisible ? 341 : 307) * x : w;
             float contentW = desk || night ? left : w - metrics;
             float contentH = night ? middle - metrics : middle - plotHeight - (desk ? metrics : 0);
@@ -200,29 +288,40 @@ namespace SeasonReview
             // Reserve room for time and crests, then proportion the two name columns.
             float lead = Mathf.Clamp((v.CompetitionEm * 17 + R3Em(v.Minute.text) * 22 + 30) * k, 91 * k, 205 * x);
             v.Tab.style.width = lead;
-            float available = w - lead - (91 + 42 + 24 + 95) * k;
+            v.HeaderRoom.style.width = 91 * k;
+            float available = w - lead - (91 + 42 + 24 + (touch || end ? 112 : 95)) * k;
+            if (end)
+            {
+                v.HomeLamp.style.width = v.AwayLamp.style.width = 18 * k;
+                v.HomeLamp.style.height = v.AwayLamp.style.height = 27 * k;
+            }
             float weight = Mathf.Max(1f, v.HomeEm + v.AwayEm);
             float homePart = Mathf.Clamp(v.HomeEm / weight, .31f, .69f);
             float homeW = homePart * available, awayW = available - homeW;
             v.Home.style.flexGrow = homePart; v.Away.style.flexGrow = 1f - homePart;
-            R3FitText(v.Home, 19 * k, floor, homeW, v.HomeEm);
-            R3FitText(v.Away, 19 * k, floor, awayW, v.AwayEm);
+            R3FitClub(v.Home, v.HomeClub, ref v.HomeShown, v.HomeEm, homeW, 19 * k, floor);
+            R3FitClub(v.Away, v.AwayClub, ref v.AwayShown, v.AwayEm, awayW, 19 * k, floor);
             v.Home.style.whiteSpace = v.Away.style.whiteSpace = v.Comp.style.whiteSpace =
                 new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
             v.Shirt.style.height = 28 * k;
 
-            R3CardRect(v.Body, 0, head, contentW, contentH);
-            float portrait = (desk ? 119 : night ? 113 : 131) * k;
+            float ruleGap = press ? 2 * k : 0;
+            R3CardRect(v.Body, 0, head + ruleGap, contentW, contentH - ruleGap);
+            float portrait = (desk ? 119 : night ? 113 : touch ? 103 : press ? 111 : 131) * k;
             v.Portrait.style.width = portrait;
             v.PhotoBox.style.marginRight = 7 * k;
-            float extra = desk && v.HasSeasonCount ? 128 * k : 0;
-            if (desk)
+            float extra = (desk || press) && v.HasSeasonCount ? 128 * k : 0;
+            if (desk || press)
             {
                 v.BigTotal.style.width = extra;
-                R3FitText(v.TotalNumber, 50 * k, floor, extra - 4.7f * Mathf.Max(18 * k, floor), R3Em(v.TotalNumber.text));
+                R3FitText(v.TotalNumber, (press ? 48 : 50) * k, floor,
+                    extra - 4.7f * Mathf.Max((press ? 16 : 18) * k, floor), R3Em(v.TotalNumber.text));
             }
-            float bio = contentW - portrait - extra - 12 * v.K;
-            bool two = v.AssistEm * floor > (night ? contentW - 20 * k : bio);
+            float bio = contentW - portrait - extra - 14 * v.K;
+            float assistW = night ? contentW - 20 * k : bio;
+            bool shortDetail = v.AssistEm * Mathf.Max(16 * k, floor) > assistW;
+            float detailEm = shortDetail ? v.DetailBriefEm : v.AssistEm;
+            bool two = detailEm * floor > assistW;
             float assistH = (two ? 2.55f : 1.36f) * Mathf.Max(16 * k, floor);
             bool inline = desk && bio >= v.NameEm * 29 * k + 239 * k;
             if (desk)
@@ -235,8 +334,23 @@ namespace SeasonReview
                 v.Summary.style.borderLeftColor = new StyleColor(v.Palette.Ink(FjLine));
                 v.Summary.style.flexShrink = 1f;
             }
-            R3FitText(v.FullName, (night ? 26 : 31) * k, floor, inline ? bio - 239 * k : bio, v.NameEm);
-            v.Summary.style.fontSize = Mathf.Max(floor, (night ? 16 : desk ? 17 : 18) * k);
+            // Keep full strings across a drag. At the 70% threshold switch to
+            // complete family names, restoring the original on expansion.
+            float nameSize = (night ? 26 : press ? 32 : end ? 29 : 31) * k;
+            float nameW = inline ? bio - 239 * k : bio;
+            bool surname = v.NameEm * Mathf.Max(floor, nameSize * .70f) > nameW;
+            if (surname != v.ShortPlayer)
+            {
+                v.FullName.text = surname ? v.FamilyName : v.PlayerName;
+                v.ShortPlayer = surname;
+            }
+            if (shortDetail != v.ShortDetail)
+            {
+                v.Detail.text = shortDetail ? v.DetailBrief : v.DetailFull;
+                v.ShortDetail = shortDetail;
+            }
+            R3FitText(v.FullName, nameSize, floor, nameW, surname ? v.DomEm : v.NameEm);
+            v.Summary.style.fontSize = Mathf.Max(floor, (night || touch || press || end ? 16 : desk ? 17 : 18) * k);
             v.Hero.style.paddingTop = v.Hero.style.paddingBottom = 3 * k;
             if (night)
             {
@@ -244,20 +358,26 @@ namespace SeasonReview
                 v.Portrait.style.marginBottom = assistH + 3 * k;
                 R3CardRect(v.Detail, 9 * k, contentH - assistH - 3 * k, contentW - 18 * k, assistH);
             }
-            R3FitText(v.Detail, 17 * k, floor, night ? contentW - 20 * k : bio, v.AssistEm);
+            R3FitText(v.Detail, 17 * k, floor, assistW, detailEm);
 
             if (desk) R3CardRect(v.Metrics, 0, head + contentH, w, metrics);
             else if (night && lower) R3CardRect(v.Metrics, 0, head + contentH, left, metrics);
-            else R3CardRect(v.Metrics, contentW, head, w - contentW, contentH);
+            else R3CardRect(v.Metrics, contentW, head + ruleGap, w - contentW, contentH - ruleGap);
             if (desk)
             {
                 v.Ranks.style.width = w * v.RankCount / Mathf.Max(1, v.StatCount + v.RankCount);
             }
+            else if (press)
+            {
+                v.Ranks.style.height = (contentH - ruleGap) * v.RankCount / Mathf.Max(1, v.StatCount + v.RankCount);
+                for (int i = 0; i < v.Stats.Length; ++i) v.Stats[i].Value.style.fontSize = Mathf.Max(floor, 18 * k);
+                for (int i = 0; i < 2; ++i) v.Places[i].Value.style.fontSize = Mathf.Max(floor, 18 * k);
+            }
             else
             {
-                float rankH = (night ? 44 : 49) * y;
+                float rankH = (night || touch ? 44 : 49) * y;
                 v.Ranks.style.height = v.StatCount == 0 ? (night && lower ? metrics : contentH) : rankH;
-                bool stack = v.RankCount == 2 && (night && lower ? left : w - contentW) < 18.6f * floor;
+                bool stack = v.RankCount == 2 && (night && lower ? left : w - contentW) < 23 * Mathf.Max(floor, 16f * k);
                 for (int i = 0; i < 2; ++i)
                 {
                     var rank = v.Places[i];
@@ -266,14 +386,15 @@ namespace SeasonReview
                     rank.Value.style.fontSize = Mathf.Max(floor, (stack ? 17f : 20f) * k);
                 }
             }
-            R3CardRect(v.Strip, 0, desk || night ? h - strip : head + contentH, w, strip);
+            bool footer = desk || night || touch || press || end;
+            R3CardRect(v.Strip, 0, footer ? h - strip : head + contentH, w, strip);
             SetScorerDisplay(v.Strip, strip > 0);
             foreach (var chip in v.Chips) chip.style.height = 28 * k;
 
             SetScorerDisplay(v.Graphs, lower);
             if (!lower) return;
             float graphW = night ? w - left : w;
-            R3CardRect(v.Graphs, night ? left : 0, night ? head : desk ? head + contentH + metrics : h - plotHeight, graphW, plotHeight);
+            R3CardRect(v.Graphs, night ? left : 0, night ? head : h - plotHeight - (footer ? strip : 0), graphW, plotHeight);
             LayoutR3Plots(v, graphW, plotHeight, k, floor);
         }
 
@@ -310,7 +431,7 @@ namespace SeasonReview
                     float ring = vertical ? Mathf.Min(105 * k, pw - 16 * k) :
                         Mathf.Min((desk ? 58 : 70) * k, Mathf.Min(ph - 38 * k, pw * .42f));
                     v.Ring.style.width = v.Ring.style.height = ring;
-                    v.Percentage.style.fontSize = Mathf.Max(floor, (vertical ? 26 : 17) * k);
+                    v.Percentage.style.fontSize = Mathf.Max(floor, (vertical ? 26 : (v.Style is "e" or "f") ? 22 : 17) * k);
                     section.Canvas.style.flexDirection = vertical ? FlexDirection.Column : FlexDirection.Row;
                     section.Canvas.style.justifyContent = Justify.Center;
                     v.ShotText.style.flexGrow = 0;

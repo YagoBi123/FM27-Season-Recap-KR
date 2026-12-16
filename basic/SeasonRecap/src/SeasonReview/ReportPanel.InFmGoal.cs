@@ -12,7 +12,7 @@ namespace SeasonReview
     /// <summary>
     /// Immutable overlay colours. The R8 palette is shared with the web styles and shop previews.
     /// </summary>
-    internal readonly struct InFmLook
+    internal readonly partial struct InFmLook
     {
         public readonly Color Bg;
         public readonly Color Border;
@@ -513,7 +513,7 @@ namespace SeasonReview
                 {
                     bool jm = true;
                     goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
-                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = false; ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
+                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
                     if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");
                     if (HasSwitch("othergoal")) othergoalOn = InFmCfg.PieceOn("othergoal");
@@ -579,6 +579,7 @@ namespace SeasonReview
             if (_sqPlan?.Closed == true && (!subQ || !_sqPlan.Same(LiveMatch.MatchNow ?? LiveMatch.FullTimeNow))) DisposeSubQ();
             _sqOn = subQ;
             _styleFeed = goalOn || scorerOn || ppOn || capOn || infoOn || noteOn || othergoalOn
+                || htOn || ftOn || pktrackOn || noticeOn || mcardOn
                 || (coin && !InFmCfg.MasterExplicitlyOff);
             _partsOn = partsOn;
             _othergoalOn = othergoalOn; _otherAll = otherAll;
@@ -785,7 +786,7 @@ namespace SeasonReview
             if (_igHasIncident) BindGoalDetails();
             else
             {
-                SetGoalText(_igBandWho, ref _igBandWhoCache, ShortClub(_igHomeScored ? _igHomeRaw : _igAwayRaw));
+                SetGoalText(_igBandWho, ref _igBandWhoCache, (_igHomeScored ? _igHomeRaw : _igAwayRaw)?.Trim() ?? "?");
                 SetGoalText(_igMinute, ref _igMinText, _igBindMinute);
                 BindBandPlayer(null);
             }
@@ -831,7 +832,7 @@ namespace SeasonReview
 
         private void BindGoalDetails()
         {
-            SetGoalText(_igBandWho, ref _igBandWhoCache, ShortPerson(_igRawName));
+            SetGoalText(_igBandWho, ref _igBandWhoCache, _igRawName?.Trim() ?? "");
             if (!string.IsNullOrWhiteSpace(_igRawMin))
                 SetGoalText(_igMinute, ref _igMinText, CardMinute(_igRawMin, _igGoalPeriod));
             BindBandPlayer(_igBandOwnGoal ? null : _igRawName);
@@ -839,10 +840,9 @@ namespace SeasonReview
 
         private void BindGoalSides()
         {
-            string sh = SideClub(_igHomeRaw), sa = SideClub(_igAwayRaw);
-            if (string.Equals(sh, sa, StringComparison.OrdinalIgnoreCase)) { sh = ShortClub(_igHomeRaw); sa = ShortClub(_igAwayRaw); }
-            SetGoalText(_igSideH, ref _igSideHCache, sh);
-            SetGoalText(_igSideA, ref _igSideACache, sa);
+            // Retain complete strings for reflow and a mid-display wardrobe change.
+            SetGoalText(_igSideH, ref _igSideHCache, _igHomeRaw?.Trim() ?? "");
+            SetGoalText(_igSideA, ref _igSideACache, _igAwayRaw?.Trim() ?? "");
             bool cancelled = _igMode == IgMode.Var || _igMode == IgMode.BandPullback;
             if (!_igBand.Styled)
             {
@@ -1261,21 +1261,36 @@ namespace SeasonReview
         private void UpdateInFmSet(bool on)
         {
             _setsOn = on;
+            // The periodic sync re-enters with the latest switch and push values.
+            // Keep mounted pieces warm through the kick-off window.
+            if (R3KickHold()) return;
             var set = _styleFeed || on ? _setsPushId ?? (on ? _setsSwitchId : null) : null;
             _igLook = InFmLook.FromName(set, out _setsActiveId, _weblookOn);
             var prev = _skinIds;
             var next = new SkinParts(ResolveSkinPart("scorer"), ResolveSkinPart("pp"), ResolveSkinPart("top"),
                                      ResolveSkinPart("goal"), ResolveSkinPart("cap"), ResolveSkinPart("other"));
-            if (prev == next) return;
+            string family = InFmCfg.GoalLook;
+            bool changed = family != _familyId;
+            if (prev == next && !changed) return;
             _skinIds = next;
+            _familyId = family;
+
+            // A family change uses the normal band/scorer polls, which preserve
+            // the active incident and its expiry. No cfgSig invalidation or replay.
             if (prev.Goal != next.Goal) RefreshGoalLook();
             if (prev.Other != next.Other) RefreshOtherLook();
-            if (prev.Top != next.Top || prev.Cap != next.Cap) RefreshPushLook(prev.Top != next.Top, prev.Cap != next.Cap);
-            if (prev.Pp != next.Pp) RefreshPpLook();
+            if (prev.Other != next.Other || (changed && PieceStock("other")))
+            {
+                RefreshResultLook();
+                RefreshPkLook();
+            }
+            bool top = prev.Top != next.Top || (changed && PieceStock("top"));
+            if (top || prev.Cap != next.Cap) RefreshPushLook(top, prev.Cap != next.Cap);
+            if (prev.Pp != next.Pp || (changed && PieceStock("pp"))) RefreshPpLook();
             if (prev.Scorer != next.Scorer) RefreshScorerLook();
         }
 
-        private InFmLook GoalChrome() => PieceStock("goal") ? InFmLook.MukWeb : PieceLook("goal");
+        private InFmLook GoalChrome() => FamilyLook("goal");
 
         private void RefreshGoalLook()
         {

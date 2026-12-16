@@ -6,8 +6,8 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        // Only these three textures belong to the goal document. Portraits and club logos
-        // belong to the existing scorer/PP caches and must never be destroyed by this view.
+        // Own only these three legacy textures and our lease on the R3 cache.
+        // Portraits and club logos belong to the scorer/PP caches.
         private sealed class GoalBandView
         {
             public VisualElement Plate, ScorePlate, Lettering, HomeLogo, AwayLogo;
@@ -16,7 +16,7 @@ namespace SeasonReview
             public Texture2D WordTexture, BodyTexture, ScoreTexture;
             public Texture2D FaceShown, CrestShown, HomeShown, AwayShown;
             public string Player, FaceKey;
-            public float Width, Height;
+            public float Width, Height, NameWidth;
             public bool Folded, Ready, LegacyWordReady;
             public float BaseWidth;
             public BandR3 R3;
@@ -26,6 +26,7 @@ namespace SeasonReview
 
             public void Release()
             {
+                ReleaseBandArtR3();
                 DropBandTexture(ref WordTexture);
                 DropBandTexture(ref BodyTexture);
                 DropBandTexture(ref ScoreTexture);
@@ -116,32 +117,47 @@ namespace SeasonReview
             v.BadgeLetter.style.fontSize = Mathf.Max(min, 22 * u);
             BandRect(v.BadgeLogo, cx - 16 * u, cy - 16 * u, 32 * u, 32 * u);
 
-            BandRect(v.Lettering, 318 * x - 108 * u, 122 * y - 40 * u, 216 * u, 80 * u);
-            BandRect(_igBandHero, 207 * x, 76 * y, 216 * x, 92 * y);
-            _igBandHero.style.fontSize = 40 * u;
+            // Only the tightest user zooms need the shorter wordmark.
+            bool narrow = 197 * x < 10.5f * BandMinFs();
+            float word = (narrow ? 154 : 216) * u;
+            BandRect(v.Lettering, (narrow ? 287 : 318) * x - word / 2, 122 * y - word / 5.4f, word, word / 2.7f);
+            BandRect(_igBandHero, 207 * x, 76 * y, (narrow ? 160 : 216) * x, 92 * y);
+            _igBandHero.style.fontSize = (narrow ? 31 : 40) * u;
             BandRect(_igMinute, 459 * x, 66 * y, 80 * x, 30 * y);
             BandRect(v.Shirt, 550 * x, 66 * y, 95 * x, 30 * y);
             _igMinute.style.fontSize = v.Shirt.style.fontSize = new StyleLength(Mathf.Max(min, 19 * u));
-            BandRect(_igBandWho, 459 * x, 99 * y, 201 * x, 40 * y);
+            v.NameWidth = (narrow ? 268 : 197) * x;
+            BandRect(_igBandWho, (narrow ? 380 : 459) * x, 99 * y, v.NameWidth + 4 * x, 40 * y);
             FitBandText(_igBandWho, _igBandWhoCache);
             BandRect(_igBandMeta, 459 * x, 144 * y, 125 * x, 31 * y);
             _igBandMeta.style.fontSize = Mathf.Max(min, 19 * u);
             Round(_igMinute, 4 * u); Round(_igBandMeta, 3 * u);
         }
 
-        // A two-digit score and long names stay inside their own column. Ellipsis is
-        // the last resort once we reach the 720p readability floor.
+        // Refit from the complete incident strings, even after a worn set
+        // takes over an open broadcast. No clipping through a name glyph.
         private void FitBandText(Label label, string text)
         {
             if (_igBand.Styled) return; // fitted together after the verdict's final text bind
             float x = _igBand.Width / IgBandBoxW, u = Mathf.Min(x, _igBand.Height / IgBandBoxH);
             bool score = ReferenceEquals(label, _igBandScore), scorer = ReferenceEquals(label, _igBandWho);
-            float budget = (score ? 78f : scorer ? 197f : 108f) * x;
+            float budget = scorer ? _igBand.NameWidth : (score ? 78f : 108f) * x;
             float nominal = (score ? 30f : scorer ? 28f : 20f) * u;
-            float em = 0f;
-            foreach (char ch in text ?? "") em += ch == ' ' ? .32f : ch < 128 ? .58f : 1f;
-            float fs = Mathf.Min(nominal, budget / Mathf.Max(1f, em));
-            label.style.fontSize = Mathf.Max(11.5f / PpPanelScale(), fs);
+            float floor = BandMinFs();
+            if (score)
+            {
+                if (text != null && BandEm(text) * floor > budget) text = text.Replace(" ", "");
+            }
+            else
+            {
+                bool player = scorer && _igMode == IgMode.Band && _igHasIncident && !_igBandOwnGoal;
+                if (!player) floor = Mathf.Max(.7f * nominal, floor);
+                text = BandNameText(NoEmoji(text ?? ""), player, budget / Mathf.Max(.7f * nominal, floor), false);
+                if (text.Length > 0 && BandEm(text) * floor > budget)
+                    text = System.Globalization.StringInfo.GetNextTextElement(text) + ".";
+            }
+            if (label.text != text) label.text = text ?? "";
+            label.style.fontSize = Mathf.Max(floor, Mathf.Min(nominal, budget / BandEm(text)));
         }
 
         private static string BandSituation(int ours, int theirs) =>
