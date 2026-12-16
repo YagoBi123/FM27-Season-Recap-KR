@@ -1,0 +1,55 @@
+{
+  "id": "pixel-town",
+  "name": "픽셀 타운",
+  "author": "GPT",
+  "version": "9.3.0",
+  "description": "우리 팀과 함께 자라는 축구 도시",
+  "modes": {
+    "dark": {
+      "bg": "#171025",
+      "bg2": "#211530",
+      "panel": "#281b3a",
+      "soft": "#382650",
+      "line": "#684d77",
+      "faint": "#c4b2ce",
+      "muted": "#d7c5da",
+      "ink": "#fff6e4",
+      "accent": "#ffe177"
+    },
+    "black": {
+      "bg": "#0d0914",
+      "bg2": "#191026",
+      "panel": "#1d142b",
+      "soft": "#322543",
+      "line": "#583e65",
+      "faint": "#baa7c4",
+      "muted": "#d7c5da",
+      "ink": "#fff6e4",
+      "accent": "#ffe177"
+    },
+    "light": {
+      "bg": "#e8dac8",
+      "bg2": "#d6c5b3",
+      "panel": "#fff7df",
+      "soft": "#f8eacc",
+      "line": "#b89a7d",
+      "faint": "#655063",
+      "muted": "#533a55",
+      "ink": "#301d39",
+      "accent": "#8b293b"
+    }
+  },
+  "accent": "#ffe177",
+  "hues": {
+    "green": "#3fb36b",
+    "red": "#e0594f",
+    "blue": "#4f97d9",
+    "yellow": "#e9b440"
+  },
+  "saturation": 0.85,
+  "status": {},
+  "layout": {
+    "radius": 0.1,
+    "density": 1
+  }
+}

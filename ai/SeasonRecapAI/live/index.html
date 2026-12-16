@@ -193,6 +193,22 @@
   }, 25000);
 })();
 </script>
+<script>
+// Only the selected theme requests the optional module. Its CSS failure can precede YG startup.
+(function(){
+  var id='pixel-town', pending=false;
+  function recover(){if(window.YG&&YG.uiSkin)YG.uiSkin('claude-classic');else pending=true}
+  function theme(e){
+    if(e&&e.detail&&e.detail.fail===id||pending){pending=false;recover();return}
+    if(document.documentElement.dataset.uiskin!==id){if(window.YgTown)YgTown.stop();return}
+    if(!window.YG||!YG.loadMod)return;
+    YG.loadMod(id,function(){if(document.documentElement.dataset.uiskin===id){if(window.YgTown)YgTown.start(recover);else recover()}},
+      function(){if(document.documentElement.dataset.uiskin===id)recover()});
+  }
+  window.addEventListener('yagobi:uiskin',theme);
+  window.addEventListener('load',function(){theme()},{once:true});
+})();
+</script>
 <script src="/app.js"></script>
 </body>
 </html>
