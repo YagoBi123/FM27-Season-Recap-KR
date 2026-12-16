@@ -63,7 +63,7 @@ assert.deepEqual(five.g.ratings,[5.9,6,7,8,8.3]);
 assert.deepEqual(five.g.season,[0,0,0,0,1]);
 assert.deepEqual(five.g.leader,[1,2,3,4,4]);
 assert.equal(five.g.leaderName,'Jay White');
-five.has('pair'); five.has('ratings'); five.has('season',false);
+five.has('pair'); five.has('ratings'); five.has('season'); assert.match(five.html,/f7charts four/);   // four-graphs-v1: the season flow joins the early card too
 assert.match(five.text,/0\.60/); assert.match(five.text,/0\.56/);
 assert.match(five.text,/7\.0/); assert.match(five.text,/8\.3/);
 assert.match(five.text,/MB/);

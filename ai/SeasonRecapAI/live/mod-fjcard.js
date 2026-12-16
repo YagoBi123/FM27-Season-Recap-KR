@@ -811,6 +811,11 @@
 .f7charts.two{grid-template-columns:54fr 46fr}
 .f7[data-state=race] .f7charts{height:88px}.f7charts.three{grid-template-columns:274fr 374fr 292fr}
 .f7[data-state=cup] .f7charts.two{grid-template-columns:459fr 481fr}
+.f7 .f7charts.four{grid-template-columns:repeat(var(--f7n,4),minmax(0,1fr));height:92px}.f7charts.four>div{padding:6px 9px 2px}
+.f7charts.four .f7bar{grid-template-columns:44px 1fr 34px;gap:5px;font-size:12px}.f7charts.four .f7bar b{font-size:13px}
+.f7charts.four .f7col i{width:14px}.f7charts.four .f7col{font-size:11px}.f7charts.four .f7col b{font-size:10px}
+.f7charts.four .f7stats b{font-size:15px}.f7charts.four .f7axis{font-size:11px}.f7charts.four .f7stops b{font-size:12px}
+.f7charts.four svg{height:40px}
 .f7charts>div{overflow:hidden;padding:6px 12px 2px}.f7charts>div+div{border-left:var(--edge)}
 .f7charts svg{display:block;width:100%;height:34px;margin:1px 0}
 .f7[data-state=race] .f7charts svg{height:41px;margin:3px 0 1px}
@@ -996,16 +1001,15 @@
       if (cup) {
         panels.push(shots()||todayStats(3),cupTeam());
       } else {
-        const recent=chance(), rate=ratings();
-        if (race) panels.push(season());
-        const left=recent || shots();
-        if (left) panels.push(left);
-        if (!left || !rate) panels.push(todayStats(race&&rate?3:4));
-        if (rate) panels.push(rate);
+        // four-graphs-v1 (jacob 12-16 picked '그래프 4개판으로'): up to four equal panels (season flow, recent xG, today's shots, ratings);
+        //   a missing one gives its place to today's stat chips, so the row never runs short.
+        const four=[season(),chance(),shots(),ratings()].filter(Boolean);
+        if (four.length<4) four.splice(Math.min(2,four.length),0,todayStats(four.length<=2?3:2));
+        panels.push(...four.slice(0,4));
       }
       const visible=panels.filter(Boolean);
       if (!visible.length) visible.push('<div class="f7today">'+title('오늘 기록','—')+'</div>');
-      return `<div class="f7charts${visible.length===3?' three':visible.length===2?' two':''}">${visible.join('')}</div>`;
+      return `<div class="f7charts${!cup&&visible.length>=3?' four':visible.length===3?' three':visible.length===2?' two':''}"${!cup&&visible.length>=3?' style="--f7n:'+visible.length+'"':''}>${visible.join('')}</div>`;
     }
   }
 
