@@ -1276,17 +1276,26 @@ function valid100(q){
  const h=q.h100;
  return h===undefined||h&&h.v===1&&['100','115','130','150'].includes(h.font)&&['normal','strong','pattern'].includes(h.contrast)&&
  list20(h.fixtures,12,x=>Array.isArray(x)&&x.length===3&&day(x[0])===x[0]&&!!x[0]&&x[0]<=q.date&&limited(x[1],400)&&limited(x[2],40))&&
- list20(h.entries,360,x=>x&&['parade','path','lab','target','grade','travel','script','meet','answer','feedback','contract','wvisit','wmind','wletter','wdesk','wgoal','wafter','wchant','wvote','wnews','wreview','wxi','wtime','wai','w3talk','w3local','w3stands','w3pledge','w3derby','w3alum','w3goal','w3pin','w3look','w3widgets','w3turn','w3ending','w4visit','w4chapter','w4boss','w4fan','w4banner','w4ticket','w4answer','w4exhibit','w4album'].includes(x.k)&&limited(x.id,460)&&!!day(x.day)&&x.day===day(x.day)&&x.day<=q.date&&list20(x.values,12,t=>limited(t,480))&&valid3(x)&&x.values.length>=({wvisit:3,wmind:2,wletter:4,wdesk:1,wgoal:1,wafter:4,wchant:2,wvote:4,wnews:4,wreview:9,wxi:1,wtime:2,wai:2,path:5,w3talk:6,w3local:4,w3stands:1,w3pledge:6,w3derby:5,w3alum:5,w3goal:2,w3pin:4,w3look:7,w3widgets:3,w3turn:2,w3ending:3,w4visit:3,w4chapter:6,w4boss:4,w4fan:5,w4banner:3,w4ticket:4,w4answer:5,w4exhibit:5,w4album:12}[x.k]||0))&&new Set(h.entries.map(x=>x.k+'/'+x.id)).size===h.entries.length
+ list20(h.entries,360,x=>x&&['parade','path','lab','target','grade','travel','script','meet','answer','feedback','contract','wvisit','wmind','wletter','wdesk','wgoal','wafter','wchant','wvote','wnews','wreview','wxi','wtime','wai','w3talk','w3local','w3stands','w3pledge','w3derby','w3alum','w3goal','w3pin','w3look','w3widgets','w3turn','w3ending','w4visit','w4chapter','w4boss','w4fan','w4banner','w4ticket','w4answer','w4exhibit','w4album','w5ground','w5met','w5decision','w5story','w5watch','w5ink','w5voice','w5lead','w5rival'].includes(x.k)&&limited(x.id,460)&&!!day(x.day)&&x.day===day(x.day)&&x.day<=q.date&&list20(x.values,12,t=>limited(t,480))&&valid3(x)&&x.values.length>=({wvisit:3,wmind:2,wletter:4,wdesk:1,wgoal:1,wafter:4,wchant:2,wvote:4,wnews:4,wreview:9,wxi:1,wtime:2,wai:2,path:5,w3talk:6,w3local:4,w3stands:1,w3pledge:6,w3derby:5,w3alum:5,w3goal:2,w3pin:4,w3look:7,w3widgets:3,w3turn:2,w3ending:3,w4visit:3,w4chapter:6,w4boss:4,w4fan:5,w4banner:3,w4ticket:4,w4answer:5,w4exhibit:5,w4album:12}[x.k]||0))&&new Set(h.entries.map(x=>x.k+'/'+x.id)).size===h.entries.length
 }
 function valid3(x){
- if(!x.k.startsWith('w3')&&!x.k.startsWith('w4'))return true;
+ if(!/^w[345]/.test(x.k))return true;
  const v=x.values,idx=(s,max)=>/^\d$/.test(s)&&+s<max;
  switch(x.k){
+  case 'w5ground':return v.length===4&&/^(?:[0-9]|1[01])$/.test(v[0])&&[1,2].every(i=>/^#[\da-f]{6}$/i.test(v[i]))&&idx(v[3],4);
+  case 'w5met':return v.length===5&&/^(?:\d|[12]\d)$/.test(x.id)&&v[0]===x.day;
+  case 'w5decision':return v.length===6&&idx(v[0],5)&&!!day(v[1])&&v[1]<=x.day;
+  case 'w5story':return v.length===6&&!!id({id:v[0]})&&idx(v[1],8)&&idx(v[2],3);
+  case 'w5watch':return v.length===6&&!!day(v[0])&&v[0]>=x.day&&!!v[1];
+  case 'w5rival':return v.length===1&&!!v[0];
+  case 'w5ink':return v.length===1&&idx(v[0],5);
+  case 'w5voice':return v.length===4&&idx(v[0],8)&&idx(v[1],3);
+  case 'w5lead':return v.length===4&&!!v[0]&&!!v[1];
   case 'w3stands':return idx(v[0],3);
   case 'w3look':return [1,2].every(i=>/^#[\da-f]{6}$/i.test(v[i]))&&idx(v[3],4)&&idx(v[4],4);
   case 'w3goal':return idx(v[0],6);
-  case 'w3widgets':return v.length===3&&new Set(v).size===3&&v.every(z=>idx(z,9));
-  case 'w4visit':return Number.isInteger(+x.id)&&+x.id>=0&&+x.id<50&&String(+x.id)===x.id;
+  case 'w3widgets':return v.length===3&&new Set(v).size===3&&v.every(z=>/^(?:\d|1\d|2[0-5])$/.test(z));
+  case 'w4visit':return Number.isInteger(+x.id)&&+x.id>=0&&+x.id<100&&String(+x.id)===x.id;
   case 'w4chapter':case 'w4exhibit':return !!id({id:v[0]});
   case 'w4album':return v[0]===x.id&&day(v[11])===x.day;
   case 'w4banner':return !!v[1]&&v[1].length<=12;
@@ -1351,7 +1360,7 @@ function vault100(){
 function follow100(){
  if(screen100&&!screen100.closed)screen100.close();screen100=null
 }
-function monitor100(){
+function monitor100(players=[]){
  follow100();
  const w=window.open('','_blank','popup,width=570,height=730');
  if(!w){notice='보조 창을 열 수 없어 이 창의 요약을 표시합니다.';sel.show100=true;return}
@@ -1359,7 +1368,8 @@ function monitor100(){
  root.title='야고비 · 고정 요약';
  const h=root.createElement('article');h.style.cssText='font:20px/1.8 system-ui;padding:8%;background:#142337;color:#f6e7c1;min-height:85vh;white-space:pre-wrap';
  h.textContent=[m.club,m.today+' 기준 고정 요약',m.season+'  '+form(m.games),'다음 상대 · '+(m.next[0]?.opp||'미정'),'부상 표시 '+m.health.length+'명 · 계약 확인 '+m.exp.length+'명','',...m.games.slice(0,8).map(x=>x.date+'   '+x.opp+'   '+x.gf+' – '+x.ga)].join('\n');
- root.body.replaceChildren(h)
+ if(players.length){h.textContent+='\n\n선수 비교  /  출전 · 득점 · 도움\n'+players.map(a=>a.join('　')).join('\n')}
+ root.body.style.cssText='margin:0;background:#142337';root.body.replaceChildren(h)
 }
 function skin100(){
  const h=p.h100||init100();dlg.style.setProperty('--scale100',h.font+'%');dlg.dataset.font100=h.font;dlg.dataset.vision=h.contrast
@@ -1378,7 +1388,7 @@ const hubMap=[
  ]],
  ['감독',[
   ['오늘의 업무', ['tab:office','감독실'],['arc:desk3','먹빛 홈'],['arc:editor','먹빛 브리핑'],['arc:quest','감독 수첩'],['arc:council','감독 회의']],
-  ['감독 생활', ['arc:boss4','감독 계보'],['arc:homecoming','감독의 길'],['tab:house','자택과 카드'],['arc:study','감독실 꾸미기'],['tab:career','연대기'],['arc:book','감독 자서전']]
+  ['감독 생활', ['arc:boss4','계보와 결정'],['arc:homecoming','감독의 길'],['tab:house','자택과 카드'],['arc:study','감독실 꾸미기'],['tab:career','연대기'],['arc:book','감독 자서전']]
  ]],
  ['경기',[
   ['대진과 원정', ['arc:game4','매치데이'],['arc:feud','라이벌 전적'],['tab:rival','라이벌 연대기'],['arc:street','경기일 거리'],['arc:tour','원정 일지'],['arc:away','유럽 원정']],
@@ -1389,7 +1399,7 @@ const hubMap=[
   ['방송과 다큐', ['arc:tv3','방송국'],['arc:studio','특집 방송'],['arc:edit','방송 편집'],['tab:film','시즌 다큐']]
  ]],
  ['기록',[
-  ['구단의 역사', ['tab:museum','박물관'],['arc:museum4','기념관'],['arc:golden','역대 XI'],['arc:legacy','왕조'],['arc:decade','타임캡슐'],['arc:finale','엔딩']],
+  ['구단의 역사', ['tab:museum','박물관'],['arc:museum4','구단 역사관'],['arc:golden','역대 XI'],['arc:legacy','왕조'],['arc:decade','타임캡슐'],['arc:finale','커리어 영화']],
   ['관리와 설정', ['arc:vault','기록 관리'],['tab:settings','위젯 설정'],['arc:access','화면·점검']]
  ]]
 ];
@@ -1493,7 +1503,7 @@ function draw30(){
 function nav30(k,n,z){
  if(k==='arc'){
   delete sel.farewell3;
-  if(n!==sel.arc){delete sel.pan4;if(n!=='metro')delete sel.focus4;delete sel.look3;if(n!=='metro'||!sel.focus4)delete sel.zJZoom;delete sel.zJCapacity}
+  if(n!==sel.arc){delete sel.tour5;delete sel.pan4;if(n!=='metro')delete sel.focus4;delete sel.look3;if(n!=='metro'||!sel.focus4)delete sel.zJZoom;delete sel.zJCapacity}
   const host=dlg,t=++ticket;
   const go=()=>{
    if(!dlg||dlg!==host||t!==ticket||playing(Y.state.data))return;
@@ -1516,6 +1526,7 @@ function nav30(k,n,z){
  return false
 }
 function change30(k,n){
+ if(k==='zA'){delete sel.zJVTale;delete sel.zJVReply}if(k==='zJYear')delete sel.zJVRoof;
  if(k==='zJArea'){sel.zJZoom='1';delete sel.pan4;delete sel.focus4}
  if(k==='zJVenue'){delete sel.pan4;delete sel.focus4}
  if(k==='zJQuestion4')delete sel.zJQuote4;

@@ -2,8 +2,8 @@
   "id": "pixel-town",
   "name": "픽셀 타운",
   "author": "GPT",
-  "version": "4.0.0-rc.1",
-  "revision": 4001,
+  "version": "5.0.0-rc.1",
+  "revision": 5001,
   "description": "우리 팀과 함께 자라는 축구 도시",
   "modes": {
     "dark": {
