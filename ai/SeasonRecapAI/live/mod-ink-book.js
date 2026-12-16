@@ -156,6 +156,19 @@ html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#
 #yInkBar.folded{min-height:0;padding:.12em .7em}
 #yInkBar.folded :is(small,span){display:none}
 @media(max-width:900px){#yInkBar .yb-open :is(small,span){display:none}#yInkBar em{max-width:55%}}
+#yInkBar{border-radius:8px;box-shadow:0 5px 14px #0001;font-variant-numeric:tabular-nums}
+#yInkBar .yb-open b::before{content:"03　";font:bold .93em monospace;opacity:.78}
+#yInkBook{border-radius:13px;padding:clamp(15px,3vw,30px);width:min(720px,95vw)}
+#yInkBook>strong{letter-spacing:.09em}
+#yInkBook h3{letter-spacing:-.045em;font-size:clamp(26px,3vw,38px)}
+#yInkBook .yiResults,#yInkBook .yiQuick{display:flex;gap:9px;margin:11px 0;flex-wrap:wrap}
+#yInkBook .yiResults div{flex:1 1 106px;border-left:2px solid var(--a);padding:4px 10px;background:#8881}
+#yInkBook .yiResults small{display:block;font-size:.88em;overflow-wrap:anywhere}
+#yInkBook .yiQuick button{padding:.4em .7em;font-size:.94em}
+#yInkBook .yiQuick button:hover{background:var(--a);color:var(--bg)}
+#yInkBook .yiMeter{float:right;font-variant-numeric:tabular-nums;color:var(--m)}
+#yInkBook textarea{border-radius:7px}
+
 #yInkBar :focus-visible,#yInkBook :focus-visible{outline:3px solid var(--a);outline-offset:2px}`;
    document.head.append(css)
   }
@@ -178,7 +191,7 @@ html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#
     const recall=remember(book,n),editable=book.canEdit(n);
     const dialog=box=document.createElement('dialog');
     dialog.id='yInkBook';dialog.setAttribute('aria-labelledby','yiOpp');
-    dialog.innerHTML='<strong>상대별 수첩</strong><h3 id="yiOpp"></h3><small></small><section><strong></strong><p></p></section><label for="yiText">이번 경기 메모</label><textarea rows="4" maxlength="180" id="yiText"></textarea><footer><span role="status"></span><button type="button" data-exit>닫기</button><button type="button" data-store>저장</button></footer>';
+    dialog.innerHTML='<strong>MUKBIT　03　/　상대별 수첩</strong><h3 id="yiOpp"></h3><small></small><div class="yiResults" aria-label="지난 맞대결"></div><section><strong></strong><p></p></section><label for="yiText">이번 경기 메모</label><small class="yiMeter"></small><div class="yiQuick"></div><textarea rows="4" maxlength="180" id="yiText"></textarea><footer><span role="status"></span><button type="button" data-exit>닫기</button><button type="button" data-store>저장</button></footer>';
     const q=s=>dialog.querySelector(s);
     q('h3').textContent=n.opp;q('small').textContent=[n.date,n.comp,n.home?'홈':n.home===false?'원정':''].filter(Boolean).join('　·　');
     q('section strong').textContent=recall.heading;
@@ -187,6 +200,28 @@ html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#
     if(recall.separate)q('p').className='yiOther';
     const input=q('textarea'),status=q('[role=status]');
     input.value=book.match(n)?.note||'';input.readOnly=!editable;
+    const meet=book.meetings(n).filter(x=>!x.uncertain);
+    const strip=q('.yiResults'),meter=q('.yiMeter');
+    for(const x of meet){
+      const a=document.createElement('div'),tag=document.createElement('b'),line=document.createElement('small');
+      tag.textContent=x.gf+' – '+x.ga+' '+({W:'승',L:'패',D:'무'})[x.res];
+      line.textContent=[bookDay(x.date),x.home===true?'홈':x.home===false?'원정':'',x.comp].filter(Boolean).join(' · ');
+      a.append(tag,line);strip.append(a)
+    }
+    if(!meet.length)strip.textContent='확인된 지난 맞대결이 없습니다.';
+    const count=()=>{meter.textContent=input.value.length+' / 180'};
+    count();input.addEventListener('input',count);
+    for(const label of ['측면 뒷공간','세컨드 볼','세트피스','전방 압박']){
+      const b=document.createElement('button');b.type='button';b.textContent='+ '+label;b.disabled=!editable;
+      b.onclick=()=>{
+        const entry=(input.value&&!input.value.endsWith('\n')?'\n':'')+label+'　';
+        if(input.value.length+entry.length>180){status.textContent='남은 글자 수를 확인하세요.';return}
+        input.value+=entry;input.focus();count()
+      };
+      q('.yiQuick').append(b)
+    }
+
+
     status.textContent=editable?'이 기기에만 저장해요.':'날짜, 일정 또는 메모를 확인할 수 없어 읽기만 가능해요.';
     q('[data-store]').hidden=!editable;
     q('[data-store]').onclick=()=>{

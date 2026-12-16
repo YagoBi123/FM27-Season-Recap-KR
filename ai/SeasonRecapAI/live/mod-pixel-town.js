@@ -409,7 +409,7 @@ function attach(method){
     })();
         // League, stadium and trophy records are independent. Never infer a win from rank.
     const city=(()=>{
-      const maps={hill:['언덕 도시','town-day'],coast:['해안 도시','coast'],metro:['야경 도시','metro'],port:['무역항','town-day',0],mill:['공업 도시','town-day',1],alps:['설산 도시','town-day',2],green:['전원 마을','town-day',3],capital:['강변 대도시','town-day',4]};
+      const maps={hill:['언덕 도시','town-day'],coast:['해안 도시','town-day',5],metro:['야경 도시','town-day',6],port:['무역항','town-day',0],mill:['공업 도시','town-day',1],alps:['설산 도시','town-day',2],green:['전원 마을','town-day',3],capital:['강변 대도시','town-day',4]};
       const levels=['동네 구장','클럽하우스','이적 본부','기념 광장'];
       const list=v=>Array.isArray(v)?v.filter(Boolean):[];
       const num=v=>v==null||v===''||!Number.isFinite(+v)||+v<0?null:Math.round(+v);
@@ -771,7 +771,7 @@ function attach(method){
        probe.onerror=()=>{if(root&&skyProbe===probe)fail()};
        probe.src='/pt-skylines.webp'
       }
-      const bands=[0,20,40,60,80,100];
+      const bands=Array.from({length:8},(_,i)=>i*100/7);
       function strip(i){
        const a=bands[i]+.45,b=bands[i+1]-.45;
        return '--sh:'+10000/(b-a)+'%;--sy:'+a/(100-(b-a))*100+'%;'
@@ -2734,11 +2734,11 @@ window.YgTown={
  start(recover){
   if(active)return;
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=200';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=4001';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='200'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='4001'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
