@@ -166,6 +166,7 @@ namespace SeasonReview
                     p.G is < 0 or > 200 || !Xg(p.Xg)))) return false;
             if (x.Ratings != null && (x.Ratings.Length > 5 ||
                 Array.Exists(x.Ratings, r => !double.IsFinite(r) || r <= 0 || r > 10))) return false;
+            if (x.Rate is double rate && (!double.IsFinite(rate) || rate <= 0 || rate > 10)) return false;
             if (x.Shots is < 0 or > 200 || x.Goals is < 0 or > 200 || x.Goals > x.Shots ||
                 x.OnTarget is < 0 or > 200 || x.OnTarget > x.Shots || x.Touches is < 0 or > 999 ||
                 (x.Xg.HasValue && !Xg(x.Xg.Value))) return false;
