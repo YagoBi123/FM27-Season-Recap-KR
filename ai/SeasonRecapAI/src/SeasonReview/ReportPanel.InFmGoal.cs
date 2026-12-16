@@ -414,6 +414,7 @@ namespace SeasonReview
         private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
         private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
         private bool _ifMasterOffSaid;
+        private bool _comProbe, _fmColProbe, _fmModalProbe;
         private void SyncInFmSwitches()
         {
             bool coin = false, coinJson = false;
@@ -435,6 +436,8 @@ namespace SeasonReview
             HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
             _hitchLab = false;
             _ppWhyDiag = false;
+            // Explicit, non-piece words. A missing, empty or disabled lab file leaves probes off.
+            _comProbe = _fmColProbe = _fmModalProbe = GameBindings.LangSpyLab = false;
             try
             {
                 InFmCfg.ConfigFolder ??= BepInEx.Paths.ConfigPath;
@@ -457,6 +460,10 @@ namespace SeasonReview
                             if (w.Equals("nativegoal=on", StringComparison.OrdinalIgnoreCase)) _ngEnabled = true;
                             else if (w.Equals("nativegoal=off", StringComparison.OrdinalIgnoreCase)) _ngEnabled = false;
                             else if (w.Equals("ppwhy", StringComparison.OrdinalIgnoreCase)) _ppWhyDiag = master;
+                            else if (w.Equals("langspy", StringComparison.OrdinalIgnoreCase)) GameBindings.LangSpyLab = master;
+                            else if (w.Equals("comprobe", StringComparison.OrdinalIgnoreCase)) _comProbe = master;
+                            else if (w.Equals("fmcolprobe", StringComparison.OrdinalIgnoreCase)) _fmColProbe = master;
+                            else if (w.Equals("fmmodalprobe", StringComparison.OrdinalIgnoreCase)) _fmModalProbe = master;
                             else if (w.Equals("tc", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tc";
                             else if (w.Equals("tr", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tr";
                             else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";

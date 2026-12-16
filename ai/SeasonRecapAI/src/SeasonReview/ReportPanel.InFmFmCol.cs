@@ -10,7 +10,7 @@ namespace SeasonReview {
     /// and 평점 chip take FM's own colours. FM's player-card bar (BindingExpect_SquadOverview, found by fm-bottom) is read every 60 s (300 s once no 체력 texts show) on the
     /// main thread (≤ 1200 nodes): every 'NN%' text gives a condition sample (its text colour), every 'N.N' text a rating sample (its chip
     /// colour). A value takes FM's colour when FM showed that value, or when the FM samples just below and above it share one colour.
-    /// Else FM's default scale. Read only; log '[fmcol]'.
+    /// Else FM's default scale. Read only; the fmcolprobe lab word enables the trace.
     /// </summary>
     internal sealed partial class ReportPanel {
         // FM's default condition scale (fallback): ≥ 90 dark green, 75–89 light green, 60–74 yellow, 45–59 orange, < 45 red
@@ -67,7 +67,7 @@ namespace SeasonReview {
             var now = DateTime.UtcNow; if (now < _fmColNext) return; _fmColNext = now.AddSeconds(_fmColCond == 0 && _fmRtS.Count > 0 && _fmColRuns > 3 ? 300 : 60); _fmColRuns++;
             if (matchKey != _fmColMatch) { _fmColMatch = matchKey; _fmColLogs = 0; }
             _inFmBudget.Hold();   // ko-stagger-v1 Fable S-1
-            var sw = Stopwatch.StartNew(); int visited = 0, nc = 0, nr = 0;
+            long start = _fmColProbe ? Stopwatch.GetTimestamp() : 0; int visited = 0, nc = 0, nr = 0;
             try
             {
                 var q = new Queue<VisualElement>(); q.Enqueue(squad);
@@ -78,14 +78,14 @@ namespace SeasonReview {
                     if (te != null)
                     {
                         string t = null; try { t = te.text?.Trim(); } catch (Exception) { }
-                        if (!string.IsNullOrEmpty(t) && t.Length <= 5) { if (FmColTake(te, t)) { if (t.EndsWith("%")) nc++; else nr++; } }
+                        if (!string.IsNullOrEmpty(t) && t.Length <= 5) { if (FmColTake(te, t) && _fmColProbe) { if (t.EndsWith("%")) nc++; else nr++; } }
                     }
                     int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
                     for (int i = 0; i < n && i < 120; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) q.Enqueue(c); }
                 }
             }
-            catch (Exception e) { if (_fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] read failed: " + e.Message); }
-            if (_fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] read " + visited + " nodes, " + nc + " 체력 + " + nr + " 평점 texts, " + sw.Elapsed.TotalMilliseconds.ToString("0.00", CultureInfo.InvariantCulture) + " ms · known 체력 " + _fmCondS.Count + " · 평점 " + _fmRtS.Count);
+            catch (Exception e) { if (_fmColProbe && _fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] read failed: " + e.Message); }
+            if (_fmColProbe && _fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] read " + visited + " nodes, " + nc + " 체력 + " + nr + " 평점 texts, " + ((Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency).ToString("0.00", CultureInfo.InvariantCulture) + " ms · known 체력 " + _fmCondS.Count + " · 평점 " + _fmRtS.Count);
         }
 
         private bool FmColTake(TextElement te, string t)
@@ -95,7 +95,7 @@ namespace SeasonReview {
             {
                 if (!int.TryParse(t.TrimEnd('%', ' '), NumberStyles.None, CultureInfo.InvariantCulture, out int v) || v < 1 || v > 100) return false;
                 if (Grayish(fg)) return true;   // FM writes this number in plain grey/white: no colour to learn
-                FmColPut(_fmCondS, v, fg, fg, "체력 " + v + "%");
+                FmColPut(_fmCondS, v, fg, fg, _fmColProbe && _fmColLogs < 30 ? "체력 " + v + "%" : null);
                 return true;
             }
             if (t.Length >= 3 && char.IsDigit(t[0]) && (t[t.Length - 2] == '.' || t[t.Length - 2] == ',') && char.IsDigit(t[t.Length - 1]))
@@ -104,7 +104,7 @@ namespace SeasonReview {
                 Color bg = Color.clear; VisualElement e = te;
                 for (int up = 0; up < 3 && e != null; up++) { try { var b = e.resolvedStyle.backgroundColor; if (b.a > 0.3f) { bg = b; break; } } catch (Exception) { } try { e = e.hierarchy.parent; } catch (Exception) { e = null; } }
                 if (bg.a <= 0.3f) { if (Grayish(fg)) return true; bg = fg; fg = Color.white; }   // FM colours the number itself
-                FmColPut(_fmRtS, (int)Math.Round(r * 10f), bg, fg, "평점 " + t);
+                FmColPut(_fmRtS, (int)Math.Round(r * 10f), bg, fg, _fmColProbe && _fmColLogs < 30 ? "평점 " + t : null);
                 return true;
             }
             return false;
@@ -116,7 +116,7 @@ namespace SeasonReview {
         {
             if (s.TryGetValue(v, out var old) && ColNear(old.A, a) && ColNear(old.B, b)) return;
             s[v] = new FmColSample { V = v, A = a, B = b };
-            if (_fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] " + what + " = #" + ColorUtility.ToHtmlStringRGB(a) + (ColNear(a, b) ? "" : " / #" + ColorUtility.ToHtmlStringRGB(b)));
+            if (_fmColProbe && _fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] " + what + " = #" + ColorUtility.ToHtmlStringRGB(a) + (ColNear(a, b) ? "" : " / #" + ColorUtility.ToHtmlStringRGB(b)));
         }
     }
 }
