@@ -11,7 +11,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int TabIconSize = 40;
-        private static readonly int[] GroupIcons = { 0, 3, 4, 6, 7, 8 };   // tab-ico-v1 (same as HtmlRenderer.GroupIcons)
+        private static readonly int[] GroupIcons = { 0, 3, 4, 5, 6, 6, 7, 2, 8, 10 };   // season page → existing mask
 
         // cover, now, wrapped, competitions, players, cards, transfers & finances, club & fans, career, achievements, next season
         private static readonly string[] TabIconMasks =
@@ -36,7 +36,7 @@ namespace SeasonReview
         /// <summary>The picture of a tab group in one colour, or null when it cannot be made.</summary>
         private Texture2D TabIcon(int group, Color color)
         {
-            group = group >= 0 && group < GroupIcons.Length ? GroupIcons[group] : -1;   // tab-ico-v1: six tabs → the matching old mask
+            group = group >= 0 && group < GroupIcons.Length ? GroupIcons[group] : -1;   // Reuse the original icon masks
             if (group < 0 || group >= TabIconMasks.Length) return null;
             if (_tabIcons.TryGetValue((group, color), out var cached) && cached != null) return cached;
             Texture2D texture = null;
@@ -157,25 +157,47 @@ namespace SeasonReview
         }
 
         /// <summary>rcfm-1 (jacob 12-16 picked A "왼쪽 목록 + 한 판"): one FM-style row of the left page list.</summary>
-        private Button SideItem(string label, bool indent, Action onClick)
+        private Button SideItem(PanelTab tab, bool compact, Action onClick)
         {
-            var button = MakeButton(label, Color.clear, onClick);
-            button.style.fontSize = new StyleLength((Plugin.RecapOnly ? RecapLayout.Font(12.5f, TextScale) : 12.5f * TextScale));
-            Pad(button, indent ? 18f : 12f, 5f);
+            var button = MakeButton("", Color.clear, onClick);
+            button.style.flexDirection = new StyleEnum<FlexDirection>(compact ? FlexDirection.Column : FlexDirection.Row);
+            button.style.alignItems = new StyleEnum<Align>(Align.Center);
+            button.style.justifyContent = new StyleEnum<Justify>(compact ? Justify.Center : Justify.FlexStart);
+            button.style.height = new StyleLength(28f);
+            Pad(button, compact ? 0f : 10f, 0f);
             button.style.marginTop = button.style.marginBottom = button.style.marginLeft = button.style.marginRight = new StyleLength(0f);
-            Try(() => button.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft));
             button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderRightWidth = new StyleFloat(0f);
             button.style.borderLeftWidth = new StyleFloat(3f);
-            button.style.borderTopLeftRadius = button.style.borderTopRightRadius =
-                button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = new StyleLength(0f);
+            Round(button, 0f);
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.style.width = icon.style.height = new StyleLength(compact ? 12f : 15f);
+            if (!compact) icon.style.marginRight = new StyleLength(8f);
+            var image = TabIcon(tab.Group, DimColor);
+            if (image != null) { SetPicture(icon, image); button.Add(icon); }
+            var name = Text(compact ? _recapStrings.Get("rcfm.short." + tab.Id) : tab.Label,
+                12f, TextColor, wrap: false);
+            name.pickingMode = PickingMode.Ignore;
+            name.style.fontSize = new StyleLength(compact ? 11f : 12f);
+            name.style.height = new StyleLength(compact ? 14f : 22f);
+            name.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            button.Add(name);
+            _groupLabels.Add(name);
+            _groupIcons.Add(icon);
+            _groupOfButton.Add(tab.Group);
             return button;
         }
 
-        private static void PaintSideItem(Button button, bool open)
+        private void PaintSideItem(int index, bool open)
         {
-            button.style.backgroundColor = new StyleColor(open ? new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.14f) : Color.clear);
-            button.style.color = new StyleColor(open ? AccentColor : TextColor);
-            button.style.borderLeftColor = new StyleColor(open ? AccentColor : Color.clear);
+            var button = _tabButtons[index];
+            var gold = SeasonGold;
+            button.style.backgroundColor = new StyleColor(open ? new Color(gold.r, gold.g, gold.b, 0.14f) : Color.clear);
+            button.style.borderLeftColor = new StyleColor(open ? gold : Color.clear);
+            if (index < 0 || index >= _groupLabels.Count) return;
+            _groupLabels[index].style.color = new StyleColor(open ? gold : TextColor);
+            _groupLabels[index].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(open ? FontStyle.Bold : FontStyle.Normal);
+            var mask = TabIcon(_groupOfButton[index], open ? gold : DimColor);
+            if (mask != null) SetPicture(_groupIcons[index], mask);
         }
 
         /// <summary>A "jump to" link: plain small text, so it does not look like a tab.</summary>
