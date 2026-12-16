@@ -9,7 +9,8 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private bool WidePage => _rows && _panelSize != PanelSize.Small &&
-            (float.IsNaN(_box.layout.width) || (Plugin.RecapOnly && _box.layout.width <= 0f) || _box.layout.width >= 1000f);
+            (float.IsNaN(_box.layout.width) || (Plugin.RecapOnly && _box.layout.width <= 0f) || _box.layout.width - SideNavWidth >= 1000f);
+        private float SideNavWidth => _sideNav ? 176f : 0f;   // rcfm-1: the left list takes this much of the box
 
         private void AddPageContent(VisualElement page, PanelTab tab, bool cover)
         {
@@ -515,7 +516,7 @@ namespace SeasonReview
                 groups[^1].Add(b);
             }
             float available = WidePage && _box.layout.width > 0f
-                ? Math.Max(850f, _box.layout.width - 100f) : 1060f;
+                ? Math.Max(850f, _box.layout.width - SideNavWidth - 100f) : 1060f;
             int max = WidePage ? Math.Min(3, columns) : 1;
             for (int i = 0; i < groups.Count;)
             {

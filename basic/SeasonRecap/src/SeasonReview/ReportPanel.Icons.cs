@@ -156,6 +156,28 @@ namespace SeasonReview
             button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor = button.style.borderRightColor = border;
         }
 
+        /// <summary>rcfm-1 (jacob 12-16 picked A "왼쪽 목록 + 한 판"): one FM-style row of the left page list.</summary>
+        private Button SideItem(string label, bool indent, Action onClick)
+        {
+            var button = MakeButton(label, Color.clear, onClick);
+            button.style.fontSize = new StyleLength((Plugin.RecapOnly ? RecapLayout.Font(12.5f, TextScale) : 12.5f * TextScale));
+            Pad(button, indent ? 18f : 12f, 5f);
+            button.style.marginTop = button.style.marginBottom = button.style.marginLeft = button.style.marginRight = new StyleLength(0f);
+            Try(() => button.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft));
+            button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderRightWidth = new StyleFloat(0f);
+            button.style.borderLeftWidth = new StyleFloat(3f);
+            button.style.borderTopLeftRadius = button.style.borderTopRightRadius =
+                button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = new StyleLength(0f);
+            return button;
+        }
+
+        private static void PaintSideItem(Button button, bool open)
+        {
+            button.style.backgroundColor = new StyleColor(open ? new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.14f) : Color.clear);
+            button.style.color = new StyleColor(open ? AccentColor : TextColor);
+            button.style.borderLeftColor = new StyleColor(open ? AccentColor : Color.clear);
+        }
+
         /// <summary>A "jump to" link: plain small text, so it does not look like a tab.</summary>
         private Button JumpLink(string label, Action onClick)
         {

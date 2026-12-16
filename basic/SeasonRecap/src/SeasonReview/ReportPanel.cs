@@ -50,6 +50,7 @@ namespace SeasonReview
         private readonly List<Button> _groupButtons = new();
         private readonly List<int> _groupOfButton = new();
         private VisualElement _subBar;
+        private bool _sideNav;   // rcfm-1
         private Button _previousPage, _nextPage;
         private Label _pagePosition;
         private int _pageIndex;
@@ -1398,38 +1399,87 @@ namespace SeasonReview
             tabBar.style.borderBottomColor = new StyleColor(CardBorder);
             tabBar.style.paddingTop = new StyleLength(4f);
             tabBar.style.paddingLeft = new StyleLength(4f);
-            var subBar = new ScrollView(ScrollViewMode.Horizontal);
-            subBar.style.flexShrink = new StyleFloat(0f);
-            subBar.style.marginTop = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
-            subBar.style.marginBottom = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
-            subBar.style.paddingLeft = new StyleLength(8f);
-            for (int i = 0; i < model.Tabs.Count; i++)
+            // rcfm-1 (jacob 12-16 picked A): pages in one FM-style list on the left, page body on the right, no footer.
+            _sideNav = _rows && _panelSize != PanelSize.Small && model.Tabs.Count > 1;
+            if (_sideNav)
             {
-                int index = i;
-                int group = model.Tabs[i].Group;
-                if (i == 0 || group != model.Tabs[i - 1].Group)
+                var nav = new ScrollView(ScrollViewMode.Vertical);
+                nav.style.width = new StyleLength(168f);
+                nav.style.flexShrink = new StyleFloat(0f);
+                nav.style.backgroundColor = new StyleColor(TitleBg);
+                nav.style.borderRightWidth = new StyleFloat(1f);
+                nav.style.borderRightColor = new StyleColor(CardBorder);
+                nav.style.paddingTop = new StyleLength(6f);
+                for (int i = 0; i < model.Tabs.Count; i++)
                 {
-                    string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
-                        ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
-                    var main = MainTab(label, group, () => SelectTab(index));
-                    _groupButtons.Add(main);
-                    _groupOfButton.Add(group);
-                    tabBar.Add(main);
+                    int index = i;
+                    int group = model.Tabs[i].Group;
+                    bool several = model.Tabs.Count(t => t.Group == group) > 1;
+                    if (several && (i == 0 || group != model.Tabs[i - 1].Group))
+                    {
+                        string head = groupStrings.Has("panel.group." + group) ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
+                        var label = Text(head, Plugin.RecapOnly ? RecapLayout.Font(11f, TextScale) : 11f * TextScale, DimColor);
+                        Pad(label, 12f, 2f);
+                        label.style.marginTop = new StyleLength(i == 0 ? 0f : 8f);
+                        nav.Add(label);
+                    }
+                    var item = SideItem(model.Tabs[i].Label, several, () => SelectTab(index));
+                    _tabButtons.Add(item);
+                    nav.Add(item);
                 }
-                var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
-                _tabButtons.Add(button);
-                subBar.Add(button);
+                var split = new VisualElement();
+                split.style.flexDirection = _rowDirection;
+                split.style.flexGrow = new StyleFloat(1f);
+                split.style.flexShrink = new StyleFloat(1f);
+                split.style.minHeight = new StyleLength(0f);
+                split.style.marginTop = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
+                split.Add(nav);
+                _body = new VisualElement();
+                _body.style.flexGrow = new StyleFloat(1f);
+                _body.style.flexShrink = new StyleFloat(1f);
+                _body.style.minWidth = new StyleLength(0f);
+                _body.style.minHeight = new StyleLength(0f);
+                _body.style.paddingLeft = new StyleLength(8f);
+                split.Add(_body);
+                _box.Add(split);
+                _subBar = null;
             }
-            _box.Add(tabBar);
-            _subBar = subBar;
-            _box.Add(subBar);
+            else
+            {
+                var subBar = new ScrollView(ScrollViewMode.Horizontal);
+                subBar.style.flexShrink = new StyleFloat(0f);
+                subBar.style.marginTop = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
+                subBar.style.marginBottom = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
+                subBar.style.paddingLeft = new StyleLength(8f);
+                for (int i = 0; i < model.Tabs.Count; i++)
+                {
+                    int index = i;
+                    int group = model.Tabs[i].Group;
+                    if (i == 0 || group != model.Tabs[i - 1].Group)
+                    {
+                        string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
+                            ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
+                        var main = MainTab(label, group, () => SelectTab(index));
+                        _groupButtons.Add(main);
+                        _groupOfButton.Add(group);
+                        tabBar.Add(main);
+                    }
+                    var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
+                    _tabButtons.Add(button);
+                    subBar.Add(button);
+                }
+                _box.Add(tabBar);
+                _subBar = subBar;
+                _box.Add(subBar);
 
-            _body = new VisualElement();
-            _body.style.flexGrow = new StyleFloat(1f);
-            _body.style.flexShrink = new StyleFloat(1f);
-            _body.style.flexBasis = new StyleLength(0f);
-            if (Plugin.RecapOnly) _body.style.minHeight = new StyleLength(0f);
-            _box.Add(_body);
+                _body = new VisualElement();
+                _body.style.flexGrow = new StyleFloat(1f);
+                _body.style.flexShrink = new StyleFloat(1f);
+                _body.style.flexBasis = new StyleLength(0f);
+                if (Plugin.RecapOnly) _body.style.minHeight = new StyleLength(0f);
+                _box.Add(_body);
+
+            }
 
             if (model.Tabs.Count > 0)
             {
@@ -1466,7 +1516,7 @@ namespace SeasonReview
                 pager.Add(_previousPage);
                 pager.Add(_pagePosition);
                 pager.Add(_nextPage);
-                _box.Add(Spaced(pager, 6f, 0f));
+                if (!_sideNav) _box.Add(Spaced(pager, 6f, 0f));   // rcfm-1: the left list replaces prev/next
                 SelectTab(_pageIndex, fromRender: true);
             }
         }
@@ -1693,6 +1743,7 @@ namespace SeasonReview
             bool several = _model.Tabs.Count(t => t.Group == openGroup) > 1;
             for (int i = 0; i < _tabButtons.Count; i++)
             {
+                if (_sideNav) { PaintSideItem(_tabButtons[i], i == index); continue; }
                 PaintSubTab(_tabButtons[i], i == index);
                 // Only the pages of the open group, and only when it has more than one.
                 bool shown = several && i < _model.Tabs.Count && _model.Tabs[i].Group == openGroup;
