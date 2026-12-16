@@ -19002,7 +19002,7 @@
   // WBR 32, WBL 64, DM 128, MR 256, ML 512, MC 1024, AMR 2048, AML 4096, AMC 8192, ST 16384; higher bits = left/right of a pair).
   var MC_BITS = [[1, 'GK'], [2, 'SW'], [4, 'RB'], [8, 'LB'], [16, 'CB'], [32, 'RWB'], [64, 'LWB'], [128, 'CDM'], [256, 'RM'], [512, 'LM'], [1024, 'CM'], [2048, 'RW'], [4096, 'LW'], [8192, 'CAM'], [16384, 'ST']];
   function mcBitPos(p) {
-    var n = p && p.x ? +p.x.Position : 0; if (!(n > 0)) return '';
+    var n = p && p.slot != null && +p.slot > 0 ? +p.slot : p && p.x ? +p.x.Position : 0;   /* slot-live-v1: the DLL's live tactic slot (same mask) wins over the stat position frozen at entry */ if (!(n > 0)) return '';
     n = n % 32768;
     for (var i = 0; i < MC_BITS.length; i++) if (n & MC_BITS[i][0]) return MC_BITS[i][1];
     return '';
@@ -19013,7 +19013,7 @@
   // season line-up). n % 32768 threw that away, so a DMCL + MCR pivot was drawn as two men stacked in the middle.
   var MC_RAW_OF = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DMC', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'STC' };
   function mcBitSlot(p) {
-    var n = p && p.x ? +p.x.Position : 0; if (!(n > 0)) return null;
+    var n = p && p.slot != null && +p.slot > 0 ? +p.slot : p && p.x ? +p.x.Position : 0; if (!(n > 0)) return null;
     var ps = mcBitPos(p); if (!ps) return null;
     var pair = Math.floor(n / 1048576) % 4, side = /^L/.test(ps) ? -2 : /^R/.test(ps) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0;
     var raw = MC_RAW_OF[ps] + (side === -1 && /C$/.test(MC_RAW_OF[ps]) ? 'L' : side === 1 && /C$/.test(MC_RAW_OF[ps]) ? 'R' : '');
