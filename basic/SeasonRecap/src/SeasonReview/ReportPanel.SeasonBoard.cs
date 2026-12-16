@@ -54,6 +54,7 @@ namespace SeasonReview
             h -= 2f * (Plugin.RecapOnly ? RecapLayout.PaddingY : full ? 18f : large ? 14f : 10f);
             // Chrome, box edges, period / action bar with history, then notices.
             h -= Plugin.RecapOnly && _model.Document.Data != null ? 60f : 106f;
+            if (_statusSlot) return h - StatusSlotHeight - 2f;
             if (!string.IsNullOrEmpty(_model.Notice)) h -= (Plugin.RecapOnly ? 22f : 26f) * _model.Notice.Split('\n').Length;
             return h - (_loading ? 26f : 0f);
         }

@@ -234,6 +234,7 @@ panel.queued.summary = Kısa sezon özeti · {when} itibarıyla
 panel.queued.hint.summary = Maç sırasında oyunu kapatmamak için yalnızca bu özet görünür. Maç veya gün ilerlemesi durunca tam değerlendirme açılır. İptal için {key} tuşuna tekrar basın.
 panel.stale = {when} saatinde gördüğün özet açıldı · güncelleniyor…
 panel.pre = {when} saatinde önceden okunan özet açıldı · güncelleniyor…
+panel.fresh = Güncel ({when})
 panel.nocareer = Yüklü bir kariyer yok. Bir kayıt yükleyip panel tuşuna yeniden basın.
 panel.noclub = Kulüp veya sezon bulunamadı. Sezon değerlendirmesi için bir kulüpte görevli bir menajer gerekir.
 panel.failed = Sezon verileri okunamadı. Paneli kapatıp biraz sonra yeniden deneyin.

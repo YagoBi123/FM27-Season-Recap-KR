@@ -36,8 +36,9 @@ namespace SeasonReview
                 : Math.Min(PanelLayout.LargeHeight, h * PanelLayout.LargeMaxHeightPercent / 100f) - 2f * 14f;
             // Title with AI actions, past seasons, split margin and box borders.
             h -= 106f;
-            if (!string.IsNullOrEmpty(_model.Notice)) h -= 26f * _model.Notice.Split('\n').Length;
             if (Plugin.RecapOnly && _recapSettings) h -= 36f; // the open settings row sits above the board
+            if (_statusSlot) return h - StatusSlotHeight - 2f;
+            if (!string.IsNullOrEmpty(_model.Notice)) h -= 26f * _model.Notice.Split('\n').Length;
             return h - (_loading ? 26f : 0f);
         }
 
