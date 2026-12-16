@@ -892,7 +892,8 @@
     // ast-rank-v1 (jacob 12-16 '어시순위는 안나오나'): assister's league assist rank, or the scorer's own when unassisted
     const ar=r?.a?.find(t=>t.as), arRank=ar && /^=?[1-9]\d*$/.test(ar.rk)?String(ar.rk).replace('=','공동 ')+'위':'';
     const arLg=cup?'대회':'리그', arMine=arRank && !a?arLg+' 도움 '+arRank+' ('+ar.v+'도움)':'';
-    const assist=a?`<div class="f7ast"><span>도움${note&&!(arRank&&units(helper)+units(note)>24)?' · '+esc(note):''}${arRank?' · '+arLg+' '+esc(arRank):''}</span><b title="${esc(a.name)}">${esc(helper)}</b>${cup?'<i aria-hidden="true">→</i>':''}</div>`:'';
+    const astL=`<span>도움${note&&!(arRank&&units(helper)+units(note)>24)?' · '+esc(note):''}${arRank?' · '+arLg+' '+esc(arRank):''}</span>`, astB=`<b title="${esc(a&&a.name)}">${esc(helper)}</b>`;   /* ast-order-v1 (jacob 12-16 live shot: '도움 · 시즌 6도움 Bobby Pointon' read backwards): one line = name first, then 도움 · 시즌 N도움; the cup box keeps 도움 over the name */
+    const assist=a?`<div class="f7ast">${cup?astL+astB:astB+astL}${cup?'<i aria-hidden="true">→</i>':''}</div>`:'';
     const details=[arMine,g.shots!=null?'슈팅 '+g.shots+'회':'',g.onTarget!=null?'유효 슈팅 '+g.onTarget+'회':'',team?'팀 득점 '+team:''].filter(Boolean).slice(0,arMine?2:3);
     const more=!cup&&a?assist:race&&details.length?`<div class="f7details">${esc(details.join('　·　'))}</div>`:!cup&&arMine?`<div class="f7details">${esc(arMine)}</div>`:'';
     const body=`<div class="f7body">${cup?assist:''}<div class="f7photo">${portrait(sh,'f7face')}</div>`+
