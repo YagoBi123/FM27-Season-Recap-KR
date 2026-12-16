@@ -540,6 +540,9 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { }
+            // fb-all-v1 (6.0.30, jacob 12-16 OK via the patch-notes choice row): FM's bottom bar auto-hide is the one in-FM
+            // option that works without the lab switch. Only the json's ui.bottom (default false) turns it on; nothing else is drawn.
+            if (!labMaster && !_ifMasterOffSaid) { try { if (!File.Exists(Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt")) && InFmCfg.ReloadFromDisk()) fmBottom = InFmCfg.GetBool("ui", "bottom", false); } catch (Exception) { } }   // Fable R-1: ex-lab PCs (switch file kept, master off) stay as they were
 
             string jsonBoard = labMaster ? ReadJsonBoardSkin() : null;
             string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "combo" : "fm");
@@ -561,7 +564,7 @@ namespace SeasonReview
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
             _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; InFmBoardWanted = barOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
             if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
-            if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM (lab): FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }
+            if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM: FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }
             if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
             if (fmBoard != _fmBoard) { if (fmBoard != "hide") RestoreFmBoard("setting " + fmBoard); _fmBoard = fmBoard; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; if (_barObject != null) HideInFmBar("fm board " + fmBoard); }
             if (mvChanged) ResetInFmMoveViews();
