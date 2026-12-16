@@ -190,7 +190,11 @@ namespace SeasonReview
         {
             PumpPushFaceUpload();
             PumpAssistantFaceUpload();
-            if (InFmPushStore.TryTake(ref _ipSeenSeq, out string raw)) ParseInFmPushBody(now, raw);
+            if (InFmPushStore.TryTakeParsed(ref _ipSeenSeq, out string raw, out var parsed))
+            {
+                // Pending items clone their element before the document expires.
+                using (parsed) ParseInFmPushBody(now, raw, parsed);
+            }
             if (!_ipWarm && (_capOn || _pushOn || _noteOn || _mcardOn || _noticeOn) && LiveMatch.CardNow.HasValue)
             {
                 // In the menu only an actual notification can request its own slot.
@@ -353,13 +357,13 @@ namespace SeasonReview
         private static bool IndependentNotice(JsonElement item) =>
             !IsGoalPin(item) && string.Equals(JsonStr(item, "kind"), "notice", StringComparison.OrdinalIgnoreCase);
 
-        private void ParseInFmPushBody(DateTime now, string raw)
+        private void ParseInFmPushBody(DateTime now, string raw, JsonDocument parsed)
         {
             if (string.IsNullOrWhiteSpace(raw)) return;
             try
             {
-                using var doc = JsonDocument.Parse(raw);
-                var root = doc.RootElement;
+                using var owned = parsed == null ? JsonDocument.Parse(raw) : null;
+                var root = (parsed ?? owned).RootElement;
                 if (root.ValueKind != JsonValueKind.Object) return;
 
                 // The frame's setting was already sampled before goal, info and coin.
