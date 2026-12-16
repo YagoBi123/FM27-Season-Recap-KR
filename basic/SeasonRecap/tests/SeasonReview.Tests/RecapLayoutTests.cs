@@ -42,9 +42,11 @@ namespace SeasonReview.Tests
             Assert.Equal(1f, RecapLayout.Zoom(float.NaN, 1600, 900), 3);
             var (rw, rh) = RecapLayout.ReferenceFor(1.333f, 2560, 1440);
             Assert.InRange(rw, 1919, 1921); Assert.InRange(rh, 1079, 1081);
-            Assert.Equal(160f, RecapLayout.SideGap(1920f, 14f), 3);
-            Assert.Equal(14f, RecapLayout.SideGap(1280f, 14f), 3);
-        }
+            Assert.Equal(192f, RecapLayout.SideGap(1920f, 14f), 3);   // 10 % each side
+            Assert.Equal(160f, RecapLayout.SideGap(1600f, 14f), 3);
+            Assert.Equal(40f, RecapLayout.SideGap(1280f, 14f), 3);    // body stays 1200
+            Assert.Equal(490f, RecapLayout.SideGap(2580f, 14f), 3);   // ultrawide: body capped 1600
+                    }
 
         [Theory]
         [InlineData(1280, 720)]
@@ -63,7 +65,7 @@ namespace SeasonReview.Tests
             {
                 double outerWidth = size switch
                 {
-                    PanelSize.Full => Math.Min(w - PanelLayout.FullScreenEdge * 2, RecapLayout.FullMaxWidth),
+                    PanelSize.Full => w - RecapLayout.SideGap((float)w, PanelLayout.FullScreenEdge) * 2,
                     PanelSize.Large => Math.Min(PanelLayout.LargeWidth, w * PanelLayout.LargeMaxWidthPercent / 100),
                     _ => Math.Min(RecapLayout.SmallWidth, w * RecapLayout.SmallMaxWidth / 100)
                 };

@@ -2297,7 +2297,7 @@ namespace SeasonReview
             if (!Plugin.RecapOnly || _panelSize != PanelSize.Full || !_absolute || _box == null) return;
             float edge = PanelLayout.FullScreenEdge;
             float canvasH = Mathf.Max(1, Screen.height) / Mathf.Max(0.1f, s_recapZoom);
-            // jacob 12-16 "너무 크면 양쪽에 갭을넣어서라두 한눈에": wide windows get side gaps, body ≤ 1600 design px.
+            // jacob 12-16 "너무 크면 양쪽에 갭을넣어서라두 한눈에": wide windows get side gaps (rcfm-w: 10 % each side, body 1200–1600 design px).
             float gap = RecapLayout.SideGap(Mathf.Max(1, Screen.width) / Mathf.Max(0.1f, s_recapZoom), edge);
             var s = _box.style;
             Try(() =>

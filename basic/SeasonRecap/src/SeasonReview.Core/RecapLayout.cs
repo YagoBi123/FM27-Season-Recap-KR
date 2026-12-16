@@ -17,6 +17,7 @@ namespace SeasonReview
         // narrower than 1280x720 design px; on wide screens the full window is capped and centred (side gaps).
         internal const float MinZoom = 0.6f, MaxZoom = 3f;
         internal const float FullMaxWidth = 1600f;
+        internal const float SideGapShare = 0.10f, MinFullBody = 1200f;
 
         /// <summary>Effective scale of a Unity UI Toolkit panel. mode: 0 ConstantPixelSize, 1 ConstantPhysicalSize,
         /// 2 ScaleWithScreenSize; matchMode: 0 MatchWidthOrHeight, 1 Shrink, 2 Expand. NaN when it can't be told.</summary>
@@ -64,9 +65,15 @@ namespace SeasonReview
         internal static (int Width, int Height) ReferenceFor(float k, int screenW, int screenH) =>
             ((int)Math.Round(Math.Max(1, screenW) / k), (int)Math.Round(Math.Max(1, screenH) / k));
 
-        /// <summary>Left/right gap that caps a full-window recap at FullMaxWidth design px.</summary>
-        internal static float SideGap(float canvasWidth, float edge) =>
-            Math.Max(edge, (canvasWidth - FullMaxWidth) / 2f);
+        /// <summary>rcfm-w (jacob 12-16 "양쪽에 한 10퍼씩 갭"): a full-window recap keeps 10 % of the width free on each
+        /// side (never narrower than 1200 design px, never wider than 1600).</summary>
+        internal static float SideGap(float canvasWidth, float edge)
+        {
+            float gap = canvasWidth * SideGapShare;
+            gap = Math.Min(gap, Math.Max(edge, (canvasWidth - MinFullBody) / 2f));
+            gap = Math.Max(gap, (canvasWidth - FullMaxWidth) / 2f);
+            return Math.Max(edge, gap);
+        }
 
         private static double Lerp(double a, double b, float t) => a + (b - a) * t;
 
