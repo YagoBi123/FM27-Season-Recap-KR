@@ -231,17 +231,13 @@ namespace SeasonReview
             }
             // Some IL2CPP builds strip ScreenCapture. Read only the current Unity framebuffer,
             // never a desktop, and still crop through the exact same path below.
-            var texture = typeof(Texture2D);
-            var read = texture.GetMethod("ReadPixels", new[] { typeof(Rect), typeof(int), typeof(int), typeof(bool) })
-                    ?? texture.GetMethod("ReadPixels", new[] { typeof(Rect), typeof(int), typeof(int) });
-            var active = texture.Assembly.GetType("UnityEngine.RenderTexture")?.GetProperty("active");
-            if (read == null || active == null || active.GetValue(null) != null) throw new NotSupportedException(name);
+            // rcu-png-v2 (PC 12-16 R3: "Instances of abstract classes cannot be created"): no Activator on interop
+            // types; construct and read with the direct calls the rest of the plugin already uses.
             int w = Screen.width, h = Screen.height;
-            var shot = (Texture2D)Activator.CreateInstance(texture, w, h, TextureFormat.RGBA32, false);
+            var shot = new Texture2D(w, h, TextureFormat.RGBA32, false);
             try
             {
-                var rect = new Rect(0, 0, w, h);
-                read.Invoke(shot, read.GetParameters().Length == 4 ? new object[] { rect, 0, 0, false } : new object[] { rect, 0, 0 });
+                shot.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
                 return shot;
             }
             catch { UnityEngine.Object.Destroy(shot); throw; }
@@ -256,10 +252,7 @@ namespace SeasonReview
             var texture = typeof(Texture2D);
             var encode = Type.GetType("UnityEngine.ImageConversion, UnityEngine.ImageConversionModule", false)
                 ?.GetMethod("EncodeToPNG", new[] { texture }) ?? throw new NotSupportedException("EncodeToPNG");
-            var colors = typeof(Il2CppStructArray<Color32>);
-            var get = texture.GetMethod("GetPixels32", Type.EmptyTypes) ?? texture.GetMethod("GetPixels32", new[] { typeof(int) });
-            var set = texture.GetMethod("SetPixels32", new[] { colors }) ?? texture.GetMethod("SetPixels32", new[] { colors, typeof(int) });
-            if (get == null || set == null || !BitConverter.IsLittleEndian) throw new NotSupportedException("RGBA32");
+            if (!BitConverter.IsLittleEndian) throw new NotSupportedException("RGBA32");
             Texture2D shot = null, output = null;
             try
             {
@@ -267,15 +260,15 @@ namespace SeasonReview
                 int w = shot.width, h = shot.height;
                 var crop = RecapPng.Crop(screen, panel, w, h);
                 var mask = RecapPng.Crop(screen, Bounds(progress), w, h, cover: true);
-                var source = (Il2CppStructArray<Color32>)get.Invoke(shot, get.GetParameters().Length == 0 ? null : new object[] { 0 });
+                Il2CppStructArray<Color32> source = shot.GetPixels32();
                 if (source.Length != checked(w * h)) throw new InvalidDataException("Screen dimensions changed");
                 var target = new Il2CppStructArray<Color32>(RecapPng.Width * RecapPng.Height);
                 uint background = Channel(BoxBg.r) | (Channel(BoxBg.g) << 8) | (Channel(BoxBg.b) << 16);
                 RecapPng.Compose(MemoryMarshal.Cast<Color32, uint>(source.AsSpan()), w, crop,
                     MemoryMarshal.Cast<Color32, uint>(target.AsSpan()), background, mask);
                 GC.KeepAlive(source);
-                output = (Texture2D)Activator.CreateInstance(texture, RecapPng.Width, RecapPng.Height, TextureFormat.RGBA32, false);
-                set.Invoke(output, set.GetParameters().Length == 1 ? new object[] { target } : new object[] { target, 0 });
+                output = new Texture2D(RecapPng.Width, RecapPng.Height, TextureFormat.RGBA32, false);
+                output.SetPixels32(target);
                 // Encode directly from readable CPU pixels. No GPU upload is needed.
                 var encoded = (Il2CppStructArray<byte>)encode.Invoke(null, new object[] { output });
                 if (encoded == null || encoded.Length < 8) throw new InvalidDataException("EncodeToPNG");

@@ -321,7 +321,7 @@ namespace SeasonReview
                 (_tabViews != null && _pageIndex >= 0 && _pageIndex < _tabViews.Length && _tabViews[_pageIndex] != null));
 
         private Rect ArtworkViewport() => _recapMode == RecapMode.Season
-            ? _tabViews[_pageIndex].contentViewport.worldBound : _body.worldBound;
+            ? _tabViews[_pageIndex].contentViewport.worldBound : _box.worldBound;   // rcu-r1a: the crest sits in the period bar, outside the body
 
         private void ClearArtwork()
         {

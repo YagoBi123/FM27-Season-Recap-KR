@@ -19,14 +19,31 @@ namespace SeasonReview.Tests
         }
 
         [Theory]
-        [InlineData(720, 1.0)]
-        [InlineData(900, 1.25)]
-        [InlineData(1080, 1.2)]
-        [InlineData(1440, 1.6)]
-        public void RecapIsNotBlownUpOnBigScreens(int height, double zoom)
+        [InlineData(1280, 720, 1.0)]
+        [InlineData(1600, 900, 1.0)]
+        [InlineData(1920, 1080, 1.0)]
+        [InlineData(2560, 1440, 1.333)]
+        [InlineData(3840, 2160, 2.0)]
+        public void RecapFollowsFmZoomWhenFmIsScaledToScreen(int w, int h, double zoom)
         {
-            // rcu-size-v1: 1080p used to draw the recap at 1.5x, 1440p at 2x.
-            Assert.Equal(zoom, (double)height / RecapLayout.ReferenceSize(height).Height, 3);
+            // rcu-fmscale-v1: FM's panel = ScaleWithScreenSize 1920x1080, match 0.5. Below 1080p it keeps 1:1 (canvas ≥ 1280x720).
+            float fm = RecapLayout.PanelZoom(2, 1f, 1920, 1080, 0, 0.5f, 96, 96, 96, w, h);
+            Assert.Equal(zoom, RecapLayout.Zoom(fm, w, h), 3);
+        }
+
+        [Fact]
+        public void FmInterfaceZoomMovesTheRecapToo()
+        {
+            float big = RecapLayout.PanelZoom(0, 1.25f, 0, 0, 0, 0, 0, 0, 0, 2560, 1440);
+            Assert.Equal(1.25f, RecapLayout.Zoom(big, 2560, 1440), 3);
+            float tooBig = RecapLayout.PanelZoom(0, 2f, 0, 0, 0, 0, 0, 0, 0, 1920, 1080);
+            Assert.Equal(1.5f, RecapLayout.Zoom(tooBig, 1920, 1080), 3);   // canvas would be 960 wide → held at 1280
+            Assert.Equal(1f, RecapLayout.Zoom(float.NaN, 1920, 1080), 3);
+            Assert.Equal(1f, RecapLayout.Zoom(float.NaN, 1600, 900), 3);
+            var (rw, rh) = RecapLayout.ReferenceFor(1.333f, 2560, 1440);
+            Assert.InRange(rw, 1919, 1921); Assert.InRange(rh, 1079, 1081);
+            Assert.Equal(160f, RecapLayout.SideGap(1920f, 14f), 3);
+            Assert.Equal(14f, RecapLayout.SideGap(1280f, 14f), 3);
         }
 
         [Theory]
@@ -38,7 +55,7 @@ namespace SeasonReview.Tests
             // Geometry budget, not a native font/render test. The panel's own zoom
             // depends on the screen, not the game skin. Reserve a 48 px toolbar,
             // an optional one-line stale indicator, and the inter-section spacing.
-            double factor = (double)height / RecapLayout.ReferenceSize(height).Height;
+            double factor = RecapLayout.Zoom(RecapLayout.PanelZoom(2, 1f, 1920, 1080, 0, 0.5f, 96, 96, 96, width, height), width, height);
             double w = width / factor, h = height / factor;
             double innerX = RecapLayout.PaddingX * 2 + 2;
             double innerY = RecapLayout.PaddingY * 2 + 2 + 48 + 24 + 8;
@@ -46,7 +63,7 @@ namespace SeasonReview.Tests
             {
                 double outerWidth = size switch
                 {
-                    PanelSize.Full => w - PanelLayout.FullScreenEdge * 2,
+                    PanelSize.Full => Math.Min(w - PanelLayout.FullScreenEdge * 2, RecapLayout.FullMaxWidth),
                     PanelSize.Large => Math.Min(PanelLayout.LargeWidth, w * PanelLayout.LargeMaxWidthPercent / 100),
                     _ => Math.Min(RecapLayout.SmallWidth, w * RecapLayout.SmallMaxWidth / 100)
                 };

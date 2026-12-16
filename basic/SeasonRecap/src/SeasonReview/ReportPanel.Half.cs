@@ -61,7 +61,12 @@ namespace SeasonReview
             if (page.Grade != null)
             {
                 var grade = BriefRow(46f);
-                grade.Add(BriefLabel(page.Grade + "  ", 22f, AccentColor, true));
+                // rcu-r1d (PC 12-16): the letter kept its text width only and ran into the rate line.
+                var letter = BriefLabel(page.Grade, 22f, AccentColor, true);
+                letter.style.minWidth = new StyleLength(40f);
+                letter.style.flexShrink = new StyleFloat(0f);
+                letter.style.marginRight = new StyleLength(10f);
+                grade.Add(letter);
                 var explanation = new VisualElement();
                 explanation.style.minWidth = new StyleLength(0f);
                 explanation.Add(BriefLabel(page.Rate, 12f, TextColor, true));

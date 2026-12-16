@@ -3343,6 +3343,7 @@ rcu.m.line = {apps} maç · {goals} G · {assists} A
 rcu.m.top = En iyi 5 puan
 rcu.m.concerns = Gelişime açık
 rcu.m.fixtures = {month} takvimi
+rcu.m.fixtures.now = Coming up
 rcu.m.none = Kayıtlı gelecek maç yok
 rcu.m.near = Yaklaşan rekorlar
 rcu.m.now = Bugün itibarıyla

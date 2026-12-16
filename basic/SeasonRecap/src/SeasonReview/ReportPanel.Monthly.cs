@@ -194,7 +194,7 @@ namespace SeasonReview
                         mark.style.marginRight = new StyleLength(5f);
                         chip.Add(mark);
                         chip.Add(BriefLabel(game.Opponent ?? "-", 12f, TextColor, grow: true));
-                        chip.Add(BriefLabel(s.Get(game.Home ? "now.home" : "now.away") + "  ", 11f, DimColor));
+                        var where = BriefLabel(s.Get(game.Home ? "now.home" : "now.away"), 11f, DimColor); where.style.marginRight = new StyleLength(5f); chip.Add(where);
                         chip.Add(BriefLabel(game.GoalsFor + "-" + game.GoalsAgainst, 12f, TextColor, true));
                         line.Add(chip);
                     }
@@ -243,7 +243,7 @@ namespace SeasonReview
                 string Decimal1(double x) => s.LocalizeDecimal(x.ToString("0.0", CultureInfo.InvariantCulture));
                 var row = BriefRow(23f, true);
                 row.Add(BriefLabel(s.Get(key), 12f, TextColor, grow: true));
-                row.Add(BriefLabel(Decimal1(old.Value) + "  ->  ", 12f, DimColor));
+                row.Add(BriefLabel(Decimal1(old.Value) + "  →  ", 12f, DimColor));
                 row.Add(BriefLabel(Decimal1(now.Value), 12f,
                     old == now ? TextColor : (now > old) != less ? BriefGood : BriefBad, true));
                 card.Add(row);
@@ -309,7 +309,7 @@ namespace SeasonReview
             foreach (var p in view.Ratings)
             {
                 var row = BriefRow(28f, true);
-                row.Add(BriefLabel(++rank + "   ", 12f, DimColor, true));
+                var no = BriefLabel((++rank).ToString(CultureInfo.InvariantCulture), 12f, DimColor, true); no.style.minWidth = new StyleLength(18f); no.style.marginRight = new StyleLength(6f); row.Add(no);
                 var position = BriefLabel(Find(p)?.Position ?? "", 11f, DimColor);
                 position.style.width = new StyleLength(39f);
                 row.Add(position);
@@ -347,7 +347,8 @@ namespace SeasonReview
         private void MonthlyFixtures(VisualElement card, MonthlyRecap view, Strings s, List<string[]> near)
         {
             var fixtures = view.Fixtures;
-            var heading = BriefTitle(s.Format("rcu.m.fixtures", ("month", s.Month(view.Month.AddMonths(1).Month))),
+            var heading = BriefTitle(view.FixturesNow ? s.Get("rcu.m.fixtures.now")
+                    : s.Format("rcu.m.fixtures", ("month", s.Month(view.Month.AddMonths(1).Month))),
                 fixtures.Count > 0 ? s.Count(fixtures.Count, "match") : null);
             card.Add(heading);
             var body = new VisualElement();
@@ -356,9 +357,11 @@ namespace SeasonReview
                 foreach (var (g, rank) in fixtures.Skip(first).Take(end - first))
                 {
                     var row = BriefRow(27f, true);
-                    row.Add(BriefLabel(g.Date.Value.ToString("MM-dd", CultureInfo.InvariantCulture) + "   ", 12f, DimColor));
+                    var when = BriefLabel(g.Date.Value.ToString("MM-dd", CultureInfo.InvariantCulture), 12f, DimColor);
+                    when.style.minWidth = new StyleLength(44f); when.style.marginRight = new StyleLength(6f); when.style.flexShrink = new StyleFloat(0f);   // rcu-r1f: '12-05찰턴' ran together
+                    row.Add(when);
                     row.Add(BriefLabel(g.Opponent ?? "-", 12f, TextColor, true, true));
-                    row.Add(BriefLabel(s.Get(g.Home ? "now.home" : "now.away") + "   ", 12f, DimColor));
+                    var side = BriefLabel(s.Get(g.Home ? "now.home" : "now.away"), 12f, DimColor); side.style.marginRight = new StyleLength(6f); row.Add(side);
                     if (rank is int place)
                     {
                         var tag = BriefLabel(s.Ordinal(place), 11f, place <= 3 ? BriefBad : TextColor, true);

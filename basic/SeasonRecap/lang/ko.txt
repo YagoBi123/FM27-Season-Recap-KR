@@ -3351,6 +3351,7 @@ rcu.m.line = {apps}경기 {goals}골 {assists}도움
 rcu.m.top = 평점 TOP 5
 rcu.m.concerns = 아쉬웠던 쪽
 rcu.m.fixtures = {month}에 볼 것
+rcu.m.fixtures.now = 다음 일정
 rcu.m.none = 확인된 다음 일정이 없어요
 rcu.m.near = 걸려 있는 기록
 rcu.m.now = 현재 기준
