@@ -388,14 +388,16 @@ namespace SeasonReview
         }
 
         // Return true even for an invalid fj envelope so it never replaces an unrelated notification.
-        internal static bool Consume(string body)
+        internal static bool Consume(string body) => Consume(body, null);
+
+        internal static bool Consume(string body, JsonDocument borrowed)
         {
             if (body == null || !body.Contains("\"fj\"", StringComparison.Ordinal)) return false;
             FjData d;
             try
             {
-                using var doc = JsonDocument.Parse(body);
-                var root = doc.RootElement;
+                using var owned = borrowed == null ? JsonDocument.Parse(body) : null;
+                var root = (borrowed ?? owned).RootElement;
                 if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("kind", out var kind) ||
                     kind.ValueKind != JsonValueKind.String || kind.GetString() != "fj") return false;
                 d = FjData.Parse(root, Json);
@@ -461,14 +463,19 @@ namespace SeasonReview
             }
         }
 
-        private static bool Equal(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
-        private static string Last(string s) { s = s.Trim(); return s.Substring(s.LastIndexOf(' ') + 1); }
+        private static bool Equal(ReadOnlySpan<char> a, ReadOnlySpan<char> b) =>
+            a.Trim().Equals(b.Trim(), StringComparison.OrdinalIgnoreCase);
+        private static ReadOnlySpan<char> Last(string s)
+        {
+            var name = s.AsSpan().Trim();
+            return name.Slice(name.LastIndexOf(' ') + 1);
+        }
 
         internal static bool TryGet(string who, int minute, out FjData d)
         {
             d = null;
             if (string.IsNullOrWhiteSpace(who) || minute < 0 || minute > 180) return false;
-            string last = Last(who);
+            var last = Last(who);
             lock (Gate)
             {
                 Expire(DateTime.UtcNow);

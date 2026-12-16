@@ -678,14 +678,14 @@ namespace SeasonReview
                 int count = LiveMatch.CopyOurMen(_scorerMenBuf);
                 int sp = name.IndexOf(' ');
                 bool initial = sp == 1 || (sp == 2 && name[1] == '.');
-                string last = sp < 0 ? name : name.Substring(sp + 1);
+                var last = name.AsSpan(sp + 1);
                 for (int i = 0; i < count; i++)
                 {
                     string player = _scorerMenBuf[i].Name?.Trim();
                     if (!ScorerNamed(player)) continue;
                     bool shortName = sp < 0 || (initial && char.ToUpperInvariant(player[0]) == char.ToUpperInvariant(name[0]));
                     if (!string.Equals(player, name, StringComparison.OrdinalIgnoreCase) &&
-                        !(shortName && string.Equals(LastPersonToken(player), last, StringComparison.OrdinalIgnoreCase))) continue;
+                        !(shortName && LastPersonSpan(player).Equals(last, StringComparison.OrdinalIgnoreCase))) continue;
                     if (found != null) return null;
                     found = player;
                 }
@@ -724,11 +724,18 @@ namespace SeasonReview
             if (row.Equals(target, StringComparison.OrdinalIgnoreCase)) return 3;
             if (row.Length > 2 && row[1] == '.' && row[2] != ' ') row = row.Insert(2, " ");
             if (target.Length > 2 && target[1] == '.' && target[2] != ' ') target = target.Insert(2, " ");
-            if (!LastPersonToken(row).Equals(LastPersonToken(target), StringComparison.OrdinalIgnoreCase)) return 0;
+            if (!LastPersonSpan(row).Equals(LastPersonSpan(target), StringComparison.OrdinalIgnoreCase)) return 0;
             int a = row.LastIndexOf(' '), b = target.LastIndexOf(' ');
             if (a < 0 || b < 0) return 1;
-            return (row[..a].TrimEnd('.').Length == 1 || target[..b].TrimEnd('.').Length == 1)
+            return (row.AsSpan(0, a).TrimEnd('.').Length == 1 || target.AsSpan(0, b).TrimEnd('.').Length == 1)
                 && char.ToUpperInvariant(row[0]) == char.ToUpperInvariant(target[0]) ? 2 : 0;
+        }
+
+        private static ReadOnlySpan<char> LastPersonSpan(string raw)
+        {
+            var text = raw.AsSpan().Trim();
+            int sp = text.LastIndexOf(' ');
+            return sp >= 0 ? text.Slice(sp + 1).Trim() : text;
         }
 
         private static string LastPersonToken(string raw)
@@ -757,7 +764,7 @@ namespace SeasonReview
                 && LiveHub.FaceByName(full) is { } expanded)
                 return (full.Trim(), expanded);
 
-            string last = LastPersonToken(trimmed);
+            var last = LastPersonSpan(trimmed);
             var players = LiveHub.LastSeasonData?.Players;
             if (players != null && last.Length > 0)
             {
@@ -769,7 +776,7 @@ namespace SeasonReview
                     var pl = players[i];
                     if (pl == null || pl.LoanedOut || string.IsNullOrWhiteSpace(pl.Name)) continue;
                     string pName = pl.Name.Trim();
-                    if (!string.Equals(LastPersonToken(pName), last, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!LastPersonSpan(pName).Equals(last, StringComparison.OrdinalIgnoreCase)) continue;
                     if (hasInitial && (trimmed.IndexOf(' ') > 2 || char.ToUpperInvariant(pName[0]) != firstInit)) continue;
                     if (bestMatch != null) { ambiguous = true; return (null, null); }
                     bestMatch = pName;
@@ -798,60 +805,81 @@ namespace SeasonReview
             return scorerRaw != faceKey && Cached(scorerRaw, out tex);
         }
 
+        // The de-dup sets never leave the main thread. A nonempty work list is
+        // transferred to a worker exactly once, including across match resets.
+        private readonly HashSet<string> _preloadNames = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<Lazy<byte[]>> _preloadSources = new();
+        private List<(string Name, ArtworkImage Image)> _preloadScratch;
+
         private void TryStartScorerFacePreload(DateTime now, string home, string away, string extraName)
         {
             int count = LiveMatch.CopyOurMen(_scorerMenBuf);
             if (_scorerPreloadDone && extraName == null && count == _scorerLastMenCount) { _scorerNextPreloadTry = now.AddSeconds(2); return; }
             _scorerLastMenCount = count;
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var sources = new HashSet<Lazy<byte[]>>();
-            var requests = new List<(string Name, ArtworkImage Image)>(Math.Max(8, count + 4));
-
-            void AddCandidate(string raw)
+            var seen = _preloadNames;
+            var sources = _preloadSources;
+            var requests = _preloadScratch ??= new List<(string Name, ArtworkImage Image)>(Math.Max(8, count + 4));
+            try
             {
-                if (string.IsNullOrWhiteSpace(raw)) return;
-                var (resolvedKey, img) = ResolveLiveHubFace(raw);
-                if (img?.Contents == null || string.IsNullOrEmpty(resolvedKey)) return;
-                if (_scorerPortraitSources.ContainsKey(img.Contents) || !seen.Add(resolvedKey) || !sources.Add(img.Contents)) return;
-                requests.Add((resolvedKey, img));
-            }
-
-            if (extraName != null)
-            {
-                AddCandidate(extraName);
-                if (requests.Count == 0) AddCandidate(_scorerWaitWho);
-                if (requests.Count == 0) return;
-            }
-            else
-            {
-                // The crest never enters the player alias map.
-                if (_scorerCrest == null)
+                void AddCandidate(string raw)
                 {
-                    var art = LiveHub.LastSeasonData?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork;
-                    if (art?.Crest is { } crest) requests.Add((ScorerCrestKey, crest));
+                    if (string.IsNullOrWhiteSpace(raw)) return;
+                    var (resolvedKey, img) = ResolveLiveHubFace(raw);
+                    if (img?.Contents == null || string.IsNullOrEmpty(resolvedKey)) return;
+                    if (_scorerPortraitSources.ContainsKey(img.Contents) || !seen.Add(resolvedKey) || !sources.Add(img.Contents)) return;
+                    requests.Add((resolvedKey, img));
                 }
-                try   // team-logo-v1: both clubs' logos for the head row (no logo → nothing shown)
+
+                if (extraName != null)
                 {
-                    var art2 = LiveHub.LastSeasonData?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork; var sd2 = LiveHub.LastSeasonData;
-                    if (art2 != null && sd2?.TeamIds != null)
+                    AddCandidate(extraName);
+                    if (requests.Count == 0) AddCandidate(_scorerWaitWho);
+                    if (requests.Count == 0) return;
+                }
+                else
+                {
+                    // The crest never enters the player alias map.
+                    if (_scorerCrest == null)
                     {
-                        if (_scorerHomeLogo == null && !string.IsNullOrEmpty(home) && sd2.TeamIds.TryGetValue(home, out var hid) && art2.ClubLogo(hid) is { } hl && hl.Bytes != null) requests.Add((ScorerHomeKey, hl));
-                        if (_scorerAwayLogo == null && !string.IsNullOrEmpty(away) && sd2.TeamIds.TryGetValue(away, out var aid) && art2.ClubLogo(aid) is { } al && al.Bytes != null) requests.Add((ScorerAwayKey, al));
+                        var art = LiveHub.LastSeasonData?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork;
+                        if (art?.Crest is { } crest) requests.Add((ScorerCrestKey, crest));
                     }
+                    try   // team-logo-v1: both clubs' logos for the head row (no logo → nothing shown)
+                    {
+                        var art2 = LiveHub.LastSeasonData?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork; var sd2 = LiveHub.LastSeasonData;
+                        if (art2 != null && sd2?.TeamIds != null)
+                        {
+                            if (_scorerHomeLogo == null && !string.IsNullOrEmpty(home) && sd2.TeamIds.TryGetValue(home, out var hid) && art2.ClubLogo(hid) is { } hl && hl.Bytes != null) requests.Add((ScorerHomeKey, hl));
+                            if (_scorerAwayLogo == null && !string.IsNullOrEmpty(away) && sd2.TeamIds.TryGetValue(away, out var aid) && art2.ClubLogo(aid) is { } al && al.Bytes != null) requests.Add((ScorerAwayKey, al));
+                        }
+                    }
+                    catch (Exception) { }
+                    for (int i = 0; i < count; i++) AddCandidate(_scorerMenBuf[i].Name);
+                    var squad = LiveHub.LastSeasonData?.Players;
+                    if (squad != null)
+                        for (int i = 0; i < squad.Count && requests.Count < 28; i++)
+                            if (squad[i] is { } pl && !pl.LoanedOut) AddCandidate(pl.Name);
+                    _scorerNextPreloadTry = now.AddSeconds(_scorerFaces.Count > 0 ? 2 : 1);
+                    if (requests.Count == 0) return;
+                    _scorerPreloadDone = true;
                 }
-                catch (Exception) { }
-                for (int i = 0; i < count; i++) AddCandidate(_scorerMenBuf[i].Name);
-                var squad = LiveHub.LastSeasonData?.Players;
-                if (squad != null)
-                    for (int i = 0; i < squad.Count && requests.Count < 28; i++)
-                        if (squad[i] is { } pl && !pl.LoanedOut) AddCandidate(pl.Name);
-                _scorerNextPreloadTry = now.AddSeconds(_scorerFaces.Count > 0 ? 2 : 1);
-                if (requests.Count == 0) return;
-                _scorerPreloadDone = true;
+                // STRICT THREAD RULE: System.* + SeasonReview.Core ONLY inside Task.Run (zero UnityEngine.* or FM calls).
+                try { Plugin.LoadArtworkDecoder(); } catch (Exception) { _scorerPreloadDone = false; return; }
+                _preloadScratch = null;
+                _scorerPreloadTask = DecodeScorerBatch(home, away, requests);
             }
-            // STRICT THREAD RULE: System.* + SeasonReview.Core ONLY inside Task.Run (zero UnityEngine.* or FM calls).
-            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { _scorerPreloadDone = false; return; }
-            _scorerPreloadTask = Task.Run(() =>
+            finally
+            {
+                seen.Clear();
+                sources.Clear();
+                _preloadScratch?.Clear();
+            }
+        }
+
+        private static Task<(string Home, string Away, List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)> Results)>
+            DecodeScorerBatch(string home, string away, List<(string Name, ArtworkImage Image)> requests)
+        {
+            return Task.Run(() =>
             {
                 var results = new List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)>(requests.Count);
                 for (int i = 0; i < requests.Count; i++)
@@ -2305,6 +2333,16 @@ namespace SeasonReview
         // Keep the visible plots intact while the next immutable snapshot is prepared.
         private FjPlot[] _fjPlots = new FjPlot[3], _fjSparePlots = new FjPlot[3];
 
+        // SetPixels32 copies the fully repainted raster synchronously. Keep the
+        // live and spare textures separate, share only same-size CPU scratch.
+        private Color32[] _fjLineRaster, _fjRingRaster;
+        private Color32[] FjRaster(int index, int count)
+        {
+            ref var pixels = ref (index == 2 ? ref _fjRingRaster : ref _fjLineRaster);
+            if (pixels == null || pixels.Length != count) pixels = new Color32[count];
+            return pixels;
+        }
+
         private Texture2D BakeFjPlot(int index, FjGraphs graphs, int width, int height)
         {
             if (graphs == null || width < 16 || height < 16 || width > 2048 || height > 256 ||
@@ -2318,7 +2356,7 @@ namespace SeasonReview
                 if (plot == null || plot.W != width || plot.H != height)
                 {
                     plot?.Release();
-                    cache[index] = plot = new FjPlot(width, height, _fjView.Palette);
+                    cache[index] = plot = new FjPlot(width, height, _fjView.Palette, FjRaster(index, width * height));
                 }
                 return plot.Render(index, graphs);
             }
@@ -2333,6 +2371,7 @@ namespace SeasonReview
 
         private void ReleaseFjPlots()
         {
+            _fjLineRaster = _fjRingRaster = null;
             try { if (_fjView?.Sash != null) UnityEngine.Object.Destroy(_fjView.Sash); } catch (Exception) { }
             for (int i = 0; i < _fjPlots.Length; i++)
             {
@@ -2352,12 +2391,12 @@ namespace SeasonReview
             private readonly FjPalette _palette;
             private readonly int Gold, Paper;
 
-            internal FjPlot(int w, int h, FjPalette palette)
+            internal FjPlot(int w, int h, FjPalette palette, Color32[] raster)
             {
                 _palette = palette;
                 Gold = palette.Packed(FjGold); Paper = palette.Packed(FjSub);
                 W = w; H = h;
-                _pixels = new Color32[w * h];
+                _pixels = raster;
             }
 
             internal void Release()

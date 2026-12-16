@@ -67,13 +67,15 @@ namespace SeasonReview
 
         // On the HTTP thread only. Read the setting before publishing that packet's
         // coin data. Malformed or absent settings must not disable an active hold.
-        internal static int ReadDelay(string raw)
+        internal static int ReadDelay(string raw) => ReadDelay(raw, null);
+
+        internal static int ReadDelay(string raw, JsonDocument borrowed)
         {
             if (raw == null || !raw.Contains("\"spoil\"", StringComparison.Ordinal)) return -1;
             try
             {
-                using var doc = JsonDocument.Parse(raw);
-                var root = doc.RootElement;
+                using var owned = borrowed == null ? JsonDocument.Parse(raw) : null;
+                var root = (borrowed ?? owned).RootElement;
                 if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("spoil", out var sp)) return -1;
                 if (sp.ValueKind == JsonValueKind.String && string.Equals(sp.GetString(), "ft", StringComparison.OrdinalIgnoreCase))
                     return UntilFinal;

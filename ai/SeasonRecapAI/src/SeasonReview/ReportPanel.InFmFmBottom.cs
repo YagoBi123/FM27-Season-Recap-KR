@@ -24,11 +24,28 @@ namespace SeasonReview {
         private const string KickKey = "\0kick";
         private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks, _fbKickLooks, _fbKickSeen; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
 
+        // Main-thread scratch only. Clear on early exits too: FM elements must
+        // never be kept alive by a partial search or a failed interop call.
+        private readonly Queue<VisualElement> _fbSearch = new(128);
+        private readonly Stack<VisualElement> _fbLabels = new(40);
+        private string _fbHomeKey, _fbAwayKey, _fbMatchKey;
+
+        private string FbMatchKey(string home, string away)
+        {
+            if (_fbMatchKey == null || home != _fbHomeKey || away != _fbAwayKey)
+            {
+                _fbHomeKey = home;
+                _fbAwayKey = away;
+                _fbMatchKey = home + "|" + away;
+            }
+            return _fbMatchKey;
+        }
+
         private void TickFmBottom(bool aside)
         {
             using var bottomTime = InFmPerf.Enabled && _fmBottomOn ? new InFmPerf.Timer(PerfPart.FmBottom) : default;
             var cn = LiveMatch.CardNow;
-            string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
+            string mk = cn == null ? null : FbMatchKey(cn.Value.Home, cn.Value.Away);
             // fb-zero-v1 (PC c28h: FM shows the live pitch + bar at 00:00 for 1–2 s before our KO): a shown 00:00 clock
             // counts as play for the bar; only a blank clock is pre-kick. Looks at 00:00 retry every 0.5 s, uncounted.
             bool kickWin = KickWatch.Last != 0 && unchecked((uint)(Environment.TickCount - KickWatch.Last)) < 10000u;
@@ -157,17 +174,40 @@ namespace SeasonReview {
         private void ProbeCommentary((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) cn, string mk)
         {
             if (_fbComMatch != mk) { _fbComMatch = mk; _fbComN = 0; _fbComLast = null; _comGoalName = null; }
-            var sb = new System.Text.StringBuilder(); int seen = 0;
-            var stack = new Stack<VisualElement>(); stack.Push(_fbCom);
-            while (stack.Count > 0 && seen < 40)
+            // Preserve the first 160 UTF-16 units of the joined text. Read
+            // each IL2CPP label once and only materialize changes.
+            Span<char> buf = stackalloc char[160];
+            int len = 0, seen = 0;
+            var stack = _fbLabels;
+            try
             {
-                var el = stack.Pop(); seen++;
-                TextElement te = null; try { te = el.TryCast<TextElement>(); } catch (Exception) { }   // Fable c15 FIX-1: IL2CPP wrappers need TryCast
-                if (te != null && !string.IsNullOrWhiteSpace(te.text)) { if (sb.Length > 0) sb.Append(" | "); sb.Append(te.text.Trim()); }
-                for (int i = el.childCount - 1; i >= 0; i--) stack.Push(el[i]);
+                stack.Push(_fbCom);
+                while (stack.Count > 0 && seen < 40)
+                {
+                    var el = stack.Pop(); seen++;
+                    TextElement te = null; try { te = el.TryCast<TextElement>(); } catch (Exception) { }
+                    if (te != null && len < buf.Length)
+                    {
+                        var label = te.text.AsSpan().Trim();
+                        if (!label.IsEmpty)
+                        {
+                            if (len > 0)
+                            {
+                                int sep = Math.Min(3, buf.Length - len);
+                                " | ".AsSpan(0, sep).CopyTo(buf.Slice(len));
+                                len += sep;
+                            }
+                            int take = Math.Min(label.Length, buf.Length - len);
+                            label.Slice(0, take).CopyTo(buf.Slice(len));
+                            len += take;
+                        }
+                    }
+                    for (int i = el.childCount - 1; i >= 0; i--) stack.Push(el[i]);
+                }
             }
-            string t = sb.ToString(); if (t.Length > 160) t = t.Substring(0, 160);
-            if (t == _fbComLast) return; _fbComLast = t;
+            finally { stack.Clear(); }
+            if (_fbComLast != null && buf.Slice(0, len).SequenceEqual(_fbComLast.AsSpan())) return;
+            string t = _fbComLast = new string(buf.Slice(0, len));
             var gm = ComGoalRx.Match(t);   // com-name-v1: FM's own line names the scorer ~3 s after the goal ('들어갑니다!!! Stansfield의 골!!!')
             if (gm.Success) { _comGoalName = gm.Groups["n"].Success && gm.Groups["n"].Length > 0 ? gm.Groups["n"].Value : gm.Groups["e"].Value; _comGoalAt = DateTime.UtcNow; Plugin.L.LogInfo("[com-name] " + _comGoalName + " at " + cn.Min); }
             if (++_fbComN > 120) return;
@@ -215,11 +255,18 @@ namespace SeasonReview {
                 return;
             }
             _fbLiftScanAt = now.AddSeconds(_fbLifted.Count > 0 ? 5 : 2);
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            LiftFmPops();
-            double ms = sw.Elapsed.TotalMilliseconds;
+            long started = Stopwatch.GetTimestamp();
+            try { LiftFmPops(); }
+            finally { _fbLiftQ.Clear(); }
+            double ms = (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
             if (ms > 1.5 && ++_fbLiftSlow >= 3) { _fbLiftOff = true; Plugin.L.LogInfo("[fmbottom] pop-up lift off for this match (" + ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms scans)."); }
         }
+        private bool AlreadyLifted(VisualElement el)
+        {
+            foreach (var pair in _fbLifted) if (pair.Key == el) return true;
+            return false;
+        }
+
         private void LiftFmPops()
         {
             if (_fbSquad == null || _fbCom == null || _fbDy < 2f) return;
@@ -241,7 +288,7 @@ namespace SeasonReview {
                         && (Math.Abs(b.yMax - comTop0) < 14f || Math.Abs(b.yMax - sqTop) < 14f))
                     {
                         bool vis = false; try { var rs = el.resolvedStyle; vis = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.05f; } catch (Exception) { }
-                        if (vis && !_fbLifted.Exists(x => x.Key == el))
+                        if (vis && !AlreadyLifted(el))
                         {
                             _fbLifted.Add(new KeyValuePair<VisualElement, StyleTranslate>(el, el.style.translate));
                             el.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(_fbDy), 0f)); added++;
@@ -253,8 +300,17 @@ namespace SeasonReview {
                     if (contains == false && b.yMax < comTop0 - 300f) continue;   // far above: not ours to look at
                 }
                 if (kv.Value >= 7) continue;
-                int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
-                for (int i = 0; i < n && i < 80; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) _fbLiftQ.Enqueue(new KeyValuePair<VisualElement, int>(c, kv.Value + 1)); }
+                try
+                {
+                    var children = el.hierarchy;
+                    int n = Math.Min(80, children.childCount);
+                    for (int i = 0; i < n && visited + _fbLiftQ.Count < 600; i++)
+                    {
+                        VisualElement c = null; try { c = children.ElementAt(i); } catch (Exception) { }
+                        if (c != null) _fbLiftQ.Enqueue(new KeyValuePair<VisualElement, int>(c, kv.Value + 1));
+                    }
+                }
+                catch (Exception) { }
             }
         }
         private void UnliftFmPops()
@@ -287,40 +343,74 @@ namespace SeasonReview {
             squadOut = comOut = null; toPx = 1f; int bestRank = -1;
             var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
             if (all == null) return false;
-            var queue = new Queue<VisualElement>(); int visited = 0;
-            for (int d = 0; d < all.Length; d++)
+            var queue = _fbSearch;
+            int visited = 0;
+            const int limit = 8000;
+            try
             {
-                var doc = all[d]?.TryCast<UIDocument>();
-                if (doc == null || !doc.isActiveAndEnabled) continue;
-                string gname = ""; try { gname = doc.gameObject?.name ?? ""; } catch (Exception) { }
-                if (gname.StartsWith(OwnName, StringComparison.Ordinal) || gname.IndexOf("SeasonRecap", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                VisualElement root = null; try { root = doc.rootVisualElement; } catch (Exception) { }
-                if (root == null) continue;
-                var rb = root.worldBound; if (rb.width < 100f) continue;
-                queue.Clear(); queue.Enqueue(root);
-                VisualElement com = null; var squads = new List<VisualElement>(2);
-                while (queue.Count > 0 && visited < 8000)
+                for (int d = 0; d < all.Length && visited < limit; d++)
                 {
-                    var el = queue.Dequeue(); visited++;
-                    string nm = null; try { nm = el.name; } catch (Exception) { }
-                    if (nm != null)
+                    var doc = all[d]?.TryCast<UIDocument>();
+                    if (doc == null || !doc.isActiveAndEnabled) continue;
+                    string gname = ""; try { gname = doc.gameObject?.name ?? ""; } catch (Exception) { }
+                    if (gname.StartsWith(OwnName, StringComparison.Ordinal) || gname.IndexOf("SeasonRecap", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    VisualElement root = null; try { root = doc.rootVisualElement; } catch (Exception) { }
+                    if (root == null) continue;
+                    var rb = root.worldBound; if (rb.width < 100f) continue;
+                    queue.Enqueue(root);
+                    VisualElement com = null;
+                    bool pickedHere = false;
+                    while (queue.Count > 0 && visited < limit)
                     {
-                        if (nm == "BindingExpect_SquadOverview") { squads.Add(el); continue; }
-                        if (com == null && nm == "CommentaryBar") com = el;
+                        var el = queue.Dequeue(); visited++;
+                        string nm = null; try { nm = el.name; } catch (Exception) { }
+                        if (nm == "BindingExpect_SquadOverview")
+                        {
+                            var sr = el.worldBound;
+                            if (sr.height < 20f || sr.yMin < rb.yMin + rb.height * 0.5f)
+                            {
+                                if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar box looks wrong (" + sr + "), left alone.");
+                                continue;
+                            }
+                            bool shown = false;
+                            try { var rs = el.resolvedStyle; shown = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.01f; }
+                            catch (Exception) { }
+                            int rank = el == mine ? 1 : shown ? 2 : 0;
+                            if (rank > bestRank)
+                            {
+                                pickedHere = true;
+                                bestRank = rank; squadOut = el; comOut = com; toPx = Screen.width / rb.width;
+                            }
+                            // Strictly greater wins. The first shown bar cannot be
+                            // replaced, but its own document's first commentary matters.
+                            if (bestRank == 2 && com != null) return true;
+                            continue;
+                        }
+                        if (com == null && nm == "CommentaryBar")
+                        {
+                            com = el;
+                            if (pickedHere) comOut = com;
+                            if (bestRank == 2) return true;
+                        }
+                        // Same BFS prefix. Never marshal children past the visit limit.
+                        if (visited + queue.Count >= limit) continue;
+                        try
+                        {
+                            var children = el.hierarchy;
+                            int n = Math.Min(120, children.childCount);
+                            for (int i = 0; i < n && visited + queue.Count < limit; i++)
+                            {
+                                VisualElement c = null; try { c = children.ElementAt(i); } catch (Exception) { }
+                                if (c != null) queue.Enqueue(c);
+                            }
+                        }
+                        catch (Exception) { }
                     }
-                    int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
-                    for (int i = 0; i < n && i < 120; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) queue.Enqueue(c); }
+                    if (bestRank == 2) return true;
                 }
-                foreach (var squad in squads)
-                {
-                    var sr = squad.worldBound;
-                    if (sr.height < 20f || sr.yMin < rb.yMin + rb.height * 0.5f) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar box looks wrong (" + sr + "), left alone."); continue; }
-                    bool shown = false; try { var rs = squad.resolvedStyle; shown = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.01f; } catch (Exception) { }
-                    int rank = squad == mine ? 1 : shown ? 2 : 0;
-                    if (rank > bestRank) { bestRank = rank; squadOut = squad; comOut = com; toPx = Screen.width / rb.width; }
-                }
+                return squadOut != null;
             }
-            return squadOut != null;
+            finally { queue.Clear(); }
         }
     }
 }
