@@ -325,7 +325,7 @@ namespace SeasonReview
                     _nextLoadLine = DateTime.UtcNow.AddMilliseconds(500);
                     try { _loadLine.text = LoadingLine(); } catch (Exception) { _loadLine = null; }
                 }
-                if (_controller.TakePanelRefresh(_model?.Source ?? _model) is { } refreshed && _open)
+                if (_controller.TakePanelRefresh(_model?.Key ?? _model) is { } refreshed && _open)
                     Guarded("refresh", () => Render(refreshed, _pageIndex));
                 // panel-busy-v1 (버밍엄 1/1 09:50: the mid-season review opened on the team screen, the match started a minute later and the
                 // panel sat on '불러오는 중' over FM for the whole match): still loading and the game busy for 3 s → close, reopen when idle
@@ -481,7 +481,7 @@ namespace SeasonReview
             {
                 Title = m.Title, Subtitle = m.Subtitle, Banner = m.Banner, Club = m.Club, CoverTitle = m.CoverTitle,
                 PreviousPage = m.PreviousPage, NextPage = m.NextPage, Artwork = m.Artwork, Document = m.Document, Close = m.Close,
-                Source = m.Source ?? m,
+                Source = m.Source, Key = m.Key ?? m,
                 Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
             };
             c.Tiles.AddRange(m.Tiles);
@@ -1267,10 +1267,13 @@ namespace SeasonReview
 
             // AI writing rebuilds rows for the very same document, even in Small.
             // Retain the original refresh and award key without chaining projections.
-            var owner = _model?.Source ?? _model;
+            var owner = _model?.Key ?? _model;
             if (model.Document?.AiApplied == true && ReferenceEquals(owner?.Document, model.Document)
                 && !ReferenceEquals(model, owner) && !ReferenceEquals(model, _model))
-                model.Source = owner;
+            {
+                model.Key = owner;
+                if (model.Source != null) model.Source.Key = owner;
+            }
 
             // Optional pages can appear or disappear after writing or refreshing a report.
             if (initialPage > 0 && initialPage < previous.Tabs.Count && !ReferenceEquals(previous, model))

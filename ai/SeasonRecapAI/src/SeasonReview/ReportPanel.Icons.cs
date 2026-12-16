@@ -164,7 +164,14 @@ namespace SeasonReview
             var name = Text(compact ? _recapStrings.Get("rcfm.short." + tab.Id) : tab.Label,
                 12f, TextColor, wrap: false);
             name.pickingMode = PickingMode.Ignore;
-            name.style.fontSize = new StyleLength(compact ? 11f : 12f);
+            name.style.fontSize = new StyleLength(SeasonPx(compact ? 11f : 12f));
+            name.style.minWidth = new StyleLength(0f);
+            name.style.flexShrink = new StyleFloat(1f);
+            if (_clip)
+            {
+                name.style.overflow = _hidden;
+                Try(() => name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+            }
             name.style.height = new StyleLength(compact ? 14f : 22f);
             name.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
             button.Add(name);

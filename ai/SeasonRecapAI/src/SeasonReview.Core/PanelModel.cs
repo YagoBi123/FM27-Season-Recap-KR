@@ -20,7 +20,8 @@ namespace SeasonReview
         /// <summary>The report behind the panel, for the "open in browser" button; null for messages.</summary>
         public ReportDocument Document;
         internal RecapBoard Board; // only on the in-game season projection
-        internal PanelModel Source; // original model retained for refresh and section lookups
+        internal PanelModel Source; // flat model this projection was built from (Small falls back to it)
+        internal PanelModel Key; // the controller's model: refresh, POTM and capsule lookups (never shown)
         /// <summary>Label of the Close button.</summary>
         public string Close;
         /// <summary>Set for states without a report ("Loading...", no career loaded); then there are no tabs.</summary>

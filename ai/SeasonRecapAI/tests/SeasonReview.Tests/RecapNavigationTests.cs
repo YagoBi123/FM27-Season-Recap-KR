@@ -20,8 +20,17 @@ namespace SeasonReview.Tests
             Assert.Same(doc, model.Document);
             Assert.NotNull(doc.Data);
             Assert.Same(old, model.Source);
+            Assert.Same(old, model.Key);
             Assert.Null(old.Source);
             Assert.Null(old.Board);
+
+            // After AI writing the panel builds a new flat model; the controller key stays the first one
+            // while Source points at the new rows, so Small shows the AI text and refresh still matches.
+            var written = PanelModelBuilder.Build(doc, s);
+            written.Key = old;
+            var again = RecapNavigation.Project(written, s);
+            Assert.Same(written, again.Source);
+            Assert.Same(old, again.Key);
             Assert.Equal("summary", old.Tabs[0].Id);
             Assert.Equal("overview", model.Tabs[0].Id);
             Assert.InRange(model.Tabs.Count, 1, 10);

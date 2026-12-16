@@ -37,6 +37,7 @@ namespace SeasonReview
             // Title with AI actions, past seasons, split margin and box borders.
             h -= 106f;
             if (!string.IsNullOrEmpty(_model.Notice)) h -= 26f * _model.Notice.Split('\n').Length;
+            if (Plugin.RecapOnly && _recapSettings) h -= 36f; // the open settings row sits above the board
             return h - (_loading ? 26f : 0f);
         }
 
@@ -61,8 +62,12 @@ namespace SeasonReview
             return row;
         }
 
+        /// <summary>Board text follows the player's text size; on small windows (1280x720) it steps up so it stays readable.</summary>
+        private float SeasonPx(float px) => px * Math.Max(1f, TextScale) * (SeasonScale < 0.8f ? 1.15f : 1f);
+
         private Label SeasonLabel(string value, float px, Color ink, bool right = false, bool bold = false)
         {
+            px = SeasonPx(px);
             var l = Text(value ?? "", px, ink, wrap: false);
             l.style.fontSize = new StyleLength(px);
             l.style.minWidth = new StyleLength(0f);

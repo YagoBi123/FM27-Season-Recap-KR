@@ -46,6 +46,7 @@ namespace SeasonReview
             Page(0);
             result.Board = RecapBoard.Build(source.Document, strings, money);
             result.Source = source.Source ?? source;
+            result.Key = source.Key ?? result.Source.Key ?? result.Source;
             foreach (var old in source.Tabs)
             {
                 // Walk block ranges directly. A tab can contain parts which belong to different
