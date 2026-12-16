@@ -3964,7 +3964,7 @@
     var head = '<div class="toolbar"><div class="seg" id="statsSide"><button type="button" data-s="team" class="' + (q.side === 'team' ? 'on' : '') + '">우리 팀 선수</button><button type="button" data-s="league" class="' + (q.side === 'league' ? 'on' : '') + '">리그 TOP</button></div>'
       + '<span class="hint">' + (d.stats && d.stats.date ? '기록 기준 ' + ymd(d.stats.date) + ' · 게임 날짜로 일주일마다 새로 읽어요' : '') + '</span></div>';
     if (!d.stats) {
-      v.innerHTML = head + '<p class="hint">선수 기록이 아직 없어요.</p>';
+      v.innerHTML = head + '<div class="card"><p class="empty">선수 기록을 게임에서 읽는 중이에요. Yagobi를 켜 두면 1분 안에 나와요. (↻ 지금 갱신을 누르면 바로 다시 읽어요)</p></div>';
       wireStats(v); return;
     }
     if (q.side === 'league') { v.innerHTML = head + leagueBoards(d); wireStats(v); return; }
@@ -3995,17 +3995,24 @@
       }).join('') : '<p class="empty">기록 없음</p>') + (list.length > 3 ? '<button type="button" class="lead-all" data-lead="st-' + c.k + '">' + (open ? '접기' : '모두') + '</button>' : '') + '</div>';
     }).join('') + '</div>';
     // Keep the basic table available during a match, delayed load or failed module request.
-    function plainStatsTable() {
+    function plainStatsTable() {   // plain-faces-v1 (Fable U-3): faces, positions and the top-3 green kept in the fallback
+      var best = {};
+      cat.cols.forEach(function (c) {
+        if (c.k === 'mins') return;
+        var vals = rows.map(function (r) { return statValue(r, c, q.per90); }).filter(function (x) { return x != null; }).sort(function (a, b) { return b - a; });
+        best[c.k] = vals.length >= 4 ? vals[2] : Infinity;
+      });
       var cols = cat.cols.map(function (c) { return '<th class="r' + (q.sort === c.k ? ' sorted' + (q.asc ? ' asc' : '') : '') + '" data-sk="' + c.k + '">' + c.t + '</th>'; }).join('');
       var body = rows.map(function (r) {
-        return '<tr class="click" data-pid="' + esc(r.name) + '"><td>' + esc(r.name) + '</td>'
-          + cat.cols.map(function (c) { return '<td class="r num">' + statText(statValue(r, c, q.per90), c, q.per90) + '</td>'; }).join('') + '</tr>';
+        return '<tr class="click" data-pid="' + esc(r.name) + '"><td><span class="player">' + faceHtml(r.id, r.name) + '<span>' + esc(r.name) + '<em class="pmeta">' + esc(r.pos || '') + '</em></span></span></td>'
+          + cat.cols.map(function (c) { var x = statValue(r, c, q.per90); return '<td class="r num' + (x != null && x >= best[c.k] && x > 0 ? ' topv' : '') + '">' + statText(x, c, q.per90) + '</td>'; }).join('') + '</tr>';
       }).join('');
       return '<div class="squad-wrap"><table class="squad stats"><caption>' + (q.per90 ? '90분당 · 90분 이상' : '합계 · 누적 출전 분') + '</caption><thead><tr><th>선수</th>' + cols + '</tr></thead><tbody>' + body + '</tbody></table></div>';
     }
-    if (v6On() && (cat.k === 'att' || cat.k === 'cre')) cards = modPiece('sfa', 'xpect', [d, cat.k]) + cards;   // sfa-v1: 🎯 기대 대비 결과 follows the 공격 / 패스·창의성 tab
+    // stats-order-v1 (Fable U-1): the table people come for sits right under the leader cards; the 기대 대비 결과 analysis follows it.
+    var xpect = v6On() && (cat.k === 'att' || cat.k === 'cre') ? modPiece('sfa', 'xpect', [d, cat.k]) : '';   // sfa-v1: 🎯 기대 대비 결과 follows the 공격 / 패스·창의성 tab
     v.innerHTML = head + tools + cards + '<div class="gx7-stat-host">'
-      + gx7Slot('playerStats', [rows, cat, q, statValue, statText, faceHtml], plainStatsTable) + '</div>';
+      + gx7Slot('playerStats', [rows, cat, q, statValue, statText, faceHtml], plainStatsTable) + '</div>' + xpect;
     wireStats(v);
   }
 
