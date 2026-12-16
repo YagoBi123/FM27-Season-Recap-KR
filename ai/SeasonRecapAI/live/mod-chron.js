@@ -117,7 +117,8 @@
   }
 
   // ── drawing ──
-  var CSS = '.chr{padding:13px 15px 12px}.chr h3{margin:0 0 8px}'
+  var CSS = '.chr .yg-ground>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding-top:12px}.chr .yg-ground>div>div{border-left:2px solid var(--acc);padding-left:12px;display:grid;gap:5px}.chr .yg-ground :is(small,p){color:var(--muted);font-size:14px;line-height:1.6}.chr .yg-ground b{font-size:16px}.chr .yg-ground span{color:var(--acc)}.chr .yg-ground{overflow-wrap:anywhere}.chr .yg-ground p{margin:12px 0 0}'
+    + '.chr{padding:13px 15px 12px}.chr h3{margin:0 0 8px}'
     + '.gr{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:var(--soft)}.gr summary{cursor:pointer;font-weight:800;font-size:13px}.gr summary small{font-weight:600;color:var(--muted);margin-left:6px}.gr[open] summary{margin-bottom:6px}'
     + '.gr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:2px 18px}.gr-r{display:grid;grid-template-columns:84px 170px 1fr;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}'
     + '.gr-l{color:var(--muted);font-weight:700}.gr-sp{width:170px;height:34px}.gr-sp path{fill:none;stroke:var(--acc);stroke-width:2}.gr-sp circle{fill:var(--acc)}.gr-dv{stroke:var(--faint);stroke-dasharray:2 3}'
@@ -358,25 +359,57 @@
     return '<details class="gr"><summary>📈 ' + esc(d.club) + ' 성장 곡선 <small>' + esc(L[0].s) + ' → ' + esc(L[L.length - 1].s) + ' · ' + L.length + '시즌' + (dv.length ? ' · 리그 이동 ' + dv.length + '번' : '') + '</small></summary>'
       + '<div class="gr-g">' + rows + '</div><p class="gr-n">세로 점선 = 리그가 바뀐 시즌 · 관중·주급·예산·분위기는 야고비가 켜져 있던 날부터 쌓여요</p></details>';
   }
+  // Optional, on the Ink chronicle only. Read dated observations without loading the town.
+  function groundMemo(d) {
+    if(!d || !d.career || !d.club || d.archive || !/^claude-(classic|claret)$/.test(document.documentElement.dataset.uiskin) || live(d))return '';
+    try {
+      const valid=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&+s.slice(0,4)>0&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+      const now=String(d.gameDate||'').slice(0,10);
+      if(!valid(now))return '';
+      const data=JSON.parse(localStorage.getItem('yagobi.pixel-town.years.v1.'+JSON.stringify([d.career,d.club])));
+      if(!Array.isArray(data)||data.length>50)return '';
+      const seasons=new Set(),duplicate=new Set();
+      const list=data.filter(x=>{
+        if(!x||x.club!==d.club||x.career&&x.career!==d.career||!valid(x.date)||x.date>now||typeof x.season!=='string'||!x.season.trim()||
+          !['small','standard','large'].includes(x.park)||![1,2,3,4].includes(x.lv))return false;
+        if(seasons.has(x.season))duplicate.add(x.season);
+        seasons.add(x.season);return true
+      }).filter(x=>!duplicate.has(x.season)).sort((a,b)=>a.date.localeCompare(b.date));
+      if(list.length<2)return '';
+      const a=list[0],b=list[list.length-1];
+      const val=(x,k)=>Number.isSafeInteger(x[k])&&x[k]>=(k==='avg'?0:1)&&x[k]<=(k==='avg'||k==='cap'?1e9:4)?x[k]:null;
+      function metric(k,name,unit){
+        const left=val(a,k),right=val(b,k);
+        if(left===null||right===null)return '';
+        const delta=right-left;
+        return '<div><small>'+name+'</small><b>'+left.toLocaleString('ko-KR')+' → '+right.toLocaleString('ko-KR')+unit+'</b><span>'+(delta===0?'변화 없음':(delta>0?'+':'')+delta.toLocaleString('ko-KR')+unit)+'</span></div>'
+      }
+      const facts=metric('avg','평균 관중','명')+metric('cap','수용 인원','명')+metric('train','훈련장','단계')+metric('kids','아카데미','단계');
+      if(!facts)return '';
+      const label=x=>esc([x.date,x.division,x.stadium].filter(Boolean).join(' · '));
+      return '<details class="gr yg-ground"><summary>구장 일지　'+esc(a.season)+' → '+esc(b.season)+'　<small>픽셀 타운에 기록된 '+list.length+'개 시즌</small></summary>'+
+       '<div>'+facts+'</div><p>첫 기록　'+label(a)+'<br>최근 기록　'+label(b)+'</p></details>'
+    }catch(_){return ''}
+  }
   function top(d) {
     if (!d || !d.club || live(d)) return '';
     css();
     // A season can finish or a deal can land without advancing the game date.
     var mk = d.market || {}, past = d.past || {};
-    var k = [d.career, d.club, d.gameDate, d.season, MORE, !!d.seasonComplete,
+    var k = [document.documentElement.dataset.uiskin, !!d.archive, d.career, d.club, d.gameDate, d.season, MORE, !!d.seasonComplete,
       (d.seasonLines || []).length, (d.careerSeasons || []).length, (d.legends || []).length,
       (mk.arrivals || []).length, (mk.departures || []).length, (d.gone || []).length, (past.deals || []).length].join('|');
     try { k += '|' + (Y.loadJson(Y.careerKey(d, 'matchlog') , []) || []).length; } catch (e) { }
-    if (CACHE.k === k && CACHE.h) return CACHE.h;
+    if (CACHE.k === k && CACHE.h) return CACHE.h + groundMemo(d) + '</div>';
     var ch = model(d); if (!ch.length) return '';
     var col = colours(d);
     var show = MORE ? ch : ch.slice(-3), off = ch.length - show.length;
     var h = '<div class="card chr"><h3>📜 감독의 장(章)<small>클럽마다 한 장 · 시즌 막대는 머문 기간만큼</small></h3>' + band(d, ch, col)
       + '<div class="chr-cs">' + show.map(function (c, i) { return card(d, c, i + off, col); }).join('') + '</div>'
       + (ch.length > 3 ? '<button type="button" class="ghost sc-moreb chr-more" data-chrmore>' + (MORE ? '최근 3장만 ▴' : '이전 장 ' + off + '개 더보기 ▾') + '</button>' : '')
-      + say(d, ch) + (function () { try { return grow(d); } catch (e) { return ''; } })() + '</div>';
+      + say(d, ch) + (function () { try { return grow(d); } catch (e) { return ''; } })();
     CACHE = { k: k, h: h };
-    return h;
+    return h + groundMemo(d) + '</div>';
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
