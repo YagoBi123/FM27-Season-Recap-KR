@@ -18,18 +18,18 @@ namespace SeasonReview
         internal static volatile int OpenAt;
         internal static volatile string Why;
         private static UIDocument _doc;
-        private static int _next, _nextFind, _logged;
+        private static int _next, _nextFind, _logged, _misses;
         private static string _sig;
         private static readonly StringBuilder Sb = new StringBuilder(256);
         private static bool _broken;
         private static readonly string[] Hits = { "CardBody", "FloatingElement" };
 
-        public static bool On => OpenAt != 0 && LiveMatch.LiveNow;
+        public static bool On => OpenAt != 0 && LiveMatch.LiveNow && unchecked((uint)(Environment.TickCount - OpenAt)) < 180000u;   // Fable c40 FIX-1: never longer than 3 minutes, like TacWatch
 
         /// <summary>Called every frame. Never throws.</summary>
         public static void Tick()
         {
-            if (!LiveMatch.LiveNow) { if (OpenAt != 0 || _sig != null) { OpenAt = 0; Why = null; _sig = null; _logged = 0; } return; }
+            if (!LiveMatch.LiveNow) { if (OpenAt != 0 || _sig != null || _broken || _misses != 0) { OpenAt = 0; Why = null; _sig = null; _logged = 0; _broken = false; _misses = 0; } return; }
             if (_broken) return;
             int now = Environment.TickCount;
             if (unchecked(now - _next) < 0) return;
@@ -48,7 +48,15 @@ namespace SeasonReview
                         string gn = null; try { gn = d?.gameObject?.name; } catch (Exception) { }
                         if (d != null && d.isActiveAndEnabled && gn == "MainUIDocument") { _doc = d; break; }
                     }
-                    if (_doc == null) { if (OpenAt != 0) { OpenAt = 0; Why = null; } return; }
+                    if (_doc == null)
+                    {
+                        if (OpenAt != 0) { OpenAt = 0; Why = null; }
+                        // Fable c40 FIX-2: 5 → 10 → 30 s, then stop for this match (one line), never a silent 5 s search all match
+                        _misses++; _nextFind = now + (_misses < 3 ? 5000 : _misses < 6 ? 10000 : 30000);
+                        if (_misses == 8) { _broken = true; try { Plugin.L.LogInfo("[fmpanel] no MainUIDocument, off for this match"); } catch (Exception) { } }
+                        return;
+                    }
+                    _misses = 0;
                 }
                 var root = _doc.rootVisualElement;
                 if (root == null) return;
