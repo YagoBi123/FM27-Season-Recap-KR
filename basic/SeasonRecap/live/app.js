@@ -5957,6 +5957,20 @@
       f = g.gf != null ? g.gf : '–', a = g.ga != null ? g.ga : '–', ha = g.home === true ? '홈 ' : away ? '원정 ' : '';
     return '<div class="mr-score">' + (away ? op : me) + '<div class="mr-num">' + (away ? a + ' - ' + f : f + ' - ' + a) + '<small>' + ha + (g.penWin ? '승부차기 승' : g.penLoss ? '승부차기 패' : res) + '</small>' + tieTag(d, g, 0, 1) + '</div>' + (away ? me : op) + '</div>';
   }
+  // ft-table-v1 (jacob 12-16 '옆에 리그순위같은것도 나오면좋을듯'): 5 rows of the league table around us, our row lit, ▲▼ = places moved by this round (prev table)
+  function mrMiniTable(prev, d, g) {
+    try {
+      if (!g || g.league === false || g.fast) return '';
+      var T = (d.table || []).filter(function (r) { return r && r.team && r.pos != null; }).slice().sort(function (a, b) { return a.pos - b.pos; }), i = -1;
+      T.forEach(function (r, k) { if (r.mine) i = k; }); if (i < 0 || T.length < 5) return '';
+      var P = {}; ((prev && prev.table) || []).forEach(function (r) { if (r && r.team && r.pos != null) P[cleanName(r.team)] = r.pos; });
+      var s0 = Math.max(0, Math.min(i - 2, T.length - 5)), rows = T.slice(s0, s0 + 5);
+      return '<div class="mr-mt"><div class="mr-mt-h"><span>#</span><span>팀</span><span>경기</span><span>득실</span><span>승점</span><span></span></div>' + rows.map(function (r) {
+        var was = P[cleanName(r.team)], mv = was != null ? was - r.pos : 0, gd = r.gd != null ? +r.gd : r.gf != null && r.ga != null ? r.gf - r.ga : null;
+        return '<div class="mr-mt-r' + (r.mine ? ' me' : '') + '" style="--zc:' + (zoneColors[r.zone] || 'transparent') + '"><span>' + r.pos + '</span><span class="mr-mt-t">' + teamLogo(d, r.team, 'tlogo') + '<b>' + esc(cleanName(r.team)) + '</b></span><span>' + (r.played != null ? r.played : '') + '</span><span>' + (gd == null ? '' : gd > 0 ? '+' + gd : gd) + '</span><span class="mr-mt-p">' + (r.points != null ? r.points : '') + '</span><span class="' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'mr-mt-0') + '">' + (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '–') + '</span></div>';
+      }).join('') + '</div>';
+    } catch (e) { return ''; }
+  }
   function mcCardHtml(prev, d, g) {
     var res = { W: '승리', D: '무승부', L: '패배' }[g.res] || '';
     var before = prev.status && prev.status.position, after = d.status && d.status.position;
@@ -5976,6 +5990,7 @@
     return '<div class="cb-card mrcard res-' + (g.penWin ? 'W' : g.penLoss ? 'L' : g.res) + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><span class="cb-kicker">경기 종료 · ' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</span>'
       + '<div class="mr-2c"><div class="mr-l">' + mcScoreHtml(d, g, res)   // ft-2col-v1 (jacob 12-16): left = score … 팬 MOM 투표, right = share card (top, bigger) · YagoBet · 후원
       + (after && g.league ? '<div class="mr-pos">리그 <b>' + after + '위</b> ' + move + '</div>' : mrCupLine(d, g))
+      + mrMiniTable(prev, d, g)   // ft-table-v1 (jacob 12-16 '옆에 리그순위같은것도')
       + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + matchReviewMini(d, g) + fvMatchHtml(d, g) + '</div><div class="mr-r"><div data-ftcard hidden></div>' + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '</div></div><button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
   }
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
