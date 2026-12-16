@@ -1735,7 +1735,7 @@
     var big = (dd === 0 ? '오늘' : dd != null && dd > 0 ? 'D-' + dd : '다음') + ' ' + (nx.home ? '홈' : '원정');
     var run = s.unbeatenRun >= 3 ? '무패 ' + s.unbeatenRun + '경기째' : s.winRun >= 2 ? s.winRun + '연승 중' : '';
     var pre0 = !!(s.played === 0 || (s.played == null && noLeagueYet(d)));   // prs-hero-v1 (Fable R-3): before the first league game no '9위 · 0점' (alphabetical) and no '이기면'
-    var side = function (name, row) { return '<div class="hh-tm">' + teamLogo(d, name, 'hh-cr') + '<b>' + esc(cleanName(name || '')) + '</b><small>' + (row && !pre0 ? row.pos + '위 · ' + (row.points != null ? row.points + '점' : '') : '&nbsp;') + '</small></div>'; };
+    var side = function (name, row) { return '<div class="hh-tm">' + teamLogo(d, name, 'hh-cr') + '<b>' + esc(cleanName(name || '')) + '</b>' + (row && !pre0 ? '<small>' + row.pos + '위 · ' + (row.points != null ? row.points + '점' : '') + '</small>' : '') + '</div>'; };   // hh-empty-v1: no empty rank line
     var us = myTeamName(d) || d.club || '';
     var boxes = [];
     if (op && op.form) boxes.push('<div class="hh-bx"><small>상대 최근 ' + op.form.slice(-5).length + '경기</small><span class="hh-fm">' + op.form.slice(-5).split('').map(function (c) { return '<i class="' + c + '">' + ({ W: '승', D: '무', L: '패' }[c] || c) + '</i>'; }).join('') + '</span></div>');
@@ -1747,7 +1747,9 @@
     }
     var c1 = '<div class="hh-c hh-m"><h4><i>1</i>' + (dd === 0 ? '오늘 경기' : '다음 경기') + '<span data-ef-opp></span>' + (nx.comp ? ' · ' + esc(nx.comp) : '') + (bm ? '<button type="button" class="hh-all" data-bmopen="1">빅매치 특집 →</button>' : '') + '</h4>'
       + '<div class="hh-vs">' + side(us, me) + '<div class="hh-big"><strong>' + big + '</strong>' + (run ? '<small>' + run + '</small>' : '') + '</div>' + side(nx.opp, op) + '</div>'
-      + (boxes.length ? '<div class="hh-bxs n' + boxes.length + '">' + boxes.join('') + '</div>' : '') + '</div>';
+      + (boxes.length ? '<div class="hh-bxs n' + boxes.length + '">' + boxes.join('') + '</div>'
+        // hh-empty-v1 (jacob 12-16 '밑이 비어있나'): no table / no form yet = one quiet line instead of a blank card bottom
+        : '<p class="hh-wait">' + (pre0 ? '첫 리그 경기가 끝나면 순위 · 상대 최근 경기 · \'이기면\'이 여기 나와요' : !T.length ? '순위표를 아직 못 읽었어요 · 다음 읽기 때 순위와 상대 최근 경기가 채워져요' : '상대 최근 경기와 맞대결 기록이 아직 없어요') + '</p>') + '</div>';
     // ② 확인할 것: 선수단 점검(빨강 먼저) + 체크리스트의 FM 답장 · 약속 · 계약, 4줄까지
     var allRows = hhRows(state.hhChk, 8), rows = allRows.slice(0, 4), rowsN = allRows.length;
     var sch = window.YG && window.YG.sched;
