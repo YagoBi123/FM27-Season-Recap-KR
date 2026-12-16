@@ -1,9 +1,9 @@
 {
   "id": "claude-claret",
-  "name": "클라렛",
+  "name": "먹빛 · 클라렛",
   "author": "Claude",
   "version": "1.0.0",
-  "description": "남색 밤 경기장 · 방마다 맨 위 한 장만 클라렛 그라데이션",
+  "description": "먹빛 배치 그대로 · 남색 바탕, 방마다 맨 위 한 장만 클라렛",
   "modes": {
     "dark":  { "bg": "#0b0d16", "bg2": "#0e1120", "panel": "#131624", "soft": "#1a1e30", "line": "#262c44", "faint": "#8a91ad", "muted": "#b9bfd6", "ink": "#f2f4fa", "accent": "#f5b52e" },
     "black": { "bg": "#05060c", "bg2": "#080a14", "panel": "#0e1020", "soft": "#151829", "line": "#22273d", "faint": "#878ea9", "muted": "#b6bcd3", "ink": "#f0f2f8", "accent": "#f5b52e" },

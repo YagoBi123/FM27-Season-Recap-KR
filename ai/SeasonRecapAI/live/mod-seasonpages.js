@@ -66,14 +66,35 @@
         : '<p class="chart-note">' + (firstPos ? '순위는 ' + firstPos + '라운드부터 기록돼 있어서, 시즌 전체는 누적 승점으로 보여 드려요.' : '라운드별 순위는 Yagobi를 켜 둔 뒤의 라운드부터 쌓여요.') + '</p>');
   }
 
+  // Several clubs can share a season. Do not borrow a different club's league line.
+  function rvClubKey(x) { return String(x || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function rvClubSeason(club, year) { return JSON.stringify([rvClubKey(club), String(year || '')]); }
+  function rvLabel(x, seasons, d) {
+    var more = seasons.some(function (z) { return z.season === x.season && z.id !== x.id; });
+    return esc(x.season) + (more ? ' · ' + esc(x.club || (x.kind === 'live' ? d.club : '') || '구단 미확인') : '');
+  }
+  function rvLine(d, cur, seasons) {
+    var same = (d.seasonLines || []).filter(function (l) { return l && l.season === cur.season; });
+    var club = rvClubKey(cur.club);
+    var exact = same.filter(function (l) { return club && rvClubKey(l.club) === club; });
+    var comp = rvClubKey((cur.row || {}).division);
+    if (comp && exact.length > 1) exact = exact.filter(function (l) { return rvClubKey(l.division) === comp; });
+    // A single same-club row is unsafe if both competition names disagree.
+    if (comp && exact.length === 1 && rvClubKey(exact[0].division) && rvClubKey(exact[0].division) !== comp) return {};
+    if (exact.length === 1) return exact[0];
+    // Retain untagged legacy rows only for an unambiguous season.
+    if (same.length === 1 && !rvClubKey(same[0].club) && seasons.filter(function (x) { return x.season === cur.season; }).length === 1 &&
+        (!comp || !same[0].division || comp === rvClubKey(same[0].division))) return same[0];
+    return {};
+  }
   function rvSeasons(d) {
     var out = [{ id: 'live', season: d.season || '이번 시즌', kind: 'live', pos: d.status && d.status.position }], seen = {}; seen[(d.club || '') + '|' + (d.season || '')] = 1;
     loadJson(rvSnapKey(d), []).slice().reverse().forEach(function (x) { if (x && x.id && x.d && !seen[x.id]) { seen[x.id] = 1; out.push({ id: x.id, season: x.season, club: x.club, kind: 'snap', pos: x.pos, d: x.d }); } });
     loadJson(srKey(d), []).slice().reverse().forEach(function (x) { if (x && x.id && x.html && !seen[x.id]) { seen[x.id] = 1; out.push({ id: x.id, season: x.season, club: x.club, kind: 'frozen', pos: x.pos, html: x.html, title: x.title }); } });
     // v5.21 (GitHub #95): seasons that ended before 야고비 was linked (설정 › 지난 기록) only live in the career rows, so list them too.
-    var had = {}; out.forEach(function (x) { had[x.season] = 1; });
-    (d.careerSeasons || []).filter(function (c) { return c && c.season && !c.current && c.season !== d.season && !had[c.season]; }).sort(function (a, b) { var k = function (s) { return seasonSortKey(s) || (parseInt(String(s).replace(/\D/g, "").slice(0, 2), 10) || 0) + 2000; }; return k(b.season) - k(a.season); }).forEach(function (c) {
-      var id = 'past|' + (c.club || '') + '|' + c.season; if (seen[id]) return; seen[id] = 1; had[c.season] = 1;
+    var had = Object.create(null); out.forEach(function (x) { had[rvClubSeason(x.club || (x.kind === 'live' ? d.club : ''), x.season)] = 1; });
+    (d.careerSeasons || []).filter(function (c) { return c && c.season && !c.current && (c.season !== d.season || rvClubKey(c.club)) && !had[rvClubSeason(c.club, c.season)]; }).sort(function (a, b) { var k = function (s) { return seasonSortKey(s) || (parseInt(String(s).replace(/\D/g, "").slice(0, 2), 10) || 0) + 2000; }; return k(b.season) - k(a.season); }).forEach(function (c) {
+      var id = 'past|' + (c.club || '') + '|' + c.season; if (seen[id] || had[rvClubSeason(c.club, c.season)]) return; seen[id] = 1; had[rvClubSeason(c.club, c.season)] = 1;
       out.push({ id: id, season: c.season, club: c.club, kind: 'past', pos: parseInt(c.position, 10) || '', row: c });
     });
     return out;
@@ -216,14 +237,14 @@
     var seasons = rvSeasons(d), cur = seasons.filter(function (x) { return x.id === (state.rvSeason || 'live'); })[0] || seasons[0];
     state.rvSeason = cur.id;
     var S = cur.kind === 'live' ? d : cur.kind === 'snap' ? cur.d : null, st = (S && S.status) || {}, done = !!(S && S.seasonComplete);
-    var sig = [cur.id, page, state.version, d.gameDate, st.played, st.position, document.documentElement.getAttribute('data-theme') || ''].join('|');
+    var sig = [cur.id, page, d.career, d.club, d.season, state.version, d.gameDate, st.played, st.position, document.documentElement.getAttribute('data-theme') || ''].join('|');
     if (v.getAttribute('data-sig') === sig && v.firstChild) return;
     v.setAttribute('data-sig', sig);
     [].forEach.call(document.querySelectorAll('#rsubs .sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-rv') === page); });
     var name = (RV_PAGES.filter(function (x) { return x[0] === page; })[0] || RV_PAGES[0])[1];
     var bar = '<div class="rvx-top"><div><b>' + esc(name) + '</b><span>' + esc(cur.kind === 'live' ? (done ? '시즌이 끝났어요 · 이 결산은 보관돼요' : '진행 중인 시즌의 중간 결산 · 리그 ' + (st.played || 0) + '경기 시점' + rvLeft(S)) : cur.kind === 'snap' ? '시즌이 끝난 날의 기록 그대로' : '예전 방식으로 보관된 결산') + '</span></div>'
       + (S ? '<button type="button" class="ghost rvx-all" data-rvsaveall="1" title="이 시즌 결산 이미지를 1280×720 PNG로 한 번에 저장해요 (커뮤니티 글에 맞는 크기)">📦 전부 저장 <small>1280×720</small></button>' : '')
-      + '<div class="rvx-seasons">' + seasons.slice(0, 9).reverse().map(function (x) { return '<button type="button" class="' + (x.id === cur.id ? 'on' : '') + '" data-rvseason="' + esc(x.id) + '" title="' + esc((x.club || d.club || '') + (x.pos ? ' · ' + x.pos + '위' : '')) + '">' + esc(x.season) + (x.kind === 'live' && !done ? ' · 진행 중' : '') + '</button>'; }).join('') + '</div>'
+      + '<div class="rvx-seasons">' + seasons.slice(0, 9).reverse().map(function (x) { return '<button type="button" class="' + (x.id === cur.id ? 'on' : '') + '" data-rvseason="' + esc(x.id) + '" title="' + esc((x.club || d.club || '') + (x.pos ? ' · ' + x.pos + '위' : '')) + '">' + rvLabel(x, seasons, d) + (x.kind === 'live' && !done ? ' · 진행 중' : '') + '</button>'; }).join('') + '</div>'
       + (cur.kind === 'live' && !state.noClub && (st.played || 0) >= 5 ? '<button type="button" class="ghost rvx-post" data-rvpost="1" title="결과 · 올해의 선수들 · 선수 스탯 2장을 사진으로, 한 줄 요약과 글 본문까지">📤 커뮤니티에 올리기</button>' : '') + '</div>';   // recappost-v1 · rv-saveall-v1
     var card = function (title, small, inner, cls) { return inner ? '<div class="card rvx-card ' + (cls || '') + '"><h3>' + title + (small ? '<small>' + small + '</small>' : '') + '</h3>' + inner + '</div>' : ''; };
     var rc = function (inner, cls) { return inner ? '<div class="rvx-rc ' + (cls || '') + '">' + inner + '</div>' : ''; };
@@ -231,8 +252,8 @@
     var html = bar;
     if (cur.kind === 'past') {
       // A season from before 야고비 was linked: what the save's history keeps (순위 · 성적 · MVP · 트로피), nothing made up.
-      var c = cur.row || {}, ln = (d.seasonLines || []).filter(function (l) { return l && l.season === cur.season; })[0] || {};
-      var kp = [['최종 순위', esc(c.position || (ln.pos ? ln.pos + '위' : '–')), ln.teams ? ln.teams + '팀 중' : (c.division || '')], ['결과', esc(c.outcome || '–'), c.division || ''], ['승점', ln.points != null ? ln.points : '–', ln.played ? ln.played + '경기' : ''], ['전적', ln.won != null ? ln.won + '승 ' + (ln.drawn || 0) + '무 ' + (ln.lost || 0) + '패' : '–', ''], ['득실', ln.gf != null ? ln.gf + ' : ' + (ln.ga || 0) : '–', ''], ['시즌 MVP', esc(c.mvp || '–'), c.trophies ? '🏆 ' + c.trophies : '']];
+      var c = cur.row || {}, ln = rvLine(d, cur, seasons);
+      var kp = [['최종 순위', esc(c.position || (ln.pos ? ln.pos + '위' : '–')), ln.teams ? ln.teams + '팀 중' : (c.division || '')], ['결과', esc(c.outcome || '–'), c.division || ''], ['승점', ln.points != null ? ln.points : '–', ln.played ? ln.played + '경기' : ''], ['전적', ln.won != null && ln.drawn != null && ln.lost != null ? ln.won + '승 ' + ln.drawn + '무 ' + ln.lost + '패' : '–', ''], ['득실', ln.gf != null && ln.ga != null ? ln.gf + ' : ' + ln.ga : '–', ''], ['시즌 MVP', esc(c.mvp || '–'), c.trophies ? '🏆 ' + c.trophies : '']];
       html += '<div class="card rvx-card"><h3>' + esc(cur.season + ' · ' + (c.club || '')) + '<small>' + esc(c.division || '') + '</small></h3><p class="rvx-note">이 시즌은 야고비를 연결하기 전에 끝나서, 세이브에 남은 기록(지난 기록 불러오기)으로 요약해 보여 드려요. 경기별 기록 · 베스트 11 · 신문은 야고비가 함께한 시즌부터 쌓여요.</p></div>'
         + '<div class="rvx-kpis n' + kp.filter(rvKShow).length + '">' + kp.filter(rvKShow).map(function (x) { return '<div class="rvx-k' + rvKW(x) + '"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + esc(x[2] || '') + '</span></div>'; }).join('') + '</div>';
       v.innerHTML = html; return;
@@ -268,7 +289,7 @@
       html += '<div class="rvx-grid g3"><div class="rvx-col">' + card('다가오는 일정', go('now', 'LIVE 현황'), fixtures ? '<div class="rvx-fxs">' + fixtures + '</div>' : soon) + '</div>'
         + '<div class="rvx-col">' + card('새 얼굴', arrIn.length + '명 · ' + go('market', 'LIVE 이적시장'), rc(B.dealsIn, 'bare nohead') || '<p class="rvx-note">아직 영입이 없어요.</p>') + '</div>'
         + '<div class="rvx-col">' + card('결산은 이렇게 채워져요', '', '<ul class="rvx-how"><li><b>첫 경기 뒤</b> 순위 · 승점 · 시즌 흐름이 나와요</li><li><b>경기가 쌓이면</b> 베스트 11 · 올해의 선수 · 성적표 · 칼럼이 나와요</li><li><b>시즌이 끝나면</b> 최종 결산으로 보관되고, 오른쪽 위에서 다시 골라 볼 수 있어요</li></ul>')
-        + (seasons.length > 1 ? card('지난 시즌 결산', '', '<div class="rvx-seasons left">' + seasons.slice(1, 9).map(function (x) { return '<button type="button" data-rvseason="' + esc(x.id) + '">' + esc(x.season) + (x.pos ? ' · ' + x.pos + '위' : '') + '</button>'; }).join('') + '</div>') : '') + '</div></div>';
+        + (seasons.length > 1 ? card('지난 시즌 결산', '', '<div class="rvx-seasons left">' + seasons.slice(1, 9).map(function (x) { return '<button type="button" data-rvseason="' + esc(x.id) + '">' + rvLabel(x, seasons, d) + (x.pos ? ' · ' + x.pos + '위' : '') + '</button>'; }).join('') + '</div>') : '') + '</div></div>';
     } else if (page === 'home') {
       var hl = ['', '']; try { hl = rcHeadline(S); } catch (e) { hl = [(S.club || '') + ' ' + (S.season || ''), '']; }
       html += '<div class="rvx-hero">' + (S.hasCrest && cur.kind === 'live' ? '<img class="rvx-crest" src="/img/crest?v=' + encodeURIComponent(S.club || '') + '" alt="" onerror="this.remove()">' : '<span class="rvx-crest ph">' + esc((S.club || 'Y').charAt(0)) + '</span>')

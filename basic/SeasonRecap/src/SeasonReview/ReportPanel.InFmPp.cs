@@ -1693,6 +1693,10 @@ namespace SeasonReview
         private Task<(string MatchKey, string PlayerKey, ArtworkPixels Pix)> _ppRowFaceTask;
         private readonly Queue<string> _ppRowFaceWant = new Queue<string>();
         private readonly HashSet<string> _ppRowFaceTried = new HashSet<string>();
+        // pp-face-retry-v1 (PC 230: AMC/AMR/AML/ST rows had no face): FM's face lookup can still be empty when a row first asks
+        //   (attack rows bind last); such a name is asked again every 3 s, at most 10 times, instead of being dropped for the match.
+        private readonly Dictionary<string, int> _ppRowFaceMiss = new Dictionary<string, int>();
+        private DateTime _ppRowFaceRetryAt = DateTime.MinValue;
         private void PpRowFace(int r, string rawName)
         {
             var el = _ppFaceImg[r]; if (el == null) return;
@@ -1721,13 +1725,20 @@ namespace SeasonReview
                     }
                 }
             }
+            if (_ppRowFaceWant.Count == 0 && _ppRowFaceMiss.Count > 0 && DateTime.UtcNow >= _ppRowFaceRetryAt)
+            {
+                _ppRowFaceRetryAt = DateTime.UtcNow.AddSeconds(3);
+                foreach (var kv in _ppRowFaceMiss) if (kv.Value < 10) _ppRowFaceWant.Enqueue(kv.Key);
+            }
             while (_ppRowFaceWant.Count > 0)
             {
                 string key = _ppRowFaceWant.Dequeue();
-                if (_ppMvpFaceTexMap.ContainsKey(key)) continue;
+                if (_ppMvpFaceTexMap.ContainsKey(key)) { _ppRowFaceMiss.Remove(key); continue; }   // Fable S-1
                 string fullName = LiveHub.FullName(key) ?? key;
                 ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
-                if (faceImg == null) continue;
+                if (faceImg == null) { _ppRowFaceMiss.TryGetValue(key, out int miss); if (miss < 10) _ppRowFaceMiss[key] = miss + 1; if (miss + 1 == 10) Plugin.L.LogInfo("[pp-face] gave up '" + key + "' (full '" + fullName + "') after 10 tries"); continue; }
+                if (_ppRowFaceMiss.TryGetValue(key, out int missed)) Plugin.L.LogInfo("[pp-face] retry hit '" + key + "' after " + missed + " miss(es)");   // PC: proves the cause (Fable)
+                _ppRowFaceMiss.Remove(key);
                 string mk0 = mk, k0 = key;
                 try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
                 _ppRowFaceTask = Task.Run(() =>
@@ -2269,7 +2280,7 @@ namespace SeasonReview
             _ppCrestTex[0] = _ppCrestTex[1] = null;
             _ppMvpFaceTexMap.Clear();
             _ppMvpFaceTried.Clear();
-            _ppRowFaceTried.Clear(); _ppRowFaceWant.Clear(); Array.Clear(_ppFaceName); Array.Clear(_ppFaceHas);
+            _ppRowFaceTried.Clear(); _ppRowFaceWant.Clear(); _ppRowFaceMiss.Clear(); Array.Clear(_ppFaceName); Array.Clear(_ppFaceHas);
             if (_pp4 != null) foreach (var pr in _pp4.Rows) if (pr != null) { pr.FaceName = null; if (pr.Face != null && _ppMatchTextures.Count > 0) try { pr.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { } }   // pp-pos-face-v1
             _ppAppliedMvpFaceKey = null;
             for (int i = 0; i < _ppMatchTextures.Count; i++)

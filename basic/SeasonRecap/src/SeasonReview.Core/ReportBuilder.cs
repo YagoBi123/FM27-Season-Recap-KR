@@ -27,6 +27,7 @@ namespace SeasonReview
         {
             var doc = new ReportDocument
             {
+                Data = _d,
                 Language = _s.Code,
                 Club = _d.Club,
                 Season = _d.Season,

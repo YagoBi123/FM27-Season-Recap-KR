@@ -403,7 +403,15 @@
     var open = false; try { open = localStorage.getItem('yagobi.pm.leadOpen') === '1'; } catch (e) { }
     return '<details class="pm-home pm-lead-f"' + (open ? ' open' : '') + '><summary>📊 ' + (+at.slice(5)) + '월 기록 리더</summary>' + stats + '</details>';
   }
-  function records(d) { return shelf(d, sync(d, false)) + ranking(d, picked); }
+  // pm-pair-v1 (jacob 12-16 '이달의선수를 왼쪽끝으로 옮기고 골을 오른쪽으로 … 딱 맞게'): shelf left, ranking right in one row
+  function records(d) { var a = shelf(d, sync(d, false)), b = ranking(d, picked); if (!a && b) a = emptyShelf(d); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
+  // pm-pair-v2 (PC 230: no award yet → the ranking sat alone, narrow and centred): an empty shelf for this season holds the left side
+  function emptyShelf(d) {
+    var season = String(d.season || ''), first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
+    for (var i = 0; i < 12; i++) tiles += '<div class="pm-t pm-empty"><i></i><b>–</b><small>' + ((first + i - 1) % 12 + 1) + '월</small></div>';
+    return '<section class="pm-shelf pm-shelf0"' + paint() + '><h2>이달의 선수 <small>진열장</small></h2>' + (season ? '<h3>' + esc(season) + '</h3>' : '')
+      + '<div class="pm-shelf-row">' + tiles + '</div><p class="pm-no">아직 받은 이달의 선수 상이 없어요. 상을 받으면 그 달 자리에 트로피가 놓여요.</p></section>';
+  }
 
   document.addEventListener('toggle', function (e) {
     if (e.target && e.target.classList && e.target.classList.contains('pm-lead-f')) try { localStorage.setItem('yagobi.pm.leadOpen', e.target.open ? '1' : '0'); } catch (x) { }

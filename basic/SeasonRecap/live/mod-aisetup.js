@@ -180,12 +180,14 @@
   function done(s, msg) { st.setup = s; render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
 
   function open(pick, tab) {
-    var old = document.querySelector('.as-ov'); if (old) old.remove(); var ah = document.querySelector('.ah-ov'); if (ah) ah.remove();
+    var old = document.querySelector('.as-ov'); if (old) { if (typeof old._ygCloseAi === 'function') old._ygCloseAi(); else old.remove(); }
+    var ah = document.querySelector('.ah-ov'); if (ah) { if (typeof ah._ygCloseAi === 'function') ah._ygCloseAi(); else ah.remove(); }
     st = { setup: null, sel: pick || null, models: {}, test: null, busy: '', tab: tab || 'ai', notes: null, usage: null };
     var ov = document.createElement('div'); ov.className = 'tw-ov as-ov';
     ov.innerHTML = '<div class="tw-box as-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><h2>⚙️ AI 고르기</h2><p class="as-sub">내가 쓰는 AI로 신문 · 비서 대화 · 분석 글을 써요. 구독 로그인, API 키, 내 PC의 AI 중 아무거나 괜찮아요.</p><div class="as-tabwrap"></div><div class="as-body"></div></div>';
     document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Escape') close(); };
+    ov._ygCloseAi = close;
     document.addEventListener('keydown', key);
     ov.addEventListener('change', function (e) {   // v5.24 AI 강도
       var t = e.target, c2;

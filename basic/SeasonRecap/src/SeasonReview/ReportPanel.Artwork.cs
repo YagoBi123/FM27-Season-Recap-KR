@@ -174,7 +174,7 @@ namespace SeasonReview
                     return;
                 }
                 if (!PageReady()) { _decode = null; return; }
-                if (_controller.GameBusy() || !_tabViews[_pageIndex].contentViewport.worldBound.Overlaps(_box.worldBound)) return;
+                if (_controller.GameBusy() || !ArtworkViewport().Overlaps(_box.worldBound)) return;
 
                 _decode = null;
                 var (pixels, error) = decoded.Work.GetAwaiter().GetResult();
@@ -190,7 +190,7 @@ namespace SeasonReview
             }
 
             if (!_open || _pendingArtwork.Count == 0 || _controller.GameBusy() || !PageReady()) return;
-            var viewport = _tabViews[_pageIndex].contentViewport.worldBound;
+            var viewport = ArtworkViewport();
             foreach (var (image, targets) in _pendingArtwork)
             {
                 var target = targets.Find(item => item.Page == _pageIndex && viewport.Overlaps(item.Element.worldBound));
@@ -203,7 +203,7 @@ namespace SeasonReview
                         using (DiskWrites.Forbid(PanelRead.Reason))
                         {
                             if (image.Bytes == null) throw new InvalidDataException("The artwork is unavailable.");
-                            Plugin.LoadArtworkDecoder();
+                            // Decoder prepared by Render on the main thread.
                             return (ArtworkPixels.Decode(image, maximumSize), null);
                         }
                     }
@@ -317,7 +317,11 @@ namespace SeasonReview
 
         /// <summary>True when a report page is on screen (not the loading message), so its pictures can load.</summary>
         private bool PageReady() =>
-            _box != null && _tabViews != null && _pageIndex >= 0 && _pageIndex < _tabViews.Length && _tabViews[_pageIndex] != null;
+            _box != null && _body != null && (_recapMode != RecapMode.Season ||
+                (_tabViews != null && _pageIndex >= 0 && _pageIndex < _tabViews.Length && _tabViews[_pageIndex] != null));
+
+        private Rect ArtworkViewport() => _recapMode == RecapMode.Season
+            ? _tabViews[_pageIndex].contentViewport.worldBound : _box.worldBound;   // rcu-r1a: the crest sits in the period bar, outside the body
 
         private void ClearArtwork()
         {

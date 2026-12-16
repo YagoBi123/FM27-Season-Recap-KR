@@ -1106,3 +1106,18 @@ body.v6 .ovpv .gs .min { min-width: 0 !important; padding: 0 3px !important; ove
 /* tidy-1214 홈 (screens.py qhd150 1707×898@150%): in the narrow 다음 경기 card the tab row shrank first and cut its last tab ("해설진 예측" 252 of 294px). The tabs now keep their size; when the title row is too narrow, the grey subtitle (오늘 · 원정 에버턴 …) drops to its own line instead. */
 body.v6 .mday > h3.md-h { flex-wrap: wrap !important; }
 body.v6 .mday > h3.md-h .md-tabs { flex-shrink: 0; }
+/* pv6-flow-v1 (jacob 12-16): 시즌 전망 on wide screens = two free columns (no row gaps): left 순위표 → 최종 순위 예측 (+ 같은 시점 페이스 when that side is shorter), right 우리 팀 시즌 전망 → 목표 → 만약에 → 시즌 전망 변화 */
+@media (min-width: 1440px) {
+  body.v6 #view-predict.on > .pv6b { display: contents; }
+  body.v6 #view-predict.on > .pv6a > .pv6R { grid-row: span 2; }
+  body.v6 #view-predict.on > .pv6b > .pv6L { grid-column: 1; order: -1; min-width: 0; }
+  body.v6 #view-predict.on > .pv6b > .pv6P { grid-column: 1 / -1; order: -1; min-width: 0; }
+  body.v6 #view-predict.on > .pv6b > .pv6P:empty { display: none; }
+  body.v6 #view-predict .pv6L > .card, body.v6 #view-predict .pv6R > .card, body.v6 #view-predict .pv6p > .card { margin: 0 0 12px; min-width: 0; }
+}
+body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > * { margin: 0 0 12px; min-width: 0; }
+/* lab-xn-v1 (jacob 12-16): xG 추세 | 골 연결망 share one row */
+.lab-xn { margin-top: 12px; align-items: stretch; }
+.lab-xn > .rvx-col > .card { margin: 0; height: 100%; }
+/* tidy-1216 선수단 계약 (daily structure pass): the 이적시장 달력 squeezed 12 months into a 442–480px card below 1500px (31–34px cells), so "2028" broke into "202 / 8". Up to 1500px the months sit in 2 rows of 6. */
+@media (max-width: 1500px) { body.v6 .dk-cal { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

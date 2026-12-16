@@ -194,7 +194,7 @@
         var ow = outMan(d, s.meta.by); return ['nx', '다음 화', ow ? '기록은 ' + ow + ' 복귀 후로' : '기록은 다음 경기로', '그대로 ' + s.meta.now + s.meta.u];
       case 'arc': case 'deb': case 'mile': case 'mileg':
         var p = played(); if (p === null) return ['nx', '다음 화', n + ' 이야기는 다음 경기로', ''];
-        if (!p) return ['no', '결장', n + ', 오늘은 못 나왔다', ''];
+        if (!p) return ['no', '지난 경기 결장', n + ', 그 경기엔 못 나왔다', ''];   // nm-out-v1 (GPT idea 3): not confused with today's '못 뛰는 선수 없음'
         var rt = +p.rating > 0 ? ' · 평점 ' + (+p.rating).toFixed(1) : '', ga = (+p.goals || 0) ? ' · ' + p.goals + '골' : '';
         if (s.kind === 'mileg') return (+p.goals || 0) > 0 ? ['ok', '달성', n + ' ' + s.meta.g + '호골', sc] : ['nx', '다음 화', s.meta.g + '호골은 ' + (outMan(d, n) ? outMan(d, n) + ' 복귀 후로' : '다음 경기로'), ''];
         return [s.kind === 'arc' ? 'nx' : 'ok', s.kind === 'arc' ? '다음 화' : '달성', s.kind === 'mile' ? n + ' ' + s.meta.a + '번째 경기' : s.kind === 'deb' ? n + ' 데뷔' : n + '의 다음 장', (rt + ga).replace(/^ · /, '')];
