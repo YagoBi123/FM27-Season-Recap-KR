@@ -1,0 +1,296 @@
+/* cap-look-v1 · caption renderer only. Loaded on the first caption or settings preview. */
+(function () {
+  'use strict';
+  window.YG.mods.caplook = function (api) {
+    const { esc, coNums, coToneOf, coCatLbl, coNxHtml, capShort, coachName, coachAv, capActsHtml,
+      capMinute, capSkin, ovCfg, state, hostMessage, sendCaption, bsvOn } = api;
+    const style = document.createElement('style');
+    style.id = 'capLookCss';
+    style.textContent = `
+/* Isolated from the old .cap-row, .cap-bd, p and coin-shop selectors. */
+html.overlay:not(.ov-bw) #ovRoot.cap.cl-active:not(.skn), .co-cappv .cappv.cl-preview {
+  display:block!important; width:580px!important; max-width:580px!important; min-width:0!important;
+  padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important
+}
+html.overlay.ov-bw #ovRoot.cap.cl-active {display:block!important; width:var(--ovbw)!important; max-width:none!important; padding:0!important; min-width:0!important; background:transparent!important; border:0!important}
+.co-cappv .cappv.cl-preview {max-width:100%!important}
+.co-cappv .cappv.cl-preview.st-pin {width:440px!important; padding:8px!important; background:#141e30!important; color:#d9e2f0}
+.co-cappv .cl-card .cap-acts {pointer-events:none}
+.co-cappv .cl-card .cap-acts button {pointer-events:none!important}
+html.overlay #ovRoot.cap:is(.skn,.st-a,.st-c,.st-line) .cap-bd>p, .ovf-pin.skn p,
+.co-cappv .cappv.cap.skn .cap-bd>p {display:block!important; -webkit-line-clamp:unset!important; overflow:visible!important; max-height:none!important; white-space:normal!important; word-break:keep-all; overflow-wrap:anywhere}
+html.overlay #ovRoot.cap.empty:not(.cl-active) .cap-row {visibility:hidden}
+html.overlay #ovRoot.cap .cap-nm, .ovf-pin.skn .op-h {flex-wrap:wrap; white-space:normal; overflow-wrap:anywhere}
+html.overlay #ovRoot.cap .cap-acts .cap-qbtn {min-width:21px!important; padding:1px 4px!important}
+html #ovFan>.ov-fan:not(.ovf-chip)>.ovf-pin.cl-slot:not(.skn), .cl-slot:not(.skn).ovf-pin, .ovf-capln.cl-slot {
+  display:block!important; background:none!important; border:0!important; padding:0!important; box-shadow:none!important;
+  flex:none; margin:4px 0 6px; width:100%; min-width:0; white-space:normal; overflow:visible; opacity:1
+}
+/* Give a 3-row chat room for the caption before trimming the scrolling list. */
+#ovFan>.ov-fan:not(.ovf-chip):has(.cl-slot,.ovf-pin.skn) {min-height:min-content}
+#ovFan>.ov-fan:not(.ovf-chip)>.ovf-row:has(.ovf-capln:is(.cl-slot,.skn)),
+#ovFan>.ov-fan:not(.ovf-chip) .ovf-list:has(.ovf-capln:is(.cl-slot,.skn)) {min-height:min-content!important}
+#ovFan>.ov-fan:not(.ovf-chip):has(.cl-slot,.ovf-pin.skn) .ovf-rows {contain:size; contain-intrinsic-height:25px}
+html.co-sz-s .cl-card {--cl-av:.82}
+html.co-sz-l .cl-card {--cl-av:1.12}
+html.co-sz-xl .cl-card {--cl-av:1.24}
+html.co-sz-xxl .cl-card {--cl-av:1.35}
+html.co-sz-max .cl-card {--cl-av:1.45}
+.cl-card {
+  --cl-gold:#ffc154; --cl-tone:var(--cl-gold); --cl-bg:#0d1728; --cl-ink:#f1f5fb;
+  --cl-z:calc(var(--cl-p) * var(--cl-av,1)); --cl-size:calc(var(--cl-base) * var(--cl-z));
+  --cl-type:17.5px; --cl-base:74px; --cl-rail:5px;
+  display:flex; align-items:flex-start; position:relative; width:100%; min-width:0; margin:0;
+  color:var(--cl-ink); font-size:13px; line-height:1.35; font-weight:650; text-align:left;
+  font-variant-numeric:tabular-nums; word-break:keep-all; white-space:normal; overflow-wrap:anywhere;
+  letter-spacing:-.01em; text-shadow:none; -webkit-font-smoothing:antialiased
+}
+.cl-card, .cl-card * {box-sizing:border-box}
+.cl-card.cl-t-g {--cl-tone:#54dc99}
+.cl-card.cl-t-o {--cl-tone:#69bdff}
+.cl-card.cl-t-r {--cl-tone:#ff7b6b}
+.cl-card.cl-t-y {--cl-tone:#ff9c58}
+.cl-card .cl-main {flex:1; min-width:0}
+.cl-card .cl-top {display:flex; align-items:center; gap:4px 8px; flex-wrap:wrap; min-width:0; margin:0 0 5px}
+.cl-card .cl-name {font-size:13px; font-weight:850; color:#fff}
+.cl-card .cl-tag {color:var(--cl-tone); font-weight:800; font-size:12px}
+.cl-card .cl-minute {font-size:12px; font-weight:700; color:#afbed1}
+:is(.cl-card,.ovf-pin.skn) .cap-acts {display:inline-flex!important; flex:none; gap:3px; margin:0 0 0 auto; position:static!important; opacity:1!important}
+:is(#ovRoot,.co-cappv) :is(.cl-card,.ovf-pin.skn) .cap-acts :is(.cap-qbtn,.cap-gear) {
+  display:inline-grid!important; place-items:center; pointer-events:auto; cursor:pointer;
+  position:static!important; margin:0!important; border:0!important; border-radius:5px!important;
+  background:#223047!important; color:#d4dfed!important; width:22px!important; min-width:22px!important;
+  height:22px!important; min-height:22px!important; padding:0!important; font:600 13px/1 "Segoe UI Symbol",sans-serif!important;
+  box-shadow:none!important; opacity:1!important
+}
+:is(#ovRoot,.co-cappv) :is(.cl-card,.ovf-pin.skn) .cap-acts button:is(:hover,:focus-visible,.on) {outline:1px solid var(--cl-gold); background:#654619!important; color:white!important}
+.cl-card .cl-body {min-width:0; position:relative}
+.cl-card .cl-text {font-size:calc(var(--cl-type) * var(--cl-f)); line-height:1.37; font-weight:650; color:var(--cl-ink); word-break:keep-all; text-wrap:pretty; overflow-wrap:anywhere}
+.cl-card .cl-text .con {color:var(--cl-gold); font-weight:850; font-style:normal}
+.cl-card .cl-facts {display:flex; flex-wrap:wrap; gap:4px; margin-top:6px}
+:is(#ovRoot,.co-cappv) .cl-card .cl-facts>* {
+  display:block!important; padding:2px 7px!important; background:#223047!important; border-radius:5px;
+  color:#d5dfed!important; font-weight:700; font-family:inherit; font-size:12px!important; line-height:1.35;
+  max-width:100%!important; margin:0!important; border:0!important; white-space:normal!important; overflow-wrap:anywhere
+}
+.cl-card .cl-facts .con {color:#fff; font-weight:850; font-style:normal}
+.cl-card .cl-photo {position:relative; flex:none; width:var(--cl-size); height:var(--cl-size); border-radius:50%; background:var(--cl-tone)}
+:is(#ovRoot.cap,#ovFan,.co-cappv) .cl-card .cl-photo .co-av {
+  position:absolute!important; margin:0!important; inset:var(--cl-rail); width:auto!important; height:auto!important;
+  display:grid!important; place-items:center; border:0!important; border-radius:inherit!important; box-shadow:none!important;
+  cursor:default; background-color:#304461; background-repeat:no-repeat
+}
+:is(#ovRoot.cap,#ovFan,.co-cappv) .cl-card .cl-photo .co-def:before {content:attr(data-i); color:white; font-size:calc(var(--cl-size)*.4); font-weight:850; line-height:1}
+.cl-card.cl-sample {--cl-left:62%}
+
+.cl-b .cl-photo {z-index:1; width:calc(var(--cl-size) + 10px); height:calc(var(--cl-size) + 10px); margin-top:6px;
+  background:conic-gradient(var(--cl-tone) var(--cl-left,100%),#425067 0)}
+:is(#ovRoot.cap,#ovFan,.co-cappv) .cl-b .cl-photo .co-av {box-shadow:0 0 0 3px #10192a!important}
+.cl-b .cl-main {margin-left:calc(-.52 * (var(--cl-size) + 10px)); padding:10px 14px 11px calc(var(--cl-size)*.52 + 18px);
+  min-height:calc(var(--cl-size) + 20px); border:1px solid #354058; border-radius:14px;
+  background:linear-gradient(110deg,#18263b,var(--cl-bg) 75%); display:flex; flex-direction:column; justify-content:center}
+.cl-b .cl-tag {padding:2px 9px; border-radius:13px; background:color-mix(in srgb,var(--cl-tone) 15%,transparent)}
+.cl-a {--cl-base:84px; --cl-type:19px; --cl-rail:0px; align-items:center; background:linear-gradient(90deg,#101b2e,#0b1422); border-radius:4px}
+.cl-a .cl-photo {border-radius:4px 0 0 4px}
+.cl-a .cl-photo:after {content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent 55%,#101b2e)}
+.cl-a .cl-main {align-self:stretch; position:relative; padding:8px 14px 11px 12px; border-left:4px solid #f2b134; display:flex; flex-direction:column; justify-content:center}
+.cl-a .cl-name {font-size:12px; color:#ffc154; border-right:1px solid #475569; padding-right:9px}
+.cl-a .cl-tag:before {content:""; display:inline-block; width:7px; height:7px; background:var(--cl-tone); margin-right:6px; border-radius:1px}
+.cl-a .cl-main:after, .cl-d .cl-body:after {content:""; position:absolute; height:2px; left:0; right:0; bottom:0;
+  background:linear-gradient(90deg,var(--cl-tone) var(--cl-left,100%),transparent 0)}
+.cl-c {--cl-base:40px; --cl-type:15.5px; --cl-rail:2px; gap:9px; align-items:center; border:1px solid #324159;
+  border-radius:23px; background:#0b1321; padding:4px 10px 4px 5px}
+.cl-c .cl-tag {color:#0b1321; background:var(--cl-tone); padding:3px 8px; border-radius:12px; max-width:30%; flex:none}
+.cl-c .cl-body {flex:1; padding:5px 0}
+.cl-c .cl-minute {max-width:20%}
+.cl-c .cl-facts {margin-top:3px}
+.cl-d {--cl-base:70px; --cl-type:16.5px; gap:12px}
+:is(#ovRoot.cap,#ovFan,.co-cappv) .cl-d .cl-photo .co-av {box-shadow:0 0 0 3px var(--cl-bg)!important}
+.cl-d .cl-top {background:#101a2c; border-radius:7px; padding:2px 5px 2px 10px}
+.cl-d .cl-body {--cl-ink:#141b27; --cl-gold:#995100; padding:9px 14px 12px; background:#f4f6fa; border-radius:14px 14px 14px 5px}
+.cl-d .cl-body:before {content:""; position:absolute; left:-8px; top:11px; border:8px solid transparent; border-right-color:#f4f6fa; border-left:0}
+.cl-d .cl-body:after {left:14px; right:14px; bottom:3px; border-radius:1px}
+:is(#ovRoot,.co-cappv) .cl-d .cl-facts>* {background:#e2e8f1!important; color:#374358!important}
+.cl-d .cl-facts .con {color:#111d2d}
+.cl-card.cl-small {--cl-base:48px; --cl-type:14px}
+.cl-small .cl-top {gap:3px 5px; margin-bottom:3px}
+.cl-small .cl-facts {margin-top:4px}
+.cl-small.cl-a {--cl-base:56px; --cl-type:15px}
+.cl-small.cl-a .cl-main {padding:5px 8px 8px; border-left-width:3px}
+.cl-small.cl-b .cl-main {padding:6px 9px 8px calc(var(--cl-size)*.52 + 13px)}
+.cl-small.cl-d {gap:10px; --cl-base:52px}
+.cl-small.cl-d .cl-body {padding:6px 9px 9px}
+.cl-small.cl-c {--cl-base:32px; --cl-type:13.5px; gap:6px; padding:4px 8px 4px 4px}
+.cl-small.cl-c .cl-tag {padding:2px 6px; font-size:11.5px}
+.cl-small.cl-c .cl-facts {gap:3px}
+.cl-small.cl-c .cl-minute {font-size:11px}
+
+/* For longer ticker lines keep the badge near the photo and give the copy the full remaining width. */
+.cl-c.cl-long {display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:2px 8px; align-items:center}
+.cl-c.cl-long .cl-photo {grid-area:1/1/3/2}
+.cl-c.cl-long :is(.cl-tag,.cl-name) {grid-area:1/2; justify-self:start; max-width:none; padding:1px 8px}
+.cl-c.cl-long .cl-minute {grid-area:1/3; max-width:none}
+.cl-c.cl-long .cap-acts {grid-area:1/4}
+.cl-c.cl-long .cl-body {grid-area:2/2/3/5; padding:0 2px 3px 0}
+
+.cl-c.cl-small.cl-long .cl-photo {grid-area:1/1/2/2}
+.cl-c.cl-small.cl-long .cl-body {grid-column-start:1; padding-inline:9px}
+.cl-skin-facts {display:flex; gap:4px; flex-wrap:wrap; margin-top:4px}
+.cl-skin-facts>span {border:1px solid currentColor; padding:1px 6px; border-radius:5px; font-size:12px}
+.ovf-pin.skn.ovf-capln {flex:none}
+html.overlay #ovRoot.cap.cl-active .cl-card .cap-acts button,
+html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
+.cl-small.cl-c.cl-long {container-type:inline-size}
+.cl-small.cl-c.cl-long .cl-text {font-size:min(calc(var(--cl-type) * var(--cl-f)),max(13px,3.85cqw))}
+`;
+    document.head.appendChild(style);
+
+    // A chip is plain copy, never a source of executable markup.
+    function badges(e) {
+      return (Array.isArray(e.chips) ? e.chips : []).map(function (v) {
+        const s = String(v == null ? '' : v).replace(/<[^>]*>/g, '').trim();
+        if (!s) return '';
+        const safe = esc(s).replace(/&amp;(amp|lt|gt|quot);/g, '&$1;').replace(/&(?:amp;)?#39;/g, "'");
+        return '<span>' + safe + '</span>';
+      }).join('');
+    }
+    let prevText, prevKind, prevLen, prevCopy;
+    function copy(e, cfg) {
+      if (prevText !== e.text || prevKind !== e.k || prevLen !== cfg.capLen) {
+        prevText = e.text; prevKind = e.k; prevLen = cfg.capLen;
+        prevCopy = coNums(capShort(e).replace(/&#39;/g, "'"));
+      }
+      return prevCopy;
+    }
+
+    function card(e, cfg, compact, sample) {
+      const look = cfg.capLook;
+      const tn = coToneOf(e) || 'n';
+      const category = String(e.catLbl || coCatLbl(e) || '').replace(/^[^가-힣A-Za-z0-9]+/, '');
+      const stamp = e.k === 'half' ? '하프타임' : capMinute(e.when);
+      const name = esc(coachName());
+      const who = '<span class="cl-name">' + name + '</span>';
+      const tag = category ? '<span class="cl-tag">' + esc(category) + '</span>' : '';
+      const minute = stamp ? '<span class="cl-minute">' + esc(stamp) + '</span>' : '';
+      const acts = capActsHtml();
+      const chips = coNums(badges(e));
+      const nx = coNxHtml(e);
+      const facts = chips || nx ? '<div class="cl-facts">' + chips + nx + '</div>' : '';
+      const text = '<div class="cl-body"><div class="cl-text">' + copy(e, cfg) + '</div>' + facts + '</div>';
+      const ph = '<div class="cl-photo">' + coachAv() + '</div>';
+      const ticker = look === 'c';
+      const long = ticker && (String(e.text || '').length > (compact ? 23 : 42) || nx || chips);
+      const inside = ticker ? (tag || who) + text + minute + acts :
+        '<div class="cl-main"><div class="cl-top">' + who + tag + minute + acts + '</div>' + text + '</div>';
+      const size = '--cl-p:' + ({ s:.8, m:1, l:1.15, xl:1.32 }[cfg.capPh] || 1) +
+        ';--cl-f:' + ({ s:.9, m:1, l:1.08, xl:1.16 }[cfg.capFs] || 1);
+      return '<div class="cl-card cl-' + look + ' cl-t-' + tn + (compact ? ' cl-small' : '') +
+        (long ? ' cl-long' : '') + (sample ? ' cl-sample' : '') + '" style="' + size + '" data-start="' + (+e.at || 0) + '" data-hold="' +
+        (+e.hold || 0) + '">' + ph + inside + '</div>';
+    }
+
+    // Use the existing overlay tick. No interval, animation, or elapsed time in the DOM diff key.
+    function progress(el, parent) {
+      if (!el || el.classList.contains('cl-c')) return;
+      const hold = +el.dataset.hold, at = +el.dataset.start;
+      const left = at && hold > 0 ? Math.max(0, Math.min(100, Math.ceil(100 * (1 - (Date.now() - at) / hold)))) : 100;
+      const target = parent || el;
+      if (left !== target.__left) {
+        target.__left = left;
+        target.style.setProperty('--cl-left', left + '%');
+      }
+    }
+
+    // The host clips a separate window to a union of circles and rounded rectangles.
+    // Keep the photo and the little speech tail inside that region. Chat needs no shape.
+    function geometry(root, el) {
+      const shape = [], hot = [];
+      function add(sel, rad) {
+        const part = el.matches(sel) ? el : el.querySelector(sel);
+        if (!part) return;
+        const r = part.getBoundingClientRect();
+        const box = [Math.round(r.left), Math.round(r.top), Math.round(r.right) - Math.round(r.left), Math.round(r.bottom) - Math.round(r.top)];
+        shape.push(rad == null ? 'c,' + box.join(',') : 'r,' + box.join(',') + ',' + rad);
+      }
+      if (el.classList.contains('cl-d')) {
+        add('.cl-photo'); add('.cl-top', 7); add('.cl-body', 12);
+        // Four narrow strips follow the solid triangle without including the black corners.
+        const b = el.querySelector('.cl-body').getBoundingClientRect();
+        for (let i = 0; i < 4; i++) shape.push('r,' + [Math.round(b.left)-8+i*2, Math.round(b.top)+18-i*2, 3, 2+i*4, 0].join(','));
+      } else if (el.classList.contains('cl-b')) {
+        add('.cl-photo'); add('.cl-main', 14);
+      } else add('.cl-card', el.classList.contains('cl-c') ? 23 : 4);
+      if (window.__ovHot) el.querySelectorAll('.cap-acts button').forEach(function (button) {
+        const r = button.getBoundingClientRect();
+        if (r.width && r.height) hot.push([Math.max(0, Math.round(r.left)-1), Math.max(0, Math.round(r.top)-1),
+          Math.ceil(r.width)+2, Math.ceil(r.height)+2].join(':'));
+      });
+      return { shape: 'ov:shape:' + shape.join(';'), hot: 'ov:hot:' + hot.join(';'),
+        size: 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) };
+    }
+
+    // captionview owns visibility, event selection, undo, pause and goal suppression.
+    // Use its public hooks to paint only the selected event, before the native show.
+    function bind(h) {
+      let root, current, feed, active = false, last, shape, hot;
+      const load = h.loadJson, size = h.capSize;
+      h.coWhen = capMinute;
+      h.loadJson = function (key, fallback) {
+        const value = load(key, fallback);
+        if (key === 'yagobi.cofeed' && value && value.ev && value.id === state.capMid) feed = value;
+        return value;
+      };
+      h.capShort = function (ev) {
+        if (state.ovMove || !bsvOn()) return capShort(ev);
+        // Older captionview copies only a subset of the event. Never borrow another line's chips.
+        if (feed && feed.id === state.capMid && feed.seq === state.capSeq && feed.ev.text === ev.text &&
+            feed.ev.id === ev.id && !ev.chips && feed.ev.chips) ev.chips = feed.ev.chips;
+        if (capSkin()) {
+          const extra = badges(ev);
+          return capShort(ev) + (extra ? '<span class="cl-skin-facts">' + extra + '</span>' : '');
+        }
+        current = ev;
+        return '<span data-cl-pending></span>';
+      };
+      h.capSize = function (node) {
+        size(node);
+        root = node;
+        const next = !!current && !state.ovMove && !node.classList.contains('skn');
+        if (state.capShape == null) shape = null;
+        if (next !== node.classList.contains('cl-active')) node.classList.toggle('cl-active', next);
+        if (next !== active) {
+          if (!next && hot && hot !== 'ov:hot:') hostMessage('ov:hot:');
+          active = next;
+          last = shape = hot = null;
+          // Let the pane re-issue its own geometry on return to a worn skin or move mode.
+          state.capShape = state.capHot = null;
+        }
+      };
+      h.hostMessage = function (msg) {
+        if (!active || !/^ov:(shape|hot):/.test(msg)) hostMessage(msg);
+      };
+      h.sendCaption = function (msg) {
+        const e = current;
+        current = null;
+        if (!state.ovMove && root && (root.classList.contains('empty') || (e && !String(e.text || '').trim()))) {
+          if (window.__ovHot && hot !== 'ov:hot:') hostMessage(hot = 'ov:hot:');
+          return sendCaption('ov:hide');
+        }
+        if (!active || !e || !/^ov:show:/.test(msg)) return sendCaption(msg);
+        const cfg = ovCfg();
+        const markup = card(cfg.hold === 0 && e === state.capEv ? Object.assign({}, e, {hold:0}) : e, cfg, false, false);
+        if (last !== markup || !root.firstElementChild || !root.firstElementChild.classList.contains('cl-card')) {
+          root.innerHTML = last = markup;
+        }
+        const el = root.firstElementChild;
+        progress(el);
+        const geo = geometry(root, el);
+        if (shape !== geo.shape) hostMessage(shape = geo.shape);
+        if (window.__ovHot && hot !== geo.hot) hostMessage(hot = geo.hot);
+        sendCaption(geo.size);
+      };
+      return h;
+    }
+    return { bind, card, badges, progress };
+  };
+})();
