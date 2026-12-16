@@ -2410,10 +2410,10 @@ html.ypt200 #ptWorldBook{
  }
 }
 
-/* pt-drag-v1 (jacob 12-16 "위에 드레그로 위치이동"): with Yagobi's own title bar the town's top band drags the window,
+/* pt-drag-v1 (jacob 12-16 "위에 드레그로 위치이동"): pt-drag-v2: with or without our own title bar the town's top band drags the window,
    like header.top does (Windows keeps the place, double-click maximises, edge snap); everything pressable stays clickable */
-body.frameless #ptHud{-webkit-app-region:drag;app-region:drag}
-body.frameless #pt :is(button,a,input,select,textarea,label,dialog,summary,[data-pt],[role=button],#ptMenu){-webkit-app-region:no-drag;app-region:no-drag}
+#ptHud{-webkit-app-region:drag;app-region:drag}
+#pt :is(button,a,input,select,textarea,label,dialog,summary,[data-pt],[role=button],#ptMenu){-webkit-app-region:no-drag;app-region:no-drag}
 /* Fable 6 R-2: home shows one growth scale (마을 n/5 in 성장 기록); the city chip keeps only the city name */
 html.ypt200 #pt #ptLevel{display:none}
 
