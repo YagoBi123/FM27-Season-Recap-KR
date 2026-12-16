@@ -1119,3 +1119,5 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
 /* lab-xn-v1 (jacob 12-16): xG 추세 | 골 연결망 share one row */
 .lab-xn { margin-top: 12px; align-items: stretch; }
 .lab-xn > .rvx-col > .card { margin: 0; height: 100%; }
+/* tidy-1216 선수단 계약 (daily structure pass): the 이적시장 달력 squeezed 12 months into a 442–480px card below 1500px (31–34px cells), so "2028" broke into "202 / 8". Up to 1500px the months sit in 2 rows of 6. */
+@media (max-width: 1500px) { body.v6 .dk-cal { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
