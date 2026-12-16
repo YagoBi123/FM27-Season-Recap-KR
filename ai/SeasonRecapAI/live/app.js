@@ -607,13 +607,13 @@
       // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
-      try { state.fmTcAt = v.tc ? Date.now() : 0; } catch (e) { }   // tac-hide-v1: the core saw FM's in-match tactics screen open
+      try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { }   // tac-hide-v1: the core saw FM's in-match tactics screen open; fm-panel-v1: or FM's 경기 설정 window / 전술 조정 dropdown ("fp", no FM event, flags freeze like a stall)
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay) fmFlTick(1); gmStallTick(); } catch (e) { } // ovtime-v1 react to tc even before the first flags
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
       try { compatTick(v.compat); } catch (e) { }   // hold-v1: the game-screen panel needs the hold too (it can run the fan chat); compatDraw stays off there
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
-      var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p, v.tc || 0].join() : String(v.tc || 0); if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ovtime-v1 a tactics edge can also wake a resting page
+      var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p, v.tc || 0, v.fp || 0].join() : String(v.tc || 0) + (v.fp || 0); if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ovtime-v1 a tactics edge can also wake a resting page
       if (ovSkip) return;
       if (state.data && !isOverlay && !isMini) { if (state.problem || state.offline || !(v.version > 0)) efExpire(true); else efOpponent(); }
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
