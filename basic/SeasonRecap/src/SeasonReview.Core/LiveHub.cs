@@ -678,11 +678,12 @@ namespace SeasonReview
                         string code = Code(r);
                         if (code == null && !string.IsNullOrEmpty(team)) codes.TryGetValue(team, out code);
                         code ??= FjRank.ClubCode(team);
-                        list.Add(new ScorerEntry(name, team, v, mine || code == ourCode, null, code));
+                        list.Add(new ScorerEntry(name, team, v, mine || (!string.IsNullOrEmpty(ourCode) && code == ourCode), null, code));
                         if (key.Length == 0 && g && !string.IsNullOrEmpty(team) && v > 0 && (!map.TryGetValue(team, out var cur) || v > cur.Goals))
                             map[team] = (name, v);
                     }
-                    if (list.Count == 0) continue;
+                    // Preserve the opponent map above, but never rank a truncated or oversized board.
+                    if (list.Count == 0 || rows.GetArrayLength() > 30 || list.Count != rows.GetArrayLength()) continue;
                     if (key.Length == 0 && (g || group.Goals == null))
                         division = Text(b, "leagueName") ?? Text(b, "division") ?? division;
                     // Rank the complete valid board once, before selecting the visible rows.

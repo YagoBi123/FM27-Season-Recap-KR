@@ -324,7 +324,7 @@ namespace SeasonReview {
             if (_pkEnded && (now - _pkEndAt).TotalSeconds >= PkEndHoldSec) { SetPkVisible(false); return; }
             if (_pkCard == null) return;
 
-            var look = _igLook;
+            var look = _igLook.Id == "muk" ? Set51.Standard : _igLook;
             if (_pkTexScored == null || _pkTexLight != look.Light) BakePkDotTextures(look.Light);
 
             SetPkText(_pkHomeClub, ref _pkHomeCache, ShortPkClub(m.home));
@@ -383,8 +383,8 @@ namespace SeasonReview {
             const int S = 28;
             float cx = (S - 1) * 0.5f, cy = (S - 1) * 0.5f;
 
-            // 1. ● Scored (solid green circle)
-            Color green = light ? new Color(0.086f, 0.502f, 0.235f, 1f) : new Color(0.133f, 0.773f, 0.369f, 1f); // #22c55e
+            // 1. ● Scored
+            Color green = light ? new Color(0.086f, 0.502f, 0.235f, 1f) : Set51.Mint;
             var bScore = new byte[S * S * 4];
             byte gr = (byte)Mathf.RoundToInt(green.r * 255f), gg = (byte)Mathf.RoundToInt(green.g * 255f), gb = (byte)Mathf.RoundToInt(green.b * 255f);
             float rad = 11.2f;
@@ -398,9 +398,10 @@ namespace SeasonReview {
                     bScore[o + 3] = (byte)Mathf.RoundToInt(cov * 255f);
                 }
             _pkTexScored = UploadPicture(null, new ArtworkPixels(S, S, bScore), new InvalidDataException("pk-dot-scored"));
+            if (_pkTexScored != null) _pkTexScored.hideFlags = HideFlags.HideAndDontSave;
 
             // 2. ✕ Missed (crisp red X)
-            Color red = light ? new Color(0.784f, 0.118f, 0.118f, 1f) : new Color(0.937f, 0.267f, 0.267f, 1f); // #ef4444
+            Color red = light ? new Color(0.784f, 0.118f, 0.118f, 1f) : Set51.Red;
             var bMiss = new byte[S * S * 4];
             byte rr = (byte)Mathf.RoundToInt(red.r * 255f), rg = (byte)Mathf.RoundToInt(red.g * 255f), rb = (byte)Mathf.RoundToInt(red.b * 255f);
             float arm = 8.2f, halfT = 2.05f;
@@ -420,9 +421,10 @@ namespace SeasonReview {
                     bMiss[o + 3] = (byte)Mathf.RoundToInt(cov * 255f);
                 }
             _pkTexMissed = UploadPicture(null, new ArtworkPixels(S, S, bMiss), new InvalidDataException("pk-dot-missed"));
+            if (_pkTexMissed != null) _pkTexMissed.hideFlags = HideFlags.HideAndDontSave;
 
             // 3. ○ Pending (hollow subtle circle)
-            Color ringC = light ? new Color(0.10f, 0.14f, 0.22f, 0.36f) : new Color(0.75f, 0.79f, 0.86f, 0.34f);
+            Color ringC = light ? new Color(0.10f, 0.14f, 0.22f, 0.36f) : Pc(189, 205, 224, .53f);
             var bPend = new byte[S * S * 4];
             byte pr = (byte)Mathf.RoundToInt(ringC.r * 255f), pg = (byte)Mathf.RoundToInt(ringC.g * 255f), pb = (byte)Mathf.RoundToInt(ringC.b * 255f);
             float rMid = 9.8f, rHalf = 1.35f;
@@ -436,6 +438,7 @@ namespace SeasonReview {
                     bPend[o + 3] = (byte)Mathf.RoundToInt(cov * ringC.a * 255f);
                 }
             _pkTexPending = UploadPicture(null, new ArtworkPixels(S, S, bPend), new InvalidDataException("pk-dot-pending"));
+            if (_pkTexPending != null) _pkTexPending.hideFlags = HideFlags.HideAndDontSave;
         }
 
         private void DestroyPkDotTextures() {
@@ -472,7 +475,7 @@ namespace SeasonReview {
             _pkObject = host; _pkSettings = own; root.pickingMode = PickingMode.Ignore;
             bool is720 = _pkBuilt720 = PpPanelScale() < 0.74f;
             bool thin = _pkBuiltThin = _uiThin && !_moveBroken;
-            var look = _igLook;
+            var look = _igLook.Id == "muk" ? Set51.Standard : _igLook;
             yield return ("pktrack", "CreateDocument");
 
             BakePkDotTextures(look.Light);
@@ -501,13 +504,17 @@ namespace SeasonReview {
             Try(() => _pkCard.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
             var cBg = CfgBg(look.Bg, "pktrack"); cBg.a = Mathf.Max(cBg.a, 0.95f);
             _pkCard.style.backgroundColor = new StyleColor(cBg);
-            _pkCard.style.borderTopWidth = _pkCard.style.borderRightWidth = _pkCard.style.borderBottomWidth = _pkCard.style.borderLeftWidth = new StyleFloat(1f);
-            _pkCard.style.borderTopColor = _pkCard.style.borderRightColor = _pkCard.style.borderBottomColor = _pkCard.style.borderLeftColor = new StyleColor(look.Border);
+            Set51.Frame(_pkCard, Set51.Club(look.ClubEdge), PpPx(1f));
+            if (look.Id != "muk")
+            {
+                _pkCard.style.borderLeftColor = _pkCard.style.borderRightColor = _pkCard.style.borderBottomColor = new StyleColor(look.Border);
+                Round(_pkCard, PpPx(look.Radius));
+            }
             if (_clip) _pkCard.style.overflow = _hidden;
-            Round(_pkCard, PpPx(6f));
-            Pad(_pkCard, PpPx(9f), PpPx(5f));
+            Pad(_pkCard, PpPx(9f), PpPx(4f));
 
             _pkWrap = MakeFtCol();
+            _pkWrap.style.flexGrow = new StyleFloat(1f);
             if (thin) {
                 var bar = _mvPk.BuildHandleBar(this, _pkHolder, _pkCard, look, "승부차기", false, CentreX(baseW), topY * InFmTextK(), baseW,
                     f => _pkWrap.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
@@ -530,6 +537,7 @@ namespace SeasonReview {
             }
 
             _pkRowsCol = MakeFtCol();
+            _pkRowsCol.style.flexGrow = new StyleFloat(1f);
             _pkRowsCol.style.marginTop = new StyleLength(PpPx(2.5f));
             _pkRowsCol.Add(BuildPkTeamRow(look, is720, minFs, clubFs, scFs, 0f, out _pkHomeClub, _pkHomeSlots, out _pkHomeScoreLbl));
             _pkRowsCol.Add(BuildPkTeamRow(look, is720, minFs, clubFs, scFs, PpPx(2f), out _pkAwayClub, _pkAwaySlots, out _pkAwayScoreLbl));
@@ -556,14 +564,17 @@ namespace SeasonReview {
         private VisualElement BuildPkTeamRow(InFmLook look, bool is720, float minFs, float clubFs, float scFs, float mt,
             out Label clubLbl, VisualElement[] slots, out Label scoreLbl) {
             var r = MakeFtRow();
+            r.style.flexGrow = new StyleFloat(1f);
             r.style.alignItems = new StyleEnum<Align>(Align.Center);
             if (mt > 0f) r.style.marginTop = new StyleLength(mt);
 
             float clubW = is720 ? Mathf.Max(PpPx(66f), minFs * 5.8f) : PpPx(66f);
             clubLbl = GoalLabel("", clubFs, look.Text, bold: true);
-            clubLbl.style.width = clubLbl.style.minWidth = clubLbl.style.maxWidth = new StyleLength(clubW);
+            clubLbl.style.width = clubLbl.style.maxWidth = new StyleLength(clubW);
+            clubLbl.style.minWidth = new StyleLength(0f);
+            if (_clip) clubLbl.style.overflow = _hidden;
             clubLbl.style.marginRight = new StyleLength(PpPx(5f));
-            clubLbl.style.flexShrink = new StyleFloat(0f);
+            clubLbl.style.flexShrink = new StyleFloat(1f);
             r.Add(clubLbl);
 
             float dotSz = is720 ? Mathf.Max(PpPx(12f), minFs * 0.98f) : PpPx(12f);
@@ -583,10 +594,12 @@ namespace SeasonReview {
             r.Add(sp);
 
             scoreLbl = GoalLabel("0", scFs, look.Text, bold: true);
-            scoreLbl.style.minWidth = new StyleLength(PpPx(16f));
+            scoreLbl.style.minWidth = new StyleLength(scFs * 1.55f);
+            scoreLbl.style.backgroundColor = new StyleColor(look.Cell);
+            Round(scoreLbl, PpPx(3f));
             scoreLbl.style.flexShrink = new StyleFloat(0f);
             var scL = scoreLbl;   // CS1628: no ref/out param inside the lambda
-            Try(() => scL.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+            Try(() => scL.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             r.Add(scoreLbl);
             return r;
         }

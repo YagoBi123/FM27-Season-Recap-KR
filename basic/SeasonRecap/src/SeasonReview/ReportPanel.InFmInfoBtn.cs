@@ -30,21 +30,27 @@ namespace SeasonReview
             HoverReveal(_infoCard, _infoMinBtn, x);   // hover-btn-v1
         }
 
+        private static void StyleInfoButton(Button button, InFmLook look)
+        {
+            var style = button.style;
+            style.color = new StyleColor(button.text == "×" ? look.CancelEdge : look.Text);
+            style.backgroundColor = new StyleColor(look.Cell);
+            style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = new StyleColor(look.Border);
+            Round(button, IbPx(4f));
+        }
+
         private Button InfoButton(string text, InFmLook look, Action onDown, float left)
         {
             var b = new Button { text = text };
-            b.style.fontSize = new StyleLength(15f);
-            b.style.color = new StyleColor(look.Dim);
-            b.style.backgroundColor = new StyleColor(look.CloseBg);
-            b.style.width = b.style.height = new StyleLength(22f);
+            b.style.fontSize = new StyleLength(Mathf.Max(IbPx(13f), 12f / PpPanelScale()));
+            b.style.width = b.style.height = new StyleLength(Mathf.Max(IbPx(18f), 16f / PpPanelScale()));
             b.style.marginLeft = new StyleLength(left);
             b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
             b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
             b.style.flexShrink = new StyleFloat(0f);
             b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(1f);
-            b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(look.Border);
+            StyleInfoButton(b, look);
             Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            Round(b, 4f);
             if (_haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(_font));
             b.pickingMode = PickingMode.Position;
             var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onDown()));
@@ -67,6 +73,7 @@ namespace SeasonReview
 
         private void ApplyInfoMin()
         {
+            if (_infoBuiltLookB) FoldInfoB(_infoMin);
             if (_infoMinBtn != null) _infoMinBtn.text = _infoMin ? "+" : "–";
             if (_infoBody != null) _infoBody.style.display = new StyleEnum<DisplayStyle>(_infoMin ? DisplayStyle.None : DisplayStyle.Flex);
         }

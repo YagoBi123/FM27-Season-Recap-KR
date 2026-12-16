@@ -148,12 +148,13 @@ function office(){
  ['주인공',x?.name||'지정하기',x?fnum(x.sq?.goals,'골'):'선수 기록 보기','hero'],['계약 만료 임박',m.exp.length+'명','180일 이내 · 임대 제외','office'],['평균 관중',fnum(d.crowd?.average,'명'),'수용 '+fnum(d.crowd?.capacity,'명'),'career']];
  const panel=p.home.map(i=>{const [n,v,b,k]=widgetsHTML[i];return '<button class="ytile" data-a="tab:'+k+'"'+(art?' data-widget="'+i+'"':'')+'>'+metric(n,v,b)+'</button>'});
  const things=[nx&&[day(nx.date)===m.today?100:65,nx.opp+'전 · '+day(nx.date),'game4'],m.exp.length&&[80,'계약 만료 임박 '+m.exp.length+'명','desk3'],m.health.length&&[75,'부상 표시 '+m.health.length+'명','desk3'],r.length&&[70,r[0].opp+'전 '+r[0].gf+'–'+r[0].ga,'tactic4']].filter(Boolean).sort((a,b)=>b[0]-a[0]);
- const lead=things[0];
+ const lead=things[0],beside=art&&r.length-m.next.length>=2;
+ const links=line(make('go:tactic','전술판 열기 ↗'),make('go:scout','스카우팅 ↗'),make('tab:press','이번 주 신문'));
  return (lead?line('<strong>오늘의 구단　'+esc(lead[1])+'</strong>',make('arc:'+lead[2],'확인'),make('arc:desk3','오늘 요약')):'')+over('감독의 책상',m.season+'  /  '+text(d.division)+'  ·  '+m.today,line(make('wmode:panel','내 대시보드','gold'),make('tab:settings','위젯 설정')))+line(...panel)+grid(
  block('의무실',m.health.map(x=>row(x.name,pos(x),text(x.injury)||'부상',fnum(x.cond,'%'))).join('')||empty('표시된 부상 선수가 없어요.'),'부상 표시'),
  block('계약 확인',m.exp.map(x=>row(x.name,pos(x),day(x.contract))).join('')||empty('확인된 만료 예정 계약이 없어요.'),'180일 이내'),
- block('앞으로의 일정',m.next.slice(0,6).map(x=>row(day(x.date).slice(5),x.opp,x.home===true?'홈':x.home===false?'원정':'—',x.comp)).join('')||empty('예정된 경기 없음')),
- block('최근 경기',r.map(score).join('')||empty('공식전 기록 대기')))+line(make('go:tactic','전술판 열기 ↗'),make('go:scout','스카우팅 ↗'),make('tab:press','이번 주 신문'))
+ block('앞으로의 일정',(m.next.slice(0,6).map(x=>row(day(x.date).slice(5),x.opp,x.home===true?'홈':x.home===false?'원정':'—',x.comp)).join('')||empty('예정된 경기 없음'))+(beside?links:'')),
+ block('최근 경기',r.map(score).join('')||empty('공식전 기록 대기')))+(beside?'':links)
 }
 function people(){return group20()}
 function moments(x){
@@ -464,7 +465,8 @@ function chronicle(x,list){
   }).filter(v=>v.n>1&&num(a[v.k])>0).sort((x,y)=>x.rank-y.rank)[0];
   if(ranking){
    const {k,title,unit,rank,tied,n}=ranking;
-   say('팀에서 빛난 기록',title+' 기록이 있는 '+n+'명 중 '+(tied?'공동 ':'')+rank+'위. '+x.name+'의 기록은 '+fmt(a[k])+unit+'다.')
+   if(art)say('팀 내 '+title+' 순위',fmt(a[k])+unit+' · 기록이 있는 '+n+'명 중 '+(tied?'공동 ':'')+rank+'위')
+   else say('팀에서 빛난 기록',title+' 기록이 있는 '+n+'명 중 '+(tied?'공동 ':'')+rank+'위. '+x.name+'의 기록은 '+fmt(a[k])+unit+'다.')
   }
  }
  const peak=list.filter(z=>num(z.g)>0).sort((a,b)=>b.g-a.g)[0];
@@ -482,7 +484,8 @@ function chronicle(x,list){
  const totals=[['apps','경기', [10,25,50,100,150,200,250,300,400,500]],['goals','골',[1,10,25,50,100,150,200,300]]];
  for(const [k,n,targets] of totals)if(num(c[k])>0){
   const next=targets.find(v=>v>c[k]),prev=targets.filter(v=>v<=c[k]).pop();
-  say('통산 '+fmt(c[k])+n,(prev?'구단에서 '+prev+n+'을 '+(prev===c[k]?'채웠다.':'넘어섰다.'):'')+(next?' '+next+n+'까지 '+(next-c[k])+n+' 남았다.':''))
+  if(art)say('통산 '+fmt(c[k])+n,[prev?prev+n+' 달성':'',next?next+n+'까지 '+fmt(next-c[k])+n:''].filter(Boolean).join(' · '))
+  else say('통산 '+fmt(c[k])+n,(prev?'구단에서 '+prev+n+'을 '+(prev===c[k]?'채웠다.':'넘어섰다.'):'')+(next?' '+next+n+'까지 '+(next-c[k])+n+' 남았다.':''))
  }
  if(num(a.apps)>0)say('이번 시즌',fmt(a.apps)+'경기를 뛰었다.'+([a.goals,a.assists].every(v=>num(v)!=null)?' 득점과 도움을 합쳐 '+fmt(a.goals+a.assists)+'개, 출전당 '+((a.goals+a.assists)/a.apps).toFixed(2)+'개를 기록했다.':'')+(rating(a)!=='—'?' 평균 평점은 '+rating(a)+'점이다.':''));
  if(out)say('작별의 날',day(out.date)+'에 이적 명단에 올랐다.'+(text(out.other||out.to||out.club)?' 이적 기록에 적힌 구단은 '+text(out.other||out.to||out.club)+'다.':''));

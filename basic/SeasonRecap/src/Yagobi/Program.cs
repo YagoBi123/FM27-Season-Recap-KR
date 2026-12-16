@@ -1460,10 +1460,11 @@ namespace Yagobi
             // 레이아웃(미디어 쿼리)과 100vh 팝업 높이를 그대로 둔 채 키워서, 120% 에서 맨 위 줄과 팝업이 화면 밖으로 나갔다.
             // 이 표시가 있으면 페이지는 "zoom:N" 을 보내고, 없으면(예전 Yagobi.exe) 예전처럼 CSS zoom 을 쓴다.
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiZoom = true;"); } catch (Exception) { }
+            // pt-drag-v2: app-region:drag works with or without our own title bar (픽셀 타운 top band moves the window).
+            try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
             if (_frameless)
             {
-                // Lets the page's top bar move the window; the page learns that it has to draw the window buttons.
-                try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
+                // The page learns that it has to draw the window buttons.
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true; window.__yagobiReport = 1;"); } catch (Exception) { }

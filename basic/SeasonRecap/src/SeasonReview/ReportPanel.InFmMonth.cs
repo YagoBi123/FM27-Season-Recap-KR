@@ -22,7 +22,7 @@ namespace SeasonReview {
         }
         private GameObject _moObject;
         private PanelSettings _moSettings;
-        private VisualElement _moCard, _moTopBand, _moBody, _moFaceBox, _moFaceFallback;
+        private VisualElement _moCard, _moBody, _moFaceBox, _moFaceFallback;
         private Image _moFaceImg;
         private Label _moBadgeLbl, _moTitleLbl, _moClubLbl, _moK1K, _moK1V, _moK2K, _moK2V, _moK3K, _moK3V;
         private Label _moHeroRole, _moHeroName, _moHeroSub, _moFaceInitial, _moR1K, _moR1V, _moR2K, _moR2V, _moFootLbl;
@@ -198,12 +198,15 @@ namespace SeasonReview {
             Plugin.L.LogInfo($"In-FM month (lab): shown '{snap.Title}' ({snap.Club}).");
         }
         private void BindInFmMonth(MoSnap s) {
-            var look = _igLook; var edge = look.ResolveClubEdge(TryGetOurClubColor());
-            _moCard.style.borderLeftColor = new StyleColor(edge);
-            _moTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f));
+            bool standard = _igLook.Id == "muk";
+            var look = standard ? Set51.Standard : _igLook;
+            var edge = look.ResolveClubEdge(TryGetOurClubColor());
+            _moCard.style.borderTopColor = new StyleColor(edge);
+            _moFaceBox.style.borderLeftColor = _moFaceBox.style.borderRightColor =
+                _moFaceBox.style.borderTopColor = _moFaceBox.style.borderBottomColor = new StyleColor(look.Accent);
             _moBadgeLbl.text = NoEmoji(s.Badge); _moTitleLbl.text = NoEmoji(s.Title); _moClubLbl.text = NoEmoji(s.Club);
             _moK1K.text = s.Kpi1K; _moK1V.text = NoEmoji(s.Kpi1V); _moK2K.text = s.Kpi2K; _moK2V.text = NoEmoji(s.Kpi2V); _moK3K.text = s.Kpi3K; _moK3V.text = NoEmoji(s.Kpi3V);
-            _moK3V.style.color = new StyleColor(s.DeltaTone > 0 ? PpGreen : s.DeltaTone < 0 ? look.CancelEdge : look.Accent);
+            _moK3V.style.color = new StyleColor(s.DeltaTone > 0 ? (standard ? Set51.Mint : PpGreen) : s.DeltaTone < 0 ? look.CancelEdge : look.Accent);
             _moHeroRole.text = s.HeroRole; _moHeroName.text = NoEmoji(s.HeroName); _moHeroSub.text = NoEmoji(s.HeroSub);
             _moFaceInitial.text = s.HeroName.Length > 0 ? s.HeroName.Substring(0, 1) : "★";
             _moR1K.text = s.Row1K; _moR1V.text = NoEmoji(s.Row1V); _moR2K.text = s.Row2K; _moR2V.text = NoEmoji(s.Row2V); _moFootLbl.text = NoEmoji(s.Foot);
@@ -229,40 +232,48 @@ namespace SeasonReview {
             long t0 = Stopwatch.GetTimestamp();
             var (host, root, how) = CreateDocument(OwnName + "InFmMonth", 2.45f, out var own);
             _moObject = host; _moSettings = own; _moBuiltSeason = isSeason; _moHover.Clear(); root.pickingMode = PickingMode.Ignore;
-            var look = _igLook; var edge = look.ResolveClubEdge(TryGetOurClubColor());
+            bool standard = _igLook.Id == "muk";
+            var look = standard ? Set51.Standard : _igLook;
+            var edge = look.ResolveClubEdge(TryGetOurClubColor());
             _moCard = new VisualElement { pickingMode = PickingMode.Position }; MoHover(_moCard, v => _moCardHot = v);
             _moCard.style.display = DisplayStyle.None; _moCard.style.position = Position.Absolute; _moCard.style.width = isSeason ? MoSeasonW : MoMonthW;
             _moCard.style.backgroundColor = new StyleColor(look.Bg);
-            _moCard.style.borderTopWidth = _moCard.style.borderRightWidth = _moCard.style.borderBottomWidth = new StyleFloat(1f);
-            _moCard.style.borderTopColor = _moCard.style.borderRightColor = _moCard.style.borderBottomColor = new StyleColor(look.Border);
-            _moCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 4f : 5f); _moCard.style.borderLeftColor = new StyleColor(edge);
-            if (_clip) _moCard.style.overflow = _hidden; Round(_moCard, _weblookOn ? 3f : 8f); Pad(_moCard, 14f, 10f);
-            _moTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _moTopBand.style.height = new StyleLength(2f); _moTopBand.style.marginBottom = new StyleLength(7f);
-            _moTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); if (_weblookOn) _moTopBand.style.display = DisplayStyle.None; _moCard.Add(_moTopBand);
+            Set51.Frame(_moCard, edge, 1f);
+            if (!standard)
+                _moCard.style.borderRightColor = _moCard.style.borderLeftColor = _moCard.style.borderBottomColor = new StyleColor(look.Border);
+            if (_clip) _moCard.style.overflow = _hidden;
+            Pad(_moCard, 12f, 10f);
             var hdr = MakeFtRow(); hdr.pickingMode = PickingMode.Position; MoHover(hdr, v => _moHdrHot = v);
             var pill = new VisualElement { pickingMode = PickingMode.Ignore }; pill.style.backgroundColor = new StyleColor(look.Accent); pill.style.marginRight = new StyleLength(8f);
-            Round(pill, _weblookOn ? 2.5f : 4f); Pad(pill, 7f, 1f); pill.Add(_moBadgeLbl = GoalLabel("", 13.5f, new Color(0.07f, 0.08f, 0.11f, 1f), bold: true));
-            _moTitleLbl = GoalLabel("", _weblookOn ? 16.5f : 19f, look.Text, bold: true);
-            _moClubLbl = GoalLabel("", _weblookOn ? 14f : 15f, look.Dim, bold: _weblookOn); _moClubLbl.style.marginLeft = new StyleLength(7f); _moClubLbl.style.flexGrow = new StyleFloat(1f);
+            Round(pill, 4f); Pad(pill, 8f, 2f); pill.Add(_moBadgeLbl = GoalLabel("", 13.5f, RelLum(look.Accent) < .18f ? Color.white : Set51.Ink, bold: true));
+            _moTitleLbl = GoalLabel("", 19f, look.Text, bold: true);
+            _moClubLbl = GoalLabel("", 14.5f, look.Dim, bold: true); _moClubLbl.style.marginLeft = new StyleLength(7f); _moClubLbl.style.flexGrow = new StyleFloat(1f);
             _moMinBtn = MoBtn(_moMin ? "+" : "–", look, () => _moMinAsk = true, 6f);
             hdr.Add(pill); hdr.Add(_moTitleLbl); hdr.Add(_moClubLbl); var moX = MoBtn("×", look, () => _moCloseAsk = true, 4f); hdr.Add(_moMinBtn); hdr.Add(moX); _moCard.Add(hdr); HoverReveal(_moCard, _moMinBtn, moX);   // hover-btn-v1
-            _moBody = new VisualElement { pickingMode = PickingMode.Ignore }; _moBody.Add(MakeFtSep(look));
-            var kpis = MakeFtRow(); kpis.Add(MakeMoKpi(look, out _moK1K, out _moK1V, 6f)); kpis.Add(MakeMoKpi(look, out _moK2K, out _moK2V, 6f)); kpis.Add(MakeMoKpi(look, out _moK3K, out _moK3V, 0f));
+            _moBody = new VisualElement { pickingMode = PickingMode.Ignore }; _moBody.style.flexGrow = 1f;
+            _moBody.style.justifyContent = Justify.SpaceBetween;
+            _moBody.Add(MakeFtSep(look));
+            var kpis = MakeFtRow();
+            kpis.Add(MakeMoKpi(look, out _moK1K, out _moK1V, 6f)); kpis.Add(MakeMoKpi(look, out _moK2K, out _moK2V, 6f)); kpis.Add(MakeMoKpi(look, out _moK3K, out _moK3V, 0f));
             _moBody.Add(kpis); _moBody.Add(MakeFtSep(look));
-            var hero = MakeFtRow(); hero.style.backgroundColor = new StyleColor(look.CloseBg); Round(hero, _weblookOn ? 4f : 6f); Pad(hero, 10f, 7f);
+            var hero = MakeFtRow();
+            hero.style.backgroundColor = new StyleColor(standard ? Set51.Head : look.CloseBg);
+            hero.style.flexGrow = 1f;
+            Round(hero, 6f);
+            Pad(hero, 10f, 7f);
             if (_weblookOn) { hero.style.borderTopWidth = hero.style.borderBottomWidth = hero.style.borderLeftWidth = hero.style.borderRightWidth = new StyleFloat(1f); hero.style.borderTopColor = hero.style.borderBottomColor = hero.style.borderLeftColor = hero.style.borderRightColor = new StyleColor(look.Border); }
-            _moFaceBox = new VisualElement { pickingMode = PickingMode.Ignore }; _moFaceBox.style.width = _moFaceBox.style.height = new StyleLength(42f);
+            _moFaceBox = new VisualElement { pickingMode = PickingMode.Ignore }; _moFaceBox.style.width = _moFaceBox.style.height = new StyleLength(46f);
             _moFaceBox.style.marginRight = new StyleLength(10f); _moFaceBox.style.backgroundColor = new StyleColor(look.Bg);
-            _moFaceBox.style.borderTopWidth = _moFaceBox.style.borderBottomWidth = _moFaceBox.style.borderLeftWidth = _moFaceBox.style.borderRightWidth = new StyleFloat(1f);
+            _moFaceBox.style.borderTopWidth = _moFaceBox.style.borderBottomWidth = _moFaceBox.style.borderLeftWidth = _moFaceBox.style.borderRightWidth = new StyleFloat(2f);
             _moFaceBox.style.borderTopColor = _moFaceBox.style.borderBottomColor = _moFaceBox.style.borderLeftColor = _moFaceBox.style.borderRightColor = new StyleColor(look.Border);
-            if (_clip) _moFaceBox.style.overflow = _hidden; Round(_moFaceBox, _weblookOn ? 5f : 21f);
+            if (_clip) _moFaceBox.style.overflow = _hidden; Round(_moFaceBox, 23f);
             _moFaceImg = new Image { pickingMode = PickingMode.Ignore }; _moFaceImg.style.width = _moFaceImg.style.height = new StyleLength(42f); _moFaceImg.style.display = DisplayStyle.None;
             _moFaceFallback = new VisualElement { pickingMode = PickingMode.Ignore }; _moFaceFallback.style.width = _moFaceFallback.style.height = new StyleLength(42f);
             _moFaceFallback.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => _moFaceFallback.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
             _moFaceFallback.Add(_moFaceInitial = GoalLabel("★", 18f, look.Accent, bold: true));
             _moFaceBox.Add(_moFaceImg); _moFaceBox.Add(_moFaceFallback);
             var hCol = new VisualElement { pickingMode = PickingMode.Ignore }; hCol.style.flexGrow = hCol.style.flexShrink = new StyleFloat(1f);
-            hCol.Add(_moHeroRole = GoalLabel("", 13.5f, look.Accent, bold: true)); hCol.Add(_moHeroName = GoalLabel("", 18f, look.Text, bold: true)); hCol.Add(_moHeroSub = GoalLabel("", 14.5f, look.Dim, bold: false));
+            hCol.Add(_moHeroRole = GoalLabel("", 13.5f, look.Accent, bold: true)); hCol.Add(_moHeroName = GoalLabel("", 20f, look.Text, bold: true)); hCol.Add(_moHeroSub = GoalLabel("", 14.5f, look.Dim, bold: false));
             hero.Add(_moFaceBox); hero.Add(hCol); _moBody.Add(hero);
             _moBody.Add(MakeMoLine(look, out _moR1K, out _moR1V, 7f)); _moBody.Add(MakeMoLine(look, out _moR2K, out _moR2V, 4f));
             _moFootLbl = GoalLabel("", 13.5f, isSeason ? look.Accent : look.Dim, bold: isSeason); _moFootLbl.style.marginTop = new StyleLength(8f);
@@ -274,9 +285,9 @@ namespace SeasonReview {
         private VisualElement MakeMoKpi(InFmLook look, out Label k, out Label v, float mr) {
             var box = new VisualElement { pickingMode = PickingMode.Ignore }; box.style.flexGrow = box.style.flexShrink = new StyleFloat(1f); box.style.flexBasis = new StyleLength(0f);
             if (mr > 0f) box.style.marginRight = new StyleLength(mr);
-            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, _weblookOn ? 3f : 5f); Pad(box, 8f, 5f);
+            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, 5f); Pad(box, 7f, 6f);
             if (_weblookOn) { box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = new StyleFloat(1f); box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new StyleColor(look.Border); }
-            box.Add(k = GoalLabel("", 13.5f, look.Dim, bold: false)); v = GoalLabel("", 16.5f, look.Accent, bold: true); v.style.marginTop = new StyleLength(2f); box.Add(v);
+            box.Add(k = GoalLabel("", 13.5f, look.Dim, bold: false)); v = GoalLabel("", 16.5f, look.Text, bold: true); v.style.marginTop = new StyleLength(2f); box.Add(v);
             return box;
         }
         private VisualElement MakeMoLine(InFmLook look, out Label k, out Label v, float mt) {
@@ -311,7 +322,7 @@ namespace SeasonReview {
             if (!_moHdrHot && !_moDragging && !_moLmbWas) return;
             bool lmb = IsDown(VkLButton) && GameHasFocus();
             float w = _moBuiltSeason ? MoSeasonW : MoMonthW, defR = DefaultMonthRight(w), defT = _moBuiltSeason ? MoSeasonTopY : MoMonthTopY;
-            if (lmb && !_moLmbWas && _moHdrHot && !_moBtnHot && GetCursorPos(out var p))
+            if (lmb && !_moLmbWas && _moHdrHot && !_moBtnHot && !_monthSize.Placing && GetCursorPos(out var p))
             { _moDragging = true; _moDragFrom = p; _moDragRight = _moRight >= 0 ? _moRight : defR; _moDragTop = _moTop >= 0 ? _moTop : defT; }
             else if (lmb && _moDragging && GetCursorPos(out var q)) {
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k;
@@ -352,7 +363,7 @@ namespace SeasonReview {
         private void SaveMonthPlace() {
             try {
                 float w = _moBuiltSeason ? MoSeasonW : MoMonthW, r = _moRight >= 0 ? _moRight : DefaultMonthRight(w), t = _moTop >= 0 ? _moTop : (_moBuiltSeason ? MoSeasonTopY : MoMonthTopY);
-                File.WriteAllText(MoPlacePath, r.ToString("0", CultureInfo.InvariantCulture) + " " + t.ToString("0", CultureInfo.InvariantCulture) + (_moMin ? " min" : ""));
+                File.WriteAllText(MoPlacePath, r.ToString("0", CultureInfo.InvariantCulture) + " " + t.ToString("0", CultureInfo.InvariantCulture) + (_moMin ? " min" : "") + _monthSize.PlaceTail());
             } catch (Exception) { }
         }
         private void SetMonthVisible(bool on) {
@@ -366,7 +377,7 @@ namespace SeasonReview {
             try { if (_moObject != null) UnityEngine.Object.Destroy(_moObject); } catch (Exception) { }
             try { if (_moSettings != null) UnityEngine.Object.Destroy(_moSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM month (lab): removed (" + why + ").");
-            _moObject = null; _moSettings = null; _moCard = _moTopBand = _moBody = _moFaceBox = _moFaceFallback = null;
+            _moObject = null; _moSettings = null; _moCard = _moBody = _moFaceBox = _moFaceFallback = null;
             _moFaceImg = null; _moMinBtn = null; _moHover.Clear(); _moCardHot = _moHdrHot = _moBtnHot = _moDragging = _moLmbWas = false;
         }
         private void HideInFmMonth(string why) {

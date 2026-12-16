@@ -280,6 +280,32 @@ namespace SeasonReview
             return cards;
         }
 
+
+        // lrank-v1: whole-league goal / assist position for EVERY one of our players (not only the best), keyed by FM id.
+        // [rank, value, tied 0/1]; competition ranking (equal values share the place). Zero values are not ranked.
+        private static object OurRanks(List<LeagueBase.Player> players, HashSet<string> dropped)
+        {
+            object Board(string key)
+            {
+                if (dropped.Contains(key)) return null;
+                var vals = new List<double>(players.Count);
+                foreach (var pl in players) if (pl.Stats.TryGetValue(key, out double v) && double.IsFinite(v) && v > 0 && v < 1000) vals.Add(v);
+                if (vals.Count == 0) return null;
+                vals.Sort(); vals.Reverse();
+                var mine = new Dictionary<string, int[]>();
+                foreach (var pl in players)
+                {
+                    if (!pl.Ours || pl.Id is not long id || !pl.Stats.TryGetValue(key, out double v) || !double.IsFinite(v) || v <= 0 || v >= 1000) continue;
+                    int better = 0, same = 0;
+                    foreach (var x in vals) { if (x > v) better++; else if (x == v) same++; else break; }
+                    mine[id.ToString(CultureInfo.InvariantCulture)] = new[] { better + 1, (int)Math.Round(v), same > 1 ? 1 : 0 };
+                }
+                return mine.Count == 0 ? null : new { n = vals.Count, m = mine };
+            }
+            var g = Board("goals"); var a = Board("assists");
+            return g == null && a == null ? null : new { g, a };
+        }
+
         // Called once on the worker after a complete read. A real zero counts as a reading.
         // p = [group, minutes, shortName, ...Keys]. Only our own players have a report join ID.
         internal static (string[] Dropped, int Bytes) Save(string career, string date, string div,
@@ -294,6 +320,7 @@ namespace SeasonReview
             if (!players.Any(p => !p.Ours && p.ClubId.HasValue)) dropped.Add("Club.UniqueId");
             var today = DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             var cards = PlayerCards(players, dropped, today);
+            var rk = OurRanks(players, dropped);   // lrank-v1 (jacob live 12-16: scorer card had no league rank for a 4-goal player off FM's top-30 board)
             var teams = LiveHub.LabTeamRuns(career, date, div, season, played);
             if (teams?.Length == 0) teams = null;
             bool? q21 = null;
@@ -353,7 +380,7 @@ namespace SeasonReview
                 // Sampled dots must not move the full league's mean lines.
                 var sums = p.Length < rows.Count ? totals : null;
                 return JsonSerializer.Serialize(new { c = career, date, div, season, played, n, q, q21, counts, sums,
-                    ours = own.Length, ids, p, cards, teams }, Options);
+                    ours = own.Length, ids, p, cards, teams, rk }, Options);
             }
 
             string json = Pack(take);

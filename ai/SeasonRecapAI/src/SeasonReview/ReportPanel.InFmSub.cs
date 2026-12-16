@@ -323,12 +323,47 @@ namespace SeasonReview
             catch (Exception e) { FailSub(e); }
         }
 
+        // The substitution and XI notices share one shell. Leave the middle column
+        // fluid so side drags give names room without widening a face or the pitch.
+        private static void StyleTeamNotice(VisualElement box, InFmLook look, float u)
+        {
+            bool stock = look.Id == "muk";
+            box.style.backgroundColor = new StyleColor(stock ? Set51.Panel : look.Bg);
+            Set51.Frame(box, look.ClubEdge, u);
+            if (!stock)
+            {
+                box.style.borderLeftColor = box.style.borderBottomColor = box.style.borderRightColor = new StyleColor(look.Border);
+                Round(box, look.Radius * u);
+            }
+        }
+
+        private static void TintTeamNotice(VisualElement box, VisualElement tab, Label club, Color edge)
+        {
+            // Keep gold and white legible even for a yellow or white kit.
+            var fill = Color.Lerp(Set51.Head, edge, .22f);
+            box.style.borderTopColor = new StyleColor(edge);
+            tab.style.backgroundColor = new StyleColor(fill);
+            club.style.color = new StyleColor(EnsureContrast(Set51.Text, fill, 4.5f, false));
+        }
+
+        private static void StyleNoticeSlot(VisualElement slot, InFmLook look, float u)
+        {
+            bool stock = look.Id == "muk";
+            slot.style.flexShrink = new StyleFloat(0f);
+            slot.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            slot.style.alignItems = new StyleEnum<Align>(Align.Center);
+            slot.style.borderLeftWidth = new StyleFloat(u);
+            slot.style.borderLeftColor = new StyleColor(stock ? Set51.Line : look.Divider);
+            slot.style.backgroundColor = new StyleColor(stock ? Set51.Sub : look.Head);
+        }
+
         private IEnumerable<(string Piece, string Op)> BuildSubSteps()
         {
             var (host, root, _) = CreateDocument(OwnName + "InFmSub", 2.02f, out _subSettings);
             _subObject = host; root.pickingMode = PickingMode.Ignore;
             float u = _subUnit = 1f / InFmTextK(), floor = _subFontFloor = 11.5f / PpPanelScale();
             var look = _igLook;
+            bool stock = look.Id == "muk";
             float Fs(float px) => Mathf.Max(px * u, floor);
             yield return ("subcard", "CreateDocument");
 
@@ -342,51 +377,51 @@ namespace SeasonReview
             box.style.width = new StyleLength(480f * u);
             box.style.height = new StyleLength(64f * u);
             box.style.alignItems = new StyleEnum<Align>(Align.Stretch);
-            box.style.backgroundColor = new StyleColor(new Color(18f / 255f, 20f / 255f, 24f / 255f, .95f));
-            box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(u);
-            box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(new Color(1f, 1f, 1f, .10f));
-            box.style.borderLeftWidth = new StyleFloat(4f * u);
-            Round(box, 4f * u);
+            StyleTeamNotice(box, look, u);
             if (_clip) box.style.overflow = _hidden;
             holder.Add(box); root.Add(holder);
 
             var tab = _subTab = MakeFtCol();
-            tab.style.width = new StyleLength(84f * u);
+            tab.style.width = new StyleLength((floor > 14f * u ? 92f : 84f) * u);
             tab.style.flexShrink = new StyleFloat(0f);
             tab.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             tab.style.paddingLeft = new StyleLength((floor > 14f * u ? 6f : 10f) * u);
             tab.style.paddingRight = new StyleLength((floor > 14f * u ? 4f : 8f) * u);
-            tab.Add(_subClub = GoalLabel("", Fs(11.5f), Color.white, true));
-            tab.Add(_subTitle = GoalLabel("", Fs(13.5f), Color.white, true));
+            tab.Add(_subClub = GoalLabel("", Fs(12f), Set51.Text, true));
+            tab.Add(_subTitle = GoalLabel("", Fs(13.5f), Set51.Gold, true));
             _subTitle.style.marginTop = new StyleLength(2.5f * u);
             box.Add(tab);
             yield return ("subcard", "ClubTab");
 
             var mid = MakeFtCol();
-            mid.style.width = new StyleLength(274f * u);
-            mid.style.flexShrink = new StyleFloat(0f);
+            mid.style.flexGrow = mid.style.flexShrink = new StyleFloat(1f);
+            mid.style.minWidth = new StyleLength(0f);
+            if (_clip) mid.style.overflow = _hidden;
             mid.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             Pad(mid, 12f * u, 0f);
 
             var off = MakeFtRow();
             off.style.alignItems = new StyleEnum<Align>(Align.Center);
-            var outArrow = GoalLabel("▼", Fs(11.5f), new Color(1f, 118f / 255f, 128f / 255f, 1f), true);
+            var outArrow = GoalLabel("▼", Fs(11.5f), stock ? Set51.Red : look.CancelEdge, true);
             outArrow.style.marginRight = new StyleLength(5f * u);
             outArrow.style.flexShrink = new StyleFloat(0f);
             off.Add(outArrow);
-            off.Add(_subOutName = GoalLabel("", Fs(12.5f), new Color(176f / 255f, 182f / 255f, 192f / 255f, 1f), true));
+            off.Add(_subOutName = GoalLabel("", Fs(13f), stock ? Set51.Muted : look.Dim, true));
             _subOutName.style.flexShrink = new StyleFloat(1f); _subOutName.style.minWidth = new StyleLength(0f);
 
             var entry = MakeFtRow();
             entry.style.alignItems = new StyleEnum<Align>(Align.Center);
             entry.style.marginTop = new StyleLength(3.5f * u);
-            var inArrow = GoalLabel("▲", Fs(14f), new Color(95f / 255f, 224f / 255f, 143f / 255f, 1f), true);
+            var inArrow = GoalLabel("▲", Fs(14f), look.Light ? Pc(0, 105, 88) : Set51.Mint, true);
             inArrow.style.marginRight = new StyleLength(5.5f * u);
             inArrow.style.flexShrink = new StyleFloat(0f);
             entry.Add(inArrow);
-            entry.Add(_subInName = GoalLabel("", Fs(16.5f), new Color(242f / 255f, 244f / 255f, 247f / 255f, 1f), true));
+            entry.Add(_subInName = GoalLabel("", Fs(17f), stock ? Set51.Text : look.Text, true));
             _subInName.style.flexShrink = new StyleFloat(1f); _subInName.style.minWidth = new StyleLength(0f);
-            entry.Add(_subPos = GoalLabel("", Fs(13.5f), new Color(242f / 255f, 177f / 255f, 52f / 255f, 1f), true));
+            entry.Add(_subPos = GoalLabel("", Fs(12f), stock ? Set51.Gold : look.Accent, true));
+            _subPos.style.backgroundColor = new StyleColor(stock ? Set51.Cell : look.Cell);
+            Pad(_subPos, 5f * u, u);
+            Round(_subPos, 4f * u);
             _subPos.style.marginLeft = new StyleLength(6f * u);
             _subPos.style.maxWidth = new StyleLength(84f * u);
             _subPos.style.flexShrink = new StyleFloat(0f);
@@ -394,12 +429,7 @@ namespace SeasonReview
             yield return ("subcard", "PlayerRows");
 
             var slot = MakeFtRow(); slot.style.width = new StyleLength(117f * u);
-            slot.style.flexShrink = new StyleFloat(0f);
-            slot.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            slot.style.alignItems = new StyleEnum<Align>(Align.Center);
-            slot.style.borderLeftWidth = new StyleFloat(u);
-            slot.style.borderLeftColor = new StyleColor(new Color(1f, 1f, 1f, .10f));
-            slot.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .035f));
+            StyleNoticeSlot(slot, look, u);
             BuildFtFace(look, 48f * u, out _subRing, out _subFace, out _subInit);
             _subInit.style.fontSize = new StyleLength(Fs(15f));
             slot.Add(_subRing); box.Add(slot);
@@ -421,10 +451,7 @@ namespace SeasonReview
             var (outgoing, incoming) = q.Pairs[0];
             var edge = q.Home == d.mineHome ? _igLook.ResolveClubEdge(TryGetOurClubColor())
                 : BoardColor(q.Home ? d.HomePrimary : d.AwayPrimary, OppClubRing(_igLook));
-            var tab = EnsureContrast(Color.Lerp(edge, Color.black, .25f), Color.white, 4.5f, true);
-            _subBox.style.borderLeftColor = new StyleColor(edge);
-            _subTab.style.backgroundColor = new StyleColor(tab);
-            _subClub.style.color = new StyleColor(EnsureContrast(Color.Lerp(tab, Color.white, .80f), tab, 4.5f, false));
+            TintTeamNotice(_subBox, _subTab, _subClub, edge);
             _subClub.text = NoEmoji(ShortClub(q.Home ? d.home : d.away));
             _subTitle.text = (_subFontFloor > 14f * _subUnit ? "교체·" : "교체 · ") + FormatMinute(ScoreText(q.Minute));
             string off = FtName(outgoing.name);
@@ -434,7 +461,9 @@ namespace SeasonReview
             _subInName.text = NoEmoji(FtName(incoming.name));
             string pos = PpMatchPos(incoming.x != null && incoming.x.TryGetValue("Position", out var px) && px > 0 ? (int)px : 0)
                 ?? LiveHub.PosByName(incoming.name);
-            _subPos.text = string.IsNullOrWhiteSpace(pos) ? "" : "· " + NoEmoji(pos);
+            bool showPosition = !string.IsNullOrWhiteSpace(pos);
+            _subPos.text = showPosition ? NoEmoji(pos) : "";
+            SetFtDisplay(_subPos, showPosition);
             BindFtFace(_subRing, _subFace, _subInit, incoming.name, edge);
             // Substitution avatars stay square and use only the uncropped source.
             if (ResolveLiveHubFace(incoming.name).Image is { } img)

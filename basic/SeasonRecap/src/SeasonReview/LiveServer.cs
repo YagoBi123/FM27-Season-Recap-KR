@@ -33,14 +33,16 @@ namespace SeasonReview
             try
             {
                 string requested = null;
+                bool peek = false;   // lrank-v1b (Fable c44 FIX-2): the scorer card only reads; it must not turn the 데이터랩 walk on
                 foreach (string part in target.Substring(q + 1).Split('&'))
                 {
+                    if (part == "peek=1") { peek = true; continue; }
                     if (!part.StartsWith("c=", StringComparison.Ordinal)) continue;
                     if (requested != null) return "{}";
                     requested = Uri.UnescapeDataString(part.Substring(2).Replace('+', ' '));
                 }
                 if (!string.Equals(requested, active.Career, StringComparison.Ordinal)) return "{}";
-                if (!teams) LeagueSnapshot.Want(active.Career);
+                if (!teams && !peek) LeagueSnapshot.Want(active.Career);
                 string json = teams ? LiveHub.LabTeamsJson(active.Career, active.Day, active.Division, active.Season)
                     : LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
                 return ReferenceEquals(CurrentLeague, active) && !string.IsNullOrEmpty(json) ? json : "{}";
@@ -507,6 +509,8 @@ namespace SeasonReview
                 case "/pt-commute.webp": SendFile(stream, "pt-commute.webp", "image/webp", inm); return;
                 case "/pt-hub.webp": SendFile(stream, "pt-hub.webp", "image/webp", inm); return;
                 case "/pt-gallery.webp": SendFile(stream, "pt-gallery.webp", "image/webp", inm); return;
+                case "/pt-heirlooms.webp": SendFile(stream, "pt-heirlooms.webp", "image/webp", inm); return;
+                case "/pt-courts.webp": SendFile(stream, "pt-courts.webp", "image/webp", inm); return;
             }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
@@ -540,7 +544,7 @@ namespace SeasonReview
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
                         + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") : "") + "}");   // flag-busy-v1
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}");   // flag-busy-v1
                     return;
                 case "/api/compat":
                     Send(stream, 200, "application/json; charset=utf-8", Compat.Json());

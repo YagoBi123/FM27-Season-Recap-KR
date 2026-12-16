@@ -167,7 +167,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "month", "flow", "subq", "strip" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
+        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "coin", "month", "flow", "subq", "strip" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
@@ -181,14 +181,14 @@ namespace SeasonReview
         internal static void ResetSavedSize(string id)
         {
             if (string.IsNullOrEmpty(ConfigFolder) || Array.IndexOf(KnownPlaceIds, id) < 0) return;
-            string path = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + id + ".txt");
+            string path = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id));
             if (!System.IO.File.Exists(path)) return;
             try
             {
                 string[] tokens = System.IO.File.ReadAllText(path).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 bool changed = false;
                 for (int i = 2; i < tokens.Length; i++)
-                    if (tokens[i].StartsWith("s=", StringComparison.Ordinal)) { tokens[i] = "s=1.00"; changed = true; }
+                    changed |= InFmSizeState.ResetToken(ref tokens[i]);
                 if (changed) System.IO.File.WriteAllText(path, string.Join(" ", tokens));
             }
             catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
@@ -228,7 +228,7 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(ConfigFolder))
                 foreach (string id in KnownPlaceIds)
                 {
-                    string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + id + ".txt");
+                    string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id));
                     if (!System.IO.File.Exists(fp)) continue;
                     try
                     {
@@ -290,10 +290,9 @@ namespace SeasonReview
                     string rid = (rp.GetString() ?? "").Trim().ToLowerInvariant();
                     if (Array.IndexOf(KnownPlaceIds, rid) >= 0)
                     {
-                        string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + rid + ".txt");
+                        string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(rid));
                         if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
-                        if (rid is "subcard" or "othergoal" or "lineup" or "pktrack")
-                            lock (Gate) PlaceResets.Add(rid);
+                        lock (Gate) PlaceResets.Add(rid);
                     }
                 }
                 InFmPushStore.PollAsked = true;

@@ -13,6 +13,7 @@ namespace SeasonReview
         private readonly List<object> _ftTabKeep = new List<object>();
         private string _ftPassKey;
         private bool _ftTabsWired;
+        private EventCallback<GeometryChangedEvent> _ftPitchResize;
         private const float FtPassH = 220f;
 
         private void WireFtPassTabs()
@@ -30,27 +31,20 @@ namespace SeasonReview
             Try(() => { Wire(_ftTabDeskLbl, 0); Wire(_ftTabPassLbl, 1); });
         }
 
-        private static void StyleFtCompactTabPill(Label lbl, bool active, bool light)
+        private static void StyleFtCompactTabPill(Label lbl, bool active, InFmLook look)
         {
             if (lbl == null) return;
-            Color gold = Pc(242, 177, 52);
-            if (active)
-            {
-                lbl.style.backgroundColor = new StyleColor(gold);
-                lbl.style.color = new StyleColor(Pc(20, 16, 10));
-            }
-            else
-            {
-                lbl.style.backgroundColor = new StyleColor(light ? new Color(0f, 0f, 0f, 0.07f) : Pc(30, 32, 37));
-                lbl.style.color = new StyleColor(light ? new Color(0.32f, 0.34f, 0.38f, 1f) : Pc(154, 160, 168));
-            }
+            var fill = active ? look.Accent : look.Cell;
+            var ink = active ? (look.Light ? Color.white : Set51.Ink) : look.Dim;
+            lbl.style.backgroundColor = new StyleColor(fill);
+            lbl.style.color = new StyleColor(ink);
         }
 
         private void TickFtPassPane(InFmLook look, Color edge)
         {
             WireFtPassTabs();
-            StyleFtCompactTabPill(_ftTabDeskLbl, _ftTabIdx == 0, look.Light);
-            StyleFtCompactTabPill(_ftTabPassLbl, _ftTabIdx == 1, look.Light);
+            StyleFtCompactTabPill(_ftTabDeskLbl, _ftTabIdx == 0, look);
+            StyleFtCompactTabPill(_ftTabPassLbl, _ftTabIdx == 1, look);
             if (_ftPassPane == null || !PassMap.TryGet(out var pm) || pm?.Us?.Players == null) return;
             if (pm.Key == _ftPassKey) return;
             _ftPassKey = pm.Key;
@@ -68,22 +62,25 @@ namespace SeasonReview
             float passH = Mathf.Max(FtPx(FtPassH), minFs * 13.0f);
 
             _ftPassPane.Clear();
+            _ftPitchResize = null;
             var head = MakeFtRow();
             head.style.marginBottom = new StyleLength(FtPx(5f));
-            head.Add(GoalLabel("우리 패스맵", bodyFs, look.Light ? look.Text : Pc(237, 237, 237), bold: true));
-            var sub = GoalLabel("평균 위치 · 굵은 선 = 자주 주고받음 ·", tagFs, Pc(141, 146, 154), bold: false);
+            head.Add(GoalLabel("우리 패스맵", bodyFs, look.Text, bold: true));
+            var sub = GoalLabel("평균 위치 · 굵은 선일수록 잦은 패스", tagFs, look.Dim, bold: false);
+            sub.style.flexGrow = sub.style.flexShrink = new StyleFloat(1f);
             sub.style.marginLeft = new StyleLength(FtPx(8f));
             head.Add(sub);
             head.Add(MakeFtIconImg(_ftTexArrowGold, FtPx(11f), FtPx(9f), FtPx(4f), FtPx(3f)));
-            head.Add(GoalLabel("공격 방향", tagFs, Pc(141, 146, 154), bold: false));
+            head.Add(GoalLabel("공격 방향", tagFs, look.Accent, bold: true));
             _ftPassPane.Add(head);
 
             var pitch = new VisualElement { pickingMode = PickingMode.Ignore };
-            pitch.style.width = new StyleLength(passW);
+            pitch.style.width = new StyleLength(Length.Percent(100f));
+            pitch.style.flexGrow = pitch.style.flexShrink = new StyleFloat(1f);
             pitch.style.height = new StyleLength(passH);
-            pitch.style.backgroundColor = new StyleColor(look.Light ? new Color(0.90f, 0.94f, 0.90f, 1f) : new Color(0.09f, 0.14f, 0.11f, 1f));
+            pitch.style.backgroundColor = new StyleColor(look.Light ? new Color(0.90f, 0.94f, 0.90f, 1f) : Pc(16, 49, 59));
             pitch.style.borderTopWidth = pitch.style.borderBottomWidth = pitch.style.borderLeftWidth = pitch.style.borderRightWidth = new StyleFloat(1f);
-            Color lineC = look.Light ? new Color(0f, 0f, 0f, 0.14f) : new Color(1f, 1f, 1f, 0.12f);
+            Color lineC = look.Light ? new Color(0f, 0f, 0f, 0.14f) : new Color(Set51.Sky.r, Set51.Sky.g, Set51.Sky.b, .28f);
             pitch.style.borderTopColor = pitch.style.borderBottomColor = pitch.style.borderLeftColor = pitch.style.borderRightColor = new StyleColor(lineC);
             Round(pitch, FtPx(4f));
             pitch.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
@@ -98,13 +95,18 @@ namespace SeasonReview
                 pitch.Add(e);
                 return e;
             }
-            Abs(passW / 2f - 0.5f, 0f, 1f, passH, lineC);
-            Abs(0f, passH * 0.21f, passW * 0.157f, 1f, lineC);
-            Abs(0f, passH * 0.79f, passW * 0.157f, 1f, lineC);
-            Abs(passW * 0.157f, passH * 0.21f, 1f, passH * 0.58f, lineC);
-            Abs(passW * 0.843f, passH * 0.21f, passW * 0.157f, 1f, lineC);
-            Abs(passW * 0.843f, passH * 0.79f, passW * 0.157f, 1f, lineC);
-            Abs(passW * 0.843f, passH * 0.21f, 1f, passH * 0.58f, lineC);
+            // Pitch markings follow the container. Labels, line weights and discs remain isotropic.
+            void Mark(float x, float y, float w, float h)
+            {
+                var rule = Abs(0, 0, 1, 1, lineC);
+                rule.style.left = new StyleLength(Length.Percent(x));
+                rule.style.top = new StyleLength(Length.Percent(y));
+                if (w > 0) rule.style.width = new StyleLength(Length.Percent(w));
+                if (h > 0) rule.style.height = new StyleLength(Length.Percent(h));
+            }
+            Mark(50, 0, 0, 100);
+            Mark(0, 21, 15.7f, 0); Mark(0, 79, 15.7f, 0); Mark(15.7f, 21, 0, 58);
+            Mark(84.3f, 21, 15.7f, 0); Mark(84.3f, 79, 15.7f, 0); Mark(84.3f, 21, 0, 58);
 
             float padIn = FtPx(14f);
             var at = new Dictionary<int, Vector2>();
@@ -125,13 +127,17 @@ namespace SeasonReview
             }
             links.Sort((x, y) => y.w.CompareTo(x.w));
             if (links.Count > 14) links.RemoveRange(14, links.Count - 14);
+            var strokes = new List<(VisualElement Bar, Vector2 A, Vector2 B, float Thickness)>(links.Count);
+            var dots = new List<(VisualElement Disc, Label Caption, Vector2 At)>(at.Count);
+            Color linkInk = look.Light ? look.Accent : Set51.Gold;
             foreach (var (a, b, w) in links)
             {
                 Vector2 d = b - a;
                 float len = d.magnitude;
                 if (len < 4f) continue;
                 float th = FtPx(1f + 3.0f * w);
-                var ln = Abs(a.x, a.y - th / 2f, len, th, new Color(0.949f, 0.694f, 0.204f, 0.24f + 0.52f * w));
+                var ln = Abs(a.x, a.y - th / 2f, len, th, new Color(linkInk.r, linkInk.g, linkInk.b, 0.24f + 0.52f * w));
+                strokes.Add((ln, a, b, th));
                 float deg = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
                 Try(() =>
                 {
@@ -143,10 +149,10 @@ namespace SeasonReview
             foreach (var p in us.Players)
             {
                 if (p == null || !at.TryGetValue(p.No, out var c)) continue;
-                var circle = Abs(c.x - dot / 2f, c.y - dot / 2f, dot, dot, look.Light ? Color.white : new Color(0.08f, 0.09f, 0.11f, 1f));
+                var circle = Abs(c.x - dot / 2f, c.y - dot / 2f, dot, dot, look.Light ? Color.white : Set51.Ink);
                 Round(circle, dot / 2f);
                 circle.style.borderTopWidth = circle.style.borderBottomWidth = circle.style.borderLeftWidth = circle.style.borderRightWidth = new StyleFloat(FtPx(2f));
-                circle.style.borderTopColor = circle.style.borderBottomColor = circle.style.borderLeftColor = circle.style.borderRightColor = new StyleColor(Pc(242, 177, 52));
+                circle.style.borderTopColor = circle.style.borderBottomColor = circle.style.borderLeftColor = circle.style.borderRightColor = new StyleColor(look.Accent);
                 circle.style.alignItems = new StyleEnum<Align>(Align.Center);
                 Try(() => circle.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
                 var no = GoalLabel(ScoreText(p.No), tagFs, look.Light ? look.Text : Color.white, bold: true);
@@ -154,7 +160,7 @@ namespace SeasonReview
                 circle.Add(no);
 
                 string nm = FtSurnameOrShort(p.Name ?? "");
-                var name = GoalLabel(nm, tagFs, Pc(207, 210, 216), bold: false);
+                var name = GoalLabel(nm, tagFs, look.Text, bold: false);
                 name.style.position = new StyleEnum<Position>(Position.Absolute);
                 float nw = FtPx(92f);
                 name.style.left = new StyleLength(Mathf.Clamp(c.x - nw * 0.5f, 0f, passW - nw));
@@ -163,12 +169,47 @@ namespace SeasonReview
                 Try(() => name.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.UpperCenter));
                 name.pickingMode = PickingMode.Ignore;
                 pitch.Add(name);
+                dots.Add((circle, name, c));
             }
+            // Geometry only. The existing snapshot selects players and links once. Edge
+            // drags reuse the same visuals, including after switching desk / map tabs.
+            float nameW = FtPx(92);
+            _ftPitchResize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(e =>
+            {
+                var bounds = e.newRect;
+                if (bounds.width < nameW || bounds.height < dot * 2f) return;
+                // Keep an unscaled inset for the disc radius and the bottom name line.
+                float inset = Mathf.Max(padIn, dot * .5f + 1f);
+                float x = (bounds.width - 2f * inset) / (passW - 2f * padIn);
+                float y = (bounds.height - 2f * inset - tagFs - 4f) / (passH - 2.1f * padIn);
+                if (!(x > 0f && y > 0f)) return;
+                for (int i = 0; i < strokes.Count; i++)
+                {
+                    var ln = strokes[i];
+                    float dx = (ln.B.x - ln.A.x) * x, dy = (ln.B.y - ln.A.y) * y;
+                    var style = ln.Bar.style;
+                    style.left = inset + (ln.A.x - padIn) * x;
+                    style.top = inset + (ln.A.y - padIn) * y - ln.Thickness * .5f;
+                    style.width = Mathf.Sqrt(dx * dx + dy * dy);
+                    try { style.rotate = new StyleRotate(new Rotate(new Angle(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg, AngleUnit.Degree))); }
+                    catch (Exception) { style.width = 0f; } // Do not display a false horizontal link on older interop.
+                }
+                for (int i = 0; i < dots.Count; i++)
+                {
+                    var p = dots[i];
+                    float cx = inset + (p.At.x - padIn) * x;
+                    float cy = inset + (p.At.y - padIn) * y;
+                    p.Disc.style.left = cx - dot * .5f; p.Disc.style.top = cy - dot * .5f;
+                    p.Caption.style.left = Mathf.Clamp(cx - nameW * .5f, 0f, bounds.width - nameW);
+                    p.Caption.style.top = Mathf.Min(cy + dot * .5f + 1f, bounds.height - tagFs - 3f);
+                }
+            }));
+            pitch.RegisterCallback(_ftPitchResize, TrickleDown.NoTrickleDown);
             _ftPassPane.Add(pitch);
             if (us.Thirds != null && us.Thirds.Length == 3 && (us.Thirds[0] != null || us.Thirds[1] != null || us.Thirds[2] != null))
             {
                 string T(int? v) => v is int n ? ScoreText(n) : "–";
-                var foot = GoalLabel("패스 성공  수비 진영 " + T(us.Thirds[0]) + " · 중원 " + T(us.Thirds[1]) + " · 공격 진영 " + T(us.Thirds[2]), bodyFs, Pc(141, 146, 154), bold: true);
+                var foot = GoalLabel("패스 성공  수비 진영 " + T(us.Thirds[0]) + " · 중원 " + T(us.Thirds[1]) + " · 공격 진영 " + T(us.Thirds[2]), bodyFs, look.Dim, bold: true);
                 foot.style.marginTop = new StyleLength(FtPx(5f));
                 _ftPassPane.Add(foot);
             }

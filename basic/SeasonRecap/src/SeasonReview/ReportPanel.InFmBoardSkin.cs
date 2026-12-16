@@ -8,9 +8,9 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     /// <summary>
-    /// infm-boardskin-v2 (54 mockmatch): mixed competition scoreboard skin ('combo') matched 1:1 in ratios,
-    /// hex colors, font weights, and spacing to <c>mock/sb2.html</c> while keeping <c>combo-big-v1</c> (x1.3).
-    /// Includes always-in-frame bottom info row (with live match fallback when <c>ctx.Info</c> is empty) and 2 s our-goal flash.
+    /// Competition board. Keep the original cell sizing, club kits, crest slots and custom backgrounds.
+    /// The competition code colours the tag, secondary chip and highlights. A common body
+    /// keeps the score and match clock in the same place at every competition level.
     /// </summary>
     internal sealed partial class ReportPanel
     {
@@ -63,64 +63,26 @@ namespace SeasonReview
 
         private static ComboPalette ResolveComboPalette(string kind)
         {
-            switch ((kind ?? "league").Trim().ToLowerInvariant())
+            var code = kind.AsSpan().Trim();
+            Color mark = Set51.Gold;
+            string highlight = "#ffca52";
+            if (code.Equals("cup".AsSpan(), StringComparison.OrdinalIgnoreCase))
+            { mark = Pc(221, 231, 240); highlight = "#dde7f0"; }
+            else if (code.Equals("cont".AsSpan(), StringComparison.OrdinalIgnoreCase))
+            { mark = Set51.Sky; highlight = "#84def8"; }
+            else if (code.Equals("derby".AsSpan(), StringComparison.OrdinalIgnoreCase))
+            { mark = Set51.Red; highlight = "#ff8b86"; }
+            else if (code.Equals("po".AsSpan(), StringComparison.OrdinalIgnoreCase))
+            { mark = Set51.Mint; highlight = "#78eacf"; }
+            return new ComboPalette
             {
-                case "cup": // sb2.html 2. 컵 — 은색
-                    return new ComboPalette
-                    {
-                        TopBg = Pc(28, 32, 38), Border = Pc(58, 65, 75),
-                        TagBg = Pc(230, 233, 238), TagFg = Pc(26, 29, 34),
-                        ScoreBg = Pc(230, 233, 238), ScoreFg = Pc(20, 24, 29),
-                        ClockBg = Pc(28, 32, 38), ClockFg = Pc(238, 241, 245),
-                        PillBg = Pc(230, 233, 238), PillFg = Pc(20, 24, 29),
-                        BotBg = Pc(28, 32, 38, 0.94f), BotSep = Pc(58, 65, 75), BotFg = Pc(213, 219, 226),
-                        HlHex = "#ffffff",
-                    };
-                case "cont": // sb2.html 3. 대륙 — 진한 남색
-                    return new ComboPalette
-                    {
-                        TopBg = Pc(14, 22, 48), Border = Pc(39, 61, 122),
-                        TagBg = Pc(31, 58, 138), TagFg = Color.white,
-                        ScoreBg = Pc(10, 16, 36), ScoreFg = Pc(159, 192, 255),
-                        ClockBg = Pc(14, 22, 48), ClockFg = Pc(233, 238, 255),
-                        PillBg = Pc(31, 58, 138), PillFg = Color.white,
-                        BotBg = Pc(14, 22, 48, 0.94f), BotSep = Pc(39, 61, 122), BotFg = Pc(200, 214, 255),
-                        HlHex = "#ffffff",
-                    };
-                case "derby": // sb2.html 4. 더비 — 붉은 강조
-                    return new ComboPalette
-                    {
-                        TopBg = Pc(26, 14, 16), Border = Pc(90, 29, 38),
-                        TagBg = Pc(194, 40, 58), TagFg = Color.white,
-                        ScoreBg = Pc(17, 7, 9), ScoreFg = Pc(255, 138, 150),
-                        ClockBg = Pc(26, 14, 16), ClockFg = Pc(255, 233, 236),
-                        PillBg = Pc(194, 40, 58), PillFg = Color.white,
-                        BotBg = Pc(26, 14, 16, 0.94f), BotSep = Pc(90, 29, 38), BotFg = Pc(255, 213, 219),
-                        HlHex = "#ffffff",
-                    };
-                case "po": // sb2.html 5. 플레이오프 — 초록
-                    return new ComboPalette
-                    {
-                        TopBg = Pc(15, 26, 20), Border = Pc(36, 86, 58),
-                        TagBg = Pc(46, 125, 79), TagFg = Pc(234, 255, 242),
-                        ScoreBg = Pc(10, 19, 14), ScoreFg = Pc(127, 224, 165),
-                        ClockBg = Pc(15, 26, 20), ClockFg = Pc(232, 255, 241),
-                        PillBg = Pc(46, 125, 79), PillFg = Pc(234, 255, 242),
-                        BotBg = Pc(15, 26, 20, 0.94f), BotSep = Pc(36, 86, 58), BotFg = Pc(205, 238, 221),
-                        HlHex = "#ffffff",
-                    };
-                default: // sb2.html 1. 리그 — 야고비 먹색 + 노랑
-                    return new ComboPalette
-                    {
-                        TopBg = Pc(22, 22, 22), Border = Pc(46, 46, 46),
-                        TagBg = Pc(242, 177, 52), TagFg = Pc(20, 16, 10),
-                        ScoreBg = Pc(17, 17, 17), ScoreFg = Pc(242, 177, 52),
-                        ClockBg = Pc(22, 22, 22), ClockFg = Pc(237, 237, 237),
-                        PillBg = Pc(242, 177, 52), PillFg = Pc(20, 16, 10),
-                        BotBg = Pc(22, 22, 22, 0.94f), BotSep = Pc(46, 46, 46), BotFg = Pc(207, 207, 207),
-                        HlHex = "#f2b134",
-                    };
-            }
+                TopBg = Set51.Head, Border = Set51.Line,
+                TagBg = mark, TagFg = Set51.Ink,
+                ScoreBg = Set51.Ink, ScoreFg = Set51.Gold,
+                ClockBg = Set51.Sub, ClockFg = Set51.Mint,
+                PillBg = mark, PillFg = Set51.Ink,
+                BotBg = Set51.Panel, BotSep = Set51.Line, BotFg = Set51.Muted, HlHex = highlight
+            };
         }
 
         private static string DefaultComboTag(string kind)
@@ -164,8 +126,8 @@ namespace SeasonReview
 
             box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = new StyleLength(0f);
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = new StyleFloat(1f);
-            box.style.backgroundColor = new StyleColor(Pc(22, 22, 22));
-            Round(box, ComboPx(3f));
+            box.style.backgroundColor = new StyleColor(Set51.Head);
+            Round(box, ComboPx(5.5f));
 
             _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
             _barTopBand.style.display = DisplayStyle.None;
@@ -173,6 +135,7 @@ namespace SeasonReview
 
             _cbOuter = new VisualElement { pickingMode = PickingMode.Ignore };
             _cbOuter.style.flexDirection = FlexDirection.Column;
+            _cbOuter.style.flexGrow = 1f;
             _cbOuter.style.alignItems = new StyleEnum<Align>(Align.Stretch);
 
             if (!_moveBroken)
@@ -187,10 +150,11 @@ namespace SeasonReview
             _cbTopRow.style.flexDirection = FlexDirection.Row;
             _cbTopRow.style.alignItems = new StyleEnum<Align>(Align.Stretch);
             _cbTopRow.style.height = _cbTopRow.style.minHeight = new StyleLength(topH);
+            _cbTopRow.style.flexGrow = 1f;
 
             // .ct: padding 0 8px, font 11px weight 900, letter-spacing .04em
             _cbTagCell = MakeComboCell(ComboPx(8f));
-            _cbTagLbl = GoalLabel("리그", tagFs, Pc(20, 16, 10), bold: true);
+            _cbTagLbl = GoalLabel("리그", tagFs, Set51.Ink, bold: true);
             Try(() => _cbTagLbl.style.letterSpacing = new StyleLength(new Length(ComboPx(0.44f), LengthUnit.Pixel)));
             // combo-complogo-v1 (jacob 20:16 '컵 자리에 대회 로고'): the competition logo from his FM logo pack fills the tag cell;
             // the text tag stays as fallback and for the GOAL flash.
@@ -223,10 +187,10 @@ namespace SeasonReview
 
             // .sc: padding 0 12px, font 22px weight 900 (dash same 22px font as sb2.html '2 – 1')
             _cbScoreCell = MakeComboCell(ComboPx(12f));
-            _cbHsLbl = GoalLabel("0", scoreFs, Pc(242, 177, 52), bold: true);
-            _cbDashLbl = GoalLabel("–", scoreFs, Pc(242, 177, 52), bold: true);
+            _cbHsLbl = GoalLabel("0", scoreFs, Set51.Gold, bold: true);
+            _cbDashLbl = GoalLabel("–", scoreFs, Set51.Gold, bold: true);
             _cbDashLbl.style.marginLeft = _cbDashLbl.style.marginRight = new StyleLength(ComboPx(4.5f));
-            _cbAsLbl = GoalLabel("0", scoreFs, Pc(242, 177, 52), bold: true);
+            _cbAsLbl = GoalLabel("0", scoreFs, Set51.Gold, bold: true);
             _cbScoreCell.Add(_cbHsLbl);
             _cbScoreCell.Add(_cbDashLbl);
             _cbScoreCell.Add(_cbAsLbl);
@@ -247,8 +211,8 @@ namespace SeasonReview
 
             // .clk + .add: clock padding 0 10px, font 16px weight 900; pill 12px weight 900, margin 9px 6px 9px 0, pad 0 5px, radius 2px
             _cbClockCell = MakeComboCell(_cbClockPadNorm);
-            _cbClockLbl = GoalLabel("", clkFs, Pc(237, 237, 237), bold: true);
-            _cbPillLbl = GoalLabel("", pillFs, Pc(20, 16, 10), bold: true);
+            _cbClockLbl = GoalLabel("", clkFs, Set51.Mint, bold: true);
+            _cbPillLbl = GoalLabel("", pillFs, Set51.Ink, bold: true);
             _cbPillLbl.style.marginLeft = new StyleLength(ComboPx(8f));
             _cbPillLbl.style.height = new StyleLength(Mathf.Max(minFs + ComboPx(4f), topH - ComboPx(18f)));
             _cbPillLbl.style.display = DisplayStyle.None;
@@ -258,6 +222,10 @@ namespace SeasonReview
             _cbClockCell.Add(_cbClockLbl);
             _cbClockCell.Add(_cbPillLbl);
 
+            // Preserve the competition badge, actual crests, score, clock and red cards
+            // when a side handle changes the width. Only club text may truncate.
+            ComboTeamLane(_cbHomeCell, _cbHomeName);
+            ComboTeamLane(_cbAwayCell, _cbAwayName);
             _cbTopRow.Add(_cbTagCell);
             _cbTopRow.Add(_cbHomeCell);
             _cbTopRow.Add(_cbScoreCell);
@@ -270,20 +238,33 @@ namespace SeasonReview
             _cbBotRow.style.flexDirection = FlexDirection.Row;
             _cbBotRow.style.alignItems = new StyleEnum<Align>(Align.Center);
             _cbBotRow.style.minHeight = new StyleLength(botH);
+            _cbBotRow.style.flexGrow = .55f;
+            _cbBotRow.style.borderLeftWidth = new StyleFloat(ComboPx(2f));
             Pad(_cbBotRow, ComboPx(10f), ComboPx(3f));
             _cbBotRow.style.borderTopWidth = new StyleFloat(1f);
             _cbBotRow.style.display = DisplayStyle.None;
-            _cbInfoLbl = GoalLabel("", infoFs, Pc(207, 207, 207), bold: true);
+            _cbInfoLbl = GoalLabel("", infoFs, Set51.Muted, bold: true);
             _cbInfoLbl.enableRichText = true;
             _cbInfoLbl.style.flexGrow = _cbInfoLbl.style.flexShrink = new StyleFloat(1f);
             _cbInfoLbl.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
             Try(() => _cbInfoLbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap));
+            Try(() => _cbInfoLbl.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
             _cbBotRow.Add(_cbInfoLbl);
             _cbOuter.Add(_cbBotRow);
 
             box.Add(_cbOuter);
             _sbskinBuilds++;
             _sbskinTicks += Stopwatch.GetTimestamp() - t0;
+        }
+
+        private static void ComboTeamLane(VisualElement cell, Label name)
+        {
+            cell.style.flexGrow = cell.style.flexShrink = new StyleFloat(1f);
+            cell.style.borderBottomWidth = new StyleFloat(ComboPx(2f));
+            name.style.flexShrink = new StyleFloat(1f);
+            name.style.minWidth = new StyleLength(0f);
+            name.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+            Try(() => name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
         }
 
         private static VisualElement MakeComboCell(float padX)
@@ -475,7 +456,7 @@ namespace SeasonReview
                 _cbMineSet = true;
                 _cbWasFlashing = flashing;
 
-                Color yellow = Pc(242, 177, 52), darkInk = Pc(20, 16, 10);
+                Color yellow = Set51.Gold, darkInk = Set51.Ink;
 
                 // UserBg stretches across the top row; when present (and not flashing), child fills clear so the image shows through.
                 var ubg = ctx?.UserBg;
@@ -495,7 +476,7 @@ namespace SeasonReview
                 }
                 bool hasBg = ubg != null;
 
-                _barBox.style.backgroundColor = new StyleColor(flashing ? Pc(22, 22, 22) : pal.TopBg);
+                _barBox.style.backgroundColor = new StyleColor(flashing ? Set51.Ink : pal.TopBg);
                 Color borderCol = flashing ? yellow : pal.Border;
                 _barBox.style.borderTopColor = _barBox.style.borderRightColor = _barBox.style.borderBottomColor = _barBox.style.borderLeftColor = new StyleColor(borderCol);
 
@@ -515,20 +496,26 @@ namespace SeasonReview
 
                 Color hCol = mineHome ? ourCol : oppCol, aCol = mineHome ? oppCol : ourCol;
                 Color hKit = mineHome ? ourKit : oppKit, aKit = mineHome ? oppKit : ourKit;
-                _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : hCol);
-                _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : aCol);
+                // Keep native club colours at full saturation on the lower rail only.
+                // The lower-contrast tint under the club names uses the same navy as the scorer.
+                Color hFill = Color.Lerp(Set51.Head, hCol, .22f);
+                Color aFill = Color.Lerp(Set51.Head, aCol, .22f);
+                _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : hFill);
+                _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : aFill);
+                _cbHomeCell.style.borderBottomColor = new StyleColor(hasBg ? Color.clear : hCol);
+                _cbAwayCell.style.borderBottomColor = new StyleColor(hasBg ? Color.clear : aCol);
                 _cbHomeKit.style.backgroundColor = new StyleColor(hKit);
                 _cbAwayKit.style.backgroundColor = new StyleColor(aKit);
-                _cbHomeName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Color.white, hCol, 4.5f, RelLum(hCol) > 0.42f));
-                _cbAwayName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Color.white, aCol, 4.5f, RelLum(aCol) > 0.42f));
+                _cbHomeName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Set51.Text, hFill, 4.5f, false));
+                _cbAwayName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Set51.Text, aFill, 4.5f, false));
 
                 Color scBg = flashing ? yellow : (hasBg ? Color.clear : pal.ScoreBg);
                 Color scFg = flashing ? darkInk : (hasBg ? yellow : pal.ScoreFg);
                 _cbScoreCell.style.backgroundColor = new StyleColor(scBg);
                 _cbHsLbl.style.color = _cbDashLbl.style.color = _cbAsLbl.style.color = new StyleColor(scFg);
 
-                _cbClockCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : (flashing ? Pc(22, 22, 22) : pal.ClockBg));
-                _cbClockLbl.style.color = new StyleColor(flashing ? Pc(237, 237, 237) : pal.ClockFg);
+                _cbClockCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : (flashing ? Set51.Ink : pal.ClockBg));
+                _cbClockLbl.style.color = new StyleColor(hasBg || flashing ? Set51.Text : pal.ClockFg);
 
                 string pill = ctx?.Pill ?? "";
                 SetBarText(_cbPillLbl, ref _cbPillCache, pill);
@@ -541,10 +528,11 @@ namespace SeasonReview
                     _cbPillLbl.style.color = new StyleColor(pal.PillFg);
                 }
 
-                // sb2.html 6. GOAL flash: border turns #f2b134, info row bg rgba(22,22,22,.94), text #ededed, scorer highlighted #f2b134
-                _cbBotRow.style.backgroundColor = new StyleColor(flashing ? Pc(22, 22, 22, 0.94f) : pal.BotBg);
+                // Flash and competition highlights follow the existing board clock.
+                _cbBotRow.style.backgroundColor = new StyleColor(flashing ? Set51.Head : pal.BotBg);
                 _cbBotRow.style.borderTopColor = new StyleColor(flashing ? yellow : pal.BotSep);
-                _cbInfoLbl.style.color = new StyleColor(flashing ? Pc(237, 237, 237) : pal.BotFg);
+                _cbBotRow.style.borderLeftColor = new StyleColor(flashing ? yellow : pal.TagBg);
+                _cbInfoLbl.style.color = new StyleColor(flashing ? Set51.Text : pal.BotFg);
             }
 
             bool wantInfoRow = !InFmCfg.HasJson || InFmCfg.GetBool("bar", "info", true);
@@ -562,7 +550,7 @@ namespace SeasonReview
                 if (flashChanged || _cbFlashLineDirty)
                 {
                     _cbFlashLineDirty = false;
-                    string fl = FormatComboRichInfo(_cbFlashLine ?? "", "#f2b134", isFlash: true);
+                    string fl = FormatComboRichInfo(_cbFlashLine ?? "", "#ffca52", isFlash: true);
                     SetComboRichText(_cbInfoLbl, ref _cbInfoCache, fl);
                     _cbBotRow.style.display = fl.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 }
