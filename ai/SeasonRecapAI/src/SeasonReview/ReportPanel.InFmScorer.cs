@@ -106,6 +106,7 @@ namespace SeasonReview
         private double _scorerHold;
         private bool _scorerPreloadDone, _scorerShowing, _scorerPendingGoal, _scorerGoalPen;
         private bool _scorerPreviewMode, _scorerPreviewSparse;
+        private string _scorerFaceWhyKey;
         private string _scorerBuiltPlace, _scorerHomeRaw, _scorerAwayRaw, _scorerActiveName, _scorerActiveFaceKey;
         private string _scorerWaitWho, _scorerWaitAst, _scorerWaitMinRaw, _scorerPreviewKey;
         private FjData _scorerWaitFj;
@@ -968,6 +969,18 @@ namespace SeasonReview
             ApplyScorerFace(got ? tex : null);
             if (got) return;
             string queryName = !string.IsNullOrWhiteSpace(_scorerActiveFaceKey) ? _scorerActiveFaceKey : _scorerActiveName;
+            // face-why-v1 (jacob live 12-17 Cartwright 'HC' initials): one line per scorer that has no photo yet.
+            if (!_scorerPreviewMode && !string.IsNullOrWhiteSpace(queryName) && _scorerFaceWhyKey != queryName)
+            {
+                _scorerFaceWhyKey = queryName;
+                try
+                {
+                    var (rk, img) = ResolveLiveHubFace(queryName, out bool amb);
+                    Plugin.L.LogInfo(FormattableString.Invariant(
+                        $"[fj-face] no photo yet who='{_scorerActiveName}' key='{_scorerActiveFaceKey}' resolved='{rk}' img={(img == null ? "none" : img.Contents == null ? "no-src" : img.Contents.IsValueCreated ? (img.Contents.Value == null ? "no-bytes" : "read") : "not-read")} ambiguous={amb} srcCached={(img?.Contents != null && _scorerPortraitSources.ContainsKey(img.Contents))} faces={_scorerFaces.Count} preload={(_scorerPreloadTask != null ? "running" : _scorerUploadQueue != null ? "uploading" : _scorerPreloadDone ? "done" : "none")} squad={LiveHub.LastSeasonData?.Players?.Count ?? -1}"));
+                }
+                catch (Exception) { }
+            }
             if (_scorerPreviewMode && !string.IsNullOrWhiteSpace(queryName) && _scorerPreloadTask == null && _scorerUploadQueue == null)
                 TryStartScorerFacePreload(now, _scorerHomeRaw, _scorerAwayRaw, queryName);
         }
@@ -2057,12 +2070,12 @@ namespace SeasonReview
                     if (result is < 0 or > 200) return null;
                     goals += result;
                 }
-                if (form.Length == 1 && card.Polish?.FormLead == null) return null;
+                if (form.Length < 3) return FallbackFjStreak(source, card.Wm);   // form-min3-v1 (jacob 12-17): '최근 1경기 1골' is just today's goal
                 return "최근 " + FjCount(form.Length, "경기 ") + FjCount(goals, "골");
             }
             var p = card.Polish;
             if (p?.FormLead?.StartsWith("최근 ", StringComparison.Ordinal) == true &&
-                FjValue(p.FormLead[3..], "경기") is > 0 and <= 5 && FjValue(p.FormGold, "골") >= 0)
+                FjValue(p.FormLead[3..], "경기") is >= 3 and <= 5 && FjValue(p.FormGold, "골") >= 0)
                 return p.FormLead + " " + p.FormGold;
             return FallbackFjStreak(source, card.Wm);
         }
