@@ -2020,14 +2020,31 @@
   function ensureTimer() {
     if (TIMER) return;
     var B = C && C.prev && C.prev.bf, beat = B && (B.cup || B.stake) ? 400 : 350;
-    try { var src = 'setInterval(function(){postMessage(0)},' + beat + ')', wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); wk.onmessage = function () { try { pump(); } catch (e) { pumpErr(e); } }; TIMER = { w: wk }; }
-    catch (e) { TIMER = { i: setInterval(function () { try { pump(); } catch (e2) { pumpErr(e2); } }, beat) }; }
+    // Keep the worker's script URL alive through startup. Pair its lifetime with this worker,
+    // including a failed constructor (the timer fallback has no use for a script URL).
+    var url, wk;
+    try {
+      var src = 'setInterval(function(){postMessage(0)},' + beat + ')';
+      url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      wk = new Worker(url);
+      wk.onmessage = function () { try { pump(); } catch (e) { pumpErr(e); } };
+      TIMER = { w: wk, url: url };
+    } catch (e) {
+      try { if (wk) wk.terminate(); } catch (ignored) { }
+      try { if (url) URL.revokeObjectURL(url); } catch (ignored) { }
+      TIMER = { i: setInterval(function () { try { pump(); } catch (e2) { pumpErr(e2); } }, beat) };
+    }
   }
   /* chat-diag-v1 (PC kc9: overlay got 30 lines, all > 4 min old, room lead alive): a room that throws every beat said nothing → log it once a minute, and the feed says how the room is */
   var PUMP_E = { at: 0, n: 0, msg: '' };
   function pumpErr(e) { PUMP_E.n++; PUMP_E.msg = String(e && e.message || e).slice(0, 160); var now = Date.now(); if (now - PUMP_E.at < 60000) return; PUMP_E.at = now; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[fanchat] pump error x' + PUMP_E.n + ': ' + PUMP_E.msg + ' @ ' + String(e && e.stack || '').split('\n').slice(1, 4).join(' | ').replace(/https?:\/\/[^/]+\//g, '').slice(0, 400) }).catch(function () { }); } catch (e2) { } }
   function roomDbg() { try { var last = C.msgs.length ? C.msgs[C.msgs.length - 1].at : 0, now = Date.now(); return { over: !!C.over, q: C.q.length, due: C.q.filter(function (j) { return j.at <= now; }).length, last: last ? Math.round((now - last) / 1000) : -1, min: C.snap ? C.snap.min : null, ps: C.snap ? !!C.snap.paused : null, ph: phase(), fails: Y.state ? Y.state.fails : null, on: cfg().on, tm: !!TIMER, err: PUMP_E.n ? PUMP_E.n + ' ' + PUMP_E.msg : '', ni: C.nextIdle ? Math.round((C.nextIdle - now) / 1000) : null }; } catch (e) { return { e: String(e) }; } }
-  function stopTimer() { if (!TIMER) return; try { if (TIMER.w) TIMER.w.terminate(); else clearInterval(TIMER.i); } catch (e) { } TIMER = null; }
+  function stopTimer() {
+    if (!TIMER) return;
+    try { if (TIMER.w) TIMER.w.terminate(); else clearInterval(TIMER.i); } catch (e) { }
+    try { if (TIMER.url) URL.revokeObjectURL(TIMER.url); } catch (e) { }
+    TIMER = null;
+  }
   // jacob ("다른 거 누르면 없어진다"): while the game is in front, the Yagobi window can be held back by the system and the
   // chat over the game went quiet. Both windows can run the chat; one leads at a time and hands the room over through the
   // saved state: the main window leads while it keeps a steady beat, the game-screen panel takes over when it does not.

@@ -394,11 +394,13 @@
     var d = state.data;
     // live-ago-v1 (idle QA 09:55: '11분 전 갱신' during a live match while everything moves): 실시간 while our match is on; the text is
     // only written when it changes (this runs five times a second).
-    if (kind === 'on' && state.offline) { var oh = 'FM 꺼짐 <small>· ' + esc(offDay()) + ' 기록 보는 중</small>'; if (text.__h !== oh) { text.innerHTML = oh; text.__h = oh; } dot.className = 'live-dot off'; return; }   // off-view-v1
+    if (kind === 'on' && state.offline) { var oh = 'FM 꺼짐 <small>· ' + esc(offDay()) + ' 기록 보는 중</small>'; if (text.__h !== oh) { text.innerHTML = oh; text.__h = oh; } if (dot.className !== 'live-dot off') dot.className = 'live-dot off'; return; }   // off-view-v1
     // fm-chip-v1 (UI redo 공통 틀): under 6 this one chip says FM's state in three words — 'FM 연결됨 · 방금 읽었어요' / 'FM이 기다려요 · 기자회견 · 2분째'
     //   (mod-continue's ⏸ line moves here, YG.fmWaitNow) / '연결 끊김 · 12분 전 화면 그대로' (the screen is kept, only its age is told).
     var six = v6On(), fw = six && window.YG && YG.fmWaitNow;
-    dot.className = 'live-dot ' + kind + (kind === 'on' && fw ? ' fmw' : '');
+    // Idle and paused version polls still test freshness. Leave unchanged DOM alone.
+    var dotClass = 'live-dot ' + kind + (kind === 'on' && fw ? ' fmw' : '');
+    if (dot.className !== dotClass) dot.className = dotClass;
     if (kind === 'on') { var lm0 = d && d.liveMatch && d.liveMatch.match, sec0 = d && d.updated ? (Date.now() - Date.parse(d.updated)) / 1000 : NaN,
         h0 = fw ? 'FM이 기다려요 <small>· ' + esc(fw.what ? fw.what + ' · ' : '') + fw.min + '분째</small>'
           : (six ? 'FM 연결됨' : 'FM27 연결됨') + (lm0 && lm0.live && !lm0.done ? ' <small>· 실시간</small>' : d && d.updated ? ' <small>· ' + (six ? (sec0 < 60 ? '방금 읽었어요' : esc(ago(d.updated)) + ' 기준') : esc(ago(d.updated)) + ' 갱신') + '</small>' : '');
@@ -1130,8 +1132,8 @@
     return out.length ? '<div class="hb-chips">' + out.join('') + '</div>' : '';
   }
   // A dot on 업적 for coin achievements not looked at yet.
-  function cardBadge() { try { var b = document.querySelector('#subs .sub[data-view="cards"]'); if (!b || !state.data) return; var o = loadJson('yagobi.cqnew', null), n = o && o.k === cardsKey(state.data) ? +o.n || 0 : 0; if (n && state.view === 'cards') { saveJson('yagobi.cqnew', null); n = 0; } var dot = b.querySelector('.nv-new'); if (n) { if (!dot) { dot = document.createElement('b'); dot.className = 'nv-new'; b.insertBefore(dot, b.querySelector('kbd')); } dot.textContent = n > 9 ? '9+' : n; } else if (dot) dot.remove(); } catch (e) { } }   // yc-quiet-v1
-  function hubBadge() { cardBadge(); try { var b = document.querySelector('#subs .sub[data-view="ach"]'), Sh = window.YG && window.YG.shop, n = Sh && Sh.achFresh ? Sh.achFresh() : 0; if (!b) return; var dot = b.querySelector('.nv-new'); if (n && state.view !== 'yach') { if (!dot) { dot = document.createElement('b'); dot.className = 'nv-new'; b.insertBefore(dot, b.querySelector('kbd')); } dot.textContent = n > 9 ? '9+' : n; } else if (dot) dot.remove(); } catch (e) { } }
+  function cardBadge() { try { var b = document.querySelector('#subs .sub[data-view="cards"]'); if (!b || !state.data) return; var o = loadJson('yagobi.cqnew', null), n = o && o.k === cardsKey(state.data) ? +o.n || 0 : 0; if (n && state.view === 'cards') { saveJson('yagobi.cqnew', null); n = 0; } var dot = b.querySelector('.nv-new'); if (n) { if (!dot) { dot = document.createElement('b'); dot.className = 'nv-new'; b.insertBefore(dot, b.querySelector('kbd')); } var label = n > 9 ? '9+' : String(n); if (dot.textContent !== label) dot.textContent = label; } else if (dot) dot.remove(); } catch (e) { } }   // yc-quiet-v1
+  function hubBadge() { cardBadge(); try { var b = document.querySelector('#subs .sub[data-view="ach"]'), Sh = window.YG && window.YG.shop, n = Sh && Sh.achFresh ? Sh.achFresh() : 0; if (!b) return; var dot = b.querySelector('.nv-new'); if (n && state.view !== 'yach') { if (!dot) { dot = document.createElement('b'); dot.className = 'nv-new'; b.insertBefore(dot, b.querySelector('kbd')); } var label = n > 9 ? '9+' : String(n); if (dot.textContent !== label) dot.textContent = label; } else if (dot) dot.remove(); } catch (e) { } }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-hub]') : null;
     if (b) { var k = b.getAttribute('data-hub'); if (k === 'shop') navShop(); else navGo(k); return; }
@@ -1139,7 +1141,7 @@
     var tg = e.target.closest ? e.target.closest('#toolsBtn') : null;
     if (tg) { var m = $('sideMore'); if (m) { m.hidden = !m.hidden; tg.setAttribute('aria-expanded', m.hidden ? 'false' : 'true'); tg.classList.toggle('on', !m.hidden); } }
   });
-  setInterval(function () { try { var bar = $('hubbar'); if (bar && !bar.hidden && state.view === 'now') { hubSync(); cardBadge(); } else hubBadge(); var pd = document.querySelector('#plugBtn .plug-dot'), td = document.querySelector('#toolsBtn .tools-dot'); if (pd && td) td.hidden = pd.hidden; } catch (e) { } }, 5000);
+  setInterval(function () { try { var bar = $('hubbar'); if (bar && !bar.hidden && state.view === 'now') { hubSync(); cardBadge(); } else hubBadge(); var pd = document.querySelector('#plugBtn .plug-dot'), td = document.querySelector('#toolsBtn .tools-dot'); if (pd && td && td.hidden !== pd.hidden) td.hidden = pd.hidden; } catch (e) { } }, 5000);
   function navShop() { loadMod('fanchat', function () { try { window.YG.shop.open(''); } catch (e) { toast('🛍', '상점을 열지 못했어요', '야고비를 다시 켜 보세요'); } }); }
   // Y코인 업적 (the coin achievements, kept by the fan-chat module) as a 야고비 screen
   function renderYach(d) {
@@ -4949,7 +4951,7 @@
   // on the next look, ahead of the newer one): an open result card is closed once a newer result waits, or after 7 FM days
   function pmOldOpen() { try { var gdN = String((state.data || {}).gameDate || '').slice(0, 10), q = celebrateQueue.filter(function (y) { return y && y.gd && y.custom && y.custom.classList && y.custom.classList.contains('matchres'); }).map(function (y) { return y.gd; }).sort().pop() || '';
     [].forEach.call(document.querySelectorAll('.celebrate.matchres:not(.out)'), function (b) { if (b.closest('.pms-slot')) return; var g = b.getAttribute('data-gd') || ''; if (!g) return; if (!((q && q > g) || (gdN && daysBetween(g, gdN) > 7))) return;
-      diagNote('pm-old-open: closed the ' + g + ' result card'); if (b.getAttribute('data-lab')) pmMiss.push(b.getAttribute('data-lab')); if (PM.box === b) { PM.n = 0; PM.box = null; PM.on = false; } var x = b.querySelector('.cb-x'); if (x) x.click(); else { b.remove(); celebOpen = Math.max(0, celebOpen - 1); nextCelebration(); } }); } catch (e) { } }
+      diagNote('pm-old-open: closed the ' + g + ' result card'); if (b.getAttribute('data-lab')) pmMiss.push(b.getAttribute('data-lab')); if (PM.box === b) { PM.n = 0; PM.box = PM.item = null; PM.on = false; } var x = b.querySelector('.cb-x'); if (x) x.click(); else { b.remove(); celebOpen = Math.max(0, celebOpen - 1); nextCelebration(); } }); } catch (e) { } }
   function nextCelebration() {
     if (document.querySelector('.pm-dialog[open]')) return;
     // pm-stale-v1 (블랙번 4/3: the 3/20 '경기 뒤 소식' and its card pack popped two weeks later, the first time 야고비 was looked at): each
@@ -4972,8 +4974,8 @@
     if (!celebrateQueue.length || celebOpen) { } else if (!pmHome()) { celebrating = false; pmPill(); return; }
     pmPackFirst(); pmBoxSync();   // pm-sum-v1: the card pack first, before the settlement
     if (celebrateQueue.length && !celebOpen && !pmIsPack(celebrateQueue[0]) && (pmPackGrace() || (window.YG && YG.pmSettleHold && YG.pmSettleHold()))) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 1500); return; }   // pm-flow-v2: the settlement is step 1   // pm-flow-v1: not over another screen
-    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; PM.box = null; PM.on = false; }
-    else if (PM.on && !celebOpen && !document.querySelector('.celebrate:not(.out)') && !celebrateQueue.some(function (y) { return y && y._pmB === PM.b; })) { PM.n = 0; PM.box = null; PM.on = false; }   // pm-count-v2: the batch is done, a latecomer counts from 1
+    if (!celebrateQueue.length) { PM.n = 0; PM.tot = 0; PM.box = PM.item = null; PM.on = false; }
+    else if (PM.on && !celebOpen && !document.querySelector('.celebrate:not(.out)') && !celebrateQueue.some(function (y) { return y && y._pmB === PM.b; })) { PM.n = 0; PM.box = PM.item = null; PM.on = false; }   // pm-count-v2: the batch is done, a latecomer counts from 1
     if (celebrateQueue.length && document.getElementById('ysk-settle')) { celebrating = false; clearTimeout(celebWaitT); celebWaitT = setTimeout(function () { if (!celebrating) nextCelebration(); }, 3000); return; }
     if (celebrateQueue.length && !pmIsPack(celebrateQueue[0])) { var pmIts = pmsTake(); if (pmsWant(pmIts)) { pmsOpen(pmIts); return; } pmIts.forEach(function (x) { celebrateQueue.push(x); }); pmPackFirst(); }   // pm-sum-v1
     var room = celebRoom();
@@ -11716,9 +11718,22 @@
       + packRarHtml(cards) + lvHtml + '<div class="pack-row">' + shown.map(function (c) { var r = CARD_T[c.t].rar; return '<div class="yflip g' + Math.min(6, r + (c.shiny ? 1 : 0)) + (CARD_WEEKLY[c.t] ? ' wk' : '') + '"><div class="yflip-in"><div class="yflip-back"><span>🎴</span><b>YAGOBI</b><small>' + esc(d.season || '') + '</small></div><div class="yflip-face">' + cardHtml(c, S) + dupTag(c) + '</div></div></div>'; }).join('') + '</div>'
       + (cards.length > shown.length ? '<p class="pack-tip">+ ' + (cards.length - shown.length) + '장은 앨범에서 볼 수 있어요</p>' : '') + absHtml
       + '<div class="sum-acts"><button type="button" class="ghost pack-later">나중에 열기</button><button type="button" class="ghost pack-all">모두 뒤집기</button><button type="button" class="cb-go pack-go">앨범 보기 →</button></div></div>';
-    var close = function () { box._gone = true; packShutAdd(pkSig); if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
+    var close = function () { box._gone = true; stopFit(); packShutAdd(pkSig); if (!box.parentNode) return; state.packOpen = false; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     // v5.19.3 (jacob: "카드 너무 작다" · 12장 팩은 잘림): the cards are sized to fill the window for however many there are.
-    var fitT = setInterval(function () { if (box._gone) { clearInterval(fitT); return; } if (box.isConnected) packFit(box); }, 400);
+    // Idle leak: a queued pack can expire, be replaced or be dismissed without close().
+    // No document observer or timer may root an unopened pack. showCelebration calls
+    // fresh just before append; the microtask runs at the old attachment/FX boundary.
+    var fitAt = Date.now(), fitT = 0, fitFirst = 0;
+    function stopFit() { clearTimeout(fitFirst); clearInterval(fitT); fitFirst = fitT = 0; }
+    function fitTick() { if (box._gone || !box.isConnected) { stopFit(); return; } packFit(box); }
+    function packMount() {
+      Promise.resolve().then(function () {
+        if (!box.isConnected || box._gone || fitFirst || fitT) return;
+        // Preserve the original 400 ms phase even after a long wait in the queue.
+        fitFirst = setTimeout(function () { fitFirst = 0; fitT = setInterval(fitTick, 400); fitTick(); }, 400 - Math.max(0, Date.now() - fitAt) % 400);
+        fxGo(); playTone('ach');
+      });
+    }
     box.onclick = function (e) {
       var f = e.target.closest('.yflip');
       if (f && !f.classList.contains('open')) { f.classList.add('open'); if (/g[4-6]/.test(f.className)) playTone('ach'); return; }
@@ -11753,8 +11768,7 @@
       st.onclick = function (e) { e.stopPropagation(); finish(); };
     }
     };
-    (function fxWait() { if (box._gone) return; if (box.isConnected) { fxGo(); playTone('ach'); return; } if (window.MutationObserver) { var mo = new MutationObserver(function () { if (box._gone) { mo.disconnect(); return; } if (box.isConnected) { mo.disconnect(); fxGo(); playTone('ach'); } }); mo.observe(document.body, { childList: true, subtree: true }); } else fxGo(); })();
-    var pkItem = { custom: box, close: close, solo: true, kind: 'pack', keys: packLast.keys.slice(), gd: String(packLast.at || '').slice(0, 10) };
+    var pkItem = { custom: box, close: close, fresh: packMount, solo: true, kind: 'pack', keys: packLast.keys.slice(), gd: String(packLast.at || '').slice(0, 10) };
     // pack-old-v1 (브라이튼 선덜랜드전: 리포트를 열자 지난 아스널전 카드팩이 먼저 뜸): a newer match's pack replaces an unopened older one (its cards are in the album already)
     celebrateQueue = celebrateQueue.filter(function (y) { return !(y && y.kind === 'pack' && y !== pkItem); });
     if (force && !document.querySelector('.celebrate')) { showCelebration(pkItem); celebOpen++; celebrating = true; return; }
@@ -16763,13 +16777,14 @@
   var popAllBtn = null, popAllT = null;
   function popAllSync() {
     var n = popCount();
-    if (n < 2) { if (popAllBtn) popAllBtn.hidden = true; return; }
+    if (n < 2) { if (popAllBtn && !popAllBtn.hidden) popAllBtn.hidden = true; return; }
     if (!popAllBtn) {
       popAllBtn = document.createElement('button'); popAllBtn.type = 'button'; popAllBtn.id = 'popAll'; popAllBtn.title = '쌓인 알림을 한 번에 닫아요 (Shift+Esc)';
       popAllBtn.onclick = function (e) { e.stopPropagation(); popCloseAll(); };
     }
     if (popAllBtn.parentNode !== document.body || document.body.lastChild !== popAllBtn) document.body.appendChild(popAllBtn);
-    popAllBtn.innerHTML = '✕ 모두 닫기 <b>' + n + '</b>'; popAllBtn.hidden = false;
+    if (popAllBtn._count !== n) { popAllBtn.innerHTML = '✕ 모두 닫기 <b>' + n + '</b>'; popAllBtn._count = n; }
+    if (popAllBtn.hidden) popAllBtn.hidden = false;
   }
   try { new MutationObserver(function (ms) { if (ms.every(function (m) { return [].every.call(m.addedNodes, function (x) { return x === popAllBtn; }) && !m.removedNodes.length; })) return; clearTimeout(popAllT); popAllT = setTimeout(popAllSync, 60); }).observe(document.body, { childList: true }); } catch (e) { }
   setInterval(popAllSync, 1500);
