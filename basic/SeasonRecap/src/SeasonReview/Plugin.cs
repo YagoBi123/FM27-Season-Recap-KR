@@ -33,6 +33,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> AutoOpenPanel;
         internal static ConfigEntry<bool> PanelArt;   // mg-art-v1
         internal static ConfigEntry<bool> PanelFastRead, PanelPrefetch;   // recap-fast-v1, recap-pre-v1
+        internal static ConfigEntry<bool> PanelPngSave;   // rcu-png-v3
         internal static ConfigEntry<string> PanelHotkeyText;
         internal static ConfigEntry<string> PanelPositionText;
         internal static ConfigEntry<bool> FullScreenPanel;
@@ -117,6 +118,8 @@ namespace SeasonReview
                 "recap-fast-v1: while you wait on the panel's loading line (game idle, never in a match), read more per frame. Off = the old pace.");
             PanelPrefetch = Config.Bind("Panel", "PreRead", true,
                 "recap-pre-v1: once a save is loaded and the game sits idle for a few seconds, read the review quietly so Ctrl+F6 opens at once.");
+            PanelPngSave = Config.Bind("Panel", "PngSave", false,
+                "rcu-png-v3: 결산만 PNG save buttons (test). Off until the capture works on every PC.");
             AutoOpenPanel = Config.Bind("Panel", "AutoOpenPanel", true,
                 "Open the final review on the management screen once its June 1 date and fixture conditions are met. Requires AutoReport.");
             PanelHotkeyText = Config.Bind("Panel", "PanelHotkey", DefaultPanelHotkey,

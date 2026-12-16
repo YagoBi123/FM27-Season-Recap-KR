@@ -42,21 +42,29 @@ namespace SeasonReview
             internal readonly List<Task<(string File, Exception Error)>> Writes = new();
         }
 
+        private static bool s_pngBroken;
+        private readonly List<Button> _pngOwnButtons = new();
+
         private void AddPngActions(VisualElement actions)
         {
+            _pngOwnButtons.Clear();
             if (_model?.Document == null || _recapSettings || _model.Tabs.Count == 0) return;
+            // rcu-png-v3 (PC 12-16 R3 still 'abstract classes'): buttons only with [Panel] PngSave=true, and gone for the
+            // session after a capture the game can't do, so users never meet a broken button.
+            if (Plugin.PanelPngSave?.Value != true || s_pngBroken) return;
             var s = _recapStrings;
             void Add(bool all)
             {
                 var name = all ? s.Format("png.all", ("count", _model.Tabs.Count)) : s.Get("png.this");
                 var button = MakeButton(name, all ? TabBg : PagingActionBg, () =>
                 {
-                    if (_png == null && !_pngRequest.HasValue) _pngRequest = all;
+                    if (!s_pngBroken && _png == null && !_pngRequest.HasValue) _pngRequest = all;
                 });
                 SmallButton(button);
                 if (!all) button.style.color = new StyleColor(OnAccent(PagingActionBg));
                 if (_loading) Try(() => button.SetEnabled(false));
                 actions.Add(button);
+                _pngOwnButtons.Add(button);
             }
             Add(false);
             Add(true);
@@ -321,7 +329,13 @@ namespace SeasonReview
             var job = _png;
             if (job == null) return;
             _png = null;
-            if (error != null) Plugin.L.LogWarning("PNG export: " + error.GetBaseException().Message);
+            if (error != null) Plugin.L.LogWarning("PNG export: " + error);   // full stack (rcu-png-v3) so the throwing frame shows
+            if (errorKey == "png.unsupported")
+            {
+                s_pngBroken = true;
+                foreach (var b in _pngOwnButtons) Try(() => b.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None));
+                _pngOwnButtons.Clear();
+            }
             try
             {
                 RestorePng(job);
