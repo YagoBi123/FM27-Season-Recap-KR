@@ -22,7 +22,7 @@ namespace SeasonReview
             _ => 7, // full cover, wrapped, story, future sections
         };
 
-        internal static PanelModel Project(PanelModel source, Strings strings)
+        internal static PanelModel Project(PanelModel source, Strings strings, Func<double, string> money = null)
         {
             if (source.Document == null || source.Message != null || source.Tabs.FirstOrDefault()?.Id == "overview")
                 return source;
@@ -44,7 +44,8 @@ namespace SeasonReview
                 return pages[group] ??= new PanelTab { Group = group, Id = id, Title = label, Label = label };
             }
             Page(0);
-            result.Board = RecapBoard.Build(source.Document, strings);
+            result.Board = RecapBoard.Build(source.Document, strings, money);
+            result.Source = source;
             foreach (var old in source.Tabs)
             {
                 // Walk block ranges directly. A tab can contain parts which belong to different

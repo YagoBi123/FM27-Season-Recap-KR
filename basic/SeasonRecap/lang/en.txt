@@ -3515,7 +3515,7 @@ rcfm.b.round = R{n}
 # rcfm-3
 rcfm.detail.key = Item
 rcfm.detail.value = Value
-rcfm.detail.read = ▸ Read full text
-rcfm.detail.close = ▾ Hide full text
+rcfm.detail.read = Read full text
+rcfm.detail.close = Hide full text
 rcfm.detail.more = Show more ({count})
 rcfm.detail.less = Show less

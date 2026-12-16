@@ -27,7 +27,7 @@ namespace SeasonReview
         private static bool Same(string x, string y) => Known(x) && string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
         private static BoardLine Row(string tone, params string[] cells) => new(cells, tone);
 
-        internal static RecapBoard Build(ReportDocument doc, Strings s)
+        internal static RecapBoard Build(ReportDocument doc, Strings s, Func<double, string> money = null)
         {
             var board = new RecapBoard();
             if (doc?.Data is not SeasonData d || s == null) return board;
@@ -249,6 +249,7 @@ namespace SeasonReview
             // Raw amounts are pounds. No currency service / FM reads are available in this view.
             string Money(double value)
             {
+                if (money != null) { try { return (value < 0 ? "-" : "") + s.LocalizeDecimal(money(Math.Abs(value))); } catch (Exception) { } }   // rcfm Fable S: display currency like the detail pages
                 double n = Math.Abs(value);
                 string amount = n >= 1000000 ? (n / 1000000).ToString("0.##", Inv) + "M" :
                     n >= 10000 ? (n / 1000).ToString("0.#", Inv) + "K" : n.ToString("0.##", Inv);

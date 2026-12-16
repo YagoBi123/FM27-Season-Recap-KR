@@ -3503,7 +3503,7 @@ rcfm.b.round = {n}R
 # rcfm-3
 rcfm.detail.key = 항목
 rcfm.detail.value = 기록
-rcfm.detail.read = ▸ 글로 보기
-rcfm.detail.close = ▾ 글 접기
+rcfm.detail.read = 글로 보기
+rcfm.detail.close = 글 접기
 rcfm.detail.more = 더 보기 ({count}줄)
 rcfm.detail.less = 접기

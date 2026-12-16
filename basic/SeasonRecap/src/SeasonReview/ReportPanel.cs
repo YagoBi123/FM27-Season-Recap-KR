@@ -309,7 +309,7 @@ namespace SeasonReview
                     _nextLoadLine = DateTime.UtcNow.AddMilliseconds(500);
                     try { _loadLine.text = LoadingLine(); } catch (Exception) { _loadLine = null; }
                 }
-                if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
+                if (_controller.TakePanelRefresh(_model?.Source ?? _model) is { } refreshed && _open)
                     Guarded("refresh", () => Render(refreshed, _pageIndex));
                 // panel-busy-v1 (버밍엄 1/1 09:50: the mid-season review opened on the team screen, the match started a minute later and the
                 // panel sat on '불러오는 중' over FM for the whole match): still loading and the game busy for 3 s → close, reopen when idle
@@ -1316,6 +1316,7 @@ namespace SeasonReview
 
         private void Render(PanelModel model, int initialPage = 0)
         {
+            _sideNav = false;   // rcfm Fable S: set again only where the left list is built
             if (!_pngRebuilding) CancelPng();
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
@@ -1326,7 +1327,7 @@ namespace SeasonReview
             if (!Plugin.RecapOnly || _recapMode == RecapMode.Season || Plugin.PanelPngSave?.Value == true)
             {
                 var original = model;
-                model = RecapNavigation.Project(original, _recapStrings);
+                model = RecapNavigation.Project(original, _recapStrings, SeasonController.Money);
                 if (!ReferenceEquals(original, model))
                 {
                     if (PotmLines.TryGetValue(original, out var potm)) SetPotmLine(model, potm);

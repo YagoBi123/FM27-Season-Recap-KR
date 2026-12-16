@@ -109,7 +109,8 @@ namespace SeasonReview
             var data = _model.Board;
             float room = SeasonRoom();
             bool small = room < 710f;
-            float row = small ? 22f : 26f, head = small ? 24f : 28f;
+            // jacob 12-16 '읽기좋게 에펨처럼 비율': tall screens get roomier rows instead of an empty strip at the bottom
+            float row = small ? 22f : room > 850f ? 30f : 26f, head = small ? 24f : room > 850f ? 30f : 28f;
             float width = Math.Min(1424f, SeasonPageWidth);
             host.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
 
@@ -126,7 +127,7 @@ namespace SeasonReview
                     var item = SeasonLabel(data.Focus[i], 12f, us ? SeasonGold : TextColor,
                         i > 0 && i == data.Focus.Length - 1, us);
                     Pad(item, 10f, 0f);
-                    SeasonShare(item, 1f);
+                    SeasonShare(item, i == 0 ? 1.6f : 1f);   // rcfm Fable S: the standing line is the longest
                     if (i > 0)
                     {
                         item.style.borderLeftWidth = new StyleFloat(1f);
@@ -231,6 +232,7 @@ namespace SeasonReview
                 if (h > cap + 2f && band.Any(c => c.Box.Id == "comps")) h = cap + 2f;
                 if (h > room && band.Any(c => c.Box.Id == "trend") && room >= head + 56f)
                     h = room;
+                if (h > room) h = room;   // rcfm Fable S: never cut a band silently
                 var strip = SeasonLine(h);
                 strip.style.width = new StyleLength(width);
                 strip.style.alignItems = new StyleEnum<Align>(Align.FlexStart);

@@ -385,7 +385,7 @@ namespace SeasonReview
                     cell.style.width = new StyleLength(Length.Percent(c == 0 ? 42f : 58f));
                     cell.style.flexShrink = new StyleFloat(1f);
                 }
-                else
+                else if (row.ColumnPixels != null && c < row.ColumnPixels.Length)
                 {
                     cell.style.width = new StyleLength(row.ColumnPixels[c] * .84f);
                     cell.style.flexGrow = new StyleFloat(row.GrowColumn >= 0 ? (row.GrowColumn == c ? 1f : 0f) : number ? .35f : 1f);
