@@ -366,8 +366,8 @@
     const us=teamOf(club) || code((d.table||[]).find?.(r=>r?.mine===true)||{});
     for (const b of boards) {
       if (!Array.isArray(b?.rows)) continue;
-      const k=[b.key,b.type,b.title].join(' ');
-      if (/expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트/i.test(k)) continue;
+      const k=[b.key,b.type,b.title,b.titleLong].join(' ');
+      if (/expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트|팀|team|실점/i.test(k)) continue;   // rank-team-v1: FM's '팀득점' board lists players with their TEAM's goals (PC 12-16: all 47, all =1)
       const a=/assist|도움|어시스트/i.test(k), g=/goal|득점|골/i.test(k);
       if (a!==assist || (!a&&!g) || (a&&g&&/and/i.test(k))) continue;
       for (const r of b.rows) {
