@@ -1896,7 +1896,8 @@ namespace SeasonReview
                 return view;
             }
             _headingSink = cover ? null : new List<(string Text, VisualElement Element)>();
-            AddPageContent(view, tab, cover);
+            if (!cover && _model.Board != null) AddDensePage(view, tab);
+            else AddPageContent(view, tab, cover);
             var headings = _headingSink;
             _headingSink = null;
             if (headings != null) Try(() => AddJumpBar(view, headings));

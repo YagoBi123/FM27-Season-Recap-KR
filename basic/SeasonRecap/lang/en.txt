@@ -3511,3 +3511,11 @@ rcfm.b.limit = Wage budget
 rcfm.b.top = vs top {n} · {games}
 rcfm.b.date = dd/MM
 rcfm.b.round = R{n}
+
+# rcfm-3
+rcfm.detail.key = Item
+rcfm.detail.value = Value
+rcfm.detail.read = ▸ Read full text
+rcfm.detail.close = ▾ Hide full text
+rcfm.detail.more = Show more ({count})
+rcfm.detail.less = Show less

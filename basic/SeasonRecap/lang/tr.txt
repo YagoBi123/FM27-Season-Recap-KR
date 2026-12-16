@@ -3491,3 +3491,11 @@ rcfm.b.limit = Maaş bütçesi
 rcfm.b.top = İlk {n} ile {games}
 rcfm.b.date = dd.MM
 rcfm.b.round = {n}. hafta
+
+# rcfm-3
+rcfm.detail.key = Başlık
+rcfm.detail.value = Değer
+rcfm.detail.read = ▸ Metni göster
+rcfm.detail.close = ▾ Metni gizle
+rcfm.detail.more = Daha fazla göster ({count})
+rcfm.detail.less = Daralt
