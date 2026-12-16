@@ -311,6 +311,6 @@
     try { expPaint(); } catch (e) { }
   }
   Y.mods = Y.mods || {};
-  Y.mods.kit = { tick: tick, finPaint: function (d) { if (d) D = d; finPaint(); }, dealBox: dealBox, checkExtra: checkExtra, asks: asks, fin: finCalc, _: { table: table, posGroup: posGroup } };
+  Y.mods.kit = { setRows: setRows, tick: tick, finPaint: function (d) { if (d) D = d; finPaint(); }, dealBox: dealBox, checkExtra: checkExtra, asks: asks, fin: finCalc, _: { table: table, posGroup: posGroup } };
   try { a11y(); } catch (e) { }
 })();
