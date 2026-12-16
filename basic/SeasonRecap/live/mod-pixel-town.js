@@ -1252,7 +1252,7 @@ function attach(method){
        for(const [k,v] of Object.entries(prefs))settings[k]=Object.hasOwn(v,x?.[k])?x[k]:'auto'
       }
       function wipeWeather(){skyProbe=null;settings={};weatherKey='';display=skyStamp=''}
-      function weatherMarkup(){return '<div aria-hidden="true" id="wtSky"></div><div id="wtAir" aria-hidden="true"></div><div id="yhighstreet" aria-hidden="true"></div><div id="wtRoute"><button type="button" data-pt="centre" id="ycenter">구단 본부</button><button type="button" data-pt="world" data-to="walk" id="wtWalk">마을 산책 ▶</button><button type="button" data-pt="world" data-to="climate" id="wtClimate" title="계절과 시간대 연출"></button></div>'}
+      function weatherMarkup(){return '<div aria-hidden="true" id="wtSky"></div><div id="wtAir" aria-hidden="true"></div><div id="yhighstreet" aria-hidden="true"></div><div id="wtRoute"><button type="button" data-pt="centre" id="ycenter">구단 본부</button><button type="button" data-pt="world" data-to="walk" id="wtWalk">마을 산책 ▶</button><button type="button" data-pt="world" data-to="climate" id="wtClimate" title="계절과 시간대 연출"></button><button type="button" data-pt="scenery6" title="표지와 메뉴 없이 마을 감상" id="ptCamera6"><i class="g6-mark g6-camera" aria-hidden="true"></i>풍경</button></div>'}
       function ensureSky(){
        if(skyProbe)return;
        const probe=skyProbe=new Image();
@@ -2746,7 +2746,21 @@ function attach(method){
       if(show) by('ptMenu').querySelector('button').focus();
     }
     function onOutside(e){if(root&&!by('ptMenu').hidden&&!root.contains(e.target))menu(false);}
+    // A temporary, local view. Keep the native window buttons and the drag strip.
+    let sceneryOwner6='';
+    function scenery6(enable,focus=true){
+      if(!root)return;
+      const data=S.data;
+      if(enable&&(!data||body.dataset.pt!=='map'||Y.matchOn?.()||yes(data.liveMatch?.match?.live)&&!yes(data.liveMatch?.match?.done)))return;
+      menu(false);
+      sceneryOwner6=enable?townScope(data):'';
+      root.toggleAttribute('data-scenery',enable);
+      const places=root.querySelector('.pt-places');
+      if(places)places.inert=enable;
+      if(focus)by(enable?'ptReturn6':'ptCamera6')?.focus({preventScroll:true})
+    }
     function onKey(e){
+      if(root&&e.key==='Escape'&&root.hasAttribute('data-scenery')){scenery6(false);e.preventDefault();e.stopPropagation();return}
       if(root&&e.key==='Escape'&&!by('ptMenu').hidden){menu(false);by('ptMenuButton').focus();e.stopPropagation();}
     }
     function click(e){
@@ -2758,6 +2772,7 @@ function attach(method){
         const target=Array.from(document.querySelectorAll('#rsubs button[data-rv]')).find(b=>b.dataset.rv===t.dataset.page);
         if(target)target.click();draw();return;
       }
+      if(key==='scenery6'){scenery6(!root.hasAttribute('data-scenery'));return}
       if(key==='mini-shop'){coins.open('M',t);return}
       if(key==='coins'){coins.open('A',by('ptMenuButton'));return}
       if(key==='city'||key==='honours'){city.open(t.closest('#ptMenu')?by('ptMenuButton'):t,key==='honours');return;}
@@ -2816,7 +2831,7 @@ function attach(method){
         '<div class="pt-right"><div class="pt-date pt-frame">'+sprite(7)+'<span id="ptDate"></span><button type="button" id="ptMenuButton" data-pt="menu" aria-label="설정과 도구" title="설정과 도구" aria-controls="ptMenu" aria-expanded="false">'+sprite(9)+'</button></div><div id="ptWin">'+['최소화','최대화','닫기'].map((v,i)=>'<button type="button" data-pt="win" data-kind="'+['min','max','close'][i]+'" aria-label="'+v+'">'+['−','□','×'][i]+'</button>').join('')+'</div></div></div>'+
         '<div id="ptMenu" class="pt-frame" hidden><strong id="ptStatus"></strong>'+button('coins','마을 꾸미기 · 사진관')+button('tools','오늘 요약 · 전체 도구')+button('world','연동 점검')+'<button type="button" data-pt="world" data-to="years">시즌 타임머신</button>'+button('city','도시 배경')+button('settings','설정 · 화면 테마')+button('face-style','선수 얼굴 표시')+button('facepack','사진 폴더 연결')+button('refresh','지금 갱신')+button('sound','효과음 전환')+button('help','도움말')+button('restore','이전 테마로')+'</div>'+
         '<div class="pt-places">'+city.html()+world.markup()+'<button id="ptStars" data-pt="honours" title="1부 리그 우승 기록" hidden></button>'+button('game','','pt-hit pt-pitch','경기장으로')+button('rec','','pt-hit pt-hall','박물관으로')+
-        button('game','<span id="ptStage"></span><strong id="ptOpp"></strong><span id="ptFixture"></span><span id="ptKick"></span>','pt-match')+
+        button('game','<i aria-hidden="true" class="g6-stub"><i class="g6-mark g6-ball"></i></i><span id="ptStage"></span><strong id="ptOpp"></strong><span id="ptFixture"></span><span id="ptKick"></span>','pt-match')+
         button('squad','선수단<em></em>','pt-pin pt-sq')+button('intake','유소년<em></em>','pt-pin pt-academy')+button('rec','기록실','pt-pin pt-rc')+button('buy','이적시장','pt-pin pt-buy')+button('play','클럽하우스','pt-pin pt-pub')+'</div>'+
         '<div class="pt-heading">'+button('venue','<small id="ptKicker"></small><strong id="ptTitle"></strong>','pt-caption pt-frame','이 방의 첫 화면')+
         button('schedule','<b id="ptGame"></b><small id="ptNext"></small>','pt-game pt-frame','일정과 경기 리포트')+'</div>'+
@@ -2829,6 +2844,9 @@ function attach(method){
         item.textContent=old.querySelector('span')?.textContent||old.textContent;reports.appendChild(item);
       }
       root.appendChild(reports);
+      const exit=document.createElement('button');
+      exit.type='button';exit.id='ptReturn6';exit.dataset.pt='scenery6';exit.textContent='마을로 돌아가기';
+      exit.title='감상 끝내기 (Esc)';root.appendChild(exit);
       document.querySelector('.layout').before(root);
       // The kiosk and room art share a sheet. Guard it from the first map
       // and ignore late failures from a previous mount.
@@ -3255,6 +3273,63 @@ function attach(method){
         }
       ctx.putImageData(frame,0,0);return can;
     }
+    const g6SeatRuns=style=>style==='large'?[[.195,.399,.367,.324,.246,.474,.386,.423],[.38,.324,.57,.353,.386,.423,.50,.45]]:
+        style==='small'?[[.429,.388,.517,.402,.428,.417,.515,.433]]:
+        [[.181,.434,.36,.368,.218,.479,.369,.428],[.383,.36,.565,.399,.384,.425,.504,.456]];
+    // Printed cards sit on the same deterministic seat grid as venue(). The display
+    // uses the usual average-occupancy cue, never a count of today's attendance.
+    function g6Section(d,v){
+      const n=d.next?.[0],iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}(?=$|[T ])/.exec(x)?.[0];
+      if(d.archive||fixtureHome(n)!==true||!String(n?.opp||'').trim()||!(v?.ratio>0)||v.avg>v.cap)return 0;
+      const date=iso(n.date);
+      return date&&date===iso(d.gameDate)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date?v.ratio:0
+    }
+    function g6Stand(p,style,ratio,kit,accent,night){
+      const dark=[24,24,46],paper=[255,248,218],light=kitLum(kit)>.43;
+      const contrast=light?dark:paper,primary=kitRGB(kit),trim=kitRGB(accent);
+      const swatch=[primary,contrast,trim,dark,paper,[132,137,143]],lamp=night?.89:1;
+      const heart=['..3333...3333..','.344443.344443.','344444434444443','344442444422443',
+                   '344422222222443','344222222222443','.3442222222443.','..34422222443..',
+                   '...344222443...','....3442443....','.....34443.....','......343......','.......3.......'];
+      const ball=['.....33333.....','...333333333...','..34433333443..','.3444445444443.',
+                  '.3444445444443.','334444333444433','333553333355333','333443333344333',
+                  '334443333344433','344445545544443','.3445444445443.','.3333444443333.',
+                  '..33334443333..','...333555333...','.....33333.....'];
+      const runs=g6SeatRuns(style);
+      for(let k=0;k<runs.length;k++){
+        const [a,b,c,d,e,f,i,j]=runs[k],dr=.006/Math.max(.025,f-b),dt=.004/(c-a);
+        for(let r=0,ry=0;r<.95;r+=dr,ry++)for(let t=0,tx=0;t<.98;t+=dt,tx++){
+          if(t<.028||r<.04)continue;
+          const x=(a+(c-a)*t)*(1-r)+(e+(i-e)*t)*r,y=(b+(d-b)*t)*(1-r)+(f+(j-f)*t)*r;
+          const h=(Math.floor(x*893)*17+Math.floor(y*1931)*37)%100;
+          if(h>=ratio)continue;
+          const u=t*2-1,v=r*2-1,sz=style==='small'?4:6;
+          const slope=Math.abs(u)*sz-Math.abs(v)*.85;
+          const shade=slope<1.7?0:slope<2.35?1:slope<2.8?2:slope<3.55?0:slope<4.25?1:slope<4.8?2:0;
+          const col=swatch[shade],l=(.90+(tx*31+ry*13)%10*.014)*lamp;
+          const base=(Math.round(y*563)*900+Math.round(x*900))*4;
+          for(let by=0;by<3;by++){
+            const lum=by===2?l*.76:l,shine=by===0?29:4;
+            for(let m=base+by*3600,n=m+12;m<n;m+=4){
+              p[m]=col[0]*lum+shine;p[m+1]=col[1]*lum+shine;p[m+2]=col[2]*lum+shine
+            }
+          }
+        }
+        // A single centre cloth continuous across the waving cards. Avoid changing
+        // sparse terraces or crossing the narrow roof of the community ground.
+        if(style==='small'||ratio<60)continue;
+        const glyph=k?ball:heart,scale=style==='large'?3:2;
+        const cx=(a+c+e+i)*225,cy=(b+d+f+j)*140.75,tilt=(d-b+j-f)*563/((c-a+i-e)*900);
+        for(let y=0;y<glyph.length*scale;y++)for(let x=0;x<glyph[0].length*scale;x++){
+          const col=swatch[glyph[Math.floor(y/scale)][Math.floor(x/scale)]];
+          if(!col)continue;
+          const dx=x-(glyph[0].length*scale>>1),dy=y-(glyph.length*scale>>1);
+          const m=(Math.round(cy+dy+dx*tilt)*900+Math.round(cx+dx))*4;
+          const l=(1.01+((x*7+y*13)%19===0?.05:0)-(x%scale===0||y%scale===0?.12:0))*lamp;
+          p[m]=col[0]*l+7;p[m+1]=col[1]*l+7;p[m+2]=col[2]*l+7
+        }
+      }
+    }
     function venue(img,layer,style,occupancy){
       const can=document.createElement('canvas'),w=can.width=img.naturalWidth,h=can.height=img.naturalHeight;
       const g=can.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
@@ -3275,9 +3350,7 @@ function attach(method){
       }
       if(occupancy!=null&&occupancy<99){
        // Deterministic seating pattern. The unoccupied fraction never changes match data.
-       const runs=style==='large'?[[.195,.399,.367,.324,.246,.474,.386,.423],[.38,.324,.57,.353,.386,.423,.50,.45]]:
-        style==='small'?[[.429,.388,.517,.402,.428,.417,.515,.433]]:
-        [[.181,.434,.36,.368,.218,.479,.369,.428],[.383,.36,.565,.399,.384,.425,.504,.456]];
+       const runs=g6SeatRuns(style);
        for(const [a,b,c,d,e,f,i,j] of runs){
         for(let r=0;r<1;r+=.006/Math.max(.025,f-b))for(let t=0;t<1;t+=.004/(c-a)){
          const x=(a+(c-a)*t)*(1-r)+(e+(i-e)*t)*r,y=(b+(d-b)*t)*(1-r)+(f+(j-f)*t)*r;
@@ -3916,6 +3989,7 @@ function attach(method){
           p[i]=r*(.92+f*.28)+13;p[i+1]=a*(.71+f*.24)+2;p[i+2]=b*.78+22-f*12
         }else{p[i]=r*.96;p[i+1]=a*1.015;p[i+2]=b*1.035+3}
       }
+      if(decor?.g6Cards)g6Stand(p,park,decor.g6Cards,kit,accent,night);
       g.putImageData(pixels,0,0);
       const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
       const glow=(x,y,r,c)=>{
@@ -4170,6 +4244,100 @@ function attach(method){
             if(k<3)rect(x+j,base-7-k,2,2,snow?'#edf5ff':fall?'#ffa538':spring?'#ffd3dc':j%2?'#ffe073':'#f99277')
           }
         }
+        // gfx6 · lamps on the town plate. Painted before the vignette, shared by the postcard.
+        if(dusk){
+          g.save();
+          g.globalAlpha=night?1:.68;
+          const g6Rim='#ffbd69ca',g6Hot='#fff2ba';
+          const g6Pane=(x,y,u,t,n,h,side=false)=>{
+            for(let i=0;i<n;i++){
+              const q=i/(n-1),a=Math.round(x+(u-x)*q),b=Math.round(y+(t-y)*q);
+              const bright=(a*5+b*7)%11>2,c=bright?g6Hot:'#ffb25a';
+              glow(a,b+2,bright?12:8,bright?'#ff98278f':'#ff731d65');
+              rect(a-3,b,7,h,'#382039b5');
+              rect(a-2,b-2,5,h+1,bright?'#f78a32':'#c95d33');
+              rect(a-1,b-3,3,1,g6Rim);
+              rect(a-2,b-1,2,h-2,c);rect(a+1,b-1,2,h-2,c);
+              rect(a,b-2,1,h,'#6c362c');rect(a-2,b+1,5,1,'#663542');
+              if(!side&&bright)rect(a-2,b+4,5,1,'#b25c36');
+              rect(a-3,b+h,7,1,'#ffcf71ce')
+            }
+          };
+          // Low, terraced pools with broken vertical reflections. Keep the hard edges of wet cobbles.
+          const g6Pool=(x,y,s,blue=false)=>{
+            const c=blue?'#7ae4ff':'#ffb349';
+            for(let i=0;i<4;i++){
+              const w=Math.round((17-i*3)*s),h=Math.round((5-i)*s);
+              rect(x-w,y-h+1,2*w,2*h-1,c+'12');
+              rect(x-w+3,y-h,2*w-6,1,c+'23');rect(x-w+3,y+h,2*w-6,1,c+'23')
+            }
+            for(let j=0;j<(wet?14:5);j++){
+              const z=(x*7+y*11+j*37)%13;
+              rect(x-6+z%6,y-1+j,Math.max(2,12-(z>>1)-(j>>1)),1,blue?(j%2?'#94f3ff73':'#60aff969'):(j%2?'#ffcb677b':'#ffefae8a'))
+            }
+          };
+          // Record hall. Follow the perspective of the two storeys, clock surround, and steps.
+          glow(730,381,88,'#ff933d52');glow(728,416,43,'#ffae4473');
+          for(const [x,y,a,b] of [[645,334,703,342],[702,342,727,320],[727,320,755,351],[755,351,821,362],[821,362,872,338],[645,375,696,384],[759,393,821,404],[821,404,870,378]]){
+            stroke(x,y,a,b,g6Rim);
+            for(let i=2;i<(a-x);i+=5)rect(x+i,y+(b-y)*i/(a-x)+1,2,1,g6Hot)
+          }
+          for(const [a,b,c,d] of [[664,359,692,365],[767,379,798,386],[664,394,692,400],[767,415,798,420]])g6Pane(a,b,c,d,2,11);
+          g6Pane(831,381,858,369,3,8,true);
+          for(const [x,y] of [[652,383],[678,388],[707,394],[749,400],[781,405],[811,410]]){
+            glow(x,y+14,12,'#ff9c327e');rect(x,y,2,27,'#ffc0677c');rect(x-1,y+24,4,2,g6Hot)
+          }
+          for(let i=0;i<30;i++){
+            const a=i*Math.PI*2/30;
+            rect(729+Math.cos(a)*13,362+Math.sin(a)*13,1,1,g6Hot)
+          }
+          glow(729,362,26,'#ffb63051');
+          for(let i=0;i<7;i++)stroke(693-i,429+i*4,740-i,438+i*4,i%2?g6Rim:'#ffe994a6');
+          if(!can.classList.contains('pt-paved')||lv<3){
+            // Original glass-fronted office. Do not draw a replacement facade over the upgraded district.
+            for(let i=0;i<2;i++){
+              const top=428+i*19;
+              stroke(96,top-3,153,top-19,'#76e4ffd5');
+              for(let j=0;j<6;j++){
+                const x=102+j*9,y=top-j*2.6,c=(i+j)%4?'#ffd17c':'#9ee9ff';
+                rect(x,y,6,6,c+'a2');rect(x,y+1,2,4,c);rect(x+3,y,1,6,'#42253ca8')
+              }
+            }
+          }
+          // Shopfronts and the row of terraced homes use the original image as a window mask.
+          // Use the pixel buffer already held by townLight. No second readback or persistent layer.
+          for(const [x,y,r,b] of [[98,412,157,488],[168,466,201,502],[207,490,257,526],[260,508,317,546],[338,527,411,562]]){
+            for(let t=y;t<b;t++)for(let j=x,k=(t*w+x)*4;j<r;j++,k+=4){
+              const red=p[k],green=p[k+1],blue=p[k+2];
+              if(night&&j<168&&t>410&&t<489&&blue>112&&green>76&&green>red*1.08&&blue<green*1.7){
+                rect(j,t,1,1,blue>142?'#c2faff9e':'#3acaff6e')
+              }else if(red>(night?82:182)&&green>(night?68:119)&&blue<green*(night?1.09:.86)&&green<red*.98){
+                rect(j,t,1,1,red>178?'#fffaabdf':'#ffac459e')
+              }
+            }
+          }
+          for(const [x,y,r] of [[110,472,31],[139,452,23],[85,434,23],[217,494,17],[244,509,19],[294,526,14],[344,543,14],[399,548,19],[515,406,21],[726,433,25]])glow(x,y,r,'#ff923773');
+          // Reflected gaslight along the curb and the square. Avoid the pitch and terraces.
+          for(const [x,y,s] of [[29,335,.8],[185,393,1],[430,403,1],[626,309,.74],[699,477,1],[853,491,.9],[109,491,.95],[316,442,1.4],[378,424,.65]]){
+            g6Pool(x,y,s,x===109||x===378)
+          }
+          if(v.map==='hill'){
+            // Lit lancets in the west tower, kept below the skyline.
+            for(const x of [35,44,53,63,72,82,92,102,111]){
+              const t=147-Math.round(Math.abs(x-74)*.08);
+              rect(x,t,1,6,'#fff1adbd');rect(x+2,t+1,1,5,g6Rim);
+              glow(x,t+1,10,'#ff9d417e')
+            }
+            glow(78,128,25,'#ff9d417e');rect(78,124,2,9,'#ffe6a9b8');
+            // A fine row of warm light across the distant brick viaduct.
+            stroke(577,130,898,132,'#eaa56691');
+            for(let i=0;i<17;i++){
+              const x=584+i*19,y=128+(i>>3);
+              rect(x,y,2,2,'#ffe9aca8');if(i%2===0)glow(x,y,8,'#ffc0618c')
+            }
+          }
+          g.restore()
+        }
         // Edge treatment is painted once along with the plate, never a CSS screen filter.
         const shade=g.createLinearGradient(0,0,0,h);
         shade.addColorStop(0,night?'#120c2f38':'#1b74b128');shade.addColorStop(.18,'#ffffff00');
@@ -4188,9 +4356,9 @@ function attach(method){
       const view=map?world.weather13():{},match=map&&root.hasAttribute('data-fixture');
       const shirts=scene==='rooms-art'&&band===0?[...new Set((Array.isArray(S.data?.squad)?S.data.squad:[]).map(p=>String(p?.number)).filter(v=>/^[1-9]\d?$/.test(v)))].slice(0,5):[];
       const story=map?city.value?.story:null,wins=map?city.value?.wins.length:0;
-      const d=S.data,decor=map?{kind:fixtureArt(d),home:fixtureHome(d.next?.[0]),works:worksModel(d,city.value),lv:city.value?.lv||1,
+      const d=S.data,decor=map?{g6Cards:g6Section(d,city.value),kind:fixtureArt(d),home:fixtureHome(d.next?.[0]),works:worksModel(d,city.value),lv:city.value?.lv||1,
         accent:trimFor(kit,d.color2),badge:by('ptBadge').querySelector('img'),initials:by('ptBadge').querySelector('.pt-monogram')?.textContent}:null;
-      const design=map?JSON.stringify([pcMarketDay(d),badgeKey,decor.accent,decor.lv,decor.kind,decor.home,decor.works,city.value?.training.step,city.value?.youth.step]):'';
+      const design=map?JSON.stringify([pcMarketDay(d),badgeKey,decor.accent,decor.lv,decor.g6Cards,decor.kind,decor.home,decor.works,city.value?.training.step,city.value?.youth.step]):'';
       const key=[design,scene,kit,style,occupancy,band,shirts,wins,story?.section,story?.fans,story?.stage,story?.debut.length,!!story?.arrival,story?.cups.length,view.hour,view.s,view.effect,view.map,match].join('|'),host=by('ptWorld');
       if(host.style.getPropertyValue('--band')!==String(band))host.style.setProperty('--band',band);
       if(key===paintKey)return;
@@ -4373,6 +4541,7 @@ function attach(method){
         const o=miniItem(),view=box.querySelector('#pcBody'),focused=box.querySelector(':focus')?.dataset.pc;
         const b=balance();box.querySelector('.pc-cash').textContent=b==null?'잔액 확인 중':'잔액  '+fmt(b)+' Y';
         view.dataset.view='M';view.innerHTML=miniView();view.querySelector('.mc-grid').dataset.group=miniGroup;
+        view.querySelector('.mc-grid').classList.toggle('mc-full',byGroup(miniGroup).length>8);
         for(const c of view.querySelectorAll('[data-good]')){
           const item=byGroup(miniGroup).find(o=>o.id===c.dataset.good);
           if(item)shopIcon(c.getContext('2d'),item)
@@ -4386,6 +4555,7 @@ function attach(method){
           else {sample.width=sample.height=96;sample.className='mc-icon';shopIcon(sample.getContext('2d'),o)}
         }
         if(focused)Array.from(box.querySelectorAll('[data-pc]')).find(el=>el.dataset.pc===focused)?.focus({preventScroll:true});
+        view.querySelector('.mc-good[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
         message(locked?'저장 상태를 확인할 때까지 미리 보기만 가능해요.':offer?'결제 금액과 남을 잔액을 확인해 주세요.':restriction(o.id)||'미리 보기는 무료예요. 구매한 상품은 기존 코인 상점에서도 보유로 표시돼요.')
       }
       function miniAction(k,value){
@@ -4513,6 +4683,175 @@ function attach(method){
         };
         oval(24,43,20,3,'#12192f50');oval(24,43,15,2,'#10182f64');
         switch(id){
+        // 주말 골목 축제 · 12 static ornaments. Only the visible tiles are painted.
+        case 'carousel':{
+          brass(24,5,36);bar(5,37,38,7,R,G,D);bar(2,35,44,5,G,C,B);
+          for(const x of [4,14,34,42]){r(x,18,2,18,D);r(x,18,1,17,G)}
+          for(let i=0;i<2;i++){
+            const y=i?19:22;
+            const h=(x,b,w,k,c)=>r(i?46-x-w:x,b+y,w,k,c);
+            h(6,3,13,5,I);h(14,0,5,6,I);h(17,2,4,3,I);h(16,-1,2,2,I);
+            h(7,4,10,3,C);h(15,1,3,5,W);h(16,3,4,1,W);h(17,1,1,1,I);
+            h(6,1,5,3,I);h(7,2,3,2,G);h(8,5,2,6,I);h(9,6,1,4,C);h(15,6,2,5,I);h(15,7,1,3,W);
+            h(11,3,4,3,B);h(12,3,2,2,R);h(15,5,3,1,P)
+          }
+          for(let j=0;j<6;j++){
+            const x=20-3*j;
+            r(x-1,5+j*2,50-2*x,4,I);r(x,6+j*2,48-2*x,3,R);
+            r(20-j*2,6+j*2,3+j,3,C);r(25+j,6+j*2,3+j,3,C)
+          }
+          bar(1,14,46,5,G,W,B);
+          for(let i=0;i<7;i++){q(3+i*6,17,6,4,I);r(4+i*6,17,4,3,i%2?W:R)}
+          bulb(24,4,G);star(25,3);break
+        }
+        case 'taco':{
+          bar(3,29,43,10,T,M,A);q(28,19,14,18,I,2);q(29,20,12,16,T,2);
+          block(30,21,10,8,N);r(32,22,6,5,'#80d6ef');r(33,22,2,4,W);r(37,25,2,3,'#5ab3d0');
+          bar(2,14,27,22,T,M,A);block(5,18,21,11,D);r(7,19,17,9,I);
+          for(let i=0;i<4;i++){const x=7+i*4;r(x,24,3,4,[R,G,L,P][i]);r(x+1,22,1,3,C)}
+          bar(2,27,25,5,C,W,B);bar(1,12,29,6,B,G,D);
+          for(let i=0;i<5;i++){q(3+i*5,14,5,6,I);r(4+i*5,13,4,6,i%2?R:C)}
+          oval(16,10,11,7,I);oval(16,10,10,6,G);r(5,11,23,3,I);
+          for(let i=0;i<6;i++){const x=6+i*3;q(x,i%2?6:7,5,4,i%2?L:R)}
+          oval(16,11,9,2,G);r(11,9,7,1,C);r(20,10,2,1,B);r(15,11,2,1,B);
+          r(6,32,21,1,C);r(31,30,4,1,D);r(42,30,3,3,G);r(41,35,5,2,S);
+          for(const x of [11,36]){oval(x,39,5,5,I);oval(x,39,3,3,S);r(x-1,38,3,3,N);r(x-1,38,1,1,W)}
+          break
+        }
+        case 'soda':{
+          bar(10,4,28,40,D,G,I);bar(9,4,25,39,R,P,D);r(11,6,1,32,P);r(35,7,1,30,R);
+          block(12,8,20,19,M);r(13,9,18,17,'#e1faff');
+          for(let i=0;i<2;i++){
+            const y=10+i*8;
+            for(let j=0;j<4;j++){
+              const x=14+j*4,c=[T,R,B,'#8e51a2',R,L,T,B][j+i*4];
+              r(x+1,y,1,2,N);r(x,y+2,3,4,c);r(x+1,y+3,2,1,W)
+            }
+            r(13,y+6,18,1,N);r(13,y+7,18,1,S)
+          }
+          r(13,28,8,2,C);r(13,30,4,1,G);block(25,27,7,6,X);r(27,29,3,1,G);r(28,31,2,1,L);
+          block(13,34,17,6,N);r(14,35,15,2,I);r(15,38,13,1,X);
+          for(let j=0;j<4;j++)r(35,31+2*j,2,1,I);
+          star(11,8);break
+        }
+        case 'vinyl':{
+          bar(6,22,36,21,D,G,I);r(10,28,28,11,N);r(13,30,23,8,I);
+          for(let i=0;i<8;i++){r(12+i*3,32-i%3,2,6+i%3,[R,G,T,S,'#e680ae'][i%5]);r(12+i*3,34,2,1,C)}
+          for(const x of [7,36]){block(x,10,5,31,B);r(x+1,11,1,27,C)}
+          bar(5,7,38,7,T,M,A);
+          for(const x of [8,37]){r(x,9,3,3,G);r(x,9,2,1,W)}
+          oval(24,14,13,13,I);oval(24,14,11,11,N);oval(24,14,10,10,I);oval(24,14,8,8,N);oval(24,14,7,7,I);
+          for(let i=0;i<3;i++){line(15+i,10-i,19+i,12-i,X);line(29+i,18-i,32+i,20-i,X)}
+          line(17,8,20,10,S);line(30,17,32,18,S);oval(24,14,5,5,R);oval(24,14,3,3,G);r(23,13,3,3,I);star(20,5);
+          bar(2,24,44,6,T,M,A);r(7,26,31,1,C);break
+        }
+        case 'popcorn':{
+          block(10,11,26,21,'#8acae4');r(12,14,21,15,'#cce8e3');r(14,14,3,10,W);r(30,14,1,16,W);
+          for(let j=0;j<4;j++)for(let i=0;i<6;i++){
+            const x=13+i*4+j%2,y=18+j*3+(i-3)**2/3;
+            q(x-2,y-2,5,5,B);q(x-1,y-2,4,4,(j+i)%3?G:C);r(x,y-1,1,1,W)
+          }
+          for(const x of [9,34]){block(x,12,4,20,R);r(x+1,14,1,16,P)}
+          bar(7,6,32,8,R,G,D);bar(5,12,36,5,G,C,B);
+          for(let i=0;i<5;i++)q(10+i*5,7,3,5,i%2?G:W);
+          bulb(23,5,G);r(37,29,8,3,I);r(39,29,5,1,G);
+          bar(9,29,29,11,R,G,D);bar(7,28,33,5,G,W,B);
+          for(const x of [14,33]){oval(x,40,5,5,I);oval(x,40,3,3,G);r(x-1,39,3,3,D);r(x,40,1,1,W)}
+          r(20,34,7,3,C);r(23,34,1,3,P);break
+        }
+        case 'kickball':{
+          foot(24,44,14);line(23,21,27,32,I,2);line(28,32,23,41,I,2);line(27,32,23,39,C);
+          const tail=(x,d)=>{line(24,27,x,32,I,6);line(x,32,x+d,36,I,6);line(25,28,x+1,33,kit,4);line(x+1,33,x+d+1,37,kit,4);line(x+2,34,x+d+1,37,accent)};
+          tail(15,-6);tail(30,4);q(21,26,8,7,I);q(22,27,6,5,accent);
+          oval(24,15,14,14,I);oval(24,15,12,12,S);oval(23,14,11,11,W);
+          for(const [x,y] of [[24,5],[13,12],[17,24],[31,24],[35,12]]){
+            line(24,15,x,y,I);q(x-3,y-3,7,6,I,2)
+          }
+          q(19,11,10,9,I,2);r(22,10,4,2,I);r(22,19,4,1,I);r(21,12,4,2,N);
+          star(12,8);star(39,25,G);break
+        }
+        case 'jerseys':{
+          for(const x of [5,42]){brass(x,10,31);foot(x,43,8)}
+          bar(1,6,46,8,B,G,D);
+          for(let i=0;i<7;i++){const x=3+i*6;q(x,8,6,8,I);r(x,7,6,7,i%2?C:kit);r(x+1,8,3,1,i%2?W:accent)}
+          for(let j=0;j<2;j++){
+            const x=15+18*j,p=j?accent:kit,s=j?kit:accent;
+            r(x,15,2,5,I);q(x-6,18,13,8,I);q(x-9,20,19,9,I,2);r(x-6,24,13,12,I);
+            r(x-5,20,11,14,p);r(x-7,21,15,6,p);r(x-3,19,7,2,s);r(x-2,19,5,1,I);
+            r(x-7,25,2,2,s);r(x+6,25,2,2,s);r(x-5,32,11,2,s);
+            if(j){r(x-3,22,2,10,s);r(x+2,22,2,10,s);r(x-4,23,4,2,G)}
+            else{line(x-5,23,x,27,s,2);line(x,27,x+5,23,s,2);r(x+2,22,2,2,G)}
+          }
+          bar(2,36,44,7,B,C,D);r(7,39,34,1,D);break
+        }
+        case 'drum':{
+          line(13,35,9,43,I,3);line(34,35,38,43,I,3);
+          oval(26,27,16,16,I);oval(26,27,14,14,kit);r(21,12,10,31,kit);
+          for(let i=0;i<4;i++)line(34,17+i*5,40-i,19+i*5,accent,2);
+          oval(21,27,16,16,I);oval(21,27,14,14,G);oval(21,27,12,12,D);oval(21,27,11,11,C);oval(20,26,9,9,W);
+          for(let i=0;i<3;i++)r(13+i*6,23,4,9-i%2*3,i===1?accent:kit);
+          for(const [x,y] of [[21,14],[8,27],[34,27],[21,40]])q(x-1,y-1,3,3,N);
+          for(let j=0;j<2;j++){
+            const a=j?35:11,b=j?15:31;
+            line(a,5,b,18,I,4);line(a+1,5,b+1,19,B,2);line(a+1,5,b+1,19,C);
+            oval(a+1,5,4,4,I);oval(a+1,5,3,3,R);r(a,3,2,2,C)
+          }
+          break
+        }
+        case 'arcade':{
+          const v='#7b56a3',p='#ff84b3',u='#472e6a';
+          block(12,6,26,38,u);bar(9,5,24,39,v,p,I);bar(7,3,31,10,u,p,N);r(9,5,27,5,I);
+          for(let i=0;i<3;i++){r(12+8*i,7,6,1,i===1?C:p);r(14+8*i,6,2,3,i===1?W:p)}
+          block(11,13,21,15,M);r(13,15,17,11,'#113152');
+          for(const x of [15,20,25]){r(x,16,3,2,p);r(x-1,17,1,2,p);r(x+3,17,1,2,p)}
+          r(21,20,1,4,C);r(20,22,3,3,W);r(18,24,7,1,M);
+          r(34,14,2,12,p);r(35,27,1,14,v);bar(6,27,28,7,u,p,I);r(8,29,24,1,M);
+          r(13,26,2,5,I);bulb(14,26,R);r(22,30,3,2,G);r(27,30,3,2,P);
+          block(15,35,12,7,N);r(17,37,4,1,G);r(23,37,2,3,P);star(34,5);break
+        }
+        case 'reef':{
+          block(4,11,40,31,N);block(6,13,36,24,'#125e9a');
+          r(7,14,34,12,'#1c9cc5');r(7,14,34,6,'#42cae3');water(8,16,11);water(24,16,8);
+          for(const [x,y] of [[12,31],[35,29]]){
+            line(x,y+5,x,y-3,'#e25882',3);line(x+1,y+1,x-3,y-2,'#ff9099',2);
+            line(x+1,y+2,x+5,y-2,'#ff9099',2);r(x+4,y-4,2,3,'#ffc4bf');r(x-3,y-3,2,3,'#ffc4bf')
+          }
+          for(let i=0;i<9;i++){const x=9+i*4;oval(x,35,2,1,i%2?G:C)}
+          q(9,20,6,8,I);r(10,21,3,6,P);r(12,23,4,3,R);
+          oval(22,24,10,6,I);oval(22,24,9,5,'#ff7c21');
+          r(18,20,2,9,W);r(19,23,2,4,W);r(24,20,2,9,W);r(23,22,2,5,W);r(27,22,3,3,I);r(27,22,1,1,W);
+          for(const [x,y] of [[33,21],[36,18],[19,31]]){r(x,y,2,2,W);r(x+1,y+1,1,1,T)}
+          bar(2,8,44,6,X,M,I);bar(2,36,44,8,N,S,I);r(11,39,26,2,M);star(7,15);break
+        }
+        case 'pumpkin':{
+          // basket arch
+          for(let j=0;j<5;j++){
+            const a=17-j;
+            for(let i=-a;i<=a;i++)r(24+i,25-Math.round(Math.sqrt(a*a-i*i)),2,3,[I,G,C,B,I][j])
+          }
+          const squash=(x,y,s)=>{
+            oval(x,y,s+1,s,I);oval(x,y,s,s-1,R);
+            for(let j=-1;j<2;j++){oval(x+j*(s-3),y,3,s-1,D);oval(x-1+j*(s-3),y,2,s-2,'#fa8429');r(x-2+j*(s-3),y-s+3,2,3,G)}
+            line(x,y-s+2,x+2,y-s-3,K,3);r(x+1,y-s-2,1,4,L);q(x-6,y-s-2,6,3,Y)
+          };
+          squash(22,23,8);squash(11,29,7);squash(35,28,7);
+          bar(7,31,34,13,B,G,D);
+          for(let j=0;j<3;j++)for(let i=0;i<5;i++)r(8+i*6+j%2*3,34+j*3,5,2,j%2?D:G);
+          bar(4,30,40,6,D,G,I);tuft(7,40);tuft(40,41);break
+        }
+        case 'mill':{
+          for(let j=0;j<5;j++){r(17-j,15+j*5,15+2*j,6,I);r(18-j,15+j*5,13+2*j,6,C);r(28+j,15+j*5,3,6,B)}
+          bar(12,37,25,6,B,C,D);block(19,28,11,12,D);r(21,30,3,9,B);r(26,33,2,2,G);
+          for(let j=0;j<6;j++){r(22-2*j,7+2*j,5+4*j,4,I);r(23-2*j,8+2*j,3+4*j,3,R)}
+          for(const [a,b] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
+            line(24,18,24+a*14,18+b*14,I,2);
+            for(let j=0;j<6;j++)line(24+a*5+b*j,18+b*5-a*j,24+a*13+b*j,18+b*13-a*j,j===0||j===5?I:j===1?D:j===3?C:G,2);
+            for(const j of [5,9,13])line(24+a*j,18+b*j,24+a*j+b*5,18+b*j-a*5,D)
+          }
+          oval(24,19,4,4,I);oval(24,19,3,3,G);r(23,18,2,2,D);
+          for(const x of [5,10,14,34,39,43]){tuft(x,42);r(x,36,1,6,K);q(x-2,34,5,5,x%2?R:G);r(x-1,35,1,2,C)}
+          break
+        }
         case 'plinth':
           bar(4,37,40,7,X,S,N);bar(8,32,32,7,S,C,X);
           block(11,18,26,15,X);r(13,18,19,14,S);r(14,19,2,13,C);r(32,19,1,13,N);r(13,19,22,3,'#24254450');
@@ -4864,7 +5203,19 @@ function attach(method){
         ['trophy','우승 기념 조형물',4900,'♜','ground','실제 우승 기록이 있는 구단만 전시할 수 있어요.'],
         ['pathlights','돌등 산책길',1500,'✦','lights','여러 개의 낮은 등으로 산책길을 따라 빛을 놓아요.'],
         ['pond','수련 연못',1500,'≋','square','돌과 수련 잎으로 작은 연못을 만들어요.'],
-        ['stage','광장 음악당',9800,'♫','square','지붕과 작은 무대가 있는 광장의 야외 음악당이에요.']
+        ['stage','광장 음악당',9800,'♫','square','지붕과 작은 무대가 있는 광장의 야외 음악당이에요.'],
+        ['carousel','축제 회전목마',4900,'🎠','square','줄무늬 천막 아래에 금빛 안장을 얹은 목마 두 마리가 서 있어요.'],
+        ['taco','타코 트럭',1500,'🌮','street','민트색 트럭 위로 바삭한 타코 간판이 솟아 있어요.'],
+        ['soda','소다 자판기',450,'🥤','street','빨간 자판기에 무지개색 병을 줄맞춰 채웠어요.'],
+        ['vinyl','레코드 가게',1500,'🎵','street','커다란 검은 레코드 아래에서 형형색색의 음반을 골라 보세요.'],
+        ['popcorn','팝콘 수레',450,'🍿','street','빨간 수레 가득 갓 튀긴 팝콘을 쌓았어요.'],
+        ['kickball','축구공 풍선',0,'⚽','ground','둥실 뜬 축구공에 구단색 리본을 묶었어요.'],
+        ['jerseys','유니폼 노점',1500,'👕','ground','두 가지 구단색으로 맞춘 기념 유니폼을 걸어 둬요.'],
+        ['drum','응원 북',150,'🥁','ground','응원석 앞에 구단색 큰북과 한 쌍의 북채를 놓아요.'],
+        ['arcade','네온 오락기',1500,'🕹','lights','보랏빛 오락기 화면 속 작은 우주선을 찾아보세요.'],
+        ['reef','바다 수족관',4900,'🐠','lights','환한 물빛 속에 흰동가리와 분홍 산호를 담았어요.'],
+        ['pumpkin','호박 바구니',150,'🎃','season','바구니에서 삐죽 나온 덩굴과 주황빛 호박을 놓아요.'],
+        ['mill','튤립 풍차',1500,'🌷','season','벼랑 끝 풍차 아래 빨강과 노랑 튤립이 피었어요.']
       ].map(([id,name,price,icon,group,detail])=>({id,name,price,icon,group,detail}));
       const groups={square:'광장',street:'거리',ground:'구장 앞',lights:'조명',season:'계절',finish:'엽서 마감',knit:'목도리 끝단'};
       const locations={square:[0,3,7,9],street:[1,2,4,5,6,7],ground:[0,1,6,9],lights:[0,1,2,3,4,5,6,7,8,9],season:[0,2,3,4,5,7,8,9]};
@@ -5565,7 +5916,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       const opponent=clean(match?(home?m.away:m.home):nx.opp);
       const safe=match&&Y.spoilSc?Y.spoilSc(m,1):null;
       const score=safe&&safe.hs!=null&&safe.as!=null?(home?safe.hs+' : '+safe.as:safe.as+' : '+safe.hs):'';
-      const stage=ht?'HALF TIME':active?'LIVE'+(m.time?'  '+(Y.mcMinute?Y.mcMinute(m):String(m.time).split(':')[0])+'′':''):match?'FULL TIME':nx.opp&&day(nx.date)===day(d.gameDate)?'MATCH DAY':nx.opp?'NEXT MATCH':'MATCH CENTER';
+      const stage=ht?'HALF TIME':active?'LIVE'+(m.time?'  '+(Y.mcMinute?Y.mcMinute(m):String(m.time).split(':')[0])+'′':''):match?'FULL TIME':nx.opp&&day(nx.date)&&day(nx.date)===day(d.gameDate)?'MATCH DAY':nx.opp?'NEXT MATCH':'MATCH CENTER';
       const min=parseInt(m.time,10), goalTime=inc=>Math.max(-100,...(Array.isArray(inc)?inc:[]).filter(e=>e&&String(e.type)==='1').map(e=>parseInt(e.time,10)).filter(v=>v<=min));
       const a=goalTime(home?m.hInc:m.aInc), b=goalTime(home?m.aInc:m.hInc);
       const goal=active&&!ht&&safe&&!safe.wait&&(home?safe.hs:safe.as)>0&&a>b&&min-a<=4;
@@ -5582,10 +5933,17 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       set('ptStatus',by('liveText')?.textContent||'야고비');
       badge(d,club,col);
       const occasion=!match&&mode==='map'&&fixtureArt(d);
-      set('ptStage',occasion?({cup:'CUP DAY',final:'CUP FINAL',europe:'EURO NIGHT'})[occasion]:!match&&mode==='map'&&city.value?.derby||stage);set('ptOpp',opponent?(score?score+'  ':'vs ')+opponent:'다음 경기 미정');
+      const matchLabel6=occasion?({cup:'컵 경기',final:'결승전',europe:'유럽 대회'})[occasion]:
+        !match&&mode==='map'&&city.value?.derby?(city.value.derby==='DERBY DAY'?'더비 경기':'라이벌전'):
+        ({'HALF TIME':'하프타임','FULL TIME':'경기 종료','MATCH DAY':'오늘 경기','NEXT MATCH':'다음 경기','MATCH CENTER':'경기 안내'})[stage]||stage.replace(/^LIVE/,'경기 중');
+      set('ptStage',matchLabel6);set('ptOpp',opponent?(score?score+'  ':'vs ')+opponent:'다음 경기 미정');
       by('ptOpp').classList.toggle('pt-long',by('ptOpp').textContent.replace(/[A-Za-z0-9 ]/g,'').length>6||by('ptOpp').textContent.length>12);
       set('ptFixture',!match&&nx.opp&&day(nx.date)?day(nx.date).slice(5)+(occasion==='final'?(fixtureHome(nx)?' 홈 관중 입장':fixtureHome(nx)===false?' 응원단 출발':' 결승전'):yes(nx.home)?' 홈':nx.home===false?' 원정':''):'');
+      const ticket6=by('ptStage').parentElement;
+      ticket6.dataset.event6=match?(active?'live':'result'):!nx.opp?'unknown':day(nx.date)&&day(nx.date)===day(d.gameDate)?fixtureHome(nx)===true?'home':fixtureHome(nx)===false?'away':'today':'next';
+      ticket6.title=[by('ptStage').textContent,by('ptOpp').textContent,by('ptFixture').textContent,clean(match?m.comp:nx.comp)].filter(Boolean).join(' · ');
       set('ptKick',match&&ft?'경기 결과  ▶':'매치센터  ▶');
+      ticket6.setAttribute('aria-label',ticket6.title+' · '+(match&&ft?'경기 결과':'매치센터'));
       set('ptKicker',report?'시즌 결산':n===1?stage:['오늘','중계석','라커룸','이적 사무실','구단 박물관','서포터스 펍'][n]);
       set('ptTitle',report?reportLabel||'결산 리포트':key!=='game'?label:goal?'우리 팀 득점!':conceded?'상대 팀 득점':ht?'하프타임':active?'경기 중':match?'경기 종료':'다음 경기');
       set('ptGame',opponent?(score?score+'  ':'vs ')+opponent:desc);
@@ -5597,6 +5955,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         const sel=btn.dataset.pt===r.k&&mode!=='summary';btn.classList.toggle('sel',sel);
         if(sel&&!btn.hasAttribute('aria-current'))btn.setAttribute('aria-current','page');else if(!sel&&btn.hasAttribute('aria-current'))btn.removeAttribute('aria-current');
       }
+      if(root.hasAttribute('data-scenery')&&(mode!=='map'||active||Y.matchOn?.()||sceneryOwner6!==townScope(d)))scenery6(false,false);
       if(body.dataset.pt!==mode)body.dataset.pt=mode;if(body.dataset.ptRoom!==r.k)body.dataset.ptRoom=r.k;if(body.dataset.ptState!==state)body.dataset.ptState=state;
       let show=false;
       try{show=places.update({d,key:report?'rv-'+selectedPage:key,mode,label:report?reportLabel:label,state,match,club,col});}
@@ -5625,11 +5984,11 @@ window.YgTown={
   if(active)return;
   firstTown=false;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7008';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7010';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7008'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7010'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
