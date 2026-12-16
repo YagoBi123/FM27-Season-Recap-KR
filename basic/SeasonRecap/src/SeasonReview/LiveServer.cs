@@ -526,7 +526,8 @@ namespace SeasonReview
             {
                 case "/":
                 case "/index.html":
-                    SendFile(stream, "index.html", "text/html; charset=utf-8", inm);
+                case "/_ovmain.html": // ovmem: private entry, SAME origin and app bytes. Older servers answer 404.
+                    SendFile(stream, "index.html", "text/html; charset=utf-8", inm, path == "/_ovmain.html");
                     return;
                 case "/app.js":
                     SendFile(stream, "app.js", "text/javascript; charset=utf-8", inm);
@@ -635,8 +636,14 @@ namespace SeasonReview
             return false;
         }
 
-        private static void SendFile(NetworkStream stream, string name, string type, string inm = null)
+        // These two policies isolate the main document's execution context while retaining localStorage
+        // and storage events across windows. Same-origin /report iframe also needs a compatible COEP.
+        private const string EmbedPolicy = "Cross-Origin-Embedder-Policy: credentialless\r\n";
+        private const string MainPolicy = "Cross-Origin-Opener-Policy: same-origin\r\n" + EmbedPolicy;
+
+        private static void SendFile(NetworkStream stream, string name, string type, string inm = null, bool isolatedMain = false)
         {
+            string policy = isolatedMain ? MainPolicy : "";
             byte[] bytes = null;
             string etag = null;
             try
@@ -647,7 +654,7 @@ namespace SeasonReview
                 {
                     var info = new FileInfo(file);
                     etag = Tag("d" + info.LastWriteTimeUtc.Ticks.ToString("x") + "-" + info.Length.ToString("x"));
-                    if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
+                    if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                     bytes = File.ReadAllBytes(file);
                 }
             }
@@ -655,7 +662,7 @@ namespace SeasonReview
             if (bytes == null)
             {
                 etag = Tag("r" + BuildTag.Trim('"') + "-" + name);
-                if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
+                if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                 try
                 {
                     using var resource = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name);
@@ -669,12 +676,12 @@ namespace SeasonReview
                 catch (Exception) { bytes = null; }
             }
             if (bytes == null) { Send(stream, 404, "text/plain", "missing " + name); return; }
-            Send(stream, 200, type, bytes, etag: etag);
+            Send(stream, 200, type, bytes, etag: etag, policy: policy);
         }
 
-        private static void NotModified(NetworkStream stream, string etag)
+        private static void NotModified(NetworkStream stream, string etag, string policy)
         {
-            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\nETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\n" + policy + "ETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
             stream.Write(bytes, 0, bytes.Length);
             stream.Flush();
             Finish(stream);
@@ -739,13 +746,15 @@ namespace SeasonReview
         }
 
         private static void Send(NetworkStream stream, int status, string type, string body) =>
-            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""));
+            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""),
+                policy: type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) ? EmbedPolicy : ""); // /report
 
-        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null)
+        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null, string policy = "")
         {
             string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 413 => "Payload Too Large", _ => "Error" };
             var head = new StringBuilder();
             head.Append("HTTP/1.1 ").Append(status).Append(' ').Append(reason).Append("\r\n");
+            head.Append(policy);
             head.Append("Content-Type: ").Append(type).Append("\r\n");
             head.Append("Content-Length: ").Append(body.Length).Append("\r\n");
             if (etag != null) head.Append("ETag: ").Append(etag).Append("\r\nCache-Control: no-cache\r\n");
