@@ -9,6 +9,9 @@ namespace SeasonReview
     /// </summary>
     internal sealed class ReportDocument
     {
+        // Reuse the finished season read for the panel without serializing the underlying data.
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal SeasonData Data;
         public string Language, Title, Subtitle, Notice, Banner;
         public string Seal;   // yic-v2: the cover's seal (master · peak · win · draw · loss), null for none
         public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;

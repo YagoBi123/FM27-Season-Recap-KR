@@ -836,6 +836,11 @@ body.v6 #view-now .hh-c > h4 { display: flex; align-items: center; gap: 8px; mar
 body.v6 #view-now .hh-c > h4 > i { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: var(--bg); font-style: normal; font-size: 12px; display: grid; place-items: center; flex: none; }
 body.v6 #view-now .hh-all { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); background: none; border: 0; cursor: pointer; }
 body.v6 #view-now .hh-vs { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; text-align: center; gap: 8px; }
+/* hh-empty-v1 (jacob 12-16 '밑이 비어있나'): the ① card stretches to the row height of ②③ → spread its own content instead of a blank bottom */
+body.v6 #view-now .hh-c.hh-m { display: flex; flex-direction: column; }
+body.v6 #view-now .hh-c.hh-m > .hh-vs { flex: 1 1 auto; }
+body.v6 #view-now .hh-c.hh-m > .hh-bxs, body.v6 #view-now .hh-c.hh-m > .hh-wait { margin-top: auto; }
+body.v6 #view-now .hh-wait { margin: auto 0 0; padding: 8px 10px; border-radius: 8px; background: rgba(127,127,127,.08); color: var(--muted); font-size: 12px; text-align: center; }
 body.v6 #view-now .hh-tm .hh-cr { width: 52px; height: 52px; object-fit: contain; display: block; margin: 0 auto 6px; }
 body.v6 #view-now .hh-tm b { display: block; font-size: 16px; font-weight: 800; line-height: 1.25; }
 body.v6 #view-now .hh-tm small, body.v6 #view-now .hh-big small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }

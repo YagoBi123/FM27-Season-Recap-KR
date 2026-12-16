@@ -239,6 +239,7 @@ panel.queued.summary = Season review in short · as of {when}
 panel.queued.hint.summary = During a match only this summary shows, so nothing covers the game. The full review opens when the match or day processing stops. Press {key} again to cancel.
 panel.stale = Showing the review you saw at {when} first · updating to the latest…
 panel.pre = Opened with the review read ahead at {when} · updating to the latest…
+panel.fresh = Up to date ({when})
 panel.nocareer = No career is loaded. Load a save, then press the panel key again.
 panel.noclub = No club or season found. The season review needs a manager who is employed by a club.
 panel.failed = The season data could not be read. Close the panel and try again in a moment.

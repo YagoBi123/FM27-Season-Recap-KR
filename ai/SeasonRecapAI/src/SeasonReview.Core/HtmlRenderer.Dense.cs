@@ -16,10 +16,14 @@ body { line-height:1.5; }
 .pane > p:first-child,.pane > .stamps + p { font-size:14px; line-height:1.55; max-width:760px; }
 .pane > h3,.group > h3 { font-size:14px; padding-bottom:7px; }
 .facts>div { padding:5px 4px; font-size:13.5px; }
+/* facts-col-v1 (jacob 12-16, 주요 출전 명단): a long value no longer squeezes its label to one letter per line */
+@media (min-width:521px) { .facts>div { grid-template-columns:minmax(min(6.5em,42%),auto) minmax(min(6em,50%),auto); } }
+.facts dt,.facts dd { word-break:keep-all; overflow-wrap:anywhere; }
 @media (min-width:1100px) {
  .pane:not(.finance-summary) > .facts,.group:not(.finance-summary) > .facts { max-width:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px; }
  html .page-injuries .pane > .facts { grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr)); column-gap:8px; }
  html .transfer-metrics .facts { grid-template-columns:repeat(5,minmax(0,1fr)); column-gap:10px; }
+ html .lineup-split .pane > .facts { grid-template-columns:minmax(0,1fr); }
 }
 table { font-size:13.5px; } th,td { padding:5px 9px; }
 .glance-card { min-height:0; }
