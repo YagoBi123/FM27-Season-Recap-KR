@@ -98,9 +98,9 @@ namespace SeasonReview
             if (_ogHome != c.Home || _ogAway != c.Away || _ogKey != (m.date ?? "")) {
                 ResetOther(); _ogHome = c.Home; _ogAway = c.Away; _ogKey = m.date ?? "";
             }
-            var safe = HoldForSpoiler(now, c);
-            bool held = _ogHeld = safe.Hs != c.Hs || safe.As != c.As;
-            if (now >= _ogPoll) { _ogPoll = now.AddSeconds(1); PollOther(now, held, m.comp); }
+            bool held = _ogHeld = InFmStatsHeld;
+            // A queued race entry includes our point gap even when rank arrows are absent.
+            if (!held && now >= _ogPoll && InFmTimeLeft()) { _ogPoll = now.AddSeconds(1); PollOther(now, m.comp); }
             if (_ogShown > 0 && !_ogDirty && _ogPaused == default && (now - _ogStart).TotalSeconds >= OgDuration) CloseOther();
             if (_ogShown == 0 && !held && _ogQueue.Count > 0 && !OtherBlockedByScorer && (now - _ogStart).TotalSeconds >= OgDuration
                 && (now - _ogQueue[0].At).TotalSeconds >= _ifDelay && !_mvOther.IsClosed(_ogKey)) {
@@ -205,7 +205,7 @@ namespace SeasonReview
             return after switch { "champion" => "선두", "europe" or "europe2" or "europe3" => "대륙 대회권", "up" => "승격권", "playoff" => "PO권", "down" => "강등권", _ => before == "down" ? "강등권 탈출" : "" };
         }
 
-        private void PollOther(DateTime now, bool held, string competition)
+        private void PollOther(DateTime now, string competition)
         {
             int n = LiveMatch.CopyLiveTable(_ogTable), count = LiveMatch.CopyLiveScores(_ogScores);
             var us = FindOther(_ogTable, n, null); var prev = FindOther(_ogBefore, _ogTeams, null);
@@ -237,7 +237,7 @@ namespace SeasonReview
                 bool preferHome = rh && (!ra || s.H > b.H);
                 var r = preferHome ? h : a;
                 string rank = "", zone = "";
-                if (!held && n == _ogTeams && prev.Team == us.Team) {
+                if (n == _ogTeams && prev.Team == us.Team) {
                     int from = OtherRank(_ogBefore, n, prev), to = OtherRank(_ogTable, n, us);
                     if (from > 0 && to > 0 && from != to && ((ph.Pos < from) != (h.Pos < to) || (pa.Pos < from) != (a.Pos < to)))
                         rank = $"우리 {from}위 → {to}위";

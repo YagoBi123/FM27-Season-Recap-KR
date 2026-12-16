@@ -98,7 +98,7 @@
     C.q.push({ at: now + 3200 + Math.random() * 2500, who: hit.w, tpl: tx, x: {}, sit: sit === 'conc' ? 'conc' : 'goal' }); C.q.sort(function (a, b) { return a.at - b.at; });
   }
   function talk(C) {
-    reset(C); var s = C.snap || {}, mm = C.msgs.slice(-8).filter(function (m) { return m.who && !m.who.staff && m.who.per !== 'mom' && m.who.per !== 'rival' && String(m.who.nick || '').length <= 10 && Date.now() - (m.at || 0) < 40000 && !m.rep; });
+    reset(C); var s = C.snap || {}, mm = C.msgs.slice(-8).filter(function (m) { return m.who && m.html && !m.who.staff && m.who.per !== 'mom' && m.who.per !== 'rival' && String(m.who.nick || '').length <= 10 && Date.now() - (m.at || 0) < 40000 && !m.rep; });
     var tg = mm.pop(); if (!tg) return null; var t = plain(tg.html), dU = (s.us || 0) - (s.ts || 0), at = '@' + tg.who.nick + ' ', L = [];
     if (WORRY.test(t)) { if (s.sh > s.osh + 2) L.push(at + '슈팅 ' + s.sh + ':' + s.osh + '임 진정'); if (dU > 0) L.push(at + '이기고 있잖아 ㅋㅋ'); L.push(at + '나도 불안함 ㅠ', at + '괜찮아 믿자'); }
     else if (HYPE.test(t)) { L.push(at + '설레발 금지 ㅋㅋ', at + 'ㄹㅇ 오늘 된다'); if (dU <= 0) L.push(at + '아직 ' + s.us + '-' + s.ts + '임 ㅋㅋ'); }

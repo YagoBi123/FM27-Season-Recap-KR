@@ -303,7 +303,7 @@
     var s = document.createElement('style'); s.id = 'ppCss';
     var root = 'html.overlay #ovRoot', pp = root + '.ppwin', ppB = root + '.pp-b';
     s.textContent = [
-      `yg-pp-four + .mtc-bench{display:none}${pp}.pp4win{width:352px;min-width:0;border:0;background:none;border-radius:10px;overflow:hidden}${pp}.pp4win.pp-mg{width:480px}${pp}.pp4win.pp-mg yg-pp-four{margin-inline:auto}${pp}.pp4win yg-pp-four>button{display:inline-block;background:#2b303a;color:#ddd;border:0;border-radius:12px;padding:0;width:19px;height:18px;font:inherit;font-size:11px;cursor:pointer}`,
+      `yg-pp-four + .mtc-bench{display:none}${pp}.pp4win{width:352px;min-width:0;border:0;background:none;border-radius:10px;overflow:hidden}${pp}.pp4win.pp-mg{width:fit-content;min-width:352px;max-width:480px}${pp}.pp4win.pp-mg yg-pp-four{width:auto}${pp}.pp4win.pp-mg yg-pp-four{margin-inline:auto}${pp}.pp4win yg-pp-four>button{display:inline-block;background:#2b303a;color:#ddd;border:0;border-radius:12px;padding:0;width:19px;height:18px;font:inherit;font-size:11px;cursor:pointer}`,
       '.ppt{font-variant-numeric:tabular-nums}',
       '.pp-tools{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pp-tools small{color:var(--muted,#8b95a4);font-size:11.5px}',
       '.pp-bt{font-size:12px;padding:2px 9px;border-radius:4px;border:1px solid var(--line,#2a3039);background:transparent;color:inherit;cursor:pointer}',

@@ -87,6 +87,30 @@ namespace SeasonReview
             return DisplayPixels(image, result.Width, result.Height, result.Data);
         }
 
+        // Only for the scorer card. Decode has already resized the face and flipped
+        // the rows for Unity. Copy whole RGBA runs, preserving alpha and the source.
+        internal ArtworkPixels CropForScorer()
+        {
+            if (Width <= 0 || Height <= 0 || Rgba == null || (long)Width * Height != Rgba.LongLength / 4
+                || Rgba.Length % 4 != 0)
+                throw new InvalidDataException("Invalid scorer portrait buffer.");
+
+            int width = Width, height = Height;
+            if ((long)Width * 178 > (long)Height * 138)
+                width = Math.Max(1, (int)Math.Round(Height * 138.0 / 178.0));
+            else
+                height = Math.Max(1, (int)Math.Round(Width * 178.0 / 138.0));
+            if (width == Width && height == Height) return this;
+
+            int left = (Width - width) / 2;
+            int bottom = Height - height; // y = 0 is the bottom, keep the top of the head
+            int stride = width * 4;
+            var cropped = new byte[stride * height];
+            for (int y = 0; y < height; ++y)
+                Buffer.BlockCopy(Rgba, ((bottom + y) * Width + left) * 4, cropped, y * stride, stride);
+            return new ArtworkPixels(width, height, cropped);
+        }
+
         /// <summary>
         /// The picture made small enough for the HTML page (longest side <paramref name="maximumSize"/>),
         /// as a PNG. Browsers ignore a CSS picture of more than about 2 MB, so big face-pack photos

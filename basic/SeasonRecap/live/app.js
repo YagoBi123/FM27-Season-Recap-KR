@@ -3113,7 +3113,7 @@
     var pre = loadJson('yagobi.fj.pre', {}) || {}, car = cleanName(pre.club || '') === cleanName(d.club || '') ? pre.car || {} : {}, ms = [];
     (d.squad || []).forEach(function (p) { if (!p || !p.name || ms.length >= 3) return; var gl = p.goals || 0, st = [5, 10, 15, 20, 25, 30, 40, 50].filter(function (x) { return x > gl; })[0], cc = car[cleanName(p.name)], cg = cc ? cc[1] : null, ns = cg != null ? (Math.floor(cg / 25) + 1) * 25 : null;
       if (cg != null && cg >= 20 && ns - cg <= 2) ms.push([p.name, '구단 통산 ' + ns + '골까지 ' + (ns - cg) + '골']); else if (st && gl >= 4 && st - gl <= 2) ms.push([p.name, '시즌 ' + st + '골까지 ' + (st - gl) + '골']); });
-    var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && /득점|골|goal/i.test(b.title || '') && !/평균|기대|90|당|xG|%/i.test(b.title || ''); })[0], dz = null;
+    var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && /득점|골|goal/i.test(b.title || '') && !/평균|기대|90|당|xG|%|팀|team/i.test(b.title || ''); })[0], dz = null;   // rank-team-v1: never a team board
     if (B && B.rows) B.rows.some(function (r, i) { if (r && cleanName(r.team || '') === cleanName(g.opp)) { dz = { n: r.name, v: r.value, rk: i + 1 }; return true; } return false; });
     var pk = fjPickSeason(d, key, null);
     return '<div class="fjp" data-fjk="' + esc(key) + '"><div class="fjp-h"><b>★ 오늘 주목할 선수 찍기</b><small>MOM이 되면 적중 · 골 카드와 경기 결과에 ★로 나와요' + (pk ? ' · 지금까지 ' + pk[0] + ' / ' + pk[1] : '') + '</small></div>'
@@ -5957,6 +5957,21 @@
       f = g.gf != null ? g.gf : '–', a = g.ga != null ? g.ga : '–', ha = g.home === true ? '홈 ' : away ? '원정 ' : '';
     return '<div class="mr-score">' + (away ? op : me) + '<div class="mr-num">' + (away ? a + ' - ' + f : f + ' - ' + a) + '<small>' + ha + (g.penWin ? '승부차기 승' : g.penLoss ? '승부차기 패' : res) + '</small>' + tieTag(d, g, 0, 1) + '</div>' + (away ? me : op) + '</div>';
   }
+  // ft-table-v1 (jacob 12-16 '옆에 리그순위같은것도 나오면좋을듯'): 5 rows of the league table around us, our row lit, ▲▼ = places moved by this round (prev table)
+  function mrMiniTable(prev, d, g) {
+    try {
+      if (!g || !g.league || g.fast) return '';   // R-3: the same league test as the 순위 line
+      var T = (d.table || []).filter(function (r) { return r && r.team && r.pos != null; }).slice().sort(function (a, b) { return a.pos - b.pos; }), i = -1;
+      T.forEach(function (r, k) { if (r.mine) i = k; }); if (i < 0 || T.length < 5) return '';
+      var P = {}, pm = null; ((prev && prev.table) || []).forEach(function (r) { if (r && r.team && r.pos != null) P[cleanName(r.team)] = r.pos; if (r && r.mine) pm = r; });
+      if (prev !== d && pm && pm.played != null && T[i].played != null && T[i].played <= pm.played) return '';   // R-1: FM has not handed over this round's table yet (the late refill draws it)
+      var s0 = Math.max(0, Math.min(i - 2, T.length - 5)), rows = T.slice(s0, s0 + 5);
+      return '<div class="mr-mt"><div class="mr-mt-h"><span>#</span><span>팀</span><span>경기</span><span>득실</span><span>승점</span><span></span></div>' + rows.map(function (r) {
+        var was = P[cleanName(r.team)], mv = was != null ? was - r.pos : 0, gd = r.gd != null ? +r.gd : r.gf != null && r.ga != null ? r.gf - r.ga : null;
+        return '<div class="mr-mt-r' + (r.mine ? ' me' : '') + '" style="--zc:' + (zoneColors[r.zone] || 'transparent') + '"><span>' + r.pos + '</span><span class="mr-mt-t">' + teamLogo(d, r.team, 'tlogo') + '<b>' + esc(cleanName(r.team)) + '</b></span><span>' + (r.played != null ? r.played : '') + '</span><span>' + (gd == null ? '' : gd > 0 ? '+' + gd : gd) + '</span><span class="mr-mt-p">' + (r.points != null ? r.points : '') + '</span><span class="' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'mr-mt-0') + '">' + (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '') + '</span></div>';
+      }).join('') + '</div>';
+    } catch (e) { return ''; }
+  }
   function mcCardHtml(prev, d, g) {
     var res = { W: '승리', D: '무승부', L: '패배' }[g.res] || '';
     var before = prev.status && prev.status.position, after = d.status && d.status.position;
@@ -5976,14 +5991,15 @@
     return '<div class="cb-card mrcard res-' + (g.penWin ? 'W' : g.penLoss ? 'L' : g.res) + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><span class="cb-kicker">경기 종료 · ' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</span>'
       + '<div class="mr-2c"><div class="mr-l">' + mcScoreHtml(d, g, res)   // ft-2col-v1 (jacob 12-16): left = score … 팬 MOM 투표, right = share card (top, bigger) · YagoBet · 후원
       + (after && g.league ? '<div class="mr-pos">리그 <b>' + after + '위</b> ' + move + '</div>' : mrCupLine(d, g))
+      + mrMiniTable(prev, d, g)   // ft-table-v1 (jacob 12-16 '옆에 리그순위같은것도')
       + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + matchReviewMini(d, g) + fvMatchHtml(d, g) + '</div><div class="mr-r"><div data-ftcard hidden></div>' + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '</div></div><button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
   }
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
   // most, 60 since 5.24.1: FM hands them over only when its own post-match screens are left), it fills in as those arrive; checked every 10 s, and only ever with more, never less.
-  function ftParts(h) { return ['mr-pos', 'mr-odds', 'mr-rev', 'fv-block', 'mr-coin'].filter(function (c) { return h.indexOf('class="' + c) >= 0; }).length; }
+  function ftParts(h) { return ['mr-pos', 'mr-odds', 'mr-rev', 'fv-block', 'mr-coin', 'mr-mt'].filter(function (c) { return h.indexOf('class="' + c) >= 0; }).length; }
   function ftLateSet(prev, g, box) { if (!box) return; var c = box.querySelector('.mrcard'); state.ftLate = { prev: prev, g: g, box: box, at: Date.now(), t: 0, n: c ? ftParts(c.outerHTML) : 0 }; }
-  function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 5) { state.ftLate = null; return; }
+  function ftLateTick(d) { var L = state.ftLate; if (!L) return; if (Date.now() - L.at > 3600000 || !ftBoxLive(L.box) || L.n >= 6) { state.ftLate = null; return; }
     if (Date.now() - L.t < 10000) return; L.t = Date.now();
     var h = mcCardHtml(L.prev, d, L.g), n = ftParts(h), c = L.box.querySelector('.mrcard');
     if (n <= L.n || !c) { if (c && window.YG.mods.ftcard) ftCardDock(L.box, L.prev, d, L.g); return; }
@@ -21439,6 +21455,14 @@
         G.chAt = Date.now(); G.ikt = gwIncKeys(m, !mh); return null;
       } else G.ikt = gwIncKeys(m, !mh);
     }
+    // gs-sus-v1 (PC 6.0.28 볼턴전 24′: our offside goal read as 0-1 for 8 s → '선제골 허용' + Stansfield): an opposing +1 while OUR men's
+    //   goals already add up to more than our score = FM credited our player, side unsure. Hold it (G untouched) until the same score held 6 s;
+    //   a drop back first is a silent no-op.
+    if (u === prevU && t === prevT + 1 && gsSus(m, mh, u)) {
+      var skey = u + '-' + t, snow = Date.now();
+      if (!G.sus || G.sus.k !== skey) G.sus = { k: skey, at: snow };
+      if (snow - G.sus.at < 6000) return null;
+    } else if (G.sus && (u !== prevU || t !== prevT + 1)) G.sus = null;
     if (u !== prevU || t !== prevT) G.chAt = Date.now();
     else if (!held) {
       var Gu = { us: u, ik: G.iku, chAt: G.chAt, lastMn: G.lastMnU };
@@ -21475,6 +21499,7 @@
   }
   // the scorer: FM's goal record first, else whose goal count went up; season count for our men = squad goals + today's
   // A cancelled record can outlive the rollback. Do not lend it to the next goal.
+  function gsSus(m, mh, u) { try { var n = 0; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.goals != null) n += (+p.goals || 0); }); return n > u; } catch (e) { return false; } }
   function fjCut(g, m, mh, u) { g.voided = gwIncGoal(m, mh, u + 1); }
   function fjIncident(g, m, mh, u) {
     var i = gwIncGoal(m, mh, u), v = g.voided;
@@ -21921,7 +21946,7 @@
       var myPos = (function () { var r = (d.table || []).filter(function (x) { return x && x.mine; })[0]; return r ? TB[r.team] : null; })();
       var oth = (lmX.scores || []).filter(function (x) { return x && !x.mine && x.home && x.away && x.hs != null && x.hs !== '' && (!check4 || (x.as != null && x.as !== '' && Number.isFinite(+x.as) && Number.isFinite(+x.hs))) && (x.live || x.done); }).map(function (x) { var ph = TB[x.home], pa = TB[x.away], near = myPos == null ? 99 : Math.min(ph != null ? Math.abs(ph - myPos) : 99, pa != null ? Math.abs(pa - myPos) : 99); return { x: x, near: near }; }).sort(function (a, b) { return a.near - b.near; }).slice(0, 3);
       if (oth.length >= 1 && mcLeagueMatch(d, m)) P.push({ t: 'other', rows: oth.slice(0, 3).map(function (o) { var x = o.x; return { h: cleanName(String(x.home)), a: cleanName(String(x.away)), hcol:x.hcol, acol:x.acol, hl:x.homeLogo, al:x.awayLogo, hs: +x.hs || 0, as: +x['as'] || 0, ph: TB[x.home], pa: TB[x.away], tm: x.done && !x.live ? 'FT' : String(x.time || ''), near: o.near }; }), me: myPos, ck: '다른 경기장' + (myPos != null && oth[0].near <= 3 ? ' · 순위 경쟁 팀' : ''), chips: (function () { var out = [], len = 0; oth.forEach(function (o) { var k = sh1(o.x.home) + ' : ' + sh1(o.x.away), L = k.length + 5; if (out.length && (len + L > 32 || out.length >= 3)) return; len += L; out.push({ k: esc(k), v: (+o.x.hs || 0) + '–' + (+o.x['as'] || 0) }); }); return out; })(),   /* other-fit-v1 (jacob 12-09 00:04 KST: the third game was cut at the edge): only as many games as fit, two with long names */ cls: ' even', l1: '다른 경기장', l2: '' }); } catch (e) { }
-    try { var yl = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && p.yellow && !p.red && p.off == null && p.gone !== true; }).slice(0, 3);
+    try { var yl = mcOnPitch(((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; })).filter(function (p) { return p.yellow && !p.red && p.off == null && p.gone !== true; }).slice(0, 3);   // card-off-v1 (FM코리아 12-16: a booked player stayed in '한 장 더면 퇴장' after his sub): same on-pitch test as the pp board
       if (yl.length) P.push({ t: 'card', rows: yl.map(function (p) { var sq = (d.squad || []).filter(function (q) { return q && cleanName(q.name) === cleanName(p.name); })[0], ic = ((mh ? m.hInc : m.aInc) || []).filter(function (q) { return q && mcIncKind(q.type) === 'yellow' && cleanName(q.p || '') === cleanName(p.name); })[0]; return { n: lastName(p.name), id: sq && sq.id != null ? sq.id : null, pos: sq ? String(sq.pos || sq.position || '').split(/[ ,/]/)[0] : '', mn: ic ? mcIncMin(ic) : null }; }), ck: '경고 · <b>한 장 더면 퇴장</b>', chips: yl.map(function (p) { return { k: '🟨', v: esc(lastName(p.name)) }; }), cls: ' bad', l1: '경고 ' + yl.length + '명', l2: '' }); } catch (e) { }
     /* stake3-v1 (jacob 12-12 13:14 KST picked 'A 세 갈래 + E 끝 순간'): the page is three fixed cells 이기면 · 비기면 · 지면, the cell of the live
        score lit; streaks are counted from the whole run at this club (stkRuns), not FM's last 8 games, so 무패 10경기 no longer reads as 9 */

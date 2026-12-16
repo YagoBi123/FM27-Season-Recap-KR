@@ -53,6 +53,7 @@ namespace SeasonReview
             // Fable G-1: the switch file is read even when the strip broke, so it can still turn the GOAL box off.
             // Fable R-1: only while a match is live (or one of our pieces is up).
             var start = DateTime.UtcNow;
+            ObserveOverlaySession();
             if (InFmPerf.Enabled) _perfFrameUtc = start;
             if ((start >= _ifNextSwitch || InFmPushStore.PollAsked) && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _coinObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || _moObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || _recapOn || _open || LiveMatch.LiveNow))
             {
@@ -60,6 +61,7 @@ namespace SeasonReview
                 try { SyncInFmSwitches(); } catch (Exception) { }
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
+            SampleInFmSpoiler(start);
             using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)
             {
                 TickInFmMove(start);
@@ -112,8 +114,6 @@ namespace SeasonReview
         private bool _ifGoalShown, _ifGoalHome;
         private int _ifGoalBase;
         private float _ifOpacity = -1f;
-        private int _ifSeenH = -1, _ifSeenA = -1;
-        private DateTime _ifSeenAt = DateTime.MinValue;
         private int _ifDelay;   // R-3: 골 알림 늦추기 (seconds), from the switch file 'dN' until the page can pass its own setting
 
         private void LookInFm(DateTime now)
@@ -138,20 +138,18 @@ namespace SeasonReview
                 if (_ifObject != null) HideInFm("half-time / full-time");
                 return;
             }
-            string key = c.Home + "|" + c.Away;
+            string key = OverlayMatchKey;
             if (_moveOn && _mvStrip.IsClosed(key)) { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; return; }
             if (_ifObject == null || _ifBuiltPlace != _ifPlace)
             {
                 if (_ifObject != null) HideInFm("place changed");
                 BuildInFm();
             }
-            if (key != _ifMatch) { _ifMatch = key; _ifHs = _ifAs = _ifSeenH = _ifSeenA = -1; _ifGoalAt = DateTime.MinValue; _ifGoalShown = false; SetGoalVisible(false); }
+            if (key != _ifMatch) { _ifMatch = key; _ifHs = _ifAs = -1; _ifGoalAt = DateTime.MinValue; _ifGoalShown = false; SetGoalVisible(false); }
 
+            c = HoldForSpoiler(now, c);
             int hs = Whole(c.Hs), @as = Whole(c.As);
-            // R-3 spoiler hold: a higher score waits _ifDelay seconds before the strip or card shows it; a lower one (VAR) shows at once.
-            if (hs != _ifSeenH || @as != _ifSeenA) { _ifSeenH = hs; _ifSeenA = @as; _ifSeenAt = now; }
             bool up = _ifHs >= 0 && hs >= 0 && @as >= 0 && (hs > _ifHs || @as > _ifAs);
-            if (up && (now - _ifSeenAt).TotalSeconds < _ifDelay) { hs = _ifHs; @as = _ifAs; up = false; }
             bool ownGoalCard = !_igOn;   // infm-goal-v1: the Gemini GOAL box replaces this prototype card when 'goal' is listed
             if (_ifColumn != null && _ifColumn.style.display != DisplayStyle.Flex) _ifColumn.style.display = DisplayStyle.Flex;
             if (_ifStrip != null) _ifStrip.style.display = _barOn ? DisplayStyle.None : DisplayStyle.Flex;
@@ -187,7 +185,7 @@ namespace SeasonReview
             else if (_ifGoalShown)
             {
                 if (_ifHs >= 0 && (hs < _ifHs || @as < _ifAs)) { _ifGoalShown = false; SetGoalVisible(false); }   // VAR: the goal is gone
-                else
+                else if (!InFmStatsHeld)
                 {
                     // R-8: the scorer comes with a later full read, from the scoring side's own incident list.
                     var who = WhoScored(_ifGoalHome, _ifGoalHome ? c.Home : c.Away, _ifGoalBase, out bool known);

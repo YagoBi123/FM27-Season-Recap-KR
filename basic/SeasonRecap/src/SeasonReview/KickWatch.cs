@@ -15,6 +15,8 @@ namespace SeasonReview
     {
         /// <summary>Environment.TickCount of the last kick-off event; 0 = none / used.</summary>
         internal static volatile int At;
+        /// <summary>fb-kick-v1: TickCount of the last kick-off event, never taken (0 = none).</summary>
+        internal static volatile int Last;
         private static bool _reg;
         private static int _frames, _said;
         private static Il2CppSystem.Object _owner;
@@ -47,7 +49,7 @@ namespace SeasonReview
             {
                 string n = evt.ID.ToString();
                 if (n.IndexOf("KickedOff", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("KickOff", StringComparison.OrdinalIgnoreCase) < 0) return;
-                At = Environment.TickCount | 1;
+                At = Environment.TickCount | 1; Last = At;
                 if (_said++ < 10) Plugin.L.LogInfo("Yagobi kick-off seen: " + n + " → match state asked now");
             }
             catch (Exception) { }

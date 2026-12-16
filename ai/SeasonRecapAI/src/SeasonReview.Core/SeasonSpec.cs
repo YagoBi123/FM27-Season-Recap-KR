@@ -724,6 +724,13 @@ namespace SeasonReview
             spec.Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
             // v5.15: training, sharpness, workload, home-grown progress (the training read; empty values are fine).
             AddTraining(spec);
+            // Pixel Town: this full read already captures GameCurrentManager in AddTraining.
+            // Only the current club's display labels. No match flags, match tick or player fields.
+            // fable 9.3 S-2: OFF until a PC probe confirms these names answer (an unanswered value holds every full read ~240 frames, for all users).
+            // spec.Object(Club, new Spec().Context("human", Spec.Human)
+            // .Value("CanViewFacilities",
+            // "TrainingFacilityRating.DescriptionShort", "TrainingFacilityRating.Description",
+            // "YouthFacilityRating.DescriptionShort", "YouthFacilityRating.Description"), "PtClubFacilities");
 
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",

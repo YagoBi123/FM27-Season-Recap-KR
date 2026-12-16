@@ -54,15 +54,18 @@ namespace SeasonReview {
             private float _scale = 1f, _startScale, _startWidth;
             private bool IsPp4 => Id == "pp" && _owner?._ppBuiltFour == true;
             internal float Pp4Scale => _scale;
+            internal bool Placing => _dragging || (_owner != null && ReferenceEquals(_owner._activeResize, this));
             private float LimitPp4Zoom(float scale)
             {
+                // CoinFs already spends its full text margin at 720p. Respect that floor on old saves too.
+                if (Id == "coin") return Mathf.Max(scale, 11.5f / (CoinFs(11.5f) * PpPanelScale()));
                 if (!IsPp4) return scale;
                 // Keep the smallest R6 text at 11.5 screen pixels, including saved resize transforms.
                 float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
                 float width = Mathf.Max(1, _owner._pp4?.Width ?? _approxW);
                 float max = Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width);
                 // The expanded player and the full 42px detail need to fit together.
-                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (222f * Pp4Unit())));
+                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit())));
                 return Mathf.Clamp(scale, min, max);
             }
             private int _startCursorX;
@@ -268,6 +271,7 @@ namespace SeasonReview {
             }
 
             public InFmMover(string id, bool defaultRight = false, bool alwaysPlace = false) { Id = id; UseRight = defaultRight; AlwaysPlace = alwaysPlace; }
+            internal float AutoMinX;   // pp-clear-v1 (panel units; 0 = none)
             public float PosX => _x >= 0f ? _x : _defX;
             public float PosY => _y >= 0f ? _y : _defY;
             private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + (Id == "scorer" ? "scorer7" : Id) + ".txt");
@@ -385,7 +389,8 @@ namespace SeasonReview {
                     if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); }   // Fable R-1: save fold immediately
                     if (_closeAsk) { _closeAsk = false; _closedMatch = OnlyThis ? null : matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): " + (OnlyThis ? "this card closed (×)." : "closed for this match (×).")); return; }
                     bool lmb = IsDown(VkLButton) && GameHasFocus();
-                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this) && GetCursorPos(out var pt)) {
+                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this)
+                        && (Id != "pp" || !p._mvSub.Placing) && GetCursorPos(out var pt)) {
                         if (_nudgeX != 0f || _nudgeY != 0f) Nudge(0f, 0f);
                         _dragging = true; _dragFrom = pt; p._moveActions++;
                         float k = PpPanelScale(), refW = Screen.width / k;
@@ -417,8 +422,10 @@ namespace SeasonReview {
                     var view = _owner._pp4;
                     if (view == null) return;
                     float h = (Folded ? view.HeaderH : view.FixedH + view.ListHeight) * _scale;
-                    float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() * .5f - view.Width * _scale));
+                    float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
+                    float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
                     float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - 6f / PpPanelScale() - h));   // pp-drag-low-v1 (jacob 12-15 '채팅창만큼 내리고싶은데'): drag down to the screen bottom
+                    if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;
                     _holder.style.left = left; _holder.style.top = top;
@@ -449,6 +456,14 @@ namespace SeasonReview {
                 _y = Mathf.Max(0f, refH - h); ApplyPlace();
             }
 
+            internal void StartScorerFold(bool folded)
+            {
+                // An existing saved place file also stores the user's fold choice.
+                if (_savedScale || _onFold == null) return;
+                Folded = folded;
+                ApplyFold();
+            }
+
             public void ApplyFold() {
                 if (_minBtn != null) _minBtn.text = Folded ? "+" : "–";
                 if (_foldLbl != null) _foldLbl.style.display = new StyleEnum<DisplayStyle>(Folded ? DisplayStyle.Flex : DisplayStyle.None);
@@ -458,6 +473,7 @@ namespace SeasonReview {
                     else { b.position = new StyleEnum<Position>(Position.Absolute); b.left = b.right = b.top = new StyleLength(0f); b.height = b.minHeight = new StyleLength(Mathf.Max(16f, 14f / PpPanelScale()));   /* drag-zone-v1 (jacob 12-14 15:46 "위에 드레그해서 옮길수있게"): an easy 16 px grab zone over the top, see-through */ b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
                 }
                 _onFold?.Invoke(Folded);
+                if (Id == "pp" || Id == "subcard") _owner?.InvalidateSubPlacement();
             }
 
             public void Detach() {

@@ -91,10 +91,12 @@ namespace SeasonReview
         private readonly Label[] _ftTblPos = new Label[FtTblRows], _ftTblTeam = new Label[FtTblRows], _ftTblDelta = new Label[FtTblRows];
         private readonly Label[] _ftTblGd = new Label[FtTblRows], _ftTblPts = new Label[FtTblRows];
         private readonly LiveMatch.TableRowSnap[] _ftTblBuf = new LiveMatch.TableRowSnap[FtTblRows];
-        private readonly LiveMatch.StatSnap[] _ftStatBuf = new LiveMatch.StatSnap[8];
 
         private readonly Dictionary<Label, string> _ftCache = new();
         private readonly Queue<VisualElement> _ftHdrQueue = new(64);
+        // The scorer cache now contains 138:178 crops. Keep the square avatar
+        // on the original artwork path and own any texture we upload here.
+        private readonly Dictionary<string, Texture2D> _ftFaces = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Key, ArtworkImage Img, Task<ArtworkPixels> Task)> _ftFaceLoads = new(2);
         private Task<(string Key, ArtworkImage HImg, ArtworkPixels HPix, ArtworkImage AImg, ArtworkPixels APix)> _ftCrestTask;
         private readonly List<Texture2D> _ftCrestOwned = new(4);
@@ -419,11 +421,13 @@ namespace SeasonReview
             {
                 var job = _ftFaceLoads[i];
                 if (!job.Task.IsCompleted) continue;
+                if (!TryInFmWork(InFmWork.Scorer)) return;
                 _ftFaceLoads.RemoveAt(i);
                 if (!job.Task.IsCompletedSuccessfully || job.Task.Result == null) continue;
                 var tex = UploadPicture(job.Img, job.Task.Result, null);
                 if (tex == null) continue;
-                _scorerFaces[job.Key] = tex;
+                _ftCrestOwned.Add(tex);
+                _ftFaces[job.Key] = tex;
                 _ftNextLook = DateTime.MinValue;
             }
         }
@@ -1025,60 +1029,26 @@ namespace SeasonReview
             line1 = "";
             line2 = "";
             if (d == null) return;
-            bool hasXg = false, hasPoss = false, hasShots = false, hasSot = false;
-            double hXg = 0, aXg = 0, hPoss = 0, aPoss = 0, hSh = 0, aSh = 0, hSot = 0, aSot = 0;
-
-            int sc = LiveMatch.CopyStatsOf(d, _ftStatBuf);
-            for (int i = 0; i < sc; i++)
-            {
-                var st = _ftStatBuf[i];
-                if (st.Label == "xG") { hasXg = true; hXg = st.Home; aXg = st.Away; }
-                else if (st.Label == "점유율") { hasPoss = true; hPoss = st.Home; aPoss = st.Away; }
-                else if (st.Label == "슈팅") { hasShots = true; hSh = st.Home; aSh = st.Away; }
-                else if (st.Label == "유효 슈팅") { hasSot = true; hSot = st.Home; aSot = st.Away; }
-            }
-            if (!hasXg && d.hStats != null && d.aStats != null
-                && d.hStats.TryGetValue("ExpectedGoals", out double hx) && d.aStats.TryGetValue("ExpectedGoals", out double ax))
-            {
-                hasXg = true; hXg = hx; aXg = ax;
-            }
-            if (!hasPoss && d.hStats != null)
-            {
-                var ourMap = d.mineHome ? d.hStats : d.aStats;
-                if (ourMap != null && (ourMap.TryGetValue("TotalPossession", out double pVal) || ourMap.TryGetValue("Possession", out pVal)))
-                {
-                    hasPoss = true;
-                    if (d.mineHome) hPoss = pVal; else aPoss = pVal;
-                }
-            }
-            if (!hasShots && d.hStats != null && d.aStats != null
-                && (d.hStats.TryGetValue("TotalShots", out double hs1) || d.hStats.TryGetValue("Shots", out hs1))
-                && (d.aStats.TryGetValue("TotalShots", out double as1) || d.aStats.TryGetValue("Shots", out as1)))
-            {
-                hasShots = true; hSh = hs1; aSh = as1;
-            }
-            if (!hasSot && d.hStats != null && d.aStats != null
-                && d.hStats.TryGetValue("ShotsOnTarget", out double hsot) && d.aStats.TryGetValue("ShotsOnTarget", out double asot))
-            {
-                hasSot = true; hSot = hsot; aSot = asot;
-            }
-
+            // These four FT fields were also recovered outside the Info filter. Use the same
+            // availability-aware lookup as HT, including when the filtered side alone arrived.
             string hi = light ? "#16130f" : "#ededed";
-            double ourXg = d.mineHome ? hXg : aXg, oppXg = d.mineHome ? aXg : hXg;
-            double ourPoss = d.mineHome ? hPoss : aPoss;
-            string xgPart = hasXg ? $"xG <color={hi}><b>{ourXg.ToString("0.0", CultureInfo.InvariantCulture)} : {oppXg.ToString("0.0", CultureInfo.InvariantCulture)}</b></color>" : "";
-            string possPart = hasPoss && ourPoss > 0.5 ? $"점유 <color={hi}><b>{ScoreText((int)Math.Round(ourPoss))}%</b></color>" : "";
-            line1 = xgPart.Length > 0 && possPart.Length > 0 ? xgPart + " · " + possPart : (xgPart.Length > 0 ? xgPart : possPart);
-
-            if (includeShotsLine && (hasShots || hasSot))
+            string Part(string label, LiveMatch.StatSnap stat, bool pair = true)
             {
-                int ourShots = (int)Math.Round(d.mineHome ? hSh : aSh), oppShots = (int)Math.Round(d.mineHome ? aSh : hSh);
-                int ourSot = (int)Math.Round(d.mineHome ? hSot : aSot), oppSot = (int)Math.Round(d.mineHome ? aSot : hSot);
-                string shPart = hasShots ? $"슈팅 <color={hi}><b>{ScoreText(ourShots)} : {ScoreText(oppShots)}</b></color>" : "";
-                string sotPart = hasSot ? $"유효 <color={hi}><b>{ScoreText(ourSot)} : {ScoreText(oppSot)}</b></color>" : "";
-                string shLine = shPart.Length > 0 && sotPart.Length > 0 ? shPart + " · " + sotPart : (shPart.Length > 0 ? shPart : sotPart);
-                if (line1.Length == 0) line1 = shLine;
-                else line2 = shLine;
+                if (!stat.Any) return "";
+                string value = StatSide(stat, d.mineHome);
+                if (pair) value += " : " + StatSide(stat, !d.mineHome);
+                return $"{label} <color={hi}><b>{value}</b></color>";
+            }
+            static string JoinParts(string a, string b) => a.Length == 0 ? b : b.Length == 0 ? a : a + " · " + b;
+
+            line1 = JoinParts(Part("xG", LiveMatch.ReadStat(d.hStats, d.aStats, "ExpectedGoals", decimals: 2)),
+                Part("점유", LiveMatch.ReadStat(d.hStats, d.aStats, "TotalPossession", "Possession", percent: true), false));
+            if (includeShotsLine)
+            {
+                string shots = JoinParts(Part("슈팅", LiveMatch.ReadStat(d.hStats, d.aStats, "TotalShots", "Shots")),
+                    Part("유효", LiveMatch.ReadStat(d.hStats, d.aStats, "ShotsOnTarget")));
+                if (line1.Length == 0) line1 = shots;
+                else line2 = shots;
             }
         }
 
@@ -1104,9 +1074,10 @@ namespace SeasonReview
             {
                 baseG = sb.Goals; baseA = sb.Assists; found = true;
             }
-            int addG = alreadyInSd ? 0 : (momMan?.goals ?? 0);
-            int addA = alreadyInSd ? 0 : (momMan?.assists ?? 0);
-            int totG = baseG + addG, totA = baseA + addA;
+            int? addG = alreadyInSd ? 0 : momMan?.goals;
+            int? addA = alreadyInSd ? 0 : momMan?.assists;
+            int totG = found && baseG >= 0 && addG >= 0 ? baseG + addG.Value : -1;
+            int totA = found && baseA >= 0 && addA >= 0 ? baseA + addA.Value : -1;
 
             int momTotal = alreadyInSd ? 0 : 1;
             if (sd.Matches != null)
@@ -1246,12 +1217,13 @@ namespace SeasonReview
         {
             string raw = (name ?? "").Trim();
             string full = (LiveHub.FullName(raw) ?? raw).Trim();
-            if (raw.Length == 0 || raw == _ftQueuedFace || _scorerFaces.ContainsKey(raw) || _scorerFaces.ContainsKey(full) || _scorerFaces.ContainsKey(ShortPerson(raw)))
+            if (raw.Length == 0 || raw == _ftQueuedFace || _ftFaces.ContainsKey(raw) || _ftFaces.ContainsKey(full) || _ftFaces.ContainsKey(ShortPerson(raw)))
                 return;
             _ftQueuedFace = raw;
-            var img = LiveHub.FaceByName(full) ?? LiveHub.FaceByName(raw);
+            var img = ResolveLiveHubFace(raw).Image;
             if (img == null) return;
-            if (_textures.TryGetValue(img, out var cached) && cached != null) { _scorerFaces[raw] = cached; return; }
+            if (_textures.TryGetValue(img, out var cached) && cached != null) { _ftFaces[raw] = cached; return; }
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
             // Worker thread rule: System.* + SeasonReview.Core ONLY (zero UnityEngine.* calls).
             _ftFaceLoads.Add((raw, img, Task.Run(() =>
             {
@@ -1260,7 +1232,6 @@ namespace SeasonReview
                     using (DiskWrites.Forbid(PanelRead.Reason))
                     {
                         if (img.Bytes == null) return null;
-                        Plugin.LoadArtworkDecoder();
                         return ArtworkPixels.Decode(img, 128);
                     }
                 }
@@ -1644,12 +1615,12 @@ namespace SeasonReview
         private void BindFtFace(VisualElement box, VisualElement face, Label init, string name, Color ringCol)
         {
             Texture2D tex = null;
-            if (!string.IsNullOrWhiteSpace(name))
+            if (ReferenceEquals(face, _ftMomFace) && !string.IsNullOrWhiteSpace(name))
             {
                 string raw = name.Trim();
                 string full = (LiveHub.FullName(raw) ?? raw).Trim();
-                if (!_scorerFaces.TryGetValue(raw, out tex) && !_scorerFaces.TryGetValue(full, out tex))
-                    _scorerFaces.TryGetValue(ShortPerson(raw), out tex);
+                if (!_ftFaces.TryGetValue(raw, out tex) && !_ftFaces.TryGetValue(full, out tex))
+                    _ftFaces.TryGetValue(ShortPerson(raw), out tex);
             }
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = box.style.borderLeftColor = new StyleColor(ringCol);
             box.style.backgroundColor = new StyleColor(Pc(42, 43, 48));
@@ -2604,6 +2575,7 @@ namespace SeasonReview
             for (int i = 0; i < _ftCrestOwned.Count; i++)
                 try { if (_ftCrestOwned[i] != null) UnityEngine.Object.Destroy(_ftCrestOwned[i]); } catch (Exception) { }
             _ftCrestOwned.Clear();
+            _ftFaces.Clear();
             _ftHomeCrestTex = _ftAwayCrestTex = null;
             _ftCrestKey = null;
         }
