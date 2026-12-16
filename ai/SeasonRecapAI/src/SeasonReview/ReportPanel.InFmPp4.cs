@@ -304,7 +304,7 @@ namespace SeasonReview
 
         private sealed class Pp4View
         {
-            public bool Ready, PendingLook;
+            public bool Ready, PendingLook, SplitFirstBind;
             public readonly List<(VisualElement Box, Color Stock, P4Tone Tone)> Colours = new(320);
             public readonly VisualElement[] KeyPatch = new VisualElement[4];
             public int Tab, LastTab = -1;
@@ -1404,15 +1404,16 @@ namespace SeasonReview
                     when, left, p.Red, p.Yellow, p.Red ? marks.Red : marks.Yellow, p.Injured, dim, expand, narrow, stats);
                 if (r.Stamp == key) { _ppSkips++; continue; }
                 _ppWrites++;
-                // The first call also JITs the row binder and the counter binder.
-                // Offer two extra checkpoints while the entire board is still hidden.
-                bool first = !_ppVisible && i == 0;
+                // Make the cold text and counter binders separate queue turns only once
+                // per hidden tree. A 1 Hz sample expiry must not keep restarting the split.
+                bool first = !_ppVisible && !v.SplitFirstBind && !r.Stamp.HasValue;
+                if (first) v.SplitFirstBind = true;
                 if (first) yield return ("pp", "PrepareFirstRow");
                 BindPp4RowValues(v, r, i, key);
                 if (first) yield return ("pp", "FirstRowText");
                 BindPp4Badges(v, r, i, key);
                 r.Stamp = key;
-                yield return ("pp", "BindPp4Row");
+                yield return ("pp", first ? "FirstRowBadges" : "BindPp4Row");
             }
             v.PreviousCount = total;
             for (int i = 0; i < total; i++)
@@ -1426,7 +1427,7 @@ namespace SeasonReview
             v.ScrollH = total * v.RowH + (openRow >= 0 ? v.DetailH : 0);
         }
 
-        private void BindPp4RowValues(Pp4View v, Pp4Row r, int i, Pp4Stamp key)
+        private void BindPp4RowValues(Pp4View v, Pp4Row r, int i, in Pp4Stamp key)
         {
             int index = v.Order[i];
             var p = _ppBuf[index];
@@ -1458,7 +1459,7 @@ namespace SeasonReview
             SetPpText(r.Summary, ref r.SummaryCache, d.Summary[index]);
         }
 
-        private void BindPp4Badges(Pp4View v, Pp4Row r, int i, Pp4Stamp key)
+        private void BindPp4Badges(Pp4View v, Pp4Row r, int i, in Pp4Stamp key)
         {
             var p = _ppBuf[v.Order[i]];
             var old = r.Stamp;

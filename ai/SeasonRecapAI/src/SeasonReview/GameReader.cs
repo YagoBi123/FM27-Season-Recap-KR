@@ -80,6 +80,14 @@ namespace SeasonReview
         private readonly HashSet<string> _competitionsRead = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<Scope> _injuryPlayers = new();
         private readonly Queue<Request> _open = new();
+        // Local to one reader, including its side flags reader. No FM wrapper may
+        // stay in the free list. The queue owns a request until Unbind, or until
+        // ListWork finishes expanding it and passes it back to Unbind.
+        private readonly Stack<Request> _freeRequests = new();
+        private bool _shortMatchRead;
+        // Stats share a property table on the two sides of one short request.
+        // Never carry ID mappings into a new read, save or a second reader.
+        private readonly Dictionary<uint, string> _statNames = new();
         private Bindings _bindings;
         private Il2CppSystem.Object _owner;
         private Il2CppSystem.Object _human; // v5.15: the human manager, for the "human" context
@@ -118,6 +126,8 @@ namespace SeasonReview
             _payloadOf.Clear();
             _frames = _scopeCount = _privateCount = _cleanupIndex = _answered = _requested = 0;
             _seasonYear = spec.SeasonYear;
+            _shortMatchRead = spec.ShortMatchRead;
+            _statNames.Clear();
             _requestFrames = spec.RequestFrames > 0 ? spec.RequestFrames : RequestFrames;
             _awardEntries = 0;
             // Keep the subscription alive. Read its cached value in Tick, never inside the game's update callback.
@@ -142,7 +152,7 @@ namespace SeasonReview
                 try { payload = node?.Value?.Get(); } catch (Exception) { }
                 if (payload == null) { _result.ListNotes[global.Key] = node == null ? "no node" : "no object"; return; }
                 var record = new GameRecord();
-                _result.Lists[global.Key] = new List<GameRecord> { record };
+                _result.Lists[global.Key] = new List<GameRecord>(1) { record };
                 try { _result.ListNotes[global.Key] = "type " + payload.GetIl2CppType().FullName; } catch (Exception) { }
                 string container = ContainerName(_privateCount++);
                 foreach (var context in global.Item.Contexts)
@@ -413,6 +423,9 @@ namespace SeasonReview
         private void OpenScope(Scope scope)
         {
             if (++_scopeCount > MaxScopes) return;
+            // Bind prepopulates one slot per path even if FM never answers.
+            int count = scope.Spec.Values.Count;
+            if (count > 3) scope.GameRecord.Values.EnsureCapacity(count);
             foreach (var path in scope.Spec.Values) Bind(scope, path, null);
             foreach (var list in scope.Spec.Lists) Bind(scope, list.Path, list);
             if (scope.Spec.CompetitionIdPath is string competition && GameBindings.CompetitionIdProperty() is string id)
@@ -529,11 +542,14 @@ namespace SeasonReview
                 var root = scope.Root;
                 var span = Il2CppMemory.AsSpan(path);
                 var key = _bindings.Bind(ref root, ref span, _owner, _callback);
-                _open.Enqueue(new Request
-                {
-                    Key = key, Path = resultPath, GameRecord = scope.GameRecord, List = list, Deadline = _frames + _requestFrames,
-                    TeamContext = scope.TeamContext,
-                });
+                if (!_freeRequests.TryPop(out var request)) request = new Request();
+                request.Key = key;
+                request.Path = resultPath;
+                request.GameRecord = scope.GameRecord;
+                request.List = list;
+                request.Deadline = _frames + _requestFrames;
+                request.TeamContext = scope.TeamContext;
+                _open.Enqueue(request);
                 _requested++;
             }
             catch (Exception e)
@@ -561,7 +577,10 @@ namespace SeasonReview
             if (text.IndexOf("List`1[", StringComparison.Ordinal) >= 0 && JoinValues(value) is string joined) text = joined;
             r.GameRecord.Values[r.Path] = text;
             if (text.Length == 0) return false; // may be a placeholder
-            Flatten(r.GameRecord, r.Path, value);
+            // Short tick/flags never consume descendants of MatchTime, Player.Name,
+            // etc. Avoid a second Get + dynamic cast per literal. Stats and all
+            // wrapped list items still expand, with their original hidden-name guard.
+            if (!_shortMatchRead || r.Path == "Stats") Flatten(r.GameRecord, r.Path, value, directOnly: _shortMatchRead, names: _shortMatchRead ? _statNames : null);
             _answered++;
             return true;
         }
@@ -632,6 +651,7 @@ namespace SeasonReview
                 return;
             }
 
+            if (items.Count > 0) records.Capacity = items.Count;
             r.Expanding = true;
             _lists.Enqueue(new ListWork { Request = r, Items = items, Records = records, TypeName = typeName });
         }
@@ -733,6 +753,17 @@ namespace SeasonReview
             _bindings.Set(ref span, value, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
         }
 
+        // Bounded managed field labels, checked by exact name after filtering.
+        // Never cache mutable match values, native pointers, or IDs across saves.
+        private static readonly Dictionary<string, string> StatPaths = new(StringComparer.Ordinal);
+        private static string StatPath(string name)
+        {
+            if (StatPaths.TryGetValue(name, out var path)) return path;
+            path = "Stats." + name;
+            if (StatPaths.Count < 96) StatPaths.Add(name, path);
+            return path;
+        }
+
         private static bool ReadsAwardHistory(Spec spec, string type) =>
             spec.AwardHistory || spec.AwardEntry && GameBindings.IsAwardDefinition(type);
 
@@ -740,7 +771,8 @@ namespace SeasonReview
         /// Some values are small records (property id -> value) delivered in one piece. Their
         /// fields are copied into the record as "path.FieldName"; hidden values are skipped.
         /// </summary>
-        private static void Flatten(GameRecord record, string path, TypedValue value, int depth = 0)
+        private static void Flatten(GameRecord record, string path, TypedValue value, int depth = 0, bool directOnly = false,
+            Dictionary<uint, string> names = null)
         {
             try
             {
@@ -754,12 +786,20 @@ namespace SeasonReview
                 var identifiers = Bindings.Node.s_propertyIdentifierSet;
                 foreach (uint id in keys)
                 {
-                    string name = identifiers?.GetInfo(id)?.Name ?? ("#" + id);
-                    if (HiddenValues.IsHidden(name)) continue;
+                    string name;
+                    if (names == null || !names.TryGetValue(id, out name))
+                    {
+                        name = identifiers?.GetInfo(id)?.Name;
+                        if (name != null && HiddenValues.IsHidden(name)) continue;
+                        if (name != null && names != null && names.Count < 96)
+                            names[id] = name;
+                        name ??= "#" + id;
+                    }
                     if (!dictionary.TryGetValue(id, out var field) || field == null) continue;
-                    string fieldPath = path.Length == 0 ? name : path + "." + name;
+                    string fieldPath = path.Length == 0 ? name : path == "Stats" ? StatPath(name) : path + "." + name;
                     record.Values[fieldPath] = field.AsString();
-                    if (depth < 2) Flatten(record, fieldPath, field, depth + 1); // records inside records
+                    // A short tick consumes only direct Stats.<name> answers.
+                    if (!directOnly && depth < 2) Flatten(record, fieldPath, field, depth + 1); // records inside records
                 }
             }
             catch (Exception) { /* not a record, or not readable: keep the plain value */ }
@@ -823,9 +863,26 @@ namespace SeasonReview
                 if (key.IsValid()) _bindings.Unbind(ref key, _callback);
             }
             catch (Exception) { /* node may already be gone */ }
+
+            if (_freeRequests.Count >= 384) return;
+            request.Key = default;
+            request.Path = null;
+            request.GameRecord = null;
+            request.List = null;
+            request.TeamContext = null;
+            request.Expanding = false;
+            request.Deadline = 0;
+            _freeRequests.Push(request);
         }
 
-        private string ContainerName(int index) => PrivateRoot + "." + index.ToString("X");
+        // Names are private to each reader, independent of the save and game object IDs.
+        // Reuse the same string at creation and removal without retaining a binding.
+        private readonly string[] _containers = new string[128];
+        private string ContainerName(int index)
+        {
+            if ((uint)index >= (uint)_containers.Length) return PrivateRoot + "." + index.ToString("X");
+            return _containers[index] ??= PrivateRoot + "." + index.ToString("X");
+        }
 
         private void RemoveNode(string path)
         {

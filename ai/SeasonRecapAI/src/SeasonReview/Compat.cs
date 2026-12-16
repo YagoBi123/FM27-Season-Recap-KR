@@ -87,6 +87,7 @@ namespace SeasonReview
                 if (f.Off) return;
                 f.Off = true; f.Reason = reason;
                 _stamp++;
+                PublishHttp();
             }
             try { Plugin.L?.LogWarning($"[호환] '{f.Ko}' ({feature}) 기능을 껐어요: {reason}. 게임은 그대로 돌아가고 다른 기능은 계속 써요. FM {GameVersion} / 빌드 {BuildKey}"); } catch (Exception) { }
         }
@@ -262,6 +263,7 @@ namespace SeasonReview
                 Save();
             }
             catch (Exception) { }
+            PublishHttp();
             try
             {
                 Plugin.L?.LogInfo($"[호환] FM {GameVersion} · Unity {UnityVersion} · GameAssembly {BuildKey}" + (SteamBuild.Length > 0 ? " · Steam 빌드 " + SteamBuild : "")
@@ -345,7 +347,7 @@ namespace SeasonReview
             }
             _checkedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             Checked = true;
-            lock (Gate) _stamp++;
+            lock (Gate) { _stamp++; PublishHttp(); }
             try
             {
                 var dir = Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview");
@@ -430,6 +432,8 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     bool was = DateHeld();
+                    bool pending = _dateBad >= 2;
+                    string previous = _dateWhy;
                     if (gap > 14) { if (_dateBad++ == 0) _dateBadSince = DateTime.UtcNow; _dateGame = game.Value.Date; _dateWhy = $"화면 {screen:yyyy-MM-dd} · 읽은 날짜 {game.Value:yyyy-MM-dd}"; }
                     else _dateBad = 0;   // date-save-v1: any check within 2 weeks lifts it (a 3–14 day gap used to keep an old hold forever)
                     bool now = DateHeld();
@@ -438,6 +442,8 @@ namespace SeasonReview
                         _stamp++;
                         try { Plugin.L?.LogWarning("[호환] 안전 멈춤 " + (now ? "시작 (날짜가 안 맞아요: " + _dateWhy + ")" : "끝 (날짜가 다시 맞아요)")); } catch (Exception) { }
                     }
+                    if (was != now || pending != (_dateBad >= 2) || (_dateBad >= 2 && previous != _dateWhy))
+                        PublishHttp();
                 }
             }
             catch (Exception) { }
@@ -456,16 +462,23 @@ namespace SeasonReview
         private static bool DateHeld() => _dateBad >= 2 && (DateTime.UtcNow - _dateBadSince).TotalSeconds >= 90 && LiveHub.GameDate?.Date == _dateGame;
 
         // ---------- for Yagobi ----------
-        /// <summary>Short field for /api/version: present only while there is something to show.</summary>
-        public static string VersionField()
+        // Refresh only on a compatibility transition, never for a dashboard poll.
+        internal static void PublishHttp()
         {
-            bool off; lock (Gate) off = Features.Values.Any(f => f.Off);
-            if (!BuildChanged && !off && HoldCode() == null) return "";
-            return ",\"compat\":" + _stamp.ToString(CultureInfo.InvariantCulture);
+            lock (Gate)
+            {
+                bool checking = BuildChanged && !Checked;
+                string field = ",\"compat\":" + _stamp.ToString(CultureInfo.InvariantCulture);
+                new LiveCompatSnapshot(field, BuildChanged || Features.Values.Any(f => f.Off),
+                    WireJson(checking ? "check" : null),
+                    !checking && _dateBad >= 2 ? WireJson("date") : null, _dateGame, _dateBadSince).Publish();
+            }
         }
 
-        /// <summary>/api/compat</summary>
-        public static string Json()
+        public static string VersionField() => LiveCompatSnapshot.VersionField();
+        public static string Json() => LiveCompatSnapshot.Json();
+
+        private static string WireJson(string hold)
         {
             var sb = new StringBuilder("{");
             sb.Append("\"game\":").Append(Json(GameVersion)).Append(",\"unity\":").Append(Json(UnityVersion))
@@ -475,8 +488,8 @@ namespace SeasonReview
               .Append(",\"checked\":").Append(Checked ? "true" : "false")
               .Append(",\"checkedAt\":").Append(Json(_checkedAt))
               .Append(",\"mod\":").Append(Json(Plugin.Version))
-              .Append(",\"hold\":").Append(Json(HoldCode()))
-              .Append(",\"holdWhy\":").Append(Json(HoldCode() == "date" ? _dateWhy : null))
+              .Append(",\"hold\":").Append(Json(hold))
+              .Append(",\"holdWhy\":").Append(Json(hold == "date" ? _dateWhy : null))
               .Append(",\"off\":[");
             List<Feature> off; lock (Gate) off = Features.Values.Where(f => f.Off).ToList();
             for (int i = 0; i < off.Count; i++)

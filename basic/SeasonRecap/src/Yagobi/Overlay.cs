@@ -25,6 +25,14 @@ namespace Yagobi
         private string _place = "tr";
         private Size _size = new Size(10, 10);
         private bool _shown;
+        // ovmem A3. Use logical visibility, not WinForms.Visible (the transparent forms
+        // stay shown) or opacity (a foreground switch can temporarily take it to zero).
+        private long _lastUsed = Stopwatch.GetTimestamp();
+        internal void KeepWarm() => _lastUsed = Stopwatch.GetTimestamp();
+        private void MarkHidden() { if (_shown) KeepWarm(); _shown = false; }
+        internal bool Cold => !IsDisposed && !Disposing && !_shown && !_moving && !_drag && !_rsz
+            && !_hideHeld && _sizeHeld == null && Stopwatch.GetTimestamp() - _lastUsed >= 120L * Stopwatch.Frequency;
+
         private bool _moving;
         private bool _clickThrough = true;
         private double _fx, _fy;
@@ -107,6 +115,7 @@ namespace Yagobi
 
         protected override void Dispose(bool disposing)
         {
+            if (disposing) { try { _sizeTimer?.Stop(); _sizeTimer?.Dispose(); _sizeTimer = null; _sizeHeld = null; } catch (Exception) { } }
             if (disposing) { try { _altTimer.Stop(); _altTimer.Dispose(); } catch (Exception) { } try { if (_back != null) { _back.Close(); _back.Dispose(); _back = null; } } catch (Exception) { } }
             base.Dispose(disposing);
         }
@@ -151,7 +160,7 @@ namespace Yagobi
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, cursor.Y - _dragOffset.Y));
                     if (Left != nx || Top != ny) Location = new Point(nx, ny);
                 }
-                else { _drag = false; SavePlace(); if (_hideHeld) { _hideHeld = false; if (_shown) UiOp.Note(Kind + " hide (after drag)"); _shown = false; ApplyOpacity(); } }
+                else { _drag = false; SavePlace(); if (_hideHeld) { _hideHeld = false; if (_shown) UiOp.Note(Kind + " hide (after drag)"); MarkHidden(); ApplyOpacity(); } }
             }
             else
             {
@@ -366,7 +375,7 @@ namespace Yagobi
            back on the next show), and (2) a GOAL window whose page has not said 'show' for 8 s (it repeats every 3 s while a goal shows) hides itself. */
         private DateTime _showSaidAt = DateTime.MinValue;
         private void GoalPark() { if (!_goalWin || _shown || _moving || _drag) return; try { if (Left > -30000) Location = new Point(-32000, -32000); } catch (Exception) { } }
-        private void GoalWatch() { if (!_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); _shown = false; ApplyOpacity(); GoalPark(); }
+        private void GoalWatch() { if (!_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); MarkHidden(); ApplyOpacity(); GoalPark(); }
         private void ApplyOpacity()
         {
             // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while
@@ -506,7 +515,7 @@ namespace Yagobi
             if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) ApplyZoom(zm / 100.0); return; }   // ov-rsz-v1
             if (message == "ov:moveall") { if (_noteWin || _ckWin /* ov-ck-v2: ✥ 끌어서 옮기기 in the 👁 list */) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
-            if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); GoalPark(); return; }
+            if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); MarkHidden(); ApplyOpacity(); GoalPark(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             if (_muted) return;
             if (_rsz && _rszMode >= 2) return;   // ov-edge-v1: the user's drag sets the size until the button comes up   // stall-ab-v1 keepnote: a kept window stays hidden until it is wanted again
@@ -545,7 +554,7 @@ namespace Yagobi
         internal void SetMuted(bool on)
         {
             if (_muted == on) return; _muted = on;
-            if (on) { _sizeHeld = null; if (_shown) UiOp.Note(Kind + " hide (muted)"); _shown = false; ApplyOpacity(); }
+            if (on) { _sizeHeld = null; if (_shown) UiOp.Note(Kind + " hide (muted)"); MarkHidden(); ApplyOpacity(); }
             else { try { if (_web.CoreWebView2 != null) _web.CoreWebView2.Reload(); } catch (Exception) { } }
         }
 

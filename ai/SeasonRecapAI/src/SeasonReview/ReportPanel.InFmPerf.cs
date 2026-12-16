@@ -28,8 +28,7 @@ namespace SeasonReview
         private static readonly Sample[] Samples = new Sample[Names.Length];
         private const string Waiting = "{\"enabled\":true,\"frames\":0,\"rows\":[]}";
         private const string Off = "{\"enabled\":false,\"frames\":0,\"rows\":[]}";
-        private static volatile string _json = Waiting;
-        internal static string Json => _json;
+        internal static string Json => LivePublished.PerfJson;
         internal static bool Enabled { get; private set; }   // Fable P-1: off until the lab switch says on
         private static int _frames;
         private static long _until;
@@ -59,7 +58,7 @@ namespace SeasonReview
             var current = _gcStart = ReadGc();
             try
             {
-                Plugin.L.LogInfo($"[gc] gen0={Delta(current.Gen0 - previous.Gen0)} gen1={Delta(current.Gen1 - previous.Gen1)} gen2={Delta(current.Gen2 - previous.Gen2)} totalMemoryDeltaBytes={Delta(current.Bytes - previous.Bytes)}");
+                Plugin.L.LogInfo($"[gc] gen0={Delta(current.Gen0 - previous.Gen0)} gen1={Delta(current.Gen1 - previous.Gen1)} gen2={Delta(current.Gen2 - previous.Gen2)} totalMemoryDeltaBytes={Delta(current.Bytes - previous.Bytes)} allocTopBytes={LiveAlloc.TakeTop()}");
             }
             catch (Exception) { }
         }
@@ -68,7 +67,8 @@ namespace SeasonReview
         {
             if (Enabled == enabled) return;
             Enabled = enabled;
-            _json = enabled ? Waiting : Off;
+            LiveAlloc.Enable(enabled);
+            LivePublished.PerfJson = enabled ? Waiting : Off;
             _until = 0;
             _gcStart = default;
             _frames = 0;
@@ -170,7 +170,7 @@ namespace SeasonReview
             }
             double avg = total * 1e6 / Stopwatch.Frequency / _frames;
             string totalUs = Number(avg), worstMs = Number(peak * 1000d / Stopwatch.Frequency);
-            _json = "{\"enabled\":true,\"frames\":" + _frames + ",\"totalUs\":" + totalUs +
+            LivePublished.PerfJson = "{\"enabled\":true,\"frames\":" + _frames + ",\"totalUs\":" + totalUs +
                 ",\"worstMs\":" + worstMs + ",\"heavy\":" + (avg > 20 ? "true" : "false") + ",\"rows\":[" + rows + "]}";
             _frames = 1; // the current frame starts the next window
             _until = now + 60000L;
@@ -219,6 +219,7 @@ namespace SeasonReview
 
         private void MeasurePush()
         {
+            using var allocation = LiveAlloc.Measure(LiveAlloc.Push);
             long ticks = _ipTicks;
             long start = NearPerfReset(_ipLogAt) ? Stopwatch.GetTimestamp() : 0;
             TickInFmPush();
@@ -229,6 +230,7 @@ namespace SeasonReview
 
         private void MeasureCoin()
         {
+            using var allocation = LiveAlloc.Measure(LiveAlloc.Coin);
             long ticks = _coinTicks;
             long start = NearPerfReset(_coinLogAt) ? Stopwatch.GetTimestamp() : 0;
             TickInFmCoin();
@@ -251,6 +253,7 @@ namespace SeasonReview
 
         private void MeasureBar()
         {
+            using var allocation = LiveAlloc.Measure(LiveAlloc.Bar);
             long bar = _barTicks, skin = _sbskinTicks, builds = _sbskinBuilds;
             long start = NearPerfReset(_barLogAt) ? Stopwatch.GetTimestamp() : 0;
             long native = InFmPerf.Ticks(PerfPart.FmBoard);

@@ -32,6 +32,7 @@ namespace SeasonReview {
             private PpPoint _dragFrom;
 
             private ReportPanel _owner;
+            private HoverSet _headerHover, _gripHover;
             private VisualElement _scaleHost, _scaleBox, _corner;
             private readonly List<object> _sizeCallbacks = new();
             private bool _rszHot, _rightCorner, _resizeFailed, _hasClick, _savedScale;
@@ -280,7 +281,7 @@ namespace SeasonReview {
                     _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
                     header.Add(_minBtn); header.Add(_xBtn);
-                    p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
+                    _headerHover = p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
                     SyncResize(p, _holder, _box, UseRight);
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
@@ -306,7 +307,7 @@ namespace SeasonReview {
                 AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
                 _grip = grip; _foldLbl = foldLbl;   // grip-keep-v1 (jacob 12-15 비서 긴급 shot): AttachHeader → Detach() nulled both, so HideGrip/HoverReveal/fold label never reached them
                 _bar = bar; _thin = thin;
-                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(24f, 20f / PpPanelScale()) + 5f); /* Fable tiny: 5 px gap at every scale */ p.HoverReveal(_box, _grip); ApplyFold(); }
+                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(24f, 20f / PpPanelScale()) + 5f); /* Fable tiny: 5 px gap at every scale */ _gripHover = p.HoverReveal(_box, _grip); ApplyFold(); }
                 return bar;
             }
 
@@ -390,8 +391,8 @@ namespace SeasonReview {
             }
 
             // worldBound already includes holder and card transforms, in panel coordinates.
-            private float CurrentWidth() => _box != null && _box.worldBound.width > 1f ? _box.worldBound.width : _approxW * _scale;
-            private float CurrentHeight() => _box != null && _box.worldBound.height > 1f ? _box.worldBound.height : 60f * _scale;
+            private float CurrentWidth() { float w = _box == null ? 0f : _box.worldBound.width; return w > 1f ? w : _approxW * _scale; }
+            private float CurrentHeight() { float h = _box == null ? 0f : _box.worldBound.height; return h > 1f ? h : 60f * _scale; }
 
             public void ApplyPlace() {
                 if (_holder == null || (!AlwaysPlace && !HasCustomPos)) return;
@@ -457,6 +458,11 @@ namespace SeasonReview {
             }
 
             public void Detach() {
+                // Header and thin grip have independent hover records. Drop just
+                // those owned by this attachment, never another piece on this box.
+                if (_headerHover != null) _owner?._hovSets.Remove(_headerHover);
+                if (_gripHover != null) _owner?._hovSets.Remove(_gripHover);
+                _headerHover = _gripHover = null;
                 DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
                 _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
@@ -569,10 +575,10 @@ namespace SeasonReview {
         private sealed class HoverSet { public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
         private readonly List<HoverSet> _hovSets = new();
         private int _hovAt; private bool _uiHover = true, _uiThin = true;
-        private void HoverReveal(VisualElement box, params VisualElement[] btns) {
-            if (box == null || btns == null) return;
+        private HoverSet HoverReveal(VisualElement box, params VisualElement[] btns) {
+            if (box == null || btns == null) return null;
             if (_hovSets.Count > 64) { int old = _hovSets.FindIndex(x => !x.Edges); if (old >= 0) _hovSets.RemoveAt(old); }
-            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); SetHov(h, !_uiHover);
+            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); SetHov(h, !_uiHover); return h;
         }
         private static void SetHov(HoverSet h, bool show) {
             if (h.Shown == show) return; h.Shown = show;
@@ -635,19 +641,25 @@ namespace SeasonReview {
                     if (ClientToScreen(GetForegroundWindow(), ref o)) { float k = PpPanelScale(); cx = (pt.X - o.X) / k; cy = (pt.Y - o.Y) / k; have = true; }
                 }
             } catch (Exception) { have = false; }
+            // Thin grip, resize edges and header can refer to one box. Only
+            // reuse the bounds within this pass until any style/reorder change.
+            VisualElement measured = null;
+            Rect bounds = default;
             for (int i = _hovSets.Count - 1; i >= 0; i--) {
                 var h = _hovSets[i];
                 try {
                     if (h.Box == null) { _hovSets.RemoveAt(i); continue; }   // hover-fix-v1 (PC 005b63fc: '.panel' through the game's wrapper dropped every set → buttons never came back)
                     bool show = !h.Edges && !_uiHover;
                     if (!show && have) {
-                        var r = h.Box.worldBound;
+                        if (!ReferenceEquals(measured, h.Box)) { bounds = h.Box.worldBound; measured = h.Box; }
+                        var r = bounds;
                         float pad = h.Edges ? 0f : 24f;
                         show = r.width > 1f && cx >= r.xMin - pad && cx <= r.xMax + pad && cy >= r.yMin - pad && cy <= r.yMax + pad;
                         if (h.Edges && _activeResize != null && _activeResize.OwnsHover(h)) show = true;
                     }
+                    if (h.Shown != show) measured = null;
                     SetHov(h, show);
-                } catch (Exception) { _hovSets.RemoveAt(i); }
+                } catch (Exception) { measured = null; _hovSets.RemoveAt(i); }
             }
             RecordMoveTicks(t0);
         }

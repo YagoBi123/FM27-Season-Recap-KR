@@ -43,7 +43,7 @@ namespace SeasonReview
                 }
                 if (!string.Equals(requested, active.Career, StringComparison.Ordinal)) return "{}";
                 if (!teams && !peek) LeagueSnapshot.Want(active.Career);
-                string json = teams ? LiveHub.LabTeamsJson(active.Career, active.Day, active.Division, active.Season)
+                string json = teams ? LivePublished.LabTeamsJson(active.Career, active.Day, active.Division, active.Season)
                     : LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
                 return ReferenceEquals(CurrentLeague, active) && !string.IsNullOrEmpty(json) ? json : "{}";
             }
@@ -62,9 +62,10 @@ namespace SeasonReview
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
-                LiveHub.ModVersion = Plugin.Version;
+                LivePublished.ModVersion = Plugin.Version;
                 try { PiProbe.Configure(Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview")); } catch (Exception) { }
-                LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();
+                LivePublished.Folder = Plugin.Folder;
+            if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
                 try { LeagueForm.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-form.json"); } catch (Exception) { }
                 try { MonthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-months.json"); } catch (Exception) { }
                 try { YouthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".youth-book.json"); } catch (Exception) { }
@@ -121,7 +122,7 @@ namespace SeasonReview
             if (!_running) return;
             try
             {
-                LiveHub.RequestRefresh();
+                LivePublished.RequestRefresh();
                 // The Yagobi program when it is installed (its own window, icon and taskbar entry).
                 string program = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Yagobi", "Yagobi.exe");
                 if (File.Exists(program))
@@ -182,6 +183,7 @@ namespace SeasonReview
 
         private static void Serve(TcpClient client)
         {
+            using var traffic = LiveAlloc.Measure(LiveAlloc.Http);
             try
             {
                 using (client)
@@ -189,7 +191,7 @@ namespace SeasonReview
                     client.ReceiveTimeout = 4000;
                     client.SendTimeout = 30000;
                     var stream = client.GetStream();
-                    string head = ReadHead(stream, out var rest);
+                    string head = LiveRequest.ReadHead(stream, out var rest);
                     if (head == null) return;
                     var lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
                     var first = lines[0].Split(' ');
@@ -225,14 +227,13 @@ namespace SeasonReview
                     }
                     if (method == "POST" && path == "/api/refresh")
                     {
-                        LiveHub.RequestRefresh();
+                        LivePublished.RequestRefresh();
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
-                    if (method == "GET" && path == "/api/infm/perf") { Send(stream, 200, "application/json; charset=utf-8", InFmPerf.Json); return; }
+                    if (method == "GET" && path == "/api/infm/perf") { Send(stream, 200, "application/json; charset=utf-8", LivePublished.PerfJson); return; }
                     if (path == "/api/infm/config")
                     {
-                        if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
                         if (method == "GET") { Send(stream, 200, "application/json; charset=utf-8", InFmCfg.ReadHttpJson()); return; }
                         if (method == "POST")
                         {
@@ -369,7 +370,7 @@ namespace SeasonReview
                             HiddenValues.AbilityMode = mode == "both" ? 2 : mode == "ca" ? 1 : 0;
                             if (HiddenValues.AbilityMode == 0) { HiddenValues.AbilityNamesSeen.Clear(); HiddenValues.AbilityProbeFound.Clear(); }
                             else HiddenValues.ProbeWanted = true; // capa-probe-v1: find the game's own CA/PA names (names only)
-                            LiveHub.RequestRefresh();
+                            LivePublished.RequestRefresh();
                         }
                         Send(stream, 200, "application/json", "{\"mode\":\"" + (Plugin.CaPaMode?.Value ?? "off").Replace("\"", "") + "\"}");
                         return;
@@ -379,7 +380,7 @@ namespace SeasonReview
                         // v5.15: individual-training orders; the next read sends them to the game.
                         string body = ReadBody(stream, rest, length);
                         string answer = TrainingWrite.Queue(body);
-                        LiveHub.RequestRefresh();
+                        LivePublished.RequestRefresh();
                         Send(stream, 200, "application/json; charset=utf-8", answer);
                         return;
                     }
@@ -388,7 +389,7 @@ namespace SeasonReview
                         // v5.20 (#34): link this save's archive with another save name of the same career (or decline/unlink).
                         string body = ReadBody(stream, rest, length);
                         string answer = CareerLinks.Act(body, message => Plugin.L.LogInfo(message));
-                        LiveHub.RequestRefresh();
+                        LivePublished.RequestRefresh();
                         Send(stream, 200, "application/json; charset=utf-8", answer);
                         return;
                     }
@@ -612,7 +613,8 @@ namespace SeasonReview
             {
                 case "/":
                 case "/index.html":
-                    SendFile(stream, "index.html", "text/html; charset=utf-8", inm);
+                case "/_ovmain.html": // ovmem: private entry, SAME origin and app bytes. Older servers answer 404.
+                    SendFile(stream, "index.html", "text/html; charset=utf-8", inm, path == "/_ovmain.html");
                     return;
                 case "/app.js":
                     SendFile(stream, "app.js", "text/javascript; charset=utf-8", inm);
@@ -621,23 +623,20 @@ namespace SeasonReview
                     SendFile(stream, "app.css", "text/css; charset=utf-8", inm);
                     return;
                 case "/api/version":
-                    LiveHub.Touch();
-                    Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                        + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
-                        + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
-                        + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"mv\":\"" + Plugin.Version + "\"" + (LiveMatch.LiveNow ? ",\"match\":1" : "")   // hot-v1: the page reloads when the core is swapped; Yagobi.exe never updates during a match
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}");   // flag-busy-v1
+                    Send(stream, 200, "application/json", LivePublished.VersionBody(LiveCompatSnapshot.VersionField()));
                     return;
                 case "/api/compat":
-                    Send(stream, 200, "application/json; charset=utf-8", Compat.Json());
+                    Send(stream, 200, "application/json; charset=utf-8", LiveCompatSnapshot.Json());
                     return;
                 case "/api/live":
-                    LiveHub.Touch();
-                    if (target != null && target.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet) { Send(stream, 200, "application/json; charset=utf-8", LiveHub.MatchPart); return; }   // live-part-v1
-                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
+                    var packet = LivePublished.Payload(target != null && target.EndsWith("?m=1", StringComparison.Ordinal), true);
+                    SendHeader(stream, 200, "application/json; charset=utf-8", packet.Length);
+                    packet.WriteTo(stream);
+                    stream.Flush();
+                    Finish(stream);
                     return;
                 case "/api/club":   // no-club-v1
-                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.NoClubJson);
+                    Send(stream, 200, "application/json; charset=utf-8", LivePublished.NoClubJson);
                     return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
@@ -655,8 +654,8 @@ namespace SeasonReview
                     Send(stream, 200, "application/json; charset=utf-8", AiStatus?.Invoke() ?? NoAi);
                     return;
                 case "/report":
-                    LiveHub.Touch();
-                    Send(stream, 200, "text/html; charset=utf-8", LiveHub.Html ?? WaitingPage());
+                    LivePublished.Touch();
+                    Send(stream, 200, "text/html; charset=utf-8", LivePublished.Html ?? WaitingPage());
                     return;
             }
             if (path.StartsWith("/img/complogo/", StringComparison.Ordinal))
@@ -664,7 +663,7 @@ namespace SeasonReview
                 // v5.18: a competition's logo from the logo packs, for the scoreboards.
                 string name = null;
                 try { name = Uri.UnescapeDataString(path.Substring("/img/complogo/".Length)); } catch (Exception) { name = null; }
-                var logo = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("complogo", null, name) : null;
+                var logo = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LivePublished.Picture("complogo", null, name) : null;
                 if (logo == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", logo, cache: true);
                 return;
@@ -673,7 +672,7 @@ namespace SeasonReview
             {
                 string name;
                 try { name = Uri.UnescapeDataString(path.Substring("/img/trophy/".Length)); } catch (Exception) { name = null; }
-                var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("trophy", null, name) : null;
+                var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LivePublished.Picture("trophy", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", picture);
                 return;
@@ -683,7 +682,7 @@ namespace SeasonReview
                 // A competition's logo or trophy by its name, as the graphics packs have it.
                 string name = null;
                 try { name = Uri.UnescapeDataString(path.Substring("/img/comp/".Length)); } catch (Exception) { name = null; }
-                var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("comp", null, name) : null;
+                var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LivePublished.Picture("comp", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", picture, cache: true);
                 return;
@@ -698,7 +697,7 @@ namespace SeasonReview
                         System.Globalization.CultureInfo.InvariantCulture, out var number)) { Send(stream, 404, "text/plain", "not found"); return; }
                     id = number;
                 }
-                var png = LiveHub.Picture(kind, id);
+                var png = LivePublished.Picture(kind, id);
                 if (png == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", png, cache: true);
                 return;
@@ -730,19 +729,25 @@ namespace SeasonReview
             return false;
         }
 
-        private static void SendFile(NetworkStream stream, string name, string type, string inm = null)
+        // These two policies isolate the main document's execution context while retaining localStorage
+        // and storage events across windows. Same-origin /report iframe also needs a compatible COEP.
+        private const string EmbedPolicy = "Cross-Origin-Embedder-Policy: credentialless\r\n";
+        private const string MainPolicy = "Cross-Origin-Opener-Policy: same-origin\r\n" + EmbedPolicy;
+
+        private static void SendFile(NetworkStream stream, string name, string type, string inm = null, bool isolatedMain = false)
         {
+            string policy = isolatedMain ? MainPolicy : "";
             byte[] bytes = null;
             string etag = null;
             try
             {
-                string folder = Plugin.Folder;
+                string folder = LivePublished.Folder;
                 string file = folder == null ? null : Path.Combine(folder, "live", name);
                 if (file != null && File.Exists(file))
                 {
                     var info = new FileInfo(file);
                     etag = Tag("d" + info.LastWriteTimeUtc.Ticks.ToString("x") + "-" + info.Length.ToString("x"));
-                    if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
+                    if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                     bytes = File.ReadAllBytes(file);
                 }
             }
@@ -750,7 +755,7 @@ namespace SeasonReview
             if (bytes == null)
             {
                 etag = Tag("r" + BuildTag.Trim('"') + "-" + name);
-                if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
+                if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                 try
                 {
                     using var resource = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name);
@@ -764,44 +769,15 @@ namespace SeasonReview
                 catch (Exception) { bytes = null; }
             }
             if (bytes == null) { Send(stream, 404, "text/plain", "missing " + name); return; }
-            Send(stream, 200, type, bytes, etag: etag);
+            Send(stream, 200, type, bytes, etag: etag, policy: policy);
         }
 
-        private static void NotModified(NetworkStream stream, string etag)
+        private static void NotModified(NetworkStream stream, string etag, string policy)
         {
-            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\nETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\n" + policy + "ETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
             stream.Write(bytes, 0, bytes.Length);
             stream.Flush();
             Finish(stream);
-        }
-
-        /// <summary>The request's head; whatever of the body came with it is handed back in <paramref name="rest"/>.</summary>
-        private static string ReadHead(NetworkStream stream, out byte[] rest)
-        {
-            rest = Array.Empty<byte>();
-            var buffer = new byte[8192];
-            int total = 0;
-            while (total < buffer.Length)
-            {
-                int read = stream.Read(buffer, total, buffer.Length - total);
-                if (read <= 0) break;
-                total += read;
-                int end = HeadEnd(buffer, total);
-                if (end >= 0)
-                {
-                    rest = new byte[total - end - 4];
-                    Array.Copy(buffer, end + 4, rest, 0, rest.Length);
-                    return Encoding.ASCII.GetString(buffer, 0, end);
-                }
-            }
-            return null;
-        }
-
-        private static int HeadEnd(byte[] bytes, int count)
-        {
-            for (int i = 0; i + 3 < count; i++)
-                if (bytes[i] == 13 && bytes[i + 1] == 10 && bytes[i + 2] == 13 && bytes[i + 3] == 10) return i;
-            return -1;
         }
 
         /// <summary>A small request body (UTF-8, at most 32 KB); longer ones are cut.</summary>
@@ -834,21 +810,44 @@ namespace SeasonReview
         }
 
         private static void Send(NetworkStream stream, int status, string type, string body) =>
-            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""));
+            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""),
+                policy: type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) ? EmbedPolicy : ""); // /report
 
-        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null)
+        private static void SendHeader(NetworkStream stream, int status, string type, int length, bool cache = false, string etag = null, string policy = "")
         {
+            // All successful JSON polls share this fixed response shape.
+            if (status == 200 && !cache && etag == null && string.IsNullOrEmpty(policy) && (type == "application/json" || type == "application/json; charset=utf-8"))
+            {
+                const string start = "HTTP/1.1 200 OK\r\nContent-Type: ";
+                const string middle = "\r\nContent-Length: ";
+                const string end = "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n";
+                Span<byte> header = stackalloc byte[256];
+                int used = Encoding.ASCII.GetBytes(start.AsSpan(), header);
+                used += Encoding.ASCII.GetBytes(type.AsSpan(), header.Slice(used));
+                used += Encoding.ASCII.GetBytes(middle.AsSpan(), header.Slice(used));
+                if (!System.Buffers.Text.Utf8Formatter.TryFormat(length, header.Slice(used), out int digits)) throw new InvalidOperationException();
+                used += digits;
+                used += Encoding.ASCII.GetBytes(end.AsSpan(), header.Slice(used));
+                stream.Write(header.Slice(0, used));
+                return;
+            }
             string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 413 => "Payload Too Large", _ => "Error" };
             var head = new StringBuilder();
             head.Append("HTTP/1.1 ").Append(status).Append(' ').Append(reason).Append("\r\n");
+            head.Append(policy);
             head.Append("Content-Type: ").Append(type).Append("\r\n");
-            head.Append("Content-Length: ").Append(body.Length).Append("\r\n");
+            head.Append("Content-Length: ").Append(length).Append("\r\n");
             if (etag != null) head.Append("ETag: ").Append(etag).Append("\r\nCache-Control: no-cache\r\n");
             else head.Append(cache ? "Cache-Control: max-age=300\r\n" : "Cache-Control: no-store\r\n");
             head.Append("X-Content-Type-Options: nosniff\r\n");
             head.Append("Connection: close\r\n\r\n");
             var bytes = Encoding.ASCII.GetBytes(head.ToString());
             stream.Write(bytes, 0, bytes.Length);
+        }
+
+        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null, string policy = "")
+        {
+            SendHeader(stream, status, type, body.Length, cache, etag, policy);
             // In pieces: a traffic filter on the PC (AdGuard and the like) reads the page files slowly,
             // and one large write could run into the send timeout half way.
             for (int at = 0; at < body.Length; at += 65536)
@@ -867,9 +866,9 @@ namespace SeasonReview
                 var socket = stream.Socket;
                 socket.Shutdown(SocketShutdown.Send);
                 socket.ReceiveTimeout = 1500;
-                var spare = new byte[2048];
+                Span<byte> spare = stackalloc byte[2048];
                 var until = DateTime.UtcNow.AddSeconds(3);
-                while (DateTime.UtcNow < until && socket.Receive(spare) > 0) { }
+                while (DateTime.UtcNow < until && socket.Receive(spare, SocketFlags.None) > 0) { }
             }
             catch (Exception) { /* already closed by the other side: fine */ }
         }
