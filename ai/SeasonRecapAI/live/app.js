@@ -24503,7 +24503,9 @@
     //   that moved only one or two men. Live, today's shape (FM's own positions) must equal the season XI's shape too; else today's
     //   positions are drawn and the header names today's shape.
     var tShape = null, luShape = null;
-    try { if (m.live) { tShape = liveShape(d); luShape = shapeOfPos(lu.slice(0, 11).map(function (x) { return posName(x && x.pos) || ''; })); } } catch (e) { }
+    try { if (m.live) { tShape = liveShape(d); luShape = shapeOfPos(lu.slice(0, 11).map(function (x) { return posName(x && x.pos) || ''; }));
+      // Fable c49 N-1: after a red card (10 men) today's shape has no name; keep the last one of this match instead of jumping back
+      var lk = mcId(m); if (tShape) state.luTs = { id: lk, s: tShape }; else if (state.luTs && state.luTs.id === lk) tShape = state.luTs.s; } } catch (e) { }
     if (tShape && tShape !== luShape) useLu = false;
     var shapeName = !useLu && tShape ? tShape : d.formation || '';
     var X = st.map(function (s0, i) {
