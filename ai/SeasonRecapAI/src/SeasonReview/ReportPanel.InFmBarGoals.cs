@@ -36,7 +36,8 @@ namespace SeasonReview
             l.style.backgroundColor = new StyleColor(bg);
             l.style.borderTopWidth = l.style.borderBottomWidth = l.style.borderLeftWidth = l.style.borderRightWidth = new StyleFloat(1f);
             l.style.borderTopColor = l.style.borderBottomColor = l.style.borderLeftColor = l.style.borderRightColor = new StyleColor(look.Border);
-            Round(l, 3f);
+            bool family = look.Id == "muk";
+            Round(l, family ? 8f : 3f);
             float fs = FloorPx(14f), fsS = FloorPx(12.5f);
             for (int r = 0; r < BgMaxRows; r++)
             {
@@ -48,6 +49,15 @@ namespace SeasonReview
                 _bgAst[r] = GoalLabel("", fsS, look.Dim, bold: false); _bgAst[r].style.flexShrink = 1f; _bgAst[r].style.overflow = Overflow.Hidden; Try(() => _bgAst[r].style.textOverflow = TextOverflow.Ellipsis); _bgAst[r].style.whiteSpace = WhiteSpace.NoWrap; _bgAst[r].style.marginLeft = new StyleLength(5f);
                 var sp = new VisualElement { pickingMode = PickingMode.Ignore }; sp.style.flexGrow = 1f; sp.style.minWidth = new StyleLength(10f);
                 _bgSea[r] = GoalLabel("", fsS, look.Dim, bold: false);
+                if (family)
+                {
+                    _bgMin[r].style.backgroundColor = new StyleColor(Set51.Cell);
+                    _bgMin[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                    _bgMin[r].style.marginRight = new StyleLength(6f);
+                    _bgMin[r].style.flexShrink = new StyleFloat(0f);
+                    Round(_bgMin[r], 4f);
+                    _bgSea[r].style.color = new StyleColor(Set51.Gold);
+                }
                 row.Add(_bgMin[r]); row.Add(_bgWho[r]); row.Add(_bgAst[r]); row.Add(sp); row.Add(_bgSea[r]);
                 _bgRow[r] = row; l.Add(row);
             }
@@ -96,7 +106,7 @@ namespace SeasonReview
                     var g = _bgBuf[i]; bool ours = g.Home == mineHome;
                     _bgRow[r].style.display = DisplayStyle.Flex;
                     _bgMin[r].text = g.Min;
-                    _bgMin[r].style.color = new StyleColor(ours ? look.Accent : look.Dim);
+                    _bgMin[r].style.color = new StyleColor(ours ? (look.Id == "muk" ? Set51.Mint : look.Accent) : look.Dim);
                     _bgWho[r].text = g.Who + (g.Og ? " (자책)" : g.Pen ? " (P)" : "");
                     _bgWho[r].style.color = new StyleColor(ours ? look.Text : look.Dim);
                     _bgAst[r].text = g.Ast.Length > 0 ? "(" + g.Ast + ")" : "";

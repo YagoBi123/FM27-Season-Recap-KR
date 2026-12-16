@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Threading.Tasks;
+using System.Text.Json;
 
 namespace SeasonReview
 {
@@ -19,6 +20,14 @@ namespace SeasonReview
             internal readonly string[] Position = new string[24], Display = new string[24], Summary = new string[24],
                 Fitness = new string[24], Rating = new string[24], Word = new string[24];
             internal readonly byte[] Tone = new byte[24];
+
+            // Do not infer the tactic from roster positions, x.Position or the
+            // preferred role of a player. Only FM's in-possession slots reach the pitch.
+            internal string PossessionJson, PitchCaption;
+            internal bool PitchReady;
+            internal readonly string[] PitchSlot = new string[24];
+            private readonly string[] _ipNames = new string[11], _ipSlots = new string[11];
+            private string _ipJson, _ipDay, _ipCaption;
             internal readonly int[] SubOff = new int[PpMaxSubLines], SubOn = new int[PpMaxSubLines], SubMin = new int[PpMaxSubLines];
             internal int Total, Best, Count, Pairs;
             internal bool Four, ByRating, Body, ViewHome, ViewOurs, Held;
@@ -63,6 +72,9 @@ namespace SeasonReview
             internal void Reset()
             {
                 Array.Clear(Players); Array.Clear(Fallback); Array.Clear(Full); Array.Clear(Sent);
+                Array.Clear(PitchSlot);
+                PossessionJson = PitchCaption = null;
+                PitchReady = false;
                 Array.Clear(Order); Array.Clear(Group); Array.Clear(TopOrder);
                 Array.Clear(Position); Array.Clear(Display); Array.Clear(ShortNames); Array.Clear(Summary);
                 Array.Clear(Fitness); Array.Clear(Rating); Array.Clear(Tone); Array.Clear(Word);
@@ -133,6 +145,7 @@ namespace SeasonReview
                 if (Four)
                 {
                     Best = SortPp4(Total);
+                    if (PossessionJson != null) MatchPossession();
                 }
                 else SortMix();
                 var men = ViewHome ? Detail.hMen : Detail.aMen;
@@ -218,6 +231,82 @@ namespace SeasonReview
                 }
                 else if (mark.Label == "경고") Marks[player].Yellow = " " + mark.Time;
                 else if (mark.Label == "퇴장") Marks[player].Red = " " + mark.Time;
+            }
+
+            // The pooled sample retains the decoded strings only while its immutable
+            // source is unchanged. Slot matching is repeated on a substitution.
+            private void MatchPossession()
+            {
+                if (!ReferenceEquals(PossessionJson, _ipJson)) DecodePossession();
+                // MyTactic is a pre-match cache, not a feed. An undated, stale, or
+                // partially matched XI must not supply even a formation caption.
+                if (!ViewOurs || _ipCaption == null || string.IsNullOrEmpty(_ipDay) || _ipDay != Detail.date) return;
+                int used = 0, keepers = 0, onField = 0, sentOff = 0;
+                for (int i = 0; i < Total; ++i)
+                {
+                    var p = Players[i];
+                    if (p.Red) { ++sentOff; continue; }
+                    if (p.SubbedOff) continue;
+                    int found = -1;
+                    for (int k = 0; k < _ipNames.Length; ++k)
+                    {
+                        string name = _ipNames[k];
+                        if (string.IsNullOrEmpty(name) ||
+                            (!string.Equals(name, Full[i], StringComparison.OrdinalIgnoreCase) &&
+                             !string.Equals(name, p.Name, StringComparison.OrdinalIgnoreCase))) continue;
+                        if (found >= 0) return;
+                        found = k;
+                    }
+                    if (found < 0 || (used & (1 << found)) != 0 || _ipSlots[found] == null) return;
+                    used |= 1 << found;
+                    PitchSlot[i] = _ipSlots[found];
+                    if (PitchSlot[i] == "GK") ++keepers;
+                    ++onField;
+                }
+                if (keepers != 1 || onField + sentOff != 11) return;
+                PitchCaption = _ipCaption;
+                PitchReady = true;
+            }
+
+            private void DecodePossession()
+            {
+                _ipJson = PossessionJson;
+                _ipDay = _ipCaption = null;
+                Array.Clear(_ipNames); Array.Clear(_ipSlots);
+                try
+                {
+                    using var doc = JsonDocument.Parse(_ipJson);
+                    var root = doc.RootElement;
+                    if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("ok", out var ok) ||
+                        ok.ValueKind != JsonValueKind.True) return;
+                    static string Text(JsonElement o, string key) =>
+                        o.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()?.Trim() : null;
+                    _ipDay = Text(root, "at");
+                    string shape = Text(root, "ip");
+                    _ipCaption = string.IsNullOrEmpty(shape) || shape.Contains('<') || shape.Contains('>') ||
+                        shape.Length > 40 ? "공 소유 시" : "공 소유 시 · " + shape;
+                    if (!root.TryGetProperty("men", out var men) || men.ValueKind != JsonValueKind.Array ||
+                        men.GetArrayLength() > _ipNames.Length) return;
+                    int n = 0;
+                    foreach (var m in men.EnumerateArray())
+                    {
+                        if (m.ValueKind != JsonValueKind.Object) continue;
+                        _ipNames[n] = Text(m, "name");
+                        string code = Text(m, "ipPos");
+                        if (int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out int bits))
+                            code = bits is > 0 and < 32768 && (bits & (bits - 1)) == 0 ? PpMatchPos(bits) : null;
+                        else code = code?.ToUpperInvariant();
+                        _ipSlots[n++] = code switch
+                        {
+                            "GK" or "SW" or "DL" or "DR" or "DC" or "WBL" or "WBR" or "DM" or
+                            "ML" or "MR" or "MC" or "AML" or "AMR" or "AMC" or "ST" => code,
+                            "LB" => "DL", "RB" => "DR", "CB" => "DC", "LWB" => "WBL", "RWB" => "WBR",
+                            "CDM" => "DM", "CM" => "MC", "LM" => "ML", "RM" => "MR", "LW" => "AML",
+                            "RW" => "AMR", "CAM" => "AMC", "CF" => "ST", _ => null
+                        };
+                    }
+                }
+                catch (JsonException) { _ipCaption = null; }
             }
 
             private int SortPp4(int total)

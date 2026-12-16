@@ -209,10 +209,7 @@ namespace SeasonReview
             {
                 _luDataSig = sig;
                 var edge = _igLook.ResolveClubEdge(TryGetOurClubColor());
-                var tab = EnsureContrast(Color.Lerp(edge, Color.black, .25f), Color.white, 4.5f, true);
-                _luCard.style.borderLeftColor = new StyleColor(edge);
-                _luTab.style.backgroundColor = new StyleColor(tab);
-                _luClub.style.color = new StyleColor(EnsureContrast(Color.Lerp(tab, Color.white, .76f), tab, 4.5f, false));
+                TintTeamNotice(_luCard, _luTab, _luClub, edge);
                 SetLuText(_luClub, ShortClub(m.mineHome ? m.home : m.away));
                 SetLuText(_luMeta, (m.mineHome ? "홈 vs " : "원정 vs ") + ShortClub(m.mineHome ? m.away : m.home) + "  ·  주목할 선수");
                 SetLuText(_luShapeTag, shape);
@@ -256,9 +253,9 @@ namespace SeasonReview
             var box = _luCard = MakeFtRow();
             box.style.display = DisplayStyle.None;
             box.style.alignItems = new StyleEnum<Align>(Align.Stretch);
-            box.style.backgroundColor = new StyleColor(new Color(14f/255, 15f/255, 19f/255, .92f));
-            box.style.borderLeftWidth = new StyleFloat(4f * u);
-            Round(box, 6f * u);
+            var look = _igLook;
+            bool stock = look.Id == "muk";
+            StyleTeamNotice(box, look, u);
             if (_clip) box.style.overflow = _hidden;
             holder.Add(box); root.Add(holder);
             var tab = _luTab = MakeFtCol();
@@ -266,44 +263,41 @@ namespace SeasonReview
             tab.style.flexShrink = new StyleFloat(0f);
             tab.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             tab.style.paddingLeft = new StyleLength(8f * u); tab.style.paddingRight = new StyleLength(4f * u);
-            tab.Add(_luClub = GoalLabel("", Fs(11.5f), Color.white, true));
-            var title = GoalLabel("선발 XI", Fs(13.5f), Color.white, true);
+            tab.Add(_luClub = GoalLabel("", Fs(12f), Set51.Text, true));
+            var title = GoalLabel("선발 XI", Fs(13.5f), Set51.Gold, true);
             title.style.marginTop = new StyleLength(u); tab.Add(title);
             box.Add(tab);
             yield return ("lineup", "ClubTab");
 
             var mid = MakeFtCol();
-            mid.style.width = new StyleLength(274f * u);
-            mid.style.flexShrink = new StyleFloat(0f);
+            mid.style.flexGrow = mid.style.flexShrink = new StyleFloat(1f);
+            mid.style.minWidth = new StyleLength(0f);
+            if (_clip) mid.style.overflow = _hidden;
             mid.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             Pad(mid, 10f * u, 0f);
-            mid.Add(_luMeta = GoalLabel("", Fs(11.5f), new Color(168f/255, 174f/255, 184f/255, 1f), true));
+            mid.Add(_luMeta = GoalLabel("", Fs(12f), stock ? Set51.Muted : look.Dim, true));
             var row = MakeFtRow();
             row.style.marginTop = new StyleLength(3f * u);
-            row.Add(_luShapeTag = GoalLabel("", Fs(20f), new Color(242f/255, 177f/255, 52f/255, 1f), true));
+            row.Add(_luShapeTag = GoalLabel("", Fs(20f), stock ? Set51.Gold : look.Accent, true));
             _luShapeTag.style.flexShrink = new StyleFloat(0f);
-            row.Add(_luWatch = GoalLabel("", Fs(14f), new Color(240f/255, 242f/255, 245f/255, 1f), true));
+            row.Add(_luWatch = GoalLabel("", Fs(14f), stock ? Set51.Text : look.Text, true));
             _luWatch.style.flexShrink = new StyleFloat(1f); _luWatch.style.minWidth = new StyleLength(0f);
             mid.Add(row); box.Add(mid);
             yield return ("lineup", "FormationText");
 
             var slot = MakeFtRow(); slot.style.width = new StyleLength(118f * u);
-            slot.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            slot.style.alignItems = new StyleEnum<Align>(Align.Center);
-            slot.style.borderLeftWidth = new StyleFloat(u);
-            slot.style.borderLeftColor = new StyleColor(new Color(1f, 1f, 1f, .11f));
-            slot.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .04f));
+            StyleNoticeSlot(slot, look, u);
             var pitch = MakeFtRow();
             pitch.style.width = new StyleLength(108f * u); pitch.style.height = new StyleLength(54f * u);
             pitch.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            pitch.style.backgroundColor = new StyleColor(new Color(18f/255, 53f/255, 37f/255, 1f));
-            var line = new StyleColor(new Color(1f, 1f, 1f, .23f));
+            pitch.style.backgroundColor = new StyleColor(Pc(17, 57, 61));
+            var line = new StyleColor(Pc(120, 234, 207, .38f));
             void Stroke(VisualElement e)
             {
                 e.style.borderLeftColor = e.style.borderRightColor = e.style.borderTopColor = e.style.borderBottomColor = line;
                 e.style.borderLeftWidth = e.style.borderRightWidth = e.style.borderTopWidth = e.style.borderBottomWidth = new StyleFloat(u);
             }
-            Stroke(pitch);
+            Stroke(pitch); Round(pitch, 4f * u);
             var half = MakeFtCol(); half.style.position = Position.Absolute;
             half.style.left = new StyleLength(52.5f * u); half.style.width = new StyleLength(u);
             half.style.top = half.style.bottom = new StyleLength(0f); half.style.backgroundColor = line;
@@ -319,7 +313,7 @@ namespace SeasonReview
             {
                 var dot = _luDots[i] = MakeFtCol(); dot.style.position = Position.Absolute;
                 dot.style.width = dot.style.height = new StyleLength(6f * u);
-                dot.style.backgroundColor = new StyleColor(i == 0 ? new Color(1f, .8f, .3f, 1f) : Color.white);
+                dot.style.backgroundColor = new StyleColor(i == 0 ? Set51.Gold : Set51.Text);
                 Round(dot, 3f * u); pitch.Add(dot);
                 yield return ("lineup", "PitchDot");
             }

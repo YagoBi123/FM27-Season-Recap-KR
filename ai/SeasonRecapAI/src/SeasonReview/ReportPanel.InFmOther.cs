@@ -480,7 +480,7 @@ namespace SeasonReview
             float right = PpPx(18f);
             var tr = _ipSlots[1];
             if (_infoVisible && _infoPlace == "tr") right = Mathf.Max(right, InfoSideX + InfoW + PpPx(12f));
-            if (tr?.Visible == true) right = Mathf.Max(right, _ipTrRight + (tr.IsNoteCardB ? NoteCardBW : PushCardW) + PpPx(12f));
+            if (tr?.Visible == true) right = Mathf.Max(right, _ipTrRight + (tr.FrameW > 0 ? tr.FrameW : PushCardW) + PpPx(12f));
             right = RightBesidePp(right, _ogWidth);
             _ogHolder.style.left = Mathf.Max(0f, screen - right - _ogWidth);
             _ogHolder.style.top = PpPx(78f);
