@@ -9,7 +9,8 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private bool WidePage => _rows && _panelSize != PanelSize.Small &&
-            (float.IsNaN(_box.layout.width) || _box.layout.width >= 1000f);
+            (float.IsNaN(_box.layout.width) || _box.layout.width - SideNavWidth >= 1000f);
+        private float SideNavWidth => !_sideNav ? 0f : CompactRail ? 52f : 176f;
 
         private void AddPageContent(VisualElement page, PanelTab tab, bool cover)
         {

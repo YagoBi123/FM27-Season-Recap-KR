@@ -50,6 +50,8 @@ namespace SeasonReview
         private readonly List<Button> _groupButtons = new();
         private readonly List<int> _groupOfButton = new();
         private VisualElement _subBar;
+        private bool _sideNav;
+        private Strings _recapStrings;
         private Button _previousPage, _nextPage;
         private Label _pagePosition;
         private int _pageIndex;
@@ -323,7 +325,7 @@ namespace SeasonReview
                     _nextLoadLine = DateTime.UtcNow.AddMilliseconds(500);
                     try { _loadLine.text = LoadingLine(); } catch (Exception) { _loadLine = null; }
                 }
-                if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
+                if (_controller.TakePanelRefresh(_model?.Source ?? _model) is { } refreshed && _open)
                     Guarded("refresh", () => Render(refreshed, _pageIndex));
                 // panel-busy-v1 (버밍엄 1/1 09:50: the mid-season review opened on the team screen, the match started a minute later and the
                 // panel sat on '불러오는 중' over FM for the whole match): still loading and the game busy for 3 s → close, reopen when idle
@@ -479,6 +481,7 @@ namespace SeasonReview
             {
                 Title = m.Title, Subtitle = m.Subtitle, Banner = m.Banner, Club = m.Club, CoverTitle = m.CoverTitle,
                 PreviousPage = m.PreviousPage, NextPage = m.NextPage, Artwork = m.Artwork, Document = m.Document, Close = m.Close,
+                Source = m.Source ?? m,
                 Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
             };
             c.Tiles.AddRange(m.Tiles);
@@ -550,6 +553,8 @@ namespace SeasonReview
             _box = null;
             _tooltip = null;
             _body = null;
+            _sideNav = false;
+            _recapStrings = null;
             _model = null;
             _tabViews = null;
             _pitchRows.Clear();
@@ -1251,8 +1256,36 @@ namespace SeasonReview
         {
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
-            Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
+            // Small and the no-row compatibility path retain the existing joined tabs and footer.
+            // A resize may pass the current projection back into Render.
+            var previous = _model ?? model;
+            _recapStrings = Plugin.LoadStrings();
+            bool useList = _rows && _panelSize != PanelSize.Small;
+            if (useList) model = RecapNavigation.Project(model, _recapStrings, SeasonController.Money);
+            else if (model.Board != null) model = model.Source ?? model;
+            _sideNav = useList && model.Board != null && model.Tabs.Count > 0;
+
+            // AI writing rebuilds rows for the very same document, even in Small.
+            // Retain the original refresh and award key without chaining projections.
+            var owner = _model?.Source ?? _model;
+            if (model.Document?.AiApplied == true && ReferenceEquals(owner?.Document, model.Document)
+                && !ReferenceEquals(model, owner) && !ReferenceEquals(model, _model))
+                model.Source = owner;
+
+            // Optional pages can appear or disappear after writing or refreshing a report.
+            if (initialPage > 0 && initialPage < previous.Tabs.Count && !ReferenceEquals(previous, model))
+            {
+                string id = previous.Tabs[initialPage].Id;
+                int target = model.Tabs.FindIndex(t => t.Id == id);
+                if (target < 0) target = model.Tabs.FindIndex(t => t.Shows(id));
+                initialPage = target < 0 ? 0 : target;
+            }
+            _pageIndex = Math.Clamp(initialPage, 0, Math.Max(0, model.Tabs.Count - 1));
+            Trail.Mark("render " + model.Tabs.Count + " tabs, page " + _pageIndex);
             _model = model;
+            _body = null;
+            _previousPage = _nextPage = null;
+            _pagePosition = null;
             _box.style.backgroundColor = new StyleColor(BoxBg);
             _box.Clear();
             _tooltip = null;
@@ -1296,7 +1329,7 @@ namespace SeasonReview
             // Achievement notices on/off, saved to the config file at once.
             if (model.Message == null && Plugin.AchievementToasts != null && !Plugin.RecapOnly)
             {
-                var strings = Plugin.LoadStrings();
+                var strings = _recapStrings;
                 string ToggleText() => strings.Get(Plugin.AchievementToasts.Value ? "toast.toggle.on" : "toast.toggle.off");
                 Button toggle = null;
                 toggle = MakeButton(ToggleText(), TabBg, () =>
@@ -1312,7 +1345,7 @@ namespace SeasonReview
             }
             if (model.Message == null && Plugin.PanelTextScale != null)
             {
-                var sizeStrings = Plugin.LoadStrings();
+                var sizeStrings = _recapStrings;
                 var size = MakeButton(sizeStrings.Get("panel.textsize." + TextScaleStep()), TabBg, () =>
                 {
                     int[] steps = { 90, 100, 115 };
@@ -1365,7 +1398,7 @@ namespace SeasonReview
             {
                 var document = model.Document;
                 Button browser = null;
-                browser = MakeButton(Plugin.LoadStrings().Get("panel.openhtml"), TabBg, () => OpenInBrowser(document, browser));
+                browser = MakeButton(_recapStrings.Get("panel.openhtml"), TabBg, () => OpenInBrowser(document, browser));
                 browser.style.marginRight = new StyleLength(8f);
                 browser.style.fontSize = new StyleLength(13f);
                 if (!_rows) browser.style.width = new StyleLength(200f);
@@ -1450,9 +1483,53 @@ namespace SeasonReview
             }
             if (_loading) { _loadLine = Text(LoadingLine(), 14f, AccentColor); _box.Add(Spaced(_loadLine, 2f, 0f)); }
 
+            if (_sideNav)
+            {
+                var nav = new VisualElement();
+                nav.style.width = new StyleLength(SideNavWidth - 8f);
+                nav.style.flexShrink = new StyleFloat(0f);
+                nav.style.backgroundColor = new StyleColor(TitleBg);
+                nav.style.borderRightWidth = new StyleFloat(1f);
+                nav.style.borderRightColor = new StyleColor(CardBorder);
+                nav.style.paddingTop = new StyleLength(6f);
+                bool compact = CompactRail;
+                for (int i = 0; i < model.Tabs.Count; i++)
+                {
+                    int index = i;
+                    var tab = model.Tabs[i];
+                    var item = SideItem(tab, compact, () => SelectTab(index));
+                    _tabButtons.Add(item);
+                    nav.Add(item);
+                }
+                var split = new VisualElement();
+                if (_panelSize == PanelSize.Full)
+                {
+                    split.style.width = new StyleLength(Length.Percent(100f));
+                    split.style.maxWidth = new StyleLength(1536f);
+                    split.style.alignSelf = new StyleEnum<Align>(Align.Center);
+                }
+                split.style.flexDirection = _rowDirection;
+                split.style.flexGrow = new StyleFloat(1f);
+                split.style.flexShrink = new StyleFloat(1f);
+                split.style.flexBasis = new StyleLength(0f);
+                split.style.minHeight = new StyleLength(0f);
+                split.style.marginTop = new StyleLength(8f);
+                split.Add(nav);
+                _body = new VisualElement();
+                _body.style.flexGrow = new StyleFloat(1f);
+                _body.style.flexShrink = new StyleFloat(1f);
+                _body.style.flexBasis = new StyleLength(0f);
+                _body.style.minWidth = _body.style.minHeight = new StyleLength(0f);
+                _body.style.marginLeft = new StyleLength(8f);
+                split.Add(_body);
+                _box.Add(split);
+                SelectTab(_pageIndex);
+                return;
+            }
+
             // Main tabs (one per group) on top; the pages of the open group as smaller tabs below.
             // The contents stay reachable when the game runs in a narrow window.
-            var groupStrings = Plugin.LoadStrings();
+            var groupStrings = _recapStrings;
             var tabBar = new ScrollView(ScrollViewMode.Horizontal);
             tabBar.style.flexShrink = new StyleFloat(0f);
             tabBar.style.marginTop = new StyleLength(8f);
@@ -1519,7 +1596,7 @@ namespace SeasonReview
                 pager.Add(_pagePosition);
                 pager.Add(_nextPage);
                 _box.Add(Spaced(pager, 6f, 0f));
-                SelectTab(Math.Min(initialPage, model.Tabs.Count - 1));
+                SelectTab(_pageIndex);
             }
         }
 
@@ -1569,6 +1646,7 @@ namespace SeasonReview
             bool several = _model.Tabs.Count(t => t.Group == openGroup) > 1;
             for (int i = 0; i < _tabButtons.Count; i++)
             {
+                if (_sideNav) { PaintSideItem(i, i == index); continue; }
                 PaintSubTab(_tabButtons[i], i == index);
                 // Only the pages of the open group, and only when it has more than one.
                 bool shown = several && i < _model.Tabs.Count && _model.Tabs[i].Group == openGroup;
@@ -1582,9 +1660,12 @@ namespace SeasonReview
             _body.Clear();
             _body.Add(_tabViews[index]);
             Trail.Mark("tab shown");
-            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);   // motta-ui-fix1: book.position already ends with the page name
-            Try(() => _previousPage.SetEnabled(index > 0));
-            Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
+            if (!_sideNav)
+            {
+                _pagePosition.text = NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);
+                Try(() => _previousPage.SetEnabled(index > 0));
+                Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
+            }
             if (!_loggedLayout)
             {
                 _measureView = _tabViews[index];
@@ -1690,8 +1771,21 @@ namespace SeasonReview
             content.width = new StyleLength(Length.Percent(100f));
             content.maxWidth = new StyleLength(Length.Percent(100f));
             content.minWidth = new StyleLength(0f);
+            if (_sideNav && tab.Id == "overview")
+            {
+                // Keep the same viewport handle for keyboard navigation. An anchored board does
+                // not contribute to the scroll extent, and never needs a wheel or a scrollbar.
+                view.style.minHeight = new StyleLength(0f);
+                view.style.flexBasis = new StyleLength(0f);
+                var board = new VisualElement();
+                if (_absolute) { Anchor(board, 0f); view.contentViewport.Add(board); }
+                else view.Add(board);
+                AddSeasonBoard(board);
+                return view;
+            }
             _headingSink = cover ? null : new List<(string Text, VisualElement Element)>();
-            AddPageContent(view, tab, cover);
+            if (_sideNav && !cover) AddDensePage(view, tab);
+            else AddPageContent(view, tab, cover);
             var headings = _headingSink;
             _headingSink = null;
             if (headings != null) Try(() => AddJumpBar(view, headings));
@@ -1811,7 +1905,7 @@ namespace SeasonReview
             var row = new VisualElement();
             row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             row.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
-            var icon = Text(positive ? "☺" : "", 13f, new Color(0.08f, 0.22f, 0.14f));
+            var icon = Text(positive ? "+" : "-", 13f, new Color(0.08f, 0.22f, 0.14f));
             icon.style.backgroundColor = new StyleColor(positive ? new Color(0.26f, 0.77f, 0.47f) : new Color(0.86f, 0.36f, 0.36f));
             icon.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
             icon.style.width = icon.style.height = new StyleLength(17f);
