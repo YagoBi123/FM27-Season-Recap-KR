@@ -538,14 +538,13 @@ namespace SeasonReview
                     widest = Math.Max(widest, w);
                     shortest = Math.Min(shortest, h);
                     tallest = Math.Max(tallest, h);
-                    if (widest * (count + 1) + count * 10f > available || tallest > shortest * 1.65f) break;
+                    if (widest * (count + 1) + count * 10f > available || tallest > shortest * 2.2f) break;
                     count++;
                 }
                 if (count == 1)
                 {
                     var card = RenderBlocks(tab, first);
-                    if (columns > 1 && width < available)
-                        card.style.maxWidth = new StyleLength(Math.Max(380f, width));
+                    // rcu-size-v1: a card alone on its row spans the row (no staircase of uneven widths).
                     page.Add(card);
                 }
                 else

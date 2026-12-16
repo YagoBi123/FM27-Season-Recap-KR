@@ -11,11 +11,22 @@ namespace SeasonReview.Tests
             foreach (float scale in new[] { 0.90f, 1f, 1.15f })
             {
                 foreach (float body in new[] { 12f, 13f, 14f, 16f })
-                    Assert.InRange(RecapLayout.Font(body, scale), 12f, 13f);
-                Assert.InRange(RecapLayout.Font(9f, scale), 10.5f, 12f);
-                Assert.InRange(RecapLayout.Font(20f, scale), 18f, 22f);
-                Assert.InRange(RecapLayout.Font(23f, scale), 22f, 24f);
+                    Assert.InRange(RecapLayout.Font(body, scale), 11.25f, 12.75f);
+                Assert.InRange(RecapLayout.Font(9f, scale), 10.5f, 11.5f);
+                Assert.InRange(RecapLayout.Font(20f, scale), 16f, 20f);
+                Assert.InRange(RecapLayout.Font(23f, scale), 19.5f, 22.5f);
             }
+        }
+
+        [Theory]
+        [InlineData(720, 1.0)]
+        [InlineData(900, 1.25)]
+        [InlineData(1080, 1.2)]
+        [InlineData(1440, 1.6)]
+        public void RecapIsNotBlownUpOnBigScreens(int height, double zoom)
+        {
+            // rcu-size-v1: 1080p used to draw the recap at 1.5x, 1440p at 2x.
+            Assert.Equal(zoom, (double)height / RecapLayout.ReferenceSize(height).Height, 3);
         }
 
         [Theory]
@@ -27,7 +38,7 @@ namespace SeasonReview.Tests
             // Geometry budget, not a native font/render test. The panel's own zoom
             // depends on the screen, not the game skin. Reserve a 48 px toolbar,
             // an optional one-line stale indicator, and the inter-section spacing.
-            double factor = (double)width / RecapLayout.Width;
+            double factor = (double)height / RecapLayout.ReferenceSize(height).Height;
             double w = width / factor, h = height / factor;
             double innerX = RecapLayout.PaddingX * 2 + 2;
             double innerY = RecapLayout.PaddingY * 2 + 2 + 48 + 24 + 8;

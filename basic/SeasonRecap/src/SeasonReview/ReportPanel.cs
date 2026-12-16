@@ -574,8 +574,10 @@ namespace SeasonReview
                 if (!textCopied) Plugin.L.LogDebug("Panel: game text settings not found.");
                 own.scaleMode = PanelScaleMode.ScaleWithScreenSize;
                 // Own recap surface only. Never modify a borrowed setting or the game's zoom.
+                // rcu-size-v1 (jacob 12-16 "글씨가 다 너무 커"): a 1280x720 reference blew the recap up 1.5x on 1080p and 2x on
+                // 1440p. Up to 900 px high the design is drawn 1:1; above that the canvas grows to 1600x900, so 1080p is 1.2x.
                 own.referenceResolution = Plugin.RecapOnly && objectName == OwnName
-                    ? new Vector2Int(RecapLayout.Width, RecapLayout.Height) : new Vector2Int(1920, 1080);
+                    ? RecapReference() : new Vector2Int(1920, 1080);
                 own.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                 own.match = 0.5f;
                 own.sortingOrder = highestOrder + 100f + orderOffset;
@@ -1883,6 +1885,12 @@ namespace SeasonReview
 
         /// <summary>recap-dense-v1 (jacob 12-12 "너무 다 큼지막해서 눈에안들어와"): the panel had ~16 different text sizes, so
         /// nothing stood out. Every label snaps to five steps (12 · 13.5 · 15 · 19 · 28) plus 36 for the cover number only.</summary>
+        private static Vector2Int RecapReference()
+        {
+            var (w, h) = RecapLayout.ReferenceSize(Screen.height);
+            return new Vector2Int(w, h);
+        }
+
         internal static float TypeStep(float size)
         {
             if (size < 12.75f) return size < 11f ? size : 12f;
