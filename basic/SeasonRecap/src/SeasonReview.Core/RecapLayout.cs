@@ -77,7 +77,7 @@ namespace SeasonReview
             if (requested >= 23f) return 21f + nudge;
             if (requested >= 17f) return Math.Clamp(requested - 2f + nudge, 16f, 20f);
             if (requested >= 12f) return 12f + nudge * 0.5f;
-            return Math.Clamp(10.5f + nudge * 0.5f, 10.5f, 11.5f);
+            return Math.Clamp(11f + nudge * 0.5f, 11f, 11.5f);   // Fable: 11 px floor at 1:1
         }
     }
 }
