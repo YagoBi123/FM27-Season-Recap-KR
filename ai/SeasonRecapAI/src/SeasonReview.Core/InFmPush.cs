@@ -17,7 +17,7 @@ namespace SeasonReview
         // One disposable document travels with the latest raw packet. The push
         // reader takes exclusive ownership. Other readers keep their raw path.
         private static JsonDocument _prepared;
-        private static volatile string _stateJson = "{\"on\":false,\"words\":[]}";
+        private static volatile string _stateJson = "{\"on\":false,\"words\":[],\"cfg\":" + InFmCfg.DefaultStyleFlags + "}";
         private static long _seq, _lastPushTicks;
         internal static volatile bool PollAsked;
         /// <summary>Fable 611 FIX-1: the lab channel is on (the live answer carries infm:true so the page loads mod-infm.js only then).</summary>
@@ -182,8 +182,11 @@ namespace SeasonReview
         private static Dictionary<string, string> _vals = new(StringComparer.OrdinalIgnoreCase);
         private static HashSet<string> _onPieces;
         private static bool _hasJson, _masterOn, _masterOffSaid;
-        private static string _setId, _boardSkin, _clientFlagsJson = "{}";
-        private static volatile string _goalLook = "a";
+        internal const string DefaultGoalLook = "e";
+        internal const string DefaultStyleFlags = "{\"goallook\":\"" + DefaultGoalLook + "\",\"setchat\":false}";
+        private static string _setId, _boardSkin;
+        private static volatile string _clientFlagsJson = DefaultStyleFlags;
+        private static volatile string _goalLook = DefaultGoalLook;
         private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
         internal static string ConfigFolder;
         // Read-only view state. Never merged into the saved cfg or the lab switch text.
@@ -237,13 +240,18 @@ namespace SeasonReview
         internal static bool MasterOffNewerThan(DateTime txtMtimeUtc) { lock (Gate) return _hasJson && _masterOffSaid && _lastMtimeUtc >= txtMtimeUtc; }
         internal static string SetId { get { lock (Gate) return _setId; } }
         internal static string BoardSkin { get { lock (Gate) return _boardSkin; } }
-        // The GOAL band and scorer card share this preference. Per-piece set
-        // precedence is resolved by ReportPanel, never by the HTTP worker.
+        // The HTTP worker only normalizes JSON. ReportPanel resolves worn pieces on the UI thread.
         internal static string GoalLook => _goalLook;
         private static string ParseGoalLook(JsonElement value) =>
             value.ValueKind == JsonValueKind.String
-                ? value.GetString()?.Trim() switch { "b" or "B" => "b", "c" or "C" => "c", _ => "a" }
-                : "a";
+                ? value.GetString()?.Trim() switch
+                {
+                    "a" or "A" => "a", "b" or "B" => "b", "c" or "C" => "c",
+                    "d" or "D" => "d", "e" or "E" => "e", "f" or "F" => "f",
+                    _ => DefaultGoalLook
+                }
+                : DefaultGoalLook;
+        private static bool ParseSetChat(JsonElement value) => value.ValueKind == JsonValueKind.True;
         internal static string ClientFlagsJson => _clientFlagsJson;
 
         internal static bool PieceOn(string id) { lock (Gate) return _masterOn && _onPieces != null && _onPieces.Contains(id); }
@@ -326,6 +334,8 @@ namespace SeasonReview
                 fields.Remove("resetPlace");
                 if (fields.TryGetValue("goallook", out var look))
                     fields["goallook"] = JsonSerializer.SerializeToElement(ParseGoalLook(look));
+                if (fields.TryGetValue("setchat", out var chat))
+                    fields["setchat"] = JsonSerializer.SerializeToElement(ParseSetChat(chat));
                 if (fields.Count > 0)
                 {
                     System.IO.File.WriteAllText(path, JsonSerializer.Serialize(fields));
@@ -360,7 +370,7 @@ namespace SeasonReview
             _lastCheckUtc = now;
             try
             {
-                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _masterOffSaid = false; _goalLook = "a"; _onPieces = null; _vals.Clear(); _clientFlagsJson = "{}"; } return false; }
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _masterOffSaid = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
                 var mt = System.IO.File.GetLastWriteTimeUtc(p);
                 if (!force && _hasJson && mt == _lastMtimeUtc) return true;
                 _lastMtimeUtc = mt;
@@ -371,7 +381,8 @@ namespace SeasonReview
                 bool offSaid = root.TryGetProperty("on", out var offEl) && offEl.ValueKind == System.Text.Json.JsonValueKind.False;
                 string setId = root.TryGetProperty("set", out var sEl) && sEl.ValueKind == System.Text.Json.JsonValueKind.String ? sEl.GetString() : null;
                 string bSkin = root.TryGetProperty("board", out var bEl) && bEl.ValueKind == System.Text.Json.JsonValueKind.String ? bEl.GetString() : null;
-                string goalLook = root.TryGetProperty("goallook", out var gl) ? ParseGoalLook(gl) : "a";
+                string goalLook = root.TryGetProperty("goallook", out var gl) ? ParseGoalLook(gl) : DefaultGoalLook;
+                bool setChat = root.TryGetProperty("setchat", out var sc) && ParseSetChat(sc);
                 var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 string capMode = "15", noticeCsv = "inj,trf,rec,con";
@@ -406,8 +417,12 @@ namespace SeasonReview
                     }
                 if (map.TryGetValue("cap.mode", out var cm)) capMode = cm;
                 if (map.TryGetValue("notice.kinds", out var nk)) noticeCsv = nk;
-                string flags = "{\"capMode\":\"" + (capMode == "pin" ? "pin" : "15") + "\",\"notice\":\"" + noticeCsv.Replace("\"", "") + "\"}";
-                lock (Gate) { _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = master ? goalLook : "a"; }
+                string flags = JsonSerializer.Serialize(new
+                {
+                    capMode = capMode == "pin" ? "pin" : "15", notice = noticeCsv,
+                    goallook = goalLook, setchat = setChat
+                });
+                lock (Gate) { _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; }
                 return true;
             }
             catch (Exception) { return false; }

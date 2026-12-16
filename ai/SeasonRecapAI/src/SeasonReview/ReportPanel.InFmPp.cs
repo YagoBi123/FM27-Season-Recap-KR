@@ -431,6 +431,8 @@ namespace SeasonReview
                     return;
                 }
 
+                // A prebuilt board needs neither a fresh snapshot nor a row job yet.
+                if (R3KickHold()) return;
                 string ppKey = _ppKeyCached;
                 { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3 && InFmBottomProbe) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
                 if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }
@@ -537,6 +539,13 @@ namespace SeasonReview
             if (now >= _ppNextData && TryInFmWork(InFmWork.Pp))
             {
                 bool redraw = _ppNextData == default;
+                // Expire an old row cue even while the release gate holds the
+                // same snapshot. Do not resample or reopen a dismissed piece.
+                if (_pp4 != null && _pp4.SignalUntil != default && now >= _pp4.SignalUntil)
+                {
+                    _pp4.SignalUntil = default;
+                    redraw = true;
+                }
                 _ppNextData = now.AddSeconds(1);
                 d.Min = LiveMatch.BoardClock(minute, now, false);
                 UpdatePpMinute(d.Min);
@@ -726,14 +735,15 @@ namespace SeasonReview
                 int onMin = p.On > 0 ? p.On : (bufIdx >= 11 ? p.Mt : 0);
                 string pos = _ppColPos ? c.Position[bufIdx] : null;
                 string dispName = c.Display[bufIdx];
-                bool blink = warnOn && p.LowCondition && _ppBlink;   // card-plain-v1 (jacob 12-15 01:58 KST '카드나오면 반짝이는거말고 그냥 노란색'): a card never blinks
+                bool blink = !_ppLook.Family && warnOn && p.LowCondition && _ppBlink;   // card-plain-v1 (jacob 12-15 01:58 KST '카드나오면 반짝이는거말고 그냥 노란색'): a card never blinks
 
                 // ppmix-v1: resolve live FM rating chip colour (or FM default fallback) per tick
                 Color rtBg = Color.clear, rtFg = PpPosCol;
                 uint rtBgPack = 0, rtFgPack = 0;
                 if (_ppColRt)
                 {
-                    ResolvePpRatingChipColours(p.Rating, out rtBg, out rtFg);
+                    if (_ppLook.Family) P4RatingColours(p.Rating, out rtBg, out rtFg);
+                    else ResolvePpRatingChipColours(p.Rating, out rtBg, out rtFg);
                     rtBgPack = PackPpColor32(rtBg);
                     rtFgPack = PackPpColor32(rtFg);
                 }
@@ -830,11 +840,12 @@ namespace SeasonReview
                 ApplyPpFitnessRing(_ppCondRing[r], ref _ppRingKey[r], p.Cond);
                 SetPpText(_ppCond[r], ref _ppCondCache[r], c.Fitness[bufIdx]);
                 bool lowBlink = key.Warn && p.LowCondition;
-                byte cTone = lowBlink ? (byte)(_ppBlink ? 3 : 2) : (byte)1;
+                byte cTone = _ppLook.Family ? (byte)(p.HasCond && p.Cond is > 0 and <= 40 ? 4 : 1)
+                    : lowBlink ? (byte)(_ppBlink ? 3 : 2) : (byte)1;
                 if (cTone != _ppCondTier[r])
                 {
                     _ppCondTier[r] = cTone;
-                    _ppCond[r].style.color = new StyleColor(cTone == 3 ? PpCardRed : cTone == 2 ? PpRedRing : P4Stock ? PpFitNumCol : _ppLook.Text);
+                    _ppCond[r].style.color = new StyleColor(cTone == 4 ? _ppLook.CancelEdge : cTone == 3 ? PpCardRed : cTone == 2 ? PpRedRing : P4Stock ? PpFitNumCol : _ppLook.Text);
                 }
             }
 
@@ -867,6 +878,9 @@ namespace SeasonReview
 
         private void BuildInFmPp()
         {
+            // The pre-kick queue can still hold a partially built document at kick-off.
+            // Keep its iterator intact. TickInFmPp queues it again after the quiet period.
+            if (R3KickHold()) return;
             try
             {
                 if (_ppObject == null && !PrepareInFmDocument("pp")) return;
@@ -924,7 +938,7 @@ namespace SeasonReview
             foreach (var step in BakePpUiTextureSteps()) yield return step;
             for (int r = 0; r < PpMaxRows; r++) { _ppFaceImg[r] = null; _ppFaceIni[r] = null; _ppFaceHas[r] = false; _ppFaceName[r] = null; }
 
-            var look = _ppLook = PieceLook("pp");
+            var look = _ppLook = FamilyLook("pp");
             var initDet = LiveMatch.MatchNow;
             _ppAppliedBandPal = ResolvePpClubBandPalette(initDet, initDet?.mineHome ?? true, true);
 
@@ -1208,7 +1222,7 @@ namespace SeasonReview
                 row.style.height = new StyleLength(rowH);
                 row.style.paddingLeft = row.style.paddingRight = new StyleLength(PpMixUnit(10f, is720));
                 if (P4Stock) { if ((r & 1) == 0) row.style.backgroundColor = new StyleColor(PpZebraBg); }
-                else row.style.backgroundColor = new StyleColor((r & 1) == 0 ? look.Head : look.Bg);
+                else row.style.backgroundColor = new StyleColor((r & 1) == 0 ? (look.Family ? look.Alt : look.Head) : look.Bg);
 
                 // Build cell elements
                 _ppNo[r] = GoalLabel("", fsS, P4Stock ? Set51.Sky : look.Text, bold: true);
@@ -1353,7 +1367,7 @@ namespace SeasonReview
                 rtWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 rtWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
                 Try(() => rtWrap.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
-                Round(rtWrap, PpMixUnit(3f, is720));
+                Round(rtWrap, PpMixUnit(look.Family ? Mathf.Min(10, look.Radius) : 3f, is720));
 
                 _ppRating[r] = GoalLabel(PpTabDigits("–", "0.58em"), fsF, Color.white, bold: true);
                 _ppRating[r].enableRichText = true;
@@ -1428,8 +1442,7 @@ namespace SeasonReview
             b.style.marginLeft = b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
             b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
             P4Paint(b, PpHdrBtnBg, P4Tone.Control, _ppBuiltFour);
-            Round(b, sz * 0.2f);
-            b.style.color = new StyleColor(PpHdrBtnFg);
+            if (!_ppLook.Family) Round(b, sz * 0.2f);
             b.style.fontSize = new StyleLength(fs);
         }
 
@@ -1559,6 +1572,14 @@ namespace SeasonReview
         {
             if (_ppHeaderBand == null || !pal.Valid) return;
             if (_ppBuiltFour) { ApplyPp4Band(pal); return; }
+            if (_ppLook.Family)
+            {
+                _ppBoard.style.borderLeftColor = new StyleColor(_ppLook.Id == "a" ? pal.Left : _ppLook.Rim);
+                _ppHeaderBand.style.backgroundColor = new StyleColor(_ppLook.Head);
+                _ppHeaderTitle.style.color = new StyleColor(_ppLook.HeadText);
+                _ppCrestIni.style.color = new StyleColor(_ppLook.OnAccent);
+                return;
+            }
             if (_ppLook.Modern)
             {
                 _ppBoard.style.borderLeftColor = new StyleColor(_ppLook.ResolveClubEdge(pal.Left));
@@ -2096,6 +2117,18 @@ namespace SeasonReview
                 _ppRingEmptyTex = BakePpRingStepTex(PpRingTrack, 0);
                 yield return ("pp", "BakeRing");
             }
+            // One transparent sweep per step serves every PP4 palette. Tint the
+            // Image on a value or style change. No texture uploads on the goal frame.
+            if (_ppBuiltFour)
+            {
+                for (int st = 1; st <= 12; st++)
+                {
+                    if (_pp4Arcs[st] != null) continue;
+                    _pp4Arcs[st] = BakePpRingStepTex(Color.white, st, maskOnly: true);
+                    yield return ("pp", "BakeRing");
+                }
+                yield break;
+            }
             for (int d = 0; d < 5; d++)
             {
                 int t = PpCondPalIdx(PpCondDefault[d]);
@@ -2111,13 +2144,22 @@ namespace SeasonReview
 
         private (int Offset, float Angle, byte Alpha)[] _ppRingMask;
 
-        private Texture2D BakePpRingStepTex(Color arcCol, int step12)
+        private readonly Texture2D[] _pp4Arcs = new Texture2D[13];
+
+        private Texture2D BakePpRingStepTex(Color arcCol, int step12, bool maskOnly = false)
         {
             const int S = 48;
             var rgba = new byte[S * S * 4];
             float sweepDeg = Mathf.Clamp(step12, 0, 12) * 30f;
             foreach (var (o, angle, alpha) in _ppRingMask)
             {
+                if (maskOnly)
+                {
+                    float coverage = step12 >= 12 ? 1f : Mathf.Clamp01((sweepDeg - angle) * .5f + .5f);
+                    rgba[o] = rgba[o + 1] = rgba[o + 2] = 255;
+                    rgba[o + 3] = (byte)Mathf.RoundToInt(coverage * alpha);
+                    continue;
+                }
                 Color c = PpRingTrack;
                 if (step12 >= 12) c = arcCol;
                 else if (step12 > 0)
@@ -2136,7 +2178,11 @@ namespace SeasonReview
         private Texture2D RegisterPpUiTex(int w, int h, byte[] rgba)
         {
             var tex = UploadPicture(null, new ArtworkPixels(w, h, rgba), new InvalidDataException("pp-ui"));
-            if (tex != null) _ppUiTextures.Add(tex);
+            if (tex != null)
+            {
+                _ppUiTextures.Add(tex);
+                tex.hideFlags = HideFlags.HideAndDontSave;
+            }
             return tex;
         }
 
@@ -2195,10 +2241,11 @@ namespace SeasonReview
         private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond) =>
             PaintPpFitnessRing(el, ref cacheKey, cond, null, false);
 
-        private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond, Image arc) =>
-            PaintPpFitnessRing(el, ref cacheKey, cond, arc, true);
+        private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond, Image arc, P4Cue cue = P4Cue.None) =>
+            PaintPpFitnessRing(el, ref cacheKey, cond, arc, true, cue);
 
-        private void PaintPpFitnessRing(VisualElement el, ref byte cacheKey, int cond, Image arc, bool board)
+        private void PaintPpFitnessRing(VisualElement el, ref byte cacheKey, int cond, Image arc, bool board,
+            P4Cue cue = P4Cue.None)
         {
             if (el == null) return;
             int step = cond <= 0 ? 0 : cond >= 100 ? 12 : Mathf.Clamp(Mathf.RoundToInt(cond * 12f / 100f), 1, 11);
@@ -2206,8 +2253,8 @@ namespace SeasonReview
             int tier = step == 0 ? 0 : PpCondPalIdx(col);
             byte key = (byte)((tier << 4) | step);
             if (key == cacheKey) return;
-            Texture2D tex = step == 0 ? _ppRingEmptyTex : _ppRingTextures[tier, step];
-            if (step > 0 && tex == null && _ppRingEmptyTex != null)
+            Texture2D tex = board ? _pp4Arcs[step] : step == 0 ? _ppRingEmptyTex : _ppRingTextures[tier, step];
+            if (!board && step > 0 && tex == null && _ppRingEmptyTex != null)
             {
                 // A newly sampled FM colour, once per missing step. No texture work on a cache hit.
                 try { tex = _ppRingTextures[tier, step] = BakePpRingStepTex(_ppCondPal[tier], step); }
@@ -2217,24 +2264,31 @@ namespace SeasonReview
             bool bound = false;
             if (board)
             {
-                // Four coarse quadrants under the precise clockwise arc. No dependence on
-                // backgroundImage, on the empty texture being ready, or on the current style set.
                 var rim = el.style;
-                var ink = new StyleColor(new Color(col.r, col.g, col.b, 1f));
-                var rest = new StyleColor(PpRingTrack);
-                rim.borderRightColor = step > 0 ? ink : rest;
-                rim.borderBottomColor = step >= 5 ? ink : rest;
-                rim.borderLeftColor = step >= 8 ? ink : rest;
-                rim.borderTopColor = step == 12 ? ink : rest;
+                bool marked = cue != P4Cue.None;
+                Color track = marked ? Color.Lerp(P4CueFill(cue), P4CueInk(cue), .28f) :
+                    _ppLook.Family ? _ppLook.Track : PpRingTrack;
+                Color tint = cue == P4Cue.Low ? P4Rgb(0xffe69d) : marked ? P4CueInk(cue) :
+                    _ppLook.Family && _ppLook.Light ? Color.Lerp(col, _ppLook.Text, .38f) : col;
+                tint.a = 1f;
+                rim.backgroundColor = new StyleColor(_ppLook.Family ? Color.clear : _ppLook.Cell);
                 if (arc != null)
                 {
                     try
                     {
                         arc.image = tex;
-                        bound = tex != null && arc.image == tex;
+                        arc.tintColor = tint;
+                        bound = step == 0 || (tex != null && arc.image == tex);
                     }
                     catch (Exception) { try { arc.image = null; } catch (Exception) { } }
                 }
+                // Retain the independent fallback border under the tintable arc.
+                var ink = new StyleColor(tint);
+                var rest = new StyleColor(track);
+                rim.borderRightColor = !bound && step > 0 ? ink : rest;
+                rim.borderBottomColor = !bound && step >= 5 ? ink : rest;
+                rim.borderLeftColor = !bound && step >= 8 ? ink : rest;
+                rim.borderTopColor = !bound && step == 12 ? ink : rest;
             }
             else
             {
@@ -2421,7 +2475,7 @@ namespace SeasonReview
                 return clean.Length > 0 ? (full.Substring(0, sp) + " " + clean + ".") : full.Substring(0, sp);
             }
             if (full[0] != '.' && sp == 2 && full[1] == '.') return full[0] + ". " + rest;
-            return full.Substring(0, 1) + ". " + rest;
+            return StringInfo.GetNextTextElement(full) + ". " + rest;
         }
 
         private void SetPpVisible(bool on)
@@ -2471,6 +2525,7 @@ namespace SeasonReview
             _ppRingLayoutLogged = false;
             _ppRingEmptyTex = _ppCrestPlateTex = _ppAmberLineTex = _ppGrpLineTex = _ppBallTex = _ppMvpGradTex = _ppMvpAvatarTex = null;
             Array.Clear(_ppBands);
+            Array.Clear(_pp4Arcs);
             _ppAppliedBandPal = default;
             for (int t = 0; t < 8; t++) for (int s = 0; s <= 12; s++) _ppRingTextures[t, s] = null; _ppCondPal.Clear();
             for (int i = 0; i < _ppUiTextures.Count; i++)

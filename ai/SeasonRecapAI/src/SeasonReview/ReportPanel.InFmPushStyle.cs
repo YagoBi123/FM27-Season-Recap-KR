@@ -70,8 +70,11 @@ namespace SeasonReview
                 | (string.IsNullOrEmpty(slot.SubCache) ? 0 : 2)
                 | (string.IsNullOrEmpty(slot.TitleCache) ? 0 : 4)
                 | (shape.Rich && slot.NbPgLbl.style.display == DisplayStyle.Flex ? 8 : 0)
-                | (_uiHover ? 16 : 0);
-            bool structure = !slot.HasShape || slot.Shape != shape;
+                | (_uiHover ? 16 : 0)
+                | (slot.CompactNotice ? 32 : 0);
+            bool structure = !slot.HasShape || slot.Shape != shape || slot.NoticeDirty
+                || ((slot.PushFields ^ fields) & 32) != 0;
+            slot.NoticeDirty = false;
             if (!structure && fields == slot.PushFields && slot.Folded == folded) return;
             slot.PushFields = fields;
             slot.Shape = shape;
@@ -82,7 +85,21 @@ namespace SeasonReview
 
             float w = shape.Story ? NoteCardBW : PushCardW;
             float h = shape.Story ? NoteCardBH : PushCardH;
-            if (shape.Rich)
+            if (slot.CompactNotice)
+            {
+                // One-line event cards match 04-extra. Grow for a longer packet, an
+                // image or the user's table instead of dropping a line to force a fit.
+                float u = Mathf.Max(IpPx(1f), 12f / (16f * PpPanelScale()));
+                bool image = !string.IsNullOrEmpty(slot.ImgCache);
+                float em = BandEm(slot.TitleCache);
+                for (int i = 0; i < shape.Lines; i++)
+                    em = Mathf.Max(em, BandEm(slot.LineCache[i]));
+                float rail = (fields & 2) == 0 ? 6f : Mathf.Clamp(22f + 18f * BandEm(slot.SubCache), 82f, 132f);
+                w = Mathf.Clamp(rail + 32f + (image ? 52f : 0f) + em * 16f, 414f, 540f) * u;
+                float body = Mathf.Max(image ? 48f : 0f, shape.Lines * 28f);
+                h = Mathf.Max(78f, ((fields & 4) != 0 ? 46f : 16f) + body + shape.Rows * 28f) * u;
+            }
+            else if (shape.Rich)
             {
                 // A packet can contain BOTH an independent bar graph and tiles, or
                 // both player and xG detail. Keep these rare combinations readable.
@@ -115,9 +132,9 @@ namespace SeasonReview
             var shape = slot.Shape;
             bool story = shape.Story && !slot.Folded;
             float k = IpPx(1f);
-            float floor = 11.5f / PpPanelScale();
+            float floor = (slot.CompactNotice ? 12f : 11.5f) / PpPanelScale();
             float visible = slot.Folded ? Mathf.Max(32f * k, floor * 2.4f) : height;
-            float w = width - 2f * k, h = visible - 4f * k;
+            float w = width - (slot.NoticeSkin == null ? 2f : 4f) * k, h = visible - 4f * k;
             float guard = (!_ipBuiltThin && _moveOn || _ipBuiltThin && !_uiHover) ? ThinBtnClearRight() : 0;
             float cw = story ? Mathf.Clamp(w * .22f, Mathf.Max(116f * k, floor * 8.8f), 167f * k) : w - guard;
             bool blank = !story && !slot.Folded && (slot.PushFields & 7) == 0 && (_ipBuiltThin || !_moveOn);
@@ -130,6 +147,11 @@ namespace SeasonReview
             Pad(head, 0f, 0f);
             head.style.minHeight = 0f;
             head.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd);
+            if (slot.CompactNotice)
+            {
+                LayoutCompactNotice(slot, w, h, guard, Mathf.Max(k, floor / 16f), floor);
+                return;
+            }
             head.style.borderBottomWidth = story || blank ? 0f : k;
             PushRect(head, 0f, 0f, w, hh);
             PushRect(slot.Credit, 0f, 0f, cw, hh);
@@ -164,6 +186,43 @@ namespace SeasonReview
             else LayoutNoticeBody(slot, left, bodyW, h, story ? 0 : hh, k, floor);
         }
 
+        // Share the compact shell with the penalty tracker. No additional overlay
+        // document or text nodes are needed for the stamp on a notification.
+        private static void ApplyCompactFrame(VisualElement box, InFmLook look, float u)
+        {
+            var s = box.style;
+            s.borderTopWidth = s.borderLeftWidth = s.borderRightWidth = s.borderBottomWidth = 2f * u;
+            s.borderLeftColor = s.borderRightColor = s.borderBottomColor = new StyleColor(look.Rim);
+            s.borderTopColor = new StyleColor(look.Id is "a" or "c" ? look.Accent : look.Rim);
+            Round(box, look.Radius * u);
+        }
+
+        private void LayoutCompactNotice(IpSlot slot, float w, float h, float guard, float u, float floor)
+        {
+            bool sub = (slot.PushFields & 2) != 0, title = (slot.PushFields & 4) != 0;
+            bool body = !slot.Folded && (slot.Shape.Lines + slot.Shape.Rows > 0 || !string.IsNullOrEmpty(slot.ImgCache));
+            float content = Mathf.Max(1f, w - guard);
+            // Use only the actual sub field (e.g. the incident minute). When it is
+            // absent the key colour becomes a narrow rule. No invented match clock.
+            float subEm = BandEm(slot.SubCache);
+            float rail = sub ? Mathf.Min(content * .36f, Mathf.Clamp(22f + 18f * subEm, 82f, 132f) * u) : 6f * u;
+            if (!title && !body && sub) rail = content;
+            slot.HeadRow.style.borderBottomWidth = 0f;
+            PushRect(slot.HeadRow, 0, 0, w, h);
+            PushRect(slot.Credit, 0, 0, content, h);
+            slot.Credit.style.borderLeftWidth = sub ? 0f : rail;
+            slot.Sub.style.marginLeft = 0f;
+            slot.Sub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            slot.Sub.style.fontSize = Mathf.Clamp((rail - 8f * u) / subEm, Mathf.Max(floor, 13.3f * u), 19f * u);
+            PushRect(slot.Sub, 0f, 0f, rail, h);
+            float titleH = !body ? h : !title ? 0f : Mathf.Min(h * .49f, 29f * u);
+            float titleW = Mathf.Max(1f, content - rail - 20f * u);
+            float size = (body ? 16f : 18f) * u;
+            slot.Title.style.fontSize = Mathf.Clamp(titleW / BandEm(slot.TitleCache), Mathf.Max(.7f * size, floor), size);
+            PushRect(slot.Title, (sub ? rail : 0f) + 10f * u, 0f, titleW, titleH);
+            if (body) LayoutNoticeBody(slot, rail, content - rail, h, titleH, u, floor);
+        }
+
         private void LayoutNoticeBody(IpSlot slot, float left, float w, float h, float top, float k, float floor)
         {
             int lines = slot.Shape.Lines, rows = slot.Shape.Rows;
@@ -173,6 +232,11 @@ namespace SeasonReview
             float lineW = parallel ? w - table : w;
             float tableH = parallel ? room : room * rows / Math.Max(1, rows + lines);
             float lineH = parallel ? room : room - tableH;
+            if (slot.CompactNotice && lines == 0 && !string.IsNullOrEmpty(slot.ImgCache))
+            {
+                lineH = Mathf.Min(44f * k, room / (1 + rows * .6f));
+                tableH = room - lineH;
+            }
             slot.BodyRow.style.marginTop = slot.RowsWrap.style.marginTop = 0f;
             PushRect(slot.BodyRow, left + 10f * k, top + 4f * k, lineW - 20f * k, lineH);
             PushRect(slot.RowsWrap, left + w - table + 9f * k, h - tableH - 4f * k, table - 18f * k, tableH);
@@ -182,8 +246,16 @@ namespace SeasonReview
             float lineSize = lineH / Math.Max(1, lines);
             for (int i = 0; i < lines; i++)
             {
-                slot.Lines[i].style.fontSize = Mathf.Max(floor, Mathf.Min((i == 0 ? 17f : 14f) * k, lineSize * .78f));
-                slot.Lines[i].style.marginTop = i > 0 ? Mathf.Min(4f * k, Mathf.Max(0f, lineSize - 20f * k)) : 0f;
+                float target = (i == 0 ? (slot.CompactNotice ? 20f : 17f) : 14f) * k;
+                float fs = Mathf.Min(target, lineSize * .78f);
+                if (slot.CompactNotice)
+                {
+                    float reserve = string.IsNullOrEmpty(slot.ImgCache) ? 0f : face + 8f;
+                    fs = Mathf.Max(.7f * target, Mathf.Min(fs, (lineW - 24f * k - reserve) / BandEm(slot.LineCache[i])));
+                }
+                slot.Lines[i].style.fontSize = Mathf.Max(floor, fs);
+                float reserveH = slot.CompactNotice ? Mathf.Max(20f * k, floor * 1.28f) : 20f * k;
+                slot.Lines[i].style.marginTop = i > 0 ? Mathf.Min(4f * k, Mathf.Max(0f, lineSize - reserveH)) : 0f;
             }
             float rowH = tableH / Math.Max(1, rows);
             for (int i = 0; i < rows; i++)
@@ -192,6 +264,13 @@ namespace SeasonReview
                 slot.TableRows[i].style.height = rowH;
                 Pad(slot.TableRows[i], 5f * k, 0f);
                 float fs = Mathf.Max(floor, Mathf.Min(14f * k, .77f * rowH));
+                if (slot.CompactNotice)
+                {
+                    float em = 0f;
+                    for (int j = 0; j < 3; j++)
+                        if (slot.Cells[i, j].style.display != DisplayStyle.None) em += BandEm(slot.CellCache[i, j]);
+                    fs = Mathf.Clamp((table - 28f * k - 16f) / Mathf.Max(1f, em), Mathf.Max(.7f * fs, floor), fs);
+                }
                 for (int j = 0; j < 3; j++) slot.Cells[i, j].style.fontSize = fs;
             }
         }
