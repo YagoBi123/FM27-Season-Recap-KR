@@ -609,7 +609,7 @@
       // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
-      try { state.fmTcAt = v.tc ? Date.now() : 0; } catch (e) { }   // tac-hide-v1: the core saw FM's in-match tactics screen open
+      try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { }   // tac-hide-v1: the core saw FM's in-match tactics screen open · fp-hide-v1 (PC kc43 12-17: FM's 경기 설정 card / 전술 조정 dropdown = PanelWatch 'fp', chat + pp board stayed on top): same step-aside
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // gm-pause-v1: FM's real play/pause · flag-stale-v1: no new flags → the same check, so quiet flags hide the panels at 1.8 s
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
@@ -23165,7 +23165,7 @@
       $, CO_CAT, bsvOn, capActsHtml, capHead, capOffX, capPinHost, capShort, capSize, capWorthy, ccSeed, cleanName,
       coBigM, coBreak, coCatChip, coCatLbl, coCatOf, coLevel, coMuteBtn, coNext, coNums, coNxHtml, coToneOf, coWhen,
       coachAv, coachCfg, coachFlavor, coachFrame, coachMatchTick, coachName, coachSizeApply, coachVoice, emoTrim,
-      esc, fjAll, fmPause3d, gsBusy, gwOnNow, hostMessage, ifPc, jos, loadJson, logoSrc, mcId, mcIsFT, mcMinute,
+      esc, fjAll, fmPause3d, fmTac, gsBusy, gwOnNow, hostMessage, ifPc, jos, loadJson, logoSrc, mcId, mcIsFT, mcMinute,
       mnMineHome, ovAllows, ovCapBeat, ovCfg, ovGearHtml, ovMvBtns, sendCaption, sbxCol, state
     }; }, run, failed);
   }

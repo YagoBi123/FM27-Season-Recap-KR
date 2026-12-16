@@ -521,7 +521,7 @@ namespace SeasonReview {
         // infm-aside-v1 (PC 12-14 kit-023eae98): step aside while FM's in-match tactics screen is open; Fable S-3 keeps scorer faces.
         private bool _ifAside, _ifAsideChanged;
         private bool InFmStepAside() {
-            bool tac = TacWatch.On, dlg = !tac && FmDialogOpen, aside = tac || dlg;   // + infm-fmmodal-v1
+            bool tac = TacWatch.On || PanelWatch.On, dlg = !tac && FmDialogOpen, aside = tac || dlg;   // fp-hide-v1: FM 경기 설정 card / 전술 조정 dropdown too   // + infm-fmmodal-v1
             _ifAsideChanged = aside != _ifAside;
             if (!_ifAsideChanged) return aside;
             _ifAside = aside;

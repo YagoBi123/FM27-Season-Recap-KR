@@ -22,6 +22,7 @@ namespace SeasonReview {
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
         private const string KickKey = "\0kick";
+        private int _fbAfterAside; private string _fbNoWhy;   // fb-why-v1 (PC kc43: bar never re-hid after the 2nd tactics screen, no log)
         private int _fbTries, _fbAt, _fbLogs, _fbPreMiss, _fbZeroLooks, _fbKickLooks, _fbKickSeen; private bool _fbWasPre, _fbWasZero; private string _fbMatch;
 
         // Main-thread scratch only. Clear on early exits too: FM elements must
@@ -96,6 +97,8 @@ namespace SeasonReview {
             }
             if (!want)
             {
+                if (aside) _fbAfterAside = 6;
+                if (_fbAfterAside > 0 && !aside) { string nw = _open ? "report open" : mk == null ? "no match card" : blankClock ? "blank clock" : "period " + cn.Value.Period; if (nw != _fbNoWhy) { _fbNoWhy = nw; try { Plugin.L.LogInfo("[fmbottom] after FM screen, not hiding: " + nw); } catch (Exception) { } } }
                 ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match");
                 // fm-bottom-v3 (PC a3a7b253 17f: after HT FM's new bar stayed up while we kept hiding the old one): every break, FM screen
                 // or match end drops the pick, so the bar is found fresh when play goes on
@@ -120,6 +123,7 @@ namespace SeasonReview {
                     bool zl = zeroClock && ++_fbZeroLooks <= 20;   // ≤ 10 s of uncounted 00:00 looks per match
                     if (zl) _fbNextFind = now.AddSeconds(0.5); else _fbTries++; if (!zl) _fbNextFind = now.AddSeconds(_fbTries switch { 1 => 0.3, 2 => 0.6, 3 => 1.2, < 7 => 3, _ => 60 });   // Fable S-2: short ladder right after KO
                     _inFmBudget.Hold(); var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
+                    if (_fbAfterAside > 0) { _fbAfterAside--; try { Plugin.L.LogInfo("[fmbottom] after FM screen: look " + _fbTries + (zl ? " (00:00)" : "") + " → " + (_fbSquad != null ? "found" : "none") + " " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms, next in " + (_fbNextFind - now).TotalSeconds.ToString("0.0") + " s."); } catch (Exception) { } }
                     if (_fbSquad == null) { if (!zl && _fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
                     _fbRecheck = now.AddSeconds(30);                                   // ko-stagger-v1: no recheck walk right after a find
                     if (_fmColNext < now.AddSeconds(1)) _fmColNext = now.AddSeconds(1); // ko-stagger-v1: FM colour read 1 s later, not same frame
