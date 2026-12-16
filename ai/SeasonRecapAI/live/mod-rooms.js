@@ -518,6 +518,8 @@
     }
     var pr = $('v6fmtpair'); if (pr && pr.parentNode === v && old.parentNode === pr) old = pr;   // bud-side-v1: the pair moves as one
     var at = c[4] === 'end' ? null : ($('v6news') && $('v6news').parentNode === v ? $('v6news').nextSibling : v.firstChild);
+    // yu5-matches-v1: keep the FM table after the strip, including its lazy placeholder.
+    if (S.view === 'matches') { var strip = v.querySelector(':scope > .yu5-matches'); if (strip) at = strip.nextSibling; }
     if (old.parentNode !== v || (at ? old.nextSibling !== at && old !== at : v.lastChild !== old)) v.insertBefore(old, at);
     if (S.view === 'squad') try { budPair(v); } catch (e) { }
   }

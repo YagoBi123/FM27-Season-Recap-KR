@@ -575,6 +575,7 @@ namespace SeasonReview
         public int Length { get; set; }
         public string Title, PositionTitle, PointsTitle, Caption;
         public string WinLabel, DrawLabel, LossLabel, CurrentLabel;
+        public ResultLine Results; // yu5-results-v1
         /// <summary>Axis label of a match, with "{n}" for its number, e.g. "{n}R".</summary>
         public string RoundLabel;
         public int Teams;
@@ -583,6 +584,14 @@ namespace SeasonReview
         /// <summary>Cumulative points of earlier seasons, drawn as thinner lines for comparison.</summary>
         public readonly List<PastLine> Previous = new();
         public bool HasPositions => Rounds.Exists(round => round.Position.HasValue);
+    }
+
+    // yu5-results-v1. A single set of labels for HTML, Markdown and both panel layouts.
+    internal sealed class ResultLine
+    {
+        public string Label;
+        public readonly List<(char Outcome, string Text, string Tip)> Games = new();
+        public string Text => string.Join(" · ", Games.Select(g => g.Text).Prepend(Label));
     }
 
     internal sealed record PastLine(string Label, int[] Points);

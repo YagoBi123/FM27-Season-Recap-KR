@@ -88,7 +88,9 @@ namespace SeasonReview
             Safe(() => AddBlackMuseum(storyPage));
             doc.Sections.Add(storyPage);
             doc.Sections.Add(FansSection());
-            doc.Sections.Add(League());
+            var leaguePage = League();
+            Safe(() => AddResultLine(leaguePage)); // yu5-results-v1
+            doc.Sections.Add(leaguePage);
             var timelinePage = TimelineSection();
             Safe(() => AddMonthReport(timelinePage));
             Safe(() => AddWeather(timelinePage));
@@ -276,6 +278,36 @@ namespace SeasonReview
                     });
                 section.Add(table);
             }
+        }
+
+        // yu5-results-v1. SeasonData already orders completed fixtures by date. Keep the
+        // club's official W/D/L, but put the home score on the left even on away days.
+        private void AddResultLine(ReportSection page)
+        {
+            if (_d.Unavailable.Contains("matches")) return;
+            var games = _d.Matches.Where(m => !m.Friendly && m.Date.HasValue).TakeLast(6).ToList();
+            var line = new ResultLine { Label = _s.Code == "ko" ? "결과 줄" : _s.Get("details.recentform") };
+            if (games.Count < 3)
+                line.Label = _s.Code == "ko" ? "결과 줄은 공식전 3경기부터 표시해요." : _s.Get("common.unavailable");
+            else
+            {
+                foreach (var m in games)
+                {
+                    string score = m.Home ? $"{m.GoalsFor}-{m.GoalsAgainst}" : $"{m.GoalsAgainst}-{m.GoalsFor}";
+                    string label = (m.Home ? "H " : "A ") + score + " " + _s.Get("details.result." + m.Outcome);
+                    string tip = string.Join(" · ", new[] { _s.Date(m.Date), m.Competition, m.Opponent }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    if (m.PenaltyWin || m.PenaltyLoss)
+                    {
+                        label += " PK" + _s.Get(m.PenaltyWin ? "details.result.W" : "details.result.L");
+                        tip += " · " + _s.Get(m.PenaltyWin ? "match.penaltywin" : "match.penaltyloss");
+                    }
+                    line.Games.Add((m.Outcome, label, tip));
+                }
+            }
+
+            // Keep the line with the chart when the HTML and panel layouts move it.
+            if (page.Blocks.OfType<SeasonChart>().FirstOrDefault() is { } chart) chart.Results = line;
+            else page.Blocks.Insert(0, new Note { Text = line.Text });
         }
 
         private ReportSection League()

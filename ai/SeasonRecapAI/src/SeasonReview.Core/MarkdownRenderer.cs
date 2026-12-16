@@ -88,6 +88,7 @@ namespace SeasonReview
                     m.Append("### ").AppendLine(Inline(chart.Title)).AppendLine();
                     Block(m, chart.Summary);
                     if (!string.IsNullOrEmpty(chart.Caption)) m.Append('*').Append(Inline(chart.Caption)).AppendLine("*").AppendLine();
+                    if (chart.Results != null) m.AppendLine(Inline(chart.Results.Text)).AppendLine(); // yu5-results-v1
                     break;
                 case MonthlyHeatmap heat when heat.Table != null:
                     Block(m, heat.Table);
