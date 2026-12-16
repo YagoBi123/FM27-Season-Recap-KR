@@ -5001,10 +5001,10 @@ function attach(method){
       if(amount!==expected)return deny('가격이 바뀌었어요. 금액을 다시 확인해 주세요.');
       if(have<amount)return deny(amount.toLocaleString('ko-KR')+'Y · '+(amount-have).toLocaleString('ko-KR')+'Y 부족해요.');
       // Exactly one synchronous call. No fallback retry if a payment branch fails.
-      const target=typeof x.shBuy==='function'?x.shBuy:typeof x.buy==='function'?x.buy:shop.buy;
-      if(typeof target!=='function')return deny('마을 상점 구매 연결이 필요해요. 무료·보유 상품을 이용해 주세요.');
+      // Fable 13 S-1: only the public, category-limited Y.shop.buy (pt-buy-v1).
+      if(typeof shop.buy!=='function')return deny('마을 상점 구매 연결이 필요해요. 무료·보유 상품을 이용해 주세요.');
       if(owns(cat,id))return deny('이미 보유한 상품이에요.');
-      const result=target.call(target===shop.buy?shop:x,cat,id);
+      const result=shop.buy(cat,id);
       if(result===false||!owns(cat,id))return deny('구매가 확인되지 않았어요. 잔액과 보유 목록을 확인해 주세요.');
       try{x.apply?.();if(x.isOpen?.())x.draw?.()}catch(_){}
       return {ok:true,tip:item.name+' 구매 완료 · 보유 목록에 담았어요.'}

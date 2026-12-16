@@ -2854,3 +2854,5 @@ html.ypt200 #ptWorldBook:has(.pt-chron) .pt-chron{
 #pt::before{content:"";position:absolute;left:0;right:0;top:0;height:max(13%,88px);-webkit-app-region:drag;app-region:drag;pointer-events:none;z-index:2}
 #ptHud .pt-right,#ptHud>div{-webkit-app-region:drag;app-region:drag}
 dialog,dialog[open],#ptWorldBook{-webkit-app-region:no-drag;app-region:no-drag}
+/* Fable 13 S-2: toasts sit above the home dock (they covered the 마을 상점 button) */
+html.ypt200 body[data-pt=map] #toasts{bottom:max(108px,16vh)!important}
