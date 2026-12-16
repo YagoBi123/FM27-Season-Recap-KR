@@ -24041,15 +24041,20 @@
     var st = L.slice(0, 11), by = {}; L.forEach(function (q) { if (q._for && q._for.name) by[cleanName(q._for.name)] = q; });
     var lu = d.lineup || [], li = {}; lu.forEach(function (x, i) { if (x && x.name) li[cleanName(x.name)] = i; });
     var sqp = {}; (d.squad || []).forEach(function (x) { if (x && x.name) sqp[cleanName(x.name)] = x; });
-    var useLu = st.filter(function (q) { return li[cleanName(q.name)] != null; }).length >= 9, sdL = sidesOf(lu), nSub = 0;
+    // lu-today-v1 (jacob 12-16 live: pitch read 4-1-1-3-1, not his 4-1-2-2-1): d.lineup is the season's most-used XI, so after a tactic
+    //   change it puts today's men in old slots (a sub took the old #10 spot of the man he replaced). Use it only when it agrees with
+    //   where FM says today's starters play (8 of the ones FM gives); else draw from today's match positions
+    var luAgree = 0, luBits = 0; st.forEach(function (q) { var k = li[cleanName(q.name)], bp = mcBitPos(q); if (!bp) return; luBits++; if (k != null && posName(lu[k].pos) === posName(bp)) luAgree++; });
+    var useLu = st.filter(function (q) { return li[cleanName(q.name)] != null; }).length >= 9 && (luBits < 9 || luAgree >= Math.min(8, luBits - 1)), sdL = sidesOf(lu), nSub = 0;
     var X = st.map(function (s0, i) {
       var cur = s0, n = 0; while (by[cleanName(cur.name)] && n++ < 4) cur = by[cleanName(cur.name)];
       var k = li[cleanName(s0.name)], sl = useLu && k != null ? lu[k] : null, sq = sqp[cleanName(cur.name)] || {};
-      var pos = (sl && sl.pos) || mcBitPos(s0) || mcBitPos(cur) || String(sqp[cleanName(s0.name)] && sqp[cleanName(s0.name)].pos || '').split(/[ ,/]/)[0] || 'CM';
+      var pos = (sl && sl.pos) || mcBitPos(cur) || mcBitPos(s0) || String(sqp[cleanName(s0.name)] && sqp[cleanName(s0.name)].pos || '').split(/[ ,/]/)[0] || 'CM';
       var on = cur !== s0 ? mcOnAt(cur) : null; if (!deskPitch && cur !== s0) nSub++;
       var rt = cur.rating != null && +cur.rating > 0 ? +cur.rating : null;
       var RAW = { LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', LM: 'ML', RM: 'MR', LW: 'AML', RW: 'AMR' };   // FM's own side code, so mxWide puts wide men on the wings
-      return { pos: posName(pos), raw: (sl && sl.raw) || RAW[String(pos).toUpperCase()] || String(pos), line: sl ? sl.line : undefined, side: sl ? sdL[k] : undefined, index: sl ? sl.index : undefined, role: MR_ROLE[posName(pos)] || mrRoleOf(pos), on: on,
+      var bs = sl ? null : mcBitSlot(cur) || mcBitSlot(s0);
+      return { pos: posName(pos), raw: (sl && sl.raw) || (bs && bs.raw) || RAW[String(pos).toUpperCase()] || String(pos), line: sl ? sl.line : undefined, side: sl ? sdL[k] : undefined, index: sl ? sl.index : undefined, role: MR_ROLE[posName(pos)] || mrRoleOf(pos), on: on,
         b: { k: cleanName(cur.name), n: 1, fmA: rt, ysA: rt, g: +cur.goals || 0, a: +cur.assists || 0, p: { name: cur.name, id: cur.id != null ? cur.id : sq.id, number: null, goals: +cur.goals || 0, assists: +cur.assists || 0 } } };
     });
     if (!useLu) X.forEach(function (x) { delete x.line; delete x.side; delete x.index; });
