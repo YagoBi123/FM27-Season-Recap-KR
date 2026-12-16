@@ -5544,7 +5544,7 @@
     }
     fcSave(true); try { shApply(); } catch (e) { } if (SH_OPEN) shDraw(); return true; }; // ideasTrack
   Y.shop.wearOverlay = ysWear;
-  Y.shop.buy = function (c, id) { if (IS_OV || !/^(ptdeco|ptknit|pfin)$/.test(String(c)) || !id || id === 'base' || noPay()) return false; try { if (!fcEnsure()) return false; fcSync(); return shBuy(c, id) === true; } catch (e) { return false; } };   // pt-buy-v1: 픽셀 타운 마을 상점 only (decor/knit/postcard finish), same wallet + receipts as the big shop
+  Y.shop.buy = function (c, id) { if (IS_OV || !/^(ptdeco|ptknit|pfin)$/.test(String(c)) || !id || id === 'base') return false;   /* pt-buy-v2: spending is not earning; noPay()/repOn blocked buys for 2 h after a replayed match */ try { if (!fcEnsure()) return false; fcSync(); return shBuy(c, id) === true; } catch (e) { return false; } };   // pt-buy-v1: 픽셀 타운 마을 상점 only (decor/knit/postcard finish), same wallet + receipts as the big shop
   Y.shop.owns = function (cat, id) { try { fcEnsure(); return shOwn(cat, id); } catch (e) { return false; } }; // ideasTrack
   Y.shop.sndSet = function (v) { try { var s = fcEnsure() && shop(); if (s) { s.rev = Date.now(); s.snd = !!v; fcSave(true); } } catch (e) { } };   // mute-all-v1
   Y.shop.sndOn = function () { try { var s = fcEnsure() && shop(); return !!(s && s.snd); } catch (e) { return false; } };
