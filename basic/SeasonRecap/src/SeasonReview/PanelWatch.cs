@@ -22,14 +22,15 @@ namespace SeasonReview
         private static string _sig;
         private static readonly StringBuilder Sb = new StringBuilder(256);
         private static bool _broken;
-        private static readonly string[] Hits = { "CardBody", "FloatingElement" };
+        private static readonly string[] Hits = { "CardBody", "FloatingElement", "ModalDialog" };
+        private static UnityEngine.Object[] _docs; private static int _docsAt, _deepAt, _deepLogged; private static string _deepSig;   // fm-panel-probe2 (PC kc41: quick panel + settings window are not MainUIDocument root children)
 
         public static bool On => OpenAt != 0 && LiveMatch.LiveNow && unchecked((uint)(Environment.TickCount - OpenAt)) < 180000u;   // Fable c40 FIX-1: never longer than 3 minutes, like TacWatch
 
         /// <summary>Called every frame. Never throws.</summary>
         public static void Tick()
         {
-            if (!LiveMatch.LiveNow) { if (OpenAt != 0 || _sig != null || _broken || _misses != 0) { OpenAt = 0; Why = null; _sig = null; _logged = 0; _broken = false; _misses = 0; } return; }
+            if (!LiveMatch.LiveNow) { if (OpenAt != 0 || _sig != null || _broken || _misses != 0) { OpenAt = 0; Why = null; _sig = null; _logged = 0; _broken = false; _misses = 0; _deepLogged = 0; _deepSig = null; _docs = null; } return; }
             if (_broken) return;
             int now = Environment.TickCount;
             if (unchecked(now - _next) < 0) return;
@@ -76,6 +77,7 @@ namespace SeasonReview
                     string sig = Sb.ToString();
                     if (sig != _sig) { _sig = sig; _logged++; Plugin.L.LogInfo("[fmpanel] root " + sig + (hit != null ? " → panel " + hit : "")); }
                 }
+                if (_deepLogged < 60 && unchecked(now - _deepAt) >= 0) { _deepAt = now + 1000; try { DeepProbe(root, now); } catch (Exception) { _deepLogged = 60; } }
                 if (hit != null) { if (OpenAt == 0) OpenAt = now == 0 ? 1 : now; Why = hit; }
                 else if (OpenAt != 0) { OpenAt = 0; Why = null; }
             }
@@ -86,6 +88,41 @@ namespace SeasonReview
             }
         }
 
+
+        // fm-panel-probe2: names only, ≤60 lines a match, 1 s apart; finds where FM's 경기 설정 window / 빠른 전술 panel / 선수 프로필 live
+        private static readonly StringBuilder Db = new StringBuilder(512);
+        private static void DeepProbe(VisualElement root, int now)
+        {
+            Db.Clear();
+            int n = Math.Min(24, root.hierarchy.childCount);
+            for (int i = 0; i < n; i++)
+            {
+                var el = root.hierarchy.ElementAt(i);
+                if (!Shown(el)) continue;
+                string nm = el.name ?? "?";
+                if (nm != "MenuBodyMatch" && nm != "MenuBody" && nm != "ReportBody" && nm != "CardBody") continue;
+                Db.Append(nm).Append('[');
+                int c = Math.Min(16, el.hierarchy.childCount), w = 0;
+                for (int j = 0; j < c; j++) { var ch = el.hierarchy.ElementAt(j); if (!Shown(ch)) continue; if (w++ > 0) Db.Append(','); Db.Append(string.IsNullOrEmpty(ch.name) ? ch.GetIl2CppType().Name : ch.name); }
+                Db.Append("] ");
+            }
+            if (_docs == null || unchecked(now - _docsAt) >= 0) { _docsAt = now + 10000; _docs = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>()); }
+            for (int i = 0; _docs != null && i < _docs.Length && i < 16; i++)
+            {
+                var d = _docs[i]?.TryCast<UIDocument>(); if (d == null || d == _doc || !d.isActiveAndEnabled) continue;
+                string gn = "?"; try { gn = d.gameObject.name; } catch (Exception) { }
+                if (gn.IndexOf("SeasonRecap", StringComparison.OrdinalIgnoreCase) >= 0 || gn.StartsWith("Yagobi", StringComparison.Ordinal)) continue;
+                var r = d.rootVisualElement; if (r == null) continue;
+                int c = Math.Min(12, r.hierarchy.childCount), w = 0; var mark = Db.Length;
+                Db.Append(gn).Append('{');
+                for (int j = 0; j < c; j++) { var ch = r.hierarchy.ElementAt(j); if (!Shown(ch)) continue; if (w++ > 0) Db.Append(','); Db.Append(string.IsNullOrEmpty(ch.name) ? ch.GetIl2CppType().Name : ch.name); }
+                if (w == 0) Db.Length = mark; else Db.Append("} ");
+            }
+            string sig = Db.ToString();
+            if (sig == _deepSig) return;
+            _deepSig = sig; _deepLogged++;
+            Plugin.L.LogInfo("[fmpanel] deep " + sig);
+        }
         private static bool Shown(VisualElement el)
         {
             if (el == null) return false;
