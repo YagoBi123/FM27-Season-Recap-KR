@@ -210,7 +210,8 @@ namespace SeasonReview {
             string t = _fbComLast = new string(buf.Slice(0, len));
             var gm = ComGoalRx.Match(t);   // com-name-v1: FM's own line names the scorer ~3 s after the goal ('들어갑니다!!! Stansfield의 골!!!')
             if (gm.Success) { _comGoalName = gm.Groups["n"].Success && gm.Groups["n"].Length > 0 ? gm.Groups["n"].Value : gm.Groups["e"].Value; _comGoalAt = DateTime.UtcNow; Plugin.L.LogInfo("[com-name] " + _comGoalName + " at " + cn.Min); }
-            if (++_fbComN > 120) return;
+            // Keep the sample count and the scorer lookup above independent of diagnostic output.
+            if (++_fbComN > 120 || !_comProbe) return;
             Plugin.L.LogInfo("[com-probe] " + DateTime.Now.ToString("HH:mm:ss.f") + " " + cn.Hs + "-" + cn.As + " " + cn.Min + " · " + t);
         }
 

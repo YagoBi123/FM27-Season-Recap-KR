@@ -54,10 +54,9 @@ namespace SeasonReview {
                     _fmModalOpen = false; _fmModalOpenWhy = null;
                     return false;
                 }
-                long t0 = Stopwatch.GetTimestamp();
+                long t0 = _fmModalProbe ? Stopwatch.GetTimestamp() : 0;
                 try {
-                    _fmModalFrames++;
-                    if (_fmModalOpen) _fmModalOpenFrames++;
+                    if (_fmModalProbe) { _fmModalFrames++; if (_fmModalOpen) _fmModalOpenFrames++; }
                     if (now >= _fmModalNextScan) {
                         _fmModalNextScan = now.AddMilliseconds(500);
                         ScanInFmModals(now);
@@ -66,10 +65,10 @@ namespace SeasonReview {
                     _fmModalOpen = false; _fmModalOpenWhy = null;
                     if (!_fmModalUiBroken) {
                         _fmModalUiBroken = true;
-                        try { Plugin.L.LogWarning("[fmmodal] UI disabled for this match: " + e.Message); } catch (Exception) { }
+                        if (_fmModalProbe) try { Plugin.L.LogWarning("[fmmodal] UI disabled for this match: " + e.Message); } catch (Exception) { }
                     }
                 } finally {
-                    try {
+                    if (_fmModalProbe) try {
                         long spent = Stopwatch.GetTimestamp() - t0;
                         _fmModalTicks += spent; if (spent > _fmModalTicksMax) _fmModalTicksMax = spent;
                         LogInFmModalMinute(now);
@@ -89,20 +88,19 @@ namespace SeasonReview {
                     if (now < _fmFlowNextFind) return null;
                     // fmmodal2-r1 (Fable R-1): 5 s in a match; outside it 5 → 10 → 30 s while FM has no module
                     _fmFlowNextFind = now.AddSeconds(LiveMatch.LiveNow || _fmFlowMiss == 0 ? 5 : _fmFlowMiss == 1 ? 10 : 30);
-                    long f0 = Stopwatch.GetTimestamp();
+                    long f0 = _fmModalProbe ? Stopwatch.GetTimestamp() : 0;
                     _fmFlowModule = UnityEngine.Object.FindObjectOfType<FM.UI.ContinueManagerModule>();
-                    long fd = Stopwatch.GetTimestamp() - f0; _fmFlowFinds++; _fmFlowFindTicks += fd; if (fd > _fmFlowFindTicksMax) _fmFlowFindTicksMax = fd;
+                    if (_fmModalProbe) { long fd = Stopwatch.GetTimestamp() - f0; _fmFlowFinds++; _fmFlowFindTicks += fd; if (fd > _fmFlowFindTicksMax) _fmFlowFindTicksMax = fd; }
                     if (Missing(_fmFlowModule)) { if (_fmFlowMiss < 2) _fmFlowMiss++; return null; }
                     _fmFlowMiss = 0;
                 }
-                long start = Stopwatch.GetTimestamp();
+                long start = _fmModalProbe ? Stopwatch.GetTimestamp() : 0;
                 string state = _fmFlowModule.m_continueState.Value.ToString();
-                _fmFlowTicks += Stopwatch.GetTimestamp() - start;
-                _fmFlowReads++;
+                if (_fmModalProbe) { _fmFlowTicks += Stopwatch.GetTimestamp() - start; _fmFlowReads++; }
                 if (state != _fmFlowState) {
                     string from = _fmFlowState;
                     _fmFlowPrev = from; _fmFlowState = state;
-                    if (_fmFlowLogCount < 30) {
+                    if (_fmModalProbe && _fmFlowLogCount < 30) {
                         _fmFlowLogCount++;
                         Plugin.L.LogInfo($"[fmmodal] flow {from ?? "?"} → {state}");
                     }
@@ -128,7 +126,7 @@ namespace SeasonReview {
                 };
             } catch (Exception e) {
                 _fmFlowBroken = true; _fmFlowModule = null;
-                try { Plugin.L.LogWarning("[fmmodal] flow disabled for this match: " + e.Message); } catch (Exception) { }
+                if (_fmModalProbe) try { Plugin.L.LogWarning("[fmmodal] flow disabled for this match: " + e.Message); } catch (Exception) { }
                 return null;
             }
         }
@@ -162,7 +160,7 @@ namespace SeasonReview {
                 }
             } catch (Exception e) {
                 _fmScreenBroken = true; _fmScreenController = null;
-                try { Plugin.L.LogInfo("[fmmodal] screen unavailable, using flow/UI: " + e.GetType().Name); } catch (Exception) { }
+                if (_fmModalProbe) try { Plugin.L.LogInfo("[fmmodal] screen unavailable, using flow/UI: " + e.GetType().Name); } catch (Exception) { }
             }
             return null;
         }
@@ -178,7 +176,7 @@ namespace SeasonReview {
             }
         }
         private void ScanInFmModals(DateTime now) {
-            _fmModalScans++;
+            if (_fmModalProbe) _fmModalScans++;
             // Keep the same budget and error guards across short gaps and the full-time handover.
             var m = LiveMatch.MatchNow ?? LiveMatch.FullTimeNow;
             if (m != null) {
@@ -205,14 +203,14 @@ namespace SeasonReview {
                 hitWhy = ScanInFmModalUi(now);
             }
             // A team talk can go straight to the taker list without a dialog-closed edge.
-            if (PkTakerReason(hitWhy) && !PkTakerReason(_fmModalOpenWhy)) {
+            if (_fmModalProbe && PkTakerReason(hitWhy) && !PkTakerReason(_fmModalOpenWhy)) {
                 try { Plugin.L.LogInfo("[fmmodal] " + hitWhy); } catch (Exception) { }
             }
             _fmModalOpenWhy = hitWhy; // Also update the reason when one dialog replaces another.
             bool open = hitWhy != null;
             if (open == _fmModalOpen) return;
             _fmModalOpen = open;
-            Plugin.L.LogInfo(open
+            if (_fmModalProbe) Plugin.L.LogInfo(open
                 ? "In-FM fmmodal (lab): FM dialog open (" + _fmModalOpenWhy + "), stepping aside."
                 : "In-FM fmmodal (lab): FM dialog closed, pieces back.");
         }
@@ -234,7 +232,7 @@ namespace SeasonReview {
         }
         private string ScanInFmModalUi(DateTime now) {
             EnsureFmModalDocsCached();
-            bool wantDiag = _fmModalDiagCount < 30 && now >= _fmModalNextDiag;
+            bool wantDiag = _fmModalProbe && _fmModalDiagCount < 30 && now >= _fmModalNextDiag;
             if (wantDiag) { _fmModalNextDiag = now.AddSeconds(5); _fmModalDiagCount++; }
             string hitWhy = null;
             for (int d = 0; d < _fmModalDocs.Count; d++) {
@@ -254,7 +252,7 @@ namespace SeasonReview {
                     VisualElement el = null;
                     try { el = root.hierarchy.ElementAt(i); } catch (Exception) { }
                     if (!IsFmElementShown(el)) continue;
-                    string tag = InspectFmElement(el, rw, rh, depth: 0, out string matchReason);
+                    string tag = InspectFmElement(el, rw, rh, depth: 0, out string matchReason, describe: wantDiag && logged < 8);
                     if (wantDiag && logged < 8 && tag.Length > 0) {
                         if (logged++ > 0) _fmModalSb.Append(" | ");
                         _fmModalSb.Append(tag);
@@ -274,23 +272,24 @@ namespace SeasonReview {
                 return !float.IsNaN(r.width) && !float.IsNaN(r.height) && r.width >= 80f && r.height >= 48f;
             } catch (Exception) { return false; }
         }
-        private string InspectFmElement(VisualElement el, float rw, float rh, int depth, out string reason) {
+        private string InspectFmElement(VisualElement el, float rw, float rh, int depth, out string reason, bool describe = false) {
             reason = null;
             string nm = "", tn = "";
             try { nm = el.name ?? ""; } catch (Exception) { }
             try { tn = el.GetIl2CppType().Name ?? ""; } catch (Exception) { }
             string cls = ReadFirstClasses(el);
-            string summary = (tn.Length > 0 ? tn : "VE") + (nm.Length > 0 ? "#" + nm : "") + cls;
+            static string Tag(string typeName, string name, string classes) => (typeName.Length > 0 ? typeName : "VE") + (name.Length > 0 ? "#" + name : "") + classes;
             if (!ContainsAnyWord(nm, tn, cls, ModalIgnoreWords)) {
                 if (ContainsAnyWord(nm, tn, cls, ModalPositiveWords)) {
-                    reason = summary;
-                    return summary;
+                    reason = Tag(tn, nm, cls);
+                    return reason;
                 }
                 // Full-screen interactive modal blocker / dimmed scrim holding a centered dialog box.
                 if (rw > 400f && rh > 300f) {
                     try {
                         var r = el.layout;
                         if (el.pickingMode == PickingMode.Position && r.width >= rw * 0.80f && r.height >= rh * 0.80f && HasCenteredDialogChild(el, rw, rh)) {
+                            string summary = Tag(tn, nm, cls);
                             reason = summary + "(scrim)";
                             return summary;
                         }
@@ -307,7 +306,7 @@ namespace SeasonReview {
                     if (subReason != null) { reason = subReason; break; }
                 }
             }
-            return summary;
+            return describe ? Tag(tn, nm, cls) : string.Empty;
         }
         private static bool HasCenteredDialogChild(VisualElement scrim, float rw, float rh) {
             int cc = 0; try { cc = Math.Min(12, scrim.hierarchy.childCount); } catch (Exception) { }

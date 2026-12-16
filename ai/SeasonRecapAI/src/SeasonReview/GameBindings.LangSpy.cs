@@ -8,20 +8,22 @@ using SI.Core;
 namespace SeasonReview
 {
     /// <summary>
-    /// v5.18 test only (developer flag file BepInEx\SeasonReview\probe-lang.flag): learns how the game's own menu sends a
+    /// v5.18 test only (lab word langspy AND developer flag file BepInEx\SeasonReview\probe-lang.flag): learns how the game's own menu sends a
     /// player on the intensive language course, so the 비서 can offer it with the manager's confirmation. Logs the events
     /// the game's screens send that are about actions, languages or courses, and the language fields a person shows.
     /// Changes nothing.
     /// </summary>
     internal static partial class GameBindings
     {
+        // A flag left on disk after testing must never register the event hook by itself.
+        internal static volatile bool LangSpyLab;
         private static bool _langOn, _langChecked, _langListening, _langProps;
         private static int _langFrames;
         private static Il2CppSystem.Object _langOwner;
 
         public static void LangSpyTick()
         {
-            if (++_langFrames % 120 != 0) return;
+            if (!LangSpyLab || (_langChecked && !_langOn) || ++_langFrames % 120 != 0) return;
             try
             {
                 if (!_langChecked) { _langChecked = true; _langOn = File.Exists(Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "probe-lang.flag")); }
@@ -72,6 +74,8 @@ namespace SeasonReview
         }
         private static void LangEvent(EventToPlugin evt)
         {
+            // A live switch-off also silences an already registered handler before any interop.
+            if (!LangSpyLab || !_langOn) return;
             try
             {
                 uint id = (uint)evt.ID;
