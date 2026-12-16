@@ -5980,7 +5980,7 @@
       var T = (d.table || []).filter(function (r) { return r && r.team && r.pos != null; }).slice().sort(function (a, b) { return a.pos - b.pos; }), i = -1;
       T.forEach(function (r, k) { if (r.mine) i = k; }); if (i < 0 || T.length < 5) return '';
       var P = {}, pm = null; ((prev && prev.table) || []).forEach(function (r) { if (r && r.team && r.pos != null) P[cleanName(r.team)] = r.pos; if (r && r.mine) pm = r; });
-      if (prev !== d && pm && pm.played != null && T[i].played != null && T[i].played <= pm.played) return '<div class="mr-mtw">순위표 반영 중…</div>';   // ft-wait-v1 (PC 12-16: narrow first, wide 30 s later): keep the two columns from the start   // R-1: FM has not handed over this round's table yet (the late refill draws it)
+      if (prev !== d && pm && pm.played != null && T[i].played != null && T[i].played <= pm.played) return '<div class="ft-tw">순위표 반영 중…</div>';   // ft-wait-v1 (PC 12-16: narrow first, wide 30 s later): keep the two columns from the start   // R-1: FM has not handed over this round's table yet (the late refill draws it)
       var s0 = Math.max(0, Math.min(i - 2, T.length - 5)), rows = T.slice(s0, s0 + 5);
       return '<div class="mr-mt"><div class="mr-mt-h"><span>#</span><span>팀</span><span>경기</span><span>득실</span><span>승점</span><span></span></div>' + rows.map(function (r) {
         var was = P[cleanName(r.team)], mv = was != null ? was - r.pos : 0, gd = r.gd != null ? +r.gd : r.gf != null && r.ga != null ? r.gf - r.ga : null;

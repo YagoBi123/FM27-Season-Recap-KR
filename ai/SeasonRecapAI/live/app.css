@@ -802,11 +802,11 @@ body.mini .layout { display: block; }
 @media (max-width: 979.98px) { .mrcard.ft-hero .mr-2c { display: flex; flex-direction: column; } .mrcard.ft-hero .mr-2c .mr-r { order: -1; margin-top: 12px; } }
 /* ft-thin-v1 (jacob 12-16 '왼쪽은 그냥 안보여주는거지?'): two columns only when the left has more than the 순위 line (확률 · 경기 요약 · 팬 MOM 투표); else one centred column, card first, the 순위 line under it */
 @media (min-width: 980px) {
-  .matchres .cb-card.mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .mr-mtw))) { width: min(780px, 94vw); }
-  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .mr-mtw))) .mr-2c { display: flex; flex-direction: column; }
-  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .mr-mtw))) .mr-2c .mr-r { order: -1; position: static; margin-top: 12px; }
-  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .mr-mtw))) .mr-l { text-align: center; }
-  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .mr-mtw))) .mr-l .mr-pos { justify-content: center; margin-top: 10px; }
+  .matchres .cb-card.mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .ft-tw))) { width: min(780px, 94vw); }
+  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .ft-tw))) .mr-2c { display: flex; flex-direction: column; }
+  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .ft-tw))) .mr-2c .mr-r { order: -1; position: static; margin-top: 12px; }
+  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .ft-tw))) .mr-l { text-align: center; }
+  .mrcard.ft-hero:not(:has(.mr-l :is(.mr-odds, .mr-rev, .fv-block, .mr-mt, .ft-tw))) .mr-l .mr-pos { justify-content: center; margin-top: 10px; }
 }
 .matchres .cb-card.mrcard.res-W { --tc: var(--win); } .matchres .cb-card.mrcard.res-L { --tc: var(--loss); }
 .mr-score { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 18px 0 10px; }
@@ -12849,4 +12849,4 @@ html[data-theme="light"] .gxp-pp[data-look="skin"] .pc-n.ok { background:rgba(23
 .mr-mt-t { display: flex; align-items: center; gap: 6px; min-width: 0; } .mr-mt-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; } .mr-mt-t .tlogo { width: 16px; height: 16px; flex: none; }
 .mr-mt-p { font-weight: 800; } .mr-mt-0 { color: var(--faint); }
 .mr-mt-h span:nth-child(-n+2), .mr-mt-r span:nth-child(-n+2) { text-align: left; }
-.mr-mtw { margin-top: 10px; min-height: 176px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--faint); font-size: 12.5px; }
+.ft-tw { margin-top: 10px; min-height: 176px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--faint); font-size: 12.5px; }
