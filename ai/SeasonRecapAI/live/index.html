@@ -196,8 +196,9 @@
 <script>
 // Only the selected theme requests the optional module. Its CSS failure can precede YG startup.
 (function(){
+  if(/[?&](overlay|mini|note|win)=/.test(location.search))return;   // fable 9.3 S-3: FM overlay / mini windows stay plain
   var id='pixel-town', pending=false;
-  function recover(){if(window.YG&&YG.uiSkin)YG.uiSkin('claude-classic');else pending=true}
+  function recover(){var st=window.YG&&YG.state;if(st&&(st.fails||st.offline))return;if(window.YG&&YG.uiSkin){YG.uiSkin('claude-classic');try{YG.toast&&YG.toast('🎨','픽셀 타운을 불러오지 못해 먹빛으로 바꿨어요','설정 › 테마에서 다시 고를 수 있어요')}catch(e){}}else pending=true}
   function theme(e){
     if(e&&e.detail&&e.detail.fail===id||pending){pending=false;recover();return}
     if(document.documentElement.dataset.uiskin!==id){if(window.YgTown)YgTown.stop();return}
