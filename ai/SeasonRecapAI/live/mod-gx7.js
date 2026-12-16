@@ -190,6 +190,95 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     };
   })();
 
+  // 0202 · Squad table. Counts beside rates always refer to the unscaled sample.
+  (function () {
+    css += `
+.gx7-stat-host{min-width:0}
+.gx7-stats .gx7-side{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.gx7-stats .gx7-side b{color:var(--gx-ink);font-weight:600}
+.gx7-stats .gx7-side span{border-inline-start:1px solid var(--gx-line);padding-inline-start:16px}
+.gx7-stats .squad-wrap{border:0;border-radius:0;max-height:clamp(248px,calc(100vh - 228px),800px);overflow:auto;background:var(--gx-panel)}
+.gx7-stats table.stats{border-collapse:separate;border-spacing:0;width:100%;color:var(--gx-ink);font-variant-numeric:tabular-nums}
+.gx7-stats table.stats :is(th,td){border:0;border-bottom:1px solid var(--gx-line);padding:6px 12px;white-space:nowrap;line-height:1.35}
+.gx7-stats table.stats th{position:sticky;top:0;z-index:2;background:var(--gx-soft);color:var(--gx-muted);font-size:12px;font-weight:600}
+.gx7-stats table.stats th button{display:inline-block;background:transparent;color:inherit;border:0;border-radius:0;padding:4px 0;font:inherit;box-shadow:none;cursor:pointer}
+.gx7-stats table.stats th:is([aria-sort],:hover) button{color:var(--gx-acc)}
+.gx7-stats table.stats th[aria-sort]{box-shadow:inset 0 -2px var(--gx-acc)}
+.gx7-stats table.stats td{font-size:14px;font-weight:400}
+.gx7-stats table.stats td:first-child{background:var(--gx-panel);z-index:1}
+.gx7-stats table.stats :is(th,td):first-child{position:sticky;left:0;text-align:left}
+.gx7-stats table.stats th:first-child{z-index:3;cursor:default}
+.gx7-stats .player{display:flex;align-items:center;gap:8px}
+.gx7-stats .player .gx-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:14em;font-weight:600}
+.gx7-stats .player .pmeta{margin:0 0 0 auto;font-size:12px;color:var(--gx-muted);font-style:normal}
+.gx7-stats .player :is(.face,.initials){width:24px;height:24px}
+.gx7-stats .gx-idx{width:2ch;text-align:right;color:var(--gx-muted);font-size:12px}
+.gx7-stats table.stats .gx-split{border-inline-start:1px solid var(--gx-line)}
+.gx7-stats table.stats td.gx-key{background:color-mix(in srgb,var(--gx-acc) 5%,var(--gx-panel));font-weight:600}
+.gx7-stats table.stats td.topv{color:var(--gx-up);font-weight:800}
+.gx7-stats table.stats tr:hover td{background:var(--gx-soft)}
+.gx7-stats table.stats td.gx-thin,.gx7-stats table.stats td small{color:var(--gx-muted);font-weight:400}
+.gx7-stats table.stats td small{display:inline-block;min-width:5ch;margin-left:6px;font-size:12px;text-align:right}
+@container (max-width:1280px){.gx7-stats table.stats :is(th,td){padding-inline:8px}.gx7-stats .player .gx-name{max-width:10em}}
+@container (max-width:980px){.gx7-stats table.stats :is(th,td){padding-inline:6px}.gx7-stats .player .gx-name{max-width:8em}.gx7-stats .gx-idx{display:none}}
+@container (max-width:500px){.gx7-stats .player .pmeta{display:none}.gx7-stats .player .gx-name{max-width:6em}.gx7-stats .gx7-side span{padding:0;border:0}}
+`;
+    var groups = {
+      att: ['goals','shots','conv'], cre: ['assists','kp','pa','prog'],
+      def: ['tka','int','hdp','err'], gk: ['cs','xgp','err'], act: ['dist','plost','yc']
+    };
+    var unranked = ['mins','yc','rc','fls','plost','err','off'];
+    function attempts(row, col) {
+      var n = col.minN && row.s[col.minN[0]];
+      return Number.isInteger(n) && n >= 0 ? n : null;
+    }
+    api.playerStats = function (rows, cat, q, value, text, face) {
+      if (!rows || !rows.length) return blank('이 분류에 해당하는 선수가 없어요.');
+      var split = groups[cat.k] || [], cols = cat.cols;
+      var hasSample = cols.some(function (c) { return c.minN; });
+      function divider(c) { return c.k === 'mins' || split.indexOf(c.k) !== -1 ? ' gx-split' : ''; }
+      var header = '<tr><th scope="col">선수 · ' + fmt(rows.length) + '명</th>' + cols.map(function (c) {
+        var selected = q.sort === c.k, label = c.k === 'mins' ? '출전(분)' : c.t;
+        return '<th scope="col" data-sk="' + esc(c.k) + '" class="r' + divider(c) + '"' +
+          (selected ? ' aria-sort="' + (q.asc ? 'ascending' : 'descending') + '"' : '') + '><button type="button">' +
+          esc(label) + (selected ? (q.asc ? ' ▲' : ' ▼') : '') + '</button></th>';
+      }).join('') + '</tr>';
+      var cells = rows.map(function (r) {
+        return cols.map(function (c) {
+          var x = value(r, c, q.per90), n = attempts(r, c);
+          var short = c.minN && (n == null || n < c.minN[1]);
+          var mute = !valid(x) || short || (c.pct && n == null) || (q.per90 && r.mins < 270 && !c.raw && !c.pct && !c.noPer);
+          return {x:valid(x) ? +x : null, n:n, mute:mute, rank:!mute && (!q.per90 || r.mins >= 270)};
+        });
+      });
+      var best = cols.map(function (c, j) {
+        if (unranked.indexOf(c.k) !== -1) return Infinity;
+        var sample = cells.map(function (row) { return row[j]; }).filter(function (p) { return p.rank; })
+          .map(function (p) { return p.x; }).sort(function (a, b) { return b - a; });
+        return sample.length >= 4 ? sample[2] : Infinity;
+      });
+      var body = rows.map(function (r, i) {
+        return '<tr class="click" data-pid="' + esc(r.name) + '"><td><span class="player"><span class="gx-idx">' + (i + 1) +
+          '</span>' + face(r.id, r.name) + '<span class="gx-name" title="' + esc(r.name) + '">' + esc(r.name) +
+          '</span><em class="pmeta">' + esc(r.pos) + '</em></span></td>' + cols.map(function (c, j) {
+          var p = cells[i][j], sample = c.pct || c.minN;
+          var hi = p.rank && p.x > 0 && p.x >= best[j];
+          var tip = c.minN ? c.minN[2] + ' ' + c.minN[1] + '회 이상' : '상대 유효슈팅 수 미제공';
+          return '<td class="r num' + divider(c) + (q.sort === c.k ? ' gx-key' : '') + (p.mute ? ' gx-thin' : hi ? ' topv' : '') + '">' +
+            esc(text(p.x, c, q.per90)) + (sample ? '<small title="' + esc(tip) + '">n=' + fmt(p.n) + '</small>' : '') + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      var mode = q.per90 ? '90분당' : '합계';
+      var basis = q.per90 ? '90분부터 환산 · 270분부터 순위 강조' : '시즌 누적 · 출전 시간은 분 단위';
+      var note = hasSample ? 'n=누적 시도 · 10회 미만 회색' : cat.keepers ? '선방률 n=– · 상대 유효슈팅 수 미제공' : '';
+      return '<section class="gx7 gx7-stats"><div class="gx7-box">' +
+        cap('PLAYER STATS', cat.t + ' · ' + mode, '<b>' + basis + '</b>' + (note ? '<span>' + note + '</span>' : '')) +
+        '<div class="squad-wrap" role="region" aria-label="' + esc(cat.t) + ' 선수 기록" tabindex="0">' +
+        '<table class="squad stats" aria-label="' + esc(cat.t) + ' · ' + mode + '"><thead>' + header + '</thead><tbody>' + body +
+        '</tbody></table></div>' + foot('FM 선수 기록 · 전체 대회', '초록은 표본을 충족한 상위 3위까지 · 동률 포함 · 경고, 실수 등 제외') + '</div></section>';
+    };
+  })();
+
   // GX 02 · Finishing
   // Compare official field-player records only.
   // 02 · 공격. Rejoin only public, per-season player records in the supplied snapshot.
@@ -353,6 +442,84 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       return open + '<div class="gx2-grid"><div class="gx7-box">' + left + '</div><div class="gx7-box">' + right + '</div></div>' + close;
     };
   })();
+
+  // Inbox controls are mounted only by the open panel. Use its existing filter action.
+  api.inboxCounters = function (now, next) {
+    function cell(name, count, group) {
+      return '<button type="button" data-yqfil="all" data-yqgroup="' + group + '"' +
+        (count ? ' title="' + name + ' 항목으로 이동"' : ' disabled') + '><span>' +
+        name + '</span><b>' + fmt(count) + '</b></button>';
+    }
+    return '<div class="gx-in-counts">' + cell('지금 처리', now, 'now') + cell('다음 경기 전', next, 'pre') + '</div>';
+  };
+  css += `
+#yqAl.yq-pop,.cc-ov .cc-box,.pc-ov .pc-box{
+  --gx-pop-hi:var(--acc-t,var(--acc));--gx-pop-rule:var(--hair,var(--line));
+  font-variant-numeric:tabular-nums;border-radius:4px
+}
+#yqAl.yq-pop{padding:16px}
+#yqAl .yq-hd>b,.pc-ov .pc-box>.cb-kicker,.cc-ov .cc-head .cc-kick{
+  border-left:2px solid var(--acc);padding-left:8px;color:var(--gx-pop-hi);
+  letter-spacing:.09em;font-size:11px;font-weight:800
+}
+#yqAl .yq-hd>b{color:var(--ink);font-size:16px;letter-spacing:0}
+#yqAl .gx-in-counts,.cc-ov .cc-head .cc-rel{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;
+  border:1px solid var(--gx-pop-rule);background:var(--soft);margin:4px 0 8px
+}
+#yqAl .gx-in-counts>button,.cc-ov .cc-rel>button.cc-memb{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  border:0;border-radius:0;padding:8px 12px;background:transparent;min-width:0;
+  color:var(--muted);font-size:12px;font-weight:600;cursor:pointer
+}
+#yqAl .gx-in-counts>button+button,.cc-ov .cc-rel>button.cc-memb+button{border-left:1px solid var(--gx-pop-rule)}
+#yqAl .gx-in-counts b{font-size:22px;font-weight:800;color:var(--ink);line-height:1.2}
+#yqAl .gx-in-counts>button:first-child b{color:var(--gx-pop-hi)}
+#yqAl .gx-in-counts button:disabled{cursor:default;opacity:1}
+#yqAl .gx-in-counts button:disabled b{color:var(--muted)}
+#yqAl .gx-in-counts button:enabled:hover,.cc-ov .cc-rel>button.cc-memb:hover{background:rgba(var(--acc-rgb),.1);color:var(--ink)}
+#yqAl .yq-chips{gap:4px}
+#yqAl .yq-chips button,#yqAl .yq-sm{border-radius:2px}
+#yqAl .yq-body .yq-sec{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 0;
+  padding:6px 8px;font-size:12px;background:var(--soft);color:var(--muted);border-bottom:1px solid var(--gx-pop-rule)}
+#yqAl .yq-body .yq-sec:is(.yq-gn,.yq-gp){color:var(--gx-pop-hi);background:none}
+#yqAl .yq-it{gap:8px;padding:8px 4px}
+#yqAl .yq-it>i.yq-dot{width:5px;height:5px;flex-basis:5px;margin:0 4px;border-radius:0}
+#yqAl .yq-it em{max-width:42%;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#yqAl .yq-it u{border-radius:0;color:var(--gx-pop-hi);background:none}
+#yqAl .yq-it small{line-height:1.45}
+.cc-ov .cc-box{height:auto;max-height:calc(100vh - 40px)}
+.cc-ov .cc-box>.cc-head{padding:16px;align-items:flex-start;background:var(--panel);
+  flex:none;max-height:min(52vh,calc(100vh - 260px));overflow:auto}
+.cc-ov .cc-head h2{font-size:18px;overflow-wrap:anywhere}
+.cc-ov .cc-head .cc-trust{background:none;border:0;padding:0;margin:4px 0 0;font-weight:600}
+.cc-ov .cc-head .cc-trust i{width:56px;height:3px}
+.cc-ov .cc-head .cc-trust i u{background:var(--acc)}
+.cc-ov .cc-head .cc-rel{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 0}
+.cc-ov .cc-rel>button.cc-memb{flex-direction:column;align-items:stretch;text-align:left;padding:8px;gap:0}
+.cc-ov .cc-rel>button.cc-memb b{font-size:16px;font-weight:800;text-align:right;overflow-wrap:anywhere;white-space:normal;color:var(--ink)}
+.cc-ov .cc-box>.cc-body{flex:0 1 auto;min-height:64px;gap:12px;padding:16px}
+.cc-ov .cc-body>.cc-m{flex-shrink:0}
+.cc-ov .cc-box>:is(.cc-chips,.cc-in,.cc-foot){flex:none}
+.pc-ov .pc-box{padding:20px;height:auto;min-height:0}
+.pc-ov .pc-box:has(>.pc-body>.pc-empty:only-child){width:min(480px,100%);padding:16px 20px}
+.pc-ov .pc-box>.cb-kicker{display:block;margin:0 48px 4px 0;border-radius:0;background:none;padding-block:2px}
+.pc-ov .pc-box>h2{font-size:18px;margin:0 48px 12px 0}
+.pc-ov .pc-box .pc-empty{font-size:13px;line-height:1.5;text-align:left;
+  margin:0;padding:12px 0;border-top:1px solid var(--gx-pop-rule);color:var(--muted);overflow-wrap:anywhere}
+.pc-ov .pc-box .sum-acts{margin-top:8px}
+@media(max-width:620px){
+  .cc-ov .cc-head .cc-rel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cc-ov .cc-rel>button.cc-memb:nth-child(n+3){border-top:1px solid var(--gx-pop-rule)}
+  .cc-ov .cc-head{flex-wrap:wrap}
+  .cc-ov .cc-head>div{min-width:160px}
+}
+@media(max-height:500px){
+  .cc-ov .cc-box{overflow:auto}
+  .cc-ov .cc-box>.cc-head{max-height:unset}
+  .cc-ov .cc-box>.cc-body{min-height:96px}
+}
+`;
 
   // GX 04 · Readiness
   // Scoped to the existing precheck card.
@@ -664,6 +831,94 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     };
   }());
 
+  // 0204 · Current squad only. Stats arrive separately, sometimes several game days later.
+  function gxCount(v) {
+    return valid(v) && Number.isSafeInteger(+v) && +v >= 0;
+  }
+  function gxPlayerKey(p) {
+    if (!p || p.id == null) return '';
+    var id = String(p.id);
+    return /^[1-9]\d*$/.test(id) && (typeof p.id === 'string' || Number.isSafeInteger(p.id)) ? id : '';
+  }
+  function gxUnique(rows) {
+    var map = new Map();
+    rows.forEach(function (p) {
+      var id = gxPlayerKey(p);
+      if (id) map.set(id, map.has(id) ? null : p);
+    });
+    return map;
+  }
+  function gxPassRows(d) {
+    var s = d && d.stats, pairs = [];
+    if (!s || !Array.isArray(s.players) || !Array.isArray(d.squad) ||
+        (s.club && s.club !== d.club) || (s.season && s.season !== d.season) ||
+        (s.date && d.gameDate && s.date > d.gameDate)) return pairs;
+    var index = gxUnique(s.players);
+    gxUnique(d.squad).forEach(function (p, id) {
+      var r = index.get(id);
+      if (p && p.name && r && r.s) pairs.push({ p:p, s:r.s, id:id });
+    });
+    return pairs;
+  }
+  (function () {
+    css += `
+.gx7-half{margin:12px 0}
+.gx7-half .gh-row{display:grid;grid-template-columns:138px minmax(0,1.5fr) 124px 80px 76px minmax(130px,1fr);align-items:center;gap:16px;min-height:52px;padding:0 16px;text-align:right;font-size:14px;font-weight:600}
+.gx7-half .gh-row>:first-child{text-align:left}
+.gx7-half .gh-row>:last-child{text-align:left;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gx7-half .gh-ticks{position:relative;height:20px;line-height:20px}
+.gx7-half .gh-ticks i{position:absolute;top:0;font-style:normal}
+.gx7-half .gh-head{min-height:32px;background:var(--gx-soft);font-size:12px;color:var(--gx-muted);font-weight:400}
+.gx7-half .gh-head i:nth-child(2){left:50%;transform:translateX(-50%);color:var(--gx-ink)}
+.gx7-half .gh-head i:first-child{left:0}.gx7-half .gh-head i:last-child{right:0}
+.gx7-half details{border-top:1px solid var(--gx-line);padding:0;margin:0}
+.gx7-half summary{cursor:pointer;list-style:none}
+.gx7-half summary::-webkit-details-marker{display:none}
+.gx7-half summary:hover,.gx7-half details[open] summary{background:color-mix(in srgb,var(--gx-acc) 6%,var(--gx-panel))}
+.gx7-half summary>:first-child:before{content:"▸";display:inline-block;width:18px;font-size:12px;color:var(--gx-acc)}
+.gx7-half details[open] summary>:first-child:before{content:"▾"}
+.gx7-half .gh-track{position:relative;display:flex;height:12px;background:color-mix(in srgb,var(--gx-muted) 20%,transparent)}
+.gx7-half .gh-track:after{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:1px;background:var(--gx-ink)}
+.gx7-half .gh-track i{background:var(--gx-acc);box-shadow:inset -1px 0 var(--gx-panel)}
+.gx7-half .gh-track i:nth-child(even){opacity:.73}
+.gx7-half .gh-row strong{color:var(--gx-acc);font-size:20px;font-weight:800}
+.gx7-half .gh-detail{padding:8px 16px 12px 34px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;color:var(--gx-muted);font-size:12px}
+.gx7-half .gh-detail span{max-width:100%}.gx7-half .gh-detail b{color:var(--gx-ink);margin-left:8px;font-size:14px}
+.gx7-half .gh-detail .gh-tie{width:100%}
+@container (max-width:850px){.gx7-half .gh-row{grid-template-columns:110px minmax(0,1fr) 108px 72px 60px;gap:10px}.gx7-half .gh-row>:last-child{display:none}}
+@container (max-width:580px){.gx7-half .gh-row{grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 12px;padding:8px 12px}.gx7-half .gh-row>:nth-child(2){grid-area:2/1/3/-1;margin:4px 0}.gx7-half .gh-head{padding-bottom:0}.gx7-half .gh-row strong{font-size:14px}}
+`;
+    api.halfShare = function (d) {
+      var rows = gxPassRows(d), parts = [];
+      [['crc','크로스 성공'],['kp','키패스'],['prog','전진 패스']].forEach(function (spec) {
+        var k = spec[0], rank = rows.filter(function (r) { return gxCount(r.s[k]); });
+        rank.sort(function (a, b) { return b.s[k] - a.s[k] || a.id.localeCompare(b.id); });
+        var total = rank.reduce(function (n, r) { return n + (+r.s[k]); }, 0);
+        if (!total) return;
+        var n = 0, sum = 0;
+        while (n < rank.length && sum * 2 < total) sum += +rank[n++].s[k];
+        var top = rank.slice(0, n), tied = rank.slice(n).filter(function (r) { return +r.s[k] === +top[n-1].s[k]; });
+        function label(r) { return String(r.p.name) + ' ' + fmt(r.s[k]) + '회'; }
+        var bar = top.map(function (r) {
+          return '<i title="' + esc(label(r)) + '" style="width:' + (100 * r.s[k] / total) + '%"></i>';
+        }).join('');
+        var lead = top[0].p.name + (n > 1 ? ' 외 ' + (n-1) + '명' : '');
+        var detail = top.map(function (r) { return '<span>' + esc(r.p.name) + '<b>' + fmt(r.s[k]) + '회</b></span>'; }).join('');
+        if (tied.length) detail += '<span class="gh-tie">마지막 자리 동률 · 합계에서 제외한 선수　' + esc(tied.map(label).join(' · ')) + '</span>';
+        parts.push('<details><summary class="gh-row"><span>' + spec[1] + '</span><span class="gh-track">' + bar + '</span><b>' +
+          fmt(sum) + ' / ' + fmt(total) + '</b><span>' + fmt(100 * sum / total, 1) + '%</span><strong>' + n +
+          '명</strong><span title="' + esc(lead) + '">' + esc(lead) + '</span></summary><div class="gh-detail">' +
+          detail + '<span>집계 n=' + rank.length + '</span></div></details>');
+      });
+      if (!parts.length) return blank('선수별 패스 기록이 쌓이면 기여도를 표시합니다.');
+      return '<section class="gx7 gx7-half"><div class="gx7-box">' +
+        cap('Half share', '기록의 절반을 몇 명이 만들었나', '한 조각에 한 명　·　세로선은 집계 합계의 50%') +
+        '<div class="gh-row gh-head" aria-hidden="true"><span>기록</span><span class="gh-ticks"><i>0</i><i>50%</i><i>100%</i></span>' +
+        '<span>누적 / 합계</span><span>비중</span><span>최소 인원</span><span>기여 선수</span></div>' + parts.join('') +
+        foot('FM 선수 기록 · 현 명단 · 전체 대회' + (d.stats.date ? ' · ' + d.stats.date : ''), '기록이 있는 선수 기준 · 행을 열어 개인별 횟수 확인') + '</div></section>';
+    };
+  })();
+
   // GX 07 · Press
   // Keep the original asynchronous article hosts.
   // GX07 · Keep the live article, column, report and alternate take as existing siblings.
@@ -704,7 +959,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-press .rvx-rc .rc-grr small{text-align:right}
 ${front} .book{background:none!important;box-shadow:none}
 ${front} .book .bk-tabs{display:flex;flex-wrap:wrap;margin:0 0 12px;gap:0;border-color:var(--gx-line);padding:0}
-${front}>.pp-zoom{position:static;float:right;z-index:auto;background:var(--gx-soft);border:1px solid var(--gx-line);padding:4px 8px;margin:0 0 8px 8px;font-size:12px;color:var(--gx-ink);border-radius:2px}
+${front}>.pp-zoom{position:static;float:none;display:block;width:max-content;margin-left:auto !important;z-index:auto;background:var(--gx-soft);border:1px solid var(--gx-line);padding:4px 8px;margin:0 0 8px 8px;font-size:12px;color:var(--gx-ink);border-radius:2px}
 ${front} .book .bk-tabs button,${front} .book .bk-nav button{font-size:12px;font-weight:600;color:var(--gx-muted);padding:6px 8px;background:none;border-radius:0;border-color:var(--gx-line)}
 ${front} .book .bk-tabs button.on{border-bottom:2px solid var(--gx-acc);color:var(--gx-acc)}
 ${front} .pp-mast{clear:both;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:0 0 8px;border-bottom:1px solid var(--gx-line)}
@@ -756,6 +1011,97 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         + (issue || '시즌 결산') + '</b>' + run(st) + '</div>';
     };
   }());
+
+  // 0205 · A matched pair from the current squad only. No league lookup or percentile controls.
+  (function () {
+    css += `
+.gx7-paths{margin:12px 0;--gp-dim:color-mix(in srgb,var(--gx-muted) 38%,var(--gx-panel));--gp-lit:color-mix(in srgb,var(--gx-ink) 76%,var(--gx-panel))}
+.gx7-paths .gp-key{display:inline-flex;align-items:center;gap:6px;margin:3px 0 3px 14px}
+.gx7-paths .gp-key i{display:inline-block;width:10px;height:10px;border:1px solid var(--gx-line)}
+.gx7-paths .gp-a{background:var(--gp-dim)}
+.gx7-paths .gp-b{background:var(--gp-lit);color:var(--gx-panel)}
+.gx7-paths .gp-c{background:var(--gx-acc);color:var(--on-acc,var(--gx-bg))}
+.gx7-paths .gp-grid{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,3fr) 64px 80px 54px 96px;align-items:center;text-align:right;gap:16px;padding:12px 20px;border-top:1px solid var(--gx-line)}
+.gx7-paths .gp-grid>:first-child{min-width:0;text-align:left}
+.gx7-paths .gp-grid b{font-size:14px;font-weight:600}
+.gx7-paths .gp-grid strong{font-size:20px;color:var(--gx-acc);font-weight:800}
+.gx7-paths .gp-grid small{display:block;color:var(--gx-muted);font-size:12px}
+.gx7-paths .gp-head{color:var(--gx-muted);background:var(--gx-soft);font-size:12px;padding-block:8px;border:0}
+.gx7-paths .gp-axis,.gx7-paths .gp-bar{position:relative}
+.gx7-paths .gp-axis{height:18px;line-height:18px}
+.gx7-paths .gp-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.gx7-paths .gp-axis span:first-child{transform:none}
+.gx7-paths .gp-axis span:last-child{transform:translateX(-100%)}
+.gx7-paths .gp-bar{height:28px;display:flex;background:repeating-linear-gradient(90deg,var(--gx-line) 0 1px,transparent 1px var(--gp-step));box-shadow:inset -1px 0 var(--gx-line)}
+.gx7-paths .gp-bar i{display:block;white-space:nowrap;overflow:hidden;line-height:28px;font-size:12px;text-align:center;font-weight:800;font-style:normal;box-shadow:inset -1px 0 var(--gx-panel)}
+@container (max-width:780px){.gx7-paths .gp-grid{grid-template-columns:minmax(96px,1fr) 48px 64px 42px 78px;gap:8px;padding-inline:12px}.gx7-paths .gp-grid>:nth-child(2){grid-area:2/1/3/-1;margin:0 6px}.gx7-paths .gp-key{margin-left:0;margin-right:10px}}
+@container (max-width:410px){.gx7-paths .gp-grid{grid-template-columns:minmax(56px,1fr) 34px 58px 28px 66px;gap:6px;padding-inline:8px}.gx7-paths .gp-grid strong{font-size:14px}}
+`;
+    function whole(n) { return valid(n) && Number.isSafeInteger(+n) && +n >= 0; }
+    function byId(list) {
+      var index = new Map();
+      list.forEach(function (row) {
+        if (!row || !(typeof row.id === 'string' || Number.isSafeInteger(row.id))) return;
+        var id = String(row.id);
+        if (/^[1-9]\d*$/.test(id)) index.set(id, index.has(id) ? null : row);
+      });
+      return index;
+    }
+    api.shotPaths = function (d) {
+      var data = d && d.stats, candidates = [];
+      // Goals and attempts arrive through different snapshots. Wait for a matching round.
+      if (!data || !Array.isArray(d.squad) || !Array.isArray(data.players) ||
+          (data.club && data.club !== d.club) || (data.season && data.season !== d.season) ||
+          (data.date && ((d.gameDate && data.date > d.gameDate) ||
+            (Array.isArray(d.recent) && d.recent.some(function (g) { return g && g.date > data.date; })))))
+        return blank('같은 경기까지 집계된 선수별 슈팅 기록을 기다립니다.');
+      var shotsById = byId(data.players);
+      byId(d.squad).forEach(function (p, id) {
+        if (!p || !p.name || !whole(p.minutes) || +p.minutes < 450 || !whole(p.goals)) return;
+        var row = shotsById.get(id), s = row && row.s;
+        if (s && whole(s.sot) && +s.sot >= 5 && whole(s.shots) && +p.goals <= +s.sot && +s.sot <= +s.shots)
+          candidates.push({ p:p, s:s, id:id });
+      });
+      // Best spread per on-target count is its two extremes. Stable ties use the player ID.
+      candidates.sort(function (a, b) {
+        return b.s.sot - a.s.sot || a.p.goals - b.p.goals || b.s.shots - a.s.shots || a.id.localeCompare(b.id);
+      });
+      var first = null, pair = null, best = -1;
+      candidates.forEach(function (r) {
+        if (!first || +first.s.sot !== +r.s.sot) { first = r; return; }
+        var gap = r.p.goals - first.p.goals;
+        if (gap > best) { pair = [first, r]; best = gap; }
+      });
+      if (!pair) return blank('450분 이상 뛴 선수 중 유효슈팅이 5회 이상으로 같은 두 선수가 필요합니다.');
+      var peak = Math.max(pair[0].s.shots, pair[1].s.shots);
+      var mag = Math.pow(10, Math.floor(Math.log10(peak / 7)));
+      var step = Math.max(1, [1,2,5,10].find(function (x) { return x * mag >= peak / 7; }) * mag);
+      var count = Math.ceil(peak / step), limit = count * step, ticks = '';
+      for (var i = 0; i <= count; i++) ticks += '<span style="left:' + (i * 100 / count) + '%">' + fmt(i * step) + '</span>';
+      var types = ['유효슈팅 외','유효슈팅 중 미득점','골'];
+      function key(i) { return 'gp-' + 'abc'[i]; }
+      var legend = types.map(function (t, j) { return '<span class="gp-key"><i class="' + key(j) + '"></i>' + t + '</span>'; }).join('');
+      var chart = pair.map(function (r) {
+        var goals = +r.p.goals, shots = +r.s.shots, target = +r.s.sot, nums = [shots-target, target-goals, goals];
+        var segments = nums.map(function (v, j) {
+          if (!v) return '';
+          return '<i class="' + key(j) + '" title="' + types[j] + ' ' + fmt(v) + '" style="width:' + (100 * v / limit) + '%">' +
+            (v / limit >= .055 ? fmt(v) : '') + '</i>';
+        }).join('');
+        var alt = nums.map(function (v, j) { return types[j] + ' ' + fmt(v); }).join(' · ');
+        return '<div class="gp-grid"><span><b>' + esc(r.p.name) + '</b><small>' + fmt(r.p.minutes) +
+          '분</small></span><span class="gp-bar" style="--gp-step:' + (100 / count) + '%" role="img" aria-label="' + alt + '">' +
+          segments + '</span><b>' + fmt(shots) + '</b><b>' + fmt(target) + '</b><strong>' + fmt(goals) + '</strong><b>' +
+          fmt(100 * goals / target, 1) + '%</b></div>';
+      }).join('');
+      return '<section class="gx7 gx7-paths"><div class="gx7-box">' +
+        cap('Same target', '유효슈팅 ' + fmt(pair[0].s.sot) + '회, 두 선수의 득점 경로', legend) +
+        '<div class="gp-grid gp-head"><span>선수 · 출전 시간</span><span class="gp-axis">' + ticks + '</span>' +
+        '<span>슈팅</span><span>유효슈팅</span><span>골</span><span>골 / 유효슈팅</span></div>' + chart +
+        foot('FM 선수 기록 · 현 명단 · 전체 대회 · 450분 이상 · 유효슈팅 5회 이상 · n=' + candidates.length,
+          '유효슈팅이 같은 두 선수 중 득점 차가 가장 큰 조합 · ' + fmt(best) + '골 차이') + '</div></section>';
+    };
+  })();
 
   // GX 09 · Pace
   // Preserve the original forecast distribution.
@@ -1016,6 +1362,93 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           fmt(+r.p.apps), pretty(r.min), pretty(r.sv), pc(r.svp), pretty(r.cs)], 'gk-table' + (r === own ? ' gk-self' : '')); }).join('') +
         foot('FM 선수 기록 · 전체 대회 · GK ' + rows.length + '명', own.min > 0 && own.sv != null ? '90분당 선방 ' + fmt(90 * own.sv / own.min, 2) + '회' : '');
       return '<section class="gx7 gx7-keeper"><div class="gx7-box">' + body + '</div></section>';
+    };
+  })();
+
+  // 0206 · Arrival year of the current squad. Never infer a date from a player's career length.
+  (function () {
+    css += `
+.gx7-era{margin:12px 0}
+.gx7-era .ge-row{display:grid;grid-template-columns:100px 52px minmax(0,1.3fr) 96px 72px 52px 52px minmax(0,1fr);gap:16px;align-items:center;text-align:right;min-height:44px;padding:4px 16px;font-size:14px}
+.gx7-era .ge-row>:first-child,.gx7-era .ge-row>:last-child{text-align:left}
+.gx7-era .ge-row>:last-child{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--gx-muted)}
+.gx7-era .ge-head{min-height:32px;background:var(--gx-soft);font-size:12px;color:var(--gx-muted)}
+.gx7-era .ge-scale{display:flex;justify-content:space-between}
+.gx7-era .ge-track{height:10px;position:relative;background:color-mix(in srgb,var(--gx-muted) 18%,transparent)}
+.gx7-era .ge-track i{display:block;height:100%;background:var(--gx-muted)}
+.gx7-era .ge-track:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--gx-panel) calc(25% - 1px) 25%)}
+.gx7-era .ge-top .ge-track i{background:var(--gx-acc)}
+.gx7-era .ge-top .ge-time,.gx7-era .ge-top .ge-total{color:var(--gx-acc)}
+.gx7-era .ge-row b{font-weight:600}
+.gx7-era .ge-row .ge-time{font-weight:800}
+.gx7-era details{padding:0;margin:0;border-top:1px solid var(--gx-line)}
+.gx7-era summary{cursor:pointer;list-style:none}
+.gx7-era summary::-webkit-details-marker{display:none}
+.gx7-era summary:hover,.gx7-era details[open] summary{background:color-mix(in srgb,var(--gx-acc) 6%,var(--gx-panel))}
+.gx7-era summary>:first-child:before{content:"▸";display:inline-block;width:20px;color:var(--gx-acc);font-size:12px}
+.gx7-era details[open] summary>:first-child:before{content:"▾"}
+.gx7-era .ge-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px 28px;padding:8px 16px 12px 36px;color:var(--gx-muted)}
+.gx7-era .ge-list span{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--gx-line);padding:6px 0;font-size:12px}
+.gx7-era .ge-list b{color:var(--gx-ink);font-size:14px;font-weight:600}
+.gx7-era .ge-list em{white-space:nowrap;font-style:normal}
+@container(max-width:900px){.gx7-era .ge-row{grid-template-columns:94px 44px minmax(0,1fr) 90px 68px 44px 44px;gap:10px}.gx7-era .ge-row>:last-child{display:none}}
+@container(max-width:640px){.gx7-era .ge-row{grid-template-columns:76px 1fr 1.8fr 1.2fr .7fr .8fr;gap:6px;padding:8px 10px;font-size:12px}.gx7-era .ge-row>:nth-child(3){grid-area:2/1/3/-1;margin:2px 0}.gx7-era summary>:first-child:before{width:14px}.gx7-era .ge-list{padding:8px 12px 12px}}
+`;
+    function yearOf(p, day) {
+      var raw = p.joined;
+      if (typeof raw !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(raw) || (day && raw > day)) return '';
+      var date = new Date(raw + 'T00:00:00Z');
+      return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === raw ? raw.slice(0, 4) : '';
+    }
+    function number(n) { return valid(n) && Number.isSafeInteger(+n) && +n >= 0; }
+    function quantity(n, unit) { return number(n) ? fmt(n) + unit : '–'; }
+    function total(group, k) {
+      return group.every(function (p) { return number(p[k]); }) ?
+        group.reduce(function (sum, p) { return sum + (+p[k]); }, 0) : null;
+    }
+    api.arrivals = function (d) {
+      var missing = '선수단에 입단일과 출전 시간 기록이 쌓이면 표시합니다.';
+      if (!d || !Array.isArray(d.squad)) return blank(missing);
+      var buckets = new Map(), seen = new Set(), players = [], partial = 0;
+      d.squad.forEach(function (p) {
+        if (!p || !p.name) return;
+        var id = p.id == null ? '' : String(p.id);
+        if (id && id !== '0') {
+          if (seen.has(id)) return;
+          seen.add(id);
+        }
+        if (!number(p.minutes)) { partial++; return; }
+        var y = yearOf(p, d.gameDate);
+        if (!buckets.has(y)) buckets.set(y, []);
+        buckets.get(y).push(p);
+        players.push(p);
+      });
+      var minutes = total(players, 'minutes'), years = Array.from(buckets.keys()).sort().reverse();
+      if (!minutes || !years[0]) return blank(missing);
+      var rows = years.map(function (y) {
+        var group = buckets.get(y).sort(function (a, b) { return b.minutes - a.minutes || a.name.localeCompare(b.name); });
+        return { y:y, group:group, time:total(group, 'minutes') };
+      });
+      var max = Math.max.apply(null, rows.filter(function (r) { return r.y; }).map(function (r) { return r.time; }));
+      var body = rows.map(function (r) {
+        var group = r.group, ratio = r.time * 100 / minutes, top = r.y && r.time && r.time === max;
+        var lead = group.slice(0, 2).map(function (p) { return p.name; }).join(' · ') + (group.length > 2 ? ' 외 ' + (group.length-2) + '명' : '');
+        return '<details' + (top ? ' class="ge-top"' : '') + '><summary class="ge-row"><b>' + (r.y ? r.y + '년' : '미상') +
+          '</b><span>' + group.length + '명</span><span class="ge-track" aria-hidden="true"><i style="width:' + ratio +
+          '%"></i></span><b class="ge-time">' + fmt(r.time) + '분</b><b class="ge-total">' + fmt(ratio, 1) +
+          '%</b><span>' + quantity(total(group, 'goals'), '') + '</span><span>' + quantity(total(group, 'assists'), '') +
+          '</span><span title="' + esc(lead) + '">' + esc(lead) + '</span></summary><div class="ge-list">' +
+          group.map(function (p) {
+            return '<span><b>' + esc(p.name) + '</b><em>' + quantity(p.minutes, '분') + '　' + quantity(p.goals, '골') +
+              '　' + quantity(p.assists, '도움') + '</em></span>';
+          }).join('') + '</div></details>';
+      }).join('');
+      return '<section class="gx7 gx7-era"><div class="gx7-box">' +
+        cap('Arrival year', '입단 연도별 시즌 기록', esc(d.season || '') + '　·　' + players.length + '명　·　' + fmt(minutes) + '분') +
+        '<div class="ge-row ge-head"><span>입단 연도</span><span>인원</span><span class="ge-scale"><span>0</span><span>50%</span><span>100%</span></span>' +
+        '<span>출전 시간</span><span>비중</span><span>골</span><span>도움</span><span>출전 시간순</span></div>' + body +
+        foot('FM 선수단 · 현 명단 · 전체 대회' + (partial ? ' · 시간 미상 ' + partial + '명 제외' : ''), '연도를 열어 선수별 기록 확인 · 입단일의 달력 연도 기준') +
+        '</div></section>';
     };
   })();
 

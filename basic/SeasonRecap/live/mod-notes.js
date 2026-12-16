@@ -154,7 +154,23 @@
       '.pn-btn.pri{background:var(--acc,var(--uic3_16_1, #f2ad3d));border-color:var(--acc,var(--uic3_16_1, #f2ad3d));color:var(--on-acc,var(--uin8, #1a1407))}',
       '.pn-foot{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--hair,rgba(255,255,255,.06));background:rgba(0,0,0,.10)}',
       '.pn-foot small{font-size:12px;color:var(--muted,var(--uin29, #9aa8bc))}.pn-foot .pn-btn.pri{margin-left:auto;min-width:96px}',
-      '.pn-empty{padding:40px 0;text-align:center;color:var(--muted,var(--uin29, #9aa8bc))}',
+      '.pn-ov .pn-box{min-height:0;height:auto;border-radius:4px;font-variant-numeric:tabular-nums}',
+      '.pn-ov .pn-box:not(:has(.pn-split)){width:min(860px,calc(100vw - 40px))}',
+      '.pn-ov .pn-box .pn-head{background:var(--panel);padding:16px 56px 16px 16px;gap:12px}',
+      '.pn-ov .pn-head>div:first-child{border-left:2px solid var(--acc);padding-left:12px;min-width:0}',
+      '.pn-ov .pn-head h2{font-size:18px;line-height:1.35;font-weight:800;overflow-wrap:anywhere}',
+      '.pn-ov .pn-sum{gap:0;border:1px solid var(--hair,var(--line))}',
+      '.pn-ov .pn-sum span{background:var(--soft);border:0;border-radius:0;padding:8px 12px;justify-items:end}',
+      '.pn-ov .pn-sum span+span{border-left:1px solid var(--hair,var(--line))}',
+      '.pn-ov .pn-sum b{font-size:18px;color:var(--ink)}',
+      '.pn-ov .pn-box>.pn-bar{flex-wrap:wrap;padding:8px 16px;gap:4px;background:var(--soft)}',
+      '.pn-ov .pn-box :is(.pn-chip,.pn-tab,.pn-btn,.pn-rv,.pn-it,.pn-x,.pn-tab em){border-radius:2px}',
+      '.pn-ov .pn-box :is(.pn-new,.pn-better,.pn-fix){--t:var(--acc-t,var(--acc))}',
+      '.pn-ov .pn-box>.pn-split,.pn-ov .pn-box>.pn-body{flex:0 1 auto}',
+      '.pn-ov .pn-box>.pn-split{grid-template-rows:minmax(0,1fr)}',
+      '.pn-ov .pn-box>.pn-foot{background:var(--panel);padding:8px 16px}',
+      '.pn-ov .pn-empty{padding:8px 0;color:var(--muted);font-size:13px}',
+      '@media(max-width:680px){.pn-ov .pn-box .pn-head{flex-wrap:wrap}.pn-ov .pn-sum{margin-left:0}}',
       '.pn-ask{margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--acc-rgb,242,173,61),.55);background:linear-gradient(120deg,rgba(var(--acc-rgb,242,173,61),.13),transparent 70%)}',
       '.pn-askh{display:flex;align-items:baseline;gap:8px;margin:0 2px 8px;font-size:13.5px;font-weight:900}.pn-askh small{font-size:12px;font-weight:600;color:var(--muted,var(--uin29, #9aa8bc))}',
       '.pn-askr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18)}.pn-askr+.pn-askr{margin-top:6px}',
@@ -211,26 +227,36 @@
   }
 
   function rangeVers() { return since(S.from, S.cur); }
-  function headHtml() {
-    var vs = S.tab === 'new' ? rangeVers() : shipped(S.cur), rows = [];
+  // Match both summary and filters to the visible edition and, in history, the selected release.
+  function changes() {
+    var recent = rangeVers(), all = shipped(S.cur), sel = byV(S.sel) || all[0], rows = [];
+    var vs = S.tab === 'new' ? recent : sel ? [sel] : [];
     vs.forEach(function (v) { notesOf(v, S.d).forEach(function (n) { rows.push(n); }); });
-    var c = cnt(rows), big = vs.some(function (v) { return v.k === 'major'; }), h2, sub;
+    var c = cnt(rows), kinds = ORDER.filter(function (k) { return c[k] > 0; });
+    if (!c[S.filter] || kinds.length < 2) S.filter = 'all';
+    return { vs: vs, recent: recent.length, all: all.length, counts: c, kinds: kinds };
+  }
+  function headHtml(scope) {
+    var vs = scope.vs, c = scope.counts, big = vs.some(function (v) { return v.k === 'major'; }), h2, sub;
     if (S.tab === 'new' && vs.length > 1) {
       h2 = 'v' + esc(vs[vs.length - 1].v) + ' <span class="pn-arrow">→</span> v' + esc(vs[0].v);
       sub = '패치 ' + vs.length + '개를 한 번에 · 지난번 본 뒤 바뀐 것만';
     } else if (vs.length) {
       h2 = 'v' + esc(vs[0].v) + ' · ' + esc(vs[0].t); sub = md(vs[0].d) + (S.tab === 'new' ? ' · 이번 업데이트' : '');
     } else { h2 = 'v' + esc(S.cur); sub = '바뀐 것이 없어요'; }
-    if (S.tab === 'all') { h2 = '전체 기록'; sub = '공개된 버전 ' + vs.length + '개 · 지금 v' + esc(S.cur); }
+    if (S.tab === 'all') { h2 = '전체 기록'; sub = (vs.length ? '선택한 버전 v' + esc(vs[0].v) + ' · ' : '') + '지금 v' + esc(S.cur); }
     else { try { var an = window.__yagobiAuto && window.__yagobiAuto.news; if (an && an.result === 'ok' && norm(an.to) === S.cur) sub = '🔄 자동 업데이트됨' + (an.from ? ' (v' + esc(an.from) + '에서)' : '') + ' · ' + sub; } catch (e) { } }
     return '<div><span class="pn-k">PATCH NOTES</span><h2>' + h2 + (big && S.tab === 'new' ? ' <span class="pn-big">🚀 대규모 업데이트</span>' : '') + '</h2><small>' + sub + '</small></div>'
-      + '<div class="pn-sum">' + ORDER.map(function (k) { return '<span class="' + TYPES[k][2] + (c[k] ? '' : ' z') + '"><b>' + c[k] + '</b><i>' + TYPES[k][0] + ' ' + TYPES[k][1] + '</i></span>'; }).join('') + '</div>';
+      + (!S.card && scope.kinds.length ? '<div class="pn-sum">' + scope.kinds.map(function (k) { return '<span><b>' + c[k] + '</b><i>' + TYPES[k][1] + '</i></span>'; }).join('') + '</div>' : '');
   }
-  function barHtml() {
-    var nNew = rangeVers().length, nAll = shipped(S.cur).length;
-    return '<button type="button" class="pn-tab' + (S.tab === 'new' ? ' on' : '') + '" data-pntab2="new">이번 업데이트<em>' + nNew + '</em></button>'
-      + '<button type="button" class="pn-tab' + (S.tab === 'all' ? ' on' : '') + '" data-pntab2="all">전체 기록<em>' + nAll + '</em></button>'
-      + '<div class="pn-chips">' + [['all', '전체', '']].concat(ORDER.map(function (k) { return [k, TYPES[k][0] + ' ' + TYPES[k][1], TYPES[k][2]]; }))
+  function barHtml(scope) {
+    function tab(id, text, n) {
+      if (!n && S.tab !== id && !(id === 'new' && (S.ask || []).length)) return '';
+      return '<button type="button" class="pn-tab' + (S.tab === id ? ' on' : '') + '" data-pntab2="' + id + '">' + text + (n ? '<em>' + n + '</em>' : '') + '</button>';
+    }
+    var h = tab('new', '이번 업데이트', scope.recent) + tab('all', '전체 기록', scope.all);
+    if (scope.kinds.length < 2 || S.card) return h;
+    return h + '<div class="pn-chips">' + [['all', '전체', '']].concat(scope.kinds.map(function (k) { return [k, TYPES[k][1], TYPES[k][2]]; }))
         .map(function (f) { return '<button type="button" class="pn-chip ' + f[2] + (S.filter === f[0] ? ' on' : '') + '" data-pnf="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
   }
   function bodyHtml() {
@@ -258,12 +284,12 @@
   }
   function byV(v) { for (var i = 0; i < DATA.versions.length; i++) if (DATA.versions[i].v === v) return DATA.versions[i]; return null; }
   function footHtml() {
-    return '<small>🎁 새 기능 · ✨ 개선 · 🛠️ 수정 · 버그 수정은 모아서 하루 한 번 나와요</small><button type="button" class="pn-btn pri" data-pnok="1">확인</button>';
+    return '<small>버그 수정은 모아서 하루 한 번 나와요</small><button type="button" class="pn-btn pri" data-pnok="1">확인</button>';
   }
   function draw() {
     if (!S.ov) return;
-    var box = S.ov.querySelector('.pn-box');
-    box.innerHTML = '<button type="button" class="pn-x" aria-label="닫기">✕</button><div class="pn-head">' + headHtml() + '</div><div class="pn-bar">' + barHtml() + '</div>'
+    var box = S.ov.querySelector('.pn-box'), scope = changes();
+    box.innerHTML = '<button type="button" class="pn-x" aria-label="닫기">✕</button><div class="pn-head">' + headHtml(scope) + '</div><div class="pn-bar">' + barHtml(scope) + '</div>'
       + bodyHtml() + '<div class="pn-foot">' + footHtml() + '</div>';
   }
 

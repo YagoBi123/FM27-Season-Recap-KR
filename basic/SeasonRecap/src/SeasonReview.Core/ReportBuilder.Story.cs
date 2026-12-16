@@ -419,10 +419,11 @@ namespace SeasonReview
                 var gxYears = squad.Where(p => p.LoanIn != true && p.ContractEnd.HasValue &&
                         p.ContractEnd.Value.Year > 1 && (!_d.Date.HasValue || p.ContractEnd.Value.Date >= _d.Date.Value.Date))
                     .GroupBy(p => p.ContractEnd.Value.Year).OrderBy(g => g.Key).ToList();
+                Table gxTable = null;
                 if (gxYears.Count > 0)
                 {
                     bool gxKo = _s.Code == "ko";
-                    var gxTable = new Table
+                    gxTable = new Table
                     {
                         Headers = new[] { gxKo ? "만료 연도" : "Expiry year", gxKo ? "인원" : "Players",
                             _s.Get("players.minutes"), gxKo ? "출전 비중" : "Minutes %" },
@@ -442,10 +443,17 @@ namespace SeasonReview
                 }
                 // Every contract with less than three years left (shown as "2년, 77일" and less), counted
                 // from today's game date: under a year red, under two years orange, the rest white.
-                DateTime today = _d.Date?.Date ?? reference;
-                var expiring = squad.Where(p => p.ContractEnd is DateTime end && end.Date >= today && end.Date < today.AddYears(3))
+                DateTime? asOf = _d.Date?.Date ?? SeasonEnd.FinalReviewDate(_d.Season);
+                DateTime today = asOf ?? reference;
+                var expiring = squad.Where(p => p.LoanIn != true && p.ContractEnd is DateTime end &&
+                        end.Date >= today && end.Date < today.AddYears(3))
                     .OrderBy(p => p.ContractEnd).ThenByDescending(p => p.Minutes).ToList();
-                if (expiring.Count == 0) section.Add(new Paragraph { Text = _s.Get("outlook.contracts.none") });
+                if (expiring.Count == 0)
+                {
+                    // Zero is meaningful only if contracts and a game/season date are available.
+                    if (gxTable != null && asOf.HasValue) gxTable.PanelExpiryCounts = new int[3];
+                    section.Add(new Note { Text = _s.Get(gxTable == null ? "outlook.nocontracts" : "outlook.contracts.none") });
+                }
                 else
                 {
                     var table = NewTable(new[] { "players.name", "players.age", "players.apps", "players.rating", "outlook.expires", "outlook.remaining" },
@@ -461,6 +469,21 @@ namespace SeasonReview
                             : _s.Format("outlook.remaining.days", ("days", N(days)));
                         table.Rows.Add(new[] { Marked(p), N(p.Age), Apps(p), Rating(p), Expiry(p), left });
                         table.CellTones[(table.Rows.Count - 1, 5)] = years == 0 ? "urgent" : years == 1 ? "soon" : "later";
+                    }
+                    // Count the same remaining-time cells the checklist displays, before any panel fold.
+                    if (asOf.HasValue)
+                    {
+                        var counts = new int[3];
+                        for (int r = 0; r < table.Rows.Count; ++r)
+                        {
+                            switch (table.CellTones[(r, 5)])
+                            {
+                                case "urgent": ++counts[0]; break;
+                                case "soon": ++counts[1]; break;
+                                case "later": ++counts[2]; break;
+                            }
+                        }
+                        (gxTable ?? table).PanelExpiryCounts = counts;
                     }
                     section.Add(table);
                     section.Add(new Note { Text = _s.Get("outlook.remaining.note") });

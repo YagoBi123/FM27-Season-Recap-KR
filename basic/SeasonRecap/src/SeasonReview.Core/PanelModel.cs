@@ -148,6 +148,38 @@ namespace SeasonReview
         public string Text => Cells.Length > 0 ? Cells[0] : "";
     }
 
+    // Match one club only. A rank by itself can identify the wrong team on a partial table.
+    internal sealed record PanelStandings(int Club, string Header, string[] Gaps)
+    {
+        internal const int Radius = 2;
+
+        internal static PanelStandings From(SeasonData data, Strings strings,
+            List<(string Team, int? Position, LeagueRecord Record, int? Points)> rows)
+        {
+            int club = -1;
+            for (int i = 0; i < rows.Count; ++i)
+            {
+                string team = rows[i].Team;
+                if (string.IsNullOrWhiteSpace(team) || team is "-" or "?") continue;
+                if (!string.Equals(team, data.Club, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(team, data.ClubLongName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (club >= 0) return null;
+                club = i;
+            }
+            if (club < 0 || rows[club].Position is null or <= 0) return null;
+            int? own = rows[club].Points ?? data.PointsFromTable;
+            var gaps = new string[rows.Count];
+            for (int i = 0; i < rows.Count; ++i)
+            {
+                // Only the published table points reflect penalties. Do not reconstruct them from W/D/L.
+                gaps[i] = i != club && rows[i].Points is int other && own is int basis
+                    ? ((long)other - basis).ToString("+0;-0;0", CultureInfo.InvariantCulture)
+                    : "–";
+            }
+            return new PanelStandings(club, strings.Code == "ko" ? "승점 차" : "Gap", gaps);
+        }
+    }
+
     internal static class PanelModelBuilder
     {
         /// <summary>Widest and narrowest a table column may get, measured in characters, before scaling to percent.</summary>
@@ -676,7 +708,9 @@ namespace SeasonReview
 
         private static void AddTable(List<PanelRow> rows, Table table)
         {
-            int columns = table.Headers.Length;
+            var league = table.PanelLeague;
+            bool gap = league != null && league.Gaps.Length == table.Rows.Count;
+            int columns = table.Headers.Length + (gap ? 1 : 0);
             var numeric = new bool[columns];
             bool anyNumeric = false;
             for (int c = 0; c < columns; c++)
@@ -687,6 +721,12 @@ namespace SeasonReview
 
             var cells = new List<string[]> { Fit(table.Headers, columns) };
             foreach (var row in table.Rows) cells.Add(Fit(row, columns));
+            if (gap)
+            {
+                numeric[^1] = anyNumeric = true;
+                cells[0][^1] = league.Header;
+                for (int r = 0; r < league.Gaps.Length; ++r) cells[r + 1][^1] = league.Gaps[r];
+            }
             var widths = ColumnWidths(cells, columns, numeric);
             float preferred = 0f;
             var pixels = new float[columns];
