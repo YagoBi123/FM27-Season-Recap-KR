@@ -34,7 +34,23 @@ namespace SeasonReview
                 h.AppendLine("</div>");
             }
             if (!string.IsNullOrEmpty(chart.Caption)) h.Append("<p class=\"note\">").Append(E(chart.Caption)).AppendLine("</p>");
-            h.AppendLine("</div></div></div>");
+            h.AppendLine("</div></div>");
+            // yu5-results-v1. Use the existing result colours, outside the interactive season picker.
+            if (chart.Results is { } results)
+            {
+                if (results.Games.Count == 0) h.Append("<p class=\"note\">").Append(E(results.Label)).AppendLine("</p>");
+                else
+                {
+                    h.Append("<div class=\"flow-chips\" style=\"align-items:center;margin-top:8px\"><span class=\"flow-m\">")
+                        .Append(E(results.Label)).Append("</span>");
+                    foreach (var game in results.Games)
+                        h.Append("<span class=\"flow-chip ").Append(char.ToLowerInvariant(game.Outcome))
+                            .Append("\" style=\"cursor:default;font-weight:700;font-size:12px;line-height:30px;white-space:nowrap\" title=\"")
+                            .Append(E(game.Tip)).Append("\">").Append(E(game.Text)).Append("</span>");
+                    h.AppendLine("</div>");
+                }
+            }
+            h.AppendLine("</div>");
         }
 
         private void WritePositionPlot(StringBuilder h, SeasonChart chart)
