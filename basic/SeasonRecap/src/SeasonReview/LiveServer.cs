@@ -20,6 +20,32 @@ namespace SeasonReview
         private static volatile bool _running;
         private static int _port;
 
+        // dlg-v1: published on the main thread. A request can only select the currently
+        // loaded save, never supply a directory or a key for a different save.
+        internal sealed record LeagueContext(string Career, DateTime? Day, string Division, string Season);
+        internal static volatile LeagueContext CurrentLeague;
+
+        private static string LeagueJson(string target)
+        {
+            var active = CurrentLeague;
+            int q = target.IndexOf('?');
+            if (q < 0 || string.IsNullOrWhiteSpace(active?.Career)) return "{}";
+            try
+            {
+                string requested = null;
+                foreach (string part in target.Substring(q + 1).Split('&'))
+                {
+                    if (!part.StartsWith("c=", StringComparison.Ordinal)) continue;
+                    if (requested != null) return "{}";
+                    requested = Uri.UnescapeDataString(part.Substring(2).Replace('+', ' '));
+                }
+                if (!string.Equals(requested, active.Career, StringComparison.Ordinal)) return "{}";
+                string json = LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
+                return ReferenceEquals(CurrentLeague, active) && !string.IsNullOrEmpty(json) ? json : "{}";
+            }
+            catch (Exception) { return "{}"; }
+        }
+
         public static bool Running => _running;
         public static string Url => "http://127.0.0.1:" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/";
 
@@ -80,6 +106,7 @@ namespace SeasonReview
 
         public static void Stop()
         {
+            CurrentLeague = null;
             _running = false;
             try { _listener?.Stop(); } catch (Exception) { }
         }
@@ -244,6 +271,11 @@ namespace SeasonReview
                         }
                         // rc-poll-v1: ?lite=1 = state only, without the (up to 300-row) list the page already has
                         Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/lab/league")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", LeagueJson(target));
                         return;
                     }
                     if (path == "/api/scout/world")

@@ -578,17 +578,40 @@ namespace SeasonReview
         // range "11-15", or nothing when masked — never the hidden one). ScoutWorld turns this off when a save shows almost none.
         private static Spec WorldTeam(bool attrs) => new Spec().Context("human", Spec.Human).Value("Name", "Club.UniqueId").List("Players", WorldRow(attrs), 70, WorldPlayers);
 
+        // dlg-v1: keep the ordinary scout payload, switches and timing untouched. The league sampler
+        // never constructs a scout row, even when the manager has opted in to extra scouting fields.
+        internal static readonly (string Property, string Key)[] LeagueStats =
+        {
+            ("ExpectedGoals", "xg"), ("ShotAttempts", "shots"), ("ExpectedAssists", "xa"),
+            ("KeyPasses", "kp"), ("ChancesCreated", "cc"), ("DribblesMade", "drb"),
+            ("ProgressivePasses", "prog"), ("TackleCompleted", "tkc"), ("Interceptions", "int"),
+            ("PassCompletionPercentage", "pcp"), ("HeaderCompleted", "hdc"),
+        };
+
+        private static Spec LeagueTeam() => new Spec().Context("human", Spec.Human).Value("Name", "Club.UniqueId")
+            .List("Players", new Spec { PlayerPath = "" }.Value("Name", "BestPositionShortString", "Minutes")
+                .Value(LeagueStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, WorldPlayers);
+
+        private static Spec LeagueHeader() => new Spec().Value("CurrentGameDate", "GameName", "GameStartDate",
+            Team + ".Name", Club + ".UniqueId", Division + ".Name", Division + ".SeasonName", "IsDuringMatch", "IsViewingMatch");
+
+        // The daily gate reads table counters only. It also works with live refresh disabled.
+        internal static Spec BuildLeagueCheck() => LeagueHeader()
+            .List(Division + ".CurrentStages", new Spec().Context("LeagueTableType", 0)
+                .List("LeagueTable", new Spec().Value("Team.Name", "LeagueGamesPlayed"), 40, LeagueTable), 12, Stages);
+
         /// <summary>world-v1: teams skip .. skip+take-1 of one league. kind "mine" = our own league (the path every read uses),
         /// "own" = our country's division a (Gender context when g = 1), "cont" = league b of continent country a.
         /// table = read the teams from the league table (for a league whose TeamList stays empty).</summary>
-        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table, bool attrs = false)
+        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table, bool attrs = false, bool league = false)
         {
-            var comp = new Spec().Value("Name", "Reputation");
+            var comp = league ? new Spec().Value("Name") : new Spec().Value("Name", "Reputation");
+            var team = league ? LeagueTeam() : WorldTeam(attrs);
             if (table)
                 comp.List("CurrentStages", new Spec().Context("LeagueTableType", 0)
-                    .Chunk("LeagueTable", new Spec().Object("Team", WorldTeam(attrs), WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
-            else comp.Chunk("TeamList", WorldTeam(attrs), skip, take, WorldTeams);
-            var spec = new Spec().Value("CurrentGameDate");
+                    .Chunk("LeagueTable", new Spec().Object("Team", team, WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
+            else comp.Chunk("TeamList", team, skip, take, WorldTeams);
+            var spec = league ? LeagueHeader() : new Spec().Value("CurrentGameDate");
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
             if (kind == "mine") spec.Object(Division, comp, WorldComp);
             else if (kind == "own")

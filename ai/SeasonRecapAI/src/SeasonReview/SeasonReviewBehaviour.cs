@@ -73,7 +73,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PiProbe, PassMapRead }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PiProbe, PassMapRead, LabProbe, LabChunk }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -135,7 +135,7 @@ namespace SeasonReview
             if (LiveMatch.LiveNow) return "경기 중";
             if (_preparingReport != null || _savingReport != null || _panelRead?.InFlight == true) return "리포트를 만드는 중";
             if (_subWriter.Busy || _continueWriter.Busy || _inboxReader.Busy) return "FM에 일을 보내는 중";
-            if (_reader.Busy || _flagReader.Busy) return "읽는 중";
+            if (_reader.Busy || _flagReader.Busy || _lab?.Working == true) return "읽는 중";
             if (UiSpy.Active) return "UI 기록(테스트) 켜짐";
             return null;
         }
@@ -143,6 +143,7 @@ namespace SeasonReview
         /// <summary>hot-v1: lets go of every game binding this controller holds. Main thread.</summary>
         public void Shutdown()
         {
+            LiveServer.CurrentLeague = null;
             try { _reader.Cancel(); } catch (Exception) { }
             try { _flagReader.Cancel(); } catch (Exception) { }   // flags-side-v1 (Fable FIX-1)
             try { _continueWriter.DropWatch(); } catch (Exception) { }
@@ -162,6 +163,7 @@ namespace SeasonReview
             try
             {
                 float gf = UnityEngine.Time.unscaledDeltaTime; if (gf > _gameFrameMax) _gameFrameMax = gf; if (gf > 0.034f) _gameFrameSlow++;
+                if (_lab?.Sampling == true) _lab.Frame(gf * 1000.0);
                 if (_job == Job.ScoutWorld) { _wFrames++; _wSum += gf; if (gf > _wMax) _wMax = gf; } else if (_wTail > 0) { _wTail--; if (gf * 1000.0 > ScoutWorld.SlowFrameMs) ScoutWorld.TailFrame(gf * 1000.0); } // world-v1 freeze guard (+ 10 frames after a chunk)
                 // v5.19.7: a long game frame during a match: ours if our own work (this frame or the last) was half of it.
                 if (gf > 0.1f && MatchByRead) MatchPerf.Spike(Math.Max(ticks, _prevTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency >= gf * 500);
@@ -243,6 +245,7 @@ namespace SeasonReview
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
+                if (_job is Job.LabProbe or Job.LabChunk) CheckLabRead();
                 if (_job == Job.PiProbe && (LiveMatch.LiveNow || _bindings == null || BusyInGame(_bindings) || !PiProbe.Enabled))
                     DeferActiveRead();
                 if (_job == Job.PassMapRead && (!PassMap.Current || GameBusy() || _bindings == null ||
@@ -376,10 +379,12 @@ namespace SeasonReview
 
                 // Reports had their turn on this frame; a waiting panel read may use an idle reader.
                 if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(_reader.Busy)) StartPanelRead();
+                if (_job == Job.None && !_reader.Busy && _panelRead?.InFlight != true && DateTime.UtcNow >= _labCheck) TryLeagueBase();
             }
             catch (Exception e)
             {
                 if (_job == Job.PassMapRead) { AbortPassMap(e.GetType().Name); return; }
+                if (_job is Job.LabProbe or Job.LabChunk) CancelLab(true);
                 // Never let an exception escape into the game's update loop.
                 Plugin.L.LogWarning($"Season Review update failed: {e.Message}");
                 _job = Job.None;
@@ -496,6 +501,7 @@ namespace SeasonReview
 
         private void DeferActiveRead()
         {
+            if (_job is Job.LabProbe or Job.LabChunk) { CancelLab(false); return; }
             if (_panelRead?.ReadingGame == true && _job == Job.None)
             {
                 AbandonPanel();
@@ -596,10 +602,12 @@ namespace SeasonReview
             try
             {
                 var bindings = GameReader.TryGetBindings();
+                var panelFolder = Plugin.ReportFolder();
+                LeagueSnapshot.Root = panelFolder;
                 _panelRead = new PanelRead(
                     (spec, done) => bindings != null && _reader.Start(bindings, _owner, spec, done),
                     Plugin.LoadStrings, Money, Plugin.Version, model => (_panelShow ?? show)(model), message => Plugin.L.LogWarning(message),
-                    prepareDetails: (data, cancellation) => ReadDetails(data, Plugin.ReportFolder(), cancellation));
+                    prepareDetails: (data, cancellation) => ReadDetails(data, panelFolder, cancellation));
                 _panelRead.Start();
             }
             catch (Exception e)
@@ -1490,6 +1498,124 @@ namespace SeasonReview
             }
         }
 
+        // dlg-v1: the last idle slot, also in 결산만. An open dashboard is never
+        // required. A new game binding (including loading from the menu) rearms 60 s.
+        private LeagueBase.Walk _lab;
+        private IntPtr _labGame;
+        private DateTime _labCheck, _labProbeUntil;
+
+        private bool SameLabGame(SI.Bindable.Bindings b)
+        {
+            var game = b == null ? IntPtr.Zero : PassMapGame(b);
+            if (game == _labGame) return game != IntPtr.Zero;
+            LiveServer.CurrentLeague = null;
+            _labGame = game;
+            _lab ??= new LeagueBase.Walk { Log = message => Plugin.L.LogInfo(message) };
+            _lab.Unloaded();
+            return false;
+        }
+
+        private void PublishLeagueContext(GameRecord raw, string folder)
+        {
+            LeagueSnapshot.Root = folder;
+            try
+            {
+                SameLabGame(GameReader.TryGetBindings());
+                LiveServer.CurrentLeague = _labGame == IntPtr.Zero ? null : new LiveServer.LeagueContext(
+                    LeagueSnapshot.Career(raw.Get("GameName"), raw.Get("GameStartDate")),
+                    SeasonDataBuilder.Date(raw.Get("CurrentGameDate")),
+                    SeasonDataBuilder.Text(raw.Get(SeasonSpec.Division + ".Name")),
+                    SeasonDataBuilder.Text(raw.Get(SeasonSpec.Division + ".SeasonName")));
+            }
+            catch (Exception) { LiveServer.CurrentLeague = null; }
+        }
+
+        private bool LabIdle(SI.Bindable.Bindings b) =>
+            b != null && !LiveMatch.LiveNow && !ScoutWorld.Walking && !_turns.PanelWaiting &&
+            !_flagReader.Busy && !_subWriter.Busy && !_continueWriter.Busy && !_inboxReader.Busy &&
+            !GameBusy() && !BusyInGame(b);
+
+        private void TryLeagueBase()
+        {
+            var now = DateTime.UtcNow;
+            _labCheck = now.AddSeconds(1);
+            if (LiveMatch.LiveNow || GameBusy() || ScoutWorld.Walking) return;
+            var b = GameReader.TryGetBindings();
+            if (!SameLabGame(b) || !_lab.Due || !LabIdle(b)) return;
+            string day = GameReader.KeepDay(b, _owner) ?? GameReader.Peek(b, "CurrentGameDate");
+            if (!_lab.WantsProbe(day, GameReader.Peek(b, "GameName"), GameReader.Peek(b, "GameStartDate"))) return;
+
+            // Peek can be empty on a match screen. Ask FM for positive off-match
+            // flags and bound save identity before *each* table or team chunk.
+            var probe = SeasonSpec.BuildMatchProbe().Value("GameProcessing", "CurrentGameDate", "GameName", "GameStartDate",
+                SeasonSpec.Division + ".Name", SeasonSpec.Division + ".SeasonName");
+            if (!_reader.Start(b, _owner, probe, OnLabProbe)) return;
+            _bindings = b;
+            _job = Job.LabProbe;
+            _labProbeUntil = now.AddSeconds(ScoutWorld.ChunkTimeoutSeconds);
+        }
+
+        private void OnLabProbe(GameRecord raw)
+        {
+            if (_job != Job.LabProbe) return;
+            _job = Job.None; _bindings = null;
+            _labCheck = DateTime.UtcNow.AddSeconds(10);
+            var b = GameReader.TryGetBindings();
+            if (!SameLabGame(b) || !LabIdle(b) || raw == null ||
+                raw.Get("IsDuringMatch") != "False" || raw.Get("IsViewingMatch") != "False" ||
+                raw.Get(SeasonSpec.Team + ".NextFixture.IsLiveMatch") == "True" ||
+                raw.Get(SeasonSpec.Team + ".LastFixture.IsLiveMatch") == "True" ||
+                raw.Get("GameProcessing") == "True") return;
+            PublishLeagueContext(raw, Plugin.ReportFolder());
+            var spec = _lab.Next(raw.Get("CurrentGameDate"), raw.Get("GameName"), raw.Get("GameStartDate"));
+            _labCheck = DateTime.UtcNow.AddSeconds(1);
+            if (spec == null) return;
+            if (!LabIdle(b) || !_reader.Start(b, _owner, spec, OnLabChunk)) { _lab.Paused(); return; }
+            _job = Job.LabChunk; _bindings = b;
+            _lab.Started();
+        }
+
+        private void OnLabChunk(GameRecord raw)
+        {
+            if (_job != Job.LabChunk) return;
+            _job = Job.None; _bindings = null;
+            try
+            {
+                var b = GameReader.TryGetBindings();
+                if (!SameLabGame(b)) return; // Unloaded already restored the full warm-up
+                if (!LabIdle(b)) { _lab.Paused(); return; }
+                if (raw == null || _lab.Overdue) { _lab.Failed(); return; }
+                _lab.Done(raw);
+            }
+            catch (Exception e)
+            {
+                _lab.Failed();
+                Plugin.L.LogWarning("LeagueBase chunk: " + e.Message);
+            }
+        }
+
+        // Run before the shared reader ticks. A kick event takes priority even
+        // when the ordinary match watcher is off, as in recap-only mode.
+        private void CheckLabRead()
+        {
+            bool kick = KickWatch.Take();
+            if (kick) _nextMatchProbe = DateTime.MinValue;
+            if (kick || LiveMatch.LiveNow || ScoutWorld.Walking || !SameLabGame(GameReader.TryGetBindings()) || !LabIdle(_bindings))
+                CancelLab(false);
+            else if (_job == Job.LabProbe ? DateTime.UtcNow >= _labProbeUntil : _lab.Overdue)
+                CancelLab(true);
+        }
+
+        private void CancelLab(bool failed)
+        {
+            bool chunk = _job == Job.LabChunk;
+            _job = Job.None; _bindings = null;
+            _labCheck = DateTime.UtcNow.AddSeconds(failed ? 10 : 3);
+            try { _reader.Cancel(); } catch (Exception) { }
+            if (!chunk || !_lab.Sampling) return; // preserve the 60 s delay on a save switch
+            if (failed) _lab.Failed(); else _lab.Paused();
+        }
+
         private DateTime _deepStart;
 
         // ── world-v1 🌍 전체 선수 훑기 (영입 AI) ─────────────────────────────
@@ -1807,6 +1933,7 @@ namespace SeasonReview
             _bindings = null;
             var key = job is Job.AchievementCheck or Job.LiveRefresh ? SeasonEnd.KeyOf(raw) : _seasonKey ?? SeasonEnd.KeyOf(raw);
             var folder = Plugin.ReportFolder();
+            PublishLeagueContext(raw, folder);
             _preparingReport = new PreparingReport(job, key, raw, folder, Task.Run(() =>
             {
                 var data = SeasonDataBuilder.Build(raw, message => Plugin.L.LogWarning(message), preparingFinalReview: job == Job.PreparePopup);
