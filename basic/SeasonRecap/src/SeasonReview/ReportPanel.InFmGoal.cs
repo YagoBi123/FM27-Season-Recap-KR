@@ -544,7 +544,7 @@ namespace SeasonReview
             catch (Exception) { }
             // fb-all-v1 (6.0.30, jacob 12-16 OK via the patch-notes choice row): FM's bottom bar auto-hide is the one in-FM
             // option that works without the lab switch. Only the json's ui.bottom (default false) turns it on; nothing else is drawn.
-            if (!labMaster && !_ifMasterOffSaid) { try { if (!File.Exists(Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt")) && InFmCfg.ReloadFromDisk()) fmBottom = InFmCfg.GetBool("ui", "bottom", false); } catch (Exception) { } }   // Fable R-1: ex-lab PCs (switch file kept, master off) stay as they were
+            if (!labMaster && !_ifMasterOffSaid) { try { if (NoLabTxt() && InFmCfg.ReloadFromDisk()) fmBottom = InFmCfg.GetBool("ui", "bottom", false); } catch (Exception) { } }   // Fable R-1: ex-lab PCs (switch file kept, master off) stay as they were
 
             string jsonBoard = labMaster ? ReadJsonBoardSkin() : null;
             string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "combo" : "fm");

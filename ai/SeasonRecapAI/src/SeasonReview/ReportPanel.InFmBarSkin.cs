@@ -57,6 +57,8 @@ namespace SeasonReview
             }
         }
 
+        // fb-txt-v1 (PC 232 B1: an empty yagobi-infm.txt made the web offer the choice row but the DLL skip it): whitespace-only = no lab file, same rule as the web (FB.lab)
+        private static bool NoLabTxt() { try { string p = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt"); return !File.Exists(p) || File.ReadAllText(p).Trim().Length == 0; } catch { return false; } }
         private string ReadJsonBoardSkin()
         {
             var now = DateTime.UtcNow;
