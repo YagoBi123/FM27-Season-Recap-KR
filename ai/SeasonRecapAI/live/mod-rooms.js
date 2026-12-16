@@ -297,7 +297,11 @@
   }
   Y.clubTintRedo = function () { CT.k = null; if (on()) draw(); };
   // A single hook on the existing room lifecycle. Nothing is loaded at kickoff.
-  const ink13=()=>/^claude-(classic|claret)$/.test(document.documentElement.dataset.uiskin);
+  // 6.0.30 DECISION-1: 먹빛 14 additions (홈 수첩 줄 · 구단 본부 · Alt+Shift+Y) are OFF until jacob says yes.
+  // Flip INK14_DEFAULT to true to ship them on; localStorage 'yagobi.ink14' = '1' / '0' overrides per PC (testing).
+  const INK14_DEFAULT=false;
+  const ink14On=()=>{try{const v=localStorage.getItem('yagobi.ink14');return v==null?INK14_DEFAULT:v==='1'}catch(e){return INK14_DEFAULT}};
+  const ink13=()=>ink14On()&&/^claude-(classic|claret)$/.test(document.documentElement.dataset.uiskin);
   let waiting13=0;
   function inkOK(d){
     return !!(d?.club&&d.career&&!S.noClub&&!d.archive&&S.mode!=='report'&&ink13()&&on()&&document.body.classList.contains('v6')&&!Y.matchOn?.()&&!(d.liveMatch?.match?.live&&!d.liveMatch.match.done)&&!/[?&](mini|overlay|note|win)=/.test(location.search))
