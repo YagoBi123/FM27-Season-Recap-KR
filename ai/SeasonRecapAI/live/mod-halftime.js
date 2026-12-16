@@ -601,7 +601,7 @@
     // leaders (득점 · 도움 · 평점, today's goals/assists added and marked); 🗺️ 평균 자리 moves under 경기 기록 when FM's read is there
     if (C.ft) { var AV = null; try { AV = VD && Y.mods.viz && Y.mods.viz.repAvg ? Y.mods.viz.repAvg(VD, C.m, true) : null; } catch (e) { AV = null; }
       var sb = ''; try { sb = seasonBox(C); } catch (e) { sb = ''; }
-      return ftHtml(C, U, T, aw, xiH, xgH, sb, AV ? avgBox(AV) : '', [flowH, shH]); }   // ft-more-v1 (jacob 12-17 'xg사이즈 줄이면 다른거 두개는 더'): 🌊 흐름·핵심 장면 + 🎯 슈팅 많이 under the smaller xG   // ft-diff-v1 (jacob 12-15 '경기종료는 저렇게'): FM 결과 화면에 없는 것만
+      return ftHtml(C, U, T, aw, xiH, xgH, sb, AV ? avgBox(AV) : '', [flowH, topH]); }   // ft-more-v1 (jacob 12-17 'xg사이즈 줄이면 다른거 두개는 더' · card 흐름+양 팀 평점): 🌊 흐름·핵심 장면 + ⭐ 양 팀 평점 TOP 3 under the smaller xG   // ft-diff-v1 (jacob 12-15 '경기종료는 저렇게'): FM 결과 화면에 없는 것만
     var changes = '', t = C.m.tacTl;
     if (Array.isArray(t) && t.length && !H.pre) {
       // Rebuild the popup's shared HTML when ready so the optional mirrored popup sees the same card.
