@@ -1022,7 +1022,7 @@ html.ypt200 #ptWorldBook #wtFind [type=submit]{background:#ffda72;color:#2b152c;
 html.ypt200 #ptWorldBook #wtFind [type=submit]:hover{background:#ffeeb5}
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7007}
+html.ypt200{--pt-ready:7008}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
 html.ypt200 #ptWorldBook .wt-recall>div{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
@@ -2607,6 +2607,162 @@ html.ypt200 body[data-pt=map] #pt[data-time=night] .pt-places .pt-site{filter:br
 html.ypt200 body[data-pt=map] #pt .pt-places .pt-site:hover{filter:drop-shadow(0 2px 5px #ffce79) brightness(1.06)}
 html.ypt200 body[data-pt=map] #pt .pt-places .pt-site[hidden]{display:none!important}
 
+
+/* Coin2 · independent campus targets, roster previews and facility captions */
+html.ypt200 body[data-pt=map] #pt .pt-places{
+ & :is(.pt-sq,.pt-academy){
+  top:22.6%;padding:.34em .65em .4em;white-space:nowrap;
+  font-size:max(15px,.78em);min-height:32px;line-height:1.12
+ }
+ & .pt-sq{left:71.9%}
+ & .pt-academy{left:92.2%}
+ & .pt-academy:before{background:#78e2cb}
+ & :is(.pt-sq,.pt-academy) em{font:800 max(13px,.78em)/1.15 var(--pt-data);color:#ffdb8e;margin-left:.6em}
+ & .pt-academy em{color:#a3efde}
+ & :is(.pt-sq,.pt-academy) em:empty{display:none}
+ & .pt-site.up:before{display:none}
+ & .pt-site.up>span:before{content:'▲ ';font-size:13px;color:#aaffde}
+ & .pt-site>span{font-size:max(13px,.62em);pointer-events:none}
+ & .pt-site .pt-kit-group{
+  display:flex;position:absolute;left:50%;bottom:13%;transform:translateX(-50%);
+  gap:1px;filter:drop-shadow(0 2px 0 #0c2033);pointer-events:none
+ }
+ & .pt-kit-group i{
+  display:block;width:clamp(14px,1.12vw,23px);aspect-ratio:1;
+  clip-path:polygon(25% 0,75% 0,75% 7%,87% 7%,87% 15%,100% 15%,100% 50%,77% 50%,77% 100%,23% 100%,23% 50%,0 50%,0 15%,13% 15%,13% 7%,25% 7%);
+  background:linear-gradient(#ffda89,#ffda89) center 15%/22% 14% no-repeat,linear-gradient(90deg,#fff3dc 0 18%,var(--shirt) 18% 82%,#fff3dc 82%),#107e87
+ }
+ & #ptSite-youth .pt-kit-group i{background:linear-gradient(90deg,var(--shirt) 0 18%,#dffff9 18% 43%,#0a8a7a 43% 57%,#dffff9 57% 82%,var(--shirt) 82%)}
+ & .pt-kit-group i:nth-child(2){transform:translateY(-2px)}
+ & .pt-site .pt-campus-names{
+  display:none;position:absolute;z-index:3;top:40%;left:50%;transform:translate(-50%,-50%);width:100%;padding:5px 8px;
+  background:#0d243af7;border:1px solid #fed58e;box-shadow:0 3px #091d2f;color:#fff6de;pointer-events:none;
+  font:700 clamp(13px,1vw,17px)/1.4 var(--pt-data);text-align:center
+ }
+ & .pt-campus-names b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ & .pt-site:is(:hover,:focus-visible) .pt-campus-names:not(:empty),
+ &:has(.pt-sq:is(:hover,:focus-visible)) #ptSite-training .pt-campus-names:not(:empty),
+ &:has(.pt-academy:is(:hover,:focus-visible)) #ptSite-youth .pt-campus-names:not(:empty){display:block}
+ & :is(.pt-work.training,.pt-work.youth) b{bottom:0;font-size:max(13px,.64em)}
+ &:has(.pt-work.training) #ptSite-training .pt-kit-group,
+ &:has(.pt-work.youth) #ptSite-youth .pt-kit-group{display:none}
+ & .pt-site:is(:hover,:focus-visible){z-index:3}
+ & #ptIntake span{font-size:max(13px,.62em)}
+}
+html.ypt200 body[data-pt=map] #pt .pt-places #ptIntake{top:34%;left:78.7%}
+
+/* Keep the entire Korean heading out of theme-specific first-letter/icon faces. */
+html.ypt200 #ptCoins .pcf-panel h3.pcf-gather,
+html.ypt200 #ptCoins .pcf-panel h3.pcf-gather>span{
+ font:700 21px/1.35 "Malgun Gothic","Noto Sans KR",sans-serif!important;letter-spacing:normal!important
+}
+html.ypt200 #ptCoins .pcf-panel h3.pcf-gather::first-letter,
+html.ypt200 #ptCoins .pcf-panel h3.pcf-gather>span::first-letter{
+ font:inherit!important;color:inherit!important;letter-spacing:inherit!important;float:none!important
+}
+/* Coin2 · the kiosk is outside the drag strip, attached to the home dock only. */
+html.ypt200 #pt .pc-shop-entry,#ptCoins .mc-back{display:none}
+html.ypt200 body[data-pt=map] #pt #ptDock{overflow:visible}
+html.ypt200 body[data-pt=map] #pt #ptDock .pc-shop-entry{
+  position:absolute;right:calc(100% + 18px);bottom:0;display:flex;justify-content:center;gap:9px;align-items:center;
+  width:139px;height:100%;background:linear-gradient(#285866,#123348);border:2px solid #fbd38a;
+  box-shadow:0 0 0 3px #0c1d30,0 6px #0b1726,inset 0 -4px #0e293d;cursor:pointer;
+  font:800 16px/1.2 "Malgun Gothic",sans-serif;color:#fff3c9;app-region:no-drag;-webkit-app-region:no-drag
+}
+html.ypt200 body[data-pt=map] #pt #ptDock .pc-shop-entry:hover{background:#126e67}
+html.ypt200 #pt .pc-shop-entry:disabled{opacity:.55;cursor:default}
+html.ypt200 #pt .pc-shop-entry i{display:block;position:relative;width:26px;height:18px;margin-top:8px;background:linear-gradient(90deg,#e8ad5b 12%,#102535 12% 88%,#e8ad5b 88%);box-shadow:0 0 0 2px #091d2b}
+html.ypt200 #pt .pc-shop-entry i:before{content:"";position:absolute;top:-8px;left:-2px;width:30px;height:9px;background:repeating-linear-gradient(90deg,#f8684b 0 6px,#fff2b7 6px 12px);box-shadow:0 -3px #df934b,0 2px #713b35}
+html.ypt200 #pt .pc-shop-entry i:after{content:"";position:absolute;bottom:1px;left:-2px;width:30px;height:6px;background:#ed9a4d;box-shadow:inset 0 2px #ffe09b}
+html.ypt200 #ptCoins.pc-mini{width:min(1200px,96vw);height:min(770px,calc(100dvh - 36px));border:2px solid #e7bd74;box-shadow:0 0 0 4px #071427,0 10px 0 4px #041321a6}
+#ptCoins.pc-mini::backdrop{background:#031124af}
+#ptCoins.pc-mini .pc-frame{grid-template-rows:65px minmax(0,1fr) 39px;min-height:618px}
+#ptCoins.pc-mini .pc-tabs{display:none}
+#ptCoins.pc-mini .mc-back{display:block}
+#ptCoins.pc-mini .pc-brand{display:flex;gap:18px;align-items:center;max-width:none}
+#ptCoins.pc-mini .pc-brand span{flex:none}
+#ptCoins.pc-mini .pc-brand small{font-size:16px}
+#ptCoins.pc-mini .pc-cash{margin-left:auto;max-width:none;background:#091d30;padding:8px 15px;font-weight:bold;border:1px solid #345368}
+#ptCoins #pcBody[data-view=M]{display:grid;grid-template-rows:auto minmax(0,1fr);padding:14px 18px 16px;gap:14px}
+#ptCoins .mc-groups{display:flex;gap:7px;min-width:0}
+#ptCoins .mc-groups button,#ptCoins .mc-seats button{font-weight:700;white-space:nowrap;background:#162f45;color:#dbeaf0;border:1px solid #365269;border-radius:3px;padding:9px 11px;min-height:39px}
+#ptCoins .mc-groups button{flex:1}
+#ptCoins .mc-groups small{margin-left:9px;color:#a3c7d8;font-weight:700;font-size:14px}
+#ptCoins .mc-groups button[aria-pressed=true],#ptCoins .mc-seats button[aria-pressed=true]{background:#145658;border-color:#72e5cc;color:#e7fff9;box-shadow:inset 0 -3px #72e5cc}
+#ptCoins .mc-groups button[aria-pressed=true] small{color:#90f3d8}
+#ptCoins .mc-layout{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(454px,1fr);gap:18px;min-height:0}
+#ptCoins .mc-left,#ptCoins .mc-catalogue{display:grid;gap:10px;min-height:0;min-width:0}
+#ptCoins .mc-left{grid-template-rows:minmax(0,1fr) auto auto}
+#ptCoins .mc-catalogue{grid-template-rows:31px minmax(0,1fr) auto}
+#ptCoins .mc-preview{position:relative;overflow:hidden;border:2px solid #435e6b;min-height:0;background:#10283b}
+#ptCoins .mc-preview.paper,#ptCoins .mc-preview.yarn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:repeating-linear-gradient(135deg,#0f2638 0 14px,#11293c 14px 28px)}
+#ptCoins [data-sample]{width:100%;height:100%;object-fit:contain}
+#ptCoins .yarn [data-sample]{width:92%;height:auto;max-height:55%}
+#ptCoins .yarn [data-sample].mc-icon{width:100px}
+#ptCoins .mc-preview.yarn b{font-size:19px;color:#ffde96}
+#ptCoins .mc-preview.yarn span{font-size:15px;color:#bdd6e4}
+#ptCoins .mc-scene-tag,#ptCoins .mc-compare{position:absolute;top:12px;left:12px;padding:8px 13px;background:#0b2138ed;color:#ffe2a5;border:1px solid #7a837c;font-size:15px;font-weight:bold}
+#ptCoins .mc-compare{left:auto;right:12px;min-height:36px}
+#ptCoins .mc-preview .pc-spot{font-size:16px;min-width:28px;min-height:28px;padding:2px 6px;transform:translate(-50%,calc(-50% - 31px))}
+#ptCoins .mc-preview .pc-spot.here{font-size:14px;transform:translate(-50%,calc(-50% - 39px))}
+#ptCoins .mc-seats{display:flex;gap:12px;align-items:center}
+#ptCoins .mc-seats strong{white-space:nowrap;color:#b6d1e1;font-size:14px}
+#ptCoins .mc-seats>div{display:flex;gap:5px;flex-wrap:wrap}
+#ptCoins .mc-seats button{padding:5px 10px;font-size:14px;min-height:34px}
+#ptCoins .mc-plain{justify-content:center}
+#ptCoins .mc-about{padding:11px 15px;display:grid;gap:4px;background:#102c40;border-left:4px solid #58cdbc}
+#ptCoins .mc-about strong{font-size:18px;color:#fff2c8}
+#ptCoins .mc-about span,#ptCoins .mc-count span{font-size:15px;color:#bed9e7}
+#ptCoins .mc-count{display:flex;align-items:center;justify-content:space-between;padding-inline:3px}
+#ptCoins .mc-count b{font-size:19px;color:#fff2c8}
+#ptCoins .mc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(72px,1fr);gap:8px;min-height:0;overflow:auto;align-content:start}
+#ptCoins button.mc-good{display:flex;text-align:left;align-items:center;gap:12px;padding:6px 9px;color:#f7f3e5;background:#112c42;border:1px solid #355570;border-radius:4px;max-height:132px}
+#ptCoins .mc-good[aria-pressed=true]{border:1px solid #7ce5ca;box-shadow:inset 0 0 0 2px #7ce5ca;background:#14474d}
+#ptCoins :is(.mc-groups,.mc-seats,.mc-grid) button:hover{border-color:#ffda8e;background:#215066}
+#ptCoins .mc-good canvas{width:clamp(46px,7.8vh,66px);aspect-ratio:1;image-rendering:pixelated;flex:none}
+#ptCoins .mc-good span{display:grid;gap:6px;word-break:keep-all}
+#ptCoins .mc-good b{font-weight:700;font-size:15px;line-height:1.25}
+#ptCoins .mc-good small{color:#ffda88;font-size:14px}
+#ptCoins .mc-owned{color:#7eedcd!important}
+#ptCoins .mc-buy,#ptCoins .mc-offer{display:flex;align-items:center;gap:9px;background:#16344b;border-top:2px solid #b99862;padding:10px 12px;min-height:73px}
+#ptCoins .mc-offer{border-color:#ffcd70;background:#393b40}
+#ptCoins :is(.mc-buy,.mc-offer)>div{margin-right:auto;display:grid;gap:3px;font-size:16px;word-break:keep-all}
+#ptCoins :is(.mc-buy,.mc-offer) span{font-size:14px;color:#ffd27d}
+#ptCoins :is(.mc-buy,.mc-offer) button{font-size:16px;min-height:45px;flex:none}
+#ptCoins .mc-buy .primary{min-width:141px}
+#ptCoins .mc-offer [data-pc=cancel-pay]{min-width:141px}
+#ptCoins .mc-offer [data-pc=confirm]{order:-1}
+#ptCoins .mc-grid[data-group=knit]{grid-template-columns:1fr;grid-auto-rows:minmax(76px,1fr)}
+#ptCoins .mc-grid[data-group=knit] .mc-good{max-height:none;gap:18px;padding-left:22px}
+#ptCoins .mc-grid[data-group=knit] canvas{width:75px}
+#ptCoins .mc-grid[data-group=knit] b{font-size:17px}
+#ptCoins .mc-grid[data-group=finish] .mc-good{max-height:none}
+#ptCoins .pc-editor{grid-template-rows:minmax(0,1fr) auto auto}
+#ptCoins .pc-tools{display:grid;grid-template-columns:1fr 234px;gap:18px;align-items:center;padding:10px 20px;background:#0c2033;border-top:2px solid #e5bd71}
+#ptCoins .pc-tools .pc-goto-shop{color:#ffdf94;border-color:#ae925f}
+#ptCoins .pc-controls{padding-top:3px;padding-bottom:12px;border:0;background:#0c2033}
+#ptCoins .pc-wares{grid-template-columns:repeat(var(--pc-cols),minmax(0,1fr))}
+#ptCoins .pc-ware{font-size:15px}
+#ptCoins .pc-apply b{font-size:16px}
+@media(max-width:1100px){
+  #ptCoins .mc-layout{grid-template-columns:minmax(0,1fr) minmax(400px,1fr);gap:10px}
+  #ptCoins .mc-groups button{padding:6px 3px}
+  #ptCoins .mc-groups small{display:none}
+  #ptCoins .mc-good canvas{width:42px}
+  #ptCoins .mc-good b,#ptCoins .mc-good small{font-size:13px}
+  #ptCoins .mc-offer [data-pc=cancel-pay],#ptCoins .mc-buy .primary{min-width:102px}
+  #ptCoins .mc-offer button{font-size:14px;padding:6px}
+  #ptCoins .mc-seats button{font-size:13px;padding:4px}
+  #ptCoins .pc-ware{font-size:13px}
+}
+@media(max-width:850px){
+  #ptCoins .mc-layout{grid-template-columns:1fr;grid-template-rows:400px 500px}
+  #ptCoins .mc-groups{flex-wrap:wrap}
+  #ptCoins .mc-groups button{flex:1 1 22%}
+  #ptCoins .pc-wares{grid-template-columns:repeat(4,1fr)}
+  html.ypt200 body[data-pt=map] #pt #ptDock .pc-shop-entry{width:92px;right:calc(100% + 8px);font-size:13px}
+  html.ypt200 #pt .pc-shop-entry i{display:none}
+}
 
 /* pt-drag-v1 (jacob 12-16 "위에 드레그로 위치이동"): pt-drag-v2: with or without our own title bar the town's top band drags the window,
    like header.top does (Windows keeps the place, double-click maximises, edge snap); everything pressable stays clickable */
