@@ -183,6 +183,7 @@ namespace SeasonReview
         private static HashSet<string> _onPieces;
         private static bool _hasJson, _masterOn, _masterOffSaid;
         private static string _setId, _boardSkin, _clientFlagsJson = "{}";
+        private static volatile string _goalLook = "a";
         private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
         internal static string ConfigFolder;
         // Read-only view state. Never merged into the saved cfg or the lab switch text.
@@ -236,6 +237,13 @@ namespace SeasonReview
         internal static bool MasterOffNewerThan(DateTime txtMtimeUtc) { lock (Gate) return _hasJson && _masterOffSaid && _lastMtimeUtc >= txtMtimeUtc; }
         internal static string SetId { get { lock (Gate) return _setId; } }
         internal static string BoardSkin { get { lock (Gate) return _boardSkin; } }
+        // The GOAL band and scorer card share this preference. Per-piece set
+        // precedence is resolved by ReportPanel, never by the HTTP worker.
+        internal static string GoalLook => _goalLook;
+        private static string ParseGoalLook(JsonElement value) =>
+            value.ValueKind == JsonValueKind.String
+                ? value.GetString()?.Trim() switch { "b" or "B" => "b", "c" or "C" => "c", _ => "a" }
+                : "a";
         internal static string ClientFlagsJson => _clientFlagsJson;
 
         internal static bool PieceOn(string id) { lock (Gate) return _masterOn && _onPieces != null && _onPieces.Contains(id); }
@@ -316,6 +324,8 @@ namespace SeasonReview
                 var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body);
                 fields.Remove("resetSize");
                 fields.Remove("resetPlace");
+                if (fields.TryGetValue("goallook", out var look))
+                    fields["goallook"] = JsonSerializer.SerializeToElement(ParseGoalLook(look));
                 if (fields.Count > 0)
                 {
                     System.IO.File.WriteAllText(path, JsonSerializer.Serialize(fields));
@@ -350,7 +360,7 @@ namespace SeasonReview
             _lastCheckUtc = now;
             try
             {
-                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _masterOffSaid = false; _onPieces = null; _vals.Clear(); _clientFlagsJson = "{}"; } return false; }
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _masterOffSaid = false; _goalLook = "a"; _onPieces = null; _vals.Clear(); _clientFlagsJson = "{}"; } return false; }
                 var mt = System.IO.File.GetLastWriteTimeUtc(p);
                 if (!force && _hasJson && mt == _lastMtimeUtc) return true;
                 _lastMtimeUtc = mt;
@@ -361,6 +371,7 @@ namespace SeasonReview
                 bool offSaid = root.TryGetProperty("on", out var offEl) && offEl.ValueKind == System.Text.Json.JsonValueKind.False;
                 string setId = root.TryGetProperty("set", out var sEl) && sEl.ValueKind == System.Text.Json.JsonValueKind.String ? sEl.GetString() : null;
                 string bSkin = root.TryGetProperty("board", out var bEl) && bEl.ValueKind == System.Text.Json.JsonValueKind.String ? bEl.GetString() : null;
+                string goalLook = root.TryGetProperty("goallook", out var gl) ? ParseGoalLook(gl) : "a";
                 var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 string capMode = "15", noticeCsv = "inj,trf,rec,con";
@@ -396,7 +407,7 @@ namespace SeasonReview
                 if (map.TryGetValue("cap.mode", out var cm)) capMode = cm;
                 if (map.TryGetValue("notice.kinds", out var nk)) noticeCsv = nk;
                 string flags = "{\"capMode\":\"" + (capMode == "pin" ? "pin" : "15") + "\",\"notice\":\"" + noticeCsv.Replace("\"", "") + "\"}";
-                lock (Gate) { _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; }
+                lock (Gate) { _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = master ? goalLook : "a"; }
                 return true;
             }
             catch (Exception) { return false; }
