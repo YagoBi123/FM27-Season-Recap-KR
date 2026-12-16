@@ -37,7 +37,7 @@ const fmt=x=>num(x)==null?'—':x.toLocaleString('ko-KR');
 const day=x=>{if(!/^\d{4}-\d\d-\d\d(?:$|[T ])/.test(text(x)))return '';const s=text(x).slice(0,10);return /^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s?s:''};
 const id=x=>/^[1-9]\d{0,18}$/.test(text(x?.id))?text(x.id):'';
 const yes=x=>x===true||x===1||x==='1'||x==='true';
-const playing=d=>{const m=d?.liveMatch?.match;return !!(yes(m?.live)&&!yes(m?.done)||d?.archive||!d?.club||!d?.career||!day(d?.gameDate)||Y.state?.noClub)};
+const playing=d=>{const m=d?.liveMatch?.match;return !!(Y.matchOn?.()||yes(m?.live)&&!yes(m?.done)||d?.archive||!d?.club||!d?.career||!day(d?.gameDate)||Y.state?.noClub)};
 const identity=d=>JSON.stringify([d.career,d.club]),key=d=>clubVault(Y,d,'club13');
 const pos=x=>text(x?.pos||x?.position||x?.posName).toUpperCase().replace(/\s/g,'');
 function role(x){
@@ -349,7 +349,7 @@ function filmBind(){
  }
  let start=performance.now(),last=-999;
  const ok=()=>!stop&&dlg&&canvas.isConnected&&!playing(Y.state.data);
- const step=now=>{if(!ok())return;if(now-last>60){last=now;paint(all[index],index,all.length,Math.min(1,(now-start)/4000))}if(now-start<4000)frame=requestAnimationFrame(step)};
+ const step=now=>{if(!ok()||document.hidden)return;if(now-last>60){last=now;paint(all[index],index,all.length,Math.min(1,(now-start)/4000))}if(now-start<4000)frame=requestAnimationFrame(step)};
  paint(all[index],index,all.length,1);if(sel.play&&!still)frame=requestAnimationFrame(step);
  const halt=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
  dispose=()=>{stop=true;cancelAnimationFrame(frame);if(rec?.state==='recording')rec.stop();halt()};
@@ -647,11 +647,11 @@ function town(){
  const v=art.model(d,m,p),a=m.hist.find(x=>x.season!==m.season),c=d.crowd||{},n=m.next[0],flags=v.win?'우승 퍼레이드':v.match?'매치데이':'마을 광장';
  const stage=['동네 거리','역 앞 상권','호텔 거리','구단 광장','기념 지구'][v.lv-1];
  return over(flags+'　·　'+v.name,v.desc,line(make('wmode:map','입체 지도','gold'),make('door:9','방송국'),make('arc:city','구단 이야기','gold'),make('arc:street','경기일 거리'),make('tab:settings','화면 설정')))+groundBar()+
- '<div class="yscene" aria-label="구단의 성장과 계절을 반영한 픽셀 거리"></div>'+
- (sel.place?'<p>건물을 끌거나 방향키로 옮기세요. Shift와 방향키를 함께 누르면 다섯 칸씩 움직입니다.</p>':'')+
+ '<div class="pt-townview"><div class="yscene" aria-label="구단의 성장과 계절을 반영한 픽셀 거리"></div>'+
+ '<div class="pt-townfacts">'+(sel.place?'<p>건물을 끌거나 방향키로 옮기세요. Shift와 방향키를 함께 누르면 다섯 칸씩 움직입니다.</p>':'')+
  '<div class="ytalk"><b>'+esc(v.host)+'</b><span>'+esc(v.voice)+'</span>'+make('tab:press','주간지 ▶')+'</div>'+
  line(metric('마을 연출 단계 '+v.lv+' / 5',stage,'리그 성장 · 관중 · 우승 반영'),metric(text(c.stadium)||'홈구장',fnum(c.capacity,'석'),a?.cap&&num(c.capacity)!=null?'첫 기록 대비 '+(c.capacity>a.cap?'+':'')+(c.capacity-a.cap).toLocaleString('ko-KR')+'석':'수용 인원'),metric('평균 관중',fnum(c.average,'명'),n?day(n.date)+'　'+text(n.opp):'일정 미확인'))+
- line(make('scene','도시 변경'),make('weather','계절과 조명'),make('years','구장 기록'),v.win?make('fest','우승 행사 ▶','gold'):'')
+ line(make('scene','도시 변경'),make('weather','계절과 조명'),make('years','구장 기록'),v.win?make('fest','우승 행사 ▶','gold'):'')+'</div></div>'
 }
 
 // World 20 | on-device album. One row per club season, never a timer on the game feed.
@@ -1073,7 +1073,8 @@ function map20(){
  if(night)for(let j=0;j<90;j++)r(rand(704),rand(41),1,1,honey);
 
  if(night)r(0,0,704,366,'#14103332');
- if(!W().safe&&p.quality!=='lite'&&t?.move!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(art?.promenade)art.promenade(el,{...t,match:v.busy,win:v.party,hour:night?'night':t.hour},W().safe?'lite':p.quality,'island');
+ else if(!W().safe&&p.quality!=='lite'&&t?.move!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   for(let i=0;i<(v.busy?16:8)+(p.quality==='high'?8:0);i++){
    const z=document.createElement('i');z.className='walk20 '+(i%7===0?'taxi20':'');z.style.cssText='--delay:-'+(i*19%40)+'s;--span:'+(i%7===0?21:40+i%6)+'s;--dir:'+(i%2?'reverse':'normal');el.append(z)
   }
@@ -1266,7 +1267,7 @@ function worldAct(k,n){
 }
 let audio20=null;
 function startScore20(){
- if(audio20||W().safe)return;
+ if(audio20||W().safe||document.hidden||playing(Y.state.data))return;
  try{
   const ctx=new AudioContext(),dest=ctx.createMediaStreamDestination(),len=Math.round(ctx.sampleRate*12),buf=ctx.createBuffer(1,len,ctx.sampleRate),a=buf.getChannelData(0);
   const notes=[62,69,73,76,69,66,74,69,59,66,69,74,64,71,74,69,55,62,67,71,66,62,69,66,57,64,69,73,76,69,64,61];
@@ -1278,11 +1279,13 @@ function startScore20(){
    }
   }
   const source=ctx.createBufferSource();source.buffer=buf;source.loop=true;source.connect(ctx.destination);source.connect(dest);source.start();audio20={ctx,dest,source};
-  ctx.resume().catch(()=>endScore20())
+  document.addEventListener('visibilitychange',hiddenScore);ctx.resume().catch(()=>endScore20())
  }catch(_){sel.music=false;notice='이 환경에서는 음원을 켤 수 없어요.'}
 }
+function hiddenScore(){if(document.hidden||Y.matchOn?.()){endScore20();if(sel)sel.music=false}}
 function endScore20(){
  if(!audio20)return;
+ document.removeEventListener('visibilitychange',hiddenScore);
  const {ctx,dest,source}=audio20;audio20=null;source.stop();dest.stream.getTracks().forEach(v=>v.stop());ctx.close().catch(()=>{})
 }
 function worldBind(){
