@@ -191,20 +191,29 @@ namespace Yagobi
         private Rectangle EdgeBottom() { int e = EdgeBand, c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left + c, Bottom - e, Math.Max(0, Width - 2 * c), e); }
         private Rectangle EdgeLeft() { int e = EdgeBand, c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left, Top + c, e, Math.Max(0, Height - 2 * c)); }
         private Rectangle EdgeTop() { int e = EdgeBand, c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left + c, Top, Math.Max(0, Width - 2 * c), e); }
+        private Rectangle CornerTL() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left, Top, c, c); }
+        private Rectangle CornerTR() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Right - c, Top, c, c); }
+        private Rectangle CornerBL() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left, Bottom - c, c, c); }
+        // ov-edge4-v2 (PC check): modes 2 right · 3 bottom · 4 left · 5 top · 6 top-left · 7 top-right · 8 bottom-left (1 = bottom-right corner = zoom)
+        private static bool SideL(int m) { return m == 4 || m == 6 || m == 8; }
+        private static bool SideR(int m) { return m == 2 || m == 7; }
+        private static bool SideT(int m) { return m == 5 || m == 6 || m == 7; }
+        private static bool SideB(int m) { return m == 3 || m == 8; }
+        private bool InEdge(Point p) { return CornerRect().Contains(p) || HotSide(p) != 0; }
         private void EdgeDrag(Point cur)
         {
             try
             {
-                if (!_rszMoved) { int d = _rszMode == 2 || _rszMode == 4 ? Math.Abs(cur.X - _rszFrom.X) : Math.Abs(cur.Y - _rszFrom.Y); if (d < (int)(4 * DeviceDpi / 96f)) return; _rszMoved = true; }   // ov-edge4-v1: a plain press (a click on ✕ near the edge) changes nothing
+                int m = _rszMode; bool L = SideL(m), R = SideR(m), T = SideT(m), B = SideB(m); int dx = cur.X - _rszFrom.X, dy = cur.Y - _rszFrom.Y;
+                if (!_rszMoved) { int d = Math.Max(L || R ? Math.Abs(dx) : 0, T || B ? Math.Abs(dy) : 0); if (d < (int)(4 * DeviceDpi / 96f)) return; _rszMoved = true; }   // ov-edge4-v1: a plain press (a click on ✕ near the edge) changes nothing
                 var a = ClampArea(); float sc = Sc;
-                int w = Width, h = Height;
-                if (_rszMode == 2) w = Math.Max((int)((_ppWin ? 300 : 160) * sc), Math.Min(a.Right - Left, _rszS0.Width + cur.X - _rszFrom.X));
-                if (_rszMode == 3) h = Math.Max((int)(60 * sc), Math.Min(a.Bottom - Top, _rszS0.Height + cur.Y - _rszFrom.Y));
-                int x = Left, y = Top, r0 = _rszP0.X + _rszS0.Width, b0 = _rszP0.Y + _rszS0.Height;
-                if (_rszMode == 4) { w = Math.Max((int)((_ppWin ? 300 : 160) * sc), Math.Min(r0 - a.Left, _rszS0.Width - (cur.X - _rszFrom.X))); x = r0 - w; }   // ov-edge4-v1: the right side stays put
-                if (_rszMode == 5) { h = Math.Max((int)(60 * sc), Math.Min(b0 - a.Top, _rszS0.Height - (cur.Y - _rszFrom.Y))); y = b0 - h; }   // ov-edge4-v1: the bottom stays put
+                int w = Width, h = Height, x = Left, y = Top, r0 = _rszP0.X + _rszS0.Width, b0 = _rszP0.Y + _rszS0.Height, minW = (int)((_ppWin ? 300 : 160) * sc), minH = (int)(60 * sc);
+                if (R) w = Math.Max(minW, Math.Min(a.Right - Left, _rszS0.Width + dx));
+                if (L) { w = Math.Max(minW, Math.Min(r0 - a.Left, _rszS0.Width - dx)); x = r0 - w; }   // the right side stays put
+                if (B) h = Math.Max(minH, Math.Min(a.Bottom - Top, _rszS0.Height + dy));
+                if (T) { h = Math.Max(minH, Math.Min(b0 - a.Top, _rszS0.Height - dy)); y = b0 - h; }   // the bottom stays put
                 if (w != Width || h != Height || x != Left || y != Top) { _size = new Size(w, h); Bounds = new Rectangle(x, y, w, h); Round(); }
-                int cw = _rszMode == 2 || _rszMode == 4 ? (int)Math.Round(w / sc) : 0, ch = _rszMode == 3 || _rszMode == 5 ? (int)Math.Round(h / sc) : 0;
+                int cw = L || R ? (int)Math.Round(w / sc) : 0, ch = T || B ? (int)Math.Round(h / sc) : 0;
                 if (Math.Abs(cw - _boxSentW) >= 2 || Math.Abs(ch - _boxSentH) >= 2) { _boxSentW = cw; _boxSentH = ch; BoxToPage(cw, ch, false); }
             }
             catch (Exception) { }
@@ -212,6 +221,15 @@ namespace Yagobi
         private async void BoxToPage(int w, int h, bool fin)
         {
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovBox&&window.__ovBox(" + w + "," + h + "," + (fin ? "true" : "false") + ")"); } catch (Exception) { }
+        }
+        /// <summary>ov-edge4-v2: which side or corner is under the mouse. The caption's height follows its line (sides only); the
+        /// 선수 기록 판 has its own width (pp-fit-v1), so it takes the top and bottom only.</summary>
+        private int HotSide(Point p)
+        {
+            int m = CornerTL().Contains(p) ? 6 : CornerTR().Contains(p) ? 7 : CornerBL().Contains(p) ? 8 : EdgeRight().Contains(p) ? 2 : EdgeLeft().Contains(p) ? 4 : EdgeBottom().Contains(p) ? 3 : EdgeTop().Contains(p) ? 5 : 0;
+            if (_capWin) m = m == 6 || m == 8 ? 4 : m == 7 ? 2 : m == 3 || m == 5 ? 0 : m;
+            if (_ppWin) m = m == 6 || m == 7 ? 5 : m == 8 ? 3 : m == 2 || m == 4 ? 0 : m;
+            return m;
         }
         private bool RszTick()
         {
@@ -231,7 +249,7 @@ namespace Yagobi
                 else EndResize();
                 _leftBefore = left; return true;
             }
-            int hm = Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : EdgeRight().Contains(cur) ? 2 : EdgeLeft().Contains(cur) ? 4 : _capWin ? 0 /* the caption's height follows its line */ : EdgeBottom().Contains(cur) ? 3 : EdgeTop().Contains(cur) ? 5 : 0) : 0;
+            int hm = Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : HotSide(cur)) : 0;
             bool hot = hm != 0;
             if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
             if (!hot) return false;
@@ -250,7 +268,7 @@ namespace Yagobi
         private async void EndResize()
         {
             _rsz = false; int md = _rszMode; _rszMode = 0; UiOp.Note(Kind + " resize " + md + " " + _zoom.ToString("0.00", CultureInfo.InvariantCulture));
-            if (md >= 2 && (!_rszMoved || (Size == _rszS0 && Location == _rszP0))) { _rszFlushR = false; return; }   /* ov-edge4-v1: a press on the band without dragging (a click on a button near the edge) saves no size */ if (md >= 2) { bool hz = md == 2 || md == 4; YLog.Write("오버레이 크기 바꿈(" + (hz ? "가로" : "세로") + "): " + Kind + " " + Width + "x" + Height); SavePlace(); if (md == 4) _reR = _rszP0.X + _rszS0.Width; if (md == 5) _reB = _rszP0.Y + _rszS0.Height; BoxToPage(hz ? (int)Math.Round(Width / Sc) : 0, hz ? 0 : (int)Math.Round(Height / Sc), true); return; }
+            if (md >= 2 && (!_rszMoved || (Size == _rszS0 && Location == _rszP0))) { _rszFlushR = false; return; }   /* ov-edge4-v1: a press on the band without dragging (a click on a button near the edge) saves no size */ if (md >= 2) { bool hz = SideL(md) || SideR(md), vt = SideT(md) || SideB(md); YLog.Write("오버레이 크기 바꿈(" + (hz && vt ? "가로·세로" : hz ? "가로" : "세로") + "): " + Kind + " " + Width + "x" + Height); SavePlace(); if (SideL(md)) _reR = _rszP0.X + _rszS0.Width; if (SideT(md)) _reB = _rszP0.Y + _rszS0.Height; BoxToPage(hz ? (int)Math.Round(Width / Sc) : 0, vt ? (int)Math.Round(Height / Sc) : 0, true); return; }
             YLog.Write("오버레이 크기 바꿈(모서리): " + Kind + " " + Math.Round(_zoom * 100) + "%");
             SavePlace();   // the top-left stays where the user left it
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovZoomed&&window.__ovZoomed(" + _zoom.ToString("0.00", CultureInfo.InvariantCulture) + ")"); } catch (Exception) { }
@@ -259,7 +277,7 @@ namespace Yagobi
         private async void CornerHint(int mode)
         {
             KeyOff(mode != 0);   // a keyed window (caption, glass) passes every click through: solid while the corner/edge is held
-            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovCorner&&window.__ovCorner(" + (mode == 1 ? "'c'" : mode == 2 || mode == 4 ? "'r'" : mode == 3 || mode == 5 ? "'b'" : "false") + ")"); } catch (Exception) { }
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovCorner&&window.__ovCorner(" + (mode == 1 ? "'c'" : mode == 2 || mode == 4 ? "'r'" : mode == 3 || mode == 5 ? "'b'" : mode == 6 ? "'d1'" : mode == 7 || mode == 8 ? "'d2'" : "false") + ")"); } catch (Exception) { }
         }
 
         private Rectangle GripRect()
@@ -484,7 +502,7 @@ namespace Yagobi
             if (message.StartsWith("ov:gop:", StringComparison.Ordinal)) { if (_goalWin && int.TryParse(message.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out int gop) && gop >= 50 && gop <= 100) { _goalOp = gop / 100.0; ApplyOpacity(); } return; }   // gw-op-v1
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             // pp-ov-v1: a press on the panel's title strip (a hot spot) starts the same drag as Alt + drag; the release saves the place.
-            if (message == "ov:grab") { if (!_moving && !_rsz && !_rszHot && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
+            if (message == "ov:grab") { if (!_moving && !_rsz && !_rszHot && !(!_goalWin && !_ckWin && InEdge(Cursor.Position)) && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
             if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) ApplyZoom(zm / 100.0); return; }   // ov-rsz-v1
             if (message == "ov:moveall") { if (_noteWin || _ckWin /* ov-ck-v2: ✥ 끌어서 옮기기 in the 👁 list */) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
