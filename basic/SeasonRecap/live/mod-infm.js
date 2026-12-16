@@ -1047,7 +1047,10 @@
         FJ.replay = true;
         if (FJ.cur) {
           FJ.cur.sawReplay = true;
-          if (Date.now() - FJ.cur.at > 20000) { fjWhoLog(d, FJ.cur, 'timeout'); FJ.cur = null; }
+          /* replay-fill-v1 (PC kc43 Millar 22′ 'timeout replay=1'): like the core's replay-wait-v2, FM's replay does not count
+             toward the 20 s; the cap from the goal is 90 s */
+          var rn = Date.now(), cr = FJ.cur; cr.rpHeld = (cr.rpHeld || 0) + (cr.rpTick ? Math.min(1500, rn - cr.rpTick) : 0); cr.rpTick = rn;
+          if (rn - cr.at > 90000) { fjWhoLog(d, cr, 'timeout'); FJ.cur = null; }
         }
       }
       return;
@@ -1088,7 +1091,8 @@
     g.u = u; g.t = t; if (u < t) g.behind = true;
     var c = g.cur;
     if (!c) return;
-    if (Date.now() - c.at > 20000) { fjWhoLog(d, c, 'timeout'); g.cur = null; return; }
+    c.rpTick = 0;
+    if (Date.now() - c.at - (c.rpHeld || 0) > 20000 || Date.now() - c.at > 90000) { fjWhoLog(d, c, 'timeout'); g.cur = null; return; }
     if (sp.wait || rawU !== u) { c.fjMiss = 'held'; return; }
     // Web resolver: the matching incident wins, otherwise only a single player whose count rose.
     if (Y.ov3 && Y.ov3.gsWho) Y.ov3.gsWho(d, m, mh, g);

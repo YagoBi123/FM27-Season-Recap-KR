@@ -104,6 +104,8 @@ namespace SeasonReview
         private DateTime _scorerGoalAt = DateTime.MinValue, _scorerShownAt = DateTime.MinValue, _scorerLogAt = DateTime.MinValue;
         private DateTime _scorerNameAt;
         private double _scorerHold;
+        // replay-fill-v1 (PC kc43 Millar 22′: FM replay ran past the 12 s card, the web fill came after it closed): while FM replays the goal and the card still waits for its fill, its age stands still (≤25 s extra).
+        private bool _scorerFillWait; private double _scorerReplayExtra; private DateTime _scorerAgeTick = DateTime.MinValue;
         private bool _scorerPreloadDone, _scorerShowing, _scorerPendingGoal, _scorerGoalPen;
         private bool _scorerPreviewMode, _scorerPreviewSparse;
         private string _scorerFaceWhyKey;
@@ -988,6 +990,7 @@ namespace SeasonReview
                 (_scorerWaitFj != null && (_scorerWaitFj.T != next.T || _scorerWaitFj.Review != next.Review))) return;
             _scorerWaitFj = next;
             _scorerBind = RefreshScorerSteps(next).GetEnumerator();
+            _scorerFillWait = false;
         }
 
         private IEnumerable<int> RefreshScorerSteps(FjData next)
@@ -1196,6 +1199,7 @@ namespace SeasonReview
             {
                 _scorerShownAt = now;
                 _scorerHold = GoalPresentation.Hold(true);   // card-full-v1: 12 s for every look (was 5 s outside 방송)
+                _scorerFillWait = fj?.Card == null && !_scorerPreviewMode; _scorerReplayExtra = 0; _scorerAgeTick = now;
             }
             yield return 0;
             if (model == null && !_scorerPreviewMode)
@@ -1302,6 +1306,12 @@ namespace SeasonReview
         private void AnimateInFmScorer(DateTime now)
         {
             if (!_scorerShowing) return;
+            if (GoalReplay && _scorerFillWait && _scorerReplayExtra < 25 && _scorerAgeTick != DateTime.MinValue)
+            {
+                double dt = Math.Min(0.5, Math.Max(0, (now - _scorerAgeTick).TotalSeconds));
+                _scorerShownAt = _scorerShownAt.AddSeconds(dt); _scorerReplayExtra += dt;
+            }
+            _scorerAgeTick = now;
             double age = (now - _scorerShownAt).TotalSeconds;
             if (age >= _scorerHold) { DismissInFmScorer(); return; }
             _scorerShownFrames++;
