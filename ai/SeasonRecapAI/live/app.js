@@ -2992,7 +2992,7 @@
     var pre = loadJson('yagobi.fj.pre', {}) || {}, car = cleanName(pre.club || '') === cleanName(d.club || '') ? pre.car || {} : {}, ms = [];
     (d.squad || []).forEach(function (p) { if (!p || !p.name || ms.length >= 3) return; var gl = p.goals || 0, st = [5, 10, 15, 20, 25, 30, 40, 50].filter(function (x) { return x > gl; })[0], cc = car[cleanName(p.name)], cg = cc ? cc[1] : null, ns = cg != null ? (Math.floor(cg / 25) + 1) * 25 : null;
       if (cg != null && cg >= 20 && ns - cg <= 2) ms.push([p.name, '구단 통산 ' + ns + '골까지 ' + (ns - cg) + '골']); else if (st && gl >= 4 && st - gl <= 2) ms.push([p.name, '시즌 ' + st + '골까지 ' + (st - gl) + '골']); });
-    var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && /득점|골|goal/i.test(b.title || '') && !/평균|기대|90|당|xG|%/i.test(b.title || ''); })[0], dz = null;
+    var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && /득점|골|goal/i.test(b.title || '') && !/평균|기대|90|당|xG|%|팀|team|실점/i.test((b.title || '') + ' ' + (b.titleLong || '')); })[0], dz = null;
     if (B && B.rows) B.rows.some(function (r, i) { if (r && cleanName(r.team || '') === cleanName(g.opp)) { dz = { n: r.name, v: r.value, rk: i + 1 }; return true; } return false; });
     var pk = fjPickSeason(d, key, null);
     return '<div class="fjp" data-fjk="' + esc(key) + '"><div class="fjp-h"><b>★ 오늘 주목할 선수 찍기</b><small>MOM이 되면 적중 · 골 카드와 경기 결과에 ★로 나와요' + (pk ? ' · 지금까지 ' + pk[0] + ' / ' + pk[1] : '') + '</small></div>'
