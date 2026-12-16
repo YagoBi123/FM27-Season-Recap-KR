@@ -24499,6 +24499,13 @@
     //   where FM says today's starters play (8 of the ones FM gives); else draw from today's match positions
     var luAgree = 0, luBits = 0; st.forEach(function (q) { var k = li[cleanName(q.name)], bp = mcBitPos(q); if (!bp) return; luBits++; if (k != null && posName(lu[k].pos) === posName(bp)) luAgree++; });
     var useLu = st.filter(function (q) { return li[cleanName(q.name)] != null; }).length >= 9 && (luBits < 9 || luAgree >= Math.min(8, luBits - 1)), sdL = sidesOf(lu), nSub = 0;
+    // lu-today-v2 (jacob 12-17 live: still 4-1-1-3-1 = season shape): 8-of-10 agreement let the season XI win after a tactic change
+    //   that moved only one or two men. Live, today's shape (FM's own positions) must equal the season XI's shape too; else today's
+    //   positions are drawn and the header names today's shape.
+    var tShape = null, luShape = null;
+    try { if (m.live) { tShape = liveShape(d); luShape = shapeOfPos(lu.slice(0, 11).map(function (x) { return posName(x && x.pos) || ''; })); } } catch (e) { }
+    if (tShape && tShape !== luShape) useLu = false;
+    var shapeName = !useLu && tShape ? tShape : d.formation || '';
     var X = st.map(function (s0, i) {
       var cur = s0, n = 0; while (by[cleanName(cur.name)] && n++ < 4) cur = by[cleanName(cur.name)];
       var k = li[cleanName(s0.name)], sl = useLu && k != null ? lu[k] : null, sq = sqp[cleanName(cur.name)] || {};
@@ -24511,7 +24518,7 @@
         b: { k: cleanName(cur.name), n: 1, fmA: rt, ysA: rt, g: +cur.goals || 0, a: +cur.assists || 0, p: { name: cur.name, id: cur.id != null ? cur.id : sq.id, number: null, goals: +cur.goals || 0, assists: +cur.assists || 0 } } };
     });
     if (!useLu) X.forEach(function (x) { delete x.line; delete x.side; delete x.index; });
-    var h = ''; try { h = mxHtml({ fm: X, ys: X, formation: d.formation || '', games: 1 }, 'fm', true); } catch (e) { h = ''; } if (!h) return '';
+    var h = ''; try { h = mxHtml({ fm: X, ys: X, formation: shapeName, games: 1 }, 'fm', true); } catch (e) { h = ''; } if (!h) return '';
     h = h.replace(/<p class="bx-note">[\s\S]*<\/p>$/, '');
     // the 홈 pitch is laid out in px for its own height; here it fills the card, so every top becomes a share of that height
     var hm = h.match(/class="mx-pitch(?: cmp)?" style="height:(\d+)px"/), H0 = hm ? +hm[1] : 0;
@@ -24531,7 +24538,7 @@
     X.forEach(function (x) { if (x.on != null) h = h.replace('data-pid="' + esc(x.b.p.name) + '"', 'data-pid="' + esc(x.b.p.name) + '" data-on="' + Math.round(x.on) + '\'"'); });
     if (deskPitch) nSub = L.filter(function (p) { return p.name && mcOnAt(p) > 0; }).length;
     var rs = X.map(function (x) { return x.b.fmA; }).filter(function (v) { return v != null; }), av = rs.length ? rs.reduce(function (a, b) { return a + b; }, 0) / rs.length : null;
-    return '<div class="mgm shp6"><div class="mxg-h"><b>우리 포메이션 · 지금 평점</b><small>' + [d.formation || '', !deskPitch && av != null ? '평균 ' + num(av, 1) : '', '교체 ' + nSub + '명'].filter(Boolean).map(esc).join(' · ') + '</small>'  + '</div>' + h + '</div>';
+    return '<div class="mgm shp6"><div class="mxg-h"><b>우리 포메이션 · 지금 평점</b><small>' + [shapeName, !deskPitch && av != null ? '평균 ' + num(av, 1) : '', '교체 ' + nSub + '명'].filter(Boolean).map(esc).join(' · ') + '</small>'  + '</div>' + h + '</div>';
   }
   // mc-desk-v2: the grouped live layout runs only under 6 + 큰 점수판 2, once its CSS (mod-sbslim) is in
   function mcDeskOn(m) { try { return !!window.__v6no2d && !!(window.YG && YG.sbSlim) && document.getElementById('sbh-css') && localStorage.getItem('yagobi.v6.sbstyle') !== 'slim' && localStorage.getItem('yagobi.v6.sbbig') !== '1' && m && m.live; }   /* desk-ft-v1 (jacob 12-08 15:49 KST '채팅 안올라가고'): full time keeps the same desk (chat top-left), no fallback to the old grid */ catch (e) { return false; } }
