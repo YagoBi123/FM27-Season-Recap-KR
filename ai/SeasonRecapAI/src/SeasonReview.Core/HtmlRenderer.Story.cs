@@ -35,19 +35,23 @@ namespace SeasonReview
             }
             if (!string.IsNullOrEmpty(chart.Caption)) h.Append("<p class=\"note\">").Append(E(chart.Caption)).AppendLine("</p>");
             h.AppendLine("</div></div>");
-            // yu5-results-v1. Use the existing result colours, outside the interactive season picker.
+            // yu5-results-pro. The recap owns no dashboard asset loader. Keep names and venues visible.
             if (chart.Results is { } results)
             {
                 if (results.Games.Count == 0) h.Append("<p class=\"note\">").Append(E(results.Label)).AppendLine("</p>");
                 else
                 {
-                    h.Append("<div class=\"flow-chips\" style=\"align-items:center;margin-top:8px\"><span class=\"flow-m\">")
-                        .Append(E(results.Label)).Append("</span>");
+                    h.Append("<div class=\"y5-results\"><div class=\"y5-rhead\"><strong>").Append(E(results.Label))
+                        .Append("</strong><span>").Append(E(results.Summary)).Append("</span></div><div class=\"y5-rgrid\">");
                     foreach (var game in results.Games)
-                        h.Append("<span class=\"flow-chip ").Append(char.ToLowerInvariant(game.Outcome))
-                            .Append("\" style=\"cursor:default;font-weight:700;font-size:12px;line-height:30px;white-space:nowrap\" title=\"")
-                            .Append(E(game.Tip)).Append("\">").Append(E(game.Text)).Append("</span>");
-                    h.AppendLine("</div>");
+                    {
+                        h.Append("<div class=\"y5-game y5-").Append(game.Outcome).Append("\" title=\"").Append(E(game.Tip))
+                            .Append("\"><div><span>").Append(E(game.Day)).Append(" · ").Append(game.Home ? "H" : "A")
+                            .Append("</span><b>").Append(game.Outcome).Append(E(game.Penalty)).Append("</b></div><div><strong>")
+                            .Append(E(game.Left)).Append("</strong><b>").Append(E(game.Score)).Append("</b><strong>")
+                            .Append(E(game.Right)).Append("</strong></div></div>");
+                    }
+                    h.AppendLine("</div></div>");
                 }
             }
             h.AppendLine("</div>");
@@ -344,8 +348,8 @@ namespace SeasonReview
         private void WriteChallenges(StringBuilder h, ChallengeBoard board)
         {
             if (board.Items.Count == 0) return;
-            h.AppendLine("<ul class=\"chal-list\">");
-            foreach (var item in board.Items)
+            h.AppendLine("<ul class=\"chal-list y5-goals\">");
+            foreach (var item in board.DisplayItems)
             {
                 string tier = item.Goal switch { BadgeTier.Legend => "legend", BadgeTier.Gold => "gold", BadgeTier.Silver => "silver", _ => "bronze" };
                 string state = item.State > 0 ? "done" : item.State < 0 ? "missed" : "going";
@@ -475,11 +479,22 @@ namespace SeasonReview
 
             if (shelf.NearMisses.Count > 0)
             {
-                h.Append("<div class=\"badge-near\"><h4>").Append(E(shelf.NearTitle)).AppendLine("</h4><ul>");
+                // yu5-ach-pro: only near-misses carry a measured distance to the first tier.
+                var sample = shelf.NearMisses.Select(m => m.PercentOfGoal).OrderBy(v => v).ToArray();
+                int n = sample.Length;
+                string median = ((sample[(n - 1) / 2] + sample[n / 2]) / 2.0).ToString("0.#", CultureInfo.InvariantCulture);
+                h.Append("<div class=\"badge-near y5-near\"><h4>").Append(E(shelf.NearTitle)).Append(" · n=").Append(n);
+                if (n > 1)
+                    h.Append("<span>").Append(_doc.Language == "ko" ? "세로선 · 중앙값 " : "Tick · Median ").Append(median).Append("%</span>");
+                h.AppendLine("</h4><ul>");
                 foreach (var miss in shelf.NearMisses)
                 {
-                    h.Append("<li tabindex=\"0\"><strong>").Append(E(miss.Name)).Append("</strong><span class=\"badge-bar\"><span style=\"width:")
-                        .Append(Percent(miss.Progress)).Append("%\"></span></span><span>").Append(E(miss.Detail)).Append("</span>");
+                    h.Append("<li tabindex=\"0\"><strong>").Append(E(miss.Name)).Append("</strong><b>")
+                        .Append(miss.PercentOfGoal).Append("%</b><span>").Append(E(miss.Detail))
+                        .Append("</span><span class=\"badge-bar\" aria-hidden=\"true\"><span style=\"width:")
+                        .Append(miss.PercentOfGoal).Append("%\"></span>");
+                    if (n > 1) h.Append("<i style=\"left:").Append(median).Append("%\"></i>");
+                    h.Append("</span>");
                     WriteHow(h, shelf.HowLabel, miss.How, shelf.StepsLabel, miss.Steps);
                     h.AppendLine("</li>");
                 }

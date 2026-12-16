@@ -89,7 +89,7 @@ namespace SeasonReview
             doc.Sections.Add(storyPage);
             doc.Sections.Add(FansSection());
             var leaguePage = League();
-            Safe(() => AddResultLine(leaguePage)); // yu5-results-v1
+            Safe(() => AddResultLine(leaguePage)); // yu5-results-pro
             doc.Sections.Add(leaguePage);
             var timelinePage = TimelineSection();
             Safe(() => AddMonthReport(timelinePage));
@@ -288,28 +288,43 @@ namespace SeasonReview
             }
         }
 
-        // yu5-results-v1. SeasonData already orders completed fixtures by date. Keep the
-        // club's official W/D/L, but put the home score on the left even on away days.
+        // yu5-results-pro. League points are meaningful only for an all-league sample.
         private void AddResultLine(ReportSection page)
         {
             if (_d.Unavailable.Contains("matches")) return;
             var games = _d.Matches.Where(m => !m.Friendly && m.Date.HasValue).TakeLast(6).ToList();
-            var line = new ResultLine { Label = _s.Code == "ko" ? "결과 줄" : _s.Get("details.recentform") };
+            bool ko = _s.Code == "ko";
+            var line = new ResultLine { Label = ko ? $"최근 공식전 {games.Count}경기" : _s.Get("details.recentform") };
             if (games.Count < 3)
-                line.Label = _s.Code == "ko" ? "결과 줄은 공식전 3경기부터 표시해요." : _s.Get("common.unavailable");
+                line.Label = ko ? "결과 줄은 공식전 3경기부터 표시해요." : _s.Get("common.unavailable");
             else
             {
+                int w = games.Count(m => m.Outcome == 'W'), d = games.Count(m => m.Outcome == 'D'), l = games.Count - w - d;
+                int gf = games.Sum(m => m.GoalsFor), ga = games.Sum(m => m.GoalsAgainst);
+                line.Summary = ko ? $"{w}승 {d}무 {l}패 · {gf}득점 {ga}실점" : $"W {w}  D {d}  L {l} · {gf}–{ga}";
+                if (games.All(m => m.League && !m.PlayOff))
+                    line.Summary += " · " + _s.Get("now.ppg") + " " + _s.Decimal(games.Average(m => (double)Points(m)));
+                static string Code(string team)
+                {
+                    var name = new StringInfo((team ?? "").Trim());
+                    if (name.LengthInTextElements == 0) return "–";
+                    return name.SubstringByTextElements(0, Math.Min(3, name.LengthInTextElements)).ToUpperInvariant();
+                }
+                string club = Code(_d.Club);
                 foreach (var m in games)
                 {
-                    string score = m.Home ? $"{m.GoalsFor}-{m.GoalsAgainst}" : $"{m.GoalsAgainst}-{m.GoalsFor}";
-                    string label = (m.Home ? "H " : "A ") + score + " " + _s.Get("details.result." + m.Outcome);
+                    string score = m.Home ? $"{m.GoalsFor}–{m.GoalsAgainst}" : $"{m.GoalsAgainst}–{m.GoalsFor}";
                     string tip = string.Join(" · ", new[] { _s.Date(m.Date), m.Competition, m.Opponent }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    string opponent = Code(m.Opponent);
+                    string pk = "";
                     if (m.PenaltyWin || m.PenaltyLoss)
                     {
-                        label += " PK" + _s.Get(m.PenaltyWin ? "details.result.W" : "details.result.L");
+                        pk = " PK" + _s.Get(m.PenaltyWin ? "details.result.W" : "details.result.L");
                         tip += " · " + _s.Get(m.PenaltyWin ? "match.penaltywin" : "match.penaltyloss");
                     }
-                    line.Games.Add((m.Outcome, label, tip));
+                    string text = (m.Home ? "H " : "A ") + opponent + " " + score + " " + m.Outcome + pk;
+                    line.Games.Add(new ResultCell(m.Outcome, m.Date.Value.ToString("MM.dd", CultureInfo.InvariantCulture),
+                        m.Home ? club : opponent, m.Home ? opponent : club, m.Home, score, pk, text, tip));
                 }
             }
 

@@ -7600,10 +7600,10 @@
     var sc = state.glScope || 'all', cnt = {}; all.forEach(function (g) { cnt[g.scope] = (cnt[g.scope] || 0) + 1; });
     var list = sc === 'all' ? all : all.filter(function (g) { return g.scope === sc; });
     var done = all.filter(function (g) { return g.st === 'ok'; }).length;
-    return '<div class="card glcard"><h3>🎯 목표<small>달성 임박순 · ' + done + '/' + all.length + ' 달성</small></h3>'
+    return '<div class="card glcard"><h2>업적 목표<small>진행률 순 · ' + done + '/' + all.length + ' 달성</small></h2>'
       + '<div class="segs gl-sc">' + GL_SCOPE.map(function (x) { var n = x[0] === 'all' ? all.length : (cnt[x[0]] || 0); return n || x[0] === 'all' ? '<button type="button" data-glsc="' + x[0] + '" class="' + (sc === x[0] ? 'on' : '') + '">' + x[1] + ' <b>' + n + '</b></button>' : ''; }).join('') + '</div>'
       + modPiece('yu5', 'ach', [d, list, GL_SRC])   // yu5-ach-v1
-      + '<details class="gl-chf" id="gl-chf"' + (state.glChOpen ? ' open' : '') + '><summary>🎯 커리어 챌린지 고르기 · 바꾸기</summary>' + safeCard(function () { return challengeCard(d); }) + '</details></div>';
+      + '<details class="gl-chf" id="gl-chf"' + (state.glChOpen ? ' open' : '') + '><summary>커리어 챌린지 고르기 · 바꾸기</summary>' + safeCard(function () { return challengeCard(d); }) + '</details></div>';
   }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest || !state.data) return;
