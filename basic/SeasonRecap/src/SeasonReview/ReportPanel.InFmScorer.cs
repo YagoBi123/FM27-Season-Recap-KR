@@ -1149,7 +1149,8 @@ namespace SeasonReview
             if (!_scorerPreviewMode)
             {
                 _goalPresentation.Take(GoalEffectSerial);
-                if (_igMode != IgMode.None) DismissInFmGoal();
+                // goal-both-v1 (jacob 12-16 '골이랑 골넣은 선수정보창이랑 동시에'): the GOAL band (centre) keeps running beside the
+                //   scorer card (top-left); they never overlap. GPT 08 one-slot dismiss removed; the band ends on its own timer.
             }
             _scorerCard.style.display = DisplayStyle.Flex;
             _scorerShowing = true;

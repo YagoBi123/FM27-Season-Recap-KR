@@ -698,7 +698,6 @@ namespace SeasonReview
                 return;
             }
             bool initial = ours > prior;
-            if (initial && _goalPresentation.HasCard(GoalEffectSerial)) return; // no late restart
             if (!initial && (_igMode != IgMode.Band || (now - _igShownAt).TotalSeconds >= GoalTotalNow())) return;
 
             var info = LiveMatch.LastGoalNow(home);
@@ -762,11 +761,7 @@ namespace SeasonReview
                 _igNextLook = DateTime.MinValue;
                 return false;
             }
-            if (_goalPresentation.HasCard(GoalEffectSerial))
-            {
-                DismissInFmGoal();
-                return false;
-            }
+            // goal-both-v1 Fable FIX-1: a band bind after the card shows no longer closes the band.
             if (!TryInFmWork(InFmWork.Goal)) return _igBind == GoalBind.Refresh;
             if (_igBind == GoalBind.Header)
             {
@@ -793,7 +788,7 @@ namespace SeasonReview
                 SetBandWidth(0f);
                 _igCard.style.opacity = new StyleFloat(1f);
                 // A second released score may beat the previous card's 250 ms poll.
-                if (_scorerShowing && !_scorerPreviewMode) DismissInFmScorer();
+                if (_scorerShowing && !_scorerPreviewMode && !_goalPresentation.HasCard(GoalEffectSerial)) DismissInFmScorer();   // Fable FIX-2: only the previous goal's card
                 _igCard.style.display = DisplayStyle.Flex;
             }
             _igBind = GoalBind.None;
