@@ -1962,7 +1962,7 @@ namespace SeasonReview
         }
 
         private static string FjPosition(FjRankRow row) =>
-            (row.Rk[0] == '=' ? "공동 " : "") + FjNum(FjRank.PositionOf(row)) + "위";
+            (row.Rk[0] == '=' && FjRank.PositionOf(row) < 100 ? "공동 " : "") + FjNum(FjRank.PositionOf(row)) + "위";   // lrank-v1b: 3 digits drop '공동' to fit the 80 px tile
 
         // R7 sends a selection from the FM board, not the entire list. PositionOf rejects
         // missing, dashed, zero and >30 ranks, including the unranked native season fallback.
@@ -1995,7 +1995,7 @@ namespace SeasonReview
 
         private static string FjLeaderGap(FjCard card, FjRankRow me)
         {
-            if (me == null || FjRank.PositionOf(me) <= 1) return null;
+            if (me == null || me.Lb == 1 || FjRank.PositionOf(me) <= 1) return null;   // lrank-v1b: lb counts all competitions
             var first = card.Rank.G[0];
             if (FjRank.PositionOf(first) != 1 || string.IsNullOrWhiteSpace(first.N) || first.V <= me.V) return null;
             string name = LastPersonToken(first.N);
@@ -2120,7 +2120,7 @@ namespace SeasonReview
                 var row = assist ? helper : me;
                 SetScorerDisplay(cell.Box, row != null);
                 if (row == null) continue;
-                cell.Cap.text = (cup ? "대회 " : "리그 ") + (assist ? "도움" : "득점");
+                cell.Cap.text = row.Lb == 1 ? "시즌 " + (assist ? "도움" : "득점") : (cup ? "대회 " : "리그 ") + (assist ? "도움" : "득점");
                 cell.Value.text = FjPosition(row);
             }
             SetScorerDisplay(v.Ranks, nr != 0);

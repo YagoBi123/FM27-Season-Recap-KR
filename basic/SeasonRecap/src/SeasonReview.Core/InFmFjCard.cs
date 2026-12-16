@@ -169,9 +169,11 @@ namespace SeasonReview
             string r = row?.Rk;
             if (string.IsNullOrEmpty(r)) return 0;
             if (r[0] == '=') r = r[1..];
-            return r.Length is > 0 and <= 2 && r[0] != '0' &&
+            // lrank-v1b (Fable c44 FIX-1): a whole-league place (lb, from league-base.json) can be past 30
+            int max = row.Lb == 1 ? 999 : 30;
+            return r.Length is > 0 and <= 3 && r[0] != '0' &&
                 int.TryParse(r, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n)
-                && n is >= 1 and <= 30 ? n : 0;
+                && n >= 1 && n <= max ? n : 0;
         }
 
         internal FjRankRow LeagueScorer(string comp)
@@ -182,7 +184,7 @@ namespace SeasonReview
             foreach (var row in G)
             {
                 if (row?.Me != true) continue;
-                if (mine != null || row.V < 3 || string.IsNullOrWhiteSpace(row.N) || PositionOf(row) == 0) return null;
+                if (mine != null || row.Lb == 1 || row.V < 3 || string.IsNullOrWhiteSpace(row.N) || PositionOf(row) == 0) return null;
                 mine = row;
             }
             var first = G[0];
@@ -211,5 +213,5 @@ namespace SeasonReview
             };
         }
     }
-    internal sealed class FjRankRow { [JsonPropertyName("rk")] public string Rk { get; init; } [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("team")] public string Team { get; init; } [JsonPropertyName("v")] public int V { get; init; } = -1; [JsonPropertyName("me")] public bool Me { get; init; } [JsonPropertyName("as")] public bool As { get; init; } [JsonPropertyName("up")] public int Up { get; init; } }
+    internal sealed class FjRankRow { [JsonPropertyName("rk")] public string Rk { get; init; } [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("team")] public string Team { get; init; } [JsonPropertyName("v")] public int V { get; init; } = -1; [JsonPropertyName("me")] public bool Me { get; init; } [JsonPropertyName("as")] public bool As { get; init; } [JsonPropertyName("up")] public int Up { get; init; } [JsonPropertyName("lb")] public int Lb { get; init; } }
 }

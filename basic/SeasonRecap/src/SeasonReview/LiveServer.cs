@@ -33,14 +33,16 @@ namespace SeasonReview
             try
             {
                 string requested = null;
+                bool peek = false;   // lrank-v1b (Fable c44 FIX-2): the scorer card only reads; it must not turn the 데이터랩 walk on
                 foreach (string part in target.Substring(q + 1).Split('&'))
                 {
+                    if (part == "peek=1") { peek = true; continue; }
                     if (!part.StartsWith("c=", StringComparison.Ordinal)) continue;
                     if (requested != null) return "{}";
                     requested = Uri.UnescapeDataString(part.Substring(2).Replace('+', ' '));
                 }
                 if (!string.Equals(requested, active.Career, StringComparison.Ordinal)) return "{}";
-                if (!teams) LeagueSnapshot.Want(active.Career);
+                if (!teams && !peek) LeagueSnapshot.Want(active.Career);
                 string json = teams ? LiveHub.LabTeamsJson(active.Career, active.Day, active.Division, active.Season)
                     : LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
                 return ReferenceEquals(CurrentLeague, active) && !string.IsNullOrEmpty(json) ? json : "{}";

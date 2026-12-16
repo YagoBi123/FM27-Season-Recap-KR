@@ -364,9 +364,13 @@
     const key=[career,day,d.division,d.season].join('|');
     if (LB.key!==key && !LB.busy && Date.now()>=LB.retry) {
       LB.busy=true; LB.rk=null;
-      fetch('/api/lab/league?c='+encodeURIComponent(career),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{
+      // lrank-v1b (Fable c44): peek=1 only reads (never turns the 데이터랩 walk on); the file must be from an earlier
+      // game day (= before this match, so today's goals are added on top) and at most 10 days old.
+      fetch('/api/lab/league?peek=1&c='+encodeURIComponent(career),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{
         LB.busy=false; LB.key=key;
-        LB.rk=b && b.c===career && b.div===d.division && b.date && b.date<=day && !(b.season && d.season && b.season!==d.season) && b.rk ? b.rk : null;
+        const age=b && b.date ? (Date.parse(day)-Date.parse(String(b.date).slice(0,10)))/864e5 : NaN;
+        LB.rk=b && b.c===career && b.div===d.division && age>0 && age<=10 && !(b.season && d.season && b.season!==d.season) && b.rk ? b.rk : null;
+        try { console.log('[fj-lrank] '+(LB.rk?'file '+b.date+' g='+Object.keys(LB.rk.g?.m||{}).length+' a='+Object.keys(LB.rk.a?.m||{}).length:'none'+(b&&b.date?' date='+b.date:''))); } catch (e) { }
       },()=>{ LB.busy=false; LB.retry=Date.now()+60000; });
     }
     return LB.key===key ? LB.rk : null;
@@ -541,7 +545,9 @@
     // appearances and step over games with no record (no archive, replay, multi) instead of stopping there.
     // The form chip keeps the strict unbroken run (a skipped game could hide a goal).
     const measured=[];
-    for (let i=history.length-1;i>=0 && measured.length<4;i--) { const item=history[i]; if (!item.gap && item.played) measured.unshift(item); }
+    // gap-skip-v1b (Fable c45 S-1): never reach back more than 90 game days for a 'recent' bar.
+    const gd=Date.parse(String(d.gameDate||'').slice(0,10)), oldest=gd>0?new Date(gd-90*864e5).toISOString().slice(0,10):'';
+    for (let i=history.length-1;i>=0 && measured.length<4;i--) { const item=history[i]; if (oldest && String(item.day)<oldest) break; if (!item.gap && item.played) measured.unshift(item); }
     // perfTick's ps.r is an estimate from season averages. Only count measured match ratings.
     // Look back four appearances, not four non-empty ratings. Do not borrow a sixth game.
     const ratings=[];
@@ -723,11 +729,12 @@
       // 데이터랩 league walk (league-base.json rk, our players only, as of the last league matchday = before this match).
       if (!key && league) try {
         const R=lbRanks(d);
-        const own=(list,flag,id,name,b)=>{ const e=id!=null && b?.m?.[String(id)];
+        // The place stays the pre-match one; the count adds today's goals (scorer only) so the leader gap is right.
+        const own=(list,flag,id,name,b,plus)=>{ const e=id!=null && b?.m?.[String(id)];
           if (!e || list.some(r=>r[flag]) || !(e[0]>0) || !(e[1]>0)) return;
-          list.push({rk:(e[2]?'=':'')+e[0],n:name,team:'',v:e[1],[flag]:true,lb:1}); };
+          list.push({rk:(e[2]?'=':'')+e[0],n:name,team:'',v:e[1]+(plus>0&&plus<20?plus:0),[flag]:true,lb:1}); };
         if (R) {
-          own(rank.g,'me',a.p?.id,k,R.g);
+          own(rank.g,'me',a.p?.id,k,R.g,today);
           const an=card.ast?ast:k, aid=card.ast?fjOne(a.sq,'name',ast)?.id:a.p?.id;
           if (!(key && !rank.g.length)) own(rank.a,'as',aid,an,R.a);
         }
@@ -951,6 +958,9 @@
       const shown=rows.length>3?[rows[0],rows[1],me]:rows;
       const surname=t=>units(ln(t.n))<=18?esc(ln(t.n)):'';
       const line=t=>`<div class="f7row${t.me?' me':''}"><span>${rank(t)}</span><span title="${esc(t.n)}">${surname(t)}</span><b>${t.v}골</b></div>`;
+      // lrank-v1b: a whole-league place (lb) counts club goals this season (FM's ClubGoalsThisSeason, all competitions),
+      // so it is labelled as such and never measured against the board leader's league goals.
+      if (me.lb) return '<div class="f7rank">'+title('시즌 득점 · 리그 선수 중',rank(me))+shown.map(line).join('')+'</div>';
       return '<div class="f7rank">'+title('리그 득점 · 최근 집계',gap?'선두와 '+gap+'골 차':rank(me))+shown.map(line).join('')+'</div>';
     }
 
