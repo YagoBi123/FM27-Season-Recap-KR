@@ -8,6 +8,16 @@ namespace SeasonReview
     // stands, the pace, recent form, the next games and who is carrying the team.
     internal sealed partial class ReportBuilder
     {
+        // GX01: reuse the report's league results, never the live dashboard.
+        private void GxRecentPoints(List<(string Label, string Value)> items)
+        {
+            var games = LeagueMatches().Where(m => m.Date != null)
+                .OrderByDescending(m => m.Date).Take(6).Reverse().ToList();
+            if (games.Count == 0 || games.Any(m => m.Outcome != 'W' && m.Outcome != 'D' && m.Outcome != 'L')) return;
+            string label = _s.Code == "ko" ? "리그 최근 " + N(games.Count) + "경기" : "League · last " + N(games.Count);
+            var form = string.Join(" ", games.Select(m => m.Outcome.ToString()));
+            items.Add((label, form + "  ·  " + N(games.Sum(m => Points(m))) + " / " + N(3 * games.Count)));
+        }
         private ReportSection NowSection()
         {
             if (_d.SeasonComplete) return null;
@@ -29,6 +39,13 @@ namespace SeasonReview
                 facts.Items.Add((_s.Get("now.ppg"), _s.Decimal(ppg)));
                 if (_d.LeagueFixturesRemaining > 0)
                     facts.Items.Add((_s.Get("now.pace"), _s.Format("now.pace.value", ("points", N((int)Math.Round(ppg * total))), ("games", N(total)))));
+                // GX09: arithmetic bound only. No probability or standings model.
+                if (_d.LeagueFixturesRemaining > 0)
+                {
+                    int gxBalance = _d.PointsFromTable ?? points;
+                    int gxMax = gxBalance + 3 * _d.LeagueFixturesRemaining;
+                    facts.Items.Add((_s.Code == "ko" ? "현재 → 전승 상한" : "Current → maximum", N(gxBalance) + " → " + N(gxMax)));
+                }
                 facts.Items.Add((_s.Get("now.left"), _s.Count(_d.LeagueFixturesRemaining, "leaguematch")));
             }
             if (_d.Standings.Count >= 2 && _d.LeaguePosition is int at)
@@ -45,6 +62,7 @@ namespace SeasonReview
                         facts.Items.Add((_s.Get("now.lead"), _s.Format("now.lead.value", ("points", N(leadPoints - secondPoints)))));
                 }
             }
+            if (league.Count > 0) GxRecentPoints(facts.Items);
             // Each cup: through to which round, or where it ended.
             foreach (var cup in _d.Cups.Where(c => !c.PlayOff && c.Competition != null).Take(5))
             {
@@ -83,6 +101,11 @@ namespace SeasonReview
                 int least = Math.Max(1, played.Count / 3);
                 if (squad.Where(p => p.Appearances >= least && p.AverageRating > 0).OrderByDescending(p => p.AverageRating).FirstOrDefault() is { } best)
                     leaders.Items.Add((_s.Get("now.rating"), _s.Format("now.rating.value", ("name", best.Name), ("rating", _s.Decimal(best.AverageRating)))));
+                var gxTop = squad.OrderByDescending(p => p.Goals + p.Assists).ThenByDescending(p => p.Goals)
+                    .ThenByDescending(p => p.Minutes).FirstOrDefault();
+                if (gxTop != null && gxTop.Goals + gxTop.Assists > 0)
+                    leaders.Items.Add((_s.Code == "ko" ? "공격 포인트 · 전체 대회" : "G+A · all competitions",
+                        gxTop.Name + "  ·  " + N(gxTop.Goals) + " + " + N(gxTop.Assists) + " = " + N(gxTop.Goals + gxTop.Assists)));
                 if (leaders.Items.Count > 0)
                 {
                     section.Add(new Subheading { Text = _s.Get("now.leaders"), Key = "now.leaders" });

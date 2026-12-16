@@ -282,6 +282,13 @@
 
   // ════ 🎯 기대 대비 결과 ════
   function xpect(d, cat) {
+    // gx7 · keep xA and the original chart as a failure fallback.
+    if (cat === 'att' && Y.gx7Slot) {
+      return Y.gx7Slot('finishing', [d, officialPlayed(d)], function () { return xpectOriginal(d, cat); });
+    }
+    return xpectOriginal(d, cat);
+  }
+  function xpectOriginal(d, cat) {
     css(); var A = cat === 'cre', st0 = d.stats; if (!st0 || !st0.players || officialPlayed(d) < 5) return '';
     var sq = {}; (d.squad || []).forEach(function (p) { if (p) sq[p.id] = p; });
     var P = st0.players.map(function (sp) { var q = sq[sp.id]; if (!q || q.keeper || /GK/.test(String(q.pos || ''))) return null; var s = sp.s || {}, x = A ? s.xa : s.xg; if (x == null || (q.minutes || 0) < 180) return null; return { p: q, x: +x, y: +(A ? q.assists : q.goals) || 0, m: q.minutes || 0 }; }).filter(Boolean);

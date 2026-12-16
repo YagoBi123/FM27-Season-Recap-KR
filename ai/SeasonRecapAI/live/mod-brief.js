@@ -164,6 +164,11 @@
     var tempoSeg = '<div class="yb-tempo" title="진행 템포: 경기 뒤 팝업을 한 번에 바꿔요">' + ['fast', 'normal', 'deep'].map(function (k) { return '<button type="button" data-ybtempo="' + k + '" class="' + (tp === k ? 'on' : '') + '" title="' + esc(TEMPO[k].note) + '">' + TEMPO[k].icon + ' ' + TEMPO[k].name + '</button>'; }).join('') + (tp === 'own' ? '<span class="yb-own" title="설정에서 팝업을 직접 바꿨어요">직접</span>' : '') + '</div>';
     // wel-mini-v1 (Yagobi-Lite audit ③, jacob 12-14 card): in a short window (under 860 px tall, e.g. 1203×616) the three pictures pushed
     //   다음 경기 below the fold. There the welcome is one line (the same three steps in words + the three links); '그림으로 보기' opens the pictures.
+    if (welcome() && v6on() && !state.wOpen && d.club && Y.state && !Y.state.noClub && !Y.state.offline && !Y.state.fails &&
+        ((d.status && d.status.played > 0) || (d.squad && d.squad.length))) {
+      return '<div class="yb-band yb-intro yb-welcome yw-mini"><div class="yb-hd"><span><b>' + esc(d.club) + '</b> · FM 연결됨</span>' +
+        '<button type="button" class="yb-more" data-ybwopen>연결 안내 펼치기</button><button type="button" class="yb-more" data-ybwelc="ok">닫기</button></div></div>';
+    }
     if (welcome() && v6on() && !state.wOpen && (window.innerHeight || 900) < 860) return '<div class="yb-band yb-intro yb-welcome yw-mini"><div class="yb-hd"><span>👋 <b>야고비 처음이세요?</b> ① FM을 켜요 → ② 야고비가 읽어요 → ③ 홈 맨 위 \'다음 할 일\'을 보고 FM으로</span><button type="button" class="yb-more" data-ybwopen>그림으로 보기</button><button type="button" class="yb-more" data-ybwelc="ok">알겠어요</button></div>'
       + '<div class="yw-links">' + [['game', '⚽', '경기는 그냥 하세요', '경기를 하면 자동으로 경기 화면이 돼요 · FM 위 팬 채팅은 ✥ 버튼으로 옮겨요'], ['find', '🔎', '모르면 찾기', '위쪽 🔎 찾기에 "이적", "xG"를 치면 화면과 뜻이 나와요'], ['set', '⚙️', '줄이고 싶으면 설정', '왼쪽 아래 ⚙️ 설정 · 테마에서 팝업 줄이기, 글자 크기, 경기 중 창 위치를 골라요']].map(function (x) { return '<button type="button" class="yw-l" data-ybwelc="' + x[0] + '" title="' + esc(x[3]) + '"><i>' + x[1] + '</i>' + x[2] + '</button>'; }).join('') + '</div></div>';
     if (welcome()) return '<div class="yb-band yb-intro yb-welcome"><div class="yb-hd"><span>👋 <b>야고비 처음이세요?</b> 이 세 가지만 알면 돼요</span><small>FM을 켜 두면 야고비가 알아서 읽어요 · 게임에는 아무것도 바꾸지 않아요</small><button type="button" class="yb-more" data-ybwelc="ok">알겠어요</button></div>'
