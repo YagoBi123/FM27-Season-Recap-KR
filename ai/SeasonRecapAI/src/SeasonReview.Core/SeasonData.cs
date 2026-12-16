@@ -459,11 +459,11 @@ namespace SeasonReview
             try
             {
                 var facility = r.Items("PtClubFacilities").FirstOrDefault();
-                if (facility != null && Bool(facility.Get("CanViewFacilities")))
+                if (facility != null)   // pt-fac-v1: the club's own facility labels are public in FM (구단 > 시설)
                 {
                     string Label(string prefix)
                     {
-                        foreach (var suffix in new[] { ".DescriptionShort", ".Description" })
+                        foreach (var suffix in new[] { ".Description" })
                         {
                             string value = Text(facility.Get(prefix + suffix));
                             if (value != null && value.Length <= 80 && value.Any(char.IsLetter)
