@@ -166,7 +166,8 @@ namespace SeasonReview
             var ahead = d.Upcoming.Where(g => !g.Friendly && g.Date is DateTime day && (today == null || day.Date >= today.Value))
                 .OrderBy(g => g.Date).ToList();
             var inNext = ahead.Where(g => First(g.Date.Value) == next).ToList();
-            m.FixturesNow = inNext.Count == 0;
+            // Fable S: the running month lists its own games still to come (from today), not next month's.
+            m.FixturesNow = inNext.Count == 0 || (today.HasValue && First(today.Value) == start);
             m.Fixtures = (m.FixturesNow ? ahead.Take(7) : inNext)
                 .Select(g => (g, OpponentRank(d, g.Opponent))).ToList();
             m.Concerns = ConcernsFor(f, s);
