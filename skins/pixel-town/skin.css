@@ -1,0 +1,10 @@
+/* Pixel Town · the host generates base tokens and manages brightness. */
+:root{--pt-data:"Segoe UI","Malgun Gothic",Arial,sans-serif;--pt-font:PT11,"Malgun Gothic",sans-serif}
+body.v6{font-family:var(--pt-data);font-variant-numeric:tabular-nums}
+body.v6 #main .view.on :is(.card,.kpi,.dk-card,.sq-card,.sh-it,.lab-box,.sq-sec,.rvx-k,.tr-stat,.mtc-col){border-radius:1px;border:2px solid var(--line);box-shadow:0 3px 0 #16071e40}
+body :is(button,select,input,textarea){border-radius:2px}
+body :is(h1,h2,h3,h4,.card-title,.cb-kicker){font-family:var(--pt-font)}
+body :is(table,th,td,.num,.kpi,.n,.score,.rating,.stat,.val,.sbh-sc,.numb,.pd-rt,.gnum){font-family:var(--pt-data)!important;font-variant-numeric:tabular-nums}
+body :is(input,textarea,select,table){font-size:max(13px,0.94rem)}
+body :is(.st-box,.dialog,.ht-pop,.drawer-card,.mrcard,.tw-box,.sh-box,.co-toast,.toast,.np-toast,.pm-box,.cb-card,.overlay-card,.fjc,.ov-note,.ov-chat){border-radius:2px;border-color:var(--acc)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
