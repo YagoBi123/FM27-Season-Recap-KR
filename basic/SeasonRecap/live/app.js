@@ -12149,15 +12149,15 @@
       + ".lab-deck h3.dlc-head{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;height:auto;white-space:normal;overflow:visible}"
       + ".lab-deck .dlc-head small{display:inline-block;white-space:normal;line-height:1.7;margin:0}"
       + ".dlc-switch,#dlc-hint,.lcard.dlc-card{--dc-bg:#1b172b;--dc-ink:#f8f7ff;--dc-sub:#cecbe1;--dc-line:#514964;--dc-row:#302a42;--dc-on:#ffe18a;--dc-active:#241b0d;--dc-mine:#164763;--dc-mine-fg:#f3fbff;--dc-edge:#76defe;--dc-first:#543975}"
-      + "html[data-theme=light] :is(.dlc-switch,#dlc-hint,.lcard.dlc-card){--dc-bg:#faf9ff;--dc-ink:#211c35;--dc-sub:#514b67;--dc-line:#cbc5dc;--dc-row:#eeebf7;--dc-on:#54368a;--dc-active:#ffffff;--dc-mine:#d4ecff;--dc-mine-fg:#082f55;--dc-edge:#075794;--dc-first:#e1d6fc}"
+      + "html[data-theme=light] :is(.dlc-switch,#dlc-hint){--dc-bg:#faf9ff;--dc-ink:#211c35;--dc-sub:#514b67;--dc-line:#cbc5dc;--dc-row:#eeebf7;--dc-on:#54368a;--dc-active:#ffffff;--dc-mine:#d4ecff;--dc-mine-fg:#082f55;--dc-edge:#075794;--dc-first:#e1d6fc}"
       + ".dlc-switch{display:inline-flex;align-items:center;padding:2px;gap:2px;background:var(--dc-row);border:1px solid var(--dc-line);border-radius:20px;font-variant-numeric:tabular-nums}"
       + ".dlc-switch button{border-radius:16px;border:0;background:transparent;color:var(--dc-ink);font:inherit;font-size:12px;font-weight:700;line-height:18px;min-height:24px;padding:2px 10px;white-space:nowrap;cursor:pointer}"
       + ".dlc-switch button[aria-pressed=true]{color:var(--dc-active);background:var(--dc-on)}"
       + ".dlc-switch button:disabled{opacity:1;cursor:default;color:var(--dc-sub)}"
       + ".dlc-switch button:focus-visible,.dlc-card button:focus-visible{outline:2px solid var(--dc-ink);outline-offset:1px}"
       + "#dlc-hint{margin:2px 0 8px;width:fit-content;max-width:100%;border-radius:5px;background:var(--dc-bg);color:var(--dc-sub);font-size:12px;line-height:18px;padding:3px 8px}"
-      + ".lcard.dlc-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;gap:0;min-width:0;padding:10px 12px;background:var(--dc-bg);border:1px solid var(--dc-line);color:var(--dc-ink);font-variant-numeric:tabular-nums;line-height:1.25}"
-      + ".lab-cards .lcard.dlc-card{height:358px;min-height:0}"
+      + ".lcard.dlc-card{position:relative;box-sizing:border-box;display:flex;flex-direction:column;gap:0;min-width:0;padding:10px 12px;color:var(--dc-ink);font-variant-numeric:tabular-nums;line-height:1.25}"
+      + ".lab-cards .lcard.dlc-card{height:347px;min-height:0}"
       + ".lcard.dlc-card.big{height:auto;min-height:0;padding:18px}"
       + ".lcard.dlc-card.pinned{border-color:var(--dc-on)}"
       + ".dlc-card .dlc-kick,.dlc-card .dlc-sub,.dlc-card .dlc-title h4,.dlc-card .dlc-row b,.dlc-card .dlc-row small,.dlc-card .dlc-best b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
@@ -12166,7 +12166,7 @@
       + ".dlc-card .dlc-title h4{margin:0;background:none;padding:0 0 0 7px;border:0;border-left:3px solid var(--dc-on);font-size:15px;line-height:21px;color:var(--dc-ink)}"
       + ".dlc-card .dlc-switch button{min-height:20px;line-height:18px;padding:1px 8px;font-size:11px}"
       + ".dlc-card .dlc-sub,.dlc-card .dlc-foot{color:var(--dc-sub);font-size:11.5px;line-height:17px}"
-      + ".dlc-card .dlc-foot{font-weight:700;font-size:10.5px;padding:2px 3px 0;margin-top:auto}"
+      + ".dlc-card .dlc-foot{font-weight:700;font-size:11px;padding:2px 3px 0;margin-top:auto}"
       + ".dlc-card .dlc-list{flex:1;display:flex;flex-direction:column;min-height:0;gap:2px;margin:5px 0 0}"
       + ".dlc-card .dlc-row,.dlc-card .dlc-best{display:flex;min-width:0;align-items:center;gap:5px;font-size:12px;line-height:17px;white-space:nowrap;color:var(--dc-ink)}"
       + ".dlc-card .dlc-row{box-sizing:border-box;flex:1 1 0;min-height:19px;max-height:34px;border-radius:12px;background:var(--dc-row);padding:0 7px 0 4px}"
@@ -12174,7 +12174,7 @@
       + ".dlc-card .dlc-pic{flex:0 0 17px;display:flex;justify-content:center;align-items:center;overflow:hidden}"
       + ".dlc-card .dlc-pic :is(img,.logo,.face,.initials,svg){width:17px;height:17px;max-width:17px;object-fit:contain}"
       + ".dlc-card .dlc-row b{flex:0 1 auto;font-weight:700}"
-      + ".dlc-card .dlc-row small{flex:0 4 auto;max-width:40%;font-size:11px;color:var(--dc-sub);opacity:1}"
+      + ".dlc-card .dlc-row small{flex:0 2 auto;max-width:50%;font-size:11px;color:var(--dc-sub);opacity:1}"
       + ".dlc-card .dlc-row em,.dlc-card .dlc-best em{flex:none;margin-left:auto;color:inherit;font-weight:800;font-style:normal}"
       + ".dlc-card .dlc-row.first{background:var(--dc-first)}"
       + ".dlc-card .dlc-row.mine{background:var(--dc-mine);color:var(--dc-mine-fg);box-shadow:inset 3px 0 var(--dc-edge)}"
@@ -12470,7 +12470,7 @@
       ['young', '뛰는 영건', '22세 이하 · 출전 시간', 0, '분'],
       ['vet', '베테랑의 품격', '30세 이상 · 5경기 이상 · 평점', 2],
       ['gpm', '몇 분마다 한 골', '3골 이상 · 짧을수록 위', 0, '분'],
-      ['expiry', '계약이 먼저 끝나는 선수', '계약 만료일 순 · 900분 이상'],
+      ['expiry', '계약이 곧 끝나는 리그 선수', '계약 만료일 순 · 900분 이상'],
       ['cc', '기회를 만드는 선수', ninety, 2], ['xg', '골 냄새를 맡는 선수', 'xG · ' + ninety, 2],
       ['drb', '드리블 장인', ninety, 2], ['tkc', '태클 머신', ninety, 2],
       ['x-dist', '지치지 않는 엔진', '뛴 거리 · ' + ninety, 1, 'km'],
