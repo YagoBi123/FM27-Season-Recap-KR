@@ -778,11 +778,10 @@ namespace SeasonReview
             AddTraining(spec);
             // Pixel Town: this full read already captures GameCurrentManager in AddTraining.
             // Only the current club's display labels. No match flags, match tick or player fields.
-            // fable 9.3 S-2: OFF until a PC probe confirms these names answer (an unanswered value holds every full read ~240 frames, for all users).
-            // spec.Object(Club, new Spec().Context("human", Spec.Human)
-            // .Value("CanViewFacilities",
-            // "TrainingFacilityRating.DescriptionShort", "TrainingFacilityRating.Description",
-            // "YouthFacilityRating.DescriptionShort", "YouthFacilityRating.Description"), "PtClubFacilities");
+            // pt-fac-v1: PC probe 12-17 (Birmingham test save) shows Club.TrainingFacilityRating / YouthFacilityRating {Description, Rating} bound
+            // on 구단 > 시설 ('좋은 훈련 시설', '괜찮은 유소년 시설'). Only those two confirmed names; no CanViewFacilities, no DescriptionShort.
+            spec.Object(Club, new Spec().Context("human", Spec.Human)
+                .Value("TrainingFacilityRating.Description", "YouthFacilityRating.Description"), "PtClubFacilities");
 
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",

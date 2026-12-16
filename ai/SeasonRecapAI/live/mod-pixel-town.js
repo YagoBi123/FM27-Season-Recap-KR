@@ -754,8 +754,8 @@ function attach(method){
       }
       // Visual groupings of public descriptions, not raw database ratings.
       const bands=[
-       ['열악함','열악한','열악','매우열악함','형편없음','빈약함','기본','기본적','기본적인','기본수준','최소한의','poor','basic','minimal'],
-       ['평균이하','평균이하의','보통','평범함','평균','평균적','평균적인','적절함','준수함','쓸만함','belowaverage','adequate','average'],
+       ['열악함','열악한','열악','매우열악함','형편없음','빈약함','부족함','부족한','미흡함','미흡한','기본','기본적','기본적인','기본수준','최소한의','poor','basic','minimal','inadequate'],
+       ['평균이하','평균이하의','보통','평범함','평균','평균적','평균적인','적절함','적절한','준수함','준수한','쓸만함','쓸만한','괜찮음','괜찮은','무난함','무난한','belowaverage','adequate','average','decent','fair'],
        ['평균이상','평균이상의','양호','양호함','좋음','좋은','훌륭함','훌륭한','매우좋음','우수','우수함','우수한','good','verygood','aboveaverage','great','impressive'],
        ['최고','최고급','최상급','최상','최첨단','일류','세계최고','세계적','세계적인','최고수준','훌륭한수준','뛰어남','뛰어난','탁월함','매우우수함','excellent','superb','stateoftheart','top','topclass','outstanding','worldclass']
       ];
