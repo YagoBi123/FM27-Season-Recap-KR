@@ -16,7 +16,7 @@
     .panel {
       --claret:#8a1f30;--amber:#f2b134;--rt-8:#2563eb;--rt-7:#16a34a;--rt-6:#d97706;--rt-5:#dc2626;
       display:flex;flex-direction:column;container-type:inline-size;user-select:none;
-      width:380px;max-width:100%; border-radius:12px; overflow:hidden;
+      width:var(--pp4w,380px);max-width:100%; border-radius:12px; overflow:hidden;
       background:#14181dee; color:#eef1f4; font-size:11.5px; line-height:1.2;
       font-variant-numeric:tabular-nums; white-space:nowrap; text-align:left;
     }

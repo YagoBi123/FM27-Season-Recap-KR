@@ -49,7 +49,7 @@ namespace Yagobi
         // ov-rsz-v1 (jacob 12-12 13:29 KST "모서리쪽 누르면서 움직이면 크기조정가능하게" · "그런건 모든 오버레이 다 적용"): every window over FM
         // grows or shrinks by dragging its bottom-right corner. The whole panel scales (WebView2 zoom), so no page has to re-flow and
         // the sizes the pages ask for (CSS px) stay as they are; the zoom is kept per window by the page (yagobi.ovzoom) and sent back as 'ov:zoom:NNN'.
-        private double _zoom = 1; private bool _rsz, _rszHot; private Point _rszFrom; private double _rszZ0; private Size _rszS0;
+        private double _zoom = 1; private bool _rsz, _rszHot; private Point _rszFrom; private double _rszZ0; private Size _rszS0; private bool _rszFlushR;   // ov-redge-v1b: the panel sat against the right edge when the resize began
         // ov-edge-v1 (jacob 12-12 22:41 KST "끝쪽 누르면서 드레그하면 크기 변경 · 가로세로 둘다" + "오버레이 다"): 1 = corner (zoom), 2 = right edge (width), 3 = bottom edge (height)
         private int _rszMode, _rszHotMode; private int _boxSentW, _boxSentH;
         private float Sc { get { return DeviceDpi / 96f * (float)_zoom; } }
@@ -124,7 +124,7 @@ namespace Yagobi
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_fgEvery == 0) GoalWatch();   // goal-park-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
-            if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
+            if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszFlushR = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             if (RszTick()) return;   // ov-rsz-v1
             // note-alt-v1 (jacob 12-08 "상단 정보도 alt 누르면 옮길 수 있게"): with Alt held over it (or while it is being dragged) the top info
             // window moves like the fan chat (the code below); without Alt it keeps its own hover handling (✕ and hover-pause)
@@ -226,7 +226,7 @@ namespace Yagobi
             bool hot = hm != 0;
             if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
             if (!hot) return false;
-            if (left && !_leftBefore) { _rsz = true; _rszMode = hm; _rszFrom = cur; _rszZ0 = _zoom; _rszS0 = Size; _boxSentW = _boxSentH = -1; UiOp.Note(Kind + " resize start " + hm); }
+            if (left && !_leftBefore) { _rsz = true; _rszMode = hm; _rszFrom = cur; _rszZ0 = _zoom; _rszS0 = Size; try { _rszFlushR = (_place == "free" && _fx >= 0.999) || (!_place.StartsWith("pin", StringComparison.Ordinal) && Right >= ClampArea().Right - (int)(24 * DeviceDpi / 96f)); } catch (Exception) { _rszFlushR = false; } _boxSentW = _boxSentH = -1; UiOp.Note(Kind + " resize start " + hm); }
             _leftBefore = left; _rightBefore = GetAsyncKeyState(0x02) < 0;
             return true;
         }
@@ -272,8 +272,12 @@ namespace Yagobi
             {
                 var area = MapArea();   // ov-area-v2
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
+                // ov-redge-v1 (#300): a panel dropped against the right edge of the game picture stays against it, so making it
+                // narrower (right-edge drag or corner) no longer leaves it floating away from the edge. fx 1 = "as far right as fits".
+                try { var ca = ClampArea(); if (_rszFlushR || Right >= ca.Right - (int)(24 * DeviceDpi / 96f)) _fx = 1; } catch (Exception) { } _rszFlushR = false;
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * Sc) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
+                if (_fx >= 1 && _shown && !_moving) Place();   /* ov-redge-v1b: a narrowed edge panel goes back against the edge */
                 YLog.Write("오버레이 위치 저장(Alt+끌기): " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
                 if (_web.CoreWebView2 != null)
                     await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoved&&window.__ovMoved(" + _fx.ToString("0.0000", CultureInfo.InvariantCulture) + "," + _fy.ToString("0.0000", CultureInfo.InvariantCulture) + ")");
@@ -673,6 +677,9 @@ namespace Yagobi
                 // mv-anchor-v1: 완료 without dragging keeps the place as it was (no creep from rounding or the edge clamp)
                 if (!_moveDragged) { YLog.Write("오버레이 옮기기: 끌지 않아 자리는 그대로"); if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoveCancel&&window.__ovMoveCancel()"); if (_shown) Place(); try { MoveDone?.Invoke(); } catch (Exception) { } return; }
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
+                // ov-redge-v1 (#300): a panel dropped against the right edge of the game picture stays against it, so making it
+                // narrower (right-edge drag or corner) no longer leaves it floating away from the edge. fx 1 = "as far right as fits".
+                try { var ca = ClampArea(); if (_rszFlushR || Right >= ca.Right - (int)(24 * DeviceDpi / 96f)) _fx = 1; } catch (Exception) { } _rszFlushR = false;
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * Sc) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
                 YLog.Write("오버레이 위치 저장: " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
