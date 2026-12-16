@@ -4830,7 +4830,7 @@
   function uiSkinWant() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (UISK_GONE[v]) { v = UISK_GONE[v]; localStorage.setItem('yagobi.uiskin', v); } if (!v) return 'claude-classic'; return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
   function uiSkinOff(id, why, keep) {
     var l = $('uiskinCss'); if (l) l.remove();
-    if (document.documentElement.getAttribute('data-uiskin') === id) document.documentElement.removeAttribute('data-uiskin');
+    if (document.documentElement.getAttribute('data-uiskin') === id) { document.documentElement.removeAttribute('data-uiskin'); document.documentElement.classList.remove('ypt200'); }
     UISK.id = ''; UISK.fail = id;
     try { if (!keep) localStorage.setItem('yagobi.uiskin', 'default'); localStorage.setItem('yagobi.uiskin.bad', id + '|' + why + '|' + Date.now()); localStorage.removeItem('yagobi.uiskin.boot'); } catch (e) { }
     diagNote('uiskin ' + id + ' off: ' + why);
@@ -4850,7 +4850,7 @@
   function uiSkinApply() {
     var want = uiSkinWant(); if (want === UISK.id || (want && want === UISK.fail)) return;
     var root = document.documentElement, old = $('uiskinCss');
-    if (!want) { if (old) old.remove(); root.removeAttribute('data-uiskin'); UISK.id = ''; try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: '' } })); } catch (e) { } return; }
+    if (!want) { if (old) old.remove(); root.removeAttribute('data-uiskin'); root.classList.remove('ypt200'); UISK.id = ''; try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: '' } })); } catch (e) { } return; }
     // sk-def-v1b: the default 먹빛 (nobody chose it) gets a second chance before the boot guard drops it (closing 야고비 once during start is not a broken skin)
     var auto = false; try { auto = !localStorage.getItem('yagobi.uiskin'); } catch (e) { }
     if (UISK.main && !UISK.booted) { UISK.booted = 1; try { var bt = localStorage.getItem('yagobi.uiskin.boot'); if (bt === want + '#2' || (bt === want && !auto)) { uiSkinOff(want, 'boot'); return; } if (bt === want) { localStorage.setItem('yagobi.uiskin.boot', want + '#2'); UISK.boot2 = 1; } } catch (e) { } }
@@ -4858,7 +4858,7 @@
     UISK.id = want; UISK.ok = ''; var tries = 0;
     var load = function () {
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'uiskinCss'; l.href = '/v6-uiskin-' + want + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
-      l.onload = function () { if (UISK.id !== want) return; UISK.ok = want; root.setAttribute('data-uiskin', want); var o2 = document.querySelectorAll('link[data-uiskin-old]'); [].forEach.call(o2, function (x) { x.remove(); }); setTimeout(function () { uiSkinCheck(want); }, 60); try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: want } })); } catch (e) { } };
+      l.onload = function () { if (UISK.id !== want) return; UISK.ok = want; root.setAttribute('data-uiskin', want); root.classList.toggle('ypt200',want==='pixel-town'); var o2 = document.querySelectorAll('link[data-uiskin-old]'); [].forEach.call(o2, function (x) { x.remove(); }); setTimeout(function () { uiSkinCheck(want); }, 60); try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: want } })); } catch (e) { } };
       l.onerror = function () { l.remove(); if (UISK.id !== want) return; if (++tries < 2) { setTimeout(load, 2000); return; } uiSkinOff(want, 'missing', true); };
       document.head.appendChild(l);
     };
