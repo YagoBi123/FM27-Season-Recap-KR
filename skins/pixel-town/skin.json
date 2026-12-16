@@ -52,8 +52,5 @@
   "layout": {
     "radius": 0.1,
     "density": 1
-  },
-  "editions": [
-    "ai"
-  ]
+  }
 }

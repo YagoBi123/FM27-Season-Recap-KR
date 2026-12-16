@@ -451,6 +451,26 @@ namespace SeasonReview
         private static void Route(NetworkStream stream, string path, string inm = null, string target = null)
         {
             // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
+            // Pixel Town 3. Only literal bundled paths can reach SendFile.
+            switch (path)
+            {
+                case "/pt-atlas.webp": SendFile(stream, "pt-atlas.webp", "image/webp", inm); return;
+                case "/pt-buildings.webp": SendFile(stream, "pt-buildings.webp", "image/webp", inm); return;
+                case "/pt-events.webp": SendFile(stream, "pt-events.webp", "image/webp", inm); return;
+                case "/pt-facilities.webp": SendFile(stream, "pt-facilities.webp", "image/webp", inm); return;
+                case "/pt-heading.woff2": SendFile(stream, "pt-heading.woff2", "font/woff2", inm); return;
+                case "/pt-keepsakes.webp": SendFile(stream, "pt-keepsakes.webp", "image/webp", inm); return;
+                case "/pt-large.webp": SendFile(stream, "pt-large.webp", "image/webp", inm); return;
+                case "/pt-people.webp": SendFile(stream, "pt-people.webp", "image/webp", inm); return;
+                case "/pt-places.webp": SendFile(stream, "pt-places.webp", "image/webp", inm); return;
+                case "/pt-rooms-art.webp": SendFile(stream, "pt-rooms-art.webp", "image/webp", inm); return;
+                case "/pt-shops.webp": SendFile(stream, "pt-shops.webp", "image/webp", inm); return;
+                case "/pt-skylines.webp": SendFile(stream, "pt-skylines.webp", "image/webp", inm); return;
+                case "/pt-small.webp": SendFile(stream, "pt-small.webp", "image/webp", inm); return;
+                case "/pt-stadium-art.webp": SendFile(stream, "pt-stadium-art.webp", "image/webp", inm); return;
+                case "/pt-streets.webp": SendFile(stream, "pt-streets.webp", "image/webp", inm); return;
+                case "/pt-town-day.webp": SendFile(stream, "pt-town-day.webp", "image/webp", inm); return;
+            }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
             {
