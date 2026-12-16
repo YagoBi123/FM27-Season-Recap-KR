@@ -34,9 +34,12 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(root) || split < 1 || split != career.LastIndexOf('|')) return null;
             string start = career.Substring(split + 1);
             string folder = ReportFiles.CareerFolder(career.Substring(0, split), start.Length == 0 ? null : start);
-            if (string.IsNullOrWhiteSpace(folder) || folder == "." || folder == ".." ||
-                Path.IsPathRooted(folder) || Path.GetFileName(folder) != folder) return null;
-            return Path.Combine(root, folder, "league-base.json");
+            // dlg-path-v1 (PC 12-16): CareerFolder is "careers/<name>_<hash>", so check the whole path stays inside Root
+            // instead of asking for a single name.
+            if (string.IsNullOrWhiteSpace(folder) || Path.IsPathRooted(folder) || folder.Contains("..")) return null;
+            string rootFull = Path.GetFullPath(root), full = Path.GetFullPath(Path.Combine(rootFull, folder));
+            if (!full.StartsWith(rootFull.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return null;
+            return Path.Combine(full, "league-base.json");
         }
 
         // dlg-want-v1 (Fable R-2, lightness rule): the league walk runs only for a save where 데이터랩 or the
