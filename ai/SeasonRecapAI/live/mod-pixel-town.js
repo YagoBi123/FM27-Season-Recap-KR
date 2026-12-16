@@ -759,11 +759,14 @@ function attach(method){
        ['평균이상','평균이상의','양호','양호함','좋음','좋은','훌륭함','훌륭한','매우좋음','우수','우수함','우수한','good','verygood','aboveaverage','great','impressive'],
        ['최고','최고급','최상급','최상','최첨단','일류','세계최고','세계적','세계적인','최고수준','훌륭한수준','뛰어남','뛰어난','탁월함','매우우수함','excellent','superb','stateoftheart','top','topclass','outstanding','worldclass']
       ];
+      const facMiss=new Set();
       function facility(d,k){
        const src=d.facilities||{},label=typeof src[k]==='string'?src[k].trim().slice(0,80):'';
        const word=norm(label).replace(/(?:1군|유소년|청소년|훈련|youth|training|facilities|facility|시설|수준의|등급|[():：])/g,'');
        const explicit=src[k+'Tier'];
        const step=[1,2,3,4].includes(explicit)?explicit:bands.findIndex(group=>group.includes(word))+1;
+       // pt-fac-v1b (Fable 10): log a label we can't place once, so the word list can grow from real saves.
+       if(label&&!step&&!facMiss.has(k+label)){facMiss.add(k+label);try{fetch('/api/log',{method:'POST',cache:'no-store',body:'[pt-fac] unmapped '+k+': '+label}).catch(()=>{})}catch(_){}}
        return {label,step};
       }
       let sheet=null;
