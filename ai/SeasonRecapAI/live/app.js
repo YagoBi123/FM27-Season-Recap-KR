@@ -4324,7 +4324,7 @@
   function ftWatch(d) { var mdLm = d && d.liveMatch && d.liveMatch.match, nx0 = (d && (d.nextRaw || d.next) || [])[0];   // nx-done-v1: today's fixture even after it left 'next'
     try { if (state.ftAt && mdLm && mdLm.live && !mdLm.done && !/full|extra|penalt|shoot/i.test(String(mdLm.period || '')) && Date.now() - state.ftAt > 120000 && (mcMinute(mdLm) || 0) < 85) { state.ftAt = 0; state.ftFast = null; ftLog('final whistle taken back · live at ' + mcMinute(mdLm) + "'"); } } catch (e) { }   // done-gate-v1
     state.ftLmNow = mdLm || null;   // ft-same-v1: the quick card takes the score of the newest read, 3 s after the whistle
-    try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt) { state.ftAt = Date.now(); state.ftGone = 0; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
+    try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt) { state.ftAt = state.ftSeenAt = Date.now(); state.ftGone = 0; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
   }
   function ftBoxLive(bx) { if (!bx || bx.classList.contains('out')) return false; if (bx.isConnected) return true; if (celebrateQueue.some(function (x) { return x && x.custom === bx; })) return true; return !!(PMS && PMS.items && PMS.items.some(function (x) { return x && x.custom === bx; })); }   // ft-watch-v1
   function ftFast(d, nx, lm) {
@@ -18318,7 +18318,7 @@
     var svg = pts.length >= 3 ? '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><clipPath id="' + id + 'u"><rect x="0" y="0" width="' + W + '" height="' + mid + '"/></clipPath><clipPath id="' + id + 't"><rect x="0" y="' + mid + '" width="' + W + '" height="' + mid + '"/></clipPath>'
       + '<linearGradient id="' + id + 'gu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="su0"/><stop offset="1" class="su1"/></linearGradient><linearGradient id="' + id + 'gt" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="st0"/><stop offset="1" class="st1"/></linearGradient></defs>'
       + '<path d="' + area + '" fill="url(#' + id + 'gu)" clip-path="url(#' + id + 'u)"/><path d="' + area + '" fill="url(#' + id + 'gt)" clip-path="url(#' + id + 't)"/>'
-      + '<path d="' + path + '" class="ln us" clip-path="url(#' + id + 'u)" vector-effect="non-scaling-stroke"/><path d="' + path + '" class="ln them" clip-path="url(#' + id + 't)" vector-effect="non-scaling-stroke"/></svg>' : '<p class="mfl-wait">' + (m.live ? (pts[0] && pts[0].t > 10 ? "야고비가 " + pts[0].t + "'부터 이 경기를 읽기 시작했어요. 조금 뒤부터 흐름이 그려져요." : '경기가 진행되면 여기에 흐름이 그려져요.') : '이 경기는 흐름이 기록되지 않았어요. 즉결(바로 결과)로 끝냈거나 경기 중에 야고비가 꺼져 있었으면 흐름이 없어요.') + '</p>';
+      + '<path d="' + path + '" class="ln us" clip-path="url(#' + id + 'u)" vector-effect="non-scaling-stroke"/><path d="' + path + '" class="ln them" clip-path="url(#' + id + 't)" vector-effect="non-scaling-stroke"/></svg>' : '<p class="mfl-wait">' + (m.live ? (pts[0] && pts[0].t > 10 ? "야고비가 " + pts[0].t + "'부터 이 경기를 읽기 시작했어요. 조금 뒤부터 흐름이 그려져요." : '경기가 진행되면 여기에 흐름이 그려져요.') : mcFtWait(m) ? '⏳ 기록 정리 중… FM이 경기 기록을 넘겨주면 흐름이 바로 그려져요.' : '이 경기는 흐름이 기록되지 않았어요. 즉결(바로 결과)로 끝냈거나 경기 중에 야고비가 꺼져 있었으면 흐름이 없어요.') + '</p>';
     var grid = [15, 30, 45, 60, 75, 90].filter(function (t) { return t <= maxT; }).map(function (t) { return '<i class="gl' + (t === 45 ? ' ht' : '') + '" style="left:' + (t / maxT * 100).toFixed(1) + '%"></i><u style="left:' + (t / maxT * 100).toFixed(1) + '%">' + (t === 45 ? 'HT' : t + "'") + '</u>'; }).join('');
     var label = function (e) { var team = e.home ? m.home : m.away; return (e.t != null ? mcEvT(e) + "' " : '') + (e.k === 'goal' ? '골 · ' + team + (e.sc ? ' (' + e.sc + ')' : '') : (e.who || team) + (e.k === 'red' ? ' 퇴장' : ' 경고')); };
     var marks = ev.filter(function (e) { return e.t != null; }).map(function (e) { var ours = e.home === mineHome; return '<b class="mk ' + e.k + (ours ? ' us' : ' them') + '" style="left:' + pct(e.t) + '%" data-t="' + esc(String(e.t)) + '" data-mctip="' + esc(mcTipHtml(m, e, ev, mineHome)) + '">' + evIc(e) + '</b>'; }).join('');
@@ -18956,6 +18956,10 @@
     // st-move-v1: with all rows (점유율 · 슈팅 · xG on top) the card names both sides, home left like the board
     return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd' + (m.mineHome == null ? '' : m.mineHome ? ' mh' : ' ma') + '"' + mcOppSt(m) + '><b class="h" title="' + esc(m.home || '') + '">' + esc(/[가-힣]/.test(m.home || '') ? sbxKo(m.home) : m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(/[가-힣]/.test(m.away || '') ? sbxKo(m.away) : m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars"' + mcOppSt(m) + '>' + rows + '</div>' : '';
   }
+  // ft-sort-v1 (jacob 12-16 Liverpool 0-1: right after FT the 지난 경기 page said '기록되지 않았어요' / '받지 못했어요' for a minute, then filled):
+  // within 5 min of the final whistle (or while FM's last result is older than this match) an empty part says it is still being sorted
+  function mcFtWait(m) { try { var r0 = ((state.data || {}).recent || [])[0], md0 = String(m && m.date || '').slice(0, 10); if (md0 && (!r0 || String(r0.date || '').slice(0, 10) < md0)) return true; if (!state.ftSeenAt || Date.now() - state.ftSeenAt > 300000) return false; return !md0 || !r0 || String(r0.date || '').slice(0, 10) === md0; } catch (e) { return false; } }
+  var MC_FT_WAIT = '<p class="mtc-hint">⏳ 기록 정리 중… FM이 경기 기록을 넘겨주면 바로 채워져요 · 보통 1~2분</p>';
   function mcBars(m, mineHome) {
     // Same order as the big scoreboard: home on the left, away on the right. Our side carries the club colour.
     var rows = MC_BARS.map(function (b) {
@@ -18965,8 +18969,7 @@
     }).join('');
     // bars-wait-v1 (버밍엄 링컨전 1/23: FM ran two more days straight after full time; for ~2 min the report said '받지 못했어요' though the
     // stats came at the next read): a match newer than FM's last result is still being read
-    if (!rows) { var wt = false; try { var r0 = ((state.data || {}).recent || [])[0], md0 = String(m && m.date || '').slice(0, 10); wt = !!md0 && (!r0 || String(r0.date || '').slice(0, 10) < md0); } catch (e) { }
-      return wt ? '<p class="mtc-hint">⏳ FM이 경기 뒤 처리(다음 날로 넘어가기)를 하는 중이에요. 끝나면 팀 기록이 저절로 채워져요 · 보통 1~2분</p>' : '<p class="mtc-hint">이 경기의 팀 기록을 게임에서 받지 못했어요.</p>'; }
+    if (!rows) return mcFtWait(m) ? MC_FT_WAIT : '<p class="mtc-hint">이 경기의 팀 기록을 게임에서 받지 못했어요.</p>';
     var sv = function (v) { return esc(v != null && v !== '' ? v : '0'); };
     return '<div class="mtc-bars' + (mineHome ? '' : ' aw') + '"' + mcOppSt(m, mineHome) + '><div class="mtc-bh"><span class="u">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home || '홈') + '</b></span><strong>' + sv(m.hs) + ' - ' + sv(m['as']) + '</strong><span class="t"><b>' + esc(m.away || '원정') + '</b>' + mcLogo(m.awayLogo, m.away) + '</span></div>' + rows + '</div>';
   }
@@ -19226,7 +19229,7 @@
   }
   function mcMen(list, n, d, conceded, scored, live, noSh, ef) {
     var O = mcOrder(list, n, d), men = O.men, ftR = O.ftR, outB = O.outB;
-    if (!men.length) return '<p class="mtc-hint">선수 기록이 아직 없어요.</p>';
+    if (!men.length) return !live && mcFtWait(d && d.date ? d : null) ? MC_FT_WAIT : '<p class="mtc-hint">선수 기록이 아직 없어요.</p>';
     // v5.22: a past match shows no sharpness (it is today's value from the squad, not the match's).
     var xgOn = mcXgOn(), hasSh = !noSh && mcHasSharp();
     state.mcMenBy = state.mcMenBy || {};
