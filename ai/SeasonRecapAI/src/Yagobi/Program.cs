@@ -1343,7 +1343,11 @@ namespace Yagobi
             // activation, goes to the log, so a stall can be matched to the window change right before it.
             _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
             _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
-            LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
+            // log-calm-v1 (stability 12-16: a drag wrote ~2,100 '[창] 위치' lines a day): at most one line per 2 s while moving, plus the
+            // final place when a drag ends, so a stall can still be matched to a window move.
+            int locLogAt = Environment.TickCount - 5000;
+            LocationChanged += (s, e) => { int now = Environment.TickCount; if (unchecked(now - locLogAt) < 2000) return; locLogAt = now; YLog.Write("[창] 위치 " + Left + "," + Top); };
+            ResizeEnd += (s, e) => YLog.Write("[창] 위치 끝 " + Left + "," + Top + " " + Width + "x" + Height);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
             Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (!StallLab.Has("nofocus") && _web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); }   /* stall-ab-v1 */ catch (Exception) { } };
