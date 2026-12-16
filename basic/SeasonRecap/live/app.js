@@ -12705,7 +12705,7 @@
       var key = club + '|' + gm.id;
       if (!V.mom[key]) {
         var c = gm.ps.filter(function (x) { return x.r && x.m >= 30; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 3).map(function (x) { return { n: x.n, id: x.id, pos: x.pos, r: x.r, g: x.g, a: x.a, m: x.m, age: x.age, k: x.k }; });
-        if (c.length >= 2) { V.mom[key] = fvScore({ id: key, kind: 'mom', title: (gm.home ? '홈 ' : '원정 ') + gm.opp + ' ' + gm.gf + '-' + gm.ga, date: gm.date, sea: sea, club: club, c: c }); changed = true; }
+        if (c.length >= 2) { V.mom[key] = fvScore({ id: key, kind: 'mom', title: (gm.home ? '홈 ' : '원정 ') + 'vs ' + gm.opp + ' · ' + (gm.gf > gm.ga ? '승' : gm.gf < gm.ga ? '패' : '무') + ' ' + gm.gf + '-' + gm.ga, date: gm.date, sea: sea, club: club, c: c }); changed = true; }
       }
       // A new poll after each match (the newest only).
       if (i === 0 && !V.poll[key] && P.games.length > 1) { V.poll[key] = fvPollFor(d, gm, V); V.poll[key].kind = 'poll'; V.poll[key].key = key; V.st.pv = (V.st.pv || 0) + 1; changed = true; }
