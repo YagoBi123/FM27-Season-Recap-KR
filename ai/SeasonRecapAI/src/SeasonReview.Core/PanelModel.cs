@@ -692,15 +692,15 @@ namespace SeasonReview
                     rows.Add(Single(PanelRowKind.Heading, chart.Title));
                     AddBlock(rows, chart.Summary, artwork);
                     if (!string.IsNullOrEmpty(chart.Caption)) rows.Add(Single(PanelRowKind.Note, chart.Caption));
-                    // yu5-results-v1. Reuse the panel's wrapping, theme-aware result squares.
+                    // yu5-results-pro. The existing square renderer wraps whole games on narrow panels.
                     if (chart.Results is { } results)
                     {
-                        if (results.Games.Count == 0) rows.Add(Single(PanelRowKind.Note, results.Label));
-                        else rows.Add(new PanelRow
+                        rows.Add(Single(PanelRowKind.Note, results.Games.Count == 0 ? results.Label : results.Label + " · " + results.Summary));
+                        if (results.Games.Count > 0) rows.Add(new PanelRow
                         {
                             Kind = PanelRowKind.Squares,
-                            Cells = results.Games.Select(g => Clean(g.Text)).Prepend(Clean(results.Label)).ToArray(),
-                            Tones = "_" + new string(results.Games.Select(g => g.Outcome).ToArray())
+                            Cells = results.Games.Select(g => Clean(g.Text)).ToArray(),
+                            Tones = new string(results.Games.Select(g => g.Outcome).ToArray())
                         });
                     }
                     break;
