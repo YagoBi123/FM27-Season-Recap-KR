@@ -356,6 +356,21 @@
     if (days.size) facts.unshift({label:'팀 누적 득점',value:(days.size+1)+'경기 '+sum+'골'});
     return facts;
   }
+  // lrank-v1: one small read of the 데이터랩 league file per career/day (no FM read; the file is written outside matches).
+  const LB={key:'',rk:null,busy:false,retry:0};
+  function lbRanks(d) {
+    const career=d.careerRaw||d.career, day=String(d.gameDate||'').slice(0,10);
+    if (!career || !day || !d.division) return null;
+    const key=[career,day,d.division,d.season].join('|');
+    if (LB.key!==key && !LB.busy && Date.now()>=LB.retry) {
+      LB.busy=true; LB.rk=null;
+      fetch('/api/lab/league?c='+encodeURIComponent(career),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{
+        LB.busy=false; LB.key=key;
+        LB.rk=b && b.c===career && b.div===d.division && b.date && b.date<=day && !(b.season && d.season && b.season!==d.season) && b.rk ? b.rk : null;
+      },()=>{ LB.busy=false; LB.retry=Date.now()+60000; });
+    }
+    return LB.key===key ? LB.rk : null;
+  }
   function r7Board(d, boards, assist, player, rank) {
     const rows=[], club=cn(d.club), codes=new Map();
     function code(r) {
@@ -698,6 +713,19 @@
       rank.g=r7Board(d,boards,false,k,rank);
       rank.a=key && !rank.g.length?[]:r7Board(d,boards,true,card.ast?ast:k,rank);   // ast-rank-v1: no assister → the scorer's own assist rank
       if (key) rank.facts=cupFacts(d,sh,m,key,today,sh.side==='h'?hs:away);
+      // lrank-v1 (jacob live 12-16: Swan, 4 goals, off FM's top-30 board → no rank tile): whole-league place from the
+      // 데이터랩 league walk (league-base.json rk, our players only, as of the last league matchday = before this match).
+      if (!key && league) try {
+        const R=lbRanks(d);
+        const own=(list,flag,id,name,b)=>{ const e=id!=null && b?.m?.[String(id)];
+          if (!e || list.some(r=>r[flag]) || !(e[0]>0) || !(e[1]>0)) return;
+          list.push({rk:(e[2]?'=':'')+e[0],n:name,team:'',v:e[1],[flag]:true,lb:1}); };
+        if (R) {
+          own(rank.g,'me',a.p?.id,k,R.g);
+          const an=card.ast?ast:k, aid=card.ast?fjOne(a.sq,'name',ast)?.id:a.p?.id;
+          if (!(key && !rank.g.length)) own(rank.a,'as',aid,an,R.a);
+        }
+      } catch (e) { }
       if (rank.facts?.length || rank.g.length || rank.a.length) card.rank=rank;
     }
     const graph={};
