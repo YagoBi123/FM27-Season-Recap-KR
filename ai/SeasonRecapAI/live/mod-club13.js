@@ -1048,7 +1048,7 @@ const hubMap=[
   ['유스와 영입', ['tab:class','유스'],['arc:academy3','동창회'],['tab:scout','영입'],['arc:recruit','영입 회고']]
  ]],
  ['감독',[
-  ['오늘의 업무', ['tab:office','감독실'],['arc:desk3','먹빛 홈'],['arc:editor','먹빛 브리핑'],['arc:quest','감독 수첩'],['arc:council','감독 회의']],
+  ['오늘의 업무', ['tab:office','감독실'],['arc:desk3','감독 홈'],['arc:editor','감독 브리핑'],['arc:quest','감독 수첩'],['arc:council','감독 회의']],
   ['감독 생활', ['arc:boss4','계보와 결정'],['arc:homecoming','감독의 길'],['tab:house','자택과 카드'],['arc:study','감독실 꾸미기'],['tab:career','연대기'],['arc:book','감독 자서전']]
  ]],
  ['경기',[
