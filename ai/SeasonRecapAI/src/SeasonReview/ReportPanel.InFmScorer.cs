@@ -1874,7 +1874,9 @@ namespace SeasonReview
                 SetScorerDisplay(line.Box, true);
                 line.Rk.text = FjPosition(item);
                 string person = LastPersonToken(item.N);
-                line.Name.text = FjHeaderEm(person) <= 10 ? person : "";
+                // Fable c38 S-4: never a rank row without a name; cut a long surname with '…'
+                if (FjHeaderEm(person) > 10) { while (person.Length > 2 && FjHeaderEm(person + "…") > 10) person = person[..^1]; person = person.TrimEnd('-', ' ') + "…"; }
+                line.Name.text = person;
                 line.Value.text = FjCount(item.V, "골");
                 var p = v.Palette;
                 line.Box.style.backgroundColor = new StyleColor(p.Ink(item.Me ? FjPlate : FjCell));
@@ -1933,7 +1935,7 @@ namespace SeasonReview
             }
             else if (!assist && !cup && arRank.Length > 0 && ar.V > 0)
             {
-                detail = arLg + " 도움 " + arRank + " (" + FjNum(ar.V) + "개)";
+                detail = arLg + " 도움 " + arRank + " (" + FjNum(ar.V) + "도움)";
                 if (race && shots.HasValue) detail += "  ·  슈팅 " + FjCount(shots, "회");
             }
             else if (race)
