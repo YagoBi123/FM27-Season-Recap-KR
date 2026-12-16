@@ -1475,10 +1475,30 @@ namespace Yagobi
                 _ovShare = await CanShareOverlaysAsync();
                 if (IsDisposed || Disposing) return;
                 if (StallLab.Has("ovmem")) YLog.Write("[ovmem] paired main / process-per-site = " + _ovShare);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((_ovShare ? "--process-per-site " : "") + (StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                // ov-retry-v1 (Fable so1 FIX-1): --process-per-site makes the engine arguments differ from launch to launch, and WebView2
+                // refuses the same user data folder with other arguments while the last browser process is still closing. Wait and retry,
+                // and as the last step start with the other sharing mode (then the page side follows _ovShare).
+                CoreWebView2Environment environment = null;
+                for (int attempt = 0; ; attempt++)
+                {
+                    bool share = attempt < 3 ? _ovShare : !_ovShare;
+                    try
+                    {
+                        environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((share ? "--process-per-site " : "") + (StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                        await _web.EnsureCoreWebView2Async(environment);
+                        if (share != _ovShare) { _ovShare = share; YLog.Write("[ovmem] engine started only with process-per-site = " + share); }
+                        break;
+                    }
+                    catch (WebView2RuntimeNotFoundException) { throw; }
+                    catch (Exception x) when (attempt < 3 && !IsDisposed && !Disposing)
+                    {
+                        YLog.Write("[ovmem] engine start try " + (attempt + 1) + " failed (" + x.GetType().Name + " " + x.Message + "), retry");
+                        await Task.Delay(1500);
+                        if (IsDisposed || Disposing) return;
+                    }
+                }
                 _environment = environment;
                 WvStat.Env = environment;   // wv-stat-v1
-                await _web.EnsureCoreWebView2Async(environment);
                 try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
             }

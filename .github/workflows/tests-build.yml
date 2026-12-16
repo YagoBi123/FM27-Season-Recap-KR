@@ -11,6 +11,11 @@ on:
       - 'basic/SeasonRecap/src/SeasonReview.Core/**'
       - 'basic/SeasonRecap/tests/**'
       - '.github/workflows/tests-build.yml'
+      - 'ai/SeasonRecapAI/live/app.*'
+      - 'basic/SeasonRecap/live/app.*'
+      - 'ai/SeasonRecapAI/live/*lean*'
+      - 'basic/SeasonRecap/live/*lean*'
+      - 'dev/ov/**'
 
 permissions:
   contents: read
@@ -23,6 +28,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: 오버레이 경량 파일 확인 (ov-lean)
+        run: |
+          npm i --no-save --silent acorn@8
+          node dev/ov/build.cjs ai/SeasonRecapAI/live --check
+          node dev/ov/build.cjs basic/SeasonRecap/live --check
       - name: AI판 테스트 빌드
         run: dotnet build ai/SeasonRecapAI/tests/SeasonReview.Tests -c Release --nologo
       - name: 기본판 테스트 빌드
