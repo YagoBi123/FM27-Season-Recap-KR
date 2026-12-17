@@ -289,6 +289,8 @@ html.ypt200 body :is(.pt-rank,#ptRank,#ptDate,#ptStage,.ht-sc *,.pd-rt *,#ptNext
 html.ypt200 body.v6 #main .view.on :is(td,th){font-size:clamp(13px,0.92vw,16px)}
 html.ypt200 body.v6 #main .view.on :is(img.face,.mx-f img,.msr2-f,.pp-f img,.pd-face,.c-nm img),html.ypt200 body #drawerCard .pd-head img,html.ypt200 img[src*="/img/face/"],html.ypt200 img[src*="/img/club/"],html.ypt200 img[src*="/img/crest"]{image-rendering:auto!important}
 html.ypt200 body[data-px-page][data-pt=room] #pt{height:61px;grid-template-rows:60px;border-bottom:0;overflow:visible;z-index:31}
+/* pt-menu-z-v1 (#307): #pt isolates its own layer, so an open menu fell under the match board below it; lift the whole bar while the menu is open */
+html.ypt200 #pt:has(#ptMenu:not([hidden])){z-index:60}
 html.ypt200 body[data-px-page][data-pt=room] #pt.pt-review{height:108px;grid-template-rows:60px 48px}
 html.ypt200 body[data-px-page][data-pt=room] #pt :is(.pt-heading,#ptWorld){display:none}
 html.ypt200 body[data-px-page] #ptReport{grid-row:2}
