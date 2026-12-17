@@ -16718,6 +16718,33 @@
   if ($('achPopBtn')) { achPopButton(); $('achPopBtn').onclick = function () { try { localStorage.setItem('yagobi.achpop', achPopOn() ? 'off' : 'on'); } catch (e) { } achPopButton(); toast(achPopOn() ? '🏅' : '🚫', achPopOn() ? 'Yagobi 업적 알림 켜짐' : 'Yagobi 업적 알림 꺼짐', '게임 안 결산 창의 업적 알림과는 따로 설정돼요. 업적은 꺼져 있어도 계속 기록돼요.', false); }; }
   if ($('diagBtn')) $('diagBtn').onclick = openDiag;
   if ($('fbBtn')) { if (isOverlay || isMini) $('fbBtn').hidden = true; else $('fbBtn').onclick = function () { var b = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(b); }); }; }   // fb-v1 (jacob 2026-12-04 "위쪽 보기쉽게")
+  // th-quick-v1 (GitHub #307 '픽셀테마는 설정 들어가야해서 너무 불편' + jacob 12-17 'ㄱㄱ'): 🎨 = the usual themes in one click; the rest stay in 설정
+  function thqClose(back) { var p = $('thqPop'); if (!p) return; p.remove(); var b = back && $('thqBtn'); if (b && b.getBoundingClientRect().width) b.focus(); }
+  function thqOpen(anchor) {
+    if ($('thqPop')) { thqClose(); return; }
+    loadMod('uiskin', function () {
+      if ($('thqPop')) return;   // two quick clicks before the module loaded
+      var cur = 'claude-classic', prev = ''; try { cur = localStorage.getItem('yagobi.uiskin') || cur; prev = localStorage.getItem('yagobi.uiskin.prev') || ''; } catch (e) { }
+      var m = window.YG.mods.uiskin, all = m && m.list ? m.list() : [];
+      var nm = function (id) { if (id === 'default') return '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
+      var ids = ['claude-classic', 'pixel-town', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
+      ids = ids.filter(function (id) { return nm(id); }).slice(0, 5);
+      var p = document.createElement('div'); p.id = 'thqPop'; p.className = 'thq-pop'; p.setAttribute('role', 'menu');
+      p.innerHTML = '<b>화면 테마</b>' + ids.map(function (id) { return '<button type="button" role="menuitem" data-thq="' + esc(id) + '"' + (id === cur ? ' class="on" aria-current="true"' : '') + '>' + (id === cur ? '✓ ' : '') + esc(nm(id)) + '</button>'; }).join('') + '<button type="button" role="menuitem" class="all" data-thq="*">전체 테마 · 색 고르기 →</button>';
+      document.body.appendChild(p);
+      var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null; if (!r || !r.width) r = { right: innerWidth - 12, bottom: 56 };
+      p.style.top = Math.round(Math.min(r.bottom + 6, innerHeight - p.offsetHeight - 8)) + 'px'; p.style.left = Math.max(8, Math.round(Math.min(r.right, innerWidth - 8) - p.offsetWidth)) + 'px';
+      var f = p.querySelector('button.on') || p.querySelector('button'); if (f) f.focus();
+      p.onclick = function (e) {
+        var b = e.target.closest && e.target.closest('[data-thq]'); if (!b) return; var id = b.getAttribute('data-thq'); thqClose();
+        if (id === '*') { try { window.YG.openSettings('look'); } catch (er) { var n = $('notiBtn'); if (n) n.click(); } return; }
+        if (id === cur) return; try { localStorage.setItem('yagobi.uiskin.prev', cur); } catch (er) { } try { window.YG.uiSkin(id); } catch (er) { }
+      };
+    });
+  }
+  document.addEventListener('click', function (e) { var p = $('thqPop'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#thqBtn,[data-pt="theme"]'))) thqClose(); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('thqPop')) thqClose(true); });
+  if ($('thqBtn')) { if (isOverlay || isMini) $('thqBtn').hidden = true; else $('thqBtn').onclick = function () { thqOpen(this); }; }
   // fb-lift-v1 (GitHub #183): a popup (player drawer, scout card, newspaper…) dims the whole window, the top bar included,
   // so 🐞 오류 신고 could not be pressed while the problem was on screen. While one is open, a copy of the button sits in
   // the same spot above the dim; it opens the same form, and the capture still shows the popup.
@@ -29509,6 +29536,7 @@
       trn: sf(transferNewsHtml), rum: sf(paperRumorsHtml), news: news, toon: sf(paperCartoonHtml), toonX: (function () { try { var F = toonFacts(d), id = F.g && F.g.date ? toonId(F, d) : '', a2 = aiOn(d) && id ? aiAnswer('toon:' + id.replace(/[^0-9a-z-]/gi, '')) : null; return { on: F.on, x: F.x, id: id, ai: a2 && a2.text ? { text: String(a2.text).replace(/\s+/g, ' ').slice(0, 140), title: a2.title ? String(a2.title).slice(0, 24) : '' } : null }; } catch (e) { return null; } })(), letters: sf(paperLettersHtml),
       ai: ai, aiLast: aiWait + aiNone + (lm ? aiPieceHtml(lm, '📰 경기 기사') : ''), aiNext: nm ? aiPieceHtml(nm, '🔭 다음 경기 프리뷰') : '', aiCol: ai ? safeCard(function () { return aiColumnCard(d); }) : '', chant: ai && a.chant ? String(a.chant) : '' };
   };
+  window.YG.thQuick = function (a) { if (!isOverlay && !isMini) thqOpen(a); }; window.YG.openReport = function (a) { loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(a); }); };   // th-quick-v1 / fb-pt-v1: the pixel town menu uses both
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml;   // 재미 묶음 (mod-fun.js)
   window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } }; window.YG.aiScoreOk = aiScoreOk; window.YG.sbxCode = sbxCode;   // ai-match-v1, ko-name-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
