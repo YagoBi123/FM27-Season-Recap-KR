@@ -1067,7 +1067,7 @@ namespace SeasonReview
             _ppMvpFace.style.marginRight = new StyleLength(PpMixUnit(8f, is720));
             _ppMvpFace.style.flexShrink = new StyleFloat(0f);
             Round(_ppMvpFace, mvpFaceSz * 0.5f);
-            if (_ppMvpAvatarTex != null) SetPicture(_ppMvpFace, _ppMvpAvatarTex);
+            if (_ppMvpAvatarTex != null) SetFacePicture(_ppMvpFace, _ppMvpAvatarTex);
 
             var mvpTextCol = new VisualElement { pickingMode = PickingMode.Ignore };
             mvpTextCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
@@ -1696,7 +1696,7 @@ namespace SeasonReview
                 if (_ppAppliedMvpFaceKey != wantTag)
                 {
                     _ppAppliedMvpFaceKey = wantTag;
-                    SetPicture(_ppMvpFace, cachedTex);
+                    SetFacePicture(_ppMvpFace, cachedTex);
                 }
                 return;
             }
@@ -1704,7 +1704,7 @@ namespace SeasonReview
             if (_ppAppliedMvpFaceKey != "fallback")
             {
                 _ppAppliedMvpFaceKey = "fallback";
-                if (_ppMvpAvatarTex != null) SetPicture(_ppMvpFace, _ppMvpAvatarTex);
+                if (_ppMvpAvatarTex != null) SetFacePicture(_ppMvpFace, _ppMvpAvatarTex);
             }
 
             if (pKey.Length == 0 || _ppMvpFaceTask != null || !_ppMvpFaceTried.Add(pKey)) return;
@@ -1786,7 +1786,7 @@ namespace SeasonReview
             string key = (rawName ?? "").Trim();
             if (_ppFaceName[r] == key) return;
             _ppFaceName[r] = key; _ppFaceHas[r] = false;
-            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetPicture(el, t); _ppFaceHas[r] = true; return; }
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetFacePicture(el, t); _ppFaceHas[r] = true; return; }
             try { el.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
             if (key.Length > 0 && _ppRowFaceTried.Add(key)) _ppRowFaceWant.Enqueue(key);
         }
@@ -1808,12 +1808,12 @@ namespace SeasonReview
                     {
                         _ppMatchTextures.Add(tex);
                         _ppMvpFaceTexMap[PpRowFaceMapKey(done.Result.PlayerKey, _ppRowFacePlain)] = tex;   // Fable S-3: plain row crop never shares the gold-rim MVP slot
-                        for (int r = 0; r < PpMaxRows; r++) if (_ppFaceImg[r] != null && _ppFaceName[r] == done.Result.PlayerKey) { SetPicture(_ppFaceImg[r], tex); _ppFaceHas[r] = true; }
+                        for (int r = 0; r < PpMaxRows; r++) if (_ppFaceImg[r] != null && _ppFaceName[r] == done.Result.PlayerKey) { SetFacePicture(_ppFaceImg[r], tex); _ppFaceHas[r] = true; }
                         if (_pp4 != null)
                             foreach (var pr in _pp4.Rows)
                                 if (pr?.Face != null && pr.FaceName == done.Result.PlayerKey)
                                 {
-                                    SetPicture(pr.Face, tex);
+                                    SetFacePicture(pr.Face, tex);
                                     P4Show(pr.Initials, false);
                                 }
                     }

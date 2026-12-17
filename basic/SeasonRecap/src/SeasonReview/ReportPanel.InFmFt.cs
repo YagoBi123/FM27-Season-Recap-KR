@@ -1822,7 +1822,7 @@ namespace SeasonReview
             }
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = box.style.borderLeftColor = new StyleColor(ringCol);
             box.style.backgroundColor = new StyleColor(Set51.Cell);
-            if (tex != null) SetPicture(face, tex);
+            if (tex != null) SetFacePicture(face, tex);
             SetFtDisplay(face, tex != null);
             SetFtDisplay(init, tex == null);
             if (tex == null && init != null)

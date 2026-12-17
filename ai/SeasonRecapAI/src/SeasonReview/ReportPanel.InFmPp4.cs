@@ -966,7 +966,7 @@ namespace SeasonReview
             string key = (rawName ?? "").Trim();
             if (r.FaceName == key) return;
             r.FaceName = key;
-            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetPicture(r.Face, t); P4Show(r.Initials, false); return; }
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetFacePicture(r.Face, t); P4Show(r.Initials, false); return; }
             r.Initials.text = P4Initials(key);
             P4Show(r.Initials, true);
             try { r.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }

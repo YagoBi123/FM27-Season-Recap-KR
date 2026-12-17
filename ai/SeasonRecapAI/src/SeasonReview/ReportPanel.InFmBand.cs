@@ -215,12 +215,12 @@ namespace SeasonReview
             BandImage(v.HomeLogo, null, ref v.HomeShown, h);
             BandImage(v.AwayLogo, null, ref v.AwayShown, a);
             if (!v.Styled) BandImage(v.BadgeLogo, v.BadgeLetter, ref v.CrestShown, badge);
-            BandImage(v.Photo, v.Initials, ref v.FaceShown, v.Player == null ? badge : face);
+            BandImage(v.Photo, v.Initials, ref v.FaceShown, v.Player == null ? badge : face, face != null && v.Player != null);
         }
 
-        private static void BandImage(VisualElement image, Label fallback, ref Texture2D shown, Texture2D next)
+        private static void BandImage(VisualElement image, Label fallback, ref Texture2D shown, Texture2D next, bool face = false)
         {
-            if (next != null && !ReferenceEquals(shown, next)) SetPicture(image, next);
+            if (next != null && !ReferenceEquals(shown, next)) { if (face) SetFacePicture(image, next); else SetPicture(image, next); }
             shown = next;
             SetScorerDisplay(image, next != null);
             if (fallback != null) SetScorerDisplay(fallback, next == null);

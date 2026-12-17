@@ -953,8 +953,8 @@ namespace SeasonReview
             _scorerBoundFace = tex;
             if (tex != null)
             {
-                SetPicture(_fjView.Face, tex);
-                SetPicture(_fjView.SmallFace, tex);
+                SetFacePicture(_fjView.Face, tex);
+                SetFacePicture(_fjView.SmallFace, tex);
             }
             SetScorerDisplay(_fjView.SmallFace, tex != null);
             SetScorerDisplay(_fjView.SmallInitials, tex == null);

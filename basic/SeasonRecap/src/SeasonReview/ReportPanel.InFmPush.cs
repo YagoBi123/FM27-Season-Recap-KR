@@ -805,7 +805,7 @@ namespace SeasonReview
                 if (_ipSlots[i] is not { } sl || !string.Equals(sl.ImgCache, sp, StringComparison.OrdinalIgnoreCase)) continue;
                 if (sl.IsNoteCardB && sl.NbFaceImg != null)
                 {
-                    SetPicture(sl.NbFaceImg, tex);
+                    SetFacePicture(sl.NbFaceImg, tex);
                     SetIpDisplay(sl.NbFaceImg, true);
                     SetIpDisplay(sl.NbFaceIni, false);
                 }
@@ -1904,7 +1904,7 @@ namespace SeasonReview
 
             if (img != null && !ReferenceEquals(img, art?.Kit) && _textures.TryGetValue(img, out var tex) && tex != null)
             {
-                SetPicture(slot.NbFaceImg, tex);
+                SetFacePicture(slot.NbFaceImg, tex);
                 SetIpDisplay(slot.NbFaceImg, true);
                 SetIpDisplay(slot.NbFaceIni, false);
                 return;
@@ -1918,7 +1918,7 @@ namespace SeasonReview
                 {
                     if (_ipFaces.TryGetValue(fimg, out var ftex) && ftex != null)
                     {
-                        SetPicture(slot.NbFaceImg, ftex);
+                        SetFacePicture(slot.NbFaceImg, ftex);
                         SetIpDisplay(slot.NbFaceImg, true);
                         SetIpDisplay(slot.NbFaceIni, false);
                         return;

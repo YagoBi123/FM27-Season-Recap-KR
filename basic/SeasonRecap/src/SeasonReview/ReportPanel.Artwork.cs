@@ -222,6 +222,34 @@ namespace SeasonReview
             Try(() => element.style.backgroundImage = new StyleBackground(texture));
         }
 
+        // face-cover-v1 (jacob 12-18 '플레이어 사진이 너무 눌러서 나와'): a player photo
+        // fills its box like CSS object-fit: cover, anchored to the top so the head
+        // stays in view. Plain SetPicture stretches a 3:4 face into a square box.
+        private static bool _faceCoverOk = true;
+        private static void SetFacePicture(VisualElement element, Texture2D texture)
+        {
+            SetPicture(element, texture);
+            if (texture == null) return;
+            if (element is Image image)
+            {
+                // Image defaults to ScaleToFit (letterbox). Same reflection as Picture().
+                Try(() =>
+                {
+                    var scale = typeof(Image).GetProperty("scaleMode");
+                    if (scale?.CanWrite == true && scale.PropertyType.IsEnum)
+                        scale.SetValue(image, Enum.Parse(scale.PropertyType, "ScaleAndCrop"));
+                });
+                return;
+            }
+            if (!_faceCoverOk) return;
+            _faceCoverOk = Try(() =>
+            {
+                element.style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(BackgroundSizeType.Cover));
+                element.style.backgroundPositionX = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
+                element.style.backgroundPositionY = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Top));
+            });
+        }
+
         private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true)
         {
             if (!_textureApisChecked)

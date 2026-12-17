@@ -310,6 +310,10 @@ namespace SeasonReview
             float portrait = (desk ? 119 : night ? 113 : touch ? 103 : press ? 111 : v.Style == "g" ? 112 : 131) * k;
             v.Portrait.style.width = portrait;
             v.PhotoBox.style.marginRight = 7 * k;
+            // face-big-v1 (jacob 12-18 '둘다 사진을 좀더 키울까'): the photo fills the
+            // portrait column (was ~25 px narrower) but never taller than the body.
+            float photo = Mathf.Max(40 * k, Mathf.Min(portrait - 13 * k, contentH - ruleGap - 10 * k));
+            v.PhotoBox.style.width = v.PhotoBox.style.height = photo;
             float extra = (desk || press) && v.HasSeasonCount ? 128 * k : 0;
             if (desk || press)
             {

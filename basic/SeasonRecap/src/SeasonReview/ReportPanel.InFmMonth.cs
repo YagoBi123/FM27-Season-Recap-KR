@@ -214,7 +214,7 @@ namespace SeasonReview {
         }
         private void BindMonthFace(ArtworkImage img) {
             if (img != null && _textures.TryGetValue(img, out var cached) && cached != null)
-            { SetPicture(_moFaceImg, cached); _moFaceImg.style.display = DisplayStyle.Flex; _moFaceFallback.style.display = DisplayStyle.None; return; }
+            { SetFacePicture(_moFaceImg, cached); _moFaceImg.style.display = DisplayStyle.Flex; _moFaceFallback.style.display = DisplayStyle.None; return; }
             _moFaceImg.style.display = DisplayStyle.None; _moFaceFallback.style.display = DisplayStyle.Flex;
             if (img == null || _moFaceTask != null || ReferenceEquals(_moFacePending, img)) return;
             _moFacePending = img;
@@ -226,7 +226,7 @@ namespace SeasonReview {
             var (img, pix, err) = t.GetAwaiter().GetResult(); var tex = UploadPicture(img, pix, err); if (tex == null) return;
             if (_moFaceTex != null) try { UnityEngine.Object.Destroy(_moFaceTex); } catch (Exception) { }
             _moFaceTex = tex;
-            if (_moFaceImg != null && _moActive != null && ReferenceEquals(_moActive.Face, img)) { SetPicture(_moFaceImg, tex); _moFaceImg.style.display = DisplayStyle.Flex; _moFaceFallback.style.display = DisplayStyle.None; }
+            if (_moFaceImg != null && _moActive != null && ReferenceEquals(_moActive.Face, img)) { SetFacePicture(_moFaceImg, tex); _moFaceImg.style.display = DisplayStyle.Flex; _moFaceFallback.style.display = DisplayStyle.None; }
         }
         private void BuildInFmMonth(bool isSeason) {
             long t0 = Stopwatch.GetTimestamp();

@@ -324,8 +324,9 @@ namespace SeasonReview
 
             // Reclaim wordmark space at 720p when both zoom and width are small.
             bool narrow = d && BandMinFs() > 16f * x;
-            float cx = (d ? (narrow ? 181 : 223) : e ? 465 : 56) * x, cy = (d ? 42 : e ? 106 : 154) * y;
-            float size = (d ? 60 : e ? 86 : 62) * u, inner = size - 4 * u;
+            float cx = (d ? (narrow ? 181 : 223) : e ? 467 : 56) * x, cy = (d ? 42 : e ? 106 : 154) * y;
+            // face-big-v1: E photo 86 → 106 (fills the space under the score rule).
+            float size = (d ? 60 : e ? 106 : 62) * u, inner = size - 4 * u;
             BandCircle(v.FaceFrame, cx, cy, size, 2 * u, ink);
             BandCircle(v.Photo, inner / 2, inner / 2, inner, 0, Color.clear);
             if (!d)
@@ -576,7 +577,7 @@ namespace SeasonReview
                 BandCircle(v.AwayLogo, (754-side)*x, 23*y, 24*u, 0, Color.clear);
                 BandScorePair(s, 479*x, 23*y, (two ? 130 : 94)*x, 40*y,
                     (two ? 27 : 30)*u, ink, key, _igHomeScored);
-                BandCopy(_igBandWho, s.Announcement, 524*x, 52*y, 252*x, 108*y, 31*u, min,
+                BandCopy(_igBandWho, s.Announcement, 532*x, 52*y, 244*x, 108*y, 31*u, min,
                     ink, left, true, _igHasIncident);
                 return;
             }
