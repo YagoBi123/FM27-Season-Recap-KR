@@ -10,6 +10,16 @@ namespace SeasonReview
         // resolved only for the standard piece, once per document / chart bind.
         private static int R3CardInk(string style, int token)
         {
+            if (style == "g")
+                return token switch
+                {
+                    FjPlate => 0x091c20, FjSub or 0x081323 => 0x103836, FjCell => 0x112d31,
+                    FjText => 0xf4faf8, FjDim or FjMuted => 0xbccfcd, FjLine => 0x42615f,
+                    FjGold or 0x69e7c5 => 0xd0fb72, 0x84def8 => 0x9cdcff,
+                    0x263a52 or 0x1d3653 or 0x21334b => 0x183448,
+                    0x3f3022 or 0x113c39 => 0x233d30,
+                    _ => token
+                };
             bool d = style == "d", e = style == "e";
             if (d || e || style == "f")
             {
@@ -134,11 +144,11 @@ namespace SeasonReview
         // manual edge reflow. A missing row gives all of its space back to FM.
         private static float R3PlotH(string style) => style switch
         {
-            "b" => 99, "c" => 112, "d" => 120, "e" => 127, "f" => 124, _ => 119
+            "b" => 99, "c" => 112, "d" => 120, "e" => 127, "f" => 124, "g" => 112, _ => 119
         };
         private static float R3StripH(string style) => style switch
         {
-            "b" or "f" => 36, "d" => 40, "e" => 39, _ => 42
+            "b" or "f" or "g" => 36, "d" => 40, "e" => 39, _ => 42
         };
 
         private void UpdateR3Size(ScorerFjView v, bool force = false)
@@ -154,7 +164,7 @@ namespace SeasonReview
             }
             else v.MiniW = Mathf.Clamp(210f + v.DomEm * 20 + v.MinuteEm * 16, 416f, 852f);
             float w = v.Compact ? v.MiniW : v.LargeW;
-            float h = !v.Compact ? v.LargeH : v.Style switch { "d" => 60, "e" => 62, "f" => 64, _ => ScorerCompactH };
+            float h = !v.Compact ? v.LargeH : v.Style switch { "d" => 60, "e" => 62, "f" or "g" => 64, _ => ScorerCompactH };
             if (!v.Compact)
             {
                 // Name first: never paint the unbound numbers of an earlier incident.
@@ -266,7 +276,7 @@ namespace SeasonReview
             float strip = v.ChipCount > 0 ? R3StripH(v.Style) * y : 0;
             float middle = h - head - strip;
             float plotHeight = !lower ? 0 : night ? middle : R3PlotH(v.Style) * y;
-            float metrics = !v.SeasonVisible ? 0 : desk ? 54 * y : night ? 111 * y : (press ? 205 : 324) * x;
+            float metrics = !v.SeasonVisible ? 0 : desk ? 54 * y : night ? 111 * y : (press ? 205 : v.Style == "g" ? 276 : 324) * x;
             float left = night && lower ? (v.SeasonVisible ? 341 : 307) * x : w;
             float contentW = desk || night ? left : w - metrics;
             float contentH = night ? middle - metrics : middle - plotHeight - (desk ? metrics : 0);
@@ -276,6 +286,7 @@ namespace SeasonReview
             // The old fixed score thirds could clip the last word of either club.
             // Reserve room for time and crests, then proportion the two name columns.
             float lead = Mathf.Clamp((v.CompetitionEm * 17 + R3Em(v.Minute.text) * 22 + 30) * k, 91 * k, 205 * x);
+            if (v.Style == "g") lead += 32 * k;
             v.Tab.style.width = lead;
             v.HeaderRoom.style.width = 91 * k;
             float available = w - lead - (91 + 42 + 24 + (touch || end ? 112 : 95)) * k;
@@ -296,7 +307,7 @@ namespace SeasonReview
 
             float ruleGap = press ? 2 * k : 0;
             R3CardRect(v.Body, 0, head + ruleGap, contentW, contentH - ruleGap);
-            float portrait = (desk ? 119 : night ? 113 : touch ? 103 : press ? 111 : 131) * k;
+            float portrait = (desk ? 119 : night ? 113 : touch ? 103 : press ? 111 : v.Style == "g" ? 112 : 131) * k;
             v.Portrait.style.width = portrait;
             v.PhotoBox.style.marginRight = 7 * k;
             float extra = (desk || press) && v.HasSeasonCount ? 128 * k : 0;
@@ -339,7 +350,7 @@ namespace SeasonReview
                 v.ShortDetail = shortDetail;
             }
             R3FitText(v.FullName, nameSize, floor, nameW, surname ? v.DomEm : v.NameEm);
-            v.Summary.style.fontSize = Mathf.Max(floor, (night || touch || press || end ? 16 : desk ? 17 : 18) * k);
+            v.Summary.style.fontSize = Mathf.Max(floor, (night || touch || press || end || v.Style == "g" ? 16 : desk ? 17 : 18) * k);
             v.Hero.style.paddingTop = v.Hero.style.paddingBottom = 3 * k;
             if (night)
             {

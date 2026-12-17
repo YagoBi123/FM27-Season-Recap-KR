@@ -988,6 +988,7 @@ namespace SeasonReview
             SetScorerDisplay(_fjView.SmallInitials, tex == null);
             SetScorerDisplay(_fjView.Face, tex != null);
             SetScorerDisplay(_fjView.Initials, tex == null);
+            if (_fjView.GroundKit != null) SetScorerDisplay(_fjView.GroundKit, tex == null);
         }
 
         private void RefreshActiveScorerFace(DateTime now)
@@ -1518,6 +1519,7 @@ namespace SeasonReview
             public VisualElement HomeLamp, AwayLamp, SmallRoom, HeaderRoom, ScoreBox;
             public bool HasScore = true, WideScore;
             public Label StampApps, SmallTotal;
+            public VisualElement GroundKit;
             public float LargeW, LargeH, MiniW = 372, BaseW, BaseH;
             public float LayoutFloor, HomeEm, AwayEm, NameEm, AssistEm, DomEm, SideEm, MinuteEm, CompetitionEm;
             public bool SeasonVisible, HasSeasonCount, Ready;
@@ -1620,9 +1622,10 @@ namespace SeasonReview
             };
             bool desk = v.Style == "b", night = v.Style == "c";
             bool touch = v.Style == "d", press = v.Style == "e", end = v.Style == "f";
-            bool ribbon = touch || press || end;
-            v.LargeW = v.Style switch { "b" => 748, "c" => 764, "d" => 776, "e" => 794, "f" => 796, _ => 756 };
-            v.LargeH = v.Style switch { "b" => 340, "c" => 348, "d" => 302, "e" => 334, "f" => 340, _ => 328 };
+            bool ground = v.Style == "g";
+            bool ribbon = touch || press || end || ground;
+            v.LargeW = v.Style switch { "b" => 748, "c" => 764, "d" => 776, "e" => 794, "f" => 796, "g" => 715, _ => 756 };
+            v.LargeH = v.Style switch { "b" => 340, "c" => 348, "d" => 302, "e" => 334, "f" => 340, "g" => 306, _ => 328 };
             float k = _scorerSizeK = v.K;
             var look = ResolveScorerWebLook();
             var palette = v.Palette = new FjPalette(look, v.Style);
@@ -1722,6 +1725,7 @@ namespace SeasonReview
             tab.style.alignItems = Align.Center;
             tab.style.borderLeftWidth = 0f;
             Pad(tab, 8);
+            if (ground) GroundLights(tab, k).style.marginRight = 6 * k;
             if (_kickRunning) yield return ("scorer", "FjTab");
             v.Comp = Txt(tab, 17); v.Comp.style.flexShrink = 1f;
             v.Minute = Txt(tab, 22, FjGold);
@@ -1769,12 +1773,31 @@ namespace SeasonReview
             portrait.style.justifyContent = Justify.Center;
             portrait.style.alignItems = Align.Center;
             var photo = v.PhotoBox = Box(portrait);
-            float photoRadius = press ? 6 : end ? 11 : 60;
-            Square(photo, desk ? 89 : night ? 88 : touch ? 74 : press ? 86 : 96);
+            float photoRadius = press ? 6 : ground ? 8 : end ? 11 : 60;
+            Square(photo, desk ? 89 : night ? 88 : touch ? 74 : press || ground ? 86 : 96);
             Frame(photo, press ? FjText : end ? FjLine : FjGold, photoRadius);
             if (_clip) photo.style.overflow = _hidden;
-            v.Initials = Txt(photo, 32, FjText, TextAnchor.MiddleCenter); At(v.Initials);
-            v.Initials.style.color = new StyleColor(Color.white);
+            if (ground)
+            {
+                // The shirt sits behind the number and vanishes on the existing
+                // face-upload callback. No texture or player-data lookup here.
+                var kit = v.GroundKit = Box(photo); At(kit);
+                void ShirtPart(float left, float top, float width, float height, int ink)
+                {
+                    var part = Box(kit, ink);
+                    part.style.position = Position.Absolute;
+                    part.style.left = new StyleLength(Length.Percent(left));
+                    part.style.top = new StyleLength(Length.Percent(top));
+                    part.style.width = new StyleLength(Length.Percent(width));
+                    part.style.height = new StyleLength(Length.Percent(height));
+                    Round(part, 3 * k);
+                }
+                ShirtPart(7, 14, 86, 27, FjGold);
+                ShirtPart(20, 14, 60, 73, FjGold);
+                ShirtPart(38, 12, 24, 10, FjPlate);
+            }
+            v.Initials = Txt(photo, ground ? 24 : 32, FjText, TextAnchor.MiddleCenter); At(v.Initials);
+            v.Initials.style.color = new StyleColor(ground ? look.OnAccent : Color.white);
             v.Face = Box(photo); At(v.Face); Round(v.Face, photoRadius * k);
             var number = v.Shirt = Txt(portrait, 18, FjText, TextAnchor.MiddleCenter);
             number.style.position = Position.Absolute;
@@ -1963,7 +1986,7 @@ namespace SeasonReview
             if (_clip) small.style.overflow = _hidden;
             if (ribbon)
             {
-                v.SmallMinute = Txt(small, 20, touch ? 0x081323 : press ? FjPlate : FjGold, TextAnchor.MiddleCenter);
+                v.SmallMinute = Txt(small, 20, touch ? 0x081323 : press || ground ? FjPlate : FjGold, TextAnchor.MiddleCenter);
                 v.SmallMinute.style.backgroundColor = new StyleColor(palette.Ink(end ? FjSub : FjGold));
                 if (press || end)
                 {
@@ -2251,7 +2274,8 @@ namespace SeasonReview
             v.Initials.text = v.SmallInitials.text = ScorerInitials(player);
             _scorerFoldLbl.text = "득점 · " + v.Minute.text + " " + last;
             string no = ScorerShirt(actual);
-            SetScorerDisplay(v.Shirt, no != null);
+            if (v.GroundKit != null && !string.IsNullOrEmpty(no)) v.Initials.text = no;
+            SetScorerDisplay(v.Shirt, v.GroundKit == null && no != null);
             if (no != null) v.Shirt.text = "#" + no;
             _scorerUpdates++;
         }
