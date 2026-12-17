@@ -308,6 +308,22 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .gx7-today .lr-sides .lrs-col{padding-right:0}
   .gx7-today .lr-sides .lrs-col+.lrs-col{padding:12px 0 0;border:0;border-top:1px solid var(--gx-line)}
 }
+.gx7-today .lr-weather{container:lrwx / inline-size;cursor:pointer}
+.gx7-today .lr-weather .lr-months{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex:1}
+.gx7-today .lr-weather .lr-month{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:4px;padding:2px;border:none;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;font:inherit;line-height:1.25;min-width:0;letter-spacing:-.3px;white-space:normal;color:var(--gx-ink)}
+.gx7-today .lr-weather .lr-month+.lr-month{border-inline-start:1px solid var(--gx-line)}
+.gx7-today .lr-weather .lr-month:is(:hover,:focus-visible){background:var(--gx-soft)}
+.gx7-today .lr-weather .lr-month:focus-visible{outline:2px solid var(--gx-acc);outline-offset:-2px}
+.gx7-today .lr-weather .lr-month svg{width:clamp(43px,18cqi,60px);height:auto;display:block;color:color-mix(in srgb,var(--lr-blue) 55%,var(--gx-ink))}
+.gx7-today .lr-weather :is(.lr-wind,.lr-storm) svg{color:var(--gx-down)}
+.gx7-today .lr-weather .lr-month strong{font-size:1.06em;font-weight:750}
+.gx7-today .lr-weather :is(.lr-month span,.lr-month b:first-child:not(:last-child)){color:var(--gx-muted)}
+.gx7-today .lr-weather .lr-month :is(b:last-child,span){font-size:max(12px,.92em)}
+.gx7-today .lr-weather :is(.lr-sun strong,.lr-weather-foot b){color:var(--gx-acc)}
+.gx7-today .lr-weather .lr-weather-foot{border-top:1px solid var(--gx-line);padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;font-size:max(12px,.92em);color:var(--gx-muted)}
+@container lrwx (max-width:285px){
+  .gx7-today .lr-weather .lr-months:has(>:nth-child(3)) .lr-month{font-size:12px;letter-spacing:-.5px}
+}
 `;
     // LR5 · the live home only. Read the markup todayCard has already computed.
     function lrCap(kicker, name, scope) {
@@ -492,6 +508,85 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         lrCap('HOME / AWAY', '홈 요새 · 원정 군단', '전체 대회') +
         '<div class="lrs-body">' + column('home') + column('away') + '</div></div>';
     }
+    // 1103 · Season weather. Keep todayCard's thresholds and openWx's month keys.
+    function lrWeather(d, games) {
+      const s = d.status || {}, current = String(d.gameDate || '').slice(0, 7);
+      const months = new Map(), league = [];
+      for (const g of games) {
+        if (!g || !/^[WDL]$/.test(g.res) || !/^\d{4}-(0[1-9]|1[0-2])(?:-|$)/.test(g.date)) continue;
+        const key = String(g.date).slice(0, 7);
+        if (current && key > current) continue;
+        if (!months.has(key)) months.set(key, { key, W: 0, D: 0, L: 0 });
+        const q = months.get(key);
+        q[g.res]++;
+        if (g.lg || (d.division && g.comp === d.division) ||
+            (g.lg !== false && !/컵|cup|trophy|트로피|친선|friendly|플레이오프|play-?off|챔피언스|유로파|컨퍼런스|champions|europa|conference|shield|실드/i.test(g.comp || ''))) {
+          league.push({ q, res: g.res });
+        }
+      }
+      if (!months.size) return '';
+      // seasonGames is oldest first. Never slide an incomplete chart onto newer games.
+      const rank = v => valid(v) && Number.isInteger(+v) && +v > 0 && (!(+s.size > 0) || +v <= +s.size);
+      const rounds = d.chart && Array.isArray(d.chart.rounds) ? d.chart.rounds : [];
+      const played = +s.played, offset = played - league.length;
+      if (league.length && Number.isInteger(offset) && offset >= 0 && rounds.length === played &&
+          league.every((g, i) => {
+            const r = rounds[offset + i];
+            return r && rank(r.pos) && (!r.res || r.res === g.res) &&
+              (!valid(r.round) || +r.round === offset + i + 1);
+          })) {
+        league.forEach((g, i) => { g.q.pos = +rounds[offset + i].pos; });
+      }
+      if (months.has(current) && rank(s.position)) months.get(current).pos = +s.position;
+      const all = [...months.values()].sort((a, b) => a.key.localeCompare(b.key));
+      const visible = all.slice(months.has(current) ? -3 : -2);
+      const month = q => +q.key.slice(5) + '월';
+      let best;
+      for (const q of all) {
+        q.n = q.W + q.D + q.L;
+        q.ppg = (3 * q.W + q.D) / q.n;
+        if (q.n >= 2 && (!best || q.ppg > best.ppg)) best = q;
+      }
+      function wxKind({ W, L, n, ppg }) {
+        if (n >= 2 && W === n) return ['전승', 'sun'];
+        if (n >= 2 && L === n) return ['전패', 'wind'];
+        if (n >= 2 && W === 0) return ['무승', 'fog'];
+        if (n >= 3 && L === 0) return ['무패', ppg >= 2 ? 'sun' : 'fair'];
+        return ppg >= 2.2 ? ['맑음', 'sun'] : ppg >= 1.7 ? ['대체로 맑음', 'fair'] :
+          ppg >= 1.3 ? ['구름 조금', 'part'] : ppg >= 1 ? ['흐림', 'cloud'] :
+          ppg >= 0.6 ? ['비', 'rain'] : ['폭풍우', 'storm'];
+      }
+      function icon(k) {
+        const sun = '<g stroke="var(--gx-acc)" stroke-width="2"><circle cx="30" cy="28" r="13" fill="var(--gx-acc)"/><path d="M30 2v6m0 40v6M4 28h6m40 0h6M12 10l4 4m28 28 4 4M12 46l4-4m28-28 4-4M20 4l2 5m16 38 2 5M6 18l5 2m38 16 5 2M6 38l5-2m38-16 5-2M20 52l2-5M38 9l2-5"/></g>';
+        const cloud = '<path fill="currentColor" stroke="var(--gx-panel)" stroke-width="1.4" d="M20 47a10 10 0 0 1 0-20 15 15 0 0 1 28 1 10 10 0 0 1 0 19Z"/>';
+        const shape = {
+          sun, fair: '<g transform="scale(.82)">' + sun + '</g>' + cloud,
+          part: '<g transform="translate(8 9) scale(.65)">' + sun + '</g>' + cloud,
+          cloud: '<g transform="translate(-4 -4)">' + cloud + '</g>',
+          fog: '<path stroke="currentColor" stroke-width="4" d="M12 17h30M6 25h42M17 33h38M11 41h30"/>',
+          wind: '<path stroke="currentColor" stroke-width="4" d="M7 10h46M10 18h39M18 26h26M23 34h16M22 42h8M15 49h5"/>',
+          rain: '<g transform="translate(-4 -9)">' + cloud + '</g><path stroke="currentColor" stroke-width="3" d="M20 42l-4 8m15-8-4 8m15-8-4 8"/>',
+          storm: '<g transform="translate(-4 -9)">' + cloud + '</g><path fill="var(--gx-acc)" d="M30 28h10l-9 12h8L22 55l5-11h-7Z"/>'
+        };
+        return '<svg aria-hidden="true" viewBox="0 0 60 56" fill="none" stroke-linecap="round">' + shape[k] + '</svg>';
+      }
+      const tiles = visible.map(q => {
+        const [label, kind] = wxKind(q), now = q.key === current;
+        const pos = q.pos ? (now ? '현재 ' : '월말 ') + q.pos + '위' : '';
+        const wdl = q.W + '승 ' + q.D + '무 ' + q.L + '패';
+        const tip = [q.key, label, wdl, pos, '경기당 ' + fmt(q.ppg, 2) + '점', '월 상세 보기'].filter(Boolean).join(' · ');
+        return '<button type="button" data-spk="' + q.key + '" class="lr-month lr-' + kind + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+          '<b>' + month(q) + (now ? ' · 현재' : '') + '</b>' + icon(kind) + '<strong>' + label + '</strong>' +
+          '<span>' + wdl + '</span>' + (pos ? '<b>' + pos + '</b>' : '') + '</button>';
+      }).join('');
+      const a = visible[visible.length - 2], b = visible[visible.length - 1];
+      const delta = a && a.pos && b.pos ? a.pos - b.pos : null;
+      const move = delta == null ? '' : !delta ? '리그 순위 유지' : '리그 ' + Math.abs(delta) + '계단 ' + (delta > 0 ? '상승' : '하락');
+      return '<div class="lr-card lr-weather" data-sppop="wx">' + lrCap('SEASON / WEATHER', '시즌 흐름', '전체 대회') +
+        '<div class="lr-months">' + tiles + '</div>' +
+        '<div class="lr-weather-foot">' + (best ? '<b>최고의 달 ' + month(best) + '</b>' : '') +
+        '<span>' + (move || '월별 상세 보기 ›') + '</span></div></div>';
+    }
     function lrReport(d, original, ppg) {
       // Inert template: never load icons or execute content while reading the previous card.
       const template = document.createElement('template');
@@ -504,7 +599,8 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         if (Array.isArray(season)) games = season;
       } catch (_) { /* Retain supplied venue records if match history is unavailable. */ }
       const sides = lrSides(d, games);
-      const cards = [lrClub(d, rows, old), sides];
+      const weather = lrWeather(d, games);
+      const cards = [lrClub(d, rows, old), sides, weather];
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = original;
