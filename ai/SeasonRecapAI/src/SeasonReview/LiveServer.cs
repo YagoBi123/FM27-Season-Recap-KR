@@ -603,6 +603,20 @@ namespace SeasonReview
                 case "/pt-courts.webp": SendFile(stream, "pt-courts.webp", "image/webp", inm); return;
                 case "/pt-markets.webp": SendFile(stream, "pt-markets.webp", "image/webp", inm); return;
                 case "/pt-platforms.webp": SendFile(stream, "pt-platforms.webp", "image/webp", inm); return;
+                case "/pt-sm-01.webp": SendFile(stream, "pt-sm-01.webp", "image/webp", inm); return;
+                case "/pt-sm-02.webp": SendFile(stream, "pt-sm-02.webp", "image/webp", inm); return;
+                case "/pt-sm-03.webp": SendFile(stream, "pt-sm-03.webp", "image/webp", inm); return;
+                case "/pt-sm-04.webp": SendFile(stream, "pt-sm-04.webp", "image/webp", inm); return;
+                case "/pt-sm-05.webp": SendFile(stream, "pt-sm-05.webp", "image/webp", inm); return;
+                case "/pt-sm-06.webp": SendFile(stream, "pt-sm-06.webp", "image/webp", inm); return;
+                case "/pt-sm-07.webp": SendFile(stream, "pt-sm-07.webp", "image/webp", inm); return;
+                case "/pt-sm-08.webp": SendFile(stream, "pt-sm-08.webp", "image/webp", inm); return;
+                case "/pt-sm-derby.webp": SendFile(stream, "pt-sm-derby.webp", "image/webp", inm); return;
+                case "/pt-sm-down.webp": SendFile(stream, "pt-sm-down.webp", "image/webp", inm); return;
+                case "/pt-sm-final.webp": SendFile(stream, "pt-sm-final.webp", "image/webp", inm); return;
+                case "/pt-sm-rise.webp": SendFile(stream, "pt-sm-rise.webp", "image/webp", inm); return;
+                case "/pt-sm-safe.webp": SendFile(stream, "pt-sm-safe.webp", "image/webp", inm); return;
+                case "/pt-sm-win.webp": SendFile(stream, "pt-sm-win.webp", "image/webp", inm); return;
             }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
