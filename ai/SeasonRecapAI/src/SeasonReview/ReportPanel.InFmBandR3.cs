@@ -577,6 +577,33 @@ namespace SeasonReview
             var left = TextAnchor.MiddleLeft;
             var right = TextAnchor.MiddleRight;
 
+            // Same anchors for a confirmed correction in every set, irrespective of scoring side.
+            // Use the cached labels only on bind/reflow. The ordinary and folded paths restore their geometry.
+            if (s.Cancel && !v.Folded)
+            {
+                float top = specialTop, height = h - 2 * top;
+                float mid = top + height * .5f;
+                Color key = b ? Pc(6, 93, 91) : s.Style == "g" ? Pc(208, 251, 114) : gold;
+                Color reverse = b || e ? Pc(255, 251, 244) : Pc(9, 24, 32);
+                SetScorerDisplay(s.Rule, false);
+                SetScorerDisplay(s.Dash, true);
+                BandRect(v.ScorePlate, .08f*w, mid - .29f*height, .14f*w, .58f*height);
+                BandBorder(v.ScorePlate, Color.clear, (d ? 18 : 4)*u, 0, 0, 0, 0);
+                BandRect(v.HomeLogo, 0, 0, 0, 0);
+                BandRect(v.AwayLogo, 0, 0, 0, 0);
+                s.Reason.style.backgroundColor = new StyleColor(key);
+                Round(s.Reason, (d ? 18 : 4)*u);
+                _igMinute.style.backgroundColor = new StyleColor(Color.clear);
+                BandBorder(_igMinute, Color.clear, 0, 0, 0, 0, 0);
+                BandCopy(s.Reason, "VAR", .08f*w, mid - .30f*height, .14f*w, .60f*height, 28*u, min, reverse, center);
+                BandCopy(_igMinute, _igMinText, .24f*w, top + .06f*height, .14f*w, .44f*height, 28*u, min, standard, left);
+                BandCopy(_igBandWho, s.Announcement, .39f*w, top + .06f*height, .30f*w, .44f*height, 31*u, min, standard, left);
+                BandCopy(_igSideH, s.HomeName, .24f*w, mid, .21f*w, .44f*height, 20*u, min, standard, left, true);
+                BandCopy(_igSideA, s.AwayName, .47f*w, mid, .21f*w, .44f*height, 20*u, min, standard, left, true);
+                BandScorePair(s, .80f*w, mid, .22f*w, .62f*height, (_igHs >= 10 || _igAs >= 10 ? 31 : 41)*u, key, key, false);
+                return;
+            }
+
             // The folded state is a single score row in every family.
             SetScorerDisplay(s.Dash, bar || !b);
             SetScorerDisplay(s.Rule, !c || bar);
