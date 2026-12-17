@@ -2634,6 +2634,7 @@
     function mark(d) {
       return 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27none%27 stroke=%27black%27 stroke-width=%271.9%27 stroke-linejoin=%27round%27 stroke-linecap=%27round%27 d=%27' + d + '%27/%3E%3C/svg%3E")';
     }
+    var ground = set('g'), rail = ground + ' .ovf-rl>.fc-m[data-yg-f]';
     var frame = host.replace('html', 'html.chatwin') + ' #ovRoot:not(.cap):not(.gsroot):has(>#ovFan>.ov-fan:not(.ovf-chip))';
     return frame + '{border-color:var(--yg-rim);border-radius:var(--yg-r)}' + frame + '::before{display:none}'
       + panel + '{--fan-dot:var(--yg-lead);--fan-fg:var(--yg-headink);--fan-bg:var(--yg-head);--fan-3:var(--yg-ink);--fan-avatar:var(--yg-inset);--fan-curve:50%;--fan-rule:1px solid var(--yg-rule);--fan-edge:inset 0 0 0 var(--yg-border) var(--yg-rim);background:var(--yg-paper)!important;color:var(--yg-ink);border-radius:var(--yg-r);border-top-color:var(--yg-rim);box-shadow:var(--fan-edge);font-variant-numeric:tabular-nums}'
@@ -2654,6 +2655,23 @@
       + set('b') + ' .ovf-rl>.fc-m.sys.px,' + set('b') + ' .ovf-rl>.fc-m.sys.px *,' + set('e') + ' .ovf-rl>.fc-m.sys.px,' + set('e') + ' .ovf-rl>.fc-m.sys.px *{color:var(--yg-ink)!important;text-shadow:none!important}'
       + set('b') + ' .ovf-tip,' + set('e') + ' .ovf-tip{color:var(--yg-key)!important;text-shadow:none!important}'
       + set('f') + '{--fan-rule:2px dotted var(--yg-key);--fan-bg:radial-gradient(circle at 5px 5px,#797f73 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#797f73 2px,transparent 2.5px),var(--yg-head);outline:1px solid #5b635d;outline-offset:-3px}'
+      + ground + '{--fan-avatar:#193d3c;--fan-curve:5px;font-size:max(13px,1em)}'
+      + ground + '>.ovf-h>i{width:28px!important;height:10px!important;border-radius:0!important;box-shadow:none!important;animation:none!important;background:var(--yg-lamps)!important}'
+      + ground + '>.ovf-h>b{color:var(--yg-key)}'
+      + ground + '>.ovf-h :is(em,.ovf-tip,.ovf-std){font-size:12px}'
+      + rail + '{--fan-handle:var(--yg-sub);font-size:max(13px,1em)}'
+      + rail + '[data-yg-side=us]{--fan-handle:var(--yg-key)}'
+      + rail + '[data-yg-side=them]{--fan-handle:var(--yg-away)}'
+      + rail + '>.fc-n{font-size:max(12px,.94em)}'
+      + rail + '>.fc-t{font-size:max(13px,1em);line-height:1.42;overflow-wrap:anywhere}'
+      + rail + '[data-yg-m]::after{font-size:12px}'
+      + '@container yg-chat (min-width:260px) and (min-height:186px){'
+      + rail + '[data-yg-side]::before{display:grid;place-items:center;font:800 12px/1 var(--yg-sans);color:var(--yg-inv);background:var(--fan-handle);height:23px}'
+      + rail + '[data-yg-side=us]::before{content:"우리"}'
+      + rail + '[data-yg-side=them]::before{content:"상대"}'
+      + rail + '[data-yg-side]>.fc-n::before{content:none}'
+      + rail + '[data-yg-m]>.fc-n{display:block;padding-right:3.4em}'
+      + rail + '>.fc-t{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:normal!important}}'
       + row + '{--fan-handle:var(--yg-key)}'
       + row + ':is([data-yg-f="1"],.subm,.st-mgr){--fan-handle:var(--yg-assist)}'
       + row + '[data-yg-f="2"]{--fan-handle:var(--fan-3)}'

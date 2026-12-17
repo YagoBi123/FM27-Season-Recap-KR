@@ -21618,6 +21618,10 @@
       current = next;
       root.setAttribute('data-yg-set', next.goallook);
       root.setAttribute('data-yg-setchat', next.setchat ? '1' : '0');
+      if (isOverlay && document.body && state) {
+        state.groundChat = next.goallook === 'g' && next.setchat;
+        if (state.ovPartV != null) ovPartSync();
+      }
       if (isOverlay || isMini) return;
       if (channel) channel.postMessage(next);
       summary();
@@ -24001,7 +24005,16 @@
     var bc = document.body.classList; [].slice.call(bc).forEach(function (k) { if (/^ysk-ovset-/.test(k) && k !== 'ysk-ovset-' + id) bc.remove(k); }); if (id) { bc.add('ysk-ovset-' + id); ovSetCss(); } }
   /* ov-parts-v1 (jacob 12-11 coin shop 'overlay parts'): the shop writes the worn parts to yagobi.ovparts ('ovchat-glass ovtop-dot …'); each overlay page
      wears body.ysk-<part> and loads v6-ovparts.css once (never without a part). A part sits on top of a 중계 세트 (its selectors are heavier). */
-  function ovPartSync() { var v = ''; try { v = state.ysLegacy != null ? state.ysLegacy : String(localStorage.getItem('yagobi.ovparts') || ''); } catch (e) { } var vk = v + (state.data && state.data.hasCrest ? '|' + (state.data.club || '') : ''); if (vk === state.ovPartV && (!v || document.body.classList.contains('ysk-' + v.split(' ')[0]))) return; state.ovPartV = vk;
+  function ovPartSync() { var v = ''; try { v = state.ysLegacy != null ? state.ysLegacy : String(localStorage.getItem('yagobi.ovparts') || ''); } catch (e) { } // Match the fan frame without touching ownership, the chosen frame or the other slots.
+    if (state.groundChat && v.indexOf('ovchat') >= 0 &&
+        !document.body.matches('.ysw-ovset,[class*="ysk-ovset-"],[data-ys-other]')) {
+      if (state.groundWear !== v) {
+        state.groundWear = v;
+        state.groundParts = v.split(' ').filter(function (k) { return !/^(?:ovchat-|lv[23]-ovchat$)/.test(k); }).join(' ');
+      }
+      v = state.groundParts;
+    }
+    var vk = v + (state.data && state.data.hasCrest ? '|' + (state.data.club || '') : ''); if (vk === state.ovPartV && (!v || document.body.classList.contains('ysk-' + v.split(' ')[0]))) return; state.ovPartV = vk;
     var want = v.split(' ').filter(function (x) { return /^(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap|ovfjc|ovft|ovrank|ovsub|ovcard|ovko|ovwh|ovng|ovhts)-[a-z0-9]{2,10}$/.test(x) || /^lv[23]-(ovchat|ovnick|ovtop|ovpred)$/.test(x); }).map(function (x) { return 'ysk-' + x; }), bc = document.body.classList;
     // crest-free-v1 (jacob 12-17): with no chat-frame part worn, every overlay chat wears the faint team crest by default (FM's own crest;
     //   none → the plain look). Only its three rules are injected, so the 120 KB parts sheet still loads only for real parts.
