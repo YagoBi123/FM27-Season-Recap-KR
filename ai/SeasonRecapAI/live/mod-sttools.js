@@ -33,10 +33,28 @@
       yagobiKeys().forEach(function (k) { if ((k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0) && !withPhoto) return; if (k === 'yagobi.cofeed') return; data.items[k] = localStorage.getItem(k); });
       if (this.pk && Object.keys(this.pk).length) data.park = this.pk; this.pk = null;   // park-v1
       try { if (MD.ready) { data.mdet = {}; Object.keys(MD.c).forEach(function (k) { var o = {}, n = 0; Object.keys(MD.c[k]).forEach(function (id) { if (MD.ok[k] && MD.ok[k][id] === mdSig(MD.c[k][id])) { o[id] = MD.c[k][id]; n++; } }); if (n) data.mdet[k] = o; }); } } catch (e) { }   // idb-move-v1
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-      var t = new Date(); a.download = 'Yagobi_백업_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '.json';
-      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-      $('bkOut').className = 'diag-out ok'; $('bkOut').textContent = '✅ 다운로드 폴더에 ' + a.download + ' 파일을 저장했어요.';
+      // Current-career toon index and long-form records must travel together.
+      var active = state.data, saveButton = this;
+      saveButton.disabled = true;
+      function failed() {
+        saveButton.disabled = false;
+        $('bkOut').className = 'diag-out bad';
+        $('bkOut').textContent = '네 컷 보관본을 확인하지 못해 백업을 중단했어요. 저장 공간을 확인해 주세요.';
+      }
+      function download() {
+        saveButton.disabled = false;
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+        var t = new Date(); a.download = 'Yagobi_백업_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '.json';
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        $('bkOut').className = 'diag-out ok'; $('bkOut').textContent = '✅ 다운로드 폴더에 ' + a.download + ' 파일을 저장했어요.';
+      }
+      function hasIndex(items) { return Object.keys(items || {}).some(function (k) { return k.indexOf('yagobi.outlets.toon4.') === 0; }); }
+      if (!hasIndex(data.items) && !Object.keys(data.park || {}).some(function (id) { return hasIndex(data.park[id].items); })) return download();
+      loadMod('backup', function () {
+        var m = window.YG.mods.backup;
+        if (!m || !m.toonFile) return failed();
+        m.toonFile(data,active).then(download, failed);
+      }, failed);
     };
     $('bkLoad').onchange = function () {
       // bk-auto-v1: all or nothing (space checked first, charts to IndexedDB first, rolled back on a failed write); the save's

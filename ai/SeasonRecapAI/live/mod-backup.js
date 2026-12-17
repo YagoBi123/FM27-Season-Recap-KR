@@ -50,7 +50,79 @@
     for (var i = k.indexOf(id); i > 0; i = k.indexOf(id, i + 1)) { var a = k.charAt(i - 1), z = k.charAt(i + id.length); if ((a === '.' || a === '|') && (z === '' || z === '|' || z === '.' || z === '#')) return true; }
     return false;
   }
+  // The current save's small index travels with its immutable, content-addressed bodies.
+  // This path never needs the reader, artwork, an AI account or a network connection.
+  var T4 = 'yagobi.outlets.toon4.';
+  function toonFilter(items,career) {
+    Object.keys(items || {}).forEach(function (k) {
+      if (k.indexOf(T4) === 0 && (!career || k !== T4 + career)) delete items[k];
+    });
+  }
+  function toonIO(career,rows,bodies) {
+    return new Promise(function (resolve,reject) {
+      var req = indexedDB.open('yagobi-toon4',1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('episodes'); };
+      req.onerror = req.onblocked = function () { reject(new Error('toon4 db')); };
+      req.onsuccess = function () {
+        var conn = req.result;
+        try {
+          var tx = conn.transaction('episodes',bodies ? 'readwrite' : 'readonly'), store = tx.objectStore('episodes');
+          var requests = rows.map(function (row,i) {
+            var key = [career,row.id];
+            return bodies ? store.put(bodies[i],key) : store.get(key);
+          });
+          tx.oncomplete = function () { resolve(requests.map(function (rq) { return rq.result; })); };
+          tx.onabort = function () { reject(new Error('toon4 transaction')); };
+        } catch (err) { reject(err); }
+        finally { conn.close(); }
+      };
+    });
+  }
+  async function toonDigest(raw) {
+    var digest = new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)));
+    return Array.from(digest,function (v) { return v.toString(16).padStart(2,'0'); }).join('');
+  }
+  async function toonTransfer(rec,career,restore) {
+    var raw = rec.items[T4 + career];
+    if (raw == null) return;
+    var indexDigest = await toonDigest(raw);
+    if (restore && indexDigest !== rec.toon4Digest) throw new Error('toon4 index digest');
+    var ix = JSON.parse(raw), rows = ix && ix.rows;
+    if (!career || ix.v !== 1 || !Array.isArray(rows) || rows.some(function (r) {
+      var f = r && r.follow;
+      return !r || !/^[a-f0-9]{64}$/.test(r.id) || !Number.isSafeInteger(r.serial) || r.serial < 1 ||
+        (f && (['A','B'].indexOf(f.choice) < 0 || typeof f.headline !== 'string' || f.headline.length > 160 ||
+          typeof f.text !== 'string' || f.text.length > 320 || typeof f.published !== 'string' || typeof f.after !== 'string'));
+    })) throw new Error('toon4 index');
+    var docs = restore ? rec.toon4 : await toonIO(career,rows);
+    if (!Array.isArray(docs) || docs.length !== rows.length) throw new Error('toon4 missing');
+    await Promise.all(docs.map(async function (b,i) {
+      var r = rows[i];
+      if (!b || b.v !== 1 || b.artVersion !== 1 || b.career !== career || b.serial !== r.serial ||
+          !b.receipt || !b.signatures || !Array.isArray(b.panels) || b.panels.length !== 4 ||
+          ['club','issue','season','outlet','article','revision','target'].some(function (k) {
+            return typeof b[k] !== 'string' || !b[k] || b[k] !== r[k];
+          })) throw new Error('toon4 scope');
+      if (await toonDigest(JSON.stringify(b)) !== r.id) throw new Error('toon4 digest');
+    }));
+    // Validate all content before staging. A failed localStorage commit leaves the old
+    // pointers intact, and a staged body can never overwrite an unrelated version.
+    if (restore) await toonIO(career,rows,docs);
+    else {
+      rec.toon4 = docs;
+      rec.toon4Digest = indexDigest;
+      if (rec.kb) rec.kb += Math.ceil(JSON.stringify(docs).length * 2 / 1024);
+    }
+  }
+  async function toonFile(data,d) {
+    var career = who(d).id;
+    toonFilter(data.items,career);
+    Object.keys(data.park || {}).forEach(function (id) { if (data.park[id]) toonFilter(data.park[id].items,''); });
+    await toonTransfer(data,career,false);
+  }
+
   function mine(k, w) {
+    if (k.indexOf(T4) === 0) return !!(w.id || w.c) && k === T4 + (w.id || w.c);
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
     if (k.indexOf('yagobi.outlets.full.') === 0) return !!w.id && k === 'yagobi.outlets.full.' + w.id;
     if (k.indexOf('yagobi.stand2.') === 0) return !!w.id && k === 'yagobi.stand2.' + w.id;
@@ -68,7 +140,7 @@
   }
   function idx() { var a = jget(IDX, []); return Array.isArray(a) ? a : []; }
   function fileName(m) { var t = new Date(m.at); return (m.season ? String(m.season).replace(/[\/\\]/g, '-') + '_' : '') + ({ season: '시즌시작', first: '처음', manual: '직접', undo: '되살리기직전' }[m.kind] || m.kind) + '_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '-' + ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2); }
-  function fileData(m, rec) { return { app: 'Yagobi', version: 1, kind: 'save', career: m.career, club: m.club, season: m.season, label: m.label, saved: new Date(m.at).toISOString(), items: rec.items, mdet: rec.mdet }; }
+  function fileData(m, rec) { return { app: 'Yagobi', version: 1, kind: 'save', career: m.career, club: m.club, season: m.season, label: m.label, saved: new Date(m.at).toISOString(), items: rec.items, mdet: rec.mdet, toon4: rec.toon4, toon4Digest: rec.toon4Digest }; }
   function hostOk() { return !!(window.chrome && window.chrome.webview && window.__yagobiShell); }
   function toDisk(m, rec) {
     // Yagobi.exe gzips it next to the FM saves; the page itself cannot write there.
@@ -91,16 +163,20 @@
     if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb, old); });   // idb-lazy-v1: every chart into the snapshot
     var t0 = Date.now(), rec = collect(w); if (!rec.n) return cb(null);
     if (old) Object.keys(old).forEach(function (k) { if (!(k in rec.items)) { rec.items[k] = old[k]; rec.n++; rec.kb += Math.round((k.length + old[k].length) * 2 / 1024); } });
-    var m = { id: 'bk' + t0.toString(36) + Math.random().toString(36).slice(2, 5), career: w.c || w.club, club: w.club, season: String(d.season || ''), kind: kind, label: label || '', at: t0, n: rec.n, kb: rec.kb };
-    idbPut(m.id, rec, function (ok) {
-      var r0 = rec; rec = null;   // the copy of the store is let go as soon as it is written
-      if (!ok) { log('snapshot not saved (' + kind + ')'); return cb(null); }
-      var list = idx(); list.push(m); var drop = prune(list); list = list.filter(function (x) { return drop.indexOf(x.id) < 0; });
-      jput(IDX, list); idbDel(drop);
-      log(kind + ' ' + (w.club || '').slice(0, 20) + ' ' + m.season + ': ' + m.n + ' keys ' + m.kb + 'KB in ' + (Date.now() - t0) + 'ms' + (drop.length ? ', dropped ' + drop.length : ''));
-      if (kind !== 'undo') toDisk(m, r0);
-      r0 = null; cb(m);
-    });
+    if (rec.items[T4 + w.id] != null) return toonTransfer(rec,w.id,false).then(saved, function () { log('snapshot: missing or damaged toon4 data'); cb(null); });
+    return saved();
+    function saved() {
+      var m = { id: 'bk' + t0.toString(36) + Math.random().toString(36).slice(2, 5), career: w.c || w.club, club: w.club, season: String(d.season || ''), kind: kind, label: label || '', at: t0, n: rec.n, kb: rec.kb };
+      idbPut(m.id, rec, function (ok) {
+        var r0 = rec; rec = null;   // the copy of the store is let go as soon as it is written
+        if (!ok) { log('snapshot not saved (' + kind + ')'); return cb(null); }
+        var list = idx(); list.push(m); var drop = prune(list); list = list.filter(function (x) { return drop.indexOf(x.id) < 0; });
+        jput(IDX, list); idbDel(drop);
+        log(kind + ' ' + (w.club || '').slice(0, 20) + ' ' + m.season + ': ' + m.n + ' keys ' + m.kb + 'KB in ' + (Date.now() - t0) + 'ms' + (drop.length ? ', dropped ' + drop.length : ''));
+        if (kind !== 'undo') toDisk(m, r0);
+        r0 = null; cb(m);
+      });
+    }
   }
 
   // ── automatic: first sight of a save, then every new season ──
@@ -121,7 +197,16 @@
   // ── restore (all or nothing) ──
   // items: {key: string}. mdet: {matchesKey: {id: pts}}. opt.replace: a save whose other keys are removed (a snapshot restore).
   function apply(items, mdet, opt, cb) {
-    opt = opt || {}; mdet = mdet || {};
+    opt = opt || {};
+    var career = (opt.replace || who(Y.data && Y.data())).id;
+    var copy = Object.assign({},items);
+    toonFilter(copy,career);
+    if (copy[T4 + career] != null) return toonTransfer({items:copy,toon4:opt.toon4,toon4Digest:opt.toon4Digest},career,true)
+      .then(function () { applyReady(copy,mdet,opt,cb); },function () { cb({ok:false,why:'toon4'}); });
+    applyReady(copy,mdet,opt,cb);
+  }
+  function applyReady(items, mdet, opt, cb) {
+    mdet = mdet || {};
     var W = {}, keys = Object.keys(items || {}).filter(function (k) { return typeof items[k] === 'string' && k.indexOf('yagobi.') === 0 && (!SKIP.test(k) || k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0); });
     if (!keys.length) return cb({ ok: false, why: 'empty' });
     keys.forEach(function (k) { W[k] = items[k]; });
@@ -146,7 +231,7 @@
   function bcast() { try { localStorage.setItem('yagobi.bk.reload', String(Date.now())); } catch (e) { } try { var o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === window.localStorage && String(k).indexOf('yagobi.') === 0) return; return o.call(this, k, v); }; } catch (e) { } }
   function used() { var t = 0; ST.sjKeys().forEach(function (k) { t += k.length + (get(k) || '').length; }); return t; }
   function write(W, opt) {
-    var rm = opt.replace ? mineKeys(opt.replace).filter(function (k) { return !(k in W); }) : [];
+    var rm = opt.replace ? mineKeys(opt.replace).filter(function (k) { return !(k in W) && k.indexOf(T4) !== 0; }) : [];
     var touched = Object.keys(W).concat(rm), old = {};
     touched.forEach(function (k) { old[k] = get(k); });
     var need = function () { var t = used(); touched.forEach(function (k) { if (old[k] != null) t -= k.length + old[k].length; }); Object.keys(W).forEach(function (k) { t += k.length + W[k].length; }); return t; };
@@ -174,7 +259,7 @@
     log('restored ' + Object.keys(W).length + ' keys' + (rm.length ? ', removed ' + rm.length : '') + ' (' + Math.round(after * 2 / 1024) + 'KB)');
     return { ok: true, n: Object.keys(W).length, rm: rm.length };
   }
-  function failText(r) { return r.why === 'full' ? '저장 공간이 모자라 되살리지 않았어요' + (r.shortKb ? ' (' + r.shortKb + ' KB 부족)' : '') + '. 지금 기록은 하나도 바뀌지 않았어요. 💾 백업 창의 "다른 세이브 정리"로 공간을 만든 뒤 다시 해 보세요.' : r.why === 'empty' ? '파일에 되살릴 야고비 기록이 없어요.' : '되살리지 못했어요.'; }
+  function failText(r) { return r.why === 'toon4' ? '네 컷 보관본이 없거나 손상되어 되살리지 않았어요.' : r.why === 'full' ? '저장 공간이 모자라 되살리지 않았어요' + (r.shortKb ? ' (' + r.shortKb + ' KB 부족)' : '') + '. 지금 기록은 하나도 바뀌지 않았어요. 💾 백업 창의 "다른 세이브 정리"로 공간을 만든 뒤 다시 해 보세요.' : r.why === 'empty' ? '파일에 되살릴 야고비 기록이 없어요.' : '되살리지 못했어요.'; }
 
   // a backup file (.json, or .json.gz from the 야고비 백업 folder) → restore, after keeping the current save as "되살리기 직전"
   function readFile(f, cb) {
@@ -194,8 +279,10 @@
       if (err) return say('bad', '파일을 읽지 못했어요. 끝까지 받지 못했거나 손상된 파일이에요.');
       if (!data || data.app !== 'Yagobi' || !data.items) return say('bad', '야고비 백업 파일이 아니에요.');
       var d = Y.data && Y.data();
+      toonFilter(data.items,who(d).id);
+      Object.keys(data.park || {}).forEach(function (id) { if (data.park[id]) toonFilter(data.park[id].items,''); });
       // park-v1: other saves in the file (and the file's parked saves) go straight to the save warehouse, never onto the 10 MB desk
-      var items = data.items, go0 = function () { apply(items, data.mdet, {}, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요' + (go0.pk ? ' (다른 세이브 ' + go0.pk + '개는 창고로)' : '') + '. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      var items = data.items, go0 = function () { apply(items, data.mdet, { toon4:data.toon4, toon4Digest:data.toon4Digest }, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요' + (go0.pk ? ' (다른 세이브 ' + go0.pk + '개는 창고로)' : '') + '. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
       var go = function () { if (!Y.loadMod) return go0(); Y.loadMod('park', function () { var m = window.YG.mods.park; if (!m) return go0(); var sp = m.split(data.items, d), pk = sp.park; Object.keys(data.park || {}).forEach(function (id) { var r = data.park[id]; if (!r || !r.items) return; var t = pk[id] = pk[id] || { items: {} }; Object.keys(r.items).forEach(function (k) { if (!(k in t.items)) t.items[k] = r.items[k]; }); });
         if (!Object.keys(pk).length) return go0(); items = sp.desk; m.importAll(pk, function (n) { go0.pk = n; go0(); }); }); };
       if (d && (d.career || d.club)) snap(d, 'undo', '파일 되살리기 직전', function () { go(); }); else go();
@@ -211,7 +298,7 @@
       var w = { c: m.career === m.club ? '' : m.career, club: m.club, id: m.career };
       try { var pkI = ST.pkIdx && ST.pkIdx(); if (pkI && w.c && pkI[w.c]) { var self = got; return Y.loadMod('park', function () { var pm = window.YG.mods.park; if (pm) pm.forget(w.c, function () { self(rec); }); else self(rec); }); } } catch (e) { }   // park-v1: the snapshot replaces the parked copy
       snap({ career: w.c, club: w.club, season: (Y.data && Y.data() || {}).season || m.season }, 'undo', m.label + ' 되살리기 직전', function () {
-        apply(rec.items, rec.mdet, { replace: w }, function (r) {
+        apply(rec.items, rec.mdet, { replace: w, toon4:rec.toon4, toon4Digest:rec.toon4Digest }, function (r) {
           if (!r.ok) return say('bad', failText(r));
           var seen = jget(SEA, {}), dn = Y.data && Y.data(); seen[m.career] = String(dn && (dn.career || dn.club) === m.career && dn.season || m.season); jput(SEA, seen);   // FM's season, so the restored records are not backed up again as a "new season"
           bcast();
@@ -287,5 +374,5 @@
     };
   }
 
-  window.YG.mods.backup = { tick: tick, snap: snap, apply: apply, fromFile: fromFile, section: section, _write: write, _mine: mine };
+  window.YG.mods.backup = { tick: tick, snap: snap, apply: apply, toonFile: toonFile, fromFile: fromFile, section: section, _write: write, _mine: mine };
 })();
