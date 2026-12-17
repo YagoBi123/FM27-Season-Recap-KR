@@ -766,7 +766,9 @@ namespace SeasonReview
 
             // 2. Standings, other results, form, and milestone check
             int tn = LiveMatch.CopyFtTable(d, _ftTblBuf, out int kickPos, out int nowPos);
-            bool isLeague = tn > 0;
+            string division = sd?.Division ?? LiveMatch.BoardDivision;
+            bool leagueDay = !string.IsNullOrWhiteSpace(d.comp) && string.Equals(d.comp.Trim(), division?.Trim(), StringComparison.OrdinalIgnoreCase);
+            bool isLeague = tn > 0 && OtherLeagueMatch(d.comp, division);
             int rawOthers = LiveMatch.CopyFtOthers(d, _ftOthBuf);
             int ourPlayed = 0;
             if (isLeague)
@@ -885,7 +887,16 @@ namespace SeasonReview
 
             if (isLeague)
             {
-                SetFtText(_ftLeftTitle, "리그 순위");
+                // CopyFtOthers returns this fixture's other results, capped before display.
+                // A partial buffer cannot prove that the whole round finished.
+                bool pending = false;
+                for (int i = 0; i < rawOthers && i < _ftOthBuf.Length; i++)
+                {
+                    var other = _ftOthBuf[i];
+                    if (!other.Done && !string.IsNullOrEmpty(other.Home) && !string.IsNullOrEmpty(other.Away)
+                        && (other.Home != d.home || other.Away != d.away)) { pending = true; break; }
+                }
+                SetFtText(_ftLeftTitle, nowPos <= 0 ? "리그 순위 · 미집계" : pending ? "순위 · 타 구장 미종료" : "순위 · 현재 집계");
                 int diff = kickPos > 0 && nowPos > 0 ? kickPos - nowPos : 0;
                 if (kickPos > 0 && nowPos > 0 && diff != 0)
                 {
@@ -949,7 +960,7 @@ namespace SeasonReview
             }
             else
             {
-                SetFtText(_ftLeftTitle, "같은 날 다른 결과");
+                SetFtText(_ftLeftTitle, leagueDay ? "리그 순위 · 미집계" : "같은 날 다른 결과");
                 string cupRight = comp.Length > 0 && roundPart.Length > 0 ? comp + " · " + roundPart : (comp.Length > 0 ? comp : roundPart);
                 SetFtDisplay(_ftLeftMetaWrap, cupRight.Length > 0);
                 SetFtText(_ftLeftMetaPre, cupRight);
@@ -959,7 +970,7 @@ namespace SeasonReview
                 SetFtDisplay(_ftLeftMetaTriImg, false);
                 SetFtText(_ftLeftMetaDelta, "");
                 SetFtDisplay(_ftOthEmptyLbl, on2 == 0);
-                if (on2 == 0) SetFtText(_ftOthEmptyLbl, "같은 날 다른 컵 결과 없음");
+                if (on2 == 0) SetFtText(_ftOthEmptyLbl, "같은 날 다른 결과 없음");
             }
 
             if (!isLeague || on2 > 0)
@@ -2190,8 +2201,8 @@ namespace SeasonReview
             // Left Header: '리그 순위' + '킥오프 5위 -> 3위 ▲ 2' (or '같은 날 다른 결과' + comp name)
             var lHdr = MakeFtRow();
             lHdr.style.marginBottom = new StyleLength(FtPx(4f));
-            _ftLeftTitle = GoalLabel("리그 순위", fs10, fgKey, bold: true);
-            Try(() => _ftLeftTitle.style.letterSpacing = new StyleLength(new Length(FtPx(1.5f), LengthUnit.Pixel)));
+            _ftLeftTitle = GoalLabel("리그 순위", Mathf.Max(12f, fs10), fgKey, bold: true);
+            Try(() => _ftLeftTitle.style.letterSpacing = new StyleLength(new Length(0f, LengthUnit.Pixel)));
             var lSp = new VisualElement { pickingMode = PickingMode.Ignore };
             lSp.style.flexGrow = new StyleFloat(1f);
 
@@ -2273,7 +2284,7 @@ namespace SeasonReview
             _ftOthHdr.style.marginBottom = new StyleLength(FtPx(bodyOnly ? 2.5f : 3f));
             _ftOthSec.Add(_ftOthHdr);
 
-            _ftOthEmptyLbl = GoalLabel("같은 날 다른 컵 결과 없음", fs125, fgDim, bold: false);
+            _ftOthEmptyLbl = GoalLabel("같은 날 다른 결과 없음", fs125, fgDim, bold: false);
             _ftOthEmptyLbl.style.marginTop = new StyleLength(FtPx(4f));
             SetFtDisplay(_ftOthEmptyLbl, false);
             _ftOthSec.Add(_ftOthEmptyLbl);

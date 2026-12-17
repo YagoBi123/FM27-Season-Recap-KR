@@ -704,6 +704,28 @@
   // ft-diff-v1 (jacob 12-15 01:22–01:26 KST '사실상 에펨 기본이랑 별차이없는거같은데' → '경기종료는 저렇게갈까', mock FT-추천): FM's result
   // screen already has the stats table, both sides' ratings, MVP and the scorers, so this keeps only what FM does not show: one verdict
   // line, our 90′ pass links + 체력 and 평균 자리, the xG race, 전반 vs 후반, 리그 순위 / 컵 결과, 시즌 TOP 3, 다음 경기 · 회복 (ft-big-v1: as 3 tiles + chips).
+  // Freeze standings with this report. Later score ticks must not reopen it.
+  function ftSnapshot(C) {
+    var d = C.d, m = C.m, live = d.liveMatch || {};
+    var key = function (v) { return String(v || '').replace(/\s+/g, '').toLowerCase(); };
+    var date = function (v) { return String(v || '').slice(0, 10); };
+    var comp = key(m.comp), day = date(m.date), div = key(live.division || d.division);
+    var league = !!comp && comp === div, ongoing = false;
+    var scores = (live.scores || []).filter(function (r) {
+      if (!r || r.mine || !r.home || !r.away || !comp || !day || key(r.comp || r.competition) !== comp || date(r.date) !== day) return false;
+      if (key(r.home) === key(m.home) && key(r.away) === key(m.away)) return false;
+      if (r.live === true && r.done === false) ongoing = true;
+      return true;
+    });
+    var place = null, cup = !league && /컵|cup|trophy|트로피|챔피언스리그|유로파|play-?off|플레이오프|shield|친선|friendly/i.test(comp);
+    if (!cup && Y.ftPlace) {
+      var view = Object.assign({}, d, { liveMatch: Object.assign({}, live, { scores: scores }) });
+      try { place = Y.ftPlace(view, m, C.mh, C.us, C.ts); } catch (e) { place = null; }
+    }
+    if (place && !(+place.pos > 0)) place = null;
+    return { place: place, league: league, label: ongoing ? '다른 경기 진행 중' : '현재 집계' };
+  }
+
   function ftHtml(C, U, T, aw, xiH, xgH, sbH, avH, more) {
     var res = C.us > C.ts ? 'w' : C.us < C.ts ? 'l' : 'd', pk = null; try { if (res === 'd') pk = soFor(C); } catch (e) { pk = null; }
     if (pk && pk.w) res = pk.w === 'W' ? 'w' : 'l';
@@ -716,7 +738,7 @@
       + (mcid ? '<button type="button" class="ht-cb g" data-mcsel="' + esc(mcid) + '" title="매치센터에서 자세히 봐요">📰 매치센터</button>' : '')
       + '<button class="ht-x" data-ht="close" title="닫기">✕</button></div>';
     // ft-big-v1 (jacob 12-15 '보기편하게', card A): three big tiles on top (오늘 경기 · 리그 순위 · 다음 경기), the xG race with the halves in its title, then 시즌 TOP 3 | 평균 자리
-    var pl = null; try { pl = Y.ftPlace ? Y.ftPlace(C.d, C.m, C.mh, C.us, C.ts) : null; } catch (e) { pl = null; }
+    var snapshot = ftSnapshot(C), pl = snapshot.place;
     var tile = function (cls, lab, big, sub) { return '<div class="ht-box ftk-t' + (cls ? ' ' + cls : '') + '"><small>' + lab + '</small><b title="' + String(big).replace(/<[^>]*>/g, '').replace(/"/g, '') + '">' + big + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>'; };
     // ① 오늘 경기: fair or not (xG) · the winner of a one-goal win
     var dx = C.ux != null && C.tx != null ? C.ux - C.tx : null;
@@ -735,11 +757,13 @@
       var me = mi >= 0 ? rs[mi] : null, up = mi > 0 ? rs[mi - 1] : null, dn = mi >= 0 && mi < rs.length - 1 ? rs[mi + 1] : null, gap = '';
       var jw = function (w) { try { return Y.jos(w, '과', '와'); } catch (e) { return w + '와'; } };
       if (me && up) gap = up.pos + '위 ' + jw(esc(up.team)) + ' ' + (up.pts === me.pts ? '승점 같음' : (up.pts - me.pts) + '점 차'); else if (me && dn) gap = dn.pos + '위 ' + (dn.pts === me.pts ? jw(esc(dn.team)) + ' 승점 같음' : esc(dn.team) + '보다 ' + (me.pts - dn.pts) + '점 앞');
-      t2H = tile('', '리그 순위', pl.pos + '위' + mv, [me ? '승점 ' + me.pts : '', gap].filter(Boolean).join(' · '));
+      t2H = tile('', '리그 순위 · ' + snapshot.label, pl.pos + '위' + mv, [me ? '승점 ' + me.pts : '', gap].filter(Boolean).join(' · '));
+    } else if (snapshot.league) {
+      t2H = tile('', '리그 순위 · 현재 집계', '미집계', '순위 자료를 기다리고 있어요');
     } else {
       var ko = ''; try { ko = koOne(C); } catch (e) { ko = ''; }
       var kb = pk && pk.w ? (pk.w === 'W' ? '다음 라운드 진출' : '탈락') : ko === 'thru' ? '다음 라운드 진출' : ko === 'out' ? '탈락' : ko === 'final' ? (res === 'w' ? '🏆 우승' : res === 'l' ? '준우승' : '결승') : ko === 'ko' ? (res === 'w' ? '다음 라운드 진출' : res === 'l' ? '탈락' : '') : '';
-      t2H = tile('', esc(cleanName(C.m.comp || '대회')), kb || rw, kb ? '' : pk && !pk.w ? '결과는 FM 결과 화면에서 봐요' : '리그 경기가 아니라 순위는 그대로예요');
+      t2H = tile('', esc(cleanName(C.m.comp || '대회')), kb || rw, kb ? '' : pk && !pk.w ? '결과는 FM 결과 화면에서 봐요' : '대회 결과 기준');
     }
     // ③ 다음 경기 · 회복: the next opponent, then hurt / tired players
     var nx = null, dd = null; try { nx = (C.d.next || [])[0] || null; if (nx && nx.date && C.d.gameDate && Y.daysBetween) dd = Y.daysBetween(C.d.gameDate, nx.date); } catch (e) { }
