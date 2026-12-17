@@ -79,8 +79,6 @@ namespace SeasonReview
 
         private void RxContents(VisualElement host)
         {
-            // rcx-toc-fill-v1: the scroll content is at least one page tall, so the section below can stretch into it
-            if (RxHeight > 1f) host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 2f * RxGap)));
             int across = RxSmall ? 2 : 4;
             for (int i = 0; i < 4; i += across)
             {
@@ -115,9 +113,9 @@ namespace SeasonReview
             if (tabs.Count == 0) return;
             _rxTocSelection = Math.Clamp(_rxTocSelection, 0, tabs.Count - 1);
             var section = RxLine(host, 0f, RxGap);
-            // rcx-toc-fill-v1 (PC kit7 2560: lower half of 목차 empty): the contents and preview fill the page height
-            section.style.flexGrow = new StyleFloat(1f);
-            section.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            // rcx-toc-fill-v3 (PC kit10 2560): no stretched page; the right column carries the preview AND the season
+            // numbers as a tile grid, so the list and the side end at about the same height.
+            section.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
             int columns = RxWide && tabs.Count > 12 ? 2 : 1;   // rcx-toc-fill-v2 (PC kit9 2560: middle still empty): one tall list beside the preview unless the list is long
             int perColumn = (tabs.Count + columns - 1) / columns;
             for (int column = 0; column < columns && column * perColumn < tabs.Count; ++column)
@@ -155,7 +153,8 @@ namespace SeasonReview
                 for (int i = 0; i < Math.Min(40, tab.Rows.Count) && count < (RxWide ? 14 : 5); ++i)
                 {
                     var row = tab.Rows[i];
-                    if (row.Kind is not (PanelRowKind.KeyValue or PanelRowKind.Text or PanelRowKind.Heading)
+                    if (row.Kind is not (PanelRowKind.KeyValue or PanelRowKind.Text or PanelRowKind.Heading or PanelRowKind.Bullet
+                        or PanelRowKind.PositiveBullet or PanelRowKind.NegativeBullet or PanelRowKind.Highlight or PanelRowKind.Mvp)
                         || row.Cells == null || row.Cells.Length == 0 || string.IsNullOrWhiteSpace(row.Cells[0])) continue;
                     var line = RxLine(preview, RxRow, RxWide ? 6f : 3f);
                     RxLabel(line, row.Cells[0], 15f, row.Kind == PanelRowKind.Heading ? SeasonGold : TextColor);
@@ -168,14 +167,23 @@ namespace SeasonReview
                 RxButton(RxLine(preview, RxRow, RxGap), "상세 열기  ›", () => RxDetail(tab.Id), true, 1f);
                 if (_model.Tiles.Count > 0)
                 {
-                    var totals = RxCard(RxWide ? host : side, "시즌 성적", RxGap);
+                    var totals = RxCard(side, "시즌 성적", RxGap);
+                    int shown = Math.Min(_model.Tiles.Count, RxWide ? 6 : 4), across = RxWide ? 3 : 1;
                     VisualElement strip = null;
-                    for (int i = 0; i < Math.Min(_model.Tiles.Count, RxWide ? 6 : 4); ++i)
+                    for (int i = 0; i < shown; ++i)
                     {
-                        if (!RxWide || i == 0) strip = RxLine(totals, RxRow);
+                        if (i % across == 0) strip = RxLine(totals, 0f, i == 0 ? 0f : RxGap);
                         var tile = _model.Tiles[i];
-                        RxLabel(strip, tile.Label, 15f, DimColor);
-                        RxLabel(strip, tile.Value + "    ", 16f, SeasonGold, true, 1f, true);
+                        if (across == 1)
+                        {
+                            var line = RxLine(strip, RxRow);
+                            RxLabel(line, tile.Label, 15f, DimColor);
+                            RxLabel(line, tile.Value, 16f, SeasonGold, true, 1f, true);
+                            continue;
+                        }
+                        var cell = RxStack(strip, 1f, i % across == 0 ? 0f : RxGap);
+                        RxLabel(RxLine(cell, RxRow), tile.Label, 15f, DimColor);
+                        RxLabel(RxLine(cell, RxRow * 1.2f), tile.Value, 24f, SeasonGold, true);
                     }
                 }
             }
