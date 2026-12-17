@@ -281,6 +281,33 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .gx7-today .lr-mast{grid-template-columns:minmax(0,1fr)}
   .gx7-today .lr-mast .lr-form{justify-content:flex-start}
 }
+.gx7-today .lr-sides .lrs-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;line-height:1.3}
+.gx7-today .lr-sides .lrs-col{--venue:var(--gx-acc);padding-right:var(--lr-pad);display:flex;min-width:0;flex-direction:column;justify-content:space-between;gap:5px}
+.gx7-today .lr-sides .lrs-col+.lrs-col{--venue:var(--lr-blue);border-left:1px solid var(--gx-line);padding:0 0 0 var(--lr-pad)}
+.gx7-today .lr-sides .lrs-title{display:flex;align-items:center;gap:8px;font-weight:750;font-size:1.07em}
+.gx7-today .lr-sides .lrs-title svg{width:2em;height:1.9em;color:var(--venue);flex:none}
+.gx7-today .lr-sides .lrs-row{display:flex;flex-wrap:wrap;gap:2px 5px;justify-content:space-between;align-items:center;color:var(--gx-muted);font-size:.95em}
+.gx7-today .lr-sides .lrs-row b{font-size:1.2em;color:var(--gx-ink);white-space:nowrap}
+.gx7-today .lr-sides .lrs-rate{align-items:baseline}
+.gx7-today .lr-sides .lrs-rate strong{font-size:2.65em;line-height:1.1;color:var(--venue);letter-spacing:-.04em;white-space:nowrap}
+.gx7-today .lr-sides .lrs-rate strong span{font-size:.52em;margin-left:2px}
+.gx7-today .lr-sides .lrs-wait{font-weight:650;color:var(--gx-muted)}
+.gx7-today .lr-sides .lrs-results{display:flex;gap:3px;flex-wrap:wrap}
+.gx7-today .lr-sides .lrs-results span{font-size:max(11px,.86em);font-weight:700;text-align:center;white-space:nowrap;min-width:min(2.9em,calc(20% - 2.5px));padding:3px 2px;background:color-mix(in srgb,currentColor 13%,var(--gx-panel));border-radius:3px}
+.gx7-today .lr-sides .lrs-W{color:var(--gx-up)}
+.gx7-today .lr-sides .lrs-D{color:var(--lr-purple)}
+.gx7-today .lr-sides .lrs-L{color:var(--gx-down)}
+.gx7-today .lr-sides .lrs-meter{display:flex;gap:3px;margin:3px 0 6px}
+.gx7-today .lr-sides .lrs-meter i{flex:1;height:4px;border-radius:1px;background:var(--gx-line)}
+.gx7-today .lr-sides .lrs-meter .is-on{background:var(--venue)}
+.gx7-today .lr-sides .lrs-grade{color:var(--gx-muted);font-size:max(12px,.88em)}
+.gx7-today .lr-sides .lrs-grade .lrs-row{font-size:1em;margin-bottom:2px}
+.gx7-today .lr-sides .lrs-grade b{color:var(--venue);font-size:1em}
+@container (max-width:380px){
+  .gx7-today .lr-sides .lrs-body{grid-template-columns:minmax(0,1fr);gap:12px}
+  .gx7-today .lr-sides .lrs-col{padding-right:0}
+  .gx7-today .lr-sides .lrs-col+.lrs-col{padding:12px 0 0;border:0;border-top:1px solid var(--gx-line)}
+}
 `;
     // LR5 · the live home only. Read the markup todayCard has already computed.
     function lrCap(kicker, name, scope) {
@@ -390,13 +417,94 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         (rows ? lrRail(rows,pos,target) : '') +
         (stats.length ? '<div class="lr-odds">' + stats.join('') + '</div>' : '') + '</div>';
     }
+    // 1102. All-competition results; only league games count towards a venue grade.
+    function lrSides(d, games) {
+      const sides = Array.isArray(d.sides) ? d.sides : [], records = d.records || {};
+      const official = (Array.isArray(games) ? games : []).filter(m => m && /^[WDL]$/.test(m.res) &&
+        m.home != null && !/친선|friendly/i.test(m.comp || ''));
+      if (!official.length && !records.home && !records.away &&
+          !sides.some(x => x && (x.kind === 'home' || x.kind === 'away'))) return '';
+      const count = n => valid(n) && Number.isInteger(+n) && +n >= 0;
+      function score(m) {
+        const word = {W:'승', D:'무', L:'패'}[m.res];
+        const value = count(m.gf) && count(m.ga) ? (+m.gf + '–' + +m.ga) : word;
+        const tip = esc([m.date, m.opp, value === word ? word : value + ' ' + word, m.comp].filter(Boolean).join(' · '));
+        return '<span class="lrs-' + m.res + '" role="img" aria-label="' + tip + '" title="' + tip + '">' + value + '</span>';
+      }
+      function grade(home, core, venue) {
+        const fallback = home ? ['모래성','나무 울타리','돌담','성채','강철 요새'] :
+          ['방구석 원정대','단체 관광객','깃발 원정대','약탈 군단','정복 군단'];
+        const names = Array.isArray(core.levels) ? core.levels : [];
+        const name = i => names[i] || fallback[i];
+        const cuts = home ? [1,1.5,1.9,2.3] : [0.8,1.2,1.6,2];
+        // Mirror sideFill only where the core has not supplied the grade.
+        const league = venue.filter(m => m.lg || !m.comp || m.comp === String(d.division || ''));
+        const n = league.length, supplied = count(core.level) && +core.level < 5;
+        const locked = core.locked != null ? !!core.locked : !supplied && n < 5;
+        const detail = String(core.detail || '');
+        let label, sub, lit;
+        if (locked) {
+          const ratio = detail.match(/(\d+)\s*\/\s*5/), need = detail.match(/(\d+)\s*경기 더/);
+          const progress = ratio ? +ratio[1] : need ? 5 - need[1] : n;
+          lit = progress >= 0 && progress < 5 ? progress : null;
+          label = '리그 등급 준비';
+          sub = '최종 단계 ' + name(4);
+        } else if (supplied || n >= 5) {
+          const ppg = n ? league.reduce((a,m) => a + (m.res === 'W' ? 3 : m.res === 'D' ? 1 : 0), 0) / n : 0;
+          const level = supplied ? +core.level : cuts.filter(v => ppg >= v).length;
+          lit = level + 1;
+          label = name(level);
+          sub = level === 4 ? '최고 등급 달성' : core.next ?
+            '다음 ' + String(core.next).replace(/까지 (?:원정 )?경기당 승점 ([\d.]+) 더/, ' · +$1') :
+            '다음 ' + name(level + 1) + ' · ' + fmt(cuts[level], 2) + '점';
+        } else {
+          return '<div class="lrs-grade">리그 등급 확인 중</div>';
+        }
+        const tip = esc([core.title, core.detail, core.next || sub].filter(Boolean).join(' · '));
+        return '<div class="lrs-grade" title="' + tip + '">' +
+          (lit == null ? '' : '<div class="lrs-meter" aria-hidden="true">' +
+            [0,1,2,3,4].map(i => '<i' + (i < lit ? ' class="is-on"' : '') + '></i>').join('') + '</div>') +
+          '<div class="lrs-row"><span>' + esc(label) + '</span><b>' +
+          (lit == null ? '잠김' : lit + ' / 5') + '</b></div><div>' + esc(sub) + '</div></div>';
+      }
+      function column(kind) {
+        const home = kind === 'home', where = home ? '홈' : '원정';
+        const venue = official.filter(m => !!m.home === home);
+        const core = sides.find(x => x && x.kind === kind) || {};
+        const rec = records[kind] || {};
+        const complete = [rec.played,rec.won,rec.drawn,rec.lost].every(count) &&
+          +rec.played === +rec.won + +rec.drawn + +rec.lost;
+        const icon = home ? 'M2 22V5h3v3h3V5h3v6h6V5h3v3h3V5h3v17ZM11 22v-4a3 3 0 0 1 6 0v4M6 13v3m16-3v3' :
+          'M2 24h12M6 24V2m0 2 8-2 8 4 4-1v12l-4 1-8-4-8 2M14 2v12';
+        const totals = complete && +rec.played > 0 ?
+          '<div class="lrs-row lrs-rate" title="' + fmt(rec.won) + '승 ' + fmt(rec.drawn) + '무 ' + fmt(rec.lost) + '패">' +
+          '<strong>' + Math.round(100 * rec.won / rec.played) + '<span>%</span></strong>' + fmt(rec.played) + '경기</div>' +
+          '<div class="lrs-row">경기당 승점<b>' + fmt((3 * rec.won + +rec.drawn) / rec.played, 2) + '</b></div>' :
+          '<div class="lrs-wait">' + (count(rec.played) && +rec.played === 0 && !venue.length ?
+            '첫 ' + where + ' 경기 전' : '기록 대기') + '</div>';
+        // seasonGames supplies chronological records. Keep the club's score on the left.
+        return '<div class="lrs-col"><div class="lrs-title"><svg viewBox="0 0 28 26" aria-hidden="true">' +
+          '<path d="' + icon + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>' +
+          where + ' 승률</div>' + totals + (venue.length ? '<div class="lrs-results">' +
+          venue.slice(-5).map(score).join('') + '</div>' : '') + grade(home, core, venue) + '</div>';
+      }
+      return '<div class="lr-card lr-sides" data-go="records" role="button" tabindex="0" title="기록실에서 보기">' +
+        lrCap('HOME / AWAY', '홈 요새 · 원정 군단', '전체 대회') +
+        '<div class="lrs-body">' + column('home') + column('away') + '</div></div>';
+    }
     function lrReport(d, original, ppg) {
       // Inert template: never load icons or execute content while reading the previous card.
       const template = document.createElement('template');
       template.innerHTML = original || '';
       const old = template.content;
       const rows = old && old.querySelector('.td-goal .hm-saved') ? null : lrRows(d);
-      const cards = [lrClub(d, rows, old)];
+      let games = [];
+      try {
+        const season = Y.seasonGames && Y.seasonGames(d);
+        if (Array.isArray(season)) games = season;
+      } catch (_) { /* Retain supplied venue records if match history is unavailable. */ }
+      const sides = lrSides(d, games);
+      const cards = [lrClub(d, rows, old), sides];
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = original;
