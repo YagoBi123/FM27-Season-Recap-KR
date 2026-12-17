@@ -151,6 +151,7 @@ namespace SeasonReview
             catch (Exception) { /* the cover is complete without its teasers */ }
             Safe(() => JoinPages(doc));
             Safe(() => TidyPages(doc));
+            Safe(() => storyPage.Blocks.AddRange(SeasonPaperSupplement(_d, _s)));
             var pages = doc.Pages;
             foreach (var section in doc.Sections)
             {
