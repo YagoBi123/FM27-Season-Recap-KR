@@ -312,6 +312,66 @@ add('training',function(root,d,K){
   if(hurt.length>4)injury+='<details><summary>나머지 '+(hurt.length-4)+'명</summary><div class="g61-trhurt">'+hurt.slice(4).map(who).join('')+'</div></details>';
   return {at:wk,after:true,html:board+K.panel(2,'부상 선수','',injury,squad.length?K.tag(hurt.length+'명',hurt.length?'r':'g'):'')};
 });
+add('youth',function(root,d,K){
+  var at=root.querySelector('.yroom-cols');
+  if(!at||!d.youth)return null;
+  function arr(a){return Array.isArray(a)?a:[];}
+  var ps=arr(d.youth.players).filter(function(p){return p&&p.name;});
+  if(!ps.length)return {at:at,html:K.empty('유소년 선수 기록을 기다립니다.')};
+  function who(p){
+    return '<button class="g61-yn" type="button" data-ynote="'+K.e(p.id!=null?'id:'+p.id:'name:'+p.name)+'">'+K.chip(p.name,false)+'<b>'+K.e(p.name)+'</b></button>';
+  }
+  function same(a,b){return a&&b&&a.name===b.name&&(a.id==null||b.id==null||String(a.id)===String(b.id));}
+  function line(vals,labels){
+    return K.spark(vals,'a',false)+'<div class="g61-yaxis">'+labels.map(function(s){return '<span>'+K.e(s)+'</span>';}).join('')+'</div>';
+  }
+  var past=d.past,year=parseInt(d.season,10),chart='',title='',sub='';
+  // An academy link must come from a youth team appearance or today's own youth list.
+  if(past&&(!past.club||past.club===d.club)&&year)arr(past.players).some(function(h){
+    if(!h||!h.name||!arr(h.s).length)return false;
+    if(!arr(h.c).some(function(v){return v&&/\bU[- ]?\d{2}\b|유소년|유스/i.test(v[2]);})&&!ps.some(function(p){return same(p,h);}))return false;
+    var p=arr(d.squad).find(function(t){return same(t,h);});
+    if(!p||!(p.apps>0)||K.n(p.goals)==null)return false;
+    var years={};
+    arr(h.s).forEach(function(v){if(v&&v[1]>0&&v[1]<year&&v[2]>0&&K.n(v[3])!=null)years[+v[1]]=[+v[3],+v[2]];});
+    var ts=Object.keys(years).sort().slice(-4);
+    if(!ts.length)return false;
+    ts.push(String(year));years[year]=[+p.goals,+p.apps];
+    title=p.name+'의 시즌별 득점';sub='시즌 시작 연도 · 진행 중인 시즌 포함';
+    chart=line(ts.map(function(t){return years[t][0];}),ts.map(function(t){return t+' · '+years[t][0]+'골 / '+years[t][1]+'경기';}));
+    return true;
+  });
+  var ranked=ps.slice().sort(function(a,b){return (K.n(b.mins)||0)-(K.n(a.mins)||0);});
+  var first=ranked.filter(function(p){return p.firstTeam&&!p.onLoan;});
+  var pick=first[0]||ranked[0];
+  if(!chart)ranked.some(function(p){
+    var tr=p.track;
+    if(!tr||tr.name&&tr.name!==p.name)return false;
+    var hist=arr(tr.history).filter(function(z){return z&&z.M&&z.A;}).slice(-5);
+    if(hist.length<2)return false;
+    return [['Dribbling','드리블'],['Pace','주력'],['Acceleration','순간 속도'],['Passing','패스'],['Decisions','판단력']].some(function(k){
+      var a=hist.map(function(z){return K.n(z.A[k[0]]);});
+      if(a.indexOf(null)>=0)return false;
+      title=p.name+'의 '+k[1]+' 변화';sub='월별 관찰 기록';
+      chart=line(a,hist.map(function(z,i){return z.M+' · '+a[i];}));
+      return true;
+    });
+  });
+  if(!chart){
+    var top=ranked.filter(function(p){return p.mins>0;}).slice(0,4);
+    title='유망주 출전 시간';sub='누적 출전 분 기준';
+    chart=top.length?top.map(function(p){return '<div class="g61-ybar">'+who(p)+K.bar(100*p.mins/top[0].mins,'b')+'<b>'+K.e(p.mins)+'분</b></div>';}).join(''):K.empty('시즌 기록 또는 월별 관찰이 쌓이면 변화가 표시됩니다.');
+  }
+  var info=K.between(who(pick)+K.tag(first.length?'1군':pick.onLoan?'임대 중':'육성 중','g'));
+  var nums=[['apps','경기'],['mins','분'],['goals','골'],['assists','도움']].filter(function(k){return K.n(pick[k[0]])!=null;});
+  if(nums.length)info+='<div class="g61-ynums">'+nums.map(function(k){return '<b>'+K.n(pick[k[0]])+k[1]+'</b>';}).join('')+'</div>';
+  if(pick.onLoan&&K.n(pick.loanApps)!=null)info+=K.tag('임대 '+K.n(pick.loanApps)+'경기','b');
+  [['Technique','개인기'],['Passing','패스'],['Dribbling','드리블']].forEach(function(a){
+    var n=K.n((pick.attrs||{})[a[0]]);
+    if(n>0&&n<=20)info+='<div class="g61-ybar">'+a[1]+K.bar(n*5,'g')+'<b>'+n+'</b></div>';
+  });
+  return {at:at,html:K.grid('minmax(0,1.3fr) minmax(0,1fr)',K.panel(1,title,sub,chart)+K.panel(2,first.length?'1군에서 뛰는 유망주':'유망주 기록','이름을 눌러 성장 노트 열기',info))};
+});
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;
