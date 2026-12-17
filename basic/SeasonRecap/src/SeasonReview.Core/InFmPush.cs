@@ -31,7 +31,9 @@ namespace SeasonReview
         // switch re-read (files + JSON) on the next frame, beating the 3 s cadence. Now only a page that comes back after ≥ 10 s quiet does that;
         // config POSTs still ask at once (InFmCfg). HTTP thread: System only.
         private static long _lastPollMs;
-        internal static string MarkPolled() { long now = Environment.TickCount64, was = Interlocked.Exchange(ref _lastPollMs, now); if (was == 0 || now - was >= 10000) PollAsked = true; return _stateJson; }
+        internal static string MarkPolled() { long now = Environment.TickCount64, was = Interlocked.Exchange(ref _lastPollMs, now); if (was == 0 || now - was >= 10000) PollAsked = true; var st = _stateJson; var ng = NativeGoalFresh();
+            // ng-web-v2 (PC kit8 m3: the 1–2 s tick paused while the post-goal full read ran, so ngWho came with the incident at 4.3 s): the 1 s poll carries it too
+            return ng == null || st.Length < 2 || st[0] != '{' ? st : "{\"ngWho\":" + JsonSerializer.Serialize(ng) + "," + st.Substring(1); }
         // chat-one-v1 (jacob 12-14 20:35 '비서를 채팅에 넣으면 에펨내에서 나오는건 안나와야' + '경기정보도 · 채팅있으면 필요없을듯'):
         // the page asks /api/infm?chat=1 while the web fan chat is on screen; then the in-FM 비서 caption + 경기 기록 stay hidden.
         private static long _chatTicks;

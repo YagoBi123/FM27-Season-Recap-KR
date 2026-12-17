@@ -1104,7 +1104,7 @@
     /* ng-web-v1 (PC 12-17 m2 Stansfield 34′: FM's pop-up named him at 0.3 s, the web's incident read only at 4.4 s, so the in-FM card
        sat 4.4 s with the name alone): the core's checked pop-up scorer for this goal number fills c.who when it is one of our players */
     if (!c.who && !c.og) try {
-      var nw = String((d.liveMatch && d.liveMatch.ngWho) || '').split('|');
+      var nw = String((d.liveMatch && d.liveMatch.ngWho) || S.ngWho || '').split('|');
       if (nw.length >= 6 && [nw[0], nw[1], nw[2]].join('|') === g.id && +nw[3] === c.score) {
         if (nw[4] === '1') c.og = true;
         else {
@@ -1172,6 +1172,7 @@
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
         S.cfg = (j && j.cfg) || null;
+        S.ngWho = (j && typeof j.ngWho === 'string') ? j.ngWho : '';   // ng-web-v2
         if (j && Y.matchSet) Y.matchSet.accept(S.cfg, lookStamp);
         /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,
            for the web windows to step aside (read by app.js ifPc) */
@@ -1198,6 +1199,7 @@
         if (S.on && hasWord('coin')) { if (!Y.mods.infmcoin && Y.loadMod) Y.loadMod('infmcoin'); }
         else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
         if (!S.on || !fjWanted()) FJ = null;
+        else if (S.ngWho && FJ && FJ.cur && !FJ.cur.who && S.lastData) fjTick(S.lastData);   // ng-web-v2: a pending goal gets the pop-up name now, not at the next data tick
         else if (!hadScorer) {
           // A late GET must not replay its pre-VAR score over a newer live tick.
           if (!FJ || S.lastData === d) fjTick(d);
