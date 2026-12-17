@@ -172,6 +172,7 @@
         group:['#e8f1f8','#16507f','#852545','#102444'],
         radio:['#221c17','#ffca64','#a2caff',white],
         bus:['#101f2e','#ffdb79','#9fd0ff',white],
+        glass:['#17202e','#a7e6ff','#ffbca0',white],
       // end chat palettes
       })[id];
       if(Array.isArray(palette)) {

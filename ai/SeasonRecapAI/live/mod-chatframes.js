@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf", "group", "radio", "bus"];
+  const worn = ["scarf", "group", "radio", "bus", "glass"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -262,6 +262,17 @@ FRAME.ygcf-bus .fc-m[data-yg-f] {
 FRAME.ygcf-bus .fc-m[data-yg-f]:last-child {--stop:#ffdb79}
 FRAME.ygcf-bus .fc-m[data-yg-f]::before {background-color:transparent!important}
 @media(min-width:471px) { FRAME.ygcf-bus .fc-m[data-yg-f] .fc-n {min-width:76px} }
+FRAME.ygcf-glass {
+  --cf-title:"유리석";--cf-panel:#17202e;--cf-head:#203042;--cf-accent:#a7e6ff;--cf-away:#ffbca0;
+  --cf-alt:transparent;--cf-rule:#ffffff30;--cf-left:43px;
+  border:1px solid #a6cada!important;border-radius:14px!important;box-shadow:inset 0 0 0 2px #304657!important
+}
+FRAME.ygcf-glass .ovf-h {
+  background:linear-gradient(119deg,#283f56 0 31%,#354e69 31% 34%,#283f56 34% 35%,#354e69 35% 37%,#203042 37%)!important;
+  border-top:1px solid #f2fdff!important
+}
+FRAME.ygcf-glass .fc-m[data-yg-f] {border-bottom:1px solid var(--cf-rule)!important}
+FRAME.ygcf-glass .fc-m[data-yg-f]::before {border-radius:16px}
 
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
