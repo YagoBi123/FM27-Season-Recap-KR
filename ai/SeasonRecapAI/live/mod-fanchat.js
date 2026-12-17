@@ -2397,7 +2397,8 @@
   function msgHtml(x, ov) {
     if (x.qa && x.who) {
       var linked = x.qa === 1 && C.prev && C.prev.coAsk && C.prev.coAsk.row === x.id;
-      return '<div class="fc-m fc-coq"><b class="fc-n" style="--nc:hsl(' + hue(x.who.nick) + ' 72% 66%)">' + esc(x.who.nick) +
+      var qaMinute = ov && /^[1-9][0-9]{0,2}$/.test(x.t) ? ' data-yg-clock="' + x.t + '′"' : '';
+      return '<div class="fc-m fc-coq"' + qaMinute + '><b class="fc-n" style="--nc:hsl(' + hue(x.who.nick) + ' 72% 66%)">' + esc(x.who.nick) +
         '</b> <span class="fc-t">' + x.html + '</span>' + (linked ? '<span class="fc-ask" data-co-row="' + esc(String(x.id)) + '">↳ 답장</span>' : '') + '</div>';
     }
     if (x.sys && x.px && x.px.pin) return '<div class="fc-m pxh" style="display:none"></div>';   // pin-v1: shown in the slot on top, not as a line
@@ -2409,8 +2410,13 @@
     if (x.sub) return '<div class="fc-m subm"><i class="fc-tg">구독</i>' + nickHtml(x.who) + ' <span class="fc-t">' + (x.sub === 1 ? '새로 구독했어요' : '계속 응원 중') + '</span><span class="fc-dc">' + (x.sub === 1 ? '첫 달' : x.sub + '개월') + '</span></div>';   // chat-don-v1
     var mh0 = '<div class="fc-m' + (x.who.staff === 'bj' || x.who.staff === 'mgr' ? ' st-' + x.who.staff : '') + (x.who.mutedTill && x.who.mutedTill > Date.now() ? ' muted' : '') + (x.re ? ' re' : '') + '">' + (x.re ? '<i class="fc-re">↳@' + esc(x.re) + '</i>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span></div>', cc = ccx();
     // Stable per fan, even when earlier lines leave. Only show the recorded match minute.
+    if (ov && !cc && x.re && !x.who.staff && /^[1-9][0-9]{0,2}$/.test(x.t))
+      mh0 = mh0.replace('">', '" data-yg-clock="' + x.t + '′">');
     if (ov && !cc && !x.re && !x.who.staff) {
       var mark = ' data-yg-f="' + Math.floor(hue(x.who.nick) / 120) + '"';
+      // A colour bucket isn't a team. Leave staff, mixed personas and guests unlabelled.
+      if (x.who.per === 'rival') mark += ' data-yg-side="them"';
+      else if (/^(jjin|capo|old|abroad)$/.test(x.who.per)) mark += ' data-yg-side="us"';
       if (/^[1-9][0-9]{0,2}$/.test(x.t)) mark += ' data-yg-m="' + x.t + '′"';
       mh0 = mh0.replace('">', '"' + mark + '>');
     }
