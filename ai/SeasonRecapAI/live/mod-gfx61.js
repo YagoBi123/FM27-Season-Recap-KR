@@ -495,6 +495,68 @@ add('youth',function(root,d,K){
     return {at:head,after:true,html:upper+K.grid('1.8fr 1fr',K.panel(4,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없습니다.'))+K.panel(5,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
   });
 
+
+// 1503. Season totals from the current squad only. The native table keeps its own data and filters.
+  add('stats', function(root,d,K,Y){
+    var q=Y.state.statsQ||{}, cats=root.querySelector('#statsCat'), side=root.querySelector('#statsSide [data-s="team"].on');
+    if(!side||q.side==='league'||!d.club||cats&&(q.per90||q.cat&&q.cat!=='att'))return;
+    var anchor=(cats||side).closest('.toolbar');
+    if(!anchor)return;
+    var e=K.e,n=K.n,table=root.querySelector('.gx7-stat-host');
+    var players=(Array.isArray(d.squad)?d.squad:[]).filter(function(p){return p&&p.name&&n(p.apps)>0;});
+    if(!players.length)return;
+    function value(p,k){
+      var x=n(p[k]);
+      if(k==='ap'){var g=value(p,'goals'),a=value(p,'assists');return g==null||a==null?null:g+a;}
+      return x==null||x<0||k==='rating'&&(!x||x>10)?null:x;
+    }
+    function rank(k){
+      return players.filter(function(p){return value(p,k)>0;}).sort(function(a,b){return value(b,k)-value(a,k);});
+    }
+    function name(p,icon){
+      return '<button class="g61-sname" type="button" data-pid="'+e(p.name)+'"'+(p.id!=null?' data-puid="'+e(p.id)+'"':'')+' title="'+e(p.name+(p.pos?' · '+p.pos:''))+'">'+(icon||'')+'<span>'+e(p.name)+'</span></button>';
+    }
+    function shirt(p){
+      var j=n(p.number);
+      if(!Number.isInteger(j)||j<1||j>999)return K.chip(p.name);
+      return '<svg class="g61-shirt" viewBox="0 0 52 46" aria-hidden="true"><path d="M16 2h20l8 3 7 12-8 5-3-5v27H12V17l-3 5-8-5L8 5Z" fill="currentColor"/><path d="M13 4v36h26V4l-4-1-9 6-9-6Z" fill="#622638"/><text x="26" y="29" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">'+j+'</text></svg>';
+    }
+    var goals=rank('goals'),ratings=rank('rating'),points=rank('ap').slice(0,6);
+    function podium(i,k,label,color,list){
+      var p=list[0],sum=0;
+      if(!p)return K.panel(i,label,'',K.empty(k==='rating'?'평점 기록 대기 중':label+' 기록 대기 중'));
+      if(table&&k==='goals'&&players.every(function(x){return value(x,k)!=null;}))sum=list.reduce(function(v,x){return v+value(x,k);},0);
+      var peak=value(p,k),tie=list.length>1&&value(list[1],k)===peak;
+      function show(x){var v=value(x,k);return sum?(100*v/sum).toFixed(1)+'%':k==='rating'?v.toFixed(2):v;}
+      var top='<div class="g61-sfirst">'+name(p,shirt(p))+'<strong>'+show(p)+'</strong></div>';
+      var behind=list.slice(1,3).map(function(x){
+        return '<div class="g61-sbar">'+name(x)+K.bar(value(x,k)*100/peak,color)+'<b>'+show(x)+'</b></div>';
+      }).join('');
+      return K.panel(i,label+(sum?' 비중':''),sum?'출전 선수 합계 기준':'',top+behind,K.tag(tie?'공동 1위':'1위',color));
+    }
+    var leaders=podium(1,'goals','득점','a',goals)+podium(2,'assists','도움','b',rank('assists'))+podium(3,'rating','평점','g',ratings);
+    var top=players.filter(function(p){return value(p,'goals')!=null;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,7);
+    function rate(p,k){var x=value(p,k);return x==null?null:x/p.apps;}
+    function cell(p,k,color){
+      var best=Math.max.apply(null,top.map(function(x){return rate(x,k)||0;})),v=rate(p,k);
+      return '<span>'+(v==null?'—':K.bar(best?100*v/best:0,color)+'<b>'+v.toFixed(2)+'</b>')+'</span>';
+    }
+    var rows='<div class="g61-sline g61-sh"><b>선수</b><span>위치</span><span>경기</span><span>득점</span><span>도움</span><span>시간</span><span>평점 순위</span></div>';
+    rows+=top.map(function(p){
+      var v=value(p,'rating'),place=v?ratings.findIndex(function(x){return value(x,'rating')===v;})+1:0;
+      return '<div class="g61-sline">'+name(p,K.chip(p.name))+'<span>'+e(p.pos||'—')+'</span><b>'+n(p.apps)+'</b>'+cell(p,'goals','a')+cell(p,'assists','b')+
+        '<span>'+(n(p.minutes)>0?(p.minutes/p.apps).toFixed(1)+'′':'—')+'</span><b>'+(place?place+'위':'—')+'</b></div>';
+    }).join('');
+    var basis='<details><summary>평점 기준</summary>출전하고 시즌 평점이 있는 선수만 비교합니다. 최소 출전 시간은 없고 동점은 같은 순위입니다. 미수집 값은 —로 표시합니다.</details>';
+    var ap=points.map(function(p,i){
+      return '<div class="g61-sbar">'+name(p)+K.bar(100*value(p,'ap')/value(points[0],'ap'),i?'b':'a')+'<b>'+value(p,'ap')+'</b></div>';
+    }).join('');
+    var more=K.grid('minmax(0,1.9fr) minmax(0,1fr)',K.panel(4,'개인 기록','득점·도움·시간은 경기당 평균',top.length?rows+basis:K.empty('득점 기록 대기 중'),K.tag('득점순','a'))+
+      K.panel(5,'공격 포인트','득점과 도움의 합계',ap||K.empty('득점과 도움이 기록되면 표시합니다.')));
+    if(table)more='<details class="g61-smore"><summary>개인 기록과 공격 포인트 비교</summary>'+more+'</details>';
+    return {at:anchor,after:true,html:K.grid('repeat(3,minmax(0,1fr))',leaders)+more};
+  });
+
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;

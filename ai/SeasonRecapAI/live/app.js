@@ -1213,7 +1213,7 @@
       var d = state.data, fx = window.YG && YG.mods && YG.mods.gfx61;
       if (fx) fx.sync();
       if (isMini || isOverlay || !v6On() || state.mode !== 'live' || !d || !d.club || state.noClub || gameLive(d) || prsSeason(d) || d.seasonComplete || /^(preseason|review)$/.test(d.phase)) return;
-      if (!/^(now|game|matches|squad|player|training|youth|market|scout)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
+      if (!/^(now|game|matches|squad|player|training|youth|market|scout|stats)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
           (k === 'now' && document.documentElement.getAttribute('data-uiskin') === 'pixel-town')) return;
       if (fx) return fx.start(BUILD_TAG);
       if (MODS.gfx61 !== 'loading') loadMod('gfx61', function () {
@@ -3932,7 +3932,6 @@
       }).join('');
       return '<div class="squad-wrap"><table class="squad stats"><caption>' + (q.per90 ? '90분당 · 90분 이상' : '합계 · 누적 출전 분') + '</caption><thead><tr><th>선수</th>' + cols + '</tr></thead><tbody>' + body + '</tbody></table></div>';
     }
-    // stats-order-v1 (Fable U-1): the table people come for sits right under the leader cards; the 기대 대비 결과 analysis follows it.
     var xpect = v6On() && (cat.k === 'att' || cat.k === 'cre') ? modPiece('sfa', 'xpect', [d, cat.k]) : '';   // sfa-v1: 🎯 기대 대비 결과 follows the 공격 / 패스·창의성 tab
     v.innerHTML = head + tools + cards + '<div class="gx7-stat-host">'
       + gx7Slot('playerStats', [rows, cat, q, statValue, statText, faceHtml], plainStatsTable) + '</div>' + xpect;
