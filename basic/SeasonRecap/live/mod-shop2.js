@@ -723,6 +723,18 @@
     const chosen=wishes.map(entry).find(i=>i&&!i.own&&!i.blocked);
     v.hero=chosen||families.map(id=>entry('ovset.'+id)).find(i=>i&&!i.own&&i.credit)||entry('ovset.base');
     v.home=['sbst.nmatch','ovchat.scarf','cap.hand','ccase.wood'].map(entry).filter(Boolean);
+    if(!v.worn.length){
+      const own=liveShop().own, picks=v.suggestions=[];
+      for(const key of new Set([...Object.keys(own),'ovchat.glass','album.cream','flg.stitch','ovnick.init','tl.stamp','cap.hand'])){
+        const [cat,id]=split(key);
+        if((picks.length>=2&&own[key])||!places[cat]||id==='base'||X.hide[cat]||X.hideIt[key]||!X.item(cat,id))continue;
+        const i=entry(key);
+        if(!i||i.target||i.blocked||i.wear||(!i.own&&i.due>300))continue;
+        if(i.own&&picks.length>=2)continue;
+        picks.push(i);
+        if(picks.length===3)break;
+      }
+    }
   }
   function model(){
     const s=liveShop(), d=data(), wishes=Object.keys(s.wish||{}).filter(k=>s.wish[k]&&valid(k));
@@ -1070,16 +1082,23 @@ function page(v) {
     const k = i.cat==='ovset'?'tv':part(i)?'layers':i.cat==='album'?'book':i.group || 'box';
     return '<span class="ys2-chip ys2-c-'+k+'">'+ico(k)+'</span>';
   }
+  function suggestions() {
+    const picks = v.suggestions || [];
+    if(!picks.length) return note('지금은 추천할 상품이 없어요.')+link('go','all','전체 상품 보기');
+    return note('기본 모습이에요. 한 곳부터 바꿔 보세요.')+picks.map(x=>
+      button(x.own?'pick':'detail',x.key,itemIcon(x)+'<span><b>'+text(x.name)+'</b>'+text(shortKind(x))+' · '+text(price(x))+'</span>'+
+        '<strong>'+(x.own?'입기':'시착해 보기')+'</strong>','ys2-nowrow ys2-suggest')).join('');
+  }
   function home() {
     const i = v.hero;
     const feature = !i ? '' : artBox(i,'hero',slot(i),'<div class="ys2-overlay">'+
       badge((i.area || groups[i.group])+'  /  '+(six(i)?'6종 세트':i.kind))+'<h1>'+text(i.name)+'</h1>'+
       '<div class="ys2-pitch">'+(i.key==='ovset.folio'?'정보창부터 득점 카드까지<br>흰 바탕에 기록을 또렷하게.':text(i.tagline || (String(i.desc||'').length<=27 && i.desc) || '지금 입은 모습과 비교해 보세요.'))+'</div>'+
-      '<div class="ys2-flex">'+button('detail',i.key,ico('eye')+'시착하기','ys2-primary ys2-btn')+
+      '<div class="ys2-flex">'+button('detail',i.key,ico('eye')+(i.own?'상세 보기':'시착하기'),'ys2-primary ys2-btn')+
       '<div><b>'+text(price(i))+'</b>'+(i.credit?note('보유 단품 차감'):'')+'</div></div></div>');
     const installed = panel('ys2-now','<div class="ys2-flex"><h3>지금 입은 것 <em>'+worn.length+'</em></h3>'+
       link('go','mine','내 옷장')+'</div>'+(worn.length?worn.slice(0,4).map(x=>button('detail',x.key,
-      itemIcon(x)+'<span>'+text(kindWorn(x))+'</span><strong>'+text(bare(x))+'</strong>','ys2-nowrow')).join(''):note('기본 모습')));
+      itemIcon(x)+'<span>'+text(kindWorn(x))+'</span><strong>'+text(bare(x))+'</strong>','ys2-nowrow')).join(''):suggestions()));
     return '<div class="ys2-home ys2-scroll">'+heading('상점 홈','경기마다 모은 Y코인으로 화면을 꾸며 보세요.',link('go','ledger','코인 내역'))+
       '<div class="ys2-feature">'+feature+installed+'</div><div class="ys2-subtitle"><h3>한 곳만 바꾸기</h3>'+link('go','all','단품 전체')+'</div>'+
       '<div class="ys2-homecards">'+(v.home||[]).map(i=>tile(i,true)).join('')+'</div>'+
@@ -1120,7 +1139,7 @@ function page(v) {
   function mini(i) {
     if(!i) return '';
     return panel('ys2-aside ys2-mini-panel','<div class="ys2-flex"><h3>'+text(i.name)+'</h3>'+
-      badge(i.wear?'입는 중':'시착 중','ys2-gold')+'</div>'+
+      badge(i.wear?'입는 중':i.own?'보유':'시착 중',i.own?'ys2-mint':'ys2-gold')+'</div>'+
       artBox(i,'mini',slot(i))+'<div class="ys2-flex ys2-see"><b>'+text(six(i)?labels[slot(i)]:i.kind)+'</b>'+
       link('detail',i.key,six(i)?'6종 크게 보기':'크게 보기')+'</div>'+
       '<div class="ys2-mini-meta">'+priceLines(i,false)+note(i.blocked || (i.need?'':i.benefit || i.desc || i.info))+'</div>'+cta(i,true));
@@ -1146,11 +1165,11 @@ function page(v) {
       overs.map(x=>change(labels[x.slot] || x.kind,bare(x)+' 단품','유지')).join('')+'</div>';
   }
   function details(i) {
-    const set = six(i), book = i.cat==='album', showing = v.current ? v.currentItem : i;
+    const set = six(i), book = i.cat==='album', showing = !i.own && v.current ? v.currentItem : i;
     const seq = slot(i), caption = set?'경기 위에서 보기':book?'이번 시즌 앨범':(i.sceneTitle || i.kind);
     const back = button('back','',ico('back')+text(v.q?'검색 결과':(i.area||groups[i.group])))+
       ico('next')+text(v.q?i.area:set?'6종 세트':i.kind)+ico('next')+'<b>'+text(v.q?shortKind(i):bare(i))+'</b>';
-    const toggles = '<div class="ys2-switch">'+button('compare','current','현재 착장','','',tog(v.current))+
+    const toggles = i.own ? '' : '<div class="ys2-switch">'+button('compare','current','현재 착장','','',tog(v.current))+
       button('compare','try','시착','','',tog(!v.current))+'</div>';
     const scenes = '<div class="ys2-caption"><span>표시할 장면</span><span>'+(seq+1)+' / 6</span></div>'+
       '<div class="ys2-scenes">'+labels.map((s,j)=>button('slot',j,ico(symbols[j])+s,'','',tog(seq===j))).join('')+'</div>';
@@ -1160,13 +1179,14 @@ function page(v) {
     const meta = set ? '<b>웹 오버레이　·　FM 내부</b>'+changeRows(i) :
       (i.desc?'<h4>'+text(i.desc)+'</h4>':'')+'<div class="ys2-facts">'+
       row(book?'현재 표지':'현재 착장',v.currentItem?v.currentItem.name:'기본')+
-      row('적용 화면',book?'시즌 앨범':i.location || i.kind)+row('움직임',i.motion || '정지')+'</div>';
+      row('적용 화면',book?'시즌 앨범':i.location || i.kind)+(i.desc.includes('움직임 없음')?'':row('움직임',i.motion==='정지'?'없음':i.motion))+'</div>';
     const condition = info?'<div class="ys2-info"><b>'+ico('eye')+text(set?labels[seq]+' 표시 조건':'적용 안내')+'</b>'+note(info)+'</div>':'';
-    const more = (i.extra || '')+(i.refundable ? button('refund',i.key,'환불 조건 보기','ys2-link ys2-gold') : '');
-    const aside = panel('ys2-aside ys2-detail-panel','<div class="ys2-receipt-body">'+
+    const trim = i.own && Z.LV.includes(i.cat) ? i.extra : '';
+    const more = (trim?'':i.extra || '')+(i.refundable ? button('refund',i.key,'환불 조건 보기','ys2-link ys2-gold') : '');
+    const aside = panel('ys2-aside ys2-detail-panel','<div class="ys2-receipt-body ys2-scroll" tabindex="0" role="region" aria-label="상품 상세 정보">'+
       '<div class="ys2-caption"><span>'+cats(i)+'</span>'+heart(i)+'</div><div class="ys2-flex"><h3>'+text(i.name)+'</h3>'+
-      (i.isNew||i.fresh?badge('신규','ys2-mint'):'')+'</div>'+meta+condition+note(i.blocked)+more+priceLines(i,true)+'</div>'+cta(i));
-    return '<div class="ys2-detail"><div class="ys2-crumbs">'+back+button('back','',ico('close')+'시착 끝내기','ys2-btn')+'</div>'+
+      (i.isNew||i.fresh?badge('신규','ys2-mint'):'')+'</div>'+trim+meta+condition+note(i.blocked)+more+priceLines(i,true)+'</div>'+cta(i));
+    return '<div class="ys2-detail"><div class="ys2-crumbs">'+back+(i.own?'':button('back','',ico('close')+'시착 끝내기','ys2-btn'))+'</div>'+
       '<div class="ys2-columns">'+scene+aside+'</div></div>';
   }
   function wardrobe() {
@@ -1312,7 +1332,7 @@ function page(v) {
       v.options=(q?cmd('local','',ui.local?'현재 분류만 ✓':'현재 분류만'):'')+
         option('extra','상태',[['','전체'],['absent','미보유'],['show','표시 가능'],['req','기간·조건']])+
         option('band','가격',[['','전체'],...['300','800','1800','3600','8100','18000'].map(n=>[n,fmt(n)])])+
-        option('motion','효과',[['','전체'],...['정지','순간','지속','소리','확인 필요'].map(k=>[k,k])])+cmd('reset','','필터 지우기');
+        option('motion','효과',[['','전체'],...['정지','순간','지속','소리','확인 필요'].map(k=>[k,k==='정지'?'움직임 없음':k])])+cmd('reset','','필터 지우기');
     }
     const list=rows.filter(i=>{
       if(ui.filter==='can'&&!i.canBuy||ui.filter==='own'&&!i.own||ui.filter==='wish'&&!i.wish)return false;
@@ -1366,7 +1386,7 @@ function page(v) {
     const overlay=/^ov/.test(c)||c==='cap', score=c==='ovfjc'||i.six&&slot===0;
     i.motion=c==='horn'?'소리':/^(opn|cer|ovwh|goal|ovgoal|ovko|ovcard|ovsub|htb|bmi|ovother|ovrank)$/.test(c)?'순간':
       /^(bg|flow|ovchat)\.(aurora|galaxy|rain|snow|laser|led)$/.test(i.key)?'지속':/^(q15|scb|engr)$/.test(c)?'확인 필요':'정지';
-    i.info=i.info||hints[c]||'';
+    i.info=i.info||(c==='voice'&&i.own?'문장 표현만 바뀌어요.':hints[c])||'';
     i.visible=!overlay&&!i.blocked;
     const piece=score?'fj':({ovpp:'pp',ovtop:'info',ovgoal:'goal',cap:'cap',ovchat:'chat'})[i.six?slots[slot]:c];
     const show=panelState(piece);
@@ -1393,6 +1413,7 @@ function page(v) {
     }
     if(document.body.classList.contains('ysk-lite')&&i.motion!=='정지')i.info+=' 가볍게 모드에서 일부 효과 생략';
     if(feature.cosmetic)feature.cosmetic(i);
+    i.desc=String(i.desc||'').replace(/●\s*0\b(?:\s*\(늘 정지\))?/g,'움직임 없음');
   };
   feature.controls=i=>{
     if(i.cat==='horn')return cmd('listen',i.id,isSilent()?'효과음 꺼짐':stopDemo?'듣기 중지':'미리 듣기');

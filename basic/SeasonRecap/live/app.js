@@ -4221,6 +4221,7 @@
       var K={id,big:paper(big),dk:kioskResult(g),n:O.length,
         rows:O.filter(o=>o!==big&&o.k!=='offside').slice(0,4).map(paper).filter(r=>r.h)};
       if (!K.big.h) return;
+      if (big.kioskLead) K.big.lead=big.kioskLead(d,idx);
       KS.fallback=null;
       try { localStorage.setItem('yagobi.kiosk',JSON.stringify(K)); } catch(e) { KS.fallback=K; }
       var box=document.querySelector('#view-now .ks-card');
@@ -4243,10 +4244,11 @@
     var rows=(Array.isArray(K.rows)?K.rows:[]).filter(valid).slice(0,4);
     var date=String(g.date).replace(/^\d{4}-(\d\d)-(\d\d)$/,(_,m,d)=>+m+'월 '+(+d)+'일');
     var venue=typeof g.home==='boolean'?'<small>'+(g.home?'홈':'원정')+' 경기</small>':'';
+    var lead=typeof b.lead==='string' && b.lead.trim() && b.lead.trim()!==b.h.trim()?'<span class="ks-lead">'+esc(b.lead)+'</span>':'';
     var count=Number.isInteger(K.n)&&K.n>0?'신문 '+K.n+'곳 · ':'';
     var btn='<button type="button" data-v6tab="stand" ', title=r=>'title="'+esc((r.n?r.n+' · ':'')+r.h)+'"';
     return '<div class="card ks-card h4-ks"><h3>가판대<small>'+esc(date)+' · '+esc(kioskResult(g))+'</small></h3><div class="ks-b">'
-      +btn+title(b)+' class="ks-cv k-'+esc(b.k)+'"><span class="ks-mh">'+esc(b.n)+'</span><b>'+esc(b.h)+'</b>'+venue+'</button>'
+      +btn+title(b)+' class="ks-cv k-'+esc(b.k)+'"><span class="ks-mh">'+esc(b.n)+'</span><b>'+esc(b.h)+'</b>'+lead+venue+'</button>'
       +(rows.length?'<div class="ks-tk">'+rows.map(r=>btn+title(r)+'><i class="k-'+esc(r.k)+'">'+esc(r.n)+'</i><span>'+esc(r.h)+'</span></button>').join('')+'</div>':'')+'</div>'
       +'<div class="ks-ft"><span>'+count+'1면 '+(rows.length+1)+'개 미리보기</span>'+btn+'class="primary">가판대 펼치기 →</button></div></div>';
   }
@@ -12323,7 +12325,7 @@
       var same = list.filter(function (x) { return line(who) && line(who) === line(x); });
       if (same.length >= 6) pool = same;
       basis = '우리 팀 ' + (pool === same ? line(who) : '필드 선수') + ' ' + pool.length + '명 · 180분+';
-      if (!b) hint = '리그 기록은 데이터랩을 처음 연 다음 경기 날부터 채워져요 · 그 전엔 우리 팀 기준';
+      if (!ctx.base) hint = '리그 비교는 다음 리그 경기 뒤부터 나와요';
       else if (!available) hint = p.minutes < 450 ? '450분 이상 뛰면 리그와 비교할 수 있어요' : '같은 포지션의 리그 기록이 부족해요';
     }
     var rows = [];
@@ -12345,11 +12347,12 @@
     if (strengths.length) sum.push('<span class="dlg-good">강점 · ' + strengths.join(', ') + '</span>');
     if (low && low.pc <= 30) sum.push('<span class="dlg-low">보완 · ' + low.label + '</span>');
     if (!sum.length && top.length) sum.push('가장 높은 기록 · ' + top[0].label + ' ' + top[0].pc + '백분위');
-    var chip = function (k, text) { return '<button type="button" data-dlgbase="' + k + '" aria-pressed="' + (league === (k === 'lg')) + '"' + (k === 'lg' && !available ? ' disabled' : '') + '>' + text + '</button>'; };
+    var chip = function (k, text) { return '<button type="button" data-dlgbase="' + k + '" aria-pressed="' + (league === (k === 'lg')) + '"' + (k === 'lg' && !available ? ' disabled aria-describedby="dlg-base-hint"' : '') + '>' + text + '</button>'; };
     var html = '<div class="dlg-body"><div class="dlg-head"><div class="dlg-id"><div class="dlg-name"><select id="labWho" aria-label="비교 선수">' + options + '</select>'
       + (p.age ? esc(p.age) + '세 · ' : '') + num(p.minutes) + '분</div><div class="dlg-meta" title="' + esc(basis) + '">' + esc(basis) + '</div></div>'
       + '<div class="dlg-chips" role="group" aria-label="비교 기준">' + chip('sq', '우리 팀') + chip('lg', '리그 같은 포지션') + '</div></div>'
-      + '<div class="dlg-sum">' + (sum.join('　') || '비교할 세부 기록이 아직 부족해요') + '</div>' + (hint ? '<div class="dlg-note">' + hint + '</div>' : '');
+      + (hint ? '<div id="dlg-base-hint" class="dlg-note">' + hint + '</div>' : '')
+      + '<div class="dlg-sum">' + (sum.join('　') || '비교할 세부 기록이 아직 부족해요') + '</div>';
     var section = '';
     rows.forEach(function (r, i) {
       if (section !== r.section) {
@@ -12707,7 +12710,7 @@
   function labDeckHtml(d, cards) {
     var scope = labCardScope(d), memo = state.labLeagueDay, per = 12, pages = Math.max(1, Math.ceil(cards.length / per));
     var pg = (((state.labCard || 0) % pages) + pages) % pages, start = pg * per, show = labDeckOrder(d, cards).slice(start, start + per);
-    var hint = !scope ? '리그 기록은 데이터랩을 처음 연 다음 경기 날부터 채워져요' : '';
+    var hint = !scope ? '리그 전체는 다음 리그 경기 뒤부터 나와요' : '';
     if (scope === 'lg' && !memo.teams) hint = memo.teamsBusy ? '리그 경기 결과를 불러오는 중이에요.' : '경기 결과가 모이면 팀 기록도 표시돼요.';
     return '<div class="card lab-deck"><h3 class="dlc-head">오늘의 데이터 카드' + labScopeHtml(scope)
       + (cards.length ? '<small>' + cards.length + '장 중 ' + (start + 1) + '–' + (start + show.length)
