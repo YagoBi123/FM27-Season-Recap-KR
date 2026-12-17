@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf", "group", "radio", "bus", "glass"];
+  const worn = ["scarf", "group", "radio", "bus", "glass", "forum"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -273,6 +273,18 @@ FRAME.ygcf-glass .ovf-h {
 }
 FRAME.ygcf-glass .fc-m[data-yg-f] {border-bottom:1px solid var(--cf-rule)!important}
 FRAME.ygcf-glass .fc-m[data-yg-f]::before {border-radius:16px}
+FRAME.ygcf-forum {
+  --cf-title:"팬 포럼";--cf-panel:#f6f8fb;--cf-head:#e4edf6;--cf-ink:#12294b;--cf-dim:#455670;
+  --cf-accent:#1e4f89;--cf-away:#912452;--cf-alt:transparent;--cf-rule:#c5d2e2
+}
+FRAME.ygcf-forum .ovf-h {border-top:3px solid var(--cf-accent)!important}
+FRAME.ygcf-forum .fc-m:is(.re,[data-yg-f],.fc-coq) {border-bottom:1px solid var(--cf-rule)!important}
+FRAME.ygcf-forum .fc-m:is(.re,[data-yg-f]) .fc-n {text-decoration:underline;text-decoration-color:#b7c9df;text-underline-offset:3px}
+FRAME.ygcf-forum .ovf-rl > .fc-m.re {
+  padding-left:20px!important;
+  background:linear-gradient(#8da6cb,#8da6cb) 6px 4px/2px 9px no-repeat,linear-gradient(#8da6cb,#8da6cb) 6px 13px/9px 2px no-repeat!important
+}
+FRAME.ygcf-forum .fc-m.re .fc-re {font-weight:800;color:var(--cf-away)!important;opacity:1!important}
 
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
