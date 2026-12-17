@@ -33,6 +33,24 @@ namespace Yagobi
         private bool OverlaysOpen() => OvOpen(_overlay) || OvOpen(_note) || OvOpen(_pp) || OvOpen(_caption)
             || OvOpen(_ck) || OvOpen(_goal) || OvOpen(_fj);
 
+        // mem-share-v1b (Fable c65 S-1): an overlay opened while Low is set goes back to Normal before its first paint,
+        // not up to 5 s later on the tick (order 'minimized first, overlays later' as at 00:19 → 00:21).
+        private OverlayForm OvNew(string url)
+        {
+            try
+            {
+                var core = _web?.CoreWebView2;
+                if (_memLow && _ovShare && core != null)
+                {
+                    _memLow = false; _memHiddenAt = DateTime.MinValue;
+                    core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                    YLog.Write("[메모리] 오버레이가 열려 보통으로");
+                }
+            }
+            catch (Exception e) { YLog.Write("[메모리] " + e.Message); }
+            return new OverlayForm(url);
+        }
+
         private void MemTick()
         {
             try

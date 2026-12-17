@@ -1914,7 +1914,7 @@ namespace Yagobi
                 if (_goal != null) { if (place != _goalPlace) { _goalPlace = place; _goal.SetPlace(place); } return; }
                 if (_environment == null) return;
                 _goalStarting = true;
-                form = new OverlayForm(_home + "?overlay=1&cap=1&goal=1");
+                form = OvNew(_home + "?overlay=1&cap=1&goal=1");
                 _goalPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_goalLive) SetGoal(false, null); })); } catch (Exception) { } };
@@ -1951,7 +1951,7 @@ namespace Yagobi
                 if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } if (_note.Muted) { UiOp.Note("note unmute"); _note.SetMuted(false); YLog.Write("선수 노트 창 다시 켬 (보관했던 창)"); }   /* stall-ab-v1 */ return; }
                 if (_environment == null) return;
                 _noteStarting = true;
-                form = new OverlayForm(_home + "?overlay=1&note=1&blu=1");   // ov-lay-v2: this exe knows the blu:N place
+                form = OvNew(_home + "?overlay=1&note=1&blu=1");   // ov-lay-v2: this exe knows the blu:N place
                 _notePlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_noteLive) SetNote(false, null); })); } catch (Exception) { } };
@@ -1984,7 +1984,7 @@ namespace Yagobi
                 if (_pp != null) { if (place != _ppPlace) { _ppPlace = place; _pp.SetPlace(place); } return; }
                 if (_environment == null) return;
                 _ppStarting = true;
-                form = new OverlayForm(_home + "?overlay=1&pp=1");
+                form = OvNew(_home + "?overlay=1&pp=1");
                 _ppPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ppLive) SetPp(false, null); })); } catch (Exception) { } };
@@ -2017,7 +2017,7 @@ namespace Yagobi
                 if (_fj != null) { if (place != _fjPlace) { _fjPlace = place; _fj.SetPlace(place); } return; }
                 if (_environment == null) return;
                 _fjStarting = true;
-                form = new OverlayForm(_home + "?overlay=1&note=1&fj=1");
+                form = OvNew(_home + "?overlay=1&note=1&fj=1");
                 _fjPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_fjLive) SetFj(false, null); })); } catch (Exception) { } };
@@ -2050,7 +2050,7 @@ namespace Yagobi
                 if (_ck != null) { if (place != _ckPlace) { _ckPlace = place; _ck.SetPlace(place); } return; }
                 if (_environment == null) return;
                 _ckStarting = true;
-                form = new OverlayForm(_home + "?overlay=1&ck=1");
+                form = OvNew(_home + "?overlay=1&ck=1");
                 _ckPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ckLive) SetCk(false, null); })); } catch (Exception) { } };
@@ -2079,7 +2079,7 @@ namespace Yagobi
                 if (_caption != null) { if (place != _captionPlace) { _captionPlace = place; _caption.SetPlace(place); } return; }
                 if (_environment == null) return;
                 _captionStarting = true;
-                form = new OverlayForm(_home + "?overlay=1&cap=1");
+                form = OvNew(_home + "?overlay=1&cap=1");
                 _captionPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_captionLive) SetCaption(false, null); })); } catch (Exception) { } };
@@ -2153,7 +2153,7 @@ namespace Yagobi
                     try { var stuck = _overlayStartForm; _overlayStartForm = null; if (stuck != null) { stuck.Close(); stuck.Dispose(); } } catch (Exception) { }
                 }
                 _overlayStarting = true; _overlayStartAt = DateTime.UtcNow;
-                form = new OverlayForm(_home + "?overlay=1");
+                form = OvNew(_home + "?overlay=1");
                 _overlayStartForm = form;
                 form.SetPlace(place);
                 form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
