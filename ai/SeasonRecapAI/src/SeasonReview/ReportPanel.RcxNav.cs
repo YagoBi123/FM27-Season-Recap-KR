@@ -168,20 +168,20 @@ namespace SeasonReview
                 if (_model.Tiles.Count > 0)
                 {
                     var totals = RxCard(side, "시즌 성적", RxGap);
-                    int shown = Math.Min(_model.Tiles.Count, RxWide ? 6 : 4), across = RxWide ? 3 : 1;
+                    int shown = Math.Min(_model.Tiles.Count, RxWide ? 6 : 4), tileAcross = RxWide ? 3 : 1;
                     VisualElement strip = null;
                     for (int i = 0; i < shown; ++i)
                     {
-                        if (i % across == 0) strip = RxLine(totals, 0f, i == 0 ? 0f : RxGap);
+                        if (i % tileAcross == 0) strip = RxLine(totals, 0f, i == 0 ? 0f : RxGap);
                         var tile = _model.Tiles[i];
-                        if (across == 1)
+                        if (tileAcross == 1)
                         {
                             var line = RxLine(strip, RxRow);
                             RxLabel(line, tile.Label, 15f, DimColor);
                             RxLabel(line, tile.Value, 16f, SeasonGold, true, 1f, true);
                             continue;
                         }
-                        var cell = RxStack(strip, 1f, i % across == 0 ? 0f : RxGap);
+                        var cell = RxStack(strip, 1f, i % tileAcross == 0 ? 0f : RxGap);
                         RxLabel(RxLine(cell, RxRow), tile.Label, 15f, DimColor);
                         RxLabel(RxLine(cell, RxRow * 1.2f), tile.Value, 24f, SeasonGold, true);
                     }
