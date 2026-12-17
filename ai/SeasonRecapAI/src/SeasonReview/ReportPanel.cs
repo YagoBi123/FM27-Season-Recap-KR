@@ -428,6 +428,7 @@ namespace SeasonReview
             // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
             CareerSwitched(true);   // rcx-career-v1: never open with another save's kept review
             var last = _stampUnknown && _careerStamp != null ? null : _lastShown;
+            if (!KeptFitsToday(last)) last = null;
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
             _statusSlot = stale;
             _loading = true; _loadingBusySince = DateTime.MinValue;
@@ -496,6 +497,20 @@ namespace SeasonReview
         // and a dropped pre-read is re-armed at most 3 times per FM run (Fable S-1).
         private string _careerStamp, _stampSeen;
         private int _preReArm;
+        // v1d (final PC 6.0.33: ~30 s after loading Leyton from Birmingham, GameName/club peeks were still Birmingham's, so Ctrl+F6
+        // showed Birmingham first): the kept review must also be from FM's current day or up to 14 days before it. A save switch almost
+        // always lands on another date; a long day jump just opens fresh. Unknown dates keep the old behaviour. Nothing is dropped.
+        private bool KeptFitsToday(PanelModel model)
+        {
+            var kept = model?.Document?.Data?.Date;
+            if (kept == null) return true;
+            var now = _controller.FmDayNow();
+            if (now == null) return true;
+            double days = (now.Value.Date - kept.Value.Date).TotalDays;
+            if (days >= 0 && days <= 14) return true;
+            Plugin.L.LogInfo("Panel: kept review is from " + kept.Value.ToString("yyyy-MM-dd") + ", FM is on " + now.Value.ToString("yyyy-MM-dd") + "; opening fresh.");
+            return false;
+        }
         private bool _stampUnknown, _stampLogged;
         private bool CareerSwitched(bool now)
         {
@@ -595,6 +610,7 @@ namespace SeasonReview
                 string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey, more = null;
                 if (summary) CareerSwitched(true);
                 var last = summary ? _lastShown : null;
+                if (!KeptFitsToday(last)) last = null;
                 if (last != null && last.Message == null && last.Tiles != null && last.Tiles.Count > 0)
                     more = string.Join(" · ", last.Tiles.Take(3).Select(t => t.Label + " " + t.Value));
                 ShowToast(more == null

@@ -480,6 +480,18 @@ namespace SeasonReview
 
         /// <summary>rcx-career-v1b: which save is loaded = FM's game (save) name + our club name; null while either is unknown.
         /// (v1 used the game object pointer: PC m9 showed it changes during a load and at kick-off within one save.)</summary>
+        /// <summary>rcx-career-v1d: FM's day now, from the lasting day subscription (rebound when a save is loaded); null when unknown.</summary>
+        internal DateTime? FmDayNow()
+        {
+            try
+            {
+                var b = GameReader.TryGetBindings();
+                if (b == null) return null;
+                return GameText.TryParseGameDate(GameReader.KeepDay(b, _owner) ?? GameReader.Peek(b, "CurrentGameDate"), out var day) ? day : (DateTime?)null;
+            }
+            catch (Exception) { return null; }
+        }
+
         internal static string CareerStamp()
         {
             try
