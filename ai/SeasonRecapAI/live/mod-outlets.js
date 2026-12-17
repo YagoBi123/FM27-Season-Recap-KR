@@ -3004,6 +3004,190 @@
   .s2 .p3b-review .p3b-write{padding:12px 0;margin-top:10px}
   @container stand2 (max-width:899px){.s2 .p3b-grid{grid-template-columns:minmax(0,1fr)}.s2 .p3b .p3b-proof{grid-column:auto;grid-row:auto;margin:12px 0}.s2 .p3b-reply{margin-left:16px}}
   `);
+    // 0709. Save the public subject and the question slot, not the letter or artwork.
+    (function terraceLetters() {
+      const stamp = x => x && x.v3 && Array.isArray(x.v3.terrace) && x.v3.terrace;
+      const authors=['창가의 머플러','왼쪽 끝자리','접은 프로그램','연필 한 자루'];
+      const questions=[
+        ['공이 떠난 뒤에도 누구를 조금 더 지켜보고 싶나요?', '저는 패스를 받은 쪽을 따라갈래요. 같은 순간을 서로 다르게 봐야 편지를 주고받을 얘기가 남을 테니까요. 다음에는 공을 받기 직전의 발걸음부터 적어 볼게요.'],
+        ['다음 득점 옆에 이름을 하나 더 쓴다면 누구일까요?', '저라면 동료를 위해 한쪽으로 비켜 주는 사람을 찾겠어요. 그런 움직임이 보일 때만 제 수첩에 조그맣게 이름을 남겨 두려고요.'],
+        ['기다리던 장면을 못 본 날에는 무엇을 남길까요?', '비워 두는 건 어때요? 전부 채워야 한다고 생각하면 원래 궁금했던 걸 잊을 것 같아요. 저라면 빈칸 옆에 다음에 볼 장면 하나만 써 둘 거예요.'],
+        ['경기가 끝나고 가장 늦게 꺼내 볼 기록은 뭔가요?', '제게는 득점 명단이 그래요. 공을 건넨 사람부터 천천히 떠올려 본 뒤에 맨 마지막으로 골을 넣은 이름까지 맞춰 보고 싶어요.']
+      ];
+      api.vLetter = i => {
+        const row=stamp(i), pair=row && questions[row[4]];
+        return pair ? {q:pair[0],reply:pair[1]} : null;
+      };
+      function person(d,row) {
+        return row && row[1] && api.squadPlayer(d,{id:row[0],name:row[1]});
+      }
+      function eligible(d,p) {
+        return p && typeof p.name==='string' && p.name.trim() && natural(p.apps) && p.apps>0 &&
+          natural(p.assists) && p.assists>0 && api.squadPlayer(d,p)===p;
+      }
+      vStamp.terrace=({d,phase,prev})=>{
+        const last=stamp(prev[0]), who=person(d,last);
+        const answered=last && last[0] && eligible(d,who) && +who.apps>=last[2] && +who.assists>last[3];
+        const p=answered?who:(Array.isArray(d.squad)?d.squad:[]).filter(x=>eligible(d,x)).sort((a,b)=>b.assists-a.assists)[0];
+        return p?[p.id||null,p.name,+p.apps,+p.assists,phase]:[null,'',null,null,phase];
+      };
+      function detail(d,p) {
+        const all=(d.stats||{}).players;
+        if (!p || !Array.isArray(all)) return {};
+        const rows=all.filter(x=>x && api.squadPlayer(d,x)===p);
+        return rows.length===1 && rows[0].s || {};
+      }
+      function print(no,who,phase) {
+        const word=(who||'').trim().split(/\s+/).pop().toUpperCase();
+        const label=word && [...word].length<24?word:'THE TERRACE';
+        const fill=['#efc454','#e9b477','#ecc77d','#f2c662'][phase];
+        const stands=(y,color)=>Array.from({length:15},(_,j)=>{
+          const x=28*j, h=y-((j*13+phase*5)%29);
+          return '<circle cx="'+x+'" cy="'+h+'" r="13"/><rect x="'+(x-16)+'" y="'+(h+10)+'" width="32" height="78"/>'+
+            (j%3===2?'<path d="M'+x+' '+(h+20)+'l-19 -23 -13 -33m32 56 19 -23 14 -32" fill="none" stroke="'+color+'" stroke-width="10"/>':'');
+        }).join('');
+        const center=no?'<text x="190" y="258" font-family="Anton,Arial,sans-serif" font-size="222" text-anchor="middle" fill="#88233b">'+e(no)+'</text>':
+          '<circle cx="190" cy="181" r="82" fill="none" stroke="#88233b" stroke-width="9"/><path fill="#88233b" d="M190 149l34 24-13 40h-42l-13-40z"/><path d="M190 149v-49M224 173l42-17M211 213l28 33M169 213l-28 33M156 173l-42-17" stroke="#88233b" stroke-width="7"/>';
+        const fringe=Array.from({length:10},(_,j)=>'<path d="M0 '+j*6+'h-13M355 '+j*6+'h12" stroke="#7e1933" stroke-width="3"/>').join('');
+        return art('380 390','<rect width="380" height="390" fill="'+fill+'"/><circle cx="201" cy="181" r="150" fill="#fdedb5"/>'+
+          '<path d="'+Array.from({length:65},(_,y)=>'M0 '+y*6+'h380').join('')+'" stroke="#ca6334" stroke-dasharray="1 5" opacity=".85"/>'+
+          center+'<g fill="#91263a">'+stands(300,'#91263a')+'</g><g fill="#211e25">'+stands(350,'#211e25')+'</g>'+
+          '<path d="M86 390L104 289 65 136 76 118 111 127 163 282 171 390M267 390L247 296 283 112 310 106 331 125 306 292 344 390Z" fill="#241c24"/>'+
+          '<g transform="translate(8 103) rotate(-6)"><rect width="355" height="55" fill="#821936"/><path d="M0 3H355M0 51H355" stroke="#fff0b7" stroke-width="4"/>'+
+          '<path d="M16 0v55M33 0v55M322 0v55M339 0v55" stroke="#ffbe38" stroke-width="8"/>'+fringe+
+          '<text x="178" y="28" dominant-baseline="middle" font-family="Anton,Arial,sans-serif" fill="#ffe8ae" font-size="'+Math.min(35,Math.floor(238/[...label].length))+
+          '" text-anchor="middle" letter-spacing=".04em">'+e(label)+'</text></g><path d="M0 372l52-5 52 6 69-11 58 7 54-7 57 7 38-4V390H0Z" fill="#fbefce"/>');
+      }
+      function letter(row,no,stat,pick) {
+        const who=row[1], n=row[3], tag=no?no+'번':who;
+        return pick([
+          '공이 떠난 뒤에도 나는 '+(no?no+'번을':'그 선수를')+' 본다',
+          '나는 골이 들어가면 마지막으로 공을 찬 사람부터 찾는다. 바로 전의 패스를 떠올리려 하면 벌써 시선은 다른 곳에 가 있다. 그래서 다음 경기에는 작은 숙제를 하나 정했다. 공을 내준 뒤에도 '+tag+' 쪽에 잠시 더 눈을 두는 일이다.',
+          '그렇게 정한 건 '+who+'의 기록 옆에서 한참을 보낸 탓이다. '+row[2]+'경기, '+n+'도움. 축구를 보고 집으로 돌아가는 길에 누가 골을 넣었느냐는 질문을 받는다면, 이번엔 그 옆에 이름을 하나 더 붙여 대답하고 싶다.',
+          (natural(stat.kp)?'키패스 '+stat.kp+'회라는 숫자를 읽고 나니':'지난 기록을 들여다보다 보니')+' 다른 장면도 궁금해졌다. 동료의 슈팅이 골문을 빗나간 뒤에는 어디로 움직일까. 다시 공을 받을 자리를 찾을까, 한발 물러나 다음 공격을 기다릴까.',
+          '기록표는 그런 질문에 답해 주지 않는다. 나는 그게 좋다. 숫자를 다 읽고 나서도 한 경기를 더 보고 싶은 이유가 남아 있으니까.',
+          '다음 편지를 쓸 때쯤이면 도움 칸이 '+(n+1)+'로 바뀌어 있을지도 모른다. 그대로여도 괜찮다. 그날은 공을 놓치고도 한동안 따라간 선수 이야기를 먼저 하고 싶다.'
+        ],[
+          '이름 하나를 더 쓸 자리',
+          '공책을 펴고 한 줄을 두 칸으로 나눴다. 한쪽에는 골을 넣는 선수, 옆에는 공을 이어 주는 선수. 이대로 잠깐 바라보고 있으니 줄을 하나 더 그어야 하나 싶다. 그 앞에는 언제나 궁금한 자리가 하나 더 있다.',
+          '오늘은 '+who+'의 도움 칸에서 한참을 멈췄다. 출전은 '+row[2]+'경기, 도움은 '+n+'개다. 이 선수에게 공이 가기 전에 누가 고개를 들었을까. 공이 오지 않아도 뒤쪽으로 돌아 뛰며 길을 열어 줄 사람이 있었을까.',
+          '문득 내 공책이 너무 좁게 느껴졌다. 화살표 하나로 적어 두기엔 패스를 보낼 수도, 접을 수도 있는 짧은 순간이 아깝다. 그때 잠깐 보였을 빈자리를 따로 그려 두고 싶다.',
+          '다음 경기에는 '+tag+' 쪽만 따라가는 대신 그 주변도 한꺼번에 보려 한다. 공을 받지 못한 사람의 이름을 찾으면 따로 동그라미를 그릴 작정이다.',
+          '물론 그 칸을 비워 둬야 하는 날도 있겠다. 내가 본 것과 나중에 상상으로 채워 넣은 것을 구별하고 싶어 처음으로 연필 끝에 지우개를 달았다.'
+        ],[
+          '비어 있는 줄에도 쓸 말은 있다',
+          '나는 마음에 둔 장면이 하나 생기면 그걸 보겠다고 다른 것들을 놓치곤 한다. 이번에는 공을 앞으로 연결한 선수가 잠깐 멈추지 않고 다시 달려가는 모습을 하나만 찾고 싶다. 벌써부터 다른 쪽이 걱정이다.',
+          '선수단 기록에서 눈에 들어온 건 '+who+' 옆에 찍힌 '+n+'도움이다. 다음 한 개를 세어 볼까 하는 생각이 들었다. 하지만 그렇게 목표를 정하면 마음에 드는 패스를 보고도 골이 날 때까지 기뻐하지 못할 것 같다.',
+          '그래서 줄 하나를 비워 놓기로 했다. 슛이 나오지 않더라도, 공이 동료에게 닿지 않더라도, 시도하기 어려웠겠다 싶은 장면을 만난다면 내가 먼저 거기다 표시를 하고 싶다.',
+          '그 빈칸을 채울 사람이 꼭 '+tag+'일 필요도 없다. 한 사람을 잘 보겠다고 펼친 공책에 생각지도 못한 다른 이름이 들어오면 그건 그것대로 반가운 일이다.',
+          '경기가 끝나고 아무것도 쓰지 못했다면 그대로 집에 가져올 생각이다. 얼마나 기다렸는지, 그러다 내가 어디에 눈길을 빼앗겼는지는 그 밑에 작은 글씨로 덧붙이면 된다.'
+        ],[
+          '경기 뒤에 천천히 읽는 순서',
+          '오늘은 순서를 바꿔 봤다. 골을 넣은 선수부터 찾는 대신 누가 마지막에 공을 건넸을지 먼저 떠올려 보는 것이다. 답을 알고 나면 쉬운 문제라도 막상 거꾸로 생각해 보려니 의외로 머뭇거리게 된다.',
+          '그렇게 펼쳐 본 명단에서 '+who+'의 '+n+'도움을 다시 읽었다. 언젠가는 이 숫자 옆에 짧은 낱말을 하나씩 붙일 수 있었으면 한다. 내가 직접 보고도 오래 잊지 못할 만한 말이면 좋겠다.',
+          '빠르게, 가볍게, 혹은 뜻밖에. 어떤 말을 적게 될지는 모른다. 받는 사람이 한 걸음 덜 뛰어도 되는 패스를 만나면 그때는 편하게, 라고 작게 덧붙이고 싶다.',
+          '한 경기의 마지막 장면이 그 앞에 있던 일을 모두 덮어 버리는 날도 있을 것이다. 그럴수록 기록을 펼치기 전에 마음속으로 공이 온 길을 천천히 되짚어 볼 생각이다.',
+          '이 편지를 접으면 이번에는 반대로 첫 패스를 기다릴 차례다. '+tag+' 쪽으로 공이 가는 첫 순간에 나는 어떤 말을 고를까. 답을 미리 적지 않으려고 연필은 아직 주머니 안에 넣어 뒀다.'
+        ]);
+      }
+
+      function plainLetter(g,pick) {
+        const opener=g?g.opp+'전, 우리 팀 기준 '+g.gf+' 대 '+g.ga+'. ':'';
+        return pick([
+          '종이에 적은 점수 너머로',opener+'경기 한 편을 오래 기억하는 데 필요한 건 뭘까. 나는 늘 작은 종이를 꺼내 가운데에 줄을 하나 긋는다. 왼쪽에 우리 팀을 쓰고 오른쪽에 상대 팀을 써 놓으면 바로 그 사이에 공이 굴러갈 자리가 생긴다.',
+          '다음에는 그 빈 곳을 작은 화살표로 채워 보고 싶다. 공이 가는 길을 따라가다가 마음에 드는 패스를 만나면 잠깐 멈추고 싶다. 공을 내준 사람이 잠시 뒤 어디에 서게 될지도 궁금하다.',
+          '이름까지 다 써 넣을 수는 없을 것이다. 등번호를 기억해 두는 것만 해도 내게는 꽤 어려운 일이다. 그래도 눈앞의 작은 조각들을 모으다 보면 한 줄로는 적을 수 없던 이야기가 남을 것 같다.',
+          '일단은 종이 양쪽을 비워 놓았다. 나란히 앉을 사람이 있다면 어느 쪽을 먼저 채울지 물어보고 싶다. 두 사람이 같은 곳에 표시를 할지, 서로 처음 듣는 이름을 알려 줄지도 궁금하다.',
+          '다음 편지는 내가 그은 화살표의 끝에서 시작해 볼까 한다. 어디로 향했든 종이를 펼쳐 봐야 다시 알 수 있는 길이면 좋겠다.'
+        ],[
+          '한 사람만 더 기억한다면',opener+'오늘은 문장을 쓰는 대신 명단의 여백에 작은 동그라미를 그려 보려 한다. 경기에서 가장 오랫동안 이름이 불리지 않을 것 같은 사람을 미리 골라 표시해 둘 생각이다.',
+          '골문 앞에서 공을 기다리는 선수를 보고 있으면 그 뒤를 따라오는 사람이 궁금해진다. 먼저 가서 기다릴 수도 있고, 내내 제자리를 지킬 수도 있겠다. 나는 그런 망설임을 오래 보고 싶다.',
+          '물론 멀리서 한 사람을 내내 찾아다니는 일은 내 생각만큼 쉽지 않을 것이다. 눈을 감았다 뜨는 사이에 공은 방향을 바꿀 수 있고 어느 쪽을 따라갈지 나도 금방 마음을 바꿀 수 있으니까.',
+          '그래도 다음 경기가 끝나면 딱 한 이름만 더 꺼내 보고 싶다. 잘했는지 못했는지 줄을 세우는 대신, 그 사람에게 공이 오기 직전에 내가 어떤 생각을 했는지 짧게 쓰려고 한다.',
+          '내가 고른 이름과 당신이 적은 이름이 다르면 좋겠다. 돌아오는 길에 서로 한 명씩 새로 알아 갈 수 있으면 그날은 꽤 오래 기억하게 될 것 같다.'
+        ],[
+          '기다리는 쪽을 응원하는 날',opener+'내가 오늘 마음에 새겨 두려는 건 기회를 기다릴 선수다. 경기가 시작될 때 함께 뛰지 못해도, 준비를 마치고 나가는 짧은 순간에 그 사람의 이름을 한 번은 제대로 기억해 보고 싶다.',
+          '공이 멀리 있는 동안에는 누굴 봐야 하나 생각하다가 자꾸만 명단 아래쪽으로 시선이 간다. 다음에 빈자리가 나면 누가 그쪽으로 갈까. 그 이름을 부르게 될 순간은 얼마나 멀리 있을까.',
+          '아무도 부르지 않는 날도 있을 것이다. 그때의 기분을 내가 짐작해서 쓰는 일은 삼가려고 한다. 내가 아는 기다림은 내 쪽에서 보낸 시간뿐이라는 생각이 든다.',
+          '다음번에는 후보 명단에서 떠올린 이름 하나를 종이 귀퉁이에 적어 둘 작정이다. 시간이 지나도 그 이름을 굳이 지우고 다른 이름으로 바꿔 쓰지는 않으려고 한다.',
+          '바라던 장면을 만나면 좋은 일이다. 만나지 못하더라도 그다음 경기를 보러 갈 때 종이를 한 번 더 펼쳐 볼 핑계가 생기는 셈이다.'
+        ],[
+          '마지막에 펼치는 기록 한 장',opener+'나는 경기를 다 보고 나면 가끔 아무것도 읽지 않은 채 잠깐 앉아 있고 싶다. 제일 먼저 떠오르는 것이 무엇인지 궁금해서다. 미리 답을 알게 되면 내 기억이 슬며시 바뀔 것 같다.',
+          '다음에는 첫 번째로 떠오른 장면을 마음속으로 거꾸로 돌려 보려고 한다. 그 자리에 오기 전의 공은 어디에 있었을까. 그 바로 앞에는 누구의 발끝을 떠났을까.',
+          '정확히 맞힐 자신은 없다. 누구의 이름도 생각나지 않을 때는 방향만 그려 둘 생각이다. 왼쪽인지 오른쪽인지, 멀리 갔는지 짧게 돌아왔는지 나중에 다시 떠올릴 단서가 있으면 된다.',
+          '기록을 펼칠 때가 되면 그제야 내가 오래 쳐다보던 사람과 이름이 남은 선수를 나란히 놓아 볼 것이다. 둘이 전혀 다르다면 그 이유를 이야기하는 편지가 한 통 더 생길지도 모른다.',
+          '이런 얘기를 쓰다 보니 오늘은 오히려 다음 경기가 더 궁금해졌다. 또 어떤 이름이 내 수첩의 마지막 줄까지 따라올까.'
+        ]);
+      }
+      vPress.terrace=({d,g,f,i,s,phase,prev,pick,say})=>{
+        const row=stamp(i);
+        if (!row || !api.vLetter(i)) return '';
+        const p=person(d,row);
+        if (row[1] && (!eligible(d,p) || +p.apps!==row[2] || +p.assists!==row[3])) return '';
+        const detailRow=detail(d,p), no=p && natural(p.number) && p.number>0 && p.number<=99 ? +p.number : 0;
+        const last=stamp(prev[0]), prior=api.vLetter(prev[0]), {q,reply}=api.vLetter(i);
+        const answered=p && last && row[0] && str(row[0])===str(last[0]) && row[1]===last[1] &&
+          row[2]>=last[2] && row[3]>last[3];
+        const page=[1,2,3].includes(s.page)?s.page:0;
+        const labels=['편지','기록 메모','한 컷','답장'];
+        const tabs=labels.map((x,j)=>button('page',(j+1)+'면　'+x,''+j,page===j?'p3t-on':'')).join('');
+        const fig=()=>'<div class="p3t-print">'+print(no,p?p.name:'',phase)+'<b>'+
+          e((no?no+'　/　':'')+(p?p.name:d.club))+'</b></div>';
+        const stats=p?[row[2]+'경기',natural(p.goals)?+p.goals+'골':'',row[3]+'도움'].filter(Boolean).join(' · '):
+          g?g.opp+'전 '+score(g):f.lead||d.club;
+        const detailStats=['kp','cc'].map((key,j)=>natural(detailRow[key])?['키패스 ','기회 창출 '][j]+detailRow[key]+'회':'').filter(Boolean);
+        const panel='<div class="p3t-stats"><b>기록 메모</b>　'+(p?'선수단 누적':g?'경기 결과':'구단')+'　'+e(stats)+
+          (detailStats.length?'<br><b>선수 상세</b>　'+e(detailStats.join(' · ')):'')+'</div>';
+        const frame=body=>'<article class="p3t"><div class="s2-between p3t-mast"><strong>'+e(name('terrace',d))+
+          '</strong><b>'+e(d.club)+'　/　팬진</b><em>가상 독자 편지</em></div><div class="s2-row p3t-nav">'+tabs+'</div>'+
+          '<div class="p3t-grid">'+body+'</div></article>';
+        if (page===1) {
+          return frame('<div><span>2면　/　편집부</span><h2>'+e(p?p.name:d.club)+'</h2>'+panel+
+            '<details open><summary>기록을 읽는 범위</summary>'+say(p?
+              pick('선수단 전체 누적에서 출전과 도움을 확인했다.','이번 편지의 수치는 한 경기의 기록과 따로 읽어야 한다.',
+                '선수별 기록에는 서로 다른 대회가 함께 들어갈 수 있다.','도움 한 줄로 당시 패스의 방향까지 알 수는 없다.'):
+              pick('이름을 확인하지 못한 장면은 감상으로만 남겨 둔다.','경기마다 명단을 확인한 뒤 선수 이야기를 잇는다.',
+                '선발과 대기 명단은 각각 확인이 필요하다.','팀 기록과 필자의 기억은 나눠 읽는다.'))+'</details></div>'+fig());
+        }
+        if (page===2) {
+          return frame(fig()+'<div><span>3면　/　편집부 삽화</span><h2>'+e(pick('머플러 너머로','다음 이름을 기다리며','빈칸을 들고','한 줄씩 거꾸로'))+'</h2>'+
+            say(pick('머플러를 내려놓으면 그 너머로 무엇이 가장 먼저 보일까?',
+              '등을 맞댄 두 사람의 수첩에 서로 다른 이름을 적어 보면 어떨까?',
+              '기다리다 목이 길어질까 봐, 오늘은 머플러를 한 바퀴 더 감아 본다.',
+              '글씨를 따라 오른쪽에서 왼쪽으로, 이번엔 공이 지나온 길을 상상해 본다.'))+
+            '<div class="p3t-sign">편집부 창작 삽화</div></div>');
+        }
+        if (page===3) return frame('<div><span>4면　/　이번 편지의 물음</span>'+say(q,'h2')+
+          '<div class="p3t-sign">'+authors[phase]+'　/　가상 필자</div></div><div><span>독자의 답장</span>'+
+          say(reply)+'<div class="p3t-sign">'+authors[(phase+1)%4]+'　/　가상 독자</div></div>');
+        const [title,...paragraphs]=p?letter(row,no,detailRow,pick):plainLetter(g,pick);
+        const lead=answered?say('지난 편지에 적은 '+row[1]+'의 도움이 '+last[3]+'개에서 '+row[3]+'개로 늘었다.','p','p3t-note'):
+          prior?'<span>지난 편지의 물음</span>'+say(prior.q,'p','p3t-note'):'';
+        return frame('<div>'+fig()+panel+'</div><div><span>응원석에서 보내는 편지　/　'+authors[phase]+'</span><h2>'+e(title)+'</h2>'+
+          lead+paragraphs.map(x=>say(x)).join('')+say(q,'p','p3t-note')+
+          '<div class="p3t-sign">가상 필자　/　'+authors[phase]+'</div></div>');
+      };
+    }());
+    styles.push(`
+  .s2 .p3t{background:#fbefce;color:#241b21;padding:clamp(16px,2.2cqw,32px);border-radius:4px}
+  .s2 .p3t-mast{gap:16px;border-bottom:4px solid #2b2123;padding-bottom:12px}
+  .s2 .p3t-mast strong{font:clamp(32px,4.7cqw,54px)/1.2 var(--fat);letter-spacing:-.02em;transform:skew(-6deg);text-transform:uppercase}
+  .s2 .p3t-mast em{border:2px solid #87243b;color:#87243b;padding:5px 12px;transform:rotate(-3deg);font-size:15px;font-weight:bold;font-style:normal;margin-left:auto}
+  .s2 .p3t-nav{padding:10px 0;border-bottom:1px solid #aa9161}
+  .s2 .p3t-nav .s2-btn{color:#3d2423;background:transparent;border-color:transparent}
+  .s2 .p3t-nav .s2-btn:hover,.s2 .p3t-nav .p3t-on{color:#ffefc8;background:#812039}
+  .s2 .p3t-grid{display:grid;grid-template-columns:minmax(0,39fr) minmax(0,61fr);align-items:start;gap:clamp(20px,3cqw,42px);max-width:1180px;margin:22px auto 8px}
+  .s2 .p3t-print{display:grid;justify-items:start}
+  .s2 .p3t-print svg{width:100%;height:auto;display:block}
+  .s2 .p3t-print b{position:relative;transform:rotate(-3deg);max-width:88%;margin:-13% 0 3px 6%;padding:6px 14px;background:#ffca50;font:clamp(18px,2cqw,25px) var(--fat);text-transform:uppercase;letter-spacing:.035em}
+  .s2 .p3t-grid>div>span,.s2 .p3t-grid summary,.s2 .p3t-stats b,.s2 .p3t-sign{font-size:14px;font-weight:700;color:#87243b}
+  .s2 .p3t-sign{text-align:right}.s2 .p3t-grid summary{cursor:pointer}
+  .s2 .p3t-grid h2{font:clamp(30px,3.8cqw,45px)/1.2 var(--fat);letter-spacing:-.035em;text-wrap:balance;margin:9px 0 17px;color:#241b21}
+  .s2 .p3t-grid p{font:700 clamp(16px,1.5cqw,19px)/1.85 var(--ser);margin:13px 0;letter-spacing:-.021em;max-width:41em}
+  .s2 .p3t-grid p.p3t-note{color:#812039}
+  .s2 .p3t-stats{padding:12px 0;border-block:1px dashed #a08b63;margin:16px 0;font-size:15px;color:#453627;line-height:1.85}
+  @container stand2 (max-width:899px){.s2 .p3t-grid{grid-template-columns:minmax(0,1fr)}.s2 .p3t-grid .p3t-print{max-width:380px;margin:auto}.s2 .p3t-nav{gap:4px}.s2 .p3t-nav .s2-btn{padding-inline:8px}}
+  `);
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
