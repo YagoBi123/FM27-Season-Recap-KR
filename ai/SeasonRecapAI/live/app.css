@@ -1578,6 +1578,18 @@ button.primary { padding: 12px 18px; border-radius: 10px; border: 0; background:
 .yr-msnote { margin: 14px 0; font-size: 12.5px; color: var(--muted); background: var(--soft, rgba(var(--ov, 255, 255, 255), .03)); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; }
 .yr-face .face.huge, .yr-face .initials.huge { width: 150px; height: 150px; }
 @media (max-width: 1000px) { .yr-cols { grid-template-columns: 1fr; } }
+/* Arrival count shares the existing date/form slot, never the live stats. */
+#view-mini :is(.mini-tag,.mnl-sub,.mnl-st em,.mini-sec h4,.mini-sec h4>span) {font-size:12px}
+#view-mini .mini-sec h4 {flex-wrap:wrap; row-gap:3px}
+#view-mini #mnNews[hidden], #view-mini .mh-t:has(#mnNews:not([hidden]))>span:not(#mnNews),
+#view-mini #mnNews:not([hidden])+.t-form {display:none}
+#view-mini #mnNews:not([hidden]) {
+  display:inline-block; flex:none; border-radius:8px; padding:1px 6px; vertical-align:middle;
+  font-size:12px; line-height:1.4; font-weight:800; white-space:nowrap;
+  background:#23483f; color:#a4ffe0; font-variant-numeric:tabular-nums
+}
+#view-mini .mh-t:has(#mnNews:not([hidden])) {min-width:78px}
+#view-mini .t-top:has(#mnNews:not([hidden])) {gap:4px}
 /* very small mini */
 body.tinymode main { padding: 6px 8px; }
 .tiny { display: grid; gap: 4px; }

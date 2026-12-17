@@ -4362,6 +4362,8 @@
     noteOut(ic ? String(ic.textContent || '').trim().slice(0, 4) : '🔔', b.textContent || '', s && s !== b ? s.textContent || '' : '', '');
   }); }); }).observe(toastStack(), { childList: true }); } catch (e) { }
   function toast(icon, title, text, view, quiet) {
+    if (isMini && !quiet && lhHold(view, title, text) && toastOn(view) &&
+        window.YG.miniHold(icon, title, text, view)) return;
     if (!quiet) noteOut(icon, title, text, view === false ? '' : (view || toastView(title, text)));   // qol-v1: 🔔 알림함 keeps every notice (al-one-v1: queued until it is ready)
     if (!toastOn(view)) return;
     if (lhHold(view, title, text)) { var LQ = state.lhQ || (state.lhQ = []); LQ.push([icon, title, text, view]); if (LQ.length > 20) LQ.shift(); return; }
@@ -4395,7 +4397,7 @@
   //   A notice the user just caused (view false) and match ones still show. At full time: one notice → shown as it was; more → one card.
   var LH_OFF = /^(market|desk|ledger|xfer|scout|diary|youth|trophy|story|ach|yach|cards|deck|fans|club|shop|bingo|stand|records|stats|lab|lobby|chron|book|tr-[a-z0-9]+|mcard)$/;
   // FIX-H1 (Fable 6.0.20): only notices that name their room are held (never toastView's word guess), and never right after a click or key
-  var lhIn = 0; ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { lhIn = Date.now(); }, true); });
+  var lhIn = 0; ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (!(isMini && e.target && e.target.id === "miniSize")) lhIn = Date.now(); }, true); });
   function lhHold(view, title, text) {
     if (!view || isOverlay || !matchOnNow() || Date.now() - lhIn < 1500) return false;
     return LH_OFF.test(String(view).split('@')[0]);
@@ -5482,7 +5484,7 @@
       lastName, logoSrc, matchOdds, mcBitPos, mcFlow, mcId, mcListKey, mcOnPitch, mcReview, mcSt, md, miniAuto,
       miniGhostSet, miniOpacity, miniSize, mnMineHome, morphView, mrRoleOf, mrScore, mrTable, myTeamName, num,
       packPopup, pct, posName, resKo, sbxAttrs, sbxBug, sbxKind, spoilSc, state, strengths, toast, toggleMini,
-      topDate, yTracks, ymd, ysMode, resetMiniOff
+      topDate, yTracks, ymd, ysMode, resetMiniOff, careerKey, toastOn
     }; }, run, failed);
   }
   function resetMiniOff() { miniOff = 0; }
@@ -29411,6 +29413,15 @@
   window.YG.isFriendlyComp = isFriendlyComp;   // cons-friendly-v1: one rule for 친선 · 프리시즌 · 테스티모니얼 (modules had /친선|friendly/ only)
   window.YG.flOdds = flOddsFor; window.YG.mcAltIn = mcAltIn;   // ht-sheet-v1: 후반에 걸린 것 uses the 승리 확률 model; the 교체 row the 교체 체크's own pick
   window.YG.SC_DK2G = SC_DK2G;   // xai: same position groups as scMk
+  // The paper has its own toast. Queue even if its lazy module beats miniwin.
+  if (isMini) window.YG.miniHold = function (icon, title, text, view, paper) {
+    if (!matchOnNow()) return false;
+    var d = state.data;
+    (state.mnArrivals || (state.mnArrivals = [])).push({ icon, title, text, view, paper,
+      club: d.club, career: d.career, season: d.season, date: d.gameDate, at: Date.now() });
+    if (PANES.miniwin) PANES.miniwin.news(d);
+    return true;
+  };
   window.YG.noteOut = noteOut;   // xai: queues a quiet note until 알림함 is ready
   window.YG.money = function (v, d) { return moneyRaw(d || state.data, v); };   // cons-money-v1 (6.0.1): every module shows money the way the game does (£ or 원), one formatter
   window.YG.openSettings = function (sec, q) { openNotiSettings(sec, q); }; window.YG.openKeys = openKeysHelp; window.YG.openHelp = openHelp; window.YG.openFacePack = openFacePack; // v5.19 설정 hub: YG.openSettings('lab') opens at a section
