@@ -4221,7 +4221,7 @@
       var K={id,big:paper(big),dk:kioskResult(g),n:O.length,
         rows:O.filter(o=>o!==big&&o.k!=='offside').slice(0,4).map(paper).filter(r=>r.h)};
       if (!K.big.h) return;
-      if (big.kioskLead) K.big.lead=big.kioskLead(d,idx);
+      if (big.kioskLead) try { K.big.lead=big.kioskLead(d,idx); } catch (e) {}
       KS.fallback=null;
       try { localStorage.setItem('yagobi.kiosk',JSON.stringify(K)); } catch(e) { KS.fallback=K; }
       var box=document.querySelector('#view-now .ks-card');
