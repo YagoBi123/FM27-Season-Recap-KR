@@ -2262,6 +2262,207 @@
   .s2 .p3l-note p{font-size:15px;margin:4px 0}
   @container stand2 (max-width:730px){.s2 .p3l-spread{grid-template-columns:1fr}.s2 .p3l-table>div{grid-template-columns:1fr 36px 36px 56px}}
   `);
+    // Chronicle. Follow both marks by ID. Totals never tell us the order of two events.
+    (function () {
+      const rows=x=>Array.isArray(x)?x.filter(Boolean):[];
+      const count=x=>natural(x)?+x:null;
+      const ident=p=>p && p.id!=null && str(p.id).trim() && str(p.id)!=='0'?str(p.id):null;
+      const match=(d,p)=>p && p.name && count(p.apps)>0 && api.squadPlayer(d,p)===p;
+      const role=p=>p.keeper===true || p.pos==='GK'?'g':+p.line===1 || /^(CB|RB|LB|FB|RWB|LWB)$/.test(p.pos)?'d':'a';
+      const eligible=p=>ident(p) && count(p.goals)!=null && count(p.assists)!=null;
+      const tied=p=>eligible(p) && +p.goals>0 && +p.goals===+p.assists;
+      // [tracked ID, name, two milestones, previous G/A, current G/A, subject ID].
+      vStamp.chron=({d,f,i,prev,phase})=>{
+        if(!f.current) return;
+        const team=rows(d.squad).filter(p=>match(d,p));
+        if(!team.length) return;
+        const history=prev.filter(x=>Array.isArray(x.v3?.chron));
+        const old=history[0]?.v3.chron, lastID=old && old[0];
+        const prior=lastID && team.find(p=>ident(p)===lastID && p.name===old[1] && eligible(p));
+        const active=prior && old.slice(2,8).every(natural) && (old[6]<old[2] || old[7]<old[3]) &&
+          +prior.goals>=old[6] && +prior.assists>=old[7];
+        const changed=active && (old[6]<old[2] && prior.goals>=old[2] || old[7]<old[3] && prior.assists>=old[3]);
+        const used=new Set(history.slice(0,3).map(x=>x.articles?.chron?.by));
+        const pool=team.filter(p=>!used.has(p.name) && !(active && p===prior));
+        const score=p=>phase===1&&role(p)==='d'?5000 + +p.apps:phase===2&&role(p)==='g'?5000 + +p.apps:
+          phase===3 ? (count(p.assists)||0)*50+ +p.apps : tied(p)?3000 + +p.goals:
+            (count(p.goals)||0)+(count(p.assists)||0)+ +p.apps/1000;
+        const subject=changed?prior:(pool.length?pool:team).slice().sort((p,q)=>score(q)-score(p))[0];
+        const follow=active?prior:(eligible(subject)&&role(subject)==='a'?subject:null);
+        const v=follow?[ident(follow),follow.name,active?old[2]:+follow.goals+1,active?old[3]:+follow.assists+1,
+          active?old[6]:+follow.goals,active?old[7]:+follow.assists,+follow.goals,+follow.assists,ident(subject)]:
+          [null,'',null,null,null,null,null,null,ident(subject)];
+        const by=subject.name, title=by+(changed?'의 질문에 답하다':tied(subject)?'의 다음 한 칸은?':
+          role(subject)==='g'?'의 골문':role(subject)==='d'?'의 수비 기록':'의 시즌 카드');
+        i.articles.chron={title,by,lines:[[subject.apps+'경기',natural(subject.goals)?subject.goals+'골':'',
+          natural(subject.assists)?subject.assists+'도움':''].filter(Boolean).join(' · ')]};
+        return v;
+      };
+      function update(v) {
+        if(!v?.[0] || !v.slice(2,8).every(natural)) return '';
+        const [id,n,t,u,g,a,G,A]=v, goal=g<t&&G>=t, assist=a<u&&A>=u;
+        return goal&&assist?n+'의 '+t+'호 골과 '+u+'번째 도움을 함께 확인했다. 어느 쪽이 먼저였는지는 누적 기록만으로 알 수 없다.':
+          goal?n+'의 시즌 '+t+'호 골이 확인됐다.':assist?n+'의 시즌 '+u+'번째 도움이 기록됐다.':'';
+      }
+      const marks=v=>v?.[0]?[v[6]<v[2]?v[2]+'호 골':'',v[7]<v[3]?v[3]+'번째 도움':''].filter(Boolean).join(' · '):'';
+      function youth(d) {
+        const players=rows(d.youth?.players).filter(p=>p.name && !p.left && !p.borrowed && !p.track?.left);
+        const first=players.filter(p=>p.firstTeam===true && !p.loan && !p.onLoan && p.track?.team!=='loan' && count(p.apps)>0 &&
+          players.filter(q=>ident(p)?ident(q)===ident(p):q.name===p.name).length===1 &&
+          !rows(d.squad).some(q=>ident(p)?ident(p)===ident(q) && (q.name!==p.name || count(q.apps)===0):q.name===p.name && count(q.apps)===0));
+        const loan=players.filter(p=>p.track?.team==='loan' && !p.firstTeam);
+        return [...first.map(p=>[p.name,'이번 시즌 1군 출전 · '+p.apps+'경기']),...loan.map(p=>[p.name,'임대 중'])];
+      }
+      function shirt(p) {
+        const no=count(p.number), label=p.name.split(/\s+/).pop();
+        if(!no || no>999) return '<div class="p3c-plaque">'+e(p.name)+'<small>시즌 기록 카드</small></div>';
+        return art('290 342','<rect width="290" height="342" fill="#67172e"/><circle cx="145" cy="151" r="115" fill="#f4c771" stroke="#ebb259" stroke-width="10"/>'+
+          '<path d="M3 3H287V339H3ZM7 7H283V335H7Z" fill="none" stroke="#dca455"/>'+
+          '<g transform="translate(145 47) scale(1.16) rotate(-5)"><path d="M-28 3Q-1 16 28 3L69 17 104 67 74 86 61 68 65 189Q0 201 -65 189L-61 68 -74 86 -104 67 -69 17Z" fill="#932143" stroke="#fff0c9" stroke-width="3"/>'+
+          '<path d="M-61 68l6 -40 4 75 9 83 -22 2ZM61 67l-6 -40 -6 74 -7 86 21 1ZM-57 100L-28 162 -43 148 -51 151ZM54 119l-26 44 17 -13 6 2Z" fill="#55132c"/>'+
+          '<path d="M-70 17l40 -14 6 10 -41 18 -35 36 -4 -1ZM70 17L30 3l-6 10 41 18 35 36 4 -1Z" fill="#b83a53"/>'+
+          '<path d="M-100 61l30 18M100 61L70 79M-64 182Q0 192 64 182M-66 19l34 -12M66 19L32 7" fill="none" stroke="#fff2d1" stroke-width="4"/>'+
+          '<path d="M-28 3Q0 11 28 3Q0 39 -28 3Z" fill="#55132c" stroke="#fff2d1" stroke-width="3"/>'+
+          (label.length<=11?'<text x="0" y="49" font-family="Arial" font-weight="900" fill="#fff2d1" font-size="14" text-anchor="middle">'+e(label)+'</text>':'')+
+          '<text y="158" font-family="Anton,Arial" fill="#fff2d1" font-size="'+(no>99?63:94)+'" text-anchor="middle">'+no+'</text></g>'+
+          '<text x="145" y="310" font-family="Georgia" font-weight="bold" fill="#ffe3a4" font-size="17" letter-spacing="2" text-anchor="middle">CITY ARCHIVE</text><path d="M30 304h32m164 0h34" stroke="#e9b15b" stroke-width="2"/>');
+      }
+      vPress.chron=({d,g,f,s,i,a,prev,say,pick})=>{
+        const v=i.v3?.chron;
+        if(!f.current || !Array.isArray(v) || !a.by) return '';
+        const p=api.squadPlayer(d,{id:v[8],name:a.by});
+        if(!match(d,p) || ident(p)!==v[8]) return '';
+        const current=v[0] && v[0]===ident(p);
+        if(current && (+p.goals!==v[6] || +p.assists!==v[7])) return '';
+        const n=p.name, G=count(p.goals), A=count(p.assists), starts=count(p.starts), apps=+p.apps, mins=count(p.minutes);
+        const no=count(p.number), num=no?'등번호 '+no+'번　':'';
+        const startsOK=starts!=null && starts<=apps, duration=mins>0?mins.toLocaleString('ko-KR')+'분':'';
+        const detail=rows(d.stats?.players).filter(x=>ident(p)&&ident(x)===ident(p));
+        const m=detail.length===1 && (!detail[0].name || detail[0].name===n) && detail[0].s || {};
+        const kind=role(p);
+        const stats=(kind==='d' && natural(m.hdc)&&natural(m.hda) && +m.hdc<=+m.hda?
+          [['헤더 성공',m.hdc],['헤더 시도',m.hda]]:kind==='g'?[['선방',m.sv],['무실점 경기',m.cs]]:
+          [['슈팅',m.shots],['키패스',m.kp]]).filter(([,value])=>natural(value));
+        const ans=update(v), ask=marks(v);
+        const who=prev.filter(x=>x.v3?.chron?.[0] && x.v3.chron[0]===ident(p) && x.v3.chron[1]===n);
+        const old=who[0]?.v3.chron;
+        const youthList=youth(d), page=s.page===2&&!youthList.length?0:Number(s.page)||0;
+        const badge=art('60 60','<path d="M30 4 53 15V35Q51 49 30 57Q9 49 7 35V15Z" fill="#832340"/><path d="M14 32H46M17 26V19L27 25V18L37 25V14H41V30M21 39H39M26 45H34" fill="none" stroke="#f8d585" stroke-width="3"/>');
+        const label=(k,v)=>'<div class="p3c-line"><span>'+e(k)+'</span><b>'+e(v)+'</b></div>';
+        const card=(g,a)=>[natural(g)?g+'골':'',natural(a)?a+'도움':''].filter(Boolean).join(' · ');
+        const mast='<header>'+badge+'<b>'+e(name('chron',d))+'</b><span>'+e(d.club)+' 구단지<br>'+e(d.season)+'　·　인물 연재</span></header>';
+        const nav=['인물','기록 카드',youthList.length?'유스 소식':'','연재 수첩'].map((t,j)=>t?button('page',(j+1)+'면　'+t,''+j,page===j?'is-on':''):'').join('');
+        let body='',more='';
+        if(page===1) {
+          body='<h2>'+e(n)+'의 시즌 카드</h2>'+label('선수단 누적',apps+'경기'+(startsOK?' · 선발 '+starts+'회':'')+(duration?' · '+duration:''))+
+            (old?label('지난 기록',card(old[6],old[7])):'')+(card(G,A)?label('이번 기록',card(G,A)):'')+
+            stats.map(([k,z])=>label('선수 상세 · '+k,z+'회')).join('')+(ans?say(ans):'')+(ask?label(v[1]+' · 확인할 기록',ask):'');
+        } else if(page===2) {
+          body='<h2>유스 소식</h2>'+youthList.map(([x,y])=>label(x,y)).join('');
+        } else if(page===3) {
+          const prior=prev.filter(x=>x.printed?.chron && x.articles?.chron && !x.rebuilt);
+          body='<h2>연재 수첩</h2>'+(ans?say(ans):'')+(ask?label(v[1]+' · 계속 확인',ask):label('이번 인물',n))+
+            [...new Set([...who.filter(x=>prior.includes(x)),...prior])].slice(0,6).map(x=>{
+              const t=x.v3?.chron;
+              return button('open-issue',[x.date||'시즌 중간판',x.articles.chron.title,
+                t?.[0]?t[1]+' · '+card(t[6],t[7]):''].filter(Boolean).join('　')+'　↗',x.id,'p3c-book');
+            }).join('');
+        } else {
+          const intro=pick(
+            startsOK?apps+'경기 중 '+starts+'경기에 선발로 나섰다.':n+'의 시즌 출전은 '+apps+'경기다.',
+            n+'의 이름이 이번 시즌 출전 기록에 '+apps+'번 올랐다.'+(startsOK?' 처음부터 뛴 경기는 '+starts+'번이다.':''),
+            '출전한 경기부터 세어 보자. '+n+'의 선수단 기록에는 '+apps+'경기가 적혔다.',
+            n+'의 시즌을 따라가면 지금까지 '+apps+'경기를 만난다.'+(startsOK?' 그중 선발은 '+starts+'번이었다.':''));
+          const tally=G!=null && A!=null?pick('직접 넣은 골은 '+G+'개, 동료의 골을 도운 횟수는 '+A+'번이다.',
+            '기록지에 남긴 공격 포인트는 '+G+'골과 '+A+'도움이다.','도움 칸에는 '+A+'개, 득점 칸에는 '+G+'개가 찍혔다.',
+            '마무리로 '+G+'골을 보탰고 마지막 패스로 '+A+'도움을 올렸다.'):G!=null?pick(
+            '득점 기록에는 '+G+'골이 남았다.','골을 넣은 횟수는 '+G+'번이다.','시즌 누적 득점은 '+G+'골로 집계됐다.','이번 시즌의 득점란에 적힌 숫자는 '+G+'다.'):'';
+          const metric=stats.map(([k,z])=>k+' '+z+'회').join(', ');
+          const detailLine=metric?pick('선수 상세에는 '+metric+'가 남아 있다.','좀 더 들여다볼 기록은 '+metric+'다.',
+            '상세 기록에서 눈에 들어오는 건 '+metric+'다.','개인 기록을 한 줄 더 읽자. '+metric+'다.'):'';
+          const dual=stats.length===2;
+          const point=kind==='g'?'한 차례의 선방과 한 경기 전체의 무실점은 단위가 다르다.':
+            kind==='d'&&stats[0]?.[0]==='헤더 성공'?'공중에서 겨룬 횟수와 거기서 이긴 횟수를 나눠 읽는다.':
+            pick('두 수치만으로 다음 선택을 단정할 수 없다.','기회를 만든 횟수가 곧 득점으로 이어진 횟수는 아니다.',
+              '슛을 택한 장면과 패스한 장면의 조건은 기록지에서 보이지 않는다.','어느 장면에서 누가 비어 있었는지는 이 표에 나오지 않는다.');
+          const dots=(key,n)=>n==null?'':'<span>'+key+'　<b>'+n+'</b>　'+
+            (n<=8?'<i aria-hidden="true">'+'● '.repeat(n)+'○</i>':'')+'</span>';
+          const title=ans?'지난 호의 질문, '+n+'의 답':tied(p)?G+'골, '+A+'도움.<br>'+e(n)+'의 다음 한 칸은?':e(a.title);
+          const closing=ask?v[1]+'　'+ask:current?'두 기록 모두 확인':n+'　'+apps+'경기 출전';
+          body='<div class="p3c-grid"><div class="p3c-card">'+shirt(p)+'<small>선수단 기록 카드　/　'+e(n)+'</small></div>'+
+            '<div><strong>우리 팀의 얼굴　　'+e(num+n)+'</strong><h2>'+title+'</h2>'+
+            (ans?say(ans):'')+say(intro+' '+tally)+
+            ((G!=null || A!=null)?'<div class="p3c-dots">'+dots('득점',G)+dots('도움',A)+'</div>':'')+
+            label('선수단 누적'+(duration?'　·　'+duration+' 출전':''),G!=null&&A!=null&&Math.max(G,A)<=8?'○ 다음 기록':'')+
+            (metric?say(detailLine+(dual?' '+point:'')):'')+
+            '<div class="p3c-follow">'+(ask?'다음에 확인할 것':'이번 기록')+'　　<b>'+e(closing)+'</b></div></div></div>';
+          const usage=duration?pick('그라운드에서 보낸 시간은 '+duration+'이다.','경기마다 주어진 시간이 달라도 모두 더하면 '+duration+'이다.',
+            '기록지의 출전 시간을 합치면 '+duration+'에 이른다.','이번 시즌 뛰어온 시간을 분으로 적으면 '+duration+'이다.'):'';
+          const onField=pick('한 선수가 뛰어온 시간을 먼저 살핀 건 골이나 도움을 기록하지 못한 순간까지 그의 시즌에 담고 싶어서다. 경기 뒤의 짧은 득점 명단에서는 찾기 어려운 대목이다.',
+            '어떤 경기는 초반부터, 또 어떤 경기는 마지막 장면부터 기억에 남는다. 출전 횟수 하나에 그 모든 순간을 같은 무게로 담기는 어렵다.',
+            '명단에 든 날을 모두 출전으로 세지 않았다. 이 카드의 첫 줄은 실제로 경기에 나선 날을 모아서 쓴 것이다.',
+            '공 한 번 잡지 못하는 동안에도 경기의 시계는 간다. 하이라이트에서 빠진 시간까지 더해야 이 선수가 보낸 계절이 보인다.');
+          const minutesNote=startsOK?pick(
+            '이번 시즌 '+apps+'경기 가운데 선발 명단에 오른 날은 '+starts+'번이다.',
+            '출전한 '+apps+'경기와 선발 '+starts+'경기를 구분해 기록했다.',
+            '경기에 나선 횟수는 '+apps+'회다. 그 가운데 '+starts+'경기는 시작부터 함께했다.',
+            '최초 명단에 올라 경기 시작부터 나선 횟수는 '+starts+'번, 전체 출전은 '+apps+'번이었다.'):'';
+          const columns=[current&&ask?pick(n+'의 카드에 자리를 남겨 뒀다. '+ask+' 기록을 기다리는 자리다. 다음 호를 펼치면 다시 이 줄부터 읽을 생각이다.',
+            '이번에 눈여겨볼 기록은 '+ask+'이다. '+n+'의 지난 기록을 옆에 놓고 어느 줄에 새 숫자가 찍힐지 살펴본다.',
+            '수첩 한쪽에 '+n+'의 이름을 적었다. 다음으로 확인할 항목은 '+ask+'이다. 지금 적어 둔 숫자가 다음 호의 출발점이다.',
+            '연재는 아직 끝나지 않았다. '+n+'에게 남은 질문은 '+ask+'이다. 답이 들어오면 앞서 쓴 대목부터 다시 들춰보려 한다.'):
+            pick(n+'의 이름 옆에는 출전한 날부터 적었다.','구단지의 이번 인물은 '+n+'이다.','오늘은 '+n+'의 한 시즌을 돌아본다.',n+'의 자리를 기록지에서 찾았다.'),
+            [minutesNote,usage,onField].filter(Boolean).join(' ')];
+          if(dual) {
+            if(kind==='g') columns.push('선방은 골문을 향한 시도 하나를 막을 때마다 센다. 한 경기에서도 여러 번 늘 수 있는 기록이다. 반면 무실점은 경기 한 편을 다 보고 나서야 적을 수 있다. 선방이 많았던 날 실점도 있었는지 궁금하다면 경기별 기록을 펼쳐야 한다.');
+            else if(kind==='d' && stats[0][0]==='헤더 성공') columns.push('머리에 닿은 공이 어느 쪽으로 향했을까. 헤더 시도와 성공의 차이는 한 가지 대답을 준다. 하지만 공격 지역과 수비 지역을 구분해 주지 않는 표에서 실점을 막은 장면을 골라낼 수는 없다.');
+            else columns.push(pick('슈팅은 직접 마무리를 시도한 횟수다. 키패스는 동료가 슈팅으로 이어 간 패스를 센다. 득점자 명단에 이름이 없어도, 도움 칸에 표시가 남지 않아도 다른 선수에게 골문을 두드릴 기회를 건넨 장면이 여기 들어 있다.',
+              '공격을 끝내려는 발과 다음 사람에게 기회를 넘기는 발. 슈팅과 키패스를 따로 펼쳐 보니 기록지에 한 사람의 두 가지 역할이 남는다. 모든 패스가 곧바로 슛이 되는 건 아니다.',
+              '키패스를 받았다고 매번 골이 나는 건 아니다. 동료가 그 공을 슛으로 마무리하면 패스가 기록에 남는다. 본인이 시도한 슈팅과는 다른 방식으로 골문에 닿았다는 뜻이다.',
+              '누가 마지막에 공을 찼을까. 본인이었다면 슈팅에 표시가 남는다. 패스를 받은 동료가 슛을 했다면 앞선 패스에 눈길이 간다. 그래서 이 지면에는 두 칸이 모두 필요하다.'));
+          }
+          if(kind==='a' && dual) columns.push(pick('선수가 슛을 더 좋아할까, 동료를 찾는 편일까. 두 횟수의 차이가 작더라도 매번 슈팅과 패스 가운데 하나를 고를 수 있었다고 볼 수는 없다. 골문까지의 거리도 수비수의 위치도 순간마다 다르다.',
+            '결정을 평가하려면 그때의 경기 장면이 필요하다. 기록표에서 읽을 수 있는 건 각 선택 뒤에 남은 횟수까지다. 다음 기회가 왔을 때 무엇을 고를지는 다시 지켜봐야 한다.',
+            '한 장의 카드에는 공을 받기 전 움직임도, 상대가 열어 둔 공간도 담기지 않는다. 이 숫자는 다음 경기를 볼 때 무엇을 눈여겨볼지 알려 주는 단서다.',
+            '그날 몇 번의 슈팅이 있었는지와 그중 어떤 슛이 가장 좋은 기회였는지는 다른 질문이다. 한 시즌의 합계만으로 그날의 장면을 새로 쓰지는 않겠다.'));
+          columns.push(current&&ask?pick('두 칸이 다음 확인 때 함께 채워질 수도 있다. 그때는 두 기록을 모두 적겠다. 어느 쪽이 먼저였는지를 말하려면 각각의 시각이 찍힌 경기 기록이 더 필요하다.',
+            '한 번에 여러 기록이 달라져도 변화한 수치만 차례로 적겠다. 기록을 펼친 순서가 경기에서 일어난 순서는 아니기 때문이다.',
+            '다음에 숫자가 바뀌면 옛 카드와 나란히 놓겠다. 두 값이 같이 올랐다면 그사이 벌어진 일의 순서는 남겨 두기로 한다.',
+            '누적 기록은 시계가 아니다. 다음 호에 두 답이 한꺼번에 도착해도 선수의 어느 발끝에서 먼저 시작됐는지 단정하지 않겠다.'):
+            pick('다음 출전 기록이 들어오면 오늘 남긴 카드와 다시 나란히 놓아 보자.',
+            '같은 자리에 다시 이름이 오르면 그때까지 얼마나 많은 경기를 더 뛰었는지 세어 보겠다.',
+            '이후에 채울 칸은 다음 출전이다. 그때의 기록을 기다리며 여기서 수첩을 덮는다.',
+            '다음에는 이 기록을 어디까지 늘려 갈까. 구단지는 오늘의 출전 수를 기준으로 남긴다.'));
+          more='<details><summary>인물 칼럼 읽기　↗</summary><div>'+columns.map(t=>say(t)).join('')+'</div></details>';
+        }
+        return '<article class="p3c-paper">'+mast+body+'<footer>'+nav+'</footer>'+more+'</article>';
+      };
+      styles.push(`
+  .s2 .p3c-paper{background:#f4ecda;color:#2a2220;padding:0 clamp(17px,2.3cqw,34px) 14px;border-radius:4px;container:p3c/inline-size}
+  .s2 .p3c-paper header,.s2 .p3c-line,.s2 .p3c-paper footer,.s2 .p3c-dots{display:flex;align-items:center;flex-wrap:wrap;gap:7px 18px}
+  .s2 .p3c-paper header{color:#751a36;padding:13px 0;border-bottom:4px double}
+  .s2 .p3c-paper header svg{width:48px}.s2 .p3c-paper header b{font:900 clamp(27px,5cqw,53px)/1.15 var(--ser);letter-spacing:-.065em}
+  .s2 .p3c-paper header span{font-weight:bold;font-size:14px;text-align:end;margin-left:auto}
+  .s2 .p3c-grid{display:grid;grid-template-columns:minmax(0,31%) minmax(0,1fr);align-items:center;gap:3.5%;padding:19px 0}
+  .s2 .p3c-card{transform:rotate(-1.65deg);background:#fffbeb;padding:8px;box-shadow:1px 4px 8px #63331a40;text-align:center;margin:4px auto;width:min(96%,308px)}
+  .s2 .p3c-card svg{display:block;width:100%}.s2 .p3c-card small{display:block;color:#694739;font-size:13px;margin:6px}
+  .s2 .p3c-plaque{background:#67172e;color:#ffd99b;font:900 28px/1.4 var(--ser);padding:42px 15px;border:6px double #ebb259}
+  .s2 .p3c-plaque small{color:#fff8da}.s2 .p3c-paper strong{color:#83213e}
+  .s2 .p3c-paper h2{font:900 clamp(25px,3.4cqw,38px)/1.23 var(--ser);letter-spacing:-.05em;margin:8px 0 11px}
+  .s2 .p3c-paper p{font:750 clamp(16px,1.55cqw,18px)/1.65 var(--ser);max-width:43em;margin:9px 0;color:#382b26}
+  .s2 .p3c-dots{gap:7px 30px;border-top:1px solid #beac91;padding-top:9px;font-size:17px;font-weight:700}
+  .s2 .p3c-dots i{font-style:normal;color:#87233a;font-size:15px}
+  .s2 .p3c-line{justify-content:space-between;padding:8px 0;border-bottom:1px solid #beac91;color:#615243}
+  .s2 .p3c-follow{background:#eadbc0;color:#6b1d34;padding:10px 14px;margin-top:12px;border-left:4px solid #8d2c44}
+  .s2 .p3c-paper footer{border-top:1px solid #705349;padding-top:7px;margin-top:12px;gap:6px}
+  .s2 .p3c-paper button.s2-btn{color:#302319;background:transparent;border-color:transparent}
+  .s2 .p3c-paper button:is(.is-on,:hover){color:#fff7e3;background:#7d2038}
+  .s2 .p3c-paper button.p3c-book{display:block;border-color:#b99979;margin:9px 0;text-align:left}
+  .s2 .p3c-paper summary{cursor:pointer;color:#821a39;font-size:16px;font-weight:bold;padding:9px 0}
+  .s2 .p3c-paper details>div{margin:8px auto;max-width:44em}.s2 .p3c-paper details p{line-height:1.9}
+  @container p3c (width<750px){.s2 .p3c-grid{grid-template-columns:1fr;gap:16px}.s2 .p3c-card{max-width:210px}}
+  `);
+    })();
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
