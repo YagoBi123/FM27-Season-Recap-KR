@@ -49,7 +49,10 @@ namespace SeasonReview
         public static void RequestRefresh() { _refreshRequested = true; _statsRequested = true; Touch(); }
 
         private static LiveWire _full = new(), _partial = new();
-        private static readonly LivePacket Waiting = new(Encoding.UTF8.GetBytes("{\"version\":0}"));
+        private static readonly LivePacket Waiting = new(Encoding.UTF8.GetBytes("{\"version\":0,\"connection\":\"noCareer\"}"));
+        private static readonly byte[] GoneVersion = Encoding.UTF8.GetBytes("{\"version\":0,\"connection\":\"gone\"}");
+        private static readonly LivePacket Gone = new(GoneVersion);
+        internal static volatile bool GameGone; // quit/stop may precede process exit by many seconds
         private static VersionKey _stamp;
         private static byte[] _versionBody;
 
@@ -68,6 +71,7 @@ namespace SeasonReview
             lock (Gate)
             {
                 var now = DateTime.UtcNow;
+                if (http && GameGone) return Gone;
                 if (http) _clientSeen = now;
                 if (_json == null && (http || !partial)) return http ? Waiting : null;
                 bool match = HasMatchPayload && now - _matchAt < TimeSpan.FromMinutes(2);
@@ -91,12 +95,15 @@ namespace SeasonReview
         {
             lock (Gate)
             {
+                if (GameGone) return GoneVersion;
                 _clientSeen = DateTime.UtcNow;
                 bool live = LiveMatch.LiveNow;
                 string fl = live ? Flags : null;
                 int now = Environment.TickCount;
                 bool Active(int at, uint span) => fl != null && at != 0 && unchecked((uint)(now - at)) < span;
-                var key = new VersionKey(_version, _html != null, _htmlVersion, _fullVersion, Problem,
+                // A stats, past or match publication can advance the counter before a season exists.
+                // Keep the counter intact for the producer. Never advertise an unavailable /api/live.
+                var key = new VersionKey(_json == null ? 0 : _version, _html != null, _htmlVersion, _fullVersion, Problem,
                     compatibility, ModVersion, live, fl, Active(ReadOtherAt, 800), Active(TacAt, 180000), Active(PanelAt, 180000));
                 if (_versionBody != null && _stamp == key) return _versionBody;
 
@@ -107,6 +114,7 @@ namespace SeasonReview
                     .Append(ProblemField(key.Problem)).Append(key.Compat)
                     .Append(",\"fv\":").Append(key.Full.ToString(CultureInfo.InvariantCulture))
                     .Append(",\"mv\":\"").Append(key.Mod).Append('"');
+                if (key.Version == 0) b.Append(",\"connection\":\"noCareer\"");
                 if (key.Match) b.Append(",\"match\":1");
                 if (fl != null) b.Append(",\"flags\":").Append(fl);
                 if (key.Busy) b.Append(",\"rb\":1");

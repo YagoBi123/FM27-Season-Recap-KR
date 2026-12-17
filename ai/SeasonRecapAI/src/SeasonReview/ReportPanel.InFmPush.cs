@@ -1502,7 +1502,7 @@ namespace SeasonReview
             chart.style.flexShrink = new StyleFloat(0f);
             var targetSlot = slot;
             slot.NbPaintCb = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(
-                new Action<MeshGenerationContext>(ctx => PaintNoteXgChart(targetSlot, ctx)));
+                InFmCost.Bind<MeshGenerationContext>(ctx => PaintNoteXgChart(targetSlot, ctx)));
             chart.generateVisualContent = slot.NbPaintCb;
 
             xgRow.Add(xgLeft);

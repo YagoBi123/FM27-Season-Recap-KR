@@ -2315,7 +2315,7 @@ namespace SeasonReview
             Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             Try(() => b.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
             if (_haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(_font));
-            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onClick()));
+            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ => onClick()));
             b.RegisterCallback(down, TrickleDown.TrickleDown);
             _coinCbs.Add(down);
             return b;

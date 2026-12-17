@@ -53,7 +53,7 @@ namespace SeasonReview
             Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             if (_haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(_font));
             b.pickingMode = PickingMode.Position;
-            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onDown()));
+            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ => onDown()));
             b.RegisterCallback(down, TrickleDown.TrickleDown);
             _infoBtnKeep.Add(down);
             return b;

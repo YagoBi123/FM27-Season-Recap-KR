@@ -29,13 +29,13 @@ namespace SeasonReview
             try
             {
                 var entered = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(
-                    new Action<PointerEnterEvent>(_ => Guarded("hover", enter)));
+                    InFmCost.Bind<PointerEnterEvent>(_ => Guarded("hover", enter)));
                 element.RegisterCallback(entered, TrickleDown.NoTrickleDown);
                 _hoverHandlers.Add(entered);
                 if (leave != null)
                 {
                     var left = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(
-                        new Action<PointerLeaveEvent>(_ => Guarded("hover end", leave)));
+                        InFmCost.Bind<PointerLeaveEvent>(_ => Guarded("hover end", leave)));
                     element.RegisterCallback(left, TrickleDown.NoTrickleDown);
                     _hoverHandlers.Add(left);
                 }

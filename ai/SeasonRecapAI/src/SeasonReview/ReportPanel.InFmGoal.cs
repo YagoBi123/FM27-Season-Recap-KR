@@ -220,7 +220,7 @@ namespace SeasonReview
             // The switch file is read by TickInFm (runs first each frame, only while a match is live).
             if (!_igOn)
             {
-                if (_igObject != null) HideInFmGoal("off");
+                if (_igObject != null || _igSteps != null) HideInFmGoal("off");
                 return;
             }
 
@@ -265,7 +265,7 @@ namespace SeasonReview
                 {
                     if (_igBind != GoalBind.None) DismissInFmGoal();
                     if (Parked(KickPart.Goal)) return;
-                    if (_igObject != null) HideInFmGoal("no live match");
+                    if (_igObject != null || _igSteps != null) HideInFmGoal("no live match");
                     _igHomeRaw = _igAwayRaw = null;
                     _igHs = _igAs = -1;
                     _igCounts.Clear();
@@ -434,7 +434,7 @@ namespace SeasonReview
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
             _ngEnabled = true; // ng-default-v1 (6.0.29, PC kc35 17/19 instant, 0 wrong): FM goal-popup read ON whenever the GOAL band or scorer card is on; switch word nativegoal=off turns it off
-            bool labMaster = false;
+            bool labMaster = false, cost = false, costOff = false;
             HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
             _hitchLab = false;
             _ppWhyDiag = false;
@@ -459,7 +459,13 @@ namespace SeasonReview
                         for (int i = 1; i < words.Length; i++)
                         {
                             string w = words[i];
-                            if (w.Equals("nativegoal=on", StringComparison.OrdinalIgnoreCase)) _ngEnabled = true;
+                            // Diagnostic only. Never let this token participate in piece selection.
+                            if (w.Equals("cost", StringComparison.OrdinalIgnoreCase))
+                            {
+                                costOff = words[0] == "0" || words[0].Equals("off", StringComparison.OrdinalIgnoreCase);
+                                cost = master || costOff;
+                            }
+                            else if (w.Equals("nativegoal=on", StringComparison.OrdinalIgnoreCase)) _ngEnabled = true;
                             else if (w.Equals("nativegoal=off", StringComparison.OrdinalIgnoreCase)) _ngEnabled = false;
                             else if (w.Equals("ppwhy", StringComparison.OrdinalIgnoreCase)) _ppWhyDiag = master;
                             else if (w.Equals("langspy", StringComparison.OrdinalIgnoreCase)) GameBindings.LangSpyLab = master;
@@ -482,6 +488,14 @@ namespace SeasonReview
                         }
                         bool has = false; foreach (var nw in named) if (nw.Length > 0 && nw[0] != '-') { has = true; break; }
                         _infmNamed = named;
+                        if (costOff && InFmCost.AllOff)
+                        {
+                            // Re-poll without re-applying settings or rebuilding hidden UI.
+                            bool trace = InFmExtraOn("perf");
+                            InFmCost.Configure(this, trace, true);
+                            InFmPerf.SetEnabled(trace);
+                            return;
+                        }
                         if (has) { swNamed = named; try { swMt = File.GetLastWriteTimeUtc(path); } catch (Exception) { } }
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         subcardOn = On("subcard", subcardOn);
@@ -549,7 +563,7 @@ namespace SeasonReview
                     moveOn = !_moveBroken;
                 }
             }
-            catch (Exception) { }
+            catch (Exception) { if (InFmCost.AllOff) return; }
             // fb-all-v1 (6.0.30, jacob 12-16 OK via the patch-notes choice row): FM's bottom bar auto-hide is the one in-FM
             // option that works without the lab switch. Only the json's ui.bottom (default false) turns it on; nothing else is drawn.
             if (!labMaster && !_ifMasterOffSaid) { try { if (NoLabTxt() && InFmCfg.ReloadFromDisk()) fmBottom = InFmCfg.GetBool("ui", "bottom", false); } catch (Exception) { } }   // Fable R-1: ex-lab PCs (switch file kept, master off) stay as they were
@@ -581,7 +595,10 @@ namespace SeasonReview
             _hasSwitchDelay = hasDelay; _switchDelay = delay;
             if (_flowOn && !flowOn) CloseFlow();
             _flowOn = flowOn;
-            SyncResizeSwitch(labMaster);
+            // 0 cost is a hard A/B bypass, even if the JSON asks for pieces.
+            // Keep the existing [gc] comparison available in both halves.
+            InFmCost.Configure(this, cost && InFmExtraOn("perf"), costOff);
+            SyncResizeSwitch(labMaster || costOff);
             Say(subQ, _sqOn, "subq", null);
             if (_sqPlan?.Closed == true && (!subQ || !_sqPlan.Same(LiveMatch.MatchNow ?? LiveMatch.FullTimeNow))) DisposeSubQ();
             _sqOn = subQ;
@@ -960,7 +977,7 @@ namespace SeasonReview
             {
                 if (!_igOn || !_goalRecovery.CanRun(Environment.TickCount64) ||
                     (_igObject != null && _igSteps == null)) return;
-                if (_igObject == null && !PrepareInFmDocument("goal")) return;
+                if (_igObject == null && _igSteps == null && !PrepareInFmDocument("goal")) return;
                 if (_igSteps == null)
                 {
                     _igCreateMs = 0d;
@@ -978,9 +995,15 @@ namespace SeasonReview
 
         private IEnumerable<(string Piece, string Op)> BuildInFmGoalSteps()
         {
-            var (host, root, _) = CreateDocument(OwnName + "InFmGoal", 2.5f, out var own);
-            _igObject = host;
-            _igSettings = own;
+            // The same document phases as CreateDocument. Only speculative warm-up
+            // suspends an inactive host. Live demand consumes any remaining phases now.
+            VisualElement root;
+            using (var draft = new PendingDocument())
+            {
+                foreach (string phase in CreateDocumentSteps(OwnName + "InFmGoal", 2.5f, draft))
+                    if (_kickRunning) yield return ("goal", phase);
+                (_igObject, root, _) = draft.Take(out _igSettings);
+            }
             _igBuiltK = InFmTextK();
             _igBuilt720 = PpPanelScale() < 0.74f;
             string style = R3KickHold() ? "" : R3Style("goal");
@@ -1113,7 +1136,7 @@ namespace SeasonReview
         private Button BuildGoalCloseButton(InFmLook look)
         {
             _igCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(
-                new Action(() => _igDismissAsk = true));
+                InFmCost.Bind(() => _igDismissAsk = true));
             var close = new Button();
             close.text = "×";
             close.style.fontSize = new StyleLength(18f);
@@ -1136,9 +1159,9 @@ namespace SeasonReview
 
             _igHot = false;
             var entered = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(
-                new Action<PointerEnterEvent>(_ => _igHot = true));
+                InFmCost.Bind<PointerEnterEvent>(_ => _igHot = true));
             var left = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(
-                new Action<PointerLeaveEvent>(_ => _igHot = false));
+                InFmCost.Bind<PointerLeaveEvent>(_ => _igHot = false));
             close.RegisterCallback(entered, TrickleDown.NoTrickleDown);
             close.RegisterCallback(left, TrickleDown.NoTrickleDown);
             _igHover.Add(entered);

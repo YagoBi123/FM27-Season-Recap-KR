@@ -305,13 +305,13 @@ namespace SeasonReview {
             b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(look.Border);
             Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); Round(b, 4f);
             if (_haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(_font));
-            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onDown()));
+            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ => onDown()));
             b.RegisterCallback(down, TrickleDown.TrickleDown); _moHover.Add(down); MoHover(b, v => _moBtnHot = v);
             return b;
         }
         private void MoHover(VisualElement e, Action<bool> set) {
-            var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => set(true)));
-            var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => set(false)));
+            var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ => set(true)));
+            var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ => set(false)));
             e.RegisterCallback(en, TrickleDown.NoTrickleDown); e.RegisterCallback(lv, TrickleDown.NoTrickleDown); _moHover.Add(en); _moHover.Add(lv);
         }
         private void TickMonthMouse() {

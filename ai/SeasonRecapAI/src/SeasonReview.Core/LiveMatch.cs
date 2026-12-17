@@ -102,8 +102,9 @@ namespace SeasonReview
         {
             if (f == null || !f.Lists.TryGetValue(key, out var men) || men == null || men.Count < 11) return null;
             double sum = 0; int known = 0;
-            foreach (var p in men.Take(11))
+            for (int i = 0; i < 11; i++)
             {
+                var p = men[i];
                 double? lo = Num(p.Get("Player.ScoutedMinValue")), hi = Num(p.Get("Player.ScoutedMaxValue")), v = null;
                 if (lo is double a && hi is double b && b > 0) v = (a + b) / 2;
                 else if (ours) v = Num(p.Get("Player.Value"));
@@ -154,6 +155,12 @@ namespace SeasonReview
 
         internal sealed class Bench { public string name; public int? no, cond, sharp; }
 
+        private static bool OnBench(List<Bench> list, string name)
+        {
+            foreach (var item in list) if (item.name == name) return true;
+            return false;
+        }
+
         /// <summary>v5.18: players of the match list who are neither on the pitch nor have played (no rating, never came on). Never throws.</summary>
         private static List<Bench> BenchOf(GameRecord f, string key)
         {
@@ -167,7 +174,7 @@ namespace SeasonReview
                 foreach (var p in f.Items(key + SeasonSpec.MatchPlayersFull))
                 {
                     string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name")));
-                    if (name == null || pitch.Contains(name) || list.Any(b => b.name == name)) continue;
+                    if (name == null || pitch.Contains(name) || OnBench(list, name)) continue;
                     var rating = Num(p.Get("TotalRating"));
                     if (rating is double r && r > 0) continue; // played and went off
                     if (Minute(p, "Player.CameOnMinute", "CameOnMinute") != null) continue;
@@ -179,22 +186,25 @@ namespace SeasonReview
             catch (Exception) { return null; }
         }
 
-        /// <summary>v5.18: the substitutes the game lists for the match (pre-match line-up, ShowingSubs), less anyone who has played. Never throws.</summary>
+        // Both sides use the same names. Build this lookup once per sampled read,
+        // keeping namesakes ambiguous, including when a name occurs more than twice.
+        private static Dictionary<string, GameRecord> ConditionRows(List<GameRecord> rows)
+        {
+            var by = new Dictionary<string, GameRecord>(rows.Count, StringComparer.Ordinal);
+            foreach (var row in rows)
+            {
+                var name = SeasonDataBuilder.Text(row.Get("Player.Person.Name"));
+                if (name != null && !by.TryAdd(name, row)) by[name] = null;
+            }
+            return by;
+        }
+
         /// <summary>cond-live-v4: lays the match player lists' live condition (and FM's one-word performance) over the men, by name. Returns how many matched.</summary>
-        private static int LiveCond(GameRecord lp, List<Man> men)
+        private static int LiveCond(Dictionary<string, GameRecord> by, List<Man> men)
         {
             try
             {
-                if (lp == null || men == null) return 0;
-                // cond-live-v7: FM's both-teams match list (MatchPlayers; each row's .Player is the MatchPlayerReference), by name
-                var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
-                foreach (var k in new[] { SeasonSpec.MatchLiveAll })
-                    foreach (var q in lp.Items(k))
-                        foreach (var nk in new[] { "Player.Person.Name" })
-                        {
-                            var n = SeasonDataBuilder.Text(q.Get(nk));
-                            if (n != null && !by.TryAdd(n, q)) by[n] = null;
-                        }
+                if (men == null) return 0;
                 int hit = 0;
                 foreach (var m in men)
                 {
@@ -366,8 +376,7 @@ namespace SeasonReview
                 var lc = r.FirstItem(SeasonSpec.MatchView + SeasonSpec.TickCond);
                 if (lc != null && lc.Lists.TryGetValue(SeasonSpec.MatchLiveAll, out var all))
                 {
-                    var by = new Dictionary<string, GameRecord>(all.Count, StringComparer.Ordinal);
-                    foreach (var q in all) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.TryAdd(nm, q)) by[nm] = null; }
+                    var by = ConditionRows(all);
                     for (int i = 0; i < 2; i++)
                     {
                         var men = i == 0 ? d.hMen : d.aMen;
@@ -447,7 +456,7 @@ namespace SeasonReview
                 foreach (var p in b.Items(key))
                 {
                     string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Person.Name")));
-                    if (name == null || gone.Contains(name) || list.Any(x => x.name == name)) continue;
+                    if (name == null || gone.Contains(name) || OnBench(list, name)) continue;
                     if (SeasonDataBuilder.Bool(p.Get("Player.MatchWasSubbedOn"))) continue;
                     var sharp = Num(p.Get("Player.Sharpness"));
                     list.Add(new Bench
@@ -576,13 +585,17 @@ namespace SeasonReview
 
         private static Dictionary<string, double> ExtrasOf(GameRecord p)
         {
-            var d = new Dictionary<string, double>(StringComparer.Ordinal);
+            Dictionary<string, double> d = null;
             foreach (var name in SeasonSpec.MatchPlayerExtras)
             {
                 var n = Num(p.Get(name));
-                if (n != null && n.Value > 0) d[name] = Math.Round(n.Value, 2);
+                if (n != null && n.Value > 0)
+                {
+                    d ??= new Dictionary<string, double>(7, StringComparer.Ordinal);
+                    d[name] = Math.Round(n.Value, 2);
+                }
             }
-            return d.Count > 0 ? d : null;
+            return d;
         }
 
         private static int? Minute(GameRecord p, string a, string b)
@@ -597,8 +610,9 @@ namespace SeasonReview
             try
             {
                 if (men == null || f == null) return men;
-                var by = new Dictionary<string, GameRecord>();
-                foreach (var q in f.Items(key + SeasonSpec.MatchSquad))
+                if (!f.Lists.TryGetValue(key + SeasonSpec.MatchSquad, out var squad) || squad == null || squad.Count == 0) return men;
+                var by = new Dictionary<string, GameRecord>(squad.Count);
+                foreach (var q in squad)
                 {
                     var n = SeasonDataBuilder.Text(q.Get("Player.Name")) ?? SeasonDataBuilder.Text(q.Get("Person.Name")) ?? SeasonDataBuilder.Text(q.Get("DisplayString"));
                     if (n != null && !by.ContainsKey(n)) by[n] = q;
@@ -620,7 +634,7 @@ namespace SeasonReview
 
         private static List<Man> MenOf(List<GameRecord> rows)
         {
-            var list = new List<Man>();
+            var list = new List<Man>(rows.Count);
             var readAt = DateTime.UtcNow;
             foreach (var p in rows)
             {
@@ -901,7 +915,21 @@ namespace SeasonReview
             public bool live, done, mine;
         }
 
-        public static string Build(GameRecord r)
+        private static readonly string[] ViewNoteNames =
+        {
+            "MatchTimeWithoutAddedTime", "MatchPlaybackTime", "MatchInjuryTime", "AddedTime", "IsInOverview",
+            "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility",
+            "MatchCurrentTimeSlice", "MatchMaximumTimeSlice", "IsManaging", "IsSpectating", "LatestScoreTime"
+        };
+
+        public static string Build(GameRecord r) =>
+            BuildCore(r, static state => JsonSerializer.Serialize(state, Options));
+
+        // Same as TickBytes. The live publisher already accepts ready-to-send UTF-8.
+        internal static byte[] BuildBytes(GameRecord r) =>
+            BuildCore(r, static state => JsonSerializer.SerializeToUtf8Bytes(state, Options));
+
+        private static T BuildCore<T>(GameRecord r, Func<Result, T> serialize) where T : class
         {
             var result = new Result
             {
@@ -959,14 +987,16 @@ namespace SeasonReview
             string today = SeasonDataBuilder.Date(r.Get("CurrentGameDate"))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             try
             {
-                var nf = r.Items(SeasonSpec.MatchNext).FirstOrDefault();
-                Note2 = $"during={during} today={today} next: date={nf?.Get("FixtureDate")} result={nf?.Get("HasResult")} live={nf?.Get("IsLiveMatch")} matchLive={nf?.Get("MatchIsLive")} clock={nf?.Get("MatchTime")} score={nf?.Get("HomeScore")}-{nf?.Get("AwayScore")} / {nf?.Get("MatchHomeScore")}-{nf?.Get("MatchAwayScore")} latest={nf?.Get("LatestScoreTime")} poss={nf?.Get("HomePossession")}-{nf?.Get("AwayPossession")} shots={nf?.Get("HomeShots")}-{nf?.Get("AwayShots")}";
-                var vf = r.Items(SeasonSpec.MatchView).FirstOrDefault();
-                Note2 += $" | rootClock={r.Get("MatchTime")} view: {(vf == null ? "none" : vf.Get("HomeTeam.Name") + " v " + vf.Get("AwayTeam.Name"))} date={vf?.Get("FixtureDate")} result={vf?.Get("HasResult")} live={vf?.Get("IsLiveMatch")} matchLive={vf?.Get("MatchIsLive")} clock={vf?.Get("MatchTime")} min={vf?.Get("MatchTimeInMinutes")} period={vf?.Get("MatchStatePeriod")} score={vf?.Get("HomeScore")}-{vf?.Get("AwayScore")} / {vf?.Get("MatchHomeScore")}-{vf?.Get("MatchAwayScore")} / {vf?.Get("MatchScore")} poss={vf?.Get("HomePossession")}-{vf?.Get("AwayPossession")} shots={vf?.Get("HomeShots")}-{vf?.Get("AwayShots")} xg={vf?.Get("HomeExpectedGoals")}-{vf?.Get("AwayExpectedGoals")}";
-                Note2 += $" viewNote={(r.ListNotes.TryGetValue(SeasonSpec.MatchView, out var vn) ? vn : "-")}";
+                var note = new System.Text.StringBuilder(768);
+                var nf = r.FirstItem(SeasonSpec.MatchNext);
+                note.Append($"during={during} today={today} next: date={nf?.Get("FixtureDate")} result={nf?.Get("HasResult")} live={nf?.Get("IsLiveMatch")} matchLive={nf?.Get("MatchIsLive")} clock={nf?.Get("MatchTime")} score={nf?.Get("HomeScore")}-{nf?.Get("AwayScore")} / {nf?.Get("MatchHomeScore")}-{nf?.Get("MatchAwayScore")} latest={nf?.Get("LatestScoreTime")} poss={nf?.Get("HomePossession")}-{nf?.Get("AwayPossession")} shots={nf?.Get("HomeShots")}-{nf?.Get("AwayShots")}");
+                var vf = r.FirstItem(SeasonSpec.MatchView);
+                note.Append($" | rootClock={r.Get("MatchTime")} view: {(vf == null ? "none" : vf.Get("HomeTeam.Name") + " v " + vf.Get("AwayTeam.Name"))} date={vf?.Get("FixtureDate")} result={vf?.Get("HasResult")} live={vf?.Get("IsLiveMatch")} matchLive={vf?.Get("MatchIsLive")} clock={vf?.Get("MatchTime")} min={vf?.Get("MatchTimeInMinutes")} period={vf?.Get("MatchStatePeriod")} score={vf?.Get("HomeScore")}-{vf?.Get("AwayScore")} / {vf?.Get("MatchHomeScore")}-{vf?.Get("MatchAwayScore")} / {vf?.Get("MatchScore")} poss={vf?.Get("HomePossession")}-{vf?.Get("AwayPossession")} shots={vf?.Get("HomeShots")}-{vf?.Get("AwayShots")} xg={vf?.Get("HomeExpectedGoals")}-{vf?.Get("AwayExpectedGoals")}");
+                note.Append($" viewNote={(r.ListNotes.TryGetValue(SeasonSpec.MatchView, out var vn) ? vn : "-")}");
                 if (vf != null)
-                    foreach (var name in new[] { "MatchTimeWithoutAddedTime", "MatchPlaybackTime", "MatchInjuryTime", "AddedTime", "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice", "IsManaging", "IsSpectating", "LatestScoreTime" })
-                        Note2 += " " + name + "=" + vf.Get(name);
+                    foreach (var name in ViewNoteNames)
+                        note.Append(' ').Append(name).Append('=').Append(vf.Get(name));
+                Note2 = note.ToString();
             }
             catch (Exception) { }
             string rootClock = during ? SeasonDataBuilder.Text(r.Get("MatchTime")) : null;
@@ -995,13 +1025,13 @@ namespace SeasonReview
             {
                 // v5.18: the benches from the game's match line-up (the match lists only hold who has played).
                 var m = result.match;
-                var bench = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchBench).FirstOrDefault();
+                var bench = m == null ? null : r.FirstItem(SeasonSpec.MatchView + SeasonSpec.MatchBench);
                 if (bench != null)
                 {
                     m.hBench = BenchFrom(bench, SeasonSpec.MatchBenchHome, m.hMen) ?? m.hBench;
                     m.aBench = BenchFrom(bench, SeasonSpec.MatchBenchAway, m.aMen) ?? m.aBench;
                     Note += $" || bench {bench.Items(SeasonSpec.MatchBenchHome).Count}/{bench.Items(SeasonSpec.MatchBenchAway).Count} -> {m.hBench?.Count ?? 0}/{m.aBench?.Count ?? 0}";
-                    var first = bench.Items(SeasonSpec.MatchBenchHome).FirstOrDefault();
+                    var first = bench.FirstItem(SeasonSpec.MatchBenchHome);
                     if (first != null) Note += " first: " + string.Join(", ", first.Values.Select(kv => kv.Key + "=" + kv.Value));
                 }
                 // cond-live-v4: the live condition from the match's own player lists (by name) wins over the stats rows' frozen value
@@ -1011,13 +1041,14 @@ namespace SeasonReview
                 {
                     lock (CondCache) CondCache.Clear();
                 }
-                var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
+                var lp = m == null ? null : r.FirstItem(SeasonSpec.MatchView + SeasonSpec.MatchLiveP);
                 if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
                 if (SubAskNote != null) { Note += " || " + SubAskNote; SubAskNote = null; }
                 if (lp != null) Note += $" || body hit {BodyHit[0]}/{BodyHit[1]}/{BodyHit[2]}";
                 if (lp != null)
                 {
-                    int homeHit = LiveCond(lp, m.hMen), awayHit = LiveCond(lp, m.aMen);
+                    var byName = ConditionRows(lp.Items(SeasonSpec.MatchLiveAll));
+                    int homeHit = LiveCond(byName, m.hMen), awayHit = LiveCond(byName, m.aMen);
                     int hit = homeHit + awayHit;
                     if ((m.mineHome ? homeHit : awayHit) > 0) m.ConditionSeen = DateTime.UtcNow;
                     var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5);
@@ -1065,7 +1096,7 @@ namespace SeasonReview
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             result.infm = InFmPushStore.On ? true : null;
-            return JsonSerializer.Serialize(result, Options);
+            return serialize(result);
         }
 
         // EF-3. The full match read alone checks whether to arm the sampler. No disk polling every tick.

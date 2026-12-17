@@ -278,9 +278,9 @@ namespace SeasonReview
                     else { mark.style.width = 50f; mark.style.height = 2f; }
                 }
                 hit.Add(mark);
-                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _rszHot = true));
-                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _rszHot = false));
-                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
+                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ => _rszHot = true));
+                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ => _rszHot = false));
+                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(e =>
                 {
                     if (e.button != 0 || !_resizeOn || !ReferenceEquals(_handles[(int)edge], hit) ||
                         (Id == "month" ? _owner._moMin : Folded) || !GameHasFocus()) return;

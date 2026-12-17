@@ -1375,7 +1375,7 @@ namespace SeasonReview
                 if (!_scorerOn || !_scorerRecovery.CanRun(Environment.TickCount64) ||
                     (_scorerObject != null && _scorerSteps == null)) return;
                 if (R3KickHold()) return;
-                if (_scorerObject == null && !PrepareInFmDocument("scorer")) return;
+                if (_scorerObject == null && _scorerSteps == null && !PrepareInFmDocument("scorer")) return;
                 if (_scorerSteps == null)
                 {
                     _scorerCreateMs = 0d;
@@ -1393,8 +1393,16 @@ namespace SeasonReview
 
         private IEnumerable<(string Piece, string Op)> BuildInFmScorerSteps(float offsetX, float offsetY)
         {
-            var (host, root, _) = CreateDocument(OwnName + "InFmScorer", 2.04f, out var own);
-            _scorerObject = host; _scorerSettings = own; _scorerBuiltPlace = _scorerPlace;
+            // The same document phases as CreateDocument. Only speculative warm-up
+            // suspends an inactive host. Live demand consumes any remaining phases now.
+            VisualElement root;
+            using (var draft = new PendingDocument())
+            {
+                foreach (string phase in CreateDocumentSteps(OwnName + "InFmScorer", 2.04f, draft))
+                    if (_kickRunning) yield return ("scorer", phase);
+                (_scorerObject, root, _) = draft.Take(out _scorerSettings);
+            }
+            _scorerBuiltPlace = _scorerPlace;
             if (_scorerPlace != "bl") offsetY = Mathf.Max(offsetY, ScorerSafeTop());
             _scorerAppliedX = offsetX; _scorerAppliedY = offsetY;
             root.pickingMode = PickingMode.Ignore;
@@ -1476,7 +1484,7 @@ namespace SeasonReview
                 css.borderTopWidth = css.borderBottomWidth = css.borderLeftWidth = css.borderRightWidth = _fjView.K;
                 FjFrameInk(toggle, _fjView.Palette.Ink(FjText));
             }
-            var change = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ =>
+            var change = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ =>
             {
                 if (!_scorerShowing || _fjView == null || ScorerFolded) return;
                 SetScorerMode(!_mvScorer.Compact);
@@ -1682,6 +1690,7 @@ namespace SeasonReview
                 return part;
             }
 
+            if (_kickRunning) yield return ("scorer", "FjPalette");
             var main = v.Main = Box(_scorerCard, FjPlate);
             Round(main, (touch ? 22 : press ? 0 : end ? 8 : 10) * k);
             if (_clip) main.style.overflow = _hidden;
@@ -1712,6 +1721,7 @@ namespace SeasonReview
             tab.style.alignItems = Align.Center;
             tab.style.borderLeftWidth = 0f;
             Pad(tab, 8);
+            if (_kickRunning) yield return ("scorer", "FjTab");
             v.Comp = Txt(tab, 17); v.Comp.style.flexShrink = 1f;
             v.Minute = Txt(tab, 22, FjGold);
             v.Minute.style.marginLeft = 7 * k;
@@ -3070,17 +3080,17 @@ namespace SeasonReview
             Round(c, PpPx(4f)); if (_haveFont) Try(() => c.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (expand)
             {
-                var toggle = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => {
+                var toggle = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => {
                     if (_scorerShowing) SetScorerFold(_scorerLine = !_scorerLine);
                 }));
                 _scorerHover.Add(toggle);
                 c.add_clicked(toggle);
                 return c;
             }
-            _scorerCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => _scorerDismissAsk = true));
+            _scorerCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => _scorerDismissAsk = true));
             c.add_clicked(_scorerCloseHandler);
-            var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _scorerHot = true));
-            var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _scorerHot = false));
+            var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ => _scorerHot = true));
+            var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ => _scorerHot = false));
             c.RegisterCallback(en, TrickleDown.NoTrickleDown); c.RegisterCallback(lv, TrickleDown.NoTrickleDown);
             _scorerHover.Add(en); _scorerHover.Add(lv); return c;
         }

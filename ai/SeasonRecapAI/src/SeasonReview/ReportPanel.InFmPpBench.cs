@@ -161,7 +161,7 @@ namespace SeasonReview
             _ppBenchToggleBtn.Add(_ppBenchTriDn);
 
             var benchDown = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                new Action<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _ppBenchToggleAsk = true; } }));
+                InFmCost.Bind<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _ppBenchToggleAsk = true; } }));
             _ppBenchToggleBtn.RegisterCallback(benchDown, TrickleDown.TrickleDown);
             _ppBenchCbs.Add(benchDown);
 
