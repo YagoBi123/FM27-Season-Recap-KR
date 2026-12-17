@@ -441,6 +441,17 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .gx7-today .lr-boards .lr-points{grid-template-columns:2em minmax(0,1fr) repeat(3,2.25em);column-gap:3px}
   .gx7-today .lr-boards .lr-min{grid-template-columns:5.7em minmax(0,1fr) 3em}
 }
+.gx7-today .gx7-aux .today.lr-detail{display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important;gap:var(--lr-gap);padding:var(--lr-pad);grid-auto-flow:row!important}
+.gx7-today .gx7-aux .lr-detail>div{min-width:0;max-width:100%;border:0!important;padding:0!important}
+.gx7-today .lr-detail>:only-child,.gx7-today .lr-detail>:last-child:nth-child(odd),.gx7-today .lr-detail .lr-footnote{grid-column:1/-1}
+.gx7-today .lr-detail .lr-footnote{align-items:center;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--gx-muted);font-size:13px;cursor:pointer}
+.gx7-today .lr-footnote p{margin:0;flex:1 1 250px}
+.gx7-today .lr-detail>.lr-footnote~:last-child:nth-child(odd){grid-column:auto}
+.gx7-today .lr-detail>.lr-footnote~:last-child:nth-child(even){grid-column:1/-1}
+.gx7-today .lr-footnote>.xp b{margin-left:5px}
+.gx7-today .lr-detail .td-wxr{max-width:100%;overflow-x:auto}
+.gx7-today .lr-detail>.td-wx .td-wxr.sf-wx>span{flex:1 0 54px!important;max-width:150px!important}
+@container (width < 1100px){.gx7-today .gx7-aux .today.lr-detail{grid-template-columns:minmax(0,1fr)!important}}
 `;
     // LR5 · the live home only. Read the markup todayCard has already computed.
     function lrCap(kicker, name, scope) {
@@ -727,6 +738,45 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         '<div class="lr-key">' + (unequal ? '경기 수 다름' : '승점 ' + lo + '~' + hi + '점 구간') +
         '　·　' + (peak > 4 ? '숫자는 팀 수' : '점 1개당 1팀') + '</div></div>';
     }
+    // 1106 · Only prune direct summary children rendered above. Preserve sibling content,
+    // including pre-season/capsule links, the rival widget and all season view controls.
+    function lrDetail(template, original, complete, venues, weather) {
+      const old = template.content;
+      const band = old && old.querySelector('.card.today.slim');
+      if (!band) return original;
+      const child = sel => band.querySelector(':scope > ' + sel);
+      const goal = child('.td-goal'), sides = child('.td-sides'), wx = child('.td-wxf');
+      if (goal && !goal.querySelector('.hm-saved')) {
+        const rival = goal.querySelector('.tg-riv');
+        const bits = complete && goal.querySelector('.tg-main > p');
+        const extra = complete && goal.querySelector('.tg-odds > span.xp');
+        if ((bits && bits.textContent.trim()) || extra || rival) {
+          const note = document.createElement('div');
+          note.className = 'lr-footnote';
+          if (bits && bits.textContent.trim()) note.appendChild(bits);
+          if (extra) note.appendChild(extra);
+          if (rival) note.appendChild(rival);
+          note.setAttribute('data-go','predict');
+          band.prepend(note);
+        }
+        goal.remove();
+      }
+      if (venues && sides) sides.remove();
+      if (weather && wx) {
+        const full = wx.querySelector('.td-wx.sfx');
+        if (full) {
+          const now = full.querySelector('.wx-now');
+          if (now) now.remove();
+          const title = full.querySelector(':scope > small');
+          if (title && title.firstChild && title.firstChild.nodeType === 3) title.firstChild.nodeValue = '월별 상세 ';
+        }
+        // Keep .td-wx, .sf-sw, .sf-v, .wx-ins, .td-tl and .td-flow intact.
+        wx.replaceWith(...Array.from(wx.children).filter(x => !x.classList.contains('skel')));
+      }
+      band.className = 'card today lr-detail';
+      if (!band.childElementCount && !band.textContent.trim()) band.remove();
+      return template.innerHTML.trim();
+    }
     function lrReport(d, original, ppg) {
       // Inert template: never load icons or execute content while reading the previous card.
       const template = document.createElement('template');
@@ -743,7 +793,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const cards = [lrClub(d, rows, old), sides, weather, lrCluster(rows, d.status)];
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
-      const detail = original;
+      const detail = lrDetail(template, original, rows, sides, weather);
       return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad) +
         (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
     }
