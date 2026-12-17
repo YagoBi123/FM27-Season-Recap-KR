@@ -381,6 +381,11 @@ namespace SeasonReview
             try { return GameReader.TryGetBindings() != null; } catch (Exception) { return false; }
         }
 
+        internal static IntPtr CareerStamp()
+        {
+            try { var b = GameReader.TryGetBindings(); return b == null ? IntPtr.Zero : GameReader.GameStamp(b); } catch (Exception) { return IntPtr.Zero; }
+        }
+
         /// <summary>The panel was closed: cancel its own work and leave report requests alone.</summary>
         public void CancelPanelRead()
         {

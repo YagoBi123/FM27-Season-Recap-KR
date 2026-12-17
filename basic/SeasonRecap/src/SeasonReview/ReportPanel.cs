@@ -417,6 +417,7 @@ namespace SeasonReview
             _recapMode = RecapMode.Season;
             _recapMonth = default;
             _pageIndex = 0;
+            CareerSwitched();   // rcx-career-v1: never open with another save's kept review
             var last = _lastShown;
             if (halfPopup)
             {
@@ -476,7 +477,9 @@ namespace SeasonReview
                     if (Plugin.RecapOnly) _controller.ResetPanelMonth();
                     _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
                     if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+                    _careerStamp = IntPtr.Zero;
                 }
+                else if (loaded) CareerSwitched();
                 _careerLoaded = loaded;
                 // A quiet notice waits behind a mid-season / achievement notice and the
                 // game busy gate. Use the existing two-second check, never open a panel.
@@ -522,6 +525,23 @@ namespace SeasonReview
         }
 
         private PanelModel _lastShown;
+        // rcx-career-v1 (PC m8 6.0.33: loading Birmingham from inside the Bradford save, Ctrl+F6 opened the Bradford review pre-read at 20:33
+        // for ~15 s, and the queued toast showed Bradford numbers): FM stays 'career loaded' through a save switch, so the 2 s unload check
+        // never fired. The kept review now belongs to the game object it was read under; a new one drops it (and any quiet pre-read).
+        private IntPtr _careerStamp;
+        private bool CareerSwitched()
+        {
+            var stamp = SeasonController.CareerStamp();
+            if (stamp == IntPtr.Zero) return false;
+            bool changed = _careerStamp != IntPtr.Zero && stamp != _careerStamp;
+            _careerStamp = stamp;
+            if (!changed) return false;
+            Plugin.L.LogInfo("Panel: another save was loaded; the kept review was dropped.");
+            if (Plugin.RecapOnly) _controller.ResetPanelMonth();
+            _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
+            if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+            return true;
+        }
         private bool _lastShownPre;
         private DateTime _lastShownAt;
 
@@ -602,6 +622,7 @@ namespace SeasonReview
                 if (_toastObject != null) HideToast();
                 var strings = Plugin.LoadStrings();
                 string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey, more = null;
+                if (summary) CareerSwitched();
                 var last = summary ? _lastShown : null;
                 if (last != null && last.Message == null && last.Tiles != null && last.Tiles.Count > 0)
                     more = string.Join(" · ", last.Tiles.Take(3).Select(t => t.Label + " " + t.Value));

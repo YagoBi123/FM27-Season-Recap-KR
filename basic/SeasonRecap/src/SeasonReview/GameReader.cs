@@ -943,6 +943,13 @@ namespace SeasonReview
         }
 
         /// <summary>Finds the permanent node named "game" near the top of the tree.</summary>
+        /// <summary>rcx-career-v1: identity of the loaded save's game object (changes when another save is loaded); Zero when unknown.</summary>
+        internal static IntPtr GameStamp(Bindings bindings)
+        {
+            try { var g = FindGameNode(bindings)?.Value?.Get(); return g == null ? IntPtr.Zero : g.Pointer; }
+            catch (Exception) { return IntPtr.Zero; }
+        }
+
         private static Bindings.Node FindGameNode(Bindings bindings)
         {
             var root = bindings.m_root;
