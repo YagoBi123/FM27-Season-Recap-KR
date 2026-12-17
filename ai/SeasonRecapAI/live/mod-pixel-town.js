@@ -1145,6 +1145,672 @@ function attach(method){
       const btn=(k,v,c='')=>'<button type="button" class="'+c+'" data-w="'+esc(k)+'">'+esc(v)+'</button>';
       const stat=(n,v)=>'<div class="wt-stat"><small>'+esc(n)+'</small><b>'+esc(v||'—')+'</b></div>';
       const line=(n,v)=>'<div class="wt-line"><span>'+esc(n)+'</span><b>'+esc(v||'—')+'</b></div>';
+      // hub1: one career key, separate townScope (including club ID) per club.
+      // Lazy, compare-before-write storage. Do not migrate legacy notes, coins or annuals.
+      const hubLimits={talk:[27,4096],tickets:[12,6144],covers:[12,4096]};
+      const hubSize=value=>{
+       const text=typeof value==='string'?value:JSON.stringify(value);
+       return Math.max(text.length*2,new TextEncoder().encode(text).length)
+      };
+      let hubStore=null;
+      function hubState(){
+       if(hubStore)return hubStore;
+       const h=hubStore={date:bookDay(game?.gameDate),season:game?.season,rows:{},lock:''};
+       if(!game?.career||!game.club||!h.date||!h.season||!Y.careerKey){
+        h.lock='커리어·구단·시즌·게임 날짜를 확인해 주세요.';return h
+       }
+       try{
+        h.club=townScope(game);h.key=Y.careerKey(game,'pt.hub1.v1');
+        if(!h.key||typeof h.key!=='string'||h.key.length>512)throw Error();
+        h.raw=localStorage.getItem(h.key);
+        if(h.raw!==null&&hubSize(h.key+h.raw)>65536)throw Error();
+        const db=h.raw===null?{v:1,clubs:{}}:JSON.parse(h.raw);
+        if(db?.v!==1||!db.clubs||Array.isArray(db.clubs)||typeof db.clubs!=='object')throw Error();
+        const rows=Object.hasOwn(db.clubs,h.club)?db.clubs[h.club]:{};
+        if(!rows||typeof rows!=='object'||Array.isArray(rows)||hubSize({[h.club]:rows})>32768)throw Error();
+        for(const [k,list] of Object.entries(rows)){
+         if(!Object.hasOwn(hubLimits,k)||!Array.isArray(list)||list.length>hubLimits[k][0]||hubSize(list)>hubLimits[k][1])throw Error();
+         for(const x of list){
+          if(!x?.date||bookDay(x.date)!==x.date)throw Error();
+          if(x.date>h.date)h.lock='이전 날짜에서는 이후 기록을 숨기고 읽기만 할 수 있어요.'
+         }
+        }
+        h.db=db;h.rows=rows
+       }catch(_){h.lock='기기 저장소를 확인할 수 없어 원본을 유지했어요.'}
+       return h
+      }
+      function hubRead(k){
+       const h=hubState();
+       return (h.rows[k]||[]).filter(x=>x.date<=h.date).map(x=>({...x}))
+      }
+      function hubPaused(d){
+       const m=d?.liveMatch?.match;
+       return busy||document.hidden||Y.matchOn?.()||!!(yes(m?.live)&&!yes(m?.done))
+      }
+      function hubLocked(){
+       const h=hubState(),d=S.data||game;
+       if(h.lock)return h.lock;
+       if(!host||!game||!d||hubPaused(d)||replay||game.archive||d.archive||yearLock||townScope(d)!==h.club||
+          bookDay(d.gameDate)!==h.date||d.season!==h.season||game!==d&&(townScope(game)!==h.club||game.version!==d.version))
+        return '현재 시점에는 읽기만 가능해요. 정보를 확인하고 다시 열어 주세요.';
+       return ''
+      }
+      function hubSave(k,list){
+       const reason=hubLocked();if(reason)return reason;
+       const h=hubState(),limit=hubLimits[k];
+       if(!limit||!Array.isArray(list)||list.some(x=>!x?.date||bookDay(x.date)!==x.date||x.date>h.date))
+        return '저장할 날짜나 항목을 확인해 주세요.';
+       try{
+        if(list.length>limit[0]||hubSize(list)>limit[1])return '보관 한도에 도달했어요. 기존 내용은 유지했어요.';
+        const rows={...h.rows,[k]:list.slice()},db={...h.db,clubs:{...h.db.clubs,[h.club]:rows}};
+        const full=()=>hubSize({[h.club]:rows})>32768||hubSize(h.key+JSON.stringify(db))>65536;
+        // Only disposable dialogue history may be removed, never another club's data.
+        if(full()&&rows.talk?.length){
+         rows.talk=rows.talk.slice();while(rows.talk.length&&full())rows.talk.pop()
+        }
+        if(full())return '구단 또는 커리어 보관 한도에 도달했어요. 기존 기록을 유지했어요.';
+        if(localStorage.getItem(h.key)!==h.raw)return h.lock='다른 창에서 기록이 바뀌었어요. 본부를 다시 열어 주세요.';
+        const next=JSON.stringify(db);
+        if(next!==h.raw)localStorage.setItem(h.key,next);
+        h.db=db;h.rows=rows;h.raw=next;return ''
+       }catch(_){return '저장하지 못했어요. 기기 저장 공간을 확인해 주세요.'}
+      }
+
+      // Keep the original route names; only the navigation groups are new.
+      const hubGroups=[
+       ['광장',['events','growth']],['마을 산책',['walk','tour','route']],['원정 수첩',['travel','question']],
+       ['사람들',['hero','youth']],['기록관',['annual','cover','years','post']]
+      ];
+      const hubLabels={...tabs,walk:'전체 건물',tour:'한 바퀴 산책',travel:'일정과 메모',question:'질문 승차권',cover:'표지 엮기'};
+      const hubTools=['climate','check'];
+      let hubBack=null,hubTour=null,hubTopic='',hubTopics=[],hubActionFocus='';
+      const hubMap=()=>body.dataset.pt==='map';
+      function hubAllowed(k){
+       return k==='check'||!busy&&(hubMap()||['years','annual','post','ground','tickets'].includes(k))
+      }
+      function hubReset(){
+       hubStore=hubBack=hubTour=null;hubTopic=hubActionFocus='';hubTopics=[];
+       hubTicket.reset();hubCover.reset()
+      }
+      function hubBar(k){
+       const leaf=({feed:'events',ground:'years',tickets:'annual',life:lifeFrom==='hero'?'hero':'youth',locker:'check'})[k]||k;
+       const groups=hubGroups.map(([name,pages])=>[name,pages.filter(hubAllowed)]).filter(([,pages])=>pages.length);
+       const selected=groups.find(([,pages])=>pages.includes(leaf));
+       const link=(to,name,on,cls='')=>'<button type="button" class="'+cls+(on?' wt-on':'')+'" data-w="tab:'+to+'"'+(on?' aria-current="page"':'')+'>'+name+'</button>';
+       const tools=hubTools.filter(hubAllowed).map(t=>link(t,tabs[t],leaf===t)).join('');
+       const top='<div class="wt-bar"><b id="wtLabel" title="'+esc(game.club)+'">'+esc(game.club||'미수신')+'</b><small>'+esc(game.season||'미수신')+'</small><span class="hub-name">구단 본부</span><div class="hub-tools">'+tools+btn('exit','닫기 ×')+'</div></div>';
+       const nav=groups.map(([n,p],i)=>link(p[0],'<i aria-hidden="true"></i>'+n,p===selected?.[1],'hub-g'+i)).join('');
+       const back=hubBack?btn('hub:back','◀ 돌아가기'):'';
+       const subs=selected?selected[1].map(t=>link(t,hubLabels[t],leaf===t)).join(''):back;
+       return top+(nav?'<nav class="hub-main" aria-label="구단 본부 주 메뉴">'+nav+'</nav>':'')+
+        (subs?'<div class="hub-sub" role="group" aria-label="하위 메뉴">'+subs+'</div>':'')
+      }
+      function hubFocus(id){
+       if(!host||!id)return;
+       const el=[...host.querySelectorAll('[data-w]')].find(b=>b.dataset.w===id&&!b.disabled);
+       el?.focus({preventScroll:true})
+      }
+      function hubTab(to){
+       if(!hubAllowed(to))return;
+       if(hubTools.includes(to)&&to===page&&hubBack)return hubReturn();
+       keepDraft();
+       if(hubTools.includes(to)){
+        if(!hubTools.includes(page)&&page!=='locker'){
+         const el=host.querySelector('.wt-body');
+         hubBack={page,roomIndex,answer,scroll:el.scrollTop,chosen:hubActionFocus,
+          draft:[...el.querySelectorAll('textarea,input[type=text],.wt-save input')].map(t=>t.value)}
+        }
+       }else if(to!=='locker')hubBack=null;
+       if(to==='walk'){roomIndex=-1;answer=0;if(hubTour)hubTour.active=false}
+       if(to==='question'&&page==='travel')hubTicket.reset();
+       if(to==='events')hubTopic='';
+       paint(to)
+      }
+      function hubReturn(){
+       if(!hubBack)return;
+       const b=hubBack;hubBack=null;
+       if(!hubAllowed(b.page))return close(true);
+       page=b.page;roomIndex=b.roomIndex;answer=b.answer;paint(page);
+       const el=host.querySelector('.wt-body');
+       el.querySelectorAll('textarea,input[type=text],.wt-save input').forEach((t,i)=>{if(b.draft[i]!=null)t.value=b.draft[i]});
+       el.scrollTop=b.scroll;hubFocus(b.chosen)
+      }
+      function hubKeys(e){
+       if(e.altKey||e.ctrlKey||e.metaKey||!/^Arrow(Left|Right|Up|Down)$/.test(e.key))return;
+       const wrap=e.target.closest('.hub-main,.hub-sub,.hub-tools,.hub-all,.hub-themes,.hub-cards,.hub-topics');
+       if(!wrap)return;
+       const nodes=[...wrap.querySelectorAll('button:not(:disabled)')],i=nodes.indexOf(e.target);
+       if(i<0)return;
+       const step=wrap.matches('.hub-all')?3:1;
+       const offset={ArrowRight:1,ArrowLeft:-1,ArrowUp:-step,ArrowDown:step}[e.key];
+       e.preventDefault();nodes[(i+offset+nodes.length)%nodes.length]?.focus()
+      }
+
+      // T03A. A route is only a short-lived list of building IDs; a skipped stop is not a visit.
+      const hubScope=(x,d)=>x&&scoped(x,d)&&(!x.season||x.season===d.season);
+      const hubOpp=x=>typeof x?.opp==='string'&&!/^(?:미수신|미정|—|-)$/.test(x.opp.trim())?x.opp.trim():'';
+      function hubFixtures(d){
+       const today=bookDay(d.gameDate);
+       const next=arr(d.next).filter(x=>hubScope(x,d)&&hubOpp(x)&&(!today||!bookDay(x.date)||bookDay(x.date)>=today));
+       return [next.find(x=>x.home===false),next[0]]
+      }
+      function hubWinText(d,wins){
+       if(!wins.length&&!Array.isArray(d.trophyRooms))return '우승 기록 미수신';
+       return '우승 기록 '+wins.length+'회'
+      }
+      function hubInjuryText(d){
+       return Array.isArray(d.injuries)&&d.injuries.every(x=>typeof x?.player==='string'&&x.player.trim())?'부상 '+d.injuries.length+'명':'부상 명단 미수신'
+      }
+      function hubHints(d){
+       const [away,next]=hubFixtures(d);
+       let lead=null;
+       for(const p of arr(d.squad))if(txt(p.name)&&Number(p.goals)>Number(lead?.goals||0))lead=p;
+       return [txt(d.fans?.label)||'팬 분위기 미수신',away?hubOpp(away)+' 원정':'원정 일정 미수신',hubInjuryText(d),
+        d.youth?.intakeDays===0?'오늘 유스 입단':'아카데미',txt(lead?.name)||'구단 유니폼',hubWinText(d,city.value?.wins||[]),
+        next?'다음 상대 · '+hubOpp(next):'다음 상대 미수신',txt(d.level?.title)||'감독의 하루','구단 회계']
+      }
+      function hubAll(d){
+       const hints=hubHints(d);
+       return '<div class="hub-heading"><h3>'+esc(label(city.value?.map))+' 산책</h3><small>건물을 골라 주민과 이야기해요.</small>'+
+         btn('tab:tour','한 바퀴 산책 ▶','hub-green')+'</div><div class="hub-all">'+zones.map((z,j)=>
+          '<section><strong><span>0'+(j+1)+'</span>'+z+'</strong>'+[0,1,2].map(t=>{
+           const i=j*3+t;
+           return '<button type="button" data-w="visit:'+i+'" title="'+esc(roomsData[i][0]+' · '+hints[i])+'">'+district(i)+
+            '<span><b>'+roomsData[i][0]+'</b><small>'+esc(hints[i])+'</small></span></button>'
+          }).join('')+'</section>').join('')+'</div>'
+      }
+      function hubCourses(d){
+       const [away]=hubFixtures(d),fresh=arr(d.market?.arrivals).some(x=>hubScope(x,d)&&txt(x.player)&&recent(d,x.date));
+       const youth=d.youth?.intakeDays===0||arr(d.youth?.players).some(x=>hubScope(x,d)&&recent(d,x.joined||x.track?.joined));
+       return [
+        {name:'원정 가는 길',ids:[1,6,0],hint:away?hubOpp(away)+' 원정 이야기를 들어 보세요.':'원정 일정 미수신 · 역에서 일정을 확인해요.'},
+        {name:'새 얼굴',ids:fresh&&!youth?[4,3,7]:[3,4,7],hint:youth?'유소년 학교에서 새 기수 소식을 들어 보세요.':fresh?'상점에서 영입 소식을 확인해요.':'새 소식 미수신 · 학교와 상점을 둘러보세요.'},
+        {name:'구단 구경',ids:[5,4,7],hint:'박물관부터 감독 자택까지, 구단의 발자취를 따라가요.'}
+       ]
+      }
+      function hubNewTour(route){
+       hubTour={name:route.name,ids:route.ids.slice(),seen:[],skip:[],done:false}
+      }
+      const hubRemaining=t=>t.ids.filter(i=>!t.seen.includes(i)&&!t.skip.includes(i));
+      function hubTourPage(d){
+       const routes=hubCourses(d);
+       if(!hubTour)hubNewTour(routes[hubFixtures(d)[0]?0:2]);
+       const t=hubTour,h=hubHints(d),remaining=hubRemaining(t),next=remaining[0];
+       const note=routes.find(x=>x.name===t.name)?.hint||'광장에서 고른 창구를 이어서 걸어요.';
+       const switcher='<div class="hub-themes">'+routes.map((x,j)=>btn('htr:route:'+j,x.name,x.name===t.name?'wt-on':'')).join('')+'</div>';
+       const cards=t.ids.map((i,j)=>{
+        const label=t.seen.includes(i)?'다시 듣기':t.skip.includes(i)?'건너뛴 곳':next===i?'여기서 출발':'먼저 들르기';
+        return '<article class="'+(i===next?'is-next':'')+'"><button type="button" class="hub-spot" data-w="htr:start:'+i+'"><span class="hub-crop">'+district(i)+'</span>'+
+         '<span><b>'+roomsData[i][0]+'</b><small>'+roomsData[i][1]+' · '+esc(h[i])+'</small></span></button>'+
+         '<footer>'+btn('htr:start:'+i,label+' ▶',next===i?'hub-green':'')+(remaining.includes(i)?btn('htr:skip:'+i,'건너뛰기'):'')+'</footer></article>'
+       }).join('');
+       return '<div class="hub-heading"><h3>한 바퀴 산책</h3>'+switcher+'</div>'+
+        '<div class="hub-route"><strong>'+esc(t.name)+'</strong><span>'+esc(t.done?'산책을 마쳤어요. 들른 장소를 표지에 남겨 보세요.':note)+'</span><small>방문 '+t.seen.length+' / '+t.ids.length+'</small></div>'+
+        '<div class="hub-cards" style="--stops:'+t.ids.length+'">'+cards+'</div>'+
+        '<div class="hub-foot"><small>'+(t.seen.length?'다녀온 순서　'+t.seen.map(i=>roomsData[i][0]).join(' → '):'먼저 들를 곳을 고르세요. 건너뛴 곳은 방문에 포함되지 않아요.')+
+        '</small>'+btn('htr:restart','다시 걷기')+(t.seen.length?btn('htr:cover','연감 표지로 보내기 ▶','wt-on'):'')+'</div>'
+      }
+      function hubRepaintRoom(){if(page==='walk')paint('walk')}
+      function hubEnter(i,onTour){
+       if(!Number.isInteger(i)||!roomsData[i])return;
+       const t=onTour?hubTour:null;
+       if(!t&&hubTour)hubTour.active=false;
+       if(i===0)hubPub.enter(game,t?.seen||[]);
+       if(t){
+        t.active=true;t.done=false;t.skip=t.skip.filter(n=>n!==i);
+        if(!t.seen.includes(i))t.seen.push(i)
+       }
+       roomIndex=i;answer=0;page='walk';paint('walk')
+      }
+      function hubRoomNav(i){
+       const t=hubTour;
+       if(t?.active&&t.ids.includes(i)){
+        const left=hubRemaining(t);
+        return '<div class="hub-foot"><small>'+esc(t.name)+'　·　방문 '+t.seen.length+' / '+t.ids.length+'</small>'+
+         btn('tab:tour','코스 보기')+btn('tab:walk','전체 건물')+
+         (left.length?btn('htr:start:'+left[0],roomsData[left[0]][0]+' 방문 ▶','hub-green'):'')+btn('htr:end','산책 마치기','wt-on')+'</div>'
+       }
+       return '<div class="wt-row">'+btn('visit:'+(i+8)%9,'◀ 이전 건물')+btn('visit:-1','전체 건물')+btn('tab:route','노선도')+btn('coins:F','사진관')+btn('visit:'+(i+1)%9,'다음 건물 ▶')+'</div>'
+      }
+      function hubTourAct(a){
+       const [,op,arg]=a.split(':'),i=Number(arg),t=hubTour;
+       if(op==='route'){
+        const route=hubCourses(game)[i];if(!route)return;
+        if(!t||t.name!==route.name)hubNewTour(route)
+       }else if(!t)return;
+       else if(op==='restart')hubNewTour(t);
+       else if(op==='start'&&t.ids.includes(i))return hubEnter(i,true);
+       else if(op==='skip'&&hubRemaining(t).includes(i))t.skip.push(i);
+       else if(op==='end'){t.skip.push(...hubRemaining(t));t.done=true}
+       else if(op==='cover'&&t.seen.length){
+        hubCover.fromWalk(t.seen.slice(),t.name);paint('cover');return
+       }else return;
+       if(hubTour){hubTour.active=false;hubTour.done=!hubRemaining(hubTour).length}
+       paint('tour')
+      }
+
+      // T05A. An opponent groups two destinations visually, never two fixture records.
+      function hubPlaza(d){
+       const [away,next]=hubFixtures(d),h=hubHints(d),list=[];
+       function add(key,title,i,role,fact,to){
+        let t=list.find(o=>o.key===key);
+        if(!t){t={key,title,rows:[]};list.push(t)}
+        t.rows.push({i,role,fact,to})
+       }
+       for(const [x,i,role] of [[away,1,'다음 원정'],[next,6,'다음 경기']]){
+        if(!x)continue;
+        add('opp:'+norm(x.opp),hubOpp(x),i,role,(bookDay(x.date)||'경기일 미수신')+' · '+(txt(x.comp)||'대회 미수신'),'visit:'+i)
+       }
+       if(txt(d.fans?.label))add('fans',h[0],0,'응원석','팬 분위기 · '+h[0],'visit:0');
+       if(h[4]!=='구단 유니폼')add('shop',h[4],4,'오늘의 유니폼',h[4],'visit:4');
+       if(city.value?.wins?.length)add('cups',h[5],5,'구단 통산',h[5],'visit:5');
+       // Keep every old bulletin and its destination reachable, including party, youth and player links.
+       const roomFor={'party':5,'tab:youth':3,'tab:travel':1,'go:training':7,'go:youth':3};
+       notices.forEach((v,n)=>{
+        const i=v.k.startsWith('visit:')?Number(v.k.slice(6)):v.k.startsWith('young:')?3:roomFor[v.k]??5;
+        if(v.n==='다음 상대'&&next&&norm(next.opp)===norm(v.v))return;
+        add('notice:'+n,v.n,i,roomsData[i][1],txt(v.v)||'미수신','bulletin:'+n)
+       });
+       if(!list.length)add('empty','소식 미수신',7,'감독 자택','소식이 오기 전에도 마을을 둘러볼 수 있어요.','tab:walk');
+       hubTopics=list;
+       const t=list.find(x=>x.key===hubTopic)||list[0];hubTopic=t.key;
+       const pair=t.rows.length===2;
+       const nav=list.map((x,n)=>'<button type="button" aria-pressed="'+(x===t)+'" data-w="hpl:pick:'+n+'">'+district(x.rows[0].i)+
+        '<span><b>'+esc(x.title)+'</b><small>'+x.rows.map(r=>roomsData[r.i][0]).join(' · ')+'</small></span></button>').join('');
+       const panes=t.rows.map(({i,role,fact,to})=>'<article><div>'+district(i)+'</div><header><b>'+roomsData[i][0]+'</b><small>'+esc(role)+'</small></header>'+
+        '<p>'+esc(fact)+'</p>'+btn(to,(to.startsWith('visit:')?roomsData[i][1]+' 만나기':'자세히 보기')+' ▶')+'</article>').join('');
+       return '<div class="hub-heading"><h3>광장 소식</h3><small>'+esc(bookDay(d.gameDate)||'게임 날짜 미수신')+'</small>'+
+        btn('camp','마을 증축 · 기존 본부')+btn('go:stand','가판대 열기 →')+'</div>'+
+        '<div class="hub-plaza"><div class="hub-topics" aria-label="주제 고르기">'+nav+'</div><section>'+
+        '<header><span>'+(pair?'같은 상대':'마을 이야기')+'</span><b>'+esc(t.title)+'</b></header><div class="hub-panes">'+panes+'</div>'+
+        '<div class="hub-foot"><small>'+(pair?'같은 상대의 일정을 각각 표시해요.':'관심 있는 주제를 골라 보세요.')+'</small>'+
+        (pair?btn('hpl:pair','두 곳 이어 걷기 ▶','wt-on'):btn('tab:tour','한 바퀴 산책 ▶','wt-on'))+'</div></section></div>'+
+        (notices.length?'<div class="hub-foot hub-news"><small>기존 광장 알림</small>'+btn('hpl:feed','알림 전체 보기')+btn('cycle','다음 소식을 홈에')+'</div>':'')
+      }
+      function hubPlazaAct(a){
+       if(a==='hpl:feed'){paint('feed');return}
+       if(a==='hpl:pair'){
+        const topic=hubTopics.find(x=>x.key===hubTopic);
+        if(topic?.rows.length===2){
+         hubNewTour({name:topic.title,ids:topic.rows.map(x=>x.i)});paint('tour')
+        }
+        return
+       }
+       const topic=hubTopics[Number(a.split(':')[2])];
+       if(!topic)return;
+       hubTopic=topic.key;paint('events');
+       const active=host.querySelector('.hub-topics [aria-pressed=true]');
+       active?.focus({preventScroll:true});active?.scrollIntoView({block:'nearest'})
+      }
+      function hubHandle(a){
+       if(a==='hub:back'){hubReturn();return true}
+       if(a.startsWith('hqt:'))hubTicket.act(a);
+       else if(a.startsWith('hcv:'))hubCover.act(a);
+       else if(a.startsWith('hpb:'))hubPub.act(a);
+       else if(a.startsWith('htr:'))hubTourAct(a);
+       else if(a.startsWith('hpl:'))hubPlazaAct(a);
+       else return false;
+       return true
+      }
+
+      // B01A. Only an actual visit or a deliberate question advances a resident's history.
+      const hubPub=(()=>{
+       let current=null,history=[],session='',notice='';
+       const word=v=>typeof v==='string'&&!/^(?:미수신|—|-)$/.test(v.trim())?v.trim():'';
+       const scope=d=>JSON.stringify([identity(d),d.season,bookDay(d.gameDate),!!d.archive]);
+       function reset(){current=null;history=[];session='';notice=''}
+       // Compact, non-reversible repetition hints only. Never use them as match/player keys.
+       function token(v){
+        let h=2166136261;
+        for(const c of JSON.stringify(v))h=Math.imul(h^c.codePointAt(0),16777619);
+        return (h>>>0).toString(36)
+       }
+       const heard=x=>history.some(h=>h.r===x.r&&h.f===x.f);
+       function remember(d,x){
+        current=x;
+        if(!x?.line)return;
+        const record={date:bookDay(d.gameDate),r:x.r,q:x.q,f:x.f,s:x.s};
+        if(history[0]?.r===x.r&&history[0]?.f===x.f&&history[0]?.s===x.s)return;
+        history=[record,...history.filter(h=>h.r!==x.r||h.f!==x.f)].slice(0,27);
+        while(history.length&&hubSize(history)>4096)history.pop();
+        const problem=hubLocked()||notice||hubSave('talk',history);
+        if(problem)notice='이번 창에서만 대화를 기억해요.'
+       }
+       // Each resident supplies facts, display text, priority and a destination. No generated FM quotes.
+       function topic(r,q,fact,line,to,priority=0){
+        return {r,q,line,to,priority,f:token([r,q,fact]),s:token(line)}
+       }
+       function recentForm(d,today){
+        const a=[],rows=Array.isArray(d.recent)?d.recent:[];
+        for(const g of rows.slice(0,6)){
+         const when=bookDay(g?.date);
+         if(!when||when>today||!hubScope(g,d)||!word(g.opp)||!validScore(g))break;
+         if(a.length&&when>=bookDay(a.at(-1).date)){
+          if(when>bookDay(a.at(-1).date))return [];
+          a.pop();break
+         }
+         a.push(g)
+        }
+        return a.slice(0,5)
+       }
+       function pub(d){
+        const today=bookDay(d.gameDate),past=recentForm(d,today),last=past[0],run=d.status?.winRun;
+        const fan=word(d.fans?.label),trends=arr(d.fans?.trends).map(word).filter(Boolean).slice(0,3);
+        const pending=x=>hubScope(x,d)&&word(x.opp)&&(!x.date||bookDay(x.date)&&(!today||bookDay(x.date)>=today));
+        const next=Array.isArray(d.next)?d.next:[],away=next.find(x=>x?.home===false&&pending(x)),n=next[0];
+        const tags=trends.map(t=>t.startsWith('#')?t:'#'+t).join('  ');
+        const questions=[
+         ['오늘 펍 분위기는 어때요?','팬 분위기',topic(0,0,fan,fan?'지금 응원석은 ‘'+fan+'’예요. 팬 광장도 둘러볼까요?':'','go:fans')],
+         ['다음 원정은 어디로 가죠?','원정 일정',topic(0,1,away&&[away.opp,bookDay(away.date),away.comp,ref(away)],away?'다음 원정 상대는 '+word(away.opp)+'입니다. 역장에게 일정을 물어볼까요?':'','visit:1',away&&today&&bookDay(away.date)===today?3:0)],
+         ['팬들이 또 무슨 얘기를 해요?','팬 화제',topic(0,2,tags,tags?'요즘 응원석 화제는 '+tags+'입니다. 팬 광장에 가 볼까요?':'','go:fans')]
+        ];
+        const options=questions.map(row=>row[2]);
+        if(pending(n)){
+         const listed=a=>arr(a).some(v=>norm(word(v?.name||v))===norm(n.opp));
+         const kind=listed(d.rivalsFierce)?'더비':listed(d.rivals)?'라이벌전':'';
+         if(kind)options.push(topic(0,3,[n.opp,bookDay(n.date),n.comp,kind],word(n.opp)+'전은 '+kind+'예요. 지난 맞대결을 볼까요?','go:rival',today&&bookDay(n.date)===today?4:1))
+        }
+        if(Number.isSafeInteger(run)&&run>=3&&(!last||last.res==='W')){
+         options.push(topic(0,4,[run,last?.date,last?.opp],run+'연승을 이어 가고 있어요. 응원석에도 들러 볼까요?','go:fans',2))
+        }else if(last?.res==='L'&&past[1]?.res==='L'&&!(Number.isSafeInteger(run)&&run>0)){
+         options.push(topic(0,5,[last.date,last.opp,past[1].date,past[1].opp],'최근에 받은 두 경기에서 패배가 이어졌어요. 팬들의 이야기를 들어 볼까요?','go:fans',2))
+        }
+        return {questions,options,fan,past,last}
+       }
+       const residents={0:pub};
+       function enter(d,visited=[]){
+        if(busy||document.hidden)return;
+        const id=scope(d);
+        if(id!==session){reset();session=id}
+        if(!notice){
+         const stored=hubRead('talk');
+         if(stored.every(h=>h&&Number.isInteger(h.r)&&Number.isInteger(h.q)&&typeof h.f==='string'&&typeof h.s==='string'))history=stored.slice(0,27);
+         else notice='이번 창에서만 대화를 기억해요.'
+        }
+        const resident=0,rows=history.filter(h=>h.r===resident),recent=rows.slice(0,3);
+        const age=x=>{const n=rows.findIndex(h=>h.q===x.q);return n<0?Infinity:n};
+        const fresh=residents[resident](d).options.filter(x=>x.line&&!heard(x)&&!recent.some(h=>h.s===x.s)&&!(x.q===1&&visited.includes(1)));
+        fresh.sort((a,b)=>b.priority-a.priority||age(b)-age(a)||a.q-b.q);
+        remember(d,fresh[0]||null)
+       }
+       function act(a){
+        if(busy||document.hidden||page!=='walk'||roomIndex!==0||!/^hpb:[0-2]$/.test(a))return;
+        if(scope(game)!==session)return;
+        remember(game,residents[0](game).questions[+a.slice(-1)][2]);
+        hubRepaintRoom();
+        host?.querySelector('[data-w="'+a+'"]')?.focus({preventScroll:true})
+       }
+       function render(d){
+        const {questions,options,fan,past,last}=residents[0](d);
+        const choice=options.find(x=>x.f===current?.f&&x.q===current?.q);
+        const missing=choice&&!choice.line;
+        const answer=missing?questions[choice.q][1]+' 미수신 · 아직 이 항목이 전달되지 않았어요.':
+         choice?'“'+choice.line+'”':questions.some(([, ,x])=>x.line&&!heard(x))?'듣고 싶은 질문을 골라 주세요.':
+         questions.some(([, ,x])=>x.line)?'새 이야기는 여기까지예요. 질문을 골라 다시 들을 수 있어요.':'미수신 · 팬 소식과 원정 일정이 아직 전달되지 않았어요.';
+        const actions=[['go:fans','팬 광장'],['go:rival','라이벌 기록'],['visit:1','중앙역으로']];
+        return '<section class="hpb-room" aria-label="서포터스 펍"><div class="hpb-portrait">'+district(0)+
+         '<div><strong>서포터스 펍</strong><span>'+esc(fan||'분위기 미수신')+'</span></div></div><div class="hpb-chat">'+
+         '<strong>펍 주인에게 물어보기</strong><div class="hpb-choices">'+questions.map(([label,,x])=>{
+          const active=choice===x;
+          return '<button type="button" data-w="hpb:'+x.q+'" aria-pressed="'+active+'"><b>'+(active?'›　':'')+label+'</b><span>'+(!x.line?'미수신':active?'지금 듣는 중':heard(x)?'다시 듣기':'물어보기')+'</span></button>'
+         }).join('')+'</div><div class="hpb-answer" role="status"><b>'+esc(answer)+'</b><span>마을 대사'+(notice?'　·　'+esc(notice):'')+'</span></div>'+
+         '<div class="hpb-facts"><span>직전 경기　'+(last?esc(last.opp)+' '+esc(score(last)):'미수신')+'</span><span>'+(past.length?'최근 '+past.length+'경기　'+past.filter(g=>g.res==='W').length+'승':'최근 기록　미수신')+'</span></div>'+
+         '<div class="hpb-links">'+actions.map(([a,n])=>btn(a,n,!missing&&choice?.to===a?'wt-on':'')).join('')+'</div></div></section>'
+       }
+       return {render,enter,act,reset}
+      })();
+
+      // T09A. This overlay never rewrites the published yearbook, selected match or FM data.
+      const hubCover=(()=>{
+       let draft=null,pick=-1,mode='edit',note='',past=null;
+       const key=d=>JSON.stringify([identity(d),d.season,d.gameDate,!!d.archive]);
+       const place=i=>Number.isInteger(i)&&i>=0&&i<roomsData.length;
+       const titleOf=t=>Array.from(String(t??'').replace(/[\u0000-\u001f\u007f]/g,' ')).slice(0,24).join('');
+       const valid=r=>r&&typeof r.season==='string'&&txt(r.season)&&!!bookDay(r.date)&&bookDay(r.date)===r.date&&
+         typeof r.title==='string'&&titleOf(r.title)===r.title&&Array.isArray(r.ids)&&r.ids.length>=1&&r.ids.length<=3&&r.ids.every(place)&&new Set(r.ids).size===r.ids.length;
+       const rowsOk=rows=>Array.isArray(rows)&&rows.length<=12&&rows.every(valid)&&new Set(rows.map(r=>r.season)).size===rows.length;
+       const command=(k,t,on=false)=>btn('hcv:'+k,t,on?'wt-on':'');
+       function reset(){draft=past=null;pick=-1;mode='edit';note=''}
+       function start(d,ids,title){
+        reset();
+        const rows=hubRead('covers'),old=rowsOk(rows)&&rows.find(r=>r.season===d.season&&r.date<=bookDay(d.gameDate));
+        draft={owner:key(d),stamp:JSON.stringify(rows),ids:ids||old?.ids?.slice()||[1,6,0],title:ids?titleOf(title):old?.title??'우리 마을 산책'};
+        if(!ids&&old)note='저장한 표지예요. 수정한 뒤 미리 볼 수 있어요.'
+       }
+       function fromWalk(ids,title){
+        const chosen=[...new Set(arrIds(ids))].slice(0,3);
+        if(chosen.length)start(game,chosen,title)
+       }
+       function arrIds(ids){return Array.isArray(ids)?ids.filter(place):[]}
+       function picture(r,club,season){
+        const caption=txt(r.title)||'구단 연감';
+        return '<div class="hcv-book"><div class="hcv-inset"><span>'+esc(club||'미수신')+'</span><strong>'+esc(season||'미수신')+'</strong>'+
+         '<div class="hcv-strip">'+r.ids.map(i=>'<div role="img" aria-label="'+esc(roomsData[i][0])+'">'+district(i)+'</div>').join('')+'</div>'+
+         '<b class="hcv-caption">'+esc(caption)+'</b><span>'+r.ids.map(i=>esc(roomsData[i][0])).join(' · ')+'</span></div></div>'
+       }
+       function face(x){
+        if(!x||!game||x.club!==game.club||!x.season)return '';
+        const rows=hubRead('covers'),r=rowsOk(rows)&&rows.find(v=>v.season===x.season&&v.date<=bookDay(game.gameDate));
+        return r?picture(r,x.club,x.season):''
+       }
+       function detail(d,i){
+        const [away,next]=hubFixtures(d);
+        if(i===0)return txt(d.fans?.label)||'미수신';
+        if(i===1){return away?txt(away.opp)+' 원정':'미수신'}
+        if(i===6)return txt(next?.opp)?'다음 상대 · '+txt(next.opp):'미수신';
+        return roomsData[i][1]
+       }
+       function slot(d,i,k){
+        const name=roomsData[i][0],step=(direction,symbol,label)=>'<button type="button" data-w="hcv:'+direction+':'+k+'" aria-label="'+esc(name+' '+label)+'">'+symbol+'</button>';
+        return '<div class="hcv-place"><b>0'+(k+1)+'</b>'+district(i)+'<div><strong>'+esc(name)+'</strong><small>'+esc(detail(d,i))+'</small></div>'+
+         (k?step('up','↑','위로'):'')+(k+1<draft.ids.length?step('down','↓','아래로'):'')+command('pick:'+k,'바꾸기')+'</div>'
+       }
+       function choices(){
+        const taken=draft.ids,selected=taken[pick];
+        return '<strong>어디를 표지에 넣을까요?</strong><div class="hcv-tiles">'+roomsData.map(([name],i)=>{
+         const attr=i===selected?'class="wt-on" aria-pressed="true"':taken.includes(i)?'disabled':'';
+         return '<button type="button" data-w="hcv:set:'+i+'" '+attr+'>'+district(i)+esc(name)+'</button>'
+        }).join('')+'</div><div class="hcv-buttons">'+(taken.length>1&&selected!=null?command('remove','이 장면 빼기'):'')+command('edit','돌아가기')+'</div>'
+       }
+       function editor(d){
+        return '<strong>어떤 장면을 표지에 남길까요?</strong>'+
+         '<div class="hcv-list">'+draft.ids.map((i,k)=>slot(d,i,k)).join('')+(draft.ids.length<3?command('pick:'+draft.ids.length,'＋ 장소 추가'):'')+'</div>'+
+         '<label class="hcv-title">제목<input id="hcvTitle" autocomplete="off" maxlength="48" placeholder="구단 연감" value="'+esc(draft.title)+'"><span>'+Array.from(draft.title).length+' / 24자</span></label>'+
+         '<div class="hcv-buttons">'+command('shelf','보관한 표지')+command('preview','표지 미리보기 ▶',true)+'</div>'
+       }
+       function shelf(rows){
+        return '<strong>보관한 표지</strong><div class="hcv-shelf">'+(rows.length?rows.map((r,k)=>command('read:'+k,r.season,past?.season===r.season)).join(''):'아직 보관한 표지가 없어요.')+'</div>'+
+         (past?'<span>'+esc(past.date)+'에 보관한 표지예요.</span>':'')+'<div class="hcv-buttons">'+command('edit','이번 시즌 표지로 돌아가기')+'</div>'
+       }
+       function render(d){
+        if(draft?.owner!==key(d))start(d);
+        const rows=hubRead('covers'),ok=rowsOk(rows),lock=hubLocked()||(!ok?'저장된 표지를 확인할 수 없어요.':draft.stamp!==JSON.stringify(rows)?'다른 창에서 표지가 바뀌었어요. 본부를 다시 열어 주세요.':'');
+        const old=mode==='shelf'&&ok&&rows.find(r=>r.season===past?.season&&r.date<=bookDay(d.gameDate));
+        const visible=old||draft;
+        let right;
+        if(mode==='shelf')right=shelf(ok?rows.filter(r=>r.date<=bookDay(d.gameDate)):[]);
+        else if(mode==='pick')right=choices();
+        else if(mode==='edit')right=editor(d);
+        else right='<strong>'+(mode==='saved'?'표지를 보관했어요.':'이 모습으로 표지를 남길까요?')+'</strong>'+
+         '<span>'+esc(d.season||'미수신')+' · '+draft.ids.map(i=>esc(roomsData[i][0])).join(' → ')+'</span>'+
+         '<span>선택한 장소와 제목만 이 기기에 남겨요.<br>연감 본문과 대표 경기는 그대로예요.</span>'+
+         '<div class="hcv-buttons">'+command('edit','다시 편집')+(mode==='saved'?command('annual','구단 연감 보기 ▶',true):lock?'':command('save',rows.some(r=>r.season===d.season)?'이번 시즌 표지 교체':'이번 시즌 표지 저장',true))+'</div>';
+        return '<div class="hcv-layout"><section class="hcv-stage">'+picture(visible,d.club,old?old.season:d.season)+'</section>'+
+         '<section class="hcv-panel"><div class="hcv-bar"><h3>연감 표지 엮기</h3>'+command('annual','구단 연감 ▶')+'</div>'+right+
+         '<div role="status">'+esc(lock||note||(mode==='edit'?'화살표로 순서를 바꾸고, 한 곳에서 세 곳까지 고르세요.':'표지는 구단마다 최대 12시즌까지 보관해요.'))+'</div></section></div>'
+       }
+       function post(){
+        const input=host.querySelector('#hcvTitle');
+        if(!input)return;
+        const refresh=()=>{
+         draft.title=titleOf(input.value);
+         if(input.value!==draft.title)input.value=draft.title;
+         input.nextElementSibling.textContent=Array.from(draft.title).length+' / 24자';
+         host.querySelector('.hcv-caption').textContent=txt(draft.title)||'구단 연감'
+        };
+        input.oninput=e=>{if(!e.isComposing)refresh()};
+        input.oncompositionend=refresh
+       }
+       function save(){
+        const d=game,rows=hubRead('covers'),lock=hubLocked();
+        if(lock)return lock;
+        if(key(d)!==draft.owner||!rowsOk(rows)||draft.stamp!==JSON.stringify(rows))return '표지 정보가 달라졌어요. 본부를 다시 열어 주세요.';
+        const entry={season:d.season,date:bookDay(d.gameDate),ids:draft.ids.slice(),title:txt(draft.title)};
+        if(!valid(entry))return '시즌과 날짜, 장소를 확인해 주세요.';
+        const next=rows.filter(r=>r.season!==entry.season).concat(entry);
+        if(next.length>12||hubSize(next)>4096)return '표지 보관 한도에 도달했어요. 다시 편집에서 제목을 복사해 주세요.';
+        const error=hubSave('covers',next);
+        if(error)return error;
+        draft.stamp=JSON.stringify(next);mode='saved';return ''
+       }
+       function act(a){
+        if(page!=='cover'||busy||!draft||draft.owner!==key(game))return;
+        const [,cmd,arg]=a.split(':'),i=Number(arg),v=draft.ids;
+        const input=host.querySelector('#hcvTitle');
+        if(input)draft.title=titleOf(input.value);
+        note='';
+        let focus='';
+        if(cmd==='annual'){
+         yearSeason=past?.season&&mode==='shelf'?past.season:game.season;yearPage=0;paint('annual');return
+        }
+        if(cmd==='edit'){mode='edit';past=null}
+        else if(cmd==='shelf'){mode='shelf';past=null}
+        else if(cmd==='read'&&mode==='shelf'){
+         const rows=hubRead('covers');
+         if(rowsOk(rows))past=rows.filter(r=>r.date<=bookDay(game.gameDate))[i]||null
+        }
+        else if(cmd==='preview'&&mode==='edit')mode='preview';
+        else if(cmd==='save'&&mode==='preview')note=save();
+        else if(cmd==='pick'&&mode==='edit'&&Number.isInteger(i)&&i>=0&&i<=v.length&&i<3){pick=i;mode='pick'}
+        else if(cmd==='set'&&mode==='pick'&&place(i)&&(!v.includes(i)||v[pick]===i)){v[pick]=i;focus='pick:'+pick;mode='edit'}
+        else if(cmd==='remove'&&mode==='pick'&&v.length>1&&pick<v.length){v.splice(pick,1);mode='edit'}
+        else if((cmd==='up'||cmd==='down')&&mode==='edit'){
+         const j=i+(cmd==='up'?-1:1);
+         if(!Number.isInteger(i)||!place(v[i])||!place(v[j]))return;
+         [v[i],v[j]]=[v[j],v[i]];focus='pick:'+j
+        }else return;
+        paint('cover');
+        if(focus)host.querySelector('[data-w="hcv:'+focus+'"]')?.focus({preventScroll:true})
+       }
+       return {render,act,post,reset,fromWalk,face}
+      })();
+
+      // T04A. A question refers to one away fixture. Never store a result or guess from a later opponent.
+      const hubTicket=(()=>{
+       const questions=['무실점으로 돌아왔을까?','원정에서 골을 넣었을까?','두 팀이 모두 득점했을까?'];
+       let past=false,index=0,pick=0,view=null,back='',confirm='',notice='',initial=true;
+       const reset=()=>{past=false;index=pick=0;view=null;back=confirm=notice='';initial=true};
+       const str=x=>typeof x==='string'&&!/^(?:미수신|미정|—|-)$/.test(x.trim())?x.trim():'';
+       const validID=x=>x.matchId==null||typeof x.matchId==='string'&&(!x.matchId.trim()||!!str(x.matchId))||Number.isSafeInteger(x.matchId);
+       const flag=v=>v===true||v===1||v==='1'||v==='true';
+       const inactive=x=>flag(x.live)||flag(x.cancelled)||flag(x.canceled)||flag(x.postponed);
+       const rowOK=t=>!!(t&&bookDay(t.date)&&t.date===bookDay(t.date)&&bookDay(t.fixture)&&t.fixture===bookDay(t.fixture)&&t.fixture>=t.date&&
+         str(t.season)&&str(t.opp)&&t.home===false&&typeof t.comp==='string'&&typeof t.matchId==='string'&&validID(t)&&(str(t.comp)||ref(t))&&
+         Number.isInteger(t.q)&&t.q>=0&&t.q<questions.length);
+       const entry=(x,d)=>({date:bookDay(d.gameDate),season:str(d.season),fixture:bookDay(x.date),opp:str(x.opp),comp:str(x.comp),matchId:ref(x),home:false,q:pick});
+       const source=t=>({...t,date:t.fixture});
+       // The wider test finds collisions, including changed venue, competition or rescheduled ID.
+       const touches=(t,x)=>!!(ref(t)&&ref(x)===ref(t)||t.fixture&&t.fixture===bookDay(x.date)&&norm(t.opp)===norm(str(x.opp)));
+       const exact=(t,x)=>!!(x.home===false&&validID(x)&&!x.uncertain&&str(x.opp)&&(x.comp==null||typeof x.comp==='string')&&
+         !(norm(t.comp)&&norm(x.comp)&&norm(t.comp)!==norm(x.comp))&&sameGame(source(t),x));
+       function state(d){
+        const today=bookDay(d.gameDate),season=str(d.season);
+        const clubID=x=>x.clubId??x.clubID??x.clubUid??x.teamId??x.teamUid;
+        const own=x=>scoped(x,d)&&(clubID(x)==null||clubID(d)==null||String(clubID(x))===String(clubID(d)))&&(x.season==null||x.season===''||str(x.season)===season);
+        const next=arr(d.next).filter(own),results=arr(d.recent).filter(own);
+        const roster=next.filter(x=>x.home===false&&str(x.opp)&&(!bookDay(x.date)||bookDay(x.date)>=today))
+          .sort((a,b)=>{const x=bookDay(a.date)||'9999-99-99',y=bookDay(b.date)||'9999-99-99';return x<y?-1:x>y?1:0});
+        const all=hubRead('tickets'),bad=all.length>12||!all.every(rowOK);
+        const rows=bad?[]:all.filter(x=>x.date<=today);
+        if(initial&&!past&&chosenGame){const i=roster.findIndex(x=>gameId(x)===chosenGame);if(i>=0)index=i}
+        initial=false;
+        const list=past?rows.slice().reverse():roster;
+        index=Math.max(0,Math.min(index,list.length-1));
+        const x=list[index],t=past?x:x&&entry(x,d);
+        const tag=JSON.stringify([identity(d),season,today,past,index,t,rows]);
+        const lock=hubLocked()||(bad||all.length!==rows.length?'보관 목록을 확인해 주세요.':!d.career||!d.club||!season||!today||replay||d.archive?'읽기 전용이에요.':'');
+        const s={x,t,rows,tag,lock,len:list.length,error:'',score:null,issue:false};
+        if(!t)return s;
+        const due=next.filter(z=>touches(t,z)),found=results.filter(z=>touches(t,z));
+        const twins=rows.filter(z=>z.season===t.season&&touches(t,source(z)));
+        if(!past){
+         s.error=lock||(!t.fixture||!t.comp&&!t.matchId?'경기일과 대회명 또는 경기 ID가 필요해요.':
+           !rowOK(t)||!exact(t,x)||inactive(x)||flag(x.done)||due.length!==1||found.length?'일정 다시 확인 · 원정 일정 한 건을 확인할 수 없어요.':
+           twins.length?'이미 보관한 일정이에요. 보관한 표를 열어 보세요.':
+           rows.length>=12||hubSize(rows.concat(t))>6144?'보관 한도에 닿았어요. 보관한 표를 정리해 주세요.':'');
+        }else if(t.season===season&&today){
+         const r=found[0];
+         s.issue=twins.length!==1||due.length>1||due.some(z=>!exact(t,z)||inactive(z))||found.length>1||
+           !!r&&(!exact(t,r)||t.fixture>today||!validScore(r))||!r&&(t.fixture<today||!due.length&&next.some(z=>z.home===false&&bookDay(z.date)&&bookDay(z.date)!==t.fixture&&
+             norm(t.opp)===norm(str(z.opp))&&norm(t.comp)&&norm(t.comp)===norm(str(z.comp))&&(!ref(t)||!ref(z))));
+         if(r&&(inactive(r)||r.done!=null&&!flag(r.done)))s.issue=true;
+         if(r&&!s.issue)s.score=[+r.gf,+r.ga];
+        }else s.issue=true;
+        return s
+       }
+       const train='<svg class="hqt-train" width="168" height="72" viewBox="0 0 56 24" aria-hidden="true" shape-rendering="crispEdges">'+
+        '<path fill="#a4724a" d="M0 21h56v1H0zM2 22h4v2H2zm8 0h4v2h-4zm8 0h4v2h-4zm8 0h4v2h-4zm8 0h4v2h-4zm8 0h4v2h-4zm8 0h4v2h-4z"/>'+
+        '<path fill="#45273b" d="M26 0h9v1h-9zM27 1h2v3h-2zM32 1h2v3h-2zM0 20h56v1H0zM5 14h45v2H5z"/>'+
+        [1,19,37].map(x=>'<g transform="translate('+x+',0)"><path fill="#45273b" d="M2 4h12v2h2v12h-2v2h-3v-2H5v2H2v-2H0V6h2z"/>'+
+        '<path fill="#397483" d="M1 7h14v9H1z"/><path fill="#98dbcb" d="M2 6h12v2H2z"/><path fill="#ffd883" d="M2 9h3v4H2zm5 0h3v4H7zm5 0h2v4h-2z"/><path fill="#dc7560" d="M1 14h14v2H1z"/></g>').join('')+'</svg>';
+       const button=(cmd,label,on=false,off=false)=>'<button type="button" data-w="hqt:'+cmd+'"'+(on?' class="wt-on"':'')+(off?' disabled':'')+'>'+esc(label)+'</button>';
+       function render(d){
+        if(hubPaused(d)){view=null;return ''}
+        const s=state(d),t=s.t,now=notice;view=s;notice='';
+        const title='<div class="hqt-bar"><h3>질문 승차권</h3><small>경기가 끝나면 표 뒷면에서 답을 확인하세요.</small>'+
+          button('next','다가오는 원정',!past)+button('past','보관한 표',past)+'</div>';
+        if(!t)return '<section class="hqt-wrap">'+title+'<div class="hqt-empty" role="status">'+esc(now||s.lock||(past?'보관한 표가 없어요.':'원정 일정 미수신'))+'</div>'+
+           '<div class="hqt-bar">'+btn('go:matches','경기 일정 →')+btn('tab:check','연동 점검')+'</div></section>';
+        const open=past&&s.score&&back===JSON.stringify([s.tag,s.score]);
+        const yes=open&&[s.score[1]===0,s.score[0]>0,s.score[0]>0&&s.score[1]>0][t.q];
+        const detail=!past?'미리보기 · 보관 전':s.issue?'미수신 · 일정 다시 확인':!s.score?'결과 대기':open?(yes?'예':'아니요')+'　'+esc(d.club)+'  '+s.score.join('–')+'  '+esc(t.opp):'확정 결과 도착';
+        const strip='<div class="hqt-strip"><div><header>원정 수첩　·　'+esc(d.club||'미수신')+'<span>'+esc(t.season||'미수신')+'</span></header>'+
+          '<div class="hqt-stage"><div><small>원정 상대</small><strong>'+esc(t.opp)+'</strong></div>'+train+'</div>'+
+          '<footer>경기일　'+esc(t.fixture||'미수신')+'　　 대회　'+esc(t.comp||'미수신')+'</footer></div>'+
+          '<div><header>표 뒷면<span>'+(open?'답 공개':'경기 후 공개')+'</span></header>'+
+          '<div class="hqt-ask"><b>'+questions[t.q]+'</b><span aria-live="polite">'+detail+'</span></div>'+
+          '<footer>'+(past?'보관일　'+esc(t.date):'같은 경기로 확인되면 열려요.')+'</footer></div></div>';
+        const controls='<div class="hqt-bar"><b>'+(past?'보관한 질문':'표에 남길 질문 하나를 골라요')+'</b><small></small>'+
+           (s.len>1?button('prev','◀ 이전')+'<span>'+String(index+1)+' / '+s.len+'</span>'+button('more','다음 ▶'):'')+'</div>';
+        const options=past?'':'<div class="hqt-list">'+questions.map((q,i)=>'<button type="button" data-w="hqt:pick:'+i+'" aria-pressed="'+(pick===i)+'">'+q+'</button>').join('')+'</div>';
+        const prompt=past&&(confirm===s.tag);
+        const info=now||(prompt?'이 표를 삭제할까요? 복원할 수 없어요.':!past?s.error||'경기 전에만 선택해요. 보관하면 질문을 바꿀 수 없어요.':
+         s.issue?'일정 다시 확인 · 일치하는 결과 한 건이 필요해요.':s.score?'확인된 득점과 실점으로만 답해요.':'경기 종료 후 결과가 전달되면 표를 뒤집을 수 있어요.');
+        const actions=!past?button('save',s.error?'보관 대기':'질문 보관',!s.error,!!s.error):prompt?
+          button('cancel','취소')+button('remove','삭제 확인',true,!!s.lock):
+          button('discard','이 표 삭제',false,!!s.lock)+button('flip',open?'앞면 보기':'표 뒤집기',!!s.score,!s.score);
+        return '<section class="hqt-wrap">'+title+strip+controls+options+'<div class="hqt-bar hqt-foot">'+btn('go:matches','경기 일정 →')+
+          (!past&&s.error?btn('tab:check','연동 점검'):'')+'<small role="status">'+esc(info)+'</small>'+actions+'</div></section>'
+       }
+       function act(a){
+        if(!game||!view||hubPaused(game)||page!=='question')return;
+        const [,k,n]=a.split(':'),s=state(game);
+        notice='';
+        if(view.tag!==s.tag||JSON.stringify(view.score)!==JSON.stringify(s.score)){
+         back=confirm='';notice='일정 다시 확인 · 표시 정보가 바뀌었어요.';
+        }else if(k==='past'||k==='next'){
+         past=k==='past';index=pick=0;back=confirm='';
+        }else if(!s.t)return;
+        else if(k==='prev'||k==='more'){
+         index=(index+(k==='prev'?-1:1)+s.len)%s.len;pick=0;back=confirm='';
+        }else if(!past&&k==='pick'&&/^[012]$/.test(n))pick=+n;
+        else if(!past&&k==='save'){
+         notice=s.error||hubSave('tickets',s.rows.concat(s.t));
+         if(!notice){notice='질문을 보관했어요.';past=true;index=0;back=confirm=''}
+        }else if(past&&k==='flip'&&s.score){back=back?'':JSON.stringify([s.tag,s.score]);confirm=''}
+        else if(past&&k==='discard'&&!s.lock)confirm=s.tag;
+        else if(k==='cancel')confirm='';
+        else if(past&&k==='remove'&&confirm===s.tag&&!s.lock){
+         notice=hubSave('tickets',s.rows.filter((_,i)=>i!==s.rows.length-index-1))||'선택한 표를 삭제했어요.';
+         back=confirm='';
+        }else return;
+        paint('question');
+        const next=host?.querySelector('[data-w="'+(k==='save'&&past?'hqt:past':k==='discard'?'hqt:cancel':a.replace(/[^a-z0-9:]/g,''))+'"]:not(:disabled)');
+        next?.focus({preventScroll:true})
+       }
+       return {render,act,reset}
+      })();
+
       function check(d){
         const f=k=>{const v=city.facility(d,k);return [v.label,v.step?v.step+'단계':v.label?'분류 대기':'미수신'].filter(Boolean).join(' · ')};
         return '<div class="wt-head"><span>DATA</span><h3>'+esc(d.club)+'</h3><p>야고비가 마지막으로 전달한 항목을 확인해요.</p></div><div class="wt-grid">'+
@@ -1154,13 +1820,13 @@ function attach(method){
          (!busy&&body.dataset.pt==='map'?'<div class="wt-row">'+btn('tab:locker','기록 보관소 ▶','wt-on')+'</div>':'')+line('기기 저장',!d.career?'커리어 확인 대기':saved?'사용 가능':'공간 또는 권한 확인')+
          '<p class="wt-tip">미수신 항목은 추정하지 않아요. 두 시설의 설명은 야고비의 시설 연동 패치를 적용한 뒤 전체 정보를 갱신하면 확인할 수 있어요.</p>';
       }
-      function close(back=false){locker.reset();
+      function close(back=false){locker.reset();hubReset();
         keepDraft();
         chapter=0;block=-1;if(host){host.close();host.remove();host=null}
         if(back&&from?.isConnected)from.focus({preventScroll:true});
         from=null;page='';ground=-1;recallIndex=0;recallSeason='';ticketQuery='';pair=[];glassOn=false;split=50;
       }
-      function stop(){close();pendingLoad=false;uid='';game=null;stamp='';busy=false;saved=true;reset()}
+      function stop(){close();hubPub.reset();pendingLoad=false;uid='';game=null;stamp='';busy=false;saved=true;reset()}
       function goPage(k){close();overview=false;go(k);draw();window.scrollTo(0,0);const box=document.querySelector('.layout>.content');if(box)box.scrollTop=0}
       function paint(k){
        if(!host||!game)return;
@@ -1168,21 +1834,27 @@ function attach(method){
        if(k!=='locker')locker.reset();if(k!=='years')glassOn=false;
        if(page!==k||k!=='walk')roomIndex=-1;page=k;
 
-       host.innerHTML='<div class="wt-bar"><b id="wtLabel">'+esc(game.club)+'</b><small>'+esc(game.season)+'</small>'+btn('exit','닫기 ×')+'</div><nav>'+Object.entries(tabs).filter(([v])=>v==='check'||!busy&&(body.dataset.pt==='map'||v==='years'||v==='post'||v==='annual')).map(([v,n])=>btn('tab:'+v,n,k===v||k==='tickets'&&v==='annual'||k==='ground'&&v==='years'?'wt-on':'')).join('')+'</nav><div class="wt-body">'+(k==='check'?check(game):content(k,game))+'</div>';
+       host.dataset.hubPage=k;
+       host.innerHTML=hubBar(k)+'<div class="wt-body">'+(k==='check'?check(game):content(k,game))+'</div>';
        host.querySelector('.wt-body').scrollTop=0;
        post(k);
       }
       function open(k,t){
        if(!game||host)return;
-       if(busy&&k!=='check')return;
+       if(!hubAllowed(k))return;
        from=t.closest('#ptMenu')?by('ptMenuButton'):t;chapter=t.id==='ptLaurels'?2:0;block=-1;
        host=document.createElement('dialog');host.id='ptWorldBook';host.setAttribute('aria-labelledby','wtLabel');
-       host.addEventListener('cancel',e=>{e.preventDefault();close(true)});
+       host.addEventListener('cancel',e=>{e.preventDefault();if(hubBack)hubReturn();else close(true)});
+       host.addEventListener('keydown',hubKeys);
+       host.addEventListener('focusin',e=>{if(e.target.closest('.wt-body')&&e.target.dataset.w)hubActionFocus=e.target.dataset.w});
        host.onclick=e=>{
         const match=e.target.closest('[data-w]');
         if(e.target===host){close(true);return}
         if(!match)return;
         const a=match.dataset.w;
+        if(a!=='exit'&&(document.hidden||hubPaused(S.data||game)&&a!=='tab:check'))return;
+        if(a!=='exit'&&S.data&&(townScope(S.data)!==townScope(game)||S.data.gameDate!==game.gameDate||S.data.season!==game.season||!!S.data.archive!==!!game.archive)){close();return}
+        if(hubHandle(a))return;
         if(a.startsWith('log:')||a.startsWith('block:')){
          const n=Number(a.split(':')[1]);
          if(a.startsWith('log:')){chapter=n;block=-1}else block=n;
@@ -1193,7 +1865,7 @@ function attach(method){
         if(a==='camp'){close();centre.open('town',()=>{styleKey=streetKey='';draw()});return}
         if(a==='honor'){close();city.open(by('ptProgress'),true);return}
         if(a==='exit')close(true);
-        else if(a.startsWith('tab:')){keepDraft();if(!busy||a==='tab:check')paint(a.slice(4))}
+        else if(a.startsWith('tab:'))hubTab(a.slice(4));
         else if(a.startsWith('go:'))goPage(a.slice(3));
         else action(a);
        };
@@ -1205,17 +1877,22 @@ function attach(method){
        if(!live&&pendingLoad){pendingLoad=false;load(d)}
        if(game&&(game.season!==d.season||game.gameDate!==d.gameDate||!!game.archive!==!!d.archive)){
         if(host)close();
-        annualStop();routeReset()
+        hubPub.reset();annualStop();routeReset()
        }
-       if(host&&page==='travel'&&!live&&game?.next!==d.next&&scheduleKey(game)!==scheduleKey(d)){close();routeReset()}
+       if(host&&!live&&['travel','question'].includes(page)&&game?.next!==d.next&&scheduleKey(game)!==scheduleKey(d)){
+        if(page==='travel')close();routeReset()
+       }
+       const refresh=host&&!live&&mode==='map'&&!document.hidden&&(
+        page==='question'&&(game?.next!==d.next||game?.recent!==d.recent||game?.version!==d.version)||
+        ['events','tour','walk'].includes(page)&&game?.version!==d.version);
        if(host&&(game?.season!==d.season||mode!=='map'&&!['check','years','post','annual','tickets','ground'].includes(page)||live&&!busy||game?.gameDate!==d.gameDate))close();
        if(fest&&game?.gameDate!==d.gameDate)stopFest();
        if(busy!==live)stamp='';
        busy=live;game=d;
        if(live){const summary=by('wtSummary');if(!summary.hidden)summary.hidden=true;if(display!=='off'||fest||!by('wtEvents').hidden)pause();return}
        const key=[d.version,d.gameDate,d.season,d.division,mode,fixtureArt(d),d.next?.[0]?.home,city.value?.map,city.value?.lv,d.crowd?.capacity,d.facilities?.training,d.facilities?.youth,d.recent?.[0]?.date,d.next?.[0]?.opp,d.status?.played,d.seasonComplete].join('|');
-       if(key===stamp&&!(mode==='map'&&!city.value?.story))return;stamp=key;
-       update(d,mode);if(host&&page==='growth'&&mode==='map')paint(page)
+       if(key===stamp&&!(mode==='map'&&!city.value?.story)){if(refresh)paint(page);return}stamp=key;
+       update(d,mode);if(host&&mode==='map'&&(page==='growth'||refresh))paint(page)
       }
       function reset(){ticketFlash=null;ticketDay='';resetTickets();annualStop();routeReset();chronStop();memoryStop();stopFest();shopStop();wipeWeather()}
       function load(d){chronLoad(d);memoryLoad(d);loadWeather(d);try{saved=!!window.localStorage}catch(_){saved=false}}
@@ -1223,8 +1900,13 @@ function attach(method){
       function markup(){return weatherMarkup()+'<div id="ptRibbon"><button type="button" data-pt="world" data-to="growth" id="ptProgress" hidden>'+sealIcon(8)+'<strong id="ptVillage"></strong><b id="ptStep"></b><span>성장 기록 ›</span><small id="ptAim"></small></button>'+
        '<button type="button" data-pt="world" data-to="growth" id="ptLaurels" aria-label="기념 배지" hidden></button>'+stand.markup+'<button id="wtEvents" data-pt="world" data-to="events" type="button" hidden></button></div>'}
       function scene(){}
-      function content(k,d){if(k==='growth')return chronicle(d);if(k==='ground')return groundPage(d);if(k==='locker'){takeCare();return locker.render()}if(k==='tickets')return tickets(d);if(k==='annual'){takeCare();return showAnnual(d)}if(k==='life')return storyPage(d);if(k==='travel')return drawTravel(d);if(k==='post')return postbox(d);if(k==='years')return timeline(d);if(k==='route')return routes(d);if(k==='events')return events(d);if(k==='hero'||k==='youth')return gallery(k==='youth',d);if(k==='walk')return streets(d);if(k==='climate')return climate(d);return ''}
-      function post(k){if(k==='ground')gatePost();if(k==='tickets')wireTickets();if(k==='annual')annualPost();
+      function content(k,d){
+       if(k==='tour')return hubTourPage(d);
+       if(k==='question')return hubTicket.render(d);
+       if(k==='cover')return hubCover.render(d);
+       if(k==='events')return hubPlaza(d);
+       if(k==='growth')return chronicle(d);if(k==='ground')return groundPage(d);if(k==='locker'){takeCare();return locker.render()}if(k==='tickets')return tickets(d);if(k==='annual'){takeCare();return showAnnual(d)}if(k==='life')return storyPage(d);if(k==='travel')return drawTravel(d);if(k==='post')return postbox(d);if(k==='years')return timeline(d);if(k==='route')return routes(d);if(k==='feed')return events(d);if(k==='hero'||k==='youth')return gallery(k==='youth',d);if(k==='walk')return streets(d);if(k==='climate')return climate(d);return ''}
+      function post(k){if(k==='cover')hubCover.post();if(k==='ground')gatePost();if(k==='tickets')wireTickets();if(k==='annual')annualPost();
        if(k==='travel'){
         const el=host.querySelector('.wt-trips .wt-on');if(el&&el.offsetTop>0)el.parentElement.scrollTop=Math.max(0,el.offsetTop-el.parentElement.offsetTop-el.parentElement.clientHeight/2);
         const t=host.querySelector('#wtTravelMemo');
@@ -1254,7 +1936,7 @@ function attach(method){
        for(const [k,v] of Object.entries(prefs))settings[k]=Object.hasOwn(v,x?.[k])?x[k]:'auto'
       }
       function wipeWeather(){skyProbe=null;settings={};weatherKey='';display=skyStamp=''}
-      function weatherMarkup(){return '<div aria-hidden="true" id="wtSky"></div><div id="wtAir" aria-hidden="true"></div><div id="yhighstreet" aria-hidden="true"></div><div id="wtRoute"><button type="button" data-pt="centre" id="ycenter">구단 본부</button><button type="button" data-pt="world" data-to="walk" id="wtWalk">마을 산책 ▶</button><button type="button" data-pt="world" data-to="climate" id="wtClimate" title="계절과 시간대 연출"></button><button type="button" data-pt="scenery6" title="표지와 메뉴 없이 마을 감상" id="ptCamera6"><i class="g6-mark g6-camera" aria-hidden="true"></i>풍경</button></div>'}
+      function weatherMarkup(){return '<div aria-hidden="true" id="wtSky"></div><div id="wtAir" aria-hidden="true"></div><div id="yhighstreet" aria-hidden="true"></div><div id="wtRoute"><button type="button" data-pt="world" data-to="events" id="ycenter">구단 본부</button><button type="button" data-pt="world" data-to="walk" id="wtWalk">마을 산책 ▶</button><button type="button" data-pt="world" data-to="climate" id="wtClimate" title="계절과 시간대 연출"></button><button type="button" data-pt="scenery6" title="표지와 메뉴 없이 마을 감상" id="ptCamera6"><i class="g6-mark g6-camera" aria-hidden="true"></i>풍경</button></div>'}
       function ensureSky(){
        if(skyProbe)return;
        const probe=skyProbe=new Image();
@@ -1353,9 +2035,9 @@ function attach(method){
       const score=g=>g&&g.gf!=null&&g.ga!=null?g.gf+'–'+g.ga:'—';
       const valid=g=>g?.opp&&g.gf!=null&&g.ga!=null;
       function details(i,d){
-       const st=d.status||{},ma=d.market||{},y=d.youth||{},fans=d.fans||{},nx=arr(d.next),past=arr(d.recent).filter(valid),last=past[0];
+       const st=d.status||{},ma=d.market||{},y=d.youth||{},fans=d.fans||{},nx=arr(d.next).filter(x=>hubScope(x,d)&&hubOpp(x)&&(!bookDay(x.date)||bookDay(x.date)>=bookDay(d.gameDate))),past=arr(d.recent).filter(x=>hubScope(x,d)&&valid(x)&&validScore(x)&&bookDay(x.date)&&bookDay(x.date)<=bookDay(d.gameDate)),last=past[0];
        const a=arr(d.injuries).sort((a,b)=>(a.days??9999)-(b.days??9999)),train=nx.find(g=>g.home===false&&g.opp),names=arr(d.squad).filter(p=>p.name);
-       const row=(n,v)=>[n,txt(v)||'—'];
+       const row=(n,v)=>[n,txt(v)||'미수신'];
        const fy=city.facility(d,'youth'),aw=city.history(d).wins;
        switch(i){
        case 0:{
@@ -1364,31 +2046,32 @@ function attach(method){
          row('팬 분위기',fans.label),row('응원석 화제',arr(fans.trends).slice(0,3).map(k=>'#'+k).join(' ')),row('직전 경기',last&&last.opp+'  '+score(last))]}
        case 1:{
         const prior=past.find(x=>x.home===false&&x.opp===train?.opp);
-        return [train?.opp||'운행 안내',train?day(train.date)+'에 '+train.opp+' 원정이 있어요.':'다음 원정 일정이 확인되면 알려 드릴게요.',prior?'지난 원정 결과는 '+score(prior)+'였어요.':'기록실의 원정 티켓 여권에서 지난 방문을 볼 수 있어요.',
-          ...nx.filter(x=>x.home===false).slice(0,3).map(v=>row(day(v.date),v.opp+' · '+(v.comp||'원정')))]}
-       case 2:return [Array.isArray(d.injuries)?'부상 '+a.length+'명':'의무실',a.length?a[0].player+' 선수의 상태부터 확인해 보세요.':'전달된 부상 기록이 없어요.','복귀 기간은 FM에 표시된 예상치예요. 경기 출전 가능 여부는 선수 상태에서 확인해요.',...a.slice(0,4).map(p=>row(p.player,[p.what,p.duration].filter(Boolean).join(' · ')))];
-       case 3:return ['아카데미',y.intakeDays===0?'오늘 새 기수가 들어왔어요!':int(y.intakeDays)>0?'새 기수를 만나기까지 '+y.intakeDays+'일 남았어요.':'유스 선수의 첫 출전을 함께 지켜봐요.',y.previewTitle||'선수 성장 기록에서 우리가 함께한 시간을 살펴봐요.',row('유소년 시설',fy.label||(fy.step?fy.step+'단계':'')),row('1군 데뷔',showCount(y.debuts,'명')),row('기록된 유망주',Array.isArray(y.players)?y.players.length+'명':'—')];
+        return [train?.opp||'운행 안내',train?(bookDay(train.date)?day(train.date)+'에 ':'')+train.opp+' 원정이 있어요.':'다음 원정 일정이 확인되면 알려 드릴게요.',prior?'지난 원정 결과는 '+score(prior)+'였어요.':'기록실의 원정 티켓 여권에서 지난 방문을 볼 수 있어요.',
+          ...nx.filter(x=>x.home===false).slice(0,3).map(v=>row(bookDay(v.date)?day(v.date):'경기일 미수신',v.opp+' · '+(v.comp||'대회 미수신')))]}
+       case 2:if(hubInjuryText(d).includes('미수신'))return ['부상 명단 미수신','부상 명단을 확인할 수 없어요.','선수 상태는 스쿼드 점검에서 확인해요.'];return [hubInjuryText(d),a.length?a[0].player+' 선수의 상태부터 확인해 보세요.':'전달된 부상 기록이 없어요.','복귀 기간은 FM에 표시된 예상치예요. 경기 출전 가능 여부는 선수 상태에서 확인해요.',...a.slice(0,4).map(p=>row(p.player,[p.what,p.duration].filter(Boolean).join(' · ')))];
+       case 3:return ['아카데미',y.intakeDays===0?'오늘 새 기수가 들어왔어요!':int(y.intakeDays)>0?'새 기수를 만나기까지 '+y.intakeDays+'일 남았어요.':'유스 선수의 첫 출전을 함께 지켜봐요.',y.previewTitle||'선수 성장 기록에서 우리가 함께한 시간을 살펴봐요.',row('유소년 시설',fy.label||(fy.step?fy.step+'단계':'')),row('1군 데뷔',showCount(y.debuts,'명')),row('기록된 유망주',Array.isArray(y.players)?y.players.length+'명':'미수신')];
        case 4:{
         const lead=names.filter(n=>int(n.goals)>0).sort((a,b)=>b.goals-a.goals)[0],join=arr(ma.arrivals).filter(n=>n.player).sort((a,b)=>txt(b.date).localeCompare(txt(a.date)))[0];
-        return [lead?.name||'구단 유니폼',lead?'이번 시즌 '+lead.goals+'골을 넣은 '+lead.name+' 선수의 유니폼을 걸어 뒀어요.':'우리 팀의 역대 등번호를 살펴보세요.',join?'가장 최근 영입 기록은 '+join.player+' 선수예요.':'카드 앨범에서 팀의 선수들을 모아 보세요.',row('주목할 등번호',lead?.number?'No. '+lead.number:'—'),row('최근 합류',join?.player),row('선수 명단',Array.isArray(d.squad)?names.length+'명':'—')]}
-       case 5:return ['우승 기록 '+aw.length+'회',aw.length?aw[0].season+' 시즌의 '+aw[0].name+' 우승 기록이 있어요.':'첫 우승을 기다리며 자리를 비워 두었어요.','우리 팀에서 쌓인 우승 기록만 진열해요.',...aw.slice(0,4).map(w=>row(w.season,w.name))];
+        return [lead?.name||'구단 유니폼',lead?'이번 시즌 '+lead.goals+'골을 넣은 '+lead.name+' 선수의 유니폼을 걸어 뒀어요.':'우리 팀의 역대 등번호를 살펴보세요.',join?'가장 최근 영입 기록은 '+join.player+' 선수예요.':'카드 앨범에서 팀의 선수들을 모아 보세요.',row('주목할 등번호',lead?.number?'No. '+lead.number:'미수신'),row('최근 합류',join?.player),row('선수 명단',Array.isArray(d.squad)?names.length+'명':'미수신')]}
+       case 5:return [hubWinText(d,aw),aw.length?aw[0].season+' 시즌의 '+aw[0].name+' 우승 기록이 있어요.':(Array.isArray(d.trophyRooms)?'첫 우승을 기다리며 자리를 비워 두었어요.':'우승 기록 미수신'),'우리 팀에서 쌓인 우승 기록만 진열해요.',...aw.slice(0,4).map(w=>row(w.season,w.name))];
        case 6:return [nx[0]?.opp||'경기 브리핑',nx[0]?.opp?'다음 상대는 '+nx[0].opp+'입니다.':'예정된 다음 경기가 아직 없어요.',last?'직전 경기는 '+last.opp+'전 '+score(last)+'로 마쳤습니다.':'첫 경기 이후 결과를 전해 드릴게요.',row('리그 순위',showCount(st.position,'위')),row('승점',showCount(st.points,'점')),row('남은 리그 경기',showCount(st.remaining,'경기'))];
        case 7:return [d.level?.title||'감독의 하루',d.board?.overall?'이사회 평가가 도착했어요. 현재 평가는 ‘'+d.board.overall+'’입니다.':'여기에 이번 시즌의 생각을 남겨 보세요.',st.played!=null?'리그 '+st.played+'경기를 치렀어요. 다음 경기를 위해 기록을 돌아봐요.':'다이어리에 이번 시즌의 계획을 남겨 보세요.',row('시즌',d.season),row('리그',d.division),row('포메이션',d.formation)];
        default:return ['구단 회계',ma.transferBudget?'현재 이적 예산은 '+ma.transferBudget+'예요.':'이적 예산이 아직 전달되지 않았어요.',ma.wageLeft?'주급 여유분은 '+ma.wageLeft+'예요.':'이적 장부에서 우리 팀의 영입 기록을 살펴볼 수 있어요.',row('영입 지출',ma.paid),row('이적 수입',ma.received),row('주급 예산',ma.wageBudget)]
        }
       }
       function streets(d){
-       if(roomIndex<0)return '<div class="wt-head wt-district"><h3>'+esc(label(city.value?.map))+' 산책</h3><small>건물을 골라 주민과 이야기하세요.</small></div><div class="wt-street">'+roomsData.map(([n],i)=>'<button type="button" data-w="visit:'+i+'" style="--seal:'+i+'">'+district(i)+'<span><b>'+n+'</b><small>'+esc(details(i,d)[0])+'</small></span></button>').join('')+'</div>';
+       if(roomIndex<0)return hubAll(d);
+       if(roomIndex===0)return hubPub.render(d)+hubRoomNav(0);
        const i=roomIndex,[n,who,k,a,k2,b]=roomsData[i],facts=details(i,d);
        return '<div class="wt-room" style="--seal:'+i+'" data-place="'+i+'"><div class="wt-picture">'+district(i)+'<strong>'+esc(n)+'</strong></div><article><div class="wt-head"><span>'+esc(who)+'</span><h3>'+esc(facts[0])+'</h3></div><div class="wt-speech">'+esc(facts[answer+1])+'</div>'+
        facts.slice(3).map(([n,v])=>line(n,v)).join('')+'<div class="wt-row">'+btn('talk',answer?'처음 대화':'더 듣기 ▸')+btn('go:'+k2,b)+btn('go:'+k,a,'wt-on')+'</div>'+bonus(i,d)+'</article></div>'+
-       '<div class="wt-row">'+btn('visit:'+(i+8)%9,'◀ 이전 건물')+btn('visit:-1','전체 건물')+btn('tab:route','노선도')+btn('coins:F','사진관')+btn('visit:'+(i+1)%9,'다음 건물 ▶')+'</div>'
+         hubRoomNav(i)
       }
       function bonus(i,d){return ({1:btn('tab:travel','원정 수첩 ▶')+btn('ticket:open','입장권 수첩 ▶'),3:btn('tab:youth','유스 앨범 ▶'),5:btn('tab:hero','명예의 거리 ▶')+btn('tab:annual','구단 연감 ▶'),7:btn('tab:post','시즌 우체국 ▶')+btn('tab:locker','기록 보관소 ▶')})[i]||''}
       function visit(a){
-       if(a==='talk')answer=1-answer;
-       else {roomIndex=Number(a.slice(6));answer=0}
-       if(page!=='walk')page='walk';paint('walk')
+       if(a==='talk'){answer=1-answer;paint('walk');return}
+       const i=Number(a.slice(6));if(i===-1){if(hubTour)hubTour.active=false;roomIndex=-1;paint('walk');return}
+       hubEnter(i,false)
       }
 
             let honoree='',reader=0,student=0,album=[],panel=[],memKey='',memo={},souvenir=null,fest=false,spot=0,seenEvent='',notices=[];
@@ -1440,7 +2123,7 @@ function attach(method){
        if(d.youth?.intakeDays===0)add(7,'유스 입단일','새 기수가 도착했어요.','tab:youth');
        if(next?.opp&&dt(d.gameDate)&&dt(next.date)===dt(d.gameDate)&&next.home===false)add(0,'오늘 원정 출발',next.opp+' · '+(next.comp||'원정'),'visit:1');
        const rivals=[...arr(d.rivalsFierce),...arr(d.rivals)];
-       if(g&&+g.gf>+g.ga&&recent(d,g.date)&&rivals.some(k=>clean(k)===clean(g.opp)))add(5,'더비 승리',g.opp+'  '+score(g),'visit:0');
+       if(g&&+g.gf>+g.ga&&recent(d,g.date)&&rivals.some(k=>clean(k)===clean(g.opp)))add(5,arr(d.rivalsFierce).some(k=>clean(k)===clean(g.opp))?'더비 승리':'라이벌전 승리',g.opp+'  '+score(g),'visit:0');
        const arrival=campus?.story?.arrival;
        if(arrival)add(6,'새 영입',arrival.player+' · '+day(arrival.date),'visit:4');
        const youth=album.find(x=>recent(d,x.firstGoal)||recent(d,x.firstApp));
@@ -1707,7 +2390,7 @@ function attach(method){
        if(key==='hero'){reader=+arg;paint('hero')}
        if(key==='young'){student=+arg;paint('youth')}
        if(key==='bulletin'&&notices[+arg])action(notices[+arg].k);
-       if(key==='cycle'){spot=(spot+1)%notices.length;badgeEvents();close(true)}
+       if(key==='cycle'&&notices.length){spot=(spot+1)%notices.length;badgeEvents();close(true)}
        if(key==='pin'){
         const y=arg==='y',f=y?'follow':'pin',id=identify(y?album[student]:panel[reader]);
         memo[f]=memo[f]===id?'':id;memo.date=dt(game.gameDate);honoree=memo.pin||'';
@@ -2173,7 +2856,7 @@ function attach(method){
        tripSaved=false;
        return head+'<div class="wt-trip"><div class="wt-trips">'+listHTML+'</div><article><div class="wt-ticket"><div><small>'+esc(day(focus.date))+'　·　'+esc(focus.comp||'대회 미확인')+'</small><strong>'+esc(focus.opp)+'</strong></div><b>'+tag+'<br>'+esc(history?fmt(focus.gf)+'–'+fmt(focus.ga):focus.round?focus.round+'R':day(focus.date).slice(5))+'</b></div>'+
          memory+
-         write+'<div class="wt-row">'+btn('visit:1','◀ 중앙역')+btn('go:matches','경기 일정 ▶')+'</div></article></div>';
+         write+'<div class="wt-row">'+btn('visit:1','◀ 중앙역')+(focus.home===false?btn('tab:question','질문 승차권 ›'):'')+btn('go:matches','경기 일정 ▶')+'</div></article></div>';
       }
       function travelAction(a){
        const [k,v]=a.split(':');
@@ -2336,7 +3019,7 @@ function attach(method){
        const prev=savedRows.find(z=>z.season===yearSeason);
        bookDraft={x,active,choices:now?.items||[],stamp:JSON.stringify(savedRows)};
        const list=all.map(z=>'<option value="'+esc(z.season)+'" '+(x===z?'selected':'')+'>'+esc(z.season)+(now&&z===now.entry?' · 현재':' · 보관')+'</option>').join('');
-       const print='<div class="wt-print" id="wtAnnualCover"><img src="/pt-'+city.maps[x.map][1]+'.webp" alt="'+esc(label(x.map))+'"><b>'+esc(label(x.map))+'　'+village4(x)+'</b>'+landmarks(x)+'</div>';
+       const print=(!yearPage&&hubCover.face(x))||'<div class="wt-print" id="wtAnnualCover"><img src="/pt-'+city.maps[x.map][1]+'.webp" alt="'+esc(label(x.map))+'"><b>'+esc(label(x.map))+'　'+village4(x)+'</b>'+landmarks(x)+'</div>';
        const chapters=['표지','한 경기','선수들','기념실'];
        const top='<div class="wt-year"><h3>구단 연감</h3>'+btn('ticket:open','입장권 수첩 ▶')+'<select id="wtAnnualList"  aria-label="연감 시즌 선택">'+list+'</select></div>';
        const row='<div class="wt-chapters">'+chapters.map((s,i)=>btn('annualPage:'+i,'0'+(i+1)+'　'+s,i===yearPage?'wt-on':'')).join('')+'</div>';
@@ -5986,11 +6669,11 @@ window.YgTown={
   if(active)return;
   firstTown=false;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7010';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7011';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7010'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7011'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
