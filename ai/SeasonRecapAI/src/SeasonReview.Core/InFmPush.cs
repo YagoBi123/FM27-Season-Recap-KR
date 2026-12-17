@@ -14,6 +14,9 @@ namespace SeasonReview
     {
         internal const int MaxBodyBytes = 64 * 1024;
         private static volatile string _rawBody;
+        // One disposable document travels with the latest raw packet. The push
+        // reader takes exclusive ownership. Other readers keep their raw path.
+        private static JsonDocument _prepared;
         private static volatile string _stateJson = "{\"on\":false,\"words\":[]}";
         private static long _seq, _lastPushTicks;
         internal static volatile bool PollAsked;
@@ -42,15 +45,14 @@ namespace SeasonReview
         internal static bool CapUrgentNow => DateTime.UtcNow.Ticks < LastCapUrgentUntil;
 
         // Under CaptionGate. Only inspect structured metadata; never consult the UI or match.
-        private static long CaptionDeadline(string body, long now)
+        private static long CaptionDeadline(string body, long now, JsonDocument parsed)
         {
             const long sec = TimeSpan.TicksPerSecond;
-            if (!_capEnabled || body == null || body.Length > MaxBodyBytes ||
+            if (!_capEnabled || parsed == null || body == null || body.Length > MaxBodyBytes ||
                 !body.Contains("\"urgentAt\"", StringComparison.Ordinal)) return 0;
             try
             {
-                using var doc = JsonDocument.Parse(body);
-                var root = doc.RootElement;
+                var root = parsed.RootElement;
                 if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("items", out var items) ||
                     items.ValueKind != JsonValueKind.Array) return 0;
                 JsonElement cap = default;
@@ -95,21 +97,34 @@ namespace SeasonReview
         internal static long LatestSequence => Interlocked.Read(ref _seq);
         internal static void Receive(string body)
         {
-            if (body != null && body.Length <= MaxBodyBytes)
+            JsonDocument next = null;
+            try
             {
-                int delay = InFmReleaseGate.ReadDelay(body);
-                if (delay >= 0) SpoilSeconds = delay;
+                // HTTP only. Do the one bounded parse before acquiring CaptionGate.
+                // On malformed input the ordinary raw/error paths remain available.
+                if (body != null && body.Length <= MaxBodyBytes)
+                {
+                    try { next = JsonDocument.Parse(body); }
+                    catch (JsonException) { }
+                    catch (ArgumentException) { }
+                    int delay = InFmReleaseGate.ReadDelay(body, next);
+                    if (delay >= 0) SpoilSeconds = delay;
+                }
+                InFmCoinStore.Consume(body, next);
+                if (InFmFjStore.Consume(body, next)) return;
+                lock (CaptionGate)
+                {
+                    long now = DateTime.UtcNow.Ticks;
+                    _pendingUntil = CaptionDeadline(body, now, next);
+                    _rawBody = body ?? "";
+                    var stale = _prepared;
+                    _prepared = next;
+                    next = stale;
+                    Interlocked.Exchange(ref _lastPushTicks, now);
+                    Interlocked.Increment(ref _seq);
+                }
             }
-            InFmCoinStore.Consume(body);
-            if (InFmFjStore.Consume(body)) return;
-            lock (CaptionGate)
-            {
-                long now = DateTime.UtcNow.Ticks;
-                _pendingUntil = CaptionDeadline(body, now);
-                _rawBody = body ?? "";
-                Interlocked.Exchange(ref _lastPushTicks, now);
-                Interlocked.Increment(ref _seq);
-            }
+            finally { next?.Dispose(); } // unpublished fj, displaced packet or exception
         }
 
         internal static void SetState(bool on, string wordsJson)
@@ -133,13 +148,26 @@ namespace SeasonReview
             get { long t = Interlocked.Read(ref _lastPushTicks); return t <= 0 ? DateTime.MinValue : new DateTime(t, DateTimeKind.Utc); }
         }
 
-        internal static bool TryTake(ref long seenSeq, out string body)
+        internal static bool TryTake(ref long seenSeq, out string body) =>
+            TakePacket(ref seenSeq, false, out body, out _);
+
+        // A successful take transfers the document (if any) to the caller.
+        internal static bool TryTakeParsed(ref long seenSeq, out string body, out JsonDocument parsed) =>
+            TakePacket(ref seenSeq, true, out body, out parsed);
+
+        private static bool TakePacket(ref long seenSeq, bool transfer, out string body, out JsonDocument parsed)
         {
+            parsed = null;
             long cur = Interlocked.Read(ref _seq);
             if (cur == seenSeq) { body = null; return false; }
             lock (CaptionGate)
             {
                 seenSeq = _seq; body = _rawBody;
+                if (transfer)
+                {
+                    parsed = _prepared;
+                    _prepared = null;
+                }
                 Interlocked.Exchange(ref _lastCapUrgentUntil, _pendingUntil);
                 return body != null;
             }
@@ -167,7 +195,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "month", "flow", "subq", "strip" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
+        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "coin", "month", "flow", "subq", "strip" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
@@ -181,14 +209,14 @@ namespace SeasonReview
         internal static void ResetSavedSize(string id)
         {
             if (string.IsNullOrEmpty(ConfigFolder) || Array.IndexOf(KnownPlaceIds, id) < 0) return;
-            string path = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + id + ".txt");
+            string path = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id));
             if (!System.IO.File.Exists(path)) return;
             try
             {
                 string[] tokens = System.IO.File.ReadAllText(path).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 bool changed = false;
                 for (int i = 2; i < tokens.Length; i++)
-                    if (tokens[i].StartsWith("s=", StringComparison.Ordinal)) { tokens[i] = "s=1.00"; changed = true; }
+                    changed |= InFmSizeState.ResetToken(ref tokens[i]);
                 if (changed) System.IO.File.WriteAllText(path, string.Join(" ", tokens));
             }
             catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
@@ -211,9 +239,21 @@ namespace SeasonReview
         internal static string ClientFlagsJson => _clientFlagsJson;
 
         internal static bool PieceOn(string id) { lock (Gate) return _masterOn && _onPieces != null && _onPieces.Contains(id); }
-        internal static string GetStr(string piece, string key, string defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) && !string.IsNullOrEmpty(v) ? v : defVal; }
-        internal static int GetInt(string piece, string key, int defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) && int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : defVal; }
-        internal static bool GetBool(string piece, string key, bool defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) ? (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase)) : defVal; }
+        // Gate held. Cache key spelling only, so config replacement/absence
+        // still takes effect immediately and the original case rules still apply.
+        private static readonly Dictionary<(string Piece, string Key), string> FieldKeys = new();
+        private static string FieldKey(string piece, string key)
+        {
+            var pair = (piece, key);
+            if (FieldKeys.TryGetValue(pair, out var value)) return value;
+            value = piece + "." + key;
+            if (FieldKeys.Count < 192 && value.Length <= 128) FieldKeys.Add(pair, value);
+            return value;
+        }
+
+        internal static string GetStr(string piece, string key, string defVal) { lock (Gate) return _vals.TryGetValue(FieldKey(piece, key), out var v) && !string.IsNullOrEmpty(v) ? v : defVal; }
+        internal static int GetInt(string piece, string key, int defVal) { lock (Gate) return _vals.TryGetValue(FieldKey(piece, key), out var v) && int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : defVal; }
+        internal static bool GetBool(string piece, string key, bool defVal) { lock (Gate) return _vals.TryGetValue(FieldKey(piece, key), out var v) ? (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase)) : defVal; }
         internal static float AlphaFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "alpha", 2) switch { 1 => 0.80f, 3 => 1.05f, _ => 1.0f };
         internal static float ScaleFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "scale", 100) switch { 90 => 0.90f, 115 => 1.15f, _ => 1.0f };
 
@@ -228,7 +268,7 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(ConfigFolder))
                 foreach (string id in KnownPlaceIds)
                 {
-                    string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + id + ".txt");
+                    string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id));
                     if (!System.IO.File.Exists(fp)) continue;
                     try
                     {
@@ -290,10 +330,9 @@ namespace SeasonReview
                     string rid = (rp.GetString() ?? "").Trim().ToLowerInvariant();
                     if (Array.IndexOf(KnownPlaceIds, rid) >= 0)
                     {
-                        string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + rid + ".txt");
+                        string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(rid));
                         if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
-                        if (rid is "subcard" or "othergoal" or "lineup" or "pktrack")
-                            lock (Gate) PlaceResets.Add(rid);
+                        lock (Gate) PlaceResets.Add(rid);
                     }
                 }
                 InFmPushStore.PollAsked = true;

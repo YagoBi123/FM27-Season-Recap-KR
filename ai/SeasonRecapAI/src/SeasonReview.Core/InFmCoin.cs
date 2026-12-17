@@ -185,13 +185,16 @@ namespace SeasonReview
             _feedPosts = _feedMiss = _feedEv = 0;
         }
 
-        internal static void Consume(string body)
+        internal static void Consume(string body) => Consume(body, null);
+
+        internal static void Consume(string body, JsonDocument borrowed)
         {
             if (body == null || body.Length > InFmPushStore.MaxBodyBytes ||   // coin-diag-v1: _enabled is checked under the lock, after the diag count
                 body.IndexOf("\"coin\"", StringComparison.Ordinal) < 0) return;
             try
             {
-                using var doc = JsonDocument.Parse(body);
+                using var owned = borrowed == null ? JsonDocument.Parse(body) : null;
+                var doc = borrowed ?? owned;
                 if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("coin", out var c) ||
                     c.ValueKind != JsonValueKind.Object) return;
                 string mid = Str(c, "mid", 512), scope = Str(c, "scope", 768);

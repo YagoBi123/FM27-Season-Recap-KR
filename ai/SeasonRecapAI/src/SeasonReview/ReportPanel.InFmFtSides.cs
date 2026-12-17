@@ -32,7 +32,7 @@ namespace SeasonReview
                         (dx < -2.2f && dy > 0.4f && dy < 2.6f) ||
                         (dx > 1.2f && dy < -2.2f) ||
                         (dx < -1.2f && dy < -2.2f)));
-                Color baseC = pent ? new Color(0.14f, 0.15f, 0.18f, 1f) : new Color(0.93f, 0.94f, 0.96f, 1f);
+                Color baseC = pent ? Set51.Head : Set51.Text;
                 baseC.a = aa;
                 return baseC;
             });
@@ -49,12 +49,12 @@ namespace SeasonReview
                 float edge = Mathf.Lerp(0.96f, 0.40f, u);
                 if (r > edge + 0.08f) return Color.clear;
                 float aa = Mathf.Clamp01((edge + 0.08f - r) / 0.14f);
-                return new Color(0.949f, 0.694f, 0.204f, aa); // #f2b134
+                return new Color(Set51.Gold.r, Set51.Gold.g, Set51.Gold.b, aa);
             });
 
-            _ftTexUpGreen = BakeFtTriangle(up: true, new Color(0.247f, 0.816f, 0.478f, 1f));
-            _ftTexUpGold = BakeFtTriangle(up: true, new Color(0.949f, 0.694f, 0.204f, 1f));
-            _ftTexDownRed = BakeFtTriangle(up: false, new Color(0.878f, 0.322f, 0.388f, 1f));
+            _ftTexUpGreen = BakeFtTriangle(up: true, Set51.Mint);
+            _ftTexUpGold = BakeFtTriangle(up: true, Set51.Gold);
+            _ftTexDownRed = BakeFtTriangle(up: false, Set51.Red);
 
             _ftTexArrowGold = BakeFtIcon(12, 10, (x, y) =>
             {
@@ -62,15 +62,15 @@ namespace SeasonReview
                 bool shaft = x >= 1 && x <= 8 && dy <= 0.95f;
                 bool head = x >= 6 && x <= 10 && dy <= (10.3f - x) * 0.95f && dy >= (8.2f - x) * 0.85f;
                 if (!shaft && !head) return Color.clear;
-                return new Color(0.949f, 0.694f, 0.204f, 1f);
+                return Set51.Gold;
             });
 
-            _ftTexGoldFade = new Texture2D(32, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _ftTexGoldFade = new Texture2D(32, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             for (int i = 0; i < 32; i++)
             {
                 float t = i / 31f;
                 float a = t >= 0.75f ? 0f : (1f - t / 0.75f);
-                _ftTexGoldFade.SetPixel(i, 0, new Color(0.949f, 0.694f, 0.204f, a));
+                _ftTexGoldFade.SetPixel(i, 0, new Color(Set51.Gold.r, Set51.Gold.g, Set51.Gold.b, a));
             }
             _ftTexGoldFade.Apply(false, false);
         }
@@ -93,6 +93,7 @@ namespace SeasonReview
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
+                hideFlags = HideFlags.HideAndDontSave,
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
             };
@@ -110,9 +111,9 @@ namespace SeasonReview
                 return;
             _ftHdrGradKey = c0;
             if (_ftHdrGradTex == null)
-                _ftHdrGradTex = new Texture2D(32, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            Color cMid = new(c0.r * 0.54f, c0.g * 0.54f, c0.b * 0.58f, 0.96f);
-            Color cEnd = new(c0.r * 0.42f, c0.g * 0.42f, c0.b * 0.48f, 0.36f);
+                _ftHdrGradTex = new Texture2D(32, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            Color cMid = Color.Lerp(c0, Set51.Ink, .72f);
+            Color cEnd = Set51.Head;
             for (int i = 0; i < 32; i++)
             {
                 float t = i / 31f;
@@ -124,11 +125,11 @@ namespace SeasonReview
 
         /// <summary>
         /// Clamps club primary colour for the top header band so 17 px white club text &amp; 34 px white score keep &gt;= 4.5:1 contrast.
-        /// Fallback is Bradford claret <c>#6d1a26</c> from <c>mock/ft3.html</c>.
+        /// Use the neutral broadcast header until the club colour is known.
         /// </summary>
         private static Color ResolveFtHeaderBandColor(Color? raw)
         {
-            Color fallback = Pc(109, 26, 38); // #6d1a26
+            Color fallback = Set51.Head;
             if (raw == null || raw.Value.a < 0.05f) return fallback;
             Color c = new(raw.Value.r, raw.Value.g, raw.Value.b, 1f);
             Color.RGBToHSV(c, out float h, out float s, out float v);
@@ -185,12 +186,13 @@ namespace SeasonReview
         /// Collects structured per-side goals (with assist from <c>inc.p2</c> or <c>InFmFjStore</c> + PK/OG tag)
         /// and red-card strings (<c>선수 80′</c>) for the sub-header row under the scoreboard band.
         /// </summary>
-        private static void BuildFtSubSideStrings(LiveMatch.Detail d, bool wantHome, out string goalsRich, out string redsText)
+        private static void BuildFtSubSideStrings(LiveMatch.Detail d, bool wantHome, out string goalsRich, out string redsText, bool light)
         {
             goalsRich = "";
             redsText = "";
             if (d == null) return;
 
+            string detail = light ? " <color=#354963>(" : " <color=#bdcde0>(";
             var goalParts = new List<string>(6);
             var redParts = new List<string>(3);
 
@@ -227,9 +229,9 @@ namespace SeasonReview
                                 if (mNum >= 0 && InFmFjStore.TryGet(inc.p.Trim(), mNum, out var fj) && !string.IsNullOrWhiteSpace(fj?.Ast))
                                     astRaw = fj.Ast.Trim();
                             }
-                            string paren = kind == 2 ? " <color=#8d929a>(자책)</color>"
-                                : pen ? " <color=#8d929a>(PK)</color>"
-                                : astRaw.Length > 0 ? " <color=#8d929a>(" + FtSurnameOrShort(astRaw).Replace("<", "").Replace(">", "") + ")</color>"
+                            string paren = kind == 2 ? detail + "자책)</color>"
+                                : pen ? detail + "PK)</color>"
+                                : astRaw.Length > 0 ? detail + FtSurnameOrShort(astRaw).Replace("<", "").Replace(">", "") + ")</color>"
                                 : "";
                             string piece = who + (min.Length > 0 ? " " + min : "") + paren;
                             if (goalParts.Count < 4) goalParts.Add(piece);

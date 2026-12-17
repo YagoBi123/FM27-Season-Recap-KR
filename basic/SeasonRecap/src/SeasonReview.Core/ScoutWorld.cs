@@ -124,6 +124,9 @@ namespace SeasonReview
 
         public static string Scope { get { lock (Gate) return _scope; } }
 
+        // Also true between chunks and on pause. The automatic league sample always yields to scouting.
+        public static bool Walking { get { lock (Gate) return _state is "list" or "scan" or "pause"; } }
+
         public static bool WantsList { get { lock (Gate) return _wantList && DateTime.UtcNow >= _nextAt; } }
 
         /// <summary>The next chunk to read (null when none is due).</summary>

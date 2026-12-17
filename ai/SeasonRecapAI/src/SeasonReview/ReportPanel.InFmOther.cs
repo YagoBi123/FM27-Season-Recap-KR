@@ -12,7 +12,7 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        private readonly record struct Flash(Fixture Score, DateTime At, bool Home, bool Away, string Rank, string Zone, string Race);
+        private readonly record struct Flash(Fixture Score, DateTime At, bool Home, bool Away, bool RivalHome, string Rank, string Zone, string Race);
         private bool _othergoalOn, _otherAll, _ogBroken, _ogDirty;
         private string _ogKey, _ogHome, _ogAway;
         private DateTime _ogLook, _ogPoll, _ogStart, _ogLog;
@@ -24,13 +24,20 @@ namespace SeasonReview
         private GameObject _ogObject;
         private PanelSettings _ogSettings;
 
-        // Web .gt story card. All dimensions below are 1080p CSS pixels.
+        // Rival toast. The stock dimensions are in 1920 × 1080 reference pixels.
         private const double OgDuration = 6d, OgFade = .4d;
-        private static float OgCardWidth => 480f / InFmTextK();
+        private static float OgCardWidth => PpPx(314f);
+        private static float OgCardHeight => PpPx(86f);
+        private float _ogWidth, _ogHeight;
+        private bool _ogWide, _ogHasSignal;
+        private Texture2D _ogSignalTex;
+        private VisualElement _ogSignal, _ogTitle;
+        private readonly VisualElement[] _ogBadges = new VisualElement[2];
+        private string _ogFixtureScore, _ogRivalScore;
         private VisualElement _ogHolder, _ogBox, _ogBody;
         private Label _ogFold;
-        private readonly Label[] _ogLabels = new Label[7];
-        private readonly string[] _ogText = new string[7];
+        private readonly Label[] _ogLabels = new Label[8];
+        private readonly string[] _ogText = new string[8];
         private readonly VisualElement[] _ogCrests = new VisualElement[2];
         private readonly VisualElement[] _ogCrestChips = new VisualElement[2];
         private readonly Texture2D[] _ogTex = new Texture2D[2];
@@ -44,7 +51,7 @@ namespace SeasonReview
         private IEnumerator<(string Piece, string Op)> _ogSteps;
 
         private DateTime _ogPaused;
-        private bool OtherBlockedByScorer => IsInFmScorerShowing && _scorerPlace == "tc" && !_mvOther.HasCustomPos;
+        private bool OtherBlockedByScorer => IsInFmScorerShowing && _scorerPlace == "tr" && !_mvOther.HasCustomPos;
 
         private void TickInFmOther()
         {
@@ -244,8 +251,11 @@ namespace SeasonReview
                     zone = preferHome ? OtherZone(ph, h, n) : OtherZone(pa, a, n);
                 }
                 string race = r.Pos > 0 ? $"{r.Pos}위" : "승점 경쟁";
-                if (r.Pts.HasValue && us.Pts.HasValue) race += $" · 승점 차 {r.Pts - us.Pts:+0;-0;0}";
-                _ogQueue.Add(new Flash(s, now, s.H > b.H, s.A > b.A, rank, zone, race));
+                if (r.Pts.HasValue && us.Pts.HasValue) {
+                    if (r.Pts == us.Pts) race = r.Pos > 0 ? $"승점 동률 {r.Pos}위 경쟁" : "승점 동률";
+                    else race += $" · 승점 차 {r.Pts - us.Pts:+0;-0;0}";
+                }
+                _ogQueue.Add(new Flash(s, now, s.H > b.H, s.A > b.A, preferHome, rank, zone, race));
             }
             _ogCount = count; _ogTeams = n;
             (_ogLast, _ogScores) = (_ogScores, _ogLast); (_ogBefore, _ogTable) = (_ogTable, _ogBefore);
@@ -268,155 +278,143 @@ namespace SeasonReview
             catch (Exception e) { FailOther(e); }
         }
 
-        private static readonly Color OgInk = new Color(242f / 255f, 244f / 255f, 247f / 255f, 1f);
-        private static readonly Color OgQuiet = new Color(176f / 255f, 182f / 255f, 192f / 255f, 1f);
-        private static readonly Color OgGold = new Color(242f / 255f, 177f / 255f, 52f / 255f, 1f);
-
-        private Label _ogTagName, _ogVs;
-        private VisualElement _ogTag, _ogStats;
+        private static Color OgRgb(int c) => new((c >> 16) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);
 
         private void RefreshOtherLook()
         {
             if (_ogBox == null || _ogFold == null) return;
-            float k = 1f / InFmTextK();
             var look = PieceLook("other");
-            var edge = look.ResolveClubEdge(TryGetOurClubColor());
-            bool stock = PieceStock("other"), broadcast = look.Id == "bcast";
-            var line = stock ? new Color(1f, 1f, 1f, .10f) : look.Border;
-            var ink = stock ? OgInk : look.Text;
-            var accent = stock ? OgGold : look.Accent;
-            var tag = stock ? EnsureContrast(Color.Lerp(edge, Color.black, .25f), Color.white, 4.5f, true)
-                            : broadcast ? edge : look.Head;
-            var tagInk = stock ? Color.white : broadcast ? (RelLum(edge) >= .179f ? Color.black : Color.white) : ink;
-            var tagTime = stock ? EnsureContrast(Color.Lerp(tag, Color.white, .80f), tag, 4.5f, false)
-                                : broadcast ? tagInk : accent;
-            _ogBox.style.backgroundColor = new StyleColor(stock ? new Color(18f / 255f, 20f / 255f, 24f / 255f, .95f) : look.Bg);
-            _ogBox.style.borderTopWidth = new StyleFloat((broadcast ? 3f : 1f) * k);
-            _ogBox.style.borderTopColor = new StyleColor(broadcast ? accent : line);
-            _ogBox.style.borderRightColor = _ogBox.style.borderBottomColor = new StyleColor(line);
-            _ogBox.style.borderLeftColor = new StyleColor(edge);
-            Round(_ogBox, (stock ? 4f : look.Radius) * k);
-            _ogTag.style.backgroundColor = new StyleColor(tag);
-            _ogTagName.style.color = new StyleColor(tagInk);
-            _ogLabels[0].style.color = new StyleColor(tagTime);
-            _ogVs.style.color = _ogLabels[1].style.color = new StyleColor(stock ? OgQuiet : look.Dim);
-            _ogStats.style.borderLeftColor = new StyleColor(line);
-            _ogStats.style.backgroundColor = new StyleColor(stock ? new Color(1f, 1f, 1f, .035f) : look.Cell);
-            _ogFold.style.color = new StyleColor(ink);
-            _ogLabels[4].style.color = new StyleColor(accent);
-            var ring = stock ? new Color(1f, 1f, 1f, .12f) : look.Border;
+            bool stock = PieceStock("other");
+            var ink = stock ? OgRgb(0xf8fbff) : look.Text;
+            _ogBox.style.backgroundColor = new StyleColor(stock ? OgRgb(0x0b182b) : look.Bg);
+            _ogBox.style.borderLeftColor = new StyleColor(OgRgb(0x60e5c1));
+            _ogLabels[0].style.backgroundColor = new StyleColor(OgRgb(0x163b41));
+            _ogLabels[0].style.color = new StyleColor(OgRgb(0x78eacf));
+            _ogLabels[1].style.color = new StyleColor(stock ? OgRgb(0xc2d5e7) : look.Dim);
+            _ogLabels[4].style.color = _ogLabels[7].style.color = _ogFold.style.color = new StyleColor(ink);
             for (int i = 0; i < 2; ++i) {
-                var chip = _ogCrestChips[i];
-                chip.style.backgroundColor = new StyleColor(stock ? new Color(1f, 1f, 1f, .07f) : look.Head);
-                chip.style.borderTopColor = chip.style.borderRightColor = chip.style.borderBottomColor = chip.style.borderLeftColor = new StyleColor(ring);
+                bool scored = _ogScored >= 0 && (_ogScored & (1 << i)) != 0;
+                _ogLabels[2 + i].style.color = new StyleColor(scored ? (stock ? OgRgb(0x78eacf) : look.Accent) : ink);
+                _ogCrestChips[i].style.backgroundColor = new StyleColor(stock ? OgRgb(0x163b41) : look.Head);
                 _ogLabels[5 + i].style.color = new StyleColor(ink);
-                _ogLabels[2 + i].style.color = new StyleColor(_ogScored >= 0 && (_ogScored & (1 << i)) != 0 ? accent : ink);
             }
+        }
+
+        // The two chevrons, hexagon and three bars from the 48 × 50 away-ground mark.
+        // Bake once per document, with a single interop upload. No texture work on bind/resize.
+        private void BakeOtherSignal()
+        {
+            const int w = 96, h = 100;
+            try {
+                var pixels = new Color32[w * h];
+                for (int j = 0; j < h; ++j) {
+                    float y = (j + .5f) * .5f;
+                    for (int i = 0; i < w; ++i) {
+                        float x = (i + .5f) * .5f, d = Math.Abs(x - 24f);
+                        int rgb;
+                        if ((d >= 8 && d <= 20 && Math.Abs(y - (.6f * d - 2.4f)) < 1.6f)
+                            || (Math.Abs(d - 19) < 1.5f && y >= 9 && y < 15)) rgb = 0x61e9c6;
+                        else if (d > 20 || Math.Abs(y - 28) > 21 - .55f * d) continue;
+                        else if (d > 11 || Math.Abs(y - 28) > 13 - .60f * d) rgb = 0x163d49;
+                        else if ((d < 1.5f && y >= 21 && y < 34) || (Math.Abs(d - 6) < 1.5f && y >= 24 && y < 30)) rgb = 0x0a2d36;
+                        else rgb = 0x62eaca;
+                        pixels[(h - 1 - j) * w + i] = new Color32 {
+                            r = (byte)(rgb >> 16), g = (byte)((rgb >> 8) & 255), b = (byte)(rgb & 255), a = 255
+                        };
+                    }
+                }
+                _ogSignalTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                _ogSignalTex.hideFlags = HideFlags.HideAndDontSave;
+                _ogSignalTex.wrapMode = TextureWrapMode.Clamp;
+                _ogSignalTex.filterMode = FilterMode.Bilinear;
+                _ogSignalTex.SetPixels32(pixels);
+                _ogSignalTex.Apply(false, true);
+                _ogSignal.style.backgroundImage = new StyleBackground(_ogSignalTex);
+                _ogHasSignal = true;
+            }
+            catch (Exception) { _ogHasSignal = false; } // Keep the text and mint rail on unsupported interop builds.
         }
 
         private IEnumerator<(string Piece, string Op)> BuildOtherSteps()
         {
             var (host, root, _) = CreateDocument(OwnName + "InFmOther", 2.7f, out var own);
             _ogObject = host; _ogSettings = own; root.pickingMode = PickingMode.Ignore;
-            float k = 1f / InFmTextK(), floor = 11.5f / PpPanelScale();
+            float k = PpPx(1f), floor = 11.5f / PpPanelScale();
             var box = _ogBox = MakeFtCol();
             var holder = _ogHolder = MakeFtCol();
-            holder.style.position = Position.Absolute; holder.style.top = 168f * k;
-            holder.style.width = OgCardWidth;
+            holder.style.position = Position.Absolute;
+            holder.style.top = PpPx(78f);
+            holder.style.width = box.style.width = OgCardWidth;
+            box.style.height = _ogHeight = OgCardHeight;
+            box.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
             SetHtDisplay(holder, false);
             root.Add(holder); holder.Add(box);
             yield return ("othergoal", "CreateDocument");
 
-            Label TextLine(string text, float size, Color ink)
+            Label TextLine(float size)
             {
-                var label = GoalLabel(text, Mathf.Max(size * k, floor), ink, true);
+                var label = GoalLabel("", Mathf.Max(size * k, floor), Color.white, true);
                 label.style.minWidth = 0f;
                 label.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);
                 return label;
             }
-            var look = PieceLook("other");
-            box.style.width = OgCardWidth; box.style.height = 64f * k;
-            box.style.backgroundColor = new StyleColor(look.Bg);
-            box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(k);
-            box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border);
-            box.style.borderLeftWidth = 4f * k;
-            box.style.borderLeftColor = new StyleColor(look.ResolveClubEdge(TryGetOurClubColor()));
-            box.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden); Round(box, look.Radius * k);
+
             var body = _ogBody = MakeHtRow();
-            body.style.height = 62f * k; body.style.flexShrink = 0f; box.Add(body);
+            body.style.flexShrink = 0f; box.Add(body);
+            _ogSignal = MakeFtCol(); _ogSignal.style.flexShrink = 0f;
+            body.Add(_ogSignal);
+            BakeOtherSignal();
+            yield return ("othergoal", "BuildSignal");
 
-            var tab = _ogTag = MakeFtCol();
-            tab.style.width = 84f * k; tab.style.height = 64f * k; tab.style.flexShrink = 0f;
-            tab.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            tab.style.backgroundColor = new StyleColor(look.Head);
-            tab.style.paddingLeft = (floor > 14f * k ? 6f : 10f) * k;
-            tab.style.paddingRight = (floor > 14f * k ? 4f : 8f) * k;
-            _ogLabels[0] = TextLine("", 11.5f, look.Accent);
-            _ogLabels[0].style.marginBottom = 2.5f * k;
-            tab.Add(_ogLabels[0]); tab.Add(_ogTagName = TextLine("타구장 골", 13.5f, look.Text)); body.Add(tab);
-            yield return ("othergoal", "BuildTag");
-
-            var mid = MakeFtCol();
-            mid.style.width = 274f * k; mid.style.height = 64f * k; mid.style.flexShrink = 0f;
-            mid.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            Pad(mid, 12f * k, 7f * k);
-            _ogLabels[1] = TextLine("", 11.5f, look.Dim);
-            _ogLabels[1].style.marginBottom = 3.5f * k;
-            mid.Add(_ogLabels[1]);
-            var clubs = MakeHtRow();
-            clubs.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _ogLabels[2] = TextLine("", 15f, look.Text);
-            _ogLabels[3] = TextLine("", 15f, look.Text);
-            _ogLabels[2].style.flexShrink = _ogLabels[3].style.flexShrink = 1f;
-            var vs = _ogVs = TextLine("vs", 12f, look.Dim);
-            vs.style.flexShrink = 0f; vs.style.marginLeft = vs.style.marginRight = 8f * k;
-            clubs.Add(_ogLabels[2]); clubs.Add(vs); clubs.Add(_ogLabels[3]);
-            mid.Add(clubs); body.Add(mid);
+            var copy = MakeFtCol();
+            copy.style.minWidth = 0f;
+            copy.style.flexGrow = copy.style.flexShrink = 1f;
+            copy.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            body.Add(copy);
+            var title = _ogTitle = MakeHtRow();
+            title.style.minWidth = 0f;
+            title.style.flexShrink = 0f;
+            copy.Add(title);
+            _ogLabels[1] = TextLine(18f);
+            copy.Add(_ogLabels[1]);
+            // Compact shows the tracked club first. At wide sizes restore the complete
+            // fixture in original home/away order, including both cached club crests.
+            _ogLabels[7] = TextLine(21f);
+            _ogLabels[7].style.flexShrink = 1f;
+            title.Add(_ogLabels[7]);
+            _ogLabels[4] = TextLine(26f);
+            _ogLabels[4].style.flexShrink = 0f;
             yield return ("othergoal", "BuildClubs");
 
-            var slot = _ogStats = MakeHtRow();
-            slot.style.width = 117f * k; slot.style.height = 64f * k; slot.style.flexShrink = 0f;
-            slot.style.borderLeftWidth = 1f * k; slot.style.borderLeftColor = new StyleColor(look.Border);
-            slot.style.backgroundColor = new StyleColor(look.Cell);
-            slot.style.alignItems = new StyleEnum<Align>(Align.Center);
-            slot.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            body.Add(slot);
             for (int i = 0; i < 2; ++i) {
-                var crest = MakeFtCol();
-                crest.style.width = crest.style.height = 28f * k; crest.style.flexShrink = 0f;
+                var crest = _ogBadges[i] = MakeFtCol();
+                crest.style.flexShrink = 0f;
                 crest.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
                 crest.style.alignItems = new StyleEnum<Align>(Align.Center);
-
                 var img = _ogCrests[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                img.style.width = img.style.height = 26f * k; SetHtDisplay(img, false);
+                SetHtDisplay(img, false);
                 crest.Add(img);
-
                 var chip = _ogCrestChips[i] = MakeFtCol();
-                chip.style.width = chip.style.height = 28f * k;
                 chip.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
                 chip.style.alignItems = new StyleEnum<Align>(Align.Center);
-                chip.style.backgroundColor = new StyleColor(look.Head);
-                chip.style.borderTopWidth = chip.style.borderRightWidth = chip.style.borderBottomWidth = chip.style.borderLeftWidth = k;
-                chip.style.borderTopColor = chip.style.borderRightColor = chip.style.borderBottomColor = chip.style.borderLeftColor = new StyleColor(look.Border);
-                Round(chip, 14f * k);
-                _ogLabels[5 + i] = TextLine("", 13f, look.Text);
+                _ogLabels[5 + i] = TextLine(18f);
                 _ogLabels[5 + i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 chip.Add(_ogLabels[5 + i]);
                 crest.Add(chip);
-                slot.Add(crest);
-                if (i == 0) {
-                    _ogLabels[4] = TextLine("", 19f, look.Accent);
-                    _ogLabels[4].style.minWidth = 48f * k;
-                    _ogLabels[4].style.marginLeft = _ogLabels[4].style.marginRight = 3f * k;
-                    _ogLabels[4].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
-                    slot.Add(_ogLabels[4]);
-                }
+                var club = _ogLabels[2 + i] = TextLine(20f);
+                club.style.flexShrink = 1f;
+                if (i == 0) { title.Add(crest); title.Add(club); title.Add(_ogLabels[4]); }
+                else { title.Add(club); title.Add(crest); }
                 yield return ("othergoal", "BuildBadge");
             }
-            _ogFold = TextLine("", 13.5f, look.Text);
+            var minute = _ogLabels[0] = TextLine(20f);
+            minute.style.flexShrink = 0f;
+            minute.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            title.Add(minute);
+            _ogFold = TextLine(18f);
             _ogFold.style.height = 32f * k; _ogFold.style.marginLeft = 10f * k;
             _ogFold.style.marginRight = Mathf.Max(65f * k, 55f / PpPanelScale());
-            _ogFold.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);
             box.Add(_ogFold);
             var header = MakeHtRow();
             header.style.position = Position.Absolute;
@@ -428,12 +426,69 @@ namespace SeasonReview
             _ogClose = CloseOther;
             yield return ("othergoal", "BuildHeader");
             RefreshOtherLook();
-            _mvOther.AttachHeader(this, header, holder, box, PieceLook("other"), false, CentreX(OgCardWidth), 168f, OgCardWidth, FoldOther);
+            _mvOther.AttachHeader(this, header, holder, box, PieceLook("other"), false, 1588f, 78f, OgCardWidth, FoldOther);
+            _mvOther.BindReflow(OgCardWidth, OgCardHeight, ReflowOther);
+        }
+
+        private void ReflowOther(float width, float height)
+        {
+            if (_ogBox == null || _ogFold == null) return;
+            _ogWidth = width; _ogHeight = height;
+            float k = Mathf.Min(width / 314f, height / 86f);
+            float floor = 11.5f / PpPanelScale();
+            bool wide = _ogWide = width >= PpPx(440f) && width >= 392f * k;
+            _ogHolder.style.width = _ogBox.style.width = width;
+            _ogBox.style.borderLeftWidth = 5f * k;
+            Round(_ogBox, 9f * k);
+            _ogBody.style.height = height;
+            _ogBody.style.paddingLeft = _ogBody.style.paddingRight = 14f * k;
+            _ogSignal.style.width = 45f * k; _ogSignal.style.height = 49f * k;
+            _ogSignal.style.marginRight = 12f * k;
+            SetHtDisplay(_ogSignal, !wide && _ogHasSignal && width >= floor * 16f);
+            _ogTitle.style.height = Mathf.Max(30f * k, floor * 1.4f);
+            _ogTitle.style.marginBottom = Mathf.Max(0f, height - 54f * k) * .10f;
+            _ogLabels[0].style.height = Mathf.Max(26f * k, floor * 1.3f);
+            _ogLabels[0].style.paddingLeft = _ogLabels[0].style.paddingRight = 7f * k;
+            _ogLabels[0].style.marginLeft = 10f * k;
+            Round(_ogLabels[0], 3f * k);
+            _ogLabels[1].style.height = Mathf.Max(24f * k, floor * 1.3f);
+            _ogLabels[4].style.marginLeft = 10f * k;
+            _ogLabels[4].style.marginRight = wide ? 10f * k : 0f;
+            SetHtDisplay(_ogLabels[7], !wide);
+            for (int i = 0; i < 2; ++i) {
+                var crest = _ogBadges[i];
+                SetHtDisplay(crest, wide); SetHtDisplay(_ogLabels[2 + i], wide);
+                crest.style.width = crest.style.height = 28f * k;
+                if (i == 0) crest.style.marginRight = 7f * k; else crest.style.marginLeft = 7f * k;
+                _ogCrests[i].style.width = _ogCrests[i].style.height = 26f * k;
+                _ogCrestChips[i].style.width = _ogCrestChips[i].style.height = 28f * k;
+                Round(_ogCrestChips[i], 14f * k);
+            }
+            for (int i = 0; i < _ogLabels.Length; ++i) {
+                float px = i switch { 4 => 26f, 7 => 21f, 0 or 2 or 3 => 20f, _ => 18f };
+                _ogLabels[i].style.fontSize = Mathf.Max(floor, px * k);
+            }
+            SetOtherText(4, wide ? _ogFixtureScore : _ogRivalScore);
+            FoldOther(_mvOther.Folded);
+            PlaceOther();
+        }
+
+        private void PlaceOther()
+        {
+            if (_mvOther.HasCustomPos) return;
+            float screen = Screen.width / PpPanelScale();
+            float right = PpPx(18f);
+            var tr = _ipSlots[1];
+            if (_infoVisible && _infoPlace == "tr") right = Mathf.Max(right, InfoSideX + InfoW + PpPx(12f));
+            if (tr?.Visible == true) right = Mathf.Max(right, _ipTrRight + (tr.FrameW > 0 ? tr.FrameW : PushCardW) + PpPx(12f));
+            right = RightBesidePp(right, _ogWidth);
+            _ogHolder.style.left = Mathf.Max(0f, screen - right - _ogWidth);
+            _ogHolder.style.top = PpPx(78f);
         }
 
         private void FoldOther(bool fold)
         {
-            _ogBox.style.height = (fold ? 32f : 64f) / InFmTextK();
+            _ogBox.style.height = fold ? PpPx(32f) : _ogHeight;
             SetHtDisplay(_ogBody, !fold); SetHtDisplay(_ogFold, fold);
         }
 
@@ -446,29 +501,20 @@ namespace SeasonReview
 
         private void RenderOther()
         {
-            if (!_mvOther.HasCustomPos) {
-                float w = Screen.width / PpPanelScale(), cardW = OgCardWidth;
-                bool busy = (IsInFmGoalShowing && _igPlace == "tc") || (IsInFmScorerShowing && _scorerPlace == "tc")
-                    || (_infoVisible && _infoPlace == "tc") || _ipSlots[0]?.Visible == true;
-                _ogHolder.style.left = w - RightBesidePp(busy ? w - (cardW + 24f) : (w - cardW) / 2f, cardW) - cardW;
-            }
+            PlaceOther();
             var q = _ogQueue[0]; var s = q.Score;
-            string home = ShortClub(s.Home), away = ShortClub(s.Away);
-            string score = ScoreText(s.H) + "–" + ScoreText(s.A);
+            string home = SideClub(s.Home), away = SideClub(s.Away);
+            _ogFixtureScore = ScoreText(s.H) + "–" + ScoreText(s.A);
+            _ogRivalScore = q.RivalHome ? _ogFixtureScore : ScoreText(s.A) + "–" + ScoreText(s.H);
             string badge = q.Rank != "" ? q.Rank : q.Zone != "" ? q.Zone : q.Race;
-            SetOtherText(0, FirstMinuteNumber(s.Time) >= 0 ? FormatMinute(s.Time) : "LIVE");
-            SetOtherText(1, "순위 경쟁 · " + badge);
-            SetOtherText(2, home); SetOtherText(3, away); SetOtherText(4, score);
+            SetOtherText(0, FirstMinuteNumber(s.Time) >= 0 ? CardMinute(s.Time) : "진행 중");
+            SetOtherText(1, badge);
+            SetOtherText(2, home); SetOtherText(3, away);
+            SetOtherText(4, _ogWide ? _ogFixtureScore : _ogRivalScore);
+            SetOtherText(7, q.RivalHome ? home : away);
             int scored = (q.Home ? 1 : 0) | (q.Away ? 2 : 0);
-            if (_ogScored != scored) {
-                var look = PieceLook("other");
-                var ink = PieceStock("other") ? OgInk : look.Text;
-                var accent = PieceStock("other") ? OgGold : look.Accent;
-                _ogLabels[2].style.color = new StyleColor(q.Home ? accent : ink);
-                _ogLabels[3].style.color = new StyleColor(q.Away ? accent : ink);
-                _ogScored = scored;
-            }
-            string folded = "타구장 골  ·  " + home + " " + score + " " + away;
+            if (_ogScored != scored) { _ogScored = scored; RefreshOtherLook(); }
+            string folded = home + " " + _ogFixtureScore + " " + away;
             if (folded != _ogFoldText) { _ogFold.text = NoEmoji(folded); _ogFoldText = folded; }
             StartOtherCrests(s);
             _ogBox.style.opacity = _ogOpacity = 1f;
@@ -552,13 +598,17 @@ namespace SeasonReview
         private void DestroyOtherView()
         {
             _mvOther.Detach();
+            if (_ogBox != null) _hovSets.RemoveAll(h => ReferenceEquals(h.Box, _ogBox));
             _ogSteps?.Dispose(); _ogSteps = null; _ogBuildMs = 0;
             _ogReady = false; _ogDirty = _ogShown > 0; _ogPaused = default;
             ReleaseOtherCrests();
             try { if (_ogObject != null) UnityEngine.Object.Destroy(_ogObject); } catch (Exception) { }
             try { if (_ogSettings != null) UnityEngine.Object.Destroy(_ogSettings); } catch (Exception) { }
             _ogObject = null; _ogSettings = null; _ogBox = _ogHolder = _ogBody = null;
-            _ogTag = _ogStats = null; _ogTagName = _ogVs = _ogFold = null; _ogFoldText = null; _ogScored = -1;
+            try { if (_ogSignalTex != null) UnityEngine.Object.Destroy(_ogSignalTex); } catch (Exception) { }
+            _ogSignalTex = null; _ogHasSignal = _ogWide = false; _ogTitle = _ogSignal = null;
+            _ogFold = null; _ogFoldText = _ogFixtureScore = _ogRivalScore = null; _ogScored = -1;
+            Array.Clear(_ogBadges, 0, _ogBadges.Length);
             Array.Clear(_ogLabels, 0, _ogLabels.Length);
             Array.Clear(_ogText, 0, _ogText.Length);
             Array.Clear(_ogCrests, 0, _ogCrests.Length);

@@ -191,60 +191,91 @@ namespace SeasonReview
             int goals = b.Goals >= 0 && x.Goals >= 0 ? x.Goals - b.Goals : 0;
             var (host, root, _) = CreateDocument(OwnName + "InFmFlow", 2.02f, out _flowSettings);
             _flowObject = host; root.pickingMode = PickingMode.Ignore;
-            var l = _igLook;
-            var box = _flowBox = MakeRecapCardBox(l, l.Accent, l.Bg, 4f, _weblookOn ? 3f : 7f, 0f, 0f);
+            bool standard = _igLook.Id == "muk";
+            var l = standard ? Set51.Standard : _igLook;
+            float unit = PpPx(1f);
+            float width = InfoWidth * unit, height = PushFrameH * unit;
+            Color clock = standard ? Set51.Mint : l.Accent;
+            Color edge = Set51.Club(l.ResolveClubEdge(TryGetOurClubColor()));
+            var box = _flowBox = MakeRecapCardBox(l.Accent, l.Bg, 0f, 0f);
             SetPushFrame(box, null); box.pickingMode = PickingMode.Ignore; box.style.position = Position.Absolute;
-            float right = RightBesidePp(24f, InfoWidth), top = 148f, floor = 12f / PpPanelScale();
+            box.style.width = box.style.minWidth = box.style.maxWidth = new StyleLength(width);
+            box.style.height = height;
+            if (standard) Set51.Frame(box, edge, unit);
+            float right = RightBesidePp(24f * unit, width), top = 148f * unit, floor = 11.5f / PpPanelScale();
             if (_infoVisible && _infoCard != null) {
                 var r = _infoCard.worldBound; float end = Screen.width / PpPanelScale() - right;
-                if (r.xMin < end && r.xMax > end - InfoWidth && r.yMin < top + PushFrameH && r.yMax > top)
+                if (r.xMin < end && r.xMax > end - width && r.yMin < top + height && r.yMax > top)
                     top = r.yMax + 8f;
             }
-            top = Mathf.Max(0f, Mathf.Min(top, Screen.height / PpPanelScale() - PushFrameH));
+            top = Mathf.Max(0f, Mathf.Min(top, Screen.height / PpPanelScale() - height));
             box.style.right = right; box.style.top = top;
             root.Add(box);
 
-            VisualElement Row(VisualElement parent, float height, float pad, bool band) {
-                var row = MakeFtRow(); row.style.height = height; Pad(row, pad, 0f);
-                if (band) row.style.backgroundColor = new StyleColor(l.CloseBg);
-                row.style.borderBottomWidth = new StyleFloat(1f); row.style.borderBottomColor = new StyleColor(l.Divider);
-                parent.Add(row); return row;
+            VisualElement Row(VisualElement parent, float h, Color bg)
+            {
+                var row = MakeFtRow();
+                row.style.height = h * unit;
+                row.style.backgroundColor = new StyleColor(bg);
+                Pad(row, 7f * unit, 0f);
+                parent.Add(row);
+                return row;
             }
-            Label TextAt(VisualElement row, string text, float size, Color color, float width = 0f) {
-                var t = GoalLabel(text, Mathf.Max(size, floor), color, true);
-                if (width > 0) { t.style.width = width; t.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter); }
-                row.Add(t); return t;
+
+            Label TextAt(VisualElement row, string text, float size, Color color, float share = 0f)
+            {
+                var t = GoalLabel(text, Mathf.Max(size * unit, floor), color, true);
+                if (share > 0)
+                {
+                    t.style.width = new StyleLength(Length.Percent(share));
+                    t.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                }
+                row.Add(t);
+                return t;
             }
-            var head = Row(box, 34f, 8f, false);
-            TextAt(head, ScoreText(b.Minute) + "–" + ScoreText(x.Minute) + "′", 16f, l.Accent).style.marginRight = 8f;
-            TextAt(head, "15분 흐름", 15f, l.Text).style.flexGrow = new StyleFloat(1f);
-            if (goals > 0) TextAt(head, "이 사이 골 " + ScoreText(goals), 15f, l.Accent);
-            _flowBody = new VisualElement { pickingMode = PickingMode.Ignore }; box.Add(_flowBody);
-            var cols = Row(_flowBody, 26f, 6f, true);
-            var ours = Row(_flowBody, 31f, 6f, false); var theirs = Row(_flowBody, 31f, 6f, false);
-            TextAt(cols, "팀", 14f, l.Dim, 54f); TextAt(ours, "우리", 15f, l.Accent, 54f);
-            TextAt(theirs, "상대", 15f, l.Text, 54f);
-            void Column(string title, FlowPair pair, float width, bool dec = false, bool pct = false) {
+
+            // Columns use the same percentages across all three rows. The independent
+            // 15-minute card never inserts a chart or a flow line in the player board.
+            var head = Row(box, 34f, standard ? Set51.Head : l.CloseBg);
+            var minute = TextAt(head, ScoreText(b.Minute) + "–" + ScoreText(x.Minute) + "′", 15f, clock);
+            minute.style.backgroundColor = new StyleColor(standard ? Pc(22, 59, 65) : l.Bg);
+            Pad(minute, 6f * unit, 1f * unit);
+            Round(minute, 4f * unit);
+            minute.style.marginRight = 8f * unit;
+            TextAt(head, "15분 흐름", 16f, l.Text).style.flexGrow = 1f;
+            if (goals > 0) TextAt(head, "이 사이 골 " + ScoreText(goals), 14f, l.Accent);
+            _flowBody = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.Add(_flowBody);
+            var cols = Row(_flowBody, 25f, standard ? Set51.Sub : l.CloseBg);
+            var ours = Row(_flowBody, 31f, l.Bg);
+            var theirs = Row(_flowBody, 31f, l.Bg);
+            ours.style.borderBottomWidth = 1f;
+            ours.style.borderBottomColor = new StyleColor(l.Divider);
+            TextAt(cols, "팀", 14f, l.Dim, 15f);
+            TextAt(ours, "우리", 14f, l.Accent, 15f);
+            TextAt(theirs, "상대", 14f, standard ? Set51.Sky : l.Text, 15f);
+            void Column(string title, FlowPair pair, float share, bool dec = false, bool pct = false)
+            {
                 string Value(double v) => !double.IsFinite(v) ? "—" : pct ? FormatStatNumber(v, 0, true)
                     : "+" + v.ToString(dec ? "0.00" : "0", CultureInfo.InvariantCulture);
-                TextAt(cols, title, 14f, l.Dim, width);
+                TextAt(cols, title, 14f, l.Dim, share);
                 double us = pair.At(home), them = pair.At(!home);
-                TextAt(ours, Value(us), 17f, us > them ? l.Accent : l.Text, width);
-                TextAt(theirs, Value(them), 17f, them > us ? l.Accent : l.Text, width);
+                TextAt(ours, Value(us), 16f, us > them ? l.Accent : l.Text, share);
+                TextAt(theirs, Value(them), 16f, them > us ? (standard ? Set51.Sky : l.Accent) : l.Text, share);
             }
-            Column("슈팅", shots, 44f); Column("유효", target, 47f); Column("xG", xg, 52f, true);
-            Column("코너", corners, 47f); Column(_flowAverage ? "점유율" : "현 점유", x.Poss, 69f, pct: true);
-            var foot = Row(_flowBody, 36f, 12f, true);
-            TextAt(foot, "비서", 14f, l.Accent).style.marginRight = 10f;
+            Column("슈팅", shots, 14f); Column("유효", target, 14f); Column("xG", xg, 21f, true);
+            Column("코너", corners, 14f); Column(_flowAverage ? "점유율" : "현 점유", x.Poss, 22f, pct: true);
+            var foot = Row(_flowBody, 35f, l.CloseBg);
+            TextAt(foot, "비서", 14f, l.Accent).style.marginRight = 10f * unit;
             TextAt(foot, FlowSummary(shots, xg, home), 15f, l.Text);
             _flowEnd = now.AddSeconds(11); _flowClose ??= CloseFlow;
             _mvFlow ??= new InFmMover("flow", true) { OnlyThis = true };
-            _mvFlow.AttachHeader(this, head, box, box, l, true, right, top, InfoWidth, FoldFlow);
+            _mvFlow.AttachHeader(this, head, box, box, l, true, right / unit, top / unit, width, FoldFlow);
         }
 
         private void FoldFlow(bool folded)
         {
-            _flowBox.style.height = folded ? 36f : PushFrameH;
+            _flowBox.style.height = PpPx(folded ? 38f : PushFrameH);
             SetFtDisplay(_flowBody, !folded);
         }
 

@@ -10,7 +10,7 @@ namespace SeasonReview
 {
     /// <summary>
     /// infm-subqlook-v3 (GEMINI-56): broadcast tactical board A (660x520 @ 1080p) matching ref/subq3_tpl.html —
-    /// slanted crest claret header + chips + minute pill, dark striped 300x396 pitch with pp-ring-num-v1 fitness rings,
+    /// slanted crest and navy header + chips + minute pill, dark striped 300x396 pitch with pp-ring-num-v1 fitness rings,
     /// surname + coloured rating chips, gold/green starter &amp; bench list rows with full names, queue pills with
     /// non-glyph triangles/arrows, and gold 보내기 button with count badge. All body children use PickingMode.Ignore.
     /// </summary>
@@ -19,38 +19,36 @@ namespace SeasonReview
         private const float SubQLookW = 660f, SubQLookH = 520f; // 1080p real px (after InFmTextK 0.8)
         private const int SqMaxPitch = 16, SqMaxRows = 40, SqMaxQueue = 5;
 
-        // Broadcast palette (ref/subq3_tpl.html)
-        private static readonly Color SqCardBg = new Color(0.071f, 0.075f, 0.090f, 0.97f);        // rgba(18,19,23,.97)
-        private static readonly Color SqCardBorder = new Color(1f, 1f, 1f, 0.07f);
-        private static readonly Color SqHdrLeft = new Color(0.427f, 0.102f, 0.149f, 1f);          // #6d1a26
-        private static readonly Color SqHdrMid = new Color(0.290f, 0.067f, 0.106f, 1f);           // #4a111b
-        private static readonly Color SqHdrRight = new Color(0.165f, 0.055f, 0.078f, 1f);         // #2a0e14
-        private static readonly Color SqHdrKicker = new Color(0.906f, 0.769f, 0.788f, 1f);        // #e7c4c9
-        private static readonly Color SqHdrChipBg = new Color(0f, 0f, 0f, 0.28f);
-        private static readonly Color SqHdrBtnBg = new Color(0f, 0f, 0f, 0.35f);
-        private static readonly Color SqHdrBtnFg = new Color(0.867f, 0.867f, 0.867f, 1f);         // #dddddd
+        // Share the in-match palette without changing the opt-in board's hit geometry.
+        private static readonly Color SqCardBg = Set51.Panel;
+        private static readonly Color SqCardBorder = Set51.Line;
+        private static readonly Color SqHdrLeft = Set51.Head;
+        private static readonly Color SqHdrKicker = Set51.Muted;
+        private static readonly Color SqHdrChipBg = Pc(10, 22, 42, .68f);
+        private static readonly Color SqHdrBtnBg = Set51.Cell;
+        private static readonly Color SqHdrBtnFg = Set51.Text;
 
-        private static readonly Color SqGold = new Color(0.949f, 0.694f, 0.204f, 1f);             // #f2b134
-        private static readonly Color SqGoldBright = new Color(0.965f, 0.757f, 0.353f, 1f);       // #f6c15a
-        private static readonly Color SqGoldDeep = new Color(0.914f, 0.643f, 0.122f, 1f);         // #e9a41f
-        private static readonly Color SqGoldInk = new Color(0.078f, 0.063f, 0.039f, 1f);          // #14100a
-        private static readonly Color SqSendInk = new Color(0.102f, 0.071f, 0.024f, 1f);          // #1a1206
-        private static readonly Color SqCrestInk = new Color(0.290f, 0.067f, 0.106f, 1f);         // #4a111b
+        private static readonly Color SqGold = Set51.Gold;
+        private static readonly Color SqGoldBright = Pc(255, 215, 121);
+        private static readonly Color SqGoldDeep = Pc(246, 180, 52);
+        private static readonly Color SqGoldInk = Set51.Ink;
+        private static readonly Color SqSendInk = Set51.Ink;
+        private static readonly Color SqCrestInk = Set51.Ink;
 
-        private static readonly Color SqTextMain = new Color(0.929f, 0.929f, 0.929f, 1f);         // #ededed
-        private static readonly Color SqTextBench = new Color(0.812f, 0.824f, 0.847f, 1f);        // #cfd2d8
-        private static readonly Color SqRingNumCol = new Color(0.910f, 0.910f, 0.910f, 1f);       // #e8e8e8
-        private static readonly Color SqPosCol = new Color(0.490f, 0.514f, 0.557f, 1f);           // #7d838e
-        private static readonly Color SqMutedCol = new Color(0.431f, 0.451f, 0.490f, 1f);         // #6e737d
-        private static readonly Color SqDimDashCol = new Color(0.333f, 0.353f, 0.384f, 1f);       // #555a62
-        private static readonly Color SqRuleCol = new Color(0.165f, 0.176f, 0.204f, 1f);          // #2a2d34
+        private static readonly Color SqTextMain = Set51.Text;
+        private static readonly Color SqTextBench = Set51.Muted;
+        private static readonly Color SqRingNumCol = Set51.Text;
+        private static readonly Color SqPosCol = Set51.Sky;
+        private static readonly Color SqMutedCol = Set51.Muted;
+        private static readonly Color SqDimDashCol = Set51.Dim;
+        private static readonly Color SqRuleCol = Set51.Line;
 
-        private static readonly Color SqTurfA = new Color(0.071f, 0.196f, 0.133f, 1f);            // #123222
-        private static readonly Color SqTurfB = new Color(0.059f, 0.169f, 0.114f, 1f);            // #0f2b1d
-        private static readonly Color SqPitchBorder = new Color(1f, 1f, 1f, 0.08f);
-        private static readonly Color SqPitchLine = new Color(1f, 1f, 1f, 0.12f);
-        private static readonly Color SqPitchInnerDisc = new Color(0.055f, 0.090f, 0.071f, 1f);   // #0e1712
-        private static readonly Color SqListInnerDisc = new Color(0.078f, 0.082f, 0.102f, 1f);    // #14151a
+        private static readonly Color SqTurfA = Pc(17, 57, 61);
+        private static readonly Color SqTurfB = Pc(13, 49, 54);
+        private static readonly Color SqPitchBorder = Pc(120, 234, 207, .38f);
+        private static readonly Color SqPitchLine = Pc(120, 234, 207, .22f);
+        private static readonly Color SqPitchInnerDisc = Set51.Ink;
+        private static readonly Color SqListInnerDisc = Set51.Sub;
 
         // Rating chip / text tiers (ref/subq3.html)
         private static readonly Color SqRtTop = new Color(0.122f, 0.616f, 0.333f, 1f);            // #1f9d55 (>= 7.5)
@@ -59,19 +57,19 @@ namespace SeasonReview
         private static readonly Color SqRtLow = new Color(0.627f, 0.267f, 0.184f, 1f);            // #a0442f (< 6.5)
 
         // Selection & queue accents
-        private static readonly Color SqSelOutBg = new Color(0.949f, 0.694f, 0.204f, 0.12f);      // rgba(242,177,52,.12)
-        private static readonly Color SqSelInBg = new Color(0.247f, 0.749f, 0.416f, 0.12f);       // rgba(63,191,106,.12)
-        private static readonly Color SqGreen = new Color(0.247f, 0.749f, 0.416f, 1f);            // #3fbf6a
-        private static readonly Color SqGreenInk = new Color(0.031f, 0.094f, 0.055f, 1f);         // #08180e
+        private static readonly Color SqSelOutBg = Pc(255, 202, 82, .14f);
+        private static readonly Color SqSelInBg = Pc(120, 234, 207, .14f);
+        private static readonly Color SqGreen = Set51.Mint;
+        private static readonly Color SqGreenInk = Set51.Ink;
 
-        private static readonly Color SqFooterBg = new Color(0.063f, 0.067f, 0.082f, 1f);         // #101115
-        private static readonly Color SqFooterRule = new Color(0.137f, 0.145f, 0.169f, 1f);       // #23252b
-        private static readonly Color SqPillBg = new Color(0.102f, 0.110f, 0.133f, 1f);           // #1a1c22
-        private static readonly Color SqQueueOutCol = new Color(1.000f, 0.608f, 0.451f, 1f);      // #ff9b73
-        private static readonly Color SqQueueInCol = new Color(0.435f, 0.863f, 0.576f, 1f);       // #6fdc93
-        private static readonly Color SqBlockCol = new Color(1.000f, 0.541f, 0.478f, 1f);         // #ff8a7a
-        private static readonly Color SqSendIdleBg = new Color(0.169f, 0.180f, 0.208f, 1f);       // #2b2e35
-        private static readonly Color SqGhostBg = new Color(0.082f, 0.086f, 0.106f, 0.94f);
+        private static readonly Color SqFooterBg = Set51.Sub;
+        private static readonly Color SqFooterRule = Set51.Line;
+        private static readonly Color SqPillBg = Set51.Cell;
+        private static readonly Color SqQueueOutCol = Set51.Red;
+        private static readonly Color SqQueueInCol = Set51.Mint;
+        private static readonly Color SqBlockCol = Set51.Red;
+        private static readonly Color SqSendIdleBg = Set51.Cell;
+        private static readonly Color SqGhostBg = Pc(20, 35, 56, .96f);
         private static readonly Color SqBookYellow = new Color(0.949f, 0.788f, 0.298f, 1f);       // #f2c94c
         private static readonly Color SqSentRed = new Color(0.898f, 0.282f, 0.302f, 1f);          // #e5484d
 
@@ -301,7 +299,7 @@ namespace SeasonReview
             {
                 card.style.backgroundColor = new StyleColor(SqCardBg);
                 SqBorder(card, 1f, SqCardBorder);
-                Round(card, SqU(7f));
+                Round(card, SqU(8f));
                 card.style.minHeight = new StyleLength(hdH);
                 if (is720) card.style.width = new StyleLength(Mathf.Max(SubQLookW / tk, 852f));
                 Try(() => card.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
@@ -881,17 +879,17 @@ namespace SeasonReview
             crestBox.Add(crestImg);
             crestBox.Add(s.HdrCrestIni);
 
-            // Title stack ('SUBSTITUTIONS' / '선수 교체')
+            // Title stack
             var ttCol = SqCol();
             ttCol.style.flexShrink = new StyleFloat(1f);
             Try(() => ttCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            s.HdrKickerLbl = SqLabel("SUBSTITUTIONS", SqFs(9f, is720, minFs), SqHdrKicker, bold: true);
+            s.HdrKickerLbl = SqLabel("벤치", SqFs(9f, is720, minFs), SqHdrKicker, bold: true);
             Try(() => s.HdrKickerLbl.style.letterSpacing = new StyleLength(new Length(SqU(1.98f), LengthUnit.Pixel)));
             s.HdrTitleLbl = SqLabel("선수 교체", SqFs(16f, is720, minFs), SqTextMain, bold: true);
             ttCol.Add(s.HdrKickerLbl);
             ttCol.Add(s.HdrTitleLbl);
 
-            // Right chips ('교체 3/5', '기회 2/3', gold minute pill '63′')
+            // Right chips and minute
             float chipFs = SqFs(11f, is720, minFs);
             var chipsRow = SqRow();
             chipsRow.style.flexShrink = new StyleFloat(0f);
@@ -902,7 +900,7 @@ namespace SeasonReview
 
             s.HdrMinPill = SqLabel("", SqFs(12f, is720, minFs), SqGoldInk, bold: true);
             s.HdrMinPill.style.marginLeft = new StyleLength(SqU(6f));
-            s.HdrMinPill.style.backgroundColor = new StyleColor(SqGold);
+            s.HdrMinPill.style.backgroundColor = new StyleColor(Set51.Mint);
             Round(s.HdrMinPill, SqU(3f));
             Pad(s.HdrMinPill, SqU(6f), SqU(2f));
             s.HdrMinPill.style.flexShrink = new StyleFloat(0f);
@@ -957,6 +955,7 @@ namespace SeasonReview
         {
             var gh = SqRow();
             gh.style.flexShrink = new StyleFloat(0f);
+            gh.style.backgroundColor = new StyleColor(Set51.Head);
             gh.style.paddingTop = new StyleLength(SqU(6f));
             gh.style.paddingBottom = new StyleLength(SqU(3f));
             gh.style.paddingLeft = gh.style.paddingRight = new StyleLength(SqU(4f));
@@ -987,10 +986,11 @@ namespace SeasonReview
             bool plateChanged = !s.AppliedBandPal.Valid || s.AppliedBandPal.CrestPacked != pal.CrestPacked;
             s.AppliedBandPal = pal;
 
-            var gTex = BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "sq-hdr-grad");
+            var gTex = BakePpClubBandGradTex(Color.Lerp(Set51.Head, pal.Left, .65f), Set51.Head, Set51.Sub, "sq-hdr-grad");
             if (gTex != null)
             {
                 if (s.HdrGradTex != null) try { UnityEngine.Object.Destroy(s.HdrGradTex); } catch (Exception) { }
+                gTex.hideFlags = HideFlags.HideAndDontSave;
                 s.HdrGradTex = gTex;
                 SetPicture(s.Header, gTex);
             }
@@ -1013,6 +1013,7 @@ namespace SeasonReview
                     if (pTex != null)
                     {
                         if (s.CrestPlateTex != null) try { UnityEngine.Object.Destroy(s.CrestPlateTex); } catch (Exception) { }
+                        pTex.hideFlags = HideFlags.HideAndDontSave;
                         s.CrestPlateTex = pTex;
                         SetPicture(s.HdrCrestBox, pTex);
                     }
@@ -1701,7 +1702,7 @@ namespace SeasonReview
             var rgba = new byte[H * 4];
             for (int y = 0; y < H; y++)
             {
-                // y = 0 bottom (#e9a41f), y = H-1 top (#f6c15a)
+                // Bottom-up pixel rows.
                 float t = y / (float)(H - 1);
                 Color c = Color.Lerp(SqGoldDeep, SqGoldBright, t);
                 int o = y * 4;
@@ -1710,7 +1711,9 @@ namespace SeasonReview
                 rgba[o + 2] = (byte)Mathf.RoundToInt(c.b * 255f);
                 rgba[o + 3] = 255;
             }
-            return UploadPicture(null, new ArtworkPixels(1, H, rgba), new InvalidDataException("sq-send-grad"));
+            var texture = UploadPicture(null, new ArtworkPixels(1, H, rgba), new InvalidDataException("sq-send-grad"));
+            if (texture != null) texture.hideFlags = HideFlags.HideAndDontSave;
+            return texture;
         }
 
         private static bool IsSqQueuedIncoming(List<(string OutShort, string InShort)> queue, string shortName)

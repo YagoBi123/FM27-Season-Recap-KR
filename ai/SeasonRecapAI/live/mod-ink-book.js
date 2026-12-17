@@ -157,7 +157,6 @@ html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#
 #yInkBar.folded :is(small,span){display:none}
 @media(max-width:900px){#yInkBar .yb-open :is(small,span){display:none}#yInkBar em{max-width:55%}}
 #yInkBar{border-radius:8px;box-shadow:0 5px 14px #0001;font-variant-numeric:tabular-nums}
-#yInkBar .yb-open b::before{content:"03　";font:bold .93em monospace;opacity:.78}
 #yInkBook{border-radius:13px;padding:clamp(15px,3vw,30px);width:min(720px,95vw)}
 #yInkBook>strong{letter-spacing:.09em}
 #yInkBook h3{letter-spacing:-.045em;font-size:clamp(26px,3vw,38px)}
@@ -191,7 +190,7 @@ html[data-theme="light"] :is(#yInkBar,#yInkBook){--bg:#fffaf0;--fg:#211c1a;--a:#
     const recall=remember(book,n),editable=book.canEdit(n);
     const dialog=box=document.createElement('dialog');
     dialog.id='yInkBook';dialog.setAttribute('aria-labelledby','yiOpp');
-    dialog.innerHTML='<strong>MUKBIT　03　/　상대별 수첩</strong><h3 id="yiOpp"></h3><small></small><div class="yiResults" aria-label="지난 맞대결"></div><section><strong></strong><p></p></section><label for="yiText">이번 경기 메모</label><small class="yiMeter"></small><div class="yiQuick"></div><textarea rows="4" maxlength="180" id="yiText"></textarea><footer><span role="status"></span><button type="button" data-exit>닫기</button><button type="button" data-store>저장</button></footer>';
+    dialog.innerHTML='<strong>상대별 수첩</strong><h3 id="yiOpp"></h3><small></small><div class="yiResults" aria-label="지난 맞대결"></div><section><strong></strong><p></p></section><label for="yiText">이번 경기 메모</label><small class="yiMeter"></small><div class="yiQuick"></div><textarea rows="4" maxlength="180" id="yiText"></textarea><footer><span role="status"></span><button type="button" data-exit>닫기</button><button type="button" data-store>저장</button></footer>';
     const q=s=>dialog.querySelector(s);
     q('h3').textContent=n.opp;q('small').textContent=[n.date,n.comp,n.home?'홈':n.home===false?'원정':''].filter(Boolean).join('　·　');
     q('section strong').textContent=recall.heading;

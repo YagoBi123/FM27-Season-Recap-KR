@@ -100,8 +100,7 @@ namespace SeasonReview
         private static readonly Dictionary<string, long?[]> XiValues = new Dictionary<string, long?[]>();
         private static long? XiValue(GameRecord f, string key, bool ours)
         {
-            var men = f?.Items(key);
-            if (men == null || men.Count < 11) return null;
+            if (f == null || !f.Lists.TryGetValue(key, out var men) || men == null || men.Count < 11) return null;
             double sum = 0; int known = 0;
             foreach (var p in men.Take(11))
             {
@@ -334,10 +333,11 @@ namespace SeasonReview
             var readAt = DateTime.UtcNow;
             try
             {
-                foreach (var (key, men) in new[] { (SeasonSpec.TickHome, d.hMen), (SeasonSpec.TickAway, d.aMen) })
+                for (int i = 0; i < 2; i++)
                 {
-                    var side = r.Items(SeasonSpec.MatchView + key).FirstOrDefault(); if (side == null || men == null) continue;
-                    var rows = side.Items(SeasonSpec.TickMen); if (rows.Count == 0) continue;
+                    var men = i == 0 ? d.hMen : d.aMen;
+                    var side = r.FirstItem(i == 0 ? SeasonSpec.MatchView + SeasonSpec.TickHome : SeasonSpec.MatchView + SeasonSpec.TickAway);
+                    if (side == null || men == null || !side.Lists.TryGetValue(SeasonSpec.TickMen, out var rows) || rows.Count == 0) continue;
                     // The short tick has no shirt numbers. Leave namesakes for the full read.
                     var known = new Dictionary<string, Man>(men.Count, StringComparer.Ordinal);
                     foreach (var man in men)
@@ -363,12 +363,14 @@ namespace SeasonReview
                         else if (rt is double z && z == 0 && man.rating.HasValue) { man.rating = null; n++; }   // Fable c36 FIX-3: only an answered 0 clears
                     }
                 }
-                var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
-                if (lc != null)
+                var lc = r.FirstItem(SeasonSpec.MatchView + SeasonSpec.TickCond);
+                if (lc != null && lc.Lists.TryGetValue(SeasonSpec.MatchLiveAll, out var all))
                 {
-                    var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
-                    foreach (var q in lc.Items(SeasonSpec.MatchLiveAll)) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.TryAdd(nm, q)) by[nm] = null; }
-                    foreach (var men in new[] { d.hMen, d.aMen })
+                    var by = new Dictionary<string, GameRecord>(all.Count, StringComparer.Ordinal);
+                    foreach (var q in all) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.TryAdd(nm, q)) by[nm] = null; }
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var men = i == 0 ? d.hMen : d.aMen;
                         if (men != null)
                             foreach (var m in men)
                             {
@@ -387,6 +389,7 @@ namespace SeasonReview
                                 if (m.cond != c) { m.cond = c; n++; }
                                 lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, readAt); }
                             }
+                    }
                 }
             }
             catch (Exception) { }
@@ -487,38 +490,54 @@ namespace SeasonReview
         {
             raw = SeasonDataBuilder.Text(raw);
             if (raw == null) return null;
-            var sb = new System.Text.StringBuilder();
+            // Same first-number grammar as before, including isolated '-' and
+            // punctuation before the first digit. No builder or partial strings.
+            Span<char> chars = raw.Length <= 64 ? stackalloc char[64] : new char[raw.Length];
+            int count = 0;
+            bool digits = false, point = false;
             foreach (char c in raw)
             {
-                if (char.IsDigit(c) || c == '-' && sb.Length == 0) sb.Append(c);
-                else if ((c == '.' || c == ',') && sb.Length > 0 && sb.ToString().IndexOf('.') < 0) sb.Append('.');
-                else if (sb.Length > 0 && sb.ToString().Any(char.IsDigit)) break;
+                if (char.IsDigit(c)) { digits = true; chars[count++] = c; }
+                else if (c == '-' && count == 0) chars[count++] = c;
+                else if ((c == '.' || c == ',') && count > 0 && !point) { point = true; chars[count++] = '.'; }
+                else if (digits) break;
             }
-            return double.TryParse(sb.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : null;
+            return double.TryParse(chars[..count], NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : null;
         }
 
         private static int? Whole(string raw) { var n = Num(raw); return n == null ? null : (int?)Math.Round(n.Value); }
 
-        private static Dictionary<string, double> StatsOf(GameRecord s, string prefix)
+        private static readonly (string name, string home, string away)[] StatPaths =
+            Array.ConvertAll(SeasonSpec.MatchTeamStats, name => (name, "Stats." + name, AwayStats + "." + name));
+
+        // The short read has a separate away record. Read that side in place
+        // instead of copying all its keys and values to a larger home dictionary.
+        private static Dictionary<string, double> StatsOf(GameRecord s, string prefix, GameRecord separateAway = null)
         {
             if (s == null) return null;
-            var d = new Dictionary<string, double>(StringComparer.Ordinal);
-            foreach (var name in SeasonSpec.MatchTeamStats)
+            Dictionary<string, double> d = null;
+            bool away = prefix == AwayStats;
+            foreach (var path in StatPaths)
             {
-                var n = Num(s.Get(prefix + "." + name));
-                if (n != null) d[name] = Math.Round(n.Value, 2);
+                string raw;
+                if (separateAway == null || !separateAway.Values.TryGetValue(path.home, out raw))
+                    raw = s.Get(away ? path.away : path.home);
+                var n = Num(raw);
+                if (n == null) continue;
+                d ??= new Dictionary<string, double>(StatPaths.Length, StringComparer.Ordinal);
+                d[path.name] = Math.Round(n.Value, 2);
             }
-            if (d.Count == 0 && prefix != null)
+            if (d == null)
             {
-                // No "Stats" record yet (a match in play): the fixture's own running totals.
-                string side = prefix == AwayStats ? "Away" : "Home";
-                foreach (var pair in Direct)
+                foreach (var pair in DirectPaths)
                 {
-                    var n = Num(s.Get(side + pair[0]));
-                    if (n != null) d[pair[1]] = Math.Round(n.Value, 2);
+                    var n = Num(s.Get(away ? pair.away : pair.home));
+                    if (n == null) continue;
+                    d ??= new Dictionary<string, double>(DirectPaths.Length, StringComparer.Ordinal);
+                    d[pair.name] = Math.Round(n.Value, 2);
                 }
             }
-            return d.Count > 0 ? d : null;
+            return d;
         }
 
         private static Dictionary<string, double> MergeStats(Dictionary<string, double> old, Dictionary<string, double> now)
@@ -539,6 +558,9 @@ namespace SeasonReview
             new[] { "Possession", "TotalPossession" }, new[] { "Shots", "TotalShots" }, new[] { "ShotsOnTarget", "ShotsOnTarget" },
             new[] { "ExpectedGoals", "ExpectedGoals" }, new[] { "Corners", "Corners" }, new[] { "Fouls", "FoulsMade" },
         };
+
+        private static readonly (string name, string home, string away)[] DirectPaths =
+            Array.ConvertAll(Direct, pair => (pair[1], "Home" + pair[0], "Away" + pair[0]));
 
         /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 0 and 100.</summary>
         internal static int? CondOf(GameRecord p) => CondOf(p, "Player.ConditionString", "Player.Condition");
@@ -635,14 +657,20 @@ namespace SeasonReview
         public static string Note, NoteLogged, Note2;
 
         /// <summary>The fixture record of <paramref name="key"/> with the away half (read separately) folded in. Never throws.</summary>
-        public static GameRecord Fixture(GameRecord r, string key) => FixtureCore(r, key, true);
+        public static GameRecord Fixture(GameRecord r, string key) => FixtureCore(r, key, true, out _);
 
-        private static GameRecord FixtureCore(GameRecord r, string key, bool diagnostics)
+        private static GameRecord FixtureCore(GameRecord r, string key, bool diagnostics, out GameRecord separateAway)
         {
+            separateAway = null;
             try
             {
-                var f = r.Items(key).FirstOrDefault();
-                var b = r.Items(key + SeasonSpec.MatchAwayKey).FirstOrDefault();
+                var f = r.FirstItem(key);
+                var b = r.FirstItem(key == SeasonSpec.MatchView ? SeasonSpec.MatchView + SeasonSpec.MatchAwayKey : key + SeasonSpec.MatchAwayKey);
+                if (!diagnostics && key == SeasonSpec.MatchView && (b == null || b.Lists.Count == 0))
+                {
+                    separateAway = b;
+                    return f;
+                }
                 if (diagnostics)
                 {
                     try
@@ -796,6 +824,9 @@ namespace SeasonReview
 
         /// <summary>One fixture record read with SeasonSpec.MatchDetail; null when the game gave no teams. Never throws.</summary>
         public static Detail DetailOf(GameRecord f, string club, bool during = false, string today = null, string rootClock = null)
+            => DetailCore(f, club, during, today, rootClock, null);
+
+        private static Detail DetailCore(GameRecord f, string club, bool during, string today, string rootClock, GameRecord separateAway)
         {
             try
             {
@@ -825,11 +856,18 @@ namespace SeasonReview
                     att = Whole(f.Get("Attendance")), scorers = SeasonDataBuilder.Text(f.Get("GoalscorersString")),
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
                     hMgr = SeasonDataBuilder.Text(f.Get("HomeTeamManager.Name")), aMgr = SeasonDataBuilder.Text(f.Get("AwayTeamManager.Name")),
-                    hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
-                    hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome), aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway),
-                    hBench = BenchOf(f, SeasonSpec.MatchPlayersHome), aBench = BenchOf(f, SeasonSpec.MatchPlayersAway),
-                    hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
+                    hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats, separateAway),
                 };
+                // All six outputs are null without lists. A normal tick has none.
+                if (f.Lists.Count != 0)
+                {
+                    det.hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome);
+                    det.aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway);
+                    det.hBench = BenchOf(f, SeasonSpec.MatchPlayersHome);
+                    det.aBench = BenchOf(f, SeasonSpec.MatchPlayersAway);
+                    det.hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents);
+                    det.aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents);
+                }
                 if (live && !done) { int sl = LiveHub.Slice, lc = LiveHub.LeadCur; if (sl >= 0) det.cs = sl; if (lc >= 0) det.lcs = lc; }
                 // Optional display fields are requested on the full fixture read only.
                 if (f.Get("Competition.Name") != null) {
@@ -1724,15 +1762,23 @@ namespace SeasonReview
         private static DateTime _goalAsk;
         private static int Goals(string v) => int.TryParse(v, System.Globalization.NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : -1;
 
-        public static string Tick(GameRecord r)
+        public static string Tick(GameRecord r) =>
+            TickCore(r, static state => JsonSerializer.Serialize(state, Options));
+
+        // The in-game publisher needs UTF-8, not a transient UTF-16 copy. Keep
+        // exactly the same merge, heartbeat, serializer options and error handling.
+        internal static byte[] TickBytes(GameRecord r) =>
+            TickCore(r, static state => JsonSerializer.SerializeToUtf8Bytes(state, Options));
+
+        private static T TickCore<T>(GameRecord r, Func<Result, T> serialize) where T : class
         {
             try
             {
                 var last = _last;
                 if (last?.match == null) return null;
                 // The small tick needs the same merge, without constructing and discarding the full-read log.
-                var f = FixtureCore(r, SeasonSpec.MatchView, false);
-                var m = DetailOf(f, last.club, true, last.match.date, null);
+                var f = FixtureCore(r, SeasonSpec.MatchView, false, out var separateAway);
+                var m = DetailCore(f, last.club, true, last.match.date, null, separateAway);
                 if (m != null && m.live && (m.home != last.match.home || m.away != last.match.away)) return null;
                 if (m == null || !m.live)
                 {
@@ -1744,7 +1790,7 @@ namespace SeasonReview
                     if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
                     ReadWanted = true;
                     last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null;
-                    return JsonSerializer.Serialize(last, Options);
+                    return serialize(last);
                 }
                 _miss = 0;
                 var d = last.match;
@@ -1775,7 +1821,7 @@ namespace SeasonReview
                 if (m.aStats != null) d.aStats = MergeStats(d.aStats, m.aStats);
                 TickPlayers(r, d);   // pp-fast-v1
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null;
-                return JsonSerializer.Serialize(last, Options);
+                return serialize(last);
             }
             catch (Exception) { return null; }
         }

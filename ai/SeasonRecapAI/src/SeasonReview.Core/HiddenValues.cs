@@ -84,6 +84,7 @@ namespace SeasonReview
         public static bool IsHiddenPath(string path)
         {
             if (string.IsNullOrEmpty(path)) return false;
+            if (path.IndexOf('.') < 0) return IsHidden(path);
             foreach (var segment in path.Split('.'))
                 if (IsHidden(segment)) return true;
             return false;

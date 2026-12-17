@@ -459,11 +459,11 @@ namespace SeasonReview
             try
             {
                 var facility = r.Items("PtClubFacilities").FirstOrDefault();
-                if (facility != null && Bool(facility.Get("CanViewFacilities")))
+                if (facility != null)   // pt-fac-v1: the club's own facility labels are public in FM (구단 > 시설)
                 {
                     string Label(string prefix)
                     {
-                        foreach (var suffix in new[] { ".DescriptionShort", ".Description" })
+                        foreach (var suffix in new[] { ".Description" })
                         {
                             string value = Text(facility.Get(prefix + suffix));
                             if (value != null && value.Length <= 80 && value.Any(char.IsLetter)
@@ -1766,7 +1766,16 @@ namespace SeasonReview
         public static string Text(string raw)
         {
             if (raw == null) return null;
-            var text = string.Join(" ", GameText.StripLink(raw).Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            var text = GameText.StripLink(raw);
+            // Most names and numerical answers are already in display form. Only
+            // split when leading/trailing/repeated or non-ASCII whitespace needs folding.
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (!char.IsWhiteSpace(text[i])) continue;
+                if (text[i] == ' ' && i > 0 && i + 1 < text.Length && text[i - 1] != ' ') continue;
+                text = string.Join(" ", text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+                break;
+            }
             if (text.Length == 0) return null;
             // An unresolved object prints as its class name; never let that into the report.
             if (text.StartsWith("FM.", StringComparison.Ordinal) || text.StartsWith("SI.", StringComparison.Ordinal)

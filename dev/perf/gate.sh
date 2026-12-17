@@ -20,6 +20,8 @@ while [ $# -gt 0 ]; do case "$1" in
 esac; shift; done
 BASE="${POS[0]:-$(cat "$R/release-notes/latest.txt" 2>/dev/null | tr -d '[:space:]')}"; HEAD="${POS[1]:-WORKTREE}"
 [ -n "$BASE" ] || { echo "기준 버전을 못 찾음: bash dev/perf/gate.sh <base-ref> [head-ref]"; exit 2; }
+# ov-lean (Fable so1 FIX-2): overlay/mini windows boot from files generated out of app.js/app.css → they must match
+for L in "$R/ai/SeasonRecapAI/live" "$R/basic/SeasonRecap/live"; do node "$R/dev/ov/build.cjs" "$L" --check >/dev/null || { echo "경량 오버레이 파일이 app.js/app.css와 다름: node dev/ov/build.cjs $L"; exit 1; }; done
 OUTD="${OUTD:-${TMPDIR:-/tmp}/yagobi-gate/$(date +%m%d-%H%M)}"; mkdir -p "$OUTD"
 W="$(mktemp -d "${TMPDIR:-/tmp}/ygw.XXXXXX")"
 
