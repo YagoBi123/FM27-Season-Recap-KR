@@ -379,4 +379,48 @@
     return build;
   })();
 
+
+  function multiple(c){return /^(emote|gpack|big)$/.test(c);}
+  function active(s,key){
+    const [c,id]=split(key);
+    if(c==='set'){
+      const set=X.sets.find(r=>r[0]===id);
+      return !!set && Object.entries(set[2]).every(([k,v])=>(s.eq||{})[k]===v);
+    }
+    return multiple(c) ? !!(s.own[key] && !(s.shop2Off||{})[key]) : id!=='base' && s.eq[c]===id;
+  }
+  function equip(s,key,on=true){
+    const [c,id]=split(key);
+    if(/^(ptdeco|ptknit|pfin|use)$/.test(c))return false;
+    if(c==='set'){
+      const set=X.sets.find(r=>r[0]===id);
+      return !!set && Object.entries(set[2]).every(([k,v])=>equip(s,k+'.'+v,on));
+    }
+    if(multiple(c)){
+      const off=s.shop2Off||(s.shop2Off={});
+      if(on) delete off[key]; else off[key]=1;
+    } else {
+      if(c==='voice' && on && (!s.eq.voice||s.eq.voice==='base')){
+        try{s.shop2ToneBefore=JSON.parse(localStorage.getItem('yagobi.coach')||'{}').tone||'';}catch(e){s.shop2ToneBefore='';}
+      }
+      s.eq[c]=on?id:'base';
+    }
+    return true;
+  }
+  function detach(s){
+    s.shop2Detached=1;
+    if(X.detachLooks) X.detachLooks(s);
+  }
+  function toggle(key){
+    const before=liveShop(), was=active(before,key);
+    const ok=tx(s=>{
+      if(active(s,key)!==was || !ledgerOwn(s,key) && !quote(key).owned)return false;
+      if(!equip(s,key,!was))return false;
+      detach(s);
+    });
+    if(ok)forgetUndo();
+    notify(ok?(was?'벗었어요':'입었어요'):'저장하지 못했어요. 다시 확인해 주세요.');
+    return ok;
+  }
+
 })();
