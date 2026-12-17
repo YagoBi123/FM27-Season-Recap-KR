@@ -237,3 +237,74 @@ body.v6 #main #view-scout.g61-on-scout .g61.g61-scout .g61-head>small{font-size:
  .g61-stats .g61-sline .g61-chip{width:23px;height:23px;font-size:13px}
  .g61-stats .g61-sfirst{padding-block:3px 6px}
 }
+
+/* 1504 · clubhouse cards share the room palette, original tabs and native actions. */
+.g61-c-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));align-items:center;gap:12px;padding:13px 20px;margin-bottom:12px;border-radius:var(--g61-radius);border:1px solid var(--g61-line);background:linear-gradient(110deg,color-mix(in srgb,var(--g61-a) 8%,var(--g61-panel)),var(--g61-panel) 48%,color-mix(in srgb,var(--g61-b) 10%,var(--g61-panel)))}
+.g61-c-band>div,.g61-c-mood{display:flex;align-items:center;gap:12px}
+.g61-c-band .g61-ring{width:48px;height:48px}
+.g61-c-band .g61-club{width:42px;height:44px;font-size:17px}
+.g61-c-band>div:first-child b,.g61-c-mood strong{font-size:clamp(17px,1.17vw,23px)}
+.g61-c-mood{flex-direction:column;gap:7px;padding:8px 12px}
+.g61-c-mood .g61-ring{width:86px;height:86px}
+.g61-c-rate{flex:1;display:grid;align-items:center;grid-template-columns:.7fr 1fr 1fr;gap:12px;text-align:right}
+.g61-c-rate>:nth-child(3n+1){text-align:left}
+.g61-c-rate b{color:var(--g61-g)}
+.g61-c-race,.g61-c-avg,.g61-c-goal,.g61 .g61-c-row{display:grid;gap:10px;align-items:center;border-bottom:1px solid var(--g61-line);padding:7px 0;grid-template-columns:auto 1fr auto auto}
+.g61-c-race+.g61-between{padding-top:8px}
+.g61-c-avg{grid-template-columns:6.5em 1fr 4ch}
+.g61-c-goal{grid-template-columns:1fr 1fr 1.4fr auto}
+.g61-c-shirts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.g61 .g61-c-shirt,.g61 .g61-c-spot,.g61 .g61-c-row{background:none;border:0;color:inherit;font:inherit;cursor:pointer;width:100%;padding:0;text-align:left}
+.g61 .g61-c-row{padding:4px 0}
+.g61 .g61-c-row:hover{color:var(--g61-a)}
+.g61-c-shirt>span{display:grid;align-content:space-between;gap:9px;text-align:center;padding:clamp(12px,1vw,22px);height:100%;background:repeating-linear-gradient(120deg,transparent 0 6px,#fff1 7px,transparent 8px),linear-gradient(135deg,color-mix(in srgb,var(--tone) 21%,var(--g61-soft)),var(--g61-panel) 78%);border:1px solid color-mix(in srgb,var(--tone) 56%,var(--g61-line));border-radius:var(--g61-radius)}
+.g61-c-shirt:hover>span{border-color:var(--tone)}
+.g61-c-shirt strong{font-size:clamp(21px,1.7vw,34px);color:var(--tone)}
+.g61-c-shirt i{margin:auto;display:grid;place-items:center;width:clamp(65px,5vw,103px);aspect-ratio:1;clip-path:polygon(25% 0,38% 0,42% 8%,58% 8%,62% 0,75% 0,100% 24%,83% 42%,75% 35%,75% 95%,25% 95%,25% 35%,17% 42%,0 24%);background:linear-gradient(90deg,var(--tone) 25%,#76243a 25% 75%,var(--tone) 75%);color:white;font-size:clamp(18px,1.3vw,28px);font-weight:850;font-style:normal}
+.g61-cards>.g61-grid{margin-top:12px}
+.g61-cards .g61-content>.g61-between{padding-block:8px;border-bottom:1px solid var(--g61-line)}
+.g61-cards .g61-bars{height:165px}
+.g61-c-stack{display:grid;gap:12px;align-content:start}
+.g61-c-field{display:flex;align-items:stretch;position:relative;height:100%;min-height:330px;border:1px solid #a2ffe877;background:linear-gradient(90deg,transparent 49.8%,#d4ffef66 49.8% 50.2%,transparent 50.2%),repeating-linear-gradient(90deg,#0e3d33 0 10%,#164f40 10% 20%);border-radius:var(--g61-radius)}
+.g61-c-field:before{content:"";position:absolute;left:50%;top:50%;width:20%;aspect-ratio:1;border:1px solid #d4ffef66;border-radius:50%;transform:translate(-50%,-50%)}
+.g61-c-field>div{display:flex;flex:1;flex-direction:column;justify-content:space-around;gap:5px;padding:6px 2px;position:relative}
+.g61 .g61-c-spot{display:grid;gap:4px;justify-items:center;color:#f4faff;text-align:center}
+.g61-c-spot b{display:block;width:100%;overflow-wrap:anywhere;font-size:13px;padding:2px;background:#062627c9}
+.g61-c-spot:hover b{color:#ffdf89}
+.g61-c-demo{padding:10px 16px;background:var(--g61-panel);border:1px solid var(--g61-line);border-radius:var(--g61-radius)}
+.g61-c-demo>summary,.g61-c-stack summary{cursor:pointer;color:var(--g61-b);font-weight:700;padding:6px 0}
+.g61-c-demo[open]>summary{margin-bottom:10px}
+#view-fans.g61-on-fans:has(.g61-c-mood) .ch6-temp .big{display:none}
+#view-fans.g61-on-fans:has([data-fan-more][open]) .g61-c-rate{display:none}
+#view-fans.g61-on-fans .ch6-fan{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
+#view-fans.g61-on-fans .ch6-fan .card:has(.ch6-temp){background:linear-gradient(105deg,var(--g61-panel),color-mix(in srgb,var(--g61-g) 9%,var(--g61-panel)))}
+#view-ach.g61-on-ach .ach-sum .cats{display:grid;grid-template-columns:1fr;gap:10px}
+#view-ach.g61-on-ach .ach-sum .cat{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px}
+#view-ach.g61-on-ach .ach-sum .cat>div:first-child{display:flex;justify-content:space-between;gap:6px}
+#view-ach.g61-on-ach .ach-sum .cat .bar{margin:0;height:8px;border-radius:var(--g61-radius);background:var(--g61-line)}
+#view-ach.g61-on-ach .ach-sum .cat .bar i{background:var(--g61-b)}
+#view-ach.g61-on-ach:has(.gl-left>.ach-sum)>.ach-head{display:none}
+#view-deck.g61-on-deck .dk-pitch{border-radius:var(--g61-radius);border-color:var(--g61-g)}
+:is(.g61-on-fans,.g61-on-ach,.g61-on-deck,.g61-on-cards) :is(.ach-sum,.glcard,.ch6-fan,.dk-grid,.cd-nums) :is(small,.cat,.ch6-src,.ch6-tags){font-size:13px}
+@container(max-width:850px){:is(.g61-fans,.g61-deck,.g61-cards) .g61-grid{grid-template-columns:1fr!important}.g61-c-rate{min-width:215px}.g61-c-shirts{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
+
+#view-ach.g61-on-ach .gl-row:not(.solo){grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+#view-ach.g61-on-ach .gl-left{width:auto;max-width:none}
+#view-ach.g61-on-ach .ach-sum h3{display:flex;gap:8px;flex-wrap:wrap}
+#view-ach.g61-on-ach .ach-sum h3 small{white-space:normal;overflow:visible;max-width:100%}
+@media(min-width:1150px){
+ #view-fans.g61-on-fans .ch6-fan:has(>.stack:last-child>.fv-card:only-child)>.stack:first-child{display:contents!important}
+ #view-fans.g61-on-fans .ch6-fan:has(>.stack:last-child>.fv-card:only-child) .ch6-feed{grid-column:1/-1;order:3}
+}
+@container(max-width:1199px){
+ :is(.g61-cards,.g61-deck) .g61-c-band{padding-block:7px;margin-bottom:8px}
+ :is(.g61-cards,.g61-deck) .g61-panel{padding:10px 12px;gap:7px}
+ .g61-cards .g61-c-shirt>span{padding:6px 10px;gap:4px}
+ .g61-cards .g61-c-shirt i{width:49px}
+ .g61-cards .g61-bars{height:123px}
+ .g61-cards .g61-content>.g61-between{padding-block:4px}
+ .g61-deck .g61-c-avg{padding-block:4px}
+ .g61-deck .g61-c-row,.g61-cards .g61-c-row{padding-block:2px}
+ .g61-deck .g61-c-row .g61-chip,.g61-cards .g61-c-row .g61-chip{height:23px;width:23px}
+ .g61-deck .g61-c-stack{gap:8px}
+}

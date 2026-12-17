@@ -557,6 +557,104 @@ add('youth',function(root,d,K){
     return {at:anchor,after:true,html:K.grid('repeat(3,minmax(0,1fr))',leaders)+more};
   });
 
+
+// 1504 / Keep the native feed, album, interactive deck and achievement controls.
+  ['fans','cards','deck','ach'].forEach(function(key){
+    add(key,function(root,d,K,Y){
+      var find=function(s){return root.querySelector(s);}, arr=function(v){return Array.isArray(v)?v.filter(Boolean):[];};
+      var anchor=find({fans:':scope>.cd-tabs',cards:':scope>.cd-top',deck:':scope>.rvx-top',ach:':scope>.ach-tabs'}[key]);
+      if(!anchor)return;
+      var e=K.e,n=K.n,L=d.level||{},A=d.achievements||{},hasSum=key==='ach'&&find('.ach-sum'),hasLv=key==='ach'&&find('.lvcard');
+      function unit(label,sub,figure){
+        return '<div>'+(figure||'')+'<div class="g61-text"><b>'+e(label)+'</b><small>'+e(sub)+'</small></div></div>';
+      }
+      var head=unit(d.club,'클럽하우스 · '+(d.season||'시즌 대기'),K.chip(d.club,true));
+      if(!hasLv&&L.level!=null)head+=unit((L.levelText||'Lv.'+L.level)+' '+(L.title||''),L.next||L.xp||'',n(L.progress)!=null?K.ring(100*L.progress,'XP','a'):'');
+      else if(L.gained)head+=unit('감독 경험치',L.gained);
+      var total=n(A.codexTotal), earned=n(A.codexEarned);
+      if(total>0&&earned!=null&&earned>=0&&earned<=total){
+        var pc=100*earned/total;
+        head+=hasSum?unit('남은 업적',(total-earned)+'개'):unit('업적 도감',earned+' / '+total,K.ring(pc,Math.round(pc)+'%','g'));
+      }
+      if(A.score&&!hasSum)head+=unit('시즌 평가',A.score);
+      var extra='',players=arr(d.squad).filter(function(p){return p.name&&n(p.card)>0&&p.card<=100;}).sort(function(a,b){return b.card-a.card;});
+      function player(p,cls,h){
+        return '<button type="button" class="g61-c-'+cls+'" data-pid="'+e(p.name)+'"'+(p.id!=null?' data-puid="'+e(p.id)+'"':'')+' title="'+e(p.name)+'">'+h+'</button>';
+      }
+      function list(ps){
+        return ps.map(function(p){return player(p,'row',K.chip(p.name)+'<b>'+e(p.name)+'</b><span>'+e(p.pos)+'</span>'+K.tag(n(p.card)+'점','b'));}).join('');
+      }
+      function fans(){
+        var supp=d.supporters||{},board=d.board||{},score=n((d.fans||{}).mood),src=find('.ch6-src');
+        var rows=[['overall','종합'],['matches','경기'],['squad','선수단'],['transfers','이적']].filter(function(x){
+          return (!src||x[0]!=='overall')&&(supp[x[0]]||board[x[0]]);
+        }).map(function(x){return '<span>'+x[1]+'</span><b>'+e(supp[x[0]]||'—')+'</b><b>'+e(board[x[0]]||'—')+'</b>';}).join('');
+        var ident=score!=null&&score>=0&&score<=100&&find('.ch6-temp .big')&&String(Math.round(score))===find('.ch6-temp .big').textContent.trim().split(/\D/)[0];
+        var mood=ident?'<div class="g61-c-mood">'+K.ring(score,Math.round(score)+'/100','g')+'<strong>'+e((d.fans||{}).label||'시즌 팬 온도')+'</strong></div>':'';
+        var comp=rows?'<div class="g61-c-rate"><small>항목</small><small>서포터</small><small>이사회</small>'+rows+'</div>':K.empty('평가 기록이 쌓이면 항목별로 비교합니다.');
+        var table=d._tableOld?[]:arr(d.table).filter(function(t){return t.team&&n(t.pos)>0&&n(t.points)!=null;}).sort(function(a,b){return a.pos-b.pos;});
+        var idx=table.findIndex(function(t){return t.mine;}),start=Math.max(0,Math.min(idx-1,table.length-3)),games=arr(d.next),f=!d._nxHeld&&games[0];
+        var race=idx<0?'':table.slice(start,start+3).map(function(t){
+          return '<div class="g61-c-race">'+K.tag(t.pos+'위',t.mine?'a':'muted')+'<b>'+e(t.team)+'</b><small>'+e(t.played==null?'':t.played+'경기')+'</small><b>'+e(t.points)+'점</b></div>';
+        }).join('');
+        if(f&&f.opp)race+=K.between('<small>다음 경기</small><b>'+e(f.opp)+'</b>'+K.tag(String(f.date||'').slice(5,10).replace('-','.'),'b'));
+        return K.grid('1.2fr 1fr',K.panel(1,'팬과 구단의 평가','',K.row(mood+comp))+K.panel(2,'리그 순위 경쟁','',race||K.empty('다음 일정과 순위가 확인되면 표시합니다.')));
+      }
+      function cards(){
+        if(!players.length)return K.empty('선수단 카드 점수가 등록되면 상위 선수와 분포를 보여 줍니다.');
+        var bins=Object.create(null),tops=players.slice(0,5).map(function(p){
+          var c=p.card>=80?'a':p.card>=75?'g':p.card>=70?'b':'muted';
+          return player(p,'shirt','<span style="--tone:var(--g61-'+c+')">'+K.between('<strong>'+n(p.card)+'</strong>'+K.tag(p.pos||'—',c))+
+            '<i aria-hidden="true">'+e(p.number||'')+'</i><b>'+e(p.name)+'</b>'+K.bar(n(p.card),c)+'</span>');
+        }).join('');
+        players.forEach(function(p){var k=Math.floor(p.card/10)*10;bins[k]=(bins[k]||0)+1;});
+        var ks=Object.keys(bins).map(Number).sort(function(a,b){return a-b;});
+        var dist=K.bars(ks.map(function(x){return bins[x];}),ks.map(function(x){return x+(x===100?'점':'점대');}),ks.map(function(x){return x>=80?'a':x>=70?'g':x>=60?'b':'muted';}));
+        var p=players[0],facts=[['apps','경기'],['goals','득점'],['assists','도움'],['rating','평점']].map(function(x){
+          var val=n(p[x[0]]);
+          return K.between('<span>'+x[1]+'</span><b>'+(val==null||val<0?'—':x[0]==='rating'?(val&&p.apps>0?val.toFixed(2):'—'):val)+'</b>');
+        }).join('');
+        var mid=players.length>5?K.panel(3,'다음 순위','6~'+Math.min(players.length,9)+'위',list(players.slice(5,9))):'';
+        return K.panel(1,'선수단 카드','현재 선수단 점수 기준','<div class="g61-c-shirts">'+tops+'</div>')+
+          K.grid(mid?'1.2fr 1fr 1fr':'1fr 1fr',K.panel(2,'카드 점수 분포',players.length+'명',dist)+mid+K.panel(mid?4:3,'최상위 선수의 시즌 기록',p.name,facts));
+      }
+      function deck(){
+        var chosen=[],lines=Object.create(null);
+        arr(d.lineup).slice(0,11).forEach(function(slot){
+          if(n(slot.line)==null||!slot.name)return;
+          var matches=players.filter(function(p){return slot.id!=null&&p.id!=null?String(p.id)===String(slot.id):slot.name===p.name;});
+          if(matches.length!==1||chosen.indexOf(matches[0])>=0)return;
+          var p=matches[0];chosen.push(p);(lines[+slot.line]||(lines[+slot.line]=[])).push(p);
+        });
+        if(!chosen.length)return K.empty('등록 선발과 선수단 카드가 연결되면 배치 예시가 표시됩니다.');
+        var order=Object.keys(lines).map(Number).sort(function(a,b){return a-b;});
+        var field=order.map(function(k){return '<div>'+lines[k].slice().reverse().map(function(p){
+          return player(p,'spot',K.chip(p.name)+'<b>'+n(p.card)+' '+e(String(p.name).split(/\s+/).pop())+'</b>');
+        }).join('')+'</div>';}).join('');
+        function avg(ps){return (ps.reduce(function(t,p){return t+Number(p.card);},0)/ps.length).toFixed(1);}
+        var central=arr(d.lineup).some(function(p){return +p.line===2&&p.pos==='CM';})?'중앙 MF':'수비형 MF';
+        var bars=order.reverse().map(function(k){var mean=avg(lines[k]);return '<div class="g61-c-avg"><span>'+e(['골키퍼','수비',central,'중앙 MF','공격형 MF','공격'][k]||('라인 '+k))+'</span>'+K.bar(mean,'a')+'<b>'+mean+'</b></div>';}).join('');
+        var rest=players.filter(function(p){return chosen.indexOf(p)<0;});
+        var reserve=list(rest.slice(0,5))+(rest.length>5?'<details><summary>나머지 '+(rest.length-5)+'명 보기</summary>'+list(rest.slice(5))+'</details>':'');
+        var view=K.grid('1.42fr 1fr',K.panel(1,'카드 배치 예시','등록 선발 기준 · '+chosen.length+'명','<div class="g61-c-field">'+field+'</div>',K.tag(d.formation||'등록 선발','g'))+
+          '<div class="g61-c-stack">'+K.panel(2,'라인별 카드 평균','',bars,K.tag('전체 '+avg(chosen),'a'))+K.panel(3,'선발 외 선수',rest.length+'명',reserve||K.empty('추가 카드가 없습니다.'))+'</div>');
+        return find('.dk-grid')?'<details class="g61-c-demo"><summary>등록 선발로 본 카드 배치와 라인별 평균</summary>'+view+'</details>':view;
+      }
+      function ach(){
+        var best=arr(A.categories).filter(function(c){return c.label&&n(c.total)>0&&n(c.earned)!=null&&c.earned>=0&&c.earned<=c.total;}).sort(function(a,b){return b.earned/b.total-a.earned/a.total;})[0];
+        if(best)head+=unit('수집률 1위',best.label+' · '+Math.round(100*best.earned/best.total)+'%');
+        if(find('.glcard'))return '';
+        var goals=arr(A.near).filter(function(x){return x.name&&n(x.progress)!=null&&x.progress>=0&&x.progress<=1;});
+        return goals.length?K.panel(1,'다음 업적까지','',goals.map(function(x){return '<div class="g61-c-goal"><b>'+e(x.name)+'</b><span>'+e(x.detail)+'</span>'+K.bar(100*x.progress,'g')+'<b>'+Math.round(100*x.progress)+'%</b></div>';}).join('')):'';
+      }
+      if(key==='fans'&&find('.ch6-fan'))extra=fans();
+      if(key==='cards'&&!Y.state.cardLoan&&find('[data-cdtab="album"].on'))extra=cards();
+      if(key==='deck'&&find('[data-dktab="deck"].on'))extra=deck();
+      if(key==='ach'&&find('[data-achtab="sea"].on'))extra=ach();
+      return {at:anchor,after:true,html:'<div class="g61-c-band">'+head+'</div>'+extra};
+    });
+  });
+
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;
