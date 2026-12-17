@@ -37,6 +37,7 @@
   function club() { try { var d = Y.state.data; return { me: d.club || '우리 팀', opp: (d.next && d.next[0] && d.next[0].opp) || '상대 팀' }; } catch (e) { return { me: '우리 팀', opp: '상대 팀' }; } }
   // 작은 그림 (카드 안): 왼쪽 메뉴 · 카드 두 장
   function pvHtml(s) {
+    if (s.id === 'pixel-town') return '<span class="usk-pv usk-ptv" aria-hidden="true"><i class="usk-ptb">✦ 픽셀</i></span>';   // th-main-v1: real town picture (CSS background → loads only while the picker is shown)
     var q = pal(s, theme()), p = q.p, rr = rad(s, 4), bx = function (x) { return 'background:' + x; };
     return '<span class="usk-pv' + (q.off ? ' off' : '') + '" style="' + bx(p[0]) + ';border-color:' + p[3] + '">'
       + '<i class="usk-sd" style="' + bx(p[1]) + ';border-color:' + p[3] + '"><u style="' + bx(q.acc) + '"></u><u style="' + bx(p[5]) + '"></u><u style="' + bx(p[5]) + '"></u></i>'
@@ -99,7 +100,10 @@
     if (!host) return;
     var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; if (!UI.prev) UI.prev = prevGet(); if (!UI.th) UI.th = theme();
     var h = '';
-    listed(c).forEach(function (s) { h += card(s, c, b); });
+    // th-main-v1 (jacob 12-17 16:58 KST "우리는 두개를 메인으로 … 픽셀이랑 먹빛"): 먹빛 + 픽셀 타운 = big main cards on top, the rest below as 다른 테마
+    var mh = '';
+    listed(c).forEach(function (s) { var f = famOf(s.id), m = s.id === HOME || (f && f[0] === HOME) || s.id === 'pixel-town'; if (m) mh += '<div class="usk-mc' + (s.id === 'pixel-town' ? ' pt' : '') + '">' + card(s, c, b) + '</div>'; else h += card(s, c, b); });
+    h = (mh ? '<div class="usk-mh">메인 테마</div><div class="usk-main">' + mh + '</div><div class="usk-mh sub">다른 테마</div>' : '') + h;
     var s = byId(UI.sel), same = s.id === c;
     host.innerHTML = '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
       + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + seg(TH, UI.th, 'data-uskth', '미리볼 밝기') + '</div>'
@@ -117,6 +121,11 @@
       '.usk-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:12px;align-items:start;margin-top:6px}',
       '@media (max-width:1100px){.usk-wrap{grid-template-columns:minmax(0,1fr)}}',
       '.usk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}',
+      '.usk-mh{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin:2px 0 -2px}.usk-mh.sub{margin-top:6px}',
+      '.usk-main{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.usk-mc{min-width:0}.usk-mc>.usk-card,.usk-mc>.usk-fam>.usk-card{padding:9px 9px 10px;border-width:2px}',
+      '.usk-mc>.usk-card,.usk-mc>.usk-fam{width:100%}.usk-main .usk-mc .usk-pv,.st-card .usk-main .usk-mc .usk-pv{height:clamp(64px,7vw,104px)}.usk-mc .usk-t b{font-size:15px}.usk-mc .usk-card small{font-size:12.5px}',
+      '.usk-ptv{border:0!important;background:#2b1d3a url(/pt-small.webp) 50% 42%/cover no-repeat;image-rendering:pixelated}.usk-ptv .usk-ptb{position:absolute;left:6px;top:6px;padding:1px 7px;border:1px solid #ffdc87;border-radius:2px;background:#2e193dcc;color:#ffe9a8;font:800 11.5px/1.5 var(--font,inherit);font-style:normal}',
+      '.usk-mc.pt>.usk-card{border-color:#e7ab67;background:linear-gradient(180deg,#3a2448,#241732);color:#fff1cd}.usk-mc.pt>.usk-card small,.usk-mc.pt .usk-by{color:#e9d6b4}.usk-mc.pt>.usk-card.on,.usk-mc.pt>.usk-card.sel{border-color:#ffdc87;box-shadow:0 0 0 2px #ffdc8766,inset 0 0 0 1px #ffdc87}',
       '.usk-grid{align-items:start}.usk-fam{display:flex;flex-direction:column;gap:4px;min-width:0}.usk-dots{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0}.usk-dot{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}.usk-dot i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}.usk-dot.use{border-color:var(--line)}.usk-dot.on{border-color:var(--acc)}.usk-dot:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.usk-tn{margin-left:3px;font-size:12px;color:var(--muted);white-space:nowrap}.st-csk .usk-tn{display:none}',
       '.usk-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding:7px 7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);text-align:left;font:inherit;cursor:pointer}',
       '.usk-card:hover{border-color:var(--muted)}.usk-card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}',
