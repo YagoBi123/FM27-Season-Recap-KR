@@ -220,7 +220,7 @@ namespace SeasonReview
 
         private static void BandImage(VisualElement image, Label fallback, ref Texture2D shown, Texture2D next, bool face = false)
         {
-            if (next != null && !ReferenceEquals(shown, next)) { if (face) SetFacePicture(image, next); else SetPicture(image, next); }
+            if (next != null && !ReferenceEquals(shown, next)) { if (face) SetFacePicture(image, next); else { ClearFaceFit(image); SetPicture(image, next); } }
             shown = next;
             SetScorerDisplay(image, next != null);
             if (fallback != null) SetScorerDisplay(fallback, next == null);

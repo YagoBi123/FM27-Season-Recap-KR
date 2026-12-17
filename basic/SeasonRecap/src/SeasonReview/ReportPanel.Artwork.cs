@@ -226,6 +226,19 @@ namespace SeasonReview
         // fills its box like CSS object-fit: cover, anchored to the top so the head
         // stays in view. Plain SetPicture stretches a 3:4 face into a square box.
         private static bool _faceCoverOk = true;
+        private static System.Reflection.PropertyInfo _faceScale;
+        // Fable c64 FIX-1: a shared slot (GOAL band photo) can show a crest after a
+        // face; drop the inline cover fit so the crest is not zoomed and cut.
+        private static void ClearFaceFit(VisualElement element)
+        {
+            if (element is Image || !_faceCoverOk) return;
+            Try(() =>
+            {
+                element.style.backgroundSize = new StyleBackgroundSize(StyleKeyword.Null);
+                element.style.backgroundPositionX = new StyleBackgroundPosition(StyleKeyword.Null);
+                element.style.backgroundPositionY = new StyleBackgroundPosition(StyleKeyword.Null);
+            });
+        }
         private static void SetFacePicture(VisualElement element, Texture2D texture)
         {
             SetPicture(element, texture);
@@ -235,9 +248,9 @@ namespace SeasonReview
                 // Image defaults to ScaleToFit (letterbox). Same reflection as Picture().
                 Try(() =>
                 {
-                    var scale = typeof(Image).GetProperty("scaleMode");
-                    if (scale?.CanWrite == true && scale.PropertyType.IsEnum)
-                        scale.SetValue(image, Enum.Parse(scale.PropertyType, "ScaleAndCrop"));
+                    _faceScale ??= typeof(Image).GetProperty("scaleMode");
+                    if (_faceScale?.CanWrite == true && _faceScale.PropertyType.IsEnum)
+                        _faceScale.SetValue(image, Enum.Parse(_faceScale.PropertyType, "ScaleAndCrop"));
                 });
                 return;
             }
