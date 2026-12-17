@@ -206,7 +206,17 @@ namespace SeasonReview
         /// so the live match's own competition list is asked too, only while the league list came back empty.</param>
         public static Spec BuildLiveMatch(bool table = true, bool livep = true, bool cup = false, bool board = false)
         {
-            var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
+            // Like ShortPlans these plans are read-only. No mutable game data, bindings,
+            // or dates. Build just the combinations requested by the main-thread reader.
+            int slot = (table ? 1 : 0) | (livep ? 2 : 0) | (table && cup ? 4 : 0) | (board ? 8 : 0);
+            return LivePlans[slot] ??= MakeLiveMatch(table, livep, cup, board);
+        }
+
+        private static readonly Spec[] LivePlans = new Spec[16];
+
+        private static Spec MakeLiveMatch(bool table, bool livep, bool cup, bool board)
+        {
+            var spec = new Spec { TemporaryMatchGlobals = true }.Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
                 "LeagueGamesLost", "LeagueGoalsFor", "LeagueGoalsAgainst", "LeaguePoints", "LeagueTableArrowState", "IsRisingUpTable", "IsFallingDownTable");
             if (table) spec.List(Division + ".CurrentLiveTableStages", new Spec().Context("LeagueTableType", 0).Value("IsLeagueStage")

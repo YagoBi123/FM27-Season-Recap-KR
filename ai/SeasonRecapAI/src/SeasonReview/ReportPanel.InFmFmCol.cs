@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -60,19 +59,25 @@ namespace SeasonReview {
             return false;
         }
 
-        /// <summary>Called from the fm-bottom tick with FM's card bar (main thread).</summary>
-        private void ProbeFmCols(VisualElement squad, string matchKey)
+        private readonly Queue<VisualElement> _fmColQueue = new(128);
+        /// <summary>Resumed by the shared FM bottom walk on the main thread.</summary>
+        private IEnumerable<int> ProbeFmCols(VisualElement squad, string matchKey)
         {
-            if (squad == null) return;
-            var now = DateTime.UtcNow; if (now < _fmColNext) return; _fmColNext = now.AddSeconds(_fmColCond == 0 && _fmRtS.Count > 0 && _fmColRuns > 3 ? 300 : 60); _fmColRuns++;
+            if (squad == null) yield break;
+            var now = DateTime.UtcNow; if (now < _fmColNext) yield break; _fmColNext = now.AddSeconds(_fmColCond == 0 && _fmRtS.Count > 0 && _fmColRuns > 3 ? 300 : 60); _fmColRuns++;
             if (matchKey != _fmColMatch) { _fmColMatch = matchKey; _fmColLogs = 0; }
-            _inFmBudget.Hold();   // ko-stagger-v1 Fable S-1
-            long start = _fmColProbe ? Stopwatch.GetTimestamp() : 0; int visited = 0, nc = 0, nr = 0;
+            int visited = 0, nc = 0, nr = 0;
+            var q = _fmColQueue;
+            q.Enqueue(squad);
             try
             {
-                var q = new Queue<VisualElement>(); q.Enqueue(squad);
                 while (q.Count > 0 && visited < 1200)
                 {
+                    if ((visited & 7) == 0)
+                    {
+                        yield return 0;
+                        if (squad != _fbSquad || !_fbHidden || squad.parent == null) yield break;
+                    }
                     var el = q.Dequeue(); visited++;
                     TextElement te = null; try { te = el.TryCast<TextElement>(); } catch (Exception) { }
                     if (te != null)
@@ -81,11 +86,13 @@ namespace SeasonReview {
                         if (!string.IsNullOrEmpty(t) && t.Length <= 5) { if (FmColTake(te, t) && _fmColProbe) { if (t.EndsWith("%")) nc++; else nr++; } }
                     }
                     int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
-                    for (int i = 0; i < n && i < 120; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) q.Enqueue(c); }
+                    for (int i = 0; i < n && i < 120 && visited + q.Count < 1200; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) q.Enqueue(c); }
                 }
             }
-            catch (Exception e) { if (_fmColProbe && _fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] read failed: " + e.Message); }
-            if (_fmColProbe && _fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] read " + visited + " nodes, " + nc + " 체력 + " + nr + " 평점 texts, " + ((Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency).ToString("0.00", CultureInfo.InvariantCulture) + " ms · known 체력 " + _fmCondS.Count + " · 평점 " + _fmRtS.Count);
+            finally { q.Clear(); }
+            if (_fmColProbe && _fmColLogs++ < 30)
+                Plugin.L.LogInfo("[fmcol] read " + visited + " nodes, " + nc + " 체력 + " + nr +
+                    " 평점 texts · known 체력 " + _fmCondS.Count + " · 평점 " + _fmRtS.Count);
         }
 
         private bool FmColTake(TextElement te, string t)

@@ -175,7 +175,9 @@ namespace SeasonReview
 
         public void Tick()
         {
+            using var panelCost = InFmCost.Panel();
             if (InFmPerf.Enabled && !_disabled) BeginPerfFrame();
+            if (CostSuspended()) return;
             if ((_sqOn && _sqPlan?.Closed != true) || _sq != null)
             {
                 if (InFmPerf.Enabled) MeasureSubQ();
@@ -253,6 +255,7 @@ namespace SeasonReview
                 else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
                 {
                 TickInFm();   // infm-v1 (lab, default off)
+                if (InFmCost.AllOff) return;
                 TickKickBuild(DateTime.UtcNow);
                 // Only observe scores / advance clocks on entry. Defer the first
                 // sample, bind, texture upload and any cold queue work until later.
@@ -290,7 +293,9 @@ namespace SeasonReview
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
-                if (_controller.HasCompletedPanel && GameHasFocus()
+                if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
+                if (_open || _freshBusySeen || _freshRestoreTicks > 0) Guarded("recap fresh", FreshTick);   // recap-fresh-v1 (v2: only while open)
+            if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
                 {
                     bool shown = false;
@@ -363,7 +368,11 @@ namespace SeasonReview
                 if (!_open) return; // Esc is not read at all while the panel is closed
 
                 var escDown = IsDown(VkEscape) && GameHasFocus();
-                if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
+                if (escDown && !_escWasDown)
+                {
+                    if (_rxOld && !_rxFallback) Guarded("recap contents", () => RxReturn(4));
+                    else { _openedByUser = false; Guarded("close", () => Close()); }
+                }
                 _escWasDown = escDown;
                 // close-btn-v1: left button released over 닫기 (the click event did not come)
                 var lmbDown = IsDown(VkLButton) && GameHasFocus();
@@ -456,7 +465,8 @@ namespace SeasonReview
                 }
                 _careerLoaded = loaded;
             }
-            if (!_sysFontOk && !_idleFontStop && now >= _nextIdleFontCheck)
+            if ((!_sysFontOk && !_idleFontStop || _idleJitAt < IdleJitMethods.Length)
+                && now >= _nextIdleFontCheck)
                 TickIdlePanelFont(now);
             if (_prefetchDone || !_careerLoaded || _openWhenIdle || Plugin.PanelPrefetch?.Value == false) return;
             if (_controller.GameBusy() || !GameHasFocus()) { _idleSince = DateTime.MaxValue; return; }
@@ -586,6 +596,8 @@ namespace SeasonReview
         /// <summary>Removes only what we created.</summary>
         private void Teardown()
         {
+            RxTearDown(!_open);
+            _rxViewport = null;
             ClearArtwork();
             try { if (_object != null) UnityEngine.Object.Destroy(_object); }
             catch (Exception e) { Plugin.L.LogWarning("Panel: could not remove its GameObject: " + e.Message); }
@@ -895,6 +907,7 @@ namespace SeasonReview
             {
                 var own = ScriptableObject.CreateInstance(Il2CppType.Of<PanelSettings>()).Cast<PanelSettings>();
                 draft.Own = own;
+                InFmCost.MadePanel();
                 own.name = objectName + "Settings";
                 own.hideFlags = HideFlags.HideAndDontSave;
                 var appliedTheme = themeSource;
@@ -949,6 +962,7 @@ namespace SeasonReview
             UnityEngine.Object.DontDestroyOnLoad(host);
             yield return "InactiveHost";
             var overlayDocument = host.AddComponent(Il2CppType.Of<UIDocument>()).Cast<UIDocument>();
+            InFmCost.MadeDocument();
             yield return "AddUIDocument";
             overlayDocument.panelSettings = settings;
             overlayDocument.sortingOrder = documentOrder;
@@ -972,6 +986,8 @@ namespace SeasonReview
             var (host, root, how) = CreateDocument(OwnName, 0f, out var own);
             _object = host;
             _settings = own;
+            _rxViewport = root;
+            _rxPixels = false;
 
             _box = new VisualElement { name = OwnName + "Box" };
             _box.pickingMode = PickingMode.Position; // the box itself takes the pointer: nothing reaches the game behind it
@@ -1228,6 +1244,40 @@ namespace SeasonReview
         private static bool SystemFontSelected() =>
             string.Equals(Plugin.PanelFont?.Value?.Trim(), "system", StringComparison.OrdinalIgnoreCase);
 
+        // Only warm managed code, never bind a synthetic goal. Prepare the actual
+        // iterator MoveNext (the factory alone would not compile the first turn).
+        private static readonly string[] IdleJitMethods =
+        {
+            nameof(CreateDocumentSteps), nameof(BuildInFmScorerSteps), nameof(BuildScorerFjSteps),
+            nameof(BindScorerSteps), nameof(FjNameOnly), nameof(ResetFjDetails), nameof(BindFjIdentity),
+            nameof(BindScorerTeamLogos), nameof(RefreshActiveScorerFace), nameof(SetScorerFold),
+            nameof(NativeScorerFj), nameof(BindScorerFj), nameof(BuildInFmGoalSteps),
+            nameof(AdvanceGoalBind), nameof(BindGoalSides), nameof(BindGoalDetails)
+        };
+        private int _idleJitAt;
+        private static void PrepareOverlayMethod(string name)
+        {
+            try
+            {
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.Static;
+                var method = typeof(ReportPanel).GetMethod(name, flags);
+                if (method == null) return;
+                var markers = method.GetCustomAttributes(typeof(System.Runtime.CompilerServices.IteratorStateMachineAttribute), false);
+                if (markers.Length != 0)
+                    method = ((System.Runtime.CompilerServices.IteratorStateMachineAttribute)markers[0])
+                        .StateMachineType.GetMethod("MoveNext", flags);
+                if (method != null) System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.MethodHandle);
+            }
+            catch (Exception) { } // runtimes without PrepareMethod simply use demand compilation
+        }
+
+        private (uint Input, IntPtr Root, int Children, int Width, int Height, DateTime? Day) _idleFontView;
+        private DateTime _idleFontSample;
+        private int _idleFontFrame;
+        private UIDocument _idleFontDoc;
+
         // Only the OS resource is prepared early, never the FM theme, documents
         // or the chosen panel font. No speculative work after match entry.
         private void TickIdlePanelFont(DateTime now)
@@ -1235,12 +1285,22 @@ namespace SeasonReview
             try
             {
                 _nextIdleFontCheck = now.AddMilliseconds(250);
-                if (!_careerLoaded || !(_coinOn || _igOn || _scorerOn || _ppOn || IsInFmPushChannelOn()) ||
-                    _kickBound || _kickPlayed || _fmFlowState is "Processing" or "Match" or "WarmUp" ||
-                    LiveMatch.LiveNow || LiveMatch.FullTimeNow != null || (_lastShown == null && LiveHub.NoDataYet) ||
-                    !SystemFontSelected() || _controller.PanelReadPending || !CoinIdle())
+                // Loading can present a persistent root too. Gaps, low frame
+                // cadence and navigation invalidate the previous stability sample.
+                if (now - _idleFontSample > TimeSpan.FromMilliseconds(500)) _idleFontSince = default;
+                _idleFontSample = now;
+                bool font = !_sysFontOk && !_idleFontStop && SystemFontSelected();
+                if ((!font && (_idleJitAt >= IdleJitMethods.Length || !(_igOn || _scorerOn))) ||
+                    !(_coinOn || _igOn || _scorerOn || _ppOn || IsInFmPushChannelOn()) ||
+                    _kickBound || _kickPlayed || _fmFlowState is "Processing" or "Match" or "WarmUp" or "StepOntoThePitch" ||
+                    LiveMatch.LiveNow || LiveMatch.MatchNow != null || LiveMatch.FullTimeNow != null ||
+                    (KickWatch.Last != 0 && unchecked((uint)(Environment.TickCount - KickWatch.Last)) < 15000u) ||
+                    UnityEngine.Time.unscaledDeltaTime > .06f ||
+                    _controller.PanelReadPending || _ifAside || _openWhenIdle || _prefetching || _toastObject != null ||
+                    IsGoalCardBlockingCoin || !GameHasFocus() || _controller.GameBusy())
                 {
                     _idleFontSince = default;
+                    _idleFontDoc = null;
                     return;
                 }
                 var input = new CoinLastInput { Size = (uint)Marshal.SizeOf<CoinLastInput>() };
@@ -1250,16 +1310,72 @@ namespace SeasonReview
                     _idleFontSince = default;
                     return;
                 }
-                if (_idleFontSince == default || now < _idleFontSince) _idleFontSince = now;
-                if ((now - _idleFontSince).TotalMilliseconds < 750 || _buildQueue?.Count > 0) return;
-                // Sample every frame only while the native steps make progress.
+                // A title screen has no career or season read. Require a stable,
+                // active FM menu document instead. Never infer idle from missing data.
+                bool menu = !_careerLoaded || (_lastShown == null && LiveHub.NoDataYet);
+                IntPtr rootId = IntPtr.Zero;
+                int children = 0;
+                if (menu)
+                {
+                    if (_idleFontDoc == null || !_idleFontDoc.isActiveAndEnabled)
+                    {
+                        _idleFontDoc = null;
+                        _nextIdleFontCheck = now.AddSeconds(2);
+                        if (!_inFmBudget.TryTakeIdle(System.Diagnostics.Stopwatch.GetTimestamp())) return;
+                        foreach (var doc in ActiveGameDocuments())
+                            if (doc.gameObject.name == "MainUIDocument") { _idleFontDoc = doc; break; }
+                        _idleFontSince = default;
+                        return;
+                    }
+                    var root = _idleFontDoc.rootVisualElement;
+                    if (root == null || root.childCount == 0 || root.worldBound.width < 100f)
+                    {
+                        _idleFontSince = default;
+                        return;
+                    }
+                    rootId = root.Pointer;
+                    int count = root.childCount;
+                    children = HashCode.Combine(count, root.ElementAt(0).Pointer, root.ElementAt(count - 1).Pointer);
+                    for (int i = 0; i < Math.Min(12, count); i++)
+                    {
+                        var child = root.ElementAt(i);
+                        children = HashCode.Combine(children, child.Pointer, child.childCount, child.resolvedStyle.display);
+                    }
+                }
+                else _idleFontDoc = null;
+                var view = (input.Time, rootId, children, Screen.width, Screen.height, LiveHub.GameDate);
+                if (_idleFontSince == default || now < _idleFontSince || view != _idleFontView)
+                {
+                    _idleFontSince = now;
+                    _idleFontFrame = UnityEngine.Time.frameCount;
+                    _idleFontView = view;
+                }
+                if ((now - _idleFontSince).TotalMilliseconds < (menu ? 3000 : 750) ||
+                    (menu && unchecked((uint)(UnityEngine.Time.frameCount - _idleFontFrame)) < 60u) ||
+                    _buildQueue?.Count > 0) return;
                 if (_inFmBudget.TryTakeIdle(System.Diagnostics.Stopwatch.GetTimestamp()))
                 {
                     _nextIdleFontCheck = now;
-                    AdvanceIdlePanelFont(false);
+                    if (font) AdvanceIdlePanelFont(false);
+                    else
+                    {
+                        string method = IdleJitMethods[_idleJitAt++];
+                        using (TimeHitch("idle-jit", method)) PrepareOverlayMethod(method);
+                    }
+                    if ((_sysFontOk || _idleFontStop || !font) && _idleJitAt == IdleJitMethods.Length)
+                    {
+                        _idleFontDoc = null;
+                        if (_hitchLab) Plugin.L.LogInfo("[infm-build] idle code warm pass complete.");
+                    }
                 }
             }
-            catch (Exception) { _idleFontStop = true; } // optional, never disable the panel
+            catch (Exception)
+            {
+                // A changing scene can invalidate the menu between two property reads.
+                _idleFontDoc = null;
+                _idleFontSince = default;
+                _nextIdleFontCheck = now.AddSeconds(2);
+            }
         }
 
         private void AdvanceIdlePanelFont(bool queued)
@@ -1396,6 +1512,7 @@ namespace SeasonReview
 
         private void Render(PanelModel model, int initialPage = 0)
         {
+            RxPrepare(model);
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
             // Small and the no-row compatibility path retain the existing joined tabs and footer.
@@ -1548,7 +1665,7 @@ namespace SeasonReview
                 browser.style.fontSize = new StyleLength(13f);
                 if (!_rows) browser.style.width = new StyleLength(200f);
                 actions.Add(browser);
-                if (LiveServer.Running)
+                if (!Plugin.RecapOnly && LiveServer.Running)
                 {
                     // Yagobi: the season dashboard in its own window, updating as the game goes on.
                     var live = MakeButton(Plugin.LoadStrings().Get("panel.live"), TabBg, () => LiveServer.Open());
@@ -1559,7 +1676,7 @@ namespace SeasonReview
                     if (!_rows) live.style.width = new StyleLength(200f);
                     actions.Add(live);
                 }
-                if (!string.Equals(Plugin.AiEngine?.Value?.Trim(), "off", StringComparison.OrdinalIgnoreCase))
+                if (!Plugin.RecapOnly && !string.Equals(Plugin.AiEngine?.Value?.Trim(), "off", StringComparison.OrdinalIgnoreCase))
                 {
                     var ai = AiButton(document);
                     ai.style.marginRight = new StyleLength(8f);
@@ -1612,13 +1729,14 @@ namespace SeasonReview
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
+            RxHeader(side);
             _box.Add(bar);
             if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
             else if (!Plugin.RecapOnly && !string.IsNullOrEmpty(InFmCfg.PanelStatus))
                 _box.Add(Spaced(Text(InFmCfg.PanelStatus, 14f, NoticeColor), 4f, 0f));
 
             _loadLine = null;
-            if (_statusSlot && model.Message == null) _box.Add(StatusSlot(model, Plugin.RecapOnly ? 12f : 14f));
+            if (_statusSlot && model.Message == null) _box.Add(StatusSlot(model, Plugin.RecapOnly && !_rxPixels ? 12f : 14f));
             else if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
             if (model.Message != null)
             {
@@ -1628,6 +1746,7 @@ namespace SeasonReview
             }
             if (_loading && !_statusSlot) { _loadLine = Text(LoadingLine(), 14f, AccentColor); _box.Add(Spaced(_loadLine, 2f, 0f)); }
 
+            if (RxMount(model)) return;
             if (_sideNav)
             {
                 var nav = new VisualElement();
@@ -1778,6 +1897,11 @@ namespace SeasonReview
         private void MovePage(int step)
         {
             if (_model == null) return;
+            if (_rxRoot != null)
+            {
+                if (_rxStage != null) RxQueue(() => RxOpen(_rxIndex + step));
+                return;
+            }
             int target = _pageIndex + step;
             if (target >= 0 && target < _model.Tabs.Count) SelectTab(target);
         }
@@ -2513,7 +2637,7 @@ namespace SeasonReview
 
         private Button MakeButton(string text, Color background, Action onClick)
         {
-            var handler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => Guarded("click", onClick)));
+            var handler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => Guarded("click", onClick)));
             _handlers.Add(handler);
 
             var button = new Button();

@@ -4,6 +4,13 @@
   window.YG.mods.caplook = function (api) {
     const { esc, coNums, coToneOf, coCatLbl, coNxHtml, capShort, coachName, coachAv, capActsHtml,
       capMinute, capSkin, ovCfg, state, hostMessage, sendCaption, bsvOn } = api;
+    // A worn shop set or caption part always takes precedence over the web set.
+    // cap-own-v1 (jacob 12-17 17:25 KST '채팅은 원래버전 유지' + '비서는 새로운게 더 좋아'): the 비서 follows the style on its own; the chat switch is chat only.
+    const setScope = k => 'html[data-yg-set' + (k ? '="' + k + '"' : '') +
+      '] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="ysk-cap-"]):not([data-ys-cap]) ';
+    const setFor = k => setScope(k) + ':is(#ovRoot,#ovFan,.co-cappv):not(.skn) .cl-card';
+    const legacy = setScope() + '#ovRoot.cap:not(.bsv):not(.skn)';
+    const setCard = setFor();
     const style = document.createElement('style');
     style.id = 'capLookCss';
     style.textContent = `
@@ -121,9 +128,9 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 .cl-small.cl-d {gap:10px; --cl-base:52px}
 .cl-small.cl-d .cl-body {padding:6px 9px 9px}
 .cl-small.cl-c {--cl-base:32px; --cl-type:13.5px; gap:6px; padding:4px 8px 4px 4px}
-.cl-small.cl-c .cl-tag {padding:2px 6px; font-size:11.5px}
+.cl-small.cl-c .cl-tag {padding:2px 6px; font-size:12px}
 .cl-small.cl-c .cl-facts {gap:3px}
-.cl-small.cl-c .cl-minute {font-size:11px}
+.cl-small.cl-c .cl-minute {font-size:12px}
 
 /* For longer ticker lines keep the badge near the photo and give the copy the full remaining width. */
 .cl-c.cl-long {display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:2px 8px; align-items:center}
@@ -153,6 +160,67 @@ html.overlay #ovRoot.cap.cl-active .cl-card .cap-acts button,
 html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
 .cl-small.cl-c.cl-long {container-type:inline-size}
 .cl-small.cl-c.cl-long .cl-text {font-size:min(calc(var(--cl-type) * var(--cl-f)),max(13px,3.85cqw))}
+
+/* V2 keeps the same event, chips, interactive controls and user size factors. */
+${setCard} {
+  --cl-base:66px; --cl-rail:2px; --cl-type:18px; --cl-gold:var(--yg-key);
+  --cl-tone:var(--yg-key); --cl-ink:var(--yg-ink);
+  align-items:center; gap:12px; padding:12px 14px;
+  background:var(--yg-paper); border:var(--yg-border) solid var(--yg-rim); border-radius:var(--yg-r);
+  font-family:var(--yg-sans); color:var(--yg-ink); letter-spacing:-.02em
+}
+${setCard}:not(.cl-small,.cl-c) {font-size:15px}
+${setCard}:not(.cl-small,.cl-c) .cl-facts>* {font-size:14px!important}
+${setCard}.cl-small {--cl-base:42px; --cl-type:14px; padding:6px 8px; gap:8px}
+/* Keep the ticker compact. Its long names and replies get the whole second row. */
+${setCard}.cl-c {--cl-base:40px; --cl-type:15.5px; padding:5px 10px; gap:4px 8px}
+${setCard}.cl-c.cl-small {--cl-base:32px; --cl-type:13.5px}
+${setCard}.cl-c.cl-long .cl-photo {grid-row:1/2}
+${setCard}.cl-c.cl-long .cl-body {grid-column-start:1}
+${setCard} .cl-photo {width:var(--cl-size); height:var(--cl-size); margin:0; border-radius:50%; background:var(--yg-key)}
+${setCard} .cl-photo .co-av {box-shadow:none!important}
+${setCard} .cl-main {display:block; margin:0; min-height:0; align-self:center; border:0; padding:0; background:none}
+${setCard} .cl-top {padding:0; background:none; border-radius:0}
+${setCard} :is(.cl-name,.cl-tag,.cl-minute) {
+  max-width:100%; padding:0; background:none; border:0; border-radius:0;
+  font-size:1em; overflow-wrap:anywhere
+}
+${setCard} .cl-name {color:var(--yg-ink)}
+${setCard} .cl-tag {color:var(--yg-key); flex:0 1 auto}
+${setCard} .cl-minute {color:var(--yg-sub); font-family:var(--yg-num),var(--yg-sans)}
+${setCard} .cap-acts button {background:var(--yg-inset)!important; color:var(--yg-sub)!important}
+${setCard} .cap-acts button:is(.on,:hover,:focus-visible) {background:var(--yg-key)!important; color:var(--yg-inv)!important}
+${setCard} .cl-body {--cl-ink:var(--yg-ink); --cl-gold:var(--yg-key); padding:0; background:none}
+${setCard} .cl-text {font-weight:720}
+${setCard} .cl-facts>*, ${setCard} .cl-link {
+  background:var(--yg-inset)!important; color:var(--yg-ink)!important; border-radius:min(6px,var(--yg-r))
+}
+${setCard} .cl-link, ${setCard} .cl-facts .con {color:var(--yg-key)!important}
+${setCard} :is(.cl-tag,.cl-body):before, ${setCard} :is(.cl-main,.cl-body,.cl-photo):after {content:none}
+${setCard}:not(.cl-c):after {content:""; position:absolute; bottom:2px; left:14px; right:14px; height:2px;
+  pointer-events:none; background:linear-gradient(90deg,var(--yg-key) var(--cl-left,100%),transparent 0)}
+
+${setFor('a')}, ${setFor('c')} {border-top:3px solid var(--yg-key)}
+${setFor('a')}, ${setFor('b')} {border-left:7px solid var(--yg-key)}
+${setFor('e')} .cl-photo {border-radius:2px}
+${setFor('e')} .cl-top {padding-bottom:4px; border-bottom:3px double var(--yg-ink)}
+${setFor('e')} .cl-name {padding:2px 7px; background:var(--yg-hot); color:var(--yg-hotink)}
+${setFor('e')} .cl-text {font-weight:800; font-family:var(--yg-serif); line-height:1.4}
+${setFor('f')} {outline:1px solid #5b635d; outline-offset:-4px}
+${setFor('f')}:before {content:""; position:absolute; top:3px; left:3px; right:3px; height:5px; pointer-events:none;
+  background:radial-gradient(circle at 2.5px 50%,#797f73 2px,transparent 2.5px),
+             radial-gradient(circle at calc(100% - 2.5px) 50%,#797f73 2px,transparent 2.5px)}
+${setFor('f')} .con {font-family:var(--yg-num),monospace}
+
+/* The old caption engine retains its bubble geometry and mute controls. */
+${legacy} .cap-row {--capc:var(--yg-key)}
+${legacy}:is(.st-c,.st-line) .cap-row, ${legacy} .cap-bd>p {
+  background:var(--yg-paper)!important; color:var(--yg-ink)!important;
+  border-color:var(--yg-rim)!important; font-family:var(--yg-font)
+}
+${legacy} .cap-nm b {background:var(--yg-key)!important; color:var(--yg-inv)!important; box-shadow:none!important}
+${legacy} .cap-nm i, ${legacy} .cl-link {background:var(--yg-inset)!important; color:var(--yg-ink)!important}
+${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
 `;
     document.head.appendChild(style);
 
@@ -230,7 +298,10 @@ html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
         const box = [Math.round(r.left), Math.round(r.top), Math.round(r.right) - Math.round(r.left), Math.round(r.bottom) - Math.round(r.top)];
         shape.push(rad == null ? 'c,' + box.join(',') : 'r,' + box.join(',') + ',' + rad);
       }
-      if (el.classList.contains('cl-d')) {
+      // V2 has one solid outer frame. Use its real radius for the host's existing clip.
+      if (el.matches(setCard)) {
+        add('.cl-card', parseFloat(getComputedStyle(el).borderTopRightRadius) || 0);
+      } else if (el.classList.contains('cl-d')) {
         add('.cl-photo'); add('.cl-top', 7); add('.cl-body', 12);
         // Four narrow strips follow the solid triangle without including the black corners.
         const b = el.querySelector('.cl-body').getBoundingClientRect();

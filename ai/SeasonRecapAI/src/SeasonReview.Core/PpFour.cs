@@ -51,7 +51,7 @@ namespace SeasonReview
         }
 
         // Also handles stoppage time without sorting 45+4 after a second-half 46'.
-        private static int Order(string raw)
+        internal static int Order(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return -1;
             var s = raw.AsSpan().Trim().TrimEnd('분').TrimEnd('′').TrimEnd('\'').Trim();

@@ -116,7 +116,8 @@
     var lf = Q('#st-labf'); if (lf) { lf.open = true; lf.classList.add('st-flat'); var ls = Q('#st-lab .st-sh > small'); if (ls) ls.textContent = '아직 다듬는 중이라 모두 기본 꺼짐 · 켜면 가끔 멈추거나 늦을 수 있어요'; }
   }
   function openNotiSettings(goSec, findQ) {
-    var old = document.querySelector('.ns-ov'); if (old) old.remove();
+    var old = document.querySelector('.ns-ov'); if (old) { if (old.__svClose) old.__svClose(); else old.remove(); }
+    var requested = goSec;
     var oc = ovCfg(), hk = hkNow();
     var EX = {"오버레이 버튼 (FM 위)": "창마다 마우스를 올리면 ⚙ → 눌러서 체크 · 전부 끄기 (다 끄면 FM 점수 옆 👁)", "팬 채팅": "'와 골!!' 같은 팬 반응", "골 연출": "화면 가운데에 '⚽ 23′ 9번 · 시즌 7호골'이 크게 떠요", "골 순간 띠": "위쪽에 '23′ ⚽ 1-0 · 시즌 7호골' 한 줄", "위쪽 정보창": "'순위 3위 ▲1' → '다른 경기 2-1' 차례로 바뀌어요", "선수 기록 판": "'평점 7.4 · 체력 82%' 선수 표", "📺 야고비 방송 패널": "골 넣으면 '9번 · 시즌 7호골' 카드, 경기 끝나면 'MOM · 평점 8.6' 카드", "📺 다른 방송 플러그인과 같이 쓰기": "최근 5경기 · 맞대결은 접고 승부 예측은 남겨요", "FM 위 창 보이는 때": "하이라이트 때만 = 장면이 끝나면 숨었다가 다음 장면에 다시 떠요", "다른 창을 띄웠을 때": "크롬 · 디스코드로 넘어가면 숨고, FM으로 돌아오면 다시 떠요", "🔔 팝업 양": "알맞게 = 경기 결과 · 업적은 팝업, 신문 · 매치데이 프로그램은 한 줄로", "경기 뒤 소식": "'3-1 승 · 순위 5→3 · 업적 1개'가 카드 한 장에", "경기 뒤 팝업 속도": "빠른 = '순위 5→3 · 7호골 · 업적 1개' 한 줄로 끝", "야고비가 경기 중 읽는 양": "가벼움 = 평점 · 순위가 몇 초 늦게 바뀌어요", "비서 자막": "'체력이 떨어졌어요, 교체 어때요?' 같은 한마디", "경기 화면 맨 위에 점수 고정": "긴 기록을 내려 보다가도 '67′ 2-1'이 늘 보여요", "시즌 성장 ▲▼ 보이기": "패스 14 ▲2 · 속도 15 ▼1", "🔍 CA/PA 보기": "선수단 표에 'CA 142 / PA 165' 칸이 생겨요", "자리 적합도 계산": "60 : 40 = 공 잡았을 때 역할을 60%, 수비할 때 역할을 40% 봐요", "야고비 깔기 전 기록 불러오기": "3시즌째에 깔아도 1 · 2시즌 기록이 채워져요"};   // set-ex-v1 (jacob 21:19 KST "예시도 더 명확하게"): one concrete "예)" line
     var exOf = function (t) { return EX[t] ? '<i class="st-ex">예) ' + esc(EX[t]) + '</i>' : ''; };
@@ -199,7 +200,7 @@
           + opt('골 연출 진하기', '연하게 = 골 연출 뒤로 경기가 더 잘 보여요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE()), v6On() ? 'st-fjo' : '')   /* gw-op-v1 */
           + opt('FM 위 창 보이는 때', '하이라이트 때만 = 경기 장면이 나올 때만 · 경기 중 계속 = 그 사이에도 (선수 기록 판도 같이 · 2D 화면에서 가리면 끌어서 옮기세요)', seg('data-stov="when" data-v', [['3d', '하이라이트 때만'], ['match', '경기 중 계속']], oc.when))
         + opt('FM 위 창 진하기', '팬 채팅 · 비서 · 선수 기록 판 같이 (위 정보 창은 늘 진하게 · 골 연출은 따로 고를 수 있어요) · 유리처럼 = 바탕만 비치고 글씨는 또렷해요', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
-        + (labInfmSet() ? fold('infmset', 'FM 안에 그리기 (실험)<i class="yg-lab">🧪 실험</i>', '조각 19개 · 공통 옵션 · 자리 · 크기 · 색 세트 · 기본 꺼짐', '<div class="st-infmset" data-sttxt="fm 안에 그리기 실험 점수 띠 경기 기록 선수 기록 판 이야기 카드 goal 득점자 비서 자막 킥오프 알림 하프타임 경기 끝 최근 경기 세트"></div>') : '')   /* infmset-fix-v1 (Fable FIX-2): only for lab testers (the DLL said infm:true once) */
+        + (labInfmSet() ? fold('infmset', 'FM 안에 그리기 (실험)<i class="yg-lab">🧪 실험</i>', '표시 항목 · 공통 옵션 · 자리 · 크기 · 색 세트 · 기본 꺼짐', '<div class="st-infmset" data-sttxt="fm 안에 그리기 실험 점수 띠 경기 기록 선수 기록 판 이야기 카드 goal 득점자 비서 자막 킥오프 알림 하프타임 경기 끝 최근 경기 세트"></div>') : '')   /* infmset-fix-v1 (Fable FIX-2): only for lab testers (the DLL said infm:true once) */
         // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): shown only when the game side answers /api/perf.
         + fold('perf', '경기 중 끊김 줄이기 (성능)', '읽는 양 · 스위치 ' + (window.__v6no2d ? 4 : 5) + '개', '<div class="st-grid st-opts">' + opt('야고비가 경기 중 읽는 양', '가벼움 = FM이 덜 끊겨요 · 풍부 = ' + (window.__v6no2d ? '' : '2D 피치까지 ') + '숫자가 빨리 바뀌어요', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
         + '<div class="st-grid">' + tog('data-nsperft="live"', true, '📡', '경기 중 실시간 읽기', '끄면 경기 중 숫자가 멈춰요 · 끊김 원인 찾을 때만 · 기록은 경기 뒤에 채워져요')
@@ -300,7 +301,7 @@
     var counts = function () {
       var all = 0, on = 0;
       [].forEach.call(ov.querySelectorAll('.st-sec'), function (s) {
-        var cb = [].filter.call(s.querySelectorAll('.st-tog input'), function (c) { return !c.closest('[hidden]'); }), n = cb.filter(function (c) { return c.checked; }).length;
+        var cb = [].filter.call(s.querySelectorAll('.st-tog input'), function (c) { return !c.closest('[hidden]:not(.sv-body)'); }), n = cb.filter(function (c) { return c.checked; }).length;
         all += cb.length; on += n;
         var t = cb.length ? n + '/' + cb.length : '';
         s.querySelector('.st-cnt').innerHTML = cb.length ? '켜짐 <b>' + n + '</b>/' + cb.length : '';
@@ -315,6 +316,7 @@
     var fjRows = function () { var a = fjCardOn(true);   /* goal-only-s1: card rows only with the lab card on */ [].forEach.call(ov.querySelectorAll('.st-fjx'), function (e) { e.classList.toggle('st-fjhide', !a); }); [].forEach.call(ov.querySelectorAll('.st-fjo'), function (e) { e.classList.toggle('st-fjhide', a); }); };
     // Search and the 켜짐/꺼짐 filter hide tiles and rows; a section with nothing left is hidden too.
     var filter = function () {
+      if (ov.__sv && ov.__sv.search) { ov.__sv.sync && ov.__sv.sync(); return; }
       var v = (q.value || '').trim().toLowerCase(), any = false;
       [].forEach.call(ov.querySelectorAll('.st-sec:not([hidden])'), function (s) {
         var shown = 0, vt = v.split(/\s+/).filter(Boolean), vn = v.replace(/\s+/g, '');
@@ -322,7 +324,7 @@
         [].forEach.call(s.querySelectorAll('[data-sttxt]'), function (it) {
           var tg = it.classList.contains('st-tog'), c = tg && it.querySelector('input');
           var fs0 = it.closest('details.st-fold'), ok = (!v || hit(it.getAttribute('data-sttxt')) || hit(s.querySelector('h3').textContent) || (!!fs0 && hit(fs0.querySelector('summary').textContent))) && (flt === 'all' || (tg && (flt === 'on') === !!c.checked));
-          it.classList.toggle('st-hide', !ok); if (ok && !it.closest('[hidden]') && !it.classList.contains('st-fjhide')) shown++;
+          it.classList.toggle('st-hide', !ok); if (ok && !it.closest('[hidden]:not(.sv-body)') && !it.classList.contains('st-fjhide')) shown++;
         });
         var legal = s.querySelector('.ns-legal'); if (legal) legal.classList.toggle('st-hide', !!v || flt !== 'all');
         [].forEach.call(s.querySelectorAll('.st-sub'), function (h) { var g = h.nextElementSibling; h.classList.toggle('st-hide', !!g && !g.querySelector('[data-sttxt]:not(.st-hide)')); });
@@ -344,10 +346,102 @@
       [].forEach.call(ov.querySelectorAll('[data-stgo]'), function (b) { b.classList.toggle('on', !!cur && b.getAttribute('data-stgo') === cur.getAttribute('data-stsec')); });
     };
     main.addEventListener('scroll', spy, { passive: true });
-    q.addEventListener('input', function () { filter(); main.scrollTop = 0; spy(); });
+    q.addEventListener('input', function () { if (ov.__sv && ov.__sv.search) return ov.__sv.search(q.value); filter(); main.scrollTop = 0; spy(); });
     var labSync = function () { var on = labOn(), d = ov.querySelector('.st-dep'); if (d) { d.classList.toggle('st-off', !on); var c = d.querySelector('input'); c.disabled = !on; if (!on) c.checked = false; } };
     // set-tidy-v2 helpers: repaint the 팝업 양 / 소리 rows after any change, open a fold (and keep it open while searching).
-    var popPaint = function () { var pre = popPreset(), r0 = ov.querySelector('.st-popq'); if (!r0) return; var sg = r0.querySelector('.seg'), cu = sg.querySelector('[data-stpop="custom"]');
+    // set-v2 · one preview for the three existing bulk actions. Only the callbacks write.
+    // Keep the settings-only mirror aligned with mod-brief.js TEMPO/POPK. Never call setTempo to preview.
+    var tempoKeys = 'match ach pack walk window rewind review trophy challenge bigmatch lab paper program'.split(' ');
+    var tempoSkip = { fast: 'match ach walk lab paper bigmatch challenge program'.split(' '), normal: ['walk', 'lab'], deep: [] };
+    var tempoNames = { fast: '빠른', normal: '보통', deep: '몰입' };
+    function noticePlan(kind, value) {
+      var tempo = kind === 'tempo', preset = kind === 'preset', changed = [], total = 0, on = 0, off = 0;
+      var title = tempo ? tempoNames[value] : preset ? ({ all: '다 보기', mid: '알맞게', quiet: '조용히' })[value] : value === 'on' ? '모두 켜기' : '모두 끄기';
+      POP_KINDS.forEach(function (x) {
+        var key = x[0];
+        if (tempo && tempoKeys.indexOf(key) < 0) return;
+        var was = popOn(key), next = tempo ? tempoSkip[value].indexOf(key) < 0 : preset ? popPresetOf(key, value) : value === 'on';
+        total++;
+        if (was === next) return;
+        if (next) on++; else off++;
+        changed.push([x[2].replace(/ 팝업$/, ''), was ? '켬' : '끔', next ? '켬' : '끔']);
+      });
+      if (preset && pmQuiet() !== (value === 'quiet'))
+        changed.push(['큰 소식 표시', pmQuiet() ? '한 줄만' : '팝업', value === 'quiet' ? '한 줄만' : '팝업']);
+      if (tempo) {
+        var old = '';
+        try { old = localStorage.getItem('yagobi.tempo') || ''; } catch (er) { }
+        if (old !== value) changed.push(['진행 템포', tempoNames[old] || '미선택', title]);
+      }
+      var note = tempo ? '이적 포스터와 패치 노트는 유지합니다.' : preset ? '큰 소식을 한 줄로 볼지도 함께 정합니다.' : '큰 소식을 보여 주는 방식은 유지합니다.';
+      if (tempo && value === 'fast') note += ' 큰 경기 날에는 알림이 잠시 켜질 수 있습니다.';
+      return { title: title, note: note, total: total, on: on, off: off, changed: changed };
+    }
+    function confirmNotices(kind, value, apply) {
+      if (ov.querySelector('.ns-diff')) return;
+      var box = document.createElement('dialog'), plan;
+      box.className = 'ns-diff';
+      box.setAttribute('aria-labelledby', 'ns-diff-title');
+      box.setAttribute('aria-describedby', 'ns-diff-note');
+      box.innerHTML = '<style>'
+        + '.ns-ov dialog.ns-diff{padding:0;margin:auto;width:min(500px,92vw);max-height:90vh;overflow:auto;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 15px 70px #0005;font:inherit;font-variant-numeric:tabular-nums}'
+        + '.ns-ov .ns-diff::backdrop{background:#0009}.ns-ov .ns-diff>div{padding:16px 20px}'
+        + '.ns-ov .ns-diff h3{font-size:18px;line-height:1.4;margin:0 0 6px;padding:0;color:var(--ink)}'
+        + '.ns-ov .ns-diff p{font-size:13px;line-height:1.55;margin:4px 0;color:var(--muted)}'
+        + '.ns-ov .ns-diff .ns-diff-list{padding:0 20px;background:var(--bg);max-height:42vh;overflow:auto}'
+        + '.ns-ov .ns-diff .ns-diff-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto 14px 58px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;text-align:right}'
+        + '.ns-ov .ns-diff .ns-diff-list span{text-align:left}.ns-ov .ns-diff .ns-diff-list i{font-style:normal;color:var(--muted)}'
+        + '.ns-ov .ns-diff .ns-diff-list b{color:var(--acc-t,var(--acc))}.ns-ov .ns-diff .ns-diff-actions{display:flex;gap:8px;justify-content:flex-end}'
+        + '.ns-ov .ns-diff .ns-diff-actions button{display:block;border-radius:3px;background:var(--soft);color:var(--ink);padding:8px 14px;border:1px solid var(--line);font-size:14px;cursor:pointer}'
+        + '.ns-ov .ns-diff .ns-diff-actions button:last-child:not([hidden]){background:var(--acc);color:var(--on-acc,#161616)}'
+        + '.ns-ov .ns-diff [hidden]{display:none!important}.ns-ov .ns-diff :focus-visible{outline:2px solid var(--acc);outline-offset:-2px}'
+        + '</style><div><h3 id="ns-diff-title"></h3><p id="ns-diff-count" aria-live="polite"></p><p id="ns-diff-note"></p></div>'
+        + '<div class="ns-diff-list" role="region" aria-label="바뀌는 값" tabindex="0"></div>'
+        + '<div class="ns-diff-actions"><button type="button" autofocus>취소</button><button type="button"></button></div>';
+      var buttons = box.querySelectorAll('button'), list = box.querySelector('.ns-diff-list');
+      function paintPlan(next, stale) {
+        plan = next;
+        box.querySelector('h3').textContent = '큰 알림 ' + plan.total + '종  ·  ' + plan.title;
+        box.querySelector('#ns-diff-count').textContent = (stale ? '다른 곳에서 설정을 바꿨습니다. 다시 확인하세요. ' : '')
+          + (plan.changed.length ? '켜기 ' + plan.on + '종  ·  끄기 ' + plan.off + '종  ·  나머지 ' + (plan.total - plan.on - plan.off) + '종 유지' : '바뀌는 값이 없습니다.');
+        box.querySelector('#ns-diff-note').textContent = plan.note + ' 작은 알림은 그대로입니다.';
+        list.innerHTML = plan.changed.map(function (r) {
+          return '<div><span>' + esc(r[0]) + '</span><i>' + esc(r[1]) + '</i>→<b>' + esc(r[2]) + '</b></div>';
+        }).join('');
+        list.scrollTop = 0;
+        buttons[0].textContent = plan.changed.length ? '취소' : '닫기';
+        buttons[1].hidden = !plan.changed.length;
+        buttons[1].textContent = plan.changed.length + '개 변경';
+      }
+      paintPlan(noticePlan(kind, value), false);
+      // Keep Escape inside the modal so settings and its search query stay intact.
+      box.onkeydown = function (e) { e.stopPropagation(); };
+      box.onclick = function (e) { e.stopPropagation(); };
+      box.onclose = function () { box.remove(); };
+      buttons[0].onclick = function () { box.close(); };
+      buttons[1].onclick = function () {
+        var now = noticePlan(kind, value);
+        if (JSON.stringify(now) !== JSON.stringify(plan)) { paintPlan(now, true); buttons[0].focus(); return; }
+        if (!box.open || !ov.isConnected || !plan.changed.length) return;
+        box.close();
+        apply();
+      };
+      ov.appendChild(box);
+      box.showModal();
+    }
+    function paintTempoChoice() {
+      if (!window.YG || !YG.brief || !YG.brief.tempo) return;
+      var now = YG.brief.tempo();
+      [].forEach.call(ov.querySelectorAll('[data-sttempo]'), function (b) {
+        var selected = b.getAttribute('data-sttempo') === now;
+        b.classList.toggle('on', selected);
+        b.setAttribute('aria-pressed', String(selected));
+        var row = b.closest('.st-opt'), text = row && row.querySelector('small');
+        if (text) text.textContent = (now === 'own' ? '직접 고름 · ' : '') + '큰 알림 ' + tempoKeys.length + '종을 함께 바꿉니다. 변경 전 목록을 확인하세요.';
+      });
+    }
+    paintTempoChoice();
+    var popPaint = function () { paintTempoChoice(); var pre = popPreset(), r0 = ov.querySelector('.st-popq'); if (!r0) return; var sg = r0.querySelector('.seg'), cu = sg.querySelector('[data-stpop="custom"]');
       if (pre === 'custom' && !cu) sg.insertAdjacentHTML('beforeend', '<button type="button" data-stpop="custom">✏️ 내가 고름</button>');
       [].forEach.call(sg.querySelectorAll('[data-stpop]'), function (b) { b.classList.toggle('on', b.getAttribute('data-stpop') === pre); }); var sm0 = r0.querySelector('small'); if (sm0) sm0.textContent = popPreTxt(pre); };
     var sndPaint = function () {
@@ -365,7 +459,7 @@
     ov.__stRefresh = function () { var c0 = ov.querySelector('#st-cont'); if (c0 && c0.querySelector('.st-cont-slot').children.length) { c0.hidden = false; var nb = ov.querySelector('[data-stgo="cont"]'); if (nb) nb.hidden = false; } counts(); filter(); };
     var capaShow = function (j) { var box = ov.querySelector('.ns-capa'); if (!box || !j || !j.mode) return; box.hidden = false; var cf = ov.querySelector('#st-capa'); if (cf) cf.hidden = false; [].forEach.call(box.querySelectorAll('[data-nscapa]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nscapa') === j.mode); }); filter(); };
     fetch('/api/capa', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(capaShow).catch(function () { });
-    var igShow = function (j) { var box = ov.querySelector('.ns-ingame'); if (!box || !j || typeof j.on !== 'boolean') return; box.hidden = false; var igc = box.querySelector('[data-nsig]'); if (igc) igc.checked = !!j.on; counts(); var k = box.querySelector('.ns-igkey'); if (j.key && !/^off$/i.test(j.key)) state.igKey = j.key; if (k && j.key && !/^off$/i.test(j.key)) k.textContent = j.key; filter(); };
+    var igShow = function (j) { var box = ov.querySelector('.ns-ingame'); if (!box || !j || typeof j.on !== 'boolean') return; box.hidden = false; var igc = box.querySelector('[data-nsig]'); if (igc) igc.checked = !!j.on; ov.dataset.sv2Panel = j.on ? 'on' : 'off'; ov.dispatchEvent(new CustomEvent('sv2-panel')); counts(); var k = box.querySelector('.ns-igkey'); if (j.key && !/^off$/i.test(j.key)) state.igKey = j.key; if (k && j.key) k.textContent = /^off$/i.test(j.key) ? '단축키 끔' : j.key; filter(); };
     var perfShow = function (j) {
       var box = ov.querySelector('#st-perf'); if (!box || !j || !j.preset) return; box.hidden = false; var nb = ov.querySelector('[data-stgo="perf"]'); if (nb) nb.hidden = false;
       [].forEach.call(box.querySelectorAll('[data-nsperf]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nsperf') === j.preset); });
@@ -379,10 +473,11 @@
     try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(perfShow).catch(function () { }); } catch (e) { }
     try { fetch('/api/ingame').then(function (r) { return r.ok ? r.json() : null; }).then(igShow).catch(function () { }); } catch (e) { }
     // Which AI writes now (shown on the AI 고르기 tile); an edition without AI keeps the plain line.
-    try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { var s0 = ov.querySelector('.st-ai'); if (!s0 || !a) return; s0.innerHTML = a.edition === false ? '기본판에는 AI가 없어요 · AI판으로 설치하면 써요' : a.ready === false ? '<b class="st-warn">연결된 AI 없음</b> · 눌러서 골라요' : '지금: <b>' + esc(a.engine || 'AI') + '</b> · Claude · ChatGPT · Gemini · 로컬 AI'; }).catch(function () { }); } catch (e) { }
+    try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : r.status === 404 ? { edition: false } : null; }).then(function (a) { var s0 = ov.querySelector('.st-ai'); if (a && typeof a.edition === 'boolean') { ov.dataset.sv2Ai = a.edition ? '1' : '0'; if (ov.__sv) ov.__sv.refresh(); } if (!s0 || !a) return; s0.innerHTML = a.edition === false ? '기본판에는 AI가 없어요 · AI판으로 설치하면 써요' : a.ready === false ? '<b class="st-warn">연결된 AI 없음</b> · 눌러서 골라요' : '지금: <b>' + esc(a.engine || 'AI') + '</b> · Claude · ChatGPT · Gemini · 로컬 AI'; }).catch(function () { }); } catch (e) { }
     var set = function (k, on) { try { if (k === 'ach') localStorage.setItem('yagobi.achpop', on ? 'on' : 'off'); else localStorage.setItem('yagobi.pop.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'ach') achPopButton(); };
-    var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
-    var onKey = function (e) { if (e.key === 'Escape') { if (q.value) { q.value = ''; filter(); return; } close(); } else if ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) { e.preventDefault(); q.focus(); q.select(); } };
+    var close = function () { ov.dispatchEvent(new CustomEvent('sv2-close')); ov.remove(); document.removeEventListener('keydown', onKey); };
+    ov.__svClose = close;
+    var onKey = function (e) { if (!ov.isConnected || document.querySelector('dialog[open]')) return; if (e.key === 'Escape') { if (ov.__sv && ov.__sv.escape && ov.__sv.escape()) return; if (q.value) { q.value = ''; filter(); return; } close(); } else if ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) { e.preventDefault(); q.focus(); q.select(); } };
     document.addEventListener('keydown', onKey);
     var pnOpt = function () { var el = ov.querySelector('.st-pnopt'); if (el && labOn('pnote')) loadMod('pnote', function () { try { window.YG.mods.pnote.opts(el); } catch (e) { } }); else if (el) el.innerHTML = ''; }; pnOpt();   // pnote-v1
     ov.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fbot]'); if (!b) return; var on = b.getAttribute('data-fbot') === '1'; try { window.YG.fbot.set(on); } catch (er) { } [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); });   // fb-all-v1
@@ -426,9 +521,13 @@
       var fl = e.target.closest('[data-stflt]');
       if (fl) { flt = fl.getAttribute('data-stflt'); [].forEach.call(ov.querySelectorAll('[data-stflt]'), function (b) { b.classList.toggle('on', b === fl); }); filter(); main.scrollTop = 0; spy(); return; }
       var pp = e.target.closest('[data-stpop]');   // set-tidy-v2: 팝업 양
-      if (pp) { var pre = pp.getAttribute('data-stpop'); if (pre === 'custom') { openFold('pops'); return; } POP_KINDS.forEach(function (x) { set(x[0], popPresetOf(x[0], pre)); }); try { localStorage.setItem('yagobi.pmquiet', pre === 'quiet' ? 'quiet' : 'smart'); } catch (er) { }
-        [].forEach.call(ov.querySelectorAll('#st-pops [data-nskey]'), function (c) { c.checked = popOn(c.getAttribute('data-nskey')); }); [].forEach.call(ov.querySelectorAll('[data-stpm="pmquiet"]'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === (pre === 'quiet' ? 'quiet' : 'smart')); }); try { pmBoxSync(); } catch (er) { }
-        popPaint(); counts(); toast('🔔', '팝업 양: ' + ({ all: '다 보기', mid: '알맞게', quiet: '조용히' })[pre], '하나씩 바꾸려면 ' + (v6On() ? '경기 뒤 알림 · 소리' : '🔔 알림 · 소리') + ' › 큰 팝업 하나씩 고르기', false); return; }
+      if (pp) { var pre = pp.getAttribute('data-stpop'); if (pre === 'custom') { openFold('pops'); return; }
+        return confirmNotices('preset', pre, function () {
+          POP_KINDS.forEach(function (x) { set(x[0], popPresetOf(x[0], pre)); }); try { localStorage.setItem('yagobi.pmquiet', pre === 'quiet' ? 'quiet' : 'smart'); } catch (er) { }
+          [].forEach.call(ov.querySelectorAll('#st-pops [data-nskey]'), function (c) { c.checked = popOn(c.getAttribute('data-nskey')); }); [].forEach.call(ov.querySelectorAll('[data-stpm="pmquiet"]'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === (pre === 'quiet' ? 'quiet' : 'smart')); }); try { pmBoxSync(); } catch (er) { }
+          popPaint(); counts(); toast('🔔', '팝업 양: ' + ({ all: '다 보기', mid: '알맞게', quiet: '조용히' })[pre], '하나씩 바꾸려면 ' + (v6On() ? '경기 뒤 알림 · 소리' : '🔔 알림 · 소리') + ' › 큰 팝업 하나씩 고르기', false);
+        });
+      }
       var s3 = e.target.closest('[data-stsnd3]');
       if (s3) { var sm = s3.getAttribute('data-stsnd3'); sndSet(sm); sndPaint(); if (sm !== 'off') { try { playTone('up'); } catch (er) { } } return; }
       var s1 = e.target.closest('[data-stsnd]');
@@ -486,8 +585,12 @@
       var pfx = e.target.closest('[data-nspackfx]');
       if (pfx) { try { localStorage.setItem('yagobi.packfx', pfx.getAttribute('data-nspackfx')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-nspackfx]'), function (b0) { b0.classList.toggle('on', b0 === pfx); }); return; }
       var tq = e.target.closest('[data-sttempo]');   // pol-home-v2
-      if (tq) { try { YG.brief.setTempo(tq.getAttribute('data-sttempo')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-sttempo]'), function (b0) { b0.classList.toggle('on', b0 === tq); });
-        [].forEach.call(ov.querySelectorAll('#st-pops [data-nskey]'), function (c) { c.checked = popOn(c.getAttribute('data-nskey')); }); try { popPaint(); counts(); } catch (er) { } return; }
+      if (tq) {
+        return confirmNotices('tempo', tq.getAttribute('data-sttempo'), function () {
+          try { YG.brief.setTempo(tq.getAttribute('data-sttempo')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-sttempo]'), function (b0) { b0.classList.toggle('on', b0 === tq); });
+          [].forEach.call(ov.querySelectorAll('#st-pops [data-nskey]'), function (c) { c.checked = popOn(c.getAttribute('data-nskey')); }); try { popPaint(); counts(); } catch (er) { }
+        });
+      }
       var ts = e.target.closest('[data-nstsec]');
       if (ts) { try { localStorage.setItem('yagobi.toastsec', ts.getAttribute('data-nstsec')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-nstsec]'), function (b0) { b0.classList.toggle('on', b0 === ts); }); return; }
       var fb = e.target.closest('[data-nsfont]'), fs = e.target.closest('[data-nsfontset]');
@@ -508,10 +611,13 @@
       if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
       var on = a.getAttribute('data-nsall') === 'on';
-      [].forEach.call(ov.querySelectorAll('#st-pops [data-nskey]'), function (c) { c.checked = on; set(c.getAttribute('data-nskey'), on); });
-      popPaint(); counts(); filter();
+        return confirmNotices('all', on ? 'on' : 'off', function () {
+          [].forEach.call(ov.querySelectorAll('#st-pops [data-nskey]'), function (c) { c.checked = on; set(c.getAttribute('data-nskey'), on); });
+          popPaint(); counts(); filter();
+        });
     };
     try { if (ov.querySelector('#uiskPick')) loadMod('uiskin', function () { var m = window.YG.mods.uiskin; if (m && m.pick) m.pick(ov.querySelector('#uiskPick')); }); } catch (e) { }   // ui-skin-v1
+    function originalRoute() {
     if (typeof goSec === 'string' && /^[a-z]+$/.test(goSec)) {
       goSec = ({ player: 'feat', tools: 'feat', cont: 'fm', lab: 'labf' })[goSec] || goSec;   // set-tidy-v2: old section names → where they live now
       var g0 = ov.querySelector('#st-' + goSec); if (g0 && g0.tagName === 'DETAILS') g0.open = true;
@@ -520,8 +626,18 @@
     }
     fjRows();
     if (typeof findQ === 'string' && findQ) { q.value = findQ; filter(); main.scrollTop = 0; if (!ov.querySelector('.st-none').hidden) { q.value = ''; filter(); } }   // a row hidden here (e.g. off for this PC) → just its room   // set-find-v1: the finder (Ctrl+K) opens settings already searched for that row
+    }
+    if (TABS) {
+      fjRows();
+      loadMod('setv2', function () {
+        Promise.resolve().then(function () {
+          if (ov.isConnected) window.YG.mods.setv2.mount(ov,
+            Object.assign({}, hooks, { counts, filter, popPaint, sndPaint, fjRows }), requested, findQ);
+        }).catch(function () { if (ov.isConnected && !ov.__sv) originalRoute(); });
+      }, originalRoute);
+    } else originalRoute();
     setTimeout(function () { try { if (ov.isConnected) setIdxSave(ov); } catch (e) { } }, 1500);   // after the late rows (화면 모양, 색약, FM 기다림) are in
-    setTimeout(function () { try { q.focus({ preventScroll: true }); } catch (e) { } }, 50);
+    setTimeout(function () { try { if (ov.isConnected && (!ov.__sv || !ov.contains(document.activeElement))) q.focus({ preventScroll: true }); } catch (e) { } }, 50);
   }
   // set-find-v1 (PC check 6.0.13: Ctrl+K '방송 패널' found the shop item, '원래처럼' nothing): every settings row (title · room · search words incl. choices)
   //   is remembered when settings opens, so the finder lists the row itself; mod-find has a built-in copy for before the first open.
@@ -530,7 +646,8 @@
     [].forEach.call(ov.querySelectorAll('.st-sec [data-sttxt]'), function (it) {
       var b = it.querySelector('b'), sec = it.closest('.st-sec'); if (!b || !sec) return;
       var t = (it.getAttribute('data-stfull') || b.textContent).replace(/🧪\s*실험$/, '').trim(); if (!t) return;
-      if (it.closest('[hidden]') || it.classList.contains('st-fjhide')) { hid.push(t + '|' + sec.getAttribute('data-stsec')); return; }   // not shown on this PC → the finder leaves it out
+      if (ov.__sv && ov.__sv.basic() && it.closest('[data-sv-owner=ai]')) return;
+      if (it.closest('[hidden]:not(.sv-body)') || it.classList.contains('st-fjhide')) { hid.push(t + '|' + sec.getAttribute('data-stsec')); return; }   // not shown on this PC → the finder leaves it out
       out.push([t, sec.getAttribute('data-stsec'), it.getAttribute('data-sttxt').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 260)]);
     });
     if (out.length < 20) return;

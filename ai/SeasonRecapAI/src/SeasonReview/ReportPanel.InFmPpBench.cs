@@ -19,16 +19,16 @@ namespace SeasonReview
         private int _ppChipsShown, _ppSubsShown;
 
         // Same tones in the compact board's optional bench footer.
-        private static readonly Color PpBenchBg = Set51.Sub;
-        private static readonly Color PpBenchChipBg = Set51.Cell;
-        private static readonly Color PpBenchBtnBg = Set51.Gold;
-        private static readonly Color PpBenchBtnFg = Set51.Ink;
-        private static readonly Color PpBenchRuleCol = Set51.Line;
-        private static readonly Color PpBenchTitleCol = Set51.Text;
-        private static readonly Color PpBenchMetaCol = Set51.Muted;
-        private static readonly Color PpBenchSlCol = Set51.Muted;
-        private static readonly Color PpSubOffNameCol = Set51.Text;
-        private static readonly Color PpSubOffMetaCol = Set51.Muted;
+        private Color PpBenchBg => _ppLook.Family ? _ppLook.Cell : Set51.Sub;
+        private Color PpBenchChipBg => _ppLook.Family ? _ppLook.Bg : Set51.Cell;
+        private Color PpBenchBtnBg => _ppLook.Family ? _ppLook.Accent : Set51.Gold;
+        private Color PpBenchBtnFg => _ppLook.Family ? _ppLook.OnAccent : Set51.Ink;
+        private Color PpBenchRuleCol => _ppLook.Family ? _ppLook.Divider : Set51.Line;
+        private Color PpBenchTitleCol => _ppLook.Family ? _ppLook.Text : Set51.Text;
+        private Color PpBenchMetaCol => _ppLook.Family ? _ppLook.Dim : Set51.Muted;
+        private Color PpBenchSlCol => _ppLook.Family ? _ppLook.Muted : Set51.Muted;
+        private Color PpSubOffNameCol => _ppLook.Family ? _ppLook.Text : Set51.Text;
+        private Color PpSubOffMetaCol => _ppLook.Family ? _ppLook.Dim : Set51.Muted;
 
         private static string PpBenchPlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-ppbench.txt");
 
@@ -121,7 +121,7 @@ namespace SeasonReview
 
             _ppBenchSubWordLbl = GoalLabel("남은 교체", fsS, PpBenchMetaCol, bold: true);
             _ppBenchSubWordLbl.style.marginRight = new StyleLength(PpMixUnit(3f, is720));
-            _ppBenchSubNumLbl = GoalLabel("", fsSubNum, PpAmber, bold: true);
+            _ppBenchSubNumLbl = GoalLabel("", fsSubNum, _ppLook.Family ? _ppLook.Accent : PpAmber, bold: true);
             _ppBenchSubMaxLbl = GoalLabel("/5", fsS, PpBenchMetaCol, bold: true);
 
             _ppBenchStopWrap = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -132,7 +132,7 @@ namespace SeasonReview
 
             _ppBenchStopWordLbl = GoalLabel("기회", fsS, PpBenchMetaCol, bold: true);
             _ppBenchStopWordLbl.style.marginRight = new StyleLength(PpMixUnit(3f, is720));
-            _ppBenchStopNumLbl = GoalLabel("", fsSubNum, PpAmber, bold: true);
+            _ppBenchStopNumLbl = GoalLabel("", fsSubNum, _ppLook.Family ? _ppLook.Accent : PpAmber, bold: true);
             _ppBenchStopMaxLbl = GoalLabel("/3", fsS, PpBenchMetaCol, bold: true);
 
             _ppBenchStopWrap.Add(_ppBenchStopWordLbl);
@@ -161,31 +161,14 @@ namespace SeasonReview
             _ppBenchToggleBtn.Add(_ppBenchTriDn);
 
             var benchDown = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                new Action<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _ppBenchToggleAsk = true; } }));
+                InFmCost.Bind<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _ppBenchToggleAsk = true; } }));
             _ppBenchToggleBtn.RegisterCallback(benchDown, TrickleDown.TrickleDown);
             _ppBenchCbs.Add(benchDown);
 
             _ppBenchHdr.Add(_ppBenchTitleLbl);
             _ppBenchHdr.Add(hdrSp);
             _ppBenchHdr.Add(_ppBenchSlWrap);
-            if (SubQButtonOn)
-            {
-                // subq-ask-v1: preserve optional SubQ trigger button when enabled
-                var subBtn = new VisualElement { pickingMode = PickingMode.Position };
-                subBtn.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                subBtn.style.alignItems = new StyleEnum<Align>(Align.Center);
-                subBtn.style.backgroundColor = new StyleColor(PpAmber);
-                subBtn.style.marginLeft = new StyleLength(PpMixUnit(6f, is720));
-                subBtn.style.flexShrink = new StyleFloat(0f);
-                Pad(subBtn, PpMixUnit(5f, is720), PpMixUnit(1f, is720));
-                Round(subBtn, PpMixUnit(3f, is720));
-                subBtn.Add(GoalLabel("교체", fsS, PpAmberInk, bold: true));
-                var subDown = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                    new Action<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _sqAsk = true; } }));
-                subBtn.RegisterCallback(subDown, TrickleDown.TrickleDown);
-                _ppBenchCbs.Add(subDown);
-                _ppBenchHdr.Add(subBtn);
-            }
+            // This board is view-only. The fold control only reveals existing bench data.
             _ppBenchHdr.Add(_ppBenchToggleBtn);
             _ppBenchBox.Add(_ppBenchHdr);
             yield return ("bench", "BuildHeader");
@@ -213,7 +196,7 @@ namespace SeasonReview
 
                 _ppBenchPos[i] = GoalLabel("", fsChipPos, PpBenchMetaCol, bold: true);
                 _ppBenchPos[i].style.marginRight = new StyleLength(PpMixUnit(4f, is720));
-                _ppBenchName[i] = GoalLabel("", fsS, PpTextCol, bold: true);
+                _ppBenchName[i] = GoalLabel("", fsS, PpBenchTitleCol, bold: true);
                 Try(() => _ppBenchName[i].style.overflow = new StyleEnum<Overflow>(Overflow.Visible));
 
                 chip.Add(_ppBenchPos[i]);

@@ -282,9 +282,16 @@
 
   // ════ 🎯 기대 대비 결과 ════
   function xpect(d, cat) {
+    // U-2 · both tabs share the same lazy chart. Keep the original if GX7 is unavailable.
+    if ((cat === 'att' || cat === 'cre') && Y.gx7Slot) {
+      return Y.gx7Slot('finishing', [d, officialPlayed(d), false, cat], function () { return xpectOriginal(d, cat); });
+    }
+    return xpectOriginal(d, cat);
+  }
+  function xpectOriginal(d, cat) {
     css(); var A = cat === 'cre', st0 = d.stats; if (!st0 || !st0.players || officialPlayed(d) < 5) return '';
     var sq = {}; (d.squad || []).forEach(function (p) { if (p) sq[p.id] = p; });
-    var P = st0.players.map(function (sp) { var q = sq[sp.id]; if (!q || q.keeper || /GK/.test(String(q.pos || ''))) return null; var s = sp.s || {}, x = A ? s.xa : s.xg; if (x == null || (q.minutes || 0) < 180) return null; return { p: q, x: +x, y: +(A ? q.assists : q.goals) || 0, m: q.minutes || 0 }; }).filter(Boolean);
+    var P = st0.players.map(function (sp) { var q = sq[sp.id]; if (!q || q.keeper || /GK/.test(String(q.pos || ''))) return null; var s = sp.s || {}, x = A ? s.xa : s.xg; if (x == null || (q.minutes || 0) < 180 || (A && (q.assists == null || !String(q.assists).trim() || !Number.isFinite(+q.assists) || q.assists < 0))) return null; return { p: q, x: +x, y: +(A ? q.assists : q.goals) || 0, m: q.minutes || 0 }; }).filter(Boolean);
     if (P.length < 4) return '';
     var teamGoals = 0; (d.squad || []).forEach(function (p) { teamGoals += +p.goals || 0; });
     var diff = function (z) { return z.y - z.x; }, big = function (z) { return Math.abs(diff(z)) >= 1; };

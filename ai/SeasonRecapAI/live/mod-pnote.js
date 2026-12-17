@@ -175,7 +175,7 @@
       var name = c.onPitch[k], q = manOf(c, name), p = sq(c, name);
       if (!k || !p || !q || q.red || q.gone || q._mtOff === true || q.off != null && !isNaN(q.off) ||
           c.gone[name] || S.shown[k] || p.id != null && q.id != null && p.id != q.id) return;
-      var short = trimPlain(ln(name), 68, 13);
+      var short = ln(name);
       if (!short) return;
       function add(rank, key, label, target, end, left) {
         if (!S.shown[key] && (!reserved || key !== reserved.key))
@@ -211,7 +211,7 @@
       if (used.has(x.short)) return false;
       if (list.length) {
         var t = top + (top ? ' · ' : '') + x.short + ' ' + x.label + x.target + x.end;
-        if (strPx(t,11) > 231) return false;
+        if (strPx(t,12) > 231) return false;
         top = t;
       }
       used.add(x.short); list.push(x); return list.length === 3;
@@ -390,9 +390,12 @@
     + '.gt.sf-card.sf-pair .sf-who,.gt.sf-card.sf-pair .sf-m{flex-direction:row;align-items:center;gap:6px}'
     + '.gt.sf-card.sf-pair .sf-name{font-size:14px}.gt.sf-card.sf-pair .sf-num{font-size:14px}'
     + '.gt.sf-card.sf-pair .sf-time{font-size:11px}.gt.sf-card.sf-pair .sf-m{min-width:82px}.gt.sf-card.sf-pair .sf-end{min-width:96px}';
+  CSS += '.gt.sf-card.sf-long .sf-name{font-size:14px;line-height:15px;letter-spacing:-.025em}'
+    + '.gt.sf-card.sf-long.sf-pair .sf-who{flex-direction:column;align-items:flex-start;gap:0;line-height:13px}';
   function sfHtml(k, cv) {
     var R = k.sf, pair = R.length > 1;
-    return '<div class="gs gs-live gt gbc gt-sz sf-card' + (pair ? ' sf-pair' : '') + '" data-gk="note:subform" data-glb="교체" style="' + cv + '">'
+    var wide = R.some(r => strPx(r.label,pair ? 14 : 19) > (pair ? 86 : 163));
+    return '<div class="gs gs-live gt gbc gt-sz sf-card' + (pair ? ' sf-pair' : '') + (wide ? ' sf-long' : '') + '" data-gk="note:subform" data-glb="교체" style="' + cv + '">'
       + '<span class="gt-tab"><s style="font-size:11px!important">SUBS</s><b>교체 효과</b></span><span class="sf-body">'
       + R.map(function (r) {
         var flag = r.tone === 'good' ? '▲' : r.tone === 'low' ? '▼' : '';
@@ -697,22 +700,6 @@
     if (tail) { w += strPx(tail, txFs); parts++; }
     return w + Math.max(0, parts - 1) * (emFs <= 17 ? 5 : 6);
   }
-  function trimPlain(s, maxPx, fs) {
-    s = plain(s).replace(/\s+/g, ' ').trim();
-    if (strPx(s, fs) <= maxPx) return s;
-    var p = s.replace(/\s*\([^)]*\)\s*$/, '').trim();
-    if (p && p !== s) { s = p; if (strPx(s, fs) <= maxPx) return s; }
-    while (s.indexOf(' · ') > 0 && strPx(s, fs) > maxPx) s = s.replace(/\s*·\s*[^·]+$/, '').trim();
-    if (strPx(s, fs) <= maxPx) return s;
-    var ws = s.split(' ');
-    while (ws.length > 1 && strPx(ws.join(' '), fs) > maxPx) ws.pop();
-    s = ws.join(' ');
-    while (s.length > 2 && strPx(s, fs) > maxPx) {
-      if (/\d$/.test(s)) s = s.replace(/[\d.,:%+\/-]+$/, '').trim();
-      else s = s.slice(0, -1).trim();
-    }
-    return s;
-  }
   function normOneEm(v) {
     var cnt = 0;
     v = v.replace(/<em(\b[^>]*)>([\s\S]*?)<\/em>/gi, function (all, a, inn) {
@@ -742,33 +729,6 @@
     var fb = plain(k.l2 || g).replace(/\s+/g, ' ').trim();
     return fb ? normOneEm(esc(fb)) : '<em>LIVE</em>';
   }
-  function trimValueHtml(v, maxPx, emFs, txFs) {
-    if (estLinePx(v, emFs, txFs) <= maxPx) return v;
-    var v1 = v.replace(/(<\/em>[\s\S]*?)\s*\([^()<>]*\)\s*$/i, '$1').trim();
-    if (v1 !== v) { v = v1; if (estLinePx(v, emFs, txFs) <= maxPx) return v; }
-    for (var g = 0; g < 4 && estLinePx(v, emFs, txFs) > maxPx; g++) {
-      var next = v.replace(/(<\/em>[\s\S]*?)\s*·\s*[^·]+$/i, '$1').trim();
-      if (next === v) break;
-      v = next;
-    }
-    if (estLinePx(v, emFs, txFs) <= maxPx) return v;
-    if (/^\s*<em(\b[^>]*)>([\s\S]*?)<\/em>\s*$/i.test(v)) {
-      var m = /^\s*<em(\b[^>]*)>([\s\S]*?)<\/em>\s*$/i.exec(v);
-      return '<em' + m[1] + '>' + esc(trimPlain(m[2], maxPx, emFs)) + '</em>';
-    }
-    var emM = /([\s\S]*?)(<em\b[^>]*>[\s\S]*?<\/em>)([\s\S]*)/i.exec(v);
-    if (emM) {
-      var pre = plain(emM[1]).trim(), core = emM[2], post = emM[3];
-      var upM = /<span class="nx-up[^"]*">[^<]*<\/span>/i.exec(post);
-      var postP = plain(post.replace(/<span class="nx-up[^"]*">[^<]*<\/span>/gi, '')).replace(/\s+/g, ' ').trim();
-      var coreW = estLinePx(core + (upM ? upM[0] : ''), emFs, txFs);
-      if (pre && coreW + strPx(pre, txFs) + 6 > maxPx) pre = trimPlain(pre, Math.max(24, maxPx - coreW - 12), txFs);
-      var rem = maxPx - coreW - (pre ? strPx(pre, txFs) + 6 : 0) - 6;
-      if (postP) postP = rem > 16 ? trimPlain(postP, rem, txFs) : '';
-      return (pre ? esc(pre) + ' ' : '') + core + (postP ? ' ' + esc(postP) : '') + (upM ? upM[0] : '');
-    }
-    return normOneEm(esc(trimPlain(v, maxPx, txFs)));
-  }
   function buildMid(k, simple) {
     var maxW = simple ? 364 : 242;
     var tRaw = plain(k.t || '').replace(/\s+/g, ' ').trim();
@@ -789,10 +749,9 @@
     var preLen = emM ? plain(emM[1]).replace(/[^가-힣A-Za-z]/g, '').length : 0;
     var emKor = emM ? plain(emM[2]).replace(/[^가-힣]/g, '').length : 0;
     var useSm = preLen >= 4 || emKor >= 5 || estLinePx(v, 21, 13) > maxW;
-    var emFs = useSm ? 17 : 21, txFs = useSm ? 12.5 : 13;
-    v = trimValueHtml(v, maxW, emFs, txFs);
-    var tOut = trimPlain(tRaw || plain(k.tag || '중계 노트'), maxW, 11.5);
-    return { t: tOut, v: v, sm: useSm };
+    // The chip and the title have their own rows. Cutting this string early lost whole values.
+    return { t: tRaw || plain(k.tag || '중계 노트'), v: v, sm: useSm,
+      wrap: estLinePx(v,17,13) > (simple ? 407 : 273) };
   }
   function faceInner(id, name) {
     if (id == null || id === '') return '';
@@ -866,7 +825,7 @@
       return '<div class="nx-rw"><svg class="nx-rsvg" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="' + R0 + '" fill="none" stroke="var(--pn-trk,#2b2e35)" stroke-width="3.6"/><circle cx="19" cy="19" r="' + R0 + '" fill="none" stroke="var(--pn-ac,#f2b134)" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="' + C0.toFixed(1) + '" stroke-dashoffset="' + off0 + '" transform="rotate(-90 19 19)"/></svg>'
         + '<div class="nx-rtx"><b>' + esc(big) + '</b>' + (pic.cap ? '<span>' + esc(pic.cap) + '</span>' : '') + '</div></div>';
     }
-    return '<div class="nx-kv">' + (pic.k ? '<span>' + esc(pic.k) + '</span>' : '') + '<b>' + esc(pic.v != null ? pic.v : '–') + '</b>' + (pic.sub ? '<i>' + esc(pic.sub) + '</i>' : '') + '</div>';
+    return '<div class="nx-kv">' + (pic.k ? '<span>' + esc(pic.k) + '</span>' : '') + '<b' + (strPx(pic.v,16)>132 ? ' class="pn-wide"' : '') + '>' + esc(pic.v != null ? pic.v : '–') + '</b>' + (pic.sub ? '<i>' + esc(pic.sub) + '</i>' : '') + '</div>';
   }
   function autoPic(id, c, r) {
     r = r || {};
@@ -1067,6 +1026,87 @@
     + '.pn4:not(.gold) .pn4-mid{animation:pn4Next .3s ease-out}@keyframes pn4Next{from{transform:translateX(8px);opacity:0}}}'
     + '.pn4-pic .nx-person b{font-size:11px!important}';
 
+  // Sets A–F. Reuse pnt-css for the normal story, simple, preview and substitution cards.
+  // A worn broadcast/part owns its own slot, including when ysMark switches the current card.
+  (function () {
+    var card = ' body:not(.ysw-ovset,[class*="ysk-ovset-"]) :is(.pn4,.nx:has(>.nx-tg),.gt.sf-card)'
+      + ':not([data-ys-top] :not(.ys-other),[class*="ovtop-"] :not(.ys-other),[data-ys-other] .ys-other)';
+    var base = 'html[data-yg-set]' + card;
+    function look(id) { return 'html[data-yg-set="' + id + '"]' + card; }
+    CSS += `
+      ${base} {
+        --pn-bg:var(--yg-paper); --pn-tx:var(--yg-ink); --pn-mu:var(--yg-sub); --pn-mu2:var(--yg-sub);
+        --pn-ac:var(--yg-key); --pn-ln:var(--yg-rule); --pn-dot:var(--yg-track); --pn-trk:var(--yg-track);
+        --pn-up:var(--yg-good); --pn-dn:var(--yg-bad); --pn-bad:var(--yg-bad); --pn-cut:var(--yg-bad);
+        --pn-sbg:var(--yg-inset); --pn-lead:var(--yg-key); --pn-on-lead:var(--yg-inv);
+        --pn-rival:var(--yg-assist); --pn-save:var(--yg-good); --pn-chart:var(--yg-key); --pn-chart-ink:var(--yg-ink);
+        --pn-chart-sub:var(--yg-sub); --pn-chart-bg:var(--yg-inset); --pn-chart-track:var(--yg-track);
+        --pn-chart-bad:var(--yg-bad); --pn-chart-rule:var(--yg-rule);
+        background:var(--pn-bg)!important; color:var(--pn-tx)!important;
+        border-radius:var(--yg-r)!important; border-color:var(--yg-rim)!important;
+        box-shadow:none!important; outline:var(--yg-border) solid var(--yg-rim); outline-offset:calc(-1 * var(--yg-border));
+      }
+      ${base} .pn4-fill {background:none;border-left:0}
+      ${base} :is(.pn4-tag,.nx-tg,.gt-tab) {
+        background:var(--pn-lead)!important;color:var(--pn-on-lead)!important;border:0;box-shadow:none;
+        align-items:center;justify-content:center;text-align:center;clip-path:none;padding:0;gap:3px
+      }
+      ${base} .pn4-tag {width:103px}
+      ${base} .pn4-mid {gap:0;padding-top:3px}
+      ${base} .pn4-ctx.pn-brief {font-size:14px;line-height:19px}
+      ${base} :is(.pn4-tag,.nx-tg,.gt-tab) :is(s,b,small) {color:inherit!important;text-shadow:none}
+      ${base} .pn4-tag small {font-size:16px;line-height:20px;height:20px}
+      ${base} .pn4-tag i {font-style:normal;font-family:var(--yg-num),sans-serif!important}
+      ${base} .pn4-tag b {max-width:94px;line-height:22px}
+      ${base} .pn4-tag b:not(.long) {font-size:16px}
+      ${base} :is(.pn4-ctx,.pn4-main .vs,.pn4-main.form .unit) {color:var(--pn-mu)}
+      ${base} .pn4-main {height:37px;line-height:32px;margin-top:0}
+      ${base} .pn4-main b {color:var(--pn-tx);line-height:32px;height:37px}
+      ${base} .pn4-main.form b {width:auto;display:block}
+      ${base} .pn4-main .unit {line-height:24px}
+      ${base} .pn4-main u {color:var(--pn-rival);line-height:29px}
+      ${base} .pn4-main .side:not(:empty)+b {color:var(--pn-ac)}
+      ${base} .pn4-main.form b:first-of-type {color:var(--pn-up)}
+      ${base} .pn4-main em {background:var(--yg-inset);color:var(--pn-ac)}
+      ${base} .pn4-main em.cool {color:var(--pn-rival)}
+      ${base} .pn4-pic {background:none;color:var(--pn-mu);border-left:1px solid var(--pn-ln)}
+      ${base} .pn4-time {background:var(--pn-ac)}
+      ${base} .nx-v em {line-height:1.3}
+      ${base} .nx-mk.plus {color:var(--pn-bad)}
+      ${look("a")} {--pn-lead:#921e39;--pn-on-lead:white}
+      ${look("a")} :is(.pn4-tag,.nx-tg,.gt-tab) {box-shadow:inset 8px 0 var(--pn-ac)}
+      ${look("a")}::after, ${look("c")}::after {content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--pn-ac);pointer-events:none}
+      ${look("b")} {--pn-lead:var(--yg-head);--pn-on-lead:var(--yg-lead);--pn-save:#8d4700}
+      ${look("b")} :is(.pn4-tag,.nx-tg,.gt-tab) {box-shadow:inset -4px 0 #65e8c8}
+      ${look("d")}, ${look("d")} :is(.pn4-tag,.nx-tg,.gt-tab) {border-radius:34px!important}
+      ${look("d")} .pn4-pic {padding-right:12px}
+      ${look("d")} .pn4-pic svg[role="img"] {width:164px}
+      ${look("e")} {--pn-lead:var(--yg-hot);--pn-rival:#244b77}
+      ${look("e")} :is(.pn4-pic,.nx-vz) {border-left:3px double var(--pn-tx)}
+      ${look("e")} .pn4-main b.player {font-family:Georgia,"Noto Serif KR",serif!important;font-style:italic;padding-right:3px}
+      ${look("f")} {--pn-lead:#0e1110;--pn-on-lead:var(--pn-ac);outline:1px solid #5b635d;outline-offset:-3px}
+      ${look("f")} :is(.pn4-tag,.nx-tg,.gt-tab) {border-right:2px dotted #bd9048}
+      ${look("f")}::after {content:"";position:absolute;top:6px;left:6px;width:4px;height:4px;border-radius:50%;background:#797f73;box-shadow:544px 0 #797f73;pointer-events:none}
+    `;
+  }());
+
+  // One fixed 560×64 host. Keep the original sizes on short values and use the spare line for detail.
+  CSS += '.pn4 .pn4-ctx:not(.pn-brief),.pn4 .pn4-main em,.pn4 .pn4-list,.nx .nx-t,.gt.sf-card .sf-row :is(.sf-time,.sf-lb){font-size:12px}'
+    + '.pn4 .pn-long .pn4-ctx{line-height:14px!important;font-size:12px!important;white-space:normal;overflow-wrap:anywhere;flex:none}'
+    + '.pn4 .pn-long .pn4-main,.pn4 .pn-long .pn4-main b{height:28px!important;line-height:28px!important}'
+    + '.pn4 .pn-long .pn4-main b{font-size:17px!important}'
+    + '.pn4 .pn-stack.pn-long .pn4-main{height:31px!important}.pn4 .pn-stack.pn-long .pn4-main b,.pn4 .pn-stack.pn-long .pn4-main .unit{height:15px!important;line-height:15px!important;font-size:13px!important}'
+    + '.pn4 .pn-stack .pn4-main{height:37px!important;line-height:19px!important;align-items:center;align-content:center;flex-wrap:wrap;gap:1px}'
+    + '.pn4 .pn-stack .pn4-main b,.pn4 .pn-stack .pn4-main .unit{height:19px!important;line-height:19px!important}'
+    + '.pn4 .pn-stack .pn4-main em{flex:0 0 100%;padding:0;margin:0;height:16px;line-height:16px;background:none!important}'
+    + '.pn4[data-kind="other"] .pn4-list>span{align-items:center}.pn4[data-kind="other"] .pn4-list b:first-child{white-space:normal;line-height:14px;overflow-wrap:anywhere}'
+    + '.pn4 .pn4-list b:last-child{flex:none}.pn4 .pn4-list b:first-child{letter-spacing:-.035em}'
+    + '.nx .nx-v.nx-wrap{display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:16px}.nx .nx-v.nx-wrap em{font-size:13px;line-height:16px!important}'
+    + '.nx .nx-vz:has(.nx-lad,.nx-kv,.nx-fw){width:158px}.nx .nx-lad u{max-width:none}'
+    + ':is(.pn4,.nx) :is(.nx-blb,.nx-cap,.nx-lad div,.nx-chip,.nx-rtx span,.nx-kv span,.nx-kv i,.nx-person b){font-size:12px!important}'
+    + ':is(.pn4,.nx) .nx-kv b{white-space:normal;overflow-wrap:anywhere;line-height:1.1}'
+    + ':is(.pn4,.nx) .nx-kv b.pn-wide{font-size:12px}';
+
   function pn4Rows(rows) {
     return '<div class="pn4-list">' + rows.slice(0, 3).map(function (r) {
       return '<span' + (r.on ? ' class="on"' : '') + '><b>' + esc(r.k) + '</b><b>' + esc(r.v) + '</b></span>';
@@ -1076,8 +1116,12 @@
     var t = tagPair(k), mid = buildMid(k, false), v = mid.v, hi = /^(.*?)<em\b[^>]*>(.*?)<\/em>(.*)$/i.exec(v);
     var pre = hi && plain(hi[1]).trim(), body = plain(hi ? hi[2] : v).trim(), rest = hi && plain(hi[3]).replace(/^[ ·]+/, '');
     var ctx = mid.t, aux = plain(k.l2).trim();
-    if (pre && ctx.indexOf(pre) < 0) ctx = pre.length + ctx.length <= 18 ? ctx + ' · ' + pre : pre;
+    if (pre && ctx.indexOf(pre) < 0) ctx = pre.indexOf(ctx) === 0 ? pre : ctx + ' · ' + pre;
     if (!rest && aux && aux !== ctx && aux.indexOf(body) < 0) rest = aux;
+    else if (rest && aux && /^(subrec|yellow|rednext)$/.test(k._id)) {
+      // Previously a long surname displaced the record and only the fallback was visible.
+      rest = k._id === 'rednext' ? '결장 · 대신 뛸 선수 검토' : rest + ' · ' + aux;
+    }
     return {lab:t[0],ko:t[1],ctx:ctx,big:body,em:rest};
   }
   // Category art from the supplied R6 reference. Match values never enter SVG attributes as markup.
@@ -1150,31 +1194,35 @@
     var name = type === 'goal' || type === 'against';
     var size = name ? 23 : type === 'other' ? 26 : q || /^[+-]?\d+(\.\d+)?$/.test(big) ? 30 : 22;
     if ((name && (big.length>8 || strPx(big,23)>120)) || !q) {
-      var free = 246 - (em ? Math.min(82,strPx(em,11.5)+20) : 0) - strPx(unit,16) - strPx(sub,18);
+      var free = 246 - (em ? Math.min(95,strPx(em,12)+22) : 0) - strPx(unit,16) - strPx(sub,18);
       size = Math.max(13,Math.min(size,Math.floor(Math.max(60,free) / Math.max(1,strPx(big,1)))));
     }
     var sideFs = 0;
-    if (type === 'other' && (left || right)) { // other-fit-v2 (560 wide, jacob B 12-15): full names at 15→13 px, else first word, floor 11 px
-      var room = 244 - strPx(big, size) - 16, sh = function (t) { var w = String(t || '').split(/\s+/); return w.length > 1 && w[0].length >= 2 ? w[0] : String(t || ''); };
+    if (type === 'other' && (left || right)) { // Preserve distinct clubs in a derby. Never use a bare 'West'.
+      var room = 244 - strPx(big, size) - 16;
       var fit = function () { return Math.min(15, Math.floor(room / Math.max(1, strPx(left, 1) + strPx(right, 1)))); };
       sideFs = fit();
-      if (sideFs < 13 && sh(left) !== sh(right)) { left = sh(left); right = sh(right); sideFs = fit(); }
-      sideFs = Math.max(11, sideFs); if (sideFs >= 15) sideFs = 0;
+      if (sideFs < 13) { var a1 = shortClub(left,right), b1 = shortClub(right,left); if (a1 !== b1) { left = a1; right = b1; sideFs = fit(); } }
+      sideFs = Math.max(12, sideFs); if (sideFs >= 15) sideFs = 0;
     }
+    // Reserve a second baseline for a long chip. Avoid layout reads in the live update path.
+    var stack = !!em && !wdl && !left && !right && !sub &&
+      strPx(big,size) + strPx(unit,17) + strPx(em,12) + 24 > 230;
+    if (stack) size = Math.max(12, Math.min(18, Math.floor((225-strPx(unit,16))/Math.max(1,strPx(big,1)))));
     var minute = q && q.min != null ? q.min : min;
     minute = minute == null ? '' : /^\d+(?:\+\d+)?$/.test(minute) ? minute + '′' : String(minute).replace(/'/g,'′');
     var pic = k.pic, html = '', needsArt = chartNeeded(q, o);
     if (needsArt) picture({needsArt:true});
     if (q && Y.pn6Art) html = Y.pn6Art(Object.assign({min:parseInt(min,10)},q,palette));
     if (!html && q && q.stats && q.stats.length) html = pn4Rows(q.stats.map(x=>({k:x[0],v:x[1]+' – '+x[2]+x[3]})));
-    if (!html && q && q.rows && q.rows.length) html = pn4Rows(q.rows.map(x=>x.name?{k:x.name,v:x.pts+'점'}:{k:x.h+' · '+x.a,v:x.hs+'–'+x.as}));
+    if (!html && q && q.rows && q.rows.length) html = pn4Rows(q.rows.map(x=>x.name?{k:x.name,v:x.pts+'점'}:{k:shortClub(x.h,x.a)+' · '+shortClub(x.a,x.h),v:x.hs+'–'+x.as}));
     if (!html && q && q.type==='race' && q.home && q.home.length && q.away && q.away.length) html = pn4Rows([{k:'xG',v:q.home[q.home.length-1][1]+' – '+q.away[q.away.length-1][1]}]);
     if (!html && q && q.type==='flow') html = pn4Rows([{k:q.us,v:big+'%'},{k:q.them,v:(100-big)+'%'}]);
     if (!html) html = o.html || (pic && picHtml(pic,{bar:'#2ee6c5',opp:'#6d7cff'},big)) || '';
     if (!html) html = pn4Rows([{k:plain(k.l2 || k.t || a.ctx || ko),v:''}]);
     return {key:o.key,needsArt:needsArt,compact:!!(window.screen && screen.height<=800),id:k._id || k.id || type,type:type,lab:lab,ko:ko,ctx:String(a.ctx || ''),big:big,em:em,sub:sub,unit:unit,
       left:left,right:right,sideFs:sideFs,wdl:wdl,tone:['gold','cool'].includes(a.tone) ? a.tone : '',name:name,
-      html:html,size:size,c:c,skin:pn6Skin(palette),gold:type==='goal' || type==='mile',
+      html:html,size:size,stack:stack,c:c,skin:pn6Skin(palette),gold:type==='goal' || type==='mile',
       n:o.n || 0,i:o.i || 0,pin:o.pin,canPin:o.canPin,minute:o.pin ? '고정' : minute,ms:o.ms,start:o.start};
   }
   function pn4Nav(v) {
@@ -1188,7 +1236,7 @@
   }
   function xiWords(n) { return String(n || '').trim().toLowerCase().replace(/[.…]+$/, '').split(/\s+/); }
   function xiKey(n) { var w = xiWords(n); return (w.length > 1 ? w[0].charAt(0) + ' ' : '') + w[w.length - 1]; }
-  function xiMark(n) { var w = xiWords(n), sur = w[w.length - 1]; xiMark(n); S.xiL['any:' + sur] = 1; if (w.length === 1) S.xiL['one:' + sur] = 1; }
+  function xiMark(n) { var w = xiWords(n), sur = w[w.length - 1]; S.xiL[xiKey(n)] = 1; S.xiL['any:' + sur] = 1; if (w.length === 1) S.xiL['one:' + sur] = 1; }
   // sub-real-v2 + Fable c26 S-2: a starter is the same initial+surname, or a surname where either side shows the surname alone
   function isXi(n) { var L = S.xiL || {}, w = xiWords(n), sur = w[w.length - 1]; return !!(L[xiKey(n)] || L['one:' + sur] || (w.length === 1 && L['any:' + sur])); }
   function pn6Main(v) {
@@ -1198,12 +1246,17 @@
       + (v.wdl ? '<b style="font-size:30px">'+esc(v.wdl[1])+'</b><span class="unit">무</span><b style="font-size:30px">'+esc(v.wdl[2])+'</b><span class="unit">패</span>' : '')
       + '<span class="vs">'+(v.sub?'–':'')+'</span><u>'+esc(v.sub)+'</u><em class="'+v.tone+'">'+esc(v.em)+'</em>';
   }
+  // Enlarge only short context lines. Longer names keep their original metrics.
+  function pnBrief(v) { return strPx(v.ctx,14) <= 213; }
+  function pnMidClass(v) {
+    return 'pn4-mid' + (v.stack ? ' pn-stack' : '') + (strPx(v.ctx,12)>224 ? ' pn-long' : '');
+  }
   function pn4Markup(v, now) {
     var pin = v.canPin ? ' data-gpin="1" title="이 카드 고정 / 해제"' : '', dots = pn4Nav(v);
     return '<div class="pn4'+(v.gold?' gold':'')+'" data-kind="'+v.type+'" data-gk="'+esc(v.id)+'" data-glb="'+esc(v.ko)+'" style="'+v.skin+'">'
       + '<div class="pn4-fill"><div class="pn4-tag"'+pin+'><small>'+pn6Icon(v.type)+'<i>'+esc(v.minute)+'</i></small>'
       + '<b class="'+(v.ko.length>6?'long':'')+'">'+esc(v.ko)+'</b></div>'
-      + '<div class="pn4-mid"'+pin+'><div class="pn4-ctx">'+esc(v.ctx)+'</div><div class="pn4-main'+(v.wdl?' form':'')+'">'+pn6Main(v)+'</div></div>'
+      + '<div class="'+pnMidClass(v)+'"'+pin+'><div class="pn4-ctx' + (pnBrief(v) ? ' pn-brief' : '') + '">'+esc(v.ctx)+'</div><div class="pn4-main'+(v.wdl?' form':'')+'">'+pn6Main(v)+'</div></div>'
       + '<div class="pn4-pic">'+v.html+'</div></div><div class="pn4-nav">'+dots+'</div>'
       + '<span class="pn4-time"'+(v.ms && !v.pin?' style="animation-duration:'+v.ms+'ms;animation-delay:-'+Math.max(0,now-v.start)+'ms"':' hidden')+'></span></div>';
   }
@@ -1221,6 +1274,8 @@
       el.querySelector('.pn4-tag b').classList.toggle('long',b.ko.length > 6);
     }
     text('.pn4-tag i','minute'); text('.pn4-ctx','ctx');
+    if (a.ctx !== b.ctx || a.stack !== b.stack) el.querySelector('.pn4-mid').className = pnMidClass(b);
+    if (a.ctx !== b.ctx) el.querySelector('.pn4-ctx').classList.toggle('pn-brief',pnBrief(b));
     if (a.type !== b.type || String(a.wdl) !== String(b.wdl) || a.left !== b.left || a.right !== b.right || a.sideFs !== b.sideFs) {
       var main = el.querySelector('.pn4-main');
       main.classList.toggle('form',!!b.wdl); main.innerHTML = pn6Main(b);
@@ -1262,7 +1317,7 @@
     }
   }
   // top-cut-v1: '브라이턴 앤 호브 앨비언 / 울버햄프턴 원더러스' did not fit the 246-px line → type word off, then the first word when still long
-  function shortClub(n, o) { var cl = function (x) { return H && H.cleanName ? H.cleanName(x || '') : String(x || ''); }, cut = function (x) { x = cl(x); return x.replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town|원더러스|앨비언|Albion|Wanderers|홋스퍼|Hotspur)$/i, '').trim() || x; };
+  function shortClub(n, o) { var cl = function (x) { return H && H.cleanName ? H.cleanName(x || '') : String(x || ''); }, cut = function (x) { x = cl(x); return x.replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town|원더러스|앨비언|Albion|Wanderers|홋스퍼|Hotspur|팰리스|포리스트)$/i, '').trim() || x; };
     n = cl(n); var t = cut(n), w = t.split(' ')[0];   // Fable c54 FIX-2: no bare prefix ('AFC', 'Real', 'West'), and a derby never reads the same on both sides
     if (t.length > 7 && t.indexOf(' ') > 0 && w.length >= 4 && !/^(AFC|FC|Real|West|East|North|South|Sporting|Athletic|Atlético|Club|Inter|Deportivo|레알|웨스트|이스트|노스|사우스|스포르팅|아틀레티코)$/i.test(w)) t = w;
     if (o != null) { var p = cut(o), pw = p.split(' ')[0]; if (t === p || t === pw || cut(n) === p) t = cut(n) === p ? n : cut(n); }
@@ -1433,7 +1488,7 @@
     var pg = btn === false && k._bye ? '' : dotsPager(k);
     return '<div class="nx' + (simple ? ' simple' : '') + '"' + cVars + '>'
       + '<div class="nx-tg"><small>' + esc(tp[0]) + '</small><b' + koCls + '>' + esc(tp[1]) + '</b></div>'
-      + '<div class="nx-bd"><div class="nx-t">' + esc(mid.t) + '</div><div class="nx-v' + (mid.sm ? ' sm' : '') + '">' + mid.v + '</div></div>'
+      + '<div class="nx-bd"><div class="nx-t">' + esc(mid.t) + '</div><div class="nx-v' + (mid.sm ? ' sm' : '') + (mid.wrap ? ' nx-wrap' : '') + '">' + mid.v + '</div></div>'
       + vz + pg + ctl + '</div>';
   }
   // Retry on demand, at most once per 4.1 s. Never replace the selected card.

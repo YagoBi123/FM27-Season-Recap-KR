@@ -6,7 +6,7 @@ namespace SeasonReview
 {
     // One permit covers an indivisible UI operation or one bounded iterator turn.
     // Only the main thread calls this. No timers, delegates or lists per request.
-    internal enum InFmWork { Goal, Scorer, Pp, Push, Coin, Kick, Build, Restore, Count }
+    internal enum InFmWork { Goal, Scorer, Pp, Push, Coin, Kick, Build, Restore, Bottom, Count }
 
     internal sealed class InFmFrameBudget
     {
@@ -206,7 +206,9 @@ namespace SeasonReview
                     }
                     (piece, op) = steps.Current;
                     // Separate large iterator entry points and the first header mount, even on a cold join.
-                    if (op is "PublishSlot" or "BuildMore" or "AttachBandHeader" ||
+                    if ((_kickRunning && (piece is "scorer" or "goal") &&
+                        (piece == "goal" ? _igObject == null : _scorerObject == null || op is "FjPalette" or "FjTab")) ||
+                        op is "PublishSlot" or "BuildMore" or "AttachBandHeader" ||
                         (piece == "coin" && (_coinObject == null || op == "CreateDocument")) ||
                         (piece == "goal" && op == "BuildBandNames") || (piece == "cap" && op == "BuildFrame") ||
                         (piece == "pp" && op is "BuildMvp" or "PrepareFirstRow" or "FirstRowText" or "FirstRowBadges") ||

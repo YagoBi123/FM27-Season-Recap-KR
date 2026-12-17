@@ -34,13 +34,19 @@ namespace SeasonReview
             _panel = null; _controller = null; _panelCreated = true; // never comes back in this core
         }
 
+        private static void OnGameQuit()
+        {
+            LivePublished.GameGone = true; // the local listener can still answer during shutdown
+            AiEngines.KillRunning();
+        }
+
         private static bool _quitHooked;
         public void Update()
         {
             if (!_quitHooked)
             {
                 _quitHooked = true;   // ai-quit-v1: Unity's quit event (the loader's own quit does not reach the core)
-                try { UnityEngine.Application.add_quitting((Il2CppSystem.Action)(System.Action)AiEngines.KillRunning); }
+                try { UnityEngine.Application.add_quitting((Il2CppSystem.Action)(System.Action)OnGameQuit); }
                 catch (Exception e) { Plugin.L.LogInfo("ai-quit hook unavailable: " + e.Message); }
             }
             SeasonController.MarkMainThread(); // money-thread-v1
@@ -95,6 +101,8 @@ namespace SeasonReview
         private DateTime _nextPanelCheck;
         private DateTime _nextBusyPeek;
         private bool _busyInGame;
+        private readonly BackgroundReadGate _background = new();
+        private long _bgHoldSince; private bool _bgHoldLogged;
         private CompletedPanel _completedPanel;
         private PreparedPopup _preparedPopup;
         private CompletedPanel _shownPreparation;
@@ -248,6 +256,7 @@ namespace SeasonReview
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
+                _inboxReader.HoldAutomatic = GameBusy() || _background.Hold;
                 if (!_continueWriter.Busy && !_subWriter.Busy) { long i0 = MatchPerf.Start(); using (LiveAlloc.Measure(LiveAlloc.Inbox)) Compat.Run("inbox", _inboxTick); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.InboxK, i0); } // v5.19 받은 편지함 (read only)
                 if (LiveMatch.LiveNow)
                 {
@@ -383,6 +392,16 @@ namespace SeasonReview
                     _nextMatchTick = DateTime.UtcNow.AddSeconds(MatchPerf.TickSeconds);
                     if (TryMatchTick()) return;
                 }
+                // Do not consume queued scouts, season checks or league chunks during load/day churn.
+                // Keep the match path above, and the in-match break/event checks below, on their own clocks.
+                if (_background.Hold && !LiveMatch.LiveNow && !MatchByRead)
+                {
+                    // bg-gate-v1: one line when the hold lasts over 10 s (a stuck hold would stop career refreshes)
+                    if (_bgHoldSince == 0) _bgHoldSince = Environment.TickCount64;
+                    else if (!_bgHoldLogged && Environment.TickCount64 - _bgHoldSince > 10000) { _bgHoldLogged = true; try { Plugin.L.LogInfo("[bg-hold] background reads held over 10 s"); } catch (Exception) { } }
+                    return;
+                }
+                _bgHoldSince = 0; _bgHoldLogged = false;
                 // v5.20 AI 영입 추천: one deeper read of FM's search result, only when the page asked and no match is on.
                 if (LiveServer.Running && !LiveMatch.LiveNow && ScoutDeep.Wanted > 0 && TryScoutDeep()) return;
                 // world-v1 🌍 전체 선수 훑기: one small chunk of the league walk, only when the page started it and no match is on.
@@ -518,7 +537,15 @@ namespace SeasonReview
             if (now < _nextBusyPeek) return _busyInGame;
             _nextBusyPeek = now.AddMilliseconds(350);
             var bindings = GameReader.TryGetBindings();
-            return _busyInGame = bindings != null && BusyInGame(bindings);
+            if (bindings != null && MatchByRead)
+            {
+                _background.Sample(Environment.TickCount64, 0, false);
+                return _busyInGame = true;
+            }
+            long game = GameReader.ReadBusyState(bindings, out bool processing, out bool match);
+            _background.Sample(Environment.TickCount64, game, processing || match);
+            if (processing) _processingSeen = true;
+            return _busyInGame = processing || match;
         }
 
         private void DeferActiveRead()
@@ -727,8 +754,8 @@ namespace SeasonReview
             try
             {
                 string during = r.Get("IsDuringMatch"), viewing = r.Get("IsViewingMatch");
-                string next = r.Items(SeasonSpec.MatchNext).FirstOrDefault()?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".NextFixture.IsLiveMatch");
-                string last = r.Items(SeasonSpec.MatchLast).FirstOrDefault()?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".LastFixture.IsLiveMatch");
+                string next = r.FirstItem(SeasonSpec.MatchNext)?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".NextFixture.IsLiveMatch");
+                string last = r.FirstItem(SeasonSpec.MatchLast)?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".LastFixture.IsLiveMatch");
                 bool on = during == "True" || viewing == "True" || next == "True" || last == "True";
                 if (during == "False" && viewing == "False") MatchScreenOffAt = DateTime.UtcNow;   // ft-leave-v2
                 _matchByRead = on;
@@ -1275,19 +1302,28 @@ namespace SeasonReview
         {
             try
             {
-                var v = raw.Items(SeasonSpec.MatchFlags).FirstOrDefault();
+                var v = raw.FirstItem(SeasonSpec.MatchFlags);
                 if (v == null) return;
                 try { MatchPerf.Scene(v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay")); } catch (Exception) { }
                 // goal-now-v2 (jacob 12-12 22:50 KST '골 들어가자마자'): the flags read (every 200–500 ms) now carries the score; when it moves,
                 // the one-second tick runs on the very next frame, so the page sees the goal within ~0.5 s instead of up to 1–2 s later
-                try { string sc = v.Get("MatchHomeScore") + "-" + v.Get("MatchAwayScore"); if (sc != "-" && sc != _flagScore) { if (_flagScore != null) _nextMatchTick = DateTime.UtcNow; _flagScore = sc; } } catch (Exception) { }
+                try
+                {
+                    string home = v.Get("MatchHomeScore") ?? "", away = v.Get("MatchAwayScore") ?? "";
+                    if ((home.Length != 0 || away.Length != 0) && (home != _flagHome || away != _flagAway))
+                    {
+                        if (_flagHome != null) _nextMatchTick = DateTime.UtcNow;
+                        _flagHome = home; _flagAway = away;
+                    }
+                }
+                catch (Exception) { }
                 LiveHub.PublishFlags(v.Get("MatchTime"), v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay"),
                     v.Get("IsPlaying"), v.Get("MatchIsCommentaryOnly"), v.Get("MatchEventBannerVisibility"), v.Get("MatchCurrentTimeSlice"), v.Get("MatchMaximumTimeSlice"));
                 if (++_flagReads == 1 || _flagReads % 1500 == 0) Plugin.L.LogInfo("Yagobi match flags #" + _flagReads + ": " + LiveHub.Flags);
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi match flags failed: " + e.Message); }
         }
-        private string _flagScore;
+        private string _flagHome, _flagAway;
         private int _ticks;
         private double _tickMs;
 
@@ -1356,7 +1392,7 @@ namespace SeasonReview
                 _tickMs += (DateTime.UtcNow - _tickStart).TotalMilliseconds;
                 if (++_ticks % 300 == 1)
                 {
-                    var v = raw.Items(SeasonSpec.MatchView).FirstOrDefault();
+                    var v = raw.FirstItem(SeasonSpec.MatchView);
                     Plugin.L.LogInfo($"Yagobi match tick #{_ticks}: average {_tickMs / Math.Max(1, _ticks == 1 ? 1 : 30):0} ms, {(json == null ? "no update" : "ok")}; clock={v?.Get("MatchTime")} score={v?.Get("MatchHomeScore")}-{v?.Get("MatchAwayScore")} overview={v?.Get("IsInOverview")} highlight={v?.Get("MatchHighlightVisibility")} replay={v?.Get("MatchIsInReplay")} stats={v?.Values.Count(x => x.Key.StartsWith("Stats.", StringComparison.Ordinal))}");
                     _tickMs = 0;
                 }
@@ -1372,10 +1408,10 @@ namespace SeasonReview
             {
                 NoteMatchState(raw, "live");
                 LiveMatch.TimelineFlag ??= System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "ef-tl.flag");
-                string json = LiveMatch.Build(raw);
+                byte[] json = LiveMatch.BuildBytes(raw);
                 try { if (++_matchReads <= 3 || _matchReads % 60 == 0) Plugin.L.LogInfo($"Yagobi match read #{_matchReads}: {(DateTime.UtcNow - _matchReadStart).TotalMilliseconds:0} ms, {(json == null ? "nothing live" : json.Length + " bytes")}; {LiveMatch.Note2}; {LiveMatch.Note}"); } catch (Exception) { }
                 try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
-                if (json != null) LiveHub.PublishMatch(json);
+                if (json != null) LiveHub.PublishMatchBytes(json);
                 if (_matchReads == 8 && MatchByRead) Probe.MatchTree(); // developer flag file only
             }
             catch (Exception e)
@@ -1587,7 +1623,7 @@ namespace SeasonReview
             // flags and bound save identity before *each* table or team chunk.
             var probe = SeasonSpec.BuildMatchProbe().Value("GameProcessing", "CurrentGameDate", "GameName", "GameStartDate",
                 SeasonSpec.Division + ".Name", SeasonSpec.Division + ".SeasonName");
-            if (!_reader.Start(b, _owner, probe, OnLabProbe)) return;
+            if (!_reader.StartLeague(b, _owner, probe, OnLabProbe)) return;
             _bindings = b;
             _job = Job.LabProbe;
             _labProbeUntil = now.AddSeconds(ScoutWorld.ChunkTimeoutSeconds);
@@ -1608,7 +1644,7 @@ namespace SeasonReview
             var spec = _lab.Next(raw.Get("CurrentGameDate"), raw.Get("GameName"), raw.Get("GameStartDate"));
             _labCheck = DateTime.UtcNow.AddSeconds(1);
             if (spec == null) return;
-            if (!LabIdle(b) || !_reader.Start(b, _owner, spec, OnLabChunk)) { _lab.Paused(); return; }
+            if (!LabIdle(b) || !_reader.StartLeague(b, _owner, spec, OnLabChunk)) { _lab.Paused(); return; }
             _job = Job.LabChunk; _bindings = b;
             _lab.Started();
         }

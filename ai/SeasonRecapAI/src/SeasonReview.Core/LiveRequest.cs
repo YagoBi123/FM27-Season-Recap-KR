@@ -7,33 +7,147 @@ namespace SeasonReview
 {
     internal static class LiveRequest
     {
-        // Keep the original 8 KiB cap even if the pool supplies a larger bucket.
-        // Neither the returned string nor any body prefix aliases the rented array.
+        private const int Limit = 8192;
+        internal readonly record struct Head(string Method, string Target, string Path, string ETag, int Length, byte[] Rest);
+
+        // Keep the 8 KiB cap even if the pool supplies a larger bucket. All strings and
+        // the body prefix are detached from the scratch arrays before they are returned.
+        private static int ReadBytes(Stream stream, byte[] bytes, out byte[] rest)
+        {
+            rest = Array.Empty<byte>();
+            int total = 0;
+            while (total < Limit)
+            {
+                int read = stream.Read(bytes, total, Limit - total);
+                if (read <= 0) break;
+                int start = Math.Max(0, total - 3);
+                total += read;
+                for (int i = start; i + 3 < total; i++)
+                {
+                    if (bytes[i] != 13 || bytes[i + 1] != 10 || bytes[i + 2] != 13 || bytes[i + 3] != 10) continue;
+                    if (i + 4 < total) rest = bytes.AsSpan(i + 4, total - i - 4).ToArray();
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        // Retain the string helper for existing split-read and pool-return tests.
         internal static string ReadHead(Stream stream, out byte[] rest, ArrayPool<byte> pool = null)
         {
-            const int Limit = 8192;
-            rest = Array.Empty<byte>();
             pool ??= ArrayPool<byte>.Shared;
             byte[] bytes = pool.Rent(Limit);
             try
             {
-                int total = 0;
-                while (total < Limit)
-                {
-                    int read = stream.Read(bytes, total, Limit - total);
-                    if (read <= 0) break;
-                    int start = Math.Max(0, total - 3);
-                    total += read;
-                    for (int i = start; i + 3 < total; i++)
-                    {
-                        if (bytes[i] != 13 || bytes[i + 1] != 10 || bytes[i + 2] != 13 || bytes[i + 3] != 10) continue;
-                        if (i + 4 < total) rest = bytes.AsSpan(i + 4, total - i - 4).ToArray();
-                        return Encoding.ASCII.GetString(bytes, 0, i);
-                    }
-                }
-                return null;
+                int size = ReadBytes(stream, bytes, out rest);
+                return size < 0 ? null : Encoding.ASCII.GetString(bytes, 0, size);
             }
             finally { pool.Return(bytes, clearArray: true); }
+        }
+
+        // Serve's hot path. Skip the full header string, line arrays and per-header
+        // strings. Only request data still needed by a handler survives this method.
+        internal static int Read(Stream stream, int port, out Head request, ArrayPool<byte> pool = null)
+        {
+            request = default;
+            pool ??= ArrayPool<byte>.Shared;
+            byte[] bytes = pool.Rent(Limit);
+            char[] rented = null;
+            try
+            {
+                int size = ReadBytes(stream, bytes, out var rest);
+                if (size < 0) return 0;
+                Span<char> chars = size <= 1024 ? stackalloc char[1024] : (rented = ArrayPool<char>.Shared.Rent(size));
+                int count = Encoding.ASCII.GetChars(bytes.AsSpan(0, size), chars);
+                return Parse(chars.Slice(0, count), rest, port, out request);
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<char>.Shared.Return(rented, clearArray: true);
+                pool.Return(bytes, clearArray: true);
+            }
+        }
+
+        private static ReadOnlySpan<char> NextLine(ref ReadOnlySpan<char> text)
+        {
+            int end = text.IndexOf("\r\n".AsSpan(), StringComparison.Ordinal);
+            var line = end < 0 ? text : text.Slice(0, end);
+            text = end < 0 ? default : text.Slice(end + 2);
+            return line;
+        }
+
+        private static bool Local(ReadOnlySpan<char> address, ReadOnlySpan<char> port)
+        {
+            int colon = address.IndexOf(':');
+            if (colon <= 0 || !address.Slice(colon + 1).SequenceEqual(port)) return false;
+            var name = address.Slice(0, colon);
+            return name.SequenceEqual("127.0.0.1".AsSpan()) || name.SequenceEqual("localhost".AsSpan());
+        }
+
+        private static int Parse(ReadOnlySpan<char> text, byte[] rest, int port, out Head request)
+        {
+            request = default;
+            var first = NextLine(ref text);
+            int blank = first.IndexOf(' ');
+            if (blank < 0) return 400;
+            var verb = first.Slice(0, blank);
+            var url = first.Slice(blank + 1);
+            int end = url.IndexOf(' ');
+            if (end >= 0) url = url.Slice(0, end);
+
+            Span<char> digits = stackalloc char[12];
+            if (!port.TryFormat(digits, out int n, provider: System.Globalization.CultureInfo.InvariantCulture)) return 403;
+            bool host = false;
+            string etag = null;
+            int length = 0;
+            while (!text.IsEmpty)
+            {
+                var line = NextLine(ref text);
+                int colon = line.IndexOf(':');
+                if (colon <= 0) continue;
+                var name = line.Slice(0, colon).Trim();
+                var value = line.Slice(colon + 1).Trim();
+                if (name.Equals("Host".AsSpan(), StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!Local(value, digits.Slice(0, n))) return 403;
+                    host = true;
+                }
+                else if (name.Equals("Origin".AsSpan(), StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!value.StartsWith("http://".AsSpan(), StringComparison.Ordinal) || !Local(value.Slice(7), digits.Slice(0, n))) return 403;
+                }
+                else if (name.Equals("Content-Length".AsSpan(), StringComparison.OrdinalIgnoreCase)) int.TryParse(value, out length);
+                else if (name.Equals("If-None-Match".AsSpan(), StringComparison.OrdinalIgnoreCase)) etag = value.ToString();
+            }
+            if (!host) return 403;
+            string method = verb.Equals("GET".AsSpan(), StringComparison.OrdinalIgnoreCase) ? "GET"
+                : verb.Equals("POST".AsSpan(), StringComparison.OrdinalIgnoreCase) ? "POST"
+                : verb.Equals("HEAD".AsSpan(), StringComparison.OrdinalIgnoreCase) ? "HEAD" : verb.ToString().ToUpperInvariant();
+            string target = url.ToString();
+            int q = target.IndexOf('?');
+            request = new Head(method, target, q < 0 ? target : target.Substring(0, q), etag, length, rest);
+            return 200;
+        }
+
+        internal static string ReadBody(Stream stream, byte[] rest, int length, int maxBytes)
+        {
+            if (length <= 0) return "";
+            length = Math.Min(length, maxBytes);
+            if (length <= rest.Length) return Encoding.UTF8.GetString(rest, 0, length);
+            byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
+            try
+            {
+                int have = rest.Length;
+                Array.Copy(rest, buffer, have);
+                while (have < length)
+                {
+                    int read = stream.Read(buffer, have, length - have);
+                    if (read <= 0) break;
+                    have += read;
+                }
+                return Encoding.UTF8.GetString(buffer, 0, have);
+            }
+            finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
         }
     }
 }

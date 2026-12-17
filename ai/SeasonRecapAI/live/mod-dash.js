@@ -248,6 +248,7 @@
     return Y.cleanName(p.name) === Y.cleanName(x.n || x.name || x.player || '');
   }
   function dpGames(d, p) {
+    if (Y.mods.yu5 && Y.mods.yu5.playerRows) return Y.mods.yu5.playerRows(d, p);   // yu5-player-v1: warm index
     var rows = [];
     ((Y.perfAll && Y.perfAll(d) || {}).games || []).forEach(function (g) {
       if (!g || g.multi || (g.date && d.gameDate && g.date > d.gameDate)) return;
@@ -310,14 +311,14 @@
       + '<svg viewBox="0 0 400 100" role="img" aria-label="주간 이적 시세 상한"><polyline fill="none" stroke="currentColor" points="' + line.join(' ') + '"/>' + marks + '</svg>'
       + '<small>' + pts[0][0] + ' ~ ' + last[0] + '</small></section>';
   }
-  function profile(d, p) {
+  function profile(d, p, form) {
     if (!d || !p || !p.name) return '';
     var squad = (d.squad || []).filter(Boolean), rows = dpGames(d, p);
     var months = (d.months || []).filter(function (m) {
       return m && !m.current && /^\d{4}-(0[1-9]|1[0-2])$/.test(m.month) && m.month < String(d.gameDate || '').slice(0, 7)
         && Y.monthMvp && dpSame(p, Y.monthMvp(m));
     });
-    return '<div class="dp-board">' + dpHero(d, p, squad, months) + dpKpis(d, p) + dpRadar(d, p, squad)
+    return '<div class="dp-board">' + dpHero(d, p, squad, months) + dpKpis(d, p) + dpRadar(d, p, squad) + (form || '')   // yu5-player-v1
       + dpBars(rows) + dpValues(d, p, rows, months) + (chase(d, p) || '') + '</div>';
   }
   // D2 · Everything below is fed by one filed match and the corresponding viz record.
@@ -602,7 +603,7 @@
     } catch (e) { return fail(); }
   }
   Y.dash = Y.mods.dash = {
-    profile: function (d, p) { return paused(d) ? '' : profile(d,p); },
+    profile: function (d, p, form) { return paused(d) ? '' : profile(d,p,form); },
     valueTick: valueTick,
     board: function (d, r) { return paused(d) || !r || r.live ? '' : board(d,r); },
     savePng: function (d, r) { return !paused(d) && savePng(d,r); },

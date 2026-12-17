@@ -48,6 +48,20 @@ namespace SeasonReview
             public bool? injured, holiday, weakFoot;
         }
 
+        // yu5-training-pro: the report only needs the already captured day rows.
+        internal static void FillWeek(GameRecord team, List<Day> week)
+        {
+            foreach (var d in team.Items(SeasonSpec.TrainingWeek))
+            {
+                var day = new Day
+                {
+                    day = Text(d.Get("DayOfTheWeek")), session = Text(d.Get("FMCCurrentDayTrainingType")),
+                    opponent = Text(d.Get("OppositionTeam.Name")), today = Bool(d.Get("IsCurrentDay")) == true, past = Bool(d.Get("HasDayPassed")) == true,
+                };
+                if (day.day != null || day.session != null) week.Add(day);
+            }
+        }
+
         public static Info Build(GameRecord team, List<GameRecord> youth = null)
         {
             if (team == null && (youth == null || youth.Count == 0)) return null;
@@ -62,15 +76,7 @@ namespace SeasonReview
                 regressing = Int(team.Get("TeamTraining.IndividualTrainingOverview.PlayerRegressionCount")),
                 registration = Text(team.Get("SquadRegistrationRulesCompliance")),
             };
-            foreach (var d in team.Items(SeasonSpec.TrainingWeek))
-            {
-                var day = new Day
-                {
-                    day = Text(d.Get("DayOfTheWeek")), session = Text(d.Get("FMCCurrentDayTrainingType")),
-                    opponent = Text(d.Get("OppositionTeam.Name")), today = Bool(d.Get("IsCurrentDay")) == true, past = Bool(d.Get("HasDayPassed")) == true,
-                };
-                if (day.day != null || day.session != null) info.week.Add(day);
-            }
+            FillWeek(team, info.week);
             foreach (var (key, list) in new[] { (SeasonSpec.TrainingBest, info.best), (SeasonSpec.TrainingWorst, info.worst) })
                 foreach (var r in team.Items(key))
                 {

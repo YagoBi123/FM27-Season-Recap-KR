@@ -311,7 +311,7 @@ namespace SeasonReview
             strip.style.position = Position.Absolute; strip.style.left = strip.style.right = new StyleLength(6f); strip.style.bottom = new StyleLength(2f); strip.style.height = new StyleLength(3f);
             Try(() =>
             {
-                var cb = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(new Action<MeshGenerationContext>(ctx =>
+                var cb = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(InFmCost.Bind<MeshGenerationContext>(ctx =>
                 {
                     var p = ctx.painter2D; if (p == null) return;
                     p.fillColor = new Color(amber.r, amber.g, amber.b, 0.25f);

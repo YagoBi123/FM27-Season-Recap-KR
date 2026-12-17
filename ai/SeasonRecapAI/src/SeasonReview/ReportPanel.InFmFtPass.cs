@@ -24,7 +24,7 @@ namespace SeasonReview
             {
                 l.pickingMode = PickingMode.Position;
                 var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                    new Action<PointerDownEvent>(_ => { _ftTabIdx = idx; _ftNextLook = DateTime.MinValue; }));
+                    InFmCost.Bind<PointerDownEvent>(_ => { _ftTabIdx = idx; _ftNextLook = DateTime.MinValue; }));
                 l.RegisterCallback(down, TrickleDown.TrickleDown);
                 _ftTabKeep.Add(down);
             }
@@ -35,7 +35,7 @@ namespace SeasonReview
         {
             if (lbl == null) return;
             var fill = active ? look.Accent : look.Cell;
-            var ink = active ? (look.Light ? Color.white : Set51.Ink) : look.Dim;
+            var ink = active ? look.OnAccent : look.Dim;
             lbl.style.backgroundColor = new StyleColor(fill);
             lbl.style.color = new StyleColor(ink);
         }
@@ -78,9 +78,9 @@ namespace SeasonReview
             pitch.style.width = new StyleLength(Length.Percent(100f));
             pitch.style.flexGrow = pitch.style.flexShrink = new StyleFloat(1f);
             pitch.style.height = new StyleLength(passH);
-            pitch.style.backgroundColor = new StyleColor(look.Light ? new Color(0.90f, 0.94f, 0.90f, 1f) : Pc(16, 49, 59));
+            pitch.style.backgroundColor = new StyleColor(look.Cell);
             pitch.style.borderTopWidth = pitch.style.borderBottomWidth = pitch.style.borderLeftWidth = pitch.style.borderRightWidth = new StyleFloat(1f);
-            Color lineC = look.Light ? new Color(0f, 0f, 0f, 0.14f) : new Color(Set51.Sky.r, Set51.Sky.g, Set51.Sky.b, .28f);
+            Color lineC = look.Divider;
             pitch.style.borderTopColor = pitch.style.borderBottomColor = pitch.style.borderLeftColor = pitch.style.borderRightColor = new StyleColor(lineC);
             Round(pitch, FtPx(4f));
             pitch.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
@@ -128,8 +128,8 @@ namespace SeasonReview
             links.Sort((x, y) => y.w.CompareTo(x.w));
             if (links.Count > 14) links.RemoveRange(14, links.Count - 14);
             var strokes = new List<(VisualElement Bar, Vector2 A, Vector2 B, float Thickness)>(links.Count);
-            var dots = new List<(VisualElement Disc, Label Caption, Vector2 At)>(at.Count);
-            Color linkInk = look.Light ? look.Accent : Set51.Gold;
+            var dots = new List<(VisualElement Disc, Label Caption, Vector2 At, float NameW)>(at.Count);
+            Color linkInk = look.Accent;
             foreach (var (a, b, w) in links)
             {
                 Vector2 d = b - a;
@@ -149,32 +149,35 @@ namespace SeasonReview
             foreach (var p in us.Players)
             {
                 if (p == null || !at.TryGetValue(p.No, out var c)) continue;
-                var circle = Abs(c.x - dot / 2f, c.y - dot / 2f, dot, dot, look.Light ? Color.white : Set51.Ink);
+                var circle = Abs(c.x - dot / 2f, c.y - dot / 2f, dot, dot, look.Bg);
                 Round(circle, dot / 2f);
                 circle.style.borderTopWidth = circle.style.borderBottomWidth = circle.style.borderLeftWidth = circle.style.borderRightWidth = new StyleFloat(FtPx(2f));
                 circle.style.borderTopColor = circle.style.borderBottomColor = circle.style.borderLeftColor = circle.style.borderRightColor = new StyleColor(look.Accent);
                 circle.style.alignItems = new StyleEnum<Align>(Align.Center);
                 Try(() => circle.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-                var no = GoalLabel(ScoreText(p.No), tagFs, look.Light ? look.Text : Color.white, bold: true);
+                var no = GoalLabel(ScoreText(p.No), tagFs, look.Text, bold: true);
                 Try(() => no.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 circle.Add(no);
 
                 string nm = FtSurnameOrShort(p.Name ?? "");
                 var name = GoalLabel(nm, tagFs, look.Text, bold: false);
                 name.style.position = new StyleEnum<Position>(Position.Absolute);
-                float nw = FtPx(92f);
+                float floor = is720 ? minFs : tagFs * .70f;
+                float em = R3Em(nm) + .75f;
+                float nw = Mathf.Min(passW, Mathf.Max(FtPx(92f), em * floor));
                 name.style.left = new StyleLength(Mathf.Clamp(c.x - nw * 0.5f, 0f, passW - nw));
                 name.style.width = new StyleLength(nw);
+                R3FitText(name, tagFs, floor, nw, em);
                 name.style.top = new StyleLength(Mathf.Min(c.y + dot / 2f + 1f, passH - tagFs - 3f));
                 Try(() => name.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.UpperCenter));
                 name.pickingMode = PickingMode.Ignore;
                 pitch.Add(name);
-                dots.Add((circle, name, c));
+                dots.Add((circle, name, c, nw));
             }
             // Geometry only. The existing snapshot selects players and links once. Edge
             // drags reuse the same visuals, including after switching desk / map tabs.
             float nameW = FtPx(92);
-            _ftPitchResize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(e =>
+            _ftPitchResize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(InFmCost.Bind<GeometryChangedEvent>(e =>
             {
                 var bounds = e.newRect;
                 if (bounds.width < nameW || bounds.height < dot * 2f) return;
@@ -200,7 +203,9 @@ namespace SeasonReview
                     float cx = inset + (p.At.x - padIn) * x;
                     float cy = inset + (p.At.y - padIn) * y;
                     p.Disc.style.left = cx - dot * .5f; p.Disc.style.top = cy - dot * .5f;
-                    p.Caption.style.left = Mathf.Clamp(cx - nameW * .5f, 0f, bounds.width - nameW);
+                    float captionW = Mathf.Min(p.NameW, bounds.width);
+                    p.Caption.style.width = captionW;
+                    p.Caption.style.left = Mathf.Clamp(cx - captionW * .5f, 0f, bounds.width - captionW);
                     p.Caption.style.top = Mathf.Min(cy + dot * .5f + 1f, bounds.height - tagFs - 3f);
                 }
             }));

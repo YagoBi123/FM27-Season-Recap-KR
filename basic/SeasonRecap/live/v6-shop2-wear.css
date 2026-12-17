@@ -1,0 +1,94 @@
+/* Worn looks only. These selectors do not paint or open a shop. */
+
+/* Season album. Keep card order and click targets. The four labels are printed. */
+body.ysk-album-index #view-cards .cd-stk {
+  position:relative; min-height:164px; padding:20px 41px 20px 22px;
+  border-radius:11px; color:#f5ede0;
+  background:repeating-linear-gradient(#9faeaa 0 1px,#edf4ec 1px 3px,#a2b5b2 3px 5px,#0b2023 5px 7px,transparent 7px 36px)
+      no-repeat 2px 20px/15px calc(100% - 32px),
+    linear-gradient(90deg,#0c262b 0 12px,#366060 12px 14px,transparent 14px),
+    linear-gradient(120deg,#184448,#123436 68%,#0e292e);
+  box-shadow:inset 0 0 0 2px #4a716d,inset 0 0 0 7px #153639,0 3px 0 #091e24;
+}
+body.ysk-album-index #view-cards .cd-stk::before,
+body.ysk-album-index #view-cards .cd-stk::after {
+  pointer-events:none; position:absolute; right:2px; width:31px; border-radius:5px 0 0 5px;
+  white-space:pre; text-align:center; font:800 11px/31px system-ui;
+}
+body.ysk-album-index #view-cards .cd-stk::before {
+  content:"FW"; top:18px; color:#152c34; background:#ffbc52;
+}
+body.ysk-album-index #view-cards .cd-stk::after {
+  content:"MF\A DF\A GK"; top:52px; color:white;
+  background:linear-gradient(#526579 0 30px,transparent 30px 32px,#43655c 32px 61px,transparent 61px 64px,#756759 64px);
+}
+body.ysk-album-index #view-cards .cd-stk .cd-slot > i { color:#e3eee9 }
+
+/* Goals are ordered independently of substitutions and cards between them. */
+body.ysk-flg-stitch .mfl-plot .mk.goal.us {
+  font-size:0 !important; width:10px; height:17px; color:#ffbc52;
+  background:linear-gradient(currentColor,currentColor) no-repeat center bottom/2px 8px;
+  filter:drop-shadow(0 0 1px #111921);
+}
+body.ysk-flg-stitch .mfl-plot .mk.goal.us::before {
+  content:""; position:absolute; left:0; top:0; border:2px solid currentColor;
+  box-sizing:border-box; width:10px; height:10px; border-radius:50%;
+}
+body.ysk-flg-stitch .mfl-plot:not(.xg) .mk:nth-child(even of .mk.goal.us) { top:20px }
+
+/* A narrow, dated margin next to the masthead, never the article body. */
+body.ysk-paper-margin .mp-tz {
+  position:relative; padding-inline-start:30px; min-height:54px;
+  background:#faf4e5; color:#222827;
+}
+body.ysk-paper-margin .mp-tz::before {
+  content:var(--ys-paper-day,"조간"); pointer-events:none; position:absolute;
+  inset:4px auto 4px 2px; display:grid; place-items:center; width:20px;
+  writing-mode:vertical-rl; font:800 11px/18px system-ui; letter-spacing:1px;
+  border-right:1px solid #836951; color:#7d2831; white-space:nowrap;
+}
+body.ysk-paper-margin .mp-tz .mp-th { min-width:0; background:#faf4e5; border-color:#836951; color:#222827 }
+body.ysk-paper-margin .mp-tz .mp-th .mh { background:#293531; color:#fff8e9 }
+
+/* Stationary, opaque chat frame. Preserve nicknames, badges, text size and row count. */
+html.overlay body.ysk-ovchat-sidelight #ovRoot .ov-fan,
+html.overlay body.ysk-ovchat-sidelight #ovFan .ov-fan {
+  background:#17181b !important; color:#f6f4ee !important;
+  border-color:transparent !important; box-shadow:inset 3px 0 #ffbd65 !important;
+}
+html.overlay body.ysk-ovchat-sidelight .ov-fan .ovf-rl .fc-m:not(.sys,.don,.dq,.dqb,.subm) .fc-t {
+  color:#f6f4ee !important; white-space:normal; overflow-wrap:anywhere;
+}
+
+/* Scorer cards only, excluding the GOAL banner and position sample. */
+html.overlay body.ysk-ovfjc-margin #ovRoot [data-ys-minute] {
+  position:relative; padding-inline-start:18px; box-sizing:border-box;
+  background:radial-gradient(#ab99782b 0.7px,transparent 1px) 0 0/5px 7px,
+    linear-gradient(105deg,#e9e5da,#f9f7ec) !important;
+  color:#252b2a !important; box-shadow:inset 0 0 0 1px #afaa99 !important;
+}
+html.overlay body.ysk-ovfjc-margin #ovRoot [data-ys-minute]::after {
+  content:attr(data-ys-minute); position:absolute; inset:0 auto 0 0;
+  pointer-events:none; z-index:4; width:14px; display:grid; place-items:center;
+  writing-mode:vertical-rl; white-space:nowrap; background:#772e40; color:white;
+  font:800 11px/14px system-ui; letter-spacing:0.07em;
+}
+html.overlay body.ysk-ovfjc-margin #ovRoot [data-ys-minute] :is(.fjc-ass,.fjq-ass,.assist,.ast) {
+  white-space:normal !important; overflow-wrap:anywhere; color:#483833 !important;
+}
+
+/* Web speech bubble, notebook pin and settings sample. Preserve the photo, words and actions. */
+html.overlay #ovRoot.cap.sk-rule p,
+html.overlay #ovRoot.cap.sk-rule p.cap-o,
+.co-cappv .cappv.cap.sk-rule p,
+.ovf-pin.sk-rule {
+  color:#1a3244 !important; border-color:#f9f3de !important;
+  background:linear-gradient(90deg,transparent 7px,#b47771 7px 8px,transparent 8px),
+    repeating-linear-gradient(#fff9e9 0 calc(1lh - 1px),#bfd2db calc(1lh - 1px) 1lh) !important;
+  padding-inline-start:16px !important; text-shadow:none !important;
+}
+html.overlay #ovRoot.cap.sk-rule .cap-bd::before,
+.co-cappv .cappv.cap.sk-rule .cap-bd::before { border-top-color:#fff9e9 !important }
+html.overlay #ovRoot.cap.sk-rule p .con,
+.co-cappv .cappv.cap.sk-rule p .con,
+.ovf-pin.sk-rule p .con { color:#852c38 !important }

@@ -157,7 +157,7 @@ namespace SeasonReview
         private Button ToastCloseButton()
         {
             _toastCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(
-                new Action(() => Guarded("toast close", () => _toastUntil = DateTime.MinValue)));
+                InFmCost.Bind(() => Guarded("toast close", () => _toastUntil = DateTime.MinValue)));
             var close = new Button();
             close.text = "×";
             close.tooltip = Plugin.LoadStrings().Get("toast.close");
@@ -183,9 +183,9 @@ namespace SeasonReview
         {
             _toastHot = false;
             var entered = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(
-                new Action<PointerEnterEvent>(_ => _toastHot = true));
+                InFmCost.Bind<PointerEnterEvent>(_ => _toastHot = true));
             var left = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(
-                new Action<PointerLeaveEvent>(_ => _toastHot = false));
+                InFmCost.Bind<PointerLeaveEvent>(_ => _toastHot = false));
             close.RegisterCallback(entered, TrickleDown.NoTrickleDown);
             close.RegisterCallback(left, TrickleDown.NoTrickleDown);
             _toastHover.Add(entered);

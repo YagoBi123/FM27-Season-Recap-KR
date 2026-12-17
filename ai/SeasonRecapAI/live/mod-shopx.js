@@ -19,14 +19,31 @@
   // myth35-engr-v1 (Fable R-S2): the 신화-priced plates get the same −35% as every other 신화 item (they are added after that loop ran); the secret 무패 plate keeps its price like every secret item
   try { (X.cat('engr').items || []).forEach(function (it) { if (it[6] || !(it[2] > 11250000) || X.secret('engr', it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); } catch (e) { }
   // 📖 도감 칭호 (given, never sold): one per kind + the four collection steps
-  var DEX_SKIP = { ptdeco: 1, ptknit: 1, title: 1, engr: 1, gear: 1, boost: 1 };
+  var DEX_SKIP = { pfin: 1, q15: 1, scb: 1, ptdeco: 1, ptknit: 1, title: 1, engr: 1, gear: 1, boost: 1 };
   var DEX_NAME = { sbst: '방송국 사장', sb: '스코어보드 장인', goal: '세리머니 장인', chat: '채팅방 방장', nick: '닉네임 디자이너', alert: '후원 알림 장인', emote: '이모티콘 부자', mascot: '마스코트 부자', entry: '입장 연출가', flag: '깃발 수집가', horn: '응원단장', pitch: '그라운드 키퍼', bg: '배경 수집가', rt: '평점표 장인', crown: '왕관 수집가', flow: '흐름 그래프 장인', mom: 'MOM 연출가', q15: '15분 장인', bmi: '더비 연출가', cap: '자막 장인', frame: '액자 수집가', voice: '말투 수집가', speech: '연설가', gpack: '골 대사 장인', dth: '인테리어 감독', ltb: '순위표 장인', cframe: '카드 액자 장인', dbg: '덱 장인' };
   var DEX_STEP = [[25, 'dx25', '수집가 · 동', '🥉'], [50, 'dx50', '수집가 · 은', '🥈'], [75, 'dx75', '수집가 · 금', '🥇'], [100, 'dx100', '야고비 큐레이터', '👑']];
-  function dexCats() { return X.SHOP.filter(function (g) { return !DEX_SKIP[g.cat] && !(X.hide && X.hide[g.cat]) && g.items.some(function (it) { return it[2] > 0; }); }); }
+  function dexEligible(g, it) {
+    var k = g.cat + '.' + it[0];
+    if (!(it[2] > 0) || (X.hideIt || {})[k] || /^cap\.(l3|press)$/.test(k)) return false;
+    if (/^s\d\d$/.test(it[0])) return !!Y.shop.__x3 && +it[0].slice(1) === Y.shop.__x3.yy();
+    return !/^(trk|dex):/.test(it[4] || '');
+  }
+  function dexCats() { return X.SHOP.filter(function (g) {
+    return !DEX_SKIP[g.cat] && !(X.retire || {})[g.cat] && !(X.hide || {})[g.cat] &&
+      g.items.some(function (it) { return dexEligible(g, it); });
+  }); }
   function dexTier(g) { var mx = 0; g.items.forEach(function (it) { mx = Math.max(mx, it[6] || it[2] || 0); });   /* myth35-v1: it[6] = the tier price before the 신화 cut */ var t = X.tier(mx)[1]; return t === 'm' ? 'lg' : t === 'l' ? 'gd' : t === 'e' || t === 'r' ? 'sv' : 'br'; }
-  (function () { var tg = X.cat('title'); if (!tg) return; var add = function (id, nm, ic, req) { if (!X.item('title', id)) tg.items.push([id, nm, 0, ic, req]); };
+  function dexRegister(s) { var tg = X.cat('title'); if (!tg) return; var add = function (id, nm, ic, req) { if (!X.item('title', id)) tg.items.push([id, nm, 0, ic, req]); };
     dexCats().forEach(function (g) { add('dx_' + g.cat, DEX_NAME[g.cat] || g.name.replace(/^\S+\s/, '') + ' 컬렉터', { br: '🟫', sv: '⬜', gd: '🟨', lg: '🎀' }[dexTier(g)], 'dex:' + g.cat); });
-    DEX_STEP.forEach(function (x) { add(x[1], x[2], x[3], 'dex:' + x[1]); }); })();
+    DEX_STEP.forEach(function (x) { add(x[1], x[2], x[3], 'dex:' + x[1]); });
+    // Old markers may refer to shelves that have left the catalogue.
+    Object.keys(s && s.dex || {}).forEach(function (id) {
+      if (!/^dx_[a-z0-9_]+$/.test(id) || !s.dex[id]) return;
+      var c = id.slice(3), g = X.cat(c);
+      add(id, DEX_NAME[c] || (g ? g.name : c) + ' 컬렉터', '🏅', 'dex:' + c);
+    });
+  }
+  dexRegister();
 
   // ── state ─────────────────────────────────────────────────
   function S() { return X.shop(); }
@@ -44,13 +61,41 @@
     if (!L || !L.L) { L = s.looks = { cur: 'n', L: { n: { eq: JSON.parse(JSON.stringify(s.eq || {})) }, b: null, a: null }, auto: { derby: 1, final: 1, stake: 1, top: 0 }, back: 1 }; save(s); }
     return L; }
   function lookN(k) { var L = looks(), o = L && L.L[k]; return o ? Object.keys(o.eq).filter(function (c) { return o.eq[c] && o.eq[c] !== 'base'; }).length : 0; }
-  function lookSave(k) { var s = S(), L = looks(); if (!L) return; L.L[k] = { eq: JSON.parse(JSON.stringify(s.eq || {})), at: Date.now() }; L.cur = k; save(s); }
-  function lookWear(k, why) { var s = S(), L = looks(); if (!L) return false; var o = L.L[k]; if (!o) { lookSave(k); toast(LOOK.filter(function (x) { return x[0] === k; })[0][2], '지금 차림을 저장했어요', '「' + LOOK.filter(function (x) { return x[0] === k; })[0][1] + '」 룩으로 저장했어요'); return true; }
-    if (L.cur && L.L[L.cur]) L.L[L.cur].eq = JSON.parse(JSON.stringify(s.eq || {}));   // what was changed while wearing the old one stays with it
-    var eq = {}; Object.keys(s.eq || {}).forEach(function (c) { var g = X.cat(c); if (g && g.multi) eq[c] = s.eq[c]; });   // multi kinds (방송 장비…) are not part of a look
-    Object.keys(o.eq).forEach(function (c) { var v = o.eq[c], g = X.cat(c); if (!g || g.multi) return; eq[c] = itemOk(c, v) ? v : 'base'; });
-    s.eq = eq; L.cur = k; save(s); try { X.apply(); } catch (e) { } if (X.isOpen()) X.draw();
-    if (why) qtoast('🔥', why, LOOK.filter(function (x) { return x[0] === k; })[0][1] + ' 룩을 입었어요'); return true; }
+  // Only an explicit save replaces a preset. Town, gear and extensions keep their own state.
+  function lookSlot(c) { var g = X.cat(c); return g && !g.multi && !/^(ptdeco|ptknit|pfin|gear|boost)$/.test(c); }
+  X.lookStore = function (s, L, k) {
+    var eq = {};
+    Object.keys(s.eq || {}).forEach(function (c) { if (lookSlot(c)) eq[c] = s.eq[c]; });
+    L.L[k] = { eq: eq, at: Date.now() }; L.cur = k;
+    L.tmp = 0;
+    return true;
+  };
+  X.lookLoad = function (s, L, k) {
+    var o = L.L[k]; if (!o || !o.eq) return false;
+    var eq = Object.assign({}, s.eq);
+    Object.keys(eq).forEach(function (c) { if (lookSlot(c)) eq[c] = 'base'; });
+    Object.keys(o.eq).forEach(function (c) {
+      if (lookSlot(c)) eq[c] = X.item(c, o.eq[c]) && itemOk(c, o.eq[c]) ? o.eq[c] : 'base';
+    });
+    if (eq.voice && eq.voice !== 'base' && (!s.eq.voice || s.eq.voice === 'base')) {
+      try { s.shop2ToneBefore = JSON.parse(localStorage.getItem('yagobi.coach') || '{}').tone || ''; } catch (e) { s.shop2ToneBefore = ''; }
+    }
+    s.eq = eq; L.cur = k; delete s.shop2Detached; return true;
+  };
+  function lookSave(k) { var s = S(), L = looks(); if (!L) return; X.lookStore(s, L, k); save(s); }
+  function lookWear(k, why) {
+    var s = S(), L = looks(); if (!L) return false;
+    var empty = !L.L[k];
+    function write(store) {
+      return empty ? X.lookStore(store, store.looks, k) : X.lookLoad(store, store.looks, k);
+    }
+    if (X.shop2Tx && s.ret4) { if (!X.shop2Tx(write, true)) return false; }
+    else { if (!write(s)) return false; save(s); try { X.apply(); } catch (e) { } }
+    if (X.isOpen()) X.draw();
+    if (empty) toast('👕', '지금 차림을 저장했어요', '저장한 룩에서 다시 입을 수 있어요');
+    else if (why) qtoast('🔥', why, LOOK.filter(function (x) { return x[0] === k; })[0][1] + ' 룩을 입었어요');
+    return true;
+  }
   function looksBar() {
     var L = looks(); if (!L) return '';
     var ch = LOOK.map(function (x, i) { var o = L.L[x[0]], n = lookN(x[0]); return '<button type="button" class="shx-lk' + (L.cur === x[0] ? ' on' : '') + (o ? '' : ' empty') + '" data-shxlook="' + x[0] + '" title="' + (o ? '이 룩으로 갈아입기' : '지금 차림을 이 룩으로 저장') + '">' + x[2] + ' ' + x[1] + '<small>' + (o ? n + '개' : '＋ 저장') + '</small><kbd>Alt ' + (i + 1) + '</kbd></button>'; }).join('');
@@ -64,12 +109,22 @@
     if (!k) return null; return k === 'derby' ? 'derby' : k === 'final' || k === 'semi' ? 'final' : k === 'title' || k === 'survival' || k === 'playoff' || k === 'euroko' ? 'stake' : 'top';
   }
   function matchId(d) { var m = d && d.liveMatch && d.liveMatch.match; if (m && (m.live || m.done)) return [m.date, m.home, m.away].join('|'); var g = d && (d.next || [])[0]; return g && String(g.date || '').slice(0, 10) === String(d.gameDate || '').slice(0, 10) ? [g.date, g.opp].join('|') : ''; }
+  X.detachLooks = function (s) {
+    var stamp = matchId(dat()).slice(0, 10);
+    s.shop2Detached = stamp || '-';
+  };
   function looksTick(d) {
-    var L = looks(), s = S(); if (!L || !d) return;
-    if (L.cur && L.L[L.cur] && !X.isOpen()) { var j = JSON.stringify(s.eq || {}); if (JSON.stringify(L.L[L.cur].eq) !== j && !L.tmp) { L.L[L.cur].eq = JSON.parse(j); save(s); } }
+    if (!d || (X.noPay && X.noPay())) return;
+    var L = looks(), s = S(); if (!L) return;
     var m = d.liveMatch && d.liveMatch.match, id = matchId(d), k = id ? bigKind(d) : null;
+    if (s.shop2Detached) {
+      if (s.shop2Detached === 1) X.detachLooks(s);
+      if (!id || (m && m.done) || id.slice(0, 10) === s.shop2Detached) return;
+      L.tmp = 0; L.wornFor = ''; L.cur = '';
+      delete s.shop2Detached; save(s);
+    }
     if (id && k && L.auto[k] && L.L.b && L.cur !== 'b' && L.wornFor !== id && !(m && m.done)) { L.prev = L.cur; L.wornFor = id; L.tmp = 1; save(s); lookWear('b', { derby: '더비 데이', final: '결승 무대', stake: '운명의 한 판', top: '빅매치' }[k] + ' · 빅매치 룩'); return; }
-    if (L.tmp && L.cur === 'b' && L.wornFor && L.wornFor !== id && !(m && m.live && !m.done)) { var pv = L.prev || 'n'; L.tmp = 0; L.wornFor = ''; save(s); if (L.back) lookWear(pv); }
+    if (L.tmp && L.cur === 'b' && L.wornFor && L.wornFor !== id && !(m && m.live && !m.done)) { var pv = L.prev || 'n'; L.tmp = 0; L.wornFor = ''; save(s); if (L.back && L.L[pv]) lookWear(pv); }
   }
   if (!OV) document.addEventListener('keydown', function (e) { if (!e.altKey || e.ctrlKey || e.metaKey) return; var i = ['1', '2', '3'].indexOf(e.key); if (i < 0) return; var t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; e.preventDefault(); var L = looks(); if (!L) return; L.tmp = 0; lookWear(LOOK[i][0], LOOK[i][1] + ' 룩'); });
 
@@ -93,13 +148,45 @@
   }
 
   // ══ 📖 도감 ══════════════════════════════════════════════
-  function dexCount(g) { var tot = 0, own = 0; g.items.forEach(function (it) { if (!(it[2] > 0)) return; var mine = X.own(g.cat, it[0]); if (!mine && X.hideIt && X.hideIt[g.cat + '.' + it[0]]) return; tot++; if (X.own(g.cat, it[0])) own++; }); return [own, tot]; }
+  function dexCount(g) { var tot = 0, own = 0; g.items.forEach(function (it) {
+    if (!dexEligible(g, it)) return;
+    tot++; if (X.own(g.cat, it[0])) own++;
+  }); return [own, tot]; }
+  X.dexRows = function () {
+    dexRegister(S());
+    return dexCats().map(function (g) { return { cat: g.cat, name: g.name, count: dexCount(g) }; });
+  };
   function dexAll() { var o = 0, t = 0; dexCats().forEach(function (g) { var k = dexCount(g); o += k[0]; t += k[1]; }); return [o, t]; }
-  function dexGive() {   // give the titles that were earned (tick); a toast for each new one
-    var s = S(); if (!s) return; s.dex = s.dex || {}; var A = dexAll(), pc = A[1] ? A[0] / A[1] * 100 : 0, changed = false;
-    dexCats().forEach(function (g) { var k = dexCount(g), id = 'dx_' + g.cat; if (k[1] && k[0] >= k[1] && !s.dex[id]) { s.dex[id] = Date.now(); changed = true; if (Y.shop.give) Y.shop.give('title', id); qtoast('📖', '도감 완성 · ' + g.name.replace(/^\S+\s/, ''), '칭호 「' + (DEX_NAME[g.cat] || '컬렉터') + '」를 받았어요'); } });
-    DEX_STEP.forEach(function (x) { if (pc >= x[0] && !s.dex[x[1]]) { s.dex[x[1]] = Date.now(); changed = true; if (Y.shop.give) Y.shop.give('title', x[1]); qtoast(x[3], '꾸미기 ' + x[0] + '% 모음', '칭호 「' + x[2] + '」를 받았어요'); } });
-    if (changed) save(s);
+  X.dexClaim = dexGive;
+  function dexGive() {
+    var s = S(); if (!s || OV || (X.noPay && X.noPay())) return;
+    var rows = X.dexRows(), own = 0, total = 0, prizes = {};
+    rows.forEach(function (r) {
+      own += r.count[0]; total += r.count[1];
+      if (r.count[1] && r.count[0] >= r.count[1]) prizes['dx_' + r.cat] = 1;
+    });
+    DEX_STEP.forEach(function (x) { if (total && own * 100 >= total * x[0]) prizes[x[1]] = 1; });
+    Object.keys(s.dex || {}).forEach(function (id) { if (/^dx(_|25$|50$|75$|100$)/.test(id) && s.dex[id]) prizes[id] = 1; });
+    var ids = Object.keys(prizes).filter(function (id) {
+      return X.item('title', id) && (!(s.dex || {})[id] || !X.own('title', id));
+    });
+    if (!ids.length) return 0;
+    function grant(store) {
+      store.dex = store.dex || {};
+      ids.forEach(function (id) {
+        if (!X.item('title', id)) return;
+        store.own['title.' + id] = 1;
+        if (store.own['title.' + id] && !store.dex[id]) store.dex[id] = Date.now();
+      });
+      return true;
+    }
+    if (X.shop2Tx && s.ret4) { if (!X.shop2Tx(grant, false)) return false; }
+    else if (X.bridge && X.bridge.store) { if (!X.bridge.store(grant)) return false; }
+    else { grant(s); save(s); }
+    ids.forEach(function (id) { var it = X.item('title', id);
+      if (it && X.own('title', id)) qtoast('📖', '도감 완성', '칭호 「' + it[1] + '」를 받았어요');
+    });
+    return ids.length;
   }
   var PL = { br: 'br', sv: 'sv', gd: 'gd', lg: 'lg' };
   function plate(cls, txt, dim) { return '<span class="shx-pl ' + cls + (dim ? ' dim' : '') + '">' + esc(txt) + '</span>'; }
@@ -110,13 +197,13 @@
     var rows = dexCats().map(function (g) {
       var k = dexCount(g), done = k[1] && k[0] >= k[1], tr = dexTier(g), left = k[1] - k[0];
       if (!done && left > 0 && (!near || left < near[1])) near = [g, left];
-      var th = g.items.filter(function (it) { return it[2] > 0; }).sort(function (a, b) { return a[2] - b[2]; }).map(function (it) { var own = X.own(g.cat, it[0]), sec = X.secret(g.cat, it[0]) && !X.secOpen(g.cat), t = X.tier(it[2])[1];
+      var th = g.items.filter(function (it) { return dexEligible(g, it); }).sort(function (a, b) { return a[2] - b[2]; }).map(function (it) { var own = X.own(g.cat, it[0]), sec = X.secret(g.cat, it[0]) && !X.secOpen(g.cat), t = X.tier(it[2])[1];
         return '<i class="' + (sec ? 'q' : own ? 'o t-' + t : 'x') + '" title="' + esc(sec ? '비밀 아이템' : it[1]) + '">' + (sec ? '?' : own ? esc(String(it[3] || '').slice(0, 2)) : '') + '</i>'; });
       var MAXT = 14, more = th.length > MAXT ? '<i class="more">+' + (th.length - MAXT) + '</i>' : '';
       return '<button type="button" class="shx-sh' + (done ? ' done' : '') + '" data-shcat="' + g.cat + '"><span class="nm"><b>' + esc(g.name) + '</b><small>' + k[0] + ' / ' + k[1] + (done ? ' · 완성' : '') + '</small></span><span class="th">' + th.slice(0, MAXT).join('') + more + '</span>'
         + '<span class="rw">' + plate(PL[tr], DEX_NAME[g.cat] || '컬렉터', !done) + (done ? '<em class="ok">받음</em>' : '<em>' + left + '개</em>') + '</span></button>';
     }).join('');
-    var nearH = near ? '<div class="shx-near">🎯 가장 가까운 완성 · <b>' + esc(near[0].name) + '</b> ' + near[1] + '개 남음' + (function () { var need = 0; near[0].items.forEach(function (it) { if (it[2] > 0 && !X.own(near[0].cat, it[0])) need += X.price(near[0].cat, it[0]); }); return ' · 다 사려면 ' + X.wonN(need) + ' (' + (X.wait(need) || '지금 가능') + ')'; })() + '</div>' : '';
+    var nearH = near ? '<div class="shx-near">🎯 가장 가까운 완성 · <b>' + esc(near[0].name) + '</b> ' + near[1] + '개 남음' + (function () { var need = 0; near[0].items.forEach(function (it) { if (dexEligible(near[0], it) && !X.own(near[0].cat, it[0])) need += X.price(near[0].cat, it[0]); }); return ' · 다 사려면 ' + X.wonN(need) + ' (' + (X.wait(need) || '지금 가능') + ')'; })() + '</div>' : '';
     var legend = '<div class="shx-leg"><span>칭호 모양</span>' + plate('br', '동 · 일반 위주') + plate('sv', '은 · 희귀~영웅') + plate('gd', '금 · 전설 포함') + plate('lg', '전설 리본 · 신화 포함') + '<small>받은 칭호는 🎖 감독 칭호에서 달 수 있어요 · Y코인 보너스는 없어요</small></div>';
     return '<section class="sh-g shx-dex">' + head + nearH + '<div class="shx-shelves">' + rows + '</div>' + legend + '</section>';
   }
@@ -145,6 +232,10 @@
   var RF_MAX = 3, RF_ASK = '';
   function rfState() { var s = S(); s.rfd = s.rfd || {}; if (s.rfd.sea !== seaKey()) { s.rfd = { sea: seaKey(), n: 0 }; } return s.rfd; }
   function rfInfo(c, id) {   // null = not refundable; else { v, keys, set }
+    if (X.bridge && X.bridge.family(c, id)) {
+      var a = Y.shop.shop2, r = a && a.refundInfo && a.refundInfo(c + '.' + id);
+      return r ? { v: r.amount * PER, keys: r.keys, set: '' } : null;
+    }
     if (/^(bcast|sprint|folio|orbit)$/.test(id) && c !== 'ovset' && !((S() || {}).own || {})[c + '.' + id]) return null;   // shop review 1: a piece that comes with a set has no refund of its own
     var s = S(), k = c + '.' + id, it = X.item(c, id); if (!s || !it || id === 'base' || !X.own(c, id) || c === 'engr' || c === 'title') return null;
     if (X.secret(c, id) || (it[4] && /^(trk|dex|engr):/.test(it[4])) || !(it[2] > 0)) return null;
@@ -162,6 +253,8 @@
     return '<div class="shx-rf"><span>↩ 50% 환불 <b>' + X.won(R.v) + '</b>' + (setNm ? '<small>' + esc(setNm) + '는 통째로</small>' : '') + '<small>이번 시즌 ' + Math.max(0, left) + ' / ' + RF_MAX + '번 남음</small></span><button type="button" class="ghost" data-shxrf="' + k + '"' + (left > 0 ? '' : ' disabled') + '>' + (left > 0 ? '환불' : '이번 시즌 끝') + '</button></div>';
   }
   function refundDo(k) {
+    var a = Y.shop.shop2;
+    if (a && a.refund) { if (a.refund(k)) { RF_ASK = ''; X.draw(); } return; }
     var p = k.split('.'), R = rfInfo(p[0], p[1]), s = S(), st = rfState(); if (!R || (st.n || 0) >= RF_MAX) return;
     s.spent = Math.max(0, (s.spent || 0) - R.v); R.keys.forEach(function (x) { var q = x.split('.'); delete s.own[x]; if (s.paid) delete s.paid[x]; if (s.eq[q[0]] === q[1]) s.eq[q[0]] = 'base'; });
     st.n = (st.n || 0) + 1; s.rlog = s.rlog || []; s.rlog.unshift({ k: k, v: R.v, at: Date.now(), n: R.keys.length }); if (s.rlog.length > 30) s.rlog.length = 30;
@@ -263,6 +356,13 @@
   }
   M.qrTick = qrTick;
   M.tick = function (d) { if (OV) return; try { looksTick(d || dat()); } catch (e) { } try { dexGive(); } catch (e) { } try { qrTick(d || dat()); } catch (e) { } };
-  setInterval(function () { if (!document.hidden) M.tick(dat()); }, 2500);   /* cons-tick-v1: catches up on the next visible tick */
+  // Reuse the room heartbeat. No private timer and no background grants while browsing.
+  var lastPulse = 0;
+  M.pulse = function (d) {
+    if (OV || !d || d.archive || Date.now() - lastPulse < 2500) return;
+    lastPulse = Date.now();
+    if (X.isOpen()) return;
+    M.tick(d);
+  };
   try { if (X.isOpen()) X.draw(); } catch (e) { }
 })();

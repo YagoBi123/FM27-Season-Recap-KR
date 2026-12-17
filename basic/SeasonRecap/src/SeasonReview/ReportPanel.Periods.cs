@@ -26,6 +26,12 @@ namespace SeasonReview
             if (_model?.Document == null) return;
             _periodPicked = true;
             _recapMode = mode;
+            if (mode == RecapMode.Season)
+            {
+                // An explicit season selection always starts at the cover.
+                _rxOld = false;
+                _rxIndex = 0;
+            }
             _recapSettings = false;
             Render(_model, mode == RecapMode.Season ? 0 : _pageIndex);
         }
@@ -42,7 +48,10 @@ namespace SeasonReview
             bar.style.borderBottomWidth = new StyleFloat(1f);
             Pad(bar, 8f, 5f);
             Round(bar, 6f);
-            if (Picture(model.Artwork?.Crest, 26f, 26f) is { } crest)
+            // The header and cover share a texture. Do not cache a 26px thumbnail for the 139px badge.
+            bool deck = RxDeck;
+            if (Picture(model.Artwork?.Crest, 26f, 26f, deck ? 139 * 2 : 0, false,
+                deck ? PeriodCrestSlot : (int?)null) is { } crest)
             {
                 bar.Add(crest);
                 crest.style.marginRight = new StyleLength(6f);
@@ -98,6 +107,7 @@ namespace SeasonReview
             _closeHot = false;
             OnHover(close, () => _closeHot = true, () => _closeHot = false);
             bar.Add(close);
+            RxHeader(bar, periodBar: true);
             _box.Add(bar);
         }
 

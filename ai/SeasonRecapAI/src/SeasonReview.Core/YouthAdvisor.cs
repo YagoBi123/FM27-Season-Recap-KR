@@ -156,7 +156,7 @@ namespace SeasonReview
                 .OrderByDescending(g => Mean(a, GroupAttributes[g].Take(6))).First();
         }
 
-        private static string GroupFromText(string text)
+        internal static string GroupFromText(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             string t = KoreanToCodes(text).Trim().ToUpperInvariant();

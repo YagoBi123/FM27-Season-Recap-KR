@@ -1434,14 +1434,42 @@ namespace Yagobi
         private bool _ovShare;
         private string MainAddress => _ovShare ? _home + IsolatedEntry : _home;
 
-        private static bool HasIsolatedEntry(string url)
+        // ovshare-wait-v1: FM's plugin server answers slowly while FM is still loading (PC 6.0.32: one start got no
+        // sharing, 7 overlay screens and 0.7 s hitches all match). A timeout retries; a refused/404 answer does not.
+        private static bool HasIsolatedEntry(string url) => HasIsolatedEntryOnce(url, 350, out _);
+
+        // Startup only. Fable 18 FIX-1: a closed local port is not refused at once on Windows, so look at the
+        // port first (600 ms, as CheckServer does); only a listening but slow server gets the HTTP retries.
+        private static bool HasIsolatedEntryPatient(string url, int port)
         {
+            try
+            {
+                using (var client = new TcpClient())
+                {
+                    var connect = client.BeginConnect("127.0.0.1", port, null, null);
+                    if (!connect.AsyncWaitHandle.WaitOne(600)) return false;
+                    client.EndConnect(connect);
+                }
+            }
+            catch (Exception) { return false; }
+            for (int i = 0; i < 4; i++)
+            {
+                bool slow;
+                bool ok = HasIsolatedEntryOnce(url, i == 0 ? 600 : 1500, out slow);
+                if (ok || !slow) return ok;
+            }
+            return false;
+        }
+
+        private static bool HasIsolatedEntryOnce(string url, int ms, out bool slow)
+        {
+            slow = false;
             try
             {
                 var req = (HttpWebRequest)WebRequest.Create(url);
                 req.Proxy = null;
                 req.AllowAutoRedirect = false;
-                req.Timeout = req.ReadWriteTimeout = 350;
+                req.Timeout = req.ReadWriteTimeout = ms;
                 req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.BypassCache);
                 using (var response = (HttpWebResponse)req.GetResponse())
                 {
@@ -1450,7 +1478,7 @@ namespace Yagobi
                         && response.Headers["Cross-Origin-Embedder-Policy"] == "credentialless";
                 }
             }
-            catch (WebException ex) { ex.Response?.Close(); return false; }
+            catch (WebException ex) { slow = ex.Status == WebExceptionStatus.Timeout; ex.Response?.Close(); return false; }
             catch (Exception) { return false; }
         }
 
@@ -1462,7 +1490,8 @@ namespace Yagobi
                 var version = CoreWebView2Environment.GetAvailableBrowserVersionString();
                 if (!int.TryParse(version.Split('.')[0], out int major) || major < 106) return false;
                 string url = _home + IsolatedEntry;
-                return await Task.Run(() => HasIsolatedEntry(url));
+                int port = _port;
+                return await Task.Run(() => HasIsolatedEntryPatient(url, port));
             }
             catch (Exception) { return false; }
         }
@@ -1474,7 +1503,7 @@ namespace Yagobi
                 Directory.CreateDirectory(Settings.Folder);
                 _ovShare = await CanShareOverlaysAsync();
                 if (IsDisposed || Disposing) return;
-                if (StallLab.Has("ovmem")) YLog.Write("[ovmem] paired main / process-per-site = " + _ovShare);
+                YLog.Write("[ovmem] paired main / process-per-site = " + _ovShare);
                 // ov-retry-v1 (Fable so1 FIX-1): --process-per-site makes the engine arguments differ from launch to launch, and WebView2
                 // refuses the same user data folder with other arguments while the last browser process is still closing. Wait and retry,
                 // and as the last step start with the other sharing mode (then the page side follows _ovShare).
