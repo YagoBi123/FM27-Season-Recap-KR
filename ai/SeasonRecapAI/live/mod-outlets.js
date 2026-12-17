@@ -2463,6 +2463,169 @@
   @container p3c (width<750px){.s2 .p3c-grid{grid-template-columns:1fr;gap:16px}.s2 .p3c-card{max-width:210px}}
   `);
     })();
+    // Offside TV. Keep one league checkpoint until six *new* matches can answer it.
+    (function () {
+      const sum=form=>Array.from(form).reduce((n,c)=>n+(c==='W'?3:c==='D'?1:0),0);
+      const gd=n=>n>0?'+'+n:String(n);
+      function run(d) {
+        const t=d.status||{}, n=+t.played;
+        if(!natural(t.played) || !n || ![t.goalsFor,t.goalsAgainst].every(natural)) return;
+        const pts=natural(t.points)&&+t.points<=n*3?+t.points:null;
+        const wdl=[t.won,t.drawn,t.lost];
+        const clean=wdl.every(natural) && wdl.reduce((a,b)=>a+ +b,0)===n && +t.won*3+ +t.drawn===pts;
+        const league=games(d).filter(x=>x.league!==false && x.comp && x.comp===d.division && (!x.season || x.season===d.season) &&
+          !x.aet && !x.pens && !x.shootout && !x.extraTime);
+        const recent=new Set(league.map(g=>gameId(d,g))).size===league.length?
+          league.map(x=>+x.gf>+x.ga?'W':+x.gf===+x.ga?'D':'L').reverse().join(''):'';
+        const supplied=/^[WDL]+$/.test(t.form)?t.form:'';
+        const all=supplied && recent && !supplied.endsWith(recent) && !recent.endsWith(supplied)?'':supplied||recent;
+        const span=all.slice(-6);
+        const form=span.length===6 && all.length<=n && clean && ['W','D','L'].every((k,j)=>span.split(k).length-1<=+wdl[j])?span:'';
+        return {n,pts,form,all,gf:+t.goalsFor,ga:+t.goalsAgainst};
+      }
+      const open=(d,n)=>d.division && !d.seasonComplete && (!natural(d.status?.remaining) || d.status.remaining>=6);
+      // [division, checkpoint game, target, latest game, latest six points, previous target, answer].
+      vStamp.offside=({d,f,i,prev})=>{
+        const t=f.current && run(d);
+        if(!t) return;
+        const {n,form,gf,ga,all}=t, now=form?sum(form):null;
+        const last=prev.find(x=>Array.isArray(x.v3?.offside))?.v3.offside;
+        const pending=d.division && last && last[0]===d.division && natural(last[1]) && natural(last[2]) &&
+          natural(last[3]) && last[3]<=n && last[1]<=last[3] && last[2]<=18;
+        let base=now!=null && open(d,n)?n:null, target=base!=null?now:null, past=null, answer=null;
+        if(pending) {
+          const elapsed=n-last[1];
+          if(elapsed<6){base=last[1];target=last[2];}
+          else if(form && elapsed<=all.length) {
+            const block=all.slice(-elapsed).slice(0,6);
+            if(block.length===6) {past=last[2];answer=sum(block);}
+          }
+        }
+        i.articles.offside={title:past!=null?'지난 방송의 질문 · '+past+'점을 넘었을까?':
+          '득실 차 '+gd(gf-ga)+', '+(now!=null?'승점 흐름은?':'무엇을 볼까?'),
+          lines:['리그 '+n+'경기 · '+gf+'득점 '+ga+'실점']};
+        return [str(d.division),base,target,n,now,past,answer];
+      };
+      vPress.offside=({d,g,f,b,i,s,say,pick})=>{
+        const v=i.v3?.offside, t=f.current && run(d);
+        if(!t || !Array.isArray(v) || v[0]!==str(d.division) || v[3]!==t.n) return '';
+        const {n,pts,form,gf,ga}=t, diff=gd(gf-ga), points=form?sum(form):null;
+        if(v[4]!==points) return '';
+        const split=form && sum(form.slice(0,3)), ppg=form && (points/6).toFixed(2), avg=pts!=null?(pts/n).toFixed(2):'';
+        const final=natural(v[5]) && natural(v[6]), pending=natural(v[1]) && natural(v[2]);
+        const checkpoint=final?'지난 방송에서 정한 '+v[5]+'점'+(v[6]>v[5]?'을 넘었습니다.':v[6]===v[5]?'과 똑같았습니다.':'에 미치지 못했습니다.')+
+          ' 이후 리그 여섯 경기의 승점은 '+v[6]+'점입니다.':'';
+        const next=pending?(n===v[1]?'다음 6경기에서 승점 '+v[2]+'점을 넘을까?':'리그 '+(v[1]+1)+'–'+(v[1]+6)+'번째 경기에서 '+v[2]+'점을 넘을까?'):
+          d.seasonComplete?'시즌 결산　·　리그 기록':'다음 기록　·　리그 누적';
+        const stats=f.record?f.stats:[], get=k=>stats.find(x=>x.label===k);
+        const shots=get('슈팅'), on=get('유효 슈팅'), xg=get('기대 득점');
+        const both=shots && on && on.us<=shots.us && on.them<=shots.them;
+        const face=g && games(d).find(x=>day(x)<day(g) && x.opp===g.opp && x.comp && x.comp===g.comp && (!x.season || x.season===d.season));
+        const press=name('offside',d), mast='<header><b>'+e(press.replace(/\s*TV$/,''))+' <em>TV</em></b><strong>스튜디오　/　기록 토론</strong><span>가상 해설　·　'+e(d.season)+'</span></header>';
+        const board='<div class="p3o-score"><div>득점<b>'+gf+'</b></div><div><strong>'+e(d.club)+'</strong><b>득실 차 '+diff+
+          '</b><span>'+e(d.division||'리그')+'　·　'+n+'경기</span></div><div><b>'+ga+'</b>실점</div></div>';
+        const theme=form?pick('득실 차 '+diff+', 승점 흐름은?', '최근 6경기, 어느 쪽에 무게를 둘까?', '경기당 승점은 무엇을 말해 줄까?', '승점 '+points+'점, 다음 방송의 기준은?'):
+          pick('득실 차 '+diff+', 두 기록의 의미는?', '한 경기의 무게는?', '골문 앞에서 본 두 가지 숫자', '평균이 보여 주지 않는 것은?');
+        const strip='<div class="p3o-strip"><b>오늘의 논점</b><h2>'+e(final?'지난 방송의 답　·　'+v[6]+'점':theme)+'</h2></div>';
+        const goals=(gf/n).toFixed(2), against=(ga/n).toFixed(2);
+        const aLine=form?pick(
+          '최근 6경기는 '+(form.split('W').length-1)+'승 '+(form.split('D').length-1)+'무 '+(form.split('L').length-1)+'패, 승점 '+points+'점입니다. 경기당 '+ppg+'점을 얻었죠.',
+          '여섯 경기 가운데 앞의 세 경기에서 '+split+'점, 뒤의 세 경기에서 '+(points-split)+'점을 모았습니다. 경기당 '+ppg+'점이네요.',
+          '리그 최근 여섯 경기만 따로 떼면 합계가 '+points+'점입니다. 경기 수로 나눠 보면 '+ppg+'점이죠.',
+          '지금 보고 있는 구간은 마지막 6경기입니다. 이 기간에 쌓은 승점 '+points+'점은 한 경기 평균 '+ppg+'점입니다.'):
+          pick('리그 '+n+'경기에서 '+gf+'골을 넣었습니다. 경기당 득점은 '+goals+'골이죠.',
+            '득점부터 볼까요. 지금까지 한 경기 평균 '+goals+'골을 기록했습니다.',
+            '골문을 연 횟수는 '+gf+'번입니다. 경기 수로 나누면 '+goals+'골입니다.',
+            '한 경기당 '+goals+'골을 넣은 셈입니다. 어느 경기에서 골이 나왔는지도 궁금하네요.');
+        const bLine=form?pick(
+          '전체 '+n+'경기는 승점 '+pts+'점, 경기당 '+avg+'점입니다. 최근 여섯 경기가 이 안에 포함된다는 점도 봐야죠.',
+          '시즌 '+n+'경기 속에 방금 그 여섯 경기도 들어 있습니다. 같은 경기를 포함해 낸 리그 평균은 '+avg+'점이에요.',
+          '시즌 평균 '+avg+'점을 별도 기간의 성적처럼 읽으면 안 됩니다. 비교에 쓴 기간이 6경기만큼 겹치거든요.',
+          '처음부터 '+n+'경기까지의 평균은 '+avg+'점이죠. 이 계산에는 마지막 6경기의 승점도 이미 더했습니다.'):
+          pick('같은 기간에 내준 골은 '+ga+'골입니다. 평균 실점은 경기당 '+against+'골이죠.',
+            '반대쪽 골문도 보죠. '+ga+'실점이면 한 경기마다 평균 '+against+'골을 내준 겁니다.',
+            '경기당 실점은 '+against+'골입니다. 득점만 보고 경기를 평가하기는 어렵습니다.',
+            '리그 '+n+'경기에서 '+ga+'골을 허용했어요. 경기마다 '+against+'골씩 내준 꼴이죠.');
+        const display=(key,topic,line,body)=>'<section><b>해설 '+key+'　/　'+e(topic)+'</b>'+say(line,'h3')+say(body)+'</section>';
+        const views=()=>'<div class="p3o-views">'+display('A',form?'최근 흐름':'공격',form?pick('최근 여섯 경기에 주목하죠.','절반씩 나눠 봅시다.','마지막 구간만 따로 볼까요?','경기 수를 맞춰 보겠습니다.'):pick('득점부터 보겠습니다.','한 경기 평균 몇 골인가요?','공격 쪽은 어땠을까요?','먼저 골문을 연 횟수부터 짚죠.'),aLine)+
+          display('B',form?'시즌 전체':'수비',form?pick('기간도 함께 봐야 합니다.','평균을 낸 범위는 어디까지죠?','그 경기들이 여기에도 있죠.','사실 두 구간은 겹칩니다.'):pick('실점과 나란히 놓아 볼까요?','다른 골문에선 어땠죠?','수비 기록도 궁금하군요.','실점 평균도 빼놓을 수 없죠.'),bLine)+'</div>';
+        const text=(speaker,line)=>'<div class="p3o-talk"><b>'+speaker+'</b>'+say(line)+'</div>';
+        const row=(k,v)=>'<div class="p3o-stat"><span>'+e(k)+'</span><b>'+e(v)+'</b></div>';
+        const proof=()=>'<div class="p3o-panel"><h3>리그 누적　/　'+e(d.division||'이번 시즌')+'</h3>'+
+          (avg?row('시즌 경기당 승점',pts+'점 ÷ '+n+'경기 = '+avg+'점'):'')+
+          row('경기당 득점 · 실점',goals+'골 · '+against+'골')+
+          (form?row('최근 여섯 경기 · 이전 → 최근',Array.from(form,c=>({W:'승',D:'무',L:'패'})[c]).join('　'))+
+            row('최근 경기당 승점',points+'점 ÷ 6경기 = '+ppg+'점'):'')+
+          (g?'<h3>'+e([g.comp,g.opp+'전',score(g)].filter(Boolean).join('　·　'))+'</h3>'+
+            (both?row('우리 팀 · 슈팅 / 유효 슈팅',shots.us+'회 / '+on.us+'회')+row('상대 · 슈팅 / 유효 슈팅',shots.them+'회 / '+on.them+'회'):'')+
+            (xg?row('우리 팀 · 득점 / 기대 득점',g.gf+' / '+xg.us)+row('상대 · 득점 / 기대 득점',g.ga+' / '+xg.them):'')+
+            (face?row('같은 대회 직전 맞대결',day(face)+'　'+score(face)):'')+'':'')+'</div>';
+        const decision=form?pick('오늘은 득실 차 하나로 최근 승점을 설명할 수 없다는 데까지 의견을 모았습니다. 기록을 보실 때 두 구간의 시작과 끝을 꼭 함께 확인해 주세요.',
+          '승점이 움직인 속도는 확인했습니다. 왜 그런 결과가 났는지 알아보려면 각 경기의 내용까지 펼쳐 봐야 한다는 점에는 두 분 다 동의하셨습니다.',
+          '이번 비교는 어느 한쪽이 더 강했다는 증거가 아닙니다. 두 평균 모두 같은 팀의 경기에서 나온 숫자라는 데 뜻을 모았네요.',
+          '여섯 경기에서 얻은 점수는 확인했습니다. 앞선 경기를 포함한 시즌 전체와 나란히 놓을 때는 겹치는 구간을 빼놓지 말아야겠네요.'):
+          pick('오늘은 넣은 골과 내준 골을 같은 경기 수로 나눴습니다. 두 숫자의 차이만으로는 승점이 쌓인 순서를 알기 어렵겠네요.',
+            '한 경기의 득점과 시즌 평균은 다를 수 있습니다. 매번 같은 골 차가 났다고 읽어서는 안 되겠죠.',
+            '득점과 실점을 함께 놓고도 무승부 횟수를 셀 수는 없겠네요. 경기마다 얻은 결과는 따로 봐야 합니다.',
+            '시즌 전체를 보는 두 가지 기준을 살펴봤습니다. 합계와 평균을 읽고 나면 개별 경기의 내용이 남습니다.');
+        const script=()=>text('진행',pick(echo()+' 득실 차와 승점 중 어떤 기록부터 볼까요?', '지금의 흐름을 읽으려면 어느 대목을 먼저 펼쳐야 할까요?',
+          '골문 앞에서 나온 기록을 경기 수로 나누면 무엇이 보일까요?', '이번에는 경기당 평균이 가리고 있는 장면을 짚어 봅시다.'))+
+          text('해설 A',aLine)+text('해설 B',bLine)+
+          (form?text('해설 A',pick('여섯 경기를 절반씩 나눠 볼까요. 앞의 세 경기에서 '+split+'점, 그 뒤 세 경기에서 '+(points-split)+'점을 땄습니다. 두 구간을 더하면 그 '+points+'점이 나옵니다.',
+            '그렇다면 경기 수를 똑같이 맞춰 봅시다. 길이가 다른 구간끼리 비교할 때보다 한 경기의 무게를 가늠하기가 쉽겠죠.',
+            '기간이 겹치지 않게 비교하는 방법도 있습니다. 이번 구간의 마지막 경기를 기준으로 끊고, 그 뒤의 경기를 별도로 세는 겁니다.',
+            '평균이 같아도 승리와 무승부가 나온 순서가 같다는 뜻은 아닙니다. 전반부와 후반부의 결과도 따로 짚어 보고 싶습니다.')):'')+
+          (both?text('해설 B','이 경기에서 우리 팀은 슈팅 '+shots.us+'회 중 '+on.us+'회를 유효 슈팅으로 기록했습니다. 슈팅 수와 골문으로 향한 횟수는 나눠 봅시다.'):'')+
+          (form&&pending?text('해설 B',pick(
+            '그렇다면 리그 '+(v[1]+1)+'번째 경기부터 '+(v[1]+6)+'번째 경기까지 따로 묶어 봅시다. 앞서 쌓은 '+v[2]+'점을 넘었는지 확인하는 거죠.',
+            '저라면 다음 결과를 보기 전에 기준부터 정하겠습니다. 이번에 저희가 수첩에 적어 둔 목표는 승점 '+v[2]+'점 초과입니다.',
+            '그 비교도 시작점이 중요하겠군요. 저희가 정한 범위는 리그 '+(v[1]+1)+'번째 경기부터 '+(v[1]+6)+'번째 경기까지입니다.',
+            '기록이 더 쌓이면 저희가 남겨 놓은 질문으로 돌아올까요? 여섯 경기 안에 '+v[2]+'점보다 많이 얻을 수 있는지 지켜봅시다.')):'')+
+          text('진행',decision);
+        function echo(){return d.club+'의 리그 기록은 '+gf+'득점 '+ga+'실점입니다.';}
+        const page=Number(s.page)||0;
+        const band='<div class="p3o-band"><b>가상 해설</b>'+(pending?say(next,'span'):'<span>'+e(next)+'</span>')+'</div>';
+        const nav=['오프닝','양쪽 해설','기록 대조','다음 방송'].map((x,j)=>button('page','0'+(j+1)+'　'+x,''+j,page===j?'is-on':'')).join('');
+        const body=page===1?strip+'<div class="p3o-panel">'+script()+'</div>':page===2?proof():
+          page===3?'<div class="p3o-panel"><h3>방송 수첩</h3>'+(checkpoint?text('결과',checkpoint):'')+
+          (pending?row('다음 비교 구간 · 리그', (v[1]+1)+'–'+(v[1]+6)+'번째 경기')+row('기준 승점',v[2]+'점')+row('진행', (n-v[1])+' / 6경기'):'')+
+          text('진행',decision)+'</div>'+band:
+          board+strip+(checkpoint?text('진행',checkpoint):'')+views()+band;
+        return '<article class="p3o-paper">'+mast+body+'<footer>'+nav+'</footer>'+
+          (page===0?'<details><summary>해설 전문　↗</summary><div class="p3o-panel">'+script()+'</div></details>':'')+'</article>';
+      };
+      styles.push(`
+  .s2 .p3o-paper{background:#121d32;border:1px solid #364964;color:#f4f8ff;container:p3o/inline-size}
+  .s2 .p3o-paper header,.s2 .p3o-paper footer,.s2 .p3o-band,.s2 .p3o-stat{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:12px 26px}
+  .s2 .p3o-paper header b{transform:skewX(-10deg);font:34px/1.25 var(--fat)}
+  .s2 .p3o-paper header em{background:#dafa4a;color:#101a30;font-style:normal;padding:0 7px}
+  .s2 .p3o-paper header span{margin-left:auto;color:#c0ccdc}
+  .s2 .p3o-score{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:center;padding:20px 3%;font-size:18px;font-weight:bold;gap:2%;background:repeating-linear-gradient(119deg,transparent 0 48px,#87cfff0c 49px 50px),linear-gradient(106deg,#193959,#2654b1 40%,#244799 60%,#152749)}
+  .s2 .p3o-score>div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px 18px}
+  .s2 .p3o-score>div>b{font:clamp(50px,11cqw,114px)/1.08 var(--fat);color:white;text-shadow:4px 6px #172e60}
+  .s2 .p3o-score>div:nth-child(2){display:grid;text-align:center;border-inline:1px solid #ffffff4d;font-size:16px;padding-inline:10px}
+  .s2 .p3o-score>div:nth-child(2)>b{color:#dafa4a;text-shadow:none;font-size:clamp(24px,3.3cqw,36px);line-height:1.3}
+  .s2 .p3o-strip{display:flex;background:#f2f5fa;color:#10192d;align-items:center;gap:2%}
+  .s2 .p3o-strip>b{align-self:stretch;display:grid;place-items:center;background:#dafa4a;clip-path:polygon(0 0,100% 0,85% 100%,0 100%);padding:12px 34px 12px 16px;font-size:17px;flex:0 0 155px}
+  .s2 .p3o-strip h2{font:clamp(23px,3cqw,31px)/1.32 var(--fat);letter-spacing:-.025em;margin:10px}
+  .s2 .p3o-views{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding:20px 26px}
+  .s2 .p3o-views section+section{border-left:1px solid #526070;padding-left:24px}
+  .s2 .p3o-views section>b,.s2 .p3o-talk>b{color:#a1d8ff}
+  .s2 .p3o-views section+section>b,.s2 .p3o-band b,.s2 .p3o-paper summary{color:#dbfb60}
+  .s2 .p3o-paper h3{font-weight:800;font-size:clamp(18px,1.9cqw,24px);margin:5px 0}
+  .s2 .p3o-paper p{font-size:clamp(16px,1.45cqw,18px);color:#e2ebf7;line-height:1.65;max-width:43em;margin:0}
+  .s2 .p3o-band{background:#202f46;padding-block:10px}
+  .s2 .p3o-panel{max-width:900px;margin:0 auto;padding:16px 24px}
+  .s2 .p3o-talk{display:grid;grid-template-columns:66px minmax(0,1fr);padding:10px 20px;border-bottom:1px solid #334561;align-items:baseline}
+  .s2 .p3o-stat{justify-content:space-between;padding:10px 0;border-top:1px solid #394659;color:#bacbe3}
+  .s2 .p3o-stat b{color:white}
+  .s2 .p3o-paper footer{gap:6px;padding:8px 17px;border-top:1px solid #354866}
+  .s2 .p3o-paper button.s2-btn{background:none;border-color:transparent;color:#e1ecff}
+  .s2 .p3o-paper button:is(.is-on,:hover){background:#dafa4a;color:#0f1a2e}
+  .s2 .p3o-paper summary{cursor:pointer;font-weight:bold;padding:6px 26px 13px}
+  @container p3o (width<720px){.s2 .p3o-views{grid-template-columns:1fr;gap:16px}.s2 .p3o-views section+section{padding:16px 0 0;border-left:none;border-top:1px solid #526070}.s2 .p3o-strip>b{flex-basis:95px;font-size:15px;padding-right:19px}.s2 .p3o-score>div{flex-direction:column}.s2 .p3o-score>div:nth-child(3){flex-direction:column-reverse}.s2 .p3o-talk{grid-template-columns:1fr}}
+  `);
+    })();
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
