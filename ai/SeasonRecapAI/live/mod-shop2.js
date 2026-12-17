@@ -170,6 +170,7 @@
       const palette=cat==='ovchat'&&({
         scarf:['#21171f','#ffcf75','#a6caff',white],
         group:['#e8f1f8','#16507f','#852545','#102444'],
+        radio:['#221c17','#ffca64','#a2caff',white],
       // end chat palettes
       })[id];
       if(Array.isArray(palette)) {

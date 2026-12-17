@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf", "group"];
+  const worn = ["scarf", "group", "radio"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -234,6 +234,21 @@ FRAME.ygcf-group .fc-m[data-yg-f] .fc-t {
 FRAME.ygcf-group .fc-m[data-yg-side=them] .fc-t {background:#fbe7ef!important}
 FRAME.ygcf-group .fc-m[data-yg-f]:last-child {background-color:transparent!important}
 FRAME.ygcf-group .fc-m[data-yg-f]:last-child .fc-t {background:#ffe295!important}
+FRAME.ygcf-radio {
+  --cf-title:"라디오 사연";--cf-panel:#221c17;--cf-head:#392b1d;--cf-accent:#ffca64;--cf-away:#a2caff;
+  --cf-rule:#91672d;--cf-x:14px;--cf-left:51px
+}
+FRAME.ygcf-radio .ovf-h {
+  padding-top:11px!important;
+  background:linear-gradient(90deg,transparent 71%,#f99853 71% 71.5%,transparent 71.5%) top/100% 8px no-repeat,
+   repeating-linear-gradient(90deg,#ffc572 0 1px,transparent 1px 8px) top/100% 5px no-repeat,var(--cf-head)!important
+}
+FRAME.ygcf-radio .fc-m[data-yg-f] {
+  background-image:linear-gradient(var(--cf-name),var(--cf-name)),linear-gradient(var(--cf-name),var(--cf-name)),linear-gradient(var(--cf-name),var(--cf-name))!important;
+  background-position:2px 9px,6px 6px,10px 10px!important;background-size:2px 6px,2px 12px,2px 4px!important;
+  background-repeat:no-repeat!important
+}
+FRAME.ygcf-radio .fc-m[data-yg-f]::before {background-color:transparent!important}
 
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
