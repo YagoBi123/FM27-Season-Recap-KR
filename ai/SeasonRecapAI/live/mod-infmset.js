@@ -7,6 +7,16 @@
   Y.mods = Y.mods || {};
   if (Y.mods.infmset) return;
 
+  /* set-only-v1 (Fable c60 FIX-1): app settings mount only the 중계 스타일 row (data-ifs-set-only) for every user, also with
+     the lab off. That fold shows just the style row, never the FM 안에 그리기 editor, and pushes a saved style to the web pieces. */
+  function onlySet() { return !!(HOST_EL && HOST_EL.hasAttribute && HOST_EL.hasAttribute('data-ifs-set-only')); }
+  function syncSet(next) {
+    if (!next || !CFG || !HOST_EL || !HOST_EL.isConnected || saving || SAVE_T || LAST_SAVED !== JSON.stringify(CFG)) return;
+    CFG.goallook = normGoalLook(next.goallook); CFG.setchat = next.setchat === true;
+    LAST_SAVED = JSON.stringify(CFG);
+    render();
+  }
+
   var SETS = [
     ['muk', '먹빛 (기본)', '#161616', '#2E2E2E', '#EDEDED', '#BDBDBD', '#F2B134', true],
     ['bcast', '방송', '#0A0A0C', '#24242A', '#F4F5F7', '#C9CCD3', '#F2B134', false],
@@ -36,6 +46,7 @@
     { id: 'note', lab: true, ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'mcard', lab: true, ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
     { id: 'notice', lab: true, ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'ht', lab: true, ic: '⏸', t: '하프타임 카드', s: '전반이 끝나면 두 팀의 점수와 주요 기록을 보여요', defOn: false, pl: [] },
     { id: 'ft', lab: true, ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭 (기본: 웹 경기 리포트)', defOn: false, defPl: 'tc', pl: ['tc'] },
     { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여요 (jacob: 없어도 됨 → 실험실)', defOn: false, pl: [] },
     { id: 'coin', lab: true, ic: '🪙', t: '코인 후원', s: '후원과 구독을 FM 안에 표시해요. 채팅 내역은 웹에 남아요 (jacob: 후원·구독은 채팅 안에만 → 실험실)', defOn: false, defPl: 'tr', pl: [] },
@@ -152,6 +163,14 @@
       + '.ifs-perf tbody th{font-weight:500}.ifs-perf tbody tr:nth-child(odd){background:#8088940d}'
       + '.ifs-perf tfoot{border-top:1px solid var(--line,#38404a);font-weight:750;color:var(--text,#ebeff5)}'
       + '.ifs-perf .is-heavy :is(th,td){color:#ff994a;font-weight:750;background:#ff8c1a12}'
+      + '.ifs-goallook{grid-column:1/-1;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--panel,#131923);border:1px solid var(--line,#2a3346);border-radius:9px}'
+      + '.ifs-goallook>div:first-child{flex:1 1 184px}.ifs-goallook small{display:block;color:var(--muted,#9aa4b5);font-size:12px;line-height:1.45;margin-top:4px;word-break:keep-all}'
+      + '.ifs-goaltypes{flex:3 1 510px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;container-type:inline-size}'
+      + '.ifs-goaltypes button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 7px;padding:6px 5px;min-width:0;border-radius:7px;border:1px solid var(--line,#435165);color:inherit;background:var(--soft,rgba(128,142,162,.08));font:inherit;cursor:pointer;line-height:1.25;text-align:left}'
+      + '.ifs-goaltypes button:hover,.ifs-goaltypes button[aria-pressed=true]{border-color:var(--acc,#f2b134)}.ifs-goaltypes button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--acc,#f2b134)}'
+      + '.ifs-goaltypes button:focus-visible{outline:2px solid currentColor;outline-offset:2px}.ifs-goaltypes button[aria-pressed=true] b:after{content:" ✓"}'
+      + '.ifs-goaltypes b{font-size:13px}.ifs-goaltypes span{font-size:12px;white-space:nowrap}.ifs-goaltypes svg{flex:none;width:52px;height:30px;border-radius:3px}'
+      + '@container (max-width:506px){.ifs-goaltypes button{flex-direction:column;text-align:center;padding-inline:2px}.ifs-goaltypes span{white-space:normal;word-break:keep-all}}'
       + '.ifs-card.is-off{opacity:.72}'
       + '.ifs-hd{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;user-select:none}'
       + '.ifs-hd:hover{background:rgba(255,255,255,.03)}'
@@ -358,6 +377,49 @@
       else if (dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) keepExtras(dst[k], src[k]);
     });
   }
+  // Keep this preference even while a wardrobe piece overrides its own slot.
+  var GOAL_LOOKS = [
+    ['a', '클럽 임팩트', '#101e33', '#3d526d', '#f6f9ff', '#bdcee3', '#ffce59'],
+    ['b', '데이터 데스크', '#f9fbfc', '#bdd1d4', '#0c2944', '#405b70', '#065d5b'],
+    ['c', '나이트 매치', '#1b1839', '#514879', '#fcfaff', '#d0cbef', '#cefa69'],
+    ['d', '터치라인', '#063831', '#316259', '#f6fffc', '#c0ddd6', '#83f4cf'],
+    ['e', '골 특보', '#f3ddbc', '#bea17c', '#271e18', '#614630', '#a22a1b'],
+    ['f', '홈 엔드', '#1e2424', '#47504d', '#fff8e8', '#cbd3cc', '#ffbb48']
+  ];
+  function normGoalLook(raw) {
+    var id = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+    return /^[a-f]$/.test(id) ? id : 'e';
+  }
+  function goalSwatch(id) {
+    var art = id === 'a'
+      ? '<rect width="52" height="30" fill="#101e33"/><path fill="#a81d43" d="M0 6h21L10 30H0z"/><path fill="#ffce59" d="M22 6h3L14 30h-3zM2 0h48v2H2z"/><circle cx="10" cy="18" r="7" fill="#1c324e" stroke="#ffce59"/><path stroke="#f6f9ff" stroke-width="2" d="M20 4h12M22 16h25M22 21h15"/>'
+      : id === 'b'
+      ? '<rect width="52" height="30" fill="#f9fbfc"/><path fill="#0b263f" d="M0 0h14v30H0z"/><path fill="#09a48d" d="M52 0v30H25z"/><circle cx="42" cy="15" r="7" fill="#0b5260" stroke="#fff"/><path stroke="#84edce" stroke-width="3" d="M4 10h6m-6 10h6"/><path stroke="#0c2944" stroke-width="2" d="M17 13h15m-15 5h10"/>'
+      : id === 'd'
+      ? '<rect width="52" height="30" fill="#052e29"/><rect x="2" y="8" width="48" height="14" rx="7" fill="#0e463f"/><rect x="2" y="8" width="14" height="14" rx="7" fill="#83f4cf"/><circle cx="9" cy="15" r="3" fill="#052e29"/><path stroke="#83f4cf" stroke-width="2" d="M19 13h8m10 2h10"/><path stroke="#f6fffc" stroke-width="2" d="M19 17h14"/>'
+      : id === 'e'
+      ? '<rect width="52" height="30" fill="#f3ddbc"/><path fill="#a22a1b" d="M0 0h13v30H0z"/><path stroke="#fff5e0" stroke-width="2" d="M2 12h8m-7 5h6"/><path stroke="#271e18" d="M15 6h35M15 8h35M15 25h35"/><text x="16" y="21" font-family="serif" font-size="11" font-weight="bold" fill="#271e18">GOAL</text>'
+      : id === 'f'
+      ? '<rect width="52" height="30" fill="#1e2424"/><rect x="3" y="3" width="46" height="14" fill="#101514"/><path stroke="#ffbb48" stroke-width="2" stroke-dasharray="2 1" d="M12 7H6v6h6v-3H9m6-3h6v6h-6zM24 14V7h6v7m-6-3h6m3-5v7h6"/><path stroke="#ffbb48" stroke-width="2" d="M4 21h14"/><path stroke="#fff8e8" stroke-width="2" d="M4 25h27m6-2h10"/>'
+      : '<rect width="52" height="30" fill="#241f49"/><path fill="#6550cf" d="M0 0h30L0 30z"/><path fill="#100f29" d="M35 3h15v24H35z"/><circle cx="9" cy="15" r="6" fill="#1b1839" stroke="#c9fb65"/><path stroke="#cefa69" stroke-width="3" d="M18 13h15m5 2h9"/><path stroke="#fff" stroke-width="2" d="M18 19h10M38 8h9m-9 14h9"/>';
+    return '<svg aria-hidden="true" viewBox="0 0 52 30">' + art + '</svg>';
+  }
+  function goalLookRow(perPiece) {
+    var custom = ['goal', 'scorer', 'pp', 'info', 'othergoal'].some(function (key) { return perPiece[key][0] !== 'muk'; });
+    var hint = '득점 띠와 카드, 선수 기록 판, 하프타임·종료 카드, 승부차기와 알림에 함께 적용해요.';
+    if (custom) hint += ' 따로 장착한 중계 세트와 조각이 우선해요.';
+    return '<section class="ifs-goallook" data-sttxt="중계 스타일 득점 그래픽 goal 띠 득점자 카드 선수 기록 판 클럽 임팩트 데이터 데스크 나이트 매치 터치라인 골 특보 홈 엔드">'
+      + '<div><b>중계 스타일</b><small>' + hint + '</small></div>'
+      + '<div class="ifs-goaltypes" role="group" aria-label="중계 스타일">' + GOAL_LOOKS.map(function (look) {
+        var id = look[0];
+        return '<button type="button" data-ifs="goallook" data-v="' + id + '" aria-pressed="' + (CFG.goallook === id) + '">'
+          + goalSwatch(id) + '<span><b>' + id.toUpperCase() + (id === 'e' ? ' (기본)' : '') + '</b><br>' + look[1] + '</span></button>';
+      }).join('') + '</div></section>'
+      + '<label class="ns-row st-tog" data-sttxt="채팅 비서 중계 스타일 V1 V2" style="margin:0">'
+      + '<span class="ns-ic" aria-hidden="true">💬</span><span><b>채팅·비서도 스타일 맞추기</b>'
+      + '<small>끄면 V1 · 채팅과 비서의 기본 모습 유지　/　켜면 V2 · 위에서 고른 중계 스타일 적용</small></span>'
+      + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>';
+  }
 
   function defaultCfg() {
     var pcs = {};
@@ -377,7 +439,7 @@
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
     pcs.bar.fmBoard = 'cover';
     var wSet = shopSet();
-    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true, bottom: false, compare: false }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
+    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', goallook: 'e', setchat: false, ui: { hover: true, thin: true, fmmodal: true, bottom: false, compare: false }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
 
   // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
@@ -387,7 +449,7 @@
     base.on = on;
     if (!on) return base;
     PIECES.forEach(function (p) { base.pieces[p.id].on = !!has[p.id]; });
-    // All 18 piece words use the loop above. The add-ons have different defaults.
+    // All piece words use the loop above. The add-ons have different defaults.
     base.pieces.coin.chip = !!has.coinchip && !has['-coinchip'];
     ['cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
     base.pieces.subcard.theirs = !has['-subtheirs'];
@@ -407,6 +469,8 @@
   }
   function normCfg(raw, txt) {
     var base = defaultCfg();
+    base.goallook = normGoalLook(raw && raw.goallook);
+    base.setchat = !!raw && raw.setchat === true;
     txtLooks = {};
     String(txt || '').toLowerCase().split(/[\s,]+/).forEach(function (word) {
       var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit)$/.exec(word);
@@ -438,6 +502,7 @@
       if (!s || typeof s !== 'object') return;
       if (typeof s.on === 'boolean') d.on = s.on;
       if (typeof s.place === 'string' && s.place) d.place = s.place;
+      if (p.id === 'scorer' && p.pl.indexOf(s.place7) >= 0) d.place7 = s.place7;
       if (s.scale === 90 || s.scale === 100 || s.scale === 115) d.scale = s.scale;
       if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
       if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
@@ -487,7 +552,7 @@
   var LAST_SAVED = '', pendingSizes = new Set(), pendingPlaces = new Set(), saving = false;
   function scheduleSave(resetId) {
     if (!READ_OK) { setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
-    applyWebCoexist();
+    if (!onlySet()) applyWebCoexist();
     if (resetId) pendingPlaces.add(resetId);
     if (SAVE_T) clearTimeout(SAVE_T);
     SAVE_T = setTimeout(saveChanges, pendingPlaces.size || pendingSizes.size ? 10 : 160);
@@ -514,6 +579,7 @@
       .then(function (j) {
         if (!j || j.ok === false) throw new Error('config');
         LAST_SAVED = cand;
+        try { if (window.YG && YG.matchSet) YG.matchSet.accept(payload); } catch (e) { }   // set-only-v1: saved style reaches 정보창 / 선수 기록 판 / chat now
         if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh();
         if (Array.isArray(j.moved)) {
           MOVED = {};
@@ -590,11 +656,14 @@
   }
 
   function miniPreview(pid, pal, pcfg) {
+    if (pal[0] === 'muk' && /^(goal|scorer|pp|ht|ft|pktrack|mcard|notice)$/.test(pid))
+      pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^(muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|info|goal|cap|othergoal)$/.test(pid)) op = '1';
+    if (/^([a-f]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|info|goal|cap|othergoal)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
+    if (pid === 'ht' || pid === 'ft') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">' + pid.toUpperCase() + '</span><span>' + (pid === 'ht' ? '1–1' : '2–1') + '</span></div><div style="color:' + dm + '">' + (pid === 'ht' ? '전반 종료' : '경기 종료') + '</div></div>';
     if (pid === 'bar') {
       var sk = CFG.board || 'fm';
       return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>성남</span><span style="color:' + ac + '">2:1</span><span>수원</span></div><div class="ifs-pv-r" style="color:' + dm + ';font-size:11.5px"><span>' + esc(sk.toUpperCase()) + '</span><span>67\'</span></div></div>';
@@ -617,6 +686,7 @@
     else if (meta.id === 'pp') parts.push((pcfg.sort === 'rat' ? '평점순' : '포지션순') + ' · 항목 ' + pcfg.cols.length);
     else if (meta.id === 'goal') parts.push(pcfg.hold + '초');
     else if (meta.id === 'cap') parts.push(pcfg.mode === 'pin' ? '고정' : '15초');
+    else if (meta.id === 'ht') parts.push('전반 종료 때');
     else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : ((pcfg.auto == null ? 600 : pcfg.auto) / 60) + '분');
     else if (meta.id === 'subcard') parts.push(pcfg.theirs ? '양 팀 교체' : '우리 팀만');
     else if (meta.id === 'othergoal') parts.push(pcfg.all ? '전체 경기' : '순위 경쟁 팀만');
@@ -686,7 +756,7 @@
 
   var selected = '', waiting = false;
   function preview() {
-    if (!HOST_EL || !CFG || HOST_EL.closest('details:not([open])')) return;
+    if (!HOST_EL || !CFG || onlySet() || HOST_EL.closest('details:not([open])')) return;
     try {
       if (window.YgInfmPrev) return window.YgInfmPrev.draw(HOST_EL, CFG, MOVED, setPalette(CFG.set), selected, previewSizes(), TXT_OFF);
       if (waiting) return;
@@ -766,6 +836,11 @@
 
   function render() {
     if (!HOST_EL || !CFG) return;
+    if (onlySet()) {
+      var none = { goal: ['muk'], scorer: ['muk'], pp: ['muk'], info: ['muk'], othergoal: ['muk'] };
+      HOST_EL.innerHTML = '<div class="ifs-wrap">' + goalLookRow(none) + '<small class="ifs-msg" role="status"></small></div>';
+      return;
+    }
     CFG.set = shopSet() || setPalette(String(CFG.set || '').toLowerCase())[0];
     var pal = setPalette(CFG.set), own = ownedOvSets(), perPiece = {};
     var looks = styleRow(pal, perPiece);
@@ -786,6 +861,8 @@
         '</small></div><button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] +
         '" aria-label="' + esc(o[1]) + '" aria-pressed="' + on + '">' + (on ? '켬' : '끔') + '</button></div>';
     }
+    perPiece.ht = perPiece.ft = perPiece.pktrack = perPiece.othergoal;
+    perPiece.mcard = perPiece.notice = perPiece.info;
     var html = '<div class="ifs-wrap"><div class="ifs-state" role="status"></div>'
       + '<div class="ifs-top">'
       + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic" aria-hidden="true"></span><span><b>FM 안에 표시</b><small>FM 화면에 직접 표시합니다. 꺼도 항목별 선택은 남습니다.</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
@@ -802,13 +879,14 @@
       + '파일이 없으면 FM 아래 선수 줄만 제어할 수 있습니다. 파일이 켜져 있을 때는 저장 시점이 같거나 더 최근인 전체 끔이 우선합니다. '
       + '파일에서 항목을 나중에 지정하면 득점·선수판·자막 등의 실제 표시가 달라질 수 있습니다. '
       + 'FM 득점 알림 읽기(nativegoal)는 파일 전용이며 득점 띠 또는 득점자 카드가 필요합니다.</small></div></details>'
-      + fold('looks', '중계 세트와 개별 장착', esc(pal[1]))
+      + fold('looks', '중계 스타일 · 세트와 개별 장착', esc(CFG.goallook.toUpperCase() + ' · ' + pal[1]))
       + '<div class="st-opt ifs-wardrobe" style="padding:8px 10px"><span class="st-ol"><b>FM 안 세트 · ' + esc(pal[1]) + '</b><small>웹과 FM 안에 함께 적용돼요. 코인샵에서 따로 장착한 조각은 세트를 바꿔도 유지돼요.</small></span>'
       + '<div class="ifs-sets">' + SETS.map(function (s) {
         var has = !!own[s[0]];
         return '<button type="button" class="ifs-set' + (CFG.set === s[0] ? ' on' : '') + (has ? '' : ' lk') + '" data-ifs="set" data-v="' + s[0] + '"' + (has ? '' : ' disabled title="코인샵 › 중계 세트에서 구입 후 고를 수 있어요"') + '>'
           + '<i class="ifs-sw" style="background:' + s[2] + ';border-color:' + s[6] + '"></i>' + esc(s[1]) + (has ? '' : ' 🔒') + '</button>';
       }).join('') + '</div>' + looks + '</div>'
+      + goalLookRow(perPiece)
       + '</details><details class="ifs-perf"' + (HOST_EL.querySelector('.ifs-perf[open]') ? ' open' : '') + '><summary>성능 부담 · 지난 1분　<small>평균 μs/프레임 · 최대 ms · FPS 미제공</small></summary><div class="ifs-perf-data">' +
         (perfHtml || '측정값 확인 중') + '</div></details></div>';
     function pieceHtml(m, idx) {
@@ -901,6 +979,13 @@
       render(); scheduleSave(); return;
     }
     if (!READ_OK && (act === 'set' || act === 'inherit')) { setStatus('연결 대기 · 장착 상태를 유지합니다.'); return; }
+    if (act === 'goallook') {
+      CFG.goallook = normGoalLook(v);
+      render(); scheduleSave();
+      var current = HOST_EL.querySelector('[data-ifs="goallook"][aria-pressed="true"]');
+      if (current) current.focus({ preventScroll: true });
+      return;
+    }
     if (act === 'set') { if (ownedOvSets()[v] && setPalette(v)[0] === v) wearLook('ovset', v); return; }
     if (act === 'inherit' && LOOK_SLOTS.some(function (s) { return s[0] === k; })) { wearLook(k, 'base'); return; }
     if (act === 'board') { CFG.board = v || 'fm'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
@@ -992,6 +1077,11 @@
   function onChange(e) {
     var t = e.target; if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
+    if (t.getAttribute('data-ifs-setchat')) {
+      CFG.setchat = !!t.checked;
+      scheduleSave();
+      return;
+    }
     var pid = t.getAttribute('data-ifs-pon');
     if (pid && CFG.pieces[pid]) { selected = pid; CFG.pieces[pid].on = !!t.checked; render(); scheduleSave(); }
   }
@@ -1013,7 +1103,8 @@
       X.ensure();
       if (CFG) wornChanged();
     }
-    if (!Y.shop && Y.loadMod) Y.loadMod('fanchat', ready);
+    if (onlySet()) { }
+    else if (!Y.shop && Y.loadMod) Y.loadMod('fanchat', ready);
     else if (Y.shop && Y.shop.__x && Y.shop.__x.ensure) Y.shop.__x.ensure();
     if (!el.__ifsBound) {
       el.__ifsBound = 1;
@@ -1039,10 +1130,12 @@
         original = j && (j.cfg || (typeof j.on === 'boolean' ? j : null));
         CFG = normCfg(original, j && j.txt);
         LAST_SAVED = JSON.stringify(CFG);
+        try { if (j && window.YG && YG.matchSet) YG.matchSet.accept(CFG); } catch (e) { }
         render();
       })
       .catch(function () {
         if (HOST_EL !== el) return;
+        if (onlySet()) { el.innerHTML = '<p class="st-note">설정을 읽지 못했어요. FM과 야고비 연결 후 다시 열어 주세요.</p>'; return; }
         READ_OK = false; original = null; masterEdited = false;
         CFG = normCfg(null, '');
         render();
@@ -1050,5 +1143,5 @@
       });
   }
 
-  Y.mods.infmset = { mount: mount, wornChanged: wornChanged };
+  Y.mods.infmset = { mount: mount, wornChanged: wornChanged, syncSet: syncSet };
 })();
