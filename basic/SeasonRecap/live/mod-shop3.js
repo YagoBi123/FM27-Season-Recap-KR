@@ -107,20 +107,9 @@
 
   // ── actions ──
   function done() { X.save(); Z.mirror(); X.apply(); X.draw(); }
-  function useBuy(k, v) { var x = Z.x3(), u = Z.USE[k], raw = u[0] * K, T = Z.tg(); if (!u) return false;
-    if (k === 'paper' || k === 'evt' || k === 'chant') { if (x.q[k]) return false; if (k === 'evt' && !v) return false; if (!Z.spend('use.' + k, raw, u[2] + (k === 'evt' ? ' · ' + ((EVT.filter(function (e) { return e[0] === v; })[0] || [0, v])[1]) : ''))) return false; Z.x3().q[k] = { at: Date.now(), v: v || '' }; return true; }
-    if (!v) return false; var o = pickOpts(k).filter(function (p) { return p[0] === v; })[0]; if (!o) return false;
-    if (!Z.spend('use.' + k, raw, u[2] + ' · ' + o[1])) return false; T = Z.tg();   // spend may have taken the other window's store
-    if (k === 'rem') (T.rem = T.rem || []).unshift(v);
-    else if (k === 'gold') (T.gold = T.gold || []).unshift(v);
-    else if (k === 'frame') { var t = o[2] || {}; (T.frame = T.frame || []).unshift({ id: v, day: String(t.id || '').split('|')[0].slice(0, 10), n: (t.legs || []).length, o: (+t.odds || 0).toFixed(2), w: Math.round((t.win || 0) / K) }); if (T.frame.length > 12) T.frame.length = 12; try { if (window.YG && YG.ybet && YG.ybet.pin) YG.ybet.pin(v); } catch (e) { } }   // keep the framed slip past the 100 log
-    return true; }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-s3use],[data-s3pick],[data-s3go],[data-s3goal],[data-s3big],[data-s3set],[data-s3save],[data-s3lv]') : null; if (!t || !t.closest('#ysk-shop')) return;
     e.preventDefault(); e.stopPropagation(); try { if (Z.sync) Z.sync(); } catch (er) { } var s = X.shop(); if (!s) return; var x = Z.x3();
-    if (t.hasAttribute('data-s3use')) { var k = t.getAttribute('data-s3use'); if (k === 'paper' || k === 'chant') { useBuy(k); done(); return; } UI.pick = k; UI.val = ''; X.draw(); return; }
-    if (t.hasAttribute('data-s3pick')) { var v = t.getAttribute('data-s3pick'); if (!v) { UI.pick = ''; UI.val = ''; } else UI.val = v; X.draw(); return; }
-    if (t.hasAttribute('data-s3go')) { if (useBuy(t.getAttribute('data-s3go'), UI.val)) { UI.pick = ''; UI.val = ''; } done(); return; }
     if (t.hasAttribute('data-s3goal')) { x.goal = t.getAttribute('data-s3goal'); s.rev = Date.now(); done(); return; }
     if (t.hasAttribute('data-s3big')) { var id = t.getAttribute('data-s3big'); if (X.own('big', id) || !Z.buy('big', id)) return; s.rev = Date.now(); if (x.goal === 'big.' + id) delete x.goal; if (id === 'stand' || id === 'statue') { UI.pick = 'set.' + id; UI.val = ''; UI.name = ''; } done(); return; }
     if (t.hasAttribute('data-s3set')) { var id2 = t.getAttribute('data-s3set'), T0 = Z.tg(); UI.pick = 'set.' + id2; UI.val = ''; UI.name = id2 === 'stand' ? T0.stand || '' : ''; X.draw(); return; }
@@ -128,8 +117,6 @@
       if (w === 'stand') { var nm = String(UI.name || '').replace(/[<>"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (!nm) return; T.stand = nm; }
       else { var q = String(UI.val || '').split('|'); if (!q[1]) return; T.statue = { id: +q[0] || 0, n: q.slice(1).join('|'), c: d.club || '', s: String(d.season || '') }; }
       s.rev = Date.now(); Z.log('big.' + w, 0, (w === 'stand' ? '응원석 이름 · ' + T.stand : '레전드 동상 · ' + T.statue.n)); UI.pick = ''; UI.val = ''; done(); return; }
-    if (t.hasAttribute('data-s3lv')) { var lk = t.getAttribute('data-s3lv'), p = lk.split('.'), it = X.item(p[0], p[1]); if (!it || !X.own(p[0], p[1])) return; var n = +x.lv[lk] || 1; if (n >= 3) return; var raw = Math.round(it[2] * (n === 1 ? 0.4 : 0.8) / K) * K;
-      if (!Z.spend('lv.' + lk, raw, '부품 다듬기 · ' + it[1] + ' Lv' + (n + 1))) return; Z.x3().lv[lk] = n + 1; done(); return; }
   }, true);
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-s3name')) UI.name = t.value; }, true);
 

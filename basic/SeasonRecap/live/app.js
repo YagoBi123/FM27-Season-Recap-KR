@@ -23044,6 +23044,10 @@
     return c.fjMs - (now - c.fjShown) + (c.hold || 0) + Math.min(60000, (c.aw || 0) + (c.awT ? now - c.awT : 0));
   }
   function fjMount(root, c) {
+    if (document.body.classList.contains('ysk-ovfjc-margin')) {
+      var face = root.querySelector('.fjc,.fjq,.f7') || root.firstElementChild;
+      if (face) face.setAttribute('data-ys-minute', String(c.min || '').replace(/['′]+$/, '′'));
+    }
     var slot = root.querySelector('[data-fjface]');
     if (slot && c.photo) { c.photo.className = slot.className; slot.replaceWith(c.photo); }
   }
@@ -23832,6 +23836,10 @@
     [].slice.call(bc).forEach(function (k) { if (/^ysk-(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap|ovfjc|ovft|ovrank|ovsub|ovcard|ovko|ovwh|ovng|ovhts|lv[23])-/.test(k) && want.indexOf(k) < 0) bc.remove(k); }); want.forEach(function (k) { bc.add(k); });
     try { ovClubVars(realN); } catch (e) { }   // shop-new-20: club colours for 머플러 · 홈 줄무늬 · 페넌트
     try { var cr = (want.indexOf('ysk-ovchat-crest') >= 0 || dCrest) && state.data && state.data.hasCrest ? 'url("/img/crest?v=' + encodeURIComponent(state.data.club || '') + '")' : ''; if (document.body.style.getPropertyValue('--ovp-crest') !== cr) { try { if (isOverlay && state.ovCrestWas != null && state.data && state.data.liveMatch && Date.now() - (state.ovCrestLog || 0) > 60000) { state.ovCrestLog = Date.now(); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovchat] crest ' + (cr ? 'on' : 'off') + ' hasCrest=' + !!state.data.hasCrest + ' parts=' + v }).catch(function () { }); } state.ovCrestWas = cr; } catch (e) { } if (cr) document.body.style.setProperty('--ovp-crest', cr); else document.body.style.removeProperty('--ovp-crest'); } } catch (e) { }   // ov-crest-v1
+    if (realN && /(?:^| )(?:cap-rule|ovchat-sidelight|ovfjc-margin)(?: |$)/.test(v) && !document.getElementById('ysWearCss')) {
+      var sw = document.createElement('link'); sw.id = 'ysWearCss'; sw.rel = 'stylesheet';
+      sw.href = '/v6-shop2-wear.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(sw);
+    }
     if (realN && !document.getElementById('ovpCss')) { var l = document.createElement('link'); l.id = 'ovpCss'; l.rel = 'stylesheet'; l.href = '/v6-ovparts.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); } }
   function ovClubVars(on) { var ds = document.body.style, c = String((state.data && state.data.color) || ''), q = /^#?([0-9a-f]{6})$/i.exec(c); if (!on || !q) { ds.removeProperty('--ovp-c1'); ds.removeProperty('--ovp-c2'); return; }
     var n = parseInt(q[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, L = (0.299 * r + 0.587 * g + 0.114 * b) / 255, k = L > 0.34 ? 0.34 / L : 1, v = 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')';   /* same darkening as the 중계 세트: white and amber stay readable */
