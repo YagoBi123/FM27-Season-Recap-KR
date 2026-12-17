@@ -175,6 +175,7 @@
         glass:['#17202e','#a7e6ff','#ffbca0',white],
         forum:['#f6f8fb','#1e4f89','#912452','#12294b'],
         prog:['#f8f0dd','#84203a','#1a547f','#20283b'],
+        s27:['#22171d','#ffc857','#ffae92',white],
       // end chat palettes
       })[id];
       if(Array.isArray(palette)) {

@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf", "group", "radio", "bus", "glass", "forum", "prog"];
+  const worn = ["scarf", "group", "radio", "bus", "glass", "forum", "prog", "s27"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -295,6 +295,19 @@ FRAME.ygcf-prog .fc-m[data-yg-f] {border-bottom:1px solid var(--cf-rule)!importa
 FRAME.ygcf-prog .fc-m[data-yg-f]::before {background-color:transparent!important}
 FRAME.ygcf-prog .fc-m[data-yg-f]::after {border-right:1px solid #b4787d}
 @media(min-width:471px) {FRAME.ygcf-prog .fc-m[data-yg-f] .fc-n {min-width:76px;border-right:1px solid var(--cf-rule)}}
+FRAME.ygcf-s27 {
+  --cf-title:"경기장 입장권";--cf-panel:#22171d;--cf-head:#51202c;--cf-accent:#ffc857;--cf-away:#ffae92;
+  --cf-rule:#856032;--cf-x:40px;--cf-time:0px;--cf-end:auto;--cf-left:80px;--cf-right:5px;
+  border-top:3px solid var(--cf-accent)!important
+}
+FRAME.ygcf-s27 .ovf-h {background:linear-gradient(105deg,var(--ovp-c1,#731f39) -120%,#51202c 45%)!important}
+FRAME.ygcf-s27 .ovf-h b::after {
+  display:inline-block!important;position:static!important;transform:none!important;content:"27/28"!important;
+  background:var(--cf-accent)!important;color:var(--cf-panel)!important;
+  margin-left:6px!important;padding:1px 5px!important;font:800 12px/18px system-ui!important;border-radius:2px
+}
+FRAME.ygcf-s27 .fc-m[data-yg-f]::after {border-right:1px dashed #d9994e}
+@media(min-width:471px) {FRAME.ygcf-s27 .fc-m[data-yg-f] .fc-n {min-width:76px}}
 
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
