@@ -512,6 +512,7 @@ namespace SeasonReview
                 case "/pt-heirlooms.webp": SendFile(stream, "pt-heirlooms.webp", "image/webp", inm); return;
                 case "/pt-courts.webp": SendFile(stream, "pt-courts.webp", "image/webp", inm); return;
                 case "/pt-markets.webp": SendFile(stream, "pt-markets.webp", "image/webp", inm); return;
+                case "/pt-platforms.webp": SendFile(stream, "pt-platforms.webp", "image/webp", inm); return;
             }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
