@@ -149,41 +149,88 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         '</div><div class="gx7-pair"><small>득점</small><b>' + fmt(s.goalsFor) + '</b><small>실점</small><b>' + fmt(s.goalsAgainst) + '</b><small>득실차</small><b>' +
         (valid(s.goalsFor) && valid(s.goalsAgainst) ? fmt(s.goalsFor-s.goalsAgainst) : '–') + '</b></div></div>';
     }
-    function player(p,snapshot) {
-      var who = esc(p.name);
-      return '<span class="gx7-who" title="' + who + '"' + (snapshot ? '' : ' data-pid="' + esc(Y.cleanName ? Y.cleanName(p.name) : p.name) + '"' + (+p.id>0 ? ' data-puid="' + esc(p.id) + '"' : '')) + '>' + who + '</span>';
-    }
-    function boards(sq) {
-      if (!sq.length) return blank('선수단 기록이 없습니다.');
-      var inj = sq.filter(function (p) { return p.injured; });
-      var due = sq.filter(function (p) { return !p.loanedIn && /^\d{4}-\d\d-\d\d$/.test(p.contract || '') && +p.contract.slice(0,4)>1; })
-        .sort(function (a,b) { return a.contract.localeCompare(b.contract); });
-      due = due.filter(function (p) { return p.contract === due[0].contract; });
-      function flag(p,stat,extra) {
-        return '<div class="gx7-line gx7-review"><span>' + esc(p.pos) + '</span>' + player(p) + '<span>' + esc(stat) + '</span><span>' + esc(extra) + '</span></div>';
+    // 1105 · The three boards share a roster and the existing home records toggle.
+    function lrBoards(sq) {
+      const roster = sq.filter(p => p && typeof p.name === 'string' && p.name.trim());
+      if (!roster.length) return '<div class="gx7-boards lr-boards">' + blank('선수단 기록이 없습니다.') + '</div>';
+      const count = n => valid(n) && Number.isSafeInteger(+n) && +n >= 0;
+      const mins = p => count(p.minutes) ? +p.minutes : -1;
+      const rate = (key, n) => valid(n) && +n >= 0 && +n <= 100 ? key + ' ' + fmt(n) + '%' : '';
+      const name = p => {
+        const pid = esc(Y.cleanName ? Y.cleanName(p.name) : p.name);
+        const uid = +p.id > 0 ? ' data-puid="' + esc(p.id) + '"' : '';
+        return '<button type="button" class="gx7-who" data-pid="' + pid + '"' + uid +
+          ' title="' + esc(p.name) + '">' + esc(p.name) + '</button>';
+      };
+      const band = (label, value, tone) => '<div class="lr-band ' + (tone || '') + '"><span>' +
+        esc(label) + '</span><b>' + esc(value) + '</b></div>';
+      const note = text => '<div class="lr-bnote">' + esc(text) + '</div>';
+      const empty = text => '<div class="lr-bempty">' + esc(text) + '</div>';
+      const card = (id, title, scope, content, footer) => '<div class="gx7-box lr-bcard">' +
+        lrCap(id, title, scope) + content + note(footer) + '</div>';
+
+      // A missing, malformed or sentinel date must not win the earliest-expiry sort.
+      function expiry(p) {
+        const date = p.contract;
+        if (p.loanedIn || typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) || +date.slice(0, 4) <= 1) return false;
+        const t = Date.parse(date);
+        return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === date;
       }
-      var checks = cap('TEAM SHEET','오늘의 점검','선수단　n = ' + sq.length) +
-        '<div class="gx7-sub"><b>부상 표시</b><span class="gx7-down">' + inj.length + '명</span></div>' +
-        (inj.slice(0,2).map(function (p) { return flag(p,valid(p.cond) ? '컨디션 ' + fmt(p.cond) + '%' : '',valid(p.sharp) ? '감각 ' + fmt(p.sharp) + '%' : ''); }).join('') || blank('부상 표시가 없습니다.')) +
-        '<div class="gx7-sub"><b>가장 먼저 끝나는 계약</b><span class="gx7-acc">' + (due.length ? esc(due[0].contract.replace(/-/g,'.')) + ' · ' + due.length + '명' : '–') + '</span></div>' +
-        (due.slice(0,2).map(function (p) { return flag(p, valid(p.minutes) ? fmt(p.minutes)+'분' : '',p.wageShown === true && p.wageText ? '주급 '+p.wageText : ''); }).join('') || blank('확인된 계약 만료일이 없습니다.')) +
-        foot('FM 선수단 · 항목별 최대 2명','부상 · 계약');
-      var players = sq.filter(function (p) { return valid(p.goals) && valid(p.assists); });
-      var ga = function (p) { return +p.goals + (+p.assists); };
-      players.sort(function (a,b) { return ga(b)-ga(a) || b.goals-a.goals || b.minutes-a.minutes; });
-      var total = players.reduce(function (n,p) { return n+ga(p); },0), mean = total/players.length, best = total ? ga(players[0]) : 0;
-      function cols(a,b,c,e,f,g,head) {
-        return '<div class="gx7-line' + (head?' gx7-hd':'') + '"><span>' + a + '</span>' + b + '<span>' + c + '</span><span>' + e + '</span><span>' + f + '</span><b class="gx7-acc">' + g + '</b></div>';
+      const hurt = roster.filter(p => p.injured);
+      const expiring = roster.filter(expiry).sort((a,b) => a.contract.localeCompare(b.contract));
+      const due = expiring.filter(p => p.contract === expiring[0].contract);
+      function check(p, injury) {
+        const metric = injury ? rate('컨디션', p.cond) : (mins(p) >= 0 ? fmt(p.minutes) + '분' : '');
+        const extra = injury ? rate('감각', p.sharp) : (p.wageShown === true && p.wageText ? '주급 ' + p.wageText : '');
+        return '<div class="lr-check"><span>' + esc(p.pos) + '</span>' + name(p) +
+          '<span>' + esc(metric) + '</span><span>' + esc(extra) + '</span></div>';
       }
-      var leaders = cap('PLAYER INDEX','공격 포인트','<span class="gx7-acc">● 골</span>　● 도움');
-      if (best) {
-        leaders += cols('순위','<span class="gx7-who">선수</span>','골 ＋ 도움','골','도움','합계',true);
-        leaders += players.filter(function (p) { return ga(p)>0; }).slice(0,5).map(function (p,j) {
-          var bar = '<span class="gx7-ga"><i style="width:'+(p.goals*100/best)+'%"></i><i style="width:'+(p.assists*100/best)+'%"></i><u style="left:'+(mean*100/best)+'%"></u></span>';
-          return cols(j+1,player(p),bar,fmt(p.goals),fmt(p.assists),fmt(ga(p)));
-        }).join('') + foot('FM 선수 기록 · 전체 대회','세로선 평균 '+fmt(mean,2)+' · 동률 시 득점순');
-      } else leaders += blank('아직 골과 도움이 없습니다.');
-      return '<div class="gx7-boards"><div class="gx7-box">' + checks + '</div><div class="gx7-box">' + leaders + '</div></div>';
+      const checks = card('TEAM SHEET', '오늘의 점검', '선수단 ' + roster.length + '명',
+        band('부상 표시', hurt.length + '명', 'lr-injury') +
+        (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없습니다.')) +
+        band('가장 먼저 끝나는 계약', due.length ? due[0].contract.replace(/-/g, '.') + ' · ' + due.length + '명' : '–', 'lr-expiry') +
+        (due.slice(0, 2).map(p => check(p, false)).join('') || empty('확인된 계약 만료일이 없습니다.')),
+        '부상과 계약은 항목별 최대 2명 표시');
+
+      // Include known 0+0 records in the baseline, but only positive totals in the top five.
+      const scoring = roster.filter(p => count(p.goals) && count(p.assists));
+      const ga = p => +p.goals + (+p.assists);
+      const avg = scoring.length ? scoring.reduce((sum,p) => sum + ga(p), 0) / scoring.length : 0;
+      const top = scoring.filter(p => ga(p) > 0).sort((a,b) =>
+        ga(b) - ga(a) || b.goals - a.goals || mins(b) - mins(a)).slice(0, 5);
+      const best = top.length ? ga(top[0]) : 0;
+      const header = '<div class="lr-points lr-phead"><span>순위</span><span>선수</span>' +
+        '<span>골 + 도움</span><span>골</span><span>도움</span><span>합계</span></div>';
+      const scores = top.map((p,i) => {
+        const bar = '<span aria-hidden="true" class="lr-split"><i style="width:' + p.goals * 100 / best +
+          '%"></i><i style="width:' + p.assists * 100 / best + '%"></i><u style="left:' + avg * 100 / best + '%"></u></span>';
+        return '<div class="lr-points"><span>' + (i + 1) + '</span>' + name(p) + bar +
+          '<span>' + fmt(p.goals) + '</span><span>' + fmt(p.assists) + '</span><b>' + fmt(ga(p)) + '</b></div>';
+      }).join('');
+      const leaders = card('PLAYER INDEX', '공격 포인트', '전체 대회',
+        best ? header + scores : empty(scoring.length ? '아직 골과 도움이 없습니다.' : '골과 도움 기록을 기다리고 있습니다.'),
+        scoring.length ? '선수단 평균 ' + fmt(avg,2) + '개 · 동률 시 득점순' : '골과 도움이 모두 확인된 선수 기준');
+
+      // Unknown minutes are a separate count, especially at the start of a season.
+      const bins = [0,0,0,0], labels = ['900분 이상','450~899분','1~449분','0분'];
+      let unknown = 0;
+      roster.forEach(p => {
+        const n = mins(p);
+        if (n < 0) unknown++;
+        else bins[n >= 900 ? 0 : n >= 450 ? 1 : n > 0 ? 2 : 3]++;
+      });
+      const known = roster.length - unknown, active = known - bins[3];
+      const dots = active > 0 && Math.max(...bins) <= 22;
+      const summary = bins.filter(Boolean).length === 1 ? '출전 ' + active + '명 · 아직 미출전 ' + bins[3] + '명' :
+        known + '명 중 ' + active + '명 출전';
+      const distribution = bins.map((n,i) => '<div class="lr-min lr-min-' + i + '"><span>' + labels[i] +
+        '</span><span class="lr-dots" aria-hidden="true">' + (dots ? '<i></i>'.repeat(n) : '') +
+        '</span><b>' + n + '명</b></div>').join('');
+      const minutes = card('SQUAD MINUTES', '출전 시간 분포', '전체 대회',
+        known ? band(unknown ? '기록 확인' : '시즌 누적', summary) + distribution : empty('출전 시간 기록을 기다리고 있습니다.'),
+        [dots ? '점 1개당 1명' : '', known ? '450분 미만 ' + (bins[2] + bins[3]) + '명' : '',
+          unknown ? '미상 ' + unknown + '명' : ''].filter(Boolean).join(' · '));
+      return '<div class="gx7-boards lr-boards">' + checks + leaders + minutes + '</div>';
     }
     css += `
 /* LR5 · dimensions resolve against the available home column, not the window. */
@@ -339,6 +386,61 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-bins span{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:3px;border-bottom:2px solid;padding-bottom:5px}
 .gx7-today .lr-bins>div>b{font-size:max(12px,.93em)}
 .gx7-today .lr-key{border-top:1px solid var(--gx-line);text-align:center;padding-top:8px;color:var(--gx-muted);font-size:max(12px,.9em)}
+/* 1105 · The existing .gx7-boards parent remains the single fold target. */
+.gx7-today .gx7-boards.lr-boards{container:lrboards / inline-size;grid-template-columns:minmax(0,347fr) minmax(0,352fr) minmax(0,301fr);gap:12px;font-size:var(--lr-font)}
+.gx7-today .lr-boards>.gx7-empty{grid-column:1/-1}
+.gx7-today .lr-boards .lr-bcard{container:lrboard / inline-size;min-width:0;min-height:clamp(254px,16cqi,295px);padding:0;border-radius:4px}
+.gx7-today .lr-boards .lr-cap{padding:9px var(--lr-pad) 7px}
+.gx7-today .lr-boards .lr-bnote{padding:7px var(--lr-pad);font-weight:500;font-size:max(.86em,12px);color:var(--gx-muted);border-top:1px solid var(--gx-line)}
+.gx7-today .lr-boards .lr-bempty{display:flex;align-items:center;flex:auto;color:var(--gx-muted);padding:6px var(--lr-pad)}
+.gx7-today .lr-boards .lr-band{display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;padding:4px var(--lr-pad);background:var(--gx-soft);font-size:max(.93em,12px);font-weight:650}
+.gx7-today .lr-boards .lr-injury{--marker:var(--gx-down)}
+.gx7-today .lr-boards .lr-expiry{--marker:var(--gx-acc)}
+.gx7-today .lr-boards :is(.lr-injury,.lr-expiry)>span{border-left:3px solid var(--marker);padding-left:8px}
+.gx7-today .lr-boards :is(.lr-injury,.lr-expiry)>b{color:var(--marker)}
+.gx7-today .lr-boards :is(.lr-check,.lr-points,.lr-min){display:grid;flex:1 0 auto;align-items:center;gap:3px 8px;padding:5px 0;margin:0 var(--lr-pad);font-weight:600}
+.gx7-today .lr-boards :is(.lr-check,.lr-points,.lr-min)+:is(.lr-check,.lr-points,.lr-min){border-top:1px solid var(--gx-line)}
+.gx7-today .lr-boards button.gx7-who{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-align:left;overflow-wrap:anywhere;margin:0;min-height:0;border:0;padding:0;background:none;color:var(--gx-ink);font:inherit;font-weight:700;cursor:pointer}
+.gx7-today .lr-boards button.gx7-who:focus-visible{-webkit-line-clamp:unset;outline:2px solid var(--gx-acc);outline-offset:2px}
+.gx7-today .lr-boards button.gx7-who:hover{color:var(--gx-acc)}
+.gx7-today .lr-boards .lr-check{grid-template-columns:2.7em minmax(0,1fr) minmax(0,.65fr) minmax(0,1.05fr);text-align:right}
+.gx7-today .lr-boards .lr-check>span:first-child{padding:2px 0;border-radius:2px;text-align:center;font-size:max(.8em,11px);background:var(--gx-soft)}
+.gx7-today .lr-boards .lr-check>span:not(:last-child){color:var(--gx-muted)}
+.gx7-today .lr-boards .lr-check>span:last-child{font-size:max(.91em,12px)}
+.gx7-today .lr-boards .lr-points{grid-template-columns:2.5em minmax(0,1fr) minmax(0,min(26%,130px)) repeat(3,minmax(2.25em,9%));text-align:center;column-gap:6px}
+.gx7-today .lr-boards .lr-phead{flex:none;padding:4px var(--lr-pad);margin:0;background:var(--gx-soft);color:var(--gx-muted);font-weight:500}
+.gx7-today .lr-boards .lr-phead>span{font-size:max(.85em,12px)}
+.gx7-today .lr-boards .lr-phead>span:nth-child(2){text-align:left}
+.gx7-today .lr-boards .lr-points b,.gx7-today .lr-boards .lr-phead>span:nth-child(4){color:var(--gx-acc)}
+.gx7-today .lr-boards .lr-phead>span:nth-child(5){color:var(--lr-purple)}
+.gx7-today .lr-boards .lr-points .lr-split{height:7px;display:flex;position:relative;background:var(--gx-line)}
+.gx7-today .lr-boards .lr-split i{background:var(--gx-acc)}
+.gx7-today .lr-boards .lr-split i+i{background:var(--lr-purple)}
+.gx7-today .lr-boards .lr-split u{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--gx-ink);box-shadow:0 0 0 1px var(--gx-panel)}
+.gx7-today .lr-boards .lr-min{grid-template-columns:minmax(6em,28%) minmax(0,1fr) 3.8em}
+.gx7-today .lr-boards .lr-min b{text-align:right}
+.gx7-today .lr-boards .lr-dots{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));row-gap:3px;color:var(--gx-acc)}
+.gx7-today .lr-boards .lr-dots i{width:min(12px,73%);border-radius:50%;aspect-ratio:1;background:currentColor;justify-self:center}
+.gx7-today .lr-boards .lr-min-1 .lr-dots{color:var(--gx-up)}
+.gx7-today .lr-boards .lr-min-2 .lr-dots{color:var(--lr-blue)}
+.gx7-today .lr-boards .lr-min-3 .lr-dots{color:var(--lr-purple)}
+@container (width < 1500px){.gx7-today .gx7-boards.lr-boards{margin-top:10px;gap:10px}}
+@container lrboards (width < 1240px){
+  .gx7-today .lr-boards .lr-points{grid-template-columns:2.5em minmax(0,1fr) repeat(3,2.7em)}
+  .gx7-today .lr-boards .lr-points>:nth-child(3){display:none}
+  .gx7-today .lr-boards .lr-check{grid-template-columns:2.7em minmax(0,1fr) minmax(0,6.5em)}
+  .gx7-today .lr-boards .lr-check>span:last-child:not(:empty){grid-column:2/-1;text-align:left;color:var(--gx-muted)}
+  .gx7-today .lr-boards .lr-check>span:last-child:empty{display:none}
+}
+@container (width < 1100px){
+  .gx7-today .gx7-boards.lr-boards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container lrboards (width < 1100px){.gx7-today .lr-boards .lr-bcard:last-child{grid-column:1/-1}}
+@container (width < 800px){.gx7-today .gx7-boards.lr-boards{grid-template-columns:minmax(0,1fr)}}
+@container lrboard (width < 350px){
+  .gx7-today .lr-boards .lr-points{grid-template-columns:2em minmax(0,1fr) repeat(3,2.25em);column-gap:3px}
+  .gx7-today .lr-boards .lr-min{grid-template-columns:5.7em minmax(0,1fr) 3em}
+}
 `;
     // LR5 · the live home only. Read the markup todayCard has already computed.
     function lrCap(kicker, name, scope) {
@@ -642,7 +744,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = original;
-      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + boards(squad) +
+      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad) +
         (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
     }
     // A single delegated handler, installed once with the module. Clicks still use data-go.
@@ -668,7 +770,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var lead = '<div class="gx7-club">' + pitch + '<small>LEAGUE REPORT　/　' + esc(d.season) + '</small><div class="gx7-clubtitle">' + crest + esc(d.club) + code +
         '</div><div class="gx7-stats"><div><small>리그 순위</small><strong>' + fmt(s.position) + '<em>위</em></strong></div><div><small>승점</small><strong class="gx7-acc">' + fmt(s.points) + '<em>점</em></strong></div></div></div>';
       var strip = '<div class="gx7-box gx7-head">' + lead + streak(d,s,ppg,review) + record(s) + foot('FM 리그 기록 · ' + fmt(s.played) + '경기','경기당 승점 증감은 시즌 평균 ' + fmt(ppg,2) + ' 대비') + '</div>';
-      var detail = review ? '' : boards((Array.isArray(d.squad) ? d.squad : []).filter(function (p) { return p && p.name; }));
+      var detail = '';
       return '<section class="gx7 gx7-today">' + strip + detail +
         (original ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + original + '</details>' : '') + '</section>';
     };
