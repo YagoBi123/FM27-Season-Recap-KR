@@ -1,5 +1,5 @@
 ---
-type: change
+type: better
 icon: 💬
 title: 비서는 늘 중계 스타일
 ---
