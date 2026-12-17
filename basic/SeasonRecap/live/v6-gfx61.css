@@ -40,3 +40,19 @@ html[data-uiskin="pixel-town"] body.v6 .g61 :is(.g61-chip,.g61-dot){border-radiu
 html[data-uiskin="pixel-town"] body.v6 .g61 .g61-head>b{background:var(--g61-a);color:var(--g61-panel);padding:1px 5px}
 html[data-uiskin="pixel-town"] body.v6 .g61 .g61-rail i{background-image:repeating-linear-gradient(90deg,transparent 0 8px,#160e254a 8px 10px)}
 @container(max-width:740px){.g61>.g61-grid{grid-template-columns:1fr}.g61-head{gap:5px}.g61-panel{padding:11px}}
+.g61-now .g61-panel:first-child{background:linear-gradient(115deg,color-mix(in srgb,var(--g61-a) 9%,var(--g61-panel)),var(--g61-panel));border-color:color-mix(in srgb,var(--g61-a) 35%,var(--g61-line))}
+.g61-now .g61-content{display:flex;flex-direction:column;justify-content:space-between;gap:7px;flex:1}
+.g61-places{display:flex;align-items:center;flex-wrap:wrap;gap:7px;justify-content:space-between;color:var(--g61-muted);padding-block:5px}
+.g61-places strong{display:block;font-size:clamp(24px,2vw,40px);line-height:1.23;color:var(--g61-ink);letter-spacing:-.025em}
+.g61-places div:first-child strong{color:var(--g61-a)}
+.g61-places div:nth-child(3) strong{color:var(--g61-g)}
+.g61-places small{font-size:.55em;margin-inline-start:3px}
+.g61-now .g61-to{padding:4px 8px;font:inherit;font-weight:650;cursor:pointer;background:var(--g61-soft);border:1px solid var(--g61-line);border-radius:var(--g61-radius);color:var(--g61-a)}
+.g61-now .g61-to:hover{border-color:currentColor}
+.g61-date{display:grid;grid-template-columns:auto auto 32px minmax(0,1fr) minmax(0,auto);align-items:center;gap:8px;overflow-wrap:anywhere}
+.g61-date>span:last-child{text-align:end;max-width:10em;color:var(--g61-muted)}
+.g61-date+.g61-date{padding-top:6px;border-top:1px solid var(--g61-line)}
+body.v6 #view-now.g61-on-now .hh-m{background:linear-gradient(110deg,var(--panel),var(--soft))}
+body.v6 #view-now.g61-on-now :is(.hh-bx b,.hh-r>span){white-space:normal;overflow-wrap:anywhere}
+body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.h3-head button,.lr-mast small){font-size:13px}
+@media(max-width:1420px){.g61-now .g61-date .g61-chip{display:none}.g61-now .g61-date{grid-template-columns:auto auto minmax(0,1fr) minmax(0,auto);gap:6px;min-height:31px}.g61-places .g61-ring{max-width:54px;max-height:54px}}

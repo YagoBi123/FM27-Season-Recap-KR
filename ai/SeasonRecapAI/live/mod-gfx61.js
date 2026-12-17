@@ -82,6 +82,55 @@
   }
   var K={e:e,n:n,grid:grid,head:head,panel:panel,tile:tile,tag:tag,form:form,bar:bar,bars:bars,ring:ring,spark:spark,pitch:pitch,chip:chip,heat:heat,empty:empty,
     row:function(h){return div('row',h);},between:function(h){return div('between',h);}};
+  add('now', function (root, d, K, Y) {
+    var skin = document.documentElement.getAttribute('data-uiskin'), s = d.status || {}, m = d.liveMatch && d.liveMatch.match;
+    if (skin === 'pixel-town' || d.phase === 'review' || d.seasonComplete || (m && m.live) ||
+        !d.club || (Y.state && Y.state.noClub) || root.querySelector('.gpt-home,.card.livematch')) return;
+    var at = root.querySelector(':scope > .card.hh,:scope > .gx7-today,:scope > .card.today,:scope > .cols.now3');
+    var n = K.n, e = K.e, played = n(s.played), left = n(s.remaining), pos = n(s.position), pts = n(s.points);
+    if (!at || !(played > 0) || !(pos > 0) || pts === null) return;
+    var table = Array.isArray(d.table) ? d.table.filter(function (x) { return x && x.team; }) : [];
+    var mine = table.find(function (x) { return x.mine; });
+    if (mine && (n(mine.points) !== pts || n(mine.pos) !== pos || n(mine.played) !== played)) table = [];
+    if(d._tableOld)table=[];
+    var near = mine && table.find(function (x) { return !x.mine && n(x.pos) === (pos === 1 ? 2 : pos - 1); });
+    var gap = near && n(near.points) !== null ? Math.abs(near.points - pts) : null;
+    var chase = pos > 1 && near && near.zone === 'up' && mine.zone !== 'up';
+    function kpi(l, v, u) { return '<div><span>' + e(l) + '</span><strong>' + e(v) + '<small>' + u + '</small></strong></div>'; }
+    var race = '<div class="g61-places">' + kpi('순위', pos, '위') + kpi('승점', pts, '점') +
+      (gap !== null ? kpi(chase ? '승격권과 차이' : near.pos + '위와 차이', gap, '점') : '') +
+      (left !== null && left >= 0 ? K.ring(100 * played / (played + left), played + '/' + (played + left), 'a') : '') + '</div>';
+    race += K.between('<span>' + e(gap === null ? d.division || d.club : near.team + ' ' + near.points + '점') + '</span>' +
+      K.tag(left === null || left < 0 ? played + '경기 완료' : left + '경기 남음', 'a'));
+    var f = String((mine && table.length && mine.form) || s.form || '').slice(-5);
+    var first = K.panel(1, chase ? '승격 경쟁' : '리그 경쟁', '', race, /^[WDL]+$/.test(f) ? K.form(f) : '');
+    var fixtures = !d._nxHeld && Array.isArray(d.next) ? d.next.filter(function (x) { return x && x.opp; }).slice(0, 3) : [];
+    var list = fixtures.map(function (x) {
+      var t = x.league && table.find(function (r) { return r.team === x.opp; });
+      var side = x.home == null ? '—' : x.home ? '홈' : '원정';
+      return '<div class="g61-date"><time>' + e(String(x.date || '—').replace(/^\d{4}-(\d\d)-(\d\d).*$/, '$1.$2')) +
+        '</time>' + K.tag(side, x.home ? 'g' : 'b') + K.chip(x.opp, true) + '<b>' + e(x.opp) +
+        '</b><span>' + e(t && n(t.pos) > 0 ? t.pos + '위' + (n(t.points) === null ? '' : ' · ' + t.points + '점') : x.comp || '') + '</span></div>';
+    }).join('');
+    var games = K.panel(2, '다가오는 일정', '', list || K.empty(d._nxHeld ? '상대 확인 중' : '다음 경기 일정 대기 중'),
+      '<button type="button" class="g61-to" data-go="matches">전체 일정 ↗</button>');
+    var rounds = d.chart && d.chart.rounds, end = 0, map = Object.create(null), curve = [];
+    if (Array.isArray(rounds)) rounds.forEach(function (r) {
+      if (!r) return;
+      var a = n(r.round), b = n(r.pos);
+      if (Number.isSafeInteger(a) && a > 0 && Number.isInteger(b) && b > 0) { map[a] = b; end = Math.max(end, a); }
+    });
+    if (end > played + 1) end = 0;
+    var start = Math.max(1, end - 9);
+    for (var i = start; i <= end; i++) curve.push(map[i] || null);
+    var from = curve.findIndex(Boolean), plot = K.empty('순위 기록이 두 경기 이상 쌓이면 표시됩니다.');
+    if (from >= 0 && end > start + from) {
+      start += from;
+      plot = K.spark(curve.slice(from), 'a', true) +
+        K.between('<span>' + start + 'R · ' + map[start] + '위</span><b>' + end + 'R · ' + map[end] + '위</b>');
+    }
+    return { at: at, html: K.grid('1.12fr 1.1fr 1fr', first + games + K.panel(3, '순위 흐름', '', plot)) };
+  });
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;
