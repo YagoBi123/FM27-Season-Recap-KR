@@ -210,7 +210,7 @@ namespace SeasonReview
                 2 => P4Rgb(_ppLook.Id switch
                 {
                     "a" => 0x304660, "b" => 0xdce5e8, "c" => 0x443c70,
-                    "d" => 0x205b52, "e" => 0xe6c69c, _ => 0x39413c
+                    "d" => 0x205b52, "e" => 0xe6c69c, "g" => 0x103836, _ => 0x39413c
                 }),
                 _ => Color.clear
             };
@@ -293,6 +293,31 @@ namespace SeasonReview
 
         private Color P4CueInk(P4Cue cue) => cue == P4Cue.Goal ? _ppLook.HotText : Color.white;
 
+        // The original ring remains mounted for a live switch back to A–F.
+        // Allocate the smaller horizontal meter only on a G build or re-skin.
+        private void P4GroundFitness(Pp4Row r, int cond)
+        {
+            if (r.FitnessSlot == null || _ppLook.Id != "g") return;
+            if (r.GroundFitness == null)
+            {
+                float u = _pp4.Unit;
+                var cell = r.GroundFitness = P4Box(r.FitnessSlot);
+                cell.style.width = 32 * u;
+                r.GroundNumber = P4Text(cell, "", 15, _ppLook.Text, true, true);
+                var lane = P4Box(cell, 3 * u);
+                lane.style.backgroundColor = new StyleColor(_ppLook.Track);
+                Round(lane, u);
+                r.GroundFill = P4Box(lane, 3 * u);
+                Round(r.GroundFill, u);
+            }
+            var cue = r.Tile.Cue;
+            var ink = cue != P4Cue.None ? P4CueInk(cue) : _ppLook.Text;
+            r.GroundNumber.style.color = new StyleColor(ink);
+            r.GroundNumber.text = cond is > 0 and <= 100 ? ScoreText(cond) : "–";
+            r.GroundFill.style.width = new StyleLength(Length.Percent(cond is > 0 and <= 100 ? cond : 0));
+            r.GroundFill.style.backgroundColor = new StyleColor(cue != P4Cue.None ? ink : _ppLook.Accent);
+        }
+
         private void P4RowSkin(Pp4Row r)
         {
             var cue = _ppLook.Family ? r.Tile.Cue : P4Cue.None;
@@ -310,7 +335,10 @@ namespace SeasonReview
             {
                 r.Cond.style.color = new StyleColor(cue == P4Cue.Low ? P4Rgb(0xffe69d) : marked ? ink : _ppLook.Text);
                 r.RingKey = 255;
-                if (r.Stamp.HasValue)
+                P4Show(r.Ring, _ppLook.Id != "g");
+                if (r.GroundFitness != null) P4Show(r.GroundFitness, _ppLook.Id == "g");
+                if (_ppLook.Id == "g") P4GroundFitness(r, r.Tile.LastCond);
+                else if (r.Stamp.HasValue)
                     ApplyPpFitnessRing(r.Ring, ref r.RingKey, r.Tile.LastCond, r.RingArc, cue);
             }
             P4CounterSkin(r.Goal, cue);
@@ -400,6 +428,8 @@ namespace SeasonReview
             public string FaceName, ChipCache;
             public byte RingKey = 255;
             public Label Name, No, Sub, Summary, Body, Card, Cond, Rating, Initials;
+            public VisualElement GroundFitness, GroundFill;
+            public Label GroundNumber;
             public Pp4Counter Goal, Assist;
             public Pp4Tile Tile;
             public string Key => Tile.Key;
@@ -418,7 +448,7 @@ namespace SeasonReview
         private sealed class Pp4View
         {
             public bool Ready, PendingLook, SplitFirstBind;
-            public VisualElement HeaderLine, Clock, Dot, CrestBox;
+            public VisualElement HeaderLine, Clock, Dot, CrestBox, GroundMark;
             public (int Order, int Slice, bool Home, string Label, string Name) Signal;
             public DateTime SignalUntil, TrendUntil;
             public string TrendDay, TrendTeam, TrendName, TrendLine, TrendTag;
@@ -849,6 +879,8 @@ namespace SeasonReview
             P4Divider(_ppHeaderBand, (look.Id == "orbit" ? 3f : look.Id == "e" ? 2f : 1f) * v.Unit, rule);
             P4Divider(v.HeaderLine, look.Id == "e" ? v.Unit : 0f, rule);
             v.Home.style.fontSize = (look.Id == "e" ? 18 : look.Family ? 16 : 15) * v.Unit;
+            GroundHeader(ref v.GroundMark, v.HeaderLine, look, v.Unit);
+            P4Show(v.CrestBox, look.Id != "g");
             v.CrestBox.style.backgroundColor = new StyleColor(look.Family ? look.Accent : Set51.Gold);
             v.Crest.style.color = new StyleColor(look.Family ? look.OnAccent : Set51.Ink);
 
@@ -1816,7 +1848,9 @@ namespace SeasonReview
             if (old?.Name != p.Name) P4RowFace(r, p.Name);
             BindPp4Tile(r.Tile, p, false, pos == "GK", preparedName: d.Display[index], preparedRating: d.Rating[index]);
             if (cueChanged) P4RowSkin(r);
-            if (r.Ring != null && (!cueChanged || old == null) && (old?.Cond != key.Cond || old?.Ring != key.Ring))
+            if (_ppLook.Id == "g" && !cueChanged && old?.Cond != key.Cond)
+                P4GroundFitness(r, p.Cond);
+            if (_ppLook.Id != "g" && r.Ring != null && (!cueChanged || old == null) && (old?.Cond != key.Cond || old?.Ring != key.Ring))
                 ApplyPpFitnessRing(r.Ring, ref r.RingKey, p.Cond, r.RingArc, _ppLook.Family ? key.Cue : P4Cue.None);
             bool highChanged = old == null || (old.Value.Rating >= 7f) != (p.Rating >= 7f);
             if (r.Rating != null && (cueChanged || highChanged || old?.RateBg != key.RateBg || old?.RateFg != key.RateFg))

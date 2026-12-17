@@ -13,6 +13,9 @@ namespace SeasonReview {
         private const int PkMaxSlots = 10, PkBufSlots = 32;
         private const double PkEndHoldSec = 4.0;
 
+        private VisualElement _pkGroundMark;
+        private readonly Label[] _pkGroundHome = new Label[5], _pkGroundAway = new Label[5];
+        private bool _pkGround;
         private GameObject _pkObject;
         private PanelSettings _pkSettings;
         private VisualElement _pkHolder, _pkCard, _pkWrap, _pkRowsCol;
@@ -324,8 +327,8 @@ namespace SeasonReview {
 
             // Sudden death adds dots in pairs (Home + Away), max 10 shown then window-scrolls to keep latest rounds in view.
             int rounds = Math.Max(5, Math.Max(_pkSpoilHN, _pkSpoilAN) + (!_pkEnded && _pkSpoilHN == _pkSpoilAN && _pkSpoilHN >= 5 ? 1 : 0));
-            int shownCols = Math.Min(PkMaxSlots, rounds);
-            int startIdx = Math.Max(0, rounds - PkMaxSlots);
+            int shownCols = Math.Min(_pkGround ? _pkGroundHome.Length : PkMaxSlots, rounds);
+            int startIdx = Math.Max(0, rounds - shownCols);
 
             if (shownCols != _pkAppliedCols) {
                 _pkAppliedCols = shownCols;
@@ -362,6 +365,12 @@ namespace SeasonReview {
                 int kIdx = startIdx + i;
                 byte hs = kIdx < _pkSpoilHN && kIdx < PkBufSlots ? _pkSpoilH[kIdx] : (byte)1;
                 byte @as = kIdx < _pkSpoilAN && kIdx < PkBufSlots ? _pkSpoilA[kIdx] : (byte)1;
+                if (_pkGround)
+                {
+                    GroundKick(_pkGroundHome[i], ref _pkHomeState[i], hs, look);
+                    GroundKick(_pkGroundAway[i], ref _pkAwayState[i], @as, look);
+                    continue;
+                }
                 StylePkSlot(_pkHomeSlots[i], ref _pkHomeState[i], hs);
                 StylePkSlot(_pkAwaySlots[i], ref _pkAwayState[i], @as);
             }
@@ -421,6 +430,45 @@ namespace SeasonReview {
             try { if (_pkTexMissed != null) UnityEngine.Object.Destroy(_pkTexMissed); } catch (Exception) { }
             try { if (_pkTexPending != null) UnityEngine.Object.Destroy(_pkTexPending); } catch (Exception) { }
             _pkTexScored = _pkTexMissed = _pkTexPending = null;
+        }
+
+        private void GroundKick(Label glyph, ref byte previous, byte state, InFmLook look)
+        {
+            if (previous == state) return;
+            previous = state;
+            glyph.text = state == 2 ? "○" : state == 3 ? "×" : "—";
+            glyph.style.color = new StyleColor(state == 2 ? look.Accent : state == 3 ? look.CancelEdge : look.Muted);
+            _pkUpdates++;
+        }
+
+        // Preserve native pictures for other styles and the cumulative score
+        // supplied by the spoiler gate. Repaint only the last five attempts.
+        private void SwitchGroundKicks(VisualElement[] slots, Label[] labels, byte[] states, InFmLook look)
+        {
+            for (int i = 0; i < labels.Length; i++)
+            {
+                var dot = slots[i];
+                byte state = states[i];
+                states[i] = 0;
+                if (_pkGround)
+                {
+                    if (labels[i] == null)
+                    {
+                        var glyph = labels[i] = BandLabel(dot, look.Text);
+                        glyph.style.left = glyph.style.top = 0;
+                        glyph.style.width = glyph.style.height = new StyleLength(Length.Percent(100));
+                        glyph.style.fontSize = Mathf.Max(12f / PpPanelScale(), 16f * _pkUnit);
+                    }
+                    dot.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+                    SetScorerDisplay(labels[i], true);
+                    GroundKick(labels[i], ref states[i], state, look);
+                }
+                else
+                {
+                    if (labels[i] != null) SetScorerDisplay(labels[i], false);
+                    StylePkSlot(dot, ref states[i], state);
+                }
+            }
         }
 
         private void StylePkSlot(VisualElement dot, ref byte prev, byte state) {
@@ -658,6 +706,13 @@ namespace SeasonReview {
                 Round(_pkCard, u * look.Radius);
             }
             _pkCard.style.backgroundColor = new StyleColor(bg);
+            GroundHeader(ref _pkGroundMark, _pkHead, look, u);
+            if (_pkGround != (look.Id == "g"))
+            {
+                _pkGround = look.Id == "g";
+                SwitchGroundKicks(_pkHomeSlots, _pkGroundHome, _pkHomeState, look);
+                SwitchGroundKicks(_pkAwaySlots, _pkGroundAway, _pkAwayState, look);
+            }
             _pkHead.style.backgroundColor = new StyleColor(look.Family ? look.Head : bg);
             _pkHead.style.borderBottomWidth = u;
             bool paper = look.Id == "e";
@@ -700,7 +755,10 @@ namespace SeasonReview {
             if (had) Plugin.L.LogInfo("In-FM pktrack (lab): removed (" + why + ").");
             _mvPk.Detach();
             _pkObject = null; _pkSettings = null;
-            _pkHolder = _pkCard = _pkWrap = _pkRowsCol = _pkHead = null;
+            _pkGround = false;
+            Array.Clear(_pkGroundHome, 0, _pkGroundHome.Length);
+            Array.Clear(_pkGroundAway, 0, _pkGroundAway.Length);
+            _pkHolder = _pkCard = _pkWrap = _pkRowsCol = _pkHead = _pkGroundMark = null;
             _pkStamp = _pkFoldLabel = null;
             _pkHomeFull = _pkAwayFull = null;
             _pkHomeClub = _pkAwayClub = _pkHomeScoreLbl = _pkAwayScoreLbl = _pkTagLbl = null;

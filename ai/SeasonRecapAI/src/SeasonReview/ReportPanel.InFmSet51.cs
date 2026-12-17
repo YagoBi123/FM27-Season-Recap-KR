@@ -71,7 +71,7 @@ namespace SeasonReview
 
         // Static floodlights, created once per G header on the UI thread.
         // Use percentages within the mark so resizing never rebuilds its children.
-        private static VisualElement GroundLights(VisualElement parent, float unit)
+        private static VisualElement GroundLights(VisualElement parent, float unit, bool first = false)
         {
             var mark = new VisualElement { pickingMode = PickingMode.Ignore };
             mark.style.width = 26 * unit;
@@ -87,8 +87,20 @@ namespace SeasonReview
                 lamp.style.height = new StyleLength(Length.Percent(40));
                 lamp.style.backgroundColor = new StyleColor(i < 4 ? look.Text : look.Accent);
             }
-            parent.Add(mark);
+            if (first) parent.Insert(0, mark);
+            else parent.Add(mark);
             return mark;
+        }
+
+        private static void GroundHeader(ref VisualElement mark, VisualElement header, InFmLook look, float unit)
+        {
+            if (look.Id == "g" && mark == null)
+            {
+                mark = GroundLights(header, unit, true);
+                mark.style.marginLeft = mark.style.marginRight = 5 * unit;
+                mark.style.alignSelf = Align.Center;
+            }
+            if (mark != null) SetScorerDisplay(mark, look.Id == "g");
         }
 
         private static float R3Unit() => Mathf.Max(.75f, BasePanelScale()) / PpPanelScale();

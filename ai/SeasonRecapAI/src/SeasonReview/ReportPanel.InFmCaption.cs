@@ -116,9 +116,52 @@ namespace SeasonReview
         private void ApplyCaptionPalette(IpSlot slot, InFmLook look, bool folded)
         {
             slot.CapFolded = folded;
-            Color baseColour = PieceStock("cap") ? CfgBg(Pc(9, 24, 43), "cap") : look.Bg;
+            bool ground = look.Id == "g";
+            if (ground != slot.GroundCaption)
+            {
+                slot.GroundCaption = ground;
+                var gold = Pc(255, 215, 134);
+                var pill = slot.CapNamePill;
+                if (ground)
+                {
+                    pill.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+                    pill.style.backgroundColor = new StyleColor(Pc(39, 53, 46));
+                    slot.Title.style.color = new StyleColor(gold);
+                    if (slot.GroundWave == null)
+                    {
+                        slot.GroundWave = BandBox(pill);
+                        for (int i = 0; i < 5; ++i)
+                        {
+                            var bar = BandBox(slot.GroundWave);
+                            float h = i == 2 ? 100 : i % 2 != 0 ? 64 : 32;
+                            bar.style.left = new StyleLength(Length.Percent(i * 21));
+                            bar.style.top = new StyleLength(Length.Percent((100 - h) / 2));
+                            bar.style.height = new StyleLength(Length.Percent(h));
+                            bar.style.width = new StyleLength(Length.Percent(13));
+                            bar.style.backgroundColor = new StyleColor(gold);
+                        }
+                    }
+                    var wave = slot.GroundWave.style;
+                    wave.left = new StyleLength(Length.Percent(58));
+                    wave.top = new StyleLength(Length.Percent(18));
+                    wave.width = new StyleLength(Length.Percent(30));
+                    wave.height = new StyleLength(Length.Percent(21));
+                }
+                else
+                {
+                    if (_ipCapLeft != null) SetPicture(pill, _ipCapLeft);
+                    pill.style.backgroundColor = new StyleColor(_ipCapLeft == null ? Pc(138, 34, 60) : Color.clear);
+                    slot.Title.style.color = new StyleColor(Color.white);
+                }
+                if (slot.GroundWave != null) SetIpDisplay(slot.GroundWave, ground);
+                Round(pill, ground ? IpPx(7f) : 0);
+                Round(slot.CapBox, ground ? IpPx(7f) : 0);
+                slot.Title.style.unityTextAlign = new StyleEnum<TextAnchor>(ground ? TextAnchor.LowerCenter : TextAnchor.MiddleCenter);
+                slot.Title.style.paddingBottom = ground ? IpPx(7f) : 0;
+            }
+            Color baseColour = ground ? look.Bg : PieceStock("cap") ? CfgBg(Pc(9, 24, 43), "cap") : look.Bg;
             slot.CapBox.style.backgroundColor = new StyleColor(baseColour);
-            var ink = new StyleColor(PieceStock("cap") ? Color.white : look.Text);
+            var ink = new StyleColor(!ground && PieceStock("cap") ? Color.white : look.Text);
             slot.Sub.style.color = ink;
             slot.Card.style.backgroundColor = new StyleColor(folded ? baseColour : Color.clear);
             if (slot.FoldLbl != null) slot.FoldLbl.style.color = ink;
@@ -148,7 +191,7 @@ namespace SeasonReview
             if (slot.CapFolded) return;
 
             float k = Mathf.Min(width / 720f, height / 76f);
-            float minFont = Mathf.Max(11.5f / PpPanelScale(), IpPx(18f));
+            float minFont = Mathf.Max((slot.GroundCaption ? 12f : 11.5f) / PpPanelScale(), IpPx(18f));
             float font = Mathf.Max(minFont, 21f * k);
             float top = height * (5f / 76f), slab = height * (65f / 76f);
             bool action = !string.IsNullOrEmpty(slot.CapNxCache);
@@ -222,7 +265,7 @@ namespace SeasonReview
             slot.CapPortrait = spec;
             BindPushImage(slot, spec);
             bool hasImg = slot.ImgEl.style.display == DisplayStyle.Flex;
-            var key = new CapKey(title, sub, nx, PieceId("cap"), folded, hasImg, spec, condition);
+            var key = new CapKey(title, sub, nx, look.Id == "g" ? "g" : PieceId("cap"), folded, hasImg, spec, condition);
             if (slot.AppliedCap == key) return;
             ApplyCaptionPalette(slot, look, folded);
             if (slot.FoldLbl != null) slot.FoldLbl.text = NoEmoji(PlainPushText(ResolveCapNameTag(title)));
@@ -254,7 +297,7 @@ namespace SeasonReview
                     int end = line.IndexOf('%', at);
                     if (end > at && end - at <= 3 && int.TryParse(line.AsSpan(at, end - at),
                         NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value <= 100)
-                        line = line.Insert(end + 1, "</color>").Insert(at, "<color=#FFCA52>");
+                        line = line.Insert(end + 1, "</color>").Insert(at, look.Id == "g" ? "<color=#FFD786>" : "<color=#FFCA52>");
                 }
                 line = line.Replace("경고 1장", "<color=#FFE15A>■</color> 경고 1장");
             }

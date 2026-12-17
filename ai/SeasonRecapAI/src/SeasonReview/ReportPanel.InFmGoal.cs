@@ -1301,6 +1301,7 @@ namespace SeasonReview
                                      ResolveSkinPart("goal"), ResolveSkinPart("cap"), ResolveSkinPart("other"));
             string family = InFmCfg.GoalLook;
             bool changed = family != _familyId;
+            bool groundChanged = changed && (family == "g" || _familyId == "g");
             if (prev == next && !changed) return;
             _skinIds = next;
             _familyId = family;
@@ -1315,7 +1316,10 @@ namespace SeasonReview
                 RefreshPkLook();
             }
             bool top = prev.Top != next.Top || (changed && PieceStock("top"));
-            if (top || prev.Cap != next.Cap) RefreshPushLook(top, prev.Cap != next.Cap);
+            bool capChanged = prev.Cap != next.Cap || (groundChanged && PieceStock("cap"));
+            if (top || capChanged) RefreshPushLook(top, capChanged);
+            if (_infoObject != null && (groundChanged || (_familyId == "g" && prev.Top != next.Top)))
+                HideInFmInfo("ground light"); // rebuild via the existing queue, preserving saved placement
             if (prev.Pp != next.Pp || (changed && PieceStock("pp"))) RefreshPpLook();
             if (prev.Scorer != next.Scorer) RefreshScorerLook();
         }

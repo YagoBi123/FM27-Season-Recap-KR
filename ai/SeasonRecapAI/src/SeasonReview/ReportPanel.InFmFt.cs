@@ -20,6 +20,12 @@ namespace SeasonReview
         private static readonly int[] MileSteps = { 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100 };   // kept for FT milestone line (GPT-68 moved the scorer copy out)
         // Both result panels use the same broadcast palette while retaining explicit skin choices.
         private InFmLook ResultLook => FamilyLook("other");
+        private VisualElement _ftGroundMark, _ftGroundGrid;
+        private readonly LiveMatch.StatSnap[] _ftGroundStats = new LiveMatch.StatSnap[4];
+        private readonly Label[] _ftGroundNum = new Label[4];
+        private readonly VisualElement[] _ftGroundH = new VisualElement[4], _ftGroundA = new VisualElement[4];
+        private readonly int[] _ftGroundWidths = new int[4];
+        private bool _ftGroundMineHome, _ftGroundReady;
         private VisualElement _ftLeft, _ftRight, _ftPlayersSep, _ftStatsSep, _ftRule;
         private Label _ftStamp, _ftSummaryScore, _ftPlayersHeader, _ftFormHeader, _ftTop3Tail, _ftMileTag, _ftNextTag;
 
@@ -70,6 +76,7 @@ namespace SeasonReview
         private void PaintFtLook(InFmLook look)
         {
             float u = FtPx(1f);
+            GroundHeader(ref _ftGroundMark, _ftGoalsRow, look, u);
             PaintResultFrame(_ftSurface, _ftGoalsRow, _ftStamp, look, u);
             PaintResultButtons(_ftCard, look);
             _ftShadow.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, look.Light ? .16f : .42f));
@@ -118,6 +125,7 @@ namespace SeasonReview
                 chip.borderTopColor = chip.borderBottomColor = chip.borderLeftColor = chip.borderRightColor = line;
                 _ftTop3Lbls[i].style.color = text;
             }
+            if (_ftGroundReady) ShowFtGroundStats(look);
             _ftXgPossLbl.style.color = text;
             _ftXgPossLbl.style.backgroundColor = cell;
             if (_ftShotsLbl != null)
@@ -1073,6 +1081,13 @@ namespace SeasonReview
             }
 
             // 5. Bottom '다음 경기' footer line
+            // Keep only the released numeric snapshot for a live wardrobe
+            // change. Never reach into the current match from PaintFtLook.
+            for (int i = 0; i < _ftGroundStats.Length; ++i) _ftGroundStats[i] = HtStatOf(d, i);
+            _ftGroundMineHome = d.mineHome;
+            _ftGroundReady = true;
+            ShowFtGroundStats(look);
+
             PopulateFtNextStrip(sd, d, _ftTblBuf, tn);
         }
 
@@ -1160,6 +1175,60 @@ namespace SeasonReview
                     momMan = oppTop1;
                     momRaw = oppTop1.name ?? "";
                 }
+            }
+        }
+
+        private void ShowFtGroundStats(InFmLook look)
+        {
+            if (look.Id != "g")
+            {
+                if (_ftGroundGrid != null)
+                {
+                    SetFtDisplay(_ftGroundGrid, false);
+                    SetFtDisplay(_ftXgPossLbl, !string.IsNullOrEmpty(_ftXgPossLbl.text));
+                    if (_ftShotsLbl != null) SetFtDisplay(_ftShotsLbl, !string.IsNullOrEmpty(_ftShotsLbl.text));
+                }
+                return;
+            }
+            SetFtDisplay(_ftXgPossLbl, false);
+            SetFtDisplay(_ftShotsLbl, false);
+            if (_ftGroundGrid == null)
+            {
+                var grid = _ftGroundGrid = MakeFtRow();
+                grid.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                float u = FtPx(1f), fs = Mathf.Max(12f / PpPanelScale(), 13 * u);
+                for (int i = 0; i < _ftGroundStats.Length; ++i)
+                {
+                    var cell = MakeFtCol();
+                    cell.style.width = new StyleLength(Length.Percent(50));
+                    cell.style.minWidth = 8.1f * fs;
+                    cell.style.flexGrow = 1;
+                    Pad(cell, 3 * u, u);
+                    var nums = _ftGroundNum[i] = GoalLabel("", fs, look.Text, bold: true);
+                    nums.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                    cell.Add(nums);
+                    var track = MakeFtRow();
+                    track.style.height = 3 * u;
+                    _ftGroundH[i] = BandBox(track);
+                    _ftGroundA[i] = BandBox(track);
+                    _ftGroundH[i].style.height = _ftGroundA[i].style.height = 3 * u;
+                    _ftGroundWidths[i] = -1;
+                    cell.Add(track);
+                    grid.Add(cell);
+                }
+                _ftRight.Add(grid);
+            }
+            SetFtDisplay(_ftGroundGrid, true);
+            for (int i = 0; i < _ftGroundStats.Length; ++i)
+            {
+                var stat = _ftGroundStats[i];
+                string title = i == 1 ? "유효" : HtStatDefs[i].Label;
+                SetFtText(_ftGroundNum[i], stat.Any
+                    ? StatSide(stat, true) + "  " + title + "  " + StatSide(stat, false)
+                    : title + " · 기록 대기");
+                _ftGroundH[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.Accent : look.OpponentEdge);
+                _ftGroundA[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.OpponentEdge : look.Accent);
+                GroundBarPair(_ftGroundH[i], _ftGroundA[i], stat, ref _ftGroundWidths[i]);
             }
         }
 
@@ -2742,6 +2811,11 @@ namespace SeasonReview
             _ftObject = null; _ftSettings = null;
             _ftHolder = _ftCard = _ftShadow = _ftSurface = _ftDragZone = _ftHead = _ftHeadGoldLine = _ftBody = _ftGoalsRow = _ftTabRow = _ftDeskPane = _ftPassPane = null;
             _ftSubLeft = _ftSubRight = null;
+            _ftGroundMark = _ftGroundGrid = null;
+            _ftGroundReady = false;
+            Array.Clear(_ftGroundNum, 0, _ftGroundNum.Length);
+            Array.Clear(_ftGroundH, 0, _ftGroundH.Length);
+            Array.Clear(_ftGroundA, 0, _ftGroundA.Length);
             _ftLeft = _ftRight = _ftPlayersSep = _ftStatsSep = _ftRule = null;
             _ftStamp = _ftSummaryScore = _ftPlayersHeader = _ftFormHeader = _ftTop3Tail = _ftMileTag = _ftNextTag = null;
             _ftHomeCrestBox = _ftHomeCrestImg = _ftAwayCrestBox = _ftAwayCrestImg = null;

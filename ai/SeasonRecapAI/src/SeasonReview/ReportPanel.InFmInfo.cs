@@ -465,6 +465,7 @@ namespace SeasonReview
                 _infoHeaderTitle = GoalLabel("경기 기록", tagFs, look.Dim, bold: true); _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
                 _infoPagePill = new VisualElement { pickingMode = PickingMode.Ignore }; Round(_infoPagePill, 3f); Pad(_infoPagePill, 2f, 0f); _infoPagePill.style.flexShrink = new StyleFloat(0f);
                 _infoHeaderPage = GoalLabel("", tagFs, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
+                if (look.Id == "g") GroundLights(tagRow, IbPx(1f)).style.marginRight = IbPx(6f);
                 tagRow.Add(_infoHeaderTitle); tagRow.Add(_infoPagePill);
                 _infoBody.Add(tagRow);
             }
@@ -477,6 +478,7 @@ namespace SeasonReview
                 _infoHeaderTitle = GoalLabel("경기 기록", tagFs, _weblookOn ? look.Dim : look.Text, bold: true); _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
                 _infoPagePill = new VisualElement { pickingMode = PickingMode.Ignore }; _infoPagePill.style.backgroundColor = new StyleColor(_weblookOn ? new Color(0f, 0f, 0f, 0f) : look.CloseBg); Round(_infoPagePill, 3f); Pad(_infoPagePill, _weblookOn ? 4f : 6f, 1f);
                 _infoHeaderPage = GoalLabel("", tagFs, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
+                if (look.Id == "g") GroundLights(header, IbPx(1f)).style.marginRight = IbPx(6f);
                 header.Add(_infoHeaderTitle); header.Add(_infoPagePill);
                 if (_moveOn) _mvInfo.AttachHeader(this, header, _infoHolder, _infoCard, look, _infoPlace == "tr", infoDefX, infoDefY, InfoW, infoFold);
                 else AddInfoHeaderButtons(header, look);
@@ -579,9 +581,12 @@ namespace SeasonReview
             Plugin.L.LogInfo($"In-FM info (lab): built inside FM at '{_infoPlace}' in {_infoCreateMs:0.0} ms, {how}.");
         }
 
-        private static InFmLook InfoPalette(InFmLook source) => source.Id == "muk" ? Set51.Standard : source;
+        private bool GroundInfo => _familyId == "g" && PieceStock("top") &&
+            !(_partsOn && _activeTopPart != TopPartKind.None);
+        private InFmLook InfoPalette(InFmLook source) => GroundInfo ? InFmLook.FamilyById("g") :
+            source.Id == "muk" ? Set51.Standard : source;
 
-        private Color InfoAccent(InFmLook look) => look.Id == "muk"
+        private Color InfoAccent(InFmLook look) => look.Id == "g" ? look.Accent : look.Id == "muk"
             ? Set51.Club(look.ClubEdge) : look.ResolveClubEdge(TryGetOurClubColor());
 
         private void FrameInfoCard(InFmLook look)
@@ -595,7 +600,7 @@ namespace SeasonReview
         {
             if (_partsOn && _activeTopPart != TopPartKind.None) return TopPartLook;
             bool customSet = _setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase);
-            return customSet ? _igLook : Set51.Standard;
+            return GroundInfo ? InFmLook.FamilyById("g") : customSet ? _igLook : Set51.Standard;
         }
 
         private static void SetInfoPageMark(VisualElement mark, InFmLook look, int page, int index)
@@ -658,10 +663,12 @@ namespace SeasonReview
                     else if (lb == "유효 슈팅") iSot = i;
                     else if (lb == "점유율") iPoss = i;
                 }
-                if (iXg >= 0) _infoLookBOrder[outCount++] = iXg;
+                if (look.Id == "g" && iPoss >= 0) _infoLookBOrder[outCount++] = iPoss;
+                if (look.Id != "g" && iXg >= 0) _infoLookBOrder[outCount++] = iXg;
                 if (iSh >= 0) _infoLookBOrder[outCount++] = iSh;
+                if (look.Id == "g" && iXg >= 0) _infoLookBOrder[outCount++] = iXg;
                 if (iSot >= 0) _infoLookBOrder[outCount++] = iSot;
-                if (iPoss >= 0) _infoLookBOrder[outCount++] = iPoss;
+                if (look.Id != "g" && iPoss >= 0) _infoLookBOrder[outCount++] = iPoss;
                 for (int i = 0; i < statCount && outCount < 4; i++)
                 {
                     if (i != iXg && i != iSh && i != iSot && i != iPoss) _infoLookBOrder[outCount++] = i;
@@ -673,7 +680,8 @@ namespace SeasonReview
                 for (int i = 0; i < cap; i++) _infoLookBOrder[outCount++] = i;
             }
 
-            Color leadCol = look.Text, trailCol = look.Dim;
+            Color leadCol = look.Id == "g" ? look.Accent : look.Text;
+            Color trailCol = look.Id == "g" ? look.Text : look.Dim;
             Color tieCol = look.Id == "muk" ? Color.Lerp(look.Dim, look.Text, .55f) : look.Dim;
             Color home = mineHome ? look.Accent : look.OpponentEdge;
             Color away = mineHome ? look.OpponentEdge : look.Accent;
@@ -691,7 +699,8 @@ namespace SeasonReview
                 SetInfoText(_infoStatA[i], ref _infoStatACache[i], StatSide(s, false));
                 BindInfoBars(i, s, home, away);
 
-                bool hLead = s.HomeLead, aLead = s.AwayLead;
+                bool hLead = look.Id == "g" ? mineHome : s.HomeLead;
+                bool aLead = look.Id == "g" ? !mineHome : s.AwayLead;
                 byte hTone = hLead ? (byte)3 : aLead ? (byte)1 : (byte)2;
                 byte aTone = aLead ? (byte)3 : hLead ? (byte)1 : (byte)2;
                 if (hTone != _infoStatHTone[i])
@@ -967,6 +976,7 @@ namespace SeasonReview
             footer.style.paddingRight = new StyleLength(_infoBuiltThin ? ThinBtnClearRight() + IbPx(8f) : IbPx(12f));
             _infoHeaderTitle = GoalLabel("경기 기록", footFs, midGray, bold: true);
             _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
+            if (look.Id == "g") GroundLights(footer, IbPx(1f)).style.marginRight = IbPx(6f);
             footer.Add(_infoHeaderTitle);
             _infoPageStatsMark = InfoPageMarker(footer);
             _infoPageTableMark = InfoPageMarker(footer);

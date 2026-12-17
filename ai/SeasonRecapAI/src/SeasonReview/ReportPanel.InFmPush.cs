@@ -53,6 +53,8 @@ namespace SeasonReview
             public bool HasShape, Folded, CompactNotice, NoticeDirty, NoticeOurs;
             public string NoticeSkin;
             public VisualElement Holder, Card, HeadRow, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
+            public VisualElement GroundWave;
+            public bool GroundCaption;
             public VisualElement CapStage, CapBox, CapAvatarWrap, CapNamePill, CapNxRow, CapRing;
             public Image CapNxTri;
             public Label Title, Sub, TagLbl, FoldLbl, CapInitLbl, CapNxLbl;
@@ -906,7 +908,7 @@ namespace SeasonReview
             }
             card.style.backgroundColor = new StyleColor(look.Bg);
             slot.ImgEl.style.backgroundColor = new StyleColor(look.Cell);
-            Color head = compact ? Color.clear : stock ? Set51.Head : look.Head;
+            Color head = look.Id == "g" ? look.Head : compact ? Color.clear : stock ? Set51.Head : look.Head;
             slot.Credit.style.backgroundColor = new StyleColor(head);
             if (!compact) slot.Credit.style.borderLeftWidth = 0f;
             slot.Credit.style.borderLeftColor = new StyleColor(edge);
@@ -916,7 +918,7 @@ namespace SeasonReview
             slot.TagLbl.style.color = new StyleColor(stock ? Set51.Ink : RelLum(look.Accent) >= .179f ? Color.black : Color.white);
             slot.Title.style.color = new StyleColor(compact ? look.Accent : look.Family ? look.HeadText
                 : slot.Kind == "notice" && !note ? look.Accent : look.Text);
-            slot.Sub.style.backgroundColor = new StyleColor(compact ? look.Accent : Color.clear);
+            slot.Sub.style.backgroundColor = new StyleColor(compact ? look.Id == "g" ? edge : look.Accent : Color.clear);
             slot.Sub.style.color = new StyleColor(compact ? look.OnAccent : look.Family ? look.HeadAccent : stock ? Set51.Mint : look.Dim);
             if (slot.FoldLbl != null) slot.FoldLbl.style.color = new StyleColor(look.Text);
             if (!slot.IsNoteCardB)
@@ -1400,8 +1402,10 @@ namespace SeasonReview
             return Regex.Replace(v, "\\s{2,}", " ").Trim();
         }
 
-        private InFmLook ResolvePushWebLook() => PushLook(PieceLook("top"));
-        private InFmLook ResolveCaptionLook() => PieceStock("cap") ? InFmLook.StockWeb : PieceLook("cap");
+        private InFmLook ResolvePushWebLook() => _familyId == "g" && PieceStock("top")
+            ? InFmLook.FamilyById("g") : PushLook(PieceLook("top"));
+        private InFmLook ResolveCaptionLook() => !PieceStock("cap") ? PieceLook("cap") :
+            _familyId == "g" ? InFmLook.FamilyById("g") : InFmLook.StockWeb;
 
         private static bool HasForbiddenWinProb(string s) =>
             !string.IsNullOrEmpty(s) && (s.IndexOf("승리 확률", StringComparison.Ordinal) >= 0
