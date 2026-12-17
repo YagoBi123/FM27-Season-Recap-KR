@@ -375,3 +375,7 @@
   #ys2 .ys2-worn .ys2-badge { display:none }
   #ys2 .ys2-mine .ys2-columns { grid-template-columns:minmax(0,1fr) 285px }
 }
+
+
+#ys2 .ys2-options{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px}
+#ys2 .ys2-options select{font-size:14px;background:#191b1e;color:#f4f5f3;border:1px solid #747a81;border-radius:6px;height:36px}

@@ -1267,4 +1267,52 @@ function page(v) {
     notify(ok?'착장을 되돌렸어요.':'다른 창의 변경을 확인해 주세요.');
   };
 
+
+  feature.names={"ovset.terrace":"테라스","ovset.paper":"1면 헤드라인","ovset.day":"토요일 3시","ovset.night":"심야 중계석","ovset.chalk":"작전판","ovset.hall":"명예의 전당","ovset.led":"전광판","ovfjc.chrome":"크롬 테두리","ovfjc.plate":"금속 명판","ovpp.bcast":"방송 선수 기록판","ovpp.sprint":"스프린트 선수 기록판","ovpp.folio":"폴리오 선수 기록판","ovpp.orbit":"오비트 선수 기록판","ovgoal.bcast":"방송 골 띠","ovgoal.sprint":"스프린트 골 띠","ovgoal.folio":"폴리오 골 띠","ovgoal.orbit":"오비트 골 띠","horn.horn":"두 음 경적","horn.airhorn":"세 번 나팔","ovchat.led":"빛줄 테두리","cap.sticky":"접착 메모","voice.caster":"해설위원","voice.busan":"부산 사투리","voice.butler":"집사","voice.idol":"아이돌 매니저","voice.cold":"냉철한 분석가","voice.sage":"축구 도사","troom.navy":"남색 전시실","use.evt":"팬 이벤트 지정","use.rem":"카드 은박 마감","use.frame":"기록 액자"};
+
+
+  const aliases={ovfjc:'골카드 득점자 골 넣은 선수 카드 케이스',ovpp:'선수 기록 PP',ovtop:'상단 창 카드',cap:'자막 말풍선 캡션',album:'스티커북 표지',ccase:'카드 케이스 앨범 액자',title:'호칭 칭호 감독',voice:'말투 문체',sbst:'득점판 스코어',paper:'신문 지면',flow:'그래프',set:'묶음 패키지 코디'};
+  const norm=t=>String(t||'').normalize('NFKC').replace(/[\s._·\/-]+/g,'').toLowerCase();
+  function score(i,q){
+    if(!q)return 1;
+    if([i.key,i.kind,i.area].some(x=>norm(x)===q))return 4;
+    if([i.name,i.oldName].some(x=>norm(x).includes(q)))return 3;
+    if([i.key,i.kind,i.area,aliases[i.cat],i.cat==='set'?outfitKeys(i.id).join(' '):''].some(x=>norm(x).includes(q)))return 2;
+    return norm(i.desc).includes(q)?1:0;
+  }
+  feature.search=(rows,v)=>{
+    const q=norm(ui.q);
+    if(ui.expanded){
+      const option=(k,name,values)=>'<label>'+name+' <select data-do="'+k+'">'+values.map(([id,n])=>'<option value="'+id+'"'+((ui[k]||'')===id?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+      v.options=(q?cmd('local','',ui.local?'현재 분류만 ✓':'현재 분류만'):'')+
+        option('extra','상태',[['','전체'],['absent','미보유'],['show','표시 가능'],['req','기간·조건']])+
+        option('band','가격',[['','전체'],...['300','800','1800','3600','8100','18000'].map(n=>[n,fmt(n)])])+
+        option('motion','효과',[['','전체'],...['정지','순간','지속','소리','확인 필요'].map(k=>[k,k])])+cmd('reset','','필터 지우기');
+    }
+    const list=rows.filter(i=>{
+      if(ui.filter==='can'&&!i.canBuy||ui.filter==='own'&&!i.own||ui.filter==='wish'&&!i.wish)return false;
+      if(ui.extra==='absent'&&i.own||ui.extra==='show'&&!i.visible||ui.extra==='req'&&!i.req)return false;
+      if(ui.band && +ui.band!==i.due||ui.motion&&ui.motion!==i.motion)return false;
+      i.rank=score(i,q);return i.rank>0;
+    });
+    list.sort((a,b)=>ui.sort==='price'?a.due-b.due:ui.sort==='name'?a.name.localeCompare(b.name,'ko'):b.rank-a.rank||a.kind.localeCompare(b.kind,'ko'));
+    return list;
+  };
+  feature.searchAction=(op,k)=>{
+    if(op==='wish'){
+      const ok=tx(s=>{
+        const w=s.wish||(s.wish={});
+        if(w[k])delete w[k];else if(!ledgerOwn(s,k))w[k]=1;else return false;
+      },false);
+      notify(ok?((liveShop().wish||{})[k]?'찜에 담았어요.':'찜에서 뺐어요.'):'이미 보유했거나 저장하지 못했어요.');
+      return true;
+    }
+    if(op==='filter'||op==='sort'||op==='extra'||op==='band'||op==='motion')ui[op]=k;
+    else if(op==='options')ui.expanded=!ui.expanded;
+    else if(op==='reset')Object.assign(ui,{filter:'all',extra:'',band:'',motion:'',q:'',sort:'type',expanded:false,local:false});
+    else if(op==='local')ui.local=!ui.local;
+    else return false;
+    ui.limit=12;ui.selected='';ui.scroll=0;draw();return true;
+  };
+
 })();
