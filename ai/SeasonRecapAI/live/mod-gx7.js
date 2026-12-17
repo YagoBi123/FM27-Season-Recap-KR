@@ -324,6 +324,21 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 @container lrwx (max-width:285px){
   .gx7-today .lr-weather .lr-months:has(>:nth-child(3)) .lr-month{font-size:12px;letter-spacing:-.5px}
 }
+.gx7-today .lr-cluster{--lr-dot:clamp(10px,.97cqi,17px)}
+.gx7-today .lr-total{display:flex;align-items:center;gap:5%;font-size:max(12px,.94em);color:var(--gx-muted)}
+.gx7-today .lr-total strong{font-size:3em;color:var(--gx-acc);line-height:1.06;white-space:nowrap}
+.gx7-today .lr-total strong em{font-size:.43em;font-style:normal;margin-left:4px}
+.gx7-today .lr-total b{display:block;margin-top:5px;color:var(--gx-ink);white-space:nowrap}
+.gx7-today .lr-total>span{margin-left:auto;white-space:nowrap}
+.gx7-today .lr-cluster i{display:inline-block;background:currentColor;border-radius:50%;vertical-align:middle;width:var(--lr-dot);height:var(--lr-dot)}
+.gx7-today .lr-total i{color:var(--gx-up);width:.83em;height:.83em;margin-left:3px}
+.gx7-today .lr-bins{display:flex;flex:1;gap:4px}
+.gx7-today .lr-bins>div{display:flex;flex-direction:column;min-width:0;flex:1;gap:4px;color:var(--lr-blue);text-align:center;padding:4px 0}
+.gx7-today .lr-bins .lr-below{color:var(--lr-purple)}
+.gx7-today .lr-bins .lr-equal{background:color-mix(in srgb,var(--gx-up) 10%,var(--gx-panel));border-radius:3px;color:var(--gx-up)}
+.gx7-today .lr-bins span{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:3px;border-bottom:2px solid;padding-bottom:5px}
+.gx7-today .lr-bins>div>b{font-size:max(12px,.93em)}
+.gx7-today .lr-key{border-top:1px solid var(--gx-line);text-align:center;padding-top:8px;color:var(--gx-muted);font-size:max(12px,.9em)}
 `;
     // LR5 · the live home only. Read the markup todayCard has already computed.
     function lrCap(kicker, name, scope) {
@@ -587,6 +602,29 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         '<div class="lr-weather-foot">' + (best ? '<b>최고의 달 ' + month(best) + '</b>' : '') +
         '<span>' + (move || '월별 상세 보기 ›') + '</span></div></div>';
     }
+    // 1104 · Count other teams, not matches. Do not infer anything from a partial table.
+    function lrCluster(rows, s) {
+      if (!rows) return '';
+      const pts = +s.points, other = rows.filter(r => !r.mine && Math.abs(r.points - pts) <= 3);
+      const unequal = other.some(r => +r.played !== +s.played);
+      const lo = Math.max(pts-3, Math.min(0, ...rows.map(r => +r.points)));
+      const hi = Math.min(pts+3, Math.max(pts, ...rows.map(r => Math.max(3*r.played,+r.points))));
+      const bins = Array.from({length:hi-lo+1}, (_, i) => ({p:i+lo, teams:[]}));
+      for (const row of other) bins[row.points-lo].teams.push(row.pos + '위 ' + row.team + ' (' + row.played + '경기)');
+      const peak = Math.max(...bins.map(b => b.teams.length));
+      const plot = bins.map(({p, teams}) => {
+        const n = teams.length, tip = p + '점 · ' + n + '팀' + (n ? ' · ' + teams.join(', ') : '');
+        return '<div class="' + (p === pts ? 'lr-equal' : p < pts ? 'lr-below' : 'lr-above') +
+          '" role="img"' + (n ? ' tabindex="0"' : '') + ' aria-label="' + esc(tip) + '" title="' + esc(tip) + '"><span>' +
+          (peak > 4 ? (n ? '<b>' + n + '</b>' : '') : '<i></i>'.repeat(n)) + '</span><b>' + p + '</b></div>';
+      }).join('');
+      return '<div class="lr-card lr-cluster">' + lrCap('POINTS CLUSTER','승점 3점 이내') +
+        '<div class="lr-total"><strong>' + other.length + '<em>팀</em></strong>' +
+        '<div>우리 팀 제외<b>' + pts + '점 동률 ' + bins[pts-lo].teams.length + '팀</b></div>' +
+        '<span>동률 <i></i></span></div><div class="lr-bins">' + plot + '</div>' +
+        '<div class="lr-key">' + (unequal ? '경기 수 다름' : '승점 ' + lo + '~' + hi + '점 구간') +
+        '　·　' + (peak > 4 ? '숫자는 팀 수' : '점 1개당 1팀') + '</div></div>';
+    }
     function lrReport(d, original, ppg) {
       // Inert template: never load icons or execute content while reading the previous card.
       const template = document.createElement('template');
@@ -600,7 +638,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       } catch (_) { /* Retain supplied venue records if match history is unavailable. */ }
       const sides = lrSides(d, games);
       const weather = lrWeather(d, games);
-      const cards = [lrClub(d, rows, old), sides, weather];
+      const cards = [lrClub(d, rows, old), sides, weather, lrCluster(rows, d.status)];
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = original;
