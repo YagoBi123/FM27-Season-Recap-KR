@@ -831,6 +831,7 @@
     if(scopeKey!==B.key()){forgetUndo();extras()?.close();}
     scopeKey=B.key();seenDay=ledgerDay();quit=close;
     if(!root){
+      try{X.apply();}catch(e){}   // shop-apply-v1 (Fable FIX-1): worn looks reach <body> on open, as the old shOpen did
       priorFocus=document.activeElement;
       root=document.createElement('div');root.id='ys2';root.setAttribute('role','dialog');
       root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Y코인 상점');
@@ -857,6 +858,7 @@
     root?.remove();root=null;ui=null;
     if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});
     priorFocus=null;
+    try{X.apply();}catch(e){}   // shop-apply-v1: and on close (committed wear only; try-on lives in its own copy)
   }
   function draw(){
     if(!root||!X.isOpen()||X.ov||painting)return;
