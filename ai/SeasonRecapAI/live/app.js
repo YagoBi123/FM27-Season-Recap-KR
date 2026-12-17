@@ -12293,6 +12293,7 @@
       + ".dlc-card .dlc-row.first{background:var(--dc-first)}"
       + ".dlc-card .dlc-row.mine{background:var(--dc-mine);color:var(--dc-mine-fg);box-shadow:inset 3px 0 var(--dc-edge)}"
       + ".dlc-card .dlc-row.mine small{color:inherit}"
+      + ".dlc-card .dlc-row.gap{position:relative}.dlc-card .dlc-row.gap::before{content:'';position:absolute;left:8px;right:8px;top:-2px;border-top:1px dashed var(--dc-edge);opacity:.6}"
       + ".dlc-card .dlc-best{padding:4px 6px 0;border-top:1px solid var(--dc-line);margin:4px 0 0;font-size:11.5px}"
       + ".dlc-card .dlc-best b{color:var(--dc-edge)}"
       + ".dlc-card.big .dlc-list{flex:auto;margin:10px 0;gap:4px}"
@@ -12714,7 +12715,13 @@
         : '<p class="empty">' + (scope === 'lg' ? '아직 순위를 매길 리그 기록이 없어요.' : '시즌 기록이 쌓이면 여기에 그려져요.') + '</p>') + '</div>';
   }
   function labLeagueCardHtml(c, big) {
-    var pinned = labPins().indexOf(c.id) >= 0, b = c.best, v = c.venue;
+    var pinned = labPins().indexOf(c.id) >= 0, b = c.best, v = c.venue, rows = c.rows;
+    // dlc-best-v1 (jacob 12-17 6.0.32 shot: '우리 팀 최고' line drew over row 10 on full 10-row cards; the card is a fixed 347 px):
+    // with a full list, our best player takes row 10's place as a marked row with his real rank, so nothing is cut or stacked.
+    if (b && rows.length >= 10) {
+      rows = rows.slice(0, 9).concat([{ n: b.rank, name: b.name, small: '우리 팀 최고', val: b.val, mine: true, gap: true, pic: '' }]);
+      b = null;
+    }
     var venue = v ? '<span class="dlc-switch" role="group" aria-label="경기 장소">'
       + '<button type="button" data-labvenue="home" aria-pressed="' + !v.away + '"' + (v.h ? '' : ' disabled') + '>홈</button>'
       + '<button type="button" data-labvenue="away" aria-pressed="' + v.away + '"' + (v.a ? '' : ' disabled') + '>원정</button></span>' : '';
@@ -12724,8 +12731,8 @@
     return '<div class="lcard dlc-card' + (big ? ' big' : '') + (pinned ? ' pinned' : '') + '" data-lcard="' + esc(c.id) + '">' + controls
       + '<span class="dlc-kick" title="' + esc(c.kick) + '">' + esc(c.kick) + '</span>'
       + '<div class="dlc-title"><h4>' + esc(c.title) + '</h4>' + venue + '</div><div class="dlc-sub" title="' + esc(c.sub) + '">' + esc(c.sub) + '</div>'
-      + '<div class="dlc-list">' + c.rows.map(function (r, i) {
-        return '<div class="dlc-row' + (r.mine ? ' mine' : '') + (i === 0 && c.id !== 'recs' ? ' first' : '') + '"' +
+      + '<div class="dlc-list">' + rows.map(function (r, i) {
+        return '<div class="dlc-row' + (r.mine ? ' mine' : '') + (r.gap ? ' gap' : '') + (i === 0 && c.id !== 'recs' ? ' first' : '') + '"' +
           (r.pid ? ' data-pid="' + esc(r.pid) + '"' : '') + ' title="' + esc([r.name, r.small, r.val].filter(Boolean).join(' · ')) + '">'
           + '<i>' + esc(r.n != null ? r.n : i + 1) + '</i><span class="dlc-pic">' + r.pic + '</span><b>' + esc(r.name)
           + '</b>' + (r.small ? '<small>' + esc(r.small) + '</small>' : '') + '<em>' + esc(r.val) + '</em></div>';
