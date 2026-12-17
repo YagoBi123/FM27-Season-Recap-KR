@@ -116,11 +116,24 @@ namespace SeasonReview
             HideNativePeek();
         }
 
+        // ng-why-v1 (PC m5 12-17: no '[native-goal]' line at all in a whole match, card waited 4.1 s): say once per change why the
+        //   pop-up reader is idle. Constant strings only, at most 16 lines per fixture.
+        private string _ngWhy; private int _ngWhyN;
+        private void NgSkip(string why)
+        {
+            if (ReferenceEquals(why, _ngWhy) || _ngWhyN >= 16) return;
+            _ngWhy = why; _ngWhyN++;
+            try { Plugin.L.LogInfo("[native-goal] idle: " + why); } catch (Exception) { }
+        }
+
         private void TickNativeGoal()
         {
             if (!NativeGoalEnabled || _open || _scorerPreviewMode ||
                 ((!_igOn || _igBroken) && (!_scorerOn || _scorerBroken)))
-            { StopNativeGoal(); return; }
+            {
+                NgSkip(!NativeGoalEnabled ? (_ngFailed ? "failed" : "switch off") : _open ? "panel open" : _scorerPreviewMode ? "scorer preview" : "goal+scorer off");
+                StopNativeGoal(); return;
+            }
             try { NativeGoalFrame(); }
             catch (Exception ex)
             {
@@ -135,7 +148,7 @@ namespace SeasonReview
             var m = LiveMatch.MatchNow;
             if (m == null || string.IsNullOrEmpty(m.date) || string.IsNullOrEmpty(m.home) ||
                 string.IsNullOrEmpty(m.away) || m.done)
-            { StopNativeGoal(); return; }
+            { NgSkip(m == null ? "no match" : m.done ? "match done" : "match names empty"); StopNativeGoal(); return; }
             // replay-read-v1 (PC kc35 m5 22′ + live-0331 38′: goals that land while FM's MatchIsInReplay is True were missed because
             //   this reader paused). FM still shows its goal popup then, so we keep reading; a replayed OLD popup cannot pair, since
             //   pairing needs a single released score rise within −6..+3 s (6 s life) and FM's record still wins at the pick.
@@ -143,6 +156,8 @@ namespace SeasonReview
             {
                 StopNativeGoal();
                 _ngRunning = true; _ngDate = m.date; _ngA = m.home; _ngB = m.away; _ngHome = m.mineHome;
+                _ngWhyN = 0; _ngWhy = null;
+                try { Plugin.L.LogInfo("[native-goal] watch " + m.home + " v " + m.away + " period=" + (m.period ?? "")); } catch (Exception) { }
             }
             if (_ngShown && (_scorerShowing || (!_scorerPendingGoal && _scorerBind == null) || !_scorerOn ||
                 _scorerBroken || _scorerObject == null || _scorerHolder == null)) HideNativePeek();
@@ -157,11 +172,11 @@ namespace SeasonReview
             if (IsHalfTimePeriod(per) || IsFullTimePeriod(per) || per.Contains("승부") ||
                 per.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 per.IndexOf("penalt", StringComparison.OrdinalIgnoreCase) >= 0)
-            { StopNativeGoal(); return; }
+            { NgSkip("break or shootout"); StopNativeGoal(); return; }
             if (_ngUi == null)
             {
-                if (_ngSerial != 0 || _ngWindow.Our >= 0) { StopNativeGoal(); return; }
-                if (ms < _ngFindAt || _ngAttempts >= 3) return;
+                if (_ngSerial != 0 || _ngWindow.Our >= 0) { NgSkip("stale window before find"); StopNativeGoal(); return; }
+                if (ms < _ngFindAt || _ngAttempts >= 3) { if (_ngAttempts >= 3) NgSkip("find gave up"); return; }
                 _ngFindAt = ms + 5000; _ngAttempts++;
                 long fs = System.Diagnostics.Stopwatch.GetTimestamp();
                 _ngUi = UnityEngine.Object.FindObjectOfType<FM.Match.FMMatchUIComponent>();
@@ -174,7 +189,7 @@ namespace SeasonReview
             }
             var state = _ngUi.m_matchUIState;
             if (state == null || _igSpoilHome != m.home || _igSpoilAway != m.away || _igSpoilH < 0 || _igSpoilA < 0)
-            { DropNativeResult(); _ngWindow.Clear(); _ngSerial = _ngRefused = 0; return; }
+            { NgSkip(state == null ? "no ui state" : _igSpoilH < 0 || _igSpoilA < 0 ? "no released score" : "spoiler gate other fixture"); DropNativeResult(); _ngWindow.Clear(); _ngSerial = _ngRefused = 0; return; }
             // Reuse the ordinary spoiler gate. Never start or advance its clock here.
             int h = _igSpoilH, a = _igSpoilA;
             bool anyVis = state.m_lowerThirdVisible?.Value == true;
