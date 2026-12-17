@@ -88,7 +88,7 @@
     // The parent already enters. A second translate on the full-width label clips its trailing edge.
     + '&.gt2.gt-in .g2-hd b{animation:none!important}'
     + '& .gt-mid{padding:4px 9px!important}& .gt-bx{gap:2px!important}& .gt-v em,& .gt-v b{line-height:1.22!important}'
-    + '& .gt-v.wrap,& .gt-v.wrap em,& .gt-v.wrap b{font-size:13px!important;line-height:17px!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}'
+    + '& .gt-v.wrap,& .gt-v.wrap em,& .gt-v.wrap b{font-size:13px!important;line-height:17px!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}& .gt-v.wrap{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important;max-height:34px!important}'
     + '& .gt-side .gt-pic :is(.nx-cap,.nx-kv span,.nx-kv i,.nx-rtx span,.nx-chip){font-size:13px!important}'
     + '& .gt-side:has(.gt-booked),& .gt-pic:has(.gt-booked){flex:0 0 232px!important;width:232px!important;min-width:232px!important;max-width:232px!important}'
     + '& .gt-booked{display:grid;width:100%;padding-inline:6px;gap:1px;color:var(--pn-tx);font-size:13px;line-height:16px}'
@@ -569,7 +569,7 @@
         return '<span>' + esc(x.n) + (x.mn == null ? '' : '<b>' + esc(String(x.mn)) + '′</b>') + '</span>';
       }).join('') + '</div>';
     } else if (vFit.v.indexOf('…') >= 0 || gsStrPx(plain(v2),13) > 223) {
-      vFit = { vc:' wrap', v:v2 };
+      vFit = { vc:' wrap', v: gsStrPx(plain(v2),13) > 430 ? esc(gsTrimSafe(plain(v2), 430, 13, true)) : v2 };   /* Fable c63 FIX-1: two rows at most, then … (bd-short-v1) */
     }
     var szData = { kd: kd, en: en, lb: lb2, k: kFit, v: vFit.v, vc: vFit.vc, picH: picH, picCls: picCls, pin: pin, cVars: cVars };
     if (!gsSlim() && !/(^|\s)ysk-ovset-/.test((document.body && document.body.className) || '')) return gsT2(c, P, i, p, T, cVars, cr, szData);
@@ -608,6 +608,9 @@
       }
       v = esc(all.join(' · '));
     }
+    /* Fable c63 FIX-1: the one-line card keeps a width trim (34 px tall, two rows at most) */
+    var trimT = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length <= n ? t : t.slice(0, n - 1).replace(/[\s·]+$/, '') + '…'; };
+    ti = trimT(ti, 16); if (plain(v).length > 40) v = esc(trimT(plain(v), 40)); if (sub && plain(v).length + sub.length > 52) sub = trimT(sub, Math.max(8, 52 - plain(v).length));
     var tight = gsStrPx(ti + plain(v) + sub, 14) > 144;
     var dots = P.length > 1 ? '<span class="g2-dt">' + P.map(function (q, j) { return '<i data-gp="' + j + '"' + (j === i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
     return '<div class="gs gs-live gt g2l' + (p.cls || '') + (o.pin ? ' pin' : '') + '" data-gk="' + esc(p.t + (N && N.id ? ':' + N.id : '')) + '"' + gsLbAt(o.lb, c) + ' style="' + cv + '">'
