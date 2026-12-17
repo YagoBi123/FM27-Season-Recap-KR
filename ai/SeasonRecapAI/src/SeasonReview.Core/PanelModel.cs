@@ -234,7 +234,6 @@ namespace SeasonReview
                     tab.Parts.Add((part.Id, tab.Blocks.Count));
                     // recap-join-v1: a joined section starts under its own heading.
                     var blocks = part == section ? part.Blocks : part.Blocks.Prepend(new Subheading { Text = part.Title, Key = "join." + part.Id });
-                    if (part.Id == "story") blocks = StandSeasonPaper.Project(blocks, doc, strings);
                     foreach (var block in blocks)
                     {
                         int start = tab.Rows.Count;

@@ -8146,7 +8146,7 @@
       var close1 = function () { ov1.remove(); document.removeEventListener('keydown', onKey1); }, onKey1 = function (e) { if (e.key === 'Escape') close1(); };
       document.addEventListener('keydown', onKey1); ov1.onclick = function (e) { if (e.target === ov1 || e.target.closest('.tw-x')) close1(); }; return;
     }
-    var html = ''; try { html = d.seasonComplete ? modPiece('stand2', 'season', [d]) : paperCard(d); } catch (e) { html = ''; }
+    var html = ''; try { html = paperCard(d); /* paper-back-v2 (jacob '예전처럼 다 풀버전'): season-end paper is the full one too */ } catch (e) { html = ''; }
     if (!html) { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('story'); return; }
     var old = document.querySelector('.pp-ov'); if (old) old.remove();
     var ov = el('<div class="tw-ov pp-ov"><div class="tw-box pp-box-ov"><button type="button" class="tw-x" aria-label="닫기">✕</button>' + html + '</div></div>').firstChild;
@@ -8979,7 +8979,7 @@
     // page-tidy (jacob 12-04 "중요한 건 위로, 관련 있는 것끼리, 섹션으로"): 이번 호 (신문 + 기사 · 기자회견 · 칼럼 ·
     // 상대 팬) on top, then 경기 이야기 · 시즌 · 팀 정체성 sections.
     var J = function (a) { return a.filter(Boolean).join(''); };
-    var paper = psOneOn(d) ? '' : d.seasonComplete ? modPiece('stand2', 'season', [d]) : sc(function () { return paperCard(d); });
+    var paper = psOneOn(d) ? '' : sc(function () { return paperCard(d); });
     if (v6On()) { storyV6(v, d, paper); return; }   // club6-v1 (jacob 12-11 '12가지 전부'): one header line · paper + 차례 rail; AI pieces live inside the paper, 징크스 → 기록실, 성향 · 앨범 · 결산 카드 gone
     var press = J([sc(function () { return aiNewsCard(d); }), sc(function () { return aiInterviewCard(d); }), sc(function () { return aiColumnCard(d); }), sc(function () { return aiRivalCard(d); })]);
     var v6s = v6On();   // dup-v1 (N2): under 6 the paper room keeps paper · press · story cards; 라이벌 · 이정표 · MVP · 날씨 · 주가 · 트로피 each live in their own room
