@@ -46,12 +46,32 @@
     return 'etc';
   }
   var KIND = { pl: ['🩹', '선수'], ach: ['🏅', '업적 · 코인'], co: ['💬', '비서'], fw: ['★', '팔로우'], etc: ['📌', '그 밖에'] };
-  function note(ic, title, text, go) {
+  // The mini window does not load the drawer. Import its unread notices once
+  // on the main window's next tick, without replaying their pop-ups.
+  var pendingMini = true;
+  window.addEventListener('storage', function (e) {
+    if (Q.d && e.key === ck(Q.d, 'mnUnread')) pendingMini = true;
+  });
+  function takeMini(d) {
+    var key = ck(d, 'mnUnread'), items = lget(key, []);
+    if (!Array.isArray(items) || !items.length) return;
+    items.forEach(function (row) {
+      if (!Array.isArray(row) || row.length !== 6) return;
+      var h = strip(row[1]).slice(0, 90), s = strip(row[2]).slice(0, 140);
+      if (AL.list.some(function (n) { return n.gd === row[4] && n.h === h && n.s === s; })) return;
+      note(row[0], row[1], row[2], row[3], row);
+    });
+    try {
+      localStorage.setItem(AL.key, JSON.stringify(AL.list.slice(0, 50)));
+      localStorage.removeItem(key);
+    } catch (e) { pendingMini = true; }
+  }
+  function note(ic, title, text, go, mini) {
     var d = Q.d || (Y.state && Y.state.data); if (!d || !d.club) return;
     var L = alLoad(d), h = strip(title), s = strip(text); if (!h && !s) return;
     var now = Date.now();
     if (L[0] && L[0].h === h && L[0].s === s && now - L[0].t < 60000) return;
-    L.unshift({ t: now, gd: d.gameDate || '', ic: strip(ic).slice(0, 4) || '•', h: h.slice(0, 90), s: s.slice(0, 140), go: viewOk(go) || go === 'coach' ? go : '', k: kindOf(ic, h), rd: 0, lv: live() ? 1 : 0 });
+    L.unshift({ t: mini ? +mini[5] || now : now, gd: (mini ? mini[4] : d.gameDate) || '', ic: strip(ic).slice(0, 4) || '•', h: h.slice(0, 90), s: s.slice(0, 140), go: viewOk(go) || go === 'coach' ? go : '', k: kindOf(ic, h), rd: 0, lv: mini || live() ? 1 : 0 });
     if (L.length > 50) L.length = 50;
     alSave(); bellPaint();
   }
@@ -607,7 +627,9 @@
 
   function tick(d) {
     if (!d || !d.club) return;
+    if (AL.key !== ck(d, 'alarm')) pendingMini = true;
     Q.d = d; alLoad(d);
+    if (pendingMini) { pendingMini = false; takeMini(d); }
     if (!Q.inited) {
       Q.inited = true; css(); Y.onNote = note; try { (Y.noteQ || []).splice(0).forEach(function (a) { note(a[0], a[1], a[2], a[3]); }); } catch (e) { }   /* al-one-v1 */ Q.resume = lget(ck(d, 'lastrun'), null); Q.resumeFor = d.career || d.club;
       setInterval(sessWatch, 5000);

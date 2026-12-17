@@ -23,7 +23,7 @@ namespace SeasonReview
             ("TotalPossession", "Possession", "점유율", 2),
         };
 
-        private VisualElement _htHead, _htStats;
+        private VisualElement _htHead, _htStats, _htGroundMark;
         private Label _htStamp, _htComp, _htHome, _htScore, _htAway, _htAdvTag;
         private string _htCompCache, _htHomeClub, _htScoreCache, _htAwayClub;
         private bool _htMineHome;
@@ -117,27 +117,42 @@ namespace SeasonReview
             SetHtText(_htHeadScore, ref _htHeadScoreCache, home + " " + score + " " + away);
 
             Color ownBar = look.Accent;
-            Color homeBar = c.MineHome ? ownBar : look.Muted, awayBar = c.MineHome ? look.Muted : ownBar;
+            bool ground = look.Id == "g";
+            Color other = ground ? look.OpponentEdge : look.Muted;
+            Color homeBar = c.MineHome ? ownBar : other, awayBar = c.MineHome ? other : ownBar;
+            int proof = InFmExtraOn("htadvice") ? HtEvidence(d) : -1;
             int shownStats = 0;
             for (int i = 0; i < HtStatDefs.Length; i++)
             {
                 var def = HtStatDefs[i];
                 var stat = HtStatOf(d, i);
-                if (!stat.Any)
+                if (!stat.Any && !ground)
                 {
                     SetHtDisplay(_htStatRows[i], false);
                     continue;
                 }
                 shownStats++;
                 SetHtDisplay(_htStatRows[i], true);
-                SetHtText(_htStatName[i], ref _htNameCache[i], def.Label);
-                SetHtText(_htStatHome[i], ref _htHomeCache[i], StatSide(stat, true));
-                SetHtText(_htStatAway[i], ref _htAwayCache[i], StatSide(stat, false));
+                _htStatName[i].style.backgroundColor = new StyleColor(i == proof ? look.Accent : Color.clear);
+                _htStatName[i].style.color = new StyleColor(i == proof ? look.OnAccent : look.Dim);
+                SetHtText(_htStatName[i], ref _htNameCache[i], ground && !stat.Any ? def.Label + " · 기록 대기" : def.Label);
+                SetHtText(_htStatHome[i], ref _htHomeCache[i], ground && !stat.Any ? "" : StatSide(stat, true));
+                SetHtText(_htStatAway[i], ref _htAwayCache[i], ground && !stat.Any ? "" : StatSide(stat, false));
                 _htStatHome[i].style.color = new StyleColor(c.MineHome && stat.HomeLead ? look.Accent : look.Text);
                 _htStatAway[i].style.color = new StyleColor(!c.MineHome && stat.AwayLead ? look.Accent : look.Text);
                 _htBarHome[i].style.backgroundColor = new StyleColor(homeBar);
                 _htBarAway[i].style.backgroundColor = new StyleColor(awayBar);
 
+                if (ground)
+                {
+                    GroundBarPair(_htBarHome[i], _htBarAway[i], stat, ref _htPctCache[i]);
+                    continue;
+                }
+                if (_htPctCache[i] >= 1000)
+                {
+                    _htBarHome[i].style.position = _htBarAway[i].style.position = Position.Relative;
+                    _htBarHome[i].style.left = _htBarAway[i].style.left = 0;
+                }
                 int hPct = HtBarPercent(stat);
                 if (_htPctCache[i] != hPct)
                 {
@@ -163,42 +178,32 @@ namespace SeasonReview
                 SetHtText(_htSubsText, ref _htSubsCache, subsLine);
             }
 
-            string adv = InFmExtraOn("htadvice") ? HtAdvice(c, d, warn) : "";
+            string adv = InFmExtraOn("htadvice") ? HtAdvice(d, proof, c.MineHome) : "";
             SetHtDisplay(_htAdvRow, adv.Length > 0);
             if (adv.Length > 0 && adv != _htAdvCache) Plugin.L.LogInfo("In-FM ht (lab): advice '" + adv + "'.");
             SetHtText(_htAdvText, ref _htAdvCache, adv);
         }
 
-        // htadvice-v1: our side vs theirs at HT. Never a win chance, only what to watch in the second half.
-        private static string HtAdvice((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
-            LiveMatch.Detail d, LiveMatch.Man warn)
+        // Same precedence as the report. Keep the displayed numbers in home/away order.
+        private static readonly int[] HtProofOrder = { 2, 1, 0, 3 }; // xG, on target, shots, possession
+        private static int HtEvidence(LiveMatch.Detail d)
         {
-            try
+            for (int n = 0; n < HtProofOrder.Length; n++)
             {
-                int hs = Whole(c.Hs), @as = Whole(c.As);
-                if (hs < 0 || @as < 0) return "";
-                int us = c.MineHome ? hs : @as, them = c.MineHome ? @as : hs;
-                var ourS = c.MineHome ? d?.hStats : d?.aStats; var theirS = c.MineHome ? d?.aStats : d?.hStats;
-                var xg = LiveMatch.ReadStat(ourS, theirS, "ExpectedGoals");
-                var shots = LiveMatch.ReadStat(ourS, theirS, "TotalShots", "Shots");
-                // Compare complete pairs only. Home is our side for this lookup.
-                int flow = xg.Both ? (xg.Home - xg.Away >= 0.4 ? 1 : xg.Away - xg.Home >= 0.4 ? -1 : 0)
-                         : shots.Both ? (shots.Home - shots.Away >= 4 ? 1 : shots.Away - shots.Home >= 4 ? -1 : 0) : 0;
-                string yellow = warn != null && warn.yellow ? ShortPerson(warn.name) : null;
-                if (us > them)
-                    return flow < 0 ? "앞서 있지만 기회는 상대가 더 많아요. 라인을 지키고 역습을 노리세요."
-                         : us - them >= 2 ? "여유 있게 앞서 있어요. 체력 떨어진 선수부터 바꿔 주세요."
-                         : "리드 유지 중이에요. 지금 흐름 그대로 가면 됩니다.";
-                if (us < them)
-                    return flow > 0 ? "기회는 우리가 더 많아요. 마무리만 되면 따라갑니다."
-                         : flow < 0 ? "밀리고 있어요. 공격 숫자를 늘리거나 교체로 흐름을 바꿔 보세요."
-                         : "한 골 차이예요. 공격 쪽 교체 한 장을 생각해 보세요.";
-                if (flow > 0) return "우리가 더 몰아붙이고 있어요. 한 골이면 됩니다.";
-                if (flow < 0) return "상대가 더 위협적이에요. 일단 실점부터 막으세요.";
-                if (yellow != null) return "팽팽해요. 경고 받은 " + yellow + "의 퇴장 위험을 조심하세요.";
-                return "팽팽한 흐름이에요. 교체 한 장으로 흐름을 바꿔 볼 만해요.";
+                int i = HtProofOrder[n];
+                var pair = HtStatOf(d, i);
+                if (pair.Both && pair.Home >= 0 && pair.Away >= 0) return i;
             }
-            catch (Exception) { return ""; }
+            return -1;
+        }
+
+        private static string HtAdvice(LiveMatch.Detail d, int proof, bool mineHome)
+        {
+            if (proof < 0) return "양 팀 비교 기록 미집계";
+            var pair = HtStatOf(d, proof);
+            string us = StatSide(pair, mineHome), them = StatSide(pair, !mineHome);
+            string verdict = us == them ? "동일" : (pair.Home > pair.Away) == mineHome ? "우리 우세" : "상대 우세";
+            return HtStatDefs[proof].Label + " · 우리 " + us + " / 상대 " + them + " · " + verdict;
         }
 
         private static LiveMatch.StatSnap HtStatOf(LiveMatch.Detail d, int i)
@@ -211,6 +216,23 @@ namespace SeasonReview
         private static int HtBarPercent(in LiveMatch.StatSnap s) =>
             !s.Both || s.Home + s.Away <= 0 ? -1 :
             Mathf.Clamp(Mathf.RoundToInt((float)(100 * s.Home / (s.Home + s.Away))), 0, 100);
+
+        // Same home/away order at HT and FT. Both halves have a common
+        // maximum. No pair or two zeroes leaves both tracks empty.
+        private static void GroundBarPair(VisualElement home, VisualElement away, in LiveMatch.StatSnap stat, ref int cache)
+        {
+            double high = stat.Both && stat.Home >= 0 && stat.Away >= 0 ? Math.Max(stat.Home, stat.Away) : 0;
+            int h = high > 0 ? Mathf.RoundToInt((float)(stat.Home * 49 / high)) : 0;
+            int a = high > 0 ? Mathf.RoundToInt((float)(stat.Away * 49 / high)) : 0;
+            int key = 1000 + 50 * h + a;
+            if (key == cache) return;
+            cache = key;
+            home.style.position = away.style.position = Position.Absolute;
+            home.style.left = new StyleLength(Length.Percent(49 - h));
+            away.style.left = new StyleLength(Length.Percent(51));
+            home.style.width = new StyleLength(Length.Percent(h));
+            away.style.width = new StyleLength(Length.Percent(a));
+        }
 
         private static void PickHtPlayers(List<LiveMatch.Man> men, out LiveMatch.Man best, out LiveMatch.Man warn)
         {
@@ -413,6 +435,7 @@ namespace SeasonReview
         private void PaintHtLook(InFmLook look)
         {
             float u = PpPx(1f);
+            GroundHeader(ref _htGroundMark, _htHead, look, u);
             PaintResultFrame(_htCard, _htHead, _htStamp, look, u);
             PaintResultButtons(_htHead, look);
             _htHeadTag.style.color = _htHeadScore.style.color = _htComp.style.color = new StyleColor(look.HeadText);
@@ -427,8 +450,8 @@ namespace SeasonReview
             {
                 _htStatName[i].style.color = new StyleColor(look.Dim);
                 _htStatHome[i].style.color = _htStatAway[i].style.color = new StyleColor(look.Text);
-                _htBarHome[i].style.backgroundColor = new StyleColor(_htMineHome ? look.Accent : look.Muted);
-                _htBarAway[i].style.backgroundColor = new StyleColor(_htMineHome ? look.Muted : look.Accent);
+                _htBarHome[i].style.backgroundColor = new StyleColor(_htMineHome ? look.Accent : look.Id == "g" ? look.OpponentEdge : look.Muted);
+                _htBarAway[i].style.backgroundColor = new StyleColor(!_htMineHome ? look.Accent : look.Id == "g" ? look.OpponentEdge : look.Muted);
             }
             _htBestRow.style.backgroundColor = _htWarnRow.style.backgroundColor = new StyleColor(look.Cell);
             _htBestName.style.color = _htWarnName.style.color = new StyleColor(look.Text);
@@ -477,7 +500,7 @@ namespace SeasonReview
             try { if (_htSettings != null) UnityEngine.Object.Destroy(_htSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM ht (lab): removed (" + why + ").");
             _htObject = null; _htSettings = null;
-            _htHead = _htStats = null;
+            _htHead = _htStats = _htGroundMark = null;
             _htStamp = _htComp = _htHome = _htScore = _htAway = _htAdvTag = null;
             _mvHt.Detach(); _htCard = _htBody = _htStatsSep = _htMenSep = _htBestRow = _htWarnRow = _htSubsRow = _htAdvRow = null;
             _htHeadTag = _htHeadScore = _htBestTag = _htBestName = _htBestVal = _htWarnTag = _htWarnName = _htWarnVal = _htSubsText = _htAdvText = null;

@@ -167,6 +167,29 @@
     }
 
     function chat(cat,id,name) {
+      const palette=cat==='ovchat'&&({
+        scarf:['#21171f','#ffcf75','#a6caff',white],
+        group:['#e8f1f8','#16507f','#852545','#102444'],
+        radio:['#221c17','#ffca64','#a2caff',white],
+        bus:['#101f2e','#ffdb79','#9fd0ff',white],
+        glass:['#17202e','#a7e6ff','#ffbca0',white],
+        forum:['#f6f8fb','#1e4f89','#912452','#12294b'],
+        prog:['#f8f0dd','#84203a','#1a547f','#20283b'],
+        s27:['#22171d','#ffc857','#ffae92',white],
+      // end chat palettes
+      })[id];
+      if(Array.isArray(palette)) {
+        const [panel,home,away,ink]=palette;
+        let p=plate(0,0,342,171,panel,9,home,1.5)+label(20,34,name,21,home,850,'start',298)+plate(20,56,302,1,home);
+        if(id==='scarf') p+=repeat(18,n=>plate(5+n*18.5,0,18.5,7,n%2?gold:claret));
+        if(id==='radio') p+=repeat(34,n=>plate(5+n*10,1,1.5,n%4?5:10,home));
+        if(id==='glass') p+=plate(4,4,334,163,'none',6,'#66869d');
+        if(id==='group') p+=plate(119,70,190,32,'#fff',13)+plate(119,116,170,32,'#fbe7ef',13);
+        if(id==='bus') p+=plate(15,57,2,103,home)+plate(11,82,10,10,home,5)+plate(11,127,10,10,home,5);
+        if(id==='forum'||id==='prog') p+=plate(20,108,302,1,home+'58');
+        return p+label(29,86,'서포터',18,home)+label(130,86,'스완, 한 골 더!',19,ink)+
+          label(29,132,id==='forum'?'↳ 원정길':'원정길',18,away)+label(130,132,'아슬아슬해',19,ink);
+      }
       const scarf=cat==='ovchat'&&id==='scarf', side=id==='sidelight', glass=id==='glass';
       const accent=side?'#ffbd65':tint(id), glow=cat==='ovchat'&&!scarf;
       let body=plate(0,0,342,171,glass?'#25323fcf':'#17181bf2',glass?16:8,glass?'#b4ccdd':'#ffffff44',1.5)
@@ -1202,7 +1225,7 @@ function page(v) {
   // Future quotes only. Catalog rows and historical receipts retain their original units.
   const rates=new Map();
   "ovfjc.extra ovcard.flash ovcard.stamp ovwh.whistle ovwh.paper goal.fire goal.slash goal.pixel goal.flash horn.horn horn.crowd horn.fanfare horn.bells horn.airhorn horn.drum ntag.nmatch ntag.poster ntag.emblem ntag.ball mcsay.radio mcsay.tele mcsay.chat flow.mono flow.neon flow.sunset flow.ice flow.forest flg.ball flg.star flg.fire flg.flag mcst.tv mcst.chalk mcst.led mctl.tick mctl.type mctl.note tl.stamp tl.line tl.pixel tl.gold mclt.sheet mclt.tv mclt.scout mxf.ring mxf.shield mxf.hex rt.mono rt.heat rt.metal rt.aurora rt.street rt.candy rt.gem crown.on crown.fire crown.diamond crown.laurel crown.star crown.thunder crown.cosmic mcsub.tele mcsub.memo ovchat.glass ovnick.init ovnick.arm ovnick.ink ovnick.gold ovpred.ticket ovpred.note ovpred.dot ovpred.vip ovng.slip ovng.neon ovng.hand ovbadge.tag ovbadge.shield ovbadge.medal ovbadge.crown emote.cheer emote.boss emote.meme emote.local emote.weather emote.derby emote.tactic cap.sticky cap.hand cap.chalk cap.team cap.pixel cap.lcd cap.crt cap.term cap.card cap.pitch cap.sakura cap.summer cap.autumn cap.winter cap.spooky cap.xmas cap.boxing frame.scarf frame.neon frame.laurel frame.trophy gpack.gpack paper.tab nplate.brass nplate.wood nplate.marble album.cream ccase.toploader cback.wine cback.ledger cback.carbon cpack.kraft cpack.foilp cpack.tin jar.glass jar.tin jar.ceramic use.paper use.chant".split(' ').forEach(k=>rates.set(k,300));
-  "ovfjc.chrome ovfjc.sprint ovfjc.folio ovpp.sprint ovpp.folio ovtop.bug ovtop.ticket ovtop.board ovtop.dot ovtop.flip2 ovtop.pennant ovtop.slate3 ovtop.scarf2 ovtop.sprint ovtop.folio ovtop.sYY ovgoal.net ovgoal.flood ovgoal.shutter ovgoal.chant ovgoal.sprint ovgoal.folio ovgoal.sYY ovother.sprint ovother.folio ovrank.odo ovrank.flip ovrank.chalk ovko.tunnel ovko.coin ovko.chant ovcard.ref ovsub.led ovsub.sign ovsub.board ovsub.band ovft.chalk ovft.wboard ovwh.board sbst.arcade sbst.neon sbst.led sbst.glitch sbst.sakura sbst.synth sbst.chrome sbst.ice sbst.scarf sbst.tape sbst.kit goal.neon goal.bolt goal.scarf goal.sakura goal.cards horn.orch horn.choir horn.anthem horn.myst flow.rainbow flow.nmatch flow.poster flow.emblem xgs.chalk xgs.neon xgs.osc q15.paper q15.neon q15.film mcsea.podium mcsea.wall mcsea.tcard mxp.nmatch mxp.poster mxf.laurel rt.myst crown.myst htb.chalk htb.wb htb.tab mcft.whistle mcft.paper mcft.board ovchat.led ovchat.booth ovchat.scarf ovchat.slate2 ovchat.radio ovchat.kit ovchat.sYY ovpred.sYY emote.record emote.legend emote.drama emote.myst cap.comic cap.cast cap.neon cap.gold cap.ticker cap.ruby cap.fire cap.galaxy cap.rainbow cap.press cap.sprint cap.folio voice.caster voice.busan voice.butler voice.idol voice.cold voice.sage paper.pink paper.eve paper.sport nplate.gold nplate.sYY opn.light opn.film nxc.ticket nxc.prog scb.cork scb.file album.leather album.carbon ccase.slab cback.foil cback.sYY cpack.vault dbg.tifo dbg.gold dbg.aurora jar.gold use.rem use.gold use.frame".split(' ').forEach(k=>rates.set(k,800));
+  "ovfjc.chrome ovfjc.sprint ovfjc.folio ovpp.sprint ovpp.folio ovtop.bug ovtop.ticket ovtop.board ovtop.dot ovtop.flip2 ovtop.pennant ovtop.slate3 ovtop.scarf2 ovtop.sprint ovtop.folio ovtop.sYY ovgoal.net ovgoal.flood ovgoal.shutter ovgoal.chant ovgoal.sprint ovgoal.folio ovgoal.sYY ovother.sprint ovother.folio ovrank.odo ovrank.flip ovrank.chalk ovko.tunnel ovko.coin ovko.chant ovcard.ref ovsub.led ovsub.sign ovsub.board ovsub.band ovft.chalk ovft.wboard ovwh.board sbst.arcade sbst.neon sbst.led sbst.glitch sbst.sakura sbst.synth sbst.chrome sbst.ice sbst.scarf sbst.tape sbst.kit goal.neon goal.bolt goal.scarf goal.sakura goal.cards horn.orch horn.choir horn.anthem horn.myst flow.rainbow flow.nmatch flow.poster flow.emblem xgs.chalk xgs.neon xgs.osc q15.paper q15.neon q15.film mcsea.podium mcsea.wall mcsea.tcard mxp.nmatch mxp.poster mxf.laurel rt.myst crown.myst htb.chalk htb.wb htb.tab mcft.whistle mcft.paper mcft.board ovchat.led ovchat.booth ovchat.scarf ovchat.slate2 ovchat.forum ovchat.bus ovchat.group ovchat.radio ovchat.kit ovchat.sYY ovpred.sYY emote.record emote.legend emote.drama emote.myst cap.comic cap.cast cap.neon cap.gold cap.ticker cap.ruby cap.fire cap.galaxy cap.rainbow cap.press cap.sprint cap.folio voice.caster voice.busan voice.butler voice.idol voice.cold voice.sage paper.pink paper.eve paper.sport nplate.gold nplate.sYY opn.light opn.film nxc.ticket nxc.prog scb.cork scb.file album.leather album.carbon ccase.slab cback.foil cback.sYY cpack.vault dbg.tifo dbg.gold dbg.aurora jar.gold use.rem use.gold use.frame".split(' ').forEach(k=>rates.set(k,800));
   "ovset.terrace ovset.paper ovset.day ovfjc.plate ovfjc.bcast ovfjc.orbit ovpp.bcast ovpp.orbit ovtop.bcast ovtop.orbit ovgoal.mosaic ovgoal.smoke ovgoal.bcast ovgoal.orbit ovother.bcast ovother.orbit ovft.tablet sbst.flame sbst.storm sbst.night sbst.aurora sbst.gold sbst.galaxy sbst.champ sbst.cosmic sbst.phoenix sbst.dragon sbst.eclipse sbst.flip sbst.wood sbst.dial sbst.nmatch sbst.poster sbst.emblem goal.fwork goal.space goal.gold goal.dragon goal.phoenix goal.eclipse goal.kop goal.extra goal.chalk goal.tunnel engr.lg engr.cup engr.unb bmi.smoke bmi.tifo bmi.fireworks bmi.drone bmi.stadium flow.laser flow.plasma flow.myst mxp.emblem bg.snow bg.aurora bg.home bg.galaxy bg.flares bg.tifo ovchat.prog cap.holo cap.diamond cap.l3 cap.bcast cap.orbit ltb.paper ltb.tv ltb.led ltb.castle troom.marble troom.glass troom.navy opn.press cer.stamp cer.ribbon cer.bus album.gold ccase.wood ccase.onyx dbg.myst".split(' ').forEach(k=>rates.set(k,1800));
   "ovset.night ovset.chalk ovset.hall ovset.led ovset.sprint ovset.folio bg.nebula bg.myst dth.derby dth.stadium dth.galaxy ltb.olymp ltb.myst troom.night big.stand big.poster".split(' ').forEach(k=>rates.set(k,3600));
   "ovset.bcast ovset.orbit big.statue".split(' ').forEach(k=>rates.set(k,8100));

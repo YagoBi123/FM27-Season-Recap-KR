@@ -8,9 +8,34 @@
   var esc = Y.esc;
   var CLI = { claude: ['Claude Code', 'Pro·Max 구독'], codex: ['Codex', 'ChatGPT 구독'], gemini: ['Gemini CLI', 'Google 구독 도구'] };
 
-  var st = { setup: null, sel: null, models: {}, test: null, busy: '', tab: 'ai', notes: null, usage: null };
+  var st = { setup: null, sel: null, models: {}, cur: {}, typed: {}, asked: {}, test: null, busy: '', tab: 'ai', notes: null, usage: null };
   // v5.22 (GitHub #2): example model names for the signed-in tools (any name the tool accepts can be typed).
-  var CLI_MODELS = { claude: ['sonnet', 'opus', 'haiku'], codex: ['gpt-5-codex', 'gpt-5', 'gpt-5-mini'], gemini: ['gemini-2.5-pro', 'gemini-2.5-flash'] };
+  var CLI_MODELS = { claude: ['sonnet', 'opus', 'haiku'], codex: ['gpt-5-codex', 'gpt-5', 'gpt-5-mini'], gemini: ['flash', 'pro', 'flash-lite'] };
+  // mpick-v1 (FM코리아 12-17 '모델 선택지가 따로 있으면'): 빠름 · 균형 · 고급 in one tap. API keys: matched from the service's own
+  // list (newest of each kind), so new model names need no update. Signed-in tools: the tool's own short names.
+  var TIER = [['fast', '빠름', '💲'], ['bal', '균형', '💲💲'], ['adv', '고급', '💲💲💲']];
+  var CLI_TIER = { claude: ['haiku', 'sonnet', 'opus'], gemini: ['flash-lite', 'flash', 'pro'] };
+  var TIER_RX = {
+    anthropic: [/haiku/i, /sonnet/i, /opus/i],
+    openai: [/^gpt-\d+(\.\d+)?-mini$/i, /^gpt-\d+(\.\d+)?$/i, null],
+    gemini: [/^gemini-\d+(\.\d+)?-flash-lite(-preview)?$/i, /^gemini-\d+(\.\d+)?-flash(-preview)?$/i, /^gemini-\d+(\.\d+)?-pro(-preview)?$/i]
+  };
+  function ver(x) { var m = /(\d+)(?:\.(\d+))?/.exec(x); return m ? +m[1] * 1000 + (+m[2] || 0) : 0; }
+  // [{t:'fast', id:'…'}, …] for this provider, or [] when the list is not here yet / the service has no such kinds.
+  function tiers(pid, m) {
+    var rx = TIER_RX[pid], list = m && m.models; if (!rx || !list || !list.length) return [];
+    var out = [], seen = {};
+    rx.forEach(function (r, i) {
+      if (!r) return;
+      var hit = list.filter(function (x) { return r.test(x); });
+      if (pid !== 'anthropic') hit.sort(function (a, b) { return (ver(b) - ver(a)) || (/preview/.test(a) - /preview/.test(b)); });
+      if (hit[0] && !seen[hit[0]]) { seen[hit[0]] = 1; out.push({ t: TIER[i], id: hit[0] }); }
+    });
+    return out;
+  }
+  function tierBtns(list, cur, attr) {
+    return list.length ? '<div class="as-seg as-tier">' + list.map(function (x) { return '<button type="button" ' + attr + '="' + esc(x.id) + '" class="' + (x.id === cur ? 'on' : '') + '" aria-pressed="' + (x.id === cur) + '">' + x.t[1] + '<small>' + esc(x.id) + ' · ' + x.t[2] + '</small></button>'; }).join('') + '</div>' : '';
+  }
 
   function post(path, body) {
     return fetch(path, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json(); });
@@ -31,7 +56,8 @@
       return '<div class="as-detail"><h3>' + esc(CLI[id][0]) + '</h3>'
         + '<p>' + (c.found ? '설치 확인 · 로그인 상태는 이 도구에서 확인하세요.' : '이 PC에서 찾지 못했어요. <b>AI_연결_도우미.cmd</b>로 설치하거나, 아래 API 키 방식을 골라 주세요.') + '</p>'
         + (id === 'gemini' ? '<p class="as-warn">구독 로그인이 안 되면 <b>Gemini (API 키)</b>의 연결 조건을 확인하세요.</p>' : '')
-        + '<label class="as-f"><span>모델</span><input type="text" data-as-climodel list="asCliModels" spellcheck="false" value="' + esc(c.model || '') + '" placeholder="' + esc(c.toolModel ? '비워 두면 도구 설정: ' + c.toolModel : '비워 두면 도구 기본값') + '"><button type="button" class="ghost s" data-as-clisave="' + id + '">모델 저장</button></label>'
+        + (CLI_TIER[id] ? '<div class="as-f col"><span>모델</span>' + tierBtns(CLI_TIER[id].map(function (x, i) { return { t: TIER[i], id: x }; }), c.model || '', 'data-as-clitier') + '</div>' : '')
+        + '<label class="as-f"><span>' + (CLI_TIER[id] ? '직접 입력' : '모델') + '</span><input type="text" data-as-climodel list="asCliModels" spellcheck="false" value="' + esc(c.model || '') + '" placeholder="' + esc(c.toolModel ? '비워 두면 도구 설정: ' + c.toolModel : '비워 두면 도구 기본값') + '"><button type="button" class="ghost s" data-as-clisave="' + id + '">모델 저장</button></label>'
         + '<datalist id="asCliModels">' + (CLI_MODELS[id] || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
         + '<p class="as-hint">모델 저장은 도구를 전환하지 않습니다. 입력 예　' + esc((CLI_MODELS[id] || []).join(' · ')) + ' (이름은 도구가 받는 그대로)</p>'
         + '<div class="as-acts"><button type="button" class="primary" data-as-use="' + id + '"' + (c.found ? '' : ' disabled') + '>' + (using ? '현재 사용 중' : '이 도구로 전환') + '</button></div></div>';
@@ -46,14 +72,33 @@
     return '<div class="as-detail"><h3>' + esc(p.label) + '</h3><p>' + esc(p.note || '') + (p.keyUrl ? ' · <a href="' + esc(p.keyUrl) + '" target="_blank" rel="noopener">' + (p.local ? '내려받기' : '키 만들기') + ' ↗</a>' : '') + '</p>'
       + (p.editUrl ? '<label class="as-f"><span>주소</span><input type="text" data-as-url spellcheck="false" value="' + esc(p.url || '') + '" placeholder="' + esc(p.defaultUrl || 'https://…/v1') + '"></label>' : '')
       + (p.needsKey || p.id === 'custom' || p.key ? '<label class="as-f"><span>API 키</span><input type="password" data-as-key autocomplete="off" spellcheck="false" placeholder="' + esc(keyPh) + '">' + (p.keyFrom === 'saved' ? '<button type="button" class="ghost s" data-as-forget title="저장한 키 지우기">저장한 키 삭제</button>' : '') + '</label>' : '')
-      + '<label class="as-f"><span>모델</span><input type="text" data-as-model list="asModels" spellcheck="false" value="' + esc(p.model || '') + '" placeholder="' + esc(m && m.pick ? '비워 두면 ' + m.pick : '비워 두면 알아서 골라요') + '"><button type="button" class="ghost s" data-as-list>' + (st.busy === 'list' ? '불러오는 중…' : '모델 목록 요청') + '</button></label>'
-      + '<datalist id="asModels">' + (m && m.models ? m.models.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') : '') + '</datalist>'
-      + (m && m.error ? '<p class="as-err">' + esc(m.error) + '</p>' : m && m.models ? '<p class="as-ok">모델 ' + m.models.length + '개를 찾았어요. 칸을 눌러 고르세요.</p>' : '')
+      + modelRow(p, m)
       + (t ? (t.ok ? '<div class="as-res ok"><b>연결 성공</b> <small>' + esc(t.model || '') + ' · ' + ((t.ms || 0) / 1000).toFixed(1) + '초</small><q>' + esc(t.said || '') + '</q></div>'
         : '<div class="as-res bad"><b>연결 실패</b><code>' + esc(t.error || '') + '</code><button type="button" class="ghost s" data-as-help>문제 해결</button></div>') : '')
-      + '<p class="as-hint">목록 요청과 연결 시험은 선택한 주소로 보냅니다. 시험은 사용량 표에 잡히지 않으며 요금이 발생할 수 있습니다.</p>'
-      + '<div class="as-acts"><button type="button" class="ghost" data-as-test' + (st.busy ? ' disabled' : '') + '>' + (st.busy === 'test' ? '시험 중…' : '실제 요청으로 연결 시험') + '</button>'
-      + '<button type="button" class="primary" data-as-save' + (st.busy ? ' disabled' : '') + '>' + (using ? '현재 연결 저장' : '저장하고 이 AI로 전환') + '</button></div></div>';
+      + '<p class="as-hint">모델 목록은 AI를 열 때 한 번 불러와요(요금 없음). 연결 시험은 선택한 주소로 보냅니다. 시험은 사용량 표에 잡히지 않으며 요금이 발생할 수 있습니다.</p>'
+      + '<div class="as-acts"><button type="button" class="ghost" data-as-test' + (st.busy && st.busy !== 'list' ? ' disabled' : '') + '>' + (st.busy === 'test' ? '시험 중…' : '실제 요청으로 연결 시험') + '</button>'
+      + '<button type="button" class="primary" data-as-save' + (st.busy && st.busy !== 'list' ? ' disabled' : '') + '>' + (using ? '현재 연결 저장' : '저장하고 이 AI로 전환') + '</button></div></div>';
+  }
+
+  // mpick-v1: 3 buttons + one drop-down (loaded by itself); typing a name stays possible under '직접 입력…'.
+  function modelRow(p, m) {
+    var cur = st.cur[p.id] != null ? st.cur[p.id] : (p.model || ''), tl = tiers(p.id, m), tag = {};
+    tl.forEach(function (x) { tag[x.id] = ' · ' + x.t[1] + ' ' + x.t[2]; });
+    var ids = m && m.models || [], inList = !cur || ids.indexOf(cur) >= 0, typed = st.typed[p.id] || !ids.length || !inList;
+    var opts = '<option value="">' + esc(m && m.pick ? '알아서 고르기 (' + m.pick + ')' : '알아서 고르기') + '</option>'
+      + ids.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x + (tag[x] || '')) + '</option>'; }).join('')
+      + '<option value="__typed"' + (typed && ids.length ? ' selected' : '') + '>직접 입력…</option>';
+    return '<div class="as-f col"><span>모델</span>' + (tl.length ? tierBtns(tl, cur, 'data-as-tier') : TIER_RX[p.id] ? '<div class="as-seg as-tier as-tier-wait">' + TIER.filter(function (t, i) { return TIER_RX[p.id][i]; }).map(function (t) { return '<button type="button" disabled>' + t[1] + '<small>' + (st.busy === 'list' ? '목록 불러오는 중…' : '키 저장 후 자동 · ' + t[2]) + '</small></button>'; }).join('') + '</div>' : '')
+      + '<div class="as-mrow">' + (ids.length ? '<select data-as-msel aria-label="모델 목록">' + opts + '</select>' : '<span class="as-mwait">' + (st.busy === 'list' ? '모델 목록 불러오는 중…' : m && m.error ? '목록을 못 불러왔어요' : p.needsKey && !p.key ? '키를 넣고 저장하면 목록이 떠요' : '목록 없음') + '</span>')
+      + '<input type="text" data-as-model spellcheck="false" class="' + (typed ? '' : 'as-hide') + '" value="' + esc(cur) + '" placeholder="모델 이름">'
+      + '<button type="button" class="ghost s" data-as-list title="모델 목록 다시 불러오기">' + (st.busy === 'list' ? '…' : '↻') + '</button></div>'
+      + (m && m.error ? '<p class="as-err">' + esc(m.error) + '</p>' : '') + '</div>';
+  }
+  // Loads the list once per AI when it is opened and a key (or no key) is there; nothing is sent until then.
+  function autoList() {
+    var p = prov(st.sel); if (!p || st.busy || st.models[p.id] || st.asked[p.id]) return;
+    if (p.needsKey && !p.key || p.id === 'custom' && !p.url) return;
+    st.asked[p.id] = 1; setTimeout(list, 0);
   }
 
   function html() {
@@ -198,7 +243,8 @@
       + '.as-prows{display:flex;flex-direction:column;gap:6px}.as-prow{display:grid;grid-template-columns:minmax(110px,.35fr) 1fr;gap:6px}.as-prow input{min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}'
       + '.as-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.as-k{padding:10px 12px;border-radius:10px;background:rgba(var(--acc-rgb),.08)}.as-k small,.as-k span{display:block;font-size:11.5px;opacity:.75}.as-k b{font-size:20px}'
       + '.as-bars{display:flex;align-items:flex-end;gap:3px;height:46px;margin:10px 0}.as-bars i{flex:1;background:var(--acc);opacity:.7;border-radius:3px 3px 0 0}'
-      + '.as-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.as-seg button{padding:8px;border-radius:9px;border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;cursor:pointer}.as-seg button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}.as-seg small{display:block;font-size:11px;opacity:.7}'
+      + '.as-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.as-seg button{padding:8px;border-radius:9px;border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;cursor:pointer}.as-seg button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}.as-seg small{display:block;font-size:11px;opacity:.7}'
+      + '.as-tier{margin:2px 0 6px}.as-tier small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-tier-wait button{opacity:.55;cursor:default}.as-mrow select option{background:var(--panel,#121924);color:var(--ink,#e8ecf2)}.as-mrow{display:flex;gap:6px;align-items:center}.as-mrow select,.as-mrow input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}.as-mrow .as-hide{display:none}.as-mwait{flex:1;font-size:12.5px;color:var(--muted)}'
       + '.as-lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}.as-list{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.as-list div{display:flex;gap:10px}.as-list div b{flex:1}';
     e.textContent += '.as-ov .as-box{width:min(924px,100%);font-variant-numeric:tabular-nums;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}'
       + '.as-ov :is(.as-box,.as-change,.as-now,.as-tile,.as-detail,.lv-c,.lv-feats label,.as-k,.as-b,.as-acts button,.as-tabs button,.lv-plan button){border-radius:3px}'
@@ -233,6 +279,7 @@
     var sel0 = box.getAttribute('data-sel');
     box.innerHTML = html(); box.setAttribute('data-sel', st.sel || '');
     if (sel0 === (st.sel || '')) ['key', 'url', 'model'].forEach(function (k) { var el = box.querySelector('[data-as-' + k + ']'); if (el && keep[k] != null) el.value = keep[k]; });
+    autoList();
   }
   function form() {
     var box = document.querySelector('.as-ov .as-body'), v = function (k) { var el = box && box.querySelector('[data-as-' + k + ']'); return el ? el.value.trim() : undefined; };
@@ -244,12 +291,12 @@
   // answers 404 'not found' here. Say so in words instead of a JSON error.
   var NO_AI = '지금 쓰는 야고비는 기본판이라 AI를 고를 수 없어요. AI가 신문 · 비서 대화 · 분석 글을 쓰게 하려면 야고비 설치·관리에서 AI판으로 설치해 주세요. (기본판 기능은 그대로 다 써요)';
   function load() { return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) { if (r.status === 404) return { error: NO_AI }; return r.json(); }).then(function (s) { st.setup = s; if (!st.sel) st.sel = current() || 'auto'; render(); }).catch(function (e) { st.setup = { error: '설정을 읽지 못했어요: ' + e }; render(); }); }
-  function done(s, msg) { st.setup = s; render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
+  function done(s, msg) { st.setup = s; if (st.models[st.sel] && st.models[st.sel].error) { delete st.models[st.sel]; delete st.asked[st.sel]; } render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
 
   function open(pick, tab) {
     var old = document.querySelector('.as-ov'); if (old) { if (typeof old._ygCloseAi === 'function') old._ygCloseAi(); else old.remove(); }
     var ah = document.querySelector('.ah-ov'); if (ah) { if (typeof ah._ygCloseAi === 'function') ah._ygCloseAi(); else ah.remove(); }
-    st = { setup: null, sel: pick || null, models: {}, test: null, busy: '', tab: tab || 'ai', notes: null, usage: null };
+    st = { setup: null, sel: pick || null, models: {}, cur: {}, typed: {}, asked: {}, test: null, busy: '', tab: tab || 'ai', notes: null, usage: null };
     var ov = document.createElement('div'); ov.className = 'tw-ov as-ov';
     ov.innerHTML = '<div class="tw-box as-box" role="dialog" aria-label="AI 설정"><button type="button" class="tw-x" aria-label="닫기">✕</button><h2>AI 설정</h2><p class="as-sub">연결할 AI와 자동으로 작성할 글을 따로 고릅니다.</p><div class="as-tabwrap"></div><div class="as-body"></div></div>';
     document.body.appendChild(ov);
@@ -258,12 +305,16 @@
     document.addEventListener('keydown', key);
     ov.addEventListener('change', function (e) {   // v5.24 AI 강도
       var t = e.target, c2;
+      if (t.matches && t.matches('[data-as-msel]')) { if (t.value === '__typed') st.typed[st.sel] = true; else { st.typed[st.sel] = false; st.cur[st.sel] = t.value; var mi = ov.querySelector('[data-as-model]'); if (mi) mi.value = t.value; } render(); return; }
       if (t.matches && t.matches('[data-wt-feature]')) { c2=Y.aiLvLoad(); c2.world20=c2.world20||{}; c2.world20[t.getAttribute('data-wt-feature')]=t.checked; Y.aiLvSave(c2); st.redraw=true; render(); return; }
       if (t.matches && t.matches('[data-as-feat]')) { c2 = Y.aiLvLoad(); c2.feats[t.getAttribute('data-as-feat')] = t.checked; Y.aiLvSave(c2); st.redraw = true; render(); return; }
       if (t.matches && t.matches('[data-as-carlv]')) { Y.aiLvCareerSet(Y.state.data, t.value); st.redraw = true; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }
     });
+    ov.addEventListener('input', function (e) { var t = e.target, a = t.matches && t.matches('[data-as-model]') ? 'data-as-tier' : t.matches && t.matches('[data-as-climodel]') ? 'data-as-clitier' : ''; if (!a) return; if (a === 'data-as-tier') st.cur[st.sel] = t.value.trim(); ov.querySelectorAll('[' + a + ']').forEach(function (x) { var on = x.getAttribute(a) === t.value.trim(); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
     ov.addEventListener('click', function (e) {
       var b;
+      if ((b = e.target.closest('[data-as-tier]'))) { st.cur[st.sel] = b.getAttribute('data-as-tier'); st.typed[st.sel] = false; var mi2 = ov.querySelector('[data-as-model]'); if (mi2) mi2.value = st.cur[st.sel]; render(); return; }
+      if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'), cid = (st.sel || '').slice(4); if (ci) ci.value = b.getAttribute('data-as-clitier'); post('/api/ai/setup', { for: 'cli-' + cid, model: ci ? ci.value : '' }).then(function (s2) { if (s2.error) { try { Y.toast && Y.toast('⚠️', s2.error, ''); } catch (x) { } return; } done(s2, '모델을 ' + (ci ? ci.value : '') + '(으)로 저장했어요'); }); return; }
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       if ((b = e.target.closest('[data-as-tab]'))) { st.tab = b.getAttribute('data-as-tab'); st.redraw = true; render(); if (st.tab === 'notes' && !st.notes) loadNotes(); if (st.tab === 'usage') loadUsage(); return; }
       if ((b = e.target.closest('[data-as-clisave]'))) { var cm = document.querySelector('.as-ov [data-as-climodel]'); post('/api/ai/setup', { for: 'cli-' + b.getAttribute('data-as-clisave'), model: cm ? cm.value.trim() : '' }).then(function (s) { if (s.error) { try { Y.toast && Y.toast('⚠️', s.error, ''); } catch (x) { } return; } done(s, '모델을 저장했어요'); }); return; }

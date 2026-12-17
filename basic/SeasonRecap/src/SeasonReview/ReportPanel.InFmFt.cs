@@ -20,6 +20,12 @@ namespace SeasonReview
         private static readonly int[] MileSteps = { 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100 };   // kept for FT milestone line (GPT-68 moved the scorer copy out)
         // Both result panels use the same broadcast palette while retaining explicit skin choices.
         private InFmLook ResultLook => FamilyLook("other");
+        private VisualElement _ftGroundMark, _ftGroundGrid;
+        private readonly LiveMatch.StatSnap[] _ftGroundStats = new LiveMatch.StatSnap[4];
+        private readonly Label[] _ftGroundNum = new Label[4];
+        private readonly VisualElement[] _ftGroundH = new VisualElement[4], _ftGroundA = new VisualElement[4];
+        private readonly int[] _ftGroundWidths = new int[4];
+        private bool _ftGroundMineHome, _ftGroundReady;
         private VisualElement _ftLeft, _ftRight, _ftPlayersSep, _ftStatsSep, _ftRule;
         private Label _ftStamp, _ftSummaryScore, _ftPlayersHeader, _ftFormHeader, _ftTop3Tail, _ftMileTag, _ftNextTag;
 
@@ -70,6 +76,7 @@ namespace SeasonReview
         private void PaintFtLook(InFmLook look)
         {
             float u = FtPx(1f);
+            GroundHeader(ref _ftGroundMark, _ftGoalsRow, look, u);
             PaintResultFrame(_ftSurface, _ftGoalsRow, _ftStamp, look, u);
             PaintResultButtons(_ftCard, look);
             _ftShadow.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, look.Light ? .16f : .42f));
@@ -118,6 +125,7 @@ namespace SeasonReview
                 chip.borderTopColor = chip.borderBottomColor = chip.borderLeftColor = chip.borderRightColor = line;
                 _ftTop3Lbls[i].style.color = text;
             }
+            if (_ftGroundReady) ShowFtGroundStats(look);
             _ftXgPossLbl.style.color = text;
             _ftXgPossLbl.style.backgroundColor = cell;
             if (_ftShotsLbl != null)
@@ -766,7 +774,9 @@ namespace SeasonReview
 
             // 2. Standings, other results, form, and milestone check
             int tn = LiveMatch.CopyFtTable(d, _ftTblBuf, out int kickPos, out int nowPos);
-            bool isLeague = tn > 0;
+            string division = sd?.Division ?? LiveMatch.BoardDivision;
+            bool leagueDay = !string.IsNullOrWhiteSpace(d.comp) && string.Equals(d.comp.Trim(), division?.Trim(), StringComparison.OrdinalIgnoreCase);
+            bool isLeague = tn > 0 && OtherLeagueMatch(d.comp, division);
             int rawOthers = LiveMatch.CopyFtOthers(d, _ftOthBuf);
             int ourPlayed = 0;
             if (isLeague)
@@ -885,7 +895,16 @@ namespace SeasonReview
 
             if (isLeague)
             {
-                SetFtText(_ftLeftTitle, "리그 순위");
+                // CopyFtOthers returns this fixture's other results, capped before display.
+                // A partial buffer cannot prove that the whole round finished.
+                bool pending = false;
+                for (int i = 0; i < rawOthers && i < _ftOthBuf.Length; i++)
+                {
+                    var other = _ftOthBuf[i];
+                    if (!other.Done && !string.IsNullOrEmpty(other.Home) && !string.IsNullOrEmpty(other.Away)
+                        && (other.Home != d.home || other.Away != d.away)) { pending = true; break; }
+                }
+                SetFtText(_ftLeftTitle, nowPos <= 0 ? "리그 순위 · 미집계" : pending ? "순위 · 타 구장 미종료" : "순위 · 현재 집계");
                 int diff = kickPos > 0 && nowPos > 0 ? kickPos - nowPos : 0;
                 if (kickPos > 0 && nowPos > 0 && diff != 0)
                 {
@@ -949,7 +968,7 @@ namespace SeasonReview
             }
             else
             {
-                SetFtText(_ftLeftTitle, "같은 날 다른 결과");
+                SetFtText(_ftLeftTitle, leagueDay ? "리그 순위 · 미집계" : "같은 날 다른 결과");
                 string cupRight = comp.Length > 0 && roundPart.Length > 0 ? comp + " · " + roundPart : (comp.Length > 0 ? comp : roundPart);
                 SetFtDisplay(_ftLeftMetaWrap, cupRight.Length > 0);
                 SetFtText(_ftLeftMetaPre, cupRight);
@@ -959,7 +978,7 @@ namespace SeasonReview
                 SetFtDisplay(_ftLeftMetaTriImg, false);
                 SetFtText(_ftLeftMetaDelta, "");
                 SetFtDisplay(_ftOthEmptyLbl, on2 == 0);
-                if (on2 == 0) SetFtText(_ftOthEmptyLbl, "같은 날 다른 컵 결과 없음");
+                if (on2 == 0) SetFtText(_ftOthEmptyLbl, "같은 날 다른 결과 없음");
             }
 
             if (!isLeague || on2 > 0)
@@ -1062,6 +1081,13 @@ namespace SeasonReview
             }
 
             // 5. Bottom '다음 경기' footer line
+            // Keep only the released numeric snapshot for a live wardrobe
+            // change. Never reach into the current match from PaintFtLook.
+            for (int i = 0; i < _ftGroundStats.Length; ++i) _ftGroundStats[i] = HtStatOf(d, i);
+            _ftGroundMineHome = d.mineHome;
+            _ftGroundReady = true;
+            ShowFtGroundStats(look);
+
             PopulateFtNextStrip(sd, d, _ftTblBuf, tn);
         }
 
@@ -1149,6 +1175,60 @@ namespace SeasonReview
                     momMan = oppTop1;
                     momRaw = oppTop1.name ?? "";
                 }
+            }
+        }
+
+        private void ShowFtGroundStats(InFmLook look)
+        {
+            if (look.Id != "g")
+            {
+                if (_ftGroundGrid != null)
+                {
+                    SetFtDisplay(_ftGroundGrid, false);
+                    SetFtDisplay(_ftXgPossLbl, !string.IsNullOrEmpty(_ftXgPossLbl.text));
+                    if (_ftShotsLbl != null) SetFtDisplay(_ftShotsLbl, !string.IsNullOrEmpty(_ftShotsLbl.text));
+                }
+                return;
+            }
+            SetFtDisplay(_ftXgPossLbl, false);
+            SetFtDisplay(_ftShotsLbl, false);
+            if (_ftGroundGrid == null)
+            {
+                var grid = _ftGroundGrid = MakeFtRow();
+                grid.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                float u = FtPx(1f), fs = Mathf.Max(12f / PpPanelScale(), 13 * u);
+                for (int i = 0; i < _ftGroundStats.Length; ++i)
+                {
+                    var cell = MakeFtCol();
+                    cell.style.width = new StyleLength(Length.Percent(50));
+                    cell.style.minWidth = 8.1f * fs;
+                    cell.style.flexGrow = 1;
+                    Pad(cell, 3 * u, u);
+                    var nums = _ftGroundNum[i] = GoalLabel("", fs, look.Text, bold: true);
+                    nums.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                    cell.Add(nums);
+                    var track = MakeFtRow();
+                    track.style.height = 3 * u;
+                    _ftGroundH[i] = BandBox(track);
+                    _ftGroundA[i] = BandBox(track);
+                    _ftGroundH[i].style.height = _ftGroundA[i].style.height = 3 * u;
+                    _ftGroundWidths[i] = -1;
+                    cell.Add(track);
+                    grid.Add(cell);
+                }
+                _ftRight.Add(grid);
+            }
+            SetFtDisplay(_ftGroundGrid, true);
+            for (int i = 0; i < _ftGroundStats.Length; ++i)
+            {
+                var stat = _ftGroundStats[i];
+                string title = i == 1 ? "유효" : HtStatDefs[i].Label;
+                SetFtText(_ftGroundNum[i], stat.Any
+                    ? StatSide(stat, true) + "  " + title + "  " + StatSide(stat, false)
+                    : title + " · 기록 대기");
+                _ftGroundH[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.Accent : look.OpponentEdge);
+                _ftGroundA[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.OpponentEdge : look.Accent);
+                GroundBarPair(_ftGroundH[i], _ftGroundA[i], stat, ref _ftGroundWidths[i]);
             }
         }
 
@@ -1742,7 +1822,7 @@ namespace SeasonReview
             }
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = box.style.borderLeftColor = new StyleColor(ringCol);
             box.style.backgroundColor = new StyleColor(Set51.Cell);
-            if (tex != null) SetPicture(face, tex);
+            if (tex != null) SetFacePicture(face, tex);
             SetFtDisplay(face, tex != null);
             SetFtDisplay(init, tex == null);
             if (tex == null && init != null)
@@ -2190,8 +2270,8 @@ namespace SeasonReview
             // Left Header: '리그 순위' + '킥오프 5위 -> 3위 ▲ 2' (or '같은 날 다른 결과' + comp name)
             var lHdr = MakeFtRow();
             lHdr.style.marginBottom = new StyleLength(FtPx(4f));
-            _ftLeftTitle = GoalLabel("리그 순위", fs10, fgKey, bold: true);
-            Try(() => _ftLeftTitle.style.letterSpacing = new StyleLength(new Length(FtPx(1.5f), LengthUnit.Pixel)));
+            _ftLeftTitle = GoalLabel("리그 순위", Mathf.Max(12f, fs10), fgKey, bold: true);
+            Try(() => _ftLeftTitle.style.letterSpacing = new StyleLength(new Length(0f, LengthUnit.Pixel)));
             var lSp = new VisualElement { pickingMode = PickingMode.Ignore };
             lSp.style.flexGrow = new StyleFloat(1f);
 
@@ -2273,7 +2353,7 @@ namespace SeasonReview
             _ftOthHdr.style.marginBottom = new StyleLength(FtPx(bodyOnly ? 2.5f : 3f));
             _ftOthSec.Add(_ftOthHdr);
 
-            _ftOthEmptyLbl = GoalLabel("같은 날 다른 컵 결과 없음", fs125, fgDim, bold: false);
+            _ftOthEmptyLbl = GoalLabel("같은 날 다른 결과 없음", fs125, fgDim, bold: false);
             _ftOthEmptyLbl.style.marginTop = new StyleLength(FtPx(4f));
             SetFtDisplay(_ftOthEmptyLbl, false);
             _ftOthSec.Add(_ftOthEmptyLbl);
@@ -2731,6 +2811,11 @@ namespace SeasonReview
             _ftObject = null; _ftSettings = null;
             _ftHolder = _ftCard = _ftShadow = _ftSurface = _ftDragZone = _ftHead = _ftHeadGoldLine = _ftBody = _ftGoalsRow = _ftTabRow = _ftDeskPane = _ftPassPane = null;
             _ftSubLeft = _ftSubRight = null;
+            _ftGroundMark = _ftGroundGrid = null;
+            _ftGroundReady = false;
+            Array.Clear(_ftGroundNum, 0, _ftGroundNum.Length);
+            Array.Clear(_ftGroundH, 0, _ftGroundH.Length);
+            Array.Clear(_ftGroundA, 0, _ftGroundA.Length);
             _ftLeft = _ftRight = _ftPlayersSep = _ftStatsSep = _ftRule = null;
             _ftStamp = _ftSummaryScore = _ftPlayersHeader = _ftFormHeader = _ftTop3Tail = _ftMileTag = _ftNextTag = null;
             _ftHomeCrestBox = _ftHomeCrestImg = _ftAwayCrestBox = _ftAwayCrestImg = null;

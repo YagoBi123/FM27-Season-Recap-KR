@@ -74,6 +74,9 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 .cl-card .cl-body {min-width:0; position:relative}
 .cl-card .cl-text {font-size:calc(var(--cl-type) * var(--cl-f)); line-height:1.37; font-weight:650; color:var(--cl-ink); word-break:keep-all; text-wrap:pretty; overflow-wrap:anywhere}
 .cl-card .cl-text .con {color:var(--cl-gold); font-weight:850; font-style:normal}
+.cl-card .cl-follow {color:var(--cl-ink); margin-top:5px; font-size:max(12px,calc(var(--cl-type)*var(--cl-f)*.86)); line-height:1.42; font-weight:580}
+.cl-card .cl-follow .con {font-style:normal; font-weight:780}
+.cl-card .cl-body>.cl-reply {color:var(--cl-ink); margin:6px 0 0}
 .cl-card .cl-facts {display:flex; flex-wrap:wrap; gap:4px; margin-top:6px}
 :is(#ovRoot,.co-cappv) .cl-card .cl-facts>* {
   display:block!important; padding:2px 7px!important; background:#223047!important; border-radius:5px;
@@ -211,6 +214,19 @@ ${setFor('f')}:before {content:""; position:absolute; top:3px; left:3px; right:3
   background:radial-gradient(circle at 2.5px 50%,#797f73 2px,transparent 2.5px),
              radial-gradient(circle at calc(100% - 2.5px) 50%,#797f73 2px,transparent 2.5px)}
 ${setFor('f')} .con {font-family:var(--yg-num),monospace}
+${setFor('g')} {--cl-gold:var(--yg-assist);box-shadow:inset 0 0 0 1px var(--yg-rule)}
+${setFor('g')} :is(.cl-name,.cl-tag) {color:var(--yg-assist);font-weight:820}
+${setFor('g')} .cl-name::before, ${setFor('g')}.cl-c .cl-tag::before {
+  content:"";display:inline-block;width:22px;height:16px;margin-right:7px;vertical-align:-3px;
+  background:var(--yg-assist);clip-path:polygon(0 35%,12% 35%,12% 65%,0 65%,0 35%,
+    22% 35%,22% 13%,34% 13%,34% 87%,22% 87%,22% 35%,44% 35%,44% 0,56% 0,56% 100%,44% 100%,44% 35%,
+    66% 35%,66% 20%,78% 20%,78% 80%,66% 80%,66% 35%,88% 35%,100% 35%,100% 65%,88% 65%,88% 35%)
+}
+${setFor('g')} .cl-photo {background:var(--yg-head);box-shadow:inset 0 0 0 1px var(--yg-rule)}
+${setFor('g')} .cl-body {--cl-gold:var(--yg-assist)}
+${setFor('g')} .cl-facts .con, ${setFor('g')} .cl-link {color:var(--yg-assist)!important}
+${setFor('g')}:not(.cl-c)::after {background:linear-gradient(90deg,var(--yg-assist) var(--cl-left,100%),var(--yg-rule) 0)}
+${setScope('g')} #ovRoot.cap:not(.bsv):not(.skn) .cap-nm b {background:var(--yg-assist)!important}
 
 /* The old caption engine retains its bubble geometry and mute controls. */
 ${legacy} .cap-row {--capc:var(--yg-key)}
@@ -225,14 +241,15 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
     document.head.appendChild(style);
 
     // A chip is plain copy, never a source of executable markup.
-    function badges(e) {
+    function chipsOf(e) {
       return (Array.isArray(e.chips) ? e.chips : []).map(function (v) {
         const s = String(v == null ? '' : v).replace(/<[^>]*>/g, '').trim();
         if (!s) return '';
         const safe = esc(s).replace(/&amp;(amp|lt|gt|quot);/g, '&$1;').replace(/&(?:amp;)?#39;/g, "'");
         return '<span>' + safe + '</span>';
-      }).join('');
+      }).filter(Boolean);
     }
+    function badges(e) { return chipsOf(e).join(''); }
     function reply(e) {
       const q = e.reply;
       if (!q) return '';
@@ -244,7 +261,15 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
     function copy(e, cfg) {
       if (prevText !== e.text || prevKind !== e.k || prevLen !== cfg.capLen) {
         prevText = e.text; prevKind = e.k; prevLen = cfg.capLen;
-        prevCopy = coNums(capShort(e).replace(/&#39;/g, "'"));
+        // Split plain copy only. Keep initials, scores and decimals intact. The HT
+        // formatter and coloured player names can contain nested inline markup.
+        const node = document.createElement('template');
+        node.innerHTML = capShort(e).replace(/<br\s*\/?>/gi, '\n');
+        const raw = (node.content.textContent || '').trim();
+        const split = /(?:\n+|(?<!\b[A-Z])[.!?…~]+[”’"']*\s+)(?=\S)/.exec(raw);
+        const end = split ? split.index + split[0].length : raw.length;
+        const format = s => coNums(esc(s.trim()).replace(/&#39;/g, "'").replace(/\n/g, '<br>'));
+        prevCopy = { title: format(raw.slice(0, end)), rest: format(raw.slice(end)) };
       }
       return prevCopy;
     }
@@ -259,10 +284,13 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
       const tag = category ? '<span class="cl-tag">' + esc(category) + '</span>' : '';
       const minute = stamp ? '<span class="cl-minute">' + esc(stamp) + '</span>' : '';
       const acts = capActsHtml();
-      const chips = coNums(badges(e));
-      const nx = coNxHtml(e);
-      const facts = chips || nx ? '<div class="cl-facts">' + chips + nx + '</div>' : '';
-      const text = '<div class="cl-body">' + reply(e) + '<div class="cl-text">' + copy(e, cfg) + '</div>' + facts + '</div>';
+      const line = copy(e, cfg), values = chipsOf(e);
+      // Never infer a missing side or invent a zero. Preserve the producer's order.
+      const chips = coNums(values.slice(0, 2).join(''));
+      const nx = coNums(values.slice(2).join('')) + coNxHtml(e);
+      const facts = s => s ? '<div class="cl-facts">' + s + '</div>' : '';
+      const text = '<div class="cl-body"><div class="cl-text"><div class="cl-headline">' + line.title + '</div>' + facts(chips) +
+        (line.rest ? '<div class="cl-follow">' + line.rest + '</div>' : '') + '</div>' + reply(e) + facts(nx) + '</div>';
       const ph = '<div class="cl-photo">' + coachAv() + '</div>';
       const ticker = look === 'c';
       const long = ticker && (e.reply || String(e.text || '').length > (compact ? 23 : 42) || nx || chips);

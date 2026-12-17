@@ -1038,7 +1038,9 @@
   }
   function rerender() { var d = Y.data && Y.data(), pm = ST === STP, v = pm ? HOST.paper : document.getElementById('view-stand'); if (d && v && v.isConnected) render(d, v, pm ? 'paper' : ''); }
   document.addEventListener('click', function (e) {
-    var t = e.target; if (!t || !t.closest || !t.closest('#view-stand, .ol-ph')) return; var ph0 = t.closest('.ol-ph'); if (ph0) HOST.paper = ph0; useST(!!ph0); if (ST.nopick) { e.preventDefault(); return; }
+    var t = e.target, entry = t && t.closest && t.closest('[data-ol4]');
+    if (entry) { e.preventDefault(); comicDesk().open(entry); return; }
+    if (!t || !t.closest || !t.closest('#view-stand, .ol-ph')) return; var ph0 = t.closest('.ol-ph'); if (ph0) HOST.paper = ph0; useST(!!ph0); if (ST.nopick) { e.preventDefault(); return; }
     var b, pf = prefs();
     if (t.closest('[data-olgo],[data-olcal],[data-olopen],[data-olmode],[data-olpick],[data-olpull],[data-oldate],[data-olsub]')) {
       ST.ofLink = null; ST.ofTrail = [];
@@ -1087,7 +1089,7 @@
     var o = document.elementFromPoint(e.clientX, e.clientY), b = o && o.closest && o.closest('#view-stand [data-oldrag]'); if (!b) return;
     var to = b.getAttribute('data-oldrag'), pf = prefs(); if (to === d.k) return; var ti = pf.order.indexOf(to); pf.order.splice(pf.order.indexOf(d.k), 1); pf.order.splice(ti, 0, d.k); savePrefs(pf); rerender();
   });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return;
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || document.getElementById('yg-toon4')) return; var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return;
     var ph = HOST.paper; if (!ph || !ph.isConnected) { ph = document.querySelector('.pp-ov .ol-ph') || document.querySelector('#view-story.on .ol-ph'); if (ph) HOST.paper = ph; }
     var phOn = ph && ph.isConnected && ph.offsetParent && (ph.closest('.pp-ov') || (document.getElementById('view-story') || {}).classList && document.getElementById('view-story').classList.contains('on'));
     if (phOn) { if (e.key === 'Escape') return; useST(true); var ns0 = Math.max(0, Math.min((ST.nsp || 1) - 1, ST.sp + (e.key === 'ArrowLeft' ? -1 : 1))); if (ns0 !== ST.sp) { ST.sp = ns0; rerender(); } e.preventDefault(); return; }
@@ -1349,6 +1351,189 @@
 
   // Full editions. The reader is created only after the original spread is on screen.
   let fullReader;
+  // Only the entry and the next issue's small local clipping live on the newspaper.
+  // Reuse the paper click delegate. Do not fetch the reader, art, IDB or an estimate here.
+  var toonDesk;
+  function comicDesk() {
+    if (toonDesk) return toonDesk;
+    const entries=new WeakMap(), target={daily:'offside',whistle:'locker',pitch:'board',terrace:'chron',
+      offside:'pitch',locker:'terrace',board:'daily',chron:'whistle'};
+    const day=x=>String(x||'').slice(0,10);
+    const date=x=>/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+    const scope=d=>[d?.career,d?.club,d?.season].every(x=>typeof x==='string'&&x.trim())&&date(day(d.gameDate));
+    const same=(c,d)=>scope(d)&&d.career===c.career&&d.club===c.club&&d.season===c.season;
+    const makeable=d=>!!(d?.ai?.edition&&Y.toon4Ready&&Y.aiOn?.(d)&&Y.aiFeat?.('toon',d)&&
+      navigator.onLine!==false&&!Y.matchOn?.()&&!(d.liveMatch?.match?.live&&!d.liveMatch.match.done));
+    const key=c=>LS+'.toon4.'+c.career;
+    function index(c) {
+      try {
+        const db=JSON.parse(localStorage.getItem(key(c))||'null');
+        if(db?.v===1&&Array.isArray(db.rows))return db;
+      } catch(_) {}
+      return null;
+    }
+    const replay=(c,db)=>db?.rows.some(r=>r?.club===c.club&&r.season===c.season&&r.issue===c.issue&&
+      r.outlet===c.outlet&&r.article===c.article&&r.revision===c.revision&&r.target===c.target);
+    const issueOf=g=>JSON.stringify([day(g.date),g.opp,g.comp||'',g.home,g.fixtureId||g.matchId||'']);
+    // Also recomputed by the host. The immutable source is the result line, never the
+    // last match by default, a date-only mcStore hit, a news paragraph or an AI quote.
+    function revision(d,k,a,g,season=d.season) {
+      const st=d.status||{};
+      const values=g?[day(g.date),g.opp,g.comp||'',g.home?'H':'A',g.gf,g.ga]:
+        ['end',st.played,st.won,st.drawn,st.lost,st.points];
+      const t=['toon4-v1',d.career,d.club,season,k,a,...values].join('\u001f');
+      let h=2166136261;
+      for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);
+      return (h>>>0).toString(16).padStart(8,'0');
+    }
+    function valid(d,g,frozen=false) {
+      return g&&date(day(g.date))&&day(g.date)<=day(d.gameDate)&&typeof g.opp==='string'&&g.opp.trim()&&
+        typeof g.home==='boolean'&&[g.gf,g.ga].every(n=>Number.isSafeInteger(n)&&n>=0)&&
+        !g.cancelled&&!g.postponed&&!g.abandoned&&g.done!==false&&(!g.live||g.done)&&
+        (!g.club||g.club===d.club)&&(!g.career||g.career===d.career)&&(frozen||!g.season||g.season===d.season);
+    }
+    // Older clippings have no season field. Recover the original edition only
+    // when one stored season matches the full result, career, club and outlet.
+    function archive(c,d,g,db) {
+      const editions=new Set();
+      for(const r of db?.rows||[]) {
+        if(r?.club!==c.club||r.outlet!==c.outlet||r.article!==c.article||r.issue!==c.issue||
+          r.target!==c.target||!r.season||g.season&&g.season!==r.season)continue;
+        if(r.revision===revision(d,c.outlet,c.article,g,r.season))editions.add(r.season);
+      }
+      if(editions.size!==1)return null;
+      const [season]=editions;
+      return {...c,season,revision:revision(d,c.outlet,c.article,g,season)};
+    }
+    const seasonDay=d=>day(d.recent?.find(x=>valid(d,x))?.date||d.gameDate);
+    function source(d,g,k,a,frozen) {
+      if(!d?.ai?.edition||!scope(d)||!target[k]||(g?!valid(d,g,frozen):!d.seasonComplete||!(d.status?.played>0)))return;
+      const today=day(d.gameDate), manager=d.manager, article=a, v=revision(d,k,a,g), issue=g?issueOf(g):JSON.stringify([seasonDay(d),'season',d.season]);
+      const c={career:d.career,club:d.club,season:d.season,issue,outlet:k,article,revision:v,today,target:target[k],
+        team:d.club,color:/^#[a-f\d]{6}$/i.test(d.color)?d.color:'#384b60',source:BY[k].name,targetName:BY[target[k]].name,
+        game:g?{date:day(g.date),opp:g.opp,comp:g.comp||'',home:g.home,gf:g.gf,ga:g.ga}:null};
+      c.headline=g?[day(g.date),g.comp,g.opp+'전',g.gf+'–'+g.ga].filter(Boolean).join(' · '):d.season+' 시즌 결산';
+      c.current=()=>{
+        const now=Y.data?.();
+        if(!same(c,now)||now.manager!==manager)return false;
+        if(!g)return now.seasonComplete&&JSON.stringify([seasonDay(now),'season',now.season])===issue&&revision(now,k,a,null)===v;
+        if(frozen)return true; // Replay only. A historic scrap cannot authorize new charges.
+        const rows=(now.recent||[]).filter(x=>x&&issueOf(x)===issue);
+        return rows.length===1&&valid(now,rows[0])&&revision(now,k,a,rows[0])===v;
+      };
+      c.enabled=()=>{
+        if(frozen||!c.current())return false;
+        const now=Y.data();
+        if(!makeable(now))return false;
+        if(!g){const st=now.status;return st.played===st.won+st.drawn+st.lost&&Number.isSafeInteger(st.points);}
+        // The host verifies the same compact calendar independently. Do not
+        // charge against a missing or ambiguous fixture, even if the score fits.
+        const m=c.game, result=m.gf===m.ga?'D':m.gf>m.ga?'W':'L';
+        const fixtures=now.fixtures?.filter(x=>x?.d===m.date&&x.o===m.opp&&(x.c||'')===m.comp&&x.h===m.home);
+        return fixtures?.length===1&&fixtures[0].r===result&&fixtures[0].gf===m.gf&&fixtures[0].ga===m.ga;
+      };
+      return c;
+    }
+    const label=(c,db)=>replay(c,db)?'다시 보기 · 0토큰':c.enabled()?'AI 네 컷 만들기':'';
+    function link(c,db) {
+      if(!c)return '';
+      const text=label(c,db);
+      if(!text)return c.current()&&!makeable(Y.data?.())?'<small style="display:block;margin-top:8px">네 컷 · AI 연결 시 사용</small>':'';
+      return '<button type="button" data-ol4="'+c.article+'" data-ol4-rev="'+c.revision+'" aria-haspopup="dialog" '+
+        'style="display:block;max-width:100%;margin:10px 0 2px;padding:5px 9px;cursor:pointer;font:700 14px/1.5 Malgun Gothic,sans-serif;'+
+        'border:1px solid #634638;border-radius:3px;color:#542236;background:#fff7e4">'+text+'</button>';
+    }
+    function open(btn) {
+      const a=btn.dataset.ol4, d=Y.data?.();
+      const c=entries.get(btn)||(/^season-\d{1,2}$/.test(a)&&source(d,null,'daily',a,false));
+      const fail=()=>{btn.removeAttribute('aria-busy');Y.toast?.('네 컷','신문을 다시 열어 주세요.');};
+      if(btn.hasAttribute('aria-busy')||document.getElementById('yg-toon4'))return;
+      if(!c||c.revision!==btn.dataset.ol4Rev||!c.current()||Y.matchOn?.()||!label(c,index(c)))return fail();
+      const fresh=c.current;
+      const ctx={...c,today:day(d.gameDate),canMake:c.enabled(),current:()=>btn.isConnected&&fresh(),enabled:()=>btn.isConnected&&c.enabled(),
+        refresh:()=>{if(btn.isConnected&&fresh()&&!btn.textContent.includes('다시 보기')){const text=label(c,index(c));if(text)btn.textContent=text;}}};
+      btn.setAttribute('aria-busy','true');
+      Y.loadMod('oltoon4',()=>{
+        btn.removeAttribute('aria-busy');
+        if(!ctx.current()||!Y.toon4?.open||Y.matchOn?.())return fail();
+        Y.toon4.open(ctx,btn);
+      },fail);
+    }
+    // Mark only after the real, subscribed target issue was printed. One slot per
+    // source article across all editions. No nested link or subscription changes.
+    function clipping(c,root,printed) {
+      const validHost=()=>root.isConnected&&prefs().sub[c.outlet]&&c.current()&&!Y.matchOn?.();
+      if(!validHost())return;
+      const run=()=>{
+        if(!validHost())return;
+        const db=index(c), selected=new Map();
+        for(const r of db?.rows||[]) {
+          const f=r?.follow;
+          if(r?.club!==c.club||r.target!==c.outlet||target[r.outlet]!==r.target||!f||
+            typeof f.headline!=='string'||typeof f.text!=='string')continue;
+          const id=JSON.stringify([r.issue,r.outlet,r.article]);
+          let at;try{at=JSON.parse(r.issue)?.[0];}catch(_){continue;}
+          if(!date(at)||!date(f.after)||c.game.date<=at||c.game.date<=f.after)continue;
+          const old=selected.get(id);
+          if(!old||(!old.follow.published&&(f.published||r.serial>old.serial)))selected.set(id,r);
+        }
+        if(!selected.size)return;
+        let changed=false;
+        const box=document.createElement('aside');
+        box.style.cssText='background:#fff7e4;color:#422a25;border-left:4px solid #993e49;padding:10px 14px;margin:10px auto;max-width:960px;font:15px/1.6 Malgun Gothic,sans-serif;overflow-wrap:anywhere';
+        for(const r of selected.values()) {
+          if(!r.follow.published&&printed&&navigator.locks){r.follow.published=c.issue;changed=true;}
+          if(r.follow.published!==c.issue)continue;
+          const title=document.createElement('b'), text=document.createElement('div');
+          title.textContent='에펨툰 속 감독 답변 · '+r.follow.headline.slice(0,160);
+          text.textContent=r.follow.text.slice(0,320);
+          box.append(title,text);
+        }
+        if(changed)localStorage.setItem(key(c),JSON.stringify(db));
+        if(box.childElementCount)root.before(box);
+      };
+      try {
+        if(navigator.locks)navigator.locks.request(key(c),run).catch(()=>{});
+        else run();
+      } catch(_) {} // Storage failures must never replace a newspaper.
+    }
+    function paint(root,panel,d,g,k,s,printed) {
+      const board=k==='board', leaves=board?[root.querySelector('.bd')]:[...root.querySelectorAll('.ol-spread>.ol-sheet')];
+      if(!leaves[0])return;
+      const first=source(d,g,k,'paper-0',s.frozen);
+      if(!first)return;
+      const db=index(first);
+      const attach=(leaf,n,extra=false)=>{
+        let c=n?source(d,g,k,'paper-'+n,s.frozen):first;
+        if(s.frozen)c=archive(c,d,g,db);
+        if(!c||extra&&!replay(c,db))return;
+        if(extra)c.enabled=()=>false;
+        if(k!=='board')c.headline=(n+1)+'면 · '+c.headline;
+        const wrap=document.createElement('div');
+        wrap.innerHTML=link(c,db);
+        if(!wrap.firstChild)return;
+        const btn=wrap.querySelector('[data-ol4]');
+        if(btn){
+          entries.set(btn,c);
+          if(extra)btn.textContent=(n+1)+'면 · '+btn.textContent;
+        }
+        if(board)leaf.after(wrap.firstChild);else leaf.appendChild(wrap.firstChild);
+      };
+      leaves.forEach((leaf,j)=>attach(leaf,board?0:s.spread*2+j));
+      // Historical Daily pages shrink to four in the original reader. Keep
+      // editions from pages 5–6 available at the foot of the historic front.
+      if(k==='daily'&&!s.spread&&db&&(s.frozen||d.recent?.[0]&&issueOf(d.recent[0])!==first.issue)){
+        attach(leaves[0],4,true);attach(leaves[0],5,true);
+      }
+      if(db?.rows.some(r=>r?.follow&&r.target===k))clipping(first,panel,printed&&!s.frozen);
+    }
+    function end(d,n) {
+      const c=source(d,null,'daily','season-'+n,false);
+      return c?link(c,index(c)):'';
+    }
+    return toonDesk={open,paint,end};
+  }
+
   function ofJournal(d) { return ofReader().journal(d); }
   function ofLetter(i) { return ofReader().letter(i); }
   function ofReader() {
@@ -3496,6 +3681,7 @@
       repage(false);
       panel.addEventListener('click',action);
       jump.addEventListener('click',action);
+      comicDesk().paint(root,panel,d,g,k,s,!!ofJournal(d).issues.find(i=>i.id===version(d,g))?.printed?.[k]);
     }
     // The immutable pages are measured separately. Exclude headings, toolbars, raw tables and navigation.
     function collect(root,k) {
@@ -3543,7 +3729,7 @@
     };
     const pages = [];
     const leaf = (index, label, title, body) => {
-      if (body) pages.push({tab:index + '면 · ' + label, html:'<div class="ofs-title">' + esc(title) + '</div><div class="ofs-pair">' + body + '</div>'});
+      if (body) pages.push({tab:index + '면 · ' + label, html:'<div class="ofs-title">' + esc(title) + '</div><div class="ofs-pair">' + body + '</div>' + comicDesk().end(d,50+index)});
     };
 
     const pts = x => [...x].reduce((v,c) => v + (c === 'W' ? 3 : c === 'D' ? 1 : 0), 0);
@@ -3688,5 +3874,5 @@
       esc([d.season,d.club,d.division].filter(Boolean).join(' · ')) + '</span></div>' + book('paper-season', pages) + '</section>';
   }
 
-  Y.mods.outlets = { season: ofSeason, render: function (d, v) { render(d, v); }, paper: function (d, v) { if (v && v.closest && v.closest('.pp-ov')) { STP.sp = 0; STP.idx = 0; STP.fz = null; STP.key = ''; } render(d, v, 'paper'); }, best: function (d) { var sv = scraps(), b = sv.list.filter(function (x) { return x.id === sv.best; })[0]; return b || null; }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); if (f && !idx) calNote(f); return f ? headline(f, k) : ''; } };
+  Y.mods.outlets = { toonEnd: (d,n)=>comicDesk().end(d,n), season: ofSeason, render: function (d, v) { render(d, v); }, paper: function (d, v) { if (v && v.closest && v.closest('.pp-ov')) { STP.sp = 0; STP.idx = 0; STP.fz = null; STP.key = ''; } render(d, v, 'paper'); }, best: function (d) { var sv = scraps(), b = sv.list.filter(function (x) { return x.id === sv.best; })[0]; return b || null; }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); if (f && !idx) calNote(f); return f ? headline(f, k) : ''; } };
 })();

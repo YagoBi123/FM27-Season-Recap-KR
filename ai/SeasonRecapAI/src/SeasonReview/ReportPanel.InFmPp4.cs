@@ -210,7 +210,7 @@ namespace SeasonReview
                 2 => P4Rgb(_ppLook.Id switch
                 {
                     "a" => 0x304660, "b" => 0xdce5e8, "c" => 0x443c70,
-                    "d" => 0x205b52, "e" => 0xe6c69c, _ => 0x39413c
+                    "d" => 0x205b52, "e" => 0xe6c69c, "g" => 0x103836, _ => 0x39413c
                 }),
                 _ => Color.clear
             };
@@ -293,6 +293,31 @@ namespace SeasonReview
 
         private Color P4CueInk(P4Cue cue) => cue == P4Cue.Goal ? _ppLook.HotText : Color.white;
 
+        // The original ring remains mounted for a live switch back to A–F.
+        // Allocate the smaller horizontal meter only on a G build or re-skin.
+        private void P4GroundFitness(Pp4Row r, int cond)
+        {
+            if (r.FitnessSlot == null || _ppLook.Id != "g") return;
+            if (r.GroundFitness == null)
+            {
+                float u = _pp4.Unit;
+                var cell = r.GroundFitness = P4Box(r.FitnessSlot);
+                cell.style.width = 32 * u;
+                r.GroundNumber = P4Text(cell, "", 15, _ppLook.Text, true, true);
+                var lane = P4Box(cell, 3 * u);
+                lane.style.backgroundColor = new StyleColor(_ppLook.Track);
+                Round(lane, u);
+                r.GroundFill = P4Box(lane, 3 * u);
+                Round(r.GroundFill, u);
+            }
+            var cue = r.Tile.Cue;
+            var ink = cue != P4Cue.None ? P4CueInk(cue) : _ppLook.Text;
+            r.GroundNumber.style.color = new StyleColor(ink);
+            r.GroundNumber.text = cond is > 0 and <= 100 ? ScoreText(cond) : "–";
+            r.GroundFill.style.width = new StyleLength(Length.Percent(cond is > 0 and <= 100 ? cond : 0));
+            r.GroundFill.style.backgroundColor = new StyleColor(cue != P4Cue.None ? ink : _ppLook.Accent);
+        }
+
         private void P4RowSkin(Pp4Row r)
         {
             var cue = _ppLook.Family ? r.Tile.Cue : P4Cue.None;
@@ -310,7 +335,10 @@ namespace SeasonReview
             {
                 r.Cond.style.color = new StyleColor(cue == P4Cue.Low ? P4Rgb(0xffe69d) : marked ? ink : _ppLook.Text);
                 r.RingKey = 255;
-                if (r.Stamp.HasValue)
+                P4Show(r.Ring, _ppLook.Id != "g");
+                if (r.GroundFitness != null) P4Show(r.GroundFitness, _ppLook.Id == "g");
+                if (_ppLook.Id == "g") P4GroundFitness(r, r.Tile.LastCond);
+                else if (r.Stamp.HasValue)
                     ApplyPpFitnessRing(r.Ring, ref r.RingKey, r.Tile.LastCond, r.RingArc, cue);
             }
             P4CounterSkin(r.Goal, cue);
@@ -400,6 +428,8 @@ namespace SeasonReview
             public string FaceName, ChipCache;
             public byte RingKey = 255;
             public Label Name, No, Sub, Summary, Body, Card, Cond, Rating, Initials;
+            public VisualElement GroundFitness, GroundFill;
+            public Label GroundNumber;
             public Pp4Counter Goal, Assist;
             public Pp4Tile Tile;
             public string Key => Tile.Key;
@@ -418,9 +448,12 @@ namespace SeasonReview
         private sealed class Pp4View
         {
             public bool Ready, PendingLook, SplitFirstBind;
-            public VisualElement HeaderLine, Clock, Dot, CrestBox;
+            public VisualElement HeaderLine, Clock, Dot, CrestBox, GroundMark;
             public (int Order, int Slice, bool Home, string Label, string Name) Signal;
-            public DateTime SignalUntil;
+            public DateTime SignalUntil, TrendUntil;
+            public string TrendDay, TrendTeam, TrendName, TrendLine, TrendTag;
+            public int TrendClock, TrendCount, TrendShirt, TrendValue;
+            public readonly (string Name, int Shirt, int Value)[] Ratings = new (string, int, int)[24];
             public bool SeenSnapshot;
             public readonly List<(VisualElement Box, Color Stock, P4Tone Tone)> Colours = new(320);
             public readonly VisualElement[] KeyPatch = new VisualElement[4];
@@ -460,7 +493,9 @@ namespace SeasonReview
             {
                 Tab = 0; LastTab = -1;
                 Signal = default;
-                SignalUntil = default;
+                SignalUntil = TrendUntil = default;
+                TrendCount = TrendClock = 0;
+                TrendName = TrendTeam = TrendDay = TrendLine = TrendTag = null;
                 SeenSnapshot = false;
                 ShowOff = Reveal = RepeatScroll = false;
                 Expanded = null;
@@ -712,7 +747,7 @@ namespace SeasonReview
                         if (_ppColAst) Heading("도움", P4CountW, true, row => row.Assist?.Box);
                         break;
                     case PpColKind.Cond: Heading("체력", P4StatW, true, row => row.FitnessSlot); break;
-                    case PpColKind.Rt: Heading("평점", P4StatW, true, row => row.RatingSlot); break;
+                    case PpColKind.Rt: Heading("평점", P4StatW + 10, true, row => row.RatingSlot); break;
                 }
             }
             var done = P4Text(picker, "완료", 12f, P4Amber, P4Tone.Accent, true, true);
@@ -844,6 +879,8 @@ namespace SeasonReview
             P4Divider(_ppHeaderBand, (look.Id == "orbit" ? 3f : look.Id == "e" ? 2f : 1f) * v.Unit, rule);
             P4Divider(v.HeaderLine, look.Id == "e" ? v.Unit : 0f, rule);
             v.Home.style.fontSize = (look.Id == "e" ? 18 : look.Family ? 16 : 15) * v.Unit;
+            GroundHeader(ref v.GroundMark, v.HeaderLine, look, v.Unit);
+            P4Show(v.CrestBox, look.Id != "g");
             v.CrestBox.style.backgroundColor = new StyleColor(look.Family ? look.Accent : Set51.Gold);
             v.Crest.style.color = new StyleColor(look.Family ? look.OnAccent : Set51.Ink);
 
@@ -929,7 +966,7 @@ namespace SeasonReview
             string key = (rawName ?? "").Trim();
             if (r.FaceName == key) return;
             r.FaceName = key;
-            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetPicture(r.Face, t); P4Show(r.Initials, false); return; }
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(key, _ppBuiltFour), out var t) && t != null) { SetFacePicture(r.Face, t); P4Show(r.Initials, false); return; }
             r.Initials.text = P4Initials(key);
             P4Show(r.Initials, true);
             try { r.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
@@ -1210,7 +1247,7 @@ namespace SeasonReview
                         break;
                     case PpColKind.Rt:
                         var slot = r.RatingSlot = P4Box(row);
-                        slot.style.width = P4StatW * u;
+                        slot.style.width = (P4StatW + 10) * u;
                         slot.style.alignItems = Align.Center;
                         P4Chip(tile, slot, false);
                         r.Rating = tile.Rating;
@@ -1386,7 +1423,6 @@ namespace SeasonReview
                 P4Show(v.Crest, crest == null);
             }
             if (crest == null) SetPpText(v.Crest, ref v.Letter, PpCrestLetter(left));
-            BindPp4Ticker(v, d.Last.Home == viewHome ? d.Last : default, d.Ticker);
             // Repeated samples and sorting do not restart a flash. Do not keep the
             // pooled Inc reference, and never replay a stale goal on a mid-match open.
             var signal = (d.Last.Order, d.Last.Slice, d.Last.Home, d.Last.Label, d.Last.Name);
@@ -1400,6 +1436,8 @@ namespace SeasonReview
                 v.Signal = signal;
             }
             v.SeenSnapshot = true;
+            if (!BindPp4Trend(v, d, left))
+                BindPp4Ticker(v, d.Last.Home == viewHome ? d.Last : default, d.Ticker);
             yield return ("pp", "Events");
 
             d.Position.CopyTo(v.Position, 0);
@@ -1450,7 +1488,7 @@ namespace SeasonReview
             yield return ("pp", "Top");
             string swaps = BindPp4Bench(v, det, total, viewHome, viewOurs);
             if (v.Tab == 0 && v.RatingHeading != null)
-                SetPpText(v.RatingHeading, ref v.ColumnsCache, v.ByRating ? "평점↓" : "평점");
+                SetPpText(v.RatingHeading, ref v.ColumnsCache, v.ByRating ? "FM평점↓" : "FM 평점");
             if (v.Tab != 0) SetPpText(v.Columns, ref v.SideCaptionCache, v.Tab == 1 ? (d.PitchCaption ?? "공 소유 시") : swaps);
             v.FixedH = P4Fixed(v);
             yield return ("pp", "Bench");
@@ -1515,6 +1553,72 @@ namespace SeasonReview
                 if (_ppVisible) InvalidateSubPlacement();
                 _mvPp.ApplyPlace();
             }
+        }
+
+        // One bounded history per view, separate from the reordered row cache.
+        // PlayerSnap only provides the FM feed. No extra formula is inferred.
+        private bool BindPp4Trend(Pp4View v, PpData d, string team)
+        {
+            int clock = PpFour.Order(d.Min);
+            if (v.Tab != 0 || _mvPp.Folded || v.RatingHeading == null ||
+                v.RatingHeading.style.display == DisplayStyle.None || d.Held || d.Detail.done == true || clock < 0)
+            {
+                v.TrendCount = 0; v.TrendUntil = default; return false;
+            }
+            if (v.TrendDay != d.Detail.date || v.TrendTeam != team || clock < v.TrendClock)
+            {
+                v.TrendCount = 0; v.TrendUntil = default;
+            }
+            v.TrendDay = d.Detail.date; v.TrendTeam = team; v.TrendClock = clock;
+            DateTime now = DateTime.UtcNow;
+            bool busy = now < v.SignalUntil;
+            int best = -1, prior = 0, current = 0;
+            bool keep = false;
+            for (int i = 0; i < d.Total; ++i)
+            {
+                var p = d.Players[i];
+                if (!p.HasRating || p.SubbedOff || p.Red || string.IsNullOrEmpty(p.Name)) continue;
+                int n = Mathf.RoundToInt(10f * p.Rating);
+                if (n <= 0 || n > 100) continue;
+                int a = 0;
+                for (int j = 0; j < v.TrendCount; ++j)
+                {
+                    var old = v.Ratings[j];
+                    if (old.Shirt != p.No || old.Name != p.Name) continue;
+                    if (a != 0) { a = 0; break; }
+                    a = old.Value;
+                }
+                if (a <= 0 || busy) continue;
+                bool unique = true;
+                for (int j = 0; j < d.Total; ++j)
+                    if (i != j && d.Players[j].No == p.No && d.Players[j].Name == p.Name) { unique = false; break; }
+                if (!unique) continue;
+                if (v.TrendName == p.Name && v.TrendShirt == p.No && v.TrendValue == n) keep = true;
+                if (Math.Abs(n - a) <= Math.Abs(current - prior)) continue;
+                best = i; prior = a; current = n;
+            }
+            v.TrendCount = 0;
+            for (int i = 0; i < d.Total; ++i)
+            {
+                var p = d.Players[i];
+                if (v.TrendCount < v.Ratings.Length && p.HasRating && !p.SubbedOff && !p.Red && p.Rating > 0 && p.Rating <= 10)
+                    v.Ratings[v.TrendCount++] = (p.Name, p.No, Mathf.RoundToInt(10f * p.Rating));
+            }
+            if (best >= 0)
+            {
+                var player = d.Players[best];
+                v.TrendName = player.Name; v.TrendShirt = player.No; v.TrendValue = current;
+                v.TrendLine = FormattableString.Invariant($"{d.ShortNames[best]}  FM  {prior / 10f:0.0} → {current / 10f:0.0} ({(current - prior) / 10f:+0.0;-0.0})");
+                v.TrendTag = FormatMinute(d.Min);
+                v.TrendUntil = now.AddSeconds(4);
+            }
+            else if (!keep) v.TrendUntil = default;
+            if (v.TrendUntil <= now) return false;
+            P4Show(v.Ticker, v.HasTicker = true);
+            if (v.TagTone != 0) P4TickerTag(v, 0);
+            SetPpText(v.Tag, ref v.TagCache, v.TrendTag);
+            SetPpText(v.Tick, ref v.TickCache, v.TrendLine);
+            return true;
         }
 
         private void BindPp4Ticker(Pp4View v, PpFour.Mark last, string line)
@@ -1744,7 +1848,9 @@ namespace SeasonReview
             if (old?.Name != p.Name) P4RowFace(r, p.Name);
             BindPp4Tile(r.Tile, p, false, pos == "GK", preparedName: d.Display[index], preparedRating: d.Rating[index]);
             if (cueChanged) P4RowSkin(r);
-            if (r.Ring != null && (!cueChanged || old == null) && (old?.Cond != key.Cond || old?.Ring != key.Ring))
+            if (_ppLook.Id == "g" && !cueChanged && old?.Cond != key.Cond)
+                P4GroundFitness(r, p.Cond);
+            if (_ppLook.Id != "g" && r.Ring != null && (!cueChanged || old == null) && (old?.Cond != key.Cond || old?.Ring != key.Ring))
                 ApplyPpFitnessRing(r.Ring, ref r.RingKey, p.Cond, r.RingArc, _ppLook.Family ? key.Cue : P4Cue.None);
             bool highChanged = old == null || (old.Value.Rating >= 7f) != (p.Rating >= 7f);
             if (r.Rating != null && (cueChanged || highChanged || old?.RateBg != key.RateBg || old?.RateFg != key.RateFg))

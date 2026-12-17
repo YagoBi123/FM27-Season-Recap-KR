@@ -155,6 +155,15 @@
     }
     f.star = star(records);
     f.rank = position(prev, d, g, f);
+    if (f.rank) {
+      var comp = str(f.comp || g.comp).replace(/\s+/g, '').toLowerCase();
+      var pending = list(d.liveMatch && d.liveMatch.scores).some(function (r) {
+        return r && !r.mine && r.home && r.away && (r.home !== f.home || r.away !== f.away) &&
+          comp && str(r.comp || r.competition).replace(/\s+/g, '').toLowerCase() === comp &&
+          day(r.date) === f.date && r.live === true && r.done === false;
+      });
+      f.rank.basis = pending ? '다른 경기 진행 중' : '현재 집계';
+    }
     f.xg = pair(records, 'ExpectedGoals', false);
     f.shots = pair(records, 'TotalShots', true);
     f.sot = pair(records, 'ShotsOnTarget', true);   // ft-hero-v1 (jacob '경기 기록 중요한거 한두개 더')
@@ -292,7 +301,7 @@
       var x = 56 + j * (width+gap), cx = x + width/2;
       pill(x, 481, width, 178, 16, '#ffffff19');
       pill(x+1, 482, width-2, 176, 15, '#101723');
-      var title = kind === 'star' ? '오늘의 선수' : kind === 'rank' ? '리그 순위' : '경기 기록';
+      var title = kind === 'star' ? '오늘의 선수' : kind === 'rank' ? '리그 순위 · ' + f.rank.basis : '경기 기록';
       label(title, x+26, 517, 21, gray);
       if (kind === 'star') {
         var rays = [];

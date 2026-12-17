@@ -771,13 +771,26 @@
     out.push(ev.fm); return true;
   }
 
+  // Only a producer-issued selection can update a card. Preserve the original
+  // image, title, lead, clock and expiry, including across intervening pages.
+  function pnEnrich(first, next) {
+    if (!first || !next || !first.noteEvent || next.noteEvent !== first.noteEvent ||
+        first.noteMatch !== next.noteMatch || first.kind !== next.kind ||
+        first.place !== next.place || first.ck !== next.ck) return next;
+    var detail = next.lines && next.lines[1];
+    if (!detail || !detail.t || detail.t === first.lines[0].t ||
+        (first.lines[1] && detail.t === first.lines[1].t)) return first;
+    var merged = Object.assign({}, first, { lines: [first.lines[0], detail] });
+    return pnFit(merged) || first;
+  }
+
   function collectNotes(d, now, out) {
     try { if (collectOtherGoal(d, liveMatchOf(d), now, out)) return; } catch (e87) { S.race87 = null; }
     if (!hasWord('note') || !d) { PN.item = null; PN.key = ''; return; }
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
-    if (PN.mid !== mid) { PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = PN.cutAt = 0; PN.goal = null; }
+    if (PN.mid !== mid) { PN.events = new Map(); PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = PN.cutAt = 0; PN.goal = null; }
 
     function expired(nk) {
       return nk && nk.goalMin != null && Y.expiredGoalNote(nk, Y.mcMinute(m));
@@ -816,11 +829,35 @@
           pKey = key;
         }
       }
+      if (picked && picked.nk && picked.nk.pushMatch && picked.nk.pushMatch !== mid) picked = null;
       if (picked && picked.nk && Y.cancelledNote && Y.cancelledNote(picked.nk, mid, picked.at)) picked = null;
       if (picked && pKey) {
         pKey += '|' + (picked.pg || '');
         var sensitive = !!(picked.race || pnBlocked(picked.nk));
         if (sensitive && ntSpoilHolding(d)) { PN.key = ''; PN.item = null; }
+        else if (picked.nk && picked.nk.pushMatch === mid && picked.nk.pushEvent) {
+          var n = picked.nk, fresh = pnBuildItem(d, m, picked);
+          if (fresh) {
+            fresh.noteEvent = n.pushEvent;
+            fresh.noteMatch = mid;
+            if (n.goal) fresh.noteGoal = true;
+            fresh = pnFit(fresh);
+          }
+          if (!fresh) { PN.item = null; PN.key = ''; }
+          else {
+            var token = JSON.stringify([mid, n.pushEvent, fresh.kind, fresh.ck, fresh.place]);
+            var record = PN.events.get(token);
+            if (!record) {
+              record = { item: fresh, until: now + fresh.ttl * 1000, detail: n.l2 };
+              PN.events.set(token, record);
+            } else if (record.until > now && n.l2 !== record.detail) {
+              record.item = pnEnrich(record.item, fresh);
+              record.detail = n.l2;
+            }
+            PN.sensitive = sensitive; PN.goalMin = n.goalMin; PN.goal = n.goal ? n : null;
+            PN.key = token; PN.item = record.item; PN.until = record.until;
+          }
+        }
         else if (pKey !== PN.key || PN.goalMin !== (picked.nk && picked.nk.goalMin)) {
           PN.key = pKey; PN.sensitive = sensitive;
           PN.goalMin = picked.nk && picked.nk.goalMin;
@@ -833,6 +870,9 @@
         PN.key = '';
         if (PN.item && PN.sensitive && ntSpoilHolding(d)) PN.item = null;
       }
+    }
+    if (PN.item && PN.goal && Y.cancelledNote && Y.cancelledNote(PN.goal, mid, PN.calcAt)) {
+      PN.key = ''; PN.item = PN.goal = null; PN.until = 0;
     }
     if (PN.item && now < PN.until) out.push(PN.item);
   }
