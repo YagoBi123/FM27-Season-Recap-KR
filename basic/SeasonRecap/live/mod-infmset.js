@@ -980,6 +980,7 @@
     }
     if (!READ_OK && (act === 'set' || act === 'inherit')) { setStatus('연결 대기 · 장착 상태를 유지합니다.'); return; }
     if (act === 'goallook') {
+      if (!READ_OK) { setStatus('연결 대기 · 스타일을 저장할 수 없어요. FM과 연결된 뒤 다시 골라 주세요.'); return; }   // Fable 17 S-1: no pressed look that never saves
       CFG.goallook = normGoalLook(v);
       render(); scheduleSave();
       var current = HOST_EL.querySelector('[data-ifs="goallook"][aria-pressed="true"]');
@@ -1078,6 +1079,7 @@
     var t = e.target; if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
     if (t.getAttribute('data-ifs-setchat')) {
+      if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
       CFG.setchat = !!t.checked;
       scheduleSave();
       return;
