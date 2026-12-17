@@ -417,7 +417,7 @@ namespace SeasonReview
             _recapMode = RecapMode.Season;
             _recapMonth = default;
             _pageIndex = 0;
-            CareerSwitched();   // rcx-career-v1: never open with another save's kept review
+            CareerSwitched(true);   // rcx-career-v1: never open with another save's kept review
             var last = _lastShown;
             if (halfPopup)
             {
@@ -477,9 +477,9 @@ namespace SeasonReview
                     if (Plugin.RecapOnly) _controller.ResetPanelMonth();
                     _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
                     if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
-                    _careerStamp = IntPtr.Zero;
+                    _careerStamp = _stampSeen = null;
                 }
-                else if (loaded) CareerSwitched();
+                else if (loaded && !_controller.GameBusy()) CareerSwitched(false);
                 _careerLoaded = loaded;
                 // A quiet notice waits behind a mid-season / achievement notice and the
                 // game busy gate. Use the existing two-second check, never open a panel.
@@ -528,17 +528,22 @@ namespace SeasonReview
         // rcx-career-v1 (PC m8 6.0.33: loading Birmingham from inside the Bradford save, Ctrl+F6 opened the Bradford review pre-read at 20:33
         // for ~15 s, and the queued toast showed Bradford numbers): FM stays 'career loaded' through a save switch, so the 2 s unload check
         // never fired. The kept review now belongs to the game object it was read under; a new one drops it (and any quiet pre-read).
-        private IntPtr _careerStamp;
-        private bool CareerSwitched()
+        // v1b (PC m9: the object pointer changed 4× within one save → false drops): the stamp is save name + club name, a change must
+        // be seen on two checks in a row (2 s apart, never while FM is busy loading or kicking off) unless the player is opening the panel,
+        // and a dropped pre-read is re-armed at most 3 times per FM run (Fable S-1).
+        private string _careerStamp, _stampSeen;
+        private int _preReArm;
+        private bool CareerSwitched(bool now)
         {
             var stamp = SeasonController.CareerStamp();
-            if (stamp == IntPtr.Zero) return false;
-            bool changed = _careerStamp != IntPtr.Zero && stamp != _careerStamp;
-            _careerStamp = stamp;
-            if (!changed) return false;
+            if (stamp == null) return false;
+            if (_careerStamp == null || stamp == _careerStamp) { _careerStamp = stamp; _stampSeen = null; return false; }
+            if (!now && stamp != _stampSeen) { _stampSeen = stamp; return false; }
+            _careerStamp = stamp; _stampSeen = null;
             Plugin.L.LogInfo("Panel: another save was loaded; the kept review was dropped.");
             if (Plugin.RecapOnly) _controller.ResetPanelMonth();
-            _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
+            _lastShown = null; _idleSince = DateTime.MaxValue;
+            _prefetchDone = ++_preReArm > 3;
             if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
             return true;
         }
@@ -622,7 +627,7 @@ namespace SeasonReview
                 if (_toastObject != null) HideToast();
                 var strings = Plugin.LoadStrings();
                 string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey, more = null;
-                if (summary) CareerSwitched();
+                if (summary) CareerSwitched(true);
                 var last = summary ? _lastShown : null;
                 if (last != null && last.Message == null && last.Tiles != null && last.Tiles.Count > 0)
                     more = string.Join(" · ", last.Tiles.Take(3).Select(t => t.Label + " " + t.Value));
