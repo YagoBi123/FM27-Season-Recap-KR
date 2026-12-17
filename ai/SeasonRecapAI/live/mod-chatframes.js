@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf", "group", "radio"];
+  const worn = ["scarf", "group", "radio", "bus"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -249,6 +249,19 @@ FRAME.ygcf-radio .fc-m[data-yg-f] {
   background-repeat:no-repeat!important
 }
 FRAME.ygcf-radio .fc-m[data-yg-f]::before {background-color:transparent!important}
+FRAME.ygcf-bus {
+  --cf-title:"원정 버스";--cf-panel:#101f2e;--cf-head:#16314a;--cf-accent:#ffdb79;--cf-away:#9fd0ff;
+  --cf-rule:#668093;--cf-alt:transparent;--cf-x:44px;--cf-time:0px;--cf-end:auto;--cf-left:82px;--cf-right:5px
+}
+FRAME.ygcf-bus .ovf-h {border-top:3px solid var(--cf-accent)!important}
+FRAME.ygcf-bus .fc-m[data-yg-f] {
+  --stop:#101f2e;
+  background:radial-gradient(circle at 37px 12px,var(--stop) 0 2px,#ffdb79 2.5px 4px,transparent 4.5px),
+    linear-gradient(#a69367,#a69367) 36px 0/2px 100% no-repeat!important
+}
+FRAME.ygcf-bus .fc-m[data-yg-f]:last-child {--stop:#ffdb79}
+FRAME.ygcf-bus .fc-m[data-yg-f]::before {background-color:transparent!important}
+@media(min-width:471px) { FRAME.ygcf-bus .fc-m[data-yg-f] .fc-n {min-width:76px} }
 
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
