@@ -15,10 +15,10 @@ body {
   --ys-orbit-bg:#1B162C;   --ys-orbit-head:#271F3E;   --ys-orbit-cell:#31264B;   --ys-orbit-line:#493A67;   --ys-orbit-text:#FAF8FF;   --ys-orbit-dim:#D8D0E7;   --ys-orbit-muted:#ADA0C9;   --ys-orbit-accent:#66F0CD;   --ys-orbit-assist:#C5A7FF;   --ys-orbit-warn:#FF907C;   --ys-orbit-radius:14px;
 }
 body[data-ys-scorer="muk"] {
-  --ys-scorer-bg:var(--uin7,#121920); --ys-scorer-head:var(--uin8,#1a2330); --ys-scorer-cell:var(--uin9,#222e3b); --ys-scorer-line:var(--uin12,#354050); --ys-scorer-text:var(--uin38,#f4f7fa); --ys-scorer-dim:var(--uin28,#c5d2e0); --ys-scorer-muted:var(--uin25,#a6b6c8); --ys-scorer-accent:var(--uic3_18_2,#ffc462); --ys-scorer-assist:var(--uic8_17_1,#89c5ff); --ys-scorer-warn:#ff9489; --ys-scorer-radius:min(8px,var(--r,8px));
+  --ys-scorer-bg:var(--ys-muk-bg); --ys-scorer-head:var(--ys-muk-head); --ys-scorer-cell:var(--ys-muk-cell); --ys-scorer-line:var(--ys-muk-line); --ys-scorer-text:var(--ys-muk-text); --ys-scorer-dim:var(--ys-muk-dim); --ys-scorer-muted:var(--ys-muk-muted); --ys-scorer-accent:var(--ys-muk-accent); --ys-scorer-assist:var(--ys-muk-assist); --ys-scorer-warn:var(--ys-muk-warn); --ys-scorer-radius:var(--ys-muk-radius);
 }
 body[data-ys-scorer="bcast"] {
-  --ys-scorer-bg:var(--uin7,#121920); --ys-scorer-head:var(--uin8,#1a2330); --ys-scorer-cell:var(--uin9,#222e3b); --ys-scorer-line:var(--uin12,#354050); --ys-scorer-text:var(--uin38,#f4f7fa); --ys-scorer-dim:var(--uin28,#c5d2e0); --ys-scorer-muted:var(--uin25,#a6b6c8); --ys-scorer-accent:var(--uic3_18_2,#ffc462); --ys-scorer-assist:var(--uic8_17_1,#89c5ff); --ys-scorer-warn:#ff9489; --ys-scorer-radius:min(8px,var(--r,8px));
+  --ys-scorer-bg:var(--ys-bcast-bg); --ys-scorer-head:var(--ys-bcast-head); --ys-scorer-cell:var(--ys-bcast-cell); --ys-scorer-line:var(--ys-bcast-line); --ys-scorer-text:var(--ys-bcast-text); --ys-scorer-dim:var(--ys-bcast-dim); --ys-scorer-muted:var(--ys-bcast-muted); --ys-scorer-accent:var(--ys-bcast-accent); --ys-scorer-assist:var(--ys-bcast-assist); --ys-scorer-warn:var(--ys-bcast-warn); --ys-scorer-radius:var(--ys-bcast-radius);
 }
 body[data-ys-scorer="sprint"] {
   --ys-scorer-bg:var(--ys-sprint-bg); --ys-scorer-head:var(--ys-sprint-head); --ys-scorer-cell:var(--ys-sprint-cell); --ys-scorer-line:var(--ys-sprint-line); --ys-scorer-text:var(--ys-sprint-text); --ys-scorer-dim:var(--ys-sprint-dim); --ys-scorer-muted:var(--ys-sprint-muted); --ys-scorer-accent:var(--ys-sprint-accent); --ys-scorer-assist:var(--ys-sprint-assist); --ys-scorer-warn:var(--ys-sprint-warn); --ys-scorer-radius:var(--ys-sprint-radius);
@@ -30,10 +30,10 @@ body[data-ys-scorer="orbit"] {
   --ys-scorer-bg:var(--ys-orbit-bg); --ys-scorer-head:var(--ys-orbit-head); --ys-scorer-cell:var(--ys-orbit-cell); --ys-scorer-line:var(--ys-orbit-line); --ys-scorer-text:var(--ys-orbit-text); --ys-scorer-dim:var(--ys-orbit-dim); --ys-scorer-muted:var(--ys-orbit-muted); --ys-scorer-accent:var(--ys-orbit-accent); --ys-scorer-assist:var(--ys-orbit-assist); --ys-scorer-warn:var(--ys-orbit-warn); --ys-scorer-radius:var(--ys-orbit-radius);
 }
 body[data-ys-pp="muk"] {
-  --ys-pp-bg:var(--uin7,#121920); --ys-pp-head:var(--uin8,#1a2330); --ys-pp-cell:var(--uin9,#222e3b); --ys-pp-line:var(--uin12,#354050); --ys-pp-text:var(--uin38,#f4f7fa); --ys-pp-dim:var(--uin28,#c5d2e0); --ys-pp-muted:var(--uin25,#a6b6c8); --ys-pp-accent:var(--uic3_18_2,#ffc462); --ys-pp-assist:var(--uic8_17_1,#89c5ff); --ys-pp-warn:#ff9489; --ys-pp-radius:min(8px,var(--r,8px));
+  --ys-pp-bg:var(--ys-muk-bg); --ys-pp-head:var(--ys-muk-head); --ys-pp-cell:var(--ys-muk-cell); --ys-pp-line:var(--ys-muk-line); --ys-pp-text:var(--ys-muk-text); --ys-pp-dim:var(--ys-muk-dim); --ys-pp-muted:var(--ys-muk-muted); --ys-pp-accent:var(--ys-muk-accent); --ys-pp-assist:var(--ys-muk-assist); --ys-pp-warn:var(--ys-muk-warn); --ys-pp-radius:var(--ys-muk-radius);
 }
 body[data-ys-pp="bcast"] {
-  --ys-pp-bg:var(--uin7,#121920); --ys-pp-head:var(--uin8,#1a2330); --ys-pp-cell:var(--uin9,#222e3b); --ys-pp-line:var(--uin12,#354050); --ys-pp-text:var(--uin38,#f4f7fa); --ys-pp-dim:var(--uin28,#c5d2e0); --ys-pp-muted:var(--uin25,#a6b6c8); --ys-pp-accent:var(--uic3_18_2,#ffc462); --ys-pp-assist:var(--uic8_17_1,#89c5ff); --ys-pp-warn:#ff9489; --ys-pp-radius:min(8px,var(--r,8px));
+  --ys-pp-bg:var(--ys-bcast-bg); --ys-pp-head:var(--ys-bcast-head); --ys-pp-cell:var(--ys-bcast-cell); --ys-pp-line:var(--ys-bcast-line); --ys-pp-text:var(--ys-bcast-text); --ys-pp-dim:var(--ys-bcast-dim); --ys-pp-muted:var(--ys-bcast-muted); --ys-pp-accent:var(--ys-bcast-accent); --ys-pp-assist:var(--ys-bcast-assist); --ys-pp-warn:var(--ys-bcast-warn); --ys-pp-radius:var(--ys-bcast-radius);
 }
 body[data-ys-pp="sprint"] {
   --ys-pp-bg:var(--ys-sprint-bg); --ys-pp-head:var(--ys-sprint-head); --ys-pp-cell:var(--ys-sprint-cell); --ys-pp-line:var(--ys-sprint-line); --ys-pp-text:var(--ys-sprint-text); --ys-pp-dim:var(--ys-sprint-dim); --ys-pp-muted:var(--ys-sprint-muted); --ys-pp-accent:var(--ys-sprint-accent); --ys-pp-assist:var(--ys-sprint-assist); --ys-pp-warn:var(--ys-sprint-warn); --ys-pp-radius:var(--ys-sprint-radius);
@@ -60,10 +60,10 @@ body[data-ys-top="orbit"] {
   --ys-top-bg:var(--ys-orbit-bg); --ys-top-head:var(--ys-orbit-head); --ys-top-cell:var(--ys-orbit-cell); --ys-top-line:var(--ys-orbit-line); --ys-top-text:var(--ys-orbit-text); --ys-top-dim:var(--ys-orbit-dim); --ys-top-muted:var(--ys-orbit-muted); --ys-top-accent:var(--ys-orbit-accent); --ys-top-assist:var(--ys-orbit-assist); --ys-top-warn:var(--ys-orbit-warn); --ys-top-radius:var(--ys-orbit-radius);
 }
 body[data-ys-goal="muk"] {
-  --ys-goal-bg:var(--uin7,#121920); --ys-goal-head:var(--uin8,#1a2330); --ys-goal-cell:var(--uin9,#222e3b); --ys-goal-line:var(--uin12,#354050); --ys-goal-text:var(--uin38,#f4f7fa); --ys-goal-dim:var(--uin28,#c5d2e0); --ys-goal-muted:var(--uin25,#a6b6c8); --ys-goal-accent:var(--uic3_18_2,#ffc462); --ys-goal-assist:var(--uic8_17_1,#89c5ff); --ys-goal-warn:#ff9489; --ys-goal-radius:min(8px,var(--r,8px));
+  --ys-goal-bg:var(--ys-muk-bg); --ys-goal-head:var(--ys-muk-head); --ys-goal-cell:var(--ys-muk-cell); --ys-goal-line:var(--ys-muk-line); --ys-goal-text:var(--ys-muk-text); --ys-goal-dim:var(--ys-muk-dim); --ys-goal-muted:var(--ys-muk-muted); --ys-goal-accent:var(--ys-muk-accent); --ys-goal-assist:var(--ys-muk-assist); --ys-goal-warn:var(--ys-muk-warn); --ys-goal-radius:var(--ys-muk-radius);
 }
 body[data-ys-goal="bcast"] {
-  --ys-goal-bg:var(--uin7,#121920); --ys-goal-head:var(--uin8,#1a2330); --ys-goal-cell:var(--uin9,#222e3b); --ys-goal-line:var(--uin12,#354050); --ys-goal-text:var(--uin38,#f4f7fa); --ys-goal-dim:var(--uin28,#c5d2e0); --ys-goal-muted:var(--uin25,#a6b6c8); --ys-goal-accent:var(--uic3_18_2,#ffc462); --ys-goal-assist:var(--uic8_17_1,#89c5ff); --ys-goal-warn:#ff9489; --ys-goal-radius:min(8px,var(--r,8px));
+  --ys-goal-bg:var(--ys-bcast-bg); --ys-goal-head:var(--ys-bcast-head); --ys-goal-cell:var(--ys-bcast-cell); --ys-goal-line:var(--ys-bcast-line); --ys-goal-text:var(--ys-bcast-text); --ys-goal-dim:var(--ys-bcast-dim); --ys-goal-muted:var(--ys-bcast-muted); --ys-goal-accent:var(--ys-bcast-accent); --ys-goal-assist:var(--ys-bcast-assist); --ys-goal-warn:var(--ys-bcast-warn); --ys-goal-radius:var(--ys-bcast-radius);
 }
 body[data-ys-goal="sprint"] {
   --ys-goal-bg:var(--ys-sprint-bg); --ys-goal-head:var(--ys-sprint-head); --ys-goal-cell:var(--ys-sprint-cell); --ys-goal-line:var(--ys-sprint-line); --ys-goal-text:var(--ys-sprint-text); --ys-goal-dim:var(--ys-sprint-dim); --ys-goal-muted:var(--ys-sprint-muted); --ys-goal-accent:var(--ys-sprint-accent); --ys-goal-assist:var(--ys-sprint-assist); --ys-goal-warn:var(--ys-sprint-warn); --ys-goal-radius:var(--ys-sprint-radius);
