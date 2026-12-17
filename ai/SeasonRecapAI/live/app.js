@@ -2513,6 +2513,7 @@
       if (sqT === 'now') {
         var r3m = window.YG && window.YG.mods && window.YG.mods.rot3, r3 = r3m ? modPiece('rot3', 'card', [d]) : '', r3s = (r3.match(/rt3-say">([\s\S]*?)<\/p>/) || [])[1] || '';
         sqH = head + '<div class="sq-urg">' + needLine(d) + '</div>' + modPiece('yu5', 'grid', [d])   // yu5-form-v1
+          + (!matchOnNow() ? modPiece('ideas3', 'footMap', [d]) : '')
           + '<div class="sq-now2">' + modPiece('mood', 'care', [d, room]) + modPiece('insight', 'injuries', [d, mergedInjuries]) + '</div>'
           + (r3s ? '<button type="button" class="card sq-nx" data-nav="squad@mins"><b>⚽ 다음 경기</b><span>' + r3s.replace(/^🧑‍💼\s*/, '') + '</span><em>선발 계획 · 출전 시간 →</em></button>' : '')
           + sqLocker(d, room);

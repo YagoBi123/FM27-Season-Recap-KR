@@ -588,4 +588,73 @@
       '<span>시즌 전체 기록 · 선발 출전 때의 골과 도움도 포함</span><span>집계 ' + rows.length + '명 중 ' + group.length + '명'
       + (excluded ? ' · 선발 여부 등 기록이 불확실한 ' + excluded + '명 제외' : '') + '</span>');
   };
+
+  // 0906. Displayed nationality and preferred foot only, never birth or eligibility.
+  function foot(p) {
+    var s = String(p.foot || '').trim().toUpperCase();
+    if (/^(왼발|왼발만|왼쪽|LEFT|LEFT FOOT|LEFT ONLY|LEFT FOOT ONLY)$/.test(s)) return 0;
+    if (/^(오른발|오른발만|오른쪽|RIGHT|RIGHT FOOT|RIGHT ONLY|RIGHT FOOT ONLY)$/.test(s)) return 1;
+    if (/^(양발|BOTH|EITHER|EITHER FOOT|BOTH FEET|TWO-FOOTED)$/.test(s)) return 2;
+    return 3;
+  }
+  api.footMap = function (d, recap) {
+    var rows = unique(d), by = new Map(), unknown = [], labels = ['왼발','오른발','양발','미상'];
+    rows.forEach(function (p) {
+      var n = typeof p.nation === 'string' ? p.nation.trim() : '';
+      if (!n || /^(?:[-–—?]|N\/A|UNKNOWN|NONE|미상|알 수 없음|불명|국적 미상|없음)$/i.test(n)) { unknown.push(p); return; }
+      var k = n.toUpperCase();
+      if (!by.has(k)) by.set(k, { name:n, list:[] });
+      by.get(k).list.push(p);
+    });
+    if (!by.size) return '';
+    var groups = Array.from(by.values()).sort(function (a,b) {
+      return b.list.length - a.list.length || a.name.localeCompare(b.name, 'ko');
+    });
+    if (recap) groups = groups.slice(0,3);
+    else if (unknown.length) groups.push({name:'국적 미상', list:unknown});
+    function time(list) {
+      var minutes = total(list,'minutes');
+      return minutes == null ? '분 미집계' : fmt(minutes) + '분';
+    }
+    function cell(k) { return '<i aria-hidden="true" class="i3-foot i3-foot-' + k + '"></i>'; }
+    var legend = labels.map(function (label, k) {
+      var list = rows.filter(function (p) { return foot(p) === k; });
+      return list.length ? '<span>' + cell(k) + label + ' <b>' + list.length + '명</b> · ' + time(list) + '</span>' : '';
+    }).join('');
+    var body = groups.map(function (g) {
+      var list = g.list.slice().sort(function (a,b) { return foot(a)-foot(b) || (b.minutes || 0)-(a.minutes || 0); });
+      return '<details><summary><b>' + esc(g.name) + '</b><span>' + list.length + '명</span><span class="i3-mosaic">'
+        + list.map(function (p) { return cell(foot(p)); }).join('') + '</span><strong>' + time(list) + '</strong></summary>'
+        + list.map(function (p) { return '<div class="i3-person"><span>' + cell(foot(p)) + labels[foot(p)]
+          + '</span><b>' + esc(p.name) + '</b><span>' + time([p]) + '</span></div>'; }).join('') + '</details>';
+    }).join('');
+    footSheet();
+    return card('i3-map','SQUAD PROFILE', '국적 ' + by.size + '개 · 주발 지도',
+      esc(d.season || '') + '　·　' + rows.length + '명' + (rows.length < d.squad.length ? ' · 식별 불가 ' + (d.squad.length-rows.length) + '명 제외' : ''),
+      '<div class="i3-legend">' + legend + '</div><div class="i3-atlas">' + body + '</div>',
+      '<span>한 칸에 한 명 · 국적을 열면 선수별 주발과 출전 시간이 나옵니다.</span><span>'
+      + (recap ? '인원 상위 ' + groups.length + '개 국적 · ' : '') + '국적 미상 ' + unknown.length + '명은 국적 수에서 제외</span>');
+  };
+
+  function footSheet() {
+    sheet('i3-foot-css', `
+.i3-map .i3-legend{display:flex;flex-wrap:wrap;gap:8px 28px;padding:12px 18px;font-size:13px;background:var(--soft)}
+.i3-map .i3-legend span,.i3-map .i3-person span{display:flex;align-items:center;gap:6px}
+.i3-map .i3-foot{display:inline-block;box-sizing:border-box;width:13px;height:14px;border-radius:2px;flex-shrink:0}
+.i3-map .i3-foot-0{background:#ecad40;border:1px solid #ad7621}
+.i3-map .i3-foot-1{background:#85888d;border:1px solid #73767d}
+.i3-map .i3-foot-2{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 5px);border:1px solid var(--muted)}
+.i3-map .i3-foot-3{border:1px solid var(--muted)}
+.i3-map .i3-atlas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;padding:0 18px}
+.i3-map details{border-top:1px solid var(--i3-line);align-self:start;min-width:0}
+.i3-map .i3-mosaic{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.i3-map summary{display:grid;grid-template-columns:minmax(85px,1fr) 44px minmax(100px,2fr) 86px 18px;align-items:center;gap:10px;min-height:44px;padding:9px 2px}
+.i3-map summary strong,.i3-map summary:after{text-align:right}
+.i3-map .i3-person{display:grid;grid-template-columns:72px 1fr auto;gap:10px;padding:7px 12px;background:var(--soft);align-items:center;font-size:13px}
+.i3-map .i3-person+.i3-person{border-top:1px solid var(--i3-line)}
+@container (min-width:1580px){.i3-map .i3-atlas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width:890px){.i3-map .i3-atlas{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:445px){.i3-map summary{grid-template-columns:1fr 38px 78px 16px;gap:4px}.i3-map .i3-mosaic{grid-row:2;grid-column:1/-1}}
+`);
+  }
 })(window.YG);
