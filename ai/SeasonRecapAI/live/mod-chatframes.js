@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf"];
+  const worn = ["scarf", "group"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -221,6 +221,19 @@ FRAME.ygcf-scarf .ovf-h {
 }
 FRAME.ygcf-scarf .fc-m[data-yg-f]::before {border-left:2px solid currentColor;border-radius:0}
 FRAME.ygcf-scarf :is(.ovf-pin,.ovf-capln) {border-top-style:dashed!important}
+FRAME.ygcf-group {
+  --cf-title:"우리끼리 톡";--cf-panel:#e8f1f8;--cf-head:#d2e4f2;--cf-ink:#102444;
+  --cf-accent:#16507f;--cf-away:#852545;--cf-dim:#36516c;--cf-alt:transparent;--cf-rule:#86a5bf
+}
+FRAME.ygcf-group .ovf-h {border-top:3px solid var(--cf-accent)!important}
+FRAME.ygcf-group .fc-m[data-yg-f]::before {border-radius:18px}
+FRAME.ygcf-group .fc-m[data-yg-f] .fc-t {
+  background:#fff!important;border-radius:3px 11px 11px 11px;padding:1px 7px;
+  display:inline-block!important;vertical-align:top;box-sizing:border-box;line-height:20px!important
+}
+FRAME.ygcf-group .fc-m[data-yg-side=them] .fc-t {background:#fbe7ef!important}
+FRAME.ygcf-group .fc-m[data-yg-f]:last-child {background-color:transparent!important}
+FRAME.ygcf-group .fc-m[data-yg-f]:last-child .fc-t {background:#ffe295!important}
 
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
