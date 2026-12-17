@@ -3268,6 +3268,21 @@
     if (SH_OPEN) shDraw();
     return true;
   }
+  // alloff-v1: one click takes off the worn 중계 세트 and every single piece (득점 카드 케이스 … 타 구장) → 먹빛 기본
+  function shWornAny() { var s = shop(); return !!(s && s.eq && ['ovset'].concat(YS_PARTS).some(function (c) { return s.eq[c] && s.eq[c] !== 'base'; })); }
+  function shAllOff() {
+    if (IS_OV || !fcEnsure()) return false;
+    var s = shop(); if (!s) return false;
+    SH_PRE = STG_KEEP = null;
+    var oldEq = s.eq, oldRev = s.rev;
+    s.eq = Object.assign({}, oldEq);
+    ['ovset'].concat(YS_PARTS).forEach(function (c) { if (s.eq[c] && s.eq[c] !== 'base') s.eq[c] = 'base'; });
+    if (!s.eq.ovset) s.eq.ovset = 'base';
+    s.rev = Math.max(Date.now(), (+s.rev || 0) + 1);
+    if (fcSave(true) === false) { s.eq = oldEq; s.rev = oldRev; return false; }
+    shApply(); if (SH_OPEN) shDraw();
+    return true;
+  }
   function shEq(c) { var s = shop(), g = shCat(c); if (SH_PRE && SH_PRE[c] != null && !ysItem(c, SH_PRE[c])) return SH_PRE[c]; return s && s.eq[c] || (g && g.multi ? '' : 'base'); }
   // 🎟 limited items: bought only on the day (or after) the condition is met
   var REQ = { dec: '12월에만 (게임 날짜나 실제 날짜)', boxing: '12월 20일 ~ 1월 3일에만', trophy: '우승 트로피를 든 뒤', final: '결승전 날에만', euro: '유럽 대회 경기 날에만', m50: '정산 50경기를 채우면', bigday: '한 경기 수입 1,000 Y코인 이상을 찍은 뒤', s3: '3시즌 동안 함께하면' };
@@ -5081,7 +5096,7 @@
       });
     }
     if (U.sort === 'cat') body = groups.map(function (g) { var its = g.items.filter(function (it) { return ok(g, it); }); if (!its.length) return '';
-      return '<section class="sh-g" data-shsec="' + g.cat + '"><h5>' + g.name + (g.note ? '<small>' + g.note + '</small>' : '') + (g.cat === 'ovfjc' && fjcOff() ? '<small class="sh-off">' + FJC_OFF_OLD + '</small>' : '') + '</h5><div class="sh-items">' + its.map(function (it) { return shCard(g, it); }).join('') + '</div></section>'; }).join('');
+      return '<section class="sh-g" data-shsec="' + g.cat + '"><h5>' + g.name + (g.note ? '<small>' + g.note + '</small>' : '') + (g.cat === 'ovset' && shWornAny() ? '<button type="button" class="sh-alloff" data-shalloff="1" title="중계 세트와 단품을 모두 벗고 먹빛 기본으로 돌아가요">전부 벗기</button>' : '') + (g.cat === 'ovfjc' && fjcOff() ? '<small class="sh-off">' + FJC_OFF_OLD + '</small>' : '') + '</h5><div class="sh-items">' + its.map(function (it) { return shCard(g, it); }).join('') + '</div></section>'; }).join('');
     else { var all = []; groups.forEach(function (g) { g.items.forEach(function (it) { if (it[2] && ok(g, it)) all.push([g, it]); }); }); all.sort(function (a, b) { return U.sort === 'price' ? a[1][2] - b[1][2] : b[1][2] - a[1][2]; });
       body = all.length ? '<section class="sh-g"><div class="sh-items">' + all.map(function (x) { return shCard(x[0], x[1]); }).join('') + '</div></section>' : ''; }
     var dealH = '';
@@ -5233,11 +5248,12 @@
   }
   function shOpen(on) { if (on && !IS_OV) try { if (window.YG && YG.loadMod) { YG.loadMod('shoplv'); YG.loadMod('shop3', function () { if (SH_OPEN) shDraw(); }); YG.loadMod('shop10', function () { if (SH_OPEN) shDraw(); }); } } catch (e) { } if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; STG_KEEP = null; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-shtop],[data-shwall],[data-fcshop],[data-shretok],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba]') : null; if (!t) return;
+    var t = e.target && e.target.closest ? e.target.closest('[data-shtop],[data-shwall],[data-fcshop],[data-shretok],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba],[data-shalloff]') : null; if (!t) return;
     e.preventDefault();
     // another window may be running the room (and saving the fan club): start from what is stored
     if (C && TIMER && (!leadNow() || C.syncAt)) { try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (er) { } }
     var action = t.matches('[data-shwish],[data-shbuy],[data-shit]');
+    if (t.hasAttribute('data-shalloff')) { shAllOff(); return; }   // alloff-v1 (jacob 12-17 '전부 벗기도 추가해줘')
     if (action) shMerge();
     var s = shop(); if (!s) return;
     if (t.hasAttribute('data-shwish')) s.rev = Math.max(Date.now(), (+s.rev || 0) + 1);
@@ -5269,7 +5285,7 @@
     if (t.hasAttribute('data-ys-quote') && +t.getAttribute('data-ys-quote') !== shPrice(c, id)) { shDraw(); return; }
     if (t.hasAttribute('data-shbuy')) { if (shBuy(c, id)) { SH_PRE = null; try { achCheck(); } catch (e) { } if (c === 'alert') shSound(id); if (c === 'horn') shSound('h-' + id); } shApply(); shDraw(); return; }
     if (g.multi) { SH_PRE = shOwn(c, id) ? null : (function () { var o = {}; o[c] = id; return o; })(); shDraw(); return; }
-    if (shOwn(c, id) && (ysItem(c, id) || id === 'base' && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0))) {
+    if (shOwn(c, id) && (ysItem(c, id) || c === 'ovset' || id === 'base' && YS_PARTS.indexOf(c) >= 0)) {   // ovset-off-v1 (jacob 12-17 '벗기도 안눌려'): the 7 newer sets (테라스 … 전광판) take off like the first four
       ysWear(c, s.eq[c] === id ? 'base' : id);
       return;
     }
@@ -5284,6 +5300,7 @@
   var SH_TL = ['{T}님 오늘도 믿습니다', '역시 {T} ㅋㅋ', '{T} 별명 찰떡이네 ㅋㅋㅋ', '{T} 감독님 교체 타이밍 미쳤다', '오늘 {T} 모드 들어갔다', '{T}님 사랑해요'];
 
   var SH_CSS = ''
+    + '.sh-g>h5 .sh-alloff,#ysk-shop .sh-g>h5 .sh-alloff{margin-left:auto;flex:none;font-size:12px!important;font-weight:700;line-height:1;padding:6px 11px!important;min-height:0!important;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:inherit;cursor:pointer;white-space:nowrap}.sh-g>h5 .sh-alloff:hover{background:rgba(255,255,255,.16)}.sh-g>h5 .sh-alloff:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
     // the drawer
     + '#ysk-shop{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);z-index:9000;display:flex;flex-direction:column;background:var(--panel,var(--uin8, #121826));color:var(--ink,var(--uin38, #e8edf5));border-left:1px solid var(--line,var(--uin13, #2a3346));box-shadow:-18px 0 48px rgba(0,0,0,.45);animation:shIn .22s ease-out}'
     + '#ysk-shop.left{right:auto;left:0;border-left:0;border-right:1px solid var(--line,var(--uin13, #2a3346));box-shadow:18px 0 48px rgba(0,0,0,.45)}@keyframes shIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}'

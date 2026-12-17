@@ -481,6 +481,7 @@
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
     if (!raw || typeof raw !== 'object' || typeof raw.on !== 'boolean') {
       var res = typeof txt === 'string' ? fromTxt(base, txt) : base;
+      if (raw && typeof raw === 'object' && typeof raw.set === 'string' && raw.set && !shopSet()) res.set = raw.set;   // style-keep-v1: a json without "on" still keeps its worn set
       syncPpUiOrder(res.pieces.pp.cols);
       return res;
     }
@@ -558,11 +559,19 @@
     SAVE_T = setTimeout(saveChanges, pendingPlaces.size || pendingSizes.size ? 10 : 160);
   }
 
+  function styleOnly(cand) {
+    if (!LAST_SAVED) return false;
+    try { var x = JSON.parse(cand), y = JSON.parse(LAST_SAVED); delete x.goallook; delete x.setchat; delete y.goallook; delete y.setchat; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return false; }
+  }
   function saveChanges() {
     SAVE_T = 0;
     if (saving) return;
     var cand = JSON.stringify(CFG), payload = JSON.parse(cand);
-    keepExtras(payload, original);
+    // style-keep-v1 (PC 6.0.32: picking a 중계 스타일 turned the worn "set" hall into muk): a change that touches only the style
+    // keys (goallook / setchat), or any save from the set-only fold, writes the loaded file back with just those two keys
+    // changed, so the worn set, pieces and every other key stay exactly as they were.
+    if (original && (onlySet() || styleOnly(cand))) { payload = JSON.parse(JSON.stringify(original)); payload.goallook = CFG.goallook; payload.setchat = CFG.setchat === true; }
+    else keepExtras(payload, original);
     var place = pendingPlaces.values().next().value;
     var sizes = Array.from(pendingSizes);
     if (cand === LAST_SAVED && !place && !sizes.length) { setStatus('준비됨'); return; }
