@@ -31,15 +31,16 @@ namespace SeasonReview
         }
 
         private static Texture2D R3Art(string style, bool portrait) =>
-            string.IsNullOrEmpty(style) ? null : _r3Textures?[R3Slot(style) + (portrait ? 1 : 0)];
+            string.IsNullOrEmpty(style) || style == "g" ? null : _r3Textures?[R3Slot(style) + (portrait ? 1 : 0)];
         private static Texture2D R3Word(string style) =>
-            string.IsNullOrEmpty(style) ? null : _r3Textures?[R3Slot(style) + 2];
+            string.IsNullOrEmpty(style) || style == "g" ? null : _r3Textures?[R3Slot(style) + 2];
 
         // UI thread only, from the existing build/re-skin queue. A deferred call
         // leaves the slot untouched. The two lookup helpers above never bake.
         private static void R3Prime(string style, bool portrait)
         {
-            if (string.IsNullOrEmpty(style) || R3KickHold()) return;
+            // G is solid UI geometry. Never borrow A's cache slot on a live switch.
+            if (string.IsNullOrEmpty(style) || style == "g" || R3KickHold()) return;
             if (portrait) _r3PortraitOwner = true;
             else _r3BandOwner = true;
             _r3Textures ??= new Texture2D[R3SlotCount];

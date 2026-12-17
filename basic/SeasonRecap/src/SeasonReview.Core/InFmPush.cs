@@ -229,6 +229,7 @@ namespace SeasonReview
                 {
                     "a" or "A" => "a", "b" or "B" => "b", "c" or "C" => "c",
                     "d" or "D" => "d", "e" or "E" => "e", "f" or "F" => "f",
+                    "g" or "G" => "g",
                     _ => DefaultGoalLook
                 }
                 : DefaultGoalLook;

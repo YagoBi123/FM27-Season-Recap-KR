@@ -20,19 +20,22 @@ namespace SeasonReview
         private static readonly InFmLook HomeEnd = new("f", 0x1e2424, 0x101514, 0x101514, 0x47504d,
             0xfff8e8, 0xcbd3cc, 0xafbeb4, 0xffbb48, 0xb6e2d6, 0xff948a, 8f, false);
 
+        private static readonly InFmLook GroundLight = new("g", 0x091c20, 0x103836, 0x112d31, 0x42615f,
+            0xf4faf8, 0xbccfcd, 0xacc6c4, 0xd0fb72, 0x9cdcff, 0xffb497, 9f, false);
+
         internal static InFmLook FamilyById(string id) => id switch
         {
             "a" => ClubImpact, "b" => DataDesk, "c" => NightMatch,
-            "d" => Touchline, "f" => HomeEnd, _ => Bulletin
+            "d" => Touchline, "f" => HomeEnd, "g" => GroundLight, _ => Bulletin
         };
 
-        internal bool Family => Id is "a" or "b" or "c" or "d" or "e" or "f";
+        internal bool Family => Id is "a" or "b" or "c" or "d" or "e" or "f" or "g";
         internal Color HeadText => Id == "b" ? Color.white : Text;
         internal Color HeadAccent => Id == "b" ? Hex(0x7ef5ce) : Accent;
         internal Color OnAccent => Id switch
         {
             "a" => Head, "c" => Hex(0x161135), "d" => Hex(0x032e26),
-            "e" => Hex(0xfff5e0), "f" => Hex(0x1a180d), _ => Light ? Color.white : Bg
+            "e" => Hex(0xfff5e0), "f" => Hex(0x1a180d), "g" => Hex(0x0a2324), _ => Light ? Color.white : Bg
         };
         internal Color Hot => Id switch
         {
@@ -47,12 +50,12 @@ namespace SeasonReview
         internal Color Track => Id switch
         {
             "a" => Hex(0x48586b), "b" => Hex(0xcbdbdb), "c" => Hex(0x524b77),
-            "d" => Hex(0x34655e), "e" => Hex(0xd7bf99), "f" => Hex(0x46514d), _ => Divider
+            "d" => Hex(0x34655e), "e" => Hex(0xd7bf99), "f" => Hex(0x46514d), "g" => Hex(0x324d4f), _ => Divider
         };
         internal Color Rim => Id switch
         {
             "a" => Hex(0x13263b), "b" => Head, "c" => Hex(0x52458c),
-            "d" => Hex(0x0c4b41), "e" => Text, "f" => Hex(0x111514), _ => Border
+            "d" => Hex(0x0c4b41), "e" => Text, "f" => Hex(0x111514), "g" => Hex(0x42615f), _ => Border
         };
         internal Color Alt => Id switch { "b" => Hex(0xf0f6f6), "e" => Hex(0xf1d8b4), _ => Cell };
     }
@@ -65,6 +68,40 @@ namespace SeasonReview
         private string R3Style(string piece) => PieceStock(piece) ? _familyId : string.Empty;
         private InFmLook FamilyLook(string piece) => PieceStock(piece)
             ? InFmLook.FamilyById(_familyId) : PieceLook(piece);
+
+        // Static floodlights, created once per G header on the UI thread.
+        // Use percentages within the mark so resizing never rebuilds its children.
+        private static VisualElement GroundLights(VisualElement parent, float unit, bool first = false)
+        {
+            var mark = new VisualElement { pickingMode = PickingMode.Ignore };
+            mark.style.width = 26 * unit;
+            mark.style.height = 12 * unit;
+            mark.style.flexShrink = 0;
+            var look = InFmLook.FamilyById("g");
+            for (int i = 0; i < 8; ++i)
+            {
+                var lamp = BandBox(mark);
+                lamp.style.left = new StyleLength(Length.Percent(25 * (i % 4)));
+                lamp.style.top = new StyleLength(Length.Percent(i < 4 ? 0 : 56));
+                lamp.style.width = new StyleLength(Length.Percent(18));
+                lamp.style.height = new StyleLength(Length.Percent(40));
+                lamp.style.backgroundColor = new StyleColor(i < 4 ? look.Text : look.Accent);
+            }
+            if (first) parent.Insert(0, mark);
+            else parent.Add(mark);
+            return mark;
+        }
+
+        private static void GroundHeader(ref VisualElement mark, VisualElement header, InFmLook look, float unit)
+        {
+            if (look.Id == "g" && mark == null)
+            {
+                mark = GroundLights(header, unit, true);
+                mark.style.marginLeft = mark.style.marginRight = 5 * unit;
+                mark.style.alignSelf = Align.Center;
+            }
+            if (mark != null) SetScorerDisplay(mark, look.Id == "g");
+        }
 
         private static float R3Unit() => Mathf.Max(.75f, BasePanelScale()) / PpPanelScale();
 

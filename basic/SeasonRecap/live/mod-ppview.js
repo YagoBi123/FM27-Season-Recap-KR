@@ -109,6 +109,9 @@
     .detail span+span,.bench-summary span+span {border-left:1px solid #32405b}
     .detail b,.bench-summary b {display:block;color:white;line-height:17px;font-size:13px}
     .ticker {height:26px;gap:6px;padding:0 10px;background:#1b1e26;font-weight:700;border-top:1px solid #303441}
+    .ticker.delta span {margin-left:auto;flex:none;white-space:nowrap;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+    .ticker.delta em {min-width:0}
+    .panel .cols b:nth-child(6){font-size:12px;letter-spacing:-.045em}
     .ticker b {padding:1px 5px;border-radius:3px}
     .ticker span {color:#b7c3d7;font-weight:500}
 
@@ -297,6 +300,19 @@
       .scored .name-line b {font-family:var(--yg-font);font-style:italic}
       .ticker {border-color:var(--yg-ink)}
     }
+    ${freeBoard}:host-context(html[data-yg-set="g"]) .panel {
+      .header {box-shadow:inset 0 -1px var(--yg-rule)}
+      .live {padding:2px 6px;background:var(--yg-inset);color:var(--yg-key)}
+      .live i {background:var(--yg-lamps);width:28px;height:10px;border-radius:0}
+      .cols {box-shadow:inset 0 -1px var(--yg-rule)}
+      .ticker {background:var(--yg-head)}
+      .row.scored .rating {background:none;color:var(--yg-hotink);font-weight:900}
+      .row .stm {font-size:12px}
+      .row .stm svg {display:none}
+      .row .stm b {bottom:3px}
+      .row .stm::after {content:"";position:absolute;inset:auto 0 1px;height:3px;background:linear-gradient(to right,var(--st-ink,var(--yg-key)) var(--st-fill,0%),var(--st-rail,var(--yg-track)) 0)}
+      .row.scored .stm {--st-ink:var(--yg-hotink);--st-rail:#afce61}
+    }
     ${freeBoard}:host-context(html[data-yg-set="f"]) .panel {
       outline:1px solid #5b635d;
       .header {background:radial-gradient(circle,#af8439 1px,transparent 1.5px) bottom left / 5px 3px repeat-x,var(--yg-head)}
@@ -344,6 +360,7 @@
     if (el._v === v) return;
     el._v = v;
     var arc = el.querySelectorAll('circle')[1], n = v == null ? 0 : Math.max(0, Math.min(100, v));
+    el.style.setProperty('--st-fill', n + '%');
     arc.setAttribute('stroke-dasharray', n + ' 100');
     arc.setAttribute('stroke', condColor4(v));
     txt(el.querySelector('b'), v == null ? '–' : Math.round(v));
@@ -834,6 +851,44 @@
   }
 
   // The overlay WebView resizes to the panel. Its viewport height cannot select its own layout.
+  // This table always reads p.rating. Yagobi Stat, if installed, supplies
+  // that same FM field. Never substitute the independently computed position score.
+  function ratingFeed4() {
+    var cur = window.YG_YSTAT_CUR || '', other = window.YG_YSTAT_OTH || '';
+    var preset = (window.YG_YSTAT || {}).preset || '';
+    var id = [cur,other,preset].join('|');
+    var src = cur === 'other' ? (other === 'aisel' ? 'YS' : other === 'fmupdate' ? 'FM' : '모드')
+      : /salty|base|generous/.test(cur) || (!cur && preset && !/^stock/.test(preset)) ? 'YS' : 'FM';
+    return { id: id, src: src };
+  }
+  function ratingChange4(v, model, m, e, feed, enabled) {
+    var now = Date.now(), last = v.ratingMemo, min = model.minute;
+    var valid = enabled && m.live && !m.done && m.replay !== true && m.replay !== 'True'
+      && m.hs == model.score.hs && m.as == model.score.as && min != null;
+    if (!valid) { v.ratingMemo = null; return null; }
+    if (last && (last.match !== v.id || last.feed !== feed.id || last.min > min)) last = null;
+    var event = e ? [e.k,e.t,e.home,e.name,e.help].join('|') : '';
+    var until = last && event === last.event ? last.until : e && (last || e.t >= min - 1) ? now + 4000 : 0;
+    var ratings = new Map(), row = null;
+    model.list.forEach(function (x) {
+      if (x.off || x.p.red || !(x.rating > 0 && x.rating <= 10)) return;
+      var key = x.key + '|' + (x.p.id == null ? '' : x.p.id);
+      ratings.set(key,ratings.has(key) ? null : Math.round(x.rating * 10));
+    });
+    if (last && now >= until) {
+      model.list.forEach(function (x) {
+        var key = x.key + '|' + (x.p.id == null ? '' : x.p.id);
+        var a = last.ratings.get(key), b = ratings.get(key);
+        if (a == null || b == null || a === b || row && Math.abs(b-a) <= row.size) return;
+        row = {key:key, size:Math.abs(b-a), min:min, name:x.name, value:b, expires:now+4000,
+          detail:feed.src+'  '+(a/10).toFixed(1)+' → '+(b/10).toFixed(1)+'  ('+(b>a?'+':'')+((b-a)/10).toFixed(1)+')'};
+      });
+      var old = last.row;
+      if (!row && old && now < old.expires && ratings.get(old.key) === old.value) row = old;
+    }
+    v.ratingMemo = {match:v.id, feed:feed.id, min:min, event:event, until:until, ratings:ratings, row:row};
+    return row;
+  }
   function cap4() { return Math.floor((screen.height || 1080) * .55); }
   function paint4(v, d, m, mh) {
     var q = v.q, c = cfg(), hasOpp = !!((mh ? m.aMen : m.hMen) || []).length, opp = hasOpp && !!c.fold.opp && !v.ov;   // pp-ours-only-v1: the board over FM = our team only
@@ -877,7 +932,9 @@
     visible(q('.note'), !tools && (field || bench));
     visible(q('.scorers'), !fold && (field || model.goals.length)); visible(q('.body'), !fold && !v.pick);
     visible(q('.pod'), !fold && !v.pick && model.ranked.length); visible(q('.picker'), !fold && v.pick);
-    visible(q('.ticker'), !fold && !v.pick && model.ev.length);
+    var e = model.ev[model.ev.length - 1], feed = ratingFeed4();
+    var change = ratingChange4(v, model, m, e, feed, !fold && !v.pick && !field && !bench && c.cols.includes('rt'));
+    visible(q('.ticker'), !fold && !v.pick && !!(e || change));
     if (fold) return;
     var a = scorers4(model.goals, home), b = scorers4(model.goals, !home);
     var swaps = field || bench ? swaps4(model) : [];
@@ -900,6 +957,8 @@
       var on = c.cols.includes(key);
       visible(head.children[i + 2], on); any = any || on;
     });
+    txt(head.children[5],feed.src+' 평점');
+    attr(head.children[5],'title',(feed.src==='YS'?'야고비 Stat':feed.src)+' 경기 평점');
     visible(head.lastChild, !any); txt(head.lastChild, any ? '' : '평점순');
     if (v.pick) { picker4(v, c.cols); return; }
     q('.pod').querySelectorAll('.chip').forEach(function (chip, i) {
@@ -929,8 +988,12 @@
     }
     visible(q('.empty'), !count && !bench);
     if (!count && !bench) txt(q('.empty'), field ? '선수 위치를 기다리고 있어요.' : '선수 기록을 기다리고 있어요.');
-    var e = model.ev[model.ev.length - 1];
-    if (e) {
+    q('.ticker').classList.toggle('delta',!!change);
+    if (change) {
+      attr(q('.ticker b'),'class',''); txt(q('.ticker b'),change.min+'′');
+      txt(q('.ticker em'),ppLast(change.name)); txt(q('.ticker span'),change.detail);
+      attr(q('.ticker'),'title',change.name+' · '+change.detail);
+    } else if (e) {
       var label = e.own ? '자책골' : ({ goal: '골', yellow: '경고', red: '퇴장', sub: '교체' })[e.k];
       var goals = model.goals.filter(function (g) { return g.home === e.home && g.name === e.name && !g.own; }).length;
       var note = ppLast(e.name) + (e.k === 'goal' && !e.own && goals === 3 ? ' 해트트릭 완성' : '');

@@ -384,11 +384,12 @@
     ['c', '나이트 매치', '#1b1839', '#514879', '#fcfaff', '#d0cbef', '#cefa69'],
     ['d', '터치라인', '#063831', '#316259', '#f6fffc', '#c0ddd6', '#83f4cf'],
     ['e', '골 특보', '#f3ddbc', '#bea17c', '#271e18', '#614630', '#a22a1b'],
-    ['f', '홈 엔드', '#1e2424', '#47504d', '#fff8e8', '#cbd3cc', '#ffbb48']
+    ['f', '홈 엔드', '#1e2424', '#47504d', '#fff8e8', '#cbd3cc', '#ffbb48'],
+    ['g', '그라운드 라이트', '#091c20', '#36585c', '#f4faf8', '#bccfcd', '#d0fb72']
   ];
   function normGoalLook(raw) {
     var id = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-    return /^[a-f]$/.test(id) ? id : 'e';
+    return /^[a-g]$/.test(id) ? id : 'e';
   }
   function goalSwatch(id) {
     var art = id === 'a'
@@ -399,6 +400,8 @@
       ? '<rect width="52" height="30" fill="#052e29"/><rect x="2" y="8" width="48" height="14" rx="7" fill="#0e463f"/><rect x="2" y="8" width="14" height="14" rx="7" fill="#83f4cf"/><circle cx="9" cy="15" r="3" fill="#052e29"/><path stroke="#83f4cf" stroke-width="2" d="M19 13h8m10 2h10"/><path stroke="#f6fffc" stroke-width="2" d="M19 17h14"/>'
       : id === 'e'
       ? '<rect width="52" height="30" fill="#f3ddbc"/><path fill="#a22a1b" d="M0 0h13v30H0z"/><path stroke="#fff5e0" stroke-width="2" d="M2 12h8m-7 5h6"/><path stroke="#271e18" d="M15 6h35M15 8h35M15 25h35"/><text x="16" y="21" font-family="serif" font-size="11" font-weight="bold" fill="#271e18">GOAL</text>'
+      : id === 'g'
+      ? '<rect width="52" height="30" rx="3" fill="#091c20"/><rect x="2" y="3" width="14" height="24" rx="2" fill="#d0fb72"/><path stroke="#092328" stroke-width="3" d="M5 15h8"/><path stroke="#f4faf8" stroke-dasharray="2 1" stroke-width="2" d="M20 6h14"/><path stroke="#d0fb72" stroke-dasharray="2 1" stroke-width="2" d="M20 9h14"/><path stroke="#f4faf8" stroke-width="3" d="M20 16h16m4 0h9"/><path stroke="#ffd786" stroke-width="2" d="M20 22h12"/>'
       : id === 'f'
       ? '<rect width="52" height="30" fill="#1e2424"/><rect x="3" y="3" width="46" height="14" fill="#101514"/><path stroke="#ffbb48" stroke-width="2" stroke-dasharray="2 1" d="M12 7H6v6h6v-3H9m6-3h6v6h-6zM24 14V7h6v7m-6-3h6m3-5v7h6"/><path stroke="#ffbb48" stroke-width="2" d="M4 21h14"/><path stroke="#fff8e8" stroke-width="2" d="M4 25h27m6-2h10"/>'
       : '<rect width="52" height="30" fill="#241f49"/><path fill="#6550cf" d="M0 0h30L0 30z"/><path fill="#100f29" d="M35 3h15v24H35z"/><circle cx="9" cy="15" r="6" fill="#1b1839" stroke="#c9fb65"/><path stroke="#cefa69" stroke-width="3" d="M18 13h15m5 2h9"/><path stroke="#fff" stroke-width="2" d="M18 19h10M38 8h9m-9 14h9"/>';
@@ -408,7 +411,7 @@
     var custom = ['goal', 'scorer', 'pp', 'info', 'othergoal'].some(function (key) { return perPiece[key][0] !== 'muk'; });
     var hint = '득점 띠와 카드, 선수 기록 판, 하프타임·종료 카드, 승부차기와 알림에 함께 적용해요.';
     if (custom) hint += ' 따로 장착한 중계 세트와 조각이 우선해요.';
-    return '<section class="ifs-goallook" data-sttxt="중계 스타일 득점 그래픽 goal 띠 득점자 카드 선수 기록 판 클럽 임팩트 데이터 데스크 나이트 매치 터치라인 골 특보 홈 엔드">'
+    return '<section class="ifs-goallook" data-sttxt="중계 스타일 득점 그래픽 goal 띠 득점자 카드 선수 기록 판 클럽 임팩트 데이터 데스크 나이트 매치 터치라인 골 특보 홈 엔드 그라운드 라이트">'
       + '<div><b>중계 스타일</b><small>' + hint + '</small></div>'
       + '<div class="ifs-goaltypes" role="group" aria-label="중계 스타일">' + GOAL_LOOKS.map(function (look) {
         var id = look[0];
@@ -417,7 +420,7 @@
       }).join('') + '</div></section>'
       + '<label class="ns-row st-tog" data-sttxt="채팅 중계 스타일 V1 V2" style="margin:0">'
       + '<span class="ns-ic" aria-hidden="true">💬</span><span><b>팬 채팅도 스타일 맞추기</b>'
-      + '<small>끄면 팬 채팅은 기본 모습 (비서는 늘 위 스타일)　/　켜면 팬 채팅도 위 스타일</small></span>'
+      + '<small>G를 새로 선택하면 자동으로 켜져요. 끄면 채팅은 원래 모습으로 돌아가고 비서는 스타일을 유지해요.</small></span>'
       + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>';
   }
 
@@ -670,7 +673,7 @@
       pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^([a-f]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|info|goal|cap|othergoal)$/.test(pid)) op = '1';
+    if (/^([a-g]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|info|goal|cap|othergoal)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'ht' || pid === 'ft') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">' + pid.toUpperCase() + '</span><span>' + (pid === 'ht' ? '1–1' : '2–1') + '</span></div><div style="color:' + dm + '">' + (pid === 'ht' ? '전반 종료' : '경기 종료') + '</div></div>';
@@ -991,7 +994,10 @@
     if (!READ_OK && (act === 'set' || act === 'inherit')) { setStatus('연결 대기 · 장착 상태를 유지합니다.'); return; }
     if (act === 'goallook') {
       if (!READ_OK) { setStatus('연결 대기 · 스타일을 저장할 수 없어요. FM과 연결된 뒤 다시 골라 주세요.'); return; }   // Fable 17 S-1: no pressed look that never saves
-      CFG.goallook = normGoalLook(v);
+      // Enter G explicitly. Saved opt-outs survive sync, repaint and repeated clicks.
+      var nextLook = normGoalLook(v);
+      if (nextLook === 'g' && CFG.goallook !== 'g') CFG.setchat = true;
+      CFG.goallook = nextLook;
       render(); scheduleSave();
       var current = HOST_EL.querySelector('[data-ifs="goallook"][aria-pressed="true"]');
       if (current) current.focus({ preventScroll: true });

@@ -2397,7 +2397,8 @@
   function msgHtml(x, ov) {
     if (x.qa && x.who) {
       var linked = x.qa === 1 && C.prev && C.prev.coAsk && C.prev.coAsk.row === x.id;
-      return '<div class="fc-m fc-coq"><b class="fc-n" style="--nc:hsl(' + hue(x.who.nick) + ' 72% 66%)">' + esc(x.who.nick) +
+      var qaMinute = ov && /^[1-9][0-9]{0,2}$/.test(x.t) ? ' data-yg-clock="' + x.t + '′"' : '';
+      return '<div class="fc-m fc-coq"' + qaMinute + '><b class="fc-n" style="--nc:hsl(' + hue(x.who.nick) + ' 72% 66%)">' + esc(x.who.nick) +
         '</b> <span class="fc-t">' + x.html + '</span>' + (linked ? '<span class="fc-ask" data-co-row="' + esc(String(x.id)) + '">↳ 답장</span>' : '') + '</div>';
     }
     if (x.sys && x.px && x.px.pin) return '<div class="fc-m pxh" style="display:none"></div>';   // pin-v1: shown in the slot on top, not as a line
@@ -2409,8 +2410,13 @@
     if (x.sub) return '<div class="fc-m subm"><i class="fc-tg">구독</i>' + nickHtml(x.who) + ' <span class="fc-t">' + (x.sub === 1 ? '새로 구독했어요' : '계속 응원 중') + '</span><span class="fc-dc">' + (x.sub === 1 ? '첫 달' : x.sub + '개월') + '</span></div>';   // chat-don-v1
     var mh0 = '<div class="fc-m' + (x.who.staff === 'bj' || x.who.staff === 'mgr' ? ' st-' + x.who.staff : '') + (x.who.mutedTill && x.who.mutedTill > Date.now() ? ' muted' : '') + (x.re ? ' re' : '') + '">' + (x.re ? '<i class="fc-re">↳@' + esc(x.re) + '</i>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span></div>', cc = ccx();
     // Stable per fan, even when earlier lines leave. Only show the recorded match minute.
+    if (ov && !cc && x.re && !x.who.staff && /^[1-9][0-9]{0,2}$/.test(x.t))
+      mh0 = mh0.replace('">', '" data-yg-clock="' + x.t + '′">');
     if (ov && !cc && !x.re && !x.who.staff) {
       var mark = ' data-yg-f="' + Math.floor(hue(x.who.nick) / 120) + '"';
+      // A colour bucket isn't a team. Leave staff, mixed personas and guests unlabelled.
+      if (x.who.per === 'rival') mark += ' data-yg-side="them"';
+      else if (/^(jjin|capo|old|abroad)$/.test(x.who.per)) mark += ' data-yg-side="us"';
       if (/^[1-9][0-9]{0,2}$/.test(x.t)) mark += ' data-yg-m="' + x.t + '′"';
       mh0 = mh0.replace('">', '"' + mark + '>');
     }
@@ -2628,6 +2634,7 @@
     function mark(d) {
       return 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27none%27 stroke=%27black%27 stroke-width=%271.9%27 stroke-linejoin=%27round%27 stroke-linecap=%27round%27 d=%27' + d + '%27/%3E%3C/svg%3E")';
     }
+    var ground = set('g'), rail = ground + ' .ovf-rl>.fc-m[data-yg-f]';
     var frame = host.replace('html', 'html.chatwin') + ' #ovRoot:not(.cap):not(.gsroot):has(>#ovFan>.ov-fan:not(.ovf-chip))';
     return frame + '{border-color:var(--yg-rim);border-radius:var(--yg-r)}' + frame + '::before{display:none}'
       + panel + '{--fan-dot:var(--yg-lead);--fan-fg:var(--yg-headink);--fan-bg:var(--yg-head);--fan-3:var(--yg-ink);--fan-avatar:var(--yg-inset);--fan-curve:50%;--fan-rule:1px solid var(--yg-rule);--fan-edge:inset 0 0 0 var(--yg-border) var(--yg-rim);background:var(--yg-paper)!important;color:var(--yg-ink);border-radius:var(--yg-r);border-top-color:var(--yg-rim);box-shadow:var(--fan-edge);font-variant-numeric:tabular-nums}'
@@ -2648,6 +2655,23 @@
       + set('b') + ' .ovf-rl>.fc-m.sys.px,' + set('b') + ' .ovf-rl>.fc-m.sys.px *,' + set('e') + ' .ovf-rl>.fc-m.sys.px,' + set('e') + ' .ovf-rl>.fc-m.sys.px *{color:var(--yg-ink)!important;text-shadow:none!important}'
       + set('b') + ' .ovf-tip,' + set('e') + ' .ovf-tip{color:var(--yg-key)!important;text-shadow:none!important}'
       + set('f') + '{--fan-rule:2px dotted var(--yg-key);--fan-bg:radial-gradient(circle at 5px 5px,#797f73 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#797f73 2px,transparent 2.5px),var(--yg-head);outline:1px solid #5b635d;outline-offset:-3px}'
+      + ground + '{--fan-avatar:#193d3c;--fan-curve:5px;font-size:max(13px,1em)}'
+      + ground + '>.ovf-h>i{width:28px!important;height:10px!important;border-radius:0!important;box-shadow:none!important;animation:none!important;background:var(--yg-lamps)!important}'
+      + ground + '>.ovf-h>b{color:var(--yg-key)}'
+      + ground + '>.ovf-h :is(em,.ovf-tip,.ovf-std){font-size:12px}'
+      + rail + '{--fan-handle:var(--yg-sub);font-size:max(13px,1em)}'
+      + rail + '[data-yg-side=us]{--fan-handle:var(--yg-key)}'
+      + rail + '[data-yg-side=them]{--fan-handle:var(--yg-away)}'
+      + rail + '>.fc-n{font-size:max(12px,.94em)}'
+      + rail + '>.fc-t{font-size:max(13px,1em);line-height:1.42;overflow-wrap:anywhere}'
+      + rail + '[data-yg-m]::after{font-size:12px}'
+      + '@container yg-chat (min-width:260px) and (min-height:186px){'
+      + rail + '[data-yg-side]::before{display:grid;place-items:center;font:800 12px/1 var(--yg-sans);color:var(--yg-inv);background:var(--fan-handle);height:23px}'
+      + rail + '[data-yg-side=us]::before{content:"우리"}'
+      + rail + '[data-yg-side=them]::before{content:"상대"}'
+      + rail + '[data-yg-side]>.fc-n::before{content:none}'
+      + rail + '[data-yg-m]>.fc-n{display:block;padding-right:3.4em}'
+      + rail + '>.fc-t{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:normal!important}}'
       + row + '{--fan-handle:var(--yg-key)}'
       + row + ':is([data-yg-f="1"],.subm,.st-mgr){--fan-handle:var(--yg-assist)}'
       + row + '[data-yg-f="2"]{--fan-handle:var(--fan-3)}'
@@ -4974,6 +4998,9 @@
   [
     ['album', 'index', '포지션 색인', 800, '▤', '청록색 시즌 앨범이에요. 오른쪽 색인은 인쇄 장식이에요.'],
     ['ovfjc', 'margin', '여백 명판', 800, '◫', '웹 득점 카드에 재생지 무늬와 득점 시각을 넣어요.'],
+    ['ovchat', 'group', '단체 대화방', 800, '💬', '연한 하늘색 바탕에 말풍선으로 대화를 나눠요.'],
+    ['ovchat', 'bus', '원정 버스', 800, '🚌', '경기 분을 따라 정류장처럼 이어지는 팬 채팅이에요.'],
+    ['ovchat', 'forum', '팬 포럼 답글', 800, '📑', '게시판 가로줄과 실제 답글의 들여쓰기로 흐름을 이어요.'],
     ['ovchat', 'sidelight', '옆줄 조명', 800, '▏', '웹 팬 채팅 왼쪽에 따뜻한 빛을 둘러요.'],
     ['cap', 'rule', '원정 수첩', 300, '▥', '웹 비서 자막에 얇은 줄과 왼쪽 장정선을 넣어요.'],
     ['flg', 'stitch', '바늘땀', 300, '○', '경기 흐름에 짧은 선과 빈 원으로 우리 골을 표시해요.'],
