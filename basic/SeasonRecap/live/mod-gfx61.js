@@ -260,6 +260,34 @@ add('squad',function(root,d,K,Y){
     K.panel(4,'부상자',hurt.length+'명',hurt.length?hurt.slice(0,4).map(function(p){return name(p,true)}).join('')+(hurt.length>4?K.tag('외 '+(hurt.length-4)+'명','r'):''):K.empty(all.length?'부상 표시 없음':'선수단 기록 없음')));
   return {at:anchor,after:true,html:K.grid('1.35fr 1fr',K.panel(1,'출전 시간','시즌 누적 상위 '+Math.min(ordered.length,9)+'명',rows?head+rows:K.empty('아직 출전 시간이 없습니다.'),'<button type="button" class="ghost" data-nav="squad@mins">전체 보기 →</button>')+'<div class="g61-mright">'+side+'</div>')}
 });
+add('player',function(root,d,K,Y){
+  var tabs=root.querySelector('.pd-tabs'), state=Y.state.player, team=(d.squad||[]).filter(function(t){return t&&t.name});
+  if(!state||!tabs||!tabs.querySelector('[data-pdtab="profile"].on'))return;
+  var hits=team.filter(function(t){
+    return state.id!=null&&state.id!==''?String(t.id)===String(state.id):state.row?state.row===t:t.name===state.name
+  });
+  if(hits.length!==1)return;
+  var p=hits[0], m=K.n(p.minutes), score=K.n(p.rating), log=K.g61Log(d,Y,20), history=[];
+  log.series(p).forEach(function(r,i){if(r)history.push({r:r,g:log.games[i]})});
+  var recent=history.slice(-10), seq=recent.map(function(x){return x.r});
+  var chart=seq.length>1?K.spark(seq,'g'):K.empty(seq.length?'평점 두 건부터 흐름을 표시합니다.':'선수별 평점이 기록되면 흐름이 표시됩니다.');
+  if(seq.length)chart+='<div class="g61-pcells">'+recent.map(function(t){
+    return '<div title="'+K.e([t.g.date,t.g.opp].filter(Boolean).join(' · '))+'">'+K.heat(t.r)+'<small>'+K.e(String(t.g.date||'').slice(5,10).replace('-','.'))+'</small></div>'
+  }).join('')+'</div>';
+  var key=p.keeper?'minutes':'goals', unit=p.keeper?'분':'골', valid=team.filter(function(x){return x.apps>0&&K.n(x[key])>0}).sort(function(a,b){return b[key]-a[key]});
+  var leaders=valid.slice(0,3);
+  if(valid.indexOf(p)>2)leaders.push(p);
+  var bars=leaders.map(function(x){
+    return '<div class="g61-teamstat'+(x===p?' g61-focus':'')+'"><b title="'+K.e(x.name)+'">'+K.e(x.name)+'</b>'+K.bar(100*x[key]/valid[0][key],x===p?'a':'b')+'<strong>'+K.e(x[key])+unit+'</strong></div>'
+  }).join('');
+  function tile(k,v,caption){return K.tile(k,K.n(v)!=null&&v>=0?String(v):'–',caption||'')}
+  var stats=tile('출전',p.apps,m>0?m.toLocaleString('ko-KR')+'분':'')+tile('득점',p.goals,m>=90&&K.n(p.goals)!=null?'90분당 '+(90*p.goals/m).toFixed(2)+'골':'')+
+    tile('도움',p.assists,K.n(p.goals)!=null&&K.n(p.assists)!=null?'공격 포인트 '+(+p.goals+ +p.assists):'')+tile('시즌 평점',p.apps>0&&score>0&&score<=10?score.toFixed(2):null,p.injured?'부상':p.morale&&Y.moraleLevel?(['사기 최저','사기 낮음','사기 보통','사기 좋음','사기 매우 좋음','사기 최상'][Y.moraleLevel(p.morale)]||''):'');
+  var title=K.row(K.chip(p.name,false)+'<strong>'+K.e(p.name)+'</strong>');
+  return {at:tabs,after:true,html:'<div class="g61-pid">'+title+'</div>'+K.grid('repeat(4,minmax(0,1fr))',stats)+
+    K.grid('1.5fr 1fr',K.panel(1,'경기별 평점',seq.length?'최근 '+seq.length+'건 · 이전 → 최근':'',chart,seq.length?K.tag('평균 '+(seq.reduce(function(a,b){return a+b},0)/seq.length).toFixed(2),'g'):'')+
+    K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적',bars||K.empty('아직 비교할 기록이 없습니다.')))}
+});
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;

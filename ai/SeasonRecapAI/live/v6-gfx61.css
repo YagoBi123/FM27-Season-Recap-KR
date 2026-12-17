@@ -107,3 +107,21 @@ body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.
 #view-squad.g61-on-squad>.kpis>.kpi :is(span,em){font-size:13px}
 @container(max-width:1200px){.g61-min{grid-template-columns:minmax(0,1fr) 85px 68px 67px 41px;gap:5px;padding-inline:2px}.g61-squad .g61-bars{height:86px}.g61-squad .g61-hm .g61-who{min-height:30px}.g61-min{padding-block:2px}.g61-min .g61-tag{padding-inline:2px;white-space:nowrap}.g61-min>:nth-child(2){display:none}.g61-squad .g61-min .g61-chip{display:none}.g61-hm{gap:3px}.g61-mright>.g61-grid{gap:7px}}
 @container(max-width:890px){.g61-squad>.g61-grid{grid-template-columns:1fr!important}}
+#drawer #drawerCard.g61-on-player:has(>.g61-player){width:min(1360px,84vw);max-width:96vw}
+#drawer #drawerCard.g61-on-player>.pd-tabs{margin-right:44px}
+#drawer #drawerCard.g61-on-player .pd-grid :is(span,b),#drawerCard.g61-on-player .yu5-player :is(small,.yu5-foot){font-size:13px}
+.g61-player{container-type:inline-size;font-variant-numeric:tabular-nums}
+.g61-player>.g61-grid+.g61-grid{margin-top:12px}
+.g61-player>.g61-pid{font-size:20px;overflow-wrap:anywhere;margin:0 0 9px;color:var(--g61-ink)}
+.g61-on-player:has(>.pd-head) .g61-pid{display:none}
+.g61-player .g61-spark{height:clamp(86px,7vw,130px)}
+.g61-pcells{display:flex;gap:5px;text-align:center;justify-content:space-between;flex-wrap:wrap;margin-top:7px}
+.g61-pcells>div{display:grid;flex:1;gap:4px;min-width:38px}
+.g61-pcells small{font-size:13px;color:var(--g61-muted)}
+.g61-teamstat{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(50px,1fr) minmax(4em,auto);align-items:center;gap:9px;min-height:39px;border-bottom:1px solid var(--g61-line)}
+.g61-teamstat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g61-teamstat strong{text-align:right}
+.g61-teamstat.g61-focus{color:var(--g61-a)}
+.g61-player .g61-panel:first-child{background:linear-gradient(120deg,var(--g61-panel),color-mix(in srgb,var(--g61-g) 8%,var(--g61-panel)))}
+@container(max-width:810px){.g61-player>.g61-grid:last-child{grid-template-columns:1fr!important}}
+@container(max-width:575px){.g61-player>.g61-grid:not(:last-child){grid-template-columns:1fr 1fr!important}}
