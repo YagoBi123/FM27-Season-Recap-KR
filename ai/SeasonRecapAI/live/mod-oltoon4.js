@@ -483,7 +483,7 @@ button.primary:hover{filter:brightness(1.12)}
         const cost = tag('div','cost'), line = tag('div','top');
         line.append(tag('b','','예상 사용량'),tag('strong','','약 ' + number(q.input+q.example) + '토큰'));
         cost.append(line,tag('p','','입력 약 ' + number(q.input) + ' + 출력 예시 약 ' + number(q.example) + '토큰'),
-          tag('p','minor','출력 제한 ' + number(q.limit) + '토큰 · 금액 미확인'));
+          tag('p','minor','출력 제한 ' + number(q.limit) + '토큰 · 금액 미확인 · 설정한 AI 키로 과금'));
         inner.append(cost,tag('p','minor','실제 사용량은 다를 수 있어요. 대본이 중복되거나 실리지 않아도 사용량이 생길 수 있어요. 자동으로 다시 요청하지 않아요.'));
         const row = tag('div','actions'), back = button('취소',cancel);
         const approval = serial;

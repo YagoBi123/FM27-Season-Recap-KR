@@ -16,12 +16,26 @@ namespace SeasonReview
     {
         // The two drafts include eight full scene descriptions. This is a cap, not the quote.
         private const int OutputCap = 3072;
+        // Reasoning models count hidden thinking inside the output cap (OpenAI max_completion_tokens,
+        // Gemini maxOutputTokens). Ask for the lowest thinking level and give them more room, shown
+        // in the dialog, so one paid call does not end cut off with nothing to show (Fable toon4 FIX-1).
+        private const int ReasoningCap = 8192;
+        internal static bool Reasons(string kind, string model) =>
+            (kind == "openai" && model.StartsWith("gpt-5", StringComparison.Ordinal)) ||
+            (kind == "gemini" && !Regex.IsMatch(model, @"^gemini-(?:1|2\.0)[.-]"));
+        internal static int CapFor(string kind, string model) => Reasons(kind, model) ? ReasoningCap : OutputCap;
+        // gpt-5 (first release) knows "minimal"; gpt-5.1 and later know "none".
+        internal static string OpenAiEffort(string model) => model.StartsWith("gpt-5.", StringComparison.Ordinal) ? "none" : "minimal";
+        internal static object GeminiThinking(string model) =>
+            model.StartsWith("gemini-2.5-pro", StringComparison.Ordinal) ? new { thinkingBudget = 128 } :
+            model.StartsWith("gemini-2.5", StringComparison.Ordinal) ? new { thinkingBudget = 0 } :
+            (object)new { thinkingLevel = "low" };
 
         internal sealed class Plan
         {
             public string Provider { get; init; }
             public string Model { get; init; }
-            public int Limit => OutputCap;
+            public int Limit { get; init; } = OutputCap;
             public long Input { get; init; }
             public long Example { get; init; }
             internal string Fingerprint { get; init; }
@@ -81,33 +95,53 @@ namespace SeasonReview
                 throw new InvalidOperationException("AI 설정에서 API 키 연결을 확인해 주세요.");
 
             var chat = new[] { new { role = "user", content = prompt } };
+            int cap = CapFor(p.Kind, model);
+            bool thinks = Reasons(p.Kind, model);
             string endpoint;
             object payload;
             switch (p.Kind)
             {
                 case "anthropic":
                     endpoint = p.BaseUrl + "/messages";
-                    payload = new { model, max_tokens = OutputCap, stream = false, messages = chat };
+                    payload = new { model, max_tokens = cap, stream = false, messages = chat };
                     break;
                 case "gemini":
                     endpoint = p.BaseUrl + "/models/" + model + ":generateContent";
-                    payload = new
-                    {
-                        contents = new[] { new { role = "user", parts = new[] { new { text = prompt } } } },
-                        generationConfig = new
+                    var contents = new[] { new { role = "user", parts = new[] { new { text = prompt } } } };
+                    payload = thinks
+                        ? new
                         {
-                            responseMimeType = "application/json", responseModalities = new[] { "TEXT" },
-                            candidateCount = 1, maxOutputTokens = OutputCap
+                            contents,
+                            generationConfig = (object)new
+                            {
+                                responseMimeType = "application/json", responseModalities = new[] { "TEXT" },
+                                candidateCount = 1, maxOutputTokens = cap, thinkingConfig = GeminiThinking(model)
+                            }
                         }
-                    };
+                        : new
+                        {
+                            contents,
+                            generationConfig = (object)new
+                            {
+                                responseMimeType = "application/json", responseModalities = new[] { "TEXT" },
+                                candidateCount = 1, maxOutputTokens = cap
+                            }
+                        };
                     break;
                 default:
                     endpoint = p.BaseUrl + "/chat/completions";
-                    payload = new
-                    {
-                        model, max_completion_tokens = OutputCap, stream = false, n = 1,
-                        response_format = new { type = "json_object" }, messages = chat
-                    };
+                    payload = thinks
+                        ? new
+                        {
+                            model, max_completion_tokens = cap, stream = false, n = 1,
+                            reasoning_effort = OpenAiEffort(model),
+                            response_format = new { type = "json_object" }, messages = chat
+                        }
+                        : (object)new
+                        {
+                            model, max_completion_tokens = cap, stream = false, n = 1,
+                            response_format = new { type = "json_object" }, messages = chat
+                        };
                     break;
             }
 
@@ -115,7 +149,7 @@ namespace SeasonReview
             string body = JsonSerializer.Serialize(payload, new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
             // Conservative local admission envelope for one plain-text message. No tools, extra
             // history or multimedia. Do not reserve on the optimistic text estimate.
-            long reserve = Encoding.UTF8.GetByteCount(body) + 512L + OutputCap;
+            long reserve = Encoding.UTF8.GetByteCount(body) + 512L + cap;
             string policy = AiUsage.ToonBudget(reserve);
             byte[] binding = JsonSerializer.SerializeToUtf8Bytes(new { engine, p.Id, model, endpoint, key, body, policy, reserve });
             string fingerprint = Convert.ToHexString(SHA256.HashData(binding));
@@ -124,7 +158,7 @@ namespace SeasonReview
             {
                 Provider = p.Id, Model = model, Prompt = prompt, Body = body, Endpoint = endpoint,
                 Input = AiUsage.Estimate(body), Example = AiUsage.Estimate(Toon4Contract.ExampleReply),
-                Reserve = reserve, Policy = policy, Fingerprint = fingerprint
+                Reserve = reserve, Policy = policy, Fingerprint = fingerprint, Limit = cap
             };
         }
 
