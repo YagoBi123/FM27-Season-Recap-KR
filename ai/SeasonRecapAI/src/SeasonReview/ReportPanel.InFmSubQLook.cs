@@ -305,7 +305,7 @@ namespace SeasonReview
                 Try(() => card.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
 
                 s.BodyGeoCb = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(
-                    new Action<GeometryChangedEvent>(_ =>
+                    InFmCost.Bind<GeometryChangedEvent>(_ =>
                     {
                         var st = _sqLook;
                         if (st?.Card == null || st.Body == null) return;

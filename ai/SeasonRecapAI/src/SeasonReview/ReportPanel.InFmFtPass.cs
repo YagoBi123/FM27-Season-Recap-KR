@@ -24,7 +24,7 @@ namespace SeasonReview
             {
                 l.pickingMode = PickingMode.Position;
                 var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                    new Action<PointerDownEvent>(_ => { _ftTabIdx = idx; _ftNextLook = DateTime.MinValue; }));
+                    InFmCost.Bind<PointerDownEvent>(_ => { _ftTabIdx = idx; _ftNextLook = DateTime.MinValue; }));
                 l.RegisterCallback(down, TrickleDown.TrickleDown);
                 _ftTabKeep.Add(down);
             }
@@ -174,7 +174,7 @@ namespace SeasonReview
             // Geometry only. The existing snapshot selects players and links once. Edge
             // drags reuse the same visuals, including after switching desk / map tabs.
             float nameW = FtPx(92);
-            _ftPitchResize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(e =>
+            _ftPitchResize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(InFmCost.Bind<GeometryChangedEvent>(e =>
             {
                 var bounds = e.newRect;
                 if (bounds.width < nameW || bounds.height < dot * 2f) return;

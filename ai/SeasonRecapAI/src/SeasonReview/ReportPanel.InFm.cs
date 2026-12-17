@@ -61,6 +61,7 @@ namespace SeasonReview
                 try { SyncInFmSwitches(); } catch (Exception) { }
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
+            if (InFmCost.AllOff) return;
             SampleInFmSpoiler(start);
             using (LiveAlloc.Measure(LiveAlloc.Move))
             using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)

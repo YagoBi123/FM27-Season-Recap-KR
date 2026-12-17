@@ -161,7 +161,7 @@ namespace SeasonReview
             _ppBenchToggleBtn.Add(_ppBenchTriDn);
 
             var benchDown = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                new Action<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _ppBenchToggleAsk = true; } }));
+                InFmCost.Bind<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _ppBenchToggleAsk = true; } }));
             _ppBenchToggleBtn.RegisterCallback(benchDown, TrickleDown.TrickleDown);
             _ppBenchCbs.Add(benchDown);
 
@@ -181,7 +181,7 @@ namespace SeasonReview
                 Round(subBtn, PpMixUnit(3f, is720));
                 subBtn.Add(GoalLabel("교체", fsS, PpAmberInk, bold: true));
                 var subDown = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                    new Action<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _sqAsk = true; } }));
+                    InFmCost.Bind<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _sqAsk = true; } }));
                 subBtn.RegisterCallback(subDown, TrickleDown.TrickleDown);
                 _ppBenchCbs.Add(subDown);
                 _ppBenchHdr.Add(subBtn);

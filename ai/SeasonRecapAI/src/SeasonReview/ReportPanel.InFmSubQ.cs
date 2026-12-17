@@ -721,12 +721,12 @@ namespace SeasonReview
             // look has set its picking mode. No FM calls from either event callback.
             body.pickingMode = PickingMode.Position;
             v.Edges.Reset(IsDown(VkLButton));
-            v.Down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
+            v.Down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(e =>
             {
                 if (e.button == 0 && ReferenceEquals(_sq, v) && !q.Move.Folded)
                     v.Edges.Down(e.position.x, e.position.y);
             }));
-            v.Up = DelegateSupport.ConvertDelegate<EventCallback<PointerUpEvent>>(new Action<PointerUpEvent>(e =>
+            v.Up = DelegateSupport.ConvertDelegate<EventCallback<PointerUpEvent>>(InFmCost.Bind<PointerUpEvent>(e =>
             {
                 if (e.button == 0 && ReferenceEquals(_sq, v) && !q.Move.Folded)
                     v.Edges.Up(e.position.x, e.position.y);

@@ -175,7 +175,9 @@ namespace SeasonReview
 
         public void Tick()
         {
+            using var panelCost = InFmCost.Panel();
             if (InFmPerf.Enabled && !_disabled) BeginPerfFrame();
+            if (CostSuspended()) return;
             if ((_sqOn && _sqPlan?.Closed != true) || _sq != null)
             {
                 if (InFmPerf.Enabled) MeasureSubQ();
@@ -253,6 +255,7 @@ namespace SeasonReview
                 else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
                 {
                 TickInFm();   // infm-v1 (lab, default off)
+                if (InFmCost.AllOff) return;
                 TickKickBuild(DateTime.UtcNow);
                 // Only observe scores / advance clocks on entry. Defer the first
                 // sample, bind, texture upload and any cold queue work until later.
@@ -895,6 +898,7 @@ namespace SeasonReview
             {
                 var own = ScriptableObject.CreateInstance(Il2CppType.Of<PanelSettings>()).Cast<PanelSettings>();
                 draft.Own = own;
+                InFmCost.MadePanel();
                 own.name = objectName + "Settings";
                 own.hideFlags = HideFlags.HideAndDontSave;
                 var appliedTheme = themeSource;
@@ -949,6 +953,7 @@ namespace SeasonReview
             UnityEngine.Object.DontDestroyOnLoad(host);
             yield return "InactiveHost";
             var overlayDocument = host.AddComponent(Il2CppType.Of<UIDocument>()).Cast<UIDocument>();
+            InFmCost.MadeDocument();
             yield return "AddUIDocument";
             overlayDocument.panelSettings = settings;
             overlayDocument.sortingOrder = documentOrder;
@@ -2513,7 +2518,7 @@ namespace SeasonReview
 
         private Button MakeButton(string text, Color background, Action onClick)
         {
-            var handler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => Guarded("click", onClick)));
+            var handler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => Guarded("click", onClick)));
             _handlers.Add(handler);
 
             var button = new Button();

@@ -2489,7 +2489,7 @@ namespace SeasonReview
 
         private Button BuildFtCloseButton(InFmLook look)
         {
-            _ftCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => _ftDismissAsk = true));
+            _ftCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => _ftDismissAsk = true));
             var close = new Button { text = "×", pickingMode = PickingMode.Position };
             close.style.position = new StyleEnum<Position>(Position.Absolute);
             close.style.top = new StyleLength(FtPx(4f));
@@ -2506,8 +2506,8 @@ namespace SeasonReview
             if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
             close.add_clicked(_ftCloseHandler);
             _ftHot = false;
-            var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _ftHot = true));
-            var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _ftHot = false));
+            var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ => _ftHot = true));
+            var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ => _ftHot = false));
             close.RegisterCallback(enter, TrickleDown.NoTrickleDown);
             close.RegisterCallback(leave, TrickleDown.NoTrickleDown);
             _ftHover.Add(enter); _ftHover.Add(leave);

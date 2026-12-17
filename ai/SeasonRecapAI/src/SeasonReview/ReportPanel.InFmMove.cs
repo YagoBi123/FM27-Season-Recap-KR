@@ -331,14 +331,14 @@ namespace SeasonReview {
                 Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); Round(b, 4f); Try(() => b.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
                 if (p._haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(p._font));
                 // pp-btn-v2 (PC 12-14): act on pointer down (TrickleDown), which arrives even when FM takes pointer up
-                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onClick()));
+                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ => onClick()));
                 b.RegisterCallback(down, TrickleDown.TrickleDown); _cb.Add(down);
                 RegisterHover(b, v => _btnHot = v); return b;
             }
 
             private void RegisterHover(VisualElement e, Action<bool> set) {
-                var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => set(true)));
-                var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => set(false)));
+                var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ => set(true)));
+                var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ => set(false)));
                 e.RegisterCallback(en, TrickleDown.NoTrickleDown); e.RegisterCallback(lv, TrickleDown.NoTrickleDown);
                 _cb.Add(en); _cb.Add(lv);
             }

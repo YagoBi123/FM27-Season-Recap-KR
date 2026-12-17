@@ -404,7 +404,7 @@ namespace SeasonReview
         private void P4Click(VisualElement button, Action action)
         {
             button.pickingMode = PickingMode.Position;
-            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
+            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(e =>
             {
                 if (e.button != 0) return;
                 e.StopPropagation();
@@ -606,7 +606,7 @@ namespace SeasonReview
             v.Starters = P4Box(list.contentContainer);
             // When the vertical scrollbar appears (e.g. 720p), the row viewport
             // loses width. Keep the headings over the same fixed-width cells.
-            var resize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(e =>
+            var resize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(InFmCost.Bind<GeometryChangedEvent>(e =>
             {
                 float w = e.newRect.width;
                 if (w > 0) headings.style.width = w;
@@ -863,9 +863,9 @@ namespace SeasonReview
             row.style.borderBottomWidth = u; P4Paint(row, new Color(1, 1, 1, .05f), P4Tone.Divider);
             var tile = r.Tile = new Pp4Tile { Root = row, TableRow = true };
             P4Click(row, () => P4Select(v, tile));
-            var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ =>
+            var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ =>
                 { r.Hot = true; P4RowColour(r); }));
-            var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ =>
+            var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ =>
                 { r.Hot = false; P4RowColour(r); }));
             row.RegisterCallback(enter, TrickleDown.NoTrickleDown);
             row.RegisterCallback(leave, TrickleDown.NoTrickleDown);

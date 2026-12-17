@@ -1466,7 +1466,7 @@ namespace SeasonReview
             css.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
             if (_haveFont) Try(() => css.unityFontDefinition = new StyleFontDefinition(_font));
             Round(toggle, PpPx(5f));
-            var change = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ =>
+            var change = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ =>
             {
                 if (!_scorerShowing || _fjView == null || ScorerFolded) return;
                 SetScorerMode(!_mvScorer.Compact);
@@ -2719,17 +2719,17 @@ namespace SeasonReview
             Round(c, PpPx(4f)); if (_haveFont) Try(() => c.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (expand)
             {
-                var toggle = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => {
+                var toggle = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => {
                     if (_scorerShowing) SetScorerFold(_scorerLine = !_scorerLine);
                 }));
                 _scorerHover.Add(toggle);
                 c.add_clicked(toggle);
                 return c;
             }
-            _scorerCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => _scorerDismissAsk = true));
+            _scorerCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => _scorerDismissAsk = true));
             c.add_clicked(_scorerCloseHandler);
-            var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _scorerHot = true));
-            var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _scorerHot = false));
+            var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ => _scorerHot = true));
+            var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ => _scorerHot = false));
             c.RegisterCallback(en, TrickleDown.NoTrickleDown); c.RegisterCallback(lv, TrickleDown.NoTrickleDown);
             _scorerHover.Add(en); _scorerHover.Add(lv); return c;
         }
