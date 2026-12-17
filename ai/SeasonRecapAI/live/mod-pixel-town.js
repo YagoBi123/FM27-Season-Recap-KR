@@ -4801,6 +4801,9 @@ function attach(method){
     function village4(x){return '마을 '+townStage7(x)+'/5'}
 // One cached lighting pass per plate / kit / weather signature. No per-frame readback.
     function pcMarketDay(d){
+      // pt-blend-v1 (jacob 12-18 "이질감들어"): the 1-px match-day van and scarf stall clash with the painted town;
+      // off until GPT redraws them in the town's style (localStorage yagobi.pt.stalls='1' shows them again)
+      try{if(localStorage.getItem('yagobi.pt.stalls')!=='1')return false}catch(_){return false}
       const n=d?.next?.[0];
       if(n?.home!==true||typeof n.date!=='string'||typeof d.gameDate!=='string')return false;
       const day=x=>/^\d{4}-\d\d-\d\d(?=$|[T ])/.exec(x)?.[0],a=day(n.date);
