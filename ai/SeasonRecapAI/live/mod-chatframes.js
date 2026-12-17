@@ -309,6 +309,18 @@ FRAME.ygcf-s27 .ovf-h b::after {
 FRAME.ygcf-s27 .fc-m[data-yg-f]::after {border-right:1px dashed #d9994e}
 @media(min-width:471px) {FRAME.ygcf-s27 .fc-m[data-yg-f] .fc-n {min-width:76px}}
 
+/* chat-real-v1 (jacob 12-17 20:43 KST '채팅 좀더 진짜 채팅창처럼'): every skin keeps its colours and header but the rows read
+   like a real chat: nick (side colour) then the message on one line, no 우리/상대 tags, no minute column, no ruled log rows. */
+FRAME .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re)::before,
+FRAME .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re)::after {content:none!important;display:none!important;border:0!important}
+FRAME .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re) {
+  padding:0 6px 0 8px!important;border-bottom:0!important;background-image:none!important;
+  line-height:22px!important
+}
+FRAME .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) {background-color:color-mix(in srgb,var(--cf-accent) 12%,transparent)!important}
+FRAME .ovf-rl > .fc-m[data-yg-f] .fc-n {min-width:0!important;border-right:0!important;text-decoration:none!important}
+FRAME.ygcf-forum .ovf-rl > .fc-m.re {padding-left:20px!important}
+
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
   Y.mods.chatframes = { frame, read, watch, styled: id => worn.includes(id) };
