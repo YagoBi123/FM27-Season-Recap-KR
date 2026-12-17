@@ -1265,6 +1265,7 @@ namespace SeasonReview
             try { if (!FjReadMotion(0x1042, 0, out int enabled, 0) || enabled == 0) return; }
             catch (Exception) { return; }
             v.IntroAt = DateTime.UtcNow;
+            if (_scorerSideRace != null) _scorerSideRace.Slide = _clip && _scorerSideRace.Enabled;
             v.From = v.Palette.Ink(FjText);
             v.To = v.Palette.Ink(FjGold);
             var series = card.Graphs?.Season;
@@ -1322,10 +1323,12 @@ namespace SeasonReview
             if (age >= _scorerHold) { DismissInFmScorer(); return; }
             _scorerShownFrames++;
             if (_fjView.Playing) AnimateFjIntro(_fjView, (now - _fjView.IntroAt).TotalSeconds);
+            PlaceScorerRace(now);
         }
 
         private void DismissInFmScorer()
         {
+            ClearScorerRace();
             CancelScorerBind();
             _scorerPendingGoal = _scorerRepair = false;
             _scorerBoundFace = null; _scorerFaceRetryKey = null;   // Fable c48 S-1: a second goal by the same man gets fresh tries
@@ -1396,6 +1399,7 @@ namespace SeasonReview
             _scorerCard.style.alignItems = Align.FlexStart;
             _scorerCard.style.flexShrink = 0f;
             foreach (var step in BuildScorerFjSteps(scaleF)) yield return step;
+            foreach (var step in BuildScorerRace(root)) yield return step;
             foreach (var step in MountScorer(root, look, tagFs, offsetX, offsetY)) yield return step;
         }
 
@@ -2113,6 +2117,7 @@ namespace SeasonReview
         // Publish only the identity until measured panels are ready.
         private void ResetFjDetails()
         {
+            ClearScorerRace();
             var v = _fjView;
             v.PlotCount = 0; v.Meter = null;
             v.FactCount = v.RankCount = v.StatCount = v.ChipCount = 0;
@@ -2613,6 +2618,7 @@ namespace SeasonReview
             v.Meter = null;
             if (!identityBound)
             {
+                ClearScorerRace();
                 BindFjIdentity(card, season);
                 yield return 0;
             }
@@ -2641,6 +2647,7 @@ namespace SeasonReview
                 v.ShotXg.text = "슈팅 " + FjCount(shots, "회");
             }
             v.PlotCount = count;
+            BindScorerRace(card, source?.Card == null, season, cup);
             FinishR3Panels(card, source, season, sOk, gOk, tOk, rOk);
         }
 
@@ -3014,6 +3021,7 @@ namespace SeasonReview
             var bg = folded && v.Style == "b" ? FjRgb(0x092641) : v.Palette.Ink(FjPlate);
             if (!folded) bg.a = 0f;
             v.Grip.style.backgroundColor = new StyleColor(bg);
+            ReflowScorerRace(v, folded);
         }
 
         // Explicit scorerpreview fixture only. Never used as a live fallback.
@@ -3106,6 +3114,7 @@ namespace SeasonReview
             _hovSets.RemoveAll(h => ReferenceEquals(h.Box, _scorerCard));
             ReleaseFjPlots();
             ReleasePortraitArtR3();
+            _scorerSideRace = null;
             _fjView = null; _scorerBoundFace = null;
             _scorerHolder = _scorerCard = null;
             _scorerFoldLbl = null;
