@@ -222,7 +222,7 @@ namespace SeasonReview
             catch (HttpRequestException e) { throw new InvalidOperationException("network error (연결 실패): " + e.Message); }
         }
 
-        private static HttpRequestMessage Req(HttpMethod m, string url, Provider p, string key, string json = null)
+        internal static HttpRequestMessage Req(HttpMethod m, string url, Provider p, string key, string json = null)
         {
             var r = new HttpRequestMessage(m, url);
             if (p.Kind == "anthropic") { if (key != null) r.Headers.Add("x-api-key", key); r.Headers.Add("anthropic-version", "2023-06-01"); }
