@@ -5,7 +5,8 @@
     const { esc, coNums, coToneOf, coCatLbl, coNxHtml, capShort, coachName, coachAv, capActsHtml,
       capMinute, capSkin, ovCfg, state, hostMessage, sendCaption, bsvOn } = api;
     // A worn shop set or caption part always takes precedence over the web set.
-    const setScope = k => 'html[data-yg-setchat="1"][data-yg-set' + (k ? '="' + k + '"' : '') +
+    // cap-own-v1 (jacob 12-17 17:25 KST '채팅은 원래버전 유지' + '비서는 새로운게 더 좋아'): the 비서 follows the style on its own; the chat switch is chat only.
+    const setScope = k => 'html[data-yg-set' + (k ? '="' + k + '"' : '') +
       '] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="ysk-cap-"]):not([data-ys-cap]) ';
     const setFor = k => setScope(k) + ':is(#ovRoot,#ovFan,.co-cappv):not(.skn) .cl-card';
     const legacy = setScope() + '#ovRoot.cap:not(.bsv):not(.skn)';

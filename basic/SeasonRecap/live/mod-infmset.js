@@ -415,9 +415,9 @@
         return '<button type="button" data-ifs="goallook" data-v="' + id + '" aria-pressed="' + (CFG.goallook === id) + '">'
           + goalSwatch(id) + '<span><b>' + id.toUpperCase() + (id === 'e' ? ' (기본)' : '') + '</b><br>' + look[1] + '</span></button>';
       }).join('') + '</div></section>'
-      + '<label class="ns-row st-tog" data-sttxt="채팅 비서 중계 스타일 V1 V2" style="margin:0">'
-      + '<span class="ns-ic" aria-hidden="true">💬</span><span><b>채팅·비서도 스타일 맞추기</b>'
-      + '<small>끄면 V1 · 채팅과 비서의 기본 모습 유지　/　켜면 V2 · 위에서 고른 중계 스타일 적용</small></span>'
+      + '<label class="ns-row st-tog" data-sttxt="채팅 중계 스타일 V1 V2" style="margin:0">'
+      + '<span class="ns-ic" aria-hidden="true">💬</span><span><b>팬 채팅도 스타일 맞추기</b>'
+      + '<small>끄면 팬 채팅은 기본 모습 (비서는 늘 위 스타일)　/　켜면 팬 채팅도 위 스타일</small></span>'
       + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>';
   }
 
