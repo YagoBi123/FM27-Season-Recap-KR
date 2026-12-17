@@ -3508,5 +3508,182 @@
     try { ofReader().paint(v,d,f,k,pm); } catch(err) { try { Y.diag('outlets.full',err); } catch(_) {} }
   }
 
-  Y.mods.outlets = { render: function (d, v) { render(d, v); }, paper: function (d, v) { if (v && v.closest && v.closest('.pp-ov')) { STP.sp = 0; STP.idx = 0; STP.fz = null; STP.key = ''; } render(d, v, 'paper'); }, best: function (d) { var sv = scraps(), b = sv.list.filter(function (x) { return x.id === sv.best; })[0]; return b || null; }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); if (f && !idx) calNote(f); return f ? headline(f, k) : ''; } };
+  // 0712 · Only paperCard's finished-season branch supplies this book. Its original pages stay intact.
+  function ofSeason(d, book) {
+    const rows = xs => Array.isArray(xs) ? xs.filter(x => x && typeof x === 'object') : [];
+    const nat = x => /^(0|[1-9]\d*)$/.test(String(x)) && Number.isSafeInteger(+x);
+    const text = x => typeof x === 'string' && !!x.trim();
+    const date = x => {
+      const t = String(x || '').slice(0, 10);
+      return /^\d{4}-\d\d-\d\d$/.test(t) && isFinite(Date.parse(t)) && new Date(t).toISOString().slice(0, 10) === t ? t : '';
+    };
+    const same = x => x && (!x.career || x.career === d.career) && (!x.club || x.club === d.club) &&
+      (!x.season || x.season === d.season) && (!x.division || x.division === d.division);
+    const st = d && d.status;
+    if (!d || !d.seasonComplete || !same(st) || !nat(st.played) || +st.played < 1 || typeof book !== 'function') return '';
+    const end = date(d.gameDate), n = +st.played, squad = rows(d.squad).filter(p => same(p) && (!p.team || p.team === d.club) && text(p.name));
+    const lookup = (id, name) => {
+      if (id == null || !String(id).trim() || String(id) === '0') return null;
+      const list = squad.filter(p => p.id != null && String(p.id) === String(id));
+      return list.length === 1 && (!name || name === list[0].name) ? list[0] : null;
+    };
+    // Use only the requested snapshot, its division and issued public slots. No new issue or private board entry.
+    let history = [];
+    if (end && d.club && d.season && d.division) try {
+      history = rows(ofJournal(d).issues).filter(i => same(i) && !i.rebuilt && date(i.date) && date(i.date) <= end &&
+        (!nat(i.v3?.n) || +i.v3.n <= n)).reverse();
+    } catch (_) {}
+    const entries = k => history.filter(i => i.printed?.[k] && Array.isArray(i.v3?.[k])).map(i => ({issue:i, t:i.v3[k], when:date(i.date)}));
+    const section = (title, lines, visual = '') => {
+      const body = lines.filter(Boolean).map(x => '<p>' + esc(x) + '</p>').join('');
+      return body ? '<div class="ofs-column"><b>' + esc(title) + '</b>' + body + visual + '</div>' : '';
+    };
+    const pages = [];
+    const leaf = (index, label, title, body) => {
+      if (body) pages.push({tab:index + '면 · ' + label, html:'<div class="ofs-title">' + esc(title) + '</div><div class="ofs-pair">' + body + '</div>'});
+    };
+
+    const pts = x => [...x].reduce((v,c) => v + (c === 'W' ? 3 : c === 'D' ? 1 : 0), 0);
+    const form = [st.won, st.drawn, st.lost], validForm = form.every(nat) && form.reduce((v,x) => v + +x, 0) === n;
+    const points = /^-?\d+$/.test(String(st.points)) && Number.isSafeInteger(+st.points);
+    const table = [n + '경기', nat(st.position) && +st.position && (!nat(st.size) || +st.position <= +st.size) ? st.position + '위' : '',
+      points ? '승점 ' + st.points + '점' : ''].filter(Boolean).join(' · ');
+    const bar = validForm ? '<div class="ofs-form" aria-hidden="true">' + form.map(x => '<i style="flex:' + (+x) + '"></i>').join('') + '</div>' : '';
+    const record = [validForm ? st.won + '승 ' + st.drawn + '무 ' + st.lost + '패' : table,
+      points ? '경기당 승점 ' + (st.points / n).toFixed(2) + '점' : ''];
+    const runs = entries('daily').map(x => x.t).filter(t => t[3] === d.division && nat(t[0]) && +t[0] >= 6 && +t[0] <= n &&
+        nat(t[1]) && /^[WDL]{6}$/.test(t[2]) && +t[1] >= pts(t[2]));
+    for (const a of runs) {
+      const b = runs.find(z => +z[0] === +a[0] + 6 && +z[1] - a[1] === pts(z[2]));
+      if (!b) continue;
+      record.push('리그 ' + (a[0] - 5) + '–' + a[0] + '경기에서 ' + pts(a[2]) + '점, 이어진 여섯 경기에서 ' + pts(b[2]) + '점을 얻었다.');
+      break;
+    }
+    const race = [];
+    for (const {t,when} of entries('whistle')) {
+      if (t.length < 5 || !t.slice(2,5).every(nat) || +t[4] <= Math.max(+t[2],+t[3])) continue;
+      const pair = [lookup(t[0]),lookup(t[1])];
+      if (pair[0] === pair[1] || !pair.every((p,j) => p && nat(p.goals) && +p.goals >= +t[j+2])) continue;
+      race.push(when + ' 발행 · ' + t[4] + '골에 닿은 선수는?', ...pair.map((p,j) => p.name + '　' + t[j+2] + '골 → ' + p.goals + '골'));
+      const achieved = pair.filter(p => +p.goals >= +t[4]).map(p => p.name);
+      race.push(achieved.length ? '달성 · ' + achieved.join(' / ') : '두 선수 모두 목표에 미치지 못했다.');
+      break;
+    }
+    if (!race.length) race.push(...squad.filter(p => nat(p.goals) && +p.goals).sort((a,b) => b.goals - a.goals).slice(0,2).map(p => p.name + ' · ' + p.goals + '골'));
+    leaf(1, '성적', table, section('FM 스포츠 데일리 · 리그', record, bar) + section('데일리 휘슬 · 선수단 누적', race));
+
+    const serial = [];
+    for (const {t,when} of entries('chron')) {
+      if (t.length < 8 || !text(t[1]) || !t.slice(2,8).every(nat) || +t[2] <= +t[6] || +t[3] <= +t[7]) continue;
+      const p = lookup(t[0], t[1]);
+      if (!p || ![p.goals,p.assists].every(nat) || +p.goals < +t[6] || +p.assists < +t[7]) continue;
+      serial.push(when + ' 발행 · ' + p.name + '의 ' + t[2] + '호 골과 ' + t[3] + '번째 도움, 어느 쪽이 먼저일까?',
+        '당시 ' + t[6] + '골 ' + t[7] + '도움 → 결산 ' + p.goals + '골 ' + p.assists + '도움');
+      const goal = +p.goals >= +t[2], assist = +p.assists >= +t[3];
+      serial.push(goal && assist ? '둘 다 달성했다. 누적 기록만으로는 순서를 알 수 없다.' :
+        goal ? '골 기록만 달성했다.' : assist ? '도움 기록만 달성했다.' : '두 칸 모두 다음 시즌을 기약한다.');
+      break;
+    }
+    const rated = squad.filter(p => nat(p.apps) && +p.apps && /^\d+(\.\d+)?$/.test(String(p.rating)) && +p.rating > 0 && +p.rating <= 10)
+      .sort((a,b) => b.rating - a.rating).slice(0,3).map(p => p.name + ' · ' + p.apps + '경기 · 평점 ' + (+p.rating).toFixed(2));
+    if (!serial.length) {
+      const regular = squad.filter(p => nat(p.minutes) && +p.minutes).sort((a,b) => b.minutes - a.minutes)[0];
+      if (regular) serial.push(regular.name + ' · ' + regular.minutes + '분 출전', [nat(regular.goals) ? regular.goals + '골' : '',
+        nat(regular.assists) ? regular.assists + '도움' : ''].filter(Boolean).join(' · '));
+    }
+    leaf(2, '인물 연재', '한 선수의 시즌을 따라가다', section('크로니클 · 선수단 누적', serial) + section('출전과 평점', rated));
+
+    const pitch = [], studio = [];
+    if (nat(st.goalsFor) && nat(st.goalsAgainst)) {
+      const diff = st.goalsFor - st.goalsAgainst;
+      pitch.push('리그 ' + st.goalsFor + '득점 · ' + st.goalsAgainst + '실점 · 득실 차 ' + (diff > 0 ? '+' : '') + diff + '골',
+        '경기당 ' + (st.goalsFor/n).toFixed(2) + '득점 · ' + (st.goalsAgainst/n).toFixed(2) + '실점');
+      studio.push('다음 시즌에는 득점을 늘리는 일과 실점을 줄이는 일 중 어디에 먼저 힘을 쏟을까?');
+    }
+    const details = same(d.stats) ? rows(d.stats.players) : [];
+    for (const row of details) {
+      const s = row.s, p = lookup(row.id, row.name);
+      if (!p || !same(row) || row.team && row.team !== d.club || !s || !nat(s.hdc) || !nat(s.hda) || +s.hda === 0 ||
+        +s.hdc > +s.hda || details.filter(x => String(x.id) === String(row.id)).length !== 1) continue;
+      pitch.push('선수 상세 · ' + p.name + '의 헤더 성공 ' + s.hdc + '/' + s.hda + '회 (' + +(100*s.hdc/s.hda).toFixed(1) + '%)');
+      break;
+    }
+    const follow = entries('offside').find(({t}) => t[0] === d.division && nat(t[3]) && +t[3] >= 12 && +t[3] <= n &&
+      t.length >= 7 && t.slice(5,7).every(x => nat(x) && +x <= 18));
+    if (follow) {
+      const t = follow.t;
+      studio.unshift(follow.when + ' 후속 방송 · 앞선 여섯 경기 승점 ' + t[5] + '점, 다음 여섯 경기 ' + t[6] + '점.',
+        +t[6] === +t[5] ? '두 구간의 승점은 같다.' : '승점이 ' + Math.abs(t[6]-t[5]) + '점 ' + (+t[6] > +t[5] ? '늘었다.' : '줄었다.'));
+    }
+    leaf(3, '분석', '공격과 수비, 두 가지 질문', section('인사이드 피치 · 기록 분석', pitch) + section('오프사이드 TV · 가상 해설', studio));
+
+    const market = same(d.market) ? d.market : {};
+    const season = /^(\d{4})(?:[/-](\d{2}|\d{4}))?$/.exec(String(d.season || ''));
+    function confirmed(x) {
+      const day = date(x.date);
+      if (!day || !end || day > end || !text(x.player) || x.expired || x.pending || x.season && x.season !== d.season ||
+        x.career && x.career !== d.career || !season) return false;
+      const year = +season[1];
+      return !season[2] ? +day.slice(0,4) === year :
+        [String(year + 1),String(year + 1).slice(2)].includes(season[2]) && day >= year + '-07-01' && day < (year + 1) + '-07-01';
+    }
+    const moves = ['arrivals','departures'].flatMap((key,j) => rows(market[key]).filter(confirmed)
+      .map(x => (j ? '이탈' : '합류') + ' · ' + x.player + (x.loan ? ' (임대)' : '') + ' · ' + date(x.date)));
+    const expiring = squad.filter(p => !p.loanIn && !p.loanedIn && end && date(p.contract) && date(p.contract) >= end &&
+      Date.parse(date(p.contract)) - Date.parse(end) <= 365 * 86400000).sort((a,b) => date(a.contract).localeCompare(date(b.contract)))
+      .map(p => p.name + ' · ' + date(p.contract));
+    const log = (title,list) => section(title, list.slice(0,4), list.length <= 4 ? '' :
+      '<details><summary>나머지 ' + (list.length-4) + '건 보기</summary>' + list.slice(4).map(x => '<p>' + esc(x) + '</p>').join('') + '</details>');
+    leaf(4, '이적·계약', '선데이 라커룸의 시즌 장부', log('이번 시즌 이동', moves) + log('365일 이내 계약 만료 예정 · 임대 합류 제외', expiring));
+
+    const letter = [], thread = [];
+    for (const {issue,when} of entries('terrace')) {
+      const pair = ofLetter(issue);
+      if (text(pair?.q) && text(pair?.reply)) {
+        letter.push(when + ' 발행 · ' + pair.q, pair.reply);
+        break;
+      }
+    }
+    for (const {t,when} of entries('board')) {
+      if (!text(t[0]) || ![t[2],t[3]].every(nat) || +t[3] > +t[2]) continue;
+      const p = lookup(t[6], t[0]);
+      thread.push(when + ' 토론 · ' + t[0] + '에게 선발 기회를 더 줄까?', '당시 ' + t[2] + '경기 · 선발 ' + t[3] + '회');
+      if (p && [p.apps,p.starts].every(nat) && +p.starts <= +p.apps && +p.starts >= +t[3] && p.apps - t[2] >= p.starts - t[3])
+        thread.push('결산 ' + p.apps + '경기 · 선발 ' + p.starts + '회');
+      break;
+    }
+    const voices = section('더 테라스 · 가상 편지와 답장 재구성', letter) + section('백 오브 더 넷 · 가상 토론 재구성', thread);
+    leaf(5, '독자 글', voices ? '독자와 나눈 질문' : '독자에게 보내는 편지', voices ||
+      section('더 테라스 · 가상 편집부', ['이번 시즌 리그 ' + n + '경기에서 한 경기만 골라 다시 볼 수 있다면, 어떤 날로 돌아가고 싶으신가요?',
+        '그날 가장 오래 지켜보고 싶은 선수와 그 이유를 들려주세요.']));
+
+    if (!document.getElementById('ofs-css')) {
+      const sheet = document.createElement('style');
+      sheet.id = 'ofs-css';
+      sheet.textContent = `
+.paper .ofs{max-width:960px;margin:26px auto 0;padding:18px 0 0;color:#241e22;border-top:4px double #4d3c38;container:ofs/inline-size;overflow-wrap:anywhere;word-break:keep-all}
+.paper .ofs .ofs-flag{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px;background:#542236;color:#fff7df;padding:12px 16px;font:700 15px/1.6 "Malgun Gothic",sans-serif}
+.paper .ofs .ofs-flag b{font:900 20px/1.45 Batang,serif;color:#ffdb9f}
+.paper .ofs .book .bk-tabs{margin:14px 0 12px;padding:0;gap:6px}
+.paper .ofs .book .bk-tabs button,.paper .ofs .book .bk-nav button{border-radius:3px;font-size:14px;color:#542236;padding:7px 10px}
+.paper .ofs .book .bk-tabs button.on{background:#762840;color:#fffaf1;border-color:#762840}
+.paper .ofs .ofs-title{font:900 clamp(23px,4cqw,33px)/1.4 Batang,serif;letter-spacing:-.035em;padding:7px 0 13px}
+.paper .ofs .ofs-pair{display:grid;gap:16px 24px;grid-template-columns:minmax(0,1fr)}
+.paper .ofs .ofs-column{border-top:2px solid #513831;padding:10px 0 0;min-width:0}
+.paper .ofs .ofs-column>b,.paper .ofs summary{font:800 15px/1.55 "Malgun Gothic",sans-serif;color:#812043}
+.paper .ofs .ofs-column p{margin:7px 0 0;font:500 16px/1.7 "Malgun Gothic",sans-serif;color:#30272a;max-width:43em}
+.paper .ofs .ofs-column details{margin:10px 0 0;padding:0;border:none;background:none}
+.paper .ofs summary{cursor:pointer}
+.paper .ofs .ofs-form{height:8px;display:flex;gap:2px;margin:14px 0 4px}
+.paper .ofs .ofs-form i{background:#256759}
+.paper .ofs .ofs-form i:nth-child(2){background:#ae8a50}
+.paper .ofs .ofs-form i:last-child{background:#8e2541}
+@container ofs (min-width:650px){.paper .ofs .ofs-pair:has(>:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+      document.head.appendChild(sheet);
+    }
+    return '<section class="ofs" aria-label="시즌 신문 별책"><div class="ofs-flag"><b>시즌 신문 별책</b><span>' +
+      esc([d.season,d.club,d.division].filter(Boolean).join(' · ')) + '</span></div>' + book('paper-season', pages) + '</section>';
+  }
+
+  Y.mods.outlets = { season: ofSeason, render: function (d, v) { render(d, v); }, paper: function (d, v) { if (v && v.closest && v.closest('.pp-ov')) { STP.sp = 0; STP.idx = 0; STP.fz = null; STP.key = ''; } render(d, v, 'paper'); }, best: function (d) { var sv = scraps(), b = sv.list.filter(function (x) { return x.id === sv.best; })[0]; return b || null; }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); if (f && !idx) calNote(f); return f ? headline(f, k) : ''; } };
 })();
