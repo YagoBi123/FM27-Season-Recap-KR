@@ -11651,6 +11651,18 @@ body.v6 #sbSlim .sbh-wp { display: none; }
 /* wrap2-v1 (jacob 12-09 00:03 KST "자막 2줄들 짤린다"): a long chat line wraps onto a second line instead of ending in …; a third line would still be cut */
 #ovFan .ov-fan .ovf-rl .fc-m,#ovFan .ov-fan .ovf-rl .fc-m.st-bj,#ovFan .ov-fan .ovf-rl .fc-m.st-mgr{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;white-space:normal!important;overflow:hidden;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
 #ovFan .ov-fan .ovf-rl .fc-m.don{display:block!important;-webkit-line-clamp:none!important}#ovFan .ov-fan .ovf-rl .fc-m.don .fc-t{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+/* batch60: preserve the stock chat. Only the newest copy may need >2 rows.
+   A pinned caption must not use the space reserved for that message. */
+html.overlay:not(.ovl-c) #ovFan .ov-fan .ovf-rl .fc-m:last-child,
+html.overlay:not(.ovl-c) #ovFan .ov-fan .ovf-rl .fc-m.don:last-child .fc-t{-webkit-line-clamp:100!important}
+html.overlay:not(.ovl-c) #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample):has(>.ovf-pin.cl-slot){min-height:min-content;max-height:var(--ovmx,400px)}
+html.overlay:not(.ovl-c) #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample):has(>.ovf-pin.cl-slot)>.ovf-row{min-height:96px!important}
+/* Same seven demo messages, including during the host's first size transition. */
+html.overlay:not(.ovl-c) #ovFan .ov-fan-sample .ovf-row{container:move-preview / size}
+@container move-preview (min-width:420px) and (height < 185px){
+  #ovFan .ov-fan-sample .ovf-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-content:center}
+  #ovFan .ov-fan-sample .ovf-list .fc-m,#ovFan .ov-fan-sample .ovf-list .fc-m :is(.fc-t,.fc-n){font-size:12px!important;line-height:clamp(15px,24cqh,23px)!important}
+}
 /* other-fit-v1: a chip never spills sideways: its words shrink with … before the number does */
 .gs-mid .gm-chip em{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-mid .gm-chip b{flex:none}
 /* top-skin-v1 (jacob 12-09 00:18 KST, 'A + B + C 전부'): the top info window as one broadcast caption: kind tab · big line · small graphic */
