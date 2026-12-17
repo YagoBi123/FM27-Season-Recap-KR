@@ -404,7 +404,7 @@ add('youth',function(root,d,K){
   function sync(){
     if(watching)watching.disconnect();
     var key=S.view, room=byId('view-'+key), drawer=byId('drawer'), card=byId('drawerCard'), ok=eligible();
-    if(!ok || !parts[key] || !S.userChose || !room || !room.classList.contains('on') ||
+    if(!ok || !parts[key] || !(S.userChose || (S.gfxAuto && key==='now')) || !room || !room.classList.contains('on') ||
         (key==='now' && document.documentElement.getAttribute('data-uiskin')==='pixel-town'))room=null;
     if(active && room!==active.node){remove(active.node,active.key);active=null;}
     if(room){paint(room,key);active={key:key,node:room};}

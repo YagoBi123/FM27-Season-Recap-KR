@@ -1250,7 +1250,17 @@
     if (view === 'recap') { try { rcFit(); } catch (e) { } }
     try { navFold(true); } catch (e) { }
     try { hubSync(); } catch (e) { }
-    if (state.userChose) gfx61Visit(view);
+    if (state.userChose || state.gfxAuto) gfx61Visit(view);
+    else if (view === 'now' && !state.gfxAutoT) state.gfxAutoT = gfx61Auto(0);   // gfx61-home-v1: 홈 is the first screen → load the kit once the app is idle, not at startup
+  }
+  function gfx61Auto(n) {
+    return setTimeout(function () {
+      try {
+        if (state.userChose || state.view !== 'now') return;
+        if (!state.data || !state.data.club) { if (n < 4) state.gfxAutoT = gfx61Auto(n + 1); return; }
+        state.gfxAuto = true; gfx61Visit('now');
+      } catch (ignore) { }
+    }, 4000);
   }
 
   // Inside Yagobi the report may use the whole width (its own page keeps a reading width).
