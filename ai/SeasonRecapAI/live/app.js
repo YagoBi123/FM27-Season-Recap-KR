@@ -21479,7 +21479,7 @@
     function summary() {
       var label = document.querySelector('[data-match-set-label]');
       if (label) label.textContent = current.goallook.toUpperCase() + ' ' + names[current.goallook] +
-        (current.setchat ? ' · V2  채팅·비서도 함께' : ' · V1  채팅·비서는 개별 설정');
+        (current.setchat ? ' · V2  비서·채팅 연동' : ' · V1  비서 연동 · 채팅 기본');
     }
     function accept(raw, stamp) {
       if (stamp != null && stamp !== revision) return;  // GET started before a newer save
@@ -21514,7 +21514,7 @@
       var row = document.createElement('div');
       row.className = 'st-opt st-wide';
       row.style.cssText = 'grid-column:1/-1;flex-wrap:wrap;gap:8px';
-      row.setAttribute('data-sttxt', '경기 화면 스타일 오버레이 채팅 비서도 스타일 맞추기 v1 v2 ' + Object.values(names).join(' '));
+      row.setAttribute('data-sttxt', '경기 화면 스타일 오버레이 팬 채팅도 스타일 맞추기 비서 연동 v1 v2 ' + Object.values(names).join(' '));
       row.innerHTML = '<span class="st-ol"><b>경기 화면 스타일</b><small data-match-set-label></small></span>' +
         '<button type="button" class="ghost sm">스타일 설정</button>';
       anchor.parentNode.insertBefore(row, anchor);
