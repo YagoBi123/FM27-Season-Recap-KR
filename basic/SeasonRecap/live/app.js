@@ -8845,9 +8845,10 @@
     return { mvp: rated[0], scorer: by('goals'), maker: by('assists'), young: rated.filter(function (p) { return p.age && p.age <= 21; })[0], flop: rated.length > 3 ? rated[rated.length - 1] : null, iron: by('minutes'), sign: sign };
   }
   function paperCard(d) {
-    var p = d.paper, news = d.news || [];
-    // The season-end special: the front page the mod wrote, then the season column with its report card, the studio, the market and the back page.
-    if (d.seasonComplete && p && d.status && d.status.played) {
+    var p = d.paper, news = d.news || [], end = d.seasonComplete && d.status && d.status.played;
+    var extra = end && !matchOnNow() ? modPiece('outlets', 'season', [d, bookHtml]) : '';
+    function book(list) { return '<div class="card paper"><button type="button" class="pp-zoom" data-ppzoom="1" title="신문을 크게 펼쳐 봐요">🔍 크게 보기</button>' + bookHtml('paper', list) + extra + '</div>'; }
+    if (end && p) {
       try {
         var sf2 = function (f) { try { return f(d) || ''; } catch (e) { return ''; } };
         var mast2 = '<div class="pp-mast"><b>FM 스포츠 데일리</b><span>' + esc(p.edition || ymd(d.gameDate)) + '</span></div>';
@@ -8865,7 +8866,7 @@
         var trn2 = sf2(transferNewsHtml), rum2 = sf2(paperRumorsHtml), back2 = sf2(paperRatingsHtml), toon2 = sf2(paperCartoonHtml), let2 = sf2(paperLettersHtml);
         var pages = [{ tab: '1면 · 결산 특집', html: front }].concat(aiPaperPages(d, mast2), [{ tab: '2면 · 시즌 칼럼', html: colS ? '<div class="pp-col">' + mast2 + colS + '</div>' : '' }, { tab: '3면 · 스튜디오', html: studio2 ? mast2 + studio2 : '' },
           { tab: '4면 · 이적·루머', html: trn2 || rum2 ? mast2 + trn2 + rum2 : '' }, { tab: '5면 · 평점·만평·독자', html: back2 || toon2 || let2 ? mast2 + back2 + '<div class="pp-two"><div>' + toon2 + '</div><div>' + let2 + '</div></div>' : '' }]).filter(function (x) { return x.html; });
-        if (pages.length > 1) return '<div class="card paper"><button type="button" class="pp-zoom" data-ppzoom="1" title="신문을 크게 펼쳐 봐요">🔍 크게 보기</button>' + bookHtml('paper', pages) + '</div>';
+        if (pages.length > 1) return book(pages);
       } catch (e) { }
     }
     if (!d.seasonComplete && d.status && d.status.played) {
@@ -8878,11 +8879,11 @@
       var sf = function (f) { try { return f(d) || ''; } catch (e) { return ''; } };
       var rum = sf(paperRumorsHtml), back = sf(paperRatingsHtml), toon = sf(paperCartoonHtml), let0 = sf(paperLettersHtml);
       var p4 = back || toon || let0 ? mast + back + '<div class="pp-two">' + '<div>' + toon + '</div><div>' + let0 + '</div></div>' : '';
-      if (col) return '<div class="card paper"><button type="button" class="pp-zoom" data-ppzoom="1" title="신문을 크게 펼쳐 봐요">🔍 크게 보기</button>' + bookHtml('paper', [{ tab: '1면 · 칼럼', html: aiX('paperBar', d) + modPiece('paper', 'columnLine', [d]) + col }].concat(aiPaperPages(d, mast), [{ tab: '2면 · 스튜디오', html: studio ? mast + studio : '' }, { tab: '3면 · 이적·루머', html: trn || newsHtml || rum ? mast + trn + rum + newsHtml : '' }, { tab: '4면 · 평점·만평·독자', html: p4 }, { tab: '🗞 지난 호', html: modPiece('insight', 'papers', [d]) }])) + '</div>';
+      if (col) return book([{ tab: '1면 · 칼럼', html: aiX('paperBar', d) + modPiece('paper', 'columnLine', [d]) + col }].concat(aiPaperPages(d, mast), [{ tab: '2면 · 스튜디오', html: studio ? mast + studio : '' }, { tab: '3면 · 이적·루머', html: trn || newsHtml || rum ? mast + trn + rum + newsHtml : '' }, { tab: '4면 · 평점·만평·독자', html: p4 }, { tab: '🗞 지난 호', html: modPiece('insight', 'papers', [d]) }]));
     }
-    // Off-season too (the summer window): the transfer articles alone make a paper.
+    // Off-season papers may have transfers alone.
     var trOnly = ''; try { trOnly = transferNewsHtml(d); } catch (e) { trOnly = ''; }
-    if (!p && !news.length && !trOnly) return '';
+    if (!p && !news.length && !trOnly && !extra) return '';
     var html = '<div class="card paper">';
     if (!p && trOnly) html += '<div class="pp-mast"><b>FM 스포츠 데일리</b><span>' + esc(ymd(d.gameDate)) + (d.season ? ' · ' + esc(d.season) + ' 시즌' : '') + '</span></div>';
     if (p) html += '<div class="pp-mast"><b>' + esc(p.masthead || 'YAGOBI SPORTS') + '</b><span>' + esc(p.edition || ymd(d.gameDate)) + '</span></div>'
@@ -8891,7 +8892,7 @@
       + (p.quote ? '<blockquote>“' + esc(p.quote) + '”' + (p.quoteBy ? '<cite>— ' + esc(String(p.quoteBy).replace(/^[—\-\s]+/, '')) + '</cite>' : '') + '</blockquote>' : '');
     html += trOnly;
     if (news.length) html += '<div class="pp-news">' + news.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>';
-    return html + '</div>';
+    return html + extra + '</div>';
   }
   function moodCard(d) {
     var f = d.fans, b = d.board, s = d.supporters;

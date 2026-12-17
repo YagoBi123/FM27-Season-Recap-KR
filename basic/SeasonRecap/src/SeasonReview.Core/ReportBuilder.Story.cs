@@ -18,6 +18,196 @@ namespace SeasonReview
         private static readonly Regex MonthPosition = new Regex(
             @"(?<month>[0-9]{1,2})\s*월\D*?(?<position>[0-9]{1,3})\s*위", RegexOptions.CultureInvariant);
 
+        // papers-full 12. Build a separate set of ordinary report blocks once. The panel,
+        // HTML and Markdown all use the same copy, including after an AI refresh.
+        internal static List<Block> SeasonPaperSupplement(SeasonData d, Strings s)
+        {
+            var pages = new List<Block>();
+            static bool Known(string text) => !string.IsNullOrWhiteSpace(text) && text.Trim() is not ("?" or "-" or "–");
+            static bool Valid(LeagueRecord r) => r != null && r.Played > 0 && r.Won >= 0 && r.Drawn >= 0 && r.Lost >= 0 &&
+                (long)r.Won + r.Drawn + r.Lost == r.Played && r.GoalsFor >= r.Won && r.GoalsAgainst >= r.Lost;
+            if (d == null || s == null || !Known(d.Club) || !Valid(d.Total) || d.Unavailable.Contains("league") ||
+                (d.LeagueFromFixtures && d.Unavailable.Contains("matches"))) return pages;
+
+            bool ko = s.Code == "ko";
+            void Page(int n, string title) => pages.Add(new Subheading
+            {
+                Key = "paper.full." + n, Text = (ko ? n + "면" : "P." + n) + " · " + title
+            });
+            void Write(string text) => pages.Add(new Paragraph { Text = text });
+            void Caption(string text) => pages.Add(new Note { Text = text });
+
+            var t = d.Total;
+            string issue = d.SeasonComplete ? (ko ? "시즌 결산" : "Season review") : (ko ? "중간 결산" : "Interim review");
+            Page(1, issue + (ko ? " 별책 · 리그 성적" : " supplement · League record"));
+            var head = new List<string> { d.Club };
+            if (Known(d.Season)) head.Add(d.Season);
+            if (Known(d.Division)) head.Add(d.Division);
+            if (!d.LeagueFromFixtures)
+            {
+                if (d.LeaguePosition is int rank && rank > 0 && (d.LeagueSize is not int size || rank <= size))
+                    head.Add(s.Ordinal(rank));
+                if (d.PointsFromTable is int points)
+                    head.Add(ko ? $"승점 {points}점" : $"Points {points}");
+            }
+            Write(string.Join(" · ", head));
+            int diff = t.GoalsFor - t.GoalsAgainst;
+            Write(ko ? $"리그 {t.Played}경기에서 {t.Won}승 {t.Drawn}무 {t.Lost}패를 기록했다. {t.GoalsFor}골을 넣고 {t.GoalsAgainst}골을 내줬다. 골득실은 {diff:+0;-0;0}골이다."
+                     : $"League record over {t.Played} games • W {t.Won} · D {t.Drawn} · L {t.Lost}. Goals for {t.GoalsFor}, against {t.GoalsAgainst}, difference {diff:+0;-0;0}.");
+            Caption(d.LeagueFromFixtures ? (ko ? "리그 경기 결과 집계" : "Compiled from league fixtures")
+                                         : (ko ? "리그 순위표 기준" : "Source · League table"));
+
+            // Player-season totals can include cup games. Never divide them by league totals.
+            bool players = !d.Unavailable.Contains("players");
+            if (players)
+            {
+                var pair = d.Squad.Where(p => Known(p.Name) && !p.JoinedMidSeason && p.Appearances > 0 && p.Goals > 0)
+                    .OrderByDescending(p => p.Goals).Take(3).ToList();
+                if (pair.Count >= 2 && pair[0].Goals - pair[1].Goals == 1 &&
+                    (pair.Count == 2 || pair[1].Goals > pair[2].Goals) &&
+                    !string.Equals(pair[0].Name, pair[1].Name, StringComparison.OrdinalIgnoreCase) &&
+                    (pair[0].PersonId == null || pair[0].PersonId != pair[1].PersonId))
+                {
+                    string Line(PlayerSeason player) => ko ? $"{player.Name} {player.Appearances}경기 {player.Goals}골"
+                                                          : $"{player.Name} · {player.Goals} goals in {player.Appearances} games";
+                    Write((ko ? "선수단 시즌 기록 · 한 골 차 | " : "Squad season totals · One goal apart | ") +
+                        Line(pair[0]) + " / " + Line(pair[1]));
+                }
+            }
+            var mvp = players ? d.PlayerOfTheSeason : null;
+            if (mvp != null && Known(mvp.Name) && !mvp.JoinedMidSeason && !mvp.LoanedOut &&
+                mvp.Appearances > 0 && mvp.AverageRating is > 0 and <= 10)
+            {
+                Page(2, ko ? "인물 연재 · 시즌 MVP" : "Player series · Season MVP");
+                Write(ko ? $"{mvp.Name}의 평균 평점은 {s.Decimal(mvp.AverageRating)}점이다. 이번 시즌 {mvp.Appearances}경기에 출전했다."
+                         : $"{mvp.Name} made {mvp.Appearances} appearances and averaged {s.Decimal(mvp.AverageRating)} across the season.");
+                if (mvp.Starts is int starts && starts > 0 && starts < mvp.Appearances)
+                    Write(ko ? $"그중 {starts}경기에 선발로 나섰다. 선발과 교체 출전 때의 평점도 비슷했을까?"
+                             : $"Starts accounted for {starts} of those appearances. Were the ratings similar off the bench?");
+                else
+                    Write(ko ? "시즌 평균에 가장 가까운 평점을 받은 경기는 어느 경기였을까?"
+                             : "Which match rating came closest to the season average?");
+                if (mvp.PersonId is uint id && id > 0 && d.PreviousPlayers != null)
+                {
+                    var prior = d.PreviousPlayers.Where(p => p != null && p.PersonId == id).Take(2).ToList();
+                    if (prior.Count == 1 && prior[0].Appearances > 0 && prior[0].AverageRating is > 0 and <= 10)
+                        Caption(ko ? $"지난 시즌 같은 선수의 기록 · {prior[0].Appearances}경기 · 평균 평점 {s.Decimal(prior[0].AverageRating)}"
+                                   : $"Same player last season · {prior[0].Appearances} appearances · Average rating {s.Decimal(prior[0].AverageRating)}");
+                }
+                Caption(ko ? "선수 시즌 기록 · 결산 보고서 선정" : "Player season totals · Report selection");
+            }
+            else
+            {
+                Page(2, ko ? "시즌 연재 · 패배를 피한 경기" : "Season series · Games without defeat");
+                Write(ko ? $"리그 {t.Played}경기 중 패배를 피한 경기는 몇 번일까? 승리한 {t.Won}경기와 무승부로 끝난 {t.Drawn}경기를 합치면 {t.Won + t.Drawn}경기다."
+                         : $"The team avoided defeat in {t.Won + t.Drawn} league games, with {t.Won} wins and {t.Drawn} draws.");
+                Caption(ko ? "시즌 누계 · 연속 경기 수와 구분" : "Season totals, independent of streaks");
+            }
+
+            Page(3, ko ? "분석 · 경기당 득실과 승률" : "Analysis · Goals per game and win rates");
+            var stats = new Facts();
+            string Rate(int goals) => $"{goals} / {t.Played} = {s.Decimal((double)goals / t.Played)}";
+            stats.Items.Add((ko ? "리그 경기당 득점" : "League goals per game", Rate(t.GoalsFor)));
+            stats.Items.Add((ko ? "리그 경기당 실점" : "Conceded per league game", Rate(t.GoalsAgainst)));
+            string Wins(LeagueRecord r) => $"{r.Won} / {r.Played}  ·  {s.Decimal(100d * r.Won / r.Played)}%";
+            var h = d.Home;
+            var a = d.Away;
+            if (!d.Unavailable.Contains("matches") && Valid(h) && Valid(a) &&
+                (long)h.Played + a.Played == t.Played && (long)h.Won + a.Won == t.Won &&
+                (long)h.Drawn + a.Drawn == t.Drawn && (long)h.Lost + a.Lost == t.Lost &&
+                (long)h.GoalsFor + a.GoalsFor == t.GoalsFor && (long)h.GoalsAgainst + a.GoalsAgainst == t.GoalsAgainst)
+            {
+                stats.Items.Add((ko ? "홈 승률" : "Home win rate", Wins(h)));
+                stats.Items.Add((ko ? "원정 승률" : "Away win rate", Wins(a)));
+                Write(ko ? "홈과 원정 중 어느 쪽에서 더 자주 이겼을까? 각 장소에서 이긴 횟수를 그곳에서 치른 리그 경기 수로 나눴다."
+                         : "Where did the team win more often? Each rate uses only the league games at that venue.");
+            }
+            else
+            {
+                stats.Items.Add((ko ? "리그 승률" : "League win rate", Wins(t)));
+                Write(ko ? "득점과 실점을 같은 경기 수로 나누면 한 경기 평균 몇 골 차이가 날까?"
+                         : "How far apart are the scoring and conceding rates across the same league games?");
+            }
+            pages.Add(stats);
+            Caption(ko ? "스튜디오 · 가상 해설  “경기당 평균만으로는 한 경기에 골이 몰렸는지 알 수 없습니다. 다음에는 경기별 점수도 함께 보죠.”"
+                       : "Studio · Fictional commentary  “Averages can hide a single high-scoring match. Let’s check the individual scores, too.”");
+
+            if (d.Date is DateTime date && date.Year > 1)
+            {
+                var ledger = new Table
+                {
+                    Headers = ko ? new[] { "구분", "날짜", "선수" } : new[] { "Record", "Date", "Player" },
+                    Numeric = new[] { false, false, false }, WrapText = true, GrowColumn = 2
+                };
+                // Only confirmed, dated transactions from this report's season. Dates in the
+                // contract column are forward-looking and do not assert a move or renewal.
+                string season = d.Season?.Trim();
+                if (!d.Unavailable.Contains("transfers") && SeasonEnd.FinalReviewDate(season).HasValue &&
+                    SeasonDataBuilder.SeasonStart(season) is DateTime first && first.Year < 9999)
+                {
+                    DateTime next = first.AddYears(1);
+                    void Latest(IEnumerable<TransferDeal> deals, string label)
+                    {
+                        var group = deals.Where(x => x != null && Known(x.Player) && x.Date is DateTime day &&
+                                day.Date >= first && day.Date < next && day.Date <= date.Date)
+                            .GroupBy(x => x.Date.Value.Date).OrderByDescending(g => g.Key).FirstOrDefault();
+                        if (group == null) return;
+                        foreach (var move in group.GroupBy(x => (x.PersonId, x.Player, x.Loan)).Select(g => g.First()))
+                            ledger.Rows.Add(new[] { label + (move.Loan ? (ko ? " · 임대" : " · Loan") : ""), s.Date(group.Key), move.Player });
+                    }
+                    Latest(d.Arrivals, ko ? "최근 합류" : "Latest in");
+                    Latest(d.Departures, ko ? "최근 이탈" : "Latest out");
+                }
+                int moves = ledger.Rows.Count;
+                bool nearestOnly = false;
+                if (players)
+                {
+                    bool Borrowed(PlayerSeason p) => p.LoanIn == true || (p.LoanIn == null &&
+                        !d.Unavailable.Contains("transfers") && d.Arrivals.Any(x => x != null && x.Loan &&
+                            (x.Date == null || x.Date.Value.Date <= date.Date) && (x.PersonId.HasValue && p.PersonId.HasValue
+                            ? x.PersonId == p.PersonId : string.Equals(x.Player, p.Name, StringComparison.OrdinalIgnoreCase))));
+                    var due = d.Squad.Where(p => Known(p.Name) && !Borrowed(p) &&
+                            p.ContractEnd is DateTime end && end.Date >= date.Date && end.Year < 9999)
+                        .OrderBy(p => p.ContractEnd).ThenBy(p => p.Name, StringComparer.Ordinal).ToList();
+                    if (due.Count > 0)
+                    {
+                        var nearest = due[0].ContractEnd.Value.Date;
+                        nearestOnly = (nearest - date.Date).Days > 365;
+                        foreach (var p in due)
+                        {
+                            var end = p.ContractEnd.Value.Date;
+                            if (end != nearest && (end - date.Date).Days > 365) break;
+                            ledger.Rows.Add(new[] { ko ? "계약 만료일" : "Contract end", s.Date(end), p.Name });
+                        }
+                    }
+                }
+                if (ledger.Rows.Count > 0)
+                {
+                    Page(4, ko ? "취재 수첩 · 이적과 계약" : "Notebook · Transfers and contracts");
+                    pages.Add(ledger);
+                    if (nearestOnly)
+                        Caption(ko ? $"{s.Date(date)} 기준 확인된 만료일 중 가장 가까운 날짜를 골랐다."
+                                   : $"Players with the nearest recorded contract expiry as of {s.Date(date)}.");
+                    else if (ledger.Rows.Count > moves)
+                        Caption(ko ? $"{s.Date(date)} 기준 365일 이내의 계약 만료일이다. 재계약이나 이탈 여부는 별도로 확인해야 한다."
+                                  : $"Contracts due within 365 days of {s.Date(date)}. Renewals and departures need separate confirmation.");
+                }
+            }
+
+            // No desktop archive, claims about fan reactions, personal notes or prediction history.
+            Page(5, ko ? "독자에게 보내는 편지 · 가상 편집부" : "Letter to the reader · Fictional editors");
+            Write(ko ? $"독자님, {d.Club}의 이번 리그 {t.Played}경기 중 한 경기만 다시 펼친다면 어느 날을 고르시겠어요?"
+                     : $"Dear reader, which of the {t.Played} league games would you revisit with {d.Club}?");
+            if (t.Drawn > 0)
+                Write(ko ? $"저는 무승부로 끝난 {t.Drawn}경기부터 들춰 보려 합니다. 같은 무승부라도 승리를 놓친 날과 패배를 피한 날의 기분은 다르니까요."
+                         : $"I would start with the draws ({t.Drawn}). Missing out on a win and escaping defeat can feel so different.");
+            else
+                Write(ko ? "저는 점수부터 가리고 그날을 떠올려 보려 합니다. 결과를 잠시 접어 두면 가장 먼저 떠오르는 장면이 달라질까요?"
+                         : "I would hide the score for a moment. Would that change which incident came to mind first?");
+            Caption(ko ? "독자 토론 · 그 경기를 고른 이유를 한 문장으로 적는다면?" : "For discussion · Why that game, in one sentence?");
+            return pages;
+        }
+
         // ── League chart ───────────────────────────────────────────────────
 
         private void AddSeasonChart(ReportSection section, bool monthly = true)
