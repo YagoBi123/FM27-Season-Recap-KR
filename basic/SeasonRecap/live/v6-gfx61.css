@@ -89,3 +89,21 @@ body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.
 @container(max-width:1100px){.g61-matches .g61-dates span:nth-child(even):not(:last-child) small{visibility:hidden}.g61-matches .g61-dates small{font-size:12px}}
 @container(max-width:870px){.g61-matches>.g61-grid{grid-template-columns:1fr 1fr!important}.g61-matches>.g61-grid>:last-child{grid-column:1/-1}}
 @container(max-width:580px){.g61-matches>.g61-grid{grid-template-columns:1fr!important}}
+.g61-squad{container-type:inline-size;font-variant-numeric:tabular-nums}
+.g61-squad .g61-mright{display:grid;gap:12px;align-content:start;min-width:0}
+.g61-squad .g61-who{display:flex;align-items:center;gap:7px;color:inherit;background:none;font:inherit;border:0;min-width:0;max-width:100%;cursor:pointer;text-align:left;padding:4px 0}
+.g61-squad .g61-who b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g61-squad .g61-who:hover{color:var(--g61-a)}
+.g61-min,.g61-meter,.g61-hm{display:grid;align-items:center;gap:8px;text-align:right;min-width:0}
+.g61-min{grid-template-columns:minmax(0,1.6fr) 3.6em minmax(75px,1fr) minmax(63px,.87fr) 5.3em 3.4em;border-bottom:1px solid var(--g61-line);padding:3px 6px}
+.g61-min>*{min-width:0;overflow-wrap:anywhere}
+.g61-meter{grid-template-columns:1fr auto;gap:5px}
+.g61-mh{background:var(--g61-soft);padding-block:7px;color:var(--g61-muted)}
+.g61-mh :first-child,.g61-hm>b:first-child{text-align:left}
+.g61-hm{grid-template-columns:minmax(0,1fr) repeat(var(--cols61),minmax(38px,.48fr));gap:5px;text-align:center;font-size:13px}
+.g61-hm .g61-who{min-height:34px}
+.g61-mright>.g61-grid .g61-panel:last-child .g61-who{width:100%}
+#view-squad.g61-on-squad>.kpis>.kpi{border-top:2px solid var(--acc);font-variant-numeric:tabular-nums}
+#view-squad.g61-on-squad>.kpis>.kpi :is(span,em){font-size:13px}
+@container(max-width:1200px){.g61-min{grid-template-columns:minmax(0,1fr) 85px 68px 67px 41px;gap:5px;padding-inline:2px}.g61-squad .g61-bars{height:86px}.g61-squad .g61-hm .g61-who{min-height:30px}.g61-min{padding-block:2px}.g61-min .g61-tag{padding-inline:2px;white-space:nowrap}.g61-min>:nth-child(2){display:none}.g61-squad .g61-min .g61-chip{display:none}.g61-hm{gap:3px}.g61-mright>.g61-grid{gap:7px}}
+@container(max-width:890px){.g61-squad>.g61-grid{grid-template-columns:1fr!important}}
