@@ -2140,7 +2140,7 @@ namespace SeasonReview
             foreach (var point in v.Points) SetScorerDisplay(point, false);
         }
 
-        private static string FjPlain(string text) => (text ?? "").Replace('<', '‹').Replace('>', '›').Trim();
+        private static string FjPlain(string text) => NameEntities(text ?? "").Replace('<', '‹').Replace('>', '›').Trim();
 
         private static string FjKnownAssist(FjCard card)
         {

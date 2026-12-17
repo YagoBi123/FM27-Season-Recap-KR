@@ -2521,9 +2521,25 @@ namespace SeasonReview
         /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin
         /// Extended letters, so Bašić showed as Baši□. Every panel label drops emoji (outside the basic plane, plus the basic-plane
         /// ones drawn as emoji such as ⚡ ✨ ⭐ ✅ ❌; ★ ● ▲ → stay, FM draws them) and writes ć Š ș … as c S s; the HTML report keeps all.</summary>
+        // ent-name-v1 (jacob 12-18 in-FM 경고 card 'O&#39;Neill'): web text reaches FM HTML-escaped, sometimes twice
+        // ('&amp;#39;'). Decode only the entities a name or plain sentence can carry; &lt; / &gt; stay (rich text).
+        internal static string NameEntities(string text)
+        {
+            if (text.IndexOf('&') < 0) return text;
+            for (int pass = 0; pass < 2 && text.IndexOf('&') >= 0; pass++)
+            {
+                string before = text;
+                text = text.Replace("&amp;", "&").Replace("&#39;", "'").Replace("&#039;", "'").Replace("&#x27;", "'")
+                    .Replace("&apos;", "'").Replace("&quot;", "\"").Replace("&#34;", "\"").Replace("&nbsp;", " ");
+                if (text == before) break;
+            }
+            return text;
+        }
+
         internal static string NoEmoji(string text)
         {
             if (string.IsNullOrEmpty(text)) return "";
+            text = NameEntities(text);
             bool any = false;
             foreach (char c in text) if (GlyphOut(c) || (c >= '\u0100' && c <= '\u024F')) { any = true; break; }
             if (!any) return text;
