@@ -4229,17 +4229,21 @@
   }
   function kioskPair(d, month) { if (!month || !v6On()) return month; var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; } return k ? '<div class="ks-pair"><div class="ks-in">' + month + k + '</div></div>' : month; }
   function monthCard(d) {
-    var months = d.months || [];
-    if (!months.length) return '';
-    var m = months[0], mvp = monthMvp(m);
-    if (!mvp) return '';
-    var g = monthTop(m, 'goals'), a = monthTop(m, 'assists'), note = partialNote(m);
-    var prev = months[1] && monthMvp(months[1]);
-    return '<div class="card motm"><h3>' + (m.current ? '이달의 선수' : monthLabel(m) + '의 선수') + '<small>' + monthLabel(m) + (m.current ? ' (진행 중)' : '') + (note ? ' · ' + note : '') + '</small></h3>'
-      + '<div class="motm-main" data-pid="' + esc(cleanName(mvp.name)) + '">' + faceHtml(mvp.id, cleanName(mvp.name), 'motm-face') + '<div><b>' + esc(cleanName(mvp.name)) + '</b><span>' + mvp.apps + '경기 · ' + mvp.goals + '골 ' + mvp.assists + '도움 · ' + num(mvp.minutes) + '분</span></div>' + rtChip(mvp.rating, true) + '</div>'
-      // motm-row-v1 (jacob 12-10 시안 '이달의 선수'): the three side facts as one row of cells (label · name · number), not three loose lines
-      + '<div class="motm-side ms3">' + (g ? '<span data-pid="' + esc(cleanName(g.name)) + '"><i>⚽ 이달 최다 골</i><b>' + esc(cleanName(g.name)) + '</b><em>' + g.goals + '골</em></span>' : '') + (a ? '<span data-pid="' + esc(cleanName(a.name)) + '"><i>👟 이달 최다 도움</i><b>' + esc(cleanName(a.name)) + '</b><em>' + a.assists + '개</em></span>' : '')
-      + (prev ? '<span data-pid="' + esc(cleanName(prev.name)) + '"><i>🏆 지난달(' + monthLabel(months[1]) + ') MVP</i><b>' + esc(cleanName(prev.name)) + '</b><em class="r">' + num(prev.rating, 2) + '</em></span>' : '') + '</div></div>';
+    var [m, prev] = d.months || [], p = m && monthMvp(m);
+    if (!p) return '';
+    var label = esc(monthLabel(m)), note = partialNote(m), name = cleanName(p.name);
+    function row(x, tag, v) {
+      var n = esc(cleanName(x.name));
+      return '<span data-pid="' + n + '" title="' + n + '"><i>' + tag + '</i><b>' + n + '</b><em>' + v + '</em></span>';
+    }
+    var g = monthTop(m, 'goals'), a = monthTop(m, 'assists'), last = prev && monthMvp(prev);
+    var rows = (g ? row(g, label + ' 최다 골', g.goals + '골') : '')
+      + (a ? row(a, label + ' 최다 도움', a.assists + '개') : '')
+      + (last ? row(last, esc(monthLabel(prev)) + ' 평점 1위', num(last.rating, 2)) : '');
+    return '<div class="card motm h4-month"><h3>' + label + ' 평점 1위<small>' + (m.current ? '집계 중 · ' : '') + (p.apps >= 2 ? 2 : 1) + '경기 이상 출전' + (note ? ' · ' + note : '') + '</small></h3>'
+      + '<div class="motm-main" data-pid="' + esc(name) + '" title="' + esc(name) + '">' + faceHtml(p.id, name, 'motm-face') + '<div><b>' + esc(name) + '</b><span>' + p.apps + '경기'
+      + (p.goals == null ? '' : ' · ' + p.goals + '골') + (p.assists == null ? '' : ' ' + p.assists + '도움') + (p.minutes == null ? '' : ' · ' + num(p.minutes) + '분') + '</span></div>' + rtChip(p.rating, true) + '</div>'
+      + (rows ? '<div class="motm-side ms3">' + rows + '</div>' : '') + '</div>';
   }
   function monthTimeline(d) {
     var months = d.months || [];

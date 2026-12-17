@@ -805,13 +805,13 @@ body.v6 .ks-tk span { white-space: nowrap; overflow: hidden; text-overflow: elli
 body.v6 .ks-ft { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 body.v6 .ks-ft button { flex: none; }
 @container (max-width: 420px) { body.v6 .ks-b { grid-template-columns: 1fr; } }
-/* kiosk-b-v1: 이달의 선수 half height next to the 가판대 (smaller face, one tight row of side facts) */
-body.v6 .ks-pair .card.motm h3 { margin-bottom: 8px; }
-body.v6 .ks-pair .motm-main { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; padding: 6px 10px; }
-body.v6 .ks-pair .motm-main .motm-face, body.v6 .ks-pair .motm-main .initials { width: 44px !important; height: 44px !important; }
-body.v6 .ks-pair .motm-main b { font-size: 15px; } body.v6 .ks-pair .motm-main .rt { font-size: 17px; padding: 4px 8px; }
-body.v6 .ks-pair .motm-side { margin-top: 6px; gap: 6px; } body.v6 .ks-pair .motm-side > span { padding: 5px 8px; }
-body.v6 .ks-pair .motm-side i { font-size: 11px; }
+/* Monthly rating leader, independent of the award. */
+.h4-month h3{flex-wrap:wrap}
+.h4-month .motm-main b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-now .h4-month .ms3{grid-template-columns:minmax(0,1fr);gap:0;margin-top:6px}
+#view-now .h4-month .ms3>span{grid-template-columns:min(34%,8em) minmax(0,1fr) auto;gap:8px;padding:3px 0;border-bottom:1px solid var(--hair);border-radius:0;background:none}
+#view-now .h4-month .ms3 i{grid-column:auto;font-size:12px}
+.h4-month .ms3 b,.h4-month .ms3 em{font-size:13px}
 /* ycab-two-v1 (Fable 608 R-1, jacob dislikes empty space): 시즌별 shelves two seasons a row on wide pages; cups sit in the middle of their shelf */
 body.v6 .ycab{grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr))}
 body.v6 .ycab-row{grid-template-columns:180px 1fr}
