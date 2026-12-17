@@ -118,7 +118,7 @@ namespace SeasonReview
             // rcx-toc-fill-v1 (PC kit7 2560: lower half of 목차 empty): the contents and preview fill the page height
             section.style.flexGrow = new StyleFloat(1f);
             section.style.alignItems = new StyleEnum<Align>(Align.Stretch);
-            int columns = RxWide ? 2 : 1;
+            int columns = RxWide && tabs.Count > 12 ? 2 : 1;   // rcx-toc-fill-v2 (PC kit9 2560: middle still empty): one tall list beside the preview unless the list is long
             int perColumn = (tabs.Count + columns - 1) / columns;
             for (int column = 0; column < columns && column * perColumn < tabs.Count; ++column)
             {

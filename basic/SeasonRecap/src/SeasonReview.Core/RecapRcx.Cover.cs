@@ -16,7 +16,7 @@ namespace SeasonReview
             internal bool Final;
             internal int? Position, Points;
             internal LeagueRecord Total, Home, Away;
-            internal CoverRun FirstHalf, SecondHalf, Ending;
+            internal CoverRun FirstHalf, SecondHalf, Ending, Recent;
             internal PlayerSeason Mvp;
             internal PlayerSeason[] Creators = Array.Empty<PlayerSeason>();
             internal BoardLine[] Competitions = Array.Empty<BoardLine>();
@@ -104,6 +104,13 @@ namespace SeasonReview
                 while (start > 0 && league[start - 1].Outcome != 'L') start--;
                 if (league.Length - start >= 2)
                     v.Ending = new CoverRun(flow, start, league.Length - start);
+                // rcx-recent-v1 (PC kit9: a loss ended the unbeaten run and the cover's lower-left box went empty):
+                // without a run, the same box shows the last five league games with their real results.
+                else if (league.Length >= 3)
+                {
+                    int n = Math.Min(5, league.Length);
+                    v.Recent = new CoverRun(flow, league.Length - n, n);
+                }
                 if (v.Final && league.Length >= 4)
                 {
                     int middle = league.Length / 2;

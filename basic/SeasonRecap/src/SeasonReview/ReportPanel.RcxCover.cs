@@ -56,7 +56,7 @@ namespace SeasonReview
             bool sites = RxWide && (v.Home != null || v.Away != null);
             bool halves = RxWide && v.FirstHalf != null && v.SecondHalf != null;
             bool monthly = !RxSmall && !RxWide && f.Months.Length > 0;
-            bool ending = !RxSmall && v.Ending != null;
+            bool ending = !RxSmall && (v.Ending ?? v.Recent) != null;
             if (sites || halves || monthly || ending)
             {
                 var last = RxLine(main, 0f, RxGap);
@@ -290,10 +290,11 @@ namespace SeasonReview
 
         private void RxCoverEnding(VisualElement parent, RecapRcx.CoverView v)
         {
-            var run = v.Ending;
-            var card = RxCard(parent, $"{(v.Final ? "마지막" : "최근")} {run.Count}경기", 0f, "리그 무패");
+            bool streak = v.Ending != null;
+            var run = v.Ending ?? v.Recent;
+            var card = RxCard(parent, $"{(v.Final ? "마지막" : "최근")} {run.Count}경기", 0f, streak ? "리그 무패" : "리그 결과");
             var main = RxLine(card, RxWide ? 43f : 29f);
-            RxLabel(main, $"{run.Won}승 {run.Drawn}무", 17f, TextColor, true);
+            RxLabel(main, streak ? $"{run.Won}승 {run.Drawn}무" : $"{run.Won}승 {run.Drawn}무 {run.Lost}패", 17f, TextColor, true);
             RxLabel(main, $"승점 {run.Points}점", 18f, SeasonGold, true, 1f, true);
             var band = RxLine(card, RxWide ? 40f : 26f);
             var matches = Rx.Flow.Matches;
@@ -303,11 +304,12 @@ namespace SeasonReview
             for (int i = matches.Length - length; i < matches.Length; i++)
             {
                 int round = i + 1;
-                bool win = matches[i].Outcome == 'W';
+                char outcome = matches[i].Outcome;
+                bool win = outcome == 'W', loss = outcome == 'L';
                 var cell = RxStack(band, 1f, 3f);
-                var ink = SeasonInk(win ? "good" : "neutral");
+                var ink = SeasonInk(win ? "good" : loss ? "bad" : "neutral");
                 cell.style.backgroundColor = new StyleColor(new Color(ink.r, ink.g, ink.b, .15f));
-                var result = RxLabel(RxLine(cell, RxWide ? 34f : 24f), win ? "승" : "무", 14f, ink, true);
+                var result = RxLabel(RxLine(cell, RxWide ? 34f : 24f), win ? "승" : loss ? "패" : "무", 14f, ink, true);
                 result.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 RxAction(cell, () => { _rxMatch = round; RxOpen(1); });
             }
