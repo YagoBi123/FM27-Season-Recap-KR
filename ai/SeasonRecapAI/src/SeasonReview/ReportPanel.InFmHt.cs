@@ -118,6 +118,7 @@ namespace SeasonReview
 
             Color ownBar = look.Accent;
             Color homeBar = c.MineHome ? ownBar : look.Muted, awayBar = c.MineHome ? look.Muted : ownBar;
+            int proof = InFmExtraOn("htadvice") ? HtEvidence(d) : -1;
             int shownStats = 0;
             for (int i = 0; i < HtStatDefs.Length; i++)
             {
@@ -130,6 +131,8 @@ namespace SeasonReview
                 }
                 shownStats++;
                 SetHtDisplay(_htStatRows[i], true);
+                _htStatName[i].style.backgroundColor = new StyleColor(i == proof ? look.Accent : Color.clear);
+                _htStatName[i].style.color = new StyleColor(i == proof ? look.OnAccent : look.Dim);
                 SetHtText(_htStatName[i], ref _htNameCache[i], def.Label);
                 SetHtText(_htStatHome[i], ref _htHomeCache[i], StatSide(stat, true));
                 SetHtText(_htStatAway[i], ref _htAwayCache[i], StatSide(stat, false));
@@ -163,42 +166,32 @@ namespace SeasonReview
                 SetHtText(_htSubsText, ref _htSubsCache, subsLine);
             }
 
-            string adv = InFmExtraOn("htadvice") ? HtAdvice(c, d, warn) : "";
+            string adv = InFmExtraOn("htadvice") ? HtAdvice(d, proof, c.MineHome) : "";
             SetHtDisplay(_htAdvRow, adv.Length > 0);
             if (adv.Length > 0 && adv != _htAdvCache) Plugin.L.LogInfo("In-FM ht (lab): advice '" + adv + "'.");
             SetHtText(_htAdvText, ref _htAdvCache, adv);
         }
 
-        // htadvice-v1: our side vs theirs at HT. Never a win chance, only what to watch in the second half.
-        private static string HtAdvice((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
-            LiveMatch.Detail d, LiveMatch.Man warn)
+        // Same precedence as the report. Keep the displayed numbers in home/away order.
+        private static readonly int[] HtProofOrder = { 2, 1, 0, 3 }; // xG, on target, shots, possession
+        private static int HtEvidence(LiveMatch.Detail d)
         {
-            try
+            for (int n = 0; n < HtProofOrder.Length; n++)
             {
-                int hs = Whole(c.Hs), @as = Whole(c.As);
-                if (hs < 0 || @as < 0) return "";
-                int us = c.MineHome ? hs : @as, them = c.MineHome ? @as : hs;
-                var ourS = c.MineHome ? d?.hStats : d?.aStats; var theirS = c.MineHome ? d?.aStats : d?.hStats;
-                var xg = LiveMatch.ReadStat(ourS, theirS, "ExpectedGoals");
-                var shots = LiveMatch.ReadStat(ourS, theirS, "TotalShots", "Shots");
-                // Compare complete pairs only. Home is our side for this lookup.
-                int flow = xg.Both ? (xg.Home - xg.Away >= 0.4 ? 1 : xg.Away - xg.Home >= 0.4 ? -1 : 0)
-                         : shots.Both ? (shots.Home - shots.Away >= 4 ? 1 : shots.Away - shots.Home >= 4 ? -1 : 0) : 0;
-                string yellow = warn != null && warn.yellow ? ShortPerson(warn.name) : null;
-                if (us > them)
-                    return flow < 0 ? "앞서 있지만 기회는 상대가 더 많아요. 라인을 지키고 역습을 노리세요."
-                         : us - them >= 2 ? "여유 있게 앞서 있어요. 체력 떨어진 선수부터 바꿔 주세요."
-                         : "리드 유지 중이에요. 지금 흐름 그대로 가면 됩니다.";
-                if (us < them)
-                    return flow > 0 ? "기회는 우리가 더 많아요. 마무리만 되면 따라갑니다."
-                         : flow < 0 ? "밀리고 있어요. 공격 숫자를 늘리거나 교체로 흐름을 바꿔 보세요."
-                         : "한 골 차이예요. 공격 쪽 교체 한 장을 생각해 보세요.";
-                if (flow > 0) return "우리가 더 몰아붙이고 있어요. 한 골이면 됩니다.";
-                if (flow < 0) return "상대가 더 위협적이에요. 일단 실점부터 막으세요.";
-                if (yellow != null) return "팽팽해요. 경고 받은 " + yellow + "의 퇴장 위험을 조심하세요.";
-                return "팽팽한 흐름이에요. 교체 한 장으로 흐름을 바꿔 볼 만해요.";
+                int i = HtProofOrder[n];
+                var pair = HtStatOf(d, i);
+                if (pair.Both && pair.Home >= 0 && pair.Away >= 0) return i;
             }
-            catch (Exception) { return ""; }
+            return -1;
+        }
+
+        private static string HtAdvice(LiveMatch.Detail d, int proof, bool mineHome)
+        {
+            if (proof < 0) return "양 팀 비교 기록 미집계";
+            var pair = HtStatOf(d, proof);
+            string us = StatSide(pair, mineHome), them = StatSide(pair, !mineHome);
+            string verdict = us == them ? "동일" : (pair.Home > pair.Away) == mineHome ? "우리 우세" : "상대 우세";
+            return HtStatDefs[proof].Label + " · 우리 " + us + " / 상대 " + them + " · " + verdict;
         }
 
         private static LiveMatch.StatSnap HtStatOf(LiveMatch.Detail d, int i)
