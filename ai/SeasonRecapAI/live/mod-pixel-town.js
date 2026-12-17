@@ -2075,6 +2075,9 @@ function attach(method){
       }
 
             let honoree='',reader=0,student=0,album=[],panel=[],memKey='',memo={},souvenir=null,fest=false,spot=0,seenEvent='',notices=[];
+      /* pt-shirt-v1 (PC 6.0.32 H4): the keepsake shirt was fixed red/yellow; draw it in the club's own colours */
+      function clubShirt(d){const ok=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'';const a=ok(d?.color)||ok(d?.clubColor)||'#1e7476',b=ok(d?.color2)||'#f4efe2';
+       return '<svg class="wt-gift wt-kit" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#1b1222" d="M4 1h3v1h2V1h3l3 3v1l-2 2h-1v8H4V7H3L1 5V4z"/><path fill="'+a+'" d="M5 2h2v1h2V2h2l3 3-2 1h-1v8H5V6H4L2 5z"/><path fill="'+b+'" d="M7 2h2v1H7zM7 6h2v8H7z"/></svg>'}
       function sticker(i){return '<i class="wt-gift" aria-hidden="true" style="--col:'+((i%3)*50)+'%;--row:'+(Math.floor(i/3)*50)+'%"></i>'}
       function identify(x){return x.id!=null?'id:'+x.id:'nm:'+txt(x.name)+'|'+(dt(x.joined)||txt(x.cohort))}
       const stripDate=g=>dt(g)?.replace(/-/g,'.');
@@ -2373,7 +2376,7 @@ function attach(method){
        const studentCard=young?x:playerPair(x,album);
        const number=(r,k)=>showCount(r[k],k==='apps'?'경기':k==='goals'?'골':'도움');
        return '<div class="wt-district"><h3>'+title+'</h3><small>'+list.length+'명 · 야고비 기록 기준</small></div><div class="wt-gal">'+listbox+
-        '<div>'+cardPerson(x,index,young)+'<div class="wt-decor">'+sticker(young?7:reach(x)==='동상'?2:6)+'</div></div><article>'+
+        '<div>'+cardPerson(x,index,young)+'<div class="wt-decor">'+(young||reach(x)==='동상'?sticker(young?7:2):clubShirt(d))+'</div></div><article>'+
         '<div class="wt-grid">'+stat('출전',number(x,'apps'))+stat('득점',number(x,'goals'))+stat('도움',number(x,'assists'))+'</div>'+lines+
         '<div class="wt-row">'+btn('pin:'+(young?'y':'p'),identify(x)===fav?'★ 선택 해제':young?'☆ 성장 지켜보기':'☆ 홈에 명판 걸기','wt-on')+(studentCard?btn('life:'+album.indexOf(studentCard),'성장 앨범 ▶'):'')+btn('go:'+(young?'youth':'trophy'),young?'아카데미':'명예의 전당')+'</div></article></div>';
       }
@@ -2995,7 +2998,10 @@ function attach(method){
        return list.sort((a,b)=>(b.g??-1)-(a.g??-1)||(b.x??-1)-(a.x??-1)||b.a-a.a).slice(0,3)
       }
       function makeAnnual(d,existing){
-       const x=decades.find(v=>v.season===d.season&&v.date===dt(d.gameDate));
+       /* pt-annual-v1 (PC 6.0.32 H5): the row for today only exists after a map draw on that exact date; use this season's latest row, record one if missing */
+       const pickRow=()=>decades.filter(v=>v.season===String(d.season)&&v.date<=dt(d.gameDate)).at(-1);
+       if(!pickRow()&&!replay&&!d.archive){try{record(d,city.value||city.model(d))}catch(_){}}
+       const x=pickRow();
        if(!x||!d.career||!dt(d.gameDate)||replay||d.archive)return null;
        const {items,best}=yearMatches(d),id=g=>g&&JSON.stringify([g.date,g.opp]);
        const m=existing?.match;

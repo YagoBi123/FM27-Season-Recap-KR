@@ -3230,3 +3230,5 @@ html.ypt200 body[data-pt=map] #toasts{bottom:max(108px,16vh)!important}
 /* pt-hub1-v1b (Fable 16 N-2): one height for every 구단 본부 tab so the window doesn't jump */
 html.ypt200 #ptWorldBook[open]{min-height:min(88vh,clamp(640px,62vw,920px))}
 html.ypt200 #ptWorldBook[open]>.wt-body{flex:1 1 auto}
+/* pt-shirt-v1: club-colour shirt in 명예의 거리 */
+html.ypt200 #ptWorldBook .wt-decor .wt-kit{background:none;image-rendering:auto}
