@@ -1771,35 +1771,40 @@
       }).join('') : '<div class="hh-r lv-ok"><b>OK</b><span>현재 확인할 항목이 없어요</span></div>')+'</div>';
   }
   function homeHero(d, matchToday, bm, entry) {
-    var nx = (d.next || []).filter(function (g) { return g && g.opp; })[0]; if (!nx || state.noClub) return '';
-    var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0], op = T.filter(function (r) { return cleanName(r.team) === cleanName(nx.opp); })[0];
+    var nx = (d.next || []).find(function (g) { return g && g.opp; }); if (!nx || state.noClub) return '';
+    var held = !!d._nxHeld, T = d.table || [], me = T.find(function (r) { return r.mine; }), op = T.find(function (r) { return cleanName(r.team) === cleanName(nx.opp); });
     var dd = topDate(d) && nx.date ? daysBetween(topDate(d), nx.date) : null, s = d.status || {};
     var big = (dd === 0 ? '오늘' : dd != null && dd > 0 ? 'D-' + dd : '다음') + ' ' + (nx.home ? '홈' : '원정');
     var run = s.unbeatenRun >= 3 ? '무패 ' + s.unbeatenRun + '경기째' : s.winRun >= 2 ? s.winRun + '연승 중' : '';
-    var pre0 = !!(s.played === 0 || (s.played == null && noLeagueYet(d)));   // prs-hero-v1 (Fable R-3): before the first league game no '9위 · 0점' (alphabetical) and no '이기면'
-    var side = function (name, row) { return '<div class="hh-tm">' + teamLogo(d, name, 'hh-cr') + '<b>' + esc(cleanName(name || '')) + '</b>' + (row && !pre0 ? '<small>' + row.pos + '위 · ' + (row.points != null ? row.points + '점' : '') + '</small>' : '') + '</div>'; };   // hh-empty-v1: no empty rank line
+    var pre0 = !!(s.played === 0 || (s.played == null && noLeagueYet(d)));
+    var side = function (name, row) { return '<div class="hh-tm">' + teamLogo(d, name, 'hh-cr') + '<b>' + esc(cleanName(name || '')) + '</b>' + (row && !pre0 ? '<small>' + row.pos + '위 · ' + (row.points != null ? row.points + '점' : '') + '</small>' : '') + '</div>'; };
     var us = myTeamName(d) || d.club || '';
     var boxes = [];
     if (op && op.form) boxes.push('<div class="hh-bx"><small>상대 최근 ' + op.form.slice(-5).length + '경기</small><span class="hh-fm">' + op.form.slice(-5).split('').map(function (c) { return '<i class="' + c + '">' + ({ W: '승', D: '무', L: '패' }[c] || c) + '</i>'; }).join('') + '</span></div>');
     var mt = (nx.meetings || []).filter(function (m) { return m && m.gf != null; });
     if (mt.length) { var m0 = mt[mt.length - 1]; boxes.push('<div class="hh-bx"><small>이번 시즌 맞대결</small><b>' + (m0.home ? '홈 ' : '원정 ') + m0.gf + '-' + m0.ga + '</b></div>'); }
     if (me && nx.league !== false && me.points != null && !pre0) {
-      var oth = T.filter(function (r) { return !r.mine && r.points != null; }), posIf = function (a) { var np = me.points + a; return 1 + oth.filter(function (r) { return r.points > np || (r.points === np && (r.gd || 0) > (me.gd || 0)); }).length; };
-      boxes.push('<div class="hh-bx"><small>이기면</small><b>' + posIf(3) + '위까지 가능</b></div>');
+      var points = me.points + 3;
+      var rank = held ? 0 : 1 + T.filter(function (r) { return !r.mine && r.points != null &&
+        (r.points > points || (r.points === points && (r.gd || 0) > (me.gd || 0))); }).length;
+      boxes.push('<div class="hh-bx"><small>' + (held ? '순위 전망</small><b style="color:var(--acc-t,var(--acc))">상대 재확인 필요' : '이기면</small><b>' + rank + '위까지 가능') + '</b></div>');
     }
-    var c1 = '<div class="hh-c hh-m"><h4' + (entry ? ' style="flex-wrap:wrap"' : '') + '><i>1</i>' + (entry && pre0 && nx.league ? '리그 개막전' : dd === 0 ? '오늘 경기' : '다음 경기') + '<span data-ef-opp></span>' + (nx.comp ? ' · ' + esc(nx.comp) : '') + (bm ? '<button type="button" class="hh-all" data-bmopen="1">빅매치 특집 →</button>' : '') + entry + '</h4>'
+    var c1 = '<div class="hh-c hh-m"><h4' + (entry ? ' style="flex-wrap:wrap"' : '') + '><i>1</i>' + (entry && pre0 && nx.league ? '리그 개막전' : dd === 0 ? '오늘 경기' : '다음 경기') + (held ? '<span class="ef-stale">이전 일정 · 갱신 대기</span>' : '<span data-ef-opp></span>') + (nx.comp ? ' · ' + esc(nx.comp) : '') + (bm && !held ? '<button type="button" class="hh-all" data-bmopen="1">빅매치 특집 →</button>' : '') + entry + '</h4>'
       + '<div class="hh-vs">' + side(us, me) + '<div class="hh-big"><strong>' + big + '</strong>' + (entry && dd != null && dd > 0 ? '<small>' + esc(String(nx.date).slice(5, 10).replace('-', '.')) + '</small>' : '') + (run ? '<small>' + run + '</small>' : '') + '</div>' + side(nx.opp, op) + '</div>'
       + (boxes.length ? '<div class="hh-bxs n' + boxes.length + '">' + boxes.join('') + '</div>'
-        // hh-empty-v1 (jacob 12-16 '밑이 비어있나'): no table / no form yet = one quiet line instead of a blank card bottom
         : '<p class="hh-wait">' + (pre0 ? '첫 리그 경기가 끝나면 순위 · 상대 최근 경기 · \'이기면\'이 여기 나와요' : !T.length ? '순위표를 아직 못 읽었어요 · 다음 읽기 때 순위와 상대 최근 경기가 채워져요' : '상대 최근 경기와 맞대결 기록이 아직 없어요') + '</p>') + '</div>';
     var sch = window.YG && window.YG.sched;
     var checkSummary = state.hhChk && sch && sch.checkCounts ? sch.checkCounts(state.hhChk, true) : '우리 쪽 · 상대 · 신문 한 번에';
     var c2 = hhCheck(state.hhChk);
     var tip = '', tp = null; try { tp = coachDayTips(d)[0]; tip = tp ? String(tp.short || tp.text || '').replace(/<[^>]+>/g, '') : ''; } catch (e) { }
+    function task(attr, label, note, primary) {
+      return '<button type="button" class="hh-a' + (primary ? ' hh-pri' : '') + '" ' + attr + '><b>' + label + '</b><small>' + esc(note) + '</small></button>';
+    }
+    var squad = task('data-go="squad"', '선수단 점검', '선발 변경은 FM에서', held);
     var c3 = '<div class="hh-c hh-n"><h4><i>3</i>다음 할 일</h4>'
-      + '<button type="button" class="hh-a hh-pri" data-hhone="1"><b>경기 전 한 장 보기</b><small>' + esc(checkSummary) + '</small></button>'
-      + '<button type="button" class="hh-a" data-go="game"><b>상대 분석</b><small>매치센터</small></button>'
-      + (entry ? '<button type="button" class="hh-a" data-go="squad"><b>선수단 점검</b><small>선발 변경은 FM에서</small></button>' : '<div class="hh-a hh-fm"><b>FM에서 경기 시작</b><small>준비 끝나면 FM에서 진행해요</small></div>')
+      + (held ? squad + task('data-go="matches"', '일정 · 리포트', '매치센터') + task('data-bfall="1"', '감독 체크리스트', '부상 · 계약 · 약속')
+        : task('data-hhone="1"', '경기 전 한 장 보기', checkSummary, true) + task('data-go="game"', '상대 분석', '매치센터')
+          + (entry ? squad : '<div class="hh-a hh-fm"><b>FM에서 경기 시작</b><small>준비 끝나면 FM에서 진행해요</small></div>'))
       + (tip ? '<p class="hh-tip"><b>비서</b> ' + esc(tip) + fmGoTag(tp) + '</p>' : '') + '</div>';
     return '<div class="card v6-lead hh">' + c1 + c2 + c3 + '</div>';
   }
@@ -9343,22 +9348,25 @@
     try { if (Array.isArray(d.months) && d.months.length) { var jm = J.at.slice(0, 7), inSq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) inSq[cleanName(p.name)] = 1; });
       d.months = d.months.filter(function (mo) { return mo && String(mo.month || '') >= jm; }).map(function (mo) { if (mo.month === jm && Array.isArray(mo.players)) mo.players = mo.players.filter(function (x) { return x && inSq[cleanName(x.name)]; }); return mo; }); } } catch (e) { }
   }
-  // nx-done-v1 (블랙번 3/9 울브스 2-1: after full time, still on the same FM day, 매치센터's '오늘의 줄거리' and the next-match preview
-  // were about the Wolves game just played): a fixture whose result is already in (the results list, or FM's finished live match
-  // against that side that day) is not 'next' any more.
+  // Full time cancels a retained fixture even if this read has no league results.
   function nextDone(d) {
-    if (!d || !Array.isArray(d.next) || !d.next.length) return;
-    var lm = d.liveMatch && d.liveMatch.match, lmFin = lm && (lm.done || /^FullTime$/i.test(String(lm.period || ''))) ? lm : null;
-    var day = function (x) { return String(x || '').slice(0, 10); }, played = {};
-    (d.recent || []).forEach(function (r) { if (r && r.date) played[day(r.date) + '|' + (r.opp || '')] = 1; });
-    var gone = function (g) {
-      if (!g || !g.date) return false; var t = day(g.date);
-      if (played[t + '|' + (g.opp || '')]) return true;
-      return !!(lmFin && day(lmFin.date || d.gameDate) === t && (lmFin.home === g.opp || lmFin.away === g.opp || sameTeam(lmFin.home, g.opp) || sameTeam(lmFin.away, g.opp)));
-    };
-    if (!gone(d.next[0])) return;
-    d.nextRaw = d.next.slice();   // the full-time watch still needs today's fixture (ftWatch / ftFast)
-    while (d.next.length && gone(d.next[0])) d.next.shift();
+    const next = d?.next;
+    if (!Array.isArray(next) || !next.length) return;
+    const lm = d.liveMatch?.match, fin = lm && (lm.done || /^FullTime$/i.test(lm.period));
+    const day = x => String(x || '').slice(0,10);
+    const key = g => day(g.date) + '|' + (g.opp || '');
+    const played = new Set();
+    for (const r of d.recent || []) if (r?.date) played.add(key(r));
+    if (d._nxHeld) for (const r of d.friendlies || []) {
+      if (r?.date && (/^[WDL]$/.test(r.res) || (r.gf != null && r.ga != null))) played.add(key(r));
+    }
+    const gone = g => g?.date && (played.has(key(g)) ||
+      (fin && day(lm.date || d.gameDate) === day(g.date) &&
+        [lm.home,lm.away].some(t => t === g.opp || sameTeam(t,g.opp))));
+    if (!gone(next[0])) return;
+    d.nextRaw = next.slice(); // ftWatch still needs today's fixture.
+    do next.shift(); while (gone(next[0]));
+    if (!next.length) delete d._nxHeld;
   }
   function careerFromYmd(d) { var cs = careerStartYmd(d), j = d && d.clubJoined || ''; return j > cs ? j : cs; }   // club-join-v1
   function careerStartYmd(d) { var c = String(d && d.career || ''), t = c.slice(c.lastIndexOf('|') + 1), m = t.match(/((?:19|20)\d\d)\D{1,4}(\d{1,2})\D{1,4}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }
@@ -22574,14 +22582,20 @@
   // fixtures screen until F5): a window over FM kept its last live match when the game stopped answering, and a restarted FM
   // with no save read yet gave nothing new to replace it. When the game is gone (two failed asks) or answers with no data, the
   // windows over FM drop the live match at once and read everything again when the game is back.
-  // nx-hold-v1 (jacob 12-10 '왜 없다 나오지' → '다시 바꼈다'): one read can come back with no fixtures for a moment while FM is busy; the
-  //   cards then said '일정 없음'. The last list of the same club and season is kept for those reads (only its games from today on).
+  // Keep only a dated list from this career. nextDone also trims the retained array.
   function nextHold(d) {
-    var k = (d.club || '') + '|' + (d.season || ''), day = String(d.gameDate || '').slice(0, 10);
-    if ((d.next || []).length) { state.nxKeep = { k: k, next: d.next }; return; }
-    var K = state.nxKeep; if (!K || K.k !== k || d.seasonComplete) return;
-    var left = (K.next || []).filter(function (g) { return g && g.date && (!day || String(g.date).slice(0, 10) >= day); });
-    if (left.length) { d.next = left; d._nxHeld = 1; }
+    const K = state.nxKeep, day = String(d.gameDate || '').slice(0,10);
+    const id = [d.career,d.club,d.season], k = JSON.stringify(id);
+    if (K && K.k !== k) state.mdDone = state.mdPlayed = null;
+    delete d._nxHeld;
+    if (state.noClub || d.seasonComplete || !day || !id.every(v => v && String(v).trim())) {
+      state.nxKeep = null; return;
+    }
+    const next = Array.isArray(d.next) ? d.next : [];
+    if (next.length || K?.k !== k || K.day > day) { state.nxKeep = {k,day,next}; return; }
+    K.day = day;
+    K.next = K.next.filter(g => g?.opp && g.date && String(g.date).slice(0,10) >= day);
+    if (K.next.length) { d.next = K.next; d._nxHeld = 1; }
   }
   function ovGone() { var d = state.data; if (!d || !d.liveMatch) return; var c = {}, k; for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) c[k] = d[k]; c.liveMatch = null; state.data = c; state.seenVersion = 0; state.fmFl = null; state.fmAwN = 0; overlayTick(c); }
   function fmFlFresh(now) { var f = state.fmFl; return f && now - (state.fmFlAt || 0) < 2500 ? f : null; }
@@ -27248,25 +27262,47 @@
   var sideCk = { h: null, thLoad: false };
   function v6SideCards(d) {
     var side = document.querySelector('aside.side'); if (!side) return;
-    var box = $('v6sidec'), on = v6On() && d && d.club && !state.noClub;
-    if (!on) { if (box) box.remove(); sideCk.h = null; return; }
-    // side-cards-v1b (Fable): in a match only the next-match line stays (no thermo work in-match); otherwise redo only when the data changed
-    var inM = gameLive(d), ck = (d.version || '') + '|' + (d.gameDate || '') + '|' + inM + '|' + !!(window.YG && YG.mods && YG.mods.thermo); if (box && ck === sideCk.k) return; sideCk.k = ck;
-    var g = (d.next || [])[0], s = d.status || {}, mk = d.market || {}, h = '';
+    let box = $('v6sidec');
+    if (!v6On() || !d?.club || state.noClub) { box?.remove(); sideCk.h = null; return; }
+    const g = d.next?.[0], inM = gameLive(d), held = !inM && !!d._nxHeld;
+    const TH = window.YG?.mods?.thermo;
+    const ck = [d.version,d.gameDate,d.club,d.career,d.season,inM,held,g?.date,g?.opp,!!TH].join('|');
+    if (box && ck === sideCk.k) return;
+    sideCk.k = ck;
+    const s = d.status || {};
+    let h = '';
     // side-more-v1 (jacob 12-10 "왼쪽메뉴 추천만으로 · 밑으로 맞춰줘"): above 다음 경기, two light cards made from data already read —
     // 순위 (rank · points · gap to 2nd or to 1st · last five results) and 선수단 경고등 (부상 · 불만 · 계약 임박). Not in a match.
     if (!inM) {
       try {
-        var tb = d.table || [], me = tb.filter(function (t) { return t.mine; })[0], pos = s.position || (me && me.pos);
+        const tb = d.table || [], me = tb.find(t => t.mine), pos = s.position || me?.pos;
         if (pos && me) {
-          var oth = pos === 1 ? tb.filter(function (t) { return t.pos === 2; })[0] : tb.filter(function (t) { return t.pos === 1; })[0], gp = oth ? (me.points || 0) - (oth.points || 0) : null;
-          var rc = (d.recent || []).slice(0, 5).reverse(), RL = { W: ['w', '승'], D: ['d', '무'], L: ['l', '패'] };
-          h += '<div class="v6c v6c-rkc" data-go="predict" title="' + esc('리그 ' + pos + '위 · 승점 ' + (me.points || 0) + ' · ' + (me.played || s.played || 0) + '경기' + (oth ? ' · ' + oth.pos + '위 ' + oth.team + ' ' + (oth.points || 0) + '점' : '') + ' · 누르면 시즌 전망') + '">'
-            + '<div class="v6c-h"><span>🏆 순위</span><small>' + (me.played || s.played || 0) + '경기</small></div>'
-            + '<div class="v6c-rkl"><b>' + pos + '위</b><span>승점 ' + (me.points || 0) + '</span></div>'
-            + (gp != null ? '<small class="v6c-sub">' + (pos === 1 ? '2위와 <em class="' + (gp > 0 ? 'up' : '') + '">+' + gp + '</em>' : '1위와 <em class="dn">' + (gp < 0 ? '−' + Math.abs(gp) : '±0') + '</em>') + '</small>' : '')
-            + (rc.length ? '<div class="v6c-fm">' + rc.map(function (r) { var x = RL[r.res] || ['d', '–']; return '<i class="' + x[0] + '" title="' + esc((r.date || '') + ' ' + (r.home ? '홈 ' : '원정 ') + (r.opp || '') + ' ' + (r.gf != null ? r.gf + '-' + r.ga : '')) + '">' + x[1] + '</i>'; }).join('') + '<small>최근 ' + rc.length + '</small></div>' : '')
-            + '<em class="v6c-m"><u>순위</u>' + pos + '위</em></div>';
+          const lead = pos === 1, oth = tb.find(t => t.pos === (lead ? 2 : 1));
+          const pts = me.points || 0, played = me.played || s.played || 0;
+          const gp = pts - (oth?.points || 0);
+          const rival = oth ? ` · ${oth.pos}위 ${oth.team} ${oth.points || 0}점` : '';
+          const title = `리그 ${pos}위 · 승점 ${pts} · ${played}경기${rival} · 누르면 시즌 전망`;
+          h += `<div class="v6c v6c-rkc" data-go="predict" title="${esc(title)}">`
+            + `<div class="v6c-h"><span>🏆 순위</span><small>${played}경기</small></div>`
+            + `<div class="v6c-rkl"><b>${pos}위</b><span>승점 ${pts}</span></div>`;
+          if (oth) {
+            const tone = lead ? (gp > 0 ? 'up' : '') : 'dn';
+            const diff = lead ? '+' + gp : gp < 0 ? '−' + -gp : '±0';
+            h += `<small class="v6c-sub">${oth.pos}위와 <em class="${tone}">${diff}</em></small>`;
+          }
+          const rc = (d.recent || []).slice(0,5).reverse();
+          if (rc.length) {
+            const RL = { W:['w','승'], D:['d','무'], L:['l','패'] };
+            h += '<div class="v6c-fm">';
+            for (const r of rc) {
+              const [tone,label] = RL[r.res] || ['d','–'];
+              const score = r.gf != null ? r.gf + '-' + r.ga : '';
+              const hint = `${r.date || ''} ${r.home ? '홈' : '원정'} ${r.opp || ''} ${score}`;
+              h += `<i class="${tone}" title="${esc(hint)}">${label}</i>`;
+            }
+            h += `<small>최근 ${rc.length}</small></div>`;
+          }
+          h += `<em class="v6c-m"><u>순위</u>${pos}위</em></div>`;
         }
         var SQ = d.squad || [], inj = 0, seenU = new Set();
         for (const i of d.issues || []) if (i && i.player) seenU.add(cleanName(i.player));
@@ -27279,36 +27315,68 @@
           + '<div class="v6c-h"><span>🚦 선수단 경고등</span></div><div class="v6c-wlg">' + [['부상', inj, 'hot'], ['이슈·사기', unh, 'warn'], ['계약', con, 'warn']].map(([label,n,c]) => '<span class="' + (n ? c : 'zero') + '">' + label + '<b>' + n + '</b></span>').join('') + '</div></div>';
       } catch (e) { }
     }
-    if (g && g.opp && d.gameDate) {
-      var dd = daysBetween(topDate(d), g.date), lm = d.liveMatch && d.liveMatch.match, live = !!(lm && lm.live && !lm.done);
+    if (g?.opp && d.gameDate) {
+      const dd = daysBetween(topDate(d), g.date), lm = d.liveMatch?.match, live = lm?.live && !lm.done;
       if (dd != null && dd >= 0) {
-        var dl = live ? 'LIVE' : dd === 0 ? '오늘' : 'D-' + dd, rk = s.position ? s.position + '위' : '';
-        var cs = String(g.comp || ''), cn = /프리미어/.test(cs) ? '프리미어' : /챔피언스/.test(cs) ? 'UCL' : /유로파/.test(cs) ? 'UEL' : /컨퍼런스/.test(cs) ? 'UECL' : /챔피언십/.test(cs) ? '챔피언십' : /리그 ?원|League One/i.test(cs) ? '리그 원' : /리그 ?투|League Two/i.test(cs) ? '리그 투' : /트로피|Trophy/i.test(cs) ? 'EFL 트로피' : /FA ?컵|FA Cup/i.test(cs) ? 'FA컵' : /카라바오|EFL ?컵|리그 ?컵|League Cup/i.test(cs) ? '리그컵' : /친선|friendly/i.test(cs) ? '친선' : /라리가|La ?Liga/i.test(cs) ? '라리가' : /분데스/.test(cs) ? '분데스리가' : /세리에/.test(cs) ? '세리에 A' : /리그 ?1|Ligue 1/i.test(cs) ? '리그 1' : /K ?리그/i.test(cs) ? 'K리그' : /에레디비시/.test(cs) ? '에레디비시' : /스코티시|Scottish/i.test(cs) ? '스코틀랜드' : /슈퍼컵|Super Cup/i.test(cs) ? '슈퍼컵' : /플레이오프|play-?off/i.test(cs) ? '플레이오프' : cs.replace(/^(스카이 ?벳|Sky ?Bet|시네치|Cinch)\s*/i, '').split(/\s+/).slice(0, 2).join(' ').slice(0, 10);
-        h += '<div class="v6c v6c-nx' + (dd === 0 || live ? ' now' : '') + '" data-go="game" title="' + esc('다음 경기 · ' + (g.date || '') + ' · ' + (g.home ? '홈' : '원정') + ' ' + g.opp + (g.comp ? ' · ' + g.comp : '') + (rk ? ' · 우리 ' + rk : '') + ' · 누르면 매치센터') + '">'
-          + (function () { var lg = teamLogo(d, g.opp, 'v6c-lg'); return '<i class="v6c-cr' + (lg ? ' lg' : '') + '">' + (lg || esc(String(g.opp).slice(0, 1))) + '</i>'; })() + '<b class="v6c-dd">' + dl + '</b><small class="v6c-cp">' + esc(cn) + '</small><small class="v6c-rk">' + (rk ? '우리 ' : '') + esc(rk) + '</small><span class="v6c-op">' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '</span>'
-          + '<em class="v6c-m"><u>다음</u>' + dl + '</em></div>';
+        const dl = live ? 'LIVE' : dd === 0 ? '오늘' : 'D-' + dd, rk = s.position ? '우리 ' + s.position + '위' : '';
+        const cs = String(g.comp || ''), is = re => re.test(cs);
+        const cn = held ? '이전 일정' : is(/프리미어/) ? '프리미어'
+          : is(/챔피언스/) ? 'UCL'
+          : is(/유로파/) ? 'UEL'
+          : is(/컨퍼런스/) ? 'UECL'
+          : is(/챔피언십/) ? '챔피언십'
+          : is(/리그 ?원|League One/i) ? '리그 원'
+          : is(/리그 ?투|League Two/i) ? '리그 투'
+          : is(/트로피|Trophy/i) ? 'EFL 트로피'
+          : is(/FA ?컵|FA Cup/i) ? 'FA컵'
+          : is(/카라바오|EFL ?컵|리그 ?컵|League Cup/i) ? '리그컵'
+          : is(/친선|friendly/i) ? '친선'
+          : is(/라리가|La ?Liga/i) ? '라리가'
+          : is(/분데스/) ? '분데스리가'
+          : is(/세리에/) ? '세리에 A'
+          : is(/리그 ?1|Ligue 1/i) ? '리그 1'
+          : is(/K ?리그/i) ? 'K리그'
+          : is(/에레디비시/) ? '에레디비시'
+          : is(/스코티시|Scottish/i) ? '스코틀랜드'
+          : is(/슈퍼컵|Super Cup/i) ? '슈퍼컵'
+          : is(/플레이오프|play-?off/i) ? '플레이오프' : cs.replace(/^(스카이 ?벳|Sky ?Bet|시네치|Cinch)\s*/i, '').split(/\s+/).slice(0, 2).join(' ').slice(0, 10);
+        const lg = teamLogo(d,g.opp,'v6c-lg'), opponent = (g.home ? '홈 ' : '원정 ') + g.opp;
+        const title = [held ? cn : '다음 경기', g.date, opponent, cs, rk, held ? '일정 · 리포트' : '누르면 매치센터'].filter(Boolean).join(' · ');
+        h += `<div class="v6c v6c-nx${dd === 0 || live ? ' now' : ''}" data-go="${held ? 'matches' : 'game'}" title="${esc(title)}">`
+          + `<i class="v6c-cr${lg ? ' lg' : ''}">${lg || esc(String(g.opp).slice(0,1))}</i><b class="v6c-dd">${dl}</b>`
+          + `<small class="v6c-cp">${esc(cn)}</small><small class="v6c-rk">${esc(rk)}</small><span class="v6c-op">${esc(opponent)}</span>`
+          + `<em class="v6c-m"><u>${held ? cn : '다음'}</u>${dl}</em></div>`;
       }
     }
-    var TH = !inM && window.YG && YG.mods && YG.mods.thermo;
-    if (inM) { }
-    else if (TH && TH.side) { var ts = ''; try { ts = TH.side(d); } catch (e) { } var tm = null; try { tm = TH.mini(d); } catch (e) { }
-      if (ts) h += '<div class="v6c v6c-th">' + ts + (tm ? '<em class="v6c-m" data-thgo="1"><u>' + tm.icon + '</u><b class="' + tm.tone + '">' + tm.temp + '°</b></em>' : '') + '</div>'; }
-    else if (!sideCk.thLoad) { sideCk.thLoad = true; try { loadMod('thermo', function () { try { v6SideCards(state.data); } catch (e) { } }); } catch (e) { } }
-    if (!inM && (mk.transferBudget != null || mk.wageLeft || mk.wages)) {   // side-cards-v1b: a save without a transfer budget still shows its wage room
-      var tbP = mk.transferBudgetRaw != null && mk.transferBudgetStartRaw > 0 ? Math.max(0, Math.min(1, mk.transferBudgetRaw / mk.transferBudgetStartRaw)) : null, over = mk.wageLeftRaw < 0;
-      // side-fit-v1 (jacob 12-10 '0 원' 헷갈림): no transfer money → title says 없음, the big line is the wage room
-      var tb0 = mk.transferBudget != null && mk.wageLeft && (mk.transferBudgetRaw === 0 || /^[£€$]?\s*0(\s*원)?$/.test(String(mk.transferBudget).trim()));
-      if (tb0) {
-        h += '<div class="v6c v6c-bd v6c-bd0" data-go="market" title="' + esc('이적 예산 없음 (0) · 주급 ' + (mk.wages || '–') + (mk.wageBudget ? ' / ' + mk.wageBudget : '') + ' · 누르면 이적시장') + '">'
-          + '<div class="v6c-h"><span>🪙 이적 예산 <small>없음</small></span></div><b class="v6c-big num' + (over ? ' dn' : '') + '">' + (over ? '주급 초과 ' : '주급 여유 ') + esc(String(mk.wageLeft).replace(/^-/, '')) + '</b>'
-          + '<em class="v6c-m"><u>🪙</u><b>0</b></em></div>';
-      } else {
-      var short = String(mk.transferBudget != null ? mk.transferBudget : (mk.wageLeft || mk.wages || '')).replace(/\.\d+(?=[MK억만])/, '').replace(/\s*원$/, '');
-      h += '<div class="v6c v6c-bd" data-go="market" title="' + esc('이적 예산 ' + mk.transferBudget + (mk.transferBudgetStart ? ' (시즌 시작 ' + mk.transferBudgetStart + ')' : '') + ' · 주급 ' + (mk.wages || '–') + (mk.wageBudget ? ' / ' + mk.wageBudget : '') + ' · 누르면 이적시장') + '">'
-        + '<div class="v6c-h"><span>🪙 ' + (mk.transferBudget != null ? '이적 예산' : '주급') + '</span></div><b class="v6c-big num">' + esc(mk.transferBudget != null ? mk.transferBudget : (mk.wageLeft ? (mk.wageLeftRaw < 0 ? '초과 ' : '여유 ') + String(mk.wageLeft).replace(/^-/, '') : mk.wages)) + '</b>'
-        + (mk.wageLeft ? '<small class="v6c-sub">' + (over ? '<b class="dn">주급 초과 ' + esc(String(mk.wageLeft).replace(/^-/, '')) + '</b>' : '주급 여유 ' + esc(mk.wageLeft)) + '</small>' : '')
-        + (tbP != null ? '<i class="v6c-bar"><u style="width:' + Math.round(tbP * 100) + '%"></u></i>' : '')
-        + '<em class="v6c-m"><u>🪙</u><b>' + esc(short) + '</b></em></div>';
+    if (!inM) {
+      if (TH?.side) {
+        let ts, tm;
+        try { ts = TH.side(d); } catch { }
+        try { tm = TH.mini(d); } catch { }
+        if (ts) h += '<div class="v6c v6c-th">' + ts + (tm ? `<em class="v6c-m" data-thgo="1"><u>${tm.icon}</u><b class="${tm.tone}">${tm.temp}°</b></em>` : '') + '</div>';
+      } else if (!sideCk.thLoad) {
+        sideCk.thLoad = true;
+        try { loadMod('thermo', () => { try { v6SideCards(state.data); } catch { } }); } catch { }
+      }
+      const {transferBudget:tb, transferBudgetStart:start, transferBudgetRaw:raw, transferBudgetStartRaw:base,
+        wageLeft:left, wageLeftRaw, wages, wageBudget} = d.market || {};
+      if (tb != null || left || wages) {
+        const over = wageLeftRaw < 0;
+        const room = left ? (over ? '초과 ' : '여유 ') + String(left).replace(/^-/, '') : wages;
+        const zero = tb != null && left && (raw === 0 || /^[£€$]?\s*0(\s*원)?$/.test(String(tb).trim()));
+        const amount = zero ? '없음 (0)' : tb + (start ? ` (시즌 시작 ${start})` : '');
+        const title = `이적 예산 ${amount} · 주급 ${wages || '–'}${wageBudget ? ' / ' + wageBudget : ''} · 누르면 이적시장`;
+        const label = zero ? '이적 예산 <small>없음</small>' : tb != null ? '이적 예산' : '주급';
+        const big = zero ? '주급 ' + room : tb ?? room;
+        const short = zero ? '0' : String(tb ?? (left || wages || '')).replace(/\.\d+(?=[MK억만])/, '').replace(/\s*원$/, '');
+        h += `<div class="v6c v6c-bd${zero ? ' v6c-bd0' : ''}" data-go="market" title="${esc(title)}">`
+          + `<div class="v6c-h"><span>🪙 ${label}</span></div><b class="v6c-big num${zero && over ? ' dn' : ''}">${esc(big)}</b>`;
+        if (!zero && left) h += '<small class="v6c-sub">' + (over ? `<b class="dn">주급 ${esc(room)}</b>` : '주급 여유 ' + esc(left)) + '</small>';
+        if (!zero && raw != null && base > 0) {
+          const pct = Math.round(100 * Math.max(0, Math.min(1, raw / base)));
+          h += `<i class="v6c-bar"><u style="width:${pct}%"></u></i>`;
+        }
+        h += `<em class="v6c-m"><u>🪙</u><b>${esc(short)}</b></em></div>`;
       }
     }
     if (h === sideCk.h && box) return; sideCk.h = h;
