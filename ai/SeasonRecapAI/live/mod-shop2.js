@@ -1395,4 +1395,347 @@ function page(v) {
     return false;
   };
 
+
+  // One-use records, lifetime displays and explicitly saved looks. All picks are local to this panel.
+  const special = (() => {
+    let picks = Object.create(null), scope = '', draft = '', replace = '';
+    const proofs = new WeakMap();
+    const labels = { rem:'선수 카드', gold:'달성한 업적', frame:'지난 경기 기록', statue:'선수' };
+    const modes = { n:'평소', b:'빅매치', a:'원정' };
+    const switches = { derby:'더비', final:'결승 · 준결승', stake:'우승 · 승격 · 잔류', top:'상위권 맞대결' };
+    const text = v => esc(String(v == null ? '' : v));
+    const panel = html => '<section class="ys2-sp">'+html+'</section>';
+    const line = html => '<div class="ys2-sp-row">'+html+'</div>';
+    const tip = value => '<small>'+text(value)+'</small>';
+    const button = (action, value, caption, on) => '<button type="button" data-do="'+action+'" data-val="'+text(value)+'"'+
+      (on==null?'':' aria-pressed="'+!!on+'"')+'>'+text(caption)+'</button>';
+    const data = () => (Y.state && Y.state.data) || {};
+    const target = s => (((s.x3 || {}).tg || {})[Z.ck() || '_'] || {});
+    const writeTarget = s => {
+      const x = s.x3 || (s.x3 = {}), t = x.tg || (x.tg = {}), ck = Z.ck() || '_';
+      return t[ck] || (t[ck] = {});
+    };
+    function close(){
+      picks = Object.create(null);
+      draft = scope = replace = '';
+    }
+    function pick(key){
+      const id = JSON.stringify([B.key(), Z.ck(), data().club, data().season, data().gameDate]);
+      if (id !== scope) { close(); scope = id; }
+      return picks[key] || '';
+    }
+    function records(id, s){
+      const d = data(), t = target(s), rows = [], seen = new Set();
+      const add = (key,name,src) => {
+        key = String(key || '');
+        if (!key || seen.has(key)) return;
+        seen.add(key); rows.push({key,name,src});
+      };
+      const omit = t[id];
+      if (Array.isArray(omit)) omit.forEach(v => seen.add(String(id === 'frame' ? v.id : v)));
+      try {
+        if (id === 'statue') (d.squad || []).forEach(p => {
+          if (p && p.name) add((p.id||0)+'|'+p.name, p.name+(p.apps?' · '+p.apps+'경기':''), {id:p.id,n:p.name});
+        });
+        if (id === 'statue' || id === 'rem') {
+          const c = Y.cardsAll && Y.cardsAll(d);
+          ((c && c.list) || []).forEach(v => {
+            if (!v) return;
+            if (id === 'statue') {
+              if (v.t === 'bye' && v.n) add((v.id||0)+'|'+v.n, v.n+' · 은퇴', v);
+            } else {
+              const type = (Y.CARD_T || {})[v.t] || {};
+              add(v.k, [v.n || '카드', type.ko || v.t, v.sea].filter(Boolean).join(' · '), v);
+            }
+          });
+        }
+        if (id === 'gold') ((Y.yAchGot && Y.yAchGot(d)) || []).forEach(a => {
+          if (a) add(a.id, [a.name,a.cat].filter(Boolean).join(' · '),a);
+        });
+        if (id === 'frame') (s.ttLog || []).concat(s.toto && s.toto.done ? [s.toto] : []).forEach(t => {
+          if (!t || !t.id || t.res !== 'w') return;
+          add(String(t.id)+'|'+(t.at||''), String(t.id).split('|')[0].slice(0,10)+' · '+(t.legs||[]).length+'경기',t);
+        });
+      } catch (_) { /* Optional player and achievement modules may not have registered. */ }
+      return rows;
+    }
+    // No verified newspaper/chant consumers in this bundle. Existing reservations still reach fcUse.
+    const verified = { paper:false, chant:false };
+    function reserve(i, s = X.shop() || {}){
+      if (!i || (i.cat !== 'use' && i.cat !== 'big')) return '';
+      const id = i.id, q = (s.x3 || {}).q || {};
+      if (i.cat === 'use') {
+        if (q[id]) return '다음 경기 예약 중';
+        if (id === 'evt') return '신규 판매 중지';
+        if (id === 'paper' || id === 'chant') return verified[id] ? '' : '적용 확인 전 · 판매 보류';
+        if (!/^(rem|gold|frame)$/.test(id)) return '대상 확인 필요';
+      }
+      const value = pick(i.key);
+      if (i.key === 'big.stand') return value ? '' : '응원석 이름을 정해 주세요';
+      if (!labels[id]) return '';
+      if (!value) return labels[id]+' 선택 필요';
+      return records(id,s).some(r => r.key === value) ? '' : '이미 적용했거나 대상이 바뀌었어요';
+    }
+    function choose(i, s){
+      const value = pick(i.key), id = i.id, t = target(s), x = s.x3 || {};
+      let html = '';
+      if (i.cat === 'use') {
+        const done = (x.done || {})[id], q = (x.q || {})[id];
+        html += '<strong>'+(labels[id] ? '이 기록 한 건에만 적용' : '다음 경기 한 번')+'</strong>';
+        if (q) html += tip('다음 경기 예약 중 · 벗어도 취소되지 않아요.');
+        else if (done) html += tip('사용 완료 · '+String(done.mk || '').split('|')[0]);
+        if (Array.isArray(t[id]) && t[id].length) html += tip('적용한 기록 '+t[id].length+'건 · 이미 적용한 기록은 제외해요.');
+        if (!labels[id] && !q) html += tip(reserve(i,s));
+      }
+      if (i.key === 'big.stand') {
+        if (t.stand) html += tip('저장한 이름 · '+t.stand);
+        html += '<label>응원석 이름 · 최대 12자<input type="text" data-do="sp-name" data-val="big.stand" maxlength="12" value="'+
+          text(draft || value || t.stand || '')+'" autocomplete="off" placeholder="이름 입력"></label>'+
+          line(button('sp-accept',i.key,'이 이름 선택')+(value?'<b>'+text(value)+' 스탠드</b>':''));
+      } else if (labels[id]) {
+        const list = records(id,s);
+        if (id === 'statue' && t.statue) html += tip('저장한 선수 · '+t.statue.n);
+        html += list.length ? '<label>'+labels[id]+'<select data-do="sp-choose" data-val="'+text(i.key)+'"><option value="">고르기</option>'+
+          list.map(o => '<option value="'+text(o.key)+'"'+(o.key===value?' selected':'')+'>'+text(o.name)+'</option>').join('')+'</select></label>' :
+          tip('지금 선택할 수 있는 대상이 없어요.');
+        const selected = list.find(o => o.key===value);
+        if (selected) html += '<b>'+text(selected.name)+'</b>'+tip(({
+          rem:'원래 표면 → 은박 마감 · 기록 유지',gold:'기본 메달 → 금박 메달',frame:'기록실 → 트로피룸 액자',statue:'트로피룸에 이 선수 동상 전시'
+        })[id]);
+      }
+      if (i.cat === 'big' && i.own && value && !reserve(i,s)) html += line(button('sp-edit',i.key,'저장하기 · 무료'));
+      return html;
+    }
+    function confirm(i){
+      if (!i || !/^(big|use)$/.test(i.cat)) return '';
+      const v = pick(i.key), r = labels[i.id] && records(i.id,X.shop()).find(o=>o.key===v);
+      if (i.cat==='use') proofs.set(i,JSON.stringify([ledgerStamp(X.shop()),i.key,v,price(i.key),r && r.name]));
+      const name = r ? r.name : i.id === 'stand' ? v+' 스탠드' : i.name;
+      return panel('<strong>'+text(name)+'</strong>'+tip(i.cat==='big'?'영구 소장 · 언제든 표시를 끌 수 있어요.':
+        labels[i.id]?'선택한 한 건에 즉시 적용해요. 취소할 수 없어요.':'다음 경기 한 번 · 예약 후 취소할 수 없어요.'));
+    }
+    function log(s, key, raw, name){
+      const x = s.x3 || (s.x3 = {}), rows = x.log || (x.log = []);
+      rows.unshift({k:key,pr:raw,at:Date.now(),nm:name});
+      if (rows.length>40) rows.length = 40;
+    }
+    function mutate(s,key){
+      if (!/^big\./.test(key)) return true;
+      const v = pick(key);
+      if (key === 'big.stand') {
+        if (!v) return false;
+        writeTarget(s).stand = v;
+      } else if (key === 'big.statue') {
+        const row = records('statue',s).find(o => o.key===v);
+        if (!row) return false;
+        const d = data();
+        writeTarget(s).statue = {id:+row.src.id||0,n:row.src.n,c:d.club||'',s:String(d.season||'')};
+      }
+      if (s.x3 && s.x3.goal === key) delete s.x3.goal;
+      return true;
+    }
+    function consume(i){
+      if (!i || i.cat !== 'use' || i.blocked || reserve(i)) return false;
+      const key = i.key, id = i.id, v = pick(key), raw = price(key)*X.CUR.per;
+      if (key !== 'use.'+id || !Number.isSafeInteger(raw) || raw<=0) return false;
+      const ok = tx(s => {
+        if (reserve(i,s) || price(key)*X.CUR.per !== raw || !(s.earned - (s.spent||0) >= raw)) return false;
+        const row = labels[id] && records(id,s).find(o=>o.key===v);
+        if (proofs.get(i)!==JSON.stringify([ledgerStamp(s),key,v,price(key),row && row.name])) return false;
+        const x = s.x3 || (s.x3 = {});
+        let nm = i.name;
+        if (verified[id]) {
+          (x.q || (x.q={}))[id] = {at:Date.now(),v:''};
+        } else {
+          if (!row) return false;
+          const t = writeTarget(s), list = t[id] || (t[id]=[]), h = row.src;
+          if (id==='frame') list.unshift({id:v,day:String(h.id).split('|')[0].slice(0,10),n:(h.legs||[]).length,
+            o:(+h.odds||0).toFixed(2),w:Math.round((h.win||0)/X.CUR.per)});
+          else list.unshift(id==='gold' ? h.id : h.k);
+          nm += ' · '+row.name;
+        }
+        log(s,key,raw,nm);
+        s.spent = (+s.spent||0)+raw;
+        if (s.wish) delete s.wish[key];
+        return true;
+      });
+      if (ok) {
+        delete picks[key];
+        proofs.delete(i);
+        if (id==='frame') try { if (Y.ybet && Y.ybet.pin) Y.ybet.pin(v); } catch (_) {}
+      }
+      return ok;
+    }
+    // Use the original thresholds. Paid skips and paid branch flags are evidence, never edit them.
+    const missions = [
+      [['m',3,'경기'],['w',2,'승리'],['g',5,'골']],
+      [['m',10,'경기'],['cs',3,'무실점'],['aw',3,'원정 승리'],['late',1,'90분 이후 결승골']],
+      [['m',25,'경기'],['w',12,'승리'],['cb',1,'역전승'],['big',3,'3골 이상 경기']]
+    ];
+    const options = {
+      trim:[[1,'기본'],[2,'금테'],[3,'이중 금테']],
+      ctr:[[1,'카운터 켜기'],[0,'끄기']],
+      br:[['a','전광판'],['b','빈티지 중계']],
+      chr:[['','기본'],['gray','흑백'],['gold','황금'],['night','한밤']]
+    };
+    const progress = (s,key) => ((s.lvx || {}).sk || {})[key] || {};
+    function level(r){
+      let n = 1;
+      while (n<4 && (r.buy>=n+1 || missions[n-1].some(([field,goal])=>r[field]>=goal))) n++;
+      return n;
+    }
+    function styleOptions(i,s){
+      if (!i.own || i.id==='base') return '';
+      const buttons = (type,on) => line(options[type].map(([v,n])=>button('sp-level',i.key+'|'+type+'|'+v,n,v===on)).join(''));
+      if (Z.LV.includes(i.cat)) {
+        const paid = ((s.x3||{}).lv||{})[i.key], chosen = (s.shop2Trim||{})[i.key];
+        return '<strong>테두리 · 무료</strong>'+buttons('trim',+(chosen||paid||1));
+      }
+      if (i.cat!=='sbst') return '';
+      const r = progress(s,i.key), n = level(r);
+      let h = '<strong>Lv.'+n+' · 경기로 여는 꾸미기</strong>';
+      if (n<4) h += tip('다음 단계 · 하나만 달성해도 돼요.')+
+        tip(missions[n-1].map(([f,g,label])=>label+' '+(r[f]||0)+'/'+g).join('　'));
+      if (n>=2) h += buttons('ctr', r.ctr===0 ? 0 : 1);
+      if (n>=3) h += tip('연출 갈래 · 무료')+buttons('br',r.br);
+      if (n>=4) h += tip('색 선택 · 무료')+buttons('chr',r.chr||'');
+      return h;
+    }
+    function setLevel(value){
+      const [key,type,v] = value.split('|'), [c,id] = key.split('.');
+      if (!Object.prototype.hasOwnProperty.call(options,type)) return false;
+      const opt = options[type].find(([x])=>String(x)===v);
+      if (!opt || !X.item(c,id) || id==='base') return false;
+      return tx(s => {
+        if (!X.own(c,id)) return false;
+        if (type==='trim') {
+          if (!Z.LV.includes(c)) return false;
+          (s.shop2Trim || (s.shop2Trim={}))[key] = opt[0];
+        } else {
+          const r = progress(s,key);
+          if (c!=='sbst' || level(r)<({ctr:2,br:3,chr:4})[type]) return false;
+          r[type] = opt[0];
+        }
+        return true;
+      });
+    }
+    function extra(i){
+      if (!i) return '';
+      const s = X.shop() || {};
+      let h = (i.cat==='big' || i.cat==='use') ? choose(i,s) : styleOptions(i,s);
+      if (i.cat==='emote') {
+        const it = X.item(i.cat,i.id);
+        if (it && Array.isArray(it[3])) h += '<strong>문구 전체</strong>'+it[3].map(t=>tip(t)).join('');
+      }
+      if (i.cat==='title') {
+        const r = X.titleRows().find(t=>t.id===i.id);
+        if (r) h += tip(r.own ? '기록실과 같은 칭호 · 벗으면 감독' : r.need || '기록실 보상');
+      }
+      return h ? panel(h) : '';
+    }
+    const initialLooks = () => ({cur:'',L:{n:null,b:null,a:null},auto:{derby:1,final:1,stake:1,top:0},back:1});
+    function looks(s){
+      const l = s.looks && s.looks.L ? s.looks : initialLooks();
+      const cards = Object.keys(modes).map((k,idx)=>{
+        const o = l.L[k], current = o && l.cur===k && !s.shop2Detached;
+        const names = Object.entries(o && o.eq || {}).filter(([,id])=>id && id!=='base').map(([c,id])=>{
+          const it = X.item(c,id), g = X.cat(c);
+          if (!it || !g || g.multi || /^(ptdeco|ptknit|pfin|gear|boost)$/.test(c)) return '';
+          return it[1]+(X.own(c,id)?'':' → 기본');
+        }).filter(Boolean);
+        const actions = replace===k && o ?
+          tip('저장한 차림을 지금 차림으로 바꿀까요?')+line(button('sp-save',k,'덮어쓰기')+button('sp-cancel',k,'취소')) :
+          line((o?button('sp-load',k,'입기'):'')+button(o?'sp-replace':'sp-save',k,'지금 차림 저장'));
+        return panel('<strong>'+modes[k]+(current?' · 선택됨':'')+'</strong>'+tip('Alt + '+(idx+1))+
+          tip(o?(names.join(' · ')||'기본 차림'):'아직 저장한 차림이 없어요.')+actions);
+      }).join('');
+      return '<h2>저장한 룩</h2>'+tip('직접 저장할 때만 바뀌어요. 동시에 여러 개 쓰는 꾸미기와 마을은 현재 설정을 유지해요.')+
+        '<div class="ys2-sp-grid">'+cards+'</div>'+panel('<strong>빅매치 룩 자동 전환</strong>'+tip('빅매치 룩을 저장한 뒤 조건을 골라 주세요.')+
+          line(Object.entries(switches).map(([k,n])=>button('sp-auto',k,n+' · '+((l.auto||{})[k]?'켬':'끔'),(l.auto||{})[k])).join('')+
+          button('sp-auto','back','경기 뒤 복귀 · '+(l.back?'켬':'끔'),l.back)));
+    }
+    function editLook(action,k){
+      if (!X.lookLoad || !X.lookStore) return false;
+      const ok = tx(s=>{
+        const l = s.looks && s.looks.L ? s.looks : (s.looks = initialLooks());
+        l.auto = l.auto || initialLooks().auto;
+        if (action==='sp-auto') {
+          if (k==='back') l.back = l.back ? 0 : 1;
+          else if (Object.prototype.hasOwnProperty.call(switches,k)) l.auto[k] = l.auto[k] ? 0 : 1;
+          else return false;
+          return true;
+        }
+        if (!Object.prototype.hasOwnProperty.call(modes,k)) return false;
+        if (action==='sp-save') return (!l.L[k] || replace===k) && X.lookStore(s,l,k);
+        l.tmp = 0;
+        return action==='sp-load' && X.lookLoad(s,l,k);
+      },action==='sp-load');
+      if (ok && action==='sp-load') forgetUndo();
+      return ok;
+    }
+    function titles(){
+      if (X.dexRows) X.dexRows();
+      const list = X.titleRows().filter(t=>t.id!=='base' && (t.id!=='myst'||t.own));
+      const on = list.find(t=>t.own && t.on);
+      list.sort((a,b)=>Number(b.own)-Number(a.own));
+      return '<h2>감독 칭호 · '+text(on ? on.name : '감독')+'</h2>'+tip('기록실과 도감에서 무료로 받아요. 한 번 더 누르면 감독으로 돌아가요.')+
+        '<div class="ys2-sp-grid">'+list.map(t=>panel('<strong>'+text(t.name)+'</strong>'+
+          (t.own ? button('pick','title.'+t.id,t.on?'입는 중 · 벗기':'입기',t.on) :
+           tip(t.need || '기록실 보상')+(t.goal ? tip(t.v+' / '+t.goal) : '')))).join('')+'</div>';
+    }
+    function dex(){
+      if (!X.dexRows) return panel(tip('도감을 불러오는 중이에요.'));
+      const rows = X.dexRows(), sum = n => rows.reduce((a,r)=>a+r.count[n],0);
+      const n = sum(0), total = sum(1);
+      const reward = id=>{
+        const it = X.item('title',id);
+        return it ? tip(it[1]+(X.own('title',id)?' · 받음':'')) : '';
+      };
+      return '<h2>도감 · '+n+' / '+total+'</h2>'+line(button('sp-rewards','','완성한 칭호 받기'))+tip('지금 모을 수 있는 상품 기준이에요. 지난 시즌과 판매 보류 상품은 제외해요.')+
+        '<div class="ys2-sp-grid">'+[25,50,75,100].map(p=>panel('<strong>'+p+'%</strong>'+reward('dx'+p))).join('')+'</div>'+
+        '<div class="ys2-sp-grid">'+rows.map(r=>panel('<strong>'+text(r.name)+'</strong>'+line('<b>'+r.count[0]+' / '+r.count[1]+'</b>'+
+        '<progress aria-label="'+text(r.name)+'" value="'+r.count[0]+'" max="'+r.count[1]+'"></progress>')+reward('dx_'+r.cat))).join('')+'</div>';
+    }
+    function custom(mode){
+      if (mode==='looks') return looks(X.shop()||{});
+      if (mode==='titles') return titles();
+      if (mode==='dex') return dex();
+      return '';
+    }
+    function handle(action,value,node,event){
+      if (!action.startsWith('sp-')) return false;
+      if (typeof pending!=='undefined' && pending) return true;
+      pick('');
+      if (action==='sp-rewards') {
+        const count = X.dexClaim && X.dexClaim();
+        notify(count ? '칭호 '+count+'개를 받았어요.' : count===0 ? '모든 보상을 확인했어요.' : '지급을 확인할 수 없어요.');
+        return true;
+      }
+      if (action==='sp-name') { draft = node.value; return true; }
+      if (action==='sp-choose') {
+        if (event && event.type!=='change') return true;
+        picks[value] = node.value;
+      } else if (action==='sp-accept') {
+        const field = node.closest('.ys2-sp').querySelector('input');
+        draft = String(field.value).replace(/[<>"'\x60]/g,'').trim().replace(/\s+/g,' ').slice(0,12);
+        picks['big.stand'] = draft;
+        if (!draft) notify('이름을 입력해 주세요.');
+      } else if (action==='sp-replace') replace = value;
+      else if (action==='sp-cancel') replace = '';
+      else {
+        let ok = false;
+        if (action==='sp-level') ok = setLevel(value);
+        else if (action==='sp-edit' && /^big\.(stand|statue)$/.test(value)) {
+          ok = tx(s => X.own('big',value.slice(4)) && mutate(s,value));
+          if (ok) { delete picks[value]; draft = ''; }
+        } else ok = editLook(action,value);
+        replace = '';
+        if (!ok) { notify('저장하지 못했어요. 다시 확인해 주세요.'); return true; }
+      }
+      draw();
+      return true;
+    }
+    return {extra,custom,handle,reserve,mutate,confirm,consume,close};
+  })();
+
 })();

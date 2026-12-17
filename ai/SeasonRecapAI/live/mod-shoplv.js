@@ -170,15 +170,10 @@
   function brPick(v) {
     var z = v.split('|'), k = z[0], b = z[1], p = k.split('.'), s = S(); if (!s || !BR[b] || lvOf(k) < 3 || !X.own(p[0], p[1])) return;
     var r = rec(k); r.brs = r.brs || {};
-    if (!r.br) r.brs[b] = 1;
-    else if (!r.brs[b]) { var cost = brCost(p[0], p[1]); if (X.wallet() < cost) return; s.spent += cost; r.brs[b] = 1; quiet('🌿', BR[b].n + ' 갈래를 열었어요', '이제 경기마다 두 갈래를 바꿔 입을 수 있어요'); }
+    // Both branches are free. Keep historical paid markers intact.
     r.br = b; try { X.save(); } catch (e) { } lvcSync(); X.draw();
   }
-  function lvBuy(k) {
-    var p = k.split('.'), s = S(), L = lvOf(k); if (!s || L >= 4 || !X.own(p[0], p[1])) return;
-    var cost = lvCost(p[0], p[1], L + 1); if (X.wallet() < cost) return;
-    s.spent += cost; rec(k).buy = L + 1; try { X.save(); } catch (e) { } lvcSync(); X.draw();
-    var it = X.item(p[0], p[1]); quiet('🎚', (it ? it[1] : '꾸미기') + ' Lv' + (L + 1), LV[L + 1].n + ' · ' + LV[L + 1].d);
+  function lvBuy(k) { return false; // Mission progress only.
   }
 
   document.addEventListener('click', function (e) {

@@ -379,3 +379,53 @@
 
 #ys2 .ys2-options{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px}
 #ys2 .ys2-options select{font-size:14px;background:#191b1e;color:#f4f5f3;border:1px solid #747a81;border-radius:6px;height:36px}
+
+
+
+/* Saved outfits, one-use records and decoration options */
+#ys2 .ys2-sp-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));
+  gap:14px;
+  margin:20px 0;
+}
+#ys2 .ys2-sp {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:9px;
+  min-width:0;
+  margin:10px 0;
+  padding:14px;
+  background:#1b1e21;
+  border:1px solid #44494e;
+  border-radius:12px;
+  text-align:left;
+  white-space:normal;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  line-height:1.55;
+  color:#f4f5f3;
+}
+#ys2 .ys2-sp-grid .ys2-sp { margin:0 }
+#ys2 .ys2-sp strong { font-size:1.08em; font-weight:750; color:#f4f5f3 }
+#ys2 .ys2-sp b { color:#80d9ba; font-weight:700 }
+#ys2 .ys2-sp-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+#ys2 .ys2-sp progress { accent-color:#80d9ba; height:10px; flex:1; min-width:56px; max-width:100% }
+#ys2 .ys2-sp :is(select,input[type=text]) { width:100%; min-height:44px; background:#111315; border-color:#7e858b; color:#f4f5f3 }
+#ys2 .ys2-sp label { display:grid; gap:6px; min-width:0; font-weight:600 }
+#ys2 .ys2-sp button {
+  background:#282c30;
+  border:1px solid #777f87;
+  border-radius:8px;
+  min-height:44px;
+  padding:6px 13px;
+  color:#f4f5f3;
+  white-space:normal;
+  font-size:max(14px,.94em);
+  font-weight:650;
+}
+#ys2 .ys2-sp button[aria-pressed=true] { border-color:#ffbc52; background:#3a2d19; color:#ffcf83 }
+#ys2 .ys2-sp button:hover:not(:disabled) { background:#393d41; border-color:#e0e5e9 }
+#ys2 .ys2-sp small, #ys2 .ys2-custom>small { display:block; font-size:max(14px,.92em); color:#bfc6ce; line-height:1.55; white-space:normal; margin:0 }
+#ys2 .ys2-custom>h2 { margin-bottom:10px }
