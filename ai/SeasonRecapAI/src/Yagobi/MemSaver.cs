@@ -1,4 +1,5 @@
 using System;
+using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 
 namespace Yagobi
@@ -28,6 +29,10 @@ namespace Yagobi
             _memTimer.Start();
         }
 
+        private static bool OvOpen(Form f) => f != null && !f.IsDisposed && !f.Disposing;
+        private bool OverlaysOpen() => OvOpen(_overlay) || OvOpen(_note) || OvOpen(_pp) || OvOpen(_caption)
+            || OvOpen(_ck) || OvOpen(_goal) || OvOpen(_fj);
+
         private void MemTick()
         {
             try
@@ -35,6 +40,10 @@ namespace Yagobi
                 var core = _web?.CoreWebView2;
                 if (core == null || IsDisposed) return;
                 bool hidden = !Visible || WindowState == System.Windows.Forms.FormWindowState.Minimized;
+                // mem-share-v1 (jacob 12-18 02:19 KST, Leyton match: no overlay at all until Yagobi restart). With ovmem
+                // the overlays share the dashboard's renderer (process-per-site); a Low target set before kick-off left the
+                // overlay windows unpainted although their pages said 'show'. Keep Normal while any overlay window is open.
+                if (hidden && _ovShare && OverlaysOpen()) hidden = false;
                 if (!hidden) { _memHiddenAt = DateTime.MinValue; if (_memLow) { _memLow = false; core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; YLog.Write("[메모리] 창이 보여서 보통으로"); } return; }
                 if (_memHiddenAt == DateTime.MinValue) { _memHiddenAt = DateTime.UtcNow; return; }
                 if (!_memLow && DateTime.UtcNow - _memHiddenAt >= TimeSpan.FromSeconds(30))
