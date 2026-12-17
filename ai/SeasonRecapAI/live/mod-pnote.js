@@ -1252,7 +1252,7 @@
   }
   function xiWords(n) { return String(n || '').trim().toLowerCase().replace(/[.…]+$/, '').split(/\s+/); }
   function xiKey(n) { var w = xiWords(n); return (w.length > 1 ? w[0].charAt(0) + ' ' : '') + w[w.length - 1]; }
-  function xiMark(n) { var w = xiWords(n), sur = w[w.length - 1]; xiMark(n); S.xiL['any:' + sur] = 1; if (w.length === 1) S.xiL['one:' + sur] = 1; }
+  function xiMark(n) { var w = xiWords(n), sur = w[w.length - 1]; S.xiL[xiKey(n)] = 1; S.xiL['any:' + sur] = 1; if (w.length === 1) S.xiL['one:' + sur] = 1; }
   // sub-real-v2 + Fable c26 S-2: a starter is the same initial+surname, or a surname where either side shows the surname alone
   function isXi(n) { var L = S.xiL || {}, w = xiWords(n), sur = w[w.length - 1]; return !!(L[xiKey(n)] || L['one:' + sur] || (w.length === 1 && L['any:' + sur])); }
   function pn6Main(v) {
