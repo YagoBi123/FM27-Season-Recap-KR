@@ -3188,6 +3188,104 @@
   .s2 .p3t-stats{padding:12px 0;border-block:1px dashed #a08b63;margin:16px 0;font-size:15px;color:#453627;line-height:1.85}
   @container stand2 (max-width:899px){.s2 .p3t-grid{grid-template-columns:minmax(0,1fr)}.s2 .p3t-grid .p3t-print{max-width:380px;margin:auto}.s2 .p3t-nav{gap:4px}.s2 .p3t-nav .s2-btn{padding-inline:8px}}
   `);
+    // Daily page four. The saved month holds points and games, never past ranks.
+    vPress.league=({d,g,f,say,pick})=>{
+      if(!f.current || !d.club || !d.division || !d.season || d._tableOld ||
+          g && (!f.league || g.league===false || g.comp && g.comp!==d.division)) return '';
+      const dateOf=x=>{
+        const t=day({date:x});
+        return /^\d{4}-\d\d-\d\d$/.test(t) && Number.isFinite(Date.parse(t)) && new Date(t).toISOString().slice(0,10)===t?t:'';
+      };
+      const st=d.status||{}, today=dateOf(d.gameDate), list=a=>Array.isArray(a)?a.filter(Boolean):[];
+      const scope=r=>[r.div,r.division,r.comp].every(t=>!t || t===d.division) &&
+        (!r.season || r.season===d.season) && (!r.club || r.club===d.club) && (!r.career || r.career===d.career);
+      const current=r=>scope(r) && [r.date,r.asOf].every(v=>!v || dateOf(v)===today);
+      if(!today || !current(st) || d.tableDate && dateOf(d.tableDate)!==today) return '';
+      const table=list(d.table), own=table.filter(r=>r.mine===true);
+      const me=own.length===1?own[0]:!own.length?table.find(r=>r.team===d.club):null;
+      const usable=r=>r && r.team && current(r) && [r.pos,r.played,r.points].every(natural) && +r.pos>0 &&
+        table.filter(x=>x.team===r.team).length===1 && table.filter(x=>+x.pos===+r.pos).length===1;
+      const adj=usable(me) && me.team===d.club && (!natural(st.played)||+me.played===+st.played) &&
+        (!natural(st.position)||+me.pos===+st.position) && (!natural(st.points)||+me.points===+st.points) ?
+        table.filter(r=>Math.abs(r.pos-me.pos)===1 && usable(r) && !r.mine && r.team!==d.club):[];
+      const line=(l,r)=>'<div class="p3lg-line"><span>'+e(l)+'</span><b>'+e(r)+'</b></div>';
+      const head=t=>'<h3>'+e(t)+'</h3>';
+      let lead='', graphic='', detail='';
+      if(adj.length) {
+        const rows=adj.concat(me).sort((a,b)=>a.pos-b.pos);
+        const near=adj.slice().sort((a,b)=>Math.abs(a.points-me.points)-Math.abs(b.points-me.points)||a.pos-b.pos)[0];
+        const gap=Math.abs(near.points-me.points), side=+near.pos<+me.pos?'위':'아래';
+        lead='<h2>한 계단의 차이</h2>'+say(pick(
+          '한 계단 '+side+'의 '+near.team+'. 우리 팀과의 승점 차는 '+gap+'점이다.',
+          '현재 바로 '+side+' 순위의 팀과 승점 '+gap+'점 차이다. 두 팀이 치른 경기 수도 함께 보자.',
+          '바로 '+side+' 구단의 승점은 '+near.points+'점이다. 우리 팀과는 '+gap+'점 차이다.',
+          '오늘 순위표에서 우리 팀 바로 '+side+'를 살펴봤다. '+near.team+' 쪽과는 승점 차가 '+gap+'점이다.'));
+        graphic='<table><caption>리그 순위표 · 우리 팀과의 승점 차</caption>'+
+          '<thead><tr><th>순위</th><th>구단</th><th>경기</th><th>승점</th><th>차이</th></tr></thead><tbody>'+
+          rows.map(r=>'<tr'+(r===me?' class="p3lg-us"':'')+'><td>'+e(r.pos)+'위</td><th scope="row">'+e(r.team)+
+            '</th><td>'+e(r.played)+'</td><td>'+e(r.points)+'점</td><td>'+(r===me?'—':Math.abs(me.points-r.points)+'점')+'</td></tr>').join('')+
+          '</tbody></table>';
+        let old;
+        try { old=Y.loadJson(Y.careerKey(d,'tblsnap'),null); } catch (_) {}
+        if(old && old.season===d.season && old.div===d.division && scope(old)) {
+          for(const month of Object.keys(old.m||{}).sort().reverse()) {
+            const hit=old.m[month], date=dateOf(hit&&hit.d);
+            if(!date || date>=today || date.slice(0,7)!==month || !hit.t || !scope(hit)) continue;
+            const delta=r=>{
+              const q=hit.t[r.team];
+              if(!Array.isArray(q) || !natural(q[0]) || !natural(q[6])) return '';
+              const n=+r.played-q[0], p=+r.points-q[6];
+              return n>0 && p>=0 && p<=3*n ? n+'경기 · +'+p+'점' : '';
+            };
+            const comparable=rows.filter(delta);
+            if(!comparable.includes(me) || comparable.length<2) continue;
+            detail+=head(date+' 이후 승점 변화')+comparable.map(r=>line(r.team,delta(r))).join('');
+            break;
+          }
+        }
+      }
+      const stats=d.stats||{}, transfers=list(stats.transfers);
+      const buys=current(stats)?transfers.filter(r=>current(r) && r.team && !r.mine && r.team!==d.club &&
+        natural(r.inCount) && +r.inCount>0 && transfers.filter(x=>x.team===r.team).length===1 &&
+        table.some(x=>x.team===r.team && usable(x))):[];
+      if(buys.length) detail+='<details><summary>다른 구단의 리그 영입 집계</summary>'+buys.map(r=>line(r.team,r.inCount+'명')).join('')+'</details>';
+      const rival=d.extras?.rival;
+      if(g && g.opp && g.comp===d.division && rival && rival.team===g.opp && scope(rival) && dateOf(g.date)) {
+        const prev=games(d).filter(x=>x.opp===g.opp && x.comp===g.comp && dateOf(x.date) && day(x)<day(g) &&
+          x.league!==false && scope(x) && !x.aet && !x.pens && !x.shootout && !x.extraTime);
+        if(prev.length && (!prev[1] || day(prev[0])!==day(prev[1])) && !g.aet && !g.pens && !g.shootout && !g.extraTime) {
+          detail+=head('라이벌전 · '+g.opp)+[prev[0],g].map(x=>line(day(x)+(x.home===true?' 홈':x.home===false?' 원정':''),score(x))).join('');
+        }
+      }
+      if(!lead && !detail) return '';
+      return '<article class="p3lg"><header><b>4면　/　리그와 다른 구단</b><span>'+e([d.division,today].join('　·　'))+
+        '</span></header><div class="p3lg-grid'+(graphic?'':' p3lg-only')+'"><div><small>FM 스포츠 데일리　·　가상 편집부</small>'+lead+
+        detail+'</div>'+graphic+'</div></article>';
+    };
+    styles.push(`
+  .s2 .p3lg{max-width:1220px;margin:auto;background:#f6f0de;color:#282219;padding:18px clamp(16px,2.4cqw,36px);font-size:clamp(16px,1.4cqw,18px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .s2 .p3lg header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 15px;align-items:center;border-bottom:4px double #443c30;padding:0 0 10px}
+  .s2 .p3lg header b,.s2 .p3lg summary{font-weight:800;color:#81283d}
+  .s2 .p3lg header span,.s2 .p3lg small{font-size:14px;color:#645342}
+  .s2 .p3lg-grid{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);align-items:start;gap:clamp(18px,3cqw,42px);padding:18px 0 12px}
+  .s2 .p3lg h2{font:900 clamp(26px,3.2cqw,33px)/1.35 var(--ser);letter-spacing:-.05em;margin:8px 0;color:inherit}
+  .s2 .p3lg h3{font:800 1em/1.6 var(--ser);margin:15px 0 4px;color:inherit}
+  .s2 .p3lg p{font:500 1em/1.75 var(--ser);margin:5px 0 10px;color:inherit}
+  .s2 .p3lg table{width:100%;border-collapse:collapse;color:inherit;background:transparent;font-size:1em;line-height:1.5}
+  .s2 .p3lg caption{text-align:left;font-size:14px;color:#594c3f;padding-bottom:7px}
+  .s2 .p3lg th,.s2 .p3lg td{padding:10px 6px;text-align:right;border:0;border-bottom:1px solid #c6b999;color:inherit;background:transparent;white-space:normal}
+  .s2 .p3lg tr>:nth-child(2){text-align:left;width:44%}
+  .s2 .p3lg thead{border-top:2px solid #39332c;font-size:.88em}
+  .s2 .p3lg .p3lg-us{background:#79233a;color:#fff}
+  .s2 .p3lg-line{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #c6b999;padding:6px 0;font-size:.94em}
+  .s2 .p3lg summary{cursor:pointer;margin:14px 0 6px;font-size:.92em}
+  .s2 .p3lg-only{display:block;max-width:44em;margin:auto}
+  @container stand2 (max-width:899px){
+    .s2 .p3lg-grid{grid-template-columns:minmax(0,1fr)}
+    .s2 .p3lg th,.s2 .p3lg td{padding:9px 3px;font-size:15px}
+    .s2 .p3lg tr>:nth-child(2){width:36%}
+  }
+  `);
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
