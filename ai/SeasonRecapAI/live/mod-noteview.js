@@ -83,6 +83,24 @@
     + '& .gt-nv i:hover{background:#2e2e2e!important;color:#f2b134!important}'
     + '& .gt-pg{position:absolute!important;left:88px!important;right:0!important;bottom:0!important;height:2px!important;display:flex!important;gap:2px!important;pointer-events:none!important;z-index:2}'
     + '& .gt-pg>i{flex:1;background:var(--pn-trk)!important;position:relative;overflow:hidden}&.pin .gt-pg>i.now{background:var(--pn-ac)!important}& .gt-pg>i.on{background:var(--pn-trk)!important;opacity:.6}'
+    // 13 CSS px stays above 12 at the normal 720p zoom (0.93). Keep the host rectangle fixed.
+    + '& :is(.gt-tab b.sm,.gt-tab u,.gt-k,.gt-k>b,.gt-v.xs,.gt-yct span,.gt-sch,.gt-och,.nx-cap,.nx-lad div,.nx-lad u,.nx-kv span,.nx-kv i,.nx-rtx span,.nx-chip){font-size:13px!important}'
+    // The parent already enters. A second translate on the full-width label clips its trailing edge.
+    + '&.gt2.gt-in .g2-hd b{animation:none!important}'
+    + '& .gt-mid{padding:4px 9px!important}& .gt-bx{gap:2px!important}& .gt-v em,& .gt-v b{line-height:1.22!important}'
+    + '& .gt-v.wrap,& .gt-v.wrap em,& .gt-v.wrap b{font-size:13px!important;line-height:17px!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}'
+    + '& .gt-side .gt-pic :is(.nx-cap,.nx-kv span,.nx-kv i,.nx-rtx span,.nx-chip){font-size:13px!important}'
+    + '& .gt-side:has(.gt-booked),& .gt-pic:has(.gt-booked){flex:0 0 232px!important;width:232px!important;min-width:232px!important;max-width:232px!important}'
+    + '& .gt-booked{display:grid;width:100%;padding-inline:6px;gap:1px;color:var(--pn-tx);font-size:13px;line-height:16px}'
+    + '& .gt-booked>span{display:flex;justify-content:space-between;align-items:center;gap:4px}& .gt-booked b{flex:none;color:var(--pn-ac)}'
+    + '& .gt-och{padding-inline:3px;gap:1px}& .gt-sch{padding-inline:3px;gap:2px;line-height:16px}& .gt-sch b{letter-spacing:-.035em}'
+    + '& .nx-lad div{gap:2px}& .nx-lad u{letter-spacing:-.035em}& .gt-tab s{line-height:1.35!important}'
+    + 'html body .gs.gs-live.gt.g2l .g2l-in{align-items:center;gap:6px}html body .gs.gs-live.gt.g2l :is(.g2l-in>b,.g2l-s){font-size:13px}'
+    + 'html body .gs.gs-live.gt.g2l .g2l-in.tight{display:block;white-space:normal;line-height:15px;letter-spacing:-.025em}'
+    + 'html body .gs.gs-live.gt.g2l .tight :is(.g2l-v,.g2l-s){font-size:13px;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}'
+    + 'html body .gs.gs-live.gt.g2l .tight s,html body .gs.gs-live.gt.g2l .tight b{margin-right:5px}'
+    + 'html body .gs.gs-live.gt.g2l .tight .g2l-v:before{content:"";display:block}html body .gs.gs-live.gt.g2l .tight .g2l-s{margin-left:5px}'
+    + 'html body .gs.gs-live.gt.g2l .tight+.g2-r{position:absolute;right:8px;top:2px}'
     + 'html body .gs.gs-live.gt.g2l.g2l.g2l{height:34px!important;min-height:34px!important;max-height:34px!important}').replace(/&/g, GS_SZ_B).replace(/@/g, GS_SZ_B.slice(10));
 
   function gsStoryCss() {
@@ -155,7 +173,7 @@
       for (var li = 0; li < lr.length; li++) if (lr[li] && lr[li].me) { lme = li; break; }
       var lst = lme < 0 ? 0 : Math.max(0, Math.min(lme - 1, lr.length - lmax));
       var rows = lr.slice(lst, lst + lmax).map(function (r) {
-        return '<div class="' + (r && r.me ? 'me' : '') + '"><span>' + esc(r && r.pos != null ? String(r.pos) : '') + '</span><u>' + esc(r && r.name || '') + '</u>' + (r && r.pts != null ? '<i>' + esc(String(r.pts)) + '</i>' : '') + '</div>';
+        return '<div class="' + (r && r.me ? 'me' : '') + '"><span>' + esc(r && r.pos != null ? String(r.pos) : '') + '</span><u title="' + esc(r && r.name || '') + '">' + esc(gsClubLabel(r && r.name, 5)) + '</u>' + (r && r.pts != null ? '<i>' + esc(String(r.pts)) + '</i>' : '') + '</div>';
       });
       if (hasCut) rows.push('<div class="cut"><span>' + esc(pic.cut.pos != null ? String(pic.cut.pos) : '') + '</span><u>' + esc(pic.cut.label || '강등선') + '</u>' + (pic.cut.pts != null ? '<i>' + esc(String(pic.cut.pts)) + '</i>' : '') + '</div>');
       return '<div class="nx-lad">' + rows.join('') + '</div>';
@@ -233,6 +251,21 @@
       else w += fs * 0.61;
     }
     return w;
+  }
+  // Narrow supplementary columns use conventional short names. Keep both ends when no alias exists.
+  function gsClubLabel(name, n) {
+    var full = String(name || '').trim(), v = full.replace(/\s+(?:시티|타운|원더러스|로버스|애슬레틱|카운티|FC|AFC)$/i, '') || full;
+    var shorts = {'웨스트 브로미치 앨비언':'웨스트브롬','토트넘 홋스퍼':'토트넘','노팅엄 포리스트':'노팅엄','크리스털 팰리스':'팰리스','맨체스터 시티':'맨시티','맨체스터 유나이티드':'맨유'};
+    v = Object.prototype.hasOwnProperty.call(shorts,full) ? shorts[full] : v;
+    if (gsStrPx(v,13) <= n * 13) return v;
+    var small = {'울버햄프턴':'울브스','웨스트브롬':'WBA','브래드포드':'BFD'};
+    if (Object.prototype.hasOwnProperty.call(small,v)) return small[v];
+    var a = v.split(/\s+/);
+    if (a.length > 1 && /^[a-z]/i.test(v)) return a.map(function (x) { return x.charAt(0); }).join('').toUpperCase();
+    return v.slice(0,n-1) + v.slice(-1);
+  }
+  function gsResultTxt(t) {
+    return String(t || '').replace(/(\d+)경기 연속 무승부/g,'$1연속 무').replace(/무패 (\d+)경기/g,'$1경기 무패');
   }
   function gsTrimSafe(s, maxPx, fs, addDots) {
     s = String(s || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -458,7 +491,7 @@
       var ladRows = (p.rows && p.rows.length) ? p.rows.slice(0, 3).map(function (r) { return { pos: r.pos, name: plain(r.team), pts: r.pts, me: !!r.me }; })
         : p.chips.slice(0, 3).map(function (ch) { return { pos: plain(ch.v).replace(/[^0-9]/g, '') || '·', name: plain(ch.k).replace(/\s*·\s*지금/, ''), pts: plain(ch.v).replace(/\s*[▲▼]\d+/, ''), me: !!ch.on }; });
       var cutR = p.cut || ((p.rows && p.rows.length) ? gsCutOf(ladRows) : null);
-      picH = gsPicHtml({ type: 'ladder', rows: ladRows, cut: cutR }, th, plain(v2));
+      picH = gsPicHtml({ type: 'ladder', rows: ladRows.map(function (r) { return Object.assign({},r,{ name:gsClubLabel(r.name,5) }); }), cut: cutR }, th, plain(v2));
     } else if (p.t === 'stake' && ((p.tri && p.tri.length) || (p.chips && p.chips.length))) {
       var stL = (p.tri && p.tri.length) ? p.tri : p.chips, sOn = stL.filter(function (x) { return x.on; })[0] || stL[0];
       kd = 'stake'; lb2 = '오늘'; en = 'MATCH';
@@ -472,7 +505,7 @@
       } else {
         picH = '<div class="gt-stk3">' + stL.slice(0, 3).map(function (x) {
           var xk = plain(x.k || ''), sl = /^이기/.test(xk) ? '승' : /^비기/.test(xk) ? '무' : /^지/.test(xk) ? '패' : xk.slice(0, 2);
-          return '<div class="gt-sch' + (x.on ? ' on' : '') + (x.bad ? ' bad' : '') + '"><span>' + esc(sl) + '</span><b>' + esc(gsTrimSafe(plain(x.v), 76, 10.5, false)) + '</b></div>';
+          return '<div class="gt-sch' + (x.on ? ' on' : '') + (x.bad ? ' bad' : '') + '"><span>' + esc(sl) + '</span><b>' + esc(gsResultTxt(plain(x.v))) + '</b></div>';
         }).join('') + '</div>';
       }
     } else if (p.t === 'card' && ((p.chips && p.chips.length) || (p.rows && p.rows.length))) {
@@ -484,19 +517,20 @@
     } else if (p.t === 'other' || p.chips) {
       kd = 'other'; lb2 = '다른 구장'; en = 'SCORES';
       k2 = plain(p.ck || '다른 경기장');
-      var shO = function (s) { s = plain(s).replace(/\s*(유나이티드|시티|타운|알비온|원더러스|로버스|애슬레틱|카운티|FC|AFC)$/i, '').trim() || plain(s); var w = s.split(' ')[0]; return (w.length >= 2 ? w : s).slice(0, 4); };
+      var shO = function (s) { return gsClubLabel(plain(s), 3); };
       var mapCh = function (ch) {
         var pts = plain(ch.k).split(/\s*:\s*/), hN = shO(pts[0] || ''), aN = shO(pts[1] || '');
         return { pair: hN + (aN ? '·' + aN : ''), full: plain(ch.k).replace(/\s*:\s*/, ' <em>' + esc(plain(ch.v)) + '</em> '), sc: plain(ch.v), tm: '' };
       };
       var oRows = (p.rows && p.rows.length) ? p.rows.slice(0, 3).map(function (r) {
-        return { pair: shO(r.h) + '·' + shO(r.a), full: plain(r.h) + ' <em>' + r.hs + '–' + r.as + '</em> ' + plain(r.a), sc: r.hs + '–' + r.as, tm: plain(r.tm || '') };
+        var longPair = gsStrPx(plain(r.h) + plain(r.a), 14) > 193;
+        return { pair: shO(r.h) + '·' + shO(r.a), title: plain(r.h) + ' · ' + plain(r.a), full: esc(longPair ? gsClubLabel(plain(r.h), 6) : plain(r.h)) + ' <em>' + esc(String(r.hs)) + '–' + esc(String(r.as)) + '</em> ' + esc(longPair ? gsClubLabel(plain(r.a), 6) : plain(r.a)), sc: r.hs + '–' + r.as, tm: plain(r.tm || '') };
       }) : (p.chips || []).slice(0, 3).map(mapCh);
       if (oRows.length < 3 && p.chips && p.chips.length > oRows.length) oRows = oRows.concat(p.chips.slice(oRows.length, 3).map(mapCh));
       v2 = oRows[0] ? oRows[0].full : '<em>LIVE</em>';
       var ch2 = oRows.slice(1, 3);
       if (!ch2.length) ch2 = [{ pair: oRows[0] && oRows[0].tm === 'FT' ? '타구장 종료' : '타구장 단독', sc: (oRows[0] && oRows[0].tm) || 'LIVE' }];
-      picH = '<div class="gt-ots">' + ch2.map(function (g0) { return '<div class="gt-och"><u>' + esc(g0.pair) + '</u><b>' + esc(g0.sc) + '</b></div>'; }).join('') + '</div>';
+      picH = '<div class="gt-ots">' + ch2.map(function (g0) { return '<div class="gt-och"><u title="' + esc(g0.title || g0.pair) + '">' + esc(g0.pair) + '</u><b>' + esc(g0.sc) + '</b></div>'; }).join('') + '</div>';
     } else if (p.race) {
       var R = p.race, Wd = 118, Hd = 48, xm = Math.max(90, R.min || 0), ym = 0;
       (R.pts || []).forEach(function (q) { ym = Math.max(ym, +q[1] || 0, +q[2] || 0); }); ym = Math.max(1, ym) * 1.15;
@@ -525,9 +559,18 @@
       k2 = plain(p.l2 || '경기 정보'); v2 = String(p.l1 || '<em>LIVE</em>'); sub2 = plain(p.l2 || '');
       picH = gsPicHtml({ type: 'kv', k: '경기 상황', v: c.mn ? c.mn + '′' : 'LIVE', sub: plain(T.us || '') }, th, plain(v2));
     }
-    var kFit = gsTrimSafe(k2 || lb2, 248, 11, true);
+    var kFit = gsTrimSafe(k2 || lb2, 246, 13, true);
     var vFit = gsFitV(v2, 248);
-    if (oneLn) return gsL2(c, P, i, p, T, cv, { k: esc(kFit), v: vFit.v, sub: esc(gsTrimSafe(sub2, 220, 12, true)), lb: lb2, pin: pin, tri: triL2 });
+    if (oneLn) return gsL2(c, P, i, p, T, cv, { k: esc(k2 || lb2), v: v2, sub: esc(sub2), lb: lb2, pin: pin, tri: triL2 });
+    // Use the duplicate count's space for one booking per row, retaining the minute.
+    if (kd === 'card' && cList.length > 1) {
+      vFit = { v:'<em>' + cList.length + '명</em> 경고', vc:'' };
+      picH = '<div class="gt-booked">' + cList.slice(0,3).map(function (x) {
+        return '<span>' + esc(x.n) + (x.mn == null ? '' : '<b>' + esc(String(x.mn)) + '′</b>') + '</span>';
+      }).join('') + '</div>';
+    } else if (vFit.v.indexOf('…') >= 0 || gsStrPx(plain(v2),13) > 223) {
+      vFit = { vc:' wrap', v:v2 };
+    }
     var szData = { kd: kd, en: en, lb: lb2, k: kFit, v: vFit.v, vc: vFit.vc, picH: picH, picCls: picCls, pin: pin, cVars: cVars };
     if (!gsSlim() && !/(^|\s)ysk-ovset-/.test((document.body && document.body.className) || '')) return gsT2(c, P, i, p, T, cVars, cr, szData);
     var enCls = en.length >= 8 ? ' class="sm"' : '', lbCls = gsStrPx(lb2, 13.5) > 54 ? ' class="sm"' : '';
@@ -545,19 +588,30 @@
   function gsLbAt(lb, c) { var m = c && c.mn != null ? +c.mn : NaN; return ' data-glb="' + esc(String(lb || '')) + '"' + (m >= 0 && m <= 2 ? ' data-gko="1"' : ''); }
   /* pp-merge-v1 B: the same page as one 34-px line (English caps · title · amber number · short line · minute · dots), for the 선수 기록 판's head */
   function gsL2(c, P, i, p, T, cv, o) {
-    var plain = function (s) { return String(s || '').replace(/<[^>]+>/g, ''); }, trimT = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length <= n ? t : t.slice(0, n - 1).replace(/[\s·]+$/, '') + '…'; };
+    var plain = function (s) { return String(s || '').replace(/<[^>]+>/g, ''); };
     var N = p.nk, en = GT_EN[o.lb] || 'INFO', t0 = N ? plain(N.tag) : plain(o.lb), k0 = plain(o.k), ti = k0 || t0, v = String(o.v || ''), sub = plain(o.sub);
     if (p.t === 'rank') { en = 'LIVE TABLE'; ti = '이대로 끝나면'; }
     else if (p.mid) { en = 'MATCH STATS'; v = v.replace(/<small>:<\/small>/g, ' : '); }
     else if (p.t === 'other') en = 'AROUND';
     else if (p.t === 'card') en = 'DISCIPLINE';
-    if (o.tri && p.tri) { v = p.tri.map(function (x) { return x.k + ' <em>' + plain(x.v) + '</em>'; }).join(' · '); ti = t0; }
+    if (o.tri && p.tri) { v = p.tri.map(function (x) { return esc(plain(x.k).replace(/^이기면/,'승').replace(/^비기면/,'무').replace(/^지면/,'패')) + ' <em>' + esc(gsResultTxt(plain(x.v))) + '</em>'; }).join(' · '); ti = t0; }
     v = v.replace(/<(?!\/?em\b)[^>]*>/g, '');
-    if (plain(v).length > 26) { v = esc(trimT(plain(v), 26)); }
-    if (sub && plain(v).length + sub.length > 40) sub = trimT(sub, Math.max(8, 40 - plain(v).length));
+    if (sub && (ti.indexOf(sub) >= 0 || plain(v).indexOf(sub) >= 0)) sub = '';
+    if (p.t === 'race' && p.s) ti = plain(p.s);
+    ti = ti.replace('다른 경기장 · 순위 경쟁 팀','순위 경쟁 팀').replace('한 장 더면 퇴장 · ','퇴장 주의 · ');
+    if (p.t === 'card' && p.rows && p.rows.length > 1) {
+      ti = '한 장 더면 퇴장 · ' + p.rows.length + '명';
+      var all = p.rows.map(function (r) { return plain(r.n); });
+      if (gsStrPx(all.join(' · '),13) > 303) {
+        var shorter = all.map(function (n) { return n.replace(/^([A-Za-z])[^-]+-/, '$1.-'); });
+        if (new Set(shorter).size === all.length) all = shorter;
+      }
+      v = esc(all.join(' · '));
+    }
+    var tight = gsStrPx(ti + plain(v) + sub, 14) > 144;
     var dots = P.length > 1 ? '<span class="g2-dt">' + P.map(function (q, j) { return '<i data-gp="' + j + '"' + (j === i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
     return '<div class="gs gs-live gt g2l' + (p.cls || '') + (o.pin ? ' pin' : '') + '" data-gk="' + esc(p.t + (N && N.id ? ':' + N.id : '')) + '"' + gsLbAt(o.lb, c) + ' style="' + cv + '">'
-      + '<span class="g2l-in" data-gpin="1" title="누르면 이 카드에 고정"><s>' + en + '</s><b>' + esc(trimT(ti, 14)) + '</b><em class="g2l-v">' + v + '</em>' + (sub ? '<span class="g2l-s">' + esc(sub) + '</span>' : '') + '</span>'
+      + '<span class="g2l-in' + (tight ? ' tight' : '') + '" data-gpin="1" title="누르면 이 카드에 고정"><s>' + en + '</s><b>' + esc(ti) + '</b><em class="g2l-v">' + v + '</em>' + (sub ? '<span class="g2l-s">' + esc(sub) + '</span>' : '') + '</span>'
       + '<span class="g2-r">' + (o.pin ? '<u>고정</u>' : '') + (c.mn ? '<em>' + c.mn + '′</em>' : '') + dots + '</span>'
       + (P.length > 1 && !o.pin && c.pa ? '<span class="g2-pr"><i class="gt-pr" data-pa="' + (+c.pa || 0) + '"></i></span>' : '') + '</div>';
   }
