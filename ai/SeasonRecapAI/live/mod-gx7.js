@@ -295,6 +295,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-odds b{font-size:1.15em;white-space:nowrap}
 .gx7-today .lr-odds span:first-child b{color:var(--gx-acc)}
 .gx7-today .lr-n1 .lr-club{min-height:0}
+.gx7-today .lr-club .lr-wait{border-top:1px dashed var(--gx-line);padding-top:10px;color:var(--gx-muted);font-size:max(12px,.88em);text-align:center}
 .gx7-today .lr-club:not(:has(.lr-scale)){justify-content:center;background:var(--gx-panel)}
 .gx7-today .lr-club:not(:has(.lr-aim)) .lr-core>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gx7-today .lr-wide .lr-slot:first-of-type small{left:0}
@@ -558,7 +559,11 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         (legend.length || goal ? '<div class="lr-legend">' + legend.join('') + goal + '</div>' : '') + '</div>';
     }
     function lrClub(d, rows, old) {
-      const s = d.status, pos = lrInt(s.position) ? +s.position : 0, n = lrInt(s.size) && +s.size > 0 ? +s.size : 0;
+      // lr5-club-v1 (jacob 12-17 Leyton League One after 3 games: 'CLUB / 4 TEAMS' and an empty box while the table was not read yet):
+      // the team count comes from the read table only; status.size alone can be a partial or cup-group count. Without the table the
+      // box says so instead of standing empty.
+      const s = d.status, pos = lrInt(s.position) ? +s.position : 0,
+        n = rows ? rows.length : lrInt(s.size) && +s.size >= 10 ? +s.size : 0;
       const goal = String(d.leagueObjective || '').trim();
       const target = goal && pos > 0 && pos <= n ? lrTarget(goal,n) : 0;
       const diff = target - pos;
@@ -575,10 +580,10 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         stats.push('<span>' + esc(k.textContent) + ' <b>' + esc(v.textContent) + '</b></span>');
       });
       return '<div class="lr-card lr-club" data-go="predict" role="button" tabindex="0" title="순위 예측 보기">' +
-        '<div class="lr-core"><div>' + lrCap('CLUB' + (n ? '  /  ' + n + ' TEAMS' : ''),d.club) +
+        '<div class="lr-core"><div>' + lrCap('CLUB' + (rows ? '  /  ' + rows.length + ' TEAMS' : ''),d.club) +
         '<div class="lr-pair">' + (lrInt(pos) && pos > 0 && (!n || pos <= n) ? '<strong>' + pos + '<em>위</em></strong>' : '') +
         '<strong class="gx7-acc">' + fmt(s.points) + '<em>점</em></strong></div></div>' + aim + '</div>' +
-        (rows ? lrRail(rows,pos,target) : '') +
+        (rows ? lrRail(rows,pos,target) : '<div class="lr-wait">순위표를 읽으면 리그 전체 순위 탑과 목표선이 여기에 나와요</div>') +
         (stats.length ? '<div class="lr-odds">' + stats.join('') + '</div>' : '') + '</div>';
     }
     // 1102. All-competition results; only league games count towards a venue grade.
