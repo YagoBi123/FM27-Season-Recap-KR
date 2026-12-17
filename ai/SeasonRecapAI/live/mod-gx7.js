@@ -281,7 +281,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 
   // GX 02 · Finishing
   // Compare official field-player records only.
-  // 02 · 공격. Rejoin only public, per-season player records in the supplied snapshot.
+  // 02 · 공격 / 패스·창의성. Rejoin only public, per-season player records in the supplied snapshot.
   (function () {
     css += `
 .gx7-finishing .gx2-grid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:12px;margin-block:0 12px}
@@ -300,7 +300,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-finishing .gx2-head span:first-child{text-align:left}
 .gx7-finishing .gx2-player{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 8px;text-align:left}
 .gx7-finishing .gx2-player em{grid-row:span 2;font:inherit;color:var(--gx-muted);font-size:12px}
-.gx7-finishing .gx2-player b,.gx7-finishing .gx2-player small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gx7-finishing .gx2-player b,.gx7-finishing .gx2-player small{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .gx7-finishing .gx2-player small,.gx7-finishing .gx2-help{font-size:12px;color:var(--gx-muted);font-weight:400}
 .gx7-finishing .gx2-goal{color:var(--gx-acc);font-size:20px;font-weight:800}
 .gx7-finishing .gx2-r svg{display:block;width:100%;height:72px;overflow:visible}
@@ -337,10 +337,18 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       for (var i = 0; i <= n; i++) ticks.push(+((i * step).toFixed(2)));
       return { end:n * step, ticks:ticks };
     }
-    function tip(z) {
-      return esc(z.name + ' · ' + fmt(z.y) + '골 · 기대 득점 ' + fmt(z.x, 2) + ' · ' + fmt(z.m) + '분' + (z.shots == null ? '' : ' · 슈팅 ' + fmt(z.shots)));
+    // The third argument to finishing is reserved for web recap. Only 'cre' switches axes.
+    var shot = { x:'xg', y:'goals', count:'shots', extra:'슈팅', code:'xG', expected:'기대 득점', unit:'골',
+      kicker:'SHOT ANALYSIS', help:'슈팅 위치와 상황에 따른 득점 확률의 합입니다. 페널티킥을 포함합니다.' };
+    var pass = { x:'xa', y:'assists', count:'kp', extra:'키패스', code:'xA', expected:'기대 도움', unit:'도움',
+      kicker:'PASS ANALYSIS', help:'패스가 골로 이어질 가능성을 바탕으로 계산한 기대 도움의 합입니다.' };
+    function extra(z, metric) {
+      return z.count == null ? '' : ' · ' + metric.extra + ' ' + fmt(z.count);
     }
-    function pairs(rows, median) {
+    function tip(z, metric) {
+      return esc(z.name + ' · ' + fmt(z.y) + metric.unit + ' · ' + metric.expected + ' ' + fmt(z.x, 2) + ' · ' + fmt(z.m) + '분' + extra(z, metric));
+    }
+    function pairs(rows, median, metric) {
       var max = Math.max.apply(null, rows.map(function (z) { return Math.max(z.x, z.y); }));
       var axis = scale(max, 4);
       function x(v) { return (5 + v * 90 / axis.end).toFixed(3) + '%'; }
@@ -348,16 +356,16 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var lines = axis.ticks.map(function (v) { return rule(v, 'stroke="var(--gx-line)"'); }).join('');
       if (median <= max) lines += rule(median, 'stroke="var(--gx-muted)" stroke-dasharray="3 4"');
       var labels = axis.ticks.map(function (v) { return '<span style="left:' + x(v) + '">' + v + '</span>'; }).join('');
-      return '<div class="gx2-r gx2-head"><span>선수 / 출전 시간</span><span class="gx2-axis">' + labels + '</span><span>xG</span><span>골</span><span>차이</span></div>' +
+      return '<div class="gx2-r gx2-head"><span>선수 / 출전 시간</span><span class="gx2-axis">' + labels + '</span><span>' + metric.code + '</span><span>' + metric.unit + '</span><span>차이</span></div>' +
         rows.map(function (z, i) {
-          return '<button type="button" class="gx2-r" title="' + tip(z) + '" data-puid="' + esc(z.id) + '" data-pid="' + esc(z.name) + '"><span class="gx2-player"><em>0' + (i+1) + '</em><b>' + esc(z.name) +
-            '</b><small>' + (z.pos ? esc(z.pos) + ' · ' : '') + fmt(z.m) + '분' + (z.shots == null ? '' : ' · 슈팅 ' + fmt(z.shots)) + '</small></span>' +
+          return '<button type="button" class="gx2-r" title="' + tip(z, metric) + '" data-puid="' + esc(z.id) + '" data-pid="' + esc(z.name) + '"><span class="gx2-player"><em>0' + (i+1) + '</em><b>' + esc(z.name) +
+            '</b><small>' + (z.pos ? esc(z.pos) + ' · ' : '') + fmt(z.m) + '분' + extra(z, metric) + '</small></span>' +
             '<svg aria-hidden="true">' + lines + '<line x1="5%" x2="95%" y1="36" y2="36" stroke="var(--gx-line)"/><line x1="' + x(z.x) + '" x2="' + x(z.y) + '" y1="36" y2="36" stroke="var(--gx-acc)" stroke-width="2.5"/>' +
             '<circle cx="' + x(z.x) + '" cy="36" r="5" fill="var(--gx-panel)" stroke="var(--gx-ink)" stroke-width="2"/><circle cx="' + x(z.y) + '" cy="36" r="6" fill="var(--gx-acc)" stroke="var(--gx-panel)"/></svg>' +
             '<span>' + fmt(z.x, 2) + '</span><b class="gx2-goal">' + fmt(z.y) + '</b><span class="' + tone(z.d) + '">' + (z.d > 0 ? '▲ ' : '▼ ') + signed(z.d) + '</span></button>';
         }).join('');
     }
-    function plot(all) {
+    function plot(all, metric) {
       var max = Math.max.apply(null, all.map(function (z) { return Math.max(z.x, z.y); }));
       var axis = scale(max * 1.04, 5), mx = axis.end;
       function X(v) { return +(40 + 324 * v / mx).toFixed(1); }
@@ -371,7 +379,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var dots = all.slice().sort(function (a,b) { return Math.abs(a.d) - Math.abs(b.d); }).map(function (z) {
         var cx = X(z.x), cy = Yg(z.y), radius = +(3.5 + 2.5 * z.m / maxMin).toFixed(1);
         placed.push([cx-7, cy-7, cx+7, cy+7]);
-        return '<g data-puid="' + esc(z.id) + '" data-pid="' + esc(z.name) + '"><title>' + tip(z) + '</title><circle cx="' + cx + '" cy="' + cy + '" r="' + radius +
+        return '<g data-puid="' + esc(z.id) + '" data-pid="' + esc(z.name) + '"><title>' + tip(z, metric) + '</title><circle cx="' + cx + '" cy="' + cy + '" r="' + radius +
           '" stroke="var(--gx-panel)" stroke-width="1.5" fill="var(--gx-' + (Math.abs(z.d) >= 1 ? 'acc' : 'muted') + ')"/></g>';
       }).join('');
       var labels = '', count = 0;
@@ -393,13 +401,14 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           return true;
         });
       });
-      return '<svg class="gx2-scat" viewBox="0 0 390 344" role="img" aria-label="선수별 기대 득점과 실제 골 분포">' +
+      return '<svg class="gx2-scat" viewBox="0 0 390 344" role="img" aria-label="선수별 ' + metric.expected + '과 실제 ' + metric.unit + ' 분포">' +
         '<path d="M40 30H364L40 294Z" fill="var(--gx-acc)" opacity=".05"/>' + grid +
         '<path d="M40 294L364 30" stroke="var(--gx-muted)" stroke-dasharray="5 4"/>' +
-        text(40,15,'골') + text(364,336,'기대 득점 (xG)','end') + text(48,48,'기대 이상','start','acc') + text(356,282,'기대 미만','end') +
+        text(40,15,metric.unit) + text(364,336,metric.expected + ' (' + metric.code + ')','end') + text(48,48,'기대 이상','start','acc') + text(356,282,'기대 미만','end') +
         '<g class="gx2-names">' + labels + '</g>' + dots + '</svg>';
     }
-    api.finishing = function (d, officialCount) {
+    api.finishing = function (d, officialCount, recap, cat) {
+      var metric = cat === 'cre' ? pass : shot;
       var open = '<section class="gx7 gx7-finishing">', close = '</section>';
       function empty() { return open + blank('공식전 5경기부터 180분 이상 뛴 필드 선수 4명의 기록이 필요해요.') + close; }
       if (officialCount === undefined) officialCount = d && d.status && d.status.played;
@@ -412,31 +421,42 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         if (p.id == null || !String(p.id).trim()) return;
         var k = String(p.id); ids.set(k, ids.has(k) ? null : p);
       });
+      // A duplicated statistics row cannot safely be attributed to a single season total.
+      var seen = new Set();
+      players.forEach(function (r) {
+        if (!r || r.id == null) return;
+        var k = String(r.id);
+        if (seen.has(k)) ids.delete(k);
+        seen.add(k);
+      });
       players.forEach(function (r) {
         if (!r || r.id == null || !r.s) return;
         var k = String(r.id), p = ids.get(k);
-        if (!p || !p.name || p.keeper || /GK/i.test(p.pos || '') || !ok(p.minutes) || p.minutes < 180 || !ok(p.goals) || !ok(r.s.xg)) return;
-        ids.delete(k);
-        all.push({id:k, name:String(p.name).trim(), pos:p.pos, x:+r.s.xg, y:+p.goals, d:+(+p.goals - +r.s.xg).toFixed(8), m:+p.minutes, shots:ok(r.s.shots) ? +r.s.shots : null});
+        if (!p || !p.name || p.keeper || /GK/i.test(p.pos || '') || !ok(p.minutes) || p.minutes < 180 || !ok(p[metric.y]) || !ok(r.s[metric.x])) return;
+        var expected = +r.s[metric.x], actual = +p[metric.y], count = r.s[metric.count];
+        all.push({id:k, name:String(p.name).trim(), pos:p.pos, x:expected, y:actual,
+          d:+(actual - expected).toFixed(8), m:+p.minutes, count:ok(count) ? +count : null});
       });
       if (all.length < 4) return empty();
-      var x = 0, y = 0, shots = 0, above = 0, below = 0;
-      all.forEach(function (z) { x += z.x; y += z.y; if (z.shots == null) shots = null; else if (shots != null) shots += z.shots; if (z.d > 0) above++; if (z.d < 0) below++; });
+      var x = 0, y = 0, count = 0, above = 0, below = 0;
+      all.forEach(function (z) { x += z.x; y += z.y; if (z.count == null) count = null; else if (count != null) count += z.count; if (z.d > 0) above++; if (z.d < 0) below++; });
       var order = function (a,b) { return Math.abs(b.d) - Math.abs(a.d) || b.m-a.m; };
       var rows = [1,-1].reduce(function (a, sign) { return a.concat(all.filter(function (z) { return z.d * sign >= 1; }).sort(order).slice(0,3)); }, []).sort(order);
       var center = mid(all.map(function (z) { return z.x; })), balance = mid(all.map(function (z) { return z.d; }));
-      var key = '<span class="gx2-key"><i></i>기대 득점<i class="gx2-g"></i>실제 골</span>';
-      var left = cap('SHOT ANALYSIS', '기대 득점 vs 골', key) + '<div class="gx7-kpis">' + stat('대상 선수', fmt(all.length)+'명') +
-        stat('슈팅', shots == null ? '–' : fmt(shots)+'회') + stat('기대 득점', fmt(x,2)) + stat('실제 골', fmt(y)+'골','gx7-acc') + stat('골 − xG', signed(y-x),tone(y-x)) + '</div>';
+      var key = '<span class="gx2-key"><i></i>' + metric.expected + '<i class="gx2-g"></i>실제 ' + metric.unit + '</span>';
+      var left = cap(metric.kicker, metric.expected + ' vs ' + metric.unit, key) + '<div class="gx7-kpis">' + stat('대상 선수', fmt(all.length)+'명') +
+        stat(metric.extra, count == null ? '–' : fmt(count)+'회') + stat(metric.expected, fmt(x,2)) + stat('실제 ' + metric.unit, fmt(y)+metric.unit,'gx7-acc') +
+        stat(metric.unit + ' − ' + metric.code, signed(y-x),tone(y-x)) + '</div>';
       if (teamGoals < 10) left += blank('팀이 10골을 넣으면 개인별 차이를 표시해요.');
-      else if (!rows.length) left += blank('기대 득점과 1골 이상 차이 나는 선수가 없어요.');
-      else left += '<div class="gx2-title"><b>기대와 1골 이상 차이 난 선수</b>차이의 절댓값순 · 양쪽 각 3명까지</div>' + pairs(rows, center);
+      else if (!rows.length) left += blank(metric.expected + '과 1' + metric.unit + ' 이상 차이 나는 선수가 없어요.');
+      else left += '<div class="gx2-title"><b>기대와 1' + metric.unit + ' 이상 차이 난 선수</b>차이의 절댓값순 · 양쪽 각 3명까지</div>' + pairs(rows, center, metric);
       var medianLine = teamGoals >= 10 && rows.some(function (z) { return Math.max(z.x,z.y) >= center; }) ? '세로 점선 · ' : '';
-      left += '<div class="gx2-note"><span>' + medianLine + 'xG 중앙값 ' + fmt(center,2) + '</span>' +
-        '<details class="gx2-help"><summary>기대 득점 뜻 보기</summary><p>슈팅 위치와 상황에 따른 득점 확률의 합입니다. 페널티킥을 포함합니다.</p></details></div>' +
+      left += '<div class="gx2-note"><span>' + medianLine + metric.code + ' 중앙값 ' + fmt(center,2) + '</span>' +
+        '<details class="gx2-help"><summary>' + metric.expected + ' 뜻 보기</summary><p>' + metric.help + '</p></details></div>' +
         foot('FM 선수 기록 · 시즌 합계 · 필드 선수 180분 이상', '공식전 전체');
       var right = cap('SQUAD MAP','선수별 분포','n = ' + fmt(all.length)) +
-        '<div class="gx2-title"><span class="gx2-key"><i class="gx2-g"></i>차이 1골 이상</span><span class="gx2-key"><i class="gx2-eq"></i>골 = xG</span></div>' + plot(all) +
+        '<div class="gx2-title"><span class="gx2-key"><i class="gx2-g"></i>차이 1' + metric.unit + ' 이상</span><span class="gx2-key"><i class="gx2-eq"></i>' +
+        metric.unit + ' = ' + metric.code + '</span></div>' + plot(all, metric) +
         '<div class="gx7-kpis gx2-summary">' + stat('기대 초과',fmt(above)+'명','gx7-acc') + stat('기대 미만',fmt(below)+'명') + stat('차이 중앙값',signed(balance)) + '</div>' +
         foot('FM 기록 · 점 크기는 출전 시간', (above + below < all.length ? '기대 일치 ' + fmt(all.length-above-below) + '명' : '같은 위치는 겹침'));
       return open + '<div class="gx2-grid"><div class="gx7-box">' + left + '</div><div class="gx7-box">' + right + '</div></div>' + close;
