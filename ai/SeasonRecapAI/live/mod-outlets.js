@@ -1005,6 +1005,12 @@
     if (!list.length) { if (pm) { v.innerHTML = ''; return; } v.innerHTML = '<div class="card ol-empty"><h3>🗞 가판대</h3><p class="empty">경기가 끝나면 신문 7곳이 1면을 내고, 팬 게시판에 글이 올라와요. 첫 경기 뒤에 다시 와 주세요.</p></div>'; return; }
     if (ST.idx >= list.length) ST.idx = 0;
     var f = curF(d); if (!f && ST.fz) { ST.fz = null; f = facts(d, ST.idx); } if (!f) return; if (f.latest) calNote(f);
+    if (ST.ofLink) {
+      var link = ST.ofLink, game = (d.recent || [])[ST.idx];
+      if (link.host === v && game && ofReader().same(link,d,game) && pf.sub[link.k]) {
+        pf.cur = link.k; pf.mode = 'one';
+      } else { ST.ofLink = null; ST.ofTrail = []; }
+    }
     var ORD = ordered(pf), subs = ORD.filter(function (o) { return pf.sub[o.k]; }); if (!subs.length) subs = [BY.daily];
     if (!pf.sub[pf.cur]) pf.cur = subs[0].k;
     var dates = list.map(function (g, i) { return '<button type="button" data-oldate="' + i + '" class="' + (!ST.fz && i === ST.idx ? 'on' : '') + '" title="' + esc(g.opp) + ' ' + g.gf + '-' + g.ga + '">' + esc(Y.md(g.date)) + ' <i class="r' + esc(g.res || '') + '">' + esc(g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + '</i></button>'; }).join('');
@@ -1034,6 +1040,9 @@
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest || !t.closest('#view-stand, .ol-ph')) return; var ph0 = t.closest('.ol-ph'); if (ph0) HOST.paper = ph0; useST(!!ph0); if (ST.nopick) { e.preventDefault(); return; }
     var b, pf = prefs();
+    if (t.closest('[data-olgo],[data-olcal],[data-olopen],[data-olmode],[data-olpick],[data-olpull],[data-oldate],[data-olsub]')) {
+      ST.ofLink = null; ST.ofTrail = [];
+    }
     if ((b = t.closest('[data-olgo]'))) {
       var g = b.getAttribute('data-olgo');
       STS.idx = ST.idx; STS.fz = ST.fz; STS.sp = 0; STS.key = '';
@@ -1082,7 +1091,7 @@
     var ph = HOST.paper; if (!ph || !ph.isConnected) { ph = document.querySelector('.pp-ov .ol-ph') || document.querySelector('#view-story.on .ol-ph'); if (ph) HOST.paper = ph; }
     var phOn = ph && ph.isConnected && ph.offsetParent && (ph.closest('.pp-ov') || (document.getElementById('view-story') || {}).classList && document.getElementById('view-story').classList.contains('on'));
     if (phOn) { if (e.key === 'Escape') return; useST(true); var ns0 = Math.max(0, Math.min((ST.nsp || 1) - 1, ST.sp + (e.key === 'ArrowLeft' ? -1 : 1))); if (ns0 !== ST.sp) { ST.sp = ns0; rerender(); } e.preventDefault(); return; }
-    var v = document.getElementById('view-stand'); if (!v || !v.classList.contains('on')) return; useST(false); var pf = prefs(); if (e.key !== 'Escape') { if (pf.mode !== 'one') return; var ns = Math.max(0, Math.min((ST.nsp || 2) - 1, ST.sp + (e.key === 'ArrowLeft' ? -1 : 1))); if (ns !== ST.sp) { ST.sp = ns; rerender(); } e.preventDefault(); return; } if (pf.mode === 'one') { pf.mode = 'rack'; savePrefs(pf); rerender(); } });
+    var v = document.getElementById('view-stand'); if (!v || !v.classList.contains('on')) return; useST(false); var pf = prefs(); if (e.key !== 'Escape') { if (pf.mode !== 'one') return; var ns = Math.max(0, Math.min((ST.nsp || 2) - 1, ST.sp + (e.key === 'ArrowLeft' ? -1 : 1))); if (ns !== ST.sp) { ST.sp = ns; rerender(); } e.preventDefault(); return; } if (pf.mode === 'one') { ST.ofLink = null; ST.ofTrail = []; pf.mode = 'rack'; savePrefs(pf); rerender(); } });
   function goTab(v) { try { var b = document.createElement('button'); b.setAttribute('data-v6tab', v); b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove(); } catch (e) { } }
 
   // ── styles (only while 가판대 has been opened; no new fonts, no images) ──
@@ -3348,7 +3357,74 @@
       return body;
     }
     // OF_TEST_HOOK
-
+    // Cross-reading is local to the current host. Subscription, favourite and rack settings never change.
+    const targets={daily:['offside','chron'],whistle:['pitch','daily'],locker:['chron','terrace'],
+      offside:['daily','pitch'],pitch:['whistle','offside'],chron:['terrace','locker'],terrace:['chron','board'],board:['terrace','locker']};
+    function locationOf(d,g,k) {
+      const matching=list(d.recent).slice(0,8).filter(x=>version(d,x)===version(d,g));
+      if(matching.length!==1)return -1;
+      const idx=d.recent.indexOf(matching[0]);
+      if(idx>0&&!ofJournal(d).issues.find(x=>x.id===version(d,g))?.printed?.[k])return -1;
+      return idx;
+    }
+    function usable(d,g,k) {
+      return BY[k]&&prefs().sub[k]&&(k!=='board'||OB())&&locationOf(d,g,k)>=0;
+    }
+    api.links=(panel,s)=>{
+      const {d,g,k}=s;
+      const back=ST.ofTrail?.length?button('back','← 읽던 곳으로'):'';
+      panel.querySelector('[data-ofnav]').innerHTML='<nav class="of-links"><b>같은 호 이어 읽기</b>'+
+        targets[k].map(t=>usable(d,g,t)?button('related',name(t,d)+' ↗',t):
+          '<span>'+e(name(t,d))+' · '+(!prefs().sub[t]?'구독 꺼짐':'같은 호를 열 수 없습니다')+'</span>').join('')+back+'</nav>';
+      if(back)panel.querySelector('.of-head').insertAdjacentHTML('afterbegin',back);
+    };
+    function scrollMark(host) {
+      const marks=[];
+      for(let el=host;el;el=el.parentElement)if(el.scrollHeight>el.clientHeight||el.scrollTop)marks.push([el,el.scrollLeft,el.scrollTop]);
+      return {x:window.scrollX,y:window.scrollY,marks,
+        expanded:Array.from(host.querySelectorAll('details'),el=>el.open)};
+    }
+    api.follow=(act,val,s,host,status)=>{
+      if(!['related','back','open-issue'].includes(act))return false;
+      const d=Y.data?.()||s.d, chain=ST.ofTrail||[], back=act==='back', entry=back?chain[chain.length-1]:null;
+      if(back&&!entry)return true;
+      const k=back?entry.state.k:act==='open-issue'?'chron':val;
+      const prior=act==='open-issue'?ofJournal(d).issues.find(x=>x.id===val):null;
+      const g=back?entry.state.g:prior?list(d.recent).find(x=>version(d,x)===prior.id):s.g;
+      const fail=msg=>{status(msg);return true;};
+      if(act==='open-issue'&&(!prior||!g))return fail(prior?
+        ['요약 보관',prior.date,prior.articles.chron?.title,...list(prior.articles.chron?.lines)].filter(Boolean).join(' · '):'보관한 호를 찾지 못했습니다.');
+      if(!g||!usable(d,g,k)||back&&scope(entry.state.d)!==scope(d))
+        return fail('같은 구단과 시즌의 발행본을 확인할 수 없습니다. 현재 지면을 유지합니다.');
+      const idx=locationOf(d,g,k);
+      if(back) chain.pop();
+      else {
+        chain.push({state:s,mark:scrollMark(host)});
+        if(chain.length>12)chain.shift();
+      }
+      ST.ofTrail=chain;
+      ST.ofLink=chain.length?{k,host,scope:scope(d),id:version(d,g)}:null;
+      ST.idx=idx; ST.fz=null; ST.sp=back?entry.state.spread:0;
+      ST.key=k+'|'+idx;
+      if(back)sessions.set(host,entry.state);
+      else sessions.delete(host);
+      render(d,host,s.pm?'paper':'');
+      const next=host.querySelector('.ofplus[data-ofkey]');
+      if(back){
+        const {marks,x,y,expanded}=entry.mark;
+        Array.from(host.querySelectorAll('details')).forEach((v,j)=>{if(j<expanded.length)v.open=expanded[j];});
+        const restore=()=>{
+          if(!host.isConnected||sessions.get(host)!==entry.state)return;
+          marks.forEach(([el,left,top])=>{el.scrollLeft=left;el.scrollTop=top;});
+          window.scrollTo({left:x,top:y,behavior:'instant'});
+        };
+        restore();requestAnimationFrame(restore);
+      } else if(next) {
+        next.focus({preventScroll:true});
+        next.scrollIntoView({block:'start',behavior:'instant'});
+      }
+      return true;
+    };
     styles.push(`
 .ofplus{container:ofreader / inline-size;display:block;max-width:1160px;min-width:0;margin:20px auto 12px;color:#edf2f0;letter-spacing:-.015em;overflow-wrap:anywhere;word-break:keep-all;font:16px/1.65 Pretendard,"Malgun Gothic",sans-serif;--gold:#f9ce75;--ser:"Yagobi Paper Serif",Batang,serif;--fat:Anton,"Black Han Sans",Pretendard,"Malgun Gothic",sans-serif;--sans:Pretendard,"Malgun Gothic",sans-serif;scroll-margin-top:15px}
 .ofplus *{box-sizing:border-box;min-width:0}.ofplus:focus{outline:none}.ofplus svg{display:block;width:100%;max-width:100%;height:auto}.ofplus h2,.ofplus h3,.ofplus p,.ofplus footer{color:inherit;text-align:start}.ofplus h2,.ofplus h3{line-height:1.32;margin:.6em 0}.ofplus p{margin:.5em 0;font-size:16px;line-height:1.75}.ofplus article{overflow-wrap:anywhere}.ofplus summary{cursor:pointer}.ofplus small{font-size:14px}
@@ -3425,7 +3501,7 @@
       const rows=Array.from(root.querySelectorAll(selector)).filter(x=>!x.closest('table,nav,button,summary,.ol-foot,.ol-folio,.ofplus,.ol-jump,.ol-pjump,.ol-cont,.ol-kv,.ol-note,.ol-trec,.ol-wby,.ol-ads,.ol-ip,.ol-dby'));
       return rows.filter(x=>!rows.some(t=>t!==x&&t.contains(x))).filter(x=>x.textContent.trim().length>=7);
     }
-    return fullReader={paint,journal:ofJournal,letter:i=>api.vLetter?.(i)};
+    return fullReader={paint,same:(l,d,g)=>scope(d)===l.scope&&version(d,g)===l.id,journal:ofJournal,letter:i=>api.vLetter?.(i)};
   }
   function addFolio(v,d,f,k,pm) {
     // A malformed optional source must never take the existing newspaper off screen.
