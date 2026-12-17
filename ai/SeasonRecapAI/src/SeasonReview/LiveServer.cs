@@ -71,6 +71,7 @@ namespace SeasonReview
                 try { YouthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".youth-book.json"); } catch (Exception) { }
                 _listener = new TcpListener(IPAddress.Loopback, _port);
                 _listener.Start();
+                LivePublished.GameGone = false;
                 _running = true;
                 var thread = new Thread(Loop) { IsBackground = true, Name = "Yagobi" };
                 thread.Start();
@@ -111,6 +112,7 @@ namespace SeasonReview
 
         public static void Stop()
         {
+            LivePublished.GameGone = true;
             CurrentLeague = null;
             _running = false;
             try { _listener?.Stop(); } catch (Exception) { }
