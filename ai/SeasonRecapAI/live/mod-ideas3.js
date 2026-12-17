@@ -262,3 +262,82 @@
     return '<div class="dy-list i3dy">' + (html || '<p class="empty">표시할 날짜별 기록이 없습니다.</p>') + '</div>';
   };
 })(window.YG);
+
+// ideas3 · 0903 — present existing deck and shop data on demand.
+(function (Y) {
+  'use strict';
+  var api = Y.mods.ideas3 = Y.mods.ideas3 || {};
+  function sheet(id, rules) {
+    if (document.getElementById(id)) return;
+    var s = document.createElement('style');
+    s.id = id;
+    s.textContent = rules;
+    document.head.appendChild(s);
+  }
+
+  api.deckScore = function (B, best) {
+    sheet('i3-deck-css', [
+      '#view-deck .i3-deck{padding:14px 18px;margin:0 0 14px;border:1px solid var(--hair);border-radius:12px;background:var(--panel);color:var(--ink);font-variant-numeric:tabular-nums}',
+      '.i3-sum,.i3-more{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}',
+      '.i3-sum .ygrade{font-style:normal}.i3-sum .g-D{color:#fff;background:#4b5563}',
+      '.i3-sum .pw-bar{flex:1 1 80px;min-width:60px;height:6px}',
+      '.i3-sum b{font-size:clamp(19px,1.3vw,24px);letter-spacing:.015em}.i3-sum strong{font-size:1.1em;color:var(--ink)}',
+      '.i3-sum span,.i3-more{font-size:13px}.i3-sum .i3-next{font-weight:700}',
+      '.i3-more{margin-top:9px;padding-top:9px;border-top:1px solid var(--hair);color:var(--muted);gap:5px 18px;overflow-wrap:anywhere}',
+      '.i3-more b{color:var(--ink);font-weight:700;margin-left:4px}.i3-more span:last-child{margin-left:auto}'
+    ].join(''));
+    var active = B.syn.filter(function (s) { return s.on; }).length;
+    var pct = B.nextAt ? Math.max(0, Math.min(100, Math.round(B.score * 100 / B.nextAt))) : 100;
+    var grade = Y.esc(B.grade);
+    return '<section class="i3-deck" aria-label="시즌 덱 점수"><div class="i3-sum">'
+      + '<i class="ygrade g-' + grade + '" aria-label="덱 등급 ' + grade + '">' + grade + '</i>'
+      + '<span>팀 OVR + 시너지</span><b>' + B.ovr + ' + ' + B.bonus + ' = <strong>' + B.score + '</strong></b>'
+      + '<span class="i3-next">· ' + (B.nextAt ? '다음 등급까지 ' + (B.nextAt - B.score) + '점' : '최고 등급') + '</span>'
+      + '<span class="pw-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>'
+      + (B.nextAt ? '<span>' + B.score + ' / ' + B.nextAt + '</span>' : '')
+      + '</div><div class="i3-more"><span>평균 기준<b>' + (B.slots.length - B.empty) + '장</b></span>'
+      + (B.empty ? '<span>빈 자리<b>' + B.empty + '곳</b></span>' : '')
+      + '<span>시너지 발동<b>' + active + '개</b></span><span>직접 고른 자리<b>' + B.manual + '곳</b> · ' + (B.manual ? '나머지는 자동' : '전부 자동') + '</span>'
+      + '<span>역대 최고 덱<b>' + (best ? Y.esc(best.score) + '점</b> · ' + Y.esc(best.season || '') : '시즌 종료 후 기록</b>') + '</span></div></section>';
+  };
+
+  // The wallet and its inputs are cumulative. Only ybS.net is a season total, already converted to Y.
+  api.shopTotals = function (earned, spent, wallet, per, book) {
+    if (!(per > 0)) return '';
+    sheet('i3-coin-css', [
+      '#ysk-shop,#ycl-ov .ycl-c{font-variant-numeric:tabular-nums}',
+      '#ysk-shop .sh-m>b,.i3-coins b,#ycl-ov .ycl-t td.n,#ycl-ov h4 b{font-family:Consolas,ui-monospace,monospace;letter-spacing:0;font-variant-numeric:tabular-nums}',
+      '#ysk-shop .sh-m>b{min-width:9ch;justify-content:flex-end}',
+      '.i3-coins{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--uin34,#cbd5e1)}',
+      '.i3-coins span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}',
+      '.i3-coins b{min-width:8ch;text-align:right;font-size:14px;font-weight:700}',
+      '#ycl-ov .i3-coins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:6px 18px 12px}',
+      '#ycl-ov .i3-coins span{display:grid;gap:4px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}',
+      '#ycl-ov .i3-coins b{font-size:18px;min-width:0;white-space:normal;overflow-wrap:anywhere}',
+      '#ycl-ov .i3-balance{color:var(--uic3_18_1,#ffd76a)}',
+      '#ycl-ov .w,#ysk-shop .i3-coins .w{color:var(--uic5_17_1,#5ee59a)}',
+      '#ycl-ov .l,#ysk-shop .i3-coins .l{color:var(--uic1_16_1,#fca5a5)}',
+      '#ycl-ov .ycl-t td.o,#ycl-ov .ycl-t td:nth-child(4):not(.n){white-space:normal;overflow-wrap:anywhere;overflow:visible}',
+      '#ycl-ov .ycl-h small,#ycl-ov .ycl-b h4,#ycl-ov .ycl-t th,#ycl-ov .ycl-e{color:var(--uin31,#aab4c5)}',
+      '#ycl-ov .ycl-c{width:min(700px,94vw)}',
+      // Let the actual shelves size the dialog. The independent preview must not force extra rows.
+      'body #ysk-shop:has(.i3-coins){height:auto!important;max-height:min(1080px,calc(100vh - 40px));overflow-y:auto}',
+      '#ysk-shop .sh-main,#ysk-shop .sh-split,#ysk-shop .sh-body{flex:1 1 auto}',
+      '#ysk-shop .sh-main{overflow-y:auto}#ysk-shop .sh-main>*:not(.sh-split),#ysk-shop .sh-ft,#ysk-shop .sh-hd{flex-shrink:0}',
+      '#ysk-shop .sh-split{grid-template-rows:minmax(0,1fr);min-height:min(224px,32vh)}',
+      '#ysk-shop .sh-side{contain:size}#ysk-shop .sh-side>*{flex-shrink:0}',
+      '#ysk-shop .sh-ft,#ysk-shop .sh-hd{flex-wrap:wrap}#ysk-shop .sh-ft{gap:6px 14px}',
+      '#ysk-shop .sh-ft .i3-coins{margin-left:auto}'
+    ].join(''));
+    function cell(label, raw, sign) {
+      var n = Math.round(Number(raw) / per);
+      if (!Number.isFinite(n)) return '';
+      var value = sign ? n * sign : n;
+      var cls = !sign ? 'i3-balance' : value > 0 ? 'w' : value < 0 ? 'l' : 'd';
+      return '<span>' + label + '<b class="' + cls + '">' + (value < 0 ? '−' : sign && value > 0 ? '+' : '') + Math.abs(value).toLocaleString('ko-KR') + '</b></span>';
+    }
+    return '<div class="i3-coins">' + (book ? cell('지갑', wallet, 0) : '')
+      + cell('모은 것 · 누적', earned, 1) + cell('쓴 것 · 누적', spent, -1)
+      + (book ? '' : '<span>Y코인 · 가상 화폐</span>') + '</div>';
+  };
+})(window.YG);

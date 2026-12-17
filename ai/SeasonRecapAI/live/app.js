@@ -12016,11 +12016,7 @@
     } else if (!B.pool.length) {
       html += '<div class="card"><p class="empty">아직 이번 시즌 카드가 없어요. 경기를 치르면 카드가 쌓이고 덱이 자동으로 채워져요.</p></div>';
     } else {
-      var onN = B.syn.filter(function (y) { return y.on; }).length;
-      html += '<div class="rvx-kpis">' + k('팀 OVR', B.ovr, (B.slots.length - B.empty) + '장 평균' + (B.empty ? ' · 빈 자리 ' + B.empty : '')) + k('시너지', '+' + B.bonus, '발동 ' + onN + '개') + k('덱 점수', B.score, 'OVR ' + B.ovr + ' + 시너지 ' + B.bonus)
-        + k('덱 등급', '<i class="ygrade g-' + B.grade + '">' + B.grade + '</i>', B.nextAt ? '다음 등급까지 ' + (B.nextAt - B.score) + '점' : '최고 등급') + k('직접 고른 자리', B.manual + '곳', B.manual ? '나머지는 자동' : '전부 자동') + k('역대 최고 덱', bestHall ? bestHall.score + '점' : '–', bestHall ? bestHall.season : '시즌이 끝나면 기록돼요') + '</div>';
-      var gp0 = B.nextAt ? Math.max(4, Math.min(100, Math.round(B.score * 100 / B.nextAt))) : 100;
-      html += '<div class="dk-gbar"><i class="ygrade g-' + B.grade + '">' + B.grade + '</i><span class="pw-bar"><i style="width:' + gp0 + '%"></i></span><b>' + B.score + (B.nextAt ? ' / ' + B.nextAt : '') + '</b><em>' + (B.nextAt ? '다음 등급까지 ' + (B.nextAt - B.score) + '점' : '최고 등급이에요') + '</em></div>';
+      html += modPiece('ideas3', 'deckScore', [B, bestHall]);
       var side = '';
       if (pick != null && B.slots.some(function (sl) { return sl.id === pick; })) {
         var sl0 = B.slots.filter(function (sl) { return sl.id === pick; })[0];
