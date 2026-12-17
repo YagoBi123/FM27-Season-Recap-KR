@@ -76,6 +76,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .gx7-head strong{font-size:25px;font-weight:800;letter-spacing:-.65px;line-height:1.12}
 .gx7-today .gx7-head em{font-size:14px;font-weight:600;font-style:normal;margin-left:3px}
 .gx7-today .gx7-flags{gap:3px}
+.gx7-points b{width:32px;white-space:nowrap;font-size:12px;text-align:center}
+.gx7-points b:before{content:"";display:block;height:18px;margin-bottom:2px;background:linear-gradient(to top,currentColor var(--p),var(--gx-line) var(--p))}
+.gx7-ppg>*{white-space:nowrap}
 .gx7-today .gx7-flags i{font-family:inherit;font-style:normal;font-size:12px;font-weight:800;line-height:22px;width:22px;text-align:center;background:color-mix(in srgb,currentColor 13%,var(--gx-panel));border-bottom:2px solid currentColor}
 .gx7-today .gx7-spark{width:100px;height:36px;color:var(--gx-acc)}
 .gx7-today .gx7-sbar,.gx7-today .gx7-ga{display:flex;gap:2px;height:8px;background:var(--gx-soft)}
@@ -104,30 +107,38 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 @container(max-width:800px){.gx7-today .gx7-head{grid-template-columns:1fr 1fr}.gx7-today .gx7-club{grid-column:1/-1}.gx7-today .gx7-head>div+div{border-top:1px solid var(--gx-line)}}
 @container(max-width:560px){.gx7-today .gx7-head{grid-template-columns:1fr}.gx7-today .gx7-line{grid-template-columns:24px minmax(52px,1fr) 28px 28px 36px;gap:4px;padding-inline:8px}.gx7-today .gx7-line:not(.gx7-review)>span:nth-child(3){display:none}.gx7-today .gx7-line.gx7-review{grid-template-columns:30px minmax(52px,1fr) auto}.gx7-today .gx7-review>span:nth-child(3){display:none}.gx7-today .gx7-who{white-space:normal}}
 `;
-    function scoreTips(d, form) {
-      // The league form ends at the latest result. Only attach scores for a verified matching run.
-      var games = (Array.isArray(d.recent) ? d.recent : []).filter(function (g) {
-        return g && g.league === true && valid(g.gf) && valid(g.ga) && (!g.season || g.season === d.season);
-      }).slice(0, form.length).reverse();
-      if (games.map(function (g) { return +g.gf === +g.ga ? 'D' : +g.gf > +g.ga ? 'W' : 'L'; }).join('') !== form) return [];
-      return games.map(function (g) { return (g.opp ? g.opp + ' · ' : '') + g.gf + '–' + g.ga; });
-    }
-    function streak(d,s,ppg) {
-      var form = String(s.form || '').slice(-Math.min(6, +s.played));
+    function streak(d,s,ppg,review) {
+      const form = String(s.form || '').slice(-Math.min(6,+s.played));
       if (!/^[WDL]+$/.test(form)) return blank('최근 리그 경기 기록이 없습니다.');
-      var tips = scoreTips(d, form), earned = 0, pts = [0];
-      var flags = form.split('').map(function (v,j) {
-        earned += {W:3,D:1,L:0}[v]; pts.push(earned);
-        var title = {W:'승',D:'무',L:'패'}[v] + (tips[j] ? ' · ' + tips[j] : '');
-        return '<i class="gx7-' + {W:'up',D:'mute',L:'down'}[v] + '" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + v + '</i>';
+      const verified = g => valid(g.gf) && valid(g.ga) &&
+        (g.season ? g.season === d.season : review);
+      const n = form.length, games = (Array.isArray(d.recent) ? d.recent : [])
+        .filter(g => g && g.league === true && (!review || verified(g)))
+        .slice(0,n).reverse();
+      const tips = n === games.length && games.every((g,i) =>
+        (review || verified(g)) &&
+        form[i] === (+g.gf === +g.ga ? 'D' : +g.gf > +g.ga ? 'W' : 'L'));
+      let earned = 0;
+      const pts = review && [0], flags = [...form].map((v,i) => {
+        const [p,label,tone] = {W:[3,'승','up'],D:[1,'무','mute'],L:[0,'패','down']}[v], g = games[i];
+        earned += p;
+        if (review) pts.push(earned);
+        const title = esc(label + (review?'':' '+p+'점') + (tips ? ' · '+(g.opp?g.opp+' · ':'')+g.gf+'–'+g.ga : ''));
+        const attr = `class="gx7-${tone}" title="${title}" aria-label="${title}"`;
+        return review ? `<i ${attr}>${v}</i>` : `<b ${attr} style="--p:${p*100/3}%">${label} ${p}</b>`;
       }).join('');
-      var n = form.length, av = earned / n, diff = +(av - ppg).toFixed(2);
-      var coords = pts.map(function (p,j) { return (4 + 92*j/n).toFixed(1) + ',' + (31 - p*26/Math.max(earned,1)).toFixed(1); });
-      var spark = '<svg class="gx7-spark" viewBox="0 0 100 36" role="img" aria-label="승점 누계 ' + pts.join(', ') + '"><path d="M4 32H96" stroke="var(--gx-line)"/><polyline points="' + coords.join(' ') + '" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="96" cy="' + (earned ? 5 : 31) + '" r="3" fill="currentColor"/></svg>';
-      return '<div><div class="gx7-pair"><b>최근 ' + n + '경기</b><small class="gx7-up">' + (s.unbeatenRun >= 2 ? fmt(s.unbeatenRun)+'경기 무패' : '최근 경기 →') + '</small></div>' +
-        '<div class="gx7-pair"><div class="gx7-flags">' + flags + '</div><b>' + earned + ' / ' + (3*n) + '점</b></div>' +
-        '<div class="gx7-pair"><div class="gx7-stats"><div><small>경기당 승점</small><strong class="gx7-acc">' + fmt(av,2) + '</strong></div></div>' + spark +
-        '<small class="gx7-' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'mute') + '">' + (diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '') + fmt(diff,2) + '</small></div></div>';
+      const av = earned/n, diff = +(av-ppg).toFixed(2), tone = diff>0?'up':diff<0?'down':'mute';
+      const run = s.unbeatenRun>=2 ? fmt(s.unbeatenRun)+'경기 무패' : '', points = earned+' / '+3*n+'점';
+      const pair = '<div class="gx7-pair">';
+      if (!review) return `<div>${pair}<b>리그 최근 ${n}경기</b><small>${run||'오른쪽이 최신'} · ${points}</small></div>
+        ${pair}<div class="gx7-flags gx7-points" title="오른쪽이 최신">${flags}</div><small>승점<br>0–3</small></div>
+        <div class="gx7-pair gx7-ppg"><span><small>최근</small> <strong class="gx7-acc">${fmt(av,2)}</strong></span><span><small>시즌</small> <b>${fmt(ppg,2)}</b></span><b class="gx7-${tone}">${diff>0?'+':diff<0?'−':''}${fmt(Math.abs(diff),2)}</b></div></div>`;
+      const coords = pts.map((p,j) => (4+92*j/n).toFixed(1)+','+(31-p*26/Math.max(earned,1)).toFixed(1));
+      return `<div>${pair}<b>최근 ${n}경기</b><small class="gx7-up">${run||'최근 경기 →'}</small></div>` +
+        `${pair}<div class="gx7-flags">${flags}</div><b>${points}</b></div>` +
+        `${pair}<div class="gx7-stats"><div><small>경기당 승점</small><strong class="gx7-acc">${fmt(av,2)}</strong></div></div>` +
+        `<svg class="gx7-spark" viewBox="0 0 100 36" role="img" aria-label="승점 누계 ${pts.join(', ')}"><path d="M4 32H96" stroke="var(--gx-line)"/><polyline points="${coords.join(' ')}" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="96" cy="${earned?5:31}" r="3" fill="currentColor"/></svg>` +
+        `<small class="gx7-${tone}">${diff>0?'▲ +':diff<0?'▼ ':''}${fmt(diff,2)}</small></div></div>`;
     }
     function record(s) {
       var values = [s.won,s.drawn,s.lost], tones = ['up','mute','down'];
@@ -183,7 +194,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var pitch = '<svg aria-hidden="true" class="gx7-pitch" viewBox="0 0 150 108" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 4H146V104H4ZM75 4V104M4 25H26V83H4M146 25H124V83H146M4 40H12V68H4M146 40H138V68H146"/><circle cx="75" cy="54" r="13"/><circle cx="75" cy="54" r="1"/></svg>';
       var lead = '<div class="gx7-club">' + pitch + '<small>LEAGUE REPORT　/　' + esc(d.season) + '</small><div class="gx7-clubtitle">' + crest + esc(d.club) + code +
         '</div><div class="gx7-stats"><div><small>리그 순위</small><strong>' + fmt(s.position) + '<em>위</em></strong></div><div><small>승점</small><strong class="gx7-acc">' + fmt(s.points) + '<em>점</em></strong></div></div></div>';
-      var strip = '<div class="gx7-box gx7-head">' + lead + streak(d,s,ppg) + record(s) + foot('FM 리그 기록 · ' + fmt(s.played) + '경기','경기당 승점 증감은 시즌 평균 ' + fmt(ppg,2) + ' 대비') + '</div>';
+      var strip = '<div class="gx7-box gx7-head">' + lead + streak(d,s,ppg,review) + record(s) + foot('FM 리그 기록 · ' + fmt(s.played) + '경기','경기당 승점 증감은 시즌 평균 ' + fmt(ppg,2) + ' 대비') + '</div>';
       var detail = review ? '' : boards((Array.isArray(d.squad) ? d.squad : []).filter(function (p) { return p && p.name; }));
       return '<section class="gx7 gx7-today">' + strip + detail +
         (original ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + original + '</details>' : '') + '</section>';
