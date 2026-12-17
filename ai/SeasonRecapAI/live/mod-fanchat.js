@@ -1686,6 +1686,10 @@
     });
   }
   function tick(d) {
+    if (!IS_OV && Y.mods) {
+      if (Y.mods.shop10 && Y.mods.shop10.pulse) Y.mods.shop10.pulse();
+      if (Y.mods.shoplv && Y.mods.shoplv.pulse) Y.mods.shoplv.pulse();
+    }
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
     try { ttTick(d); } catch (e) { }   // 🎫 YagoBet: the other games' results, also after our match
     try { ybFloor(d); } catch (e) { }   // yb-nolimit-v1: a dry wallet is topped up once a game day
@@ -3291,7 +3295,7 @@
     shApply(); if (SH_OPEN) shDraw();
     return true;
   }
-  function shEq(c) { var s = shop(), g = shCat(c); if (SH_PRE && SH_PRE[c] != null && !ysItem(c, SH_PRE[c])) return SH_PRE[c]; return s && s.eq[c] || (g && g.multi ? '' : 'base'); }
+  function shEq(c) { var s = shop(), g = shCat(c); return s && s.eq[c] || (g && g.multi ? '' : 'base'); }
   // 🎟 limited items: bought only on the day (or after) the condition is met
   var REQ = { dec: '12월에만 (게임 날짜나 실제 날짜)', boxing: '12월 20일 ~ 1월 3일에만', trophy: '우승 트로피를 든 뒤', final: '결승전 날에만', euro: '유럽 대회 경기 날에만', m50: '정산 50경기를 채우면', bigday: '한 경기 수입 1,000 Y코인 이상을 찍은 뒤', s3: '3시즌 동안 함께하면' };
   function shReqOk(r) {
@@ -3442,8 +3446,18 @@
     SK_CLS = keep.filter(function (k) { return k.indexOf('ysk-') === 0 && k.indexOf('ysk-ovset-') !== 0 && !(IS_OV && /^ysk-(ov|cap-|lv[23]-ov)/.test(k)); }); skWatch();
     // 🗣️ 말투 팩: the 비서 settings unlock what was bought; wearing one sets the 비서's tone once
     if (!IS_OV) { try { var sv = shop() || {}, tones = Object.keys(sv.own || {}).filter(function (k) { return k.indexOf('voice.') === 0; }).map(function (k) { return k.slice(6); }), tj = JSON.stringify(tones); if (localStorage.getItem('yagobi.tones') !== tj) localStorage.setItem('yagobi.tones', tj);
-      var ve = (sv.eq && sv.eq.voice) || 'base'; if (VOICE_LAST == null) VOICE_LAST = ve; else if (ve !== VOICE_LAST) { VOICE_LAST = ve; if (ve !== 'base') { var cc = JSON.parse(localStorage.getItem('yagobi.coach') || '{}'); cc.tone = ve; localStorage.setItem('yagobi.coach', JSON.stringify(cc)); } } } catch (e) { } }
-    // 🗨️ the 비서 caption is its own window: it reads this key every second (the preview shows there too)
+      var ve = (sv.eq && sv.eq.voice) || 'base', prior = VOICE_LAST;
+      VOICE_LAST = ve;
+      if (prior != null && ve !== prior) {
+        var cc = JSON.parse(localStorage.getItem('yagobi.coach') || '{}');
+        if (ve !== 'base' || (cc.tone === prior && sv.shop2ToneBefore != null)) {
+          if (ve === 'base' && !sv.shop2ToneBefore) delete cc.tone;
+          else cc.tone = ve === 'base' ? sv.shop2ToneBefore : ve;
+          localStorage.setItem('yagobi.coach', JSON.stringify(cc));
+        }
+      }
+    } catch (e) { } }
+    // 🗨️ the 비서 caption is its own window: it reads this key every second (only committed changes)
     if (!IS_OV) { try { var cs = shEq('cap') || 'base'; if (localStorage.getItem('yagobi.capskin') !== cs) localStorage.setItem('yagobi.capskin', cs); } catch (e) { } }
     // Explicit free selection is muk. A never-selected shop leaves the legacy fallback available.
     if (!IS_OV) {
@@ -3457,11 +3471,10 @@
       } catch (e) { }
       try { if (ovChanged && Y.mods.infmset && Y.mods.infmset.wornChanged) Y.mods.infmset.wornChanged(); } catch (e) { }
     }
-    // 🖼️ 비서 액자 and ⚽ 골 대사 (read by the 비서 side; a try-on shows there too)
+    // 🖼️ 비서 액자 and ⚽ 골 대사 (read by the 비서 side; committed values only)
     if (!IS_OV) { try { var fr0 = shEq('frame') || 'base'; if (localStorage.getItem('yagobi.coframe') !== fr0) localStorage.setItem('yagobi.coframe', fr0);
-      var gp = shOwn('gpack', 'gpack') || (SH_PRE && SH_PRE.gpack === 'gpack') ? '1' : '0'; if (localStorage.getItem('yagobi.gpack') !== gp) localStorage.setItem('yagobi.gpack', gp);
-      // 🎧 말투 팩 맛보기: trying a locked pack once lends it for 3 matches
-      var pv = SH_PRE && SH_PRE.voice, sv2 = shop(); if (pv && pv !== 'base' && sv2 && !shOwn('voice', pv)) { sv2.tried = sv2.tried || {}; if (!sv2.tried[pv]) { sv2.tried[pv] = Date.now(); localStorage.setItem('yagobi.tonetrial', JSON.stringify({ tone: pv, left: 3 })); fcSave(true); } } } catch (e) { } }
+      var gp = shOwn('gpack', 'gpack') ? '1' : '0'; if (localStorage.getItem('yagobi.gpack') !== gp) localStorage.setItem('yagobi.gpack', gp);
+    } catch (e) { } }
   }
   // 🧸 the sticker sits on the chat card (drawn by CSS from the class; the emoji is set here)
   function shMascot() { var v = shEq('mascot'), it = v && v !== 'base' ? shItem('mascot', v) : null; document.documentElement.style.setProperty('--ysk-masc', it ? '"' + it[3] + '"' : '""'); }
@@ -5604,7 +5617,7 @@
     add: function (cat, list) { var g = shCat(cat); if (!g || !list) return; (list || []).forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1] || x[0]), priceCurve(Math.max(300000, Math.round((+x[2] || 5000) * 100))), x[3] || '📣']); }); if (SH_OPEN) shDraw(); },
     wallet: function () { try { fcSync(); } catch (e) { } return Math.round(shWallet() / CUR.per); },   // wallet-v4
     settle: function () { try { fcSync(); } catch (e) { } setShow(true); },
-    eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // worn or being tried on; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
+    eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // actually worn; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
   };
   // v520menu: the coin achievements and 명장면 cards on 야고비's own screens (업적 · 카드 앨범 · 대시보드)
   function fcEnsure() { try { fcSync(); } catch (e) { } try { return !!shop(); } catch (e) { return false; } }
@@ -5655,7 +5668,7 @@
     }
     return FC.shop;
   }
-  Y.shop.__x = { bridge: { key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { STG_KEEP = null; SH_PRE = o; shApply(); shDraw(); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
+  Y.shop.__x = { bridge: { key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
   Y.ybx_ = { coinEvent:coinEvent, shop: shop, wallet: shWallet, cap: ybCap, chips: ybChips, pay: ybPay, save: function () { fcSave(true); }, merge: function () { try { shMerge(); } catch (e) { } }, C: function () { return C; }, sys: function (t, dl) { if (C) sys('mod', t, { raw: 1 }, dl || 0); }, won: won, wonN: wonN, cfg: cfg, noPay: noPay, lead: function () { return !((TIMER && !LEAD) || (IS_OV && !LEAD)); }, short: shortName, last: last, nm: ttNm, odd3: ttOdd3, next: ybpNext, nextAny: function (d) { return ((d && d.next) || [])[0] || null; }, games: ybpGames, live: ybpLive, rf: rfAll, dayN: ybpDay, day: ttDay, sea: potCur, cur: CUR, plFans: function () { var L = plGet(); return L && L.m ? Object.keys(L.m) : []; }, bet: function (k, x) { try { return Y.fcBet && Y.fcBet(k, x); } catch (e) { } }, paint: function () { try { paint(); } catch (e) { } }, sync: function () { try { fcSync(); } catch (e) { } }, ck: ttCk, capTx: ybCapTx };   // yb-up-v1 handle for mod-ybx
   try { if (QUIET && window.YG && YG.loadMod) YG.loadMod('ybx'); } catch (e) { }   // yb-up-v1: YagoBet 조합 · 다음 골 · 스코어 6 · 부스트 (lazy, after this module)

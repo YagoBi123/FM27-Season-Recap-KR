@@ -166,8 +166,14 @@
   (function () { if (document.getElementById('sn10-css')) return; var st = document.createElement('style'); st.id = 'sn10-css'; st.textContent = CSS; document.head.appendChild(st); })();
 
   M.tick = function () { try { openerTick(); } catch (e) { } };
-  setInterval(function () { try { flapWatch(); htWatch(); yield_(); } catch (e) { } }, 700);   // ~0.05 ms a tick (v8 measure); returns at once when nothing is worn
-  setInterval(function () { try { ovPump(); } catch (e) { } }, 3000);
-  setInterval(M.tick, 10000); setTimeout(M.tick, 1500);
-  try { X.apply(); if (X.isOpen()) X.draw(); } catch (e) { }
+  // Reuse the active room's heartbeat. Registering a scene never plays it.
+  var lastWatch=0,lastPump=0,lastOpen=0;
+  M.pulse=function(){
+    var now=Date.now();
+    try {
+      if(now-lastWatch>=700){lastWatch=now;flapWatch();htWatch();yield_();}
+      if(now-lastPump>=3000){lastPump=now;ovPump();}
+      if(!X.isOpen() && now-lastOpen>=10000){lastOpen=now;M.tick();}
+    }catch(e){}
+  };
 })();

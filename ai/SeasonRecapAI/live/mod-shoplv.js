@@ -62,7 +62,7 @@
     if (f >= 5 && f < 45) LT.low++; else LT.low = 0;   // under 5 = the window is throttled in the background, not slow
     if (LT.low >= 10) { LT.on = true; LT.low = 0; rafStop(); liteCls(); toast('🪶', '꾸미기를 잠깐 가볍게 했어요', '프레임이 10초 동안 낮아서, 계속 움직이는 꾸미기만 멈췄어요. 모양은 그대로고, 다음 경기엔 다시 움직여요.'); }
   }
-  setInterval(watch, 1000); liteCls();
+  var lastPulse=0; M.pulse=function(){ if(Date.now()-lastPulse>=1000){lastPulse=Date.now();watch();} }; liteCls();
 
   // ── ⏱ 내 PC 실측 (in the 경기 화면 preview) ───────────────
   var MS = null, LASTK = '';
