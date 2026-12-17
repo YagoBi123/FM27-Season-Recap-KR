@@ -390,9 +390,35 @@ namespace SeasonReview
                     // surname slot. Preserve graphemes, never a partial glyph.
                     if (available < floor * em && text.Length != 0)
                     {
-                        text = System.Globalization.StringInfo.GetNextTextElement(text) + ".";
-                        em = BandEm(text);
+                        // Only the existing overflow path. Try both rows at the actual
+                        // 12px floor before reducing a long surname to one initial.
+                        string name = text.Replace("\n", "");
                         wrap = false;
+                        if (player && height >= 2.45f * floor && BandEm(name) <= 2f * available / floor)
+                        {
+                            int[] ends = System.Globalization.StringInfo.ParseCombiningCharacters(name);
+                            for (int i = ends.Length - 1; i > 0; --i)
+                            {
+                                int split = ends[i];
+                                float first = BandEm(name[..split]);
+                                if (first * floor > available) continue;
+                                float second = BandEm(name[split..]);
+                                if (second * floor > available) break;
+                                // Prefer a balanced break over a very short last line.
+                                if (!wrap || Mathf.Max(first, second) < em)
+                                {
+                                    text = name.Insert(split, "\n");
+                                    em = Mathf.Max(first, second);
+                                    wrap = true;
+                                }
+                                if (second >= first) break;
+                            }
+                        }
+                        if (!wrap)
+                        {
+                            text = System.Globalization.StringInfo.GetNextTextElement(text) + ".";
+                            em = BandEm(text);
+                        }
                     }
                 }
                 if (l.text != text) l.text = text ?? "";
