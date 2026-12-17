@@ -22654,7 +22654,7 @@
   // Keep only a dated list from this career. nextDone also trims the retained array.
   function nextHold(d) {
     const K = state.nxKeep, day = String(d.gameDate || '').slice(0,10);
-    const id = [d.career,d.club,d.season], k = JSON.stringify(id);
+    const id = [d.career || d.club, d.club, d.season], k = JSON.stringify(id);   // Fable 5 FIX-1: key like the other career keys (career || club)
     if (K && K.k !== k) state.mdDone = state.mdPlayed = null;
     delete d._nxHeld;
     if (state.noClub || d.seasonComplete || !day || !id.every(v => v && String(v).trim())) {
