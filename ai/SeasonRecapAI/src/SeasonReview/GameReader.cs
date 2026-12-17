@@ -1086,6 +1086,7 @@ namespace SeasonReview
         }
 
         // Sample the three busy flags in a single walk. No wrapper, key or node survives the call.
+        internal const long UnknownGame = -1;
         internal static long ReadBusyState(Bindings bindings, out bool processing, out bool match)
         {
             processing = match = false;
@@ -1102,14 +1103,17 @@ namespace SeasonReview
                         match |= child.Value?.AsString() == "True";
                     if (processing || match) break;
                 }
-                return game.Value?.Get()?.Pointer.ToInt64() ?? 0;
+                // bg-gate-v1 (Fable so2 FIX-1): a game node whose pointer can't be read is still a game → fixed non-zero id, so the
+                // background gate falls back to the processing/match flags alone instead of holding every refresh.
+                long id = game.Value?.Get()?.Pointer.ToInt64() ?? 0;
+                return id != 0 ? id : UnknownGame;
             }
             catch (Exception)
             {
                 // Retain the old busy guard on partial binding trees. Retry on the next sample.
                 processing = Peek(bindings, "GameProcessing") == "True";
                 match = Peek(bindings, "IsDuringMatch") == "True" || Peek(bindings, "IsViewingMatch") == "True";
-                return 0;
+                return UnknownGame;   // bg-gate-v1
             }
         }
 

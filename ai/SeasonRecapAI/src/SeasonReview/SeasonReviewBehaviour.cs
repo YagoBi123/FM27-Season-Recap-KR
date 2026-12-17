@@ -102,6 +102,7 @@ namespace SeasonReview
         private DateTime _nextBusyPeek;
         private bool _busyInGame;
         private readonly BackgroundReadGate _background = new();
+        private long _bgHoldSince; private bool _bgHoldLogged;
         private CompletedPanel _completedPanel;
         private PreparedPopup _preparedPopup;
         private CompletedPanel _shownPreparation;
@@ -393,7 +394,14 @@ namespace SeasonReview
                 }
                 // Do not consume queued scouts, season checks or league chunks during load/day churn.
                 // Keep the match path above, and the in-match break/event checks below, on their own clocks.
-                if (_background.Hold && !LiveMatch.LiveNow && !MatchByRead) return;
+                if (_background.Hold && !LiveMatch.LiveNow && !MatchByRead)
+                {
+                    // bg-gate-v1: one line when the hold lasts over 10 s (a stuck hold would stop career refreshes)
+                    if (_bgHoldSince == 0) _bgHoldSince = Environment.TickCount64;
+                    else if (!_bgHoldLogged && Environment.TickCount64 - _bgHoldSince > 10000) { _bgHoldLogged = true; try { Plugin.L.LogInfo("[bg-hold] background reads held over 10 s"); } catch (Exception) { } }
+                    return;
+                }
+                _bgHoldSince = 0; _bgHoldLogged = false;
                 // v5.20 AI 영입 추천: one deeper read of FM's search result, only when the page asked and no match is on.
                 if (LiveServer.Running && !LiveMatch.LiveNow && ScoutDeep.Wanted > 0 && TryScoutDeep()) return;
                 // world-v1 🌍 전체 선수 훑기: one small chunk of the league walk, only when the page started it and no match is on.
