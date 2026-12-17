@@ -4717,6 +4717,11 @@
     shDeal.k = day + ck; shDeal.v = v; return v;
   }
   function shPrice(c, id) {
+    var ui = Y.shop && Y.shop.shop2, state = shop();
+    if (ui && state && state.ret4 && !/^(ptdeco|ptknit|pfin)$/.test(c)) {
+      var q = ui.quote(c + '.' + id);
+      return Math.round((q.owned ? q.list : q.due) * CUR.per);
+    }
     var it = shItem(c, id);
     if (!it) return 0;
     if (ysItem(c, id)) {
