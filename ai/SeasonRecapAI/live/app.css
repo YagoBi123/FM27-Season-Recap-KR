@@ -12981,3 +12981,12 @@ html[data-yg-set="f"] {
   --yg-rim: #111514; --yg-r: 8px; --yg-border: 3px; --yg-num: Consolas;
   --yg-average: #39413c;
 }
+html[data-yg-set="g"] {
+  --yg-paper: #091c20; --yg-inset: #112d31; --yg-ink: #f4faf8; --yg-sub: #bccfcd;
+  --yg-key: #d0fb72; --yg-assist: #ffd786; --yg-head: #103836; --yg-rule: #36585c;
+  --yg-track: #3d6062; --yg-inv: #0a2324; --yg-hot: #d0fb72; --yg-hotink: #0a2324;
+  --yg-rim: #050f11; --yg-r: 7px; --yg-average: #254549; --yg-bad: #ffb497;
+  --yg-stripe1: #f4faf8; --yg-stripe2: #d0fb72; --yg-stripe3: #8ad9ff; --yg-away: #8ad9ff;
+  --yg-lamps: repeating-linear-gradient(to right,#f4faf8 0 4px,transparent 4px 6px) 0 0/100% 4px no-repeat,
+              repeating-linear-gradient(to right,#d0fb72 0 4px,transparent 4px 6px) 0 100%/100% 4px no-repeat;
+}
