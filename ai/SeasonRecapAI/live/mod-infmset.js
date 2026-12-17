@@ -588,6 +588,7 @@
       .then(function (j) {
         if (!j || j.ok === false) throw new Error('config');
         LAST_SAVED = cand;
+        original = JSON.parse(body); delete original.resetPlace; delete original.resetSize;   // style-keep-v1b (Fable 19 FIX-1): the next style-only save starts from what is on disk now
         try { if (window.YG && YG.matchSet) YG.matchSet.accept(payload); } catch (e) { }   // set-only-v1: saved style reaches 정보창 / 선수 기록 판 / chat now
         if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh();
         if (Array.isArray(j.moved)) {
