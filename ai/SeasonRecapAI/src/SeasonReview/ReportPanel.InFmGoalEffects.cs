@@ -21,7 +21,7 @@ namespace SeasonReview
         // queue turn here. The panel polls may be 250 ms apart or disabled.
         private void TickGoalEffects()
         {
-            if (!_igOn && !_scorerOn && !_coinOn && !_capOn) return;
+            if (!_igOn && !_scorerOn && !_coinOn && !_capOn && !_noteOn) return;
             if (LiveMatch.CardNow is not { } c || GoalReplay) return;
             int hs = Whole(c.Hs), away = Whole(c.As);
             if (hs < 0 || away < 0) return;

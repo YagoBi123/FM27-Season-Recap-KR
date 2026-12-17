@@ -1827,7 +1827,13 @@
     S.boardN = (S.boardN || 0) + 1;   // board() does not pass through put(); count its selections for the POTM limit.
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }
     try { if (k._id) { var seen = H.loadJson('yagobi.pnote.seen', []) || []; seen = seen.filter(function (x) { return x !== k._id; }); seen.push(k._id); while (seen.length > 30) seen.shift(); H.saveJson('yagobi.pnote.seen', seen); } } catch (e) { }
-    return { id: k._id || '', goal:k.goal, goalMin:k.goalMin, op4:k.op4, _cat:k._cat, them:k.them, draw:k.draw, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
+    // Identity belongs to this selection. Neither the display minute nor the page index is unique.
+    var pushEvent;
+    if (k._id && S.id && k.goal && k.goal.id === S.id && k.goal.n > 0 && k.goal.at > 0)
+      pushEvent = JSON.stringify([k._id, k.goal.ours, k.goal.n, k.goal.at, ev && ev.name || '']);
+    else if (!k.goal && S.id && /^(fjstar1|fjstar2|fjclub|fjapps|mile|tally)$/.test(k._id))
+      pushEvent = JSON.stringify([k._id, now, S.boardN]);
+    return { id: k._id || '', pushEvent:pushEvent, pushMatch:pushEvent ? S.id : undefined, goal:k.goal, goalMin:k.goalMin, op4:k.op4, _cat:k._cat, them:k.them, draw:k.draw, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
   }
   function tick(d) {
     H = Y.pnoteH; if (!H) return;
