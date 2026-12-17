@@ -445,6 +445,7 @@ namespace SeasonReview
             section.Add(new Note { Text = _s.Get("players.scope") });
 
             var squad = _d.Squad.ToList();
+            Safe(() => AddSquadSnapshot(section, squad));
             bool flagged = false;
             flagged |= PlayerTable(section, "players.scorers",
                 squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).Take(5));
@@ -481,6 +482,95 @@ namespace SeasonReview
             }
             AddPlayerGrowth(section);
             return section;
+        }
+
+        // ideas3: static player notes for the recap-only and Ctrl+F6 reports.
+        // Use this season's squad excluding players loaned out, never link by name or infer roles from attributes.
+        private void AddSquadSnapshot(ReportSection section, List<PlayerSeason> squad)
+        {
+            bool ko = _s.Code == "ko";
+            var rows = squad.Where(p => p.PersonId is > 0).GroupBy(p => p.PersonId)
+                .Where(g => g.Count() == 1).Select(g => g.Single()).ToList();
+            if (rows.Count == 0) return;
+            var lines = new List<Block>();
+
+            // 03. Ask about just one pair. GroupFromText recognises both AML/AMR and LW/RW.
+            var candidates = rows.Where(p => p.Minutes >= 450 && p.Appearances > 0 && p.Goals >= 0 && p.Assists >= 0
+                    && !string.IsNullOrWhiteSpace(p.Name))
+                .Select(p => (Player: p, Group: YouthAdvisor.GroupFromText(p.Position)))
+                .Where(x => x.Group != null).ToList();
+            var pair = (from x in candidates
+                        from y in candidates
+                        let a = x.Player
+                        let b = y.Player
+                        where x.Group == y.Group && a.PersonId < b.PersonId
+                            && !string.Equals(a.Name, b.Name, StringComparison.OrdinalIgnoreCase)
+                        let gap = Math.Abs(a.Minutes - b.Minutes)
+                        where 10L * gap <= Math.Max(a.Minutes, b.Minutes)
+                            && (gap != 0 || a.Goals != b.Goals || a.Assists != b.Assists)
+                        orderby gap, a.Minutes descending, a.PersonId, b.PersonId
+                        select new { A = a, B = b }).FirstOrDefault();
+            if (pair != null)
+            {
+                string Record(PlayerSeason p) => ko
+                    ? $"{N(p.Minutes)}분 {N(p.Goals)}골 {N(p.Assists)}도움"
+                    : $"{N(p.Minutes)} min {N(p.Goals)} G {N(p.Assists)} A";
+                string ask = ko ? "누구를 고를까?" : "Who would you pick?";
+                string answer = ko ? "정답" : "Answer";
+                lines.Add(new Paragraph { Text = $"{ask}   A  {Record(pair.A)}   /   B  {Record(pair.B)}" });
+                lines.Add(new Note { Text = $"{answer}   A  {pair.A.Name}   /   B  {pair.B.Name}" });
+            }
+
+            // 05. KnownStarts also accepts partial line-ups. Require direct, plausible Starts
+            // for every participant here, since a missed start could change group membership.
+            var played = rows.Where(p => p.Appearances > 0).ToList();
+            if (played.Count == squad.Count(p => p.Appearances > 0) && played.Any(p => p.Starts > 0)
+                && played.All(p => p.Starts is int n && n >= 0 && n <= p.Appearances
+                    && p.Minutes >= 0 && p.Goals >= 0 && p.Assists >= 0 && (n > 0 || p.LineupStarts == 0)))
+            {
+                var subs = played.Where(p => p.Appearances - p.Starts.Value > p.Starts.Value).ToList();
+                if (subs.Count > 0 && subs.All(p => p.Minutes > 0))
+                {
+                    string count = N(subs.Count), minutes = N(subs.Sum(p => p.Minutes)), goals = N(subs.Sum(p => p.Goals));
+                    lines.Add(new Paragraph { Text = ko
+                        ? $"선발보다 교체 출전이 잦은 {count}명 · 시즌 전체 {minutes}분 {goals}골"
+                        : $"More sub appearances than starts · {count} players · full season {minutes} min, {goals} G" });
+                }
+            }
+
+            // 06. A missing nation is not an extra country. Count feet across the squad
+            // independently, with a separate unknown count only when some feet are known.
+            var nations = rows.Select(p => p.NationName?.Trim())
+                .Where(n => !string.IsNullOrEmpty(n) && n.ToUpperInvariant() is not
+                    ("-" or "–" or "—" or "?" or "N/A" or "UNKNOWN" or "NONE" or "미상" or "알 수 없음" or "불명" or "국적 미상" or "없음"))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count();
+            if (nations > 0)
+            {
+                string summary = ko ? $"국적 {N(nations)}개" : $"Nationalities {N(nations)}";
+                int left = 0, right = 0, both = 0;
+                foreach (var p in rows)
+                    switch (p.Foot?.Trim().ToUpperInvariant())
+                    {
+                        case "왼발" or "왼발만" or "왼쪽" or "LEFT" or "LEFT FOOT" or "LEFT ONLY" or "LEFT FOOT ONLY": left++; break;
+                        case "오른발" or "오른발만" or "오른쪽" or "RIGHT" or "RIGHT FOOT" or "RIGHT ONLY" or "RIGHT FOOT ONLY": right++; break;
+                        case "양발" or "BOTH" or "EITHER" or "EITHER FOOT" or "BOTH FEET" or "TWO-FOOTED": both++; break;
+                    }
+                int missing = rows.Count - left - right - both;
+                if (missing < rows.Count)
+                {
+                    summary += ko ? $" · 왼발 {N(left)}명 · 오른발 {N(right)}명 · 양발 {N(both)}명"
+                        : $" · Left {N(left)} · Right {N(right)} · Both {N(both)}";
+                    if (missing > 0) summary += ko ? $" · 주발 미상 {N(missing)}명" : $" · Foot unknown {N(missing)}";
+                }
+                lines.Add(new Paragraph { Text = summary });
+            }
+
+            if (lines.Count == 0) return;
+            string title = ko ? "선수단 한눈에" : "Squad at a glance";
+            if (rows.Count != squad.Count)
+                title += ko ? $" · 확인된 {N(rows.Count)}명" : $" · {N(rows.Count)} verified players";
+            section.Add(new Subheading { Text = title });
+            section.Blocks.AddRange(lines);
         }
 
         /// <summary>
