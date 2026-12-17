@@ -1967,6 +1967,155 @@
   }
   `);
     })();
+    // Inside Pitch. Never join two event counts from different populations into one ratio.
+    const p3Rows = v => Array.isArray(v) ? v.filter(Boolean) : [];
+    const p3Same = (x,y) => str(x).trim().normalize('NFC').toLowerCase() === str(y).trim().normalize('NFC').toLowerCase();
+    function p3Scope(d,r) {
+      return !!r && (!r.season || p3Same(r.season,d.season)) && (!r.team || p3Same(r.team,d.club)) &&
+        (!r.club || p3Same(r.club,d.club)) && (!r.division || p3Same(r.division,d.division));
+    }
+    function p3Detail(d,p) {
+      if (!p || !p.id || !p3Scope(d,d.stats) || !api.squadPlayer(d,p)) return {};
+      const rows=p3Rows(d.stats.players).filter(t=>p3Same(t.id,p.id));
+      const r=rows.length===1 && rows[0];
+      return r && p3Scope(d,r) && (!r.name || p3Same(p.name,r.name)) && r.s || {};
+    }
+    function p3Folio(s,labels) {
+      s.pages=labels.length;
+      return '<div class="p3-folio s2-row">'+labels.map((t,n)=>button('page',(n+1)+'면　'+t,str(n),s.page===n?'is-on':'')).join('')+'</div>';
+    }
+    (function () {
+      function league(d,type) {
+        if (!p3Scope(d,d.stats)) return [];
+        const found=p3Rows(d.stats.league).filter(t=>+t.type===type);
+        if (found.length!==1 || !p3Scope(d,found[0]) || found[0].comp && !p3Same(found[0].comp,d.division)) return [];
+        const rows=p3Rows(found[0].rows), ids=new Set(), amb=new Set();
+        for (const r of rows) {
+          const key=str(r.id);
+          if (ids.has(key)) amb.add(key);
+          ids.add(key);
+        }
+        return rows.filter(r=>r.mine===true && r.id && !amb.has(str(r.id)) && r.name && p3Scope(d,r) &&
+          api.squadPlayer(d,r) && (type!==30 ? natural(r.value) :
+            (typeof r.value==='number'||/^\d+(\.\d+)?$/.test(r.value)) && +r.value>=0 && +r.value<=100))
+          .map(r=>({id:r.id,name:r.name,val:type===30 ? +(+r.value).toFixed(1) : +r.value,
+            pos:natural(r.pos) && +r.pos>0 ? +r.pos : null, tied:r.pos==='='}))
+          .sort((x,y)=>y.val-x.val);
+      }
+      const rank=r=>r && r.pos ? r.pos+'위' : r && r.tied ? '공동' : '순위 미표시';
+      function dots(n,won,shot=false) {
+        const pct=+(100*won/n).toFixed(1);
+        const marks=n<=150?'<div class="p3p-dots" aria-hidden="true">'+Array.from({length:n},(_,i)=>'<i'+(i<won?' class="hit"':'')+'></i>').join('')+'</div>':'';
+        return '<div class="p3p-math"><b>'+won+'</b> / '+n+'<span>'+(won*100===pct*n?'=':'≈')+'</span><b>'+pct+'%</b></div>'+
+          marks+'<div class="s2-between"><b>'+(shot?'유효 ':'성공 ')+won+'회</b><span>'+(shot?'그 외 ':'실패 ')+(n-won)+'회</span></div>'+
+          '<div class="p3p-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
+      }
+      const line=(l,r)=>'<div class="s2-between p3p-line"><span>'+e(l)+'</span><b>'+e(r)+'</b></div>';
+      const pair=(l,r)=>'<div class="p3p-grid"><div>'+l+'</div><div>'+r+'</div></div>';
+      const measured=(x,y)=>natural(x) && natural(y) && +y>0 && +x<=+y;
+      function track(label,r,unit) {
+        if(!r) return '';
+        return line(label+'　'+r.val+unit,rank(r))+(r.pos && r.pos<=15 ?
+          '<div class="p3p-track" aria-hidden="true">'+Array.from({length:15},(_,n)=>'<i'+(n+1===r.pos?' class="hit"':'')+'></i>').join('')+'</div>':'');
+      }
+      function projection(d) {
+        const totals=league(d,52), rates=league(d,30), recover=league(d,67);
+        const heads=totals.map(row=>{
+          const detail=p3Detail(d,row), ok=measured(detail.hdc,detail.hda);
+          return {row,rate:rates.find(r=>p3Same(r.id,row.id)),ok,won:ok?+detail.hdc:null,n:ok?+detail.hda:null};
+        });
+        return {heads,recover};
+      }
+      vPress.pitch=({d,g,f,s,phase,say,pick})=>{
+        if(!f.current) return '';
+        const {heads,recover}=projection(d), top=heads[0], other=heads.find(t=>t.ok && t.row.val!==t.won);
+        const shot=f.stats.find(r=>r.label==='슈팅'), on=f.stats.find(r=>r.label==='유효 슈팅');
+        const match=g && shot && on && measured(on.us,shot.us) && measured(on.them,shot.them);
+        const page=s.page||0, extra=page>0;
+        let head='', tag='', body='', labels;
+        if (match && (!top || phase===2)) {
+          labels=['슈팅','산식','두 팀 비교','출처'];
+          head=['어느 팀의 슈팅이 더 자주 골문으로 향했나?', '유효 슈팅 비율의 분모','골과 유효 슈팅을 나눠 읽기','매치센터에서 확인한 범위'][page];
+          tag=[g.comp,g.date,'경기 상세'].filter(Boolean).join('　/　');
+          body=pair(...['us','them'].map((k,j)=>'<b>'+e(j?g.opp:d.club)+'</b>　·　유효 슈팅 / 슈팅'+
+            dots(+shot[k],+on[k],true) + (page===2 ? line('득점',(j?g.ga:g.gf)+'골') : '')));
+          body+=say([
+            pick('같은 수의 슈팅을 가정하기 전에 두 팀이 몇 번씩 찼는지부터 살핀다.','첫 줄의 수는 골문 안쪽으로 향한 슛이다. 골 수가 아니다.','점수판을 잠시 덮고 양 팀의 슈팅이 어디까지 갔는지 보자.','슛이 많아도 그중 골문을 향한 비율은 낮을 수 있다.'),
+            pick('유효 슈팅을 전체 슈팅으로 나눈 뒤 백분율로 바꿨다.','양쪽 모두 해당 팀이 시도한 슈팅만을 분모로 삼았다.','팀마다 전체 시도 수가 다를 수 있어 두 열을 따로 계산한다.','한 팀의 유효 슈팅을 두 팀의 시도 합계로 나누지는 않는다.'),
+            pick('유효 슈팅도 골키퍼에게 막힐 수 있다.','슈팅이 골문으로 향했다는 기록만으로는 득점 장면을 가릴 수 없다.','득점과 유효 슈팅의 차이를 전부 선방으로 해석할 수는 없다.','골로 이어진 슈팅을 알려면 장면을 하나씩 확인해야 한다.'),
+            pick('두 팀의 전체 슈팅과 유효 슈팅을 모두 확인한 경기다.','시즌 누적치는 이번 경기의 계산에 넣지 않았다.','기록은 경기 단위다. 슈팅 위치를 추정해 그리지 않았다.','어떤 거리에서 찼는지는 이 두 수치에 담겨 있지 않다.')
+          ][page]);
+        } else if (top) {
+          const {row,rate,ok,won,n}=top, player=api.squadPlayer(d,row);
+          const pct=ok ? +(100*won/n).toFixed(1) : null;
+          const differing=!!(row.pos && rate && rate.pos && row.pos!==rate.pos);
+          const comparison=recover.slice(0,2).map(r=>'<b>'+e(r.name)+'　'+r.val+'회 · '+rank(r)+'</b>').join('');
+          const rowLine=t=>line(t.row.name+'　·　리그 '+t.row.val+'회',t.ok?'상세 '+t.won+' / '+t.n:'상세 시도 미확인');
+          tag='선수 분석　/　'+row.name+(natural(player.number) && +player.number?'　·　'+player.number+'번':'');
+          labels=['오늘의 질문','산식','비교','출처'];
+          head=[differing ? '헤더 성공 '+rank(row)+', 성공률은 왜 '+rank(rate)+'일까?' : '헤더 성공 횟수와 성공률은 어떻게 다를까?',
+            '헤더 한 번의 무게','같은 팀, 두 가지 집계','순위표와 선수 상세 읽는 법'][page];
+          if (!extra || page===1) {
+            const left=ok ? '<div class="s2-between"><b>선수 상세</b><span>헤더 '+n+'회 시도</span></div>'+dots(n,won)+
+              (n<=150 ? '<small>점 하나당 헤더 한 번　·　민트색은 성공</small>' : '') : '<b>선수 상세</b>'+line('헤더 시도','유효한 분모 없음');
+            const right='<div class="s2-between"><b>리그 순위표</b><span>눈금　1–15위</span></div>'+
+              track('성공 횟수',row,'회')+track('성공률',rate,'%')+
+              say(!rate && !extra ? pick('리그 성공률이 없어 성공 횟수만 확인했다.','리그에서 성공률까지 비교하려면 별도 표가 필요하다.','성공한 횟수만으로 성공률의 순위를 알 수는 없다.','시도 횟수에 해당하는 리그 분모는 확인되지 않았다.') : !extra ? pick('첫 표는 성공한 횟수로, 둘째 표는 전체 시도 중 성공한 비율로 줄을 세운다.','공중볼을 따낸 수와 경합에 성공한 비율은 다른 질문의 답이다.','시도가 많을수록 성공 횟수가 늘 기회도 많다. 성공률은 그 기회까지 따진다.','얼마나 자주 따냈는지와 몇 번 만에 따냈는지를 나눴다.') :
+                pick('리그 순위는 리그가 매긴 숫자 그대로다. 상세 기록으로 순위를 다시 계산하지 않았다.','분모는 같은 선수의 상세 통계 안에서만 찾는다.','같은 이름 아래 두 숫자가 보여도 표가 다르면 나눗셈을 멈춘다.','리그 순위와 별개로 상세 통계만 떼어 검산한 결과다.'));
+            body=pair(left,right);
+            if (!extra && recover.length>=2) body+='<div class="p3p-compare s2-between"><span>같은 팀 비교　/　리그 소유권 획득</span>'+comparison+'</div>';
+            if (extra && ok) body+=say(pick(row.name+'의 선수 상세에는 헤더 시도 '+n+'회와 성공 '+won+'회가 적혀 있다. 나머지 '+(n-won)+'회는 성공으로 잡히지 않았다. 성공 횟수를 전체 시도로 나눈 결과는 '+pct+'%다.',
+              '분모는 '+n+'회다. 여기에는 공을 따내지 못한 '+(n-won)+'회도 들어 있다. 성공한 시도만 남겨 놓고 비교하면 어느 선수나 같은 비율이 된다.',
+              '성공률 '+pct+'%의 출처는 선수 상세다. 성공한 '+won+'회와 그 밖의 '+(n-won)+'회를 더하면 전체 시도 횟수를 다시 확인할 수 있다.',
+              '선수 상세에서 '+won+'회라는 성공 횟수만 떼어 놓으면 도전한 양이 가려진다. 전체 '+n+'회를 나란히 놓으면 성공 비중을 읽을 수 있다.'));
+          } else if(page===2) {
+            const recoveries=recover.map(r=>{const x=p3Detail(d,r).pwon;return line(r.name+'　·　리그 '+r.val+'회',natural(x)?'상세 '+x+'회':'상세 미확인');}).join('');
+            body=pair('<b>헤더 성공　/　상세는 성공·시도</b>'+heads.map(rowLine).join(''),
+              recoveries?'<b>소유권 획득</b>'+recoveries:'<b>헤더 성공률　/　리그</b>'+heads.filter(x=>x.rate).map(t=>line(t.row.name,t.rate.val+'%')).join(''));
+            if(other) body+=say(pick(other.row.name+'의 리그 헤더 성공은 '+other.row.val+'회지만 선수 상세의 성공은 '+other.won+'회다. 시도 '+other.n+'회와 짝을 이루는 쪽은 상세 수치다.',
+              '두 표에서 성공 횟수가 다른 선수가 있다. '+other.row.name+'의 선수 상세에 실린 시도 수는 리그 판정에 쓰지 않았다.',
+              '숫자가 어긋난다고 어느 한쪽을 곧바로 오류로 볼 수는 없다. '+other.row.name+'의 두 기록을 출처별로 표시했다.',
+              other.row.name+'의 헤더 성공은 순위표와 개인 기록에서 다르게 집계됐다. 소속이 같다는 이유로 통계를 합치지 않는다.'));
+            if(recover.length>1) body+=say(pick('소유권 획득을 보자. 리그 표에서 상단 두 선수의 차이는 '+(recover[0].val-recover[1].val)+'회다. 이 차이를 구할 때도 다른 표의 수치는 쓰지 않았다.',
+              '소유권 획득은 횟수다. 이 표로는 한 번 도전했을 때 공을 되찾을 가능성을 알 수 없다.',
+              '공을 되찾은 수는 출전 시간에 따라서도 달라질 수 있다. 이 순서가 곧 수비 능력의 순서는 아니다.',
+              '같은 종목을 두 곳에서 찾을 때는 리그 표끼리, 상세 기록끼리 읽어야 기준이 흐려지지 않는다.'));
+          } else {
+            body=pair('<b>리그 기록</b>'+line('대회',d.division||'리그')+line('헤더 성공',row.val+'회 · '+rank(row))+
+              (rate ? line('헤더 성공률',rate.val+'% · '+rank(rate)) : ''),'<b>선수 상세</b>'+line('선수',row.name)+
+              (ok ? line('성공 / 시도',won+' / '+n)+line('계산 결과',pct+'%') : line('성공률','계산 보류')));
+            body+=say(pick('비율은 소수 첫째 자리까지 표시한다. 동률 기호만 있는 곳은 등수를 채우지 않는다. 순위표에 오른 선수만 보고 리그 전체에서 몇 퍼센트 안에 드는지도 알 수 없다.',
+              '시도 수가 다르면 같은 성공 횟수에서도 비율이 갈린다. 출전 시간이나 포지션을 고려한 평가는 별도로 해야 한다.',
+              '성공 횟수가 같아도 전체 경합이 다르면 성공률은 달라진다. 표에 들지 않은 선수의 순위는 비워 둔다.',
+              '리그 기록은 순서에, 선수 상세는 분수에 쓰였다. 한 선수의 표본이 리그 전체를 대표하지는 않는다.'));
+          }
+        } else return '';
+        return '<article class="p3p"><div class="p3p-mast s2-between"><b><i></i>'+e(name('pitch',d))+'</b><span>데이터 데스크　/　'+e(d.division||d.club)+'</span></div>'+
+          '<div class="p3p-top s2-between"><b>'+e(tag)+'</b><span>'+e(d.club)+'</span></div><h2>'+e(head)+'</h2>'+body+p3Folio(s,labels)+'</article>';
+      };
+    })();
+    styles.push(`
+  .s2 .p3-folio{border-top:1px solid #75888d88;margin-top:14px;padding:10px 0;gap:5px}
+  .s2 .p3-folio .s2-btn{background:none;color:inherit;border-color:transparent;font-size:14px}
+  .s2 .p3-folio .s2-btn:is(:hover,.is-on){background:none;color:inherit;border-color:currentColor}
+  .s2 .p3p{padding:0 clamp(16px,2.25cqw,32px);color:#edf5f4;background:#182126;--mint:#6ce3c6;border:1px solid #37464c}
+  .s2 .p3p .p3p-mast{border-bottom:1px solid #445257;padding:10px 0;color:#c2d1d1}
+  .s2 .p3p-mast b{font-size:clamp(24px,3cqw,32px);color:#f8faf7;letter-spacing:-.045em}
+  .s2 .p3p-mast i{display:inline-block;width:31px;height:23px;transform:skewX(-16deg);background:linear-gradient(90deg,var(--mint) 0 23%,transparent 23% 35%,var(--mint) 35% 58%,transparent 58% 70%,var(--mint) 70%);margin-right:10px}
+  .s2 .p3p-top{padding-top:14px;font-size:14px}.s2 .p3p-top b,.s2 .p3p-line b,.s2 .p3p .p3-folio .is-on{color:var(--mint)}
+  .s2 .p3p h2{font-size:clamp(24px,3.2cqw,37px);line-height:1.28;margin:6px 0 16px;letter-spacing:-.05em}
+  .s2 .p3p-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .s2 .p3p-grid>div{padding:16px 20px;background:#202e34;border:1px solid #3a4b52;border-radius:5px}
+  .s2 .p3p-line{padding-block:10px}.s2 .p3p-line b{font-size:18px}
+  .s2 .p3p-math{display:flex;align-items:baseline;font:clamp(22px,2.6cqw,34px)/1.55 var(--fat);gap:10px;color:#c3d3d5;flex-wrap:wrap}
+  .s2 .p3p-math b{font:clamp(28px,3.8cqw,43px)/1.55 var(--fat);color:#f5faf9}.s2 .p3p-math b:last-child{color:var(--mint)}
+  .s2 .p3p-math span{margin-left:auto}.s2 .p3p-dots,.s2 .p3p-track{display:grid;grid-template-columns:repeat(25,1fr);gap:4px;max-width:368px;margin:3px auto 10px}
+  .s2 .p3p-track{grid-template-columns:repeat(15,1fr);max-width:none}.s2 .p3p-track i,.s2 .p3p-dots i{background:#4e626a;aspect-ratio:1}.s2 .p3p-dots i{border-radius:50%}
+  .s2 .p3p .hit,.s2 .p3p-bar i{background:var(--mint)}.s2 .p3p-bar{background:#4e626a;height:12px;margin:10px 0}.s2 .p3p-bar i{display:block;height:100%}
+  .s2 .p3p p{font-size:16px;line-height:1.65;color:#dfedee;margin:12px 0 0}.s2 .p3p small{color:#c5d6d9;font-size:13px}
+  .s2 .p3p-compare{margin-top:16px}.s2 .p3p-compare span{color:#9bdece}
+  @container stand2 (max-width:750px){.s2 .p3p-grid{grid-template-columns:1fr}}
+  `);
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
