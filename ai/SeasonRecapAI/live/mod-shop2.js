@@ -1220,4 +1220,51 @@ function page(v) {
     i.basis=logs.length>=3?'최근 정산 기준':'초기 추정';
   };
 
+
+  function inScope(k,group){
+    const [c]=split(k);
+    if(town(c)||/^(gear|use)$/.test(c))return false;
+    if(group==='sets')return c==='ovset'||slots.includes(c);
+    if(group==='tv'&&c==='cap')return true;
+    return group==='all'||(places[c]||['archive'])[0]===group;
+  }
+  function snapshot(s){return JSON.stringify([s.eq,s.shop2Off||{}]);}
+  function removeLooks(group,keys,before){
+    const scope=B.key();
+    const ok=tx(s=>{
+      if(before!==snapshot(s))return false;
+      if(keys.some(k=>!active(s,k)||!equip(s,k,false)))return false;
+      if(group==='sets'||group==='tv'||group==='all')s.eq.ovset='base';
+      detach(s);
+    });
+    if(ok)undoState={scope,keys,after:snapshot(liveShop())};
+    return ok;
+  }
+  feature.off=group=>{
+    const s=liveShop(), keys=wornKeys(s).filter(k=>inScope(k,group)), before=snapshot(s);
+    if(!keys.length){notify('이미 기본 모습이에요.');return false;}
+    const run=()=>removeLooks(group,keys,before);
+    if(group==='all'){
+      pending={title:keys.length+'개를 벗을까요?',button:'전부 벗기',done:'모두 벗었어요.',keepUndo:true,
+        html:'<p>보유 상품과 저장한 룩은 그대로예요.</p><p>'+keys.map(k=>esc(entry(k)?.name||k)).join(' · ')+'</p>',run};
+      draw();return true;
+    }
+    const ok=run();
+    notify(ok?keys.length+'개를 벗었어요.':'저장하지 못했어요.');
+    return ok;
+  };
+  feature.undo=()=>{
+    const u=undoState;
+    if(!u||u.scope!==B.key())return;
+    const ok=tx(s=>{
+      if(snapshot(s)!==u.after)return false;
+      const eligible=u.keys.filter(k=>ledgerOwn(s,k));
+      if(!eligible.length)return false;
+      detach(s);
+      return eligible.every(k=>equip(s,k,true));
+    });
+    if(ok)forgetUndo();
+    notify(ok?'착장을 되돌렸어요.':'다른 창의 변경을 확인해 주세요.');
+  };
+
 })();

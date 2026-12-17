@@ -3289,6 +3289,7 @@
   // alloff-v1: one click takes off the worn 중계 세트 and every single piece (득점 카드 케이스 … 타 구장) → 먹빛 기본
   function shWornAny() { var s = shop(); return !!(s && s.eq && ['ovset'].concat(YS_PARTS).some(function (c) { return s.eq[c] && s.eq[c] !== 'base'; })); }
   function shAllOff() {
+    if (SH_OPEN && Y.shop.shop2 && !IS_OV) return Y.shop.shop2.off('sets');
     if (IS_OV || !fcEnsure()) return false;
     var s = shop(); if (!s) return false;
     SH_PRE = STG_KEEP = null;
