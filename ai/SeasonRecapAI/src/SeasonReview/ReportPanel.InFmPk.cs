@@ -23,6 +23,10 @@ namespace SeasonReview {
         private readonly byte[] _pkCurH = new byte[PkBufSlots], _pkCurA = new byte[PkBufSlots];
         private Texture2D _pkTexScored, _pkTexMissed, _pkTexPending;
         private Label _pkStamp, _pkFoldLabel;
+        private readonly Label[] _pkNumbers = new Label[PkMaxSlots];
+        private readonly string[] _pkNumberCache = new string[PkMaxSlots];
+        private int _pkFirst = 1, _pkCurrent = 1;
+        private bool _pkNarrow;
         private VisualElement _pkHead;
         private float _pkUnit, _pkOpenHeight, _pkClubWidth;
         private string _pkHomeFull, _pkAwayFull;
@@ -219,7 +223,7 @@ namespace SeasonReview {
         private static int PkProject(byte[] dst, int n, int hit, int goals, int observed) {
             for (int i = 0; i < Math.Min(n, dst.Length); i++) dst[i] = dst[i] == hit ? (byte)2 : (byte)3;
             int end = n + Math.Max(0, goals - observed);
-            for (int i = n; i < Math.Min(end, dst.Length); i++) dst[i] = 2;
+            for (int i = n; i < Math.Min(end, dst.Length); i++) dst[i] = 1; // score-only update: the kick order is not known yet
             return end;
         }
         // Shared with the score bar. UI polling and diagnostics belong to pktrack only.
@@ -328,6 +332,15 @@ namespace SeasonReview {
                 BindPkSize();
             }
 
+            int current = _pkEnded ? Math.Max(_pkSpoilHN, _pkSpoilAN)
+                : Math.Max(Math.Min(_pkSpoilHN, _pkSpoilAN) + 1, Math.Max(_pkSpoilHN, _pkSpoilAN));
+            if (_pkFirst != startIdx + 1 || _pkCurrent != current)
+            {
+                _pkFirst = startIdx + 1;
+                _pkCurrent = current;
+                UpdatePkNumbers();
+            }
+
             string headTxt;
             Color headCol = look.Accent;
             if (_pkEnded) {
@@ -336,7 +349,7 @@ namespace SeasonReview {
                 headTxt = !known ? "승부차기 · 종료" : ourWin ? "승부차기 · 승리" : "승부차기 · 패배";
                 headCol = !known ? look.Dim : ourWin ? look.Accent : look.CancelEdge;
             } else {
-                int kickerRound = Math.Min(_pkSpoilHN, _pkSpoilAN) + 1;
+                int kickerRound = current;
                 headTxt = "승부차기 · " + ScoreText(kickerRound) + "번째 키커";
             }
             if (_pkTagLbl != null) _pkTagLbl.style.color = new StyleColor(look.Family ? look.HeadText : headCol);
@@ -496,6 +509,23 @@ namespace SeasonReview {
 
             _pkRowsCol = MakeFtCol();
             _pkRowsCol.style.flexGrow = new StyleFloat(1f);
+            // The spacer and tail mirror the two team rows. Build once, move the numbers with the dots.
+            var ordinals = MakeFtRow();
+            Pad(ordinals, 9f * _pkUnit, 0);
+            var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
+            spacer.style.flexGrow = 1f;
+            ordinals.Add(spacer);
+            for (int i = 0; i < PkMaxSlots; i++) {
+                var label = _pkNumbers[i] = GoalLabel("", Mathf.Max(12f / PpPanelScale(), 14f * _pkUnit), look.Dim, bold: true);
+                label.style.flexShrink = 0f;
+                label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                ordinals.Add(label);
+            }
+            var tail = new VisualElement { pickingMode = PickingMode.Ignore };
+            tail.style.width = 29f * _pkUnit;
+            tail.style.flexShrink = 0f;
+            ordinals.Add(tail);
+            _pkRowsCol.Add(ordinals);
             _pkRowsCol.Add(BuildPkTeamRow(look, out _pkHomeClub, _pkHomeSlots, out _pkHomeScoreLbl));
             _pkRowsCol.Add(BuildPkTeamRow(look, out _pkAwayClub, _pkAwaySlots, out _pkAwayScoreLbl));
             _pkWrap.Add(_pkRowsCol);
@@ -553,17 +583,36 @@ namespace SeasonReview {
             else LayoutPkCard(w, h);
         }
 
+        private void UpdatePkNumbers() {
+            for (int i = 0; i < PkMaxSlots; i++) {
+                var label = _pkNumbers[i];
+                if (label == null) continue;
+                label.style.display = i < _pkAppliedCols ? DisplayStyle.Flex : DisplayStyle.None;
+                int number = _pkFirst + i;
+                bool show = i < _pkAppliedCols && (!_pkNarrow || i == 0 || number == _pkCurrent);
+                SetPkText(label, ref _pkNumberCache[i], show ? ScoreText(number) : "");
+            }
+        }
+
         private void LayoutPkCard(float w, float h) {
             if (_pkCard == null || _pkAppliedCols < 5) return;
             _pkOpenHeight = h;
             _pkCard.style.width = _pkCard.style.minWidth = _pkCard.style.maxWidth = new StyleLength(w);
             _pkCard.style.minHeight = _mvPk.Folded ? 0f : h;
             float u = _pkUnit;
-            float stride = Mathf.Min(26f * u, (w - 172f * u) / _pkAppliedCols);
-            float size = Mathf.Min(stride - 3f * u, (h - 40f * u) * .5f);
+            float stride = Mathf.Clamp((w - Mathf.Min(172f * u, w * .49f)) / _pkAppliedCols, 10f * u, 26f * u);
+            float size = Mathf.Max(8f * u, Mathf.Min(stride - 3f * u, (h - 53f * u) * .5f));
+            _pkNarrow = stride * PpPanelScale() < 19f;
+            float numberWidth = _pkNarrow ? Mathf.Max(stride, 19f / PpPanelScale()) : stride;
+            float inset = (stride - numberWidth) * .5f;
+            UpdatePkNumbers();
             for (int i = 0; i < PkMaxSlots; i++) {
                 var home = _pkHomeSlots[i].style;
                 var away = _pkAwaySlots[i].style;
+                // Let two digits use the gap without changing the dot centre.
+                _pkNumbers[i].style.width = numberWidth;
+                _pkNumbers[i].style.marginLeft = inset - (stride - size) * .5f;
+                _pkNumbers[i].style.marginRight = inset + (stride - size) * .5f;
                 home.width = home.height = away.width = away.height = size;
                 home.marginRight = away.marginRight = stride - size;
             }
@@ -618,6 +667,8 @@ namespace SeasonReview {
             _pkAwayClub.parent.style.borderTopWidth = u;
             _pkAwayClub.parent.style.borderTopColor = new StyleColor(look.Divider);
             _pkStamp.style.display = look.Family ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < PkMaxSlots; i++)
+                if (_pkNumbers[i] != null) _pkNumbers[i].style.color = new StyleColor(look.Text);
             _pkStamp.style.color = new StyleColor(look.OnAccent);
             _pkStamp.style.backgroundColor = new StyleColor(look.Accent);
             _pkTagLbl.style.color = new StyleColor(look.Family ? look.HeadText : look.Accent);
@@ -655,6 +706,9 @@ namespace SeasonReview {
             _pkHomeClub = _pkAwayClub = _pkHomeScoreLbl = _pkAwayScoreLbl = _pkTagLbl = null;
             _pkHomeCache = _pkAwayCache = _pkHomeScCache = _pkAwayScCache = _pkTagCache = null;
             for (int i = 0; i < PkMaxSlots; i++) { _pkHomeSlots[i] = _pkAwaySlots[i] = null; _pkHomeState[i] = _pkAwayState[i] = 0; }
+            Array.Clear(_pkNumbers, 0, PkMaxSlots);
+            Array.Clear(_pkNumberCache, 0, PkMaxSlots);
+            _pkFirst = _pkCurrent = 1;
             _pkAppliedCols = -1;
             _pkVisible = false;
         }
