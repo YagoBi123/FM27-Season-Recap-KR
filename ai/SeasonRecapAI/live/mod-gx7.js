@@ -185,10 +185,241 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       } else leaders += blank('아직 골과 도움이 없습니다.');
       return '<div class="gx7-boards"><div class="gx7-box">' + checks + '</div><div class="gx7-box">' + leaders + '</div></div>';
     }
+    css += `
+/* LR5 · dimensions resolve against the available home column, not the window. */
+.gx7-today.lr-desk{--lr-pad:clamp(14px,calc(2px + .97cqi),20px);--lr-font:clamp(13px,calc(8px + .405cqi),15.5px);--lr-gap:clamp(10px,.78cqi,12px);
+  --lr-blue:var(--blue,var(--info,#87b9ff));--lr-purple:var(--purple,color-mix(in srgb,#aa90ea 79%,var(--gx-ink)));
+  --lr-neutral:color-mix(in srgb,var(--gx-muted) 30%,var(--gx-panel));max-width:1860px;margin-inline:auto}
+.gx7-today .lr-grid,.gx7-today .lr-mast{font-size:var(--lr-font);gap:var(--lr-gap);line-height:1.3}
+.gx7-today .lr-grid{display:grid;grid-template-columns:minmax(0,1fr);margin-top:var(--lr-gap)}
+.gx7-today .lr-grid.lr-n4{grid-template-columns:minmax(0,30.5fr) minmax(0,26.5fr) repeat(2,minmax(0,21.5fr))}
+.gx7-today .lr-grid.lr-n3{grid-template-columns:minmax(0,1.24fr) minmax(0,1.12fr) minmax(0,1fr)}
+.gx7-today .lr-grid.lr-n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gx7-today :is(.lr-mast,.lr-card){border:1px solid var(--gx-line);border-top:2px solid var(--gx-acc);background:var(--gx-panel);border-radius:4px;min-width:0}
+.gx7-today .lr-mast{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:9px var(--lr-pad);min-height:clamp(52px,3.2cqi,59px);background:color-mix(in srgb,var(--gx-soft) 56%,var(--gx-panel))}
+.gx7-today .lr-mast>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px clamp(13px,1.5cqi,32px);min-width:0}
+.gx7-today .lr-mast>div+div{border-inline-start:1px solid var(--gx-line);padding-inline-start:clamp(12px,2.15cqi,44px)}
+.gx7-today .lr-mast .lr-form{gap:5px}
+.gx7-today .lr-mast .lr-form b{display:inline-block;text-align:center;line-height:1.6;width:1.7em;background:color-mix(in srgb,currentColor 13%,var(--gx-panel));border-bottom:2px solid currentColor}
+.gx7-today .lr-mast .lr-form span{margin-right:6px}
+.gx7-today .lr-mast span{white-space:nowrap;font-weight:550;color:var(--gx-muted)}
+.gx7-today .lr-mast span b{font-weight:800;font-size:1.18em}
+.gx7-today .lr-mast span b{margin-left:5px}
+.gx7-today .lr-mast .gx7-ink{color:var(--gx-ink)}
+.gx7-today .lr-mast .lr-id small{border-left:4px solid var(--gx-acc);padding-left:11px;font-size:1.04em}
+.gx7-today .lr-card{display:flex;flex-direction:column;gap:10px;justify-content:space-between;padding:var(--lr-pad);min-height:clamp(254px,calc(190px + 5.15cqi),286px)}
+.gx7-today .lr-card[data-go]{cursor:pointer}
+.gx7-today .lr-card[data-go]:hover{border-color:var(--gx-acc)}
+.gx7-today .lr-card[data-go]:focus-visible{outline:2px solid var(--gx-acc);outline-offset:-3px}
+.gx7-today .lr-cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:4px 6px;line-height:1.24}
+.gx7-today .lr-cap small,.gx7-today .lr-mast small{font-size:max(11px,.78em);color:var(--gx-acc);font-weight:800;letter-spacing:.105em}
+.gx7-today .lr-cap small{display:block;margin-bottom:4px}
+.gx7-today .lr-cap b{display:block;font-size:1.29em;color:var(--gx-ink);font-weight:800;letter-spacing:-.045em}
+.gx7-today .lr-cap>span{font-size:max(12px,.9em);color:var(--gx-muted)}
+.gx7-today .lr-club{container:lrclub / inline-size;background:linear-gradient(110deg,var(--gx-panel),color-mix(in srgb,var(--gx-soft) 60%,var(--gx-panel))) top/100% 44% no-repeat,var(--gx-panel)}
+.gx7-today .lr-core{display:flex;align-items:stretch;justify-content:space-between;gap:10px}
+.gx7-today .lr-core>div{min-width:0;flex:1}
+.gx7-today .lr-core .lr-cap b{font-size:1.68em}
+.gx7-today .lr-core .lr-aim{display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;flex:.78;border-left:1px solid var(--gx-line);padding-left:5%;font-size:max(12px,.95em)}
+.gx7-today .lr-aim span:first-child{color:var(--gx-muted)}
+.gx7-today .lr-aim strong{font-size:1.78em;line-height:1.12}
+.gx7-today .lr-pair{display:flex;gap:.38em;margin-top:10px;flex-wrap:wrap;align-items:center;font-size:clamp(31px,11.6cqi,50px);font-weight:800;letter-spacing:-.035em;line-height:1}
+.gx7-today .lr-pair strong{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.gx7-today .lr-pair strong+strong{border-left:1px solid var(--gx-line);padding-left:.38em}
+.gx7-today .lr-pair em{font-weight:700;font-style:normal;font-size:max(15px,.39em)}
+.gx7-today .lr-scale{display:flex;flex-direction:column;justify-content:space-evenly;gap:7px;flex:auto}
+.gx7-today .lr-track{position:relative;display:flex;height:14px;margin:19px 0 20px}
+.gx7-today .lr-slot{flex:1;min-width:0;position:relative;display:grid;place-items:center}
+.gx7-today .lr-slot i{position:absolute;inset:0 6%;background:var(--zone);border-radius:2px}
+.gx7-today .lr-slot small{position:absolute;top:calc(100% + 5px);font-size:max(11px,.83em);color:var(--gx-muted)}
+.gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
+.gx7-today .lr-slot.lr-target i{outline:1.5px solid var(--gx-ink)}
+.gx7-today .lr-slot.lr-target:before{content:"";position:absolute;bottom:calc(100% + 4px);border:5px solid transparent;border-bottom:0;border-top-color:var(--gx-ink)}
+.gx7-today .lr-slot.lr-target.lr-mine:before{bottom:calc(100% + 11px)}
+.gx7-today .lr-ruler{position:absolute;bottom:calc(100% + 12px);border-top:2px solid var(--gx-up);height:6px;background:linear-gradient(to right,currentColor 1px,transparent 1px) 0 0/calc(100% / var(--steps)) 100%;color:var(--gx-up);border-right:1px solid}
+.gx7-today .lr-ruler:before{content:"";position:absolute;left:0;top:-4px;width:6px;height:6px;transform:rotate(-45deg);border-left:2px solid;border-top:2px solid}
+.gx7-today .lr-ruler.lr-rev{transform:scaleX(-1);color:var(--gx-down);border-color:currentColor}
+.gx7-today .lr-legend,.gx7-today .lr-odds{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;color:var(--gx-muted);font-size:max(12px,.89em)}
+.gx7-today .lr-legend i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:5px;vertical-align:middle}
+.gx7-today .lr-legend strong,.gx7-today .lr-odds b{color:var(--gx-ink)}
+.gx7-today .lr-odds{border-top:1px solid var(--gx-line);padding-top:10px;justify-content:space-evenly}
+.gx7-today .lr-odds span{flex:auto;display:flex;align-items:center;justify-content:space-evenly;gap:5px}
+.gx7-today .lr-odds span+span{border-left:1px solid var(--gx-line)}
+.gx7-today .lr-odds b{font-size:1.15em;white-space:nowrap}
+.gx7-today .lr-odds span:first-child b{color:var(--gx-acc)}
+.gx7-today .lr-n1 .lr-club{min-height:0}
+.gx7-today .lr-club:not(:has(.lr-scale)){justify-content:center;background:var(--gx-panel)}
+.gx7-today .lr-club:not(:has(.lr-aim)) .lr-core>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gx7-today .lr-wide .lr-slot:first-of-type small{left:0}
+.gx7-today .lr-wide .lr-slot:last-child small{right:0}
+.gx7-today .lr-wide .lr-slot.lr-mine:first-of-type b{left:0}
+.gx7-today .lr-wide .lr-slot.lr-mine:last-child b{right:0}
+.gx7-today .lr-wide .lr-slot.lr-mine b{font-size:12px}
+.gx7-today .lr-n1 .lr-odds{justify-content:center}
+.gx7-today .lr-n1 .lr-odds span{max-width:230px}
+@container lrclub (min-width:780px){
+  .gx7-today .lr-core{justify-content:flex-start;gap:5%}
+  .gx7-today .lr-core>div{flex:0 1 46%;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+  .gx7-today .lr-core .lr-aim{flex-direction:row;align-items:center;flex-wrap:wrap;flex:1}
+  .gx7-today .lr-pair{font-size:38px;margin:0}
+}
+@container lrclub (width < 315px){
+  .gx7-today .lr-core{flex-direction:column}
+  .gx7-today .lr-core .lr-aim{padding:0;border:0;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .gx7-today .lr-aim strong{font-size:1.25em}
+  .gx7-today .lr-slot:nth-child(even):not(:last-child) small{display:none}
+}
+@container (width < 1240px){
+  .gx7-today .lr-grid:is(.lr-n2,.lr-n3,.lr-n4){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gx7-today .lr-n3 .lr-card:last-child{grid-column:1/-1}
+  .gx7-today .lr-mast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gx7-today .lr-mast>div+div{border:0;padding:0}
+  .gx7-today .lr-mast .lr-form{justify-content:flex-end}
+}
+@container (width < 800px){
+  .gx7-today .lr-grid:is(.lr-n2,.lr-n3,.lr-n4){grid-template-columns:minmax(0,1fr)}
+  .gx7-today .lr-mast{grid-template-columns:minmax(0,1fr)}
+  .gx7-today .lr-mast .lr-form{justify-content:flex-start}
+}
+`;
+    // LR5 · the live home only. Read the markup todayCard has already computed.
+    function lrCap(kicker, name, scope) {
+      return '<div class="lr-cap"><div><small>' + esc(kicker) + '</small><b>' + esc(name) + '</b></div>' +
+        (scope ? '<span>' + esc(scope) + '</span>' : '') + '</div>';
+    }
+    function lrInt(n) { return valid(n) && Number.isSafeInteger(+n); }
+    function lrRows(d) {
+      const s = d.status, list = d.table;
+      if (!Array.isArray(list) || !lrInt(s.size) || list.length !== +s.size || list.length < 2) return null;
+      const names = new Set(), rows = new Array(list.length);
+      let mine;
+      for (const row of list) {
+        if (!row || typeof row.team !== 'string' || !lrInt(row.pos) || row.pos < 1 || row.pos > list.length ||
+            rows[row.pos - 1] || !lrInt(row.points) || !lrInt(row.played) || +row.played < 0) return null;
+        const key = row.team.trim().toLowerCase();
+        if (!key || names.has(key)) return null;
+        names.add(key);
+        rows[row.pos - 1] = row;
+        if (row.mine) {
+          if (mine || +row.pos !== +s.position || +row.points !== +s.points || +row.played !== +s.played) return null;
+          mine = row;
+        }
+      }
+      return mine ? rows : null;
+    }
+    function lrMast(d, s, ppg) {
+      const part = (k, v, cls) => '<span>' + esc(k) + '<b class="gx7-' + cls + '">' + esc(v) + '</b></span>';
+      const form = String(s.form || '').slice(-Math.min(5, +s.played));
+      const recent = (Array.isArray(d.recent) ? d.recent : []).filter(g => g && g.league === true).slice(0, form.length).reverse();
+      const tips = recent.length === form.length && recent.every((g, i) =>
+        g.season && g.season === d.season && lrInt(g.gf) && lrInt(g.ga) && +g.gf >= 0 && +g.ga >= 0 &&
+        form[i] === (+g.gf === +g.ga ? 'D' : +g.gf > +g.ga ? 'W' : 'L'));
+      const flags = /^[WDL]+$/.test(form) ? '<div class="lr-form"><span>최근 ' + form.length + '</span>' +
+        Array.from(form, (c,i) => {
+          const g = recent[i], word = {W:'승', D:'무', L:'패'}[c];
+          const tip = tips ? [word, g.opp, g.gf + '–' + g.ga].filter(Boolean).join(' · ') : word;
+          return '<b class="gx7-' + {W:'up', D:'mute', L:'down'}[c] + '" title="' + esc(tip) + '">' + word + '</b>';
+        }).join('') + '</div>' : '';
+      const wdl = [s.won, s.drawn, s.lost].every(lrInt) ?
+        part('', fmt(s.won)+'승','up') + part('', fmt(s.drawn)+'무','ink') + part('', fmt(s.lost)+'패','mute') : '';
+      const gd = s.goalsFor - s.goalsAgainst;
+      const goals = lrInt(s.goalsFor) && lrInt(s.goalsAgainst) ?
+        part('득점',fmt(s.goalsFor),'ink') + part('실점',fmt(s.goalsAgainst),'ink') +
+        part('득실차',(gd > 0 ? '+' : '') + fmt(gd),gd > 0 ? 'up' : gd < 0 ? 'down' : 'ink') : '';
+      return '<div class="lr-mast"><div class="lr-id"><small>LEAGUE REPORT</small><strong>' +
+        esc([d.division, d.season].filter(Boolean).join('　/　')) + '</strong></div><div><span>' + fmt(s.played) +
+        '경기</span>' + wdl + '</div><div>' + goals + part('경기당 승점',fmt(ppg,2),'acc') + '</div>' + flags + '</div>';
+    }
+    // Same mapping as objTarget, kept in this lazy view so app.js gets no new startup bytes.
+    function lrTarget(goal, n) {
+      const k = /강등/.test(goal) ? n-2 : /하위/.test(goal) ? Math.round(n*.75) :
+        /중위|중하위|잔류/.test(goal) ? Math.round(n*.55) : /상위|유럽|플레이오프/.test(goal) ? 6 :
+        /우승|선두/.test(goal) ? 1 : 0;
+      return k > 0 && k <= n ? k : 0;
+    }
+    function lrRail(rows, pos, target) {
+      const n = rows.length, zones = new Map(), legend = [];
+      const names = {champion:'우승', europe:'대륙 대회', europe2:'대륙 대회 2', europe3:'대륙 대회 3',
+        up:'승격', playoff:'플레이오프', down:'강등'};
+      const colors = {champion:'--gx-acc', europe:'--lr-blue', europe2:'--gx-up', europe3:'--lr-purple',
+        up:'--gx-up', playoff:'--lr-purple', down:'--gx-down'};
+      let zoneLabel;
+      try { if (typeof window.YG_IN === 'function') zoneLabel = window.YG_IN().zoneLabel; } catch (_) { /* neutral labels */ }
+      const cells = rows.map((row, i) => {
+        const p = i+1, z = Object.prototype.hasOwnProperty.call(colors,row.zone) ? row.zone : '';
+        if (z && !zones.has(z)) {
+          const label = (zoneLabel && zoneLabel(z)) || names[z];
+          zones.set(z, label);
+          legend.push('<span><i style="background:var(' + colors[z] + ')"></i>' + esc(label) + '</span>');
+        }
+        const tip = [p+'위', row.team, row.points+'점', zones.get(z), p === target ? '이사회 목표 추정' : ''].filter(Boolean).join(' · ');
+        const tick = p === 1 || p === n || (n-p > 1 && (n <= 24 ? [4,6,11,15,18].includes(p) : p % 5 === 0));
+        return '<span class="lr-slot' + (row.mine ? ' lr-mine' : '') + (p === target ? ' lr-target' : '') +
+          '" style="--zone:' + (z ? 'var(' + colors[z] + ')' : 'var(--lr-neutral)') + '" title="' + esc(tip) +
+          '" aria-label="' + esc(tip) + '" role="img"><i></i>' +
+          (row.mine ? '<b>' + p + '</b>' : tick ? '<small>' + p + '</small>' : '') + '</span>';
+      }).join('');
+      const start = (Math.min(pos,target)-.5)*100/n, end = (Math.max(pos,target)-.5)*100/n;
+      const ruler = target && target !== pos ? '<i class="lr-ruler' + (target < pos ? ' lr-rev' : '') +
+        '" style="left:' + start + '%;right:' + (100-end) + '%;--steps:' + Math.abs(pos-target) + '"></i>' : '';
+      const goal = target ? '<strong>목표 ' + target + '위 추정</strong>' : '';
+      return '<div class="lr-scale' + (n>24 ? ' lr-wide' : '') + '"><div class="lr-track">' + ruler + cells + '</div>' +
+        (legend.length || goal ? '<div class="lr-legend">' + legend.join('') + goal + '</div>' : '') + '</div>';
+    }
+    function lrClub(d, rows, old) {
+      const s = d.status, pos = lrInt(s.position) ? +s.position : 0, n = lrInt(s.size) && +s.size > 0 ? +s.size : 0;
+      const goal = String(d.leagueObjective || '').trim();
+      const target = goal && pos > 0 && pos <= n ? lrTarget(goal,n) : 0;
+      const diff = target - pos;
+      const aim = !goal ? '' : '<div class="lr-aim"><span>이사회 목표　' + esc(goal) + '</span>' +
+        (target ? '<strong class="gx7-' + (diff >= 0 ? 'up' : 'down') + '">' +
+          (diff === 0 ? '목표 순위' : Math.abs(diff) + '계단 ' + (diff > 0 ? '위' : '아래')) +
+          '</strong><span>' + (diff >= 5 ? '목표보다 훨씬 위' : diff >= 0 ? '목표 안' : '목표까지 ' + -diff + '계단') +
+          (rows ? '' : ' · ' + target + '위 추정') + '</span>' : '') + '</div>';
+      const stats = [];
+      // seasonGoalHtml already applied the active league names, cut-offs and clinches.
+      if (rows && old) old.querySelectorAll('.td-goal .tg-odds > span').forEach(cell => {
+        const k = cell.querySelector('em'), v = cell.querySelector('b');
+        if (!k || !v || cell.classList.contains('xp') || !v.textContent.trim()) return;
+        stats.push('<span>' + esc(k.textContent) + ' <b>' + esc(v.textContent) + '</b></span>');
+      });
+      return '<div class="lr-card lr-club" data-go="predict" role="button" tabindex="0" title="순위 예측 보기">' +
+        '<div class="lr-core"><div>' + lrCap('CLUB' + (n ? '  /  ' + n + ' TEAMS' : ''),d.club) +
+        '<div class="lr-pair">' + (lrInt(pos) && pos > 0 && (!n || pos <= n) ? '<strong>' + pos + '<em>위</em></strong>' : '') +
+        '<strong class="gx7-acc">' + fmt(s.points) + '<em>점</em></strong></div></div>' + aim + '</div>' +
+        (rows ? lrRail(rows,pos,target) : '') +
+        (stats.length ? '<div class="lr-odds">' + stats.join('') + '</div>' : '') + '</div>';
+    }
+    function lrReport(d, original, ppg) {
+      // Inert template: never load icons or execute content while reading the previous card.
+      const template = document.createElement('template');
+      template.innerHTML = original || '';
+      const old = template.content;
+      const rows = old && old.querySelector('.td-goal .hm-saved') ? null : lrRows(d);
+      const cards = [lrClub(d, rows, old)];
+      const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
+      const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
+      const detail = original;
+      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + boards(squad) +
+        (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
+    }
+    // A single delegated handler, installed once with the module. Clicks still use data-go.
+    document.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented || e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+      if (e.target && e.target.matches && e.target.matches('.lr-desk .lr-card[role="button"][data-go]')) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
     api.today = function (d, review, original) {
       var s=d && d.status;
       if (!s || !valid(s.played) || +s.played <= 0 || !valid(s.points) || !d.club) return original || blank('리그 기록이 없습니다.');
       var ppg = valid(s.ppg) ? +s.ppg : s.points/s.played;
+      if (!review) {
+        if ((Y.state && Y.state.noClub) || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) ||
+            (Y.matchOn && Y.matchOn())) return original || '';
+        return lrReport(d, original, ppg);
+      }
       var crest = !review && Y.teamLogo ? Y.teamLogo(d,d.club,'gx7-crest') : '';
       var code = /^[a-zA-Z]{3}$/.test(d.clubCode || '') ? '<small>'+esc(d.clubCode.toUpperCase())+'</small>' : '';
       var pitch = '<svg aria-hidden="true" class="gx7-pitch" viewBox="0 0 150 108" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 4H146V104H4ZM75 4V104M4 25H26V83H4M146 25H124V83H146M4 40H12V68H4M146 40H138V68H146"/><circle cx="75" cy="54" r="13"/><circle cx="75" cy="54" r="1"/></svg>';
