@@ -1213,7 +1213,7 @@
       var d = state.data, fx = window.YG && YG.mods && YG.mods.gfx61;
       if (fx) fx.sync();
       if (isMini || isOverlay || !v6On() || state.mode !== 'live' || !d || !d.club || state.noClub || gameLive(d) || prsSeason(d) || d.seasonComplete || /^(preseason|review)$/.test(d.phase)) return;
-      if (!/^(now|game|matches|squad|player|training|youth|market|scout|stats|fans|cards|deck|ach)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
+      if (!/^(now|game|matches|squad|player|training|youth|market|stats|fans|deck|ach)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
           (k === 'now' && document.documentElement.getAttribute('data-uiskin') === 'pixel-town')) return;
       if (fx) return fx.start(BUILD_TAG);
       if (MODS.gfx61 !== 'loading') loadMod('gfx61', function () {

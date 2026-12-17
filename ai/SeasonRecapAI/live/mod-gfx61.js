@@ -435,13 +435,13 @@ add('youth',function(root,d,K){
       if(!text&&v==null)return '';
       return '<div class="g61-xflow"><span>'+title+'</span>'+(v==null?'':K.bar(100*v/max,c))+'<b>'+e(text||(v!=null?v.toLocaleString('ko-KR'):''))+'</b></div>';
     }
-    var deals=flow('지출',m.paid,paid,'r')+flow('수입',m.received,received,'g');
+    var deals='';   // Fable 2 FIX-4: 지출·수입 already shown on the same screen; keep only the wage ring + 예산 내역
     if(deals)deals='<div class="g61-xdeals">'+deals+'</div>';
-    if(!root.querySelector('[data-mkf="deals"]')&&m.net)deals+=flow(n(m.netRaw)<0?'순수입':'순지출',m.net,Math.abs(n(m.netRaw)||0),'a');
+    if(false&&m.net)deals+=flow(n(m.netRaw)<0?'순수입':'순지출',m.net,Math.abs(n(m.netRaw)||0),'a');
     var meter=ratio==null?'':'<div class="g61-xcap">'+K.ring(ratio,ratio.toFixed(1)+'%',ratio>100?'r':'b')+'<div>주급 예산 사용률'+(m.wageBudget?'<small>한도 '+e(m.wageBudget)+'</small>':'')+'</div></div>';
     if(meter&&n(m.wageLeftRaw)!=null&&Math.abs(cap-wages-n(m.wageLeftRaw))>1)meter+='<small>표시된 여유액과 차이가 있어 총주급과 한도로 계산했습니다.</small>';
     if(m.spend)meter+='<details class="g61-xbudget"><summary>예산 내역</summary>'+K.between('<span>시작 대비 사용액</span><b>'+e(m.spend)+'</b>')+'</details>';
-    var finances=K.panel(2,'이적료와 주급','시즌 누계',deals+meter||K.empty('이적료와 주급 예산을 기다립니다.'));
+    var finances=document.documentElement.getAttribute('data-uiskin')==='pixel-town'?'':K.panel(2,'이적료와 주급','시즌 누계',deals+meter||K.empty('이적료와 주급 예산을 기다립니다.'));
     var top=due.length?n(due[0].wage):0;
     function row(p){
       var w=n(p.wage), label=p.wageText||(w!=null?w.toLocaleString('ko-KR'):'—');
