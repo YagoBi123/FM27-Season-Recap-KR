@@ -8817,26 +8817,12 @@
     return { s: sid, c: c, x: F.x, id: id };
   }
   var TOON_TITLES = { comeback: '뒤집기 한 판', late: '버저비터', lateLoss: '마지막 1분', hat: '해트트릭', red: '열 명의 사나이', rout: '점수판 사정', thrash: '구멍 난 체', nil: '버스 주차', upset: '거인 사냥', slip: '바나나 껍질', wall: '벽돌 수비', away: '원정 기념품', homeLoss: '빈 의자', wildDraw: '불꽃놀이', top: '꼭대기 자리', race: '선두 추격', drown: '구조 요청', streak: '고공 행진', slump: '오늘의 날씨', unbeaten: '무패의 방패', drought: '골 가뭄', injury: '의무실 만원', busy: '빡빡한 달력', window: '이적 시장', cup: '컵 대회', draw: '공평한 저울', win: '승리의 마이크', loss: '긴 기자회견', calm: '감독실 풍경' };
-  // AI: one short ask after each new result (never during a match, never over another running ask). The answer keeps
-  // a scene key from the list so the drawing still fits.
-  function toonAiMaybe(d, id, sid, F) {
-    var k = 'toon:' + id.replace(/[^0-9a-z-]/gi, ''); if (aiAnswer(k)) return false; if (aiBgAsked(k)) return false;
-    var g = F.g || {}, on = Object.keys(F.on).filter(function (x) { return x !== 'calm'; }).map(function (x) { return TOON_TITLES[x]; });
-    var body = '[이번 경기] ' + (g.date || '') + ' ' + (g.home ? '홈' : '원정') + ' vs ' + (g.opp || '') + ' ' + (g.gf != null ? g.gf + '-' + g.ga : '') + (g.comp ? ' (' + g.comp + ')' : '')
-      + '\n[이번 주 상황] ' + (on.join(', ') || '평범한 한 주') + (F.x.who ? '\n[해트트릭] ' + F.x.who : '') + (F.x.oppPos ? '\n[상대 순위] ' + F.x.oppPos + '위' : '')
-      + '\n[그림 목록] ' + Object.keys(TOON_TITLES).map(function (s) { return TOON_SITS[s][1] + '=' + TOON_TITLES[s]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')
-      + '\n[최근에 쓴 만평] ' + ((loadJson(careerKey(d, 'toon'), {}) || {}).recent || []).slice(0, 8).map(function (r) { return r.split('|')[1]; }).join(' / ');
-    fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'toon', id: id.replace(/[^0-9a-z-]/gi, ''), text: body }) })
-      .then(function (r) { return r.json(); }).then(function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }).catch(function () { });
-    return true;
-  }
-  // Background AI work, one ask at a time and only between matches: the cartoon for the last result, then the coach's
-  // lines for the next match. A failed or skipped ask is tried again after five minutes.
+  // One-panel cartoons use the local drawing or an existing saved caption.
+  // Keep the separate assistant prefetch and its cooldown intact.
   function aiBgAsked(k) { var t = (state.aiBg = state.aiBg || {})[k]; if (t && Date.now() - t < 300000) return true; state.aiBg[k] = Date.now(); return false; }
   function aiBgTick(d) {
     var lm = d.liveMatch && d.liveMatch.match; if (!aiOn(d) || !aiState.status || aiAsking() || (lm && lm.live && !lm.done)) return;
     var s = aiState.status; if (s.state === 'running' || s.state === 'queued') return;
-    var g = (d.recent || [])[0]; if (g && g.date && aiFeat('toon', d)) { var F = toonFacts(d); if (toonAiMaybe(d, toonId(F, d), null, F)) return; }
     var nx = (d.next || [])[0]; if (nx && nx.date && aiFeat('co', d)) coAiAsk(d, nx);
   }
   function coAiKey(date) { return 'colines:' + String(date || '').replace(/[^0-9a-z-]/gi, ''); }
