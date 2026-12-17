@@ -20,6 +20,7 @@
 .mdt .mt-row{display:grid;gap:10px;margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .mdt .mt-three{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.26fr)}
 .mdt .mt-row>*{min-width:0}
+.mdt .mt-col{display:flex;flex-direction:column;gap:inherit}.mdt .mt-col>.mt-panel:last-child{flex:1 1 auto}
 .mdt .mt-panel{background:var(--mdt-panel);border:1px solid var(--mdt-line);border-radius:5px;min-width:0;padding:10px 12px;display:flex;flex-direction:column}
 .mdt .mt-top,.mdt .mt-title,.mdt .mt-foot{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;min-width:0}
 .mdt .mt-top{margin:0 0 8px;color:var(--mdt-dim);font-size:12px}
@@ -556,8 +557,9 @@
     const [top,match] = hero(src,d,g,P,folds);
     out.append(top,match);
     const opp = opposition(src,g,P,folds), prep = preparation(src,d,folds);
-    const featured = [watch(src,d),stories(src,folds),runIn(src,folds)].filter(Boolean);
-    if (opp || prep) out.append(div('mt-row',opp,prep));
+    const run = runIn(src,folds), stack = !!(opp && prep && run);   // md-gap-v1 (PC k632): 앞으로 5경기 sits under 상대 분석, so the short left panel leaves no empty block next to 우리 준비
+    const featured = [watch(src,d),stories(src,folds),stack ? null : run].filter(Boolean);
+    if (opp || prep) out.append(div('mt-row',stack ? div('mt-col',opp,run) : opp,prep));
     if (featured.length) out.append(div('mt-row mt-three',...featured));
     // Preserve newspaper copy, secondary previews, extra meetings, cup and broadcast-plugin content.
     if (old) {
