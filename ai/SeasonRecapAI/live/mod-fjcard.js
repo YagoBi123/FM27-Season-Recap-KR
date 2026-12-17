@@ -596,7 +596,7 @@
     if (!fjName(opp) || today>200 || liveXg==null || liveXg>200) bars.length=0;
     for (let i=measured.length-1;i>=0 && bars.length && bars.length<5;i--) {
       const {opp,xg,g}=measured[i];
-      if (!fjName(opp) || g>200 || xg==null || xg>200) break;   // A known appearance with missing xG breaks the run. measured still skips absent reports.
+      if (!fjName(opp) || g>200 || xg==null || xg>200) continue;   // gap-skip-v1 kept (batch60-build 1202 had turned it into a break): an unmeasured game is skipped, never a zero
       bars.unshift({opp,xg,g});
     }
     if (bars.length>=3) graph.games=bars;
