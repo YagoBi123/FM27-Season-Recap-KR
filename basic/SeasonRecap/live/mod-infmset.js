@@ -88,6 +88,7 @@
   ];
 
   var CFG = null, MOVED = {}, SAVE_T = 0, HOST_EL = null, OV_EL = null, OPEN_MAP = {};
+  function gAuto(v) { try { if (v === undefined) return localStorage.getItem('yagobi.infm.gchat') === '1'; if (v) localStorage.setItem('yagobi.infm.gchat', '1'); else localStorage.removeItem('yagobi.infm.gchat'); } catch (e) { } return false; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
@@ -996,7 +997,10 @@
       if (!READ_OK) { setStatus('연결 대기 · 스타일을 저장할 수 없어요. FM과 연결된 뒤 다시 골라 주세요.'); return; }   // Fable 17 S-1: no pressed look that never saves
       // Enter G explicitly. Saved opt-outs survive sync, repaint and repeated clicks.
       var nextLook = normGoalLook(v);
-      if (nextLook === 'g' && CFG.goallook !== 'g') CFG.setchat = true;
+      // g-chat-v1 (Fable FIX-1, jacob 12-17 '채팅은 원래버전 유지'): G turns the fan-chat switch on only if it was off,
+      //   remembers that, and turns it back off when leaving G unless the user touched the switch meanwhile.
+      if (nextLook === 'g' && CFG.goallook !== 'g' && !CFG.setchat) { CFG.setchat = true; gAuto(true); }
+      else if (nextLook !== 'g' && CFG.goallook === 'g' && gAuto()) { CFG.setchat = false; gAuto(false); }
       CFG.goallook = nextLook;
       render(); scheduleSave();
       var current = HOST_EL.querySelector('[data-ifs="goallook"][aria-pressed="true"]');
@@ -1096,7 +1100,7 @@
     if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
     if (t.getAttribute('data-ifs-setchat')) {
       if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
-      CFG.setchat = !!t.checked;
+      CFG.setchat = !!t.checked; gAuto(false);
       scheduleSave();
       return;
     }

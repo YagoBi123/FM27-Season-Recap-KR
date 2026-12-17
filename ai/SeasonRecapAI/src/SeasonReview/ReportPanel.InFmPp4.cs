@@ -1601,7 +1601,7 @@ namespace SeasonReview
             for (int i = 0; i < d.Total; ++i)
             {
                 var p = d.Players[i];
-                if (p.HasRating && !p.SubbedOff && !p.Red && p.Rating > 0 && p.Rating <= 10)
+                if (v.TrendCount < v.Ratings.Length && p.HasRating && !p.SubbedOff && !p.Red && p.Rating > 0 && p.Rating <= 10)
                     v.Ratings[v.TrendCount++] = (p.Name, p.No, Mathf.RoundToInt(10f * p.Rating));
             }
             if (best >= 0)
