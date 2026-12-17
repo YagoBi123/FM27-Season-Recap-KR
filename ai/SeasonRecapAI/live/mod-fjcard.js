@@ -266,11 +266,21 @@
   }
 
   function fjRankOn() { try { return localStorage.getItem('yagobi.fjrank') !== '0'; } catch (e) { return true; } }
-  function portrait(sh, cls) {
+  // A shirt number is useful only for a single unambiguous player. A real photo
+  // continues to use the host's data-fjface slot even after a late correction.
+  function shirtNo(d, sh, name) {
+    if (!d || !name) return '';
+    const match = fjMatch(d,sh), key = cn(name);
+    const onField = fjOne(sh.side === 'a' ? match.aMen : match.hMen, 'name', key);
+    const no = onField?.no || fjOne(d.squad, 'name', key, onField?.id)?.number;
+    return /^[1-9]\d{0,2}$/.test(String(no)) ? String(no) : '';
+  }
+  function portrait(sh, cls, d) {
     if (sh.photo) return '<span data-fjface class="' + cls + '"></span>';
     var parts = cn(sh.fjIn.who).trim().split(/\s+/);
     var text = parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '');
-    return '<span class="initials ' + cls + '" style="display:flex;align-items:center;justify-content:center">' + esc(text.toUpperCase()) + '</span>';
+    const no = d ? shirtNo(d, sh, sh.fjIn.who) : sh.shirtNo;
+    return '<span class="initials ' + cls + '"' + (/^[1-9]\d{0,2}$/.test(no) ? ' data-fj-shirt="' + no + '"' : '') + ' style="display:flex;align-items:center;justify-content:center">' + esc(text.toUpperCase()) + '</span>';
   }
   function opLb() { var v = 100; try { v = H().gop ? H().gop() : 100; } catch (e) { } return v >= 100 ? '진하게' : v >= 85 ? '보통' : '연하게'; }
   function goalMinute(o) { return o.min == null ? '' : String(o.min).replace(/['\u2032\s]+$/, ''); }
@@ -787,7 +797,7 @@
     const race=mine.length===1 && mine[0].v>=3 && /^=?[1-9]\d*$/.test(mine[0].rk) &&
       /^=?1$/.test(rows[0].rk) && rows[0].v>=mine[0].v;
     const state=cup?'cup':race?'race':'early';
-    return {html:r7Html(card,sh,state),w:700,h:race?208:184,gx:!!card.graphs,hot:[491,2,208,32]};
+    return {html:r7Html(card,sh,state,d),w:700,h:race?208:184,gx:!!card.graphs,hot:[491,2,208,32]};
   }
 
   // The host caches the HTML and can remount it on window changes. Only decorate
@@ -807,6 +817,16 @@
     });
     return ` data-f7-intro="${id}"`;
   }
+
+  const fieldSet = 'html[data-yg-set="g"] body:not(.ysw-ovset,[class*="ysk-ovset-"],[class*="ysk-ovfjc-"],[data-ys-fjc])';
+  const fieldShirt = fieldSet + ' :is(.f7photo,.fjq-ph) [data-fj-shirt]';
+  const shirtCss = `
+${fieldShirt} {font-size:0!important;background:var(--yg-head)}
+${fieldShirt}::after {
+  content:attr(data-fj-shirt);display:grid;place-items:center;position:absolute;inset:9% 8%;
+  background:var(--yg-hot);color:var(--yg-hotink);font:900 23px/1 var(--yg-num),sans-serif;
+  clip-path:polygon(0 18%,33% 1%,42% 10%,58% 10%,67% 1%,100% 18%,89% 44%,78% 39%,78% 100%,22% 100%,22% 39%,11% 44%)
+}`;
 
   function r7Style() {
     if (document.getElementById('fj7-css')) return;
@@ -921,7 +941,32 @@
 @keyframes f7y{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes f7ink{from{color:#fcfaf3}to{color:var(--gold)}}
 @keyframes f7old{from{opacity:1}to{opacity:0}}
-@keyframes f7new{from{opacity:0}to{opacity:1}}`;
+@keyframes f7new{from{opacity:0}to{opacity:1}}
+${shirtCss}
+${fieldSet} .f7.fjc {
+  --gold:var(--yg-key);--mist:var(--yg-sub);--edge:1px solid var(--yg-rule);--pale:var(--yg-away);
+  background:var(--yg-paper);color:var(--yg-ink);outline:2px solid var(--yg-rim);outline-offset:-2px;
+  border-radius:var(--yg-r);
+  .f7head {background:var(--yg-head);border-color:var(--yg-key);border-bottom:var(--edge)}
+  .f7head .f7comp {color:var(--yg-ink)}
+  .f7score .ours,.f7score b {color:var(--yg-key)}
+  .fjc-bt {background:var(--yg-head)}
+  .fjc-bt:before {content:"";position:absolute;top:11px;left:10px;width:28px;height:10px;background:var(--yg-lamps);pointer-events:none}
+  .fjc-bt:is(:hover,:focus-within):before {display:none}
+  .fjc-bt button {background:var(--yg-inset);color:var(--yg-ink)}
+  .fjc-bt button:hover {background:var(--yg-hot);color:var(--yg-hotink)}
+  .f7photo,.f7tiles,.f7rank {background:var(--yg-inset)}
+  .f7main,.f7charts {background:var(--yg-paper)}
+  .f7tile+.f7tile,.f7comp b,.f7col span {border-color:var(--yg-rule)}
+  .f7row.me,.f7ast:not(.f7assistLine *) {background:var(--yg-head)}
+  .f7ast b {color:var(--yg-assist)}
+  .f7name .f7tag {color:var(--yg-hotink)}
+  .f7bar i {background:var(--yg-track)}
+  .f7charts svg [fill="#ffc557"] {fill:var(--yg-key)}
+  .f7charts svg [stroke="#ffc557"] {stroke:var(--yg-key)}
+  .f7charts svg polyline {stroke:var(--yg-away)}
+}
+`;
     document.head.appendChild(style);
   }
 
@@ -930,7 +975,8 @@
   function fjUnits(t) { return String(t).replace(/[^\x00-\x7f]/g,'xx').length; }
   function fjHelper(n) { return fjUnits(n)>13 && fn(n)?Array.from(fn(n))[0]+'. '+ln(n):n; }
 
-  function r7Html(card,sh,state) {
+  function r7Html(card,sh,state,d) {
+    if (!sh.photo) sh = {...sh, shirtNo:shirtNo(d,sh,sh.fjIn.who)};
     r7Style();
     const {score:s,who:w,ast:a,rank:r,graphs:g={},wm,form,tiles}=card;
     const home=s.side==='h', race=state==='race', cup=state==='cup', today=form[form.length-1];
@@ -1174,6 +1220,68 @@
     + '.fjq:has(.fjq-score) .fjq-ph{height:94px}.fjq-score{position:absolute;bottom:3px;left:6px;width:96px;height:29px;background:#131921;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;font-size:18px;font-weight:800}'
     + '.fjq-score .mine{color:var(--os-ac,#f2b134)}';
   function ccss() { if (document.getElementById('fjq-css')) return; var st = document.createElement('style'); st.id = 'fjq-css'; st.textContent = CCSS; document.head.appendChild(st); }
+  CCSS += `
+${shirtCss}
+${fieldSet} .fjq {
+  background:var(--yg-paper);color:var(--yg-ink);border-color:var(--yg-rim);border-radius:var(--yg-r);
+  .fjq-ph,.fjq-tm,.fjq-sz,.fjq-x {background:var(--yg-inset);color:var(--yg-ink)}
+  .fjq-e,.fjq-mn,.fjq-tm i {background:var(--yg-key);color:var(--yg-inv)}
+  .fjq-nm small,.fjq-l2,.fjq-l1 .f {color:var(--yg-sub)}
+  .fjq-l1 b,.fjq-l1 .a,.fjq-nm .pk {color:var(--yg-key)}
+  .fjq-l2 b {color:var(--yg-assist)}
+  .fjq-bt button:hover {background:var(--yg-key);color:var(--yg-inv)}
+}
+.fg-goal {
+  box-sizing:border-box;position:relative;display:grid;grid-template-columns:154px 1fr 154px;
+  width:710px;height:128px;border:2px solid var(--yg-rim);border-radius:var(--yg-r);overflow:hidden;
+  font:750 20px/1.12 var(--yg-sans);letter-spacing:-.015em;font-variant-numeric:tabular-nums;
+  color:var(--yg-ink);background:var(--yg-paper);white-space:nowrap;
+}
+.fg-goal>div {display:grid;align-content:center;justify-items:center;gap:7px;min-width:0}
+.fg-min {background:var(--yg-key);color:var(--yg-inv);letter-spacing:.17em}
+.fg-min b,.fg-score b {font:900 46px/1 var(--yg-num),sans-serif;letter-spacing:-.045em}
+.fg-min b {font-size:57px}
+.fg-min b.long {font-size:34px}
+.fg-goal .fg-main {position:relative;justify-items:start;grid-template-columns:100%;padding:0 19px;gap:5px}
+.fg-main::after {content:"";position:absolute;right:17px;top:17px;width:28px;height:10px;background:var(--yg-lamps)}
+.fg-main>* {display:block;max-width:100%;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis}
+.fg-main .fg-club {max-width:calc(100% - 36px);font-weight:750;color:var(--yg-sub)}
+.fg-main strong {font-size:34px;line-height:1.1;font-weight:900;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+.fg-main strong em {font-style:normal;font-size:22px;color:var(--yg-key);padding-right:8px}
+.fg-main strong.long {font-size:23px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fg-main .fg-assist {font-weight:650;color:var(--yg-sub)}
+.fg-assist b {color:var(--yg-ink);padding-left:7px}
+.fg-score {background:var(--yg-head);border-left:1px solid var(--yg-rule);color:var(--yg-key)}
+.fg-score b {color:var(--yg-ink)}
+.fg-score i {font:500 28px/1 var(--yg-sans);vertical-align:5px;color:var(--yg-sub);padding:0 10px}
+.fg-score b.long {font-size:38px}
+.fg-score span {white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;max-width:145px}
+.fg-goal.gw-sample {height:172px;padding-bottom:44px}
+#ovRoot.gwin.alt .fg-goal {outline:3px dashed var(--yg-assist);outline-offset:-3px}
+`;
+
+  // No independent timer or cache. Late names/assists replace the same band,
+  // and an own goal never borrows the last player from the scorer card.
+  function groundBand(sh, d, known, move) {
+    ccss();
+    const team = cn(sh.team || (sh.side === 'a' ? sh.away : sh.home));
+    const minute = goalMinute(sh), who = !sh.og && known(sh.who) ? cn(sh.who) : '';
+    const assist = who && (sh.fjIn?.ast || sh.cx?.ast);
+    const no = who && shirtNo(d,sh,who);
+    const detail = sh.og ? '상대 자책골' : sh.mean || '';
+    const text = who || team;
+    const title = who ? team : '';
+    const long = fjUnits(text) + (no ? 3 : 0) > 18;
+    return `<div class="fg-goal${move ? ' gw-sample' : ''}">
+      <div class="fg-min"><b${minute.length > 3 ? ' class="long"' : ''}>${minute ? esc(minute)+'′' : ''}</b>GOAL</div>
+      <div class="fg-main"><span class="fg-club">${esc(title)}</span>
+        <strong${long ? ' class="long"' : ''}>${no ? '<em>'+no+'</em>' : ''}${esc(text)}</strong>
+        ${known(assist) ? '<span class="fg-assist">도움<b>'+esc(cn(assist))+'</b></span>' : ''}
+      </div>
+      <div class="fg-score"><b${sh.hs>=10 || sh.as>=10 ? ' class="long"' : ''}>${esc(sh.hs)}<i>–</i>${esc(sh.as)}</b>${detail ? '<span>'+esc(detail)+'</span>' : ''}</div>
+      ${move || ''}
+    </div>`;
+  }
   function calm(d, sh) {
     const h=H(), I=sh && sh.fjIn;
     if (!d || !I || !fjName(I.who) || I.ambiguous || sh.var) return null;
@@ -1193,7 +1301,7 @@
     const hs=r7Count(sh.hs), away=r7Count(sh.as);
     const score=hs==null || away==null?'':'<div class="fjq-score" title="'+esc(sh.home||'홈')+' '+hs+'–'+away+' '+esc(sh.away||'원정')+'"><b class="'+(sh.side==='h'?'mine':'')+'">'+hs+'</b>–<b class="'+(sh.side==='a'?'mine':'')+'">'+away+'</b></div>';
     var pk = (h.pick && h.pick()) || null, isPk = pk && cn(pk.name) === k;
-    var face = portrait(sh, 'fjq-img');
+    var face = portrait(sh, 'fjq-img',d);
     var mn = sh.min != null && String(sh.min).replace(/['′\s]+$/, '') ? String(sh.min).replace(/['′\s]+$/, '') + '′' : '';
     var dur = (h.dur && h.dur()) || 6500;
     const given=fn(I.who), family=ln(I.who).toUpperCase();
@@ -1292,5 +1400,5 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       + side + tr + '</div></div>';
   }
   function foldOn() { if (Y.__fjmx) return; Y.__fjmx = 1; document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-fjmx]'); if (!t) return; var c = t.closest('.fjm'); if (!c) return; e.preventDefault(); e.stopPropagation(); var f = !c.classList.contains('fold'); try { localStorage.setItem('yagobi.fj.momfold', f ? '1' : '0'); } catch (er) { } [].forEach.call(document.querySelectorAll('.fjm'), function (x) { x.classList.toggle('fold', f); var b = x.querySelector('.fjm-x'); if (b) b.textContent = f ? '\u25BE' : '\u2715'; }); }, true); }
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal: goal, goalModel: goalModel, data: data, calm: calm, ccss: function () { ccss(); }, mom: mom, _leaders: leaders, _milestone: milestone };
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { groundBand: groundBand, goal: goal, goalModel: goalModel, data: data, calm: calm, ccss: function () { ccss(); }, mom: mom, _leaders: leaders, _milestone: milestone };
 })();

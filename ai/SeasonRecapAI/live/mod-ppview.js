@@ -300,6 +300,19 @@
       .scored .name-line b {font-family:var(--yg-font);font-style:italic}
       .ticker {border-color:var(--yg-ink)}
     }
+    ${freeBoard}:host-context(html[data-yg-set="g"]) .panel {
+      .header {box-shadow:inset 0 -1px var(--yg-rule)}
+      .live {padding:2px 6px;background:var(--yg-inset);color:var(--yg-key)}
+      .live i {background:var(--yg-lamps);width:28px;height:10px;border-radius:0}
+      .cols {box-shadow:inset 0 -1px var(--yg-rule)}
+      .ticker {background:var(--yg-head)}
+      .row.scored .rating {background:none;color:var(--yg-hotink);font-weight:900}
+      .row .stm {font-size:12px}
+      .row .stm svg {display:none}
+      .row .stm b {bottom:3px}
+      .row .stm::after {content:"";position:absolute;inset:auto 0 1px;height:3px;background:linear-gradient(to right,var(--st-ink,var(--yg-key)) var(--st-fill,0%),var(--st-rail,var(--yg-track)) 0)}
+      .row.scored .stm {--st-ink:var(--yg-hotink);--st-rail:#afce61}
+    }
     ${freeBoard}:host-context(html[data-yg-set="f"]) .panel {
       outline:1px solid #5b635d;
       .header {background:radial-gradient(circle,#af8439 1px,transparent 1.5px) bottom left / 5px 3px repeat-x,var(--yg-head)}
@@ -347,6 +360,7 @@
     if (el._v === v) return;
     el._v = v;
     var arc = el.querySelectorAll('circle')[1], n = v == null ? 0 : Math.max(0, Math.min(100, v));
+    el.style.setProperty('--st-fill', n + '%');
     arc.setAttribute('stroke-dasharray', n + ' 100');
     arc.setAttribute('stroke', condColor4(v));
     txt(el.querySelector('b'), v == null ? '–' : Math.round(v));
