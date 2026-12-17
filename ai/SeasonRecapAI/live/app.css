@@ -12659,7 +12659,20 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 /* ov-edge-v1: a width / height the user dragged (right / bottom edge) wins over the page's own size; longer content scrolls inside */
 html.overlay.ov-bw #ovRoot { width: var(--ovbw) !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box; }
 html.overlay.ov-bw #ovRoot.cap p { max-width: none; }
-html.overlay.ov-bh #ovRoot { max-height: var(--ovbh) !important; overflow-y: auto !important; overflow-x: hidden; scrollbar-width: thin; }
+html.overlay #ovEditSize {flex:none; color:#adf8d9; font:750 12px/18px "Segoe UI",sans-serif;
+  letter-spacing:.1px; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none}
+html.overlay body>#ovEditSize {position:fixed; z-index:99998; padding:3px 8px; background:#102328; border-radius:4px}
+html.overlay #ovEditSize[hidden] {display:none!important}
+html.overlay #ovRoot :is(.ov-move,.gs-mv):has(#ovEditSize) {
+  background:#102328; color:#edf9f6; gap:6px; align-items:center; padding:5px 8px; cursor:move;
+  font-size:12px; line-height:1.4; border:0; box-shadow:inset 0 -1px #578675
+}
+html.overlay #ovRoot :is(.ov-move,.gs-mv):has(#ovEditSize) button {
+  padding:4px 7px; border:0; color:#f5fffb!important; border-radius:4px; background:#29443f!important;
+  font:750 12px/17px "Malgun Gothic",sans-serif; white-space:nowrap
+}
+html.overlay #ovRoot :is(.ov-move,.gs-mv):has(#ovEditSize) button[data-ovdone] {color:#122d26!important; background:#a0f4d4!important}
+html.overlay.ov-bh #ovRoot { max-height: calc(var(--ovbh) + var(--ov-edit-h,0px)) !important; overflow-y: auto !important; overflow-x: hidden; scrollbar-width: thin; }
 html.overlay.ov-bh #ovRoot .ov-fan { overflow: visible; }
 html.overlay.ov-bh #ovRoot .ov-fan > .ovf-h { position: sticky; top: 0; z-index: 3; padding-top: 7px; margin-top: -7px; padding-bottom: 3px; background: var(--ovrbg, rgb(22,22,22)); }   /* ov-edge4-v1b (PC check): a chat made short keeps its title row (✥ ⚙ ✕) on top while the lines scroll */
 html.overlay.ov-rsz-r, html.overlay.ov-rsz-r * { cursor: ew-resize !important; }

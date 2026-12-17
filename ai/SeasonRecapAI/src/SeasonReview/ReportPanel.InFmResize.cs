@@ -306,6 +306,12 @@ namespace SeasonReview
                     SaveResize();
                     return;
                 }
+                // Never replace a pending opposite edge with a new one mid-layout.
+                if (_saveAfterFit)
+                {
+                    FinishResizeLayout();
+                    if (_saveAfterFit) return;
+                }
                 _lastClick = now; _hasClick = true;
                 _owner._activeResize?.EndResize(true);
                 var r = _scaleBox.worldBound;
@@ -370,7 +376,7 @@ namespace SeasonReview
 
             private void ResetDimensions(bool both)
             {
-                _pin = _lateAxes = false;
+                _pin = _lateAxes = _saveAfterFit = false;
                 if (both) _size.ResetSizes(); else Axes.Reset();
                 if (_scaleHost == null) return;
                 if (_reflow != null || _measured || IsPp4) ApplyAxes();
