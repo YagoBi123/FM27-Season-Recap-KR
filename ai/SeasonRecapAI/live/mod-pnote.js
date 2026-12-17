@@ -390,9 +390,12 @@
     + '.gt.sf-card.sf-pair .sf-who,.gt.sf-card.sf-pair .sf-m{flex-direction:row;align-items:center;gap:6px}'
     + '.gt.sf-card.sf-pair .sf-name{font-size:14px}.gt.sf-card.sf-pair .sf-num{font-size:14px}'
     + '.gt.sf-card.sf-pair .sf-time{font-size:11px}.gt.sf-card.sf-pair .sf-m{min-width:82px}.gt.sf-card.sf-pair .sf-end{min-width:96px}';
+  CSS += '.gt.sf-card.sf-long .sf-name{font-size:14px;line-height:15px;letter-spacing:-.025em}'
+    + '.gt.sf-card.sf-long.sf-pair .sf-who{flex-direction:column;align-items:flex-start;gap:0;line-height:13px}';
   function sfHtml(k, cv) {
     var R = k.sf, pair = R.length > 1;
-    return '<div class="gs gs-live gt gbc gt-sz sf-card' + (pair ? ' sf-pair' : '') + '" data-gk="note:subform" data-glb="교체" style="' + cv + '">'
+    var wide = R.some(r => strPx(r.label,pair ? 14 : 19) > (pair ? 86 : 163));
+    return '<div class="gs gs-live gt gbc gt-sz sf-card' + (pair ? ' sf-pair' : '') + (wide ? ' sf-long' : '') + '" data-gk="note:subform" data-glb="교체" style="' + cv + '">'
       + '<span class="gt-tab"><s style="font-size:11px!important">SUBS</s><b>교체 효과</b></span><span class="sf-body">'
       + R.map(function (r) {
         var flag = r.tone === 'good' ? '▲' : r.tone === 'low' ? '▼' : '';
