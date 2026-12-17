@@ -215,6 +215,7 @@ namespace SeasonReview {
                     {
                         if (Id == "month" ? _owner._moMin : Folded) { _fitResize = true; return; }
                         ApplyAxes();
+                        if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }   // pp-rsz-v1: the late-axes path saves too
                         return;
                     }
                     if (_owner._fmBoard == "cover" && Id == "bar" && !HasCustomPos)

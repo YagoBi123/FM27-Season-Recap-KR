@@ -307,10 +307,12 @@ namespace SeasonReview
                     return;
                 }
                 // Never replace a pending opposite edge with a new one mid-layout.
+                // pp-rsz-v1 (jacob 12-18 01:58 KST '어떤방향도 사이즈 조절이안대'): FinishResizeLayout can return without clearing
+                //   the pending save (late axes / unmeasured box), which blocked every later press. Settle it and go on.
                 if (_saveAfterFit)
                 {
                     FinishResizeLayout();
-                    if (_saveAfterFit) return;
+                    if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }
                 }
                 _lastClick = now; _hasClick = true;
                 _owner._activeResize?.EndResize(true);
