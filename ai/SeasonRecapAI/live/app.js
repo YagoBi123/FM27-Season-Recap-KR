@@ -2508,6 +2508,8 @@
     // sq-rooms-v1 (jacob 12-12 card A '방마다 질문 하나'): under 6 the 선수단 › 스쿼드 screen (3,570px) is four rooms, one question each, and only
     //   the room on show is drawn: 한눈에 (오늘 누구를 챙길까) · 선수 › 목록 / 베스트 11 · TOP 3 / 출전 시간. state.sqTab now|list|xi|mins.
     if (sqV6) { var sqT = SQ_TABS.indexOf(state.sqTab) >= 0 ? state.sqTab : 'now', sqH = '';
+      // Leader expansion also asks to repaint hidden rooms. Defer until the room is visible.
+      if (state.view !== 'squad' || state.mode !== 'live') { (state.dirty || (state.dirty = {})).squad = true; return; }
       if (sqT === 'now') {
         var r3m = window.YG && window.YG.mods && window.YG.mods.rot3, r3 = r3m ? modPiece('rot3', 'card', [d]) : '', r3s = (r3.match(/rt3-say">([\s\S]*?)<\/p>/) || [])[1] || '';
         sqH = head + '<div class="sq-urg">' + needLine(d) + '</div>' + modPiece('yu5', 'grid', [d])   // yu5-form-v1
@@ -2523,7 +2525,9 @@
       } else if (sqT === 'xi') {
         sqH = '<div class="cols pitch-cols sq-xi">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>';
       } else {
-        sqH = modPiece('rot3', 'card', [d]) + safeCard(function () { return dkMinutesHtml(d); })
+        sqH = modPiece('rot3', 'card', [d])
+          + (!matchOnNow() ? modPiece('ideas3', 'subMinutes', [d]) : '')
+          + safeCard(function () { return dkMinutesHtml(d); })
           + '<details class="card sq-bu"' + (state.sqBuOpen ? ' open' : '') + '><summary><b>⏱️ 출전 시간 예산</b><small>남은 리그 경기 · 자리마다 몇 분씩 · 내 계획일 뿐 FM에는 안 보내요</small><span class="sq-bu-go">펼치기</span></summary>' + modPiece('desk10', 'budget', [d]) + '</details>';
       }
       v.innerHTML = sqH; v.setAttribute('data-sqt', sqT);

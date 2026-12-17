@@ -496,3 +496,96 @@
     return '<section class="i3-blind" data-i3-round="' + key + '">' + body(data, 0, '') + '</section>';
   };
 })(window.YG);
+
+// ideas3 · squad and the selected season. No cross-season lookups.
+(function (Y) {
+  'use strict';
+  var api = Y.mods.ideas3 = Y.mods.ideas3 || {}, esc = Y.esc;
+  function number(n) { return Number.isSafeInteger(n) && n >= 0; }
+  function fmt(n) { return number(n) ? n.toLocaleString('ko-KR') : '–'; }
+  function total(rows, key) {
+    return rows.every(function (p) { return number(p[key]); })
+      ? rows.reduce(function (n, p) { return n + p[key]; }, 0) : null;
+  }
+  function unique(d) {
+    var ids = new Map();
+    (d && Array.isArray(d.squad) ? d.squad : []).forEach(function (p) {
+      if (!p || !/^[1-9]\d*$/.test(String(p.id))) return;
+      var key = String(p.id);
+      ids.set(key, ids.has(key) ? null : p);
+    });
+    return Array.from(ids.values()).filter(function (p) { return p && typeof p.name === 'string' && p.name.trim(); });
+  }
+  function sheet(id, text) {
+    if (document.getElementById(id)) return;
+    var el = document.createElement('style'); el.id = id; el.textContent = text; document.head.appendChild(el);
+  }
+  function card(cls, tag, title, meta, body, note) {
+    sheet('i3-squad-css', `
+.i3-sq{--i3-line:var(--hair,var(--line));--i3-hi:color-mix(in srgb,var(--acc) 67%,var(--ink));
+  min-width:0;margin:12px 0;border:1px solid var(--i3-line);border-radius:4px;background:var(--panel);color:var(--ink);
+  font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;container-type:inline-size}
+.i3-sq .i3-title,.i3-sq .i3-fine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:14px 18px}
+.i3-sq .i3-title{border-bottom:1px solid var(--i3-line);font-size:13px}
+.i3-sq .i3-title b{display:block;font-size:clamp(16px,1.2vw,20px);color:var(--ink);line-height:1.45}
+.i3-sq .i3-title small{font-weight:750;letter-spacing:.12em;color:var(--i3-hi);font-size:11px}
+.i3-sq .i3-fine{padding:10px 18px;border-top:1px solid var(--i3-line);color:color-mix(in srgb,var(--muted) 76%,var(--ink));font-size:12.5px}
+.i3-sq summary{cursor:pointer;list-style:none}
+.i3-sq summary:focus-visible{outline:2px solid var(--i3-hi);outline-offset:-3px}
+.i3-sq summary:hover{background:var(--soft)}
+.i3-sq summary::after{content:'＋';color:var(--i3-hi);font-weight:750}
+.i3-sq details[open]>summary::after{content:'−'}
+`);
+    return '<section class="i3-sq ' + cls + '"><div class="i3-title"><div><small>' + tag + '</small><b>' + title
+      + '</b></div><span>' + meta + '</span></div>' + body + '<div class="i3-fine">' + note + '</div></section>';
+  }
+  api.subMinutes = function (d) {
+    // LiveHub coalesces Starts with LineupStarts. A reported zero for a player
+    // with appearances cannot distinguish a genuine zero from absent lineups.
+    var rows = unique(d).filter(function (p) {
+      return number(p.apps) && number(p.starts) && p.starts <= p.apps &&
+        (p.apps ? p.starts > 0 && number(p.minutes) && p.minutes > 0 :
+          p.minutes === 0 && p.goals === 0 && p.assists === 0);
+    });
+    function subs(p) { return p.apps - p.starts; }
+    var group = rows.filter(function (p) { return subs(p) > p.starts; }).sort(function (a,b) {
+      return subs(b) - subs(a) || b.minutes - a.minutes || a.name.localeCompare(b.name, 'ko');
+    });
+    if (!group.length) return '';
+    sheet('i3-min-css', `
+.i3-sub .i3-bars{padding:10px 18px}
+.i3-sub .i3-share{display:grid;grid-template-columns:70px minmax(60px,1fr) 168px 68px;align-items:center;gap:12px;min-height:36px}
+.i3-sub .i3-share>span,.i3-sub .i3-share>strong{text-align:right}
+.i3-sub .i3-share>strong{font-size:17px}
+.i3-sub .i3-track{height:10px;background:color-mix(in srgb,var(--ink) 13%,var(--panel));position:relative}
+.i3-sub .i3-track i{height:100%;display:block;background:var(--acc)}
+.i3-sub .i3-track u{position:absolute;top:-4px;height:18px;width:2px;background:var(--ink);box-shadow:0 0 0 1px var(--panel)}
+.i3-sub summary{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--i3-line);padding:10px 18px;font-weight:650}
+.i3-sub .i3-stat{display:grid;grid-template-columns:minmax(100px,1fr) repeat(3,minmax(40px,.21fr)) minmax(70px,.26fr) repeat(2,minmax(36px,.19fr));gap:8px;padding:8px 18px;align-items:center;text-align:right;border-top:1px solid var(--i3-line)}
+.i3-sub .i3-stat>:first-child{text-align:left}
+.i3-sub .i3-stat b{color:var(--i3-hi)}
+.i3-sub .i3-stat:first-of-type{background:var(--soft);font-size:13px}
+@container (max-width:580px){.i3-sub .i3-share{grid-template-columns:1fr auto 56px;gap:6px;padding:5px 0}.i3-sub .i3-track{grid-row:2;grid-column:1/-1}.i3-sub .i3-stat{grid-template-columns:minmax(65px,1fr) repeat(3,28px) 50px 22px 28px;font-size:12px;padding:6px;gap:4px}}
+`);
+    var pct = function (a,b) { return (a * 100 / b).toFixed(1); }, mark = pct(group.length, rows.length);
+    var bars = [['minutes','출전 시간','분'],['goals','득점','골'],['assists','도움','도움']].map(function (m) {
+      var a = total(group,m[0]), b = total(rows,m[0]), ok = b > 0, ratio = ok ? pct(a,b) : '';
+      var label = b == null ? '기록 불완전' : fmt(a) + ' / ' + fmt(b) + m[2];
+      return '<div class="i3-share"><b>' + m[1] + '</b><div class="i3-track" aria-hidden="true">'
+        + (ok ? '<i style="width:' + ratio + '%"></i><u style="left:' + mark + '%"></u>' : '')
+        + '</div><span>' + label + '</span><strong>' + (ok ? ratio + '%' : '–') + '</strong></div>';
+    }).join('');
+    var table = '<details><summary>선수별 기록 · ' + group.length + '명</summary>'
+      + '<div class="i3-stat"><span>선수</span><span>경기</span><span>선발</span><span>교체</span><span>분</span><span>골</span><span>도움</span></div>'
+      + group.map(function (p) {
+        return '<div class="i3-stat"><strong>' + esc(p.name) + '</strong><span>' + fmt(p.apps) + '</span><span>' + fmt(p.starts)
+          + '</span><b>' + fmt(subs(p)) + '</b><span>' + fmt(p.minutes) + '</span><span>' + fmt(p.goals) + '</span><span>' + fmt(p.assists) + '</span></div>';
+      }).join('') + '</details>';
+    var apps = total(group,'apps'), excluded = d.squad.length - rows.length;
+    return card('i3-sub', 'SEASON MINUTES', '선발보다 교체 출전이 잦은 ' + group.length + '명',
+      '총 ' + fmt(apps) + '회 출전 중 교체 ' + fmt(apps-total(group,'starts')) + '회　·　세로선은 인원 비중 ' + mark + '%',
+      '<div class="i3-bars">' + bars + '</div>' + table,
+      '<span>시즌 전체 기록 · 선발 출전 때의 골과 도움도 포함</span><span>집계 ' + rows.length + '명 중 ' + group.length + '명'
+      + (excluded ? ' · 선발 여부 등 기록이 불확실한 ' + excluded + '명 제외' : '') + '</span>');
+  };
+})(window.YG);
