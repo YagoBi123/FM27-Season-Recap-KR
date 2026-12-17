@@ -56,3 +56,22 @@ body.v6 #view-now.g61-on-now .hh-m{background:linear-gradient(110deg,var(--panel
 body.v6 #view-now.g61-on-now :is(.hh-bx b,.hh-r>span){white-space:normal;overflow-wrap:anywhere}
 body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.h3-head button,.lr-mast small){font-size:13px}
 @media(max-width:1420px){.g61-now .g61-date .g61-chip{display:none}.g61-now .g61-date{grid-template-columns:auto auto minmax(0,1fr) minmax(0,auto);gap:6px;min-height:31px}.g61-places .g61-ring{max-width:54px;max-height:54px}}
+#view-game.g61-on-game .gx-col:empty{display:none}
+#view-game.g61-on-game .gx-v.gx-next:has(>.gx-col){grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+
+/* 1403 · the native header still owns odds, location, forms and actions. */
+#view-game .g61-game{margin:12px auto;max-width:2060px;container-type:inline-size}
+.g61-game .g61-content{display:flex;flex-direction:column;justify-content:space-evenly;gap:7px;overflow-wrap:anywhere}
+.g61-game .g61-dual{display:grid;align-items:center;grid-template-columns:minmax(3ch,auto) 1fr 4em 1fr minmax(3ch,auto);gap:7px;text-align:center;font-variant-numeric:tabular-nums}
+.g61-game .g61-dual>div:first-of-type{transform:scaleX(-1)}
+.g61-game .g61-dual>span,.g61-game small{color:var(--g61-muted);font-size:13px}
+.g61-game .g61-h2h{display:flex;gap:12px;justify-content:space-around;align-items:center;font-size:clamp(22px,1.7vw,36px)}
+.g61-game .g61-hurt{border-top:1px solid var(--g61-line);padding-top:8px;line-height:1.75}
+#view-game.g61-on-game .mdt{max-width:2060px;grid-column:1/-1}
+#view-game.g61-on-game .mdt .mt-row>:only-child{grid-column:1/-1;max-width:none}
+#view-game.g61-on-game .mdt .mt-three:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-game.g61-on-game .mdt .mt-form i{font-size:13px;line-height:21px;width:22px}
+#view-game.g61-on-game .mdt :is(.mt-team small,.mt-key,.mt-probs,.mt-title small,.mt-fixture small,.mt-mid small,.mt-top){font-size:13px}
+#view-game.g61-on-game .mdt .mt-hero{background:linear-gradient(110deg,color-mix(in srgb,var(--acc) 8%,var(--mdt-panel)),var(--mdt-panel) 55%,color-mix(in srgb,var(--blue,#6895db) 9%,var(--mdt-panel)))}
+@container(max-width:820px){.g61-game>.g61-grid{grid-template-columns:1fr 1fr!important}.g61-game>.g61-grid>:last-child{grid-column:1/-1}.g61-game .g61-h2h{justify-content:center}}
+@container(max-width:520px){.g61-game>.g61-grid{grid-template-columns:1fr!important}}

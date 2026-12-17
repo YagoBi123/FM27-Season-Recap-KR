@@ -131,6 +131,43 @@
     }
     return { at: at, html: K.grid('1.12fr 1.1fr 1fr', first + games + K.panel(3, '순위 흐름', '', plot)) };
   });
+  // 1403 / Follow the original next-match tab. The live board and alternate layouts keep their own renderers.
+  add('game', function (root, d, K, Y) {
+    var host = root.querySelector('.gx.gx-next'), m = d.liveMatch && d.liveMatch.match;
+    if (!host || d.phase === 'review' || !d.club || (m && m.live) || root.querySelector('.gmd-just,.mtc-sb,[data-prehub],.psa')) return null;
+    var f = d.next && d.next[0], hero = host.querySelector('.mdt > .mt-hero');
+    if (!f || !f.opp || d._nxHeld || f.friendly || (Y && Y.prsSeason && Y.prsSeason(d))) return null;
+    var rows = Array.isArray(d.table) ? d.table : [], me = rows.find(function (r) { return r && r.mine; });
+    var op = rows.find(function (r) { return r && !r.mine && r.team === f.opp; });
+    var league = f.league !== false && (f.league === true || (Y && Y.mcLeagueMatch && Y.mcLeagueMatch(d, f)));
+    var e = K.e, paired = '', list = Array.isArray(d.lineup) ? d.lineup.filter(function (p) { return p && p.name; }).slice(0,11) : [];
+    function side(t, c) { return '<b style="color:var(--g61-' + c + ')">' + e(t) + '</b>'; }
+    function metric(label, field) {
+      var a = K.n(me[field]), b = K.n(op[field]);
+      if (a == null || b == null || a < 0 || b < 0) return;
+      var max = Math.max(a,b,1);
+      paired += '<div class="g61-dual">' + side(a,'a') + '<div>' + K.bar(100*a/max,'a') + '</div><span>' + label + '</span><div>' + K.bar(100*b/max,'b') + '</div>' + side(b,'b') + '</div>';
+    }
+    if (league && !d._tableOld && me && op && me.played > 0 && op.played > 0) {
+      metric('승점','points'); metric('득점','gf'); metric('실점','ga'); metric('승리','won'); metric('패배','lost');
+    }
+    function club(n, r, c) {
+      return '<div>' + side(n,c) + (paired ? ' <small>' + e(r.played) + '경기</small>' : '') + '</div>';
+    }
+    var comparison = K.between(club(d.club,me,'a') + club(f.opp,op,'b')) + (paired || K.empty('같은 리그의 두 팀 기록이 있을 때 비교합니다.'));
+    var matches = Array.isArray(f.meetings) ? f.meetings.filter(function (x) { return x && K.n(x.gf) != null && K.n(x.ga) != null; }) : [];
+    var last = matches.sort(function (a,b) { return String(b.date).localeCompare(String(a.date)); })[0];
+    var score = last ? '<div class="g61-h2h">' + K.chip(d.club,true) + '<b>' + e(last.gf) + ' – ' + e(last.ga) + '</b>' + K.chip(f.opp,true) + '</div>' +
+      K.between('<small>' + e(String(last.date || '').slice(0,10).replace(/-/g,'.')) + '</small>' +
+      K.tag(last.home == null ? '우리 팀 기준' : last.home ? '홈' : '원정', 'muted')) : K.empty('확인된 맞대결이 없습니다.');
+    var hurt = Array.isArray(d.squad) ? d.squad.filter(function (p) { return p && p.injured && p.name; }) : [];
+    if (hurt.length) score += '<div class="g61-hurt">' + K.tag('부상 ' + hurt.length + '명','r') + ' ' + e(hurt.slice(0,2).map(function (p) { return p.name; }).join(' · ')) +
+      (hurt.length > 2 ? ' 외 ' + (hurt.length-2) + '명' : '') + '</div>';
+    return { at: hero || host, after: !!hero, html: K.grid('1.15fr 1fr .85fr',
+      K.panel(1,'두 팀의 기록',paired ? '리그 누적' : '',comparison) +
+      K.panel(2,'최근 등록 배치','',list.length ? K.pitch(list) : K.empty('등록된 선발 정보가 없습니다.'),d.formation ? K.tag(d.formation,'g') : '') +
+      K.panel(3,'직전 맞대결','우리 팀 먼저',score)) };
+  });
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;
