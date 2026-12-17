@@ -1256,6 +1256,7 @@
   function gfx61Auto(n) {
     return setTimeout(function () {
       try {
+        state.gfxAutoT = 0;   // Fable S-2: a finished timer can be armed again by the next 홈 paint
         if (state.userChose || state.view !== 'now') return;
         if (!state.data || !state.data.club) { if (n < 4) state.gfxAutoT = gfx61Auto(n + 1); return; }
         state.gfxAuto = true; gfx61Visit('now');
@@ -1526,6 +1527,7 @@
     }
     if (isMini) { try { renderMini(d); } catch (e) { } try { miniGhostTick(d); } catch (e) { } }
     if (window.YG && YG.mods && YG.mods.gfx61) YG.mods.gfx61.sync();
+    else if (state.view === 'now' && !state.userChose && !state.gfxAuto && !state.gfxAutoT && !isMini && !isOverlay) state.gfxAutoT = gfx61Auto(0);   // Fable S-2: save loaded late / theme switched → arm again
     if (first || (phaseChanged && !state.userChose)) setMode(defaultMode(d), false);
     else if (state.mode === 'report') { if (state.rvPage === 'old' || !$('view-review')) loadReport(false); }
   }

@@ -98,13 +98,15 @@
     var chase = pos > 1 && near && near.zone === 'up' && mine.zone !== 'up';
     function kpi(l, v, u) { return '<div><span>' + e(l) + '</span><strong>' + e(v) + '<small>' + u + '</small></strong></div>'; }
     var race = '<div class="g61-places">' + kpi('순위', pos, '위') + kpi('승점', pts, '점') +
-      (gap !== null ? kpi(chase ? '승격권과 차이' : near.pos + '위와 차이', gap, '점') : '') +
+      (gap !== null ? (gap === 0 ? kpi(chase ? '승격권과' : near.pos + '위와', '승점', '동률') : kpi(chase ? '승격권과 차이' : near.pos + '위와 차이', gap, '점')) : '') +
       (left !== null && left >= 0 ? K.ring(100 * played / (played + left), played + '/' + (played + left), 'a') : '') + '</div>';
     race += K.between('<span>' + e(gap === null ? d.division || d.club : near.team + ' ' + near.points + '점') + '</span>' +
       K.tag(left === null || left < 0 ? played + '경기 완료' : left + '경기 남음', 'a'));
     var f = String((mine && table.length && mine.form) || s.form || '').slice(-5);
     var first = K.panel(1, chase ? '승격 경쟁' : '리그 경쟁', '', race, /^[WDL]+$/.test(f) ? K.form(f) : '');
-    var fixtures = !d._nxHeld && Array.isArray(d.next) ? d.next.filter(function (x) { return x && x.opp; }).slice(0, 3) : [];
+    var fixtures = !d._nxHeld && Array.isArray(d.next) ? d.next.filter(function (x) { return x && x.opp; }) : [];
+    var nxDup = fixtures.length > 1 && root.querySelector(':scope > .card.hh');   // Fable FIX-2: 다음 경기 card shows the first one
+    fixtures = fixtures.slice(nxDup ? 1 : 0, nxDup ? 4 : 3);
     var list = fixtures.map(function (x) {
       var t = x.league && table.find(function (r) { return r.team === x.opp; });
       var side = x.home == null ? '—' : x.home ? '홈' : '원정';
@@ -112,7 +114,7 @@
         '</time>' + K.tag(side, x.home ? 'g' : 'b') + K.chip(x.opp, true) + '<b>' + e(x.opp) +
         '</b><span>' + e(t && n(t.pos) > 0 ? t.pos + '위' + (n(t.points) === null ? '' : ' · ' + t.points + '점') : x.comp || '') + '</span></div>';
     }).join('');
-    var games = K.panel(2, '다가오는 일정', '', list || K.empty(d._nxHeld ? '상대 확인 중' : '다음 경기 일정 대기 중'),
+    var games = K.panel(2, nxDup ? '그다음 일정' : '다가오는 일정', '', list || K.empty(d._nxHeld ? '상대 확인 중' : '다음 경기 일정 대기 중'),
       '<button type="button" class="g61-to" data-go="matches">전체 일정 ↗</button>');
     var rounds = d.chart && d.chart.rounds, end = 0, map = Object.create(null), curve = [];
     if (Array.isArray(rounds)) rounds.forEach(function (r) {
@@ -284,9 +286,9 @@ add('player',function(root,d,K,Y){
   var stats=tile('출전',p.apps,m>0?m.toLocaleString('ko-KR')+'분':'')+tile('득점',p.goals,m>=90&&K.n(p.goals)!=null?'90분당 '+(90*p.goals/m).toFixed(2)+'골':'')+
     tile('도움',p.assists,K.n(p.goals)!=null&&K.n(p.assists)!=null?'공격 포인트 '+(+p.goals+ +p.assists):'')+tile('시즌 평점',p.apps>0&&score>0&&score<=10?score.toFixed(2):null,p.injured?'부상':p.morale&&Y.moraleLevel?(['사기 최저','사기 낮음','사기 보통','사기 좋음','사기 매우 좋음','사기 최상'][Y.moraleLevel(p.morale)]||''):'');
   var title=K.row(K.chip(p.name,false)+'<strong>'+K.e(p.name)+'</strong>');
-  return {at:tabs,after:true,html:'<div class="g61-pid">'+title+'</div>'+K.grid('repeat(4,minmax(0,1fr))',stats)+
+  return {at:tabs,after:true,html:'<div class="g61-pid">'+title+'</div>'+
     K.grid('1.5fr 1fr',K.panel(1,'경기별 평점',seq.length?'최근 '+seq.length+'건 · 이전 → 최근':'',chart,seq.length?K.tag('평균 '+(seq.reduce(function(a,b){return a+b},0)/seq.length).toFixed(2),'g'):'')+
-    K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적',bars||K.empty('아직 비교할 기록이 없습니다.')))}
+    K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적'+(m>=90&&K.n(p.goals)!=null&&!p.keeper?' · 90분당 '+(90*p.goals/m).toFixed(2)+'골':''),bars||K.empty('아직 비교할 기록이 없습니다.')))}
 });
 add('training',function(root,d,K){
   var wk=root.querySelector('.trn-wk');
@@ -310,7 +312,7 @@ add('training',function(root,d,K){
   var board=K.panel(1,fitness?'출전과 회복':'출전 시간',rows.length?caption:'',list||K.empty('출전 시간이 기록되면 선수별로 비교합니다.'),next);
   var injury=hurt.length?'<div class="g61-trhurt">'+hurt.slice(0,4).map(who).join('')+'</div>':K.empty(squad.length?'선수단에 부상 표시가 없습니다.':'선수단 정보를 기다립니다.');
   if(hurt.length>4)injury+='<details><summary>나머지 '+(hurt.length-4)+'명</summary><div class="g61-trhurt">'+hurt.slice(4).map(who).join('')+'</div></details>';
-  return {at:wk,after:true,html:board+K.panel(2,'부상 선수','',injury,squad.length?K.tag(hurt.length+'명',hurt.length?'r':'g'):'')};
+  return {at:wk,after:true,html:(document.documentElement.getAttribute('data-uiskin')==='pixel-town'?'':board)+K.panel(2,'부상 선수','',injury,squad.length?K.tag(hurt.length+'명',hurt.length?'r':'g'):'')};
 });
 add('youth',function(root,d,K){
   var at=root.querySelector('.yroom-cols');
