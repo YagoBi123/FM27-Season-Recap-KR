@@ -452,4 +452,159 @@
     });
   }
 
+
+  // Resolve ownership, eligibility and the amount again inside the final write.
+  function saleBlock(k){
+    var p = split(k), c = p[0], id = p[1], it = X.item(c,id);
+    if (!it || /^(ptdeco|ptknit|pfin|title|use)$/.test(c) || X.hide[c] || X.hideIt[k]) return '판매 대상이 아니에요';
+    if (/^(cap\.(press|l3)$|q15\.|scb\.|engr\.)/.test(k)) return '표시 확인 중 · 판매 보류';
+    if (it[4] && !X.reqOk(it[4])) return '구매 조건을 먼저 채워 주세요';
+    return '';
+  }
+  function outfitKeys(id){
+    var st = X.sets.find(function(row){ return row[0] === id; });
+    return st ? Object.keys(st[2]).map(function(c){ return c + '.' + st[2][c]; }) : [];
+  }
+  function ledgerQuote(s, key){
+    var p = split(key), id = p[1], group = partFamily(key), unit = X.CUR.per;
+    var q = { key:key, requested:key, list:0, due:0, credit:0, owned:false, keys:[], linked:[], blocked:'', wallet:0 };
+    if (!s || !s.own) { q.blocked = '장부를 확인해 주세요'; return q; }
+    q.wallet = Math.max(0, s.earned - s.spent) / unit;
+    if (p[0] === 'set') {
+      q.all = outfitKeys(id);
+      q.keys = q.all.filter(function(k){ return !ledgerOwn(s,k); });
+      if (!q.all.length) q.blocked = '코디를 확인해 주세요';
+      q.owned = !q.keys.length && !!q.all.length;
+      q.keys.forEach(function(k){
+        q.blocked = q.blocked || saleBlock(k);
+        if (partFamily(k)) q.blocked = '세트와 코디는 따로 구매해요';
+        q.list += price(k);
+      });
+      q.due = Math.round(q.list * 0.8);
+      q.credit = q.list - q.due;
+    } else {
+      q.owned = ledgerOwn(s,key);
+      if (!q.owned) q.blocked = saleBlock(key);
+      if (X.item(p[0], id)) q.list = price(key);
+      q.due = q.owned ? 0 : q.list;
+      if (group && !q.owned) {
+        var linked = receiptLinks(s, group), raw = linked.reduce(function(v,k){ return v + receiptValue(s,k); },0);
+        var total = price(group), balance = Math.max(0, Math.round(total * unit) - raw) / unit;
+        if (missingReceipt(s,id)) {
+          if (key === group || balance <= q.list) q.blocked = '구입 내역 확인 후 완성할 수 있어요';
+        } else if (key === group || balance <= q.list) {
+          q.blocked = q.blocked || saleBlock(group);
+          q.key = group;
+          q.linked = linked;
+          q.list = total;
+          q.credit = raw / unit;
+          q.due = balance;
+        }
+      }
+      if (!q.owned) q.keys = [q.key];
+    }
+    if (!q.owned && (!(q.list >= 0) || !Number.isSafeInteger(Math.round(q.due * unit)))) q.blocked = '가격을 확인해 주세요';
+    if (X.ov || (Y.state.data || {}).archive) q.blocked = '읽기 전용이에요';
+    else if (!s.ret4) q.blocked = '장부를 저장하지 못했어요';
+    var records = q.linked.map(function(k){ return [k, s.paid[k]]; });
+    q.token = JSON.stringify([ledgerStamp(s), key, q.key, q.list, q.due, q.blocked, q.owned, records,
+      q.keys.map(function(k){ return [k, price(k)]; })]);
+    return q;
+  }
+  function quote(key){ return ledgerQuote(X.shop(),key); }
+
+  // Largest remainders, then key order. The saved shares always add up to the charged integer Y.
+  function outfitShares(q){
+    var left = q.due, out = {};
+    var rows = q.keys.map(function(k){
+      var product = price(k) * q.due;
+      out[k] = q.list ? Math.floor(product / q.list) : 0;
+      left -= out[k];
+      return { k:k, rem:q.list ? product % q.list : 0 };
+    }).sort(function(a,b){ return b.rem - a.rem || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0); });
+    for (var i=0; i<left; i++) out[rows[i].k]++;
+    return out;
+  }
+  function buy(expected, extra){
+    if (!expected || !expected.token || expected.blocked || expected.owned) return false;
+    return tx(function(s){
+      var q = ledgerQuote(s, expected.requested), charge = Math.round(q.due * X.CUR.per);
+      if (q.token !== expected.token || q.blocked || q.owned || charge < 0 || charge > s.earned - s.spent) return false;
+      var at = Date.now(), shares = q.all && outfitShares(q), order = split(q.key)[1];
+      s.spent += charge;
+      s.paid = s.paid || {};
+      q.keys.forEach(function(k){
+        s.own[k] = 1;
+        s.paid[k] = shares ? [shares[k] * X.CUR.per, at, order, Math.max(at, (+s.rev || 0) + 1)] : [charge,at];
+        if (s.wish) delete s.wish[k];
+      });
+      if (s.wish) delete s.wish[q.key];
+      if (partFamily(q.key)) B.fold(s,order);
+      if ((q.all || q.keys).some(function(k){ return equip(s,k,true) === false; })) return false;
+      detach(s);
+      return !extra || extra(s,q.key) !== false;
+    });
+  }
+
+  function ledgerRefund(s, key){
+    var p = split(key), c = p[0], id = p[1], it = X.item(c,id), group = partFamily(key);
+    if (!s || !it || !ledgerOwn(s,key) || id === 'base' || /^(ptdeco|ptknit|pfin|title|engr|use)$/.test(c)) return null;
+    if (X.secret(c,id) || /^(trk|dex|engr):/.test(it[4]) || !(it[2] > 0) || (/^s\d\d$/.test(id) && +id.slice(1) !== Z.yy())) return null;
+    if (group && group !== key && ledgerOwn(s,group)) return null;
+    var P = (s.paid || {})[key], keys = [key];
+    if (group === key) {
+      keys = keys.concat(receiptLinks(s,key));
+      if (!s.own[key]) keys.shift();
+    } else if (P && P[2]) {
+      keys = Object.keys(s.paid).filter(function(k){
+        var a = s.paid[k];
+        return !!(s.own[k] && a && a[2] === P[2] &&
+          (P[3] != null ? a[3] === P[3] : a[3] == null && Math.abs(a[1] - P[1]) < 5000));
+      });
+    }
+    if (keys.some(function(k){ return /^(ptdeco|ptknit|pfin|use)\./.test(k) || receiptValue(s,k) === null; })) return null;
+    var paid = keys.reduce(function(v,k){ return v + receiptValue(s,k); },0);
+    var amount = Math.round(paid / X.CUR.per / 2);
+    if (!amount) return null;
+    var left = Math.max(0, 3 - (s.rfd && s.rfd.sea === ledgerSeason() ? +s.rfd.n || 0 : 0));
+    return { amount:amount, keys:keys, left:left, token:JSON.stringify([ledgerStamp(s), key, keys, paid, left]) };
+  }
+  function refundInfo(key){ return ledgerRefund(X.shop(), key); }
+  function refund(key, token){
+    var expected = refundInfo(key);
+    if (!expected || !expected.left || (token && token !== expected.token)) return false;
+    return tx(function(s){
+      var r = ledgerRefund(s,key);
+      if (!r || !r.left || r.token !== expected.token) return false;
+      var clear = r.keys.slice(), id = split(key)[1];
+      if (partFamily(key) === key) {
+        // Derived rights disappear along with the set. Earlier free gifts remain in place.
+        B.slots.concat(['ovset']).forEach(function(c){
+          var k = c + '.' + id;
+          if (!s.own[k] && clear.indexOf(k) < 0) clear.push(k);
+        });
+        if (s.shop2Links) delete s.shop2Links[key];
+      }
+      clear.forEach(function(k){
+        var p = split(k), c = p[0], value = p[1], L = s.looks && s.looks.L;
+        if (s.eq[c] === value || (X.cat(c) || {}).multi) equip(s,k,false);
+        if (s.eq[c] === value) s.eq[c] = 'base';
+        if (s.shop2Off) delete s.shop2Off[k];
+        Object.keys(L || {}).forEach(function(n){
+          var eq = L[n] && L[n].eq;
+          if (eq && eq[c] === value) delete eq[c];
+        });
+      });
+      r.keys.forEach(function(k){ delete s.own[k]; delete s.paid[k]; });
+      var raw = r.amount * X.CUR.per, fromSpend = Math.min(Math.max(s.spent,0),raw);
+      s.spent -= fromSpend;
+      s.earned += raw - fromSpend;
+      s.rfd = { sea:ledgerSeason(), n:4-r.left };
+      s.rlog = s.rlog || [];
+      s.rlog.unshift({ k:key, v:raw, at:Date.now(), n:r.keys.length, keys:r.keys });
+      if (s.rlog.length > 30) s.rlog.length = 30;
+      return true;
+    });
+  }
+
 })();
