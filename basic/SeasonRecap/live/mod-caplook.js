@@ -128,9 +128,9 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 .cl-small.cl-d {gap:10px; --cl-base:52px}
 .cl-small.cl-d .cl-body {padding:6px 9px 9px}
 .cl-small.cl-c {--cl-base:32px; --cl-type:13.5px; gap:6px; padding:4px 8px 4px 4px}
-.cl-small.cl-c .cl-tag {padding:2px 6px; font-size:11.5px}
+.cl-small.cl-c .cl-tag {padding:2px 6px; font-size:12px}
 .cl-small.cl-c .cl-facts {gap:3px}
-.cl-small.cl-c .cl-minute {font-size:11px}
+.cl-small.cl-c .cl-minute {font-size:12px}
 
 /* For longer ticker lines keep the badge near the photo and give the copy the full remaining width. */
 .cl-c.cl-long {display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:2px 8px; align-items:center}

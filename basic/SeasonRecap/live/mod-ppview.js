@@ -187,6 +187,42 @@
     .out{flex-wrap:wrap;padding:5px 0;gap:4px}.out button{padding:4px 6px;border-radius:6px;background:#2c2d30;font-size:11.5px}
     .empty{padding:20px 12px;color:#c5c5c9;font-size:12px}
 
+    /* Overlay only. Keep long rows readable within the existing scrollable cap. */
+    :host([ov]) .panel {
+      font-size:12px;
+      .nav,.col-hd,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker>small,.picker h5,.out button {font-size:12px}
+      .row,.name-line,.sub-strip,.ticker,.chip,.score {height:auto}
+      .row {min-height:35px}
+      .row,.cols {padding-inline:6px}
+      .name-line b {font-size:12px}
+      .row .kit,.cols b:first-child,.fc {margin-right:4px}
+      &.short .row {min-height:32px}
+      &.tight .row {min-height:25px}
+      .score {min-height:24px}
+      .name-line {min-height:16px}
+      .sub-strip,.ticker {min-height:26px;line-height:16px;padding-block:3px}
+      .pitch {height:auto;min-height:366px;gap:6px}
+      &.short .pitch {min-height:0;gap:2px;padding-block:3px}
+      .f-row .marker {width:44%}
+      .f-row:has(>.marker:nth-child(3)) .marker {width:32%}
+      .f-row:has(>.marker:nth-child(4)) .marker {width:24%}
+      .f-row.dense .marker {width:20%}
+      &.short .marker {gap:1px}
+      &.short .f-nm {line-height:14px;letter-spacing:-.25px}
+      &.short .f-shirt {width:21px;height:21px;font-size:12px}
+      &.short .f-top .rating {right:-25px}
+      &.short .f-top .ev {right:22px}
+      &.short .marker .meter {height:2px}
+      &.short .f-row.stagger .marker:nth-child(2) {top:0}
+      .marker .f-nm {padding-inline:2px}
+      .chip {min-height:41px;grid-template-rows:16px auto;row-gap:2px}
+      .chip>span:first-child {grid-column:1}
+      .chip .rating {grid-row:1;grid-column:2}
+      .chip b {grid-column:1/-1}
+      .cut,.name-line b,.name small,.ticker span,.chip b {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
+      .name-line b span,.chip b span {display:inline}
+    }
+
     /* Web sets. The inherited palette follows the document through the shadow
        boundary. Equipped board skins own the whole panel, including its rows. */
     ${freeBoard}:host-context(html[data-yg-set]) .panel {
@@ -530,14 +566,14 @@
     }
     return marks;
   }
-  function newEntry4() {
+  function newEntry4(ov) {
     var node = part4('entry', '<button type="button" class="row"><span class="kit"></span><span class="fc"><img alt="" hidden></span>' +
       '<span class="name"><span class="name-line"><b><span></span></b><span class="badges">' + '<span></span>'.repeat(3) + '</span></span>' +
       '<small><span></span></small></span>' +
       '<span class="ga g"><b>–</b></span><span class="ga a"><b>–</b></span>' +
       '<span class="stm"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.9" stroke="#383e4a"/><circle cx="10" cy="10" r="8.9" pathLength="100" stroke-dasharray="0 100"/></svg><b></b></span><span class="rating"></span></button>' +
       '<div class="extra"></div><div class="detail">' + '<span><b></b><small></small></span>'.repeat(4) + '<button type="button" class="card" data-act="card" hidden>선수 카드 ›</button></div>');
-    fitName4(node.querySelector('.name b'));
+    node._ov = ov; if (!ov) fitName4(node.querySelector('.name b'));
     return node;
   }
   function updateEntry4(node, x, model, cols, selected, bench, deskCard) {
@@ -557,7 +593,12 @@
     txt(q('.kit'), x.pos || '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션 · 이름옆에 얼굴')
     face4(q('.fc img'), x.fid);
     var bodyW = bench || !cols.includes('body') ? '' : String(p.body || p.perf || '').trim(); if (/^(보통|normal|average)$/i.test(bodyW)) bodyW = '';
-    txt(q('.name b span'), x.name); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
+    var displayName = x.name;
+    if (node._ov && !bench && !selected && (displayName.length > 18 || (displayName.length > 11 && /[가-힣]/.test(displayName)))) {
+      var family = ppLast(x.name);
+      if (family && family !== x.name) displayName = family.length > 16 ? family : Array.from(x.name)[0] + '. ' + family;
+    }
+    txt(q('.name b span'), displayName); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
     // Keep full booking details in the tooltip beside the compact card.
     visible(chips, marks.length);
     Array.from(chips.children).forEach(function (chip, i) {
@@ -615,7 +656,7 @@
     });
     var pitch = view.q('.pitch');
     visible(pitch, rows.length);
-    pitch.style.height = Math.max(366, rows.length * 57 + 16) + 'px';
+    pitch.style.height = view.ov ? 'auto' : Math.max(366, rows.length * 57 + 16) + 'px';
     rows.forEach(function (row, i) {
       var line = pitch.children[i + 1];
       if (!line) { line = part4('f-row', ''); pitch.appendChild(line); }
@@ -719,7 +760,7 @@
     if (window.ResizeObserver) new ResizeObserver(function ([e]) {
       if (e.contentRect.width) cols.style.width = e.contentRect.width + 'px';
     }).observe(q('.body'));
-    box.querySelectorAll('.chip b').forEach(fitName4);
+    if (!ov) box.querySelectorAll('.chip b').forEach(fitName4);
     box.addEventListener('animationend', stopGa4);
     box.addEventListener('animationcancel', stopGa4);
     var v = { q: q, ov: ov, box: box, tab: 0, pick: false, rows: new Map(), pins: new Map(), groups: G4.map(function (g, i) {
@@ -880,7 +921,7 @@
       list.forEach(function (x) {
         last = x.g;   // pp-flat-v1: no 골키퍼/수비/미드필드/공격 bands, one plain list
         var n = v.rows.get(x.key);
-        if (!n) { n = newEntry4(); v.rows.set(x.key, n); }
+        if (!n) { n = newEntry4(v.ov); v.rows.set(x.key, n); }
         updateEntry4(n, x, model, c.cols, !bench && v.open === x.key, bench, !v.ov && !opp && !!Y.mcCardOpen);
         nodes.push(n);
       });

@@ -8304,6 +8304,14 @@ html.goalwin #ovRoot.gwin { all: unset; display: block; position: fixed; inset: 
 @keyframes gwRiseS { from { transform: skewX(10deg) translateY(60px); } to { transform: skewX(10deg) translateY(0); } }
 .gw-who em { font-style: normal; font-size: 18px; padding: 2px 10px; border-radius: 6px; background: var(--gt); color: var(--g1); }
 .gw-who span { overflow: hidden; text-overflow: ellipsis; }
+/* Fit a full name and the assist beside the crest within the same host rectangle. */
+.gw .gw-band .gw-tx { grid-template-columns: minmax(0, 1fr); flex: 1; row-gap: 8px; }
+.gw .gw-band .gw-who { font-size: 20px; gap: 7px; }
+.gw .gw-band .gw-who span, .gw .gw-band .gw-ctx span { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.gw .gw-band .gw-ctx { font-size: 16px; gap: 7px; }
+.gw .gw-band .gw-ctx small.gw-cm { font-size: 16px; flex: none; }
+.gw .gw-band .gw-ctx :is(b,em) { flex: none; }
+.gw.gw-sctop.gw-hascx .gw-band .gw-tx .gw-goal { font-size: 64px; line-height: 1.1; }
 .gw-sc { position: absolute; left: 50%; top: 164px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 22px; border-radius: 12px; background: var(--p2); color: var(--pt); white-space: nowrap; animation: gwRise .45s .7s both; }
 .gw-sc span { font-size: 19px; font-weight: 800; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 .gw-sc b { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
@@ -11643,6 +11651,18 @@ body.v6 #sbSlim .sbh-wp { display: none; }
 /* wrap2-v1 (jacob 12-09 00:03 KST "자막 2줄들 짤린다"): a long chat line wraps onto a second line instead of ending in …; a third line would still be cut */
 #ovFan .ov-fan .ovf-rl .fc-m,#ovFan .ov-fan .ovf-rl .fc-m.st-bj,#ovFan .ov-fan .ovf-rl .fc-m.st-mgr{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;white-space:normal!important;overflow:hidden;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
 #ovFan .ov-fan .ovf-rl .fc-m.don{display:block!important;-webkit-line-clamp:none!important}#ovFan .ov-fan .ovf-rl .fc-m.don .fc-t{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+/* batch60: preserve the stock chat. Only the newest copy may need >2 rows.
+   A pinned caption must not use the space reserved for that message. */
+html.overlay:not(.ovl-c) #ovFan .ov-fan .ovf-rl .fc-m:last-child,
+html.overlay:not(.ovl-c) #ovFan .ov-fan .ovf-rl .fc-m.don:last-child .fc-t{-webkit-line-clamp:100!important}
+html.overlay:not(.ovl-c) #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample):has(>.ovf-pin.cl-slot){min-height:min-content;max-height:var(--ovmx,400px)}
+html.overlay:not(.ovl-c) #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample):has(>.ovf-pin.cl-slot)>.ovf-row{min-height:96px!important}
+/* Same seven demo messages, including during the host's first size transition. */
+html.overlay:not(.ovl-c) #ovFan .ov-fan-sample .ovf-row{container:move-preview / size}
+@container move-preview (min-width:420px) and (height < 185px){
+  #ovFan .ov-fan-sample .ovf-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-content:center}
+  #ovFan .ov-fan-sample .ovf-list .fc-m,#ovFan .ov-fan-sample .ovf-list .fc-m :is(.fc-t,.fc-n){font-size:12px!important;line-height:clamp(15px,24cqh,23px)!important}
+}
 /* other-fit-v1: a chip never spills sideways: its words shrink with … before the number does */
 .gs-mid .gm-chip em{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-mid .gm-chip b{flex:none}
 /* top-skin-v1 (jacob 12-09 00:18 KST, 'A + B + C 전부'): the top info window as one broadcast caption: kind tab · big line · small graphic */
@@ -12517,7 +12537,9 @@ html.overlay .gsroot.ovc-on .ovc-pill > span, html.overlay .gsroot.ovc-on .ovc-p
 .gw.gw-hastl .gw-in { top: 76px; }
 .gs-cards .gd-nm b.gw-mean { font-size: 15px; font-weight: 900; color: #1a1405; }
 /* gw-up-fix (Fable M1–M4): wider competition tab, dark goal-flow row on light skins, solid plate under ribbon season lines, crest badge clear of the text */
-.gw .gw-sc .gw-scc { width: 124px; padding: 0 8px 0 16px; }
+.gw .gw-sc .gw-scc { width: 124px; padding: 0 8px 0 16px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.gw .gw-sc .gw-scc.gw-long { font-size: 12px; letter-spacing: 0; padding: 0 4px 0 10px; }
+.gw .gw-sc.gw-hcm > span { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .gw .gw-sc.gw-hcm > span:first-of-type { padding-left: 132px; } .gw .gw-sc.gw-hcm > span:last-of-type { padding-right: 18px; }
 .gw-tr { background: #0b1020; }
 .gw-ctx.gw-cxr { padding: 3px 14px; border-radius: 8px; background: var(--g1); }
