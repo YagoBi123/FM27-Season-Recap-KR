@@ -145,19 +145,14 @@ namespace SeasonReview
         {
             if (v.Mode == null) return;
             bool desk = v.Style == "b";
+            // Derive compact width only from immutable goal fields. Leave an
+            // assist slot; rank, form and season numbers belong to the large view.
             if (v.SmallTotal != null)
             {
-                // One line with separate minute, score, photo, name, assist and ranks.
-                float baseWidth = v.Style == "d" ? 500 : v.Style == "e" ? 542 : 530;
-                float copy = v.DomEm * 20 + v.SideEm * 16 + (v.TotalEm > 0 ? v.TotalEm * 17 + 14 : 0);
-                float fixedW = Mathf.Max(54, v.MinuteEm * 20 + 14) + (!v.HasScore ? 0 : v.WideScore ? 85 : 60) + 58 + 76 + 18;
-                v.MiniW = Mathf.Max(baseWidth, Mathf.Min(920f, fixedW + copy)) + v.RankCount * 100;
+                float fixedW = Mathf.Max(54, v.MinuteEm * 20 + 14) + (v.WideScore ? 85 : 60) + 58 + 76 + 18;
+                v.MiniW = Mathf.Min(920f, fixedW + Mathf.Max(160f, v.DomEm * 20) + 186f);
             }
-            else
-            {
-                float extra = Mathf.Max(0f, Mathf.Max(v.DomEm * 20 + v.MinuteEm * 16 + 5, v.SideEm * 16) - 150);
-                v.MiniW = (v.RankCount == 2 ? 500 : v.RankCount == 1 ? 430 : 372) + Mathf.Min(480f, extra > 0 ? Mathf.Max(72f, extra) : 0f);
-            }
+            else v.MiniW = Mathf.Clamp(210f + v.DomEm * 20 + v.MinuteEm * 16, 416f, 852f);
             float w = v.Compact ? v.MiniW : v.LargeW;
             float h = !v.Compact ? v.LargeH : v.Style switch { "d" => 60, "e" => 62, "f" => 64, _ => ScorerCompactH };
             if (!v.Compact)
@@ -236,17 +231,13 @@ namespace SeasonReview
             {
                 float minuteW = Mathf.Max(54, v.MinuteEm * 20 + 14) * k;
                 float scoreW = (!v.HasScore ? 0 : v.WideScore ? 85 : 60) * k;
-                float totalW = v.TotalEm > 0 ? (v.TotalEm * 17 + 14) * k : 0;
-                float rankW = 100 * k * v.RankCount;
                 v.SmallMinute.style.width = minuteW;
                 v.SmallScore.style.width = scoreW;
                 v.SmallPhoto.style.width = 58 * k;
-                v.SmallTotal.style.width = totalW;
                 v.SmallRoom.style.width = 76 * k;
-                v.SmallRanks.style.width = rankW;
-                float copyW = width - minuteW - scoreW - totalW - rankW - (58 + 76) * k - 12 * v.K;
-                float first = Mathf.Max(1, v.DomEm * 20);
-                float share = first / (first + v.SideEm * 16);
+                float copyW = width - minuteW - scoreW - (58 + 76) * k - 12 * v.K;
+                float first = Mathf.Max(160, v.DomEm * 20);
+                float share = first / (first + 186f);
                 v.SmallName.style.flexGrow = share;
                 v.SmallAssist.style.flexGrow = 1f - share;
                 R3FitText(v.SmallName, 20 * k, floor, copyW * share, v.DomEm);
@@ -256,11 +247,9 @@ namespace SeasonReview
             {
                 v.SmallRoom.style.width = 53 * k;
                 v.SmallPhoto.style.width = 66 * k;
-                float rankW = Mathf.Max(82 * k, 4.9f * floor);
-                v.SmallRanks.style.width = v.RankCount * rankW;
                 float scoreW = (!v.HasScore ? 0 : v.WideScore ? 72 : 52) * k;
                 v.SmallScore.style.width = scoreW;
-                float nameW = width - (66 + 53 + 12) * k - scoreW - v.RankCount * rankW;
+                float nameW = width - (66 + 53 + 12) * k - scoreW;
                 R3FitText(v.SmallName, 20 * k, floor, nameW - v.MinuteEm * Mathf.Max(16 * k, floor), v.DomEm);
                 R3FitText(v.SmallAssist, 16 * k, floor, nameW, v.SideEm);
             }

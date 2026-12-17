@@ -1514,7 +1514,7 @@ namespace SeasonReview
             public string PlayerName, FamilyName, DetailFull, DetailBrief;
             public string HomeClub, AwayClub, HomeShown, AwayShown;
             public bool ShortPlayer, ShortDetail;
-            public float DetailBriefEm, TotalEm;
+            public float DetailBriefEm;
             public VisualElement HomeLamp, AwayLamp, SmallRoom, HeaderRoom, ScoreBox;
             public bool HasScore = true, WideScore;
             public Label StampApps, SmallTotal;
@@ -1763,16 +1763,6 @@ namespace SeasonReview
             {
                 body.style.borderTopWidth = 2 * k;
                 body.style.borderTopColor = new StyleColor(palette.Ink(FjText));
-                var stamp = v.BigTotal = Box(body, FjGold);
-                stamp.style.justifyContent = Justify.Center;
-                stamp.style.marginTop = stamp.style.marginBottom = 7 * k;
-                var row = Box(stamp, row: true);
-                row.style.alignItems = Align.Center;
-                row.style.justifyContent = Justify.Center;
-                v.TotalLead = Txt(row, 16, FjPlate); v.TotalLead.text = "시즌 ";
-                v.TotalNumber = Txt(row, 48, FjPlate);
-                v.TotalTail = Txt(row, 16, FjPlate); v.TotalTail.text = "호골";
-                v.StampApps = Txt(stamp, 16, FjPlate, TextAnchor.MiddleCenter);
             }
             var portrait = v.Portrait = Box(body);
             portrait.style.alignSelf = Align.Stretch;
@@ -1823,6 +1813,21 @@ namespace SeasonReview
                 v.TotalLead = Txt(v.BigTotal, 18, FjGold); v.TotalLead.text = "시즌 ";
                 v.TotalNumber = Txt(v.BigTotal, 50, FjGold);
                 v.TotalTail = Txt(v.BigTotal, 18, FjGold); v.TotalTail.text = "호골";
+            }
+            // The season stamp can arrive after the identity. Append it on
+            // the right, so the portrait and name keep their original origin.
+            if (press)
+            {
+                var stamp = v.BigTotal = Box(body, FjGold);
+                stamp.style.justifyContent = Justify.Center;
+                stamp.style.marginTop = stamp.style.marginBottom = 7 * k;
+                var row = Box(stamp, row: true);
+                row.style.alignItems = Align.Center;
+                row.style.justifyContent = Justify.Center;
+                v.TotalLead = Txt(row, 16, FjPlate); v.TotalLead.text = "시즌 ";
+                v.TotalNumber = Txt(row, 48, FjPlate);
+                v.TotalTail = Txt(row, 16, FjPlate); v.TotalTail.text = "호골";
+                v.StampApps = Txt(stamp, 16, FjPlate, TextAnchor.MiddleCenter);
             }
             yield return ("scorer", "FjNames");
 
@@ -1952,7 +1957,7 @@ namespace SeasonReview
                 if (i == 2) yield return ("scorer", "FjTodayTop");
             }
             yield return ("scorer", "FjToday");
-            // One horizontal strip. Hidden rank cells release their space to the name.
+            // Compact order is stable on late feeds: name, assist, score.
             var small = v.Small = Box(_scorerCard, FjPlate, true);
             Round(small, (touch ? 32 : press ? 0 : 8) * k);
             if (_clip) small.style.overflow = _hidden;
@@ -1960,9 +1965,6 @@ namespace SeasonReview
             {
                 v.SmallMinute = Txt(small, 20, touch ? 0x081323 : press ? FjPlate : FjGold, TextAnchor.MiddleCenter);
                 v.SmallMinute.style.backgroundColor = new StyleColor(palette.Ink(end ? FjSub : FjGold));
-                v.SmallScore = Txt(small, 23, touch ? 0x081323 : FjText, TextAnchor.MiddleCenter);
-                v.SmallScore.style.backgroundColor = new StyleColor(palette.Ink(touch ? FjGold : end ? FjSub : FjPlate));
-                if (touch) Round(v.SmallScore, 30 * k);
                 if (press || end)
                 {
                     small.style.borderTopWidth = small.style.borderBottomWidth = 2 * k;
@@ -1991,6 +1993,7 @@ namespace SeasonReview
                 copy.style.alignItems = Align.Center;
                 v.SmallName = Txt(copy, 20); FjStretch(v.SmallName);
                 v.SmallTotal = Txt(copy, 17, FjGold, TextAnchor.MiddleCenter);
+                SetScorerDisplay(v.SmallTotal, false);
                 v.SmallAssist = Txt(copy, 16, 0x84def8, TextAnchor.MiddleCenter); FjStretch(v.SmallAssist);
             }
             else
@@ -2002,6 +2005,12 @@ namespace SeasonReview
                 var bottom = Box(copy, row: true);
                 v.SmallAssist = Txt(bottom, 16, 0x84def8); FjStretch(v.SmallAssist);
                 v.SmallScore = Txt(small, 24, FjText, TextAnchor.MiddleCenter);
+            }
+            if (ribbon)
+            {
+                v.SmallScore = Txt(small, 23, touch ? 0x081323 : FjText, TextAnchor.MiddleCenter);
+                v.SmallScore.style.backgroundColor = new StyleColor(palette.Ink(touch ? FjGold : end ? FjSub : FjPlate));
+                if (touch) Round(v.SmallScore, 30 * k);
             }
             v.SmallName.style.whiteSpace = v.SmallAssist.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
             if (desk || night)
@@ -2148,16 +2157,15 @@ namespace SeasonReview
 
         private static string FjPlain(string text) => (text ?? "").Replace('<', '‹').Replace('>', '›').Trim();
 
-        private static void BindR3SmallTotal(ScorerFjView v, int? goals)
+        private static string FjKnownAssist(FjCard card)
         {
-            string total = goals > 0 ? FjCount(goals, "호골") : "";
-            if (v.SmallTotal != null)
-            {
-                v.SmallTotal.text = total;
-                v.TotalEm = R3Em(total);
-                v.SmallMinute.text = v.Minute.text;
-            }
-            else v.SmallMinute.text = string.IsNullOrEmpty(v.Minute.text) ? total : v.Minute.text + (total.Length > 0 ? " · " + total : "");
+            string name = FjPlain(card.Ast?.Name);
+            return name is "?" or "？" or "—" or "–" or "-" ? "" : name;
+        }
+
+        private static void BindR3SmallClock(ScorerFjView v)
+        {
+            v.SmallMinute.text = v.Minute.text;
             v.MinuteEm = R3Em(v.SmallMinute.text);
         }
 
@@ -2216,7 +2224,7 @@ namespace SeasonReview
                 SetScorerDisplay(v.Hs, !dots); SetScorerDisplay(v.As, !dots);
                 if (dots) { SetPicture(v.HomeLamp, a); SetPicture(v.AwayLamp, b); }
             }
-            BindR3SmallTotal(v, season ? card.Wm : null);
+            BindR3SmallClock(v);
             BindScorerTeamLogos();
             string player = (FjPlain(card.Who.First) + " " + FjPlain(card.Who.Last)).Trim();
             string actual = FjPlain(_scorerActiveFaceKey ?? _scorerActiveName);
@@ -2228,12 +2236,12 @@ namespace SeasonReview
             v.NameEm = R3Em(player); v.DomEm = R3Em(last);
             if (!v.Ready)
             {
-                string pending = FjPlain(card.Ast?.Name);
+                string pending = FjKnownAssist(card);
                 if (pending.Length > 0)
                 {
-                    v.SmallAssist.text = LastPersonToken(pending) + " 도움";
+                    v.SmallAssist.text = "도움 " + LastPersonToken(pending);
                     v.SideEm = R3Em(v.SmallAssist.text);
-                    v.Detail.text = v.DetailFull = pending + " 도움";
+                    v.Detail.text = v.DetailFull = "도움 " + pending;
                     v.DetailBrief = v.SmallAssist.text;
                     v.AssistEm = R3Em(v.DetailFull);
                     v.DetailBriefEm = v.SideEm;
@@ -2290,11 +2298,11 @@ namespace SeasonReview
             {
                 string line = string.Concat(ast.Line.ConvertAll(x => x.T)).Trim();
                 if (line.StartsWith("시즌 ", StringComparison.Ordinal) && FjValue(line[3..], "도움") > 0)
-                    return "도움 · " + line;
+                    return " · " + line;
             }
             string now = ast?.Today?.Trim();
             return now?.StartsWith("오늘 ", StringComparison.Ordinal) == true && FjValue(now[3..], "도움") > 0
-                ? "도움 · " + now : "도움";
+                ? " · " + now : "";
         }
 
         private static int? FjTodayGoals(FjCard card, FjData source)
@@ -2435,17 +2443,16 @@ namespace SeasonReview
             if (xg.HasValue) summary += TextPart(" · xG " + FjDecimal(xg.Value));
             v.Summary.text = summary;
             v.Summary.style.color = new StyleColor(v.Palette.Ink(FjGold));
-            string ast = FjPlain(card.Ast?.Name);
-            BindR3SmallTotal(v, wm);
+            string ast = FjKnownAssist(card);
             v.Detail.text = v.SmallAssist.text = "";
             if (ast.Length > 0)
             {
                 string detail = FjAssistText(card.Ast, season);
-                v.Detail.text = "<color=#" + v.Palette.Hex(0x84def8) + ">" + ast + "</color> " + detail;
+                v.Detail.text = "도움 <color=#" + v.Palette.Hex(0x84def8) + ">" + ast + "</color>" + detail;
                 string shortName = LastPersonToken(ast);
-                v.SmallAssist.text = shortName + " 도움";
-                v.AssistEm = R3Em(ast) + .4f + R3Em(detail);
-                v.DetailBrief = shortName + " " + detail;
+                v.SmallAssist.text = "도움 " + shortName;
+                v.AssistEm = R3Em("도움 " + ast) + R3Em(detail);
+                v.DetailBrief = v.SmallAssist.text;
                 v.DetailBriefEm = R3Em(v.DetailBrief);
             }
             else if (g?.OnTarget is int on && on is >= 0 and <= 200 && !(on > shots)) v.Detail.text = "유효 슈팅 " + FjCount(on, "회");
@@ -2476,7 +2483,7 @@ namespace SeasonReview
                 cell.Value.text = FjPosition(row);
             }
             SetScorerDisplay(v.Ranks, nr != 0);
-            SetScorerDisplay(v.SmallRanks, nr != 0);
+            SetScorerDisplay(v.SmallRanks, false);
             v.RankCount = nr;
             v.StatCount = 0;
 
