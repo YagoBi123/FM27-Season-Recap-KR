@@ -177,13 +177,14 @@ namespace SeasonReview
                     Thread.Sleep(250);
                     continue;
                 }
-                ThreadPool.QueueUserWorkItem(_ => Serve(client));
+                ThreadPool.QueueUserWorkItem(static (TcpClient c) => Serve(c), client, preferLocal: false);
             }
         }
 
         private static void Serve(TcpClient client)
         {
-            using var traffic = LiveAlloc.Measure(LiveAlloc.Http);
+            var traffic = LiveAlloc.BeginHttp();
+            string path = null, target = null;
             try
             {
                 using (client)
@@ -191,31 +192,14 @@ namespace SeasonReview
                     client.ReceiveTimeout = 4000;
                     client.SendTimeout = 30000;
                     var stream = client.GetStream();
-                    string head = LiveRequest.ReadHead(stream, out var rest);
-                    if (head == null) return;
-                    var lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
-                    var first = lines[0].Split(' ');
-                    if (first.Length < 2) { Send(stream, 400, "text/plain", "bad request"); return; }
-                    string method = first[0].ToUpperInvariant(), target = first[1];
-                    string host = null, origin = null, inm = null;
-                    int length = 0;
-                    foreach (var line in lines)
-                    {
-                        int colon = line.IndexOf(':');
-                        if (colon <= 0) continue;
-                        string name = line.Substring(0, colon).Trim();
-                        string value = line.Substring(colon + 1).Trim();
-                        if (name.Equals("Host", StringComparison.OrdinalIgnoreCase)) host = value;
-                        else if (name.Equals("Origin", StringComparison.OrdinalIgnoreCase)) origin = value;
-                        else if (name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase)) int.TryParse(value, out length);
-                        else if (name.Equals("If-None-Match", StringComparison.OrdinalIgnoreCase)) inm = value;   // file-etag-v1
-                    }
-                    // Only pages of this server: another site in the browser cannot read the data.
-                    string port = ":" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    if (host != "127.0.0.1" + port && host != "localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
-                    if (origin != null && origin != "http://127.0.0.1" + port && origin != "http://localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
-
-                    string path = target.Split('?')[0];
+                    int status = LiveRequest.Read(stream, _port, out var request);
+                    if (status == 0) return;
+                    if (status != 200) { Send(stream, status, "text/plain", status == 403 ? "forbidden" : "bad request"); return; }
+                    string method = request.Method, inm = request.ETag;
+                    int length = request.Length;
+                    var rest = request.Rest;
+                    target = request.Target;
+                    path = request.Path;
                     if (path == "/api/pitch/clips") { int qq = target.IndexOf('?'); Send(stream, 200, "application/json; charset=utf-8", GoalClip.Json(qq >= 0 ? target.Substring(qq + 1) : null)); return; }   // gclip-v1
                     if (path == "/api/pitch")
                     {
@@ -557,6 +541,7 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { /* a closed window or a timeout: nothing to do */ }
+            finally { traffic.Complete(path, target); }
         }
 
         /// <summary>AI edition: the writing status as JSON, and a request to write now (the argument: asked automatically).</summary>
@@ -629,7 +614,7 @@ namespace SeasonReview
                     Send(stream, 200, "application/json; charset=utf-8", LiveCompatSnapshot.Json());
                     return;
                 case "/api/live":
-                    var packet = LivePublished.Payload(target != null && target.EndsWith("?m=1", StringComparison.Ordinal), true);
+                    var packet = LivePublished.Payload(LiveAlloc.Partial(target), true);
                     SendHeader(stream, 200, "application/json; charset=utf-8", packet.Length);
                     packet.WriteTo(stream);
                     stream.Flush();
@@ -714,7 +699,7 @@ namespace SeasonReview
         // file-etag-v1 (6.7 꾸러미 ⑤): every page file used to be read again in full (app.js 3.5 MB copied out of the DLL inside FM)
         // and sent with no-store, so WebView2 kept nothing. Now each file carries a tag (disk: time + size; built in: the DLL's
         // build id) and 'no-cache': WebView2 keeps its copy and asks "still this one?" → 304 with no body and no read.
-        private static readonly string BuildTag = Tag(typeof(Plugin).Assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 12));
+        private static readonly string BuildTag = Tag(typeof(LiveServer).Assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 12));
 
         private static string Tag(string raw) => "\"" + raw + "\"";
 
@@ -737,7 +722,7 @@ namespace SeasonReview
         private static void SendFile(NetworkStream stream, string name, string type, string inm = null, bool isolatedMain = false)
         {
             string policy = isolatedMain ? MainPolicy : "";
-            byte[] bytes = null;
+            Stream input = null;
             string etag = null;
             try
             {
@@ -747,29 +732,36 @@ namespace SeasonReview
                 {
                     var info = new FileInfo(file);
                     etag = Tag("d" + info.LastWriteTimeUtc.Ticks.ToString("x") + "-" + info.Length.ToString("x"));
-                    if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
-                    bytes = File.ReadAllBytes(file);
+                    if (!SameTag(inm, etag))
+                        input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1);
                 }
             }
-            catch (Exception) { bytes = null; etag = null; }
-            if (bytes == null)
+            catch (Exception) { etag = null; }
+            if (etag == null)
             {
                 etag = Tag("r" + BuildTag.Trim('"') + "-" + name);
-                if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
-                try
+                if (!SameTag(inm, etag))
                 {
-                    using var resource = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name);
-                    if (resource != null)
-                    {
-                        using var copy = new MemoryStream();
-                        resource.CopyTo(copy);
-                        bytes = copy.ToArray();
-                    }
+                    try { input = typeof(LiveServer).Assembly.GetManifestResourceStream("SeasonReview.live." + name); }
+                    catch (Exception) { }
                 }
-                catch (Exception) { bytes = null; }
             }
-            if (bytes == null) { Send(stream, 404, "text/plain", "missing " + name); return; }
-            Send(stream, 200, type, bytes, etag: etag, policy: policy);
+            if (input == null)
+            {
+                if (SameTag(inm, etag)) NotModified(stream, etag, policy);
+                else Send(stream, 404, "text/plain", "missing " + name);
+                return;
+            }
+            // The opened file or embedded resource is the snapshot. Never fall back
+            // to a second response after sending headers. Permit atomic disk swaps.
+            using (input)
+            {
+                int size = checked((int)input.Length);
+                SendHeader(stream, 200, type, size, etag: etag, policy: policy);
+                LiveResponse.WriteFile(input, stream, size);
+            }
+            stream.Flush();
+            Finish(stream);
         }
 
         private static void NotModified(NetworkStream stream, string etag, string policy)
@@ -793,25 +785,19 @@ namespace SeasonReview
             return b.ToString();
         }
 
-        private static string ReadBody(NetworkStream stream, byte[] rest, int length, int maxBytes = 32 * 1024)
-        {
-            if (length <= 0) return "";
-            length = Math.Min(length, maxBytes);
-            var body = new byte[length];
-            int have = Math.Min(rest.Length, length);
-            Array.Copy(rest, body, have);
-            while (have < length)
-            {
-                int read = stream.Read(body, have, length - have);
-                if (read <= 0) break;
-                have += read;
-            }
-            return Encoding.UTF8.GetString(body, 0, have);
-        }
+        private static string ReadBody(NetworkStream stream, byte[] rest, int length, int maxBytes = 32 * 1024) =>
+            LiveRequest.ReadBody(stream, rest, length, maxBytes);
 
-        private static void Send(NetworkStream stream, int status, string type, string body) =>
-            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""),
+        private static void Send(NetworkStream stream, int status, string type, string body)
+        {
+            body ??= "";
+            int length = Encoding.UTF8.GetByteCount(body);
+            SendHeader(stream, status, type, length,
                 policy: type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) ? EmbedPolicy : ""); // /report
+            LiveResponse.WriteText(stream, body, length);
+            stream.Flush();
+            Finish(stream);
+        }
 
         private static void SendHeader(NetworkStream stream, int status, string type, int length, bool cache = false, string etag = null, string policy = "")
         {

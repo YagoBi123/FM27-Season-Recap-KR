@@ -35,6 +35,9 @@ namespace SeasonReview
         // The short match reads consume exact scalar paths plus Stats.* only. Preserve
         // general record expansion for all other plans, including the full live read.
         public bool ShortMatchRead { get; init; }
+        // LiveMatch.Build consumes its global Match branches synchronously. LastFixture
+        // and other game-rooted objects have independent lifetimes and never borrow.
+        internal bool TemporaryMatchGlobals { get; init; }
 
         /// <summary>
         /// Context values some properties need (e.g. "YearIndex" for a fixture list). They are
@@ -94,6 +97,7 @@ namespace SeasonReview
         public readonly Dictionary<string, string> Values = new();
         public readonly Dictionary<string, List<GameRecord>> Lists = new();
         public bool IsAwardDefinition { get; init; }
+        internal bool BorrowedMatchRow { get; init; }
 
         /// <summary>Diagnostic notes per list path (runtime type, item count, problems).</summary>
         public readonly Dictionary<string, string> ListNotes = new();

@@ -144,6 +144,7 @@ namespace SeasonReview
         }
 
         public static void PublishMatch(string json) => PublishPayload(json, null);
+        internal static void PublishMatchBytes(byte[] bytes) => PublishPayload(null, bytes);
         internal static void PublishTick(byte[] bytes) => PublishPayload(null, bytes);
 
         private static void PublishPayload(string json, byte[] bytes)
