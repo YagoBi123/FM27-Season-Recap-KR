@@ -3233,25 +3233,30 @@
     var p = s.own[k] && s.paid && s.paid[k];
     return p && Number.isFinite(+p[0]) && +p[0] > 0 ? +p[0] : 0;
   }
+  // A purchased piece remains a direct right. Only its original unbundled receipt counts.
+  function ysReceipts(s, id) {
+    return YS_PARTS.map(function (cat) { return cat + '.' + id; }).filter(function (k) {
+      return ysPaid(s, k) > 0 && !s.paid[k][2];
+    });
+  }
   function ysCredit(s, id) {
-    return YS_PARTS.reduce(function (sum, cat) { return sum + ysPaid(s, cat + '.' + id); }, 0);
+    return s.own['ovset.' + id] ? 0 : ysReceipts(s, id).reduce(function (sum, k) { return sum + ysPaid(s, k); }, 0);
   }
   function ysFold(s, id) {
     var k = 'ovset.' + id;
     if (!s.own[k] && !ysComplete(s, id)) return;
-    // Collapse paid standalone pieces into one refundable purchase, leaving their worn slots intact.
-    var paid = ysPaid(s, k) + ysCredit(s, id), at = s.paid && s.paid[k] && s.paid[k][1] || 0;
-    YS_PARTS.forEach(function (cat) {
-      var part = cat + '.' + id;
-      if (s.own[part] && s.paid && s.paid[part]) at = Math.max(at, +s.paid[part][1] || 0);
-      delete s.own[part];
-      if (s.paid) delete s.paid[part];
-      if (s.wish) delete s.wish[part];
-    });
-    if (s.wish) delete s.wish[k];
-    s.own[k] = 1;
-    s.paid = s.paid || {};
-    s.paid[k] = [paid, at || Date.now()];
+    // Preserve old folded totals, direct keys and gifts. Six separate rights need no seventh payment.
+    if (!s.own[k]) {
+      s.own[k] = 1;
+      s.paid = s.paid || {};
+      if (!s.paid[k]) s.paid[k] = [0, Date.now()];
+    }
+    s.shop2Links = s.shop2Links || {};
+    if (!s.shop2Links[k]) s.shop2Links[k] = ysReceipts(s, id);
+    if (s.wish) {
+      delete s.wish[k];
+      YS_PARTS.forEach(function (cat) { delete s.wish[cat + '.' + id]; });
+    }
   }
   function shOwn(c, id) {
     var s = shop();
@@ -3262,7 +3267,8 @@
   function ysRefund(s, c, id) {
     if (!ysItem(c, id)) return true;
     // No refund action on a derived entitlement, or a gift with no paid receipt.
-    return ysPaid(s, c + '.' + id) > 0 && (c === 'ovset' || !s.own['ovset.' + id]);
+    if (c === 'ovset') return ysPaid(s, c + '.' + id) > 0 || !!(s.shop2Links && (s.shop2Links['ovset.' + id] || []).length);
+    return ysPaid(s, c + '.' + id) > 0 && !s.own['ovset.' + id] && !ysComplete(s, id);
   }
   function ysWear(c, id) {
     if (IS_OV || (c !== 'ovset' && YS_PARTS.indexOf(c) < 0) || !fcEnsure()) return false;
@@ -3555,7 +3561,8 @@
     // Only a set transaction stages these small maps. Keep the previous wallet on a confirmed storage failure.
     var prev = null, key = c + '.' + id;
     if (ysItem(c, id)) {
-      prev = { spent: s.spent, own: s.own, eq: s.eq, paid: s.paid, wish: s.wish, rev: s.rev };
+      prev = { spent: s.spent, own: s.own, shop2Links: s.shop2Links, eq: s.eq, paid: s.paid, wish: s.wish, rev: s.rev };
+      s.shop2Links = Object.assign({}, s.shop2Links);
       s.own = Object.assign({}, s.own);
       s.eq = Object.assign({}, s.eq);
       s.paid = Object.assign({}, s.paid);
@@ -5668,7 +5675,7 @@
     }
     return FC.shop;
   }
-  Y.shop.__x = { bridge: { key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
+  Y.shop.__x = { bridge: { family: ysItem, slots: YS_PARTS.slice(), fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
   Y.ybx_ = { coinEvent:coinEvent, shop: shop, wallet: shWallet, cap: ybCap, chips: ybChips, pay: ybPay, save: function () { fcSave(true); }, merge: function () { try { shMerge(); } catch (e) { } }, C: function () { return C; }, sys: function (t, dl) { if (C) sys('mod', t, { raw: 1 }, dl || 0); }, won: won, wonN: wonN, cfg: cfg, noPay: noPay, lead: function () { return !((TIMER && !LEAD) || (IS_OV && !LEAD)); }, short: shortName, last: last, nm: ttNm, odd3: ttOdd3, next: ybpNext, nextAny: function (d) { return ((d && d.next) || [])[0] || null; }, games: ybpGames, live: ybpLive, rf: rfAll, dayN: ybpDay, day: ttDay, sea: potCur, cur: CUR, plFans: function () { var L = plGet(); return L && L.m ? Object.keys(L.m) : []; }, bet: function (k, x) { try { return Y.fcBet && Y.fcBet(k, x); } catch (e) { } }, paint: function () { try { paint(); } catch (e) { } }, sync: function () { try { fcSync(); } catch (e) { } }, ck: ttCk, capTx: ybCapTx };   // yb-up-v1 handle for mod-ybx
   try { if (QUIET && window.YG && YG.loadMod) YG.loadMod('ybx'); } catch (e) { }   // yb-up-v1: YagoBet 조합 · 다음 골 · 스코어 6 · 부스트 (lazy, after this module)

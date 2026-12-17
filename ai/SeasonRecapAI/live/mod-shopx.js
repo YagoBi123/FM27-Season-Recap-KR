@@ -145,6 +145,10 @@
   var RF_MAX = 3, RF_ASK = '';
   function rfState() { var s = S(); s.rfd = s.rfd || {}; if (s.rfd.sea !== seaKey()) { s.rfd = { sea: seaKey(), n: 0 }; } return s.rfd; }
   function rfInfo(c, id) {   // null = not refundable; else { v, keys, set }
+    if (X.bridge && X.bridge.family(c, id)) {
+      var a = Y.shop.shop2, r = a && a.refundInfo && a.refundInfo(c + '.' + id);
+      return r ? { v: r.amount * PER, keys: r.keys, set: '' } : null;
+    }
     if (/^(bcast|sprint|folio|orbit)$/.test(id) && c !== 'ovset' && !((S() || {}).own || {})[c + '.' + id]) return null;   // shop review 1: a piece that comes with a set has no refund of its own
     var s = S(), k = c + '.' + id, it = X.item(c, id); if (!s || !it || id === 'base' || !X.own(c, id) || c === 'engr' || c === 'title') return null;
     if (X.secret(c, id) || (it[4] && /^(trk|dex|engr):/.test(it[4])) || !(it[2] > 0)) return null;
@@ -162,6 +166,8 @@
     return '<div class="shx-rf"><span>↩ 50% 환불 <b>' + X.won(R.v) + '</b>' + (setNm ? '<small>' + esc(setNm) + '는 통째로</small>' : '') + '<small>이번 시즌 ' + Math.max(0, left) + ' / ' + RF_MAX + '번 남음</small></span><button type="button" class="ghost" data-shxrf="' + k + '"' + (left > 0 ? '' : ' disabled') + '>' + (left > 0 ? '환불' : '이번 시즌 끝') + '</button></div>';
   }
   function refundDo(k) {
+    var a = Y.shop.shop2;
+    if (a && a.refund) { if (a.refund(k)) { RF_ASK = ''; X.draw(); } return; }
     var p = k.split('.'), R = rfInfo(p[0], p[1]), s = S(), st = rfState(); if (!R || (st.n || 0) >= RF_MAX) return;
     s.spent = Math.max(0, (s.spent || 0) - R.v); R.keys.forEach(function (x) { var q = x.split('.'); delete s.own[x]; if (s.paid) delete s.paid[x]; if (s.eq[q[0]] === q[1]) s.eq[q[0]] = 'base'; });
     st.n = (st.n || 0) + 1; s.rlog = s.rlog || []; s.rlog.unshift({ k: k, v: R.v, at: Date.now(), n: R.keys.length }); if (s.rlog.length > 30) s.rlog.length = 30;

@@ -423,4 +423,33 @@
     return ok;
   }
 
+
+  function partFamily(key){
+    var p = split(key);
+    return B.family(p[0], p[1]) ? 'ovset.' + p[1] : '';
+  }
+  function ledgerOwn(s, key){
+    var p = split(key), group = partFamily(key);
+    return p[1] === 'base' || !!s.own[key] || !!(group && (s.own[group] ||
+      B.slots.every(function(c){ return !!s.own[c + '.' + p[1]]; })));
+  }
+  function receiptLinks(s, key){
+    var group = partFamily(key);
+    if (!group) return [];
+    var eligible = B.receipts(s, split(key)[1]), linked = s.shop2Links && s.shop2Links[group];
+    if (!s.own[group]) return eligible;
+    // Historical folded purchases have no links. Their single receipt already carries the total.
+    return Array.isArray(linked) ? eligible.filter(function(k){ return linked.indexOf(k) !== -1; }) : [];
+  }
+  function receiptValue(s, k){
+    var p = s.paid && s.paid[k];
+    return p && Number.isSafeInteger(p[0]) && p[0] >= 0 ? p[0] : null;
+  }
+  function missingReceipt(s, id){
+    return B.slots.some(function(cat){
+      var key = cat + '.' + id;
+      return !!s.own[key] && receiptValue(s, key) === null;
+    });
+  }
+
 })();
