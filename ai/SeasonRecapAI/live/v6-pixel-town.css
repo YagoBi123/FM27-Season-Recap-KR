@@ -1024,7 +1024,7 @@ html.ypt200 #ptWorldBook #wtFind [type=submit]{background:#ffda72;color:#2b152c;
 html.ypt200 #ptWorldBook #wtFind [type=submit]:hover{background:#ffeeb5}
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7015}
+html.ypt200{--pt-ready:7016}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
 html.ypt200 #ptWorldBook .wt-recall>div{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
@@ -3772,12 +3772,12 @@ html.ypt200 #ptCoins .pc-wares:has(>:nth-child(19)) .pc-ware{line-height:1.28;mi
 
 /* hub1 merge: keep Fable 13 S-2 after hub1 block */
 /* home9 · larger craft shelves. Keep full labels and the active item in view. */
-html.ypt200 #ptCoins.pc-mini .mc-grid.mc-full:is([data-group="market8"],[data-group="square"]){
+html.ypt200 #ptCoins.pc-mini .mc-grid.mc-full:is([data-group="market8"],[data-group="square"],[data-group="ground"],[data-group="street"],[data-group="season"]){
  grid-template-rows:repeat(var(--tiers8),minmax(clamp(67px,9.2vh,118px),1fr));
  overflow-y:auto;scrollbar-gutter:stable
 }
-html.ypt200 #ptCoins.pc-mini .mc-grid:is([data-group="market8"],[data-group="square"]) .mc-good b{font-size:clamp(14px,1.12vw,20px)}
-html.ypt200 #ptCoins.pc-mini .mc-grid:is([data-group="market8"],[data-group="square"]) .mc-good small{font-size:clamp(13px,1vw,17px)}
+html.ypt200 #ptCoins.pc-mini .mc-grid:is([data-group="market8"],[data-group="square"],[data-group="ground"],[data-group="street"],[data-group="season"]) .mc-good b{font-size:clamp(14px,1.12vw,20px)}
+html.ypt200 #ptCoins.pc-mini .mc-grid:is([data-group="market8"],[data-group="square"],[data-group="ground"],[data-group="street"],[data-group="season"]) .mc-good small{font-size:clamp(13px,1vw,17px)}
 html.ypt200 #ptCoins .pc-controls:has(.pc-wares>:nth-child(13)){grid-template-columns:minmax(0,1fr) clamp(196px,19vw,250px)}
 html.ypt200 #ptCoins .pc-wares:has(>:nth-child(13)){
  grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-height:clamp(140px,21vh,281px);
@@ -4063,4 +4063,7 @@ html.ypt200 body[data-pt=map] #pt:not([data-home9=red]) #sm127 #sm127Pin[data-sm
 }
 html.ypt200 body[data-pt=map] #pt:not([data-home9=red]) #sm127 #sm127Pin[data-sm="03"] #sm127Art{display:none}
 
+/* deco10 · full labels on the compact shelves. Keep the existing dock toast last. */
+html.ypt200 #ptCoins.pc-mini .mc-good canvas[data-good$="10"]{image-rendering:pixelated;filter:none}
+html.ypt200 #ptCoins.pc-mini .mc-grid button.mc-good b{white-space:normal;word-break:keep-all}
 html.ypt200 body[data-pt=map] #toasts{bottom:max(108px,16vh)!important}

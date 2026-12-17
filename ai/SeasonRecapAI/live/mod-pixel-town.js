@@ -49,10 +49,10 @@ const commuters={
 };
 const motionPref=matchMedia('(prefers-reduced-motion: reduce)');
 const calm=()=>document.hidden||!document.hasFocus()||Y.matchOn?.()||motionPref.matches;
-// One foreground scene. Only first mount and trusted input can grant a start.
+// One foreground scene. Only trusted clicks or keys can grant a start, including on first mount.
 // Changing focus, returning from a match or receiving a fresh snapshot never grants one.
 let replayAt=-Infinity; // Fable 6 R-3: a click replays the finished town walk at most every 45 s (new scenes still start)
-let firstTown=false,epoch=0,motionAt=-Infinity, motionData='', journey=null, wakeFrame=0;
+let epoch=0,motionAt=-Infinity, motionData='', journey=null, wakeFrame=0;
 function freezeTown(){
  epoch++;motionAt=-Infinity;journey?.stop();cancelAnimationFrame(wakeFrame);wakeFrame=0
 }
@@ -3744,13 +3744,56 @@ function attach(method){
        return !!(!d.archive&&today&&date&&date>=today&&hubScope(x,d)&&hubOpp(x)&&x.home===false&&
         !yes(x.neutral)&&!yes(x.neutralVenue)&&fixtureArt({gameDate:date,next:[x]})!=='final')
       }
+      // deco10 · inscriptions are derived from this club's public snapshot only.
+      // A blank plaque is also a valid decoration. Never substitute the local chronicle.
+      function inscription10(d,id){
+        const today=bookDay(d?.gameDate);
+        if(!today||!d.club||!d.career||!d.season||d.archive||d.preview||S.noClub||S.offline||S.fails)return '';
+        const valid=x=>scoped(x,d)&&!x.archive&&!x.preview&&!x.guess&&!x.uncertain&&!x.predicted&&!x.projected&&
+          x.confirmed!==false&&x.confirmed!==0&&x.confirmed!=='false'&&
+          ['clubId','clubID','clubUid','teamId','teamUid'].every(k=>x[k]==null||String(x[k])===String(d[k]));
+        if(id==='rail10'){
+          let date='',name='';
+          for(const x of arr(d.next)){
+            if(!valid(x)||x.home!==false||yes(x.cancelled)||yes(x.canceled)||yes(x.postponed)||yes(x.done)||yes(x.live)||x.res)continue;
+            const at=bookDay(x.date);
+            if(!at||at<today||date&&at>date||!hubScope(x,d)||yes(x.neutral)||yes(x.neutralVenue))continue;
+            const opp=hubOpp(x);
+            if(fixtureArt({gameDate:at,next:[x]})==='final')continue;
+            const confirmed=opp&&norm(opp)!==norm(d.club)&&!/^(?:unknown|tbd|tba|n\/a|없음|미확정|상대 미정|[?–·\s-]+)$/i.test(opp)&&
+              !/[\x00-\x1f<>\u202a-\u202e\u2066-\u2069]/.test(opp)&&opp.length<=100?opp:'';
+            name=at===date&&name!==confirmed?'':confirmed;date=at
+          }
+          return name
+        }
+        if(id!=='stone10')return '';
+        let latest=0,label='';
+        const accept=(season,pos,played)=>{
+          const year=+String(season).slice(0,4);
+          if(!['number','string'].includes(typeof pos)||!['number','string'].includes(typeof season))return;
+          if(!/^\d{4}(?:[ /–-]\d{2,4})?$/.test(season)||year<1801||year>+today.slice(0,4)||year<latest||
+             !/^[1-9]\d{0,2}$/.test(pos)||played!=null&&!/^[1-9]\d*$/.test(played))return;
+          const text=season+' · '+pos+'위';
+          label=latest===year&&label!==text?'':text;latest=year
+        };
+        for(const row of [...arr(d.careerSeasons),...arr(d.seasonLines)]){
+          if(!valid(row)||row.club!==d.club||[row.complete,row.seasonComplete].some(v=>v===false||v===0||v==='false')||row.date&&(!bookDay(row.date)||bookDay(row.date)>today))continue;
+          if(row.season===d.season?yes(d.seasonComplete):!yes(row.current)&&older(row,d))
+            accept(row.season,row.pos??row.position,row.played)
+        }
+        if(yes(d.seasonComplete)){
+          const mine=arr(d.table).find(x=>yes(x.mine)&&valid(x)&&hubScope(x,d));
+          for(const row of [mine,d.status])if(valid(row)&&hubScope(row,d)&&(!row.date||bookDay(row.date)&&bookDay(row.date)<=today))accept(d.season,row.pos??row.position,row.played)
+        }
+        return label
+      }
       function coinCheck127(){
        if(!game||!bookDay(game.gameDate)||game.archive||replay||busy||host||root?.hasAttribute('data-scenery')||by('ptCities')?.open)
          return '현재 마을에서만 살 수 있어요.';
        if(settings.season!=='auto')return '계절을 날짜에 맞춤으로 바꿔 주세요.';
        return ''
       }
-      return {autoLight127:()=>settings.hour==='auto',coinCheck127,fairReady8,awayBoard,hudInfo9,coinYears:getYears,coinLandmarks:landmarks,stopFest,markup,open,sync,scene,stop,thumb,sky,festival,weather13:()=>({...weather(game),move:settings.move})};
+      return {autoLight127:()=>settings.hour==='auto',coinCheck127,fairReady8,awayBoard,hudInfo9,inscription10,coinYears:getYears,coinLandmarks:landmarks,stopFest,markup,open,sync,scene,stop,thumb,sky,festival,weather13:()=>({...weather(game),move:settings.move})};
     })();
 
     let streetKey='',styleKey='',quality='auto';
@@ -5981,12 +6024,30 @@ function attach(method){
       const sites9=[[730,414,37],[206,403,26],[575,407,28],[680,417,32],[428,373,27],[32,403,29],[165,401,26],[91,470,31],[310,393,25],[847,439,25],
         [209,187,45],[363,222,52],[251,381,51],[450,183,44],[221,300,19]];
       const site8=(i,p=city.value?.park,current=true)=>current&&red9()&&p==='small'?sites9[i]:i>=10?(stadium8[p]||stadium8.standard)[i-10]:slots[i].slice(1);
+      // deco10 · positions in the same 900 × 563 plane as the two home plates.
+      const pavements10=[
+        [[686,465],[355,426],[449,464],[643,465],[600,461],[38,353],[237,412],[131,386],[404,404],[760,491]],
+        [[719,427],[224,396],[580,449],[673,441],[446,433],[34,410],[160,425],[83,426],[318,392],[844,447]]
+      ];
+      function point10(n,id,park=city.value?.park,current=true){
+        const site=site8(n,park,current);
+        if(+n>=10||!useSheet10(id))return site;
+        const red=current&&red9()&&park==='small';
+        let [x,y]=pavements10[red?1:0][n];
+        // A stain belongs wholly on the paving, never on a wall or a grass verge.
+        if(id==='puddle10'){
+          const apron=red?{0:[724,426],2:[583,459],3:[678,423],4:[449,435],5:[49,414],7:[86,426],8:[310,396],9:[793,439]}:
+            {0:[685,474],2:[407,458],3:[642,457],4:[605,468],5:[36,356],7:[129,390],8:[404,406],9:[742,488]};
+          [x,y]=apron[n]||[x,y]
+        }
+        return [x,y,Math.max(12,40-cells10[id][2])]
+      }
       let closeup8=false;
       const zoom8=()=>tab==='M'&&closeup8;
       function lens8(m){
         if(tab==='A'||tab==='I')return [0,tab==='A'&&slot>=10?106:144,900,373];
         if(!zoom8())return [0,0,900,563];
-        const [x,y,s]=site8(slot),w=slot>=10?275:245,h=w*9/16;
+        const [x,y,s]=point10(slot,m?.slots?.[slot]||pick),w=slot>=10?275:245,h=w*9/16;
         return [Math.max(0,Math.min(900-w,Math.round(x-w*.5))),Math.max(0,Math.min(563-h,Math.round(y-s*.45-h*.52))),w,h]
       }
       function badge8(){
@@ -6062,10 +6123,165 @@ function attach(method){
         }
         g.restore()
       }
+      // deco10 · one lossless sheet, eight columns. [cell, ink left, top, width, height].
+      // Native foot (32,40) includes the original material-specific contact shadow.
+      const cells10={
+        'display10':[0,15,15,35,31],'stone10':[1,15,6,36,40],'turn10':[2,14,9,34,38],
+        'rail10':[3,17,9,32,37],'puddle10':[4,15,36,31,9],'mower10':[5,11,19,38,28],
+        'medic10':[6,11,17,41,29],'umbrella10':[7,21,11,23,34],'barrel10':[8,23,14,20,31],
+        'nest10':[9,19,9,23,36],'chestnut10':[10,14,13,34,34],'gram10':[11,16,4,30,42],
+        'kilns10':[12,14,12,36,35],'bridge10':[13,11,16,42,30],'tower10':[14,9,2,42,45],
+        'milk10':[15,16,17,36,29],'crossing10':[16,12,6,41,41],'wet10':[17,14,37,35,7],
+        'sign':[18,18,14,31,33],'arch':[19,16,7,37,38],'awning':[20,14,8,38,38],
+        'base':[21,19,24,31,21],'beacon':[22,24,9,17,35],'bed-fall':[23,19,25,31,20],
+        'bed-summer':[24,19,25,31,20],'bed-winter':[25,19,25,31,20],'bed':[26,19,24,31,21],
+        'bench':[27,18,24,30,22],'bike':[28,21,23,28,22],'blossom':[29,16,4,32,39],
+        'bunting':[30,18,18,33,29],'busstop':[31,12,13,40,34],'drum':[32,25,24,20,19],
+        'fir':[33,20,3,25,40],'fountain':[34,17,15,31,30],'gaslamp':[35,29,11,10,33],
+        'honey':[36,19,15,27,30],'jerseys':[37,13,7,41,40],'kickball':[38,25,9,15,35],
+        'lantern':[39,26,16,13,27],'lights':[40,18,15,33,32],'lime':[41,16,5,33,38],
+        'mailbox':[42,28,26,11,18],'maple':[43,18,4,28,39],'mural':[44,16,18,36,28],
+        'nightfair':[45,16,12,35,34],'phone':[46,22,14,21,31],'plinth':[47,18,25,29,21],
+        'pond':[48,13,27,40,19],'popcorn':[49,18,14,29,32],'pumpkin':[50,17,23,28,20],
+        'pup':[51,21,27,28,17],'rocket':[52,24,15,20,30],'soda':[53,23,18,18,27],
+        'taco':[54,4,8,55,39],'wheel':[55,15,2,33,45]
+      };
+      const has10=id=>Object.hasOwn(cells10,id);
+      let image10=null,task10=null,failed10=false;
+      // A missing sheet must not hide an older owner's procedural artwork.
+      const useSheet10=id=>has10(id)&&(!failed10||collection10.some(o=>o.id===id));
+      function load10(){
+        if(task10)return task10;
+        if(!d||live()||visibleMode!=='map'||!root?.isConnected)return null;
+        task10=new Promise(resolve=>{
+          const img=new Image();img.decoding='async';
+          img.onload=()=>resolve(img.naturalWidth===512&&img.naturalHeight===336?img:null);
+          img.onerror=()=>resolve(null);img.src='/pt-deco10.webp'
+        }).then(img=>{
+          image10=img;failed10=!img;homeKey='';
+          if(!d||!root?.isConnected||live()||visibleMode!=='map'||!S.data||scope(S.data)!==owner)return img;
+          home();
+          if(box?.open&&['A','I','M'].includes(tab))repaint();
+          return img
+        });
+        return task10
+      }
+      function caption10(id,state=d){
+        if(id!=='rail10'&&id!=='stone10'||!state||previewOnly9()||live()||!S.data||scope(state)!==scope(S.data))return '';
+        return world.inscription10(state,id)
+      }
+      function stamp10(data){
+        if(!data||visibleMode!=='map'||!cfg.slots||!root||playing)return '';
+        const ids=Object.values(cfg.slots);
+        if(box?.open)ids.push(tab==='M'?miniId:pick);
+        if(!ids.includes('rail10')&&!ids.includes('stone10'))return '';
+        return [ids.includes('rail10')?caption10('rail10',data):'',ids.includes('stone10')?caption10('stone10',data):''].join('|')
+      }
+      function description10(o){
+        const text=caption10(o.id);
+        return text?(o.id==='stone10'?'시즌 최종 기록 · ':'다음 원정 · ')+text:o.detail
+      }
+      function variant10(id,v){
+        if(id==='puddle10'&&v.effect==='rain')return 'wet10';
+        return id==='bed'&&has10('bed-'+v.s)?'bed-'+v.s:id
+      }
+      // Marker pixels are reserved for woven material. Pull highly saturated colours
+      // back to the same neighbourhood as the roofs, preserving hue and lightness.
+      function cloth10(col){
+        const rgb=kitRGB(col),hi=Math.max(...rgb),lo=Math.min(...rgb),m=(hi+lo)/2;
+        const f=hi===lo?1:Math.min(1,1.42*Math.min(m,255-m)/(hi-lo));
+        return rgb.map(c=>Math.round(m+(c-m)*f))
+      }
+      function texture10(id,v,current=true){
+        const ref=variant10(id,v),[n]=cells10[ref];
+        const tile=document.createElement('canvas');tile.width=64;tile.height=48;
+        const g=tile.getContext('2d');g.imageSmoothingEnabled=false;
+        g.drawImage(image10,n%8*64,Math.floor(n/8)*48,64,48,0,0,64,48);
+        if(['jerseys','bunting','sign','drum','kickball','pup','mural','rocket'].includes(id)){
+          const raw=root.style.getPropertyValue('--shirt').trim(),kit=/^#[a-f0-9]{6}$/i.test(raw)?raw:'#b7293c';
+          const mid=cloth10(kit),alt=cloth10(trimFor(kit,d.color2));
+          const light=mid.map((c,i)=>Math.round(c*.65+[255,238,203][i]*.35)),dark=mid.map((c,i)=>Math.round(c*.63+[58,30,48][i]*.37));
+          const pixels=g.getImageData(0,0,64,48),p=pixels.data;
+          for(let j=0;j<p.length;j+=4){
+            if(p[j+3]!==255)continue;
+            const tag=(p[j]<<16)|(p[j+1]<<8)|p[j+2];
+            const rgb=tag===0xff00ff?mid:tag===0xff55ff?light:tag===0xaa00aa?dark:tag===0x00ffff?alt:null;
+            if(rgb)p.set(rgb,j)
+          }
+          g.putImageData(pixels,0,0)
+        }
+        const text=current&&caption10(id);
+        if(text){
+          g.fillStyle='#ffeecb';
+          if(id==='stone10'){
+            // A 3×5 engraving of the opening year. The full season and rank are in the shop.
+            const digits=[31599,11415,29671,29647,23497,31183,31215,29257,31727,31695];
+            for(let i=0;i<4;i++)for(let j=0;j<15;j++)if(digits[+text[i]]&(1<<(14-j)))
+              g.fillRect(22+4*i+j%3,24+i+Math.floor(j/3),1,1)
+          }else{
+            g.save();g.transform(1,-.29,0,1,32,25.5);g.textAlign='center';g.textBaseline='middle';
+            g.font='bold 8px "Malgun Gothic",sans-serif';
+            const chars=Array.from(text);let name=text;
+            if(g.measureText(name).width>24){
+              while(chars.length>1&&g.measureText(chars.join('')+'…').width>24)chars.pop();
+              name=chars.join('')+'…'
+            }
+            g.fillText(name,0,0,24);g.restore()
+          }
+        }
+        return tile
+      }
+      function icon10(g,id,x,y,size){
+        if(!task10&&box?.open)load10();
+        if(!image10)return;
+        const v=world.weather13(),[,l,t,w,h]=cells10[variant10(id,v)],s=(size-6)/Math.max(w,h);
+        const width=Math.round(w*s),height=Math.round(h*s);
+        g.save();g.imageSmoothingEnabled=false;
+        g.drawImage(texture10(id,v),l,t,w,h,Math.round(x+(size-width)/2),Math.round(y+(size-height)/2),width,height);
+        g.restore()
+      }
+      function ground10(g,v,dark,winter){
+        g.globalCompositeOperation='source-atop';
+        g.fillStyle=dark?'#1e285779':v.hour==='gold'?'#d481383a':winter?'#b9cde52b':'#00000000';
+        g.fillRect(0,0,64,48);
+        if(v.effect==='rain'||v.effect==='snow'){
+          g.fillStyle=v.effect==='rain'?'#2b506e35':'#dbe9f53d';g.fillRect(0,0,64,48)
+        }
+        g.globalCompositeOperation='source-over'
+      }
+      // The remaining procedural pieces use their own bottom contour, not a common slab.
+      function contact10(g,size,winter){
+        const p=g.getImageData(8,8,size,size).data,feet=[];
+        let base=0;
+        for(let i=0;i<size;i++){
+          for(let j=size-1;j>=0;j--)if(p[4*(j*size+i)+3]>180){feet.push([i,j]);base=Math.max(base,j);break}
+        }
+        g.globalCompositeOperation='destination-over';
+        for(const [i,j] of feet){
+          if(j>=base-2){
+            g.fillStyle='#55294038';g.fillRect(i+11,j+10,3,2);
+            g.fillStyle='#48253685';g.fillRect(i+8,j+9,1,1)
+          }
+          if(winter&&i>0&&i<size-1)for(let k=0;k<size*.72;k++){
+            if(p[4*(k*size+i)+3]>200){
+              if(p[4*(k*size+i+1)+3]>200){g.fillStyle='#f2f7ff';g.fillRect(8+i,7+k,1,2)}
+              break
+            }
+          }
+        }
+        g.globalCompositeOperation='source-over'
+      }
       // One still tile per occupied position. Shared by scenery, workshop, shop and postcard.
       function tile8(id,n,park,sky,print=false,current=true){
-        const [x,y,size]=site8(n,park,current),s=+n>=10;
+        const native=useSheet10(id),[x,y,size]=native?point10(n,id,park,current):site8(n,park,current),s=+n>=10;
         const v=world.weather13(),dark=sky==='night'||sky!=='day'&&v.hour==='night',winter=v.s==='winter'||v.effect==='snow';
+        if(native){
+          if(!task10)load10();
+          const tile=image10?texture10(id,v,current):document.createElement('canvas');
+          if(!image10){tile.width=64;tile.height=48}
+          else ground10(tile.getContext('2d'),v,dark,winter);
+          return {tile,left:x-32,top:y-40}
+        }
         if(id==='corner8'){
           const [u,t]=current&&red9()&&park==='small'?[401,249]:park==='small'?[338,242]:park==='large'?[350,244]:[346,242];
           const tile=document.createElement('canvas');tile.width=u-x+23;tile.height=y-t+27;
@@ -6086,34 +6302,11 @@ function attach(method){
         else piece(g,id,0,0,size,true);
         g.restore();
         const b=8+size,m=8+Math.floor(size/2);
-        if(!s&&!craftIndex9.has(id)){
-          const rim=Math.round(size*.43),a=Math.round(size*.11);
-          g.globalCompositeOperation='destination-over';
-          for(let i=0;i<6;i++)r(m-rim+Math.abs(i-2)*2,b-a-1+i,2*rim-4*Math.abs(i-2),1,i<3?'#a1958d':'#645464');
-          r(m-rim+2,b-a+3,size-3,3,dark?'#1212299f':'#28183179');
-          r(m-rim+7,b-a+6,size-8,1,'#16133363');
-          g.globalCompositeOperation='source-over';
-          if(v.s==='fall'||v.s==='spring'){
-            for(const j of [-1,1]){
-              r(m+j*rim,b-a+2,3,1,v.s==='fall'?'#e98f37':'#ffbcca');
-              r(m+j*rim-3,b-a+5,2,1,v.s==='fall'?'#f8c34b':'#fff0e4')
-            }
-          }
-          if(winter){
-            r(m-rim-1,b-a,6,2,'#ecf6ff');r(m+rim-7,b-a+2,8,2,'#cadaec');
-            // Trace upward-facing edges on the small tile only. Never read back the stadium.
-            const alpha=g.getImageData(8,8,size,size).data;
-            for(let i=2;i<size-2;i++){
-              for(let j=1;j<size*.74;j++)if(alpha[(j*size+i)*4+3]>200){
-                if(alpha[(j*size+i+1)*4+3]>200)r(i+8,j+7,1,2,'#f2f7ff');break
-              }
-            }
-          }
-        }
+        if(!s&&!craftIndex9.has(id))contact10(g,size,winter);
         g.globalCompositeOperation='source-atop';
         r(0,0,b+8,b+8,dark?'#1e285760':winter?'#acc4dc39':v.hour==='gold'?'#d4813840':'#88533e1e');
         g.globalCompositeOperation='source-over';
-        if(dark&&!craftIndex9.has(id)&&(!s||id==='portal8')){
+        if(dark&&id==='portal8'){
           const y0=b-Math.floor(size*.32);
           for(const z of [m-Math.round(size*.24),m+Math.round(size*.24)]){
             const a=g.createRadialGradient(z,y0,0,z,y0,Math.round(size*.27));
@@ -6211,9 +6404,9 @@ function attach(method){
       function miniView(){
         const o=miniItem(),goods=shelf8(miniGroup),own=owns(o.cat,o.id),have=balance(),price=priceFor(o.cat,o.id),why=reason127(o,own);
         const on=o.cat==='ptdeco'?cfg.slots[slot]===o.id:cfg[o.cat==='pfin'?'finish':'yarn']===o.id;
-        const blocked=!!why||locked||!!d.archive,amount=price??o.price,isDec=o.cat==='ptdeco';
+        const blocked=!!why||locked||!!d.archive||!S.data||!!S.data.archive||previewOnly9(),amount=price??o.price,isDec=o.cat==='ptdeco';
         const selectedName=isDec&&cfg.slots[slot]&&cfg.slots[slot]!==o.id?deco(cfg.slots[slot])?.name:'';
-        const note=(stored127(o.id)?'보관 중 · '+why:why)||(isDec&&selectedName?selectedName+' 대신 놓아요. 기존 장식은 보유함에 남아요.':o.detail||(
+        const note=(stored127(o.id)?'보관 중 · '+why:why)||(isDec&&selectedName?selectedName+' 대신 놓아요. 기존 장식은 보유함에 남아요.':description10(o)||(
           o.cat==='pfin'?'사진관의 엽서 테두리와 인쇄 질감을 골라 보세요.':
           o.cat==='ptknit'?'목도리 끝에만 입히는 마감이에요.':
           '보유한 장식은 원하는 자리로 다시 옮길 수 있어요.'));
@@ -6292,7 +6485,7 @@ function attach(method){
         if(k==='slot'&&validSlots(item).includes(+value)){slot=+value;compare=false;resetOffer();repaint();return}
         if(k==='compare'){compare=!compare;resetOffer();repaint();return}
         if(!['buy','confirm','install'].includes(k))return;
-        if(d.archive||locked||S.data?.archive||scope(S.data)!==owner||live()){resetOffer();message('이 화면에서는 미리 보기만 가능해요.');return}
+        if(d.archive||locked||!S.data||S.data.archive||previewOnly9()||scope(S.data)!==owner||live()){resetOffer();message('이 화면에서는 미리 보기만 가능해요.');return}
         const why=reason127(item,k==='install');if(why){resetOffer();repaint();message(why);return}
         if(item.cat==='ptdeco'&&!validSlots(item).includes(slot)){resetOffer();message('놓을 수 있는 자리를 선택해 주세요.');return}
         const {id,cat}=item;
@@ -6355,7 +6548,8 @@ function attach(method){
         return world.coinCheck127()+'|'+Object.values(fair127).map(([mode])=>+!!season127.available(data,mode)).join('')
       }
       function sync(data,mode,busy){
-        const identity=scope(data),v=JSON.stringify([data.gameDate,data.season,data.version,!!data.archive]);
+        const identity=scope(data),v=JSON.stringify([data.gameDate,data.season,data.version,!!data.archive,!!data.preview,
+          box&&!busy?stamp10(data):'']);
         const changed=identity!==owner;
         playing=!!busy;visibleMode=mode;
         const entry=root?.querySelector('.pc-shop-entry');if(entry)entry.disabled=playing;
@@ -6373,7 +6567,8 @@ function attach(method){
         const h=by('pcHome');if(!h||!d)return;
         const list=visibleMode==='map'&&!playing?ownedItems(cfg):[],sky=visibleMode==='map'&&!playing?cfg.sky:'auto';
         const col=root.style.getPropertyValue('--shirt'),v=world.weather13();
-        const sig=JSON.stringify([list,sky,list.length?[col,d.color2,city.value?.park,v.hour,v.s,v.effect,!!badge8()]:null]);
+        const sig=JSON.stringify([list,sky,list.length?[col,d.color2,city.value?.park,red9(),v.hour,v.s,v.effect,!!badge8(),
+          list.map(([,id])=>caption10(id))]:null]);
         if(homeKey===sig)return;homeKey=sig;
         h.replaceChildren();
         if(sky==='auto')root.removeAttribute('data-pc-sky');else root.dataset.pcSky=sky;
@@ -6386,7 +6581,7 @@ function attach(method){
       }
       // Static pixel tiles. These are local drawing instructions, not another animation loop.
       // Coin 2 · 48 px stills. Keep seams on device pixels even on the small shelf.
-      function paintExtra(g,id,kit='#0a9186',accent='#ffcd62'){
+      function paintExtra(g,id,kit='#0a9186',accent='#ffcd62',street=false){
         const I='#132236',N='#29435b',X='#536f85',S='#94aaba',C='#fff2c2',W='#fffcec',G='#ffc34e',B='#c47b2c',D='#80412e',R='#da4a38',P='#ec8661',A='#0c6464',T='#28a294',M='#80ded2',L='#47ad5d',K='#205442',Y='#a5d667';
         const prev=g.fillStyle,m=g.getTransform?.(),snap=m&&m.a>0&&m.d>0&&!m.b&&!m.c&&g.setTransform;
         if(snap){g.save();g.setTransform(1,0,0,1,Math.round(m.e),Math.round(m.f))}
@@ -6414,7 +6609,7 @@ function attach(method){
         const smallLamp=(x,y)=>{
           glow(x,y);r(x-1,y-8,3,4,I);r(x,y-8,1,4,G);bar(x-5,y-6,11,4,B);r(x-4,y-3,9,8,I);r(x-3,y-2,7,6,G);r(x-2,y-2,3,5,C);r(x-1,y-1,1,3,W);r(x+2,y-2,1,6,B);bar(x-4,y+4,9,4,B)
         };
-        oval(24,43,20,3,'#12192f50');oval(24,43,15,2,'#10182f64');
+        if(!street){oval(24,43,20,3,'#12192f50');oval(24,43,15,2,'#10182f64')}
         // gfx8 · 골목 상점과 테마 세트. Step-facing highlights and narrow right-hand shadows.
         function ball8(x,y,n=5){
           oval(x,y,n,n,I);oval(x,y,n-1,n-1,W);oval(x,y+1,n-2,n-2,S);
@@ -7430,21 +7625,26 @@ function attach(method){
         g.restore()
       }
       function craftBlock9(item){
+        if(item.cat==='ptdeco'&&useSheet10(item.id)){
+          if(previewOnly9()||d?.archive||S.data?.archive)return '미리 보기에서는 구매하거나 배치할 수 없어요.';
+          return image10?'':failed10?'그림을 읽지 못했어요. 상점을 다시 열어 주세요.':'그림을 준비하고 있어요.'
+        }
         if(item.cat!=='ptdeco'||!craftIndex9.has(item.id))return '';
         if(previewOnly9())return '미리 보기에서는 구매하거나 배치할 수 없어요.';
         return craftImage9?'':craftBad9?'그림을 읽지 못했어요. 마을 상점을 다시 열어 주세요.':'그림을 준비하고 있어요.'
       }
       function piece(g,id,x,y,size,street=false){
+        if(useSheet10(id)){icon10(g,id,x,y,size);return}
         if(craftIndex9.has(id)){
           g.save();g.translate(Math.round(x),Math.round(y));craftPiece9(g,id,size,street);g.restore();return
         }
         const kit=root?.style.getPropertyValue('--shirt')||'#04847f',ink='#15293b',gold='#ffc55c',snow='#fff4cf';
         g.save();g.translate(Math.round(x),Math.round(y));
         if(Object.hasOwn(mounts8,id)){stadiumPiece8(g,id,size,false,'standard',true);g.restore();return}
-        if(deco(id)?.detail){g.scale(size/48,size/48);paintExtra(g,id,kit,trimFor(kit,d.color2));g.restore();return}
+        if(deco(id)?.detail){g.scale(size/48,size/48);paintExtra(g,id,kit,trimFor(kit,d.color2),street);g.restore();return}
         g.scale(size/32,size/32);
         const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},post=(x,y,w,h)=>{r(x,y,w,h,ink);r(x+1,y+1,1,h-2,'#efab5b')};
-        r(4,28,24,3,'#08141f83');r(1,27,30,2,'#11192965');
+        if(!street){r(4,28,24,3,'#08141f83');r(1,27,30,2,'#11192965')}
         if(id==='base'||id==='bed'){
           r(2,20,28,8,ink);r(3,21,26,6,'#91482d');r(3,21,26,2,'#fecc85');r(5,25,23,1,'#ba7446');
           for(let i=0;i<7;i++){
@@ -7503,6 +7703,10 @@ function attach(method){
         if(!screen||!row||row.prior||live())return false;
         const v=city.maps[row.map];if(!v)return false;
         const fromHome=!!now&&!preview;
+        if(!preview&&now&&ownedItems(model||cfg).some(([,id])=>useSheet10(id))){
+          if(!image10&&!await load10())return false;
+          if(!box||screen!==box||token!==owner||live())return false
+        }
         if(!preview&&now&&ownedItems(model||cfg).some(([,id])=>craftIndex9.has(id))){
           if(!craftImage9&&!await loadCraft9())return false;
           if(!box||screen!==box||token!==owner||live())return false
@@ -7577,7 +7781,7 @@ function attach(method){
         ['pond','수련 연못',1500,'≋','square','돌과 수련 잎으로 작은 연못을 만들어요.'],
         ['stage','광장 음악당',9800,'♫','square','지붕과 작은 무대가 있는 광장의 야외 음악당이에요.'],
         ['carousel','축제 회전목마',4900,'🎠','square','줄무늬 천막 아래에 금빛 안장을 얹은 목마 두 마리가 서 있어요.'],
-        ['taco','타코 트럭',1500,'🌮','street','민트색 트럭 위로 바삭한 타코 간판이 솟아 있어요.'],
+        ['taco','타코 트럭',1500,'🌮','street','민트색 트럭 옆면에 작은 타코 그림을 그렸어요.'],
         ['soda','소다 자판기',450,'🥤','street','빨간 자판기에 무지개색 병을 줄맞춰 채웠어요.'],
         ['vinyl','레코드 가게',1500,'🎵','street','커다란 검은 레코드 아래에서 형형색색의 음반을 골라 보세요.'],
         ['popcorn','팝콘 수레',450,'🍿','street','빨간 수레 가득 갓 튀긴 팝콘을 쌓았어요.'],
@@ -7649,6 +7853,27 @@ function attach(method){
         ['rocket','구단색 로켓',450,'🚀','ground','로켓 모형에 구단색 날개와 둥근 창을 달았어요.']
       ].map(([id,name,price,icon,group,detail,spot9,max9])=>({id,name,price,icon,group,detail,spot9,max9}));
       const craftIndex9=new Map(additions.filter(o=>o.spot9!=null).map((o,n)=>[o.id,n]));
+      // Keep crafts9 at seven cells. These are ordinary, unrestricted ptdeco items.
+      const collection10=[
+        ['display10','이적시장 진열장',1500,'🗂','ground','유리문 안에 스카우트의 서류와 색색의 집게를 모아 뒀어요.',6],
+        ['stone10','시즌 기념석',4900,'🪨','ground','구단의 시즌 최종 순위가 확인되면 기념석에 그 시즌을 새겨요.',0],
+        ['turn10','관중 개찰구',1500,'🎫','ground','줄무늬 지붕 아래 황동 회전봉이 달린 출입구를 세워요.',1],
+        ['rail10','원정 기차 행선판',450,'🚂','street','다음 원정 상대가 정해지면 행선판에 이름이 올라와요.',4],
+        ['puddle10','비 웅덩이',150,'💧','season','비가 오면 지붕과 하늘이 비치고, 비가 그치면 마른 자국만 남아요.',2],
+        ['mower10','잔디 깎는 기계',450,'🌱','ground','운동장 가장자리에 붉은 엔진이 달린 잔디 깎는 기계를 세워요.',6],
+        ['medic10','의무실 들것',450,'🩹','ground','접이식 들것 위에 청록색 구급 가방을 올려 둬요.',1],
+        ['umbrella10','우산 대여대',450,'☂','season','나무궤에 손잡이가 둥근 장우산을 색깔별로 꽂아 둬요.',5],
+        ['barrel10','빗물 저장통',150,'🪣','season','짧은 홈통 아래에 황동 꼭지가 달린 나무통을 받쳐 둬요.',2],
+        ['nest10','참새 둥지집',150,'🐦','season','붉은 지붕의 새집 앞에 작은 참새가 앉아 있어요.',3],
+        ['chestnut10','군밤 화로',1500,'🌰','market8','벽돌 화로에 밤을 볶아 종이 봉투에 담아 둬요.',7],
+        ['gram10','황동 축음기',1500,'🎶','market8','손잡이가 달린 나무 상자 위로 황동 나팔이 활짝 피었어요.',5],
+        ['kilns10','도예가의 물레',1500,'🏺','market8','물레 옆에 유약을 입힌 항아리 세 점을 늘어놨어요.',6],
+        ['bridge10','개울 돌다리',4900,'🌉','square','얕은 개울에 돌다리를 놓고 붉은 난간을 둘렀어요.',3],
+        ['tower10','철길 급수탑',9800,'🚂','square','증기 기관차에 물을 대던 급수탑에 황동 사다리를 달았어요.',0],
+        ['milk10','우유 배달 세트',450,'🥛','fair8','청록색 배달 수레에 유리병을 싣고 우유통도 함께 놓아요.',7],
+        ['crossing10','건널목 차단기 세트',4900,'🚧','fair8','줄무늬 차단기와 두 눈처럼 생긴 철도 경고등을 세워요.',3]
+      ].map(([id,name,price,icon,group,detail,spot9])=>({id,name,price,icon,group,detail,spot9}));
+      additions.push(...collection10);
       const groups={square:'광장',street:'거리',ground:'구장 앞',lights:'조명',season:'계절',market8:'골목 상점',fair8:'테마 세트',stadium:'구장 꾸미기',finish:'엽서 마감',knit:'목도리 끝단'};
       const locations={stadium:[10,11,12,13,14],market8:[1,2,4,5,6,7],fair8:[0,3,7,9],square:[0,3,7,9],street:[1,2,4,5,6,7],ground:[0,1,6,9],lights:[0,1,2,3,4,5,6,7,8,9],season:[0,2,3,4,5,7,8,9]};
       const fairLocks8={springfair:'게임 날짜 3~5월',summerfair:'게임 날짜 6~8월',harvest:'게임 날짜 9~11월',sleigh:'게임 날짜 12~2월',
@@ -8229,7 +8454,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       function scenery(m){
         const marks8=[];
         const markers=(tab==='A'||tab==='M')&&!compare?validSlots(deco(pick)).slice().sort((a,b)=>Number(b===slot)-Number(a===slot)).map(n=>{
-          const name=slots[n][0],here=n===slot,[px,py,size]=site8(n),[vx,vy,vw,vh]=lens8(m);
+          const name=slots[n][0],here=n===slot,[px,py,size]=point10(n,pick),[vx,vy,vw,vh]=lens8(m);
           const sx=(px-vx)*100/vw,sy=(py-vy)*100/vh;
           if(!here&&zoom8())return '';
           const x=Math.max(here?8:3,Math.min(here?92:97,sx));
@@ -8360,6 +8585,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         if(live()){Y.onNote?.('🪙','경기 중에는 살 수 없어요.','경기가 끝나면 다시 눌러 주세요.');return}
         if(!d||visibleMode!=='map'||!root||box)return;
         if(craftBad9){craftTask9=null;craftBad9=false}
+        if(failed10){task10=null;failed10=false;homeKey=''}
         menu(false);origin=from||by('ptMenuButton');registerGoods();read();reconcile();home();
         tab='A';selectSpot(deco(pick));
         const el=box=document.createElement('dialog');el.id='ptCoins';el.setAttribute('aria-label','마을 공방');
@@ -8386,7 +8612,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         const slots=new Set(ownedItems(cfg).map(([n])=>+n));
         return [slots.has(6),slots.has(1)||slots.has(8)]
       }
-      return {sync,open,pause,stop,crestReady8,reseat9,crowded9};
+      return {sync,open,pause,stop,crestReady8,reseat9,crowded9,stamp10};
 
 
     }
@@ -9149,7 +9375,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       if(n)overview=false;
       if(root.dataset.zoom!==body.style.zoom){root.dataset.zoom=body.style.zoom;fit();}
       const mode=n?'room':overview||d.archive?'summary':'map';
-      if(!firstTown){firstTown=true;if(mode==='map'&&!calm())motionAt=performance.now()}
+      // deco10 · leave actors in their starting poses until wakeTown grants a real input.
       city.update(d,mode);
       const col=/^#[0-9a-f]{6}$/i.test(d.color||d.clubColor)?d.color||d.clubColor:'#526391';
       if(root.style.getPropertyValue('--shirt')!==col){
@@ -9244,20 +9470,20 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
     function paint(r,key){
       try{render(r,key);}catch(err){console.warn('Pixel Town fallback',err);fail();}
     }
-    return {paint,close,connectFaces:places.connect,pauseCoins:coins.pause,seasonStamp:season127.stamp};
+    return {paint,close,connectFaces:places.connect,pauseCoins:coins.pause,seasonStamp:d=>season127.stamp(d)+'~'+coins.stamp10(d)};
   })();
 
 window.YgTown={
  draw,tick,
  start(recover){
   if(active)return;
-  firstTown=false;motionData='';
+  motionAt=-Infinity;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7015';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7016';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7015'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7016'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
