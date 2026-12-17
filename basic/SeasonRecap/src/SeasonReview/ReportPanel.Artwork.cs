@@ -12,6 +12,7 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
+        private const int PeriodCrestSlot = -1; // shared by the five RCX pages, outside their scroll views
         private sealed record ArtworkTarget(int Page, VisualElement Element, int MaximumSize);
         private sealed record DecodeWork(ArtworkImage Image, Task<(ArtworkPixels Pixels, Exception Error)> Work);
         private readonly Dictionary<ArtworkImage, Texture2D> _textures = new();
@@ -125,7 +126,7 @@ namespace SeasonReview
 
         private VisualElement Picture(ArtworkImage artwork, float width, float height) => Picture(artwork, width, height, 0, false);
 
-        private VisualElement Picture(ArtworkImage artwork, float width, float height, int maxSize, bool crop)
+        private VisualElement Picture(ArtworkImage artwork, float width, float height, int maxSize, bool crop, int? slot = null)
         {
             if (artwork == null) return null;
             VisualElement picture;
@@ -158,7 +159,7 @@ namespace SeasonReview
                     maximumSize = Math.Max(maximumSize, (int)MvpPortraitSize * 2);
                 if (!_pendingArtwork.TryGetValue(artwork, out var targets))
                     _pendingArtwork.Add(artwork, targets = new List<ArtworkTarget>());
-                targets.Add(new ArtworkTarget(_pageIndex, picture, maximumSize));
+                targets.Add(new ArtworkTarget(slot ?? RxArtworkSlot, picture, maximumSize));
             }
             return picture;
         }
@@ -178,7 +179,7 @@ namespace SeasonReview
 
                 _decode = null;
                 var (pixels, error) = decoded.Work.GetAwaiter().GetResult();
-                if (!targets.Exists(target => target.Page == _pageIndex))
+                if (!targets.Exists(target => target.Page == RxArtworkSlot || target.Page == PeriodCrestSlot))
                     return; // the tab changed, so its result is no longer needed
                 _pendingArtwork.Remove(decoded.Image);
                 Trail.Mark("picture upload " + (pixels == null ? "failed" : "ok"));
@@ -193,7 +194,9 @@ namespace SeasonReview
             var viewport = ArtworkViewport();
             foreach (var (image, targets) in _pendingArtwork)
             {
-                var target = targets.Find(item => item.Page == _pageIndex && viewport.Overlaps(item.Element.worldBound));
+                var target = targets.Find(item => item.Page == PeriodCrestSlot
+                    ? _box.worldBound.Overlaps(item.Element.worldBound)
+                    : item.Page == RxArtworkSlot && viewport.Overlaps(item.Element.worldBound));
                 if (target == null) continue;
                 int maximumSize = target.MaximumSize;
                 _decode = new DecodeWork(image, Task.Run<(ArtworkPixels, Exception)>(() =>

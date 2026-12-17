@@ -32,6 +32,8 @@ namespace SeasonReview
             internal DateTime Month, LastFrame;
             internal int Original, Count, Next, HiddenButtons;
             internal bool All, Restored;
+            internal int RcxPage = -1;
+            internal Vector2 RcxOffset;
             internal string Folder;
             internal Strings Lang;
             internal VisualElement Header, Shield;
@@ -99,6 +101,8 @@ namespace SeasonReview
                     return false;
                 }
 
+                // Let the first layout finish before taking a screenshot of a chapter.
+                if (_rxRoot != null && _rxStage == null) return false;
                 bool all = _pngRequest.Value;
                 _pngRequest = null;
                 if (_loading || _model?.Document == null || _recapSettings)
@@ -115,7 +119,14 @@ namespace SeasonReview
                 job.Folder = RecapPng.Folder(documents, job.Lang.Get("png.folder"), doc.Club, doc.Season);
                 if (_toastObject != null) HideToast();
                 HideTooltip();
-                if (all && _recapMode != RecapMode.Season) PngRender(RecapMode.Season, 0);
+                if (_rxRoot != null)
+                {
+                    job.RcxPage = _rxIndex;
+                    job.RcxOffset = _tabViews[0]?.scrollOffset ?? Vector2.zero;
+                }
+                // All still exports the projected tabs in their original order, not five copies of tab 0.
+                if (all && (_recapMode != RecapMode.Season || job.RcxPage >= 0))
+                    PngRender(RecapMode.Season, 0);
                 MountPng(job);
                 StagePng(job);
                 // BepInEx wraps the managed IEnumerator for the existing IL2CPP behaviour.
@@ -144,6 +155,16 @@ namespace SeasonReview
                 if (child.Pointer == _body.Pointer) continue;
                 job.Bars.Add((child, child.style.display));
                 child.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            }
+            if (!job.All && job.RcxPage >= 0)
+            {
+                // These controls are inside the RCX body, unlike the legacy header.
+                foreach (var control in new[] { _rxTabs, _rxFooter })
+                {
+                    if (control == null) continue;
+                    job.Bars.Add((control, control.style.display));
+                    control.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                }
             }
             var doc = _model.Document;
             job.Header = new VisualElement();
@@ -208,6 +229,9 @@ namespace SeasonReview
                         RecapMode.Month when job.Month == default => job.Lang.Get("png.month.empty"),
                         RecapMode.Month => job.Lang.Format("png.month", ("month", job.Month.Month)),
                         RecapMode.Half => job.Lang.Get("png.half"),
+                        RecapMode.Season when !job.All && job.RcxPage >= 0 =>
+                            job.Lang.Format("png.season", ("page", (job.RcxPage + 1).ToString("00", CultureInfo.InvariantCulture)),
+                                ("title", RxNames[job.RcxPage])),
                         _ => job.Lang.Format("png.season", ("page", (_pageIndex + 1).ToString("00", CultureInfo.InvariantCulture)),
                             ("title", NoEmoji(_model.Tabs[_pageIndex].Label)))
                     };
@@ -301,7 +325,19 @@ namespace SeasonReview
             foreach (var (button, previous) in job.Buttons) Try(() => button.style.opacity = previous);
             if (!_open || _box == null) return;
             _recapMonth = job.Month;
-            if (_recapMode != job.Mode) PngRender(job.Mode, job.Original);
+            if (job.RcxPage >= 0)
+            {
+                if (job.All)
+                {
+                    _rxIndex = job.RcxPage;
+                    PngRender(job.Mode, job.Original);
+                }
+                // Even a single capture can clamp the scroll when its controls are hidden.
+                // RxMount can draw immediately or after the next geometry event.
+                if (_rxRoot != null && _rxStage == null) _rxInitialOffset = job.RcxOffset;
+                else if (_rxRoot != null) Try(() => _tabViews[0].scrollOffset = job.RcxOffset);
+            }
+            else if (_recapMode != job.Mode) PngRender(job.Mode, job.Original);
             else if (job.Mode == RecapMode.Season && _pageIndex != job.Original)
             {
                 using (DiskWrites.Forbid(PanelRead.Reason)) SelectTab(job.Original, fromRender: true);

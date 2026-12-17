@@ -264,6 +264,7 @@ namespace SeasonReview
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
+                if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
                 if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
                 {
@@ -279,6 +280,8 @@ namespace SeasonReview
                         _open = true;
                         _escWasDown = _leftWasDown = _rightWasDown = true;
                         _recapMode = RecapMode.Season;
+                        _rxOld = false;
+                        _rxIndex = 0;
                         _recapSettings = false;
                         _periodPicked = true;
                         _recapMonth = RecapCalendar.Previous(completed.Document?.Data?.Date);
@@ -347,7 +350,13 @@ namespace SeasonReview
                 if (!_open) return; // Esc is not read at all while the panel is closed
 
                 var escDown = IsDown(VkEscape) && GameHasFocus();
-                if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
+                if (escDown && !_escWasDown)
+                {
+                    // Both RCX chapters and original details return to the contents first.
+                    if (RxAvailable(_model) && (_rxOld || (_rxRoot != null && _rxIndex != 4)))
+                        Guarded("recap contents", () => RxReturn(4));
+                    else { _openedByUser = false; Guarded("close", () => Close()); }
+                }
                 _escWasDown = escDown;
                 // close-btn-v1: left button released over 닫기 (the click event did not come)
                 var lmbDown = IsDown(VkLButton) && GameHasFocus();
@@ -623,6 +632,8 @@ namespace SeasonReview
         private void Teardown()
         {
             CancelPng();
+            RxTearDown(!_open);
+            _rxViewport = null;
             ClearArtwork();
             try { if (_object != null) UnityEngine.Object.Destroy(_object); }
             catch (Exception e) { Plugin.L.LogWarning("Panel: could not remove its GameObject: " + e.Message); }
@@ -1007,6 +1018,8 @@ namespace SeasonReview
             var (host, root, how) = CreateDocument(OwnName, 0f, out var own);
             _object = host;
             _settings = own;
+            _rxViewport = root;
+            _rxPixels = false;
 
             _box = new VisualElement { name = OwnName + "Box" };
             _box.pickingMode = PickingMode.Position; // the box itself takes the pointer: nothing reaches the game behind it
@@ -1376,6 +1389,7 @@ namespace SeasonReview
                 }
             }
             _model = model;
+            RxPrepare(model);
             _pageIndex = Math.Clamp(initialPage, 0, Math.Max(0, model.Tabs.Count - 1));
             _pageHost = null;
             _body = null;
@@ -1425,7 +1439,7 @@ namespace SeasonReview
                 if (_loading) { _loadLine = Text(LoadingLine(), 15f, AccentColor); _box.Add(Spaced(_loadLine, 10f, 0f)); }
                 return;
             }
-            if (_statusSlot) _box.Add(StatusSlot(model, Plugin.RecapOnly ? 12f : 14f));
+            if (_statusSlot) _box.Add(StatusSlot(model, Plugin.RecapOnly && !RxDeck ? 12f : 14f));
             else if (_loading)
             {
                 _loadLine = Text(LoadingLine(), Plugin.RecapOnly ? 12f : 14f, AccentColor);
@@ -1444,6 +1458,8 @@ namespace SeasonReview
                 PeriodContent(model);
                 return;
             }
+
+            if (RxMount(model)) return;
 
             // rcfm-1 list. Keep the split directly under the box as the season capture surface.
             _sideNav = _rows && model.Tabs.Count > 0;
@@ -1674,7 +1690,7 @@ namespace SeasonReview
                 browser.style.fontSize = new StyleLength(13f);
                 if (!_rows) browser.style.width = new StyleLength(200f);
                 actions.Add(browser);
-                if (LiveServer.Running)
+                if (!Plugin.RecapOnly && LiveServer.Running)
                 {
                     // Yagobi: the season dashboard in its own window, updating as the game goes on.
                     var live = MakeButton(Plugin.LoadStrings().Get("panel.live"), TabBg, () => LiveServer.Open());
@@ -1731,6 +1747,7 @@ namespace SeasonReview
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
+            RxHeader(side);
             return bar;
         }
 
@@ -1779,6 +1796,13 @@ namespace SeasonReview
                 return;
             }
             if (_recapMode != RecapMode.Season) return;
+            if (_rxRoot != null)
+            {
+                int page = _rxIndex + step;
+                if (_rxStage != null && page >= 0 && page < RxNames.Length)
+                    RxQueue(() => RxOpen(page));
+                return;
+            }
             int target = _pageIndex + step;
             if (target >= 0 && target < _model.Tabs.Count) SelectTab(target);
         }
@@ -2416,11 +2440,19 @@ namespace SeasonReview
         /// content ends (up to the full height, then they scroll); the season pages keep the whole window.</summary>
         private void FitRecapHeight(bool briefing)
         {
-            if (!Plugin.RecapOnly || _panelSize != PanelSize.Full || !_absolute || _box == null) return;
+            if (!Plugin.RecapOnly || _panelSize != PanelSize.Full || _box == null) return;
+            // Only the deck should span the whole window. The old 1600-unit
+            // limit would prevent the wide tier, even on a 2560-pixel display.
+            if (!_absolute)
+            {
+                Try(() => _box.style.maxWidth = RxDeck
+                    ? new StyleLength(StyleKeyword.None) : new StyleLength(RecapLayout.FullMaxWidth));
+                return;
+            }
             float edge = PanelLayout.FullScreenEdge;
             float canvasH = Mathf.Max(1, Screen.height) / Mathf.Max(0.1f, s_recapZoom);
             // jacob 12-16 "너무 크면 양쪽에 갭을넣어서라두 한눈에": wide windows get side gaps (rcfm-w: 10 % each side, body 1200–1600 design px).
-            float gap = RecapLayout.SideGap(Mathf.Max(1, Screen.width) / Mathf.Max(0.1f, s_recapZoom), edge);
+            float gap = RxDeck ? edge : RecapLayout.SideGap(Mathf.Max(1, Screen.width) / Mathf.Max(0.1f, s_recapZoom), edge);
             var s = _box.style;
             Try(() =>
             {
