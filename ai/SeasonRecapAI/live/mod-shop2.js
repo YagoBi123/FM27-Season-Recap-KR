@@ -167,6 +167,22 @@
     }
 
     function chat(cat,id,name) {
+      const palette=cat==='ovchat'&&({
+        scarf:['#21171f','#ffcf75','#a6caff',white],
+      // end chat palettes
+      })[id];
+      if(Array.isArray(palette)) {
+        const [panel,home,away,ink]=palette;
+        let p=plate(0,0,342,171,panel,9,home,1.5)+label(20,34,name,21,home,850,'start',298)+plate(20,56,302,1,home);
+        if(id==='scarf') p+=repeat(18,n=>plate(5+n*18.5,0,18.5,7,n%2?gold:claret));
+        if(id==='radio') p+=repeat(34,n=>plate(5+n*10,1,1.5,n%4?5:10,home));
+        if(id==='glass') p+=plate(4,4,334,163,'none',6,'#66869d');
+        if(id==='group') p+=plate(119,70,190,32,'#fff',13)+plate(119,116,170,32,'#fbe7ef',13);
+        if(id==='bus') p+=plate(15,57,2,103,home)+plate(11,82,10,10,home,5)+plate(11,127,10,10,home,5);
+        if(id==='forum'||id==='prog') p+=plate(20,108,302,1,home+'58');
+        return p+label(29,86,'서포터',18,home)+label(130,86,'스완, 한 골 더!',19,ink)+
+          label(29,132,id==='forum'?'↳ 원정길':'원정길',18,away)+label(130,132,'아슬아슬해',19,ink);
+      }
       const scarf=cat==='ovchat'&&id==='scarf', side=id==='sidelight', glass=id==='glass';
       const accent=side?'#ffbd65':tint(id), glow=cat==='ovchat'&&!scarf;
       let body=plate(0,0,342,171,glass?'#25323fcf':'#17181bf2',glass?16:8,glass?'#b4ccdd':'#ffffff44',1.5)

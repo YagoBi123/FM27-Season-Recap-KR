@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = [];
+  const worn = ["scarf"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -93,7 +93,135 @@
   border-radius:4px!important;padding:1px 5px!important
 }
 #ovRoot #ovFan .ygcf .cl-reply .cl-nick {white-space:normal!important;overflow-wrap:anywhere!important}
-/* End of reader styles. */
+/* Keep the native line count, grip, caption, chat badges and equipment. */
+FRAME {
+  --cf-panel:#191922; --cf-head:#2e2b38; --cf-ink:#faf8ff; --cf-dim:#cfd5e2;
+  --cf-accent:#ffcf78; --cf-away:#a9ceff; --cf-rule:#ffffff21; --cf-alt:#ffffff0a;
+  --cf-left:43px; --cf-right:40px; --cf-x:5px; --cf-time:auto; --cf-end:6px;
+  background:var(--cf-panel)!important;color:var(--cf-ink)!important;isolation:isolate;
+  padding:0 9px 6px!important;border:1px solid color-mix(in srgb,var(--cf-accent) 45%,var(--cf-panel))!important;
+  border-radius:10px!important;box-shadow:none!important;text-shadow:none!important;
+}
+FRAME::before,FRAME::after {content:none!important}
+FRAME .ovf-h {
+  display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+  column-gap:8px!important;row-gap:2px!important;min-height:36px!important;height:auto!important;flex:none!important;
+  margin:0 -9px 4px!important;padding:6px 10px!important;box-sizing:border-box!important;
+  background:var(--cf-head)!important;color:var(--cf-ink)!important;border-bottom:1px solid var(--cf-rule)!important
+}
+FRAME .ovf-h::before,FRAME .ovf-h::after {content:none!important}
+FRAME .ovf-h :is(b,small,span,em) {
+  min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal!important;
+  font-size:12px!important;line-height:1.45!important;text-shadow:none!important;
+  color:var(--cf-ink)!important;opacity:1!important
+}
+FRAME .ovf-h b {font-weight:800!important;white-space:nowrap!important}
+FRAME .ovf-h b::before {
+  content:var(--cf-title)!important;display:inline!important;font-weight:800;line-height:1.4;
+  font-size:15px!important;margin-right:8px!important;color:var(--cf-accent)!important
+}
+FRAME .ovf-h b::after {content:none!important}
+FRAME .ovf-h > i {background:var(--cf-accent)!important;box-shadow:none!important}
+FRAME .ovf-h .ovf-race {background:var(--cf-panel)!important;color:var(--cf-ink)!important;border-color:var(--cf-rule)!important}
+FRAME .ovf-h .ovf-race * {color:var(--cf-accent)!important;font-size:12px!important}
+FRAME .ovf-h em {color:var(--cf-accent)!important}
+FRAME .ovf-h :is(.ovf-grip,button) {color:var(--cf-ink)!important;background-color:var(--cf-panel)!important}
+FRAME > .ovf-pin {order:3}
+FRAME :is(.ovf-capln,.ovf-pin):not(.skn) {
+  flex:none!important;max-width:100%!important;box-sizing:border-box;
+  margin:4px 0 0!important;border-top:1px solid var(--cf-accent)!important
+}
+/* For a short in-chat caption, keep the original photo and controls on the same line.
+   Independent shop captions (.skn), standalone captions, and rich replies keep their card. */
+FRAME .cl-slot .cl-card.cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) {
+  --cl-base:28px!important;--cl-size:28px!important;display:flex!important;
+  padding:3px 6px!important;gap:6px!important;border:0!important;box-shadow:none!important;
+  background:var(--cf-head)!important;color:var(--cf-ink)!important;align-items:center!important
+}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) :is(.cl-main,.cl-top) {display:contents!important}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) :is(.cl-name,.cl-minute) {
+  flex:none!important;font-size:12px!important;color:var(--cf-accent)!important;max-width:25%;white-space:normal!important;
+  overflow-wrap:anywhere!important;background:none!important;padding:0!important
+}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) .cl-body {flex:1!important;min-width:0!important}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) .cl-text {
+  color:var(--cf-ink)!important;font-weight:650!important;font-family:system-ui,sans-serif!important;
+  font-size:max(12px,calc(14px * var(--cl-f,1)))!important
+}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) .cap-acts {order:2!important}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag))::after,
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) .cl-photo::after {content:none!important}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) .cl-photo {background:var(--cf-accent)!important;border-radius:50%!important}
+FRAME .cl-slot .cl-small:not(.cl-long):not(:has(.cl-reply,.cl-facts,.cl-tag)) .cap-acts button {color:var(--cf-ink)!important;background:var(--cf-panel)!important}
+FRAME .ovf-row {gap:3px!important}
+FRAME .ovf-rl > .fc-m:not(.pxh) {
+  display:block!important;-webkit-line-clamp:none!important;white-space:normal!important;
+  max-height:none!important;overflow-wrap:anywhere!important;text-overflow:clip!important
+}
+FRAME .ovf-rl > .fc-m :is(.fc-n,.fc-t) {
+  white-space:normal!important;-webkit-line-clamp:none!important;
+  overflow-wrap:anywhere!important;text-overflow:clip!important;max-width:100%!important
+}
+FRAME .ovf-rl > .fc-m:is(.subm,.don,.dq,.sys,.st-mgr,.st-bj) {background-color:#211d2c!important}
+FRAME .ovf-rl > .fc-m:is(.subm,.don,.dq,.sys,.st-mgr,.st-bj) .fc-t {color:#fff!important}
+FRAME .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re) {
+  --cf-name:var(--cf-dim);
+  color:var(--cf-ink)!important;position:relative!important;display:block!important;
+  font-size:15px;line-height:22px!important;margin:0!important;padding:0 5px!important;
+  border-radius:3px!important;opacity:1!important;text-shadow:none!important
+}
+FRAME .ovf-rl > .fc-m:nth-child(even):is([data-yg-f],.fc-coq,.re) {background-color:var(--cf-alt)!important}
+FRAME .ovf-rl > .fc-m:last-child:is([data-yg-f],.fc-coq,.re) {
+  background-color:color-mix(in srgb,var(--cf-accent) 12%,var(--cf-panel))!important
+}
+FRAME .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re) .fc-t {color:var(--cf-ink)!important;text-shadow:none!important;line-height:inherit!important}
+body:not([class*="ysk-ovnick-"]) FRAME .ovf-rl > .fc-m:is([data-yg-f],.fc-coq,.re) .fc-n {
+  color:var(--cf-name)!important;font-size:14px!important;font-weight:800!important;
+  text-shadow:none!important;line-height:inherit!important;display:inline-block!important;
+  margin:0 6px 0 0!important;vertical-align:top!important;overflow:visible!important
+}
+FRAME .ovf-rl > .fc-m[data-yg-f] {padding-inline:var(--cf-left) var(--cf-right)!important}
+FRAME .ovf-rl > .fc-m[data-yg-side=us] {--cf-name:var(--cf-accent);--cf-side:"우리"}
+FRAME .ovf-rl > .fc-m[data-yg-side=them] {--cf-name:var(--cf-away);--cf-side:"상대"}
+FRAME .ovf-rl > .fc-m:is(.re,.fc-coq)[data-yg-clock] {padding-right:var(--cf-right)!important;padding-left:calc(5px + var(--cf-left) - 43px)!important}
+FRAME .ovf-rl > .fc-m[data-yg-f]::before,FRAME .ovf-rl > .fc-m:is([data-yg-m],[data-yg-clock])::after {
+  display:block!important;position:absolute!important;line-height:18px!important;text-align:center!important;
+  font-size:12px!important;text-shadow:none!important;top:3px!important;font-weight:700!important;
+  width:32px!important;white-space:nowrap!important;letter-spacing:0!important;font-variant-numeric:tabular-nums
+}
+FRAME .ovf-rl > .fc-m[data-yg-f]::before {
+  content:var(--cf-side,none)!important;left:var(--cf-x)!important;color:var(--cf-name)!important;
+  background-color:color-mix(in srgb,var(--cf-name) 10%,transparent)!important;border-radius:3px
+}
+FRAME .ovf-rl > .fc-m:is([data-yg-m],[data-yg-clock])::after {
+  content:attr(data-yg-m)!important;left:var(--cf-time)!important;right:var(--cf-end)!important;
+  color:var(--cf-dim)!important;font-style:normal!important
+}
+FRAME .ovf-rl > .fc-m[data-yg-clock]::after {content:attr(data-yg-clock)!important}
+FRAME .ovf-rl > .fc-m.re .fc-re {display:inline!important;font-size:12px!important;color:var(--cf-away)!important}
+FRAME .ovf-rl > .fc-m .fc-mo {font-size:12px!important;color:#f5eaff!important;background:#504064!important}
+FRAME .ovf-rl > .fc-m .fc-ask {font-size:12px!important}
+FRAME .ovf-rl > .fc-m:is(.re,.fc-coq) .fc-n {color:var(--cf-dim)!important}
+FRAME .ovf-rl > .fc-m .fc-re {opacity:1!important}
+@media(max-width:400px) {
+  FRAME {padding-inline:6px!important}
+  FRAME .ovf-h {margin-inline:-6px!important;column-gap:5px!important}
+  FRAME .ovf-h b::before {font-size:13px!important;margin-right:5px!important}
+  FRAME .ovf-rl > .fc-m[data-yg-f] {font-size:14px}
+}
+
+FRAME.ygcf-scarf {
+  --cf-title:"응원 머플러";--cf-panel:#21171f;--cf-head:#371c2d;--cf-accent:#ffcf75;--cf-away:#a6caff;
+  --thread:repeating-linear-gradient(124deg,var(--ovp-c1,#761d39) 0 13px,var(--ovp-c2,#f2b632) 13px 20px,#542234 20px 24px);
+  background:var(--thread) bottom/100% 4px no-repeat,var(--cf-panel)!important
+}
+FRAME.ygcf-scarf .ovf-h {
+  padding-top:11px!important;border-bottom:1px dashed #eeb46680!important;
+  background:var(--thread) top/100% 6px no-repeat,var(--cf-head)!important
+}
+FRAME.ygcf-scarf .fc-m[data-yg-f]::before {border-left:2px solid currentColor;border-radius:0}
+FRAME.ygcf-scarf :is(.ovf-pin,.ovf-capln) {border-top-style:dashed!important}
+
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
   Y.mods.chatframes = { frame, read, watch, styled: id => worn.includes(id) };
