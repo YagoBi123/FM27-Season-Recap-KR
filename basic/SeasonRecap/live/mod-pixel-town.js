@@ -8194,8 +8194,16 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           add(market?.deadline);add(d.deadline);add(d.transferDeadline);add(windowInfo?.deadline);
           check(d.deadlineToday);check(market?.deadlineToday);check(windowInfo?.deadlineToday);
           try{
-            if(typeof Y.deadlineOf==='function')add(Y.deadlineOf(d));
-            else if(typeof globalThis.deadlineOf==='function')add(globalThis.deadlineOf(d));
+            const dlOf=typeof Y.deadlineOf==='function'?Y.deadlineOf:typeof globalThis.deadlineOf==='function'?globalThis.deadlineOf:null;
+            // pt-season-v1b (Fable 25 FIX-1): the app's deadlineOf answers {w:{from,to},left} and only on the last 3 days,
+            // so ask it again with the date moved up to 7 days ahead; keep its window only if today is inside it
+            if(dlOf&&today){
+              for(let k=0;k<=7;k++){
+                const g=new Date(Date.parse(today+'T00:00:00Z')+k*864e5).toISOString().slice(0,10),r=dlOf(Object.assign({},d,{gameDate:g}));
+                const to=iso(r?.w?.to),from=iso(r?.w?.from);
+                if(to&&(!from||from<=today)&&today<=to){add(to);break}
+              }
+            }
             if(typeof Y.deadlineToday==='function')check(Y.deadlineToday(d));
             else if(typeof globalThis.deadlineToday==='function')check(globalThis.deadlineToday(d))
           }catch(_){return ''}
