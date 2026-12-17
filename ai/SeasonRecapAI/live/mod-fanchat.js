@@ -1692,6 +1692,7 @@
       if (Y.mods.shoplv && Y.mods.shoplv.pulse) Y.mods.shoplv.pulse();
     }
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
+    if (shPaperDay !== null) shPaperDate(d);
     try { ttTick(d); } catch (e) { }   // 🎫 YagoBet: the other games' results, also after our match
     try { ybFloor(d); } catch (e) { }   // yb-nolimit-v1: a dry wallet is topped up once a game day
     try { var YX0 = Y.mods && Y.mods.ybx; if (YX0) YX0.tick(d); } catch (e) { Y.diag('ybx', e); }
@@ -3430,6 +3431,14 @@
       var lv = !SH_PRE && LV_CATS.indexOf(c) >= 0 && shOwn(c, v) ? +((worn.shop2Trim || {})[c + '.' + v] || LVX[c + '.' + v]) || 0 : 0; if (lv >= 2) { keep.push('ysk-lv' + lv + '-' + c); if (ov) ovp.push('lv' + lv + '-' + c); } } });   // ovlv-v1 부품 다듬기
     var capLook = shEq('cap');
     if (capLook && capLook !== 'base' && shItem('cap', capLook)) ovp.push('cap-' + capLook);   // legacy caption also overrides its set
+    if (!IS_OV) {
+      if (keep.indexOf('ysk-paper-margin') >= 0) shPaperDate(Y.state && Y.state.data);
+      else if (shPaperDay !== null) { shPaperDay = null; b.style.removeProperty('--ys-paper-day'); }
+      if ((capLook === 'rule' || keep.some(function (k) { return /^ysk-(album-index|paper-margin|flg-stitch|ovchat-sidelight|ovfjc-margin)$/.test(k); })) && !document.getElementById('ysWearCss')) {
+        var sw = document.createElement('link'); sw.id = 'ysWearCss'; sw.rel = 'stylesheet';
+        sw.href = '/v6-shop2-wear.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(sw);
+      }
+    }
     if (keep.some(function (k) { return SH4[k.slice(4)]; })) sh4Css();
     if (keep.some(function (k) { return SH9[k.slice(4)]; })) sh9Css();   // shop9-v1
     ['nmatch', 'poster', 'emblem'].forEach(function (l) { if (['sbst', 'flow', 'mxp', 'ntag'].every(function (c) { return shEq(c) === l; })) keep.push('ysk-ln-' + l); });   // shop9-v1: a whole line worn = one extra goal moment   // shop-new-20: lazy v6-shop4.css, only while a round-4 look is worn
@@ -3511,6 +3520,11 @@
       else if (kind === 'fireworks') { [0, 0.25, 0.45].forEach(function (d0) { tone(300, t0 + d0, 0.22, 'sine', 1500, 0.5); noise(t0 + d0 + 0.22, 0.35, 0.9, 1800); }); }
       else if (kind === 'rocket') { tone(120, t0, 0.9, 'sawtooth', 900, 0.35); noise(t0, 0.9, 0.4, 600); tone(1568, t0 + 0.85, 0.5, 'sine'); }
       else if (kind === 'goldrain') { for (var k = 0; k < 9; k++) tone(1800 + Math.random() * 1600, t0 + k * 0.07, 0.25, 'sine', null, 0.5); tone(784, t0 + 0.7, 0.6, 'triangle'); tone(1175, t0 + 0.7, 0.6, 'triangle'); }
+      else if (kind === 'h-tap') {
+        // Two hand claps within 0.35 s. Both go through the same muted master as the match.
+        noise(t0, 0.09, 0.72, 1350); tone(480, t0, 0.055, 'triangle', 220, 0.19);
+        noise(t0 + 0.21, 0.11, 0.64, 1580); tone(420, t0 + 0.21, 0.06, 'triangle', 200, 0.16);
+      }
       else if (kind === 'h-horn') { tone(233, t0, 0.9, 'sawtooth', null, 0.5); tone(294, t0, 0.9, 'sawtooth', null, 0.4); }
       else if (kind === 'h-crowd') { noise(t0, 2.2, 1, 700); noise(t0 + 0.1, 2.0, 0.7, 1500); }
       else if (kind === 'h-fanfare') { [[523, 0], [523, 0.12], [523, 0.24], [784, 0.36], [659, 0.6], [784, 0.72], [1047, 0.9]].forEach(function (n) { tone(n[0], t0 + n[1], 0.18, 'square', null, 0.6); }); }
@@ -3528,6 +3542,7 @@
       else if (kind === 'h-drum') { [0, 0.22, 0.44, 0.88, 1.1, 1.32].forEach(function (d0, i) { tone(i % 3 === 2 ? 70 : 95, t0 + d0, 0.22, 'sine', 45, 1); noise(t0 + d0, 0.08, 0.5, 200); }); noise(t0 + 1.5, 1.2, 0.8, 800); }
       else if (kind === 'h-choir') { [[392, 494, 587], [440, 523, 659], [494, 587, 740], [587, 740, 880]].forEach(function (ch, i) { ch.forEach(function (f) { tone(f, t0 + i * 0.45, 0.5, 'triangle', null, 0.3); tone(f * 1.003, t0 + i * 0.45, 0.5, 'sine', null, 0.25); }); }); noise(t0, 2.0, 0.55, 700); }
       else if (kind === 'h-anthem') { [[392, 0], [392, 0.2], [523, 0.4], [659, 0.8], [523, 1.0], [784, 1.2], [1047, 1.6]].forEach(function (n) { tone(n[0], t0 + n[1], 0.36, 'square', null, 0.35); tone(n[0] / 2, t0 + n[1], 0.36, 'sawtooth', null, 0.15); }); [[523, 659, 784, 1047]].forEach(function (ch) { ch.forEach(function (f) { tone(f, t0 + 2.0, 1.6, 'triangle', null, 0.35); }); }); noise(t0 + 1.9, 2.4, 0.9, 700); noise(t0 + 2.0, 2.2, 0.6, 1500); [0, 0.3].forEach(function (d0) { tone(80, t0 + 2.0 + d0, 0.3, 'sine', 40, 1); }); }
+      return function () { out.disconnect(); };   // Stop this audition without silencing a live match.
     } catch (e) { }
   }
   function shGoal() { var h = shEq('horn'); if (h && h !== 'base') shSound('h-' + h); }
@@ -3536,7 +3551,7 @@
   var SH_DEMO = { alert: '▶ 알림 띄워 보기', goal: '▶ 골 장면 보기', entry: '▶ 입장 보기', emote: '▶ 채팅에 써 보기', horn: '▶ 다시 듣기', sbst: '🔊 골 소리 듣기' };
   function shDemo(c, id) {
     var now = Date.now(), it = shItem(c, id);
-    if (c === 'horn') { shSound('h-' + id); return; }
+    if (c === 'horn') return shSound('h-' + id);
     if (c === 'goal') {
       var m = Y.state && Y.state.data && Y.state.data.liveMatch && Y.state.data.liveMatch.match; if (!m || !m.live) return false;
       var G = Y.state.sbxG || (Y.state.sbxG = {}), gk = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), o = G[gk] || (G[gk] = { h: +m.hs || 0, a: +m['as'] || 0 });
@@ -4954,6 +4969,33 @@
   // myth35-v1 (v8 leftover, jacob 12-05 "ㅇ 다 고쳐줘": 신화 −35%, so a mid club reaches 신화 inside 20 seasons). The tier stays 신화: it[6] keeps the
   // tier price (tierFor(it[6] || it[2])). Secret items, 🎥 방송 장비 (it raises income) and 🏆 큰 목표 (made 12-11 as long goals) keep their price. Nobody who already bought one loses anything (they keep it).
   SHOP.forEach(function (g) { if (g.cat === 'gear' || g.cat === 'big') return; g.items.forEach(function (it) { if (it[6] || !(it[2] > 11250000) || shSecret(g.cat, it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); });
+  // The new designs use the same equipment, chat-pack and match sound paths.
+  // Keep the old daily deal pool stable for existing saves.
+  [
+    ['album', 'index', '포지션 색인', 800, '▤', '청록색 시즌 앨범이에요. 오른쪽 색인은 인쇄 장식이에요.'],
+    ['ovfjc', 'margin', '여백 명판', 800, '◫', '웹 득점 카드에 재생지 무늬와 득점 시각을 넣어요.'],
+    ['ovchat', 'sidelight', '옆줄 조명', 800, '▏', '웹 팬 채팅 왼쪽에 따뜻한 빛을 둘러요.'],
+    ['cap', 'rule', '원정 수첩', 300, '▥', '웹 비서 자막에 얇은 줄과 왼쪽 장정선을 넣어요.'],
+    ['flg', 'stitch', '바늘땀', 300, '○', '경기 흐름에 짧은 선과 빈 원으로 우리 골을 표시해요.'],
+    ['paper', 'margin', '여백 조간', 800, '▧', '오늘 신문 제호 옆에 날짜를 세로로 적어요.'],
+    ['emote', 'away', '원정석 한 줄', 300, ['⚐ 멀리서도 들린다', '⚐ 오늘도 같이 뛴다', '⚐ 끝까지 간다'], '원정석 응원 세 문구를 팬 채팅에 더해요.'],
+    ['horn', 'tap', '두 번의 박수', 300, '♪', '우리 팀이 골을 넣으면 짧은 박수 두 번이 들려요.']
+  ].forEach(function (row) {
+    var it = [row[1], row[2], row[3] * CUR.per, row[4]];
+    it.shop2New = true;
+    shCat(row[0]).items.push(it);
+    SH4_TXT[row[0] + '.' + row[1]] = row[5];
+  });
+
+  // The masthead follows the career day, including days without a fixture.
+  var shPaperDay = null;
+  function shPaperDate(d) {
+    var date = String(d && (d.gameDate || d.date) || '').slice(0, 10);
+    if (shPaperDay === date) return;
+    shPaperDay = date;
+    var md = /^\d{4}-(\d\d)-(\d\d)/.exec(date);
+    document.body.style.setProperty('--ys-paper-day', JSON.stringify(md ? md[1] + '·' + md[2] : '조간'));
+  }
   function sh9Css() { if (document.getElementById('sh9Css')) return; var l = document.createElement('link'); l.id = 'sh9Css'; l.rel = 'stylesheet'; l.href = '/v6-shop9.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }
   function sh9Sample(c, id) {
     if (c === 'xgs') return '<span class="sh9 ysk-xgs-' + id + '"><span class="mxg"><span class="mfl-plot xg"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><path class="ln them" d="M0 33H34V27H70V23H100"/><path class="ln us" d="M0 33H18V26H44V15H76V7H100"/></svg></span></span></span>';

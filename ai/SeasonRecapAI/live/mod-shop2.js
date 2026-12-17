@@ -1738,4 +1738,17 @@ function page(v) {
     return {extra,custom,handle,reserve,mutate,confirm,consume,close};
   })();
 
+
+  feature.cosmetic=i=>{
+    const row=X.item(i.cat,i.id);
+    if(!row?.shop2New)return;
+    i.isNew=true;
+    i.desc=X.sh4?.[i.key]||i.desc;
+    if(i.key==='album.index'){
+      i.desc='짙은 청록색 표지에 포지션별 색인을 인쇄했어요.';
+      i.location='클럽하우스 · 시즌 앨범';
+    }
+    if(i.key==='ovchat.sidelight'||i.key==='cap.rule')i.info='웹 전용 · 해당 창을 켜야 보여요.';
+  };
+
 })();
