@@ -277,6 +277,8 @@
     var k6 = function (list) { list = list.filter(rvKShow); return '<div class="rvx-kpis n' + list.length + '">' + list.map(function (x) { return '<div class="rvx-k' + rvKW(x) + '"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + esc(x[2] || '') + '</span></div>'; }).join('') + '</div>'; };
     var m = S.market || {}, r = S.records || {}, gd = (st.goalsFor || 0) - (st.goalsAgainst || 0), n = (st.won || 0) + (st.drawn || 0) + (st.lost || 0);
     var wonT = []; (S.trophies || []).forEach(function (t) { if ((t.seasons || []).indexOf(S.season) >= 0) wonT.push(t.name); }); (S.cups || []).forEach(function (c) { if (c.winner && wonT.map(function (x) { return x.replace(/\s/g, ''); }).indexOf(String(c.name).replace(/\s/g, '')) < 0) wonT.push(c.name); });
+    // Keep the trophy tally consistent with rcSeasonPages on a completed league win.
+    if (done && st.position === 1 && S.division && !wonT.some(function (nm) { return rvClubKey(nm) === rvClubKey(S.division); })) wonT.push(S.division);
     if (done && page === 'home') {
       if (cur.kind === 'snap' && S._capsuleLine) html += '<p class="rvx-note">' + esc(S._capsuleLine) + '</p>';
       else if (capsuleKept(S)) html += modPiece('capsule', 'render', [S, 'summary']);
@@ -315,7 +317,7 @@
       if (!pre) html += k6([['최다 연승', (r.longestWin || 0) + '연승', '전체 대회'], ['최장 무패', (r.longestUnbeaten || 0) + '경기', '모든 대회'], ['무실점', (r.cleanSheets || 0) + '경기', '전체 대회'], ['무득점', (r.failedToScore || 0) + '경기', '골을 못 넣은 경기'], ['홈', r.home ? r.home.won + '승 ' + r.home.drawn + '무 ' + r.home.lost + '패' : '–', r.home ? r.home.played + '경기' : ''], ['원정', r.away ? r.away.won + '승 ' + r.away.drawn + '무 ' + r.away.lost + '패' : '–', r.away ? r.away.played + '경기' : '']]);
       html += '<div class="rvx-grid g2"><div class="rvx-col">' + card(esc(S.division || '리그') + (done ? ' 최종 순위표' : ' 순위표'), go('now', 'LIVE 현황'), rc(B.table, 'bare tablefill')) + '</div>'
         + '<div class="rvx-col">' + (pre ? card('다가오는 일정', '', fixtures ? '<div class="rvx-fxs">' + fixtures + '</div>' : soon) + card('대회 · 시즌 흐름 · 시즌 날씨', '', soon)
-          : card('대회별 성적', '컵 대회는 언제 · 누구에게 · 몇 대 몇으로 끝났는지', rc(B.comps, 'bare')) + card('시즌 흐름', '라운드별 리그 순위', flow) + card('시즌 날씨', '달마다 승-무-패', rc(B.weather, 'bare')) + card(done ? '시즌의 순간들' : '지금까지의 순간들', '', rc(B.moments, 'bare'))) + '</div></div>';
+          : card('대회별 성적', '컵 대회는 언제 · 누구에게 · 몇 대 몇으로 끝났는지', rc(B.comps || '<div class="rc-comps"><p class="rc-none">대회 기록을 기다리고 있어요.</p></div>', 'bare')) + card('시즌 흐름', '라운드별 리그 순위', flow) + card('시즌 날씨', '달마다 승-무-패', rc(B.weather, 'bare')) + card(done ? '시즌의 순간들' : '지금까지의 순간들', '', rc(B.moments, 'bare'))) + '</div></div>';
     } else if (page === 'players') {
       if (!pre) html += rc(B.squadTiles, 'tiles');
       html += '<div class="rvx-grid g2"><div class="rvx-col">' + ((function () {
@@ -372,6 +374,10 @@
       html += more || card(esc(name), '', '<p class="rvx-note">이 화면을 그리지 못했어요. 다른 화면은 그대로 볼 수 있어요.</p>');
     }
     v.innerHTML = html;
+    // The original review remains usable while the optional module loads. Its slot belongs to this render only.
+    if ((page === 'table' || page === 'honours') && !matchOnNow()) {
+      v.insertAdjacentHTML('beforeend', modPiece('ideas3', 'seasonReview', [v, S, page, seasonSortKey, md]));
+    }
     try { rcLoadImages(v); } catch (e) { }
     if (v.rvBound) return; v.rvBound = true;
     v.addEventListener('click', function (e) {
