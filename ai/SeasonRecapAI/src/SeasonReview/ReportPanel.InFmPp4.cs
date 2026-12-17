@@ -420,7 +420,10 @@ namespace SeasonReview
             public bool Ready, PendingLook, SplitFirstBind;
             public VisualElement HeaderLine, Clock, Dot, CrestBox;
             public (int Order, int Slice, bool Home, string Label, string Name) Signal;
-            public DateTime SignalUntil;
+            public DateTime SignalUntil, TrendUntil;
+            public string TrendDay, TrendTeam, TrendName, TrendLine, TrendTag;
+            public int TrendClock, TrendCount, TrendShirt, TrendValue;
+            public readonly (string Name, int Shirt, int Value)[] Ratings = new (string, int, int)[24];
             public bool SeenSnapshot;
             public readonly List<(VisualElement Box, Color Stock, P4Tone Tone)> Colours = new(320);
             public readonly VisualElement[] KeyPatch = new VisualElement[4];
@@ -460,7 +463,9 @@ namespace SeasonReview
             {
                 Tab = 0; LastTab = -1;
                 Signal = default;
-                SignalUntil = default;
+                SignalUntil = TrendUntil = default;
+                TrendCount = TrendClock = 0;
+                TrendName = TrendTeam = TrendDay = TrendLine = TrendTag = null;
                 SeenSnapshot = false;
                 ShowOff = Reveal = RepeatScroll = false;
                 Expanded = null;
@@ -712,7 +717,7 @@ namespace SeasonReview
                         if (_ppColAst) Heading("도움", P4CountW, true, row => row.Assist?.Box);
                         break;
                     case PpColKind.Cond: Heading("체력", P4StatW, true, row => row.FitnessSlot); break;
-                    case PpColKind.Rt: Heading("평점", P4StatW, true, row => row.RatingSlot); break;
+                    case PpColKind.Rt: Heading("평점", P4StatW + 10, true, row => row.RatingSlot); break;
                 }
             }
             var done = P4Text(picker, "완료", 12f, P4Amber, P4Tone.Accent, true, true);
@@ -1210,7 +1215,7 @@ namespace SeasonReview
                         break;
                     case PpColKind.Rt:
                         var slot = r.RatingSlot = P4Box(row);
-                        slot.style.width = P4StatW * u;
+                        slot.style.width = (P4StatW + 10) * u;
                         slot.style.alignItems = Align.Center;
                         P4Chip(tile, slot, false);
                         r.Rating = tile.Rating;
@@ -1386,7 +1391,6 @@ namespace SeasonReview
                 P4Show(v.Crest, crest == null);
             }
             if (crest == null) SetPpText(v.Crest, ref v.Letter, PpCrestLetter(left));
-            BindPp4Ticker(v, d.Last.Home == viewHome ? d.Last : default, d.Ticker);
             // Repeated samples and sorting do not restart a flash. Do not keep the
             // pooled Inc reference, and never replay a stale goal on a mid-match open.
             var signal = (d.Last.Order, d.Last.Slice, d.Last.Home, d.Last.Label, d.Last.Name);
@@ -1400,6 +1404,8 @@ namespace SeasonReview
                 v.Signal = signal;
             }
             v.SeenSnapshot = true;
+            if (!BindPp4Trend(v, d, left))
+                BindPp4Ticker(v, d.Last.Home == viewHome ? d.Last : default, d.Ticker);
             yield return ("pp", "Events");
 
             d.Position.CopyTo(v.Position, 0);
@@ -1450,7 +1456,7 @@ namespace SeasonReview
             yield return ("pp", "Top");
             string swaps = BindPp4Bench(v, det, total, viewHome, viewOurs);
             if (v.Tab == 0 && v.RatingHeading != null)
-                SetPpText(v.RatingHeading, ref v.ColumnsCache, v.ByRating ? "평점↓" : "평점");
+                SetPpText(v.RatingHeading, ref v.ColumnsCache, v.ByRating ? "FM평점↓" : "FM 평점");
             if (v.Tab != 0) SetPpText(v.Columns, ref v.SideCaptionCache, v.Tab == 1 ? (d.PitchCaption ?? "공 소유 시") : swaps);
             v.FixedH = P4Fixed(v);
             yield return ("pp", "Bench");
@@ -1515,6 +1521,72 @@ namespace SeasonReview
                 if (_ppVisible) InvalidateSubPlacement();
                 _mvPp.ApplyPlace();
             }
+        }
+
+        // One bounded history per view, separate from the reordered row cache.
+        // PlayerSnap only provides the FM feed. No extra formula is inferred.
+        private bool BindPp4Trend(Pp4View v, PpData d, string team)
+        {
+            int clock = PpFour.Order(d.Min);
+            if (v.Tab != 0 || _mvPp.Folded || v.RatingHeading == null ||
+                v.RatingHeading.style.display == DisplayStyle.None || d.Held || d.Detail.done == true || clock < 0)
+            {
+                v.TrendCount = 0; v.TrendUntil = default; return false;
+            }
+            if (v.TrendDay != d.Detail.date || v.TrendTeam != team || clock < v.TrendClock)
+            {
+                v.TrendCount = 0; v.TrendUntil = default;
+            }
+            v.TrendDay = d.Detail.date; v.TrendTeam = team; v.TrendClock = clock;
+            DateTime now = DateTime.UtcNow;
+            bool busy = now < v.SignalUntil;
+            int best = -1, prior = 0, current = 0;
+            bool keep = false;
+            for (int i = 0; i < d.Total; ++i)
+            {
+                var p = d.Players[i];
+                if (!p.HasRating || p.SubbedOff || p.Red || string.IsNullOrEmpty(p.Name)) continue;
+                int n = Mathf.RoundToInt(10f * p.Rating);
+                if (n <= 0 || n > 100) continue;
+                int a = 0;
+                for (int j = 0; j < v.TrendCount; ++j)
+                {
+                    var old = v.Ratings[j];
+                    if (old.Shirt != p.No || old.Name != p.Name) continue;
+                    if (a != 0) { a = 0; break; }
+                    a = old.Value;
+                }
+                if (a <= 0 || busy) continue;
+                bool unique = true;
+                for (int j = 0; j < d.Total; ++j)
+                    if (i != j && d.Players[j].No == p.No && d.Players[j].Name == p.Name) { unique = false; break; }
+                if (!unique) continue;
+                if (v.TrendName == p.Name && v.TrendShirt == p.No && v.TrendValue == n) keep = true;
+                if (Math.Abs(n - a) <= Math.Abs(current - prior)) continue;
+                best = i; prior = a; current = n;
+            }
+            v.TrendCount = 0;
+            for (int i = 0; i < d.Total; ++i)
+            {
+                var p = d.Players[i];
+                if (p.HasRating && !p.SubbedOff && !p.Red && p.Rating > 0 && p.Rating <= 10)
+                    v.Ratings[v.TrendCount++] = (p.Name, p.No, Mathf.RoundToInt(10f * p.Rating));
+            }
+            if (best >= 0)
+            {
+                var player = d.Players[best];
+                v.TrendName = player.Name; v.TrendShirt = player.No; v.TrendValue = current;
+                v.TrendLine = FormattableString.Invariant($"{d.ShortNames[best]}  FM  {prior / 10f:0.0} → {current / 10f:0.0} ({(current - prior) / 10f:+0.0;-0.0})");
+                v.TrendTag = FormatMinute(d.Min);
+                v.TrendUntil = now.AddSeconds(4);
+            }
+            else if (!keep) v.TrendUntil = default;
+            if (v.TrendUntil <= now) return false;
+            P4Show(v.Ticker, v.HasTicker = true);
+            if (v.TagTone != 0) P4TickerTag(v, 0);
+            SetPpText(v.Tag, ref v.TagCache, v.TrendTag);
+            SetPpText(v.Tick, ref v.TickCache, v.TrendLine);
+            return true;
         }
 
         private void BindPp4Ticker(Pp4View v, PpFour.Mark last, string line)
