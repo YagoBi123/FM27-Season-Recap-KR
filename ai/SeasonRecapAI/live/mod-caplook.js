@@ -214,6 +214,19 @@ ${setFor('f')}:before {content:""; position:absolute; top:3px; left:3px; right:3
   background:radial-gradient(circle at 2.5px 50%,#797f73 2px,transparent 2.5px),
              radial-gradient(circle at calc(100% - 2.5px) 50%,#797f73 2px,transparent 2.5px)}
 ${setFor('f')} .con {font-family:var(--yg-num),monospace}
+${setFor('g')} {--cl-gold:var(--yg-assist);box-shadow:inset 0 0 0 1px var(--yg-rule)}
+${setFor('g')} :is(.cl-name,.cl-tag) {color:var(--yg-assist);font-weight:820}
+${setFor('g')} .cl-name::before, ${setFor('g')}.cl-c .cl-tag::before {
+  content:"";display:inline-block;width:22px;height:16px;margin-right:7px;vertical-align:-3px;
+  background:var(--yg-assist);clip-path:polygon(0 35%,12% 35%,12% 65%,0 65%,0 35%,
+    22% 35%,22% 13%,34% 13%,34% 87%,22% 87%,22% 35%,44% 35%,44% 0,56% 0,56% 100%,44% 100%,44% 35%,
+    66% 35%,66% 20%,78% 20%,78% 80%,66% 80%,66% 35%,88% 35%,100% 35%,100% 65%,88% 65%,88% 35%)
+}
+${setFor('g')} .cl-photo {background:var(--yg-head);box-shadow:inset 0 0 0 1px var(--yg-rule)}
+${setFor('g')} .cl-body {--cl-gold:var(--yg-assist)}
+${setFor('g')} .cl-facts .con, ${setFor('g')} .cl-link {color:var(--yg-assist)!important}
+${setFor('g')}:not(.cl-c)::after {background:linear-gradient(90deg,var(--yg-assist) var(--cl-left,100%),var(--yg-rule) 0)}
+${setScope('g')} #ovRoot.cap:not(.bsv):not(.skn) .cap-nm b {background:var(--yg-assist)!important}
 
 /* The old caption engine retains its bubble geometry and mute controls. */
 ${legacy} .cap-row {--capc:var(--yg-key)}

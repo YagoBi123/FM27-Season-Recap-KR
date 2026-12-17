@@ -1092,6 +1092,17 @@
       ${look("g")} .pn4-main :is(b,u) {overflow-x:clip;overflow-y:visible}
       ${look("g")} .pn4-tag small::before {content:"";width:28px;height:10px;background:var(--yg-lamps)}
       ${look("g")} .pn4-pic {background:var(--yg-inset)}
+      /* Pushes use the current info slot. Keep its episode ID, TTL and pin control. */
+      ${look("g")}:is([data-gk=subrec],[data-gk=othergoal],[data-kind=other],[data-kind=rank],.sf-card) {
+        --pn-lead:var(--yg-inset);--pn-on-lead:var(--yg-key)
+      }
+      ${look("g")}:is([data-gk=subrec],[data-gk=othergoal],[data-kind=other],[data-kind=rank],.sf-card) :is(.pn4-tag,.gt-tab) {
+        box-shadow:inset 4px 0 var(--yg-key),inset -1px 0 var(--yg-rule)
+      }
+      ${look("g")}.sf-card .gt-tab s {display:none!important}
+      ${look("g")}.sf-card .gt-tab::before {content:"";width:28px;height:10px;background:var(--yg-lamps)}
+      ${look("g")}.sf-card .sf-end .sf-num {color:var(--yg-key)!important}
+      ${look("g")}.sf-card .sf-low .sf-end .sf-num {color:var(--yg-bad)!important}
       ${look("g")} .pn4-main .side:not(:empty)+b {color:var(--yg-key)}
       ${look("f")} {--pn-lead:#0e1110;--pn-on-lead:var(--pn-ac);outline:1px solid #5b635d;outline-offset:-3px}
       ${look("f")} :is(.pn4-tag,.nx-tg,.gt-tab) {border-right:2px dotted #bd9048}
