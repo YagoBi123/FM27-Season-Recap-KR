@@ -20890,7 +20890,7 @@
     var sd = ccSeed(mcId(m)), pick = function (a) { return a[sd % a.length]; }, lr = 0, wr = 0, hr = new Date().getHours();
     for (var i = 0; i < R.length && R[i].res === 'L'; i++) lr++; for (var j = 0; j < R.length && R[j].res === 'W'; j++) wr++;
     var mp = me && me.pos, opP = op && op.pos, O = [];
-    if (!R.length) O = ['첫 슈팅이 어느 쪽에서 나올지 궁금하네요.', '오늘은 누가 먼저 균형을 깰까요?', '킥오프예요, 초반 흐름부터 볼게요.', '첫 기회가 벌써 기다려져요.'];
+    if (!R.length) O = ['드디어 시즌 첫 경기예요! 떨려서 어젯밤 잠을 설쳤어요.', '첫 경기라 심장이 쿵쾅거려요. 우리가 준비한 거 다 보여 줘요!', '새 시즌 첫 휘슬이에요. 기대돼서 손이 다 떨려요.', '시작이 반이래요. 첫 경기, 기분 좋게 열어 봐요!'];
     else if (lr >= 2) O = ['솔직히 좀 떨려요. 오늘은 꼭 분위기를 바꿔야 하니까요.', '요 며칠 마음이 무거웠어요. 그래서 오늘이 더 기다려졌어요.', '지는 건 이제 그만이에요. 오늘은 느낌이 달라요!', '긴장되지만, 이런 날 이기면 팀이 확 살아나요.', '연패는 오늘 여기서 끊어요. 저 오늘 진지해요.'];
     else if (wr >= 3) O = ['요즘 경기 날이 제일 신나요! 오늘도 기대돼요.', '흐름 탔을 때 더 밀어붙여야죠. 설레요!', wr + '연승 중이라 그런지 발걸음이 가벼워요.', '이 기세 그대로 가면 돼요. 벌써 두근거려요!', '이기는 습관, 오늘도 이어 가요. 기대 만땅이에요.'];
     else if (mp && opP && mp <= 4 && opP <= 4) O = ['상위권끼리 맞붙는 날이에요. 떨리면서도 너무 기대돼요!', '오늘 같은 경기가 시즌을 갈라요. 가슴이 뛰어요.', '순위표가 흔들리는 날이에요. 저 벌써 손에 땀 났어요.', '큰 승점 6점짜리 경기예요. 긴장되지만 자신 있어요!'];
@@ -21154,7 +21154,7 @@
       if (!word) continue;
       if (seen.has(word) || keys.indexOf(word) !== -1) {
         // A repeated greeting or sign-off must not swallow a fresh player observation.
-        if (/[<>]/.test(raw)) return false;
+        if (/[<>]/.test(raw)) { keys.push(word); continue; }   // talk2-advice-v1b (Fable c68b): a marked-up summary (half-time) is never dropped for one repeated sentence
         trimmed = true; continue;
       }
       keep.push(parts[i]); keys.push(word);
