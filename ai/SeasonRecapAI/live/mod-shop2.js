@@ -1315,4 +1315,84 @@ function page(v) {
     ui.limit=12;ui.selected='';ui.scroll=0;draw();return true;
   };
 
+
+  const readOpt=k=>{try{return localStorage.getItem('yagobi.'+k);}catch(_){return null;}};
+  const isSilent=()=>!liveShop().snd||!!(Y.muted&&Y.muted('goal'));
+  const hints={
+    opn:'시즌 첫 리그 일정에서 한 번만 보여요.',cer:'새 우승을 기록할 때만 보여요.',
+    ovother:'다른 경기의 득점 소식이 있을 때 보여요.',ovrank:'순위가 바뀔 때 보여요.',
+    ovko:'경기가 시작될 때 보여요.',ovcard:'경고와 퇴장 때만 보여요.',ovsub:'교체 소식이 있어야 보여요.',
+    ovft:'경기 종료 카드 본체만 바꿔요.',ovwh:'경기 종료 카드가 나타날 때만 보여요.',
+    ovnick:'내가 쓴 메시지에서만 보여요.',frame:'비서 사진을 숨겼다면 액자도 보이지 않아요.',
+    voice:'문장 표현만 바뀌어요. 시착하면 체험 횟수는 그대로예요.',
+    ovpred:'카드 모양만 바뀌어요.',ovng:'카드 모양만 바뀌어요.',jar:'보너스 지급액은 그대로예요.',
+    cpack:'포장 외형만 바뀌어요. 선수 카드는 들어 있지 않아요.',sbst:'점수판 기본음은 착용한 골 소리를 따라요.'
+  };
+  function panelState(piece){
+    try{
+      if(!piece)return null;
+      if(Y.mods.ovmode?.allows)return !!Y.mods.ovmode.allows(piece);
+      if(/^(basic|minimal)$/.test(readOpt('ovmode')))return null;
+      return typeof Y.ovAllows==='function'?!!Y.ovAllows(piece):null;
+    }catch(_){return null;}
+  }
+  feature.guide=i=>{
+    const c=i.cat, slot=i.six&&ui?.selected===i.key?ui.slot:i.slot;
+    const overlay=/^ov/.test(c)||c==='cap', score=c==='ovfjc'||i.six&&slot===0;
+    i.motion=c==='horn'?'소리':/^(opn|cer|ovwh|goal|ovgoal|ovko|ovcard|ovsub|htb|bmi|ovother|ovrank)$/.test(c)?'순간':
+      /^(bg|flow|ovchat)\.(aurora|galaxy|rain|snow|laser|led)$/.test(i.key)?'지속':/^(q15|scb|engr)$/.test(c)?'확인 필요':'정지';
+    i.info=i.info||hints[c]||'';
+    i.visible=!overlay&&!i.blocked;
+    const piece=score?'fj':({ovpp:'pp',ovtop:'info',ovgoal:'goal',cap:'cap',ovchat:'chat'})[i.six?slots[slot]:c];
+    const show=panelState(piece);
+    if(score){
+      const fm=typeof Y.ifPc==='function'?!!Y.ifPc('fj'):null;
+      const off=readOpt('fjmode')!=='all'||show===false||fm===true;
+      const old=!i.six&&!partFamily(i.key)&&i.id!=='margin';
+      const lab=Y.labOn?!!Y.labOn('fjcard'):null;
+      const enabled=!off&&(!old||lab!==false);
+      i.visible=enabled&&show===true&&(!old||lab===true);
+      i.info='웹 '+(!enabled?'꺼짐 · 예시만 보기':i.visible?'표시 가능':'표시 확인 필요')+'　'+
+        (old?'다 보여주기와 실험실 카드 필요 · 웹 전용':i.id==='margin'?'다 보여주기 필요 · 웹 전용':fm?'FM 담당 · 웹 창 숨김':'다 보여주기 필요 · FM 설정 별도');
+    }else if(overlay){
+      i.visible=show===true;
+      i.info=(show===false?'웹 창 꺼짐 · 예시만 보기':show===true?'웹 창 허용':'웹 창 상태 미확인')+' · '+(i.info||'FM 담당 여부는 중계 설정에서 확인해요.');
+    }
+    if(c==='horn'){
+      i.visible=!isSilent();
+      i.info=(i.visible?'듣기를 누르면 한 번 재생해요.':'효과음 꺼짐 · 무음 유지')+' 점수판의 기본 골음 대신 들려요.';
+    }
+    if(!i.own&&i.req&&!X.reqOk(i.req)){
+      const conditions={dec:'12월 한정',boxing:'12월 20일 ~ 1월 3일',trophy:'우승 기록 필요',final:'결승전 날',euro:'유럽 대회 경기 날',m50:'정산 50경기',bigday:'한 경기 수입 1,000 Y 이상',s3:'3시즌 달성'};
+      i.blocked=conditions[i.req]||(/^sea:/.test(i.req)?'판매가 끝난 시즌판':i.blocked);
+    }
+    if(document.body.classList.contains('ysk-lite')&&i.motion!=='정지')i.info+=' 가볍게 모드에서 일부 효과 생략';
+    if(feature.cosmetic)feature.cosmetic(i);
+  };
+  feature.controls=i=>{
+    if(i.cat==='horn')return cmd('listen',i.id,isSilent()?'효과음 꺼짐':stopDemo?'듣기 중지':'미리 듣기');
+    if(i.cat==='voice'&&!i.own&&!i.blocked)return liveShop().tried?.[i.id]?'<p>체험 사용 완료</p>':cmd('trial',i.id,'3경기 체험 시작');
+    return '';
+  };
+  feature.controlsAction=(op,id)=>{
+    if(op==='listen'){
+      if(isSilent()){notify('효과음이 꺼져 있어요.');return true;}
+      stopDemo=X.demo('horn',id);draw();return true;
+    }
+    if(op==='trial'){
+      pending={title:'3경기 체험을 시작할까요?',button:'체험 시작',done:'3경기 체험을 시작했어요.',
+        html:'<p>지금부터 문체 체험 기록을 남겨요. 코인은 쓰지 않아요.</p>',
+        run:()=>{
+          const token='yagobi.tonetrial', prev=localStorage.getItem(token);
+          if(prev&&JSON.parse(prev).left>0)return false;
+          try{localStorage.setItem(token,JSON.stringify({tone:id,left:3}));}catch(_){return false;}
+          const ok=tx(s=>{if(s.tried?.[id]||s.own['voice.'+id])return false;(s.tried||(s.tried={}))[id]=Date.now();},false);
+          if(!ok){if(prev===null)localStorage.removeItem(token);else localStorage.setItem(token,prev);}
+          return ok;
+        }};
+      draw();return true;
+    }
+    return false;
+  };
+
 })();
