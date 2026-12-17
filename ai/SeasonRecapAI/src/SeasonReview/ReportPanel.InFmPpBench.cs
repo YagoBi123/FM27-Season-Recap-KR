@@ -18,18 +18,17 @@ namespace SeasonReview
         private const int PpMaxBenchChips = 9;
         private int _ppChipsShown, _ppSubsShown;
 
-        // ppmix-v1: keep legacy palette symbols available for sibling partial files while styling .bb/.bbh/.bbc to mock.css
-        private static readonly Color PpBenchBg = new Color(0.063f, 0.067f, 0.082f, 1f);            // #101115 (legacy)
-        private static readonly Color PpBenchChipBg = new Color(1f, 1f, 1f, 0.06f);                 // ppmix-v1: rgba(255,255,255,.06)
-        private static readonly Color PpBenchBtnBg = new Color(1f, 1f, 1f, 0.08f);                  // ppmix-v1: rgba(255,255,255,.08)
-        private static readonly Color PpBenchBtnFg = new Color(0.867f, 0.867f, 0.867f, 1f);         // ppmix-v1: #ddd
-        private static readonly Color PpBenchRuleCol = new Color(1f, 1f, 1f, 0.08f);                // ppmix-v1: rgba(255,255,255,.08)
-        private static readonly Color PpOppRuleCol = new Color(0.114f, 0.122f, 0.141f, 1f);         // #1d1f24
-        private static readonly Color PpBenchTitleCol = new Color(0.667f, 0.667f, 0.733f, 1f);      // ppmix-v1: #aab
-        private static readonly Color PpBenchMetaCol = new Color(0.545f, 0.565f, 0.604f, 1f);       // ppmix-v1: #8b909a
-        private static readonly Color PpBenchSlCol = new Color(0.812f, 0.827f, 0.855f, 1f);         // ppmix-v1: #cfd3da
-        private static readonly Color PpSubOffNameCol = new Color(0.847f, 0.859f, 0.878f, 1f);      // #d8dbe0
-        private static readonly Color PpSubOffMetaCol = new Color(0.541f, 0.561f, 0.596f, 1f);      // #8a8f98
+        // Same tones in the compact board's optional bench footer.
+        private static readonly Color PpBenchBg = Set51.Sub;
+        private static readonly Color PpBenchChipBg = Set51.Cell;
+        private static readonly Color PpBenchBtnBg = Set51.Gold;
+        private static readonly Color PpBenchBtnFg = Set51.Ink;
+        private static readonly Color PpBenchRuleCol = Set51.Line;
+        private static readonly Color PpBenchTitleCol = Set51.Text;
+        private static readonly Color PpBenchMetaCol = Set51.Muted;
+        private static readonly Color PpBenchSlCol = Set51.Muted;
+        private static readonly Color PpSubOffNameCol = Set51.Text;
+        private static readonly Color PpSubOffMetaCol = Set51.Muted;
 
         private static string PpBenchPlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-ppbench.txt");
 
@@ -46,12 +45,6 @@ namespace SeasonReview
         private readonly Label[] _ppBenchSubRt = new Label[PpMaxSubLines], _ppBenchSubIn = new Label[PpMaxSubLines];
         private readonly string[] _ppBenchSubMinCache = new string[PpMaxSubLines], _ppBenchSubOutCache = new string[PpMaxSubLines];
         private readonly string[] _ppBenchSubRtCache = new string[PpMaxSubLines], _ppBenchSubInCache = new string[PpMaxSubLines];
-
-        // ppmix-v1: retain state fields for compatibility; opponent strip omitted per mock (.bb is the bottom row)
-        private VisualElement _ppOppBar, _ppOppBtn, _ppOppTriRight, _ppOppTriLeft;
-        private Label _ppOppClubLbl, _ppOppActionLbl;
-        private string _ppOppClubCache, _ppOppActionCache;
-        private bool _ppShowOpp, _ppShowOppStyleState, _ppOppToggleAsk;
 
         private bool _ppBenchFolded = true, _ppBenchLoaded, _ppBenchToggleAsk;
         private bool? _ppBenchLastCfg;
@@ -107,6 +100,7 @@ namespace SeasonReview
             _ppBenchBox.style.paddingBottom = new StyleLength(PpMixUnit(7f, is720));
             _ppBenchBox.style.borderTopWidth = new StyleFloat(1f);
             _ppBenchBox.style.borderTopColor = new StyleColor(PpBenchRuleCol);
+            _ppBenchBox.style.backgroundColor = new StyleColor(PpBenchBg);
             _ppBenchBox.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
 
             // ppmix-v1: .bbh row ('후보 8' + auto spacer + .sl '남은 교체 3/5 기회 2/3' + '펼치기 ▾')
@@ -274,9 +268,7 @@ namespace SeasonReview
             parent.Add(_ppBenchBox);
 
             _ppBenchTitleCache = _ppBenchSubWordCache = _ppBenchSubNumCache = _ppBenchSubMaxCache = _ppBenchStopNumCache = null;
-            _ppOppClubCache = _ppOppActionCache = null;
             _ppChipsShown = _ppSubsShown = 0;
-            _ppShowOppStyleState = !_ppShowOpp;
             yield return ("bench", "BuildBody");
         }
 
@@ -288,12 +280,6 @@ namespace SeasonReview
                 _ppBenchFolded = !_ppBenchFolded;
                 ApplyPpBenchFoldVisual();
                 try { File.WriteAllText(PpBenchPlacePath, _ppBenchFolded ? "fold" : "open"); } catch (Exception) { }
-                _ppNextData = DateTime.MinValue;
-            }
-            if (_ppOppToggleAsk)
-            {
-                _ppOppToggleAsk = false;
-                _ppShowOpp = !_ppShowOpp;
                 _ppNextData = DateTime.MinValue;
             }
         }
@@ -522,13 +508,10 @@ namespace SeasonReview
         private void ResetInFmPpBenchRefs()
         {
             _ppBenchCbs.Clear();
-            _ppBenchToggleAsk = false; _ppOppToggleAsk = false;
+            _ppBenchToggleAsk = false;
             _ppBenchBox = _ppBenchHdr = _ppBenchSlWrap = _ppBenchStopWrap = _ppBenchBody = _ppBenchList = _ppBenchToggleBtn = _ppBenchTriUp = _ppBenchTriDn = null;
             _ppBenchTitleLbl = _ppBenchSubWordLbl = _ppBenchSubNumLbl = _ppBenchSubMaxLbl = _ppBenchStopWordLbl = _ppBenchStopNumLbl = _ppBenchStopMaxLbl = _ppBenchToggleLbl = null;
-            _ppOppBar = _ppOppBtn = _ppOppTriRight = _ppOppTriLeft = null;
-            _ppOppClubLbl = _ppOppActionLbl = null;
             _ppBenchTitleCache = _ppBenchSubWordCache = _ppBenchSubNumCache = _ppBenchSubMaxCache = _ppBenchStopNumCache = null;
-            _ppOppClubCache = _ppOppActionCache = null;
 
             for (int i = 0; i < PpMaxBenchChips; i++)
             {

@@ -227,6 +227,7 @@ namespace SeasonReview
             _barBox.style.display = DisplayStyle.None;
             _barBox.style.flexDirection = FlexDirection.Column;
             _barBox.style.borderTopWidth = _barBox.style.borderBottomWidth = new StyleFloat(1f);
+            _barBox.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             _barBox.style.borderTopColor = _barBox.style.borderBottomColor = new StyleColor(look.Border);
             if (_clip) _barBox.style.overflow = _hidden;
             if (ActiveBarSkin == "combo") BuildComboBoardContent(_barBox, look, _barAppliedEdge); else BuildSkinnedBarContent(_barBox, look, _barAppliedEdge);

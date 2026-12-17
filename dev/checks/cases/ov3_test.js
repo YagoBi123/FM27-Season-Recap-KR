@@ -63,7 +63,6 @@ const U = 'http://127.0.0.1:' + PORT;
   const LV = await pg.evaluate(() => {
     const O = YG.ov3, mk = (time, xu, xt, extra) => ({ club: '블랙번', liveMatch: { match: Object.assign({ live: true, home: '블랙번', away: '선덜랜드', mineHome: true, date: '2027-11-02', time: time, hs: 1, as: 0, highlight: 'True', overview: 'False', hMen: [], aMen: [], hInc: [], aInc: [], hStats: { ExpectedGoals: xu, TotalShots: 9, ShotsOnTarget: 4, TotalPossession: 56 }, aStats: { ExpectedGoals: xt, TotalShots: 4, ShotsOnTarget: 1, TotalPossession: 44 } }, extra || {}) } });
     const out = {}, tx = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), real = Date.now; let off = 0; Date.now = () => real() + off;
-    out.pre = O.gsLive(mk('00:05', 0, 0), Date.now());
     const a = O.gsLive(mk('20:10', 0.60, 0.30), Date.now()); out.n1 = a ? a.pages.length : -1;
     let b2 = O.gsLive(mk('33:10', 1.24, 0.41), Date.now()); out.n2 = b2 ? b2.pages.length : -1;
     out.pages = b2 ? b2.pages.map((p, i) => tx(O.gsLiveHtml({ pages: b2.pages, i: i }))) : [];
@@ -76,10 +75,11 @@ const U = 'http://127.0.0.1:' + PORT;
     localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match' })); out.infoAll = !!O.gsLive(mk('34:10', 1.3, 0.5, { highlight: 'False', overview: 'True' }), Date.now() + 5000); localStorage.removeItem('yagobi.overlay');
     out.ft = O.gsLive(mk('90:00', 1.3, 0.5, { period: 'FullTime' }), Date.now());
     localStorage.setItem('yagobi.overlay', JSON.stringify({ gslive: false })); out.off = O.gsLive(mk('35:10', 1.3, 0.5), Date.now()); localStorage.removeItem('yagobi.overlay');
+    out.pre = O.gsLive(mk('00:05', 0, 0), Date.now()); // ovtime-v1: live board from 00:02 (was null before 00:10)
     Date.now = real; return out;
   });
   const all = LV.pages.join(' | ');
-  ok('L1', LV.pre === null && LV.n1 >= 1 && LV.n2 === LV.n1 + 1, '킥오프 전엔 없음, 3D 장면이면 뜸, 10분이 지나면 "최근 10분" 쪽이 생김 (' + LV.n1 + ' → ' + LV.n2 + '쪽)');
+  ok('L1', LV.pre !== null && LV.n1 >= 1 && LV.n2 === LV.n1 + 1, '00:05부터 뜸(ovtime-v1), 3D 장면이면 뜸, 10분이 지나면 "최근 10분" 쪽이 생김 (' + LV.n1 + ' → ' + LV.n2 + '쪽)');
   ok('L2', /1\.24 기대 득점 0\.41/.test(all) && /9 슈팅 4/.test(all) && /4 유효 1/.test(all) && /56% 점유 44%/.test(all) && /최근 10분 기대 득점 · 우리가 밀고 있어요/.test(all) && /0\.64\s*0\.11/.test(all), '쪽마다 글 (gs-mid-v1: 양쪽 숫자가 이름표 좌우에): ' + all);
   const MID = await pg.evaluate(() => { const O = YG.ov3, h = O.gsLiveHtml({ pages: [{ cls: '', mid: { a: 0.1, b: 0, k: '기대 득점', d: 2, cells: [{ a: 1, b: 0, k: '슈팅', u: '' }, { a: 63, b: 37, k: '점유', u: '%' }] } }, { cls: '', l1: 'x' }], i: 0, tm: { us: '블랙번', th: '밀월', cu: '#3b82f6', ct: 'javascript:1' } }); let r = document.getElementById('ovRoot'); if (!r) { r = document.createElement('div'); r.id = 'ovRoot'; document.body.appendChild(r); } r.innerHTML = h; const e = r.querySelector('.gs'), R = e.getBoundingClientRect(), em = e.querySelector('.gm-big em').getBoundingClientRect(), bs = [].slice.call(e.querySelectorAll('.gm-big b')).map(x => parseFloat(getComputedStyle(x).fontSize)), pg2 = e.querySelector('.pg').getBoundingClientRect(); const o = { off: Math.round(em.left + em.width / 2 - (R.left + R.width / 2)), same: bs[0] === bs[1], lo: e.querySelectorAll('.gm-big b.lo').length, names: /블랙번/.test(e.textContent) && /밀월/.test(e.textContent), pgOff: Math.round(pg2.left + pg2.width / 2 - (R.left + R.width / 2)), sty: (h.match(/--gc:[^"]+/g) || []).join('|'), h: Math.round(R.height) }; r.innerHTML = ''; return o; });
   ok('L6', MID.off === 0 && MID.same && MID.lo === 1 && MID.names && Math.abs(MID.pgOff) <= 1 && MID.sty === '--gc:#3b82f6' && MID.h <= 80, '가운데 기준: 이름표가 한가운데(' + MID.off + 'px), 양쪽 숫자 같은 크기, 뒤진 쪽만 흐리게, 양 끝 팀 이름, 쪽 점은 아래 가운데, 높이 ' + MID.h + 'px, 색 값은 색일 때만 (' + MID.sty + ')');

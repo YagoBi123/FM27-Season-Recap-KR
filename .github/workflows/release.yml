@@ -56,6 +56,14 @@ jobs:
           "basic=$basic" >> $env:GITHUB_OUTPUT
           "notes=$notes" >> $env:GITHUB_OUTPUT
 
+      - name: 오버레이 경량 파일 확인 (ov-lean, Fable so1 FIX-2)
+        if: steps.info.outputs.go == 'yes'
+        shell: pwsh
+        run: |
+          # overlays and the mini window boot from files generated out of app.js/app.css; a stale copy would hide the newest fixes there
+          npm i --no-save --silent acorn@8
+          foreach ($live in 'ai/SeasonRecapAI/live', 'basic/SeasonRecap/live') { node dev/ov/build.cjs $live --check; if ($LASTEXITCODE) { Write-Error "$live 경량 파일이 app.js/app.css와 다름: node dev/ov/build.cjs $live 로 다시 만들기"; exit 1 } }
+
       - name: zip 두 개 만들기
         if: steps.info.outputs.go == 'yes'
         shell: pwsh

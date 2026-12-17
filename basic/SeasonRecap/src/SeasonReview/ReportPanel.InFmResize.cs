@@ -1,0 +1,382 @@
+using System;
+using System.Diagnostics;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    internal sealed partial class ReportPanel
+    {
+        private sealed partial class InFmMover
+        {
+            private enum Grip { Left, Right, Bottom, Corner }
+            private readonly InFmSizeState _size = new();
+            private readonly VisualElement[] _handles = new VisualElement[4];
+            private InFmSizeState.Size Axes => _size.Active;
+            private float _scale { get => Axes.Zoom; set => Axes.Zoom = value; }
+            internal float HeightRatio => Axes.Height;
+            internal bool Compact { get { if (!_loaded) Load(); return _size.Compact; } }
+            private Action<float, float> _reflow;
+            private float _naturalW, _naturalH, _startHeight, _startRatio, _fixedX, _fixedY;
+            private int _startCursorY, _axesFrame;
+            private Grip _edge;
+            private bool _pin, _lateAxes;
+            private HoverSet _sizeHover;
+            internal bool OwnsHover(HoverSet set) => ReferenceEquals(_sizeHover, set);
+
+            internal string PlaceTail()
+            {
+                if (!_loaded) Load();
+                return _size.Format(Id == "scorer");
+            }
+
+            internal void SetCompact(bool compact)
+            {
+                if (Id != "scorer" || Compact == compact) return;
+                EndResize(true);
+                _size.Compact = compact;
+                _hasClick = _pin = false;
+                Save();
+            }
+
+            // Register only after building the controls, or when switching big/small mode.
+            // Dimensions are UI Toolkit panel units, independent of the uniform corner zoom.
+            internal void BindReflow(float baseW, float baseH, Action<float, float> layout)
+            {
+                if (!_loaded) Load();
+                _naturalW = baseW;
+                _naturalH = baseH;
+                _reflow = layout;
+                _lateAxes = false;
+                _scale = LimitPp4Zoom(_scale);
+                ApplyAxes();
+                if (_scaleHost != null) ApplyResize();
+            }
+
+            private float BoundRatio(float value, bool height)
+            {
+                if (IsPp4 && !height && _owner._pp4 is { } v && v.NaturalWidth > 0)
+                {
+                    float cap = Screen.width / (PpPanelScale() * _scale) * .5f;
+                    float floor = (_owner._ppColBody ? 364 : 334) * v.Unit;
+                    return Mathf.Clamp(value, Mathf.Min(cap, floor) / v.NaturalWidth, cap / v.NaturalWidth);
+                }
+                if (_reflow == null) return Mathf.Clamp(value, .8f, 2f);
+                float room = height ? Screen.height / PpPanelScale() - EventTop : Screen.width / PpPanelScale();
+                float max = Mathf.Min(1.6f, room / (_scale * (height ? _naturalH : _naturalW)));
+                if (Id == "push-bc")
+                    return height ? Mathf.Clamp(value, 52f / 76f, 84f / (76f * _scale)) : Mathf.Clamp(value, 500f / 720f, Mathf.Max(500f / 720f, max));
+                float min = Id == "scorer" ? Mathf.Clamp(11.5f / (18f * BasePanelScale() * _scale), .8f, 1f)
+                    : height ? .8f : .9f;
+                return Mathf.Clamp(value, min, Mathf.Max(min, max));
+            }
+
+            private void ApplyAxes()
+            {
+                if (_reflow != null)
+                {
+                    float w = _naturalW * BoundRatio(Axes.Width, false);
+                    float h = _naturalH * BoundRatio(Axes.Height, true);
+                    _reflow(w, h);
+                    _approxW = w;
+                }
+                else if (IsPp4)
+                {
+                    var v = _owner._pp4;
+                    if (v == null || v.NaturalWidth <= 0) return;
+                    v.Width = v.NaturalWidth * BoundRatio(Axes.Width, false);
+                    _scaleBox.style.width = v.Width;
+                    _owner.FitPp4List(_scale);
+                }
+                else if (_scaleBox != null)
+                {
+                    // Legacy cards can be attached before their body has been populated.
+                    // Wait for a measurable card. Never cache a folded or zero-sized frame.
+                    _lateAxes = !ApplyFlexSize();
+                }
+                _fitResize = true;
+            }
+
+            // Several older builders lock width to a pixel min/max pair. A new width
+            // alone would leave Yoga pinned to that original size (e.g. PK and notices).
+            // Keep percentage caps and content-sized limits controlled by the builder.
+            private struct PixelLimits
+            {
+                private StyleLength _minW, _maxW, _minH, _maxH;
+
+                internal void Read(VisualElement box)
+                {
+                    var s = box.style;
+                    _minW = s.minWidth; _maxW = s.maxWidth;
+                    _minH = s.minHeight; _maxH = s.maxHeight;
+                }
+
+                internal void Apply(VisualElement box, float w, float h)
+                {
+                    var s = box.style;
+                    if (FixedPixels(_minW)) s.minWidth = _minW.value.value * w;
+                    if (FixedPixels(_maxW)) s.maxWidth = _maxW.value.value * w;
+                    if (FixedPixels(_minH)) s.minHeight = _minH.value.value * h;
+                    if (FixedPixels(_maxH)) s.maxHeight = _maxH.value.value * h;
+                }
+            }
+
+            private PixelLimits _limits;
+            private StyleLength _oldW, _oldH, _hostW, _hostH;
+            private bool _measured, _matchW, _matchH;
+            private static bool FixedPixels(StyleLength length) => length.keyword == StyleKeyword.Undefined &&
+                length.value.unit == LengthUnit.Pixel && length.value.value > 0;
+            private static bool SamePixels(StyleLength length, float target) =>
+                FixedPixels(length) && Mathf.Abs(length.value.value - target) < 2f;
+
+            private bool ApplyFlexSize()
+            {
+                if (Id == "month" ? _owner._moMin : Folded) return false;
+                if (!_measured)
+                {
+                    var bounds = _scaleBox.layout;
+                    if (!float.IsFinite(bounds.width) || !float.IsFinite(bounds.height) ||
+                        bounds.width < 2 || bounds.height < 2) return false;
+                    _naturalW = bounds.width;
+                    _naturalH = bounds.height;
+                    _limits.Read(_scaleBox);
+                    _oldW = _scaleBox.style.width;
+                    _oldH = _scaleBox.style.height;
+                    _hostW = _scaleHost.style.width;
+                    _hostH = _scaleHost.style.height;
+                    _matchW = !ReferenceEquals(_scaleHost, _scaleBox) && SamePixels(_hostW, _naturalW);
+                    _matchH = !ReferenceEquals(_scaleHost, _scaleBox) && SamePixels(_hostH, _naturalH);
+                    _measured = true;
+                    RememberRows(_scaleBox, 0);
+                }
+
+                // Only resize layout boxes. Text, rings, photos and icon shapes retain their aspect.
+                float w = Mathf.Max(48, _naturalW * Axes.Width);
+                float h = Mathf.Max(30, _naturalH * Axes.Height);
+                StyleLength width = Axes.Width == 1 ? _oldW : new StyleLength(w);
+                StyleLength height = Axes.Height == 1 ? _oldH : new StyleLength(h);
+                _limits.Apply(_scaleBox, Axes.Width, Axes.Height);
+                _scaleBox.style.width = width;
+                _scaleBox.style.height = height;
+                if (_matchW) _scaleHost.style.width = Axes.Width == 1 ? _hostW : width;
+                if (_matchH) _scaleHost.style.height = Axes.Height == 1 ? _hostH : height;
+                for (int i = 0; i < _rowCount; i++)
+                {
+                    ref var row = ref _rows[i];
+                    row.Limits.Apply(row.Box, row.Width > 0 ? Axes.Width : 1f, row.Height > 0 ? Axes.Height : 1f);
+                    if (row.Width > 0) row.Box.style.width = row.Width * Axes.Width;
+                    if (row.Height > 0) row.Box.style.height = Mathf.Max(16, row.Height * Axes.Height);
+                }
+                return true;
+            }
+
+            private void ReleaseFoldHeight()
+            {
+                if (!_measured || _scaleBox == null || Axes.Height == 1) return;
+                _scaleBox.style.height = _oldH;
+                if (_matchH) _scaleHost.style.height = _hostH;
+            }
+
+            private struct FlexRow { public VisualElement Box; public float Width, Height; public PixelLimits Limits; }
+            private FlexRow[] _rows;
+            private int _rowCount;
+
+            // Snapshot fixed body rows once, on the first axis change. Auto/percent/flex
+            // children already participate in Yoga layout. Never traverse another panel.
+            private void RememberRows(VisualElement root, int depth)
+            {
+                if (depth >= 3) return;
+                int count = Math.Min(root.childCount, 48);
+                for (int i = 0; i < count && _rowCount < 64; i++)
+                {
+                    var child = root.ElementAt(i);
+                    if (child == null || child.childCount == 0 || child.style.position.value == Position.Absolute) continue;
+                    var r = child.layout;
+                    if (r.width < .55f * _naturalW || r.height < 16 || !float.IsFinite(r.width)) continue;
+                    var w = child.style.width;
+                    var h = child.style.height;
+                    bool fixedW = SamePixels(w, r.width), fixedH = SamePixels(h, r.height);
+                    if (fixedW || fixedH)
+                    {
+                        _rows ??= new FlexRow[64];
+                        ref var row = ref _rows[_rowCount++];
+                        row = new FlexRow { Box = child, Width = fixedW ? w.value.value : 0, Height = fixedH ? h.value.value : 0 };
+                        row.Limits.Read(child);
+                    }
+                    if (r.height > 44f) RememberRows(child, depth + 1);
+                }
+            }
+
+            private void ClearMeasured()
+            {
+                if (_rowCount != 0) Array.Clear(_rows, 0, _rowCount);
+                _rowCount = 0;
+                _measured = _matchW = _matchH = _lateAxes = _pin = false;
+            }
+
+            private void AttachResizeGrips(ReportPanel owner, VisualElement box, bool right)
+            {
+                for (int i = 0; i < _handles.Length; ++i) AddGrip(box, (Grip)i, right);
+                _corner = _handles[(int)Grip.Corner];
+                _cornerFolded = Id == "month" ? owner._moMin : Folded;
+                _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
+                owner._hovSets.Add(_sizeHover);
+                SetHov(_sizeHover, false);
+                SetGripsVisible(!_cornerFolded);
+            }
+
+            private void SetGripsVisible(bool on)
+            {
+                for (int i = 0; i < _handles.Length; ++i)
+                    if (_handles[i] != null) _handles[i].style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!on) { _rszHot = false; EndResize(true); }
+            }
+
+            private void AddGrip(VisualElement box, Grip edge, bool right)
+            {
+                var hit = _handles[(int)edge] = new VisualElement { pickingMode = PickingMode.Position };
+                var s = hit.style;
+                s.position = Position.Absolute;
+                bool side = edge == Grip.Left || edge == Grip.Right;
+                bool left = edge == Grip.Left || (edge == Grip.Corner && right);
+                if (side)
+                {
+                    s.width = 10f;
+                    s.top = 5f;
+                    s.bottom = 13f;
+                    if (left) s.left = 0f; else s.right = 0f;
+                }
+                else
+                {
+                    s.bottom = 0f;
+                    if (edge == Grip.Bottom) { s.height = 10f; s.left = s.right = 18f; }
+                    else { s.width = s.height = 18f; if (left) s.left = 0f; else s.right = 0f; }
+                }
+                s.alignItems = Align.Center;
+                s.justifyContent = Justify.Center;
+                var mark = new VisualElement { pickingMode = PickingMode.Ignore };
+                var stroke = new StyleColor(new Color(.96f, .98f, 1f, .94f));
+                if (edge == Grip.Corner)
+                {
+                    mark.style.width = mark.style.height = 12f;
+                    mark.style.borderBottomWidth = 2f;
+                    mark.style.borderBottomColor = stroke;
+                    if (left) { mark.style.borderLeftWidth = 2f; mark.style.borderLeftColor = stroke; }
+                    else { mark.style.borderRightWidth = 2f; mark.style.borderRightColor = stroke; }
+                }
+                else
+                {
+                    mark.style.backgroundColor = stroke;
+                    if (side)
+                    {
+                        mark.style.height = new StyleLength(Length.Percent(44f));
+                        mark.style.maxHeight = 46f;
+                        mark.style.width = 2f;
+                    }
+                    else { mark.style.width = 50f; mark.style.height = 2f; }
+                }
+                hit.Add(mark);
+                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _rszHot = true));
+                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _rszHot = false));
+                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
+                {
+                    if (e.button != 0 || !_resizeOn || !ReferenceEquals(_handles[(int)edge], hit) ||
+                        (Id == "month" ? _owner._moMin : Folded) || !GameHasFocus()) return;
+                    e.StopPropagation();
+                    try { BeginResize(edge); } catch (Exception ex) { FailResize(ex); }
+                }));
+                hit.RegisterCallback(enter, TrickleDown.NoTrickleDown);
+                hit.RegisterCallback(leave, TrickleDown.NoTrickleDown);
+                hit.RegisterCallback(down, TrickleDown.TrickleDown);
+                _sizeCallbacks.Add(enter); _sizeCallbacks.Add(leave); _sizeCallbacks.Add(down);
+                box.Add(hit);
+            }
+
+            private void BeginResize(Grip edge)
+            {
+                if (!GetCursorPos(out var cursor)) return;
+                long now = Stopwatch.GetTimestamp();
+                if (_hasClick && _edge == edge && now - _lastClick <= Stopwatch.Frequency * .4)
+                {
+                    _hasClick = false;
+                    EndResize(false);
+                    ResetDimensions(false);
+                    SaveResize();
+                    return;
+                }
+                _lastClick = now; _hasClick = true;
+                _owner._activeResize?.EndResize(true);
+                var r = _scaleBox.worldBound;
+                float unit = PpPanelScale();
+                _startWidth = r.width * unit;
+                _startHeight = r.height * unit;
+                if (!float.IsFinite(_startWidth) || !float.IsFinite(_startHeight) || _startWidth < 1 || _startHeight < 1) return;
+                _edge = edge;
+                _fixedX = edge == Grip.Left ? r.xMax : r.xMin;
+                _fixedY = r.yMin;
+                _startRatio = BoundRatio(edge == Grip.Bottom ? Axes.Height : Axes.Width, edge == Grip.Bottom);
+                _startScale = _scale; _startCursorX = cursor.X; _startCursorY = cursor.Y;
+                _owner._activeResize = this; _dragging = false;
+            }
+
+            internal void DragResize()
+            {
+                try
+                {
+                    // UI Toolkit resolves Yoga after this tick. Read the preceding drag
+                    // before processing another delta or committing a mouse-up.
+                    if (_pin && _scaleBox != null && _axesFrame != Time.frameCount) FinishResizeLayout();
+                    if (!_resizeOn || _scaleHost == null || !GameHasFocus() || !IsDown(VkLButton)) { EndResize(true); return; }
+                    if (!GetCursorPos(out var cursor)) return;
+                    float dx = cursor.X - _startCursorX;
+                    float dy = cursor.Y - _startCursorY;
+                    if (_edge == Grip.Corner)
+                    {
+                        float delta = _rightCorner ? -dx : dx;
+                        float zoom = LimitPp4Zoom(Snap(_startScale * (_startWidth + delta) / _startWidth));
+                        if (zoom == _scale) return;
+                        _scale = zoom;
+                        if (_reflow != null || IsPp4) ApplyAxes();
+                        ApplyResize();
+                    }
+                    else
+                    {
+                        bool height = _edge == Grip.Bottom;
+                        float delta = height ? dy : _edge == Grip.Left ? -dx : dx;
+                        float next = BoundRatio(InFmSizeState.Drag(_startRatio, delta, height ? _startHeight : _startWidth), height);
+                        if (next == (height ? Axes.Height : Axes.Width)) return;
+                        if (height) Axes.Height = next; else Axes.Width = next;
+                        _axesFrame = Time.frameCount;
+                        _pin = true;
+                        ApplyAxes();
+                    }
+                    _hasClick = false;
+                }
+                catch (Exception ex) { FailResize(ex); }
+            }
+
+            // Resolve the anchor against the actual post-flex bounds, including centred
+            // and right-aligned holders. Translation is applied separately from uniform zoom.
+            private void PinEdge(Rect r)
+            {
+                if (!_pin) return;
+                float k = InFmTextK();
+                if (_edge == Grip.Bottom) Axes.OffsetY = (_nudgeY + _fixedY - r.yMin) * k;
+                else Axes.OffsetX = (_nudgeX + _fixedX - (_edge == Grip.Left ? r.xMax : r.xMin)) * k;
+                _pin = false;
+            }
+
+            private void ResetDimensions(bool both)
+            {
+                _pin = _lateAxes = false;
+                if (both) _size.ResetSizes(); else Axes.Reset();
+                if (_scaleHost == null) return;
+                if (_reflow != null || _measured || IsPp4) ApplyAxes();
+                Nudge(0, 0);
+                ApplyResize();
+                FitOnScreen();
+            }
+        }
+    }
+}

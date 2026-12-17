@@ -297,10 +297,16 @@
   }
   Y.clubTintRedo = function () { CT.k = null; if (on()) draw(); };
   function draw() {
+    if (window.YgTown) window.YgTown.draw();   // coalesce native data / navigation updates
     window.__v6no2d = on();
     if (!on()) { try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
-    build(); document.body.classList.add('v6'); tg();
-    var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo); var eg2 = $('v6edge'); if (eg2) eg2.title = fo ? '메뉴 펼치기' : '메뉴 접기'; var fb = document.querySelector('#v6rooms .v6fold'); if (fb) { fb.title = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)'; fb.setAttribute('aria-expanded', fo ? 'false' : 'true'); }
+    build(); if (!document.body.classList.contains('v6')) document.body.classList.add('v6'); tg();
+    var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo);
+    var eg2 = $('v6edge'), edgeLabel = fo ? '메뉴 펼치기' : '메뉴 접기';
+    if (eg2 && eg2.title !== edgeLabel) eg2.title = edgeLabel;
+    var fb = document.querySelector('#v6rooms .v6fold'), foldLabel = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)', expanded = fo ? 'false' : 'true';
+    if (fb && fb.title !== foldLabel) fb.title = foldLabel;
+    if (fb && fb.getAttribute('aria-expanded') !== expanded) fb.setAttribute('aria-expanded', expanded);
     // 레이아웃 (6 only): yagobi.layout 'yg' (default) | 'lite' → body.v6.yl; 색·모양 (yagobi.look) is a separate setting
     var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
     var key = curKey(), r = roomOf(key), live = false;
@@ -310,7 +316,7 @@
       var k = b.getAttribute('data-v6room'); b.classList.toggle('on', !!r && r.k === k); if (k === 'match') { b.classList.toggle('live', live && !(r && r.k === 'match')); b.classList.toggle('lv', live); }   // side-6-v1: LIVE chip replaces the old LIVE button
       if (k === 'play') b.classList.toggle('dim', live);
       var c = count(k), n = b.querySelector('.v6n');
-      if (c.n || c.w) { if (!n) { n = document.createElement('i'); n.className = 'v6n'; b.insertBefore(n, b.querySelector('small')); } n.textContent = c.w || (c.n > 99 ? '99+' : c.n); n.classList.toggle('w', !!c.w); n.title = c.t; }
+      if (c.n || c.w) { if (!n) { n = document.createElement('i'); n.className = 'v6n'; b.insertBefore(n, b.querySelector('small')); } var badge = String(c.w || (c.n > 99 ? '99+' : c.n)); if (n.textContent !== badge) n.textContent = badge; n.classList.toggle('w', !!c.w); if (n.title !== c.t) n.title = c.t; }
       else if (n) n.remove();
     });
     news(live); slim(); fmt(); nfold();
@@ -459,7 +465,11 @@
     var html = (items.length ? '<b>' + lab + '</b>' + items.join('') : '') + tz;
     if (!html) { if (old) old.remove(); return; }
     if (!old) { old = document.createElement('div'); old.id = 'v6news'; old.className = 'v6news'; }
-    if (old.parentNode !== v || v.firstChild !== old) v.insertBefore(old, v.firstChild);
+    // mod-brief's observer keeps #yb-wrap first. Respect that settled order so a
+    // four-second refresh doesn't detach and reinsert both unchanged bands.
+    var anchor = v.firstChild;
+    if (S.view === 'now' && anchor && anchor.id === 'yb-wrap') anchor = anchor.nextSibling;
+    if (old !== anchor) v.insertBefore(old, anchor);
     if (old._h !== html) { old.innerHTML = html; old._h = html; }
   }
   // FM 순서 표 (fmtab-v1): FM 에서 보던 표를 FM 열 순서 그대로, 접을 수 있는 칸 하나로. mod-fmtab.js 는 필요할 때만 불러온다.
@@ -623,7 +633,8 @@
       b.title = REL ? '예전 메뉴(왼쪽 긴 목록)로 돌아가요. 다시 누르면 방 6개로. 기록·설정은 그대로예요.' : '야고비 6 미리보기: 메뉴를 방 6개로 바꿔 봐요. 다시 누르면 지금 메뉴로 돌아가요. 기록·설정은 그대로예요.';
       anchor.parentNode.insertBefore(b, anchor.nextSibling);
     }
-    var o = on(); b.classList.toggle('on', o); b.textContent = REL ? (o ? '예전 메뉴로' : '야고비 6 으로') : (o ? '6 미리보기 켜짐' : '6 미리보기');
+    var o = on(); b.classList.toggle('on', o); var label = REL ? (o ? '예전 메뉴로' : '야고비 6 으로') : (o ? '6 미리보기 켜짐' : '6 미리보기');
+    if (b.textContent !== label) b.textContent = label;
     // fm-chip-v1 ② (UI redo 공통 틀, jacob 12-12 '이대로 만들기'): in 6 '예전 메뉴로' is a ⋯ item (the loudest button on the bar was the way out);
     //   with the old menu it is back on the bar as '야고비 6 으로', so 6 is always one click away
     var mw = $('v6more'); if (!o && mw && b.closest('#v6more')) mw.parentNode.insertBefore(b, mw);
@@ -665,7 +676,7 @@
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
-  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, draw: draw, open: openRoom, on: on };
+  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); }, draw: draw, open: openRoom, on: on };
   // no2d-v1: 6 shelves the 2D pitch; if an older setting (or '풍부') left the game-side 2D reads on, turn them off once
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }

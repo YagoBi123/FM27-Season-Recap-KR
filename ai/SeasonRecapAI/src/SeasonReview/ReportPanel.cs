@@ -258,17 +258,17 @@ namespace SeasonReview
                 // sample, bind, texture upload and any cold queue work until later.
                 if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
                 TickGoalEffects();
-                TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
+                using (LiveAlloc.Measure(LiveAlloc.Goal)) TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
                 else TickInFmBar();    // infm-bar-v1 (lab, default off)
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
-                TickInFmScorer(); // infm-scorer-v1 (lab, default off)
-                TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
+                using (LiveAlloc.Measure(LiveAlloc.Scorer)) TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                using (LiveAlloc.Measure(LiveAlloc.Native)) TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
                 // Both blockers must be current before showing a pop, including the first scorer frame.
                 if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
                 else TickInFmCoin();
-                TickInFmPp();     // infm-pp-v1 (lab, default off)
+                using (LiveAlloc.Measure(LiveAlloc.Pp)) TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
                     MeasurePush();
@@ -284,7 +284,7 @@ namespace SeasonReview
                 if (_asideRestoring) RestoreAsideRoot();
                 }
                 if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
-                TickBuildQueue(); // buildspike-v1 (GPT 61)
+                using (LiveAlloc.Measure(LiveAlloc.Queue)) TickBuildQueue(); // buildspike-v1 (GPT 61)
                 NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
@@ -456,6 +456,8 @@ namespace SeasonReview
                 }
                 _careerLoaded = loaded;
             }
+            if (!_sysFontOk && !_idleFontStop && now >= _nextIdleFontCheck)
+                TickIdlePanelFont(now);
             if (_prefetchDone || !_careerLoaded || _openWhenIdle || Plugin.PanelPrefetch?.Value == false) return;
             if (_controller.GameBusy() || !GameHasFocus()) { _idleSince = DateTime.MaxValue; return; }
             if (_idleSince == DateTime.MaxValue) { _idleSince = now; return; }
@@ -678,6 +680,13 @@ namespace SeasonReview
                 if (_hitchProbe != null) CancelFontProbe();
                 return true;
             }
+            // The six-second coin idle check has just been revalidated by its queue
+            // callback. If the idle pass had no spare frames, use one existing turn.
+            if (piece == "coin" && _coinMatchKey == null && !_sysFontOk && !_idleFontStop && SystemFontSelected())
+            {
+                AdvanceIdlePanelFont(true);
+                return false;
+            }
             using var timer = TimeHitch(piece, "FindGameFont");
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
             if (_hitchProbe != null && _hitchProbeKey != PanelFontKey) CancelFontProbe();
@@ -726,7 +735,7 @@ namespace SeasonReview
                 _font = default;
                 _haveFont = false;
             }
-            else if (string.Equals(Plugin.PanelFont?.Value?.Trim(), "system", StringComparison.OrdinalIgnoreCase))
+            else if (SystemFontSelected())
             {
                 if (TrySystemFont(out var system)) { _font = system; _haveFont = true; }
             }
@@ -1065,6 +1074,18 @@ namespace SeasonReview
             catch (Exception) { return false; }
         }
 
+        internal static bool FontLetters(string text, out bool hangul)
+        {
+            bool letter = false;
+            hangul = false;
+            foreach (char c in text)
+            {
+                if (c is >= '\uac00' and <= '\ud7a3') { hangul = true; return true; }
+                if (!letter) letter = char.IsLetter(c);
+            }
+            return letter;
+        }
+
         /// <summary>Reads a font from the currently active documents.</summary>
         private IEnumerable<int> FindGameFontSteps(IEnumerable<UIDocument> documents)
         {
@@ -1087,12 +1108,13 @@ namespace SeasonReview
                 var (element, owner) = queue.Dequeue();
                 visited++;
                 var text = element.TryCast<TextElement>();
-                if (text != null && !string.IsNullOrWhiteSpace(text.text))
+                // A native text getter may marshal a new managed string every time.
+                string value = text != null ? text.text : null;
+                if (!string.IsNullOrWhiteSpace(value))
                 {
                     var definition = text.resolvedStyle.unityFontDefinition;
-                    if ((definition.fontAsset != null || definition.font != null) && text.text.Any(char.IsLetter))
+                    if ((definition.fontAsset != null || definition.font != null) && FontLetters(value, out bool hangul))
                     {
-                        bool hangul = text.text.Any(c => c is >= '\uac00' and <= '\ud7a3');
                         if (!haveFont || hangul)
                         {
                             font = definition;
@@ -1101,7 +1123,7 @@ namespace SeasonReview
                         if (hangul)
                         {
                             foundHangul = true;
-                            Try(() => hangulPanel = owner.panelSettings);
+                            try { hangulPanel = owner.panelSettings; } catch (Exception) { }
                         }
                         if (!korean || hangul) break;
                     }
@@ -1200,6 +1222,58 @@ namespace SeasonReview
         // document build since Font=system is the default; each call also made a new OS font + font asset).
         private static FontDefinition _sysFontDef;
         private static bool _sysFontOk;
+        private static IEnumerator<string> _sysFontSteps;
+        private DateTime _nextIdleFontCheck, _idleFontSince;
+        private bool _idleFontStop;
+        private static bool SystemFontSelected() =>
+            string.Equals(Plugin.PanelFont?.Value?.Trim(), "system", StringComparison.OrdinalIgnoreCase);
+
+        // Only the OS resource is prepared early, never the FM theme, documents
+        // or the chosen panel font. No speculative work after match entry.
+        private void TickIdlePanelFont(DateTime now)
+        {
+            try
+            {
+                _nextIdleFontCheck = now.AddMilliseconds(250);
+                if (!_careerLoaded || !(_coinOn || _igOn || _scorerOn || _ppOn || IsInFmPushChannelOn()) ||
+                    _kickBound || _kickPlayed || _fmFlowState is "Processing" or "Match" or "WarmUp" ||
+                    LiveMatch.LiveNow || LiveMatch.FullTimeNow != null || (_lastShown == null && LiveHub.NoDataYet) ||
+                    !SystemFontSelected() || _controller.PanelReadPending || !CoinIdle())
+                {
+                    _idleFontSince = default;
+                    return;
+                }
+                var input = new CoinLastInput { Size = (uint)Marshal.SizeOf<CoinLastInput>() };
+                if (!ReadCoinLastInput(ref input) || IsDown(VkLButton) ||
+                    unchecked((uint)Environment.TickCount - input.Time) < 1250)
+                {
+                    _idleFontSince = default;
+                    return;
+                }
+                if (_idleFontSince == default || now < _idleFontSince) _idleFontSince = now;
+                if ((now - _idleFontSince).TotalMilliseconds < 750 || _buildQueue?.Count > 0) return;
+                // Sample every frame only while the native steps make progress.
+                if (_inFmBudget.TryTakeIdle(System.Diagnostics.Stopwatch.GetTimestamp()))
+                {
+                    _nextIdleFontCheck = now;
+                    AdvanceIdlePanelFont(false);
+                }
+            }
+            catch (Exception) { _idleFontStop = true; } // optional, never disable the panel
+        }
+
+        private void AdvanceIdlePanelFont(bool queued)
+        {
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (!AdvanceSystemFont(out string op)) _idleFontStop = !_sysFontOk;
+            if (queued) _sliceOp = op;
+            if (!_hitchLab) return;
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000d / System.Diagnostics.Stopwatch.Frequency;
+            LogHitch("font", op, ms);
+            try { Plugin.L.LogInfo(FormattableString.Invariant($"[infm-build] warm font {op} {ms:0.000} ms ready={_sysFontOk}")); }
+            catch (Exception) { }
+        }
+
         private static bool TrySystemFont(out FontDefinition definition)
         {
             if (_sysFontOk)
@@ -1209,43 +1283,70 @@ namespace SeasonReview
                 if (alive) { definition = _sysFontDef; return true; }
                 _sysFontOk = false;
             }
-            if (!TrySystemFontNew(out definition)) return false;
-            _sysFontDef = definition;
-            _sysFontOk = true;
-            return true;
+            // A synchronous consumer (including a real goal) takes over the
+            // exact pending iterator. Never defer it or create a second font.
+            while (AdvanceSystemFont(out _)) { }
+            definition = _sysFontOk ? _sysFontDef : default;
+            return _sysFontOk;
         }
 
-        private static bool TrySystemFontNew(out FontDefinition definition)
+        private static bool AdvanceSystemFont(out string op)
         {
-            definition = default;
+            op = "FontDefinition";
             try
             {
-                var create = typeof(Font).GetMethod("CreateDynamicFontFromOSFont", new[] { typeof(string), typeof(int) });
-                if (create == null) return false;
-                foreach (var family in new[] { "Malgun Gothic", "맑은 고딕", "Gulim", "Dotum" })
-                {
-                    Font font = null;
-                    try { font = create.Invoke(null, new object[] { family, 32 }) as Font; } catch (Exception) { font = null; }
-                    if (font == null) continue;
-                    try { font.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
-                    // A TextCore font asset made from it, when the engine offers that; else the font itself.
-                    var assetType = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
-                                    ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
-                    var makeAsset = assetType?.GetMethod("CreateFontAsset", new[] { typeof(Font) });
-                    object asset = null;
-                    try { asset = makeAsset?.Invoke(null, new object[] { font }); } catch (Exception) { asset = null; }
-                    try { if (asset is UnityEngine.Object ua) ua.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
-                    if (asset != null && CanDrawHangul(asset, false) != false)
-                    {
-                        var fromAsset = typeof(FontDefinition).GetMethod("FromSDFFont");
-                        if (fromAsset != null) { definition = (FontDefinition)fromAsset.Invoke(null, new[] { asset }); return true; }
-                    }
-                    var fromFont = typeof(FontDefinition).GetMethod("FromFont");
-                    if (fromFont != null) { definition = (FontDefinition)fromFont.Invoke(null, new object[] { font }); return true; }
-                }
+                _sysFontSteps ??= SystemFontSteps().GetEnumerator();
+                if (_sysFontSteps.MoveNext()) { op = _sysFontSteps.Current; return true; }
             }
             catch (Exception e) { Plugin.L.LogDebug("Panel: Windows font unavailable: " + e.Message); }
+            _sysFontSteps?.Dispose();
+            _sysFontSteps = null;
             return false;
+        }
+
+        // Main thread only. Keep the synchronous fallback order, including exact
+        // family strings, size, hide flags, glyph check and FromFont fallback.
+        private static IEnumerable<string> SystemFontSteps()
+        {
+            var create = typeof(Font).GetMethod("CreateDynamicFontFromOSFont", new[] { typeof(string), typeof(int) });
+            if (create == null) yield break;
+            yield return "FontLookup";
+            foreach (var family in new[] { "Malgun Gothic", "맑은 고딕", "Gulim", "Dotum" })
+            {
+                Font font = null;
+                try { font = create.Invoke(null, new object[] { family, 32 }) as Font; } catch (Exception) { font = null; }
+                try { if (font != null) font.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
+                yield return "CreateDynamicFontFromOSFont";
+                if (font == null) continue;
+                // A TextCore font asset made from it, when the engine offers that; else the font itself.
+                var assetType = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
+                                ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
+                var makeAsset = assetType?.GetMethod("CreateFontAsset", new[] { typeof(Font) });
+                yield return "FontAssetLookup";
+                object asset = null;
+                try { asset = makeAsset?.Invoke(null, new object[] { font }); } catch (Exception) { asset = null; }
+                try { if (asset is UnityEngine.Object ua) ua.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
+                yield return "CreateFontAsset";
+                bool usable = asset != null && CanDrawHangul(asset, false) != false;
+                yield return "CanDrawHangul";
+                if (usable)
+                {
+                    var fromAsset = typeof(FontDefinition).GetMethod("FromSDFFont");
+                    if (fromAsset != null)
+                    {
+                        _sysFontDef = (FontDefinition)fromAsset.Invoke(null, new[] { asset });
+                        _sysFontOk = true;
+                        yield break;
+                    }
+                }
+                var fromFont = typeof(FontDefinition).GetMethod("FromFont");
+                if (fromFont != null)
+                {
+                    _sysFontDef = (FontDefinition)fromFont.Invoke(null, new object[] { font });
+                    _sysFontOk = true;
+                    yield break;
+                }
+            }
         }
 
         // Reflection keeps these calls optional: a game build without them simply skips the check.

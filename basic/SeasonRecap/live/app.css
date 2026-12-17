@@ -12625,12 +12625,14 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 html.overlay.ov-bw #ovRoot { width: var(--ovbw) !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box; }
 html.overlay.ov-bw #ovRoot.cap p { max-width: none; }
 html.overlay.ov-bh #ovRoot { max-height: var(--ovbh) !important; overflow-y: auto !important; overflow-x: hidden; scrollbar-width: thin; }
+html.overlay.ov-bh #ovRoot .ov-fan { overflow: visible; }
+html.overlay.ov-bh #ovRoot .ov-fan > .ovf-h { position: sticky; top: 0; z-index: 3; padding-top: 7px; margin-top: -7px; padding-bottom: 3px; background: var(--ovrbg, rgb(22,22,22)); }   /* ov-edge4-v1b (PC check): a chat made short keeps its title row (✥ ⚙ ✕) on top while the lines scroll */
 html.overlay.ov-rsz-r, html.overlay.ov-rsz-r * { cursor: ew-resize !important; }
 html.overlay.ov-rsz-b, html.overlay.ov-rsz-b * { cursor: ns-resize !important; }
-html.overlay.ov-rsz-r body::after, html.overlay.ov-rsz-b body::after { content: ''; position: fixed; z-index: 99999; pointer-events: none; background: rgba(255,255,255,.75); box-shadow: 0 0 4px rgba(0,0,0,.8); border-radius: 2px; }
-html.overlay.ov-rsz-r body::after { right: 1px; top: 25%; bottom: 25%; width: 3px; }
-html.overlay.ov-rsz-b body::after { bottom: 1px; left: 25%; right: 25%; height: 3px; }
+html.overlay.ov-rsz-d1, html.overlay.ov-rsz-d1 * { cursor: nwse-resize !important; }
+html.overlay.ov-rsz-d2, html.overlay.ov-rsz-d2 * { cursor: nesw-resize !important; }
 html.overlay.ov-bw #ovRoot.ppwin, html.overlay.ov-bh #ovRoot.ppwin { overflow: auto !important; }
+html.overlay.ov-bw #ovRoot.pp4win yg-pp-four { width: 100%; --pp4w: 100%; }   /* pp-fill-v1 (#300): the board fills a width dragged wider than its 380 px (no empty strip on the right) */
 html.overlay.ov-bh #ovRoot.ppwin .pp-t thead th { position: sticky; top: 30px; z-index: 2; background: rgb(13,16,20); }
 html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-nm, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-nm { position: sticky; z-index: 1; background: rgb(13,16,20); }
 html.overlay.ov-bw #ovRoot.ppwin .pp-t .c-pos { left: 0; }
@@ -12850,3 +12852,28 @@ html[data-theme="light"] .gxp-pp[data-look="skin"] .pc-n.ok { background:rgba(23
 .mr-mt-p { font-weight: 800; } .mr-mt-0 { color: var(--faint); }
 .mr-mt-h span:nth-child(-n+2), .mr-mt-r span:nth-child(-n+2) { text-align: left; }
 .ft-tw { margin-top: 10px; min-height: 176px; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--faint); font-size: 12.5px; }
+/* chat-set-v1 (jacob 12-16 picked GPT 안: fan chat over FM in the GPT-110/112 set look; colours + rows only, layout untouched) */
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan{background:rgba(9,19,34,.94);border-radius:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#f7faff;font-variant-numeric:tabular-nums}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .ovf-h{background:#0b1729;border-bottom:1px solid #334860;border-radius:9px 9px 0 0;font-weight:750}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .ovf-h>i{background:#66edc4}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-n{color:#9dc7fc;font-weight:700}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dq,html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dqb{border-left:4px solid #ffca52;background:#392d1a;color:#fff2d2}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.subm{border-left:4px solid #6dafff;background:#162e50;color:#ecf5ff}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dq .fc-tg,html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dqb .fc-tg{background:#ffca52;color:#1d1406}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.subm .fc-tg{background:#6dafff;color:#08162a}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dq .fc-n,html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.dqb .fc-n{color:#ffcd5c}
+html.overlay body:not([class*="ysk-ovset-"]):not([class*="ysk-ovchat-"]) .ov-fan .fc-m.subm .fc-n{color:#9bcbff}
+
+/* Fan question and the corresponding coach reply use the same small label. */
+.fc-m.fc-coq, .fc-m.fc-coq .fc-t {white-space:normal; word-break:keep-all; overflow-wrap:anywhere; text-overflow:clip}
+.fc-m.fc-coq .fc-n {white-space:nowrap}
+.fc-m.fc-coq .fc-ask, .ovc-mo .cl-link {
+  display:inline-block; white-space:nowrap; border-radius:4px; padding:0 .4em; background:#243449;
+  color:#ffd276; font-size:.82em; line-height:1.5; font-weight:800; vertical-align:1px; text-shadow:none
+}
+.fc-m.fc-coq .fc-ask {margin-left:4px}
+
+/* In a three-row chat, leave two lines below the 16px fade even with an answer pinned. */
+#ovFan > .ov-fan:not(.ovf-chip):has(.fc-ask),
+#ovFan > .ov-fan:not(.ovf-chip) :is(.ovf-row,.ovf-list):has(.fc-ask) {min-height:min-content!important}
+#ovFan > .ov-fan:not(.ovf-chip) .ovf-rows:has(.fc-ask) {contain:size; min-height:70px}

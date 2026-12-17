@@ -127,7 +127,9 @@ namespace SeasonReview
                     lt ? Pc(172, 16, 38) : baseLook.ClubEdge, lt ? Pc(112, 102, 90) : baseLook.OpponentEdge,
                     EnsureContrast(Pc(180, 34, 28), pBg, 4.5f, lt), lt ? Pc(224, 215, 198, 0.96f) : baseLook.CloseBg, lt);
             }
-            return customSet ? baseLook : InFmLook.MukWeb;
+            // Keep user-selected sets and the dedicated LED / paper palettes.
+            // The remaining layouts share one pre-built value, including during score flashes.
+            return customSet ? baseLook : Set51.Standard;
         }
 
         private static string Short3Club(string raw)
@@ -175,10 +177,11 @@ namespace SeasonReview
             bool slim = sk == "slim", led = sk == "led", paper = sk == "paper", stack = sk == "stack";
             bool ribbon = sk == "ribbon", split = sk == "split", wings = sk == "wings";
             bool underClock = ribbon || split || wings;
+            bool family = look.Id == "muk" && !led && !paper;
             float minFs = 12f / PpPanelScale(), h = slim ? 36f : stack ? 62f : 42f;
-            Round(box, slim ? 18f : led || split || wings || sk == "band" ? 4f : paper ? 2f : 6f);
+            Round(box, slim ? 18f : family ? 8f : led || split || wings || sk == "band" ? 4f : paper ? 2f : 6f);
             Pad(box, slim ? 12f : wings || split ? 8f : 12f, !_moveBroken ? 4f : (stack ? 4f : 2f));
-            box.style.backgroundColor = new StyleColor(ribbon ? Pc(12, 24, 52, 0.96f) : split || wings ? Pc(26, 10, 38, 0.96f) : look.Bg);
+            box.style.backgroundColor = new StyleColor(family ? Set51.Panel : ribbon ? Pc(12, 24, 52, 0.96f) : split || wings ? Pc(26, 10, 38, 0.96f) : look.Bg);
             box.style.borderLeftWidth = new StyleFloat(slim || split || wings ? 1f : paper ? 3f : 4f);
             box.style.borderRightWidth = new StyleFloat(sk == "band" ? 4f : 1f);
             box.style.borderLeftColor = new StyleColor(slim || split || wings ? look.Border : edge);
@@ -195,6 +198,8 @@ namespace SeasonReview
 
             var outer = new VisualElement { pickingMode = PickingMode.Ignore };
             outer.style.flexDirection = FlexDirection.Column;
+            outer.style.flexGrow = new StyleFloat(1f);
+            outer.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             outer.style.alignItems = new StyleEnum<Align>(stack ? Align.FlexStart : Align.Center);
             if (!_moveBroken) box.Add(_mvBar.BuildHandleBar(this, _barHolder, box, look, "점수판", _barPlace == "tr", _barPlace == "tc" ? 710f : BarSideX, BarTopY, 500f,
                 f => { outer.style.display = f ? DisplayStyle.None : DisplayStyle.Flex; }));
@@ -257,6 +262,7 @@ namespace SeasonReview
 
                 _sbScorePill.style.marginLeft = _sbScorePill.style.marginRight = new StyleLength(slim ? 8f : 10f);
                 Color spBg = slim ? Color.clear : ribbon ? Pc(10, 20, 46) : split ? Pc(8, 228, 132) : wings ? Pc(24, 9, 36) : led ? Pc(18, 13, 4) : sk == "band" ? Pc(18, 18, 18, 0.98f) : look.CloseBg;
+                if (family && !slim) spBg = split ? Set51.Mint : Set51.Ink;
                 _sbScorePill.style.backgroundColor = new StyleColor(spBg);
                 if (!slim)
                 {
@@ -276,11 +282,13 @@ namespace SeasonReview
 
             _barClockPill = new VisualElement { pickingMode = PickingMode.Ignore }; _barClockPill.style.flexDirection = FlexDirection.Row; _barClockPill.style.alignItems = new StyleEnum<Align>(Align.Center);
             Color clkBg = slim ? Color.clear : split ? Pc(246, 248, 252, 0.98f) : underClock ? Pc(18, 12, 30, 0.96f) : paper ? Pc(226, 217, 200) : sk == "stack" ? new Color(edge.r, edge.g, edge.b, 0.16f) : look.CloseBg;
+            if (family && !stack && !slim) clkBg = split ? Set51.Text : Set51.Cell;
             _barClockPill.style.backgroundColor = new StyleColor(clkBg); Round(_barClockPill, 4f); Pad(_barClockPill, slim ? 4f : 8f, 2f);
             Color minCol = split ? Pc(16, 20, 32) : underClock ? Color.white : look.Accent;
             Color perCol = split ? Pc(66, 76, 94) : underClock ? Pc(214, 220, 232) : look.Dim;
+            if (family && !split) { minCol = Set51.Mint; perCol = Set51.Muted; }
             _barMin = GoalLabel("", Mathf.Max(slim ? 16.5f : 18f, minFs), minCol, bold: true); _barMin.style.marginRight = new StyleLength(5f);
-            _sbStopChip = GoalLabel("", Mathf.Max(15f, minFs), split ? Pc(180, 20, 42) : Pc(255, 204, 78), bold: true); _sbStopChip.style.marginRight = new StyleLength(5f); _sbStopChip.style.display = DisplayStyle.None;
+            _sbStopChip = GoalLabel("", Mathf.Max(15f, minFs), split ? Pc(180, 20, 42) : family ? Set51.Gold : Pc(255, 204, 78), bold: true); _sbStopChip.style.marginRight = new StyleLength(5f); _sbStopChip.style.display = DisplayStyle.None;
             _barPeriod = GoalLabel("", Mathf.Max(14.5f, minFs), perCol, bold: true);
             _barClockPill.Add(_barMin); _barClockPill.Add(_sbStopChip); _barClockPill.Add(_barPeriod);
 
@@ -345,14 +353,14 @@ namespace SeasonReview
             }
             else if (ribbon && _sbHomeWing != null && _sbAwayWing != null)
             {
-                var plate = Pc(243, 246, 250, 0.98f); var ink = Pc(15, 23, 42);
+                var plate = look.Id == "muk" ? Set51.Text : Pc(243, 246, 250, 0.98f); var ink = look.Id == "muk" ? Set51.Ink : Pc(15, 23, 42);
                 _sbHomeWing.style.backgroundColor = _sbAwayWing.style.backgroundColor = new StyleColor(plate);
                 _barHome.style.color = _barAway.style.color = new StyleColor(ink);
                 _barHs.style.color = _barDash.style.color = _barAs.style.color = new StyleColor(Color.white);
             }
             else if (split && _sbHomeWing != null && _sbAwayWing != null)
             {
-                _sbHomeWing.style.backgroundColor = _sbAwayWing.style.backgroundColor = new StyleColor(Pc(34, 11, 46));
+                _sbHomeWing.style.backgroundColor = _sbAwayWing.style.backgroundColor = new StyleColor(look.Id == "muk" ? Set51.Head : Pc(34, 11, 46));
                 _barHome.style.color = _barAway.style.color = new StyleColor(Color.white);
                 _barHs.style.color = _barDash.style.color = _barAs.style.color = new StyleColor(Pc(16, 8, 24));
             }

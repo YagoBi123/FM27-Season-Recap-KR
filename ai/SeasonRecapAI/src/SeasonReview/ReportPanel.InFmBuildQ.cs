@@ -42,6 +42,16 @@ namespace SeasonReview
         internal bool HasTime(long now) => _started && now - _start < _limit;
         internal void Hold() => _used = true;
 
+        // Speculative startup work runs last. Never request a reservation or
+        // change the fairness cursor, even if no spare frame ever becomes available.
+        internal bool TryTakeIdle(long now)
+        {
+            if (!_started || _used || _reserved != 0 || _denied != 0 ||
+                now - _start >= _limit - _limit / 4) return false;
+            _used = true;
+            return true;
+        }
+
         internal bool TryTake(InFmWork part, long now)
         {
             int bit = 1 << (int)part;
@@ -199,7 +209,7 @@ namespace SeasonReview
                     if (op is "PublishSlot" or "BuildMore" or "AttachBandHeader" ||
                         (piece == "coin" && (_coinObject == null || op == "CreateDocument")) ||
                         (piece == "goal" && op == "BuildBandNames") || (piece == "cap" && op == "BuildFrame") ||
-                        (piece == "pp" && op == "BuildMvp") ||
+                        (piece == "pp" && op is "BuildMvp" or "PrepareFirstRow" or "FirstRowText" or "FirstRowBadges") ||
                         (piece == "scorer" && op is "BuildHeroAndTiles" or "CompactDone") ||
                         (op == "CreateDocument" && piece is "goal" or "scorer" or "push" or "pp")) return false;
                     now = Stopwatch.GetTimestamp();

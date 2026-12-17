@@ -62,12 +62,13 @@ namespace SeasonReview
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
             SampleInFmSpoiler(start);
+            using (LiveAlloc.Measure(LiveAlloc.Move))
             using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)
             {
                 TickInFmMove(start);
                 try { TickHoverReveal(); } catch (Exception) { }
             }
-            try { TickFmBottom(_ifAside); } catch (Exception) { }   // fm-bottom-v1
+            try { using (LiveAlloc.Measure(LiveAlloc.Bottom)) TickFmBottom(_ifAside); } catch (Exception) { }   // fm-bottom-v1
             if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
             if (_partsOn) _partsFrames++;
             if (_weblookOn) _weblookFrames++;
@@ -261,25 +262,45 @@ namespace SeasonReview
             else if (_ifPlace == "tr") { column.style.right = 24f; column.style.top = 64f; }
             else { column.style.left = 0f; column.style.right = 0f; column.style.top = 112f; }
 
-            // Score strip: 먹빛 box, amber tag, clock, score.
+            // The optional legacy strip shares the broadcast clock and team edge.
+            // The separate legacy goal prototype retains its existing settings.
             _ifStrip = new VisualElement();
             _ifStrip.pickingMode = PickingMode.Ignore;
             _ifStrip.style.flexDirection = _moveOn ? FlexDirection.Column : FlexDirection.Row;
             if (!_moveOn) _ifStrip.style.alignItems = new StyleEnum<Align>(Align.Center);
             var look = _igLook; _ifAppliedSet = _setsActiveId;
-            _ifStrip.style.backgroundColor = new StyleColor(look.Bg);
+            bool family = _setsActiveId == "muk";
+            var strip = family ? Set51.Standard : look;
+            _ifStrip.style.backgroundColor = new StyleColor(strip.Bg);
             _ifStrip.style.borderTopWidth = _ifStrip.style.borderBottomWidth = _ifStrip.style.borderLeftWidth = _ifStrip.style.borderRightWidth = new StyleFloat(1f);
-            _ifStrip.style.borderTopColor = _ifStrip.style.borderBottomColor = _ifStrip.style.borderLeftColor = _ifStrip.style.borderRightColor = new StyleColor(look.Border);
-            Round(_ifStrip, 6f);
+            _ifStrip.style.borderTopColor = _ifStrip.style.borderBottomColor = _ifStrip.style.borderLeftColor = _ifStrip.style.borderRightColor = new StyleColor(strip.Border);
+            if (family) Set51.Frame(_ifStrip, Set51.Club(strip.ClubEdge), 1f);
+            else Round(_ifStrip, 6f);
             Pad(_ifStrip, 10f, 5f);
-            var tag = _ifTag = Text("야고비 · FM 안", 12f, look.Accent, wrap: false);
+            var tag = _ifTag = Text("야고비 · FM 안", family ? FloorPx(14f) : 12f, strip.Accent, wrap: false);
             tag.style.marginRight = new StyleLength(10f);
-            _ifClock = Text("", 15f, look.Dim, wrap: false);
+            _ifClock = Text("", family ? FloorPx(17f) : 15f, family ? Set51.Mint : strip.Dim, wrap: false);
             _ifClock.style.marginRight = new StyleLength(10f);
             _ifClock.style.minWidth = new StyleLength(40f);
-            _ifScore = Text("", 15f, look.Text, wrap: false);
-            if (_moveOn) { _ifStripRow = new VisualElement { pickingMode = PickingMode.Ignore }; _ifStripRow.style.flexDirection = FlexDirection.Row; _ifStripRow.style.alignItems = new StyleEnum<Align>(Align.Center); _ifStripRow.Add(tag); _ifStripRow.Add(_ifClock); _ifStripRow.Add(_ifScore); _ifStrip.Add(_mvStrip.BuildHandleBar(this, column, _ifStrip, look, "점수 띠", _ifPlace == "tr", _ifPlace == "tc" ? 780f : 24f, _ifPlace == "tr" ? 64f : 112f, 340f, f => { _ifStripRow.style.display = f ? DisplayStyle.None : DisplayStyle.Flex; if (f) SetGoalVisible(false); })); _ifStrip.Add(_ifStripRow); }
+            _ifScore = Text("", family ? FloorPx(17f) : 15f, strip.Text, wrap: false);
+            if (family)
+            {
+                _ifClock.style.backgroundColor = new StyleColor(Set51.Cell);
+                _ifClock.style.flexShrink = new StyleFloat(0f);
+                _ifClock.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                Try(() => _ifClock.style.unityFontStyleAndWeight = _ifScore.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
+                // Lose the optional branding first if a side grip narrows the strip.
+                tag.style.flexShrink = new StyleFloat(8f);
+                tag.style.minWidth = new StyleLength(0f);
+                tag.style.overflow = _ifScore.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                _ifScore.style.flexShrink = new StyleFloat(1f);
+                Try(() => tag.style.textOverflow = _ifScore.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+                Pad(_ifClock, 7f, 2f);
+                Round(_ifClock, 4f);
+            }
+            if (_moveOn) { _ifStripRow = new VisualElement { pickingMode = PickingMode.Ignore }; _ifStripRow.style.flexDirection = FlexDirection.Row; _ifStripRow.style.alignItems = new StyleEnum<Align>(Align.Center); _ifStripRow.Add(tag); _ifStripRow.Add(_ifClock); _ifStripRow.Add(_ifScore); _ifStrip.Add(_mvStrip.BuildHandleBar(this, column, _ifStrip, strip, "점수 띠", _ifPlace == "tr", _ifPlace == "tc" ? 780f : 24f, _ifPlace == "tr" ? 64f : 112f, 340f, f => { _ifStripRow.style.display = f ? DisplayStyle.None : DisplayStyle.Flex; if (f) SetGoalVisible(false); })); _ifStrip.Add(_ifStripRow); }
             else { _ifStrip.Add(tag); _ifStrip.Add(_ifClock); _ifStrip.Add(_ifScore); }
+            if (_moveOn) _ifStripRow.style.flexGrow = new StyleFloat(1f);
             column.Add(_ifStrip);
 
             // GOAL card (hidden until a goal).

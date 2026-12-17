@@ -11,13 +11,15 @@ namespace SeasonReview
 {
     /// <summary>
     /// infm-ftbody-v1 (61 ftbody, default ON via <c>InFmExtraOn("ftbody")</c>; <c>-ftbody</c> falls back to full A+ header/MOM):
-    /// Headless, 100% opaque (<c>#101218</c>) full-time body card placed directly beneath FM's own full-time result header
+    /// Headless, 100% opaque (<c>#0b182b</c> by default) full-time body card placed directly beneath FM's own full-time result header
     /// (650 x &lt;=300 px at 1080p, top = FM result header bottom or 22% fallback, 12 px real text floor at 720p).
     /// Eliminates duplicate crests/score/MOM and post-match background bleed-through while keeping pass-map tab, drag/fold/close, and ft-leave.
     /// </summary>
     internal sealed partial class ReportPanel
     {
         private static readonly int[] MileSteps = { 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100 };   // kept for FT milestone line (GPT-68 moved the scorer copy out)
+        // Both result panels use the same broadcast palette while retaining explicit skin choices.
+        private InFmLook ResultLook => _igLook.Id == "muk" ? Set51.Standard : _igLook;
         private const float FtLegacyTopY = 146f, FtLegacyW = 620f, FtLegacyH = 360f, FtLegacyLeftW = 310f;
         private const float FtBodyW = 650f, FtBodyMaxH = 300f, FtBodyLeftW = 318f, FtDefaultHeaderFrac = 0.22f, FtHeaderGapPx = 6f;
         private const double FtHoldSeconds = 600.0;
@@ -494,7 +496,7 @@ namespace SeasonReview
 
             SetFtText(_ftHomeCrestIni, Short3Club(d.home));
             SetFtText(_ftAwayCrestIni, Short3Club(d.away));
-            Color gold = Pc(242, 177, 52), oppBlue = Pc(31, 79, 168);
+            Color gold = Set51.Gold, oppBlue = Set51.Cell;
             if (_ftHomeCrestBox != null)
             {
                 _ftHomeCrestBox.style.backgroundColor = new StyleColor(_ftHomeCrestTex != null ? Color.clear : (d.mineHome ? gold : oppBlue));
@@ -527,15 +529,22 @@ namespace SeasonReview
         private void ApplyFtCardBounds(bool folded)
         {
             if (_ftCard == null) return;
+            // The mover owns a fixed height only after an edge drag. Reapplying
+            // tab bounds must not cancel that drag or double-scale a restored size.
+            var height = _ftCard.style.height;
+            float explicitH = !folded && _mvFt.HeightRatio != 1f &&
+                height.keyword == StyleKeyword.Undefined && height.value.unit == LengthUnit.Pixel
+                ? height.value.value : 0f;
             if (_ftBuiltBody)
             {
                 _ftCard.style.minHeight = new StyleLength(0f);
                 bool cap300 = !folded && _ftTabIdx == 0 && !_ftBuilt720;
-                _ftCard.style.maxHeight = cap300 ? new StyleLength(FtPx(FtBodyMaxH)) : new StyleLength(StyleKeyword.None);
+                _ftCard.style.maxHeight = cap300 ? new StyleLength(Mathf.Max(FtPx(FtBodyMaxH), explicitH)) : new StyleLength(StyleKeyword.None);
             }
             else
             {
-                _ftCard.style.minHeight = new StyleLength(folded ? 0f : FtLegacyMinHeight());
+                float minimum = FtLegacyMinHeight();
+                _ftCard.style.minHeight = new StyleLength(folded ? 0f : explicitH > 0 ? Mathf.Min(minimum, explicitH) : minimum);
                 _ftCard.style.maxHeight = new StyleLength(StyleKeyword.None);
             }
         }
@@ -561,7 +570,7 @@ namespace SeasonReview
             SetFtDisplay(_ftDeskPane, _ftTabIdx == 0);
             SetFtDisplay(_ftPassPane, hasPm && _ftTabIdx == 1);
             ApplyFtCardBounds(folded);
-            if (hasPm) TickFtPassPane(_igLook, edge);
+            if (hasPm) TickFtPassPane(ResultLook, edge);
         }
 
         private static float FitFtClubFontSize(string shortClub, bool is720, float minFs)
@@ -592,19 +601,20 @@ namespace SeasonReview
         private void PopulateInFmFt(LiveMatch.Detail d)
         {
             EnsureFtPixelIcons();
-            var look = _igLook;
+            var look = ResultLook;
             var sd = LiveHub.LastSeasonData;
             bool is720 = _ftBuilt720;
             bool bodyOnly = _ftBuiltBody;
             float minFs = 12f / PpPanelScale();
             Color? rawOurCol = TryGetOurClubColor();
             Color edge = look.ResolveClubEdge(rawOurCol);
-            Color gold = Pc(242, 177, 52); // #f2b134
-            Color accentCol = look.Light ? look.Accent : gold;
-            Color fgMain = look.Light ? look.Text : Pc(237, 237, 237);
-            Color fgSub = look.Light ? look.Text : Pc(225, 227, 232);
-            Color fgDim = look.Light ? look.Dim : Pc(141, 146, 154);
-            Color greenPill = Pc(31, 157, 85);
+            Color gold = Set51.Gold;
+            Color accentCol = look.Accent;
+            Color fgMain = look.Text;
+            Color fgSub = look.Id == "muk" ? Set51.Muted : look.Text;
+            Color fgDim = look.Dim;
+            Color greenPill = Set51.Mint;
+            if (bodyOnly) _ftSurface.style.borderTopColor = new StyleColor(Set51.Club(edge));
 
             int hs = Whole(d.hs), @as = Whole(d.@as);
             ResolveFtOutcome(d, hs, @as, out int tone, out string resTxt, out string pkTxt);
@@ -652,13 +662,13 @@ namespace SeasonReview
                 : (isLeague && ourPlayed > 0 ? ScoreText(ourPlayed) + "R" : "");
             string compMeta = comp.Length > 0 && roundPart.Length > 0 ? comp + " " + roundPart : comp + roundPart;
 
-            // Goals strip at top of ftbody: Left (home scorers + assist + red cards) | Center ('FULL TIME · 대회 라운드') | Right (away scorers + assist + red cards)
-            string centerTxt = compMeta.Length > 0 ? "FULL TIME · " + compMeta : "FULL TIME";
+            // Goals strip at top of ftbody: Left (home scorers + assist + red cards) | Center ('경기 종료 · 대회 라운드') | Right (away scorers + assist + red cards)
+            string centerTxt = compMeta.Length > 0 ? "경기 종료 · " + compMeta : "경기 종료";
             if (bodyOnly && pkClean.Length > 0) centerTxt += " · " + pkClean.Trim('(', ')').Trim();
             SetFtText(_ftSubCenterLbl, centerTxt);
 
-            BuildFtSubSideStrings(d, wantHome: true, out string hGoalsRich, out string hRedsTxt);
-            BuildFtSubSideStrings(d, wantHome: false, out string aGoalsRich, out string aRedsTxt);
+            BuildFtSubSideStrings(d, wantHome: true, out string hGoalsRich, out string hRedsTxt, look.Light);
+            BuildFtSubSideStrings(d, wantHome: false, out string aGoalsRich, out string aRedsTxt, look.Light);
 
             SetFtDisplay(_ftHomeGoalWrap, hGoalsRich.Length > 0);
             SetFtRichText(_ftHomeGoalsLbl, hGoalsRich);
@@ -760,7 +770,7 @@ namespace SeasonReview
                     SetFtDisplay(_ftLeftMetaTriImg, true);
                     SetPicture(_ftLeftMetaTriImg, diff > 0 ? _ftTexUpGold : _ftTexDownRed);
                     SetFtText(_ftLeftMetaDelta, ScoreText(Math.Abs(diff)));
-                    Color mCol = diff > 0 ? accentCol : Pc(224, 82, 99);
+                    Color mCol = diff > 0 ? accentCol : look.CancelEdge;
                     _ftLeftMetaPre.style.color = _ftLeftMetaPost.style.color = _ftLeftMetaDelta.style.color = new StyleColor(mCol);
                 }
                 else
@@ -799,16 +809,15 @@ namespace SeasonReview
                     {
                         SetPicture(_ftTblDeltaTri[i], rowDelta > 0 ? (r.Mine ? _ftTexUpGold : _ftTexUpGreen) : _ftTexDownRed);
                         SetFtText(_ftTblDelta[i], ScoreText(Math.Abs(rowDelta)));
-                        _ftTblDelta[i].style.color = new StyleColor(rowDelta > 0 ? (r.Mine ? accentCol : Pc(63, 208, 122)) : Pc(224, 82, 99));
+                        _ftTblDelta[i].style.color = new StyleColor(rowDelta > 0 ? (r.Mine ? accentCol : look.Light ? Pc(21, 113, 92) : Set51.Mint) : look.CancelEdge);
                     }
 
                     SetFtText(_ftTblGd[i], (r.Gd > 0 ? "+" : "") + ScoreText(r.Gd));
                     SetFtText(_ftTblPts[i], ScoreText(r.Points));
                     _ftTblPts[i].style.color = new StyleColor(fgMain);
 
-                    Color mineRowBg = look.Light
-                        ? new Color(accentCol.r, accentCol.g, accentCol.b, 0.12f)
-                        : new Color(0.949f, 0.694f, 0.204f, 0.14f);
+                    Color mineRowBg = look.Id == "muk" ? Set51.Cell
+                        : new Color(accentCol.r, accentCol.g, accentCol.b, 0.12f);
                     _ftTblRowEls[i].style.backgroundColor = new StyleColor(r.Mine ? mineRowBg : Color.clear);
                     _ftTblRowEls[i].style.borderLeftWidth = new StyleFloat(r.Mine ? FtPx(3f) : 0f);
                     _ftTblRowEls[i].style.borderLeftColor = new StyleColor(accentCol);
@@ -868,14 +877,14 @@ namespace SeasonReview
                     if (hasMomR)
                     {
                         _ftMomVal.style.backgroundColor = new StyleColor(greenPill);
-                        _ftMomVal.style.color = new StyleColor(Color.white);
+                        _ftMomVal.style.color = new StyleColor(Set51.Ink);
                     }
                     string momLine = BuildFtDeskMomLine(d, momMan, momRaw, hs, @as);
                     if (momLine.Length == 0 && !momOurs) momLine = ShortClub(d.mineHome ? d.away : d.home) + " · 오늘의 선수";
                     SetFtText(_ftMomLine, momLine);
                     SetFtDisplay(_ftMomLine, momLine.Length > 0);
 
-                    string seaRich = BuildFtMomSeasonRichLine(sd, d, momRaw, momMan, momOurs, alreadyInSd);
+                    string seaRich = BuildFtMomSeasonRichLine(sd, d, momRaw, momMan, momOurs, alreadyInSd, look.Light);
                     SetFtRichText(_ftMomSeaLbl, seaRich);
                     SetFtDisplay(_ftMomSeaLbl, seaRich.Length > 0);
 
@@ -1031,7 +1040,7 @@ namespace SeasonReview
             if (d == null) return;
             // These four FT fields were also recovered outside the Info filter. Use the same
             // availability-aware lookup as HT, including when the filtered side alone arrived.
-            string hi = light ? "#16130f" : "#ededed";
+            string hi = light ? "#16130f" : "#f7faff";
             string Part(string label, LiveMatch.StatSnap stat, bool pair = true)
             {
                 if (!stat.Any) return "";
@@ -1052,7 +1061,7 @@ namespace SeasonReview
             }
         }
 
-        private static string BuildFtMomSeasonRichLine(SeasonData sd, LiveMatch.Detail d, string momRaw, LiveMatch.Man momMan, bool momOurs, bool alreadyInSd)
+        private static string BuildFtMomSeasonRichLine(SeasonData sd, LiveMatch.Detail d, string momRaw, LiveMatch.Man momMan, bool momOurs, bool alreadyInSd, bool light)
         {
             if (sd == null || !momOurs || string.IsNullOrWhiteSpace(momRaw)) return "";
             int baseG = 0, baseA = 0, clubBestG = 0;
@@ -1090,9 +1099,10 @@ namespace SeasonReview
                 }
             }
 
-            string left = totG > 0 && totA > 0 ? $"시즌 <color=#f2b134><b>{ScoreText(totG)}골</b></color> {ScoreText(totA)}도움"
-                : totG > 0 ? $"시즌 <color=#f2b134><b>{ScoreText(totG)}골</b></color>"
-                : totA > 0 ? $"시즌 <color=#f2b134><b>{ScoreText(totA)}도움</b></color>" : "";
+            string highlight = light ? "#143f87" : "#ffca52";
+            string left = totG > 0 && totA > 0 ? $"시즌 <color={highlight}><b>{ScoreText(totG)}골</b></color> {ScoreText(totA)}도움"
+                : totG > 0 ? $"시즌 <color={highlight}><b>{ScoreText(totG)}골</b></color>"
+                : totA > 0 ? $"시즌 <color={highlight}><b>{ScoreText(totA)}도움</b></color>" : "";
 
             string right = "";
             if (totG > 0 && clubBestG > totG && clubBestG - totG <= 6)
@@ -1341,8 +1351,8 @@ namespace SeasonReview
                 for (int i = take - 1; i >= 0; i--) box5[bCount++] = recent[i];
             }
 
-            // .W #1f9d55 green, .D #4a4d55 slate-grey, .L #b8323f red
-            Color winBox = Pc(31, 157, 85), drawBox = Pc(74, 77, 85), lossBox = Pc(184, 50, 63);
+            // Keep the explicit 승/무/패 glyphs, including for identical team colours.
+            Color winBox = Set51.Mint, drawBox = Set51.Muted, lossBox = Set51.Red;
             for (int i = 0; i < FtFormBoxes; i++)
             {
                 bool on = i < bCount;
@@ -1373,8 +1383,8 @@ namespace SeasonReview
             SetFtDisplay(_ftFormTailLbl, tail.Length > 0);
             if (tail.Length > 0)
             {
-                Color streakGold = light ? Pc(176, 114, 10) : Pc(242, 177, 52);
-                _ftFormTailLbl.style.color = new StyleColor(lRun >= 2 ? Pc(224, 82, 99) : streakGold);
+                Color streakGold = light ? Pc(20, 63, 135) : ResultLook.Accent;
+                _ftFormTailLbl.style.color = new StyleColor(lRun >= 2 ? ResultLook.CancelEdge : streakGold);
             }
         }
 
@@ -1623,13 +1633,13 @@ namespace SeasonReview
                     _ftFaces.TryGetValue(ShortPerson(raw), out tex);
             }
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = box.style.borderLeftColor = new StyleColor(ringCol);
-            box.style.backgroundColor = new StyleColor(Pc(42, 43, 48));
+            box.style.backgroundColor = new StyleColor(Set51.Cell);
             if (tex != null) SetPicture(face, tex);
             SetFtDisplay(face, tex != null);
             SetFtDisplay(init, tex == null);
             if (tex == null && init != null)
             {
-                init.style.color = new StyleColor(Pc(218, 222, 230));
+                init.style.color = new StyleColor(Set51.Text);
                 string ini = AvatarInitials(name);
                 if (init.text != ini) init.text = ini;
             }
@@ -1787,7 +1797,7 @@ namespace SeasonReview
             _ftSettings = own;
             root.pickingMode = PickingMode.Ignore;
 
-            var look = _igLook;
+            var look = ResultLook;
             bool is720 = _ftBuilt720 = PpPanelScale() < 0.74f;
             bool bodyOnly = _ftBuiltBody = IsFtBodyWanted;
             _ftBodyStatic = bodyOnly;
@@ -1808,19 +1818,19 @@ namespace SeasonReview
                 ? Mathf.Round(cardW * (bodyOnly ? 0.466f : 0.50f))
                 : FtPx(bodyOnly ? FtBodyLeftW : FtLegacyLeftW);
 
-            Color gold = Pc(242, 177, 52); // #f2b134
-            Color accentCol = look.Light ? look.Accent : gold;
-            // 100% SOLID opaque card surface (alpha = 1.0f: #101218 for dark InFmLook, opaque look.Bg for light InFmLook)
-            Color cardBg = look.Light ? new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f) : Pc(16, 18, 24);
-            Color cardBorder = look.Light ? new Color(look.Border.r, look.Border.g, look.Border.b, 1f) : Pc(40, 45, 56); // #282d38
-            Color fgMain = look.Light ? look.Text : Pc(237, 237, 237);
-            Color fgDim = look.Light ? look.Dim : Pc(141, 146, 154);
-            Color fgKey = look.Light ? look.Dim : Pc(154, 160, 168);
-            Color subGoalFg = look.Light ? look.Text : (bodyOnly ? Pc(224, 227, 234) : Pc(217, 201, 204));
-            Color hairline = look.Light ? new Color(0f, 0f, 0f, 0.10f) : new Color(1f, 1f, 1f, 0.075f);
-            Color chipBg = look.Light ? new Color(0f, 0f, 0f, 0.06f) : Pc(26, 29, 38);
-            Color scorePillBg = look.Light ? new Color(0f, 0f, 0f, 0.07f) : Pc(34, 37, 45);
-            Color footerBg = look.Light ? new Color(0f, 0f, 0f, 0.035f) : new Color(1f, 1f, 1f, 0.035f);
+            bool stock = look.Id == "muk";
+            Color gold = Set51.Gold;
+            Color accentCol = look.Accent;
+            // The native result header may overlap a bright scene. Keep the surface opaque.
+            Color cardBg = new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f);
+            Color cardBorder = new Color(look.Border.r, look.Border.g, look.Border.b, 1f);
+            Color fgMain = look.Text, fgDim = look.Dim;
+            Color fgKey = stock ? Set51.Sky : look.Accent;
+            Color subGoalFg = look.Text;
+            Color hairline = look.Divider;
+            Color chipBg = stock ? Set51.Cell : look.Cell;
+            Color scorePillBg = stock ? Set51.Head : look.Cell;
+            Color footerBg = stock ? Set51.Head : look.CloseBg;
 
             float topPanel = bodyOnly ? ResolveFtBodyTopPanel(out _ftHdrMeasured, out _ftHdrDiag) : (FtLegacyTopY / InFmTextK());
 
@@ -1849,28 +1859,28 @@ namespace SeasonReview
             _ftSurface = MakeFtCol();
             _ftSurface.style.flexGrow = new StyleFloat(1f);
             _ftSurface.style.backgroundColor = new StyleColor(cardBg);
-            _ftSurface.style.borderTopWidth = _ftSurface.style.borderRightWidth = _ftSurface.style.borderBottomWidth = _ftSurface.style.borderLeftWidth = new StyleFloat(1f);
-            _ftSurface.style.borderTopColor = _ftSurface.style.borderRightColor = _ftSurface.style.borderBottomColor = _ftSurface.style.borderLeftColor = new StyleColor(cardBorder);
+            Set51.Frame(_ftSurface, Set51.Club(look.ResolveClubEdge(TryGetOurClubColor())), FtPx(1f));
+            _ftSurface.style.borderRightColor = _ftSurface.style.borderBottomColor = _ftSurface.style.borderLeftColor = new StyleColor(cardBorder);
             if (_clip) _ftSurface.style.overflow = _hidden;
-            Round(_ftSurface, FtPx(bodyOnly ? 8f : 7f));
 
             // Build compact goals strip & compact 데스크 | 패스맵 tab pills
             _ftTabRow = MakeFtRow();
             _ftTabRow.pickingMode = PickingMode.Position;
-            _ftTabDeskLbl = GoalLabel("데스크", fs10, Pc(20, 16, 10), bold: true);
+            _ftTabDeskLbl = GoalLabel("데스크", fs10, Set51.Ink, bold: true);
             Round(_ftTabDeskLbl, FtPx(3f));
             Pad(_ftTabDeskLbl, FtPx(6f), FtPx(1.5f));
             _ftTabDeskLbl.style.marginRight = new StyleLength(FtPx(4f));
             _ftTabPassLbl = GoalLabel("패스맵", fs10, fgKey, bold: true);
             Round(_ftTabPassLbl, FtPx(3f));
             Pad(_ftTabPassLbl, FtPx(6f), FtPx(1.5f));
-            StyleFtCompactTabPill(_ftTabDeskLbl, true, look.Light);
-            StyleFtCompactTabPill(_ftTabPassLbl, false, look.Light);
+            StyleFtCompactTabPill(_ftTabDeskLbl, true, look);
+            StyleFtCompactTabPill(_ftTabPassLbl, false, look);
             _ftTabRow.Add(_ftTabDeskLbl);
             _ftTabRow.Add(_ftTabPassLbl);
             SetFtDisplay(_ftTabRow, HasPassMapTab());
 
             _ftGoalsRow = MakeFtRow();
+            _ftGoalsRow.style.backgroundColor = new StyleColor(stock ? Set51.Head : look.Head);
             _ftGoalsRow.style.position = new StyleEnum<Position>(Position.Relative);
             _ftGoalsRow.style.paddingLeft = _ftGoalsRow.style.paddingRight = new StyleLength(FtPx(bodyOnly ? 14f : 16f));
             _ftGoalsRow.style.paddingTop = new StyleLength(FtPx(6f));
@@ -1911,11 +1921,14 @@ namespace SeasonReview
             subLeft.Add(_ftHomeRedWrap);
 
             var subCenter = MakeFtRow();
-            subCenter.style.flexShrink = new StyleFloat(0f);
+            subCenter.style.flexShrink = new StyleFloat(1f);
+            subCenter.style.maxWidth = new StyleLength(Length.Percent(58f));
             subCenter.style.marginLeft = subCenter.style.marginRight = new StyleLength(FtPx(8f));
-            _ftSubCenterLbl = GoalLabel("FULL TIME", bodyOnly ? fs11 : fs10, look.Light ? accentCol : gold, bold: true);
-            _ftSubCenterLbl.style.flexShrink = new StyleFloat(0f);
-            Try(() => _ftSubCenterLbl.style.letterSpacing = new StyleLength(new Length(FtPx(1.2f), LengthUnit.Pixel)));
+            _ftSubCenterLbl = GoalLabel("경기 종료", bodyOnly ? fs11 : fs10, accentCol, bold: true);
+            _ftSubCenterLbl.style.flexShrink = new StyleFloat(1f);
+            _ftSubCenterLbl.style.minWidth = new StyleLength(0f);
+            _ftTabRow.style.flexShrink = new StyleFloat(0f);
+            Try(() => _ftSubCenterLbl.style.letterSpacing = new StyleLength(new Length(FtPx(0.35f), LengthUnit.Pixel)));
             subCenter.Add(_ftSubCenterLbl);
             if (bodyOnly)
             {
@@ -1960,12 +1973,7 @@ namespace SeasonReview
             VisualElement dragAnchor;
             if (bodyOnly)
             {
-                // 1. Headless top: 2-px solid gold line (#f2b134) immediately over the goals strip
-                _ftHeadGoldLine = new VisualElement { pickingMode = PickingMode.Ignore };
-                _ftHeadGoldLine.style.height = new StyleLength(FtPx(2f));
-                _ftHeadGoldLine.style.flexShrink = new StyleFloat(0f);
-                _ftHeadGoldLine.style.backgroundColor = new StyleColor(gold);
-                _ftSurface.Add(_ftHeadGoldLine);
+                // The shared 3px club rule occupies the original border + line height.
                 _ftSurface.Add(_ftGoalsRow);
                 dragAnchor = _ftDragZone;
             }
@@ -1987,7 +1995,7 @@ namespace SeasonReview
                 hWing.style.flexBasis = new StyleLength(0f);
                 hWing.style.minWidth = new StyleLength(0f);
                 _ftHomeCrestBox.style.marginRight = new StyleLength(FtPx(12f));
-                _ftHomeLbl = GoalLabel("", fs17, Pc(237, 237, 237), bold: true);
+                _ftHomeLbl = GoalLabel("", fs17, Set51.Text, bold: true);
                 _ftHomeLbl.style.flexShrink = new StyleFloat(1f);
                 hWing.Add(_ftHomeCrestBox);
                 hWing.Add(_ftHomeLbl);
@@ -2012,7 +2020,7 @@ namespace SeasonReview
                 aWing.style.flexBasis = new StyleLength(0f);
                 aWing.style.minWidth = new StyleLength(0f);
                 Try(() => aWing.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
-                _ftAwayLbl = GoalLabel("", fs17, Pc(237, 237, 237), bold: true);
+                _ftAwayLbl = GoalLabel("", fs17, Set51.Text, bold: true);
                 _ftAwayLbl.style.flexShrink = new StyleFloat(1f);
                 Try(() => _ftAwayLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                 _ftAwayCrestBox.style.marginLeft = new StyleLength(FtPx(12f));
@@ -2056,7 +2064,8 @@ namespace SeasonReview
 
             float colPadY = FtPx(bodyOnly ? 8f : 9f);
             var left = MakeFtCol();
-            left.style.width = new StyleLength(leftW);
+            // The columns respond to edge drags without scaling type or icons.
+            left.style.width = new StyleLength(Length.Percent(100f * leftW / cardW));
             left.style.flexShrink = new StyleFloat(0f);
             left.style.borderRightWidth = new StyleFloat(1f);
             left.style.borderRightColor = new StyleColor(hairline);
@@ -2065,6 +2074,7 @@ namespace SeasonReview
             var right = MakeFtCol();
             right.style.flexGrow = right.style.flexShrink = new StyleFloat(1f);
             right.style.minWidth = new StyleLength(0f);
+            if (stock) right.style.backgroundColor = new StyleColor(Set51.Sub);
             Pad(right, FtPx(14f), colPadY);
 
             // Left Header: '리그 순위' + '킥오프 5위 -> 3위 ▲ 2' (or '같은 날 다른 결과' + comp name)
@@ -2245,10 +2255,10 @@ namespace SeasonReview
                 var momNmRow = MakeFtRow();
                 _ftMomName = GoalLabel("", fs18, fgMain, bold: true);
                 _ftMomName.style.flexShrink = new StyleFloat(1f);
-                _ftMomVal = GoalLabel("", fs16, Color.white, bold: true);
+                _ftMomVal = GoalLabel("", fs16, Set51.Ink, bold: true);
                 _ftMomVal.style.marginLeft = new StyleLength(FtPx(6f));
                 _ftMomVal.style.flexShrink = new StyleFloat(0f);
-                _ftMomVal.style.backgroundColor = new StyleColor(Pc(31, 157, 85));
+                _ftMomVal.style.backgroundColor = new StyleColor(Set51.Mint);
                 Round(_ftMomVal, FtPx(4f));
                 Pad(_ftMomVal, FtPx(7f), FtPx(2f));
                 momNmRow.Add(_ftMomName);
@@ -2289,9 +2299,9 @@ namespace SeasonReview
                 right.Add(MakeFtHairlineSep(FtPx(7f), hairline));
             }
 
-            // 3b. '흐름' section (header left + gold streak right, 5 form chips below)
+            // 3b. '최근 전적' section (header left + gold streak right, 5 form chips below)
             var fHdrRow = MakeFtRow();
-            var fHdr = GoalLabel("흐름", fs10, fgKey, bold: true);
+            var fHdr = GoalLabel("최근 전적", fs10, fgKey, bold: true);
             Try(() => fHdr.style.letterSpacing = new StyleLength(new Length(FtPx(1.5f), LengthUnit.Pixel)));
             var fSp = new VisualElement { pickingMode = PickingMode.Ignore };
             fSp.style.flexGrow = new StyleFloat(1f);
@@ -2312,7 +2322,7 @@ namespace SeasonReview
             float boxSz = is720 ? Mathf.Max(FtPx(22f), minFs * 1.45f) : FtPx(22f);
             for (int i = 0; i < FtFormBoxes; i++)
             {
-                var cell = GoalLabel("승", fs12, Color.white, bold: true);
+                var cell = GoalLabel("승", fs12, Set51.Ink, bold: true);
                 cell.style.width = cell.style.height = new StyleLength(boxSz);
                 if (i < FtFormBoxes - 1) cell.style.marginRight = new StyleLength(FtPx(4f));
                 cell.style.flexShrink = new StyleFloat(0f);
@@ -2344,12 +2354,12 @@ namespace SeasonReview
 
             // 4. Bottom '기록' strip (milestone-v1; hidden when none)
             _ftMileRow = MakeFtRow();
-            _ftMileRow.style.backgroundColor = new StyleColor(new Color(0.949f, 0.694f, 0.204f, look.Light ? 0.14f : 0.10f));
+            _ftMileRow.style.backgroundColor = new StyleColor(stock ? Set51.Sub : look.Cell);
             _ftMileRow.style.borderTopWidth = new StyleFloat(1f);
             _ftMileRow.style.borderTopColor = new StyleColor(hairline);
             Pad(_ftMileRow, FtPx(14f), FtPx(bodyOnly ? 5.5f : 6.5f));
-            var mileTag = GoalLabel("기록", fs11, Pc(6, 34, 28), bold: true);
-            mileTag.style.backgroundColor = new StyleColor(Pc(79, 209, 197));
+            var mileTag = GoalLabel("기록", fs11, Set51.Ink, bold: true);
+            mileTag.style.backgroundColor = new StyleColor(Set51.Mint);
             mileTag.style.marginRight = new StyleLength(FtPx(8f));
             mileTag.style.flexShrink = new StyleFloat(0f);
             Round(mileTag, FtPx(3f));
@@ -2372,7 +2382,7 @@ namespace SeasonReview
             _ftNextRow.style.borderTopWidth = new StyleFloat(1f);
             _ftNextRow.style.borderTopColor = new StyleColor(hairline);
             Pad(_ftNextRow, FtPx(14f), FtPx(bodyOnly ? 6.5f : 7.5f));
-            var nextTag = GoalLabel("다음", fs11, Pc(20, 16, 10), bold: true);
+            var nextTag = GoalLabel("다음", fs11, Set51.Ink, bold: true);
             nextTag.style.backgroundColor = new StyleColor(gold);
             nextTag.style.marginRight = new StyleLength(FtPx(8f));
             nextTag.style.flexShrink = new StyleFloat(0f);
@@ -2454,9 +2464,9 @@ namespace SeasonReview
             var b = new VisualElement { pickingMode = PickingMode.Ignore };
             b.style.width = b.style.height = new StyleLength(size);
             b.style.flexShrink = new StyleFloat(0f);
-            b.style.backgroundColor = new StyleColor(Pc(42, 43, 48));
+            b.style.backgroundColor = new StyleColor(Set51.Cell);
             b.style.borderTopWidth = b.style.borderRightWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = new StyleFloat(FtPx(2f));
-            b.style.borderTopColor = b.style.borderRightColor = b.style.borderBottomColor = b.style.borderLeftColor = new StyleColor(Pc(242, 177, 52));
+            b.style.borderTopColor = b.style.borderRightColor = b.style.borderBottomColor = b.style.borderLeftColor = new StyleColor(Set51.Gold);
             b.style.alignItems = new StyleEnum<Align>(Align.Center);
             Try(() => b.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
             Round(b, size * 0.5f);
@@ -2470,7 +2480,7 @@ namespace SeasonReview
             fc.style.display = DisplayStyle.None;
             Round(fc, inner * 0.5f);
 
-            var lbl = GoalLabel("", initFs, Pc(218, 222, 230), bold: true);
+            var lbl = GoalLabel("", initFs, Set51.Text, bold: true);
             Try(() => lbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             b.Add(fc);
             b.Add(lbl);
@@ -2486,11 +2496,11 @@ namespace SeasonReview
             close.style.right = new StyleLength(FtPx(5f));
             close.style.fontSize = new StyleLength(Mathf.Max(16f, 12f / PpPanelScale()));
             close.style.color = new StyleColor(look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white);
-            close.style.backgroundColor = new StyleColor(look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.06f, 0.07f, 0.09f, 0.94f));
+            close.style.backgroundColor = new StyleColor(look.Light ? new Color(1f, 1f, 1f, 0.96f) : Set51.Head);
             close.style.width = close.style.height = new StyleLength(22f);
             close.style.paddingLeft = close.style.paddingRight = close.style.paddingTop = close.style.paddingBottom = new StyleLength(0f);
             close.style.borderTopWidth = close.style.borderBottomWidth = close.style.borderLeftWidth = close.style.borderRightWidth = new StyleFloat(1f);
-            close.style.borderTopColor = close.style.borderBottomColor = close.style.borderLeftColor = close.style.borderRightColor = new StyleColor(Pc(242, 177, 52));
+            close.style.borderTopColor = close.style.borderBottomColor = close.style.borderLeftColor = close.style.borderRightColor = new StyleColor(Set51.Gold);
             Try(() => close.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             Round(close, 4f);
             if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
@@ -2601,7 +2611,7 @@ namespace SeasonReview
             _ftHomeGoalWrap = _ftHomeBallIcon = _ftHomeRedWrap = _ftHomeRedCard = null;
             _ftAwayGoalWrap = _ftAwayBallIcon = _ftAwayRedWrap = _ftAwayRedCard = null;
             _ftHomeGoalsLbl = _ftHomeRedsLbl = _ftSubCenterLbl = _ftAwayGoalsLbl = _ftAwayRedsLbl = null;
-            _ftTabsWired = false; _ftPassKey = null; _ftTabKeep.Clear();
+            _ftTabsWired = false; _ftPassKey = null; _ftPitchResize = null; _ftTabKeep.Clear();
             _ftTblSec = _ftLeftSep = _ftOthSec = _ftMomFaceBox = _ftMomFace = _ftTop3Row = _ftFormRow = _ftMileRow = _ftNextRow = null;
             _ftLeftMetaWrap = _ftLeftMetaArrImg = _ftLeftMetaTriImg = null;
             _ftHomeLbl = _ftHsLbl = _ftDashLbl = _ftAsLbl = _ftAwayLbl = _ftPkLbl = null;

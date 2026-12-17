@@ -477,7 +477,7 @@
     } },
     { id: 'yellow', cat: 'sit', sit: ['yellow'], make: function (c) {
       var who = c.ev && c.ev.name; if (!who) return null;
-      return { tag: '경고', t: '경고 받은 선수', g: face(c, who) + '<div class="nx-card"></div>', l1: '<em>' + E(ln(who)) + '</em> · 한 장 더면 퇴장', l2: c.min >= 60 ? '바꿔 줄지 고민할 때예요' : '거친 태클은 조심해야 해요' };
+      return { tag: '경고', t: '경고 받은 선수', g: face(c, who) + '<div class="nx-card"></div>', l1: '<em>' + E(ln(who)) + '</em> · 한 장 더면 퇴장', l2: c.min >= 60 ? '교체 고민' : '태클 조심' };
     } },
     { id: 'rednext', cat: 'sit', sit: ['red_us'], make: function (c) {
       var who = c.ev && c.ev.name, n = nextGame(c); if (!who || !n) return null;
@@ -1261,6 +1261,12 @@
       children(el.querySelector('.pn4-pic'),tpl.content);
     }
   }
+  // top-cut-v1: '브라이턴 앤 호브 앨비언 / 울버햄프턴 원더러스' did not fit the 246-px line → type word off, then the first word when still long
+  function shortClub(n, o) { var cl = function (x) { return H && H.cleanName ? H.cleanName(x || '') : String(x || ''); }, cut = function (x) { x = cl(x); return x.replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town|원더러스|앨비언|Albion|Wanderers|홋스퍼|Hotspur)$/i, '').trim() || x; };
+    n = cl(n); var t = cut(n), w = t.split(' ')[0];   // Fable c54 FIX-2: no bare prefix ('AFC', 'Real', 'West'), and a derby never reads the same on both sides
+    if (t.length > 7 && t.indexOf(' ') > 0 && w.length >= 4 && !/^(AFC|FC|Real|West|East|North|South|Sporting|Athletic|Atlético|Club|Inter|Deportivo|레알|웨스트|이스트|노스|사우스|스포르팅|아틀레티코)$/i.test(w)) t = w;
+    if (o != null) { var p = cut(o), pw = p.split(' ')[0]; if (t === p || t === pw || cut(n) === p) t = cut(n) === p ? n : cut(n); }
+    return t; }
   function pn6Page(p, c, d, o) {
     var m = d && d.liveMatch && d.liveMatch.match || {}, tm = c.tm || {};
     var us = tm.us || d && d.club || '우리 팀', them = tm.th || '상대', r = p.race;
@@ -1272,7 +1278,7 @@
         if (cell && [cell.a,cell.b].every(n => Number.isFinite(n) && n>=0))
           rows.push([label,cell.a,cell.b,cell.u || '']);
       }
-      return {type:'stat',ctx:'기대득점 · '+us+' / '+them,big:mid.a.toFixed(2),sub:mid.b.toFixed(2),stats:rows};
+      return {type:'stat',ctx:'기대득점 · '+shortClub(us,them)+' / '+shortClub(them,us),big:mid.a.toFixed(2),sub:mid.b.toFixed(2),stats:rows};
     }
     if (p.t === 'flow' && p.bar && p.sp > 0 && Array.isArray(p.mo)) {
       var seg = p.bar.seg || [], a = seg[0], b = seg[2];
@@ -1356,7 +1362,7 @@
     }
     if (Number.isFinite(minute) && !incident) goals.push({min:minute});
     var tag = sh.og ? '자책골' : sh.today >= 4 ? '오늘 '+sh.today+'골째' : sh.today === 3 ? '해트트릭' : sh.today === 2 ? '멀티골' : sh.sub ? '교체 '+sh.sub+'분 만에' : '';
-    var ast = sh.ast && sh.ast!=='?' ? sh.ast+' 도움' : '';
+    var ast = sh.ast && sh.ast!=='?' ? ln(sh.ast)+' 도움' : '';   // top-cut-v1: surname, the full name cut the line
     var xg = incident && incident.xg;
     var ctx = sh.ours ? [tag || sh.mean,ast] : [tag,score,sh.mean];
     return {type:sh.ours?'goal':'against',ctx:ctx.filter(Boolean).join(' · ') || score,big:who ? sh.ours ? o.name||who : who : sh.mean || score,

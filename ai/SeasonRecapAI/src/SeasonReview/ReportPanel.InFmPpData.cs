@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Threading.Tasks;
+using System.Text.Json;
 
 namespace SeasonReview
 {
@@ -19,6 +20,14 @@ namespace SeasonReview
             internal readonly string[] Position = new string[24], Display = new string[24], Summary = new string[24],
                 Fitness = new string[24], Rating = new string[24], Word = new string[24];
             internal readonly byte[] Tone = new byte[24];
+
+            // Do not infer the tactic from roster positions, x.Position or the
+            // preferred role of a player. Only FM's in-possession slots reach the pitch.
+            internal string PossessionJson, PitchCaption;
+            internal bool PitchReady;
+            internal readonly string[] PitchSlot = new string[24];
+            private readonly string[] _ipNames = new string[11], _ipSlots = new string[11];
+            private string _ipJson, _ipDay, _ipCaption;
             internal readonly int[] SubOff = new int[PpMaxSubLines], SubOn = new int[PpMaxSubLines], SubMin = new int[PpMaxSubLines];
             internal int Total, Best, Count, Pairs;
             internal bool Four, ByRating, Body, ViewHome, ViewOurs, Held;
@@ -39,13 +48,13 @@ namespace SeasonReview
             private readonly PpRows<LiveMatch.Bench> _hBench = new(CopyBench), _aBench = new(CopyBench);
             private readonly PpRows<LiveMatch.Inc> _hInc = new(CopyIncident), _aInc = new(CopyIncident);
             private readonly PpRows<LiveMatch.Man> _hMen, _aMen;
-            private readonly List<Dictionary<string, double>> _extras = new();
-            private int _nextExtra;
+            private readonly PpExtras _extras = new();
 
             // Only immutable, keyed text survives Reset. Never share caches across workers.
             private struct RowText
             {
-                internal string Name, Display, Short, Fitness, Rating;
+                internal string Name, Display, Short, Fitness, Rating, Summary;
+                internal PpSummaryInputs Inputs;
                 internal bool Four;
                 internal int Cond;
                 internal float Value;
@@ -63,6 +72,9 @@ namespace SeasonReview
             internal void Reset()
             {
                 Array.Clear(Players); Array.Clear(Fallback); Array.Clear(Full); Array.Clear(Sent);
+                Array.Clear(PitchSlot);
+                PossessionJson = PitchCaption = null;
+                PitchReady = false;
                 Array.Clear(Order); Array.Clear(Group); Array.Clear(TopOrder);
                 Array.Clear(Position); Array.Clear(Display); Array.Clear(ShortNames); Array.Clear(Summary);
                 Array.Clear(Fitness); Array.Clear(Rating); Array.Clear(Tone); Array.Clear(Word);
@@ -82,7 +94,7 @@ namespace SeasonReview
             // original lists. No source list, row or Man.x ever reaches the worker.
             internal void CopyDetail(LiveMatch.Detail d)
             {
-                _nextExtra = 0;
+                _extras.Begin();
                 Detail.date = d.date; Detail.time = d.time; Detail.done = d.done;
                 Detail.cs = d.cs; Detail.lcs = d.lcs;
                 Detail.TickSeen = d.TickSeen; Detail.ConditionSeen = d.ConditionSeen; Detail.RatingSeen = d.RatingSeen;
@@ -115,24 +127,17 @@ namespace SeasonReview
                 dst.on = m.on; dst.off = m.off; dst.gone = m.gone;
                 dst.saves = m.saves; dst.tackles = m.tackles; dst.interceptions = m.interceptions;
                 dst.dribbles = m.dribbles; dst.keyPasses = m.keyPasses;
-                var src = m.x;
-                if (src == null) { dst.x = null; return; }
-                if (_nextExtra == _extras.Count) _extras.Add(null);
-                var x = _extras[_nextExtra];
-                if (x == null || !ReferenceEquals(x.Comparer, src.Comparer))
-                    _extras[_nextExtra] = x = new Dictionary<string, double>(src.Count, src.Comparer);
-                else x.Clear();
-                _nextExtra++;
-                foreach (var pair in src) x.Add(pair.Key, pair.Value);
-                dst.x = x;
+                dst.x = _extras.Copy(m.x);
             }
 
             internal PpData Shape()
             {
+                using var allocation = LiveAlloc.Measure(LiveAlloc.Shape);
                 long start = Stopwatch.GetTimestamp();
                 if (Four)
                 {
                     Best = SortPp4(Total);
+                    if (PossessionJson != null) MatchPossession();
                 }
                 else SortMix();
                 var men = ViewHome ? Detail.hMen : Detail.aMen;
@@ -175,7 +180,14 @@ namespace SeasonReview
                     // CopySideMen skips gaps. Keep the extra-stat cursor in lockstep.
                     while (men != null && cursor < men.Count && string.IsNullOrWhiteSpace(men[cursor]?.name)) cursor++;
                     var extra = men != null && cursor < men.Count ? men[cursor++] : null;
-                    Summary[i] = P4Summary(p, extra, Position[i], PpFour.Group(Position[i], false), P4On(i, p) > 0);
+                    bool came = P4On(i, p) > 0;
+                    var inputs = PpSummaryInputs.Read(in p, extra, Position[i], came);
+                    if (text.Summary == null || text.Inputs != inputs)
+                    {
+                        text.Summary = P4Summary(p, extra, Position[i], PpFour.Group(Position[i], false), came);
+                        text.Inputs = inputs;
+                    }
+                    Summary[i] = text.Summary;
                 }
                 if (Four)
                 {
@@ -218,6 +230,82 @@ namespace SeasonReview
                 }
                 else if (mark.Label == "경고") Marks[player].Yellow = " " + mark.Time;
                 else if (mark.Label == "퇴장") Marks[player].Red = " " + mark.Time;
+            }
+
+            // The pooled sample retains the decoded strings only while its immutable
+            // source is unchanged. Slot matching is repeated on a substitution.
+            private void MatchPossession()
+            {
+                if (!ReferenceEquals(PossessionJson, _ipJson)) DecodePossession();
+                // MyTactic is a pre-match cache, not a feed. An undated, stale, or
+                // partially matched XI must not supply even a formation caption.
+                if (!ViewOurs || _ipCaption == null || string.IsNullOrEmpty(_ipDay) || _ipDay != Detail.date) return;
+                int used = 0, keepers = 0, onField = 0, sentOff = 0;
+                for (int i = 0; i < Total; ++i)
+                {
+                    var p = Players[i];
+                    if (p.Red) { ++sentOff; continue; }
+                    if (p.SubbedOff) continue;
+                    int found = -1;
+                    for (int k = 0; k < _ipNames.Length; ++k)
+                    {
+                        string name = _ipNames[k];
+                        if (string.IsNullOrEmpty(name) ||
+                            (!string.Equals(name, Full[i], StringComparison.OrdinalIgnoreCase) &&
+                             !string.Equals(name, p.Name, StringComparison.OrdinalIgnoreCase))) continue;
+                        if (found >= 0) return;
+                        found = k;
+                    }
+                    if (found < 0 || (used & (1 << found)) != 0 || _ipSlots[found] == null) return;
+                    used |= 1 << found;
+                    PitchSlot[i] = _ipSlots[found];
+                    if (PitchSlot[i] == "GK") ++keepers;
+                    ++onField;
+                }
+                if (keepers != 1 || onField + sentOff != 11) return;
+                PitchCaption = _ipCaption;
+                PitchReady = true;
+            }
+
+            private void DecodePossession()
+            {
+                _ipJson = PossessionJson;
+                _ipDay = _ipCaption = null;
+                Array.Clear(_ipNames); Array.Clear(_ipSlots);
+                try
+                {
+                    using var doc = JsonDocument.Parse(_ipJson);
+                    var root = doc.RootElement;
+                    if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("ok", out var ok) ||
+                        ok.ValueKind != JsonValueKind.True) return;
+                    static string Text(JsonElement o, string key) =>
+                        o.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()?.Trim() : null;
+                    _ipDay = Text(root, "at");
+                    string shape = Text(root, "ip");
+                    _ipCaption = string.IsNullOrEmpty(shape) || shape.Contains('<') || shape.Contains('>') ||
+                        shape.Length > 40 ? "공 소유 시" : "공 소유 시 · " + shape;
+                    if (!root.TryGetProperty("men", out var men) || men.ValueKind != JsonValueKind.Array ||
+                        men.GetArrayLength() > _ipNames.Length) return;
+                    int n = 0;
+                    foreach (var m in men.EnumerateArray())
+                    {
+                        if (m.ValueKind != JsonValueKind.Object) continue;
+                        _ipNames[n] = Text(m, "name");
+                        string code = Text(m, "ipPos");
+                        if (int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out int bits))
+                            code = bits is > 0 and < 32768 && (bits & (bits - 1)) == 0 ? PpMatchPos(bits) : null;
+                        else code = code?.ToUpperInvariant();
+                        _ipSlots[n++] = code switch
+                        {
+                            "GK" or "SW" or "DL" or "DR" or "DC" or "WBL" or "WBR" or "DM" or
+                            "ML" or "MR" or "MC" or "AML" or "AMR" or "AMC" or "ST" => code,
+                            "LB" => "DL", "RB" => "DR", "CB" => "DC", "LWB" => "WBL", "RWB" => "WBR",
+                            "CDM" => "DM", "CM" => "MC", "LM" => "ML", "RM" => "MR", "LW" => "AML",
+                            "RW" => "AMR", "CAM" => "AMC", "CF" => "ST", _ => null
+                        };
+                    }
+                }
+                catch (Exception) { _ipCaption = null; }
             }
 
             private int SortPp4(int total)
@@ -413,68 +501,7 @@ namespace SeasonReview
             }
         }
 
-        // Keep backing rows even across a short list or a temporary null entry.
-        private sealed class PpRows<T> where T : class, new()
-        {
-            private readonly List<T> _rows = new(), _spares = new();
-            private readonly Action<T, T> _copy;
-
-            internal PpRows(Action<T, T> copy) => _copy = copy;
-
-            internal List<T> Copy(List<T> source)
-            {
-                _rows.Clear();
-                if (source == null) return null;
-                int next = 0;
-                foreach (var row in source)
-                {
-                    if (row == null) { _rows.Add(null); continue; }
-                    if (next == _spares.Count) _spares.Add(new T());
-                    T dst = _spares[next++];
-                    _copy(row, dst);
-                    _rows.Add(dst);
-                }
-                return _rows;
-            }
-        }
-
-        // Main-thread leases. A discarded sample can still be shaping in the background.
-        // Its slot is quarantined until completion, even after a hide, click or match switch.
-        private sealed class PpPool
-        {
-            private readonly (PpData Data, Task<PpData> Writer)[] _slots = new (PpData, Task<PpData>)[2];
-            private int _active = -1, _last = -1;
-
-            internal PpData Rent(PpData released)
-            {
-                if (_active >= 0) return null; // includes multi-frame paint after the worker finished
-                // pool-alt-v1: start after the last rented slot so the rows still painted
-                // from it are not reset while the next sample shapes.
-                for (int n = 0; n < _slots.Length; ++n)
-                {
-                    int i = (_last + 1 + n) % _slots.Length;
-                    ref var slot = ref _slots[i];
-                    if (released != null && ReferenceEquals(slot.Data, released)) continue;
-                    if (slot.Writer != null)
-                    {
-                        if (!slot.Writer.IsCompleted) continue;
-                        if (slot.Writer.IsFaulted) _ = slot.Writer.Exception;
-                        slot.Writer = null;
-                    }
-                    if (slot.Data == null) slot.Data = new PpData();
-                    else slot.Data.Reset();
-                    _active = i;
-                    _last = i;
-                    return slot.Data;
-                }
-                return null;
-            }
-
-            internal Task<PpData> Track(Task<PpData> writer) => _slots[_active].Writer = writer;
-            internal void Release() => _active = -1;
-        }
-
-        private readonly PpPool _ppPool = new();
+        private readonly PpPool<PpData> _ppPool = new(static () => new PpData(), static d => d.Reset());
         private PpData _ppPending;
         private Task<PpData> _ppShape;
         private IEnumerator<(string Piece, string Op)> _ppPaint;

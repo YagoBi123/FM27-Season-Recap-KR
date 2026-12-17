@@ -143,7 +143,7 @@ namespace Yagobi
             YLog.Write("FM 없이 보기 시작" + (key != null ? ": " + key : " (FM이 꺼진 뒤 그대로)"));
             _onDashboard = false;
             _retry.Start();   // CheckServer: FM back → real dashboard
-            if (navigate) _web.CoreWebView2.Navigate(_home);
+            if (navigate) _web.CoreWebView2.Navigate(MainAddress);
             return true;
         }
 
@@ -162,7 +162,7 @@ namespace Yagobi
             Uri uri;
             if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out uri)) return;
             string path = uri.AbsolutePath, method = e.Request.Method ?? "GET";
-            if (path == "/" || path == "/index.html") path = "/index.html";
+            if (path == "/" || path == "/index.html" || path == "/" + IsolatedEntry) path = "/index.html";
             if (path == "/api/version")
             {
                 OffSend(core, e, 200, "application/json", Encoding.UTF8.GetBytes("{\"version\":" + (_offJson != null ? "1" : "0") + ",\"offline\":\"" + (_offDate ?? "") + "\"}"));
@@ -245,10 +245,13 @@ namespace Yagobi
             }
         }
 
-        private static void OffSend(CoreWebView2 core, CoreWebView2WebResourceRequestedEventArgs e, int status, string type, byte[] body)
+        private void OffSend(CoreWebView2 core, CoreWebView2WebResourceRequestedEventArgs e, int status, string type, byte[] body)
         {
+            // Preserve the same policy on offline top-level documents and their report iframe.
+            string policy = _ovShare && type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase)
+                ? "Cross-Origin-Opener-Policy: same-origin\r\nCross-Origin-Embedder-Policy: credentialless\r\n" : "";
             e.Response = core.Environment.CreateWebResourceResponse(new MemoryStream(body, false), status, status == 200 ? "OK" : status == 404 ? "Not Found" : "Unavailable",
-                "Content-Type: " + type + "\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *");
+                policy + "Content-Type: " + type + "\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *");
         }
     }
 }
