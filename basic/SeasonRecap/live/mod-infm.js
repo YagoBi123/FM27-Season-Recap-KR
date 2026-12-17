@@ -1101,6 +1101,18 @@
     if (sp.wait || rawU !== u) { c.fjMiss = 'held'; return; }
     // Web resolver: the matching incident wins, otherwise only a single player whose count rose.
     if (Y.ov3 && Y.ov3.gsWho) Y.ov3.gsWho(d, m, mh, g);
+    /* ng-web-v1 (PC 12-17 m2 Stansfield 34′: FM's pop-up named him at 0.3 s, the web's incident read only at 4.4 s, so the in-FM card
+       sat 4.4 s with the name alone): the core's checked pop-up scorer for this goal number fills c.who when it is one of our players */
+    if (!c.who && !c.og) try {
+      var nw = String((d.liveMatch && d.liveMatch.ngWho) || '').split('|');
+      if (nw.length >= 6 && [nw[0], nw[1], nw[2]].join('|') === g.id && +nw[3] === c.score) {
+        if (nw[4] === '1') c.og = true;
+        else {
+          var nn = cn(nw.slice(5).join('|')), hit = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && cn(p.name) === nn; });
+          if (nn && hit.length === 1) { c.who = nn; c.fjSource = 'fm-popup'; }
+        }
+      }
+    } catch (e) { }
     if (c.og) { fjWhoLog(d, c, 'own-goal'); g.cur = null; return; }
     var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && Y.mcIncKind(i.type) === 'goal'; });
     // Two goals may arrive in one refresh. Only reconstruct earlier goals when

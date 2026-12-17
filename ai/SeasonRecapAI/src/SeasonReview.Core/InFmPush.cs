@@ -22,6 +22,8 @@ namespace SeasonReview
         internal static volatile bool PollAsked;
         /// <summary>Fable 611 FIX-1: the lab channel is on (the live answer carries infm:true so the page loads mod-infm.js only then).</summary>
         internal static volatile bool On;
+        /// <summary>ng-web-v1: 'date|home|away|ourGoalNo|og|name' of FM's goal pop-up scorer (main thread writes, HTTP thread reads).</summary>
+        internal static volatile string NativeGoal;
 
         // poll-calm-v1 (PC kit-00100b28: 'sets' ~300 µs every frame): the page GETs /api/infm every second, and each GET used to force a full
         // switch re-read (files + JSON) on the next frame, beating the 3 s cadence. Now only a page that comes back after ≥ 10 s quiet does that;
