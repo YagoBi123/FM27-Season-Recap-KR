@@ -2749,6 +2749,261 @@
   .s2 .p3w-report .p3w-line{border-top:none}.s2 .p3w .p3-folio{margin:0;padding-inline:2cqw;color:#ffdf6b}
   @container stand2 (max-width:650px){.s2 .p3w-cover,.s2 .p3w-box{grid-template-columns:1fr}.s2 .p3w-cover>div{transform:none}.s2 .p3w-strip{grid-template-columns:1fr 1fr}.s2 .p3w-strip em{display:none}.s2 .p3w-strip div:last-child{grid-area:1/2}.s2 .p3w-strip b:last-of-type{text-align:right}}
   `);
+    // 0708. Keep the public evidence separate from the reader's local choices.
+    (function boardThread() {
+      const entries=x=>Array.isArray(x)?x:[];
+      const uniqId=x=>x!=null && str(x).trim() && str(x)!=='0'?str(x):null;
+      const labels={p:['선발 기회','판단 유보'],g:['공격 먼저','수비 먼저']};
+      vStamp.board=({d,f})=>{
+        if(!f.current) return;
+        let best;
+        for(const p of entries(d.squad)){
+          if(!p?.name || p.injured || p.keeper || p.pos==='GK' ||
+             ![p.apps,p.starts,p.minutes,p.goals].every(natural) || p.apps<4 || +p.starts<1 ||
+             2*p.starts>=p.apps || p.minutes<180 || +p.goals<1 ||
+             api.squadPlayer(d,p)!==p || api.squadPlayer(d,p.name)!==p) continue;
+          if(!best || p.goals*best.minutes>best.goals*p.minutes) best=p;
+        }
+        if(best) return [best.name,natural(best.number) && +best.number>0?+best.number:null,
+          +best.apps,+best.starts,+best.minutes,+best.goals,uniqId(best.id),natural(best.assists)?+best.assists:null];
+      };
+      const subject=i=>{
+        const p=i?.v3?.board;
+        return Array.isArray(p) && p.length===8 && typeof p[0]==='string' && p[0].trim() &&
+          (p[1]==null || natural(p[1])) && p.slice(2,6).every(x=>Number.isSafeInteger(x) && x>0) && p[3]<=p[2]?p:null;
+      };
+      const iso=t=>{
+        const x=str(t).slice(0,10);
+        return /^\d{4}-\d{2}-\d{2}$/.test(x) && Number.isFinite(Date.parse(x)) &&
+          new Date(x).toISOString().slice(0,10)===x?x:'';
+      };
+      const same=(r,i)=>r && i && iso(r.date) && iso(r.date)===iso(i.date) && r.opp===i.opp &&
+        r.comp===i.comp && typeof r.home==='boolean' && r.home===i.home;
+      function target(d,i){
+        const n=entries(d.next)[0], last=entries(d.recent)[0], today=iso(d.gameDate);
+        if(!n || !today || !same(last,i) || today<iso(i.date) || iso(n.date)<today || iso(n.date)<=iso(i.date) ||
+           !n.opp || !n.comp || typeof n.home!=='boolean' || n.done || n.live || n.past || n.cancelled ||
+           n.postponed || n.abandoned || n.gf!=null || n.ga!=null || (n.season && n.season!==d.season) ||
+           (n.career && n.career!==d.career) || (n.club && n.club!==d.club) ||
+           entries(d.recent).some(g=>same(g,n))) return null;
+        return {date:iso(n.date),opp:n.opp,comp:n.comp,home:n.home};
+      }
+      const saved=(x,k)=>Array.isArray(x?.voice?.[k])?x.voice[k]:null;
+      function previous(b,i,k){
+        const past=b.issues.filter(x=>iso(x.date) && iso(x.date)<iso(i.date) && x.id!==i.id &&
+          saved(x,k) && (k==='g' || subject(x)));
+        // A named target never follows a reschedule, another competition or the reverse fixture.
+        const exact=past.find(x=>same(saved(x,k)[2],i));
+        if(exact) return exact;
+        const last=b.issues.find(x=>iso(x.date) && iso(x.date)<iso(i.date));
+        return last && past.includes(last) && !saved(last,k)[2]?last:null;
+      }
+      function editor(s,i,x,k,prior=false){
+        const slot=(prior?'old-':'')+k, row=saved(x,k), ui=s.reader?.issue===i.id?s.reader:{};
+        const active=ui.edit===slot && ui.id===x.id, pick=row?.[0]||0;
+        if(!active && !row) return '<div class="p3b-write"><b>내 판단</b><div class="s2-row">'+
+          labels[k].map((v,n)=>button('ofb-pick',v,k+(n+1))).join('')+
+          '</div><small>이 기기에서만 볼 수 있어요.</small></div>';
+        if(!active){
+          const post='<div class="p3b-write"><div><b>'+e(labels[k][pick-1]||'내 메모')+'</b>'+
+            (row[1]?'<p>'+e(str(row[1]))+'</p>':'')+(row[3]?'<small>수정한 판단</small>':'')+'</div><div class="s2-row">'+
+            (prior?button('ofb-keep','판단 유지',slot):'')+button('ofb-edit','수정',slot)+button('ofb-drop','삭제',slot)+'</div></div>';
+          return prior?post:'<details class="p3b-review"><summary>내 판단 · 나만 보기</summary>'+post+'</details>';
+        }
+        const selected=ui.choice || pick || 1;
+        return '<div data-ofb-editor="'+slot+'" class="p3b-write"><label>내 판단　<select aria-label="내 판단">'+
+          labels[k].map((v,n)=>'<option value="'+(n+1)+'"'+(n+1===selected?' selected':'')+'>'+e(v)+'</option>').join('')+
+          '</select></label><textarea maxlength="75" rows="2" aria-label="내 메모" placeholder="이 기기에 남길 메모 · 최대 75자">'+
+          e(str(row?.[1]||''))+'</textarea><div class="s2-row">'+button('ofb-save','저장',slot)+button('ofb-close','취소',slot)+'</div></div>';
+      }
+      api.boardAction=(act,val,d,b,s,i,host)=>{
+        if(!act.startsWith('ofb-') || !i || typeof val!=='string') return false;
+        const prior=val.startsWith('old-'), k=val.replace(/^old-/,'')[0];
+        if(k!=='p' && k!=='g') return false;
+        const owner=b.issues.find(x=>x.id===i.id), x=prior?previous(b,i,k):owner;
+        if(!owner || !x || (k==='p' && !subject(x))) return false;
+        const slot=(prior?'old-':'')+k, row=saved(x,k);
+        const old=s.reader?.issue===i.id?s.reader:{}, ui={issue:i.id,tab:prior?old.tab:k};
+        if(act==='ofb-pick' && /^[pg][12]$/.test(val)) Object.assign(ui,{edit:slot,id:x.id,choice:+val[1]});
+        else if(act==='ofb-edit' && row) Object.assign(ui,{edit:slot,id:x.id});
+        else if(act==='ofb-drop' && row){
+          delete x.voice[k];
+          if(!x.voice.p && !x.voice.g) delete x.voice;
+        } else if(act==='ofb-save' && old.edit===slot && old.id===x.id){
+          const box=host.querySelector('[data-ofb-editor="'+slot+'"]'), vote=box?.querySelector('select')?.value;
+          if(!/^[12]$/.test(vote)) return false;
+          const memo=str(box.querySelector('textarea')?.value || '').replace(/[\u0000-\u001f]/g,' ')
+            .trim().slice(0,75).replace(/[\uD800-\uDBFF]$/,'');
+          (x.voice||(x.voice={}))[k]=[+vote,memo,row?row[2]||null:target(d,x),row?1:0];
+        } else if(!['ofb-keep','ofb-close','ofb-tab'].includes(act)) return false;
+        s.reader=ui;
+        return true;
+      };
+      function changes(d,f,p){
+        const who=p[6] && api.squadPlayer(d,{id:p[6],name:p[0]});
+        if(!who || api.squadPlayer(d,p[0])!==who) return '';
+        let html='';
+        // Only the parent's verified, complete, final match-centre side can establish a start.
+        const xi=entries(f.xi);
+        if(xi.length>=11 && xi.every((m,j)=>m?.name && (j>=11 || (!m._cameOn && m.on==null))) &&
+           new Set(xi.map(m=>m.name)).size===xi.length &&
+           xi.slice(0,11).some(m=>m.name===p[0] && (!uniqId(m.id) || uniqId(m.id)===p[6])))
+          html+='<div>이번 경기 명단 · 선발 출전</div>';
+        if([who.starts,who.apps].every(natural) && +who.apps>=p[2] && +who.starts>=p[3] &&
+           +who.starts<=+who.apps && who.starts-p[3]<=who.apps-p[2])
+          html+='<div>선수단 누적 선발 · '+p[3]+'회 → '+(+who.starts)+'회</div>';
+        return html;
+      }
+      function follow(d,b,f,s,i){
+        return ['p','g'].map(k=>{
+          const x=previous(b,i,k); if(!x) return '';
+          const p=k==='p'?subject(x):null, match=same(saved(x,k)[2],i);
+          const ui=s.reader, active=ui?.issue===i.id && ui.edit==='old-'+k && ui.id===x.id;
+          return '<details class="p3b-review"'+(active?' open':'')+'><summary>'+(match?'경기 전':'지난 호')+
+            ' 내 판단 다시 보기 · '+(p?'선수':'경기')+' · 나만 보기</summary><b>'+e(p?p[0]:x.opp+'전')+'</b>　'+
+            (match?e(i.opp)+'전':e(x.date)+' 기록')+(p?(changes(d,f,p)||'<div>기용 기록 확인 전</div>'):'')+
+            editor(s,i,x,k,true)+'</details>';
+        }).join('');
+      }
+      api.vHistorical=(d,s,i,b)=>{
+        const x=b.issues.find(v=>v.id===i.id);
+        if(!x) return '';
+        const items=['p','g'].filter(k=>saved(x,k)).map(k=>'<b>'+e(k==='p'?subject(x)?.[0]||'선수 이야기':'경기 이야기')+'</b>'+
+          editor(s,i,x,k)).join('');
+        return items?'<div class="p3b">'+items+'</div>':'';
+      };
+      function proof(d,g,p,f) {
+        if (!p) {
+          const lead=g?g.opp+'전 · '+score(g):f.lead||d.club;
+          return '<aside class="p3b-proof"><b>기록 확인　/　'+(g?'경기 결과':'구단')+'</b><h3>'+e(lead)+'</h3>'+
+            (f.stats||[]).slice(0,3).map(x=>'<div class="s2-between">'+e(x.label)+'<b>'+e(x.us)+e(x.unit)+' / '+e(x.them)+e(x.unit)+'</b></div>').join('')+
+            (f.stats.length?'<small>우리 팀 / 상대 팀 순</small>':'')+'</aside>';
+        }
+        const bars=p[2]<=60?Array.from({length:p[2]},(_,j)=>j<p[3]?'<i></i>':'<s></s>').join(''):
+          '<i style="flex:'+p[3]+'"></i><s style="flex:'+(p[2]-p[3])+'"></s>';
+        const rows=[[p[4],'분'],[p[5],'골'],[p[7],'도움']].filter(x=>natural(x[0]));
+        return '<aside class="p3b-proof"><b>기록 확인　/　선수단 누적</b><h3>'+e(p[0])+'</h3>'+
+          '<div class="s2-between">출전 '+p[2]+'경기<b>선발 '+p[3]+'경기</b></div><div class="p3b-bars" aria-hidden="true">'+bars+'</div>'+
+          '<small>선발 비중 · 경기 순서와 무관</small><div class="p3b-nums">'+rows.map(([n,l])=>'<div><b>'+n+'</b> '+l+'</div>').join('')+'</div>'+
+          '<strong>구분할 수 없는 기록</strong><div>선발·교체 출전별 득점 수</div></aside>';
+      }
+
+      function playerThread(p,pick) {
+        const [,no,apps,starts,minutes,goals]=p, tag=no?no+'번':p[0];
+        return pick([
+          minutes+'분에 '+goals+'골, 다음엔 '+tag+' 선발로 어때요?',
+          ['선발 기회를 한 번 더 줬으면 해요.',apps+'경기를 뛰었는데 선발은 '+starts+'번이네요. 처음부터 동료들과 어떻게 맞춰 갈지 궁금해요.'],
+          ['저는 득점 기록을 조금 더 보고 싶어요.',goals+'골 중 몇 골이 선발로 뛸 때 나왔을까요? 출전 시간만 갖고 고르기는 어려워요.'],
+          ['그 질문에는 답하기 어렵네요.','지금 보고 있는 건 출전 방식이 섞인 누적 기록이거든요. 어느 쪽에서 더 잘한다고 말하기엔 근거가 부족해요.'],
+          ['다음에 볼 칸을 정해 두면 어떨까요?','제안하신 대로 기회가 늘었는지 보려면 득점보다 선발 수부터 다시 보죠. '+starts+'회에서 달라지는지요.'],
+          ['좋아요, 경기 명단도 챙겨 볼게요.','그사이 여러 경기를 치를 수도 있잖아요. 숫자만 보고 어느 날 처음부터 뛰었는지 짐작하지는 않을게요.']
+        ],[
+          tag+'의 다음 시간, 경기 초반에 줄까요?',
+          ['저라면 이른 시간부터 맡겨 볼래요.',minutes+'분을 뛰면서 올린 '+goals+'골을 보면 욕심이 나요. 상대 수비가 힘이 있을 때도 골문까지 갈 수 있을까요?'],
+          ['좋은 상대일수록 더 기다려야죠.','골이 나온 시각도 모르는 걸요. 동료들이 이미 자리를 잡았을 때 들어가는 편이 편할 수도 있잖아요.'],
+          ['편한 시간을 우리가 알 수는 없죠.','맞아요. 그래서 직접 보고 싶어요. 동료가 공을 받는 순간에 어느 쪽으로 먼저 뛰는지가 궁금하거든요.'],
+          ['그럼 두 가지를 나눠 봐요.','처음부터 뛰었는지는 명단으로 확인하고, 얼마나 오래 기다렸다가 공을 받는지는 각자 지켜봐요.'],
+          ['출전 횟수도 곁에 적어 둘게요.','지금은 '+apps+'경기 중 '+starts+'경기만 선발이네요. 다음 기록에서도 출전과 선발을 함께 보고 제 생각을 남길게요.']
+        ],[
+          '선발 '+starts+'회, 득점보다 호흡을 먼저 볼까요?',
+          ['저는 한 번 더 길게 보고 싶어요.',tag+' 옆에 누가 서면 좋을까요? 골을 기대하는 마음과 별개로, 짝을 바꿔 가며 뛰는 모습을 보고 싶거든요.'],
+          ['동료를 바꾸면 비교가 쉽지 않겠죠.','출전한 '+apps+'경기에서 같은 조합이 몇 번 있었는지도 모르는데요. 기록만으로 궁합을 말하기엔 좀 일러요.'],
+          ['그건 제가 앞서갔네요.','다만 '+goals+'골이 전부는 아니잖아요. 한 번이라도 선발로 같이 나선다면 공을 받기 전에 누가 먼저 고개를 드는지 보려고요.'],
+          ['명단에서 이름을 찾아보는 게 먼저겠네요.','둘이 함께 선발이었다고 해도 그라운드에서 얼마나 가까이 뛸지는 또 다른 얘기일 거예요.'],
+          ['저는 조금 더 기다리는 쪽입니다.','다음 명단이 나온 뒤 다시 얘기해 봐요. 같이 보고 싶은 동료를 그때 하나씩 골라 보는 것도 좋겠어요.']
+        ],[
+          '다음 선발을 고른다면 '+tag+'에게 무엇을 맡길까요?',
+          ['첫 수비부터 보고 싶습니다.','제 선택은 선발이에요. 공격 기회가 오기 전에 공을 잃었을 때 어느 길로 돌아갈지 한 번 눈여겨보려고요.'],
+          ['기대와 기록 사이에 빈칸이 있네요.',minutes+'분과 '+goals+'골로는 수비 얘기까지 가기 힘들 것 같아요. 저는 아직 판단을 미뤄 두겠습니다.'],
+          ['그 빈칸 때문에 기회를 주자는 쪽이에요.','처음부터 뛸 때와 중간에 들어갈 때의 주문이 같을까요? 어느 역할에서 더 나을지는 저도 모르겠어요.'],
+          ['두 분 다 다음 경기를 기다리는군요.','당장은 선발로 나선 '+starts+'경기만 적어 두죠. 다음에 이 숫자가 늘었더라도 득점을 누구 몫으로 돌릴 수는 없고요.'],
+          ['일단 기록부터 다시 확인하겠습니다.','이름이 명단에 보이면 공을 갖고 있지 않을 때도 따라가 볼게요. 그다음에 제 선택을 다시 꺼내 보죠.']
+        ]);
+      }
+
+      function teamThread(g,pick) {
+        const prefix=g?g.opp+'전 '+score(g)+' · ':'';
+        return pick([
+          prefix+'다음 경기, 측면부터 열어 볼까요?',
+          ['저라면 공을 바깥으로 먼저 보내겠어요.','상대 선수들이 한쪽에 몰린다면 건너편에서 동료가 달려갈 길이 생기지 않을까요? 모처럼 넓게 쓰는 공격을 기다리고 있어요.'],
+          ['반대로 공을 빼앗긴 다음이 걱정돼요.','양쪽을 다 벌려 놨는데 패스가 끊기면 누가 가운데로 돌아오죠? 제 관심은 오히려 안쪽에 있는 선수예요.'],
+          ['한쪽만 올라가는 방법은 어떨까요?','비워 둔 길을 어떻게 지킬지도 같이 생각해 봐야겠네요. 길게 차 달라는 얘기만 하려던 건 아니에요.'],
+          ['같은 장면에서 볼 게 둘이네요.','공을 받으러 나가는 사람과 혹시 모를 역습에 대비하는 사람을 나눠서 따라가 보는 건 어때요?'],
+          ['그럼 저는 가운데를 볼게요.','다음 경기엔 공이 멀리 갔을 때 남은 선수들 간격을 먼저 보려고요. 그때 여기 다시 모여서 얘기하죠.']
+        ],[
+          prefix+'압박을 시작할 곳은 어디일까요?',
+          ['앞에서 기다리는 건 제 취향이 아니에요.','상대가 짧게 패스할 때 따라붙어 공을 잡을 기회를 얻는다면 곧장 골문을 볼 수도 있잖아요.'],
+          ['그렇게 뛰다 놓치는 상대는요?','한 사람이 쫓아가면 등 뒤로 빠져나갈 길도 생길 텐데요. 차라리 센터 서클 가까이서 함께 막았으면 좋겠어요.'],
+          ['누가 따라 나오느냐에 달렸겠네요.','무작정 달리자는 건 아니에요. 뒤에 있는 동료까지 한꺼번에 올라올 수 있는 순간을 보고 싶습니다.'],
+          ['그 순간을 어떻게 찾을까요?','저라면 상대 골키퍼가 공을 잡았을 때부터 보겠어요. 가장 먼저 움직일 사람을 미리 골라 두는 것도 재미있겠죠.'],
+          ['한 번 더 생각해 볼게요.','다음에는 쫓아간 횟수보다 다 같이 멈춘 위치에 눈이 갈 것 같아요. 제 선택은 일단 수비 쪽에 남겨 둘게요.']
+        ],[
+          prefix+'두 번째 공은 누가 챙길까요?',
+          ['골문 앞에 한 명 더 있었으면 좋겠어요.','슛이 막힌 뒤 우리 선수 앞에 공이 떨어진다면 다시 찰 기회가 생기잖아요. 그런 장면을 기다리고 있습니다.'],
+          ['저는 조금 멀리서 보는 쪽이에요.','반대편으로 길게 튈 수도 있는데 다들 앞으로 뛰면 그 공은 누가 받을까요? 가운데 한 명은 남았으면 해요.'],
+          ['꼭 여럿이 들어갈 필요는 없겠군요.','다음에 슛을 날리면 차는 사람 말고 주변을 먼저 보겠습니다. 공을 다시 받으러 뛰는 사람을 찾으려고요.'],
+          ['결과를 보기 전에 하나만 더요.','우리 쪽으로 공이 안 왔을 때 어떻게 자리를 다시 잡는지도 볼까요? 같은 시도를 다르게 기억할 수도 있잖아요.'],
+          ['좋습니다. 저는 그 뒤를 맡죠.','먼저 달려갈 사람과 뒤에 남을 사람을 동시에 볼 수는 없으니까, 다음에는 각자 본 쪽부터 적어 봐요.']
+        ],[
+          prefix+'교체로 흐름을 바꾼다면?',
+          ['새로 들어올 공격수를 먼저 떠올렸어요.','앞쪽으로 뛰어갈 힘이 남은 선수가 있다면 과감하게 맡겨 봤으면 합니다. 시작할 때부터 기다리는 역할도 있잖아요.'],
+          ['중간에서 연결해 줄 사람은요?','공이 안 가면 아무리 좋은 공격수라도 기회를 잡기 어렵죠. 저는 먼저 뒤에서 패스를 건넬 선수를 찾겠어요.'],
+          ['결국 짝이 잘 맞아야겠네요.','누가 들어오는지만 적어 두려고 했는데, 누구와 함께 뛰게 되는지도 봐야겠어요. 둘 다 바꾸는 방법도 있겠죠.'],
+          ['시간에 따라 선택도 다를 거예요.','다음에 교체 신호가 나오면 그때 점수와 남은 시간도 같이 봐요. 이름만 갖고 판단하는 것보다 나을 것 같아요.'],
+          ['제 의견은 잠시 보류할게요.','새로 나온 선수의 첫 패스를 따라가 보겠습니다. 누구에게 연결하는지 보고 나면 생각이 조금 달라질 수도 있겠어요.']
+        ]);
+      }
+      vPress.board=({d,g,f,b,s,i,say,pick})=>{
+        const p=subject(i);
+        const targetPlayer=p && !(s.reader?.issue===i.id && s.reader.tab==='g')?p:null, k=targetPlayer?'p':'g';
+        const [title,...posts]=targetPlayer?playerThread(targetPlayer,pick):teamThread(g,pick);
+        const tabs=p?button('ofb-tab','선수 이야기','p',!!targetPlayer)+button('ofb-tab','경기 이야기','g',!targetPlayer):'';
+        const handles=['홈경기파','원정길','홈경기파','기록을 펴는 사람','원정길'];
+        const thread=posts.map(([head,body],j)=>{
+          const who=handles[j];
+          return '<div class="p3b-post'+(j?' p3b-reply':'')+'"><i aria-hidden="true">'+who[0]+'</i><div><b>'+who+
+            '</b>　<small>가상 팬 · '+(j?'답글 '+j:'원글')+'</small>'+say(head,'h3')+say(body)+'</div></div>';
+        });
+        const owner=b.issues.find(x=>x.id===i.id), next=target(d,i);
+        return '<article class="p3b"><div class="s2-between p3b-head"><strong><i>#</i> '+e(name('board',d))+
+          '</strong><small>'+e(d.club)+'　/　가상 팬 게시판 · 미채점</small><div class="s2-row">'+tabs+'</div></div>'+
+          '<div class="s2v-question">'+e(title)+'</div>'+follow(d,b,f,s,i)+
+          '<div class="p3b-grid">'+thread[0]+proof(d,g,targetPlayer,f)+'<div>'+thread.slice(1,3).join('')+
+          '<details><summary>답글 '+(thread.length-3)+'개 더 읽기</summary>'+thread.slice(3).join('')+'</details></div></div>'+
+          (owner?(next && !saved(owner,k)?'<small>다음 경기　'+e(next.date+' · '+next.opp+'전 · '+next.comp)+'</small>':'')+
+            editor(s,i,owner,k):'')+'</article>';
+      };
+    }());
+    styles.push(`
+  .s2 .p3b{padding:clamp(14px,2cqw,29px);color:#f5faf4;background:#162524;border:1px solid #37554d;border-radius:6px}
+  .s2 .p3b-head{padding-bottom:12px;border-bottom:1px solid #456158}
+  .s2 .p3b-head strong{font-size:clamp(23px,2.5cqw,30px);letter-spacing:-.05em;line-height:1.2}
+  .s2 .p3b-head i{font-style:normal;color:#a2eac6}.s2 .p3b small{color:#b9d1c8;font-size:13px}
+  .s2 .p3b .s2v-on{background:#31594d;color:#eafff4;border-color:#80b59d}
+  .s2 .p3b .s2v-question{font-size:clamp(21px,2.75cqw,31px);margin:15px 0}
+  .s2 .p3b-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,30%);column-gap:20px}
+  .s2 .p3b-post{position:relative;padding:13px 16px;background:#213533;display:flex;align-items:flex-start;gap:14px;border-radius:6px;--p3b-tone:#a2eac6}
+  .s2 .p3b-post>i{flex:none;width:34px;height:34px;display:grid;place-items:center;font:bold 16px Arial,"Malgun Gothic",sans-serif;color:#16362e;background:var(--p3b-tone);border-radius:50%}
+  .s2 .p3b-post b{font-size:14px;color:var(--p3b-tone)}
+  .s2 .p3b-post h3{font-size:17px;line-height:1.5;margin:3px 0 5px;letter-spacing:-.035em}
+  .s2 .p3b-post p{color:#dae9e0;font-size:clamp(15px,1.35cqw,17px);line-height:1.65;margin:0;max-width:47em}
+  .s2 .p3b-reply{margin:10px 0 0 26px}
+  .s2 .p3b-reply:first-child{--p3b-tone:#ffcd88}
+  .s2 .p3b-reply::before{content:"";position:absolute;width:14px;height:42px;left:-15px;top:-16px;border:solid #648778;border-width:0 0 2px 2px;border-bottom-left-radius:9px}
+  .s2 .p3b summary{cursor:pointer;color:#aae6c7;font-weight:bold;padding:12px 0}
+  .s2 .p3b .p3b-proof{grid-column:2;grid-row:1 / span 2;padding:18px 20px;color:#162c26;background:#deeee3;border-radius:6px;align-self:start}
+  .s2 .p3b-proof small,.s2 .p3b-proof>b{color:#356357;font-size:14px}
+  .s2 .p3b-proof h3{font-size:clamp(20px,1.95cqw,25px);letter-spacing:-.04em;margin:8px 0 16px;line-height:1.35}
+  .s2 .p3b-bars{display:flex;gap:2px;margin:6px 0}.s2 .p3b-bars>*{flex:1;height:17px;border-radius:1px;background:#adc8bf}.s2 .p3b-bars i{background:#11664e}
+  .s2 .p3b-nums{display:flex;flex-wrap:wrap;gap:6px 17px;padding:12px 0;border-bottom:1px solid #89aa9b;margin:6px 0 15px}
+  .s2 .p3b-nums b{font:26px var(--fat,sans-serif)}
+  .s2 .p3b-write{display:flex;gap:10px 22px;align-items:flex-start;flex-wrap:wrap;border-top:1px solid #456158;padding-top:14px}
+  .s2 .p3b-write textarea,.s2 .p3b-write select{font:inherit;color:#eef7f2;background:#132b25;border:1px solid #72998d;border-radius:4px;padding:7px}.s2 .p3b-write textarea{flex:1 1 260px;min-width:0;resize:vertical}.s2 .p3b-write select{cursor:pointer}
+  .s2 .p3b .p3b-write p{overflow-wrap:anywhere;margin:6px 0;color:#dae9e0}.s2 .p3b :is(h3,b,strong){color:inherit}.s2 .p3b :is(.p3b-grid,.p3b-post)>*{min-width:0;overflow-wrap:anywhere}
+  .s2 .p3b-review{margin:0 0 14px;padding:0 16px;background:#223938;border-radius:6px}
+  .s2 .p3b-review .p3b-write{padding:12px 0;margin-top:10px}
+  @container stand2 (max-width:899px){.s2 .p3b-grid{grid-template-columns:minmax(0,1fr)}.s2 .p3b .p3b-proof{grid-column:auto;grid-row:auto;margin:12px 0}.s2 .p3b-reply{margin-left:16px}}
+  `);
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
