@@ -1798,7 +1798,175 @@
         (f.stats.length?'<div class="s2-row">'+f.stats.map(x=>'<b>'+e(x.label+'　'+x.us+(x.unit||'')+' / '+x.them+(x.unit||''))+'</b>').join('')+'</div>':'')+
         '<small>출처　·　경기 결과와 매치센터</small>'+'</article>';
     }
-
+        // Papers 02 — league windows belong to the current edition, never to an older match.
+    (function(){
+      const wins=t=>[...'WDL'].map(x=>[...t].filter(r=>r===x).length);
+      const points=t=>{const [w,d]=wins(t);return 3*w+d;};
+      const formText=arr=>arr.map((n,j)=>n+['승','무','패'][j]).join(' ');
+      const resultText=t=>[...t].map(x=>({W:'승',D:'무',L:'패'}[x])).join(' · ');
+      // The rightmost symbol is latest (as in app.js). Only extend a short form
+      // string from dated results if the two series agree on their entire overlap.
+      function record(d,g,f) {
+        const st=d.status||{}, n=+st.played, p=+st.points, wdl=[st.won,st.drawn,st.lost];
+        if(!f.current || !d.club || !d.division || g && (!f.league || g.league===false || g.comp && g.comp!==d.division) ||
+          [st.comp,st.div,st.division].some(x=>x && x!==d.division) || st.season && st.season!==d.season ||
+          !natural(st.played) || !n || !natural(st.points) ||
+          !wdl.every(natural) || wdl.reduce((v,x)=>v+ +x,0)!==n || 3*wdl[0]+ +wdl[1]!==p) return null;
+        const vals=games(d).filter(x=>x.league!==false && (x.league===true || x.comp===d.division) &&
+          (!x.comp || x.comp===d.division) && (!x.season || x.season===d.season) && (!x.club || x.club===d.club)).slice(0,6);
+        const raw=str(st.form), recent=vals.every(x=>!x.aet && !x.pens && !x.shootout && !x.extraTime) &&
+          new Set(vals.map(day)).size===vals.length ?
+          vals.reverse().map(x=>+x.gf>+x.ga?'W':+x.gf===+x.ga?'D':'L').join(''):'';
+        let seq=/^[WDL]+$/.test(raw) && raw.length<=n ? raw.slice(-6) : '';
+        if(recent.endsWith(seq)) seq=recent;
+        if(!seq.endsWith(recent) || seq.length>n || wins(seq).some((x,j)=>x>wdl[j])) seq='';
+        return {n,p,wdl:wdl.map(Number),seq};
+      }
+      vStamp.daily=({d,g,f})=>{
+        const r=record(d,g,f);
+        if(r && r.seq.length===6 && d.division && bytes([r.n,r.p,r.seq,d.division])<=60) return [r.n,r.p,r.seq,d.division];
+      };
+      function column(d,r,phase) {
+        const {n,p,wdl,seq}=r, st=d.status, team=d.club, [w,dr,l]=wdl.map(Number);
+        const tail=seq.slice(-3), left=seq.slice(0,3), recent=points(tail), before=p-recent, earlier=points(left), all=earlier+recent;
+        const mean=(x,y)=>(x/y).toFixed(2), full=mean(p,n), short=mean(all,6);
+        const goals=natural(st.goalsFor)&&natural(st.goalsAgainst)?'리그 성적표에는 '+st.goalsFor+'득점과 '+st.goalsAgainst+'실점이 남았다. ':'';
+        const end=d.seasonComplete || natural(st.remaining) && +st.remaining<6;
+        const along=end ? '시즌을 결산할 때는 서로 겹치지 않는 세 경기씩 묶어 첫 구간과 마지막 구간을 비교하고 싶다.' :
+          '다음 여섯 경기를 모두 치른 날, 그때 새로 얻은 승점과 지금의 '+all+'점을 견줘 보자.';
+        if(seq.length!==6) return null;
+        if(phase===0) return ['세 경기의 무게',
+            `${team}의 시즌을 돌아보며 먼저 동그라미를 친 곳은 성적표 맨 오른쪽 세 칸이다. ${resultText(tail)}. 이 세 경기에서 얻은 승점은 ${recent}점이다. ${n}경기의 평균만 읽고 지나쳤다면 그 안에 어떤 결과가 나란히 놓였는지 눈에 잘 들어오지 않았을 것이다.`,
+            `지난 세 경기를 떼어 내면 ${n-3}경기에서 모은 승점 ${before}점이 남는다. 앞선 이 구간의 경기당 승점은 ${mean(before,n-3)}점이다. 마지막 세 경기만 놓고 보면 경기당 ${mean(recent,3)}점이 된다. 서로 한 경기도 겹치지 않게 나눈 두 구간이다. 다만 한쪽은 단 한 번의 승리로도 평균이 한 점씩 움직일 만큼 짧다. 한쪽 평균만 보고 나머지 경기의 의미를 지우고 싶지는 않다.`,
+            `이번에는 바로 앞 세 경기만 따로 펼쳐 보자. ${resultText(left)} 순으로 승점 ${earlier}점을 쌓았다. 그 뒤의 세 경기와 길이를 맞추니 승점 차는 ${Math.abs(earlier-recent)}점이다. ${earlier===recent?'두 구간이 만들어 낸 승점의 크기는 같았다.':earlier<recent?'뒤의 세 경기가 승점표에 더 큰 몫을 보탰다.':'앞의 세 경기에서 더 많은 승점을 챙겼다.'} 이 여섯 경기에서 모은 승점은 모두 ${all}점이다.`,
+            `이 셈법에 의문을 제기할 수도 있다. ${goals}한 골 차로 끝난 경기와 큰 점수 차가 난 경기는 같은 승패 표시 뒤에 숨는다. 승점이 얼마나 쌓였는지를 보고 공격이나 수비의 변화까지 짐작했다가는 순서를 거꾸로 짚을 수 있다. 각 경기에서 넣고 내준 골을 살펴봐야 할 대목이다.`,
+            `${along} 같은 길이의 두 구간을 펼쳐 본 다음에는 꼭 이 질문을 남겨 두고 싶다. 승리를 거둔 날이 늘었을까, 비겨서 한 점을 챙긴 날이 늘었을까. 그 답을 듣기 전에는 세 경기로 시즌 전체를 평가하기 이르다.`];
+        if(phase===1) return ['승점표에서 무승부를 읽는 법',
+            `${team}의 승점 ${p}점을 승리와 무승부 두 칸으로 나눠 보자. 리그 ${w}승이 ${w*3}점, ${dr}무가 ${dr}점을 만들었다. 대개 성적을 이야기할 때는 몇 번 이겼는지를 먼저 묻는다. 오늘은 거꾸로 한 점을 챙기며 끝낸 날에 눈길을 주고 싶다.`,
+            `리그 ${n}경기를 돌아보면서 무승부를 두고 어느 쪽도 웃지 못한 날이라고 써도 될까. 먼저 내주고 따라잡은 날과 마지막까지 앞서다가 동점을 허용한 날의 느낌은 사뭇 다를 것이다. 여기서는 확인되는 결과만 세자. 결과표 위에 승과 패를 따로 표시했더니 승부가 갈린 경기는 모두 ${w+l}경기였다.`,
+            `바로 전 여섯 경기에 한해 그 구별을 다시 해 봤다. 처음 세 경기는 ${formText(wins(left))}, 뒤의 세 경기는 ${formText(wins(tail))}였다. 이 가운데 무승부로 쌓은 승점은 ${wins(seq)[1]}점이다. 나머지 ${wins(seq)[0]*3}점은 이긴 경기에서 나왔다. 한 칸에 다 적으면 ${all}점이다.`,
+            `다만 모든 무승부를 승리 하나에 두 점씩 모자란 경기로 치는 셈법에는 동의하기 어렵다. 승점표의 한 칸은 뒤진 팀이 끝까지 노렸을 보상일 수도 있다. 패배를 한 점으로 바꾼 경기였을 가능성도 있기 때문이다. 어느 쪽에 더 가까웠는지는 승부가 결정된 시각과 실제 득점 순서에 달려 있다. 누적 성적으로 판별할 수 있는 범위를 넘어선다.`,
+            `${along} 그때도 승리에서 생긴 승점과 무승부로 얻은 몫을 구분해 두겠다. ${short}점이라는 최근 경기당 평균에서 한 걸음 더 나아가, 실제로 어떤 상황에서 한 점을 더 얻을 수 있는지 이야기할 자료도 기다려 본다.`];
+        if(phase===2) return ['평균이 가린 경기들',
+            `경기당 ${full}점. ${team}의 리그 ${n}경기를 한 줄로 줄이면 이렇게 된다. ${p}점을 경기 수로 나눈 값이다. 편리한 숫자지만 여기에 가장 최근에 치른 경기의 자리는 따로 없다. 시즌 첫 경기에서 얻은 결과나 바로 전 경기에서 얻은 결과나 한 번씩만 들어간다. 이 숫자에서 잠시 눈을 떼고 달력의 끝을 뒤집어 보자.`,
+            `최근 기록을 날짜 순으로 읽어 보니 ${resultText(seq)} 순이었다. 이 여섯 경기에서 얻은 승점은 전부 ${all}점, 경기당 ${short}점이다. 처음 세 경기에서 ${earlier}점을, 나중 세 경기에서 ${recent}점을 건졌다. 짧게 자르면 한 경기씩 결과를 확인할 자리가 생긴다.`,
+            `이 둘을 함께 쓰려면 딱 한 가지를 기억해야 한다. 최근 여섯 경기는 이미 시즌 성적에 들어 있다. ${n>6?'양쪽 평균을 절반씩 섞으면 특정 경기의 비중만 커진다.':'두 쪽의 평균이 일치하는 데에는 이유가 있다.'} ${n>6?'최근 구간을 완전히 빼고 보니 '+(n-6)+'경기에서 '+(p-all)+'점이 남는다. 그때의 경기당 승점은 '+mean(p-all,n-6)+'점이다.':'지금은 이 여섯 경기가 시즌 기록의 전부다. 아직 별도의 앞 구간이 생기지 않았다.'}`,
+            `경기의 난도까지 같았을까. 상대의 순위와 경기 장소를 하나씩 확인하지 않은 채 평균만으로 일정을 평가하기는 어렵다. ${goals}득실을 경기마다 나눠 보면 큰 점수 차로 끝난 하루가 얼마나 영향을 줬는지도 따져 볼 수 있을 것이다. 그래서 지금은 어느 쪽이 제 실력에 가까운지 판단을 미룬다.`,
+            `${along} 비교할 때는 승점을 먼저 적고 각 상대의 이름과 경기 장소를 아래에 쓰겠다. 일정의 성격을 한눈에 파악한 뒤에야, 평균 한 줄의 움직임을 두고 우리가 얼마나 기대하거나 걱정해도 될지 이야기를 이어 갈 수 있겠다.`];
+        return ['패하지 않은 날들의 몫',
+            `승리만 남기고 리그 달력을 접으면 ${team}의 ${n}경기 가운데 ${n-w}경기가 사라진다. 그중 ${dr}경기는 한 점을 얻은 무승부였다. 이번에는 패하지 않은 날을 모두 모아 봤다. ${w}승을 더하면 ${w+dr}경기다. 이 숫자만으로는 승점 ${p}점을 모은 과정이 온전히 보이지 않는다.`,
+            `빠진 것은 순서다. 최근 여섯 경기를 왼쪽부터 차례로 적으면 ${resultText(seq)}다. 이 짧은 달력에서 승점이 쌓이지 않은 날은 ${wins(seq)[2]}번이었다. 반대로 적어도 한 점을 올린 날은 ${6-wins(seq)[2]}번이다. 그날들을 통틀어 리그 표에 ${all}점이 더해졌다.`,
+            `가운데에 선을 긋고 양쪽을 다시 세어 본다. 앞쪽은 ${earlier}점, 뒤쪽은 ${recent}점이다. 이긴 날은 승점 세 점, 비긴 날은 한 점이다. 패하지 않은 날을 한데 묶어 버리면 승리의 몫을 짐작하기 어렵다. 그래서 두 구간의 승리 횟수도 함께 살폈다. 앞쪽에서 ${wins(left)[0]}번, 뒤쪽에서 ${wins(tail)[0]}번 이겼다.`,
+            `패배를 잘 피했다는 말이 곧 수비가 좋았다는 뜻일까. ${goals}공격이 실점 부담을 덜어 줬는지, 반대로 골을 넣기 어려운 날 수비가 버텼는지 알려면 먼저 매 경기 득실을 펼쳐야 한다. 한 골도 넣지 못한 경기와 한 골도 내주지 않은 경기를 따로 세어 보고 싶다.`,
+            `${along} 그때는 패하지 않은 경기 수 옆에 승리를 거둔 횟수도 꼭 함께 적어 두자. 무승부로 쌓은 승점이 어느 정도였는지도 다시 세어 보겠다. 두 숫자가 나란히 늘었는지, 한쪽만 움직였는지에 따라 그 기간을 돌아볼 때 가장 먼저 생각나는 한 경기도 달라질 것이다.`];
+      }
+      function drawArt(){
+        const tower=(x,y,s,r)=>`<g transform="translate(${x} ${y}) scale(${s}) rotate(${r})" fill="#291c2a">
+          <path d="M-21 149L-3 10H3L20 149H11L0 38 -10 149Z"/><rect x="-44" y="-18" width="88" height="42"/>
+          ${Array.from({length:21},(_,i)=>'<circle cx="'+(i%7*12-36)+'" cy="'+(Math.floor(i/7)*12-10)+'" r="4.2" fill="#ffecbf"/>').join('')}
+          <path d="M-6 46l13 17h-15M-8 67l17 17h-19M-10 88l21 17h-23" fill="none" stroke="#291c2a" stroke-width="2"/></g>`;
+        let city='';
+        for(let j=0;j<31;j++){
+          const x=23*j, top=80+(j*41)%51;
+          city+=`<path d="M${x} ${top}l14-11 14 11v100h-28z" fill="#b9513b"/><path d="M${x+4} ${top+7}h5m6 0h6m-17 12h5" stroke="#edac47" stroke-width="6"/>`;
+        }
+        return '<svg viewBox="0 0 700 230" aria-hidden="true">'+'<path d="M0 0h700v230H0z" fill="#f5d69b"/><circle cx="480" cy="96" r="79" fill="#eda443"/>'+
+          '<path d="M180 35h45m-86 17h72m164 5h88m-42-34h47" stroke="#ffecbf"/><path d="M295 47q9-2 14 8q4-9 18-10m-70 16q9-2 14 8q4-9 18-10" fill="none" stroke="#711d37"/>'+
+          city+'<path fill="#7f213e" d="M206 111V47h11v65h28V68h15v48L700 90v140H0V127z"/>'+tower(111,57,1,-7)+tower(605,73,.79,6)+
+          '<path fill="#2c1d2b" d="M0 64l280 80 18-16 83 22 32-15 48 18 239-32v109H0z"/><path stroke="#e38c49" stroke-width="3" d="M0 69l238 73M0 92l226 60M6 116l205 45M0 150l192 14M40 184l620-46M140 189l560-42M204 197l496-39M290 204l410-33M437 207l263-23M530 211l170-15"/></svg>';
+      }
+      const pair=(l,r)=>'<div class="p3d-stat"><span>'+e(l)+'</span><b>'+e(r)+'</b></div>';
+      function side(r,st) {
+        const {n,p,seq,wdl}=r, [w,dr]=wdl, tail=seq.slice(-3);
+        let html=pair('리그 '+n+'경기','승점 '+p+'점')+
+          '<div class="p3d-pos">'+(natural(st.position)&&+st.position?'<b>'+e(st.position)+'<small>위</small></b>':'')+
+          '<strong>'+formText(wdl)+([st.goalsFor,st.goalsAgainst].every(natural)?'<br>'+e(st.goalsFor)+'득점 · '+e(st.goalsAgainst)+'실점':'')+'</strong></div>'+
+          '<div class="p3d-bar" aria-hidden="true">'+wdl.map((v,k)=>'<i class="p3d-'+['W','D','L'][k]+'" style="flex:'+v+'"></i>').join('')+'</div>';
+        if(seq) html+='<h3>최근 '+seq.length+'경기</h3><div class="p3d-results">'+[...seq].map(x=>'<b class="p3d-'+x+'">'+resultText(x)+'</b>').join('')+'</div>'+
+          pair('이전 → 최근',formText(wins(seq)));
+        html+='<div class="p3d-pull">';
+        if(seq.length>=3) {
+          const [lw,ld]=wins(tail), sum=points(tail);
+          html+='<strong>최근 세 경기 승점</strong>'+pair(resultText(tail),lw+' × 3 + '+ld+' = '+sum+'점');
+          if(n>3) html+=pair('앞선 '+(n-3)+'경기',p+' − '+sum+' = '+(p-sum)+'점');
+        } else html+='<strong>승점 계산</strong>'+pair('시즌 누계',w+' × 3 + '+dr+' = '+p+'점');
+        return html+'</div><h3>경기당 승점</h3>'+pair('시즌 전체',(p/n).toFixed(2))+
+          (seq?pair('최근 '+seq.length+'경기',(points(seq)/seq.length).toFixed(2))+'<small>최근 '+seq.length+'경기는 시즌 전체에 포함</small>':'');
+      }
+      vPress.daily=({d,g,f,phase,prev,say,pick})=>{
+        if(!f.current) return '';
+        const r=record(d,g,f), st=d.status||{};
+        let title='', body='', why='';
+        if(r) {
+          const {n,p,seq,wdl}=r, all=points(seq), full=column(d,r,phase);
+          if(full) {
+            const old=prev.map(x=>x.v3?.daily).find(x=>Array.isArray(x) && x[0]===n-6 && x[1]===p-all && x[3]===d.division && /^[WDL]{6}$/.test(x[2]));
+            if(old) {
+              const then=points(old[2]);
+              why='<div class="p3d-check"><b>지난 질문 · 여섯 경기씩</b>'+pair('이전 여섯 경기',then+'점')+pair('이후 여섯 경기',all+'점')+'</div>';
+            }
+            title=full[0];
+            body=full.slice(1).map(t=>say(t)).join('');
+          } else {
+            title='승점 '+p+'점을 만든 '+n+'경기';
+            body=say(pick('리그 '+n+'경기에서 '+formText(wdl)+'를 기록했다. 승리로 모은 승점은 '+wdl[0]*3+'점이다.',
+              '한 번 이길 때마다 승점 세 점을 더했다. 여기에 '+wdl[1]+'번의 무승부로 얻은 '+wdl[1]+'점을 보탰다.',
+              '지금까지 리그에서 얻은 승점을 경기 수로 나누면 '+(p/n).toFixed(2)+'점이다.',
+              '한 점 이상을 가져간 날을 세어 봤다. 리그 '+n+'경기 가운데 '+(wdl[0]+wdl[1])+'번이었다.'));
+          }
+          why+=side(r,st);
+        } else if(g && natural(g.gf) && natural(g.ga) && g.opp) {
+          // A cup score can support match analysis, never a league-points calculation.
+          title=g.opp+'전 · 점수표 밖의 질문';
+          const stats=f.stats.filter(x=>x && x.label && x.us!=null && x.them!=null);
+          body=say(pick('이날 두 팀의 득점 차는 '+Math.abs(g.gf-g.ga)+'골이다. 공격 기회의 차이도 이만큼이었을까?',
+            '이번 경기에서 두 팀은 모두 '+(+g.gf+ +g.ga)+'골을 넣었다. 득점 기회가 어느 쪽에 더 많았을지 기록을 더 읽어 보고 싶다.',
+            d.club+'의 '+g.gf+'득점과 '+g.ga+'실점. 다음에 같은 상대를 만나면 어떤 숫자를 먼저 들여다볼까?',
+            '최종 점수만 보고 경기 내내 어느 쪽이 주도권을 쥐었는지 짚기는 어렵다. 시간대별 슈팅 기록까지 살펴보고 싶다.'));
+          why=pair(d.club+' · '+g.opp,g.gf+' – '+g.ga)+stats.slice(0,4).map(x=>pair(x.label,x.us+(x.unit||'')+' / '+x.them+(x.unit||''))).join('');
+        } else return '';
+        return '<article class="p3d"><header class="p3d-mast"><span>'+e(d.club)+'</span><b>승부의 이면</b><span>'+
+          e([d.season,g?day(g):d.gameDate].filter(Boolean).join('　·　'))+'</span></header>'+
+          '<div class="p3d-body"><div><span class="p3d-label">'+e([r?d.division:g.comp,r&&r.seq.length===6?'편집부 칼럼':'편집부 단신','가상 기고'].filter(Boolean).join('　/　'))+
+          '</span><h2>'+e(title)+'</h2><div class="p3d-column">'+body+'</div></div><aside>'+why+
+          '<figure>'+drawArt()+'<figcaption>해 질 무렵의 관중석　·　편집부 삽화</figcaption></figure></aside></div></article>';
+      };
+      styles.push(`
+  .s2 .p3d{background:#f6f0de;color:#241f1e;padding:0 clamp(15px,2.2cqw,33px);font-size:clamp(16px,1.4cqw,18px);margin:auto;max-width:1280px;border-radius:3px;overflow-wrap:anywhere}
+  .s2 .p3d-mast{display:grid;align-items:center;grid-template-columns:1fr 1.45fr 1fr;gap:12px;padding:14px 0;border-bottom:4px double #362f26;font:bold 14px/1.5 Arial,"Malgun Gothic",sans-serif}
+  .s2 .p3d-mast b{font:900 clamp(30px,4.7cqw,48px)/1.1 var(--ser);letter-spacing:-.06em;text-align:center}
+  .s2 .p3d-mast span:last-child,.s2 .p3d-pos strong,.s2 .p3d-stat b{text-align:right}
+  .s2 .p3d-body{display:grid;grid-template-columns:minmax(0,64fr) minmax(0,36fr);gap:clamp(14px,2cqw,28px);padding:22px 0}
+  .s2 .p3d-body aside{border-left:1px solid #bbad96;padding-left:clamp(12px,2cqw,28px);line-height:1.55;font-variant-numeric:tabular-nums}
+  .s2 .p3d-body h2{font:800 clamp(26px,3.25cqw,33px)/1.42 var(--ser);letter-spacing:-.045em;color:inherit;margin:3px 0 10px}
+  .s2 .p3d-body h3{font:800 1.15em/1.5 var(--ser);margin:16px 0 6px;color:inherit}
+  .s2 .p3d-column p{max-width:43em;margin:.9em 0;font:500 1em/1.85 var(--ser);letter-spacing:-.02em;color:inherit;word-break:keep-all;overflow-wrap:anywhere}
+  .s2 .p3d-column p:first-child{font-weight:700}
+  .s2 .p3d-body figure{margin:18px 0 5px}
+  .s2 .p3d-body svg{display:block;width:100%;height:auto}
+  .s2 .p3d-body small,.s2 .p3d-body figcaption{font:normal 13px/1.55 Arial,"Malgun Gothic",sans-serif;color:#5f5548}
+  .s2 .p3d-body figcaption{text-align:right;padding-top:5px}
+  .s2 .p3d-label{color:#802039;font-size:14px;font-weight:bold}
+  .s2 .p3d-stat,.s2 .p3d-pos{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .s2 .p3d-stat{font-size:.94em;margin-top:4px}
+  .s2 .p3d-pos{margin:8px 0 0;padding-top:8px;border-top:1px solid #39342e}
+  .s2 .p3d-pos>b{font:900 3.5em/1.1 var(--fat);letter-spacing:-.055em;color:#802039}
+  .s2 .p3d-pos>b small{font:800 .39em var(--ser);color:inherit}
+  .s2 .p3d-bar{display:flex;height:8px;margin-top:9px}
+  .s2 .p3d-results{display:flex;gap:5px;margin:5px 0}
+  .s2 .p3d-results b{flex:1;text-align:center;padding:5px 0;color:#fff;border-radius:2px}
+  .s2 .p3d-W{background:#236756}.s2 .p3d-D{background:#5e564f}.s2 .p3d-L{background:#902f42}
+  .s2 .p3d-check,.s2 .p3d-pull{margin:15px 0 10px;padding:11px 14px;color:#63213a;background:#ece2ce;border-left:4px solid #8d283d}
+  .s2 .p3d-check{margin-top:0;color:#174b43;background:#dce4d6;border-color:#236756}
+  @container stand2 (max-width:899px){
+    .s2 .p3d-body{display:block}
+    .s2 .p3d-body aside{border:0;border-top:1px solid #bbad96;padding:15px 0 0;margin-top:14px}
+    .s2 .p3d-mast{grid-template-columns:1fr 1fr;gap:8px}
+    .s2 .p3d-mast b{grid-column:1/-1;grid-row:1}
+    .s2 .p3d-body figure{max-width:460px;margin-inline:auto}
+  }
+  `);
+    })();
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
