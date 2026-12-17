@@ -1271,6 +1271,7 @@
     var M0 = (window.YG && window.YG.mods) || {}, m = M0.outlets && M0.olcol && M0.oltoon && M0.olboard ? M0.outlets : null;   // board-one-v1: + the fan board   // toon-two-v2: m is the outlets module (v1 picked oltoon → stand never drew)
     if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('olcol', function () { loadMod('oltoon', function () { loadMod('olboard', function () { loadMod('outlets', function () { try { if (state.view === 'stand') renderStand(state.data); } catch (e) { } }); }); }); }); return; }
     var sig = (d.recent || []).slice(0, 8).map(function (g) { return g.date + g.gf + g.ga; }).join('|') + '|' + (d.gameDate || '');
+    sig += JSON.stringify([d.career,d.club,d.season,window.YG.toon4Ready && aiFeat('toon',d) && navigator.onLine]);
     if (v._ols === sig && v.firstChild) return; v._ols = sig;
     m.render(d, v);
   }
@@ -8948,7 +8949,10 @@
         var trn2 = sf2(transferNewsHtml), rum2 = sf2(paperRumorsHtml), back2 = sf2(paperRatingsHtml), toon2 = sf2(paperCartoonHtml), let2 = sf2(paperLettersHtml);
         var pages = [{ tab: '1면 · 결산 특집', html: front }].concat(aiPaperPages(d, mast2), [{ tab: '2면 · 시즌 칼럼', html: colS ? '<div class="pp-col">' + mast2 + colS + '</div>' : '' }, { tab: '3면 · 스튜디오', html: studio2 ? mast2 + studio2 : '' },
           { tab: '4면 · 이적·루머', html: trn2 || rum2 ? mast2 + trn2 + rum2 : '' }, { tab: '5면 · 평점·만평·독자', html: back2 || toon2 || let2 ? mast2 + back2 + '<div class="pp-two"><div>' + toon2 + '</div><div>' + let2 + '</div></div>' : '' }]).filter(function (x) { return x.html; });
-        if (pages.length > 1) return book(pages);
+        if (pages.length > 1) {
+          if (!matchOnNow()) pages.forEach(function (page, n) { page.html += modPiece('outlets', 'toonEnd', [d, n]); });
+          return book(pages);
+        }
       } catch (e) { }
     }
     if (!d.seasonComplete && d.status && d.status.played) {
@@ -8974,7 +8978,7 @@
       + (p.quote ? '<blockquote>“' + esc(p.quote) + '”' + (p.quoteBy ? '<cite>— ' + esc(String(p.quoteBy).replace(/^[—\-\s]+/, '')) + '</cite>' : '') + '</blockquote>' : '');
     html += trOnly;
     if (news.length) html += '<div class="pp-news">' + news.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>';
-    return html + extra + '</div>';
+    return html + (end && !matchOnNow() ? modPiece('outlets', 'toonEnd', [d, 0]) : '') + extra + '</div>';
   }
   function moodCard(d) {
     var f = d.fans, b = d.board, s = d.supporters;
@@ -29387,6 +29391,7 @@
     cleanName: cleanName, boardGist: boardGist, cdReset: function () { CD_MEMO.k = ''; }, resKo: resKo, mcOurSubs: mcOurSubs, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, htDraw: htDraw, htDeep: htDeep, lateGear: lateGear, lateTable: lateTable, htXgLead: htXgLead, tieOf: tieOf, fmPath: fmPath, recentTransfers: recentTransfers, transferNewsHtml: transferNewsHtml, pendOut: pendOut, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, ppOvRedraw: function () { try { if (state.data) ppTick(state.data); } catch (e) { } }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt: mcMarkMt, mcMarkCopy: mcMarkCopy, mcOnAt: mcOnAt, formUse: formUse, compTier: compTier, rtClass: rtClass, popOn: popOn, popBusy: popBusy, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, rivalOf: rivalOf, recordMatches: recordMatches, teamLogo: teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id) { if (id != null) { try { localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; },   // ui-skin-v1 (mod-uiskin.js)
     goalNote: goalNote, cancelledNote: cancelledNote, cancelledGoal: cancelledGoal, expiredGoalNote: expiredGoalNote,
     goalSeqOn: function () { return goalSeqOn() && !ifPc('goal'); },
+    get toon4Ready() { return !!(aiState.status && aiState.status.toon4Ready); },
     ovAllows: ovAllows,
     ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, gwOn: function () { return gwOn(); }, gwPlace: function () { return gwPlace(); }, gsOn: function () { return gsOn(); }, pnDef: function () { return pnDef(); }, ovCfg: function () { return ovCfg(); }, ovMineSeed: function () { ovMineSeed(); },   // ov-map-v1
     ftPlace: function (d, m, mh, us, ts) { try { return mcLeagueMatch(d, m) ? flPlace(d, m, mh, us, ts) : null; } catch (e) { return null; } }, daysBetween: daysBetween,   // ft-rep-v1 (mod-halftime 경기 끝 리포트)
