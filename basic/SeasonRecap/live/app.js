@@ -2501,9 +2501,12 @@
     // sq-rooms-v1 (jacob 12-12 card A '방마다 질문 하나'): under 6 the 선수단 › 스쿼드 screen (3,570px) is four rooms, one question each, and only
     //   the room on show is drawn: 한눈에 (오늘 누구를 챙길까) · 선수 › 목록 / 베스트 11 · TOP 3 / 출전 시간. state.sqTab now|list|xi|mins.
     if (sqV6) { var sqT = SQ_TABS.indexOf(state.sqTab) >= 0 ? state.sqTab : 'now', sqH = '';
+      // Leader expansion also asks to repaint hidden rooms. Defer until the room is visible.
+      if (state.view !== 'squad' || state.mode !== 'live') { (state.dirty || (state.dirty = {})).squad = true; return; }
       if (sqT === 'now') {
         var r3m = window.YG && window.YG.mods && window.YG.mods.rot3, r3 = r3m ? modPiece('rot3', 'card', [d]) : '', r3s = (r3.match(/rt3-say">([\s\S]*?)<\/p>/) || [])[1] || '';
         sqH = head + '<div class="sq-urg">' + needLine(d) + '</div>' + modPiece('yu5', 'grid', [d])   // yu5-form-v1
+          + (!matchOnNow() ? modPiece('ideas3', 'footMap', [d]) : '')
           + '<div class="sq-now2">' + modPiece('mood', 'care', [d, room]) + modPiece('insight', 'injuries', [d, mergedInjuries]) + '</div>'
           + (r3s ? '<button type="button" class="card sq-nx" data-nav="squad@mins"><b>⚽ 다음 경기</b><span>' + r3s.replace(/^🧑‍💼\s*/, '') + '</span><em>선발 계획 · 출전 시간 →</em></button>' : '')
           + sqLocker(d, room);
@@ -2516,7 +2519,9 @@
       } else if (sqT === 'xi') {
         sqH = '<div class="cols pitch-cols sq-xi">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>';
       } else {
-        sqH = modPiece('rot3', 'card', [d]) + safeCard(function () { return dkMinutesHtml(d); })
+        sqH = modPiece('rot3', 'card', [d])
+          + (!matchOnNow() ? modPiece('ideas3', 'subMinutes', [d]) : '')
+          + safeCard(function () { return dkMinutesHtml(d); })
           + '<details class="card sq-bu"' + (state.sqBuOpen ? ' open' : '') + '><summary><b>⏱️ 출전 시간 예산</b><small>남은 리그 경기 · 자리마다 몇 분씩 · 내 계획일 뿐 FM에는 안 보내요</small><span class="sq-bu-go">펼치기</span></summary>' + modPiece('desk10', 'budget', [d]) + '</details>';
       }
       v.innerHTML = sqH; v.setAttribute('data-sqt', sqT);
@@ -12009,11 +12014,7 @@
     } else if (!B.pool.length) {
       html += '<div class="card"><p class="empty">아직 이번 시즌 카드가 없어요. 경기를 치르면 카드가 쌓이고 덱이 자동으로 채워져요.</p></div>';
     } else {
-      var onN = B.syn.filter(function (y) { return y.on; }).length;
-      html += '<div class="rvx-kpis">' + k('팀 OVR', B.ovr, (B.slots.length - B.empty) + '장 평균' + (B.empty ? ' · 빈 자리 ' + B.empty : '')) + k('시너지', '+' + B.bonus, '발동 ' + onN + '개') + k('덱 점수', B.score, 'OVR ' + B.ovr + ' + 시너지 ' + B.bonus)
-        + k('덱 등급', '<i class="ygrade g-' + B.grade + '">' + B.grade + '</i>', B.nextAt ? '다음 등급까지 ' + (B.nextAt - B.score) + '점' : '최고 등급') + k('직접 고른 자리', B.manual + '곳', B.manual ? '나머지는 자동' : '전부 자동') + k('역대 최고 덱', bestHall ? bestHall.score + '점' : '–', bestHall ? bestHall.season : '시즌이 끝나면 기록돼요') + '</div>';
-      var gp0 = B.nextAt ? Math.max(4, Math.min(100, Math.round(B.score * 100 / B.nextAt))) : 100;
-      html += '<div class="dk-gbar"><i class="ygrade g-' + B.grade + '">' + B.grade + '</i><span class="pw-bar"><i style="width:' + gp0 + '%"></i></span><b>' + B.score + (B.nextAt ? ' / ' + B.nextAt : '') + '</b><em>' + (B.nextAt ? '다음 등급까지 ' + (B.nextAt - B.score) + '점' : '최고 등급이에요') + '</em></div>';
+      html += modPiece('ideas3', 'deckScore', [B, bestHall]);
       var side = '';
       if (pick != null && B.slots.some(function (sl) { return sl.id === pick; })) {
         var sl0 = B.slots.filter(function (sl) { return sl.id === pick; })[0];
@@ -13324,6 +13325,7 @@
   }
   function renderFans(d) {
     var v = $('view-fans'); if (!v) return;
+    if (state.view !== 'fans' || state.mode !== 'live') { (state.dirty || (state.dirty = {})).fans = true; return; }
     if (v6On()) { club6Css(); setView(v, fansV6(d)); return; }   // club6-v1: 팬 온도 하나 · 촘촘한 피드 · 이주의 팀이 여기로
     var V = votesAll(d), st = V.st, rate = st.v ? Math.round(st.h * 100 / st.v) : null, mood = fvMood(d, V), moodLog = fvMoodLog(d, V, mood);
     var title = st.v < 5 ? '🐣 새내기 투표자' : rate >= 70 ? '📢 팬들의 대변인' : rate >= 50 ? '🤝 팬심 읽는 감독' : rate >= 35 ? '🧭 소신파' : '😎 마이웨이 감독';
@@ -13331,6 +13333,7 @@
     var html = (fv6 && !st.v ? '' : '<div class="kpis">') + (fv6 && !st.v ? '' : kpi('내 투표', num(st.v) + '<small style="font-size:14px;color:var(--muted)">회</small>', '여론조사 ' + (st.pn || 0) + '회 참여') + kpi('팬 1위 적중률', rate == null ? '–' : rate + '%', title)
       + kpi('연속 적중', (st.run || 0) + '회', '최고 ' + (st.best || 0) + '회') + kpi(fv6 ? '야고비 팬 민심' : '팬 민심', mood + '<small style="font-size:14px;color:var(--muted)"> / 100</small>', mood >= 70 ? '😍 축제 분위기' : mood >= 50 ? '🙂 무난' : mood >= 30 ? '😒 술렁술렁' : '🔥 폭발 직전')
       + kpi('스코어 적중', (st.oracle || 0) + '회', '다음 경기 스코어 예측') + '</div>');
+    if (!matchOnNow()) html += modPiece('ideas3', 'blind', [d]);
     var pend = fvPending(d);
     html += '<div class="card fv-card"><h3>🗳️ 지금 투표할 수 있어요<small>결과는 팬 투표 50% + 전문가 패널 50% (프리미어리그 방식)</small></h3>' + (pend.length ? '<div class="fv-list">' + pend.map(function (x) { return '<div class="fv-block">' + fvBlock(x.e, x.k) + '</div>'; }).join('') + '</div>' : '<p class="empty">열린 투표가 없어요. 경기가 끝나면 팬 MOM 투표와 여론조사가, 한 달이 지나면 이달의 선수 투표가 열려요.</p>') + '</div>';
     // Fan MOM table for the season
@@ -13383,7 +13386,7 @@
     ['mom', 'potm', 'award', 'poll'].forEach(function (k) { Object.keys(V[k]).forEach(function (id) { var e = V[k][id]; if (e.club === d.club && (e.pick || e.closed)) hist.push({ k: k, e: e }); }); });
     hist.sort(function (a, b) { return (b.e.date || '').localeCompare(a.e.date || ''); });
     var histC = hist.length ? '<div class="card fv-histc"><h3>📜 지난 투표<small>최근 ' + Math.min(6, hist.length) + '개</small></h3><div class="fv-hist">' + hist.slice(0, 6).map(function (x) { var e = x.e; return '<div><span>' + { mom: '⭐', potm: '📅', award: '🏅', poll: e.fun ? '🤪' : '📊' }[x.k] + '</span><b>' + esc(x.k === 'poll' ? e.q : e.title) + '</b><small>' + (e.pick ? '내 선택: ' + esc(x.k === 'poll' ? e.pick : lastName(e.pick)) : '투표 안 함') + (x.k !== 'poll' ? ' · 수상: ' + esc(lastName(e.win || '')) : '') + '</small></div>'; }).join('') + '</div></div>' : '';
-    return seg + vstrip + '<div class="ch6-fan"><div class="stack" style="display:flex;flex-direction:column;gap:10px">' + temp + feed + '</div><div class="stack">' + vote + tw + momC + histC + '</div></div>';
+    return seg + vstrip + (matchOnNow() ? '' : modPiece('ideas3', 'blind', [d])) + '<div class="ch6-fan"><div class="stack" style="display:flex;flex-direction:column;gap:10px">' + temp + feed + '</div><div class="stack">' + vote + tw + momC + histC + '</div></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-fvtab]') : null; if (!b || !state.data) return; state.fvTab = b.getAttribute('data-fvtab'); renderFans(state.data); });
   function fvNowCard(d) {
@@ -15766,39 +15769,16 @@
     if (d.seasonComplete && s.position) list = diaryAdd(d, { id: 'end', kind: 'trophy', icon: '🏁', title: '시즌 종료 · 리그 ' + s.position + '위', text: (s.won || 0) + '승 ' + (s.drawn || 0) + '무 ' + (s.lost || 0) + '패 · 승점 ' + (s.points || 0) }, list);
     saveJson(saveKey(d, 'diary'), list);
   }
-  var diaryKinds = [['all', '전체'], ['match', '경기'], ['table', '순위'], ['transfer', '이적'], ['ach', '업적'], ['trophy', '컵·트로피'], ['note', '노트·일기']];
+  var diaryKinds = [['all', '전체'], ['match', '경기'], ['table', '순위'], ['transfer', '이적'], ['injury', '부상'], ['ach', '업적'], ['trophy', '컵·트로피'], ['note', '노트·일기']];
   function diaryCard(d) {
     var all = diaryOf(d), kind = state.diaryKind || 'all';
     var list = all.filter(function (e) { return kind === 'all' || e.kind === kind || (kind === 'trophy' && e.kind === 'cup') || (kind === 'table' && e.kind === 'streak') || (kind === 'note' && e.kind === 'own'); });
-    var games = all.filter(function (e) { return e.kind === 'match'; }), w = games.filter(function (e) { return e.res === 'W'; }).length;
-    var head = '<div class="card diary"><h3>📔 시즌 다이어리<small>' + esc(d.season || '') + ' · ' + all.length + '개 기록 · 경기 ' + games.length + ' (' + w + '승)</small></h3>'
+    var games = all.filter(function (e) { return e.kind === 'match' && /^[WDL]$/.test(e.res) && (!d.gameDate || !e.date || e.date.slice(0, 10) <= d.gameDate); }), w = games.filter(function (e) { return e.res === 'W'; }).length;
+    var head = '<div class="card diary"><h3>시즌 다이어리<small>' + esc(d.season || '') + ' · 저장 ' + all.length + '건 · 경기 ' + games.length + ' (' + w + '승)</small></h3>'
       + '<div class="segs">' + diaryKinds.map(function (k) { return '<button type="button" class="' + (kind === k[0] ? 'on' : '') + '" data-dkind="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>'
       + '<form class="nt-add dy-add" data-diaryform="1"><input type="text" maxlength="300" placeholder="오늘의 한 줄 일기 (예: 주장이 부상당했다. 플랜 B가 필요해)" aria-label="일기 쓰기"><button type="submit" class="primary">기록</button></form>';
-    if (!list.length) return head + '<p class="empty">아직 기록이 없어요. 경기가 끝나거나 순위·이적·업적이 생기면 자동으로 적혀요.</p></div>';
-    var byMonth = {}, order = [];
-    list.slice().reverse().forEach(function (e) { var m = (e.date || '').slice(0, 7) || '날짜 없음'; if (!byMonth[m]) { byMonth[m] = []; order.push(m); } byMonth[m].push(e); });
-    var body = order.map(function (m) {
-      var label = /^\d{4}-\d{2}$/.test(m) ? m.slice(0, 4) + '년 ' + Number(m.slice(5)) + '월' : m;
-      var es = byMonth[m], mw = es.filter(function (e) { return e.res === 'W'; }).length, md = es.filter(function (e) { return e.res === 'D'; }).length, ml = es.filter(function (e) { return e.res === 'L'; }).length;
-      return '<div class="dy-month"><div class="dy-mhead"><b>' + label + '</b>' + (mw + md + ml ? '<span>' + mw + '승 ' + md + '무 ' + ml + '패</span>' : '') + '</div>'
-        + (function () { if (kind !== 'all') return es; var out = [], run = null; es.forEach(function (e) { if (e.kind === 'ach') { if (run && run.date === e.date) { run.items.push(e); return; } run = { kind: 'achgroup', date: e.date, items: [e] }; out.push(run); } else { run = null; out.push(e); } }); return out.map(function (x) { return x.kind === 'achgroup' && x.items.length === 1 ? x.items[0] : x; }); })().map(function (e) {
-          if (e.kind === 'achgroup') return '<div class="dy-e k-ach dy-grp"><span class="dy-ic">🏅</span><div><b>업적 ' + e.items.length + '개 달성</b><p class="dy-chips">' + e.items.map(function (x) { return '<span title="' + esc(x.text || '') + '">' + esc((x.title || '').replace(/^업적 달성\s*·\s*/, '')) + '</span>'; }).join('') + '</p></div><em>' + (e.date ? esc(ymd(e.date)) : '') + '</em></div>';
-          var pic = '';
-          if (e.kind === 'transfer' && e.pid != null) pic = faceHtml(e.pid, (e.title || '').replace(/ (영입|이적)$/, ''), 'face dy-pic');
-          else if (e.kind === 'match') { var lg = e.logo != null ? e.logo : logoByTeam(d, e.opp); if (lg != null) pic = '<img class="dy-logo" src="' + logoSrc(lg) + '" alt="" onerror="this.remove()">'; }
-          // A match: bigger, with the opponent's crest and the result's colour (win green, loss red, draw grey).
-          if (e.kind === 'match') {
-            var lg2 = e.logo != null ? e.logo : logoByTeam(d, e.opp);
-            var sc = /(\d+)-(\d+)/.exec(e.title || ''), word = { W: '승', D: '무', L: '패' }[e.res] || '';
-            return '<div class="dy-e dy-match res-' + esc(e.res || 'D') + (e.big ? ' big' : '') + '"><span class="dy-crest">' + (lg2 != null ? '<img src="' + logoSrc(lg2) + '" alt="" onerror="this.replaceWith(document.createTextNode(\'⚽\'))">' : '⚽') + '</span>'
-              + '<div><b>' + esc((e.title || '').replace(/\s*\d+-\d+\s*[승무패]?/, '')) + '</b>' + (e.text ? '<p>' + esc(e.text) + '</p>' : '') + '</div>'
-              + (sc ? '<span class="dy-score">' + (word ? '<i>' + word + '</i>' : '') + sc[1] + '-' + sc[2] + '</span>' : '') + '<em>' + (e.date ? esc(ymd(e.date)) : '') + '</em></div>';
-          }
-          return '<div class="dy-e k-' + esc(e.kind) + (e.res ? ' r-' + e.res : '') + (e.big ? ' big' : '') + '"><span class="dy-ic">' + esc(e.icon || '•') + (pic ? '<span class="dy-badge">' + pic + '</span>' : '') + '</span><div><b>' + esc(e.title || '') + '</b>' + (e.text ? '<p>' + esc(e.text) + '</p>' : '') + '</div><em>' + (e.date ? esc(ymd(e.date)) : '') + '</em>'
-            + (e.kind === 'own' ? '<button type="button" class="nt-btn" data-ddel="' + esc(e.id) + '" title="삭제">🗑</button>' : '') + '</div>';
-        }).join('') + '</div>';
-    }).join('');
-    return head + '<div class="dy-tools"><button type="button" class="ghost" id="diaryText">📋 텍스트로 저장</button></div><div class="dy-list">' + body + '</div></div>';
+    return head + (all.length ? '<div class="dy-tools"><button type="button" class="ghost" id="diaryText">기록 내보내기 · TXT</button></div>' : '')
+      + modPiece('ideas3', 'diary', [d, list, kind]) + '</div>';
   }
   function diaryText(d) {
     var lines = ['[' + (d.club || '') + ' ' + (d.season || '') + ' 시즌 다이어리]', ''];
@@ -15811,8 +15791,8 @@
   }
   // The season at a glance beside the diary: each month's results as a bar, then the big moments.
   function diarySummaryCard(d) {
-    var all = diaryOf(d), months = {}, order = [];
-    all.forEach(function (e) { var m = (e.date || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(m)) return; if (!months[m]) { months[m] = { w: 0, d: 0, l: 0, ach: 0, tr: 0 }; order.push(m); } var q = months[m]; if (e.kind === 'match') { if (e.res === 'W') q.w++; else if (e.res === 'L') q.l++; else q.d++; } else if (e.kind === 'ach') q.ach++; else if (e.kind === 'transfer') q.tr++; });
+    var all = diaryOf(d).filter(function (e) { return !d.gameDate || !e.date || e.date.slice(0, 10) <= d.gameDate; }), months = {}, order = [];
+    all.forEach(function (e) { var m = (e.date || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(m)) return; if (!months[m]) { months[m] = { w: 0, d: 0, l: 0, ach: 0, tr: 0 }; order.push(m); } var q = months[m]; if (e.kind === 'match') { if (e.res === 'W') q.w++; else if (e.res === 'L') q.l++; else if (e.res === 'D') q.d++; } else if (e.kind === 'ach') q.ach++; else if (e.kind === 'transfer') q.tr++; });
     order.sort(); if (!order.length) return '';
     var rows = order.slice(-10).reverse().map(function (m) { var q = months[m], n = q.w + q.d + q.l, pts = q.w * 3 + q.d;
       return '<div class="ds-row"><b>' + Number(m.slice(5)) + '월</b><div class="ds-bar">' + (n ? (q.w ? '<i class="W" style="flex:' + q.w + '"></i>' : '') + (q.d ? '<i class="D" style="flex:' + q.d + '"></i>' : '') + (q.l ? '<i class="L" style="flex:' + q.l + '"></i>' : '') : '') + '</div><span>' + (n ? q.w + '승 ' + q.d + '무 ' + q.l + '패' : '경기 없음') + '</span><em>' + (n ? '경기당 ' + num(pts / n, 2) + '점' : '') + '</em><u>' + (q.ach ? '🏅' + q.ach : '') + '</u><u>' + (q.tr ? '💼' + q.tr : '') + '</u></div>'; }).join('');
@@ -15821,6 +15801,7 @@
       + (big.length ? '<h4 class="ds-h">⭐ 큰 순간들</h4><div class="ds-big">' + big.map(function (e) { return '<div class="' + (e.res ? 'r' + e.res : '') + '"><i>' + esc(e.icon || '⭐') + '</i><span><b>' + esc(e.title || '') + '</b>' + (e.text ? '<small>' + esc(e.text) + '</small>' : '') + '</span><em>' + esc(md(e.date)) + '</em></div>'; }).join('') + '</div>' : '') + '</div>';
   }
   function renderDiary(d) {
+    if (state.view !== 'diary') { state.dirty = state.dirty || {}; state.dirty.diary = true; return; }
     var v = $('view-diary');
     v.innerHTML = '<div class="cols diarycols"><div class="stack">' + safeCard(function () { return diaryCard(d); }) + '</div><div class="stack">' + safeCard(function () { return diarySummaryCard(d); }) + safeCard(function () { return diaryAiCard(d); }) + safeCard(function () { return notesFull(d); }) + (v6On() ? cupLink(d) : safeCard(function () { return cupJourneyCard(d); })) + '</div></div>';
     var b = $('diaryText'); if (b) b.onclick = function () { diaryText(d); };
