@@ -293,7 +293,8 @@ namespace SeasonReview
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
-                if (_controller.HasCompletedPanel && GameHasFocus()
+                if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
+            if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
                 {
                     bool shown = false;
@@ -366,7 +367,11 @@ namespace SeasonReview
                 if (!_open) return; // Esc is not read at all while the panel is closed
 
                 var escDown = IsDown(VkEscape) && GameHasFocus();
-                if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
+                if (escDown && !_escWasDown)
+                {
+                    if (_rxOld && !_rxFallback) Guarded("recap contents", () => RxReturn(4));
+                    else { _openedByUser = false; Guarded("close", () => Close()); }
+                }
                 _escWasDown = escDown;
                 // close-btn-v1: left button released over 닫기 (the click event did not come)
                 var lmbDown = IsDown(VkLButton) && GameHasFocus();
@@ -590,6 +595,8 @@ namespace SeasonReview
         /// <summary>Removes only what we created.</summary>
         private void Teardown()
         {
+            RxTearDown(!_open);
+            _rxViewport = null;
             ClearArtwork();
             try { if (_object != null) UnityEngine.Object.Destroy(_object); }
             catch (Exception e) { Plugin.L.LogWarning("Panel: could not remove its GameObject: " + e.Message); }
@@ -978,6 +985,8 @@ namespace SeasonReview
             var (host, root, how) = CreateDocument(OwnName, 0f, out var own);
             _object = host;
             _settings = own;
+            _rxViewport = root;
+            _rxPixels = false;
 
             _box = new VisualElement { name = OwnName + "Box" };
             _box.pickingMode = PickingMode.Position; // the box itself takes the pointer: nothing reaches the game behind it
@@ -1502,6 +1511,7 @@ namespace SeasonReview
 
         private void Render(PanelModel model, int initialPage = 0)
         {
+            RxPrepare(model);
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
             // Small and the no-row compatibility path retain the existing joined tabs and footer.
@@ -1654,7 +1664,7 @@ namespace SeasonReview
                 browser.style.fontSize = new StyleLength(13f);
                 if (!_rows) browser.style.width = new StyleLength(200f);
                 actions.Add(browser);
-                if (LiveServer.Running)
+                if (!Plugin.RecapOnly && LiveServer.Running)
                 {
                     // Yagobi: the season dashboard in its own window, updating as the game goes on.
                     var live = MakeButton(Plugin.LoadStrings().Get("panel.live"), TabBg, () => LiveServer.Open());
@@ -1665,7 +1675,7 @@ namespace SeasonReview
                     if (!_rows) live.style.width = new StyleLength(200f);
                     actions.Add(live);
                 }
-                if (!string.Equals(Plugin.AiEngine?.Value?.Trim(), "off", StringComparison.OrdinalIgnoreCase))
+                if (!Plugin.RecapOnly && !string.Equals(Plugin.AiEngine?.Value?.Trim(), "off", StringComparison.OrdinalIgnoreCase))
                 {
                     var ai = AiButton(document);
                     ai.style.marginRight = new StyleLength(8f);
@@ -1718,13 +1728,14 @@ namespace SeasonReview
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
+            RxHeader(side);
             _box.Add(bar);
             if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
             else if (!Plugin.RecapOnly && !string.IsNullOrEmpty(InFmCfg.PanelStatus))
                 _box.Add(Spaced(Text(InFmCfg.PanelStatus, 14f, NoticeColor), 4f, 0f));
 
             _loadLine = null;
-            if (_statusSlot && model.Message == null) _box.Add(StatusSlot(model, Plugin.RecapOnly ? 12f : 14f));
+            if (_statusSlot && model.Message == null) _box.Add(StatusSlot(model, Plugin.RecapOnly && !_rxPixels ? 12f : 14f));
             else if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
             if (model.Message != null)
             {
@@ -1734,6 +1745,7 @@ namespace SeasonReview
             }
             if (_loading && !_statusSlot) { _loadLine = Text(LoadingLine(), 14f, AccentColor); _box.Add(Spaced(_loadLine, 2f, 0f)); }
 
+            if (RxMount(model)) return;
             if (_sideNav)
             {
                 var nav = new VisualElement();
@@ -1884,6 +1896,11 @@ namespace SeasonReview
         private void MovePage(int step)
         {
             if (_model == null) return;
+            if (_rxRoot != null)
+            {
+                if (_rxStage != null) RxQueue(() => RxOpen(_rxIndex + step));
+                return;
+            }
             int target = _pageIndex + step;
             if (target >= 0 && target < _model.Tabs.Count) SelectTab(target);
         }

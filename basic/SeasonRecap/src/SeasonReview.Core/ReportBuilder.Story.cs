@@ -123,7 +123,14 @@ namespace SeasonReview
             return result;
         }
 
-        private void AddMonthlyTable(ReportSection section, List<MatchResult> league, int?[] positions)
+        // Shared by the rendered report and the Ctrl+F6 projection.
+        internal static (double PerGame, int Level) MonthlyPace(int points, int played)
+        {
+            double value = played > 0 ? points / (double)played : 0;
+            return (value, value >= 2.5 ? 4 : value >= 2.0 ? 3 : value >= 1.5 ? 2 : value >= 1.0 ? 1 : 0);
+        }
+
+        internal static List<(int Year, int Month, List<int> Rounds)> SeasonMonths(IReadOnlyList<MatchResult> league)
         {
             var months = new List<(int Year, int Month, List<int> Rounds)>();
             for (int i = 0; i < league.Count; i++)
@@ -133,6 +140,12 @@ namespace SeasonReview
                     months.Add((day.Year, day.Month, new List<int>()));
                 months[months.Count - 1].Rounds.Add(i);
             }
+            return months;
+        }
+
+        private void AddMonthlyTable(ReportSection section, List<MatchResult> league, int?[] positions)
+        {
+            var months = SeasonMonths(league);
             if (months.Count == 0) return;
 
             section.Add(new Subheading { Text = _s.Get("chart.monthly"), Key = "chart.monthly" });
@@ -156,8 +169,7 @@ namespace SeasonReview
                     $"{matches.Sum(m => m.GoalsFor)}-{matches.Sum(m => m.GoalsAgainst)}", N(won * 3 + drawn),
                     end is int position ? _s.Ordinal(position) : "-",
                 });
-                double perGame = (won * 3 + drawn) / (double)matches.Count;
-                int level = perGame >= 2.5 ? 4 : perGame >= 2.0 ? 3 : perGame >= 1.5 ? 2 : perGame >= 1.0 ? 1 : 0;
+                var (perGame, level) = MonthlyPace(won * 3 + drawn, matches.Count);
                 heat.Cells.Add(new HeatCell(_s.Month(month.Month), N(matches.Count), N(won * 3 + drawn), $"{won}-{drawn}-{lost}",
                     $"{matches.Sum(m => m.GoalsFor)}-{matches.Sum(m => m.GoalsAgainst)}",
                     _s.Format("heat.pergame", ("value", _s.Decimal(perGame))),
