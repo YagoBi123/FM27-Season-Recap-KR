@@ -36,6 +36,7 @@ namespace SeasonReview
             internal string LeftGoals, RightGoals;
             internal DateTime NextAt;
             internal PpFour.Mark Last;
+            internal int LastPlayer = -1;
             internal string Ticker;
             internal readonly Pp4Events[] Marks = new Pp4Events[24];
             internal readonly string[] ShortNames = new string[24];
@@ -85,6 +86,7 @@ namespace SeasonReview
                 WorkerMs = 0;
                 NextAt = default;
                 Last = default;
+                LastPlayer = -1;
                 Aliases.Clear();
                 Playing.Clear();
                 _events.Clear();
@@ -222,8 +224,10 @@ namespace SeasonReview
             {
                 Last = mark;
                 Ticker = mark.Body;
+                // Only a released, uniquely matched incident may colour a scorer row.
+                LastPlayer = -1;
                 if (mark.Home != ViewHome || mark.Source == null) return;
-                int player = PlayerIndex(mark.Source.p);
+                int player = LastPlayer = PlayerIndex(mark.Source.p);
                 if (player < 0) return;
                 if (mark.Label == "골!")
                 {
@@ -309,23 +313,40 @@ namespace SeasonReview
                 catch (Exception) { _ipCaption = null; }
             }
 
+            private bool Ahead(int a, int b)
+            {
+                if (b < 0) return true;
+                var x = Players[a]; var y = Players[b];
+                if (x.Rating != y.Rating) return x.Rating > y.Rating;
+                if (x.Goals != y.Goals) return x.Goals > y.Goals;
+                return x.Assists > y.Assists;
+            }
+
+            private void InsertPp4(int[] order, int i, bool rating)
+            {
+                int k = i;
+                while (k > 0)
+                {
+                    int other = order[k - 1], ga = Group[i], gb = Group[other];
+                    bool before = ga != gb && (!rating || ga == 5 || gb == 5)
+                        ? ga < gb : rating && Ahead(i, other);
+                    if (!before) break;
+                    order[k--] = other;
+                }
+                order[k] = i;
+            }
+
+            // During a spoiler hold a click may change sort mode without another
+            // sample. Reorder the view only, using the same stable comparator.
+            internal void CopyPp4Order(int[] destination, bool rating)
+            {
+                if (rating == ByRating) { Order.CopyTo(destination, 0); return; }
+                for (int i = 0; i < Total; ++i) InsertPp4(destination, i, rating);
+            }
+
             private int SortPp4(int total)
             {
                 Array.Fill(TopOrder, -1);
-                bool Ahead(int a, int b)
-                {
-                    if (b < 0) return true;
-                    var x = Players[a]; var y = Players[b];
-                    if (x.Rating != y.Rating) return x.Rating > y.Rating;
-                    if (x.Goals != y.Goals) return x.Goals > y.Goals;
-                    return x.Assists > y.Assists;
-                }
-                bool Before(int a, int b)
-                {
-                    int ga = Group[a], gb = Group[b];
-                    if (ga != gb && (!ByRating || ga == 5 || gb == 5)) return ga < gb;
-                    return ByRating && Ahead(a, b);
-                }
                 for (int i = 0; i < total; i++)
                 {
                     var p = Players[i];
@@ -346,9 +367,7 @@ namespace SeasonReview
                     pos ??= Fallback[i];
                     Position[i] = pos ?? "";
                     Group[i] = PpFour.Group(pos, p.SubbedOff && (!p.Red || p.Off > 0));
-                    int k = i;
-                    while (k > 0 && Before(i, Order[k - 1])) { Order[k] = Order[k - 1]; --k; }
-                    Order[k] = i;
+                    InsertPp4(Order, i, ByRating);
                     if (p.Rating <= 0 || Group[i] == 5 || p.Red) continue;
                     for (int rank = 0; rank < 3; rank++)
                     {
@@ -589,7 +608,7 @@ namespace SeasonReview
         private void AdvancePpData()
         {
             var d = _ppPending;
-            if (d == null || !InFmTimeLeft()) return;
+            if (d == null || R3KickHold() || !InFmTimeLeft()) return;
             long started = Stopwatch.GetTimestamp();
             try
             {

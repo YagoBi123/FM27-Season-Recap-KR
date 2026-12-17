@@ -859,6 +859,7 @@ namespace SeasonReview
             var card = Card();
             foreach (var block in blocks)
             {
+                if (block.Source is Table t && AddLeagueOrExpiry(card, t, tab.Rows, block)) continue;
                 if (block.Source is CompetitionCard)
                 {
                     var heading = tab.Rows[block.Start];

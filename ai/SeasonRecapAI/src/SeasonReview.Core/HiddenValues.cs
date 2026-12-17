@@ -73,11 +73,16 @@ namespace SeasonReview
                 if (AbilityNamesSeen.Count < 40 && (name.IndexOf("ability", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("potential", StringComparison.OrdinalIgnoreCase) >= 0))
                     AbilityNamesSeen.TryAdd(name, 0);
             }
+            return Restricted(name.AsSpan());
+        }
+
+        private static bool Restricted(ReadOnlySpan<char> name)
+        {
             foreach (var fragment in Fragments)
-                if (name.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (name.IndexOf(fragment.AsSpan(), StringComparison.OrdinalIgnoreCase) >= 0)
                     return true;
-            return name.Equals("ca", StringComparison.OrdinalIgnoreCase)
-                   || name.Equals("pa", StringComparison.OrdinalIgnoreCase);
+            return name.Equals("ca".AsSpan(), StringComparison.OrdinalIgnoreCase)
+                   || name.Equals("pa".AsSpan(), StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>True if any dot-separated segment of a binding path is a hidden value.</summary>
@@ -85,9 +90,22 @@ namespace SeasonReview
         {
             if (string.IsNullOrEmpty(path)) return false;
             if (path.IndexOf('.') < 0) return IsHidden(path);
-            foreach (var segment in path.Split('.'))
-                if (IsHidden(segment)) return true;
-            return false;
+            // Check the same segments without a string[] + substrings on every
+            // Player.Name, etc. Keep the opt-in check and name probe unchanged.
+            if (AbilityMode >= 1)
+            {
+                foreach (var segment in path.Split('.'))
+                    if (IsHidden(segment)) return true;
+                return false;
+            }
+            ReadOnlySpan<char> tail = path.AsSpan();
+            while (true)
+            {
+                int dot = tail.IndexOf('.');
+                if (dot < 0) return Restricted(tail);
+                if (Restricted(tail[..dot])) return true;
+                tail = tail[(dot + 1)..];
+            }
         }
     }
 }

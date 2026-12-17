@@ -193,6 +193,7 @@ namespace SeasonReview
                 b.Source is Facts or Table ? 1 : 2))
             {
                 if (b.Source is Subheading) { Heading(rows[b.Start].Text); continue; }
+                if (b.Source is Table t && AddLeagueOrExpiry(card, t, rows, b)) continue;
                 if (_rows && DenseSpecial(b.Source))
                 {
                     var special = RenderBlocks(part, new[] { b });
@@ -275,6 +276,80 @@ namespace SeasonReview
                 else Write(card);
             }
             return card;
+        }
+
+        // Shared by the side-rail pages and the small/classic view. The panel projection never
+        // deletes source rows. Only the compact preview builds gap labels instead of team rows.
+        private bool AddLeagueOrExpiry(VisualElement card, Table table, List<PanelRow> rows, PanelBlock block)
+        {
+            if (table.PanelExpiryCounts is { Length: 3 } counts) AddExpiryStrip(card, counts);
+            var league = table.PanelLeague;
+            int n = block.Count - 1;
+            if (league == null || league.Club < 0 || league.Club >= n || league.Gaps.Length != n) return false;
+            bool ko = _recapStrings?.Code == "ko";
+            card.Add(DenseCells(rows[block.Start]));
+            var preview = new VisualElement();
+            preview.style.flexShrink = new StyleFloat(0f);
+            preview.style.minWidth = new StyleLength(0f);
+            int left = Math.Max(0, league.Club - PanelStandings.Radius);
+            int right = Math.Min(n - 1, league.Club + PanelStandings.Radius);
+            void Team(VisualElement parent, int i) => parent.Add(DenseCells(rows[block.Start + 1 + i]));
+            void Skip(int count)
+            {
+                if (count <= 0) return;
+                var line = DenseLabel(ko ? $"중간 {count}팀 생략" :
+                    count == 1 ? "1 team omitted" : $"{count} teams omitted", 11f, DimColor);
+                Pad(line, 8f, 3f);
+                line.style.borderTopColor = line.style.borderBottomColor = new StyleColor(CardBorder);
+                line.style.borderTopWidth = line.style.borderBottomWidth = new StyleFloat(1f);
+                if (_right) line.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                preview.Add(line);
+            }
+            if (left > 0) { Team(preview, 0); Skip(left - 1); }
+            for (int i = left; i <= right; ++i) Team(preview, i);
+            if (right < n - 1) { Skip(n - 2 - right); Team(preview, n - 1); }
+            card.Add(preview);
+            if (left > 1 || right < n - 2)
+                DenseFold(card, ko ? "전체 순위표 보기" : "Full table", ko ? "우리 팀 주변만 보기" : "Around our club",
+                    body => { for (int i = 0; i < n; ++i) Team(body, i); }, preview);
+            return true;
+        }
+
+        private void AddExpiryStrip(VisualElement card, int[] counts)
+        {
+            bool ko = _recapStrings?.Code == "ko";
+            var heading = DenseLabel(ko ? "계약 만료 · 3년 미만" : "Expiring within three years", 12f, AccentColor, true);
+            heading.style.borderLeftColor = new StyleColor(AccentColor);
+            heading.style.borderLeftWidth = new StyleFloat(3f);
+            Pad(heading, 6f, 2f);
+            card.Add(Spaced(heading, 2f, 4f));
+            var strip = new VisualElement();
+            strip.style.flexShrink = new StyleFloat(0f);
+            strip.style.minWidth = new StyleLength(0f);
+            strip.style.backgroundColor = new StyleColor(HeadRowBg);
+            if (_rows) strip.style.flexDirection = _rowDirection;
+            var bands = ko ? new[] { "1년 미만", "1년 이상 2년 미만", "2년 이상 3년 미만" } :
+                new[] { "Under 1 year", "1 to <2 years", "2 to <3 years" };
+            var legend = ko ? new[] { "긴급", "임박", "이후" } : new[] { "Urgent", "Soon", "Later" };
+            for (int i = 0; i < counts.Length; ++i)
+            {
+                var cell = new VisualElement();
+                if (_rows) SeasonShare(cell, 1f);
+                if (i != 0 && _rows)
+                {
+                    cell.style.borderLeftColor = new StyleColor(CardBorder);
+                    cell.style.borderLeftWidth = new StyleFloat(1f);
+                }
+                Pad(cell, 8f, 4f);
+                cell.Add(DenseLabel(bands[i], 11f, DimColor));
+                Color ink = i == 0 ? SeasonInk("bad") : i == 1 ? (_palette.Light ? SeasonGold : SoonColor) : TextColor;
+                var value = DenseLabel(counts[i] + (ko ? "명" : ""), 16f, ink, true);
+                if (_right) value.style.unityTextAlign = _alignRight;
+                cell.Add(value);
+                cell.Add(DenseLabel(legend[i], 11f, DimColor));
+                strip.Add(cell);
+            }
+            card.Add(Spaced(strip, 0f, 8f));
         }
 
         // Keep the highlighted club visible, and avoid ending a squad preview with a lone group name.

@@ -1,0 +1,192 @@
+using System;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    internal sealed partial class ReportPanel
+    {
+        private static readonly string[] RxSubtitles =
+        {
+            "최종 성적과 시즌의 주역", "순위 변화와 주요 경기", "선수별 활약과 수상 이유", "최고 기록과 이정표"
+        };
+
+        private static string RxDetailTitle(PanelTab tab) =>
+            tab.Id == "overview" ? "기존 한눈에" :
+            !string.IsNullOrWhiteSpace(tab.Label) ? tab.Label :
+            !string.IsNullOrWhiteSpace(tab.Title) ? tab.Title : "상세 보기";
+
+        private static string RxDetailHint(PanelTab tab) => tab.Id switch
+        {
+            "overview" => "기존 결산 첫 화면",
+            "league" => "리그 성적과 경기 분석",
+            "players" => "선수단과 개인 기록",
+            "lineup" => "포지션별 베스트 11",
+            "transfers" => "선수 영입과 이적",
+            "finances" => "구단 재정",
+            "fans" => "팬과 이사회 반응",
+            "story" => "시즌의 주요 장면",
+            "career" => "지난 시즌과 비교",
+            "outlook" => "다음 시즌 전망",
+            _ => tab.Title != tab.Label ? tab.Title : null
+        };
+
+        private void RxFrame()
+        {
+            if (RxWide)
+            {
+                var split = RxLine(_rxRoot);
+                SeasonShare(split, 1f);
+                split.style.minHeight = new StyleLength(0f);
+                var left = _rxTabs = new VisualElement();
+                RxFixed(left, 210f);
+                split.Add(left);
+                var rail = RxScroller(left).contentContainer;
+                RxLabel(RxLine(rail, RxRow), "시즌 결산", 16f, SeasonGold, true);
+                for (int i = 0; i < RxNames.Length; ++i)
+                {
+                    int page = i;
+                    RxButton(RxLine(rail, RxRow, 4f), RxNames[i], () => RxOpen(page), page == _rxIndex, 1f);
+                }
+                RxLabel(RxLine(rail, RxRow, RxGap), "상세", 16f, DimColor, true);
+                foreach (var tab in _model.Tabs)
+                {
+                    var id = tab.Id;
+                    RxButton(RxLine(rail, RxRow, 3f), RxDetailTitle(tab), () => RxDetail(id), false, 1f);
+                }
+                _rxStage = RxStack(split, 1f, RxGap);
+            }
+            else
+            {
+                var top = _rxTabs = RxLine(_rxRoot, RxRow, 4f);
+                for (int i = 0; i < RxNames.Length; ++i)
+                {
+                    int page = i;
+                    RxButton(top, RxNames[i], () => RxOpen(page), page == _rxIndex, 1f);
+                }
+                _rxStage = new VisualElement();
+                SeasonShare(_rxStage, 1f);
+                _rxStage.style.marginTop = new StyleLength(RxUnit(RxGap));
+                _rxRoot.Add(_rxStage);
+            }
+            _rxStage.style.minHeight = new StyleLength(0f);
+            var bottom = _rxFooter = RxLine(_rxRoot, RxRow, RxGap);
+            if (_rxIndex > 0) RxButton(bottom, "‹  이전", () => RxOpen(_rxIndex - 1));
+            RxLabel(bottom, "   " + (_rxIndex + 1) + " / 5    " + RxNames[_rxIndex], 15f, DimColor, true);
+            if (_rxIndex < 4) RxButton(bottom, "전체 목차", () => RxOpen(4));
+            if (_rxIndex < 3) RxButton(bottom, "다음  ›", () => RxOpen(_rxIndex + 1), true);
+            else if (_rxIndex == 4) RxButton(bottom, "시즌 요약  ›", () => RxOpen(0), true);
+        }
+
+        private void RxContents(VisualElement host)
+        {
+            int across = RxSmall ? 2 : 4;
+            for (int i = 0; i < 4; i += across)
+            {
+                var row = RxLine(host, 0f, i == 0 ? 0f : RxGap);
+                for (int j = 0; j < across; ++j)
+                {
+                    int page = i + j;
+                    var tile = RxCard(RxStack(row, 1f, j == 0 ? 0f : RxGap));
+                    var jump = RxLine(tile, RxRow);
+                    RxLabel(jump, "0" + (page + 1) + "    " + RxNames[page], 18f, SeasonGold, true);
+                    RxLabel(jump, "›", 20f, TextColor, true, 0f, true);
+                    if (!RxSmall) RxLabel(RxLine(tile, RxRow), RxSubtitles[page], 15f, DimColor);
+                    RxAction(tile, () => RxOpen(page));
+                }
+            }
+
+            if (Plugin.RecapOnly)
+            {
+                // Use the local report and the existing basic settings drawer.
+                var options = RxLine(host, RxRow, RxGap);
+                RxLabel(options, "결산만", 16f, DimColor, true);
+                RxButton(options, "HTML 결산 열기", () => OpenInBrowser(Rx.Doc, null));
+                RxButton(options, _recapSettings ? "설정 닫기" : "결산 설정", () =>
+                {
+                    _periodPicked = true;
+                    _recapSettings = !_recapSettings;
+                    Render(_model, _pageIndex);
+                }, _recapSettings);
+            }
+
+            var tabs = _model.Tabs;
+            if (tabs.Count == 0) return;
+            _rxTocSelection = Math.Clamp(_rxTocSelection, 0, tabs.Count - 1);
+            var section = RxLine(host, 0f, RxGap);
+            // rcx-toc-fill-v3 (PC kit10 2560): no stretched page; the right column carries the preview AND the season
+            // numbers as a tile grid, so the list and the side end at about the same height.
+            section.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
+            int columns = RxWide && tabs.Count > 12 ? 2 : 1;   // rcx-toc-fill-v2 (PC kit9 2560: middle still empty): one tall list beside the preview unless the list is long
+            int perColumn = (tabs.Count + columns - 1) / columns;
+            for (int column = 0; column < columns && column * perColumn < tabs.Count; ++column)
+            {
+                var card = RxCard(RxStack(section, 1f, column == 0 ? 0f : RxGap),
+                    column == 0 ? "상세" : "상세  ·  계속", 0, column == 0 ? tabs.Count + "개" : null);
+                for (int i = column * perColumn; i < Math.Min(tabs.Count, (column + 1) * perColumn); ++i)
+                {
+                    int pick = i;
+                    var tab = tabs[i];
+                    string id = tab.Id;
+                    var line = RxLine(card, RxRow, RxSmall ? 3f : RxWide ? 10f : 6f);
+                    bool selected = !RxSmall && pick == _rxTocSelection;
+                    RxLabel(line, (i + 1).ToString("00") + "   " + RxDetailTitle(tab), 16f,
+                        selected ? SeasonGold : TextColor, true);
+                    if (!RxSmall)
+                    {
+                        var hint = RxDetailHint(tab);
+                        if (!string.IsNullOrWhiteSpace(hint))
+                            RxLabel(line, hint, 14f, DimColor, false, 1.4f);
+                        RxButton(line, "미리보기", () => { _rxTocSelection = pick; RxRefresh(); }, selected);
+                    }
+                    RxButton(line, "열기  ›", () => RxDetail(id));
+                    RxAction(line, () => RxDetail(id));
+                }
+            }
+            if (!RxSmall)
+            {
+                // Show a small bounded sample of already materialised rows only.
+                // A preview never constructs the legacy page or another RCX view.
+                var tab = tabs[_rxTocSelection];
+                var side = RxStack(section, RxWide ? .88f : .71f, RxGap);
+                var preview = RxCard(side, RxDetailTitle(tab), 0f, "미리보기");
+                int count = 0;
+                for (int i = 0; i < Math.Min(40, tab.Rows.Count) && count < (RxWide ? 14 : 5); ++i)
+                {
+                    var row = tab.Rows[i];
+                    if (row.Kind is not (PanelRowKind.KeyValue or PanelRowKind.Text or PanelRowKind.Heading or PanelRowKind.Bullet
+                        or PanelRowKind.PositiveBullet or PanelRowKind.NegativeBullet or PanelRowKind.Highlight or PanelRowKind.Mvp)
+                        || row.Cells == null || row.Cells.Length == 0 || string.IsNullOrWhiteSpace(row.Cells[0])) continue;
+                    var line = RxLine(preview, RxRow, RxWide ? 6f : 3f);
+                    RxLabel(line, row.Cells[0], 15f, row.Kind == PanelRowKind.Heading ? SeasonGold : TextColor);
+                    if (row.Kind == PanelRowKind.KeyValue && row.Cells.Length > 1)
+                        RxLabel(line, row.Cells[1], 16f, TextColor, true, 1f, true);
+                    count++;
+                }
+                if (count == 0 && !string.IsNullOrWhiteSpace(RxDetailHint(tab)))
+                    RxLabel(RxLine(preview, RxRow), RxDetailHint(tab), 15f, DimColor);
+                RxButton(RxLine(preview, RxRow, RxGap), "상세 열기  ›", () => RxDetail(tab.Id), true, 1f);
+                if (_model.Tiles.Count > 0)
+                {
+                    var totals = RxCard(side, "시즌 성적", RxGap);
+                    int shown = Math.Min(_model.Tiles.Count, RxWide ? 6 : 4), tileAcross = RxWide ? 3 : 1;
+                    VisualElement strip = null;
+                    for (int i = 0; i < shown; ++i)
+                    {
+                        if (i % tileAcross == 0) strip = RxLine(totals, 0f, i == 0 ? 0f : RxGap);
+                        var tile = _model.Tiles[i];
+                        if (tileAcross == 1)
+                        {
+                            var line = RxLine(strip, RxRow);
+                            RxLabel(line, tile.Label, 15f, DimColor);
+                            RxLabel(line, tile.Value, 16f, SeasonGold, true, 1f, true);
+                            continue;
+                        }
+                        var cell = RxStack(strip, 1f, i % tileAcross == 0 ? 0f : RxGap);
+                        RxLabel(RxLine(cell, RxRow), tile.Label, 15f, DimColor);
+                        RxLabel(RxLine(cell, RxRow * 1.2f), tile.Value, 24f, SeasonGold, true);
+                    }
+                }
+            }
+        }
+    }
+}

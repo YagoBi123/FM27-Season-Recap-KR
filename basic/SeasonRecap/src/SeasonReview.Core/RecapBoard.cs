@@ -117,17 +117,24 @@ namespace SeasonReview
                 string race = zone.TryGetValue(place, out string z) && place <= board.BandEnd ?
                     z == "playoff" ? T("po") : z == "up" ? T("up") : null : null;
                 focus.Add(Join(d.Division, s.Ordinal(place), race, gap ?? Gap(place == 1 ? 2 : place - 1)));
-                var standings = new List<BoardLine>();
-                foreach (var row in table.Where(x => Math.Abs(x.Position.Value - place) <= 3))
+                if (PanelStandings.From(d, s, table) is { } near)
                 {
-                    var rec = row.Record;
-                    bool us = mine.Team != null ? row.Team == mine.Team : row.Position == place;
-                    standings.Add(Row(us ? "us" : null, N(row.Position.Value), row.Team, rec == null ? "" : N(rec.Played),
-                        rec == null ? "" : Delta(rec.GoalsFor - rec.GoalsAgainst),
-                        ((us ? points : null) ?? row.Points ?? rec?.Points)?.ToString(Inv) ?? ""));
+                    var standings = new List<BoardLine>();
+                    for (int i = Math.Max(0, near.Club - PanelStandings.Radius);
+                         i < table.Count && i <= near.Club + PanelStandings.Radius; ++i)
+                    {
+                        var row = table[i];
+                        var rec = row.Record;
+                        bool us = i == near.Club;
+                        int? pts = (us ? points : null) ?? row.Points ?? rec?.Points;
+                        standings.Add(Row(us ? "us" : null, N(row.Position.Value), row.Team, rec == null ? "–" : N(rec.Played),
+                            rec == null ? "–" : Delta(rec.GoalsFor - rec.GoalsAgainst),
+                            pts?.ToString(Inv) ?? "–", near.Gaps[i]));
+                    }
+                    Box("league", 1, standings, new[] { T("rank"), s.Get("now.h.team"), s.Get("now.h.played"),
+                        s.Get("details.goaldifference"), s.Get("now.h.points"), near.Header },
+                        s.Code == "ko" ? "우리 팀 기준" : "vs our club", s.Get("tile.position"));
                 }
-                Box("league", 1, standings, new[] { T("rank"), s.Get("now.h.team"), s.Get("now.h.played"),
-                    s.Get("details.goaldifference"), s.Get("now.h.points") }, Gap(place == 1 ? 2 : place - 1), s.Get("tile.position"));
             }
             if (points.HasValue && (total?.Played > 0 || d.PointsFromTable.HasValue || mine.Points.HasValue))
                 board.Tiles.Add(new BoardTile(s.Get("tile.points"), N(points.Value),

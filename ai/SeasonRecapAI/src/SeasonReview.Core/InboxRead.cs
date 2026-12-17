@@ -20,7 +20,7 @@ namespace SeasonReview
         }
 
         private static readonly object Gate = new();
-        private static bool _pending;
+        private static bool _pending, _force;
         private static DateTime _asked = DateTime.MinValue, _done = DateTime.MinValue;
         private static string _last = "{\"state\":\"empty\",\"items\":[]}";
 
@@ -29,16 +29,25 @@ namespace SeasonReview
         {
             lock (Gate)
             {
-                if (_pending) return;
+                if (_pending) { _force |= force; return; }
                 // ib-live-v1 (PC 12-04: inbox reads every ~20 s during a match, 10x the frame cost): no automatic inbox read
                 // while our match is on; a press of 새로고침 on the inbox page (force) still reads.
                 if (!force && LiveMatch.LiveNow) return;
                 if (!force && (DateTime.UtcNow - _done).TotalSeconds < 6) return;
-                _pending = true; _asked = DateTime.UtcNow;
+                _pending = true; _force = force; _asked = DateTime.UtcNow;
             }
         }
 
-        public static bool Take() { lock (Gate) { var p = _pending; _pending = false; return p; } }
+        public static bool Take(bool allowAuto = true)
+        {
+            lock (Gate)
+            {
+                // Coalesce requests while loading. Recheck a queued GET at kick-off, but keep manual refresh.
+                if (!_pending || (!_force && (!allowAuto || LiveMatch.LiveNow))) return false;
+                _pending = _force = false;
+                return true;
+            }
+        }
 
         // "FM에서 처리하기": open one message in FM's own inbox (what clicking it in FM's message list does).
         private static string _openId, _openResult = "{\"state\":\"idle\"}";

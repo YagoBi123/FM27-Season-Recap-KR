@@ -58,7 +58,7 @@ namespace SeasonReview
             var current = _gcStart = ReadGc();
             try
             {
-                Plugin.L.LogInfo($"[gc] gen0={Delta(current.Gen0 - previous.Gen0)} gen1={Delta(current.Gen1 - previous.Gen1)} gen2={Delta(current.Gen2 - previous.Gen2)} totalMemoryDeltaBytes={Delta(current.Bytes - previous.Bytes)} allocTopBytes={LiveAlloc.TakeTop()}");
+                Plugin.L.LogInfo($"[gc] gen0={Delta(current.Gen0 - previous.Gen0)} gen1={Delta(current.Gen1 - previous.Gen1)} gen2={Delta(current.Gen2 - previous.Gen2)} totalMemoryDeltaBytes={Delta(current.Bytes - previous.Bytes)} allocTopBytes={LiveAlloc.TakeTop()} httpRoutes={LiveAlloc.TakeHttp()}");
             }
             catch (Exception) { }
         }

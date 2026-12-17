@@ -116,7 +116,8 @@
       if (pg[2] === 'squad') { out.squadTiles = q('.rc-three'); out.squad = q('.rc-tb'); }
       if (pg[2] === 'transfer') { out.dealTiles = q('.rc-three'); out.dealsIn = q('.rc-card', 0); out.dealsOut = q('.rc-card', 1); }
       if (pg[2] === 'table') { out.table = q('.rc-ltc'); out.comps = q('.rc-comps'); out.weather = q('.rc-side > .rc-card', 0); out.moments = q('.rc-side > .rc-card', 1); }
-      if (pg[2] === 'column') { out.column = q('.rc-cola'); out.grades = q('.rc-gr'); out.counter = q('.rc-side > .rc-card', 1); }
+      // A manager report shares the export category but contains no season column.
+      if (pg[2] === 'column' && box.querySelector('.rc-cola, .rc-gr')) { out.column = q('.rc-cola'); out.grades = q('.rc-gr'); out.counter = q('.rc-side > .rc-card', 1); }
       if (pg[2] === 'trophy') { out.trophies = q('.rc-tpl'); out.runs = q('.rc-side > .rc-card', 0); out.won = q('.rc-side > .rc-card', 1); out.clubAwards = q('.rc-side > .rc-card', 2); }
     });
     return out;
@@ -264,6 +265,7 @@
       v.innerHTML = html; return;
     }
     if (page === 'home') html += modPiece('potm', 'line', [S, d]);
+    if (page === 'market' && Array.isArray(S.squad) && S.squad.some(function (p) { return p && !p.loanedIn && p.contract; }) && window.YG.gx7Slot) html += window.YG.gx7Slot('contracts', [S, true], '');
     if (page === 'market' && !matchOnNow()) html += modPiece('xai', 'recap', [S]);   // xbook and its built-in fallback
     var B = rvBlocks(S), pk = {}; try { pk = seasonPicks(S); } catch (e) { pk = {}; }
     // The season line as LIVE draws it (the recap's own drawing stretched its labels here).
@@ -275,6 +277,8 @@
     var k6 = function (list) { list = list.filter(rvKShow); return '<div class="rvx-kpis n' + list.length + '">' + list.map(function (x) { return '<div class="rvx-k' + rvKW(x) + '"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + esc(x[2] || '') + '</span></div>'; }).join('') + '</div>'; };
     var m = S.market || {}, r = S.records || {}, gd = (st.goalsFor || 0) - (st.goalsAgainst || 0), n = (st.won || 0) + (st.drawn || 0) + (st.lost || 0);
     var wonT = []; (S.trophies || []).forEach(function (t) { if ((t.seasons || []).indexOf(S.season) >= 0) wonT.push(t.name); }); (S.cups || []).forEach(function (c) { if (c.winner && wonT.map(function (x) { return x.replace(/\s/g, ''); }).indexOf(String(c.name).replace(/\s/g, '')) < 0) wonT.push(c.name); });
+    // Keep the trophy tally consistent with rcSeasonPages on a completed league win.
+    if (done && st.position === 1 && S.division && !wonT.some(function (nm) { return rvClubKey(nm) === rvClubKey(S.division); })) wonT.push(S.division);
     if (done && page === 'home') {
       if (cur.kind === 'snap' && S._capsuleLine) html += '<p class="rvx-note">' + esc(S._capsuleLine) + '</p>';
       else if (capsuleKept(S)) html += modPiece('capsule', 'render', [S, 'summary']);
@@ -296,7 +300,9 @@
         + '<div class="rvx-hl"><span class="rvx-kick">' + esc((done ? '시즌 종료' : '중간 결산') + (S.gameDate ? ' · ' + ymd(S.gameDate) : '')) + '</span><h1>' + esc(hl[0]) + '</h1><p>' + esc([hl[1], S.season, S.division].filter(Boolean).join(' · ')) + '</p>'
         + '<div class="rvx-acts">' + (cur.kind === 'live' ? '<button type="button" class="primary" data-rvpage="recap">🖼️ 리캡 이미지 만들기</button>' : '') + '<button type="button" class="ghost" data-rvpage="story">📰 ' + (done ? '결산 특집호' : '신문 · 칼럼') + ' 읽기</button><button type="button" class="ghost" data-rvpage="players">👥 선수 기록 보기</button></div></div>'
         + '<div class="rvx-pos"><b>' + (st.position || '–') + '<i>위</i></b><span>' + (done ? '최종 순위' : '현재 순위') + (st.size ? ' · ' + st.size + '팀 중' : '') + '</span>' + (S.media ? '<em>시즌 전 예상 ' + S.media + '위</em>' : '') + '</div></div>';
+      if (st.played > 0 && st.points != null && window.YG.gx7Slot) html += window.YG.gx7Slot('today', [S, true], '');
       html += modPiece('numline', 'review', [S]);   // numline-v1: the selected season, including archived squads
+      if (!matchOnNow() && S.stats && Array.isArray(S.stats.players) && Array.isArray(S.squad)) html += modPiece('ideas3', 'blind', [S, true]);
       html += k6([[rcBasis('league', st.played) + ' · 승점', st.points != null ? st.points : '–', st.ppg != null ? '경기당 ' + num(st.ppg, 2) + '점' : ''], [rcBasis('league', st.played) + ' · 승 · 무 · 패', (st.won || 0) + ' · ' + (st.drawn || 0) + ' · ' + (st.lost || 0), n ? '승률 ' + Math.round((st.won || 0) * 100 / n) + '%' : ''], [rcBasis('league', st.played) + ' · 득점 · 실점', (st.goalsFor || 0) + ' : ' + (st.goalsAgainst || 0), '득실 ' + (gd > 0 ? '+' : '') + gd],
         ['득점왕', pk.scorer && pk.scorer.goals ? esc(lastName(pk.scorer.name)) : '–', pk.scorer && pk.scorer.goals ? pk.scorer.goals + '골' : ''], ['최고 평점', pk.mvp ? esc(lastName(pk.mvp.name)) : '–', pk.mvp ? '평점 ' + num(pk.mvp.rating, 2) : ''], ['트로피', wonT.length + '개', wonT.length ? wonT.slice(0, 2).join(', ') : S.trophyTotal ? '커리어 통산 ' + S.trophyTotal + '개' : '']]);
         if (!matchOnNow()) html += modPiece('dash', 'review', [S, pk.mvp]);
@@ -305,11 +311,14 @@
       html += '<div class="rvx-grid g3"><div class="rvx-col">' + card('시즌 흐름', '라운드별 리그 순위 · 초록 승 · 회색 무 · 빨강 패', flow) + card('시즌 날씨', '달마다 승-무-패', rc(B.weather, 'bare')) + '</div>'
         + '<div class="rvx-col">' + card('올해의 선수', go('squad', 'LIVE 스쿼드'), rc(B.awards, 'bare')) + '</div>'
         + '<div class="rvx-col">' + card('시즌 성적표', '', rc(B.grades, 'bare')) + card(done ? '시즌의 순간들' : '지금까지의 순간들', '', rc(B.moments, 'bare')) + '</div></div>';
+      if (st.played > 0 && st.remaining != null && st.points != null && window.YG.gx7Slot) {
+        html += window.YG.gx7Slot('pace', [S, null, null, null, true], '');
+      }
     } else if (page === 'table') {
       if (!pre) html += k6([['최다 연승', (r.longestWin || 0) + '연승', '전체 대회'], ['최장 무패', (r.longestUnbeaten || 0) + '경기', '모든 대회'], ['무실점', (r.cleanSheets || 0) + '경기', '전체 대회'], ['무득점', (r.failedToScore || 0) + '경기', '골을 못 넣은 경기'], ['홈', r.home ? r.home.won + '승 ' + r.home.drawn + '무 ' + r.home.lost + '패' : '–', r.home ? r.home.played + '경기' : ''], ['원정', r.away ? r.away.won + '승 ' + r.away.drawn + '무 ' + r.away.lost + '패' : '–', r.away ? r.away.played + '경기' : '']]);
       html += '<div class="rvx-grid g2"><div class="rvx-col">' + card(esc(S.division || '리그') + (done ? ' 최종 순위표' : ' 순위표'), go('now', 'LIVE 현황'), rc(B.table, 'bare tablefill')) + '</div>'
         + '<div class="rvx-col">' + (pre ? card('다가오는 일정', '', fixtures ? '<div class="rvx-fxs">' + fixtures + '</div>' : soon) + card('대회 · 시즌 흐름 · 시즌 날씨', '', soon)
-          : card('대회별 성적', '컵 대회는 언제 · 누구에게 · 몇 대 몇으로 끝났는지', rc(B.comps, 'bare')) + card('시즌 흐름', '라운드별 리그 순위', flow) + card('시즌 날씨', '달마다 승-무-패', rc(B.weather, 'bare')) + card(done ? '시즌의 순간들' : '지금까지의 순간들', '', rc(B.moments, 'bare'))) + '</div></div>';
+          : card('대회별 성적', '컵 대회는 언제 · 누구에게 · 몇 대 몇으로 끝났는지', rc(B.comps || '<div class="rc-comps"><p class="rc-none">대회 기록을 기다리고 있어요.</p></div>', 'bare')) + card('시즌 흐름', '라운드별 리그 순위', flow) + card('시즌 날씨', '달마다 승-무-패', rc(B.weather, 'bare')) + card(done ? '시즌의 순간들' : '지금까지의 순간들', '', rc(B.moments, 'bare'))) + '</div></div>';
     } else if (page === 'players') {
       if (!pre) html += rc(B.squadTiles, 'tiles');
       html += '<div class="rvx-grid g2"><div class="rvx-col">' + ((function () {
@@ -327,6 +336,15 @@
           return card('팀 안 순위', '우리 선수끼리 · 올해의 선수는 한눈에', html3);
         })()) + '</div>'
         + '<div class="rvx-col">' + (pre ? '' : (function () { try { return growReportCard(cur.kind === 'live' ? d : d, S.season, cur.kind === 'live'); } catch (e) { return ''; } })()) + card(pre ? '선수단' : '선수단 기록', '포지션 순서 · 줄을 누르면 선수 창 · ' + go('stats', 'LIVE 기록실'), rc(B.squad, 'bare')) + '</div></div>';
+      if (!pre && Array.isArray(S.squad) && !matchOnNow()) html += modPiece('ideas3', 'subMinutes', [S]);
+      if (Array.isArray(S.squad) && !matchOnNow()) html += modPiece('ideas3', 'footMap', [S, true]);
+      if (!pre && S.stats && Array.isArray(S.stats.players) && Array.isArray(S.squad) && window.YG.gx7Slot) {
+        var gxComps = S.records && S.records.comps;
+        var gxPlayed = Array.isArray(gxComps) && gxComps.length ? gxComps.reduce(function (sum, row) {
+          return sum + (row && !row.sep && !/친선|friendly/i.test(row.name || '') ? (+row.played || 0) : 0);
+        }, 0) : +st.played;
+        if (gxPlayed >= 5) html += window.YG.gx7Slot('finishing', [S, gxPlayed, true], '');
+      }
     } else if (page === 'market' && window.YG.mods.xbook) {   // xbook-v1: 이적 장부 (mod-xbook.js)
       var xbh = ''; try { xbh = window.YG.mods.xbook.page(S, v, {}); } catch (e) { diagNote('xbook ' + e); xbh = ''; }
       html += xbh || card('이적 · 재정', '', '<p class="rvx-note">이 화면을 그리지 못했어요. 다른 화면은 그대로 볼 수 있어요.</p>');
@@ -346,15 +364,23 @@
         + (function () { var hh = ''; try { var DD = deckAll(S), he = DD.hall.filter(function (h) { return h.id === deckId(S); })[0]; if (!he && cur.kind === 'live') { var BB = deckBuild(S, cs); if (BB.cards.length) he = { score: BB.score, grade: BB.grade, ovr: BB.ovr, bonus: BB.bonus, rep: BB.rep, live: 1 }; } if (he) { var rb = he.rep ? cardHtml(he.rep, cs, { small: true }).replace(/ data-ycard="[^"]*"/, '') : ''; hh = '<div class="rvx-hall">' + rb + '<div><b>' + he.score + '점 <i class="ygrade g-' + esc(he.grade || 'D') + '">' + esc(he.grade || '') + '</i></b><span>시즌 덱 · OVR ' + he.ovr + ' + 시너지 ' + he.bonus + '</span><em>' + (he.live ? '시즌이 끝나면 덱 기록실에 보관돼요' : '👑 덱 기록실에 보관됨') + '</em></div></div>'; } } catch (e) { hh = ''; } return hh ? card('🏛️ 시즌 덱 · 대표 카드', go('deck', '시즌 덱'), hh) : ''; })()
         + card('🎴 이번 시즌 카드 하이라이트', '귀한 카드부터 · ' + go('cards', '카드 앨범'), cardsHtml ? '<div class="rvx-cards">' + cardsHtml + '</div>' : '<p class="rvx-note">경기에서 활약하면 스페셜 카드가 쌓여요.</p>') + '</div></div>';
     } else if (page === 'story') {
-      var paper = ''; try { paper = pre ? '' : paperCard(S); } catch (e) { paper = ''; }
+      var paper = ''; try { paper = pre ? '' : paperCard(S); /* paper-back-v2: full paper, not stand2's short one */ } catch (e) { paper = ''; }
       if (pre) { var tn = ''; try { tn = transferNewsHtml(S); } catch (e) { tn = ''; } paper = '<div class="card paper"><div class="pp-mast"><b>FM 스포츠 데일리</b><span>' + esc(ymd(S.gameDate)) + ' · ' + esc(S.season || '') + ' 시즌 개막 전</span></div>' + (tn || '<p>개막 전이에요. 첫 경기가 끝나면 1면 칼럼부터 실려요.</p>') + '</div>'; }
+      // Only the masthead is asynchronous. Keep book navigation, the existing article and the report in place.
+      var gxHead = window.YG.gx7Slot ? window.YG.gx7Slot('press', [S], '') : '';
+      html += '<section class="gx7 gx7-press">' + gxHead;
       html += '<div class="rvx-grid g2"><div class="rvx-col">' + (paper || card('신문', '', '<p class="rvx-note">경기가 쌓이면 신문이 나와요.</p>')) + '</div><div class="rvx-col">' + (pre ? card('시즌 칼럼 · 성적표', '', soon) : card('시즌 칼럼', '가상 칼럼니스트 · 실제 인물이 아니에요', rc(B.column, 'bare column')) + card('시즌 성적표', '', rc(B.grades, 'bare')) + card('반대편 시선', '', rc(B.counter, 'bare nohead'))) + '</div></div>';
+      html += '</section>';
     }
     if (page === 'timeline' || page === 'club' || page === 'next') {
       var more = ''; try { more = rvMore(page, S, { card: card, k6: k6, go: go, rc: rc, B: B, done: done, pre: pre, flow: flow }); } catch (e) { diagNote('review ' + page + ' ' + e); more = ''; }
       html += more || card(esc(name), '', '<p class="rvx-note">이 화면을 그리지 못했어요. 다른 화면은 그대로 볼 수 있어요.</p>');
     }
     v.innerHTML = html;
+    // The original review remains usable while the optional module loads. Its slot belongs to this render only.
+    if ((page === 'table' || page === 'honours') && !matchOnNow()) {
+      v.insertAdjacentHTML('beforeend', modPiece('ideas3', 'seasonReview', [v, S, page, seasonSortKey, md]));
+    }
     try { rcLoadImages(v); } catch (e) { }
     if (v.rvBound) return; v.rvBound = true;
     v.addEventListener('click', function (e) {

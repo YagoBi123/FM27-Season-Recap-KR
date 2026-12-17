@@ -186,13 +186,14 @@ namespace SeasonReview
         /// Collects structured per-side goals (with assist from <c>inc.p2</c> or <c>InFmFjStore</c> + PK/OG tag)
         /// and red-card strings (<c>선수 80′</c>) for the sub-header row under the scoreboard band.
         /// </summary>
-        private static void BuildFtSubSideStrings(LiveMatch.Detail d, bool wantHome, out string goalsRich, out string redsText, bool light)
+        private static void BuildFtSubSideStrings(LiveMatch.Detail d, bool wantHome, out string goalsRich, out string redsText)
         {
             goalsRich = "";
             redsText = "";
             if (d == null) return;
 
-            string detail = light ? " <color=#354963>(" : " <color=#bdcde0>(";
+            // The header (including B's navy band) owns the ink. Rich-text colour tags
+            // would survive a live palette change. Use weight for scorer vs. detail.
             var goalParts = new List<string>(6);
             var redParts = new List<string>(3);
 
@@ -229,11 +230,11 @@ namespace SeasonReview
                                 if (mNum >= 0 && InFmFjStore.TryGet(inc.p.Trim(), mNum, out var fj) && !string.IsNullOrWhiteSpace(fj?.Ast))
                                     astRaw = fj.Ast.Trim();
                             }
-                            string paren = kind == 2 ? detail + "자책)</color>"
-                                : pen ? detail + "PK)</color>"
-                                : astRaw.Length > 0 ? detail + FtSurnameOrShort(astRaw).Replace("<", "").Replace(">", "") + ")</color>"
+                            string paren = kind == 2 ? " (자책)"
+                                : pen ? " (PK)"
+                                : astRaw.Length > 0 ? " (" + FtSurnameOrShort(astRaw).Replace("<", "").Replace(">", "") + ")"
                                 : "";
-                            string piece = who + (min.Length > 0 ? " " + min : "") + paren;
+                            string piece = "<b>" + who + (min.Length > 0 ? " " + min : "") + "</b>" + paren;
                             if (goalParts.Count < 4) goalParts.Add(piece);
                             else if (goalParts.Count == 4) goalParts.Add("+");
                         }
@@ -260,8 +261,7 @@ namespace SeasonReview
         private static string FtSurnameOrShort(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return "";
-            string full = LiveHub.FullName(raw.Trim()) ?? raw.Trim();
-            string s = ShortPerson(full);
+            string s = (LiveHub.FullName(raw.Trim()) ?? raw).Trim();
             int sp = s.LastIndexOf(' ');
             if (sp > 0 && sp < s.Length - 1)
             {

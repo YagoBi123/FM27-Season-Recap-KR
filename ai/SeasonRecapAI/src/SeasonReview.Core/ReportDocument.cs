@@ -296,13 +296,23 @@ namespace SeasonReview
 
     /// <summary>One player card: rating tier 0 bronze … 3 icon.</summary>
     internal sealed record PlayerCardEntry(string Name, string Position, int Age, string Rating, int Tier, string Apps, int Goals, int Assists,
-        ArtworkImage Portrait, int? Number, string Note);
+        ArtworkImage Portrait, int? Number, string Note)
+    {
+        public readonly List<CardRank> TeamRanks = new();
+    }
+
+    // yu5-player-pro: one comparison set per metric for the card, panel and Markdown.
+    internal sealed record CardRank(string Label, int Place, int Count, string Value, string Average, int Bar, int Tick)
+    {
+        public string Text => $"{Place}/{Count}";
+    }
 
     internal sealed class PlayerCards : Block
     {
         public string NameHeader, PositionHeader, RatingHeader, TierHeader, AppsHeader, GoalsHeader, AssistsHeader, GoalsLabel, AssistsLabel, AppsLabel;
         public readonly List<string> TierNames = new();
         public readonly List<PlayerCardEntry> Cards = new();
+        public string RankTitle, AverageLabel;
 
         public Table AsTable()
         {
@@ -311,9 +321,19 @@ namespace SeasonReview
                 Headers = new[] { NameHeader, PositionHeader, RatingHeader, TierHeader, AppsHeader, GoalsHeader, AssistsHeader },
                 Numeric = new[] { false, false, true, false, true, true, true },
             };
+            bool ranks = Cards.Any(c => c.TeamRanks.Count > 0);
+            if (ranks)
+            {
+                table.Headers = table.Headers.Append(RankTitle).ToArray();
+                table.Numeric = table.Numeric.Append(false).ToArray();
+                table.WrapText = true;
+            }
             foreach (var c in Cards)
-                table.Rows.Add(new[] { c.Name, c.Position ?? "-", c.Rating, c.Tier >= 0 && c.Tier < TierNames.Count ? TierNames[c.Tier] : "-",
-                    c.Apps, c.Goals.ToString(System.Globalization.CultureInfo.InvariantCulture), c.Assists.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+            {
+                var row = new[] { c.Name, c.Position ?? "-", c.Rating, c.Tier >= 0 && c.Tier < TierNames.Count ? TierNames[c.Tier] : "-",
+                    c.Apps, c.Goals.ToString(System.Globalization.CultureInfo.InvariantCulture), c.Assists.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+                table.Rows.Add(ranks ? row.Append(string.Join(" · ", c.TeamRanks.Select(r => r.Label + " " + r.Text))).ToArray() : row);
+            }
             return table;
         }
     }
@@ -506,6 +526,9 @@ namespace SeasonReview
         public readonly Dictionary<(int Row, int Column), string> CellTones = new();
         /// <summary>The manager's own club, drawn highlighted.</summary>
         public int? HighlightRow;
+        // Presentation metadata only. Keep the full table and export columns unchanged.
+        internal PanelStandings PanelLeague;
+        internal int[] PanelExpiryCounts;
         /// <summary>xbook-v1: band rows that head a group (a transfer window): drawn like the highlighted row, text only.</summary>
         public readonly HashSet<int> GroupRows = new();
         /// <summary>Let long texts wrap onto more lines in the panel (lists of names); other tables keep one line per row.</summary>
@@ -575,6 +598,7 @@ namespace SeasonReview
         public int Length { get; set; }
         public string Title, PositionTitle, PointsTitle, Caption;
         public string WinLabel, DrawLabel, LossLabel, CurrentLabel;
+        public ResultLine Results; // yu5-results-v1
         /// <summary>Axis label of a match, with "{n}" for its number, e.g. "{n}R".</summary>
         public string RoundLabel;
         public int Teams;
@@ -583,6 +607,18 @@ namespace SeasonReview
         /// <summary>Cumulative points of earlier seasons, drawn as thinner lines for comparison.</summary>
         public readonly List<PastLine> Previous = new();
         public bool HasPositions => Rounds.Exists(round => round.Position.HasValue);
+    }
+
+    // yu5-results-pro: keep the official result (also for shoot-outs) separate from the displayed score.
+    internal sealed record ResultCell(char Outcome, string Day, string Left, string Right,
+        bool Home, string Score, string Penalty, string Text, string Tip);
+
+    internal sealed class ResultLine
+    {
+        public string Label, Summary;
+        public readonly List<ResultCell> Games = new();
+        public string Text => Games.Count == 0 ? Label :
+            string.Join(" · ", Games.Select(g => g.Text).Prepend(Summary).Prepend(Label));
     }
 
     internal sealed record PastLine(string Label, int[] Points);
@@ -652,7 +688,11 @@ namespace SeasonReview
     }
 
     /// <summary>An achievement missed by a little: how close it came (0..1) and what was missing.</summary>
-    internal sealed record NearMiss(string Name, string Detail, double Progress, string Category = null, string How = null, string Steps = null, string Id = null);
+    internal sealed record NearMiss(string Name, string Detail, double Progress, string Category = null, string How = null, string Steps = null, string Id = null)
+    {
+        // yu5-ach-pro: a close call cannot round up to completed.
+        public int PercentOfGoal => System.Math.Clamp((int)System.Math.Round(Progress * 100, System.MidpointRounding.AwayFromZero), 0, 99);
+    }
 
     /// <summary>The season's achievements. The HTML report draws badges; the panel and Markdown list them.</summary>
     internal sealed class AchievementShelf : Block
@@ -699,7 +739,7 @@ namespace SeasonReview
                 facts.Items.Add(((TierLabel(badge.Tier) ?? "") + " · " + badge.Name, detail));
             }
             foreach (var miss in NearMisses)
-                facts.Items.Add((NearTitle + " · " + miss.Name, miss.Detail));
+                facts.Items.Add((NearTitle + " · " + miss.Name, $"{miss.PercentOfGoal}% · {miss.Detail}"));
             return facts;
         }
     }
@@ -724,11 +764,13 @@ namespace SeasonReview
     {
         public string ItemLabel, GoalLabel, StatusLabel, HowLabel, StepsLabel, Hint;
         public readonly List<ChallengeItem> Items = new();
+        // yu5-ach-pro: display only. Preserve the original order used by the live snapshot.
+        internal IEnumerable<ChallengeItem> DisplayItems => Items.OrderBy(item => item.State != 0);
 
         public Table ToTable()
         {
             var table = new Table { Headers = new[] { ItemLabel, GoalLabel, StatusLabel } };
-            foreach (var item in Items)
+            foreach (var item in DisplayItems)
                 table.Rows.Add(new[] { item.Name, item.GoalLabel, (item.State > 0 ? "✓ " : item.State < 0 ? "✗ " : "") + item.Status });
             return table;
         }

@@ -70,7 +70,7 @@ namespace SeasonReview
                     if (!Shown(el)) continue;
                     string nm = el.name ?? "";
                     if (log) { if (Sb.Length > 0) Sb.Append(' '); Sb.Append(nm.Length > 0 ? nm : "?"); }
-                    if (hit == null) for (int k = 0; k < Hits.Length; k++) if (nm == Hits[k]) { hit = nm; break; }
+                    if (hit == null) for (int k = 0; k < Hits.Length; k++) if (nm == Hits[k] && (nm != "CardBody" || HasShownChild(el))) { hit = nm; break; }   // card-empty-v1 (PC 6.0.32 Birmingham 2560: FM keeps an EMPTY 'CardBody[]' shown all match → pieces stepped aside for the 3-min cap, first seen ~17′)
                 }
                 if (log)
                 {
@@ -122,6 +122,13 @@ namespace SeasonReview
             if (sig == _deepSig) return;
             _deepSig = sig; _deepLogged++;
             Plugin.L.LogInfo("[fmpanel] deep " + sig);
+        }
+        // card-empty-v1: FM's 경기 설정 window fills CardBody; an empty CardBody is only FM's frame, not a panel over the match
+        private static bool HasShownChild(VisualElement el)
+        {
+            try { int c = Math.Min(16, el.hierarchy.childCount); for (int j = 0; j < c; j++) if (Shown(el.hierarchy.ElementAt(j))) return true; }
+            catch (Exception) { }
+            return false;
         }
         private static bool Shown(VisualElement el)
         {

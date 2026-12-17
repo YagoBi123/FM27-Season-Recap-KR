@@ -71,24 +71,31 @@
   // bell-now-v1 (Fable 12-12: '모두 읽음' left a 1 on the bell): the number is unread notices only; 지금 처리 is a separate red dot
   function bellPaint() { var b = bell(); if (!b) return; var n = unread(), k = nowN(), e = b.querySelector('.yq-n'); e.hidden = !n; e.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', AL.open); b.classList.toggle('yq-now', k > 0); b.title = '알림함' + (n ? ' · 안 읽은 알림 ' + n : '') + (k ? ' · 지금 처리 ' + k : ''); }
   function dayLabel(x, today) {
-    if (x.gd && today && x.gd.slice(0, 10) === String(today).slice(0, 10)) return '오늘 · ' + md(x.gd);
-    return x.gd ? md(x.gd) : '이전';
+    var date = String(x.gd || '').slice(0, 10);
+    if (!md(date)) return '날짜 미상';
+    if (date === String(today || '').slice(0, 10)) return '오늘 · ' + md(date);
+    return date.slice(0, 4) === String(today || '').slice(0, 4) ? md(date) : date.slice(0, 4) + '.' + md(date);
   }
   var alFil = 'all';
   function alHtml(d) {
     var L = alLoad(d), today = d.gameDate || '', B = null;
     try { var bs = Y.loadJson(ck(d, 'brief'), null); B = bs && bs.cur && bs.cur.top && bs.cur.top.length ? bs.cur : null; } catch (e) { }
     var cnt = { all: L.length }; L.forEach(function (x) { cnt[x.k] = (cnt[x.k] || 0) + 1; });
-    var chips = '<div class="yq-chips"><button type="button" data-yqfil="all" class="' + (alFil === 'all' ? 'on' : '') + '">전체 ' + L.length + '</button>'
+    if (!cnt[alFil]) alFil = 'all';
+    var chips = !L.length ? '' : '<div class="yq-chips"><button type="button" data-yqfil="all" class="' + (alFil === 'all' ? 'on' : '') + '">전체 ' + L.length + '</button>'
       + ['pl', 'ach', 'co', 'fw', 'etc'].filter(function (k) { return cnt[k]; }).map(function (k) { return '<button type="button" data-yqfil="' + k + '" class="' + (alFil === k ? 'on' : '') + '">' + KIND[k][0] + ' ' + KIND[k][1] + ' ' + cnt[k] + '</button>'; }).join('') + '</div>';
-    var h = '<div class="yq-hd"><b>🔔 알림함</b><small>안 읽음 ' + unread() + ' · 이 세이브 · 최근 50개</small><span class="sp"></span><button type="button" class="yq-sm" data-yqread>모두 읽음</button><button type="button" class="yq-x" data-yqclose aria-label="닫기">✕</button></div>' + chips + '<div class="yq-body">';
+    var h = '<div class="yq-hd"><b>알림함</b><small>안 읽음 ' + unread() + ' · 이 세이브 · 최근 50개</small><span class="sp"></span><button type="button" class="yq-sm" data-yqread>모두 읽음</button><button type="button" class="yq-x" data-yqclose aria-label="닫기">✕</button></div>';
     // al-one-v1 (UI redo 공통 틀): three groups, each thing once — 지금 처리 (red rows of the 감독 체크리스트) · 다음 경기 전 (the same rows as
     //   홈's '확인할 것', Y.checkRows) · 읽어볼 소식 (the kept notices below). The first two are worked out now, not stored.
-    var G = alFil === 'all' && Y.checkRows ? Y.checkRows(d) : null, gNow = G ? G.now : [], gPre = G ? G.pre.filter(function (r) { return !(r.ic && gNow.some(function (n) { return n.ic === r.ic; })); }) : [];
+    var G = Y.checkRows ? Y.checkRows(d, Infinity) : null, gNow = G ? G.now : [], gPre = G ? G.pre.filter(function (r) { return !(r.ic && gNow.some(function (n) { return n.ic === r.ic; })); }) : [];
+    if (Y.gx7Slot) h += Y.gx7Slot('inboxCounters', [gNow.length, gPre.length],
+      '<div class="yq-sec">지금 처리 ' + gNow.length + ' · 다음 경기 전 ' + gPre.length + '</div>');
+    h += chips + '<div class="yq-body">';
+    if (alFil !== 'all') { gNow = []; gPre = []; }
     var gGo = function (ic) { return ic === '📨' ? '' : /🩹|💪|🟨|🟥|🚑|🚪|⏱️|🔋|🪫/.test(ic) ? 'squad' : 'desk'; };   // go-same-v1 (Fable 12-12): same room as the 홈 chip
     if (gNow.length) h += '<div class="yq-sec yq-gn">지금 처리 ' + gNow.length + '</div>' + gNow.map(function (r) { var g = gGo(r.ic); return '<button type="button" class="yq-it yq-g" data-yqgo="' + g + '"><i>' + esc(r.ic) + '</i><span><b>' + esc(r.t) + '</b></span>' + (g ? '<em>' + esc(menuName(g)) + ' →</em>' : '') + '</button>'; }).join('');
     if (gPre.length) h += '<div class="yq-sec yq-gp">다음 경기 전 ' + gPre.length + '</div>' + gPre.map(function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; }).join('');
-    if (gNow.length || gPre.length) h += '<div class="yq-sec yq-gr">읽어볼 소식' + (L.length ? ' ' + L.length : '') + '</div>';
+    if ((gNow.length || gPre.length) && (B || L.length)) h += '<div class="yq-sec yq-gr">읽어볼 소식</div>';
     if (B && alFil === 'all') {
       var r = B.res || {};
       // inb-old-v1 (블랙번 7/20 ㉗: '지난 경기 뒤 바뀐 것 · 왓퍼드 2-0' was the May league game; friendlies don't count): an older band says which game it means
@@ -96,12 +103,22 @@
       h += '<div class="yq-sec">⚡ ' + (newSea ? '지난 시즌 마지막 경기 뒤 바뀐 것' : old ? '마지막 공식 경기 뒤 바뀐 것' : '지난 경기 뒤 바뀐 것') + (r.opp ? ' · ' + esc(r.opp) + ' ' + (r.gf != null ? r.gf + '-' + r.ga : '') : '') + (old ? ' (' + md(bd) + ' · 친선전은 빼요)' : '') + '</div>'
         + B.top.concat(B.more || []).slice(0, 5).map(function (x) { return '<button type="button" class="yq-it brief" data-yqgo="' + esc(x.go || '') + '"><i>' + (x.ic || '•') + '</i><span><b>' + strip(x.h) + '</b><small>' + strip(x.s) + '</small></span></button>'; }).join('');
     }
-    var rows = L.filter(function (x) { return alFil === 'all' || x.k === alFil; }), lastSec = '';
-    if (!rows.length && !gNow.length && !gPre.length && !(B && alFil === 'all')) h += '<div class="yes yq-empty">' + (Y.esArt ? Y.esArt('done') : '') + '<b>알림 다 봤어요</b><span>새 알림이 오면 여기 모여요</span></div>';   /* es-v1 */
-    rows.forEach(function (x, i) {
-      var sec = x.lv ? '경기 중에 쌓인 것 · ' + md(x.gd) : dayLabel(x, today);
-      if (sec !== lastSec) { h += '<div class="yq-sec">' + esc(sec) + '</div>'; lastSec = sec; }
-      h += '<button type="button" class="yq-it' + (x.rd ? ' rd' : '') + '" data-yqi="' + L.indexOf(x) + '"><i>' + esc(x.ic) + '</i><span><b>' + esc(x.h) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span>' + (x.go ? '<em>' + esc(x.go === 'coach' ? '💬 대화' : menuName(x.go)) + ' →</em>' : '') + (x.rd ? '' : '<u>NEW</u>') + '</button>';
+    // Group by full FM date, retaining the most recent notice order and original click indexes.
+    var days = new Map();
+    L.forEach(function (x, i) {
+      if (alFil !== 'all' && x.k !== alFil) return;
+      var day = md(x.gd) ? String(x.gd).slice(0, 10) : '';
+      if (!days.has(day)) days.set(day, []);
+      days.get(day).push(i);
+    });
+    if (!days.size && !gNow.length && !gPre.length && !(B && alFil === 'all'))
+      return h + '<div class="yq-empty">새 알림이 없습니다.</div></div>';
+    days.forEach(function (indexes) {
+      h += '<div class="yq-sec"><span>' + esc(dayLabel(L[indexes[0]], today)) + '</span><span>' + indexes.length + '건</span></div>';
+      indexes.forEach(function (i) {
+        var x = L[i];
+        h += '<button type="button" class="yq-it' + (x.rd ? ' rd' : '') + '" data-yqi="' + i + '"><i>' + esc(x.ic) + '</i><span><b>' + (x.lv ? '경기 중 · ' : '') + esc(x.h) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span>' + (x.go ? '<em>' + esc(x.go === 'coach' ? '대화' : menuName(x.go)) + ' →</em>' : '') + (x.rd ? '' : '<u>NEW</u>') + '</button>';
+      });
     });
     return h + '</div><div class="yq-ft">경기 중에 온 알림은 쌓아 두기만 하고, 경기가 끝나면 여기서 한 번에 봐요.</div>';
   }
@@ -116,7 +133,11 @@
     if (!AL.open) { if (p) p.remove(); bellPaint(); return; }
     if (!p) { p = document.createElement('div'); p.id = 'yqAl'; p.className = 'yq-pop'; document.body.appendChild(p); }
     p.innerHTML = alHtml(d);
-    var b = bell(); if (b) { var r = b.getBoundingClientRect(); p.style.top = (r.bottom + 8) + 'px'; p.style.right = Math.max(10, window.innerWidth - r.right - 60) + 'px'; }
+    var b = bell(); if (b) {
+      var r = b.getBoundingClientRect(), top = Math.max(10, Math.min(r.bottom + 8, window.innerHeight - 260));
+      p.style.top = top + 'px'; p.style.maxHeight = 'min(620px,calc(100vh - ' + (top + 10) + 'px))';
+      p.style.right = Math.max(10, Math.min(window.innerWidth - 490, window.innerWidth - r.right - 60)) + 'px';
+    }
     bellPaint();
   }
   function markView(v) {
@@ -446,7 +467,19 @@
     if (!t.closest('#yqNavM') && !t.closest('#yqNav')) nvMenu(false);
     if (!t.closest('#yqPick') && !t.closest('[data-yqpick]')) pickClose();   // QA s10: the pin picker stayed open over other screens
     if (!d) return;
-    if ((b = t.closest('[data-yqfil]'))) { alFil = b.getAttribute('data-yqfil'); alToggle(true); return; }
+    if ((b = t.closest('[data-yqfil]'))) {
+      var group = b.getAttribute('data-yqgroup');
+      alFil = b.getAttribute('data-yqfil'); alToggle(true);
+      if (group) {
+        var target = document.querySelector(group === 'now' ? '#yqAl .yq-gn' : '#yqAl .yq-gp');
+        if (target) {
+          target.tabIndex = -1;
+          target.focus({ preventScroll:true });
+          target.scrollIntoView({ block:'start' });
+        }
+      }
+      return;
+    }
     if (t.closest('[data-yqread]')) { (AL.list || []).forEach(function (x) { x.rd = 1; }); alSave(); alToggle(true); return; }
     if (t.closest('[data-yqclose]')) { alToggle(false); return; }
     if ((b = t.closest('[data-yqi]'))) { var x = (AL.list || [])[+b.getAttribute('data-yqi')]; if (x) { x.rd = 1; alSave(); alToggle(false); if (x.go === 'coach') { try { window.__coachChat(); } catch (er) { } } else if (x.go) Y.navGo(x.go); } return; }

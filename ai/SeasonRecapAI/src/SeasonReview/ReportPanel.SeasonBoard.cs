@@ -206,7 +206,7 @@ namespace SeasonReview
             float Height(BoardBox b) => b == null ? 0f : head + (b.Id == "trend" ? 5 :
                 b.Rows.Count + (b.Headers.Length > 0 ? 1 : 0)) * row;
             float Minimum(BoardBox b) => b == null ? 0f : head +
-                (b.Id == "trend" ? 56f : b.Headers.Length == 0 ? 0f : row);
+                (b.Id == "trend" ? 56f : b.Id == "league" ? 2f * row : b.Headers.Length == 0 ? 0f : row);
             for (int at = 0; at < bands.Count; ++at)
             {
                 var band = bands[at];
@@ -277,7 +277,7 @@ namespace SeasonReview
             // Fixed shares for numbers and flexible space for names, identical for head and data.
             int[] weights = box.Id switch
             {
-                "league" => new[] { 12, 40, 15, 17, 16 },
+                "league" => new[] { 11, 34, 12, 13, 13, 17 },
                 "leaders" => new[] { 32, 42, 26 },
                 "transfers" => new[] { 29, 16, 20, 35 },
                 "comps" => new[] { 43, 30, 27 },
@@ -285,11 +285,14 @@ namespace SeasonReview
                 "finance" => new[] { 42, 58 },
                 _ => new[] { 19, 55, 26 }
             };
+            // Keep our row in view even when the compact board has room for fewer than five clubs.
+            int start = box.Id == "league" && take < box.Rows.Count
+                ? Math.Clamp(box.Rows.FindIndex(line => line.Tone == "us") - take / 2, 0, box.Rows.Count - take) : 0;
             for (int i = box.Headers.Length > 0 ? -1 : 0; i < take; i++)
             {
                 bool header = i < 0;
-                string tone = header ? null : box.Rows[i].Tone;
-                var values = header ? box.Headers : box.Rows[i].Cells;
+                string tone = header ? null : box.Rows[start + i].Tone;
+                var values = header ? box.Headers : box.Rows[start + i].Cells;
                 var line = SeasonLine(row);
                 if (tone == "us")
                 {
@@ -307,7 +310,7 @@ namespace SeasonReview
                     string text = !header && last && box.Id == "board" ? "●  " + values[j] : values[j];
                     var label = SeasonLabel(text, header ? 11f : 12f, ink, numeric, last && !header && box.Id != "next");
                     label.style.width = new StyleLength(Length.Percent(weights[j]));
-                    Pad(label, width < 340f ? 4f : 6f, 0f);
+                    Pad(label, box.Id == "league" ? 2f : width < 340f ? 4f : 6f, 0f);
                     line.Add(label);
                 }
                 card.Add(line);

@@ -5,7 +5,7 @@
     <DefineConstants>$(DefineConstants);INFM_BOARDDATA;INFM_COINDATA;INFM_SUBQMODEL;INFM_SUBQLOOK;INFM_SCORER2</DefineConstants>
     <AssemblyName>SeasonRecapKR</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>6.0.31</Version>
+    <Version>6.0.32</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

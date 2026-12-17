@@ -29,8 +29,10 @@ namespace SeasonReview
         private readonly List<Bindings.Key> _keys = new();
         private Bindings.Key _date, _managerKey, _teamKey;
         private readonly List<(string Name, Bindings.Key Key)> _lists = new();
-        private sealed class Pending { public Dictionary<string, Bindings.Key> Keys = new(); public InboxRead.Item Item; public Il2CppSystem.Object Obj; public Bindings.Key ActList; public List<Dictionary<string, Bindings.Key>> Acts = new(); }
+        private sealed class Pending { public Dictionary<string, Bindings.Key> Keys = new(Fields.Length); public InboxRead.Item Item; public Il2CppSystem.Object Obj; public Bindings.Key ActList; public List<Dictionary<string, Bindings.Key>> Acts = new(); }
         private readonly List<Pending> _items = new();
+        private readonly List<Pending> _actionItems = new();
+        internal bool HoldAutomatic;
         private readonly List<string> _lines = new();
         private int _frames, _n;
         private string _source, _openId;
@@ -53,7 +55,7 @@ namespace SeasonReview
                 if (_stage == Stage.Idle)
                 {
                     _openId = InboxRead.TakeOpen();
-                    if (_openId == null && !InboxRead.Take()) return;
+                    if (_openId == null && !InboxRead.Take(!HoldAutomatic)) return;
                     Begin(); return;
                 }
                 _frames++;
@@ -70,7 +72,7 @@ namespace SeasonReview
 
         private void Begin()
         {
-            _lines.Clear(); _items.Clear(); _lists.Clear(); _n = 0; _source = null;
+            _lines.Clear(); _items.Clear(); _actionItems.Clear(); _lists.Clear(); _n = 0; _source = null;
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
             Il2CppSystem.Object payload = null;
@@ -146,9 +148,11 @@ namespace SeasonReview
 
         private void Items()
         {
-            int answered = _items.Count(i => T(i, "NewsTitleString") != null || T(i, "UniqueId") != null);
-            if (answered < _items.Count && _frames < 120) return;
+            // The first eleven frames never consume the result. Do not marshal 80 titles per frame.
             if (_frames < 12) return;
+            if (_frames < 120)
+                foreach (var p in _items)
+                    if (T(p, "NewsTitleString") == null && T(p, "UniqueId") == null) return;
             int acts = 0;
             var seenIds = new HashSet<string>();
             foreach (var pend in _items.ToList())
@@ -176,7 +180,9 @@ namespace SeasonReview
 
         private void Acts()
         {
-            var want = _items.Where(p => p.ActList.IsValid()).ToList();
+            var want = _actionItems;
+            want.Clear();
+            foreach (var item in _items) if (item.ActList.IsValid()) want.Add(item);
             if (want.Count == 0) { Finish(); return; }
             if (_frames < 10) return;
             if (want.Any(p => p.Acts.Count == 0 && p.Item.Acts.Count == 0) && _frames == 10)
@@ -191,7 +197,7 @@ namespace SeasonReview
                         var a = o; var w = o?.TryCast<TypedValue>(); if (w != null) a = w.Get();
                         if (a == null) continue;
                         string c = Container(Root + ".a" + (_n++).ToString("X"), a, null, _manager);
-                        var d = new Dictionary<string, Bindings.Key>();
+                        var d = new Dictionary<string, Bindings.Key>(ActFields.Length);
                         foreach (var f in ActFields) d[f] = Bind(c, f);
                         p.Acts.Add(d); k++;
                     }
@@ -247,7 +253,7 @@ namespace SeasonReview
             if (why != null) { try { InboxRead.Publish(InboxRead.Json("failed", null, why, null, _lines)); } catch (Exception) { } }
             try { Plugin.L.LogInfo("Yagobi inbox: " + (why ?? "ok") + " · " + _items.Count + " | " + string.Join("; ", _lines)); } catch (Exception) { }
             try { foreach (var k in _keys) { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } } catch (Exception) { }
-            _keys.Clear(); _items.Clear(); _lists.Clear();
+            _keys.Clear(); _items.Clear(); _actionItems.Clear(); _lists.Clear();
             Remove(Root);
             _bindings = null; _owner = null; _callback = null; _manager = _team = null;
             _stage = Stage.Idle;
@@ -284,6 +290,7 @@ namespace SeasonReview
                 if (list != null && collection != null)
                 {
                     int count = Math.Min(collection.Count, max);
+                    if (count > 0) result.Capacity = count;
                     for (int i = 0; i < count; i++) result.Add(list[i]);
                     return result;
                 }

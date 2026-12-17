@@ -16,6 +16,7 @@ namespace SeasonReview
             private InFmSizeState.Size Axes => _size.Active;
             private float _scale { get => Axes.Zoom; set => Axes.Zoom = value; }
             internal float HeightRatio => Axes.Height;
+            internal float R3Zoom => _scale;
             internal bool Compact { get { if (!_loaded) Load(); return _size.Compact; } }
             private Action<float, float> _reflow;
             private float _naturalW, _naturalH, _startHeight, _startRatio, _fixedX, _fixedY;
@@ -67,7 +68,7 @@ namespace SeasonReview
                 float max = Mathf.Min(1.6f, room / (_scale * (height ? _naturalH : _naturalW)));
                 if (Id == "push-bc")
                     return height ? Mathf.Clamp(value, 52f / 76f, 84f / (76f * _scale)) : Mathf.Clamp(value, 500f / 720f, Mathf.Max(500f / 720f, max));
-                float min = Id == "scorer" ? Mathf.Clamp(11.5f / (18f * BasePanelScale() * _scale), .8f, 1f)
+                float min = Id == "scorer" ? Mathf.Clamp(12f / (16f * R3Unit() * PpPanelScale() * _scale), .8f, 1f)
                     : height ? .8f : .9f;
                 return Mathf.Clamp(value, min, Mathf.Max(min, max));
             }
@@ -277,9 +278,9 @@ namespace SeasonReview
                     else { mark.style.width = 50f; mark.style.height = 2f; }
                 }
                 hit.Add(mark);
-                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _rszHot = true));
-                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _rszHot = false));
-                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
+                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ => _rszHot = true));
+                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ => _rszHot = false));
+                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(e =>
                 {
                     if (e.button != 0 || !_resizeOn || !ReferenceEquals(_handles[(int)edge], hit) ||
                         (Id == "month" ? _owner._moMin : Folded) || !GameHasFocus()) return;

@@ -1083,11 +1083,16 @@
       var mn = sp.mn != null ? sp.mn : Y.mcMinute(m);
       g.cur = { ours: true, first: g.cur ? g.cur.first : g.u + 1, score: u, minute: mn, at: Date.now(), mean: fjMean(u, t, g.behind, mn) };
     } else if (u < g.u) {
+      /* goal-flap-v1 (PC 12-17 Bradford 69′ Swan: the score read dipped twice within 10 s of the goal, the card was cancelled twice and never
+         showed): a lower score must hold 5 s before the goal is taken back (a VAR call takes far longer) */
+      var dn = Date.now(); if (!g.dropAt) { g.dropAt = dn; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goal-diag dip] ' + g.u + '→' + u + ' raw ' + m.hs + '-' + m.as + ' replay=' + m.replay }).catch(function () { }); } catch (e) { } } if (dn - g.dropAt < 5000) return;
+      g.dropAt = 0;
       fjWhoLog(d, g.cur, 'cancelled');
       g.cur = null; g.sent = Object.create(null); g.us = {}; g.review = Date.now();
       if (Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, u);
       g.u = u; fjRemember(g, m, mh);
     }
+    g.dropAt = 0;
     g.u = u; g.t = t; if (u < t) g.behind = true;
     var c = g.cur;
     if (!c) return;
@@ -1096,6 +1101,18 @@
     if (sp.wait || rawU !== u) { c.fjMiss = 'held'; return; }
     // Web resolver: the matching incident wins, otherwise only a single player whose count rose.
     if (Y.ov3 && Y.ov3.gsWho) Y.ov3.gsWho(d, m, mh, g);
+    /* ng-web-v1 (PC 12-17 m2 Stansfield 34′: FM's pop-up named him at 0.3 s, the web's incident read only at 4.4 s, so the in-FM card
+       sat 4.4 s with the name alone): the core's checked pop-up scorer for this goal number fills c.who when it is one of our players */
+    if (!c.who && !c.og) try {
+      var nw = String((d.liveMatch && d.liveMatch.ngWho) || S.ngWho || '').split('|');
+      if (nw.length >= 6 && [nw[0], nw[1], nw[2]].join('|') === g.id && +nw[3] === c.score) {
+        if (nw[4] === '1') c.og = true;
+        else {
+          var nn = cn(nw.slice(5).join('|')), hit = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && cn(p.name) === nn; });
+          if (nn && hit.length === 1) { c.who = nn; c.fjSource = 'fm-popup'; }
+        }
+      }
+    } catch (e) { }
     if (c.og) { fjWhoLog(d, c, 'own-goal'); g.cur = null; return; }
     var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && Y.mcIncKind(i.type) === 'goal'; });
     // Two goals may arrive in one refresh. Only reconstruct earlier goals when
@@ -1146,6 +1163,7 @@
     S.pollAt = now;
     var chatQ = '';   // chat-one-v1: the web fan chat is on screen (stamped by mod-fanchat.js) → FM hides its 비서 caption + 경기 기록
     try { chatQ = Date.now() - (+localStorage.getItem('yagobi.fc.seen') || 0) < 5000 ? '?chat=1' : ''; } catch (e) { }
+    var lookStamp = Y.matchSet && Y.matchSet.stamp();
     fetch('/api/infm' + chatQ, { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
@@ -1154,6 +1172,8 @@
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
         S.cfg = (j && j.cfg) || null;
+        S.ngWho = (j && typeof j.ngWho === 'string') ? j.ngWho : '';   // ng-web-v2
+        if (j && Y.matchSet) Y.matchSet.accept(S.cfg, lookStamp);
         /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,
            for the web windows to step aside (read by app.js ifPc) */
         try {
@@ -1179,6 +1199,7 @@
         if (S.on && hasWord('coin')) { if (!Y.mods.infmcoin && Y.loadMod) Y.loadMod('infmcoin'); }
         else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
         if (!S.on || !fjWanted()) FJ = null;
+        else if (S.ngWho && FJ && FJ.cur && !FJ.cur.who && S.lastData) fjTick(S.lastData);   // ng-web-v2: a pending goal gets the pop-up name now, not at the next data tick
         else if (!hadScorer) {
           // A late GET must not replay its pre-VAR score over a newer live tick.
           if (!FJ || S.lastData === d) fjTick(d);

@@ -39,7 +39,8 @@
   var RET_WAVES = [['ret1', Object.assign({}, RETIRE), null, '야고비 6 화면에 안 보이는 꾸미기'], ['ret2', { speech: 1 }, RET2_IT, 'FM에 전달되지 않거나 똑같은 모양이라 합친 꾸미기'],
     // crest-free-v1 (jacob 12-17 '사람들꺼도 채팅화면 디폴트를 팀 로고배경으루' + card '기본 무료 + 산 사람 환불'): the faint team crest behind the
     //   overlay chat is everyone's default now, so the 1,100 shop item leaves the shop and owners get what they paid back in full
-    ['ret3', {}, null, '기본으로 바뀐 팀 로고 채팅 꾸미기', { 'ovchat.crest': 1 }]];
+    ['ret3', {}, null, '기본으로 바뀐 팀 로고 채팅 꾸미기', { 'ovchat.crest': 1 }],
+    ['ret4', {}, null, '이전 창에 남은 팀 로고 채팅 꾸미기', { 'ovchat.crest': 1 }]];
   RET_WAVES.slice(1).forEach(function (w) { Object.keys(w[1]).forEach(function (c) { RETIRE[c] = 1; }); });
 
   // ── settings ──
@@ -357,15 +358,15 @@
   // ── regulars across matches (jacob: heavy fans stand out): a fan club kept per career in this browser ──
   // careerKey 'fanclub' = { fans: { nick: { per, don, sub, n, xp } }, bj, mgr }. Levels from activity + donations;
   // badges: 👑 회장 (the top donor), 💜 열혈팬 (10만원+), 💚 팬클럽 (1만원+), ⭐/💎 subscription months, Lv chip.
-  var FC = null, FC_KEY = null, FC_DIRTY = 0;
+  var FC = null, FC_KEY = null, FC_DIRTY = 0, FC_SHARED = false;
   // 🔗 jacob: what is bought stays bought in every save (new saves too). Default: one shop for all saves ('yagobi.shopall').
   // Default (jacob): one shop per save; 'yagobi.shopmode' = 'all' shares it. The fan club itself always belongs to its save.
   var SHOP_ALL = 'yagobi.shopall';
   function shopShared() { try { return localStorage.getItem('yagobi.shopmode') === 'all'; } catch (e) { return false; } }
   function shopMerge(list) {   // first time: every save's shop folded into one (bought items, coins, achievements, cards)
-    var G = { earned: 0, spent: 0, own: {}, eq: {}, wish: {}, paid: {}, snd: true, gift: 0, v2: 1, log: [], sea: {}, cards: [], ach: { st: {}, got: {}, paid: 0, init: 1, hid: {}, hcnt: {} } };
+    var G = Object.assign({}, list[0] || {}, { earned: 0, spent: 0, own: {}, eq: {}, wish: {}, paid: {}, snd: true, gift: 0, v2: 1, log: [], sea: {}, cards: [], ach: { st: {}, got: {}, paid: 0, init: 1, hid: {}, hcnt: {} } });
     list.forEach(function (x) { if (!x) return; G.earned += x.earned || 0; G.spent += x.spent || 0; Object.keys(x.own || {}).forEach(function (k) { G.own[k] = 1; }); Object.keys(x.wish || {}).forEach(function (k) { G.wish[k] = 1; });
-      Object.keys(x.paid || {}).forEach(function (k) { if (ysItem(k.split('.')[0], k.split('.')[1]) && x.own && x.own[k] && !G.paid[k]) G.paid[k] = x.paid[k]; });
+      Object.keys(x.paid || {}).forEach(function (k) { if (x.own && x.own[k] && !G.paid[k]) G.paid[k] = x.paid[k]; });
       Object.keys(x.sea || {}).forEach(function (k) { G.sea[k] = (G.sea[k] || 0) + x.sea[k]; }); G.log = G.log.concat(x.log || []); G.cards = G.cards.concat(x.cards || []); if (x.tried) { G.tried = G.tried || {}; Object.keys(x.tried).forEach(function (k) { G.tried[k] = x.tried[k]; }); }
       var a = x.ach; if (a) { Object.keys(a.st || {}).forEach(function (k) { G.ach.st[k] = (k === 'view' || k === 'streak') ? Math.max(G.ach.st[k] || 0, a.st[k]) : (G.ach.st[k] || 0) + a.st[k]; }); Object.keys(a.got || {}).forEach(function (k) { G.ach.got[k] = a.got[k]; }); Object.keys(a.hid || {}).forEach(function (k) { G.ach.hid[k] = a.hid[k]; }); Object.keys(a.hcnt || {}).forEach(function (k) { G.ach.hcnt[k] = (G.ach.hcnt[k] || 0) + a.hcnt[k]; }); G.ach.paid += a.paid || 0; } });
     Object.keys(YS_PRICES).forEach(function (id) { ysFold(G, id); });
@@ -376,7 +377,7 @@
   // The fan club now lives under the save's name without that suffix, so every file of the same career shares it; the old keys stay as backups.
   function fcCanon(c) { var p = String(c).split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
   function fcKeyOf(d) { return d && d.career ? 'yagobi.fanclub.' + fcCanon(d.career) : d && d.club ? Y.careerKey(d, 'fanclub') : null; }
-  function fcSync(d) { d = d || (Y.state && Y.state.data); var k = fcKeyOf(d); if (k && k !== FC_KEY) { if (FC && FC_KEY) { try { fcSave(true); } catch (e) { } } fcLoad(d); } return FC; }
+  function fcSync(d) { d = d || (Y.state && Y.state.data); var k = fcKeyOf(d); if (k && (k !== FC_KEY || FC_SHARED !== shopShared())) { if (FC && FC_KEY && FC_SHARED === shopShared()) { try { fcSave(true); } catch (e) { } } fcLoad(d); } return FC; }
   function fcAdopt(k, d) {   // first load under the new key: the richest fan club of this career (any save-file version) moves in
     var best = null, bv = -1, me = d && d.career ? fcCanon(d.career) : null; if (!me) return null;
     try { for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (!x || x.indexOf('yagobi.fanclub.') || x === k) continue;
@@ -386,7 +387,7 @@
   }
   function fcLoad(d) {
     var k0 = fcKeyOf(d); if (!k0) return FC;
-    FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || fcAdopt(k0, d) || {}; FC.fans = FC.fans || {};
+    FC_SHARED = shopShared(); FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || fcAdopt(k0, d) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
     try { fcClub(d); } catch (e) { }
     try { fcNickSweep(d); } catch (e) { }
@@ -421,15 +422,15 @@
           var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(FC.shop);
         var cur = FC.shop; G = L.filter(Boolean).length ? shopMerge(L) : null; if (G && cur) { G.eq = cur.eq || {}; G.snd = cur.snd !== false; } if (G) Y.saveJson(SHOP_ALL, G); }
       return G; }
-  function shMerge(SH, SK) { if (!FC) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
+  function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop;
       if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
-      else if (os && ms && ((os.ret2 && !ms.ret2) || (os.v3 && !ms.v3))) FC.shop = os;   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
+      else if (os && ms && ((os.ret2 && !ms.ret2) || (os.ret3 && !ms.ret3) || (os.ret4 && !ms.ret4) || (os.v3 && !ms.v3))) { FC.shop = os; fcBase(); }   // shop-tidy-v2b: this copy predates the patch's refund / gift → take the store's shop as a whole
       else if (os && ms && (os.rev || 0) > (ms.rev || 0)) {
         // yb-2win-v1: YagoBet now pays the wallet mid-match (not only at the settle), so earned/spent move by this window's own change
         // on top of the newer copy (before: spent was copied and earned kept → a win paid by the other window could be saved over)
         var dE = FC_B ? (ms.earned || 0) - FC_B.e : null, dS = FC_B ? (ms.spent || 0) - FC_B.s : null;
-        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
+        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
         if (dE != null) { ms.earned = (os.earned || 0) + dE; ms.spent = Math.max(0, (os.spent || 0) + dS); FC_B.e = os.earned || 0; FC_B.s = os.spent || 0; } else ms.spent = os.spent;
       } } catch (e) { } }
   var YB_MERGE = ['ybB', 'ybN', 'ybNL', 'ybNW', 'ybNH', 'ybX', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
@@ -437,6 +438,7 @@
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
     // the shop's own choices (bought, worn, wished) may have been saved by the other window: the newer ones win
     var SH = shopShared(), SK = SH ? SHOP_ALL : FC_KEY;
+    if (SH !== FC_SHARED) return false;
     shMerge(SH, SK);
     if (SH && FC.shop) {
       if (Y.saveJson(SHOP_ALL, FC.shop) === false) return false;
@@ -461,7 +463,7 @@
     var dAp = Math.max(0, (MA.paid || 0) - B.ap - dup), dE = (ms.earned || 0) - B.e - dup, dS = (ms.spent || 0) - B.s;
     N.earned = (N.earned || 0) + dE; N.spent = Math.max(0, (N.spent || 0) + dS); NA.paid = (NA.paid || 0) + dAp;
     Object.keys(ms.pot || {}).forEach(function (k) { var d = (ms.pot[k] || 0) - (B.pot[k] || 0); if (d > 0) { N.pot = N.pot || {}; N.pot[k] = (N.pot[k] || 0) + d; } });
-    if ((ms.rev || 0) > (N.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'toto', 'ttW', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'rev']).forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
+    if ((!N.ret4 || ms.ret4) && (ms.rev || 0) > (N.rev || 0)) YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'toto', 'ttW', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
     if (ms.ttLog && ms.ttLog.length) { var TL = (N.ttLog || []).slice(), tk = {}; TL.forEach(function (q) { if (q) tk[q.id + '|' + (q.at || 0)] = 1; }); ms.ttLog.forEach(function (q) { if (q && !tk[q.id + '|' + (q.at || 0)]) TL.push(q); }); TL.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); N.ttLog = TL.slice(0, 100); }   // both windows' slips
     FC.shop = N;
     if (Of) { ['pl', 'plPast', 'plCard', 'pres', 'ch', 'rep', 'repSaid', 'part'].forEach(function (k) { if (Of[k] !== undefined) FC[k] = Of[k]; }); var P = FC.paid = FC.paid || {}; Object.keys(Of.paid || {}).forEach(function (k) { if (!P[k]) P[k] = Of.paid[k]; }); }
@@ -469,6 +471,7 @@
   }
   function shopMode(all) {   // the switch in the shop's footer
     var s = shop(); if (!s) return; try { localStorage.setItem('yagobi.shopmode', all ? 'all' : 'save'); } catch (e) { }
+    if (shopShared() !== !!all) return false; FC_SHARED = !!all;
     if (all) { var G = shopAllLoad(); FC.shop = G ? G : s; } else { FC.shop = JSON.parse(JSON.stringify(s)); }
     FC.shop.rev = Date.now(); fcSave(true); shApply(); shDraw(); }
   function fanOf(w) { if (!FC || !w || w.staff || w.per === 'rival' || w.per === 'mom' || w.cc || (C && C.ccNick)) return null;   /* cc-v1: a concept's made-up chatters never join the fan club */ var f = FC.fans[w.nick]; if (!f) f = FC.fans[w.nick] = { per: w.per, don: 0, sub: w.sub || 0, n: 0, xp: 0 }; if (!f.since) { try { var d0 = Y.state.data; f.since = String(d0.gameDate || '').slice(0, 10); var sq = (d0.squad || []).filter(function (p) { return p.name; }); if (sq.length) f.fav = last(rnd(sq.slice(0, 18)).name); } catch (e) { } } return f; }
@@ -1683,7 +1686,13 @@
     });
   }
   function tick(d) {
+    if (!IS_OV && d && !document.hidden && Y.mods && Y.mods.shopx && Y.mods.shopx.pulse) Y.mods.shopx.pulse(d);
+    if (!IS_OV && Y.mods) {
+      if (Y.mods.shop10 && Y.mods.shop10.pulse) Y.mods.shop10.pulse();
+      if (Y.mods.shoplv && Y.mods.shoplv.pulse) Y.mods.shoplv.pulse();
+    }
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
+    if (shPaperDay !== null) shPaperDate(d);
     try { ttTick(d); } catch (e) { }   // 🎫 YagoBet: the other games' results, also after our match
     try { ybFloor(d); } catch (e) { }   // yb-nolimit-v1: a dry wallet is topped up once a game day
     try { var YX0 = Y.mods && Y.mods.ybx; if (YX0) YX0.tick(d); } catch (e) { Y.diag('ybx', e); }
@@ -1961,7 +1970,7 @@
       stSave(true);
     }
   }
-  function fcPin(k) { if (!k || k === FC_KEY) return; try { fcSave(true); } catch (e) { } FC_KEY = k; FC = Y.loadJson(k, null) || {}; FC.fans = FC.fans || {}; if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; } }
+  function fcPin(k) { if (!k || k === FC_KEY) return; try { fcSave(true); } catch (e) { } FC_SHARED = shopShared(); FC_KEY = k; FC = Y.loadJson(k, null) || {}; FC.fans = FC.fans || {}; if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; } }
   // pr122-c: kicked off live, then 즉결 (instant result) before 85': FM's own result settles it at the 즉결 rate (30%).
   function qfTry(d) {
     if (!C || C.settled || !C.qf || C.lost) { if (C) C.qf = 0; return; } if (TIMER && !LEAD) return;
@@ -2399,6 +2408,12 @@
     if (x.dq) return '<div class="fc-m dq' + (x.dq >= 3 ? ' big' : '') + (x.am ? ' dqr' + (x.yt || x.dq) : '') + '"><i class="fc-tg">후원</i>' + (x.rg ? '<span class="dq-rg">단골 ' + x.rg + '회</span>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span>' + (x.am ? '<span class="fc-dc dqt' + (x.yt || x.dq) + '">' + wonN(x.am) + ' ' + CUR.mark + '</span>' : '') + '</div>';   // chat-don-v1
     if (x.sub) return '<div class="fc-m subm"><i class="fc-tg">구독</i>' + nickHtml(x.who) + ' <span class="fc-t">' + (x.sub === 1 ? '새로 구독했어요' : '계속 응원 중') + '</span><span class="fc-dc">' + (x.sub === 1 ? '첫 달' : x.sub + '개월') + '</span></div>';   // chat-don-v1
     var mh0 = '<div class="fc-m' + (x.who.staff === 'bj' || x.who.staff === 'mgr' ? ' st-' + x.who.staff : '') + (x.who.mutedTill && x.who.mutedTill > Date.now() ? ' muted' : '') + (x.re ? ' re' : '') + '">' + (x.re ? '<i class="fc-re">↳@' + esc(x.re) + '</i>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span></div>', cc = ccx();
+    // Stable per fan, even when earlier lines leave. Only show the recorded match minute.
+    if (ov && !cc && !x.re && !x.who.staff) {
+      var mark = ' data-yg-f="' + Math.floor(hue(x.who.nick) / 120) + '"';
+      if (/^[1-9][0-9]{0,2}$/.test(x.t)) mark += ' data-yg-m="' + x.t + '′"';
+      mh0 = mh0.replace('">', '"' + mark + '>');
+    }
     return cc ? Y.fcConcept.deco(cc, x, mh0) : mh0;
   }
   function moodLabel(v) { return v >= 80 ? ['🔥', '열광'] : v >= 62 ? ['😆', '신남'] : v >= 42 ? ['😬', '긴장'] : v >= 22 ? ['😩', '한숨'] : ['🤬', '폭발 직전']; }
@@ -2600,6 +2615,79 @@
   }
 
   // ── look ──
+  // V2 is drawn by the overlay alone. Feed HTML is shared with the desktop,
+  // so a settings change recolours the strip in place, including older rows.
+  function fanSetCss() {
+    // Fable c60 FIX-2: V2 paper must beat the match-art terrace ground (v6-art.css body.mgart … .ov-fan{background:…!important}), else light sets (B/E) put dark ink on a dark photo.
+    var host = 'html[data-yg-setchat="1"][data-yg-set] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="-ovchat"]):not([data-ys-other])';
+    var box = ' #ovFan>.ov-fan:not(.ovf-chip)', panel = host + box, head = panel + '>.ovf-h';
+    var plain = host + ':not([class*="-ovnick"]):not([class*="ysk-nick-"])' + box;
+    var row = panel + ' .ovf-rl>.fc-m', gift = row + ':is(.dq,.don,.subm)';
+    var pin = host + ':not([data-ys-cap]):not([class*="ysk-cap-"])' + box + ' :is(.ovf-pin,.ovf-capln):not(.skn):not(.cl-slot)';
+    function set(k) { return panel.replace('[data-yg-set]', '[data-yg-set="' + k + '"]'); }
+    function mark(d) {
+      return 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27none%27 stroke=%27black%27 stroke-width=%271.9%27 stroke-linejoin=%27round%27 stroke-linecap=%27round%27 d=%27' + d + '%27/%3E%3C/svg%3E")';
+    }
+    var frame = host.replace('html', 'html.chatwin') + ' #ovRoot:not(.cap):not(.gsroot):has(>#ovFan>.ov-fan:not(.ovf-chip))';
+    return frame + '{border-color:var(--yg-rim);border-radius:var(--yg-r)}' + frame + '::before{display:none}'
+      + panel + '{--fan-dot:var(--yg-lead);--fan-fg:var(--yg-headink);--fan-bg:var(--yg-head);--fan-3:var(--yg-ink);--fan-avatar:var(--yg-inset);--fan-curve:50%;--fan-rule:1px solid var(--yg-rule);--fan-edge:inset 0 0 0 var(--yg-border) var(--yg-rim);background:var(--yg-paper)!important;color:var(--yg-ink);border-radius:var(--yg-r);border-top-color:var(--yg-rim);box-shadow:var(--fan-edge);font-variant-numeric:tabular-nums}'
+      + head + '{margin:-5px -10px 3px;padding:5px 10px;gap:5px;color:var(--fan-fg);background:var(--fan-bg);border-radius:var(--yg-r) var(--yg-r) 0 0;border-bottom:var(--fan-rule);white-space:nowrap}'
+      + head + '>i{flex:none;background:var(--fan-dot)}'
+      + head + '>b{font-family:var(--yg-font);font-size:1.1em;color:inherit}'
+      + head + '>:is(em,.ovf-std,.ovf-race){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}'
+      + head + '>.ovf-std{color:inherit;border-color:currentColor}'
+      + head + ' :is(.ovf-grip,.co-tools>*){background:transparent!important;border-color:transparent;color:var(--fan-fg)!important}'
+      + head + ' :is(.ovf-grip,.co-tools>*):hover{border-color:currentColor}'
+      + set('a') + ',' + set('c') + '{border-top-color:var(--yg-key);box-shadow:inset 0 2px var(--yg-key),var(--fan-edge)}'
+      + set('a') + '>.ovf-h{box-shadow:inset 7px 0 var(--yg-stripe1)}'
+      + set('c') + '{--fan-avatar:#40377a}'
+      + set('d') + '{--fan-bg:var(--yg-key);--fan-fg:var(--yg-inv);--fan-dot:var(--yg-inv)}'
+      + set('e') + '{--fan-fg:var(--yg-sub);--fan-3:#5b422d;--fan-rule:3px double var(--yg-ink);--fan-curve:2px}'
+      + set('e') + '>.ovf-h{margin-inline:0;padding-inline:0}'
+      // Fable c60b S-1: on the light papers (B/E) the next-goal pick line and the header tip kept white/yellow text
+      + set('b') + ' .ovf-rl>.fc-m.sys.px,' + set('b') + ' .ovf-rl>.fc-m.sys.px *,' + set('e') + ' .ovf-rl>.fc-m.sys.px,' + set('e') + ' .ovf-rl>.fc-m.sys.px *{color:var(--yg-ink)!important;text-shadow:none!important}'
+      + set('b') + ' .ovf-tip,' + set('e') + ' .ovf-tip{color:var(--yg-key)!important;text-shadow:none!important}'
+      + set('f') + '{--fan-rule:2px dotted var(--yg-key);--fan-bg:radial-gradient(circle at 5px 5px,#797f73 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#797f73 2px,transparent 2.5px),var(--yg-head);outline:1px solid #5b635d;outline-offset:-3px}'
+      + row + '{--fan-handle:var(--yg-key)}'
+      + row + ':is([data-yg-f="1"],.subm,.st-mgr){--fan-handle:var(--yg-assist)}'
+      + row + '[data-yg-f="2"]{--fan-handle:var(--fan-3)}'
+      + plain + ' .ovf-rl>.fc-m .fc-n{color:var(--fan-handle)!important;filter:none;text-shadow:none!important}'
+      + row + ':not(.sys) .fc-t{color:var(--yg-ink)!important;text-shadow:none!important}'
+      + row + ' :is(.fc-mo,.fc-bd.bj,.fc-bd.me,.fc-bd.mgr,.fc-emo,.fc-mem){background:var(--yg-inset)!important;color:var(--yg-key)!important;border-color:var(--yg-rule)!important}'
+      + row + '.sys:not(.goal,.px,.ent){background:var(--yg-inset);color:var(--yg-ink)}'
+      + row + '.sys:not(.goal,.px,.ent) .fc-t{color:inherit;text-shadow:none}'
+      + row + '.fc-coq .fc-ask,' + gift + ' .fc-tg{background:var(--fan-handle);color:var(--yg-inv);border-radius:min(4px,var(--yg-r))}'
+      + gift + '{color:var(--yg-ink)!important;background:var(--yg-inset)!important;border-color:var(--fan-handle)!important;border-radius:min(5px,var(--yg-r))!important}'
+      + gift + ' :is(.fc-da,.fc-dc){color:var(--fan-handle)!important;font-family:var(--yg-num)}'
+      + gift + ' :is(.dq-rg,.fc-dh em,.fc-da small){color:var(--yg-sub)!important;background:none}'
+      + gift + ' .fc-dk{border-color:var(--yg-rule)}'
+      + row + ':is(.dq,.subm){flex-wrap:wrap;line-height:1.4}'
+      + row + ':is(.dq,.subm)>.fc-n{flex:0 1 auto;min-width:0;margin-right:3px;max-width:100%}'
+      + row + ':is(.dq,.subm)>.fc-dc{margin-left:auto}'
+      + row + ':is(.dq,.subm)>.fc-t{order:1;flex:0 0 100%;margin:0;white-space:normal!important;overflow-wrap:anywhere}'
+      + panel + ' .ovf-al>.fc-al{background:var(--yg-inset)!important;border-color:var(--yg-rule)!important}'
+      + panel + ' .ovf-al>.fc-al :is(b,em){color:var(--yg-ink)!important;text-shadow:none!important}'
+      // Legacy captions (the newer .cl-slot renderer owns its entire card).
+      + pin + '{background:var(--yg-inset)!important;border-color:var(--yg-rule);border-left:3px solid var(--yg-key);border-radius:min(8px,var(--yg-r));color:var(--yg-ink)}'
+      + pin + ' :is(.op-h,.con,.op-h em,.cl-t){color:var(--yg-key)}'
+      + pin + ' :is(p,.op-hl,.op-rs,.fc-t){color:var(--yg-ink);text-shadow:none}'
+      + pin + ' .fc-bd.cap{background:var(--yg-key);color:var(--yg-inv)}'
+      + pin + ' .co-av{border-radius:var(--fan-curve);box-shadow:0 0 0 2px var(--yg-key)!important}'
+      // The rail shrinks around the pin/alert. Keep the inline form in short
+      // and narrow windows. No JS measuring and no extra animated row nodes.
+      + plain + ' .ovf-rows{container:yg-chat / size}'
+      + '@container yg-chat (min-width:260px) and (min-height:186px){'
+      + '#ovFan .ov-fan .ovf-rl>.fc-m[data-yg-f]{position:relative;display:block!important;padding:6px 0 6px 39px;line-height:1.4;box-shadow:inset 0 1px var(--yg-rule)}'
+      + '.ovf-rl>.fc-m[data-yg-f]>.fc-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600}'
+      + '.ovf-rl>.fc-m[data-yg-f]>.fc-n{font-size:.91em;overflow-wrap:anywhere}'
+      + '.ovf-rl>.fc-m[data-yg-m]>.fc-n{padding-right:2.6em}'
+      + '.ovf-rl>.fc-m[data-yg-m]::after{content:attr(data-yg-m);position:absolute;right:0;top:7px;color:var(--yg-sub);font:700 .9em/1.4 var(--yg-num)}'
+      + '.ovf-rl>.fc-m[data-yg-f]::before{content:"";position:absolute;left:0;top:8px;width:31px;height:31px;background:var(--fan-avatar);border-radius:var(--fan-curve)}'
+      + '.ovf-rl>.fc-m[data-yg-f]>.fc-n::before{content:"";position:absolute;left:7px;top:15px;width:17px;height:17px;background:var(--fan-handle);mask:var(--fan-icon) center/contain no-repeat}'
+      + '.ovf-rl>.fc-m[data-yg-f="0"]{--fan-icon:' + mark('M5 21V3m0 2c6-5 8 5 15-1v11c-7 5-10-5-15 0') + '}'
+      + '.ovf-rl>.fc-m[data-yg-f="1"]{--fan-icon:' + mark('M5 20v-5m6 5V9m6 11V3') + '}'
+      + '.ovf-rl>.fc-m[data-yg-f="2"]{--fan-icon:' + mark('M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3c-1 4-7 4-8 0Z') + '}}';
+  }
   var CSS = '.fc{display:flex;flex-direction:column;padding:0;overflow:hidden;margin:0 0 12px}'
     + '.fc-hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 12px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(var(--acc-rgb),.14),transparent)}'
     + '.fc-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;color:#fff;background:var(--uic1_13_2, #e5484d);border-radius:5px;padding:1px 7px;letter-spacing:.04em}.fc-live u{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}'
@@ -2639,7 +2727,7 @@
     + '.fc-club{padding:0 0 4px;border-bottom:1px solid var(--hair);margin-bottom:4px}.fc-club h5{margin:0 0 6px;font-size:12px;color:var(--muted)}.fc-cl{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 0}.fc-cl i{font-style:normal;color:var(--faint);font-weight:800}.fc-cl small{color:var(--faint)}.fc-cl u{text-decoration:none;color:var(--uic3_17_2, #fbbf24);font-weight:800}'
     + '@keyframes fcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
     + 'html[data-theme="light"] .fc-m.sys.conc{color:var(--uic1_9_2, #a81600)}html[data-theme="light"] .fc-bd.rv{color:var(--uic9_10_2, #1d4ed8)}html[data-theme="light"] .fc-m .fc-n{filter:brightness(.62) saturate(1.3)}';
-  (function () { if (document.getElementById('fc-css')) return; var st = document.createElement('style'); st.id = 'fc-css'; st.textContent = CSS; document.head.appendChild(st); })();
+  (function () { if (document.getElementById('fc-css')) return; var st = document.createElement('style'); st.id = 'fc-css'; st.textContent = CSS + (IS_OV ? fanSetCss() : ''); document.head.appendChild(st); })();
 
   // ══ 🛍 꾸미기 상점 (jacob 2026-12-02): the fans' made-up donations become points that dress up the 경기 중 screen,
   // and only that screen (every rule is scoped to .mtc-live.full, so the rest of Yagobi and the overlay stay as they are).
@@ -3089,12 +3177,12 @@
     if (!s) { var sum = 0; Object.keys(FC.fans || {}).forEach(function (n) { sum += FC.fans[n].don || 0; }); s = FC.shop = { earned: sum + 50000, spent: 0, own: {}, eq: {}, snd: true, gift: 50000, nw3: 1 }; }
     if (!s.v2) { s.v2 = 1; s.earned += 1000000; s.gift = (s.gift || 0) + 1000000; s.wish = s.wish || {}; s.log = s.log || []; s.sea = s.sea || {}; fcSave(true); }   // the bigger shop opens with a present
     if (!s.v3 && !IS_OV) { var nw3 = !!s.nw3; delete s.nw3; s.v3 = Date.now(); s.earned += 2000000; s.gift = (s.gift || 0) + 2000000; s.rev = Date.now(); fcSave(true); if (!nw3) try { if (Y.onNote) Y.onNote('🪙', '상점 새단장 선물 +2,000 ' + CUR.name, '이제 경기가 끝날 때마다 ' + CUR.name + '이 지갑에 바로 들어와요'); } catch (e) { } }   // coin-bal-v1: one gift per shop (main window only)
-    if (!IS_OV) RET_WAVES.forEach(function (w) { if (!s[w[0]]) shRetire(s, w); });
+    if (!IS_OV && !(Y.state && Y.state.data && Y.state.data.archive)) RET_WAVES.forEach(function (w) { if (w[0] !== 'ret4' && !s[w[0]]) shRetire(s, w); });
     return s;
   }
   // shop-retire-v1: full refund of every retired item this shop owns (paid price when known, else the list price; free · reward items 0)
   function shRetire(s, W) {
-    W = W || RET_WAVES[0]; var R = W[1], RI = W[2] || {}, RX = W[4] || {}, n = 0, v = 0, names = [], mg = 0, now = Date.now();
+    W = W || RET_WAVES[0]; if (s[W[0]]) return; var renew = W[0] === 'ret4', R = W[1], RI = W[2] || {}, RX = W[4] || {}, n = 0, v = 0, names = [], mg = 0, now = Date.now();
     var lvBack = function (c, id, k) {   // shop-tidy-v2b: 스킨 레벨 · 갈래 paid on a removed sbst come back too; a merged one's mission counters move to the kept key
       var L = s.lvx && s.lvx.sk && s.lvx.sk[k], it = shItem(c, id), b = 0; if (!L || !it) return 0; var r10 = 10 * CUR.per;
       [0, 0, 4, 5, 6].forEach(function (pc, l) { if (l >= 2 && (L.buy || 1) >= l) b += Math.max(r10, Math.round((it[6] || it[2]) * pc / 100 / r10) * r10); });
@@ -3102,6 +3190,9 @@
       return b; };
     Object.keys(s.own || {}).forEach(function (k) { var c = k.split('.')[0], id = k.slice(c.length + 1); if (!s.own[k] || id === 'base' || !(R[c] || RI[k] != null || RX[k])) return;
       var it = shItem(c, id), P = (s.paid || {})[k], pay = P ? +P[0] || 0 : it && it[2] > 0 && !(it[4] && /^(trk|dex|engr):/.test(it[4])) ? (it[6] || it[2]) : 0;
+      // ret4 only repairs a paid remnant from a stale window when ret3 recorded zero returns.
+      if (renew && (!(s.ret3 && s.ret3.n === 0) || !P || !Number.isSafeInteger(pay) || pay <= 0)) return;
+      if (renew && !it) names.push('팀 로고 채팅 꾸미기');
       var keep = !R[c] && RI[k] ? RI[k] : '', kk = keep ? c + '.' + keep : '';   // a folded look-alike → the kept item, free (and not sellable back: paid 0)
       pay += lvBack(c, id, k);
       if (keep) { if (!s.own[kk]) { s.own[kk] = 1; s.paid = s.paid || {}; s.paid[kk] = [0, now]; } if (s.eq && s.eq[c] === id) s.eq[c] = keep; mg++;
@@ -3110,10 +3201,12 @@
       try { var LK = s.looks && s.looks.L; if (LK) Object.keys(LK).forEach(function (q) { var o = LK[q]; if (o && o.eq && o.eq[c] === id) { if (keep) o.eq[c] = keep; else delete o.eq[c]; } }); } catch (e) { }   // 내 룩 presets follow
       delete s.own[k]; if (s.paid) delete s.paid[k]; if (s.wish) delete s.wish[k]; n++; v += pay; if (it && names.length < 4) names.push(it[1]); });
     Object.keys(R).forEach(function (c) { if (s.eq && s.eq[c] != null) delete s.eq[c]; });
-    v = Math.ceil(v / 1000) * 1000; var fromS = Math.min(Math.max(0, s.spent || 0), v); s.spent = (s.spent || 0) - fromS; if (v > fromS) s.earned = (s.earned || 0) + v - fromS;   // shop-tidy-v2b: always paid in full, even when 'spent' was reset
+    if (!renew) v = Math.ceil(v / 1000) * 1000; var fromS = Math.min(Math.max(0, s.spent || 0), v); s.spent = (s.spent || 0) - fromS; if (v > fromS) s.earned = (s.earned || 0) + v - fromS;   // shop-tidy-v2b: always paid in full, even when 'spent' was reset
     s[W[0]] = { n: n, v: v, at: now, names: names, seen: n ? 0 : 1, why: W[3], mg: mg };
     if (n) { s.rlog = s.rlog || []; s.rlog.unshift({ k: 'retire', v: v, at: now, n: n, full: 1 }); if (s.rlog.length > 30) s.rlog.length = 30;
+      if (renew) { Object.assign(s.rlog[0], { wave: W[0], key: 'ovchat.crest', why: W[3], names: names }); return; }
       try { if (Y.onNote) Y.onNote('🪙', '상점 정리 · 산 값 그대로 돌려받았어요', n + '개 · +' + Math.round(v / CUR.per).toLocaleString('ko-KR') + ' ' + CUR.name + ' (' + W[3] + '를 정리했어요)'); } catch (e) { } }
+    if (renew) return;   // caller commits the wave and the wallet together
     s.rev = now; try { fcSave(true); } catch (e) { }   // shop-tidy-v2b: the other window must not save its older copy over the refund
   }
   function shWallet() { var s = shop(); return s ? Math.max(0, s.earned - s.spent) : 0; }
@@ -3142,25 +3235,30 @@
     var p = s.own[k] && s.paid && s.paid[k];
     return p && Number.isFinite(+p[0]) && +p[0] > 0 ? +p[0] : 0;
   }
+  // A purchased piece remains a direct right. Only its original unbundled receipt counts.
+  function ysReceipts(s, id) {
+    return YS_PARTS.map(function (cat) { return cat + '.' + id; }).filter(function (k) {
+      return ysPaid(s, k) > 0 && !s.paid[k][2];
+    });
+  }
   function ysCredit(s, id) {
-    return YS_PARTS.reduce(function (sum, cat) { return sum + ysPaid(s, cat + '.' + id); }, 0);
+    return s.own['ovset.' + id] ? 0 : ysReceipts(s, id).reduce(function (sum, k) { return sum + ysPaid(s, k); }, 0);
   }
   function ysFold(s, id) {
     var k = 'ovset.' + id;
     if (!s.own[k] && !ysComplete(s, id)) return;
-    // Collapse paid standalone pieces into one refundable purchase, leaving their worn slots intact.
-    var paid = ysPaid(s, k) + ysCredit(s, id), at = s.paid && s.paid[k] && s.paid[k][1] || 0;
-    YS_PARTS.forEach(function (cat) {
-      var part = cat + '.' + id;
-      if (s.own[part] && s.paid && s.paid[part]) at = Math.max(at, +s.paid[part][1] || 0);
-      delete s.own[part];
-      if (s.paid) delete s.paid[part];
-      if (s.wish) delete s.wish[part];
-    });
-    if (s.wish) delete s.wish[k];
-    s.own[k] = 1;
-    s.paid = s.paid || {};
-    s.paid[k] = [paid, at || Date.now()];
+    // Preserve old folded totals, direct keys and gifts. Six separate rights need no seventh payment.
+    if (!s.own[k]) {
+      s.own[k] = 1;
+      s.paid = s.paid || {};
+      if (!s.paid[k]) s.paid[k] = [0, Date.now()];
+    }
+    s.shop2Links = s.shop2Links || {};
+    if (!s.shop2Links[k]) s.shop2Links[k] = ysReceipts(s, id);
+    if (s.wish) {
+      delete s.wish[k];
+      YS_PARTS.forEach(function (cat) { delete s.wish[cat + '.' + id]; });
+    }
   }
   function shOwn(c, id) {
     var s = shop();
@@ -3171,7 +3269,8 @@
   function ysRefund(s, c, id) {
     if (!ysItem(c, id)) return true;
     // No refund action on a derived entitlement, or a gift with no paid receipt.
-    return ysPaid(s, c + '.' + id) > 0 && (c === 'ovset' || !s.own['ovset.' + id]);
+    if (c === 'ovset') return ysPaid(s, c + '.' + id) > 0 || !!(s.shop2Links && (s.shop2Links['ovset.' + id] || []).length);
+    return ysPaid(s, c + '.' + id) > 0 && !s.own['ovset.' + id] && !ysComplete(s, id);
   }
   function ysWear(c, id) {
     if (IS_OV || (c !== 'ovset' && YS_PARTS.indexOf(c) < 0) || !fcEnsure()) return false;
@@ -3189,7 +3288,23 @@
     if (SH_OPEN) shDraw();
     return true;
   }
-  function shEq(c) { var s = shop(), g = shCat(c); if (SH_PRE && SH_PRE[c] != null && !ysItem(c, SH_PRE[c])) return SH_PRE[c]; return s && s.eq[c] || (g && g.multi ? '' : 'base'); }
+  // alloff-v1: one click takes off the worn 중계 세트 and every single piece (득점 카드 케이스 … 타 구장) → 먹빛 기본
+  function shWornAny() { var s = shop(); return !!(s && s.eq && ['ovset'].concat(YS_PARTS).some(function (c) { return s.eq[c] && s.eq[c] !== 'base'; })); }
+  function shAllOff() {
+    if (SH_OPEN && Y.shop.shop2 && !IS_OV) return Y.shop.shop2.off('sets');
+    if (IS_OV || !fcEnsure()) return false;
+    var s = shop(); if (!s) return false;
+    SH_PRE = STG_KEEP = null;
+    var oldEq = s.eq, oldRev = s.rev;
+    s.eq = Object.assign({}, oldEq);
+    ['ovset'].concat(YS_PARTS).forEach(function (c) { if (s.eq[c] && s.eq[c] !== 'base') s.eq[c] = 'base'; });
+    if (!s.eq.ovset) s.eq.ovset = 'base';
+    s.rev = Math.max(Date.now(), (+s.rev || 0) + 1);
+    if (fcSave(true) === false) { s.eq = oldEq; s.rev = oldRev; return false; }
+    shApply(); if (SH_OPEN) shDraw();
+    return true;
+  }
+  function shEq(c) { var s = shop(), g = shCat(c); return s && s.eq[c] || (g && g.multi ? '' : 'base'); }
   // 🎟 limited items: bought only on the day (or after) the condition is met
   var REQ = { dec: '12월에만 (게임 날짜나 실제 날짜)', boxing: '12월 20일 ~ 1월 3일에만', trophy: '우승 트로피를 든 뒤', final: '결승전 날에만', euro: '유럽 대회 경기 날에만', m50: '정산 50경기를 채우면', bigday: '한 경기 수입 1,000 Y코인 이상을 찍은 뒤', s3: '3시즌 동안 함께하면' };
   function shReqOk(r) {
@@ -3211,7 +3326,7 @@
   }
   function shReqTxt(r) { if (/^sea:/.test(r)) return seaLab(r.slice(4)) + ' 시즌에만'; if (/^(dex|engr):/.test(r)) return shExt('reqTxt', r) || '조건을 채운 뒤'; /* v522x */ if (/^trk:/.test(r)) { try { return Y.track.reqTxt(r); } catch (e) { return '시즌 트랙 보상 · 그 시즌이 끝난 뒤'; } } /* ideasTrack */ return r === 'bigday' ? '한 경기 수입 ' + won(600000) + ' 이상을 찍은 뒤' : REQ[r] || ''; }
   function shTitle() { var t = shEq('title'); if (!t || t === 'base') return null; var it = shItem('title', t); return it ? { icon: it[3], name: it[1] } : null; }
-  function shEmotes() { var s = shop(); if (!s) return []; var out = []; shCat('emote').items.forEach(function (it) { if (s.own['emote.' + it[0]]) out = out.concat(it[3]); }); return out; }
+  function shEmotes() { var s = shop(); if (!s) return []; var out = []; shCat('emote').items.forEach(function (it) { if (s.own['emote.' + it[0]] && !(s.shop2Off || {})['emote.' + it[0]]) out = out.concat(it[3]); }); return out; }
   // v522 audit (jacob "별 차이가 없어"): a pack's chips look like its tier, so a 전설 pack is not the same orange pill as a 일반 one
   var EMO_T = null; function emoTier(e) { if (!EMO_T) { EMO_T = {}; var g = shCat('emote'); (g ? g.items : []).forEach(function (it) { var t = tierFor(it[6] || it[2])[1]; [].concat(it[3] || []).forEach(function (x) { EMO_T[x] = t; }); }); } return EMO_T[e] || 'c'; }
   function shEmoHtml(e) { var p = String(e).split(' '); return '<i class="fc-emo emo-' + emoTier(e) + '"><u>' + p[0] + '</u>' + esc((C && C.ctx ? C.ctx.cs : '') + ' ' + (p.slice(1).join(' '))) + '</i>'; }
@@ -3313,9 +3428,17 @@
     ['chat', 'goal', 'sb', 'pitch', 'rt', 'flow', 'alert', 'bg', 'mascot', 'nick', 'boost', 'dth', 'ltb', 'engr', 'album', 'ccase', 'paper', 'troom'].concat(SH10, WIDGET_CATS).forEach(function (c) { var v = shEq(c); if (v && v !== 'base') { keep.push('ysk-' + c + '-' + v); if (SH_NEW[c]) shNewCss(); } });
     seaSync(); var ovp = [], LVX = (shop() || {}).x3 && shop().x3.lv || {}; OVP_CATS.concat(OVP_X).forEach(function (c) { if (IS_OV && OVP_CATS.indexOf(c) >= 0) return; var v = shEq(c); if (v && v !== 'base') { var ov = OVP_CATS.indexOf(c) >= 0; keep.push('ysk-' + c + '-' + v); if (ov) ovp.push(c + '-' + v);
       if (seaId(v)) { keep.push('ysk-' + c + '-sea'); if (ov) ovp.push(c + '-sea'); }   // sea-ed-v1
-      var lv = !SH_PRE && LV_CATS.indexOf(c) >= 0 && shOwn(c, v) ? +LVX[c + '.' + v] || 0 : 0; if (lv >= 2) { keep.push('ysk-lv' + lv + '-' + c); if (ov) ovp.push('lv' + lv + '-' + c); } } });   // ovlv-v1 부품 다듬기
+      var lv = !SH_PRE && LV_CATS.indexOf(c) >= 0 && shOwn(c, v) ? +((worn.shop2Trim || {})[c + '.' + v] || LVX[c + '.' + v]) || 0 : 0; if (lv >= 2) { keep.push('ysk-lv' + lv + '-' + c); if (ov) ovp.push('lv' + lv + '-' + c); } } });   // ovlv-v1 부품 다듬기
     var capLook = shEq('cap');
     if (capLook && capLook !== 'base' && shItem('cap', capLook)) ovp.push('cap-' + capLook);   // legacy caption also overrides its set
+    if (!IS_OV) {
+      if (keep.indexOf('ysk-paper-margin') >= 0) shPaperDate(Y.state && Y.state.data);
+      else if (shPaperDay !== null) { shPaperDay = null; b.style.removeProperty('--ys-paper-day'); }
+      if ((capLook === 'rule' || keep.some(function (k) { return /^ysk-(album-index|paper-margin|flg-stitch|ovchat-sidelight|ovfjc-margin)$/.test(k); })) && !document.getElementById('ysWearCss')) {
+        var sw = document.createElement('link'); sw.id = 'ysWearCss'; sw.rel = 'stylesheet';
+        sw.href = '/v6-shop2-wear.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(sw);
+      }
+    }
     if (keep.some(function (k) { return SH4[k.slice(4)]; })) sh4Css();
     if (keep.some(function (k) { return SH9[k.slice(4)]; })) sh9Css();   // shop9-v1
     ['nmatch', 'poster', 'emblem'].forEach(function (l) { if (['sbst', 'flow', 'mxp', 'ntag'].every(function (c) { return shEq(c) === l; })) keep.push('ysk-ln-' + l); });   // shop9-v1: a whole line worn = one extra goal moment   // shop-new-20: lazy v6-shop4.css, only while a round-4 look is worn
@@ -3340,8 +3463,18 @@
     SK_CLS = keep.filter(function (k) { return k.indexOf('ysk-') === 0 && k.indexOf('ysk-ovset-') !== 0 && !(IS_OV && /^ysk-(ov|cap-|lv[23]-ov)/.test(k)); }); skWatch();
     // 🗣️ 말투 팩: the 비서 settings unlock what was bought; wearing one sets the 비서's tone once
     if (!IS_OV) { try { var sv = shop() || {}, tones = Object.keys(sv.own || {}).filter(function (k) { return k.indexOf('voice.') === 0; }).map(function (k) { return k.slice(6); }), tj = JSON.stringify(tones); if (localStorage.getItem('yagobi.tones') !== tj) localStorage.setItem('yagobi.tones', tj);
-      var ve = (sv.eq && sv.eq.voice) || 'base'; if (VOICE_LAST == null) VOICE_LAST = ve; else if (ve !== VOICE_LAST) { VOICE_LAST = ve; if (ve !== 'base') { var cc = JSON.parse(localStorage.getItem('yagobi.coach') || '{}'); cc.tone = ve; localStorage.setItem('yagobi.coach', JSON.stringify(cc)); } } } catch (e) { } }
-    // 🗨️ the 비서 caption is its own window: it reads this key every second (the preview shows there too)
+      var ve = (sv.eq && sv.eq.voice) || 'base', prior = VOICE_LAST;
+      VOICE_LAST = ve;
+      if (prior != null && ve !== prior) {
+        var cc = JSON.parse(localStorage.getItem('yagobi.coach') || '{}');
+        if (ve !== 'base' || (cc.tone === prior && sv.shop2ToneBefore != null)) {
+          if (ve === 'base' && !sv.shop2ToneBefore) delete cc.tone;
+          else cc.tone = ve === 'base' ? sv.shop2ToneBefore : ve;
+          localStorage.setItem('yagobi.coach', JSON.stringify(cc));
+        }
+      }
+    } catch (e) { } }
+    // 🗨️ the 비서 caption is its own window: it reads this key every second (only committed changes)
     if (!IS_OV) { try { var cs = shEq('cap') || 'base'; if (localStorage.getItem('yagobi.capskin') !== cs) localStorage.setItem('yagobi.capskin', cs); } catch (e) { } }
     // Explicit free selection is muk. A never-selected shop leaves the legacy fallback available.
     if (!IS_OV) {
@@ -3355,11 +3488,10 @@
       } catch (e) { }
       try { if (ovChanged && Y.mods.infmset && Y.mods.infmset.wornChanged) Y.mods.infmset.wornChanged(); } catch (e) { }
     }
-    // 🖼️ 비서 액자 and ⚽ 골 대사 (read by the 비서 side; a try-on shows there too)
+    // 🖼️ 비서 액자 and ⚽ 골 대사 (read by the 비서 side; committed values only)
     if (!IS_OV) { try { var fr0 = shEq('frame') || 'base'; if (localStorage.getItem('yagobi.coframe') !== fr0) localStorage.setItem('yagobi.coframe', fr0);
-      var gp = shOwn('gpack', 'gpack') || (SH_PRE && SH_PRE.gpack === 'gpack') ? '1' : '0'; if (localStorage.getItem('yagobi.gpack') !== gp) localStorage.setItem('yagobi.gpack', gp);
-      // 🎧 말투 팩 맛보기: trying a locked pack once lends it for 3 matches
-      var pv = SH_PRE && SH_PRE.voice, sv2 = shop(); if (pv && pv !== 'base' && sv2 && !shOwn('voice', pv)) { sv2.tried = sv2.tried || {}; if (!sv2.tried[pv]) { sv2.tried[pv] = Date.now(); localStorage.setItem('yagobi.tonetrial', JSON.stringify({ tone: pv, left: 3 })); fcSave(true); } } } catch (e) { } }
+      var gp = shOwn('gpack', 'gpack') && !((worn || {}).shop2Off || {})['gpack.gpack'] ? '1' : '0'; if (localStorage.getItem('yagobi.gpack') !== gp) localStorage.setItem('yagobi.gpack', gp);
+    } catch (e) { } }
   }
   // 🧸 the sticker sits on the chat card (drawn by CSS from the class; the emoji is set here)
   function shMascot() { var v = shEq('mascot'), it = v && v !== 'base' ? shItem('mascot', v) : null; document.documentElement.style.setProperty('--ysk-masc', it ? '"' + it[3] + '"' : '""'); }
@@ -3388,6 +3520,11 @@
       else if (kind === 'fireworks') { [0, 0.25, 0.45].forEach(function (d0) { tone(300, t0 + d0, 0.22, 'sine', 1500, 0.5); noise(t0 + d0 + 0.22, 0.35, 0.9, 1800); }); }
       else if (kind === 'rocket') { tone(120, t0, 0.9, 'sawtooth', 900, 0.35); noise(t0, 0.9, 0.4, 600); tone(1568, t0 + 0.85, 0.5, 'sine'); }
       else if (kind === 'goldrain') { for (var k = 0; k < 9; k++) tone(1800 + Math.random() * 1600, t0 + k * 0.07, 0.25, 'sine', null, 0.5); tone(784, t0 + 0.7, 0.6, 'triangle'); tone(1175, t0 + 0.7, 0.6, 'triangle'); }
+      else if (kind === 'h-tap') {
+        // Two hand claps within 0.35 s. Both go through the same muted master as the match.
+        noise(t0, 0.09, 0.72, 1350); tone(480, t0, 0.055, 'triangle', 220, 0.19);
+        noise(t0 + 0.21, 0.11, 0.64, 1580); tone(420, t0 + 0.21, 0.06, 'triangle', 200, 0.16);
+      }
       else if (kind === 'h-horn') { tone(233, t0, 0.9, 'sawtooth', null, 0.5); tone(294, t0, 0.9, 'sawtooth', null, 0.4); }
       else if (kind === 'h-crowd') { noise(t0, 2.2, 1, 700); noise(t0 + 0.1, 2.0, 0.7, 1500); }
       else if (kind === 'h-fanfare') { [[523, 0], [523, 0.12], [523, 0.24], [784, 0.36], [659, 0.6], [784, 0.72], [1047, 0.9]].forEach(function (n) { tone(n[0], t0 + n[1], 0.18, 'square', null, 0.6); }); }
@@ -3405,6 +3542,7 @@
       else if (kind === 'h-drum') { [0, 0.22, 0.44, 0.88, 1.1, 1.32].forEach(function (d0, i) { tone(i % 3 === 2 ? 70 : 95, t0 + d0, 0.22, 'sine', 45, 1); noise(t0 + d0, 0.08, 0.5, 200); }); noise(t0 + 1.5, 1.2, 0.8, 800); }
       else if (kind === 'h-choir') { [[392, 494, 587], [440, 523, 659], [494, 587, 740], [587, 740, 880]].forEach(function (ch, i) { ch.forEach(function (f) { tone(f, t0 + i * 0.45, 0.5, 'triangle', null, 0.3); tone(f * 1.003, t0 + i * 0.45, 0.5, 'sine', null, 0.25); }); }); noise(t0, 2.0, 0.55, 700); }
       else if (kind === 'h-anthem') { [[392, 0], [392, 0.2], [523, 0.4], [659, 0.8], [523, 1.0], [784, 1.2], [1047, 1.6]].forEach(function (n) { tone(n[0], t0 + n[1], 0.36, 'square', null, 0.35); tone(n[0] / 2, t0 + n[1], 0.36, 'sawtooth', null, 0.15); }); [[523, 659, 784, 1047]].forEach(function (ch) { ch.forEach(function (f) { tone(f, t0 + 2.0, 1.6, 'triangle', null, 0.35); }); }); noise(t0 + 1.9, 2.4, 0.9, 700); noise(t0 + 2.0, 2.2, 0.6, 1500); [0, 0.3].forEach(function (d0) { tone(80, t0 + 2.0 + d0, 0.3, 'sine', 40, 1); }); }
+      return function () { out.disconnect(); };   // Stop this audition without silencing a live match.
     } catch (e) { }
   }
   function shGoal() { var h = shEq('horn'); if (h && h !== 'base') shSound('h-' + h); }
@@ -3413,7 +3551,7 @@
   var SH_DEMO = { alert: '▶ 알림 띄워 보기', goal: '▶ 골 장면 보기', entry: '▶ 입장 보기', emote: '▶ 채팅에 써 보기', horn: '▶ 다시 듣기', sbst: '🔊 골 소리 듣기' };
   function shDemo(c, id) {
     var now = Date.now(), it = shItem(c, id);
-    if (c === 'horn') { shSound('h-' + id); return; }
+    if (c === 'horn') return shSound('h-' + id);
     if (c === 'goal') {
       var m = Y.state && Y.state.data && Y.state.data.liveMatch && Y.state.data.liveMatch.match; if (!m || !m.live) return false;
       var G = Y.state.sbxG || (Y.state.sbxG = {}), gk = String(m.home) + '|' + String(m.away) + '|' + String(m.date || ''), o = G[gk] || (G[gk] = { h: +m.hs || 0, a: +m['as'] || 0 });
@@ -3435,12 +3573,15 @@
     C.msgs.push({ sys: 'ent ent-' + e, html: t, at: Date.now(), t: C.snap ? C.snap.min : 0, id: C.mid = (C.mid || 0) + 1 });
   }
   function shBuy(c, id) {
+    var ui = Y.shop && Y.shop.shop2;
+    if (ui && ui.buy && !/^(ptdeco|ptknit|pfin|use)$/.test(c)) return ui.buy(c, id);
     if (ysItem(c, id)) shMerge();   // also covers callers outside the drawer
     var s = shop(), it = shItem(c, id), pr = shPrice(c, id); if (!s || !it || shOwn(c, id)) return false; if (shSecret(c, id) && !shSecOpen(c)) return false; if (shWallet() < pr) return false; if (it[4] && !shReqOk(it[4])) return false;
     // Only a set transaction stages these small maps. Keep the previous wallet on a confirmed storage failure.
     var prev = null, key = c + '.' + id;
     if (ysItem(c, id)) {
-      prev = { spent: s.spent, own: s.own, eq: s.eq, paid: s.paid, wish: s.wish, rev: s.rev };
+      prev = { spent: s.spent, own: s.own, shop2Links: s.shop2Links, eq: s.eq, paid: s.paid, wish: s.wish, rev: s.rev };
+      s.shop2Links = Object.assign({}, s.shop2Links);
       s.own = Object.assign({}, s.own);
       s.eq = Object.assign({}, s.eq);
       s.paid = Object.assign({}, s.paid);
@@ -4400,11 +4541,11 @@
   function tyTro() { var d = Y.state && Y.state.data, n = 0; ((d && d.careerSeasons) || []).forEach(function (x) { var t = x && x.trophies; if (Array.isArray(t)) n += t.length; else if (t) n += String(t).split(/[,·/]/).filter(function (q) { return q.trim(); }).length; }); return n; }
   function tyOut(re) { var d = Y.state && Y.state.data; return ((d && d.careerSeasons) || []).filter(function (x) { return x && re.test(String(x.outcome || '')); }).length; }
   function tyH(k) { var s = shop(), A = s && s.ach || {}; return (A.hcnt || {})[k] || ((A.hid || {})[k] ? 1 : 0); }
-  function tySt(k) { var st = achSt() || {}; return st[k] || 0; }
+  function tySt(k) { var st = ((shop() || {}).ach || {}).st || {}; return st[k] || 0; }
   var TITLE_REQ = {
     tactic: [function () { return tySt('win'); }, 25, '승리 25번'], wall: [function () { return tySt('cs'); }, 25, '무실점 25경기'], roman: [function () { return tySt('goals'); }, 8, '4골 이상 경기 8번'],
     iron: [function () { return tySt('streak'); }, 5, '5연승'], magic: [function () { return tySt('streak'); }, 8, '8연승'], prof: [function () { return tySt('match'); }, 100, '함께한 경기 100번'],
-    hype: [function () { return achVal('view'); }, 32000, '시청자 3.2만 명'], giant: [function () { return tyH('gk2') + tyH('gk3') + tyH('gk5'); }, 3, '자이언트 킬링 3번'],
+    hype: [function () { return tySt('view'); }, 32000, '시청자 3.2만 명'], giant: [function () { return tyH('gk2') + tyH('gk3') + tyH('gk5'); }, 3, '자이언트 킬링 3번'],
     promo: [function () { return tyOut(/승격/); }, 1, '승격 한 번'], escape: [function () { return tyOut(/잔류/); }, 1, '강등권에서 잔류 한 번'], youth: [function () { return tyH('teen'); }, 1, '10대 해트트릭'],
     king: [tyTro, 1, '트로피 1개'], legend: [tyTro, 5, '트로피 5개'], goat: [tyTro, 10, '트로피 10개'],
     final: [function () { return tySt('final'); }, 1, '결승 · 유럽 대회 승리'], euro: [function () { return tySt('final'); }, 3, '결승 · 유럽 대회 3승'],
@@ -4587,12 +4728,17 @@
     var d = Y.state && Y.state.data, day = String((d && (d.gameDate || d.date)) || new Date().toISOString().slice(0, 10)), ck = ''; try { ck = Y.careerKey ? String(Y.careerKey(d) || '') : ''; } catch (e) { }
     if (shDeal.k === day + ck && shDeal.v !== undefined && !(shDeal.v && shOwn(shDeal.v.c, shDeal.v.id) && !shDeal.v.kept)) return shDeal.v;
     if (shDeal.k === day + ck && shDeal.v) { shDeal.v.kept = 1; return shDeal.v; }   // bought today: it stays today's deal (shown as owned)
-    var L = []; SHOP.forEach(function (g) { if (g.cat === 'boost' || g.cat === 'gear' || g.cat === 'big' || SH_HIDE[g.cat]) return; g.items.forEach(function (it) { if (!ysItem(g.cat, it[0]) && it[2] && it[2] <= 25000000 && !it[4] && !shSecret(g.cat, it[0]) && !SH_HIDE_IT[g.cat + '.' + it[0]]) L.push([g.cat, it[0]]); }); });
+    var L = []; SHOP.forEach(function (g) { if (g.cat === 'boost' || g.cat === 'gear' || g.cat === 'big' || SH_HIDE[g.cat]) return; g.items.forEach(function (it) { if (!it.shop2New && !ysItem(g.cat, it[0]) && it[2] && it[2] <= 25000000 && !it[4] && !shSecret(g.cat, it[0]) && !SH_HIDE_IT[g.cat + '.' + it[0]]) L.push([g.cat, it[0]]); }); });
     var h = 0, str = day + '|' + ck; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
     var v = null; for (var j = 0; j < L.length; j++) { var x = L[(h + j * 7) % L.length]; if (!shOwn(x[0], x[1])) { v = { c: x[0], id: x[1], day: day }; break; } }
     shDeal.k = day + ck; shDeal.v = v; return v;
   }
   function shPrice(c, id) {
+    var ui = Y.shop && Y.shop.shop2, state = shop();
+    if (ui && state && state.ret4 && !/^(ptdeco|ptknit|pfin)$/.test(c)) {
+      var q = ui.quote(c + '.' + id);
+      return Math.round((q.owned ? q.list : q.due) * CUR.per);
+    }
     var it = shItem(c, id);
     if (!it) return 0;
     if (ysItem(c, id)) {
@@ -4689,7 +4835,8 @@
   window.YG = window.YG || {}; YG.fcHas = fcHas; YG.fcUse = fcUse;
   // what app.js draws (trophy room, cards, achievements, newspaper, recap cover, chat head) reads this one key; written by the main window
   function x3Mirror() { if (IS_OV) return; try { var X = x3(); if (!X) return; var T = x3Tg(), yy = seaYY(), o = {};
-      if (shOwn('big', 'stand') && T.stand) o.stand = T.stand; if (shOwn('big', 'poster')) o.poster = 1; if (shOwn('big', 'statue') && T.statue) o.statue = T.statue; if (shOwn('big', 'museum')) o.museum = 1;
+      var off = shop().shop2Off || {};
+      if (!off['big.stand'] && shOwn('big', 'stand') && T.stand) o.stand = T.stand; if (!off['big.poster'] && shOwn('big', 'poster')) o.poster = 1; if (!off['big.statue'] && shOwn('big', 'statue') && T.statue) o.statue = T.statue; if (!off['big.museum'] && shOwn('big', 'museum')) o.museum = 1;
       if (T.rem && T.rem.length) o.rem = T.rem.slice(0, 60); if (T.gold && T.gold.length) o.gold = T.gold.slice(0, 60); if (T.frame && T.frame.length) o.frame = T.frame.slice(0, 12);
       var pl = []; for (var y = 20; y <= 60; y++) if (seaOwnN(y) === SEA_ED.length) pl.push(seaLab(y)); if (pl.length) o.pl = pl;
       if (X.q.paper) o.paperQ = 1; if (X.done.paper) o.paperMk = X.done.paper.mk;
@@ -4822,6 +4969,33 @@
   // myth35-v1 (v8 leftover, jacob 12-05 "ㅇ 다 고쳐줘": 신화 −35%, so a mid club reaches 신화 inside 20 seasons). The tier stays 신화: it[6] keeps the
   // tier price (tierFor(it[6] || it[2])). Secret items, 🎥 방송 장비 (it raises income) and 🏆 큰 목표 (made 12-11 as long goals) keep their price. Nobody who already bought one loses anything (they keep it).
   SHOP.forEach(function (g) { if (g.cat === 'gear' || g.cat === 'big') return; g.items.forEach(function (it) { if (it[6] || !(it[2] > 11250000) || shSecret(g.cat, it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); });
+  // The new designs use the same equipment, chat-pack and match sound paths.
+  // Keep the old daily deal pool stable for existing saves.
+  [
+    ['album', 'index', '포지션 색인', 800, '▤', '청록색 시즌 앨범이에요. 오른쪽 색인은 인쇄 장식이에요.'],
+    ['ovfjc', 'margin', '여백 명판', 800, '◫', '웹 득점 카드에 재생지 무늬와 득점 시각을 넣어요.'],
+    ['ovchat', 'sidelight', '옆줄 조명', 800, '▏', '웹 팬 채팅 왼쪽에 따뜻한 빛을 둘러요.'],
+    ['cap', 'rule', '원정 수첩', 300, '▥', '웹 비서 자막에 얇은 줄과 왼쪽 장정선을 넣어요.'],
+    ['flg', 'stitch', '바늘땀', 300, '○', '경기 흐름에 짧은 선과 빈 원으로 우리 골을 표시해요.'],
+    ['paper', 'margin', '여백 조간', 800, '▧', '오늘 신문 제호 옆에 날짜를 세로로 적어요.'],
+    ['emote', 'away', '원정석 한 줄', 300, ['⚐ 멀리서도 들린다', '⚐ 오늘도 같이 뛴다', '⚐ 끝까지 간다'], '원정석 응원 세 문구를 팬 채팅에 더해요.'],
+    ['horn', 'tap', '두 번의 박수', 300, '♪', '우리 팀이 골을 넣으면 짧은 박수 두 번이 들려요.']
+  ].forEach(function (row) {
+    var it = [row[1], row[2], row[3] * CUR.per, row[4]];
+    it.shop2New = true;
+    shCat(row[0]).items.push(it);
+    SH4_TXT[row[0] + '.' + row[1]] = row[5];
+  });
+
+  // The masthead follows the career day, including days without a fixture.
+  var shPaperDay = null;
+  function shPaperDate(d) {
+    var date = String(d && (d.gameDate || d.date) || '').slice(0, 10);
+    if (shPaperDay === date) return;
+    shPaperDay = date;
+    var md = /^\d{4}-(\d\d)-(\d\d)/.exec(date);
+    document.body.style.setProperty('--ys-paper-day', JSON.stringify(md ? md[1] + '·' + md[2] : '조간'));
+  }
   function sh9Css() { if (document.getElementById('sh9Css')) return; var l = document.createElement('link'); l.id = 'sh9Css'; l.rel = 'stylesheet'; l.href = '/v6-shop9.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }
   function sh9Sample(c, id) {
     if (c === 'xgs') return '<span class="sh9 ysk-xgs-' + id + '"><span class="mxg"><span class="mfl-plot xg"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><path class="ln them" d="M0 33H34V27H70V23H100"/><path class="ln us" d="M0 33H18V26H44V15H76V7H100"/></svg></span></span></span>';
@@ -5002,7 +5176,7 @@
       });
     }
     if (U.sort === 'cat') body = groups.map(function (g) { var its = g.items.filter(function (it) { return ok(g, it); }); if (!its.length) return '';
-      return '<section class="sh-g" data-shsec="' + g.cat + '"><h5>' + g.name + (g.note ? '<small>' + g.note + '</small>' : '') + (g.cat === 'ovfjc' && fjcOff() ? '<small class="sh-off">' + FJC_OFF_OLD + '</small>' : '') + '</h5><div class="sh-items">' + its.map(function (it) { return shCard(g, it); }).join('') + '</div></section>'; }).join('');
+      return '<section class="sh-g" data-shsec="' + g.cat + '"><h5>' + g.name + (g.note ? '<small>' + g.note + '</small>' : '') + (g.cat === 'ovset' && shWornAny() ? '<button type="button" class="sh-alloff" data-shalloff="1" title="중계 세트와 단품을 모두 벗고 먹빛 기본으로 돌아가요">전부 벗기</button>' : '') + (g.cat === 'ovfjc' && fjcOff() ? '<small class="sh-off">' + FJC_OFF_OLD + '</small>' : '') + '</h5><div class="sh-items">' + its.map(function (it) { return shCard(g, it); }).join('') + '</div></section>'; }).join('');
     else { var all = []; groups.forEach(function (g) { g.items.forEach(function (it) { if (it[2] && ok(g, it)) all.push([g, it]); }); }); all.sort(function (a, b) { return U.sort === 'price' ? a[1][2] - b[1][2] : b[1][2] - a[1][2]; });
       body = all.length ? '<section class="sh-g"><div class="sh-items">' + all.map(function (x) { return shCard(x[0], x[1]); }).join('') + '</div></section>' : ''; }
     var dealH = '';
@@ -5023,7 +5197,9 @@
       + (s.gift && !s.ret1 ? '<p class="sh-gift">🎉 상점이 커졌어요! 선물로 <b>' + won(s.gift) + '</b>을 넣어 뒀어요.</p>' : '')
       + RET_WAVES.map(function (w) { var r = s[w[0]]; return r && r.n && !r.seen ? '<p class="sh-gift sh-ret">🧹 ' + esc(r.why || w[3]) + ' <b>' + r.n + '개</b>를 정리' + (r.v > 0 ? '하고 산 값 그대로 <b>' + won(r.v) + '</b>을 돌려드렸어요' : '했어요 · 같은 모양은 그대로 쓸 수 있어요') + (r.names && r.names.length ? ' <small>(' + r.names.map(esc).join(' · ') + (r.n > r.names.length ? ' 외' : '') + ')</small>' : '') + (r.mg ? ' <small>· 똑같은 모양은 남은 하나로 그대로 입혀 뒀어요</small>' : '') + ' <button type="button" class="ghost" data-shretok="' + w[0] + '">확인</button></p>' : ''; }).join('')
       + '<div class="sh-main">' + shExt('goal3') + shExt('worn3') + shExt('tabs3') + (look ? cats + shExt('looks') : '') + '<div class="sh-split"><div class="sh-right">' + (look ? fil + jump : '') + '<div class="sh-body">' + (!look ? x3b : (dealH || sets ? '<div class="sh-top' + (dealH ? ' hasd' : '') + '">' + dealH + sets + '</div>' : '') + body) + '</div></div><aside class="sh-side">' + shSideHtml() + '</aside></div></div>'
-      + '<div class="sh-ft"><label><input type="checkbox" data-shsnd="1"' + (s.snd ? ' checked' : '') + '> 🔊 골 사운드 · 효과음</label><label title="켜면 산 것과 Y코인이 모든 세이브(새 세이브 포함)에서 같이 쓰여요. 끄면 이 세이브만의 상점이 돼요."><input type="checkbox" data-shall="1"' + (shopShared() ? ' checked' : '') + '> 🔗 모든 세이브에서 같이 쓰기</label><span>모은 ' + CUR.name + ' ' + won(s.earned) + ' · 쓴 것 ' + won(s.spent) + ' · 가상 화폐, 진짜 돈 아님</span></div>';
+      + '<div class="sh-ft"><label><input type="checkbox" data-shsnd="1"' + (s.snd ? ' checked' : '') + '> 🔊 골 사운드 · 효과음</label><label title="켜면 산 것과 Y코인이 모든 세이브(새 세이브 포함)에서 같이 쓰여요. 끄면 이 세이브만의 상점이 돼요."><input type="checkbox" data-shall="1"' + (shopShared() ? ' checked' : '') + '> 🔗 모든 세이브에서 같이 쓰기</label>'
+      + (!IS_OV && Y.modPiece ? Y.modPiece('ideas3', 'shopTotals', [s.earned, s.spent, w, CUR.per, false])
+        : '<span>모은 ' + CUR.name + ' ' + won(s.earned) + ' · 쓴 것 ' + won(s.spent) + ' · 가상 화폐, 진짜 돈 아님</span>') + '</div>';
   }
   // 🎬 미리보기 무대 (jacob 2026-12-03 "미리보는거 안나와"): trying something on away from the live match showed nothing,
   // because the chat, pitch and scoreboard only exist during a match. The stage is a mock 경기 중 screen built from the same
@@ -5121,44 +5297,41 @@
     else return false;
     while (rows.children.length > 9) rows.removeChild(rows.firstChild); return true;
   }
+  var shRequest = 0;
   function shDraw() {
-    var el = document.getElementById('ysk-shop'), pk = document.getElementById('ysk-peek');
-    var sg = document.getElementById('ysk-stage');
-    var bgx = document.getElementById('ysk-shopbg');
-    if (!SH_OPEN) { if (el) el.remove(); if (pk) pk.remove(); if (sg) sg.remove(); if (bgx) bgx.remove(); return; }
-    if (SH_PEEK && bgx) bgx.remove();
-    var dthOnly = SH_PRE && (SH_PRE.dth || SH_PRE.ltb) && Object.keys(SH_PRE).length === 1;
-    if (SH_PEEK && dthOnly && !shDraw.went) { shDraw.went = 1; try { var nv = document.querySelector('[data-view="now"]'); if (nv && !document.querySelector('.card.today')) nv.click(); } catch (e) { } if (SH_PRE.ltb) setTimeout(function () { try { var lt = document.querySelector('.card.ltable'); if (lt) lt.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }, 250); }
-    if (!SH_PEEK) shDraw.went = 0;
-    if (SH_PEEK && SH_PRE && !dthOnly && !stgLive()) {
-      if (el) el.style.display = 'none'; if (pk) pk.remove();
-      if (!sg) { sg = document.createElement('div'); sg.id = 'ysk-stage'; document.body.appendChild(sg); }
-      var fresh = sg.getAttribute('data-k') !== JSON.stringify(SH_PRE); sg.setAttribute('data-k', JSON.stringify(SH_PRE)); sg.innerHTML = '<div class="stg-box">' + stgHtml() + '</div>'; stgPost(sg); if (fresh && SH_PRE.goal && Object.keys(SH_PRE).length === 1) setTimeout(function () { stgDemo('goal', SH_PRE.goal); }, 250); return;
-    }
-    if (sg) sg.remove();
-    if (SH_PEEK && !SH_PRE && !stgLive()) SH_PEEK = false;
-    if (SH_PEEK) {
-      if (el) el.style.display = 'none';
-      if (!pk) { pk = document.createElement('div'); pk.id = 'ysk-peek'; document.body.appendChild(pk); }
-      var ks = SH_PRE ? Object.keys(SH_PRE).filter(function (k) { return k !== '__set'; }) : [], nm = SH_PRE && SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : ks.length ? shItem(ks[0], SH_PRE[ks[0]])[1] : '';
-      var dk = ks.length === 1 && SH_DEMO[ks[0]] ? ks[0] + '.' + SH_PRE[ks[0]] : '';
-      pk.innerHTML = '<span>👀 <b>' + esc(nm) + '</b> 미리 보는 중</span>' + (dk ? '<button type="button" class="ghost" data-shdemo="' + dk + '">' + SH_DEMO[ks[0]] + '</button>' : '') + '<button type="button" class="primary" data-shback="1">🛍 상점으로</button><button type="button" class="ghost" data-shundo="1">되돌리기</button>'; return;
-    }
-    if (pk) pk.remove();
-    var bg0 = document.getElementById('ysk-shopbg'); if (!bg0) { bg0 = document.createElement('div'); bg0.id = 'ysk-shopbg'; bg0.setAttribute('data-shclose', '1'); document.body.appendChild(bg0); }
-    if (!el) { el = document.createElement('div'); el.id = 'ysk-shop'; document.body.appendChild(el); }
-    el.style.display = ''; el.classList.toggle('left', !!shDraw.left); el.classList.toggle('s3look', SH_UI.top === 'look');
-    var sc = el.querySelector('.sh-body'), top = sc ? sc.scrollTop : 0, qf = document.activeElement && document.activeElement.hasAttribute && (document.activeElement.hasAttribute('data-shq') ? '[data-shq]' : document.activeElement.hasAttribute('data-s3name') ? '[data-s3name]' : '');
-    el.innerHTML = shopHtml(); var sc2 = el.querySelector('.sh-body'); if (sc2) sc2.scrollTop = top;
-    if (qf) { var qi = el.querySelector(qf); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+    if (!IS_OV && SH_OPEN && Y.shop.shop2) Y.shop.shop2.refresh();
   }
-  function shOpen(on) { if (on && !IS_OV) try { if (window.YG && YG.loadMod) { YG.loadMod('shoplv'); YG.loadMod('shop3', function () { if (SH_OPEN) shDraw(); }); YG.loadMod('shop10', function () { if (SH_OPEN) shDraw(); }); } } catch (e) { } if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; STG_KEEP = null; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
+  function shOpen(on, key) {
+    if (IS_OV || /[?&]overlay=1(?:&|$)/.test(location.search)) return;
+    var seq = ++shRequest;
+    SH_OPEN = !!on; SH_PEEK = false; SH_PRE = STG_KEEP = null;
+    if (!on) { if (Y.shop.shop2) Y.shop.shop2.close(); return; }
+    if (!document.getElementById('ysShopStyle')) {
+      var css = document.createElement('link'); css.id = 'ysShopStyle'; css.rel = 'stylesheet';
+      css.href = '/v6-shop2.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
+      css.onerror = function(){ css.remove(); };
+      document.head.appendChild(css);
+    }
+    function failed() {
+      if (seq !== shRequest || !SH_OPEN) return;
+      shOpen(false);
+      if (Y.onNote) Y.onNote('Y', '상점을 열지 못했어요', '잠시 뒤 다시 시도해 주세요.');
+    }
+    Y.loadMod('shop10');
+    Y.loadMod('shoplv');
+    Y.loadMod('shop2', function(){
+      if (seq !== shRequest || !SH_OPEN || IS_OV) return;
+      if (!Y.shop.shop2) return failed();
+      Y.shop.shop2.open(key, function(){ shOpen(false); });
+    }, failed);
+  }
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-shtop],[data-shwall],[data-fcshop],[data-shretok],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba]') : null; if (!t) return;
+    var t = e.target && e.target.closest ? e.target.closest('[data-shtop],[data-shwall],[data-fcshop],[data-shretok],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba],[data-shalloff]') : null; if (!t) return;
     e.preventDefault();
     // another window may be running the room (and saving the fan club): start from what is stored
     if (C && TIMER && (!leadNow() || C.syncAt)) { try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (er) { } }
     var action = t.matches('[data-shwish],[data-shbuy],[data-shit]');
+    if (t.hasAttribute('data-shalloff')) { shAllOff(); return; }   // alloff-v1 (jacob 12-17 '전부 벗기도 추가해줘')
     if (action) shMerge();
     var s = shop(); if (!s) return;
     if (t.hasAttribute('data-shwish')) s.rev = Math.max(Date.now(), (+s.rev || 0) + 1);
@@ -5185,12 +5358,12 @@
     }
     var k = (t.getAttribute('data-shit') || t.getAttribute('data-shbuy') || '').split('.'), c = k[0], id = k[1];
     if (t.hasAttribute('data-shit') && c !== 'set') SH_SEL = [c, id];
-    if (t.hasAttribute('data-shbuy') && c === 'set') { s.rev = Math.max(Date.now(), (+s.rev || 0) + 1); var st2 = SETS.filter(function (x) { return x[0] === id; })[0], p2 = shSetPrice(st2); if (p2 > shWallet()) return; s.spent += p2; var nb2 = Object.keys(st2[2]).filter(function (cc) { return !shOwn(cc, st2[2][cc]); }), at2 = Date.now(); s.paid = s.paid || {}; Object.keys(st2[2]).forEach(function (cc) { if (nb2.indexOf(cc) >= 0) s.paid[cc + '.' + st2[2][cc]] = [Math.round(p2 / Math.max(1, nb2.length)), at2, st2[0]]; s.own[cc + '.' + st2[2][cc]] = 1; s.eq[cc] = st2[2][cc]; });   /* v522x refund: a set comes back whole */ fcSave(true); SH_PRE = null; shApply(); shDraw(); shSound(s.eq.alert); return; }
+    if (t.hasAttribute('data-shbuy') && c === 'set') { shBuy(c,id); return; }
     var g = shCat(c); if (!g) return;
     if (t.hasAttribute('data-ys-quote') && +t.getAttribute('data-ys-quote') !== shPrice(c, id)) { shDraw(); return; }
     if (t.hasAttribute('data-shbuy')) { if (shBuy(c, id)) { SH_PRE = null; try { achCheck(); } catch (e) { } if (c === 'alert') shSound(id); if (c === 'horn') shSound('h-' + id); } shApply(); shDraw(); return; }
     if (g.multi) { SH_PRE = shOwn(c, id) ? null : (function () { var o = {}; o[c] = id; return o; })(); shDraw(); return; }
-    if (shOwn(c, id) && (ysItem(c, id) || id === 'base' && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0))) {
+    if (shOwn(c, id) && (ysItem(c, id) || c === 'ovset' || id === 'base' && YS_PARTS.indexOf(c) >= 0)) {   // ovset-off-v1 (jacob 12-17 '벗기도 안눌려'): the 7 newer sets (테라스 … 전광판) take off like the first four
       ysWear(c, s.eq[c] === id ? 'base' : id);
       return;
     }
@@ -5200,11 +5373,12 @@
   });
   document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-shq')) return; SH_UI.q = t.value; clearTimeout(shDraw.qt); shDraw.qt = setTimeout(shDraw, 160); });
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-shall')) { shopMode(!!t.checked); return; } if (!t || !t.hasAttribute || !t.hasAttribute('data-shsnd')) return; var s = shop(); if (s) { s.rev = Date.now(); s.snd = !!t.checked; fcSave(true); if (s.snd) shSound(s.eq.alert || 'super'); } });
-  document.addEventListener('keydown', function (e) { if (SH_OPEN && e.key === 'Escape') { if (SH_PEEK) { SH_PEEK = false; shDraw(); } else shOpen(false); } });
+  document.addEventListener('keydown', function (e) { if (!e.defaultPrevented && SH_OPEN && e.key === 'Escape') { if (SH_PEEK) { SH_PEEK = false; shDraw(); } else shOpen(false); } });
   function ttlSay(dl) { try { if (!C || !shTitle() || C.rep) return; var tw = someone(); if (tw) { C.q.push({ at: Date.now() + (dl || 0), who: tw, tpl: dl > 10000 ? rnd(SH_TL.slice(0, 2).concat(SH_TL[5])) : rnd(SH_TL), x: {}, keep: 1 }); C.q.sort(function (a, b) { return a.at - b.at; }); } } catch (e) { } }   // title-show-v1 (Fable): a worn 감독 칭호 is said at kick-off and after a win, not only by chance
   var SH_TL = ['{T}님 오늘도 믿습니다', '역시 {T} ㅋㅋ', '{T} 별명 찰떡이네 ㅋㅋㅋ', '{T} 감독님 교체 타이밍 미쳤다', '오늘 {T} 모드 들어갔다', '{T}님 사랑해요'];
 
   var SH_CSS = ''
+    + '.sh-g>h5 .sh-alloff,#ysk-shop .sh-g>h5 .sh-alloff{margin-left:auto;flex:none;font-size:12px!important;font-weight:700;line-height:1;padding:6px 11px!important;min-height:0!important;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:inherit;cursor:pointer;white-space:nowrap}.sh-g>h5 .sh-alloff:hover{background:rgba(255,255,255,.16)}.sh-g>h5 .sh-alloff:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
     // the drawer
     + '#ysk-shop{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);z-index:9000;display:flex;flex-direction:column;background:var(--panel,var(--uin8, #121826));color:var(--ink,var(--uin38, #e8edf5));border-left:1px solid var(--line,var(--uin13, #2a3346));box-shadow:-18px 0 48px rgba(0,0,0,.45);animation:shIn .22s ease-out}'
     + '#ysk-shop.left{right:auto;left:0;border-left:0;border-right:1px solid var(--line,var(--uin13, #2a3346));box-shadow:18px 0 48px rgba(0,0,0,.45)}@keyframes shIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}'
@@ -5493,12 +5667,12 @@
     wallet: function () { return Math.round(shWallet() / CUR.per); }
   };
   Y.shop = {
-    owns: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
-    open: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.top = /^(sea|use|big)$/.test(p[0]) ? p[0] : shCat(p[0]) && p[0] !== 'big' ? 'look' : p[0] === 'big' ? 'big' : SH_UI.top || 'sea'; if (SH_UI.cat === 'big') SH_UI.cat = 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1]) && !(shSecret(p[0], p[1]) && !shSecOpen(p[0]))) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
+    owns: function (key, id) { if (id != null) key += ':' + id; try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
+    open: function (key) { shOpen(true,key); },
     add: function (cat, list) { var g = shCat(cat); if (!g || !list) return; (list || []).forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1] || x[0]), priceCurve(Math.max(300000, Math.round((+x[2] || 5000) * 100))), x[3] || '📣']); }); if (SH_OPEN) shDraw(); },
     wallet: function () { try { fcSync(); } catch (e) { } return Math.round(shWallet() / CUR.per); },   // wallet-v4
     settle: function () { try { fcSync(); } catch (e) { } setShow(true); },
-    eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // worn or being tried on; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
+    eq: function (cat) { var v = shEq(cat); return v && v !== 'base' ? v : ''; }   // actually worn; body also gets ysk-<cat>-<id> and a 'yagobi:skins' event
   };
   // v520menu: the coin achievements and 명장면 cards on 야고비's own screens (업적 · 카드 앨범 · 대시보드)
   function fcEnsure() { try { fcSync(); } catch (e) { } try { return !!shop(); } catch (e) { return false; } }
@@ -5508,7 +5682,48 @@
     var c = { no: (s.cardN = (s.cardN || 0) + 1), kind: kind, icon: icon, title: title, sub: sub || '', quote: '', opp: '', sc: '', min: 0, day: String((Y.state && Y.state.data && Y.state.data.gameDate) || '').slice(0, 10), lines: [] };
     s.cards.unshift(c); if (s.cards.length > 80) s.cards.length = 80; achAdd('card', 1); fcSave(true); }
   // v522x: 👕 룩 · 🐷 저금통 · 📖 도감 · 🏆 각인 · ↩ 환불 live in mod-shopx.js; it reads the shop through this handle
-  Y.shop.__x = { sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { STG_KEEP = null; SH_PRE = o; shApply(); shDraw(); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
+  // The shop edits a detached copy. Publishing a shared purchase needs only the shared key.
+  function shLedgerKey() { return shopShared() ? SHOP_ALL : FC_KEY; }
+  function shWritable() {
+    var d = Y.state && Y.state.data;
+    return !IS_OV && d && !d.archive && FC && FC_KEY && FC_KEY === fcKeyOf(d) && FC_SHARED === shopShared();
+  }
+  function shStore(edit) {
+    if (!shWritable() || shStore.busy) return false;
+    shStore.busy = true;
+    try {
+      var key = shLedgerKey(), before = localStorage.getItem(key);
+      shMerge();
+      var live = FC.shop, copy = JSON.parse(JSON.stringify(live));
+      if (edit(copy) === false || live !== FC.shop || !shWritable() || key !== shLedgerKey() || localStorage.getItem(key) !== before) return false;
+      copy.rev = Math.max(Date.now(), (+live.rev || 0) + 1);
+      if (Y.saveJson(key, FC_SHARED ? copy : Object.assign({}, FC, { shop: copy })) === false) return false;
+      Object.keys(live).forEach(function (k) { if (!(k in copy)) delete live[k]; });
+      Object.assign(live, copy);
+      fcBase();
+      return true;
+    } catch (e) { return false; }
+    finally { shStore.busy = false; }
+  }
+  function shLedgerSync() {
+    if (IS_OV || !fcEnsure()) return null;
+    shMerge();
+    seaSync();
+    if (shWritable() && !FC.shop.ret4) {
+      var ok = shStore(function (s) {
+        if (s.ret4) return false;
+        var d = Y.state.data, day = d.gameDate || d.date, a = day && shDeal();
+        if (a && a.day === String(day)) s.shop2Deal = { key: a.c + '.' + a.id, day: a.day, price: shPrice(a.c, a.id) / CUR.per };
+        shRetire(s, RET_WAVES.filter(function (w) { return w[0] === 'ret4'; })[0]);
+      });
+      var r = FC.shop.ret4;
+      if (ok && r && r.n) {
+        try { shApply(); if (Y.onNote) Y.onNote('🪙', '상점 정리 · 산 값 그대로 돌려받았어요', r.why + ' · +' + (r.v / CUR.per).toLocaleString('ko-KR') + ' Y'); } catch (e) { }
+      }
+    }
+    return FC.shop;
+  }
+  Y.shop.__x = { titleRows: titleList, bridge: { family: ysItem, slots: YS_PARTS.slice(), fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
   Y.ybx_ = { coinEvent:coinEvent, shop: shop, wallet: shWallet, cap: ybCap, chips: ybChips, pay: ybPay, save: function () { fcSave(true); }, merge: function () { try { shMerge(); } catch (e) { } }, C: function () { return C; }, sys: function (t, dl) { if (C) sys('mod', t, { raw: 1 }, dl || 0); }, won: won, wonN: wonN, cfg: cfg, noPay: noPay, lead: function () { return !((TIMER && !LEAD) || (IS_OV && !LEAD)); }, short: shortName, last: last, nm: ttNm, odd3: ttOdd3, next: ybpNext, nextAny: function (d) { return ((d && d.next) || [])[0] || null; }, games: ybpGames, live: ybpLive, rf: rfAll, dayN: ybpDay, day: ttDay, sea: potCur, cur: CUR, plFans: function () { var L = plGet(); return L && L.m ? Object.keys(L.m) : []; }, bet: function (k, x) { try { return Y.fcBet && Y.fcBet(k, x); } catch (e) { } }, paint: function () { try { paint(); } catch (e) { } }, sync: function () { try { fcSync(); } catch (e) { } }, ck: ttCk, capTx: ybCapTx };   // yb-up-v1 handle for mod-ybx
   try { if (QUIET && window.YG && YG.loadMod) YG.loadMod('ybx'); } catch (e) { }   // yb-up-v1: YagoBet 조합 · 다음 골 · 스코어 6 · 부스트 (lazy, after this module)
@@ -5544,8 +5759,8 @@
     }
     fcSave(true); try { shApply(); } catch (e) { } if (SH_OPEN) shDraw(); return true; }; // ideasTrack
   Y.shop.wearOverlay = ysWear;
-  Y.shop.buy = function (c, id) { if (IS_OV || !/^(ptdeco|ptknit|pfin)$/.test(String(c)) || !id || id === 'base') return false;   /* pt-buy-v2: spending is not earning; noPay()/repOn blocked buys for 2 h after a replayed match */ try { if (!fcEnsure()) return false; fcSync(); return shBuy(c, id) === true; } catch (e) { return false; } };   // pt-buy-v1: 픽셀 타운 마을 상점 only (decor/knit/postcard finish), same wallet + receipts as the big shop
-  Y.shop.owns = function (cat, id) { try { fcEnsure(); return shOwn(cat, id); } catch (e) { return false; } }; // ideasTrack
+  Y.shop.buy = function (c, id) { if (IS_OV || !/^(ptdeco|ptknit|pfin)$/.test(String(c)) || !id || id === 'base' || (Y.state && Y.state.data && Y.state.data.archive)) return false;   /* pt-buy-v2b (Fable 14): archived (read-only) save never charges; pt-buy-v2: spending is not earning; noPay()/repOn blocked buys for 2 h after a replayed match */ try { if (!fcEnsure()) return false; fcSync(); return shBuy(c, id) === true; } catch (e) { return false; } };   // pt-buy-v1: 픽셀 타운 마을 상점 only (decor/knit/postcard finish), same wallet + receipts as the big shop
+  Y.shop.owns = function (cat, id) { if (id == null) { var pair = String(cat).split(':'); cat = pair[0]; id = pair[1]; } try { fcEnsure(); return shOwn(cat, id); } catch (e) { return false; } }; // ideasTrack
   Y.shop.sndSet = function (v) { try { var s = fcEnsure() && shop(); if (s) { s.rev = Date.now(); s.snd = !!v; fcSave(true); } } catch (e) { } };   // mute-all-v1
   Y.shop.sndOn = function () { try { var s = fcEnsure() && shop(); return !!(s && s.snd); } catch (e) { return false; } };
   Y.shop.achPage = function () { if (!fcEnsure()) return '<p class="empty">Y코인 업적을 읽는 중이에요.</p>'; try { fcV520(); achCheck(); } catch (e) { } return achHtml(); };

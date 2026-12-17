@@ -13,7 +13,11 @@
     return ['ok', '정상', '✅'];
   }
   function draw(box, S) {
-    if (!S || !S.ok) { box.innerHTML = '<p class="pc-empty">플러그인 정보를 읽지 못했어요' + (S && S.error ? ' (' + esc(S.error) + ')' : '') + '. FM27이 켜져 있어야 읽을 수 있어요.</p>'; return; }
+    if (!S || !S.ok) {
+      box.innerHTML = '<p class="pc-empty"' + (S && S.error ? ' title="' + esc(S.error) + '"' : '') +
+        '>플러그인 정보가 없습니다. FM27 연결을 확인하세요.</p>';
+      return;
+    }
     var L = (S.plugins || []).map(function (p) { p.g = grade(p); return p; });
     var order = { err: 0, warn: 1, idle: 2, off: 3, ok: 4 };
     L.sort(function (a, b) { return order[a.g[0]] - order[b.g[0]] || String(a.file).localeCompare(String(b.file)); });
@@ -25,7 +29,8 @@
         + (p.self ? '<span class="pc-self">항상 켜짐</span>' : '<button type="button" class="ghost pc-tg" data-pctg="' + esc(p.file) + '" data-off="' + (p.off ? 1 : 0) + '">' + (p.off ? '다시 켜기' : '끄기') + '</button>') + '</div>';
     }).join('');
     var probs = (S.problems || []).length ? '<details class="pc-probs"><summary>로그에 남은 로딩 문제 ' + S.problems.length + '줄</summary>' + S.problems.map(function (x) { return '<code>' + esc(x) + '</code>'; }).join('') + '</details>' : '';
-    box.innerHTML = head + (S.logFound ? '' : '<p class="pc-note">BepInEx 로그를 찾지 못해서 파일 목록만 보여줘요.</p>') + '<div class="pc-list">' + (rows || '<p class="pc-empty">plugins 폴더에 플러그인이 없어요.</p>') + '</div>' + probs
+    box.innerHTML = !rows ? '<p class="pc-empty">plugins 폴더에 플러그인이 없습니다.</p>' + probs
+      : head + (S.logFound ? '' : '<p class="pc-note">BepInEx 로그를 찾지 못해서 파일 목록만 보여줘요.</p>') + '<div class="pc-list">' + rows + '</div>' + probs
       + '<p class="pc-note">끄기 · 다시 켜기는 FM27을 다시 켜야 적용돼요. 파일은 지우지 않고 이름 끝에 .off만 붙여요.</p>';
     var dot = document.querySelector('#plugBtn .plug-dot'); if (dot) { var bad = cnt('err'), w = cnt('warn'); dot.hidden = !(bad || w); dot.className = 'plug-dot ' + (bad ? 'err' : 'warn'); }
   }
@@ -35,7 +40,8 @@
   }
   function open() {
     var old = document.querySelector('.pc-ov'); if (old) old.remove();
-    var ov = Y.el('<div class="tw-ov pc-ov"><div class="tw-box pc-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">🔌 플러그인 점검</span><h2>BepInEx 플러그인 상태</h2><div class="pc-body"></div><div class="sum-acts"><button type="button" class="ghost" data-pcre="1">↻ 다시 읽기</button></div></div></div>').firstChild;
+    if (Y.loadMod && !(Y.matchOn && Y.matchOn())) Y.loadMod('gx7');
+    var ov = Y.el('<div class="tw-ov pc-ov"><div class="tw-box pc-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">플러그인 점검</span><h2>BepInEx 플러그인 상태</h2><div class="pc-body"></div><div class="sum-acts"><button type="button" class="ghost" data-pcre="1">↻ 다시 읽기</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     var box = ov.querySelector('.pc-body'); load(box);
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); }, onKey = function (e) { if (e.key === 'Escape') close(); };

@@ -62,7 +62,7 @@
     if (f >= 5 && f < 45) LT.low++; else LT.low = 0;   // under 5 = the window is throttled in the background, not slow
     if (LT.low >= 10) { LT.on = true; LT.low = 0; rafStop(); liteCls(); toast('🪶', '꾸미기를 잠깐 가볍게 했어요', '프레임이 10초 동안 낮아서, 계속 움직이는 꾸미기만 멈췄어요. 모양은 그대로고, 다음 경기엔 다시 움직여요.'); }
   }
-  setInterval(watch, 1000); liteCls();
+  var lastPulse=0; M.pulse=function(){ if(Date.now()-lastPulse>=1000){lastPulse=Date.now();watch();} }; liteCls();
 
   // ── ⏱ 내 PC 실측 (in the 경기 화면 preview) ───────────────
   var MS = null, LASTK = '';
@@ -170,15 +170,10 @@
   function brPick(v) {
     var z = v.split('|'), k = z[0], b = z[1], p = k.split('.'), s = S(); if (!s || !BR[b] || lvOf(k) < 3 || !X.own(p[0], p[1])) return;
     var r = rec(k); r.brs = r.brs || {};
-    if (!r.br) r.brs[b] = 1;
-    else if (!r.brs[b]) { var cost = brCost(p[0], p[1]); if (X.wallet() < cost) return; s.spent += cost; r.brs[b] = 1; quiet('🌿', BR[b].n + ' 갈래를 열었어요', '이제 경기마다 두 갈래를 바꿔 입을 수 있어요'); }
+    // Both branches are free. Keep historical paid markers intact.
     r.br = b; try { X.save(); } catch (e) { } lvcSync(); X.draw();
   }
-  function lvBuy(k) {
-    var p = k.split('.'), s = S(), L = lvOf(k); if (!s || L >= 4 || !X.own(p[0], p[1])) return;
-    var cost = lvCost(p[0], p[1], L + 1); if (X.wallet() < cost) return;
-    s.spent += cost; rec(k).buy = L + 1; try { X.save(); } catch (e) { } lvcSync(); X.draw();
-    var it = X.item(p[0], p[1]); quiet('🎚', (it ? it[1] : '꾸미기') + ' Lv' + (L + 1), LV[L + 1].n + ' · ' + LV[L + 1].d);
+  function lvBuy(k) { return false; // Mission progress only.
   }
 
   document.addEventListener('click', function (e) {

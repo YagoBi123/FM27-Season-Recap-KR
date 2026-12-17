@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -32,7 +33,14 @@ namespace SeasonReview
             private string _game, _start, _day, _career, _div, _season, _club;
             private long? _clubId;
             private bool _active, _checked, _scan, _table, _complete;
-            private int _played, _count, _skip, _take = ScoutWorld.TeamsPerChunk, _slow, _tail;
+            private int _played, _count, _skip, _slow, _tail;
+            // The game thread has already detached these plain records. Decode
+            // one roster over the cleanup tail, never in the final reader tick.
+            private List<GameRecord> _roster;
+            private int _nextPlayer;
+            private string _team;
+            private long? _teamId;
+            private bool _ours;
             private double _worst;
             private List<Player> _rows = new();
             private readonly Dictionary<long, int> _ids = new();
@@ -66,7 +74,8 @@ namespace SeasonReview
             {
                 _scan = _table = _complete = false;
                 _tail = _slow = _skip = _count = 0;
-                _take = ScoutWorld.TeamsPerChunk;
+                _roster = null;
+                _team = null;
                 _last = null;
                 _rows.Clear();
                 _ids.Clear();
@@ -144,7 +153,7 @@ namespace SeasonReview
                     _day = day;
                     _career = LeagueSnapshot.Career(game, start);
                 }
-                if (_scan) return SeasonSpec.BuildWorldChunk("mine", 0, 0, 0, _skip, _take, _table, attrs: false, league: true);
+                if (_scan) return SeasonSpec.BuildWorldChunk("mine", 0, 0, 0, _skip, LeagueSlice.Teams, _table, attrs: false, league: true);
                 if (!_checked && !string.IsNullOrEmpty(_career)) return SeasonSpec.BuildLeagueCheck();
                 _nextAt = DateTime.UtcNow.AddSeconds(3);
                 return null;
@@ -179,28 +188,28 @@ namespace SeasonReview
                 if (_active) _worst = Math.Max(_worst, ms);
                 else if (_tail > 0)
                 {
-                    _tail--;
                     if (ms > ScoutWorld.SlowFrameMs)
                     {
                         Log?.Invoke($"LeagueBase cleanup frame {ms:0} ms.");
                         if (!Guard(true, ms)) return;
                     }
+                    // Frame is also called on the completion tick. Begin only
+                    // on the following frame. Extend the tail on a slow host.
+                    if (_tail < 10 && _roster != null)
+                    {
+                        try { DecodeSlice(); }
+                        catch (Exception ex) { Stop("unusable roster: " + ex.Message); return; }
+                        if (_tail == 0) return; // stopped on incomplete coverage
+                    }
+                    if (_tail > 1 || _roster == null) _tail--;
                     if (_tail == 0 && _complete) Publish();
                 }
             }
 
             private bool Guard(bool slow, double ms)
             {
-                if (slow)
-                {
-                    _slow++;
-                    _take = Math.Max(1, _take / 2);
-                }
-                else
-                {
-                    _slow = 0;
-                    if (ms < ScoutWorld.SlowFrameMs / 2 && _take < ScoutWorld.TeamsPerChunk) _take++;
-                }
+                // Already at one team. Preserve the slow backoff and freeze guard.
+                _slow = slow ? _slow + 1 : 0;
                 _nextAt = DateTime.UtcNow.AddMilliseconds(ScoutWorld.GapMs * (slow ? 3 : 1));
                 if (ms < ScoutWorld.StopFrameMs && _slow < ScoutWorld.SlowStop) return true;
                 Stop("freeze guard");
@@ -222,7 +231,7 @@ namespace SeasonReview
                 _active = false;
                 var elapsed = (DateTime.UtcNow - _started).TotalMilliseconds;
                 Log?.Invoke($"LeagueBase chunk {elapsed:0} ms, worst frame {_worst:0} ms, " +
-                    (_scan ? $"teams {_skip} + {_take}" : "league check"));
+                    (_scan ? $"teams {_skip} + {LeagueSlice.Teams}" : "league check"));
                 if (!Guard(_worst > ScoutWorld.SlowFrameMs || elapsed > ScoutWorld.ChunkTimeoutSeconds * 1000, _worst)) return;
                 if (elapsed > ScoutWorld.ChunkTimeoutSeconds * 1000) return;
                 _tail = 10;
@@ -288,25 +297,36 @@ namespace SeasonReview
                 if (!_table && _skip == 0 && teams.Count == 0) { _table = true; return; }
                 int count = SeasonDataBuilder.Int(parent.Get("#n:" + SeasonSpec.WorldTeams)) ?? -1;
                 if (count < 0) count = _count > 0 ? _count : _tableTeams.Count;
-                if (count < _tableTeams.Count || (_count > 0 && count != _count) || teams.Count == 0 || _skip + teams.Count > count)
+                if (count < _tableTeams.Count || (_count > 0 && count != _count) || teams.Count != LeagueSlice.Teams || _skip + teams.Count > count)
                 {
                     Stop("incomplete league");
                     return;
                 }
                 _count = count;
-                foreach (var item in teams)
-                {
-                    var team = _table ? item.Items(SeasonSpec.WorldTableTeam).FirstOrDefault() : item;
-                    string name = SeasonDataBuilder.Text(team?.Get("Name"));
-                    if (name == null || !_teams.Add(name)) { Stop("missing or repeated team"); return; }
-                    long? clubId = TrophyPack.DatabaseId(team.Get("Club.UniqueId"));
-                    bool ours = _clubId.HasValue && clubId.HasValue ? _clubId == clubId : name == _club;
-                    var players = team.Items(SeasonSpec.WorldPlayers);
-                    if (players.Count == 0) { Stop("missing roster"); return; }
-                    foreach (var p in players) ReadPlayer(p, ours, name, clubId);
-                }
-                _skip += teams.Count;
-                if (_skip < count) return;
+                var item = teams[0];
+                var team = _table ? item.Items(SeasonSpec.WorldTableTeam).FirstOrDefault() : item;
+                _team = SeasonDataBuilder.Text(team?.Get("Name"));
+                if (_team == null || !_teams.Add(_team)) { Stop("missing or repeated team"); return; }
+                _teamId = TrophyPack.DatabaseId(team.Get("Club.UniqueId"));
+                _ours = _clubId.HasValue && _teamId.HasValue ? _clubId == _teamId : _team == _club;
+                _roster = team.Items(SeasonSpec.WorldPlayers);
+                if (_roster.Count == 0) { Stop("missing roster"); return; }
+                _nextPlayer = 0;
+            }
+
+            private void DecodeSlice()
+            {
+                long start = Stopwatch.GetTimestamp();
+                int first = _nextPlayer;
+                while (_nextPlayer < _roster.Count &&
+                    LeagueSlice.CanReadRow(_nextPlayer - first, Stopwatch.GetTimestamp() - start))
+                    ReadPlayer(_roster[_nextPlayer++], _ours, _team, _teamId);
+                double elapsed = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+                if (elapsed > LeagueSlice.LimitMs) Log?.Invoke($"LeagueBase decode over6: {elapsed:0.00} ms.");
+                if (_nextPlayer < _roster.Count) return;
+                _roster = null;
+                _skip++;
+                if (_skip < _count) return;
                 if (!_tableTeams.IsSubsetOf(_teams) || !_rows.Any(p => p.Ours) || !_rows.Any(p => !p.Ours))
                 {
                     Stop("team coverage");
