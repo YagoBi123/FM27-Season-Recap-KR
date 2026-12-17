@@ -16,7 +16,7 @@ namespace SeasonReview
     /// the last report the dashboard got; the AI runs in the background; the answer is kept like the
     /// report's own and the dashboard is read again so it shows up. Never throws into the game.
     /// </summary>
-    internal static class LiveAi
+    internal static partial class LiveAi
     {
         private static readonly object Gate = new();
         private static ReportDocument _document;
@@ -33,6 +33,7 @@ namespace SeasonReview
             LiveServer.AiStatus = Status;
             LiveServer.AiStart = Request;
             LiveServer.AiAsk = Ask;
+            LiveServer.AiToon4 = ToonRoute;
         }
 
         /// <summary>The latest report the dashboard was given (the request is built from it).</summary>
@@ -46,7 +47,7 @@ namespace SeasonReview
         {
             lock (Gate)
             {
-                if (_task == null && !_wanted)
+                if (_task == null && !_wanted && !_toonBusy)
                 {
                     bool cooling = _finished != default && (DateTime.UtcNow - _finished).TotalSeconds < CooldownSeconds;
                     if (!(auto && cooling)) { _wanted = true; _auto = auto; _error = null; }
@@ -68,6 +69,7 @@ namespace SeasonReview
                     state,
                     engine = AiEdition.EngineLabel(_task != null ? _engine : engine),
                     ready = engine != null,
+                    toon4Ready = engine == "api",
                     error = _error,
                     started = _started == default ? null : _started.ToString("o", CultureInfo.InvariantCulture),
                     finished = _finished == default ? null : _finished.ToString("o", CultureInfo.InvariantCulture),
@@ -94,11 +96,15 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     if (_task != null && _task.IsCompleted) { done = _task; _task = null; }
-                    else if (_task == null && _wanted && _document != null) { _wanted = false; document = _document; }
+                    else if (_task == null && _wanted && _document != null) { _wanted = false; _starting = true; document = _document; }
                     else if (_task == null && _wanted && _document == null) { _wanted = false; _state = "error"; _error = "아직 게임 정보를 받지 못했어요. 잠시 뒤 다시 눌러 주세요."; }
                 }
                 if (done != null) Finish(done);
-                if (document != null) Start(document);
+                if (document != null)
+                {
+                    try { Start(document); }
+                    finally { lock (Gate) _starting = false; }
+                }
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi AI: " + e.Message); }
         }
@@ -224,7 +230,7 @@ namespace SeasonReview
             try { engine = AiEngines.Pick(Plugin.AiEngine?.Value); } catch (Exception) { }
             lock (Gate)
             {
-                if (_askTask != null) return Status(); // one at a time
+                if (_askTask != null || _toonBusy) return Status(); // one at a time
                 if (engine == null) { _askError = "이 PC에서 AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 실행하거나, 야고비의 ⚙️ AI 고르기에서 API 키(Claude · ChatGPT · Gemini · Grok 등)나 내 PC의 AI(Ollama · LM Studio)를 연결해 주세요."; _askErrorCode = "notfound"; _askFailed = kind + ":" + id; return Status(); }
                 _askError = null;
                 _askKey = kind + ":" + id;

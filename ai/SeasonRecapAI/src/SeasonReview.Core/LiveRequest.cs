@@ -8,7 +8,12 @@ namespace SeasonReview
     internal static class LiveRequest
     {
         private const int Limit = 8192;
-        internal readonly record struct Head(string Method, string Target, string Path, string ETag, int Length, byte[] Rest);
+        internal readonly record struct Head(string Method, string Target, string Path, string ETag, int Length, byte[] Rest)
+        {
+            // Only populated on the consent endpoints. Do not relax the checks for any other request.
+            internal byte ToonSite { get; init; } = 0;
+            internal bool ToonPost { get; init; } = false;
+        }
 
         // Keep the 8 KiB cap even if the pool supplies a larger bucket. All strings and
         // the body prefix are detached from the scratch arrays before they are returned.
@@ -98,6 +103,9 @@ namespace SeasonReview
             Span<char> digits = stackalloc char[12];
             if (!port.TryFormat(digits, out int n, provider: System.Globalization.CultureInfo.InvariantCulture)) return 403;
             bool host = false;
+            bool toon = url.StartsWith("/api/ai/toon4/".AsSpan(), StringComparison.Ordinal);
+            byte site = 0, origin = 0;
+            bool json = false, sizeSeen = false;
             string etag = null;
             int length = 0;
             while (!text.IsEmpty)
@@ -110,13 +118,31 @@ namespace SeasonReview
                 if (name.Equals("Host".AsSpan(), StringComparison.OrdinalIgnoreCase))
                 {
                     if (!Local(value, digits.Slice(0, n))) return 403;
+                    if (toon && host) return 403;
+                    if (toon) site = value[0] == '1' ? (byte)1 : (byte)2;
                     host = true;
                 }
                 else if (name.Equals("Origin".AsSpan(), StringComparison.OrdinalIgnoreCase))
                 {
                     if (!value.StartsWith("http://".AsSpan(), StringComparison.Ordinal) || !Local(value.Slice(7), digits.Slice(0, n))) return 403;
+                    if (toon && origin != 0) return 403;
+                    if (toon) origin = value[7] == '1' ? (byte)1 : (byte)2;
                 }
-                else if (name.Equals("Content-Length".AsSpan(), StringComparison.OrdinalIgnoreCase)) int.TryParse(value, out length);
+                else if (name.Equals("Content-Length".AsSpan(), StringComparison.OrdinalIgnoreCase))
+                {
+                    if (toon && sizeSeen) return 400;
+                    sizeSeen = true;
+                    int.TryParse(value, out length);
+                }
+                else if (toon && name.Equals("Content-Type".AsSpan(), StringComparison.OrdinalIgnoreCase))
+                {
+                    int endType = value.IndexOf(';');
+                    if (json || !(endType < 0 ? value : value.Slice(0, endType).Trim()).Equals("application/json".AsSpan(), StringComparison.OrdinalIgnoreCase)) return 403;
+                    json = true;
+                }
+                else if (toon && name.Equals("Transfer-Encoding".AsSpan(), StringComparison.OrdinalIgnoreCase)) return 400;
+                else if (toon && name.Equals("Sec-Fetch-Site".AsSpan(), StringComparison.OrdinalIgnoreCase)
+                    && !value.SequenceEqual("same-origin".AsSpan())) return 403;
                 else if (name.Equals("If-None-Match".AsSpan(), StringComparison.OrdinalIgnoreCase)) etag = value.ToString();
             }
             if (!host) return 403;
@@ -125,7 +151,8 @@ namespace SeasonReview
                 : verb.Equals("HEAD".AsSpan(), StringComparison.OrdinalIgnoreCase) ? "HEAD" : verb.ToString().ToUpperInvariant();
             string target = url.ToString();
             int q = target.IndexOf('?');
-            request = new Head(method, target, q < 0 ? target : target.Substring(0, q), etag, length, rest);
+            request = new Head(method, target, q < 0 ? target : target.Substring(0, q), etag, length, rest)
+                { ToonSite = site, ToonPost = toon && json && origin != 0 && origin == site };
             return 200;
         }
 
