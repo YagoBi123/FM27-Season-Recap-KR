@@ -1083,11 +1083,16 @@
       var mn = sp.mn != null ? sp.mn : Y.mcMinute(m);
       g.cur = { ours: true, first: g.cur ? g.cur.first : g.u + 1, score: u, minute: mn, at: Date.now(), mean: fjMean(u, t, g.behind, mn) };
     } else if (u < g.u) {
+      /* goal-flap-v1 (PC 12-17 Bradford 69′ Swan: the score read dipped twice within 10 s of the goal, the card was cancelled twice and never
+         showed): a lower score must hold 5 s before the goal is taken back (a VAR call takes far longer) */
+      var dn = Date.now(); if (!g.dropAt) g.dropAt = dn; if (dn - g.dropAt < 5000) return;
+      g.dropAt = 0;
       fjWhoLog(d, g.cur, 'cancelled');
       g.cur = null; g.sent = Object.create(null); g.us = {}; g.review = Date.now();
       if (Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, u);
       g.u = u; fjRemember(g, m, mh);
     }
+    g.dropAt = 0;
     g.u = u; g.t = t; if (u < t) g.behind = true;
     var c = g.cur;
     if (!c) return;
