@@ -168,6 +168,57 @@
       K.panel(2,'최근 등록 배치','',list.length ? K.pitch(list) : K.empty('등록된 선발 정보가 없습니다.'),d.formation ? K.tag(d.formation,'g') : '') +
       K.panel(3,'직전 맞대결','우리 팀 먼저',score)) };
   });
+  // 1404 / Do not interrupt mod-rooms' adjacency between the fixture strip and the FM table.
+  add('matches', function (root, d, K, Y) {
+    if (d.phase === 'review' || !d.club || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) || (Y && Y.prsSeason && Y.prsSeason(d))) return null;
+    var anchor = root.querySelector(':scope > .yu5-matches') || root.querySelector(':scope > .mx0,:scope > .mtc-cols');
+    if (!anchor) return null;
+    var all = (d.chart || {}).rounds, games = K.n((d.status || {}).played), n = K.n;
+    // Trailing gaps may be future dates. Never join a missing round or plot last season as this year's data.
+    var records = Array.isArray(all) ? all.filter(function (r) {
+      return r && (/^[WDL]$/.test(r.res) || n(r.pos) > 0 || n(r.points) != null);
+    }) : [];
+    var tail = records[records.length-1], end = tail && n(tail.round);
+    if (games != null && (!games || records.length > games+1 || end > games+1)) records = [];
+    var set = records.slice(-10), league = set.length >= 2, title, note;
+    if (league) {
+      var first = n(set[0].round);
+      if (first > 0 && end >= first && end-first < 10 && set.every(function (x) { return n(x.round) >= first && n(x.round) <= end; })) {
+        var index = [];
+        set.forEach(function (x) { index[x.round-first] = x; });
+        set = Array.from({length:end-first+1},function (_,i) { return index[i] || {}; });
+        note = first+'~'+end+'R';
+      } else note = '리그 기록 '+set.length+'경기';
+    } else {
+      set = Array.isArray(d.recent) ? d.recent.filter(function (r) {
+        return r && !r.friendly && r.opp && /^[WDL]$/.test(r.res) && n(r.gf) != null && n(r.ga) != null;
+      }).slice(0,10).reverse() : [];
+      note = '최근 공식전 '+set.length+'경기';
+    }
+    if (set.length < 2) return {at:anchor,html:K.empty('경기 기록이 두 건 쌓이면 흐름이 표시됩니다.')};
+    var form = set.map(function (r) { return /^[WDL]$/.test(r.res) ? r.res : ''; }).join('');
+    function trend(id,label,field,unit,tone) {
+      var vals = set.map(function (r) { var v = n(r[field]); return field === 'pos' && !(v>0) ? null : v; });
+      var ok = vals.filter(function (x) { return x != null; });
+      var line = ok.length > 1 ? K.spark(vals,tone,field === 'pos') +
+        '<div class="g61-dates">' + vals.map(function (v,i) {
+          return '<span><b>' + (v == null ? '–' : K.e(v)) + '</b><small>' +
+            K.e(league && set[i].round ? set[i].round+'R' : String(set[i].date || '').slice(5,10).replace('-','.')) + '</small></span>';
+        }).join('') + '</div>' : K.empty('기록이 더 필요합니다.');
+      return K.panel(id,label,note,line,ok.length ? K.tag(ok[ok.length-1]+unit,tone) : '');
+    }
+    var result = K.empty('확인된 승무패가 없습니다.');
+    if (form) {
+      var counts = ['W','D','L'].map(function (s) { return form.split(s).length-1; });
+      result = K.between(K.ring(100*counts[0]/form.length,Math.round(100*counts[0]/form.length)+'%','g') +
+        '<div class="g61-distrib">' + counts.map(function (count,i) {
+          return '<div><span>'+['승','무','패'][i]+'</span>'+K.bar(100*count/form.length,['g','muted','r'][i])+'<b>'+count+'</b></div>';
+        }).join('') + '</div>') + K.form(form);
+    }
+    title = league ? trend(1,'누적 승점','points','점','g') + trend(2,'순위 추이','pos','위','a') :
+      trend(1,'경기별 득점','gf','골','g') + trend(2,'경기별 실점','ga','실점','r');
+    return {at:anchor,html:K.grid('1.18fr 1.18fr 1fr',title + K.panel(3,'승률과 결과',note,result))};
+  });
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;

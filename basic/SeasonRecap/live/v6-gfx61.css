@@ -75,3 +75,17 @@ body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.
 #view-game.g61-on-game .mdt .mt-hero{background:linear-gradient(110deg,color-mix(in srgb,var(--acc) 8%,var(--mdt-panel)),var(--mdt-panel) 55%,color-mix(in srgb,var(--blue,#6895db) 9%,var(--mdt-panel)))}
 @container(max-width:820px){.g61-game>.g61-grid{grid-template-columns:1fr 1fr!important}.g61-game>.g61-grid>:last-child{grid-column:1/-1}.g61-game .g61-h2h{justify-content:center}}
 @container(max-width:520px){.g61-game>.g61-grid{grid-template-columns:1fr!important}}
+/* 1404 · constrain the charts to their own track, leaving the match links and FM table intact. */
+#view-matches .g61-matches{order:-2;container-type:inline-size;margin-bottom:12px;grid-column:1/-1}
+.g61-matches .g61-content{display:flex;flex-direction:column;justify-content:space-evenly;gap:8px}
+.g61-matches .g61-dates{display:flex;justify-content:space-between;gap:2px;font-variant-numeric:tabular-nums}
+.g61-matches .g61-dates>span{display:grid;justify-items:center;gap:2px;min-width:0}
+.g61-matches .g61-dates small{font-size:13px;color:var(--g61-muted)}
+.g61-matches .g61-distrib{flex:1;display:grid;gap:6px;margin-left:8px}
+.g61-matches .g61-distrib>div{display:grid;grid-template-columns:1.1em minmax(0,1fr) 2ch;gap:8px;align-items:center;text-align:right}
+#view-matches.g61-on-matches .yu5-matches .yu5-mtile{border-radius:var(--g61-radius,var(--r));align-content:space-between}
+#view-matches.g61-on-matches .yu5-matches :is(.yu5-mmeta,.yu5-mteam span,.yu5-mheading,.yu5-mclub,.yu5-mdelta small){font-size:13px}
+#view-matches.g61-on-matches .yu5-matches .yu5-mscore{gap:6px}
+@container(max-width:1100px){.g61-matches .g61-dates span:nth-child(even):not(:last-child) small{visibility:hidden}.g61-matches .g61-dates small{font-size:12px}}
+@container(max-width:870px){.g61-matches>.g61-grid{grid-template-columns:1fr 1fr!important}.g61-matches>.g61-grid>:last-child{grid-column:1/-1}}
+@container(max-width:580px){.g61-matches>.g61-grid{grid-template-columns:1fr!important}}
