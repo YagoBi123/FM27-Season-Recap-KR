@@ -1436,8 +1436,22 @@ namespace Yagobi
 
         // ovshare-wait-v1: FM's plugin server answers slowly while FM is still loading (PC 6.0.32: one start got no
         // sharing, 7 overlay screens and 0.7 s hitches all match). A timeout retries; a refused/404 answer does not.
-        private static bool HasIsolatedEntry(string url)
+        private static bool HasIsolatedEntry(string url) => HasIsolatedEntryOnce(url, 350, out _);
+
+        // Startup only. Fable 18 FIX-1: a closed local port is not refused at once on Windows, so look at the
+        // port first (600 ms, as CheckServer does); only a listening but slow server gets the HTTP retries.
+        private static bool HasIsolatedEntryPatient(string url, int port)
         {
+            try
+            {
+                using (var client = new TcpClient())
+                {
+                    var connect = client.BeginConnect("127.0.0.1", port, null, null);
+                    if (!connect.AsyncWaitHandle.WaitOne(600)) return false;
+                    client.EndConnect(connect);
+                }
+            }
+            catch (Exception) { return false; }
             for (int i = 0; i < 4; i++)
             {
                 bool slow;
@@ -1476,7 +1490,8 @@ namespace Yagobi
                 var version = CoreWebView2Environment.GetAvailableBrowserVersionString();
                 if (!int.TryParse(version.Split('.')[0], out int major) || major < 106) return false;
                 string url = _home + IsolatedEntry;
-                return await Task.Run(() => HasIsolatedEntry(url));
+                int port = _port;
+                return await Task.Run(() => HasIsolatedEntryPatient(url, port));
             }
             catch (Exception) { return false; }
         }
