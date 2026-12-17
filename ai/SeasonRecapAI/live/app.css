@@ -8304,6 +8304,14 @@ html.goalwin #ovRoot.gwin { all: unset; display: block; position: fixed; inset: 
 @keyframes gwRiseS { from { transform: skewX(10deg) translateY(60px); } to { transform: skewX(10deg) translateY(0); } }
 .gw-who em { font-style: normal; font-size: 18px; padding: 2px 10px; border-radius: 6px; background: var(--gt); color: var(--g1); }
 .gw-who span { overflow: hidden; text-overflow: ellipsis; }
+/* Fit a full name and the assist beside the crest within the same host rectangle. */
+.gw .gw-band .gw-tx { grid-template-columns: minmax(0, 1fr); flex: 1; row-gap: 8px; }
+.gw .gw-band .gw-who { font-size: 20px; gap: 7px; }
+.gw .gw-band .gw-who span, .gw .gw-band .gw-ctx span { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.gw .gw-band .gw-ctx { font-size: 16px; gap: 7px; }
+.gw .gw-band .gw-ctx small.gw-cm { font-size: 16px; flex: none; }
+.gw .gw-band .gw-ctx :is(b,em) { flex: none; }
+.gw.gw-sctop.gw-hascx .gw-band .gw-tx .gw-goal { font-size: 64px; line-height: 1.1; }
 .gw-sc { position: absolute; left: 50%; top: 164px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 22px; border-radius: 12px; background: var(--p2); color: var(--pt); white-space: nowrap; animation: gwRise .45s .7s both; }
 .gw-sc span { font-size: 19px; font-weight: 800; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 .gw-sc b { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
@@ -12517,7 +12525,9 @@ html.overlay .gsroot.ovc-on .ovc-pill > span, html.overlay .gsroot.ovc-on .ovc-p
 .gw.gw-hastl .gw-in { top: 76px; }
 .gs-cards .gd-nm b.gw-mean { font-size: 15px; font-weight: 900; color: #1a1405; }
 /* gw-up-fix (Fable M1–M4): wider competition tab, dark goal-flow row on light skins, solid plate under ribbon season lines, crest badge clear of the text */
-.gw .gw-sc .gw-scc { width: 124px; padding: 0 8px 0 16px; }
+.gw .gw-sc .gw-scc { width: 124px; padding: 0 8px 0 16px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.gw .gw-sc .gw-scc.gw-long { font-size: 12px; letter-spacing: 0; padding: 0 4px 0 10px; }
+.gw .gw-sc.gw-hcm > span { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .gw .gw-sc.gw-hcm > span:first-of-type { padding-left: 132px; } .gw .gw-sc.gw-hcm > span:last-of-type { padding-right: 18px; }
 .gw-tr { background: #0b1020; }
 .gw-ctx.gw-cxr { padding: 3px 14px; border-radius: 8px; background: var(--g1); }
