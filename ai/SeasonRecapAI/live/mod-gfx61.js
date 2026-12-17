@@ -431,6 +431,70 @@ add('youth',function(root,d,K){
     return {at:at,after:true,html:K.grid('1fr 1.15fr','<div class="g61-xstack">'+distribution+finances+'</div>'+K.panel(3,'다음 만료 예정',first?first.replace(/-/g,'.')+' · 주급순':'',list))};
   });
 
+
+// 1502 | Use the current filtered scout model without requesting or ranking more players.
+  add('scout',function(root,d,K,Y){
+    var head=root.querySelector(':scope > .sc-head'), s=Y.state, e=K.e, n=K.n;
+    if(!head||!head.querySelector('[data-sctab="today"].on')||(s.scTab&&s.scTab!=='today'))return;
+    var squad=Array.isArray(d.squad)?d.squad.filter(function(p){return p&&p.name;}):[];
+    var model=s.scM&&s.scM.d===d?s.scM:null, youth=d.youth||{}, m=d.market||{};
+    var names={GK:'골키퍼',CB:'센터백',FB:'풀백',DM:'수비형 미드',CM:'중앙 미드',AM:'공격형 미드',W:'윙어',ST:'스트라이커'};
+    var pos={GK:/^GK/,CB:/^(CB|DC)/,FB:/^(WB|[RL]B|D[RL]$|[RL]WB)/,DM:/^(DM|CDM)/,CM:/^(CM|MC)/,AM:/^(AMC|CAM)/,W:/^(LW|RW|AM[RL]|M[RL]$)/,ST:/^(ST|CF)/};
+    var own=Object.create(null), groups=Object.create(null), pair=[], group='', source='후보 명단';
+    squad.forEach(function(p){own[p.name]=true;});
+    if(Array.isArray(m.arrivals))m.arrivals.forEach(function(t){if(t&&t.player)own[t.player]=true;});
+    function read(rows){
+      return rows.some(function(x){
+        if(!x||!x.name||x.old||x.taken||x.agreed||x.moved||x.mine||own[x.name]||x.club===d.club)return false;
+        var p=x.raw||x, g=x.groups&&x.groups[0]||p.group;
+        if(!Object.prototype.hasOwnProperty.call(names,g))return false;
+        var candidate={name:x.name,age:x.age,club:x.club,attrs:x.attrs||p.attrs||{},range:x.attrR||p.arng||{},id:p.id,arch:p.arch};
+        var other=groups[g];
+        if(!other){groups[g]=candidate;if(!group){group=g;pair=[candidate];}return false;}
+        if(other.name===candidate.name||other.id!=null&&other.id===candidate.id)return false;
+        group=g;pair=[other,candidate];return true;
+      });
+    }
+    if(model&&Array.isArray(model.list))read(model.list);
+    if(!group&&(!youth.club||youth.club===d.club)&&Array.isArray(youth.scouts)){
+      source='유소년 관찰';read(youth.scouts);
+    }
+    if(!group)return;
+    var attrs={Dribbling:'드리블',Acceleration:'순간 속도',Pace:'주력',Technique:'개인기',Crossing:'크로스',Passing:'패스',Finishing:'골 결정력',Decisions:'판단력',FirstTouch:'퍼스트 터치',Tackling:'태클',Marking:'마크',Heading:'헤더',Strength:'몸싸움',Stamina:'지구력',Reflexes:'반사 신경',Handling:'볼 처리',OneOnOnes:'일대일'};
+    function value(p,k){var v=n(p.attrs[k]);return !p.range[k]&&v>=1&&v<=20?v:null;}
+    var keys=Object.keys(attrs), shared=pair.length===2&&keys.find(function(k){return pair.every(function(p){return value(p,k)!=null;});});
+    function candidate(p,i){
+      if(!p)return K.panel(2,'두 번째 후보','',K.empty('같은 포지션의 후보를 기다립니다.'));
+      var role=p.arch==='insideforward'?'인사이드 포워드':p.arch==='classic'?'전통 윙어':names[group];
+      var desc=K.row(K.chip(p.name)+'<b>'+e(role)+'</b>'+(p.club?'<span>'+e(p.club)+'</span>':''));
+      var metrics=keys.filter(function(k){return k!==shared&&value(p,k)!=null;}).slice(0,5).map(function(k){
+        var v=value(p,k);
+        return '<div class="g61-sattr"><span>'+attrs[k]+'</span>'+K.bar(v*5,i?'b':'a')+'<b>'+v+'</b></div>';
+      }).join('');
+      return K.panel(i+1,p.name,n(p.age)>0?p.age+'세':'',desc+(metrics||K.empty(shared?'공통 비교 외의 세부 능력치는 미확인입니다.':'관찰한 능력치가 아직 없습니다.')),K.tag(i?'B':'A',i?'b':'a'));
+    }
+    var comparison=K.empty('두 후보 모두에게 확인된 항목이 필요합니다.');
+    if(shared){
+      var a=value(pair[0],shared), b=value(pair[1],shared);
+      comparison=K.between('<strong>'+attrs[shared]+'</strong>'+K.tag(a===b?'동일':(a>b?'A':'B')+' +'+Math.abs(a-b),a>=b?'a':'b'))+K.bars([a,b],['A','B'],['a','b']);
+    }
+    var resources=squad.filter(function(p){return pos[group].test(String(p.pos||'').toUpperCase());}).sort(function(a,b){return (n(b.minutes)||0)-(n(a.minutes)||0);});
+    var peak=resources.length?n(resources[0].minutes):0;
+    var lines=resources.slice(0,4).map(function(p){
+      var mins=n(p.minutes), rate=n(p.rating);
+      return '<div class="g61-xresource"><button class="g61-xwho" type="button" data-pid="'+e(p.name)+'"'+(p.id!=null?' data-puid="'+e(p.id)+'"':'')+'>'+K.chip(p.name)+'<b>'+e(p.name)+'</b></button><span>'+e(p.pos)+'</span>'+
+        (peak>0&&mins!=null?K.bar(100*mins/peak,'b'):'<span></span>')+'<b>'+(mins!=null?mins+'′':'—')+'</b><span>'+e(n(p.goals)??'—')+'</span><span>'+e(n(p.assists)??'—')+'</span><b>'+(rate>0?rate.toFixed(2):'—')+'</b></div>';
+    }).join('');
+    if(lines)lines='<div class="g61-xresource g61-xhead"><span>선수</span><span>위치</span><span></span><span>출전</span><span>득점</span><span>도움</span><span>평점</span></div>'+lines;
+    if(m.club&&m.club!==d.club)m={};
+    var start=n(m.transferBudgetStartRaw), left=n(m.transferBudgetRaw), cap=n(m.budgetRaw), wages=n(m.wagesRaw), budget='';
+    if(start>0&&left!=null&&left>=0)budget=K.row(K.ring(left*100/start,Math.round(left*100/start)+'%','a')+'<span>시작 예산 대비 잔액</span>');
+    if(m.policy)budget+=K.between('<span>영입 방침</span><b>'+e(m.policy)+'</b>');
+    if(cap>0&&wages!=null&&wages>=0)budget+=K.between('<span>주급 예산 사용률</span><b>'+(100*wages/cap).toFixed(1)+'%</b>')+K.bar(100*wages/cap,wages>cap?'r':'b');
+    var upper=K.grid('1fr 1fr .92fr',candidate(pair[0],0)+candidate(pair[1],1)+K.panel(3,'공통 항목 비교','20점 기준',comparison,K.tag(source,'muted')));
+    return {at:head,after:true,html:upper+K.grid('1.8fr 1fr',K.panel(4,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없습니다.'))+K.panel(5,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
+  });
+
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;

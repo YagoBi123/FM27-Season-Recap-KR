@@ -1213,7 +1213,7 @@
       var d = state.data, fx = window.YG && YG.mods && YG.mods.gfx61;
       if (fx) fx.sync();
       if (isMini || isOverlay || !v6On() || state.mode !== 'live' || !d || !d.club || state.noClub || gameLive(d) || prsSeason(d) || d.seasonComplete || /^(preseason|review)$/.test(d.phase)) return;
-      if (!/^(now|game|matches|squad|player|training|youth|market)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
+      if (!/^(now|game|matches|squad|player|training|youth|market|scout)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
           (k === 'now' && document.documentElement.getAttribute('data-uiskin') === 'pixel-town')) return;
       if (fx) return fx.start(BUILD_TAG);
       if (MODS.gfx61 !== 'loading') loadMod('gfx61', function () {
@@ -16968,10 +16968,6 @@
     state.scWorld = { k: k, rows: rows, meta: meta };
     return rows;
   }
-  // wd-filter-v1 (jacob 12-09 "다 6에"): 🌍 rows narrowed by age / nationality / league from the strip (men on our 영입 명단 always stay)
-  // wd-filter-v2 (Fable 3차 #1 #4): kept per career; a value this save's 🌍 men don't have is dropped (it was hidden behind '전체');
-  // it narrows only what the scouting room shows (추천 순위 · 경기장 · 후보 전체) — percentiles, grades, 오늘의 답, 비서 and 준비판
-  // keep the whole pool, so one man has one grade everywhere
   function scWorldF(d) {
     d = d || state.data; if (!d) return null; var k = careerKey(d, 'worldf'), f = loadJson(k, null); if (!f || !(f.age || f.nat || f.lg)) return null;
     var rows = scWorldRows(d) || [], ok = true;
@@ -17009,8 +17005,6 @@
     /* sc-signed-v1 (브라이튼 테스트: Benito stayed RW #1 right after signing): ours by name too (FM's lists and our squad don't always carry
        the same id), and this season's arrivals count as ours before the squad read catches up */
     var mineN = {}; mine.forEach(function (x) { if (x.name) mineN[x.name] = 1; }); ((d.market && d.market.arrivals) || []).forEach(function (a) { if (a && a.player) mineN[cleanName(a.player)] = 1; });
-    // v5.19: one pool from every source (shortlist, scouting centre, the game's search list), each player once with
-    // his sources in x.src, plus the players seen before (📼, from the pool's own record). The 출처 bar picks what counts.
     var pool = [], byK = {};
     // v5.20 AI 영입 추천: a deep read of FM's search (🧑‍💼 비서 추천 · up to 300 rows) joins the 🔍 source while it is fresh.
     // rc-poll-v1: only for the save it was read in (FM keeps one list; a save switch must not bring the other save's men)
@@ -17024,10 +17018,6 @@
         x.src = {}; x.src[sk] = 1; if (sk === 'world' && p.sl) x.src.list = 1; byK[x.key] = x; pool.push(x);   // sl-all-v1: FM ticks him as on one of our 영입 명단
       });
     });
-    // v5.19.2: FM's search and scouting lists follow whatever screen FM shows, so a player seen in the last 7 game days keeps
-    // his search / scout sources (x.sticky = the day last seen) instead of flickering out; the shortlist is always live.
-    // sc-fresh-v1 (jacob 12-15 '이적시장 리프레시'): 🔄 새로고침 forgets the rows kept from earlier FM screens — after it, only a man FM
-    // lists again on a later game day is kept for 7 days (FM's live lists are read every second anyway)
     var FR = null; try { FR = loadJson(careerKey(d, 'scfresh'), null); } catch (e) { }
     try { var PA = loadJson(careerKey(d, 'scpool'), null); if (PA && PA.p) Object.keys(PA.p).forEach(function (k) { var e = PA.p[k]; if (byK[k] || mineKeys[k] || !e || !e.raw || !e.raw.name || e.signed || mineN[cleanName(e.raw.name)]) return; var x = mk(e.raw, false); x.key = k; var ago = e.l ? lfDays(e.l, d.gameDate) : null, st = {};
       if (ago != null && ago >= 0 && ago <= 7 && !(FR && FR.g && e.l <= FR.g)) Object.keys(e.src || {}).forEach(function (s) { if (s !== 'list' && s !== 'mem') st[s] = 1; });
@@ -17038,7 +17028,6 @@
     // 45 days (the pool's own club history) is not a buy for this window; he stays listed with a chip, below the others
     try { var PM = PA && PA.p || (loadJson(careerKey(d, 'scpool'), null) || {}).p || {}; pool.forEach(function (x) { var e = PM[x.key], c = x.raw && x.raw.club; if (!e || !e.h || !c) return;
       for (var i = e.h.length - 1; i > 0; i--) { if ((e.h[i - 1][3] || '') !== (e.h[i][3] || '') && e.h[i][3] === c) { var ago = lfDays(e.h[i][0], d.gameDate); if (ago != null && ago >= 0 && ago <= 45) x.moved = { from: e.h[i - 1][3] || '', at: e.h[i][0] }; break; } }
-      // sc-gone-v1: FM's list already shows the new club, the pool's record has not caught up yet (it writes after this model is built)
       if (!x.moved && !x.sticky && !x.old && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search) && e.c && e.c !== c && e.l && e.l < String(d.gameDate || '').slice(0, 10)) x.moved = { from: e.c, at: String(d.gameDate || '').slice(0, 10) }; }); } catch (e) { }
     // sc-gone-v1 (jacob 12-15 "어떤선수 사려는데 다른구단이 채가도 계속 추천"): FM's news that a man agreed with or was announced by
     // ANOTHER club (offersLearn keeps it per career, 'sctaken'). A row that still shows his old club is out of date (🌍 walk, kept
@@ -17122,7 +17111,6 @@
     var pf = scPerf(M, pl, group), fit = f && f.cov >= 0.4 ? f.fit : null, quality = fit != null ? fit : pf.perf != null ? pf.perf : 40;
     var grow = scAgeGrow(pl.age), snap = (state.scS || {}).snaps ? state.scS.snaps[pl.key] : null, avg = scAttrAvg(pl), trend = null;
     if (snap && snap.a && avg != null && snap.t !== d.gameDate) { trend = avg - snap.a; grow += Math.max(-15, Math.min(15, trend * 30)); }
-    // scout-easy-v1 (12-06, same rule as the training lens): up to 21 a fast player grows into more, so 주력 · 가속도 count for a prospect.
     if (pl.age && pl.age <= 21 && pl.attrs) { var spd = Math.max(pl.attrs.Pace || 0, pl.attrs.Acceleration || 0); if (spd) grow += Math.max(-9, Math.min(12, (spd - 12) * 3)); }
     if (pl.lvl != null && pl.lvl > 0 && pl.lvl < 1) grow *= Math.max(0.4, pl.lvl);
     // sc-tune-1 (표본: 15~16세 CA 36~61이 유망 TOP 5, PA는 80~128): age alone is not potential. A young man already good for his age
@@ -17144,15 +17132,12 @@
     if (pl.old && pl.months != null && pl.months <= 6) flags.push(['contract', '계약 다시 확인', (pl.old !== '?' ? ymd(pl.old) + '에 본 계약이라 그새 바뀌었을 수 있어요.' : '예전에 본 계약이에요.')]); else if (pl.months != null && pl.months <= 6) flags.push(['contract', '사전 계약', '계약이 ' + Math.max(0, pl.months) + '개월 남았어요.']); else if (pl.months != null && pl.months <= 12) flags.push(['contract', '계약 ' + pl.months + '개월', '싸게 데려올 기회예요.']);
     if (pl.age && pl.age <= 21 && grow >= 75) flags.push(['kid', '유망주', pl.age + '세, 성장 여지가 커요']);
     if (!pl.attrs) flags.push(['blind', '능력치 미확인', 'FM에서 스카우트를 보내고 영입 명단에 넣어 두면, 야고비가 보이는 능력치로 다시 매겨요.']);
-    // idle-QA 12-04 (보강 1순위 GK 추천이 35 · 35 · 43 · 33 · 40 · 38세): past the age a player usually stops (keepers two years later),
-    // every year costs points, more for a future pick, and the card says it is a short-term buy.
     var oldAt = group === 'GK' ? 35 : 33;
     if (pl.age && pl.age >= oldAt) { total -= (pl.age - oldAt + 1) * (purpose === 'future' ? 8 : purpose === 'resale' ? 6 : 4); flags.unshift(['old', '단기용', pl.age + '세 · 길게 보면 다른 선수가 필요해요']); }
     total = Math.max(0, Math.min(100, total));
     var wb = scWBlind(pl), pre = total; if (wb) total = Math.min(total, 61);   // world-blind-v1: never past '지켜볼 만' without attributes
     return { total: Math.round(total * 10) / 10, comps: comps, flags: flags, role: role ? role.key : null, fit: fit, rel: pf.rel, risk: why, trend: trend, group: group, wb: wb ? 1 : 0, pre: Math.round(pre * 10) / 10 };
   }
-  // v5.24 🔗 내 전술로 스카우팅 (mod-scoutx.js): the tactic lab's current tactic as a formation choice; its roles score the candidates.
   function scLabCur(d) { try { var s = loadJson(careerKey(d, 'tactic'), null), T = window.YG.mods.tactic; if (!(s && s.cur) && T && T.cur) s = { cur: T.cur(d) }; return s && s.cur && s.cur.form && s.cur.roles ? s.cur : null; } catch (e) { return null; } }
   // sc-fm-first-v1 (jacob 12-11 '둘이 차이가 큰데 내가 잘못 설정한 건가?'): the board starts from FM's own current eleven; the 전술 연구실 plan
   //   (its own roles, not FM's) is used only when picked in the list. Before, any lab plan took over silently.
@@ -17168,7 +17153,6 @@
   // season alone, so he never claims a role fit, never goes past '지켜볼 만', never fills a spot next door, and goes after the rated men.
   function scWBlind(x) { return !!(x && !x.attrs && x.src && x.src.world); }
   function scRank(d, slot, purpose) {
-    // dbuy-v1 (jacob 12-11 데이터 영입): 💷 가성비 orders the 지금 주전감 rows by quality per £ (mod-dbuy.js, loaded with the scouting list)
     if (purpose === 'loan') return scLoanRows(d, slot);   // loan-in-v1
     if (purpose === 'value') { var R0 = scRank(d, slot, 'now'), DB0 = window.YG.mods.dbuy; if (DB0) { try { return DB0.value(d, R0); } catch (e) { modDiag('dbuy.value', e); } } else loadMod('dbuy', function () { try { if (state.view === 'scout') renderScout(state.data); } catch (e) { } }); return R0; }
     var M = scModel(d), S = state.scS || scStore(d), rk = S.roles[slot.k] || null, mineBy = {}, LX = scLabX(d);
@@ -17193,10 +17177,6 @@
       if (ev.wb) { ev.fit = null; return { pl: x, ev: ev, up: null, vs: null }; }
       if (x.groups.indexOf(slot.group) < 0) { ev.total = Math.max(0, Math.round((ev.total - 10) * 10) / 10); ev.flags.unshift(['near', '원래 ' + (SC_GKO[x.groups[0]] || '다른 자리'), '이 자리 바로 옆 포지션 선수예요. 적응이 필요할 수 있어요.' + (SC_NEAR_DEF[slot.group] ? ' 수비 자리라 점수를 ' + SC_NEAR_DEF[slot.group] + '점 낮췄어요.' : '')]); }
       if (LX) { var lf = LX.fit(slot.k, x); if (lf) { var lw = SC_W[purpose] || SC_W.now, lws = 0; Object.keys(lw).forEach(function (k) { lws += lw[k]; }); ev.total = Math.max(0, Math.min(100, Math.round((ev.total + (lf.f - ev.comps.fit) * lw.fit / lws) * 10) / 10)); ev.comps.fit = lf.f; ev.fit = lf.f; ev.lab = lf; } }
-      // sc-side-v1 (블랙번 7/13: the left wing-back list was led by four right-sided men) · sc-side-v2 (jacob 12-06: "왼쪽 자리에 오른발 선수가
-      // 들어갈 수도 있잖아"): judged by the role. A man FM rates only for the other side is marked; an inside/inverted role (cutting in on the
-      // stronger foot) takes 3 off and says it can suit him, an outside role (byline, crosses) takes 6 off and says he needs to adapt.
-      // The scouting lists carry FM's positions, not the foot, so the chip asks to check the foot in FM.
       var sd = /^L/.test(slot.k) ? 'L' : /^R/.test(slot.k) ? 'R' : '', ps = sd ? scSides(x.raw && x.raw.pos) : '';
       if (sd && ps && ps.indexOf(sd) < 0) { var rr = rk || ev.role, inv = !!(rr && SC_ROLES[rr] && /인사이드|인버티드|하프 스페이스/.test(SC_ROLES[rr][0])), pen = inv ? 3 : 6, oth = sd === 'L' ? '오른쪽' : '왼쪽';
         ev.total = Math.max(0, Math.round((ev.total - pen) * 10) / 10); if (ev.fit != null) ev.fit = Math.max(0, Math.round((ev.fit - pen) * 10) / 10);
@@ -17267,7 +17247,6 @@
     var wR = pl.wage && M.topWage ? pl.wage / M.topWage : 0;
     if (wR > 1.3 && wR <= 20) out.push(['warn', '주급이 우리 팀 ' + (wR > 6 ? '최고 주급의 ' + Math.round(wR) + '배예요' : '최고 주급보다 ' + Math.round((wR - 1) * 100) + '% 높아요') + '. 주급 체계가 흔들릴 수 있어요.']);
     if (pl.minutes && pl.minutes < 450) out.push(['info', '이번 시즌 ' + num(pl.minutes) + '분만 뛰어서 성적은 참고만 하세요.']);
-    // idle-QA 12-04: the game's "알 수 없음" / "스카우팅 필요" placeholders are not notes; when nothing is known yet it is one line.
     var unk = function (v) { return !v || /알 ?수 ?없|unknown|스카우팅 ?필요|scouting ?required|^[-–?\s]+$/i.test(String(v)); };
     var sb = unk(pl.raw.scoutBest) ? '' : pl.raw.scoutBest, sw = unk(pl.raw.scoutWorst) ? '' : pl.raw.scoutWorst, rc = unk(pl.raw.rec) ? '' : pl.raw.rec;
     if (sb || sw) out.push(['info', '스카우트가 본 ' + (sb ? '강점: ' + sb : '') + (sb && sw ? ' · ' : '') + (sw ? '약점: ' + sw : '')]);
@@ -17282,8 +17261,6 @@
     return out;
   }
   function scVerdict(t) { return t >= 75 ? ['강력 추천', 'good'] : t >= 62 ? ['추천', 'good'] : t >= 50 ? ['지켜볼 만', 'warn'] : ['보류', 'wait']; }
-  // sc-grade-v1 (jacob 12-09 15:06 "점수제 말고 알파벳 등급" · "플러스 마이너스도" · "월클급은 S"): every scouting number is shown on one letter
-  // scale, 4 points a step; the number stays in the tooltip. S is kept for world class (role fit 82+ ≈ key attributes 16.5+), so it stays rare.
   var SC_GR = [[82, 'S'], [78, 'A+'], [74, 'A'], [70, 'A-'], [66, 'B+'], [62, 'B'], [58, 'B-'], [54, 'C+'], [50, 'C'], [46, 'C-'], [42, 'D+'], [38, 'D'], [34, 'D-']];
   var SC_GR_KEY = 'S 월드클래스 · A 아주 좋음 · B 좋음 · C 보통 · D 부족 · E 한참 부족';
   function scGrade(v) { if (v == null || isNaN(v)) return null; for (var i = 0; i < SC_GR.length; i++) if (v >= SC_GR[i][0]) return SC_GR[i][1]; return 'E'; }
@@ -17372,15 +17349,12 @@
   }
   function scBoardAge(d) { try { var B = loadJson(careerKey(d, 'boardage'), null); return B && B.age >= 17 && B.age <= 40 && (!B.at || !d.gameDate || daysBetween(B.at, d.gameDate) <= 400) ? B.age : null; } catch (e) { return null; } }
   function scBoardOver(d, pl) { var a = scBoardAge(d); return !!(a && pl && pl.age && pl.age >= a); }
-  // sc-nosale-v1 (블랙번 8/7 ㊻: '오늘의 답' 1 = 'Jurjus 영입 검토' while his value column said FM's '매각 불가'): a man his club won't sell is no answer
   function scNoSale(pl) { var r = pl && pl.raw || {}; return /매각\s*불가|판매\s*불가|not\s*for\s*sale/i.test([r.valueMin, r.valueMax, r.value, r.asking].join(' ')); }
   // sc-review-v1 (PC 베네치아 12-09: '매각 불가' Verratti · 82일 부상 Mbemba in TOP 5): men we cannot buy or use soon go after the rest
   function scBlocked(pl) { return !!(pl && !pl.mine && (scNoSale(pl) || ((pl.raw || {}).injDays > 30))); }
   function scFree(pl) { var r = pl && pl.raw || {}; return !!(pl && !pl.mine && (!r.club || /팀\s*없음|무소속|free\s*agent|자유\s*계약/i.test(String(r.club)))); }
   // sc-wage-v1: weekly wage against what is left of the wage budget (raw values from FM); 'full' when it is already over
   function scWageOver(d, pl) { var m = d.market || {}, L = m.wageLeftRaw; if (pl.mine || pl.wage == null || L == null || isNaN(+L)) return 0; L = +L; return L <= 0 ? 'full' : pl.wage > L ? pl.wage - L : 0; }
-  // sc-leave-v1 (블랙번 6/17: '오늘의 답' said 'Tóth 유지' 13 days before his contract ended, after he refused to renew): our
-  // starter's contract end within 6 months, and whether he told FM he will leave
   function scLeave(d, x) { try { var c = x && x.raw && x.raw.contract, n = c && d.gameDate ? daysBetween(d.gameDate, c) : null; if (n == null || n < 0 || n > 183) return null; var w = cwarnOf(d)[x.raw.name || x.name]; return { days: n, cw: !!w, no: !!(w && w.no) }; } catch (e) { return null; } }
   function scNewIn(d) { var o = {}, g = Date.parse(String(d.gameDate || '').slice(0, 10)) || 0; ((d.market || {}).arrivals || []).forEach(function (t) { var at = Date.parse(String(t && t.date || '').slice(0, 10)); if (t && t.player && at && g - at <= 30 * 864e5 && g >= at) o[cleanName(t.player)] = 1; }); return o; }   // sc-fill-v1: signed in the last 30 days
   function scLoanIn(d) { var o = {}; ((d.market || {}).arrivals || []).forEach(function (t) { if (t && t.loan && t.player) o[cleanName(t.player)] = 1; }); return o; }
@@ -17499,12 +17473,7 @@
       var st = s.st.map(function (p) { return mineBy[cleanName(p.name || '')]; }).filter(Boolean), rk = S.roles[s.k] || (st[0] && st[0].attrs ? (scBestRole(st[0], s.group) || {}).key : null);
       var fitOf = function (x) { var f = LX ? LX.fit(s.k, x) : rk ? scRoleFit(x, rk) : null; if (f && !LX && x.groups.indexOf(s.group) < 0) f = { fit: f.fit - 14, cov: f.cov }; return f && (f.cov == null || f.cov >= 0.4) ? f.fit : null; };
       var weak = null; st.forEach(function (x) { var f = fitOf(x); if (f != null && (!weak || f < weak.f)) weak = { x: x, f: f }; });
-      // sc-fill-v1 (블랙번 7/28 ㉚㉜: GK Wilson and RB Miller (WB(R)) were there, yet '이 자리에 뛸 주전이 없어요 · 빈 자리'; a lab role such as
-      // WB · BPGK left the depth row empty, and a man signed that day turned RB #1 into 'buy James'): with no starter on the row, our best
-      // fit for the spot among men who can play it (incl. new signings) is the one to beat; '빈 자리' only when nobody in the squad can.
       if (!weak && !s.st.length) M.mine.forEach(function (x) { if (!x.attrs || (x.raw && x.raw.injured) || x.groups.indexOf(s.group) < 0) return; var f = fitOf(x); if (f != null && (!weak || f > weak.f)) weak = { x: x, f: f }; });
-      // sc-empty-v1 (블랙번 7/2: no GK left after Tóth's contract ended, '오늘의 답' said '급한 자리 없어요'): a spot with no starter
-      // asks for the best affordable candidate first; men agreed to join (pend-in-v1) are no longer candidates
       if (!weak && s.st.length) return;
       var all = cache[s.k] || (cache[s.k] = scRank(d, s, purpose)), ok = all.filter(function (r) { return !scOld(r.pl) && !scOver(d, r.pl) && !scBlocked(r.pl) && !scBoardOver(d, r.pl) && r.ev.fit != null && !r.pl.agreed && !r.pl.moved; }).sort(function (a, b) { return b.ev.fit - a.ev.fit; }), top = ok[0];
       if (!weak) { if (top) buys.push({ s: s, r: top, vs: { x: { name: '' }, f: 0 }, gain: 99, empty: true }); return; }
@@ -17533,10 +17502,6 @@
     var kL = keep && scLeave(d, keep.vs.x);
     if (keep && cards.length < 3) cards.push({ lv: kL ? 'bad' : 'warn', k: keep.s.k, slot: scSlotName(d, keep.s.k), h: kL ? lt(keep.vs.x) + ' 계약 ' + (kL.days ? 'D-' + kL.days : '오늘 끝') + ' · 대체 찾기' : lt(keep.vs.x) + ' 유지 · 스카우트 더', p: (kL ? lvTxt(keep.vs.x).trim() + ' ' : '') + (keep.old ? lt(keep.old.pl) + '(' + scGrade(keep.old.ev.fit) + ')는 ' + keep.old.pl.age + '세라 단기용이에요. ' : '') + '지금보다 확실히 나은 후보가 아직 없어요.' + (keep.blind.length ? ' ' + keep.blind.map(lt).join(' · ') + '에게 스카우트를 보내 보세요.' : ' FM 선수 검색으로 이 자리를 더 찾아보세요.'), sc: scGrade(keep.vs.f), dl: kL ? '만료' : '유지', chips: keep.blind.length ? scChip(['w', '🔭 스카우트 보낼 ' + keep.blind.length + '명']) : '' });
     if (LB && LB.F.length) cards.forEach(function (c) { var sl = slots.filter(function (x) { return x.k === c.k; })[0]; if (sl && c.lv === 'bad' && lgBonus(LB, sl.group)) c.chips = '<em class="sc-ch b lgb-ch" title="리그 평균과 비교해서 먼저 볼 자리예요">리그 평균 기준 먼저</em>' + (c.chips || ''); });
-    // sc-ans-urg-v1 (12-12 스카우팅 정리 점검: '급한 자리는 없어요' while the pitch and the board said LW · CDM 보강 먼저): no answer card is not
-    // 'no weak spot' — with spots on the shared urgent list (urgList) the line names them and says why there is no buy yet
-    // Fable 12-12: a spot with no answer card may simply lack a starter's fit to compare — if the ranking there still has a clearly
-    // better man (▲, in budget) the line says so and points to 자리별 추천 instead of claiming there is nobody
     if (!cards.length) { var uw = urgList(slots); if (!uw.length) return '<div class="sc-ans0">✅ 급한 자리는 없어요. 지금은 <b>미래 유망주</b> 기준으로 지켜보면 좋아요.</div>';
       var upN = {}, upT = 0; uw.forEach(function (s) { var n = (cache[s.k] || (cache[s.k] = scRank(d, s, purpose))).filter(function (r) { return r.up != null && r.up >= SC_UP && !scOver(d, r.pl) && !scBlocked(r.pl) && !scOld(r.pl); }).length; if (n) { upN[s.k] = n; upT += n; } });
       var g0 = (uw.filter(function (s) { return !upN[s.k]; })[0] || uw[0]).group;
@@ -17551,7 +17516,6 @@
   // flanks takes the side that scores higher and the other flank gets the next man.
   function scAssign(d, slots, purpose) {
     var pairs = [], used = {}, out = {};
-    // scout-easy-v1: the pitch shows the same pick as the list beside it (fit first for 지금 주전감, no 36+ or over-budget names).
     slots.forEach(function (s) { out[s.k] = []; scRank(d, s, purpose).filter(function (r) { return !scOld(r.pl) && (purpose === 'loan' || !scOver(d, r.pl)) && !scNoSale(r.pl) && !scBoardOver(d, r.pl) && !r.pl.agreed && !r.pl.moved; }).slice(0, 14).forEach(function (r) { pairs.push({ k: s.k, n: s.n, r: r }); }); });
     pairs.sort(function (a, b) { return scPick(b.r, purpose) - scPick(a.r, purpose); });
     pairs.forEach(function (p) { if (used[p.r.pl.key] || out[p.k].length >= p.n) return; used[p.r.pl.key] = 1; out[p.k].push(p.r); });
@@ -17611,25 +17575,13 @@
     if (ch) scSave(d, S);
     state.scS = S; return S;
   }
-  // scout-easy-v1: three tabs instead of seven. 후보 전체 holds the list, keyword search, follows and the 비서's deep read;
-  // 내 영입 보드 holds the board and the comparison. Old tab keys still work (shortcuts, briefing links).
-  // sc-rooms-v1 (jacob 12-12 "스카우팅도 새로 정리하자", 방 5개 picked): each room answers one question — ① 오늘 할 일 (뭘 먼저?) ② 자리별 추천
-  // (이 자리에 누가?) ③ 찾기 (조건으로 새로) ④ 후보 명단 (지금 누가 있나) ⑤ 영입 보드 (진행 중). Old keys (rank · pool · kw · sim · follow · rec ·
-  // board · cmp) keep working from every shortcut; a room's own button opens its first sub-room.
   var SC_TABS = [['today', '오늘 할 일', ['today']], ['rank', '자리별 추천', ['rank']], ['find', '찾기', ['kw', 'rec', 'sim', 'world']], ['pool', '후보 명단', ['pool', 'follow']], ['board', '영입 보드', ['board', 'cmp', 'blind', 'timing']]];
   var SC_SUB = { pool: '전체 목록', kw: '🔑 조건으로 찾기', sim: '🧬 닮은 선수', follow: '★ 팔로우', rec: '🧑‍💼 비서에게 말로', world: '🌍 전체 선수 훑기', board: '📋 자리별 1·2·3순위', cmp: '⚖️ 선수 비교', blind: '🙈 이름 가리고 비교', timing: '⏳ 영입 타이밍' };
-  // sc-hold-v1 (GPT 2차: "선수를 클릭하려는 순간 목록이 재정렬돼 다른 선수가 열림"): while the pointer rests on a player row, new data from
-  // FM does not redraw the list under it (the row it points at would turn into another man). The redraw waits until the pointer leaves the
-  // rows (or 8 s); anything the user does (click, choice) still redraws at once. Scroll and the compared players (UIDs) are untouched.
   var scPtr = { on: false, t: 0 }, scAct = 0;
   function scHoldNow() { return scPtr.on && Date.now() - scAct > 400 && Date.now() - scPtr.t < 8000; }
   document.addEventListener('pointermove', function (e) { var on = !!(e.target && e.target.closest && e.target.closest('#view-scout [data-scp]')); if (on && !scPtr.on) scPtr.t = Date.now(); scPtr.on = on; }, { passive: true });
   document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) scPtr.on = false; }, { passive: true });
   ['pointerdown', 'keydown', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { var v = $('view-scout'); if (v && e.target && v.contains(e.target)) scAct = Date.now(); }, true); });
-  // wd-filter-v2: the 🌍 filter narrows only while the scouting room draws itself
-  // sc-funnel-v1 (S3 한 줄 머리, jacob 12-11 "스카우팅 시스템도 더 발전시켜바"): the 🎯 추천 head is one line — how the pool narrows down
-  // (후보 → 이 자리 → 주전보다 나음 → 스카우트 끝 → 영입 명단 → 보드), the old 💡 sentence in its ⓘ, and the league-average card only when
-  // it changes the order (a clear gap); otherwise one quiet word here.
   function scFunnel(d, M, S, sel, purpose, cache, wN, FO, LC) {
     var rows = sel ? (cache[sel.k] || (cache[sel.k] = scRank(d, sel, purpose))) : [], seen = M.list.filter(function (x) { return x.attrs; }).length, lst = M.list.filter(function (x) { return x.src && x.src.list; }).length;
     var better = rows.filter(function (r) { return r.up != null && r.up >= SC_UP && !scOver(d, r.pl); }).length, B = S.board || {}, talk = 0, act = 0; Object.keys(B).forEach(function (k) { var st = B[k] && B[k].st; if (st === 'talk') talk++; if (st && st !== 'done' && st !== 'drop') act++; });
@@ -17645,10 +17597,6 @@
       + (lb && !lb.F.length ? '<span class="scf-q" title="리그 평균과 비교: 실점 · 공중볼 · 득점 모두 크게 뒤지지 않아요 · 차이가 크면 여기에 비교 카드가 나와요">📏 리그 평균과 큰 차이 없음</span>' : '')
       + '<span class="scf-i" title="' + esc(tipT) + '">ⓘ 어디서 읽나</span></div>';
   }
-  // sc-fresh-v1 + sc-gone-v1 (jacob 12-15 "이적시장 리프레시하는기능" + "다른구단이 채가도 계속 추천"): one button beside the date reads the
-  // candidates again from FM's lists as they are now (rows kept from earlier FM screens are dropped, the 비서's old deep read too) and
-  // says what it took out; men another club signed show as one quiet chip (names in its tip). Read only — FM is never asked to do anything.
-  // Fable 4: a pre-contract agreed in Jan–Jun joins on this year's 7/1, one agreed in Jul–Dec on next year's (+3 days for FM's lists)
   function scPreDue(at) { at = String(at || ''); var y = +at.slice(0, 4), mo = +at.slice(5, 7); return y ? (mo >= 7 ? y + 1 : y) + '-07-04' : '9999'; }
   function scGone(M) { return (M.list || []).filter(function (x) { return x.moved; }); }
   function scFreshHtml(d, M) {
@@ -17710,10 +17658,6 @@
       + (need.length ? '<div class="sce-need"><small>먼저 찾아볼 자리 · 스쿼드 진단 기준 · ' + urgCount(need) + '</small><div>' + need.map(function (s) { return '<span class="' + esc(s.lv) + '">' + esc(DK_KO[s.k] || s.k) + '</span>'; }).join('') + '</div></div>' : '')
       + '<p class="sce-note">야고비는 게임의 명단을 읽기만 하고 바꾸지 않아요.</p></div>';
   }
-  // The list as the rank tab shows it (sc-dump-v2: the PC test dump uses the same order as the screen): no 36+ and no over-budget men;
-  // 지금 주전감 reads top-down by fit in this tactic (the bar), the full score breaking ties; other purposes keep the score order.
-  // sc-watch-v1 (GPT 6차 '추가 관찰', upgraded): the best 3 men found by their numbers only (🌍, attributes unknown) who did not make the
-  // five — a short to-scout list, never counted as a recommendation; once FM shows their attributes they are rated like everyone else
   function scWatch(main, shown, more) {
     if (more || (shown.length && shown.every(function (r) { return r.ev.wb; }))) return ''; var w = main.filter(function (r) { return r.ev.wb && shown.indexOf(r) < 0 && !scBlocked(r.pl); }).sort(function (a, b) { return b.ev.total - a.ev.total; }).slice(0, 3);
     if (!w.length) return '';
@@ -17753,8 +17697,6 @@
     var xhBtn = matchOnNow() ? '' : modPiece('xai', 'hungryButton', [d, XH ? main.filter(function (r) { return r.ev.xhChip; }).length : null]);
     if (state.scUnder) { main = main.filter(function (r) { return r.ev.under; }); over = over.filter(function (r) { return r.ev.under; }); }
     var below = function (r) { return purpose === 'now' && !r.ev.wb && r.up != null && r.up < SC_UP ? 1 : 0; };
-    // sc-tune-4 (PC 4차: GK 유망 TOP 5가 전부 능력치 모르는 하부 리그 키퍼, 0/5): a keeper's stats say little about his level, so an
-    // attribute-less 🌍 keeper is never a 미래 유망주 TOP 5 pick (still under 더보기).
     var more = state.scMore, shown = more ? main : scTop5(main, purpose, sel);
     var roleSel = LX && sel ? LX.head(sel.k) : sel ? '<select data-scrole="' + sel.k + '"><option value="">역할: 자동(가장 잘 맞는 역할)</option>' + scRolesFor(sel.group).map(function (k) { return '<option value="' + k + '"' + (S.roles[sel.k] === k ? ' selected' : '') + '>' + esc(SC_ROLES[k][0]) + (SC_ROLES[k][2] === 'oop' ? ' (수비 시)' : '') + '</option>'; }).join('') + '</select>' : '';
     var st = sel && sel.st[0] ? lastName(sel.st[0].name) : null;
@@ -17787,8 +17729,6 @@
       + (state.scXtra ? '<div class="cols sc-cols"><div class="stack">' + (main[0] || rows[0] ? modPiece('scoutx', 'spot', [d, M, main[0] || rows[0], sel]) : '') + modPiece('scoutx', 'grow', [d, M, slots, purpose]) + '</div><div class="stack">' + modPiece('scoutx', 'right', [d, M, slots, purpose]) + '</div></div>' : '');
     return '<div class="sc-main">' + left + list + '</div>' + xtra;
   }
-  // v5.18.5: an empty spot: which spots the candidates do fit (one click away), and who could not be placed.
-  // The desk's deals card never makes its column longer than the brief next to it: the oldest rows give way first.
   function wrFitDeals() {
     var c = document.querySelector('.wr-deals'); if (!c) return;
     var col = c.closest('.stack'), cols = col && col.parentNode, left = cols && cols.firstElementChild; if (!left || left === col) return;
@@ -17816,8 +17756,6 @@
   function scKwTab(d, M) {
     return modPiece('search', 'kwTab', [d, M]);
   }
-  // cmp-v2 (jacob 12-12 "다른팀 선수 둘을 비교하거나" + FM 비교 화면보다 보기 좋게): the comparison lives in mod-cmp.js (lazy); app.js only
-  // hands it the one calculator and the formatters it needs (H), so numbers match the rest of the scouting desk.
   function scCmpH() { return { state: state, esc: esc, num: num, moraleLevel: moraleLevel, lastName: lastName, cleanName: cleanName, scSlots: scSlots, scEval: scEval, scGrade: scGrade, scFace: scFace, scSub: scSub, scMoneyText: scMoneyText, scWageText: scWageText,
     SC_GKO: SC_GKO, SC_ROLES: SC_ROLES, scSlotName: scSlotName, scLayout: scLayout, scBudget: scBudget, scAttrKo: scAttrKo, scAttrT: scAttrT, scStore: scStore, stageKo: function (k) { var s = SC_STAGES.filter(function (x) { return x[0] === k; })[0]; return s ? s[2] + ' ' + s[1] : k || ''; } }; }
   // The signing filter intentionally excludes names already at the club from recommendations.
