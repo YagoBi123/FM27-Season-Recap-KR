@@ -5247,38 +5247,34 @@
     else return false;
     while (rows.children.length > 9) rows.removeChild(rows.firstChild); return true;
   }
+  var shRequest = 0;
   function shDraw() {
-    var el = document.getElementById('ysk-shop'), pk = document.getElementById('ysk-peek');
-    var sg = document.getElementById('ysk-stage');
-    var bgx = document.getElementById('ysk-shopbg');
-    if (!SH_OPEN) { if (el) el.remove(); if (pk) pk.remove(); if (sg) sg.remove(); if (bgx) bgx.remove(); return; }
-    if (SH_PEEK && bgx) bgx.remove();
-    var dthOnly = SH_PRE && (SH_PRE.dth || SH_PRE.ltb) && Object.keys(SH_PRE).length === 1;
-    if (SH_PEEK && dthOnly && !shDraw.went) { shDraw.went = 1; try { var nv = document.querySelector('[data-view="now"]'); if (nv && !document.querySelector('.card.today')) nv.click(); } catch (e) { } if (SH_PRE.ltb) setTimeout(function () { try { var lt = document.querySelector('.card.ltable'); if (lt) lt.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }, 250); }
-    if (!SH_PEEK) shDraw.went = 0;
-    if (SH_PEEK && SH_PRE && !dthOnly && !stgLive()) {
-      if (el) el.style.display = 'none'; if (pk) pk.remove();
-      if (!sg) { sg = document.createElement('div'); sg.id = 'ysk-stage'; document.body.appendChild(sg); }
-      var fresh = sg.getAttribute('data-k') !== JSON.stringify(SH_PRE); sg.setAttribute('data-k', JSON.stringify(SH_PRE)); sg.innerHTML = '<div class="stg-box">' + stgHtml() + '</div>'; stgPost(sg); if (fresh && SH_PRE.goal && Object.keys(SH_PRE).length === 1) setTimeout(function () { stgDemo('goal', SH_PRE.goal); }, 250); return;
-    }
-    if (sg) sg.remove();
-    if (SH_PEEK && !SH_PRE && !stgLive()) SH_PEEK = false;
-    if (SH_PEEK) {
-      if (el) el.style.display = 'none';
-      if (!pk) { pk = document.createElement('div'); pk.id = 'ysk-peek'; document.body.appendChild(pk); }
-      var ks = SH_PRE ? Object.keys(SH_PRE).filter(function (k) { return k !== '__set'; }) : [], nm = SH_PRE && SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : ks.length ? shItem(ks[0], SH_PRE[ks[0]])[1] : '';
-      var dk = ks.length === 1 && SH_DEMO[ks[0]] ? ks[0] + '.' + SH_PRE[ks[0]] : '';
-      pk.innerHTML = '<span>👀 <b>' + esc(nm) + '</b> 미리 보는 중</span>' + (dk ? '<button type="button" class="ghost" data-shdemo="' + dk + '">' + SH_DEMO[ks[0]] + '</button>' : '') + '<button type="button" class="primary" data-shback="1">🛍 상점으로</button><button type="button" class="ghost" data-shundo="1">되돌리기</button>'; return;
-    }
-    if (pk) pk.remove();
-    var bg0 = document.getElementById('ysk-shopbg'); if (!bg0) { bg0 = document.createElement('div'); bg0.id = 'ysk-shopbg'; bg0.setAttribute('data-shclose', '1'); document.body.appendChild(bg0); }
-    if (!el) { el = document.createElement('div'); el.id = 'ysk-shop'; document.body.appendChild(el); }
-    el.style.display = ''; el.classList.toggle('left', !!shDraw.left); el.classList.toggle('s3look', SH_UI.top === 'look');
-    var sc = el.querySelector('.sh-body'), top = sc ? sc.scrollTop : 0, qf = document.activeElement && document.activeElement.hasAttribute && (document.activeElement.hasAttribute('data-shq') ? '[data-shq]' : document.activeElement.hasAttribute('data-s3name') ? '[data-s3name]' : '');
-    el.innerHTML = shopHtml(); var sc2 = el.querySelector('.sh-body'); if (sc2) sc2.scrollTop = top;
-    if (qf) { var qi = el.querySelector(qf); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+    if (!IS_OV && SH_OPEN && Y.shop.shop2) Y.shop.shop2.refresh();
   }
-  function shOpen(on) { if (on && !IS_OV) try { if (window.YG && YG.loadMod) { YG.loadMod('shoplv'); YG.loadMod('shop3', function () { if (SH_OPEN) shDraw(); }); YG.loadMod('shop10', function () { if (SH_OPEN) shDraw(); }); } } catch (e) { } if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; STG_KEEP = null; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
+  function shOpen(on, key) {
+    if (IS_OV || /[?&]overlay=1(?:&|$)/.test(location.search)) return;
+    var seq = ++shRequest;
+    SH_OPEN = !!on; SH_PEEK = false; SH_PRE = STG_KEEP = null;
+    if (!on) { if (Y.shop.shop2) Y.shop.shop2.close(); return; }
+    if (!document.getElementById('ysShopStyle')) {
+      var css = document.createElement('link'); css.id = 'ysShopStyle'; css.rel = 'stylesheet';
+      css.href = '/v6-shop2.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
+      css.onerror = function(){ css.remove(); };
+      document.head.appendChild(css);
+    }
+    function failed() {
+      if (seq !== shRequest || !SH_OPEN) return;
+      shOpen(false);
+      if (Y.onNote) Y.onNote('Y', '상점을 열지 못했어요', '잠시 뒤 다시 시도해 주세요.');
+    }
+    Y.loadMod('shop10');
+    Y.loadMod('shoplv');
+    Y.loadMod('shop2', function(){
+      if (seq !== shRequest || !SH_OPEN || IS_OV) return;
+      if (!Y.shop.shop2) return failed();
+      Y.shop.shop2.open(key, function(){ shOpen(false); });
+    }, failed);
+  }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-shtop],[data-shwall],[data-fcshop],[data-shretok],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba],[data-shalloff]') : null; if (!t) return;
     e.preventDefault();
@@ -5327,7 +5323,7 @@
   });
   document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-shq')) return; SH_UI.q = t.value; clearTimeout(shDraw.qt); shDraw.qt = setTimeout(shDraw, 160); });
   document.addEventListener('change', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-shall')) { shopMode(!!t.checked); return; } if (!t || !t.hasAttribute || !t.hasAttribute('data-shsnd')) return; var s = shop(); if (s) { s.rev = Date.now(); s.snd = !!t.checked; fcSave(true); if (s.snd) shSound(s.eq.alert || 'super'); } });
-  document.addEventListener('keydown', function (e) { if (SH_OPEN && e.key === 'Escape') { if (SH_PEEK) { SH_PEEK = false; shDraw(); } else shOpen(false); } });
+  document.addEventListener('keydown', function (e) { if (!e.defaultPrevented && SH_OPEN && e.key === 'Escape') { if (SH_PEEK) { SH_PEEK = false; shDraw(); } else shOpen(false); } });
   function ttlSay(dl) { try { if (!C || !shTitle() || C.rep) return; var tw = someone(); if (tw) { C.q.push({ at: Date.now() + (dl || 0), who: tw, tpl: dl > 10000 ? rnd(SH_TL.slice(0, 2).concat(SH_TL[5])) : rnd(SH_TL), x: {}, keep: 1 }); C.q.sort(function (a, b) { return a.at - b.at; }); } } catch (e) { } }   // title-show-v1 (Fable): a worn 감독 칭호 is said at kick-off and after a win, not only by chance
   var SH_TL = ['{T}님 오늘도 믿습니다', '역시 {T} ㅋㅋ', '{T} 별명 찰떡이네 ㅋㅋㅋ', '{T} 감독님 교체 타이밍 미쳤다', '오늘 {T} 모드 들어갔다', '{T}님 사랑해요'];
 
@@ -5621,8 +5617,8 @@
     wallet: function () { return Math.round(shWallet() / CUR.per); }
   };
   Y.shop = {
-    owns: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
-    open: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.top = /^(sea|use|big)$/.test(p[0]) ? p[0] : shCat(p[0]) && p[0] !== 'big' ? 'look' : p[0] === 'big' ? 'big' : SH_UI.top || 'sea'; if (SH_UI.cat === 'big') SH_UI.cat = 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1]) && !(shSecret(p[0], p[1]) && !shSecOpen(p[0]))) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
+    owns: function (key, id) { if (id != null) key += ':' + id; try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
+    open: function (key) { shOpen(true,key); },
     add: function (cat, list) { var g = shCat(cat); if (!g || !list) return; (list || []).forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1] || x[0]), priceCurve(Math.max(300000, Math.round((+x[2] || 5000) * 100))), x[3] || '📣']); }); if (SH_OPEN) shDraw(); },
     wallet: function () { try { fcSync(); } catch (e) { } return Math.round(shWallet() / CUR.per); },   // wallet-v4
     settle: function () { try { fcSync(); } catch (e) { } setShow(true); },
@@ -5714,7 +5710,7 @@
     fcSave(true); try { shApply(); } catch (e) { } if (SH_OPEN) shDraw(); return true; }; // ideasTrack
   Y.shop.wearOverlay = ysWear;
   Y.shop.buy = function (c, id) { if (IS_OV || !/^(ptdeco|ptknit|pfin)$/.test(String(c)) || !id || id === 'base' || (Y.state && Y.state.data && Y.state.data.archive)) return false;   /* pt-buy-v2b (Fable 14): archived (read-only) save never charges; pt-buy-v2: spending is not earning; noPay()/repOn blocked buys for 2 h after a replayed match */ try { if (!fcEnsure()) return false; fcSync(); return shBuy(c, id) === true; } catch (e) { return false; } };   // pt-buy-v1: 픽셀 타운 마을 상점 only (decor/knit/postcard finish), same wallet + receipts as the big shop
-  Y.shop.owns = function (cat, id) { try { fcEnsure(); return shOwn(cat, id); } catch (e) { return false; } }; // ideasTrack
+  Y.shop.owns = function (cat, id) { if (id == null) { var pair = String(cat).split(':'); cat = pair[0]; id = pair[1]; } try { fcEnsure(); return shOwn(cat, id); } catch (e) { return false; } }; // ideasTrack
   Y.shop.sndSet = function (v) { try { var s = fcEnsure() && shop(); if (s) { s.rev = Date.now(); s.snd = !!v; fcSave(true); } } catch (e) { } };   // mute-all-v1
   Y.shop.sndOn = function () { try { var s = fcEnsure() && shop(); return !!(s && s.snd); } catch (e) { return false; } };
   Y.shop.achPage = function () { if (!fcEnsure()) return '<p class="empty">Y코인 업적을 읽는 중이에요.</p>'; try { fcV520(); achCheck(); } catch (e) { } return achHtml(); };
