@@ -1,7 +1,7 @@
 /* Chat reader, loaded only for an equipped frame. No feed writes, timers or extra network requests. */
 (function (Y) {
   'use strict';
-  const worn = ["scarf", "group", "radio", "bus", "glass", "forum"];
+  const worn = ["scarf", "group", "radio", "bus", "glass", "forum", "prog"];
   let match, tail, first, root, observer, page;
   function frame(id) {
     return ' ygcf' + (worn.includes(id) ? ' ygcf-skin ygcf-' + id : '');
@@ -285,6 +285,16 @@ FRAME.ygcf-forum .ovf-rl > .fc-m.re {
   background:linear-gradient(#8da6cb,#8da6cb) 6px 4px/2px 9px no-repeat,linear-gradient(#8da6cb,#8da6cb) 6px 13px/9px 2px no-repeat!important
 }
 FRAME.ygcf-forum .fc-m.re .fc-re {font-weight:800;color:var(--cf-away)!important;opacity:1!important}
+FRAME.ygcf-prog {
+  --cf-title:"매치데이";--cf-panel:#f8f0dd;--cf-head:#efe1cb;--cf-ink:#20283b;--cf-dim:#554946;
+  --cf-accent:#84203a;--cf-away:#1a547f;--cf-alt:transparent;--cf-rule:#d7cbb7;
+  --cf-x:39px;--cf-time:0px;--cf-end:auto;--cf-left:78px;--cf-right:5px;border-radius:4px!important
+}
+FRAME.ygcf-prog .ovf-h {border-top:4px solid var(--cf-accent)!important;border-bottom:3px double var(--cf-accent)!important}
+FRAME.ygcf-prog .fc-m[data-yg-f] {border-bottom:1px solid var(--cf-rule)!important}
+FRAME.ygcf-prog .fc-m[data-yg-f]::before {background-color:transparent!important}
+FRAME.ygcf-prog .fc-m[data-yg-f]::after {border-right:1px solid #b4787d}
+@media(min-width:471px) {FRAME.ygcf-prog .fc-m[data-yg-f] .fc-n {min-width:76px;border-right:1px solid var(--cf-rule)}}
 
 `.replaceAll('FRAME', '#ovRoot #ovFan .ov-fan.ygcf-skin');
   document.head.appendChild(style);
