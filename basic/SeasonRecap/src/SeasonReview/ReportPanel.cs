@@ -418,7 +418,7 @@ namespace SeasonReview
             _recapMonth = default;
             _pageIndex = 0;
             CareerSwitched(true);   // rcx-career-v1: never open with another save's kept review
-            var last = _lastShown;
+            var last = _stampUnknown && _careerStamp != null ? null : _lastShown;
             if (halfPopup)
             {
                 // Do not flash a stale page from a different day or save. A completed
@@ -533,10 +533,13 @@ namespace SeasonReview
         // and a dropped pre-read is re-armed at most 3 times per FM run (Fable S-1).
         private string _careerStamp, _stampSeen;
         private int _preReArm;
+        private bool _stampUnknown, _stampLogged;
         private bool CareerSwitched(bool now)
         {
             var stamp = SeasonController.CareerStamp();
+            _stampUnknown = stamp == null;   // v1c (Fable S-2): Open skips the kept review once while the save can't be named
             if (stamp == null) return false;
+            if (_careerStamp == null && !_stampLogged) { _stampLogged = true; Plugin.L.LogInfo("Panel: save stamp '" + stamp + "'."); }
             if (_careerStamp == null || stamp == _careerStamp) { _careerStamp = stamp; _stampSeen = null; return false; }
             if (!now && stamp != _stampSeen) { _stampSeen = stamp; return false; }
             _careerStamp = stamp; _stampSeen = null;

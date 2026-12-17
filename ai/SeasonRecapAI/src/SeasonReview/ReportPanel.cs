@@ -427,7 +427,7 @@ namespace SeasonReview
             // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
             // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
             CareerSwitched(true);   // rcx-career-v1: never open with another save's kept review
-            var last = _lastShown;
+            var last = _stampUnknown && _careerStamp != null ? null : _lastShown;
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
             _statusSlot = stale;
             _loading = true; _loadingBusySince = DateTime.MinValue;
@@ -496,10 +496,13 @@ namespace SeasonReview
         // and a dropped pre-read is re-armed at most 3 times per FM run (Fable S-1).
         private string _careerStamp, _stampSeen;
         private int _preReArm;
+        private bool _stampUnknown, _stampLogged;
         private bool CareerSwitched(bool now)
         {
             var stamp = SeasonController.CareerStamp();
+            _stampUnknown = stamp == null;   // v1c (Fable S-2): Open skips the kept review once while the save can't be named
             if (stamp == null) return false;
+            if (_careerStamp == null && !_stampLogged) { _stampLogged = true; Plugin.L.LogInfo("Panel: save stamp '" + stamp + "'."); }
             if (_careerStamp == null || stamp == _careerStamp) { _careerStamp = stamp; _stampSeen = null; return false; }
             if (!now && stamp != _stampSeen) { _stampSeen = stamp; return false; }
             _careerStamp = stamp; _stampSeen = null;
