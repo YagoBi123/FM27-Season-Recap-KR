@@ -222,7 +222,10 @@
       .chip>span:first-child {grid-column:1}
       .chip .rating {grid-row:1;grid-column:2}
       .chip b {grid-column:1/-1}
-      .cut,.name-line b,.name small,.ticker span,.chip b {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
+      .cut,.ticker span,.chip b {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
+      /* pp-narrow-v1 (jacob 12-18 '이상해져'): name and its stat line stay ONE line each at any width (full text in the row tooltip), so rows keep an even height */
+      .name,.name-line b,.name small {min-width:0}
+      .name-line b,.name small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
       .name-line b span,.chip b span {display:inline}
     }
 
@@ -606,15 +609,16 @@
       !last.own && last.home === model.home && last.name === x.name && last.t != null && last.t === model.minute));
     b.classList.toggle('hot', !bench && x.rating >= 7); if (b.disabled !== bench) b.disabled = bench;
     attr(b, 'aria-expanded', !bench && selected);
-    attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).join(' · '));
     txt(q('.kit'), x.pos || '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션 · 이름옆에 얼굴')
     face4(q('.fc img'), x.fid);
     var bodyW = bench || !cols.includes('body') ? '' : String(p.body || p.perf || '').trim(); if (/^(보통|normal|average)$/i.test(bodyW)) bodyW = '';
+    var bodyFull = bodyW; if (Array.from(bodyW).length > 8) bodyW = '';   // pp-narrow-v1: FM's long mood sentence ('동기 부여가 됐으며 …') leaves the stat line; it stays in the tooltip
     var displayName = x.name;
     if (node._ov && !bench && !selected && (displayName.length > 18 || (displayName.length > 11 && /[가-힣]/.test(displayName)))) {
       var family = ppLast(x.name);
       if (family && family !== x.name) displayName = family.length > 16 ? family : Array.from(x.name)[0] + '. ' + family;
     }
+    attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).concat(bodyFull ? [bodyFull] : []).join(' · '));
     txt(q('.name b span'), displayName); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
     // Keep full booking details in the tooltip beside the compact card.
     visible(chips, marks.length);
