@@ -352,8 +352,8 @@ namespace SeasonReview
                 var escDown = IsDown(VkEscape) && GameHasFocus();
                 if (escDown && !_escWasDown)
                 {
-                    // Both RCX chapters and original details return to the contents first.
-                    if (RxAvailable(_model) && (_rxOld || (_rxRoot != null && _rxIndex != 4)))
+                    // rcx-esc-v1 (Fable 4 N-1): same as the AI edition: only the old detail tabs go back to the contents; on a chapter Esc closes
+                    if (RxAvailable(_model) && _rxOld && !_rxFallback)
                         Guarded("recap contents", () => RxReturn(4));
                     else { _openedByUser = false; Guarded("close", () => Close()); }
                 }

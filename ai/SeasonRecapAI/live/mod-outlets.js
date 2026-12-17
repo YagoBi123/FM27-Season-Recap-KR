@@ -3458,6 +3458,9 @@
       if(anchor)anchor.insertAdjacentElement(k==='board'?'afterend':'beforebegin',jump);
       function repage(scroll) {
         const copy=renderExtra(d,g,k,s.page,s.spread,true,s,original);
+        // of-empty-v1 (Fable 4 S-1): a 별책 with no article (only the 단신 score line) stays hidden, strip and box both
+        const rest=String(copy||'').replace(/<article class="p3-brief" data-brief>[\s\S]*?<\/article>/g,'').replace(/<[^>]+>/g,'').replace(/\s+/g,'');
+        panel.style.display=jump.style.display=rest.length<24?'none':'';
         panel.innerHTML='<div class="of-head"><b>별책　/　'+e(spreadLabel(k,s.spread))+'</b><span>'+e(caption(d,g))+'</span>'+
           button('up','본지로 ↑')+'</div><div data-ofbody>'+copy+'</div><div data-ofnav></div><div role="status" class="of-status"></div>';
         if(api.links)api.links(panel,s);
