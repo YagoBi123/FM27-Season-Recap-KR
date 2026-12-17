@@ -705,7 +705,7 @@
         ov.__svClose();Y.mods.aisetup.open('',tab);
       });
     });
-    group.insertAdjacentHTML('beforeend','<div class="sv-ai-info"><h3>요청이 나가는 때</h3><p>모델이나 작성 범위를 둘러보는 동안에는 글을 생성하지 않습니다.</p><p>모델 목록 요청과 연결 시험은 제공사에 접속합니다. 연결 시험에는 비용이 들 수 있습니다.</p><p>키 삭제와 사용량 기록 삭제는 따로 진행합니다.</p></div>');
+    group.insertAdjacentHTML('beforeend','<div class="sv-ai-info"><h3>요청이 나가는 때</h3><p>모델이나 작성 범위를 둘러보는 동안에는 글을 생성하지 않습니다.</p><p>AI를 열면 모델 목록을 한 번 불러오고(무료), 연결 시험은 제공사에 접속합니다. 연결 시험에는 비용이 들 수 있습니다.</p><p>키 삭제와 사용량 기록 삭제는 따로 진행합니다.</p></div>');
     css(`.sv2 .sv-ai .st-link{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:16px}
       .st-ov .sv2 .sv-ai .st-link{padding:18px 8px!important}.sv2 .sv-ai .st-link .ns-ic{display:none}
       .sv2 .sv-ai .st-link:hover{box-shadow:inset 3px 0 var(--sv-a)}
