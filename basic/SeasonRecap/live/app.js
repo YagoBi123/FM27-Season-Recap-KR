@@ -1206,7 +1206,7 @@
       var d = state.data, fx = window.YG && YG.mods && YG.mods.gfx61;
       if (fx) fx.sync();
       if (isMini || isOverlay || !v6On() || state.mode !== 'live' || !d || !d.club || state.noClub || gameLive(d) || prsSeason(d) || d.seasonComplete || /^(preseason|review)$/.test(d.phase)) return;
-      if (!/^(now|game|matches|squad|player|training|youth)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
+      if (!/^(now|game|matches|squad|player|training|youth|market)$/.test(k) || (k === 'squad' && state.sqTab && state.sqTab !== 'now') ||
           (k === 'now' && document.documentElement.getAttribute('data-uiskin') === 'pixel-town')) return;
       if (fx) return fx.start(BUILD_TAG);
       if (MODS.gfx61 !== 'loading') loadMod('gfx61', function () {
@@ -3661,14 +3661,11 @@
     if (m && m.transferBudgetNext) strip.push(mkT('다음 시즌 예산', esc(m.transferBudgetNext), m.wageBudgetNext ? '주급 예산 ' + esc(m.wageBudgetNext) : ''));
     // v5.16.9: spent / received / net now live on top of 이적 목록.
     strip.push(mkT('평균 나이', avgAge ? num(avgAge, 1) + '세' : '–', '스쿼드 ' + players.length + '명'));
-    // need1-v1: under 6 the '📝 계약' line right below says the same number with the way to act on it.
     if (!v6On()) strip.push(mkT('계약 1년 이내', expiring + '명', expiring ? '재계약 · 매각 검토' : '급한 계약 없음', '', expiring ? 'warn' : ''));
     if (m && m.policy) strip.push(mkT('이적 정책', esc(m.policy), m.loansOut ? '임대 보낸 선수 ' + m.loansOut + '명' : '', '', 'txt'));
     var wrH = modPiece('warroom', 'html', [d]) || '';
     if (wrH) strip = strip.slice(nMoney);
     html += '<div class="mk-strip n' + strip.length + '">' + strip.join('') + '</div>';
-    // v5.16.9: one 이적 목록 card. Totals on top (spent / received / net), type filter, sort by date or fee,
-    // compact rows with a clear date and an amount bar.
     function dealsCard() {
       var ins = (m && m.arrivals || []).filter(function (t) { return t.player; }), outs = (m && m.departures || []).filter(function (t) { return t.player; });
       if (!ins.length && !outs.length) return '<div class="card"><h3>이적 목록</h3><p class="empty">이번 시즌 영입·방출이 없어요.</p></div>';
@@ -3710,12 +3707,7 @@
     }
     // v5.16.9: a 2×2 grid so the cards beside each other share one height.
     var loanH = safeCard(function () { return loanOutCard(d); });
-    // page-tidy (jacob 12-04 "중요한 건 위로, 관련 있는 것끼리"): money strip on top, then by topic —
-    // 작전실 (window open: first) · our deals (성적표 + 이적 목록) · contracts (결정 + 만료 타임라인) · squad make-up
-    // (주급 · 나이 · 임대) · the league. Window closed: contracts come before the war room.
     var sec = function (t, body) { return body ? '<div class="mk-sec"><h2 class="mk-sh">' + t + '</h2>' + body + '</div>' : ''; };
-    // screen audit C2 (jacob: "세로가 쓸데없이 길다"): 우리 거래 · 선수단 구성 · 리그 이적시장 are folders with a one-line
-    // summary; each folder remembers open/closed (localStorage yagobi.mk.fold). 작전실 and 계약 stay open.
     var mkF = {}; try { mkF = JSON.parse(localStorage.getItem('yagobi.mk.fold') || '{}') || {}; } catch (e) { mkF = {}; }
     var fold = function (id, t, sum, body) { if (!body) return ''; var open = mkF[id] != null ? mkF[id] === 1 : (id === 'deals' && wrOpen); return '<details class="mk-sec mk-fold" data-mkf="' + id + '"' + (open ? ' open' : '') + '><summary class="mk-sh"><span>' + t + '</span><em>' + sum + '</em><i class="mk-fi">' + '</i></summary><div class="mk-fb">' + body + '</div></details>'; };
     var nIn = ((m && m.arrivals) || []).filter(function (t) { return t.player; }).length, nOut = ((m && m.departures) || []).filter(function (t) { return t.player; }).length;

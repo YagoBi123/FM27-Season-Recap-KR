@@ -160,3 +160,31 @@ body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.
 .g61-youth button.g61-yn{display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:0;font:inherit;color:var(--g61-ink);text-align:left;overflow-wrap:anywhere}
 .g61-youth button.g61-yn:hover{color:var(--g61-a)}
 @media(max-width:1050px){.g61-youth>.g61-grid{grid-template-columns:minmax(0,1fr)!important}}
+
+/* 1501 | The original financial tiles keep their labels, tooltips and links. */
+#view-market.g61-on-market .mk-strip{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+#view-market.g61-on-market .mk-t{border-radius:var(--g61-radius);background:var(--g61-panel);border-color:var(--g61-line);min-width:0}
+#view-market.g61-on-market .mk-t :is(span,em){font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.g61-xstack{display:grid;gap:12px;align-content:start}
+.g61-market .g61-bars{height:clamp(132px,10vw,190px)}
+.g61-market .g61-col i{max-width:65px}
+.g61-xflow,.g61-xline{display:grid;align-items:center;gap:10px;padding:8px 0}
+.g61-xflow{grid-template-columns:4.5em 1fr auto}
+.g61-xflow>b{grid-column:3}
+#view-market:has([data-mkf="deals"][open] .dl-sum) .g61-xdeals b{display:none}
+.g61-xcap,.g61-xpast{display:flex;align-items:center;gap:12px;border-top:1px solid var(--g61-line);margin-top:8px;padding-top:12px;flex-wrap:wrap}
+.g61-xcap small{display:block;color:var(--g61-muted)}
+.g61-xline{grid-template-columns:minmax(0,1.7fr) 4em 3.2em minmax(0,1fr) minmax(6em,auto);border-bottom:1px solid var(--g61-line);padding-block:clamp(7px,.72vw,14px)}
+.g61-xline>:last-child{text-align:right}
+.g61-xhead{color:var(--g61-muted);background:var(--g61-soft);padding:7px 0}
+.g61 button.g61-xwho{display:flex;align-items:center;text-align:left;gap:8px;background:none;color:var(--g61-ink);padding:0;border:0;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
+.g61 button.g61-xwho:hover{color:var(--g61-a)}
+@container(max-width:1200px){.g61-xline{grid-template-columns:minmax(0,1.6fr) 3.8em minmax(0,1fr) auto;gap:6px}.g61-xline>:nth-child(3){display:none}}
+@container(max-width:820px){.g61-market>.g61-grid{grid-template-columns:1fr!important}}
+@container(max-width:1199px){
+ .g61-market .g61-xline{padding-block:5px}
+ .g61-market .g61-bars{height:103px}
+ .g61-market .g61-xflow{padding-block:5px}
+ .g61-market .g61-xcap,.g61-market .g61-xpast{padding-top:7px;margin-top:5px}
+ .g61-market .g61-panel{padding-block:11px}
+}
