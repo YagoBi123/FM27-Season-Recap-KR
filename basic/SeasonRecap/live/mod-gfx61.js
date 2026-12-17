@@ -1,0 +1,147 @@
+/* 6.1 | Room graphics. Read-only projections; existing room nodes stay owned by their renderers. */
+(function (Y) {
+  'use strict';
+  if (!Y || !Y.state || !Y.mods || Y.mods.gfx61) return;
+  var S=Y.state, parts=Object.create(null), sheet=null, ready=false, active=null, watching=null;
+  function add(key,fn){parts[key]=fn;}
+  function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });}
+  function n(x){
+    if(typeof x!=='number' && (typeof x!=='string'||!x.trim()))return null;
+    return isFinite(+x)?+x:null;
+  }
+  function color(c){return 'var(--g61-'+(/^(g|b|r|muted)$/.test(c)?c:'a')+')';}
+  function pct(v){return Math.round(Math.max(0,Math.min(100,n(v)||0))*100)/100;}
+  function div(c,s,attr){return '<div class="g61-'+c+'"'+(attr||'')+'>'+s+'</div>';}
+  function grid(cols,html){return div('grid',html,' style="--g61-cols:'+e(cols)+'"');}
+  function tag(l,c){return '<span class="g61-tag" style="color:'+color(c)+'">'+e(l)+'</span>';}
+  function empty(l){return div('empty',e(l||'기록을 기다리고 있습니다.'));}
+  function head(i,t,s,r){
+    return div('head','<b>'+e(('0'+i).slice(-2))+'</b><strong>'+e(t)+'</strong>'+(s?'<small>'+e(s)+'</small>':'')+(r?div('right',r):''));
+  }
+  function panel(i,t,s,h,r){return div('panel',head(i,t,s,r)+div('content',h||empty()));}
+  function tile(l,v,s,fig){return div('tile',div('text','<span>'+e(l)+'</span><strong>'+e(v==null?'—':v)+'</strong>'+(s?'<small>'+e(s)+'</small>':''))+(fig||''));}
+  function form(s){
+    var a=String(s||'').toUpperCase().match(/[WDL]/g)||[];
+    return a.length?'<span class="g61-form">'+a.slice(-12).map(function(k){
+      return '<b title="'+({W:'승',D:'무',L:'패'})[k]+'" style="color:'+color(({W:'g',D:'muted',L:'r'})[k])+'">'+k+'</b>';
+    }).join('')+'</span>':'';
+  }
+  function bar(v,c){return '<span class="g61-rail"><i style="width:'+pct(v)+'%;background-color:'+color(c)+'"></i></span>';}
+  function bars(v,l,c){
+    var a=v.map(n), top=Math.max.apply(null,[1].concat(a));
+    return div('bars',a.map(function(x,i){
+      return div('col','<b>'+e(x==null?'—':x)+'</b><i style="height:'+pct(x*100/top)*.58+'%;background-color:'+color(Array.isArray(c)?c[i]:c)+'"></i><span>'+e(l&&l[i])+'</span>');
+    }).join(''));
+  }
+  function ring(p,l,c){
+    return '<span class="g61-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><g fill="none" stroke-width="6" transform="rotate(-90 36 36)"><circle cx="36" cy="36" r="31" stroke="var(--g61-line)"/><circle cx="36" cy="36" r="31" pathLength="100" stroke="'+color(c)+'" stroke-dasharray="'+pct(p)+' 100"/></g></svg><b>'+e(l)+'</b></span>';
+  }
+  function spark(v,c,reverse){
+    var a=v.map(n), valid=a.filter(function(x){return x!=null;});
+    if(valid.length<2)return empty('두 경기 이상의 기록이 필요합니다.');
+    var lo=Math.min.apply(null,valid), hi=Math.max.apply(null,valid), marks='', path='', points=[];
+    function flush(){
+      if(points.length>1){
+        var first=points[0].split(',')[0], last=points[points.length-1].split(',')[0], coords=points.join(' ');
+        path+='<polygon points="'+first+',74 '+coords+' '+last+',74" fill="currentColor" opacity=".12"/><polyline points="'+coords+'" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" fill="none"/>';
+      }
+      points=[];
+    }
+    a.forEach(function(val,i){
+      if(val==null){flush();return;}
+      var x=4+392*i/(a.length-1), y=hi===lo?38:6+64*(reverse?val-lo:hi-val)/(hi-lo);
+      var xy=x.toFixed(2)+','+y.toFixed(2); points.push(xy);
+      marks+='<path d="M'+xy+'h.001" vector-effect="non-scaling-stroke" stroke="currentColor" stroke-width="6" stroke-linecap="round"><title>'+e(val)+'</title></path>';
+    });flush();
+    return '<svg class="g61-spark" role="img" aria-label="'+e(a.map(function(x){return x==null?'—':x;}).join(' → '))+'" style="color:'+color(c)+'" viewBox="0 0 400 76" preserveAspectRatio="none"><path d="M0 7H400M0 38H400M0 69H400" stroke="var(--g61-line)" stroke-dasharray="4 4"/>'+path+marks+'</svg>';
+  }
+  function initials(name){
+    var s=String(name||'').trim().split(/\s+/);
+    return (s.length>1?s[0].slice(0,1)+s[s.length-1].slice(0,1):s[0].slice(0,2)).toUpperCase();
+  }
+  function chip(name,club){var label=initials(name);if(club&&label===name&&/^[가-힣]{2}$/.test(label))label=label[0];return '<span class="g61-chip'+(club?' g61-club':'')+'" title="'+e(name)+'" aria-hidden="true">'+e(label||'—')+'</span>';}
+  function pitch(list,id){
+    var cols=Object.create(null),dots='';
+    (list||[]).slice(0,11).forEach(function(p){if(p&&n(p.line)!=null)(cols[+p.line]||(cols[+p.line]=[])).push(p);});
+    var rows=Object.keys(cols).sort(function(a,b){return a-b;});
+    if(!rows.length)return empty('선발 위치 정보가 없습니다.');
+    rows.forEach(function(k,i){
+      var a=cols[k].sort(function(x,y){return (+x.index||0)-(+y.index||0);});
+      a.forEach(function(p,j){
+        var x=rows.length===1?50:10+80*i/(rows.length-1),y=100-(j+.5)*100/a.length;
+        dots+='<span class="g61-dot" title="'+e((p.pos||'')+' '+p.name)+'" style="left:'+x+'%;top:'+y+'%;'+(id!=null&&String(id)===String(p.id)?'background:var(--g61-a)':'')+'">'+e(initials(p.name))+'</span>';
+      });
+    });
+    return div('pitch','<svg viewBox="0 0 300 152" aria-hidden="true" preserveAspectRatio="none"><g fill="none" stroke="#d6fbed" stroke-opacity=".48"><rect x="5" y="5" width="290" height="142"/><circle cx="150" cy="76" r="23"/><path d="M150 5V147M5 35H49V117H5M295 35H251V117H295M5 58H20V94H5M295 58H280V94H295"/></g></svg>'+dots);
+  }
+  function heat(v){
+    var r=n(v);if(r==null||r<=0||r>10)return '<span class="g61-heat">—</span>';
+    return '<span class="g61-heat" style="--hot:'+color(r>=7.5?'g':r>=7?'b':r>=6.5?'muted':'r')+'">'+r.toFixed(1)+'</span>';
+  }
+  var K={e:e,n:n,grid:grid,head:head,panel:panel,tile:tile,tag:tag,form:form,bar:bar,bars:bars,ring:ring,spark:spark,pitch:pitch,chip:chip,heat:heat,empty:empty,
+    row:function(h){return div('row',h);},between:function(h){return div('between',h);}};
+  function byId(id){return document.getElementById(id);}
+  function eligible(){
+    var d=S.data;
+    return ready && document.body.classList.contains('v6') && d && S.mode==='live' && d.club && !S.noClub &&
+      !(Y.prsSeason && Y.prsSeason(d)) && d.phase!=='review' && d.phase!=='preseason' && !d.seasonComplete &&
+      !(d.liveMatch && d.liveMatch.match && d.liveMatch.match.live);
+  }
+  function remove(root,key){
+    if(!root)return;
+    var box=root.querySelector('.g61-'+key+'.g61');
+    if(box)box.remove();
+    root.classList.remove('g61-on-'+key,'g61-surface');
+  }
+  function paint(root,key){
+    var result,box=root.querySelector('.g61-'+key+'.g61');
+    try {result=parts[key](root,S.data,K,Y);}catch(ignore){}
+    if(!result || !result.html){if(box||root.classList.contains('g61-surface'))remove(root,key);return;}
+    var ref=result.at, parent=ref?ref.parentNode:root;
+    if(!parent||!root.contains(parent))return;
+    if(!box){box=document.createElement('div');box.className='g61 g61-'+key;}
+    if(box._html61!==result.html){
+      var opened=box.querySelector('details[open]');
+      box.innerHTML=result.html;box._html61=result.html;
+      if(opened&&box.querySelector('details'))box.querySelector('details').open=true;
+    }
+    if(!root.classList.contains('g61-on-'+key))root.classList.add('g61-on-'+key,'g61-surface');
+    var next=ref?(result.after?ref.nextSibling:ref):parent.firstChild;
+    if(box!==next && (box.parentNode!==parent || box.nextSibling!==next))parent.insertBefore(box,next);
+  }
+  function sync(){
+    if(watching)watching.disconnect();
+    var key=S.view, room=byId('view-'+key), drawer=byId('drawer'), card=byId('drawerCard'), ok=eligible();
+    if(!ok || !parts[key] || !S.userChose || !room || !room.classList.contains('on') ||
+        (key==='now' && document.documentElement.getAttribute('data-uiskin')==='pixel-town'))room=null;
+    if(active && room!==active.node){remove(active.node,active.key);active=null;}
+    if(room){paint(room,key);active={key:key,node:room};}
+    var profile=ok && parts.player && card && S.player && drawer && !drawer.hidden;
+    if(profile)paint(card,'player');
+    else if(card&&card.classList.contains('g61-on-player'))remove(card,'player');
+    if(!watching)return;
+    // Only the active root is watched. Do not observe our own writes, match ticks, hidden views or unrelated subtrees.
+    if(room)watching.observe(room,{childList:true,subtree:key==='game',attributes:true,attributeFilter:['data-sqt','data-trt']});
+    if(profile){
+      watching.observe(card,{childList:true});
+      watching.observe(drawer,{attributes:true,attributeFilter:['hidden']});
+    }
+  }
+  function safe(){try{sync();}catch(ignore){}}
+  function start(tag){
+    if(sheet)return;
+    sheet=document.createElement('link');sheet.rel='stylesheet';
+    sheet.href='/v6-gfx61.css?b='+encodeURIComponent(tag||'');
+    sheet.onload=function(){
+      ready=true;
+      if(window.MutationObserver)watching=new MutationObserver(safe);
+      window.addEventListener('yagobi:uiskin',safe);
+      safe();
+    };
+    sheet.onerror=function(){sheet.remove();sheet=null;};
+    document.head.appendChild(sheet);
+  }
+  Y.mods.gfx61={start:start,sync:safe};
+})(window.YG);
