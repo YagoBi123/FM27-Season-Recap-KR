@@ -125,3 +125,23 @@ body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.
 .g61-player .g61-panel:first-child{background:linear-gradient(120deg,var(--g61-panel),color-mix(in srgb,var(--g61-g) 8%,var(--g61-panel)))}
 @container(max-width:810px){.g61-player>.g61-grid:last-child{grid-template-columns:1fr!important}}
 @container(max-width:575px){.g61-player>.g61-grid:not(:last-child){grid-template-columns:1fr 1fr!important}}
+/* Keep the native week and readiness chart. Only the week tab changes tracks. */
+#view-training.g61-on-training .trn-k :is(span,small,b){white-space:normal;overflow-wrap:anywhere}
+#view-training.g61-on-training :is(.trn-k span,.trn-k small,.yu5-traxis span,.yu5-trrow small,.yu5-trcols,.yu5-trdate,.yu5-tday strong,.yu5-trkey,.yu5-stat small,.yu5-foot){font-size:13px}
+#view-training.g61-on-training .trn-k{border-radius:var(--g61-radius)}
+#view-training.g61-on-training .yu5-training{--yu5-trfill:var(--g61-b)}
+#view-training.g61-on-training .yu5-tgame{--yu5-trfill:var(--g61-a)}
+#view-training.g61-on-training .yu5-tlow{--yu5-trfill:var(--g61-g)}
+#view-training.g61-on-training .yu5-ttrack i{border-radius:var(--g61-radius) var(--g61-radius) 0 0}
+.g61-training{display:grid;gap:12px;align-content:start;margin-bottom:12px}
+.g61-training .g61-trline{display:grid;grid-template-columns:minmax(0,1.7fr) 5ch minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--g61-line);text-align:right}
+.g61-training .g61-trhurt{display:flex;gap:8px 16px;flex-wrap:wrap}
+.g61-training button.g61-trname{display:flex;align-items:center;text-align:left;gap:8px;background:none;border:0;color:var(--g61-ink);font:inherit;padding:0;min-width:0;overflow-wrap:anywhere}
+.g61-training button.g61-trname:hover{color:var(--g61-a)}
+@media(min-width:1150px){
+ #view-training.g61-on-training.view.view.on[data-trt="week"]{display:grid!important;grid-template-columns:minmax(0,1.54fr) minmax(342px,1fr);gap:0 14px;align-items:start}
+ #view-training.g61-on-training.view.view.on[data-trt="week"]>:is(.g61-training,.trn-wk){grid-column:auto!important}
+ #view-training.g61-on-training.view.view.on[data-trt="week"]>.trn-chk{grid-column:1/-1!important}
+ #view-training.g61-on-training.view.view.on[data-trt="week"]>.trn-wk:has(.yu5-trready){grid-column:1/-1!important}
+ #view-training.g61-on-training.view.view.on[data-trt="week"]>.trn-wk:has(.yu5-trready)~.trn-chk{grid-column:auto!important}
+}

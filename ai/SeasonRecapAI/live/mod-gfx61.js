@@ -288,6 +288,30 @@ add('player',function(root,d,K,Y){
     K.grid('1.5fr 1fr',K.panel(1,'경기별 평점',seq.length?'최근 '+seq.length+'건 · 이전 → 최근':'',chart,seq.length?K.tag('평균 '+(seq.reduce(function(a,b){return a+b},0)/seq.length).toFixed(2),'g'):'')+
     K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적',bars||K.empty('아직 비교할 기록이 없습니다.')))}
 });
+add('training',function(root,d,K){
+  var wk=root.querySelector('.trn-wk');
+  if(!wk||root.getAttribute('data-trt')!=='week')return null;
+  var squad=(Array.isArray(d.squad)?d.squad:[]).filter(function(p){return p&&p.name;});
+  var hurt=squad.filter(function(p){return p.injured;});
+  var rows=squad.filter(function(p){return K.n(p.minutes)>0;}).sort(function(a,b){return b.minutes-a.minutes;}).slice(0,6);
+  function fit(p){var n=K.n(p.cond);return n!=null&&n>=0&&n<=100?n:null;}
+  var fitness=rows.some(function(p){return fit(p)!=null;});
+  function who(p){
+    return '<button class="g61-trname" type="button" data-pid="'+K.e(p.name)+'"'+(p.id!=null?' data-puid="'+K.e(p.id)+'"':'')+'>'+K.chip(p.name,false)+'<b>'+K.e(p.name)+'</b></button>';
+  }
+  var list=rows.map(function(p){
+    var t=fit(p),m=K.n(p.minutes);
+    return '<div class="g61-trline">'+who(p)+'<b>'+m+'′</b>'+
+      (fitness?(t==null?'<span>미확인</span>':K.bar(t,'g')+'<b>'+t+'%</b>'):K.bar(m*100/rows[0].minutes,'b'))+'</div>';
+  }).join('');
+  var day=String(d.gameDate||'').slice(0,10),up=Array.isArray(d.next)&&d.next.filter(function(g){return g&&g.opp&&g.date&&g.date>=day;})[0];
+  var next=up?K.tag(String(up.date).slice(5,10).replace('-','.')+' · '+up.opp,'a'):'';
+  var caption=fitness?'누적 출전 시간 · 현재 체력':'누적 시간 · 최다 출전 대비';
+  var board=K.panel(1,fitness?'출전과 회복':'출전 시간',rows.length?caption:'',list||K.empty('출전 시간이 기록되면 선수별로 비교합니다.'),next);
+  var injury=hurt.length?'<div class="g61-trhurt">'+hurt.slice(0,4).map(who).join('')+'</div>':K.empty(squad.length?'선수단에 부상 표시가 없습니다.':'선수단 정보를 기다립니다.');
+  if(hurt.length>4)injury+='<details><summary>나머지 '+(hurt.length-4)+'명</summary><div class="g61-trhurt">'+hurt.slice(4).map(who).join('')+'</div></details>';
+  return {at:wk,after:true,html:board+K.panel(2,'부상 선수','',injury,squad.length?K.tag(hurt.length+'명',hurt.length?'r':'g'):'')};
+});
   function byId(id){return document.getElementById(id);}
   function eligible(){
     var d=S.data;
