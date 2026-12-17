@@ -2626,6 +2626,129 @@
   @container p3o (width<720px){.s2 .p3o-views{grid-template-columns:1fr;gap:16px}.s2 .p3o-views section+section{padding:16px 0 0;border-left:none;border-top:1px solid #526070}.s2 .p3o-strip>b{flex-basis:95px;font-size:15px;padding-right:19px}.s2 .p3o-score>div{flex-direction:column}.s2 .p3o-score>div:nth-child(3){flex-direction:column-reverse}.s2 .p3o-talk{grid-template-columns:1fr}}
   `);
     })();
+    // Daily Whistle. A snapshot can establish that a target was met, not
+    // the order of two breakthroughs between snapshots.
+    (function () {
+      function scorers(d) {
+        return p3Rows(d.squad).filter(p=>p.name && p3Scope(d,p) && natural(p.goals) &&
+          !(natural(p.apps) && !+p.apps && +p.goals) && api.squadPlayer(d,p))
+          .sort((x,y)=>+y.goals- +x.goals);
+      }
+      function race(d,prev,rows) {
+        const last=prev[0]?.v3?.whistle;
+        if(!Array.isArray(last) || last.length!==5 || !last.every(natural)) return null;
+        const [l,r,u,v,target]=last, pair=[l,r].map(id=>rows.find(p=>p3Same(p.id,id)));
+        if(!l || !r || l===r || u>=target || v>=target || !pair[0] || !pair[1] ||
+            +pair[0].goals<u || +pair[1].goals<v) return null;
+        return {pair,target,over:pair.filter(p=>+p.goals>=target)};
+      }
+      vStamp.whistle=({d,prev,f})=>{
+        if(!f.current) return null;
+        const rows=scorers(d), before=race(d,prev,rows);
+        const [a,b]=rows;
+        if(!a || !b || !+a.goals || ![a.id,b.id].every(x=>natural(x) && +x>0)) return null;
+        const target=before && !before.over.length && before.pair.includes(a) && before.pair.includes(b) ?
+          before.target : +a.goals+1;
+        return [+a.id,+b.id,+a.goals,+b.goals,target];
+      };
+      const svg=(left,right)=>'<svg viewBox="0 0 446 271" aria-hidden="true"><path d="M0 202L446 33 446 88 0 243Z" fill="#86192d"/>'+
+        '<g transform="translate(320 44) scale(1.05) rotate(10)">'+p3Jersey(right,true)+'</g>'+
+        '<g transform="translate(118 23) scale(1.15) rotate(-9)">'+p3Jersey(left,false)+'</g></svg>';
+      const fields=(p,items)=>items.filter(([k])=>natural(p[k])).map(([k,u])=>+p[k]+u).join('　·　');
+      const tile=p=>'<div><h3>'+e(p.name)+'</h3>'+e(fields(p,[['apps','경기'],['assists','도움']]))+'</div>';
+      const row=(l,r)=>'<div class="p3w-line s2-between"><b>'+e(l)+'</b><span>'+e(r)+'</span></div>';
+      vPress.whistle=({d,f,s,prev,pick,say})=>{
+        if(!f.current) return '';
+        const rows=scorers(d), [x,y]=rows;
+        if(!x || !y || !+x.goals) return '';
+        const a=+x.goals, b=+y.goals, gap=a-b, target=a+1, page=s.page||0;
+        const left=p3Detail(d,x).shots, right=p3Detail(d,y).shots, shots=natural(left) && natural(right);
+        const shirt=gap===1?'딱 한 골!':gap ? gap+'골 차!' : '나란히 '+a+'골!';
+        const strip='<div class="p3w-strip">'+tile(x)+'<b>'+a+'<small>골</small></b><em>VS</em><b>'+b+'<small>골</small></b>'+tile(y)+'</div>';
+        const before=race(d,prev,rows), met=before && before.over;
+        const report=()=>{
+          if(!met || !met.length) return '';
+          const done=met.map(p=>p.name+' '+p.goals+'골').join('　·　');
+          return '<div class="p3w-report">'+row('지난 호의 질문　/　'+before.target+'골',done)+
+            say(met.length===2 ? pick('두 선수 모두 목표에 닿았다. 이번 집계로는 누가 앞섰는지 가릴 수 없다.',
+              '지난 호의 목표를 둘 다 채웠다. 도달 순서는 확인되지 않았다.',
+              '둘 다 기준을 넘겼거나 채웠다. 그 사이의 골 순서는 판정하지 않는다.',
+              '이번에 확인한 이름은 둘이다. 두 호 사이의 순서를 보여 주는 기록은 없다.') :
+            pick('두 사람 중 한 명이 목표를 채웠다.','지난 호에 정한 기준에 닿은 선수는 한 사람이다.','기준선을 넘거나 채운 쪽은 한 명뿐이다.','한 사람은 아직 기록을 향해 달리고 있다.'))+'</div>';
+        };
+        const compare='<div class="p3w-box">'+[x,y].map((p,j)=>{
+          const n=[left,right][j];
+          return '<div><h3>'+e(p.name)+'</h3>'+row('누적 득점',+p.goals+'골')+
+            (natural(p.apps)?row('출전',+p.apps+'경기'):'')+(natural(p.minutes)?row('출전 시간',+p.minutes+'분'):'')+
+            (natural(n)?row('선수 상세 · 슈팅',+n+'회'):'')+'</div>';
+        }).join('')+'</div>';
+        let body='';
+        if(!page) {
+          const cover='<div class="p3w-cover"><div><b>선수단 누적　·　득점 비교</b><h2>둘 사이,<br><span>'+shirt+'</span></h2></div>'+svg(x,y)+'</div>';
+          const summary=pick(x.name+'에게는 '+(target-a)+'골, '+y.name+'에게는 '+(target-b)+'골이 남았다.',
+            '한 골이 더해지면 표지의 숫자도 달라진다. 두 선수의 격차는 어떻게 바뀔까?',
+            '선수단 득점표에 두 이름이 걸렸다. 다음 표지의 기준은 '+target+'골이다.',
+            '같은 유니폼을 입은 두 선수, 이번 목표는 '+target+'골이다. '+y.name+'에게 필요한 득점은 '+(target-b)+'골이다.');
+          body=cover+strip+'<div class="p3w-copy">'+report()+'<h3>누가 '+target+'골에 닿을까?</h3>'+
+            say(summary+(shots ? pick(' 선수 상세의 슈팅은 각각 '+left+'회와 '+right+'회다.',
+              ' 슈팅 횟수만 놓고 보면 둘의 차이는 '+Math.abs(left-right)+'회다.',
+              ' 두 선수가 슈팅한 횟수는 '+left+'회, '+right+'회로 기록돼 있다.',
+              ' 득점표 옆에 슈팅 기록도 펼쳤다. '+x.name+' '+left+'회, '+y.name+' '+right+'회다.') : ''))+
+            '<small>득점·출전·도움은 선수단 누적'+(shots?'　/　슈팅은 선수 상세 기준':'')+'</small></div>';
+        } else if(page===1) {
+          body=strip+'<div class="p3w-copy"><h2>'+(shots?'슈팅까지 놓고 보면?':'출전 기록을 펼치다')+'</h2>'+compare+
+            (shots?say(pick('득점 차이는 '+gap+'골, 슈팅 차이는 '+Math.abs(left-right)+'회다. '+x.name+'의 '+left+'회와 '+y.name+'의 '+right+'회는 선수 상세에 찍혀 있다.',
+              '슈팅이 골로 바뀐 비율을 따져 보고 싶다. 그런데 선수단 득점과 선수 상세의 슈팅이 어디까지 같은 경기를 담고 있을까?',
+              '두 선수의 슈팅 수는 '+Math.abs(left-right)+'회 차이다. 전체 슈팅에서 골문 안쪽으로 향한 수를 한 번 더 나눠 볼 만하다.',
+              '선수단 표에서는 골을, 개인 상세에서는 슈팅을 찾았다. 두 선수 모두 같은 항목끼리 비교했다.')):'')+
+            (natural(x.apps) && natural(y.apps)?say(pick('출전은 '+x.apps+'경기와 '+y.apps+'경기다. 같은 한 경기로 적혀 있어도 뛴 시간이 같다는 뜻은 아니다.',
+              '경기 수의 차이는 '+Math.abs(x.apps-y.apps)+'경기다. 선발이었는지 후반에 투입됐는지도 눈여겨볼 대목이다.',
+              '출전 시간의 영향을 보려면 경기 수만 세는 데서 한 걸음 더 나가야 한다.',
+              '얼마나 자주 나섰을까? 앞쪽 이름 옆에는 '+x.apps+'경기, 뒤쪽에는 '+y.apps+'경기가 적혀 있다.')):'')+
+            '<details><summary>선수단 득점 전체　·　'+rows.length+'명</summary>'+rows.map(p=>row(p.name,p.goals+'골')).join('')+'</details></div>';
+        } else if(page===2) {
+          body=strip+'<div class="p3w-copy"><h2>득점표가 말해 주지 않는 것</h2>'+compare+
+            say(pick('득점 한 줄로 결정력을 판정할 수 있을까? 골문 바로 앞에서 받은 공과 먼 거리에서 때린 공은 슈팅 하나로 똑같이 적힌다. 어느 선수가 더 좋은 기회를 잡았는지까지 이 표에 나오진 않는다.',
+              '몇 경기에서 몇 골을 넣었는지가 전부일까? 출전 시간과 슛을 시도한 위치가 다르면 같은 득점 수도 전혀 다른 이야기다.',
+              '한 경기에서 여러 골을 넣어도 골은 그만큼 늘어난다. 득점한 경기 수는 누적 득점과 별개다. 어느 쪽이 꾸준했는지는 날짜를 펼쳐 봐야 한다.',
+              '골을 마무리하는 능력과 기회를 맞는 횟수는 다르다. 득점 숫자 하나에 선발 자리까지 걸 수 없는 이유다.'))+
+            say(pick('집계한 경기의 범위가 맞는다는 근거 없이 서로 다른 표에서 전환율을 뽑지는 않았다.',
+              '선수단 누적 득점은 리그 득점왕 순위가 아니다.',
+              '비교는 확인한 선수단 안에서만 가능하다. 다른 구단의 공격수는 이 표에 없다.',
+              '두 표에 같은 선수가 등장해도 대회와 기간까지 같은지는 별도 확인이 필요하다.'))+'</div>';
+        } else {
+          body=strip+'<div class="p3w-copy"><h2>다음 표지의 조건　·　'+target+'골</h2>'+report()+
+            [x,y].map(p=>row(p.name,'남은 득점　'+(target-p.goals)+'골')).join('')+
+            say(pick('다음 호에는 누가 이 숫자에 닿았는지부터 확인한다. 두 사람 모두 목표에 도착했다면 누가 앞섰는지는 득점 순서가 필요하다.',
+              '이번에 적은 두 선수의 기록을 다음 득점표와 맞춰 보자. 둘의 숫자가 한꺼번에 바뀔 수도 있다.',
+              '먼저 살필 건 두 사람의 누적 득점이다. 골을 넣은 시각이 없다면 한 경기 안의 순서를 따지지 않는다.',
+              '표지를 차지할 이름은 아직 빈칸이다. 같은 시즌의 선수단 누적 기록으로 다음 호에 다시 겨룬다.'))+'</div>';
+        }
+        return '<article class="p3w"><div class="p3w-mast s2-between"><b>'+e(name('whistle',d))+'</b><span>득점 경쟁 특집　/　'+e(d.club)+'</span></div>'+
+          body+p3Folio(s,['맞대결',shots?'슈팅 비교':'출전 비교','반론','다음 기록'])+'</article>';
+      };
+    })();
+    styles.push(`
+  .s2 .p3w{color:#fff8e8;background:#211a21}
+  .s2 .p3w-mast{font-weight:bold;padding:10px clamp(16px,2.4cqw,34px)}
+  .s2 .p3w-mast b{font:italic 400 clamp(30px,3.7cqw,42px)/1.25 var(--fat);letter-spacing:.01em}
+  .s2 .p3w-cover{display:grid;grid-template-columns:51fr 49fr;align-items:center;gap:12px;padding:0 2.6cqw;background:repeating-linear-gradient(115deg,#d32b22 0 25px,#cf2821 25px 27px)}
+  .s2 .p3w-cover>div{padding:20px 0;transform:rotate(-3deg)}
+  .s2 .p3w-cover b{display:inline-block;background:#220f19;padding:4px 10px}
+  .s2 .p3w-cover h2{font:400 clamp(46px,7.6cqw,82px)/1.1 var(--fat);letter-spacing:-.045em;text-shadow:3px 5px #701826;margin:12px 0 0}
+  .s2 .p3w-cover h2 span{color:#ffdf66}.s2 .p3w-cover svg{display:block;width:100%;max-height:267px}
+  .s2 .p3w-strip{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:clamp(8px,1.9cqw,24px);padding:10px clamp(13px,2.6cqw,34px);background:#ffdc60;color:#281920;border-block:4px solid #2b1721;font-size:14px;font-weight:bold}
+  .s2 .p3w-strip h3,.s2 .p3w-copy h3{font:400 clamp(21px,2.6cqw,30px)/1.22 var(--fat);margin:0 0 4px;letter-spacing:0}
+  .s2 .p3w-strip div:last-child{text-align:right}.s2 .p3w-strip b{font:400 clamp(33px,5.2cqw,58px)/1 var(--fat)}.s2 .p3w-strip small{font-size:.43em}
+  .s2 .p3w-strip em{font:italic 400 23px var(--fat);color:#a11424}
+  .s2 .p3w-copy{background:#fff6df;color:#271f21;padding:16px clamp(16px,2.6cqw,34px)}
+  .s2 .p3w-copy p{font-size:16px;line-height:1.6;margin:6px 0}.s2 .p3w-copy small{color:#6f4b4a;font-size:13px}
+  .s2 .p3w-copy h2{font:400 clamp(23px,3.3cqw,38px)/1.25 var(--fat);margin:0 0 16px}
+  .s2 .p3w-copy summary{cursor:pointer;font-weight:bold;padding:10px 0}.s2 .p3w-box{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-bottom:10px}
+  .s2 .p3w-line{border-top:1px solid #997b60;padding:7px 0}.s2 .p3w-report{border-left:4px solid #b42126;padding:5px 12px;margin-bottom:12px;background:#f4e4c8}
+  .s2 .p3w-report .p3w-line{border-top:none}.s2 .p3w .p3-folio{margin:0;padding-inline:2cqw;color:#ffdf6b}
+  @container stand2 (max-width:650px){.s2 .p3w-cover,.s2 .p3w-box{grid-template-columns:1fr}.s2 .p3w-cover>div{transform:none}.s2 .p3w-strip{grid-template-columns:1fr 1fr}.s2 .p3w-strip em{display:none}.s2 .p3w-strip div:last-child{grid-area:1/2}.s2 .p3w-strip b:last-of-type{text-align:right}}
+  `);
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
