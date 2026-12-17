@@ -20,7 +20,7 @@
     openai: [/^gpt-\d+(\.\d+)?-mini$/i, /^gpt-\d+(\.\d+)?$/i, null],
     gemini: [/^gemini-\d+(\.\d+)?-flash-lite(-preview)?$/i, /^gemini-\d+(\.\d+)?-flash(-preview)?$/i, /^gemini-\d+(\.\d+)?-pro(-preview)?$/i]
   };
-  function ver(x) { var m = /(\d+(?:\.\d+)?)/.exec(x); return m ? parseFloat(m[1]) : 0; }
+  function ver(x) { var m = /(\d+)(?:\.(\d+))?/.exec(x); return m ? +m[1] * 1000 + (+m[2] || 0) : 0; }
   // [{t:'fast', id:'…'}, …] for this provider, or [] when the list is not here yet / the service has no such kinds.
   function tiers(pid, m) {
     var rx = TIER_RX[pid], list = m && m.models; if (!rx || !list || !list.length) return [];
@@ -76,20 +76,20 @@
       + (t ? (t.ok ? '<div class="as-res ok"><b>연결 성공</b> <small>' + esc(t.model || '') + ' · ' + ((t.ms || 0) / 1000).toFixed(1) + '초</small><q>' + esc(t.said || '') + '</q></div>'
         : '<div class="as-res bad"><b>연결 실패</b><code>' + esc(t.error || '') + '</code><button type="button" class="ghost s" data-as-help>문제 해결</button></div>') : '')
       + '<p class="as-hint">모델 목록은 AI를 열 때 한 번 불러와요(요금 없음). 연결 시험은 선택한 주소로 보냅니다. 시험은 사용량 표에 잡히지 않으며 요금이 발생할 수 있습니다.</p>'
-      + '<div class="as-acts"><button type="button" class="ghost" data-as-test' + (st.busy ? ' disabled' : '') + '>' + (st.busy === 'test' ? '시험 중…' : '실제 요청으로 연결 시험') + '</button>'
-      + '<button type="button" class="primary" data-as-save' + (st.busy ? ' disabled' : '') + '>' + (using ? '현재 연결 저장' : '저장하고 이 AI로 전환') + '</button></div></div>';
+      + '<div class="as-acts"><button type="button" class="ghost" data-as-test' + (st.busy && st.busy !== 'list' ? ' disabled' : '') + '>' + (st.busy === 'test' ? '시험 중…' : '실제 요청으로 연결 시험') + '</button>'
+      + '<button type="button" class="primary" data-as-save' + (st.busy && st.busy !== 'list' ? ' disabled' : '') + '>' + (using ? '현재 연결 저장' : '저장하고 이 AI로 전환') + '</button></div></div>';
   }
 
   // mpick-v1: 3 buttons + one drop-down (loaded by itself); typing a name stays possible under '직접 입력…'.
   function modelRow(p, m) {
     var cur = st.cur[p.id] != null ? st.cur[p.id] : (p.model || ''), tl = tiers(p.id, m), tag = {};
     tl.forEach(function (x) { tag[x.id] = ' · ' + x.t[1] + ' ' + x.t[2]; });
-    var ids = m && m.models || [], inList = !cur || ids.indexOf(cur) >= 0, typed = st.typed[p.id] || (ids.length && !inList) || !ids.length && !!cur;
+    var ids = m && m.models || [], inList = !cur || ids.indexOf(cur) >= 0, typed = st.typed[p.id] || !ids.length || !inList;
     var opts = '<option value="">' + esc(m && m.pick ? '알아서 고르기 (' + m.pick + ')' : '알아서 고르기') + '</option>'
       + ids.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x + (tag[x] || '')) + '</option>'; }).join('')
       + '<option value="__typed"' + (typed && ids.length ? ' selected' : '') + '>직접 입력…</option>';
-    return '<div class="as-f col"><span>모델' + (cur ? '　<b class="as-cur">' + esc(cur) + '</b>' : '') + '</span>' + tierBtns(tl, cur, 'data-as-tier')
-      + '<div class="as-mrow">' + (ids.length ? '<select data-as-msel aria-label="모델 목록">' + opts + '</select>' : '<span class="as-mwait">' + (st.busy === 'list' ? '모델 목록 불러오는 중…' : m && m.error ? '목록을 못 불러왔어요' : p.needsKey && !p.key ? '키를 넣으면 목록이 떠요' : '목록 없음') + '</span>')
+    return '<div class="as-f col"><span>모델</span>' + tierBtns(tl, cur, 'data-as-tier')
+      + '<div class="as-mrow">' + (ids.length ? '<select data-as-msel aria-label="모델 목록">' + opts + '</select>' : '<span class="as-mwait">' + (st.busy === 'list' ? '모델 목록 불러오는 중…' : m && m.error ? '목록을 못 불러왔어요' : p.needsKey && !p.key ? '키를 넣고 저장하면 목록이 떠요' : '목록 없음') + '</span>')
       + '<input type="text" data-as-model spellcheck="false" class="' + (typed ? '' : 'as-hide') + '" value="' + esc(cur) + '" placeholder="모델 이름">'
       + '<button type="button" class="ghost s" data-as-list title="모델 목록 다시 불러오기">' + (st.busy === 'list' ? '…' : '↻') + '</button></div>'
       + (m && m.error ? '<p class="as-err">' + esc(m.error) + '</p>' : '') + '</div>';
@@ -243,8 +243,8 @@
       + '.as-prows{display:flex;flex-direction:column;gap:6px}.as-prow{display:grid;grid-template-columns:minmax(110px,.35fr) 1fr;gap:6px}.as-prow input{min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}'
       + '.as-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.as-k{padding:10px 12px;border-radius:10px;background:rgba(var(--acc-rgb),.08)}.as-k small,.as-k span{display:block;font-size:11.5px;opacity:.75}.as-k b{font-size:20px}'
       + '.as-bars{display:flex;align-items:flex-end;gap:3px;height:46px;margin:10px 0}.as-bars i{flex:1;background:var(--acc);opacity:.7;border-radius:3px 3px 0 0}'
-      + '.as-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.as-seg button{padding:8px;border-radius:9px;border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;cursor:pointer}.as-seg button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}.as-seg small{display:block;font-size:11px;opacity:.7}'
-      + '.as-tier{margin:2px 0 6px}.as-tier small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-cur{font-weight:700;color:var(--acc-t,var(--acc))}.as-mrow{display:flex;gap:6px;align-items:center}.as-mrow select,.as-mrow input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}.as-mrow .as-hide{display:none}.as-mwait{flex:1;font-size:12.5px;color:var(--muted)}'
+      + '.as-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.as-seg button{padding:8px;border-radius:9px;border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;cursor:pointer}.as-seg button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}.as-seg small{display:block;font-size:11px;opacity:.7}'
+      + '.as-tier{margin:2px 0 6px}.as-tier small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-mrow select option{background:var(--panel,#121924);color:var(--ink,#e8ecf2)}.as-mrow{display:flex;gap:6px;align-items:center}.as-mrow select,.as-mrow input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}.as-mrow .as-hide{display:none}.as-mwait{flex:1;font-size:12.5px;color:var(--muted)}'
       + '.as-lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}.as-list{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.as-list div{display:flex;gap:10px}.as-list div b{flex:1}';
     e.textContent += '.as-ov .as-box{width:min(924px,100%);font-variant-numeric:tabular-nums;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}'
       + '.as-ov :is(.as-box,.as-change,.as-now,.as-tile,.as-detail,.lv-c,.lv-feats label,.as-k,.as-b,.as-acts button,.as-tabs button,.lv-plan button){border-radius:3px}'
@@ -291,7 +291,7 @@
   // answers 404 'not found' here. Say so in words instead of a JSON error.
   var NO_AI = '지금 쓰는 야고비는 기본판이라 AI를 고를 수 없어요. AI가 신문 · 비서 대화 · 분석 글을 쓰게 하려면 야고비 설치·관리에서 AI판으로 설치해 주세요. (기본판 기능은 그대로 다 써요)';
   function load() { return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) { if (r.status === 404) return { error: NO_AI }; return r.json(); }).then(function (s) { st.setup = s; if (!st.sel) st.sel = current() || 'auto'; render(); }).catch(function (e) { st.setup = { error: '설정을 읽지 못했어요: ' + e }; render(); }); }
-  function done(s, msg) { st.setup = s; render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
+  function done(s, msg) { st.setup = s; if (st.models[st.sel] && st.models[st.sel].error) { delete st.models[st.sel]; delete st.asked[st.sel]; } render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
 
   function open(pick, tab) {
     var old = document.querySelector('.as-ov'); if (old) { if (typeof old._ygCloseAi === 'function') old._ygCloseAi(); else old.remove(); }
@@ -310,11 +310,11 @@
       if (t.matches && t.matches('[data-as-feat]')) { c2 = Y.aiLvLoad(); c2.feats[t.getAttribute('data-as-feat')] = t.checked; Y.aiLvSave(c2); st.redraw = true; render(); return; }
       if (t.matches && t.matches('[data-as-carlv]')) { Y.aiLvCareerSet(Y.state.data, t.value); st.redraw = true; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }
     });
-    ov.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('[data-as-model]')) st.cur[st.sel] = e.target.value.trim(); });
+    ov.addEventListener('input', function (e) { var t = e.target, a = t.matches && t.matches('[data-as-model]') ? 'data-as-tier' : t.matches && t.matches('[data-as-climodel]') ? 'data-as-clitier' : ''; if (!a) return; if (a === 'data-as-tier') st.cur[st.sel] = t.value.trim(); ov.querySelectorAll('[' + a + ']').forEach(function (x) { var on = x.getAttribute(a) === t.value.trim(); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
     ov.addEventListener('click', function (e) {
       var b;
       if ((b = e.target.closest('[data-as-tier]'))) { st.cur[st.sel] = b.getAttribute('data-as-tier'); st.typed[st.sel] = false; var mi2 = ov.querySelector('[data-as-model]'); if (mi2) mi2.value = st.cur[st.sel]; render(); return; }
-      if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'); if (ci) ci.value = b.getAttribute('data-as-clitier'); ov.querySelectorAll('[data-as-clitier]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); return; }
+      if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'), cid = (st.sel || '').slice(4); if (ci) ci.value = b.getAttribute('data-as-clitier'); post('/api/ai/setup', { for: 'cli-' + cid, model: ci ? ci.value : '' }).then(function (s2) { if (s2.error) { try { Y.toast && Y.toast('⚠️', s2.error, ''); } catch (x) { } return; } done(s2, '모델을 ' + (ci ? ci.value : '') + '(으)로 저장했어요'); }); return; }
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       if ((b = e.target.closest('[data-as-tab]'))) { st.tab = b.getAttribute('data-as-tab'); st.redraw = true; render(); if (st.tab === 'notes' && !st.notes) loadNotes(); if (st.tab === 'usage') loadUsage(); return; }
       if ((b = e.target.closest('[data-as-clisave]'))) { var cm = document.querySelector('.as-ov [data-as-climodel]'); post('/api/ai/setup', { for: 'cli-' + b.getAttribute('data-as-clisave'), model: cm ? cm.value.trim() : '' }).then(function (s) { if (s.error) { try { Y.toast && Y.toast('⚠️', s.error, ''); } catch (x) { } return; } done(s, '모델을 저장했어요'); }); return; }
