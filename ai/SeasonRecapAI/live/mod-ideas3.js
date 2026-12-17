@@ -137,3 +137,128 @@
     return '';
   };
 })(window.YG);
+
+// 0902 · One expandable row per game day. The calendar never changes the stored diary.
+(function (Y) {
+  'use strict';
+  var api = Y.mods.ideas3 = Y.mods.ideas3 || {}, esc = Y.esc;
+  function style() {
+    if (document.getElementById('i3dy-style')) return;
+    var sheet = document.createElement('style');
+    sheet.id = 'i3dy-style';
+    sheet.textContent = `
+.i3dy{--dy-line:var(--hair,var(--line));--dy-date:5.25em;min-width:0;font:inherit;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.i3dy .dy-mhead{flex-wrap:wrap;gap:4px 12px;padding:9px 2px;margin:0}
+.i3dy .dy-mhead span,.i3dy .i3dy-date,.i3dy .i3dy-aux{font-size:13px;color:var(--muted);font-weight:600}
+.i3dy-plan{padding:0 10px 2px;background:var(--soft);border-radius:8px;margin-bottom:10px}
+.i3dy-plan .dy-mhead b{color:var(--acc-t,var(--acc))}
+.i3dy-day{margin:0;padding:0;border:0;border-bottom:1px solid var(--dy-line);min-width:0}
+.i3dy .i3dy-line{padding:10px 2px;display:grid;grid-template-columns:var(--dy-date) minmax(0,1fr) 14px;align-items:baseline;gap:6px;list-style:none}
+.i3dy .i3dy-line::-webkit-details-marker{display:none}
+.i3dy summary{cursor:pointer}
+.i3dy summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.i3dy summary:hover,.i3dy details[open]>.i3dy-line{background:var(--soft)}
+.i3dy summary.i3dy-line::after{content:"";display:block;width:6px;height:6px;align-self:center;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
+.i3dy details[open]>summary.i3dy-line::after{transform:rotate(225deg)}
+.i3dy .i3dy-events{min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-weight:650}
+.i3dy .i3dy-events>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.i3dy .i3dy-events>span+span{border-left:1px solid var(--dy-line);padding-left:12px}
+.i3dy .i3dy-events .i3dy-result{border-left:3px solid var(--draw,#929292);padding-left:8px}
+.i3dy .i3dy-events .i3dy-W{border-color:var(--win,#40a878)}
+.i3dy .i3dy-events .i3dy-L{border-color:var(--loss,#db675d)}
+.i3dy .i3dy-detail{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:7px 2px 9px calc(var(--dy-date) + 8px);font-size:13px}
+.i3dy .i3dy-detail>*{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.i3dy .i3dy-detail .face,.i3dy .i3dy-detail .i3dy-logo{align-self:center;width:20px;height:20px;object-fit:contain}
+.i3dy .i3dy-detail .nt-btn{opacity:1;color:var(--ink);background:var(--soft);width:auto;min-width:40px;padding:3px 8px;font-size:12px}
+.i3dy .i3dy-more{padding:7px 2px;font-weight:650;font-size:13px;color:var(--muted)}
+`;
+    document.head.appendChild(sheet);
+  }
+  function day(value) {
+    var s = String(value || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    var t = Date.parse(s);
+    return isFinite(t) && new Date(t).toISOString().slice(0, 10) === s ? s : '';
+  }
+  function detail(d, e) {
+    var pic = '';
+    if (e.kind === 'transfer' && /^\d+$/.test(e.pid)) {
+      pic = Y.faceHtml(e.pid, String(e.title || '').replace(/ (영입|이적)$/, ''), 'face');
+    } else if (e.kind === 'match') {
+      pic = e.logo != null ? '<img class="i3dy-logo" loading="lazy" src="' + esc(Y.logoSrc(e.logo)) + '" alt="" onerror="this.remove()">' : Y.teamLogo(d, e.opp, 'i3dy-logo');
+    }
+    return '<div class="i3dy-detail">' + pic + '<b>' + esc(e.title) + '</b>' +
+      (e.text ? '<span class="i3dy-aux">' + esc(e.text) + '</span>' : '') +
+      (e.kind === 'own' ? '<button type="button" class="nt-btn" data-ddel="' + esc(e.id) + '" aria-label="이 일기 삭제">삭제</button>' : '') + '</div>';
+  }
+  function weight(e) {
+    return e.kind === 'match' ? 0 : e.kind === 'transfer' || e.kind === 'injury' ? 1 : e.kind === 'ach' ? 3 : 2;
+  }
+  function row(d, key, events, plan) {
+    events.sort(function (a, b) { return weight(a) - weight(b); });
+    var titles = events.slice(0, 3).map(function (e) {
+      var result = e.kind === 'match' && /^[WDL]$/.test(e.res) ? ' class="i3dy-result i3dy-' + e.res + '"' : '';
+      return '<span' + result + '>' + esc(e.title || e.text) + '</span>';
+    }).join('');
+    if (events.length > 3) titles += '<span class="i3dy-aux">+' + (events.length - 3) + '건</span>';
+    var label = !key ? '날짜 미상' : (plan ? key.slice(2) : key.slice(5)).replace(/-/g, '.');
+    var date = key ? '<time class="i3dy-date" datetime="' + key + '">' + label + '</time>' : '<span class="i3dy-date">' + label + '</span>';
+    var contents = date + '<span class="i3dy-events">' + titles + '</span>';
+    if (events.length <= 3 && !events.some(function (e) { return e.text || e.kind === 'own' || e.kind === 'transfer' || (e.kind === 'match' && !e.fixture); })) {
+      return '<div class="i3dy-day i3dy-line">' + contents + '</div>';
+    }
+    return '<details class="i3dy-day"><summary class="i3dy-line">' + contents + '</summary>' +
+      events.map(function (e) { return detail(d, e); }).join('') + '</details>';
+  }
+  api.diary = function (d, list, kind) {
+    style();
+    var today = day(d.gameDate), byDate = Object.create(null), missing = [], seen = new Set();
+    function add(e) {
+      var date = day(e.date);
+      if (!date) { missing.push(e); return; }
+      if (e.kind === 'match') seen.add(date + '|' + e.opp);
+      (byDate[date] || (byDate[date] = [])).push(e);
+    }
+    list.slice().reverse().forEach(add);
+    // The active-injury list has no onset dates. Use only the dated medical log.
+    if ((kind === 'all' || kind === 'injury') && Array.isArray(d.medical && d.medical.log)) {
+      d.medical.log.forEach(function (i) {
+        var date = i && day(i.date);
+        if (!date || !i.player || (today && date > today)) return;
+        var key = JSON.stringify([date, i.id, i.player, i.what]);
+        if (seen.has(key)) return;
+        seen.add(key);
+        add({kind:'injury', date:date, title:i.player + ' 부상', text:[i.what, i.duration].filter(Boolean).join(' · ')});
+      });
+    }
+    if (today && (kind === 'all' || kind === 'match') && Array.isArray(d.next)) {
+      d.next.forEach(function (g) {
+        var date = g && day(g.date);
+        if (!date || date <= today || !g.opp || g.res || seen.has(date + '|' + g.opp)) return;
+        var where = g.home === true ? ' (홈)' : g.home === false ? ' (원정)' : '';
+        add({kind:'match', date:date, opp:g.opp, logo:g.logo, fixture:true, title:[g.comp, g.opp + where].filter(Boolean).join(' '), text:g.stage});
+      });
+    }
+    var months = Object.create(null), future = [], html = '';
+    Object.keys(byDate).sort().reverse().forEach(function (key) {
+      if (today && key > today) future.push(key);
+      else { var m = key.slice(0, 7); (months[m] || (months[m] = [])).push(key); }
+    });
+    if (future.length) {
+      var plan = future.reverse().map(function (key) { return row(d, key, byDate[key], true); });
+      html += '<section class="i3dy-plan"><div class="dy-mhead"><b>예정</b><span>가까운 날짜순</span></div>' +
+        plan.slice(0, 2).join('') + (plan.length > 2 ? '<details><summary class="i3dy-more">나머지 일정</summary>' + plan.slice(2).join('') + '</details>' : '') + '</section>';
+    }
+    Object.keys(months).forEach(function (m) {
+      var counts = {W:0, D:0, L:0};
+      var rows = months[m].map(function (key) {
+        byDate[key].forEach(function (e) { if (e.kind === 'match' && /^[WDL]$/.test(e.res)) counts[e.res]++; });
+        return row(d, key, byDate[key], false);
+      });
+      var record = counts.W + counts.D + counts.L ? '<span>' + counts.W + '승 ' + counts.D + '무 ' + counts.L + '패</span>' : '';
+      html += '<section class="dy-month"><div class="dy-mhead"><b>' + m.slice(0, 4) + '년 ' + Number(m.slice(5)) + '월</b>' + record + '</div>' + rows.join('') + '</section>';
+    });
+    missing.forEach(function (e) { html += row(d, '', [e], false); });
+    return '<div class="dy-list i3dy">' + (html || '<p class="empty">표시할 날짜별 기록이 없습니다.</p>') + '</div>';
+  };
+})(window.YG);
