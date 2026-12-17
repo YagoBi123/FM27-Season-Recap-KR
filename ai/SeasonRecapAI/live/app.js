@@ -4185,49 +4185,92 @@
     var from = (m.from || '').split('-');
     return from.length === 3 && +from[2] > 3 ? (+from[1]) + '월 ' + (+from[2]) + '일부터' : '';
   }
-  // kiosk-b-v1 (jacob 12-11 '이거 반 줄이고 옆에 가판대' → card B '큰 1면 + 헤드라인 4줄'): 이달의 선수 shares its row with a 가판대 card:
-  //   the picked paper's front page big on the left, four other papers' headlines on the right, 가판대 펼치기 → 클럽하우스 › 가판대.
-  //   Light: the headlines are made once per match (mod-outlets loads on idle only when the last match changed) and kept in yagobi.kiosk.
   var KS = { busy: '' };
-  function kioskId(d) { var g = (d.recent || []).filter(function (x) { return x && x.gf != null; })[0]; return g ? [g.date, g.opp, g.gf + '-' + g.ga, d.club || ''].join('|') : ''; }
-  function kioskGet() { try { return JSON.parse(localStorage.getItem('yagobi.kiosk') || 'null'); } catch (e) { return null; } }
-  function kioskBuild(d, id) {
-    if (KS.busy === id) return; KS.busy = id;
-    var run = function () { loadMod('outlets', function () { var M = window.YG.mods && window.YG.mods.outlets; if (!M || !M.headline) { KS.busy = ''; return; }
-      var star = 'daily'; try { star = (JSON.parse(localStorage.getItem('yagobi.outlets') || '{}') || {}).star || 'daily'; } catch (e) { }
-      var O = (M.outlets || []).slice(), cut = function (s) { var t = document.createElement('textarea'); t.innerHTML = String(s || '').replace(/<[^>]+>/g, ''); return t.value.replace(/\s+/g, ' ').trim(); }   /* ks-ent-v1: the headline comes escaped; decode once so esc() doesn't print &quot; */, nm = function (o) { return o.k === 'chron' ? (String(d.club || '').split(' ').pop() || '') + ' 크로니클' : o.name; };
-      var big = O.filter(function (o) { return o.k === star; })[0] || O[0], rest = O.filter(function (o) { return o !== big && o.k !== 'offside'; });
-      var g = (d.recent || []).filter(function (x) { return x && x.gf != null; })[0] || {}, res = g.gf > g.ga ? '승' : g.gf < g.ga ? '패' : '무';
-      var K = { id: id, big: { k: big.k, n: nm(big), h: cut(M.headline(d, big.k, 0)) }, rows: rest.slice(0, 4).map(function (o) { return { k: o.k, n: nm(o), h: cut(M.headline(d, o.k, 0)) }; }).filter(function (r) { return r.h; }),
-        dk: (g.opp || '') + ' ' + g.gf + '-' + g.ga + ' ' + res, n: O.length };
-      if (!K.big.h) { KS.busy = ''; return; }
-      try { localStorage.setItem('yagobi.kiosk', JSON.stringify(K)); } catch (e) { }
-      var box = document.querySelector('#view-now .ks-card'); if (box) { var w = document.createElement('div'); w.innerHTML = kioskCard(d); if (w.firstChild) box.replaceWith(w.firstChild); }
-    }); };
-    try { (window.requestIdleCallback || function (f) { return setTimeout(f, 400); })(run, { timeout: 3000 }); } catch (e) { setTimeout(run, 400); }
+  function kioskGame(d) { return (d.recent || []).find(x => x && x.gf != null); }
+  function kioskId(d, g=kioskGame(d)) {
+    return g && g.date && g.opp && [g.gf,g.ga].every(n=>Number.isInteger(n)&&n>=0)
+      ? [g.date,g.opp,g.gf+'-'+g.ga,d.club||''].join('|') : '';
   }
-  function kioskCard(d) {
-    var id = kioskId(d); if (!id) return '';
-    var K = kioskGet(); if (!K || K.id !== id || /&(quot|amp|#39|lt|gt);/.test(JSON.stringify(K))) { kioskBuild(d, id); return '<div class="card ks-card ks-wait"><h3>🗞 가판대<small>오늘의 1면</small></h3><p class="empty">신문 7곳이 1면을 찍는 중이에요…</p></div>'; }
-    return '<div class="card ks-card"><h3>🗞 가판대<small>오늘의 1면 · ' + esc(K.dk) + '</small></h3><div class="ks-b">'
-      + '<button type="button" class="ks-cv k-' + esc(K.big.k) + '" data-v6tab="stand"><span class="ks-mh">' + esc(K.big.n) + '</span><b>' + esc(K.big.h) + '</b><small>지난 경기 ' + esc(K.dk) + '</small></button>'
-      + '<div class="ks-tk">' + K.rows.map(function (r) { return '<button type="button" data-v6tab="stand"><i class="k-' + esc(r.k) + '">' + esc(r.n) + '</i><span>' + esc(r.h) + '</span></button>'; }).join('') + '</div></div>'
-      + '<div class="ks-ft"><span>신문 ' + (K.n || 7) + '곳이 1면이 다 달라요</span><button type="button" class="primary" data-v6tab="stand">가판대 펼치기 →</button></div></div>';
+  function kioskResult(g) {
+    return g.opp+' '+g.gf+'-'+g.ga+' '+(g.gf>g.ga?'승':g.gf<g.ga?'패':'무');
   }
-  // ks-side-v1 (jacob 12-11 '가판대를 다음경기있는 네모 밑에넣자' · '감독체크리스트보다는 위'): the 가판대 card sits in the right column,
-  //   right under 다음 경기 and above 감독 체크리스트 (it used to pair with 이달의 선수 in the middle column)
-  function homeKsPlace(v, d) {
-    if (!v6On() || state.noClub) return;
-    var ck = v.querySelector('.card.brief.nb-info'); if (!ck || !ck.parentNode) return;
-    var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; }
-    var w = document.createElement('div'); w.innerHTML = k; var c = w.firstChild; if (c && c.classList) c.classList.add('ks-side');
-    var had = v.querySelectorAll('.ks-card');   // clk-only-v1: the same card already in place stays (no remove + insert every second)
-    if (c && had.length === 1 && had[0].nextSibling === ck && had[0]._ksRaw === k) return;   // compared with the html it was made from (balanceCols strips heading emoji in place)
-    [].forEach.call(had, function (x) { if (x.parentNode) x.parentNode.removeChild(x); });   // setView keeps unchanged nodes: never two
-    if (!k || !c) return;
-    c._ksRaw = k; ck.parentNode.insertBefore(c, ck); try { v6Unemoji(c); } catch (e) { }
+  function kioskGet(key='kiosk') {
+    try { return JSON.parse(localStorage.getItem('yagobi.'+key)); } catch(e) { return null; }
   }
-  function kioskPair(d, month) { if (!month || !v6On()) return month; var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; } return k ? '<div class="ks-pair"><div class="ks-in">' + month + k + '</div></div>' : month; }
+  function kioskStar(O) {
+    var pref=kioskGet('outlets');
+    return O.find(o=>pref && o.k===pref.star) || O[0];
+  }
+  function kioskNode(k) {
+    var w=document.createElement('div');
+    w.innerHTML=k;
+    var c=w.firstChild;
+    c.classList.add('ks-side');
+    c._ksRaw=k;
+    return c;
+  }
+  function kioskBuild(d,id) {
+    if (KS.busy===id) return;
+    KS.busy=id;
+    var run=()=>loadMod('outlets',()=>{
+      if (KS.busy!==id) return;
+      KS.busy='';
+      var M=window.YG && window.YG.mods && window.YG.mods.outlets;
+      if (!M || !M.headline || !M.outlets || !M.outlets.length || state.data && kioskId(state.data)!==id) return;
+      var g=kioskGame(d);
+      if (kioskId(d,g)!==id) return;
+      var idx=d.recent.indexOf(g), O=M.outlets, big=kioskStar(O), t=document.createElement('textarea');
+      function paper(o) {
+        t.innerHTML=String(M.headline(d,o.k,idx)||'').replace(/<[^>]+>/g,'');
+        var n=o.k==='chron'?String(d.club||'').split(' ').pop()+' 크로니클':o.name;
+        return {k:o.k,n,h:t.value.replace(/\s+/g,' ').trim()};
+      }
+      var K={id,big:paper(big),dk:kioskResult(g),n:O.length,
+        rows:O.filter(o=>o!==big&&o.k!=='offside').slice(0,4).map(paper).filter(r=>r.h)};
+      if (!K.big.h) return;
+      KS.fallback=null;
+      try { localStorage.setItem('yagobi.kiosk',JSON.stringify(K)); } catch(e) { KS.fallback=K; }
+      var box=document.querySelector('#view-now .ks-card');
+      if (box) box.replaceWith(kioskNode(kioskCard(d,K)));
+    },()=>{ if (KS.busy===id) KS.busy=''; });
+    try { window.requestIdleCallback(run,{timeout:3000}); } catch(e) { setTimeout(run,400); }
+  }
+  function kioskCard(d,ready) {
+    var g=kioskGame(d), id=kioskId(d,g);
+    if (!id) return '';
+    var K=ready || KS.fallback || kioskGet(), b=K && K.big;
+    var valid=r=>r && typeof r.h==='string' && r.h.trim();
+    // A different cover can be selected in the open stand. Never load it just to check.
+    var M=window.YG && window.YG.mods && window.YG.mods.outlets;
+    var O=M && M.outlets, star=O && O.length && kioskStar(O);
+    if (!ready && (!K || K.id!==id || !valid(b) || star && star.k!==b.k || /&(quot|amp|#39|lt|gt);/.test(JSON.stringify(K)))) {
+      kioskBuild(d,id);
+      return '<div class="card ks-card ks-wait"><h3>가판대</h3><p class="empty">신문 1면을 찍는 중이에요…</p></div>';
+    }
+    var rows=(Array.isArray(K.rows)?K.rows:[]).filter(valid).slice(0,4);
+    var date=String(g.date).replace(/^\d{4}-(\d\d)-(\d\d)$/,(_,m,d)=>+m+'월 '+(+d)+'일');
+    var venue=typeof g.home==='boolean'?'<small>'+(g.home?'홈':'원정')+' 경기</small>':'';
+    var count=Number.isInteger(K.n)&&K.n>0?'신문 '+K.n+'곳 · ':'';
+    var btn='<button type="button" data-v6tab="stand" ', title=r=>'title="'+esc((r.n?r.n+' · ':'')+r.h)+'"';
+    return '<div class="card ks-card h4-ks"><h3>가판대<small>'+esc(date)+' · '+esc(kioskResult(g))+'</small></h3><div class="ks-b">'
+      +btn+title(b)+' class="ks-cv k-'+esc(b.k)+'"><span class="ks-mh">'+esc(b.n)+'</span><b>'+esc(b.h)+'</b>'+venue+'</button>'
+      +(rows.length?'<div class="ks-tk">'+rows.map(r=>btn+title(r)+'><i class="k-'+esc(r.k)+'">'+esc(r.n)+'</i><span>'+esc(r.h)+'</span></button>').join('')+'</div>':'')+'</div>'
+      +'<div class="ks-ft"><span>'+count+'1면 '+(rows.length+1)+'개 미리보기</span>'+btn+'class="primary">가판대 펼치기 →</button></div></div>';
+  }
+  function homeKsPlace(v,d) {
+    if (!v6On()||state.noClub) return;
+    var ck=v.querySelector('.card.brief.nb-info');
+    if (!ck || !ck.parentNode) return;
+    var k='';
+    try { k=kioskCard(d); } catch(e) {}
+    var had=v.querySelectorAll('.ks-card');
+    if (k&&had.length===1&&had[0].nextSibling===ck&&had[0]._ksRaw===k) return;
+    had.forEach(x=>x.remove());
+    if (!k) return;
+    var c=kioskNode(k);
+    ck.parentNode.insertBefore(c,ck);
+    try { v6Unemoji(c); } catch(e) {}
+  }
   function monthCard(d) {
     var [m, prev] = d.months || [], p = m && monthMvp(m);
     if (!p) return '';
