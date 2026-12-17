@@ -220,7 +220,7 @@ namespace SeasonReview
             // The switch file is read by TickInFm (runs first each frame, only while a match is live).
             if (!_igOn)
             {
-                if (_igObject != null) HideInFmGoal("off");
+                if (_igObject != null || _igSteps != null) HideInFmGoal("off");
                 return;
             }
 
@@ -265,7 +265,7 @@ namespace SeasonReview
                 {
                     if (_igBind != GoalBind.None) DismissInFmGoal();
                     if (Parked(KickPart.Goal)) return;
-                    if (_igObject != null) HideInFmGoal("no live match");
+                    if (_igObject != null || _igSteps != null) HideInFmGoal("no live match");
                     _igHomeRaw = _igAwayRaw = null;
                     _igHs = _igAs = -1;
                     _igCounts.Clear();
@@ -964,7 +964,7 @@ namespace SeasonReview
             {
                 if (!_igOn || !_goalRecovery.CanRun(Environment.TickCount64) ||
                     (_igObject != null && _igSteps == null)) return;
-                if (_igObject == null && !PrepareInFmDocument("goal")) return;
+                if (_igObject == null && _igSteps == null && !PrepareInFmDocument("goal")) return;
                 if (_igSteps == null)
                 {
                     _igCreateMs = 0d;
@@ -982,9 +982,15 @@ namespace SeasonReview
 
         private IEnumerable<(string Piece, string Op)> BuildInFmGoalSteps()
         {
-            var (host, root, _) = CreateDocument(OwnName + "InFmGoal", 2.5f, out var own);
-            _igObject = host;
-            _igSettings = own;
+            // The same document phases as CreateDocument. Only speculative warm-up
+            // suspends an inactive host. Live demand consumes any remaining phases now.
+            VisualElement root;
+            using (var draft = new PendingDocument())
+            {
+                foreach (string phase in CreateDocumentSteps(OwnName + "InFmGoal", 2.5f, draft))
+                    if (_kickRunning) yield return ("goal", phase);
+                (_igObject, root, _) = draft.Take(out _igSettings);
+            }
             _igBuiltK = InFmTextK();
             _igBuilt720 = PpPanelScale() < 0.74f;
             float w = PpPx(IgBandBoxW), h = PpPx(IgBandBoxH);

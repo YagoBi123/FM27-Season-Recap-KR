@@ -37,7 +37,8 @@ namespace SeasonReview
         private static int ListReadsPerFrame => Boost ? 12 : 4;
         private static int MaxOpenRequests => Boost ? 1536 : 384;
         private readonly System.Diagnostics.Stopwatch _frameWatch = new();
-        private bool OverFrameBudget => Boost && _frameWatch.Elapsed.TotalMilliseconds > BoostFrameMs;
+        private LeagueSlice _league;
+        private bool OverFrameBudget => _league != null ? !_league.Room : Boost && _frameWatch.Elapsed.TotalMilliseconds > BoostFrameMs;
         private const int RequestFrames = 240;
         private int _requestFrames = RequestFrames;
         private const int MaxFrames = 60 * 90;     // hard stop
@@ -204,30 +205,63 @@ namespace SeasonReview
             return false;
         }
 
+        // Opt in only from the idle division sampler. Keep the slice on this
+        // reader until Finish, even if a kick cancels the job during cleanup.
+        internal bool StartLeague(Bindings bindings, Il2CppSystem.Object owner, Spec spec, Action<GameRecord> done)
+        {
+            var slice = new LeagueSlice();
+            slice.Begin(System.Diagnostics.Stopwatch.GetTimestamp());
+            if (!Start(bindings, owner, spec, done)) return false;
+            _league = slice;
+            slice.End(System.Diagnostics.Stopwatch.GetTimestamp());
+            return true;
+        }
+
         /// <summary>Call once per frame.</summary>
         public void Tick()
         {
             if (!Busy) return;
+            var slice = _league;
+            if (slice == null) { TickFrame(); return; }
+            slice.Begin(System.Diagnostics.Stopwatch.GetTimestamp());
+            try { TickFrame(); }
+            finally
+            {
+                slice.End(System.Diagnostics.Stopwatch.GetTimestamp());
+                // The probe callback can immediately start a team read.
+                if (!ReferenceEquals(slice, _league))
+                    Plugin.L.LogInfo($"LeagueBase reader slices {slice.Frames}, max {slice.WorstMs:0.00} ms, over6={slice.Overruns}");
+            }
+        }
+
+        private void TickFrame()
+        {
             if (_cleaningUp)
             {
-                int remaining = CleanupPerFrame;
-                while (remaining > 0 && _open.TryDequeue(out var request))
+                // A cancelled read has no result handler. Drain at the usual
+                // count cap (still time-boxed) to free the reader for kick-off.
+                bool drain = _league == null || _done == null;
+                bool canFinish = drain || (_open.Count == 0 && _cleanupIndex == _privateCount);
+                int remaining = drain ? CleanupPerFrame : LeagueSlice.Cleanup;
+                while (remaining > 0 && (_league == null || _league.Room) && _open.TryDequeue(out var request))
                 {
                     remaining--;
                     Unbind(request);
                 }
                 if (_open.Count == 0)
                 {
-                    for (int i = 0; i < remaining && _cleanupIndex < _privateCount; i++)
+                    for (int i = 0; i < remaining && _cleanupIndex < _privateCount && (_league == null || _league.Room); i++)
                         RemoveNode(ContainerName(_cleanupIndex++));
-                    if (_cleanupIndex == _privateCount) Finish();
+                    // Keep root release and the result callback on a fresh tick.
+                    if (canFinish && _cleanupIndex == _privateCount && (_league == null || _league.Room)) Finish();
                 }
                 return;
             }
             _frames++;
             _frameWatch.Restart();
 
-            for (int i = 0; i < ListItemsPerFrame && !OverFrameBudget && _lists.TryPeek(out var work); i++)
+            int items = _league == null ? ListItemsPerFrame : LeagueSlice.ListItems;
+            for (int i = 0; i < items && !OverFrameBudget && _lists.TryPeek(out var work); i++)
             {
                 if (work.Next < work.Items.Count) ExpandItem(work, work.Items[work.Next++]);
                 if (work.Next >= work.Items.Count)
@@ -238,15 +272,17 @@ namespace SeasonReview
                     Unbind(work.Request);
                 }
             }
-            for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests && !OverFrameBudget; i++)
-                OpenScope(_scopes.Dequeue());
+            if (_league != null) OpenLeagueScopes();
+            else
+                for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests && !OverFrameBudget; i++)
+                    OpenScope(_scopes.Dequeue());
 
             // Round-robin polling bounds the number of IL2CPP calls even with many lineups.
-            int polls = Math.Min(PollsPerFrame, _open.Count);
+            int polls = Math.Min(_league == null ? PollsPerFrame : LeagueSlice.Polls, _open.Count);
             int listReads = 0, listCap = ListReadsPerFrame;
             for (int i = 0; i < polls; i++)
             {
-                if ((i & 31) == 31 && OverFrameBudget) break;
+                if ((_league != null || (i & 31) == 31) && OverFrameBudget) break;
                 var r = _open.Dequeue();
                 if (r.List != null && listReads >= listCap)
                 {
@@ -433,6 +469,31 @@ namespace SeasonReview
             BeginCleanup(false);
         }
 
+        // A single league player carries 33 values plus an optional person id.
+        // Yield within that scope. Keep it at the queue head until the last
+        // slot, including while the request queue is full.
+        private void OpenLeagueScopes()
+        {
+            while (_open.Count < MaxOpenRequests && _scopes.TryPeek(out var scope))
+            {
+                int count = scope.Spec.Values.Count;
+                int paths = count + scope.Spec.Lists.Count;
+                if (!_league.TakePath(paths, System.Diagnostics.Stopwatch.GetTimestamp(), out int index)) return;
+                if (index == 0)
+                {
+                    if (++_scopeCount > MaxScopes) { _scopes.Clear(); return; }
+                    if (count > 3) scope.GameRecord.Values.EnsureCapacity(count + 1);
+                }
+                if (index < count) Bind(scope, scope.Spec.Values[index], null);
+                else if (index < paths)
+                {
+                    var list = scope.Spec.Lists[index - count];
+                    Bind(scope, list.Path, list);
+                }
+                else OpenMetadata(_scopes.Dequeue());
+            }
+        }
+
         private void OpenScope(Scope scope)
         {
             if (++_scopeCount > MaxScopes) return;
@@ -441,6 +502,11 @@ namespace SeasonReview
             if (count > 3) scope.GameRecord.Values.EnsureCapacity(count);
             foreach (var path in scope.Spec.Values) Bind(scope, path, null);
             foreach (var list in scope.Spec.Lists) Bind(scope, list.Path, list);
+            OpenMetadata(scope);
+        }
+
+        private void OpenMetadata(Scope scope)
+        {
             if (scope.Spec.CompetitionIdPath is string competition && GameBindings.CompetitionIdProperty() is string id)
                 Bind(scope, competition + "." + id, null, competition + AwardHistory.CompetitionId);
             if (scope.Spec.ClubArtworkId && GameBindings.ClubIdProperty() is string clubId)
@@ -861,6 +927,7 @@ namespace SeasonReview
         {
             if (_cleaningUp) return;
             _cleaningUp = true;
+            if (timedOut && _league != null) _result = null; // do not publish a partial roster
             // Some values legitimately never answer (e.g. the competition of an objective that
             // has none), so unanswered values are only worth a warning on a hard timeout.
             if (timedOut)
@@ -929,6 +996,7 @@ namespace SeasonReview
             if (_privateCount > 0) RemoveNode(PrivateRoot);
             var done = _done;
             var result = _result;
+            _league = null;
             _bindings = null;
             _owner = null;
             _done = null;

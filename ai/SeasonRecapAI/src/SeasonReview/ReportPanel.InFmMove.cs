@@ -529,7 +529,14 @@ namespace SeasonReview {
             if (_activeResize?.Id != "subq") _activeResize?.CancelDrag();
             string why = tac ? "FM tactics screen" : "FM dialog";
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
-            try { ShowFmBottom(why); } catch (Exception) { }   // fm-bottom-v1: FM's own bar back while its screens are up
+            // TickInFm is bypassed during the entire dialog. Invalidate the old
+            // pick here too: FM may keep that root alive behind a new second-half bar.
+            try { ShowFmBottom(why); } catch (Exception) { }
+            _fbSquad = _fbCom = null;
+            _fbTries = 0;
+            _fbNextFind = DateTime.MinValue;
+            _fbAfterAside = _hitchLab ? 6 : 0;
+            _fbNoWhy = null;
             try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
             try {
                 if (_igObject != null) {

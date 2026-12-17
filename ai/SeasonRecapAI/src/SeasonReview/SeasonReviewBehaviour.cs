@@ -1609,7 +1609,7 @@ namespace SeasonReview
             // flags and bound save identity before *each* table or team chunk.
             var probe = SeasonSpec.BuildMatchProbe().Value("GameProcessing", "CurrentGameDate", "GameName", "GameStartDate",
                 SeasonSpec.Division + ".Name", SeasonSpec.Division + ".SeasonName");
-            if (!_reader.Start(b, _owner, probe, OnLabProbe)) return;
+            if (!_reader.StartLeague(b, _owner, probe, OnLabProbe)) return;
             _bindings = b;
             _job = Job.LabProbe;
             _labProbeUntil = now.AddSeconds(ScoutWorld.ChunkTimeoutSeconds);
@@ -1630,7 +1630,7 @@ namespace SeasonReview
             var spec = _lab.Next(raw.Get("CurrentGameDate"), raw.Get("GameName"), raw.Get("GameStartDate"));
             _labCheck = DateTime.UtcNow.AddSeconds(1);
             if (spec == null) return;
-            if (!LabIdle(b) || !_reader.Start(b, _owner, spec, OnLabChunk)) { _lab.Paused(); return; }
+            if (!LabIdle(b) || !_reader.StartLeague(b, _owner, spec, OnLabChunk)) { _lab.Paused(); return; }
             _job = Job.LabChunk; _bindings = b;
             _lab.Started();
         }

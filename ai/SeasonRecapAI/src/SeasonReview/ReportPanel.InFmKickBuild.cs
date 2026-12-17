@@ -25,6 +25,24 @@ namespace SeasonReview
 
         private KickPart _kickWarm, _kickReady, _kickWait, _kickFailed, _kickTurn;
         private KickStyle _kickStyle;
+        // At most one inactive, unpublished host. The builder iterator owns
+        // its PendingDocument and disposes it if its warm window is cancelled.
+        private KickPart _kickDraft;
+        private KickStyle _kickDraftStyle;
+        private PanelSettings _kickDraftPanel;
+        private void ClearKickDraft()
+        {
+            _kickDraft = KickPart.None;
+            _kickDraftPanel = null;
+        }
+
+        private void CancelKickDraft()
+        {
+            var draft = _kickDraft;
+            ClearKickDraft();
+            if (draft == KickPart.Goal && _igObject == null) { _igSteps?.Dispose(); _igSteps = null; }
+            if (draft == KickPart.Scorer && _scorerObject == null) { _scorerSteps?.Dispose(); _scorerSteps = null; }
+        }
         private PanelSettings _kickPanel;
         private Action _kickAction;
         private DateTime _kickQuiet, _kickLast, _kickPoll, _kickDay;
@@ -38,6 +56,7 @@ namespace SeasonReview
 
         private void StopKickWindow()
         {
+            if (_kickDraft != 0) CancelKickDraft();
             _kickQuiet = _kickPoll = default;
             _kickWait = _kickTurn = KickPart.None;
         }
@@ -48,7 +67,7 @@ namespace SeasonReview
             try { Plugin.L.LogInfo("[infm-build] warm " + message); } catch (Exception) { }
         }
 
-        private bool Parked(KickPart p) => (_kickWarm & p) != 0;
+        private bool Parked(KickPart p) => ((_kickWarm | _kickDraft) & p) != 0;
 
         // Keep delivery of a real menu notification independent of the optional push warm-up.
         private bool HoldKickBuild(string id) => id switch
@@ -62,6 +81,7 @@ namespace SeasonReview
 
         private void DropKick(KickPart parts, string why, bool boundary = false)
         {
+            if ((_kickDraft & parts) != 0) CancelKickDraft();
             _kickWarm &= ~parts;
             _kickReady &= ~parts;
             if ((parts & KickPart.Goal) != 0 && (_igObject != null || _igSteps != null)) HideInFmGoal(why);
@@ -163,6 +183,9 @@ namespace SeasonReview
                 StopKickWindow();
                 return;
             }
+            if (_kickDraft != 0 && ((_kickDraft == KickPart.Goal ? _igSteps == null : _scorerSteps == null)
+                || (KickEnabled() & _kickDraft) == 0 || InFmOwnPanels))
+                CancelKickDraft();
             var m = LiveMatch.MatchNow;
             bool card = m != null;
             if (card)
@@ -213,6 +236,11 @@ namespace SeasonReview
             {
                 _kickPoll = now.AddMilliseconds(200);
                 var day = LiveHub.GameDate?.Date ?? default;
+                if (_kickDraft != 0 && (_kickDraftStyle != KickStyleNow() || _kickDraftPanel != _sharedInFmSettings ||
+                    (_kickDay != default && day != default && _kickDay != day) ||
+                    (_kickDay != default && card && m.date != null &&
+                     _kickDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) != m.date)))
+                    CancelKickDraft();
                 if (_kickWarm != 0 && (_kickPanel == null || _kickPanel != _sharedInFmSettings
                     || InFmOwnPanels || _kickStyle != KickStyleNow() ||
                     (_kickDay != default && day != default && _kickDay != day) ||
@@ -259,6 +287,7 @@ namespace SeasonReview
             {
                 if (_hitchLab)
                     KickLog(FormattableString.Invariant($"live reuse {_kickReady}, resume {_kickWarm & ~_kickReady}, cold {available & ~_kickWarm}, idle peak {_kickPeak:0.000} ms"));
+                ClearKickDraft(); // hand any unfinished iterator to the ordinary live builder
                 _kickWarm = _kickReady = 0;
                 _kickPanel = null;
                 _kickPlayed = true;
@@ -278,6 +307,12 @@ namespace SeasonReview
             if (!KickIdle(card)) { _kickQuiet = default; return; }
             if (_kickQuiet == default) _kickQuiet = now;
             if ((now - _kickQuiet).TotalSeconds < 2 || unchecked((uint)(Time.frameCount - _kickFrame)) < 2u) return;
+            if (_kickDraft != 0)
+            {
+                _kickTurn = _kickDraft;
+                EnqueueBuild("warm", _kickAction ??= AdvanceKickBuild, true);
+                return;
+            }
             // Interleave long PP and push trees, so the short goal tree is not stuck behind them.
             for (int i = 0; i < 4; i++)
             {
@@ -308,20 +343,45 @@ namespace SeasonReview
                     StopKickWindow();
                     return;
                 }
+                if (_kickDraft != 0 && (_kickDraftStyle != KickStyleNow() || _kickDraftPanel != _sharedInFmSettings))
+                {
+                    CancelKickDraft();
+                    return;
+                }
                 // Always run the real iterator, including the first JIT of each builder.
                 switch (part)
                 {
                     case KickPart.Goal:
                         _kickCursor = 1;
                         BuildInFmGoalQueued();
-                        if (_igObject == null) return; // font walk still pending
+                        if (_igObject == null)
+                        {
+                            if (_igSteps != null)
+                            {
+                                _kickDraft = part;
+                                _kickDraftStyle = _kickStyle;
+                                _kickDraftPanel = _sharedInFmSettings;
+                            }
+                            return;
+                        }
+                        ClearKickDraft();
                         done = _igSteps == null;
                         break;
                     case KickPart.Scorer:
                         _kickCursor = 2;
                         ComputeScorerDefaultPos(out _scorerBuildWantX, out _scorerBuildWantY);
                         BuildInFmScorerQueued();
-                        if (_scorerObject == null) return;
+                        if (_scorerObject == null)
+                        {
+                            if (_scorerSteps != null)
+                            {
+                                _kickDraft = part;
+                                _kickDraftStyle = _kickStyle;
+                                _kickDraftPanel = _sharedInFmSettings;
+                            }
+                            return;
+                        }
+                        ClearKickDraft();
                         done = _scorerSteps == null;
                         break;
                     case KickPart.Pp:

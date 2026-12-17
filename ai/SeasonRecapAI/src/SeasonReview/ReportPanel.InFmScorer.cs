@@ -1370,7 +1370,7 @@ namespace SeasonReview
                 // A stale queued callback must not start a second document after the previous slice completed.
                 if (!_scorerOn || !_scorerRecovery.CanRun(Environment.TickCount64) ||
                     (_scorerObject != null && _scorerSteps == null)) return;
-                if (_scorerObject == null && !PrepareInFmDocument("scorer")) return;
+                if (_scorerObject == null && _scorerSteps == null && !PrepareInFmDocument("scorer")) return;
                 if (_scorerSteps == null)
                 {
                     _scorerCreateMs = 0d;
@@ -1388,8 +1388,16 @@ namespace SeasonReview
 
         private IEnumerable<(string Piece, string Op)> BuildInFmScorerSteps(float offsetX, float offsetY)
         {
-            var (host, root, _) = CreateDocument(OwnName + "InFmScorer", 2.04f, out var own);
-            _scorerObject = host; _scorerSettings = own; _scorerBuiltPlace = _scorerPlace;
+            // The same document phases as CreateDocument. Only speculative warm-up
+            // suspends an inactive host. Live demand consumes any remaining phases now.
+            VisualElement root;
+            using (var draft = new PendingDocument())
+            {
+                foreach (string phase in CreateDocumentSteps(OwnName + "InFmScorer", 2.04f, draft))
+                    if (_kickRunning) yield return ("scorer", phase);
+                (_scorerObject, root, _) = draft.Take(out _scorerSettings);
+            }
+            _scorerBuiltPlace = _scorerPlace;
             if (_scorerPlace != "bl") offsetY = Mathf.Max(offsetY, ScorerSafeTop());
             _scorerAppliedX = offsetX; _scorerAppliedY = offsetY;
             root.pickingMode = PickingMode.Ignore;
@@ -1645,6 +1653,7 @@ namespace SeasonReview
                 return part;
             }
 
+            if (_kickRunning) yield return ("scorer", "FjPalette");
             var main = v.Main = Box(_scorerCard, FjPlate);
             Round(main, 10 * k);
             if (_clip) main.style.overflow = _hidden;
@@ -1656,6 +1665,7 @@ namespace SeasonReview
             tab.style.alignItems = Align.Center;
             tab.style.borderLeftWidth = 6 * k;
             Pad(tab, 8);
+            if (_kickRunning) yield return ("scorer", "FjTab");
             v.Comp = Txt(tab); v.Comp.style.flexShrink = 1f;
             v.Minute = Txt(tab, 21, FjGold);
             v.Minute.style.marginLeft = 7 * k;
