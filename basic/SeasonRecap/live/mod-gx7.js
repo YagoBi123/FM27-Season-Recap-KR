@@ -436,6 +436,26 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .gx7-today .gx7-boards.lr-boards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container lrboards (width < 1100px){.gx7-today .lr-boards .lr-bcard:last-child{grid-column:1/-1}}
+/* lr5-lone-v1 (Fable 6 S-1, 1280: '승점 3점 이내' and '출전 시간 분포' each took a full, mostly empty row): a card that spans the
+   whole row lays its content out sideways, so the band is ~half as tall. Top: heading + count left, the points plot right.
+   Bottom: the four minute bands in two columns. */
+@container (width >= 800px) and (width < 1240px){
+  .gx7-today .lr-n3 .lr-cluster:last-child{display:grid;grid-template-columns:minmax(210px,30%) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:calc(var(--lr-gap) * 2);row-gap:8px;min-height:0}
+  .gx7-today .lr-n3 .lr-cluster:last-child>.lr-total{flex-wrap:wrap;gap:6px 14px}
+  .gx7-today .lr-n3 .lr-cluster:last-child>:first-child{grid-column:1;grid-row:1}
+  .gx7-today .lr-n3 .lr-cluster:last-child>.lr-total{grid-column:1;grid-row:2/4;align-self:start}
+  .gx7-today .lr-n3 .lr-cluster:last-child>.lr-bins{grid-column:2;grid-row:1/4;min-height:96px}
+  .gx7-today .lr-n3 .lr-cluster:last-child>.lr-key{grid-column:1/-1;grid-row:4}
+}
+@container lrboards (width >= 800px) and (width < 1100px){
+  .gx7-today .lr-boards .lr-bcard:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;min-height:0;align-content:start}
+  .gx7-today .lr-boards .lr-bcard:last-child>:not(.lr-min){grid-column:1/-1}
+  .gx7-today .lr-boards .lr-bcard:last-child>.lr-min{margin-inline:var(--lr-pad) 0}
+  .gx7-today .lr-boards .lr-bcard:last-child>.lr-min:nth-of-type(odd){margin-inline:var(--lr-pad) 0}
+  .gx7-today .lr-boards .lr-bcard:last-child>.lr-min+.lr-min{border-top:0}
+  .gx7-today .lr-boards .lr-bcard:last-child>.lr-min-1,.gx7-today .lr-boards .lr-bcard:last-child>.lr-min-3{margin-inline:0 var(--lr-pad)}
+  .gx7-today .lr-boards .lr-bcard:last-child>.lr-min-2,.gx7-today .lr-boards .lr-bcard:last-child>.lr-min-3{border-top:1px solid var(--gx-line)}
+}
 @container (width < 800px){.gx7-today .gx7-boards.lr-boards{grid-template-columns:minmax(0,1fr)}}
 @container lrboard (width < 350px){
   .gx7-today .lr-boards .lr-points{grid-template-columns:2em minmax(0,1fr) repeat(3,2.25em);column-gap:3px}
@@ -599,7 +619,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           lit = level + 1;
           label = name(level);
           sub = level === 4 ? '최고 등급 달성' : core.next ?
-            '다음 ' + String(core.next).replace(/까지 (?:원정 )?경기당 승점 ([\d.]+) 더/, ' · +$1') :
+            (/까지 (?:원정 )?경기당 승점 ([\d.]+) 더/.test(String(core.next)) ? '다음 ' + String(core.next).replace(/까지 (?:원정 )?경기당 승점 ([\d.]+) 더/, ' · +$1') : String(core.next)) :
             '다음 ' + name(level + 1) + ' · ' + fmt(cuts[level], 2) + '점';
         } else {
           return '<div class="lrs-grade">리그 등급 확인 중</div>';
