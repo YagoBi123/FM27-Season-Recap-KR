@@ -2116,6 +2116,152 @@
   .s2 .p3p-compare{margin-top:16px}.s2 .p3p-compare span{color:#9bdece}
   @container stand2 (max-width:750px){.s2 .p3p-grid{grid-template-columns:1fr}}
   `);
+    // The locker and the red top share an original two-colour kit, never a player image.
+    function p3Jersey(p,light) {
+      const [dark,mid,lit,ink]=light ? ['#c87a21','#f7af29','#ffd770','#701b38'] : ['#55132c','#932143','#b83a53','#fff2d1'];
+      const word=str(p.name).trim().split(/\s+/).pop().toUpperCase();
+      const num=natural(p.number) && +p.number>0 && +p.number<1000 ? +p.number : '';
+      return '<path d="M-28 3Q-1 16 28 3L69 17 104 67 74 86 61 68 65 189Q0 201 -65 189L-61 68 -74 86 -104 67 -69 17Z" fill="'+mid+'" stroke="#fff0c9" stroke-width="3"/>'+
+        '<path d="M-61 68l6 -40 4 75 9 83 -22 2ZM61 67l-6 -40 -6 74 -7 86 21 1ZM-57 100L-28 162 -43 148 -51 151ZM54 119l-26 44 17 -13 6 2Z" fill="'+dark+'"/>'+
+        '<path d="M-70 17l40 -14 6 10 -41 18 -35 36 -4 -1ZM70 17L30 3l-6 10 41 18 35 36 4 -1Z" fill="'+lit+'"/>'+
+        '<path d="M-100 61l30 18M100 61L70 79M-64 182Q0 192 64 182M-66 19l34 -12M66 19L32 7" fill="none" stroke="'+ink+'" stroke-width="4"/>'+
+        '<path d="M-28 3Q0 11 28 3Q0 39 -28 3Z" fill="'+dark+'" stroke="'+ink+'" stroke-width="3"/>'+
+        '<g text-anchor="middle" fill="'+ink+'"><text y="'+(num?49:100)+'" font-size="'+Math.min(14,96/Math.max(1,word.length))+'" font-weight="900" font-family="Arial">'+e(word)+'</text>'+
+        '<text y="154" font-size="'+(num>=100?58:91)+'" font-family="Anton,Arial">'+num+'</text></g>';
+    }
+    (function () {
+      const iso=v=>{
+        const t=str(v).slice(0,10);
+        return /^\d{4}-\d\d-\d\d$/.test(t) && Number.isFinite(Date.parse(t)) && new Date(t).toISOString().slice(0,10)===t ? t : '';
+      };
+      const stamp=t=>t.slice(0,4)+'년 '+Number(t.slice(5,7))+'월 '+Number(t.slice(8,10))+'일';
+      function roster(d) {
+        const today=iso(d.gameDate), squad=p3Rows(d.squad).filter(p=>p.name && p3Scope(d,p));
+        const con=squad.filter(p=>iso(p.contract) && (!today || iso(p.contract)>=today)).sort((p,q)=>iso(p.contract).localeCompare(iso(q.contract)));
+        const end=con.length ? iso(con[0].contract) : '';
+        return {today,squad,end,group:con.filter(p=>iso(p.contract)===end)};
+      }
+      vStamp.locker=({d,f})=>{
+        if(!f.current) return null;
+        const {squad,end,group}=roster(d), injured=squad.filter(p=>p.injured===true);
+        const id=p=>natural(p.id) && +p.id>0 && +p.id<=4294967295 && api.squadPlayer(d,p);
+        const ids=a=>a.filter(id).map(p=>+p.id);
+        return [end,ids(group),injured.length<=3 && injured.every(id) && squad.every(p=>typeof p.injured==='boolean')?ids(injured):null];
+      };
+      function cabinets(group) {
+        const rows=group.slice(0,2);
+        return '<svg viewBox="0 0 '+(rows.length===1?184:360)+' 256" aria-hidden="true">'+rows.map((p,j)=>{
+          const word=str(p.name).trim().split(/\s+/).pop().toUpperCase();
+          return '<g transform="translate('+(8+j*176)+' 0)"><rect y="7" width="169" height="242" fill="#644960"/><rect x="4" y="10" width="161" height="237" fill="#39273f"/>'+
+            '<path d="M10 14v200m15 0V14m15 0v200m15 0V14m15 0v200m15 0V14m15 0v200m15 0V14m15 0v200m15 0V14m15 0v200" stroke="#533b56"/>'+
+            '<path d="M8 30h151" stroke="#bd95a4" stroke-width="5"/><path d="M82 54v-7c0 -7 13 -4 10 -14s-15 -4 -15 1M82 49l-54 27h108z" stroke="#ffdad1" fill="none" stroke-width="2"/>'+
+            '<g transform="translate(83 58) scale(.75)">'+p3Jersey(p,j===1)+'</g><rect x="5" y="214" width="159" height="30" fill="#211827"/>'+
+            '<rect x="27" y="219" width="114" height="19" fill="#f3d7ba"/><text x="84" y="233" font-family="Arial" font-weight="800" font-size="'+Math.min(12,109/Math.max(1,word.length))+'" text-anchor="middle" fill="#29192a">'+e(word)+'</text></g>';
+        }).join('')+'</svg>';
+      }
+      const present=(p,t)=>natural(p[t]) && !(t==='starts' && natural(p.apps) && +p.starts>+p.apps);
+      const field=(p,t,u='')=>present(p,t) ? +p[t]+u : '—';
+      const sheet=group=>'<div class="p3l-table"><div><span>선수단 누적</span><span>출전</span><span>선발</span><span>시간</span></div>'+
+        group.map(p=>'<div><b>'+e(p.name)+'</b><span>'+field(p,'apps')+'</span><span>'+field(p,'starts')+'</span><span>'+field(p,'minutes','분')+'</span></div>').join('')+'</div>';
+      const note=(h,t)=>'<div class="p3l-note"><b>'+e(h)+'</b>'+t+'</div>';
+      const entry=(l,r)=>'<div class="s2-between p3l-row"><b>'+e(l)+'</b><span>'+e(r)+'</span></div>';
+      vPress.locker=({d,f,s,prev,pick,say})=>{
+        if(!f.current) return '';
+        const {today,squad,end,group}=roster(d), prior=prev[0] && prev[0].v3 && prev[0].v3.locker;
+        const page=s.page||0, changed=[], updates=[];
+        if (Array.isArray(prior) && iso(prior[0])) {
+          for(const id of p3Rows(prior[1])) {
+            const p=api.squadPlayer(d,id);
+            if (p && p.name && p3Scope(d,p) && iso(p.contract) && iso(p.contract)!==prior[0])
+              changed.push(entry(p.name,prior[0]+' → '+iso(p.contract)));
+          }
+        }
+        if(prior && Array.isArray(prior[2])) for(const p of squad) {
+          if(!p.id || typeof p.injured!=='boolean' || !api.squadPlayer(d,p)) continue;
+          const old=prior[2].includes(+p.id);
+          if (old!==p.injured && (old || p3Rows(prior[1]).includes(+p.id)))
+            updates.push(entry(p.name,p.injured?'선수단 부상 표시 추가':'선수단 부상 표시 해제'));
+        }
+        const moves=[];
+        for(const [key,verb] of [['arrivals','합류'],['departures','이탈']]) {
+          for(const r of p3Rows((d.market||{})[key])) {
+            const date=iso(r.date);
+            if (!r.player || !date || !today || date>today || r.season && !p3Same(r.season,d.season)) continue;
+            moves.push(entry(r.player,[date,r.loan?'임대':'',verb].filter(Boolean).join(' · ')));
+          }
+        }
+        const injured=[...new Set([...squad.filter(p=>p.injured===true).map(p=>p.name),...p3Rows(d.injuries).map(x=>x.player).filter(Boolean)])];
+        const n=group.length, [one,two]=group;
+        const pair=n===2 && group.every(p=>['apps','starts','minutes'].every(t=>present(p,t)));
+        let html='';
+        if (!n) {
+          if (!moves.length && !injured.length && !changed.length) return '';
+          html='<h2>선수단 소식</h2>'+moves.join('')+changed.join('')+injured.map(x=>entry(x,'부상 명단')).join('')+
+            say(pick('부상 명단만으로 복귀 날짜를 짚기는 어렵다.','선수 이동과 다음 경기의 선발 명단은 별개다.','다음에 확인할 기록은 공식 경기 출전이다.','선수단에 이름을 올린 뒤 첫 출전까지 얼마나 걸릴까?'));
+          s.pages=1;
+        } else if(!page) {
+          const names=group.slice(0,2).map(p=>p.name).join(' · ');
+          const same=pair && +one.starts===+two.starts;
+          html='<div class="p3l-spread"><div><div class="p3l-slip">계약서에 적힌 날짜<b>'+end.replace(/-/g,'.')+'</b></div>'+
+            '<div class="p3l-art">'+cabinets(group)+'</div><small>선수단 등록 정보　·　사물함 삽화</small></div><div><b class="p3l-kicker">계약 만료 예정　/　'+n+'명</b>'+
+            '<h2>'+(n>1?'같은 날 끝나는 계약,<br>'+(n===2?'두':n)+' 자리는 어떻게 될까?':'계약 만료일, 그다음은?')+'</h2>'+
+            (changed.length ? note('지난 호와 달라진 만료일',changed.join('')) : '')+
+            say(pick((n<=2?names+'의 계약 만료일은 ':n+'명의 계약서에 적힌 만료일은 ')+stamp(end)+'이다.'+(same?' 두 선수 모두 이번 시즌 선발은 '+one.starts+'회였다.':''),
+              '기용 기록부터 펼쳐 보자. '+stamp(end)+'에 계약이 끝나는 선수는 '+n+'명이다.',
+              '구단이 등록한 계약을 만료일 순으로 놓으면 '+stamp(end)+'이 첫 줄에 온다.',
+              '달력에 표시해 둘 날은 '+stamp(end)+'이다. 이날 만료되는 계약을 한데 모았다.'))+
+            sheet(group)+note('편집부가 확인한 범위',say(pick('만료일과 출전 기록까지다. 재계약을 논의 중인지, 팀을 떠날지는 아직 알 수 없다.',
+              '출전이 많고 적은 것으로 다음 계약의 조건을 가늠할 수는 없다.',
+              '계약서의 날짜는 협상 진행 상황까지 알려 주지 않는다.',
+              '정해진 건 현재 계약의 기한이다. 선수의 의중은 계약서만으로 알 수 없다.')))+'</div></div>';
+        } else if(page===1) {
+          html='<h2>출전 수 옆에 선발 횟수를 놓다</h2>'+sheet(group);
+          if(pair) html+=say(pick(one.name+'의 '+one.apps+'경기와 '+two.name+'의 '+two.apps+'경기. 출전 수만 비교하면 두 선수가 얼마나 오래 뛰었는지 알기 어렵다. 시간으로 옮겨 적으면 각각 '+one.minutes+'분과 '+two.minutes+'분이다.',
+            '두 사람의 누적 출전 시간 차이는 '+Math.abs(one.minutes-two.minutes)+'분이다. 교체 출전 때 몇 분씩 뛰었는지는 개인별 경기 기록을 열어야 보인다.',
+            '경기 수부터 보면 두 선수는 '+Math.abs(one.apps-two.apps)+'경기 차이다. 선발 횟수까지 더해 읽으면 감독이 처음부터 맡긴 기회가 얼마나 되는지도 보인다.',
+            '두 이름 옆에 선발 기록을 다시 적었다. '+one.name+' '+one.starts+'회, '+two.name+' '+two.starts+'회다. 출전 한 번의 길이는 누구에게나 같지 않다.'));
+          html+=say(pick('시즌 전체를 더한 수치로는 최근 몇 경기의 선택을 따로 볼 수 없다. 선발 명단이 바뀌었는지는 경기별로 대조할 일이다.',
+            '선발과 교체를 나누는 것만으로는 그날 맡은 역할까지 특정하기 어렵다.',
+            '계약이 끝나는 날과 경기장에 나간 횟수 사이에 인과관계가 있다고 보기는 이르다.',
+            '당장 출전 기록이 바뀌더라도 그 이유가 계약 때문이라는 근거는 없다.'));
+        } else if(page===2) {
+          html='<h2>이동과 부상</h2>'+note('날짜가 확인된 이동',moves.join('')||entry('확인된 내역','—'))+
+            note('선수단 부상 명단',injured.map(x=>entry(x,'부상 표시')).join('')||entry('명단에서 확인한 이름','—'))+updates.join('')+
+            say(pick('이동은 실제 날짜가 지난 거래만 적었다. 부상 표시가 사라져도 그날 경기에 나갔다는 뜻은 아니다.',
+              '부상 소식과 실전 출전은 따로 확인해야 한다. 등록 정보에 없는 복귀일은 비워 둔다.',
+              '입단이나 이탈을 앞둔 거래는 이 명단에서 뺐다. 실제로 유니폼을 입은 시점은 출전표에서 확인한다.',
+              '거래일은 경기 출전일이 아니다. 마찬가지로 부상 표시만 보고 현장에 나설 날을 정할 수 없다.'));
+        } else {
+          html='<h2>다음 호에서 대조할 두 가지</h2>'+note('지난 호와 달라진 만료일',changed.join('')||entry('선수 ID로 확인한 날짜 변경','—'))+
+            say(pick('같은 선수의 계약 종료일이 달라지면 이전 날짜와 새 날짜를 나란히 싣는다. 명단에서 이름이 빠진 것만으로는 다른 구단으로 옮겼다고 쓸 수 없다.',
+            '선수의 이름이 같아도 등록 번호가 일치하지 않으면 이전 계약과 이어 붙이지 않는다. 날짜 변경과 새 계약의 조건은 따로 살필 문제다.',
+            '다음 기용의 실마리는 경기 기록에 있다. 실제 선발 출전이 추가될지, 계약 날짜가 달라질지 두 항목을 따로 살핀다.',
+            '먼저 바뀔 기록은 출전 시간일까, 계약 종료일일까? 다음 명단을 받을 때까지 판단은 미룬다.'))+sheet(group);
+        }
+        return '<article class="p3l"><div class="p3l-mast s2-between"><b>'+e(name('locker',d))+'</b><span>구단 취재 수첩　/　'+(n?'계약편':'선수단')+'</span></div>'+
+          html+(n?p3Folio(s,['계약','기용','이동과 부상','후속 확인']):'')+'</article>';
+      };
+    })();
+    styles.push(`
+  .s2 .p3l{background:#f8eee6;color:#332436;padding:0 clamp(16px,2.3cqw,34px)}
+  .s2 .p3l-mast{padding:16px 0;border-bottom:1px solid #644960;font-weight:bold;color:#713f69}
+  .s2 .p3l-mast b{font:italic 800 clamp(27px,4cqw,42px)/1.23 var(--ser);letter-spacing:-.055em;color:#332436}
+  .s2 .p3l-spread{display:grid;grid-template-columns:minmax(0,40%) 1fr;gap:clamp(18px,2.5cqw,48px);padding-top:20px}
+  .s2 .p3l-slip{padding:14px 18px;background:#432d4e;color:#f6d2b6;font-weight:bold}
+  .s2 .p3l-slip b{display:block;font:clamp(30px,4.3cqw,48px)/1.3 var(--fat);color:#fff2dc;letter-spacing:.035em}
+  .s2 .p3l-art{background:#24192f}.s2 .p3l-art svg{width:100%;height:auto;max-height:260px;display:block}
+  .s2 .p3l small{display:block;color:#725a65;font-size:13px;margin-top:7px}
+  .s2 .p3l h2{font:800 clamp(23px,3.15cqw,34px)/1.32 var(--ser);margin:9px 0;letter-spacing:-.05em}
+  .s2 .p3l p{font-size:16px;line-height:1.62;margin:8px 0;color:inherit}
+  .s2 .p3l-table{border-block:1px solid #775c73;margin:12px 0}
+  .s2 .p3l-table>div{display:grid;grid-template-columns:1fr 52px 52px 69px;gap:5px;padding:7px 0;text-align:right}
+  .s2 .p3l-table>div>*:first-child{text-align:left}.s2 .p3l-table>div:first-child{font-size:14px;color:#73516a}
+  .s2 .p3l-table>div+div,.s2 .p3l-row{border-top:1px solid #b69dab;padding:7px 0}
+  .s2 .p3l-note{padding:10px 14px;border-left:3px solid #783954;background:#ebdadb;margin:10px 0}
+  .s2 .p3l-kicker,.s2 .p3l-note>b,.s2 .p3l .p3-folio .is-on{color:#762947}
+  .s2 .p3l-note p{font-size:15px;margin:4px 0}
+  @container stand2 (max-width:730px){.s2 .p3l-spread{grid-template-columns:1fr}.s2 .p3l-table>div{grid-template-columns:1fr 36px 36px 56px}}
+  `);
 
     const label={daily:'독립 칼럼',whistle:'득점 맞대결',locker:'취재 수첩',pitch:'분모와 순위',chron:'인물 연재',
       offside:'해설과 후속 방송',terrace:'독자 편지와 답장',board:'원글과 내 판단'};
