@@ -212,11 +212,11 @@ namespace SeasonReview
                 // Let the original resolver take over, never race a cancellation or reassignment.
                 if (confirmed.Count != ours || confirmed.OwnGoal || (_ngName != null &&
                     !string.IsNullOrEmpty(confirmed.Scorer) && !SameScorer(_ngName, confirmed.Scorer)))
-                { _ngRefused = _ngSerial; InFmPushStore.NativeGoal = null; DropNativeResult(); return; }
-                if (_ngName == null) { _ngRefused = _ngSerial; InFmPushStore.NativeGoal = null; DropNativeResult(); return; }
+                { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
+                if (_ngName == null) { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
                 // Keep the preview during the ordinary card bind but let the incident correct its assist.
                 if (!string.IsNullOrWhiteSpace(confirmed.Assist) && _ngHelper != null &&
-                    !SameScorer(confirmed.Assist, _ngHelper)) { _ngRefused = _ngSerial; InFmPushStore.NativeGoal = null; DropNativeResult(); return; }
+                    !SameScorer(confirmed.Assist, _ngHelper)) { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
             }
             var b = GameReader.TryGetBindings();
             if (b == null) { DropNativeResult(); return; }
@@ -230,7 +230,7 @@ namespace SeasonReview
             //   with a released score rise within seconds, so an empty popup time falls back to the live clock.
             if (minute <= 0 && string.IsNullOrWhiteSpace(t)) minute = clock;
             if (_ngName != null && ((_ngMinute != null && !string.IsNullOrWhiteSpace(t) && _ngMinute != t) || _ngPlayerId != _ngFirst.Id))
-            { _ngRefused = _ngSerial; InFmPushStore.NativeGoal = null; DropNativeResult(); return; }
+            { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
             _ngAskOwn = true;
             string name = CheckNativePerson(_ngFirst, m, minute, clock, h, a);
             bool ogNow = _ngLastOwn;
@@ -238,13 +238,13 @@ namespace SeasonReview
             if (name != null && _ngName != null && ogNow != _ngOwnGoal) name = null;
             if (name == null || (_ngName != null && _ngName != name))
             {
-                if (_ngName != null) { _ngRefused = _ngSerial; InFmPushStore.NativeGoal = null; DropNativeResult(); }
+                if (_ngName != null) { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); }
                 return;
             }
             _ngName = name; _ngOwnGoal = ogNow; if (!string.IsNullOrWhiteSpace(t)) _ngMinute = t; _ngPlayerId = _ngFirst.Id;
             // ng-web-v1 (PC 12-17 m2: card showed the name at 0.3 s but its numbers only at 4.7 s, when the web's own incident read caught up):
             //   hand the checked popup scorer to the page, which builds the full card from it at once.
-            InFmPushStore.NativeGoal = m.date + "|" + m.home + "|" + m.away + "|" + ours + "|" + (ogNow ? "1" : "0") + "|" + name;
+            InFmPushStore.SetNativeGoal(m.date + "|" + m.home + "|" + m.away + "|" + ours + "|" + (ogNow ? "1" : "0") + "|" + name);
             _ngHelper = ogNow || _ngSecond.Id == _ngFirst.Id ? null : CheckNativePerson(_ngSecond, m, minute, clock, h, a);
             if (_ngHelper == name) _ngHelper = null;
             if (_ngHelper != null && official is { } latest && latest.Count == ours &&

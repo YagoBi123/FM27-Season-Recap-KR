@@ -384,6 +384,7 @@ namespace SeasonReview
             }
             int ours = c.MineHome ? hs : @as;
             bool rollback = hs < _scorerHs || @as < _scorerAs;
+            if (rollback && _scorerHs >= 0) { try { Plugin.L.LogInfo($"[infm-scorer] rollback {_scorerHs}-{_scorerAs} → {hs}-{@as}"); } catch (Exception) { } }   // Fable c61: see if the dip reaches the core too
             if (hs != _scorerHs || @as != _scorerAs)
             {
                 if (_scorerShowing || _scorerResume || _scorerBind != null) DismissInFmScorer();

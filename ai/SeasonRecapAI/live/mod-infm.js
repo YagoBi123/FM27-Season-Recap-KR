@@ -1085,7 +1085,7 @@
     } else if (u < g.u) {
       /* goal-flap-v1 (PC 12-17 Bradford 69′ Swan: the score read dipped twice within 10 s of the goal, the card was cancelled twice and never
          showed): a lower score must hold 5 s before the goal is taken back (a VAR call takes far longer) */
-      var dn = Date.now(); if (!g.dropAt) g.dropAt = dn; if (dn - g.dropAt < 5000) return;
+      var dn = Date.now(); if (!g.dropAt) { g.dropAt = dn; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goal-diag dip] ' + g.u + '→' + u + ' raw ' + m.hs + '-' + m.as + ' replay=' + m.replay }).catch(function () { }); } catch (e) { } } if (dn - g.dropAt < 5000) return;
       g.dropAt = 0;
       fjWhoLog(d, g.cur, 'cancelled');
       g.cur = null; g.sent = Object.create(null); g.us = {}; g.review = Date.now();
