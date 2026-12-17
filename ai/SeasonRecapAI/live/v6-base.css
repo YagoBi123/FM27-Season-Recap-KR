@@ -852,11 +852,14 @@ body.v6 #view-now .hh-bx small { display: block; font-size: 12px; color: var(--m
 body.v6 #view-now .hh-bx b { font-size: 15px; font-weight: 800; white-space: nowrap; }
 body.v6 #view-now .hh-fm { display: flex; gap: 3px; } body.v6 #view-now .hh-fm i { font-style: normal; font-size: 12px; font-weight: 800; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; color: #fff; background: var(--faint); }
 body.v6 #view-now .hh-fm i.W { background: var(--good, var(--uic5_14_2, #2fbf71)); } body.v6 #view-now .hh-fm i.L { background: var(--bad, var(--uic1_13_2, #e0594f)); }
-body.v6 #view-now .hh-r { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: rgba(0, 0, 0, .22); margin-bottom: 7px; font-size: 13px; cursor: pointer; }
-body.v6 #view-now .hh-r > i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn, var(--uic2_16_1, #f0a531)); }
-body.v6 #view-now .hh-r.lv-bad > i { background: var(--bad, var(--uic1_13_2, #e0594f)); } body.v6 #view-now .hh-r.lv-ok > i { background: var(--good, var(--uic5_14_2, #2fbf71)); }
-body.v6 #view-now .hh-r > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-body.v6 #view-now .hh-r > em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--acc); white-space: nowrap; }
+body.v6 #view-now .hh-r {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;background:#0003;margin-bottom:7px;font-size:13px;text-align:left;border:0;width:100%;color:inherit}
+body.v6 #view-now button.hh-r {cursor:pointer}
+body.v6 #view-now .hh-r>b {color:var(--warn)}
+body.v6 #view-now .hh-r.lv-bad>b {color:var(--bad)}
+body.v6 #view-now .hh-r.lv-ok>b {color:var(--good)}
+body.v6 #view-now .hh-r>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+body.v6 #view-now .hh-r span>b {display:inline-block;min-width:min(9em,32%)}
+body.v6 #view-now .hh-r>em {font-style:normal;font-size:12px;font-weight:700;color:var(--acc);white-space:nowrap}
 body.v6 #view-now .hh-a { display: block; width: 100%; text-align: left; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, .22); border: 0; margin-bottom: 7px; color: var(--ink); cursor: pointer; }
 body.v6 #view-now .hh-a b { display: block; font-size: 14px; font-weight: 800; } body.v6 #view-now .hh-a small { display: block; font-size: 12px; color: var(--muted); }
 body.v6 #view-now .hh-a.hh-pri { background: var(--acc); color: var(--uin7, #17120a); } body.v6 #view-now .hh-a.hh-pri small { color: rgba(var(--uin7r, 23, 18, 10), .72); }

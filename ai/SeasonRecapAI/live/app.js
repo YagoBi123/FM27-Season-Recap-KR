@@ -1585,15 +1585,12 @@
   });
   function renderNow(d) {
     var s = d.status || {}, v = $('view-now');
-    var mineRow = (d.table || []).filter(function (r) { return r.mine; })[0];
     var gapLabel = s.position === 1 ? '2위와 차이' : '선두와 차이';
     var gapValue = s.gap == null ? '–' : (s.gap > 0 ? '+' : '') + s.gap;
     // When we lead, compare with second place (from the table, so the name and points are right).
     var second = s.position === 1 ? (d.table || []).filter(function (r) { return !r.mine && r.pos === 2; })[0] : null;
     if (second && second.points != null && s.points != null) gapValue = '+' + (s.points - second.points);
     var gapSub = s.position === 1 ? (second ? esc(second.team) + '보다 앞서요' : s.leader ? esc(s.leader) + '보다 앞서요' : '') : s.leader ? esc(s.leader) : '';
-    var form = (s.form || '').slice(-5).split('').map(function (c) { return '<b class="' + c + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>'; }).join('');
-    var run = s.winRun >= 2 ? s.winRun + '연승 중' : s.unbeatenRun >= 3 ? s.unbeatenRun + '경기 무패' : '';
     var mk = d.market || {}, hasMoney = !state.noClub && (mk.transferBudget != null || mk.wageBudget != null || mk.wages != null);   // nc-home-v1: no club = no budget to spend
     var moneyKpi = hasMoney && !v6On() ? '<div class="kpi kpi-money" data-go="market" title="눌러서 이적시장 보기"><span>이적 · 주급 예산</span><strong class="num">' + esc(mk.transferBudget != null ? mk.transferBudget : '–') + '</strong><em>주급 ' + (mk.wageLeft ? (mk.wageLeftRaw < 0 ? '<b class="dn">초과 ' + esc(mk.wageLeft.replace(/^-/, '')) + '</b>' : '여유 ' + esc(mk.wageLeft)) : esc(mk.wages || '–') + (mk.wageBudget ? ' / ' + esc(mk.wageBudget) : '')) + '</em></div>' : '';
     // A match today: the match card goes across the top, so the small preview tile gives way to the league tiles.
@@ -1610,7 +1607,6 @@
     var kPace = (function () {
       var B = d.board || {}, S = d.supporters || {}, F = d.fans || null;
       var tone = function (t) { return /very poor|poor|abysmal|매우 나쁨|나쁨|불만|위태|불안/i.test(t || '') ? 'dn' : /superb|very good|good|excellent|훌륭|매우 좋음|좋음|만족|기뻐/i.test(t || '') ? 'up' : ''; };
-      var tip = function (c) { return [['경기', c.matches], ['선수단', c.squad], ['이적', c.transfers]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' · '); };
       // The game gives a whole sentence; the tile shows its gist and keeps the sentence in the tooltip.
       var word = function (t) { return boardGist(t) || '–'; };   // bd-short-v1: one shared gist
       var tone2 = function (t) { var w = word(t); return /불만/.test(w) ? 'dn' : /만족|기뻐/.test(w) ? 'up' : tone(t); };
@@ -1639,7 +1635,6 @@
     var kR = (safeCard(function () { return paceKpis(d, kPace); }) || (kPace + kpi(gapLabel, gapValue === '–' ? gapValue : gapValue + '<small style="font-size:15px;color:var(--muted)">점</small>', gapSub) + safeCard(function () { return targetKpi(d); }))) + moneyKpi;
     var kN = (kR.match(/class="kpi[ "]/g) || []).length, kFan = kR.indexOf('kpi-fan') >= 0;
     var kTop = ''; try { kTop = topKpi(d) || ''; } catch (e) { kTop = ''; }
-    var k4 = [kL, kPace, kTop, moneyKpi].filter(Boolean);
     // Legacy KPI strip below the season chart.
     var k3 = [kPace, kTop, chipIn ? '' : moneyKpi].filter(Boolean), oursUp = false;
     var kpRow = kL ? 'x' : '', kStrip = k3.length ? '<div class="kpis kp3s c' + k3.length + '">' + k3.join('') + '</div>' : '';
@@ -1728,13 +1723,52 @@
     [].forEach.call(v.querySelectorAll('[data-mdtab]'), function (b) { b.onclick = function () { state.mdTab = b.getAttribute('data-mdtab'); renderNow(state.data); }; });
   }
 
-  // Home hero replaces duplicate checklist and match cards. FM actions stay in FM.
-  // hh-rows-v1 (al-one-v1): the '확인할 것' rows are one list, shared by 홈's top card and the 🔔 알림함 ('다음 경기 전' group)
+  // Home, briefing and inbox share the ranked summary. Preserve the raw checks.
   function hhRows(chk, max) {
-    var rows = [], seen = {}; max = max || 4;
-    try { if (chk) { chk.r.concat(chk.y).forEach(function (x) { if (rows.length >= max) return; var n = x.club ? '' : lastName(x.p.name); if (n && seen[n]) return; seen[n] = 1; rows.push({ lv: chk.r.indexOf(x) >= 0 ? 'bad' : 'warn', t: (n ? n + ' · ' : '') + String(x.t || '').replace(/<[^>]+>/g, ''), go: 'squad', gn: '선수단' }); }); } } catch (e) { }
-    try { (state.bfRows || []).forEach(function (r) { if (rows.length >= max || !/^(📨|🤝|📝|🚪)$/.test(r.ic) || !(r.lv === 'bad' || r.lv === 'warn')) return; rows.push({ lv: r.lv, t: r.t, go: r.ic === '📨' ? '' : 'desk', gn: r.ic === '📨' ? 'FM' : '선수단', ic: r.ic, fm: r.ic === '📝' ? '선수 › 계약' : r.ic === '📨' ? '받은 편지함' : '' }); }); } catch (e) { }
+    const rows = [], seen = new Set(), count = new Map(), sq = state.data?.squad || [];
+    const mark = n => count.set(n,(count.get(n)||0)+1);
+    max = max || 4;
+    const key = p => /^[1-9]\d*$/.test(p.id) ? String(p.id) : p;
+    for (const lv of ['bad','warn']) {
+      for (const x of chk?.[lv === 'bad' ? 'r' : 'y'] || []) {
+        const p = !x.club && x.p, n = p && cleanName(p.name || ''), last = lastName(n);
+        if (p) {
+          let k = key(p);
+          if (k === p && n && !sq.includes(p)) {
+            const same = sq.filter(q => q && cleanName(q.name) === n);
+            if (same.length === 1) k = key(same[0]);
+          }
+          if (seen.has(k)) continue;
+          seen.add(k);
+          mark(n);
+          if (last !== n) mark(last);
+        }
+        if (rows.length < max) rows.push({lv, n, last, pos:p && p.pos, t:String(x.t || '').replace(/<[^>]+>/g,''), go:'squad', gn:'선수단'});
+      }
+      for (const {ic,t,lv:l} of state.bfRows || []) {
+        if (rows.length >= max) break;
+        if (l !== lv || !/^(📨|🤝|📝|🚪)$/.test(ic)) continue;
+        const mail = ic === '📨', deal = ic === '📝';
+        rows.push({lv,ic,t, go:mail?'':deal?'desk':'squad', gn:mail?'FM':deal?'스쿼드 플랜':'선수단', fm:mail?'받은 편지함':deal?'선수 › 계약':''});
+      }
+    }
+    for (const r of rows) if (r.n) {
+      if (count.get(r.n)>1 && r.pos) r.n += ' ('+r.pos+')';
+      else if (count.get(r.last)===1) r.n = r.last;
+      r.reason = r.t;
+      r.t = r.n+' · '+r.t;
+    }
     return rows;
+  }
+  function hhCheck(chk) {
+    const all = hhRows(chk,8), rows = all.slice(0,4), n = all.length;
+    const same = n && rows[0].go && rows.every(r => r.go === rows[0].go);
+    const title = n === 8 ? '최대 8건 요약' : '요약 '+n+'건';
+    return '<div class="hh-c hh-k"><h4><i>2</i>경기 전 점검 · '+title+'<button type="button" class="hh-all" data-bfall="1">감독 체크리스트</button></h4>'
+      + (n ? '<div class="hh-r1">우선 '+rows.length+'건 표시'+(same?' · '+rows[0].gn+'으로 이동':'')+'</div>'+rows.map(r => {
+        const tag = r.go ? 'button' : 'div', msg = r.n ? '<b>'+esc(r.n)+'</b> '+esc(r.reason) : esc(r.t);
+        return '<'+tag+' class="hh-r lv-'+r.lv+'" title="'+esc(r.t)+'"'+(r.go?' type="button" data-go="'+r.go+'"':'')+'><b>'+(r.lv==='bad'?'긴급':'확인')+'</b><span>'+msg+fmGoTag(r)+'</span><em>'+(same?'›':r.gn+(r.go?' →':''))+'</em></'+tag+'>';
+      }).join('') : '<div class="hh-r lv-ok"><b>OK</b><span>현재 확인할 항목이 없어요</span></div>')+'</div>';
   }
   function homeHero(d, matchToday, bm, entry) {
     var nx = (d.next || []).filter(function (g) { return g && g.opp; })[0]; if (!nx || state.noClub) return '';
@@ -1758,14 +1792,9 @@
       + (boxes.length ? '<div class="hh-bxs n' + boxes.length + '">' + boxes.join('') + '</div>'
         // hh-empty-v1 (jacob 12-16 '밑이 비어있나'): no table / no form yet = one quiet line instead of a blank card bottom
         : '<p class="hh-wait">' + (pre0 ? '첫 리그 경기가 끝나면 순위 · 상대 최근 경기 · \'이기면\'이 여기 나와요' : !T.length ? '순위표를 아직 못 읽었어요 · 다음 읽기 때 순위와 상대 최근 경기가 채워져요' : '상대 최근 경기와 맞대결 기록이 아직 없어요') + '</p>') + '</div>';
-    // ② 확인할 것: 선수단 점검(빨강 먼저) + 체크리스트의 FM 답장 · 약속 · 계약, 4줄까지
-    var allRows = hhRows(state.hhChk, 8), rows = allRows.slice(0, 4), rowsN = allRows.length;
     var sch = window.YG && window.YG.sched;
     var checkSummary = state.hhChk && sch && sch.checkCounts ? sch.checkCounts(state.hhChk, true) : '우리 쪽 · 상대 · 신문 한 번에';
-    var c2 = '<div class="hh-c hh-k"><h4><i>2</i>경기 전에 확인할 것' + (rowsN ? ' · ' + rowsN + '개' : '')   /* cnt-one-v1 (Fable 12-12): counts what the 알림함 chip counts */ + '' + '<button type="button" class="hh-all" data-bfall="1">전체 보기</button></h4>'
-      // go-once-v1 (Fable round 2): when every row opens the same room ('선수단 →' ×4) the room is said once in the heading and the rows only show the arrow
-      + (rows.length ? (function () { var g1 = rows.length >= 2 && rows.every(function (r) { return r.go && r.gn === rows[0].gn; }); return (g1 ? '<div class="hh-r1">모두 ' + esc(rows[0].gn) + '에서 · 줄을 누르면 바로 가요</div>' : '') + rows.map(function (r) { return '<div class="hh-r lv-' + r.lv + '"' + (r.go ? ' data-go="' + r.go + '"' : '') + '><i></i><span>' + esc(r.t) + fmGoTag(r) + '</span><em>' + (g1 ? '' : esc(r.gn)) + (r.go ? (g1 ? '›' : ' →') : '') + '</em></div>'; }).join(''); })()
-        : '<div class="hh-r lv-ok"><i></i><span>현재 확인할 항목이 없어요</span><em>OK</em></div>') + '</div>';
+    var c2 = hhCheck(state.hhChk);
     var tip = '', tp = null; try { tp = coachDayTips(d)[0]; tip = tp ? String(tp.short || tp.text || '').replace(/<[^>]+>/g, '') : ''; } catch (e) { }
     var c3 = '<div class="hh-c hh-n"><h4><i>3</i>다음 할 일</h4>'
       + '<button type="button" class="hh-a hh-pri" data-hhone="1"><b>경기 전 한 장 보기</b><small>' + esc(checkSummary) + '</small></button>'
