@@ -199,7 +199,7 @@
       '#v6morep>* span,#v6morep>* b{display:inline!important}',
       '#v6morep>button,#v6morep>.verpill{text-align:left;padding:7px 10px!important;min-height:32px}',
       '#v6morep kbd{display:none!important}',
-      '#v6morep>#verPill,#v6morep>#fbBtn,#v6morep>#soundBtn,#v6morep>#refresh{display:inline-flex!important;align-items:center;gap:6px}',
+      '#v6morep>#verPill,#v6morep>#soundBtn,#v6morep>#refresh{display:inline-flex!important;align-items:center;gap:6px}',
       'body.v6.sbslim #view-game .mtc-sb{display:none!important}',
       '#sbSlim{margin:0 0 4px}',
       '.sbs-bigt{display:block;margin:0 0 10px auto;padding:2px 6px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}',
@@ -611,7 +611,7 @@
   // top bar in 6: date · FM state · 알림 · 6 switch stay; the rest moves (the real buttons, so their popups still work) under ⋯
   // mute-all-v1 (jacob 12-05 '소리 다 끄기'): 🔊/🔇 stays on the top bar (icon only) so it is in the same place on every screen
   // tb-more-v1 (12-10 review P2-1 '상단 버튼 9개 밀집'): 📋 패치 노트 joins ⋯; 찾기 · 예전 메뉴로 · 날짜 · 연결 · ❓ 도움말 (newcomers) · 🔊 stay
-  var MORE = ['wnBtn', 'yqNav', 'lvBtn', 'verPill', 'aiChip', 'fbBtn', 'coachOn', 'miniOn', 'refresh', 'achPopBtn'], PH = {};   // side-6-v1: 업적 알림 켜기/끄기 = a setting, out of the side menu
+  var MORE = ['wnBtn', 'yqNav', 'lvBtn', 'verPill', 'aiChip', 'coachOn', 'miniOn', 'refresh', 'achPopBtn'], PH = {};   // side-6-v1: 업적 알림 켜기/끄기 = a setting, out of the side menu
   function more() {
     var o = on(), m = $('v6more'), bar = $('v6tg') && $('v6tg').parentNode; if (!bar) return;
     if (o && !m) {

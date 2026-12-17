@@ -24,6 +24,12 @@ namespace SeasonReview {
             private Button _minBtn, _xBtn;
             private VisualElement _bar; private bool _thin;   // thin-head-v1
             private Label _foldLbl;
+            private HoverSet _headerHover, _gripHover;
+            // A sibling of the card, never part of the content's layout, pivot or saved bounds.
+            private VisualElement _editStrip;
+            private Label _editSize;
+            private bool _docked, _editHot, _saveAfterFit;
+            private int _readW, _readH;
             private Action<bool> _onFold;
             private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk;
             private int _fitAt;
@@ -87,12 +93,17 @@ namespace SeasonReview {
             {
                 if (_owner == null || !ReferenceEquals(_owner._activeResize, this)) return;
                 _owner._activeResize = null;
-                if (save) SaveResize();
+                if (!save) { _saveAfterFit = false; return; }
+                // The last resize can arrive in the same frame as mouse-up.
+                // Wait for Yoga to resolve the actual opposite edge before saving.
+                if (_pin && _fitResize && _scaleBox != null) _saveAfterFit = true;
+                else SaveResize();
             }
 
             private void DropCorner()
             {
                 EndResize(true);
+                if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }
                 if (_sizeHover != null) _owner?._hovSets.Remove(_sizeHover);
                 _sizeHover = null;
                 for (int i = 0; i < _handles.Length; i++)
@@ -204,9 +215,15 @@ namespace SeasonReview {
                     {
                         if (Id == "month" ? _owner._moMin : Folded) { _fitResize = true; return; }
                         ApplyAxes();
+                        if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }   // pp-rsz-v1: the late-axes path saves too
                         return;
                     }
-                    if (_owner._fmBoard == "cover" && Id == "bar" && !HasCustomPos) { _pin = false; Nudge(0, 0); return; }
+                    if (_owner._fmBoard == "cover" && Id == "bar" && !HasCustomPos)
+                    {
+                        _pin = false; Nudge(0, 0);
+                        if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }
+                        return;
+                    }
                     PinEdge(r);
                     float left = r.xMin - _nudgeX, top = r.yMin - _nudgeY;
                     float desired = left + PpPx(Axes.OffsetX);
@@ -214,6 +231,7 @@ namespace SeasonReview {
                     if (Id == "push-bc") sh = Mathf.Min(sh, PpPx(822f));
                     float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(desired, 0f, Mathf.Max(0f, sw - r.width));
                     Nudge(x - left, LimitTop(wantedTop, sh - r.height) - top);
+                    if (_saveAfterFit && !_pin) { _saveAfterFit = false; SaveResize(); }
                 } catch (Exception ex) { FailResize(ex); }
             }
 
@@ -269,7 +287,7 @@ namespace SeasonReview {
                 try { ResetDimensions(true); } catch (Exception ex) { FailResize(ex); }
                 ClearHot(); _x = _y = -1f; _loaded = HasCustomPos = Folded = false;
             }
-            public void ClearHot() { EndResize(true); _hdrHot = _btnHot = _dragging = _lmbWas = false; }   // Fable S-2
+            public void ClearHot() { UndockEdit(); EndResize(true); _hdrHot = _btnHot = _dragging = _lmbWas = false; }   // Fable S-2
 
             public void AttachHeader(ReportPanel p, VisualElement header, VisualElement holder, VisualElement box,
                 InFmLook look, bool useRight, float defX, float defY, float approxW, Action<bool> onFold) {
@@ -280,7 +298,7 @@ namespace SeasonReview {
                     _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
                     header.Add(_minBtn); header.Add(_xBtn);
-                    p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
+                    _headerHover = p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
                     SyncResize(p, _holder, _box, UseRight);
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
@@ -306,11 +324,109 @@ namespace SeasonReview {
                 AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
                 _grip = grip; _foldLbl = foldLbl;   // grip-keep-v1 (jacob 12-15 비서 긴급 shot): AttachHeader → Detach() nulled both, so HideGrip/HoverReveal/fold label never reached them
                 _bar = bar; _thin = thin;
-                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(24f, 20f / PpPanelScale()) + 5f); /* Fable tiny: 5 px gap at every scale */ p.HoverReveal(_box, _grip); ApplyFold(); }
+                if (thin && _box != null)
+                {
+                    PlaceButtons(_box);
+                    _gripHover = p.HoverReveal(_box, _grip);
+                    if (_holder != null && !ReferenceEquals(_holder, _box) && _headerHover != null)
+                        _headerHover.Editor = this;
+                    ApplyFold();
+                }
                 return bar;
             }
 
             public void HideGrip() { if (_grip != null) _grip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
+
+            private void PlaceButtons(VisualElement host)
+            {
+                host.Add(_minBtn); host.Add(_xBtn);
+                FloatBtn(_xBtn, 3f);
+                FloatBtn(_minBtn, 8f + Mathf.Max(24f, 20f / PpPanelScale()));
+            }
+
+            private void UndockEdit()
+            {
+                if (!_docked) return;
+                _docked = _editHot = false;
+                _editStrip.style.display = DisplayStyle.None;
+                PlaceButtons(_box);
+            }
+
+            private bool StripClear(Rect body, float y, float h, float screenH)
+            {
+                if (y < 0f || y + h > screenH) return false;
+                foreach (var hovers in _owner._hovSets)
+                {
+                    if (hovers.Box == null || ReferenceEquals(hovers.Box, _box) || hovers.Edges) continue;
+                    Rect r = hovers.Box.worldBound;
+                    if (r.width > 1f && r.height > 1f && r.xMax > body.xMin && r.xMin < body.xMax &&
+                        r.yMax > y && r.yMin < y + h) return false;
+                }
+                return true;
+            }
+
+            // Shared hover pass only. A pointer can cross the gutter to the
+            // buttons without closing the strip. Keep the original grab zone
+            // for a folded, clipped, very narrow or boxed-in card.
+            internal bool EditHover(bool have, float cx, float cy)
+            {
+                if (!have || Folded || _holder == null || _box == null ||
+                    _box.parent?.Pointer != _holder.Pointer || _holder.style.overflow.value == Overflow.Hidden)
+                { UndockEdit(); return false; }
+                Rect r = _box.worldBound;
+                float k = PpPanelScale(), u = Mathf.Max(.1f, _scale);
+                float band = Mathf.Max(24f, 20f / k) + 5f;
+                float h = band * u, gap = 3f * u, screenH = Screen.height / k;
+                float edge = Mathf.Max(14f, 12f / k);
+                bool border = cx >= r.xMin - gap && cx <= r.xMax + gap && cy >= r.yMin - gap && cy <= r.yMax + gap &&
+                    (cx < r.xMin + edge || cx > r.xMax - edge || cy < r.yMin + edge || cy > r.yMax - edge);
+                bool near = _docked && cx >= r.xMin && cx <= r.xMax &&
+                    (cy >= r.yMin - gap - h && cy <= r.yMin || cy >= r.yMax && cy <= r.yMax + gap + h);
+                if (!Placing && !_editHot && !_hdrHot && !_rszHot && !_btnHot && !border && !near)
+                { UndockEdit(); return false; }
+
+                float font = Mathf.Max(14f, 12f / (k * u));
+                float inset = 13f + 2f * (band - 5f);
+                Rect local = _box.layout;
+                float above = r.yMin - gap - h, below = r.yMax + gap;
+                bool top = StripClear(r, above, h, screenH);
+                if (!float.IsFinite(local.width) || !float.IsFinite(local.height) ||
+                    local.width < inset + font * 11f || r.height < 2f || r.xMin < -.5f || r.xMax > Screen.width / k + .5f ||
+                    (!top && !StripClear(r, below, h, screenH)))
+                { UndockEdit(); return true; }
+                if (_editStrip == null)
+                {
+                    _editStrip = new VisualElement { pickingMode = PickingMode.Position };
+                    _editStrip.style.position = Position.Absolute;
+                    _editStrip.style.backgroundColor = new StyleColor(new Color(.055f, .12f, .15f, .98f));
+                    Round(_editStrip, 4f);
+                    _editSize = _owner.GoalLabel("", font, new Color(.63f, 1f, .85f), true);
+                    _editSize.style.marginLeft = 9f;
+                    _editSize.style.unityTextAlign = TextAnchor.MiddleLeft;
+                    _editStrip.Add(_editSize);
+                    RegisterHover(_editStrip, v => _editHot = v);
+                    _holder.Add(_editStrip);
+                }
+                if (!_docked)
+                {
+                    _docked = true;
+                    _editStrip.style.display = DisplayStyle.Flex;
+                    PlaceButtons(_editStrip);
+                    _editStrip.BringToFront();
+                }
+                var s = _editStrip.style;
+                s.left = local.xMin;
+                s.top = top ? local.yMin - band - 3f : local.yMax + 3f;
+                s.width = local.width; s.height = band;
+                _editSize.style.fontSize = font; _editSize.style.height = band;
+                int w = Mathf.RoundToInt(r.width * k), height = Mathf.RoundToInt(r.height * k);
+                if (w != _readW || height != _readH)
+                {
+                    _readW = w; _readH = height;
+                    _editSize.text = "⋮⋮  " + w + " × " + height + " px";
+                }
+                return true;
+            }
 
             private static void FloatBtn(Button b, float right) {
                 if (b == null) return;
@@ -350,13 +466,13 @@ namespace SeasonReview {
                     SyncResize(p, _holder, _box, UseRight);
                 if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = false; return; }
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
-                if (!_minAsk && !_closeAsk && !_hdrHot && !_dragging && !_lmbWas) return;
+                if (!_minAsk && !_closeAsk && !_hdrHot && !_editHot && !_dragging && !_lmbWas) return;
                 long t0 = Stopwatch.GetTimestamp();
                 try {
                     if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); }   // Fable R-1: save fold immediately
                     if (_closeAsk) { _closeAsk = false; _closedMatch = OnlyThis ? null : matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): " + (OnlyThis ? "this card closed (×)." : "closed for this match (×).")); return; }
                     bool lmb = IsDown(VkLButton) && GameHasFocus();
-                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this)
+                    if (lmb && !_lmbWas && (_hdrHot || _editHot) && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this)
                         && (Id != "pp" || !p._mvSub.Placing) && GetCursorPos(out var pt)) {
                         if (_nudgeX != 0f || _nudgeY != 0f)
                         {
@@ -443,6 +559,7 @@ namespace SeasonReview {
             }
 
             public void ApplyFold() {
+                UndockEdit();
                 if (_minBtn != null) _minBtn.text = Folded ? "+" : "–";
                 if (_foldLbl != null) _foldLbl.style.display = new StyleEnum<DisplayStyle>(Folded ? DisplayStyle.Flex : DisplayStyle.None);
                 if (_thin && _bar != null) {
@@ -457,6 +574,14 @@ namespace SeasonReview {
             }
 
             public void Detach() {
+                // Header and thin grip have independent hover records. Drop just
+                // those owned by this attachment, never another piece on this box.
+                if (_headerHover != null) _owner?._hovSets.Remove(_headerHover);
+                if (_gripHover != null) _owner?._hovSets.Remove(_gripHover);
+                UndockEdit();
+                _editStrip?.RemoveFromHierarchy();
+                _editStrip = null; _editSize = null; _readW = _readH = 0;
+                _headerHover = _gripHover = null;
                 DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
                 _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
@@ -566,13 +691,13 @@ namespace SeasonReview {
 
         // hover-btn-v1 (jacob 12-14 15:15): –/× show only while the mouse is over that piece (settings 'ui.hover', txt '-hoverbtn' = always shown).
         // One cursor read per 80 ms for all pieces; buttons use visibility so nothing moves when they appear.
-        private sealed class HoverSet { public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
+        private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
         private readonly List<HoverSet> _hovSets = new();
         private int _hovAt; private bool _uiHover = true, _uiThin = true;
-        private void HoverReveal(VisualElement box, params VisualElement[] btns) {
-            if (box == null || btns == null) return;
+        private HoverSet HoverReveal(VisualElement box, params VisualElement[] btns) {
+            if (box == null || btns == null) return null;
             if (_hovSets.Count > 64) { int old = _hovSets.FindIndex(x => !x.Edges); if (old >= 0) _hovSets.RemoveAt(old); }
-            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); SetHov(h, !_uiHover);
+            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); SetHov(h, !_uiHover); return h;
         }
         private static void SetHov(HoverSet h, bool show) {
             if (h.Shown == show) return; h.Shown = show;
@@ -644,7 +769,17 @@ namespace SeasonReview {
                         var r = h.Box.worldBound;
                         float pad = h.Edges ? 0f : 24f;
                         show = r.width > 1f && cx >= r.xMin - pad && cx <= r.xMax + pad && cy >= r.yMin - pad && cy <= r.yMax + pad;
+                        if (show && h.Edges)
+                        {
+                            float edge = Mathf.Max(20f, 16f / PpPanelScale());
+                            show = cx - r.xMin <= edge || r.xMax - cx <= edge || r.yMax - cy <= edge;
+                        }
                         if (h.Edges && _activeResize != null && _activeResize.OwnsHover(h)) show = true;
+                    }
+                    if (h.Editor != null)
+                    {
+                        bool editing = h.Editor.EditHover(have, cx, cy);
+                        if (_uiHover) show = editing || (h.Editor.Folded && show);
                     }
                     SetHov(h, show);
                 } catch (Exception) { _hovSets.RemoveAt(i); }

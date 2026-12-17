@@ -82,12 +82,14 @@
     }
     // d.next can start with the league opener while d.friendlies has earlier dates.
     const fx = pre && today ? list(d.friendlies).filter(pending) : [];
-    const queue = list(d.next).concat(fx).filter(pending).sort((a,b) => day(a.date).localeCompare(day(b.date)));
+    const next = list(d.next);
+    const queue = (d._nxHeld ? fx.concat(next) : next.concat(fx)).filter(pending).sort((a,b) => day(a.date).localeCompare(day(b.date)));
     const opener = pre && queue.find(g => g.league === true && !friendly(g));
     const g = queue[0], date = g ? day(g.date) : '';
     const left = today && date ? Y.daysBetween(today,date) : null;
     const warmup = !!(g && (friendly(g) || fx.includes(g)));
-    return {today, g, date, left, pre, opener, warmup, direct:!!g && g === (d.next || [])[0]};
+    const held = !!(d._nxHeld && g && !fx.includes(g));
+    return {today, g, date, left, pre, opener, warmup, held, direct:!!g && !held && g === (d.next || [])[0]};
   }
   function icon(name) {
     const paths = {
@@ -153,7 +155,8 @@
     const label = c.warmup ? '친선 경기' : c.opener === g ? '리그 개막전' : '';
     const info = [label,label && label === g.comp ? '' : g.comp,g.stage].filter(Boolean).map(esc).join(' · ');
     return '<div class="h3-head">' + icon('date') + '<span>' + (info || '다음 경기') + '</span>' +
-      (c.direct ? '<span class="h3-fresh" data-ef-opp></span>' : '') +
+      (c.held ? '<span class="ef-stale">이전 일정 · 갱신 대기</span>' :
+        c.direct ? '<span class="h3-fresh" data-ef-opp></span>' : '') +
       (big && c.direct ? '<button type="button" data-bmopen="1">빅매치 특집 ↗</button>' : '') + '</div>' +
       '<div class="h3-match"><div class="h3-dd"><strong>' + tag + '</strong><span>' + md(c.date) + ' ' + venue(g) + '</span></div>' +
       '<div class="h3-opp">' + Y.teamLogo(d,g.opp,'h3-crest') + '<strong class="h3-team">' + esc(g.opp) + '</strong></div></div>' +
@@ -229,6 +232,8 @@
     }).join('') + '</div>';
   }
   function links(d,c) {
+    if (c.held) return action('선수단 점검','data-go="squad"',true) + action('일정 · 리포트','data-go="matches"') +
+      action('감독 체크리스트','data-bfall="1"');
     if (c.pre && !c.direct) {
       return action('선수단 보기','data-go="squad"',true) + action('훈련 확인','data-go="training"') +
         action('매치센터 열기','data-go="game"');

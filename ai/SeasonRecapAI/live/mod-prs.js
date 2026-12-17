@@ -190,16 +190,19 @@
     }).sort(function (a, b) { return a.date.localeCompare(b.date); });
   }
   function frSum(d) {
-    var F = friendlies(d), R = frRecs(d), played = F.filter(function (g) { return g.res; });
-    var w = played.filter(function (g) { return g.res === 'W'; }).length, dr = played.filter(function (g) { return g.res === 'D'; }).length, l = played.filter(function (g) { return g.res === 'L'; }).length;
-    var gf = played.reduce(function (t, g) { return t + (+g.gf || 0); }, 0), ga = played.reduce(function (t, g) { return t + (+g.ga || 0); }, 0);
-    var av = function (k) { var xs = R.map(function (r) { return r[k]; }).filter(function (v) { return v != null; }); return xs.length ? xs.reduce(function (t, v) { return t + v; }, 0) / xs.length : null; };
+    const F = friendlies(d), R = frRecs(d), played = F.filter(g => g.res);
+    const count = r => played.filter(g => g.res === r).length;
+    const goals = k => played.reduce((t,g) => t + (+g[k] || 0), 0);
+    function av(k) {
+      const xs = R.map(r => r[k]).filter(v => v != null);
+      return xs.length ? xs.reduce((t,v) => t+v, 0)/xs.length : null;
+    }
     var forms = {}; R.forEach(function (r) { if (!r.form || r.xg == null || r.xga == null) return; var f = forms[r.form] || (forms[r.form] = { form: r.form, n: 0, diff: 0 }); f.n++; f.diff += r.xg - r.xga; });
     var FL = Object.keys(forms).map(function (k) { var f = forms[k]; f.diff /= f.n; return f; }).sort(function (a, b) { return b.diff - a.diff; });
     var men = {}; R.forEach(function (r) { r.men.forEach(function (m) { if (!m || !m.name) return; var x = men[m.name] || (men[m.name] = { name: m.name, n: 0, g: 0, a: 0, rs: 0, rn: 0 }); x.n++; x.g += +m.goals || 0; x.a += +m.assists || 0; if (+m.rating > 0) { x.rs += +m.rating; x.rn++; } }); });
     var ML = Object.keys(men).map(function (k) { var x = men[k]; x.r = x.rn ? x.rs / x.rn : null; return x; });
-    var next = F.filter(function (g) { return !g.res && String(g.date).slice(0, 10) >= today(d); })[0] || null;
-    return { F: F, R: R, played: played, w: w, d: dr, l: l, gf: gf, ga: ga, xg: av('xg'), xga: av('xga'), pos: av('pos'), sh: av('sh'), forms: FL, men: ML, next: next };
+    const next = F.find(g => !g.res && String(g.date).slice(0,10) >= today(d)) || null;
+    return { F, R, played, w: count('W'), d: count('D'), l: count('L'), gf: goals('gf'), ga: goals('ga'), xg: av('xg'), xga: av('xga'), pos: av('pos'), sh: av('sh'), forms: FL, men: ML, next };
   }
   // the men who are likely to start: FM's current line-up when there is one, else each place's starter from dkCheck
   function regulars(d) {
@@ -458,6 +461,12 @@
   // ── ⑨ the home pieces ──
   function cell(cls, head, sub, body, go) { return '<div class="prs-c ' + cls + '"' + (go ? ' data-go="' + go + '"' : '') + '><div class="prs-ch"><b>' + head + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + body + '</div>'; }
   function bar(v, cls) { return '<i class="prs-bar ' + (cls || '') + '"><u style="width:' + Math.round(Math.max(0, Math.min(1, v)) * 100) + '%"></u></i>'; }
+  function friendlyWindow(S) {
+    if (!S.played.length) return S.F.slice(0,5);
+    const upcoming = S.next ? S.F.slice(S.F.indexOf(S.next)).filter(g => !g.res).slice(0,3) : [];
+    const rows = S.played.slice(upcoming.length-4).concat(upcoming);
+    return S.F.filter(g => rows.includes(g));
+  }
   function band(d, goalHtml) {
     css(); var J = pv(d), S = frSum(d), RD = ready(d, S), op = opener(d), dd = op ? days(today(d), op.date) : null, NF = newFaces(d, S);
     var dl = null; try { dl = Y.dkWindow ? Y.dkWindow(d) : null; } catch (e) { }
@@ -472,9 +481,17 @@
     if (S.played.length) {
       c1 = '<div class="prs-big"><b>' + S.w + '</b><s>승</s><b>' + S.d + '</b><s>무</s><b>' + S.l + '</b><s>패</s><em>' + S.gf + '득 ' + S.ga + '실</em></div>'
         + (S.xg != null ? '<div class="prs-kv"><span>경기당 xG<b>' + n2(S.xg) + '</b></span><span>xGA<b>' + n2(S.xga) + '</b></span>' + (S.sh != null ? '<span>경기당 슈팅<b>' + n1(S.sh) + '</b></span>' : '') + (S.pos != null ? '<span>점유<b>' + Math.round(S.pos) + '%</b></span>' : '') + '</div>' : '')
-        + (S.forms.length ? '<div class="prs-forms">' + S.forms.slice(0, 3).map(function (f, i) { return '<span class="' + (i === 0 && S.forms.length > 1 ? 'best' : '') + '">' + esc(f.form) + ' <b>' + (f.diff >= 0 ? '+' : '') + n2(f.diff) + '</b><small>xG 차 · ' + f.n + '경기</small></span>'; }).join('') + '</div>' : '')
-        + '<div class="prs-list">' + S.F.slice(-4).map(function (g) { return '<span class="' + (g.res ? 'r' + g.res : g === S.next ? 'nx' : '') + '"><em>' + md(g.date) + '</em>' + esc(cn(g.opp)) + '<b>' + (g.res ? (g.gf != null ? g.gf + '-' + g.ga : g.res) : g === S.next ? '다음' : '–') + '</b></span>'; }).join('') + '</div>';
-    } else c1 = S.F.length ? '<div class="prs-list">' + S.F.slice(0, 5).map(function (g) { return '<span class="' + (g === S.next ? 'nx' : '') + '"><em>' + md(g.date) + '</em>' + esc(cn(g.opp)) + ' ' + (g.home ? '홈' : '원정') + '<b>' + (g === S.next ? '다음' : '–') + '</b></span>'; }).join('') + '</div><p class="prs-note">첫 친선이 끝나면 결과 · xG가 여기에 쌓여요</p>' : '<p class="prs-note">FM 일정에 친선 경기가 아직 없어요. 친선을 잡으면 여기에 성적이 쌓여요.</p>';
+        + (S.forms.length ? '<div class="prs-forms">' + S.forms.slice(0, 3).map(function (f, i) { return '<span class="' + (i === 0 && S.forms.length > 1 ? 'best' : '') + '">' + esc(f.form) + ' <b>' + (f.diff >= 0 ? '+' : '') + n2(f.diff) + '</b><small>xG 차 · ' + f.n + '경기</small></span>'; }).join('') + '</div>' : '');
+    }
+    if (S.F.length) {
+      c1 += '<div class="prs-list">' + friendlyWindow(S).map(g => {
+        const nx = g === S.next, cls = g.res ? 'r'+esc(g.res) : nx ? 'nx' : '';
+        const result = g.res ? esc(g.gf != null && g.ga != null ? g.gf+'-'+g.ga : g.res) : nx ? '다음' : '–';
+        const venue = S.played.length ? '' : g.home ? ' 홈' : ' 원정';
+        return `<span class="${cls}"><em>${md(g.date)}</em>${esc(cn(g.opp))}${venue}<b>${result}</b></span>`;
+      }).join('') + '</div>';
+      if (!S.played.length) c1 += '<p class="prs-note">첫 친선이 끝나면 결과 · xG가 여기에 쌓여요</p>';
+    } else c1 = '<p class="prs-note">FM 일정에 친선 경기가 아직 없어요. 친선을 잡으면 여기에 성적이 쌓여요.</p>';
     c1 += '<p class="prs-foot">친선은 상대 수준이 달라 참고용 · 리그 기록엔 안 섞여요</p>';
     // 몸 만들기
     var X = RD.X.filter(function (p) { return p.sharp != null; }).sort(function (a, b) { return a.sharp - b.sharp; }).slice(0, 5);
@@ -624,7 +641,7 @@
       + '.prs-big{display:flex;align-items:baseline;gap:2px;margin-bottom:6px}.prs-big b{font-size:28px;line-height:1;color:var(--ink)}.prs-big s{text-decoration:none;font-size:12px;color:var(--muted);margin-right:7px}.prs-big em{font-style:normal;font-size:12px;color:var(--muted);margin-left:4px}'
       + '.prs-kv{display:flex;gap:14px;margin-bottom:6px}.prs-kv span{display:flex;flex-direction:column;font-size:11px;color:var(--muted)}.prs-kv b{font-size:16px;color:var(--ink)}'
       + '.prs-forms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.prs-forms span{font-size:12px;color:var(--muted);border:1px solid var(--hair,rgba(255,255,255,.1));border-radius:6px;padding:2px 7px}.prs-forms span.best{border-color:rgba(74,222,128,.5)}.prs-forms b{color:var(--ink)}.prs-forms small{margin-left:4px;font-size:11px}'
-      + '.prs-list{display:flex;flex-direction:column;gap:2px}.prs-list span{display:flex;gap:8px;font-size:12.5px;color:var(--ink)}.prs-list em{font-style:normal;color:var(--muted);width:34px}.prs-list b{margin-left:auto}.prs-list .rW b{color:var(--ok,#4ade80)}.prs-list .rL b{color:var(--bad,#f87171)}.prs-list .nx b{color:var(--warn,#f2b632)}'
+      + '.prs-list{display:flex;flex-direction:column;gap:2px}.prs-list span{display:flex;gap:8px;font-size:12.5px;color:var(--ink)}.prs-list em{font-style:normal;color:var(--muted);width:34px}.prs-list b{margin-left:auto}.prs-list .rW b{color:var(--ok,#4ade80)}.prs-list .rL b{color:var(--bad,#f87171)}.prs-list .nx{background:color-mix(in srgb,var(--warn,#f2b632) 12%,transparent)}.prs-list .nx b{color:var(--warn,#f2b632)}'
       + '.prs-note{font-size:12.5px;color:var(--muted);margin:4px 0}.prs-foot{font-size:11.5px;color:var(--faint,var(--muted));margin:7px 0 0}.prs-tip{font-size:12.5px;color:var(--ink);margin:7px 0 0}.prs-tip small{color:var(--muted);font-size:11px}.prs-sub{font-size:13px;color:var(--muted);margin:4px 0}'
       + '.prs-bar{display:inline-block;height:6px;border-radius:3px;background:rgba(127,127,127,.18);overflow:hidden;vertical-align:middle}.prs-bar u{display:block;height:100%;background:var(--ok,#4ade80)}.prs-bar.warn u{background:var(--warn,#f2b632)}.prs-bar.bad u{background:var(--bad,#f87171)}.prs-bar.gold u{background:var(--warn,#f2b632)}'
       + '.prs-sh>div{display:grid;grid-template-columns:minmax(0,1fr) 36px 1fr 36px;align-items:center;gap:6px;font-size:12.5px;padding:2px 0}.prs-sh b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prs-sh small{color:var(--muted);font-size:11px}.prs-sh .prs-bar{width:100%}.prs-sh em{font-style:normal;text-align:right;color:var(--ink)}'

@@ -118,7 +118,7 @@ namespace SeasonReview
 
         // ng-why-v1 (PC m5 12-17: no '[native-goal]' line at all in a whole match, card waited 4.1 s): say once per change why the
         //   pop-up reader is idle. Constant strings only, at most 16 lines per fixture.
-        private string _ngWhy; private int _ngWhyN;
+        private string _ngWhy, _ngWatchKey; private int _ngWhyN;
         private void NgSkip(string why)
         {
             if (ReferenceEquals(why, _ngWhy) || _ngWhyN >= 16) return;
@@ -156,8 +156,14 @@ namespace SeasonReview
             {
                 StopNativeGoal();
                 _ngRunning = true; _ngDate = m.date; _ngA = m.home; _ngB = m.away; _ngHome = m.mineHome;
-                _ngWhyN = 0; _ngWhy = null;
-                try { Plugin.L.LogInfo("[native-goal] watch " + m.home + " v " + m.away + " period=" + (m.period ?? "")); } catch (Exception) { }
+                // ng-why-v2 (PC m8: at FullTime Stop/restart ran every frame → 472 watch+idle pairs in 3 s): reset and log once per FIXTURE,
+                //   never per restart of the reader.
+                string wk = m.date + "|" + m.home + "|" + m.away;
+                if (wk != _ngWatchKey)
+                {
+                    _ngWatchKey = wk; _ngWhyN = 0; _ngWhy = null;
+                    try { Plugin.L.LogInfo("[native-goal] watch " + m.home + " v " + m.away + " period=" + (m.period ?? "")); } catch (Exception) { }
+                }
             }
             if (_ngShown && (_scorerShowing || (!_scorerPendingGoal && _scorerBind == null) || !_scorerOn ||
                 _scorerBroken || _scorerObject == null || _scorerHolder == null)) HideNativePeek();

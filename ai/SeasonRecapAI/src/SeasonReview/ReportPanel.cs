@@ -426,7 +426,9 @@ namespace SeasonReview
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
             // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
             // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
-            var last = _lastShown;
+            CareerSwitched(true);   // rcx-career-v1: never open with another save's kept review
+            var last = _stampUnknown && _careerStamp != null ? null : _lastShown;
+            if (!KeptFitsToday(last)) last = null;
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
             _statusSlot = stale;
             _loading = true; _loadingBusySince = DateTime.MinValue;
@@ -462,7 +464,9 @@ namespace SeasonReview
                 {
                     _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
                     if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+                    _careerStamp = _stampSeen = null;
                 }
+                else if (loaded && !_controller.GameBusy()) CareerSwitched(false);
                 _careerLoaded = loaded;
             }
             if ((!_sysFontOk && !_idleFontStop || _idleJitAt < IdleJitMethods.Length)
@@ -485,6 +489,44 @@ namespace SeasonReview
         }
 
         private PanelModel _lastShown;
+        // rcx-career-v1 (PC m8 6.0.33: loading Birmingham from inside the Bradford save, Ctrl+F6 opened the Bradford review pre-read at 20:33
+        // for ~15 s, and the queued toast showed Bradford numbers): FM stays 'career loaded' through a save switch, so the 2 s unload check
+        // never fired. The kept review now belongs to the game object it was read under; a new one drops it (and any quiet pre-read).
+        // v1b (PC m9: the object pointer changed 4× within one save → false drops): the stamp is save name + club name, a change must
+        // be seen on two checks in a row (2 s apart, never while FM is busy loading or kicking off) unless the player is opening the panel,
+        // and a dropped pre-read is re-armed at most 3 times per FM run (Fable S-1).
+        private string _careerStamp, _stampSeen;
+        private int _preReArm;
+        // v1d (final PC 6.0.33: ~30 s after loading Leyton from Birmingham, GameName/club peeks were still Birmingham's, so Ctrl+F6
+        // showed Birmingham first): the kept review must also be from FM's current day or up to 14 days before it. A save switch almost
+        // always lands on another date; a long day jump just opens fresh. Unknown dates keep the old behaviour. Nothing is dropped.
+        private bool KeptFitsToday(PanelModel model)
+        {
+            var kept = model?.Document?.Data?.Date;
+            if (kept == null) return true;
+            var now = _controller.FmDayNow();
+            if (now == null) return true;
+            double days = (now.Value.Date - kept.Value.Date).TotalDays;
+            if (days >= 0 && days <= 14) return true;
+            Plugin.L.LogInfo("Panel: kept review is from " + kept.Value.ToString("yyyy-MM-dd") + ", FM is on " + now.Value.ToString("yyyy-MM-dd") + "; opening fresh.");
+            return false;
+        }
+        private bool _stampUnknown, _stampLogged;
+        private bool CareerSwitched(bool now)
+        {
+            var stamp = SeasonController.CareerStamp();
+            _stampUnknown = stamp == null;   // v1c (Fable S-2): Open skips the kept review once while the save can't be named
+            if (stamp == null) return false;
+            if (_careerStamp == null && !_stampLogged) { _stampLogged = true; Plugin.L.LogInfo("Panel: save stamp '" + stamp + "'."); }
+            if (_careerStamp == null || stamp == _careerStamp) { _careerStamp = stamp; _stampSeen = null; return false; }
+            if (!now && stamp != _stampSeen) { _stampSeen = stamp; return false; }
+            _careerStamp = stamp; _stampSeen = null;
+            Plugin.L.LogInfo("Panel: another save was loaded; the kept review was dropped.");
+            _lastShown = null; _idleSince = DateTime.MaxValue;
+            _prefetchDone = ++_preReArm > 3;
+            if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+            return true;
+        }
         private bool _lastShownPre;
         private DateTime _lastShownAt;
 
@@ -566,7 +608,9 @@ namespace SeasonReview
                 if (_toastObject != null) HideToast();
                 var strings = Plugin.LoadStrings();
                 string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey, more = null;
+                if (summary) CareerSwitched(true);
                 var last = summary ? _lastShown : null;
+                if (!KeptFitsToday(last)) last = null;
                 if (last != null && last.Message == null && last.Tiles != null && last.Tiles.Count > 0)
                     more = string.Join(" · ", last.Tiles.Take(3).Select(t => t.Label + " " + t.Value));
                 ShowToast(more == null
@@ -2484,9 +2528,25 @@ namespace SeasonReview
         /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin
         /// Extended letters, so Bašić showed as Baši□. Every panel label drops emoji (outside the basic plane, plus the basic-plane
         /// ones drawn as emoji such as ⚡ ✨ ⭐ ✅ ❌; ★ ● ▲ → stay, FM draws them) and writes ć Š ș … as c S s; the HTML report keeps all.</summary>
+        // ent-name-v1 (jacob 12-18 in-FM 경고 card 'O&#39;Neill'): web text reaches FM HTML-escaped, sometimes twice
+        // ('&amp;#39;'). Decode only the entities a name or plain sentence can carry; &lt; / &gt; stay (rich text).
+        internal static string NameEntities(string text)
+        {
+            if (text.IndexOf('&') < 0) return text;
+            for (int pass = 0; pass < 2 && text.IndexOf('&') >= 0; pass++)
+            {
+                string before = text;
+                text = text.Replace("&amp;", "&").Replace("&#39;", "'").Replace("&#039;", "'").Replace("&#x27;", "'")
+                    .Replace("&apos;", "'").Replace("&quot;", "\"").Replace("&#34;", "\"").Replace("&nbsp;", " ");
+                if (text == before) break;
+            }
+            return text;
+        }
+
         internal static string NoEmoji(string text)
         {
             if (string.IsNullOrEmpty(text)) return "";
+            text = NameEntities(text);
             bool any = false;
             foreach (char c in text) if (GlyphOut(c) || (c >= '\u0100' && c <= '\u024F')) { any = true; break; }
             if (!any) return text;

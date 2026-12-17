@@ -478,6 +478,32 @@ namespace SeasonReview
             try { return GameReader.TryGetBindings() != null; } catch (Exception) { return false; }
         }
 
+        /// <summary>rcx-career-v1b: which save is loaded = FM's game (save) name + our club name; null while either is unknown.
+        /// (v1 used the game object pointer: PC m9 showed it changes during a load and at kick-off within one save.)</summary>
+        /// <summary>rcx-career-v1d: FM's day now, from the lasting day subscription (rebound when a save is loaded); null when unknown.</summary>
+        internal DateTime? FmDayNow()
+        {
+            try
+            {
+                var b = GameReader.TryGetBindings();
+                if (b == null) return null;
+                return GameText.TryParseGameDate(GameReader.KeepDay(b, _owner) ?? GameReader.Peek(b, "CurrentGameDate"), out var day) ? day : (DateTime?)null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        internal static string CareerStamp()
+        {
+            try
+            {
+                var b = GameReader.TryGetBindings();
+                if (b == null) return null;
+                string game = GameReader.Peek(b, "GameName"), club = GameReader.Peek(b, SeasonSpec.Team + ".Name");
+                return string.IsNullOrWhiteSpace(game) || string.IsNullOrWhiteSpace(club) ? null : game + "|" + club;
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>The panel was closed: cancel its own work and leave report requests alone.</summary>
         public void CancelPanelRead()
         {

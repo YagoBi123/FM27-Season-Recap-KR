@@ -825,6 +825,13 @@ namespace SeasonReview
                 var rating = Num(p.Get("TotalRating"));
                 return rating is double x && x > 0; // unused substitutes have no rating
             }).ToList();
+            // sub-new-v1 (GitHub #307 '선수 교체 했는데 반영 안됨'): a man who just came on has no rating yet, so he was missing from the
+            // rated list and, with the counts equal, the man he replaced was never marked gone. FM's on-pitch list is who is on now.
+            if (all.Count > 0)
+            {
+                var rated = new HashSet<string>(all.Select(p => SeasonDataBuilder.Text(p.Get("Player.Name"))).Where(n => n != null), StringComparer.Ordinal);
+                foreach (var p in pitch) { var n = SeasonDataBuilder.Text(p.Get("Player.Name")); if (n != null && rated.Add(n)) all.Add(p); }
+            }
             if (!(all.Count >= pitch.Count && all.Count > 0)) return pitch;
             // v5.23.1 (idle QA 12-04: the 평점 포메 card kept Fry after his half-time sub and never showed Lund): FM leaves the
             // minute off empty, but its on-pitch list is who is on the pitch now. Everyone else in the full list has gone off.

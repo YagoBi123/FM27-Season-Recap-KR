@@ -306,6 +306,14 @@ namespace SeasonReview
                     SaveResize();
                     return;
                 }
+                // Never replace a pending opposite edge with a new one mid-layout.
+                // pp-rsz-v1 (jacob 12-18 01:58 KST '어떤방향도 사이즈 조절이안대'): FinishResizeLayout can return without clearing
+                //   the pending save (late axes / unmeasured box), which blocked every later press. Settle it and go on.
+                if (_saveAfterFit)
+                {
+                    FinishResizeLayout();
+                    if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }
+                }
                 _lastClick = now; _hasClick = true;
                 _owner._activeResize?.EndResize(true);
                 var r = _scaleBox.worldBound;
@@ -370,7 +378,7 @@ namespace SeasonReview
 
             private void ResetDimensions(bool both)
             {
-                _pin = _lateAxes = false;
+                _pin = _lateAxes = _saveAfterFit = false;
                 if (both) _size.ResetSizes(); else Axes.Reset();
                 if (_scaleHost == null) return;
                 if (_reflow != null || _measured || IsPp4) ApplyAxes();

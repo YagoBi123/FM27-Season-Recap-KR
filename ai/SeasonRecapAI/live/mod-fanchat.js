@@ -2397,7 +2397,8 @@
   function msgHtml(x, ov) {
     if (x.qa && x.who) {
       var linked = x.qa === 1 && C.prev && C.prev.coAsk && C.prev.coAsk.row === x.id;
-      return '<div class="fc-m fc-coq"><b class="fc-n" style="--nc:hsl(' + hue(x.who.nick) + ' 72% 66%)">' + esc(x.who.nick) +
+      var qaMinute = ov && /^[1-9][0-9]{0,2}$/.test(x.t) ? ' data-yg-clock="' + x.t + '′"' : '';
+      return '<div class="fc-m fc-coq"' + qaMinute + '><b class="fc-n" style="--nc:hsl(' + hue(x.who.nick) + ' 72% 66%)">' + esc(x.who.nick) +
         '</b> <span class="fc-t">' + x.html + '</span>' + (linked ? '<span class="fc-ask" data-co-row="' + esc(String(x.id)) + '">↳ 답장</span>' : '') + '</div>';
     }
     if (x.sys && x.px && x.px.pin) return '<div class="fc-m pxh" style="display:none"></div>';   // pin-v1: shown in the slot on top, not as a line
@@ -2409,8 +2410,13 @@
     if (x.sub) return '<div class="fc-m subm"><i class="fc-tg">구독</i>' + nickHtml(x.who) + ' <span class="fc-t">' + (x.sub === 1 ? '새로 구독했어요' : '계속 응원 중') + '</span><span class="fc-dc">' + (x.sub === 1 ? '첫 달' : x.sub + '개월') + '</span></div>';   // chat-don-v1
     var mh0 = '<div class="fc-m' + (x.who.staff === 'bj' || x.who.staff === 'mgr' ? ' st-' + x.who.staff : '') + (x.who.mutedTill && x.who.mutedTill > Date.now() ? ' muted' : '') + (x.re ? ' re' : '') + '">' + (x.re ? '<i class="fc-re">↳@' + esc(x.re) + '</i>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span></div>', cc = ccx();
     // Stable per fan, even when earlier lines leave. Only show the recorded match minute.
+    if (ov && !cc && x.re && !x.who.staff && /^[1-9][0-9]{0,2}$/.test(x.t))
+      mh0 = mh0.replace('">', '" data-yg-clock="' + x.t + '′">');
     if (ov && !cc && !x.re && !x.who.staff) {
       var mark = ' data-yg-f="' + Math.floor(hue(x.who.nick) / 120) + '"';
+      // A colour bucket isn't a team. Leave staff, mixed personas and guests unlabelled.
+      if (x.who.per === 'rival') mark += ' data-yg-side="them"';
+      else if (/^(jjin|capo|old|abroad)$/.test(x.who.per)) mark += ' data-yg-side="us"';
       if (/^[1-9][0-9]{0,2}$/.test(x.t)) mark += ' data-yg-m="' + x.t + '′"';
       mh0 = mh0.replace('">', '"' + mark + '>');
     }
@@ -2628,6 +2634,7 @@
     function mark(d) {
       return 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27none%27 stroke=%27black%27 stroke-width=%271.9%27 stroke-linejoin=%27round%27 stroke-linecap=%27round%27 d=%27' + d + '%27/%3E%3C/svg%3E")';
     }
+    var ground = set('g'), rail = ground + ' .ovf-rl>.fc-m[data-yg-f]';
     var frame = host.replace('html', 'html.chatwin') + ' #ovRoot:not(.cap):not(.gsroot):has(>#ovFan>.ov-fan:not(.ovf-chip))';
     return frame + '{border-color:var(--yg-rim);border-radius:var(--yg-r)}' + frame + '::before{display:none}'
       + panel + '{--fan-dot:var(--yg-lead);--fan-fg:var(--yg-headink);--fan-bg:var(--yg-head);--fan-3:var(--yg-ink);--fan-avatar:var(--yg-inset);--fan-curve:50%;--fan-rule:1px solid var(--yg-rule);--fan-edge:inset 0 0 0 var(--yg-border) var(--yg-rim);background:var(--yg-paper)!important;color:var(--yg-ink);border-radius:var(--yg-r);border-top-color:var(--yg-rim);box-shadow:var(--fan-edge);font-variant-numeric:tabular-nums}'
@@ -2648,6 +2655,23 @@
       + set('b') + ' .ovf-rl>.fc-m.sys.px,' + set('b') + ' .ovf-rl>.fc-m.sys.px *,' + set('e') + ' .ovf-rl>.fc-m.sys.px,' + set('e') + ' .ovf-rl>.fc-m.sys.px *{color:var(--yg-ink)!important;text-shadow:none!important}'
       + set('b') + ' .ovf-tip,' + set('e') + ' .ovf-tip{color:var(--yg-key)!important;text-shadow:none!important}'
       + set('f') + '{--fan-rule:2px dotted var(--yg-key);--fan-bg:radial-gradient(circle at 5px 5px,#797f73 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#797f73 2px,transparent 2.5px),var(--yg-head);outline:1px solid #5b635d;outline-offset:-3px}'
+      + ground + '{--fan-avatar:#193d3c;--fan-curve:5px;font-size:max(13px,1em)}'
+      + ground + '>.ovf-h>i{width:28px!important;height:10px!important;border-radius:0!important;box-shadow:none!important;animation:none!important;background:var(--yg-lamps)!important}'
+      + ground + '>.ovf-h>b{color:var(--yg-key)}'
+      + ground + '>.ovf-h :is(em,.ovf-tip,.ovf-std){font-size:12px}'
+      + rail + '{--fan-handle:var(--yg-sub);font-size:max(13px,1em)}'
+      + rail + '[data-yg-side=us]{--fan-handle:var(--yg-key)}'
+      + rail + '[data-yg-side=them]{--fan-handle:var(--yg-away)}'
+      + rail + '>.fc-n{font-size:max(12px,.94em)}'
+      + rail + '>.fc-t{font-size:max(13px,1em);line-height:1.42;overflow-wrap:anywhere}'
+      + rail + '[data-yg-m]::after{font-size:12px}'
+      // chat-real-v1 (jacob 12-17 20:43 KST '진짜 채팅창처럼'): G reads like a live-stream chat, one line per message:
+      //   side-coloured nick then the text inline, no 우리/상대 tags, no minute column, no row rules or avatar tiles.
+      + rail + '{display:block!important;position:relative;padding:3px 2px 3px 8px!important;margin:0!important;box-shadow:none!important;background:none!important;line-height:1.45!important;border-radius:4px}'
+      + rail + '::before,' + rail + '::after,' + rail + '>.fc-n::before{content:none!important;display:none!important}'
+      + rail + '>.fc-n{display:inline!important;padding:0!important;margin:0 .45em 0 0!important;color:var(--fan-handle)!important;font-weight:800;font-size:max(13px,.94em)!important}'
+      + rail + '>.fc-t{display:inline!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal!important;font-weight:500;color:var(--yg-ink)}'
+      + rail + ':last-child{background:color-mix(in srgb,var(--yg-key) 10%,transparent)!important}'
       + row + '{--fan-handle:var(--yg-key)}'
       + row + ':is([data-yg-f="1"],.subm,.st-mgr){--fan-handle:var(--yg-assist)}'
       + row + '[data-yg-f="2"]{--fan-handle:var(--fan-3)}'
@@ -3308,6 +3332,10 @@
   // 🎟 limited items: bought only on the day (or after) the condition is met
   var REQ = { dec: '12월에만 (게임 날짜나 실제 날짜)', boxing: '12월 20일 ~ 1월 3일에만', trophy: '우승 트로피를 든 뒤', final: '결승전 날에만', euro: '유럽 대회 경기 날에만', m50: '정산 50경기를 채우면', bigday: '한 경기 수입 1,000 Y코인 이상을 찍은 뒤', s3: '3시즌 동안 함께하면' };
   function shReqOk(r) {
+    if (/^pt127:/.test(r)) {
+      var row127 = shItem('ptdeco', r.slice(6));
+      return !!(row127 && row127[4] === r && typeof row127.allow127 === 'function' && row127.allow127());
+    }
     if (!r) return true; var s = shop() || {}, d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, lg = s.log || [];
     if (/^trk:/.test(r)) { try { return !!(Y.track && Y.track.sellable(r)); } catch (e) { return false; } } // ideasTrack
     if (/^sea:/.test(r)) return +r.slice(4) === seaYY();   // sea-ed-v1: that season only
@@ -3324,7 +3352,9 @@
     if (r === 'trophy') return (s.cards || []).some(function (c) { return c.kind === 'fin'; }) || ((d && d.careerSeasons) || []).some(function (x) { return x && (x.trophies && x.trophies.length || x.trophy || x.won); });
     return false;
   }
-  function shReqTxt(r) { if (/^sea:/.test(r)) return seaLab(r.slice(4)) + ' 시즌에만'; if (/^(dex|engr):/.test(r)) return shExt('reqTxt', r) || '조건을 채운 뒤'; /* v522x */ if (/^trk:/.test(r)) { try { return Y.track.reqTxt(r); } catch (e) { return '시즌 트랙 보상 · 그 시즌이 끝난 뒤'; } } /* ideasTrack */ return r === 'bigday' ? '한 경기 수입 ' + won(600000) + ' 이상을 찍은 뒤' : REQ[r] || ''; }
+  function shReqTxt(r) {
+    if (/^pt127:/.test(r)) return '픽셀 타운의 마을 상점에서만';
+    if (/^sea:/.test(r)) return seaLab(r.slice(4)) + ' 시즌에만'; if (/^(dex|engr):/.test(r)) return shExt('reqTxt', r) || '조건을 채운 뒤'; /* v522x */ if (/^trk:/.test(r)) { try { return Y.track.reqTxt(r); } catch (e) { return '시즌 트랙 보상 · 그 시즌이 끝난 뒤'; } } /* ideasTrack */ return r === 'bigday' ? '한 경기 수입 ' + won(600000) + ' 이상을 찍은 뒤' : REQ[r] || ''; }
   function shTitle() { var t = shEq('title'); if (!t || t === 'base') return null; var it = shItem('title', t); return it ? { icon: it[3], name: it[1] } : null; }
   function shEmotes() { var s = shop(); if (!s) return []; var out = []; shCat('emote').items.forEach(function (it) { if (s.own['emote.' + it[0]] && !(s.shop2Off || {})['emote.' + it[0]]) out = out.concat(it[3]); }); return out; }
   // v522 audit (jacob "별 차이가 없어"): a pack's chips look like its tier, so a 전설 pack is not the same orange pill as a 일반 one
@@ -3575,11 +3605,12 @@
   function shBuy(c, id) {
     var ui = Y.shop && Y.shop.shop2;
     if (ui && ui.buy && !/^(ptdeco|ptknit|pfin|use)$/.test(c)) return ui.buy(c, id);
-    if (ysItem(c, id)) shMerge();   // also covers callers outside the drawer
+    var limited127 = c === 'ptdeco' && shItem(c, id)?.[4] === 'pt127:' + id;
+    if (limited127 || ysItem(c, id)) shMerge();   // also covers callers outside the drawer
     var s = shop(), it = shItem(c, id), pr = shPrice(c, id); if (!s || !it || shOwn(c, id)) return false; if (shSecret(c, id) && !shSecOpen(c)) return false; if (shWallet() < pr) return false; if (it[4] && !shReqOk(it[4])) return false;
-    // Only a set transaction stages these small maps. Keep the previous wallet on a confirmed storage failure.
+    // Sets and seasonal Pixel Town purchases stage these small maps. Keep the previous wallet on a confirmed storage failure.
     var prev = null, key = c + '.' + id;
-    if (ysItem(c, id)) {
+    if (limited127 || ysItem(c, id)) {
       prev = { spent: s.spent, own: s.own, shop2Links: s.shop2Links, eq: s.eq, paid: s.paid, wish: s.wish, rev: s.rev };
       s.shop2Links = Object.assign({}, s.shop2Links);
       s.own = Object.assign({}, s.own);
@@ -3593,9 +3624,11 @@
     s.paid[key] = [pr, Date.now()];
     if (!shCat(c).multi) s.eq[c] = id;
     if (s.wish) delete s.wish[key];
-    if (prev) ysFold(s, id);
+    if (prev && !limited127) ysFold(s, id);
     s.rev = Math.max(Date.now(), (+s.rev || 0) + 1);
-    if (fcSave(true) === false && prev) {
+    var stored127;
+    try { stored127 = fcSave(true); } catch (e) { if (!limited127) throw e; stored127 = false; }
+    if (prev && (stored127 === false || limited127 && stored127 !== true)) {
       Object.assign(s, prev);
       if (Y.onNote) Y.onNote('🪙', '구매를 저장하지 못했어요', '저장 공간을 확인해 주세요.');
       return false;
@@ -4974,6 +5007,9 @@
   [
     ['album', 'index', '포지션 색인', 800, '▤', '청록색 시즌 앨범이에요. 오른쪽 색인은 인쇄 장식이에요.'],
     ['ovfjc', 'margin', '여백 명판', 800, '◫', '웹 득점 카드에 재생지 무늬와 득점 시각을 넣어요.'],
+    ['ovchat', 'group', '단체 대화방', 800, '💬', '연한 하늘색 바탕에 말풍선으로 대화를 나눠요.'],
+    ['ovchat', 'bus', '원정 버스', 800, '🚌', '경기 분을 따라 정류장처럼 이어지는 팬 채팅이에요.'],
+    ['ovchat', 'forum', '팬 포럼 답글', 800, '📑', '게시판 가로줄과 실제 답글의 들여쓰기로 흐름을 이어요.'],
     ['ovchat', 'sidelight', '옆줄 조명', 800, '▏', '웹 팬 채팅 왼쪽에 따뜻한 빛을 둘러요.'],
     ['cap', 'rule', '원정 수첩', 300, '▥', '웹 비서 자막에 얇은 줄과 왼쪽 장정선을 넣어요.'],
     ['flg', 'stitch', '바늘땀', 300, '○', '경기 흐름에 짧은 선과 빈 원으로 우리 골을 표시해요.'],
@@ -5750,7 +5786,7 @@
   Y.shop.grant = function (n, why) { var s = fcEnsure() && shop(); if (!s || !(n > 0) || noPay()) return 0;   /* replay-v2 */ var raw = Math.round(n * CUR.per); if (QUIET && /카드 레벨업|올해의 순간/.test(why || '')) { potAdd(s, potCur(), Math.round(raw / POT_K)); fcSave(true); return n; }   /* album-v1: card coins wait for the season record reward */ s.earned = (s.earned || 0) + raw; s.xtra = s.xtra || {}; s.xtra[why || '보너스'] = (s.xtra[why || '보너스'] || 0) + raw; fcSave(true); return n; }; // ideasPack: 공약 · 시즌 트랙 보상 (not in s.log, so the per-match average stays)
   Y.shop.perMatch = function () { try { fcEnsure(); return Math.round(shPerMatch() / CUR.per); } catch (e) { return 0; } }; // ideasPack
   Y.shop.addReq = function (cat, list) { var g = shCat(cat); if (!g || !list) return; list.forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1]), Math.round((+x[2] || 0) * CUR.per), x[3], x[4]]); if (cat === 'flag' && x[5]) FLAG_ST[x[0]] = x[5]; }); if (SH_OPEN) shDraw(); }; // ideasTrack: price in Y코인 as shown, no curve
-  Y.shop.give = function (cat, id) { var s = fcEnsure() && shop(); if (!s || !shItem(cat, id) || shOwn(cat, id)) return false; s.own[cat + '.' + id] = 1;
+  Y.shop.give = function (cat, id) { if (cat === 'ptdeco' && shItem(cat, id)?.[4] === 'pt127:' + id) return false; var s = fcEnsure() && shop(); if (!s || !shItem(cat, id) || shOwn(cat, id)) return false; s.own[cat + '.' + id] = 1;
     if (ysItem(cat, id)) {
       s.paid = s.paid || {};
       s.paid[cat + '.' + id] = [0, Date.now()];

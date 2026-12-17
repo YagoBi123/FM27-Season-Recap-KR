@@ -53,6 +53,8 @@ namespace SeasonReview
             public bool HasShape, Folded, CompactNotice, NoticeDirty, NoticeOurs;
             public string NoticeSkin;
             public VisualElement Holder, Card, HeadRow, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
+            public VisualElement GroundWave;
+            public bool GroundCaption;
             public VisualElement CapStage, CapBox, CapAvatarWrap, CapNamePill, CapNxRow, CapRing;
             public Image CapNxTri;
             public Label Title, Sub, TagLbl, FoldLbl, CapInitLbl, CapNxLbl;
@@ -334,7 +336,9 @@ namespace SeasonReview
                 { _ipPendingAny = true; continue; }
                 _ipPending[i] = default;
                 // Preserve arrival time so queueing cannot extend the TTL.
-                if (pending.Owner.HasGoal && pending.Owner != _goalEffects.Last) continue;
+                if (pending.Owner.HasGoal && (pending.Owner != _goalEffects.Last || _goalEffects.Revoked(pending.Owner))) continue;
+                if (pending.Id == "note" && !string.IsNullOrEmpty(JsonStr(pending.Item, "noteEvent")) &&
+                    (_noteSession != OverlayMatchSerial || (DateTime.UtcNow - pending.Received).TotalSeconds >= 12)) continue;
                 try { BindPushSlot(pending.Received, _ipSlots[i], pending.Id, pending.Item, JsonStr(pending.Item, "kind"), pending.Owner); }
                 catch (Exception e) { Plugin.L.LogWarning("In-FM push (lab): dropped delayed item: " + e.Message); }
             }
@@ -359,6 +363,11 @@ namespace SeasonReview
         // transfers, etc.) from captions and statistical cards.
         private static bool IndependentNotice(JsonElement item) =>
             !IsGoalPin(item) && string.Equals(JsonStr(item, "kind"), "notice", StringComparison.OrdinalIgnoreCase);
+
+        // This map is touched on receipt only. A retry or a pending-slot replacement
+        // must not restart a player's card, including after the slot was cleared.
+        private readonly Dictionary<(int Place, string Style, string Event), (DateTime At, GoalEffectKey Owner)> _noteArrivals = new();
+        private long _noteSession = -1;
 
         private void ParseInFmPushBody(DateTime now, string raw, JsonDocument parsed)
         {
@@ -396,7 +405,37 @@ namespace SeasonReview
                     // The bottom centre slot is a subtitle, never a stats/table tree.
                     if ((idx == 5) != string.Equals(kind, "caption", StringComparison.OrdinalIgnoreCase)) continue;
                     GoalEffectKey owner = default;
-                    if (IsGoalPin(item))
+                    DateTime received = now;
+                    string noteEvent = id == "note" && kind == "note" ? JsonStr(item, "noteEvent") : null;
+                    if (!string.IsNullOrEmpty(noteEvent))
+                    {
+                        var match = LiveMatch.MatchNow;
+                        if (match == null || JsonStr(item, "noteMatch") != match.date + "|" + match.home + "|" + match.away) continue;
+                        if (_noteSession != OverlayMatchSerial)
+                        {
+                            _noteSession = OverlayMatchSerial;
+                            _noteArrivals.Clear();
+                        }
+                        bool goalNote = item.TryGetProperty("noteGoal", out var ng) && ng.ValueKind == JsonValueKind.True;
+                        var identity = (idx, JsonStr(item, "ck"), noteEvent);
+                        bool seen = _noteArrivals.TryGetValue(identity, out var first);
+                        if (seen)
+                        {
+                            if ((now - first.At).TotalSeconds >= 12 || first.Owner.HasGoal != goalNote) continue;
+                            received = first.At;
+                        }
+                        if (goalNote)
+                        {
+                            // Retrying an older story must never attach it to the next scorer.
+                            owner = seen ? first.Owner : _goalEffects.Last;
+                            if (!owner.HasGoal || owner != _goalEffects.Last || GoalReplay || _goalEffects.Repeated || _goalEffects.Revoked(owner)) continue;
+                            var receipt = new GoalEffects.Receipt(true, "note", noteEvent, null, 0, 0);
+                            if (_goalEffects.WasRevoked(receipt)) continue;
+                            if (!seen) _goalEffects.Remember(receipt);
+                        }
+                        if (!seen) _noteArrivals.Add(identity, (now, owner));
+                    }
+                    else if (IsGoalPin(item))
                     {
                         // A legacy goalPin has no generation. Do not re-stamp a
                         // retry after cancellation or during a replay.
@@ -413,13 +452,13 @@ namespace SeasonReview
                     {
                         // Captions and notes cannot show on the FM menu. A menu heartbeat must not build them.
                         if ((idx != 5 && id != "note") || LiveMatch.CardNow.HasValue) _ipWanted |= 1 << idx;
-                        _ipPending[idx] = (id, now, item.Clone(), owner);
+                        _ipPending[idx] = (id, received, item.Clone(), owner);
                         _ipPendingAny = true;
                     }
                     else
                     {
                         _ipPending[idx] = default;
-                        BindPushSlot(now, _ipSlots[idx], id, item, kind, owner);
+                        BindPushSlot(received, _ipSlots[idx], id, item, kind, owner);
                     }
                 }
                 if (restrict) return; // omissions in a filtered packet cannot revoke released unrelated items
@@ -457,7 +496,7 @@ namespace SeasonReview
             // The web story slot and subtitles keep their own presentation.
             var look = isCap ? PieceLook("cap") : id == "note" ? ResolvePushWebLook() : NoticeLook(slot, prevId == id);
             using var timer = TimeHitch(isCap ? "cap" : "push", nameof(BindPushSlot));
-            slot.GoalPin = isCap && IsGoalPin(item);
+            slot.GoalPin = (isCap && IsGoalPin(item)) || (id == "note" && owner.HasGoal);
             slot.GoalOwner = slot.GoalPin ? owner : default;
             slot.Keep = item.TryGetProperty("keep", out var kp) && kp.ValueKind == JsonValueKind.True;
             double ttl = item.TryGetProperty("ttl", out var tp) && tp.ValueKind == JsonValueKind.Number && tp.TryGetDouble(out double tv) && tv > 0 ? tv : (slot.Keep ? 300.0 : 10.0);
@@ -770,7 +809,7 @@ namespace SeasonReview
                 if (_ipSlots[i] is not { } sl || !string.Equals(sl.ImgCache, sp, StringComparison.OrdinalIgnoreCase)) continue;
                 if (sl.IsNoteCardB && sl.NbFaceImg != null)
                 {
-                    SetPicture(sl.NbFaceImg, tex);
+                    SetFacePicture(sl.NbFaceImg, tex);
                     SetIpDisplay(sl.NbFaceImg, true);
                     SetIpDisplay(sl.NbFaceIni, false);
                 }
@@ -869,7 +908,7 @@ namespace SeasonReview
             }
             card.style.backgroundColor = new StyleColor(look.Bg);
             slot.ImgEl.style.backgroundColor = new StyleColor(look.Cell);
-            Color head = compact ? Color.clear : stock ? Set51.Head : look.Head;
+            Color head = look.Id == "g" ? look.Head : compact ? Color.clear : stock ? Set51.Head : look.Head;
             slot.Credit.style.backgroundColor = new StyleColor(head);
             if (!compact) slot.Credit.style.borderLeftWidth = 0f;
             slot.Credit.style.borderLeftColor = new StyleColor(edge);
@@ -879,7 +918,7 @@ namespace SeasonReview
             slot.TagLbl.style.color = new StyleColor(stock ? Set51.Ink : RelLum(look.Accent) >= .179f ? Color.black : Color.white);
             slot.Title.style.color = new StyleColor(compact ? look.Accent : look.Family ? look.HeadText
                 : slot.Kind == "notice" && !note ? look.Accent : look.Text);
-            slot.Sub.style.backgroundColor = new StyleColor(compact ? look.Accent : Color.clear);
+            slot.Sub.style.backgroundColor = new StyleColor(compact ? look.Id == "g" ? edge : look.Accent : Color.clear);
             slot.Sub.style.color = new StyleColor(compact ? look.OnAccent : look.Family ? look.HeadAccent : stock ? Set51.Mint : look.Dim);
             if (slot.FoldLbl != null) slot.FoldLbl.style.color = new StyleColor(look.Text);
             if (!slot.IsNoteCardB)
@@ -1363,8 +1402,10 @@ namespace SeasonReview
             return Regex.Replace(v, "\\s{2,}", " ").Trim();
         }
 
-        private InFmLook ResolvePushWebLook() => PushLook(PieceLook("top"));
-        private InFmLook ResolveCaptionLook() => PieceStock("cap") ? InFmLook.StockWeb : PieceLook("cap");
+        private InFmLook ResolvePushWebLook() => _familyId == "g" && PieceStock("top")
+            ? InFmLook.FamilyById("g") : PushLook(PieceLook("top"));
+        private InFmLook ResolveCaptionLook() => !PieceStock("cap") ? PieceLook("cap") :
+            _familyId == "g" ? InFmLook.FamilyById("g") : InFmLook.StockWeb;
 
         private static bool HasForbiddenWinProb(string s) =>
             !string.IsNullOrEmpty(s) && (s.IndexOf("승리 확률", StringComparison.Ordinal) >= 0
@@ -1814,7 +1855,9 @@ namespace SeasonReview
 
             if (isNote)
             {
-                var nk = new PushNoteKey(rawTitle, rawLead, ck, big, pg);
+                string identity = JsonStr(item, "noteEvent");
+                var nk = string.IsNullOrEmpty(identity) ? new PushNoteKey(rawTitle, rawLead, ck, big, pg)
+                    : new PushNoteKey(JsonStr(item, "noteMatch"), identity, ck, JsonStr(item, "place"));
                 if (nk != _ipNoteKey)
                 {
                     _ipNoteKey = nk;
@@ -1865,7 +1908,7 @@ namespace SeasonReview
 
             if (img != null && !ReferenceEquals(img, art?.Kit) && _textures.TryGetValue(img, out var tex) && tex != null)
             {
-                SetPicture(slot.NbFaceImg, tex);
+                SetFacePicture(slot.NbFaceImg, tex);
                 SetIpDisplay(slot.NbFaceImg, true);
                 SetIpDisplay(slot.NbFaceIni, false);
                 return;
@@ -1879,7 +1922,7 @@ namespace SeasonReview
                 {
                     if (_ipFaces.TryGetValue(fimg, out var ftex) && ftex != null)
                     {
-                        SetPicture(slot.NbFaceImg, ftex);
+                        SetFacePicture(slot.NbFaceImg, ftex);
                         SetIpDisplay(slot.NbFaceImg, true);
                         SetIpDisplay(slot.NbFaceIni, false);
                         return;

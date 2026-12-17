@@ -219,6 +219,47 @@ namespace SeasonReview
             Try(() => element.style.backgroundImage = new StyleBackground(texture));
         }
 
+        // face-cover-v1 (jacob 12-18 '플레이어 사진이 너무 눌러서 나와'): a player photo
+        // fills its box like CSS object-fit: cover, anchored to the top so the head
+        // stays in view. Plain SetPicture stretches a 3:4 face into a square box.
+        private static bool _faceCoverOk = true;
+        private static System.Reflection.PropertyInfo _faceScale;
+        // Fable c64 FIX-1: a shared slot (GOAL band photo) can show a crest after a
+        // face; drop the inline cover fit so the crest is not zoomed and cut.
+        private static void ClearFaceFit(VisualElement element)
+        {
+            if (element is Image || !_faceCoverOk) return;
+            Try(() =>
+            {
+                element.style.backgroundSize = new StyleBackgroundSize(StyleKeyword.Null);
+                element.style.backgroundPositionX = new StyleBackgroundPosition(StyleKeyword.Null);
+                element.style.backgroundPositionY = new StyleBackgroundPosition(StyleKeyword.Null);
+            });
+        }
+        private static void SetFacePicture(VisualElement element, Texture2D texture)
+        {
+            SetPicture(element, texture);
+            if (texture == null) return;
+            if (element is Image image)
+            {
+                // Image defaults to ScaleToFit (letterbox). Same reflection as Picture().
+                Try(() =>
+                {
+                    _faceScale ??= typeof(Image).GetProperty("scaleMode");
+                    if (_faceScale?.CanWrite == true && _faceScale.PropertyType.IsEnum)
+                        _faceScale.SetValue(image, Enum.Parse(_faceScale.PropertyType, "ScaleAndCrop"));
+                });
+                return;
+            }
+            if (!_faceCoverOk) return;
+            _faceCoverOk = Try(() =>
+            {
+                element.style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(BackgroundSizeType.Cover));
+                element.style.backgroundPositionX = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
+                element.style.backgroundPositionY = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Top));
+            });
+        }
+
         private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true)
         {
             if (!_textureApisChecked)

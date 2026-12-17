@@ -18,7 +18,7 @@ namespace SeasonReview
     {
         private static TcpListener _listener;
         private static volatile bool _running;
-        private static int _port;
+        private static int _port, _toonSession;
 
         // dlg-v1: published on the main thread. A request can only select the currently
         // loaded save, never supply a directory or a key for a different save.
@@ -71,6 +71,7 @@ namespace SeasonReview
                 try { YouthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".youth-book.json"); } catch (Exception) { }
                 _listener = new TcpListener(IPAddress.Loopback, _port);
                 _listener.Start();
+                Interlocked.Increment(ref _toonSession);
                 LivePublished.GameGone = false;
                 _running = true;
                 var thread = new Thread(Loop) { IsBackground = true, Name = "Yagobi" };
@@ -484,6 +485,24 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", json);
                         return;
                     }
+                    if (path.StartsWith("/api/ai/toon4/", StringComparison.Ordinal))
+                    {
+                        // A JSON-only, same-origin handshake. Never route consent through /ask or /write.
+                        const string mime = "application/json; charset=utf-8";
+                        int session = unchecked(Volatile.Read(ref _toonSession) * 4 + request.ToonSite);
+                        if (method == "GET" && path == "/api/ai/toon4/status" && target.StartsWith(path + "?id=", StringComparison.Ordinal))
+                            Send(stream, 200, mime, AiToon4?.Invoke("status", target.Substring(path.Length + 4), session) ?? NoAi);
+                        else if (method == "POST" && request.ToonPost && path == target
+                            && path is "/api/ai/toon4/preview" or "/api/ai/toon4/confirm")
+                        {
+                            if (length <= 0 || length > 8192) { Send(stream, 400, mime, "{\"ok\":false}"); return; }
+                            string body = ReadBody(stream, rest, length, 8192);
+                            if (Encoding.UTF8.GetByteCount(body) != length) { Send(stream, 400, mime, "{\"ok\":false}"); return; }
+                            Send(stream, 200, mime, AiToon4?.Invoke(path.Substring(path.LastIndexOf('/') + 1), body, session) ?? NoAi);
+                        }
+                        else Send(stream, 403, mime, "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/ai/ask")
                     {
                         // AI edition: a short piece on request (a diary, advice on a note, a briefing on the next opponent).
@@ -550,6 +569,7 @@ namespace SeasonReview
         public static Func<string> AiStatus;
         public static Func<bool, string> AiStart;
         public static Func<string, string> AiAsk;
+        public static Func<string, string, int, string> AiToon4;
         private const string NoAi = "{\"edition\":false}";
 
         private static void Route(NetworkStream stream, string path, string inm = null, string target = null)
@@ -583,6 +603,20 @@ namespace SeasonReview
                 case "/pt-courts.webp": SendFile(stream, "pt-courts.webp", "image/webp", inm); return;
                 case "/pt-markets.webp": SendFile(stream, "pt-markets.webp", "image/webp", inm); return;
                 case "/pt-platforms.webp": SendFile(stream, "pt-platforms.webp", "image/webp", inm); return;
+                case "/pt-sm-01.webp": SendFile(stream, "pt-sm-01.webp", "image/webp", inm); return;
+                case "/pt-sm-02.webp": SendFile(stream, "pt-sm-02.webp", "image/webp", inm); return;
+                case "/pt-sm-03.webp": SendFile(stream, "pt-sm-03.webp", "image/webp", inm); return;
+                case "/pt-sm-04.webp": SendFile(stream, "pt-sm-04.webp", "image/webp", inm); return;
+                case "/pt-sm-05.webp": SendFile(stream, "pt-sm-05.webp", "image/webp", inm); return;
+                case "/pt-sm-06.webp": SendFile(stream, "pt-sm-06.webp", "image/webp", inm); return;
+                case "/pt-sm-07.webp": SendFile(stream, "pt-sm-07.webp", "image/webp", inm); return;
+                case "/pt-sm-08.webp": SendFile(stream, "pt-sm-08.webp", "image/webp", inm); return;
+                case "/pt-sm-derby.webp": SendFile(stream, "pt-sm-derby.webp", "image/webp", inm); return;
+                case "/pt-sm-down.webp": SendFile(stream, "pt-sm-down.webp", "image/webp", inm); return;
+                case "/pt-sm-final.webp": SendFile(stream, "pt-sm-final.webp", "image/webp", inm); return;
+                case "/pt-sm-rise.webp": SendFile(stream, "pt-sm-rise.webp", "image/webp", inm); return;
+                case "/pt-sm-safe.webp": SendFile(stream, "pt-sm-safe.webp", "image/webp", inm); return;
+                case "/pt-sm-win.webp": SendFile(stream, "pt-sm-win.webp", "image/webp", inm); return;
             }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))

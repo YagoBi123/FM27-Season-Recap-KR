@@ -1062,6 +1062,7 @@
       ${base} :is(.pn4-ctx,.pn4-main .vs,.pn4-main.form .unit) {color:var(--pn-mu)}
       ${base} .pn4-main {height:37px;line-height:32px;margin-top:0}
       ${base} .pn4-main b {color:var(--pn-tx);line-height:32px;height:37px}
+      ${base} .pn4-main :is(b:not(.player),u) {overflow-x:clip;overflow-y:visible}
       ${base} .pn4-main.form b {width:auto;display:block}
       ${base} .pn4-main .unit {line-height:24px}
       ${base} .pn4-main u {color:var(--pn-rival);line-height:29px}
@@ -1084,6 +1085,25 @@
       ${look("e")} {--pn-lead:var(--yg-hot);--pn-rival:#244b77}
       ${look("e")} :is(.pn4-pic,.nx-vz) {border-left:3px double var(--pn-tx)}
       ${look("e")} .pn4-main b.player {font-family:Georgia,"Noto Serif KR",serif!important;font-style:italic;padding-right:3px}
+      ${look("g")} {--pn-lead:var(--yg-head);--pn-on-lead:var(--yg-ink);--pn-rival:var(--yg-away)}
+      ${look("g")} :is(.pn4-tag,.nx-tg,.gt-tab) {box-shadow:inset -1px 0 var(--yg-rule)}
+      ${look("g")} .pn4-tag small {color:var(--yg-key)!important;gap:5px}
+      ${look("g")} .pn4-tag small svg {display:none}
+      ${look("g")} .pn4-main :is(b,u) {overflow-x:clip;overflow-y:visible}
+      ${look("g")} .pn4-tag small::before {content:"";width:28px;height:10px;background:var(--yg-lamps)}
+      ${look("g")} .pn4-pic {background:var(--yg-inset)}
+      /* Pushes use the current info slot. Keep its episode ID, TTL and pin control. */
+      ${look("g")}:is([data-gk=subrec],[data-gk=othergoal],[data-kind=other],[data-kind=rank],.sf-card) {
+        --pn-lead:var(--yg-inset);--pn-on-lead:var(--yg-key)
+      }
+      ${look("g")}:is([data-gk=subrec],[data-gk=othergoal],[data-kind=other],[data-kind=rank],.sf-card) :is(.pn4-tag,.gt-tab) {
+        box-shadow:inset 4px 0 var(--yg-key),inset -1px 0 var(--yg-rule)
+      }
+      ${look("g")}.sf-card .gt-tab s {display:none!important}
+      ${look("g")}.sf-card .gt-tab::before {content:"";width:28px;height:10px;background:var(--yg-lamps)}
+      ${look("g")}.sf-card .sf-end .sf-num {color:var(--yg-key)!important}
+      ${look("g")}.sf-card .sf-low .sf-end .sf-num {color:var(--yg-bad)!important}
+      ${look("g")} .pn4-main .side:not(:empty)+b {color:var(--yg-key)}
       ${look("f")} {--pn-lead:#0e1110;--pn-on-lead:var(--pn-ac);outline:1px solid #5b635d;outline-offset:-3px}
       ${look("f")} :is(.pn4-tag,.nx-tg,.gt-tab) {border-right:2px dotted #bd9048}
       ${look("f")}::after {content:"";position:absolute;top:6px;left:6px;width:4px;height:4px;border-radius:50%;background:#797f73;box-shadow:544px 0 #797f73;pointer-events:none}
@@ -1092,6 +1112,8 @@
 
   // One fixed 560×64 host. Keep the original sizes on short values and use the spare line for detail.
   CSS += '.pn4 .pn4-ctx:not(.pn-brief),.pn4 .pn4-main em,.pn4 .pn4-list,.nx .nx-t,.gt.sf-card .sf-row :is(.sf-time,.sf-lb){font-size:12px}'
+    + '.pn4[data-kind=stat] .pn4-main:before{content:"기대 득점";font-size:12px;line-height:16px;margin-right:5px;flex:none;align-self:center}'
+    + '.pn4:is([data-kind=stat],[data-kind=goal],[data-kind=against]) .pn4-ctx{word-break:keep-all;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}'
     + '.pn4 .pn-long .pn4-ctx{line-height:14px!important;font-size:12px!important;white-space:normal;overflow-wrap:anywhere;flex:none}'
     + '.pn4 .pn-long .pn4-main,.pn4 .pn-long .pn4-main b{height:28px!important;line-height:28px!important}'
     + '.pn4 .pn-long .pn4-main b{font-size:17px!important}'
@@ -1208,12 +1230,15 @@
     // Reserve a second baseline for a long chip. Avoid layout reads in the live update path.
     var stack = !!em && !wdl && !left && !right && !sub &&
       strPx(big,size) + strPx(unit,17) + strPx(em,12) + 24 > 230;
+    if (name && strPx(big,size)+strPx(em,12)+33 > 215) stack = !!em;
+    if (name && !stack) size = Math.min(size,Math.max(12,Math.floor(216/Math.max(1,strPx(big,1)))));
     if (stack) size = Math.max(12, Math.min(18, Math.floor((225-strPx(unit,16))/Math.max(1,strPx(big,1)))));
     var minute = q && q.min != null ? q.min : min;
     minute = minute == null ? '' : /^\d+(?:\+\d+)?$/.test(minute) ? minute + '′' : String(minute).replace(/'/g,'′');
     var pic = k.pic, html = '', needsArt = chartNeeded(q, o);
     if (needsArt) picture({needsArt:true});
     if (q && Y.pn6Art) html = Y.pn6Art(Object.assign({min:parseInt(min,10)},q,palette));
+    if (!html && q && q.type==='stat' && !q.stats?.length) html = pn4Rows([{k:'기대 득점',v:big+' – '+sub}]);
     if (!html && q && q.stats && q.stats.length) html = pn4Rows(q.stats.map(x=>({k:x[0],v:x[1]+' – '+x[2]+x[3]})));
     if (!html && q && q.rows && q.rows.length) html = pn4Rows(q.rows.map(x=>x.name?{k:x.name,v:x.pts+'점'}:{k:shortClub(x.h,x.a)+' · '+shortClub(x.a,x.h),v:x.hs+'–'+x.as}));
     if (!html && q && q.type==='race' && q.home && q.home.length && q.away && q.away.length) html = pn4Rows([{k:'xG',v:q.home[q.home.length-1][1]+' – '+q.away[q.away.length-1][1]}]);
@@ -1223,7 +1248,7 @@
     return {key:o.key,needsArt:needsArt,compact:!!(window.screen && screen.height<=800),id:k._id || k.id || type,type:type,lab:lab,ko:ko,ctx:String(a.ctx || ''),big:big,em:em,sub:sub,unit:unit,
       left:left,right:right,sideFs:sideFs,wdl:wdl,tone:['gold','cool'].includes(a.tone) ? a.tone : '',name:name,
       html:html,size:size,stack:stack,c:c,skin:pn6Skin(palette),gold:type==='goal' || type==='mile',
-      n:o.n || 0,i:o.i || 0,pin:o.pin,canPin:o.canPin,minute:o.pin ? '고정' : minute,ms:o.ms,start:o.start};
+      n:o.n || 0,i:o.i || 0,pin:o.pin,canPin:o.canPin,minute:o.pin ? (minute ? minute+' ⚑' : '고정') : minute,ms:o.ms,start:o.start};
   }
   function pn4Nav(v) {
     var dots = '';
@@ -1249,7 +1274,7 @@
   // Enlarge only short context lines. Longer names keep their original metrics.
   function pnBrief(v) { return strPx(v.ctx,14) <= 213; }
   function pnMidClass(v) {
-    return 'pn4-mid' + (v.stack ? ' pn-stack' : '') + (strPx(v.ctx,12)>224 ? ' pn-long' : '');
+    return 'pn4-mid' + (v.stack ? ' pn-stack' : '') + (strPx(v.ctx,12)>207 ? ' pn-long' : '');
   }
   function pn4Markup(v, now) {
     var pin = v.canPin ? ' data-gpin="1" title="이 카드 고정 / 해제"' : '', dots = pn4Nav(v);
@@ -1322,9 +1347,15 @@
     if (t.length > 7 && t.indexOf(' ') > 0 && w.length >= 4 && !/^(AFC|FC|Real|West|East|North|South|Sporting|Athletic|Atlético|Club|Inter|Deportivo|레알|웨스트|이스트|노스|사우스|스포르팅|아틀레티코)$/i.test(w)) t = w;
     if (o != null) { var p = cut(o), pw = p.split(' ')[0]; if (t === p || t === pw || cut(n) === p) t = cut(n) === p ? n : cut(n); }
     return t; }
+  // Both charts already use club first. Only the score feed is home first.
+  function pnPair(us,them,score) {
+    var sep = score ? '  '+score+'  ' : ' / ', pair = us+sep+them;
+    if (strPx(pair,12)>385) pair = shortClub(us,them)+sep+shortClub(them,us);
+    return strPx(pair,12)>385 ? '우리 팀'+sep+'상대 팀' : pair;
+  }
   function pn6Page(p, c, d, o) {
     var m = d && d.liveMatch && d.liveMatch.match || {}, tm = c.tm || {};
-    var us = tm.us || d && d.club || '우리 팀', them = tm.th || '상대', r = p.race;
+    var us = tm.us || d && d.club || (o.mineHome ? m.home : m.away) || '우리 팀', them = tm.th || o.them || '상대', r = p.race;
     if (p.t === 'stat' && p.mid) {
       var mid = p.mid, rows = [];
       if (![mid.a,mid.b].every(n => Number.isFinite(n) && n>=0)) return null;
@@ -1333,7 +1364,7 @@
         if (cell && [cell.a,cell.b].every(n => Number.isFinite(n) && n>=0))
           rows.push([label,cell.a,cell.b,cell.u || '']);
       }
-      return {type:'stat',ctx:'기대득점 · '+shortClub(us,them)+' / '+shortClub(them,us),big:mid.a.toFixed(2),sub:mid.b.toFixed(2),stats:rows};
+      return {type:'stat',ctx:pnPair(us,them),big:mid.a.toFixed(2),sub:mid.b.toFixed(2),stats:rows};
     }
     if (p.t === 'flow' && p.bar && p.sp > 0 && Array.isArray(p.mo)) {
       var seg = p.bar.seg || [], a = seg[0], b = seg[2];
@@ -1355,7 +1386,7 @@
       if (!me || !me.pos) return null;
       var cut = o.cut, delta = p.delta;
       var ctx = cut && Number.isFinite(cut.pts) ? '종료 시 '+cut.label+'과 승점 '+Math.abs(me.pts-cut.pts)+'점 차' : '이대로 종료 시 · '+me.pts+'점';
-      return {type:'rank',ctx:ctx,big:me.pos,unit:'위',delta:delta,
+      return {type:'rank',ctx:shortClub(me.team || us,them)+' · '+ctx,big:me.pos,unit:'위',delta:delta,
         chip:delta==null?'':delta===0?'유지':(delta>0?'▲ ':'▼ ')+Math.abs(delta)+'계단',
         rows:p.rows.map(x => ({pos:x.pos,name:x.team,pts:x.pts,me:x.me,delta:x.me?delta:x.delta}))};
     }
@@ -1375,7 +1406,13 @@
     if (!p.nk && p.t === 'win' && !Y.pn4Page && d && d.liveMatch && d.liveMatch.match) o = Object.assign({}, o, {winArt:true});
     var k = p.nk || (p.t==='win' && Y.pn4Page && Y.pn4Page(p,c,d)) || {};
     var q = k.r6 || (!p.nk && pn6Page(p,c,d,o)) || (Y.pn6Data && Y.pn6Data(k,p,c,d,o));
-    if (q) return pn4Model({id:k.id || p.t,op4:k.op4,r6:q,pic:k.pic},o.min,o);
+    if (q) {
+      var display = o.min, extra = /(\d+)\s*\+\s*(\d+)/.exec(o.match && o.match.time);
+      // Preserve explicit stoppage notation only for a matching live minute.
+      // A delayed page and an incident each keep their own clock.
+      if (extra && +extra[1] + +extra[2] === +display) display = extra[1]+'+'+extra[2];
+      return pn4Model({id:k.id || p.t,op4:k.op4,r6:q,pic:k.pic},display,o);
+    }
     if (p.nk && p.nk.pic && p.nk.pic.observed)
       return pn4Model({id:p.nk.id,op4:{ko:'경기 정보',ctx:'기록 갱신 중',big:'–'}},o.min,o);
     if (p.nk) return pn4Model(p.nk,o.min,o);
@@ -1419,11 +1456,16 @@
     var tag = sh.og ? '자책골' : sh.today >= 4 ? '오늘 '+sh.today+'골째' : sh.today === 3 ? '해트트릭' : sh.today === 2 ? '멀티골' : sh.sub ? '교체 '+sh.sub+'분 만에' : '';
     var ast = sh.ast && sh.ast!=='?' ? ln(sh.ast)+' 도움' : '';   // top-cut-v1: surname, the full name cut the line
     var xg = incident && incident.xg;
-    var ctx = sh.ours ? [tag || sh.mean,ast] : [tag,score,sh.mean];
-    return {type:sh.ours?'goal':'against',ctx:ctx.filter(Boolean).join(' · ') || score,big:who ? sh.ours ? o.name||who : who : sh.mean || score,
-      chip:Number.isFinite(xg) && xg>=0 && xg<=1?'xG '+xg.toFixed(2):'',tone:sh.ours?'gold':'cool',
+    var away = o.mineHome === false, h = sh.home || m.home, a = sh.away || m.away;
+    var us = (away ? a : h) || '우리 팀', them = (away ? h : a) || o.them || '상대 팀';
+    score = sh.hs == null || sh.as == null ? '' : away ? sh.as+'–'+sh.hs : sh.hs+'–'+sh.as;
+    var detail = [tag || sh.mean,sh.ours && ast,Number.isFinite(xg) && xg>=0 && xg<=1?'xG '+xg.toFixed(2):''].filter(Boolean);
+    while (detail.length>1 && strPx(detail.join(' · '),12)>214) detail.pop();
+    var ctx = pnPair(us,them,score);
+    return {type:sh.ours?'goal':'against',ctx:ctx,big:who ? sh.ours ? o.name||who : who : sh.mean || score,
+      chip:detail.join(' · '),tone:sh.ours?'gold':'cool',
       goals:goals,score:score,season:sh.ours && sh.n>0?sh.n:null,win:o.win,
-      path:incident && incident.path,attack:incident && incident.attack,them:o.them};
+      min:String(sh.min || '').replace(/['′]$/,''),path:incident && incident.path,attack:incident && incident.attack,them:them};
   }
   function pn4Moment(sh, o) {
     var a, id = sh.kind || (sh.var ? 'var' : 'goal'), pic, min = sh.min, who = sh.who && sh.who !== '?' ? sh.who : '';
@@ -1804,7 +1846,13 @@
     S.boardN = (S.boardN || 0) + 1;   // board() does not pass through put(); count its selections for the POTM limit.
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }
     try { if (k._id) { var seen = H.loadJson('yagobi.pnote.seen', []) || []; seen = seen.filter(function (x) { return x !== k._id; }); seen.push(k._id); while (seen.length > 30) seen.shift(); H.saveJson('yagobi.pnote.seen', seen); } } catch (e) { }
-    return { id: k._id || '', goal:k.goal, goalMin:k.goalMin, op4:k.op4, _cat:k._cat, them:k.them, draw:k.draw, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
+    // Identity belongs to this selection. Neither the display minute nor the page index is unique.
+    var pushEvent;
+    if (k._id && S.id && k.goal && k.goal.id === S.id && k.goal.n > 0 && k.goal.at > 0)
+      pushEvent = JSON.stringify([k._id, k.goal.ours, k.goal.n, k.goal.at, ev && ev.name || '']);
+    else if (!k.goal && S.id && /^(fjstar1|fjstar2|fjclub|fjapps|mile|tally)$/.test(k._id))
+      pushEvent = JSON.stringify([k._id, now, S.boardN]);
+    return { id: k._id || '', pushEvent:pushEvent, pushMatch:pushEvent ? S.id : undefined, goal:k.goal, goalMin:k.goalMin, op4:k.op4, _cat:k._cat, them:k.them, draw:k.draw, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
   }
   function tick(d) {
     H = Y.pnoteH; if (!H) return;

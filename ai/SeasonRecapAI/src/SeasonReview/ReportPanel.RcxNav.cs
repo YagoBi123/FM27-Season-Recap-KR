@@ -113,21 +113,36 @@ namespace SeasonReview
             if (tabs.Count == 0) return;
             _rxTocSelection = Math.Clamp(_rxTocSelection, 0, tabs.Count - 1);
             var section = RxLine(host, 0f, RxGap);
-            // rcx-toc-fill-v3 (PC kit10 2560): no stretched page; the right column carries the preview AND the season
-            // numbers as a tile grid, so the list and the side end at about the same height.
-            section.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
+            // rcx-toc-fill-v4 (PC kit11 2560: page still ended at ~55 %): the page is one screen tall again (v1, shown to
+            // work on kit10), the section takes the rest, and the list card and the preview card grow into it; list rows
+            // share the height evenly, so no empty block is left under the list or on the right.
+            bool fill = !RxSmall && RxHeight > 1f;
+            if (fill)
+            {
+                host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 2f * RxGap)));
+                section.style.flexGrow = new StyleFloat(1f);
+                section.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            }
+            else section.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
             int columns = RxWide && tabs.Count > 12 ? 2 : 1;   // rcx-toc-fill-v2 (PC kit9 2560: middle still empty): one tall list beside the preview unless the list is long
             int perColumn = (tabs.Count + columns - 1) / columns;
             for (int column = 0; column < columns && column * perColumn < tabs.Count; ++column)
             {
                 var card = RxCard(RxStack(section, 1f, column == 0 ? 0f : RxGap),
                     column == 0 ? "상세" : "상세  ·  계속", 0, column == 0 ? tabs.Count + "개" : null);
+                if (fill) card.style.flexGrow = new StyleFloat(1f);
                 for (int i = column * perColumn; i < Math.Min(tabs.Count, (column + 1) * perColumn); ++i)
                 {
                     int pick = i;
                     var tab = tabs[i];
                     string id = tab.Id;
                     var line = RxLine(card, RxRow, RxSmall ? 3f : RxWide ? 10f : 6f);
+                    if (fill)
+                    {
+                        line.style.height = new StyleLength(StyleKeyword.Auto);
+                        line.style.minHeight = new StyleLength(RxUnit(RxRow));
+                        line.style.flexGrow = new StyleFloat(1f);
+                    }
                     bool selected = !RxSmall && pick == _rxTocSelection;
                     RxLabel(line, (i + 1).ToString("00") + "   " + RxDetailTitle(tab), 16f,
                         selected ? SeasonGold : TextColor, true);
@@ -149,6 +164,7 @@ namespace SeasonReview
                 var tab = tabs[_rxTocSelection];
                 var side = RxStack(section, RxWide ? .88f : .71f, RxGap);
                 var preview = RxCard(side, RxDetailTitle(tab), 0f, "미리보기");
+                if (fill) preview.style.flexGrow = new StyleFloat(1f);
                 int count = 0;
                 for (int i = 0; i < Math.Min(40, tab.Rows.Count) && count < (RxWide ? 14 : 5); ++i)
                 {

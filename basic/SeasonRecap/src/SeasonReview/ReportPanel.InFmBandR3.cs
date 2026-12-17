@@ -12,10 +12,12 @@ namespace SeasonReview
         {
             internal string Style = "";
             internal Label Home, Away, Dash, Reason;
-            internal VisualElement Rule;
+            internal VisualElement Rule, TimeTile, Lights;
+            internal Label GroundClub;
+            internal string GroundAssist;
             internal string HomeName, AwayName, Scorer, Announcement;
             internal bool Special, Cancel, HasWord, Offset, NoTransform;
-            internal bool SetBand => Style is "d" or "e" or "f";
+            internal bool SetBand => Style is "d" or "e" or "f" or "g";
             internal int LitHome = -1, LitAway = -1;
             internal int Phase = -1;
             internal float LastOpacity = -1;
@@ -23,11 +25,11 @@ namespace SeasonReview
 
         private static float BandR3Width(string style) => style switch
         {
-            "b" => 756f, "c" => 780f, "d" => 810f, "e" => 790f, "f" => 742f, _ => 768f
+            "b" => 756f, "c" => 780f, "d" => 810f, "e" => 790f, "f" => 742f, "g" => 710f, _ => 768f
         };
         private static float BandR3Height(string style) => style switch
         {
-            "b" => 202f, "c" => 214f, "d" => 84f, "e" => 168f, "f" => 204f, _ => 210f
+            "b" => 202f, "c" => 214f, "d" => 84f, "e" => 168f, "f" => 204f, "g" => 128f, _ => 210f
         };
 
         private BandR3 CreateR3Band()
@@ -78,6 +80,13 @@ namespace SeasonReview
                 if (R3KickHold()) return v.Styled;
                 R3Prime(style, false);
                 var s = v.R3 ??= CreateR3Band();
+                if (style == "g" && s.TimeTile == null)
+                {
+                    s.TimeTile = BandBox(v.Plate);
+                    s.GroundClub = BandLabel(_igMainRow, Color.white);
+                    s.Lights = GroundLights(v.Plate, 1f);
+                    s.Lights.style.position = Position.Absolute;
+                }
                 s.Style = style;
                 s.Phase = -1;
                 s.LastOpacity = -1;
@@ -111,6 +120,7 @@ namespace SeasonReview
 
         private static void HideR3Labels(BandR3 s)
         {
+            ShowGroundBand(s, false);
             SetScorerDisplay(s.Home, false);
             SetScorerDisplay(s.Away, false);
             SetScorerDisplay(s.Dash, false);
@@ -199,24 +209,28 @@ namespace SeasonReview
                 special ? (_igHomeScored ? s.HomeName : s.AwayName) + " 득점" : s.Scorer;
             // Layout writes the fitted strings once, also on fold/edge resize.
             s.Reason.text = cancel ? "VAR" : special ? "자책골" : _igBandMetaCache ?? "";
-            SetScorerDisplay(v.Shirt, !special && s.Style is not ("d" or "f") && !string.IsNullOrEmpty(v.Shirt.text));
-            SetScorerDisplay(v.FaceFrame, !special);
+            bool ground = s.Style == "g";
+            if (ground)
+                s.GroundAssist = !_igHasIncident || special || string.IsNullOrWhiteSpace(_igRawAssist)
+                    ? "" : "도움  " + NoEmoji(_igRawAssist.Trim());
+            SetScorerDisplay(v.Shirt, !special && !ground && s.Style is not ("d" or "f") && !string.IsNullOrEmpty(v.Shirt.text));
+            SetScorerDisplay(v.FaceFrame, !special && !ground);
             SetScorerDisplay(v.Lettering, !special && s.HasWord);
             SetScorerDisplay(_igBandHero, !special && !s.HasWord);
             if (geometry)
             {
                 bool b = s.Style == "b", c = s.Style == "c";
                 bool d = s.Style == "d", e = s.Style == "e", f = s.Style == "f";
-                Color body = d ? Pc(5, 46, 41) : e ? Pc(235, 212, 179) : f ? Pc(30, 36, 36) :
+                Color body = ground ? Pc(9, 28, 32) : d ? Pc(5, 46, 41) : e ? Pc(235, 212, 179) : f ? Pc(30, 36, 36) :
                     b ? (special ? Pc(249, 251, 252) : Pc(245, 251, 247)) :
                     c ? (special ? Pc(27, 24, 57) : Pc(33, 30, 71)) :
                     special ? Pc(16, 30, 51) : Pc(17, 38, 62);
                 BandSurface(v.Plate, special ? null : R3Art(s.Style, false), body);
-                BandSurface(v.ScorePlate, null, d ? Pc(20, 83, 71) : e ? body : f ? Pc(12, 14, 13) :
+                BandSurface(v.ScorePlate, null, ground ? Pc(16, 56, 54) : d ? Pc(20, 83, 71) : e ? body : f ? Pc(12, 14, 13) :
                     c ? Pc(16, 15, 41) : b ? Pc(11, 38, 63) : Pc(9, 20, 37));
                 v.Shirt.style.backgroundColor = new StyleColor(e ? Pc(39, 30, 24) : Pc(12, 28, 48));
                 BandType(v.Shirt, e ? body : Color.white, TextAnchor.MiddleCenter);
-                _igBandHero.style.color = new StyleColor(d ? Pc(131, 244, 207) : e ? Pc(39, 30, 24) :
+                _igBandHero.style.color = new StyleColor(ground ? Pc(10, 35, 36) : d ? Pc(131, 244, 207) : e ? Pc(39, 30, 24) :
                     f ? Pc(255, 187, 72) : b ? Pc(13, 41, 64) : c ? Pc(204, 252, 101) : Color.white);
             }
             if (skin) ReflowBandStyle(s.Style);
@@ -241,6 +255,7 @@ namespace SeasonReview
             _igBandClip.style.width = width;
             BandRect(_igMainRow, 0, 0, width, height);
             SetScorerDisplay(s.Reason, !v.Folded);
+            ShowGroundBand(s, s.Style == "g" && !v.Folded && !s.Special);
             bool b = s.Style == "b", c = s.Style == "c";
             if (!v.Folded)
             {
@@ -249,9 +264,21 @@ namespace SeasonReview
                     float pad = (s.Style == "d" ? .06f : .12f) * height;
                     BandRect(v.Plate, .06f * width, pad, .88f * width, height - 2 * pad);
                     BandBorder(v.Plate, s.Style == "e" ? Pc(165, 43, 27) : s.Cancel ? Pc(252, 121, 107) :
-                        s.Style == "d" ? Pc(131, 244, 207) : s.Style == "f" ? Pc(255, 187, 72) :
+                        s.Style == "g" ? Pc(208, 251, 114) : s.Style == "d" ? Pc(131, 244, 207) : s.Style == "f" ? Pc(255, 187, 72) :
                         c ? Pc(206, 250, 105) : b ? Pc(6, 93, 91) : Pc(255, 206, 89),
                         (s.Style == "e" ? 0 : 8) * u, 0, 0, (s.Style == "d" ? 2 : 4) * u, 0);
+                }
+                else if (s.Style == "g")
+                {
+                    var g = InFmLook.FamilyById("g");
+                    BandRect(v.Plate, 0, 0, width, height);
+                    BandBorder(v.Plate, g.Rim, 9*u, u, u, u, u);
+                    BandRect(s.TimeTile, 4*x, 4*y, 112*x, 118*y);
+                    s.TimeTile.style.backgroundColor = new StyleColor(g.Accent);
+                    Round(s.TimeTile, 6*u);
+                    BandRect(s.Lights, 133*x, 17*y, 26*x, 12*y);
+                    BandRect(_igBandHero, 8*x, 72*y, 106*x, 37*y);
+                    _igBandHero.style.fontSize = Mathf.Max(BandMinFs(), 23*u);
                 }
                 else if (s.SetBand) LayoutSetFrame(v, x, y, u);
                 else
@@ -297,8 +324,9 @@ namespace SeasonReview
 
             // Reclaim wordmark space at 720p when both zoom and width are small.
             bool narrow = d && BandMinFs() > 16f * x;
-            float cx = (d ? (narrow ? 181 : 223) : e ? 465 : 56) * x, cy = (d ? 42 : e ? 106 : 154) * y;
-            float size = (d ? 60 : e ? 86 : 62) * u, inner = size - 4 * u;
+            float cx = (d ? (narrow ? 181 : 223) : e ? 467 : 56) * x, cy = (d ? 42 : e ? 106 : 154) * y;
+            // face-big-v1: E photo 86 → 106 (fills the space under the score rule).
+            float size = (d ? 60 : e ? 106 : 62) * u, inner = size - 4 * u;
             BandCircle(v.FaceFrame, cx, cy, size, 2 * u, ink);
             BandCircle(v.Photo, inner / 2, inner / 2, inner, 0, Color.clear);
             if (!d)
@@ -474,6 +502,47 @@ namespace SeasonReview
             s.Dash.style.color = new StyleColor(normal);
         }
 
+        private static void ShowGroundBand(BandR3 s, bool show)
+        {
+            if (s.TimeTile == null) return;
+            SetScorerDisplay(s.TimeTile, show);
+            SetScorerDisplay(s.Lights, show);
+            SetScorerDisplay(s.GroundClub, show);
+        }
+
+        // Do not infer an assist or scorer from the score delta. Late incident
+        // data fills the same band, without rearming its presentation clock.
+        private void LayoutGroundBand(GoalBandView v, float x, float y, float u, float min)
+        {
+            var s = v.R3;
+            var g = InFmLook.FamilyById("g");
+            var left = TextAnchor.MiddleLeft;
+            var mid = TextAnchor.MiddleCenter;
+            bool two = _igHs >= 10 || _igAs >= 10;
+            bool assist = !string.IsNullOrEmpty(s.GroundAssist);
+            SetScorerDisplay(s.Dash, true);
+            SetScorerDisplay(s.Rule, false);
+            BandBorder(_igMinute, Color.clear, 0, 0, 0, 0, 0);
+            _igMinute.style.backgroundColor = s.Reason.style.backgroundColor = new StyleColor(Color.clear);
+            BandCopy(_igMinute, _igMinText, 8*x, 15*y, 106*x, 60*y, 44*u, min, g.OnAccent, mid);
+            string club = _igHomeScored ? s.HomeName : s.AwayName;
+            BandCopy(s.GroundClub, _igHasIncident ? club : _igBandMetaCache ?? "득점",
+                168*x, 6*y, 304*x, 33*y, 19*u, min, g.Accent, left, true);
+            BandCopy(_igBandWho, s.Announcement, 133*x, 39*y, 340*x, (assist ? 52 : 80)*y,
+                34*u, min, g.Text, left, true, _igHasIncident);
+            BandCopy(s.Reason, s.GroundAssist ?? "", 133*x, 91*y, 340*x, 31*y, 18*u, min, g.Muted, left, true);
+
+            // Home is always left, even after an away goal. The event controls the tint.
+            BandRect(v.ScorePlate, 485*x, 5*y, 220*x, 118*y);
+            BandBorder(v.ScorePlate, Color.clear, 6*u, 0, 0, 0, 0);
+            BandCircle(v.HomeLogo, 539*x, 22*y, 25*u, 0, Color.clear);
+            BandCircle(v.AwayLogo, 651*x, 22*y, 25*u, 0, Color.clear);
+            BandScorePair(s, 595*x, 60*y, 200*x, 50*y, Mathf.Max(min, (two ? 36 : 42)*u),
+                g.Text, g.Accent, _igHomeScored);
+            BandCopy(_igSideH, s.HomeName, 489*x, 82*y, 102*x, 40*y, 16*u, min, g.Text, mid, true);
+            BandCopy(_igSideA, s.AwayName, 599*x, 82*y, 102*x, 40*y, 16*u, min, g.Text, mid, true);
+        }
+
         private void LayoutSetType(GoalBandView v, float x, float y, float u, float min)
         {
             var s = v.R3;
@@ -508,7 +577,7 @@ namespace SeasonReview
                 BandCircle(v.AwayLogo, (754-side)*x, 23*y, 24*u, 0, Color.clear);
                 BandScorePair(s, 479*x, 23*y, (two ? 130 : 94)*x, 40*y,
                     (two ? 27 : 30)*u, ink, key, _igHomeScored);
-                BandCopy(_igBandWho, s.Announcement, 524*x, 52*y, 252*x, 108*y, 31*u, min,
+                BandCopy(_igBandWho, s.Announcement, 532*x, 52*y, 244*x, 108*y, 31*u, min,
                     ink, left, true, _igHasIncident);
                 return;
             }
@@ -565,10 +634,11 @@ namespace SeasonReview
             SetBandScores(s, f && !v.Folded && !s.Special);
             if (s.SetBand && !v.Folded && !s.Special)
             {
-                LayoutSetType(v, x, y, u, min);
+                if (s.Style == "g") LayoutGroundBand(v, x, y, u, min);
+                else LayoutSetType(v, x, y, u, min);
                 return;
             }
-            var gold = e ? Pc(165, 43, 27) : d ? Pc(131, 244, 207) : f ? Pc(255, 187, 72) :
+            var gold = s.Style == "g" ? Pc(208, 251, 114) : e ? Pc(165, 43, 27) : d ? Pc(131, 244, 207) : f ? Pc(255, 187, 72) :
                 c ? Pc(206, 250, 105) : b ? Pc(135, 242, 202) : Pc(255, 206, 89);
             var white = e ? Pc(39, 30, 24) : Pc(246, 249, 255);
             s.Dash.style.color = new StyleColor(white);
@@ -576,6 +646,33 @@ namespace SeasonReview
             var center = TextAnchor.MiddleCenter;
             var left = TextAnchor.MiddleLeft;
             var right = TextAnchor.MiddleRight;
+
+            // Same anchors for a confirmed correction in every set, irrespective of scoring side.
+            // Use the cached labels only on bind/reflow. The ordinary and folded paths restore their geometry.
+            if (s.Cancel && !v.Folded)
+            {
+                float top = specialTop, height = h - 2 * top;
+                float mid = top + height * .5f;
+                Color key = b ? Pc(6, 93, 91) : s.Style == "g" ? Pc(208, 251, 114) : gold;
+                Color reverse = b || e ? Pc(255, 251, 244) : Pc(9, 24, 32);
+                SetScorerDisplay(s.Rule, false);
+                SetScorerDisplay(s.Dash, true);
+                BandRect(v.ScorePlate, .08f*w, mid - .29f*height, .14f*w, .58f*height);
+                BandBorder(v.ScorePlate, Color.clear, (d ? 18 : 4)*u, 0, 0, 0, 0);
+                BandRect(v.HomeLogo, 0, 0, 0, 0);
+                BandRect(v.AwayLogo, 0, 0, 0, 0);
+                s.Reason.style.backgroundColor = new StyleColor(key);
+                Round(s.Reason, (d ? 18 : 4)*u);
+                _igMinute.style.backgroundColor = new StyleColor(Color.clear);
+                BandBorder(_igMinute, Color.clear, 0, 0, 0, 0, 0);
+                BandCopy(s.Reason, "VAR", .08f*w, mid - .30f*height, .14f*w, .60f*height, 28*u, min, reverse, center);
+                BandCopy(_igMinute, _igMinText, .24f*w, top + .06f*height, .14f*w, .44f*height, 28*u, min, standard, left);
+                BandCopy(_igBandWho, s.Announcement, .39f*w, top + .06f*height, .30f*w, .44f*height, 31*u, min, standard, left);
+                BandCopy(_igSideH, s.HomeName, .24f*w, mid, .21f*w, .44f*height, 20*u, min, standard, left, true);
+                BandCopy(_igSideA, s.AwayName, .47f*w, mid, .21f*w, .44f*height, 20*u, min, standard, left, true);
+                BandScorePair(s, .80f*w, mid, .22f*w, .62f*height, (_igHs >= 10 || _igAs >= 10 ? 31 : 41)*u, key, key, false);
+                return;
+            }
 
             // The folded state is a single score row in every family.
             SetScorerDisplay(s.Dash, bar || !b);
@@ -592,7 +689,7 @@ namespace SeasonReview
                 BandBorder(v.ScorePlate, gold, (e ? 0 : d ? 23 : 7) * u, s.Special ? 0 : 3 * u, 0, 0, 0);
                 BandRect(s.Rule, w * .5f - inset - half, 0, half * 2, plate - 3 * u);
                 s.Rule.style.backgroundColor = new StyleColor(e ? Pc(218, 190, 154) : d ? Pc(5, 46, 41) :
-                    f ? Pc(30, 36, 36) : c ? Pc(51, 44, 97) : b ? Pc(26, 66, 84) : Pc(28, 49, 76));
+                    s.Style == "g" ? Pc(17, 45, 49) : f ? Pc(30, 36, 36) : c ? Pc(51, 44, 97) : b ? Pc(26, 66, 84) : Pc(28, 49, 76));
                 float row = Mathf.Min(u, plate / 44f);
                 BandCopy(_igSideH, s.HomeName, inset + 10 * x, top, sideWidth, plate, 22 * row, min, white, right, true);
                 BandCopy(_igSideA, s.AwayName, w * .5f + half + 60 * x, top, sideWidth, plate, 22 * row, min, white, left, true);

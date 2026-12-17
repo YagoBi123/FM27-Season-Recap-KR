@@ -518,7 +518,7 @@ namespace SeasonReview
                 if (!task.IsCompletedSuccessfully || task.Result == null) return;
                 _subTexture = UploadPicture(art, task.Result, null);
                 if (_subTexture == null) return;
-                SetPicture(_subFace, _subTexture); SetFtDisplay(_subFace, true); SetFtDisplay(_subInit, false);
+                SetFacePicture(_subFace, _subTexture); SetFtDisplay(_subFace, true); SetFtDisplay(_subInit, false);
             }
             catch (Exception) { }
         }
