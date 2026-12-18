@@ -268,5 +268,28 @@ namespace SeasonReview.Tests
             }
             finally { LiveHub.LastSeasonData = keep; }
         }
+
+        [Fact]
+        public void RailFallsBackToSameDayLiveTable()
+        {
+            var keep = LiveHub.LastSeasonData;
+            try
+            {
+                var live = Table();
+                live.Objectives.Add(new Objective { Competition = "리그", Name = "플레이오프 진출" });
+                var d = Table();
+                d.Standings.Clear();
+                d.LeagueSize = null;
+                d.Unavailable.Add("objectives");
+                LiveHub.LastSeasonData = live;
+                var v = Project(d);
+                Assert.Equal(24, v.Rail.Length);
+                Assert.Equal(6, v.Target);
+                live.Date = Today.AddDays(1);
+                Assert.Empty(Project(d).Rail);
+                Assert.Null(Project(d).Target);
+            }
+            finally { LiveHub.LastSeasonData = keep; }
+        }
     }
 }

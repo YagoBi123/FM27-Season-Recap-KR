@@ -83,7 +83,18 @@ namespace SeasonReview
                 // A partial or fixture-derived size can just be the opponents seen so far.
                 int size = Rail.Length > 0 ? Rail.Length :
                     !d.LeagueFromFixtures && d.LeagueSize >= 10 ? d.LeagueSize.Value : 0;
-                if (d.LeaguePosition is int place && place > 0 && (size == 0 || place <= size)) Position = place;
+                // rcx-home-table-v1 (PC k634 kit3 S1): the panel read can also come before FM has the full table.
+                // The latest live read of the same club, season and FM day has it; the same row checks still apply.
+                var live = SameCareerLive(d);
+                int? livePlace = null;
+                if (Rail.Length == 0 && !Missing("matches") && live != null && live.Date?.Date == d.Date?.Date)
+                {
+                    Rail = RankRail(live, league.Length, earned);
+                    if (Rail.Length > 0) size = Rail.Length;
+                    else if (size == 0 && !live.LeagueFromFixtures && live.LeagueSize >= 10) size = live.LeagueSize.Value;
+                    if (Rail.Length > 0) livePlace = live.LeaguePosition;
+                }
+                if ((d.LeaguePosition ?? livePlace) is int place && place > 0 && (size == 0 || place <= size)) Position = place;
                 if (CoverKnown(d.Division) && !Missing("objectives"))
                 {
                     var name = d.Objectives?.FirstOrDefault(o => o?.Competition == d.Division)?.Name?.Trim();
@@ -92,15 +103,10 @@ namespace SeasonReview
                 // rcx-home-goal-v1 (PC k634 Birmingham): the panel's read can come before FM fills the board's
                 // objectives ('no competition objectives'), while the live read a little later has them and 홈 shows
                 // the goal. Take it from the latest live read of the same club, division and season.
-                if (Goal == null && CoverKnown(d.Division))
+                if (Goal == null && live != null)
                 {
-                    var live = LiveHub.LastSeasonData;
-                    if (live != null && live != d && live.Division == d.Division && live.Season == d.Season &&
-                        (live.Club == d.Club || (CoverKnown(d.ClubLongName) && live.ClubLongName == d.ClubLongName)))
-                    {
-                        var name = live.Objectives?.FirstOrDefault(o => o?.Competition == d.Division)?.Name?.Trim();
-                        if (CoverKnown(name)) Goal = name;
-                    }
+                    var name = live.Objectives?.FirstOrDefault(o => o?.Competition == d.Division)?.Name?.Trim();
+                    if (CoverKnown(name)) Goal = name;
                 }
                 if (Position.HasValue && Goal != null && size > 0) Target = GoalRank(Goal, size);
 
@@ -122,6 +128,14 @@ namespace SeasonReview
                 (Contracts, UnknownContracts, ContractReason) = ContractCount(squad, d.Date);
                 Rating = MonthRating(d.RecapMonth, d.Date, squad);
                 (Award, SupplementaryAward) = MonthlyAward(d);
+            }
+
+            private static SeasonData SameCareerLive(SeasonData d)
+            {
+                var live = LiveHub.LastSeasonData;
+                return live != null && live != d && CoverKnown(d.Division) && live.Division == d.Division &&
+                    live.Season == d.Season &&
+                    (live.Club == d.Club || (CoverKnown(d.ClubLongName) && live.ClubLongName == d.ClubLongName)) ? live : null;
             }
 
             internal static int Earned(MatchResult game) =>
