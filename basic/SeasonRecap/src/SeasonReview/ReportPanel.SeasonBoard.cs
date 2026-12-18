@@ -38,7 +38,7 @@ namespace SeasonReview
                 }
                 if (Plugin.RecapOnly) inset = RecapLayout.PaddingX;
                 float usable = w - 2f * inset - 2f;
-                if (!Plugin.RecapOnly && _panelSize == PanelSize.Full) usable = Math.Min(1536f, usable);
+                if (!Plugin.RecapOnly && _panelSize == PanelSize.Full) usable = Math.Min(1760f, usable);
                 return Math.Max(1f, usable - SideNavWidth);
             }
         }
@@ -112,7 +112,7 @@ namespace SeasonReview
             bool small = room < 710f;
             // jacob 12-16 '읽기좋게 에펨처럼 비율': tall screens get roomier rows instead of an empty strip at the bottom
             float row = small ? 22f : room > 850f ? 30f : 26f, head = small ? 24f : room > 850f ? 30f : 28f;
-            float width = Math.Min(1424f, SeasonPageWidth);
+            float width = Math.Min(1648f, SeasonPageWidth);   // rcx-kit9-v1: split now 1760 (was 1424/1536)
             host.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
 
             if (data.Focus.Length > 0)

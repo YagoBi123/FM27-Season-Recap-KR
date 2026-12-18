@@ -888,7 +888,7 @@ namespace SeasonReview
             {
                 var color = HeatColors[Math.Max(0, Math.Min(HeatColors.Length - 1, cell.Level))];
                 var tile = new VisualElement();
-                tile.style.width = new StyleLength(136f);   // rcx-kit9-v1: 96 cut '경기당 1.33점 · 1…'
+                tile.style.width = new StyleLength(136f * Math.Max(1f, TextScale));   // rcx-kit9-v1: 96 cut '경기당 1.33점 · 1…'
                 tile.style.marginRight = new StyleLength(6f);
                 tile.style.marginBottom = new StyleLength(6f);
                 tile.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, color, 0.30f));

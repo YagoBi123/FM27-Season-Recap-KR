@@ -22,7 +22,7 @@ namespace SeasonReview
                 float canvas = SeasonCanvasWidth;
                 bool full = _panelSize == PanelSize.Full;
                 float usable = full
-                    ? Math.Min(1536f, canvas - 2f * (PanelLayout.FullScreenEdge + PanelLayout.FullScreenPadding) - 2f)
+                    ? Math.Min(1760f, canvas - 2f * (PanelLayout.FullScreenEdge + PanelLayout.FullScreenPadding) - 2f)
                     : Math.Min(PanelLayout.LargeWidth, canvas * PanelLayout.LargeMaxWidthPercent / 100f) - 2f * 20f - 2f;
                 return Math.Max(1f, usable - SideNavWidth);
             }
@@ -99,7 +99,7 @@ namespace SeasonReview
             bool small = room < 710f;
             // Use the extra height for the rows on a tall canvas.
             float row = small ? 22f : room > 850f ? 30f : 26f, head = small ? 24f : room > 850f ? 30f : 28f;
-            float width = Math.Min(1424f, SeasonPageWidth);
+            float width = Math.Min(1648f, SeasonPageWidth);   // rcx-kit9-v1: split now 1760 (was 1424/1536)
             host.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
 
             if (data.Focus.Length > 0)

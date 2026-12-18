@@ -193,7 +193,8 @@ namespace SeasonReview
             }
             // rcx-kit9-v1 (PC kit9: '대회 성적' ×3, '주요 출전 명단' ×3): the section title heads only the first card
             // of its part that has no title of its own; a cup card is headed by the cup.
-            if (!group.Blocks.Any(b => b.Source is Subheading or CompetitionCard) && _denseTitled.Add(part.Id ?? "") &&
+            bool loneFacts = group.Blocks.Count == 1 && group.Blocks[0].Source is Facts && group.Blocks[0].Count <= 2;
+            if (!loneFacts && !group.Blocks.Any(b => b.Source is Subheading or CompetitionCard) && _denseTitled.Add(part.Id ?? "") &&
                 _model.Document?.Sections.FirstOrDefault(s => s.Id == part.Id) is { } section)
                 Heading(section.Title);
             foreach (var b in group.Blocks.OrderBy(b => b.Source is Subheading ? 0 :
@@ -276,7 +277,7 @@ namespace SeasonReview
             }
             if (prose.Count != 0)
             {
-                if (!titled && group.Priority == 3) Heading(part.Title);
+                if (!titled && group.Priority == 3 && _denseTitled.Add("p:" + part.Id)) Heading(part.Title);
                 if (prose.Count > 2 || prose.Sum(r => r.Text.Length) > 76 ||
                     group.Blocks.Any(b => b.Source is Newspaper || part.Id == "story" && b.Source is Paragraph))
                     DenseFold(card, _recapStrings.Get("rcfm.detail.read"), _recapStrings.Get("rcfm.detail.close"), Write);
@@ -412,7 +413,7 @@ namespace SeasonReview
             line.style.flexShrink = new StyleFloat(0f);
             line.style.minHeight = new StyleLength(22f);
             line.style.minWidth = new StyleLength(0f);
-            if (pair) line.style.maxWidth = new StyleLength(520f);
+            if (pair) line.style.maxWidth = new StyleLength(Math.Max(520f, (SeasonPageWidth - 16f - PanelLayout.ScrollBarRoom) * .5f));   // rcx-kit9-v1: follows the wider short cards
             if (head || row.Alternate || row.Highlight)
                 line.style.backgroundColor = new StyleColor(head ? HeadRowBg : row.Highlight ? HighlightBg : AltRowBg);
             if (!_rows)

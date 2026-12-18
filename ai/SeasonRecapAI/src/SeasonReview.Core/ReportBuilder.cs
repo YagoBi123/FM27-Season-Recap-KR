@@ -890,7 +890,7 @@ namespace SeasonReview
                 table.GroupRows.Add(table.Rows.Count - 1);
                 foreach (var t in list)
                 {
-                    string fee = t.Loan ? _s.Get("common.loan") : t.Fee > 0 ? Cash(t.Fee) : _s.Get("common.free");
+                    string fee = t.Loan ? _s.Get("common.loan") + (t.Fee > 0 ? " " + Cash(t.Fee) : "") : t.Fee > 0 ? Cash(t.Fee) : _s.Get("common.free");
                     if (!t.Loan && t.MaxFee is double mx && mx > t.Fee) fee += " (" + Cash(mx) + "*)";
                     if (arrivals)
                     {

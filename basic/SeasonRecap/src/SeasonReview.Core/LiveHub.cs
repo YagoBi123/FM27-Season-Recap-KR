@@ -2459,7 +2459,7 @@ namespace SeasonReview
                 apps = t.NowApps, goals = t.NowGoals, assists = t.NowAssists, rating = t.NowRating,
             };
             // The lists' own totals (the game's season figures can also count instalments and add-ons).
-            double inTotal = d.Arrivals.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee));
+            double inTotal = d.Arrivals.Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Sum(t => Math.Max(0, t.Fee));   // rcx-kit9-v1: loan fees count, as in 수입·지출 이적료
             market.arrivalsTotal = inTotal > 0 ? M(inTotal) : null;
             market.departuresTotal = outTotal > 0 ? M(outTotal) : null;
             foreach (var t in d.Arrivals.OrderByDescending(t => t.Fee).Take(40)) market.arrivals.Add(Of(t));
