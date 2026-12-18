@@ -337,7 +337,9 @@ namespace SeasonReview
             if (fill)
             {
                 float page = RxHeight - 3f * RxGap;
-                float months = flow.Months.Length > 0 ? 4f * RxRow + RxGap + cardPad : 0f;
+                int perLine = Math.Max(1, (int)(RxWidth * (RxWide ? .74f : .63f) / (96f * Math.Max(1f, TextScale))));
+                int monthLines = (flow.Months.Length + perLine - 1) / perLine;
+                float months = flow.Months.Length > 0 ? RxRow + monthLines * (3f * RxRow + 5f) + RxGap + cardPad : 0f;
                 float summary = 9f * RxLedgerHeight + cardPad;
                 float tableFrame = RxGap + 2f * Math.Max(RxLedgerHeight, 26f) + cardPad;
                 if (flow.TableCount > 0)
@@ -346,7 +348,7 @@ namespace SeasonReview
                 float leaders = RxGap + Math.Max(RxLedgerHeight, 26f) + Math.Max(1, Rx.Players.Leaders.Count) * RxLedgerHeight + cardPad;
                 float chartFrame = Math.Max(RxLedgerHeight, 26f) + RxRow + 4f + 4f + cardPad;
                 float ending = v.Recent != null && flow.Matches.Length > 0 ? (RxWide ? 43f + 40f + 41f + 34f : 29f + 26f + 27f + 26f) + cardPad + RxGap : 0f;
-                plotHeight = Math.Min(RxLedgerHeight * 14f, Math.Max(plotHeight, leftHeight - leaders - chartFrame - ending));
+                plotHeight = Math.Min(RxLedgerHeight * 20f, Math.Max(plotHeight, leftHeight - leaders - chartFrame - ending));
                 host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(page)));
                 first.style.alignItems = new StyleEnum<Align>(Align.Stretch);
             }
@@ -377,6 +379,13 @@ namespace SeasonReview
             foreach (var item in Rx.Players.Leaders)
             {
                 var line = RxLedgerLine(body, count++);
+                if (fill && RxTwoColumns)
+                {
+                    line.style.height = new StyleLength(StyleKeyword.Auto);
+                    line.style.minHeight = new StyleLength(RxUnit(RxLedgerHeight));
+                    line.style.maxHeight = new StyleLength(RxUnit(RxLedgerHeight * 2f));
+                    line.style.flexGrow = new StyleFloat(1f);
+                }
                 RxLabel(line, item.Title, 14f, DimColor);
                 RxLabel(line, item.Name, 14f, TextColor, true, 1.55f);
                 RxLabel(line, item.Value, 14f, SeasonGold, true, .8f, true);
