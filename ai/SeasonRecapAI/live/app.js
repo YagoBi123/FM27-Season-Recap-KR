@@ -809,6 +809,7 @@
       if (!MODS.matchday && !isMini) { try { loadMod('matchday'); } catch (e) { } }
       try { var lmSt = d.liveMatch && d.liveMatch.match; if (!MODS.steady && !isMini && lmSt && lmSt.live && !lmSt.done) loadMod('steady'); } catch (e) { }   // steady-v1 (6.0.1): 경기 중에만 — 클릭 지킴이 · 하프타임 팝업 예비 열기   // v5.22 경기 몰입 (매치데이 프로그램 · 걸린 기록 · 클러치 · 관중)
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
+      if (!isOverlay && !isMini) try { addonTick(H || state.offline ? null : d,coEv); } catch (e) { modDiag('addon.alerts',e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       if (!H) try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
       if (!H) try { bkTick(d); } catch (e) { }   // bk-auto-v1
@@ -20897,6 +20898,29 @@
     if (/^(goal|lead2|conceded)$/.test(ev.k)) x.talk2 = line; // keep AI and pack priorities
     else ev.text = line;
   }
+  var rulesKey, rules, pendingRules;
+  function addonTick(d, coEv) {
+    var key = d && d.club && !state.noClub && careerKey(d,'addon.alerts');
+    if (key !== rulesKey) {
+      rulesKey = key; pendingRules = null;
+      rules = key && loadJson(key,null);
+      if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
+      if (!rules || !['cond','yellow','xg'].some(k => rules[k] && rules[k].on === true)) rules = null;
+    }
+    if (!rules) return;
+    if (!YG.mods.addonalerts) {
+      if (!pendingRules) {
+        pendingRules = key;
+        loadMod('addonalerts', function () {
+          if (key === rulesKey && YG.mods.addonalerts) addonTick(state.data,null);
+        }, () => { pendingRules = null; });
+      }
+      return;
+    }
+    YG.mods.addonalerts.run(d,rules,coEv,{mcMinute,mnMineHome,mcMarkCopy,spoilSc,mcId,coBigEvent,
+      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,COACH_SRC,saveJson,loadJson});
+  }
+  window.__addonRules = function () { rulesKey = null; addonTick(state.data,null); };
   function coachMatchTick(d) {
     var m = d && d.liveMatch && d.liveMatch.match, P = state.coPrev, c = coachCfg();
     if (!m || !m.live || m.done) {

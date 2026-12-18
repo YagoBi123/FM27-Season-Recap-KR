@@ -121,7 +121,7 @@
       var seq = ovr2.querySelector('[data-stovt="goalseq"]'), fx = ovr2.querySelector('[data-stovt="goal"]');
       if (seq && fx) fx.closest('.st-tog').after(seq.closest('.st-tog'));
       var oz = ovr2.querySelector('.st-ovz'), omf = ovr2.querySelector('.st-omf'); if (oz) ovr2.appendChild(oz); if (omf) ovr2.appendChild(omf); }
-    lay('match', [card('🧩 화면 배치', ['[data-addon-layout]', '.st-olay'], 'st-cwide st-colay'),   /* ov-lay-v1 (jacob 12-13 17:35 KST '오버레이 설정창도 좀더 깔끔하게'): 배치 → 켜고 끄기 → 창마다 */
+    lay('match', [card('🧩 화면 배치', ['[data-addon-layout]', '[data-addon-alerts]', '.st-olay'], 'st-cwide st-colay'),   /* ov-lay-v1 (jacob 12-13 17:35 KST '오버레이 설정창도 좀더 깔끔하게'): 배치 → 켜고 끄기 → 창마다 */
       card('👀 켜고 끄기', ['.st-ovr'], 'st-cck'),
       card('⚽ 골 · 득점 카드', ['[data-stpm="fjmode"]', '[data-stpm="fjlook"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '.st-fjo']),
       card('📈 정보창 · 📋 선수 판 · 💬 비서', ['.st-gsx-info', '.st-gsx-ppmg', '.st-gsx-pplk', '.st-capc', '[data-stov="hold"]', '[data-nscoach]']),
@@ -186,6 +186,7 @@
           + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="다른 글꼴 이름 직접 입력 (예: 나눔바른고딕)" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>', 'st-wide') + '</div>'))
       + sec('match', '⚽', '경기 중', 'FM 경기 화면 위에 야고비가 띄우는 것',
         (window.__addonEdit && !/[?&](mini|overlay)=1/.test(location.search) ? link('data-addon-layout="1"', '▦', '오버레이 배치 편집', '창 위치 · 크기 · 잠금 · 해상도와 화면 배율별로 저장') : '')
+        + (window.__addonRules && !/[?&](mini|overlay)=1/.test(location.search) ? link('data-addon-alerts="1"', '◉', '조건 알림', '선수 체력 · 이번 경기 누적 경고 · 상대 xG 급증 · 비서 자막 또는 작은 알림') : '')
         + (V6S ? capCards() : '') + '<div class="st-grid">' + tog('data-nskey="autogame"', gameAutoOn(), '📺', '경기 시작하면 경기 화면 열기', '켜면 킥오프 때 야고비가 매치센터 경기 화면으로 저절로 넘어가요 · 보던 화면이 있으면 기다려요')
         + tog('data-nskey="gmfirst"', gmFirstOn(), '🟧', '경기 화면 맨 위에 점수 고정', '켜면 아래로 내려도 점수 · 시간 · 교체 알림이 맨 위에 붙어 있어요')
         + tog('data-nskey="gmpause"', gmPauseOn(), '⏸', '야고비에서 경기 멈추기', '켜면 경기 화면에 ⏸ 멈춤 버튼이 생겨요 · 스페이스바로도 멈춰요 · 하프타임은 FM에서')
@@ -631,6 +632,18 @@
       if (e.target.closest('[data-nsrpt]')) { close(); return openDiag(); }
       if (e.target.closest('[data-nsdiag]')) { close(); return openSwitchDiag(); }
       if (e.target.closest('[data-nsdel]')) { close(); return openUninstall(); }
+      if (e.target.closest('[data-addon-alerts]')) {
+        const active = () => state.data && state.data.club && !state.noClub && window.YG.careerKey(state.data,'addon.alerts');
+        const key = active();
+        if (!key) return toast('⚽','구단 확인 필요','세이브를 불러온 뒤 다시 열어 주세요.',false);
+        loadMod('addonbuilder', function () {
+          if (!ov.isConnected || key !== active()) return;
+          const ui = window.YG.mods.addonbuilder;
+          if (ui) ui.open({key, club:state.data.club, current:() => key === active(), apply:window.__addonRules,
+            caption:() => !!ovCfg().cap, toast:() => popOn('toast')});
+        }, function () { toast('⚠','조건 알림을 열지 못했어요','잠시 후 다시 시도해 주세요.',false); });
+        return;
+      }
       if (e.target.closest('[data-addon-layout]')) { close(); return window.__addonEdit(); }
       if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
