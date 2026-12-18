@@ -20905,7 +20905,7 @@
       rulesKey = key; pendingRules = null;
       rules = key && loadJson(key,null);
       if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
-      if (!rules || !['cond','yellow','xg','inj','card'].some(k => rules[k] && rules[k].on === true)) rules = null;
+      if (!rules || !Object.keys(rules).some(k => rules[k] && rules[k].on === true)) rules = null;
     }
     if (!rules) return;
     if (!YG.mods.addonalerts) {
