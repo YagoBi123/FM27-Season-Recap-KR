@@ -367,7 +367,7 @@ namespace SeasonReview
                 {
                     int other = order[k - 1], ga = Group[i], gb = Group[other];
                     bool before = ga != gb && (!rating || ga == 5 || gb == 5)
-                        ? ga < gb : rating ? Ahead(i, other) : ga == gb && PpFour.Fine(Position[i]) < PpFour.Fine(Position[other]);
+                        ? ga < gb : rating ? Ahead(i, other) : ga == gb && ga != 5 && PpFour.Fine(Position[i]) < PpFour.Fine(Position[other]);
                     if (!before) break;
                     order[k--] = other;
                 }
