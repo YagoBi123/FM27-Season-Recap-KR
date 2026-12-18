@@ -39,13 +39,60 @@ namespace SeasonReview
                     _subsProbe = hit;
                     Plugin.L.LogInfo($"[subs-open] found {hit.Path} name={hit.Name} visible={hit.Visible} enabled={hit.Enabled} named={hit.Named}");
                 }
-                else Plugin.L.LogInfo("[subs-open] not found " + reason);
+                else { Plugin.L.LogInfo("[subs-open] not found " + reason); if (InFmCfg.GetBool("pp", "subprobe", false)) SubsDump(); }   // subs-dump-v1: PC proof only
             }
             catch (Exception ex)
             {
                 _subsProbeSerial = OverlayMatchSerial;
                 _subsProbe = default;
                 try { Plugin.L.LogInfo("[subs-open] not found " + ex.GetType().Name); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>subs-dump-v1 (PC kit5: 'not found no-match-button'): with pp.subprobe on, one bounded read-only list of FM's
+        /// buttons and of anything named or labelled like 전술/교체/sub/tactic, so the real names can be put in the match tables. No clicks.</summary>
+        private void SubsDump()
+        {
+            int lines = 0, nodes = 0;
+            try
+            {
+#pragma warning disable CS0618
+                var docs = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+#pragma warning restore CS0618
+                if (docs == null) return;
+                var names = new System.Text.StringBuilder();
+                for (int i = 0; i < docs.Length && i < 96; i++)
+                {
+                    var doc = docs[i]?.TryCast<UIDocument>();
+                    if (doc == null || !doc.isActiveAndEnabled) continue;
+                    string dn = doc.name ?? "";
+                    if (!string.IsNullOrEmpty(OwnName) && dn.StartsWith(OwnName, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (names.Length < 600) names.Append(dn).Append(" | ");
+                    var root = doc.rootVisualElement;
+                    if (root != null) Dump(root, dn, 0);
+                }
+                Plugin.L.LogInfo("[subs-dump] docs " + names);
+            }
+            catch (Exception ex) { try { Plugin.L.LogInfo("[subs-dump] stop " + ex.GetType().Name); } catch (Exception) { } }
+
+            void Dump(VisualElement e, string dn, int depth)
+            {
+                if (e == null || depth > 64 || ++nodes > 12000 || lines >= 80) return;
+                string en = e.name ?? "", tx = "";
+                var te = e.TryCast<TextElement>(); if (te != null) tx = te.text ?? "";
+                bool btn = e.TryCast<ToolkitButton>() != null;
+                string key = (en + " " + tx + " " + (e.tooltip ?? "")).ToLowerInvariant();
+                bool word = key.Contains("교체") || key.Contains("전술") || key.Contains("sub") || key.Contains("tactic");
+                if ((btn || word) && e.resolvedStyle.display != DisplayStyle.None)
+                {
+                    var r = e.worldBound; string path = "";
+                    var q = e; for (int k = 0; k < 4 && q != null; k++, q = q.parent) path = "/" + (q.name ?? "_") + path;
+                    if (tx.Length > 30) tx = tx.Substring(0, 30);
+                    Plugin.L.LogInfo(FormattableString.Invariant($"[subs-dump] {dn} {path} type={e.GetType().Name} btn={btn} text='{tx.Replace('\n', ' ')}' tip='{e.tooltip}' at={r.xMin:0},{r.yMin:0} {r.width:0}x{r.height:0} vis={e.resolvedStyle.visibility}"));
+                    lines++;
+                }
+                int n = e.childCount;
+                for (int i = 0; i < n && lines < 80; i++) Dump(e.ElementAt(i), dn, depth + 1);
             }
         }
 
