@@ -14895,7 +14895,7 @@
       note = '야고비가 본 경기가 6경기 쌓이면 최근 5경기 베스트도 볼 수 있어요 · ';
       try { if (v6On()) why = xiWhyHtml(B.fm, (d.squad || []).filter(p => p && p.name && p.rating && (p.apps || 0) >= xiMinApps(d)).map(p => { var ps = posName(p.pos) || p.pos; return { k: cleanName(p.name), role: MR_ROLE[ps] || mrRoleOf(p.pos), pos: ps, fmA: +p.rating, n: p.apps || 0, g: p.goals || 0, a: p.assists || 0 }; }), 'fm'); } catch (e) { }
     } else {
-      head = form + ' · ' + B.games + '경기 기록</small><span class="seg small nx-seg" title="FM 평점 평균 · 최근 5경기는 지금 폼 (시즌 베스트와 다른 자리는 점선)"><button type="button" data-nxw="fm" class="' + (w2 !== 'r5' ? 'on' : '') + '">시즌</button><button type="button" data-nxw="r5" class="' + (w2 === 'r5' ? 'on' : '') + '">최근 5경기</button></span>';
+      head = form + ' · ' + B.games + '경기 기록</small>' + (B.r5 || B.R5 ? '<span class="seg small nx-seg" title="FM 평점 평균 · 최근 5경기는 지금 폼 (시즌 베스트와 다른 자리는 점선)"><button type="button" data-nxw="fm" class="' + (w2 !== 'r5' ? 'on' : '') + '">시즌</button><button type="button" data-nxw="r5" class="' + (w2 === 'r5' ? 'on' : '') + '">최근 5경기</button></span>' : '');
       if (v6On()) why = xiWhyHtml(B.fm, B.pool, 'fm');
     }
     return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + head + xlPick() + xiFormPick(d)
@@ -26702,7 +26702,6 @@
       return;
     }
     var flmB = e.target.closest('[data-flm]'); if (flmB) { try { localStorage.setItem('yagobi.flowmode', flmB.getAttribute('data-flm')); } catch (er) { } if (state.view === 'matches') renderMatches(state.data); else render(); return; }   // mlb-v1
-    if (e.target.closest('[data-mcys]')) { try { localStorage.setItem('yagobi.mc.ys', mcYsOn() ? 'off' : 'on'); } catch (er) { } mcYsApply(); if (state.view === 'matches') renderMatches(state.data); else render(); return; }
     if (e.target.closest('[data-mcxg]')) { try { localStorage.setItem('yagobi.mc.xgnote', mcXgOn() ? 'off' : 'on'); } catch (er) { } if (state.view === 'matches') renderMatches(state.data); else render(); return; }
     if (e.target.closest('[data-mcmore]')) { state.mcMore = !state.mcMore; renderMatches(state.data); }
     var mtb = e.target.closest('[data-mtagf]'); if (mtb) { state.mtagF = mtb.getAttribute('data-mtagf'); renderMatches(state.data); }   // mtag-v1

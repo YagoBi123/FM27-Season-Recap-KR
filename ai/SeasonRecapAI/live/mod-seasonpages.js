@@ -596,7 +596,7 @@
     // rt-one-v1 ②: 시즌 기록 왕 (was FM vs 야고비 best XIs)
     try {
       var LD = rcLeaders(d);
-      if (LD.length >= 3) P.push(['시즌 기록 왕', '<div class="rc-body rc-ld" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + LD.slice(0, 6).map(function (L) { var f = L.top[0]; return '<div class="rc-ldc" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><span class="rc-kick">' + esc(L.t) + '</span><div style="display:flex;align-items:center;gap:8px;margin-top:6px">' + faceHtml(f.p.id, f.p.name, 'face') + '<b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.p.name) + '</b><b style="font-size:26px;color:var(--acc)">' + f.v + '</b></div>' + L.top.slice(1, 3).map(function (q, j) { return '<div style="display:flex;gap:8px;font-size:12.5px;color:var(--muted);margin-top:4px"><span>' + q.r + '위</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(q.p.name) + '</span><b>' + q.v + '</b></div>'; }).join('') + '</div>'; }).join('') + '</div>', 'bxi']);
+      if (LD.length >= 3) P.push(['시즌 기록 왕', '<div class="rc-body rc-ld" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + LD.slice(0, 6).map(function (L) { var f = L.top[0]; return '<div class="rc-ldc" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><span class="rc-kick">' + esc(L.t) + '</span><div style="display:flex;align-items:center;gap:8px;margin-top:6px">' + faceHtml(f.p.id, f.p.name, 'face') + '<b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(cleanName(f.p.name)) + '</b><b style="font-size:26px;color:var(--acc)">' + f.v + '</b></div>' + L.top.slice(1, 3).map(function (q, j) { return '<div style="display:flex;gap:8px;font-size:12.5px;color:var(--muted);margin-top:4px"><span>' + q.r + '위</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(cleanName(q.p.name)) + '</span><b>' + q.v + '</b></div>'; }).join('') + '</div>'; }).join('') + '</div>', 'bxi']);
     } catch (e) { }
     // 3 — squad in numbers
     var scorers = sq.filter(function (p) { return p.goals > 0; }).length, mins = 0, ageSum = 0, yMin = 0; sq.forEach(function (p) { if (p.minutes > 0 && p.age) { mins += p.minutes; ageSum += p.age * p.minutes; if (p.age <= 21) yMin += p.minutes; } });
@@ -864,7 +864,7 @@
     return bits;
   }
   // rt-one-v1 ② (jacob 12-18 picked ①②④): page 3 was 'FM vs 야고비' (two best XIs that mostly agree) → 시즌 기록 왕, FM's own season stats only
-  const RC_LEAD=[['득점왕','goals','골'],['도움왕','assists','도움'],['키패스','kp','회'],['태클','tkc','회'],['가로채기','int','회'],['선방','sv','회']];
+  const RC_LEAD=[['득점왕','goals','골'],['도움왕','assists','도움'],['키패스','kp','회'],['태클 성공','tkc','회'],['가로채기','int','회'],['선방','sv','회']];
   function rcLeaders(d){
     const sq=Array.isArray(d.squad)?d.squad:[], byId={}, byN={}, val={};
     sq.forEach(p=>{ if(p&&p.id!=null) byId[p.id]=p; if(p&&p.name) byN[cleanName(p.name)]=p; });
