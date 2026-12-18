@@ -255,6 +255,32 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
                 h.Append("<p class='rd-note'>").Append(RdText("왼쪽 수치는 득점, 오른쪽은 도움", "Goals on the left, assists on the right")).Append("</p></div>");
             }
             h.Append("</div></div>");
+            // xi-data-html-v1 (jacob 12-18 '브라우저모드도 더 확인'): 데이터형 adds the XI's own rows from the squad table
+            //   (출전 시간 bars, 평점, 나이 marks come from RdTable), like the app's 데이터형 page and Ctrl+F6.
+            if (best == null) return;
+            var names = best.Lines.AsEnumerable().Reverse().SelectMany(r => r.OrderBy(s => s.X))
+                .Select(s => s.Name?.Trim()).Where(n => !string.IsNullOrWhiteSpace(n) && n != "-").ToList();
+            var squad = RdBlocks("players").OfType<Table>().FirstOrDefault(t => t.Rows.Count > 0 && t.Headers.Length >= 4 &&
+                names.Count(n => t.Rows.Any(r => r.Contains(n))) >= Math.Min(3, names.Count));
+            if (squad == null) return;
+            var ids = new List<int>();
+            foreach (var n in names)
+            {
+                int at = squad.Rows.FindIndex(r => r.Contains(n));
+                if (at < 0)
+                {
+                    string last = n.Split(' ')[^1];
+                    var hits = Enumerable.Range(0, squad.Rows.Count).Where(i => !squad.GroupRows.Contains(i) &&
+                        squad.Rows[i].Any(c => c != null && c.Trim().Split(' ')[^1] == last)).ToList();
+                    if (hits.Count == 1) at = hits[0];
+                }
+                if (at >= 0 && !ids.Contains(at)) ids.Add(at);
+            }
+            if (ids.Count == 0) return;
+            h.Append("<div class='rd-dataonly'>");
+            RdOpen(h, RdText("선발 상세 기록", "Starting XI in detail"));
+            RdTable(h, squad, ids);
+            h.Append("</div></div>");
         }
 
         private Table RdLeaderTable()
@@ -648,6 +674,8 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
 #rd-gfx:checked ~ .rd-skin .rd-metrics b { font-size:clamp(23px,2.3vw,40px); text-align:left }
 #ygr3 .rd-metrics > div:first-child b,#ygr3 .rd-plate,#ygr3 .rd-young { color:var(--rd-gold) }
 #ygr3 .rd-box { overflow:hidden }
+#rd-gfx:checked ~ .rd-skin .rd-dataonly { display:none }
+#ygr3 .rd-dataonly { margin-top:10px }
 #ygr3 .rd-box > h3 { color:var(--ink); background:var(--rib); margin:0; padding:7px 12px; border-bottom:1px solid var(--line); font-size:14px }
 #rd-gfx:checked ~ .rd-skin .rd-box > h3 { padding:13px 16px; font-size:17px; border-left:4px solid var(--rd-gold) }
 #ygr3 .rd-empty { padding:24px; text-align:center; color:var(--muted) }
