@@ -187,6 +187,11 @@
         !h.ovCfg().cap || h.coLevel(h.coachCfg(),'addon',65) === 'off') return;
     // Fable S-1: hand the line to the 비서 queue (next coach tick) instead of overwriting the feed,
     // so it keeps the 비서 history, repeat filter and its own pacing.
-    if (h.coQueue) h.coQueue({ id:'addon', k:'addon', cls:'bad', title:'조건 알림', when:minute, pr:65, text:h.esc(caption) });
+    // Fable N-3: the 비서 queue has one slot. While the last line still waits (not spoken: no .at), add to it instead of replacing it.
+    var q = engine.queued, now = Date.now();
+    if (q && !q.ev.at && now - q.t < 9e4 && q.id === h.mcId(d.liveMatch.match)) { q.ev.text += ' · ' + h.esc(caption); q.ev.when = minute; return; }
+    var ev = { id:'addon', k:'addon', cls:'bad', title:'조건 알림', when:minute, pr:65, text:h.esc(caption) };
+    engine.queued = { ev:ev, t:now, id:h.mcId(d.liveMatch.match) };
+    if (h.coQueue) h.coQueue(ev);
   };
 })();

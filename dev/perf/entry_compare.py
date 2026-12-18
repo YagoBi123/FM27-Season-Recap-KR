@@ -38,7 +38,8 @@ def compare_entries(folder, old, new, required=False):
                 for endpoint, (size, count) in right['api'][entry].items():
                     prev = left['api'][entry].get(endpoint)
                     if not prev:
-                        fails.append('B4 %s: new startup endpoint %s' % (entry, endpoint))
+                        # the 3 s window is the start; later API calls depend on mock timing (warn only)
+                        (fails if seconds == 3 else warns).append('B4 %ds %s: new endpoint %s' % (seconds, entry, endpoint))
                     elif count > prev[1] or size > prev[0]:
                         warns.append('B4 %ds %s %s: API %+d B, %+d requests' %
                                      (seconds, entry, endpoint, size-prev[0], count-prev[1]))

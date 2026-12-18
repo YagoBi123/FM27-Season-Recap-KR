@@ -10,6 +10,8 @@ function track(cdp, origin) {
   cdp.on('Network.requestWillBeSent', e => {
     const url = new URL(e.request.url);
     if (url.origin !== origin) return;
+    // blob:http://host/<uuid> shares the origin but is an in-page object with a fresh id every run, not a request
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
     if (navigation === undefined) {
       if (e.type !== 'Document') return;
       navigation = e.timestamp;

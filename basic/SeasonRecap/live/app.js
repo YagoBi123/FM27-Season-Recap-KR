@@ -20855,7 +20855,7 @@
     return coTalkX(v) && (k !== 'TotalPossession' || +v <= 100) ? +v : null;
   }
   function coTalkPass(cur, ev) {
-    var key = coBigEvent(ev) || /^ack:/.test(ev.id) || ev.id === 'addon';   // addon-queue-v1: a rule the user set is said when it fires
+    var key = coBigEvent(ev) || /^ack:/.test(ev.id) || ev.id === 'addon';
     if (!ev.text || (!key && cur.sec - cur.t2At < 120)) return false;
     var seen = cur.t2Seen || (cur.t2Seen = new Set());
     var raw = String(ev.text), parts = raw.replace(/<span class="ht-(hd|st|pl|pt)">/g, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
@@ -21021,8 +21021,7 @@
       // cohist-v1 (jacob 12-11 '비서 말도 더 늘려 · 몇시즌해도 새롭게'): up to 2 career-memory lines a match in quiet play (15′–80′, 20 minutes apart),
       //   from mod-cohist (h2h over the whole career, N년 전 오늘, 작년 이맘때, milestones…); each fact rests about a season before it comes back
       if (!ev && memOn && !spz.wait && c.freq !== 'goal' && window.YG.coHist && min >= 15 && min <= 80 && (cur.memN || 0) < 2 && min >= (cur.memAt || 0) && min - cur.said >= (c.freq === 'chatty' ? 3 : 5) && m.playing !== 'False') { cur.memAt = min + 20; try { var mz = YG.coHist.say(d, m, mh); if (mz) { cur.memN = (cur.memN || 0) + 1; ev = { k: 'mem', cls: 'chat', title: '기억', text: coachEmo(coachVoice(mz.text), min), cat: 'mem' }; } } catch (e) { diagNote('cohist ' + e); } }
-      // addon-queue-v1 (Fable S-1): a fired 조건 알림 caption waits here for a free 비서 turn (goals/VAR/replies first), then goes the usual way
-      if (!ev && !spz.wait && state.addonEv) { var aq = state.addonEv; if (aq.id === id && Date.now() - aq.at < 90000) ev = aq.ev; state.addonEv = null; }
+      if (!ev && !spz.wait && state.addonEv) { var aq = state.addonEv; if (aq.id === id && Date.now() - aq.at < 9e4) ev = aq.ev; state.addonEv = null; }   // addon-queue-v1
       // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
       try {
         if (!spz.wait) cur.tips = coachTips(d, m, shot).filter(function (t) {

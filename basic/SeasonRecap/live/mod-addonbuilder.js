@@ -11,7 +11,7 @@
     xg:     { title:'상대 xG 급증', subject:'상대 팀 · 최근 10분 증가량', unit:'xG', op:'이상', lo:.01, hi:10, step:.01, n:.5, where:'toast',
       help:'같은 전후반 안에서 연속된 10분 기록이 필요합니다. 다시 알리려면 기준 아래로 내려갔다가 10분 이상 지난 뒤 다시 넘어야 합니다.' },
     // addon-inj-card-v1 (jacob 12-18): no threshold, only on/off + where
-    inj:    { title:'우리 선수 부상', subject:'우리 팀 · 뛰는 선수', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'caption', fixed:'부상이 뜨면 바로',
+    inj:    { title:'우리 선수 부상', subject:'우리 팀 · 뛰는 선수', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'부상이 뜨면 바로',
       help:'FM 경기 기록에 우리 선수 부상이 새로 뜨면 한 번 알립니다. 교체는 FM에서 직접 해 주세요.' },
     card:   { title:'우리 선수 카드', subject:'우리 팀 · 경고와 퇴장', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'경고·퇴장마다',
       help:'우리 선수가 경고나 퇴장을 받을 때마다 이름과 함께 알립니다. 경고를 받은 선수는 한 장 더 받으면 퇴장이라고 덧붙입니다.' }
