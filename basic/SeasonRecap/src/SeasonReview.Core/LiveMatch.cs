@@ -1134,7 +1134,7 @@ namespace SeasonReview
                 var m = _last?.match;
                 if (m == null || !m.live || _flagsSeenAt == default) return false;
                 bool fin = m.done || string.Equals(m.period, "FullTime", StringComparison.OrdinalIgnoreCase);
-                return fin && (DateTime.UtcNow - _flagsSeenAt).TotalSeconds > 4;
+                return fin && (DateTime.UtcNow - _flagsSeenAt).TotalSeconds > 7;   // Fable FIX-1: past the 5–5.6 s full-read flag gap
             }
         }
         internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }

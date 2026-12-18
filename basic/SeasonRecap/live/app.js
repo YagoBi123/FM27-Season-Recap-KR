@@ -22628,7 +22628,7 @@
      screen; while the match was on that counted only 1.8–45 s, and never after full time. Once the match is over, flags quiet for 4 s while the
      game still answers = FM has left the match screen: every window over FM (top board, 비서, chat chip) steps aside at once, for good. */
   function fmFtLeft(now) { var m = state.data && state.data.liveMatch && state.data.liveMatch.match; if (!m || !m.live || !(m.done || /^FullTime$/i.test(String(m.period || '')))) return false;
-    return !!(state.fmFlAt && now - state.fmFlAt > 4000 && now - (state.lastOk || 0) < 1500); }
+    var a = now - (state.fmFlAt || 0); if (!state.fmFlAt || a <= 4000 || now - (state.lastOk || 0) >= 1500) return false; return !(now - (state.fmRbAt || 0) < 1500 && a < 7000); }   /* Fable FIX-1: the full read holds the flags 5–5.6 s (rb-cap-v2 excuse) */
   function fmAway(now) { return fmTac(now) || fmFtLeft(now) || !fmPause3d(now) && ( !!(fmFlFresh(now) && (state.fmAwN || 0) >= 2) || fmFlStale(now)); }
   function fmOn3d(now) { var f = fmFlFresh(now); return !!(f && f.h === 1 && f.o !== 1) || fmPause3d(now); }
   // pause-3d-v1 (jacob 12-12 22:41 KST "3d중에 스페이스바 눌러서 멈출떄 사라지지않게 기본값"): Space pressed during a 3D clip stops FM on the same 3D
