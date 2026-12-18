@@ -114,8 +114,9 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
                 .Append("<label for='rd-data'>").Append(RdText("데이터형", "Data")).Append("</label></div>")
                 .Append("<a href='#").Append(E(_pages[0].Id)).Append("'>").Append(RdText("전체 보고서", "Full report"))
                 .Append(" →</a></div><div class='rd-tabs'>");
-            for (int i = 0; i < labels.Length; i++)
-                if (i != 2 || hasCompare) h.Append("<label for='rd-p").Append(i).Append("'><small>0").Append(i + 1).Append("</small>")
+            // rd-num-v1: shown tabs count 01, 02, 03… with no gap when 기록 왕 is left out
+            for (int i = 0, shown = 0; i < labels.Length; i++)
+                if (i != 2 || hasCompare) h.Append("<label for='rd-p").Append(i).Append("'><small>0").Append(++shown).Append("</small>")
                     .Append(E(labels[i])).Append("</label>");
             h.Append("</div>");
             for (int i = 0; i < parts.Length; i++)
