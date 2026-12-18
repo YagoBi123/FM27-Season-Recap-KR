@@ -370,7 +370,7 @@ namespace SeasonReview
                 var escDown = IsDown(VkEscape) && GameHasFocus();
                 if (escDown && !_escWasDown)
                 {
-                    if (_rxOld && !_rxFallback) Guarded("recap contents", () => RxReturn(4));
+                    if (_rxOld && !_rxFallback) Guarded("recap contents", () => RxReturn(RxContentsPage));
                     else { _openedByUser = false; Guarded("close", () => Close()); }
                 }
                 _escWasDown = escDown;

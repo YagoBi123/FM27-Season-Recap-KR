@@ -18,9 +18,17 @@
     + '.lx-two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);gap:12px}@container (max-width:700px){.lx-two{grid-template-columns:minmax(0,1fr)}}.lx-wrap{container-type:inline-size}'
     + '.lx-pr{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 54px 46px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.lx-pr:first-child{border-top:0}.lx-pr small{color:var(--faint);font-size:11.5px;margin-left:5px}'
     + '.lx-pr .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lx-pr .bar i{display:block;height:100%;border-radius:4px}.lx-pr .up{color:var(--uic5_14_1, #3fbf7f);font-weight:750}.lx-pr .dn{color:var(--uic1_13_2, #e5604f);font-weight:750}html[data-theme="light"] .lx-pr .up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lx-pr .dn{color:var(--uic1_9_2, #a3241a)}'
+    + '.lab-deck .lab-cards>.lcard{min-height:360px;height:auto}.lab-deck .lab-cards>.lcard.dlc-card:nth-child(-n+6){display:flex!important}'
+    + '@media(min-width:561px){.lab-deck .lab-cards>.lcard.dlc-card:nth-child(n){display:flex!important}}'
+    + '@media(min-width:561px) and (max-width:1740px){.lab-deck .lab-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))!important}}'
+    + '.lcard .lc-foot,.lcard .lc-kick,.lcard .lc-row b small,.lcard .lc-row .dlg-rank,.dlc-card :is(.dlc-foot,.dlc-kick,.dlc-sub,.dlc-best),.dlc-card .dlc-row i,.dlc-card .dlc-switch button{font-size:12px}'
+    + '.lcard.dlc-card .dlc-row small{flex:none;max-width:calc(100% - 134px);font-size:12px}'
+    + '.dlg-body .dlg-chips button,.dlg-body .dlg-note,.dlg-body .dlg-meta,.dlg-body .dlg-cap,.dlg-body .dlg-sum{font-size:12px}.dlg-body #dlg-base-hint{margin-top:6px}'
     + '.lx-pm.card{width:100%;max-width:640px;min-width:0;box-sizing:border-box;margin-inline:auto;--pm-gray:#a1acbb;--pm-gold:#ffac1f;--pm-text:#e3e9f2}.lx-pm .pm-sum{font-size:13px;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:2px 0 10px;color:var(--ink)}'
     + 'html[data-theme="light"] .lx-pm{--pm-gray:#59687c;--pm-gold:#da8200;--pm-text:#273446}.lx-pm .lx-sel,.lx-pm .lx-leg,.lx-pm .lx-row small,.lx-pm h3 small{color:var(--pm-text);font-variant-numeric:tabular-nums}.lx-pm .lx-sel label,.lx-pm .lx-leg span,.lx-pm button,.lx-pm h4,.lx-pm .pm-min{white-space:nowrap}'
-    + '.lx-pm .lx-sel select{max-width:110px}.lx-pm .pm-min{border:1px solid var(--line);border-radius:7px;padding:3px 7px;background:var(--soft)}.lx-pm .pm-pairs button.linkbtn{font-size:11.5px;padding:0;color:var(--muted)}.lx-pm .pm-pairs{gap:4px 10px}'
+    + '.lx-pm .lx-sel select{max-width:110px}.lx-pm .pm-min{border:1px solid var(--line);border-radius:7px;padding:3px 7px;background:var(--soft)}'
+    + '.lx-pm .pm-pairs button.linkbtn{font:inherit;font-size:12px;font-weight:700;line-height:18px;min-height:26px;padding:3px 9px;border:1px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink);cursor:pointer}'
+    + '.lx-pm .pm-pairs button:hover,.lx-pm .pm-pairs button:focus-visible{border-color:var(--pm-gold)}.lx-pm .pm-pairs button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.lx-pm .pm-pairs button[aria-pressed=true]{background:#ffb233;color:#20170b;border-color:#ffb233}'
     + '.lx-pm svg{max-width:600px;max-height:340px;margin-inline:auto}.lx-pm svg text{fill:var(--pm-text);font-size:12px;font-variant-numeric:tabular-nums}.lx-pm svg .nm{stroke:var(--panel);stroke-width:3px;fill:var(--pm-text);font-size:12px}.lx-pm [data-pid]{cursor:pointer}.lx-pm .pm-lg{fill:var(--pm-gray);background:var(--pm-gray)}.lx-pm .pm-us{fill:var(--pm-gold);background:var(--pm-gold);stroke:var(--panel);stroke-width:1.5px}'
     + '.lx-pm .pm-ref{stroke:var(--pm-gray)}.lx-pm .pm-lead{pointer-events:none;stroke:var(--pm-gold);stroke-opacity:.55}.lx-pm .lx-leg{gap:4px 12px}.lx-pm .lx-leg i{width:9px;height:9px;border-radius:50%;vertical-align:0}.lx-pm .lx-leg i.pm-line{width:14px;height:0;border-radius:0;border-top:1px dashed var(--pm-gray);vertical-align:3px}'
     + '.lx-pm summary{cursor:pointer;font-size:12px;margin-top:8px;color:var(--pm-text)}.lx-pm .pm-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:6px;margin-top:8px}.lx-pm .lx-box{font-size:12px;min-width:0;padding:6px 8px}.lx-pm .lx-row{font-size:12px;gap:4px;padding:4px 0}.lx-pm .lx-row small{font-size:11px}'
@@ -143,8 +151,8 @@
     }
     var bar = '<div class="lx-sel">' + select('pos', '위치', Object.keys(PM_GROUPS).map(function (k) { return [k, PM_GROUPS[k]]; }))
       + select('x', '가로', M) + select('y', '세로', M) + '<b class="pm-min">450분+</b></div>'
-      + '<div class="lx-sel pm-pairs">' + PAIRS.filter(function (p) { return lab[p[0]] && lab[p[1]]; }).map(function (p) {
-        return '<button type="button" class="linkbtn" data-lxpair="' + p.join(',') + '">' + esc(lab[p[0]] + ' × ' + lab[p[1]]) + '</button>';
+      + '<div class="lx-sel pm-pairs" role="group" aria-label="기록 조합">' + PAIRS.filter(function (p) { return lab[p[0]] && lab[p[1]]; }).map(function (p) {
+        return '<button type="button" class="linkbtn" aria-pressed="' + (p[0] === X && p[1] === Y0) + '" data-lxpair="' + p.join(',') + '">' + esc(lab[p[0]] + ' × ' + lab[p[1]]) + '</button>';
       }).join('') + '</div>';
     if (!pts.length && !dots.length) return wrap(bar + '<p class="empty">이 조건에서 두 기록이 모두 있는 선수가 없어요.</p>' + note);
     function fmt(k, n) { return k === 'pcp' ? num(n, 1) + '%' : num(n, 2); }

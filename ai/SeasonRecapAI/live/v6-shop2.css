@@ -160,6 +160,10 @@
 #ys2 .ys2-now h3 { font-size:1.3em }
 #ys2 .ys2-now em { margin-left:.5em; font-size:.9em }
 #ys2 .ys2-nowrow { flex:1; color:var(--sub); border-top:var(--stroke); border-radius:0; justify-content:flex-start; font-size:var(--fine); font-weight:600; gap:1em }
+#ys2 .ys2-now .ys2-note { margin-bottom:.55em }
+#ys2 .ys2-suggest { text-align:left; line-height:1.4; padding-block:.24em }
+#ys2 .ys2-suggest b { display:block; color:var(--paper); font-size:var(--base) }
+#ys2 .ys2-nowrow.ys2-suggest strong { flex:none; color:var(--gold); background:#3c3020; padding:.48em .85em; border-radius:8px; font-size:var(--fine) }
 #ys2 .ys2-nowrow strong { margin-left:auto; color:var(--paper); font-size:var(--base); text-align:right }
 #ys2 .ys2-subtitle { height:9.2vh; flex:none; padding-top:2vh }
 #ys2 .ys2-homecards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:calc(var(--space)*.8); flex:1; min-height:clamp(181px,24.2vh,350px) }
@@ -332,7 +336,10 @@
   #ys2 .ys2-switch button { min-width:7.5em }
   #ys2 .ys2-stage-panel { gap:2.1vh }
   #ys2 .ys2-detail-panel { gap:1.5vh }
-  #ys2 .ys2-detail-panel .ys2-receipt-body { gap:1vh }
+  #ys2 .ys2-detail-panel .ys2-receipt-body { gap:1vh; scrollbar-gutter:stable; padding-right:5px }
+  #ys2 .ys2-detail-panel .ys2-sp { margin:0; padding:10px }
+  #ys2 .ys2-detail-panel .ys2-sp-row { gap:6px }
+  #ys2 .ys2-detail-panel .ys2-sp button { padding-inline:10px }
   #ys2 .ys2-detail-panel .ys2-changes { padding-top:1.4vh; margin-top:.25em }
   #ys2 .ys2-detail-panel .ys2-info { padding:.6em .85em; margin-top:0 }
   #ys2 .ys2-detail-panel .ys2-row { padding:.29em 0 }
@@ -381,6 +388,15 @@
 #ys2 .ys2-options select{font-size:14px;background:#191b1e;color:#f4f5f3;border:1px solid #747a81;border-radius:6px;height:36px}
 
 
+
+@media (min-width:2200px) {
+  #ys2 { --base:22px; --fine:20px; --prominent:26px; --jumbo:34px }
+  @media (max-height:900px) { #ys2 { --base:18px; --fine:16px; --prominent:20px; --jumbo:24px } }
+  #ys2 .ys2-grid { grid-auto-rows:minmax(265px,36%) }
+  #ys2 .ys2-grid.ys2-big { grid-auto-rows:minmax(224px,calc(50% - var(--space)*.39)) }
+  #ys2 .ys2-tilewrap>.ys2-pick { padding:.6em .6em .9em }
+  #ys2 .ys2-filters select, #ys2 .ys2-options select[data-do] { font-size:16px }
+}
 
 /* Saved outfits, one-use records and decoration options */
 #ys2 .ys2-sp-grid {

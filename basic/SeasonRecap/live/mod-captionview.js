@@ -49,10 +49,11 @@
     // v5.18.5 (jacob: "경기중 비서 계속 켜놓는 옵션없나?"): the caption follows '자막 시간' (7 / 15 / 30 s) like the panel
     // did; it used to stay a fixed 8 s. '항상 유지' keeps the 비서 on screen the whole match: the last thing said (dimmed
     // once it is old), or a quiet line before the first one.
-    var cHold = ovCfg().hold, keep = !reduced && cHold === 0 && live && now - (state.ovSeen || 0) < 8000 && !state.ovMove;
+    var cHold = ovCfg().hold, keep = !reduced && (cHold === 0 || !!state.capEv) && live && now - (state.ovSeen || 0) < 8000 && !state.ovMove;   // cap-stay-v1 (jacob 12-18 card '마지막 대사 흐리게 유지'): once the 비서 has spoken this match, the last line stays (dimmed when old) until the next one
     if (state.capEv) state.capEv.hold = cHold === 0 ? 15000 : Math.max(cHold * 1000, state.capEv.k === 'half' ? 14000 : 0);
     if (state.capEv && state.capEv.k === 'half' && live && (mcMinute(m) || 0) > 45 && m.playing === 'True' && now - state.capEv.at > 5000) state.capEv = null; // second half under way: the briefing goes
     var E = state.capEv;
+    if (keep && cHold !== 0 && (!E || E.k === 'mute')) keep = false;   // cap-stay-v1b (Fable c72): not after the half-time clear, and the 4 s mute notice does not linger
     if (reduced) E = live && ovAllows('urgent') && !capOffX() && !ifPc('cap') && !gwOnNow()
       ? window.YG.mods.ovmode.urgent(fd, mcId(m), m, now) : null;
     var show = live && E && now - E.at < E.hold && now - (state.ovSeen || 0) < 8000;

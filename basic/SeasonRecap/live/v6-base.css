@@ -43,7 +43,6 @@ body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
   body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; }
   body.v6 #view-matches.on > #v6news, body.v6 #view-matches.on > #ys-cal { order: -2; }   /* v6fmt carries order:-1 */
 }
-/* 홈 › 오늘: 클럽하우스 카드(기자회견 · 팬 투표 · 최근 카드)는 클럽하우스 방에서. 오늘은 맨 위 '클럽하우스 소식' 한 줄 + 체크리스트 칩으로만 */
 body.v6 #view-now .now-side .pc-card,
 body.v6 #view-now .now-side .fv-card.fv-now,
 body.v6 #view-now .now-side .card.cd-now { display: none; }
@@ -70,8 +69,6 @@ body.v6 [id^="view-"] button.ghost { border-radius: 8px; }
 /* mute-all-v1: 위 막대 소리 버튼은 아이콘만 (🔊 켜짐 / 🔇 다 꺼짐, 설명은 마우스를 올리면) */
 body.v6 #soundBtn span { display: none; } body.v6 #soundBtn { padding: 6px 9px; } body.v6 #soundBtn:not(.on) { color: var(--bad, var(--uic1_13_2, #e5484d)); }
 
-/* pol-home-v1 (12-07 화면 다듬기): 홈 요새 · 원정 군단 ladder — names were wrapping one letter per line ('방구석 원정대') in the narrow
-   steps at every width. In 6 only the current step keeps its name (one line, may spill into the empty space under the neighbours); others are in the tooltip. */
 body.v6 .tsl .tsl-lv small { display: none; }
 body.v6 .tsl .tsl-lv.cur { overflow: visible; }
 body.v6 .tsl .tsl-lv.cur small { display: block; white-space: nowrap; max-width: none; word-break: normal; }
@@ -188,8 +185,6 @@ body.v6 .sbx .sc > .sbx-lg { display: none !important; }
 body.v6 .sbx .sc > .sbx-comp { grid-column: 1 / -1; justify-self: center; }
 body.v6 .gx-ft .sbh-wrap { margin: 0 0 4px; }
 body.v6 .gx-v.gx-next{align-items:start}body.v6 .gx-v.gx-next .gx-col>.card:last-child{flex:none}
-/* pop-sys-v1 (jacob 12-08 '모든 팝업 다 확인'): one look for every pop-up under 6 — flat dim (no blur), 12px corners, hairline border,
-   no drop shadow, the same ✕ button. Sizes and contents stay as each pop-up sets them. */
 body.v6 .tw-ov,body.v6 .rw-ov,body.v6 .diag-ov,body.v6 .celebrate{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.v6 .tw-ov,body.v6 .rw-ov,body.v6 .diag-ov{background:rgba(var(--uin5r, 5, 8, 14), .74)}
 body.v6 .tw-box,body.v6 .diag-box,body.v6 .pms,body.v6 .pn-box,body.v6 .fm-box,body.v6 .yf-box{border-radius:12px!important;box-shadow:none!important;border:1px solid var(--line)}
@@ -455,7 +450,6 @@ body.sbhero #view-game .gs-mc{display:none!important}
    is centred — the room, the big scoreboard above it and its 비서 strip share one column and one centre line */
 body.v6 .content main > .view, body.v6 .content main > #sbSlim, body.v6 .content main > #v6alerts, body.v6 .content main > .sbs-bigt{max-width:1860px;margin-left:auto;margin-right:auto}
 body.v6 .sbh-fl.r .dk-xgr.sm svg{max-height:96px}
-/* nfold-v1: 홈 위쪽 알림 띠 → '알림 N' 한 줄 (펼치면 그대로 보임). 넓은 창은 자동 배율 (fit-v1) 덕에 남는 옆자리가 거의 없어서 오른쪽 칸은 만들지 않음 */
 body.v6 #v6alerts{display:flex;align-items:center;gap:12px;width:100%;margin:0 auto 10px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px;text-align:left}
 body.v6 #v6alerts .nf-n{flex:none;font-weight:700}body.v6 #v6alerts .nf-n b{color:var(--uic7_16_1, #4fd6dc);margin-left:2px}
 body.v6 #v6alerts .nf-l{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -555,7 +549,6 @@ html[data-theme="light"] .gr-lv.w {color:var(--uic5_11_1, #15803d)} html[data-th
 body.v6 .wd-sub, body.v6 .d10-note { max-width: 72em; }
 /* tidy-1210 기록실: 상대 전적 help line capped at a readable width (was 1670px wide at 1920) */
 body.v6 .d9-note { max-width: 72em; }
-/* sq-swap-v1 (jacob 12-10 '오른쪽 갭이 너무 많은느낌 · 위 아래 자리바꿀까'): on wide screens 선수단 opens with 시즌 베스트 11 + TOP 3 · 부상자 (full width), and the FM-order list comes after it */
 @media (min-width: 1280px) { body.v6 #view-squad.view.view > #v6fmt { order: 2 !important; } }
 /* pred-row-v1 (jacob 12-10 '순위표랑 최종순위 예측을 한 줄로'): 기록실 › 시즌 전망 on wide screens = 순위표 (FM 순서) beside 최종 순위 예측, then 시즌 전망 · 목표 below; side by side the 1–N 확률 strip is left out (the zone columns carry the same odds) */
 @media (min-width: 1440px) {
@@ -573,8 +566,6 @@ body.v6 .d9-note { max-width: 72em; }
 }
 /* bu-two-v1 (jacob 12-10 '빈자리를 채우자'): 출전 시간 예산 list in two columns on wide screens */
 @media (min-width: 1280px) { body.v6 .d10-bu .d10g-l { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; max-width: none; } }
-/* wx-big-v1 (jacob 12-10 "날씨 저거 하나씩 크기 조금 키울까"): with 4 months or fewer the weather tiles share the whole row instead of
-   stopping at 150px each, and rank, icon, month and record read bigger. 5+ months keep the 4-across scroll strip as it was. */
 body.v6 #view-now .td-wxf .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) > span { flex: 1 1 0 !important; max-width: none !important; }
 body.v6 #view-now .td-wxf .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) > span { padding: 10px 0 9px !important; }
 body.v6 #view-now .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) strong.wx-ps { font-size: 21px; }
@@ -709,8 +700,6 @@ body.v6 #v6alerts .nf-chip:hover { border-color: var(--acc); }
 body.v6 #v6alerts .nf-chip.on { border-color: var(--acc); background: rgba(var(--acc-rgb), .14); }
 body.v6 #v6alerts button.nf-c { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
 body.v6 #v6alerts button.nf-c:hover { color: var(--ink); }
-/* ck-tile-v1 (jacob 12-10 감독 체크리스트 B안 '2칸 타일'): on 홈 the compact checklist shows its rows as tiles (two across),
-   most pressing first with its 지금 / 이번 주 tag; 할 일 chips and 가까운 목표 drop to one quiet line under the tiles. Layout only. */
 body.v6 #view-now .nb-info.cmp { display: flex; flex-direction: column; }
 body.v6 #view-now .nb-info.cmp > h3 { order: 0; } body.v6 #view-now .nb-info.cmp > .bf-main { order: 1; }
 body.v6 #view-now .nb-info.cmp > .nb-todo { order: 2; margin: 10px 0 0; padding-top: 9px; border-top: 1px dashed var(--line); }
@@ -785,11 +774,15 @@ body.v6 .h4-ks{container:ks / inline-size;min-width:0}
 body.v6 .ks-card h3{flex-wrap:wrap;overflow-wrap:anywhere}
 body.v6 .ks-card h3 small{font-weight:500}
 body.v6 .ks-b{display:grid;grid-template-columns:34% minmax(0,1fr);gap:9px}
-body.v6 .ks-cv{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;padding:0 0 8px;border:0;border-radius:4px;overflow:hidden;background:var(--uin38,#f4efe3);color:var(--uin9,#1a1a1a);cursor:pointer;font:inherit;box-shadow:0 8px 18px -10px #000b}
+body.v6 .ks-cv{display:flex;align-self:start;flex-direction:column;gap:4px;min-width:0;text-align:left;padding:0 0 8px;border:0;border-radius:4px;overflow:hidden;background:var(--uin38,#f4efe3);color:var(--uin9,#1a1a1a);cursor:pointer;font:inherit;box-shadow:0 8px 18px -10px #000b}
 body.v6 .ks-cv:only-child{grid-column:1/-1}
 body.v6 .ks-cv .ks-mh{padding:5px 9px;font:900 12.5px/1.2 Georgia,"Noto Serif KR",serif;border-bottom:2px solid var(--uin9,#1a1a1a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.v6 .ks-cv b{padding:4px 9px 0;font:900 16px/1.25 Georgia,"Noto Serif KR",serif;color:var(--uin7,#111);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-body.v6 .ks-cv small{padding:0 9px;font-size:11.5px;color:var(--uin18,#555);margin-top:auto}
+body.v6 .ks-cv.ks-no-lead{align-self:stretch;min-height:144px}
+body.v6 .ks-cv.ks-no-lead > b{margin-block:auto;padding-block:0;text-align:center}
+body.v6 .ks-cv.ks-no-lead > small{margin-top:0}
+body.v6 .ks-cv .ks-lead{margin:3px 9px 0;padding-top:5px;border-top:1px solid #8886;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+body.v6 .ks-cv small{padding:0 9px;font-size:12px;color:var(--uin18,#555);margin-top:auto}
 body.v6 .ks-cv:hover{outline:2px solid var(--acc)}
 body.v6 .ks-cv.k-whistle .ks-mh{background:var(--uic1_11_2,#c8102e);color:#fff;border:0;font-style:italic}
 body.v6 .ks-cv.k-whistle{background:#fff}
@@ -831,8 +824,6 @@ body.v6 .ycab-items:has(.ycab-tro:nth-child(4)){justify-content:flex-start}
 /* under 1500px the preview drops below: the table stands right of the lede text instead of under it */
 @media (max-width:1499px){.gxp-art:has(.gxp-tbl){display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);column-gap:22px;align-items:start}.gxp-art:has(.gxp-tbl)>*{grid-column:1}.gxp-art .gxp-tbl{grid-column:2;grid-row:1 / span 6;margin-top:4px;max-width:none}.gxp-art:has(.gxp-tbl) .gxp-lede{column-count:1}}
 
-/* hh-hero-v1 (디자인·UI 새로 하기, jacob 12-11): 홈 맨 위 한 장 = ① 오늘 경기 → ② 확인할 것 → ③ 다음 할 일.
-   같은 내용을 따로 보여 주던 경기 날 카드 · 감독 체크리스트 · 경기 전 점검 줄 · 비서 줄은 홈에서 빠져요 (매치센터 · 팝업에 그대로). */
 body.v6 #view-now.hh-on :is(.card.mday, .card.nb-info, .ys-band, .kpi-coach) { display: none; }
 body.v6 #view-now .card.hh { display: grid; grid-template-columns: 1.15fr 1fr .66fr; gap: 0; padding: 0; overflow: hidden; margin-bottom: 14px; }
 body.v6 #view-now .hh-c { padding: 16px 20px 18px; min-width: 0; }
@@ -1112,7 +1103,6 @@ html[data-theme="light"] .st-ov .st-ex{color:#8a5a00;opacity:1}
 .st-ov.st-tabs .st-card .ns-fonts button{padding-left:8px;padding-right:8px}.st-ov.st-tabs .st-card .ns-fonts button b{font-size:13px}
 /* tidy-1213 이적시장 (daily structure pass): 스카우팅 '지금 영입 보드' note capped at a readable width (was 973px wide at 1920) */
 body.v6 .scg-note { max-width: 72em; }
-/* tidy-1214 매치센터 (screens.py, 4 days running): the 득점/도움 leaderboard in a narrow 경기 card (msr2 ~415px at 1600×900) kept a fixed 58px column for the live badge and 62px for the number, leaving 12px for the player name ("Perkins" → "P…"). In a narrow card both columns size to their content, so the name gets ~70px. */
 @container (max-width: 520px) { body.v6 .msr2-r.lb { grid-template-columns: 12px 22px minmax(0, 1fr) auto auto; gap: 5px; padding: 0 7px 0 5px; } body.v6 .msr2-r.lb .msr2-f { width: 22px; height: 22px; } body.v6 .msr2-r.lb > em { font-size: 10px; padding: 0 4px; } body.v6 .msr2-r.lb > b { font-size: 18px; } }
 /* tidy-1214 클럽하우스 상점 (screens.py, 4 days running): the goal-strip skin preview tile drew the real strip's 84px GOAL block inside a 40–44px column, so "34' GOAL" ran under "⚽ 스완 1–0". In the preview tile the block fits its column. */
 body.v6 .ovpv .gs .min { min-width: 0 !important; padding: 0 3px !important; overflow: hidden; }

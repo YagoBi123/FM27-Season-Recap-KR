@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -104,7 +106,7 @@ namespace SeasonReview
                 double? xg = FjShotXg(card, source);
                 double? rate = g?.Rate ?? source?.Tdy?.R;
                 bool validRate = rate is > 0 and <= 10;
-                bool target = g?.OnTarget is >= 0 and <= 200 && (!tries.HasValue || g.OnTarget <= tries);
+                bool target = g?.OnTarget is >= 0 and <= 200 && (!tries.HasValue || g.OnTarget <= tries) && !(g.OnTarget < scored);   // fj-stale-v1
                 bool touch = g?.Touches is >= 0 and <= 999;
                 bool key = g?.KeyPasses is >= 0 and <= 999;
                 bool pass = g?.Passes is > 0 and <= 999 && g.PassesOk >= 0 && g.PassesOk <= g.Passes;
@@ -461,6 +463,366 @@ namespace SeasonReview
                 cell.Box.style.borderTopWidth = i < cols ? 0 : gap;
                 cell.Box.style.borderTopColor = new StyleColor(v.Palette.Ink(FjLine));
             }
+        }
+
+        // The sidecar is absolute, outside the clipped Main, inside the original move host.
+        // Nothing in this tree participates in the width or hit area of the scorer.
+        private ScorerSideRace _scorerSideRace;
+
+        private sealed class ScorerSideRace
+        {
+            internal VisualElement Root, Host, Window, Paper;
+            internal IStyle WindowStyle, PaperStyle, DividerStyle;
+            internal readonly RaceTable Goals = new(), Assists = new();
+            internal bool Bound, Enabled, OnLeft, Showing, Positioned, Slide;
+            internal float Width, CardWidth, DividerWidth, Reveal = -1;
+        }
+
+        private sealed class RaceTable
+        {
+            internal VisualElement Box, Heading;
+            internal Label Title, Note, Unit, Gap;
+            internal readonly RaceSlot[] Rows = new RaceSlot[6];
+            internal int Count;
+            internal string FullTitle, SmallTitle, Stamp;
+            internal float TeamEm, ScoreEm, GapEm;
+            internal Color Accent, Back, Text, Muted, OnAccent;
+        }
+
+        private sealed class RaceSlot
+        {
+            internal VisualElement Box;
+            internal Label Rank, Player, Club, Score, Gap;
+            internal string Short, Family, Initial, Place, Jump;
+            internal float ShortEm, FamilyEm, InitialEm;
+            internal bool Focus;
+        }
+
+        private IEnumerable<(string Piece, string Op)> BuildScorerRace(VisualElement root)
+        {
+            var v = _fjView;
+            var p = v.Palette;
+            var pane = new ScorerSideRace { Root = root, Host = _scorerCard };
+            VisualElement Block(VisualElement parent)
+            {
+                var b = new VisualElement { pickingMode = PickingMode.Ignore };
+                b.style.position = Position.Absolute;
+                parent.Add(b);
+                return b;
+            }
+            Label Cell(VisualElement parent, TextAnchor align = TextAnchor.MiddleCenter)
+            {
+                var l = GoalLabel("", Mathf.Max(16 * v.K, v.FontFloor), p.Ink(FjText), true);
+                l.pickingMode = PickingMode.Ignore;
+                l.enableRichText = false;
+                var s = l.style;
+                s.position = Position.Absolute;
+                s.paddingLeft = s.paddingRight = s.paddingTop = s.paddingBottom = 0;
+                s.marginLeft = s.marginRight = s.marginTop = s.marginBottom = 0;
+                s.minWidth = s.minHeight = 0;
+                s.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+                s.unityTextAlign = new StyleEnum<TextAnchor>(align);
+                parent.Add(l);
+                return l;
+            }
+            pane.Window = Block(pane.Host);
+            pane.WindowStyle = pane.Window.style;
+            pane.WindowStyle.display = DisplayStyle.None;
+            pane.WindowStyle.top = 0;
+            if (_clip) pane.WindowStyle.overflow = _hidden;
+            pane.Paper = Block(pane.Window);
+            pane.PaperStyle = pane.Paper.style;
+            pane.PaperStyle.top = 0;
+            pane.PaperStyle.backgroundColor = new StyleColor(p.Ink(FjPlate));
+            for (int b = 0; b < 2; b++)
+            {
+                bool goal = b == 0;
+                var t = goal ? pane.Goals : pane.Assists;
+                t.Box = Block(pane.Paper);
+                t.Accent = p.Ink(goal ? FjGold : 0x84def8);
+                t.OnAccent = p.Ink(FjPlate);
+                // Custom looks can use a light or dark accent independently of the plate.
+                if (!p.Stock)
+                    t.OnAccent = t.Accent.r * .299f + t.Accent.g * .587f + t.Accent.b * .114f > .58f
+                        ? FjRgb(0x091c20) : Color.white;
+                t.Back = p.Ink(FjSub); t.Text = p.Ink(FjText); t.Muted = p.Ink(FjMuted);
+                t.Box.style.backgroundColor = new StyleColor(p.Ink(FjLine));
+                t.Heading = Block(t.Box);
+                t.Heading.style.backgroundColor = new StyleColor(p.Ink(FjCell));
+                t.FullTitle = goal ? "득점왕 레이스" : "도움 레이스";
+                t.SmallTitle = goal ? "득점왕" : "도움";
+                t.Title = Cell(t.Heading, TextAnchor.MiddleLeft);
+                t.Title.style.color = new StyleColor(t.Accent);
+                t.Note = Cell(t.Heading, TextAnchor.MiddleRight);
+                t.Note.style.color = new StyleColor(t.Muted);
+                t.Unit = Cell(t.Heading);
+                t.Unit.text = goal ? "골" : "도움";
+                t.Gap = Cell(t.Heading);
+                t.Gap.text = "격차";
+                if (_kickRunning) yield return ("scorer", "RaceHeading");
+                for (int i = 0; i < t.Rows.Length; i++)
+                {
+                    var r = t.Rows[i] = new RaceSlot { Box = Block(t.Box) };
+                    r.Rank = Cell(r.Box, TextAnchor.MiddleRight);
+                    r.Player = Cell(r.Box, TextAnchor.MiddleLeft);
+                    r.Club = Cell(r.Box);
+                    r.Score = Cell(r.Box);
+                    r.Gap = Cell(r.Box);
+                    if (_kickRunning) yield return ("scorer", "RaceRow");
+                }
+            }
+            pane.DividerStyle = Block(pane.Paper).style;
+            pane.DividerStyle.top = pane.DividerStyle.bottom = 0;
+            pane.DividerStyle.backgroundColor = new StyleColor(p.Ink(v.Style == "e" ? FjText : FjLine));
+            _scorerSideRace = pane;
+        }
+
+        private static void HideRaceWindow(ScorerSideRace pane)
+        {
+            if (!pane.Showing) return;
+            pane.Showing = false;
+            pane.WindowStyle.display = DisplayStyle.None;
+        }
+
+        private void ClearScorerRace()
+        {
+            var pane = _scorerSideRace;
+            if (pane == null) return;
+            pane.Bound = pane.Enabled = pane.Positioned = pane.Slide = false;
+            pane.Goals.Count = pane.Assists.Count = 0;
+            pane.Reveal = -1;
+            HideRaceWindow(pane);
+        }
+
+        private static string RacePlain(string value) =>
+            FjPlain(value).Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ');
+
+        // Reserve more than R3Em for wide latin letters, Korean, tabular figures and "=".
+        private static float RaceEm(string text)
+        {
+            float em = .14f;
+            foreach (char ch in text)
+                em += ch switch {
+                    ' ' or '.' or 'i' or 'l' or 'I' or '\'' => .39f,
+                    'm' or 'w' or 'W' or 'M' or '…' => 1.08f,
+                    >= 'A' and <= 'Z' or '=' or '+' => .86f,
+                    < (char)128 => .69f,
+                    _ => 1.08f
+                };
+            return em;
+        }
+
+        private static void BindRaceTable(RaceTable t, FjLeagueLine[] lines)
+        {
+            t.Count = Math.Min(lines.Length, t.Rows.Length);
+            t.ScoreEm = t.GapEm = 2.48f;
+            t.TeamEm = 0;
+            t.Stamp = "최근 집계";
+            for (int i = 0; i < t.Rows.Length; i++)
+            {
+                var r = t.Rows[i];
+                SetScorerDisplay(r.Box, i < t.Count);
+                if (i >= t.Count) continue;
+                var row = lines[i];
+                string full = RacePlain(row.Name);
+                int split = full.LastIndexOf(' ');
+                r.Family = split > 0 ? full.Substring(split + 1) : full;
+                string first = StringInfo.GetNextTextElement(full);
+                r.Short = split > 0 ? first + ". " + r.Family : full;
+                r.Initial = split > 0 ? first + ". " + StringInfo.GetNextTextElement(r.Family) + "." : first + ".";
+                r.ShortEm = RaceEm(r.Short);
+                r.FamilyEm = RaceEm(r.Family);
+                r.InitialEm = RaceEm(r.Initial);
+                r.Focus = row.Focus;
+                r.Jump = "… " + row.Rank;
+                r.Place = row.Skipped ? r.Jump : row.Rank;
+                string club = RacePlain(row.Team);
+                r.Club.text = club.Length == 0 || RaceEm(club) > 4.5f ? "—" : club;
+                r.Score.text = FjNum(row.Value);
+                r.Gap.text = FjNum(row.Gap);
+                t.ScoreEm = Mathf.Max(t.ScoreEm, RaceEm(r.Score.text) + .25f);
+                t.GapEm = Mathf.Max(t.GapEm, RaceEm(r.Gap.text) + .25f);
+                t.TeamEm = Mathf.Max(t.TeamEm, RaceEm(r.Club.text) + .38f);
+                // The positive event and an improvement in rank have separate evidence.
+                if (row.Focus && row.PlusOne)
+                    t.Stamp = row.Up > 0 ? "+1  ▲" + FjNum(row.Up) : "+1";
+                r.Box.style.backgroundColor = new StyleColor(row.Focus ? t.Accent : t.Back);
+                r.Player.style.color = new StyleColor(row.Focus ? t.OnAccent : t.Text);
+                r.Rank.style.color = r.Club.style.color = r.Gap.style.color =
+                    new StyleColor(row.Focus ? t.OnAccent : t.Muted);
+                r.Score.style.color = new StyleColor(row.Focus ? t.OnAccent : t.Accent);
+            }
+            t.Note.text = t.Stamp;
+        }
+
+        private void BindScorerRace(FjCard card, bool native, bool season, bool cup)
+        {
+            ClearScorerRace();
+            var pane = _scorerSideRace;
+            if (pane == null || !season || cup || _scorerPreviewMode || card?.Rank == null) return;
+            try
+            {
+                if (InFmCfg.HasJson && !InFmCfg.GetBool("scorer", "race", true)) return;
+                var source = LiveHub.ScorerLeagueRace(card, native);
+                if (source == null) return;
+                BindRaceTable(pane.Goals, source.G);
+                BindRaceTable(pane.Assists, source.A);
+                pane.Bound = pane.Goals.Count + pane.Assists.Count > 0;
+            }
+            catch (Exception)
+            {
+                // Optional data must never interrupt the independent hero, graphs or hold.
+                ClearScorerRace();
+            }
+        }
+
+        private static void RaceLabelRect(Label label, float left, float width, float height, float size)
+        {
+            R3CardRect(label, left, 0, width, height);
+            label.style.fontSize = size;
+        }
+
+        // All strings have already been formed. On an unusually short resized card,
+        // keep the leader and the subject, skipping intervening rows before reducing type.
+        private static bool LayoutRaceTable(RaceTable t, float top, float width, float height, float f, float rule)
+        {
+            SetScorerDisplay(t.Box, t.Count > 0);
+            if (t.Count == 0) return true;
+            float head = Mathf.Min(1.8f * f, height * .18f);
+            if (head < 1.32f * f) head = 1.32f * f;
+            int slots = t.Count;
+            while (slots > 1 && (height - head) / slots < 1.20f * f + rule) --slots;
+            if (slots < 2) return false;
+            int focus = -1;
+            for (int i = 0; i < t.Count; i++) if (t.Rows[i].Focus) focus = i;
+
+            float pad = .36f * f;
+            float gap = width - pad - t.GapEm * f;
+            float score = gap - t.ScoreEm * f;
+            float rankEm = 1.62f;
+            for (int i = 0; i < t.Count; ++i)
+            {
+                var r = t.Rows[i];
+                rankEm = Mathf.Max(rankEm, RaceEm(i == focus && i >= slots ? r.Jump : r.Place));
+            }
+            float name = pad + (rankEm + .46f) * f;
+            float club = score - t.TeamEm * f;
+            bool codes = club - name >= 4.55f * f;
+            if (!codes) club = score;
+            float room = (club - name) / f - .28f;
+            if (room < 3.30f) return false;
+
+            R3CardRect(t.Box, 0, top, width, height);
+            R3CardRect(t.Heading, 0, rule, width, head - 2 * rule);
+            float titleW = score - 2 * pad;
+            float noteW = RaceEm(t.Stamp) * f;
+            bool longTitle = (RaceEm(t.FullTitle) + .28f) * f + noteW <= titleW;
+            string caption = longTitle ? t.FullTitle : t.SmallTitle;
+            if ((RaceEm(caption) + .18f) * f + noteW > titleW) return false;
+            t.Title.text = caption;
+            RaceLabelRect(t.Title, pad, titleW - noteW, head - 2 * rule, f);
+            RaceLabelRect(t.Note, score - pad - noteW, noteW, head - 2 * rule, f);
+            RaceLabelRect(t.Unit, score, gap - score, head - 2 * rule, f);
+            RaceLabelRect(t.Gap, gap, width - pad - gap, head - 2 * rule, f);
+
+            float stride = (height - head) / slots;
+            bool reserve = focus >= slots;
+            int line = 0;
+            for (int i = 0; i < t.Count; ++i)
+            {
+                var r = t.Rows[i];
+                bool visible = i < (reserve ? slots - 1 : slots) || i == focus;
+                SetScorerDisplay(r.Box, visible);
+                if (!visible) continue;
+                float h = stride - rule;
+                R3CardRect(r.Box, 0, head + line * stride, width, h);
+                r.Rank.text = i > line ? r.Jump : r.Place;
+                r.Player.text = r.ShortEm <= room ? r.Short : r.FamilyEm <= room ? r.Family : r.Initial;
+                if (r.ShortEm > room && r.FamilyEm > room && r.InitialEm > room) return false;
+                RaceLabelRect(r.Rank, pad, rankEm * f, h, f);
+                RaceLabelRect(r.Player, name, club - name, h, f);
+                SetScorerDisplay(r.Club, codes);
+                if (codes) RaceLabelRect(r.Club, club, score - club, h, f);
+                RaceLabelRect(r.Score, score, gap - score, h, f);
+                RaceLabelRect(r.Gap, gap, width - pad - gap, h, f);
+                ++line;
+            }
+            return true;
+        }
+
+        // SetScorerFold is the last step of every R3 reflow (including manual zoom).
+        private void ReflowScorerRace(ScorerFjView v, bool folded)
+        {
+            var pane = _scorerSideRace;
+            if (pane == null || !pane.Bound) return;
+            pane.Enabled = pane.Positioned = false;
+            if (!v.Ready || folded || v.Compact || v.Width <= 0 || v.Height <= 0 || !ShowScorerSeason())
+            {
+                HideRaceWindow(pane);
+                return;
+            }
+            bool both = pane.Goals.Count > 0 && pane.Assists.Count > 0;
+            float tableH = both ? .5f * v.Height : v.Height;
+            float f = Mathf.Max(v.LayoutFloor, Mathf.Min(16f * v.LayoutK, tableH / 9.5f));
+            float rule = Mathf.Max(v.LayoutFloor / 14f, .8f * v.LayoutK);
+            pane.Width = .378f * v.Width;
+            pane.CardWidth = v.Width;
+            if (!(f > 0) || !LayoutRaceTable(pane.Goals, 0, pane.Width, tableH, f, rule) ||
+                !LayoutRaceTable(pane.Assists, both ? tableH : 0, pane.Width, tableH, f, rule))
+            {
+                HideRaceWindow(pane);
+                return;
+            }
+            pane.WindowStyle.height = pane.PaperStyle.height = v.Height;
+            pane.PaperStyle.width = pane.Width;
+            pane.DividerWidth = rule;
+            pane.DividerStyle.width = rule;
+            pane.Enabled = true;
+        }
+
+        // The scorer's own intro is the only animation clock. Refreshes and repairs
+        // do not start another intro. The fixed width inner plate slides under a mask.
+        private void PlaceScorerRace(DateTime now)
+        {
+            var pane = _scorerSideRace;
+            if (pane == null || !pane.Enabled) return;
+            var card = pane.Host.worldBound;
+            var root = pane.Root.worldBound;
+            if (!(card.width > 0 && root.width > 0 && card.height > 0))
+            {
+                HideRaceWindow(pane);
+                return;
+            }
+            float span = pane.Width * card.width / pane.CardWidth;
+            bool left = root.xMax - card.xMax < span;
+            if (left && card.xMin - root.xMin < span)
+            {
+                HideRaceWindow(pane);
+                return;
+            }
+            float shown = pane.Width;
+            if (pane.Slide)
+            {
+                float t = Mathf.Clamp01((float)(now - _fjView.IntroAt).TotalSeconds / .20f);
+                shown *= t * (2f - t);
+                if (t >= 1f) pane.Slide = false;
+            }
+            if (!pane.Positioned || left != pane.OnLeft || shown != pane.Reveal)
+            {
+                if (!pane.Positioned || pane.OnLeft != left)
+                {
+                    pane.DividerStyle.left = left ? pane.Width - pane.DividerWidth : 0f;
+                }
+                pane.WindowStyle.left = left ? -shown : pane.CardWidth;
+                pane.WindowStyle.width = shown;
+                pane.PaperStyle.left = left ? 0f : shown - pane.Width;
+                pane.Positioned = true;
+                pane.OnLeft = left;
+                pane.Reveal = shown;
+            }
+            if (pane.Showing) return;
+            pane.Showing = true;
+            pane.WindowStyle.display = DisplayStyle.Flex;
         }
     }
 }

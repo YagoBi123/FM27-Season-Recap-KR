@@ -169,7 +169,7 @@ namespace SeasonReview
             RxButton(RxLine(card, RxRow, 4f), "흐름 보기  →", () =>
             {
                 _rxMatch = point.Round;
-                RxOpen(1);
+                RxInspectRound();
             }, false, 1f);
         }
 
@@ -188,7 +188,7 @@ namespace SeasonReview
                 RxLabel(RxLine(copy, 26f), $"{player.Appearances}경기  ·  평점 {player.AverageRating.ToString("0.00", CultureInfo.InvariantCulture)}", 15f, SeasonGold, true);
                 RxLabel(RxLine(card, RxRow), $"{player.Goals}골   {player.Assists}도움" +
                     (player.JoinedMidSeason ? "   ·   시즌 중 합류" : ""), 16f, TextColor, true);
-                RxButton(RxLine(card, RxRow), "선수와 수상  →", () => RxOpen(2), false, 1f);
+                RxButton(RxLine(card, RxRow), "베스트 XI  →", () => RxOpen(1), false, 1f);
             }
             if (!RxWide || v.Creators.Length == 0) return;
             var assists = RxCard(parent, $"도움 상위 {v.Creators.Length}명", v.Mvp == null ? 0f : RxGap, "공식전");
@@ -199,7 +199,7 @@ namespace SeasonReview
                 RxBar(line, p.Assists / (float)v.Creators[0].Assists, SeasonInk("good"));
                 RxLabel(line, p.Assists.ToString(CultureInfo.InvariantCulture), 16f, TextColor, true, .52f, true);
             }
-            RxAction(assists, () => RxOpen(2));
+            RxAction(assists, () => RxOpen(3));
         }
 
         private void RxCoverSites(VisualElement parent, RecapRcx.CoverView v)
@@ -311,7 +311,7 @@ namespace SeasonReview
                 cell.style.backgroundColor = new StyleColor(new Color(ink.r, ink.g, ink.b, .15f));
                 var result = RxLabel(RxLine(cell, RxWide ? 34f : 24f), win ? "승" : loss ? "패" : "무", 14f, ink, true);
                 result.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
-                RxAction(cell, () => { _rxMatch = round; RxOpen(1); });
+                RxAction(cell, () => { _rxMatch = round; RxInspectRound(); });
             }
             var bottom = RxLine(card, RxWide ? 41f : 27f, 4f);
             RxLabel(bottom, $"득실  {run.GoalsFor}–{run.GoalsAgainst}", 15f, DimColor);
@@ -320,5 +320,48 @@ namespace SeasonReview
             if (run.Count > length)
                 RxLabel(RxLine(card, 22f), "결과 띠는 최근 12경기", 14f, DimColor);
         }
+
+        // Data view uses the same cached snapshot as the graphical cover. No CoverArt decode.
+        private void RxDataSummary(VisualElement host)
+        {
+            var v = Rx.Cover;
+            var flow = Rx.Flow;
+            var first = RxLine(host);
+            var left = RxStack(first, 1f);
+            var right = RxTwoColumns ? RxStack(first, 1.35f, RxGap) : left;
+            var card = RxCard(left, v.Club ?? "시즌 요약", 0f, v.Season);
+            int row = 0;
+            RxPair(card, v.League ?? "리그", v.SeasonStatus, row++);
+            RxPair(card, v.Final ? "최종 순위" : "현재 순위", v.Position is int rank ? rank + "위" : null, row++, SeasonGold);
+            RxPair(card, "승점", v.Points is int pts ? pts + "점" : null, row++, SeasonGold);
+            if (v.Total is { } r && r.Played > 0)
+            {
+                RxPair(card, "리그 " + r.Played + "경기", RxFlowRecord(r.Won, r.Drawn, r.Lost), row++);
+                RxPair(card, "경기당 승점", RxFlowRate((double)r.Points / r.Played), row++);
+                RxPair(card, "승률", (100d * r.Won / r.Played).ToString("0.0", CultureInfo.InvariantCulture) + "%", row++);
+                RxCoverBand(card, r);
+            }
+            if (flow.Rounds.Length >= 2)
+            {
+                var chart = RxCard(right, flow.HasPositions ? "순위 변화" : "누적 승점",
+                    RxTwoColumns ? 0f : RxGap, flow.Rounds.Length + "경기");
+                RxFlowPlot(chart, Math.Max(105f, RxLedgerHeight * 5f), 4f);
+                RxButton(RxLine(chart, RxRow, 4f), "경기별 흐름  ›", RxInspectRound, false, 1f);
+            }
+            if (flow.TableCount > 0) RxFlowTable(left, Math.Min(flow.TableCount, 8), RxGap);
+            var body = RxCard(right, "선수단 주요 기록", RxGap, "공식전");
+            int count = 0;
+            foreach (var item in Rx.Players.Leaders)
+            {
+                var line = RxLedgerLine(body, count++);
+                RxLabel(line, item.Title, 14f, DimColor);
+                RxLabel(line, item.Name, 14f, TextColor, true, 1.55f);
+                RxLabel(line, item.Value, 14f, SeasonGold, true, .8f, true);
+            }
+            if (count == 0) RxEmpty(body);
+            if (v.Recent != null && flow.Matches.Length > 0) RxCoverEnding(right, v);
+            if (flow.Months.Length > 0) RxFlowMonths(host, RxGap);
+        }
+
     }
 }

@@ -47,38 +47,38 @@
     var lm = M.mo.filter(function (m) { return mn - m.t >= 4; }), lb = lm.filter(function (m) { return m.k === 'bigU'; }).pop(), lt = lm.filter(function (m) { return m.k === 'bigT'; }).pop(), lc = lm.filter(function (m) { return m.k === 'conc'; }).pop();
     var xg = f2(s.xg), oxg = f2(s.oxg);
     if (/^idle/.test(sit)) {
-      if (s.sh - s.osh >= 4 && dU <= 0) L.push('슈팅 ' + s.sh + ':' + s.osh + '인데 왜 안 들어가', '슈팅 ' + s.sh + '개면 하나는 넣자');
-      if (s.osh === 0 && mn >= 15) L.push(o + ' 슈팅 0개 ㅋㅋ', o + ' 공 구경만 함 ㅋㅋ');
-      if (s.poss >= 60) L.push('점유율 ' + Math.round(s.poss) + '% 공 우리 거', '공은 우리가 다 갖고 있음'); else if (s.poss != null && s.poss <= 40) L.push('점유율 ' + Math.round(s.poss) + '%… 공 좀 잡자');
-      if (xg && s.xg - (s.oxg || 0) >= 0.8 && dU <= 0) L.push('xG ' + xg + '인데 이게 맞냐', '기대득점 ' + xg + ' 실화냐');
-      if (oxg && s.oxg - (s.xg || 0) >= 0.8 && dU >= 0) L.push('xG로 보면 우리 지고 있음', '키퍼 아니었으면 끝났다');
-      if (best) L.push(last(best.name) + ' 평점 ' + best.rating.toFixed(1) + ' ㄷㄷ', '오늘 ' + last(best.name) + ' 날아다님');
-      if (low) L.push(last(low.name) + ' 오늘 좀 안 풀리네', last(low.name) + ' 평점 ' + low.rating.toFixed(1) + '… 힘내');
+      if (s.shOK && s.oshOK && s.sh - s.osh >= 4 && dU <= 0) L.push('슈팅 ' + s.sh + ':' + s.osh + '인데 아쉽다', '우리 슈팅 벌써 ' + s.sh + '개');
+      if (s.oshOK && s.osh === 0 && mn >= 15) L.push('상대 슈팅 아직 없네');
+      if (s.poss >= 60 && s.poss <= 100) L.push('점유율 ' + Math.round(s.poss) + '% 공 우리 거', '공은 우리가 다 갖고 있음'); else if (s.poss != null && s.poss <= 40) L.push('점유율 ' + Math.round(s.poss) + '%… 공 좀 잡자');
+      if (xg && oxg && s.xg - s.oxg >= 0.8 && dU <= 0) L.push('기대득점은 우리가 앞서는데');
+      if (xg && oxg && s.oxg - s.xg >= 0.8 && dU >= 0) L.push('상대 xG가 더 높긴 하네');
+      if (best) L.push(last(best.name) + ' 평점 ' + (+best.rating).toFixed(1) + ' ㄷㄷ', '오늘 ' + last(best.name) + ' 날아다님');
+      if (low) L.push(last(low.name) + ' 오늘 좀 안 풀리네', last(low.name) + ' 평점 ' + (+low.rating).toFixed(1) + '… 힘내');
       if (lb) L.push(lb.t + '분 ' + (lb.p ? last(lb.p) + ' ' : '') + '그거 들어갔어야', '아까 ' + lb.t + '분 찬스 아직 생각남');
-      if (lt) L.push(lt.t + '분에 키퍼 아니었으면 ㅋㅋ', lt.t + '분 장면 심장 멎을 뻔');
+      if (lt) L.push(lt.t + '분 장면 심장 철렁했어');
       if (lc && dU < 0) L.push(lc.t + '분 실점 다시 봐도 화남');
-      if (lgMatch(C) && s.pos && mn >= 20) L.push('지금 이대로면 ' + s.pos + '위', '실시간 순위 ' + s.pos + '위 ㄷㄷ');
+      if (lgMatch(C) && s.livePos && mn >= 20) L.push('실시간 순위 ' + s.livePos + '위네');
       if (mn >= 40 && mn <= 45) L.push('하프타임 전에 하나만', '전반 끝나기 전에 제발');
-      if (mn >= 58 && mn <= 72 && dU <= 0) L.push('교체 카드 언제 씀', '이제 바꿀 때 됐다');
-      if (mn >= 83 && dU === 0) L.push('비기면 승점 1… 아쉽다', '한 골이면 끝나는데');
+      if (mn >= 58 && mn <= 72 && dU <= 0) L.push('후반 흐름이 궁금하네');
+      if (mn >= 83 && dU === 0) L.push('지금 골 나오면 진짜 크다');
       if (mn >= 83 && dU === 1) L.push('1골 차 제일 무섭다', '시계 왜 이렇게 느림');
     } else if (sit === 'goal') {
-      L.push('{g} 시즌 {gs}호골!', '{g} 오늘 해결사네');   // {g}/{gs}: filled when the line shows (FM names the scorer a moment later)
-      if (dU === 1 && s.ts > 0) L.push('역전이다!!!');
+      if (s.scorerOK && s.g) L.push('{g} 이름 부를 맛 난다');
+      if (dU === 1) L.push('우리가 앞선다!');
       if (dU === 0) L.push('동점!!! 다시 시작', '따라잡았다!!');
     } else if (sit === 'conc') {
-      if (s.osh <= 3) L.push(o + ' 슈팅 ' + s.osh + '개에 실점이라니', '슈팅 몇 개 없었는데');
+      if (s.oshOK && s.osh <= 3) L.push('상대 슈팅 ' + s.osh + '개에 실점이라니');
       if (dU > 0) L.push('아직 ' + s.us + '-' + s.ts + ' 이기고 있다', '진정 아직 앞서 있음');
       if (lt) L.push('아까부터 불안하더니');
     } else if (sit === 'bigU') {
-      var pp = s.p ? last(s.p) : '', n = M.mo.filter(function (m) { return m.k === 'bigU'; }).length;
-      if (n >= 2) L.push('오늘 큰 찬스 ' + n + '번째 놓침', '골대가 작아 보이냐');
+      var n = M.mo.filter(function (m) { return m.k === 'bigU'; }).length;
+      if (n >= 2) L.push('이번 기회도 아깝다');
       if (s.sh >= 8 && dU <= 0) L.push('슈팅 ' + s.sh + '개째… 하나만');
     } else if (sit === 'bigT') {
-      var nt = M.mo.filter(function (m) { return m.k === 'bigT'; }).length; if (nt >= 2) L.push(o + ' 큰 찬스 ' + nt + '번째', '오늘 키퍼가 다 함');
+      if (lt) L.push('상대 찬스 또 나왔네');
     } else if (sit === 'half') {
-      L.push('전반 슈팅 ' + s.sh + ':' + s.osh); if (s.poss != null) L.push('전반 점유 ' + Math.round(s.poss) + '%'); if (xg) L.push('전반 xG ' + xg + ':' + (oxg || '0.00'));
-      if (best) L.push('전반 MVP ' + last(best.name));
+      if (s.shOK && s.oshOK) L.push('전반 슈팅 ' + s.sh + ':' + s.osh); if (s.poss != null && s.poss <= 100) L.push('전반 점유 ' + Math.round(s.poss) + '%'); if (xg && oxg) L.push('전반 xG ' + xg + ':' + oxg);
+      if (best) L.push('내 전반 MVP는 ' + last(best.name));
     }
     return pick(L);
   }
@@ -185,7 +185,7 @@
     var tg = mm.pop(); if (!tg) return null; var t = plain(tg.html), dU = (s.us || 0) - (s.ts || 0), at = '@' + tg.who.nick + ' ', L = [];
     if (WORRY.test(t)) { if (s.sh > s.osh + 2) L.push(at + '슈팅 ' + s.sh + ':' + s.osh + '임 진정'); if (dU > 0) L.push(at + '이기고 있잖아 ㅋㅋ'); L.push(at + '나도 불안함 ㅠ', at + '괜찮아 믿자'); }
     else if (HYPE.test(t)) { L.push(at + '설레발 금지 ㅋㅋ', at + 'ㄹㅇ 오늘 된다'); if (dU <= 0) L.push(at + '아직 ' + s.us + '-' + s.ts + '임 ㅋㅋ'); }
-    else if (BLAME.test(t)) { if (s.best) L.push(at + last(s.best.name) + ' 평점 ' + s.best.rating.toFixed(1) + '임'); L.push(at + '그 정도는 아님', at + '222'); }
+    else if (BLAME.test(t)) { if (s.best) L.push(at + last(s.best.name) + ' 평점 ' + (+s.best.rating).toFixed(1) + '임'); L.push(at + '그 정도는 아님', at + '222'); }
     else if (/\?$/.test(t)) L.push(at + '몰라 ㅋㅋ', at + '나도 궁금', at + '그거 나도 물어보려 했는데');
     else return null;
     var who = null, R = C.roster.filter(function (r) { return !r.staff && r !== tg.who && r.per !== 'mom' && r.per !== 'rival' && !(r.mutedTill > Date.now()); }); if (R.length) who = rnd(R); if (!who) return null;
@@ -195,12 +195,18 @@
 
   // ── E. 비서: memory, FM's signals, after the whistle ──
   var BAD = /긴장|불안|초조|좌절|실망|화남|분노|지침|자만|무기력|낙담|Nervous|Frustrat|Angry|Complacent|Lacking|Subdued|Tired/i, GOOD = /의욕|자신|집중|단호|열정|Motivat|Confident|Focused|Fired/i;
-  var BODY = [[/긴장|불안|초조|Nervous/i, '긴장했다는 뜻이에요', '공을 쉽게 주게 FM 터치라인에서 \'침착하게\'를 눌러 보세요'], [/좌절|실망|낙담|Frustrat|Subdued/i, '풀이 죽었다는 뜻이에요', '하프타임에 \'격려\'가 안전해요'], [/화남|분노|Angry/i, '흥분했다는 뜻이에요', '카드 위험이 있어요, 거친 태클을 줄이게 해 주세요'], [/자만|Complacent/i, '방심하고 있다는 뜻이에요', '\'더 집중해\' 한마디가 필요해요'], [/지침|무기력|Lacking|Tired/i, '힘이 빠졌다는 뜻이에요', '교체를 생각할 때예요']];
+  var BODY = [
+    [/긴장|불안|초조|Nervous/i, '긴장한 모습이에요', '다음 플레이에 눈이 가네요'],
+    [/좌절|실망|낙담|Frustrat|Subdued/i, '풀이 죽어 보여요', '표정이 풀리는지 볼게요'],
+    [/화남|분노|Angry/i, '감정이 올라온 모습이에요', '다음 경합이 신경 쓰이네요'],
+    [/자만|Complacent/i, '조금 느슨해 보여요', '집중력이 돌아오는지 볼게요'],
+    [/지침|무기력|Lacking|Tired/i, '기운이 떨어져 보여요', '움직임을 지켜볼게요']
+  ];
   function coTick(d, m, mh, cur, min, us, ts) {
     var men = (mh ? m.hMen : m.aMen) || []; cur.clBody = cur.clBody || {}; cur.clAt = cur.clAt == null ? -99 : cur.clAt;
-    // 비서②: FM's own body-language word for one of ours turned bad → what it means + what to do (once a man, 15 minutes apart)
+    // 비서②: FM's own body-language word for one of ours turned bad → observation only (once a man, 15 minutes apart)
     if (min - cur.clAt >= 15) for (var i = 0; i < men.length; i++) { var p = men[i]; if (!p || !p.body || p.red || cur.clBody[p.name]) continue; var b = BODY.filter(function (x) { return x[0].test(p.body); })[0];
-      if (b) { cur.clBody[p.name] = 1; cur.clAt = min; return { k: 'fmsig', cls: 'bad', title: 'FM 신호', raw: 1, text: last(p.name) + ' 몸짓 「' + p.body + '」, ' + b[1] + '. ' + b[2] + '.' }; } }
+      if (b) { cur.clBody[p.name] = 1; cur.clAt = min; return { k: 'fmsig', cls: 'bad', title: 'FM 신호', raw: 1, text: Y.esc(last(p.name)) + ' 선수가 ' + b[1] + '. ' + b[2] + '.' }; } }
     // E: a warning that came true / advice that worked, said once each
     var pr = (cur.log || []).filter(function (l) { return l.k === 'press'; })[0], pm = pr ? parseInt(pr.when, 10) : NaN;
     if (pr && !isNaN(pm) && cur.clPm !== pm) { cur.clPm = pm; cur.clTs0 = ts; cur.clPress = 0; }   // a new warning: remember the score then
@@ -213,7 +219,7 @@
     var lg = (cur.log || []).filter(function (l) { return l !== ev; }), pr = lg.filter(function (l) { return l.k === 'press'; })[0], pm = pr ? parseInt(pr.when, 10) : NaN;
     if (ev.k === 'conceded' && pr && !isNaN(pm) && pm <= min && min - pm <= 12 && !cur.clC) { cur.clC = 1; return '아까 ' + pm + '분에 걱정한 그 흐름이었어요.'; }
     var tp = lg.filter(function (l) { return /^(push|chase|chase2|sterile|blocked|red-them)/.test(String(l.k || '')) || /공격|측면|급하게|밀어/.test(String(l.title || '')); })[0], tm = tp ? parseInt(tp.when, 10) : NaN;
-    if ((ev.k === 'goal' || ev.k === 'lead2') && tp && !isNaN(tm) && tm <= min && min - tm <= 20 && !cur.clG) { cur.clG = 1; return tm + '분에 말한 대로 밀어붙인 게 통했어요.'; }
+    if ((ev.k === 'goal' || ev.k === 'lead2') && tp && !isNaN(tm) && tm <= min && min - tm <= 20 && !cur.clG) { cur.clG = 1; return tm + '분에 짚었던 흐름도 다시 볼 만해요.'; }
     return null;
   }
   function post3(d, m, mh, us, ts) {

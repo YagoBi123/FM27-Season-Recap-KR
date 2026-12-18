@@ -457,5 +457,95 @@ namespace SeasonReview
             Line(null);
             foreach (var standing in rows) Line(standing);
         }
+
+        private void RxInspectRound()
+        {
+            _rxFlowDetails = true;
+            if (_rxIndex != 5) RxDrop(5);
+            RxOpen(5);
+        }
+
+        private void RxLeagueView(VisualElement host)
+        {
+            var f = Rx.Flow;
+            var nav = RxLine(host, RxRow);
+            RxLabel(nav, f.Complete ? "최종 순위표" : "리그 순위표", 17f, TextColor, true);
+            if (f.Matches.Length > 0)
+                RxButton(nav, _rxFlowDetails ? "순위표로" : "경기별 흐름", () =>
+                {
+                    _rxFlowDetails = !_rxFlowDetails;
+                    RxRefresh();
+                }, _rxFlowDetails);
+            if (RxHasDetail("league")) RxButton(nav, "리그 상세", () => RxDetail("league"));
+            if (_rxFlowDetails && f.Matches.Length > 0)
+            {
+                RcxFlowPage(host);
+                return;
+            }
+            var rows = f.TableCount > 0 ? f.Window(f.TableCount) : Array.Empty<RecapRcx.FlowStanding>();
+            bool paired = _rxGraphics && RxTwoColumns && rows.Length >= 10;
+            bool side = !_rxGraphics && RxTwoColumns && rows.Length > 0;
+            var frame = RxLine(host, 0f, RxGap);
+            var main = RxStack(frame, 1.9f);
+            var more = side ? RxStack(frame, 1f, RxGap) : host;
+            var source = Rx.Doc.Sections.Where(s => s.Id == "league" || s.Id == "now")
+                .SelectMany(s => s.Blocks).OfType<Table>().FirstOrDefault(t =>
+                    t.Rows.Count == rows.Length && t.RowZones.Any() && rows.Length > 0 &&
+                    t.Rows[0].Contains(rows[0].Team) && t.Rows[^1].Contains(rows[^1].Team));
+            bool wide = RxWidth / Math.Max(1f, TextScale) >= (paired ? 984f : side ? 895f : 525f);
+            bool records = rows.Any(s => s.Record != null);
+            int half = paired ? (rows.Length + 1) / 2 : rows.Length;
+            for (int part = 0; part < (paired ? 2 : 1); part++)
+            {
+                int begin = part * half, end = Math.Min(rows.Length, begin + half);
+                var lane = part == 0 ? main : RxStack(frame, 1.9f, RxGap);
+                var card = RxCard(lane, Rx.Cover.League ?? "리그", 0f, rows.Length == 0 ? null :
+                    $"{rows[begin].Position}~{rows[end - 1].Position}위");
+                if (rows.Length == 0) { RxEmpty(card); continue; }
+                for (int i = begin - 1; i < end; ++i)
+                {
+                    bool header = i < begin;
+                    var s = header ? null : rows[i];
+                    var r = s?.Record;
+                    bool mine = s?.IsOurs == true;
+                    var row = RxLedgerLine(card, i - begin, mine);
+                    if (!header && !mine)
+                    {
+                        string zone = null;
+                        if (source != null && source.Rows[i].Contains(s.Team) &&
+                            source.RowZones.TryGetValue(i, out var supplied)) zone = Convert.ToString(supplied, CultureInfo.InvariantCulture);
+                        bool promotion = s.Position <= f.PromotionEnd || zone is "up" or "champion";
+                        bool playoff = s.Position <= f.PlayoffEnd || zone == "playoff";
+                        if (promotion || playoff || zone == "down")
+                            row.style.backgroundColor = new StyleColor(Color.Lerp(RxSurface.TitleBg,
+                                SeasonInk(zone == "down" ? "bad" : "good"), promotion || zone == "down" ? .16f : .07f));
+                    }
+                    void Cell(string label, string value, float weight, bool right = true, bool key = false) =>
+                        RxLabel(row, header ? label : value ?? "–", 14f, header ? DimColor : mine ? SeasonGold :
+                            TextColor, mine || key, weight, right);
+                    Cell("순위", s?.Position.ToString(), .85f, false);
+                    Cell("구단", s?.Team, 3.9f, false, true);
+                    if (records)
+                    {
+                        Cell("경기", r?.Played.ToString(), .85f);
+                        if (wide)
+                        {
+                            Cell("승", r?.Won.ToString(), .8f);
+                            Cell("무", r?.Drawn.ToString(), .8f);
+                            Cell("패", r?.Lost.ToString(), .8f);
+                        }
+                        Cell("득실차", r == null ? null : (r.GoalsFor - r.GoalsAgainst).ToString("+0;-0;0", CultureInfo.InvariantCulture), 1.25f);
+                    }
+                    Cell("승점", s?.Points?.ToString(), 1.05f, true, true);
+                }
+            }
+            var v = Rx.Cover;
+            if (v.Competitions.Length > 0 || v.Total != null)
+                RxCoverResults(RxStack(RxLine(more, 0f, side ? 0f : RxGap)), v);
+            if (v.Home != null || v.Away != null) RxCoverSites(RxStack(RxLine(more, 0f, RxGap)), v);
+            if (f.Months.Length > 0) RxFlowMonths(host, RxGap);
+            if (f.Matches.Length > 0) RxFlowDetail(host, RxGap);
+        }
+
     }
 }

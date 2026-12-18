@@ -76,7 +76,8 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .gx7-head strong{font-size:25px;font-weight:800;letter-spacing:-.65px;line-height:1.12}
 .gx7-today .gx7-head em{font-size:14px;font-weight:600;font-style:normal;margin-left:3px}
 .gx7-today .gx7-flags{gap:3px}
-.gx7-points b{width:32px;white-space:nowrap;font-size:12px;text-align:center}
+.gx7-points{flex:1 1 0}
+.gx7-points b{flex:1 1 0;white-space:nowrap;font-size:12px;text-align:center}
 .gx7-points b:before{content:"";display:block;height:18px;margin-bottom:2px;background:linear-gradient(to top,currentColor var(--p),var(--gx-line) var(--p))}
 .gx7-ppg>*{white-space:nowrap}
 .gx7-today .gx7-flags i{font-family:inherit;font-style:normal;font-size:12px;font-weight:800;line-height:22px;width:22px;text-align:center;background:color-mix(in srgb,currentColor 13%,var(--gx-panel));border-bottom:2px solid currentColor}
@@ -180,7 +181,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const expiring = roster.filter(expiry).sort((a,b) => a.contract.localeCompare(b.contract));
       const due = expiring.filter(p => p.contract === expiring[0].contract);
       function check(p, injury) {
-        const metric = injury ? rate('컨디션', p.cond) : (mins(p) >= 0 ? fmt(p.minutes) + '분' : '');
+        const metric = injury ? rate('컨디션', p.cond) : (mins(p) >= 0 ? '출전 ' + fmt(p.minutes) + '분' : '');
         const extra = injury ? rate('감각', p.sharp) : (p.wageShown === true && p.wageText ? '주급 ' + p.wageText : '');
         return '<div class="lr-check"><span>' + esc(p.pos) + '</span>' + name(p) +
           '<span>' + esc(metric) + '</span><span>' + esc(extra) + '</span></div>';
@@ -259,7 +260,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-card[data-go]:hover{border-color:var(--gx-acc)}
 .gx7-today .lr-card[data-go]:focus-visible{outline:2px solid var(--gx-acc);outline-offset:-3px}
 .gx7-today .lr-cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:4px 6px;line-height:1.24}
-.gx7-today .lr-cap small,.gx7-today .lr-mast small{font-size:max(11px,.78em);color:var(--gx-acc);font-weight:800;letter-spacing:.105em}
+.gx7-today .lr-cap small,.gx7-today .lr-mast small{font-size:max(12px,.78em);color:var(--gx-acc);font-weight:800;letter-spacing:.105em}
 .gx7-today .lr-cap small{display:block;margin-bottom:4px}
 .gx7-today .lr-cap b{display:block;font-size:1.29em;color:var(--gx-ink);font-weight:800;letter-spacing:-.045em}
 .gx7-today .lr-cap>span{font-size:max(12px,.9em);color:var(--gx-muted)}
@@ -341,7 +342,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-sides .lrs-rate strong span{font-size:.52em;margin-left:2px}
 .gx7-today .lr-sides .lrs-wait{font-weight:650;color:var(--gx-muted)}
 .gx7-today .lr-sides .lrs-results{display:flex;gap:3px;flex-wrap:wrap}
-.gx7-today .lr-sides .lrs-results span{font-size:max(11px,.86em);font-weight:700;text-align:center;white-space:nowrap;min-width:min(2.9em,calc(20% - 2.5px));padding:3px 2px;background:color-mix(in srgb,currentColor 13%,var(--gx-panel));border-radius:3px}
+.gx7-today .lr-sides .lrs-results span{font-size:max(12px,.86em);font-weight:700;text-align:center;white-space:nowrap;min-width:min(2.9em,calc(20% - 2.5px));padding:3px 1px;background:color-mix(in srgb,currentColor 13%,var(--gx-panel));border-radius:3px}
 .gx7-today .lr-sides .lrs-W{color:var(--gx-up)}
 .gx7-today .lr-sides .lrs-D{color:var(--lr-purple)}
 .gx7-today .lr-sides .lrs-L{color:var(--gx-down)}
@@ -405,7 +406,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-boards button.gx7-who:focus-visible{-webkit-line-clamp:unset;outline:2px solid var(--gx-acc);outline-offset:2px}
 .gx7-today .lr-boards button.gx7-who:hover{color:var(--gx-acc)}
 .gx7-today .lr-boards .lr-check{grid-template-columns:2.7em minmax(0,1fr) minmax(0,.65fr) minmax(0,1.05fr);text-align:right}
-.gx7-today .lr-boards .lr-check>span:first-child{padding:2px 0;border-radius:2px;text-align:center;font-size:max(.8em,11px);background:var(--gx-soft)}
+.gx7-today .lr-boards .lr-check>span:first-child{padding:2px 0;border-radius:2px;text-align:center;font-size:max(.8em,12px);background:var(--gx-soft)}
 .gx7-today .lr-boards .lr-check>span:not(:last-child){color:var(--gx-muted)}
 .gx7-today .lr-boards .lr-check>span:last-child{font-size:max(.91em,12px)}
 .gx7-today .lr-boards .lr-points{grid-template-columns:2.5em minmax(0,1fr) minmax(0,min(26%,130px)) repeat(3,minmax(2.25em,9%));text-align:center;column-gap:6px}
@@ -449,7 +450,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .gx7-today .lr-n3 .lr-cluster:last-child>.lr-key{grid-column:1/-1;grid-row:4}
 }
 @container lrboards (width >= 800px) and (width < 1100px){
-  .gx7-today .lr-boards .lr-bcard:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;min-height:0;align-content:start}
+  .gx7-today .lr-boards .lr-bcard:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;min-height:0;align-content:start}
   .gx7-today .lr-boards .lr-bcard:last-child>:not(.lr-min){grid-column:1/-1}
   .gx7-today .lr-boards .lr-bcard:last-child>.lr-min{margin-inline:var(--lr-pad) 0}
   .gx7-today .lr-boards .lr-bcard:last-child>.lr-min:nth-of-type(odd){margin-inline:var(--lr-pad) 0}
@@ -470,6 +471,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-detail>.lr-footnote~:last-child:nth-child(odd){grid-column:auto}
 .gx7-today .lr-detail>.lr-footnote~:last-child:nth-child(even){grid-column:1/-1}
 .gx7-today .lr-footnote>.xp b{margin-left:5px}
+.gx7-today .lr-detail .td-top3 :is(.t3-h,.t3-rk,.t3-sb,.t3-ft,.sf-sw button){font-size:12px!important}
 .gx7-today .lr-detail .td-wxr{max-width:100%;overflow-x:auto}
 .gx7-today .lr-detail>.td-wx .td-wxr.sf-wx>span{flex:1 0 54px!important;max-width:150px!important}
 @container (width < 1100px){.gx7-today .gx7-aux .today.lr-detail{grid-template-columns:minmax(0,1fr)!important}}
@@ -498,6 +500,23 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         }
       }
       return mine ? rows : null;
+    }
+    // A first-season small league needs no archive. lrRows already checks the
+    // declared size, all places and our record. Count both sides of each result.
+    function lrSmallLeague(rows, s) {
+      if (!rows) return false;
+      let wins = 0, draws = 0, losses = 0;
+      for (const row of rows) {
+        if (![row.won, row.drawn, row.lost].every(v => lrInt(v) && +v >= 0) ||
+            +row.played !== +row.won + +row.drawn + +row.lost ||
+            +row.points !== 3 * row.won + +row.drawn) return false;
+        if (row.mine && ['won','drawn','lost'].some(k =>
+          s[k] != null && (!lrInt(s[k]) || +s[k] !== +row[k]))) return false;
+        wins += +row.won;
+        draws += +row.drawn;
+        losses += +row.lost;
+      }
+      return wins > 0 && wins === losses && draws % 2 === 0 || wins === 0 && draws > 0 && draws % 2 === 0;
     }
     function lrMast(d, s, ppg) {
       const part = (k, v, cls) => '<span>' + esc(k) + '<b class="gx7-' + cls + '">' + esc(v) + '</b></span>';
@@ -808,6 +827,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       template.innerHTML = original || '';
       const old = template.content;
       const rows = old && old.querySelector('.td-goal .hm-saved') ? null : lrRows(d);
+      const count = Array.isArray(d.table) ? d.table.length : 0;
+      if (((lrInt(d.status.size) && +d.status.size < 10) || (count > 0 && count < 10)) &&
+          !lrSmallLeague(rows, d.status)) return original || '';
       let games = [];
       try {
         const season = Y.seasonGames && Y.seasonGames(d);

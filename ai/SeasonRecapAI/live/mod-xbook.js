@@ -56,13 +56,20 @@
   }
 
   // ── the rows ──
+  // r3: only join a paid player's record if the name and available ID agree.
+  function recapRating(t, p) {
+    if (+t.rating > 0 && +t.rating <= 10) return +t.rating;
+    if (!p || !(p.apps > 0) || !(p.rating > 0 && p.rating <= 10)) return null;
+    if (t.id != null && p.id != null && String(t.id) !== String(p.id)) return null;
+    return cn(p.name).trim().toLowerCase() === cn(t.player).trim().toLowerCase() ? +p.rating : null;
+  }
   function build(S) {
     var m = S.market || {}, sq = {}, sqN = {}, G = games(S), grades = {};
     (S.squad || []).forEach(function (p) { if (!p || !p.name) return; if (p.id != null) sq[p.id] = p; sqN[cn(p.name)] = p; });
     try { (X.gradeSignings(S) || []).forEach(function (x) { grades[cn(x.t.player)] = x; }); } catch (e) { }
     var ctx = ctxOf(S);
     var ins = (m.arrivals || []).filter(function (t) { return t && t.player; }).map(function (t) {
-      var p = (t.id != null && sq[t.id]) || sqN[cn(t.player)] || null;
+      var p = (t.id != null && sq[t.id]) || sqN[cn(t.player)] || null;   // rc3 FIX-3 (Fable): id stays the stronger key; recapRating stays strict
       return { t: t, p: p, g: grades[cn(t.player)] || null, w: win(S, t) };
     });
     var outs = (m.departures || []).filter(function (t) { return t && t.player; }).map(function (t) {
@@ -334,6 +341,6 @@
     page: function (S, root, k) { ensureCss(); if (root) { root.xbS = S; wire(root); } return page(S, k); },
     pages: function (S) { ensureCss(); return pages(S); },
     ledger: function (S) { ensureCss(); return ledger(S, 'page'); },
-    css: css, build: build
+    css: css, build: build, recapRating: recapRating
   };
 })();
