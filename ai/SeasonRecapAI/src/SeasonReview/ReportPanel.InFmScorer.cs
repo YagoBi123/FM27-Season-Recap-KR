@@ -1932,10 +1932,12 @@ namespace SeasonReview
             //   with the count on top and the game under; today in gold. Plain elements, no baked plot (all styles).
             var season = v.Season = Section(lower, "최근 경기 골");
             season.Canvas = Box(season.Box, row: true); FjStretch(season.Canvas);
+            season.Canvas.style.justifyContent = Justify.SpaceAround;
             for (int i = 0; i < v.GoalCols.Length; ++i)
             {
                 var col = Box(season.Canvas); FjStretch(col);
                 if (i > 0) col.style.marginLeft = 3 * k;
+                col.style.maxWidth = 52 * k;   // Fable S-2: two columns stay bar-shaped, not slabs
                 var num = Txt(col, 14, FjMuted, TextAnchor.MiddleCenter);
                 var well = Box(col); FjStretch(well);
                 well.style.justifyContent = Justify.FlexEnd;

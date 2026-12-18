@@ -861,6 +861,7 @@ namespace SeasonReview
 
             // A weekly board cannot prove an individual incident or a prior
             // position. Never add today's goal to V or trust an isolated Up.
+            _raceOff = null;   // Fable S-5: a later failure for the same reason logs again
             return FjLeagueRace.Pick(Full(boards.Goals, rank.G, scorer, false),
                 Full(boards.Assists, rank.A, helper, true), !match.Cup, played);
         }
