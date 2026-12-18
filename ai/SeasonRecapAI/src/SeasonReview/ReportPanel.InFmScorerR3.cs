@@ -106,7 +106,7 @@ namespace SeasonReview
                 double? xg = FjShotXg(card, source);
                 double? rate = g?.Rate ?? source?.Tdy?.R;
                 bool validRate = rate is > 0 and <= 10;
-                bool target = g?.OnTarget is >= 0 and <= 200 && (!tries.HasValue || g.OnTarget <= tries);
+                bool target = g?.OnTarget is >= 0 and <= 200 && (!tries.HasValue || g.OnTarget <= tries) && !(g.OnTarget < scored);   // fj-stale-v1
                 bool touch = g?.Touches is >= 0 and <= 999;
                 bool key = g?.KeyPasses is >= 0 and <= 999;
                 bool pass = g?.Passes is > 0 and <= 999 && g.PassesOk >= 0 && g.PassesOk <= g.Passes;

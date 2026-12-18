@@ -2409,6 +2409,8 @@ namespace SeasonReview
             double? xg = card.Graphs?.Xg ?? source?.Tdy?.Xg;
             if (!xg.HasValue && double.TryParse(card.Polish?.Fact?.Xg ?? card.Tiles?.Find(t => t.Label == "오늘 기대득점")?.Value,
                 NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double parsed)) xg = parsed;
+            // fj-stale-v1 (jacob 12-18 shot: '오늘 1골 · xG 0.00'): right after a goal FM's shot stats often lag; a scored goal at xG 0.00 = not updated yet
+            if (xg is < 0.005 && FjTodayGoals(card, source) > 0) return null;
             return xg is >= 0 and <= 200 ? xg : null;
         }
 
@@ -2446,7 +2448,7 @@ namespace SeasonReview
                 v.DetailBrief = v.SmallAssist.text;
                 v.DetailBriefEm = R3Em(v.DetailBrief);
             }
-            else if (g?.OnTarget is int on && on is >= 0 and <= 200 && !(on > shots)) v.Detail.text = "유효 슈팅 " + FjCount(on, "회");
+            else if (g?.OnTarget is int on && on is >= 0 and <= 200 && !(on > shots) && !(on < today)) v.Detail.text = "유효 슈팅 " + FjCount(on, "회");
             else if (g?.Passes is > 0 and <= 999 && g.PassesOk >= 0 && g.PassesOk <= g.Passes)
                 v.Detail.text = "패스 성공 " + FjCount(g.PassesOk, "/") + FjNum(g.Passes.Value);
             else if (g?.KeyPasses is >= 0 and <= 999) v.Detail.text = "키패스 " + FjCount(g.KeyPasses, "회");
@@ -2561,7 +2563,7 @@ namespace SeasonReview
             SetScorerDisplay(v.Season.Canvas, known);
             if (!known) return false;
             v.Season.Head.text = FjCount(series[^1], "골");
-            v.First.text = "직전 " + FjCount(series[^2], "골");
+            v.First.text = FjNum(series.Length - 1) + "경기 전 " + FjCount(series[0], "골");   // fj-cum-v1 (jacob '누적 득점 이상'): the label names the left end of the line, not the game before
             v.Last.text = v.Minute.text + " " + FjCount(series[^1], "골");
             SetPicture(v.Season.Canvas, _fjPrepared[0]);
             return true;
@@ -2657,6 +2659,7 @@ namespace SeasonReview
         {
             var games = graphs?.Games;
             if (games == null || games.Count is < 3 or > 5 || !today.HasValue || !graphs.Xg.HasValue) return false;
+            if (today > 0 && graphs.Xg < 0.005) return false;   // fj-stale-v1: today's bar would read 0.00 for a scored goal
             foreach (var game in games)
                 if (game == null || game.G is < 0 or > 200 || !double.IsFinite(game.Xg) || game.Xg is < 0 or > 200)
                     return false;
