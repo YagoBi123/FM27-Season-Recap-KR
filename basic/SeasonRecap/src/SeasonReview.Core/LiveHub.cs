@@ -425,6 +425,15 @@ namespace SeasonReview
                                 if (img != null && !ReferenceEquals(img, data.Artwork.Kit)) faces[pl.Name.Trim()] = img;
                             }
                         }
+                        // face-keep-v1 (jacob 12-19 89′ '갑자기 사진들이 다 안나옴'): a full read that brings a squad player without his face
+                        // (face pack not read this time) keeps that player's last face for this club instead of dropping every in-FM photo.
+                        // A club switch already cleared the old map above.
+                        var old = _facesByName;
+                        int kept = 0;
+                        if (old != null)
+                            foreach (var kv in old)
+                                if (!faces.ContainsKey(kv.Key) && posMap.ContainsKey(kv.Key)) { faces[kv.Key] = kv.Value; kept++; }
+                        if (kept > 0 && _faceKeepLogs < 8) { _faceKeepLogs++; Trace?.Invoke($"[face-keep] read had {faces.Count - kept} faces, kept {kept} from the last read"); }
                         _facesByName = faces;
                         _seasonByName = season;
                         _posByName = posMap;
@@ -465,6 +474,7 @@ namespace SeasonReview
             }
         }
         private static string _buildError;
+        private static int _faceKeepLogs;
 
         /// <summary>infm-scorer-v1 (lab): read-only lookup of a squad player's face pack image by name (null when missing; never returns the kit).</summary>
         public static ArtworkImage FaceByName(string name)
