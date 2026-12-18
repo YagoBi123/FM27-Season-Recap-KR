@@ -2614,7 +2614,7 @@ namespace SeasonReview
             if (!known) return false;
             v.Season.Head.text = FjCount(series[^1], "골");
             v.First.text = FjNum(series.Length - 1) + "경기 전 " + FjCount(series[0], "골");   // fj-cum-v1 (jacob '누적 득점 이상'): the label names the left end of the line, not the game before
-            v.Last.text = v.Minute.text + " " + FjCount(series[^1], "골");
+            v.Last.text = "지금 " + FjCount(series[^1], "골");   // lamp-base-v1: the minute ran into the left label ('17골24′ 18골'); it is in the header already
             SetPicture(v.Season.Canvas, _fjPrepared[0]);
             return true;
         }
@@ -2972,6 +2972,9 @@ namespace SeasonReview
                 int samples = season ? g.Season.Length : g.Ratings.Length;
                 int bars = Math.Min(16, samples);
                 double top = season ? g.Season[^1] : 10;
+                // lamp-base-v1 (jacob 12-18 '왼쪽 밑 그래프 읽기 어려움': 17,17,17,17,18 drew five full bars): cumulative goals start
+                //   from a baseline below the first game, as far below as the rise, so the climb is visible; ratings keep 0–10
+                double floor = season ? Math.Max(0, g.Season[0] - Math.Max(1, top - g.Season[0])) : 0;
                 var track = Ink(_palette.Packed(FjLine));
                 var last = Ink(Gold);
                 var prior = Ink(0xffe7b4);
@@ -2982,7 +2985,7 @@ namespace SeasonReview
                     int x = i * W / bars + 2, width = (i + 1) * W / bars - x - 2;
                     var lit = i == bars - 1 ? last : prior;
                     for (int y = 0; y < H; ++y)
-                        if (y % 5 < 4) Array.Fill(_pixels, y < n * H / top ? lit : track, y * W + x, width);
+                        if (y % 5 < 4) Array.Fill(_pixels, y < (n - floor) * H / Math.Max(1, top - floor) ? lit : track, y * W + x, width);
                 }
             }
 
