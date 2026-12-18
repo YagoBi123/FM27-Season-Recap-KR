@@ -413,7 +413,7 @@ namespace SeasonReview
                 if (q != null) DropQuick();
                 return;
             }
-            if (_open || _ifAside) { ParkQuick(); return; }
+            if (_open || _ifAside || LiveMatch.LeftAfterFullTime) { ParkQuick(); return; }   // ft-leave-v1: off FM's match screen after full time
             if (q == null) { BuildQuick(); return; }
             if (q.Session != OverlayMatchSerial)
             {

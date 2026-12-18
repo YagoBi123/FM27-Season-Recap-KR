@@ -22624,7 +22624,12 @@
     if (!o) { state.fm2dAt = 0; return false; } if (!state.fm2dAt) state.fm2dAt = now; return now - state.fm2dAt > 1200;
   }
   function fmTac(now) { return !!state.fmTcAt && now - state.fmTcAt < 1500; }
-  function fmAway(now) { return fmTac(now) || !fmPause3d(now) && ( !!(fmFlFresh(now) && (state.fmAwN || 0) >= 2) || fmFlStale(now)); }
+  /* ft-leave-v1 (jacob 12-19 Leyton 2-0, FM's inbox after full time: '얘들 늦게 사라짐'): FM's match-screen flags stop once FM leaves the match
+     screen; while the match was on that counted only 1.8–45 s, and never after full time. Once the match is over, flags quiet for 4 s while the
+     game still answers = FM has left the match screen: every window over FM (top board, 비서, chat chip) steps aside at once, for good. */
+  function fmFtLeft(now) { var m = state.data && state.data.liveMatch && state.data.liveMatch.match; if (!m || !m.live || !(m.done || /^FullTime$/i.test(String(m.period || '')))) return false;
+    return !!(state.fmFlAt && now - state.fmFlAt > 4000 && now - (state.lastOk || 0) < 1500); }
+  function fmAway(now) { return fmTac(now) || fmFtLeft(now) || !fmPause3d(now) && ( !!(fmFlFresh(now) && (state.fmAwN || 0) >= 2) || fmFlStale(now)); }
   function fmOn3d(now) { var f = fmFlFresh(now); return !!(f && f.h === 1 && f.o !== 1) || fmPause3d(now); }
   // pause-3d-v1 (jacob 12-12 22:41 KST "3d중에 스페이스바 눌러서 멈출떄 사라지지않게 기본값"): Space pressed during a 3D clip stops FM on the same 3D
   // picture; every window over FM keeps showing. FM's own screens still clear them at once: the tactics screen (core tc), the 2D overview,
@@ -23298,7 +23303,7 @@
     try { if (!sh && !mv) { sh = gsLive(d, now, false, true); if (sh && !sh.preko && ovLook() === 'c') sh = ovcSh(d, sh, now); if (sh && !sh.pages.length) sh = null; } } catch (e) { sh = null; }   // gs-live-v2 · ov-look-v1 (C: one pill or the 비서 card)
     /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): ✕ once = this window rests 90 s; ✕ again in the same match = off until that match ends */
     try { var gX = state.gsX, mX = d && d.liveMatch && d.liveMatch.match; if (sh && !sh.smp && gX && mX && gX.id === mcId(mX) && (gX.n >= 2 || now < gX.until)) sh = null; } catch (e) { }
-    var gsLm = d && d.liveMatch && d.liveMatch.match, gsAw = !!(gsLm && gsLm.live && !gsLm.done && fmAway(now));
+    var gsLm = d && d.liveMatch && d.liveMatch.match, gsAw = !!(gsLm && gsLm.live && (!gsLm.done && fmAway(now) || fmFtLeft(now)));   /* ft-leave-v1 */
     if (c) { if (!mv && fjq && (fmTac(now) || gsAw || fm2dView(now, gsLm))) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 (6 thread: a goal while FM's quick-tactic panel is open lost its 득점 카드): the card's clock stands still while the window steps aside (1 min at most), then it plays its full time */
     if (!mv && (fmTac(now) || gsAw || fm2dView(now, gsLm))) {   /* gs-tac-v1/v2 (PC 222 O8 ⑤ + R3: the top info window stayed over FM's quick-tactic panel header; that panel sends no tactics event, so the chat's own rule fmAway counts too — gsLive already obeyed it, the goal strip / pinned page did not): it steps aside like the chat and the 선수 판 */
       if (state.gsShown) gsHide(root); try { var PT = window.YG && YG.mods && YG.mods.pnote; if (PT && PT.hide) PT.hide(); } catch (e) { } return true; }
@@ -23355,7 +23360,7 @@
     if (String(state.gsShown || '').indexOf('fjmv') === 0) gsHide(root);   // the move sample goes when the move ends
     fjPre(d); try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn() && !ifPc('goal')) { if (c && c.ours && state.gdGs !== c.at) { state.gdGs = c.at; gwDiag('no card: 골 순간 띠 off'); } c = null; }
     if (c && !c.old && c.ours && !/VAR/.test(c.mean || '') && fjCardOn() && gwOn()) fjq = gsFj(d, c, now);
-    var aw = !!(m && m.live && !m.done && (fmTac(now) || fmAway(now)));
+    var aw = !!(m && m.live && (!m.done && (fmTac(now) || fmAway(now)) || fmFtLeft(now)));   /* ft-leave-v1 */
     if (fjq === 'wait') fjq = null;
     if (c) { if (fjq && aw) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 */
     if (!fjq || aw) { if (state.gsShown) gsHide(root); return; }

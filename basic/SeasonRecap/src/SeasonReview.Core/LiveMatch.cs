@@ -245,6 +245,7 @@ namespace SeasonReview
         {
             var m = _last?.match;
             var now = DateTime.UtcNow;
+            _flagsSeenAt = now;   // ft-leave-v1
             bool same = m != null && _flagHome == m.home && _flagAway == m.away && _flagDate == m.date;
             if (!same || ClockSeconds(time) < 0) _clockMovedAt = default;
             else if (time != _flagTime && ClockSeconds(_flagTime) >= 0) _clockMovedAt = now;
@@ -1123,6 +1124,19 @@ namespace SeasonReview
         /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
         public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+        // ft-leave-v1 (jacob 12-19 '얘들 늦게 사라짐'): FM's match-screen flags stop when FM leaves the match screen. After full time,
+        // flags quiet for 4 s while the live read still runs = FM is on its inbox/news screens, so in-FM controls step aside.
+        private static DateTime _flagsSeenAt;
+        internal static bool LeftAfterFullTime
+        {
+            get
+            {
+                var m = _last?.match;
+                if (m == null || !m.live || _flagsSeenAt == default) return false;
+                bool fin = m.done || string.Equals(m.period, "FullTime", StringComparison.OrdinalIgnoreCase);
+                return fin && (DateTime.UtcNow - _flagsSeenAt).TotalSeconds > 4;
+            }
+        }
         internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
 
         // othergoal: immutable value copies from the latest live read. Never expose mutable FM snapshots.
