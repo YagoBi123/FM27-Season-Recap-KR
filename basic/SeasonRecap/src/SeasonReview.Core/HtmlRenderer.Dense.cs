@@ -407,7 +407,7 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
                 double recent = (double)v.RecentPoints / n;
                 double diff = Math.Round(recent - v.SeasonPpg, 2, MidpointRounding.AwayFromZero);
                 h.Append("<p class='rh-line'><small>경기당 승점</small><b>최근 ").Append(N(recent)).Append("</b><small>시즌 ").Append(N(v.SeasonPpg))
-                    .Append("</small><span class='rh-").Append(diff == 0 ? "d" : diff > 0 ? "w" : "l").Append("'>")
+                    .Append("</small><span class='rh-").Append(diff == 0 ? "d" : diff > 0 ? "w" : "l").Append("'>차이 ")
                     .Append(diff.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)).Append("</span></p>")
                     .Append(P("리그 · 오른쪽이 최신", "rd-note"));
             }
@@ -967,7 +967,7 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
 #rd-p5:checked ~ .rd-skin .rd-tabs label[for=rd-p5],
 #rd-p6:checked ~ .rd-skin .rd-tabs label[for=rd-p6],
 #rd-p7:checked ~ .rd-skin .rd-tabs label[for=rd-p7] { color:var(--rd-gold); border-bottom-color:var(--rd-gold) }
-#ygr3 .rd-home { display:grid; gap:var(--rd-gap); grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); align-items:start }
+#ygr3 .rd-home { display:grid; gap:var(--rd-gap); grid-template-columns:repeat(auto-fill,minmax(min(100%,max(330px,calc((100% - 2 * var(--rd-gap)) / 3))),1fr)); align-items:stretch }
 #ygr3 .rd-home .rd-box > p, #ygr3 .rd-home .rd-box > div { margin:0; padding:6px 14px }
 #ygr3 .rh-line { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:baseline; color:var(--ink); font-size:14px }
 #ygr3 .rh-line > span:last-child:not(:first-child) { margin-left:auto }
@@ -994,7 +994,7 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
 #ygr3 .rh-meter { display:flex; gap:3px; padding:0 !important }
 #ygr3 .rh-meter i { flex:1; height:6px; background:var(--line) }
 #ygr3 .rh-meter i.f { background:var(--muted) } #ygr3 .rh-meter.on i.f { background:var(--rd-gold) }
-#ygr3 .rh-months { display:grid; grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:5px }
+#ygr3 .rh-months { display:grid; grid-template-columns:repeat(auto-fill,minmax(70px,110px)); gap:5px }
 #ygr3 .rh-months > div { display:grid; gap:2px; justify-items:center; padding:6px 2px; background:var(--tint); font-size:13px; text-align:center }
 #ygr3 .rh-num { font-size:20px; margin-left:auto }
 ";
