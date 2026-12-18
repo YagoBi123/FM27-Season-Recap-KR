@@ -326,3 +326,6 @@ html[data-uiskin="pixel-town"] body.v6:not(.reportmode):not(.vw-now) #main:has(>
 html[data-uiskin="pixel-town"] body.v6:not(.reportmode):not(.vw-now) #main:has(>.view.on:is(.g61-surface,#view-tactic))>.view.on .g61-head strong{font-family:var(--pt-font)}
 html[data-uiskin="pixel-town"] body.v6:not(.reportmode):not(.vw-now) #main:has(>.view.on:is(.g61-surface,#view-tactic))>.view.on .g61-dot{border-radius:0;box-shadow:0 2px #120c2166}
 }
+
+/* md-pair-v1 */
+.g61-old{display:block;margin-top:6px;font-size:11px;opacity:.7;text-align:right}

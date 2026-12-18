@@ -140,7 +140,8 @@
     if (!host || d.phase === 'review' || !d.club || (m && m.live) || root.querySelector('.gmd-just,.mtc-sb,[data-prehub],.psa')) return null;
     var f = d.next && d.next[0], hero = host.querySelector('.mdt > .mt-hero');
     if (!f || !f.opp || d._nxHeld || f.friendly || (Y && Y.prsSeason && Y.prsSeason(d))) return null;
-    var rows = Array.isArray(d.table) ? d.table : [], me = rows.find(function (r) { return r && r.mine; });
+    var tOld = !(Array.isArray(d.table) && d.table.length >= 4) && d._tableOld && Array.isArray(d._tableShow) && d._tableShow.length >= 4;   // md-pair-v1: saved table like the rest of the page
+    var rows = tOld ? d._tableShow : (Array.isArray(d.table) ? d.table : []), me = rows.find(function (r) { return r && r.mine; });
     var op = rows.find(function (r) { return r && !r.mine && r.team === f.opp; });
     var league = f.league !== false && (f.league === true || (Y && Y.mcLeagueMatch && Y.mcLeagueMatch(d, f)));
     var e = K.e, paired = '', list = Array.isArray(d.lineup) ? d.lineup.filter(function (p) { return p && p.name; }).slice(0,11) : [];
@@ -151,13 +152,13 @@
       var max = Math.max(a,b,1);
       paired += '<div class="g61-dual">' + side(a,'a') + '<div>' + K.bar(100*a/max,'a') + '</div><span>' + label + '</span><div>' + K.bar(100*b/max,'b') + '</div>' + side(b,'b') + '</div>';
     }
-    if (league && !d._tableOld && me && op && me.played > 0 && op.played > 0) {
+    if (league && me && op && me.played > 0 && op.played > 0) {
       metric('승점','points'); metric('득점','gf'); metric('실점','ga'); metric('승리','won'); metric('패배','lost');
     }
     function club(n, r, c) {
       return '<div>' + side(n,c) + (paired ? ' <small>' + e(r.played) + '경기</small>' : '') + '</div>';
     }
-    var comparison = K.between(club(d.club,me,'a') + club(f.opp,op,'b')) + (paired || K.empty('같은 리그의 두 팀 기록이 있을 때 비교합니다.'));
+    var comparison = K.between(club(d.club,me,'a') + club(f.opp,op,'b')) + (paired ? paired + (tOld ? '<small class="g61-old">' + e(String(d._tableOld).slice(0,10)) + ' 저장 순위 기준</small>' : '') : K.empty('같은 리그의 두 팀 기록이 있을 때 비교합니다.'));
     var matches = Array.isArray(f.meetings) ? f.meetings.filter(function (x) { return x && K.n(x.gf) != null && K.n(x.ga) != null; }) : [];
     var last = matches.sort(function (a,b) { return String(b.date).localeCompare(String(a.date)); })[0];
     var score = last ? '<div class="g61-h2h">' + K.chip(d.club,true) + '<b>' + e(last.gf) + ' – ' + e(last.ga) + '</b>' + K.chip(f.opp,true) + '</div>' +
