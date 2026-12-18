@@ -30,7 +30,7 @@ namespace SeasonReview
             try
             {
                 long serial = OverlayMatchSerial;
-                if (serial == _subsProbeSerial || !SubsInPlay()) return;
+                if (serial == _subsProbeSerial || !(SubsTabEnabled() || InFmCfg.GetBool("pp", "subprobe", false)) || !SubsInPlay()) return;   // Fable c78 FIX-1: only for users who turned 교체 ↗ on, or the PC proof switch pp.subprobe
                 _subsProbeSerial = serial;
                 _subsProbe = default;
                 string reason = FindSubsOpener(out var hit, out _);
@@ -162,9 +162,15 @@ namespace SeasonReview
                 var b = e.TryCast<ToolkitButton>();
                 if (b != null && InspectSubsOpener(b, root, document, docId, out var hit))
                 {
-                    if (Button != null && Button.Pointer != b.Pointer) { Failure = "ambiguous"; return; }
-                    Button = b;
-                    Hit = hit;
+                    if (Button != null && Button.Pointer != b.Pointer)
+                    {
+                        // Fable c78 N-1: FM shows both 전술 and 교체 → the 교체 button wins; two of the same kind stay ambiguous
+                        int had = SubsOpenerText(Hit.Caption), now = SubsOpenerText(hit.Caption);
+                        if (had == 2 && now == 1) { /* keep the 교체 button */ }
+                        else if (had == 1 && now == 2) { Button = b; Hit = hit; }
+                        else { Failure = "ambiguous"; return; }
+                    }
+                    else { Button = b; Hit = hit; }
                 }
                 int n = e.childCount;
                 for (int i = 0; i < n && Failure == null; i++)
