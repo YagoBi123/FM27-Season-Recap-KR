@@ -12962,3 +12962,7 @@ html[data-yg-set="g"] {
   --yg-lamps: repeating-linear-gradient(to right,#f4faf8 0 4px,transparent 4px 6px) 0 0/100% 4px no-repeat,
               repeating-linear-gradient(to right,#d0fb72 0 4px,transparent 4px 6px) 0 100%/100% 4px no-repeat;
 }
+/* cap-pp-av-v1 (jacob 12-18 '합친버전 비서 사진 제대로안나옴'): on the 선수 기록 판 the 비서 picture fills its frame (no small circle inside the square) */
+.pp-cap .cl-photo { overflow: hidden; }
+.pp-cap .cl-photo > .co-av { width: 100% !important; height: 100% !important; margin: 0 !important; border-radius: inherit !important; box-shadow: none !important; background-size: cover; background-position: center top; }
+.pp-cap .ovf-pin > .co-av { width: 40px !important; height: 40px !important; }

@@ -343,7 +343,7 @@ const html={sec:500};
 const again='전반을 마쳤어요.';
 assert.ok(box.coTalkPass(html,{k:'chat',text:again}));
 const half={k:'half',text:'<b>'+again+'</b><br>후반에는 템포를 낮춰 보죠.'};
-assert.ok(box.coTalkPass(html,half));assert.ok(!half.text.includes(again)&&half.text.includes('템포'));
+const halfRaw=half.text;assert.ok(box.coTalkPass(html,half));assert.equal(half.text,halfRaw);assert.ok(!box.coTalkPass(html,{k:'chat',text:'후반에는 템포를 낮춰 보죠.'}));   // talk3-mark-v1: markup kept, keys still recorded
 assert.ok(count3.co>=3 && count3.card>=9 && count3.fan>=9,'new selections '+JSON.stringify(count3));
 
 md.push('## 세 경기 검증','','| 경기 | 카드 | 팬 | 비서 | 경기 내 팬 중복 | 비서 문장 중복 |','|---|---:|---:|---:|---:|---:|',

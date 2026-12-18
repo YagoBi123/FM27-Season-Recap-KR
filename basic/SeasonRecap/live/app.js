@@ -20887,7 +20887,7 @@
       keep.push(parts[i]); keys.push(word);
     }
     if (!keys.length) return false;
-    if (trimmed) ev.text = keep.join(ev.k === 'half' ? '<br>' : ' ');
+    if (trimmed && !/<[a-z]/i.test(raw)) ev.text = keep.join(ev.k === 'half' ? '<br>' : ' ');   /* talk3-mark-v1 (Fable c76 FIX-1): a line with markup (HT summary chips, bold) keeps its text; only the repeat keys are recorded */
     for (var j = 0; j < keys.length; j++) seen.add(keys[j]);
     if (!key) cur.t2At = cur.sec;
     return true;
@@ -21840,7 +21840,8 @@
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
     // #166 (5.24.4): with "채팅창 고정" the line is drawn inside the fan chat, so the caption window is not opened at all
     // (it used to stay up as an empty box on some PCs).
-    var cw = m && m.live && !m.done && (ovAllows('cap') ? c.cap && (state.ovMove || !(capPinHost() || capPpHost()))
+    if (!isOverlay && m && m.live && !m.done && state.capDockAt !== mcId(m)) { state.capDockAt = mcId(m); capDockCfg(c.capStyle); }   /* cap-dock-v1b (Fable c76 S-1): once per match, so an old '선수 기록 판 위' pick reaches FM without a click */
+    var cw = m && m.live && !m.done && (ovAllows('cap') ? c.cap && (state.ovMove || !(capPinHost() || capPpHost() || capFmDock()))
       : ovAllows('urgent') && !capOffX() && !ifPc('cap')) ? 'caption:on:' + capPlaceMsg() : 'caption:off';
     if (cw !== capSent || (cw !== 'caption:off' && Date.now() - (state.capOnAt || 0) > 15000)) { capSent = cw; state.capOnAt = Date.now(); hostMessage(cw); }
   }
@@ -23628,6 +23629,8 @@
   function capPinHost() { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return ovAllows('cap') && c.on && /* cap-own-v1: no chat window, no pin */ c.cap && (c.capStyle === 'pin' || c.capStyle === 'line') && fc.on !== false && fc.ov !== false; }   // cap-line-in-v1 (jacob 12-08: '채팅 한 줄' floated as a wide bar over the fan chat): with the fan chat up, 채팅 한 줄 is a line inside it
   // cap-pp-v1 (jacob 12-18 14:25 KST 'd도 가능하게 옵션에 넣어줘', 시안 D 비서 + 선수 기록만): 자막 스타일 '선수 기록 판 위' = the 비서 line sits on top
   // of the 선수 기록 판 window (one window), the caption window stays closed, the fan chat keeps its own window. Without the web board the 비서 window comes back.
+  /* cap-dock-v1b (Fable c76 P-1): FM draws the 비서 line on its own 선수 기록 판 → the web chat and the web 비서 window leave it out */
+  function capFmDock() { try { var c = ovCfg(); return !!(c.cap && c.capStyle === 'pp' && ifPc('pp') && ifPc('cap')); } catch (e) { return false; } }
   function capPpHost() { var c = ovCfg(); if (!(ovAllows('cap') && c.cap && c.capStyle === 'pp' && ovAllows('pp') && ppOn() && !ifPc('pp'))) return false; var p = loadJson('yagobi.pph', null); return !!(p && Date.now() - (+p.at || 0) < 3000); }   // Fable c74 FIX-1: only while the board window is really up (it stamps yagobi.pph every 0.9 s while shown), else the 비서 window comes back
   function capPinHtml(m) {
     if (!(isPP ? capPpHost() : capPinHost()) || !m) return '';
@@ -24079,7 +24082,7 @@
     } else if (c.on && live) {
       if (near3d) want = c.style === 'pop' ? list.slice(-1) : list.slice();
       else want = list.filter(function (x) { return x.ev.k === 'half'; });
-      if (!ovAllows('cap') || (c.cap && (capAlive() || capPinHost() || capPpHost())) || capOffX()) want = [];   /* cap-off-v1: switched off by hand = no 비서 line here either */   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
+      if (!ovAllows('cap') || (c.cap && (capAlive() || capPinHost() || capPpHost() || capFmDock())) || capOffX()) want = [];   /* cap-off-v1: switched off by hand = no 비서 line here either */   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
       if (c.style === 'pop') want = want.slice(-1);
       try { if (ovcChat()) want = []; } catch (e) { }   // ov-look-v1: in C the 비서 line is the top window's card
       stripFitCss(); if (near3d && !talkNow && c.strip && ovAllows('stats') && !fm2dView(now, m)) stripHtml = ovStripHtml(d, m);
