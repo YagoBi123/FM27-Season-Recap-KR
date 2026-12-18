@@ -222,15 +222,36 @@ namespace SeasonReview
                 _corner = _handles[(int)Grip.Corner];
                 // edge-why-v1 (PC kit2/kit3: pp right-edge drag opened a row, no resize): a press within 24 px of the box's
                 // left/right edge that did not land on a grip logs what took it and where the grip was (≤ 10 lines per card).
+                // edge-catch-v1 (jacob 6.0.34 by hand: corner resizes, width-only/height-only do not): rows/scroller under the
+                //   10 px strips took the press. The box sees every press first (trickle-down), so a press inside a grip band
+                //   now starts that edge's resize here and never reaches the row.
                 var miss = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
                 {
                     try
                     {
-                        if (e.button != 0 || _resizeLines >= 10) return;
-                        var bb = box.worldBound; float px = e.position.x;
-                        if (!(px >= bb.xMax - 24f || px <= bb.xMin + 24f)) return;
+                        if (e.button != 0) return;
+                        var bb = box.worldBound; float px = e.position.x, py = e.position.y;
+                        if (!(px >= bb.xMax - 24f || px <= bb.xMin + 24f || py >= bb.yMax - 24f)) return;
                         VisualElement t = null; try { t = (e.target as Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)?.TryCast<VisualElement>(); } catch (Exception) { }
                         for (var q = t; q != null; q = q.parent) foreach (var hnd in _handles) if (ReferenceEquals(q, hnd)) return;
+                        if (_resizeOn && !(Id == "month" ? _owner._moMin : Folded) && GameHasFocus() && _handles[(int)Grip.Corner] != null)
+                        {
+                            float band = 12f * _scale, cb = 18f * _scale;
+                            bool l = px <= bb.xMin + band, r = px >= bb.xMax - band, b = py >= bb.yMax - band;
+                            bool below = py >= bb.yMin + 32f * _scale && py <= bb.yMax - 13f * _scale;
+                            Grip? pick = null;
+                            if (py >= bb.yMax - cb && (_rightCorner ? px <= bb.xMin + cb : px >= bb.xMax - cb)) pick = Grip.Corner;
+                            else if (b) pick = Grip.Bottom;
+                            else if ((l || r) && below) pick = l ? Grip.Left : Grip.Right;
+                            if (pick is Grip edge)
+                            {
+                                e.StopPropagation();
+                                if (_resizeLines < 10) ResizeLog(FormattableString.Invariant($"edge catch {edge} x={px:0} y={py:0} box={bb.xMin:0}-{bb.xMax:0}/{bb.yMin:0}-{bb.yMax:0} target={t?.name}/{t?.GetType().Name}"));
+                                try { BeginResize(edge); } catch (Exception ex) { FailResize(ex); }
+                                return;
+                            }
+                        }
+                        if (_resizeLines >= 10 || !(px >= bb.xMax - 24f || px <= bb.xMin + 24f)) return;
                         var g = _handles[(int)Grip.Right]; var gb = g?.worldBound ?? default;
                         ResizeLog(FormattableString.Invariant($"edge miss x={px:0} box={bb.xMin:0}-{bb.xMax:0} grip={gb.xMin:0}-{gb.xMax:0} y{gb.yMin:0}-{gb.yMax:0} vis={g?.resolvedStyle.visibility} disp={g?.resolvedStyle.display} hot={_rszHot} on={_resizeOn} target={t?.name}/{t?.GetType().Name} idx={(g?.parent == null ? -1 : g.parent.IndexOf(g))}/{g?.parent?.childCount}"));
                     }
@@ -358,7 +379,10 @@ namespace SeasonReview
                 _startRatio = BoundRatio(edge == Grip.Bottom ? Axes.Height : Axes.Width, edge == Grip.Bottom);
                 _startScale = _scale; _startCursorX = cursor.X; _startCursorY = cursor.Y;
                 _owner._activeResize = this; _dragging = false;
+                _edgeLogged = false;
+                if (edge != Grip.Corner) ResizeLog(FormattableString.Invariant($"edge begin {edge} w={_startWidth:0} h={_startHeight:0} ratio={_startRatio:0.###} axes={Axes.Width:0.###}x{Axes.Height:0.###} scale={_scale:0.###} pp4={IsPp4} reflow={_reflow != null}"));   // edge-why-v1b
             }
+            private bool _edgeLogged;
 
             internal void DragResize()
             {
@@ -385,7 +409,12 @@ namespace SeasonReview
                         bool height = _edge == Grip.Bottom;
                         float delta = height ? dy : _edge == Grip.Left ? -dx : dx;
                         float next = BoundRatio(InFmSizeState.Drag(_startRatio, delta, height ? _startHeight : _startWidth), height);
-                        if (next == (height ? Axes.Height : Axes.Width)) return;
+                        if (next == (height ? Axes.Height : Axes.Width))
+                        {
+                            if (!_edgeLogged && Math.Abs(delta) > 12f) { _edgeLogged = true; ResizeLog(FormattableString.Invariant($"edge blocked {_edge} delta={delta:0} want={InFmSizeState.Drag(_startRatio, delta, height ? _startHeight : _startWidth):0.###} bound={next:0.###} nat={(_owner._pp4?.NaturalWidth ?? _naturalW):0} sw={Screen.width} ps={PpPanelScale():0.###}")); }   // edge-why-v1b
+                            return;
+                        }
+                        if (!_edgeLogged) { _edgeLogged = true; ResizeLog(FormattableString.Invariant($"edge moves {_edge} {(height ? Axes.Height : Axes.Width):0.###}→{next:0.###}")); }
                         if (height) Axes.Height = next; else Axes.Width = next;
                         _axesFrame = Time.frameCount;
                         _pin = true;
