@@ -452,9 +452,9 @@ add('youth',function(root,d,K){
     if(due.length>7)list+='<details><summary>나머지 '+(due.length-7)+'명</summary>'+due.slice(7).map(row).join('')+'</details>';
     if(past.length)list+='<div class="g61-xpast">'+K.tag('계약일 경과','r')+past.slice(0,3).map(who).join('')+(past.length>3?' 외 '+(past.length-3)+'명':'')+'</div>';
     // tidy-all-1219: 계약 만료 차트·다음 만료 목록은 아래 계약 칸(gx7 CONTRACT CYCLE / NEXT EXPIRIES, 없으면 📝 계약)과 같은 내용 → 주급 예산 고리만 남긴다
-    if(!finances)return;
-    void distribution; void list;
-    return {at:at,after:true,html:'<div class="g61-xsolo">'+finances+'</div>'};
+    // 주급 고리도 이적 작전실 '주급 여유 … 한도 중 %'와 겹쳐 빼고, 시장 현황 그래픽 표면(g61-on-market 클래스)만 유지 (Fable tidy-A #2·#3)
+    void distribution; void list; void finances;
+    return {at:at,after:true,html:'<i class="g61-xnone" hidden></i>'};
   });
 
 
