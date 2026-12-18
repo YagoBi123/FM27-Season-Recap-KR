@@ -2580,7 +2580,9 @@ namespace SeasonReview
         private void BindFjTop(ScorerFjView v, FjTopRow[] top, int? goals, int? apps)
         {
             if (v.TopList == null) return;
-            bool ok = top != null && top.Length is >= 2 and <= 4 && System.Linq.Enumerable.Count(top, r => r?.Me == true) == 1 &&
+            // top4-v1b (Fable FIX-1): desk (b), night (c) and press (e) have no room for cap + 4 rows → keep the big '4위' there.
+            bool roomy = v.Style is not ("b" or "c" or "e");
+            bool ok = roomy && top != null && top.Length is >= 2 and <= 4 && System.Linq.Enumerable.Count(top, r => r?.Me == true) == 1 &&
                 System.Linq.Enumerable.All(top, r => r != null && r.V is >= 0 and <= 200 && r.Pos is >= 1 and <= 99 && !string.IsNullOrWhiteSpace(r.N) &&
                     r.N.Length <= 80 && r.N.IndexOf('<') < 0 && !System.Linq.Enumerable.Any(r.N, char.IsControl));
             SetScorerDisplay(v.TopList, ok);
@@ -2593,14 +2595,17 @@ namespace SeasonReview
                 if (!on) continue;
                 var r = top[i];
                 int ink = r.Me ? FjGold : FjText;
-                row.Name.text = r.Pos + "  " + LastPersonToken(r.N);
+                string last = LastPersonToken(r.N);
+                int same = 0; foreach (var q in top) if (LastPersonToken(q.N) == last) ++same;
+                string first = r.N.Trim();
+                row.Name.text = r.Pos + "  " + (same > 1 && first.Length > last.Length ? first[0] + ". " + last : last);
                 row.Num.text = r.V.ToString();
                 row.Name.style.color = row.Num.style.color = new StyleColor(v.Palette.Ink(ink));
                 row.Name.style.unityFontStyleAndWeight = row.Num.style.unityFontStyleAndWeight = r.Me ? FontStyle.Bold : FontStyle.Normal;
             }
             bool note = goals > 0 && apps > 0 && goals <= apps * 10;
             v.GoalNote.text = note ? "경기당 " + ((double)goals.Value / apps.Value).ToString("0.00", CultureInfo.InvariantCulture) : "";
-            SetScorerDisplay(v.GoalNote, note && !string.IsNullOrEmpty(v.Stats[1].Value.text));
+            SetScorerDisplay(v.GoalNote, roomy && note && !string.IsNullOrEmpty(v.Stats[1].Value.text));
         }
 
         private bool BindFjPlayFallback(FjGraphs g)
