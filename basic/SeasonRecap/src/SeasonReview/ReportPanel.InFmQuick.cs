@@ -31,7 +31,7 @@ namespace SeasonReview
             public GameObject Host;
             public PanelSettings Settings;
             public VisualElement Box, Head, Body, Min, Close, Arrow, Rule;
-            public Label Look, Page, Status;
+            public Label Look, LookKey, Page, Status;
             public readonly Label[] Chip = new Label[7], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
             public readonly List<object> Events = new(20);
@@ -230,7 +230,10 @@ namespace SeasonReview
             Round(q.Box, 7 * u);
             q.Head = QuickBox(q.Box, u, 0, 0, 183, 37);
             QuickLabel(q.Head, u, 12, 0, 69, 37, "빠른 설정", 14, QuickText);
-            q.Look = QuickLabel(q.Head, u, 80, 0, 77, 37, "", 12.5f, QuickText, true);
+            // qk-key-v1 (jacob 12-18 '안이뻐' on the orange 'F 홈 엔드'): the style letter as a small gold keycap, the name quiet beside it
+            q.LookKey = QuickLabel(q.Head, u, 83, 9, 19, 19, "", 11.5f, QuickInk, true);
+            Round(q.LookKey, 4 * u);
+            q.Look = QuickLabel(q.Head, u, 107, 0, 49, 37, "", 12f, QuickMute);
             q.Arrow = QuickLabel(q.Head, u, 155, 0, 21, 37, "∨", 13, QuickText, true);
             QuickBind(q, q.Head, () => _mvQuick.PressQuick(q.X, q.Y));
             PaintQuick(q);
@@ -283,8 +286,10 @@ namespace SeasonReview
             Color accent = g ? P4Rgb(0xFFD786) : P4Rgb(0xFFCA64);
             var tile = new StyleColor(g ? P4Rgb(0x26403B) : P4Rgb(0x273644));
             q.Box.style.backgroundColor = new StyleColor(g ? P4Rgb(0x192D29) : P4Rgb(0x121C28));
-            q.Look.text = (q.Open ? QuickNames : QuickShort)[_quickLook];
-            q.Look.style.color = new StyleColor(accent);
+            string look = (q.Open ? QuickNames : QuickShort)[_quickLook];
+            q.LookKey.text = look.Substring(0, 1);
+            q.LookKey.style.backgroundColor = new StyleColor(accent);
+            q.Look.text = look.Length > 2 ? look.Substring(2) : look;
             if (!q.Open) return;
             for (int i = 0; i < q.Chip.Length; i++)
             {
@@ -314,7 +319,7 @@ namespace SeasonReview
             P4Show(q.Body, open); P4Show(q.Min, open); P4Show(q.Close, open);
             P4Show(q.Arrow, !open);
             q.Head.style.width = (open ? 251 : 183) * q.U;
-            q.Look.style.width = (open ? 165 : 77) * q.U;
+            q.Look.style.width = (open ? 141 : 49) * q.U;
             q.Box.style.width = (open ? 322 : 183) * q.U;
             q.Box.style.height = (open ? 282 : 37) * q.U;
             if (open && !q.Pending) q.Status.text = InFmCfg.QuickPlaceError ? "위치를 저장하지 못했어요" : QuickMoveHint;
