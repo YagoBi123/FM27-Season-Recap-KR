@@ -2669,7 +2669,7 @@
     if (!st) return null;
     var rows = st.rows, n = rows.length, mine = rows.filter(function (r) { return r.mine; })[0];
     // po-math-v1 (QA 5/1 번리, last day: '이기면 플레이오프 59%' 7 points behind with 1 game left): FM's own count of league games left comes first
-    var total = mine && d.status && d.status.remaining != null && isFinite(+d.status.remaining) && (+d.status.remaining > 0 || mine.played >= 10) ? mine.played + (+d.status.remaining) : (d.chart && d.chart.length) || (n - 1) * 2;
+    var total = mine && d.status && d.status.remaining != null && isFinite(+d.status.remaining) && (+d.status.remaining > 0 || mine.played >= Math.max(10, n - 1)) ? mine.played + (+d.status.remaining) : (d.chart && d.chart.length) || (n - 1) * 2;
     var counts = rows.map(function () { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; });
     // v5.23 (화면 점검): the same table always gives the same forecast. Math.random() made the cards flip 63% ↔ 64% from one start to the next.
     var rs = 2166136261; rows.forEach(function (r) { var t = r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga + '|'; for (var q = 0; q < t.length; q++) { rs ^= t.charCodeAt(q); rs = Math.imul(rs, 16777619); } }); rs = (rs ^ runs) >>> 0;
@@ -2775,12 +2775,20 @@
   }
   // One simulation per data version, shared by the 현황 card and the 예측 tab.
   // The title is mathematically ours: nobody else can reach our points even winning every game left.
-  function titleWon(d) { try { var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; return !!(mm && mm.points != null && sm.length > 1 && sm.every(function (x) { return x.mine || x.points == null || x.points + 3 * (x.left || 0) < mm.points; })); } catch (e) { return false; } }
+  // clinch-sane-v1 (jacob 12-18 Leyton: '우승 확정' parade at 1′ after 11 games of 24 teams — FM's games-left read 0 too early):
+  // nobody can be sure of a place before every team has met every other once, and never on a cut-short table.
+  function clinchSane(d) {
+    if (d.seasonComplete) return true;
+    var rows = (d.table || []).filter(function (r) { return r.team; }), me = rows.filter(function (r) { return r.mine; })[0], pos = +((d.status || {}).position) || 0;
+    return !!(me && rows.length >= 4 && pos <= rows.length && (+me.played || 0) > rows.length - 1);
+  }
+  function titleWon(d) { if (!clinchSane(d)) return false; try { var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; return !!(mm && mm.points != null && sm.length > 1 && sm.every(function (x) { return x.mine || x.points == null || x.points + 3 * (x.left || 0) < mm.points; })); } catch (e) { return false; } }
   // v5.20.1: the best zone we are already sure of, whatever the remaining games bring (e.g. 'up' once third can't
   // reach our points any more). '' when nothing is settled. 'champion' only with titleWon. Bottom zones never count.
   // The lowest place we can still finish (0 = unknown): every team that can't reach our points any more stays below us.
   function sureWorst(d) {
     try {
+      if (!clinchSane(d)) return 0;
       var sm = getSim(d) || [], mm = sm.filter(function (x) { return x.mine; })[0]; if (!mm || mm.points == null || sm.length < 4) return 0;
       if (titleWon(d)) return 1;
       return 1 + sm.filter(function (x) { return !x.mine && (x.points == null || x.points + 3 * (x.left || 0) >= mm.points); }).length;
@@ -16544,7 +16552,7 @@
   function retNums(d) { try { var R = (loadJson(careerKey(d, 'fun'), {}) || {}).ret, D = (R && R.done) || {}, o = {}; Object.keys(D).forEach(function (k) { if (D[k].club === d.club) { o['n' + cleanName(D[k].n)] = k; if (D[k].num) o[String(D[k].num)] = D[k].n; } }); return o; } catch (e) { return {}; } }
   function checkClinch(d, quiet) {
     if (d.seasonComplete) return;
-    var z = zoneSure(d); if (!z) return;
+    var z = zoneSure(d); if (!z) { clinchUndo(d); return; }
     var key = saveKey(d, 'clinch'), seen = loadJson(key, {}); if (seen[z]) return;
     seen[z] = 1; if (z === 'champion') seen.up = 1; saveJson(key, seen);
     if (quiet) return;
@@ -16554,6 +16562,17 @@
     diaryAdd(d, { id: 'clinch:' + z + ':' + (d.season || ''), kind: 'trophy', icon: z === 'champion' ? '🏆' : '⬆️', title: name, text: d.date || '' });
     if (popOn('trophy') && (z === 'champion' || z === 'up') && funParade(d, { kind: z === 'champion' ? 'title' : 'promo', comp: lg })) return;
     if (popOn('trophy')) celebrate({ kicker: z === 'champion' ? '🏆 우승 확정' : '🎉 ' + zoneLabel(z) + ' 확정', cicon: z === 'champion' ? '🏆' : '⬆️', name: name, tier: 'legend', detail: detail, category: (d.season || '') + ' · ' + lg, view: 'predict' });
+  }
+  // clinch-sane-v1: a '확정' saved from a too-early read (before clinchSane) is taken back once: seen flag, diary line, parade card.
+  function clinchUndo(d) {
+    try {
+      if (clinchSane(d)) return;
+      var key = saveKey(d, 'clinch'), seen = loadJson(key, {}); if (!seen.champion && !seen.up) return;
+      saveJson(key, {});
+      var ids = ['clinch:champion:' + (d.season || ''), 'clinch:up:' + (d.season || '')], dl = diaryOf(d), kept = dl.filter(function (x) { return ids.indexOf(x.id) < 0; });
+      if (kept.length !== dl.length) saveJson(saveKey(d, 'diary'), kept);
+      var f = window.YG.mods && window.YG.mods.fun; if (f && f.unparade) f.unparade(d); else loadMod('fun', function () { try { window.YG.mods.fun.unparade(state.data || d); } catch (e) { } });
+    } catch (e) { }
   }
   function markTrophiesSeen(d) {
     var rooms = d.trophyRooms || []; if (!rooms.length) return;
