@@ -18315,7 +18315,7 @@
   function mcIncLearn(t, kind) { var L = mcIncLearned(); t = String(t); if (MC_INC_FIXED[t] || L[t]) return; L[t] = kind; saveJson('yagobi.inctypes', L); try { incLog('type ' + t + ' = ' + kind); } catch (e) { } }
   // ng-void-v1 (PC kit9 m3: VAR took back a 10′ goal; the 지난 경기 / FT list then kept it and lost the real 67′ one). A goal the
   //   score took back is remembered for the match (side, minute, name), and a matching row of FM's list is not counted or learned from.
-  function mcIncVoid(L, i, home) { var t = mcIncMin(i); return !!(L && L.vd && L.vd.length && t != null && L.vd.some(function (v) { return v.home === home && v.t != null && Math.abs(v.t - t) <= 1 && (!v.who || v.who === i.p); })); }
+  function mcIncVoid(L, i, home) { var t = mcIncMin(i); return !!(L && L.vd && L.vd.length && t != null && L.vd.some(function (v) { return v.home === home && v.t != null && Math.abs(v.t - t) <= (v.who ? 3 : 1) && (!v.who || v.who === i.p); })); }
   function incLog(t) { diagNote('[inc] ' + t); if (isOverlay) return; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[inc] ' + t + ' @' + new Date().toTimeString().slice(0, 8) }).catch(function () { }); } catch (e) { } }
   function mcIncStudy(lm, L) {
     [[lm.hInc, lm.hMen, lm.aMen, +lm.hs || 0, true], [lm.aInc, lm.aMen, lm.hMen, +lm['as'] || 0, false]].forEach(function (x) {
