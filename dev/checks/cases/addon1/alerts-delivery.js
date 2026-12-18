@@ -7,9 +7,9 @@ const logs=[], box={fetch:(_u,o)=>(logs.push(o.body),Promise.resolve()),window:{
 vm.runInNewContext(fs.readFileSync(file,'utf8'),box);
 const e=box.window.YG.mods.addonalerts, out=[];
 const rule=(n,where='toast')=>({n,on:true,where});
-let opts={}, clock=60, event=null, cap=false;   // card-dup-v1: card pairing below is with the 비서 caption off
+let opts={}, clock=60, event=null, cap=false, cardOff=false;   // card-dup-v1: card pairing below is with the 비서 caption off
 const h={mcMinute:m=>+m.time,mcId:m=>m.date,coBigEvent:c=>c?.k==='goal',ovAllows:()=>true,ovCfg:()=>({cap}),
-  coachCfg:()=>({}),coLevel:()=> 'full',esc:t=>t.replaceAll('<','&lt;'),
+  coachCfg:()=>({}),coLevel:(_c,id)=> id==='card:x'&&cardOff?'off':'full',esc:t=>t.replaceAll('<','&lt;'),
   toast:(_icon,_title,text)=>out.push({kind:'toast',text}),coQueue:ev=>out.push(ev)};
 const setup=rules=>{e.reset();out.length=0;opts=rules;event=null;clock=60;};
 const me=(no,n=0,booked=false)=>({name:'P'+no,no,yellow:booked,fouls:n,red:false,cond:65});
@@ -79,4 +79,5 @@ cap=false;setup({card:rule(1,'caption')});e.log=null;logs.length=0;clock=70;read
 assert.ok(logs.some(l=>/card 70' muted/.test(l)),'muted line');assert.ok(!logs.some(l=>/fired \(caption\)/.test(l)));
 cap=true;setup({card:rule(1)});e.log=null;logs.length=0;read(clear);read(booked);
 assert.ok(logs.some(l=>/card 60' skip/.test(l)),'skip line');
-console.log('PASS delivery kit8: muted and skip log lines');
+cardOff=true;setup({card:rule(1)});read(clear);read(booked);assert.equal(out.length,1,'Fable S-1: 비서 card lines off → we say the yellow');cardOff=false;
+console.log('PASS delivery kit8: muted and skip log lines, 비서 card level');

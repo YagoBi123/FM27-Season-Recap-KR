@@ -479,7 +479,8 @@
     let events = engine.tick(d, rules, h);
     const capOn = !!(h.ovAllows('cap') && h.ovCfg().cap && h.coLevel(h.coachCfg(),'addon',65)!=='off');
     // card-dup-v1 (PC kit8: one yellow said 3×): while the 비서 caption is live it already speaks of yellows → keep only reds
-    events.forEach(e => { if (e.kind === 'card' && capOn) { if (e.redText) { e.text = e.redText; e.hasYellow = false; } else e.skip = 1; } });
+    const coCard = capOn && h.coLevel(h.coachCfg(),'card:x',70)!=='off';   // Fable S-1: the 비서's own card lines must be on too
+    events.forEach(e => { if (e.kind === 'card' && coCard) { if (e.redText) { e.text = e.redText; e.hasYellow = false; } else e.skip = 1; } });
     // addon-log-v1 (PC kit7 12-18: a 68′ yellow under the 카드 rule left no trace): events.log gets one 'watch' line per match
     // (rules on, our side, men/yellow/red counts) and one line per alert with where it went; at most 30 per match.
     try {
