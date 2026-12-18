@@ -274,11 +274,12 @@ add('squad',function(root,d,K,Y){
       return '<div><span>'+labels[i]+'</span><b>'+x+'</b>'+K.bar(100*x/all.length,'b')+'</div>';
     }).join('')+'</div>';
   }
-  side+=K.panel(heat?3:2,'사기 분포','',dist);
+  if(mood.some(Boolean))side+=K.panel(heat?3:2,'사기 분포','',dist);   // mood-hide-v1: no morale read (e.g. Birmingham) → no empty box
   var minutes=K.panel(1,'출전 시간',rows?'시즌 누적 상위 '+top.length+'명':'',rows?head+rows:K.empty('아직 출전 시간이 없습니다.'),'<button type="button" class="ghost" data-nav="squad@mins">전체 보기 →</button>');
-  return {at:anchor,after:true,html:K.grid('1.35fr 1fr',minutes+'<div class="g61-mright">'+side+'</div>')};
+  return {at:anchor,after:true,html:side?K.grid('1.35fr 1fr',minutes+'<div class="g61-mright">'+side+'</div>'):'<div class="g61-solo">'+minutes+'</div>'};
 });
 add('player',function(root,d,K,Y){
+  if(root.querySelector('.pw2-trend'))return null;   // pw-dup-v1 N-1: pw2 trend covers this block
   var tabs=root.querySelector('.pd-tabs'), state=Y.state.player, team=(d.squad||[]).filter(function(t){return t&&t.name});
   if(!state||!tabs||!tabs.querySelector('[data-pdtab="profile"].on'))return;
   var hits=team.filter(function(t){
