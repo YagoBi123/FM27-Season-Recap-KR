@@ -1540,6 +1540,8 @@ namespace SeasonReview
             public Label Comp, Minute, Home, Hs, As, Away, Initials, Shirt, FullName, Summary, Detail;
             public Label SmallInitials, SmallName, SmallMinute, SmallAssist, SmallScore;
             public readonly (VisualElement Box, Label Cap, Label Value)[] Stats = new (VisualElement, Label, Label)[3];
+            public VisualElement TopList; public readonly (VisualElement Row, Label Name, Label Num)[] TopRows = new (VisualElement, Label, Label)[4];
+            public Label GoalNote;
             public readonly (VisualElement Box, Label Cap, Label Value)[] Places = new (VisualElement, Label, Label)[4];
             public readonly Label[] Chips = new Label[4];
             public FjSection Season, Games, Attempts, Ratings;
@@ -1863,6 +1865,21 @@ namespace SeasonReview
             metrics.style.position = Position.Absolute;
             var seasonStats = v.StatRow = Box(metrics, FjCell, true); FjStretch(seasonStats);
             for (int i = 0; i < 3; i++) v.Stats[i] = Metric(seasonStats, i == 1 ? FjGold : FjText);
+            // top4-v1 (jacob 12-18 picked C): 팀 득점 순위 cell can show the team's TOP 4 by name; 시즌 득점 gets a small '경기당' line.
+            v.GoalNote = Txt(v.Stats[1].Box, 13, FjDim, TextAnchor.MiddleCenter);
+            SetScorerDisplay(v.GoalNote, false);
+            v.TopList = Box(v.Stats[2].Box);
+            v.TopList.style.alignSelf = Align.Stretch;
+            Pad(v.TopList, 7);
+            for (int i = 0; i < v.TopRows.Length; ++i)
+            {
+                var tr = Box(v.TopList, row: true);
+                var nm = Txt(tr, 12, FjText); FjStretch(nm);
+                nm.style.overflow = Overflow.Hidden; nm.style.textOverflow = TextOverflow.Ellipsis; nm.style.whiteSpace = WhiteSpace.NoWrap;
+                var nu = Txt(tr, 12, FjText, TextAnchor.MiddleRight);
+                v.TopRows[i] = (tr, nm, nu);
+            }
+            SetScorerDisplay(v.TopList, false);
             var ranks = v.Ranks = Box(metrics, 0x1d3653, true);
             if (!desk)
             {
@@ -2495,7 +2512,8 @@ namespace SeasonReview
             int? wm = season ? FjSeasonCount(card, source) : null;
             var all = card.Tiles?.Find(t => t.Label == "이번 시즌 전체");
             int? apps = season ? FjValue(all?.Sub, "경기 출전") ?? FjValue(all?.Sub, "경기") ?? source?.Sea?.Apps : null;
-            string team = season ? card.Tiles?.Find(t => t.Label == "팀 득점 순위")?.Value : null;
+            var teamTile = season ? card.Tiles?.Find(t => t.Label == "팀 득점 순위") : null;
+            string team = teamTile?.Value;
             if (team != null && FjValue(team.StartsWith("공동 ", StringComparison.Ordinal) ? team[3..] : team, "위") is not > 0) team = null;
             string ink = v.Palette.Hex(FjText);
             string TextPart(string copy) => "<color=#" + ink + ">" + copy + "</color>";
@@ -2573,6 +2591,7 @@ namespace SeasonReview
             Stat(0, "시즌 출전", !stamped && season && apps > 0 ? FjCount(apps, "경기") : null);
             Stat(1, "시즌 득점", !stamped && v.HasSeasonCount ? FjCount(wm, "골") : null);
             Stat(2, "팀 득점 순위", season ? team : null);
+            BindFjTop(v, team != null && !stamped ? teamTile?.Top : null, wm, apps);
             v.SeasonVisible = v.StatCount + nr > 0;
             SetScorerDisplay(v.Metrics, v.SeasonVisible);
             SetScorerDisplay(v.StatRow, v.StatCount > 0);
@@ -2595,6 +2614,33 @@ namespace SeasonReview
 
         private string _fjWhyLast; private int _fjWhyN;
         // fb4-v1: today's passing in the xG box's two bar rows. Only FM's own counted numbers; nothing when it has none yet.
+        // top4-v1: TOP 4 rows (rank, surname, goals; ours gold) replace the big '4위'; needs 2–4 clean rows with ours among them.
+        private void BindFjTop(ScorerFjView v, FjTopRow[] top, int? goals, int? apps)
+        {
+            if (v.TopList == null) return;
+            bool ok = top != null && top.Length is >= 2 and <= 4 && System.Linq.Enumerable.Count(top, r => r?.Me == true) == 1 &&
+                System.Linq.Enumerable.All(top, r => r != null && r.V is >= 0 and <= 200 && r.Pos is >= 1 and <= 99 && !string.IsNullOrWhiteSpace(r.N) &&
+                    r.N.Length <= 80 && r.N.IndexOf('<') < 0 && !System.Linq.Enumerable.Any(r.N, char.IsControl));
+            SetScorerDisplay(v.TopList, ok);
+            SetScorerDisplay(v.Stats[2].Value, !ok);
+            for (int i = 0; i < v.TopRows.Length; ++i)
+            {
+                var row = v.TopRows[i];
+                bool on = ok && i < top.Length;
+                SetScorerDisplay(row.Row, on);
+                if (!on) continue;
+                var r = top[i];
+                int ink = r.Me ? FjGold : FjText;
+                row.Name.text = r.Pos + "  " + LastPersonToken(r.N);
+                row.Num.text = r.V.ToString();
+                row.Name.style.color = row.Num.style.color = new StyleColor(v.Palette.Ink(ink));
+                row.Name.style.unityFontStyleAndWeight = row.Num.style.unityFontStyleAndWeight = r.Me ? FontStyle.Bold : FontStyle.Normal;
+            }
+            bool note = goals > 0 && apps > 0 && goals <= apps * 10;
+            v.GoalNote.text = note ? "경기당 " + ((double)goals.Value / apps.Value).ToString("0.00", CultureInfo.InvariantCulture) : "";
+            SetScorerDisplay(v.GoalNote, note && !string.IsNullOrEmpty(v.Stats[1].Value.text));
+        }
+
         private bool BindFjPlayFallback(FjGraphs g)
         {
             var v = _fjView;
