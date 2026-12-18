@@ -278,8 +278,8 @@
   body.v6 #view-bingo .yz-tbl :is(th, td) { padding-block: 9px; }
 
   /* Shop already scales. Only group the empty wardrobe label with its heading. */
-  body.v6 #ys2 .ys2-home .ys2-now:has(> .ys2-note:only-child) { align-self: center; gap: 16px; padding-block: 1.5em; }
-  body.v6 #ys2 .ys2-home .ys2-now > .ys2-note:only-child { padding-top: 1em; border-top: var(--stroke); }
+  body.v6 #ys2 .ys2-home .ys2-now:has(> .ys2-note):not(:has(.ys2-suggest)) { align-self: center; gap: 16px; padding-block: 1.5em; }
+  body.v6 #ys2 .ys2-home .ys2-now:not(:has(.ys2-suggest)) > .ys2-note { padding-top: 1em; border-top: var(--stroke); }
 
   /* Settings uses the screen. Keep the pitch diagram at the original aspect ratio. */
   body.v6 .st-ov .st-box :is(.st-hd h2, .sv-nav button, .sv-blurb b, .sv-links button b, .st-row b, .st-main h4) { font-size: var(--xl-body); }
