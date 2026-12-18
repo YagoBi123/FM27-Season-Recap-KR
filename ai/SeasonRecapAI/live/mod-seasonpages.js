@@ -904,6 +904,10 @@
     // Constrain label width by script. Avoid substring splits inside surrogate pairs.
     function text(x,y,s,z=16,c=white,wt=600,a='start',max=0,f='Pretendard,Noto Sans KR,Malgun Gothic,sans-serif') {
       let value=String(s==null?'–':s).slice(0,200).replace(/[\u0000-\u001f]/g,' ').trim();
+      // dia-font-v1 (user shot 12-18: 'Šeško' drawn as S + loose ˇ): one composed letter, loose marks mended/dropped (cleanName),
+      //   and names with accented Latin letters draw with a full-Latin font first (Hangul still falls through to the Korean fonts)
+      try { value=value.replace(/([A-Za-z])([\u02c7\u00a8\u02d8\u02da\u02dc\u00b8\u02db\u02dd\u02c6\u02d9])/g,(m,ch,mk)=>{ const c=(ch+'\u030c\u0308\u0306\u030a\u0303\u0327\u0328\u030b\u0302\u0307'['\u02c7\u00a8\u02d8\u02da\u02dc\u00b8\u02db\u02dd\u02c6\u02d9'.indexOf(mk)]).normalize('NFC'); return c.length===1?c:m; }).normalize('NFC'); if(/[\u00a8\u00b4\u00b8\u02b0-\u02ff\u0300-\u036f]/.test(value)) value=cleanName(value); } catch (e) { }
+      if(/[\u00c0-\u024f\u1e00-\u1eff]/.test(value)) f='Segoe UI,Arial,'+f;
       if(max){
         let width=0, out='';
         for(const ch of value){
@@ -926,7 +930,7 @@
     const block=(x,y,w,h,b)=>`<g data-block="${x} ${y} ${w} ${h}">${b}</g>`;
     const card=(x,y,w,h,b,c=url('panel'))=>block(x,y,w,h,rect(x,y,w,h,c,14,'#2a4159')+b);
     const hd=(x,y,t,hint='',r=0)=>rect(x,y-15,4,17,gold,1.5)+text(x+13,y,t,19,white,800,'start',r?r-x-136:0)+(hint?text(r,y,hint,14,silver,500,'end',153):'');
-    const initials=s=>String(s||'–').trim().split(/\s+/).slice(0,2).map(t=>Array.from(t)[0]).join('').toUpperCase();
+    const initials=s=>{ let v=String(s||'–').trim(); try { v=v.normalize('NFD').replace(/[\u0300-\u036f\u02b0-\u02ff\u00a8\u00b4\u00b8]/g,'').normalize('NFC'); } catch (e) { } return v.split(/\s+/).slice(0,2).map(t=>Array.from(t)[0]).join('').toUpperCase(); };   // dia-font-v1: 'Šeško' → S, so two letters stay
     const surname=p=>p&&p.name?String(p.name).trim().split(/\s+/).pop():'–';
     function photo(kind,item,title,x,y,r,b='#5a7187',bg='#2c405a'){
       m.image(kind,item,x-r,y-r,r*2,r*2);
