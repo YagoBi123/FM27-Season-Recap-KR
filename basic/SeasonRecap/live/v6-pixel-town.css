@@ -3951,8 +3951,8 @@ html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt){
  & #h9Table b{flex:1}
  & #h9Table b:not(:empty)+b{border-left:1px solid #5c8181;color:var(--mint9)}
  & #h9Gate,& #h9Form{font-size:calc(var(--p9)*13)}
- & #h9Form{display:flex;position:absolute;bottom:0;left:calc(100% + calc(var(--p9)*13));background:#112736;box-shadow:var(--sign9)}
- & #h9Form span{padding:calc(var(--p9)*4);color:#ffe4a5}
+ & #h9Form{display:flex;position:absolute;top:calc(100% + calc(var(--p9)*6));left:0;z-index:1;width:max-content;max-width:calc(100% + calc(var(--p9)*40));background:#112736;box-shadow:var(--sign9)}   /* pt-form-under-v1 (jacob 12-18 "간판 밑으로") */
+ & #h9Form span{padding:calc(var(--p9)*4);white-space:nowrap;color:#ffe4a5}
  & #h9Form [data-result=W]{color:#9af8cc}
  & #h9Form [data-result=L]{color:#ff9598}
  & .pt-places #ptGround[data-gate7]:has(.h9Long){top:29.9%;gap:calc(var(--p9)*1)}
