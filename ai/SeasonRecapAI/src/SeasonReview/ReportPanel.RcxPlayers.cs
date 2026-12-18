@@ -484,6 +484,48 @@ namespace SeasonReview
         }
 
 
+        // rt-one-v1 (C#, jacob 12-18 ①②④): 결산 3쪽 = 시즌 기록 왕 from the frozen 'lineup.leaders' table (FM season numbers,
+        // 1–5 per record, ties share the rank). Three cards a row on wide screens, one column otherwise; first place leads each card.
+        private void RxLeadersView(VisualElement host)
+        {
+            var blocks = Rx.Doc.Sections.Where(s => s.Id == "lineup").SelectMany(s => s.Blocks).ToList();
+            int at = blocks.FindIndex(b => b is Subheading sh && sh.Key == ReportBuilder.LeadersKey);
+            var table = at >= 0 && at + 1 < blocks.Count ? blocks[at + 1] as Table : null;
+            if (table == null || table.Headers.Length < 4 || table.Rows.Count == 0)
+            {
+                var wait = RxCard(host, "시즌 기록 왕", 0f, "FM 시즌 기록");
+                RxLabel(RxLine(wait, RxRow), "득점·도움 말고도 기록이 쌓이면 부문별 1–5위를 보여줘요.", 14f, DimColor);
+                return;
+            }
+            string At(string[] r, int i) => i < r.Length ? r[i] ?? "" : "";
+            var groups = table.Rows.GroupBy(r => At(r, 0)).ToList();
+            int per = RxTwoColumns ? 3 : 1;
+            for (int g = 0; g < groups.Count; g += per)
+            {
+                var line = RxLine(host);
+                if (g > 0) line.style.marginTop = new StyleLength(RxUnit(RxGap));
+                for (int k = 0; k < per; ++k)
+                {
+                    var col = RxStack(line, 1f, k > 0 ? RxGap : 0f);
+                    if (g + k >= groups.Count) continue;   // keeps the last row's cards the same width
+                    var grp = groups[g + k];
+                    var card = RxCard(col, grp.Key, 0f, "1–5위");
+                    int i = 0;
+                    foreach (var r in grp)
+                    {
+                        bool first = At(r, 1) == "1";
+                        var row = RxLedgerLine(card, i++, first);
+                        RxLabel(row, At(r, 1) + "위", 14f, first ? SeasonGold : DimColor, first, .55f);
+                        RxLabel(row, At(r, 2), first ? 15f : 14f, TextColor, first, 2.2f);
+                        RxLabel(row, At(r, 3), first ? 16f : 14f, first ? SeasonGold : TextColor, true, .9f, true);
+                        var who = Rx.Players.Rows.FirstOrDefault(p => p.Name == At(r, 2));
+                        if (who != null) RxAction(row, () => RxShowPlayer(who));
+                    }
+                }
+            }
+            RxDetailLink(host, "lineup", "포메이션 상세");
+        }
+
         private void RxXiView(VisualElement host, bool compare)
         {
             var pitches = Rx.Doc.Sections.Where(s => s.Id == "lineup").SelectMany(s => s.Blocks).OfType<Pitch>()

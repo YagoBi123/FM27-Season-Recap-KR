@@ -386,6 +386,13 @@ namespace SeasonReview
 
         private ReportSection Lineup()
         {
+            var section = LineupBody();
+            Safe(() => AddLeaders(section));   // rt-one-v1 (C#): 결산 3쪽 시즌 기록 왕
+            return section;
+        }
+
+        private ReportSection LineupBody()
+        {
             var section = Section("lineup");
             if (AddTacticalLineup(section)) return section;
             if (Unavailable(section, "players")) return section;

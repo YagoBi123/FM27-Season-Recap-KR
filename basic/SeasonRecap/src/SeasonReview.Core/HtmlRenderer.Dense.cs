@@ -91,14 +91,13 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
         {
             if (_pages.Count == 0) return;
             var labels = _doc.Language == "ko"
-                ? new[] { "시즌 요약", "베스트 XI", "선발 비교", "선수단", "영입·방출", "순위·대회", "수상·기록" }
-                : new[] { "Overview", "Best XI", "Comparison", "Squad", "Transfers", "Standings", "Honours" };
+                ? new[] { "시즌 요약", "베스트 XI", "기록 왕", "선수단", "영입·방출", "순위·대회", "수상·기록" }
+                : new[] { "Overview", "Best XI", "Leaders", "Squad", "Transfers", "Standings", "Honours" };
             var parts = new Action<StringBuilder>[] {
-                RdCover, RdEleven, RdCompare, RdSquad, RdMarket, RdLeague, RdAwards
+                RdCover, RdEleven, RdLeaders, RdSquad, RdMarket, RdLeague, RdAwards
             };
-            // rc3 FIX-2 (Fable): no FM vs Yagobi comparison yet → leave that tab and page out
-            var cmpFields = RdPitches();
-            bool hasCompare = cmpFields.Any(p => RdCaption(p, "FM", "풋볼 매니저") && !RdCaption(p, "야고비", "Yagobi")) && cmpFields.Any(p => RdCaption(p, "야고비", "Yagobi"));
+            // rt-one-v1 (C#): page 3 = 시즌 기록 왕 (was FM vs 야고비); no leaders table (< 3 groups) → leave that tab and page out
+            bool hasCompare = RdLeaderTable() != null;
             var h = new StringBuilder();
             h.Append("<div id='ygr3' class='rd'>");
             h.Append("<input class='rd-radio' type='radio' id='rd-gfx' name='ygr3style' value='gfx' checked>")
@@ -256,6 +255,31 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
                 h.Append("<p class='rd-note'>").Append(RdText("왼쪽 수치는 득점, 오른쪽은 도움", "Goals on the left, assists on the right")).Append("</p></div>");
             }
             h.Append("</div></div>");
+        }
+
+        private Table RdLeaderTable()
+        {
+            var blocks = RdBlocks("lineup").ToList();
+            int at = blocks.FindIndex(b => b is Subheading s && s.Key == ReportBuilder.LeadersKey);
+            return at >= 0 && at + 1 < blocks.Count && blocks[at + 1] is Table t && t.Headers.Length >= 4 && t.Rows.Count > 0 ? t : null;
+        }
+
+        // rt-one-v1 (C#): FM's own season numbers, 1–5 per record, a tie shares the rank. Same groups as the web page.
+        private void RdLeaders(StringBuilder h)
+        {
+            var t = RdLeaderTable();
+            if (t == null) return;
+            h.Append("<div class='rd-intro'><strong>").Append(RdText("시즌 기록 왕", "Season leaders")).Append("</strong><span>")
+                .Append(RdText("FM 시즌 기록 · 1–5위", "FM season stats · top 5")).Append("</span></div><div class='rd-grid'>");
+            foreach (var g in t.Rows.Select((r, i) => (Row: r, Index: i)).GroupBy(x => RdAt(x.Row, 0)))
+            {
+                RdOpen(h, g.Key);
+                foreach (var x in g)
+                    h.Append("<div class='rd-pair'><span>").Append(E(RdAt(x.Row, 1))).Append(RdText("위 ", ". ")).Append(E(RdAt(x.Row, 2)))
+                        .Append("</span><b>").Append(E(RdAt(x.Row, 3))).Append("</b></div>");
+                h.Append("</div>");
+            }
+            h.Append("</div>");
         }
 
         private void RdCompare(StringBuilder h)

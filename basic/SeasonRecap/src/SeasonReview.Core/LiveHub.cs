@@ -269,6 +269,15 @@ namespace SeasonReview
                 _version++; _fullVersion++;
             }
         }
+        /// <summary>rt-one-v1 (C#): the last season-stats read, only when it is this club's and at most 10 game days from <paramref name="date"/>.</summary>
+        internal static string StatsFor(DateTime? date)
+        {
+            lock (Gate)
+            {
+                if (_statsJson == null || date is not DateTime day || _statsDate is not DateTime at) return null;
+                return Math.Abs((day.Date - at.Date).TotalDays) <= 10 ? _statsJson : null;
+            }
+        }
         public static string Html { get { lock (Gate) return _html; } }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
 

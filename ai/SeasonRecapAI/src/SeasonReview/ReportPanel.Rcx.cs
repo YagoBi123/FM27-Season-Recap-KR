@@ -16,7 +16,7 @@ namespace SeasonReview
         }
 
         private const int RxContentsPage = 8;   // rc3 + r2-B: 7 recap pages, 홈 리포트, then 전체 목차
-        private static readonly string[] RxNames = { "시즌 요약", "베스트 XI", "선발 비교", "선수단", "영입·방출", "순위·대회", "수상·기록", "홈 리포트", "전체 목차" };
+        private static readonly string[] RxNames = { "시즌 요약", "베스트 XI", "기록 왕", "선수단", "영입·방출", "순위·대회", "수상·기록", "홈 리포트", "전체 목차" };
         // Native UI has no web localStorage. Keep the selection local to the panel instance.
         private bool _rxGraphics;
         private bool _rxPlayerDetails, _rxFlowDetails;
@@ -323,7 +323,7 @@ namespace SeasonReview
             {
                 case 0: if (_rxGraphics) RcxCoverPage(host); else RxDataSummary(host); break;
                 case 1: RxXiView(host, false); break;
-                case 2: RxXiView(host, true); break;
+                case 2: RxLeadersView(host); break;   // rt-one-v1 (C#): was RxXiView(compare)
                 case 3: RxSquadView(host); break;
                 case 4: RxMarketView(host); break;
                 case 5: RxLeagueView(host); break;
