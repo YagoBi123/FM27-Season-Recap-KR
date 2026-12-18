@@ -25477,22 +25477,26 @@
   function matchCentreCard0(d, full) {
     var m = d.liveMatch && d.liveMatch.match; if (!m || !m.live) return '';
     var S = state.mcS || mcStore(d), L = S.live && S.live.id === mcId(m) ? S.live : { pts: [], ev: [] }, mineHome = m.mineHome != null ? !!m.mineHome : m.home === d.club, menOld = m._menOld != null || mcMenKeep(m), mine = mineHome ? m.hMen : m.aMen;
-    var efBar = '', ef = {}, efStats = m;
+    var efBar = '', efHead = '', ef = {}, efStats = m;
     if (full && !isMini && !isOverlay && state.view === 'game') {
       flCss();
       var seg = window.YG.mods.efseg;
       if (seg) ef = seg.segmentDesk(efMatch(d), mcMinute(m), m, mineHome, L.pts, menOld);
       efStats = ef.stats || m;
-      efBar = '<div class="ef-p5"><div class="ef-p5-head"><div class="ef-seg seg small" role="group" aria-label="경기 기록 구간">'
+      efHead = '<div class="ef-seg seg small" role="group" aria-label="경기 기록 구간">'
         + [['all','전체'],['last','최근 10분'],['prev','그 전 10분']].map(function (v) {
           var on = v[0] === (ef.mode || 'all');
           return '<button type="button" data-efseg="' + v[0] + '" aria-pressed="' + on + '" class="ef-seg-btn' + (on ? ' on' : '') + '">' + v[1] + '</button>';
-        }).join('') + '</div>' + (ef.caption || '') + efStamp(d.liveMatch.updated, !menOld && !m.done && !mcIsFT(m)) + '</div>' + (ef.tiles || '') + '</div>';
+        }).join('') + '</div>' + (ef.caption || '') + efStamp(d.liveMatch.updated, !menOld && !m.done && !mcIsFT(m));
+      efBar = '<div class="ef-p5"><div class="ef-p5-head">' + efHead + '</div>' + (ef.tiles || '') + '</div>';
     }
     // v5.17.1 (jacob): on the full match screen the coach sits up top, beside the score; the right column moves up.
     var coH = '<h4>🧢 ' + (coachOn('live') ? esc(coachName()) + '의 조언' : '한 줄 분석') + '</h4>', coB = '';
     try { coB = coachLiveBox(d, m, mineHome); } catch (e) { coB = ''; }
-    var coTxt = coB.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), coNew = full && state.coLiveTxt != null && state.coLiveTxt !== coTxt; if (full) state.coLiveTxt = coTxt; var coFm = full && capOnFm(m);   /* cap-once-fm-v1: the panel on the game shows this line now */
+    /* co-stay-v1 (jacob 12-19 '비서말이 있다없다 … 정신사나워 · 계속 켜있게'): on the 매치센터 the 비서 strip keeps its last line for this match
+       (a little dimmer) instead of coming and going; a new line replaces it, ✕ still hides that line, full time / half-time sheet as before */
+    var coOld = false; if (full) { var coId = mcId(m); if (coB) state.coKeep = { id: coId, h: coB }; else if (state.coKeep && state.coKeep.id === coId && !mcIsFT(m)) { coB = state.coKeep.h; coOld = true; } }
+    var coTxt = coB.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), coNew = full && state.coLiveTxt != null && state.coLiveTxt !== coTxt; if (full) state.coLiveTxt = coTxt; var coFm = false;   /* co-stay-v1: the strip no longer steps aside while the FM-top 비서 shows the same line (was cap-once-fm-v1) */   /* cap-once-fm-v1: the panel on the game shows this line now */
     // screen audit M2: the read-only 하프타임 전술 체크 loads the first time half-time is seen (it registers itself in the flow slot).
     if (full && !(window.YG && YG.mods && YG.mods.htcheck)) { try { if (mcHalf(m) === 'ht') loadMod('htcheck'); } catch (e) { } }
     MC_FT.on = full && mcIsFT(m); try { MC_FT.pos = localStorage.getItem('yagobi.mc.ftrt') !== '1'; } catch (e) { MC_FT.pos = true; }   // mtc-pos-v1 (jacob 12-08 "평점순이 아니라 포지션순으로 · 선발11"): position order by default, 평점 순 by the button
@@ -25522,6 +25526,8 @@
       var dFlow = ('<h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true)), dMore = dkM(dZ, 'zone') + dkM(dC, 'bigch') + dkM(slot, 'slot') + dkM(slotTop, 'slott');
       var dTl = dk('<h4 class="mtc-subh"><span>경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>');
       var dBr = ''; try { dBr = mcBarsRest(efStats, true); } catch (e) { dBr = ''; }
+      /* ef-in-v1 (jacob 12-19 '전체 최근 10분 그전10분 … 뜬금없게 혼자 있어'): the range switch sits in the 경기 기록 header it filters */
+      var efH4 = '<h4>경기 기록</h4>'; if (efHead && dBr.indexOf(efH4) === 0) { dBr = '<h4 class="ef-h4"><span>경기 기록</span><span class="ef-p5 ef-in">' + efHead + '</span></h4>' + dBr.slice(efH4.length); efBar = ef.tiles ? '<div class="ef-p5">' + ef.tiles + '</div>' : ''; }
       var dLt = '', lcol = lcolMode(), wSlot = false;   // wSlot: 교체 체크 is no longer moved off the board (kept false)
       if (!mcIsFT(m)) { var dRf = ''; try { dRf = gmRaceHtml(d, true); } catch (e) { dRf = ''; }
         /* chat-swap-v1 (jacob 12-11 '3d하이라이트에 채팅 켜놓은사람은 다른정보로 바꿀수있게' · '순위표같은거', picked ①②③ tabs): the left column is a
@@ -25568,11 +25574,11 @@
         }
       }
       var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + (hasW ? xgLine + dW : (dX ? '<div class="dk-xgr' + (nW ? ' sm' : '') + '">' + dX + '</div>' : '') + (wSlot ? '' : dW)) + '</div></div>';
-      return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, cupAggLine(state.data, m, true) + (coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
+      return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, cupAggLine(state.data, m, true) + (coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co' + (coOld ? ' old' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
         + efBar + dSrc + '<div class="mtc-desk' + (tidy ? ' d98' : '') + (dD ? '' : ' nochat') + (gridOn ? ' mcl-grid' : mcLay() === 'pitch' ? ' mcl-pitch' : '') + '">' + '<div class="dk-col dk-b">' + dB + '</div><div class="dk-col dk-c">' + dCm + '</div><div class="dk-col dk-d">' + dD + '</div></div>' + (hts ? '</details>' : '') + '</div>';
     }
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
-    return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, cupAggLine(state.data, m, true) + (full && coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), L.ev)
+    return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, cupAggLine(state.data, m, true) + (full && coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + (coOld ? ' old' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), L.ev)
       + efBar + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
       + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two z5' : ' one') + (slot ? ' has-slot' : '') + '"><div><h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var z = '', c = '', g = ''; try { flCss(); z = mcZone(m, L.pts, mineHome); } catch (e) { z = ''; } try { c = mcBigCh(m, L.pts, mineHome); } catch (e) { c = ''; } if (!c && pMom && v6On()) { c = '<div class="ypt-alt ypt-up">' + pMom + '</div>'; pMomUp = true; }   /* bc-only-v1: 시즌 득점 · 도움 takes the empty 큰 기회 place, 경기 기록 gets the whole middle */ try { g = mcIsFT(m) ? mcFtCard(d, m, mineHome, L.ev) : ''; } catch (e) { g = ''; } if (!g) try { g = mcMomentum(m, L.pts, mineHome); } catch (e) { g = ''; } return (z ? '<div class="zt-card">' + z + '</div>' : '') + (c ? '<div>' + c + '</div>' : '') + (g ? '<div>' + g + '</div>' : ''); })() + slot + '</div>'; })()
       + (function () { var gmRace = '';   /* 12-05 구조 점검: '이대로 끝나면' 순위가 실험 전술 버튼들 밑에 묻혀 있었다 → 경기 기록 · TOP3 바로 아래 */ try { gmRace = full ? gmRaceHtml(d) : ''; } catch (e) { gmRace = ''; } var cS = '<div class="mtc-col mtc-c-stats">' + (pMom && !pMomUp ? '<div class="ypt-altrow"><div class="ypt-alt-st"><h4>📊 경기 기록</h4>' + mcBars(efStats, mineHome) + '</div><div class="ypt-alt">' + pMom + '</div></div>' + gmRace + slotTop : (pOff ? '' : full && !isMini ? '<div class="ypt-slot" data-ypt-inline></div>' : '') + slotTop + '<h4>📊 경기 기록</h4>' + mcBars(efStats, mineHome) + gmRace) + (full ? '' : mcWatch(m, mineHome, 'opp')) + '<h4 class="mtc-subh"><span>⏱ 경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>' + (full ? gmScoresHtml(d) : '') + '</div>';

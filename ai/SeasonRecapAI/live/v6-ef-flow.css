@@ -49,3 +49,7 @@
 .mtc-live .ef-p5-kval small{color:var(--muted);font-size:11px;font-weight:600}
 .mtc-live .mtc-man .mkc.ef-seg-player{font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink);max-width:92px;overflow:hidden;white-space:nowrap;display:block;text-overflow:ellipsis}
 @media(max-width:400px){.mtc-live .ef-p5 .ef-seg.seg button.ef-seg-btn{padding:0 5px}}
+.mtc-live h4.ef-h4{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.mtc-live .ef-p5.ef-in{display:inline-flex;align-items:center;gap:8px;width:auto;max-width:100%;margin:0 0 0 auto;font-weight:400}
+.mtc-live .ef-p5.ef-in .ef-seg.seg{height:26px}.mtc-live .ef-p5.ef-in .ef-seg.seg button.ef-seg-btn{height:20px;line-height:18px;padding:0 8px}
+.sbx-co.old{opacity:.72}
