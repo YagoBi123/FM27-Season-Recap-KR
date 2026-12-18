@@ -63,3 +63,67 @@ body.v6 .dk-who > span:last-child small { white-space: nowrap; overflow: hidden;
 
 /* tidy-all-1219 */
 body.v6 #view-market.on{display:flex;flex-direction:column}body.v6 #view-market.on>*{margin-top:0}body.v6 #view-market.on>.mk-strip{order:-3}body.v6 #view-market.on>.wr{order:-2}body.v6 #view-market.on>details.mk-fold{margin-bottom:10px}body.v6 #view-market>.g61-market{display:none}body.v6 #view-rival>.card{max-width:1120px}body.v6 .tl-right .tm-row3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}body.v6 .tl-dot b{font-size:10px}body.v6 .yr-tag:not(.alt){color:var(--on-acc,#fff)}body.v6 .ol-rep2 p.ol-cont{color:color-mix(in srgb,var(--uin24,#8a7b60) 62%,#000)}@media (min-width:1400px){body.v6 #view-squad .sq-locker .lr-pos .lr-pos-row{grid-template-columns:78px minmax(0,420px) 192px;justify-content:start}}@container (min-width:761px){body.v6 .i3-blind .i3b-grid{grid-template-columns:minmax(290px,420px) minmax(0,760px)}}
+
+/* tidy-all-1219 B (GPT) */
+/* B1 */
+body.v6.reportmode aside #rsubs{min-height:0;overflow-y:auto;scrollbar-width:thin}
+#main>#rsubs{padding:0;margin:0 0 6px;gap:2px;max-width:none;scrollbar-width:thin}
+#main>#rsubs .sub-group,#main>#rsubs i{display:none}
+#main>#rsubs .sub{flex:none;padding:5px 6px;font-size:13px;white-space:nowrap}
+#main>#rsubs .sub span{display:inline}
+#main>#rsubs kbd{font:inherit;font-size:11px;opacity:.72;margin-left:4px;border-bottom:1px solid var(--hair)}
+#main>#rsubs .on{color:var(--ink);background:var(--soft);border-bottom:2px solid var(--acc)}
+@media (width < 1400px),(height < 800px){
+ #main #v6how{gap:1px 12px;margin-bottom:4px!important;padding-block:2px!important;line-height:1.32}
+ #main #v6how i{flex:none}
+ #view-review .rvx-top{gap:2px 8px;margin-bottom:5px}
+ #view-review .rvx-top>div:first-child{flex-basis:100%}
+ #view-review .rvx-top button{padding:3px 8px}
+ html.ypt200 body[data-px-page][data-pt=room] #pt.pt-review{height:98px;grid-template-rows:60px 38px}
+ html.ypt200 #ptReport button{padding-block:4px}
+ #main #pxStage[data-format=review]{margin:3px 0 5px;grid-template-columns:44px 1fr}
+ #main #pxStage[data-format=review] .px-art{min-height:0}
+ #main #pxStage[data-format=review] .px-stagebody{padding:2px 8px;gap:0}
+ #main #pxStage[data-format=review] .px-action{padding-block:1px}
+ html.ypt200 body[data-pt=room].reportmode .content #main{padding-top:2px!important}
+ body[data-pt] #view-review .rvx-top>div:first-child{flex-basis:auto}
+ body[data-pt] #view-review .rvx-top .rvx-seasons{flex:1 0 158px}
+ #main #pxStage[data-format=review] .px-title h2{font-size:16px!important}
+ #view-review .rvx-top .rvx-seasons{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+ #view-review .rvx-top .rvx-seasons button{flex:none}
+ #view-review .rvx-top .rvx-seasons .on{order:-1}
+}
+/*B2*/
+.trn-split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+.trn-split>div,.trn-split .trl-famr>span{min-width:0;overflow-wrap:anywhere}
+.trn-split .card{margin-bottom:10px}
+.trn-split .card:empty{display:none}
+.trn-split .trl-fam{border:0;padding:0;margin:0}
+.trn-hero p,.trn-split :is(p,li,.trn-ai),.trn-split>div+div{max-width:72em}
+.trn-risk>*+*{margin-top:6px}
+@media(max-width:1100px){.trn-split{grid-template-columns:100%}}
+
+/* B3 · 기록실 › 팬·구단 */
+.rvx-club{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#view-review .rvx-top small,.rvx-club :is(small,td i,.linkbtn){font-size:12px}
+.rvx-club>.rvx-card{margin-bottom:10px}
+.rvx-club .rvx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-bottom:10px}
+.rvx-club .rvc-ratings{align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rvc-ratings>.card{margin:0}
+.rvc-ratings .rvx-kv:first-of-type b{font-size:17px;color:var(--acc)}
+.rvc-details>.rvx-col:empty{display:none}
+.rvx-club :is(.rvx-ldgc,.rvx-ldg){max-width:none}
+.rvx-club .rvx-wf b{white-space:normal}
+.rvc-gates{display:flex;height:clamp(100px,13vh,180px);margin:26px 16px;background:repeating-linear-gradient(to top,var(--hair) 0 1px,transparent 1px 25%)}
+.rvc-gates>div{position:relative;display:flex;justify-content:center;align-items:end;flex:1;min-width:0}
+.rvc-gates i{position:relative;width:58%;max-width:64px;background:var(--win);border-radius:3px 3px 0 0}
+.rvc-gates .peak{background:var(--acc)}
+.rvc-gates :is(b,span){position:absolute;left:50%;transform:translateX(-50%);line-height:1.6;white-space:nowrap}
+.rvc-gates b{bottom:100%;font-style:normal;font-size:13px}
+.rvc-gates span{top:100%;font-size:12px;color:var(--muted)}
+.rvc-cash{display:flex;align-items:center;gap:12px;font-size:14px}
+.rvc-gates+.rvc-cash{padding-top:10px;border-top:1px solid var(--hair)}
+.rvc-cash i{flex:1;background:var(--loss);height:10px;border-radius:2px;overflow:hidden}
+.rvc-cash u{display:block;height:100%;background:var(--win)}
+@media(min-width:1151px) and (max-width:1500px){.rvx-club .rvx-kpis.n6{grid-template-columns:repeat(6,minmax(0,1fr))}.rvx-club .rvx-k:not(.w) b{font-size:18px}.rvx-club .rvx-kv{padding:5px 0}}
+@media(max-width:940px){.rvx-club .rvc-ratings{grid-template-columns:1fr}.rvc-gates{min-width:640px}.rvx-club>.rvx-card{overflow-x:auto}}

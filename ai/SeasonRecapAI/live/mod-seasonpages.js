@@ -123,8 +123,7 @@
     return out;
   }
 
-  // ── Season review, part two: the season month by month, the club around the team, and what next season needs.
-  // Everything here is counted from the records already on the other screens; nothing is made up.
+  // Timeline, club and next season use existing records only.
   function rvMore(page, S, x) {
     var st = S.status || {}, m = S.market || {}, sq = (S.squad || []).filter(function (p) { return p && p.name; });
     var card = x.card, k6 = x.k6, go = x.go, done = x.done, note = function (t) { return '<p class="rvx-note">' + t + '</p>'; };
@@ -165,25 +164,72 @@
       return html;
     }
     if (page === 'club') {
-      var fans = S.fans || {}, board = S.board || {}, sup = S.supporters || {}, cr = S.crowd || {};
-      var rowsOf = function (o, names) { return names.filter(function (n) { return o[n[0]]; }).map(function (n) { return '<div class="rvx-kv"><span>' + n[1] + '</span><b>' + esc(o[n[0]]) + '</b></div>'; }).join(''); };
+      var fans = S.fans || {}, mood = String(fans.mood ?? '').trim() && Number.isFinite(+fans.mood) ? +fans.mood : null, board = S.board || {}, sup = S.supporters || {}, cr = S.crowd || {};
+      const kv = (k, v) => '<div class="rvx-kv"><span>' + k + '</span><b>' + v + '</b></div>';
+      const rowsOf = (o, names) => names.map(([k, label]) => o[k] ? kv(label, esc(o[k])) : '').join('');
       var wagePct = m.wagesRaw && m.budgetRaw ? m.wagesRaw * 100 / m.budgetRaw : null;
-      var html2 = k6([['팬 온도', fans.mood != null ? fans.mood + ' / 100' : esc(fans.label || '–'), fans.mood != null ? esc(fans.label || '') + ' · 시즌 성적 기준' : ''], ['이사회', esc(board.overall || '–'), '전체 평가'], ['서포터', esc(sup.overall || '–'), '전체 평가'], ['평균 관중', cr.average ? num(cr.average) + '명' : '–', cr.expected ? '기대 ' + num(cr.expected) + '명' : ''], ['주급', esc(m.wages || '–'), m.wageBudget ? '예산 ' + m.wageBudget : ''], ['이적 수지', m.net ? esc(tfNet(S, m.netRaw).v) : '–', m.net ? tfNet(S, m.netRaw).sub : '']]);
-      var fanCard = fans.label || fans.text ? '<div class="rvx-mood"><b>' + esc(fans.label || '') + '</b>' + (fans.mood != null ? bar(fans.mood, fans.mood >= 60 ? 'good' : fans.mood < 35 ? 'bad' : '') + '<em>' + fans.mood + '</em>' : '') + '</div>' + (fans.text ? note(esc(fans.text)) : '') + ((fans.trends || []).length ? '<div class="rvx-tags">' + fans.trends.slice(0, 8).map(function (t) { return '<span>#' + esc(t) + '</span>'; }).join('') + '</div>' : '') : '';
+      var html2 = k6([['팬 온도', mood != null ? mood + ' / 100' : esc(fans.label || '–'), mood != null ? esc(fans.label || '') + ' · 시즌 성적 기준' : ''], ['이사회', esc(board.overall || '–'), '전체 평가'], ['서포터', esc(sup.overall || '–'), '전체 평가'], ['평균 관중', cr.average ? num(cr.average) + '명' : '–', cr.expected ? '기대 ' + num(cr.expected) + '명' : ''], ['주급', esc(m.wages || '–'), m.wageBudget ? '예산 ' + m.wageBudget : ''], ['이적 수지', m.net ? esc(tfNet(S, m.netRaw).v) : '–', m.net ? tfNet(S, m.netRaw).sub : '']]);
+      var fanCard = fans.label || fans.text || mood != null || (fans.trends || []).length ? '<div class="rvx-mood"><b>' + esc(fans.label || '') + '</b>' + (mood != null ? bar(mood, mood >= 60 ? 'good' : mood < 35 ? 'bad' : '') + '<em>' + mood + '</em>' : '') + '</div>' + (fans.text ? note(esc(fans.text)) : '') + ((fans.trends || []).length ? '<div class="rvx-tags">' + fans.trends.slice(0, 8).map(function (t) { return '<span>#' + esc(t) + '</span>'; }).join('') + '</div>' : '') : '';
       var boardRows = rowsOf(board, [['overall', '전체'], ['matches', '경기 성적'], ['squad', '선수단 관리'], ['transfers', '이적 활동']]), supRows = rowsOf(sup, [['overall', '전체'], ['matches', '경기 성적'], ['squad', '선수단']]);
       var fillPct = cr.capacity && cr.average ? Math.min(100, Math.round(cr.average * 100 / cr.capacity)) : null;   // home-ground-v1
-      var groundRows = (cr.stadium ? '<div class="rvx-kv"><span>구장</span><b>' + esc(cr.stadium) + (cr.since ? ' <em>' + esc(cr.since) + '년 개장</em>' : '') + '</b></div>' : '') + (cr.capacity ? '<div class="rvx-kv"><span>수용 인원</span><b>' + num(cr.capacity) + '석</b></div>' : '');
-      var crowdRows = groundRows + (cr.average ? '<div class="rvx-kv"><span>평균 관중</span><b>' + num(cr.average) + '명' + (fillPct != null ? ' <em>' + (cr.capacity && cr.average >= cr.capacity ? '평균이 수용 인원 이상 (만원)' : '평균 ' + Math.min(99, fillPct) + '% 채움') + '</em>' : '') + '</b></div>' + (fillPct != null ? bar(fillPct, fillPct >= 90 ? 'good' : fillPct < 60 ? 'warn' : '') : '') + (cr.expected ? '<div class="rvx-kv"><span>기대 관중</span><b>' + num(cr.expected) + '명 <em class="' + (cr.average >= cr.expected ? 'up' : 'dn') + '">' + (cr.average >= cr.expected ? '+' : '') + num(cr.average - cr.expected) + '</em></b></div>' : '') + (cr.best ? '<div class="rvx-kv"><span>최다 관중</span><b>' + num(cr.best) + '명' + (cr.bestOpp ? ' <em>' + esc(cr.bestOpp) + (cr.bestDate ? ' · ' + md(cr.bestDate) : '') + '</em>' : '') + '</b></div>' : '') + (cr.homeGames ? '<div class="rvx-kv"><span>홈 경기</span><b>' + cr.homeGames + '경기' + (cr.full != null ? ' <em>거의 꽉 참(95%+) ' + cr.full + '경기</em>' : '') + '</b></div>' : '') + (cr.tickets ? '<div class="rvx-kv"><span>시즌권</span><b>' + num(cr.tickets) + '명</b></div>' : '') : '');
+      var groundRows = (cr.stadium ? kv('구장', esc(cr.stadium) + (cr.since ? ' <em>' + esc(cr.since) + '년 개장</em>' : '')) : '') + (cr.capacity ? kv('수용 인원', num(cr.capacity) + '석') : '');
+      var crowdRows = groundRows + (cr.average ? kv('평균 관중', num(cr.average) + '명' + (fillPct != null ? ' <em>' + (cr.capacity && cr.average >= cr.capacity ? '평균이 수용 인원 이상 (만원)' : '평균 ' + Math.min(99, fillPct) + '% 채움') + '</em>' : '')) + (fillPct != null ? bar(fillPct, fillPct >= 90 ? 'good' : fillPct < 60 ? 'warn' : '') : '') + (cr.expected ? kv('기대 관중', num(cr.expected) + '명 <em class="' + (cr.average >= cr.expected ? 'up' : 'dn') + '">' + (cr.average >= cr.expected ? '+' : '') + num(cr.average - cr.expected) + '</em>') : '') + (cr.best ? kv('최다 관중', num(cr.best) + '명' + (cr.bestOpp ? ' <em>' + esc(cr.bestOpp) + (cr.bestDate ? ' · ' + md(cr.bestDate) : '') + '</em>' : '')) : '') + (cr.homeGames ? kv('홈 경기', cr.homeGames + '경기' + (cr.full != null ? ' <em>거의 꽉 참(95%+) ' + cr.full + '경기</em>' : '')) : '') + (cr.tickets ? kv('시즌권', num(cr.tickets) + '명') : '') : '');
       var prom = (S.promises || []).filter(function (p) { return p && (p.title || p.text); });
       var promRows = prom.slice(0, 8).map(function (p) { var ok = /지킴|완료|달성/.test(p.status || ''), bad = /실패|어김|못/.test(p.status || ''); return '<div class="rvx-prm"><b>' + esc(p.title || p.text) + '</b><span>' + esc([p.target, p.text && p.text !== p.title ? p.text : ''].filter(Boolean).join(' · ')) + '</span>' + (p.pct != null ? bar(p.pct, ok ? 'good' : bad ? 'bad' : '') : '') + '<em class="' + (ok ? 'up' : bad ? 'dn' : '') + '">' + esc(p.status || '') + (p.ongoing && p.daysLeft != null ? ' · ' + p.daysLeft + '일 남음' : '') + '</em></div>'; }).join('');
-      var money = (m.transferBudgetStart || m.transferBudget || m.wages) ? (m.transferBudgetStart ? '<div class="rvx-kv"><span>시즌 시작 이적 예산</span><b>' + esc(m.transferBudgetStart) + '</b></div>' : '') + (m.transferBudget ? '<div class="rvx-kv"><span>남은 이적 예산</span><b>' + esc(m.transferBudget) + '</b></div>' : '') + (m.paid ? '<div class="rvx-kv"><span>영입에 쓴 돈</span><b>' + esc(m.paid) + '</b></div>' : '') + (m.received ? '<div class="rvx-kv"><span>이적으로 번 돈</span><b>' + esc(m.received) + '</b></div>' : '')
-        + (m.wages ? '<div class="rvx-kv"><span>주급 / 예산</span><b>' + esc(m.wages) + (m.wageBudget ? ' / ' + esc(m.wageBudget) : '') + '</b></div>' + (wagePct != null ? bar(wagePct, wagePct > 100 ? 'bad' : wagePct > 92 ? 'warn' : 'good') : '') : '') + (m.policy ? note('영입 방침: ' + esc(m.policy)) : '') : '';
+      var money = (m.transferBudgetStart || m.transferBudget || m.wages) ? rowsOf(m, [
+        ['transferBudgetStart', '시즌 시작 이적 예산'], ['transferBudget', '남은 이적 예산'], ['paid', '영입에 쓴 돈'], ['received', '이적으로 번 돈']])
+        + (m.wages ? kv('주급 / 예산', esc(m.wages) + (m.wageBudget ? ' / ' + esc(m.wageBudget) : '')) + (wagePct != null ? bar(wagePct, wagePct > 100 ? 'bad' : wagePct > 92 ? 'warn' : 'good') : '') : '') + (m.policy ? note('영입 방침: ' + esc(m.policy)) : '') : '';
       var iss = (S.issues || []).filter(function (i) { return i && i.text; });
-      html2 += '<div class="rvx-grid g3"><div class="rvx-col">' + (card('팬 온도', go('fans', '팬 광장'), fanCard) || card('팬 온도', '', note('팬 반응이 쌓이면 나와요.'))) + card(cr.stadium || cr.capacity ? '홈 구장 · 관중' : '관중', '', crowdRows) + '</div>'
-        + '<div class="rvx-col">' + (card('이사회 평가', go('club', '기자회견'), boardRows) || card('이사회 평가', '', note('이사회 평가를 읽으면 나와요.'))) + card('서포터 평가', '', supRows) + card('감독의 약속', prom.length + '건', promRows) + '</div>'
-        + '<div class="rvx-col">' + card('돈 이야기', go('market', 'LIVE 이적시장'), money) + card('돈의 흐름', S.seasonComplete ? '시즌 초 → 시즌 끝' : '시즌 초 → 지금', rvSafe(rvFlow, S)) + card('선수단 분위기', iss.length ? '불만 ' + iss.length + '건' : '', iss.length ? iss.slice(0, 6).map(function (i) { return '<div class="rvx-kv"><span>' + esc(i.player ? cleanName(i.player) : '') + '</span><b>' + esc(i.text) + (i.severity ? ' <em>' + esc(i.severity) + '</em>' : '') + '</b></div>'; }).join('') : note('지금 불만을 말한 선수는 없어요.')) + '</div></div>';
+      var gates = rvSafe(function () {
+        const name = n => rvClubKey(cleanName(n));
+        const key = (day, opp) => day + '|' + name(opp);
+        const day = d => String(d || '').slice(0, 10);
+        var club = name(S.club), end = day(S.gameDate), joined = day(S.clubJoined);
+        if (!club || !S.season) return '';
+        var reports = new Map(), fixtures = new Map();
+        // Merge recent locally to avoid log writes.
+        seasonGames({ ...S, recent: [] }).concat(S.recent || []).forEach(g => {
+          var dt = g && day(g.date);
+          if (!dt || !g.opp || !g.home || !/^[WDL]$/.test(g.res) || (g.season && g.season !== S.season)
+              || (g.club && name(g.club) !== club) || (end && dt > end) || dt < joined) return;
+          fixtures.set(key(dt, g.opp), g);
+        });
+        var last = S.lastMatch;
+        (last && last.done ? [last] : []).concat(mcStore(S).list || []).forEach(r => {
+          if (!r || !r.away || !r.date || r.mineHome === false || name(r.home) !== club
+              || (r.season && r.season !== S.season) || !Number.isSafeInteger(r.att) || r.att <= 0) return;
+          var dt = day(r.date), id = key(dt, r.away), g = fixtures.get(id);
+          if (!g || reports.has(id) || (r.hs != null && g.gf != null && +r.hs !== +g.gf)
+              || (r.as != null && g.ga != null && +r.as !== +g.ga)) return;
+          reports.set(id, { date: dt, opp: g.opp, n: r.att });
+        });
+        var games = [...reports.values()].sort((a,b) => a.date.localeCompare(b.date));
+        if (!games.length) return '';
+        var peak = Math.max(...games.map(g => g.n)), step = Math.ceil(games.length / 12);
+        var cols = games.map((g, i) => {
+          var label = esc(g.date + ' · ' + g.opp + ' · ' + num(g.n) + '명');
+          var show = i % step === 0;
+          return '<div role="img" aria-label="' + label + '" title="' + label + '"><i' + (g.n === peak ? ' class="peak"' : '') + ' style="height:' + (100 * g.n / peak) + '%">'
+            + (show ? '<b>' + num(g.n) + '</b>' : '') + '</i>' + (show ? '<span>' + esc(md(g.date)) + '</span>' : '') + '</div>';
+        }).join('');
+        return '<div class="rvc-gates">' + cols + '</div>';
+      }, S);
+      var cash = rvSafe(function () {
+        var f = S.finance || {};
+        if (!Number.isFinite(f.inc) || !Number.isFinite(f.exp) || f.inc < 0 || f.exp < 0 || !(f.inc + f.exp)) return '';
+        return '<div class="rvc-cash"><b>수입 ' + moneyRaw(S, f.inc) + '</b><i aria-hidden="true"><u style="width:'
+          + (100 * f.inc / (f.inc + f.exp)) + '%"></u></i><b>지출 ' + moneyRaw(S, f.exp) + '</b></div>';
+      }, S);
+      html2 += '<div class="rvx-grid rvc-ratings">' + card('팬 온도', go('fans', '팬 광장'), fanCard || note('팬 반응이 쌓이면 나와요.'))
+        + card('이사회 평가', go('club', '기자회견'), boardRows || note('이사회 평가를 읽으면 나와요.'))
+        + card('서포터 평가', '', supRows || note('서포터 평가를 읽으면 나와요.')) + '</div>';
+      html2 += card(gates ? '시즌 관중 흐름' : '시즌 수입 · 지출', gates ? '관중이 기록된 홈 경기 · 단위 명' : '', gates + cash);
+      html2 += '<div class="rvx-grid rvc-details"><div class="rvx-col">' + card(cr.stadium || cr.capacity ? '홈 구장 · 관중' : '관중', '', crowdRows)
+        + card('선수단 분위기', iss.length ? '불만 ' + iss.length + '건' : '', iss.length ? iss.slice(0, 6).map(function (i) { return '<div class="rvx-kv"><span>' + esc(i.player ? cleanName(i.player) : '') + '</span><b>' + esc(i.text) + (i.severity ? ' <em>' + esc(i.severity) + '</em>' : '') + '</b></div>'; }).join('') : note('지금 불만을 말한 선수는 없어요.')) + '</div>'
+        + '<div class="rvx-col">' + card('돈 이야기', go('market', 'LIVE 이적시장'), money) + '</div>'
+        + '<div class="rvx-col">' + card('돈의 흐름', S.seasonComplete ? '시즌 초 → 시즌 끝' : '시즌 초 → 지금', rvSafe(rvFlow, S)) + card('감독의 약속', prom.length + '건', promRows) + '</div></div>';
       html2 += card('구단 살림 연표', '시즌마다 관중 · 잔액 · 연봉', rvSafe(rvLedger, S), 'rvx-ldgc');
-      return html2;
+      return '<div class="rvx-club">' + html2 + '</div>';
     }
     if (page === 'next') {
       var left = function (p) { var v = null; try { v = p.contract ? dkMonths(S, p.contract) : null; } catch (e) { v = null; } return v; };
