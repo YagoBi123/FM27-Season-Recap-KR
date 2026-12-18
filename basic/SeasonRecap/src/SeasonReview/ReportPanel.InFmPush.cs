@@ -37,6 +37,9 @@ namespace SeasonReview
         private sealed class IpSlot
         {
             public CapKey? AppliedCap;
+            public string PpLine;
+            public DateTime PpDimAt;
+            public bool PpDocked, PpCanStay;
 
             // The style can change independently of the next POST. Keep values only, never a JsonElement.
             public Color WornClub;
@@ -158,8 +161,12 @@ namespace SeasonReview
                         _ipClosedKinds.Clear();
                     }
                     for (int i = 0; i < IpSlotCount; i++)
-                        if (_ipSlots[i] is { } sl) _mvPush[i].Tick(this, _ipClosedMatch, sl.Visible, sl.Close);
+                        if (_ipSlots[i] is { } sl) _mvPush[i].Tick(this, _ipClosedMatch, sl.Visible && !sl.PpDocked, sl.Close);
                 }
+                // The board can close between snapshots. Request one ordinary budgeted
+                // poll on a managed flag change, never inspect a native style per frame.
+                bool hostReady = _ppCapStyle && _capOn && _ppOn && _ppVisible && _ppBuiltFour && _pp4 is { Ready: true };
+                if (hostReady != _ppCapReady) { _ppCapReady = hostReady; _ipNextLook = default; }
                 // Retry next frame without consuming the snapshot or advancing the poll on denial.
                 // Builds have their own turn. Expiry animations and pointer handling still run every frame.
                 if (now >= _ipNextLook && TryInFmWork(InFmWork.Push))
@@ -192,6 +199,15 @@ namespace SeasonReview
 
         private void LookInFmPush(DateTime now)
         {
+            if (_ppCapSession != OverlayMatchSerial)
+            {
+                if (_ppCapSession >= 0 && _ppCapStyle)
+                {
+                    _ipPending[5] = default;
+                    if (_ipSlots[5] is { } old) ClearPushSlot(old);
+                }
+                _ppCapSession = OverlayMatchSerial;
+            }
             PumpPushFaceUpload();
             PumpAssistantFaceUpload();
             if (InFmPushStore.TryTake(ref _ipSeenSeq, out string raw)) ParseInFmPushBody(now, raw);
@@ -212,18 +228,27 @@ namespace SeasonReview
             }
             if (_ipPendingAny) BindPendingPush();
             if (_ipDeferNoticeLook && !R3KickHold()) RefreshPushLook(true, false);
-            if (_open) { SetAllPushSlotsDisplay(false); return; }
+            if (_open) { PaintPpCaption(null, false); SetAllPushSlotsDisplay(false); return; }
 
             var card = LiveMatch.CardNow;
             if (!card.HasValue) _ipNoteKey = _ipNoteDoneKey = null;
             bool inPlay = card.HasValue && !IsHalfTimePeriod(card.Value.Period) && !IsFullTimePeriod(card.Value.Period) && !IsShootoutOrBreak(card.Value.Period, card.Value.Min);   // cap-nopk-v1 (jacob 12-15 '승부차기화면 밑에있는거'): no 비서 caption/notes over the shoot-out
             bool goalOrScorer = _igMode != IgMode.None || _scorerShowing;
+            // A naturally expired line may be dimmed after the slot was released.
+            // Clear that row too when leaving play or removing its host.
+            if (_pp4 is { CapH: > 0f } && (!inPlay || goalOrScorer || !PpCaptionHost()))
+                PaintPpCaption(null, false);
+            if (_ppCapStyle && (!inPlay || !_capOn))
+            {
+                _ipPending[5] = default;
+                if (_ipSlots[5] is { Id: not null } inactive) ClearPushSlot(inactive);
+            }
             for (int s = 0; s < IpSlotCount; s++)
             {
                 var slot = _ipSlots[s];
                 if (slot == null || slot.Id == null) continue;
                 bool isCap = slot.Kind == "caption";
-                bool canSlideOutCap = isCap && slot.Visible && inPlay && _capOn && !goalOrScorer && CapUrgencyEnabled();
+                bool canSlideOutCap = isCap && !slot.PpDocked && slot.Visible && inPlay && _capOn && !goalOrScorer && CapUrgencyEnabled();
                 if (!slot.Keep && now >= slot.ExpiresAt)
                 {
                     if (canSlideOutCap && slot.LastAlpha > 0.08f && (!slot.CapClosing || now < slot.CapCloseEndAt))
@@ -232,7 +257,7 @@ namespace SeasonReview
                         ClampCapAboveCommentaryBar(slot);
                         continue;
                     }
-                    ClearPushSlot(slot); continue;
+                    ClearPushSlot(slot, remember: isCap && inPlay && !goalOrScorer); continue;
                 }
                 bool mvPushOn = (_moveOn || _uiThin) && !_moveBroken;
                 if (mvPushOn && (_mvPush[s].IsClosed(_ipClosedMatch) || (!string.IsNullOrEmpty(slot.Kind) && _ipClosedKinds.Contains(slot.Kind)))) { ClearPushSlot(slot); continue; }
@@ -253,7 +278,9 @@ namespace SeasonReview
                     SetPushSlotDisplay(slot, noteShow); continue;
                 }
                 bool needPlay = isCap || slot.Kind == "note";
-                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer && (!InFmPushStore.WebChatOn || InFmPushStore.CapUrgentNow)));
+                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer && (!InFmPushStore.WebChatOn || InFmPushStore.CapUrgentNow ||
+                    // pp keeps the fan chat separate even when the board closes.
+                    (_ppCapStyle && slot.Id == "cap" && !string.IsNullOrEmpty(slot.PpLine)))));
                 if (isCap && !show && slot.Visible && slot.CapUrgent && !slot.CapClosing && inPlay && _capOn && !goalOrScorer && now < slot.ExpiresAt) show = true;   // cap-calm-v1 (jacob 12-15 '빰박거리고 움직이고'): a shown urgent line stays put for its 6 s, no slide out/in on chat/urgent-window flaps   // chat-one-v1 + GPT 65: urgent 비서 lines also show in FM (≤ 6 s) with the chat up
                 if (isCap)
                 {
@@ -262,7 +289,7 @@ namespace SeasonReview
                         bool freshShow = !slot.Visible;
                         if (freshShow) { slot.ShownAt = now; slot.LastAlpha = -1f; slot.CapLastSlideY = -999f; }
                         SetPushSlotDisplay(slot, true);
-                        ClampCapAboveCommentaryBar(slot);
+                        if (!slot.PpDocked) ClampCapAboveCommentaryBar(slot);
                         if (freshShow) AnimatePushCaption(now);
                     }
                     else if (!show && canSlideOutCap && slot.LastAlpha > 0.08f && (!slot.CapClosing || now < slot.CapCloseEndAt))
@@ -471,10 +498,10 @@ namespace SeasonReview
                     if (_ipSlots[i] is { Id: "cap", GoalPin: true } pin) { ClearPushSlot(pin); continue; }
                     if (_ipSlots[i] is not { Id: not null, Keep: false } slot) continue;
                     if (slot.Kind == "caption" && slot.Visible && slot.CapUrgent && now < slot.ExpiresAt) continue;   // cap-calm-v1: a push without it does not cut a shown urgent line short
-                    if (slot.Kind == "caption" && slot.Visible && pInPlay && CapUrgencyEnabled() && slot.LastAlpha > 0.08f)
+                    if (slot.Kind == "caption" && slot.Visible && !slot.PpDocked && pInPlay && CapUrgencyEnabled() && slot.LastAlpha > 0.08f)
                         BeginCapSlideOut(now, slot);
                     else
-                        ClearPushSlot(slot);
+                        ClearPushSlot(slot, remember: pInPlay);
                 }
             }
             catch (Exception e)
@@ -522,6 +549,7 @@ namespace SeasonReview
                 if (!isUrgent && urgencyOn && slot.CapUrgent && slot.Visible && prevSub == sub && now < prevExp) isUrgent = true;   // cap-calm-v1: same delivery window (no restyle flicker)
                 string uKey = PushString(item, "urgentKey", slot.CapUrgentKeyCache) ?? "";
                 bool isNewLine = prevId != id || prevSub != sub || (uKey.Length > 0 && uKey != slot.CapUrgentKeyCache) || slot.CapUrgent != isUrgent;
+                if (_ppCapStyle && slot.AppliedCap is { } prior && prior.Next != nx) isNewLine = true;
                 slot.CapUrgent = isUrgent;
                 slot.CapSlide = urgencyOn;
                 slot.CapUrgentKeyCache = uKey;
@@ -540,6 +568,19 @@ namespace SeasonReview
                 }
 
                 bool folded = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
+                bool mute = item.TryGetProperty("k", out var category) &&
+                    category.ValueKind == JsonValueKind.String && category.ValueEquals("mute");
+                bool linger = !slot.GoalPin && !itemUrgent && !isUrgent && !mute;
+                if (isNewLine || linger != slot.PpCanStay)
+                {
+                    slot.PpCanStay = linger;
+                    // keep without an explicit TTL uses the web idle threshold, not
+                    // the transport's 300-second default. A heartbeat cannot restart it.
+                    double hold = slot.Keep && !item.TryGetProperty("ttl", out _) ? 15.0 : slot.CapTtlSec;
+                    if (itemUrgent || isUrgent) hold = Math.Min(hold, IpCapUrgentMaxSec);
+                    if (mute) hold = Math.Min(hold, 4.0);
+                    slot.PpDimAt = now.AddSeconds(hold);
+                }
                 BindCaptionLine(slot, item, title, sub, nx, cLook, folded);
                 return;
             }
@@ -1331,8 +1372,16 @@ namespace SeasonReview
 
             if (!slot.Keep && rem <= 0.0)
             {
-                ClearPushSlot(slot);
+                ClearPushSlot(slot, remember: !slot.CapClosing);
                 return;
+            }
+            if (slot.PpDocked)
+            {
+                // Even an accidental keep on an urgent/mute notice must not pin it.
+                // A goal pin remains owned by the existing revocation/snapshot path.
+                if (!slot.PpCanStay && !slot.GoalPin && (now >= slot.PpDimAt || now >= effEnd))
+                    ClearPushSlot(slot);
+                return; // do not animate an invisible second copy
             }
 
             float slideDist = slideOn ? IpCapSlideDist : 0f;
@@ -1371,7 +1420,8 @@ namespace SeasonReview
         private bool AnyPushSlotVisible() { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null && _ipSlots[i].Visible) return true; return false; }
         private void ClearAllPushSlots() { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null) ClearPushSlot(_ipSlots[i]); }
         private void SetAllPushSlotsDisplay(bool show) { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null && _ipSlots[i].Id != null) SetPushSlotDisplay(_ipSlots[i], show); }
-        private void ClearPushSlot(IpSlot slot)
+        private void ClearPushSlot(IpSlot slot) => ClearPushSlot(slot, false);
+        private void ClearPushSlot(IpSlot slot, bool remember)
         {
             bool wasCap = slot.Kind == "caption";
             slot.AppliedCap = null;
@@ -1380,10 +1430,20 @@ namespace SeasonReview
             slot.GoalOwner = default;
             slot.CapUrgentKeyCache = null;
             if (wasCap) ApplyCapSlideOffset(slot, 0f);
-            SetPushSlotDisplay(slot, false);
+            if (slot.Index == 5) SetCaptionOwner(slot, false, remember);
+            else SetPushSlotDisplay(slot, false);
         }
 
-        private void SetPushSlotDisplay(IpSlot slot, bool show) { if (slot.Holder == null || slot.Visible == show) return; slot.Visible = show; if (!show) for (int i = 0; i < IpSlotCount; i++) if (ReferenceEquals(_ipSlots[i], slot)) _mvPush[i].ClearHot(); slot.Holder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None); }
+        private void SetPushSlotDisplay(IpSlot slot, bool show)
+        {
+            if (slot.Holder == null) return;
+            if (slot.Index == 5) { SetCaptionOwner(slot, show, false); return; }
+            if (slot.Visible == show) return;
+            slot.Visible = show;
+            if (!show) for (int i = 0; i < IpSlotCount; i++)
+                if (ReferenceEquals(_ipSlots[i], slot)) _mvPush[i].ClearHot();
+            slot.Holder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None);
+        }
         private static void SetIpDisplay(VisualElement el, bool show) { if (el == null) return; var want = show ? DisplayStyle.Flex : DisplayStyle.None; if (el.style.display != want) el.style.display = new StyleEnum<DisplayStyle>(want); }
 
         private void SetIpText(Label label, ref string cache, string value) { value ??= ""; if (value == cache) return; cache = value; label.text = NoEmoji(PlainPushText(value)); _ipUpdates++; }
@@ -2242,6 +2302,7 @@ namespace SeasonReview
 
         private void HideInFmPush(string why, bool keepPending = false)
         {
+            try { PaintPpCaption(null, false); } catch (Exception) { } // PP document can outlive push
             _ipSteps?.Dispose();
             _ipSteps = null;
             _ipRoot = null;

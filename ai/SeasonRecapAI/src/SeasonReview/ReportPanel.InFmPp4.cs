@@ -18,8 +18,10 @@ namespace SeasonReview
         private const float Pp4MinOpen = P4BandH + 6 + P4PodH + P4TabsH + P4HeadingsH + P4TickerH + P4RowH + P4DrawerH;
         private const float P4PosW = 40, P4CountW = 26, P4StatW = 44, P4BodyW = 31,
             P4RingW = 30, P4ChipW = 40;
-        private static float P4Fixed(Pp4View v) => v.HeaderH +
-            (P4TabsH + (v.Tab == 0 ? P4HeadingsH : 0) + (v.HasPod ? v.PodH : 0) + (v.HasTicker ? P4TickerH : 0)) * v.Unit;
+        private static float P4FoldedH(Pp4View v) => v.HeaderH + v.CapH +
+            ((v.HasPod ? v.PodH : 0) + (v.HasTicker ? P4TickerH : 0)) * v.Unit;
+        private static float P4Fixed(Pp4View v) => P4FoldedH(v) +
+            (P4TabsH + (v.Tab == 0 ? P4HeadingsH : 0)) * v.Unit;
 
         private Pp4View _pp4;
         private bool _ppBuiltFour;
@@ -448,6 +450,12 @@ namespace SeasonReview
         private sealed class Pp4View
         {
             public bool Ready, PendingLook, SplitFirstBind;
+            public ReportPanel Owner;
+            public VisualElement CapBoard, CapRow;
+            public Label CapText;
+            public string CapCache;
+            public float CapH;
+            public bool CapDim;
             public VisualElement HeaderLine, Clock, Dot, CrestBox, GroundMark;
             public (int Order, int Slice, bool Home, string Label, string Name) Signal;
             public DateTime SignalUntil, TrendUntil;
@@ -491,6 +499,8 @@ namespace SeasonReview
 
             public void ResetMatch()
             {
+                // The board can rebind before the push channel polls the new match.
+                if (CapH > 0f && ReferenceEquals(Owner?._pp4, this)) Owner.PaintPpCaption(null, false);
                 Tab = 0; LastTab = -1;
                 Signal = default;
                 SignalUntil = TrendUntil = default;
@@ -581,7 +591,7 @@ namespace SeasonReview
         private IEnumerable<(string Piece, string Op)> BuildPp4Steps(VisualElement root)
         {
             foreach (var step in BakePpUiTextureSteps()) yield return step;   // pp-ring-v1: baked fitness rings (sliced, once)
-            var v = _pp4 = new Pp4View();
+            var v = _pp4 = new Pp4View { Owner = this };
             _ppLook = FamilyLook("pp");
             float u = v.Unit = Pp4Unit();
             v.Floor = 11.5f * u;
@@ -594,7 +604,7 @@ namespace SeasonReview
             v.DetailH = P4DrawerH * u;
             v.ByRating = InFmCfg.HasJson && InFmCfg.GetStr("pp", "sort", "pos") == "rat";
 
-            var board = _ppBoard = P4Box(root);
+            var board = v.CapBoard = _ppBoard = P4Box(root);
             board.style.display = DisplayStyle.None;
             board.style.position = Position.Absolute;
             board.style.left = 18f * u;
@@ -604,6 +614,24 @@ namespace SeasonReview
             P4Frame(v);
             board.style.overflow = _hidden;
             yield return ("pp", "BuildBoard");
+
+            // First child, outside both fold targets. No new drag target or pointer hit area.
+            var cap = v.CapRow = P4Box(board, P4CapH * u, true, 10 * u);
+            P4Show(cap, false);
+            P4Paint(cap, Set51.Sub, P4Tone.Head);
+            cap.style.borderBottomWidth = u;
+            P4Paint(cap, Set51.Line, P4Tone.Divider);
+            var tag = P4Text(cap, "비서", 12f, P4Amber, P4Tone.Accent, true);
+            tag.pickingMode = PickingMode.Ignore;
+            tag.style.marginRight = 8 * u;
+            var message = v.CapText = P4Text(cap, "", 13f, P4Ink, P4Tone.Text, true);
+            message.pickingMode = PickingMode.Ignore;
+            message.enableRichText = false;
+            P4Grow(message);
+            message.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            message.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
+            message.style.overflow = _hidden;
+            yield return ("pp", "BuildCaptionLine");
 
             var head = P4Box(board);
             var band = _ppHeaderBand = P4Box(head, P4BandH * u, false, 12 * u);
@@ -770,6 +798,7 @@ namespace SeasonReview
                 // The leaders and last released event remain readable in either size.
                 P4Show(picker, false);
                 P4Show(body, !folded); P4Show(tabs, !folded); P4Show(v.Pod, v.HasPod);
+                if (v.Ready) _mvPp.ApplyPlace();
                 _ppNextData = default;
             }
             _mvPp.AttachHeader(this, band, board, board, _ppLook, false, 18f, Pp4Top() * InFmTextK(), v.Width, Fold);
@@ -1467,7 +1496,9 @@ namespace SeasonReview
             }
             if (_mvPp.Folded)
             {
+                float previous = v.FixedH;
                 v.FixedH = P4Fixed(v);
+                if (previous != v.FixedH) _mvPp.ApplyPlace();
                 yield break;
             }
 

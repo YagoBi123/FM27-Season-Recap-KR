@@ -10,6 +10,72 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
+        // pp.cap is the game-side projection of ovCfg().capStyle === "pp".
+        // PP and push are separate documents. Keep only the flattened, released line
+        // on PP. Never reparent the push tree, share textures or copy its saved axes.
+        private const float P4CapH = 32f;
+        private bool _ppCapStyle, _ppCapReady;
+        private long _ppCapSession = -1;
+
+        private bool PpCaptionHost() => _ppCapStyle && _capOn && _ppOn && _ppBuiltFour &&
+            _ppVisible && !_ifAside && !_open && _pp4 is { Ready: true } &&
+            _ppBoard != null && ReferenceEquals(_ppBoard, _pp4.CapBoard) &&
+            _ppBoard.style.display != DisplayStyle.None;
+
+        private void PaintPpCaption(string text, bool dim)
+        {
+            var v = _pp4;
+            if (v == null || !v.Ready || !_ppBuiltFour || _ppBoard == null ||
+                !ReferenceEquals(_ppBoard, v.CapBoard)) return;
+            bool show = !string.IsNullOrEmpty(text);
+            if (show && v.CapCache != text)
+            {
+                v.CapCache = text;
+                v.CapText.text = text;
+            }
+            if (show && dim != v.CapDim)
+            {
+                v.CapDim = dim;
+                v.CapText.style.opacity = new StyleFloat(dim ? .64f : 1f);
+            }
+            if (show == (v.CapH > 0f)) return;
+            if (!show) { v.CapCache = null; v.CapText.text = ""; }
+            P4Show(v.CapRow, show);
+            v.CapH = show ? P4CapH * v.Unit : 0f;
+            v.FixedH = P4Fixed(v);
+            _mvPp.RefitPpCaption();
+            if (_ppVisible) InvalidateSubPlacement();
+        }
+
+        // Deliberately called only on a push poll, a visibility transition or expiry.
+        // A retained line owns no live slot. It cannot suppress the next delivery.
+        private void SetCaptionOwner(IpSlot slot, bool show, bool remember)
+        {
+            bool dock = show && slot.Id == "cap" && slot.Kind == "caption" &&
+                !string.IsNullOrEmpty(slot.PpLine) && PpCaptionHost();
+            if (dock)
+                PaintPpCaption(slot.PpLine, slot.PpCanStay && DateTime.UtcNow >= slot.PpDimAt);
+            else if (_pp4 is { CapH: > 0f } view)
+            {
+                if (remember && slot.PpDocked && slot.PpCanStay && PpCaptionHost() &&
+                    _ppCapSession == OverlayMatchSerial && _igMode == IgMode.None && !_scorerShowing)
+                    PaintPpCaption(view.CapCache, true);
+                else PaintPpCaption(null, false);
+            }
+            bool moved = slot.PpDocked != dock;
+            slot.PpDocked = dock;
+            if (!moved && slot.Visible == show) return;
+            if (dock || !show) _mvPush[5].ClearHot();
+            slot.Visible = show; // logical lifetime for expiry, VAR, urgent delivery and cancellation
+            SetIpDisplay(slot.Holder, show && !dock);
+            if (moved && show && !dock)
+            {
+                slot.LastAlpha = -1f;
+                slot.CapLastSlideY = -999f;
+                ClampCapAboveCommentaryBar(slot);
+            }
+        }
+
         // The caption owns its textures independently of the optional PP board. HideInFmPush
         // releases the shared _ipOwnedTextures list, even on an interrupted build.
         private Texture2D _ipCapLeft, _ipCapRight, _ipCapPlay;
@@ -275,16 +341,22 @@ namespace SeasonReview
                     && char.IsLetter(spec[5]) ? char.ToUpperInvariant(spec[5]).ToString() : ResolveCapInitial(title));
             SetIpDisplay(slot.CapInitLbl, !hasImg);
             BindCaptionRing(slot, condition);
-            BindCaptionCause(slot, sub, look);
+            BindCaptionCause(slot, sub, nx, look);
             SetIpText(slot.CapNxLbl, ref slot.CapNxCache, _ipCapPlay == null && nx.Length > 0 ? "▶ " + nx : nx);
             LayoutCaption(slot, slot.CapWidth, slot.CapHeight);
             slot.AppliedCap = key;
         }
 
-        private void BindCaptionCause(IpSlot slot, string sub, InFmLook look)
+        private void BindCaptionCause(IpSlot slot, string sub, string nx, InFmLook look)
         {
             // Only our own tags may reach a rich label. Text containing markup remains plain.
             string line = NoEmoji(PlainPushText(sub));
+            // Reuse the existing sanitisation before adding any local rich-text tags.
+            // Keep the action exactly once. The PP label itself never parses markup.
+            string next = nx.Length == 0 ? "" : NoEmoji(PlainPushText(nx));
+            // NoWrap still honours explicit line breaks in source text.
+            string flat = next.Length == 0 ? line : line.Length == 0 ? next : line + " · " + next;
+            slot.PpLine = flat.Replace('\r', ' ').Replace('\n', ' ').Replace('\u2028', ' ').Replace('\u2029', ' ').Trim();
             bool decorate = !look.Light && line.IndexOf('<') < 0 && line.IndexOf('>') < 0;
             slot.Sub.enableRichText = decorate;
             if (decorate)

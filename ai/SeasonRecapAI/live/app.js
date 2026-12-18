@@ -21398,7 +21398,7 @@
         close(); /* goal-move-v1 */ toast('✥', '견본을 띄웠어요', '게임 화면 위의 견본을 끌어서 옮기고 완료를 누르세요.', false); return;
       }
       var os = e.target.closest('[data-ovstack]');
-      var ocp = e.target.closest('[data-ovcap]'); if (ocp) { var ost = ocp; ovSet('capStyle', ost.getAttribute('data-ovcap')); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === ost); }); capPvDraw(ov.querySelector('.co-cappv')); syncCaptionSpot(); try { overlayHostTick(state.data); } catch (er) { } return; }
+      var ocp = e.target.closest('[data-ovcap]'); if (ocp) { var ost = ocp; ovSet('capStyle', ost.getAttribute('data-ovcap')); capDockCfg(ost.getAttribute('data-ovcap')); [].forEach.call(ov.querySelectorAll('[data-ovcap]'), function (o) { o.classList.toggle('on', o === ost); }); capPvDraw(ov.querySelector('.co-cappv')); syncCaptionSpot(); try { overlayHostTick(state.data); } catch (er) { } return; }
       var look = e.target.closest('[data-ovcaplook]');
       if (look) {
         ovSet('capLook', look.getAttribute('data-ovcaplook'));
@@ -21842,6 +21842,8 @@
     if (cw !== capSent || (cw !== 'caption:off' && Date.now() - (state.capOnAt || 0) > 15000)) { capSent = cw; state.capOnAt = Date.now(); hostMessage(cw); }
   }
   var capSent = '';
+  /* cap-dock-v1 (GPT-139 1701, jacob 12-18 'd도 가능하게 옵션에'): '선수 기록 판 위' also tells the in-FM board (pieces.pp.cap) so FM's own 비서 line docks on the in-FM 선수 기록 판; only that one key changes, everything else in the saved config round-trips */
+  function capDockCfg(v) { var want = v === 'pp'; try { fetch('/api/infm/config', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var cfg = j && (j.cfg || (typeof j.on === 'boolean' ? j : null)); if (!cfg || !cfg.pieces || !cfg.pieces.pp || cfg.pieces.pp.cap === want) return; cfg.pieces.pp.cap = want; return fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }); }).catch(function () { }); } catch (e) { } }
   function capCfg() { var k = loadJson('yagobi.ovcap', {}) || {}; return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? k : {}; }
   // v5.18.6: a named corner, kept until the caption is dragged somewhere by hand.
   var CAP_SPOTS = [['tl', '왼쪽 위'], ['bl', '왼쪽 아래'], ['bc', '가운데 아래'], ['tr', '오른쪽 위'], ['br', '오른쪽 아래']];
@@ -21925,7 +21927,7 @@
       else if (w === 'goal') { if (f) saveJson('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else saveJson('yagobi.ovgoal', { pl: v }); }
       else if (w === 'pp') saveJson('yagobi.ovpp', { pl: v === 'br' ? 'br' : 'bl' });
     } else if (/^sz\./.test(n)) { var zk = loadJson('yagobi.ovzoom', {}) || {}, kd = n.slice(3); if (OVCK_Z[v]) zk[kd] = OVCK_Z[v]; else delete zk[kd]; saveJson('yagobi.ovzoom', zk); }
-    else if (n === 'capst') { if (/^(pin|pp|a|c)$/.test(v)) ovSet('capStyle', v); }   // ov-quick-v1
+    else if (n === 'capst') { if (/^(pin|pp|a|c)$/.test(v)) { ovSet('capStyle', v); capDockCfg(v); } }   // ov-quick-v1
     else if (n === 'strip') ovSet('strip', v === 'on');
     else if (n === 'gsz' || n === 'when') ovSet(n, v);
     else if (n === 'hold' || n === 'op') ovSet(n, +v);

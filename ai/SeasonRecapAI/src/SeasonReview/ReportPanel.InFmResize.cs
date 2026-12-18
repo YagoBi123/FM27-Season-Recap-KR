@@ -14,7 +14,12 @@ namespace SeasonReview
             private readonly InFmSizeState _size = new();
             private readonly VisualElement[] _handles = new VisualElement[4];
             private InFmSizeState.Size Axes => _size.Active;
-            private float _scale { get => Axes.Zoom; set => Axes.Zoom = value; }
+            private float _ppCapLimit;
+            private float _scale
+            {
+                get => _ppCapLimit > 0f ? Mathf.Min(Axes.Zoom, _ppCapLimit) : Axes.Zoom;
+                set => Axes.Zoom = value;
+            }
             internal float HeightRatio => Axes.Height;
             internal float R3Zoom => _scale;
             internal bool Compact { get { if (!_loaded) Load(); return _size.Compact; } }

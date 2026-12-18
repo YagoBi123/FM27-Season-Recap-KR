@@ -58,7 +58,14 @@ namespace SeasonReview
             if ((start >= _ifNextSwitch || InFmPushStore.PollAsked) && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _coinObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || _moObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || _recapOn || _open || LiveMatch.LiveNow))
             {
                 InFmPushStore.PollAsked = false;
-                try { SyncInFmSwitches(); } catch (Exception) { }
+                try
+                {
+                    SyncInFmSwitches();
+                    // Same switch cadence, no per-frame JSON or WebView access.
+                    bool dock = InFmCfg.HasJson && InFmCfg.GetBool("pp", "cap", false);
+                    if (_ppCapStyle != dock) { _ppCapStyle = dock; _ipNextLook = default; }
+                }
+                catch (Exception) { }
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
             SampleInFmSpoiler(start);
