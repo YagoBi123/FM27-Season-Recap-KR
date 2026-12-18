@@ -790,6 +790,7 @@
       try { gameAutoTick(prev, d); } catch (e) { }
       try { if (gameLive(d)) gsTrack(d); } catch (e) { }   // gstrip-v1: the goal moment is caught on every read, whatever room is open
       try { bgmBody(gameLive(d) ? bigmOf(d) : null); } catch (e) { }
+      if (!isOverlay && !isMini) try { layoutSync(d); } catch (e) { modDiag('addon.layout',e); }
       try { overlayHostTick(d); } catch (e) { }
       diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
       // hold-v1: H = 안전 멈춤. Steps that save (records, Y코인, FM training) wait; showing steps run. wprev = the data from
@@ -21625,6 +21626,56 @@
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
+  // Host geometry stays dormant until a saved layout exists or the editor opens.
+  var layoutKey = '', screenInfo, openLayout;
+  function layoutSend(cmd, key, data) {
+    var msg = 'addon:' + cmd + ':' + key;
+    'chat cap goal note pp ck fj rep'.split(' ').forEach(function (id) {
+      var p = data && data[id];
+      if (p && [p.x,p.y,p.zoom].every(Number.isFinite) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && p.zoom >= .6 && p.zoom <= 2)
+        msg += '|' + [id,p.x.toFixed(6),p.y.toFixed(6),p.zoom.toFixed(4)].join(',');
+    });
+    hostMessage(msg);
+  }
+  function layoutSync(d, force) {
+    var key = d && d.club && !state.noClub && careerKey(d, 'addon.layout') || '';
+    if (!force && key === layoutKey) return;
+    if (window.YG && YG.mods.addonlayout) YG.mods.addonlayout.invalidate();
+    if (window.__addonHost) hostMessage('addon:clear');
+    layoutKey = key; screenInfo = openLayout = null;
+    if (!key || !window.__addonHost) return;
+    var data = loadJson(key, null);
+    if (!data) return;
+    Object.keys(data).filter(k => /^\d{3,5}x\d{3,5}@\d{2,4}$/.test(k)).slice(0,64).forEach(k => layoutSend('cache', k, data[k]));
+    hostMessage('addon:probe');
+  }
+  window.__addonScreen = function (s) {
+    if (!layoutKey || !s || !/^\d{3,5}x\d{3,5}@\d{2,4}$/.test(s.key)) return;
+    var mod = window.YG && YG.mods.addonlayout;
+    if (screenInfo && (screenInfo.key !== s.key || screenInfo.w !== s.w || screenInfo.h !== s.h) && mod) mod.invalidate();
+    screenInfo = s;
+    layoutSend('layout',s.key,(loadJson(layoutKey,null) || {})[s.key]);
+    if (openLayout) openLayout(s);
+  };
+  window.__addonEdit = function () {
+    if (isMini || isOverlay) return;
+    layoutSync(state.data);
+    var key = layoutKey;
+    if (!key) return toast('⚽','구단을 확인한 뒤 열어 주세요','세이브를 불러오면 배치를 저장할 수 있어요.',false);
+    loadMod('addonlayout', function () {
+      if (key !== layoutKey || !YG.mods.addonlayout) return;
+      var show = openLayout = function (s) {
+        if (openLayout !== show) return;
+        openLayout = null;
+        YG.mods.addonlayout.open({ key, club:state.data.club, screen:s,
+          current:() => key === layoutKey && (!s || screenInfo && s.key === screenInfo.key),
+          edit:on => window.__addonHost && hostMessage(on ? 'addon:edit' : 'addon:idle'),
+          apply:() => layoutSync(state.data,true) });
+      };
+      if (window.__addonHost && hostMessage('addon:probe')) setTimeout(() => show(null),1200);
+      else show(null);
+    }, paneFail);
+  };
   function ovMvBtns() { return (window.__ovAll ? '<button type="button" class="ov-undo" data-ovundo="1">되돌리기</button>' : '') + '<button type="button" data-ovdone="1">' + (window.__ovAll ? '모두 완료' : '완료') + '</button>'; }
   function ovMoveAll() { return !!(window.__ovAll && !isOverlay && hostMessage('overlay:moveall')); }
   /* gs-tl-fix (Fable M1/M2): the top-left default yields to a chat or own-window 비서 already set top left, and to the 방송 플러그인 whose goal card
