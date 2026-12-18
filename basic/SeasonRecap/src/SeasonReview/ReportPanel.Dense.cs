@@ -29,6 +29,7 @@ namespace SeasonReview
             if (cover) DenseIdentity(host);
 
             float room = Math.Max(220f, SeasonPageWidth - 16f - PanelLayout.ScrollBarRoom);
+            _denseTitled.Clear();
             var groups = new List<DenseGroup>();
             for (int p = 0; p < Math.Max(1, tab.Parts.Count); ++p)
             {
@@ -102,7 +103,9 @@ namespace SeasonReview
                         card.style.flexShrink = new StyleFloat(1f);
                         card.style.flexBasis = new StyleLength(0f);
                         if (c > 0) card.style.marginLeft = new StyleLength(8f);
-                        if (widest <= 360f) card.style.maxWidth = new StyleLength(510f);
+                        // rcx-kit9-v1 (2560: right third empty): two or three short cards share the line; only a
+                        // lone short card keeps a cap, half the page, so its label and value stay close.
+                        if (widest <= 360f && count == 1) card.style.maxWidth = new StyleLength(Math.Max(510f, room * .5f));
                     }
                     line.Add(card);
                 }
@@ -169,6 +172,8 @@ namespace SeasonReview
             return label;
         }
 
+        private readonly HashSet<string> _denseTitled = new();
+
         private VisualElement DenseCard(DenseGroup group)
         {
             var part = group.Part;
@@ -186,7 +191,9 @@ namespace SeasonReview
                 _headingSink?.Add((caption, heading));
                 titled = true;
             }
-            if (group.Blocks[0].Source is not Subheading &&
+            // rcx-kit9-v1 (PC kit9: '대회 성적' ×3, '주요 출전 명단' ×3): the section title heads only the first card
+            // of its part that has no title of its own; a cup card is headed by the cup.
+            if (!group.Blocks.Any(b => b.Source is Subheading or CompetitionCard) && _denseTitled.Add(part.Id ?? "") &&
                 _model.Document?.Sections.FirstOrDefault(s => s.Id == part.Id) is { } section)
                 Heading(section.Title);
             foreach (var b in group.Blocks.OrderBy(b => b.Source is Subheading ? 0 :

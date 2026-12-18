@@ -94,7 +94,7 @@ namespace SeasonReview
         {
             var games = _d.Matches.Where(m => !m.Friendly && m.Date.HasValue).OrderBy(m => m.Date.Value).ToList();
             if (games.Count < 5) return;
-            var report = new MonthReport { Title = _s.Get("month.title"), Note = _s.Get("month.note"), BestLabel = _s.Get("month.best") };
+            var report = new MonthReport { Title = _s.Get("month.title"), Note = _s.Get("month.note"), BestLabel = _s.Get("month.best"), ScoreLabel = _s.Get("month.score") };
             foreach (var g in games.GroupBy(m => (m.Date.Value.Year, m.Date.Value.Month)))
             {
                 var list = g.ToList();

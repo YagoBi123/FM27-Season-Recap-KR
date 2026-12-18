@@ -390,7 +390,7 @@ namespace SeasonReview
         {
             var f = Rx.Flow;
             if (f.Months.Length == 0) return;
-            var card = RxCard(parent, "월별 경기당 승점", top, "월을 누르면 마지막 경기로 이동");
+            var card = RxCard(parent, "월별 경기당 승점", top, "리그 경기 · 월을 누르면 마지막 경기로");
             // lt-one-v1: share > 0 = the card sits in a side column of that share of the width.
             int per = Math.Max(1, (int)(RxWidth * (share > 0f ? share * .92f : RxSmall ? .92f : RxWide ? .74f : .63f) /
                 (96f * Math.Max(1f, TextScale))));

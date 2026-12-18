@@ -1813,7 +1813,7 @@ namespace SeasonReview
                 if (_panelSize == PanelSize.Full)
                 {
                     split.style.width = new StyleLength(Length.Percent(100f));
-                    split.style.maxWidth = new StyleLength(1536f);
+                    split.style.maxWidth = new StyleLength(1760f);   // rcx-kit9-v1: was 1536 (blank strips beside the rail at 2560)
                     split.style.alignSelf = new StyleEnum<Align>(Align.Center);
                 }
                 split.style.flexDirection = _rowDirection;
@@ -2250,6 +2250,14 @@ namespace SeasonReview
             return Spaced(row, 4f, 4f);
         }
 
+        // rcx-kit9-v1 (PC kit9: 'Jay Stansfi…'): a long name on the pitch keeps the surname whole, FM style.
+        private static string PitchName(string name)
+        {
+            if (string.IsNullOrEmpty(name) || name.Length <= 11) return name;
+            int space = name.IndexOf(' ');
+            return space > 0 && space < name.Length - 1 ? name.Substring(0, 1) + ". " + name.Substring(space + 1) : name;
+        }
+
         private VisualElement PitchLine(PanelRow lineup)
         {
             var grass = new Color(0.145f, 0.263f, 0.173f, 1f);
@@ -2291,7 +2299,7 @@ namespace SeasonReview
                     image.Add(KitShirt(34f, player.Number));
                     cell.Add(image);
                 }
-                var name = Text(player.Name, 14f, TextColor, wrap: false);
+                var name = Text(PitchName(player.Name), 14f, TextColor, wrap: false);
                 name.style.maxWidth = new StyleLength(Length.Percent(100f));
                 name.style.backgroundColor = new StyleColor(new Color(0.02f, 0.06f, 0.04f, 0.72f));
                 name.style.borderTopLeftRadius = name.style.borderTopRightRadius =

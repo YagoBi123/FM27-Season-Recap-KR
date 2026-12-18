@@ -1200,7 +1200,7 @@ namespace SeasonReview
                 }
                 else
                 {
-                    tile.style.width = new StyleLength(96f);
+                    tile.style.width = new StyleLength(136f);   // rcx-kit9-v1: 96 cut '경기당 1.33점 · 1…'
                     tile.style.marginRight = new StyleLength(6f);
                 }
                 tile.style.marginBottom = new StyleLength(6f);
@@ -1347,6 +1347,14 @@ namespace SeasonReview
                         lines[0].Insert(0, PitchMark(atTop: true, circle: false));
                         lines[lines.Count - 1].Insert(0, PitchMark(atTop: false, circle: false));
                         middle.Insert(0, PitchMark(atTop: true, circle: true));
+                        // rcx-kit9-v1 (PC kit9: the circle ran over the name above the halfway line): the row
+                        // above draws its own top half behind its players, and each row clips at its edge.
+                        if (_clip)
+                        {
+                            var above = lines[lines.Count / 2 - 1];
+                            above.Insert(0, PitchMark(atTop: false, circle: true));
+                            above.style.overflow = middle.style.overflow = _hidden;
+                        }
                     });
                 }
             }
@@ -1365,7 +1373,8 @@ namespace SeasonReview
                 mark.style.width = mark.style.height = new StyleLength(size);
                 mark.style.left = new StyleLength(Length.Percent(50f));
                 mark.style.marginLeft = new StyleLength(-size / 2f);
-                mark.style.top = new StyleLength(-size / 2f);
+                if (atTop) mark.style.top = new StyleLength(-size / 2f);
+                else mark.style.bottom = new StyleLength(-size / 2f);
                 mark.style.borderTopLeftRadius = mark.style.borderTopRightRadius =
                     mark.style.borderBottomLeftRadius = mark.style.borderBottomRightRadius = new StyleLength(size / 2f);
                 mark.style.borderTopWidth = mark.style.borderBottomWidth =

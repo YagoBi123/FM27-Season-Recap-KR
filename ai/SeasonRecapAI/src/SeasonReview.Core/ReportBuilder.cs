@@ -868,7 +868,7 @@ namespace SeasonReview
         private void DealTable(ReportSection section, string titleKey, string clubKey, List<TransferDeal> deals)
         {
             bool arrivals = titleKey == "transfers.arrivals";
-            double totalFee = deals.Where(t => !t.Loan).Sum(t => t.Fee);
+            double totalFee = deals.Sum(t => t.Fee);   // rcx-kit9-v1: loan fees count too, as in 수입·지출 이적료
             section.Add(new Subheading { Text = $"{_s.Get(titleKey)} ({deals.Count})" + (totalFee > 0 ? " · " + _s.Format("xbook.total", ("fee", Cash(totalFee))) : ""), Key = "xbook.ledger" });   // full width in the HTML
             if (deals.Count == 0) { section.Add(new Paragraph { Text = _s.Get("common.none") }); return; }
             var table = arrivals
@@ -881,7 +881,7 @@ namespace SeasonReview
             {
                 var list = deals.Where(t => Win(t) == w).OrderBy(t => t.Date ?? DateTime.MaxValue).ThenBy(t => t.Player, StringComparer.Ordinal).ToList();
                 if (list.Count == 0) continue;
-                double wf = list.Where(t => !t.Loan).Sum(t => t.Fee);
+                double wf = list.Sum(t => t.Fee);
                 var band = new string[table.Headers.Length];
                 for (int i = 0; i < band.Length; i++) band[i] = "";
                 band[0] = _s.Get(w == 0 ? "xbook.summer" : slash ? "xbook.winter" : "xbook.winter.spring");

@@ -1859,6 +1859,7 @@ stock.note = A make-believe value from the signing verdict and ratings, not the 
 month.title = 📅 Monthly report card
 month.label = Month {month}
 month.best = Best:
+month.score = GF:GA
 month.note = Grades from points per competitive game that month (A+ 2.5+ · A 2.2 · B+ 1.9 · B 1.6 · C 1.3 · D 1.0 · below F).
 road.title = 🛣️ Career road
 road.note = Gold = title · green = promotion/continental · red = relegation · ✈ = new club
@@ -2520,7 +2521,7 @@ jinx.days = By weekday
 jinx.situations = By situation
 jinx.findings = This team's jinxes
 jinx.note = Bars show points per game (max 3); the line is the season average. Jinxes need three games or more.
-jinx.average = Season average {ppg} points per game
+jinx.average = Season average {ppg} points per game (all competitions)
 jinx.tone.good = Lucky charm
 jinx.tone.bad = Jinx
 jinx.sit.midweek = Midweek games
