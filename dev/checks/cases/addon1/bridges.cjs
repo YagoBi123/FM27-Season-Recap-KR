@@ -20,6 +20,7 @@ const ctx={state:new Proxy({data:d},{set(o,k,v){if(k==='addonEv'&&v)events.push(
  COACH_SRC:'fixture',mnMineHome:(_,m)=>m.mineHome,mcMinute:m=>+m.time,mcMarkCopy:l=>structuredClone(l),spoilSc:()=>({wait:false}),mcIncRaw:t=>/inj/i.test(String(t))?'inj':''};
 ctx.window=ctx;vm.createContext(ctx);
 vm.runInContext(fragment('  function careerKey(d, what)','  function lastName(')+fragment('  var layoutKey =','  function ovMvBtns()')+fragment('  var rulesKey,','  function coachMatchTick('),ctx);
+map.set('yagobi.addon.alerts.A',{}); // saved, all off (a save with nothing saved starts with defaults on: addon-def-v1)
 for(let i=0;i<3;i++){ctx.layoutSync(d);ctx.addonTick(d,null)}
 assert.deepEqual(loads,[]); assert.equal(msgs.filter(m=>m.includes('probe')).length,0);
 const L='yagobi.addon.layout.A', A='yagobi.addon.alerts.A', F='yagobi.cofeed';

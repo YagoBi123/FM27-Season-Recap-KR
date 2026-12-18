@@ -19,8 +19,9 @@ const groupKeys = {
 const ids = Object.values(groupKeys).flat();
 const defaults = {cond:60, inj:1, card:1, foul:1, loss:4, air:20, yellow:4, dry:15, chance:3, blank:1,
   xg:.5, keypass:3, multi:2, impact:10, lead:3, adv:10, level:80};
-const captions = ['cond','foul','dry','lead','level'];
-const base = Object.fromEntries(ids.map(k=>[k,{on:false,n:defaults[k],where:captions.includes(k)?'caption':'toast'}]));
+const captions = ['cond','card','foul','dry','lead','level'];   // 카드 → 비서 자막 (visible over FM)
+// addon-def-v1: a new save starts with 체력·부상·카드 on
+const base = Object.fromEntries(ids.map(k=>[k,{on:['cond','inj','card'].includes(k),n:defaults[k],where:captions.includes(k)?'caption':'toast'}]));
 const old = {
   cond:{on:true,n:60,where:'caption'}, inj:{on:true,n:1,where:'toast'},
   card:{on:true,n:1,where:'toast'}, yellow:{on:true,n:4,where:'toast'}, xg:{on:false,n:.65,where:'caption'}
@@ -83,7 +84,7 @@ async function check(page,width,height) {
   }
   await open(null);
   await counts(base);
-  await fit('all off');
+  await fit('defaults');
   assert.deepEqual(await save(),base);
   await open(old);
   const example={...base,...old};

@@ -4,7 +4,7 @@
   const Y = window.YG;
   if (!Y || !Y.mods || Y.mods.addonbuilder) return;
   const specs = {
-    cond:   { title:'선수 체력', subject:'우리 팀 · 현재 뛰는 선수', unit:'%', op:'미만', lo:1, hi:100, step:1, n:60, where:'caption',
+    cond:   { def:1, title:'선수 체력', subject:'우리 팀 · 현재 뛰는 선수', unit:'%', op:'미만', lo:1, hi:100, step:1, n:60, where:'caption',
       help:'교체되거나 퇴장한 선수는 제외해요. 체력 기록이 없는 선수도 건너뛰어요.',
       note:'기준보다 낮아지는 순간 한 번 알려요. 여러 명이면 한 줄로 묶어요.' },
     yellow: { title:'우리 팀 누적 경고', subject:'이번 경기 · 우리 팀 전체', unit:'장', op:'이상', lo:1, hi:11, step:1, n:4, where:'toast',
@@ -13,9 +13,9 @@
     xg:     { title:'상대 xG 급증', subject:'상대 팀 · 최근 10분 증가량', unit:'xG', op:'이상', lo:.01, hi:10, step:.01, n:.5, where:'toast',
       help:'최근 10분 동안 늘어난 상대 xG를 비교해요. 기록이 끊기면 10분을 다시 채워요.',
       note:'기준 아래로 내려갔다가 다시 도달해야 해요. 알림 간격은 최소 10분이에요.' },
-    inj:    { title:'우리 선수 부상', subject:'우리 팀 · 뛰는 선수', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'부상 시',
+    inj:    { def:1, title:'우리 선수 부상', subject:'우리 팀 · 뛰는 선수', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'부상 시',
       help:'FM 경기 기록에 우리 선수 부상이 새로 뜨면 한 번 알려요. 교체는 FM에서 직접 해 주세요.' },
-    card:   { title:'우리 선수 카드', subject:'우리 팀 · 경고와 퇴장', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'경고·퇴장 시',
+    card:   { def:1, title:'우리 선수 카드', subject:'우리 팀 · 경고와 퇴장', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'caption', fixed:'경고·퇴장 시',
       help:'경고나 퇴장을 받은 선수의 이름을 알려요. 경고라면 한 장 더 받으면 퇴장이라는 안내를 덧붙여요.' },
     foul:   { title:'경고 뒤 추가 파울', subject:'우리 팀 · 경고를 받고 뛰는 선수', unit:'회', op:'이상', lo:1, hi:3, step:1, n:1, where:'caption',
       help:'경고가 나온 다음 분부터 파울을 세요. 54분에 경고를 받았다면 55분부터 세요.',
@@ -75,7 +75,7 @@
     if (!x || typeof x!=='object' || Array.isArray(x) || Object.keys(x).some(k=>!ids.includes(k))) throw Error();
     const rules = {};
     for (const k of ids) {
-      const a = specs[k], v = k in x ? x[k] : {on:false,n:a.n,where:a.where};
+      const a = specs[k], v = k in x ? x[k] : {on:raw===null && !!a.def,n:a.n,where:a.where};   // addon-def-v1: a new save starts with the a.def rules on
       if (!v || Object.keys(v).length!==3 || typeof v.on!=='boolean' || !valid(k,v.n) || !['caption','toast'].includes(v.where)) throw Error();
       rules[k] = {on:v.on,n:v.n,where:v.where};
     }

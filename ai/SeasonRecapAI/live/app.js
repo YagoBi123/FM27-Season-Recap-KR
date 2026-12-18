@@ -20903,7 +20903,7 @@
     var key = d && d.club && !state.noClub && careerKey(d,'addon.alerts');
     if (key !== rulesKey) {
       rulesKey = key; pendingRules = null;
-      rules = key && loadJson(key,null);
+      rules = key && (loadJson(key,null) || {cond:{on:!0,n:60,where:'caption'},inj:{on:!0,n:1,where:'toast'},card:{on:!0,n:1,where:'caption'}});   // addon-def-v1
       if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
       if (!rules || !Object.keys(rules).some(k => rules[k] && rules[k].on === true)) rules = null;
     }
@@ -21129,8 +21129,7 @@
       try { advLog(d, m, mh, selected, min, us, ts); } catch (e) { }
     }
     if (follow && /^(ack|res):/.test(ev.id)) follow.sent();   // never the same line twice in a match
-    // co-fast-v1 (버밍엄 스완지전 1/30: FM 핵심 하이라이트로 58'→83'이 실제 30초, 비서 카드 6장이 안 읽힌 채 쌓임): when the last line
-    // came under 25 s ago but 5+ match minutes back, FM is running fast → an advice card says how to catch it (read/guide only)
+    // co-fast-v1: last line <25 s ago but 5+ match minutes back = FM running fast → hint how to catch up
     try { var pv = cur.log[0]; if (pv && pv.at && Date.now() - pv.at < 25000 && min - (cur.said || 0) >= 5 && !/^(goal|lead2|conceded|varus|varthem)$/.test(ev.k)) ev.when = ev.when + ' · ⏸ Space로 멈춤'; } catch (e) { }   /* fast-short-v1 (Fable round 2): the hint took a third of the line before the advice */
     ev.at = Date.now(); cur.said = min; cur.kAt = cur.kAt || {}; cur.kAt[ev.k] = min; if (ev.k === 'press') cur.pressV = cur.pressSw; cur.log.unshift(ev); coRec(id, ev, min); if (cur.log.length > 6) cur.log.pop();
     try {
