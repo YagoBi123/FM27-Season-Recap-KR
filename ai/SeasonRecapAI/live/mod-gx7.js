@@ -485,10 +485,6 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     function lrRows(d) {
       const s = d.status, list = d.table;
       if (!Array.isArray(list) || !lrInt(s.size) || list.length !== +s.size || list.length < 2) return null;
-      // A short table and status.size can come from the same partial read.
-      if (list.length < 10 && !(d.division && d.season && Array.isArray(d.seasonLines) &&
-        d.seasonLines.some(l => l && !l.current && l.season && l.season !== d.season &&
-          l.division === d.division && lrInt(l.teams) && +l.teams === list.length))) return null;
       const names = new Set(), rows = new Array(list.length);
       let mine;
       for (const row of list) {
@@ -504,6 +500,23 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         }
       }
       return mine ? rows : null;
+    }
+    // A first-season small league needs no archive. lrRows already checks the
+    // declared size, all places and our record. Count both sides of each result.
+    function lrSmallLeague(rows, s) {
+      if (!rows) return false;
+      let wins = 0, draws = 0, losses = 0;
+      for (const row of rows) {
+        if (![row.won, row.drawn, row.lost].every(v => lrInt(v) && +v >= 0) ||
+            +row.played !== +row.won + +row.drawn + +row.lost ||
+            +row.points !== 3 * row.won + +row.drawn) return false;
+        if (row.mine && ['won','drawn','lost'].some(k =>
+          s[k] != null && (!lrInt(s[k]) || +s[k] !== +row[k]))) return false;
+        wins += +row.won;
+        draws += +row.drawn;
+        losses += +row.lost;
+      }
+      return wins === losses && draws % 2 === 0;
     }
     function lrMast(d, s, ppg) {
       const part = (k, v, cls) => '<span>' + esc(k) + '<b class="gx7-' + cls + '">' + esc(v) + '</b></span>';
@@ -814,6 +827,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       template.innerHTML = original || '';
       const old = template.content;
       const rows = old && old.querySelector('.td-goal .hm-saved') ? null : lrRows(d);
+      const count = Array.isArray(d.table) ? d.table.length : 0;
+      if (((lrInt(d.status.size) && +d.status.size < 10) || (count > 0 && count < 10)) &&
+          !lrSmallLeague(rows, d.status)) return original || '';
       let games = [];
       try {
         const season = Y.seasonGames && Y.seasonGames(d);

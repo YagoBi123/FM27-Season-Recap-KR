@@ -82,8 +82,8 @@ namespace SeasonReview
                 if (v.Target is int aim && v.Position is int here)
                 {
                     int distance = aim - here;
-                    string message = distance == 0 ? "목표 순위 도달" :
-                        $"목표보다 {Math.Abs(distance)}계단 " + (distance > 0 ? "위" : "아래");
+                    string message = distance == 0 ? "현재 순위와 같아요" :
+                        $"현재 {Math.Abs(distance)}계단 " + (distance > 0 ? "위" : "아래");
                     RxHomeText(card, $"목표 {aim}위 추정   ·   " + message, SeasonInk(distance >= 0 ? "good" : "bad"), true);
                 }
                 else RxHomeText(card, "목표와 현재 순위를 비교할 정보가 부족해요.", DimColor);
@@ -133,7 +133,7 @@ namespace SeasonReview
             if (zones.Length == 0 && !v.Target.HasValue) return;
             var legend = RxLine(card);
             legend.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
-            if (v.Target.HasValue) RxLabel(legend, "━ 목표선   ", RxHomeSize, TextColor, true, 0f);
+            if (v.Target.HasValue) RxLabel(legend, "━ 목표선(추정)   ", RxHomeSize, TextColor, true, 0f);
             foreach (string zone in zones)
             {
                 RxLabel(legend, "■ ", RxHomeSize, ZoneColor(zone), false, 0f);
@@ -239,7 +239,7 @@ namespace SeasonReview
                 var change = shift == 0 ? "리그 순위 유지" : $"리그 {Math.Abs(shift)}계단 " + (shift > 0 ? "상승" : "하락");
                 RxLabel(footer, change, RxHomeSize, shift == 0 ? DimColor : SeasonInk(shift > 0 ? "good" : "bad"), true, 1.2f, true);
             }
-            else RxLabel(footer, "순위 변동 자료 부족", RxHomeSize, DimColor, false, 1.2f, true);
+            else RxLabel(footer, "비교할 순위가 없어요.", RxHomeSize, DimColor, false, 1.2f, true);
         }
 
         private void RxHomeRecent(VisualElement card, RecapRcx.HomeView v)

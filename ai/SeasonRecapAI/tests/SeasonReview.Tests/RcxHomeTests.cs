@@ -202,16 +202,16 @@ namespace SeasonReview.Tests
             Assert.Equal("C · 7.80 · 3경기 · 4일부터", v.Rating);
             Assert.Equal("A · 이달의 선수", v.Award);
             d.RecapMonth.from = "not-a-date";
-            Assert.Contains("기록이 없습니다", Project(d).Rating);
+            Assert.Contains("기록이 없어요.", Project(d).Rating);
             d.RecapMonth.from = "2029-05-04";
             d.RecapMonth.current = false;
-            Assert.Contains("기록이 없습니다", Project(d).Rating);
+            Assert.Contains("기록이 없어요.", Project(d).Rating);
             d.RecapMonth.current = true;
             d.Date = Today.AddDays(1);
-            Assert.Contains("기록이 없습니다", Project(d).Rating);
+            Assert.Contains("기록이 없어요.", Project(d).Rating);
             d.Date = Today.AddMonths(1);
-            Assert.Contains("기록이 없습니다", Project(d).Award);
-            Assert.Contains("기록이 없습니다", Project(d).Rating);
+            Assert.Contains("기록이 없어요.", Project(d).Award);
+            Assert.Contains("기록이 없어요.", Project(d).Rating);
             Assert.Equal("A · 이달의 선수", v.Award);
         }
 

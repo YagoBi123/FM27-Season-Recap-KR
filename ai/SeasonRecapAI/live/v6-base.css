@@ -778,6 +778,9 @@ body.v6 .ks-cv{display:flex;align-self:start;flex-direction:column;gap:4px;min-w
 body.v6 .ks-cv:only-child{grid-column:1/-1}
 body.v6 .ks-cv .ks-mh{padding:5px 9px;font:900 12.5px/1.2 Georgia,"Noto Serif KR",serif;border-bottom:2px solid var(--uin9,#1a1a1a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.v6 .ks-cv b{padding:4px 9px 0;font:900 16px/1.25 Georgia,"Noto Serif KR",serif;color:var(--uin7,#111);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+body.v6 .ks-cv.ks-no-lead{align-self:stretch;min-height:144px}
+body.v6 .ks-cv.ks-no-lead > b{margin-block:auto;padding-block:0;text-align:center}
+body.v6 .ks-cv.ks-no-lead > small{margin-top:0}
 body.v6 .ks-cv .ks-lead{margin:3px 9px 0;padding-top:5px;border-top:1px solid #8886;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 body.v6 .ks-cv small{padding:0 9px;font-size:12px;color:var(--uin18,#555);margin-top:auto}
 body.v6 .ks-cv:hover{outline:2px solid var(--acc)}

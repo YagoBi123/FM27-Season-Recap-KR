@@ -225,10 +225,10 @@ namespace SeasonReview
 
             private static (int?, int, string) ContractCount(PlayerSeason[] squad, DateTime? date)
             {
-                if (squad.Length == 0) return (null, 0, "선수단 기록이 없습니다");
-                if (date is not DateTime today) return (null, 0, "경기 날짜가 없습니다");
+                if (squad.Length == 0) return (null, 0, "선수단 기록이 없어요.");
+                if (date is not DateTime today) return (null, 0, "경기 날짜가 없어요.");
                 int max = squad.Max(p => p.Minutes);
-                if (max <= 0) return (null, 0, "출전 시간 기록이 없습니다");
+                if (max <= 0) return (null, 0, "출전 시간 기록이 없어요.");
                 int count = 0, unknown = 0, eligible = 0;
                 foreach (var p in squad)
                 {
@@ -240,18 +240,18 @@ namespace SeasonReview
                     var days = (end.Date - today.Date).TotalDays;
                     if (days >= 0 && days <= 6 * 365.25 / 12) count++;
                 }
-                if (unknown != 0 && unknown == eligible) return (null, unknown, "계약 만료일이 없습니다");
+                if (unknown != 0 && unknown == eligible) return (null, unknown, "계약 만료일이 없어요.");
                 return (count, unknown, null);
             }
 
             private static string MonthRating(MonthBook.Month month, DateTime? date, PlayerSeason[] squad)
             {
-                if (date is not DateTime today) return "경기 날짜가 없습니다";
+                if (date is not DateTime today) return "경기 날짜가 없어요.";
                 if (month?.players == null || !month.current || month.month != today.ToString("yyyy-MM", CultureInfo.InvariantCulture) ||
                     month.to != today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ||
                     !DateTime.TryParseExact(month.from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start) ||
                     start.Year != today.Year || start.Month != today.Month || start > today)
-                    return "이번 달 평점 기록이 없습니다";
+                    return "이번 달 평점 기록이 없어요.";
 
                 // Same selection as monthMvp. Prefer two appearances, break a tie
                 // by attacking contributions. A name alone must have a unique owner.
@@ -261,14 +261,14 @@ namespace SeasonReview
                 int min = rated.Any(x => x.apps >= 2) ? 2 : 1;
                 var winner = rated.Where(x => x.apps >= min).OrderByDescending(x => x.rating)
                     .ThenByDescending(x => x.goals + x.assists).FirstOrDefault();
-                if (winner == null) return "확인된 월간 출전 평점이 없습니다";
+                if (winner == null) return "확인된 월간 출전 평점이 없어요.";
                 string note = start.Day > 3 ? $" · {start.Day}일부터" : "";
                 return $"{winner.name} · {winner.rating.Value.ToString("0.00", CultureInfo.InvariantCulture)} · {winner.apps}경기{note}";
             }
 
             private static (string, bool) MonthlyAward(SeasonData d)
             {
-                if (d.Date is not DateTime today) return ("경기 날짜가 없습니다", false);
+                if (d.Date is not DateTime today) return ("경기 날짜가 없어요.", false);
                 // An actual dated award, never inferred from the highest rating,
                 // Player of the Match, or a season award without a month.
                 SeasonAward Find(List<SeasonAward> rows) => SeasonDetails.Rows(rows)
@@ -280,7 +280,7 @@ namespace SeasonReview
                     .OrderByDescending(a => a.Date).FirstOrDefault();
                 var official = d.Unavailable?.Contains("awards") == true ? null : Find(d.Awards);
                 var award = official ?? Find(d.Details?.Awards);
-                return award == null ? ("이번 달 선수상 기록이 없습니다", false)
+                return award == null ? ("이번 달 선수상 기록이 없어요.", false)
                     : (award.Recipient + " · " + award.Name, official == null);
             }
         }
