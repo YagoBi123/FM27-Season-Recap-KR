@@ -6,6 +6,11 @@
 # 결과: <out>/report.md (통과/실패 표), result.json. 실패면 exit 1.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; P="$R/dev/perf"
+# Standalone parser budget: works on the supplied AI-only tree, with no npm, git, or browser.
+if [ "${1:-}" = --entries-only ]; then
+  shift
+  exec python3 -B "$P/entry_weight.py" "$@"
+fi
 ROUNDS=2; SECS=30; OUTD=""; POS=(); V6=""; LITE=""; NOSPLIT=""; MIGONLY=""
 while [ $# -gt 0 ]; do case "$1" in
   --quick) ROUNDS=2; SECS=12 ;;
@@ -75,8 +80,19 @@ for r in $(seq 1 "$ROUNDS"); do
   echo "2) 측정 $r/$ROUNDS: $BL"; : > "$W/run-base/applog.txt"; LIVE_DIR="$W/base" node "$P/measure.js" 27181 "$W/run-base" "$W/seed.json" "$OUTD/$BL.r$r.json" "$SECS"
   echo "   측정 $r/$ROUNDS: $HL"; : > "$W/run-head/applog.txt"; GATE_LS="$HLS" LIVE_DIR="$W/head" node "$P/measure.js" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.r$r.json" "$SECS"
 done
+# B4: cold modules are measured once per build, outside the CPU measurement rounds.
+echo "B4) 시작 파일·요청 비용"
+HOST="$R/ai/SeasonRecapAI/src"
+if [ "$HEAD" != WORKTREE ]; then
+  mkdir -p "$W/entry-host"
+  git -C "$R" archive "$HEAD" ai/SeasonRecapAI/src/SeasonReview/LiveServer.cs ai/SeasonRecapAI/src/Yagobi/Program.cs | tar -x -C "$W/entry-host"
+  HOST="$W/entry-host/ai/SeasonRecapAI/src"
+fi
+python3 -B "$P/entry_weight.py" --live "$W/head" --host "$HOST" --record --out "$OUTD/$HL.parser.json"
+node "$P/entry_probe.cjs" 27181 "$W/run-base" "$W/seed.json" "$OUTD/$BL.entry.json"
+GATE_LS="$HLS" node "$P/entry_probe.cjs" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.entry.json"
 echo "3) 비교"
-set +e; python3 "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?
+set +e; YG_REQUIRE_ENTRIES=1 python3 -B "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?
 # 4) 포메이션 그림 점검 (jacob 12-05 "포메이션 관련은 항상 더블체크"): 새 버전 서버로 dev/checks/formations.py --quick
 echo "4) 포메이션 그림 점검 (새 버전)"
 V6="$V6" LITE="$LITE" python3 "$R/dev/checks/formations.py" --quick --jobs 3 --url "http://127.0.0.1:27182/" --out "$OUTD/formations" | tail -12; FRC=${PIPESTATUS[0]}
