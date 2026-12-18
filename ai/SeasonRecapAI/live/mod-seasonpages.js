@@ -593,11 +593,10 @@
       + awc('도움왕', topA && topA.assists ? topA : null, topA ? topA.assists + '도움' : '', topA ? line(topA) : '') + awc('영플레이어 · 21세 이하', young, young ? num(young.rating, 2) : '', young ? line(young) : '')
       + awc('철인 · 최다 출전 시간', iron && iron.minutes ? iron : null, iron ? num(iron.minutes) + '분' : '', iron ? line(iron) : '') + '</div></div>';
     P.push(['베스트 XI · 올해의 선수', xi, 'xi']);
-    // v5.16.7: the season's best XI twice, by FM rating and by Yagobi score, side by side.
+    // rt-one-v1 ②: 시즌 기록 왕 (was FM vs 야고비 best XIs)
     try {
-      var bxDays = {}; (perfAll(d).games || []).forEach(function (g) { if (g.date) bxDays[g.date] = 1; });
-      var bxRecs = mcStore(d).list.filter(function (r) { return r && r.date && bxDays[r.date]; }), BX = bxRecs.length >= 6 ? bxiData(d, bxRecs, 0.3) : null;
-      if (BX && !ysMode()) P.push(['베스트 11 · FM vs 야고비', '<div class="rc-body rc-bx"><div class="rc-bxc"><span class="rc-kick">FM 평점 베스트 11</span>' + bxiHtml(BX, 'fm') + '</div><div class="rc-bxc"><span class="rc-kick">야고비 점수 베스트 11</span>' + bxiHtml(BX, 'ys') + '</div></div>', 'bxi']);
+      var LD = rcLeaders(d);
+      if (LD.length >= 3) P.push(['시즌 기록 왕', '<div class="rc-body rc-ld" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + LD.slice(0, 6).map(function (L) { var f = L.top[0]; return '<div class="rc-ldc" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px"><span class="rc-kick">' + esc(L.t) + '</span><div style="display:flex;align-items:center;gap:8px;margin-top:6px">' + faceHtml(f.p.id, f.p.name, 'face') + '<b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.p.name) + '</b><b style="font-size:26px;color:var(--acc)">' + f.v + '</b></div>' + L.top.slice(1, 3).map(function (q, j) { return '<div style="display:flex;gap:8px;font-size:12.5px;color:var(--muted);margin-top:4px"><span>' + q.r + '위</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(q.p.name) + '</span><b>' + q.v + '</b></div>'; }).join('') + '</div>'; }).join('') + '</div>', 'bxi']);
     } catch (e) { }
     // 3 — squad in numbers
     var scorers = sq.filter(function (p) { return p.goals > 0; }).length, mins = 0, ageSum = 0, yMin = 0; sq.forEach(function (p) { if (p.minutes > 0 && p.age) { mins += p.minutes; ageSum += p.age * p.minutes; if (p.age <= 21) yMin += p.minutes; } });
@@ -769,12 +768,7 @@
     const best=rcBestXI(d);
     const xi=slots(best||d.lineup), xiTitle=best?'베스트 XI':'기본 선발';
     let fm=[], yg=[], games=[], compFormation='';
-    try {
-      const dates=new Set(list(perfAll(d).games).map(g=>g.date).filter(Boolean));
-      const recs=list(mcStore(d).list).filter(r=>dates.has(r.date));
-      const bx=recs.length>=6 && !ysMode() && bxiData(d,recs,0.3);
-      if (bx && bx.fm && bx.ys) { compFormation=bx.formation||''; fm=slots(bx.fm,'fm'); yg=slots(bx.ys,'ys'); }
-    } catch(e) { diagNote('recap XI '+e); }
+    let leaders=[]; try { leaders=rcLeaders(d); } catch(e) { diagNote('recap leaders '+e); }
     function coords(ls) {
       const result=ls.map(()=>[.5,.5]);
       let rows=[];
@@ -846,7 +840,7 @@
     });
     const moves=[tx.slice(0,24)];
     if(tx.length>24)moves.push(tx.slice(24,48));
-    const m={d,o,sq,mine,xi,xiTitle,fm,yg,compFormation,coords,mvp,min,glory,trophies,moves,returns,extra:Math.max(0,tx.length-48),money,tx};
+    const m={d,o,sq,mine,xi,xiTitle,fm,yg,compFormation,leaders,coords,mvp,min,glory,trophies,moves,returns,extra:Math.max(0,tx.length-48),money,tx};
     return m;
   }
   function r3Style(){
@@ -869,10 +863,18 @@
     m.image=image;
     return bits;
   }
+  // rt-one-v1 ② (jacob 12-18 picked ①②④): page 3 was 'FM vs 야고비' (two best XIs that mostly agree) → 시즌 기록 왕, FM's own season stats only
+  const RC_LEAD=[['득점왕','goals','골'],['도움왕','assists','도움'],['키패스','kp','회'],['태클','tkc','회'],['가로채기','int','회'],['선방','sv','회']];
+  function rcLeaders(d){
+    const sq=Array.isArray(d.squad)?d.squad:[], byId={}, byN={}, val={};
+    sq.forEach(p=>{ if(p&&p.id!=null) byId[p.id]=p; if(p&&p.name) byN[cleanName(p.name)]=p; });
+    ((d.stats&&Array.isArray(d.stats.players))?d.stats.players:[]).forEach(sp=>{ const p=sp&&((sp.id!=null&&byId[sp.id])||byN[cleanName(sp.name||'')]); if(p) val[cleanName(p.name)]=sp.s||{}; });
+    return RC_LEAD.map(([t,k,u])=>({t,u,top:sq.filter(p=>p&&p.name).map(p=>({p,v:Math.round(+(k==='goals'||k==='assists'?p[k]:(val[cleanName(p.name)]||{})[k])||0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v||(+b.p.minutes||0)-(+a.p.minutes||0)).slice(0,5).map((x,i,A)=>Object.assign(x,{r:1+A.filter(y=>y.v>x.v).length}))})).filter(L=>L.top.length);   // r: shared rank on a tie
+  }
   const R3_KEYS=['cover','xi','bxi','squad','transfer','table','trophy'];
-  const R3_LABELS=['표지','베스트 XI','FM vs 야고비','선수단','영입·방출','순위·대회','수상·기록'];
+  const R3_LABELS=['표지','베스트 XI','기록 왕','선수단','영입·방출','순위·대회','수상·기록'];
   // rc3-bxi-skip (Fable FIX-2): a page the user turned off, or FM vs 야고비 before there is a comparison, is left out (its tab greyed, not clickable)
-  function r3Skip(m,k){ return !!(m.o.off||{})[k]||(k==='bxi'&&!(m.fm.length&&m.yg.length)); }
+  function r3Skip(m,k){ return !!(m.o.off||{})[k]||(k==='bxi'&&m.leaders.length<3); }
   function r3Pages(d,o) {
     const m=r3Model(d,o), art=o.style!=='data', port=o.shape==='port', w=port?1080:1280, h=port?1350:720;
     const steps=[];
@@ -932,8 +934,8 @@
       return circle(x,y,r,bg,b,1.6)+text(x,y+Math.max(4,r*.24),r<12||r<16&&/[^A-Z]/.test(mark)?Array.from(mark)[0]:mark,Math.max(13,r*.66),white,800,'middle');
     }
     const face=(p,x,y,r,b)=>photo('face',p,p.name,x,y,r,b);
-    const headings=[d.seasonComplete?'시즌 결산':'시즌 중간 결산','베스트 XI와 올해의 선수','FM vs 야고비','선수단 기록','영입과 방출'+(continuation?' · 이어서':''),'순위표와 대회 결과','트로피와 시즌 기록'];
-    const kick=['SEASON REVIEW','TEAM OF THE SEASON','LINEUP COMPARISON','SQUAD REPORT','TRANSFER REVIEW','LEAGUE & CUPS','HONOURS & RECORDS'];
+    const headings=[d.seasonComplete?'시즌 결산':'시즌 중간 결산','베스트 XI와 올해의 선수','시즌 기록 왕','선수단 기록','영입과 방출'+(continuation?' · 이어서':''),'순위표와 대회 결과','트로피와 시즌 기록'];
+    const kick=['SEASON REVIEW','TEAM OF THE SEASON','SEASON LEADERS','SQUAD REPORT','TRANSFER REVIEW','LEAGUE & CUPS','HONOURS & RECORDS'];
     const two=i=>String(i).padStart(2,'0');
     let header=rect(0,0,1280,720,url('back'))+rect(0,0,1280,4,url('light'))+photo('club',null,d.club,64,49,27,gold,ink)
       +text(102,37,kick[idx-1],13,gold,700)+text(101,73,headings[idx-1],29,white,850)+text(1050,40,d.club||'–',19,white,750,'end',320)
@@ -1029,26 +1031,15 @@
     }
 
     function compare(){
-      const ready=m.fm.length&&m.fm.length===m.yg.length, key=p=>p?String(p.id||p.name):null;
-      const diff=ready?m.fm.map((q,i)=>key(q.p)!==key(m.yg[i].p)):[];
-      const changed=diff.filter(Boolean).length, same=ready?m.fm.filter((q,i)=>q.p&&!diff[i]).length:0;
-      note=ready?'같은 선수 '+same+'명   ·   다르게 뽑힌 자리 '+changed+'곳':'비교 기록 없음   ·   배치도는 현재 전술의 포지션만 표시';
-      return rep(2,i=>{
-        const x=36+i*613,c=i?mint:gold,slots=ready?(i?m.yg:m.fm):m.xi.map(q=>Object.assign({},q,{p:null}));
-        const a=rect(x+21,121,4,21,c,1)+text(x+36,139,i?'야고비 선정 XI':'FM 평점 XI',21,white,800)
-          +text(x+571,140,ready?m.compFormation||d.formation||'':'기록 없음',17,c,700,'end',270)+pitch(x+12,158,571,390,slots,diff,c);
-        const selected=slots.filter((q,k)=>diff[k]&&q.p).slice(0,2);
-        let b=map(selected,({p,pos,score},j)=>{
-          const X=x+16+j*285;
-          return rect(X,562,278,75,'#0c1929',9)+face(p,X+34,599,23,c)+n(X+71,590,pos,14,c,'start',34)
-            +text(X+114,590,surname(p),17,white,700,'start',153)+text(X+71,620,(i?'점수 ':'평점 ')+(score!=null?(+score).toFixed(2):'–')+'  ·  '+numstr(p.minutes)+'분',15,silver);
-        });
-        if(!ready){
-          const actual=players.filter(p=>i?p.minutes>0:p.rating>0).sort((a,b)=>i?b.minutes-a.minutes:b.rating-a.rating)[0];
-          b=rect(x+16,562,563,75,'#0c1929',9)+(actual?face(actual,x+57,600,25,c)+text(x+101,590,i?'선수단 최다 출전 시간':'선수단 최고 평점',14,silver)
-             +text(x+101,620,actual.name,17,white,700,'start',300)+n(x+555,610,i?numstr(actual.minutes)+'분':(+actual.rating).toFixed(2),23,c,'end'):empty(x+295,606));
-        }else if(!selected.length)b=text(x+293,606,changed?'기록 없음':'선발 일치',17,silver,600,'middle');
-        return card(x,100,595,554,a+b);
+      const L=m.leaders.slice(0,6);
+      note='선수단 시즌 기록 (FM 기록 그대로)   ·   부문마다 1–3위';
+      return map(L,(Q,i)=>{
+        const x=36+(i%3)*407,y=100+Math.floor(i/3)*284,w=394,h=270,[a,...rest]=Q.top;
+        return card(x,y,w,h,rect(x+20,y+20,4,20,gold,1)+text(x+33,y+37,Q.t,19,white,800)
+          +face(a.p,x+58,y+104,36,gold)+text(x+108,y+98,a.p.name,21,white,800,'start',w-200)+text(x+108,y+124,[a.p.pos,a.p.apps?a.p.apps+'경기':''].filter(Boolean).join('  ·  '),14,silver,600,'start',w-200)
+          +n(x+w-24,y+116,a.v,44,gold,'end')+text(x+w-24,y+140,Q.u,14,silver,600,'end')+edge(x+20,y+164,x+w-20,y+164)
+          +map(rest.slice(0,2),(q,j)=>{const Y=y+202+j*40;return text(x+22,Y,q.r+'위',14,silver,600)+text(x+64,Y,q.p.name,17,white,700,'start',w-150)+n(x+w-24,Y,q.v,20,white,'end')})
+          +(rest.length?'':text(x+w/2,y+222,'2위 기록 없음',15,silver,500,'middle')));
       });
     }
     function squad(){
@@ -1255,8 +1246,8 @@
     function list(x,y,w,items,h=24){
     return map(items,([a,b,col=light],i)=>{let Y=y+i*h;return (i?hr(x,Y,w,thin):'')+t(x,Y+Math.floor(h/2)+5,a,mut)+rt(x+w,Y+Math.floor(h/2)+5,cut(b,w*.59),col,1)})}
     function scatterLine(pts,c=gold,clr=panel,rad=3){return pa(map(pts,([a,b],i)=>(i?'L':'M')+a+' '+b+' '),'none',c,2)+map(pts,([a,b],i)=>ci(a,b,i===pts.length-1?rad+1:rad,i===pts.length-1?c:clr,c,1.5))}
-    const tabs=['시즌 요약','베스트 XI','선발 비교','선수단','영입·방출','순위·대회','수상·기록'];
-    const titles=['시즌 결산','베스트 XI와 올해의 선수','FM vs 야고비','선수단 기록','영입과 방출','리그 순위와 대회 성적','수상과 기록'];
+    const tabs=['시즌 요약','베스트 XI','기록 왕','선수단','영입·방출','순위·대회','수상·기록'];
+    const titles=['시즌 결산','베스트 XI와 올해의 선수','시즌 기록 왕','선수단 기록','영입과 방출','리그 순위와 대회 성적','수상과 기록'];
     function rail(items,x=18,y=103,w=1244,h=65){
     return rr(x+.5,y+.5,w-1,h-1,panel,3,line)+map(items,([s,v,aux='',col=light,ac=mut],i)=>{let L=w/items.length,X=x+L*i;
     return (i?vs(X,y+11,h-22):'')+u(X+14,y+22,s,mut,1)+rt(X+L-15,y+50,cut(v,L*.53,17),col,1,width(v,21)>L*.50?16:21)+(aux?u(X+14,y+49,cut(aux,L-width(v,width(v,21)>L*.5?16:21)-42,13),ac):'')})}
@@ -1370,32 +1361,13 @@
       return wrap(2,a,'백분위는 기록이 본인 이하인 선수의 비율   ·   미기록은 – 표시')
     }
     function page3(){
-      let a='';
-      for(let k=0;k<2;k++){let x=18+k*627,slots=k?yg:fm,ps=players(slots);
-        a+=pbox(x,103,617,279,k?'야고비 선정 XI':'FM 평점 XI',m.compFormation||D.formation)+pitch(x+10,142,371,230,slots,true)+vs(x+392,144,225);
-        if(!ps.length){a+=empty(x+392,146,225,214);continue}
-        a+=u(x+405,162,'선발 합계',mut,1)+list(x+405,174,199,[['출전 시간',fmt(sum(ps,'minutes'))+'분'],['선발 횟수',sum(ps,'starts')+'회'],['득점',sum(ps,'goals')+'골'],['도움',sum(ps,'assists')+'도움']],27);
-        a+=hr(x+405,288,199)+u(x+405,309,'다르게 뽑힌 자리',gold,1)+map(changes.slice(0,2),(j,i)=>role(x+405,336+24*i,slots[j].pos)+en(x+603,336+24*i,cut(slots[j].p.name,143),light,1,'end',14));
-      }
-      if(!has){
-        a+=pbox(18,392,780,291,'포지션별 출전 기록','선수단 내 포지션별 최다 출전 시간')+cols(18,422,780,[['역할',11,'start'],['선수',76,'start'],['경기',337],['선발',418],['출전(분)',578],['득점',640],['도움',705],['평점',766]]);
-        a+=map(leadersByRole,({p,pos},i)=>{let y=446+21*i;return rowbg(18,y,780,i,'',21)+role(30,y+15,pos)+en(94,y+15,cut(p.name,221))+n(355,y+15,p.apps)+n(436,y+15,p.starts)+bar(465,y+9,71,p.minutes/maxMin,steel)+num(596,y+15,p.minutes||'–')+n(658,y+15,p.goals)+n(723,y+15,p.assists)+rate(784,y+15,p.rating)});
-        if(!leadersByRole.length)a+=empty(18,446,780,237);
-        a+=pbox(808,392,454,291,'선발 비교 현황')+list(823,441,424,[['FM 평점 XI',players(fm).length?'집계 완료':'기록 없음'],['야고비 선정 XI',players(yg).length?'집계 완료':'기록 없음'],['포메이션',m.compFormation||D.formation],['리그 출전 경기',tagged(me.played,'경기')],['등록 선수',S.length+'명'],['출전 선수',played.length+'명']],36);
-        return wrap(3,a,'포지션별 기록은 선수단 기준   ·   선발 비교는 경기별 평가가 있을 때 표시')
-      }
-      a+=pbox(18,392,780,291,'포지션별 선발 대조','변경 '+changes.length+'명',gold)+cols(18,422,780,[['역할',11,'start'],['FM 평점 XI',76,'start'],['출전(분)',307],['평점',376],['야고비 선정 XI',419,'start'],['출전(분)',656],['평점',723],['비교',766]]);
-      a+=map(fm,(j,i)=>{let k=yg[i]||{},Y=446+i*21,y=Y+15,z=changes.includes(i);return rowbg(18,Y,780,i,z?wg:'',21)+role(30,y,j.pos)+map([j.p||{},k.p||{}],(p,o)=>en([94,437][o],y,cut(p.name,168),z?gold:txt,z)+num([325,674][o],y,p.minutes||'–')+rate([394,741][o],y,p.rating))+u(784,y,z?'변경':j.p&&k.p?'동일':'–',z?gold:dim,z,'end')})+vs(413,425,251);
-      a+=pbox(808,392,454,291,'변경된 자리의 기록 비교',changes.length>2?'첫 두 자리':'야고비 선정 선수 기준 차이');
-      if(!changes.length)a+=empty(808,422,454,261);
-      changes.slice(0,2).forEach((j,i)=>{
-        let Y=422+i*130,l=fm[j].p,r=yg[j].p;
-        a+=rr(809,Y,452,26,'#212429')+role(821,Y+18,fm[j].pos)+en(1050,Y+18,cut(last(l),106),light,1,'end')+en(1159,Y+18,cut(last(r),95),light,1,'end')+u(1246,Y+18,'차이',mut,0,'end');
-        a+=map([['시간(분)','minutes'],['득점','goals'],['도움','assists'],['평점','rating']],([s,f],q)=>{let u1=l[f],u2=r[f],y=Y+42+25*q,hi=Math.max(1,u1,u2);return t(821,y,s,mut)+bar(906,y-10,68,u1/hi,steel,3)+bar(906,y-4,68,u2/hi,gold,3)+n(1050,y,fmt(u1))+n(1159,y,fmt(u2),light,1)+delta(1246,y,known(u1)&&known(u2)?u2-u1:0,q===3?2:0)})
-      });
-      return wrap(3,a,'회색은 FM, 금색은 야고비 선정 선수   ·   평점은 선수단의 시즌 평점   ·   차이는 야고비 선정 선수 기준')
+      const Q=m.leaders.slice(0,6),w=408,h=285;
+      const a=map(Q,(L,i)=>{const x=18+(i%3)*(w+10),y=103+Math.floor(i/3)*(h+10),[f,...rest]=L.top,v1=Math.max(1,f.v);
+        return pbox(x,y,w,h,L.t,L.u+' · 시즌')+t(x+16,y+66,cut(f.p.name,w-140,20),light,1,'start',20)+u(x+16,y+90,[f.p.pos,f.p.apps?f.p.apps+'경기':''].filter(Boolean).join(' · '))+n(x+w-16,y+78,fmt(f.v),gold,1,'end',38)
+          +hr(x+12,y+106,w-24)+map(rest.slice(0,4),(q,j)=>{const Y=y+136+j*36;return u(x+16,Y,q.r+'위')+t(x+52,Y,cut(q.p.name,170),txt)+bar(x+232,Y-8,w-300,q.v/v1,steel)+num(x+w-16,Y,q.v,light,1)})
+          +(rest.length?'':empty(x,y+106,w,h-106));});
+      return wrap(3,a,'선수단 시즌 기록 (FM 기록 그대로)   ·   큰 숫자가 1위, 아래는 2–5위')
     }
-
     function page4(){
       const lines=['GK','DF','MF','FW'],group=p=>p.keeper||p.pos==='GK'?0:/^(CB|LB|RB|WB|D(?!M))/.test(p.pos)?1:/^(ST|LW|RW|FW|CF|F[CLR])/.test(p.pos)?3:2,
         byline=lines.map((_,i)=>S.filter(p=>group(p)===i).sort((p,q)=>q.minutes-p.minutes||q.apps-p.apps)),
@@ -1641,11 +1613,10 @@
         return b+(seq.length?'':noData(Y+G*.5,X+F*.5));
       }
       if(comp){
-        out+=field(32,145,501,553,fm,'FM 평점 XI',yg)+field(547,145,501,553,yg,'야고비 선정 XI',fm);
-        const have=fm.length&&yg.length;
-        out+=box(32,715,1016,558,have?'포지션별 선발 비교':'기본 선발 기록',have?'변경 자리 강조':'비교 기록 없음');
-        if(have)out+=grid(32,769,1016,[['자리',21,'l'],['FM',157,'l',373],['야고비',562,'l',380]],fm.map((s,i)=>[s.pos,s.p&&s.p.name,yg[i]&&yg[i].p&&yg[i].p.name]),40,r=>r[1]!==r[2]);
-        else out+=grid(32,769,1016,[['자리',20,'l'],['선수',147,'l',412],['경기',627],['득점',742],['도움',848],['평점',980]],xi.map(s=>{let p=s.p||{};return [s.pos,p.name,p.apps,p.goals,p.assists,p.rating>0?(+p.rating).toFixed(2):'–']}),40);
+        out+=items(m.leaders.slice(0,6),(L,i)=>{const x=32+(i%2)*516,y=145+Math.floor(i/2)*382,w=500,h=364,[f,...rest]=L.top;
+          return box(x,y,w,h,L.t,L.u+' · 시즌')+fallback(x+24,y+76,f.p,64)+tx(x+104,y+112,f.p.name,25,white,'start',250,true)+tx(x+104,y+140,[f.p.pos,f.p.apps?f.p.apps+'경기':''].filter(Boolean).join(' · '),18,mut,'start',250)
+            +end(x+w-24,y+128,nv(f.v),48,c,150)+line(x+20,y+166,w-40)+items(rest.slice(0,4),(q,j)=>{const Y=y+208+j*40;return tx(x+24,Y,q.r+'위',19,mut)+tx(x+80,Y,q.p.name,21,white,'start',300)+end(x+w-24,Y,nv(q.v),21,white)})
+            +(rest.length?'':noData(y+260,x+w/2));});
       }else{
         out+=field(32,145,1016,682,xi,m.xiTitle);
         out+=box(32,843,1016,131,'올해의 선수',mvp?'야고비 집계':'')+(mvp?fallback(51,905,mvp,52)+tx(122,942,mvp.name,24,white,'start',470,true)+end(1027,942,nv(mvp.apps,'경기')+'    '+nv(mvp.goals,'골')+'    평점 '+(+mvp.rating).toFixed(2),22,c,420):noData(943));
