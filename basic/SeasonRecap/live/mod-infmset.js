@@ -34,29 +34,41 @@
     ['led', '📟 전광판', '#060606', '#3a2a10', '#ffe8b0', '#ffcf73', '#ffb000', false]
   ];
 
-  var PIECES = [
-    { id: 'pp', ic: '📋', t: '선수 기록판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
-    { id: 'goal', lab: true, ic: '⚽', t: '득점 띠 (GOAL)', s: '우리 팀 득점 때만 화면 중앙에 표시해요', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
-    { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 성공 · 실패 (기본 꺼짐: FM 경기 화면에 이미 나와요)', defOn: false, pl: [] },
-    { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: false, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
-    { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: false, pl: [] },
-    { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
-    { id: 'recap', ic: '📒', t: '결산에 최근 경기 표시', s: '결산 창에서 최근 5경기를 확인합니다.', defOn: true, defPl: '', pl: [] },
-    { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'info', lab: true, ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    { id: 'note', lab: true, ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    { id: 'mcard', lab: true, ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
-    { id: 'notice', lab: true, ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    { id: 'ht', lab: true, ic: '⏸', t: '하프타임 카드', s: '전반이 끝나면 두 팀의 점수와 주요 기록을 보여요', defOn: false, pl: [] },
-    { id: 'ft', lab: true, ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭 (기본: 웹 경기 리포트)', defOn: false, defPl: 'tc', pl: ['tc'] },
-    { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여요 (jacob: 없어도 됨 → 실험실)', defOn: false, pl: [] },
-    { id: 'coin', lab: true, ic: '🪙', t: '코인 후원', s: '후원과 구독을 FM 안에 표시해요. 채팅 내역은 웹에 남아요 (jacob: 후원·구독은 채팅 안에만 → 실험실)', defOn: false, defPl: 'tr', pl: [] },
+  // Grouping is presentation only. Config and preview lookups still use the stable piece IDs.
+  var PIECE_GROUPS = [
+    { title: '늘 떠 있는 것', items: [
+      { id: 'cap', ic: '💬', t: '비서 자막', s: '경기 중 비서의 한마디를 자막으로 보여 줘요.', defOn: false, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
+      { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
+      { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+      { id: 'info', lab: true, ic: '📊', t: '경기 기록', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    ] },
+    { title: '골 · 큰 순간', items: [
+      { id: 'goal', lab: true, ic: '⚽', t: '골 연출 (GOAL!)', s: '우리 팀이 골을 넣으면 선택한 자리에 표시해요.', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+      { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
+      { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수, 나간 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
+      { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
+      { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 성공 · 실패 (기본 꺼짐: FM 경기 화면에 이미 나와요)', defOn: false, pl: [] },
+    ] },
+    { title: '경기 전 · 하프타임 · 끝', fold: 'phase', items: [
+      { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
+      { id: 'mcard', lab: true, ic: '🏟️', t: '경기 카드', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
+      { id: 'ht', lab: true, ic: '⏸', t: '하프타임 카드', s: '전반이 끝나면 두 팀의 점수와 주요 기록을 보여 줘요.', defOn: false, pl: [] },
+      { id: 'ft', lab: true, ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭 (기본: 웹 경기 리포트)', defOn: false, defPl: 'tc', pl: ['tc'] },
+    ] },
+    { title: '알림 · 기타', fold: 'more', items: [
+      { id: 'notice', lab: true, ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+      { id: 'note', lab: true, ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+      { id: 'coin', lab: true, ic: '🪙', t: '코인 후원', s: '후원과 구독을 FM 안에 표시해요. 채팅 내역은 웹에 남아요.', defOn: false, defPl: 'tr', pl: [] },
+      { id: 'recap', ic: '📒', t: '결산 최근 경기', s: '결산 창에서 최근 5경기를 확인해요.', defOn: true, defPl: '', pl: [] },
+    ] },
   ];
+  var PIECES = PIECE_GROUPS.reduce(function (all, group) { return all.concat(group.items); }, []);
+  var pieceTitles = Object.create(null);
+  PIECES.forEach(function (piece) { pieceTitles[piece.id] = piece.t; });
   // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
   var UI_OPTS = [
-    ['quick', '빠른 설정 패널', '경기 화면 왼쪽 위에서 스타일과 표시 항목을 바꿔요. 다른 항목을 모두 꺼도 남아요.'],
-    ['compare', '두 득점 연출 비교', '켜면 함께 보기로 바뀌고 득점 띠와 카드를 양쪽에 표시합니다.'],
+    ['quick', '빠른 설정 패널', '경기 화면에서 빠른 설정을 누르면 야고비 창과 FM 안의 표시 항목을 한 목록에서 바꿀 수 있어요.'],
+    ['compare', '두 득점 연출 비교', '켜면 함께 보기로 바뀌고 골 연출과 득점자 카드를 양쪽에 표시해요.'],
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
     ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요'],
@@ -231,7 +243,7 @@
       + '.ifs-col-mv:disabled{opacity:.28;cursor:default}'
       + '.ifs-wrap .seg{display:flex;flex-wrap:wrap;gap:4px}.ifs-wrap .seg>button{white-space:nowrap;word-break:keep-all;min-width:max-content}'   /* infmset-narrow-v1 (PC 2bac4658): skin names were one letter per line */
       + '.ifs-top{grid-template-columns:1fr}.ifs-row{flex-wrap:wrap}.ifs-msg{white-space:nowrap}'
-      + '.ifs-labhd{margin:10px 2px 4px;display:flex;gap:8px;align-items:baseline}.ifs-labhd small{color:var(--muted,#9aa4b5);font-size:12px}'
+      + '.ifs-labhd{margin:4px 2px 6px;font-size:13px;display:flex;gap:8px;align-items:baseline}.ifs-labhd small{color:var(--muted,#9aa4b5);font-size:12px}'
       + '.ifs-st{font-size:12px;color:var(--muted,#9aa4b5);display:flex;justify-content:space-between;align-items:center}';
 
     st.textContent += [
@@ -271,9 +283,8 @@
   // The coin shop is the sole owner of the wardrobe. Do not mirror it into
   // independent per-piece preferences: unwear/refund must immediately inherit.
   var LOOK_SLOTS = [
-    ['ovfjc', 'scorer', 'scorer', '득점자 카드'], ['ovpp', 'pp', 'pp', '선수 기록 판'],
-    ['ovtop', 'top', 'info', '정보창'], ['ovgoal', 'goal', 'goal', 'GOAL 띠'],
-    ['cap', 'cap', 'cap', '비서 자막'], ['ovother', 'other', 'othergoal', '타 구장 득점']
+    ['cap', 'cap', 'cap'], ['ovpp', 'pp', 'pp'], ['ovtop', 'top', 'info'],
+    ['ovgoal', 'goal', 'goal'], ['ovfjc', 'scorer', 'scorer'], ['ovother', 'other', 'othergoal']
   ];
   var txtLooks = {}, hadShopSet = false, wearing = false;
   function shopSet() {
@@ -302,6 +313,7 @@
     var worn = shopPieces(), X = Y.shop && Y.shop.__x;
     var rows = LOOK_SLOTS.map(function (slot) {
       var cat = slot[0], saved = worn[cat], id = saved || txtLooks[slot[1]];
+      var title = pieceTitles[slot[2]];
       var look = id && setPalette(id)[0] === id ? setPalette(id) : pal;
       perPiece[slot[2]] = look;
       var name = look[1];
@@ -309,8 +321,8 @@
         var item = X && X.item && X.item(cat, id);
         name = item && item[1] || (/^s\d\d$/.test(id) || id === 'sea' ? '시즌 에디션' : '개별 장착');
       }
-      return '<div class="ifs-look' + (id ? ' custom' : '') + '"><span>' + esc(slot[3]) + '</span><b>' + esc(name) + '</b>'
-        + (saved ? '<button type="button" data-ifs="inherit" data-k="' + cat + '" aria-label="' + esc(slot[3]) + ' 개별 장착 해제">해제</button>'
+      return '<div class="ifs-look' + (id ? ' custom' : '') + '"><span>' + esc(title) + '</span><b>' + esc(name) + '</b>'
+        + (saved ? '<button type="button" data-ifs="inherit" data-k="' + cat + '" aria-label="' + esc(title) + ' 개별 장착 해제">해제</button>'
           : id ? '<small>TXT</small>' : '') + '</div>';
     }).join('');
     return '<div class="ifs-looks" aria-live="polite">' + rows + '</div>';
@@ -439,9 +451,9 @@
   }
   function goalLookRow(perPiece) {
     var custom = ['goal', 'scorer', 'pp', 'info', 'othergoal'].some(function (key) { return perPiece[key][0] !== 'muk'; });
-    var hint = '득점 띠와 카드, 선수 기록 판, 하프타임·종료 카드, 승부차기와 알림에 함께 적용해요.';
+    var hint = '선수 기록 판, 골 연출, 득점자 카드, 승부차기, 하프타임 카드, 경기 끝 카드와 짧은 알림에 함께 적용해요.';
     if (custom) hint += ' 따로 장착한 중계 세트와 조각이 우선해요.';
-    return '<section class="ifs-goallook" data-sttxt="중계 스타일 득점 그래픽 goal 띠 득점자 카드 선수 기록 판 클럽 임팩트 데이터 데스크 나이트 매치 터치라인 골 특보 홈 엔드 그라운드 라이트">'
+    return '<section class="ifs-goallook" data-sttxt="중계 스타일 골 연출 득점 그래픽 goal 띠 득점자 카드 선수 기록 판 클럽 임팩트 데이터 데스크 나이트 매치 터치라인 골 특보 홈 엔드 그라운드 라이트">'
       + '<div><b>중계 스타일</b><small>' + hint + '</small></div>'
       + '<div class="ifs-goaltypes" role="group" aria-label="중계 스타일">' + GOAL_LOOKS.map(function (look) {
         var id = look[0];
@@ -867,10 +879,9 @@
   }
 
   var perfTimer = 0, perfHost = null, perfFold = null, perfHtml = '', perfController = null;
-  var perfNames = {goal:'GOAL',bar:'점수 띠',info:'경기 기록',scorer:'득점자 카드',pp:'선수 기록 판',
-    push:'알림·자막',ft:'경기 끝 카드',subq:'교체 대기창',move:'이동·크기',fmboard:'FM 점수판',
-    fmbottom:'FM 아래 카드 줄',subcard:'교체 카드',othergoal:'다른 경기 골',lineup:'선발 카드',
-    pktrack:'승부차기',flow:'흐름 카드',coin:'코인·후원',board:'점수판 스킨'};
+  var perfNames = {push:'알림·자막',subq:'교체 대기창',move:'이동·크기',fmboard:'FM 점수판',
+    fmbottom:'FM 아래 카드 줄',flow:'흐름 카드',board:'점수판 스킨'};
+  Object.assign(perfNames, pieceTitles);
   function perfNumber(n) {
     return Number.isFinite(n) ? n.toFixed(2) : '–';
   }
@@ -949,9 +960,12 @@
         label + '<small>' + hint + '</small></summary>';
     }
     var chosen = PIECES.filter(function (m) { return CFG.pieces[m.id].on; }).length;
-    var first = ['pp', 'recap', 'scorer', 'cap', 'subcard', 'othergoal'];
-    var ordered = first.map(function (id) { return PIECES.find(function (p) { return p.id === id; }); })
-      .concat(PIECES.filter(function (m) { return first.indexOf(m.id) < 0; }));
+    function groupHtml(group) {
+      var items = group.items, count = items.filter(function (m) { return CFG.pieces[m.id].on; }).length + '/' + items.length;
+      var list = '<div class="ifs-list">' + items.map(pieceHtml).join('') + '</div>';
+      if (group.fold) return fold(group.fold, group.title, count) + list + '</details>';
+      return '<section><div class="ifs-labhd"><b>' + group.title + '</b><small>' + count + '</small></div>' + list + '</section>';
+    }
     function uiRow(o) {
       var on = o[0] === 'quick' ? quickOn() : CFG.ui[o[0]] !== false;
       return '<div class="ifs-pref' + (o[0] === 'bottom' || o[0] === 'quick' ? ' ifs-section' : '') + '"><div><b>' + esc(o[1]) + '</b><small>' + esc(o[2]) +
@@ -962,20 +976,20 @@
     perPiece.mcard = perPiece.notice = perPiece.info;
     var html = '<div class="ifs-wrap"><div class="ifs-state" role="status"></div>'
       + '<div class="ifs-top">'
-      + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic" aria-hidden="true"></span><span><b>FM 안에 표시</b><small>FM 화면에 직접 표시합니다. 꺼도 항목별 선택은 남습니다.</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic" aria-hidden="true"></span><span><b>FM 안에 표시</b><small>FM 화면에 직접 표시해요. 꺼도 항목별 선택은 남아요.</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + '<div class="ifs-use"><b>별도 창과 함께 쓰기</b>'
       + segHtml('web', 'webMode', [['both', '함께 보기'], ['infm', 'FM 안에서만']], CFG.webMode)
-      + '</div><small>FM 안에서만 표시할 때는 팬 채팅도 숨깁니다. 선택하면 두 득점 연출 비교가 꺼집니다.</small>'
+      + '</div><small>FM 안에서만 표시하면 팬 채팅도 숨겨요. 두 득점 연출 비교는 꺼져요.</small>'
       + '</div>'
       + '<div class="ifs-st"><b>표시할 항목　' + chosen + ' / ' + PIECES.length + ' 선택</b><span class="ifs-msg" role="status">' + esc(oldStatus ? oldStatus.textContent : '설정 확인') + '</span></div>'
-      + '<div class="ifs-list">' + ordered.map(pieceHtml).join('') + '</div></details>'
+      + PIECE_GROUPS.map(groupHtml).join('')
       + UI_OPTS.filter(function (o) { return o[0] === 'bottom' || o[0] === 'quick'; }).map(uiRow).join('')
       + fold('common', '고급 설정', '두 득점 연출 비교 · 창 동작 · 적용 조건')
       + UI_OPTS.filter(function (o) { return o[0] !== 'bottom' && o[0] !== 'quick'; }).map(uiRow).join('')
       + '<div class="ifs-pref"><small>실험 파일(yagobi-infm.txt)이 꺼져 있으면 별도 선택과 관계없이 표시되지 않습니다. '
       + '파일이 없으면 FM 아래 선수 줄만 제어할 수 있습니다. 파일이 켜져 있을 때는 저장 시점이 같거나 더 최근인 전체 끔이 우선합니다. '
-      + '파일에서 항목을 나중에 지정하면 득점·선수판·자막 등의 실제 표시가 달라질 수 있습니다. '
-      + 'FM 득점 알림 읽기(nativegoal)는 파일 전용이며 득점 띠 또는 득점자 카드가 필요합니다.</small></div></details>'
+      + '나중에 파일에서 항목을 지정하면 골 연출, 선수 기록 판, 비서 자막의 표시가 달라질 수 있어요. '
+      + 'FM 득점 알림 읽기(nativegoal)는 파일에서만 설정할 수 있어요. 골 연출 또는 득점자 카드가 필요해요.</small></div></details>'
       + fold('looks', '중계 스타일 · 세트와 개별 장착', esc(CFG.goallook.toUpperCase() + ' · ' + pal[1]))
       + '<div class="st-opt ifs-wardrobe" style="padding:8px 10px"><span class="st-ol"><b>FM 안 세트 · ' + esc(pal[1]) + '</b><small>웹과 FM 안에 함께 적용돼요. 코인샵에서 따로 장착한 조각은 세트를 바꿔도 유지돼요.</small></span>'
       + '<div class="ifs-sets">' + SETS.map(function (s) {
@@ -986,16 +1000,15 @@
       + goalLookRow(perPiece)
       + '</details><details class="ifs-perf"' + (HOST_EL.querySelector('.ifs-perf[open]') ? ' open' : '') + '><summary>성능 부담 · 지난 1분　<small>평균 μs/프레임 · 최대 ms · FPS 미제공</small></summary><div class="ifs-perf-data">' +
         (perfHtml || '측정값 확인 중') + '</div></details></div>';
-    function pieceHtml(m, idx) {
+    function pieceHtml(m) {
         var pc = CFG.pieces[m.id], isOpen = !!OPEN_MAP[m.id], hasMoved = !!MOVED[m.id];
         var resetSize = sizeButton(m.id);
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
-        var labHd = idx === first.length ? '</div>' + fold('more', '나머지 항목', '득점 띠 · 승부차기 등 ' + (PIECES.length - first.length) + '개') + '<div class="ifs-list">' : '';
         var hint = ({ pp: '선수별 평점과 체력', recap: '결산 창에 최근 5경기', scorer: '득점한 선수의 시즌 기록',
           cap: '경기 중 비서 한마디', subcard: '교체 시각과 선수', othergoal: pc.all ? '다른 경기 득점' : '경쟁 팀 득점과 순위 변화' })[m.id];
-        return labHd + '<div class="ifs-card' + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
+        return '<div class="ifs-card' + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd">'
           + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
           + '<button type="button" class="ifs-meta" data-ifs="open" data-k="' + m.id + '" aria-expanded="' + isOpen + '">'

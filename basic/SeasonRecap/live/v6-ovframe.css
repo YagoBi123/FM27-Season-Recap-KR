@@ -1,0 +1,114 @@
+/* The WebView is the size of its content. The two limits are display pixels
+   supplied once per placement, never vw/vh (which would shrink on every fit). */
+html.overlay:not(.ov-bw) body[data-ov-slot] #ovRoot,
+html.overlay:not(.ov-bw) body[data-ov-slot] #ovRoot :is(.ov-fan,.pp-wrap,.cl-card,.cap-row) {
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:var(--ov-slot-w)!important;
+}
+html.overlay:not(.ov-bh) body[data-ov-slot] #ovRoot {
+  box-sizing:border-box!important;
+  min-height:0!important;
+  max-height:var(--ov-slot-h)!important;
+  overflow:auto!important;
+  scrollbar-width:thin;
+  scrollbar-color:#546779 transparent;
+}
+html.overlay:not(.ov-bh) body[data-ov-slot="pp"] #ovRoot .pp-hd {
+  position:sticky!important;
+  top:0;
+  z-index:3;
+}
+/* Leave the newest messages at the foot of the existing chat scroller.
+   The grip and buttons are measured by the host after layout. */
+html.overlay:not(.ov-bh) body[data-ov-slot="chat"] #ovRoot #ovFan .ov-fan:not(.ovf-chip) {
+  min-height:0!important;
+  max-height:calc(var(--ov-slot-h) - 4px)!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+html.overlay:not(.ov-bh) body[data-ov-slot="chat"] #ovRoot #ovFan :is(.ovf-row,.ovf-list,.ovf-rows) {
+  min-height:0!important;
+  flex:1 1 auto!important;
+  overflow:hidden!important;
+}
+html.overlay:not(.ov-bh) body[data-ov-slot="chat"] #ovRoot #ovFan .ovf-rows {
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:flex-end!important;
+}
+html.overlay:not(.ov-bh) body[data-ov-slot="chat"] #ovRoot #ovFan .ovf-rl {
+  flex:none!important;
+}
+html.overlay:not(.ov-bh) body[data-ov-slot="cap"] #ovRoot .cap-olds {
+  max-height:calc(var(--ov-slot-h) * .22);
+  overflow:auto;
+}
+/* No broadcast set. Keep Pixel Town's own gold edges, type and backgrounds.
+   Solid colours also work on the standalone caption's colour-keyed surface. */
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"]) {
+  --of-bg:#111c29;
+  --of-strip:#1c2c3e;
+  --of-edge:#40536a;
+  --of-fg:#f0f5fa;
+  --of-soft:#b9cbde;
+  --of-highlight:#7ee1c1;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  :is(#ovRoot.cap,#ovRoot.ppwin,#ovRoot .ov-fan:not(.ovf-chip)) {
+  background:var(--of-bg)!important;
+  color:var(--of-fg)!important;
+  border:1px solid var(--of-edge)!important;
+  border-radius:6px!important;
+  box-shadow:none!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot :is(.pp-hd,.ovf-h,.cap-nm,.ovf-pin:not(.skn) .op-h,.cl-card .cl-head,.cl-card .cl-h) {
+  background:var(--of-strip)!important;
+  color:var(--of-fg)!important;
+  border:0!important;
+  border-bottom:1px solid var(--of-edge)!important;
+  box-shadow:inset 3px 0 var(--of-highlight)!important;
+  box-sizing:border-box!important;
+  min-height:28px!important;
+  padding:2px 8px 2px 10px!important;
+  flex:none!important;
+  font-size:13px!important;
+  line-height:1.25!important;
+  text-shadow:none!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot :is(.pp-hd,.ovf-h,.cap-nm,.cl-h,.cl-head) > b {
+  color:var(--of-fg)!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot :is(.pp-wrap,.pp-t,.pp-t tbody,.pp-t tbody tr,.cap-row,.cap-bd,.cl-card,.ovf-pin:not(.skn)) {
+  background:var(--of-bg)!important;
+  color:var(--of-fg)!important;
+  border-color:var(--of-edge)!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot.ppwin .pp-t :is(th,td) {
+  background:#111c29!important;
+  color:var(--of-fg)!important;
+  border-color:#26374a!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot.ppwin .pp-t tbody tr:nth-child(even) td {
+  background:#172536!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot.ppwin .pp-t :is(th,td.c-pos) {
+  color:var(--of-soft)!important;
+  font-size:11px!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot :is(.cap-bd,.cl-card,.ovf-pin:not(.skn)) :is(p,.cl-answer,.cl-text,.co-nx) {
+  color:var(--of-fg)!important;
+  text-shadow:none!important;
+}
+html.overlay:not(.ypt200) body[data-ov-frame]:not(.ysw-ovset,[class*="ysk-ovset-"])
+  #ovRoot :is(.cap-bd,.cl-card,.ovf-pin:not(.skn)) .con {
+  color:var(--of-highlight)!important;
+}
