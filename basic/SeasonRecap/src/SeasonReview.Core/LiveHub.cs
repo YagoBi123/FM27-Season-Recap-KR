@@ -300,7 +300,15 @@ namespace SeasonReview
         public static string NoClubJson => _noClubJson;
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
-            if (on) lock (Gate) { LabResults = null; ClearScorerBoards(); _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
+            // noclub-same-v1 (jacob 12-19 Leyton–Luton: every in-FM photo gone for the whole match): FM can miss the league season for
+            // one read on match day ('club 레이턴 오리엔트' = the same club as the last full read). Such a blip keeps this club's faces,
+            // season numbers, positions and scorer boards; only no club, another club or no full read yet clears them.
+            if (on) lock (Gate)
+            {
+                bool same = !string.IsNullOrWhiteSpace(team) && team != "-" && _statsClub != null && string.Equals(team.Trim(), _statsClub.Trim(), StringComparison.Ordinal);
+                if (same) { if (_noClubKeepLogs < 6) { _noClubKeepLogs++; Trace?.Invoke("[noclub] same club '" + team + "': faces and boards kept"); } }
+                else { LabResults = null; ClearScorerBoards(); _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
+            }
             string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
             if (on) PiProbe.Owner(null, null);
             _noClubJson = j;
@@ -416,6 +424,15 @@ namespace SeasonReview
                                 if (img != null && !ReferenceEquals(img, data.Artwork.Kit)) faces[pl.Name.Trim()] = img;
                             }
                         }
+                        // face-keep-v1 (jacob 12-19 89′ '갑자기 사진들이 다 안나옴'): a full read that brings a squad player without his face
+                        // (face pack not read this time) keeps that player's last face for this club instead of dropping every in-FM photo.
+                        // A club switch already cleared the old map above.
+                        var old = _facesByName;
+                        int kept = 0;
+                        if (old != null)
+                            foreach (var kv in old)
+                                if (!faces.ContainsKey(kv.Key) && posMap.ContainsKey(kv.Key)) { faces[kv.Key] = kv.Value; kept++; }
+                        if (kept > 0 && _faceKeepLogs < 8) { _faceKeepLogs++; Trace?.Invoke($"[face-keep] read had {faces.Count - kept} faces, kept {kept} from the last read"); }
                         _facesByName = faces;
                         _seasonByName = season;
                         _posByName = posMap;
@@ -456,6 +473,8 @@ namespace SeasonReview
             }
         }
         private static string _buildError;
+        private static int _faceKeepLogs;
+        private static int _noClubKeepLogs;
 
         /// <summary>infm-scorer-v1 (lab): read-only lookup of a squad player's face pack image by name (null when missing; never returns the kit).</summary>
         public static ArtworkImage FaceByName(string name)
