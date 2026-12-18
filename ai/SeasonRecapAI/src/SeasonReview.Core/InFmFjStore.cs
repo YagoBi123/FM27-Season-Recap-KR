@@ -387,6 +387,8 @@ namespace SeasonReview
             static int Mask(FjGraphs g) => (g.Leader != null ? 1 : 0) | (g.Shots.HasValue ? 2 : 0) |
                 (g.Xg.HasValue ? 4 : 0) | (g.OnTarget.HasValue ? 8 : 0) | (g.Touches.HasValue ? 16 : 0);
             int was = Mask(a), now = Mask(b);
+            // shot-refill-v1: the goal-tick card had FM's xG still at 0.00 for a scored goal; the web resends once FM catches up.
+            if (was == now && a.Goals > 0 && a.Xg < 0.005 && b.Xg >= 0.005 && b.Goals == a.Goals) return true;
             return was != now && (now & was) == was;
         }
 
