@@ -1813,7 +1813,7 @@ namespace SeasonReview
                 if (_panelSize == PanelSize.Full)
                 {
                     split.style.width = new StyleLength(Length.Percent(100f));
-                    split.style.maxWidth = new StyleLength(1760f);   // rcx-kit9-v1: was 1536 (blank strips beside the rail at 2560)
+                    split.style.maxWidth = new StyleLength(SeasonFullCap);   // rcx-kit9-v1c: 1760 at 2200+ px (blank strips beside the rail at 2560), else 1536
                     split.style.alignSelf = new StyleEnum<Align>(Align.Center);
                 }
                 split.style.flexDirection = _rowDirection;

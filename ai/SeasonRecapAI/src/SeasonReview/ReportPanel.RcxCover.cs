@@ -391,7 +391,7 @@ namespace SeasonReview
                 RxLabel(line, item.Value, 14f, SeasonGold, true, .8f, true);
             }
             if (count == 0) RxEmpty(body);
-            if (fill && right != left) body.style.flexGrow = new StyleFloat(1f);
+            if (fill && right != left && count > 0) body.style.flexGrow = new StyleFloat(1f);
             if (v.Recent != null && flow.Matches.Length > 0) RxCoverEnding(right, v);
             if (flow.Months.Length > 0) RxFlowMonths(host, RxGap);
         }

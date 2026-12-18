@@ -272,9 +272,9 @@ namespace SeasonReview
             var squad = _d.Squad.Where(p => p.Appearances > 0).ToList();
             if (_d.PlayerOfTheSeason is { } mvp)
                 card.Players.Add((_s.Get("share.mvp"), mvp.Name, _s.Format("share.mvp.value", ("rating", Rating(mvp)), ("apps", N(mvp.Appearances)))));
-            var scorer = squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).FirstOrDefault();
+            var scorer = squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             if (scorer != null) card.Players.Add((_s.Get("share.scorer"), scorer.Name, _s.Format("share.scorer.value", ("goals", N(scorer.Goals)), ("apps", N(scorer.Appearances)))));
-            var creator = squad.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).FirstOrDefault();
+            var creator = squad.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             if (creator != null) card.Players.Add((_s.Get("share.creator"), creator.Name, _s.Format("share.creator.value", ("assists", N(creator.Assists)), ("apps", N(creator.Appearances)))));
             var regular = squad.OrderByDescending(p => p.Appearances).FirstOrDefault();
             if (regular != null) card.Players.Add((_s.Get("share.apps"), regular.Name, _s.Format("share.apps.value", ("apps", N(regular.Appearances)))));

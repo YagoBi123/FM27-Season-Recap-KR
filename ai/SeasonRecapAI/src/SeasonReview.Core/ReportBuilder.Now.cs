@@ -147,9 +147,9 @@ namespace SeasonReview
             if (squad.Count > 0)
             {
                 var leaders = new Facts();
-                if (squad.OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).FirstOrDefault() is { Goals: > 0 } scorer)
+                if (squad.OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault() is { Goals: > 0 } scorer)
                     leaders.Items.Add((_s.Get("now.scorer"), _s.Format("now.goals", ("name", scorer.Name), ("count", N(scorer.Goals)))));
-                if (squad.OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).FirstOrDefault() is { Assists: > 0 } maker)
+                if (squad.OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault() is { Assists: > 0 } maker)
                     leaders.Items.Add((_s.Get("now.maker"), _s.Format("now.assists", ("name", maker.Name), ("count", N(maker.Assists)))));
                 int least = Math.Max(1, played.Count / 3);
                 if (squad.Where(p => p.Appearances >= least && p.AverageRating > 0).OrderByDescending(p => p.AverageRating).FirstOrDefault() is { } best)
