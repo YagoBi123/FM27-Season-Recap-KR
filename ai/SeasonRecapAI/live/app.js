@@ -20907,7 +20907,8 @@
       if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
       if (!rules || !Object.keys(rules).some(k => rules[k] && rules[k].on === true)) rules = null;
     }
-    if (!rules) return;
+    var lm = d && d.liveMatch && d.liveMatch.match;
+    if (!rules || !YG.mods.addonalerts && !(lm && lm.live && !lm.done)) return;   // Fable: load in a live match only
     if (!YG.mods.addonalerts) {
       if (!pendingRules) {
         pendingRules = key;

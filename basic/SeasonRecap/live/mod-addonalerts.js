@@ -458,10 +458,19 @@
     else if (first.kind==='card' && team) text+=' · 팀 누적 '+team.value+'장';
     else if (!card && !team && first.kind==='cond' && byKind('xg')) text+=' · '+byKind('xg').text;
     else if (first.kind==='yellow' && byKind('cond')) text+=' · '+byKind('cond').text;
+    // Fable S-1 (addon2): every important kind of this tick (rank 0–4) stays in the line; the newest advisory left out gets one retry.
+    const lead = rank.indexOf(first.kind) < 5;
+    ordered.slice(1).forEach(e => {
+      if (text.includes(e.text) || (e === team && first === card)) return;
+      if (lead && rank.indexOf(e.kind) < 5) text += ' · ' + e.text;
+      else if (rank.indexOf(e.kind) >= 5) engine.retry = { e:e, t:now };
+    });
     return { ...first, text:text.replace(/[\r\n\u2028\u2029]+/g,' ') };
   }
+  const reset0 = engine.reset;
+  engine.reset = function () { engine.retry = null; reset0(); };
   engine.run = function (d, rules, coach, h) {
-    const events = engine.tick(d, rules, h);
+    let events = engine.tick(d, rules, h);
     // addon-log-v1 (PC kit7 12-18: a 68′ yellow under the 카드 rule left no trace): events.log gets one 'watch' line per match
     // (rules on, our side, men/yellow/red counts) and one line per alert with where it went; at most 30 per match.
     try {
@@ -474,16 +483,19 @@
         put('watch ' + (home ? 'home' : 'away') + ' rules=' + Object.keys(rules || {}).filter(k => rules[k] && rules[k].on).map(k => k + ':' + rules[k].where).join(',') +
           ' men=' + men.length + ' y=' + men.filter(p => p && p.yellow).length + ' r=' + men.filter(p => p && p.red).length);
       }
-      events.forEach(e => put(e.kind + ' ' + e.minute + "' -> " + e.where + ' ' + String(e.text).slice(0, 80)));
+      events.forEach(e => put(e.kind + ' ' + e.minute + "' fired (" + e.where + ') ' + String(e.text).slice(0, 80)));   // Fable N-2: fired, not necessarily shown
     } catch (_) { }
+    const rt = engine.retry;
+    if (!events.length && rt && Date.now() - rt.t < 6e4 && rt.id === h.mcId(d.liveMatch.match) && !h.coBigEvent(coach) && !(coach && coach.reply) && !(Date.now() - engine.lastHint < 8000)) { events = [rt.e]; engine.retry = null; }
     if (!events.length) return;
     const match=d.liveMatch.match;
-    const stats=(match.home===d.club ? match.hStats : match.aStats);
+    const stats=((h.mnMineHome ? h.mnMineHome(d, match) : match.home===d.club) ? match.hStats : match.aStats);   // Fable N-1
     const now=Date.now(), selected=merge(events,now,stats && stats.YellowCards);
+    if (engine.retry && !engine.retry.id) engine.retry.id = h.mcId(match);
     if (!selected) return;
     const advisory=rank.indexOf(selected.kind)>=5;
     const busy=h.coBigEvent(coach) || (coach && coach.reply);
-    if (advisory && (busy || now-engine.lastHint<8000)) return;
+    if (advisory && (busy || now-engine.lastHint<8000)) { engine.retry = { e:selected, t:now, id:h.mcId(match) }; return; }
     if (advisory) engine.lastHint=now;
     const minute=selected.minute+'분', caption=selected.text;
     if (selected.where==='toast') {

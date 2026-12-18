@@ -53,15 +53,22 @@ read([{...booked[0],red:true}]);assert.equal(out.length,2);
 setup({keypass:rule(3),blank:rule(1,'caption')});
 const pressure=(passes,xg,dt=1000)=>read(clear,0,{hs:0,hStats:{ExpectedGoals:xg},aMen:[{...me(9),keyPasses:passes}]},dt);
 pressure(2,.8);pressure(3,.9);pressure(4,1.2);pressure(4,1.3,9000);
-assert.equal(out.length,1,'no queued replay of the suppressed edge');assert.match(out[0].text,/키패스/);
+// Fable S-1 (addon2): the advisory held back by the 8 s gap comes back once (≤60 s), not lost
+assert.equal(out.length,2,'held advisory retried once');assert.match(out[0].text,/키패스/);assert.match(out[1].text,/xG/);
 setup({keypass:rule(3),blank:rule(1,'caption')});
 pressure(2,.5);pressure(3,1);assert.equal(out.length,1);assert.match(out[0].text,/키패스/);
 setup({keypass:rule(3),blank:rule(1,'caption')});
 pressure(2,.8);pressure(3,.9);pressure(4,1.2,8000);
 assert.equal(out.length,2);assert.match(out[1].text,/xG/);
 setup({keypass:rule(3)});pressure(2,.8);event={k:'goal'};pressure(3,.8);
-event=null;pressure(4,.9,9000);assert.equal(out.length,0);
+event=null;pressure(4,.9,9000);assert.equal(out.length,1,'advisory held by a goal comes back once');assert.match(out[0].text,/키패스/);
 setup({lead:rule(3,'caption'),xg:rule(.5)});
 for(clock=50;clock<=60;clock++)read(clear,0,{aStats:{TotalShots:clock===60?3:0,ExpectedGoals:clock===60?.8:.1}});
 assert.equal(out.length,1);assert.match(out[0].text,/xG/);assert.doesNotMatch(out[0].text,/리드/);
 console.log('PASS delivery: card ordering, split counters, injury, one line, queue, cooldown, priority, xG overlap');
+// Fable S-1 (addon2): important kinds of one tick share the line (부상 + 체력 keeps 체력)
+setup({inj:rule(1,'caption'),cond:rule(60,'caption')});
+read([{...me(6),cond:65}]);clock++;
+read([{...me(6),cond:58}],3,{hInc:[{type:'injury',p:'P6',time:61}]});
+assert.equal(out.length,1);assert.match(out[0].text,/부상/);assert.match(out[0].text,/체력 58%/);
+console.log('PASS delivery S-1: injury + stamina in one line');
