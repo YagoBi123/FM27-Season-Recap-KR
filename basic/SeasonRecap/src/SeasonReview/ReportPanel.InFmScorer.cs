@@ -1511,6 +1511,7 @@ namespace SeasonReview
             public VisualElement Ring;
             public readonly (Label Cap, VisualElement Fill, Label Value)[] Bars = new (Label, VisualElement, Label)[2];
             public readonly Label[] Points = new Label[5];
+            public readonly (VisualElement Col, Label Num, VisualElement Bar, Label Cap)[] GoalCols = new (VisualElement, Label, VisualElement, Label)[4];
             public readonly List<(Label Label, float Size)> Labels = new(68);
             public readonly List<(VisualElement Element, float Side)> Squares = new(6);
             public Texture2D Sash;
@@ -1889,9 +1890,25 @@ namespace SeasonReview
             lower.style.borderTopColor = new StyleColor(palette.Ink(press ? FjText : FjLine));
             if (press) lower.style.borderTopWidth = 2 * k;
             if (touch) { Round(lower, 12 * k); if (_clip) lower.style.overflow = _hidden; }
-            var season = v.Season = Section(lower, "누적 득점");
-            season.Canvas = Box(season.Box); FjStretch(season.Canvas);
+            // goal-cols-v1 (jacob 12-18 picked B '경기별 막대+숫자' after '그래프 읽기 어려움'): the last 4 games' goals as bars
+            //   with the count on top and the game under; today in gold. Plain elements, no baked plot (all styles).
+            var season = v.Season = Section(lower, "최근 경기 골");
+            season.Canvas = Box(season.Box, row: true); FjStretch(season.Canvas);
+            for (int i = 0; i < v.GoalCols.Length; ++i)
+            {
+                var col = Box(season.Canvas); FjStretch(col);
+                if (i > 0) col.style.marginLeft = 3 * k;
+                var num = Txt(col, 14, FjMuted, TextAnchor.MiddleCenter);
+                var well = Box(col); FjStretch(well);
+                well.style.justifyContent = Justify.FlexEnd;
+                var bar = Box(well, FjGold);
+                bar.style.marginLeft = bar.style.marginRight = 5 * k;
+                bar.style.borderTopLeftRadius = bar.style.borderTopRightRadius = 2 * k;
+                var cap = Txt(col, 12, FjMuted, TextAnchor.MiddleCenter);
+                v.GoalCols[i] = (col, num, bar, cap);
+            }
             var axis = Box(season.Box, row: true);
+            axis.style.display = DisplayStyle.None;   // the old left/right labels; kept so resets stay simple
             v.First = Txt(axis, 16, FjMuted); FjStretch(v.First);
             v.Last = Txt(axis, 16, FjGold, TextAnchor.MiddleRight);
             yield return ("scorer", "FjSeason");
@@ -2570,14 +2587,29 @@ namespace SeasonReview
             var v = _fjView;
             var series = card.Graphs?.Season;
             int? count = season ? FjSeasonCount(card, source) : null;
-            bool known = season && _fjPrepared[0] != null && ValidFjSeason(series)
+            bool known = season && ValidFjSeason(series)
                 && (!count.HasValue || count.Value == series[^1]);
             SetScorerDisplay(v.Season.Canvas, known);
             if (!known) return false;
-            v.Season.Head.text = FjCount(series[^1], "골");
-            v.First.text = FjNum(series.Length - 1) + "경기 전 " + FjCount(series[0], "골");   // fj-cum-v1 (jacob '누적 득점 이상'): the label names the left end of the line, not the game before
-            v.Last.text = "지금 " + FjCount(series[^1], "골");   // lamp-base-v1: the minute ran into the left label ('17골24′ 18골'); it is in the header already
-            SetPicture(v.Season.Canvas, _fjPrepared[0]);
+            v.Season.Head.text = "시즌 " + FjCount(series[^1], "골");
+            // goal-cols-v1: per-game goals = steps of the cumulative series; the last step is today (series ends at this goal)
+            int games = Math.Min(v.GoalCols.Length, series.Length - 1), top = 1;
+            for (int i = 0; i < games; ++i) top = Math.Max(top, series[series.Length - games + i] - series[series.Length - games + i - 1]);
+            for (int i = 0; i < v.GoalCols.Length; ++i)
+            {
+                var c = v.GoalCols[i];
+                bool on = i < games;
+                c.Col.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!on) continue;
+                int at = series.Length - games + i, goals = series[at] - series[at - 1];
+                bool today = i == games - 1;
+                c.Num.text = FjNum(goals);
+                c.Num.style.color = new StyleColor(v.Palette.Ink(today ? FjGold : FjMuted));
+                c.Cap.text = today ? "오늘" : FjNum(games - 1 - i) + "경기전";
+                c.Cap.style.color = c.Num.style.color;
+                c.Bar.style.backgroundColor = new StyleColor(v.Palette.Ink(goals == 0 ? FjLine : today ? FjGold : 0xc9b98f));
+                c.Bar.style.height = goals == 0 ? new StyleLength(2 * _scorerSizeK) : new StyleLength(Length.Percent(100f * goals / top));
+            }
             return true;
         }
 
@@ -2739,7 +2771,7 @@ namespace SeasonReview
                 _fjPrepGraphs = graphs;
                 _fjPrepPalette = palette;
                 _fjPrepSeason = season;
-                _fjPrepMask = (season && ValidFjSeason(graphs.Season) ? 1 : 0) |
+                _fjPrepMask = /* goal-cols-v1: the season plot is plain elements now */ 0 |
                     (season && ValidFjRatings(graphs.Ratings) ? 2 : 0) |
                     (ValidFjConversion(graphs.Goals, graphs.Shots) ? 4 : 0);
             }
