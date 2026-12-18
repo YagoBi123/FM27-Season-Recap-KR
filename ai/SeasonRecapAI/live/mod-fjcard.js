@@ -755,6 +755,8 @@
         }
       } catch (e) { }
       if (rank.facts?.length || rank.g.length || rank.a.length) card.rank=rank;
+      // race-why-v1 (PC kit3 6.0.34: no race panel, card log 'rank=none'): one line per goal card says why no rank/race went out
+      else try { const w=[date,k,today].join('|'); if (window.__fjRkWhy!==w) { window.__fjRkWhy=w; fetch('/api/log',{method:'POST',cache:'no-store',body:'[fj-rank] none · league='+league+' cup='+!!key+' comp='+comp+' div='+div+' stats='+(d.stats?(d.stats.date||'nodate'):'none')+' cur='+current(d.stats)+' boards='+boards.length+' start='+start+' date='+date}).catch(()=>{}); } } catch (e) { }
     }
     const graph={};
     if (shots>=today && shots<=200) { graph.shots=shots; graph.goals=today; }
