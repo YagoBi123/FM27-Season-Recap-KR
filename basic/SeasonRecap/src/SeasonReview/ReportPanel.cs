@@ -355,7 +355,7 @@ namespace SeasonReview
                 {
                     // rcx-esc-v1 (Fable 4 N-1): same as the AI edition: only the old detail tabs go back to the contents; on a chapter Esc closes
                     if (RxAvailable(_model) && _rxOld && !_rxFallback)
-                        Guarded("recap contents", () => RxReturn(4));
+                        Guarded("recap contents", () => RxReturn(RxContentsPage));
                     else { _openedByUser = false; Guarded("close", () => Close()); }
                 }
                 _escWasDown = escDown;

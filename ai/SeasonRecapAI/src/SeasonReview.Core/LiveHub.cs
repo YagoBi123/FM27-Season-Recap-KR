@@ -1874,6 +1874,7 @@ namespace SeasonReview
             });
             Try(() => snap.records = BuildRecords(d, competitive));
             Try(() => snap.months = MonthBook.Update(d));
+            d.RecapMonth = snap.months?.FirstOrDefault(m => m.current);
             Try(() => BuildCups(d, snap, competitive, blocks));
             Try(() =>
             {

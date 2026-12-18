@@ -15,8 +15,8 @@ namespace SeasonReview
             internal int Round;
         }
 
-        private const int RxContentsPage = 7;
-        private static readonly string[] RxNames = { "시즌 요약", "베스트 XI", "선발 비교", "선수단", "영입·방출", "순위·대회", "수상·기록", "전체 목차" };
+        private const int RxContentsPage = 8;   // rc3 + r2-B: 7 recap pages, 홈 리포트, then 전체 목차
+        private static readonly string[] RxNames = { "시즌 요약", "베스트 XI", "선발 비교", "선수단", "영입·방출", "순위·대회", "수상·기록", "홈 리포트", "전체 목차" };
         // Native UI has no web localStorage. Keep the selection local to the panel instance.
         private bool _rxGraphics;
         private bool _rxPlayerDetails, _rxFlowDetails;
@@ -352,6 +352,7 @@ namespace SeasonReview
                 case 4: RxMarketView(host); break;
                 case 5: RxLeagueView(host); break;
                 case 6: RxHonoursView(host); break;
+                case 7: RcxHomePage(host); break;
                 case RxContentsPage: RxContents(host); break;
             }
             entry.Round = _rxMatch;

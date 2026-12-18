@@ -2071,6 +2071,7 @@ namespace SeasonReview
             Try(() => snap.records = BuildRecords(d, competitive));
             // Recap-only reads are recorded by the controller even if Publish rejects a short read.
             if (!MonthBook.RecapOnly) Try(() => snap.months = MonthBook.Update(d));
+            d.RecapMonth = snap.months?.FirstOrDefault(m => m.current);
             Try(() => BuildCups(d, snap, competitive, blocks));
             Try(() =>
             {

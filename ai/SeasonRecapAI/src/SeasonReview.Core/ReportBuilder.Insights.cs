@@ -298,7 +298,7 @@ namespace SeasonReview
 
         // ── Home fortress ──────────────────────────────────────────────────
 
-        private static int FortressLevel(double ppg) => ppg >= 2.3 ? 4 : ppg >= 1.9 ? 3 : ppg >= 1.5 ? 2 : ppg >= 1.0 ? 1 : 0;
+        internal static int FortressLevel(double ppg) => ppg >= 2.3 ? 4 : ppg >= 1.9 ? 3 : ppg >= 1.5 ? 2 : ppg >= 1.0 ? 1 : 0;
 
         private int? _fortress;
 
@@ -464,7 +464,7 @@ namespace SeasonReview
         }
 
         private static readonly double[] ArmySteps = { 0.8, 1.2, 1.6, 2.0 };
-        private static int ArmyLevel(double ppg) => ppg >= ArmySteps[3] ? 4 : ppg >= ArmySteps[2] ? 3 : ppg >= ArmySteps[1] ? 2 : ppg >= ArmySteps[0] ? 1 : 0;
+        internal static int ArmyLevel(double ppg) => ppg >= ArmySteps[3] ? 4 : ppg >= ArmySteps[2] ? 3 : ppg >= ArmySteps[1] ? 2 : ppg >= ArmySteps[0] ? 1 : 0;
         private static readonly string[] ArmyIcons = { "🛋️", "🧳", "🚩", "⚔️", "👑" };
 
         /// <summary>

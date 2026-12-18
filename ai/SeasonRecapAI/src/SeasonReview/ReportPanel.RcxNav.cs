@@ -8,7 +8,7 @@ namespace SeasonReview
         private static readonly string[] RxSubtitles =
         {
             "시즌 성적과 흐름", "올해의 선수와 배치", "두 선정 기준 대조", "선수별 기록과 분포",
-            "이적 장부와 합계", "리그와 컵 성적", "수상과 이정표"
+            "이적 장부와 합계", "리그와 컵 성적", "수상과 이정표", "리그 목표와 선수단 점검"
         };
 
         private static string RxDetailTitle(PanelTab tab) =>

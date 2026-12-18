@@ -1,0 +1,313 @@
+/* r2 A · The link can survive a move to a smaller display. Keep every rule guarded. */
+@media (min-width: 2200px) {
+  body.v6 {
+    --xl-sub: 14px;
+    --xl-note: 15px;
+    --xl-body: 16px;
+    --xl-title: 18px;
+  }
+
+  /* Navigation stays in its original grid. The compact and folded rails keep their icons. */
+  body.v6 header.top :is(#sub, #yfBtn, #gameDate, #liveText, .soundbtn),
+  body.v6 #v6how :is(b, span, button),
+  body.v6 #v6rooms .sub small { font-size: var(--xl-sub); }
+  body.v6 header.top #club { font-size: 20px; }
+  body.v6 aside.side #v6rooms .sub > span,
+  body.v6 #main > #v6bar.bc-rail button[data-v6tab] { font-size: var(--xl-body); }
+  body.v6 #v6sub button { font-size: var(--xl-note); padding-inline: 15px; }
+  body.v6 #main > #v6bar.bc-rail button[data-v6tab] { padding-inline: 16px !important; }
+  body.v6 #v6how .v6how-q :is(em, button) { font-size: 13px; }
+  body.v6 aside.side :is(#notiBtn, #toolsBtn, .v6fold) > span { font-size: var(--xl-sub); }
+
+  /* Today's three decisions. Leave the large position and percentage figures alone. */
+  body.v6 #main > #view-now.view :is(.yb-hd, .hh-bx > b, .hh-c .hh-a b, .hh-c h4, .hh-r, .hh-r > span, .hh-r > b) { font-size: var(--xl-body); }
+  body.v6 #main > #view-now.view .hh .hh-c { padding: 15px 18px 16px; }
+  body.v6 #main > #view-now.view .hh-tm b { font-size: var(--xl-title); }
+  html[data-uiskin="claude-classic"] body.v6 #main > #view-now .hh-big strong { font-size: 28px; }
+  body.v6 #main > #view-now.view .hh-tm .hh-cr { width: 60px; height: 60px; }
+  body.v6 #main > #view-now.view .hh .hh-c :is(.hh-tm small, .hh-big small, .hh-a small, .hh-bx small, .hh-r1, .hh-tip, .hh-all, .hh-r em),
+  body.v6 #main > #view-now.view :is(.yb-more, .hh-r small.fmgo, .gx7-aux > summary) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-now.view .hh .hh-r { padding: 9px 12px; column-gap: 12px; }
+  body.v6 #main > #view-now.view .hh-r > span { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
+  body.v6 #main > #view-now.view .hh-tip { max-width: 44em; line-height: 1.5; }
+  body.v6 #main > #view-now.view .gx7-today.lr-desk { --lr-font: 16px; --lr-gap: 14px; }
+  body.v6 #main > #view-now.view .gx7-today :is(.lr-cap > span, .lr-legend, .lr-bnote, .lr-key, .lr-phead) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-now.view .gx7-today :is(.lrs-row, .lr-month > span, .lr-weather-foot, .lr-band) { font-size: var(--xl-note); }
+  body.v6 #main > #view-now.view .gx7-aux :is(.lr-footnote, .td-wxk, .t3-h, .t3-nm2, .t3-ft, .sf-sw button) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-now.view .gx7-aux .td-wxk { max-width: 65em; height: auto; }
+  body.v6 #main > #view-now.view :is(.ltable, .nx-card, .miles-card, .ks-card, .motm) h3 { font-size: var(--xl-body); }
+  body.v6 #main > #view-now.view :is(.ltable td, .tfold-btn, .mile .cd-t, .nx-card p.empty, .ks-card button > span, .motm-main span:not(.rt)) { font-size: var(--xl-note); }
+  body.v6 #main > #view-now.view :is(.ltable th, .lg-tt > span, .zlegend span, .cd-x > summary, .miles-card h3 small, .ks-card button > i, .ks-cv small, .mile .cd-n) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-now.view .ltable td { padding-block: 6px; }
+  body.v6 #main > #view-now.view .ltable td.pts { font-size: 17px; }
+
+  /* Match centre: two balanced columns when the story is the sole bottom panel. */
+  body.v6 #main > #view-game :is(.gm-top button, .gm-top button small, .gm-top button b, .mt-top, .mt-foot, .mt-form + small, .mt-key, .mt-action, .mt-title small, .mt-hero small, .mt-table th, .mt-table td b, .mt-fixture small, .stx-t small, .mt-stake p, .gr-why, .gr-pos, .np1-fold summary) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-game .mdt :is(.mt-table td, .mt-story .stx-t b, .mt-fixture, .mt-fixture b, .mt-probs > span, .gr-name, .mt-stake b, .mt-picks button.mt-pick) { font-size: var(--xl-body); }
+  body.v6 #main > #view-game .mdt .mt-title b { font-size: var(--xl-title); }
+  body.v6 #main > #view-game .mdt .mt-panel:not(.mt-hero) { padding: 16px 20px; }
+  body.v6 #main > #view-game .mdt .mt-table :is(th, td) { padding-block: 8px; }
+  body.v6 #main > #view-game .mdt .mt-table td:first-child:has(.mt-good, .mt-bad) { width: 64px; }
+  body.v6 #main > #view-game .mdt .mt-row { gap: 18px; margin-top: 18px; }
+  body.v6 #main > #view-game .mdt .mt-three > .mt-panel:only-child:has(> .mt-story + .mt-story) { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 24px; max-width: none; }
+  body.v6 #main > #view-game .mdt .mt-three > .mt-panel:only-child > :not(.mt-story) { grid-column: 1 / -1; }
+  body.v6 #main > #view-game .mdt .mt-story { padding-block: 10px; }
+  body.v6 #main > #view-game .mdt :is(.mt-body p, .mt-foot, .mt-story .stx-t small) { max-width: 58em; line-height: 1.55; }
+
+  /* Transfer some of the spare width in the history to the more detailed fixtures table. */
+  body.v6 #main > #view-matches.view.on { grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr); gap: 12px 18px; }
+  body.v6 #main > #view-matches :is(.ys-sw b, .yu5-mheading b, .yu5-mteam b, #v6fmt summary, .mx0 h3, .mx0-o b, .mx0-s) { font-size: var(--xl-body); }
+  body.v6 #main > #view-matches :is(.ys-sw small, .seg button, .yu5-mheading span, .yu5-mmeta > *, .yu5-mclub b, .yu5-foot, .yu5-stat small, .yu5-mdelta small, #v6fmt summary small, #v6fmt th, .fx1-b > small, .fx1-b > span, .fx1-b > em, .mx0-d, .mx0-c, .mx0-h, .mx0-note, .mx0 h3 small) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-matches .yu5-mrow { padding: 14px 18px; }
+  body.v6 #main > #view-matches .yu5-mtile { padding: 12px 14px; }
+  body.v6 #main > #view-matches .yu5-mscore strong { font-size: 21px; }
+  body.v6 #main > #view-matches #v6fmt table.fmt-fx td { font-size: var(--xl-note); padding-block: 6px; }
+  body.v6 #main > #view-matches .mx0 .mx0-r { grid-template-columns: 48px 90px 30px minmax(0,1fr) 72px; gap: 6px; padding-block: 10px; }
+  body.v6 #main > #view-matches .mx0-note { max-width: 56em; }
+  body.v6 #main > #view-comps :is(.ch-chip, .ch-chip b, .ch-lay button, .ch-kv span, .ch-nm small, .ch-pl, .ch-tb th, .ch-zl, .ch-lnk, .ch-pc small) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-comps.view .ch-wrap :is(.ch-tb td, .ch-kv b, .ch-pc span > b, .ch-pls h4) { font-size: var(--xl-body); }
+  body.v6 #main > #view-comps .ch-tb :is(th, td) { padding-block: 8px; }
+  body.v6 #main > #view-comps .ch-nm b { font-size: var(--xl-title); }
+  body.v6 #main > #view-comps .ch-kv > div { padding-block: 10px; }
+  body.v6 #main > #view-comps .ch-fm i { width: 22px; height: 22px; font-size: 13px; line-height: 22px; }
+
+  /* Squad and recruitment. Leave pitch coordinates, SVG labels and collectable cards alone. */
+  body.v6 #main > .view:is(#view-squad,#view-desk,#view-tactic,#view-training,#view-youth,#view-market,#view-scout,#view-nsp,#view-xfer) .card:not(.paper) > h3 { font-size: var(--xl-title); min-height: 34px; }
+  body.v6 #main > .view:is(#view-squad,#view-desk,#view-tactic,#view-training,#view-youth,#view-market,#view-scout,#view-nsp,#view-xfer) .card:not(.paper) > h3 small { font-size: var(--xl-sub); }
+  body.v6 :is(#view-squad,#view-desk,#view-market,#view-youth) :is(.kpi > span,.kpi > em,.need1 small,.dk-tag,.dk-who small,.rt-key,.ykpi em) { font-size: var(--xl-sub); }
+  body.v6 :is(#view-squad,#view-desk,#view-market,#view-youth) :is(.seg button,.need1 .n1-go,.dk-who b,.ykpi > span) { font-size: var(--xl-note); }
+  body.v6 :is(#view-squad,#view-desk) .dk-row { padding-block: 7px; }
+  body.v6 :is(#view-squad,#view-youth) :is(table.squad,.sgr-t,.ytable) th { font-size: var(--xl-sub); padding-block: 7px; }
+  body.v6 :is(#view-squad,#view-youth) :is(table.squad,.sgr-t,.ytable) td { font-size: var(--xl-note); padding-block: 6px; }
+  body.v6 :is(#view-squad,#view-youth) :is(.sq-nmw,.sgr-t td b,.ytable .player b,.ygrade,.ynext,.ovr,.rt) { font-size: var(--xl-note); }
+  body.v6 #view-squad :is(.rc-l li b,.in-inj b,.sq-nx b,.dp-fold summary b,.t3-t,.t3-1 span,.sgr-side h4,.i3-share b,.i3-share span) { font-size: var(--xl-body); }
+  body.v6 #view-squad :is(.rc-l li > span,.in-fold summary,.sq-nx span,.lr-pos-row > b,.sgr-bar button,.rt3-say,.rt3-vs > div,.rt3-t td,.rt3-vs b,.t3-p,.yu5-empty,.mn-row) { font-size: var(--xl-note); }
+  body.v6 #view-squad :is(.rc-l em,.in-k span,.in-k em,.in-inj .w,.in-s,.sq-nx em,.lr-pos-row em,.lr-more summary,.sgr-t small,.sgr-key,.sgr-k,.rt3-ft,.rt3-t th,.rt3-t small,.i3-fine span,.toolbar .hint,.mn-row small,.t3-t small,.t3-p i,.dp-fold summary small,.tz-s) { font-size: var(--xl-sub); }
+  body.v6 #view-squad .sq-locker .lr-pos { grid-template-columns: repeat(auto-fit,minmax(min(100%,660px),1fr)); gap: 10px 36px; }
+  body.v6 #view-squad .sq-locker .lr-pos-row { grid-template-columns: 78px minmax(0,1fr) 192px; min-height: 32px; }
+  body.v6 #view-squad .sq-locker .lr-bar { height: 13px; }
+  body.v6 #view-squad .t3box .t3-gr { grid-template-columns: repeat(auto-fit,minmax(min(100%,228px),1fr)); gap: 12px; }
+  body.v6 #view-squad .t3box .t3-cd { padding: 13px 14px; }
+  body.v6 #view-squad .t3box .t3-p { height: 32px; }
+  body.v6 #view-squad .t3box .t3-1 { height: 38px; }
+  body.v6 #view-squad .i3-sub .i3-track { height: 14px; }
+  body.v6 #view-squad .i3-sub .i3-track u { height: 22px; }
+  body.v6 #view-squad[data-sqt=mins] > .cols:has(.mn-list) { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr) !important; align-items: start; }
+  body.v6 #view-squad[data-sqt=mins] .mn-row { grid-template-columns: 94px 62px minmax(0,1fr) max-content minmax(0,84px); }
+  body.v6 #view-squad :is(.rt3-say,.rt3-ft,.sgr-key) { max-width: 78em; }
+  body.v6 #view-squad .sgr-two { grid-template-columns: minmax(0,1fr) 342px; gap: 20px; }
+
+  /* Tactics, planning, training and academy */
+  body.v6 #view-tactic .te-kpis { grid-template-columns: repeat(3,minmax(160px,230px)); gap: 12px; }
+  body.v6 #view-tactic :is(.te-guide,.te-seg b,.te-p,.te-ol li,.te-sub,.te-empty,.te-big,.yes span) { font-size: var(--xl-note); }
+  body.v6 #view-tactic :is(.tl-stsum,.te-guide .t3,.te-kpis span,.te-kpis small,.te-seg small,.te-link,.te-own summary,.te-fine,.te-row .sm) { font-size: var(--xl-sub); }
+  body.v6 #view-tactic .te-ol li { padding-block: 3px; }
+  body.v6 #view-desk :is(.dc-row .player b,.dc-left,.dc-row .dp-sig b,.tl .chip,.ypl-ch,.ypl-dp > em,.dk-main > b,.dk-note,.dk-agesay,.dk-suc b,.dbs-keep,.in-row b,.in-box h4) { font-size: var(--xl-note); }
+  body.v6 #view-desk :is(.dc-row .player em,.dc-row .dp-sig em,.dc-row .xw-band em,.dk-cal-m b,.ypl-key span,.ypl-why,.ypl-ft,.ypl-ch i,.dk-legend span,.dk-suc small,.dk-suc em,.dk-agesay small,.dbs-why span,.dbs-note,.in-note,.in-row small,.in-box h4 small) { font-size: var(--xl-sub); }
+  body.v6 #view-desk .dc-row .xw-row small { font-size: 13px; }
+  body.v6 #view-desk .dc-row { gap: 6px 12px; padding-block: 12px; }
+  body.v6 #view-desk .dk-suc { grid-template-columns: minmax(0,1fr) 164px 22px minmax(0,1fr) 136px; }
+  body.v6 #view-desk .dk-suc small { white-space: normal; overflow-wrap: anywhere; }
+  body.v6 #view-desk .ypl-ch { height: 30px; }
+  body.v6 #view-desk .ypl-dp { grid-template-columns: 90px minmax(0,1fr) auto; padding-block: 8px; }
+  body.v6 #view-training :is(.trn-hero p,.trn-tabs button,.yu5-trnote,.trl-famr > b,.trn-tip p) { font-size: var(--xl-body); }
+  body.v6 #view-training :is(.yu5-ttrack b,.trl-famr > span,.trl-fam p,.trl-guide summary,.trl-guide li,.ai-ask) { font-size: var(--xl-note); }
+  body.v6 #view-training :is(.trn-kick,.yu5-trkey,.yu5-traxis span,.yu5-trdate,.yu5-tday strong,.yu5-stat small,.yu5-foot span,.trl-famr small,.trn-tip i) { font-size: var(--xl-sub); }
+  body.v6 #view-training .yu5-training .yu5-trchart { --yu5-bar: clamp(158px,16vh,218px); margin-left: 50px; }
+  body.v6 #view-training .yu5-training .yu5-ttrack i { max-width: 66px; width: 52%; }
+  body.v6 #view-youth :is(.ytable .player small,.ybadge,.yintake-b em,.yhero p,.yh-kick,.yl .player small,.yrv-n small,.ylist h4) { font-size: var(--xl-sub); }
+  body.v6 #view-youth :is(.yintake-b > b,.yl .player b,.yrv-n b,.yh-open) { font-size: var(--xl-body); }
+
+  /* Scout, market, comparison board, transfer ledger and diary */
+  body.v6 #view-scout .sc-empty h2 { font-size: 21px; }
+  body.v6 #view-scout .sc-empty > p { max-width: 58em; font-size: var(--xl-body); line-height: 1.7; }
+  body.v6 #view-scout .sc-empty .sce-steps { grid-template-columns: repeat(3,minmax(0,270px)); gap: 16px; margin-block: 18px; }
+  body.v6 #view-scout .sce-steps li { padding: 20px 16px; font-size: var(--xl-note); }
+  body.v6 #view-scout :is(.sce-need small,.sce-need span,.sc-empty p.sce-note,.sc-head button) { font-size: var(--xl-sub); }
+  body.v6 #view-market :is(.yk-h,.mk-t.txt strong,.gx5-col > b,.gx5-list summary,.gx5-row,.mk-sh > span,.wr-h,.sg2-who b) { font-size: var(--xl-body); }
+  body.v6 #view-market :is(.xc-hd,.xc-r em,.xc-add,.yk-h small,.yk-row label,.yk-sub,.yk-ok,.mk-t > span,.mk-t em,.gx7-cap small,.gx7-side,.gx7-kpis small,.gx5-rule span,.gx5-key span,.gx5-heatrow b,.gx5-actions,.gx7-foot,.gx7-foot span,.gx5-th,.wr-money small,.wr-money span,.wr-cnt b,.wr-dim,.wr-note,.sg2-more p,.dl-who em) { font-size: var(--xl-sub); }
+  body.v6 #view-market .gx7-contracts :is(.gx5-row > span:first-child,.gx5-row > span:nth-child(3),.gx5-list summary span,.gx5-actions button) { font-size: var(--xl-sub); }
+  body.v6 #view-market .gx7-contracts .gx5-axis { height: 244px; }
+  body.v6 #view-market .gx7-contracts .gx5-col > i { width: min(64%,82px); }
+  body.v6 #view-market .gx7-contracts .gx5-list { max-height: 484px; }
+  body.v6 #view-market .gx7-contracts .gx5-row { padding-block: 11px; }
+  body.v6 #view-nsp :is(.ns-guide,.nw-strip,.nw-rn b,.ns-fold > button) { font-size: var(--xl-body); }
+  body.v6 #view-nsp :is(.nw-why,.ns-none,.nw-rl,.nw-rn small,.nw-rv,.ns-foot,.ns-lnk,.ns-btn) { font-size: var(--xl-sub); }
+  body.v6 #view-nsp .nw-r { grid-template-columns: 78px minmax(0,1fr) auto auto; padding-block: 11px; }
+  body.v6 #view-nsp .ns-guide { max-width: 72em; }
+  body.v6 #view-desk :is(.lgx-kpi small,.lgx-kpi u,.lgx-hab small,.lgx-lab,.lgx-gh,.lgx-nm small,.lgx-hd small,.lgx-c small,.lgx-bar,.lgx-note,.lgx-f button,.lgx-bdg span,.stk span) { font-size: var(--xl-sub); }
+  body.v6 #view-desk :is(.lgx-nm b,.lgx-tc b,.lgx-chk span,.lgx-chk em,.stk .mv-n,.stk em) { font-size: var(--xl-body); }
+  body.v6 #view-desk .lgx-row { padding-block: 11px; }
+  body.v6 #view-desk .lgx-bar { min-height: 32px; }
+  body.v6 #view-xfer :is(.xf-top small,.xf-top em,.xf-h small,.xf-h span,.xf-ai-slot small,.xf-empty small,.xf-none,.xf-sg small,.xf-sg em,.xf-lnk) { font-size: var(--xl-sub); }
+  body.v6 #view-xfer :is(.xf-ai-slot,.xf-empty,.xf-col h4,.xf-sg div > b) { font-size: var(--xl-note); }
+  body.v6 #view-xfer .xf-holes { grid-template-columns: repeat(auto-fit,minmax(196px,1fr)); gap: 12px; }
+  body.v6 #view-xfer .xf-h { padding-block: 12px; }
+
+  /* 기록실 — 리캡 저장 캔버스, 숫자 좌표, 팝업 복제본에는 적용하지 않는다. */
+  body.v6 #main > .view:is(#view-predict,#view-stats,#view-records,#view-rival,#view-lab,#view-trophy,#view-diary) .card:not(.paper) > h3,
+  body.v6 #main > #view-predict #v6fmt > summary,
+  body.v6 #main > #view-mcard.view .yz-c > h3:first-child { font-size: var(--xl-title); line-height: 1.35; }
+  body.v6 #main > .view:is(#view-predict,#view-stats,#view-records,#view-rival,#view-lab,#view-trophy,#view-diary) .card:not(.paper) > h3 small,
+  body.v6 #main > #view-predict #v6fmt > summary small,
+  body.v6 #main > #view-mcard.view .yz-c > h3:first-child small { font-size: var(--xl-sub); }
+  body.v6 :is(#view-predict,#view-stats,#view-records,#view-rival,#view-lab,#view-trophy,#view-diary) p.empty {
+    max-width: 68em; font-size: var(--xl-note); line-height: 1.65; overflow-wrap: anywhere;
+  }
+  body.v6 #view-lobby .lb-wrap { max-width: 1740px; margin-inline: auto; }
+  body.v6 #view-lobby .lb-grid { grid-template-columns: minmax(0,1fr) minmax(300px,370px); gap: 18px; }
+  body.v6 #view-lobby .lb-tile { padding: 16px; row-gap: 5px; }
+  body.v6 #main > #view-lobby.view .lb-grid :is(.lb-tile b,.lb-card h4) { font-size: var(--xl-title); }
+  body.v6 #main > #view-lobby.view .lb-grid :is(.lb-ms,.lb-k,.lb-cd,.lb-pace) { font-size: var(--xl-body); }
+  body.v6 #view-lobby :is(.lb-tile span,.lb-acts button,.lb-nums em,.lb-cd em) { font-size: var(--xl-note); }
+  body.v6 #view-lobby .lb-nums b { font-size: 25px; }
+
+  body.v6 #view-predict :is(.fmt,.mlb-tb) th,
+  body.v6 #view-stats table th,
+  body.v6 #view-records .recs th { font-size: var(--xl-sub); }
+  body.v6 #view-predict :is(.fmt,.mlb-tb) td,
+  body.v6 #view-stats table td,
+  body.v6 #view-records .recs td { font-size: var(--xl-note); padding-block: 6px; }
+  body.v6 #view-predict :is(.fmt-n,.big span,.big em,.pv6-me .zb small,.gxp-key,.gxp-stage,.gxp-note,.gx7-pace .gx7-foot,.pb-lg,.mlb-lb,.mlb-note) { font-size: var(--xl-sub); }
+  body.v6 #view-predict #pv6me .dist { height: 86px; }
+  body.v6 #view-predict #pv6me .dist span { font-size: 13px; }
+  body.v6 #view-predict #pv6me .zb { font-size: var(--xl-note); grid-template-columns: 194px minmax(0,1fr) 92px; }
+  body.v6 #view-predict .pv6-me .zb .bar { height: 13px; }
+  body.v6 #view-predict .gxp-plot { min-height: 228px; }
+  body.v6 #view-predict .pv6-bars .pb-r {
+    grid-template-columns: 26px minmax(120px,204px) 40px 64px minmax(0,1fr); font-size: var(--xl-note);
+  }
+  body.v6 #view-predict .pv6-bars .pb-r > small { font-size: var(--xl-sub); }
+  body.v6 #view-predict .pv6-bars .pb-r > b { font-size: var(--xl-body); }
+  body.v6 #view-predict .pv6-bars .pb-bar { height: 25px; }
+  body.v6 #view-predict .pv6-bars .pb-bar s { line-height: 25px; font-size: 13px; }
+  body.v6 #view-stats :is(.toolbar button,.lead .lrow,.lead .who b,.lead .lp) { font-size: var(--xl-note); }
+  body.v6 #view-stats .card:has(> p.empty:only-child) { max-width: 1100px; }
+  body.v6 #view-records :is(.pm-tabs button,.pm-no,.pm-lg-h span,.sfa-empty,.sfa-row .lab,.kpi span,.recs .rate b) { font-size: var(--xl-note); }
+  body.v6 #view-records :is(.sfa-note,.sfa-leg,.sfa-chips button,.kpi em,.rc-venue-row em) { font-size: var(--xl-sub); }
+  body.v6 #view-records .kpi strong { font-size: 24px; }
+  body.v6 #view-records .rc-venue { grid-template-columns: repeat(auto-fit,minmax(min(100%,730px),1fr)); gap: 20px; }
+  body.v6 #view-records .rc-venue-row { grid-template-columns: 148px minmax(120px,1fr) minmax(0,1.25fr); }
+  body.v6 #view-records .rc-venue-row b { font-size: var(--xl-note); }
+  body.v6 #view-records .rc-venue-row em { white-space: normal; overflow-wrap: anywhere; }
+  body.v6 #view-records .rc-venue-bar { height: 14px; }
+  body.v6 #view-rival .rv-wm { grid-template-columns: minmax(0,1fr) minmax(280px,48%) 58px; padding-block: 14px; }
+  body.v6 #view-rival .rv-wb { height: 13px; }
+  body.v6 #view-rival :is(.rv-wn b,.rv-wh) { font-size: var(--xl-title); }
+  body.v6 #view-rival :is(.rv-wn small,.rv-tabs button) { font-size: var(--xl-note); }
+
+  /* 데이터랩 — 일반 카드와 고정 높이의 리그 카드는 별도 처리한다. */
+  body.v6 #view-lab :is(.lab-tabs button,.rvx-top span,.dlc-head button,#dlc-hint,.lc-kick,.lcard > p,.lc-more,.lc-foot,.lc-row b small) { font-size: var(--xl-sub); }
+  body.v6 #main > #view-lab .lab-deck .lab-cards > .lcard h4 { font-size: var(--xl-title); line-height: 1.35; }
+  body.v6 #view-lab .lc-row b { font-size: var(--xl-note); }
+  body.v6 #view-lab .lc-row em { font-size: var(--xl-body); }
+  body.v6 #view-lab .lab-cards .lcard.dlc-card { height: auto; min-height: 386px; }
+  body.v6 #view-lab .dlc-card :is(.dlc-row,.dlc-best) { font-size: var(--xl-sub); line-height: 20px; }
+  body.v6 #view-lab .dlc-card .dlc-row { min-height: 22px; }
+  body.v6 #view-lab .dlc-card :is(.dlc-kick,.dlc-sub,.dlc-foot,.dlc-row small) { font-size: 13px; }
+
+  body.v6 #view-trophy :is(.tr-hero p,.tr-now,.ycab-club b,.tr-total span,.segs button) { font-size: var(--xl-note); }
+  body.v6 #view-trophy :is(.tr-stat span,.ycab-sub,.ycab-name,.ycab-tag) { font-size: var(--xl-sub); }
+  body.v6 #view-trophy .ycab-name { max-width: 120px; overflow-wrap: anywhere; }
+  body.v6 #view-recap :is(.story-bar button,.story-bar > div > span,.rc-ctl button,.rc-nav button,.rc-opt > span) { font-size: var(--xl-note); }
+  body.v6 #view-recap .rc-no { font-size: var(--xl-body); }
+  body.v6 #view-diary .i3dy { font-size: var(--xl-body); }
+  body.v6 #view-diary :is(.i3dy-date,.i3dy-detail,.i3dy-aux,.dy-mhead span,.i3dy-more,.segs button,.dy-tools button) { font-size: var(--xl-note); }
+  body.v6 #view-diary .ds-row { grid-template-columns: 40px minmax(60px,1fr) 100px 114px 54px 48px; font-size: var(--xl-note); }
+  body.v6 #view-diary .ds-row .ds-bar { height: 10px; }
+  body.v6 #view-diary .ds-row :is(u,em) { font-size: var(--xl-sub); }
+
+  body.v6 #view-mcard .yz-mc-wrap { grid-template-columns: 350px 350px minmax(0,1fr); gap: 18px; }
+  body.v6 #view-mcard :is(.yz-mc,.yz-mcb) { height: auto; min-height: 510px; padding: 19px; overflow-wrap: anywhere; }
+  body.v6 #view-mcard :is(.m-tier,.m-why,.yz-lbl,.yz-mcb .h span,.yz-mcb .f,.yz-mini-c,.yz-tbl th) { font-size: var(--xl-sub); }
+  body.v6 #view-mcard :is(.m-nick,.m-st div,.yz-tbl td,.yz-nick button) { font-size: var(--xl-note); }
+  body.v6 #view-mcard :is(.m-st b,.yz-mcb .h b) { font-size: var(--xl-body); }
+  body.v6 #view-mcard .yz-mcb .ft { font-size: 13px; }
+  /* The career line is inline, and mod-funv pins the back table at 11px !important. */
+  body.v6 #view-mcard .yz-mcb :is(.h + div,td,th) { font-size: var(--xl-sub) !important; }
+
+  /* Clubhouse. Widen the two-page spread, keeping article flow and all folios intact. */
+  body.v6 :is(#view-story, #view-stand) .ol-view,
+  body.v6 #view-story :is(.ch6-bar, .ch6-pp.olp > .ch6-rail) { max-width: 1520px; width: 100%; margin-inline: auto; }
+  body.v6 #view-story :is(.ch6-bar .ch6-sub, .ch6-bar button, .ch6-go small),
+  body.v6 :is(#view-story, #view-stand) :is(.ol-vhead > small, .ol-dates button, .ol-mode button, .ol-ordb, .ol-pnav button, .ol-card .nm, .ol-card .hl, .ol-rep h4.ol-rh, .ol-kv, .ol-by, .ol-iby, .ol-note) { font-size: var(--xl-sub); }
+  body.v6 :is(#view-story, #view-stand) :is(.ol-pnav button small, .ol-folio, .ol-foot, .ol-ikick, .ol-rep .ol-cont, .ol-scene p i) { font-size: 13px; }
+  body.v6 :is(#view-story, #view-stand) :is(.ol-body, .ol-rep, .ol-kbody, .ol-hbody) > p:not(.ol-jump, .ol-cont) { font-size: 17px; overflow-wrap: anywhere; }
+  body.v6 #view-stand .ol-card { min-height: 108px; padding: 9px 10px; }
+  body.v6 #view-stand .ol-scene p span,
+  body.v6 #view-story .ch6-go button { font-size: var(--xl-note); }
+
+  /* Press, kit history and fan columns. Keep the press notice close to the archive below. */
+  body.v6 #view-club:has(.ch6-press.empty) { max-width: 1160px; }
+  body.v6 #view-club :is(.ch6-press.empty, p.empty, .pc-opts button, .pc-done .pc-ans, .sh-row b) { font-size: var(--xl-body); }
+  body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 { font-size: var(--xl-body) !important; min-height: 30px; }
+  body.v6 #view-club .ch6-press.empty b { font-size: var(--xl-title); }
+  body.v6 #view-club :is(.pc-ai summary, .pc-opts button > span, .ch6-nums .sh-tile > span, .sh-row small, .ch6-shl small) { font-size: var(--xl-sub); }
+  body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 small { font-size: var(--xl-sub) !important; }
+  body.v6 #view-club.on:has(> .card .ch6-nums) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  body.v6 #view-club .sh-grid.ch6-nums { grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 9px; }
+  body.v6 #view-club .ch6-nums .sh-tile { padding-block: 12px; }
+  body.v6 #view-club :is(.sh-row > span, .ch6-shl button),
+  body.v6 #view-fans :is(.cd-tabs button, .ch6-src b, .fv-opt b, .sns-me > span) { font-size: var(--xl-note); }
+  body.v6 #view-fans .ch6-fan { gap: 16px; }
+  body.v6 #view-fans .ch6-fl > div { padding-block: 10px; font-size: var(--xl-body); }
+  body.v6 #view-fans :is(.ch6-src div, .ch6-more summary, .ch6-fl em, .ch6-fl u, .ch6-fk button, .fv-q small, .fv-histc small) { font-size: var(--xl-sub); }
+  body.v6 #view-fans .fv-opts .fv-opt small { font-size: 13px !important; }
+  body.v6 #view-fans .fv-q b { font-size: 17px; }
+
+  /* Fill the unused half of the tracking card. Printed cards and pitch geometry stay untouched. */
+  body.v6 #view-cards .d9t-l { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 660px), 1fr)); gap: 10px 16px; }
+  body.v6 #view-cards .d9t-r { padding: 9px 12px; }
+  body.v6 #view-cards :is(.d9t-r b, .cd-nums b) { font-size: var(--xl-body); }
+  body.v6 #view-cards :is(.d9t-r small, .d9t-r button, .cd-nums small, .cd-set-n span, .cd-set-r small, .cd-set-g span, .cd-set-r > span, .cd-slot > i),
+  body.v6 #view-deck :is(.ds-r small, .ds-r em, .ds-on summary, .ds-on p, .dk-ttl b, .dk-opt em) { font-size: var(--xl-sub); }
+  body.v6 #view-cards :is(.cd-set-nx, .cd-tabs button, .d9t-n, .cd-stps .empty),
+  body.v6 #view-deck :is(.i3-sum span, .i3-more, .rvx-seasons button, .ds-r b, .ds-r strong) { font-size: var(--xl-note); }
+  body.v6 #view-deck .ds-r { grid-template-columns: 24px minmax(0, 1fr) 98px 84px 40px; padding-block: 9px; }
+
+  /* Objectives and bingo. Leave the board at five columns. */
+  body.v6 #view-ach :is(.yu5-atop b, .yu5-aread span:first-child, .ach-tabs button, .badge p),
+  body.v6 #view-bingo :is(.yz-cell b, .yz-tbl td, .yz-btn) { font-size: var(--xl-note); }
+  body.v6 #view-ach :is(.yu5-ano, .yu5-aread, .yu5-acard small, .yu5-acard details > div, .yu5-acard .ghost, .yu5-foot, .lv-kick, .lv-xp, .lv-main em, .lv-parts span, .lv-ladder span, .ch-pick small) { font-size: 13px; }
+  body.v6 #view-ach .glcard:has(.yu5-ach) > .gl-sc button { font-size: var(--xl-sub); }
+  body.v6 #view-ach .yu5-abar { height: 6px; }
+  body.v6 #view-bingo .yz-bg { gap: 10px; }
+  body.v6 #view-bingo .yz-cell { min-height: 100px; padding: 12px; }
+  body.v6 #view-bingo .yz-cell .pg { height: 5px; }
+  body.v6 #view-bingo :is(.yz-cell small, .yz-hint, .yz-chip, .yz-tbl th) { font-size: var(--xl-sub); }
+  body.v6 #view-bingo .yz-tbl :is(th, td) { padding-block: 9px; }
+
+  /* Shop already scales. Only group the empty wardrobe label with its heading. */
+  body.v6 #ys2 .ys2-home .ys2-now:has(> .ys2-note) { align-self: center; gap: 16px; padding-block: 1.5em; }
+  body.v6 #ys2 .ys2-home .ys2-now > .ys2-note { padding-top: 1em; border-top: var(--stroke); }
+
+  /* Settings uses the screen. Keep the pitch diagram at the original aspect ratio. */
+  body.v6 .st-ov .st-box :is(.st-hd h2, .sv-nav button, .sv-blurb b, .sv-links button b, .st-row b, .st-main h4) { font-size: var(--xl-body); }
+  body.v6 .st-ov .st-box :is(.st-q input, .sv-head p, .sv-blurb, .sv-links button, .st-main select, .st-main .ghost, .sv-club) { font-size: var(--xl-note); }
+  body.v6 .st-ov .st-box :is(.sv-links button span, .sv-bar span, .sv-club small, .st-main .hint, .st-row small, .sv-kicker) { font-size: var(--xl-sub); }
+  body.v6 .st-ov .st-box .sv-blurb { padding: 16px 24px; line-height: 1.6; }
+  body.v6 .st-ov .st-box .sv-links > button { min-height: 68px; }
+  body.v6 .st-ov .st-box .sv-head p { max-width: 62em; }
+  body.v6 .st-ov .st-box .sv-nav button { min-height: 48px; }
+  body.v6 .st-ov .st-box .sv-bar strong { font-size: 20px; }
+
+  /* Player inspector and popovers. Do not scale the radar labels or exported player cards. */
+  body.v6 #drawer #drawerCard :is(.pd-tabs button, .dp-hero dt, .dp-hero dd, .dp-chase span, .dp-chase b, .dp-val, .dp-board .yu5-empty, .nt-add input, .nt-add button) { font-size: var(--xl-note); }
+  body.v6 #drawer #drawerCard :is(.pd-grid > div > span, .pd-sec h3 small, .dp-board h3 small, .dp-hero .tag, .dp-hero small, .dp-kpi span, .dp-chase small, .dp-ring span, .pd-legend, .dp-hero .cmp-add2, .pd-grid .ten-tip) { font-size: var(--xl-sub); }
+  body.v6 #drawer #drawerCard :is(.dp-board h3, .pd-sec h3) { font-size: var(--xl-body); }
+  body.v6 #drawer #drawerCard .dp-hero h2 { font-size: 22px; }
+  body.v6 #drawer #drawerCard .pd-tabs button { min-height: 38px; }
+
+  body.v6 .yf-ov .yf-box { width: 780px; }
+  body.v6 .hp-ov .hp-box { width: 970px; }
+  body.v6 .kh-ov .kh-box { width: 770px; }
+  body.v6 .diag-ov .diag-box { width: 670px; }
+  body.v6 .pn-ov .pn-box { width: 990px; }
+  body.v6 .fb-pop { width: 430px; }
+  body.v6 :is(.yf-t b, .hp-it > summary, .diag-lead, .pn-askr b, .kh-body h4, .fb-pop #fbSend) { font-size: var(--xl-body); }
+  body.v6 :is(.hp-box .hp-a, .yf-it, .kh-row .kh-w, .diag-box .diag-go, .pc-box .pc-empty, .pn-box .pn-tab, .pn-box .pn-askh, .pn-box .pn-empty, .fb-pop textarea) { font-size: var(--xl-note); }
+  body.v6 .hp-box .hp-a { max-width: 56em; line-height: 1.7; overflow-wrap: anywhere; }
+  body.v6 :is(.yf-t small, .yf-g, .yf-go, .hp-hd small, .hp-cats button, .hp-it summary em, .hp-ft button, .hp-ft > span, .kh-tip, .kh-k kbd, .kh-k button, .diag-box .diag-note, .diag-box .bk-opt, .bka-head span, .bka-empty, .pn-box .pn-askr p, .pn-head small, .pn-foot small, .fb-pop .fb-opt, .fb-kinds button, .fb-note) { font-size: var(--xl-sub); }
+  body.v6 .kh-body .kh-row { padding-block: 5px; }
+  body.v6 .yf-box .yf-it { padding-block: 9px; }
+}
