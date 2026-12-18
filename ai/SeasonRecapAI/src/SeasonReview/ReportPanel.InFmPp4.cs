@@ -450,6 +450,7 @@ namespace SeasonReview
         private sealed class Pp4View
         {
             public bool Ready, PendingLook, SplitFirstBind;
+            public readonly SubsTabState SubOpen = new();
             public ReportPanel Owner;
             public VisualElement CapBoard, CapRow;
             public Label CapText;
@@ -499,6 +500,9 @@ namespace SeasonReview
 
             public void ResetMatch()
             {
+                SubOpen.Cancel();
+                SubOpen.Eligible = false;
+                SubOpen.Match = long.MinValue;
                 // The board can rebind before the push channel polls the new match.
                 if (CapH > 0f && ReferenceEquals(Owner?._pp4, this)) Owner.PaintPpCaption(null, false);
                 Tab = 0; LastTab = -1;
@@ -720,6 +724,8 @@ namespace SeasonReview
             v.Columns.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             v.Columns.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
             v.Columns.style.overflow = _hidden;
+            v.Columns.style.minWidth = 0f;
+            BuildSubsTab(v, tabs, root);
             // Quick visibility controls for the configured columns. They occupy
             // the tabs' own row and do not change saved pp.cols, order or data.
             var picker = P4Box(head, P4TabsH * u, true, 6 * u);
@@ -795,6 +801,7 @@ namespace SeasonReview
             int before = band.childCount;
             void Fold(bool folded)
             {
+                v.SubOpen.Cancel();
                 // The leaders and last released event remain readable in either size.
                 P4Show(picker, false);
                 P4Show(body, !folded); P4Show(tabs, !folded); P4Show(v.Pod, v.HasPod);
@@ -943,7 +950,7 @@ namespace SeasonReview
                 top.Name.style.color = new StyleColor(look.Family && i == 0 ? look.Accent : look.Text);
             }
             if (v.Detail != null) v.Detail.style.borderLeftColor = new StyleColor(edge);
-            if (v.Ready) P4Tabs(v);
+            if (v.Ready) { P4Tabs(v); SyncSubsTab(); }
             foreach (var tile in v.Pitch) if (tile != null) P4NumberSkin(tile, true);
             foreach (var row in v.Rows)
             {
@@ -1440,6 +1447,9 @@ namespace SeasonReview
             int total = d.Total;
             bool viewHome = d.ViewHome, viewOurs = d.ViewOurs;
             var v = _pp4;
+            v.SubOpen.Match = OverlayMatchSerial;
+            v.SubOpen.Eligible = viewOurs && !d.Held && det != null && det.done != true;
+            v.SubOpen.Empty = viewOurs && det?.qsSubs == 0;
             string left = viewHome ? d.Home : d.Away;
             SetPpText(v.Home, ref v.HomeCache, left);
             UpdatePpMinute(d.Min);
@@ -1515,7 +1525,7 @@ namespace SeasonReview
                 P4Tabs(v);
             }
             string starters = v.HasOff ? "출전" : "선발";
-            SetPpText(v.Tabs[0], ref v.StartersCache, v.Width < 337 * v.Unit ? starters : starters + " " + active);
+            SetPpText(v.Tabs[0], ref v.StartersCache, v.Width < (v.SubOpen.On ? 370 : 337) * v.Unit ? starters : starters + " " + active);
             yield return ("pp", "Top");
             string swaps = BindPp4Bench(v, det, total, viewHome, viewOurs);
             if (v.Tab == 0 && v.RatingHeading != null)
@@ -1966,7 +1976,7 @@ namespace SeasonReview
                     n++;
                 }
             string count = subs == null ? "–" : ScoreText(n);
-            SetPpText(v.Tabs[2], ref v.SubsCache, (v.Width < 337 * v.Unit ? "후보" : "후보 " + count) + (v.Tab == 2 ? " ▴" : " ▾"));
+            SetPpText(v.Tabs[2], ref v.SubsCache, (v.Width < (v.SubOpen.On ? 370 : 337) * v.Unit ? "후보" : "후보 " + count) + (v.Tab == 2 ? " ▴" : " ▾"));
             P4Show(v.SwapStrip, v.Tab != 0 && v.HasOff);
             if (v.Tab == 0) return "";
             int used = 0, latest = 0, incoming = -1, outgoing = -1;

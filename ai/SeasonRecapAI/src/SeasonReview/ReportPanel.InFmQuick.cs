@@ -1,0 +1,431 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    internal sealed partial class ReportPanel
+    {
+        // A02. This document is independent of PP, push, goal and the WebView windows.
+        // No update handler, input hook or global mouse catcher. Keep only a header
+        // until the first explicit press. The existing switch poll supplies the model.
+        private static readonly (string Id, string Name)[] QuickItems = {
+            ("scorer","득점자 카드"), ("goal","GOAL 띠"), ("pp","선수 기록 판"), ("cap","비서 자막"),
+            ("subcard","교체 카드"), ("othergoal","다른 경기 골"),
+            ("bar","점수 띠"), ("info","경기 기록"), ("note","이야기 카드"), ("mcard","경기 카드"),
+            ("notice","짧은 알림"), ("pktrack","승부차기"),
+            ("ht","하프타임 카드"), ("ft","경기 끝 카드"), ("lineup","선발 카드"), ("coin","코인 후원"),
+            ("recap","결산 최근 경기")
+        };
+        private static readonly string[] QuickIdsLook = { "a", "b", "c", "d", "e", "f", "g" };
+        private static readonly string[] QuickNames = { "A 클럽 임팩트", "B 데이터 데스크", "C 나이트 매치",
+            "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드 라이트" };
+        private static readonly string[] QuickShort = { "A 클럽", "B 데이터", "C 나이트", "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드" };
+        private static readonly string[] QuickPages = { "1 / 3", "2 / 3", "3 / 3" };
+
+        private sealed class QuickView
+        {
+            public GameObject Host;
+            public PanelSettings Settings;
+            public VisualElement Box, Head, Body, Min, Close, Arrow, Rule;
+            public Label Look, Page, Status;
+            public readonly Label[] Chip = new Label[7], Names = new Label[6], State = new Label[6];
+            public readonly VisualElement[] Cells = new VisualElement[6];
+            public readonly List<object> Events = new(20);
+            public int PageIndex, ScreenW, ScreenH;
+            public bool Open, MouseDown, Parked, HadPp, Pending;
+            public float K, U, X, Y, Width, Height;
+            public long Session;
+        }
+
+        private QuickView _quick;
+        private readonly InFmMover _mvQuick = new("quick", false, true);
+        private bool _quickOn, _quickBroken, _quickLive;
+        private int _quickMask, _quickLook = 4;
+        private Rect _quickPpBounds;
+        private const string QuickMoveHint = "제목을 끌어 이동";
+        private static readonly Color QuickText = P4Rgb(0xF4F7FB), QuickMute = P4Rgb(0xBCC9D3),
+            QuickMint = P4Rgb(0x79F0C9), QuickInk = P4Rgb(0x11202B);
+
+        // All identifiers below are the web editor's pieces keys, never FM commands.
+        private bool QuickLegacy(string id) => id switch
+        {
+            "pp" => _ppOn, "scorer" => _scorerOn, "goal" => _igOn, "cap" => _capOn,
+            "bar" => _barOn, "info" => _infoOn, "ht" => _htOn, "ft" => _ftOn,
+            "note" => _noteOn, "mcard" => _mcardOn, "notice" => _noticeOn,
+            "coin" => _coinOn, "lineup" => _lineupOn, "recap" => _recapOn,
+            _ => _infmNamed?.Contains(id) == true
+        };
+
+        private void QuickSwitches()
+        {
+            if (_quickBroken) return;
+            bool json = InFmCfg.HasJson;
+            int bits = 0;
+            for (int i = 0; i < QuickItems.Length; i++)
+            {
+                string id = QuickItems[i].Id;
+                if (json ? InFmCfg.PieceOn(id) : QuickLegacy(id)) bits |= 1 << i;
+            }
+            int look = Array.IndexOf(QuickIdsLook, InFmCfg.GoalLook);
+            if (look < 0) look = 4;
+            bool changed = bits != _quickMask || look != _quickLook;
+            _quickLook = look;
+            _quickMask = bits;
+            _quickOn = Screen.width >= 480 && Screen.height >= 300 && InFmCfg.QuickEnabledFor(bits != 0);
+            var q = _quick;
+            if (InFmCfg.TakePlaceReset("quick"))
+            {
+                _mvQuick.ResetQuick();
+                if (q != null) PlaceQuick(q);
+            }
+            if (q == null || !_quickOn) return;
+            if (q.ScreenW != Screen.width || q.ScreenH != Screen.height ||
+                !Mathf.Approximately(q.K, PpPanelScale())) { DropQuick(); return; }
+            if (changed) PaintQuick(q);
+            if (q.Pending && !InFmCfg.QuickBusy)
+            {
+                q.Pending = false;
+                string error = InFmCfg.QuickError;
+                if (q.Status != null) q.Status.text = string.IsNullOrEmpty(error) ? "저장했어요" : error;
+            }
+            if (InFmCfg.QuickPlaceError && q.Open && q.Status != null && q.Status.text != "위치를 저장하지 못했어요")
+                q.Status.text = "위치를 저장하지 못했어요";
+        }
+
+        private void QuickChange(QuickView q, string style, int index)
+        {
+            if (!q.Open || q.Pending || InFmCfg.QuickBusy || !_quickOn ||
+                !ReferenceEquals(q, _quick) || _ifAside || _open || !LiveMatch.LiveNow) return;
+            string[] seed = null;
+            if (!InFmCfg.HasJson)
+            {
+                var on = new List<string>(QuickItems.Length);
+                for (int i = 0; i < QuickItems.Length; i++)
+                    if ((_quickMask & (1 << i)) != 0) on.Add(QuickItems[i].Id);
+                seed = on.ToArray();
+            }
+            if (style != null)
+                q.Pending = InFmCfg.QueueQuickLook(style, seed);
+            else if ((uint)index < (uint)QuickItems.Length)
+                q.Pending = InFmCfg.QueueQuickPiece(QuickItems[index].Id, (_quickMask & (1 << index)) == 0, seed);
+            else return;
+            // Show the actual state until the worker publishes its result via PollAsked.
+            q.Status.text = q.Pending ? "저장 중…" : "설정을 다시 확인해 주세요";
+        }
+
+        // Same mover, 1920-base placement file, mouse deltas and drag ownership.
+        // Quick has fixed sizes and a momentary fold. Never install resize grips,
+        // register a hover action or set _closedMatch for this header.
+        private sealed partial class InFmMover
+        {
+            private bool _quickMoved;
+            internal void InitQuick(ReportPanel owner, float unit)
+            {
+                _owner = owner;
+                if (!_loaded) Load();
+                _defX = 15f * unit;
+                _defY = 60f * unit;
+                Folded = true;
+                ClearHot();
+            }
+            internal void ResetQuick()
+            {
+                ClearHot();
+                _x = _y = -1f;
+                _savedScale = HasCustomPos = false;
+            }
+            internal void PressQuick(float x, float y)
+            {
+                if (_dragging || !GetCursorPos(out _dragFrom)) return;
+                _dragX = x; _dragY = y;
+                _quickMoved = false;
+                _dragging = true;
+            }
+            internal bool QuickHeld => _dragging;
+            internal void TrackQuick(ReportPanel owner, QuickView q, bool down)
+            {
+                if (!_dragging) return;
+                if (!GameHasFocus() || !GetCursorPos(out var point)) { ClearHot(); return; }
+                int dx = point.X - _dragFrom.X, dy = point.Y - _dragFrom.Y;
+                if (Math.Abs(dx) >= 5 || Math.Abs(dy) >= 5) _quickMoved = true;
+                if (_quickMoved)
+                {
+                    float x = Mathf.Max(0f, _dragX + dx / q.K), y = Mathf.Max(0f, _dragY + dy / q.K);
+                    if (x != _x || y != _y)
+                    {
+                        _x = x; _y = y;
+                        HasCustomPos = true;
+                        owner.PlaceQuick(q);
+                    }
+                }
+                if (down) return;
+                _dragging = false;
+                if (!_quickMoved) { owner.ExpandQuick(q, !q.Open); return; }
+                _x = q.X; _y = q.Y;
+                float k = InFmTextK();
+                InFmCfg.QueueQuickPlace((_x * k).ToString("0", CultureInfo.InvariantCulture) + " " +
+                    (_y * k).ToString("0", CultureInfo.InvariantCulture) + _size.Format(false));
+            }
+        }
+
+        private static VisualElement QuickBox(VisualElement parent, float u, float x, float y, float w, float h)
+        {
+            var b = new VisualElement { pickingMode = PickingMode.Ignore };
+            CaptionRect(b, x * u, y * u, w * u, h * u);
+            parent.Add(b);
+            return b;
+        }
+
+        private Label QuickLabel(VisualElement parent, float u, float x, float y, float w, float h,
+            string text, float font, Color colour, bool center = false)
+        {
+            var b = GoalLabel(text, font * u, colour, bold: true);
+            b.pickingMode = PickingMode.Ignore;
+            b.enableRichText = false;
+            CaptionRect(b, x * u, y * u, w * u, h * u);
+            b.style.unityTextAlign = new StyleEnum<TextAnchor>(center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+            b.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            b.style.overflow = _hidden;
+            b.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
+            parent.Add(b);
+            return b;
+        }
+
+        // No full-screen PickingMode.Position element. A click on the pitch remains a
+        // single ordinary FM click. Only our own controls stop propagation.
+        private void QuickBind(QuickView q, VisualElement b, Action act)
+        {
+            b.pickingMode = PickingMode.Position;
+            var cb = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
+                InFmCost.Bind<PointerDownEvent>(e =>
+                {
+                    if (e.button != 0 || !ReferenceEquals(_quick, q) || q.Parked || _ifAside ||
+                        _open || !_quickOn || _activeResize != null || !GameHasFocus()) return;
+                    e.StopPropagation();
+                    q.MouseDown = true;
+                    try { act(); }
+                    catch (Exception ex) { QuickFailure(ex); }
+                }));
+            b.RegisterCallback(cb, TrickleDown.TrickleDown);
+            q.Events.Add(cb);
+        }
+
+        private void BuildQuick()
+        {
+            if (Screen.width < 480 || Screen.height < 300) return;
+            var q = _quick = new QuickView { ScreenW = Screen.width, ScreenH = Screen.height,
+                Session = OverlayMatchSerial, K = PpPanelScale() };
+            q.U = Mathf.Min(Mathf.Clamp(q.ScreenH / 819f, 1f, 1.45f), (q.ScreenW * .25f - 12f) / 322f) / q.K;
+            float u = q.U;
+            var (host, root, _) = CreateDocument(OwnName + "InFmQuick", 3.1f, out var settings);
+            q.Host = host; q.Settings = settings;
+            root.pickingMode = PickingMode.Ignore;
+            _mvQuick.InitQuick(this, u);
+            q.Box = QuickBox(root, u, 0, 0, 183, 37);
+            q.Box.pickingMode = PickingMode.Position; // Blank space inside the panel is not a pitch click.
+            Round(q.Box, 7 * u);
+            q.Head = QuickBox(q.Box, u, 0, 0, 183, 37);
+            QuickLabel(q.Head, u, 12, 0, 69, 37, "빠른 설정", 14, QuickText);
+            q.Look = QuickLabel(q.Head, u, 80, 0, 77, 37, "", 12.5f, QuickText, true);
+            q.Arrow = QuickLabel(q.Head, u, 155, 0, 21, 37, "∨", 13, QuickText, true);
+            QuickBind(q, q.Head, () => _mvQuick.PressQuick(q.X, q.Y));
+            PaintQuick(q);
+            PlaceQuick(q);
+        }
+
+        private void BuildQuickBody(QuickView q)
+        {
+            float u = q.U;
+            var b = q.Body = QuickBox(q.Box, u, 0, 37, 322, 245);
+            q.Min = QuickLabel(q.Box, u, 252, 2, 32, 33, "–", 18, QuickText, true);
+            q.Close = QuickLabel(q.Box, u, 284, 2, 32, 33, "×", 18, QuickText, true);
+            QuickBind(q, q.Min, () => ExpandQuick(q, false));
+            QuickBind(q, q.Close, () => ExpandQuick(q, false));
+            q.Rule = QuickBox(b, u, 12, 0, 298, 1);
+            q.Rule.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .18f));
+            QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
+            for (int i = 0; i < 7; i++)
+            {
+                int slot = i;
+                var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 43, 33, 39, 32,
+                    QuickIdsLook[i].ToUpperInvariant(), 14, QuickText, true);
+                Round(chip, 5 * u);
+                QuickBind(q, chip, () => QuickChange(q, QuickIdsLook[slot], -1));
+            }
+
+            QuickLabel(b, u, 13, 72, 171, 27, "FM 안에 표시", 12, QuickMute);
+            var back = QuickLabel(b, u, 203, 71, 30, 28, "‹", 18, QuickText, true);
+            q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0], 12, QuickText, true);
+            var next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
+            back.style.backgroundColor = next.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .09f));
+            Round(back, 5 * u); Round(next, 5 * u);
+            QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + 2) % 3; PaintQuick(q); });
+            QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % 3; PaintQuick(q); });
+            for (int i = 0; i < 6; i++)
+            {
+                int slot = i;
+                var cell = q.Cells[i] = QuickBox(b, u, 12 + i % 2 * 151, 105 + i / 2 * 37, 147, 32);
+                Round(cell, 5 * u);
+                q.Names[i] = QuickLabel(cell, u, 9, 0, 108, 32, "", 12.3f, QuickText);
+                q.State[i] = QuickLabel(cell, u, 118, 0, 23, 32, "", 12.3f, QuickMint, true);
+                QuickBind(q, cell, () => QuickChange(q, null, q.PageIndex * 6 + slot));
+            }
+            q.Status = QuickLabel(b, u, 13, 216, 296, 25, QuickMoveHint, 11.8f, QuickMute);
+        }
+
+        private void PaintQuick(QuickView q)
+        {
+            bool g = _quickLook == 6;
+            Color accent = g ? P4Rgb(0xFFD786) : P4Rgb(0xFFCA64);
+            var tile = new StyleColor(g ? P4Rgb(0x26403B) : P4Rgb(0x273644));
+            q.Box.style.backgroundColor = new StyleColor(g ? P4Rgb(0x192D29) : P4Rgb(0x121C28));
+            q.Look.text = (q.Open ? QuickNames : QuickShort)[_quickLook];
+            q.Look.style.color = new StyleColor(accent);
+            if (!q.Open) return;
+            for (int i = 0; i < q.Chip.Length; i++)
+            {
+                q.Chip[i].style.backgroundColor = i == _quickLook ? new StyleColor(accent) : tile;
+                q.Chip[i].style.color = new StyleColor(i == _quickLook ? QuickInk : QuickText);
+            }
+            q.Page.text = QuickPages[q.PageIndex];
+            for (int i = 0; i < q.Cells.Length; i++)
+            {
+                int index = q.PageIndex * 6 + i;
+                P4Show(q.Cells[i], index < QuickItems.Length);
+                if (index >= QuickItems.Length) continue;
+                q.Cells[i].style.backgroundColor = tile;
+                q.Names[i].text = QuickItems[index].Name;
+                bool on = (_quickMask & (1 << index)) != 0;
+                q.State[i].text = on ? "켬" : "끔";
+                q.State[i].style.color = new StyleColor(on ? QuickMint : QuickMute);
+            }
+        }
+
+        private void ExpandQuick(QuickView q, bool open)
+        {
+            if (q.Open == open) return;
+            if (open && q.Body == null) BuildQuickBody(q);
+            q.Open = open;
+            _mvQuick.Folded = !open;
+            P4Show(q.Body, open); P4Show(q.Min, open); P4Show(q.Close, open);
+            P4Show(q.Arrow, !open);
+            q.Head.style.width = (open ? 251 : 183) * q.U;
+            q.Look.style.width = (open ? 165 : 77) * q.U;
+            q.Box.style.width = (open ? 322 : 183) * q.U;
+            q.Box.style.height = (open ? 282 : 37) * q.U;
+            if (open && !q.Pending) q.Status.text = InFmCfg.QuickPlaceError ? "위치를 저장하지 못했어요" : QuickMoveHint;
+            PaintQuick(q);
+            PlaceQuick(q);
+        }
+
+        // Track the resolved PP rectangle using the mover, not a layout query in Update.
+        // Reserve the whole top band for FM's score/time and match controls. Width is
+        // bounded to a quarter screen, so a half-width PP always leaves one free side.
+        private void QuickPpMoved(float x, float y, float w, float h)
+        {
+            var old = _quickPpBounds;
+            if (old.x == x && old.y == y && old.width == w && old.height == h) return;
+            _quickPpBounds = new Rect(x, y, w, h);
+            var q = _quick;
+            if (q != null && !q.Parked && _ppVisible) PlaceQuick(q);
+        }
+
+        private void PlaceQuick(QuickView q)
+        {
+            float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
+            float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
+            float w = (q.Open ? 322 : 183) * q.U, h = (q.Open ? 282 : 37) * q.U;
+            float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
+            float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
+            q.HadPp = _ppVisible && _ppBuiltFour;
+            if (q.HadPp)
+            {
+                var r = _quickPpBounds;
+                if (r.width <= 0 && _ppBoard != null) r = _ppBoard.worldBound;
+                if (x < r.xMax + gap && x + w > r.xMin - gap && y < r.yMax + gap && y + h > r.yMin - gap)
+                {
+                    float left = r.xMin - gap - w, right = r.xMax + gap;
+                    if (left >= gap && (right + w > sw - gap || x - left < right - x)) x = left;
+                    else if (right + w <= sw - gap) x = right;
+                    else if (r.yMin - gap - h >= top) y = r.yMin - gap - h;
+                    else y = Mathf.Min(sh - gap - h, r.yMax + gap);
+                }
+            }
+            if (q.X != x) { q.X = x; q.Box.style.left = x; }
+            if (q.Y != y) { q.Y = y; q.Box.style.top = y; }
+            q.Width = w; q.Height = h;
+        }
+
+        private void ParkQuick()
+        {
+            var q = _quick;
+            if (q == null || q.Parked) return;
+            _mvQuick.ClearHot();
+            ExpandQuick(q, false);
+            q.Parked = true;
+            q.MouseDown = false;
+            P4Show(q.Box, false);
+        }
+
+        // Called from the existing match tick, before the last-piece AllOff exit.
+        // In the folded steady state nothing queries layout, input, styles or disk.
+        private void ServiceQuick(bool live)
+        {
+            var q = _quick;
+            if (!live || !_quickOn || _quickBroken)
+            {
+                if (q != null) DropQuick();
+                return;
+            }
+            if (_open || _ifAside) { ParkQuick(); return; }
+            if (q == null) { BuildQuick(); return; }
+            if (q.Session != OverlayMatchSerial)
+            {
+                ParkQuick();
+                q.Session = OverlayMatchSerial;
+                q.PageIndex = 0;
+            }
+            if (q.Parked) { q.Parked = false; PlaceQuick(q); P4Show(q.Box, true); }
+            if (q.HadPp != (_ppVisible && _ppBuiltFour)) PlaceQuick(q);
+            if (!q.Open && !_mvQuick.QuickHeld) return;
+            bool down = IsDown(VkLButton);
+            if (_mvQuick.QuickHeld) _mvQuick.TrackQuick(this, q, down);
+            else if (down && !q.MouseDown && GameHasFocus())
+            {
+                // Use the same client-to-panel transform as TickHoverReveal, only
+                // on a press. No modal glass pane, synthetic input or Esc binding.
+                var origin = new TbPoint();
+                if (GetCursorPos(out var pt) && ClientToScreen(GetForegroundWindow(), ref origin))
+                {
+                    float x = (pt.X - origin.X) / q.K, y = (pt.Y - origin.Y) / q.K;
+                    if (x < q.X || x > q.X + q.Width || y < q.Y || y > q.Y + q.Height)
+                        ExpandQuick(q, false);
+                }
+            }
+            q.MouseDown = down;
+        }
+
+        private void QuickFailure(Exception error)
+        {
+            _quickBroken = true;
+            _quickOn = false;
+            DropQuick();
+            try { Plugin.L.LogWarning("[quick] disabled this session: " + error.GetType().Name); } catch (Exception) { }
+        }
+
+        private void DropQuick()
+        {
+            var q = _quick;
+            _quick = null;
+            if (q == null) return;
+            try { _mvQuick.Detach(); } catch (Exception) { }
+            try { if (q.Host != null) UnityEngine.Object.Destroy(q.Host); } catch (Exception) { }
+            try { if (q.Settings != null) UnityEngine.Object.Destroy(q.Settings); } catch (Exception) { }
+            q.Events.Clear();
+        }
+    }
+}

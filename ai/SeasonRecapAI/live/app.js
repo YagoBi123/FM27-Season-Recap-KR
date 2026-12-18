@@ -790,6 +790,7 @@
       try { gameAutoTick(prev, d); } catch (e) { }
       try { if (gameLive(d)) gsTrack(d); } catch (e) { }   // gstrip-v1: the goal moment is caught on every read, whatever room is open
       try { bgmBody(gameLive(d) ? bigmOf(d) : null); } catch (e) { }
+      if (!isOverlay && !isMini) try { layoutSync(d); } catch (e) { modDiag('addon.layout',e); }
       try { overlayHostTick(d); } catch (e) { }
       diagNote('데이터 v' + d.version + (d.gameDate ? ' · ' + d.gameDate : '') + (d.phase ? ' · ' + d.phase : ''));
       // hold-v1: H = 안전 멈춤. Steps that save (records, Y코인, FM training) wait; showing steps run. wprev = the data from
@@ -808,6 +809,7 @@
       if (!MODS.matchday && !isMini) { try { loadMod('matchday'); } catch (e) { } }
       try { var lmSt = d.liveMatch && d.liveMatch.match; if (!MODS.steady && !isMini && lmSt && lmSt.live && !lmSt.done) loadMod('steady'); } catch (e) { }   // steady-v1 (6.0.1): 경기 중에만 — 클릭 지킴이 · 하프타임 팝업 예비 열기   // v5.22 경기 몰입 (매치데이 프로그램 · 걸린 기록 · 클러치 · 관중)
       var coEv = null; try { coEv = coachMatchTick(d); } catch (e) { diagNote('coach ' + e); }
+      if (!isOverlay && !isMini) try { addonTick(H || state.offline ? null : d,coEv); } catch (e) { modDiag('addon.alerts',e); }
       if (coEv) setTimeout(function () { try { coachToast(coEv); } catch (e) { } }, 50);
       if (!H) try { fanTick(d); } catch (e) { diagNote('fan ' + e); }
       if (!H) try { bkTick(d); } catch (e) { }   // bk-auto-v1
@@ -4523,8 +4525,6 @@
   function hotUpdOn() { return hotUpdHost() && window.__yagobiAuto.hot !== false; }
   function hotUpdSet(on) { if (!hotUpdHost()) return; window.__yagobiAuto.hot = !!on; window.__yagobiAuto.hotChosen = true; try { localStorage.setItem('yagobi.choice.hot', on ? 'on' : 'off'); } catch (e) { } hostMessage('set:hot:' + (on ? 1 : 0)); try { toast('⚡', on ? 'FM 켠 채로 바로 적용을 켰어요' : 'FM 켠 채로 바로 적용을 껐어요', on ? '새 버전이 FM을 끄지 않아도 들어와요 (경기 중엔 기다려요)' : '새 버전은 다음에 FM을 켤 때 바뀌어요'); } catch (e) { } }
   function fmPrefSet(k, on) { try { localStorage.setItem('yagobi.fm.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'fmstart') hostMessage('set:fmstart:' + (on ? 1 : 0)); }
-  var YG_DISCLAIMER = '<div class="ns-legal"><p><b>야고비는 무료 · 비공식 팬 메이드 도구예요.</b> Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요. 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 사용자가 직접 설치한 로고 팩에서 오며 권리는 각 권리자에게 있어요. 스코어보드 디자인은 중계 스타일에서 영감을 받은 자체 디자인이에요. 비상업적 용도로 무료 배포돼요. 후원 · 기부 · 스폰서 · 유료 기능 없이 팬으로서 만들고 있어요. 팬 채팅의 \'후원\'은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.</p>'
-    + '<p lang="en">Yagobi is a free, unofficial fan-made tool, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster. It ships no official logos or trademarks; logos shown come from logo packs users install themselves and belong to their owners. Scoreboard designs are original works inspired by broadcast styles. Distributed free for non-commercial use. Yagobi accepts no donations, sponsorships or payments of any kind; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.</p></div>';
   // v5.18.1 (jacob: "FM꺼졌는데 그냥 구경할꺼냐고"): when the game goes away, ask instead of dimming everything.
   // off-view-v1 (기록실 업그레이드 ①, jacob 12-12): 야고비 opened with FM off shows the last records. The page hands Yagobi.exe its
   //   last FM data (when FM goes away, and at most every 10 min of play outside a match, only when the game day moved); Yagobi.exe keeps
@@ -4710,23 +4710,6 @@
     var now = j.cur === 'stock' ? 'FM 원본' : j.cur === 'old' ? '예전 Yagobi Stat (1.5 이하)' : 'Yagobi Stat ' + (j.line === '271' ? '1.5.2' : (j.ver || '').replace(/\.0$/, '')) + ' · ' + nm(j.cur);
     return '✅ 지금 게임: ' + now + (j.done && j.done === j.cur ? ' · 방금 바꿨어요, 다음 경기부터 적용' : '') + (j.want ? '' : ' (설치 도구로 켠 상태)');
   }
-  function ysLabHtml(opt, seg) {
-    var cur = YS_HOST ? (YS_HOST.want || YS_HOST.cur) : '';
-    return '<div class="st-grid st-g1 ns-ysw">' + opt('🧮 Yagobi Stat · FM 경기 평점 공식' + '<i class="yg-lab">🧪 실험</i>', '골은 여전히 가장 크게, 골 · 도움이 없어도 차단 · 패스 · 선방을 FM 안에서 드물게 잘하면 제대로 · 포지션끼리 공정하게 · FM이 꺼져 있을 때 바뀌고 다음 경기부터 적용 · 기본은 FM 원본',
-      seg('data-nsys', YS_PRE.map(function (p) { return [p[0], p[1]]; }), cur), 'st-wide') + '</div>'
-      + '<p class="st-note ns-ysst">' + esc(ysStatusText(YS_HOST)) + '</p>'
-      + '<p class="st-note ns-ysd">' + YS_PRE.map(function (p) { return '<b>' + p[1] + '</b> ' + esc(p[2]); }).join('<br>') + '<br><i>' + esc(YS_NOTE) + '</i></p>'
-      + '<details class="st-note ns-ysx"><summary><b>❓ 왜 만들었고, 점수는 어떻게 나와요?</b></summary>'
-      + '<p><b>왜</b> · FM 기본 평점은 골 넣은 공격수에게 유리해요. 골 · 도움 없이 차단 · 패스 · 선방으로 경기를 지배한 선수는 6점대에 머무는 일이 많았어요. 그래서 골은 여전히 가장 크게 두고, 다른 포지션의 좋은 경기도 제대로 보이게 만들었어요. 실제 FM 경기 112경기 · 2,283명(우리 팀 + 상대 팀) 기록으로 맞췄고, 평균은 FM과 거의 같아요 (후함만 +0.1).</p>'
-      + '<p><b>어떻게</b> · FM과 같은 방식으로, FM 엔진이 경기 중에 직접 계산해요.<br>'
-      + '① 6.70에서 시작 → ② 기록마다 더하고 빼기 → ③ 출전 시간 보정 → ④ 결승골 · 좋은 골 같은 FM 보너스는 그대로<br>'
-      + '• 골 약 +1.1 · 도움 약 +0.65: 가장 큰 점수<br>'
-      + '• 차단 · 태클 · 패스 · 공중볼 · 선방 · 키패스는 "FM 안에서 얼마나 드문가"로: 같은 라인 선수 중간값보다 많을수록 오르고, 상위 10% 수준이면 한 항목에 +0.2~0.3<br>'
-      + '• 포지션 보정: 조용한 경기의 기준선을 맞춰 GK · 수비 · 미드 · 공격 평균이 비슷해요<br>'
-      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고 · 수비수는 실점 · 공중볼 경합 패배 · 태클 실패도 더 깎여요 (1.5.2)</p>'
-      + '<p>경기 리포트의 🧮 평점 해설에서 선수마다 점수가 어떻게 나왔는지 쪼개서 볼 수 있어요.</p></details>'
-      + '<p class="st-note">⚠ 온라인 멀티 커리어에서는 FM 원본으로 두세요 · 다른 평점 · 엔진 모드(예: Realistic Football)와 같이 못 써요 · FM이 업데이트되면 Steam이 원본으로 되돌리고, 야고비가 아는 FM 버전(27.1 · 27.2)이면 FM을 끈 뒤 고른 공식을 다시 넣어요 · 세이브 파일은 건드리지 않아요</p>';
-  }
   // Yagobi.exe answers ystat:get / ystat:set with the game's state.
   window.yYStat = function (j) {
     YS_HOST = j || null;
@@ -4744,7 +4727,7 @@
   function stPrefs(run, failed) {
     return pane('stprefs', function () { return {
       ovckSet, sndChoice, sndLabel, sndSetKind, toastOptions,
-      $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, YG_DISCLAIMER, aaOn, achPopButton,
+      $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, aaOn, achPopButton,
       applyLook, autoUpdHost, autoUpdOn, autoUpdSet, concedeOn, confirmUnlink, el, esc, fjAll, fjCardOn, fjLook,
       fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, gmPauseOn, goalSeqOn, gsOn,
       gsQuiet, gwOn, gwOpE, hkNow, hostMessage, hotUpdHost, hotUpdOn, hotUpdSet, labInfmSet, labOn, labSet,
@@ -4754,7 +4737,7 @@
       ovResetPlaces, ovSet, ovckIs, overlayHostTick, packFx, pinOn, pinSet, playTone, pmBoxSync, pmPackLate, pmQuiet,
       pmStyle, pnDef, popOn, popPreTxt, popPreset, popPresetOf, ppMerge, ppOn, raceOn, render, sgOn, showView,
       sndMode, sndSet, soundButton, state, tacCfg, tacSet, themeNow, toast, toastSec, v6On, winSwOn,
-      winSwSet, winWayNow, ysDetected, ysHostOk, ysLabHtml, ysMode, ysModeApply, zoomAuto, zoomNow
+      winSwSet, winWayNow, ysDetected, ysHostOk, ysForm: () => [YS_HOST, YS_PRE, YS_NOTE, ysStatusText], ysMode, ysModeApply, zoomAuto, zoomNow
     }; }, run, failed);
   }
   function openNotiSettings(goSec, findQ) {
@@ -20869,7 +20852,7 @@
     return coTalkX(v) && (k !== 'TotalPossession' || +v <= 100) ? +v : null;
   }
   function coTalkPass(cur, ev) {
-    var key = coBigEvent(ev) || /^ack:/.test(ev.id);
+    var key = coBigEvent(ev) || /^ack:/.test(ev.id) || ev.id === 'addon';
     if (!ev.text || (!key && cur.sec - cur.t2At < 120)) return false;
     var seen = cur.t2Seen || (cur.t2Seen = new Set());
     var raw = String(ev.text), parts = raw.replace(/<span class="ht-(hd|st|pl|pt)">/g, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
@@ -20915,6 +20898,30 @@
     if (/^(goal|lead2|conceded)$/.test(ev.k)) x.talk2 = line; // keep AI and pack priorities
     else ev.text = line;
   }
+  var rulesKey, rules, pendingRules;
+  function addonTick(d, coEv) {
+    var key = d && d.club && !state.noClub && careerKey(d,'addon.alerts');
+    if (key !== rulesKey) {
+      rulesKey = key; pendingRules = null;
+      rules = key && loadJson(key,null);
+      if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
+      if (!rules || !['cond','yellow','xg','inj','card'].some(k => rules[k] && rules[k].on === true)) rules = null;
+    }
+    if (!rules) return;
+    if (!YG.mods.addonalerts) {
+      if (!pendingRules) {
+        pendingRules = key;
+        loadMod('addonalerts', function () {
+          if (key === rulesKey && YG.mods.addonalerts) addonTick(state.data,null);
+        }, () => { pendingRules = null; });
+      }
+      return;
+    }
+    YG.mods.addonalerts.run(d,rules,coEv,{mcMinute,mnMineHome,mcMarkCopy,spoilSc,mcId,coBigEvent,
+      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,COACH_SRC,saveJson,loadJson,mcIncRaw,
+      coQueue: function (ev) { state.addonEv = { id: mcId(d.liveMatch.match), at: Date.now(), ev: ev }; }});
+  }
+  window.__addonRules = function () { rulesKey = null; addonTick(state.data,null); };
   function coachMatchTick(d) {
     var m = d && d.liveMatch && d.liveMatch.match, P = state.coPrev, c = coachCfg();
     if (!m || !m.live || m.done) {
@@ -21011,6 +21018,7 @@
       // cohist-v1 (jacob 12-11 '비서 말도 더 늘려 · 몇시즌해도 새롭게'): up to 2 career-memory lines a match in quiet play (15′–80′, 20 minutes apart),
       //   from mod-cohist (h2h over the whole career, N년 전 오늘, 작년 이맘때, milestones…); each fact rests about a season before it comes back
       if (!ev && memOn && !spz.wait && c.freq !== 'goal' && window.YG.coHist && min >= 15 && min <= 80 && (cur.memN || 0) < 2 && min >= (cur.memAt || 0) && min - cur.said >= (c.freq === 'chatty' ? 3 : 5) && m.playing !== 'False') { cur.memAt = min + 20; try { var mz = YG.coHist.say(d, m, mh); if (mz) { cur.memN = (cur.memN || 0) + 1; ev = { k: 'mem', cls: 'chat', title: '기억', text: coachEmo(coachVoice(mz.text), min), cat: 'mem' }; } } catch (e) { diagNote('cohist ' + e); } }
+      if (!ev && !spz.wait && state.addonEv) { var aq = state.addonEv; if (aq.id === id && Date.now() - aq.at < 9e4) ev = aq.ev; state.addonEv = null; }   // addon-queue-v1
       // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
       try {
         if (!spz.wait) cur.tips = coachTips(d, m, shot).filter(function (t) {
@@ -21078,7 +21086,7 @@
     } catch (e) { }
     if (!isOverlay) { try { advPay(d, m, mh); } catch (e) { diagNote('advpay ' + e); } }
     if (!ev || coLevel(c, ev.id || ev.k, ev.pr) === 'off') return null;
-    if (cur.sec - cur.t2At < 120 && !coBigEvent(ev) && !/^ack:/.test(ev.id)) return null;
+    if (cur.sec - cur.t2At < 120 && !coBigEvent(ev) && !/^ack:/.test(ev.id) && ev.id !== 'addon') return null;
     if (selected && selected.shot) {
       // Ask only after priority, shared feed, level and cooldown have all been resolved.
       if (coPair(d, m, cur, ev, chatOn)) return null;
@@ -21644,6 +21652,56 @@
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
+  // Host geometry stays dormant until a saved layout exists or the editor opens.
+  var layoutKey = '', screenInfo, openLayout;
+  function layoutSend(cmd, key, data) {
+    var msg = 'addon:' + cmd + ':' + key;
+    'chat cap goal note pp ck fj rep'.split(' ').forEach(function (id) {
+      var p = data && data[id];
+      if (p && [p.x,p.y,p.zoom].every(Number.isFinite) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && p.zoom >= .6 && p.zoom <= 2)
+        msg += '|' + [id,p.x.toFixed(6),p.y.toFixed(6),p.zoom.toFixed(4)].join(',');
+    });
+    hostMessage(msg);
+  }
+  function layoutSync(d, force) {
+    var key = d && d.club && !state.noClub && careerKey(d, 'addon.layout') || '';
+    if (!force && key === layoutKey) return;
+    if (window.YG && YG.mods.addonlayout) YG.mods.addonlayout.invalidate();
+    if (window.__addonHost) hostMessage('addon:clear');
+    layoutKey = key; screenInfo = openLayout = null;
+    if (!key || !window.__addonHost) return;
+    var data = loadJson(key, null);
+    if (!data) return;
+    Object.keys(data).filter(k => /^\d{3,5}x\d{3,5}@\d{2,4}$/.test(k)).slice(0,64).forEach(k => layoutSend('cache', k, data[k]));
+    hostMessage('addon:probe');
+  }
+  window.__addonScreen = function (s) {
+    if (!layoutKey || !s || !/^\d{3,5}x\d{3,5}@\d{2,4}$/.test(s.key)) return;
+    var mod = window.YG && YG.mods.addonlayout;
+    if (screenInfo && (screenInfo.key !== s.key || screenInfo.w !== s.w || screenInfo.h !== s.h) && mod) mod.invalidate();
+    screenInfo = s;
+    layoutSend('layout',s.key,(loadJson(layoutKey,null) || {})[s.key]);
+    if (openLayout) openLayout(s);
+  };
+  window.__addonEdit = function () {
+    if (isMini || isOverlay) return;
+    layoutSync(state.data);
+    var key = layoutKey;
+    if (!key) return toast('⚽','구단을 확인한 뒤 열어 주세요','세이브를 불러오면 배치를 저장할 수 있어요.',false);
+    loadMod('addonlayout', function () {
+      if (key !== layoutKey || !YG.mods.addonlayout) return;
+      var show = openLayout = function (s) {
+        if (openLayout !== show) return;
+        openLayout = null;
+        YG.mods.addonlayout.open({ key, club:state.data.club, screen:s,
+          current:() => key === layoutKey && (!s || screenInfo && s.key === screenInfo.key),
+          edit:on => window.__addonHost && hostMessage(on ? 'addon:edit' : 'addon:idle'),
+          apply:() => layoutSync(state.data,true) });
+      };
+      if (window.__addonHost && hostMessage('addon:probe')) setTimeout(() => show(null),1200);
+      else show(null);
+    }, paneFail);
+  };
   function ovMvBtns() { return (window.__ovAll ? '<button type="button" class="ov-undo" data-ovundo="1">되돌리기</button>' : '') + '<button type="button" data-ovdone="1">' + (window.__ovAll ? '모두 완료' : '완료') + '</button>'; }
   function ovMoveAll() { return !!(window.__ovAll && !isOverlay && hostMessage('overlay:moveall')); }
   /* gs-tl-fix (Fable M1/M2): the top-left default yields to a chat or own-window 비서 already set top left, and to the 방송 플러그인 whose goal card
@@ -21844,7 +21902,7 @@
   }
   var capSent = '';
   /* cap-dock-v1 (GPT-139 1701, jacob 12-18 'd도 가능하게 옵션에'): '선수 기록 판 위' also tells the in-FM board (pieces.pp.cap) so FM's own 비서 line docks on the in-FM 선수 기록 판; only that one key changes, everything else in the saved config round-trips */
-  function capDockCfg(v) { var want = v === 'pp'; try { fetch('/api/infm/config', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var cfg = j && (j.cfg || (typeof j.on === 'boolean' ? j : null)); if (!cfg || !cfg.pieces || !cfg.pieces.pp || cfg.pieces.pp.cap === want) return; cfg.pieces.pp.cap = want; return fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }); }).catch(function () { }); } catch (e) { } }
+  function capDockCfg(v) { var want = v === 'pp'; try { fetch('/api/infm/config', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var cfg = j && (j.cfg || (typeof j.on === 'boolean' ? j : null)); if (!cfg) return; var gfix = cfg.goallook === 'g' && typeof cfg.gAuto !== 'boolean' && localStorage.getItem('yagobi.infm.gchat') === '1';   /* Fable c78 S-4: G picked before the update → tell the FM panel G owns the chat switch */ if (!gfix && (!cfg.pieces || !cfg.pieces.pp || cfg.pieces.pp.cap === want)) return; if (cfg.pieces && cfg.pieces.pp) cfg.pieces.pp.cap = want; if (gfix) cfg.gAuto = true; delete cfg.resetPlace; delete cfg.resetSize; delete cfg.baseCfgTag; if (/^[a-f0-9]{64}$/i.test(j.cfgTag || '')) cfg.baseCfgTag = j.cfgTag;   /* S-3: same lost-update guard as the ⚙ list */ return fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }); }).catch(function () { }); } catch (e) { } }
   function capCfg() { var k = loadJson('yagobi.ovcap', {}) || {}; return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? k : {}; }
   // v5.18.6: a named corner, kept until the caption is dragged somewhere by hand.
   var CAP_SPOTS = [['tl', '왼쪽 위'], ['bl', '왼쪽 아래'], ['bc', '가운데 아래'], ['tr', '오른쪽 위'], ['br', '오른쪽 아래']];
