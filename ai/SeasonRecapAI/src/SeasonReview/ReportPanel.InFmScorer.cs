@@ -2573,6 +2573,7 @@ namespace SeasonReview
             UpdateR3Size(v);
         }
 
+        private string _fjWhyLast; private int _fjWhyN;
         private bool BindFjGames(FjGraphs g, int? today, bool season)
         {
             var v = _fjView;
@@ -2697,6 +2698,17 @@ namespace SeasonReview
                 v.ShotXg.text = "슈팅 " + FjCount(shots, "회");
             }
             v.PlotCount = count;
+            // fj-panels-why-v1 (jacob 6.0.34 LEY 3-1 CAM 53′ '이거만나옴': name band only, no charts): one line per card change says which panel
+            //   failed and on what (web card present, today goals/shots, season count vs the series end, last game G/xG vs today).
+            try
+            {
+                string why = (sOk ? "S" : "s") + (gOk ? "G" : "g") + (tOk ? "T" : "t") + (rOk ? "R" : "r") + " web=" + (source?.Card != null) + " season=" + season
+                    + " today=" + today + " shots=" + shots + " cnt=" + (season ? FjSeasonCount(card, source) : null) + " ser=" + (g?.Season == null ? "-" : g.Season.Length + "/" + g.Season[^1])
+                    + " games=" + (g?.Games == null ? "-" : g.Games.Count + "/" + g.Games[^1]?.G + "/" + g.Games[^1]?.Xg.ToString("0.00", CultureInfo.InvariantCulture)) + " xg=" + g?.Xg?.ToString("0.00", CultureInfo.InvariantCulture)
+                    + " rat=" + (g?.Ratings?.Length ?? -1) + " prep=" + (_fjPrepared[0] != null ? 1 : 0) + (_fjPrepared[1] != null ? 1 : 0) + (_fjPrepared[2] != null ? 1 : 0);
+                if (why != _fjWhyLast && _fjWhyN < 40) { _fjWhyLast = why; ++_fjWhyN; Plugin.L.LogInfo("[scorer] panels " + v.PlayerName + " · " + why); }
+            }
+            catch (Exception) { }
             BindScorerRace(card, source?.Card == null, season, cup);
             FinishR3Panels(card, source, season, sOk, gOk, tOk, rOk);
         }
