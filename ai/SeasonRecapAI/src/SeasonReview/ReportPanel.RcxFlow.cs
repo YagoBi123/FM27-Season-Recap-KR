@@ -546,8 +546,10 @@ namespace SeasonReview
             if (v.Competitions.Length > 0 || v.Total != null)
                 RxCoverResults(RxStack(RxLine(more, 0f, side ? 0f : RxGap)), v);
             if (v.Home != null || v.Away != null) RxCoverSites(RxStack(RxLine(more, 0f, RxGap)), v);
-            if (f.Months.Length > 0) RxFlowMonths(side ? more : host, RxGap, side ? 1f / 2.9f : 0f);
-            if (f.Matches.Length > 0) RxFlowDetail(side ? more : host, RxGap);
+            // lt-one-v1b (Fable S-1): months + selected game join the right column only when it is ≥ ~400 px wide.
+            bool roomy = side && RxWidth / Math.Max(1f, TextScale) >= 1150f;
+            if (f.Months.Length > 0) RxFlowMonths(roomy ? more : host, RxGap, roomy ? 1f / 2.9f : 0f);
+            if (f.Matches.Length > 0) RxFlowDetail(roomy ? more : host, RxGap);
         }
 
     }
