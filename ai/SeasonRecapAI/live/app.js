@@ -25492,7 +25492,7 @@
     try { coB = coachLiveBox(d, m, mineHome); } catch (e) { coB = ''; }
     /* co-stay-v1 (jacob 12-19 '비서말이 있다없다 … 정신사나워 · 계속 켜있게'): on the 매치센터 the 비서 strip keeps its last line for this match
        (a little dimmer) instead of coming and going; a new line replaces it, ✕ still hides that line, full time / half-time sheet as before */
-    var coOld = false; if (full) { var coId = mcId(m); if (coB) state.coKeep = { id: coId, h: coB }; else if (state.coKeep && state.coKeep.id === coId && !mcIsFT(m)) { coB = state.coKeep.h; coOld = true; } }
+    var coOld = false; if (full) { var coId = mcId(m), coMn = mcMinute(m) || 0; if (!coachOn('live')) state.coKeep = null; else if (coB) state.coKeep = { id: coId, h: coB, mn: coMn }; else if (state.coKeep && state.coKeep.id === coId && !mcIsFT(m) && coMn - (state.coKeep.mn || 0) <= 15) { coB = state.coKeep.h; coOld = true; } }   // co-stay-v1b: old line drops after 15 game minutes or when live 비서 is off
     var coTxt = coB.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), coNew = full && state.coLiveTxt != null && state.coLiveTxt !== coTxt; if (full) state.coLiveTxt = coTxt; var coFm = false;   /* co-stay-v1: the strip no longer steps aside while the FM-top 비서 shows the same line (was cap-once-fm-v1) */   /* cap-once-fm-v1: the panel on the game shows this line now */
     // screen audit M2: the read-only 하프타임 전술 체크 loads the first time half-time is seen (it registers itself in the flow slot).
     if (full && !(window.YG && YG.mods && YG.mods.htcheck)) { try { if (mcHalf(m) === 'ht') loadMod('htcheck'); } catch (e) { } }
@@ -25524,7 +25524,7 @@
       var dTl = dk('<h4 class="mtc-subh"><span>경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>');
       var dBr = ''; try { dBr = mcBarsRest(efStats, true); } catch (e) { dBr = ''; }
       /* ef-in-v1 (jacob 12-19 '전체 최근 10분 그전10분 … 뜬금없게 혼자 있어'): the range switch sits in the 경기 기록 header it filters */
-      var efH4 = '<h4>경기 기록</h4>'; if (efHead && dBr.indexOf(efH4) === 0) { dBr = '<h4 class="ef-h4"><span>경기 기록</span><span class="ef-p5 ef-in">' + efHead + '</span></h4>' + dBr.slice(efH4.length); efBar = ef.tiles ? '<div class="ef-p5">' + ef.tiles + '</div>' : ''; }
+      var efH4 = '<h4>경기 기록</h4>'; if (efHead && dBr.indexOf(efH4) === 0) { dBr = '<div class="ef-h4"><h4>경기 기록</h4><div class="ef-p5 ef-in">' + efHead + '</div></div>' + dBr.slice(efH4.length); efBar = ef.tiles ? '<div class="ef-p5">' + ef.tiles + '</div>' : ''; }
       var dLt = '', lcol = lcolMode(), wSlot = false;   // wSlot: 교체 체크 is no longer moved off the board (kept false)
       if (!mcIsFT(m)) { var dRf = ''; try { dRf = gmRaceHtml(d, true); } catch (e) { dRf = ''; }
         /* chat-swap-v1 (jacob 12-11 '3d하이라이트에 채팅 켜놓은사람은 다른정보로 바꿀수있게' · '순위표같은거', picked ①②③ tabs): the left column is a
