@@ -233,7 +233,7 @@ namespace SeasonReview
                         var bb = box.worldBound; float px = e.position.x, py = e.position.y;
                         if (!(px >= bb.xMax - 24f || px <= bb.xMin + 24f || py >= bb.yMax - 24f)) return;
                         VisualElement t = null; try { t = (e.target as Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)?.TryCast<VisualElement>(); } catch (Exception) { }
-                        for (var q = t; q != null; q = q.parent) foreach (var hnd in _handles) if (ReferenceEquals(q, hnd)) return;
+                        for (var q = t; q != null; q = q.parent) foreach (var hnd in _handles) if (hnd != null && q.Pointer == hnd.Pointer) return;   // Fable c73 S-1: wrappers differ, compare native pointers
                         if (_resizeOn && !(Id == "month" ? _owner._moMin : Folded) && GameHasFocus() && _handles[(int)Grip.Corner] != null)
                         {
                             float band = 12f * _scale, cb = 18f * _scale;
@@ -247,7 +247,7 @@ namespace SeasonReview
                             {
                                 e.StopPropagation();
                                 if (_resizeLines < 10) ResizeLog(FormattableString.Invariant($"edge catch {edge} x={px:0} y={py:0} box={bb.xMin:0}-{bb.xMax:0}/{bb.yMin:0}-{bb.yMax:0} target={t?.name}/{t?.GetType().Name}"));
-                                try { BeginResize(edge); } catch (Exception ex) { FailResize(ex); }
+                                try { BeginResize(edge, true); } catch (Exception ex) { FailResize(ex); }
                                 return;
                             }
                         }
@@ -346,11 +346,11 @@ namespace SeasonReview
                 box.Add(hit);
             }
 
-            private void BeginResize(Grip edge)
+            private void BeginResize(Grip edge, bool caught = false)   // Fable c73 S-2: caught presses (row ends) never count as the double-press size reset
             {
                 if (!GetCursorPos(out var cursor)) return;
                 long now = Stopwatch.GetTimestamp();
-                if (_hasClick && _edge == edge && now - _lastClick <= Stopwatch.Frequency * .4)
+                if (!caught && _hasClick && _edge == edge && now - _lastClick <= Stopwatch.Frequency * .4)
                 {
                     _hasClick = false;
                     EndResize(false);
@@ -366,7 +366,7 @@ namespace SeasonReview
                     FinishResizeLayout();
                     if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }
                 }
-                _lastClick = now; _hasClick = true;
+                _lastClick = now; _hasClick = !caught;
                 _owner._activeResize?.EndResize(true);
                 var r = _scaleBox.worldBound;
                 float unit = PpPanelScale();
