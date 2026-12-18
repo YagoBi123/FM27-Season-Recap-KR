@@ -263,10 +263,13 @@ namespace SeasonReview
         {
             var blocks = Rx.Doc.Sections.Where(s => s.Id == "transfers").SelectMany(s => s.Blocks).ToArray();
 
-            var totals = blocks.OfType<Facts>().SelectMany(f => f.Items).ToArray();
+            // xread-v1 (jacob 12-19 "더읽기편하게"): only the money tiles on top. The HERE WE GO / THANK YOU name tiles were cut
+            // off ("Jaze Kabia, Armando Dobra, Nath…") and only repeated the tables below; they stay on the 이적 상세 page.
+            var totals = blocks.OfType<Facts>().FirstOrDefault()?.Items.ToArray() ?? Array.Empty<(string Label, string Value)>();
             if (totals.Length > 0)
             {
-                int per = Math.Max(1, Math.Min(5, (int)(RxWidth / (192f * Math.Max(1f, TextScale)))));
+                int most = Math.Max(1, Math.Min(6, (int)(RxWidth / (192f * Math.Max(1f, TextScale)))));
+                int per = (totals.Length + (totals.Length + most - 1) / most - 1) / ((totals.Length + most - 1) / most);   // 6 → one row of 6, 7 → 4 + 3, never 5 + 1
                 VisualElement band = null;
                 for (int i = 0; i < totals.Length; i++)
                 {
@@ -281,16 +284,22 @@ namespace SeasonReview
             }
             string caption = null;
             int folded = 0, shown = 0;
+            VisualElement last = null;
             foreach (var block in blocks)
             {
                 if (block is Subheading heading) { caption = heading.Text; continue; }
+                // xread-v1: the ledger's own foot note says what '남긴 돈' and '?' mean
+                if (block is Note note && last != null && !string.IsNullOrWhiteSpace(note.Text))
+                { RxLabel(RxLine(last, RxLedgerHeight, 4f), note.Text, 14f, DimColor); last = null; continue; }
                 if (block is not Table t || t.Headers.Length == 0 || t.Rows.Count == 0) continue;
-                var grid = RxCard(host, caption ?? "이적 장부", totals.Length > 0 || shown > 0 ? RxGap : 0f);
+                var grid = last = RxCard(host, caption ?? "이적 장부", totals.Length > 0 || shown > 0 ? RxGap : 0f);
                 caption = null;
                 shown++;
                 int count = t.Rows.Count;
                 int limit = Math.Max(2, (int)(RxWidth / (125f * Math.Max(1f, TextScale))));
-                bool asCards = _rxGraphics && count <= 16 && t.Headers.Length <= 6;
+                // xread-v1: the 영입/방출 ledgers (window bands) are always one-line rows, so 방출 reads like 영입 and not as tall cards
+                bool ledger = t.GroupRows.Count > 0;
+                bool asCards = _rxGraphics && !ledger && count <= 16 && t.Headers.Length <= 6;
                 bool numeric(int i) => t.Numeric != null && i < t.Numeric.Length && t.Numeric[i];
                 bool hide(int i) => t.Headers[i]?.Replace(" ", "").Trim().ToUpperInvariant() is "CA" or "PA" or "CA/PA" or "현재능력" or "잠재능력" or "현재능력치" or "잠재능력치";
                 var cols = Enumerable.Range(0, t.Headers.Length).Where(i => !hide(i)).ToArray();
@@ -343,7 +352,9 @@ namespace SeasonReview
                         foreach (int col in cols)
                         {
                             bool num = numeric(col);
-                            RxLabel(row, cells.ElementAtOrDefault(col) ?? "–", 14f,
+                            string text = cells.ElementAtOrDefault(col) ?? "–";
+                            if (ledger) { LedgerCell(row, t, index, col, text, header, num); continue; }
+                            RxLabel(row, text, 14f,
                                 header ? DimColor : num ? SeasonGold : TextColor, !header && col == cols[0],
                                 col == cols[0] ? 1.45f : 1f, num);
                         }
@@ -357,6 +368,22 @@ namespace SeasonReview
             if (folded > 0) RxLabel(RxLine(host, RxRow), $"임대 복귀  ·  {folded}건", 14f, DimColor);
             if (shown == 0) RxEmpty(RxCard(host, "이적 장부", RxGap));
             RxDetailLink(host, "transfers", "이적 상세");
+        }
+
+        // xread-v1: who is the row (the player, bold) leads; the date steps back; gold only for money paid and the rating,
+        // green for a sale that left money; '-', '?', 자유계약, 임대 are dim so the real numbers stand out.
+        private void LedgerCell(VisualElement row, Table t, int index, int col, string text, bool header, bool num)
+        {
+            int n = t.Headers.Length;
+            float weight = col == 0 ? .7f : col == 1 ? 1.7f : col == 2 ? 1.4f : col == 3 ? 1.05f : num ? (n == 6 ? 1.1f : .7f) : 1.3f;
+            bool blank = text.Trim() is "-" or "–" or "?" or "";
+            Color ink = header ? DimColor
+                : blank || col == 0 ? DimColor
+                : col == 3 ? (text.Any(char.IsDigit) ? SeasonGold : DimColor)
+                : t.CellTones.TryGetValue((index, col), out var tone) && tone == "later" ? SeasonInk("good")
+                : num && col == n - 1 ? SeasonGold
+                : TextColor;
+            RxLabel(row, text, !header && col == 1 ? 15f : 14f, ink, !header && (col == 1 || col == 3 && ink == SeasonGold), weight, num);
         }
 
         private void RxHonoursView(VisualElement host)
