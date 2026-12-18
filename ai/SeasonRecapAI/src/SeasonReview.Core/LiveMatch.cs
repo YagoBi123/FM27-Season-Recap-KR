@@ -1212,7 +1212,7 @@ namespace SeasonReview
                 var m = _last?.match;
                 if (m == null || !m.live || _flagsSeenAt == default) return false;
                 bool fin = m.done || string.Equals(m.period, "FullTime", StringComparison.OrdinalIgnoreCase);
-                if (!fin) return false;
+                if (!fin) { _leftFtKey = null; return false; }   // Fable F-2: a replay of the same fixture starts un-left
                 // ft-leave-v2 (PC kit9: folded 빠른 설정 came back over FM's inbox for a few s after Ctrl+F6): once FM left the
                 // finished match's screen, this match stays 'left' (a screen change can send one more flag burst)
                 string key = m.date + "|" + m.home + "|" + m.away;

@@ -426,7 +426,7 @@
     if (extra) extras(s,m,cfg,home,minute,h,out);
     else s.extra=null;
     // add-min-v1 (PC kit9: 'loss 49′' at 45+4): added time reads as FM writes it
-    var addLab = /first|1st/.test(per) && minute > 45 ? '45+' + (minute - 45) : /second|2nd/.test(per) && !/extra/.test(per) && minute > 90 ? '90+' + (minute - 90) : null;
+    var addLab = /first|1st/.test(per) && !/extra/.test(per) && minute > 45 ? '45+' + (minute - 45) : /second|2nd/.test(per) && !/extra/.test(per) && minute > 90 ? '90+' + (minute - 90) : null;
     if (addLab) out.forEach(function (e) { if (e && e.minute === minute) e.label = addLab; });
     return out;
   }
