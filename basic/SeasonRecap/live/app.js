@@ -14845,7 +14845,7 @@
       var recs = mcStore(d).list.filter(r => r && r.date && days[r.date]);
       var r = JSON.stringify(recs.map(g => [g.date, g.id, g.hs, g.as, (g.hMen || []).length, (g.aMen || []).length]));
       if (r !== m.r) {
-        var B = null; try { if (recs.length >= 6) B = bxiData(d, recs, 0.3, true); } catch (e) { }
+        var B = null; try { if (recs.length >= 6) { B = bxiData(d, recs, 0.3, true); if (B) B.R5 = bxiData(d, recs.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5), 0.4, true); } } catch (e) { }   // rt-one-v1 ④: 시즌 / 최근 5경기 (both FM 평점)
         if (m.r != null || B || !('B' in m)) m.B = B || nxSeason(d);
         m.r = r;
       }
@@ -14869,13 +14869,14 @@
   function nowXiCard(d) {
     var open = nxOpen(), B = nowXiData(d, open); if (!B) return '';
     nxStyle();
-    var w = B.season || state.nowXiW === 'fm' ? 'fm' : 'ys';
-    if (open) return nowXiFull(d, B, w);
-    if (nxFoldMemo.k !== B || nxFoldMemo.w !== w) nxFoldMemo = { k: B, w: w, h: nxSummary(B, w, B.season) };
+    var w = !B.season && state.nowXiW === 'r5' && B.R5 ? 'r5' : 'fm';
+    var B0 = B; B = B.season ? B : w === 'r5' ? Object.assign({}, B.R5, { ys: B.fm, r5: 1 }) : Object.assign({}, B, { ys: B.fm, one: 1 });
+    if (open) return nowXiFull(d, B, 'fm', w);
+    if (nxFoldMemo.k !== B0 || nxFoldMemo.w !== w) nxFoldMemo = { k: B0, w: w, h: nxSummary(B, 'fm', B.season, w) };
     return nxFoldMemo.h;
   }
-  function nxSummary(B, w, season) {
-    var rows = ['', '', '', ''], label = season ? '시즌 FM 평점' : w === 'fm' ? 'FM 평점' : '야고비 점수';
+  function nxSummary(B, w, season, w2) {
+    var rows = ['', '', '', ''], label = season ? '시즌 FM 평점' : w2 === 'r5' ? '최근 5경기 FM 평점' : 'FM 평점';
     mxPlace(B[w], true, 'xi').place.sort((a, b) => b.y - a.y || a.x - b.x).forEach(q => {
       var s = q.c.s, p = s.b && s.b.p, t = mxBandOf(s), i = !t ? 0 : t <= 2 ? 1 : t <= 4 ? 2 : 3;
       rows[i] += '<span' + (p ? ' data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) : '') + '><i>' + esc(posName(s.pos) || s.pos || '') + '</i>' + (p ? esc(lastName(cleanName(p.name))) : '빈 자리') + '</span>';
@@ -14889,16 +14890,16 @@
     st.textContent = '.nx-foldb{margin-left:auto;font-size:11.5px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer;font-weight:700}.nx-foldb:hover{color:var(--ink)}.nx-card h3 .xi-form+.nx-foldb,.nx-card h3 .nx-seg+.nx-foldb{margin-left:0}'
       + '.nx-folded{padding-bottom:12px}.nx-folded h3 small{margin-left:0}.nx-line{display:grid;grid-template-columns:4em 1fr;border-top:1px solid var(--line);padding:4px 0;font-size:12.5px;font-weight:700}.nx-line div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8em),1fr));gap:4px;overflow-wrap:anywhere}.nx-line [data-pid]{cursor:pointer}.nx-line i{font:inherit;font-size:11px;color:var(--muted);margin-right:4px}.nx-line b,.nx-folded>a{color:var(--acc);font-size:12px;font-weight:800}';
     document.head.appendChild(st); }
-  function nowXiFull(d, B, w) {
+  function nowXiFull(d, B, w, w2) {
     var pitch = mxHtml(B, w, v6On(), 'xi'), form = esc(B.formation || ''), why = '', note = '', head;
     if (B.season) {
       head = '시즌 FM 평점 · ' + form + '</small>';
       pitch = pitch.replace(/<p class="bx-note">[\s\S]*<\/p>$/, '');
-      note = '야고비가 본 경기가 6경기 쌓이면 야고비 점수와 비교해 보여 줘요 · ';
+      note = '야고비가 본 경기가 6경기 쌓이면 최근 5경기 베스트도 볼 수 있어요 · ';
       try { if (v6On()) why = xiWhyHtml(B.fm, (d.squad || []).filter(p => p && p.name && p.rating && (p.apps || 0) >= xiMinApps(d)).map(p => { var ps = posName(p.pos) || p.pos; return { k: cleanName(p.name), role: MR_ROLE[ps] || mrRoleOf(p.pos), pos: ps, fmA: +p.rating, n: p.apps || 0, g: p.goals || 0, a: p.assists || 0 }; }), 'fm'); } catch (e) { }
     } else {
-      head = form + ' · ' + B.games + '경기 기록</small><span class="seg small nx-seg"><button type="button" data-nxw="ys" class="' + (w === 'ys' ? 'on' : '') + '">야고비 점수</button><button type="button" data-nxw="fm" class="' + (w === 'fm' ? 'on' : '') + '">FM 평점</button></span>';
-      if (v6On()) why = xiWhyHtml(B[w], B.pool, w);
+      head = form + ' · ' + B.games + '경기 기록</small><span class="seg small nx-seg" title="FM 평점 평균 · 최근 5경기는 지금 폼 (시즌 베스트와 다른 자리는 점선)"><button type="button" data-nxw="fm" class="' + (w2 !== 'r5' ? 'on' : '') + '">시즌</button><button type="button" data-nxw="r5" class="' + (w2 === 'r5' ? 'on' : '') + '">최근 5경기</button></span>';
+      if (v6On()) why = xiWhyHtml(B.fm, B.pool, 'fm');
     }
     return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + head + xlPick() + xiFormPick(d)
       + '<button type="button" class="nx-foldb" data-nxfold="1">접기 ▴</button></h3>' + pitch + why + '<p class="nx-note">' + note + '카드를 누르면 선수 정보</p></div>';
@@ -19330,7 +19331,7 @@
     }
     return null;
   }
-  function mcYsOn() { try { return localStorage.getItem('yagobi.mc.ys') !== 'off'; } catch (e) { return true; } }
+  function mcYsOn() { return false; }   // rt-one-v1 (jacob 12-18 'FM평점VS야고비평점 필요할까'): FM 평점 only, 야고비 점수 shows as ▲▼ when 1+ apart
   // Yagobi Stat 모드: the private Yagobi Stat add-on changes FM's own ratings to our formula, so FM 평점 and 야고비 점수
   // are the same number. Detected from the installer's mod-ystatcfg.js; on by default when found, can be turned off in 설정.
   function ysDetected() { var c = window.YG_YSTAT; return !!(c && c.preset && !/^stock/.test(c.preset)); }   // ys16-v1: stock272 = FM's own 27.2 formula
@@ -19338,7 +19339,7 @@
   function ysModeApply() { try { document.documentElement.classList.toggle('ysm', ysMode()); } catch (e) { } mcYsApply(); }
   function mcYsApply() { try { document.documentElement.classList.toggle('mc-noys', !mcYsOn() || ysMode()); } catch (e) { } }
   ysModeApply();
-  function mcXgToggle() { var on = mcXgOn(), ys = mcYsOn(); return '<button type="button" class="mtc-tg' + (ys ? ' on' : '') + '" data-mcys title="야고비 점수 칸을 보이거나 접어요 (선택은 기억돼요)">야고비 점수 ' + (ys ? '켬' : '접음') + '</button>' + '<button type="button" class="mtc-tg' + (on ? ' on' : '') + '" data-mcxg title="xG = xG. 슈팅마다 골이 될 가능성을 더한 값이에요. xG가 특별한 선수 밑에 한 줄 설명을 보여 줘요">💡 xG 설명 ' + (on ? '켬' : '끔') + '</button>'; }
+  function mcXgToggle() { var on = mcXgOn(); return '<button type="button" class="mtc-tg' + (on ? ' on' : '') + '" data-mcxg title="xG = xG. 슈팅마다 골이 될 가능성을 더한 값이에요. xG가 특별한 선수 밑에 한 줄 설명을 보여 줘요">💡 xG 설명 ' + (on ? '켬' : '끔') + '</button>'; }
   // v5.13.1: where a man actually played in this match, from the game's own position flags (GK 1, SW 2, DR 4, DL 8, DC 16,
   // WBR 32, WBL 64, DM 128, MR 256, ML 512, MC 1024, AMR 2048, AML 4096, AMC 8192, ST 16384; higher bits = left/right of a pair).
   var MC_BITS = [[1, 'GK'], [2, 'SW'], [4, 'RB'], [8, 'LB'], [16, 'CB'], [32, 'RWB'], [64, 'LWB'], [128, 'CDM'], [256, 'RM'], [512, 'LM'], [1024, 'CM'], [2048, 'RW'], [4096, 'LW'], [8192, 'CAM'], [16384, 'ST']];
@@ -19371,10 +19372,12 @@
     if (!ps || MC_POS_ORDER[ps] == null) return null;
     return slotLine({ pos: ps }) * 10 + (2 - posSide(ps));
   }
-  var MC_FM_TIP = 'FM 평점: 게임이 직접 매긴 이 경기 평점이에요.', MC_YS_TIP = '야고비 점수: 포지션마다 중요한 기록으로 야고비가 따로 계산해요. 수비수는 태클 · 가로채기 · 슈팅 차단 · 무실점, 미드필더는 패스 · 키패스 · 볼 획득, 공격수는 골 · 도움 · 기회 창출을 더 크게 보고, 교체로 뛴 선수는 뛴 시간만큼만 경기 결과를 반영해요. 지난 경기 기록에 경기가 쌓일수록 포지션마다 평균이 같아지도록 스스로 맞춰져요. FM 평점과 0.5 이상 다르면 ▲▼가 붙고, 점수에 마우스를 올리면 이유가 나와요.';
+  var MC_FM_TIP = 'FM 평점: 게임이 직접 매긴 이 경기 평점이에요.';
+  function mcRtGap(p, r, conceded, scored) { if (r == null || conceded == null || ysMode()) return null; var role = MR_ROLE[mcBitPos(p)] || MR_ROLE[p._ps] || (p._sq ? mrRoleOf(p._sq.pos) : null), sc = role ? mrScore(p, role, conceded, scored) : null; if (!sc) return null; var df = sc.s - r; return Math.abs(df) >= 1 ? { df: df, sc: sc, role: role } : null; }
+  function mcRtCell(p, r, cls, conceded, scored) { var g = null; try { g = mcRtGap(p, r, conceded, scored); } catch (e) { } return '<span class="rt ' + cls + (g ? ' gap' : '') + '" title="' + MC_FM_TIP + (g ? ' · 기록으로 본 야고비 점수는 ' + num(g.sc.s, 1) + ' (' + MR_ROLE_KO[g.role] + ' 기준' + (g.sc.why.length ? ', ' + esc(g.sc.why.join(', ')) : '') + ') · ' + (g.df > 0 ? '야고비는 더 높게 봤어요' : '야고비는 더 낮게 봤어요') : '') + '">' + (r != null ? num(r, 1) : '–') + (g ? '<i class="rtg ' + (g.df > 0 ? 'up' : 'dn') + '">' + (g.df > 0 ? '▲' : '▼') + '</i>' : '') + '</span>'; }
   function mcHasSharp() { return ((state.data || {}).squad || []).some(function (p) { return p && p.sharp != null; }); }
   function mcIcons(ic, n, word) { n = n | 0; return n > 0 ? ' <i class="mg" title="이 경기 ' + n + word + '">' + (n <= 4 ? new Array(n + 1).join(ic) : ic + '×' + n) + '</i>' : ''; }
-  function mcMenHead(noSh, ef) { var sh = !noSh && mcHasSharp(); return '<div class="mtc-mh' + (sh ? ' sh' : '') + '"><span></span><span class="l">선수 · ' + (ef && ef.chips ? ef.range : '오늘 기록') + '</span><span title="' + (sh ? '컨디션: 지금 남은 체력(%) · 경기력: 경기 감각(%), 게임의 선수 화면에 보이는 값' : '컨디션: 지금 남은 체력(%)') + ' · ▼ 숫자 = 이 경기에서 떨어진 만큼' + '">' + (sh ? '컨디션 · 경기력' : '컨디션') + '</span><span class="ssh" title="이 경기 골 · 도움 (시즌 기록은 이름에 마우스)"><i>⚽</i><i>👟</i></span><span title="' + MC_FM_TIP + '">FM ⓘ</span><span title="' + MC_YS_TIP + '">야고비 ⓘ</span></div>'; }
+  function mcMenHead(noSh, ef) { var sh = !noSh && mcHasSharp(); return '<div class="mtc-mh' + (sh ? ' sh' : '') + '"><span></span><span class="l">선수 · ' + (ef && ef.chips ? ef.range : '오늘 기록') + '</span><span title="' + (sh ? '컨디션: 지금 남은 체력(%) · 경기력: 경기 감각(%), 게임의 선수 화면에 보이는 값' : '컨디션: 지금 남은 체력(%)') + ' · ▼ 숫자 = 이 경기에서 떨어진 만큼' + '">' + (sh ? '컨디션 · 경기력' : '컨디션') + '</span><span class="ssh" title="이 경기 골 · 도움 (시즌 기록은 이름에 마우스)"><i>⚽</i><i>👟</i></span><span title="' + MC_FM_TIP + '">평점 ⓘ</span></div>'; }
   // pp-tab-v1 (jacob 12-12 picked A: 포지션·이름·골·도움·xG·xA·평점·컨디션·체력 as one table, a click on a player opens a menu):
   // 지금 평점 shows either the old list or the 선수 표 (mod-pptab, lazy); 표 is the default, the choice is remembered
   function mcViewTab() { try { return localStorage.getItem('yagobi.v6.mcview') !== 'list'; } catch (e) { return true; } }
@@ -19389,7 +19392,7 @@
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ovzreset]'); if (!b) return; e.preventDefault(); try { localStorage.removeItem('yagobi.ovzoom'); localStorage.removeItem('yagobi.ovbox'); } catch (er) { } var p = b.closest('.st-ovz'); if (p) p.textContent = 'FM 위 창 크기를 처음대로 되돌렸어요'; });   // ov-rsz-v1
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-mcview]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.v6.mcview', b.getAttribute('data-mcview')); } catch (er) { } try { if (state.data) renderGame(state.data); } catch (er) { } });
-  function mcMenFoot() { if (ysMode()) return '<p class="mtc-leg"><b>평점</b> Yagobi Stat이 FM 안에서 매긴 점수 (FM 평점 = 야고비 점수) · 점수나 이름에 마우스를 올리면 자세히</p>'; return '<p class="mtc-leg"><b>FM</b> 게임이 매긴 평점 · <b>야고비</b> 포지션별 기록으로 따로 계산한 점수 · <b>▲▼</b> 두 점수가 0.5 이상 다름 · 점수나 이름에 마우스를 올리면 자세히</p>'; }
+  function mcMenFoot() { if (ysMode()) return '<p class="mtc-leg"><b>평점</b> Yagobi Stat이 FM 안에서 매긴 점수 (FM 평점 = 야고비 점수) · 점수나 이름에 마우스를 올리면 자세히</p>'; return '<p class="mtc-leg"><b>평점</b> FM이 매긴 평점 · <b>▲▼</b> 기록으로 본 야고비 점수가 1점 넘게 다를 때만 · 마우스를 올리면 이유</p>'; }
   // Today's numbers that matter for the player's job, in one line.
   function mcKeyLine(p, role) {
     var b = [], x = p.x || {}, pass = p.passes ? '패스 ' + (p.passesOk || 0) + '/' + p.passes : '', add = function (label, v, always) { if (v != null && (v > 0 || always)) b.push(label + ' ' + v); };
@@ -19567,8 +19570,7 @@
       var subT = function (p2) { var x = p2.x || {}, v = p2._gone ? (p2.off != null ? p2.off : x.MatchTime) : (p2.on != null ? p2.on : x.MatchTime); return v != null && !isNaN(v) ? Math.round(+v) + '분' : ''; };
       return oh + '<div class="mtc-man' + (hasSh ? ' sh' : '') + (p._gone ? ' gone' : p._came ? ' came' : '') + (p._rep ? ' rep' : '') + (!ftR && p._gone ? ' inl' : '') + (p._inj && !p._gone ? ' inj' : '') + '"' + (live && !p._gone && !p.red ? ' data-man="' + esc(cleanName(p.name)) + '"' : '') + (p._gone ? ' data-sub="' + (p.red && p.off == null ? '🟥 ' + subT(p) + ' 퇴장' : '↓ ' + subT(p) + ' 교체 아웃') + '"' : p._came ? ' data-sub="↑ ' + subT(p) + ' 투입"' : '') + '' + ' data-mcman="' + esc(p.name) + '"><span class="no' + (p._ps ? ' ps' : '') + '"' + (p._mom ? ' title="오늘 우리 팀 최고 평점"' : '') + '>' + (p._mom ? '👑' : p._ps ? esc(p._ps) : p.no != null ? p.no : '') + '</span><span class="nm"><b><i class="mpc-i" aria-label="선수 정보">i</i>' + (p._inj && !p._gone ? '<i class="mtc-inj" title="부상 · 교체해야 해요 (FM에서 교체해 주세요)">✚</i> ' : '') + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + mcIcons('⚽', p.goals, '골') + mcIcons('👟', p.assists, '도움') + (p.on ? ' <i class="sbm on" title="' + p.on + '분에 교체로 들어옴">▲' + p.on + "'</i>" : '') + (p.off ? ' <i class="sbm off" title="' + p.off + '분에 교체로 나감">▼' + p.off + "'</i>" : '') + (p._sq && d ? tenBadge(d, p._sq, 'sm') : '') + '</b>' + (function () { var ch = ''; try { ch = ef && ef.chips ? ef.chips(p) : mcKeyChips(p, kRole); } catch (e) { } if (p._inj && !p._gone) ch = '<i class="mtc-injc" title="FM에서 교체해 주세요">✚ 교체해야 해요</i>' + ch; return '<span class="mkcs">' + ch + '</span>'; })() + '<small class="kl" hidden>' + esc(kLine || bits.slice(0, 4).join(' · ')) + '</small></span>'
         + (cnd != null || shp != null ? '<span class="cd ' + (cnd == null ? '' : cnd <= 65 ? 'bad' : cnd <= 72 ? 'low' : cnd <= 80 ? 'mid' : '') + '" title="' + (cnd != null ? '컨디션(지금 체력) ' + cnd + '%' + (cdD != null && cdD > 0 ? ' · 처음 본 때보다 ' + cdD + '% 떨어졌어요' : '') + (cnd <= 72 ? ' · 교체를 권해요' : '') : '') + (shp != null ? (cnd != null ? ' · ' : '') + '경기력(경기 감각) ' + shp + '%' : '') + '">' + (cnd != null ? cnd + '%' + (cdD != null && cdD >= 2 ? '<s class="cdd' + (cdD >= 12 ? ' big' : '') + '">▼' + cdD + '</s>' : '') : '–') + (hasSh ? '<i class="' + (shp == null ? '' : shp < 70 ? 'low' : '') + '">' + (shp != null ? shp + '%' : '–') + '</i>' : '') + '</span>' : '<span class="cd"></span>')
-        + (function (q) { var st = q && q.starts != null ? q.starts : q ? q.apps : null, sub = q ? Math.max(0, (q.apps || 0) - (st || 0)) : 0; return '<span class="ss" title="오늘 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움' + (q && q.apps != null ? ' · 이번 시즌: 선발 ' + st + '경기, 교체 ' + sub + '경기 · ' + (q.goals || 0) + '골 ' + (q.assists || 0) + '도움' : '') + '"><i class="' + (p.goals ? 'on' : '') + '">' + (p.goals || 0) + '</i><i class="' + (p.assists ? 'on' : '') + '">' + (p.assists || 0) + '</i></span>'; })(p._sq) + '<span class="rt ' + cls + '" title="' + MC_FM_TIP + '">' + (r != null ? num(r, 1) : '–') + '</span>'
-        + (function () { var role = MR_ROLE[mcBitPos(p)] || MR_ROLE[p._ps] || (p._sq ? mrRoleOf(p._sq.pos) : null), sc = role && conceded != null ? mrScore(p, role, conceded, scored) : null; if (!sc) return '<span class="ys na" title="포지션을 몰라 야고비 점수를 계산하지 못했어요">–</span>'; var df = r != null ? sc.s - r : 0; return '<span class="ys' + (df >= 0.5 ? ' up' : df <= -0.5 ? ' dn' : '') + '" title="야고비 점수 ' + num(sc.s, 1) + ' · ' + MR_ROLE_KO[role] + ' 기준' + (sc.why.length ? ' · 크게 본 기록: ' + esc(sc.why.join(', ')) : '') + (r != null ? ' · FM 평점보다 ' + (df >= 0 ? '+' : '') + num(df, 1) + (df >= 0.5 ? ' (기록에 비해 FM 평점이 짜요)' : df <= -0.5 ? ' (FM 평점만큼 기록이 따라오지 않았어요)' : '') : '') + '">' + num(sc.s, 1) + (df >= 0.5 ? '<i>▲</i>' : df <= -0.5 ? '<i>▼</i>' : '') + '</span>'; })()
+        + (function (q) { var st = q && q.starts != null ? q.starts : q ? q.apps : null, sub = q ? Math.max(0, (q.apps || 0) - (st || 0)) : 0; return '<span class="ss" title="오늘 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움' + (q && q.apps != null ? ' · 이번 시즌: 선발 ' + st + '경기, 교체 ' + sub + '경기 · ' + (q.goals || 0) + '골 ' + (q.assists || 0) + '도움' : '') + '"><i class="' + (p.goals ? 'on' : '') + '">' + (p.goals || 0) + '</i><i class="' + (p.assists ? 'on' : '') + '">' + (p.assists || 0) + '</i></span>'; })(p._sq) + mcRtCell(p, r, cls, conceded, scored)
         + '</div>';
     }).join('');
   }
@@ -26320,7 +26322,7 @@
       var b = s.b, diff = !inOther[b.k], v = which === 'fm' ? b.fmA : b.ysA; if (diff) nDiff++;
       return xiCell({ pid: b.p.name, id: b.p.id, name: b.p.name, val: v != null ? num(v, 1) : '–', tier: xiTier(v), star: v != null && v === xiBest(X, which === 'fm' ? 'fmA' : 'ysA'), no: b.p.number, g: b.p.goals, a: b.p.assists, ks: xiKS(b.p, s.role), pos: s.pos, diff: diff, dp: dp, st: st, title: cleanName(b.p.name) + ' · ' + b.n + '경기 · ' + (b.p.goals || 0) + '골 ' + (b.p.assists || 0) + '도움' + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + num(b.ysA, 2) + (diff ? ' · ' + (which === 'fm' ? 'FM' : '야고비') + ' 쪽에만 뽑힘' : '') });
     }, 'bx2');
-    return pitch + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준 · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선 테두리)' : '두 기준이 <b>같은 11명</b>을 뽑았어요. 평점만 달라요') + '</p>';
+    return pitch + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준' + (B.one ? '' : ' · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선 테두리)' : '두 기준이 <b>같은 11명</b>을 뽑았어요. 평점만 달라요')) + '</p>';
   }
   // ── Monthly report best XI: a formation sheet with real pitch markings, one rating pill and one short key stat.
   // FM's own tactics grid: a band for each depth (GK, D, WB, DM, M, AM, ST) and five lanes (L, LC, C, RC, R).
@@ -26393,27 +26395,20 @@
     });
     var lines0 = '<svg class="mx-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="1.5" width="96" height="97" /><line x1="2" y1="50" x2="98" y2="50" /><rect x="22" y="1.5" width="56" height="13" /><rect x="36" y="1.5" width="28" height="5" /><rect x="22" y="85.5" width="56" height="13" /><rect x="36" y="93.5" width="28" height="5" /></svg><i class="mx-cc"></i><i class="mx-spot"></i>';
     return '<div class="mx-pitch' + (cmp ? ' cmp' : '') + (xi6 ? ' xi6' : '') + '" style="height:' + h + 'px">' + lines0 + cells.join('') + '</div>'
-      + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준 · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선)' : '두 기준이 <b>같은 11명</b>을 뽑았어요') + '</p>';
+      + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준' + (B.one ? '' : B.r5 ? (nDiff ? ' · 시즌 베스트와 다른 자리 <b>' + nDiff + '곳</b> (점선)' : ' · 시즌 베스트와 <b>같은 11명</b>') : ' · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선)' : '두 기준이 <b>같은 11명</b>을 뽑았어요')) + '</p>';
   }
   var monXiCtx = null;
   function mxBlock(d, recs, title, minShare, view) {
     var B = null; try { B = bxiData(d, recs, minShare, view || false); } catch (e) { B = null; }
     if (!B) return '';
-    return '<div class="bxw mxw"><div class="bx-h"><h4>' + title + '</h4>' + (view ? xiFormPick(d, false, view, recs) : '') + '<div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(mxHtml(B, 'ys')) + '" data-bxfm="' + esc(mxHtml(B, 'fm')) + '">' + mxHtml(B, 'ys') + '</div></div>';
+    return '<div class="bxw mxw"><div class="bx-h"><h4>' + title + '</h4>' + (view ? xiFormPick(d, false, view, recs) : '') + '<small class="bx-src">FM 평점</small></div><div class="bx-body">' + mxHtml(Object.assign({}, B, { ys: B.fm, one: 1 }), 'fm') + '</div></div>';
   }
   function bxiBlock(d, recs, title, minShare) {
     var B = null; try { B = bxiData(d, recs, minShare); } catch (e) { B = null; }
     if (!B) return '';
     var id = 'bx' + Math.random().toString(36).slice(2, 7);
-    return '<div class="bxw" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><div class="seg small"><button type="button" class="on" data-bxw="ys">야고비 점수</button><button type="button" data-bxw="fm">FM 평점</button></div></div><div class="bx-body" data-bxys="' + esc(bxiHtml(B, 'ys')) + '" data-bxfm="' + esc(bxiHtml(B, 'fm')) + '">' + bxiHtml(B, 'ys') + '</div></div>';
+    return '<div class="bxw" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><small class="bx-src">FM 평점</small></div><div class="bx-body">' + bxiHtml(Object.assign({}, B, { ys: B.fm, one: 1 }), 'fm') + '</div></div>';
   }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-bxw]') : null; if (!b) return;
-    var box = b.closest('.bxw'), body = box && box.querySelector('.bx-body'); if (!body) return;
-    e.stopPropagation(); var w = b.getAttribute('data-bxw');
-    [].forEach.call(box.querySelectorAll('[data-bxw]'), function (x) { x.classList.toggle('on', x === b); });
-    body.innerHTML = body.getAttribute(w === 'fm' ? 'data-bxfm' : 'data-bxys');
-  }, true);
   try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); }, review: function () { openSeasonReview(state.data, 'live'); } }; } catch (e) { }
   function openMonthPopup(d, m, onClose) {
     var old = document.querySelector('.mon-ov'); if (old) old.remove();

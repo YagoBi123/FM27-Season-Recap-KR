@@ -42,7 +42,7 @@
   }
   function mnRow(x) {
     var p = x.p, r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 7 ? 'mid' : r >= 6.5 ? 'lo' : 'bad';   /* cons-rt-v1: 평점 색 경계 7.5 · 7.0 · 6.5 (모든 화면 같게) */
-    return '<div class="mnl-r"><span class="p">' + esc(x.ps || (p.no != null ? p.no : '')) + '</span><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><span class="cd ' + (p.cond == null ? '' : p.cond <= 65 ? 'bad' : p.cond <= 72 ? 'low' : p.cond <= 80 ? 'mid' : '') + '">' + (p.cond != null ? p.cond + '%' : '') + '</span><span class="rt ' + cls + '">' + (r != null ? num(r, 1) : '–') + '</span><span class="ys">' + (x.ys != null ? num(x.ys, 1) : '–') + '</span></div>';
+    return '<div class="mnl-r"><span class="p">' + esc(x.ps || (p.no != null ? p.no : '')) + '</span><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><span class="cd ' + (p.cond == null ? '' : p.cond <= 65 ? 'bad' : p.cond <= 72 ? 'low' : p.cond <= 80 ? 'mid' : '') + '">' + (p.cond != null ? p.cond + '%' : '') + '</span><span class="rt ' + cls + '">' + (r != null ? num(r, 1) : '–') + '</span><span class="ys rtg">' + (x.ys != null && r != null && Math.abs(x.ys - r) >= 1 && !ysMode() ? '<i title="기록으로 본 야고비 점수 ' + num(x.ys, 1) + '">' + (x.ys > r ? '▲' : '▼') + '</i>' : '') + '</span></div>';   // rt-one-v1: FM 평점 only, ▲▼ when 1+ apart
   }
 
   function mnChips(d, m) {
@@ -85,7 +85,8 @@
     try { packs = ((cardsAll(d) || {}).packs || []).length; } catch (e3) { }
     var html = mnScore(d, r, '<i class="mnl-end ' + (us > ts ? 'w' : us < ts ? 'l' : 'd') + '">🏁 ' + (us > ts ? '승리' : us < ts ? '패배' : '무승부') + '</i>', esc([r.date ? md(r.date) : '', r.comp].filter(Boolean).join(' · ')) + (s.position ? ' · ' + s.position + '위' : ''));
     if (P.length) html += '<div class="mini-sec"><h4><span>📝 한 줄 리뷰</span></h4><p class="mnl-rv">' + P[0] + '</p></div>';
-    if (T.length) html += '<div class="mini-sec"><h4><span>⭐ 야고비 점수 TOP 3</span><span>' + (ysMode() ? '평점' : 'FM · 야고비') + '</span></h4>' + T.slice(0, 3).map(function (e) { return mnRow({ p: { name: e.m.name, rating: e.m.rating, red: e.m.red, yellow: e.m.yellow, cond: null }, ps: posName(e.q.pos) || '', ys: e.s }); }).join('') + '</div>';
+    T = T.filter(function (e) { return e.m.rating != null; }).sort(function (a, b) { return b.m.rating - a.m.rating; });
+    if (T.length) html += '<div class="mini-sec"><h4><span>⭐ 평점 TOP 3</span><span>FM 평점</span></h4>' + T.slice(0, 3).map(function (e) { return mnRow({ p: { name: e.m.name, rating: e.m.rating, red: e.m.red, yellow: e.m.yellow, cond: null }, ps: posName(e.q.pos) || '', ys: e.s }); }).join('') + '</div>';
     if (packs) html += '<button type="button" class="mnl-pack" id="mnPack"><i>★</i><span><b>카드 ' + packs + '장 도착</b><small>눌러서 팩 열기</small></span></button>';
     return html;
   }
