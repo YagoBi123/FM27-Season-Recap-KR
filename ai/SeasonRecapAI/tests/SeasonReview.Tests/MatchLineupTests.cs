@@ -151,7 +151,7 @@ namespace SeasonReview.Tests
                 }
                 var html = HtmlRenderer.Render(report);
                 Assert.Contains("illustrated-cell", html);
-                Assert.Equal(1, html.Split(" mvp-portrait\"", StringSplitOptions.None).Length - 1);   // recap-join-v1: once, on the awards page
+                Assert.Equal(1, html.Substring(html.IndexOf("<main class=\"wrap\">", StringComparison.Ordinal)).Split(" mvp-portrait\"", StringSplitOptions.None).Length - 1);   // recap-join-v1: once in the full report (rc3: the 7-tab summary above it reuses the card)
             }
             finally { Directory.Delete(folder, true); }
         }

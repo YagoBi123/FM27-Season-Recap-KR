@@ -19,7 +19,40 @@ namespace SeasonReview
         private float _rxPixelsPerUnit = 1f;
         private float _rxLayoutScale = 1f;
         private int _rxMatch;
-        private float RxGap => RxWide ? 16f : RxSmall ? 8f : 12f;
+        private float RxGap => _rxGraphics ? (RxWide ? 16f : RxSmall ? 8f : 12f) : RxSmall ? 7f : 10f;
+        private float RxLedgerHeight => (_rxGraphics ? (RxWide ? 34f : 29f) : (RxWide ? 27f : 21f)) * Math.Max(1f, TextScale);
+        private bool RxTwoColumns => RxWidth >= 850f * Math.Max(1f, TextScale);
+        // Scope the two surfaces to this deck, keeping the user's paper/club palette legible.
+        private PanelPalette RxSurface => _palette.Light ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
+
+        private VisualElement RxLedgerLine(VisualElement card, int index, bool marked = false, float height = 0f)
+        {
+            var row = RxLine(card, height > 0 ? height : RxLedgerHeight);
+            row.style.backgroundColor = new StyleColor(marked ? Color.Lerp(RxSurface.TileBg, SeasonGold, .15f)
+                : index < 0 ? RxSurface.HeadRowBg : (index & 1) == 1 ? RxSurface.AltRowBg : RxSurface.TitleBg);
+            Pad(row, RxUnit(5f), 0f);
+            if (!_rxGraphics)
+            {
+                row.style.borderBottomColor = new StyleColor(RxSurface.CardBorder);
+                row.style.borderBottomWidth = new StyleFloat(RxUnit(1f));
+            }
+            return row;
+        }
+
+        private void RxPair(VisualElement card, string label, string value, int row, Color? ink = null)
+        {
+            var line = RxLedgerLine(card, row);
+            RxLabel(line, label, 14f, DimColor, false, 1f);
+            RxLabel(line, string.IsNullOrWhiteSpace(value) ? "기록 없음" : value, _rxGraphics ? 17f : 14f,
+                ink ?? TextColor, true, 1.25f, true);
+        }
+
+        private void RxEmpty(VisualElement card) => RxLabel(RxLine(card, RxRow), "기록 없음", 14f, DimColor);
+        private VisualElement RxDetailLink(VisualElement host, string id, string caption)
+        {
+            if (!RxHasDetail(id)) return null;
+            return RxButton(RxLine(host, RxRow, RxGap), caption + "  ›", () => RxDetail(id), false, 1f);
+        }
         private float RxRow => (RxWide ? 38f : RxSmall ? 26f : 32f) * Math.Max(1f, TextScale);
         private float RxUnit(float pixels) => pixels / _rxLayoutScale;
         private float RxType(float pixels) => Math.Max(14f / _rxPixelsPerUnit, RxUnit(pixels * TextScale));
@@ -120,23 +153,30 @@ namespace SeasonReview
         private VisualElement RxCard(VisualElement parent, string title = null, float top = 0f, string hint = null)
         {
             var card = new VisualElement();
-            float pad = RxUnit(RxWide ? 14f : RxSmall ? 8f : 12f);
+            float pad = RxUnit(_rxGraphics ? RxWide ? 14f : RxSmall ? 8f : 12f : 7f);
             var s = card.style;
-            s.backgroundColor = new StyleColor(TitleBg);
+            s.backgroundColor = new StyleColor(RxSurface.TitleBg);
             s.minWidth = new StyleLength(0f);
             s.flexShrink = new StyleFloat(0f);
             if (top > 0f) s.marginTop = new StyleLength(RxUnit(top));
             s.borderLeftWidth = s.borderRightWidth = s.borderTopWidth = s.borderBottomWidth = new StyleFloat(RxUnit(1f));
-            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(CardBorder);
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(RxSurface.CardBorder);
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
-                s.borderBottomRightRadius = new StyleLength(RxUnit(7f));
+                s.borderBottomRightRadius = new StyleLength(RxUnit(_rxGraphics ? 9f : 3f));
             Pad(card, pad, pad);
             parent.Add(card);
             if (!string.IsNullOrWhiteSpace(title))
             {
-                var line = RxLine(card, RxRow);
-                RxLabel(line, title, RxWide ? 20f : 17f, TextColor, true);
-                if (!string.IsNullOrWhiteSpace(hint)) RxLabel(line, hint, RxWide ? 16f : 14f, DimColor, false, hint.Length > 16 ? 1.4f : 0f, true);
+                var line = RxLine(card, _rxGraphics ? RxRow : Math.Max(RxLedgerHeight, 26f));
+                Pad(line, RxUnit(6f), 0f);
+                if (_rxGraphics)
+                {
+                    line.style.borderLeftColor = new StyleColor(SeasonGold);
+                    line.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
+                }
+                else line.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
+                RxLabel(line, title, _rxGraphics ? RxWide ? 20f : 17f : 15f, TextColor, true);
+                if (!string.IsNullOrWhiteSpace(hint)) RxLabel(line, hint, _rxGraphics && RxWide ? 16f : 14f, DimColor, false, hint.Length > 16 ? 1.4f : 1f, true);
                 line.style.marginBottom = new StyleLength(RxUnit(4f));
             }
             return card;
@@ -147,7 +187,7 @@ namespace SeasonReview
         {
             var key = RxLine(parent, RxRow);
             var s = key.style;
-            s.backgroundColor = new StyleColor(selected ? SeasonGold : TileBg);
+            s.backgroundColor = new StyleColor(selected ? SeasonGold : RxSurface.TileBg);
             s.marginLeft = new StyleLength(RxUnit(4f));
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
                 s.borderBottomRightRadius = new StyleLength(RxUnit(4f));

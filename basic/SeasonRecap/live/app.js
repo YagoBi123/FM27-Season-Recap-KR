@@ -4002,6 +4002,9 @@
     var keep = function (l) { return Array.isArray(l) ? l.filter(function (x) { return x != null; }) : l; };
     Object.keys(d).forEach(function (k) { if (Array.isArray(d[k])) d[k] = keep(d[k]); });
     if (d.market) { ['arrivals', 'departures'].forEach(function (k) { if (Array.isArray(d.market[k])) d.market[k] = d.market[k].filter(function (t) { return t && t.player; }); }); }
+    // xf-dup-v1 (FM코리아 12-17 버턴 결산 '미켈 세이데' 7월 17일·18일 두 줄): the same move read on two days is one move: same player, same kind and fee, within 7 days
+    if (d.market) { ['arrivals', 'departures'].forEach(function (k) { var L = d.market[k], seen = {}; if (!Array.isArray(L)) return; d.market[k] = L.filter(function (t) { var key = (t.id != null ? 'i' + t.id : cleanName(t.player)) + '|' + (t.loan ? 1 : 0) + '|' + (+t.amount || 0), dt = Date.parse(String(t.date || '').slice(0, 10)), p = seen[key];
+      if (p && (isNaN(dt) || isNaN(p.dt) || Math.abs(dt - p.dt) <= 7 * 864e5)) return false; if (!p) seen[key] = { dt: dt }; return true; }); }); }
     (d.months || []).forEach(function (m) { if (m && Array.isArray(m.players)) m.players = m.players.filter(function (p) { return p && p.name; }); });
     if (Array.isArray(d.squad)) d.squad = d.squad.filter(function (p) { return p && p.name; });
     ['squad', 'scouting', 'scouted'].forEach(function (k) { if (Array.isArray(d[k])) d[k].forEach(function (p) { wageFix(d, p); }); });   // wage-scale-v1
@@ -8411,13 +8414,22 @@
     return out;
   }
   // One page as a PNG: the page's own markup and styles inside an SVG, drawn on a canvas.
-  function rcPng(el, cb, k, css) {   // k: scale (1280×720 from a 1600×900 page = .8); css: styles instead of the recap's own
+  // rc-bx-png-v1 (FM코리아 12-17 버턴 결산 3/14 'FM vs 야고비' saved as two bare text lists): the best-XI pitch on that page is styled by
+  //   app.css, which the saved PNG never had. Copy just those pitch rules (top-level, no media/theme) once and add them to the saved page.
+  var RC_PITCH_CSS = null;
+  function rcPitchCss() {
+    if (RC_PITCH_CSS != null) return RC_PITCH_CSS; var out = [], re = /(^|[\s>.,])(sr-pitch|srv-pitch|sr-row|sr-pl|xi2|x2f|x2r|x2e|bx-note|rc-bx|rc-bxc|pl-half|pl-circle)\b/;
+    try { [].forEach.call(document.styleSheets, function (sh) { var R; try { R = sh.cssRules; } catch (e) { return; } [].forEach.call(R || [], function (r) { if (r.type === 1 && re.test(r.selectorText || '') && !/html\[|\.ysk-|body\./.test(r.selectorText)) out.push(r.cssText); }); }); } catch (e) { }
+    return (RC_PITCH_CSS = out.join('\n'));
+  }
+  function rcPng(el, cb, k, css) {   // .8 → 720p
     try {
-      k = k || 1; if (css == null) { if (!PANES.seasonpages) return seasonPages(function () { rcPng(el, cb, k); }, function () { cb(null); }); css = PANES.seasonpages.RC_CSS; try { if (window.YG.mods.xbook) css += window.YG.mods.xbook.css(); } catch (e) { } }
+      k = k || 1; if (css == null) { if (!PANES.seasonpages) return seasonPages(() => rcPng(el, cb, k), () => cb(null)); css = PANES.seasonpages.RC_CSS;
+        if (!el.classList.contains('rc3')) { css += rcPitchCss(); try { css += window.YG.mods.xbook?.css() || ''; } catch (e) { } } }
       var w = el.offsetWidth, h = el.offsetHeight, W = Math.round(w * k), H = Math.round(h * k), xml = new XMLSerializer().serializeToString(el);
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject x="0" y="0" width="' + w + '" height="' + h + '"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + css + '</style>' + xml + '</div></foreignObject></svg>';
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject x="0" y="0" width="' + w + '" height="' + h + '"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + String(css).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + xml + '</div></foreignObject></svg>';
       var img = new Image();
-      img.onload = function () { try { var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, W, H); c.toBlob(function (b) { cb(b || null); }, 'image/png'); } catch (e) { cb(null); } };
+      img.onload = function () { try { var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, W, H); c.toBlob(b => cb(b || null), 'image/png'); } catch (e) { cb(null); } };
       img.onerror = function () { cb(null); };
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     } catch (e) { cb(null); }

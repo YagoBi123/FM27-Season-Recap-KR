@@ -15,8 +15,18 @@ namespace SeasonReview
             internal int Round;
         }
 
-        private static readonly string[] RxNames = { "시즌 요약", "시즌 흐름", "선수와 수상", "기록실", "전체 목차" };
-        private readonly RxView[] _rxViews = new RxView[5];
+        private const int RxContentsPage = 7;
+        private static readonly string[] RxNames = { "시즌 요약", "베스트 XI", "선발 비교", "선수단", "영입·방출", "순위·대회", "수상·기록", "전체 목차" };
+        // Native UI has no web localStorage. Keep the selection local to the panel instance.
+        private bool _rxGraphics;
+        private bool _rxPlayerDetails, _rxFlowDetails;
+        private void RxSetStyle(bool graphics)
+        {
+            if (_rxGraphics == graphics || _rxRoot == null) return;
+            _rxGraphics = graphics;
+            Render(_model);
+        }
+        private readonly RxView[] _rxViews = new RxView[RxNames.Length];
         private RxBindings _rxChrome;
         private VisualElement _rxViewport, _rxRoot, _rxStage;
         private EventCallback<GeometryChangedEvent> _rxGeometry;
@@ -69,6 +79,7 @@ namespace SeasonReview
                 _rxIndex = _rxTocSelection = _rxMatch = 0;
                 _rxOld = _rxFallback = _rxPixels = false;
                 RcxResetPlayers();
+                _rxPlayerDetails = _rxFlowDetails = false;
                 RcxResetFlow();
             }
         }
@@ -84,6 +95,7 @@ namespace SeasonReview
                     doc.Club == _rxDocument.Club && doc.CareerFolder == _rxDocument.CareerFolder;
                 if (!same)
                 {
+                    _rxPlayerDetails = _rxFlowDetails = false;
                     _rxIndex = _rxTocSelection = _rxMatch = 0;
                     _rxOld = false;
                     RcxResetFlow();
@@ -145,7 +157,7 @@ namespace SeasonReview
             {
                 // Run the previous split or grouped tabs below this single return row.
                 var back = SeasonLine(35f);
-                back.Add(MakeButton("‹ 전체 목차", TabBg, () => RxQueue(() => RxReturn(4))));
+                back.Add(MakeButton("‹ 전체 목차", TabBg, () => RxQueue(() => RxReturn(RxContentsPage))));
                 back.Add(MakeButton("시즌 요약", TabBg, () => RxQueue(() => RxReturn(0))));
                 _box.Add(back);
                 return false;
@@ -249,7 +261,7 @@ namespace SeasonReview
             if (id != null)
             {
                 int target = RecapRcx.FindDetail(_model, id);
-                if (target < 0) { RxShow(4, false, Vector2.zero); return; }
+                if (target < 0) { RxShow(RxContentsPage, false, Vector2.zero); return; }
                 _rxOld = true;
                 Render(_model, target);
                 return;
@@ -277,6 +289,10 @@ namespace SeasonReview
         private void RxShow(int index, bool refresh, Vector2 offset)
         {
             bool chrome = _rxStage == null || index != _rxIndex;
+            // Retain at most the destination and the previous page (including pending portraits).
+            if (chrome)
+                for (int i = 0; i < _rxViews.Length; i++)
+                    if (i != index && i != _rxIndex) RxDrop(i);
             _rxIndex = index;
             if (!refresh || chrome || _rxChrome == null)
             {
@@ -287,7 +303,7 @@ namespace SeasonReview
                 RxFrame();
             }
             _rxStage.Clear();
-            if (refresh || (index == 0 || index == 1 || index == 3) && _rxViews[index]?.Round != _rxMatch)
+            if (refresh || (index == 0 || index == 5 || index == 6) && _rxViews[index]?.Round != _rxMatch)
                 RxDrop(index);
 
             var cached = _rxViews[index];
@@ -305,11 +321,14 @@ namespace SeasonReview
             var host = entry.Scroll.contentContainer;
             switch (index)
             {
-                case 0: RcxCoverPage(host); break;
-                case 1: RcxFlowPage(host); break;
-                case 2: RcxPlayersPage(host); break;
-                case 3: RcxRecordsPage(host); break;
-                case 4: RxContents(host); break;
+                case 0: if (_rxGraphics) RcxCoverPage(host); else RxDataSummary(host); break;
+                case 1: RxXiView(host, false); break;
+                case 2: RxXiView(host, true); break;
+                case 3: RxSquadView(host); break;
+                case 4: RxMarketView(host); break;
+                case 5: RxLeagueView(host); break;
+                case 6: RxHonoursView(host); break;
+                case RxContentsPage: RxContents(host); break;
             }
             entry.Round = _rxMatch;
             if (host.childCount == 0)
