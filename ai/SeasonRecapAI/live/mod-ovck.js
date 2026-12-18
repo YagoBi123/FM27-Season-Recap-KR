@@ -502,16 +502,23 @@
     });
     document.addEventListener('mouseover', function (e) { S.leftAt = 0; S.mvAt = Date.now(); flashAt(e.target); });
     document.addEventListener('mousemove', function () { S.mvAt = Date.now(); }, { passive: true });
-    function ask(q) {
+    var ask = function (q) {
       if (!q || !(+q.at > 0) || Date.now() - q.at >= 5000 || +q.at > Date.now()) return;
       var k = own(DET, q.k) ? q.k : '';
+      if (q.quick === true) {
+        if (+q.at <= (S.quickAt || 0)) return;
+        S.quickAt = +q.at;
+        var last = saved('yagobi.ovckask');
+        if (last && last.quick && last.at === q.at) store('yagobi.ovckask', null);
+        if (S.open) { S.leftAt = 0; S.openAt = S.useAt = S.mvAt = Date.now(); return; }
+      }
       if (S.open && k === S.det) { close(); ovRedraw(); return; }
       var first = !S.open;
       S.open = true; S.openAt = S.useAt = S.mvAt = Date.now();
       S.leftAt = 0; S.det = k; S.fk = ''; S.reveal = !!k;
       if (first) begin();
       ovRedraw();
-    }
+    };
     window.addEventListener('storage', function (e) {
       if (e.key !== 'yagobi.ovckask' || !e.newValue) return;
       var q;
@@ -560,4 +567,9 @@
   }
   Y.mods = Y.mods || {};
   Y.mods.ovck = { toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
+  // The main page can relay a click during lazy loading. Consume it once the module is ready.
+  if (isOv) {
+    var pending = saved('yagobi.ovckask');
+    if (pending && pending.quick === true) ask(pending);
+  }
 })();

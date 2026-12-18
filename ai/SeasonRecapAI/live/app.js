@@ -156,11 +156,12 @@
     var s = Math.max(0, Math.round((Date.now() - t) / 1000));
     return s < 60 ? s + '초 전' : s < 3600 ? Math.round(s / 60) + '분 전' : Math.round(s / 3600) + '시간 전';
   }
+  function ckRelay() { return !isOverlay && !isMini && state.ckHost && state.ckHost !== 'ovck:off'; }
   function api(path, opts) {
-    // Self-recovery: the two polling reads give up after a while instead of waiting for ever on a game that
-    // stopped answering (the screen would freeze until Yagobi was restarted); the next poll simply asks again.
+    // Keep the original version timeout for the checklist host.
     var ms = path === '/api/version' ? 10000 : path.indexOf('/api/live') === 0 ? 45000 : 0, ac = null, timer = 0;
     if (ms && !opts && typeof AbortController === 'function') { ac = new AbortController(); timer = setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms); }
+    if (path === '/api/version' && ckRelay()) path += '?ovck=1';
     return fetch(path, Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {}, opts || {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
   }
@@ -602,26 +603,33 @@
     api('/api/version').then(function (v) {
       if (!v || (v.offline == null && (v.connection === 'gone' || (v.version == null && !v.problem)))) return lost(true);
       if (!(v.version > 0)) { state.seenVersion = 0; state.ovBase = null; }
-      if (!(v.version > 0) || v.version < (state.seenVersion || 0)) state.liveFull = null;   // live-part-v1: another FM run (or no save yet): never splice into the old full answer
-      if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
+      if (!(v.version > 0) || v.version < (state.seenVersion || 0)) state.liveFull = null;   // live-part-v1: discard the old snapshot on restart
+      if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1
       state.fails = 0; state.lastOk = Date.now(); try { if (v.offline != null) offOn(v.offline); else if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
-      try { if (isOverlay && !(v.version > 0)) ovGone(); } catch (e) { }   // ov-gone-v1: a freshly started FM with no save read yet
-      if (isOverlay && state.data && v.version > 0) state.ovSeen = Date.now();   // ov-pause-v1 (jacob 12-10: Space in a match hid every panel): a paused FM sends no new match data, but it still answers, so the panels stay
+      try { if (isOverlay && !(v.version > 0)) ovGone(); } catch (e) { }   // ov-gone-v1
+      if (isOverlay && state.data && v.version > 0) state.ovSeen = Date.now();   // ov-pause-v1: a paused match still answers
       if (v.html != null) state.htmlVersion = v.html;
-      // v5.18.6: the match screen's flags come with every version answer (five a second) so the FM/Yagobi switch acts at once.
+      // Version flags drive the FM/Yagobi switch.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
-      try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp; if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(function () { }); } } catch (e) { }   // Fable c56 N-1: one line when an FM card hides the windows (≤12 a session, chat window only)   // tac-hide-v1: the core saw FM's in-match tactics screen open · fp-hide-v1 (PC kc43 12-17: FM's 경기 설정 card / 전술 조정 dropdown = PanelWatch 'fp', chat + pp board stayed on top): same step-aside
-      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // gm-pause-v1: FM's real play/pause · flag-stale-v1: no new flags → the same check, so quiet flags hide the panels at 1.8 s
+      try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp; if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(function () { }); } } catch (e) { }   // tac-hide-v1 / fp-hide-v1: yield to FM cards (chat logs at most 12 times)
+      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // gm-pause-v1 / flag-stale-v1: expire quiet flags after 1.8s
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
-      try { compatTick(v.compat); } catch (e) { }   // hold-v1: the game-screen panel needs the hold too (it can run the fan chat); compatDraw stays off there
-      // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
+      if (v.ovckAsk && ckRelay()) try {
+        var at = +v.ovckAsk, age = Date.now() - at;
+        if (at > (state.ckAskAt || 0) && age >= 0 && age < 5000) {
+          localStorage.setItem('yagobi.ovckask', JSON.stringify({ quick: true, at: at }));
+          state.ckAskAt = at;
+        }
+      } catch (e) { }
+      try { compatTick(v.compat); } catch (e) { }   // hold-v1: hold overlays too
+      // Stats and match data also move the version.
       var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p].join() : ''; if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ov-rest-v1
       if (ovSkip) return;
       if (state.data && !isOverlay && !isMini) { if (state.problem || state.offline || !(v.version > 0)) efExpire(true); else efOpponent(); }
-      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
+      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1: retry failed loads, show reason after three
       if (!state.data) overlayNoSave(v.connection);
     }).catch(lost).then(nextPoll);
     function lost(explicit) {
