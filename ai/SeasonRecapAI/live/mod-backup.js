@@ -121,7 +121,47 @@
     await toonTransfer(data,career,false);
   }
 
+  // Add-on keys end in an entire career id. Prefix matches can mix two copies of one save.
+  var ADDON = 'yagobi.addon.';
+  function addonMine(k,id) {
+    return !!id && (k === ADDON+'layout.'+id || k === ADDON+'alerts.'+id);
+  }
+  function addonData(name, raw) {
+    if (typeof raw !== 'string' || raw.length > 131072) return false;
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return false; }
+    function record(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+    function within(n,a,b) { return Number.isFinite(n) && n >= a && n <= b; }
+    if (!record(data)) return false;
+    var fields = Object.keys(data);
+    if (name === 'alerts') return fields.every(function (k) {
+      var r = data[k];
+      return record(r) && Object.keys(r).length === 3 && typeof r.on === 'boolean' &&
+        (r.where === 'caption' || r.where === 'toast') &&
+        (k === 'xg' ? within(r.n,0.01,10) : Number.isInteger(r.n) &&
+          ((k === 'cond' && within(r.n,1,100)) || (k === 'yellow' && within(r.n,1,11))));
+    });
+    return name === 'layout' && fields.length <= 64 && fields.every(function (key) {
+      var row = data[key];
+      return /^[1-9]\d{0,5}x[1-9]\d{0,5}@[1-9]\d{0,3}$/.test(key) && record(row) &&
+        Object.keys(row).every(function (id) {
+          var r = row[id];
+          return /^(chat|cap|goal|note|pp|ck|fj|rep)$/.test(id) && record(r) && Object.keys(r).length === 3 &&
+            within(r.x,0,1) && within(r.y,0,1) && within(r.zoom,0.6,2);
+        });
+    });
+  }
+  // Only the explicit all-saves file may carry multiple owners. Check it before park.importAll.
+  function checkAddons(items,owner) {
+    return Object.keys(items || {}).every(function (k) {
+      if (k.indexOf(ADDON) !== 0) return true;
+      var m = /^yagobi\.addon\.(layout|alerts)\.([^\x00-\x1f]+)$/.exec(k);
+      return !!m && (owner === null || addonMine(k,owner)) && addonData(m[1],items[k]);
+    });
+  }
+
   function mine(k, w) {
+    if (k.indexOf(ADDON) === 0) return addonMine(k, w.id || w.c || w.club);
     if (k.indexOf(T4) === 0) return !!(w.id || w.c) && k === T4 + (w.id || w.c);
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
     if (k.indexOf('yagobi.outlets.full.') === 0) return !!w.id && k === 'yagobi.outlets.full.' + w.id;
@@ -162,7 +202,7 @@
     if (!old && w.c && ST.pkIdx && Object.keys(ST.pkIdx()).some(function (k) { return k.indexOf(w.c + '\u0002') === 0; }) && Y.loadMod) return Y.loadMod('park', function () { var pm = window.YG.mods.park; if (!pm) return snap(d, kind, label, cb, {}); pm.seasonsOf(w.c, function (o) { snap(d, kind, label, cb, o || {}); }); });
     if (ST.mdAll && ST.MD && ST.MD.ready && !ST.MD.all) return ST.mdAll(function () { snap(d, kind, label, cb, old); });   // idb-lazy-v1: every chart into the snapshot
     var t0 = Date.now(), rec = collect(w); if (!rec.n) return cb(null);
-    if (old) Object.keys(old).forEach(function (k) { if (!(k in rec.items)) { rec.items[k] = old[k]; rec.n++; rec.kb += Math.round((k.length + old[k].length) * 2 / 1024); } });
+    if (old) Object.keys(old).forEach(function (k) { if (!(k in rec.items) && k.indexOf(ADDON) !== 0) { rec.items[k] = old[k]; rec.n++; rec.kb += Math.round((k.length + old[k].length) * 2 / 1024); } });
     if (rec.items[T4 + w.id] != null) return toonTransfer(rec,w.id,false).then(saved, function () { log('snapshot: missing or damaged toon4 data'); cb(null); });
     return saved();
     function saved() {
@@ -199,6 +239,7 @@
   function apply(items, mdet, opt, cb) {
     opt = opt || {};
     var career = (opt.replace || who(Y.data && Y.data())).id;
+    if (!checkAddons(items,opt.allSaves ? null : career)) return cb({ok:false,why:'addon'});
     var copy = Object.assign({},items);
     toonFilter(copy,career);
     if (copy[T4 + career] != null) return toonTransfer({items:copy,toon4:opt.toon4,toon4Digest:opt.toon4Digest},career,true)
@@ -259,7 +300,7 @@
     log('restored ' + Object.keys(W).length + ' keys' + (rm.length ? ', removed ' + rm.length : '') + ' (' + Math.round(after * 2 / 1024) + 'KB)');
     return { ok: true, n: Object.keys(W).length, rm: rm.length };
   }
-  function failText(r) { return r.why === 'toon4' ? '네 컷 보관본이 없거나 손상되어 되살리지 않았어요.' : r.why === 'full' ? '저장 공간이 모자라 되살리지 않았어요' + (r.shortKb ? ' (' + r.shortKb + ' KB 부족)' : '') + '. 지금 기록은 하나도 바뀌지 않았어요. 💾 백업 창의 "다른 세이브 정리"로 공간을 만든 뒤 다시 해 보세요.' : r.why === 'empty' ? '파일에 되살릴 야고비 기록이 없어요.' : '되살리지 못했어요.'; }
+  function failText(r) { return r.why === 'addon' ? '애드온 설정 값 또는 세이브가 맞지 않아 되살리지 않았어요.' : r.why === 'toon4' ? '네 컷 보관본이 없거나 손상되어 되살리지 않았어요.' : r.why === 'full' ? '저장 공간이 모자라 되살리지 않았어요' + (r.shortKb ? ' (' + r.shortKb + ' KB 부족)' : '') + '. 지금 기록은 하나도 바뀌지 않았어요. 💾 백업 창의 "다른 세이브 정리"로 공간을 만든 뒤 다시 해 보세요.' : r.why === 'empty' ? '파일에 되살릴 야고비 기록이 없어요.' : '되살리지 못했어요.'; }
 
   // a backup file (.json, or .json.gz from the 야고비 백업 folder) → restore, after keeping the current save as "되살리기 직전"
   function readFile(f, cb) {
@@ -279,10 +320,15 @@
       if (err) return say('bad', '파일을 읽지 못했어요. 끝까지 받지 못했거나 손상된 파일이에요.');
       if (!data || data.app !== 'Yagobi' || !data.items) return say('bad', '야고비 백업 파일이 아니에요.');
       var d = Y.data && Y.data();
+      var owner = data.kind === 'save' ? String(data.career || data.club || '') : null;
+      if (!checkAddons(data.items,owner) || Object.keys(data.park || {}).some(function (id) {
+        var rec = data.park[id];
+        return rec && !checkAddons(rec.items,owner === null ? id : '');
+      })) return say('bad',failText({why:'addon'}));
       toonFilter(data.items,who(d).id);
       Object.keys(data.park || {}).forEach(function (id) { if (data.park[id]) toonFilter(data.park[id].items,''); });
       // park-v1: other saves in the file (and the file's parked saves) go straight to the save warehouse, never onto the 10 MB desk
-      var items = data.items, go0 = function () { apply(items, data.mdet, { toon4:data.toon4, toon4Digest:data.toon4Digest }, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요' + (go0.pk ? ' (다른 세이브 ' + go0.pk + '개는 창고로)' : '') + '. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
+      var items = data.items, go0 = function () { apply(items, data.mdet, { allSaves:true, toon4:data.toon4, toon4Digest:data.toon4Digest }, function (r) { if (!r.ok) return say('bad', failText(r)); bcast(); say('ok', '✅ 기록 ' + r.n + '개를 되살렸어요' + (go0.pk ? ' (다른 세이브 ' + go0.pk + '개는 창고로)' : '') + '. 잠시 뒤 화면을 새로 불러와요.'); setTimeout(function () { location.reload(); }, 1500); }); };
       var go = function () { if (!Y.loadMod) return go0(); Y.loadMod('park', function () { var m = window.YG.mods.park; if (!m) return go0(); var sp = m.split(data.items, d), pk = sp.park; Object.keys(data.park || {}).forEach(function (id) { var r = data.park[id]; if (!r || !r.items) return; var t = pk[id] = pk[id] || { items: {} }; Object.keys(r.items).forEach(function (k) { if (!(k in t.items)) t.items[k] = r.items[k]; }); });
         if (!Object.keys(pk).length) return go0(); items = sp.desk; m.importAll(pk, function (n) { go0.pk = n; go0(); }); }); };
       if (d && (d.career || d.club)) snap(d, 'undo', '파일 되살리기 직전', function () { go(); }); else go();
@@ -296,6 +342,7 @@
     idbGet(id, function got(rec) {
       if (!rec || !rec.items) return say('bad', '백업 내용이 이 PC에 없어요 (브라우저 저장소가 비워졌어요). 야고비 백업 폴더의 파일로 되살려 주세요.');
       var w = { c: m.career === m.club ? '' : m.career, club: m.club, id: m.career };
+      if (!checkAddons(rec.items,w.id)) return say('bad',failText({why:'addon'}));
       try { var pkI = ST.pkIdx && ST.pkIdx(); if (pkI && w.c && pkI[w.c]) { var self = got; return Y.loadMod('park', function () { var pm = window.YG.mods.park; if (pm) pm.forget(w.c, function () { self(rec); }); else self(rec); }); } } catch (e) { }   // park-v1: the snapshot replaces the parked copy
       snap({ career: w.c, club: w.club, season: (Y.data && Y.data() || {}).season || m.season }, 'undo', m.label + ' 되살리기 직전', function () {
         apply(rec.items, rec.mdet, { replace: w, toon4:rec.toon4, toon4Digest:rec.toon4Digest }, function (r) {
