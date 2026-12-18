@@ -52,9 +52,45 @@
     });
     if (!crossed.length) return;
     crossed.sort(function (a, b) { return a.value - b.value; });
-    var p = crossed[0], label = p.no ? p.no + '번' : p.name.replace(/[\x00-\x1f<>]/g, '').slice(0, 48);
+    var p = crossed[0], label = who(p);
     event(out, 'cond', rule, minute, p.value, label + ' 체력 ' + p.value + '%' +
       (crossed.length > 1 ? ' 외 ' + (crossed.length - 1) + '명' : ''), crossed);
+  }
+  function who(p) {
+    var nm = String(p && p.name || '').replace(/[\x00-\x1f<>]/g, '').slice(0, 48);
+    return (Number.isInteger(p && p.no) && p.no > 0 ? p.no + '번 ' : '') + nm;
+  }
+  // addon-inj-card-v1 (jacob 12-18 '부상, 체력, 카드'): new injury incidents and new cards for our side.
+  // Seeded on the first sample of a match (never reports what was there before the rule saw it);
+  // kept through replays/holds, so a card shown during a hold is reported once play resumes.
+  function injuries(s, inc, minute, rule, h, out) {
+    if (!Array.isArray(inc)) return;
+    var seen = s.inj, now = {}, fresh = [];
+    inc.forEach(function (i) {
+      if (!i || !i.p) return;
+      var raw = h.mcIncRaw ? h.mcIncRaw(i.type) : '';
+      if (raw !== 'inj' && !/injur|부상/i.test(String(i.type))) return;
+      var k = String(i.p) + '|' + String(i.time || '');
+      now[k] = 1;
+      if (seen && !seen[k]) fresh.push(i.p);
+    });
+    s.inj = seen ? Object.assign(seen, now) : now;
+    if (!fresh.length) return;
+    event(out, 'inj', rule, minute, fresh.length, '부상: ' + fresh.map(function (n) { return who({ name: n }); }).join(', ') +
+      ' · 교체는 FM에서 직접 해 주세요');
+  }
+  function playerCards(s, men, minute, rule, out) {
+    if (!Array.isArray(men) || !men.length) return;
+    var seen = s.pc, now = {}, msg = [];
+    men.forEach(function (p) {
+      if (!p || !p.name) return;
+      var k = (p.no || '') + '|' + p.name, c = p.red ? 2 : p.yellow ? 1 : 0;
+      now[k] = Math.max(c, seen && seen[k] || 0);
+      if (!seen || c <= (seen[k] || 0)) return;
+      msg.push(c === 2 ? '퇴장: ' + who(p) : '경고: ' + who(p) + ' · 한 장 더면 퇴장');
+    });
+    s.pc = now;
+    if (msg.length) event(out, 'card', rule, minute, msg.length, msg.join(' · '));
   }
   function cards(s, own, minute, rule, out) {
     // Only the team's actual match total. Neither season yc nor a sum of
@@ -87,8 +123,9 @@
   function tick(d, cfg, h) {
     var out = [], m = d && d.liveMatch && d.liveMatch.match;
     cfg = cfg || {}; h = h || {};
-    var c = enabled(cfg.cond, 1, 100), y = enabled(cfg.yellow, 1, 11), x = enabled(cfg.xg, 0.01, 10);
-    if (!(c || y || x) || !m || m.live !== true || m.done || !d.club || !m.home || !m.away ||
+    var c = enabled(cfg.cond, 1, 100), y = enabled(cfg.yellow, 1, 11), x = enabled(cfg.xg, 0.01, 10),
+      ij = enabled(cfg.inj, 1, 1), pc = enabled(cfg.card, 1, 1);
+    if (!(c || y || x || ij || pc) || !m || m.live !== true || m.done || !d.club || !m.home || !m.away ||
         m.home === m.away || !m.date && !d.gameDate) { reset(); return out; }
     var home = h.mnMineHome ? h.mnMineHome(d, m) : (m.mineHome != null ? m.mineHome : d.club === m.home);
     if (typeof home !== 'boolean' || d.club !== (home ? m.home : m.away)) { reset(); return out; }
@@ -127,6 +164,8 @@
     if (c) stamina(s, home ? m.hMen : m.aMen, minute, cfg.cond, h, out);
     if (y) cards(s, home ? m.hStats : m.aStats, minute, cfg.yellow, out);
     if (x) pressure(s, home ? m.aStats : m.hStats, minute, cfg.xg, out);
+    if (ij) injuries(s, home ? m.hInc : m.aInc, minute, cfg.inj, h, out); else s.inj = null;
+    if (pc) playerCards(s, home ? m.hMen : m.aMen, minute, cfg.card, out); else s.pc = null;
     return out;
   }
   Y.mods.addonalerts = { tick: tick, reset: reset };
@@ -146,9 +185,8 @@
     // Keep goals, injuries, replies and the user's mute settings ahead of advisory captions.
     if (!caption || h.coBigEvent(coach) || (coach && coach.reply) || !h.ovAllows('cap') ||
         !h.ovCfg().cap || h.coLevel(h.coachCfg(),'addon',65) === 'off') return;
-    const id = h.mcId(d.liveMatch.match), now = Date.now(), last = h.loadJson('yagobi.cofeed',null);
-    if (last && last.id === id && last.ev && now - last.at < 6000 && (h.coBigEvent(last.ev) || last.ev.reply)) return;
-    const ev = { id:'addon', k:'tip', title:'조건 알림', when:minute, at:now, pr:65, text:h.esc(minute + ' · ' + caption) };
-    h.saveJson('yagobi.cofeed',{id,src:h.COACH_SRC,seq:'addon:' + now + ':' + minute,at:now,ev,tip:''});
+    // Fable S-1: hand the line to the 비서 queue (next coach tick) instead of overwriting the feed,
+    // so it keeps the 비서 history, repeat filter and its own pacing.
+    if (h.coQueue) h.coQueue({ id:'addon', k:'addon', cls:'bad', title:'조건 알림', when:minute, pr:65, text:h.esc(caption) });
   };
 })();

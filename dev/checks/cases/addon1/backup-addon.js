@@ -74,9 +74,13 @@ async function main(){
     [alerts,'{"xg":{"on":false,"n":1e400,"where":"toast"}}'],
     [alerts,'{"yellow":{"on":true,"n":3.5,"where":"toast"}}']
   ]) {
+    // addon-scrub-v1 (Fable FIX-1): the bad add-on value is skipped, the rest of the backup still restores
     const result = await apply({[oldKey]:'changed',[k]:v},{replace:scope});
-    assert.equal(result.why,'addon');
-    assert.deepEqual([...store].sort(),unchanged);
+    assert.equal(result.ok,true,k+' '+v);
+    assert.equal(store.get(oldKey),'changed');
+    if (/command/.test(v)) { assert.equal(result.addonSkip,0); assert.equal(store.get(k),'{"cond":{"on":true,"n":60,"where":"caption"}}'); }
+    else { assert.equal(result.addonSkip,1,k+' '+v); assert.notEqual(store.get(k),v); }
+    store.clear(); for (const [kk,vv] of unchanged) store.set(kk,vv);
   }
   fail=alerts;
   assert.equal((await apply({[layout]:'{}',[alerts]:'{}'},{replace:scope})).ok,false);
@@ -85,16 +89,17 @@ async function main(){
     {kind:'save',career:A,items:{[key('layout',B)]:map}},
     {items:{[oldKey]:'changed'},park:{[B]:{items:{[layout]:map}}}}
   ]) {
-    const out={};
+    // another save's add-on value never lands on this save; it is dropped before park import
+    const out={}, before=parkCalls;
     bk.fromFile({app:'Yagobi',...data},out);
-    assert.ok(out.className.endsWith(' bad'));
-    assert.equal(parkCalls,0,'invalid file must fail before park import');
-    assert.deepEqual([...store].sort(),unchanged);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.notEqual(store.get(key('layout',B)),map);
+    store.clear(); for (const [kk,vv] of unchanged) store.set(kk,vv);
   }
   const out={};
   bk.fromFile({app:'Yagobi',items:{[alerts]:rules,[key('layout',B)]:map}},out);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.ok(out.className.endsWith(' ok'));
+  assert.ok(out.className.endsWith(' ok'),out.textContent+'|'+out.className);
   assert.equal(store.get(key('layout',B)),map);
   assert.equal(store.get(layout),map);
   console.log('PASS backup-addon: career scope, snapshot, restore, malformed input, quota rollback, full-file ownership');

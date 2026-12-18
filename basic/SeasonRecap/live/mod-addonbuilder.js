@@ -9,7 +9,12 @@
     yellow: { title:'우리 팀 누적 경고', subject:'이번 경기 · 우리 팀 전체', unit:'장', op:'이상', lo:1, hi:11, step:1, n:4, where:'toast',
       help:'이번 경기의 팀 경고만 셉니다. 선수의 대회 누적 경고나 출전 정지를 뜻하지 않습니다.' },
     xg:     { title:'상대 xG 급증', subject:'상대 팀 · 최근 10분 증가량', unit:'xG', op:'이상', lo:.01, hi:10, step:.01, n:.5, where:'toast',
-      help:'같은 전후반 안에서 연속된 10분 기록이 필요합니다. 다시 알리려면 기준 아래로 내려갔다가 10분 이상 지난 뒤 다시 넘어야 합니다.' }
+      help:'같은 전후반 안에서 연속된 10분 기록이 필요합니다. 다시 알리려면 기준 아래로 내려갔다가 10분 이상 지난 뒤 다시 넘어야 합니다.' },
+    // addon-inj-card-v1 (jacob 12-18): no threshold, only on/off + where
+    inj:    { title:'우리 선수 부상', subject:'우리 팀 · 뛰는 선수', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'caption', fixed:'부상이 뜨면 바로',
+      help:'FM 경기 기록에 우리 선수 부상이 새로 뜨면 한 번 알립니다. 교체는 FM에서 직접 해 주세요.' },
+    card:   { title:'우리 선수 카드', subject:'우리 팀 · 경고와 퇴장', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'경고·퇴장마다',
+      help:'우리 선수가 경고나 퇴장을 받을 때마다 이름과 함께 알립니다. 경고를 받은 선수는 한 장 더 받으면 퇴장이라고 덧붙입니다.' }
   };
   const ids = Object.keys(specs);
   const fmt = (k,v) => k === 'xg' ? v.toFixed(2) : String(v);
@@ -79,11 +84,12 @@
       ids.forEach(k=>{
         const b=q('[data-item="'+k+'"]'), def=specs[k], item=cfg[k];
         b.setAttribute('aria-pressed',String(key===k));
-        b.querySelector('small').textContent=valid(k,item.n)?(k==='xg'?'10분간 +':'')+fmt(k,item.n)+def.unit+' '+def.op:'기준 확인 필요';
+        b.querySelector('small').textContent=def.fixed?def.fixed:valid(k,item.n)?(k==='xg'?'10분간 +':'')+fmt(k,item.n)+def.unit+' '+def.op:'기준 확인 필요';
         q('[data-allow="'+k+'"]').checked=item.on;
       });
       t('[data-name]',a.title); t('.aa-subject',a.subject); t('[data-unit]',a.unit); t('[data-op]',a.op);
-      t('[data-limit]',a.lo+' ~ '+a.hi+' '+a.unit+(key==='xg'?'  ·  소수 둘째 자리까지':'  ·  정수'));
+      el.classList.toggle('aa-fixed',!!a.fixed);
+      t('[data-limit]',a.fixed?'':a.lo+' ~ '+a.hi+' '+a.unit+(key==='xg'?'  ·  소수 둘째 자리까지':'  ·  정수'));
       if(change){number.min=a.lo; number.max=a.hi;number.step=a.step;number.value=valid(key,r.n)?fmt(key,r.n):'';}
       el.querySelectorAll('[data-dest]').forEach(b=>b.setAttribute('aria-pressed',String(r.where===b.dataset.dest)));
       t('[data-explain]',a.help);
@@ -96,9 +102,9 @@
         'FM 읽기 전용  ·  데이터가 없거나 다시 보기 중이면 알리지 않습니다.');
       t('[data-mode]',dest(r.where)+'  /  '+(r.on?'사용 중':'꺼짐 · 예시만 표시'));
       const v=r.n, n=key==='cond'?Math.max(0,v-2):v, unit=a.unit, x=key==='xg';
-      t('[data-result]',!ok?'기준을 확인해 주세요.':key==='cond'?'8번 체력 '+n+'%':x?'최근 10분 상대 xG +'+fmt(key,n):'이번 경기 우리 팀 경고 누적 '+n+'장');
+      t('[data-result]',!ok?'기준을 확인해 주세요.':key==='inj'?'부상: 8번 J. Smith':key==='card'?'경고: 8번 J. Smith · 한 장 더면 퇴장':key==='cond'?'8번 J. Smith 체력 '+n+'%':x?'최근 10분 상대 xG +'+fmt(key,n):'이번 경기 우리 팀 경고 누적 '+n+'장');
       const steps=q('.aa-steps');steps.replaceChildren();
-      if(ok) {
+      if(ok && !a.fixed) {
         const vals=key==='cond'?[v,n,Math.max(0,n-1)]:x?[v-.01,v,v+.02]:[v-1,v,v];
         vals.forEach((y,i)=>{
           const row=doc.createElement('div');
@@ -108,7 +114,7 @@
           steps.appendChild(row);
         });
       }
-      t('[data-note]',key==='cond'?'기준보다 낮아지는 순간 한 번 알립니다. 여러 명이면 한 줄에 모아 표시합니다.':
+      t('[data-note]',a.fixed?'경기가 시작된 뒤 새로 생긴 것만 알립니다. 다시 보기 중이면 끝난 뒤 알립니다.':key==='cond'?'기준보다 낮아지는 순간 한 번 알립니다. 여러 명이면 한 줄에 모아 표시합니다.':
         x?'각 시점의 직전 10분 증가량을 비교합니다. 기록이 끊기면 새로 채울 때까지 기다립니다.':'팀 경고 수가 처음 기준에 도달할 때 한 번 알립니다.');
     }
     el.addEventListener('input',e=>{

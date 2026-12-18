@@ -12,12 +12,12 @@ function fragment(a,b) {
 }
 const d={career:'A',club:'Leyton Orient',liveMatch:{match:{home:'Leyton Orient',away:'City',mineHome:true,live:true,done:false,date:'2026-12-18',time:'66',period:'SecondHalf',playing:'True',replay:'False',hMen:[{name:'Kim',no:8,cond:60}],hStats:{YellowCards:3},aStats:{ExpectedGoals:.36}}}};
 const map=new Map(), msgs=[],loads=[],timers=[],toasts=[], events=[], callbacks=[];
-const ctx={state:{data:d},YG:{mods:{}},loadJson:(k,v)=>map.get(k)||v, saveJson:(k,v)=>{events.push([k,v]);map.set(k,v)},
+const ctx={state:new Proxy({data:d},{set(o,k,v){if(k==='addonEv'&&v)events.push(['queue',v]);o[k]=v;return true;}}),YG:{mods:{}},loadJson:(k,v)=>map.get(k)||v, saveJson:(k,v)=>{events.push([k,v]);map.set(k,v)},
  isMini:false,isOverlay:false,hostMessage:m=>{msgs.push(m);return true},__addonHost:1,
  setTimeout:f=>timers.push(f),paneFail:()=>assert.fail('missing module'),toast:(...a)=>toasts.push(a),
  loadMod:(id,cb)=>{loads.push(id);callbacks.push(cb)},mcId:m=>m.date,coBigEvent:e=>e?.k==='goal',
  coachCfg:()=>({}),ovCfg:()=>({cap:true}),ovAllows:()=>true,coLevel:()=>'brief',esc:s=>s.replaceAll('<','&lt;'),
- COACH_SRC:'fixture',mnMineHome:(_,m)=>m.mineHome,mcMinute:m=>+m.time,mcMarkCopy:l=>structuredClone(l),spoilSc:()=>({wait:false})};
+ COACH_SRC:'fixture',mnMineHome:(_,m)=>m.mineHome,mcMinute:m=>+m.time,mcMarkCopy:l=>structuredClone(l),spoilSc:()=>({wait:false}),mcIncRaw:t=>/inj/i.test(String(t))?'inj':''};
 ctx.window=ctx;vm.createContext(ctx);
 vm.runInContext(fragment('  function careerKey(d, what)','  function lastName(')+fragment('  var layoutKey =','  function ovMvBtns()')+fragment('  var rulesKey,','  function coachMatchTick('),ctx);
 for(let i=0;i<3;i++){ctx.layoutSync(d);ctx.addonTick(d,null)}
@@ -52,7 +52,7 @@ const m=d.liveMatch.match;
 m.time='67';m.hMen[0].cond=58;m.hStats.YellowCards=4;ctx.addonTick(d,null);
 m.time='68';m.hMen[0].cond=57;ctx.addonTick(d,null);
 assert.equal(toasts.length,1);assert.match(toasts[0][2],/58%/);
-assert.equal(events.length,1);assert.equal(events[0][0],F);assert.match(events[0][1].ev.text,/경고 누적 4장/);
+assert.equal(events.length,1);assert.equal(events[0][0],'queue');assert.match(events[0][1].ev.text,/경고 누적 4장/);
 map.set(A,{cond:{on:true,n:60,where:'caption'}});m.hMen[0].cond=60;ctx.__addonRules();
 m.hMen[0].cond=55;ctx.addonTick(d,{k:'goal'});assert.equal(events.length,1);
 ctx.coLevel=()=> 'off';m.hMen[0].cond=61;ctx.addonTick(d,null);

@@ -20852,7 +20852,7 @@
     return coTalkX(v) && (k !== 'TotalPossession' || +v <= 100) ? +v : null;
   }
   function coTalkPass(cur, ev) {
-    var key = coBigEvent(ev) || /^ack:/.test(ev.id);
+    var key = coBigEvent(ev) || /^ack:/.test(ev.id) || ev.id === 'addon';   // addon-queue-v1: a rule the user set is said when it fires
     if (!ev.text || (!key && cur.sec - cur.t2At < 120)) return false;
     var seen = cur.t2Seen || (cur.t2Seen = new Set());
     var raw = String(ev.text), parts = raw.replace(/<span class="ht-(hd|st|pl|pt)">/g, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
@@ -20905,7 +20905,7 @@
       rulesKey = key; pendingRules = null;
       rules = key && loadJson(key,null);
       if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
-      if (!rules || !['cond','yellow','xg'].some(k => rules[k] && rules[k].on === true)) rules = null;
+      if (!rules || !['cond','yellow','xg','inj','card'].some(k => rules[k] && rules[k].on === true)) rules = null;
     }
     if (!rules) return;
     if (!YG.mods.addonalerts) {
@@ -20918,7 +20918,8 @@
       return;
     }
     YG.mods.addonalerts.run(d,rules,coEv,{mcMinute,mnMineHome,mcMarkCopy,spoilSc,mcId,coBigEvent,
-      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,COACH_SRC,saveJson,loadJson});
+      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,COACH_SRC,saveJson,loadJson,mcIncRaw,
+      coQueue: function (ev) { state.addonEv = { id: mcId(d.liveMatch.match), at: Date.now(), ev: ev }; }});
   }
   window.__addonRules = function () { rulesKey = null; addonTick(state.data,null); };
   function coachMatchTick(d) {
@@ -21017,6 +21018,8 @@
       // cohist-v1 (jacob 12-11 '비서 말도 더 늘려 · 몇시즌해도 새롭게'): up to 2 career-memory lines a match in quiet play (15′–80′, 20 minutes apart),
       //   from mod-cohist (h2h over the whole career, N년 전 오늘, 작년 이맘때, milestones…); each fact rests about a season before it comes back
       if (!ev && memOn && !spz.wait && c.freq !== 'goal' && window.YG.coHist && min >= 15 && min <= 80 && (cur.memN || 0) < 2 && min >= (cur.memAt || 0) && min - cur.said >= (c.freq === 'chatty' ? 3 : 5) && m.playing !== 'False') { cur.memAt = min + 20; try { var mz = YG.coHist.say(d, m, mh); if (mz) { cur.memN = (cur.memN || 0) + 1; ev = { k: 'mem', cls: 'chat', title: '기억', text: coachEmo(coachVoice(mz.text), min), cat: 'mem' }; } } catch (e) { diagNote('cohist ' + e); } }
+      // addon-queue-v1 (Fable S-1): a fired 조건 알림 caption waits here for a free 비서 turn (goals/VAR/replies first), then goes the usual way
+      if (!ev && !spz.wait && state.addonEv) { var aq = state.addonEv; if (aq.id === id && Date.now() - aq.at < 90000) ev = aq.ev; state.addonEv = null; }
       // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
       try {
         if (!spz.wait) cur.tips = coachTips(d, m, shot).filter(function (t) {
@@ -21084,7 +21087,7 @@
     } catch (e) { }
     if (!isOverlay) { try { advPay(d, m, mh); } catch (e) { diagNote('advpay ' + e); } }
     if (!ev || coLevel(c, ev.id || ev.k, ev.pr) === 'off') return null;
-    if (cur.sec - cur.t2At < 120 && !coBigEvent(ev) && !/^ack:/.test(ev.id)) return null;
+    if (cur.sec - cur.t2At < 120 && !coBigEvent(ev) && !/^ack:/.test(ev.id) && ev.id !== 'addon') return null;
     if (selected && selected.shot) {
       // Ask only after priority, shared feed, level and cooldown have all been resolved.
       if (coPair(d, m, cur, ev, chatOn)) return null;

@@ -60,3 +60,9 @@
 @media (max-width:720px) {
   #yg-addon-alerts .aa-cols {grid-template-columns:1fr}
 }
+/* addon-inj-card-v1: on/off-only rules hide the threshold box */
+#yg-addon-alerts.aa-fixed .aa-val,#yg-addon-alerts.aa-fixed label[for="aa-number"],#yg-addon-alerts.aa-fixed [data-limit]{display:none}
+/* addon-inj-card-v1: five rules still fit a 720 px tall window */
+#yg-addon-alerts .aa-tab{margin-top:.45em}
+#yg-addon-alerts .aa-tab button{padding:.42em .38em}
+@media (max-height:900px){#yg-addon-alerts .aa-tab{margin-top:.25em}#yg-addon-alerts .aa-tab button{padding:.28em .38em}#yg-addon-alerts .aa-tab small{margin-top:.1em}#yg-addon-alerts .aa-cols{padding-block:1em}}
