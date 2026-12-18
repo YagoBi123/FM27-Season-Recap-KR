@@ -9,7 +9,7 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        private const string SubsTabTip = "FM 교체 화면 열기 · 선수 선택과 확정은 FM에서 해요";
+        private const string SubsTabTip = "FM 전술 화면 열기 · 교체는 그 화면에서 FM으로 해요";
         private const string SubsTabHint = "FM에서 전술 또는 교체 버튼을 눌러 주세요.";
         private DateTime _subsNextPress;
         private bool _subsDispatching;
@@ -130,7 +130,7 @@ namespace SeasonReview
                 SubsFallback(v, default, "unavailable");
                 return;
             }
-            if (s.Empty) { SubsFallback(v, default, "no-subs-left"); return; }
+            // Fable c79 S-2: no subs left still opens FM's 전술 screen (shape, instructions); the count is FM's business
 
             // The probe owns no native reference. Reacquire a unique live button from the active tree.
             string reason = FindSubsOpener(out var fresh, out var b);

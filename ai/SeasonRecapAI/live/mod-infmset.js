@@ -822,7 +822,7 @@
       pcfg.cols.forEach(function (k) { onMap[k] = 1; });
       return '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
         + '<div class="ifs-row"><span>교체 ↗ 버튼</span>' + segHtml('pbool', 'pp.subbtn', [['0', '끄기'], ['1', '켜기']], pcfg.subbtn === true ? '1' : '0') + '</div>'
-        + '<small>FM 교체 화면만 엽니다. 선수 선택과 확정은 FM에서 해요. 버튼을 찾지 못하면 안내만 표시합니다.</small>'
+        + '<small>FM의 전술 화면(교체하는 곳)만 엽니다. 선수 선택과 확정은 FM에서 해요. 버튼을 찾지 못하면 안내만 표시합니다.</small>'
         + '<div class="ifs-row"><span>후보 칸 처음 모습</span>' + segHtml('pbool', 'pp.bench', [['0', '접기'], ['1', '펼치기']], pcfg.bench === true ? '1' : '0') + '</div>'
         + '<div class="ifs-row"><span>표시할 열과 순서</span><small style="color:var(--muted,#9aa4b5)">이름은 항상 표시 · ▲▼ 또는 끌어서 순서 변경</small>'
         + '<div class="ifs-cols">'

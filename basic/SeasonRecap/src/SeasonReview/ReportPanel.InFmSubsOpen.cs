@@ -153,6 +153,7 @@ namespace SeasonReview
             IntPtr docId, out SubsOpenHit hit)
         {
             hit = default;
+            if (SubsFm272(b, root, document, docId, out hit)) return true;   // subs-fm272-v1
             string caption = SubsToken(b.text);
             if (caption.Length == 0) caption = SubsToken(b.tooltip);
             int kind = SubsOpenerText(caption);
@@ -193,6 +194,35 @@ namespace SeasonReview
             if (visible && !edge) return false;
             hit = new SubsOpenHit(docId, b.Pointer, SubsPathPart(document) + path,
                 SubsPathPart(name), caption, bar && action == kind, visible, b.enabledInHierarchy, area);
+            return true;
+        }
+
+        /// <summary>subs-fm272-v1 (PC kit6 dump, FM 27.2.1): the match screen has no 교체 button; subs live in FM's own 전술 screen,
+        /// opened by MainUIDocument …/PendingChangesSwitch/NoPendingChanges/CanModifyTacticsEnabled/…/IsTacticsOpened/…/Left-part/tactic
+        /// (a Button whose label child reads '전술', top bar right). Only that exact chain is accepted: CanModifyTacticsEnabled means FM
+        /// itself allows changes now, NoPendingChanges means nothing is waiting. Anything else falls back to the generic rules.</summary>
+        private static bool SubsFm272(ToolkitButton b, VisualElement root, string document, IntPtr docId, out SubsOpenHit hit)
+        {
+            hit = default;
+            if (document != "MainUIDocument" || SubsToken(b.name) != "tactic") return false;
+            var p = b.parent; if (p == null || SubsToken(p.name) != "leftpart") return false;
+            bool opened = false, can = false, none = false, attached = false, visible = true; int depth = 0; VisualElement top = b;
+            for (VisualElement e = b; e != null; e = e.parent)
+            {
+                if (++depth > 64) return false;
+                top = e;
+                string t = SubsToken(e.name);
+                opened |= t == "istacticsopened"; can |= t == "canmodifytacticsenabled"; none |= t == "nopendingchanges";
+                if (e.Pointer == root.Pointer) attached = true;
+                var st = e.resolvedStyle; visible &= st.display != DisplayStyle.None && st.visibility == Visibility.Visible && st.opacity > .01f;
+            }
+            if (!(opened && can && none && attached)) return false;
+            // Fable c79 S-1: no label test, the exact chain decides (FM's label is translated)
+            var r = b.worldBound; var host = top.worldBound;
+            if (!(host.width > 0 && host.height > 0)) return false;
+            var area = new Rect((r.xMin - host.xMin) / host.width, (r.yMin - host.yMin) / host.height, r.width / host.width, r.height / host.height);
+            visible &= r.width > 1f && r.height > 1f && area.yMax <= .22f;
+            hit = new SubsOpenHit(docId, b.Pointer, "MainUIDocument/…/IsTacticsOpened/…/Left-part/tactic", "tactic", "전술", true, visible, b.enabledInHierarchy, area);
             return true;
         }
 
