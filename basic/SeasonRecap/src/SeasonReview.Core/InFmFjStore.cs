@@ -266,7 +266,7 @@ namespace SeasonReview
 
         // A re-award may have exactly the same minute, scorer and score. Keep
         // revoked review numbers separate from the three normal enrichment slots.
-        private static readonly List<(int After, int Through, long? Review)> RevokedReviews = new();
+        private static readonly List<(int After, int Through, long? Review, string Who, int T)> RevokedReviews = new();
         private static string _revokedFixture;
 
         internal static void BeginGoalSession()
@@ -295,14 +295,17 @@ namespace SeasonReview
                     if (d.Mid != mid || (no >= 0 && (no <= ours || no > previous))) continue;
                     if (d.Review is long rev)
                     {
-                        RevokedReviews.Add((ours, previous, rev));
+                        RevokedReviews.Add((ours, previous, rev, null, -1));
                         identified = true;
                     }
+                    else RevokedReviews.Add((ours, previous, null, d.Who, d.T));
                     Recent.RemoveAt(i);
                 }
-                // A missing generation cannot establish the freshness of a web
-                // retransmission. FM and fresh rows remain available in this case.
-                if (!identified) RevokedReviews.Add((ours, previous, null));
+                // revoke-who-v1 (jacob 6.0.34 LEY 3-1 CAM 53′: after a 3→2→3 flap the re-scored goal by ANOTHER player never got its web card,
+                //   because a revoke with no review number blocked every later feed for that goal number for the rest of the match).
+                //   Without a generation, block only a retransmission of what was revoked (same player and minute). A different
+                //   player or minute is a new event; the verdict still requires the official/FM scorer to agree before it is used.
+                if (!identified) RevokedReviews.Add((ours, previous, null, "", -1));
             }
         }
 
@@ -413,7 +416,9 @@ namespace SeasonReview
                     int no = Ordinal(d);
                     foreach (var cut in RevokedReviews)
                         if ((no < 0 || (no > cut.After && no <= cut.Through)) &&
-                            (!cut.Review.HasValue || !d.Review.HasValue || d.Review == cut.Review)) return true;
+                            (cut.Who == null ? !d.Review.HasValue || d.Review == cut.Review
+                                : cut.Who.Length == 0 ? false
+                                : !d.Review.HasValue && d.T == cut.T && Equal(cut.Who, d.Who))) return true;
                 }
                 var now = DateTime.UtcNow;
                 Expire(now);
