@@ -283,16 +283,18 @@ namespace SeasonReview
                 for (int j = 0; j < Total && j < Sent.Length; ++j)   // FM's own '…와 교체' pair first
                     if (Sent[j] != null && (Sent[j] == p.Name || Sent[j] == Full[i]) && Players[j].SubbedOff && !Players[j].Red) { gone = j; break; }
                 if (gone < 0 && minute <= 0) return -1;
-                for (int j = 0; gone < 0 && j < Total; ++j)
+                if (gone < 0)
                 {
-                    var g = Players[j];
-                    if (j == i || !g.SubbedOff || g.Red || (g.Off > 0 ? g.Off : g.Mt) != minute) continue;
-                    for (int q = j + 1; q < Total; ++q)
+                    // ip-sub-v1b (Fable N-1): several off in that minute → the one with the same position mask, if only one
+                    int any = 0, anyJ = -1, same = 0, sameJ = -1;
+                    for (int j = 0; j < Total; ++j)
                     {
-                        var h = Players[q];
-                        if (q != i && h.SubbedOff && !h.Red && (h.Off > 0 ? h.Off : h.Mt) == minute) return -1;   // two went off that minute
+                        var g = Players[j];
+                        if (j == i || !g.SubbedOff || g.Red || (g.Off > 0 ? g.Off : g.Mt) != minute) continue;
+                        ++any; anyJ = j;
+                        if (p.PosMask > 0 && g.PosMask == p.PosMask) { ++same; sameJ = j; }
                     }
-                    gone = j;
+                    gone = any == 1 ? anyJ : same == 1 ? sameJ : -1;
                 }
                 if (gone < 0) return -1;
                 int found = -1;
