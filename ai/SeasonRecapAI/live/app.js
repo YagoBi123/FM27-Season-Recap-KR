@@ -2669,7 +2669,7 @@
     if (!st) return null;
     var rows = st.rows, n = rows.length, mine = rows.filter(function (r) { return r.mine; })[0];
     // po-math-v1 (QA 5/1 번리, last day: '이기면 플레이오프 59%' 7 points behind with 1 game left): FM's own count of league games left comes first
-    var total = mine && d.status && d.status.remaining != null && isFinite(+d.status.remaining) && (+d.status.remaining > 0 || mine.played >= Math.max(10, n - 1)) ? mine.played + (+d.status.remaining) : (d.chart && d.chart.length) || (n - 1) * 2;
+    var total = mine && d.status && d.status.remaining != null && isFinite(+d.status.remaining) && (+d.status.remaining > 0 || (mine.played >= Math.max(10, n - 1) && mine.played % (n - 1) === 0) || (d.chart && d.chart.length >= 10 && mine.played >= d.chart.length)) ? mine.played + (+d.status.remaining) : (d.chart && d.chart.length) || (n - 1) * 2;
     var counts = rows.map(function () { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; });
     // v5.23 (화면 점검): the same table always gives the same forecast. Math.random() made the cards flip 63% ↔ 64% from one start to the next.
     var rs = 2166136261; rows.forEach(function (r) { var t = r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga + '|'; for (var q = 0; q < t.length; q++) { rs ^= t.charCodeAt(q); rs = Math.imul(rs, 16777619); } }); rs = (rs ^ runs) >>> 0;
@@ -16566,7 +16566,8 @@
   // clinch-sane-v1: a '확정' saved from a too-early read (before clinchSane) is taken back once: seen flag, diary line, parade card.
   function clinchUndo(d) {
     try {
-      if (clinchSane(d)) return;
+      var rows = (d.table || []).filter(function (r) { return r.team; }), me = rows.filter(function (r) { return r.mine; })[0];
+      if (!me || rows.length < 4 || (+me.played || 0) > rows.length - 1) return;   // only when positively early, never on a missing/partial table
       var key = saveKey(d, 'clinch'), seen = loadJson(key, {}); if (!seen.champion && !seen.up) return;
       saveJson(key, {});
       var ids = ['clinch:champion:' + (d.season || ''), 'clinch:up:' + (d.season || '')], dl = diaryOf(d), kept = dl.filter(function (x) { return ids.indexOf(x.id) < 0; });
