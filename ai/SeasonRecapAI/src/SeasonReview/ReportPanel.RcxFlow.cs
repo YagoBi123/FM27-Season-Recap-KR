@@ -386,12 +386,13 @@ namespace SeasonReview
             RxAction(row, () => RxFlowSelect(round));
         }
 
-        private void RxFlowMonths(VisualElement parent, float top = 0f)
+        private void RxFlowMonths(VisualElement parent, float top = 0f, float share = 0f)
         {
             var f = Rx.Flow;
             if (f.Months.Length == 0) return;
             var card = RxCard(parent, "월별 경기당 승점", top, "월을 누르면 마지막 경기로 이동");
-            int per = Math.Max(1, (int)(RxWidth * (RxSmall ? .92f : RxWide ? .74f : .63f) /
+            // lt-one-v1: share > 0 = the card sits in a side column of that share of the width.
+            int per = Math.Max(1, (int)(RxWidth * (share > 0f ? share * .92f : RxSmall ? .92f : RxWide ? .74f : .63f) /
                 (96f * Math.Max(1f, TextScale))));
             var current = f.MonthFor(RxFlowSelection);
             for (int offset = 0; offset < f.Months.Length; offset += per)
@@ -483,8 +484,10 @@ namespace SeasonReview
                 return;
             }
             var rows = f.TableCount > 0 ? f.Window(f.TableCount) : Array.Empty<RecapRcx.FlowStanding>();
-            bool paired = _rxGraphics && RxTwoColumns && rows.Length >= 10;
-            bool side = !_rxGraphics && RxTwoColumns && rows.Length > 0;
+            // lt-one-v1 (jacob 12-18 '왜 두줄로나와' + '한줄로하고 얘들을 오른쪽에'): one table on the left in both looks;
+            //   대회별 성적 · 홈과 원정 · 월별 · 선택한 경기 go to the right column (graphics look used to split 1~12 / 13~24).
+            const bool paired = false;
+            bool side = RxTwoColumns && rows.Length > 0;
             var frame = RxLine(host, 0f, RxGap);
             var main = RxStack(frame, 1.9f);
             var more = side ? RxStack(frame, 1f, RxGap) : host;
@@ -543,8 +546,8 @@ namespace SeasonReview
             if (v.Competitions.Length > 0 || v.Total != null)
                 RxCoverResults(RxStack(RxLine(more, 0f, side ? 0f : RxGap)), v);
             if (v.Home != null || v.Away != null) RxCoverSites(RxStack(RxLine(more, 0f, RxGap)), v);
-            if (f.Months.Length > 0) RxFlowMonths(host, RxGap);
-            if (f.Matches.Length > 0) RxFlowDetail(host, RxGap);
+            if (f.Months.Length > 0) RxFlowMonths(side ? more : host, RxGap, side ? 1f / 2.9f : 0f);
+            if (f.Matches.Length > 0) RxFlowDetail(side ? more : host, RxGap);
         }
 
     }
