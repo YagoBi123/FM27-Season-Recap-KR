@@ -2242,8 +2242,18 @@ namespace SeasonReview
             _scorerFoldLbl.text = "득점 · " + v.Minute.text + " " + last;
             string no = ScorerShirt(actual);
             if (v.GroundKit != null && !string.IsNullOrEmpty(no)) v.Initials.text = no;
-            SetScorerDisplay(v.Shirt, v.GroundKit == null && no != null);
-            if (no != null) v.Shirt.text = "#" + no;
+            // shirt-name-v1 (jacob 12-18 '골화면 등번호가 사진가리는거 등번호 좀 옮겨줘'): face-big-v1 made the photo fill the portrait, so the
+            //   '#10' tag on its bottom-right sat on the face/kit. The number now leads the name line in the card's gold ink, the photo stays clear.
+            SetScorerDisplay(v.Shirt, false);
+            if (v.GroundKit == null && !string.IsNullOrEmpty(no))
+            {
+                var ink = v.Palette.Ink(FjGold);
+                string pre = "<color=#" + ((int)(ink.r * 255)).ToString("X2") + ((int)(ink.g * 255)).ToString("X2") + ((int)(ink.b * 255)).ToString("X2") + ">#" + no + "</color> ";
+                v.FullName.enableRichText = true;
+                v.PlayerName = pre + player; v.FamilyName = pre + last;
+                v.FullName.text = v.ShortPlayer ? v.FamilyName : v.PlayerName;
+                v.NameEm = R3Em("#" + no + " " + player); v.DomEm = R3Em("#" + no + " " + last);
+            }
             _scorerUpdates++;
         }
 
