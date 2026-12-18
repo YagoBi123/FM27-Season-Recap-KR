@@ -13,7 +13,7 @@ namespace SeasonReview
         // No update handler, input hook or global mouse catcher. Keep only a header
         // until the first explicit press. The existing switch poll supplies the model.
         private static readonly (string Id, string Name)[] QuickItems = {
-            ("scorer","득점자 카드"), ("goal","GOAL 띠"), ("pp","선수 기록 판"), ("cap","비서 자막"),
+            ("scorer","득점자 카드"), ("goal","GOAL 띠"), ("pp","선수 기록 판"), ("cap","FM 안 비서"),
             ("subcard","교체 카드"), ("othergoal","다른 경기 골"),
             ("bar","점수 띠"), ("info","경기 기록"), ("note","이야기 카드"), ("mcard","경기 카드"),
             ("notice","짧은 알림"), ("pktrack","승부차기"),

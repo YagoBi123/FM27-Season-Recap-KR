@@ -46,7 +46,7 @@ test('disabled, invalid or missing settings never fire', () => {
     none(tick(fixture(68,{hMen:[player(58)]}),cfg));
   }
 });
-test('60 → 58 → 57 fires once, another genuine down-crossing can fire', () => {
+test('60 → 58 → 57 fires once, and the same player never again in this match (cond-once-v1)', () => {
   none(stamina(67,60));
   const result = stamina(68,58);
   assert.equal(result.length,1);
@@ -56,7 +56,7 @@ test('60 → 58 → 57 fires once, another genuine down-crossing can fire', () =
   assert.equal(result[0].minute,68);
   assert.match(result[0].text,/8번.*58%/);
   none(stamina(68,58)); none(stamina(69,57)); none(stamina(70,60));
-  assert.equal(stamina(71,59).length,1);
+  none(stamina(71,59));
 });
 test('no stale or pre-match substitutions for missing or malformed condition', () => {
   for (const v of [null,undefined,NaN,Infinity,'58',false,-1,101]) {

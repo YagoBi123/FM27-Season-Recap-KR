@@ -52,7 +52,8 @@
       if (no == null && names.get(p.name) !== 1) return;
       var key = (no || '') + '|' + p.name;
       now.set(key, p.cond);
-      if (prior && prior.get(key) >= rule.n && p.cond < rule.n) {
+      if (prior && prior.get(key) >= rule.n && p.cond < rule.n && !s.said[key]) {
+        s.said[key] = 1;   // cond-once-v1 (PC kit8: 58 → 59 % after half-time re-armed): one alert per player per match
         crossed.push({ name: p.name, no: no, value: p.cond });
       }
     });
@@ -85,20 +86,25 @@
     event(out, 'inj', rule, minute, fresh.length, '부상: ' + fresh.map(function (n) { return who({ name: n }); }).join(', ') +
       ' · 교체는 FM에서 직접 해 주세요');
   }
-  function playerCards(s, men, minute, rule, out) {
+  function playerCards(s, men, minute, rule, out, inc, h) {
     if (!Array.isArray(men) || !men.length) return;
-    var seen = s.pc, now = {}, msg = [], red = [];
+    var seen = s.pc, now = {}, msg = [], red = [], at = null;
     men.forEach(function (p) {
       if (!p || !p.name) return;
       var k = (p.no || '') + '|' + p.name, c = p.red ? 2 : p.yellow ? 1 : 0;
       now[k] = Math.max(c, seen && seen[k] || 0);
       if (!seen || c <= (seen[k] || 0)) return;
+      // card-min-v1 (PC kit8: rule said 5′, FM 7′): the minute FM wrote for this card when it is there
+      (Array.isArray(inc) ? inc : []).forEach(function (i) {
+        var raw = i && i.p === p.name && h.mcIncRaw ? h.mcIncRaw(i.type) : '';
+        if (raw === 'yellow' || i && i.p === p.name && /yellow|red|card|경고|퇴장/i.test(String(i.type))) at = incAt(i);
+      });
       if (c === 2) red.push('퇴장: ' + who(p));
       msg.push(c === 2 ? '퇴장: ' + who(p) : '경고: ' + who(p) + ' · 한 장 더면 퇴장');
     });
     s.pc = now;
     if (msg.length) {
-      event(out, 'card', rule, minute, msg.length, msg.join(' · '));
+      event(out, 'card', rule, at != null && at > 0 && at <= minute + 1 ? at : minute, msg.length, msg.join(' · '));
       out[out.length-1].hasYellow = red.length < msg.length;
       out[out.length-1].redText = red.join(' · ');
     }
@@ -383,7 +389,7 @@
     var id = JSON.stringify([d.career, d.club, m.date || d.gameDate, m.home, m.away, home]);
     if (!state || state.id !== id) {
       reset();
-      state = { id: id, at: -1, fired: -Infinity };
+      state = { id: id, at: -1, fired: -Infinity, said: {} };
       clearSamples(state);
     }
     var s = state, time = String(m.time == null ? '' : m.time).trim();
@@ -408,7 +414,7 @@
     if (at < s.at) { clearSamples(s); return out; }
     s.at = at;
     var targets = [c && cfg.cond.n, y && cfg.yellow.n, x && cfg.xg.n];
-    if (s.targets && s.targets[0] !== targets[0]) s.players = null;
+    if (s.targets && s.targets[0] !== targets[0]) { s.players = null; s.said = {}; }
     if (s.targets && s.targets[1] !== targets[1]) { s.cards = null; s.notified = false; }
     if (s.targets && s.targets[2] !== targets[2]) { s.series = []; s.above = false; s.fired = -Infinity; }
     s.targets = targets;
@@ -416,7 +422,7 @@
     if (y) cards(s, home ? m.hStats : m.aStats, minute, cfg.yellow, out);
     if (x) pressure(s, home ? m.aStats : m.hStats, minute, cfg.xg, out);
     if (ij) injuries(s, home ? m.hInc : m.aInc, minute, cfg.inj, h, out); else s.inj = null;
-    if (pc) playerCards(s, home ? m.hMen : m.aMen, minute, cfg.card, out); else s.pc = null;
+    if (pc) playerCards(s, home ? m.hMen : m.aMen, minute, cfg.card, out, home ? m.hInc : m.aInc, h); else s.pc = null;
     if (extra) extras(s,m,cfg,home,minute,h,out);
     else s.extra=null;
     return out;
@@ -471,6 +477,9 @@
   engine.reset = function () { engine.retry = null; reset0(); };
   engine.run = function (d, rules, coach, h) {
     let events = engine.tick(d, rules, h);
+    const capOn = !!(h.ovAllows('cap') && h.ovCfg().cap && h.coLevel(h.coachCfg(),'addon',65)!=='off');
+    // card-dup-v1 (PC kit8: one yellow said 3×): while the 비서 caption is live it already speaks of yellows → keep only reds
+    events.forEach(e => { if (e.kind === 'card' && capOn) { if (e.redText) { e.text = e.redText; e.hasYellow = false; } else e.skip = 1; } });
     // addon-log-v1 (PC kit7 12-18: a 68′ yellow under the 카드 rule left no trace): events.log gets one 'watch' line per match
     // (rules on, our side, men/yellow/red counts) and one line per alert with where it went; at most 30 per match.
     try {
@@ -483,8 +492,9 @@
         put('watch ' + (home ? 'home' : 'away') + ' rules=' + Object.keys(rules || {}).filter(k => rules[k] && rules[k].on).map(k => k + ':' + rules[k].where).join(',') +
           ' men=' + men.length + ' y=' + men.filter(p => p && p.yellow).length + ' r=' + men.filter(p => p && p.red).length);
       }
-      events.forEach(e => put(e.kind + ' ' + e.minute + "' fired (" + e.where + ') ' + String(e.text).slice(0, 80)));   // Fable N-2: fired, not necessarily shown
+      events.forEach(e => put(e.kind + ' ' + e.minute + "' " + (e.skip ? 'skip (비서가 말함)' : e.where === 'caption' && !capOn ? 'muted (비서 자막 꺼짐)' : 'fired (' + e.where + ')') + ' ' + String(e.text).slice(0, 80)));   // Fable N-2 + log-mute-v1
     } catch (_) { }
+    events = events.filter(e => !e.skip);
     const rt = engine.retry;
     if (!events.length && rt && Date.now() - rt.t < 6e4 && rt.id === h.mcId(d.liveMatch.match) && !h.coBigEvent(coach) && !(coach && coach.reply) && !(Date.now() - engine.lastHint < 8000)) { events = [rt.e]; engine.retry = null; }
     if (!events.length) return;

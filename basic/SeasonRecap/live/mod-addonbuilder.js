@@ -207,7 +207,7 @@
       t('[data-limit]',a.fixed?'':fmt(key,a.lo)+' ~ '+fmt(key,a.hi)+a.unit+'  ·  '+fmt(key,a.step)+(key==='air'?'%p':a.unit)+'씩');
       if(change){number.min=a.lo; number.max=a.hi;number.step=a.step;number.value=valid(key,r.n)?fmt(key,r.n):'';}
       el.querySelectorAll('[data-dest]').forEach(b=>b.setAttribute('aria-pressed',String(r.where===b.dataset.dest)));
-      t('[data-explain]',a.help);
+      t('[data-explain]',a.help+(r.where==='toast'?' 작은 알림은 야고비 창 구석과 🔔 알림함에만 떠요. FM 화면 위에서 보려면 비서 자막을 고르세요.':key==='card'?' 비서 자막이 켜져 있으면 경고는 비서가 직접 말해서, 이 알림은 퇴장만 따로 알려요.':''));   // addon-hint-v1
       const error=ids.find(k=>!valid(k,cfg[k].n)), ok=valid(key,r.n);
       number.setAttribute('aria-invalid',String(!ok));
       q('[data-save-alerts]').disabled=blocked||!!error;
