@@ -25879,10 +25879,7 @@
     var row = function (g) { var t = g.n || 1; return '<div class="mtc-sr"><b>' + esc(g.label) + '</b><span>' + g.n + '</span><span class="wdl"><i class="w" style="flex:' + g.w + '"></i><i class="d" style="flex:' + g.d + '"></i><i class="l" style="flex:' + g.l + '"></i></span><span>' + g.w + '-' + g.d + '-' + g.l + '</span><span>' + g.gf + ':' + g.ga + '</span><span>' + (g.xn ? num(g.ux / g.xn, 2) + ' : ' + num(g.tx / g.xn, 2) : '–') + '</span></div>'; };
     return '<div class="card mtc-seasonc"><h3>📚 기록된 경기 합계<small>대회별 · 홈/원정</small></h3><div class="mtc-sr hd"><b></b><span>경기</span><span></span><span>승-무-패</span><span>득실</span><span>경기당 xG</span></div>' + comps.map(row).join('') + '<div class="mtc-sep"></div>' + venue.map(row).join('') + '</div>';
   }
-  // 지난 경기 기록: every match report of the season, and the matches that stand out.
-  // ══ v5.15 훈련: the head coach's training room (training ratings, the week, sharpness, workload, prospects, home-grown) ══
-  // Everything comes from the game's visible values (d.training, read by the mod) plus Yagobi's own match archive.
-  // Saved per career: one training rating per player per game day, the week's "훈련왕" and the planner's checklist.
+  // Training
   function trStore(d) { var s = loadJson(careerKey(d, 'training'), {}) || {}; if (!s.r || typeof s.r !== 'object') s.r = {}; if (!s.kings || typeof s.kings !== 'object') s.kings = {}; if (!s.plan || typeof s.plan !== 'object') s.plan = {}; return s; }
   function trWeekKey(day) { var t = Date.parse(day || ''); if (isNaN(t)) return ''; var dt = new Date(t), wd = (dt.getUTCDay() + 6) % 7; return new Date(t - wd * 864e5).toISOString().slice(0, 10); }
   function trTick(d) {
@@ -25892,7 +25889,6 @@
       if (last && last[0] === day) { if (last[1] !== p.rating) { last[1] = p.rating; ch = true; } } else { a.push([day, p.rating]); ch = true; } if (a.length > 400) a.splice(0, a.length - 400); });
     var wk = trWeekKey(day);
     Object.keys(S.kings).length || (S.kings = {});
-    // Crown every finished week that has ratings and no king yet.
     var weeks = {}; Object.keys(S.r).forEach(function (n) { S.r[n].forEach(function (pt) { var w = trWeekKey(pt[0]); if (!w || w === wk) return; (weeks[w] || (weeks[w] = {}))[n] = (weeks[w][n] || []).concat([pt[1]]); }); });
     Object.keys(weeks).forEach(function (w) { if (S.kings[w]) return; var best = null; Object.keys(weeks[w]).forEach(function (n) { var v = weeks[w][n], av = v.reduce(function (t, x) { return t + x; }, 0) / v.length; if (v.length && (!best || av > best.v)) best = { n: n, v: Math.round(av * 100) / 100 }; }); if (best) { S.kings[w] = best; ch = true; } });
     if (ch) saveJson(careerKey(d, 'training'), S);
@@ -25905,7 +25901,6 @@
     return (d.squad || []).filter(function (p) { return p.name; }).map(function (p) { var t = by[p.name] || {}, h = (S.r[p.name] || []).slice(-28).map(function (x) { return x[1]; });
       return { p: p, t: t, rating: t.rating != null ? t.rating : null, hist: h, sharp: t.sharp != null ? t.sharp : p.sharp, cond: p.cond, mr: mr[p.name] || null }; });
   }
-  // Training screen helper: a number with a thin bar under it.
   function trBar(txt, f) { f = Math.max(0, Math.min(1, +f || 0)); return '<em class="trn-bv">' + txt + '</em><u class="trn-bar"><u style="width:' + Math.round(f * 100) + '%"></u></u>'; }
   function trRateCls(v) { return v == null ? '' : v >= 7.5 ? 'ok' : v <= 6.5 ? 'bad' : v < 7 ? 'warn' : ''; }
   function trSpark(h) {
@@ -25913,35 +25908,48 @@
     var W = 64, H = 18, lo = 5.5, hi = 9, x = function (i) { return (i * (W - 2) / (h.length - 1) + 1).toFixed(1); }, y = function (v) { return (H - 1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (H - 2)).toFixed(1); };
     return '<svg class="trn-sp ' + (h[h.length - 1] - h[0] >= 0.15 ? 'up' : h[h.length - 1] - h[0] <= -0.15 ? 'dn' : 'fl') + '" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true"><path d="' + h.map(function (v, i) { return (i ? 'L' : 'M') + x(i) + ' ' + y(v); }).join(' ') + '"/></svg>';
   }
-  // The coach's checks for the training room, most urgent first: { pr, text, short, pid, tag }.
-  function trTips(d) {
+  function trRisk(d,R) {
+    const hurt = R.filter(x=>x.p.injured).map(x=>x.p);
+    const out = p=>hurt.some(h=>h.id!=null && p.id!=null ? h.id==p.id : h.name===p.name);
+    for(const i of d.injuries||[]) if(i?.player) {
+      const p={name:i.player,id:i.playerId};
+      if(!out(p)) hurt.push(p);
+    }
+    const fit = R.filter(x=>Number.isFinite(x.cond) && x.cond>=0 && x.cond<=100 && !out(x.p)).sort((a,b)=>a.cond-b.cond);
+    const who = (p,t='')=>'<button type="button" class="ghost" data-pid="'+esc(p.name)+'"'+pdIdAttr(p.id)+'>'+esc(p.name)+t+'</button>';
+    const row = (label,s)=>s?'<div class="trl-famr"><b>'+label+'</b>'+s+'</div>':'';
+    const rows = row('체력 낮은 순',fit.slice(0,3).map(x=>who(x.p,' '+x.cond+'%')).join(''))
+      + row('부상 '+hurt.length+'명',hurt.map(p=>who(p)).join(''))
+      + row('7일 일정',trGames(d).map(g=>esc(md(String(g.date).slice(0,10))+' '+(g.opp||'경기'))).join(' · '));
+    const link='<button type="button" class="linkish" data-nav="squad@now">출전 시간 · 선수단 한눈에 →</button>';
+    return rows?'<div class="card trn-risk"><h3>이번 주 체력·부상 위험</h3>'+rows+link+'</div>':link;
+  }
+  function trGames(d) {
+    const day=s=>Date.parse(String(s).slice(0,10)), start=day(d.gameDate);
+    return (d.next||[]).filter(g=>{ const n=day(g?.date)-start; return n>=0 && n<7*864e5; });
+  }
+  function trTips(d,R) {
     var out = [], add = function (pr, tag, text, short, pid) { out.push({ pr: pr, tag: tag, text: text, short: short || text, pid: pid || '' }); };
-    var R = trPlayers(d), nx = (d.next || []).filter(function (g) { return g && g.date; }), today = d.gameDate;
+    var nx = (d.next || []).filter(function (g) { return g && g.date; }), today = d.gameDate;
     var who = function (n, a, b) { var l = lastName(cleanName(n || '')); return esc(l) + jos(l, a, b).slice(l.length); }, ln = function (n) { return esc(lastName(cleanName(n || ''))); };
     var cup = nx.filter(function (g) { return g.comp && !/리그|league|division|championship|premier/i.test(g.comp); })[0];
-    // Match sharpness: regulars short of it, and fringe players who need minutes.
     var lowS = R.filter(function (x) { return x.sharp != null && x.sharp < 70 && !x.p.injured; }).sort(function (a, b) { return a.sharp - b.sharp; });
     if (lowS.length === 1) { var x1 = lowS[0]; add(x1.sharp < 55 ? 72 : 56, '경기 감각', who(x1.p.name, '은', '는') + ' 경기 감각이 ' + x1.sharp + '%예요. ' + (cup ? esc(cup.opp || '') + '전(' + esc(cup.comp) + ')에 선발로 감각을 올리죠.' : '다음 경기 교체로 30분쯤 뛰게 하죠.'), ln(x1.p.name) + ' 감각 ' + x1.sharp + '%. 출전 시간 주기.', x1.p.name); }
     else if (lowS.length) add(lowS[0].sharp < 55 ? 72 : 56, '경기 감각', '감각 70% 아래 <b>' + lowS.length + '명</b> · ' + lowS.slice(0, 4).map(function (x) { return ln(x.p.name) + ' <b>' + x.sharp + '%</b>'; }).join(' · ') + (lowS.length > 4 ? ' 외 ' + (lowS.length - 4) + '명' : '') + '. ' + (cup ? esc(cup.opp || '') + '전(' + esc(cup.comp) + ')에 선발로 올리죠.' : '교체로 30분씩 뛰게 하죠.'), '감각 부족 ' + lowS.length + '명. 출전 시간 주기.', lowS[0].p.name);
-    // Workload: four or five full games in a row, or the game's own workload words.
     R.filter(function (x) { return x.mr && x.mr.flag && (x.mr.flag[1] === '쉬게 해 주세요' || x.mr.flag[1] === '노장 과부하'); }).slice(0, 2).forEach(function (x) {
       add(80, '혹사', who(x.p.name, '은', '는') + ' ' + esc(x.mr.flag[2].replace(/^\d+세 · /, '')) + '예요. 훈련 강도를 낮추고 다음 경기는 쉬게 하죠.', ln(x.p.name) + ' 혹사 주의.', x.p.name); });
     R.filter(function (x) { return x.t.loadText && /high|heavy|높|과중|많/i.test(x.t.loadText); }).slice(0, 2).forEach(function (x) { add(60, '훈련 부하', who(x.p.name, '은', '는') + ' 훈련 부하가 높아요(' + esc(x.t.loadText) + '). 개인 강도를 한 단계 낮추죠.', ln(x.p.name) + ' 훈련 부하 높음.', x.p.name); });
-    // Back from injury: the game's own recommended minutes.
     R.filter(function (x) { return x.t.returnMinutes != null && x.t.returnMinutes > 0 && x.t.returnMinutes < 90; }).slice(0, 2).forEach(function (x) { add(66, '부상 복귀', who(x.p.name, '은', '는') + ' 복귀 직후라 다음 경기는 ' + x.t.returnMinutes + '분까지가 좋아요. 천천히 올리죠.', ln(x.p.name) + ' 복귀 · ' + x.t.returnMinutes + '분까지.', x.p.name); });
-    // Training ratings: once a month, praise 7.5+ and have a word with 6.5 and below.
     var good = R.filter(function (x) { return x.rating != null && trAvg(x.hist.slice(-20)) >= 7.5; }), poor = R.filter(function (x) { return x.rating != null && x.hist.length >= 5 && trAvg(x.hist.slice(-20)) <= 6.5; });
     if (good.length) add(46, '칭찬', '최근 훈련 평점 7.5 이상: ' + good.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(', ') + '. 한 달에 한 번 칭찬해 주면 계속 잘해요.', '훈련 칭찬 ' + good.length + '명.', good[0].p.name);
     if (poor.length) add(52, '꾸중', '훈련 평점이 6.5 아래로 계속 낮아요: ' + poor.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(', ') + '. 따끔하게 한마디 하죠. 다만 사기가 낮으면 미루고요.', '훈련 꾸중 ' + poor.length + '명.', poor[0].p.name);
-    // Prospects: 18 and up grow through matches; too few minutes means a loan.
     var played = (d.status && d.status.played) || 0, maxM = Math.max.apply(null, R.map(function (x) { return x.p.minutes || 0; }).concat([90]));
     var loanC = R.filter(function (x) { return x.p.age >= 18 && x.p.age <= 21 && !x.p.onLoan && !x.p.loanedIn && played >= 8 && (x.p.minutes || 0) / maxM < 0.1; });
     if (loanC.length === 1) { var x2 = loanC[0]; add(50, '임대 검토', who(x2.p.name, '은', '는') + ' ' + x2.p.age + '세인데 출전이 ' + (x2.p.minutes || 0) + '분뿐이에요. 18세부터는 경기로 커요. 출전 보장 조건으로 임대를 검토하죠.' + (/진행|progress/i.test(x2.t.homeGrown || '') ? ' 홈그로운 진행 중이라 소속은 유지돼요.' : ''), ln(x2.p.name) + ' 임대 검토.', x2.p.name); }
     else if (loanC.length) add(50, '임대 검토', '18~21세 출전 부족 <b>' + loanC.length + '명</b> · ' + loanC.slice(0, 4).map(function (x) { return ln(x.p.name) + ' ' + x.p.age + '세 <b>' + (x.p.minutes || 0) + '분</b>'; }).join(' · ') + '. 18세부터는 경기로 커요. 출전 보장 임대를 검토하죠.', '임대 검토 ' + loanC.length + '명.', loanC[0].p.name);
-    // Home-grown: do not sell someone who is about to qualify.
     R.filter(function (x) { return x.t.homeGrownDue && x.p.age <= 21 && !x.p.loanedIn; }).slice(0, 2).forEach(function (x) { add(42, '홈그로운', who(x.p.name, '은', '는') + ' ' + esc(x.t.homeGrownDue) + '에 홈그로운이 돼요. 그 전에 팔거나 오래 내보내지 마세요.', ln(x.p.name) + ' 홈그로운 예정.', x.p.name); });
     if (today) {
-      var t0w = Date.parse(today), wkG = nx.filter(function (g) { var k = (Date.parse(String(g.date).slice(0, 10)) - t0w) / 864e5; return k >= 0 && k < 7; });
+      var wkG = trGames(d);
       var gap = wkG.length >= 2 ? Math.round((Date.parse(String(wkG[1].date).slice(0, 10)) - Date.parse(String(wkG[0].date).slice(0, 10))) / 864e5) : 0;
       if (wkG.length >= 3) add(58, '주간 계획', '이번 주는 ' + wkG.length + '경기예요. 훈련은 회복과 경기 준비만 하고, 로테이션이 곧 훈련이에요.', '3경기 주간: 회복·준비만.');
       else if (wkG.length === 2 && gap <= 2) add(54, '주간 계획', '경기 사이가 ' + gap + '일뿐이에요. 경기 다음 날은 완전 휴식으로 두고, 나머지는 경기 준비로 가볍게 하죠.', '2경기 주간: 사이 휴식.');
@@ -25949,7 +25957,6 @@
       else if (wkG.length === 1) add(40, '주간 계획', '이번 주 1경기예요. 경기 다음 날 쉬고, 그 다음 이틀이 가장 강한 훈련, 경기 전날은 경기 준비예요.', '1경기 주간: 이틀 강훈련.');
       else add(40, '주간 계획', '이번 주는 경기가 없어요. 고르게 부하를 올리고 전술·개인 훈련에 시간을 쓰기 좋은 주예요.', '경기 없는 주: 성장 주간.');
     }
-    // Young players with no extra focus: pace grows best when young (the community's first choice).
     var nofocus = R.filter(function (x) { return x.p.age != null && x.p.age <= 21 && !x.t.focus && x.t.rating != null && !x.p.injured; });
     if (nofocus.length >= 2) add(38, '개인 훈련', '21세 이하 ' + nofocus.length + '명이 추가 개인 훈련이 없어요(' + nofocus.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(', ') + '). 21세 전엔 신속함(가속도·주력)이 가장 잘 올라요. 위 🔍 선수별 추천을 보고 정해 두죠.', '21세 이하 개인 훈련 비어 있음 ' + nofocus.length + '명.', nofocus[0].p.name);
     var T = d.training || {}; if (T.regressing > 0) add(48, '성장', '최근 능력치가 떨어진 선수가 ' + T.regressing + '명이에요. 훈련 평점이 낮거나 출전이 없는 선수부터 보죠.', '하락 ' + T.regressing + '명.');
@@ -25965,8 +25972,8 @@
       L.push('선수: ' + cleanName(p.name) + ' (' + (p.pos || '') + ', ' + (p.age || '') + '세)' + (x.rating != null ? ' 훈련 평점 ' + x.rating : '') + (x.sharp != null ? ' 경기 감각 ' + x.sharp + '%' : '') + (p.cond != null ? ' 컨디션 ' + p.cond + '%' : '')
         + (t.focus ? ' 개인 훈련 ' + t.focus : '') + (t.position ? ' 훈련 포지션 ' + t.position : '') + (t.loadText ? ' 훈련 부하 ' + t.loadText : '') + (p.minutes != null ? ' 출전 ' + p.minutes + '분' : '')
         + (t.homeGrown ? ' 홈그로운 ' + t.homeGrown : '') + (t.homeGrownDue ? '(' + t.homeGrownDue + ' 예정)' : '') + (p.injured ? ' 부상 중' : '') + (p.scoutBest ? ' 강점 ' + p.scoutBest : '') + (p.scoutWorst ? ' 약점 ' + p.scoutWorst : '')); });
-    var fa = window.YG && YG.mods && YG.mods.trlens && YG.mods.trlens.famAi; if (fa) L.push(fa());   // fam-v1
-    trTips(d).slice(0, 6).forEach(function (t) { L.push('코치 체크: ' + String(t.text).replace(/<[^>]+>/g, '')); });
+    var fa = window.YG && YG.mods && YG.mods.trlens && YG.mods.trlens.famAi; if (fa) L.push(fa());
+    trTips(d,R).slice(0, 6).forEach(function (t) { L.push('코치 체크: ' + String(t.text).replace(/<[^>]+>/g, '')); });
     return L.join('\n');
   }
   function trAiHtml(d) {
@@ -25980,8 +25987,8 @@
     try { trTick(d); } catch (e) { }
     var T = d.training || null, R = trPlayers(d), S = trStore(d), on = coachOn('app'), seed = Math.floor((Date.parse(d.gameDate || '') || 0) / 864e5);
     var has = R.some(function (x) { return x.rating != null; });
-    var tips = trTips(d);
-    // Hero: the coach's training word and four numbers.
+    var tips = trTips(d,R), six = v6On(), ai = "";
+    try { ai = trAiHtml(d); } catch (e) { }
     var line = tips[0] ? (on ? coachWrap(tips[0], seed) : tips[0].text) : (T ? '이번 주 훈련은 순조로워요. 특별히 챙길 선수가 없어요.' : '훈련 정보는 게임에서 날짜가 한 번 넘어가면 채워져요.');
     var kp = function (l, val, sub, cls) { return '<div class="trn-k' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + val + '</b><small>' + (sub || '') + '</small></div>'; };
     var sharpAll = R.map(function (x) { return x.sharp; }).filter(function (x) { return x != null; }), low = sharpAll.filter(function (x) { return x < 70; }).length;
@@ -25991,21 +25998,22 @@
       + kp('경기 감각 부족', sharpAll.length ? low + '명' : '–', '70% 아래', low ? 'warn' : '')
       + kp('이번 주 훈련왕', (function () { var b = T && T.best && T.best[0]; return b ? esc(lastName(cleanName(b.name))) : '–'; })(), T && T.best && T.best[0] && T.best[0].rating != null ? '평점 ' + num(T.best[0].rating, 2) : '주간 최고 훈련 평점')
       + '</div></div>';
-    if (v6On() && !T && !sharpAll.length) html = html.replace('<div class="trn-ks">', '<div class="trn-ks" hidden>');   // tr-v6 (점검 R1): four '–' boxes before any training data → just the coach's line
+    if (six && !T && !sharpAll.length) html = html.replace('<div class="trn-ks">', '<div class="trn-ks" hidden>');
     trnTabCss();
     var TT = state.trnTab || 'week';
     var bdg = { rule: 0 }; try { bdg.rule = trCand(d).todo.length; } catch (e) { }
     try { var trl = window.YG && YG.mods && YG.mods.trlens; if (trl && trl.tip) { var tp = trl.tip(d); bdg.focus = tp ? tp.n : 0; } } catch (e) { }
     html += '<div class="trn-tabs"><div class="seg" role="tablist">' + [['week', '📅 이번 주'], ['focus', '🔍 선수별 집중 훈련'], ['rate', '🏋️ 평점 · 훈련왕'], ['rule', '⚙ 나이 규칙']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (TT === t[0]) + '" data-trntab="' + t[0] + '"' + (TT === t[0] ? ' class="on"' : '') + '>' + t[1] + '<i class="trn-bdg"' + (bdg[t[0]] ? '' : ' hidden') + '>' + (bdg[t[0]] || '') + '</i></button>'; }).join('') + '</div></div>';
-    try { html += trYouthStrip(d); } catch (e) { }   // trn-easy-v1
-    if (d.medical) html += modPiece('med', 'card', [d, R]);   // med-v1 (6.2 ③): 🩺 부상 · 복귀 관리 — returned players' minutes cap + injury calendar (mod-med.js, lazy)
-    var trlH = modPiece('trlens', 'top', [d], 'trl-top'); if (!v6On()) html += trlH;
-    // yu5-training-v1: keep the tactical priorities in their own lazy slot.
-    html += '<div class="card trn-wk">' + modPiece('yu5', 'training', [d]) + modPiece('trlens', 'fam', [d]) + '</div>';
-    // Checks from the coach.
+    try { html += trYouthStrip(d); } catch (e) { }
+    if (d.medical) html += modPiece('med', 'card', [d, R]);
+    var trlH = modPiece('trlens', 'top', [d], 'trl-top'); if (!six) html += trlH;
+    // Legacy gfx61 hook: .trn-wk
+    html += (six ? '<div class="trn-split"><div><div class="card">' : '<div class="card trn-wk">')
+      + modPiece('yu5', 'training', [d])
+      + (six ? '</div>' + ai + '</div><div>' + trRisk(d,R) + '<div class="card">' : '')
+      + modPiece('trlens', 'fam', [d]) + '</div>';
     html += '<div class="card trn-chk"><h3>📋 코치 체크<small>훈련 · 경기 감각 · 혹사 · 유망주 · 홈그로운</small></h3>' + (tips.length > 1 ? '<div class="trn-tips">' + tips.slice(1, 9).map(function (t, i) { return '<div class="trn-tip"' + (t.pid ? ' data-pid="' + esc(t.pid) + '"' : '') + '><i>' + esc(t.tag) + '</i><p>' + (on ? coachWrap(t, seed + i + 1) : t.text) + '</p></div>'; }).join('') + '</div>' : '<p class="empty">' + (tips.length ? '위 훈련 보고 말고는 더 챙길 게 없어요.' : '지금은 챙길 게 없어요.') + '</p>') + '</div>';
-    if (v6On()) html += trlH;
-    // Training ratings with the saved trend, and the kings of past weeks.
+    if (six) html += "</div></div>" + trlH;
     var rows = R.filter(function (x) { return x.rating != null || x.sharp != null; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0) || (b.sharp || 0) - (a.sharp || 0); });
     var tHead = '<div class="trn-r trn-h"><span>선수</span><span>훈련 평점</span><span>추이</span><span>경기 감각</span><span>훈련</span></div>', tShow = rows.slice(0, state.trMore ? 60 : 14), tHalf = Math.ceil(tShow.length / 2);
     var tbl = rows.length ? '<div class="trn-tbl trn-2c" style="grid-template-rows:repeat(' + (tHalf + 1) + ',auto)">' + tHead + tShow.map(function (x, ti) {
@@ -26014,9 +26022,8 @@
     var kings = Object.keys(S.kings).sort().reverse().slice(0, 8).map(function (w) { var k = S.kings[w]; return '<div class="trn-kg"><small>' + esc(md(w)) + ' 주</small><b>👑 ' + esc(lastName(cleanName(k.n))) + '</b><i>' + num(k.v, 2) + '</i></div>'; }).join('');
     var tally = {}; Object.keys(S.kings).forEach(function (w) { var n = S.kings[w].n; tally[n] = (tally[n] || 0) + 1; }); var tk = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; })[0];
     html += '<div class="card trn-rate"><h3>🏋️ 훈련 평점 · 훈련왕<small>FM은 최근 것만 · 야고비는 날마다 모아요 · 주마다 평균 1위가 훈련왕</small></h3><div class="trn-kbar">' + (kings ? (tk ? '<p class="trn-tk">👑 최다 훈련왕 <b>' + esc(cleanName(tk)) + '</b> ' + tally[tk] + '회</p>' : '') + '<div class="trn-kgs">' + kings + '</div>' : '<p class="trn-tk">👑 한 주가 끝나면 첫 훈련왕이 나와요.</p>') + '</div>' + tbl + '</div>';
-    // Prospects and home-grown status.
     var young = R.filter(function (x) { return x.p.age != null && x.p.age <= 21; }).sort(function (a, b) { return a.p.age - b.p.age; });
-    if (young.length && !v6On()) html += '<div class="card trn-young"><h3>🌱 유망주 · 홈그로운<small>21세 이하 · 클럽 육성 = 21세 전 이 클럽에서 3시즌</small></h3><div class="trn-tbl trn-y"><div class="trn-r trn-h"><span>선수</span><span>홈그로운</span><span>출전</span><span>훈련 평점</span><span>코치 판단</span></div>' + young.slice(0, 16).map(function (x) {
+    if (young.length && !six) html += '<div class="card trn-young"><h3>🌱 유망주 · 홈그로운<small>21세 이하 · 클럽 육성 = 21세 전 이 클럽에서 3시즌</small></h3><div class="trn-tbl trn-y"><div class="trn-r trn-h"><span>선수</span><span>홈그로운</span><span>출전</span><span>훈련 평점</span><span>코치 판단</span></div>' + young.slice(0, 16).map(function (x) {
       var p = x.p, t = x.t, hg = t.homeGrown || p.homeGrown || '', due = t.homeGrownDue, played = (d.status && d.status.played) || 0, maxM = Math.max.apply(null, R.map(function (y) { return y.p.minutes || 0; }).concat([90])), share = (p.minutes || 0) / maxM;
       var say = p.loanedIn ? '<i>임대 온 선수 · 우리 육성 대상 아님</i>' : due ? '<i class="warn">' + esc(due) + ' 달성 예정 · 팔지 말기</i>' : p.age >= 18 && played >= 8 && share < 0.1 ? '<i class="warn">출전 부족 · 임대 검토</i>' : p.age < 18 ? '<i>훈련으로 크는 나이 · 신체 위주</i>' : x.rating != null && x.rating >= 7.5 ? '<i class="ok">잘 크는 중 · 칭찬</i>' : share >= 0.4 ? '<i class="ok">1군 주전급 · 꾸준히 기용</i>' : share >= 0.15 ? '<i>1군 로테이션</i>' : '<i>1군 교체로 기회</i>';
       return '<div class="trn-r" data-pid="' + esc(p.name) + '"><span class="trn-n">' + faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(cleanName(p.name)) + '</b><small>' + p.age + '세 · ' + esc(p.pos || '') + '</small></span><span class="trn-f">' + esc(hg || '–') + (t.clubTrained ? '<small> ' + esc(t.clubTrained) + '</small>' : '') + '</span><span class="trn-v">' + trBar(num(p.minutes || 0) + '분', share) + '</span><span class="trn-v ' + trRateCls(x.rating) + '">' + trBar(x.rating != null ? num(x.rating, 2) : '–', x.rating != null ? (x.rating - 5.5) / 3.5 : 0) + '</span><span class="trn-say">' + say + '</span></div>'; }).join('') + '</div></div>';
@@ -26031,7 +26038,6 @@
     var inBand = function (i) { var lo = i ? P.bands[i - 1].max + 1 : 0, hi = P.bands[i].max; return cand.filter(function (x) { return x.p.age >= lo && x.p.age <= hi; }).length; };
     var presetKey = JSON.stringify(P.bands.map(function (b) { return [b.max, b.focus]; }));
     var presets = '<div class="trn-pre"><span>빠른 설정</span>' + TR_PRESETS.map(function (pr, i) { var on = JSON.stringify(pr.b.map(function (b) { return [b.max, b.focus]; })) === presetKey; return '<button type="button" class="' + (on ? 'on' : '') + '" data-trpreset="' + i + '" title="' + esc(pr.why) + '"><b>' + esc(pr.name) + '</b><small>' + esc(pr.b.map(function (b, j) { return (j ? (pr.b[j - 1].max + 1) + '~' : '~') + b.max + ' ' + b.focus; }).join(' · ')) + '</small></button>'; }).join('') + '</div>';
-    // The age line: 15 to 25, each band coloured with its focus and its number of players.
     var t0 = 15, t1 = 25, span = t1 - t0 + 1, tl = P.bands.map(function (bd, i) { var lo = Math.max(t0, i ? P.bands[i - 1].max + 1 : t0), hi = Math.min(t1, bd.max); if (hi < lo) return ''; return '<div class="trn-seg s' + (i % 4) + '" style="left:' + ((lo - t0) / span * 100).toFixed(2) + '%;width:' + ((hi - lo + 1) / span * 100).toFixed(2) + '%"><b>' + esc(bd.focus) + '</b><small>' + (i ? lo + '~' : '~') + bd.max + '세 · ' + inBand(i) + '명</small></div>'; }).join('');
     var ticks = ''; for (var tk = t0; tk <= t1; tk += 1) ticks += '<i style="left:' + ((tk - t0 + 0.5) / span * 100).toFixed(2) + '%">' + tk + '</i>';
     var timeline = '<div class="trn-tl"><div class="trn-tlb">' + tl + '</div><div class="trn-tlt">' + ticks + '</div></div>';
@@ -26053,8 +26059,8 @@
         + grp('done', '✓ 이미 규칙대로인 선수', '할 일 없음', gDone, false) : '<p class="empty">규칙에 맞는 선수가 없어요.</p>') + '</div></div>'
       + '<div class="trn-step"><span class="trn-sn">3</span><div><h4>게임에 적용</h4><p class="trn-rule">' + (todo.length ? '바꿀 선수 <b class="warn">' + todo.length + '명</b>을 한 번에 보내요.' : '<b class="ok">보낼 게 없어요.</b> 모두 규칙대로예요.') + applyBtn + '</p>' + autoHtml + '</div></div>'
       + '</details>';
-    if (((d.youth && d.youth.players) || []).length) html += modPiece('ygrow', 'box', [d]); // 🏋️ 훈련 효과 (mod-ygrow.js, same box as 유소년 › 성장 그래프)
-    try { html += trAiHtml(d); } catch (e) { }
+    if (((d.youth && d.youth.players) || []).length) html += modPiece('ygrow', 'box', [d]);
+    if (!six) html += ai;
     v.setAttribute('data-trt', TT);
     if (TT === 'rule') html = html.replace('<details class="card trn-plan trn-fold"', '<details open class="card trn-plan trn-fold"');
     v.innerHTML = html;
