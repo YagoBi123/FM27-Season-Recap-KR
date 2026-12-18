@@ -395,17 +395,35 @@ namespace SeasonReview
             bool starts = detail && players.Any(t => t.Starts.HasValue);
             int count = paired ? (sorted.Length + 1) / 2 : sorted.Length;
             var frame = RxLine(host, 0f, RxGap);
+            // rcx-squad-fill-v1 (PC kit3 2560: 그래픽형 lower ~40 % empty): like the 목차 page, the page is one screen
+            // tall, the roster takes what the bands leave and its rows share that height (capped, so a short squad
+            // does not turn into a few giant stripes).
+            bool fill = _rxGraphics && !RxSmall && RxHeight > 1f;
+            if (fill)
+            {
+                host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 3f * RxGap)));
+                frame.style.flexGrow = new StyleFloat(1f);
+                frame.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            }
             for (int part = 0; part < (paired ? 2 : 1); ++part)
             {
                 int begin = part * count, end = Math.Min(sorted.Length, begin + count);
                 var card = RxCard(RxStack(frame, 1f, part == 0 ? 0f : RxGap), $"{begin + 1}–{end} / {sorted.Length}명",
                     0f, minutes ? "출전 시간 순" : "출전 경기 순");
+                if (fill) card.style.flexGrow = new StyleFloat(1f);
                 for (int i = begin - 1; i < end; ++i)
                 {
                     bool head = i < begin;
                     var entry = head ? null : sorted[i];
                     var p = entry?.P;
                     var row = RxLedgerLine(card, i - begin);
+                    if (fill && !head)
+                    {
+                        row.style.height = new StyleLength(StyleKeyword.Auto);
+                        row.style.minHeight = new StyleLength(RxUnit(RxLedgerHeight));
+                        row.style.maxHeight = new StyleLength(RxUnit(RxLedgerHeight * 2f));
+                        row.style.flexGrow = new StyleFloat(1f);
+                    }
                     bool valid = p != null && p.Appearances > 0;
                     void Cell(string label, string value, float weight, bool right = true, Color? tone = null) =>
                         RxLabel(row, head ? label : value ?? "–", 14f, head ? DimColor : tone ?? TextColor, false, weight, right);
@@ -413,7 +431,7 @@ namespace SeasonReview
                     {
                         var icon = RxStack(row);
                         RxFixed(icon, 29f);
-                        if (!head) icon.Add(RcxPlayerPortrait(p, 24f));
+                        if (!head) icon.Add(RcxPlayerPortrait(p, fill && RxWide ? 28f : 24f));
                     }
                     Cell("선수", p?.Name, 3.7f, false);
                     if (data.HasPosition && (detail || RxWidth > 490f)) Cell("역할", entry?.Position, 1.25f, false, DimColor);
