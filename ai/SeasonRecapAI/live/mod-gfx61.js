@@ -293,9 +293,9 @@ add('player',function(root,d,K,Y){
   }).join('')+'</div>';
   var key=p.keeper?'minutes':'goals', unit=p.keeper?'분':'골', valid=team.filter(function(x){return x.apps>0&&K.n(x[key])>0}).sort(function(a,b){return b[key]-a[key]});
   var leaders=valid.slice(0,3);
-  if(valid.indexOf(p)>2)leaders.push(p);
+  if(leaders.indexOf(p)<0&&p.apps>0)leaders.push(p);   // pp-goal-v1 (jacob 12-18 '누적 득점 그래프 이상해'): the opened player always has his own row, 0 included
   var bars=leaders.map(function(x){
-    return '<div class="g61-teamstat'+(x===p?' g61-focus':'')+'"><b title="'+K.e(x.name)+'">'+K.e(x.name)+'</b>'+K.bar(100*x[key]/valid[0][key],x===p?'a':'b')+'<strong>'+K.e(x[key])+unit+'</strong></div>'
+    return '<div class="g61-teamstat'+(x===p?' g61-focus':'')+'"><b title="'+K.e(x.name)+'">'+K.e(x.name)+'</b>'+K.bar(valid.length?100*(K.n(x[key])||0)/valid[0][key]:0,x===p?'a':'b')+'<strong>'+K.e(K.n(x[key])||0)+unit+'</strong></div>'
   }).join('');
   function tile(k,v,caption){return K.tile(k,K.n(v)!=null&&v>=0?String(v):'–',caption||'')}
   var stats=tile('출전',p.apps,m>0?m.toLocaleString('ko-KR')+'분':'')+tile('득점',p.goals,m>=90&&K.n(p.goals)!=null?'90분당 '+(90*p.goals/m).toFixed(2)+'골':'')+
@@ -303,7 +303,7 @@ add('player',function(root,d,K,Y){
   var title=K.row(K.chip(p.name,false)+'<strong>'+K.e(p.name)+'</strong>');
   return {at:tabs,after:true,html:'<div class="g61-pid">'+title+'</div>'+
     K.grid('1.5fr 1fr',K.panel(1,'경기별 평점',seq.length?'최근 '+seq.length+'건 · 이전 → 최근':'',chart,seq.length?K.tag('평균 '+(seq.reduce(function(a,b){return a+b},0)/seq.length).toFixed(2),'g'):'')+
-    K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적'+(m>=90&&K.n(p.goals)!=null&&!p.keeper?' · 90분당 '+(90*p.goals/m).toFixed(2)+'골':''),bars||K.empty('아직 비교할 기록이 없습니다.')))}
+    K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적'+(m>=90&&K.n(p.goals)>0&&!p.keeper?' · 90분당 '+(90*p.goals/m).toFixed(2)+'골':''),bars||K.empty('아직 비교할 기록이 없습니다.')))}
 });
 add('training',function(root,d,K){
   var wk=root.querySelector('.trn-wk');

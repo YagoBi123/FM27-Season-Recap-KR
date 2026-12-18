@@ -125,7 +125,7 @@ body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.
 .g61-pcells{display:flex;gap:5px;text-align:center;justify-content:space-between;flex-wrap:wrap;margin-top:7px}
 .g61-pcells>div{display:grid;flex:1;gap:4px;min-width:38px}
 .g61-pcells small{font-size:13px;color:var(--g61-muted)}
-.g61-teamstat{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(50px,1fr) minmax(4em,auto);align-items:center;gap:9px;min-height:39px;border-bottom:1px solid var(--g61-line)}
+.g61-teamstat{display:grid;grid-template-columns:minmax(0,9em) minmax(60px,1fr) 3.6em;align-items:center;gap:9px;min-height:39px;border-bottom:1px solid var(--g61-line)}
 .g61-teamstat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g61-teamstat strong{text-align:right}
 .g61-teamstat.g61-focus{color:var(--g61-a)}
