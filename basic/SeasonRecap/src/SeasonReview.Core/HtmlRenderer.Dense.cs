@@ -91,10 +91,10 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
         {
             if (_pages.Count == 0) return;
             var labels = _doc.Language == "ko"
-                ? new[] { "시즌 요약", "베스트 XI", "기록 왕", "선수단", "영입·방출", "순위·대회", "수상·기록" }
-                : new[] { "Overview", "Best XI", "Leaders", "Squad", "Transfers", "Standings", "Honours" };
+                ? new[] { "시즌 요약", "베스트 XI", "기록 왕", "선수단", "영입·방출", "순위·대회", "수상·기록", "홈 리포트" }
+                : new[] { "Overview", "Best XI", "Leaders", "Squad", "Transfers", "Standings", "Honours", "Home report" };
             var parts = new Action<StringBuilder>[] {
-                RdCover, RdEleven, RdLeaders, RdSquad, RdMarket, RdLeague, RdAwards
+                RdCover, RdEleven, RdLeaders, RdSquad, RdMarket, RdLeague, RdAwards, RdHome
             };
             // rt-one-v1 (C#): page 3 = 시즌 기록 왕 (was FM vs 야고비); no leaders table (< 3 groups) → leave that tab and page out
             bool hasCompare = RdLeaderTable() != null;
@@ -281,6 +281,164 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
             h.Append("<div class='rd-dataonly'>");
             RdOpen(h, RdText("선발 상세 기록", "Starting XI in detail"));
             RdTable(h, squad, ids);
+            h.Append("</div></div>");
+        }
+
+        // rd-home-v1 (jacob 12-19 'DD'): the browser recap gets Ctrl+F6's 8th page 홈 리포트 from the same
+        //   RecapRcx.HomeView projection (no second season read). The Yagobi ballot line stays panel-only.
+        private void RdHome(StringBuilder h)
+        {
+            var v = new RecapRcx.HomeView(_doc, new RecapRcx.FlowView(_doc));
+            string who = string.Join(" · ", new[] { v.Club, _doc.Data?.Division, _doc.Season }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            h.Append("<div class='rd-intro'><strong>").Append(E(who.Length == 0 ? RdText("홈 리포트", "Home report") : who))
+                .Append("</strong><span>").Append(RdText("목표 · 홈과 원정 · 시즌 흐름 · 최근 경기", "Goal · home and away · months · recent form")).Append("</span></div>");
+            h.Append("<div class='rd-home'>");
+            string P(string text, string cls = null) => "<p" + (cls == null ? "" : " class='" + cls + "'") + ">" + E(text) + "</p>";
+            string N(double x) => x.ToString("0.00", CultureInfo.InvariantCulture);
+            string Ink(char r) => r == 'W' ? "w" : r == 'L' ? "l" : "d";
+            void Scores(MatchResult[] games, bool outcome)
+            {
+                if (games.Length == 0) return;
+                h.Append("<div class='rh-scores'>");
+                foreach (var g in games)
+                    h.Append("<span class='rh-").Append(Ink(g.Outcome)).Append("'>").Append(g.GoalsFor).Append('–').Append(g.GoalsAgainst)
+                        .Append(outcome ? " " + (g.Outcome == 'W' ? "승" : g.Outcome == 'L' ? "패" : "무") : "").Append("</span>");
+                h.Append("</div>");
+            }
+
+            // 목표와의 거리
+            RdOpen(h, RdText("목표와의 거리", "Distance to target"));
+            if (v.Position.HasValue || v.Points.HasValue)
+                h.Append("<div class='rh-big'>").Append(v.Position is int place ? "<b>" + place + "위</b>" : "")
+                    .Append(v.Points is int pts ? "<b class='rh-gold'>" + pts + "점</b>" : "").Append("</div>");
+            if (string.IsNullOrWhiteSpace(v.Goal)) h.Append(P("확인된 이사회 리그 목표가 없어요.", "rd-note"));
+            else
+            {
+                h.Append(P("이사회 목표 · " + v.Goal, "rd-note"));
+                if (v.Target is int aim && v.Position is int here)
+                {
+                    int distance = aim - here;
+                    h.Append("<p class='rh-line rh-").Append(distance >= 0 ? "w" : "l").Append("'>").Append(E($"목표 {aim}위 추정 · " +
+                        (distance == 0 ? "현재 순위와 같아요" : $"현재 {Math.Abs(distance)}계단 " + (distance > 0 ? "위" : "아래")))).Append("</p>");
+                }
+            }
+            if (v.Rail.Length > 0)
+            {
+                h.Append("<div class='rh-rail'>");
+                for (int i = 0; i < v.Rail.Length; i++)
+                {
+                    int rank = i + 1;
+                    h.Append("<i class='").Append(v.Position == rank ? "me" : "z-" + (string.IsNullOrEmpty(v.Rail[i]) ? "none" : E(v.Rail[i])))
+                        .Append(v.Target == rank ? " aim" : "").Append("' title='").Append(rank).Append("위'>")
+                        .Append(v.Position == rank || rank == 1 || rank == v.Rail.Length ? rank.ToString(CultureInfo.InvariantCulture) : "").Append("</i>");
+                }
+                h.Append("</div>");
+                string ZoneName(string z) => z switch
+                {
+                    "champion" => "우승", "up" => "승격", "playoff" => "플레이오프", "down" => "강등",
+                    "europe" => "대륙 대회", "europe2" => "대륙 대회 2", "europe3" => "대륙 대회 3", _ => null
+                };
+                h.Append("<p class='rh-legend'>");
+                if (v.Target.HasValue) h.Append("<span class='aim'>목표선(추정)</span>");
+                foreach (var z in v.Rail.Distinct().Where(z => ZoneName(z) != null))
+                    h.Append("<span><i class='z-").Append(E(z)).Append("'></i>").Append(E(ZoneName(z))).Append("</span>");
+                h.Append("</p>");
+            }
+            else h.Append(P("전체 순위표가 확인되지 않아 순위 띠를 표시할 수 없어요.", "rd-note"));
+            h.Append("</div>");
+
+            // 홈 요새 · 원정 군단
+            RdOpen(h, RdText("홈 요새 · 원정 군단", "Home and away"));
+            if (v.Home.Played + v.Away.Played == 0) h.Append(P("홈과 원정 공식전 기록이 없어요.", "rd-note"));
+            else
+            {
+                h.Append("<div class='rh-sides'>");
+                foreach (var (name, site) in new[] { ("홈", v.Home), ("원정", v.Away) })
+                {
+                    h.Append("<div>");
+                    if (site.Played == 0) { h.Append(P(name + " 공식전 기록이 없어요.", "rd-note")).Append("</div>"); continue; }
+                    int steps = site.Level.HasValue ? site.Level.Value + 1 : site.LeaguePlayed;
+                    h.Append("<small>").Append(E(name)).Append(" 승률</small><b class='rh-pct'>").Append(site.WinPercent).Append("%</b>")
+                        .Append("<p class='rh-line'>").Append(E($"{site.Won}승 {site.Drawn}무 {site.Lost}패")).Append("<span>")
+                        .Append(N(site.Ppg)).Append("점</span></p>");
+                    Scores(site.Recent, false);
+                    h.Append("<div class='rh-meter").Append(site.Level.HasValue ? " on" : "").Append("'>");
+                    for (int i = 0; i < 5; i++) h.Append(i < steps ? "<i class='f'></i>" : "<i></i>");
+                    h.Append("</div><p class='rh-line'><b class='rh-gold'>").Append(E(site.Level.HasValue ? site.Grade : "리그 등급 준비"))
+                        .Append("</b><span>").Append(site.Level.HasValue ? $"{steps} / 5" : $"{steps}/5경기").Append("</span></p></div>");
+                }
+                h.Append("</div>").Append(P("승점은 경기당 평균 · 등급은 리그 5경기부터", "rd-note"));
+            }
+            h.Append("</div>");
+
+            // 시즌 흐름
+            RdOpen(h, RdText("시즌 흐름", "Season by month"));
+            if (v.Months.Length == 0) h.Append(P("날짜가 확인된 공식전이 없어요.", "rd-note"));
+            else
+            {
+                h.Append("<div class='rh-months'>");
+                foreach (var m in v.Months)
+                    h.Append("<div><b>").Append(m.Month).Append("월</b><b class='rh-").Append(m.Ppg >= 2 ? "w" : m.Ppg < 1 ? "l" : "d").Append("'>")
+                        .Append(E(m.Weather)).Append("</b><small>").Append(E($"{m.Won}승 {m.Drawn}무 {m.Lost}패")).Append("</small>")
+                        .Append(m.Position is int rank ? "<span" + (m.Current ? " class='rh-gold'" : "") + ">" + (m.Current ? "현재 " : "월말 ") + rank + "위</span>"
+                            : "<small>평균 " + N(m.Ppg) + "</small>").Append("</div>");
+                h.Append("</div><p class='rh-line'>");
+                if (v.BestMonth is int best) h.Append("<b class='rh-gold'>최고의 달 ").Append(best).Append("월</b>");
+                if (v.Months.Length >= 2 && v.Months[^2].Position is int before && v.Months[^1].Position is int after)
+                {
+                    int shift = before - after;
+                    h.Append("<span class='rh-").Append(shift == 0 ? "d" : shift > 0 ? "w" : "l").Append("'>")
+                        .Append(E(shift == 0 ? "리그 순위 유지" : $"리그 {Math.Abs(shift)}계단 " + (shift > 0 ? "상승" : "하락"))).Append("</span>");
+                }
+                h.Append("</p>");
+            }
+            h.Append("</div>");
+
+            // 최근 N경기
+            int n = v.Recent.Length;
+            RdOpen(h, n == 0 ? RdText("최근 경기", "Recent games") : RdText($"최근 {n}경기", $"Last {n} games"));
+            if (n == 0) h.Append(P(v.RecentReason, "rd-note"));
+            else
+            {
+                int wins = v.Recent.Count(g => g.Outcome == 'W'), draws = v.Recent.Count(g => g.Outcome == 'D');
+                h.Append("<p class='rh-line'><b>").Append(E($"{wins}승 {draws}무 {n - wins - draws}패")).Append("</b><span class='rh-gold'>")
+                    .Append(E($"승점 {v.RecentPoints} / {3 * n}점")).Append("</span></p>");
+                Scores(v.Recent, true);
+                double recent = (double)v.RecentPoints / n;
+                double diff = Math.Round(recent - v.SeasonPpg, 2, MidpointRounding.AwayFromZero);
+                h.Append("<p class='rh-line'><small>경기당 승점</small><b>최근 ").Append(N(recent)).Append("</b><small>시즌 ").Append(N(v.SeasonPpg))
+                    .Append("</small><span class='rh-").Append(diff == 0 ? "d" : diff > 0 ? "w" : "l").Append("'>")
+                    .Append(diff.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)).Append("</span></p>")
+                    .Append(P("리그 · 오른쪽이 최신", "rd-note"));
+            }
+            h.Append("</div>");
+
+            // 선수단 확인
+            RdOpen(h, RdText("선수단 확인", "Squad check"));
+            if (!v.HasSquad) h.Append(P("이 결산에 선수단 명단이 없어요.", "rd-note"));
+            else
+            {
+                if (v.SharedNames.Length == 0) h.Append(P("같은 성으로 표시되는 선수가 없어요.", "rd-note"));
+                else { h.Append("<p class='rh-line'><b class='rh-gold'>같은 성 주의</b></p>"); foreach (var g in v.SharedNames) h.Append(P(g, "rh-line")); }
+                h.Append("<p class='rh-line'><b>6개월 안에 계약 만료</b>");
+                if (v.Contracts is int count) h.Append("<b class='").Append(count > 0 ? "rh-gold " : "").Append("rh-num'>").Append(count).Append("명</b>");
+                h.Append("</p>");
+                if (v.Contracts.HasValue && v.UnknownContracts > 0) h.Append(P($"만료일 미확인 {v.UnknownContracts}명은 집계에서 제외했어요.", "rd-note"));
+                else if (!v.Contracts.HasValue) h.Append(P(v.ContractReason, "rd-note"));
+                h.Append(P("팀 최다 출전 시간의 30% 이상 · 임대 영입 제외", "rd-note"));
+            }
+            h.Append("</div>");
+
+            // 이달 평점과 수상
+            RdOpen(h, RdText("이달 평점과 수상", "Month rating and awards"));
+            if (_doc.Data?.Date is DateTime today)
+            {
+                string when = today.Month + "월";
+                h.Append("<p class='rh-line'><b class='rh-gold'>").Append(E(when + " 평점 1위")).Append("</b></p>").Append(P(v.Rating, "rh-line"))
+                    .Append("<p class='rh-line'><b class='rh-gold'>").Append(E(when + (v.SupplementaryAward ? " 수상 · 추가 기록" : " FM 수상"))).Append("</b></p>")
+                    .Append(P(v.Award, "rh-line"));
+            }
+            else h.Append(P("날짜가 없어 이달 평점과 FM 수상을 확인할 수 없어요.", "rd-note"));
             h.Append("</div></div>");
         }
 
@@ -799,14 +957,46 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
 #rd-p3:checked ~ .rd-skin .rd-page.rd-3,
 #rd-p4:checked ~ .rd-skin .rd-page.rd-4,
 #rd-p5:checked ~ .rd-skin .rd-page.rd-5,
-#rd-p6:checked ~ .rd-skin .rd-page.rd-6 { display:grid }
+#rd-p6:checked ~ .rd-skin .rd-page.rd-6,
+#rd-p7:checked ~ .rd-skin .rd-page.rd-7 { display:grid }
 #rd-p0:checked ~ .rd-skin .rd-tabs label[for=rd-p0],
 #rd-p1:checked ~ .rd-skin .rd-tabs label[for=rd-p1],
 #rd-p2:checked ~ .rd-skin .rd-tabs label[for=rd-p2],
 #rd-p3:checked ~ .rd-skin .rd-tabs label[for=rd-p3],
 #rd-p4:checked ~ .rd-skin .rd-tabs label[for=rd-p4],
 #rd-p5:checked ~ .rd-skin .rd-tabs label[for=rd-p5],
-#rd-p6:checked ~ .rd-skin .rd-tabs label[for=rd-p6] { color:var(--rd-gold); border-bottom-color:var(--rd-gold) }
+#rd-p6:checked ~ .rd-skin .rd-tabs label[for=rd-p6],
+#rd-p7:checked ~ .rd-skin .rd-tabs label[for=rd-p7] { color:var(--rd-gold); border-bottom-color:var(--rd-gold) }
+#ygr3 .rd-home { display:grid; gap:var(--rd-gap); grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); align-items:start }
+#ygr3 .rd-home .rd-box > p, #ygr3 .rd-home .rd-box > div { margin:0; padding:6px 14px }
+#ygr3 .rh-line { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:baseline; color:var(--ink); font-size:14px }
+#ygr3 .rh-line > span:last-child:not(:first-child) { margin-left:auto }
+#ygr3 .rh-big { display:flex; gap:18px; align-items:baseline }
+#ygr3 .rh-big b { font-size:clamp(28px,3vw,44px); color:var(--ink) }
+#ygr3 .rh-gold, #ygr3 .rh-big b.rh-gold { color:var(--rd-gold) }
+#ygr3 .rh-w { color:#62c98a } #ygr3 .rh-l { color:#ef6b66 } #ygr3 .rh-d { color:var(--muted) }
+#ygr3 .rh-rail { display:flex; gap:2px }
+#ygr3 .rh-rail i { flex:1; min-height:20px; font:700 11px/20px Consolas,monospace; text-align:center; color:#141415; background:var(--line); border-top:3px solid transparent }
+#ygr3 .rh-rail i.aim { border-top-color:var(--ink) }
+#ygr3 .rh-rail i.me { background:var(--rd-gold) }
+#ygr3 .z-champion { background:#f5c24d !important } #ygr3 .z-europe { background:#5c9efa !important } #ygr3 .z-europe2 { background:#ed66b3 !important }
+#ygr3 .z-europe3 { background:#ebdb4d !important } #ygr3 .z-up { background:#54cc85 !important } #ygr3 .z-playoff { background:#b38cfa !important }
+#ygr3 .z-down { background:#f26161 !important } #ygr3 .rh-rail i.me { background:var(--rd-gold) !important; outline:2px solid #fff; outline-offset:-2px }
+#ygr3 .rh-legend { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--muted); font-size:13px }
+#ygr3 .rh-legend i { display:inline-block; width:10px; height:10px; margin-right:4px }
+#ygr3 .rh-legend .aim { color:var(--ink); font-weight:700 }
+#ygr3 .rh-sides { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+#ygr3 .rh-sides > div { display:grid; gap:4px; align-content:start }
+#ygr3 .rh-sides .rh-line, #ygr3 .rh-sides .rh-scores { padding:0 }
+#ygr3 .rh-pct { font-size:clamp(24px,2.4vw,34px); color:var(--ink) }
+#ygr3 .rh-scores { display:flex; gap:3px }
+#ygr3 .rh-scores span { flex:1; padding:3px 2px; text-align:center; font-weight:700; font-size:13px; background:var(--tint); white-space:nowrap }
+#ygr3 .rh-meter { display:flex; gap:3px; padding:0 !important }
+#ygr3 .rh-meter i { flex:1; height:6px; background:var(--line) }
+#ygr3 .rh-meter i.f { background:var(--muted) } #ygr3 .rh-meter.on i.f { background:var(--rd-gold) }
+#ygr3 .rh-months { display:grid; grid-template-columns:repeat(auto-fit,minmax(70px,1fr)); gap:5px }
+#ygr3 .rh-months > div { display:grid; gap:2px; justify-items:center; padding:6px 2px; background:var(--tint); font-size:13px; text-align:center }
+#ygr3 .rh-num { font-size:20px; margin-left:auto }
 ";
         private const string ReviewScript = @"
 (function(){
