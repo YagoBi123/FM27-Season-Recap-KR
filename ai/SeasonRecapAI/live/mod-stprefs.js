@@ -3,7 +3,7 @@
   'use strict';
   window.YG.mods.stprefs = function (hooks) {
   const {
-    $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, YG_DISCLAIMER, aaOn, achPopButton,
+    $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, aaOn, achPopButton,
     applyLook, autoUpdHost, autoUpdOn, autoUpdSet, concedeOn, confirmUnlink, el, esc, fjAll, fjCardOn, fjLook,
     fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, gmPauseOn, goalSeqOn, gsOn,
     gsQuiet, gwOn, gwOpE, hkNow, hostMessage, hotUpdHost, hotUpdOn, hotUpdSet, labInfmSet, labOn, labSet,
@@ -13,9 +13,31 @@
     ovResetPlaces, ovSet, ovckIs, overlayHostTick, packFx, pinOn, pinSet, playTone, pmBoxSync, pmPackLate, pmQuiet,
     pmStyle, pnDef, popOn, popPreTxt, popPreset, popPresetOf, ppMerge, ppOn, raceOn, render, sgOn, showView,
     sndMode, sndSet, soundButton, state, tacCfg, tacSet, themeNow, toast, toastSec, v6On, winSwOn,
-    winSwSet, winWayNow, ysDetected, ysHostOk, ysLabHtml, ysMode, ysModeApply, zoomAuto, zoomNow
+    winSwSet, winWayNow, ysDetected, ysHostOk, ysMode, ysModeApply, zoomAuto, zoomNow
     , ovckSet, sndChoice, sndLabel, sndSetKind, toastOptions
   } = hooks;
+
+  var YG_DISCLAIMER = '<div class="ns-legal"><p><b>야고비는 무료 · 비공식 팬 메이드 도구예요.</b> Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요. 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 사용자가 직접 설치한 로고 팩에서 오며 권리는 각 권리자에게 있어요. 스코어보드 디자인은 중계 스타일에서 영감을 받은 자체 디자인이에요. 비상업적 용도로 무료 배포돼요. 후원 · 기부 · 스폰서 · 유료 기능 없이 팬으로서 만들고 있어요. 팬 채팅의 \'후원\'은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.</p>'
+    + '<p lang="en">Yagobi is a free, unofficial fan-made tool, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster. It ships no official logos or trademarks; logos shown come from logo packs users install themselves and belong to their owners. Scoreboard designs are original works inspired by broadcast styles. Distributed free for non-commercial use. Yagobi accepts no donations, sponsorships or payments of any kind; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.</p></div>';
+  function ysLabHtml(opt, seg) {
+    if (!hooks.ysForm) return hooks.ysLabHtml(opt, seg); // older mini bundle
+    const [YS_HOST, YS_PRE, YS_NOTE, ysStatusText] = hooks.ysForm();
+    var cur = YS_HOST ? (YS_HOST.want || YS_HOST.cur) : '';
+    return '<div class="st-grid st-g1 ns-ysw">' + opt('🧮 Yagobi Stat · FM 경기 평점 공식' + '<i class="yg-lab">🧪 실험</i>', '골은 여전히 가장 크게, 골 · 도움이 없어도 차단 · 패스 · 선방을 FM 안에서 드물게 잘하면 제대로 · 포지션끼리 공정하게 · FM이 꺼져 있을 때 바뀌고 다음 경기부터 적용 · 기본은 FM 원본',
+      seg('data-nsys', YS_PRE.map(function (p) { return [p[0], p[1]]; }), cur), 'st-wide') + '</div>'
+      + '<p class="st-note ns-ysst">' + esc(ysStatusText(YS_HOST)) + '</p>'
+      + '<p class="st-note ns-ysd">' + YS_PRE.map(function (p) { return '<b>' + p[1] + '</b> ' + esc(p[2]); }).join('<br>') + '<br><i>' + esc(YS_NOTE) + '</i></p>'
+      + '<details class="st-note ns-ysx"><summary><b>❓ 왜 만들었고, 점수는 어떻게 나와요?</b></summary>'
+      + '<p><b>왜</b> · FM 기본 평점은 골 넣은 공격수에게 유리해요. 골 · 도움 없이 차단 · 패스 · 선방으로 경기를 지배한 선수는 6점대에 머무는 일이 많았어요. 그래서 골은 여전히 가장 크게 두고, 다른 포지션의 좋은 경기도 제대로 보이게 만들었어요. 실제 FM 경기 112경기 · 2,283명(우리 팀 + 상대 팀) 기록으로 맞췄고, 평균은 FM과 거의 같아요 (후함만 +0.1).</p>'
+      + '<p><b>어떻게</b> · FM과 같은 방식으로, FM 엔진이 경기 중에 직접 계산해요.<br>'
+      + '① 6.70에서 시작 → ② 기록마다 더하고 빼기 → ③ 출전 시간 보정 → ④ 결승골 · 좋은 골 같은 FM 보너스는 그대로<br>'
+      + '• 골 약 +1.1 · 도움 약 +0.65: 가장 큰 점수<br>'
+      + '• 차단 · 태클 · 패스 · 공중볼 · 선방 · 키패스는 "FM 안에서 얼마나 드문가"로: 같은 라인 선수 중간값보다 많을수록 오르고, 상위 10% 수준이면 한 항목에 +0.2~0.3<br>'
+      + '• 포지션 보정: 조용한 경기의 기준선을 맞춰 GK · 수비 · 미드 · 공격 평균이 비슷해요<br>'
+      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고 · 수비수는 실점 · 공중볼 경합 패배 · 태클 실패도 더 깎여요 (1.5.2)</p>'
+      + '<p>경기 리포트의 🧮 평점 해설에서 선수마다 점수가 어떻게 나왔는지 쪼개서 볼 수 있어요.</p></details>'
+      + '<p class="st-note">⚠ 온라인 멀티 커리어에서는 FM 원본으로 두세요 · 다른 평점 · 엔진 모드(예: Realistic Football)와 같이 못 써요 · FM이 업데이트되면 Steam이 원본으로 되돌리고, 야고비가 아는 FM 버전(27.1 · 27.2)이면 FM을 끈 뒤 고른 공식을 다시 넣어요 · 세이브 파일은 건드리지 않아요</p>';
+  }
 
   var ARCH_HELP = '<div class="arch-help">'
     + '<div class="ah-case"><b>① 세이브 하나로 계속 해 왔어요</b><p>예: "Kim - Bradford" 세이브가 벌써 5시즌째인데 야고비는 이번에 처음 깔았어요.</p>'
@@ -99,7 +121,7 @@
       var seq = ovr2.querySelector('[data-stovt="goalseq"]'), fx = ovr2.querySelector('[data-stovt="goal"]');
       if (seq && fx) fx.closest('.st-tog').after(seq.closest('.st-tog'));
       var oz = ovr2.querySelector('.st-ovz'), omf = ovr2.querySelector('.st-omf'); if (oz) ovr2.appendChild(oz); if (omf) ovr2.appendChild(omf); }
-    lay('match', [card('🧩 화면 배치', ['.st-olay'], 'st-cwide st-colay'),   /* ov-lay-v1 (jacob 12-13 17:35 KST '오버레이 설정창도 좀더 깔끔하게'): 배치 → 켜고 끄기 → 창마다 */
+    lay('match', [card('🧩 화면 배치', ['[data-addon-layout]', '[data-addon-alerts]', '.st-olay'], 'st-cwide st-colay'),   /* ov-lay-v1 (jacob 12-13 17:35 KST '오버레이 설정창도 좀더 깔끔하게'): 배치 → 켜고 끄기 → 창마다 */
       card('👀 켜고 끄기', ['.st-ovr'], 'st-cck'),
       card('⚽ 골 · 득점 카드', ['[data-stpm="fjmode"]', '[data-stpm="fjlook"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '.st-fjo']),
       card('📈 정보창 · 📋 선수 판 · 💬 비서', ['.st-gsx-info', '.st-gsx-ppmg', '.st-gsx-pplk', '.st-capc', '[data-stov="hold"]', '[data-nscoach]']),
@@ -163,7 +185,9 @@
         + fold('', '글꼴 · 색약용 색 · 움직임 줄이기', '가끔 바꾸는 화면 설정', '<div class="st-grid st-g1 st-lookx">' + opt('글꼴', '이 PC에 깔려 있는 글꼴만 고를 수 있어요', '<div class="ns-fonts">' + FONTS.map(function (f) { var ok = !f[2] || fontHas(f[2]); return '<button type="button" data-nsfont="' + f[0] + '" class="' + (fontNow() === f[0] ? 'on' : '') + (ok ? '' : ' na') + '"' + (ok ? '' : ' disabled title="이 PC에 없는 글꼴이에요"') + ' style="font-family:' + (f[2] ? "'" + f[2] + "'," : '') + 'inherit"><b>' + f[1] + '</b><small>' + (ok ? '가나다 Aa 123' : 'PC에 없음') + '</small></button>'; }).join('') + '</div>'
           + '<div class="ns-fcustom"><input type="text" maxlength="40" placeholder="다른 글꼴 이름 직접 입력 (예: 나눔바른고딕)" value="' + esc(fontNow().indexOf('custom:') === 0 ? fontNow().slice(7) : '') + '"><button type="button" class="ghost" data-nsfontset="1">적용</button><span class="ns-fmsg"></span></div>', 'st-wide') + '</div>'))
       + sec('match', '⚽', '경기 중', 'FM 경기 화면 위에 야고비가 띄우는 것',
-        (V6S ? capCards() : '') + '<div class="st-grid">' + tog('data-nskey="autogame"', gameAutoOn(), '📺', '경기 시작하면 경기 화면 열기', '켜면 킥오프 때 야고비가 매치센터 경기 화면으로 저절로 넘어가요 · 보던 화면이 있으면 기다려요')
+        (window.__addonEdit && !/[?&](mini|overlay)=1/.test(location.search) ? link('data-addon-layout="1"', '▦', '오버레이 배치 편집', '창 위치 · 크기 · 잠금 · 해상도와 화면 배율별로 저장') : '')
+        + (window.__addonRules && !/[?&](mini|overlay)=1/.test(location.search) ? link('data-addon-alerts="1"', '◉', '조건 알림', '선수 체력 · 이번 경기 누적 경고 · 상대 xG 급증 · 비서 자막 또는 작은 알림') : '')
+        + (V6S ? capCards() : '') + '<div class="st-grid">' + tog('data-nskey="autogame"', gameAutoOn(), '📺', '경기 시작하면 경기 화면 열기', '켜면 킥오프 때 야고비가 매치센터 경기 화면으로 저절로 넘어가요 · 보던 화면이 있으면 기다려요')
         + tog('data-nskey="gmfirst"', gmFirstOn(), '🟧', '경기 화면 맨 위에 점수 고정', '켜면 아래로 내려도 점수 · 시간 · 교체 알림이 맨 위에 붙어 있어요')
         + tog('data-nskey="gmpause"', gmPauseOn(), '⏸', '야고비에서 경기 멈추기', '켜면 경기 화면에 ⏸ 멈춤 버튼이 생겨요 · 스페이스바로도 멈춰요 · 하프타임은 FM에서')
         + tog('data-nskey="htpop"', popOn('htpop'), '📊', '하프타임 리포트 띄우기', '켜면 하프타임에 경기 기록 · 흐름 · 체력을 한 장으로 보여 줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요')   /* ht-info-v4: on for everyone, not a lab feature */
@@ -608,6 +632,19 @@
       if (e.target.closest('[data-nsrpt]')) { close(); return openDiag(); }
       if (e.target.closest('[data-nsdiag]')) { close(); return openSwitchDiag(); }
       if (e.target.closest('[data-nsdel]')) { close(); return openUninstall(); }
+      if (e.target.closest('[data-addon-alerts]')) {
+        const active = () => state.data && state.data.club && !state.noClub && window.YG.careerKey(state.data,'addon.alerts');
+        const key = active();
+        if (!key) return toast('⚽','구단 확인 필요','세이브를 불러온 뒤 다시 열어 주세요.',false);
+        loadMod('addonbuilder', function () {
+          if (!ov.isConnected || key !== active()) return;
+          const ui = window.YG.mods.addonbuilder;
+          if (ui) ui.open({key, club:state.data.club, current:() => key === active(), apply:window.__addonRules,
+            caption:() => !!ovCfg().cap, toast:() => popOn('toast')});
+        }, function () { toast('⚠','조건 알림을 열지 못했어요','잠시 후 다시 시도해 주세요.',false); });
+        return;
+      }
+      if (e.target.closest('[data-addon-layout]')) { close(); return window.__addonEdit(); }
       if (e.target.closest('[data-nscoach]')) { close(); return openCoachSettings(); }
       var a = e.target.closest('[data-nsall]'); if (!a) return;
       var on = a.getAttribute('data-nsall') === 'on';

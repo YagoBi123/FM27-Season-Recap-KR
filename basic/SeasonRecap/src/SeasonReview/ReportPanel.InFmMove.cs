@@ -536,6 +536,8 @@ namespace SeasonReview {
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;
                     _holder.style.left = left; _holder.style.top = top;
+                    try { _owner.QuickPpMoved(left, top, view.Width * _scale, h); }
+                    catch (Exception e) { _owner.QuickFailure(e); }
                     return;
                 }
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
@@ -661,6 +663,7 @@ namespace SeasonReview {
             _ifAside = aside;
             if (!aside) { AsideShowAll(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
             if (_activeResize?.Id != "subq") _activeResize?.CancelDrag();
+            try { ParkQuick(); } catch (Exception e) { QuickFailure(e); }
             string why = tac ? "FM tactics screen" : "FM dialog";
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
             try { ShowFmBottom(why); } catch (Exception) { }   // fm-bottom-v1: FM's own bar back while its screens are up
@@ -765,6 +768,7 @@ namespace SeasonReview {
             if (_ifAside || _ifAsideChanged) return; // No resize probes, bounds reads or hover restyling on the switch frame.
             _activeResize?.DragResize();
             int t = Environment.TickCount; if (unchecked(t - _hovAt) < 80) return; _hovAt = t;
+            if (_pp4 != null) ExpireSubsNotice();
             SyncResizeCards();
             if (_hovSets.Count == 0) return;
             long t0 = Stopwatch.GetTimestamp();

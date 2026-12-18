@@ -11,8 +11,10 @@
      the lab off. That fold shows just the style row, never the FM 안에 그리기 editor, and pushes a saved style to the web pieces. */
   function onlySet() { return !!(HOST_EL && HOST_EL.hasAttribute && HOST_EL.hasAttribute('data-ifs-set-only')); }
   function syncSet(next) {
-    if (!next || !CFG || !HOST_EL || !HOST_EL.isConnected || saving || SAVE_T || LAST_SAVED !== JSON.stringify(CFG)) return;
+    if (!next || !CFG || styleOps.length || !HOST_EL || !HOST_EL.isConnected || saving || SAVE_T || LAST_SAVED !== JSON.stringify(CFG)) return;
+    var same = CFG.goallook === normGoalLook(next.goallook) && CFG.setchat === (next.setchat === true);
     CFG.goallook = normGoalLook(next.goallook); CFG.setchat = next.setchat === true;
+    if (!same || typeof next.gAuto === 'boolean') CFG.gAuto = ownsChat(next);
     LAST_SAVED = JSON.stringify(CFG);
     render();
   }
@@ -53,6 +55,7 @@
   ];
   // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
   var UI_OPTS = [
+    ['quick', '빠른 설정 패널', '경기 화면 왼쪽 위에서 스타일과 표시 항목을 바꿔요. 다른 항목을 모두 꺼도 남아요.'],
     ['compare', '두 득점 연출 비교', '켜면 함께 보기로 바뀌고 득점 띠와 카드를 양쪽에 표시합니다.'],
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
@@ -89,6 +92,32 @@
 
   var CFG = null, MOVED = {}, SAVE_T = 0, HOST_EL = null, OV_EL = null, OPEN_MAP = {};
   function gAuto(v) { try { if (v === undefined) return localStorage.getItem('yagobi.infm.gchat') === '1'; if (v) localStorage.setItem('yagobi.infm.gchat', '1'); else localStorage.removeItem('yagobi.infm.gchat'); } catch (e) { } return false; }
+
+  // quick-panel: keep an unset preference automatic until a piece is used.
+  function anyPiece(cfg) {
+    return !!(cfg && cfg.pieces && PIECES.some(function (p) { return cfg.pieces[p.id] && cfg.pieces[p.id].on === true; }));
+  }
+  function quickOn() {
+    if (typeof CFG.ui.quick === 'boolean') return CFG.ui.quick;
+    return anyPiece(original && typeof original.on === 'boolean' ? original : CFG);
+  }
+  // The DLL cannot read browser storage. Only use the legacy marker for unmigrated G.
+  function ownsChat(cfg) {
+    return normGoalLook(cfg.goallook) === 'g' && cfg.setchat === true &&
+      (typeof cfg.gAuto === 'boolean' ? cfg.gAuto : gAuto());
+  }
+  // Record clicks, not derived state. Reapply in order to the most recent disk values.
+  var styleOps = [];
+  function changeStyle(cfg, action) {
+    if (typeof action === 'boolean') { cfg.setchat = action; cfg.gAuto = false; return; }
+    var was = normGoalLook(cfg.goallook), auto = ownsChat(cfg);
+    if (action === 'g' && was !== 'g') {
+      auto = cfg.setchat !== true;
+      if (auto) cfg.setchat = true;
+    } else if (action !== 'g' && auto) cfg.setchat = false;
+    cfg.goallook = action;
+    cfg.gAuto = action === 'g' && auto;
+  }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
@@ -373,7 +402,7 @@
   function keepExtras(dst, src) {
     if (!src || typeof src !== 'object' || Array.isArray(src)) return;
     Object.keys(src).forEach(function (k) {
-      if (k === 'resetPlace' || k === 'resetSize' || k === 'moved' || k === 'sizes' || k === 'txt' || k === 'panelStatus' || k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      if (k === 'cfgTag' || k === 'baseCfgTag' || k === 'resetPlace' || k === 'resetSize' || k === 'moved' || k === 'sizes' || k === 'txt' || k === 'panelStatus' || k === '__proto__' || k === 'constructor' || k === 'prototype') return;
       if (!Object.prototype.hasOwnProperty.call(dst, k)) dst[k] = src[k];
       else if (dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) keepExtras(dst[k], src[k]);
     });
@@ -435,7 +464,7 @@
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
     pcs.info.table = true; pcs.info.rot = 8;
     // ppmix-v1: default pp.cols matches mock order ('pos,card,ga,cond,rt'; body off by default, bench folded by default)
-    pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.cap = false;   /* cap-dock-v1: 비서 한 줄 on the in-FM 선수 기록 판 (follows 비서 모양 '선수 기록 판 위') */ pcs.pp.cols = PP_DEF_COLS.slice();
+    pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.subbtn = false; pcs.pp.cap = false;   /* cap-dock-v1: 비서 한 줄 on the in-FM 선수 기록 판 (follows 비서 모양 '선수 기록 판 위') */ pcs.pp.cols = PP_DEF_COLS.slice();
     pcs.goal.hold = 7;
     pcs.coin.chip = false; pcs.coin.cards = pcs.coin.flash = true;
     pcs.scorer.season = true;
@@ -475,6 +504,8 @@
     var base = defaultCfg();
     base.goallook = normGoalLook(raw && raw.goallook);
     base.setchat = !!raw && raw.setchat === true;
+    base.gAuto = !!raw && ownsChat(raw);
+    if (raw && raw.ui && typeof raw.ui.quick === 'boolean') base.ui.quick = raw.ui.quick;
     txtLooks = {};
     String(txt || '').toLowerCase().split(/[\s,]+/).forEach(function (word) {
       var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit)$/.exec(word);
@@ -521,6 +552,7 @@
         if (s.rows === 11 || s.rows === 16) d.rows = s.rows;
         if (s.sort === 'pos' || s.sort === 'rat') d.sort = s.sort;
         if (typeof s.cond === 'boolean') d.cond = s.cond;
+        if (typeof s.subbtn === 'boolean') d.subbtn = s.subbtn;
         if (typeof s.bench === 'boolean') d.bench = s.bench; // pp-bench-set-v1
         if (typeof s.cap === 'boolean') d.cap = s.cap;   // cap-dock-v1
         // ppmix-v1: read ordered pp.cols (array or csv string)
@@ -566,35 +598,74 @@
 
   function styleOnly(cand) {
     if (!LAST_SAVED) return false;
-    try { var x = JSON.parse(cand), y = JSON.parse(LAST_SAVED); delete x.goallook; delete x.setchat; delete y.goallook; delete y.setchat; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return false; }
+    try { var x = JSON.parse(cand), y = JSON.parse(LAST_SAVED); delete x.goallook; delete x.setchat; delete x.gAuto; delete y.goallook; delete y.setchat; delete y.gAuto; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return false; }
   }
+  // The open settings fold may predate a save made inside FM. Patch only edited
+  // leaves onto a fresh copy. Unknown fields, wardrobe keys and PP column order survive.
+  function mergeEdits(dst, before, after, top) {
+    Object.keys(after).forEach(function (k) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype' ||
+          (top && (k === 'goallook' || k === 'setchat' || k === 'gAuto'))) return;
+      var v = after[k], prev = before && before[k];
+      if (JSON.stringify(v) === JSON.stringify(prev)) return;
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        if (!dst[k] || typeof dst[k] !== 'object' || Array.isArray(dst[k])) dst[k] = {};
+        mergeEdits(dst[k], prev, v, false);
+      } else dst[k] = v;
+    });
+  }
+
   function saveChanges() {
     SAVE_T = 0;
     if (saving) return;
-    var cand = JSON.stringify(CFG), payload = JSON.parse(cand);
-    // style-keep-v1 (PC 6.0.32: picking a 중계 스타일 turned the worn "set" hall into muk): a change that touches only the style
-    // keys (goallook / setchat), or any save from the set-only fold, writes the loaded file back with just those two keys
-    // changed, so the worn set, pieces and every other key stay exactly as they were.
-    if (original && (onlySet() || styleOnly(cand))) { payload = JSON.parse(JSON.stringify(original)); payload.goallook = CFG.goallook; payload.setchat = CFG.setchat === true; }
-    else keepExtras(payload, original);
+    var cand = JSON.stringify(CFG), chosen = JSON.parse(cand), baseline = JSON.parse(LAST_SAVED || '{}');
+    var stylesOnly = onlySet() || styleOnly(cand), ops = styleOps.slice(), payload, latestTxt;
     var place = pendingPlaces.values().next().value;
     var sizes = Array.from(pendingSizes);
-    if (cand === LAST_SAVED && !place && !sizes.length) { setStatus('준비됨'); return; }
-    if (place) payload.resetPlace = place;
-    if (sizes.length) payload.resetSize = sizes;
-    var body = JSON.stringify(payload);
-    if (new TextEncoder().encode(body).length > 8192) { setStatus('설정 용량이 8KB를 넘었어요'); return; }
+    if (cand === LAST_SAVED && !place && !sizes.length && !ops.length) { setStatus('준비됨'); return; }
     pendingPlaces.delete(place);
     pendingSizes.clear();
     saving = true;
     setStatus('⏳ 저장 중…');
-    fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+    fetch('/api/infm/config', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (fresh) {
+        var raw = fresh && (fresh.cfg || (typeof fresh.on === 'boolean' ? fresh : null));
+        if (!raw || Array.isArray(raw) || typeof raw !== 'object' || fresh.ok === false) throw new Error('read');
+        latestTxt = fresh.txt;
+        payload = {};
+        keepExtras(payload, raw);
+        var shouldKeep = anyPiece(payload) || (typeof raw.on !== 'boolean' && anyPiece(baseline));
+        if (!stylesOnly) {
+          // First non-style save still seeds the effective TXT choices.
+          if (typeof raw.on !== 'boolean') keepExtras(payload, baseline);
+          mergeEdits(payload, baseline, chosen, true);
+          if (!payload.ui || typeof payload.ui !== 'object' || Array.isArray(payload.ui)) payload.ui = {};
+          if (typeof payload.ui.quick !== 'boolean' && (shouldKeep || anyPiece(payload))) payload.ui.quick = true;
+        }
+        ops.forEach(function (op) { changeStyle(payload, op); });
+        if (place) payload.resetPlace = place;
+        if (sizes.length) payload.resetSize = sizes;
+        if (/^[a-f0-9]{64}$/i.test(fresh.cfgTag || '')) payload.baseCfgTag = fresh.cfgTag;
+        var body = JSON.stringify(payload);
+        if (new TextEncoder().encode(body).length > 8192) throw new Error('size');
+        return fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body });
+      })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
+        if (j && j.conflict) throw new Error('conflict');
         if (!j || j.ok === false) throw new Error('config');
-        LAST_SAVED = cand;
-        original = JSON.parse(body); delete original.resetPlace; delete original.resetSize;   // style-keep-v1b (Fable 19 FIX-1): the next style-only save starts from what is on disk now
-        try { if (window.YG && YG.matchSet) YG.matchSet.accept(payload); } catch (e) { }   // set-only-v1: saved style reaches 정보창 / 선수 기록 판 / chat now
+        var changed = cand !== JSON.stringify(CFG) || styleOps.length !== ops.length;
+        styleOps.splice(0, ops.length);
+        delete payload.baseCfgTag; delete payload.resetPlace; delete payload.resetSize;
+        original = j.cfg || payload;
+        if (typeof original.gAuto === 'boolean') gAuto(ownsChat(original));
+        if (!changed) {
+          CFG = normCfg(original, j.txt == null ? latestTxt : j.txt);
+          LAST_SAVED = JSON.stringify(CFG);
+          if (cand !== LAST_SAVED) render();
+        } else LAST_SAVED = cand;
+        try { if (window.YG && YG.matchSet) YG.matchSet.accept(original); } catch (e) { }
         if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh();
         if (Array.isArray(j.moved)) {
           MOVED = {};
@@ -606,13 +677,22 @@
         preview();
         setStatus(TXT_OFF ? '✓ 저장됨 · TXT에서 꺼짐' : '✓ 저장됨 · 3초 안에 FM 화면에 반영돼요');
         saving = false;
-        if (pendingPlaces.size || pendingSizes.size || cand !== JSON.stringify(CFG)) scheduleSave();
+        if (pendingPlaces.size || pendingSizes.size || changed || styleOps.length) scheduleSave();
       })
-      .catch(function () {
+      .catch(function (error) {
         saving = false;
         if (place) pendingPlaces.add(place);
         sizes.forEach(function (id) { pendingSizes.add(id); });
-        setStatus('⚠ 저장 실패 · 연결을 확인해 주세요');
+        // A failed style click must not get replayed by an unrelated later edit.
+        if (ops.length && styleOps.length === ops.length && CFG && LAST_SAVED) {
+          styleOps.length = 0;
+          CFG.goallook = baseline.goallook;
+          CFG.setchat = baseline.setchat;
+          CFG.gAuto = baseline.gAuto;
+          render();
+        }
+        setStatus(error.message === 'size' ? '설정 용량이 8KB를 넘었어요' :
+          error.message === 'conflict' ? 'FM에서 설정이 바뀌었어요. 다시 선택해 주세요.' : '⚠ 저장 실패 · 연결을 확인해 주세요');
       });
   }
 
@@ -741,6 +821,8 @@
       var onMap = {};
       pcfg.cols.forEach(function (k) { onMap[k] = 1; });
       return '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
+        + '<div class="ifs-row"><span>교체 ↗ 버튼</span>' + segHtml('pbool', 'pp.subbtn', [['0', '끄기'], ['1', '켜기']], pcfg.subbtn === true ? '1' : '0') + '</div>'
+        + '<small>FM의 전술 화면(교체하는 곳)만 엽니다. 선수 선택과 확정은 FM에서 해요. 버튼을 찾지 못하면 안내만 표시합니다.</small>'
         + '<div class="ifs-row"><span>후보 칸 처음 모습</span>' + segHtml('pbool', 'pp.bench', [['0', '접기'], ['1', '펼치기']], pcfg.bench === true ? '1' : '0') + '</div>'
         + '<div class="ifs-row"><span>표시할 열과 순서</span><small style="color:var(--muted,#9aa4b5)">이름은 항상 표시 · ▲▼ 또는 끌어서 순서 변경</small>'
         + '<div class="ifs-cols">'
@@ -871,8 +953,8 @@
     var ordered = first.map(function (id) { return PIECES.find(function (p) { return p.id === id; }); })
       .concat(PIECES.filter(function (m) { return first.indexOf(m.id) < 0; }));
     function uiRow(o) {
-      var on = CFG.ui[o[0]] !== false;
-      return '<div class="ifs-pref' + (o[0] === 'bottom' ? ' ifs-section' : '') + '"><div><b>' + esc(o[1]) + '</b><small>' + esc(o[2]) +
+      var on = o[0] === 'quick' ? quickOn() : CFG.ui[o[0]] !== false;
+      return '<div class="ifs-pref' + (o[0] === 'bottom' || o[0] === 'quick' ? ' ifs-section' : '') + '"><div><b>' + esc(o[1]) + '</b><small>' + esc(o[2]) +
         '</small></div><button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] +
         '" aria-label="' + esc(o[1]) + '" aria-pressed="' + on + '">' + (on ? '켬' : '끔') + '</button></div>';
     }
@@ -887,9 +969,9 @@
       + '</div>'
       + '<div class="ifs-st"><b>표시할 항목　' + chosen + ' / ' + PIECES.length + ' 선택</b><span class="ifs-msg" role="status">' + esc(oldStatus ? oldStatus.textContent : '설정 확인') + '</span></div>'
       + '<div class="ifs-list">' + ordered.map(pieceHtml).join('') + '</div></details>'
-      + UI_OPTS.filter(function (o) { return o[0] === 'bottom'; }).map(uiRow).join('')
+      + UI_OPTS.filter(function (o) { return o[0] === 'bottom' || o[0] === 'quick'; }).map(uiRow).join('')
       + fold('common', '고급 설정', '두 득점 연출 비교 · 창 동작 · 적용 조건')
-      + UI_OPTS.filter(function (o) { return o[0] !== 'bottom'; }).map(uiRow).join('')
+      + UI_OPTS.filter(function (o) { return o[0] !== 'bottom' && o[0] !== 'quick'; }).map(uiRow).join('')
       + '<div class="ifs-pref"><small>실험 파일(yagobi-infm.txt)이 꺼져 있으면 별도 선택과 관계없이 표시되지 않습니다. '
       + '파일이 없으면 FM 아래 선수 줄만 제어할 수 있습니다. 파일이 켜져 있을 때는 저장 시점이 같거나 더 최근인 전체 끔이 우선합니다. '
       + '파일에서 항목을 나중에 지정하면 득점·선수판·자막 등의 실제 표시가 달라질 수 있습니다. '
@@ -989,7 +1071,7 @@
       render(); scheduleSave(); return;
     }
     if (act === 'ui') {
-      CFG.ui[v] = CFG.ui[v] === false;
+      CFG.ui[v] = v === 'quick' ? !quickOn() : CFG.ui[v] === false;
       if (v === 'compare' && CFG.ui.compare) CFG.webMode = 'both';
       render(); scheduleSave(); return;
     }
@@ -998,11 +1080,8 @@
       if (!READ_OK) { setStatus('연결 대기 · 스타일을 저장할 수 없어요. FM과 연결된 뒤 다시 골라 주세요.'); return; }   // Fable 17 S-1: no pressed look that never saves
       // Enter G explicitly. Saved opt-outs survive sync, repaint and repeated clicks.
       var nextLook = normGoalLook(v);
-      // g-chat-v1 (Fable FIX-1, jacob 12-17 '채팅은 원래버전 유지'): G turns the fan-chat switch on only if it was off,
-      //   remembers that, and turns it back off when leaving G unless the user touched the switch meanwhile.
-      if (nextLook === 'g' && CFG.goallook !== 'g' && !CFG.setchat) { CFG.setchat = true; gAuto(true); }
-      else if (nextLook !== 'g' && CFG.goallook === 'g' && gAuto()) { CFG.setchat = false; gAuto(false); }
-      CFG.goallook = nextLook;
+      styleOps.push(nextLook);
+      changeStyle(CFG, nextLook);
       render(); scheduleSave();
       var current = HOST_EL.querySelector('[data-ifs="goallook"][aria-pressed="true"]');
       if (current) current.focus({ preventScroll: true });
@@ -1101,7 +1180,8 @@
     if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
     if (t.getAttribute('data-ifs-setchat')) {
       if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
-      CFG.setchat = !!t.checked; gAuto(false);
+      styleOps.push(!!t.checked);
+      changeStyle(CFG, !!t.checked);
       scheduleSave();
       return;
     }
@@ -1146,6 +1226,7 @@
       .then(function (j) {
         if (HOST_EL !== el) return;
         masterEdited = false;
+        styleOps.length = 0;
         SIZES = j && j.sizes || {};
         MOVED = {};
         if (j && Array.isArray(j.moved)) j.moved.forEach(function (m) { MOVED[m] = 1; });

@@ -92,6 +92,10 @@ def size(rs, k): v = [r.get('files', {}).get(k) for r in rs]; v = [x for x in v 
 sb, sh = size(B, 'total_kb'), size(H, 'total_kb')
 if sb and sh and sh > sb * 1.10: warns.append('파일 크기 %d KB → %d KB (+%d%%)' % (sb, sh, round((sh / sb - 1) * 100)))
 
+from entry_compare import compare_entries
+entry_fails, entry_warns, entry_lines = compare_entries(OUT, BL, HL, os.environ.get('YG_REQUIRE_ENTRIES') == '1')
+fails.extend(entry_fails)
+warns.extend(entry_warns)
 verdict = 'FAIL' if fails else 'PASS'
 L = ['# 야고비 무게 점검: %s' % ('❌ 실패' if fails else '✅ 통과'), '',
      '- 이전: **%s** · 새 버전: **%s** · 반복 %d회 (각 화면 %s초)' % (BL, HL, min(len(B), len(H)), B[0].get('secs')),
@@ -106,6 +110,7 @@ for k in ('app.js', 'app.css', 'mods', 'total_kb'):
 L += ['', '## 에러', '', '- 새 버전 에러 %d개, 그중 이전 버전엔 없던 것 %d개' % (len(he), len(new_err))] + ['  - [%s] %s' % x for x in list(he.values())[:15]]
 L += ['', '판정 규칙: 새 버전이 이전보다 (비율 한도) **그리고** (절대 한도) 이상 나쁘고, 그 차이가 반복 측정 흔들림의 2배보다 클 때만 ❌. 규칙은 `dev/perf/compare.py` 맨 위 RULES.', '',
       'FM 프레임(fps)과 야고비 ms/frame은 여기서 못 잰다 → PC 점검 `dev/perf/pc/` (README 참고).']
+L.extend(entry_lines)
 open(os.path.join(OUT, 'report.md'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 json.dump({'verdict': verdict, 'fails': fails, 'warns': warns, 'base': BL, 'head': HL}, open(os.path.join(OUT, 'result.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('\n'.join(L[:3 + len(fails) + len(warns) + 6])); print('\n=> %s  (%s)' % (verdict, os.path.join(OUT, 'report.md')))
