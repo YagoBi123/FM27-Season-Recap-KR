@@ -516,7 +516,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         draws += +row.drawn;
         losses += +row.lost;
       }
-      return wins === losses && draws % 2 === 0;
+      return wins > 0 && wins === losses && draws % 2 === 0 || wins === 0 && draws > 0 && draws % 2 === 0;
     }
     function lrMast(d, s, ppg) {
       const part = (k, v, cls) => '<span>' + esc(k) + '<b class="gx7-' + cls + '">' + esc(v) + '</b></span>';
