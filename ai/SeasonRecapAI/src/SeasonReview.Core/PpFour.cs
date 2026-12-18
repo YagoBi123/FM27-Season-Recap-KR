@@ -21,6 +21,22 @@ namespace SeasonReview
             return 4;
         }
 
+        // pos-line-v1 (jacob 12-19 '포지션순서가이상해'): inside one group, order by pitch line
+        // (D, WB, DM, M, AM, ST) then right, centre, left; equal codes keep FM's order.
+        internal static int Fine(string position)
+        {
+            if (string.IsNullOrWhiteSpace(position)) return 99;
+            string p = position.Trim().ToUpperInvariant();
+            int line = p.StartsWith("GK") ? 0 : p.StartsWith("SW") ? 1 : p.StartsWith("WB") || p is "LWB" or "RWB" ? 3
+                : p.StartsWith("DM") || p == "CDM" ? 4 : p.StartsWith("AM") || p == "CAM" || p is "LW" or "RW" ? 6
+                : p.StartsWith("ST") || p.StartsWith("F") || p == "CF" ? 7 : p.StartsWith("D") || p is "CB" or "LB" or "RB" ? 2
+                : p.StartsWith("M") || p is "CM" or "LM" or "RM" ? 5 : 9;
+            char e = p[p.Length - 1], s0 = p[0];
+            int side = p is "LB" or "RB" or "LM" or "RM" or "LW" or "RW" or "LWB" or "RWB" ? (s0 == 'R' ? 0 : 2)
+                : e == 'R' ? 0 : e == 'L' ? 2 : 1;
+            return line * 3 + side;
+        }
+
         internal static string GroupName(int group) => group switch
         {
             0 => "골키퍼", 1 => "수비", 2 => "미드필드", 3 => "공격", 5 => "교체되어 나감", _ => "기타"

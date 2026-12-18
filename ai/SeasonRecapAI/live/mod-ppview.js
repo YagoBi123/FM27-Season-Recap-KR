@@ -432,6 +432,13 @@
   function group4(ps, off) {
     return off ? 5 : ps === 'GK' ? 0 : /^(DM|M|CM|AM)/.test(ps) ? 2 : /^(D|WB|SW)/.test(ps) ? 1 : /^(F|ST|CF)/.test(ps) ? 3 : 4;
   }
+  // pos-line-v1 (jacob 12-19 '포지션순서가이상해'): inside a group, pitch line (D, WB, DM, M, AM, ST) then right, centre, left
+  function fine4(ps) {
+    var p = String(ps || '').toUpperCase(); if (!p) return 99;
+    var line = /^GK/.test(p) ? 0 : /^SW/.test(p) ? 1 : /^(WB|LWB|RWB)/.test(p) ? 3 : /^(DM|CDM)/.test(p) ? 4 : /^(AM|CAM|LW$|RW$)/.test(p) ? 6 : /^(ST|F|CF)/.test(p) ? 7 : /^(D|CB|LB|RB)/.test(p) ? 2 : /^(M|CM|LM|RM)/.test(p) ? 5 : 9;
+    var e = p.charAt(p.length - 1), side = /^(LB|RB|LM|RM|LW|RW|LWB|RWB)$/.test(p) ? (p.charAt(0) === 'R' ? 0 : 2) : e === 'R' ? 0 : e === 'L' ? 2 : 1;
+    return line * 3 + side;
+  }
   function byRating4(a, b) {
     return (b.rating || 0) - (a.rating || 0) || (b.p.goals || 0) - (a.p.goals || 0) || (b.p.assists || 0) - (a.p.assists || 0);
   }
@@ -448,7 +455,7 @@
         pos: ps, g: group4(ps, off), off: !!off, rating: num4(p.rating), cond: num4(p.cond),
         fid: p.id != null ? p.id : (squad.get(name) || {}).id };   // pp-pos-face-v1
     }
-    var active = men.map(item).sort(function (a, b) { return a.g - b.g; });
+    var active = men.map(item).sort(function (a, b) { return a.g - b.g || (a.g < 5 ? fine4(a.pos) - fine4(b.pos) : 0); });
     active.forEach(function (x) { played.add(x.name); });
     var bench = ((home ? m.hBench : m.aBench) || []).filter(function (p) { return valid4(p) && !played.has(cleanName(p.name)); }).map(item);
     var ranked = active.filter(function (x) { return x.rating > 0; }).sort(byRating4);
