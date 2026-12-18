@@ -11,6 +11,7 @@ namespace SeasonReview
         internal bool Visible = false;
         internal bool BlockNext = false;
         internal int Serial = 0;
+        internal long DownAt = -1;
 
         internal void Clear()
         {
@@ -21,6 +22,7 @@ namespace SeasonReview
             this.Visible = false;
             this.BlockNext = false;
             this.Serial = 0;
+            this.DownAt = -1;
         }
 
         internal bool Sample(long ms, int ours, int theirs, bool banner)
@@ -47,8 +49,11 @@ namespace SeasonReview
             {
                 this.Our = ours;
                 this.Their = theirs;
+                // ng-void-v1 (PC kit9 m3: VAR took back the 10′ goal → the block stayed for 13 minutes and the real 23′ goal got
+                //   no quick card). The block only covers the same goal coming back, so it ends 30 s after the score went down.
+                if (this.BlockNext && this.DownAt >= 0 && ms - this.DownAt > 30000) this.BlockNext = false;
                 bool allowed = single && !this.BlockNext && !down;
-                if (down) this.BlockNext = true;
+                if (down) { this.BlockNext = true; this.DownAt = ms; }
                 else if (single) this.BlockNext = false;
                 // A single uninterrupted banner cannot serve two increases.
                 if (!allowed || (this.Rise >= 0 && this.Edge >= 0 && !opening))
