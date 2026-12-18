@@ -89,6 +89,19 @@ namespace SeasonReview
                     var name = d.Objectives?.FirstOrDefault(o => o?.Competition == d.Division)?.Name?.Trim();
                     if (CoverKnown(name)) Goal = name;
                 }
+                // rcx-home-goal-v1 (PC k634 Birmingham): the panel's read can come before FM fills the board's
+                // objectives ('no competition objectives'), while the live read a little later has them and 홈 shows
+                // the goal. Take it from the latest live read of the same club, division and season.
+                if (Goal == null && CoverKnown(d.Division))
+                {
+                    var live = LiveHub.LastSeasonData;
+                    if (live != null && live != d && live.Division == d.Division && live.Season == d.Season &&
+                        (live.Club == d.Club || (CoverKnown(d.ClubLongName) && live.ClubLongName == d.ClubLongName)))
+                    {
+                        var name = live.Objectives?.FirstOrDefault(o => o?.Competition == d.Division)?.Name?.Trim();
+                        if (CoverKnown(name)) Goal = name;
+                    }
+                }
                 if (Position.HasValue && Goal != null && size > 0) Target = GoalRank(Goal, size);
 
                 // Do not turn a missing date, a partial history or a points deduction

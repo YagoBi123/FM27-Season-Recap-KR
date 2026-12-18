@@ -246,5 +246,27 @@ namespace SeasonReview.Tests
             Assert.NotEmpty(v.Award);
             Assert.Null(Project(new SeasonData()).Points);
         }
+
+        [Fact]
+        public void GoalFallsBackToLatestLiveReadOfSameSeason()
+        {
+            var keep = LiveHub.LastSeasonData;
+            try
+            {
+                var d = new SeasonData { Club = "버밍엄", Division = "리그", Season = "2026/27", LeagueSize = 24, LeaguePosition = 3 };
+                d.Unavailable.Add("objectives");
+                var live = new SeasonData { Club = "버밍엄", Division = "리그", Season = "2026/27" };
+                live.Objectives.Add(new Objective { Competition = "리그", Name = "플레이오프 진출" });
+                LiveHub.LastSeasonData = live;
+                var v = Project(d);
+                Assert.Equal("플레이오프 진출", v.Goal);
+                Assert.Equal(6, v.Target);
+                live.Club = "레이턴";
+                Assert.Null(Project(d).Goal);
+                live.Club = "버밍엄"; live.Season = "2027/28";
+                Assert.Null(Project(d).Goal);
+            }
+            finally { LiveHub.LastSeasonData = keep; }
+        }
     }
 }
