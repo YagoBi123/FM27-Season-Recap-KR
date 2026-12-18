@@ -49,6 +49,9 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { stats.Clear(); /* optional: goals/assists still work */ }
+            // Fable S-1: the first days of a new season can still hold last season's read (≤10 days, refreshed every 7).
+            // A value no one reaches in the minutes this squad row has played means the read is not this season's → drop it all.
+            if (stats.Count(kv => kv.Value.Any(v => v.Key is "kp" or "tkc" or "int" or "sv" && v.Value > kv.Key.Minutes / 9.0 + 2)) >= 2) stats.Clear();
 
             var table = new Table
             {

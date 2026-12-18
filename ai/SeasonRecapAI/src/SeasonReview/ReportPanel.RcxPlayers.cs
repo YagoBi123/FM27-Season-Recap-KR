@@ -491,14 +491,19 @@ namespace SeasonReview
             var blocks = Rx.Doc.Sections.Where(s => s.Id == "lineup").SelectMany(s => s.Blocks).ToList();
             int at = blocks.FindIndex(b => b is Subheading sh && sh.Key == ReportBuilder.LeadersKey);
             var table = at >= 0 && at + 1 < blocks.Count ? blocks[at + 1] as Table : null;
-            if (table == null || table.Headers.Length < 4 || table.Rows.Count == 0)
-            {
-                var wait = RxCard(host, "시즌 기록 왕", 0f, "FM 시즌 기록");
-                RxLabel(RxLine(wait, RxRow), "득점·도움 말고도 기록이 쌓이면 부문별 1–5위를 보여줘요.", 14f, DimColor);
-                return;
-            }
             string At(string[] r, int i) => i < r.Length ? r[i] ?? "" : "";
-            var groups = table.Rows.GroupBy(r => At(r, 0)).ToList();
+            var rows = table != null && table.Headers.Length >= 4 ? table.Rows.ToList() : new System.Collections.Generic.List<string[]>();
+            if (rows.Count == 0)
+            {
+                // Fable S-2: no leaders table (old or rebuilt recap without FM's season stats) → 득점왕·도움왕 from the squad rows, never an empty page
+                foreach (var (label, unit, pick) in new (string, string, Func<PlayerSeason, int>)[] { ("득점왕", "골", p => p.Goals), ("도움왕", "도움", p => p.Assists) })
+                {
+                    var top = Rx.Players.Rows.Where(p => pick(p) > 0).OrderByDescending(pick).ThenByDescending(p => p.Appearances).Take(5).ToList();
+                    foreach (var p in top) rows.Add(new[] { label, (1 + top.Count(o => pick(o) > pick(p))).ToString(), p.Name, pick(p) + unit });
+                }
+                if (rows.Count == 0) { RxEmpty(RxCard(host, "시즌 기록 왕", 0f, "FM 시즌 기록")); return; }
+            }
+            var groups = rows.GroupBy(r => At(r, 0)).ToList();
             int per = RxTwoColumns ? 3 : 1;
             for (int g = 0; g < groups.Count; g += per)
             {
