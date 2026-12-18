@@ -220,6 +220,24 @@ namespace SeasonReview
             {
                 for (int i = 0; i < _handles.Length; ++i) AddGrip(box, (Grip)i, right);
                 _corner = _handles[(int)Grip.Corner];
+                // edge-why-v1 (PC kit2/kit3: pp right-edge drag opened a row, no resize): a press within 24 px of the box's
+                // left/right edge that did not land on a grip logs what took it and where the grip was (≤ 10 lines per card).
+                var miss = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
+                {
+                    try
+                    {
+                        if (e.button != 0 || _resizeLines >= 10) return;
+                        var bb = box.worldBound; float px = e.position.x;
+                        if (!(px >= bb.xMax - 24f || px <= bb.xMin + 24f)) return;
+                        VisualElement t = null; try { t = (e.target as Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)?.TryCast<VisualElement>(); } catch (Exception) { }
+                        for (var q = t; q != null; q = q.parent) foreach (var hnd in _handles) if (ReferenceEquals(q, hnd)) return;
+                        var g = _handles[(int)Grip.Right]; var gb = g?.worldBound ?? default;
+                        ResizeLog(FormattableString.Invariant($"edge miss x={px:0} box={bb.xMin:0}-{bb.xMax:0} grip={gb.xMin:0}-{gb.xMax:0} y{gb.yMin:0}-{gb.yMax:0} vis={g?.resolvedStyle.visibility} disp={g?.resolvedStyle.display} hot={_rszHot} on={_resizeOn} target={t?.name}/{t?.GetType().Name} idx={(g?.parent == null ? -1 : g.parent.IndexOf(g))}/{g?.parent?.childCount}"));
+                    }
+                    catch (Exception) { }
+                }));
+                box.RegisterCallback(miss, TrickleDown.TrickleDown);
+                _sizeCallbacks.Add(miss);
                 _cornerFolded = Id == "month" ? owner._moMin : Folded;
                 _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
                 owner._hovSets.Add(_sizeHover);
