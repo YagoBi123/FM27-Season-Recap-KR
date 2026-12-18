@@ -320,9 +320,8 @@ namespace SeasonReview
             // Never turn the rating leader or a game award into a ballot winner.
             RxHomeText(card, "야고비 수상 기록", SeasonGold, true);
             string line = null;
-            if (_model != null && !PotmLines.TryGetValue(_model, out line) &&
-                (_model.Source == null || !PotmLines.TryGetValue(_model.Source, out line)) && _model.Key != null)
-                PotmLines.TryGetValue(_model.Key, out line);
+            if (_model != null && !PotmLines.TryGetValue(_model, out line) && _model.Source != null)
+                PotmLines.TryGetValue(_model.Source, out line); // basic PanelModel has no Key
             RxHomeText(card, line ?? "이 결산에 연결된 수상 기록이 없어요.", line == null ? DimColor : TextColor);
         }
     }
