@@ -215,6 +215,8 @@
   #drawerCard .pw2-stats{display:grid;grid-area:stats;gap:var(--pw-gap);min-width:0;container-type:inline-size;container-name:pw2stats}
   #drawerCard .pw2-panel{box-sizing:border-box;align-self:stretch}
   #drawerCard .pw2-trend{grid-column:1/-1}
+  /* pw-dup-v1 (PC k634 2560): the gfx61 profile block repeats the same 10 ratings and the squad goal bars → one view */
+  #drawerCard:has(.pw2-trend) .g61.g61-player{display:none}
   #drawerCard .pw2-head,#drawerCard .pw2-key{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:var(--pw-sm)}
   #drawerCard .pw2 h3{margin:0;color:var(--ink);font-size:var(--pw-h);line-height:1.25;letter-spacing:-.03em;font-weight:800}
   #drawerCard .pw2-avg{margin-left:auto}
