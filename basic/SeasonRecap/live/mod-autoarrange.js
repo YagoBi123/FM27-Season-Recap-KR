@@ -81,10 +81,10 @@
     var conflicts = [], weight = [], rows = [], best = {}, loss = Infinity;
     ids.forEach(function (k, i) {
       var a = boxes[k], near = ideal(k, a, W, H), m = 0;
-      ids.forEach(function (other, j) { if (i !== j && area(a, boxes[other], 0)) m |= 1 << j; });
+      ids.forEach(function (other, j) { if (i !== j && area(a, boxes[other], 0) && !(a.pref === 2 && boxes[other].pref === 2)) m |= 1 << j; });   /* aa-hand-v1 (jacob 12-18 '위치 옮겼는데 계속 오른쪽 위로 돌아가'): two windows the user dragged by hand may overlap; neither is pushed away */
       conflicts.push(m);
       if (!valid(a, W, H)) out |= 1 << i;
-      else if (!m) must |= 1 << i;
+      else if (!m || a.pref === 2) must |= 1 << i;   /* aa-hand-v1: a hand-dragged window always keeps its spot; only default-placed ones make room */
       weight.push((a.pref === 2 ? 10000 : a.pref === 1 ? 1000 : 0) + 100 + n - i +
         (Math.abs(a.x - near.x) + Math.abs(a.y - near.y) < 5 ? 10 : 0) + (k === 'goal' && H <= 720 ? 100000 : 0));
     });

@@ -258,13 +258,13 @@ add('squad',function(root,d,K,Y){
   }
   function meter(value,text,tone){return '<div class="g61-meter">'+K.bar(value,tone)+'<b>'+text+'</b></div>'}
   var top=ordered.slice(0,6), fitness=top.some(function(p){var c=K.n(p.cond);return c!=null&&c>=0&&c<=100;});
-  var rowClass='g61-min'+(fitness?'':' g61-no-fit');
+  var moodOn=mood.some(Boolean), rowClass='g61-min'+(fitness?'':' g61-no-fit')+(moodOn?'':' g61-no-mood');
   var rows=top.map(function(p){
     var c=K.n(p.cond),i=level(p);
     return '<div class="'+rowClass+'">'+name(p,true)+'<span>'+K.e(p.pos||'–')+'</span>'+meter(100*p.minutes/ordered[0].minutes,(+p.minutes).toLocaleString('ko-KR')+'′','b')+
-      (!fitness?'':c!=null&&c>=0&&c<=100?meter(c,c+'%',c<75?'r':c<85?'a':'g'):'<span>–</span>')+'<span>'+(i==null?'–':K.tag(labels[i],i<=2?'g':i===4?'r':'muted'))+'</span>'+K.heat(p.apps>0&&p.rating>0&&p.rating<=10?p.rating:null)+'</div>'
+      (!fitness?'':c!=null&&c>=0&&c<=100?meter(c,c+'%',c<75?'r':c<85?'a':'g'):'<span>–</span>')+(moodOn?'<span>'+(i==null?'–':K.tag(labels[i],i<=2?'g':i===4?'r':'muted'))+'</span>':'')+K.heat(p.apps>0&&p.rating>0&&p.rating<=10?p.rating:null)+'</div>'
   }).join('');
-  var head='<div class="'+rowClass+' g61-mh"><span>선수</span><span>위치</span><span>출전 시간</span>'+(fitness?'<span>체력</span>':'')+'<span>사기</span><span>평점</span></div>';
+  var head='<div class="'+rowClass+' g61-mh"><span>선수</span><span>위치</span><span>출전 시간</span>'+(fitness?'<span>체력</span>':'')+(moodOn?'<span>사기</span>':'')+'<span>평점</span></div>';
   var r=ordered.map(function(p){return [p,log.series(p)]}).filter(function(a){return a[1].some(Boolean)}).slice(0,5);
   var heat=r.length?'<div class="g61-hm" style="--cols61:'+count+'"><b>선수</b>'+log.games.map(function(g){return '<span title="'+K.e(g.opp||'')+'">'+K.e(String(g.date||'').slice(5,10).replace('-','.'))+'</span>'}).join('')+r.map(function(a){return name(a[0])+a[1].map(function(x){return K.heat(x)}).join('')}).join('')+'</div>':'';
   var side=heat?K.panel(2,'경기별 평점','기록 '+count+'경기 · 이전 → 최근',heat):'';
@@ -279,7 +279,6 @@ add('squad',function(root,d,K,Y){
   return {at:anchor,after:true,html:side?K.grid('1.35fr 1fr',minutes+'<div class="g61-mright">'+side+'</div>'):'<div class="g61-solo">'+minutes+'</div>'};
 });
 add('player',function(root,d,K,Y){
-  if(root.querySelector('.pw2-trend'))return null;   // pw-dup-v1 N-1: pw2 trend covers this block
   var tabs=root.querySelector('.pd-tabs'), state=Y.state.player, team=(d.squad||[]).filter(function(t){return t&&t.name});
   if(!state||!tabs||!tabs.querySelector('[data-pdtab="profile"].on'))return;
   var hits=team.filter(function(t){

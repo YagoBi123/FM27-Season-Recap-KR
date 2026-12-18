@@ -39,9 +39,22 @@
     if (/^(goal|conc|bigU|bigT|redU|redT)$/.test(sit)) M.mo.push({ k: sit, t: s.min || 0, p: (x && (x.g || x.p)) || (sit === 'goal' ? s.g : '') || '' });
     if (sit === 'goal' || sit === 'conc') follow(sit, C);
   }
+  // A previous xG chance on the same side, not a count of missed shots or fans' guesses.
+  function beforeGoal(C,k) {
+    if (!C || C.spW || !C.snap || !C.snap.scoreOK || C.id!==M.id) return false;
+    var j=M.mo.length-1, e=M.mo[j];
+    if (!e || e.k!==k || !(e.t>0) || C.snap.min-e.t>2 || e.t>C.snap.min) return false;
+    for (--j;j>=0;j--) {
+      var p=M.mo[j];
+      if (!(p.t>0) || p.t>=e.t || e.t-p.t>6 || /^(goal|conc)$/.test(p.k)) break;
+      if (p.k===(k==='goal'?'bigU':'bigT')) return true;
+    }
+    return false;
+  }
   function lgMatch(C) { try { return /리그/.test(String(C.econ.parts[1][2] || '')); } catch (e) { return false; } }
   function pick(L) { L = L.filter(function (t) { return t && !M.said[t] && t.length <= 21; }); if (!L.length) return null; var t = rnd(L); M.said[t] = 1; return t; }
   function line(sit, C) {
+    if (!C || C.spW || !C.snap || !C.snap.scoreOK || C.snap.so) return null;
     reset(C); var s = C.snap || {}, cs = C.ctx.cs, o = C.ctx.os, mn = s.min || 0, L = [], dU = (s.us || 0) - (s.ts || 0);
     var best = s.best && s.best.rating >= 7.4 ? s.best : null, lows = (s.men || []).filter(function (p) { return p.rating != null && p.rating <= 6.1; }), low = mn >= 30 && lows.length ? lows[0] : null;
     var lm = M.mo.filter(function (m) { return mn - m.t >= 4; }), lb = lm.filter(function (m) { return m.k === 'bigU'; }).pop(), lt = lm.filter(function (m) { return m.k === 'bigT'; }).pop(), lc = lm.filter(function (m) { return m.k === 'conc'; }).pop();
@@ -54,11 +67,11 @@
       if (xg && oxg && s.oxg - s.xg >= 0.8 && dU >= 0) L.push('상대 xG가 더 높긴 하네');
       if (best) L.push(last(best.name) + ' 평점 ' + (+best.rating).toFixed(1) + ' ㄷㄷ', '오늘 ' + last(best.name) + ' 날아다님');
       if (low) L.push(last(low.name) + ' 오늘 좀 안 풀리네', last(low.name) + ' 평점 ' + (+low.rating).toFixed(1) + '… 힘내');
-      if (lb) L.push(lb.t + '분 ' + (lb.p ? last(lb.p) + ' ' : '') + '그거 들어갔어야', '아까 ' + lb.t + '분 찬스 아직 생각남');
-      if (lt) L.push(lt.t + '분 장면 심장 철렁했어');
-      if (lc && dU < 0) L.push(lc.t + '분 실점 다시 봐도 화남');
+      if (lb && lb.t>0) L.push(lb.t + '분 ' + (lb.p ? last(lb.p) + ' ' : '') + '그거 들어갔어야', '아까 ' + lb.t + '분 찬스 아직 생각남');
+      if (lt && lt.t>0) L.push(lt.t + '분 장면 심장 철렁했어');
+      if (lc && lc.t>0 && dU < 0) L.push(lc.t + '분 실점 다시 봐도 화남');
       if (lgMatch(C) && s.livePos && mn >= 20) L.push('실시간 순위 ' + s.livePos + '위네');
-      if (mn >= 40 && mn <= 45) L.push('하프타임 전에 하나만', '전반 끝나기 전에 제발');
+      if (mn >= 40 && mn <= 45 && /first.?half|^1h$|^전반/i.test(s.per)) L.push('하프타임 전에 하나만', '전반 끝나기 전에 제발');
       if (mn >= 58 && mn <= 72 && dU <= 0) L.push('후반 흐름이 궁금하네');
       if (mn >= 83 && dU === 0) L.push('지금 골 나오면 진짜 크다');
       if (mn >= 83 && dU === 1) L.push('1골 차 제일 무섭다', '시계 왜 이렇게 느림');
@@ -67,13 +80,13 @@
       if (dU === 1) L.push('우리가 앞선다!');
       if (dU === 0) L.push('동점!!! 다시 시작', '따라잡았다!!');
     } else if (sit === 'conc') {
-      if (s.oshOK && s.osh <= 3) L.push('상대 슈팅 ' + s.osh + '개에 실점이라니');
+      if (s.oshOK && s.osh > 0 && s.osh <= 3) L.push('상대 슈팅 ' + s.osh + '개에 실점이라니');
       if (dU > 0) L.push('아직 ' + s.us + '-' + s.ts + ' 이기고 있다', '진정 아직 앞서 있음');
       if (lt) L.push('아까부터 불안하더니');
     } else if (sit === 'bigU') {
       var n = M.mo.filter(function (m) { return m.k === 'bigU'; }).length;
       if (n >= 2) L.push('이번 기회도 아깝다');
-      if (s.sh >= 8 && dU <= 0) L.push('슈팅 ' + s.sh + '개째… 하나만');
+      if (s.shOK && s.sh >= 8 && dU <= 0) L.push('슈팅 ' + s.sh + '개째… 하나만');
     } else if (sit === 'bigT') {
       if (lt) L.push('상대 찬스 또 나왔네');
     } else if (sit === 'half') {
@@ -237,7 +250,7 @@
   function post3Html(p, esc) { return p ? '<ul class="co-p3"><li>👍 ' + esc(p.good || '') + '</li><li>👎 ' + esc(p.bad) + '</li><li>➡️ ' + esc(p.next) + '</li></ul>' : ''; }
 
   try { var st = document.createElement('style'); st.textContent = '.co-p3{list-style:none;margin:6px 0 0;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.05);display:grid;gap:3px;font-size:12.5px;line-height:1.45}.co-p3 li{margin:0}'; document.head.appendChild(st); } catch (e) { }
-  Y.chatLive = { hab: hab, note: note, line: line, heard: heard, question: question, talk: talk, coTick: coTick, coRecall: coRecall, post3: post3, post3Html: post3Html, _M: function () { return M; } };
+  Y.chatLive = { beforeGoal: beforeGoal, hab: hab, note: note, line: line, heard: heard, question: question, talk: talk, coTick: coTick, coRecall: coRecall, post3: post3, post3Html: post3Html, _M: function () { return M; } };
   // mytone-v1 · fill the gaps in coVary's 10-match memory. Keep the same observations and all figures.
   Y.chatLive.coAlt = [
     [/^(\d+)분 동안 슈팅 (\d+)-(\d+)(, xG [\d.]+-[\d.]+)?\.$/, [

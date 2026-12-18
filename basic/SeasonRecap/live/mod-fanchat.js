@@ -102,7 +102,7 @@
   var KEN = ['dkssud', 'cnrrn', 'gkgk', 'qkqh', 'rhdkddl', 'dmadkr', 'whgdk', 'dlrlwk', 'tkfkd', 'rmfjs', 'akwdk', 'ghkdlxld', 'wjdakf', 'dkdlrh', 'tjdrhd', 'zmfla'];
   var MASH = ['ㅇㅇ', 'ㅁㄴㅇㄹ', 'ㄱㄱ', 'ㅎㅇ', 'ㅋㅋ', 'ㄴㄴ', 'ㅂㅂ', 'ㄹㅇ', 'ㅈㅂ', 'qwer', 'asdf', 'zxcv', 'ㅁㅁ', '...', '._.', '-_-', 'o_o', 'ㅇ_ㅇ', 'zZz', '?', '!!', 'ㅠㅠ'];
   var SHORT = ['김', 'ㅁ', 'x', 'k', '닉넴', '1', 'zz', 'ㅎ', '나', '박', 'Q', '응', '곰', '콩', '밍', '뿡'];
-  var MEME = ['오늘만산다', '내일출근', '월요병말기', '퇴사각', '응애', '킹갓', '방장바보', '닉변함', '닉네임뭐하지', '아이디없음', '유령회원', '축구는과학이다', '공은둥글다', '엄마나축구봐',
+  var MEME = ['오늘만산다', '내일출근', '월요병말기', '퇴사각', '응애', '킹갓', '방장어디', '닉변함', '닉네임뭐하지', '아이디없음', '유령회원', '축구는과학이다', '공은둥글다', '엄마나축구봐',
     '오늘이기면치킨시킨다진짜', '퇴근하자마자달려옴ㅠ', '과제는내일의나에게', '숙제다함', '시험기간인데', '군대에서봄', '말년병장', '전역D-30', '야식금지중', '다이어트3일차', '헬스끝',
     '배달기다리는중', '라면불어터짐', '자다깸', '알람3개', '불금', '주말출근', '눈팅족', '채팅처음침', '고인물', '뉴비아님', '에펨중독', '세이브날림', '저장안함', '한경기만더', '세시간째한경기만더',
     '감독님사랑해요', '버스기사', '역습충', '골키퍼출신', '벤치워머', '후보3번', '물주전자', '조기축구회장', '동네메시', '아파트리그득점왕', '조축레전드', '체육복', '반장', '총무', '막내'];
@@ -595,9 +595,10 @@
   // live tick, even if an AI voice or another window owns the current line.
   // Keep fixture detection synchronous so joining late never loses the first event.
   var PP = { id: null, m: {} }, bookRetry = 0;
-  function matchBooks() {
-    if ((Y.fcLines && Y.fcPhase && Y.talk2) || !Y.loadMod || Date.now() < bookRetry) return;
+  function matchBooks(m) {
+    if ((Y.fcLines && Y.fcPhase && Y.talk2 && Y.mods && Y.mods.talk3) || !Y.loadMod || Date.now() < bookRetry) return;
     bookRetry = Date.now() + 4000;
+    if (!(Y.mods && Y.mods.talk3) && (!m || Y.mcMinute && Y.mcMinute(m)>0)) try { Y.loadMod('talk3'); } catch (e) { }
     if (!Y.talk2) try { Y.loadMod('talk2'); } catch (e) { }
     if (!Y.fcLines) try { Y.loadMod('fclines'); } catch (e) { }
     if (!Y.fcPhase) try { Y.loadMod('fcphase'); } catch (e) { }
@@ -1308,7 +1309,7 @@
   }
   function phaseJobs(sit, x, n, spread) {
     var now = Date.now();
-    matchBooks();
+    if (C.snap && C.snap.min > 0) matchBooks();
     for (var i = 0; i < n; i++) C.q.push({ at: now + ((x && x.delay) || 0) + Math.round(i * (spread || 0) / n), sit: sit, x: x || {}, book: 1, firstBF: !i && x && x.bf });
     C.q.sort(function (a, b) { return a.at - b.at; });
   }
@@ -1348,7 +1349,7 @@
       pool = concedeLines(x.beat, x.gap, C.snap.min, phase() === 'et');
     }
     if ((x.m2 || x.bf) && Y.fcPhase && !(/^derby(?:Win|Lose)?$/.test(j.sit) && Y.talk2)) pool = Y.fcPhase.choice(pool, j, C, phase, chance, fill);
-    if (Y.talk2 && /^(conc|derby|derbyWin|derbyLose)$/.test(j.sit)) {
+    if ((Y.talk2 || Y.mods && Y.mods.talk3) && /^(conc|derby|derbyWin|derbyLose|back|bigLate|bigHold)$/.test(j.sit)) {
       var choice = t2Pick(j,who);
       if (choice) pool = [choice];
     }
@@ -1545,7 +1546,7 @@
     var ng = mh ? m.hs : m['as'];
     var scorerOK = !!lg && !!S.live && !!C && S.live.id === C.id && +ng > 0 && ours.length === +ng;
     return { min: Y.mcMinute ? (Y.mcMinute(m) || 0) : 0, us: +(mh ? m.hs : m['as']) || 0, ts: +(mh ? m['as'] : m.hs) || 0,
-      scoreOK: t2Score(m.hs) && t2Score(m['as']), scorerOK: scorerOK,
+      scoreOK: t2Score(m.hs) && t2Score(m['as']), scorerOK: scorerOK, t3Scorer: scorerOK && lg.who,
       gsOK: !!(scorerOK && gsq && gm && t2Score(gsq.goals) && t2Score(gm.goals) && +gm.goals > 0),
       shOK: t2Score(st(mh,'TotalShots')), oshOK: t2Score(st(!mh,'TotalShots')),
       livePos: live && t2Score(live.pos) && +live.pos > 0 ? +live.pos : null,
@@ -1734,7 +1735,7 @@
     try { ybDoor(d); } catch (e) { Y.diag('ybdoor', e); }   // yb-door-v1   // yb-up-v1: 조합 · 다음 골 · 스코어 6 (mod-ybx.js)
     if (!m || !m.live) { genFixPay(d); aiPre(d); if (C && !C.over && C.prev) finish(d, m); if (C && C.waitPk && (!TIMER || LEAD)) resolvePk(d); if (C && C.qf) qfTry(d); if (C && C.over) bfAfter(d,m); return; }
     if (!c.on) return;
-    matchBooks();
+    matchBooks(m);
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
     // rep-ft-v1 (PC log 12-04 17:33-17:35, 카디프): after our settle FM keeps the match 'live' on its post-match screen (clock 90:00) for
     // up to 2 min. That read was taken for a replay of a paid match: the chat restarted with '이미 정산한 경기' and every coin (card
@@ -1780,7 +1781,7 @@
           var aw0 = awardNews(d); if (aw0) { sys('mod', '🏅 ' + aw0.p + ' · ' + aw0.name + ' 수상!', {}, 500); burst('award', { p: aw0.p }, 3, 12000); }
           var fcK = null; s.men.forEach(function (p) { if (!p || !p.name || p.on != null && p.on > 0 || C.seen['cap' + p.name]) return; var ck = capKind(d, p.name); if (ck && (!fcK || (fcK.ck.k === 'kid' && ck.k !== 'kid'))) fcK = { ck: ck, name: p.name }; }); if (fcK) { C.seen['cap' + fcK.name] = 1; burst(fcK.ck.k, { p: last(fcK.name), n: fcK.ck.n }, 2, 14000); } } catch (e) { }
         C.bm = bigM(d); if (C.bm && C.bm.kind === 'final' && !(P.bf && P.bf.cup === 'final')) C.bm = null; if (C.bm) { var bl = C.bm.label; sys('mod', '🔥 오늘은 ' + bl + '! 채팅도 Y코인도 평소보다 뜨거워요', {}, 1500); C.hype = Math.min(1, (C.hype || 0) + 0.15 * C.bm.heat);
-          var BL = { derby: ['더비다!!!!!', '오늘 지면 일주일 잠 못 잠', '저쪽 팬들 조용히 시켜주자', '더비는 순위 상관없다', '이 경기만은 무조건'], final: ['결승이다 ㄷㄷㄷ', '트로피 보인다', '역사 쓰자 오늘', '손 떨려서 못 보겠음', '우승하면 퍼레이드 간다'], title: ['우승 결정전 ㄷㄷ', '이거 이기면 끝이다', '심장 아파', '오늘 트로피 들자'], survival: ['잔류 걸린 경기다', '제발 제발 살자', '오늘 지면 끝', '마지막까지 싸우자'] }, pool = BL[C.bm.kind] || ['빅 매치다!!', '오늘은 다르다', '분위기 미쳤다', '경기장 터지겠네']; if (C.bm.real && C.bm.label) pool = [bl + ' 날이다!!!!', bl + '는 그냥 경기가 아니다'].concat(pool.slice(0, 3));
+          var BL = { derby: ['라이벌전이다!', '오늘 지면 일주일 잠 못 잠', '친구랑 같이 안 보길 잘함', '이럴 땐 순위 상관없다', '이 경기만은 무조건'], final: ['결승이다 ㄷㄷㄷ', '트로피 보인다', '역사 쓰자 오늘', '손 떨려서 못 보겠음', '우승하면 퍼레이드 간다'], title: ['선두 싸움 떨린다', '여기서 한 발 앞서자', '심장 아파', '맨 위가 욕심난다'], survival: ['잔류 걸린 경기다', '제발 제발 살자', '오늘 진짜 중요해', '마지막까지 싸우자'] }, pool = BL[C.bm.kind] || ['빅 매치다!!', '오늘은 다르다', '분위기 미쳤다', '이 경기는 못 거르겠다']; if (C.bm.real && C.bm.label) pool = [bl + ' 날이다!!!!', bl + '는 그냥 경기가 아니다'].concat(pool.slice(0, 3));
           pool.forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 2500 + i * rint(500, 1000), who: w, tpl: tx, x: {}, echo: 1, t2: C.bm.kind === 'derby', sit: C.bm.kind === 'derby' ? 'derby' : '' }); }); C.q.sort(function (a, b) { return a.at - b.at; }); } }
       else { try { if (QUIET && plCan()) plKick(); } catch (e) { } sys('mod', MODL.join[0], {}, 400); burst(s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : 'idleD', {}, 4, 5000); }
       return;
@@ -1879,7 +1880,7 @@
       if (!C.spW && s.scoreOK && !C.seen.rank && s.min >= 76 && s.min <= 88 && Y.flPlace && Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)) { C.seen.rank = 1; var plF = Y.flPlace(d, m, mh, s.us, s.ts); if (plF && t2Score(plF.pos) && +plF.pos > 0) burst('rank', { n: +plF.pos, sc: s.us + '-' + s.ts }, rint(2, 3), 6000); } } catch (eP) { }
     pxGo('tick', s, d);
     if (!C.seen.late && s.min >= 80 && Math.abs(lead) <= 1) { C.seen.late = 1; burst('late', {}, rint(4, 6), 8000); if (chance(0.6)) staffSay('bj', 'late', {}, 3000); }
-    if (s.poss != null && s.min >= 20) {
+    if (s.poss != null && s.poss <= 100 && s.min >= 20) {
       var half = s.min > 45 ? 2 : 1;
       if (s.poss >= 62 && !C.seen['domU' + half]) { C.seen['domU' + half] = 1; burst('domU', {}, rint(2, 3), 4000); }
       if (s.poss <= 38 && !C.seen['domT' + half]) { C.seen['domT' + half] = 1; burst('domT', {}, rint(2, 3), 4000); }
@@ -2316,6 +2317,7 @@
   // Namespace the existing career hashes so pickFresh's reservations don't spend an actual line.
   function t2Key(h) {
     var t = String(h || '').replace(/<[^>]*>/g,'').replace(/&(?:amp|lt|gt|quot|#39);/g,'').toLowerCase();
+    if (/슈팅|점유율|기대\s*득점|xg/.test(t)) t=t.replace(/\d+(?:[.,]\d+)?/g,'');
     t = t.replace(/[\s\p{P}\p{S}\uFE0F]/gu,'');
     return 't2/' + (t.replace(/^(?:ㄹㅇ|ㅇㅇ)[ㅋㅎ]*/,'').replace(/[ㅋㅎㅠㅜㄷ]+$/,'') || t);
   }
@@ -2326,7 +2328,7 @@
   function t2Num(n) { return (typeof n === 'number' || typeof n === 'string' && n.trim() !== '') && isFinite(+n) && +n >= 0; }
   function t2Score(n) { return t2Num(n) && Number.isInteger(+n); }
   function t2Ready(t, x, s) {
-    if (!t || !s || /경질|은퇴 추천|심판 매수|팔아라|벤치 보내|왜 저럼|나가라|할머니가|감독 나가|전술 바꿔|빼주세요|역할 바꿔/.test(t)) return false;
+    if (!t || !s || (x.t3Rival && /더비/.test(t)) || /무관중|만원 관중|관중석이 꽉|눈이 내리|비가 내리|폭우|빗속|오늘 지면 끝|이기면 끝|무조건 승격|강등 확정|은퇴해|바보|못하네|방출|팀 해체|노답|경질|은퇴 추천|심판 매수|팔아라|벤치 보내|왜 저럼|나가라|할머니가|감독 나가|전술 바꿔|빼주세요|역할 바꿔/.test(t)) return false;
     if (t.indexOf('{') < 0) return true;
     if (/\{(?:p|g|a)[|}]/.test(t) && x.gk === 'us' && x.gn && x.gn !== s.us) return false;
     return !(/\{(?:s|S|s1|us1)[|}]/.test(t) && !s.scoreOK ||
@@ -2346,13 +2348,20 @@
   }
   function t2Pick(j,who) {
     var s = C.snap, x = j.x;
-    if (!Y.talk2 || !s || !x || C.spW || s.so || !s.scoreOK && /^(idle|goal|conc|late|rank)/.test(j.sit)) return '';
-    return Y.talk2.choose(j.sit,who,s,x,function (t) {
+    if (!s || !x || C.spW || s.so || !s.scoreOK && /^(idle|goal|conc|late|rank)/.test(j.sit)) return '';
+    function allowed(t) {
       if (!t2Ready(t,x,s) || (!/^idle/.test(j.sit) && !x.p && /\{p[|}]/.test(t)) || (PL_TOK.test(t) && x.t2Names >= 2)) return false;
       if (j.sit === 'rank' && /\{n\}/.test(t) && (!t2Score(x.n) || !+x.n)) return false;
       var h = fill(t,x), n = h.replace(/<[^>]*>/g,'').length;
       return n <= 22 && n + String(who.nick || '').length * .85 <= 31 && t2Free(t2Key(h));
-    });
+    }
+    var a=Y.mods && Y.mods.talk3, next;
+    if (a && a.fan) {
+      try { next=a.fan(j.sit,who,C,x,allowed); } catch (e) { }
+      if (next) { j.t3=1; return next; }
+    }
+    j.t3=0;
+    return Y.talk2 ? Y.talk2.choose(j.sit,who,s,x,allowed) : '';
   }
   function emitLine(j) {
     if (C.spW && !j.don && !j.subMsg && (!j.sys || !j.x || !j.x.raw)) return;
@@ -2392,8 +2401,9 @@
       if (/^(sub|yelU|yelT|redU|redT)$/.test(j.sit) && !x.p && /\{p[|}]/.test(j.tpl)) return;
       if (/^idle[WLD0]$/.test(j.sit) && j.sit !== (s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : !s.us && s.min < 12 ? 'idle0' : 'idleD')) return;
       if (j.who.per === 'rival' && !cfg().rival) return;
+      if (j.sit === 'domU' && !(s.poss >= 62 && s.poss <= 100) || j.sit === 'domT' && !(s.poss != null && s.poss <= 38)) return;
       var alt = '';
-      if (j.t2 && (j.who.per === 'rival' || /^(goal|sub|derby|rank|yel|red|big|late)/.test(j.sit) || chance(.52))) alt = t2Pick(j,j.who);
+      if (j.t2 && (j.who.per === 'rival' || /^(goal|sub|derby|rank|yel|red|big|late)/.test(j.sit) || chance(Y.mods && Y.mods.talk3 && /^(idle|kick|half2|dom)/.test(j.sit) ? .82 : .52))) alt = t2Pick(j,j.who);
       if (!alt && !t2Ready(j.tpl,x,s)) { if (!j.t2 || !(alt = t2Pick(j,j.who))) return redo(j); }
       if (alt) j.tpl = alt;
       var body = fill(j.tpl,x), tx0 = body.replace(/<[^>]*>/g,'').trim(), base = t2Key(body);
@@ -2933,7 +2943,7 @@
     bg: [['dusk', '해질녘', 2000], ['fog', '안개 낀 밤', 7000], ['flares', '홍염 응원', 28000], ['tifo', '대형 카드섹션', 80000], ['nebula', '성운 폭풍', 220000]],
     crown: [['laurel', '월계관', 5000, '🌿'], ['star', '별 왕관', 16000, '⭐'], ['thunder', '번개 왕관', 55000, '⚡'], ['cosmic', '은하 왕관', 150000, '🪐']],
     mascot: [['penguin', '펭귄', 1400, '🐧'], ['frog', '개구리', 1400, '🐸'], ['hamster', '햄스터', 1600, '🐹'], ['panda', '판다', 2000, '🐼'], ['owl', '부엉이', 2400, '🦉'], ['octopus', '문어', 5500, '🐙'], ['dino', '공룡', 8000, '🦖'], ['robot', '로봇', 22000, '🤖'], ['alien', '외계인', 60000, '👽'], ['tbird', '썬더버드', 200000, '🦅']],
-    emote: [['weather', '날씨 팩', 1800, ['☔ 빗속 투혼', '❄️ 설원 축구', '☀️ 땡볕 경기']], ['derby', '더비 팩', 4000, ['⚔️ 더비 데이', '📢 원정석 함성', '🔥 라이벌 격파']], ['tactic', '전술 팩', 6000, ['🧩 압박 성공', '🎯 역습 한 방', '🧱 두 줄 수비']], ['drama', '드라마 팩', 20000, ['😱 극장골', '🫣 VAR 확인 중', '🥹 눈물의 세리머니']]],
+    emote: [['weather', '날씨 팩', 1800, ['☔ 비가 와도 응원', '❄️ 침착하게', '☀️ 오늘도 빛나자']], ['derby', '더비 팩', 4000, ['⚔️ 투지', '📢 목소리 모아', '🔥 힘내자']], ['tactic', '전술 팩', 6000, ['🧩 압박 성공', '🎯 역습 한 방', '🧱 두 줄 수비']], ['drama', '드라마 팩', 20000, ['😱 극장골', '🫣 VAR 확인 중', '🥹 눈물의 세리머니']]],
     horn: [['airhorn', '에어혼', 1800], ['drum', '응원 북', 6000], ['choir', '관중 합창', 24000], ['anthem', '승리의 행진', 160000]],
     entry: [['wave', '손 흔들며 입장', 1500], ['confetti', '꽃가루 입장', 7000], ['neon', '네온 사인 입장', 24000], ['legend', '레전드 입장', 150000]],
     flag: [['scarf', '머플러 걸개 · 우린 {c}', 2000, '우린 {c}'], ['neon', '네온 · 오늘도 이긴다', 6000, '오늘도 이긴다'], ['holo', '홀로그램 · {c} 가즈아', 26000, '{c} 가즈아'], ['tifo', '초대형 티포 · 우리는 {c}', 130000, '우리는 {c}']],

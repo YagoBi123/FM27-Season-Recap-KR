@@ -2242,8 +2242,19 @@ namespace SeasonReview
             _scorerFoldLbl.text = "득점 · " + v.Minute.text + " " + last;
             string no = ScorerShirt(actual);
             if (v.GroundKit != null && !string.IsNullOrEmpty(no)) v.Initials.text = no;
-            SetScorerDisplay(v.Shirt, v.GroundKit == null && no != null);
-            if (no != null) v.Shirt.text = "#" + no;
+            // shirt-name-v1 (jacob 12-18 '골화면 등번호가 사진가리는거 등번호 좀 옮겨줘'): face-big-v1 made the photo fill the portrait, so the
+            //   '#10' tag on its bottom-right sat on the face/kit. The number now leads the name line in the card's gold ink, the photo stays clear.
+            SetScorerDisplay(v.Shirt, false);
+            if (v.GroundKit == null && !string.IsNullOrEmpty(no))
+            {
+                var ink = v.Palette.Ink(FjGold);
+                string pre = "<color=#" + ((int)(ink.r * 255)).ToString("X2") + ((int)(ink.g * 255)).ToString("X2") + ((int)(ink.b * 255)).ToString("X2") + ">#" + no + "</color> ";
+                v.FullName.enableRichText = true;
+                v.PlayerName = pre + player; v.FamilyName = pre + last;
+                v.FullName.text = v.ShortPlayer ? v.FamilyName : v.PlayerName;
+                v.NameEm = R3Em("#" + no + " " + player); v.DomEm = R3Em("#" + no + " " + last);
+                UpdateR3Size(v);   // Fable c74 S-4: refit with the prefixed name
+            }
             _scorerUpdates++;
         }
 
@@ -2525,6 +2536,7 @@ namespace SeasonReview
             UpdateR3Size(v);
         }
 
+        private string _fjWhyLast; private int _fjWhyN;
         private bool BindFjGames(FjGraphs g, int? today, bool season)
         {
             var v = _fjView;
@@ -2649,6 +2661,17 @@ namespace SeasonReview
                 v.ShotXg.text = "슈팅 " + FjCount(shots, "회");
             }
             v.PlotCount = count;
+            // fj-panels-why-v1 (jacob 6.0.34 LEY 3-1 CAM 53′ '이거만나옴': name band only, no charts): one line per card change says which panel
+            //   failed and on what (web card present, today goals/shots, season count vs the series end, last game G/xG vs today).
+            try
+            {
+                string why = (sOk ? "S" : "s") + (gOk ? "G" : "g") + (tOk ? "T" : "t") + (rOk ? "R" : "r") + " web=" + (source?.Card != null) + " season=" + season
+                    + " today=" + today + " shots=" + shots + " cnt=" + (season ? FjSeasonCount(card, source) : null) + " ser=" + (g?.Season == null ? "-" : g.Season.Length + "/" + g.Season[^1])
+                    + " games=" + (g?.Games == null ? "-" : g.Games.Count + "/" + g.Games[^1]?.G + "/" + g.Games[^1]?.Xg.ToString("0.00", CultureInfo.InvariantCulture)) + " xg=" + g?.Xg?.ToString("0.00", CultureInfo.InvariantCulture)
+                    + " rat=" + (g?.Ratings?.Length ?? -1) + " prep=" + (_fjPrepared[0] != null ? 1 : 0) + (_fjPrepared[1] != null ? 1 : 0) + (_fjPrepared[2] != null ? 1 : 0);
+                if (why != _fjWhyLast && _fjWhyN < 40) { _fjWhyLast = why; ++_fjWhyN; Plugin.L.LogInfo("[scorer] panels " + System.Text.RegularExpressions.Regex.Replace(v.PlayerName ?? "", "<[^>]+>", "") + " · " + why); }
+            }
+            catch (Exception) { }
             BindScorerRace(card, source?.Card == null, season, cup);
             FinishR3Panels(card, source, season, sOk, gOk, tOk, rOk);
         }

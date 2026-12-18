@@ -330,4 +330,9 @@ html[data-uiskin="pixel-town"] body.v6:not(.reportmode):not(.vw-now) #main:has(>
 /* md-pair-v1 */
 .g61-old{display:block;margin-top:6px;font-size:11px;opacity:.7;text-align:right}
 /* mood-hide-v1: minutes alone (no ratings log, no morale) */
-@container(min-width:1201px){.g61-solo .g61-min{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,1fr) minmax(63px,.4fr) 5.3em 3.4em}.g61-solo .g61-min.g61-no-fit{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,1fr) 5.3em 3.4em}}
+@container(min-width:1201px){.g61-solo .g61-min{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) minmax(63px,.4fr) 5.3em 3.4em}.g61-solo .g61-min.g61-no-fit{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) 5.3em 3.4em}}
+/* mood-hide-v2: no morale read → no 사기 column */
+.g61-min.g61-no-mood{grid-template-columns:minmax(0,1.6fr) 3.6em minmax(75px,1fr) minmax(63px,.87fr) 3.4em}.g61-min.g61-no-mood.g61-no-fit{grid-template-columns:minmax(0,1.6fr) 3.6em minmax(75px,1fr) 3.4em}
+@container(min-width:1201px){.g61-solo .g61-min.g61-no-mood{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) minmax(63px,.4fr) 3.4em}.g61-solo .g61-min.g61-no-mood.g61-no-fit{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) 3.4em}}
+@container(max-width:1200px){.g61-min.g61-no-mood{grid-template-columns:minmax(0,1fr) 85px 68px 41px}.g61-min.g61-no-mood.g61-no-fit{grid-template-columns:minmax(0,1fr) minmax(85px,.7fr) 41px}}
+.g61-solo{max-width:1080px}
