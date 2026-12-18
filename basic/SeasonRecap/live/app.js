@@ -3595,8 +3595,10 @@
     }
     if (!p) { closePlayer(); toast('👤', '선수단에서 이 선수를 찾을 수 없어요', ''); return; }
     if (noteId && !pdLinkNote(d, noteId, p, ref.chosen)) return;
+    var pw2Folds = ref === state.player && ref.pw2Folds;
     var shared = false, label = cleanName(p.name);
     state.player = { name: p.name, id: pdUid(p.id), owner: owner, row: pdUid(p.id) ? null : p };
+    if (pw2Folds) state.player.pw2Folds = pw2Folds;
     var same = players.filter(function (x) { if (x !== p && cleanName(x.name) === label) shared = true; return x.stats && !!x.keeper === !!p.keeper; });
     // dash-v1 board (merged with r2g P3: state.player is an object now)
     var board = '', want = (!state.pdTab || state.pdTab === 'profile') && !matchOnNow();
@@ -3640,6 +3642,17 @@
     $('drawer').hidden = false;
     $('drawerClose').onclick = closePlayer;
     if (cur === 'profile') gfx61Visit('player');
+    // pw2: leave the old drawer intact until the first profile is ready. A queued load
+    // belongs to exactly this render, including when two players have the same name.
+    if (board && !matchOnNow()) {
+      var pw2Player = state.player;
+      pw2Player.pw2Folds = pw2Folds || {};
+      loadMod('pw2', function () {
+        var api = window.YG.mods.pw2;
+        if (!api || state.player !== pw2Player || state.data !== d || $('drawer').hidden || matchOnNow()) return;
+        try { api.mount($('drawerCard'), d, p, shared, pw2Player.pw2Folds); } catch (e) { modDiag('pw2', e); }
+      });
+    }
   }
   function closePlayer() { state.player = null; $('drawer').hidden = true; $('drawer').classList.remove('dp-wide'); }
 
@@ -25051,7 +25064,7 @@
     return { T: T, me: me, op: op, club: d.club || (me && me.team) || '우리', old: T0 === d._tableShow && T0.length >= 4, cup: nx.league === false,
       gap: me && op && me.points != null && op.points != null && me.played > 0 && op.played > 0 ? Math.abs(me.points - op.points) : null };
   }
-  function prePaper(d, nx, pvC, plot, opp, pc, stake) {
+  function prePaper(d, nx, pvC, plot, opp, pc, stake, days) {
     var P = prePaperData(d, nx), home = nx.home, ha = home == null ? '' : home ? '홈' : '원정';
     var meta = [nx.comp || (!P.cup ? d.division : ''), nx.stage, String(nx.date || '').slice(0, 10).replace(/-/g, '.'), nx.stadium || nx.venue, ha].filter(Boolean);
     // Pair the scoring side with the other defence. Keep the same left/right order as previewCard.
@@ -25094,7 +25107,7 @@
     var fold = '<details class="np1-fold"><summary>' + (P.cup || !P.me || !P.op ? '기사 보기' : '기사 · 순위표 보기') + '</summary><div data-np1-article></div></details>';
     // Each column flows independently, including after lazy module replacement.
     [0, 400, 1500].forEach(function (t) { setTimeout(npBalance, t); });   // fable U-1 (+N1: lazy cards fill in later, so check again twice; one-shots, no observers): 오늘의 줄거리 goes to whichever column is shorter
-    return '<div class="gx-v gx-next gxp"><div class="gxp-pp" data-look="' + npLook() + '"><div class="gxp-art">' + head + cmp + fold + (opp || '') + (pc || '')
+    return '<div class="gx-v gx-next gxp"><div class="gxp-pp" data-md-days="' + (Number.isFinite(days) && days >= 0 ? days : '') + '" data-look="' + npLook() + '"><div class="gxp-art">' + head + cmp + fold + (opp || '') + (pc || '')
       + '</div><div class="gxp-pv">' + (pvC || '') + (stake || '') + (plot ? '<div class="gxp-plotw">' + plot + '</div>' : '') + '</div></div></div>';
   }
   function npBalance() {   // one-shot after render, no observers: compare columns without the story block, put it under the shorter one
@@ -25209,7 +25222,7 @@
     if (tabs && next) {
       var pvC = (fr && pv ? pv.replace('다음 경기 프리뷰', '그다음 공식 경기') : pv) || '<div class="card gmd-none"><h3>다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>';
       var nxV = '<div class="gx-v gx-next"><div class="gx-col">' + frH + pvC + plot + '</div><div class="gx-col">' + (gxStake ? oppC.replace(gxStake, '') : oppC) + '</div><div class="gx-col">' + pcC + gxStake + '</div></div>';
-      if (!pLay && nx && !fr) { try { nxV = prePaper(d, nx, pvC, plot, gxStake ? oppC.replace(gxStake, '') : oppC, pcC, gxStake) || nxV; } catch (e) { } }   // pre-paper-v1
+      if (!pLay && nx && !fr) { try { nxV = prePaper(d, nx, pvC, plot, gxStake ? oppC.replace(gxStake, '') : oppC, pcC, gxStake, dd) || nxV; } catch (e) { } }   // pre-paper-v1
       return seg + '<div class="gx gx-next">' + nxV + '</div>';
     }
     var colA = tabs ? '' : '<div class="gmd-a">' + frH + pcC + ((fr && pv ? pv.replace('다음 경기 프리뷰', '그다음 공식 경기') : pv) || '<div class="card gmd-none"><h3>🏟️ 다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>') + oppC;
