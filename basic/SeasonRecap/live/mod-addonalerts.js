@@ -178,6 +178,20 @@
   if (!engine) return;
   engine.run = function (d, rules, coach, h) {
     const events = engine.tick(d, rules, h);
+    // addon-log-v1 (PC kit7 12-18: a 68′ yellow under the 카드 rule left no trace): events.log gets one 'watch' line per match
+    // (rules on, our side, men/yellow/red counts) and one line per alert with where it went; at most 30 per match.
+    try {
+      const mm = d && d.liveMatch && d.liveMatch.match, fx = mm ? h.mcId(mm) : '', L = engine.log || (engine.log = {});
+      if (fx !== L.fx) { L.fx = fx; L.n = 0; L.w = 0; }
+      const put = t => { if (fx && L.n++ < 30) fetch('/api/log', { method:'POST', cache:'no-store', body:'[addon] ' + t }).catch(() => {}); };
+      if (fx && !L.w && mm.live && !mm.done) {
+        L.w = 1;
+        const home = h.mnMineHome ? h.mnMineHome(d, mm) : mm.mineHome, men = (home ? mm.hMen : mm.aMen) || [];
+        put('watch ' + (home ? 'home' : 'away') + ' rules=' + Object.keys(rules || {}).filter(k => rules[k] && rules[k].on).map(k => k + ':' + rules[k].where).join(',') +
+          ' men=' + men.length + ' y=' + men.filter(p => p && p.yellow).length + ' r=' + men.filter(p => p && p.red).length);
+      }
+      events.forEach(e => put(e.kind + ' ' + e.minute + "' -> " + e.where + ' ' + String(e.text).slice(0, 80)));
+    } catch (_) { }
     if (!events.length) return;
     const text = where => events.filter(e => e.where === where).map(e => e.text).join(' · ');
     const minute = events[0].minute + '분', popup = text('toast'), caption = text('caption');
