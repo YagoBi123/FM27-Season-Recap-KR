@@ -2253,6 +2253,7 @@ namespace SeasonReview
                 v.PlayerName = pre + player; v.FamilyName = pre + last;
                 v.FullName.text = v.ShortPlayer ? v.FamilyName : v.PlayerName;
                 v.NameEm = R3Em("#" + no + " " + player); v.DomEm = R3Em("#" + no + " " + last);
+                UpdateR3Size(v);   // Fable c74 S-4: refit with the prefixed name
             }
             _scorerUpdates++;
         }
@@ -2668,7 +2669,7 @@ namespace SeasonReview
                     + " today=" + today + " shots=" + shots + " cnt=" + (season ? FjSeasonCount(card, source) : null) + " ser=" + (g?.Season == null ? "-" : g.Season.Length + "/" + g.Season[^1])
                     + " games=" + (g?.Games == null ? "-" : g.Games.Count + "/" + g.Games[^1]?.G + "/" + g.Games[^1]?.Xg.ToString("0.00", CultureInfo.InvariantCulture)) + " xg=" + g?.Xg?.ToString("0.00", CultureInfo.InvariantCulture)
                     + " rat=" + (g?.Ratings?.Length ?? -1) + " prep=" + (_fjPrepared[0] != null ? 1 : 0) + (_fjPrepared[1] != null ? 1 : 0) + (_fjPrepared[2] != null ? 1 : 0);
-                if (why != _fjWhyLast && _fjWhyN < 40) { _fjWhyLast = why; ++_fjWhyN; Plugin.L.LogInfo("[scorer] panels " + v.PlayerName + " · " + why); }
+                if (why != _fjWhyLast && _fjWhyN < 40) { _fjWhyLast = why; ++_fjWhyN; Plugin.L.LogInfo("[scorer] panels " + System.Text.RegularExpressions.Regex.Replace(v.PlayerName ?? "", "<[^>]+>", "") + " · " + why); }
             }
             catch (Exception) { }
             BindScorerRace(card, source?.Card == null, season, cup);
