@@ -409,7 +409,7 @@
       const a=/assist|도움|어시스트/i.test(k), g=/goal|득점|골/i.test(k);
       if (a!==assist || (!a&&!g) || (a&&g)) continue;
       for (const r of b.rows) {
-        const v=r && r7Count(r.value ?? r.text);
+        const v=r && (r7Count(r.text) ?? r7Count(r.value));   // race-int-v1 (PC kit9 boards=18, no race): FM's StatValueFloat can carry a fraction (16.92 for '16'); the shown count wins
         // Do not renumber a table with missing rows or substitute a season total.
         if (!r || !fjName(r.name) || v==null) { why('row '+(r?(fjName(r.name)?'v='+String(r.value??r.text).slice(0,8):'noname'):'null'),b); rows.length=0; break; }
         const t=cn(r.club || r.team || ''), team=code(r)||teamOf(t);
