@@ -20906,12 +20906,12 @@
     var key = d && d.club && !state.noClub && careerKey(d,'addon.alerts');
     if (key !== rulesKey) {
       rulesKey = key; pendingRules = null;
-      rules = key && (loadJson(key,null) || {cond:{on:!0,n:60,where:'caption'},inj:{on:!0,n:1,where:'toast'},card:{on:!0,n:1,where:'caption'}});   // addon-def-v1
+      rules = key && (loadJson(key,null) || {cond:{on:!0,n:60,where:'caption'},inj:{on:!0,n:1,where:'toast'},card:{on:!0,n:1,where:'caption'}});
       if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
       if (!rules || !Object.keys(rules).some(k => rules[k] && rules[k].on === true)) rules = null;
     }
     var lm = d && d.liveMatch && d.liveMatch.match;
-    if (!rules || !YG.mods.addonalerts && !(lm && lm.live && !lm.done)) return;   // Fable: load in a live match only
+    if (!rules || !YG.mods.addonalerts && !(lm && lm.live && !lm.done)) return;
     if (!YG.mods.addonalerts) {
       if (!pendingRules) {
         pendingRules = key;
