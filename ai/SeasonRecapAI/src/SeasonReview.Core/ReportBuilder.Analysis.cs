@@ -417,9 +417,9 @@ namespace SeasonReview
 
             // Players
             var squad = _d.Squad.ToList();
-            var scorer = squad.OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).FirstOrDefault();
+            var scorer = squad.OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             if (scorer != null) Tiers("goalmachine", scorer.Goals, new double[] { 20, 25, 30, 40 }, ("player", scorer.Name), ("goals", _s.Count(scorer.Goals, "goal")));
-            var creator = squad.OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).FirstOrDefault();
+            var creator = squad.OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             if (creator != null) Tiers("playmaker", creator.Assists, new double[] { 12, 15, 20, 25 }, ("player", creator.Name), ("assists", _s.Count(creator.Assists, "assist")));
             var complete = squad.Where(p => p.Goals >= 10 && p.Assists >= 10).OrderByDescending(p => p.Goals + p.Assists).FirstOrDefault();
             if (complete != null) Add("allrounder", complete.Goals >= 20 && complete.Assists >= 15 ? BadgeTier.Legend : BadgeTier.Gold,
@@ -1945,9 +1945,9 @@ namespace SeasonReview
                     _d.Artwork?.Face(player.PersonId)));
             }
             var rated = squad.Where(p => p.AverageRating > 0 && p.Appearances >= minimum).ToList();
-            var topScorer = squad.Where(p => p.Goals >= 3).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).FirstOrDefault();
+            var topScorer = squad.Where(p => p.Goals >= 3).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             Give("scorer", topScorer, ("goals", N(topScorer?.Goals ?? 0)));
-            var topCreator = squad.Where(p => p.Assists >= 3).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).FirstOrDefault();
+            var topCreator = squad.Where(p => p.Assists >= 3).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             Give("creator", topCreator, ("assists", N(topCreator?.Assists ?? 0)));
             var talisman = squad.Where(p => p.Goals + p.Assists >= 10).OrderByDescending(p => p.Goals + p.Assists).FirstOrDefault();
             if (talisman != null && talisman != topScorer && talisman != topCreator)

@@ -154,13 +154,13 @@ namespace SeasonReview
             var used = squad.Where(p => p.Appearances > 0).ToList();
             string Name(PlayerSeason p) => p.Name + (p.JoinedMidSeason ? "*" : "");
             var leaders = new List<BoardLine>();
-            var scorer = used.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).FirstOrDefault();
+            var scorer = used.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             if (scorer != null)
             {
                 leaders.Add(Row(null, s.Get("players.goals"), Name(scorer), s.Count(scorer.Goals, "goal")));
                 focus.Add(Join(s.Get("now.scorer"), s.Format("now.goals", ("name", Name(scorer)), ("count", scorer.Goals))));
             }
-            if (used.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).FirstOrDefault() is { } maker)
+            if (used.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault() is { } maker)
                 leaders.Add(Row(null, s.Get("players.assistsshort"), Name(maker), N(maker.Assists)));
             int played = Math.Max(games.Count, d.CompetitiveMatches);
             if (used.Where(p => p.Appearances >= Math.Max(1, played / 3) && p.AverageRating is > 0 and <= 10)
