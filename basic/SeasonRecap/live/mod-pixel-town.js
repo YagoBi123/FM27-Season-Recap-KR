@@ -3905,7 +3905,7 @@ function attach(method){
     }
     // pt-quiet11 · doors and their signs share one focus stop and one card.
     const quiet11=(()=>{
-      let box,anchor,pinned=false,returning=false,timer=0,version='',hold=null;
+      let box,anchor,pinned=false,swallow=false,returning=false,timer=0,version='',hold=null;
       const signs={sq:'1군 훈련장',academy:'아카데미',buy:'이적시장',pub:'클럽하우스',rc:'기록실',ground:'관중석'};
       const select=t=>t?.closest?.('[data-q11]');
       const canonical=b=>b&&b.dataset.q11!=='event'&&b.dataset.q11!=='ground'?root.querySelector('.pt-pin.pt-'+b.dataset.q11):b?.id==='ptQueue'?by('ptGround'):b;
@@ -3972,7 +3972,11 @@ function attach(method){
         }
       }
       function outside(t){
-        if(anchor&&!box.contains(t)&&canonical(select(t))!==anchor)hide(true)
+        swallow=false;
+        if(anchor&&!box.contains(t)&&canonical(select(t))!==anchor){
+          if(pinned&&!select(t)&&!t.closest?.('#ptHud,#ptDock,#ptMenu'))swallow=true;   /* pt-quiet11-v1b (Fable 27 FIX-1): the click that closes a pinned card must not also open what is under it */
+          hide(true)
+        }
       }
       function sync(d,mode,busy){
         const sig=[mode,townScope(d),d.gameDate,d.season,d.phase,d.version,season127.mood()].join('|');
@@ -4063,6 +4067,7 @@ function attach(method){
         box.append(nav)
       }
       function click(e){
+        if(swallow){swallow=false;return true}
         const t=e.target,b=select(t);
         if(b){menu(false);show(b,true,!e.detail);return !busy9}
         if(!box.contains(t)){hide();return false}
@@ -4120,6 +4125,10 @@ function attach(method){
           item.dataset.result=letter;item.textContent=({W:'▲ 승',D:'━ 무',L:'◆ 패'})[letter];form.append(item)
         }
       }
+      const recent=by('q11Recent');   /* pt-form-under-v2 (jacob 12-18 "간판 밑으로"): same strip stays visible under the club plate */
+      if(recent&&recent.dataset.run!==info.form){
+        recent.dataset.run=info.form;recent.replaceChildren(...[...form.childNodes].map(n=>n.cloneNode(true)));recent.hidden=!info.form
+      }
       board.hidden=false;board.removeAttribute('title');
       board.setAttribute('aria-label',stadium||'관중석');
       if(!match){
@@ -4140,7 +4149,7 @@ function attach(method){
     function mount(){
       root=document.createElement('section');root.id='pt';root.setAttribute('aria-label','픽셀 타운');
       root.innerHTML='<div id="ptWorld" aria-hidden="true"></div><div id="pcHome" aria-hidden="true"></div>'+
-        '<div id="ptHud">'+button('tools','<span id="ptBadge"></span><span class="pt-owner"><strong id="ptClub"></strong><span id="ptRank"></span><span id="h9Byline"><span id="h9League"></span><b id="h9Rank"></b><b id="h9Pts"></b></span></span><b class="pt-brand">YAGOBI</b>','pt-id pt-frame','오늘 요약과 기존 메뉴 열기')+
+        '<div id="ptHud">'+button('tools','<span id="ptBadge"></span><span class="pt-owner"><strong id="ptClub"></strong><span id="ptRank"></span><span id="h9Byline"><span id="h9League"></span><b id="h9Rank"></b><b id="h9Pts"></b></span></span><b class="pt-brand">YAGOBI</b>','pt-id pt-frame','오늘 요약과 기존 메뉴 열기')+'<span id="q11Recent" hidden></span>'+
         '<div class="pt-right"><div class="pt-date pt-frame">'+sprite(7)+'<span id="ptDate"></span><button type="button" id="ptMenuButton" data-pt="menu" aria-label="설정과 도구" title="설정과 도구" aria-controls="ptMenu" aria-expanded="false">'+sprite(9)+'</button></div><div id="ptWin">'+['최소화','최대화','닫기'].map((v,i)=>'<button type="button" data-pt="win" data-kind="'+['min','max','close'][i]+'" aria-label="'+v+'">'+['−','□','×'][i]+'</button>').join('')+'</div></div></div>'+
         '<div id="ptMenu" class="pt-frame" hidden><strong id="ptStatus"></strong>'+button('theme','🎨 테마 바꾸기')+button('report','🐞 오류 신고')+button('coins','마을 꾸미기 · 사진관')+button('tools','오늘 요약 · 전체 도구')+button('world','연동 점검')+'<button type="button" data-pt="world" data-to="years">시즌 타임머신</button>'+button('city','도시 배경')+button('settings','설정')+button('face-style','선수 얼굴 표시')+button('facepack','사진 폴더 연결')+button('refresh','지금 갱신')+button('sound','효과음 전환')+button('help','도움말')+button('restore','이전 테마로')+'</div>'+
         '<div class="pt-places">'+city.html()+world.markup()+'<button id="ptStars" data-pt="honours" title="1부 리그 우승 기록" hidden></button>'+button('game','','pt-hit pt-pitch','경기장으로')+button('rec','','pt-hit pt-hall','박물관으로')+
@@ -6318,7 +6327,7 @@ function attach(method){
       ];
       // Clear the old pedestrians, steps and foreground roofs on each plate.
       const curbs11=[
-        [[685,467],[389,411],[469,471],[626,465],[600,453],[42,348],[248,418],[139,383],[404,404],[759,493]],
+        [[685,467],[389,411],[469,471],[626,465],[628,470],[42,348],[248,418],[139,383],[404,404],[759,493]],
         [[720,434],[241,397],[586,468],[663,431],[457,437],[35,419],[157,426],[88,431],[318,392],[795,444]]
       ];
       function point10(n,id,park=city.value?.park,current=true){
