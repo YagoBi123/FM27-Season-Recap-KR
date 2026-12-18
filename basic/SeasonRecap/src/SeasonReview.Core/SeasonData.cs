@@ -231,6 +231,9 @@ namespace SeasonReview
         public SeasonDetails Details;
         public ReportArtwork Artwork;
         public List<SeasonAward> Awards = new();
+        // Same read as the panel. Never fetch or update MonthBook while rendering a recap.
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal MonthBook.Month RecapMonth;
         /// <summary>v5.17.5: the game's own Team of the Week, and award line-ups such as Team of the Year.</summary>
         public List<BestPick> GameTeamOfWeek = new();
         public string GameTeamOfWeekTitle;

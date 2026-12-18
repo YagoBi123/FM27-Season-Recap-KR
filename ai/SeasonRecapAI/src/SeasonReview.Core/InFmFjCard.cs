@@ -214,4 +214,113 @@ namespace SeasonReview
         }
     }
     internal sealed class FjRankRow { [JsonPropertyName("rk")] public string Rk { get; init; } [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("team")] public string Team { get; init; } [JsonPropertyName("v")] public int V { get; init; } = -1; [JsonPropertyName("me")] public bool Me { get; init; } [JsonPropertyName("as")] public bool As { get; init; } [JsonPropertyName("up")] public int Up { get; init; } [JsonPropertyName("lb")] public int Lb { get; init; } }
+
+    // race1: projection for the scorer card only. Keep the serialized R7 model unchanged.
+    internal sealed record FjLeagueLine(string Rank, string Name, string Team, int Value, int Gap,
+        bool Focus, bool Skipped, bool PlusOne, int Up);
+
+    // Only an event-aware publisher may provide this pair. Scope identifies the
+    // career, season, club and league, ending in |G or |A. Incident identifies the exact goal.
+    // The periodic Play/Stats feed has no such receipt and passes no proof.
+    internal sealed record FjLeagueProof(string BeforeScope, string AfterScope, string Incident,
+        string AppliedIncident, IReadOnlyList<FjRankRow> Before);
+
+    internal sealed class FjLeagueRace
+    {
+        public FjLeagueLine[] G { get; }
+        public FjLeagueLine[] A { get; }
+
+        private FjLeagueRace(FjLeagueLine[] goals, FjLeagueLine[] assists)
+        {
+            G = goals;
+            A = assists;
+        }
+
+        internal static bool IsLeague(FjRank rank, string competition, string division)
+        {
+            if (rank == null || rank.N is < 1 or > 30 || rank.IsCup(competition)) return false;
+            string key = FjRank.CompetitionKey(competition);
+            return key is not ("" or "리그" or "경기" or "LEAGUE") &&
+                key == FjRank.CompetitionKey(division) &&
+                (string.IsNullOrWhiteSpace(rank.Competition) || key == FjRank.CompetitionKey(rank.Competition));
+        }
+
+        internal static FjLeagueRace Pick(IReadOnlyList<FjRankRow> goals, IReadOnlyList<FjRankRow> assists,
+            bool league, int played, FjLeagueProof goalProof = null, FjLeagueProof assistProof = null)
+        {
+            if (!league || played <= 2) return null;
+            var g = Rows(goals, false, goalProof);
+            var a = Rows(assists, true, assistProof);
+            return g.Length == 0 && a.Length == 0 ? null : new FjLeagueRace(g, a);
+        }
+
+        // Validate the original sequence, never rerank a filtered list. A joint
+        // fifth remains =5 even if the next tied row is outside the visible five.
+        private static int Inspect(IReadOnlyList<FjRankRow> board, bool assist, out int focus)
+        {
+            focus = -1;
+            if (board == null || board.Count is < 2 or > 30) return 0;
+            int positive = 0, place = 0;
+            for (int i = 0; i < board.Count; ++i)
+            {
+                var r = board[i];
+                if (r == null || r.Lb != 0 || r.V < 0 || string.IsNullOrWhiteSpace(r.N) ||
+                    r.N is "-" or "–" or "—" or "?" or "？" || i > 0 && r.V > board[i - 1].V) return 0;
+                if (r.V == 0) continue;
+                ++positive;
+                if (i == 0 || r.V != board[i - 1].V) place = i + 1;
+                bool tied = place != i + 1 || i + 1 < board.Count && board[i + 1]?.V == r.V;
+                if (FjRank.PositionOf(r) != place || (r.Rk[0] == '=') != tied) return 0;
+                if (assist ? r.As : r.Me) focus = focus == -1 ? i : -2;
+            }
+            if (focus >= 0)
+            {
+                var marked = board[focus];
+                for (int i = 0; i < board.Count; ++i)
+                    if (i != focus && string.Equals(marked.N.Trim(), board[i].N.Trim(), System.StringComparison.OrdinalIgnoreCase)
+                        && Code(marked) == Code(board[i])) { focus = -2; break; }
+            }
+            return positive;
+        }
+
+        private static string Code(FjRankRow row)
+        {
+            var code = FjRank.ClubCode(row.Team);
+            if (code.Length == 0) return "—";
+            foreach (char c in code) if (!char.IsLetterOrDigit(c)) return "—";
+            return code;
+        }
+
+        private static bool Verified(FjLeagueProof proof, FjRankRow now, bool assist, out int up)
+        {
+            up = 0;
+            if (proof == null || string.IsNullOrWhiteSpace(proof.BeforeScope) || proof.BeforeScope != proof.AfterScope ||
+                !proof.AfterScope.EndsWith(assist ? "|A" : "|G", System.StringComparison.Ordinal) ||
+                string.IsNullOrWhiteSpace(proof.Incident) || proof.Incident != proof.AppliedIncident ||
+                Inspect(proof.Before, assist, out int previous) < 2 || previous < 0) return false;
+            var then = proof.Before[previous];
+            if (now.N != then.N || Code(now) == "—" || Code(now) != Code(then) || now.V - then.V != 1) return false;
+            up = System.Math.Max(0, FjRank.PositionOf(then) - FjRank.PositionOf(now));
+            return true;
+        }
+
+        private static FjLeagueLine[] Rows(IReadOnlyList<FjRankRow> board, bool assist, FjLeagueProof proof)
+        {
+            int positive = Inspect(board, assist, out int focus);
+            if (positive < 2) return System.Array.Empty<FjLeagueLine>();
+            int top = System.Math.Min(5, positive);
+            var lines = new FjLeagueLine[top + (focus >= top ? 1 : 0)];
+            for (int i = 0; i < lines.Length; ++i)
+            {
+                int source = i < top ? i : focus;
+                var r = board[source];
+                bool mine = source == focus;
+                int up = 0;
+                bool plus = mine && Verified(proof, r, assist, out up);
+                lines[i] = new FjLeagueLine(r.Rk, r.N.Trim(), Code(r), r.V, board[0].V - r.V,
+                    mine, source > i, plus, up);
+            }
+            return lines;
+        }
+    }
 }

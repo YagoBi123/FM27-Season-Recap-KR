@@ -5787,7 +5787,6 @@ i.pl-sp.none { display: block; width: 54px; height: 18px; background: linear-gra
   .pl-ctl .sc-pos button { padding: 6px 7px; } .sc-src button { padding: 5px 8px 5px 6px; font-size: 12px; }
   .pl-ev > b { max-width: 90px; }
 }
-/* v5.18.0: coach's word + budget chip share the top-right slot; scorers · assists TOP 3 sit beside home · away in the season strip */
 .kpi-coach.cs-solo.kc-wm { display: flex; align-items: center; gap: 12px; }
 .kpi-coach.cs-solo.kc-wm > .co-strip { flex: 1 1 auto; min-width: 0; align-self: stretch; }
 .kpi-coach.cs-solo.kc-wm > .kc-money { margin-left: 0; }
@@ -6526,7 +6525,6 @@ html.overlay #ovRoot.cap.fade { opacity: 0; }
 @media (min-width: 1541px) { .sbx-cofull .sbx-co .co-box { align-items: center; } }
 /* 2D pitch 44% + 경기 기록 beside it (thread s385h6 34fc305) */
 .ypt-inl .ypt-field { transform: translateZ(0); }
-/* v5.18.1 (jacob: "실시간을 좀 더 줄여서 그 오른쪽에 경기 기록"): smaller pitch, 경기 기록 beside it; stacked when the column is narrow */
 .ypt-slot { container-type: inline-size; }
 .ypt-inl .ypt-field { flex: 0 0 44%; width: 44%; align-self: flex-start; cursor: zoom-in; }
 .ypt-inl-stats { flex: 1 1 0; min-width: 0; }
@@ -6671,8 +6669,6 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
   .sbx-cofull .sbx-sty { left: 10px; top: 50%; transform: translateY(-50%); }
 }
 @media (prefers-reduced-motion: reduce) { .sbx-hl.on { animation: none; } }
-/* v5.18.4 (jacob "시즌날씨는 4~5개정도만", "비율 잘 맞춰줘"): the weather shows the latest five months (scroll for older),
-   so the row's widths can follow the content: goal wider, home/away and TOP3 snug, weather + flow narrower */
 .td-wx .td-wxr { gap: 4px !important; }
 .td-wx .td-wxr span { flex: 0 0 50px !important; min-width: 50px !important; max-width: 50px !important; padding: 5px 0 4px !important; border-radius: 8px; }
 .td-wx .td-wxr i { font-size: 17px !important; }
@@ -6732,7 +6728,6 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .co-set .co-row > label { flex: 0 0 104px; font-weight: 700; font-size: 13px; }
 .co-set .co-row .co-hint { flex: 1 0 100%; margin: 0 0 0 114px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 @media (max-width: 640px) { .co-set .co-quick { grid-template-columns: 1fr; } .co-set .co-row .co-hint { margin-left: 0; } }
-/* radar in 시즌 목표: two compact rows (rank, name, form, gap) right of the 예상 pills, using the card's spare bottom space; row height unchanged */
 .today .tg-ow { align-items: flex-end; }
 .today .tg-ow > .tg-odds { flex: 0 1 auto; flex-wrap: wrap; align-content: flex-end; }
 .today .tg-riv { flex: 1 1 150px !important; min-width: 140px; max-width: 250px; display: grid !important; grid-template-columns: 14px minmax(0,1fr); grid-template-rows: auto auto; column-gap: 5px; row-gap: 1px; align-items: center; padding: 3px 8px !important; border-radius: 9px; container-type: inline-size; container-name: rivchip; }
@@ -6749,7 +6744,6 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .today .tg-riv .rr-r b { line-height: 15px; font-size: 11.5px; }
 .today .tg-riv .rr-r .tlogo { width: 13px; height: 13px; }
 .today .tg-ow { margin-top: 5px; }
-/* v5.18.4 (jacob "가로 더 줄이고 한 두개 더"): 경기 흐름 + four small charts (xG, 슈팅, 점유율, 만든 기회) in one row */
 @media (min-width: 1251px) {
   .mtc-flowrow.two:has(.msr-w) { grid-template-columns: minmax(0,1.3fr) repeat(4, minmax(0,.78fr)); gap: 14px; }
   .mtc-flowrow.two.has-slot:has(.msr-w) { grid-template-columns: minmax(0,1.2fr) repeat(4, minmax(0,.72fr)) minmax(0,1fr); }
@@ -7940,7 +7934,6 @@ html.overlay #ovRoot.cap.st-c p { background: var(--uin8, #0e1626) !important; c
 .dg-n { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 4px; }
 .dg-body code { font-size: 11px; word-break: break-all; }
 
-/* v5.18.5: 홈 요새 · 원정 군단 fills its cell to the bottom (lines up with the chase box beside it); last five home/away results instead of the grade ladder. */
 .today .td-sides { display: flex; flex-direction: column; } .today .td-sides > .ts-r { flex: 1 1 auto; align-items: stretch; }
 .today .ts-c { display: flex; flex-direction: column; gap: 3px; } .today .ts-c > .ts-wdl { margin-top: auto; } .today .ts-c > .ts-f + em.ts-l { margin-top: auto; } .today .ts-c .ts-f { display: flex; gap: 3px; margin: 2px 0 4px; } .today .ts-c .ts-f .fb { width: auto; flex: 1 1 0; max-width: 30px; height: 19px; line-height: 19px; font-size: 10.5px; display: grid; place-items: center; text-align: center; padding: 0; }
 .today .td-sides small .ts-all { text-decoration: none; font-size: 10px; font-weight: 700; color: var(--muted); padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: rgba(var(--ov, 255,255,255), .06); }
@@ -8992,7 +8985,6 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .st-g3 > :last-child:nth-child(3n+2) { grid-column: span 2; }
 .st-filtering .st-grid > * { grid-column: auto !important; }
 .st-tog.st-dim { opacity: .5; }
-/* 12-03 season-flow views (흐름 · 표 · 경기 · 막대 · 날씨) — switch at the card's top right, choice remembered */
 .td-wx.sfx { display: flex; flex-direction: column; min-height: 0; }
 .sf-v b, .sf-v small, .sf-v strong { display: inline; font-size: inherit; line-height: inherit; overflow: visible; white-space: nowrap; font-weight: 800; color: inherit; }
 .td-wx.sfx > small { display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; }
@@ -9124,8 +9116,6 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .gmd>div>.card,.gmd>div>.mtc-review{margin:0}
 .gmd>div>:last-child{flex:1 1 auto}
 .gmd-nolast{grid-template-columns:minmax(0,1fr);grid-template-areas:"a"}
-/* gmd-gap-v1 (jacob 12-09 맨스필드 1-1 FT: ~400px empty under '방금 끝난 경기'): the tall left column spread its height over both rows,
-   so the scoreboard row grew; the scoreboard row now fits its content and the bottom row takes the rest */
 .gmd:not(.gmd-nolast):not(.gmd-rep){grid-template-rows:auto 1fr}
 .gmd-top{margin-bottom:10px!important;padding:6px 12px!important}
 .gmd-top span b{color:var(--text)}
@@ -10058,7 +10048,6 @@ html[data-theme="light"] .cr-pl { background: rgba(var(--uin8r, 15, 23, 42), .03
 .ycard.sm .yc-foot { font-size: 8.5px; gap: 3px; } .ycard.sm .yc-foot span:first-child { letter-spacing: 0; }
 /* notices wait behind an open card pack instead of covering the cards; they come back when it closes */
 body.hs-pack #toasts { visibility: hidden; }
-/* v5.21.4 (jacob "오늘의한마디안보임"): a kicker outside a result card has no team colour (--tc), so its dark text sat on nothing. */
 .cb-kicker:where(:not(.cb-card .cb-kicker)) { background: rgba(var(--acc-rgb), .18); color: var(--acc-t, var(--acc)); }
 /* v5.21.4 contrast sweep (light theme): colours tuned for the dark theme were near-invisible on white. */
 html[data-theme="light"] .nx-meta i.nx-df.h { color: var(--uic1_10_2, #b91c1c) !important; }
@@ -10118,7 +10107,6 @@ html[data-theme="light"] .cr-mid b small.io.in { color: var(--uic5_11_1, #15803d
 .top .brand { min-width: 150px; }
 @media (max-width: 1600px) { .top #yfBtn kbd, .top #liveText small { display: none; } } /* tidy ②: 1536 (1080p 125%) top bar overflowed 25px */
 @media (max-width: 1366px) { .top #verPill.ok, .top .verpill.wnbtn { display: none; } }
-/* 대시보드 다음 일정: 카드가 좁으면 두 줄 배치를 한 줄로 (상대 팀 이름이 "에." 처럼 잘리던 문제) */
 .card.nb-next { container-type: inline-size; container-name: nbnext; }
 @container nbnext (max-width: 700px) { .card.nb-next .bf-col { grid-template-columns: minmax(0, 1fr); } }
 /* 스카우팅 비서 추천: 작은 후보 카드에서 이름이 "Ellis Si" 처럼 잘리던 문제 → 이름을 얼굴 아래 한 줄로 */
@@ -10143,7 +10131,6 @@ html[data-theme="light"] .cr-mid b small.io.in { color: var(--uic5_11_1, #15803d
 }
 /* 시즌 리캡 위 막대: 저장 버튼 글자가 두 줄로 꺾이지 않게 */
 .story-bar > button { flex: none; white-space: nowrap; }
-/* 아카데미 최고 재능 카드: 아래 후보 줄에서 이름이 "H…" 로 사라지던 문제 → 나이 · 포지션은 이름 아래로 */
 .yt-more .yl { container-type: inline-size; container-name: ytl; }
 @container ytl (max-width: 300px) {
   .yt-more .player { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 0; }
@@ -10296,7 +10283,6 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 .yach .badge.secret { display: flex; align-items: center; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
 .yach .badge.secret b { margin: 0; color: var(--faint); }
 
-/* v5.23 page-tidy: 아카데미 육성실 — 오른쪽 칸만 길고 왼쪽 표 아래가 비던 배치를 3열로 (표 2칸 + 재능 카드, 아래에 작은 박스들) */
 @media (min-width: 1280px) {
   .yroom-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; align-items: stretch; }
   .yroom-cols > .yroster { grid-column: 1 / span 2; grid-row: 1 / span 2; }
@@ -10330,7 +10316,6 @@ html.overlay #ovRoot.cap.empty p { min-width: 360px; min-height: 2.9em; }
 .fv-list:has(> .fv-block:only-child) { grid-template-columns: 1fr; }
 @media (min-width: 1280px) { #view-fans .fv-card { display: flex; flex-direction: column; } #view-fans .fv-card > .fv-list { flex: 1; } #view-fans .fv-card .fv-block { display: flex; flex-direction: column; } #view-fans .fv-card .fv-opts { flex: 1; } }
 
-/* v5.23 page-tidy: 훈련 — 2열 배치를 1900px 이상에서만이 아니라 1280px부터 (코치 체크 · 평점 · 유망주 왼쪽, 나이별 규칙 오른쪽) */
 @media (min-width: 1500px) and (max-width: 1899.98px) {
   #view-training.view.view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
   #view-training.view.view > * { grid-column: 1 / -1; min-width: 0; }
@@ -10573,7 +10558,6 @@ body > .fb-pop { z-index: 9660; }   /* fb-lift-v1: the form opens above any popu
 /* tidy: white-on-accent at 4.5:1 in the dark themes (was 3.4) */
 html:not([data-theme="light"]) :is(.fb-send, .bka-acts .diag-go:not(.ghost), .bka-now) { background: color-mix(in srgb, rgb(var(--acc-rgb)) 78%, #000); }
 
-/* jacob 12-04: 선수단 시즌 베스트 11: twelve compact leader boards beside the pitch, smaller dots, smaller cards, less dead grass. */
 .pitch-side .leaders.lx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; align-items: start; }
 .lx-b { padding: 8px 10px 5px; }
 .lx-b h4 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 3px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
@@ -10898,7 +10882,6 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .ach-sum .cat:last-child{border-bottom:0}
 .ach-sum .cat div{margin-bottom:4px}
 .ach-sum .cat span,.ach-sum .cat b{font-size:12.5px}
-/* 12-04 구조 점검: 훈련 — 훈련 효과 · AI 코치를 왼쪽 빈자리(나이별 규칙 옆)로, 유망주 표는 그 아래 */
 @media (min-width:1500px){
 #view-training.view.view > .trn-plan{grid-row:3 / span 5}
 #view-training.view.view > .yg-box{grid-column:1;grid-row:6}
@@ -10923,8 +10906,6 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .tsl .tsl-form { display: flex; gap: 3px; margin-left: auto; flex: none; } .tsl .tsl-form i { font-style: normal; min-width: 25px; padding: 2px 3px; border-radius: 3px; text-align: center; font-size: 10.5px; font-weight: 800; color: #fff; cursor: help; font-variant-numeric: tabular-nums; }
 .tsl .tsl-form .rW { background: var(--win); } .tsl .tsl-form .rD { background: var(--draw); } .tsl .tsl-form .rL { background: var(--loss); }
 @media (max-width: 1280px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; } }
-/* lad-wrap-v1 (PC 6단계 24 홈: '나무 울타 리', '방구석 원정대' broke over 2-3 lines in a narrow column): when the ladder is narrow only the
-   current step keeps its name, on one line, whatever the window width */
 .tsl .tsl-lad { container-type: inline-size; }
 @container (max-width: 300px) { .tsl .tsl-lv small { display: none; } .tsl .tsl-lv.cur small { display: block; white-space: nowrap; max-width: none; } }
 html[data-theme="light"] .today .ts-c .ts-run.hot { color: var(--uic5_11_1, #15803d); } html[data-theme="light"] .today .ts-c .ts-run.ok { color: var(--uic8_10_1, #0369a1); background: rgba(var(--uic8_10_1r, 3, 105, 161), .10); } html[data-theme="light"] .today .ts-c .ts-run.bad { color: var(--uic1_10_2, #b91c1c); }
@@ -11201,7 +11182,6 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 #ovFan .ov-fan .fc-m{flex:none;line-height:1.62}
 #ovFan .ov-fan .fc-m .fc-emo ~ .fc-emo{display:none}#ovFan .ov-fan .fc-emo{opacity:.85}
 
-/* mtc-rep-v1 (jacob 12-08): position order, a sub right under the man he replaced (🔄 + minute), the replaced man dimmed in his own slot */
 .mtc-man.gone.inl { border-top: 0; margin-top: 0; padding-top: 4px; border-bottom-style: dashed; }
 .mtc-man.rep { padding-left: 14px !important; position: relative; background: linear-gradient(90deg, rgba(var(--uic5_14_2r, 34, 197, 94), .07), transparent 60%); }
 .mtc-man.rep::before { content: '🔄'; position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 10px; line-height: 1; }
@@ -11224,7 +11204,6 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .mtc-review.cr .cr-r small { font-size: 11.5px; }
 .mtc-review.cr .cr-pl.gone { opacity: .78; }
 .mtc-review.cr .cr-grp h6 { font-size: 12.5px; }
-/* home-fit-v1 (jacob 12-08 home): 비서 line shows up to 4 lines (was cut at 3 in the narrow tile) · checklist rows never push a 4th child into the icon column · long chips end with … */
 .kpi-coach.cs-solo.kc-wm .cs-line { -webkit-line-clamp: 4; font-size: 13px; line-height: 1.4; transform: translateY(-46%); }
 .bf-row > :nth-child(n+4) { grid-column: 2 / -1; writing-mode: horizontal-tb; }
 .bf-v { min-width: 0; } .bf-v > .bf-inj { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -11365,7 +11344,6 @@ html.ov-hot #ovOne .gs.gs-live .gn{display:flex}html.ov-hot #ovOne .gs.gs-live.h
 html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:var(--uin8, #1d1708)!important}html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.subm{background:var(--uin9, #1c1230)}
 /* badge-12-v1 (Fable review 12-08: 10.5px badges were under the 12px floor) */
 #ovFan .ov-fan .fc-mo,#ovFan .ov-fan .fc-bd.bj,#ovFan .ov-fan .fc-bd.mgr{font-size:12px!important;line-height:17px!important;padding:0 7px!important}
-/* td-w-v1 (jacob 12-08 '이거 두개 가로 10퍼씩 늘리고 2번째를 가로 줄이는거'): 시즌 목표 and 시즌 흐름 +10% each, 홈 요새 · 원정 군단 gives the room */
 @media (min-width: 1700px) { body.v6:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx.hasgoal { grid-template-columns: minmax(0, 1.05fr) minmax(0, .84fr) minmax(0, 1.23fr) minmax(0, 1.12fr); } }
 /* side-cards-v1 (jacob 12-08 '이대로 만들기'): 다음 경기 · 내 자리 온도 · 이적 예산 under the 6 menu */
 #v6sidec{display:none}
@@ -11466,7 +11444,6 @@ body.v6 .sf-avg small { left: auto; right: 0; bottom: 2px; font-size: 12px; back
 body.v6 .sf-bars > span > i em { font-size: 12px; }
 body.v6 .sf-avg small { display: none; } body.v6 .sf-avgt { font-size: 12px; color: var(--muted); text-align: right; }
 body.v6 .sf-avgt { font-weight: 500; }
-/* sides-v6-v1 (jacob 12-08 홈 요새·원정 군단 narrower): title and 경기당 on two lines, the next-grade line above the last results, nothing cut */
 body.v6 .td-sides .tsl-top { flex-wrap: wrap; row-gap: 0; }
 body.v6 .td-sides .tsl-top > b { flex: 1 1 100%; min-width: 0; overflow: visible; white-space: nowrap; }
 body.v6 .td-sides .tsl-top > em { flex: 1 1 auto; margin-left: 0; text-align: left; overflow: visible; font-size: 12px; }
@@ -11533,10 +11510,8 @@ body.v6 .td-wx .td-wxr.sf-wx > .td-tl { display: none !important; }
 body.v6 .td-wx .td-wxr.sf-wx > span { flex: 0 0 calc((100% - 18px) / 4) !important; min-width: 0 !important; max-width: none !important; padding: 7px 0 6px !important; }
 body.v6 .td-wx .td-wxr.sf-wx { gap: 6px !important; align-items: flex-start; }
 body.v6 .td-wx .td-wxr.sf-wx:has(> span:nth-of-type(5)) { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px); mask-image: linear-gradient(to right, transparent 0, #000 28px); }
-/* td-w-v2 (jacob 12-08 '줄어든 가로만큼 얘들을 비율맞게 늘리고'): 시즌 흐름 narrower, 시즌 목표 and 홈 요새 · 원정 군단 take the room */
 @media (min-width: 1700px) { body.v6:not(.zoom-narrow) .today.slim.hassides.hastop3.haswx.hasgoal { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.09fr) minmax(0, .83fr) minmax(0, 1.12fr); } }   /* td-w-v3 (jacob 12-08 19:55 '날씨 10퍼 더 줄이고 홈원정 키우자') */
 body.v6 .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) { direction: ltr; flex-direction: row-reverse !important; justify-content: flex-end !important; }
-/* rate-tbl-v1 (jacob 12-08 '이것들 보는거 너무 어지럽다'): 경기 리포트 선수별 평점 = one row per player, subs as ↳ rows, verdict on click */
 .cr6g h6 small { font-weight: 500; color: var(--muted); margin-left: 8px; font-size: 12px; }
 .cr6-tbl { columns: 2 460px; column-gap: 28px; }
 .cr6 { break-inside: avoid; border-bottom: 1px solid var(--line); }
@@ -11759,8 +11734,6 @@ html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(e
 .gm-race.full .gm-rr.gr-hd { min-height: 24px; font-size: 12px; }
 .gm-race.full .gm-rr .gr-wdl .wd6, .gm-race.full .gm-rr .gr-wdl.wd6 { column-gap: 4px; }
 .gm-race.full .gm-rr .gr-wdl.wd6 span, .gm-race.full .gm-rr .gr-wdl .wd6 > span { text-align: center; }
-/* pos-badge-v1 (jacob 12-08 '포지션은 사진 왼쪽위로 올리면'): on the 홈 베스트 11 and the in-match shape the position is a small tag on the
-   photo's top-left; under the name only goals · assists (no line when there are none) */
 .mx-p .mx-f .mx-pos { position: absolute; left: -12px; top: -6px; z-index: 2; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 5px; background: rgba(var(--uin6r, 8, 12, 20), .88); color: var(--uin38, #e6ecf4); border: 1px solid rgba(255, 255, 255, .22); letter-spacing: .2px; }
 .dk-wslot .shp6 .mx-p .mx-f { position: relative; }
 .dk-wslot .shp6 .mx-p .mx-f .mx-pos { display: none; }   /* the half-width match card is too tight for a tag (they overlap the next man); the spot says the position */
@@ -11903,7 +11876,6 @@ details.card.dk-diag[open] > summary { margin-bottom: 8px; }
 .mtc-live .mtc-desk .dk-col>.dk-card:last-child,.mtc-live .mtc-desk .dk-d>.dk-tbl{flex:0 0 auto}
 /* 매치센터 경기 중 '지금 평점': tighter column gaps so names are not cut at 1500–1700px (condition column width unchanged) */
 .mtc-live .mtc-desk .dk-men .mtc-man,.mtc-live .mtc-desk .dk-men .mtc-mh{column-gap:6px!important}
-/* 매치센터 방금 끝난 경기 / 지난 경기: the last card of each column keeps its height (no 200–400px empty box at the bottom) */
 .gmd>.gmd-a>:last-child,.gmd>.gmd-b>:last-child,.gmd>.gmd-c3>:last-child,.gmd>.gmd-d>:last-child{flex:0 0 auto}
 /* 다음 경기를 위해 tiles: 2×2 in a narrow column instead of 3 + 1 alone; 시즌 평균과 비교 tiles: 4 in one row */
 .cr-tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
@@ -11967,8 +11939,6 @@ html[data-theme="light"] .om-ch .om-off{color:var(--uic1_10_2, #b91c1c);border-c
 html[data-theme="light"] .gm-rr.mine { background: rgba(var(--uic3_16_2r, 234, 179, 8), .16); outline-color: rgba(var(--uic2_11_1r, 161, 98, 7), .55); }
 html[data-theme="light"] .gm-race.full .gr-top { border-color: rgba(var(--uic2_11_1r, 161, 98, 7), .35); background: rgba(var(--uic3_16_2r, 234, 179, 8), .08); }
 
-/* lg-banner-v1 (jacob 12-10 시안 '리그 순위표'): the 홈 table head as a banner — trophy · league · country·season | 시즌 목표 tag | stand sketch |
-   our place big in our club colour (--lgc from d.color). Rows a little taller, the fold button centred with an outline. */
 .card.ltable { overflow: hidden; }
 .lg-head.lg-ban { --lgc: var(--uic0_8_1, #7a2333); position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; margin: -16px -18px 12px; padding: 14px 18px; min-height: 76px; border-bottom: 1px solid rgba(var(--uic3_15_1r, 224, 165, 58), .55);
   background: linear-gradient(100deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, 0) 45%), linear-gradient(90deg, color-mix(in srgb, var(--lgc) 18%, transparent), transparent 60%); }
@@ -12006,8 +11976,6 @@ body.v6 #sbSlim .sbh-co { position: relative; padding-right: 40px; }
 #sbSlim .sbh-cox { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--muted); font-size: 12px; line-height: 24px; cursor: pointer; }
 #sbSlim .sbh-cox:hover { background: rgba(255, 255, 255, .18); color: var(--ink); }
 html[data-theme="light"] #sbSlim .sbh-cox { background: rgba(0, 0, 0, .06); }
-/* lgb-gauge-v1 (jacob 12-10 시안 '추천'): 리그 평균과 비교 reads as two gauges — a clear track, the gap between the league average and us
-   filled (green = better than average, red = worse), our value big with the rank */
 .lgb { padding: 12px 16px; }
 .lgb-rows { gap: 8px 28px; }
 .lgb-r { grid-template-columns: 104px minmax(80px, 1fr) auto; gap: 10px; }
@@ -12148,14 +12116,11 @@ body.v6 .td-wx .td-wxr.sf-wx strong.wx-ps { font-size: 22px; }
 body.v6 .td-wx .td-wxr.sf-wx i { font-size: 26px !important; line-height: 1.25; }
 body.v6 .td-wx .td-wxr.sf-wx em { font-size: 12.5px !important; } body.v6 .td-wx .td-wxr.sf-wx b { font-size: 14px !important; }
 
-/* lg-wrap-v1 (jacob 12-11 홈 'EFL 리그 원' 머리: '잉글랜드 · 2026/27' 가 한 글자씩 줄바꿈): the league name and nation · season keep their
-   width; a long 시즌 목표 wraps to two lines (then clips) instead of squeezing them */
 .lg-ban .lg-tt { flex: none; }
 .lg-ban .lg-tt span { white-space: nowrap; }
 .lg-ban .lg-obj { min-width: 0; flex: 1 1 auto; }
 .lg-ban .lg-obj b { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* wx-ins-v1: top 3 Yagobi 인사이트 under the 날씨 tiles of 시즌 흐름 (6 only); the card lower on 홈 hides while that view is picked */
 .td-wx .wx-ins { display: none; }
 body.v6 .td-wx[data-sfv=wx] .wx-ins { display: flex; flex-direction: column; gap: 1px; margin: 6px 2px 0; padding-top: 6px; border-top: 1px solid rgba(var(--uin24r, 127, 127, 127), .18); min-width: 0; }
 body.v6 .wx-ins h5 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 2px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
@@ -12371,7 +12336,6 @@ button.scf-s { cursor: pointer; } button.scf-s:hover { background: var(--soft); 
 .scf-i { white-space: nowrap; cursor: help; text-decoration: underline dotted; }
 .scf-q + .scf-i { margin-left: 8px; } .scf-s + .scf-i, .scf-a + .scf-i { margin-left: auto; }
 
-/* ga-ko-v1: '7골 2도움' chips wherever gaIco is used (pitch cards, best XI, 매치센터) — beats the older icon-badge rules */
 .pga i.ko, .mx-ga i.ko, .pitch .pp .pga i.ko, .pitch .pp.pcard > .pga i.ko { display: inline-flex !important; align-items: baseline; gap: 1px; width: auto !important; height: auto !important; padding: 0 !important; margin: 0 7px 0 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; font-style: normal; line-height: 1.1; }
 .pga i.ko:last-child, .mx-ga i.ko:last-child { margin-right: 0 !important; }
 .pga i.ko b, .mx-ga i.ko b, .pitch .pp .pga i.ko b { display: inline !important; position: static !important; min-width: 0; height: auto; padding: 0 !important; background: none !important; color: #fff; font-weight: 900; font-size: 1em; }

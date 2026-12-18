@@ -227,6 +227,19 @@ namespace SeasonReview
                 SetGripsVisible(!_cornerFolded);
             }
 
+            // grip-top-v1 (PC kit2 6.0.33: pp right-edge drag clicked a row instead): rows built after the grips are later
+            // siblings, so they sit on top and take the pointer. Corners sat over the footer and still worked. Keep the four
+            // grips the box's last children (checked twice a second; only moves them when something was added after).
+            private int _gripTopAt;
+            private void KeepGripsOnTop()
+            {
+                var box = _corner?.parent;
+                if (box == null) return;
+                int n = box.childCount;
+                if (n > 0 && ReferenceEquals(box.ElementAt(n - 1), _corner)) return;
+                for (int i = 0; i < _handles.Length; ++i) _handles[i]?.BringToFront();
+            }
+
             private void SetGripsVisible(bool on)
             {
                 for (int i = 0; i < _handles.Length; ++i)
@@ -244,7 +257,7 @@ namespace SeasonReview
                 if (side)
                 {
                     s.width = 10f;
-                    s.top = 5f;
+                    s.top = 32f;   // grip-top-v1b (Fable c71): side strips start below the header so ×/fold stay clickable now grips sit on top
                     s.bottom = 13f;
                     if (left) s.left = 0f; else s.right = 0f;
                 }

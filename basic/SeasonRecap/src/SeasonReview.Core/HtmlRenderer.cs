@@ -45,7 +45,12 @@ namespace SeasonReview
             foreach (var section in _doc.Sections.Where(s => s.JoinedTo != null))
                 body.Append("<span class=\"route\" id=\"").Append(E(section.Id)).AppendLine("\"></span>");
             body.AppendLine("</div>");
-            WriteNavigation(body);
+            // recap-dual-v3: optional summary, never a prerequisite for the complete report.
+            var review = new StringBuilder();
+            try { WriteReviewDeck(review); }
+            catch (Exception e) { _blockProblems.Add("review: " + e); review.Clear(); }
+            if (review.Length > 0) body.Append(review);
+            WriteNavigation(body, review.Length > 0);
             body.AppendLine("<main class=\"wrap\"><div class=\"pages\">");
             var problems = new List<string>();
             for (int index = 0; index < _pages.Count; index++)
@@ -93,6 +98,7 @@ namespace SeasonReview
             html.AppendLine(DenseStyles);
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
+            if (review.Length > 0) html.AppendLine(ReviewStyles);
             foreach (var (picture, number) in _pictures)
             {
                 // Browsers drop a CSS picture of more than about 2 MB: big photos go in shrunk.
@@ -115,6 +121,7 @@ namespace SeasonReview
                 WriteShareData(share);
                 html.Append(share);
             }
+            if (_interactive && review.Length > 0) html.Append("<script>").Append(ReviewScript).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(HtmlTheme.Script).AppendLine("</script>");
             if (_interactive && _doc.Share != null) html.Append("<script>").Append(HtmlTheme.ShareScript).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(HtmlTheme.ReplayScript).AppendLine("</script>");
@@ -161,7 +168,7 @@ namespace SeasonReview
                 h.Append("body:not(:has(.route:target)) .subtabs .sub-").Append(_pages[0].TabGroup).AppendLine("{display:inline-flex}");
         }
 
-        private void WriteNavigation(StringBuilder h)
+        private void WriteNavigation(StringBuilder h, bool showReview)
         {
             h.AppendLine("<header class=\"masthead\"><div class=\"wrap brand\">");
             if (_pages.Count > 0)
@@ -170,6 +177,7 @@ namespace SeasonReview
                 Art(h, _art.Crest, "symbol");
                 h.Append(E(_doc.Club ?? _doc.Title)).AppendLine("</a>");
             }
+            if (showReview) h.Append("<a class='rd-back' href='#ygr3'>← ").Append(RdText("결산 7장", "Season review")).Append("</a>");
             if (_doc.OtherSeasons.Count == 0)
                 h.Append("<span class=\"season\">").Append(E(_doc.CoverTitle)).AppendLine("</span></div>");
             else

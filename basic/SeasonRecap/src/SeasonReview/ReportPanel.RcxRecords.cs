@@ -68,7 +68,7 @@ namespace SeasonReview
             if (round <= 0 || round > Rx.Records.LeagueCount) return;
             _rxMatch = round;
             if (RxWide) RxRefresh();
-            else RxOpen(1);
+            else RxInspectRound();
         }
 
         private float RxRecordText => RxWide ? 18f : RxSmall ? 14f : 16f;
@@ -149,7 +149,7 @@ namespace SeasonReview
             if (records.BiggestRound > 0)
             {
                 RxLabel(footer, $"리그 {records.BiggestRound}번째 경기", RxRecordText, DimColor);
-                RxButton(footer, "흐름에서 보기", () => { _rxMatch = records.BiggestRound; RxOpen(1); });
+                RxButton(footer, "흐름에서 보기", () => { _rxMatch = records.BiggestRound; RxInspectRound(); });
             }
             else
             {
@@ -256,5 +256,210 @@ namespace SeasonReview
                     RxRecordText, SeasonInk(diff > 0 ? "good" : diff < 0 ? "bad" : "neutral"), true, .8f, true);
             }
         }
+
+        // Keep all transactions on one native scroll page. Use only the report
+        // snapshot; never derive a fee by parsing translated currency strings.
+        private void RxMarketView(VisualElement host)
+        {
+            var blocks = Rx.Doc.Sections.Where(s => s.Id == "transfers").SelectMany(s => s.Blocks).ToArray();
+
+            var totals = blocks.OfType<Facts>().SelectMany(f => f.Items).ToArray();
+            if (totals.Length > 0)
+            {
+                int per = Math.Max(1, Math.Min(5, (int)(RxWidth / (192f * Math.Max(1f, TextScale)))));
+                VisualElement band = null;
+                for (int i = 0; i < totals.Length; i++)
+                {
+                    int at = i % per;
+                    if (at == 0) band = RxLine(host, 0f, i == 0 ? 0f : RxGap);
+                    var (label, value) = totals[i];
+                    var card = RxCard(RxStack(band, 1f, at == 0 ? 0f : RxGap));
+                    RxLabel(RxLine(card, RxLedgerHeight), label, 14f, DimColor);
+                    RxLabel(RxLine(card, _rxGraphics ? RxRow + 7f : RxLedgerHeight + 3f), value,
+                        _rxGraphics ? 21f : 16f, SeasonGold, true, 1f, true);
+                }
+            }
+            string caption = null;
+            int folded = 0, shown = 0;
+            foreach (var block in blocks)
+            {
+                if (block is Subheading heading) { caption = heading.Text; continue; }
+                if (block is not Table t || t.Headers.Length == 0 || t.Rows.Count == 0) continue;
+                var grid = RxCard(host, caption ?? "이적 장부", totals.Length > 0 || shown > 0 ? RxGap : 0f);
+                caption = null;
+                shown++;
+                int count = t.Rows.Count;
+                int limit = Math.Max(2, (int)(RxWidth / (125f * Math.Max(1f, TextScale))));
+                bool asCards = _rxGraphics && count <= 16 && t.Headers.Length <= 6;
+                bool numeric(int i) => t.Numeric != null && i < t.Numeric.Length && t.Numeric[i];
+                bool hide(int i) => t.Headers[i]?.Replace(" ", "").Trim().ToUpperInvariant() is "CA" or "PA" or "CA/PA" or "현재능력" or "잠재능력" or "현재능력치" or "잠재능력치";
+                var cols = Enumerable.Range(0, t.Headers.Length).Where(i => !hide(i)).ToArray();
+                if (cols.Length == 0) { RxEmpty(grid); continue; }
+                int lanes = Math.Max(1, Math.Min(3, (int)(RxWidth / (360f * Math.Max(1f, TextScale)))));
+                VisualElement strip = null;
+                int used = 0;
+                var seen = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+                double max = t.Effects.Select(v => Math.Abs((double)v)).DefaultIfEmpty(0d).Max();
+                for (int index = asCards ? 0 : -1; index < count; index++)
+                {
+                    bool header = index < 0;
+                    var cells = header ? t.Headers : t.Rows[index];
+                    if (!header && t.GroupRows.Contains(index))
+                    {
+                        RxLabel(RxLine(grid, RxLedgerHeight), string.Join("   ", cols.Select(col => cells.ElementAtOrDefault(col)).Where(v => !string.IsNullOrWhiteSpace(v))),
+                            14f, SeasonGold, true);
+                        used = 0;
+                        continue;
+                    }
+                    if (!header && cells.Any(c => (c ?? "").Replace(" ", "") is "임대복귀" or "임대끝·돌아감" or "임대종료복귀"))
+                    { folded++; continue; }
+                    if (!header && !seen.Add(string.Join("\u001f", cells))) continue;
+                    if (asCards)
+                    {
+                        if (used++ % lanes == 0) strip = RxLine(grid, 0f, 4f);
+                        var box = RxStack(strip, 1f, 4f);
+                        box.style.backgroundColor = new StyleColor(RxSurface.TileBg);
+                        Pad(box, RxUnit(8f), RxUnit(5f));
+                        if (t.Artwork.TryGetValue((index, cols[0]), out var portrait) &&
+                            Picture(portrait, RxUnit(33f), RxUnit(33f)) is { } picture) box.Add(picture);
+                        foreach (int col in cols)
+                            if (col < cells.Length && !string.IsNullOrWhiteSpace(cells[col]))
+                                RxPair(box, t.Headers[col], cells[col], col, numeric(col) ? SeasonGold : TextColor);
+                    }
+                    else
+                    {
+                        // A stacked record preserves all remaining fields on narrow layouts.
+                        bool stack = cols.Length > limit;
+                        if (stack && header) continue;
+                        if (stack)
+                        {
+                            RxLabel(RxLine(grid, RxLedgerHeight, 4f), cells.ElementAtOrDefault(cols[0]), 14f, SeasonGold, true);
+                            for (int col = 1; col < cols.Length; ++col)
+                                RxPair(grid, t.Headers[cols[col]], cells.ElementAtOrDefault(cols[col]), col);
+                            continue;
+                        }
+                        float compact = count > 16 ? (RxWide ? 25f : 21f) * Math.Max(1f, TextScale) : RxLedgerHeight;
+                        var row = RxLedgerLine(grid, index, !header && index == t.HighlightRow, compact);
+                        foreach (int col in cols)
+                        {
+                            bool num = numeric(col);
+                            RxLabel(row, cells.ElementAtOrDefault(col) ?? "–", 14f,
+                                header ? DimColor : num ? SeasonGold : TextColor, !header && col == cols[0],
+                                col == cols[0] ? 1.45f : 1f, num);
+                        }
+                    }
+                    if (!header && index < t.Effects.Count && max > 0d && t.Effects[index] != 0)
+                        RxBar(RxLine(asCards ? strip.ElementAt(strip.childCount - 1) : grid, 4f),
+                            (float)(Math.Abs((double)t.Effects[index]) / max), SeasonGold, 3f);
+                }
+                RxDealScatter(host, t);
+            }
+            if (folded > 0) RxLabel(RxLine(host, RxRow), $"임대 복귀  ·  {folded}건", 14f, DimColor);
+            if (shown == 0) RxEmpty(RxCard(host, "이적 장부", RxGap));
+            RxDetailLink(host, "transfers", "이적 상세");
+        }
+
+        private void RxHonoursView(VisualElement host)
+        {
+            var top = RxLine(host);
+            var left = RxStack(top, 1f);
+            var right = RxTwoColumns ? RxStack(top, 1f, RxGap) : left;
+            var shelves = Rx.Doc.Sections.SelectMany(s => s.Blocks).OfType<TrophyShelf>().ToArray();
+            var trophy = RxCard(left, "트로피 · 각인 명판", 0f, Rx.Doc.Season);
+            int at = 0;
+            foreach (var shelf in shelves)
+            {
+                foreach (var name in shelf.Competitions)
+                {
+                    var row = RxLedgerLine(trophy, at++, false, _rxGraphics ? Math.Max(82f, RxRow * 2f) : RxLedgerHeight);
+                    if (_rxGraphics && Rx.Doc.Artwork?.Trophy(name) is { } trophyArt &&
+                        TrophyDisplay(trophyArt, RxUnit(58f), RxUnit(74f)) is { } image)
+                        row.Add(image);
+                    RxLabel(row, shelf.Caption(name), _rxGraphics ? 18f : 14f, SeasonGold, true, 1.65f);
+                    RxLabel(row, Rx.Doc.Club, 14f, TextColor, true, 1f, true);
+                }
+            }
+            if (at == 0) RxEmpty(trophy);
+            var marks = Rx.Doc.Sections.SelectMany(s => s.Blocks).OfType<Keywords>().Where(k => k.Style == "stamp")
+                .SelectMany(k => k.Items).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToArray();
+            if (marks.Length > 0)
+                foreach (var tag in marks) RxPair(trophy, "시즌 도장", tag, at++, SeasonGold);
+            var awards = RxCard(right, "공식 수상", RxTwoColumns ? 0f : RxGap);
+            at = 0;
+            foreach (var award in Rx.Players.Official)
+                RxPair(awards, award.Name, award.Recipient, at++, SeasonGold);
+            if (at == 0) RxEmpty(awards);
+            var leaders = RxCard(right, "구단 내 기록", RxGap, "공식전");
+            at = 0;
+            foreach (var entry in Rx.Players.Leaders)
+            {
+                var row = RxLedgerLine(leaders, at++);
+                RxLabel(row, entry.Title, 14f, DimColor);
+                RxLabel(row, entry.Name, 14f, TextColor, true, 1.6f);
+                RxLabel(row, entry.Value, 14f, SeasonGold, true, .7f, true);
+                if (entry.Player != null) RxAction(row, () => RxShowPlayer(entry.Player));
+            }
+            if (at == 0) RxEmpty(leaders);
+            RxDetailLink(left, "awards", "수상 내역과 시즌 기록");
+            if (Rx.Records.Any) RcxRecordsPage(RxStack(RxLine(host, 0f, RxGap)));
+        }
+
+
+        // Never join an arrival to a squad rating by id or a similar-looking name.
+        // Only a single source table with explicit, comparable fee and rating fields qualifies.
+        private void RxDealScatter(VisualElement host, Table table)
+        {
+            if (!_absolute || table.Rows.Count < 2) return;
+            int fee = Array.FindIndex(table.Headers, h =>
+                (h ?? "").Trim().ToLowerInvariant() is "이적료" or "fee" or "transfer fee");
+            int rating = Array.FindIndex(table.Headers, h =>
+                (h ?? "").Trim().ToLowerInvariant() is "평점" or "rating" or "av rat");
+            if (fee < 0 || rating < 0) return;
+            var values = new System.Collections.Generic.List<(double Fee, double Rating)>();
+            string unit = null, largestLabel = null;
+            double maximum = 0;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            const System.Globalization.NumberStyles style = System.Globalization.NumberStyles.AllowDecimalPoint;
+            foreach (var cells in table.Rows)
+            {
+                if (cells.Length <= Math.Max(fee, rating)) continue;
+                string raw = (cells[fee] ?? "").Trim().ToUpperInvariant();
+                if (raw.Length == 0 || raw.Length > 30 || !double.TryParse(cells[rating], style, inv, out double score)
+                    || !(score > 0 && score <= 10)) continue;
+                string prefix = "£$€₩".Contains(raw[0]) ? raw.Substring(0, 1) : "";
+                string number = raw.Substring(prefix.Length).Trim();
+                if (number.Length == 0) continue;
+                double factor = number[^1] switch { 'K' => 1000d, 'M' => 1000000d, 'B' => 1000000000d, _ => 1d };
+                if (factor > 1) number = number.Substring(0, number.Length - 1);
+                if (!double.TryParse(number, style, inv, out double amount) || !double.IsFinite(amount) || amount < 0) continue;
+                amount *= factor;
+                if (amount > 0)
+                {
+                    unit ??= prefix;
+                    if (unit != prefix) return;
+                }
+                values.Add((amount, score));
+                if (amount > maximum) { maximum = amount; largestLabel = raw; }
+            }
+            if (values.Count < 2 || maximum <= 0) return;
+            double bottom = Math.Max(0, Math.Floor(values.Min(v => v.Rating) * 2) / 2 - .25);
+            double top = Math.Min(10, Math.Ceiling(values.Max(v => v.Rating) * 2) / 2 + .25);
+            var chart = RxCard(host, "이적료와 평점", RxGap, values.Count + "건");
+            var graph = RxLine(chart, _rxGraphics ? 130f : 94f);
+            graph.style.backgroundColor = new StyleColor(RxSurface.TabBg);
+            foreach (var point in values)
+            {
+                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                dot.style.position = new StyleEnum<Position>(Position.Absolute);
+                dot.style.left = new StyleLength(Length.Percent(2f + 95f * (float)(point.Fee / maximum)));
+                dot.style.top = new StyleLength(Length.Percent(4f + 85f * (float)((top - point.Rating) / (top - bottom))));
+                dot.style.width = dot.style.height = new StyleLength(RxUnit(7f));
+                dot.style.backgroundColor = new StyleColor(SeasonGold);
+                Round(dot, RxUnit(4f));
+                graph.Add(dot);
+            }
+            RxPair(chart, "가로  0 ~ " + largestLabel, "세로  " + RxFlowRate(bottom) + " ~ " + RxFlowRate(top), 0);
+        }
+
     }
 }

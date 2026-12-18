@@ -85,7 +85,7 @@
   var ADJ = ['새벽의', '야근하는', '배고픈', '졸린', '행복한', '반차쓴', '직관가는', '소심한', '월급날', '출근길', '퇴근한', '자취하는', '방구석', '주말의', '기숙사', '편의점', '동네', '전설의', '조용한', '눈물의', '수요일의', '비오는날', '잠못드는', '용감한'];
   var NOUN = ['수달', '감자', '두부', '펭귄', '너구리', '붕어빵', '호떡', '고양이', '라면', '김밥', '곰돌이', '다람쥐', '만두', '오리', '햄스터', '고구마', '떡볶이', '도토리', '부엉이', '계란말이', '식빵', '젤리', '해달', '참새'];
   var NICK = {
-    troll: ['어차피짐', '팩트폭격기', '감독나가', '중립기어', '관종1호', '아무말대잔치', '반대로말함', '훈수의신', '심판편', '구경만함', '채팅창지배자', '노잼판독기'],
+    troll: ['어차피짐', '팩트폭격기', '중립석', '중립기어', '관종1호', '아무말대잔치', '반대로말함', '훈수의신', '심판편', '구경만함', '채팅창지배자', '노잼판독기'],
     tac: ['전술노트', '하프스페이스', '라인컨트롤', '게겐프레싱', '점유율신봉자', 'xG연구소', '포백장인', '전방압박러', '역습교과서'],
     stat: ['숫자는정직해', '기록실장', '데이터수집가', '평점계산기', '스탯마스터', '엑셀장인'],
     newb: ['축구입문3일차', '오프사이드뭐임', '룰공부중', '첫경기시청', '친구따라옴', '규칙모름'],
@@ -121,13 +121,21 @@
   function nickFor(per, ctx, used) {
     var cc0 = ccx(); if (cc0 && per !== 'mom' && per !== 'rival') { var cn = null; for (var ct = 0; ct < 8; ct++) { cn = Y.fcConcept.nick(cc0, per, ctx); if (cn && (cn === 'ㅇㅇ' || !used[cn])) break; } if (cn) { used[cn] = 1; return cn; } }
     var n, tries = 0;
+    // First roster is built before the match book arrives. Use the fan's own side.
+    if (per !== 'mom' && chance(.32)) {
+      var team = per === 'rival' ? ctx.os : ctx.cs;
+      var nick = (/^(stat|tac|fmer)$/.test(per) ? rnd(['패스노트','슈팅일지','전술수첩','기록석']) :
+        team && team.length <= 6 && chance(.6) ? team + rnd(['머플러','시즌권','응원석','원정길']) :
+        rnd(['코너플래그','터치라인옆','하프타임산책','낡은유니폼','골대뒤편','주말원정','축구보는밤','막차타는팬']));
+      if (!used[nick]) { used[nick] = 1; return nick; }
+    }
     do {
       var c = ctx.cs, o = ctx.os, r = Math.random();
       if (per === 'rival' && r < 0.6) n = rnd([o + '찐팬', o + '원정대', o + '팬' + rint(1, 99), 'go_' + rnd(ROM), o + '최고', '원정석' + rint(1, 30) + '열', o + '만세']);
       else if (per === 'mom') n = ctx.momOf ? last(ctx.momOf) + rnd(['엄마', '누나', '맘', '이모']) + (chance(0.5) ? rint(1, 9) : '') : romId();
       else if (per === 'old' && r < 0.5) n = rnd([ctx.y0 + '부터' + c, c + '할배', '그시절' + c, c + '원년']) + (chance(0.3) ? rint(1, 9) : '');
       else if (per === 'jjin' && r < 0.3) n = rnd([c + '바라기', c + '평생', '오늘도' + c, c + '사랑', c + '의심장', c + '팬']) + rint(1, 99);
-      else if (per === 'troll' && r < 0.4) n = rnd(['중립기어', '팩트폭격기', '감독나가', '아무말', 'ㅇㅇ', '노잼판독기', '경질요정']) + rint(1, 999);
+      else if (per === 'troll' && r < 0.4) n = rnd(['중립기어', '팩트폭격기', '중립석', '아무말', 'ㅇㅇ', '노잼판독기', '반대의견']) + rint(1, 999);
       else if (r < 0.24) n = romId().toLowerCase();
       else if (r < 0.34) n = deco(rnd(KEN));
       else if (r < 0.42) n = rnd(MASH) + (chance(0.5) ? rint(1, 999) : '');
@@ -149,88 +157,88 @@
   // {CH} our club in chant blocks, {GZ} 가즈아 blocks, {OCH} the opponent in chant blocks, {mom} the family's player.
   var L = {
     // ch-scale-v1 (jacob: "채팅하는 사람들 종류도 늘리고"): 8 more kinds of viewers
-    live: { kick: ['지금 경기장 도착!', '여기 소리 장난 아님', '직관 왔다 {CH}', '오늘 관중 꽉 찼다'], goal: ['경기장 무너진다 ㅋㅋ', '옆사람이랑 껴안음', '직관 온 보람 있다', '귀 터질 것 같아'], conc: ['경기장 조용해짐 ㅠ', '원정석만 신났네'], half: ['핫도그 줄 너무 김', '화장실 줄 미쳤다'], late: ['다들 일어나서 봄', '여기 숨소리도 안 남'], ftW: ['집에 가는 길 행복', '오늘 직관 성공!'], ftL: ['집 가는 길 멀다 ㅠ'], idle: ['여기 바람 엄청 분다', '앞자리 사람 키 큼 ㅠ', '응원가 따라 부르는 중', '현장 분위기 좋아요'] },
-    abroad: { kick: ['한국에서 응원합니다', '새벽에 일어났다 ㅋㅋ', 'LET\'S GO {c}'], goal: ['GOAL!!! 새벽에 소리침', 'WHAT A GOAL', '해외에서도 소리 지름'], conc: ['아 새벽에 이게 뭐냐'], half: ['커피 한 잔 더 내림'], ftW: ['잠 못 자도 행복', 'GG {c}'], ftL: ['다시 자러 갑니다 ㅠ'], idle: ['여기 지금 새벽 4시', '중계 화질 좋네', '해외팬 출석 ✋', 'from Korea ❤'] },
-    youth: { kick: ['오늘 유스 몇 명 나옴?', '아카데미 출신 화이팅'], goal: ['유스가 해냈다!!', '키운 보람 있다 ㅠ'], sub: ['{p} 데뷔 각?', '어린 선수 넣어줘라'], ftW: ['유스 애들 칭찬해'], idle: ['U21 애들 요즘 잘함', '유스 리그도 1위임', '{p} 아직 어리다 ㄷㄷ', '아카데미가 미래다'] },
-    xfer: { kick: ['오늘 스카우트 왔다던데'], goal: ['{g} 몸값 오른다', '{g} 재계약 해줘'], conc: ['수비수 영입 시급', '1월에 센터백 사자'], loR: ['{p} 이적 각 ㅋㅋ'], hiR: ['{p} 빅클럽이 노림'], ftL: ['이적시장 언제 열림'], idle: ['이적료 얼마였더라', '스트라이커 한 명 더', '재계약 소식 없나', '임대 보낸 애 잘함?'] },
-    caster: { goal: ['{g}! 골! 골입니다!', '슈우우웃 골~~', '자 {g} 해결합니다!'], conc: ['아 실점입니다 ㅠ'], bigU: ['아 이걸 놓치네요!', '골대 강타!!'], bigT: ['아 키퍼 선방!'], half2: ['후반전 시작합니다'], late: ['경기 막바지입니다!'], redT: ['퇴장입니다 여러분'], ftW: ['경기 끝! {c} 승리!'], ftD: ['무승부로 끝납니다'], idle: ['{c} 공 돌립니다', '지금 템포 좋네요', '자 측면으로 열어줍니다', '중원 싸움 치열합니다'] },
+    live: { kick: ['직관파 출석!', '응원가 들을 준비 됐다'], goal: ['골 들어가자마자 벌떡 일어났다','손바닥 아프도록 박수 친다'], conc: ['나도 모르게 탄식이…'], half: ['전반이 벌써 끝이라니','잠깐 목 좀 축이고 올게'], late: ['앉아서 못 보겠다'], ftW: ['집에 가는 길 행복','오늘도 보길 잘했다'], ftL: ['집 가는 길 멀다'], idle: ['현장 가신 분들 어때요?', '응원가 따라 부르는 중','관중석에서 보고 싶다'] },
+    abroad: { kick: ['멀리서도 응원합니다','해외 팬도 모였어요'], goal: ['WHAT A GOAL','여기까지 닿는 기분이다'], conc: ['멀리서 보니 더 아쉽다'], half: ['커피 한 잔 더 내림'], ftW: ['행복한 밤이 될 듯'], ftL: ['다음 경기까지 기다려볼게요'], idle: ['해외에서 같이 보는 분?', '중계 보며 응원합니다','해외 팬 출석'] },
+    youth: { kick: ['오늘 유스 몇 명 나올까?', '아카데미 출신 응원해요'], goal: ['유스팀도 보고 있으면 좋겠다'], sub: ['{p} 응원합니다'], ftW: ['다음 세대도 이런 경기 보여주길'], idle: ['유스팀도 챙겨 보는 분?'] },
+    xfer: { kick: ['새 얼굴이 기대된다'], goal: ['{g} 이름 기억할게'], conc: ['이 실점은 아쉽다'], loR: ['{p} 힘내자'], idle: ['다음 이적시장 궁금하다'] },
+    caster: { goal: ['{g}! 골입니다!','자 {g} 해결합니다!'], conc: ['아 실점입니다'], bigU: ['아 기회가 지나갑니다'], bigT: ['위험한 순간입니다'], half2: ['후반전 시작합니다'], late: ['경기 막바지입니다!'], redT: ['상대 퇴장입니다'], ftW: ['경기 끝! {c} 승리!'], ftD: ['무승부로 끝납니다'], idle: ['현재 스코어는 {S}입니다','다음 기회가 기대됩니다'] },
     capo: { kick: ['다 같이 {CH}', '목소리 크게!!'], goal: ['{CH} {CH} {CH}', '박수 짝짝짝!!'], conc: ['응원 더 크게!!', '다시 {CH}'], late: ['마지막까지 {CH}', '일어나라 {c}!!'], ftW: ['오늘 응원 최고!'], idle: ['응원가 2절 갑니다', '박수 세 번 짝짝짝', '{c} 오 {c}!', '다들 따라 불러요'] },
-    press: { kick: ['[속보] 선발 공개'], goal: ['[속보] {g} 득점', '[단독] {g} 오늘 MOM 유력'], conc: ['[속보] {o} 득점'], redU: ['[속보] {p} 퇴장'], ftW: ['[속보] {c} 승리'], ftL: ['[속보] {c} 패배'], idle: ['[단독] 감독 재계약 임박?', '[찌라시] 빅클럽 관심', '[현장] 분위기 최고', '[루머] 1월 영입 준비'] },
-    fmer: { kick: ['나 FM에서 이 팀 함', '전술 뭐 쓰는지 궁금'], goal: ['FM이었으면 저장각', '이거 FM 하이라이트임'], conc: ['FM이면 불러오기 ㅋㅋ', '세트피스 훈련 좀'], half: ['하프타임 팀토크 각'], ftW: ['감독 FM 고수네'], ftL: ['FM이면 재시작함'], idle: ['내 세이브에선 2부임', '이 감독 FM 했나 봄', '피지컬 훈련 늘려라', '전술 3개 다 써봐'] },
+    press: { kick: ['오늘 경기 시작합니다'], goal: ['[속보] {g} 득점'], conc: ['[속보] {o} 득점'], redU: ['[속보] {p} 퇴장'], ftW: ['[속보] {c} 승리'], ftL: ['[속보] {c} 패배'], idle: ['현재 슈팅 {sh} 대 {osh}', '우리 점유율 {poss}%입니다'] },
+    fmer: { kick: ['FM에서 이 팀 해 본 분?', '오늘 대형 궁금해'], goal: ['이 장면은 다시 봐야지','저런 골 기다렸다'], conc: ['실점은 볼 때마다 아쉽다'], half: ['하프타임 팀 토크 궁금하다'], ftW: ['오늘 경기 또 보고 싶네'], ftL: ['아쉽지만 다음에'], idle: ['이번엔 {f} 쓰는구나','기록도 같이 보는 중','다들 선수 평점도 챙겨 봐?'] },
     jjin: {
-      kick: ['{CH} {GZ}', '오늘 무조건 이긴다!!', '{o|는} 오늘 우리 밥이다 ㅋㅋ', '선발 보니까 오늘 느낌 좋다', '시작한다!! {GZ}', '심장 터질 것 같아', '{c} 사랑한다!!!', '다들 목 풀었지? {CH}'],
-      goal: ['{GZ} {GZ}', '{g}!!!!!!!!', '{g} 미쳤다 진짜', '{CH} {CH}', '들어갔다아아아아', '{s}!!! 소리 질러', '와 {g} 내 최애', '이 맛에 {c} 응원한다', '{a} 패스 뭐냐 ㄷㄷ', '오늘 {g} 날이다', '{g} 사랑해 결혼해줘', '방금 집에서 소리 질러서 옆집에서 벽 침'],
+      kick: ['오늘도 {c}', '다들 목 풀었지?', '선발 보니까 오늘 느낌 좋다', '시작한다!', '심장 터질 것 같아', '{c} 사랑한다!'],
+      goal: ['{g}!', '{CH} {CH}', '들어갔다!', '{s}!!!', '와 {g} 내 최애', '이 맛에 {c} 응원한다', '{a} 패스 기억해 둬야지', '오늘 {g} 날이다'],
       conc: ['괜찮아 괜찮아', '아직 시간 많다', '{c} 할 수 있다', '고개 들어!!', '한 골 먹었다고 안 죽어', '따라가자 {GZ}', '이제부터 진짜다', '응원 더 크게!!'],
-      yelU: ['아 저건 카드 아닌데', '{p} 조심하자 ㅠ', '심판 눈 어디 감'], yelT: ['카드 잘 줬다', '{o} 거칠다 거칠어'], redT: ['나가라~~ 나가라~~', '수적 우위다 {GZ}', '이제 우리가 몰아친다'], redU: ['아 퇴장 ㅠㅠㅠ', '10명이어도 할 수 있다', '버티자 제발'],
-      sched: ['{n}일 뒤 {p}전인데 좀 쉬게 해줘', '{p}전도 생각해야지 ㅠ 체력 아끼자', '{n}일 뒤에 또 경기라니 일정 너무하다'], nosub: ['감독님 교체 언제 해요', '다들 지쳤는데 교체 좀 ㅠ', '벤치에도 선수 있어요 ㅠ'], rank: ['이대로 끝나면 {n}위다', '지금 순위표 보면 {n}위임', '이대로면 {n}위다 집중!!'],
-      sub: ['{p} 들어왔다!! 해결해줘', '{p} 교체 좋다', '{p} 기다렸다'], half: ['전반 수고했다', '후반에 더 몰아치자', '화장실 다녀올 사람 지금', '하프타임 치킨 도착'], half2: ['후반 시작!! {GZ}', '후반전 간다 {CH}'],
-      late: ['제발 제발 제발', '조금만 버텨!!', '{CH} 끝까지!!', '심장 아프다'], bigU: ['아아아아 그걸', '골대 맞았나?? 아 ㅠ', '아깝다 진짜', '다음엔 들어간다'], bigT: ['휴 살았다', '키퍼 신이다', '심장 떨어질 뻔'],
+      yelU: ['아 저건 좀 아깝다','{p} 경고가 걱정이다'], yelT: ['상대 경고네'], redT: ['상대에게 레드가 나오네'], redU: ['아 퇴장이라니','그래도 우리 팀 믿는다'],
+      sched: ['{n}일 뒤에 또 경기라니', '{p}전도 벌써 다가왔네'], nosub: ['아직 교체는 없네','벤치도 궁금하다'], rank: ['이대로 끝나면 {n}위다','지금 순위표 보면 {n}위네'],
+      sub: ['{p} 들어왔다!', '{p} 기다렸다'], half: ['전반 수고했다','잠깐 쉬었다 오자'], half2: ['후반 시작!', '다시 모여 봅시다'],
+      late: ['끝까지 본다','심장 아프다'], bigU: ['아아 저걸','아깝다 진짜'], bigT: ['살았다','마음 졸였네'],
       domU: ['오늘 공 우리가 다 갖고 논다', '패스 돌리는 거 봐라 ㄷㄷ'], domT: ['공 좀 잡자 ㅠ', '너무 내려앉았다'],
       hiR: ['{p} 오늘 미쳤다 평점 봐', '{p} 경기 최우수 각', 'MOM {p}'], loR: ['{p} 힘내라!!', '{p} 오늘 좀 안 풀리네 그래도 믿는다'],
-      ftW: ['이겼다!!!!!!', '{CH} {CH} {CH}', '오늘 잠 못 잔다', '{s} 승리!! 하이라이트 10번 본다', '이게 {c}다'], ftD: ['비긴 것도 나쁘지 않다', '승점 1점 소중해', '다음엔 이긴다'], ftL: ['다음에 이기면 돼', '그래도 끝까지 응원한다', '고개 들어 {c}'],
+      ftW: ['이겼다!', '오늘 잠 못 잔다', '하이라이트 다시 보러 감', '이게 {c}다'], ftD: ['조금 아쉬운 무승부','승부를 못 냈네'], ftL: ['졌다…', '다음엔 웃고 싶다', '그래도 {c}'],
       idleW: ['이대로만 가자', '오늘 경기 너무 재밌다', '{c} 폼 미쳤다', '{p} 오늘 잘한다', '추가골 가자 {GZ}', '이기는 맛에 산다'],
       idleD: ['한 골만 넣자', '{CH} 힘내라', '조금만 더 올라가자', '찬스 온다 온다', '{p} 해결해줘'],
       idleL: ['아직 안 끝났다', '역전 가자 {GZ}', '포기 안 한다', '한 골만 들어가면 분위기 바뀐다'],
-      idle0: ['오늘 분위기 좋다', '시작한다!! {GZ}', '{CH}', '긴장된다', '선발 보스 ㅋㅋ']
+      idle0: ['오늘 분위기 좋다', '시작한다!! {GZ}', '{CH}', '긴장된다', '첫 호흡 궁금하다']
     },
     troll: {
-      kick: ['어차피 짐 ㅋㅋ', '오늘 {o|가} 3대0 이김', '감독 오늘 경질각', '선발 누가 짰냐 ㅋㅋㅋ', '{c} 팬들 오늘 울 준비 됨?'],
-      goal: ['운빨 ㅋㅋ', '저건 오프사이드임 ㅋㅋ', '{g} 소 뒷걸음질 치다 쥐 잡음', '어차피 역전당함', '한 골 넣고 난리네'],
-      conc: ['ㅋㅋㅋㅋㅋㅋㅋ', '내가 뭐랬음', '감독 나가', '수비 뭐함 ㅋㅋ', '{s} 실화냐', '이게 {c} 클래스'],
-      yelU: ['{p} 퇴장 가자 ㅋㅋ'], redU: ['ㅋㅋㅋ 10명 됐네', '오늘 망함 확정'], sched: ['{n}일 뒤 경기에서 다 퍼질 듯 ㅋㅋ'], nosub: ['감독 교체 카드 있는 줄 모름 ㅋㅋ'], sub: ['교체 왜 함? ㅋㅋ', '{p} 넣는다고 달라짐?'],
-      late: ['이제 먹힐 타이밍', '시간 끄는 거 보소'], bigU: ['그걸 못 넣냐 ㅋㅋㅋ', '우리 할머니가 차도 넣음'],
-      loR: ['{p} 오늘 왜 저럼 ㅋㅋ', '{p} 벤치 보내라', '{p} 은퇴 추천'], ftW: ['상대가 못해서 이긴 거임', '다음 경기 두고 보자'], ftL: ['ㅋㅋㅋㅋ 내 말 맞지', '감독 경질 투표 ㄱㄱ'], ftD: ['비긴 거 = 진 거'],
-      idle: ['노잼 경기 ㅋㅋ', '이거 보는 사람 있음?', '{c} 오늘 플랜 없음', '나 {o} 팬인데 ㅋㅋ', '감독 전술 뭐냐 ㅋㅋㅋ', '{p} 오늘 존재감 0', '채팅창 왜 이렇게 조용함 ㅋㅋ', '중립인데 {o} 응원함']
+      kick: ['난 오늘도 반대로 걸어볼래','기대는 살짝 내려놓고 본다'],
+      goal: ['좋긴 한데 난 아직 못 웃겠다','벌써 다들 신났네'],
+      conc: ['아 이건 아쉽네','분위기가 달라지겠는데'],
+      yelU: ['저 경고 뒤끝 없으면 좋겠다'], redU: ['이제 진짜 쉽지 않네'], sched: ['일정이 너무 빡빡한데'], nosub: ['벤치는 조용하네'], sub: ['이 교체는 좀 의외네'],
+      late: ['남은 시간이 벌써 신경 쓰이네'], bigU: ['그게 안 들어가네'],
+      loR: ['아쉽긴 하네'], ftW: ['오늘은 내가 틀렸네'], ftL: ['다음 경기 보자고'], ftD: ['무승부라니 좀 허탈하다'],
+      idle: ['다들 너무 낙관적인 거 아님?', '난 아직 반신반의','진짜 그렇게 생각해?','끝까지 봐야 알지']
     },
     rival: {
-      kick: ['{OCH} 가즈아', '{o} 오늘 승점 3점 챙겨간다', '{RA}석 출석 ㅋㅋ 안녕 {c}', '{c} 오늘 각오해라'],
-      goal: ['아 저건 수비 실수지', '운으로 한 골 ㅋ', '아직 시간 많다 {o}', '{g} 저건 우리 키퍼가 실수한 거'],
-      conc: ['{OCH} {OCH}', '{o} 골!!! ㅋㅋㅋㅋ', '수비 구멍 숭숭 ㅋㅋ', '{c} 팬들 조용해졌네?', '이게 클래스 차이'],
-      yelT: ['아 심판 편파판정', '저게 왜 카드야'], redT: ['심판 매수했냐'], redU: ['잘 가라~ ㅋㅋ'],
-      bigT: ['아 그걸 막냐', '다음엔 들어간다'], bigU: ['ㅋㅋ 헛발질'], domT: ['{o} 점유율 봐라 ㅋㅋ', '공은 우리가 갖고 논다'],
-      ftW: ['상대가 운이 좋았네', '다음엔 {RH}에서 보자'], ftL: ['{OCH} 승리 ㅋㅋㅋ', '잘 놀다 갑니다~', '{c} 팬분들 수고 ㅋㅋ'], ftD: ['{o}, {RA}에서 승점 1 챙김'],   /* qa522h-v1: the opponent's real side */
+      kick: ['{OCH} 응원하러 왔다','{RA}석 출석'],
+      goal: ['우리 입장에선 아쉽네요','난 반대쪽인데 조용히 있을게'],
+      conc: ['{OCH} 골!','이건 우리 쪽이 웃는다'],
+      yelT: ['우리 경고가 걸리네'], yelU: ['상대가 경고를 받네'], redT: ['우리 쪽 퇴장이네…'], redU: ['상대 퇴장이라 복잡하네'],
+      bigT: ['우리도 아깝네'], bigU: ['우리 쪽은 한숨 돌렸다'], domT: ['우리 점유율이 높긴 하네'], sub: ['상대 교체가 신경 쓰인다'], rank: ['우리 순위도 봐야겠다'],
+      ftW: ['오늘은 인정할게요','다들 수고했습니다'], ftL: ['{OCH} 승리!', '기분 좋게 갑니다'], ftD: ['우리도 비긴 건 아쉽네요'],
       idle: ['{o|가} 오늘 더 잘함', '{c} 팬들 오늘 왜 이렇게 조용해', '여기가 {c} 방송이야? ㅋㅋ', '{OCH} 가즈아', '오늘 우리 키퍼 폼 미쳤음', '{RA}석 분위기 좋다']
     },
     tac: {
-      kick: ['오늘 {f} 들고 나왔네', '{o} 상대로는 측면 공략이 답', '라인 높게 서야 이긴다', '첫 15분 압박 강도 보자'],
-      goal: ['방금 전환 속도 봤음? 그게 답임', '하프스페이스 침투 정석', '{a} 패스 각도 교과서', '역시 측면 오버래핑이 먹힌다', '세컨볼 싸움 이겨서 나온 골'],
-      conc: ['풀백 뒷공간 계속 털린다', '라인 간격 너무 벌어짐', '수미 위치 잘못 잡음', '저건 압박 타이밍 미스', '지금 바로 전술 바꿔야 함'],
-      sched: ['{n}일 뒤 또 경기. 로테이션 돌려야 함', '많이 뛴 선수부터 빼는 게 맞음'], nosub: ['70분 넘었는데 교체 0장은 좀', '지금이 교체 타이밍임'], rank: ['이대로 끝나면 {n}위 맞음'],
-      sub: ['{p} 투입은 맞는 수', '교체 타이밍 좋다', '이제 4-3-3으로 바꿔야 함'], half: ['후반엔 템포 올려야 함', '포메이션 바꾸자 이대로면 힘듦', '전반 xG {xg} 대 {oxg}. 내용은 괜찮음', '측면 수비 보완 필수'],
-      late: ['지금은 지키는 게 맞다', '롱볼로 시간 써야 함'], bigU: ['찬스 질은 좋았음 마무리만', '방금 xG 높은 찬스였는데'], bigT: ['뒷공간 또 열림 ㄷㄷ', '중앙 커버 늦었다'],
-      domU: ['점유율 {poss}% 지배 중', '빌드업 깔끔하다'], domT: ['너무 내려섰다 라인 올려', '중원 숫자 싸움 밀림'],
-      loR: ['{p} 포지션이 안 맞음', '{p} 역할 바꿔줘야 함'], ftW: ['전술 승리', '감독 오늘 수 잘 읽었다'], ftL: ['전술 패배. 측면 대응이 없었음', '다음엔 압박 라인 낮추자'], ftD: ['내용은 괜찮았음'],
-      idle: ['지금 xG {xg} 대 {oxg}', '{p} 위치 좀 더 올려야 함', '수비 라인 너무 내려옴', '측면 전환 더 빨리', '오프더볼 움직임 좋다', '세트피스 하나면 된다', '{f}에서 중앙이 비어 보임', '전방 압박 강도 좋다']
+      kick: ['오늘 {f} 들고 나왔네','첫 압박이 궁금하다'],
+      goal: ['득점 전 움직임 다시 보고 싶다', '{a} 패스부터 다시 볼래'],
+      conc: ['실점 직전 위치부터 보고 싶다'],
+      sched: ['{n}일 뒤 또 경기네'], nosub: ['아직 선발 그대로인가'], rank: ['이대로 끝나면 {n}위 맞네'],
+      sub: ['{p} 위치가 궁금하네', '교체 뒤 대형은 어때?'], half: ['전반 xG {xg} 대 {oxg}', '후반 첫 배치가 궁금하다'],
+      late: ['이젠 경합마다 긴장된다'], bigU: ['기회 자체는 좋았는데'], bigT: ['위험한 순간이었네'],
+      domU: ['점유율 {poss}%네'], domT: ['상대 점유 시간이 길구나'],
+      loR: ['{p} 다음 터치 응원한다'], ftW: ['복기할 맛 나겠다'], ftL: ['어디서 갈렸는지 궁금하다'], ftD: ['나중에 다시 봐야겠다'],
+      idle: ['지금 xG {xg} 대 {oxg}', '공 없을 때 위치가 궁금하네', '다들 대형 어떻게 보고 있어?', '오늘은 {f}네']
     },
     doom: {
       kick: ['오늘도 지겠지 뭐', '기대 안 함', '불안하다 불안해'], goal: ['좋긴 한데 곧 먹힐 듯', '이러다 역전당하는 게 우리 팀', '아직 기뻐하기 이르다'],
       conc: ['그럼 그렇지', '내 예상 적중', '오늘 몇 골 먹을까', '이번 시즌 힘들다'], redU: ['끝났다'], late: ['이제 먹힐 시간', '심장 약한 사람은 끄세요'],
       bigT: ['다음엔 들어간다 진짜'], ftW: ['이겼네…? 믿기지 않는다', '다음 경기는 지겠지'], ftL: ['그럼 그렇지', '{pos}위면 아직 괜찮… 아니다'], ftD: ['비긴 게 어디야'],
-      idle: ['불안하다', '한 골이면 무너진다', '왜 이렇게 불안하지', '시계가 안 가', '이러다 먹히는 게 국룰', '{pos}위 유지하려면 이겨야 하는데']
+      idle: ['불안하다', '한 골이면 무너진다', '왜 이렇게 불안하지', '시계가 안 가', '이러다 먹히는 게 국룰', '이제 순위 보기도 떨려']
     },
     stat: {
-      kick: ['최근 폼 {form}', '현재 {pos}위. 오늘 이기면 순위 변동 있음', '{o} 상대 기대 득점 비교 들어갑니다'],
-      goal: ['{g} 시즌 {gs}호골', '{s}. 슈팅 {sh}개 중 {s1}골', '{a} 오늘 어시 기록', 'xG {xg}에서 {us1}골. 효율 좋다'], conc: ['상대 xG {oxg}. 실점은 예상 범위', '오늘 유효 슈팅 허용 너무 많음'],
-      half: ['전반 기록: 슈팅 {sh} 대 {osh}, 점유 {poss}%', 'xG {xg} 대 {oxg}'], hiR: ['{p} 평점 {r}. 오늘 팀 최고', '{p} 평점 {r} 찍었다'], loR: ['{p} 평점 {r}. 팀 최저', '{p} 평점 {r}… 숫자는 거짓말 안 함'],
-      ftW: ['승점 3. 순위 계산 들어갑니다', '오늘 xG {xg} 대 {oxg}. 이길 만했다'], ftL: ['xG {xg} 대 {oxg}. 결과만 보면 안 됨'], ftD: ['xG {xg} 대 {oxg}. 무승부가 맞는 경기'],
+      kick: ['최근 폼 {form}', '현재 {pos}위. 순위표도 궁금하네', '{o} 상대 기대 득점 비교 들어갑니다'],
+      goal: ['{s}까지 왔다', '{a} 도움도 기록됐어'], conc: ['상대 xG {oxg}'],
+      half: ['전반 슈팅 {sh} 대 {osh}', 'xG {xg} 대 {oxg}'], hiR: ['{p} 평점 {r} 찍었다'], loR: ['{p} 평점 {r}… 힘내'],
+      ftW: ['오늘 xG {xg} 대 {oxg}'], ftL: ['슈팅 수는 {sh} 대 {osh}'], ftD: ['xG는 {xg} 대 {oxg}였네'],
       idle: ['현재 점유율 {poss}%', '슈팅 {sh} 대 {osh}', 'xG {xg} 대 {oxg}', '{p} 평점 {r}', '지금 순위 {pos}위']
     },
     newb: {
-      kick: ['저 축구 처음 보는데 우리 팀 어디에요?', '오늘 이기면 1등인가요?', '친구가 같이 보자고 해서 왔어요'], goal: ['와 이거 골이에요??', '골 넣으면 1점인가요?', '{g} 이 사람 잘하는 사람이에요?', '방금 뭐가 지나간 거예요?'],
+      kick: ['오늘 처음 왔어요','친구 따라 보러 왔어요'], goal: ['다들 무슨 응원가 불러요?', '이 장면 다시 볼 수 있나요?'],
       conc: ['어 우리가 먹은 거예요?', '저건 왜 골이에요?'], yelU: ['노란 카드 2번이면 어떻게 돼요?'], redT: ['빨간 카드는 퇴장이죠?'], half: ['이제 끝난 거예요?', '전반이 몇 분이에요?'],
       sched: ['{n}일 뒤에 또 해요? 안 힘들어요?'], nosub: ['교체는 안 해요?'], rank: ['이대로 끝나면 {n}위예요?'],
       sub: ['교체는 몇 번까지 돼요?'], ftW: ['이긴 거죠?? 축구 재밌다', '다음 경기도 볼래요'], ftL: ['진 거예요…? ㅠ'], ftD: ['비기면 승점 몇 점이에요?'],
       idle: ['오프사이드가 뭐에요?', '저 노란 옷은 심판이에요?', '우리 팀 몇 등이에요?', '{p} 이 선수 이름 멋있다', '점유율은 높으면 좋은 거죠?', 'xG가 뭐에요?', '축구 한 경기 몇 분이에요?']
     },
     old: {
-      kick: ['{y0}년부터 봤는데 오늘 같은 날은 이겨야 한다', '옛날 {c|이었으면} 벌써 2골 넣었다', '이 경기장 공기 냄새가 그립다'], goal: ['이런 골 보려고 {y0}년부터 응원했다', '옛날 우리 에이스 생각나네', '{g}, 저 친구 물건이다', '그 시절 감성 돌아왔다'],
-      conc: ['옛날엔 이렇게 안 먹혔는데', '요즘 애들은 수비를 안 해'], half: ['예전엔 하프타임에 고기 굽고 그랬다'], ftW: ['오늘 술 한 잔 한다', '그 시절이 돌아오는구나'], ftL: ['오래 보다 보면 이런 날도 있다', '내가 {c|를} {yy}년째 보지만 오늘은 아프다'],
-      idle: ['{y0}년에 처음 경기장 갔을 때가 생각난다', '{c|는} 원래 후반에 강했지', '요즘 축구는 너무 빠르다', '옛날 등번호 유니폼 아직 있다', '{yy}년째 이 팀 본다']
+      kick: ['킥오프 전엔 늘 긴장되지', '경기장 공기 냄새가 그립다'], goal: ['이런 골이 오래 남지', '옛날 우리 에이스 생각나네','{g}, 저 친구 물건이다'],
+      conc: ['응원할 때가 왔네'], half: ['전반은 여기까지구나'], ftW: ['이럴 때 기분 참 좋지'], ftL: ['오래 보다 보면 이런 날도 있다'],
+      idle: ['처음 경기장 갔을 때가 생각난다', '요즘 축구는 참 빠르다', '옛날 유니폼 아직 입는 사람?']
     },
     mom: {
       kick: ['우리 {mom} 화이팅 ❤', '{mom|아} 밥은 먹고 뛰니', '{mom} 오늘 다치지 마 ㅠㅠ'], goal: ['어머 어머 {mom}!!!', '우리 {mom} 최고야 ❤❤', '다들 {mom} 칭찬해주세요'],
       conc: ['{mom|아} 괜찮아 ❤'], yelU: ['심판님 우리 {mom} 착한 애예요'], loR: ['우리 {mom} 욕하지 마세요 ㅠㅠ', '{mom|이도} 열심히 하고 있어요'], hiR: ['봤죠? 우리 {mom} ❤'],
-      sub: ['{mom|아} 수고했어 ❤'], ftW: ['{mom|아} 오늘 맛있는 거 해줄게', '다들 우리 {mom} 응원해줘서 고마워요'], ftL: ['{mom|아} 집에 와서 푹 자'], ftD: ['{mom|가} 다치지만 않으면 돼요'],
+      sub: ['{mom|아} 응원한다 ❤'], ftW: ['{mom|아} 오늘 맛있는 거 해줄게', '다들 우리 {mom} 응원해줘서 고마워요'], ftL: ['{mom|아} 집에 와서 푹 자'], ftD: ['{mom|가} 다치지만 않으면 돼요'],
       idle: ['우리 {mom} 몇 번이에요? 화면에 잘 안 보여', '{mom} 오늘 머리 자른 거 보셨어요?', '{mom|아} 물 마셔', '다들 {mom} 예쁘게 봐주세요']
     },
     joke: {
@@ -240,9 +248,9 @@
       idle: ['배고프다', '내일 월요일인 거 실화냐', '고양이가 키보드 밟음 ㄴㅇㄹ', '엄마가 그만 보래', '이 경기 끝나면 잔다 진짜', '리모컨 어디 갔지', '편의점 다녀옴', '라면 vs 치킨']
     },
     prophet: {
-      kick: ['예언: 오늘 {pa}-{pb}', '내 예측 적중률 아시죠? {pa}-{pb}', '오늘은 {pp|가} 골 넣는다'], goal: ['봤지? 예언 적중 ㅋㅋ', '내가 {g} 골 넣는다 했지'],
-      conc: ['예언 수정… 아직 괜찮다'], ftW: ['예언 성공 ㅋㅋ 다음 경기도 맡겨라'], ftL: ['예언은 틀릴 때도 있는 법'], ftD: ['반은 맞혔다'],
-      idle: ['곧 골 나온다. 5분 안에', '다음 골은 {c} 거다', '느낌이 온다', '예언: 후반에 터진다']
+      kick: ['오늘 첫 골 누가 넣을까','예상 스코어 다들 어떻게 봐?'], goal: ['내 예상하고 비교해 봐야지','다음 골도 궁금한데'],
+      conc: ['예상 다시 해야겠네'], ftW: ['예상보다 기분이 좋다'], ftL: ['다음 경기는 어찌 될까'], ftD: ['무승부였네 결국'],
+      idle: ['다음 골은 누구 몫일까', '골 나올 것 같지 않아?', '느낌이 온다']
     }
   };
 
@@ -250,21 +258,21 @@
   var L2 = {
     crowd: {
       kick: ['ㅎㅇㅎㅇ', '시작했다', '오늘 몇 대 몇 봄?', '방금 들어옴 뭐임', '1빠', '자리 잡았다', '선발 ㄱㅊ?', '킥오프 ㄱㄱ', '오늘 도파민 터지는 경기 원함'],
-      goal: ['ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ', '와', 'ㅁㅊ', '미쳤다', '???????', 'ㄷㄷㄷㄷ', '가자!!!!!', '골!!!', '이게 들어가네', '딸깍 ㅋㅋㅋ', '도파민 풀충전', '와 소름', '레전드', '이 맛에 축구 봄', '방금 거 몇 번 돌려봄', '오늘 미쳤네', '{g} 폼 미쳤다', '킹갓{g}', '사이다 ㅠㅠ'],
-      conc: ['아', '?', '아 ㅋㅋ', '하...', '실화냐', '아니 ㅋㅋㅋㅋ', '수비 어디감', '고구마 100개', '아 진짜', '방금 뭐임', '나락 가는 소리 들림', 'ㅠㅠㅠㅠ', '멘탈 나감', '그럴 수 있어 그럴 수 있어'],
-      yelU: ['ㅋㅋ 카드', '이건 줄 만함', '심판 오늘 카드 많이 주네'], yelT: ['ㅋㅋ 옐로', '잘 줬다'], redU: ['아 퇴장 ㅋㅋㅋ', '나락', '아...'], redT: ['ㅋㅋㅋㅋㅋ 퇴장', '수적 우위 가자', '잘 가요~'],
-      sub: ['교체 ㅇㅋ', '이제 바꾸네', '드디어'], half: ['ㅎㅌ', '화장실 ㄱ', '후반 기대', '전반 총평: ㅋㅋ', '하프타임 광고 스킵하고 싶다'], half2: ['후반 ㄱㄱ', '자 이제 진짜'],
-      late: ['손에 땀남', '제발', '심장 멈출 듯', '시간 왜 안 감', '추가시간 몇 분임?', '아 떨려'], bigU: ['아아아아아', '그걸??', '아 ㅋㅋㅋ 그걸 못 넣네', '골대 ㅠ', '아 개아깝'], bigT: ['살았다', '휴', '키퍼 월클', '심장 철렁'],
-      domU: ['오늘 공 우리가 다 가짐', '패스 잘 돈다'], domT: ['공을 못 잡네', '버스 세웠냐'], hiR: ['{p} 오늘 날아다님', '{p} 국대 가자'], loR: ['{p} 오늘 왜 저럼', '{p} 무슨 일 있음?', '{p} 컨디션 안 좋아 보임'],
-      ftW: ['이겼다', 'ㅋㅋㅋㅋㅋ 개꿀', '꿀잠 확정', '오늘 경기 맛도리', '책없쾌 그 자체', 'GG', '수고하셨습니다~', '하이라이트 보러 감'], ftD: ['무ㅋㅋ', 'GG', '애매하다', '승점 1 ㅇㅋ'], ftL: ['졌네', '하...', 'GG', '나 잔다', '오늘은 L 가져갑니다'],
-      idle: ['ㅋㅋㅋ', 'ㄹㅇ', 'ㅇㅈ', '2222', '?', '오늘 채팅 왜케 빠름', '중계 렉 걸림?', '나만 끊김?', '방금 뭐였음', '이 경기 재밌네', '공은 둥글다', '축구 몰라요', '오늘 공 잘 굴러간다', '퇴근하고 바로 켬', '알람 끄고 봄', '심판 오늘 좀 이상함', '저 선수 누구임?', '와 관중 많다', '야식 고민 중']
+      goal: ['와','가자!','골이다!','이게 들어가네','와 소름','이 맛에 축구 봄','방금 거 다시 보자','{g} 오늘 좋네'],
+      conc: ['아','하…','방금 뭐였지','그럴 수 있어'],
+      yelU: ['우리 경고네'], yelT: ['상대 옐로네'], redU: ['아 퇴장…'], redT: ['저쪽에 레드네'],
+      sub: ['교체 ㅇㅋ', '이제 바꾸네', '드디어'], half: ['ㅎㅌ', '화장실 ㄱ', '후반 기대', '전반 총평: ㅋㅋ', '하프타임 광고 스킵하고 싶다'], half2: ['후반도 기대된다', '자 이제 진짜'],
+      late: ['손에 땀남','제발','추가시간 얼마나 될까?'], bigU: ['아깝다','이거 진짜 아쉽다'], bigT: ['살았다','휴','심장 철렁'],
+      domU: ['공은 우리가 더 잡네'], domT: ['상대가 더 오래 잡네'], hiR: ['{p} 오늘 눈에 띈다'], loR: ['{p} 아직 응원한다'],
+      ftW: ['이겼다','꿀잠 확정','수고하셨습니다','하이라이트 보러 감'], ftD: ['비겼네','애매하다'], ftL: ['졌네','오늘은 여기까지','아쉽다'],
+      idle: ['오늘 채팅 재밌네', '나만 긴장되나?', '방금 들어왔는데 어때?', '끝까지 봐야지', '다들 집중하고 있네','퇴근하고 바로 켬','같이 보니 좋다','오늘도 여기서 응원 중']
     },
-    jjin: { goal: ['{g} 폼 미쳤다', '킹갓제너럴 {g}', '{g} 재계약 당장', '{g} 발롱 각', '딸깍 골 ㅋㅋㅋ', '이게 {c} 축구다'], idleW: ['오늘 낭만 있다', '경기력 맛도리'], ftW: ['중꺾마!!', '{c} 축구 낭만 있다'] },
-    troll: { goal: ['날먹골 ㅋㅋ', '스탯 패딩 ㅋㅋ', '딸깍골 인정 못함'], conc: ['나락 ㅋㅋㅋ', '오늘 L 확정', '경질 각 ㅋㅋ', '수비 뇌절'], idle: ['노잼', '감독 경질 투표 1표', '이게 축구냐 ㅋㅋ', '{p} 팔아라', '반박시 니 말 맞음'] },
-    tac: { idle: ['지금 침대축구 들어가면 안 됨', '킥앤러시는 답 아님', '{p} 하프스페이스 계속 노려야 함'], conc: ['이건 시스템 문제임 반박 안 받음'] },
+    jjin: { goal: ['이게 {c} 축구다'], idleW: ['오늘 낭만 있다'], ftW: ['오늘은 웃으며 돌아간다'] },
+    troll: { goal: ['일단 좀 더 보자'], conc: ['아쉽네 이건'], idle: ['그건 좀 다르게 봤어','다들 의견이 갈리네'] },
+    tac: { idle: ['공 받기 전 움직임이 궁금해'], conc: ['저 장면 다시 보고 싶다'] },
     doom: { idle: ['나락 감지 센서 울림', '불안 불안', '이러다 멸망전 간다'], goal: ['좋은데 불안함 ㅋㅋ'] },
     newb: { idle: ['침대축구가 뭐예요?', '딸깍골이 뭐예요?', '2222가 무슨 뜻이에요?'] },
-    joke: { idle: ['나 쉬었음 청년인데 축구는 열심히 봄', '야식 뭐 먹지 추천 좀', '왁뿌볼 주무르면서 보는 중', '하품 나옴 라을라'], goal: ['소리 질러서 고양이 도망감'] }
+    joke: { idle: ['커피가 다 식었네','잠깐 일어나면 꼭 골 나오더라','간식 챙겨 온 사람?'], goal: ['소리 지를 뻔했다'] }
   };
   Object.keys(L2).forEach(function (per) { L[per] = L[per] || {}; Object.keys(L2[per]).forEach(function (sit) { L[per][sit] = (L[per][sit] || []).concat(L2[per][sit]); }); });
   // The chat manager (always there) and donation lines.
@@ -272,25 +280,25 @@
   var STAFF = {
     // jacob: the BJ is a member of our club's PR team streaming the match: on our side, plugs the club, and cracks bad jokes.
     bj: {
-      kick: ['안녕하세요 {c} 홍보팀입니다!! 오늘도 공식 채널에서 같이 봐요', '홍보팀 막내 출근했습니다 ㅋㅋ 킥오프!!', '팀장님이 오늘 시청자 적으면 야근이래요 여러분 ㅠㅠ 채팅 부탁', '킥오프!! 오늘 {o}전 채팅 화력 보여줍시다'],
-      goal: ['들어갔다!!!!!! {g}!!!!!', '{g} 골!!! 이거 유니폼 또 품절각이다 ㅋㅋㅋ', '홍보팀 지금 하이라이트 편집 들어갑니다!!!', '저 방금 소리 질러서 옆 사무실에서 항의 들어옴 ㅋㅋㅋ', '소리 질러!!!!! {s}!!!', '와 여러분 방금 거 보셨어요?? 이거 썸네일이다 ㅋㅋ'],
-      conc: ['아... 이 장면은 하이라이트에서 편집하겠습니다', '괜찮아요 여러분 아직 시간 있어요', '저 지금 공식 채널이라 욕을 못 해요 ㅠㅠ', '채팅창 진정하세요 ㅋㅋㅋ 아직 안 끝났어요', '하... 홍보팀 SNS 문구 다시 써야겠다'],
+      kick: ['안녕하세요. {c} 경기 함께 봐요!', '킥오프부터 같이해 주셔서 고맙습니다.', '오늘 {o}전, 어느 장면이 제일 기대되세요?'],
+      goal: ['들어갔습니다! {c} 득점이에요!', '여러분 방금 골 보셨나요?', '우리 골입니다! 지금 {s}예요.'],
+      conc: ['아쉬운 실점이네요.','실점해도 힘찬 응원 부탁드려요.'],
       half: ['전반 끝! 그 사이에 구단 스토어 한 번 들러주세요 ㅋㅋ (진심)', '전반 어떻게 보셨어요? 채팅으로 평점 ㄱㄱ', '하프타임이니까 홍보팀도 물 한 잔 마실게요', '후반엔 무조건 넣는다 저는 믿습니다 (홍보팀 공식 입장)'],
-      late: ['심장 떨려서 못 보겠어요 ㅋㅋㅋ 홍보팀도 산재 되나요', '여러분 조금만 버텨봅시다!!', '팀장님 지금 제 뒤에서 서서 보세요 ㄷㄷ'],
-      ftW: ['이겼다!!!!! 여러분 수고하셨어요!!', '승리!! 홍보팀 오늘 퇴근 못 함 ㅎㅎ 행복한 야근', '{s} 승리!! 하이라이트 곧 올립니다 구독 ㄱㄱ', '오늘 SNS 업로드 각 나왔다 ㅋㅋㅋ'],
-      ftD: ['무승부네요 ㅎ 승점 1점도 소중합니다 (공식 입장)', '아쉽지만 다음 경기 기대해봅시다'],
-      ftL: ['오늘은 졌네요... 홍보팀도 오늘은 조용히 퇴근하겠습니다', '다음 경기에서 꼭 갚아줍시다', '끝까지 봐주셔서 감사해요. 하이라이트는... 내일 올릴게요'],
+      late: ['마지막까지 눈을 떼기가 어렵네요.', '끝까지 같이 지켜봐요!'],
+      ftW: ['이겼습니다! 여러분도 수고하셨어요.', '승리로 마무리하네요. 오늘의 주인공은 누구였나요?'],
+      ftD: ['무승부로 마쳤네요. 끝까지 함께해 주셔서 감사합니다', '아쉽지만 다음 경기 기대해봅시다'],
+      ftL: ['아쉽게 졌네요. 끝까지 봐주셔서 감사해요.', '다음 경기에도 함께 응원해요.'],
       idle: ['채팅 다 보고 있어요 ㅋㅋ', '오늘 시청자분들 많네요 팀장님 보고 계세요?', '{p} 오늘 어때요 여러분?', '구독 안 하신 분들 구독 부탁드려요 ㅎㅎ', '여러분 오늘 스코어 예상 한번 해보세요'],
-      joke: ['{p} 오늘 너무 잘 뛰어서 홍보팀 카메라가 못 따라가요 ㅋㅋ', '여러분 축구공이 왜 집에 못 가는지 아세요? 맨날 차여서요 ㅋㅋㅋ', '감독님이 아까 제 노트 보시더니 "이거 전술이야 낙서야" 하셨어요', '골키퍼가 소개팅 잘하는 이유 아세요? 잘 막... 아 이건 아니다', '방금 팀장님이 채팅 보고 웃으셨어요. 입사하고 처음 봄', '홍보팀 3년차, 드디어 선수들 얼굴 구분 가능해졌습니다', '{p} 오늘 머리 스타일 바꿨대요. 홍보팀 단독 입수 ㅋㅋ', '{o} 버스 아까 봤는데 다들 기죽어 있었음 (아님)', '저 오늘 점심 구단 식당에서 {p}랑 같은 반찬 먹음. 그래서 오늘 잘하는 듯', '심판님 저희 구단 굿즈 하나 드릴까요? (농담입니다 진짜로)'],
-      promo: ['📢 새 홈 유니폼 구단 스토어에서 판매 중! (제 실적 걸려 있어요)', '📢 다음 홈경기 예매 오픈했어요 여러분 ㅎㅎ', '📢 구단 SNS 팔로우 부탁드려요. 팀장님이 숫자만 봐요', '📢 경기 끝나고 라커룸 영상 올라갑니다! 구독 꼭', '📢 시즌권 아직 안 사신 분? 저랑 눈 마주치지 마세요 ㅋㅋ', '📢 {p} 응원 머플러 재입고! 저도 하나 샀어요'],
+      joke: ['채팅 읽다가 골 놓치면 제가 제일 아쉬워요','오늘 응원 소리로 목 풀고 왔어요','우리 팀 응원가는 어디서 들어도 반갑죠?'],
+      promo: ['📢 응원하는 선수 이름도 채팅에 남겨 주세요','📢 오늘 경기 함께 봐 주셔서 고맙습니다','📢 경기 후 가장 기억에 남는 장면도 알려 주세요'],
       thank: ['{n}님 {amt} 감사합니다!!', '{n}님 ' + CUR.name + ' 감사해요 ㅠㅠ 구단에서 사인볼 드려야 하는데', '와 {n}님 {amt}!! 감사합니다!!', '{n}님 감사합니다~ 메시지 잘 읽었어요'],
       gift: ['{n}님 구독권 선물 감사합니다!!', '와 {n}님 통 크시다 ㅋㅋ 홍보팀 스카우트하고 싶네'],
       read: ['ㅋㅋㅋ {n}님 말 맞아요', '{n}님 ㅋㅋㅋ 그건 공식 채널에서 대답 못 해요', 'ㅇㅈ합니다 {n}님', '{n}님 반가워요~']
     },
     // jacob ("사람들 반응하게"): the chat answers the PR guy's jokes and plugs.
     bjre: {
-      joke: ['ㅋㅋㅋㅋㅋㅋ', '노잼', 'ㅋㅋㅋ 아재개그 실화냐', '홍보팀 드립 수준 ㄷㄷ', '웃겨서 웃는 거 아님', '이걸 웃으라고 ㅋㅋㅋ', '아 개웃기네 ㅋㅋㅋ', '드립 컷', '팀장님 이분 월급 깎아주세요', 'ㄹㅇㅋㅋ', '2222 노잼', '아니 근데 웃김 ㅋㅋ', '홍보팀 드립 공장 가동', 'ㅋㅋㅋ 퇴사각'],
-      promo: ['홍보팀 일해라 ㅋㅋ', '광고 스킵 어케 함', '이 와중에 영업 ㅋㅋㅋ', '유니폼 이미 삼', '굿즈 사면 이기나요?', '홍보 멈춰 ㅋㅋ', '실적 채워드립니다 ㅋㅋ', '시즌권 있음 ㅇㅇ', '광고 보고 결제함 ㅋㅋ', '영업 잘하네 ㅋㅋㅋ', '홍보팀 실적 압박 ㄷㄷ'],
+      joke: ['홍보팀도 축구 보느라 바쁘겠네', '다들 같은 마음이네요', '저도 응원가 좋아해요'],
+      promo: ['홍보팀 반가워요','함께 보니 더 좋네','나도 한마디 남겨야지'],
       any: ['홍보팀 ㅋㅋㅋ', 'ㅋㅋㅋ 공식 채널 맞음?', 'BJ 텐션 좋다', 'ㅋㅋ 오늘 컨디션 좋네']
     },
     mgr: {
@@ -311,7 +319,7 @@
     kick: ['오늘 이기면 한 번 더 쏩니다', '응원 화력 지원!', '{c} 승리 기원', '선수들 화이팅!!'],
     goal: ['{g} 골 기념!!!', '골 넣으면 쏜다고 했지 ㅋㅋ', '치킨값 보탭니다', '{g} 사랑해요', '이 골은 못 참지'],
     conc: ['이거 먹고 힘내라', '아직 안 끝났다 화이팅', '끝까지 응원한다'], half: ['후반 화이팅 기원', '하프타임 간식비'],
-    ftW: ['승리 축하합니다!!', '오늘 MVP {p}에게', '역시 {c}'], ftL: ['다음 경기 응원합니다', '수고했다 선수들아'], ftD: ['승점 1점도 소중해요'],
+    ftW: ['승리 축하합니다!!', '오늘 MVP {p}에게', '역시 {c}'], ftL: ['다음 경기 응원합니다', '수고했다 선수들아'], ftD: ['비겼지만 끝까지 응원했어요'],
     idle: ['그냥 쏘고 싶었음', '채팅창 분위기 좋네요', '{p} 응원합니다', '채팅창 분위기 최고라 쏨']
   };
   // How many lines each moment pulls out, and who is in the crowd for it.
@@ -536,6 +544,7 @@
   var HEAT = 'mid', FC_HARSH = /경질|감독 ?나가|은퇴 추천|은퇴해|나락|벤치 보내|팔아라|L 확정|방출|팀 해체|노답|접어라|빼주세요|왜 저럼|이적 각|기대 안 함|지겠지/;
   function mildPool(p) { if (!p || HEAT !== 'mild') return p; if (!p._m) { var f = p.filter(function (t) { return !FC_HARSH.test(String(t)); }); p._m = f; } return p._m.length ? p._m : null; }
   function poolFor(per, sit) {
+    if (/^derby(?:Win|Lose)?$/.test(sit) && Y.talk2 && /^(jjin|crowd|old|live|abroad|capo)$/.test(per)) return Y.talk2[sit];
     if (sit === 'conc') return /^(jjin|crowd|live|abroad|old|capo|youth)$/.test(per) ? CONC_FANS : null;
     if (PHASE_SIT.test(sit) || BF_SIT.test(sit) || M2_SIT.test(sit)) return Y.fcPhase ? Y.fcPhase.pool(per, sit, C) : null;
     var P = L[per] || {}, p = P[sit]; if (!p && /^idle/.test(sit)) p = P[sit] || P.idle || P.idleD;
@@ -550,10 +559,10 @@
   function goalMin(side, n) { try { var d = Y.data && Y.data(), S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], mh = !!(C.snap && C.snap.mh), L = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === (side === 'us' ? mh : !mh); }), e = L[n - 1]; return e && e.t != null && e.t !== '' ? e.t : null; } catch (e2) { return null; } }
   function fill(tpl, x) {
     var s = C.snap || {}, cx = C.ctx;
-    var V = { k: x.k || '', gk: x.keeper || '우리 키퍼', ps: x.ps || '', c: cx.cs, o: cx.os, s: x.sc || (s.us + '-' + s.ts), m: x.gk && goalMin(x.gk, x.gn) != null ? goalMin(x.gk, x.gn) : x.m != null ? x.m : s.min, g: x.g || s.g || cx.cs, a: x.a || s.a || '', p: x.p || (FC_NEG.test(tpl) ? s.pl : FC_POS.test(tpl) ? s.ph : s.p) || cx.cs, pos: s.pos || '?', f: s.f || '이 전술',
-      xg: s.xg != null ? s.xg.toFixed(2) : '0.00', oxg: s.oxg != null ? s.oxg.toFixed(2) : '0.00', poss: s.poss != null ? Math.round(s.poss) : 50, sh: s.sh || 0, osh: s.osh || 0,
-      r: !x.bf && x.r != null ? x.r.toFixed(1) : (s.pr != null ? s.pr.toFixed(1) : '-'), gs: x.gs || s.gs || 1, s1: s.us, us1: s.us, y0: cx.y0, yy: cx.yy, form: s.form || '-',
-      mom: cx.momOf ? last(cx.momOf) : '', pa: C.pred ? C.pred[0] : 2, pb: C.pred ? C.pred[1] : 1, pp: C.predP || cx.cs, n: x.n || '', amt: x.amt || '', T: shTitle() ? shTitle().name : '감독' };
+    var V = { k: x.k || '', gk: x.keeper || '우리 키퍼', ps: x.ps || '', c: cx.cs, o: cx.os, s: x.sc || (s.us + '-' + s.ts), m: x.gk && goalMin(x.gk, x.gn) != null ? goalMin(x.gk, x.gn) : x.m != null ? x.m : s.min, g: x.g || (s.scorerOK && s.g) || cx.cs, a: x.a || (s.scorerOK && s.a) || '', p: x.p || (FC_NEG.test(tpl) ? s.pl : FC_POS.test(tpl) ? s.ph : s.p) || cx.cs, pos: s.pos || '?', f: s.f || '',
+      xg: s.xg != null ? s.xg.toFixed(2) : '', oxg: s.oxg != null ? s.oxg.toFixed(2) : '', poss: s.poss != null ? Math.round(s.poss) : '', sh: s.shOK ? s.sh : '', osh: s.oshOK ? s.osh : '',
+      r: !x.bf && x.r != null ? (+x.r).toFixed(1) : (s.pr != null ? (+s.pr).toFixed(1) : '-'), gs: x.gs || (s.gsOK ? s.gs : ''), s1: s.us, us1: s.us, y0: cx.y0, yy: cx.yy, form: s.form || '-',
+      mom: cx.momOf ? last(cx.momOf) : '', pa: C.pred ? C.pred[0] : '', pb: C.pred ? C.pred[1] : '', pp: C.predP || cx.cs, n: x.n || '', amt: x.amt || '', T: shTitle() ? shTitle().name : '감독' };
     if (x.bf) { V.r = x.r || ''; V.z = x.z || ''; V.pos = x.pos || ''; V.num = x.num || ''; }
     try { var dH = Y.data && Y.data(), mH = dH && dH.liveMatch && dH.liveMatch.match, usHome = mH ? (mH.mineHome != null ? !!mH.mineHome : mH.home === dH.club) : C.home !== false; V.RA = usHome ? '원정' : '홈'; V.RH = usHome ? '우리 홈' : '너네 홈'; V.HA = usHome ? '홈' : '원정'; } catch (e) { V.RA = '원정'; V.RH = '우리 홈'; }
     try { var sq = String(V.s).split('-'); V.S = sq.length === 2 ? hsc(sq[0], sq[1]) : V.s; } catch (e) { V.S = V.s; }   // fc-homefirst-v1
@@ -568,7 +577,7 @@
   // lines take turns (least recently said first) over this career's last 10 matches. 'yagobi.fcused.<career>' = { n: match no., ids: {matchId: n}, h: {line hash: n} }
   var UM = null, UM_T = 0, UMH = {}, UM_KEEP = 10;
   function umKey() { var k = C && C.ctx && C.ctx.fk; return 'yagobi.fcused.' + (k ? String(k).slice(15) : '_'); }
-  function umH(t) { t = String(t); var v = UMH[t]; if (v) return v; var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; v = (h >>> 0).toString(36); if (t.length < 200) UMH[t] = v; return v; }
+  function umH(t) { t = String(t); var v = UMH[t]; if (v) return v; var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; v = (h >>> 0).toString(36); if (t.length < 200 && t.slice(0, 3) !== 't2/') UMH[t] = v; return v; }
   function umRead(k) { var o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { } return o && typeof o.n === 'number' && o.h && o.ids ? o : { n: 0, ids: {}, h: {} }; }
   // merged with what is stored (another window may have written since): the newer match number of each line wins
   function umSave() { if (UM_T) { clearTimeout(UM_T); UM_T = 0; } if (!UM) return; try { var S = umRead(UM.k), o = UM.o; Object.keys(S.h).forEach(function (x) { if (S.h[x] >= o.n - UM_KEEP && !(o.h[x] >= S.h[x])) o.h[x] = S.h[x]; }); localStorage.setItem(UM.k, JSON.stringify(o)); } catch (e) { } }
@@ -587,8 +596,9 @@
   // Keep fixture detection synchronous so joining late never loses the first event.
   var PP = { id: null, m: {} }, bookRetry = 0;
   function matchBooks() {
-    if ((Y.fcLines && Y.fcPhase) || !Y.loadMod || Date.now() < bookRetry) return;
+    if ((Y.fcLines && Y.fcPhase && Y.talk2) || !Y.loadMod || Date.now() < bookRetry) return;
     bookRetry = Date.now() + 4000;
+    if (!Y.talk2) try { Y.loadMod('talk2'); } catch (e) { }
     if (!Y.fcLines) try { Y.loadMod('fclines'); } catch (e) { }
     if (!Y.fcPhase) try { Y.loadMod('fcphase'); } catch (e) { }
   }
@@ -1334,15 +1344,22 @@
     if (j.sit === 'conc') {
       if (C.over || C.so || !C.snap || C.snap.done || C.snap.so || FULL.test(C.snap.per)) return null;
       if (Y.loadJson && (Y.loadJson('yagobi.overlay', {}) || {}).concede === false) return null;
+      if (x.gap != null && x.gap !== C.snap.us - C.snap.ts) return null;
       pool = concedeLines(x.beat, x.gap, C.snap.min, phase() === 'et');
     }
-    if ((x.m2 || x.bf) && Y.fcPhase) pool = Y.fcPhase.choice(pool, j, C, phase, chance, fill);
+    if ((x.m2 || x.bf) && Y.fcPhase && !(/^derby(?:Win|Lose)?$/.test(j.sit) && Y.talk2)) pool = Y.fcPhase.choice(pool, j, C, phase, chance, fill);
+    if (Y.talk2 && /^(conc|derby|derbyWin|derbyLose)$/.test(j.sit)) {
+      var choice = t2Pick(j,who);
+      if (choice) pool = [choice];
+    }
     var choices = pool.filter(function (t) {
+      if (!t2Ready(t,x,C.snap) || !t2Free(t2Key(fill(t,x)))) return false;
       if (x.bf && t.indexOf('{') >= 0) {
         if (/\{(p|num|r|z|pos)\}/.test(t) && t.match(/\{(p|num|r|z|pos)\}/g).some(function (a) { return !x[a.slice(1,-1)]; })) return false;
         return fill(t,x).length <= 22;
       }
       if (t.indexOf('{') < 0) return true;
+    if (/\{(?:p|g|a)[|}]/.test(t) && x.gk === 'us' && x.gn && x.gn !== s.us) return false;
       if ((!x.k && t.indexOf('{k}') >= 0) || (!x.ps && t.indexOf('{ps}') >= 0)) return false;
       return t.replace(/\{(k|gk|o|ps)\}/g, function (_, k) { return k === 'o' ? C.ctx.os : k === 'gk' ? x.keeper || '우리 키퍼' : x[k]; }).length <= 22;
     });
@@ -1456,8 +1473,8 @@
       if (per === 'mom' && /^(goal|hiR|loR|yelU|sub)$/.test(sit) && C.ctx.momOf) { var mine = last(C.ctx.momOf); if ((sit === 'goal' ? (x && x.g) || (C.snap && C.snap.g) : x && x.p) !== mine) continue; }
       var R = C.recent, tpl = null, ccL = 0, cc = C.over ? null : ccx(); var ccWant = CCC.v || ''; if (ccWant !== (C.ccNick || '') && (!ccWant || Y.fcConcept)) ccRenick(); if (cc && !/^(mom|rival|bj|mgr)$/.test(per) && Math.random() < Y.fcConcept.share(cc)) { var cp = ccPool(cc, sit); if (cp) { var cf = cp.filter(function (l) { return R.indexOf(l) < 0 && umAge(l) >= CC_AGE; }); if (cf.length) { tpl = rnd(cf); umMark(tpl); ccL = 1; } } }   /* cc-v1: a concept line only when not said in this career's last 10 matches, else the usual lines */
       if (!tpl) tpl = pickFresh(poolPlus(pool, per, sit), R);
-      try { if (!C.over && !ccL && Y.chatLive && !/^(mom|rival|troll|bj|mgr)$/.test(per) && chance(/^idle/.test(sit) ? 0.3 : 0.4)) { var cl0 = Y.chatLive.line(sit, C); if (cl0 && umAge(cl0) > 3 && umAge(cl0) >= umAge(tpl)) { tpl = cl0; umMark(cl0); } } } catch (e) { }   /* chatlive-v1: what this match showed */ try { var pk = plKey(tpl, x); if (pk && ((plB[pk] || 0) >= plCap || RK.filter(function (k) { return k === pk; }).length >= 4)) { var alt = poolPlus(pool, per, sit).filter(function (l) { return !plKey(l, x) && R.indexOf(l) < 0; }); if (alt.length) { tpl = pickFresh(alt, R); pk = ''; } } if (pk) plB[pk] = (plB[pk] || 0) + 1; RK.push(pk); if (RK.length > 14) RK.shift(); } catch (e) { }   /* pl-spread-v1 */ R.push(tpl); if (R.length > 14) R.shift();
-      var sf = syncF(); C.q.push({ at: t + (/^(goal|conc)$/.test(sit) ? Math.round(2300 * Math.max(0.5, sf)) : 0) + Math.round((spread ? (i / n) * spread * sp + Math.random() * 900 : i * 700) * sf), who: who, tpl: tpl, x: x || {}, sit: sit, gm: C.snap ? C.snap.min : null });   // chat-sync-v1   // fc-polish-v1: after the ⚽ line
+      try { if (!C.spW && !C.over && !ccL && Y.chatLive && !/^(mom|rival|troll|bj|mgr)$/.test(per) && chance(/^idle/.test(sit) ? 0.3 : 0.4)) { var cl0 = Y.chatLive.line(sit, C); if (cl0 && umAge(cl0) > 3 && umAge(cl0) >= umAge(tpl)) { tpl = cl0; umMark(cl0); } } } catch (e) { }   /* chatlive-v1: what this match showed */ try { var pk = plKey(tpl, x); if (pk && ((plB[pk] || 0) >= plCap || RK.filter(function (k) { return k === pk; }).length >= 4)) { var alt = poolPlus(pool, per, sit).filter(function (l) { return !plKey(l, x) && R.indexOf(l) < 0; }); if (alt.length) { tpl = pickFresh(alt, R); pk = ''; } } if (pk) plB[pk] = (plB[pk] || 0) + 1; RK.push(pk); if (RK.length > 14) RK.shift(); } catch (e) { }   /* pl-spread-v1 */ R.push(tpl); if (R.length > 14) R.shift();
+      var sf = syncF(); C.q.push({ at: t + (/^(goal|conc)$/.test(sit) ? Math.round(2300 * Math.max(0.5, sf)) : 0) + Math.round((spread ? (i / n) * spread * sp + Math.random() * 900 : i * 700) * sf), who: who, tpl: tpl, x: x || {}, sit: sit, t2: !ccL && !aiPool(per,sit), gm: C.snap ? C.snap.min : null });   // chat-sync-v1   // fc-polish-v1: after the ⚽ line
     }
     try { var ccx2 = ccx(); if (!C.over && ccx2 && !rep && n >= 1) Y.fcConcept.extra(ccx2, sit, x || {}, C, sys); } catch (e) { }   // cc-v1: 응원단장 콜 · 분석 숫자 카드
     C.q.sort(function (a, b) { return a.at - b.at; });
@@ -1469,8 +1486,8 @@
     if (FC_NEG.test(tx) && (s.scn || []).some(function (n) { return tx.indexOf(n) >= 0; })) return true;
     if (fin) return g < 0 ? FB_PARTY.test(tx) : g > 0 ? FB_SAD.test(tx) : false;
     return g <= -2 ? FB_EASY.test(tx) : g >= 2 ? FB_TURN.test(tx) : false; } catch (e) { return false; } }
-  function redo(j) { try { if (j.ev || (j.retry || 0) >= 2 || !j.who || j.who.staff || j.subMsg) return; var pool = poolFor(j.who.per, j.sit || 'idle') || (!C.over && poolFor(j.who.per, 'idle')); if (!pool || !pool.length) return;
-    var short = pool.filter(function (l) { return String(l).replace(/\{[^}]*\}/g, 'xxxx').length <= 20; }); C.q.unshift({ at: Date.now() + 250, who: j.who, tpl: rnd(short.length ? short : pool), x: j.x || {}, sit: j.sit, retry: (j.retry || 0) + 1 }); j.who.busy = 0; } catch (e) { } }
+  function redo(j) { try { if (!j.sit || j.echo || j.qa || j.ask || j.mem || j.ev || (j.retry || 0) >= 2 || !j.who || j.who.staff || j.subMsg) return; var pool = poolFor(j.who.per, j.sit || 'idle') || (!C.over && poolFor(j.who.per, 'idle')); if (!pool || !pool.length) return;
+    var short = pool.filter(function (l) { return String(l).replace(/\{[^}]*\}/g, 'xxxx').length <= 20; }); C.q.unshift({ at: Date.now() + 250, who: j.who, tpl: pickFresh(short.length ? short : pool, C.recent), x: j.x || {}, sit: j.sit, rid: j.rid, gm: j.gm, retry: (j.retry || 0) + 1 }); j.who.busy = 0; } catch (e) { } }
   function paceMul(s) { var m = 1, d = (s.us || 0) - (s.ts || 0), mn = s.min || 0;
     if (mn < 12 && !s.us && !s.ts) m *= 1.15; if (mn >= 80 && Math.abs(d) <= 1) m *= 0.55; if (mn >= 90) m *= 0.9; if (d >= 3) m *= 0.85;
     if (s.paused) m *= C.seen && C.seen.half && mn >= 44 && mn <= 47 ? 0.75 : 1.6;
@@ -1484,14 +1501,14 @@
 
   // fan-var-v1: VAR (a goal taken back), offside and woodwork reactions
   var VARL = {
-    offU: ['아 또 오프사이드', '반 박자만 늦게 뛰자', '라인 좀 보고 뛰어', '깃발 또 올라감 ㅋㅋ', '오프사이드 트랩에 걸렸네', '아깝다 들어갔으면 골인데', '부심 오늘 바쁘네'],
-    offT: ['오프사이드 트랩 성공!', '라인 컨트롤 좋다', '수비 라인 칼같이 올라가네', '깃발 땡큐', '상대 공격수 또 갇혔다 ㅋㅋ', '우리 수비 라인 오늘 똑똑함'],
+    offU: ['오프사이드였구나','깃발이 아쉽네','그 타이밍 다시 보고 싶다','아… 오프사이드라니'],
+    offT: ['상대 오프사이드네','저쪽에 깃발 올라왔다','판정 보고 한숨 돌렸다'],
     wood: ['골대!!!!', '아 골대 맞았어', '골대 저주냐고', '한 뼘만 안쪽이었으면…', '땡~ 소리 여기까지 들림', '골대 오늘 상대 편임?'],
     woodT: ['골대 고맙다', '살았다 골대 형님', '골대가 오늘 MOM', '휴 골대 맞고 나감', '골대 형님 감사합니다']
   };
   function vBurst(sit, n, spread, delay) { var t = Date.now() + (delay || 0), f = typeof syncF === 'function' ? syncF() : 1, P0 = VARL[sit], R = C.recent || [];
     for (var i = 0; i < n; i++) { var w = someone(); if (!w) continue; var fr = P0.filter(function (l) { return R.indexOf(l) < 0; }), tpl = rnd(fr.length ? fr : P0); R.push(tpl); if (R.length > 14) R.shift();
-      C.q.push({ at: t + Math.round(((i / n) * spread + Math.random() * 700) * f), who: w, tpl: tpl, x: {}, sit: sit, gm: C.snap ? C.snap.min : null }); }
+      C.q.push({ at: t + Math.round(((i / n) * spread + Math.random() * 700) * f), who: w, tpl: tpl, x: {}, sit: sit, t2: true, gm: C.snap ? C.snap.min : null }); }
     C.q.sort(function (a, b) { return a.at - b.at; }); }
   function someone() { var r = C.roster.filter(function (x) { return !x.staff && x.per !== 'mom'; }); return r.length ? rnd(r) : null; }
   function sys(kind, tpl, x, delay) { C.q.push({ at: Date.now() + (delay || 0), sys: kind, tpl: tpl, x: x || {} }); C.q.sort(function (a, b) { return a.at - b.at; }); }
@@ -1518,18 +1535,24 @@
     var inPlayPen = /^penalty[ _-]?(awarded|taken|saved|missed|scored|kick|goal)$/i.test(per);
     var pens = psoOf(m, mh), so = !!(!inPlayPen && (pk || /pen|shoot|승부|^PK$/i.test(per)) || pens ||
       (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && /^[78]$/.test(i.type); }));
-    var st = function (home, k) { var s = home ? m.hStats : m.aStats; return s && s[k] != null && !isNaN(s[k]) ? +s[k] : null; };
+    var st = function (home, k) { var s = home ? m.hStats : m.aStats; return s && t2Num(s[k]) ? +s[k] : null; };
     var men = (mh ? m.hMen : m.aMen) || [], them = (mh ? m.aMen : m.hMen) || [];
     var me = (d.table || []).filter(function (r) { return r.mine; })[0], live = (d.liveMatch && d.liveMatch.table || []).filter(function (r) { return r.mine; })[0];
     var rated = men.filter(function (p) { return p.rating != null && p.rating > 0; }), best = rated.slice().sort(function (a, b) { return b.rating - a.rating; })[0];
-    var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], lg = ev.filter(function (e) { return e.k === 'goal' && !!e.home === !!mh; }).pop();
+    var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], ours = ev.filter(function (e) { return e.k === 'goal' && !!e.home === !!mh; }), lg = ours[ours.length - 1];
     var gsq = lg && lg.who ? (d.squad || []).filter(function (p) { return p.name === lg.who; })[0] : null, gm = lg && lg.who ? men.filter(function (p) { return p.name === lg.who; })[0] : null;
     var rp = rated.length ? rnd(rated) : null;
+    var ng = mh ? m.hs : m['as'];
+    var scorerOK = !!lg && !!S.live && !!C && S.live.id === C.id && +ng > 0 && ours.length === +ng;
     return { min: Y.mcMinute ? (Y.mcMinute(m) || 0) : 0, us: +(mh ? m.hs : m['as']) || 0, ts: +(mh ? m['as'] : m.hs) || 0,
+      scoreOK: t2Score(m.hs) && t2Score(m['as']), scorerOK: scorerOK,
+      gsOK: !!(scorerOK && gsq && gm && t2Score(gsq.goals) && t2Score(gm.goals) && +gm.goals > 0),
+      shOK: t2Score(st(mh,'TotalShots')), oshOK: t2Score(st(!mh,'TotalShots')),
+      livePos: live && t2Score(live.pos) && +live.pos > 0 ? +live.pos : null,
       xg: st(mh, 'ExpectedGoals'), oxg: st(!mh, 'ExpectedGoals'), poss: st(mh, 'TotalPossession'), sh: st(mh, 'TotalShots') || 0, osh: st(!mh, 'TotalShots') || 0,
       pos: (live && live.pos) || (me && me.pos) || (d.status && d.status.position), f: (function () { try { return (Y.liveShape && Y.liveShape(d)) || ''; } catch (e) { return ''; } })(),   /* live-shape-v1: the shape on the pitch now, never d.formation (FM's most-used line-up) */ form: String((d.status || {}).form || '').slice(-5),
       off: st(mh, 'Offsides'), ooff: st(!mh, 'Offsides'), wd: st(mh, 'ShotHitWoodwork'), owd: st(!mh, 'ShotHitWoodwork'),   // fan-var-v1
-      men: men, them: them, best: best, scn: (function () { var o = []; ev.forEach(function (e) { if (e.k === 'goal' && !!e.home === !!mh) { if (e.who) o.push(last(e.who)); if (e.ast) o.push(last(e.ast)); } }); men.forEach(function (p) { if (p && p.name && ((+p.goals) || (+p.assists))) o.push(last(p.name)); }); return o.filter(function (n) { return n && n.length > 1; }); })(),   /* qa522n-v1 */ g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: ((gsq && gsq.goals) || 0) + ((gm && gm.goals) || 1),
+      men: men, them: them, best: best, scn: (function () { var o = []; ev.forEach(function (e) { if (e.k === 'goal' && !!e.home === !!mh) { if (e.who) o.push(last(e.who)); if (e.ast) o.push(last(e.ast)); } }); men.forEach(function (p) { if (p && p.name && ((+p.goals) || (+p.assists))) o.push(last(p.name)); }); return o.filter(function (n) { return n && n.length > 1; }); })(),   /* qa522n-v1 */ g: lg && lg.who ? last(lg.who) : '', a: lg && lg.ast ? last(lg.ast) : '', gs: +(gsq && gsq.goals) + +(gm && gm.goals),
       pl: (function () { var lo = rated.filter(function (p) { return !(+p.goals) && !(+p.assists) && p.rating < 6.8 && last(p.name) !== (lg && lg.who ? last(lg.who) : ''); }); return lo.length ? last(rnd(lo).name) : ''; })(), ph: best ? last(best.name) : '',   // qa522b-v1
       p: rp ? last(rp.name) : '', pr: rp ? rp.rating : null, paused: m.overview === 'True' || m.playing === 'False', done: !!m.done, mh: !!mh,
       so: so, per: per, cup: CUP.test(String(m.comp || '') + ' ' + String(m.stage || '')),
@@ -1685,6 +1708,18 @@
       });
     });
   }
+  function t2View(m,s,mh) {
+    if (!s.scoreOK) { C.spW = 1; return false; }
+    C.spW = 0;
+    try {
+      var hz = Y.spoilSc && Y.spoilSc(m, 1);
+      if (hz && hz.wait) {
+        C.spW = 1;
+        s.us = mh ? hz.hs : hz.as; s.ts = mh ? hz.as : hz.hs;
+      }
+    } catch (e) { C.spW = 1; return false; }
+    return true;
+  }
   function tick(d) {
     if (!IS_OV && d && !document.hidden && Y.mods && Y.mods.shopx && Y.mods.shopx.pulse) Y.mods.shopx.pulse(d);
     if (!IS_OV && Y.mods) {
@@ -1715,6 +1750,13 @@
     if (C.restored && !TIMER && (!C.over || C.waitPk || (C.prev && C.prev.bf && C.prev.bf.wait) || (C.post && C.post.left && Date.now() - C.overAt < 60000))) ensureTimer();
     aiLoad(d); C.tickAt = Date.now(); C.lost = 0;   /* edge-v1: FM answers with a live match */
     var s = C.snap = snapOf(d, m, mh), P = C.prev;
+    if (!t2View(m,s,mh)) { if (P) { s.us = P.us; s.ts = P.ts; } return; }
+    if (C.spW) {
+      // Only the original end-of-match path may need the last poll if the live object disappears.
+      C.t2FinishU = +(mh ? m.hs : m.as); C.t2FinishT = +(mh ? m.as : m.hs);
+      return;
+    }
+    C.t2FinishU = C.t2FinishT = null;
     if (P && P.coAsk) {
       var coClock = [m.time, s.us, s.ts, s.done, s.so].join('|');
       if (P.coClock !== coClock) { P.coClock = coClock; currentAsk(); }
@@ -1723,7 +1765,7 @@
     if (!s.so && !s.done) try { raceChat(d); } catch (e87) { C.race87 = null; }
     try { var ck = String(m.time || '').split(':'), gs = (+ck[0] || 0) * 60 + (+ck[1] || 0), nw = Date.now(); if (C.rt && gs > C.rt.g && !s.paused) { var r = (gs - C.rt.g) / Math.max(0.2, (nw - C.rt.at) / 1000); if (r < 400) C.gps = C.gps ? C.gps * 0.6 + r * 0.4 : r; } if (!C.rt || gs !== C.rt.g) C.rt = { g: gs, at: nw }; } catch (e) { }   // chat-sync-v1: how fast the match clock runs
     if (!P) {
-      C.prev = { us: s.us, ts: s.ts, xg: s.xg || 0, oxg: s.oxg || 0, cards: cardSet(s), on: onSet(s), min: s.min, ck: m.time, ckAt: Date.now() };
+      C.prev = { us: s.us, ts: s.ts, xg: s.xg, oxg: s.oxg, cards: cardSet(s), on: onSet(s), min: s.min, ck: m.time, ckAt: Date.now() };
       P = C.prev;
       var pr = predict(d, s); C.pred = pr; C.predP = s.men.length ? last(rnd(s.men.slice(0, 11)).name) : C.ctx.cs;
       if (s.min > 5) s.men.forEach(function (p) { if (p.rating >= 8) C.seen['hi' + p.name] = 1; if (p.rating <= 6.0) C.seen['lo' + p.name] = 1; });
@@ -1739,7 +1781,7 @@
           var fcK = null; s.men.forEach(function (p) { if (!p || !p.name || p.on != null && p.on > 0 || C.seen['cap' + p.name]) return; var ck = capKind(d, p.name); if (ck && (!fcK || (fcK.ck.k === 'kid' && ck.k !== 'kid'))) fcK = { ck: ck, name: p.name }; }); if (fcK) { C.seen['cap' + fcK.name] = 1; burst(fcK.ck.k, { p: last(fcK.name), n: fcK.ck.n }, 2, 14000); } } catch (e) { }
         C.bm = bigM(d); if (C.bm && C.bm.kind === 'final' && !(P.bf && P.bf.cup === 'final')) C.bm = null; if (C.bm) { var bl = C.bm.label; sys('mod', '🔥 오늘은 ' + bl + '! 채팅도 Y코인도 평소보다 뜨거워요', {}, 1500); C.hype = Math.min(1, (C.hype || 0) + 0.15 * C.bm.heat);
           var BL = { derby: ['더비다!!!!!', '오늘 지면 일주일 잠 못 잠', '저쪽 팬들 조용히 시켜주자', '더비는 순위 상관없다', '이 경기만은 무조건'], final: ['결승이다 ㄷㄷㄷ', '트로피 보인다', '역사 쓰자 오늘', '손 떨려서 못 보겠음', '우승하면 퍼레이드 간다'], title: ['우승 결정전 ㄷㄷ', '이거 이기면 끝이다', '심장 아파', '오늘 트로피 들자'], survival: ['잔류 걸린 경기다', '제발 제발 살자', '오늘 지면 끝', '마지막까지 싸우자'] }, pool = BL[C.bm.kind] || ['빅 매치다!!', '오늘은 다르다', '분위기 미쳤다', '경기장 터지겠네']; if (C.bm.real && C.bm.label) pool = [bl + ' 날이다!!!!', bl + '는 그냥 경기가 아니다'].concat(pool.slice(0, 3));
-          pool.forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 2500 + i * rint(500, 1000), who: w, tpl: tx, x: {}, echo: 1 }); }); C.q.sort(function (a, b) { return a.at - b.at; }); } }
+          pool.forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 2500 + i * rint(500, 1000), who: w, tpl: tx, x: {}, echo: 1, t2: C.bm.kind === 'derby', sit: C.bm.kind === 'derby' ? 'derby' : '' }); }); C.q.sort(function (a, b) { return a.at - b.at; }); } }
       else { try { if (QUIET && plCan()) plKick(); } catch (e) { } sys('mod', MODL.join[0], {}, 400); burst(s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : 'idleD', {}, 4, 5000); }
       return;
       }
@@ -1769,16 +1811,18 @@
       if (C.over) bfAfter(d,m);
       P.us = s.us; P.ts = s.ts; P.min = s.min; return;
     }
-    C.spW = 0; try { var hz = Y.spoilSc && Y.spoilSc(m, 1); if (hz && hz.wait) { C.spW = 1; s = Object.assign({}, s, { us: mh ? hz.hs : hz.as, ts: mh ? hz.as : hz.hs }); } } catch (e) { }   // spoil-v1: the reactions wait for FM's highlight (settling above used the real score)
+    // talk2: the shared snapshot already carries the released score.
+    if (s.us < P.us || s.ts < P.ts) P.t2Lead = 0;
+    if (P.us !== P.ts && s.us >= P.us && s.ts >= P.ts) P.t2Lead = P.us - P.ts;
     if (s.us > P.us) for (var nGoal = P.us + 1; nGoal <= s.us; nGoal++) startGoal(true,nGoal);
     // gs-sus-v1 (PC 6.0.28 볼턴전: '볼턴 0-1' posted for our offside goal FM read on the wrong side): same hold as app.js gsTrack.
     if (s.ts === P.ts + 1 && s.us === P.us && fcSus(m, mh, s.us)) {
       var sk = s.us + '-' + s.ts;
       if (!C.sus || C.sus.k !== sk) C.sus = { k: sk, at: now };
-      if (now - C.sus.at < 6000) s = Object.assign({}, s, { ts: P.ts });
+      if (now - C.sus.at < 6000) { s.ts = P.ts; C.spW = 1; }
     } else if (C.sus && s.ts !== P.ts + 1) C.sus = null;
     if (s.ts > P.ts) startGoal(false,s.ts);
-    m2Tick(d,m,s);
+    if (!C.spW) m2Tick(d,m,s);
     try { if (!C.over || !C.pulse) C.pulse = fanPulse(d, s); } catch (e) { }   /* fan-pulse-v1: after the hold, so the number never moves before the chat shows the goal */
     if (s.us !== P.us || s.ts !== P.ts) C.q = C.q.filter(function (j) { return j.sit !== 'conc' && j.sys !== 'conc'; });
     if (s.us > P.us) {
@@ -1787,7 +1831,7 @@
         turn.mood = C.mood; turn.hype = C.hype;
         goalJobs(turn.rid, function () {
           C.mood = Math.min(100, C.mood + 22); C.hype = Math.min(1, C.hype + 0.6);
-          var gx = { m: s.min, sc: (P.us + g + 1) + '-' + s.ts, gk: 'us', gn: P.us + g + 1, rid: turn.rid }; if (s.min >= 90 && P.us + g + 1 - s.ts === 1) C.late = 1; sys('goal', rnd(MODL.goal), gx, 1800); burst('goal', gx, rint(BURST.goal[0], BURST.goal[1]), 11000);
+          var gx = { m: s.min, last: P.t2Lead, multi: s.us - P.us !== 1 || s.ts !== P.ts, sc: (P.us + g + 1) + '-' + s.ts, gk: 'us', gn: P.us + g + 1, rid: turn.rid }; if (s.min >= 90 && P.us + g + 1 - s.ts === 1) C.late = 1; sys('goal', rnd(MODL.goal), gx, 1800); burst('goal', gx, rint(BURST.goal[0], BURST.goal[1]), 11000);
           if (gx.gn === s.us) cueReaction(C, gx, mh);
           if (chance(0.7)) donate('goal', {}, rint(3000, 8000), chance(0.15)); if (chance(0.35)) donate('goal', {}, rint(8000, 14000));
           if (chance(0.4)) sys('mod', rnd(MODL.slow), {}, 6000);
@@ -1822,9 +1866,9 @@
     var on = onSet(s); Object.keys(on).forEach(function (k) { if (!P.on[k] && s.min > 1) { var ck = C.seen['cap' + k] ? null : capKind(d, k); if (ck) { C.seen['cap' + k] = 1; burst(ck.k, { p: last(k), n: ck.n }, 2, 5000); } else burst('sub', { p: last(k) }, rint(2, 3), 4000); } }); P.on = on;
     // big chances (expected goals jump without a goal)
     var dx = (s.xg || 0) - P.xg, dox = (s.oxg || 0) - P.oxg;
-    if (dx >= 0.3 && s.us === P.us && !C.spW) { burst('bigU', {}, rint(3, 6), 5000); C.hype = Math.min(1, C.hype + 0.2); pxGo('big', s, d); }
-    if (dox >= 0.3 && s.ts === P.ts && !C.spW) { burst('bigT', {}, rint(3, 5), 5000); C.mood = Math.max(0, C.mood - 4); }
-    P.xg = s.xg || 0; P.oxg = s.oxg || 0;
+    if (s.xg != null && P.xg != null && dx >= 0.3 && s.us === P.us && !C.spW) { burst('bigU', {}, rint(3, 6), 5000); C.hype = Math.min(1, C.hype + 0.2); pxGo('big', s, d); }
+    if (s.oxg != null && P.oxg != null && dox >= 0.3 && s.ts === P.ts && !C.spW) { burst('bigT', {}, rint(3, 5), 5000); C.mood = Math.max(0, C.mood - 4); }
+    P.xg = s.xg; P.oxg = s.oxg;
     // half-time, second half, the last ten minutes
     var HV = Y.mcHalf ? Y.mcHalf(m) : (s.min >= 46 && !s.paused ? '2h' : s.min >= 45 && s.paused ? 'ht' : '1h');   // half-v1: FM's half-time, not any pause after 45'
     if (!C.seen.half && s.min >= 45 && s.min <= 55 && HV === 'ht') { try { aiHt(d, m, mh, s); } catch (eH) { } C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); if (!pxGo('poll', s)) poll(4000); }
@@ -1832,7 +1876,7 @@
     /* chat-plan-v1 (audit 12-09, jacob '6개 전부'): the fans talk about the fixture list, a manager who has not used a sub, and the place this score gives */
     try { if (!C.seen.sched && s.min >= 58 && s.min <= 72 && Y.coachNextGame) { var ngF = Y.coachNextGame(d, m); C.seen.sched = 1; if (ngF && ngF.opp && ngF.dd >= 1 && ngF.dd <= 4) burst('sched', { n: ngF.dd, p: Y.cleanName ? Y.cleanName(ngF.opp) : ngF.opp }, rint(2, 3), 6000); }
       if (!C.seen.nosub && s.min >= 70 && s.min <= 80 && !s.paused) { C.seen.nosub = 1; if (!s.men.some(function (p) { return p && (p.on > 0 || p._cameOn === true); }) && s.men.filter(function (p) { return p && p.name; }).length === 11) burst('nosub', {}, rint(2, 3), 6000); }
-      if (!C.seen.rank && s.min >= 76 && s.min <= 88 && Y.flPlace && Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)) { C.seen.rank = 1; var plF = Y.flPlace(d, m, mh, s.us, s.ts); if (plF && plF.pos) burst('rank', { n: plF.pos }, rint(2, 3), 6000); } } catch (eP) { }
+      if (!C.spW && s.scoreOK && !C.seen.rank && s.min >= 76 && s.min <= 88 && Y.flPlace && Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)) { C.seen.rank = 1; var plF = Y.flPlace(d, m, mh, s.us, s.ts); if (plF && t2Score(plF.pos) && +plF.pos > 0) burst('rank', { n: +plF.pos, sc: s.us + '-' + s.ts }, rint(2, 3), 6000); } } catch (eP) { }
     pxGo('tick', s, d);
     if (!C.seen.late && s.min >= 80 && Math.abs(lead) <= 1) { C.seen.late = 1; burst('late', {}, rint(4, 6), 8000); if (chance(0.6)) staffSay('bj', 'late', {}, 3000); }
     if (s.poss != null && s.min >= 20) {
@@ -1988,8 +2032,10 @@
     if (C) {
       try { if (C.ctx && C.ctx.fk) fcPin(C.ctx.fk); } catch (e) { }
       if (C.snap && !C.lost && (C.snap.min >= 85 || C.so)) {
+        if (C.spW && C.t2FinishU != null) { C.snap.us = C.t2FinishU; C.snap.ts = C.t2FinishT; }
+        C.spW = 0;
         // FM can drop live in the very same read as the final kick.
-        if (m && [m.date, m.home, m.away].join('|') === C.id && m.hs != null && m['as'] != null) {
+        if (m && [m.date, m.home, m.away].join('|') === C.id && t2Score(m.hs) && t2Score(m.as)) {
           var s = snapOf(d, m, C.snap.mh); C.snap = s;
           if (phase() === 'pk') pkRead(d, m, s);
           else if (C.prev.bf) C.prev.bf.gap = bfGap(C.prev.bf,d,m,s);
@@ -2175,7 +2221,7 @@
       if (hot && !C.q[0].sys && now < (B.nextFan || 0)) break;
       var jq = C.q.shift(); if (jq.gm != null && C.snap && !C.over && (C.snap.min || 0) - jq.gm >= 3 && !/^(ft|half)/.test(jq.sit || '')) continue; emit(jq); if (hot && !jq.sys) B.nextFan = now + 800; out++; }   // chat-sync-v1: a reaction the match has left behind is dropped
     // quiet spells: someone always has something to say
-    if (!C.over && now >= C.nextIdle && C.q.length < 3 && C.snap) {
+    if (!C.over && !C.spW && now >= C.nextIdle && C.q.length < 3 && C.snap) {
       var s = C.snap, sit = s.min < 12 && s.us === 0 && s.ts === 0 ? 'idle0' : RW(s) > 0 ? 'idleW' : RW(s) < 0 ? 'idleL' : 'idleD';
       if (phase() === 'pk') pkIdle(now);
       else if (phase() === 'et') burst('et', {}, 1, 0);
@@ -2266,11 +2312,54 @@
     if (!rid) return emitLine(j);
     return goalJobs(rid,function () { return emitLine(j); });
   }
+  // talk2: the real words, after token expansion. Keep the room's seen map on hand-off.
+  // Namespace the existing career hashes so pickFresh's reservations don't spend an actual line.
+  function t2Key(h) {
+    var t = String(h || '').replace(/<[^>]*>/g,'').replace(/&(?:amp|lt|gt|quot|#39);/g,'').toLowerCase();
+    t = t.replace(/[\s\p{P}\p{S}\uFE0F]/gu,'');
+    return 't2/' + (t.replace(/^(?:ㄹㅇ|ㅇㅇ)[ㅋㅎ]*/,'').replace(/[ㅋㅎㅠㅜㄷ]+$/,'') || t);
+  }
+  function t2Free(k) {
+    return k.length > 3 && !C.seen['t2.' + umH(k)] && umAge(k) > 2;
+  }
+  function t2Record(k) { C.seen['t2.' + umH(k)] = 1; umMark(k); }
+  function t2Num(n) { return (typeof n === 'number' || typeof n === 'string' && n.trim() !== '') && isFinite(+n) && +n >= 0; }
+  function t2Score(n) { return t2Num(n) && Number.isInteger(+n); }
+  function t2Ready(t, x, s) {
+    if (!t || !s || /경질|은퇴 추천|심판 매수|팔아라|벤치 보내|왜 저럼|나가라|할머니가|감독 나가|전술 바꿔|빼주세요|역할 바꿔/.test(t)) return false;
+    if (t.indexOf('{') < 0) return true;
+    if (/\{(?:p|g|a)[|}]/.test(t) && x.gk === 'us' && x.gn && x.gn !== s.us) return false;
+    return !(/\{(?:s|S|s1|us1)[|}]/.test(t) && !s.scoreOK ||
+      /\{m[|}]/.test(t) && !s.min && !x.m ||
+      /\{sh[|}]/.test(t) && !s.shOK || /\{osh[|}]/.test(t) && !s.oshOK ||
+      /\{xg[|}]/.test(t) && !t2Num(s.xg) || /\{oxg[|}]/.test(t) && !t2Num(s.oxg) ||
+      /\{poss[|}]/.test(t) && !(t2Num(s.poss) && s.poss <= 100) ||
+      /\{pos[|}]/.test(t) && !(x.bf ? x.pos : s.livePos) ||
+      /\{g[|}]/.test(t) && !(x.g || s.g && s.scorerOK) ||
+      /\{a[|}]/.test(t) && !(x.a || s.a && s.scorerOK) ||
+      /\{gs[|}]/.test(t) && !(x.gs > 0 || s.gsOK) ||
+      /\{p[|}]/.test(t) && !x.p && !(FC_NEG.test(t) ? s.pl : FC_POS.test(t) ? s.ph : s.p) ||
+      /\{r[|}]/.test(t) && !(x.bf ? x.r : t2Num(x.r != null ? x.r : s.pr)) ||
+      /\{f[|}]/.test(t) && !s.f || /\{form[|}]/.test(t) && !s.form ||
+      /\{n[|}]/.test(t) && !x.n || /\{(?:pa|pb|pp)[|}]/.test(t) && !C.pred ||
+      /\{(?:y0|yy)[|}]/.test(t) || /\{mom[|}]/.test(t) && !C.ctx.momOf);
+  }
+  function t2Pick(j,who) {
+    var s = C.snap, x = j.x;
+    if (!Y.talk2 || !s || !x || C.spW || s.so || !s.scoreOK && /^(idle|goal|conc|late|rank)/.test(j.sit)) return '';
+    return Y.talk2.choose(j.sit,who,s,x,function (t) {
+      if (!t2Ready(t,x,s) || (!/^idle/.test(j.sit) && !x.p && /\{p[|}]/.test(t)) || (PL_TOK.test(t) && x.t2Names >= 2)) return false;
+      if (j.sit === 'rank' && /\{n\}/.test(t) && (!t2Score(x.n) || !+x.n)) return false;
+      var h = fill(t,x), n = h.replace(/<[^>]*>/g,'').length;
+      return n <= 22 && n + String(who.nick || '').length * .85 <= 31 && t2Free(t2Key(h));
+    });
+  }
   function emitLine(j) {
+    if (C.spW && !j.don && !j.subMsg && (!j.sys || !j.x || !j.x.raw)) return;
     if (j.x && j.x.race87 && ((Y.raceOn && !Y.raceOn()) || (Y.ovAllows && (!Y.ovAllows('extra') || !Y.ovAllows('chat'))))) return;
     var msg;
     if (j.pga) { if (!C || !C.dqPg || C.dqPg.done || !cfg().don || !dqPgAdd(j.who, j.pga)) return; }   /* dqbd-v1: a fan joins the 골 공약 (counted when the line shows) */
-    if (j.book) { msg = phaseLine(j); if (!msg) return; }
+    if (j.book) { msg = phaseLine(j); if (!msg) return; var key = t2Key(msg.html); if (!t2Free(key)) return; t2Record(key); }
     else if (j.sys) { msg = { sys: j.sys, html: j.x && j.x.raw ? j.tpl : fill(j.tpl, j.x) }; if (j.x && j.x.px) msg.px = j.x.px; }   // fcp-v1: a 6.0.9 row keeps its state   // raw = our own markup (coins, a button), nothing from outside
     else if (j.don && QUIET) { if (!dqOk(j)) { donWhy('dropped dqOk ' + (j.dsit || '')); if (j.chain || j.ev) return; j.don = 0; return emit(j); } donWhy('shown ' + (j.dsit || '')); return dqEmit(j); }
     else if (j.don || j.subMsg) {   // jacob: donations and subscriptions are not chat lines: a stream-style alert pops up instead
@@ -2297,15 +2386,37 @@
     else {
       if (j.who.mutedTill && j.who.mutedTill > Date.now()) return;
       if (!j.staff && !j.ev) { var pm = C.msgs.slice(j.echo ? -2 : -3); for (var pi = 0; pi < pm.length; pi++) if (pm[pi].who === j.who) return; }   // never the same nick twice in a few lines
-      // fc-polish-v1 (jacob: "채팅 시스템 더 다듬어"): the same words twice in one match read like a bot. A line already said in the
-      // last 8 minutes is dropped (short agreements like 22, ㅇㅈ are fine).
-      if (!j.staff) { var tx0 = fill(j.tpl, j.x).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), SN = C.said || (C.said = {}), nw0 = Date.now(); if (j.ev ? tx0.length + String(j.who.nick || '').length * 0.85 + (j.re ? String(j.re).length * 0.7 + 2 : 0) > 40 : !j.mem && (tx0.length > 22 || tx0.length + String(j.who.nick || '').length * 0.85 > 31)) return j.ev ? undefined : redo(j); if (j.mem && tx0.length > 30) return; if (!j.ev && factBad(tx0, j)) return redo(j);   /* chatcalm-v1 (jacob): fan lines fit one line, only BJ/매니저 run long (2 lines) */ if (tx0.length > 4 && !j.ev) { if (SN[tx0] && nw0 - SN[tx0] < 480000) return redo(j); SN[tx0] = nw0; } }
+      var x = j.x || {}, s = C.snap;
+      if (x.sc && /^(goal|rank)$/.test(j.sit) && (!s.scoreOK || x.sc !== s.us + '-' + s.ts)) return;
+      if (j.sit === 'rank' && (!t2Score(x.n) || !+x.n || (s.livePos && s.livePos !== +x.n))) return;
+      if (/^(sub|yelU|yelT|redU|redT)$/.test(j.sit) && !x.p && /\{p[|}]/.test(j.tpl)) return;
+      if (/^idle[WLD0]$/.test(j.sit) && j.sit !== (s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : !s.us && s.min < 12 ? 'idle0' : 'idleD')) return;
+      if (j.who.per === 'rival' && !cfg().rival) return;
+      var alt = '';
+      if (j.t2 && (j.who.per === 'rival' || /^(goal|sub|derby|rank|yel|red|big|late)/.test(j.sit) || chance(.52))) alt = t2Pick(j,j.who);
+      if (!alt && !t2Ready(j.tpl,x,s)) { if (!j.t2 || !(alt = t2Pick(j,j.who))) return redo(j); }
+      if (alt) j.tpl = alt;
+      var body = fill(j.tpl,x), tx0 = body.replace(/<[^>]*>/g,'').trim(), base = t2Key(body);
+      if (!t2Free(base) || (j.t2 && x.t2Names >= 2 && PL_TOK.test(j.tpl))) {
+        if (!j.t2 || !(alt = t2Pick(j,j.who))) return redo(j);
+        j.tpl = alt; body = fill(alt,x); tx0 = body; base = t2Key(body);
+      }
+      if (!j.staff) {
+        var w = tx0.length + String(j.who.nick || '').length * 0.85;
+        if (j.ev ? w + (j.re ? String(j.re).length * 0.7 + 2 : 0) > 40 : !j.mem && (tx0.length > 22 || w > 31)) return redo(j);
+        if (j.mem && tx0.length > 30) return;
+        if (!j.ev && factBad(tx0,j)) return redo(j);
+      }
+      var rendered = j.qa || j.staff || j.mem || alt ? body : typed(body,j.who), finalKey = t2Key(rendered);
+      if (base !== finalKey) { if (!t2Free(finalKey)) return; t2Record(finalKey); }
+      t2Record(base);
+      if (j.t2 && PL_TOK.test(j.tpl)) x.t2Names = (x.t2Names || 0) + 1;
       j.who.busy = Date.now();
       if (!j.staff) shEntry(j.who);
-      msg = { who: j.who, re: j.re || undefined, html: j.qa || j.staff ? fill(j.tpl, j.x) : j.mem ? fill(j.tpl, j.x) + '<i class="fc-mem">기억</i>' : typed(fill(j.tpl, j.x), j.who) };
+      msg = { who: j.who, re: j.re || undefined, html: j.mem ? body + '<i class="fc-mem">기억</i>' : rendered };
       var EM = shEmotes(); if (EM.length && !j.qa && !j.staff && j.who.per !== 'rival' && chance(C.hype > 0.5 ? 0.3 : 0.1)) { var RE = C.emoR || (C.emoR = []), ef = EM.filter(function (e) { return RE.indexOf(e) < 0; }); if (ef.length) { var e1 = rnd(ef); RE.push(e1); if (RE.length > Math.min(4, EM.length - 1)) RE.shift(); C.emoAt = C.total; msg.html += shEmoHtml(e1); } }   // 🛍 the club emotes the manager bought
       // someone agrees: 2222, ㄹㅇ, ㅇㅈ
-      if (chance(0.1) && !j.echo && !j.staff) { var e2 = pickChatter('crowd'); if (e2 && e2 !== j.who) C.q.push({ at: Date.now() + rint(700, 2200), who: e2, tpl: rnd(['2222', 'ㄹㅇㅋㅋ', 'ㅇㅈ', 'ㄹㅇ', '이건 인정', '22', 'ㅋㅋㅋㅋ 공감']), x: {}, echo: 1 }); }
+      if (chance(0.1) && !j.echo && !j.staff && !j.qa && !j.ev) { var e2 = pickChatter('crowd'); if (e2 && e2 !== j.who) C.q.push({ at: Date.now() + rint(700, 2200), who: e2, tpl: pickFresh(['그러게 말이야','나도 그렇게 봤어','이건 인정','내 말이 그 말','다들 같은 생각이네','그 마음 알지'],C.recent), x: {}, echo: 1 }); }
       // a troll may be muted by the manager a moment later, and the crowd enjoys it
       if (j.who.per === 'troll' && chance(0.22)) { var w = j.who, room = C; setTimeout(function () { if (C !== room) return; goalJobs(reactionId(j), function () { w.mutedTill = Date.now() + 30000; C.banned++; staffSay('mgr', 'ban', { n: w.nick }, 0); var f = pickChatter('jjin'); if (f && chance(0.7)) C.q.push({ at: Date.now() + 1200, who: f, tpl: rnd(['ㅋㅋㅋㅋ 분탕 컷', '매니저님 일 잘하신다', '잘 가라 ㅋㅋ', '속이 다 시원']), x: {} }); paint(); }); }, rint(1200, 2600)); }
       // the family stands up for their boy
@@ -3603,6 +3714,8 @@
     C.msgs.push({ sys: 'ent ent-' + e, html: t, at: Date.now(), t: C.snap ? C.snap.min : 0, id: C.mid = (C.mid || 0) + 1 });
   }
   function shBuy(c, id) {
+    // deco10 · shared shelf and the public town purchase route share this last read-only check.
+    if (/^(ptdeco|ptknit|pfin)$/.test(c) && (IS_OV || Y.state?.data?.archive || Y.state?.data?.preview)) return false;
     var ui = Y.shop && Y.shop.shop2;
     if (ui && ui.buy && !/^(ptdeco|ptknit|pfin|use)$/.test(c)) return ui.buy(c, id);
     var limited127 = c === 'ptdeco' && shItem(c, id)?.[4] === 'pt127:' + id;

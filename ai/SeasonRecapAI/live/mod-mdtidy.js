@@ -265,6 +265,154 @@
 @container (max-width:640px){
  .mdt .mt-three:has(>:nth-child(2):last-child),.mdt .mt-body [data-np1-article]>div{grid-template-columns:minmax(0,1fr)}
 }
+/* R2. The compact next-match view remains inside its own lazy module. */
+#view-game .mdt.mt2 {
+  --mt-body:15px;--mt-note:13px;--mt-title:18px;--mt-big:24px;--mt-space:16px;
+  max-width:1580px;font-size:var(--mt-body);line-height:1.5;
+}
+#view-game:has(.mdt.mt2)>.gx-seg{max-width:1580px}
+#view-game:has(.mdt.mt2)>.gx-seg [data-gx=next].on b{display:none}
+#view-game:has(.mdt.mt2)>.gx-seg [data-gx] :is(small,b){font-size:13px}
+#view-game .mt2 .mt-top{gap:8px 12px;margin:12px 0 10px;font-size:var(--mt-note)}
+#view-game .mt2 .mt-top .mt-day{background:var(--acc);color:var(--acc-ink,#171717);font-weight:900;padding:3px 10px;border-radius:4px}
+#view-game .mt2 .mt-top .mt-meta{font-weight:650;color:var(--mdt-fg)}
+#view-game .mt2 .mt-hero{border-radius:9px;overflow:visible;border-top:3px solid var(--mdt-acc)}
+#view-game .mt2 .mt-hero>*{padding:var(--mt-space)}
+#view-game .mt2 .mt-hero .mt-team{gap:12px;justify-content:center}
+#view-game .mt2 .mt-hero .mt-team img{width:48px;height:48px;max-width:48px}
+#view-game .mt2 .mt-team b{font-size:var(--mt-big);line-height:1.3;text-wrap:balance}
+#view-game .mdt.mt2 .mt-hero .mt-team small{display:block;font-size:var(--mt-note);margin:4px 0}
+#view-game .mt2 .mt-form i{width:22px;line-height:22px;font-weight:700;font-family:inherit;font-size:var(--mt-note);font-style:normal}
+#view-game .mt2 .mt-hero .mt-xg{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:calc(var(--mt-big) + 5px);line-height:1.25}
+#view-game .mt2 .mt-xg span{font-size:var(--mt-note);letter-spacing:0}
+#view-game .mt2 .mt-mid .mt-probs{margin:12px 0 0;font-size:var(--mt-note)}
+#view-game .mt2 .mt-mid .mt-probs>span{white-space:normal}
+#view-game .mt2 .mt-probs b{font-size:var(--mt-title)}
+#view-game .mt2 .mt-probs>span:first-child b{color:var(--mdt-acc)}
+#view-game .mt2 .mt-mid .mt-bar{height:9px;gap:2px;margin:5px 0 8px}
+#view-game .mt2 .mt-mid>small{font-size:var(--mt-note);line-height:1.5}
+#view-game .mt2 .mt-hero .mt-stake{display:flex;border-inline-start:1px solid var(--mdt-line);border-radius:0 7px 7px 0}
+#view-game .mt2 .mt-stake .mt-key{font-size:var(--mt-body);letter-spacing:0}
+#view-game .mt2 .mt-stake .hx-stk[data-hxstake],
+#view-game .mt2 .mt-stake:has(.hx-stk:not([data-hxstake])) .mt-impact{display:none}
+#view-game .mt2 .mt-stake .hx-stk>div{align-items:baseline;padding-block:4px;gap:3px 6px}
+#view-game .mt2 .mt-stake .hx-stk :is(small,em),#view-game .mt2 .mt-stake .hx-swing{font-size:var(--mt-note)}
+#view-game .mt2 .mt-stake .hx-stk b{font-size:var(--mt-body)}
+#view-game .mt2 .mt-stake .hx-stk.one em{flex-basis:100%;text-align:left}
+#view-game .mt2 .mt-impact b{font-size:var(--mt-title);display:block;margin:8px 0 2px}
+#view-game .mt2 .mt-impact small{color:var(--mdt-dim);font-size:var(--mt-note)}
+@container (min-width:930px){
+ #view-game .mt2 .mt-hero{grid-template-columns:minmax(0,.91fr) minmax(260px,1.16fr) minmax(0,.91fr) minmax(214px,1.02fr)}
+}
+@container (max-width:1200px){
+ #view-game .mdt.mt2 .mt-hero{--mt-big:19px;--mt-title:16px;--mt-body:14px;--mt-note:12px;--mt-space:11px}
+ #view-game .mt2 .mt-hero .mt-team img{width:34px;height:34px;max-width:34px}
+ #view-game .mt2 .mt-hero .mt-team{gap:7px}
+ #view-game .mt2 .mt-mid .mt-probs{margin-top:8px}
+}
+@container (min-width:641px) and (max-width:929px){
+ #view-game .mt2 .mt-hero{grid-template-columns:minmax(0,1fr) minmax(244px,1.25fr) minmax(0,1fr)}
+ #view-game .mt2 .mt-hero .mt-stake{grid-column:1/-1;display:grid;grid-template-columns:1fr 2.6fr;gap:6px 12px;align-items:center}
+ #view-game .mt2 .mt-stake .hx-stk:not([data-hxstake],.one){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+ #view-game .mt2 .mt-stake .hx-stk>div{padding:0;border-top:none}
+ #view-game .mt2 .mt-stake .hx-stk em{min-width:0}
+ #view-game .mt2 .mt-stake .hx-swing{grid-column:1/-1}
+}
+@container (max-width:640px){
+ #view-game .mt2 .mt-hero .mt-team{flex-direction:column;text-align:center}
+ #view-game .mt2 .mt-hero .mt-away img{order:-1}
+ #view-game .mt2 .mt-hero .mt-stake{grid-column:1/-1}
+}
+@media (min-width:2200px){
+ #view-game .mdt.mt2,#view-game:has(.mdt.mt2)>.gx-seg{max-width:1824px}
+ #view-game .mdt.mt2{--mt-body:17px;--mt-note:15px;--mt-title:21px;--mt-big:28px;--mt-space:21px}
+ #view-game .mt2 .mt-hero .mt-team img{width:56px;height:56px;max-width:56px}
+ #view-game .mt2 .mt-form i{width:25px;line-height:25px}
+ /* Keep page-specific sizes when the shared XL sheet finishes loading. */
+ body.v6 #main > #view-game .mdt.mt2 .mt-title b{font-size:var(--mt-title)}
+ body.v6 #main > #view-game .mdt.mt2 :is(.mt-stake .mt-key,.mt-stake .hx-stk b,.mt-pair .mt-table td,.mt-flags td b,.mt-folds>details>summary){font-size:var(--mt-body)}
+ body.v6 #main > #view-game .mdt.mt2 :is(.mt-top,.mt-action,.mt-hero small,.mt-stake .hx-swing,.mt-title small,.mt-table th,.mt-foot){font-size:var(--mt-note)}
+ #view-game:has(.mdt.mt2)>.gx-seg [data-gx] :is(small,b){font-size:15px}
+}
+/* Both columns describe this match. Detailed player controls remain below. */
+#view-game .mt2 .mt-pair{align-items:start;gap:var(--mt-space);margin-top:var(--mt-space)}
+#view-game .mt2 .mt-pair .mt-panel{border-radius:8px;padding:var(--mt-space);min-width:0}
+#view-game .mt2 .mt-pair .mt-title{border:0;padding:0;gap:8px;margin:0 0 12px}
+#view-game .mt2 .mt-pair .mt-title b{font-size:var(--mt-title)}
+#view-game .mt2 .mt-pair .mt-key{display:inline-block;font-size:var(--mt-note);letter-spacing:0;border:1px solid var(--mdt-line);padding:1px 6px;border-radius:4px}
+#view-game .mt2 .mt-pair .mt-title small{font-size:var(--mt-note)}
+#view-game .mt2 .mt-pair .mt-kpis{border:none;border-radius:6px;background:var(--mdt-alt);margin:0 0 10px}
+#view-game .mt2 .mt-pair .mt-kpis>div{padding:11px 14px;min-width:0}
+#view-game .mt2 .mt-pair .mt-kpis small{font-size:var(--mt-note);line-height:1.4;text-wrap:balance}
+#view-game .mt2 .mt-pair .mt-kpis b{font-size:var(--mt-title);line-height:1.4}
+#view-game .mt2 .mt-quick + .mt-kpis{margin:10px 0 0}
+#view-game .mt2 .mt-pair .mt-table :is(th,td){font-size:var(--mt-body);padding:7px 6px}
+#view-game .mt2 .mt-pair .mt-table th,#view-game .mt2 .mt-pair .mt-table :is(.mt-good,.mt-bad,.mt-dim,.mt-hot){font-size:var(--mt-note)}
+#view-game .mt2 .mt-pair .mt-table :is(.mt-good,.mt-bad){padding:3px 7px;border-radius:4px}
+#view-game .mt2 .mt-pair .mt-flags :is(th,td):first-child{width:36%}
+#view-game .mt2 .mt-pair .mt-flags .mt-num{width:16%}
+#view-game .mt2 .mt-pair .mt-foot{max-width:none;padding:10px 0 0;font-size:var(--mt-note)}
+#view-game .mt2 .mt-pair .mt-action{font-size:var(--mt-note)}
+#view-game .mt2 .mt-pair .mt-empty{color:var(--mdt-dim);font-size:var(--mt-body);max-width:46em}
+@container (max-width:1200px){
+ #view-game .mt2 .mt-pair{--mt-space:12px;--mt-title:16px;--mt-body:14px;--mt-note:12px}
+ #view-game .mt2 .mt-pair .mt-kpis>div{padding:7px 8px}
+ #view-game .mt2 .mt-pair .mt-title{margin-bottom:8px}
+ #view-game .mt2 .mt-pair .mt-table :is(th,td){padding:5px 4px}
+ #view-game .mt2 .mt-pair .mt-table :is(.mt-good,.mt-bad){padding:2px 5px}
+}
+@container (max-width:890px){
+ #view-game .mt2 .mt-pair{grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:470px){
+ #view-game .mt2 .mt-pair .mt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
+ #view-game .mt2 .mt-pair .mt-flags .mt-num{white-space:normal}
+}
+/* Native disclosures. Their source controls, paper slot and six keys stay intact. */
+#view-game .mt2 .mt-folds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:var(--mt-space);align-items:start}
+#view-game .mt2 .mt-folds>details{border-radius:6px;overflow:visible}
+#view-game .mt2 .mt-folds>details[open]{grid-column:1/-1}
+#view-game .mt2 .mt-folds>details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;min-height:44px;padding:10px var(--mt-space);font-size:var(--mt-body);font-weight:700;cursor:pointer}
+#view-game .mt2 .mt-folds>details>summary::before{content:none!important}
+#view-game .mt2 .mt-folds>details>summary::-webkit-details-marker{display:none}
+#view-game .mt2 .mt-folds>details>summary::after{content:"";flex:none;display:inline-block;position:static;transform:rotate(45deg);width:7px;height:7px;border:solid var(--mdt-acc);border-width:0 2px 2px 0;margin:-4px 3px 0 0}
+#view-game .mt2 .mt-folds>details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+#view-game .mt2 .mt-folds>details>summary:hover{background:var(--mdt-alt)}
+#view-game .mt2 .mt-folds details[open]>.mt-body{font-size:var(--mt-body);line-height:1.6;padding:var(--mt-space);gap:12px}
+#view-game .mt2 .mt-body :is(.mt-dim,.mt-foot,.mt-action,.pc-note,.pc-same,.pc-k,.pc-k em,.pc-k span,.mt-story .stx-t small,.gxp-tbl table th,.mt-pick em){font-size:var(--mt-note)}
+#view-game .mt2 .mt-body :is(.mt-story .stx-t b,.mt-pick,.mt-table td,.gxp-tbl table td){font-size:var(--mt-body)}
+#view-game .mt2 .mt-body .mt-story>div:last-child:not(.stx-t){display:flex;gap:6px;flex-wrap:wrap}
+#view-game .mt2 .mt-story .stx-pwl{display:inline;font-size:var(--mt-note)}
+#view-game .mt2 .mt-body :is(p,li,.mt-story .stx-t,.mt-dim,.pc-k,.pc-same,.pc-note){max-width:56em;overflow-wrap:anywhere}
+#view-game .mt2 .mt-body :is(.mt-story,.mt-picks,.mt-table,.mt-fixture,.gxp-duel){max-width:68em}
+/* Keep the original paper table readable on a skin panel. Reserve numeric
+   columns before wrapping a long team name. */
+#view-game .mt2 .mt-paper .gxp-tbl{max-width:none;min-width:0}
+#view-game .mt2 .mt-paper .gxp-tbl :is(h5,table){color:var(--mdt-fg);border-color:var(--mdt-line);font-size:var(--mt-body)}
+#view-game .mt2 .mt-paper .gxp-tbl :is(th,small){color:var(--mdt-dim)!important;font-size:var(--mt-note)}
+#view-game .mt2 .mt-paper .gxp-tbl :is(th,td){white-space:nowrap;padding:.3em .45em!important;width:auto;max-width:none}
+#view-game .mt2 .mt-paper .gxp-tbl :is(th,td):nth-child(2){white-space:normal;width:100%;overflow:visible;overflow-wrap:anywhere}
+#view-game .mt2 .mt-body .mt-strip{gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))!important}
+#view-game .mt2 .mt-body .mt-fixture{padding:12px}
+#view-game .mt2 .mt-stake :is(.hx-swing,.hx-stk b){text-transform:none}
+#view-game .mt2 .mt-body .gr-row .gr-name,#view-game .mt2 .mt-body .gr-why{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+#view-game .mt2 .mt-body .gr-wrap{gap:var(--mt-space)}
+#view-game .mt2 .mt-body .gr-meta{font-size:var(--mt-note)}
+#view-game .mt2 .mt-body .gx7-ready .gr-row:not(.gr-head){font-size:var(--mt-body)}
+#view-game .mt2 .mt-body .gx7-ready .gx7-kpis small{font-size:var(--mt-note)}
+@container (max-width:1100px){
+ #view-game .mt2 .mt-folds{--mt-body:14px;--mt-note:12px;--mt-space:12px;gap:7px}
+ #view-game .mt2 .mt-folds>details>summary{min-height:38px;padding-block:7px}
+}
+@container (max-width:790px){
+ #view-game .mt2 .mt-paper [data-np1-article]>div{grid-template-columns:minmax(0,1fr)}
+ #view-game .mt2 .mt-folds{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:490px){
+ #view-game .mt2 .mt-folds{grid-template-columns:minmax(0,1fr)}
+ #view-game .mt2 .mt-body .omk{grid-template-columns:minmax(0,1fr) minmax(30px,1fr) 48px}
+ #view-game .mt2 .mt-body .mt-story>div:last-child:not(.stx-t){grid-column:2;grid-row:2;justify-self:start}
+}
 `;
   const one = (root, sel) => root && root.querySelector(sel);
   const many = (root, sel) => root ? Array.from(root.querySelectorAll(sel)) : [];
@@ -307,7 +455,10 @@
   }
   function form(row, fallback) {
     const f = String((row && row.form) || fallback || '').replace(/[^WDL]/g, '').slice(-5);
-    return f && node('span', 'mt-form', ...Array.from(f, k => node('i', 'mt-' + k, k)));
+    if (!f) return null;
+    const line = node('span', 'mt-form', ...Array.from(f, k => node('i', 'mt-' + k, {W:'승',D:'무',L:'패'}[k])));
+    line.title = '최근 ' + f.length + '경기 · 오른쪽이 최신';
+    return line;
   }
   function rate(row, field) {
     return row && row.played > 0 && row[field] != null && isFinite(row[field])
@@ -321,7 +472,7 @@
       logo.onerror = () => logo.remove();
       if (logo.complete && !logo.naturalWidth) logo.hidden = true;
     }
-    const info = div('', node('b', '', name), stats && node('small', '', stats), form(row, fallback));
+    const info = div('', node('b', '', name || (away ? '상대' : '우리 팀')), stats && node('small', '', stats), form(row, fallback));
     return div('mt-team' + (away ? ' mt-away' : ''), !away && logo, info, away && logo);
   }
 
@@ -336,16 +487,16 @@
       // These are matchOdds.xg/xga (already ours first), independent of the edition's label order.
       const xg = (odds.dataset.mdXg || '').split(' ');
       if (xg.length === 2 && xg.every(Boolean)) {
-        mid.append(node('small', '', '예상 득점'), div('mt-xg', xg[0], node('span', '', ' xG · '), xg[1]));
+        mid.append(div('mt-xg', node('b', '', xg[0]), node('span', '', '예상 득점 (xG)'), node('b', '', xg[1])));
       }
       const strip = div('mt-bar'), probs = div('mt-probs');
-      ['우리 승', '무', '상대 승'].forEach((title, i) => {
+      ['우리 승', '무승부', '상대 승'].forEach((title, i) => {
         const bar = node('i');
         bar.style.flexGrow = String(parseFloat(bars[i].style.width) || 0);
         strip.append(bar);
-        probs.append(node('span', '', labels[i], ' ' + title));
+        probs.append(node('span', '', title + ' ', labels[i]));
       });
-      mid.append(strip, probs);
+      mid.append(probs, strip);
       if (score.length === 2) mid.append(node('small', '', '가장 유력한 스코어 ' + score.join('–')));
       const detail = one(odds, '.odetail');
       if (detail) {
@@ -357,21 +508,33 @@
       many(odds, ':scope > .note').forEach(n => folds.odds.append(n));
     } else {
       mid.append(key('VS'));
-      if (g.comp) mid.append(node('small', '', g.comp));
+      const reason = one(src, '.preview > .note');
+      mid.append(node('small', '', text(reason) || (P.cup ? '컵 경기는 승부 예측을 제공하지 않아요.' : '승부 예측에 필요한 기록이 부족해요.')));
     }
     const top = one(src, '.gxp-mast');
     const meta = top && top.firstChild && top.firstChild.nodeType === 3 ? top.firstChild.nodeValue :
       [g.comp || (!P.cup && d.division),g.stage,String(g.date || '').slice(0,10).replace(/-/g,'.'),
         g.stadium || g.venue,g.home == null ? '' : g.home ? '홈' : '원정',text(one(src,'.gxp-old'))].filter(Boolean).join(' · ');
-    const line = div('mt-top', key('MATCH DAY'), meta,
-      g.date && String(g.date).slice(0, 10) === String(d.gameDate).slice(0, 10) && node('b','mt-hot','오늘'),
+    const days = src.dataset.mdDays;
+    const today = g.date && String(g.date).slice(0,10) === String(d.gameDate).slice(0,10);
+    const when = days === '0' ? '오늘' : +days > 0 ? 'D-' + days : today ? '오늘' : '';
+    const line = div('mt-top', when && node('b','mt-day',when), node('span','mt-meta',meta),
       action(one(src, '.preview [data-npopen]') || one(src, '.oc [data-npopen]')));
     const zone = div('mt-panel mt-hero',
       team(sides[0], P.club, P.me, false, d.status && d.status.form), mid,
       team(sides[1], g.opp, P.op, true));
-    // hubx may still be simulating. Keep its live replacement target in the document.
+
+    // A hubx placeholder is replaced in place. Its target stays live and the
+    // fallback is still meaningful when the simulation has no result.
     const stake = one(src, '.hx-stk');
-    if (stake) zone.append(div('mt-stake', key('이 경기에 걸린 것'), stake, one(src, '.hx-swing')));
+    const gap = !P.cup && P.me && P.op && P.gap != null && Number.isFinite(P.gap);
+    const statement = P.cup ? g.stage || g.comp || '컵 경기' :
+      gap ? P.gap === 0 ? '승점 동률' : '승점 ' + P.gap + '점 ' + (+P.me.points > +P.op.points ? '앞섬' : '뒤짐') :
+      '순위 자료 부족';
+    const hint = P.cup ? '리그 승점에 반영되지 않아요.' : P.old ? '저장된 순위표 기준' :
+      gap ? '경기 전 두 팀의 승점 차' : '순위표가 확인되면 두 팀의 승점을 비교해요.';
+    const fallback = div('mt-impact', node('b','',statement), node('small','',hint));
+    zone.append(div('mt-stake', key('경기 결과의 영향'), stake, one(src, '.hx-swing'), fallback));
     return [line, zone];
   }
   function opposition(src, g, P, folds) {
@@ -387,7 +550,7 @@
       const n = last.split(k).length - 1;
       return n ? n + ['승','무','패'][i] : '';
     }).filter(Boolean).join(' ');
-    const grid = metrics([['순위', r && r.played > 0 && r.pos > 0 ? r.pos + '위' : ''],
+    const grid = metrics([
       ['최근 ' + last.length + '경기', formLabel],
       ['경기당 득점', rate(r,'gf')], ['경기당 실점', rate(r,'ga')]]);
     const meetings = one(src, '.preview .h2h');
@@ -413,8 +576,55 @@
     }
     const stamp = one(block, '.ef-stale,.ef-fresh');
     const note = [P.old ? '저장 순위' : r && 'FM 순위표', men.length && '지난 맞대결', text(stamp)].filter(Boolean).join(' · ');
-    return card('Opposition', '상대 분석' + (g.opp ? ' · ' + g.opp : ''), note, grid,
-      table(['구분','내용','근거'],facts,[]), table(['주의할 선수','평점'],men,[1]), foot(recap));
+    // paper.oppCard may use a club's own weaker department as a fallback
+    // even if that department is among the league leaders. Keep its original
+    // wording and evidence together in the drilldown, distinct from league facts.
+    const leagueFacts = facts.filter(row => !row[1].includes('상대적 약점'));
+    const relative = facts.filter(row => row[1].includes('상대적 약점'));
+    if (relative.length) {
+      folds.map.append(node('h4','','상대 팀의 공격과 수비 순위 비교'),
+        table(['구분','내용','근거'],relative,[]),
+        node('p','mt-dim','상대적 약점은 이 팀의 두 순위 중 낮은 쪽이에요. 리그 평균을 웃돌 수도 있어요.'));
+    }
+    const factRows = table(['구분','내용','근거'],leagueFacts,[]);
+    const threats = table(['주의할 선수','평점'],men,[1]);
+    const body = card('01','상대 분석',note,grid,factRows,threats,foot(recap)) ||
+      card('01','상대 분석',note,div('mt-empty','이 상대의 리그 기록과 맞대결 자료가 없어요.'));
+    body.classList.add('mt-opp');
+    return body;
+  }
+
+  // Read the figures as displayed by GX7. The interactive report itself
+  // moves intact into the disclosure, including the starters-only checkbox.
+  function readySummary(ready, folds) {
+    const report = one(ready,'.gr-wrap');
+    if (!report) return null;
+    const issues = many(report,'.gr-issue:not(.gr-head)');
+    const kpis = many(report,'.gr-all .gx7-kpis > div');
+    const pairs = [['결장 · 확인', issues.length + '명', issues.length ? 'mt-hot' : 'mt-good']];
+    kpis.slice(1).forEach(row => pairs.push([text(one(row,'small')),text(one(row,'b'))]));
+    const rows = issues.slice(0,3).map(row => {
+      const cells = Array.from(row.children), name = one(row,'.gr-name');
+      const why = one(name,'.gr-why');
+      const player = one(name,'b') || (name && name.firstChild);
+      const mark = node('span',why && why.classList.contains('gx7-down') ? 'mt-bad' : 'mt-hot',text(why));
+      return [node('b','',text(player)),mark,text(cells[2]),text(cells[3])];
+    });
+    const low = many(report,'.gr-all .gr-low:not(.gr-head)');
+    if (!rows.length) {
+      low.slice(0,3).forEach(row => {
+        const cells = row.children;
+        rows.push([node('b','',text(one(row,'.gr-name'))),node('span','mt-hot','감각 70% 미만'),text(cells[6]),text(cells[4])]);
+      });
+    }
+    const count = issues.length || low.length;
+    const ledger = table(['선수','사유','컨디션','감각'],rows,[2,3]);
+    if (ledger) ledger.classList.add('mt-flags');
+    const note = count > rows.length ? '외 ' + (count-rows.length) + '명 · 출전 점검에서 전체 보기' :
+      !kpis.length ? '경기 감각 자료가 없어요.' : !count ? '현재 결장 표시나 감각 70% 미만 선수가 없어요.' : '';
+    const meta = one(ready,'.gr-meta');
+    folds.readiness.append(div('gx7 gx7-ready',meta,report));
+    return div('mt-quick',metrics(pairs),ledger,note && foot(note));
   }
   function preparation(src, d, folds) {
     const pc = one(src, '.pc-card');
@@ -447,27 +657,25 @@
     if (basis) folds.xi.append(div('mt-dim','경기 감각 · ' + text(basis)));
     // An installed GX7 may supply its own availability grid instead of pc-s1.
     const ready = one(pc, '.gx7-ready');
-    if (ready && one(ready,'.gr-wrap')) {
-      const report = one(ready,'.gr-wrap');
-      quick.push(div('gx7 gx7-ready', report));
+    if (ready) {
+      const report = readySummary(ready,folds);
+      if (report) quick.push(report);
     }
     const details = folds.xi;
-    if (head && (diff || tactic)) details.append(head);
+    if (head) details.append(head);
     if (same) details.append(same);
-    if (rows.length > 4) details.append(table(['자리','야고비 XI','',versus],rows.slice(4),[]));
+    if (rows.length) details.append(table(['자리','야고비 XI','',versus],rows,[]));
     many(pc, '.pc-note,.pc-s3').forEach(n => {
       if (n.closest('.pc-s3') && !n.matches('.pc-s3')) return;
       if (n.closest('.pc-s1') && !(d.squad || []).length && !issues) return;
       details.append(n);
     });
-    const other = text(one(head,'em')).split(' · ').slice(1).join(' ').replace(/전 선발과$/, '');
-    const sameCount = text(same).match(/(?:공통 선발|같은 자리) \d+명/);
-    const names = many(same,'b').map(text).filter(Boolean);
-    const summary = sameCount && sameCount[0] + (names.length ? '　' + names.join(' · ') : '');
-    const note = !xi && !diff && one(details,'[data-pclab]') ? '전술 연구실에서 선발을 정하면 이곳에서 비교할 수 있어요.' : '';
-    return card('Team sheet','우리 준비 · 경기 전 확인','보기만 · 결정은 FM에서',
-      metrics(facts), ...quick, table(['자리','야고비 XI','',versus + (other ? ' (' + other + ')' : '')],rows.slice(0,4),[]),
-      foot(summary || note, rows.length > 4 && '비교 설명에 ' + (rows.length - 4) + '자리 더 있음'));
+    const summary = text(same).match(/(?:공통 선발|같은 자리) \d+명/);
+    const lab = one(details,'[data-pclab]');
+    const hint = !xi && !diff && lab ? '선발을 정하면 두 명단을 비교할 수 있어요.' : '';
+    if (!facts.length && !quick.length && !hint && !summary) quick.push(div('mt-empty','선수단 자료가 아직 없어요.'));
+    return card('02','우리 준비','출전 결정은 FM에서', ...quick, metrics(facts),
+      foot(summary && summary[0] || hint, lab && action(lab.cloneNode(true))));
   }
   function watch(src,d) {
     const box = one(src,'.fjp'), buttons = many(box,'[data-fjpick]');
@@ -522,7 +730,8 @@
     return card('Run-in','앞으로 ' + games.length + '경기','색 = 우리 승리 확률',
       bar,foot(text(one(src,'.hx-cap span')),...actions));
   }
-  const titles = {odds:'확률 자세히',map:'지난 맞대결 상대 지도',xi:'공동 선발 · 비교 설명',
+  const titles = {readiness:'출전 점검 · 경기 감각',xi:'선발 비교 · 설명',odds:'확률 자세히',map:'지난 맞대결 상대 지도',
+    schedule:'앞으로의 일정',picks:'주목할 선수 · MOM 픽',story:'오늘의 줄거리',
     paper:'기사 · 순위표',tomorrow:'내일 신문 1면',coach:'비서'};
   function sections(folds, initial, P) {
     const rail = div('mt-folds');
@@ -532,15 +741,18 @@
       const item = node('details',id === 'paper' ? 'np1-fold' : '');
       let name = titles[id];
       if (id === 'paper' && (P.cup || !P.me || !P.op)) name = '기사';
-      if (id === 'map' && !one(body,'.vz-om,.vz-opp')) name = '지난 맞대결';
+      if (id === 'map') name = one(body,'h4') ? '상대 비교 · 맞대결' :
+        one(body,'.vz-om,.vz-opp') ? '지난 맞대결 · 상대 지도' : '지난 맞대결';
       if (id === 'xi' && !one(body,'.pc-same,.pc-k')) name = '경기 전 확인 · 설명';
-      const k = 'yagobi.mdTidy.v1.' + id;
+      if (id === 'schedule') name = '앞으로 ' + many(body,'.mt-fixture').length + '경기';
+      // Only the six pre-existing preferences persist across visits.
+      const k = ['odds','map','xi','paper','tomorrow','coach'].includes(id) ? 'yagobi.mdTidy.v1.' + id : null;
       item.dataset.mt = id;
       item.append(node('summary','',name),body);
       let open = initial && id === 'paper';
-      try { open = open || localStorage.getItem(k) === '1'; } catch (_) {}
+      try { if (k) open = open || localStorage.getItem(k) === '1'; } catch (_) {}
       if (open) item.open = true;
-      item.addEventListener('toggle', () => {
+      if (k) item.addEventListener('toggle', () => {
         if (!item.isConnected) return;
         try { localStorage.setItem(k, item.open ? '1' : '0'); } catch (_) {}
       });
@@ -550,17 +762,27 @@
   }
   function render(src,d,P) {
     const g = d.next[0];
-    const out = div('mdt'), folds = {};
+    const out = div('mdt mt2'), folds = {};
     out.dataset.look = src.dataset.look || 'skin';
-    Object.keys(titles).forEach(id => { folds[id] = div('mt-body mt-' + id); });
+    Object.keys(titles).forEach(id => { folds[id] = div('mt-body mt-' + (id === 'story' ? 'story-list' : id === 'picks' ? 'watch' : id)); });
     const old = one(src,'.np1-fold');
     const [top,match] = hero(src,d,g,P,folds);
     out.append(top,match);
     const opp = opposition(src,g,P,folds), prep = preparation(src,d,folds);
-    const run = runIn(src,folds), stack = !!(opp && prep && run);   // md-gap-v1 (PC k632): 앞으로 5경기 sits under 상대 분석, so the short left panel leaves no empty block next to 우리 준비
-    const featured = [watch(src,d),stories(src,folds),stack ? null : run].filter(Boolean);
-    if (opp || prep) out.append(div('mt-row',stack ? div('mt-col',opp,run) : opp,prep));
-    if (featured.length) out.append(div('mt-row mt-three',...featured));
+    const team = prep || card('02','우리 준비','',div('mt-empty','선수단 자료를 기다리고 있어요.'));
+    team.classList.add('mt-prep');
+    out.append(div('mt-row mt-pair',opp,team));
+    // Preserve the underlying buttons, data attributes and listeners. Put each
+    // heading in the summary instead of repeating it inside the disclosure.
+    function moveCard(id, panel) {
+      if (!panel) return;
+      const note = one(panel,'.mt-title small');
+      if (note) folds[id].append(note);
+      folds[id].append(...many(panel,':scope > :not(.mt-title)'));
+    }
+    moveCard('picks',watch(src,d));
+    moveCard('story',stories(src,folds));
+    moveCard('schedule',runIn(src,folds));
     // Preserve newspaper copy, secondary previews, extra meetings, cup and broadcast-plugin content.
     if (old) {
       folds.paper.prepend(...many(src,'.gxp-art > :is(h2,p,.gxp-duel), [data-np1-article]'));

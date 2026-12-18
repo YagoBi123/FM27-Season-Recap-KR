@@ -340,5 +340,287 @@ namespace SeasonReview
             }
             if (RxHasDetail("awards")) RxButton(RxLine(card, RxRow, 4f), "수상 내역 전체", () => RxDetail("awards"));
         }
+
+        // The report DTO changed over time. Only these optional, public report fields
+        // are probed on the UI thread when the squad view is opened; no FM handles.
+        private static int? RxSnapshotNumber(PlayerSeason player, string key)
+        {
+            try
+            {
+                var type = typeof(PlayerSeason);
+                object raw = type.GetProperty(key)?.GetValue(player) ?? type.GetField(key)?.GetValue(player);
+                if (raw != null && int.TryParse(Convert.ToString(raw, CultureInfo.InvariantCulture),
+                    NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n >= 0) return n;
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        private void RxShowPlayer(PlayerSeason player)
+        {
+            if (player == null) return;
+            _rcxFilter = 0;
+            _rcxPlayer = player;
+            _rxPlayerDetails = true;
+            if (_rxIndex == 3) RxRefresh();
+            else { RxDrop(3); RxOpen(3); }
+        }
+
+        private void RxSquadView(VisualElement host)
+        {
+            var data = Rx.Players;
+            var controls = RxLine(host, RxRow);
+            RxLabel(controls, "선수단 기록", 17f, TextColor, true);
+            RxButton(controls, _rxPlayerDetails ? "전체 명단" : "상세 · 정렬", () =>
+            {
+                _rxPlayerDetails = !_rxPlayerDetails;
+                RxRefresh();
+            }, _rxPlayerDetails);
+            if (_rxPlayerDetails) { RcxPlayersPage(host); return; }
+            if (data.Rows.Count == 0) { RxEmpty(host); return; }
+            var players = data.Rows.Select(p => new
+            {
+                P = p, Position = string.IsNullOrWhiteSpace(p.Position) ? "–" : p.Position.Trim(),
+                Age = RxSnapshotNumber(p, "Age"), Starts = RxSnapshotNumber(p, "Starts"),
+                Minutes = RxSnapshotNumber(p, "Minutes") ?? RxSnapshotNumber(p, "MinutesPlayed")
+            }).ToArray();
+            bool minutes = players.Any(t => t.Minutes > 0);
+            bool ages = players.Any(t => t.Age > 0);
+            int Time(int? m, PlayerSeason p) => Math.Max(0, minutes ? m ?? 0 : p.Appearances);
+            var sorted = players.OrderByDescending(t => Time(t.Minutes, t.P)).ThenByDescending(t => t.P.Appearances).ToArray();
+            int maximum = Math.Max(1, sorted.Max(t => Time(t.Minutes, t.P)));
+            int sum = sorted.Sum(t => Time(t.Minutes, t.P));
+            bool paired = _rxGraphics && RxTwoColumns && sorted.Length > 9;
+            bool detail = !paired && RxWidth > 650f * Math.Max(1f, TextScale);
+            bool starts = detail && players.Any(t => t.Starts.HasValue);
+            int count = paired ? (sorted.Length + 1) / 2 : sorted.Length;
+            var frame = RxLine(host, 0f, RxGap);
+            // rcx-squad-fill-v1 (PC kit3 2560: 그래픽형 lower ~40 % empty): like the 목차 page, the page is one screen
+            // tall, the roster takes what the bands leave and its rows share that height (capped, so a short squad
+            // does not turn into a few giant stripes).
+            bool fill = _rxGraphics && !RxSmall && RxHeight > 1f;
+            if (fill)
+            {
+                host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 3f * RxGap)));
+                frame.style.flexGrow = new StyleFloat(1f);
+                frame.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            }
+            for (int part = 0; part < (paired ? 2 : 1); ++part)
+            {
+                int begin = part * count, end = Math.Min(sorted.Length, begin + count);
+                var card = RxCard(RxStack(frame, 1f, part == 0 ? 0f : RxGap), $"{begin + 1}–{end} / {sorted.Length}명",
+                    0f, minutes ? "출전 시간 순" : "출전 경기 순");
+                if (fill) card.style.flexGrow = new StyleFloat(1f);
+                for (int i = begin - 1; i < end; ++i)
+                {
+                    bool head = i < begin;
+                    var entry = head ? null : sorted[i];
+                    var p = entry?.P;
+                    var row = RxLedgerLine(card, i - begin);
+                    if (fill && !head)
+                    {
+                        row.style.height = new StyleLength(StyleKeyword.Auto);
+                        row.style.minHeight = new StyleLength(RxUnit(RxLedgerHeight));
+                        row.style.maxHeight = new StyleLength(RxUnit(RxLedgerHeight * 2f));
+                        row.style.flexGrow = new StyleFloat(1f);
+                    }
+                    bool valid = p != null && p.Appearances > 0;
+                    void Cell(string label, string value, float weight, bool right = true, Color? tone = null) =>
+                        RxLabel(row, head ? label : value ?? "–", 14f, head ? DimColor : tone ?? TextColor, false, weight, right);
+                    if (_rxGraphics)
+                    {
+                        var icon = RxStack(row);
+                        RxFixed(icon, 29f);
+                        if (!head) icon.Add(RcxPlayerPortrait(p, fill && RxWide ? 28f : 24f));
+                    }
+                    Cell("선수", p?.Name, 3.7f, false);
+                    if (data.HasPosition && (detail || RxWidth > 490f)) Cell("역할", entry?.Position, 1.25f, false, DimColor);
+                    if (ages && detail) Cell("나이", entry?.Age > 0 ? entry.Age.ToString() : null, .86f, true,
+                        entry?.Age <= 21 ? SeasonGold : TextColor);
+                    Cell("경기", p?.Appearances.ToString(), .84f);
+                    if (starts) Cell("선발", entry?.Starts?.ToString(), .84f);
+                    if (minutes) Cell("분", entry?.Minutes == 0 && valid ? null :
+                        entry?.Minutes?.ToString("N0", CultureInfo.InvariantCulture), 1.35f);
+                    if (RxWidth > 520f)
+                    {
+                        var track = RxStack(row, 1.2f, 6f);
+                        if (!head) RxBar(RxLine(track, 7f), Time(entry.Minutes, p) / (float)maximum,
+                            i == 0 ? SeasonGold : DimColor, _rxGraphics ? 6f : 4f);
+                    }
+                    Cell("골", valid ? p.Goals.ToString() : null, .75f);
+                    Cell("도움", valid ? p.Assists.ToString() : null, .85f);
+                    if (data.HasRating) Cell("평점", valid && PlayerView.Rated(p) ? RcxRating(p) : null, 1.18f,
+                        true, valid && p.AverageRating >= 7 ? SeasonInk("good") : TextColor);
+                    if (!head) RxAction(row, () => RxShowPlayer(p));
+                }
+            }
+            var bands = RxLine(host, 0f, RxGap);
+            var groups = RxCard(RxStack(bands, 1.4f), "포지션별 소계", 0f, "인원 · 골 · 도움");
+            int at = 0;
+            foreach (var g in players.GroupBy(t => t.Position).OrderByDescending(g => g.Count()))
+            {
+                var line = RxLedgerLine(groups, at++);
+                RxLabel(line, g.Key, 14f, DimColor);
+                RxBar(line, g.Count() / (float)players.Length, SeasonGold);
+                var valid = g.Where(t => t.P.Appearances > 0);
+                RxLabel(line, $"{g.Count()}명   {valid.Sum(t => t.P.Goals)}골   {valid.Sum(t => t.P.Assists)}도움",
+                    14f, TextColor, true, 2.65f, true);
+            }
+            if (!ages) return;
+            var ageCard = RxCard(RxTwoColumns ? RxStack(bands, 1f, RxGap) : host, "연령 분포",
+                RxTwoColumns ? 0f : RxGap, minutes ? "출전 시간 비중" : "출전 비중");
+            at = 0;
+            foreach (var g in players.Where(t => t.Age > 0).GroupBy(t => t.Age <= 21 ? 0 : t.Age <= 25 ? 1 : t.Age <= 29 ? 2 : 3).OrderBy(g => g.Key))
+            {
+                string name = new[] { "21세 이하", "22~25세", "26~29세", "30세 이상" }[g.Key];
+                var line = RxLedgerLine(ageCard, at++);
+                RxLabel(line, name + "   " + g.Count() + "명", 14f, TextColor, false, 1.6f);
+                if (sum == 0) continue;
+                float share = g.Sum(t => Time(t.Minutes, t.P)) / (float)sum;
+                RxBar(line, share, g.Key == 0 ? SeasonGold : DimColor);
+                RxLabel(line, (100f * share).ToString("0.0", CultureInfo.InvariantCulture) + "%",
+                    14f, TextColor, true, .85f, true);
+            }
+        }
+
+
+        private void RxXiView(VisualElement host, bool compare)
+        {
+            var pitches = Rx.Doc.Sections.Where(s => s.Id == "lineup").SelectMany(s => s.Blocks).OfType<Pitch>()
+                .Where(p => p.Lines.Count > 0).ToArray();
+            bool Tagged(Pitch p, string token) => (p.Caption ?? "").IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0;
+            // A most-used XI is not an FM selection. Never turn two anonymous Pitch blocks
+            // into an FM comparison or invent a second set of names from the first.
+            var fm = pitches.FirstOrDefault(p => Tagged(p, "FM") && !Tagged(p, "야고비") && !Tagged(p, "Yagobi"));
+            var yg = pitches.FirstOrDefault(p => Tagged(p, "야고비") || Tagged(p, "Yagobi"));
+            var best = pitches.FirstOrDefault(p => Tagged(p, "베스트") || Tagged(p, "best")) ?? yg ?? fm;
+            var first = RxLine(host);
+            var left = RxStack(first, 1f);
+            var right = RxTwoColumns ? RxStack(first, 1f, RxGap) : left;
+            if (compare && (fm == null || yg == null))
+            {
+                // rc3 FIX-2 (Fable): no comparison yet → one short note, not two empty pitches
+                var wait = RxCard(left, "FM 평점 XI vs 야고비 선정 XI", 0f, "선발 비교");
+                RxLabel(RxLine(wait, RxRow), "경기별 평가가 6경기 이상 쌓이면 두 선발을 나란히 비교해요.", 14f, DimColor);
+                return;
+            }
+            if (compare)
+            {
+                RxLineupField(left, "FM 평점 XI", fm, yg);
+                RxLineupField(right, "야고비 선정 XI", yg, fm);
+                if (fm != null && yg != null)
+                {
+                    var detail = RxCard(host, "다르게 뽑힌 자리", RxGap, "같은 배치 기준");
+                    int at = 0;
+                    bool same = fm.Lines.Count == yg.Lines.Count;
+                    for (int i = 0; same && i < fm.Lines.Count; ++i)
+                    {
+                        var a = fm.Lines[i].OrderBy(t => t.X).ToArray();
+                        var b = yg.Lines[i].OrderBy(t => t.X).ToArray();
+                        if (a.Length != b.Length) { same = false; break; }
+                        for (int j = 0; j < a.Length; ++j)
+                        {
+                            if (a[j].Name == b[j].Name && a[j].Number == b[j].Number) continue;
+                            var row = RxLedgerLine(detail, at++);
+                            RxLabel(row, $"{i+1}열 · {j+1}번", 14f, DimColor);
+                            RxLabel(row, a[j].Name, 14f, TextColor, true, 1.65f);
+                            RxLabel(row, b[j].Name, 14f, SeasonGold, true, 1.65f, true);
+                        }
+                    }
+                    if (!same) { detail.Clear(); RxLabel(RxLine(detail, RxRow), "두 포메이션이 달라 자리별 대조를 생략했습니다.", 14f, DimColor); }
+                    else if (at == 0) RxLabel(RxLine(detail, RxRow), "모든 자리가 같습니다.", 14f, DimColor);
+                }
+            }
+            else
+            {
+                var shown = best ?? pitches.FirstOrDefault();
+                RxLineupField(left, shown?.Caption ?? "베스트 XI", shown, null);
+                var data = Rx.Players;
+                if (data.Mvp is { } star)
+                {
+                    if (_rxGraphics) RcxPlayerHero(right, data, star);
+                    else
+                    {
+                        var card = RxCard(right, data.Final ? "올해의 선수" : "올해의 선수 후보", 0f, "공식전");
+                        RxPair(card, "선수", star.Name, 0, SeasonGold);
+                        RxPair(card, "경기", star.Appearances.ToString(), 1);
+                        RxPair(card, "평점", RcxRating(star), 2, SeasonInk("good"));
+                        RxAction(card, () => RxShowPlayer(star));
+                    }
+                }
+                else RxEmpty(RxCard(right, "올해의 선수"));
+                var list = RxCard(right, "공격 포인트", RxGap, "골 · 도움");
+                var scorers = data.Rows.Where(p => p.Appearances > 0 && p.Goals + p.Assists > 0)
+                    .OrderByDescending(p => p.Goals + p.Assists).ThenByDescending(p => p.Goals)
+                    .Take(_rxGraphics ? 5 : 10).ToArray();
+                if (scorers.Length == 0) RxEmpty(list);
+                for (int i = 0; i < scorers.Length; ++i)
+                {
+                    var p = scorers[i];
+                    var row = RxLedgerLine(list, i);
+                    RxLabel(row, p.Name, 14f, TextColor, true, 1.8f);
+                    RxBar(row, (float)(p.Goals + p.Assists) / Math.Max(1, data.MaxContributions), SeasonGold);
+                    RxLabel(row, $"{p.Goals}골  {p.Assists}도움", 14f, TextColor, false, 1.2f, true);
+                    RxAction(row, () => RxShowPlayer(p));
+                }
+            }
+            RxDetailLink(host, "lineup", "포메이션 상세");
+        }
+
+        private void RxLineupField(VisualElement parent, string title, Pitch pitch, Pitch other)
+        {
+            if (pitch == null) { RxEmpty(RxCard(parent, title)); return; }
+            bool same = other != null && other.Lines.Count == pitch.Lines.Count &&
+                Enumerable.Range(0, pitch.Lines.Count).All(i => pitch.Lines[i].Count() == other.Lines[i].Count());
+            var card = RxCard(parent, title, 0f, same ? "다른 자리 강조" : null);
+            var field = new VisualElement();
+            card.Add(field);
+            for (int i = 0; i < pitch.Lines.Count; ++i)
+            {
+                var team = pitch.Lines[i].OrderBy(s => s.X).ToArray();
+                var peers = same ? other.Lines[i].OrderBy(s => s.X).ToArray() : null;
+                var line = RxLine(field, (_rxGraphics ? 91f : 56f) * Math.Max(1f, TextScale));
+                line.style.backgroundColor = new StyleColor(_rxGraphics ? i%2 == 0 ? PitchStripeA : PitchStripeB :
+                    Color.Lerp(RxSurface.TitleBg, SeasonInk("good"), i%2 == 0 ? .08f : .05f));
+                bool mid = i == pitch.Lines.Count / 2;
+                if (mid)
+                {
+                    line.style.borderTopWidth = new StyleFloat(RxUnit(1f));
+                    line.style.borderTopColor = new StyleColor(PitchMarking);
+                }
+                if (_absolute && (mid || i == 0 || i == pitch.Lines.Count - 1))
+                    Try(() => line.Add(PitchMark(i == 0 || mid, mid)));
+                for (int j = 0; j < team.Length; ++j)
+                {
+                    var p = team[j];
+                    var slot = RxStack(line, 1f, j > 0 ? 3f : 0f);
+                    if (p.Name == "-" || string.IsNullOrWhiteSpace(p.Name)) continue;
+                    bool diff = same && (p.Name != peers[j].Name || p.Number != peers[j].Number);
+                    slot.style.backgroundColor = new StyleColor(diff ? Color.Lerp(RxSurface.TitleBg, SeasonGold, .20f) : RxSurface.TitleBg);
+                    if (diff)
+                    {
+                        slot.style.borderBottomWidth = new StyleFloat(RxUnit(3f));
+                        slot.style.borderBottomColor = new StyleColor(SeasonGold);
+                    }
+                    var matches = Rx.Players.Rows.Where(q => q.Name == p.Name).Take(2).ToArray();
+                    PlayerSeason player = matches.Length == 1 ? matches[0] : null;
+                    if (_rxGraphics)
+                    {
+                        float size = RxUnit(36f);
+                        var face = player != null ? RcxPlayerPortrait(player, 36f) : Shirt(size, size, SeasonGold, p.Number);
+                        if (face != null) { face.style.alignSelf = new StyleEnum<Align>(Align.Center); slot.Add(face); }
+                    }
+                    void Center(string text, Color ink, bool bold)
+                    {
+                        var label = RxLabel(RxLine(slot, 21f * Math.Max(1f, TextScale)), text, 14f, ink, bold);
+                        if (_right) label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                    }
+                    Center(p.Name, diff ? SeasonGold : TextColor, true);
+                    Center(string.IsNullOrWhiteSpace(p.Number) ? p.Rating ?? "–" : p.Number + "   ·   " + (p.Rating ?? "–"), DimColor, false);
+                    if (player != null) RxAction(slot, () => RxShowPlayer(player));
+                }
+            }
+        }
+
     }
 }

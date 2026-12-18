@@ -7,7 +7,8 @@ namespace SeasonReview
     {
         private static readonly string[] RxSubtitles =
         {
-            "최종 성적과 시즌의 주역", "순위 변화와 주요 경기", "선수별 활약과 수상 이유", "최고 기록과 이정표"
+            "시즌 성적과 흐름", "올해의 선수와 배치", "두 선정 기준 대조", "선수별 기록과 분포",
+            "이적 장부와 합계", "리그와 컵 성적", "수상과 이정표", "리그 목표와 선수단 점검"
         };
 
         private static string RxDetailTitle(PanelTab tab) =>
@@ -57,11 +58,20 @@ namespace SeasonReview
             }
             else
             {
-                var top = RxLine(_rxRoot, RxRow, 4f);
-                for (int i = 0; i < RxNames.Length; ++i)
+                if (RxWidth >= 760f * Math.Max(1f, TextScale))
                 {
-                    int page = i;
-                    RxButton(top, RxNames[i], () => RxOpen(page), page == _rxIndex, 1f);
+                    var top = RxLine(_rxRoot, RxRow, 4f);
+                    for (int i = 0; i < RxContentsPage; ++i)
+                    {
+                        int page = i;
+                        RxButton(top, RxNames[i], () => RxOpen(page), page == _rxIndex, 1f);
+                    }
+                }
+                else
+                {
+                    var top = RxLine(_rxRoot, RxRow, 4f);
+                    RxLabel(top, RxNames[_rxIndex], 15f, TextColor, true);
+                    RxButton(top, "전체 목차", () => RxOpen(RxContentsPage));
                 }
                 _rxStage = new VisualElement();
                 SeasonShare(_rxStage, 1f);
@@ -70,20 +80,25 @@ namespace SeasonReview
             }
             _rxStage.style.minHeight = new StyleLength(0f);
             var bottom = RxLine(_rxRoot, RxRow, RxGap);
-            if (_rxIndex > 0) RxButton(bottom, "‹  이전", () => RxOpen(_rxIndex - 1));
-            RxLabel(bottom, "   " + (_rxIndex + 1) + " / 5    " + RxNames[_rxIndex], 15f, DimColor, true);
-            if (_rxIndex < 4) RxButton(bottom, "전체 목차", () => RxOpen(4));
-            if (_rxIndex < 3) RxButton(bottom, "다음  ›", () => RxOpen(_rxIndex + 1), true);
-            else if (_rxIndex == 4) RxButton(bottom, "시즌 요약  ›", () => RxOpen(0), true);
+            bool narrow = RxWidth < 760f * Math.Max(1f, TextScale);
+            bool contents = _rxIndex == RxContentsPage;
+            if (_rxIndex > 0) RxButton(bottom, narrow ? "‹" : "‹  이전", () => RxOpen(_rxIndex - 1));
+            string position = contents ? "전체 목차" : (_rxIndex + 1) + " / " + RxContentsPage;
+            RxLabel(bottom, "   " + position + (narrow || contents ? "" : "    " + RxNames[_rxIndex]), 15f, DimColor, true);
+            if (!narrow && !contents) RxButton(bottom, "전체 목차", () => RxOpen(RxContentsPage));
+            RxButton(bottom, "그래픽형", () => RxSetStyle(true), _rxGraphics);
+            RxButton(bottom, "데이터형", () => RxSetStyle(false), !_rxGraphics);
+            if (_rxIndex < RxContentsPage - 1) RxButton(bottom, narrow ? "›" : "다음  ›", () => RxOpen(_rxIndex + 1));
+            else RxButton(bottom, narrow ? "처음" : "시즌 요약  ›", () => RxOpen(0));
         }
 
         private void RxContents(VisualElement host)
         {
-            int across = RxSmall ? 2 : 4;
-            for (int i = 0; i < 4; i += across)
+            int across = RxWidth < 510f ? 1 : RxSmall ? 2 : 4;
+            for (int i = 0; i < RxContentsPage; i += across)
             {
                 var row = RxLine(host, 0f, i == 0 ? 0f : RxGap);
-                for (int j = 0; j < across; ++j)
+                for (int j = 0; j < across && i + j < RxContentsPage; ++j)
                 {
                     int page = i + j;
                     var tile = RxCard(RxStack(row, 1f, j == 0 ? 0f : RxGap));
@@ -119,7 +134,7 @@ namespace SeasonReview
             bool fill = !RxSmall && RxHeight > 1f;
             if (fill)
             {
-                host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 2f * RxGap)));
+                host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 3f * RxGap)));
                 section.style.flexGrow = new StyleFloat(1f);
                 section.style.alignItems = new StyleEnum<Align>(Align.Stretch);
             }
