@@ -5934,7 +5934,7 @@ function attach(method){
       const story=map?city.value?.story:null,wins=map?city.value?.wins.length:0;
       const d=S.data,decor=map?{...season127.decor(),g6Cards:g6Section(d,city.value),kind:fixtureArt(d),home:fixtureHome(d.next?.[0]),works:worksModel(d,city.value),lv:city.value?.lv||1,
         accent:trimFor(kit,d.color2),badge:by('ptBadge').querySelector('img'),initials:by('ptBadge').querySelector('.pt-monogram')?.textContent}:null;
-      const design=map?JSON.stringify([decor.mood,decor.days,decor.left,decor.other,pcMarketDay(d),badgeKey,decor.accent,decor.lv,decor.g6Cards,decor.kind,decor.home,decor.works,city.value?.training.step,city.value?.youth.step,city.value?.training.figures,city.value?.youth.figures]):'';
+      const design=map?JSON.stringify([decor.mood,decor.days,decor.left,decor.other,pcMarketDay(d),pcMarketDay(d)&&!red9()?String(coins?.crowded9?.()||""):"",badgeKey,decor.accent,decor.lv,decor.g6Cards,decor.kind,decor.home,decor.works,city.value?.training.step,city.value?.youth.step,city.value?.training.figures,city.value?.youth.figures]):'';
       const key=[map?city.value?.map:'',map?townScope(d):'',map&&busy9,design,scene,kit,style,occupancy,band,shirts,wins,story?.section,story?.fans,story?.stage,story?.debut.length,story?.rack?.length,story?.cups.length,view.hour,view.s,view.effect,view.map,match].join('|'),host=by('ptWorld');
       if(host.style.getPropertyValue('--band')!==String(band))host.style.setProperty('--band',band);
       const eligible9=map&&body.dataset.pt==='map'&&!busy9&&!d.archive&&scene==='town-day';
@@ -6150,6 +6150,14 @@ function attach(method){
       let image10=null,task10=null,failed10=false;
       // A missing sheet must not hide an older owner's procedural artwork.
       const useSheet10=id=>has10(id)&&(!failed10||collection10.some(o=>o.id===id));
+      let root10=null;
+      function unhook10(){if(root10)for(const type of ['pointerdown','pointermove','keydown'])root10.removeEventListener(type,wake10);root10=null}
+      function wake10(ev){if(!ev.isTrusted||document.hidden)return;unhook10();load10()}
+      function hook10(){
+        if(!root||root===root10)return;
+        unhook10();root10=root;
+        for(const type of ['pointerdown','pointermove','keydown'])root.addEventListener(type,wake10,{passive:true})
+      }
       function load10(){
         if(task10)return task10;
         if(!d||live()||visibleMode!=='map'||!root?.isConnected)return null;
@@ -6273,10 +6281,11 @@ function attach(method){
       }
       // One still tile per occupied position. Shared by scenery, workshop, shop and postcard.
       function tile8(id,n,park,sky,print=false,current=true){
-        const native=useSheet10(id),[x,y,size]=native?point10(n,id,park,current):site8(n,park,current),s=+n>=10;
+        // Fable FIX-1: the 35 redrawn ids keep their procedural art until the sheet is in; the sheet loads after input (or with the shop open)
+        if(useSheet10(id)&&!task10){if(box?.open)load10();else hook10()}
+        const native=useSheet10(id)&&(!!image10||collection10.some(o=>o.id===id)),[x,y,size]=native?point10(n,id,park,current):site8(n,park,current),s=+n>=10;
         const v=world.weather13(),dark=sky==='night'||sky!=='day'&&v.hour==='night',winter=v.s==='winter'||v.effect==='snow';
         if(native){
-          if(!task10)load10();
           const tile=image10?texture10(id,v,current):document.createElement('canvas');
           if(!image10){tile.width=64;tile.height=48}
           else ground10(tile.getContext('2d'),v,dark,winter);
