@@ -429,6 +429,37 @@
   'use strict';
   const engine = window.YG && window.YG.mods && window.YG.mods.addonalerts;
   if (!engine) return;
+  const rank = ['inj','card','yellow','cond','xg','foul','dry','lead','keypass','multi','loss','air','chance','blank','impact','adv','level'];
+  // Preserve all detector edges for tests, but dispatch through a single destination.
+  // The player and team card counters can arrive one snapshot apart.
+  function merge(events, now, total) {
+    const ordered = events.slice().sort((a,b)=>rank.indexOf(a.kind)-rank.indexOf(b.kind));
+    const byKind = k => ordered.find(e=>e.kind===k);
+    const caution = byKind('card') && byKind('card').hasYellow;
+    const tally = byKind('yellow');
+    const old = engine.lastBooking;
+    const pair = old && now-old.time < 8000 && Math.abs(events[0].minute-old.minute)<=1;
+    if (caution && tally) engine.lastBooking=null;
+    else if (caution || tally) {
+      const same = pair && ((caution && old.team && old.total===total) ||
+        (tally && !old.team && old.total+1===tally.value));
+      if (same) {
+        const duplicate = tally || byKind('card');
+        if (duplicate.redText) duplicate.text=duplicate.redText;
+        else ordered.splice(ordered.indexOf(duplicate),1);
+        engine.lastBooking=null;
+      } else engine.lastBooking={team:!!tally,time:now,total,minute:events[0].minute};
+    }
+    const card = byKind('card'), team = byKind('yellow');
+    if (!ordered.length) return null;
+    const first = ordered[0];
+    let text = first.text;
+    if (first.kind==='inj' && card) text=text.split(' · 교체는')[0]+' · '+card.text;
+    else if (first.kind==='card' && team) text+=' · 팀 누적 '+team.value+'장';
+    else if (!card && !team && first.kind==='cond' && byKind('xg')) text+=' · '+byKind('xg').text;
+    else if (first.kind==='yellow' && byKind('cond')) text+=' · '+byKind('cond').text;
+    return { ...first, text:text.replace(/[\r\n\u2028\u2029]+/g,' ') };
+  }
   engine.run = function (d, rules, coach, h) {
     const events = engine.tick(d, rules, h);
     // addon-log-v1 (PC kit7 12-18: a 68′ yellow under the 카드 rule left no trace): events.log gets one 'watch' line per match
@@ -446,19 +477,33 @@
       events.forEach(e => put(e.kind + ' ' + e.minute + "' -> " + e.where + ' ' + String(e.text).slice(0, 80)));
     } catch (_) { }
     if (!events.length) return;
-    const text = where => events.filter(e => e.where === where).map(e => e.text).join(' · ');
-    const minute = events[0].minute + '분', popup = text('toast'), caption = text('caption');
-    if (popup) h.toast('🔔', '조건 알림 · ' + minute, popup, 'game');
-    // Keep goals, injuries, replies and the user's mute settings ahead of advisory captions.
-    if (!caption || h.coBigEvent(coach) || (coach && coach.reply) || !h.ovAllows('cap') ||
-        !h.ovCfg().cap || h.coLevel(h.coachCfg(),'addon',65) === 'off') return;
-    // Fable S-1: hand the line to the 비서 queue (next coach tick) instead of overwriting the feed,
-    // so it keeps the 비서 history, repeat filter and its own pacing.
-    // Fable N-3: the 비서 queue has one slot. While the last line still waits (not spoken: no .at), add to it instead of replacing it.
-    var q = engine.queued, now = Date.now();
-    if (q && !q.ev.at && now - q.t < 9e4 && q.id === h.mcId(d.liveMatch.match)) { q.ev.text += ' · ' + h.esc(caption); q.ev.when = minute; return; }
-    var ev = { id:'addon', k:'addon', cls:'bad', title:'조건 알림', when:minute, pr:65, text:h.esc(caption) };
-    engine.queued = { ev:ev, t:now, id:h.mcId(d.liveMatch.match) };
+    const match=d.liveMatch.match;
+    const stats=(match.home===d.club ? match.hStats : match.aStats);
+    const now=Date.now(), selected=merge(events,now,stats && stats.YellowCards);
+    if (!selected) return;
+    const advisory=rank.indexOf(selected.kind)>=5;
+    const busy=h.coBigEvent(coach) || (coach && coach.reply);
+    if (advisory && (busy || now-engine.lastHint<8000)) return;
+    if (advisory) engine.lastHint=now;
+    const minute=selected.minute+'분', caption=selected.text;
+    if (selected.where==='toast') {
+      h.toast('🔔','조건 알림 · '+minute,caption,'game');
+      return;
+    }
+    if (busy || !h.ovAllows('cap') || !h.ovCfg().cap ||
+        h.coLevel(h.coachCfg(),'addon',65)==='off') return;
+    // Fable N-3: retain the single pending caption instead of replacing the queue slot.
+    const q=engine.queued, id=h.mcId(d.liveMatch.match);
+    // coTalkPass remembers identical wording for a whole match. A distinct
+    // minute lets a later, genuinely rearmed crossing be spoken too.
+    const safe=h.esc(advisory ? minute+' · '+caption : caption);
+    if (q && !q.ev.at && now-q.t<9e4 && q.id===id) {
+      if (!q.ev.text.includes(safe)) q.ev.text+=' · '+safe;
+      q.ev.when=minute;
+      return;
+    }
+    const ev={id:'addon', k:'addon', cls:'bad', title:'조건 알림', when:minute, pr:65, text:safe};
+    engine.queued={ev,t:now,id};
     if (h.coQueue) h.coQueue(ev);
   };
 })();

@@ -51,7 +51,8 @@ callbacks.shift()();
 const m=d.liveMatch.match;
 m.time='67';m.hMen[0].cond=58;m.hStats.YellowCards=4;ctx.addonTick(d,null);
 m.time='68';m.hMen[0].cond=57;ctx.addonTick(d,null);
-assert.equal(toasts.length,1);assert.match(toasts[0][2],/58%/);
+// One physical delivery even though two thresholds cross on different channels.
+assert.equal(toasts.length,0);assert.match(events[0][1].ev.text,/58%/);
 assert.equal(events.length,1);assert.equal(events[0][0],'queue');assert.match(events[0][1].ev.text,/경고 누적 4장/);
 map.set(A,{cond:{on:true,n:60,where:'caption'}});m.hMen[0].cond=60;ctx.__addonRules();
 m.hMen[0].cond=55;ctx.addonTick(d,{k:'goal'});assert.equal(events.length,1);
@@ -61,6 +62,22 @@ ctx.coLevel=()=> 'full';ctx.addonTick(null,null);ctx.addonTick(d,null);
 assert.equal(events.length,1,'no fabricated crossing after missing data');
 map.set(A,{});ctx.__addonRules();ctx.addonTick(d,null);
 assert.equal(events.length,1);
+
+// A standalone toast still works and does not post a second caption.
+map.set(A,{cond:{on:true,n:60,where:'toast'}});m.hMen[0].cond=60;ctx.__addonRules();
+m.hMen[0].cond=58;ctx.addonTick(d,null);
+assert.equal(toasts.length,1);assert.match(toasts[0][2],/58%/);assert.equal(events.length,1);
+// A single new rule is enough to load the evaluator, including on an old five-rule save.
+for (const k of ['foul','loss','air','dry','chance','blank','keypass','multi','impact','lead','adv','level']) {
+  delete ctx.YG.mods.addonalerts;
+  const n=loads.length;
+  map.set(A,{[k]:{on:false,n:1,where:'toast'}});ctx.__addonRules();
+  assert.equal(loads.length,n);
+  map.set(A,{[k]:{on:true,n:1,where:'toast'}});ctx.__addonRules();ctx.addonTick(d,null);
+  assert.equal(loads.length,n+1,k);
+  assert.equal(loads.at(-1),'addonalerts');
+  map.set(A,{});ctx.__addonRules();callbacks.shift()();
+}
 assert.ok(prefs.includes('data-addon-alerts')&&prefs.includes('data-addon-layout')&&prefs.includes('window.YG.careerKey'));
 assert.ok(app.includes('addonTick(H || state.offline ? null : d,coEv)'));
 assert.ok(!read('mod-addonbuilder.js').includes('loadMod('));
