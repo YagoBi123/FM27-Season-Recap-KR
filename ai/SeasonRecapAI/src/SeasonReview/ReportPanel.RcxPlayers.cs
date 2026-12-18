@@ -684,7 +684,7 @@ namespace SeasonReview
                     }
                     Center(p.Name, diff ? SeasonGold : TextColor, true);
                     string ga = (p.Goals > 0 ? p.Goals + "골" : "") + (p.Goals > 0 && p.Assists > 0 ? " " : "") + (p.Assists > 0 ? p.Assists + "도움" : "");
-                    Center("평점 " + (p.Rating ?? "–") + (ga.Length > 0 ? "  ·  " + ga : ""), DimColor, false);
+                    Center((p.Rating ?? "–") + (ga.Length > 0 ? " · " + ga : ""), DimColor, false);
                     if (player != null) RxAction(slot, () => RxShowPlayer(player));
                 }
             }
