@@ -73,9 +73,9 @@
   // with the 중계 스타일 (A–G, the one saved as goallook, same as 설정 › 경기 화면 스타일) so the look changes without leaving the match.
   // Style-only save: the loaded config goes back with goallook (+ G's chat switch, same yagobi.infm.gchat rule as the settings page) only.
   var LOOKS = [['e', '골 특보'], ['a', '클럽 임팩트'], ['b', '데이터 데스크'], ['c', '나이트 매치'], ['d', '터치라인'], ['f', '홈 엔드'], ['g', '그라운드 라이트', '그라운드']];
-  function curLook() { var v = ''; try { v = document.documentElement.getAttribute('data-yg-set') || ''; } catch (e) { } return /^[a-g]$/.test(v) ? v : 'e'; }
+  function curLook() { var v = ''; try { v = document.documentElement.getAttribute('data-yg-set') || ''; } catch (e) { } return /^[a-g]$/.test(v) ? v : (S.look || 'e'); }
   function styleHtml() {
-    var cur = S.look || curLook();
+    var cur = S.lookBusy && S.look ? S.look : curLook();
     return '<div class="ovk-g">중계 스타일' + (S.lookMsg ? ' <small class="ovk-sm">' + esc(S.lookMsg) + '</small>' : '') + '</div><div class="ovk-st">' + LOOKS.map(function (l) {
       return '<button type="button" data-ovkst="' + l[0] + '" class="' + (cur === l[0] ? 'on' : '') + '" aria-pressed="' + (cur === l[0]) + '" title="' + esc(l[1]) + '"><b>' + l[0].toUpperCase() + '</b><span>' + esc(l[2] || l[1]) + '</span></button>';
     }).join('') + '</div>';
@@ -85,18 +85,33 @@
     if (S.lookBusy || !/^[a-g]$/.test(v)) return;
     S.lookBusy = true; S.look = v; S.lookMsg = '저장 중…'; redraw();
     fetch('/api/infm/config', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      var cfg = j && (j.cfg || (typeof j.on === 'boolean' ? j : null)); if (!cfg) throw new Error('read');
+      var cfg = j && (j.cfg || (typeof j.on === 'boolean' ? j : null)); if (!cfg || j.ok === false || typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error('read');
       var was = /^[a-g]$/.test(String(cfg.goallook || '')) ? cfg.goallook : 'e';
-      if (v === 'g' && was !== 'g' && cfg.setchat !== true) { cfg.setchat = true; gAuto(true); }
-      else if (v !== 'g' && was === 'g' && gAuto()) { cfg.setchat = false; gAuto(false); }
+      // The FM panel and both web editors share G ownership in the same JSON.
+      var auto = was === 'g' && cfg.setchat === true && (typeof cfg.gAuto === 'boolean' ? cfg.gAuto : gAuto());
+      if (v === 'g' && was !== 'g') {
+        auto = cfg.setchat !== true;
+        if (auto) cfg.setchat = true;
+      } else if (v !== 'g' && auto) cfg.setchat = false;
+      cfg.gAuto = v === 'g' && auto;
       cfg.goallook = v;
-      return fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) }).then(function (r) { return r.ok ? r.json() : null; }).then(function (k) {
+      delete cfg.resetPlace; delete cfg.resetSize; delete cfg.baseCfgTag;
+      if (/^[a-f0-9]{64}$/i.test(j.cfgTag || '')) cfg.baseCfgTag = j.cfgTag;
+      var body = JSON.stringify(cfg);
+      if (new TextEncoder().encode(body).length > 8192) throw new Error('size');
+      return fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }).then(function (r) { return r.ok ? r.json() : null; }).then(function (k) {
+        if (k && k.conflict) throw new Error('conflict');
         if (!k || k.ok === false) throw new Error('save');
-        try { if (Y.matchSet) Y.matchSet.accept({ goallook: v, setchat: cfg.setchat === true }); } catch (e) { }
-        try { var bc = new BroadcastChannel('yagobi.infm.matchSet'); bc.postMessage({ goallook: v, setchat: cfg.setchat === true }); bc.close(); } catch (e) { }
+        gAuto(cfg.gAuto);
+        var next = { goallook: v, setchat: cfg.setchat === true, gAuto: cfg.gAuto };
+        try { if (Y.matchSet) Y.matchSet.accept(next); } catch (e) { }
+        try { var bc = new BroadcastChannel('yagobi.infm.matchSet'); bc.postMessage(next); bc.close(); } catch (e) { }
         S.lookMsg = '✓ 바뀌었어요';
       });
-    }).catch(function () { S.look = ''; S.lookMsg = '⚠ 저장 못 했어요 · FM 연결 확인'; }).then(function () { S.lookBusy = false; redraw(); setTimeout(function () { if (S.lookMsg && S.lookMsg.charAt(0) !== '저') { S.lookMsg = ''; redraw(); } }, 3000); });
+    }).catch(function (err) {
+      S.look = ''; S.lookMsg = err.message === 'conflict' ? '다시 선택해 주세요' :
+        err.message === 'size' ? '설정 용량 초과' : '⚠ 저장 못 했어요 · FM 연결 확인';
+    }).then(function () { S.lookBusy = false; redraw(); setTimeout(function () { if (S.lookMsg && S.lookMsg.charAt(0) !== '저') { S.lookMsg = ''; redraw(); } }, 3000); });
   }
   function redraw() { try { if (pop) mcDraw(); if (Y.ovRedraw) Y.ovRedraw(); } catch (e) { } }
   function gearOn() { try { return localStorage.getItem('yagobi.ovckpill') !== '1'; } catch (e) { return true; } }

@@ -208,7 +208,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "coin", "month", "flow", "subq", "strip" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
+        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "coin", "month", "flow", "subq", "strip", "quick" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
@@ -283,12 +283,325 @@ namespace SeasonReview
         internal static float AlphaFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "alpha", 2) switch { 1 => 0.80f, 3 => 1.05f, _ => 1.0f };
         internal static float ScaleFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "scale", 100) switch { 90 => 0.90f, 115 => 1.15f, _ => 1.0f };
 
+        // A02. The main thread passes only a requested value and a copy of active IDs.
+        // No UI object, FM object or completion callback travels into the worker.
+        internal static readonly string[] QuickIds =
+        {
+            "pp", "goal", "scorer", "pktrack", "cap", "subcard", "othergoal", "recap",
+            "bar", "info", "note", "mcard", "notice", "ht", "ft", "lineup", "coin"
+        };
+        private static int _quickBusy;
+        private static volatile string _quickError = "";
+        internal static bool QuickBusy => Volatile.Read(ref _quickBusy) != 0;
+        internal static string QuickError => _quickError;
+
+        // Run only on the existing switch cadence. A switched-off TXT takes
+        // priority over old JSON even when no other document is still visible.
+        private static DateTime _quickTxtCheck, _quickTxtStamp;
+        private static string _quickTxtFolder;
+        private static bool _quickTxtOff;
+        private static bool QuickSwitchOff()
+        {
+            string folder = ConfigFolder;
+            if (string.IsNullOrEmpty(folder)) return true;
+            var now = DateTime.UtcNow;
+            if (_quickTxtFolder == folder && (now - _quickTxtCheck).TotalSeconds < 2.5) return _quickTxtOff;
+            _quickTxtCheck = now;
+            try
+            {
+                var path = System.IO.Path.Combine(folder, "yagobi-infm.txt");
+                var stamp = System.IO.File.GetLastWriteTimeUtc(path);
+                if (_quickTxtFolder != folder || stamp != _quickTxtStamp)
+                {
+                    _quickTxtOff = ReadQuickSwitch(path) < 0;
+                    _quickTxtFolder = folder;
+                    _quickTxtStamp = stamp;
+                }
+                return _quickTxtOff;
+            }
+            catch (Exception) { _quickTxtStamp = default; return _quickTxtOff = true; }
+        }
+
+        private static int ReadQuickSwitch(string path) => ReadQuickSwitch(path, out _);
+        private static int ReadQuickSwitch(string path, out string[] words)
+        {
+            words = Array.Empty<string>();
+            string txt;
+            try { txt = System.IO.File.ReadAllText(path); }
+            catch (System.IO.FileNotFoundException) { return 0; }
+            words = txt.Trim().Split(new[] { ' ', '\t', '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return 0;
+            if (words[0] == "0" || words[0].Equals("off", StringComparison.OrdinalIgnoreCase)) return -1;
+            return words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        }
+
+        internal static bool QuickEnabledFor(bool fallbackActive)
+        {
+            if (QuickSwitchOff()) return false;
+            lock (Gate)
+            {
+                if (_hasJson && _masterOffSaid) return false;
+                if (_hasJson && _vals.TryGetValue("ui.quick", out string pref))
+                    return (pref == "1" || string.Equals(pref, "true", StringComparison.OrdinalIgnoreCase)) &&
+                        (_masterOn || fallbackActive);
+                return fallbackActive || (_hasJson && _masterOn && _onPieces is { Count: > 0 });
+            }
+        }
+
+        internal static bool QueueQuickLook(string id, string[] legacyOn = null) =>
+            (id is "a" or "b" or "c" or "d" or "e" or "f" or "g") && QueueQuick(id, null, legacyOn);
+
+        internal static bool QueueQuickPiece(string id, bool on, string[] legacyOn = null) =>
+            Array.IndexOf(QuickIds, id) >= 0 && QueueQuick(id, on, legacyOn);
+
+        private static bool QueueQuick(string id, bool? on, string[] legacyOn)
+        {
+            if (Interlocked.CompareExchange(ref _quickBusy, 1, 0) != 0) return false;
+            _quickError = "";
+            try
+            {
+                string folder = ConfigFolder;
+                string[] seed = legacyOn == null ? null : (string[])legacyOn.Clone();
+                _ = System.Threading.Tasks.Task.Run(() =>
+                {
+                    string error = "설정을 저장하지 못했어요";
+                    try
+                    {
+                        lock (SaveGate)
+                        {
+                            if (!string.IsNullOrEmpty(folder) && folder == ConfigFolder)
+                                error = SaveQuick(id, on, seed);
+                        }
+                    }
+                    catch (Exception) { } // Bad JSON, oversize, locked file or missing folder. Leave the last good file intact.
+                    finally { QuickCompleted(error); }
+                });
+                return true;
+            }
+            catch (Exception) { QuickCompleted("저장 요청을 보내지 못했어요"); return false; }
+        }
+
+        private static void QuickCompleted(string error)
+        {
+            _quickError = error;
+            Volatile.Write(ref _quickBusy, 0);
+            InFmPushStore.PollAsked = true;
+        }
+
+        // Read exactly one object, retaining unknown properties. Missing is allowed,
+        // but an invalid shape or duplicate name must never be silently overwritten.
+        private static Dictionary<string, JsonElement> QuickObject(JsonElement part)
+        {
+            var obj = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            if (part.ValueKind == JsonValueKind.Undefined) return obj;
+            foreach (var pair in part.EnumerateObject()) obj.Add(pair.Name, pair.Value);
+            return obj;
+        }
+        private static Dictionary<string, JsonElement> QuickChild(Dictionary<string, JsonElement> obj, string key) =>
+            QuickObject(obj.TryGetValue(key, out var part) ? part : default);
+
+        // One-time migration mirrors mod-infmset.fromTxt. Add missing fields only:
+        // a style-only save may already have left a partial JSON on disk.
+        private static bool SeedQuickLegacy(string[] words, string[] seed,
+            Dictionary<string, JsonElement> fields, Dictionary<string, JsonElement> ui,
+            Dictionary<string, JsonElement> pieces)
+        {
+            var flags = new HashSet<string>(words, StringComparer.OrdinalIgnoreCase);
+            string set = null, skin = null, place = null;
+            foreach (string word in words)
+            {
+                if (set == null && word.StartsWith("set=", StringComparison.OrdinalIgnoreCase)) set = word.Substring(4);
+                if (skin == null && word.StartsWith("sbskin=", StringComparison.OrdinalIgnoreCase)) skin = word.Substring(7);
+                if (place == null && (word.ToLowerInvariant() is "tc" or "tr" or "bl")) place = word.ToLowerInvariant();
+            }
+            if (!string.IsNullOrEmpty(set)) fields.TryAdd("set", JsonSerializer.SerializeToElement(set));
+            fields.TryAdd("board", JsonSerializer.SerializeToElement(string.IsNullOrEmpty(skin) ? "fm" : skin));
+            ui.TryAdd("compare", JsonSerializer.SerializeToElement(flags.Contains("compare")));
+            ui.TryAdd("hover", JsonSerializer.SerializeToElement(!flags.Contains("-hoverbtn")));
+            ui.TryAdd("thin", JsonSerializer.SerializeToElement(!flags.Contains("-thinhead")));
+            ui.TryAdd("fmmodal", JsonSerializer.SerializeToElement(flags.Contains("fmmodal")));
+            ui.TryAdd("bottom", JsonSerializer.SerializeToElement(flags.Contains("hidebottom")));
+            bool any = false;
+            foreach (string key in QuickIds)
+            {
+                var pc = QuickChild(pieces, key);
+                bool active = Array.IndexOf(seed, key) >= 0;
+                any |= active;
+                pc.TryAdd("on", JsonSerializer.SerializeToElement(active || (key == "bar" && skin != null)));
+                switch (key)
+                {
+                    case "coin":
+                        pc.TryAdd("chip", JsonSerializer.SerializeToElement(flags.Contains("coinchip") && !flags.Contains("-coinchip")));
+                        pc.TryAdd("cards", JsonSerializer.SerializeToElement(!flags.Contains("-coincards")));
+                        pc.TryAdd("flash", JsonSerializer.SerializeToElement(!flags.Contains("-coinflash")));
+                        break;
+                    case "subcard":
+                        pc.TryAdd("theirs", JsonSerializer.SerializeToElement(!flags.Contains("-subtheirs")));
+                        break;
+                    case "bar":
+                        pc.TryAdd("fmBoard", JsonSerializer.SerializeToElement(flags.Contains("-hidefm") ? "both" :
+                            flags.Contains("hidefmonly") ? "hide" : "cover"));
+                        break;
+                    case "info":
+                        pc.TryAdd("place", JsonSerializer.SerializeToElement(place ?? "tr"));
+                        break;
+                    case "pp":
+                        var cols = new List<string> { "pos", "card", "ga", "cond", "rt" };
+                        if (flags.Contains("ppbody") && !flags.Contains("-ppbody")) cols.Add("body");
+                        if (flags.Contains("-ppcard") && flags.Contains("-ppinj")) cols.Remove("card");
+                        if (pc.TryGetValue("cond", out var cond) && cond.ValueKind == JsonValueKind.False) cols.Remove("cond");
+                        pc.TryAdd("cols", JsonSerializer.SerializeToElement(cols));
+                        break;
+                }
+                pieces[key] = JsonSerializer.SerializeToElement(pc);
+            }
+            return any;
+        }
+
+        // SaveGate spans the entire read, change and replace, shared with HTTP saves.
+        private static string SaveQuick(string id, bool? on, string[] seed)
+        {
+            string path = JsonPath;
+            int lab = ReadQuickSwitch(System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"), out var words);
+            if (lab < 0) return "FM 안 표시가 꺼져 있어요";
+            string raw = ReadCurrentConfig(path);
+            using var doc = JsonDocument.Parse(raw);
+            var fields = QuickObject(doc.RootElement);
+            var ui = QuickChild(fields, "ui");
+            if (ui.TryGetValue("quick", out var quick) && quick.ValueKind != JsonValueKind.True)
+                return "빠른 패널이 꺼져 있어요";
+            bool hasMaster = fields.TryGetValue("on", out var master);
+            if (hasMaster && master.ValueKind != JsonValueKind.True) return "FM 안 표시가 꺼져 있어요";
+            var pieces = QuickChild(fields, "pieces");
+            if (!hasMaster)
+            {
+                // A legacy TXT-only user. Never guess active IDs from web defaults.
+                // Require live evidence from the caller and a still-enabled switch.
+                if (seed == null || seed.Length == 0) return "FM 안 표시 설정을 확인해 주세요";
+                if (lab == 0) return "FM 안 표시가 꺼져 있어요";
+                if (!SeedQuickLegacy(words, seed, fields, ui, pieces)) return "FM 안 표시 설정을 확인해 주세요";
+                fields["on"] = JsonSerializer.SerializeToElement(true);
+            }
+
+            if (on.HasValue)
+            {
+                var pc = QuickChild(pieces, id);
+                pc["on"] = JsonSerializer.SerializeToElement(on.Value);
+                pieces[id] = JsonSerializer.SerializeToElement(pc);
+            }
+            else
+            {
+                string old = fields.TryGetValue("goallook", out var look) ? ParseGoalLook(look) : DefaultGoalLook;
+                bool chat = fields.TryGetValue("setchat", out var sc) && ParseSetChat(sc);
+                bool owned = fields.TryGetValue("gAuto", out var auto) && auto.ValueKind == JsonValueKind.True;
+                if (old != id)
+                {
+                    if (old == "g" && owned) fields["setchat"] = JsonSerializer.SerializeToElement(false);
+                    bool take = id == "g" && !chat;
+                    if (take) fields["setchat"] = JsonSerializer.SerializeToElement(true);
+                    fields["gAuto"] = JsonSerializer.SerializeToElement(take);
+                }
+                fields["goallook"] = JsonSerializer.SerializeToElement(id);
+            }
+
+            if (on.HasValue || !hasMaster) fields["pieces"] = JsonSerializer.SerializeToElement(pieces);
+            // Pin the preference before the last piece turns off. This is not a piece.
+            if (on.HasValue || !hasMaster)
+            {
+                ui.TryAdd("quick", JsonSerializer.SerializeToElement(true));
+                fields["ui"] = JsonSerializer.SerializeToElement(ui);
+            }
+            fields.Remove("resetPlace");
+            fields.Remove("resetSize");
+            fields.Remove("baseCfgTag");
+            fields.Remove("cfgTag");
+            return WriteConfig(path, fields) ? "" : "설정 용량이 8KB를 넘었어요";
+        }
+
+        private static string ReadCurrentConfig(string path)
+        {
+            try { return System.IO.File.ReadAllText(path); }
+            catch (System.IO.FileNotFoundException) { return "{}"; }
+        }
+
+        // The tag belongs to the response envelope, not the user's config. New
+        // clients can refuse a stale save, older clients retain the original API.
+        private static string ConfigTag(string raw) =>
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(raw)));
+
+        private static readonly JsonSerializerOptions DiskJson = new()
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All)
+        };
+
+        private static bool WriteConfig(string path, Dictionary<string, JsonElement> fields)
+        {
+            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(fields, DiskJson);
+            if (bytes.Length > MaxConfigBytes) return false;
+            ReplaceFile(path, bytes);
+            // The write has committed. Retry on the next poll if an external
+            // reader temporarily prevents the forced refresh.
+            if (!ReloadFromDisk(force: true))
+            {
+                _lastCheckUtc = DateTime.MinValue;
+                lock (Gate) _lastMtimeUtc = DateTime.MinValue;
+            }
+            return true;
+        }
+
+        private static void ReplaceFile(string path, byte[] bytes)
+        {
+            string pending = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                System.IO.File.WriteAllBytes(pending, bytes);
+                System.IO.File.Move(pending, path, overwrite: true);
+            }
+            catch
+            {
+                try { System.IO.File.Delete(pending); } catch (Exception) { }
+                throw;
+            }
+        }
+
+        // Serialize releases with HTTP resetPlace. An older task that starts late
+        // cannot bring back a location after a newer drag or a successful reset.
+        private static long _quickPlaceTicket;
+        internal static volatile bool QuickPlaceError;
+        internal static void QueueQuickPlace(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 512) return;
+            string folder = ConfigFolder;
+            long ticket = Interlocked.Increment(ref _quickPlaceTicket);
+            try
+            {
+                _ = System.Threading.Tasks.Task.Run(() =>
+                {
+                    lock (SaveGate)
+                    {
+                        if (ticket != Interlocked.Read(ref _quickPlaceTicket) || folder != ConfigFolder) return;
+                        try
+                        {
+                            if (string.IsNullOrEmpty(folder)) throw new System.IO.DirectoryNotFoundException();
+                            if (ReadQuickSwitch(System.IO.Path.Combine(folder, "yagobi-infm.txt")) < 0) return;
+                            string path = System.IO.Path.Combine(folder, InFmSizeState.FileName("quick"));
+                            ReplaceFile(path, System.Text.Encoding.UTF8.GetBytes(text));
+                            if (QuickPlaceError) { QuickPlaceError = false; InFmPushStore.PollAsked = true; }
+                        }
+                        catch (Exception) { QuickPlaceError = true; InFmPushStore.PollAsked = true; }
+                    }
+                });
+            }
+            catch (Exception) { QuickPlaceError = true; InFmPushStore.PollAsked = true; }
+        }
+
         internal static string ReadHttpJson()
         {
             string raw = "{}";
-            try { var p = JsonPath; if (p != null && System.IO.File.Exists(p)) raw = System.IO.File.ReadAllText(p); } catch (Exception) { raw = "{}"; }
+            try { lock (SaveGate) { var p = JsonPath; if (p != null) raw = ReadCurrentConfig(p); } } catch (Exception) { raw = "{}"; }
             var sb = new System.Text.StringBuilder("{\"cfg\":");
-            sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim()).Append(",\"moved\":[");
+            sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim())
+                .Append(",\"cfgTag\":\"").Append(ConfigTag(raw)).Append("\",\"moved\":[");
             var scales = new Dictionary<string, float>();
             bool first = true;
             if (!string.IsNullOrEmpty(ConfigFolder))
@@ -340,17 +653,17 @@ namespace SeasonReview
                 var path = JsonPath;
                 if (path == null) return "{\"ok\":false}";
                 var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body);
+                fields.Remove("cfgTag");
+                if (fields.Remove("baseCfgTag", out var tag) &&
+                    (tag.ValueKind != JsonValueKind.String || !tag.ValueEquals(ConfigTag(ReadCurrentConfig(path)))))
+                    return "{\"ok\":false,\"conflict\":true}";
                 fields.Remove("resetSize");
                 fields.Remove("resetPlace");
                 if (fields.TryGetValue("goallook", out var look))
                     fields["goallook"] = JsonSerializer.SerializeToElement(ParseGoalLook(look));
                 if (fields.TryGetValue("setchat", out var chat))
                     fields["setchat"] = JsonSerializer.SerializeToElement(ParseSetChat(chat));
-                if (fields.Count > 0)
-                {
-                    System.IO.File.WriteAllText(path, JsonSerializer.Serialize(fields));
-                    ReloadFromDisk(force: true);
-                }
+                if (fields.Count > 0 && !WriteConfig(path, fields)) return "{\"ok\":false}";
                 if (doc.RootElement.TryGetProperty("resetSize", out var sizes) && sizes.ValueKind == JsonValueKind.Array)
                     lock (Gate) foreach (var item in sizes.EnumerateArray())
                         if (item.ValueKind == JsonValueKind.String && Array.IndexOf(KnownPlaceIds, item.GetString()) >= 0)
@@ -362,6 +675,11 @@ namespace SeasonReview
                     {
                         string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(rid));
                         if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
+                        if (rid == "quick")
+                        {
+                            Interlocked.Increment(ref _quickPlaceTicket);
+                            QuickPlaceError = false;
+                        }
                         lock (Gate) PlaceResets.Add(rid);
                     }
                 }
@@ -373,6 +691,15 @@ namespace SeasonReview
 
         internal static bool ReloadFromDisk(bool force = false)
         {
+            // A writer publishes its own forced reload and poll request. Never
+            // stall the FM thread or let an older read republish stale values.
+            if (!Monitor.TryEnter(SaveGate)) return HasJson;
+            try { return ReloadLocked(force); }
+            finally { Monitor.Exit(SaveGate); }
+        }
+
+        private static bool ReloadLocked(bool force)
+        {
             var p = JsonPath;
             if (p == null) return false;
             var now = DateTime.UtcNow;
@@ -380,10 +707,9 @@ namespace SeasonReview
             _lastCheckUtc = now;
             try
             {
-                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _masterOffSaid = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _lastMtimeUtc = DateTime.MinValue; _hasJson = _masterOn = false; _masterOffSaid = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
                 var mt = System.IO.File.GetLastWriteTimeUtc(p);
                 if (!force && _hasJson && mt == _lastMtimeUtc) return true;
-                _lastMtimeUtc = mt;
                 using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(p));
                 var root = doc.RootElement;
                 if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return false;
@@ -430,9 +756,11 @@ namespace SeasonReview
                 string flags = JsonSerializer.Serialize(new
                 {
                     capMode = capMode == "pin" ? "pin" : "15", notice = noticeCsv,
-                    goallook = goalLook, setchat = setChat
+                    goallook = goalLook, setchat = setChat,
+                    gAuto = root.TryGetProperty("gAuto", out var ga) && (ga.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        ? (bool?)(ga.ValueKind == JsonValueKind.True) : null
                 });
-                lock (Gate) { _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; }
+                lock (Gate) { _lastMtimeUtc = mt; _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; }
                 return true;
             }
             catch (Exception) { return false; }
