@@ -2538,7 +2538,7 @@
     S.mineT = tf;
     var match = d.liveMatch && d.liveMatch.match, show = j && !(match && match.live && !match.done);
     return head + '<div class="tl-main tm-main"><div class="tl-left">' + (CF.move ? pitch(tt, Et, tit) : pitch(tt, Et, tit).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + pcap + (show ? fmPhases(j) : '') + '</div><div class="tl-right">' + (show ? fmLoadCard(d, j, false, past) : '') + tiBox + sayBox + famCard
-      + '<div class="tm-row3">' + resCard + nxCard + '</div></div></div>';   // tidy-all-1219: 결과·다음 경기 칸을 오른쪽 줄로 (경기장 옆 빈 칸 메우기)
+      + '<div class="tm-row3">' + resCard + nxCard + '</div></div></div>';   // tidy-all-1219: row3 in the right column
   }
   // gapfreeze-v1: only 성적표 (or the lab without squad attributes). No clip index, no module.
   function recentConceded(d) {

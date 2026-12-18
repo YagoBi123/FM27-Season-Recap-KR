@@ -61,24 +61,5 @@ body.v6 .dk-who > span:last-child small { white-space: nowrap; overflow: hidden;
 /* ⑧ 교체 체크 — 기준은 위에 한 번 */
 .mtc-subl .msl-rule { font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 0 2px 5px; }
 
-/* tidy-all-1219 (jacob 12-19 "전체적으로 다 다시봐봐") — 전체 화면 다시 보기 묶음 A */
-/* 1 이적시장 › 시장 현황: 이적 작전실(예산·급한 자리·영입 보드)을 예산 띠 바로 아래로, 장바구니 계산기와 계약 칸은 그 아래 */
-body.v6 #view-market.on{display:flex;flex-direction:column}
-body.v6 #view-market.on>*{margin-top:0}
-body.v6 #view-market.on>.mk-strip{order:-3}
-body.v6 #view-market.on>.wr{order:-2}
-body.v6 #view-market.on>details.mk-fold{margin-bottom:10px}
-body.v6 #view-market>.g61-market{display:none}
-/* 3 기록실 › 라이벌: 몇 줄 안 되는 막대가 화면 끝까지 늘어나지 않게 */
-body.v6 #view-rival>.card{max-width:1120px}
-/* 5 선수단 › 전술: 결과·다음 경기 칸이 오른쪽 줄로 올라옴 (mod-tactic) — 좁으면 한 줄씩 */
-body.v6 .tl-right .tm-row3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-/* 9 작은 글자: 전술 타임라인 점 숫자 */
-body.v6 .tl-dot b{font-size:10px}
-/* 10 글자 대비 */
-body.v6 .yr-tag:not(.alt){color:var(--on-acc,#fff)}
-body.v6 .ol-rep2 p.ol-cont{color:color-mix(in srgb,var(--uin24,#8a7b60) 62%,#000)}
-/* 11 선수단 › 한눈에: 라커룸 자리별 사기 막대를 짧게, 설명이 막대 바로 옆에 */
-@media (min-width:1400px){body.v6 #view-squad .sq-locker .lr-pos .lr-pos-row{grid-template-columns:78px minmax(0,420px) 192px;justify-content:start}}
-/* 12 클럽하우스 › 미디어: 이름 가리고 고르기 비교 막대가 화면 끝까지 늘어나지 않게 */
-@container (min-width:761px){body.v6 .i3-blind .i3b-grid{grid-template-columns:minmax(290px,420px) minmax(0,760px)}}
+/* tidy-all-1219 */
+body.v6 #view-market.on{display:flex;flex-direction:column}body.v6 #view-market.on>*{margin-top:0}body.v6 #view-market.on>.mk-strip{order:-3}body.v6 #view-market.on>.wr{order:-2}body.v6 #view-market.on>details.mk-fold{margin-bottom:10px}body.v6 #view-market>.g61-market{display:none}body.v6 #view-rival>.card{max-width:1120px}body.v6 .tl-right .tm-row3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}body.v6 .tl-dot b{font-size:10px}body.v6 .yr-tag:not(.alt){color:var(--on-acc,#fff)}body.v6 .ol-rep2 p.ol-cont{color:color-mix(in srgb,var(--uin24,#8a7b60) 62%,#000)}@media (min-width:1400px){body.v6 #view-squad .sq-locker .lr-pos .lr-pos-row{grid-template-columns:78px minmax(0,420px) 192px;justify-content:start}}@container (min-width:761px){body.v6 .i3-blind .i3b-grid{grid-template-columns:minmax(290px,420px) minmax(0,760px)}}
