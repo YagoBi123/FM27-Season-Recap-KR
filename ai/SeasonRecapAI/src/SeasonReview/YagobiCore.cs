@@ -47,6 +47,7 @@ namespace SeasonReview
         {
             if (_stopped) return;
             if (_failUpdate) throw new InvalidOperationException("시험: 일부러 오류");   // PC check only (core\test-fail-update-<version>.txt)
+            using var cost = InFmCost.BeginFrame();
             _host?.Update();
         }
 
@@ -74,6 +75,7 @@ namespace SeasonReview
         {
             if (_stopped) return null;
             _stopped = true;
+            InFmCost.Configure(null, false, false);
             string problem = null;
             try { Plugin.L?.LogInfo("Yagobi core " + Plugin.Version + ": stopping (hot swap)"); } catch (Exception) { }
             try { _host?.Shutdown(); } catch (Exception e) { problem = "host: " + e.Message; }

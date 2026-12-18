@@ -201,6 +201,7 @@ namespace SeasonReview
             if (_d.LongestUnbeatenRun >= 5) paper.Side.Add(_s.Format("paper.side.unbeaten", ("count", N(_d.LongestUnbeatenRun))));
             paper.Stats.Add((_s.Get("tile.points"), N(_d.PointsFromTable ?? total.Points)));
             paper.Stats.Add((_s.Get("tile.goals"), $"{total.GoalsFor}-{total.GoalsAgainst}"));
+            GxRecentPoints(paper.Stats);   // GX07: one record on the existing front page.
             paper.Stats.Add((_s.Get("paper.stat.cleansheets"), N(LeagueMatches().Count(m => m.GoalsAgainst == 0))));
             paper.Stats.Add((_s.Get("paper.stat.badges"), _s.Format("mgr.badges.value", ("count", N(_d.BadgeScore ?? 0)))));
             DateTime today = _d.Date?.Date ?? DateTime.Today;
@@ -297,7 +298,7 @@ namespace SeasonReview
 
         // ── Home fortress ──────────────────────────────────────────────────
 
-        private static int FortressLevel(double ppg) => ppg >= 2.3 ? 4 : ppg >= 1.9 ? 3 : ppg >= 1.5 ? 2 : ppg >= 1.0 ? 1 : 0;
+        internal static int FortressLevel(double ppg) => ppg >= 2.3 ? 4 : ppg >= 1.9 ? 3 : ppg >= 1.5 ? 2 : ppg >= 1.0 ? 1 : 0;
 
         private int? _fortress;
 
@@ -463,7 +464,7 @@ namespace SeasonReview
         }
 
         private static readonly double[] ArmySteps = { 0.8, 1.2, 1.6, 2.0 };
-        private static int ArmyLevel(double ppg) => ppg >= ArmySteps[3] ? 4 : ppg >= ArmySteps[2] ? 3 : ppg >= ArmySteps[1] ? 2 : ppg >= ArmySteps[0] ? 1 : 0;
+        internal static int ArmyLevel(double ppg) => ppg >= ArmySteps[3] ? 4 : ppg >= ArmySteps[2] ? 3 : ppg >= ArmySteps[1] ? 2 : ppg >= ArmySteps[0] ? 1 : 0;
         private static readonly string[] ArmyIcons = { "🛋️", "🧳", "🚩", "⚔️", "👑" };
 
         /// <summary>
@@ -672,15 +673,41 @@ namespace SeasonReview
                 AssistsHeader = _s.Get("cards.assists"), GoalsLabel = _s.Get("cards.goals"), AssistsLabel = _s.Get("cards.assists"), AppsLabel = _s.Get("players.apps"),
             };
             for (int i = 0; i <= 3; i++) cards.TierNames.Add(_s.Get("cards.tier." + i));
+
+            // yu5-player-pro. No match history is available here. Use the dashboard's three
+            // season-only fallbacks, comparing actual squad objects, never display names.
+            bool ko = _s.Code == "ko";
+            cards.RankTitle = ko ? "팀 안 순위" : "Squad rank";
+            cards.AverageLabel = ko ? "평균" : "Avg";
+            bool Keeper(PlayerSeason p) => p.Position == "GK" || p.PositionLine == 0;
+            var pool = _d.Squad.Where(q => q.Minutes >= 90 && !string.IsNullOrWhiteSpace(q.Name)).ToLookup(Keeper);
             foreach (var p in players)
             {
                 string note = p == _d.PlayerOfTheSeason ? _s.Get("cards.mvp") : p.Age > 0 && p.Age <= 21 ? _s.Get("cards.young") : null;
-                cards.Cards.Add(new PlayerCardEntry(p.Name, p.Position, p.Age, Rating(p), CardTier(p.AverageRating), Apps(p), p.Goals, p.Assists,
-                    Portrait(p.Name, p.PersonId), p.SquadNumber, note));
+                var card = new PlayerCardEntry(p.Name, p.Position, p.Age, Rating(p), CardTier(p.AverageRating), Apps(p), p.Goals, p.Assists,
+                    Portrait(p.Name, p.PersonId), p.SquadNumber, note);
+                cards.Cards.Add(card);
+                if (p.Minutes < 90 || string.IsNullOrWhiteSpace(p.Name)) continue;
+                void Rank(string label, Func<PlayerSeason, double?> read, bool rating = false)
+                {
+                    if (read(p) is not double mine) return;
+                    var values = pool[Keeper(p)].Select(read).Where(v => v.HasValue).Select(v => v.Value).ToArray();
+                    if (values.Length < 2 || values.Max() <= 0) return;
+                    double mean = values.Average(), scale = rating ? 10 : values.Max();
+                    int Percent(double v) => (int)Math.Round(v * 100 / scale);
+                    card.TeamRanks.Add(new CardRank(label, 1 + values.Count(v => v > mine), values.Length,
+                        rating ? _s.Decimal(mine) : N((int)mine), _s.Decimal(mean), Percent(mine), Percent(mean)));
+                }
+                Rank(ko ? "평점" : "Rtg", q => q.AverageRating > 0 && q.AverageRating <= 10 ? q.AverageRating : (double?)null, true);
+                Rank(ko ? "출전 분" : "Min", q => q.Minutes);
+                Rank(ko ? "선발" : "Starts", q => KnownStarts(q));
             }
             section.Add(new Subheading { Text = _s.Get("cards.title") });
             section.Add(cards);
-            section.Add(new Note { Text = _s.Get("cards.note") });
+            string rankNote = cards.Cards.Any(c => c.TeamRanks.Count > 0)
+                ? (ko ? " · 팀 안 순위는 90분 이상 뛴 필드 선수와 골키퍼를 따로 비교합니다."
+                      : " · Ranks among outfield players or goalkeepers with 90+ minutes.") : "";
+            section.Add(new Note { Text = _s.Get("cards.note") + rankNote });
         }
 
         private void AddGrowthChart(ReportSection section)

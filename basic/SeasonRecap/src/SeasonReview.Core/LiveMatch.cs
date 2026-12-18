@@ -27,14 +27,47 @@ namespace SeasonReview
             public string updated, club, division;
             public List<Row> table = new();
             public List<Score> scores = new();
+            /// <summary>ft-cup-v3b (Fable FIX-1): the live match's own competition list, only for the in-FM FT card (internal = never sent to the page).</summary>
+            internal List<Score> cupScores;
             /// <summary>v5.13: our own match with its numbers, while it is live.</summary>
             public Detail match;
+            /// <summary>Fable 611 FIX-1: true only while the in-FM lab channel is on (null = omitted).</summary>
+            public bool? infm;
+            public string ngWho;   // ng-web-v1
         }
 
         /// <summary>v5.13: one of our matches as the game's match-stats screens show it.</summary>
+        /// <summary>club-col-v1: '#rrggbb' / 'RRGGBBAA' / 'RGBA(r, g, b, a)' (0–1) → '#rrggbb'; anything else → null.</summary>
+        internal static string HexColour(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var s = raw.Trim();
+            if (s.StartsWith("#")) s = s.Substring(1);
+            if (s.Length == 8) s = s.Substring(0, 6);
+            if (s.Length == 6 && uint.TryParse(s, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out _)) return "#" + s.ToLowerInvariant();
+            if (!s.StartsWith("RGBA(", StringComparison.OrdinalIgnoreCase) || !s.EndsWith(")")) return null;
+            var parts = s.Substring(5, s.Length - 6).Split(',');
+            if (parts.Length < 3) return null;
+            var sb = new System.Text.StringBuilder("#");
+            for (int i = 0; i < 3; i++)
+            {
+                if (!float.TryParse(parts[i].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) || !float.IsFinite(v) || v < 0f || v > 1f) return null;
+                sb.Append(((int)Math.Round(v * 255f)).ToString("x2"));
+            }
+            return sb.ToString();
+        }
+
         internal sealed class Detail
         {
+            internal DateTime TickSeen, ConditionSeen, RatingSeen;
+            internal string CompetitionType, Added, HomePrimary, HomeSecondary, AwayPrimary, AwaySecondary, HomeKit, AwayKit;
+            internal bool IsPlayOff, SecondLeg;
+            internal int? AggHome, AggAway;
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
+            internal string matchClock; // MatchTime only, never a scheduled kick-off or latest-score time
+            public TacticTimeline.Change[] tacTl;
+            /// <summary>club-col-v1 (jacob '우리 팀 파란색이랑 정보창 파란색이랑 달라'): FM's own club primary colours (#rrggbb, what FM's scoreboard shows), null when unknown.</summary>
+            public string hcol, acol;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
             /// <summary>v5.18.4: two more screen values, to tell the in-match tactics screen from the match view.</summary>
@@ -44,7 +77,7 @@ namespace SeasonReview
             /// <summary>mgr-h2h-v1: the home and away managers' names (null when unknown or the post is empty).</summary>
             public string hMgr, aMgr;
             public long? homeLogo, awayLogo;
-            public bool live, done, mineHome;
+            public bool live, done, mineHome, homeWon, awayWon;
             public int? att;
             public double? potmRating;
             /// <summary>Team numbers by the game's own names (TotalShots, ExpectedGoals, ...), home and away.</summary>
@@ -130,12 +163,12 @@ namespace SeasonReview
             {
                 if (f == null) return null;
                 var pitch = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var p in f.Items(key)) { var n = SeasonDataBuilder.Text(p.Get("Player.Name")); if (n != null) pitch.Add(n); }
+                foreach (var p in f.Items(key)) { var n = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name"))); if (n != null) pitch.Add(n); }
                 if (pitch.Count == 0) return null;
                 var list = new List<Bench>();
                 foreach (var p in f.Items(key + SeasonSpec.MatchPlayersFull))
                 {
-                    string name = SeasonDataBuilder.Text(p.Get("Player.Name"));
+                    string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name")));
                     if (name == null || pitch.Contains(name) || list.Any(b => b.name == name)) continue;
                     var rating = Num(p.Get("TotalRating"));
                     if (rating is double r && r > 0) continue; // played and went off
@@ -162,19 +195,19 @@ namespace SeasonReview
                         foreach (var nk in new[] { "Player.Person.Name" })
                         {
                             var n = SeasonDataBuilder.Text(q.Get(nk));
-                            if (n != null && !by.ContainsKey(n)) by[n] = q;
+                            if (n != null && !by.TryAdd(n, q)) by[n] = null;
                         }
                 int hit = 0;
                 foreach (var m in men)
                 {
-                    if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
-                    var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
+                    if (m.name == null || !by.TryGetValue(m.name, out var q) || q == null) continue;
+                    var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; m.ConditionSeen = DateTime.UtcNow; hit++; }
                     m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf;
                     var b1 = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")); var b2 = b1 == null ? SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) : null;
                     var b3 = b1 == null && b2 == null ? SeasonDataBuilder.Text(q.Get("Player.Person.BodyLanguage.InteractionBodyLanguageString")) : null;
                     if (b1 != null) BodyHit[0]++; else if (b2 != null) BodyHit[1]++; else if (b3 != null) BodyHit[2]++;
                     m.body = b1 ?? b2 ?? b3 ?? m.body;   // body-probe-v1 (+ Fable r2: count which path answers, 'body hit a/b/c' on the read log)
-                    lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, DateTime.UtcNow);   // read-diet-v1
+                    lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, c.HasValue ? m.ConditionSeen : DateTime.UtcNow);   // read-diet-v1
                 }
                 return hit;
             }
@@ -200,10 +233,97 @@ namespace SeasonReview
         /// ratings come every 5 s. The condition moves about 1 a minute, so the flags/score tick carries the big list half as often.</summary>
         public static bool TickCondNow;
         /// <summary>pp-fast-v1: whether this tick also asks the ratings on the pitch and the live condition: every 5 s while a match is live.</summary>
+        // These observations are taken on the same main thread as the existing web feed.
+        private static string _flagHome, _flagAway, _flagDate, _flagTime, _flagPlay, _flagReplay;
+        private static DateTime _flagAt, _clockMovedAt, _lastPlayerAsk;
+        private static bool _freshPlayersWanted;
+        private static string _lagHome, _lagAway, _lagDate;
+        private static int _lagLines, _lastLag;
+        private static DateTime _nextLagLog;
+
+        internal static void ObserveFlags(string time, string playing, string replay)
+        {
+            var m = _last?.match;
+            var now = DateTime.UtcNow;
+            bool same = m != null && _flagHome == m.home && _flagAway == m.away && _flagDate == m.date;
+            if (!same || ClockSeconds(time) < 0) _clockMovedAt = default;
+            else if (time != _flagTime && ClockSeconds(_flagTime) >= 0) _clockMovedAt = now;
+            _flagAt = now; _flagTime = time; _flagPlay = playing; _flagReplay = replay;
+            _flagHome = m?.home; _flagAway = m?.away; _flagDate = m?.date;
+        }
+
+        internal static int ClockSeconds(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return -1;
+            var s = text.AsSpan().Trim().TrimEnd('′').TrimEnd('\'').Trim();
+            int colon = s.IndexOf(':');
+            var min = colon < 0 ? s : s.Slice(0, colon);
+            int plus = min.IndexOf('+');
+            static bool Number(ReadOnlySpan<char> v, out int n) => int.TryParse(v.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out n) && n <= 180;
+            if (!Number(plus < 0 ? min : min.Slice(0, plus), out int minutes)) return -1;
+            if (plus >= 0) { if (!Number(min.Slice(plus + 1), out int extra)) return -1; minutes += extra; }
+            int sec = 0;
+            if (colon >= 0 && (!Number(s.Slice(colon + 1), out sec) || sec > 59)) return -1;
+            return minutes <= 180 ? minutes * 60 + sec : -1;
+        }
+
+        private static bool HaveFlags(Detail m, DateTime now) =>
+            m != null && _flagHome == m.home && _flagAway == m.away && _flagDate == m.date &&
+            now >= _flagAt && (now - _flagAt).TotalSeconds <= 3 && ClockSeconds(_flagTime) >= 0;
+
+        internal static string BoardClock(string tick, DateTime now, bool diagnose)
+        {
+            var m = _last?.match;
+            if (!HaveFlags(m, now)) return tick;
+            if (diagnose) {
+                if (_lagHome != m.home || _lagAway != m.away || _lagDate != m.date) {
+                    _lagHome = m.home; _lagAway = m.away; _lagDate = m.date;
+                    _lastLag = _lagLines = 0; _nextLagLog = default;
+                }
+                int seconds = ClockSeconds(tick);
+                int lag = seconds < 0 ? 0 : ClockSeconds(_flagTime) - seconds;
+                if (lag > 5 && lag != _lastLag && _lagLines < 10 && now >= _nextLagLog) {
+                    _lagLines++; _nextLagLog = now.AddSeconds(5);
+                    LiveHub.Trace?.Invoke($"[fresh] lag {lag} s (flags {_flagTime}, tick {tick}, measured before display)");
+                }
+                _lastLag = lag;
+            }
+            return _flagTime;
+        }
+
+        private static bool RunningForPlayers(Detail m, DateTime now)
+        {
+            if (m == null || !m.live || m.done || m.replay == "True" || m.playing == "False") return false;
+            string period = m.period ?? "";
+            if (period.IndexOf("break", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("halftime", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("half time", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("half-time", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("fulltime", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period == "HT" || period == "FT" || period.Contains("하프타임") || period.Contains("종료")) return false;
+            if (HaveFlags(m, now)) return _flagPlay != "False" && _flagReplay != "True" && ClockSeconds(_flagTime) > 0 &&
+                (_flagPlay == "True" || (now - _clockMovedAt).TotalSeconds <= 2);
+            return m.playing == "True" && ClockSeconds(m.time) > 0 && (now - m.TickSeen).TotalSeconds <= 3;
+        }
+
+        internal static string RequestFreshPlayers(DateTime now)
+        {
+            var m = _last?.match;
+            if (!RunningForPlayers(m, now)) { _freshPlayersWanted = false; return "stopped/no clock"; }
+            if ((now - m.ConditionSeen).TotalSeconds <= 3 && (now - m.RatingSeen).TotalSeconds <= 3) return "current";
+            if ((now - _lastPlayerAsk).TotalSeconds >= 1) { _freshPlayersWanted = true; _lastPlayerAsk = now; }
+            return "waiting for player tick";
+        }
+
         public static bool WantTickPlayers()
         {
             var now = DateTime.UtcNow;
             if (!LiveNow || _last?.match == null) { lock (_subAsks) _subAsks.Clear(); return false; }
+            bool urgent = _freshPlayersWanted && (now - _lastPlayerAsk).TotalSeconds <= 2 && RunningForPlayers(_last.match, now);
+            _freshPlayersWanted = false;
+            if (urgent && (now - _tickPAsked).TotalSeconds >= 1) {
+                _tickPAsked = _tickCAsked = now; TickCondNow = true; return true;
+            }
             if ((now - _tickPAsked).TotalSeconds < 5) return false;
             _tickPAsked = now; TickCondNow = (now - _tickCAsked).TotalSeconds >= 9.5; if (TickCondNow) _tickCAsked = now; return true;
         }
@@ -212,39 +332,61 @@ namespace SeasonReview
         private static int TickPlayers(GameRecord r, Detail d)
         {
             int n = 0;
+            var readAt = DateTime.UtcNow;
             try
             {
                 foreach (var (key, men) in new[] { (SeasonSpec.TickHome, d.hMen), (SeasonSpec.TickAway, d.aMen) })
                 {
                     var side = r.Items(SeasonSpec.MatchView + key).FirstOrDefault(); if (side == null || men == null) continue;
                     var rows = side.Items(SeasonSpec.TickMen); if (rows.Count == 0) continue;
-                    var known = new HashSet<string>(men.Where(x => x.name != null).Select(x => x.name), StringComparer.Ordinal);
+                    // The short tick has no shirt numbers. Leave namesakes for the full read.
+                    var known = new Dictionary<string, Man>(men.Count, StringComparer.Ordinal);
+                    foreach (var man in men)
+                        if (man?.name != null && !known.TryAdd(man.name, man)) known[man.name] = null;
                     foreach (var p in rows)
                     {
-                        var name = SeasonDataBuilder.Text(p.Get("Player.Name")); if (name == null) continue;
-                        if (!known.Contains(name))
+                        var name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name"))); if (name == null) continue;
+                        if (!known.TryGetValue(name, out var man))
                         {
                             if (DateTime.UtcNow - _subAsk > TimeSpan.FromSeconds(8))
                                 lock (_subAsks) { _subAsks.TryGetValue(name, out var k); if (k < 3) { _subAsks[name] = k + 1; _subAsk = DateTime.UtcNow; ReadWanted = true; SubAskNote = "tick sub ask " + name + " " + (k + 1); } }
                             continue;
                         }
+                        if (man == null) continue;
                         var rt = Num(p.Get("TotalRating"));
-                        if (rt is double v && v > 0 && v <= 10) { var rr = Math.Round(v, 1); var man = men.First(x => x.name == name); if (man.rating != rr) { man.rating = rr; n++; } }
+                        if (rt is double v && v > 0 && v <= 10)
+                        {
+                            man.RatingSeen = readAt;
+                            if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.RatingSeen = readAt;
+                            var rr = Math.Round(v, 1);
+                            if (man.rating != rr) { man.rating = rr; n++; }
+                        }
+                        else if (rt is double z && z == 0 && man.rating.HasValue) { man.rating = null; n++; }   // Fable c36 FIX-3: only an answered 0 clears
                     }
                 }
                 var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
                 if (lc != null)
                 {
                     var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
-                    foreach (var q in lc.Items(SeasonSpec.MatchLiveAll)) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.ContainsKey(nm)) by[nm] = q; }
+                    foreach (var q in lc.Items(SeasonSpec.MatchLiveAll)) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.TryAdd(nm, q)) by[nm] = null; }
                     foreach (var men in new[] { d.hMen, d.aMen })
                         if (men != null)
                             foreach (var m in men)
                             {
-                                if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
-                                var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c == null) continue;
+                                if (m.name == null || by.Count == 0) continue;
+                                // No condition query on most ticks. A sampled list with a missing
+                                // or ambiguous row, however, must not keep an old low warning.
+                                // Fable c36 FIX-2: not found / namesake / no value = keep the last value (the full read does the same).
+                                if (!by.TryGetValue(m.name, out var q) || q == null) continue;
+                                var c = CondOf(q, "Player.Condition", "Player.Condition");
+                                if (c == null) continue;
+                                if (c.HasValue)
+                                {
+                                    m.ConditionSeen = readAt;
+                                    if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.ConditionSeen = readAt;
+                                }
                                 if (m.cond != c) { m.cond = c; n++; }
-                                lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, DateTime.UtcNow); }
+                                lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, readAt); }
                             }
                 }
             }
@@ -257,6 +399,27 @@ namespace SeasonReview
         public static void TickPNotSent() { _tickPAsked = DateTime.MinValue; if (TickCondNow) _tickCAsked = DateTime.MinValue; }
         public static string SubAskNote;   // Fable r2 P1: shown once on the next full read's note line
 
+        // Full reads replace the Man objects. Carry timestamps, never substitute a previous
+        // number for a missing one. Ignore ambiguous rows and different shirt numbers.
+        internal static void KeepPlayerTimes(List<Man> incoming, List<Man> previous)
+        {
+            if (incoming == null || previous == null) return;
+            foreach (var man in incoming)
+            {
+                if (man?.name == null || (man.ConditionSeen != default && man.RatingSeen != default)) continue;
+                Man old = null;
+                foreach (var candidate in previous)
+                {
+                    if (candidate?.name != man.name || candidate.no != man.no) continue;
+                    if (old != null) { old = null; break; }
+                    old = candidate;
+                }
+                if (old == null) continue;
+                if (man.ConditionSeen == default) man.ConditionSeen = old.ConditionSeen;
+                if (man.RatingSeen == default) man.RatingSeen = old.RatingSeen;
+            }
+        }
+
         private static int CondKept(List<Man> men)
         {
             if (men == null) return 0;
@@ -265,7 +428,7 @@ namespace SeasonReview
                 foreach (var m in men)
                 {
                     if (m.name == null || !CondCache.TryGetValue(m.name, out var v) || (now - v.at).TotalSeconds > 90) continue;
-                    if (v.cond != null) { m.cond = v.cond; n++; }
+                    if (v.cond != null) { m.cond = v.cond; m.ConditionSeen = v.at; n++; }
                     m.perf = v.perf ?? m.perf; m.body = v.body ?? m.body;
                 }
             return n;
@@ -281,7 +444,7 @@ namespace SeasonReview
                 var list = new List<Bench>();
                 foreach (var p in b.Items(key))
                 {
-                    string name = SeasonDataBuilder.Text(p.Get("Person.Name"));
+                    string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Person.Name")));
                     if (name == null || gone.Contains(name) || list.Any(x => x.name == name)) continue;
                     if (SeasonDataBuilder.Bool(p.Get("Player.MatchWasSubbedOn"))) continue;
                     var sharp = Num(p.Get("Player.Sharpness"));
@@ -302,8 +465,11 @@ namespace SeasonReview
             public string name;
             public int? no, goals, assists, shots, onTarget, passes, passesOk, keyPasses, dribbles, tackles, interceptions, lost, fouls, saves;
             public double? rating, xg, xa, km;
+            public int? aerialOk, aerial; // preserve real 0/3, distinct from missing extras
             /// <summary>Condition in percent as the game shows it (null when it gave none).</summary>
             public int? cond;
+            // Per player. Internal fields never change the live JSON contract.
+            internal DateTime ConditionSeen, RatingSeen;
             public bool yellow, red;
             /// <summary>v5.14.2: the minute he came on or went off (null when the game gave none).</summary>
             public int? on, off;
@@ -358,7 +524,12 @@ namespace SeasonReview
 
         private static Dictionary<string, double> MergeStats(Dictionary<string, double> old, Dictionary<string, double> now)
         {
-            if (old == null || old.Count <= now.Count) return now;
+            if (old == null) return now;
+            // A sparse tick may supply only a previously missing field (including 0.00).
+            // Preserve other known keys even when the two dictionaries have the same size.
+            bool complete = old.Count <= now.Count;
+            if (complete) foreach (var key in old.Keys) if (!now.ContainsKey(key)) { complete = false; break; }
+            if (complete) return now;
             var d = new Dictionary<string, double>(old, StringComparer.Ordinal);
             foreach (var kv in now) d[kv.Key] = kv.Value;
             return d;
@@ -370,7 +541,7 @@ namespace SeasonReview
             new[] { "ExpectedGoals", "ExpectedGoals" }, new[] { "Corners", "Corners" }, new[] { "Fouls", "FoulsMade" },
         };
 
-        /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 1 and 100.</summary>
+        /// <summary>"92%" or 92 or 9200 (hundredths) as a whole percentage between 0 and 100.</summary>
         internal static int? CondOf(GameRecord p) => CondOf(p, "Player.ConditionString", "Player.Condition");
 
         private static int? CondOf(GameRecord p, string text, string number)
@@ -379,7 +550,7 @@ namespace SeasonReview
             if (n == null) return null;
             double v = n.Value;
             if (v > 100 && v <= 10000) v /= 100;
-            return v >= 1 && v <= 100 ? (int?)Math.Round(v) : null;
+            return v >= 1 && v <= 100 ? (int?)Math.Round(v) : null;   // Fable c36 FIX-1: 0 = no answer (keeps CondOf ?? fallbacks)
         }
 
         private static Dictionary<string, double> ExtrasOf(GameRecord p)
@@ -418,7 +589,7 @@ namespace SeasonReview
                     m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
                     m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel")) ?? m.bodyLv;
                     m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType")) ?? m.bodyCh;
-                    var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
+                    var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) { m.cond = lc; m.ConditionSeen = DateTime.UtcNow; }   // cond-live-v1: the live match condition wins over the squad value
                     m.mor = SeasonDataBuilder.Text(q.Get("Morale")) ?? m.mor; m.perf = SeasonDataBuilder.Text(q.Get("Performance")) ?? m.perf;
                 }
             }
@@ -429,18 +600,20 @@ namespace SeasonReview
         private static List<Man> MenOf(List<GameRecord> rows)
         {
             var list = new List<Man>();
+            var readAt = DateTime.UtcNow;
             foreach (var p in rows)
             {
-                string name = SeasonDataBuilder.Text(p.Get("Player.Name"));
+                string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name")));
                 if (name == null) continue;
                 var rating = Num(p.Get("TotalRating"));
-                list.Add(new Man
+                var man = new Man
                 {
                     name = name, no = Whole(p.Get("SquadNumber")),
                     rating = rating is double r && r > 0 && r <= 10 ? Math.Round(r, 1) : null,
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
                     onTarget = Whole(p.Get("ShotsOnTarget")), xg = Num(p.Get("ExpectedGoals")), xa = Num(p.Get("ExpectedAssists")),
                     passes = Whole(p.Get("PassAttempts")), passesOk = Whole(p.Get("PassCompleted")), keyPasses = Whole(p.Get("KeyPasses")),
+                    aerial = Whole(p.Get("AerialDuelsAttempted")), aerialOk = Whole(p.Get("AerialDuelsCompleted")),
                     dribbles = Whole(p.Get("DribblesMade")), tackles = Whole(p.Get("TackleCompleted")),
                     interceptions = Whole(p.Get("Interceptions")), lost = Whole(p.Get("PossessionLost")), fouls = Whole(p.Get("FoulsMade")),
                     saves = Whole(p.Get("TotalSaves")), km = Num(p.Get("DistanceRan")),
@@ -449,7 +622,10 @@ namespace SeasonReview
                     body = SeasonDataBuilder.Text(p.Get("MatchPlayer.BodyLanguage.InteractionBodyLanguageString")), perf = SeasonDataBuilder.Text(p.Get("MatchPlayer.Performance")), mor = SeasonDataBuilder.Text(p.Get("MatchPlayer.Morale")),
                     on = Minute(p, "Player.CameOnMinute", "CameOnMinute"), off = Minute(p, "Player.CameOffMinute", "CameOffMinute"),
                     gone = p.Get(GoneKey) == "True" ? true : null,
-                });
+                };
+                if (man.cond.HasValue) man.ConditionSeen = readAt;
+                if (man.rating.HasValue) man.RatingSeen = readAt;
+                list.Add(man);
             }
             return list.Count > 0 ? list : null;
         }
@@ -460,22 +636,27 @@ namespace SeasonReview
         public static string Note, NoteLogged, Note2;
 
         /// <summary>The fixture record of <paramref name="key"/> with the away half (read separately) folded in. Never throws.</summary>
-        public static GameRecord Fixture(GameRecord r, string key)
+        public static GameRecord Fixture(GameRecord r, string key) => FixtureCore(r, key, true);
+
+        private static GameRecord FixtureCore(GameRecord r, string key, bool diagnostics)
         {
             try
             {
                 var f = r.Items(key).FirstOrDefault();
                 var b = r.Items(key + SeasonSpec.MatchAwayKey).FirstOrDefault();
-                try
+                if (diagnostics)
                 {
-                    string Team(GameRecord x) => x == null ? "-" : x.Values.Count(v => v.Key.StartsWith("Stats.", StringComparison.Ordinal) && v.Value != null).ToString();
-                    string Count(GameRecord x, string k) => x == null ? "-" : x.Items(k).Count + (x.ListNotes.TryGetValue(k, out var n) ? " (" + n + ")" : "");
-                    Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
-                        ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
-                        ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
-                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f, b) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                    try
+                    {
+                        string Team(GameRecord x) => x == null ? "-" : x.Values.Count(v => v.Key.StartsWith("Stats.", StringComparison.Ordinal) && v.Value != null).ToString();
+                        string Count(GameRecord x, string k) => x == null ? "-" : x.Items(k).Count + (x.ListNotes.TryGetValue(k, out var n) ? " (" + n + ")" : "");
+                        Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
+                            ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
+                            ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
+                            "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f, b) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                    }
+                    catch (Exception) { }
                 }
-                catch (Exception) { }
                 if (key == SeasonSpec.MatchLast) return LastPair(f, b);
                 if (f != null && b != null)
                     foreach (var value in b.Values.ToList())
@@ -602,6 +783,13 @@ namespace SeasonReview
                 var rating = Num(p.Get("TotalRating"));
                 return rating is double x && x > 0; // unused substitutes have no rating
             }).ToList();
+            // sub-new-v1 (GitHub #307 '선수 교체 했는데 반영 안됨'): a man who just came on has no rating yet, so he was missing from the
+            // rated list and, with the counts equal, the man he replaced was never marked gone. FM's on-pitch list is who is on now.
+            if (all.Count > 0)
+            {
+                var rated = new HashSet<string>(all.Select(p => SeasonDataBuilder.Text(p.Get("Player.Name"))).Where(n => n != null), StringComparer.Ordinal);
+                foreach (var p in pitch) { var n = SeasonDataBuilder.Text(p.Get("Player.Name")); if (n != null && rated.Add(n)) all.Add(p); }
+            }
             if (!(all.Count >= pitch.Count && all.Count > 0)) return pitch;
             // v5.23.1 (idle QA 12-04: the 평점 포메 card kept Fry after his half-time sub and never showed Lund): FM leaves the
             // minute off empty, but its on-pitch list is who is on the pitch now. Everyone else in the full list has gone off.
@@ -637,7 +825,8 @@ namespace SeasonReview
                     hs = SeasonDataBuilder.Text(f.Get("MatchHomeScore")) ?? SeasonDataBuilder.Text(f.Get("HomeScore")),
                     @as = SeasonDataBuilder.Text(f.Get("MatchAwayScore")) ?? SeasonDataBuilder.Text(f.Get("AwayScore")),
                     overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"), commentary = f.Get("MatchIsCommentaryOnly"), banner = f.Get("MatchEventBannerVisibility"), period = SeasonDataBuilder.Text(f.Get("MatchStatePeriod")), mscore = SeasonDataBuilder.Text(f.Get("MatchScore")),
-                    live = live, done = done,
+                    live = live, done = done, homeWon = SeasonDataBuilder.Bool(f.Get("HomeTeamWon")), awayWon = SeasonDataBuilder.Bool(f.Get("AwayTeamWon")),
+                    matchClock = clock,
                     time = (live ? clock : null) ?? SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     comp = SeasonDataBuilder.Text(f.Get("Competition.Name")), stage = SeasonDataBuilder.Text(f.Get("StageName")),
                     date = day,
@@ -650,6 +839,17 @@ namespace SeasonReview
                     hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
                 if (live && !done) { int sl = LiveHub.Slice, lc = LiveHub.LeadCur; if (sl >= 0) det.cs = sl; if (lc >= 0) det.lcs = lc; }
+                // Optional display fields are requested on the full fixture read only.
+                if (f.Get("Competition.Name") != null) {
+                    det.CompetitionType = f.Get("Competition.Type");
+                    det.IsPlayOff = SeasonDataBuilder.Bool(f.Get("IsPlayOffs")); det.SecondLeg = SeasonDataBuilder.Bool(f.Get("IsSecondLeg"));
+                    det.AggHome = Whole(f.Get("AggregateHomeScore")); det.AggAway = Whole(f.Get("AggregateAwayScore"));
+                    det.Added = f.Get("AddedTime") ?? f.Get("MatchInjuryTime");
+                    det.HomePrimary = f.Get("HomeTeam.PrimaryColour"); det.HomeSecondary = f.Get("HomeTeam.SecondaryColour");
+                    det.AwayPrimary = f.Get("AwayTeam.PrimaryColour"); det.AwaySecondary = f.Get("AwayTeam.SecondaryColour");
+                    det.hcol = HexColour(det.HomePrimary); det.acol = HexColour(det.AwayPrimary);
+                    det.HomeKit = f.Get("MatchHomeKitColour"); det.AwayKit = f.Get("MatchAwayKitColour");
+                }
                 XiOf(det, f);
                 return det;
             }
@@ -703,11 +903,17 @@ namespace SeasonReview
                 });
             }
             result.table = result.table.OrderBy(x => x.pos ?? int.MaxValue).ToList();
-            foreach (var f in r.Items(SeasonSpec.LiveScores))
+            // ft-cup-v3b (Fable FIX-1): the league list goes to the page as before; the cup list (asked only for the in-FM FT card) stays apart
+            var leagueItems = r.Items(SeasonSpec.LiveScores);
+            _leagueScoresEmpty = leagueItems.Count == 0;
+            foreach (var f in leagueItems) { var sc = MakeScore(f); if (sc != null) result.scores.Add(sc); }
+            var cupItems = r.Items(SeasonSpec.LiveScoresCup);
+            if (cupItems.Count > 0) { _cupSeen = Math.Max(_cupSeen, cupItems.Count); result.cupScores = new List<Score>(cupItems.Count); foreach (var f in cupItems) { var sc = MakeScore(f); if (sc != null) result.cupScores.Add(sc); } }
+            Score MakeScore(GameRecord f)
             {
                 string home = SeasonDataBuilder.Text(f.Get("HomeTeam.Name")), away = SeasonDataBuilder.Text(f.Get("AwayTeam.Name"));
-                if (home == null || away == null) continue;
-                result.scores.Add(new Score
+                if (home == null || away == null) return null;
+                return new Score
                 {
                     home = home, away = away,
                     homeLogo = TrophyPack.DatabaseId(f.Get("HomeTeam.Club.UniqueId")),
@@ -716,7 +922,7 @@ namespace SeasonReview
                     live = f.Get("IsLiveMatch") == "True", done = f.Get("HasResult") == "True",
                     time = SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     mine = home == result.club || away == result.club,
-                });
+                };
             }
             // v5.13: our own match, live: the next fixture while it is being played, else the last one if it still says live.
             bool during = r.Get("IsDuringMatch") == "True" || r.Get("IsViewingMatch") == "True";
@@ -739,6 +945,7 @@ namespace SeasonReview
             {
                 var m = DetailOf(Fixture(r, key), result.club, during, today, rootClock);
                 notes = notes == null ? Note : notes + " || " + Note;
+                if (m != null && (m.home == result.club || m.away == result.club)) NoteFullTimeCandidate(m);
                 if (m == null || !m.live || m.home != result.club && m.away != result.club) continue;
                 // The fullest answer wins (the match on screen usually; the next fixture as the fallback).
                 if (result.match == null) { result.match = m; continue; }
@@ -746,7 +953,11 @@ namespace SeasonReview
                 if (m.home != best.home || m.away != best.away) continue; // only the same match may fill gaps
                 if (best.hMen == null && m.hMen != null) { best.hMen = m.hMen; best.aMen = m.aMen ?? best.aMen; }
                 if (best.hBench == null && m.hBench != null) { best.hBench = m.hBench; best.aBench = m.aBench ?? best.aBench; }
-                if (best.hStats == null && m.hStats != null) { best.hStats = m.hStats; best.aStats = m.aStats ?? best.aStats; }
+                if (best.date == m.date)
+                {
+                    best.hStats ??= m.hStats;
+                    best.aStats ??= m.aStats;
+                }
                 best.hs = best.hs ?? m.hs; best.@as = best.@as ?? m.@as;
             }
             Note = notes;
@@ -764,13 +975,21 @@ namespace SeasonReview
                     if (first != null) Note += " first: " + string.Join(", ", first.Values.Select(kv => kv.Key + "=" + kv.Value));
                 }
                 // cond-live-v4: the live condition from the match's own player lists (by name) wins over the stats rows' frozen value
+                var prev = _last?.match;
+                if (m != null && (prev == null || prev.done || prev.date != m.date || prev.home != m.home ||
+                    prev.away != m.away || prev.mineHome != m.mineHome))
+                {
+                    lock (CondCache) CondCache.Clear();
+                }
                 var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
                 if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
                 if (SubAskNote != null) { Note += " || " + SubAskNote; SubAskNote = null; }
                 if (lp != null) Note += $" || body hit {BodyHit[0]}/{BodyHit[1]}/{BodyHit[2]}";
                 if (lp != null)
                 {
-                    int hit = LiveCond(lp, m.hMen) + LiveCond(lp, m.aMen);
+                    int homeHit = LiveCond(lp, m.hMen), awayHit = LiveCond(lp, m.aMen);
+                    int hit = homeHit + awayHit;
+                    if ((m.mineHome ? homeHit : awayHit) > 0) m.ConditionSeen = DateTime.UtcNow;
                     var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5);
                     Note += $" || livep {lp.Items(SeasonSpec.MatchLiveAll).Count} hit {hit}"
                         + (one == null ? "" : " [" + string.Join(", ", one.Values.Where(kv => kv.Value != null).Select(kv => kv.Key + "=" + kv.Value).Take(12)) + "]");
@@ -793,15 +1012,82 @@ namespace SeasonReview
             }
             catch (Exception) { }
             HoldScore(result.match);
+            if (result.match != null) AttachTimeline(result.match);
+            if (result.match != null) NoteFullTimeCandidate(result.match);
+            NoteFtTable(result);
             // ko-gap-v2 (Fable 615 R-1): the full read that the tick asks for when it ends the live state can also find no match node while FM
             // is still settling; dropping _last then stopped the tick (LiveNow false) until the next full read 15-30 s later. For 15 s after
             // the tick ended a live match the old one is kept (not live), so the tick goes on looking and brings it back the moment FM shows it.
             bool keepLast = result.match == null && _last?.match != null && !_last.match.live && !_last.match.done && (DateTime.UtcNow - _liveEndAt).TotalSeconds < 15;
+            if (!keepLast && result.match is { } incoming) {
+                var previous = _last?.match;
+                if (previous != null && incoming.date == previous.date && incoming.home == previous.home && incoming.away == previous.away
+                    && incoming.mineHome == previous.mineHome && !previous.done) {
+                    KeepPlayerTimes(incoming.hMen, previous.hMen);
+                    KeepPlayerTimes(incoming.aMen, previous.aMen);
+                    if (incoming.ConditionSeen == default) incoming.ConditionSeen = previous.ConditionSeen;
+                    incoming.RatingSeen = previous.RatingSeen; incoming.TickSeen = previous.TickSeen;
+                }
+                var men = incoming.mineHome ? incoming.hMen : incoming.aMen;
+                if (men != null) foreach (var man in men) if (man?.rating > 0) { incoming.RatingSeen = DateTime.UtcNow; break; }
+            }
+            if (!keepLast && result.match != null) FullReadVersion++;
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
+            result.infm = InFmPushStore.On ? true : null; result.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
             return JsonSerializer.Serialize(result, Options);
         }
 
+        // EF-3. The full match read alone checks whether to arm the sampler. No disk polling every tick.
+        internal static string TimelineFlag;
+        private static TacticTimeline _timeline;
+        internal static void ResetTimeline() => _timeline = null;
+        private static string TimelineKey(Detail d) => d.home + "|" + d.away + "|" + d.date;
+        private static bool Same(TacticTimeline t, Detail d) =>
+            t != null && d != null && t.Home == d.mineHome && t.Key == TimelineKey(d);
+        private static void AttachTimeline(Detail d)
+        {
+            if (d.date == null) return; // missing metadata cannot re-arm a stopped match
+            if (!Same(_timeline, d)) ResetTimeline();
+            if (!System.IO.File.Exists(TimelineFlag)) return;
+            _timeline ??= new TacticTimeline(TimelineKey(d), d.mineHome);
+            d.tacTl = _timeline.Entries;
+        }
+
+        // The finished fixture can arrive after ClearMatch. Never reuse the data under another key.
+        internal static TacticTimeline.Change[] FinishedTimeline(Detail d) =>
+            Same(_timeline, d) && System.IO.File.Exists(TimelineFlag) ? _timeline.Entries : null;
+
+        internal static TacticTimeline DueTimeline(out int minute)
+        {
+            minute = 0;
+            var t = _timeline;
+            if (t == null || !t.Due(Environment.TickCount64)) return null;
+            var d = _last?.match;
+            if (!Same(t, d) || d.tacTl == null || !d.live || d.done || d.replay == "True" || VizFm.IsFullTime(d.period)
+                || TacticTimeline.Minute(d.matchClock) is not int min) return null;
+            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; return null; }
+            minute = min;
+            return t;
+        }
+
+        internal static int ApplyTimeline(TacticTimeline t, GameRecord raw, int minute)
+        {
+            var d = _last?.match;
+            if (t != _timeline || !Same(t, d) || !LiveNow || !d.live || d.done) return 0;
+            if (!System.IO.File.Exists(TimelineFlag)) { d.tacTl = null; return 0; }
+            int added = t.Take(raw, minute);
+            if (added != 0)
+            {
+                d.tacTl = t.Entries;
+                // The last stats' timestamp stays unchanged. This tick only sampled tactics.
+                LiveHub.PublishMatch(JsonSerializer.Serialize(_last, Options));
+            }
+            return added;
+        }
+
+        // Main-thread sequence for consumers distinguishing full reads from tick merges.
+        internal static long FullReadVersion { get; private set; }
         private static Result _last;
         private static DateTime _liveEndAt = DateTime.MinValue;
         private static string _heldMatch;
@@ -827,7 +1113,7 @@ namespace SeasonReview
 
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
-        public static void Forget() { _last = null; }
+        public static void Forget() => _last = null;
         /// <summary>v5.18 Quick Sub: our club and whether it is the home side of the live match (null when no match is live).</summary>
         public static (string Club, bool Home)? Ours { get { var l = _last; return l?.match == null || !l.match.live ? null : (l.club, l.match.mineHome); } }
         private static int _miss;
@@ -837,6 +1123,605 @@ namespace SeasonReview
         /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
         public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+        internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
+
+        // othergoal: immutable value copies from the latest live read. Never expose mutable FM snapshots.
+        internal readonly record struct OtherScore(string Home, string Away, long? HId, long? AId, int H, int A, string Time);
+        internal readonly record struct OtherRow(string Team, long? Id, int? Pos, int? Pts, int? Gd, bool Mine, string Division);
+        public static int CopyLiveScores(OtherScore[] dst)
+        {
+            var list = _last?.scores; int n = 0;
+            if (dst == null || list == null || MatchNow == null) return 0;
+            foreach (var s in list) {
+                if (n >= dst.Length) break;
+                if (s == null || !s.live || s.done || s.mine || s.home == null || s.away == null) continue;
+                if (int.TryParse(s.hs, out int h) && h >= 0 && int.TryParse(s.@as, out int a) && a >= 0)
+                    dst[n++] = new(s.home, s.away, s.homeLogo, s.awayLogo, h, a, s.time);
+            }
+            return n;
+        }
+        public static int CopyLiveTable(OtherRow[] dst)
+        {
+            var r = _last; int n = 0;
+            if (dst == null || r?.table == null || MatchNow == null || r.table.Count > dst.Length) return 0;
+            foreach (var t in r.table) if (t?.team != null)
+                dst[n++] = new(t.team, t.logo, t.pos, t.points, t.gf - t.ga, t.mine || t.team == r.club, r.division);
+            return n;
+        }
+        // Only the fixture seen live and then finished can own the in-game pass map.
+        internal static string PassMapKey { get; private set; }
+        private static string _ftLiveKey;
+        private static Detail _ftDetail;
+        private static DateTime _ftAt = DateTime.MinValue;
+        internal static string BoardDivision => _last?.division;
+        internal static void BoardLeaguePlace(out int position, out int opening)
+        {
+            position = 0; opening = _ftKickPos ?? 0;
+            var rows = _last?.table;
+            if (rows == null) return;
+            for (int i = 0; i < rows.Count; i++) {
+                var row = rows[i];
+                if (row != null && (row.mine || row.team == _last.club)) { position = row.pos ?? i + 1; break; }
+            }
+        }
+        internal static Detail FullTimeNow => _ftDetail != null && (DateTime.UtcNow - _ftAt).TotalSeconds < 75 ? _ftDetail : null;
+        internal static void NoteFullTimeCandidate(Detail m)
+        {
+            if (m == null || m.replay == "True" || m.home == null || m.away == null) return;
+            string k = (m.date ?? "") + "|" + m.home + "|" + m.away;
+            bool fin = m.done || (!string.IsNullOrEmpty(m.period) && (m.period.Equals("FullTime", StringComparison.OrdinalIgnoreCase) || m.period.Equals("FT", StringComparison.OrdinalIgnoreCase) || m.period.IndexOf("After", StringComparison.OrdinalIgnoreCase) == 0 || m.period.IndexOf("종료", StringComparison.Ordinal) >= 0));
+            if (m.live && !fin) { _ftLiveKey = k; PassMapKey = null; return; }
+            if (!fin || k != _ftLiveKey) return;
+            if (_ftDetail == null || ((_ftDetail.date ?? "") + "|" + _ftDetail.home + "|" + _ftDetail.away) != k) _ftDetail = m;
+            else { _ftDetail.done |= m.done; _ftDetail.homeWon |= m.homeWon; _ftDetail.awayWon |= m.awayWon; _ftDetail.mscore = m.mscore ?? _ftDetail.mscore; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; if (m.hStats != null && m.hStats.Count >= (_ftDetail.hStats?.Count ?? 0)) _ftDetail.hStats = m.hStats; if (m.aStats != null && m.aStats.Count >= (_ftDetail.aStats?.Count ?? 0)) _ftDetail.aStats = m.aStats; }
+            _ftAt = DateTime.UtcNow;
+            if (PassMap.Enabled && !string.IsNullOrEmpty(m.date) && m.period is not ("HT" or "HalfTime" or "전반 종료" or "전반종료"))
+                PassMapKey = k;
+        }
+        /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,
+        /// period, whether we are home, and the game's scorer text; null with no live match. Read only.</summary>
+        public static (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers)? CardNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home, m.away, m.hs, m.@as, m.time, m.period, m.mineHome, m.scorers); } }
+        /// <summary>infm-v1 (Fable R-8): the last goal incident on one side's list (scorer, assist, minute) and how many goal incidents that list has, or null. Read only.</summary>
+        public static (string Scorer, string Assist, string Time, int Count)? LastGoal(bool home)
+        {
+            try
+            {
+                var m = _last?.match; var list = m == null ? null : home ? m.hInc : m.aInc;
+                if (list == null) return null;
+                int n = 0, at = -1;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var t = list[i]?.type ?? "";
+                    if (GoalIncidentKind(t) == 1) { n++; at = i; }   // PC 12-14: FM's types are numbers (1 = goal); the card showed the club name
+                }
+                if (at >= 0) return (list[at].p, list[at].p2, list[at].time, n);
+                return (null, null, null, 0);
+            }
+            catch (Exception) { }
+            return null;
+        }
+        /// <summary>milestone-v1 (lab): how many goals (not own goals) this player has on one side's incident list in the live match. Read only.</summary>
+        public static int GoalsInMatchBy(bool home, string name)
+        {
+            try
+            {
+                var m = _last?.match; var list = m == null ? null : home ? m.hInc : m.aInc;
+                if (list == null || string.IsNullOrWhiteSpace(name)) return 0;
+                string want = name.Trim(); int n = 0;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var inc = list[i];
+                    if (inc != null && GoalIncidentKind(inc.type) == 1 && string.Equals((inc.p ?? "").Trim(), want, StringComparison.OrdinalIgnoreCase)) n++;
+                }
+                return n;
+            }
+            catch (Exception) { return 0; }
+        }
+        /// <summary>infm-goal-v1 (lab): latest goal incident for <paramref name="home"/> (including an opponent own goal),
+        /// total goal incidents recorded for that side, and whether FM marked the fixture finished; null with no live match. Read only.</summary>
+        public static (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? LastGoalNow(bool home)
+        {
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return null;
+            string scorer = null, assist = null, min = null;
+            int count = 0, bestOrder = -1;
+            bool bestOg = false;
+            var ownList = home ? m.hInc : m.aInc;
+            var oppList = home ? m.aInc : m.hInc;
+            var ownMen = home ? m.hMen : m.aMen;
+            var ownBench = home ? m.hBench : m.aBench;
+            var oppMen = home ? m.aMen : m.hMen;
+            var oppBench = home ? m.aBench : m.hBench;
+            if (ownList != null)
+            {
+                for (int i = 0; i < ownList.Count; i++)
+                {
+                    var inc = ownList[i];
+                    if (inc == null) continue;
+                    int kind = GoalIncidentKind(inc.type);
+                    if (kind == 1)
+                    {
+                        count++;
+                        int ord = GoalIncidentOrder(inc.time, i);
+                        if (ord >= bestOrder) { bestOrder = ord; scorer = inc.p; assist = inc.p2; min = inc.time; bestOg = false; }
+                    }
+                    else if (kind == 2 && HasSquadPlayer(oppMen, oppBench, inc.p))
+                    {
+                        count++;
+                        int ord = GoalIncidentOrder(inc.time, i);
+                        if (ord >= bestOrder) { bestOrder = ord; scorer = inc.p; assist = null; min = inc.time; bestOg = true; }
+                    }
+                }
+            }
+            if (oppList != null)
+            {
+                for (int i = 0; i < oppList.Count; i++)
+                {
+                    var inc = oppList[i];
+                    if (inc == null || GoalIncidentKind(inc.type) != 2 || HasSquadPlayer(ownMen, ownBench, inc.p)) continue;
+                    count++;
+                    int ord = GoalIncidentOrder(inc.time, i);
+                    if (ord >= bestOrder) { bestOrder = ord; scorer = inc.p; assist = null; min = inc.time; bestOg = true; }
+                }
+            }
+            return (scorer, assist, min, count, bestOg, m.done);
+        }
+
+        private static bool HasSquadPlayer(List<Man> men, List<Bench> bench, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (men != null)
+                for (int i = 0; i < men.Count; i++)
+                    if (men[i]?.name == name) return true;
+            if (bench != null)
+                for (int i = 0; i < bench.Count; i++)
+                    if (bench[i]?.name == name) return true;
+            return false;
+        }
+
+        private static int GoalIncidentOrder(string time, int index)
+        {
+            if (string.IsNullOrEmpty(time)) return index;
+            int baseMin = 0, added = 0;
+            bool inBase = false, afterPlus = false;
+            for (int i = 0; i < time.Length; i++)
+            {
+                char c = time[i];
+                if (char.IsDigit(c))
+                {
+                    if (!afterPlus) { baseMin = baseMin * 10 + (c - '0'); inBase = true; }
+                    else added = added * 10 + (c - '0');
+                }
+                else if (c == '+' && inBase) afterPlus = true;
+                else if (inBase && !char.IsWhiteSpace(c)) break;
+            }
+            return inBase ? (baseMin * 100 + added) * 100 + index : index;
+        }
+
+        /// <summary>1 = goal / scored penalty, 2 = own goal, 0 = anything else (including missed penalties, disallowed goals, shootout).</summary>
+        internal static int GoalIncidentKind(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return 0;
+            int s = 0, e = raw.Length;
+            while (s < e && char.IsWhiteSpace(raw[s])) s++;
+            while (e > s && char.IsWhiteSpace(raw[e - 1])) e--;
+            int len = e - s;
+            if (len <= 0) return 0;
+            bool digits = true;
+            for (int i = s; i < e; i++) if (!char.IsDigit(raw[i])) { digits = false; break; }
+            if (digits) return len == 1 && raw[s] == '1' ? 1 : 0;
+
+            if (raw.IndexOf("miss", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("saved", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("fail", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("disallow", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("ruled out", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("cancel", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("no goal", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("nogoal", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("offside", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("var", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("실축", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("노골", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("실패", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("막힘", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("선방", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("취소", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("무효", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("오프사이드", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("승부차기", StringComparison.Ordinal) >= 0)
+            {
+                return 0;
+            }
+            if (raw.IndexOf("own", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("자책", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("o.g", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("kendi kalesine", StringComparison.OrdinalIgnoreCase) >= 0
+                || (len == 2 && (raw[s] == 'o' || raw[s] == 'O') && (raw[s + 1] == 'g' || raw[s + 1] == 'G')))
+            {
+                return 2;
+            }
+            if (raw.IndexOf("goal", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("골", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("득점", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("penalty", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("페널티", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("pen.", StringComparison.OrdinalIgnoreCase) >= 0
+                || (len == 3 && string.Compare(raw, s, "pen", 0, 3, StringComparison.OrdinalIgnoreCase) == 0)
+                || (len == 2 && string.Compare(raw, s, "pk", 0, 2, StringComparison.OrdinalIgnoreCase) == 0)
+                || (len == 3 && string.Compare(raw, s, "gol", 0, 3, StringComparison.OrdinalIgnoreCase) == 0))
+            {
+                return 1;
+            }
+            return 0;
+        }
+        /// <summary>infm-bar-v1 (lab): red-card count per side from expulsion incidents in Detail.hInc/aInc (with stats/player fallback). Read only.</summary>
+        public static (int Home, int Away) RedCardsNow()
+        {
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return (0, 0);
+            return (CountSideReds(m.hInc, m.hMen, m.hStats), CountSideReds(m.aInc, m.aMen, m.aStats));
+        }
+
+        private static int CountSideReds(List<Inc> incs, List<Man> men, Dictionary<string, double> stats)
+        {
+            int incReds = 0;
+            HashSet<string> seenRed = null;   // Fable FIX-1: an unknown incident of a sent-off man counts once per man
+            if (incs != null)
+            {
+                for (int i = 0; i < incs.Count; i++)
+                {
+                    var inc = incs[i];
+                    if (inc == null) continue;
+                    string t = inc.type ?? "";
+                    if (IsRedCardIncident(t)) incReds++;
+                    else if (IsUnknownNumericIncident(t) && !string.IsNullOrEmpty(inc.p) && IsManRedCarded(men, inc.p)
+                        && (seenRed ??= new HashSet<string>(StringComparer.Ordinal)).Add(inc.p.Trim())) incReds++;
+                }
+            }
+            int menReds = 0;
+            if (men != null)
+                for (int i = 0; i < men.Count; i++)
+                    if (men[i]?.red == true) menReds++;
+            int statReds = stats != null && stats.TryGetValue("RedCards", out var sr) && sr > 0 ? (int)Math.Round(sr) : 0;
+            int n = Math.Max(incReds, Math.Max(menReds, statReds));
+            return n < 0 ? 0 : n > 3 ? 3 : n;
+        }
+
+        // pen-word-v1 (Fable FIX-3): whole words only ('pen', 'pen.', 'penalty', 'pk', '(p)'), so Spence / Carpenter are not penalties
+        private static readonly System.Text.RegularExpressions.Regex PenWordRe = new(@"(?i)(\b(pen|penalty|pk)\b|\(\s*p\s*\)|페널티|PK)", System.Text.RegularExpressions.RegexOptions.Compiled);
+        internal static bool IsPenaltyGoalText(string raw) => !string.IsNullOrWhiteSpace(raw) && PenWordRe.IsMatch(raw);
+
+        internal static bool IsRedIncidentForSide(Inc inc, List<Man> men) =>
+            inc != null && !string.IsNullOrWhiteSpace(inc.p) && (IsRedCardIncident(inc.type ?? "")
+                || (IsUnknownNumericIncident(inc.type ?? "") && IsManRedCarded(men, inc.p)));
+
+        internal static bool SideHasPlayer(List<Man> men, List<Bench> bench, string name) => HasSquadPlayer(men, bench, name);
+
+        private static bool IsRedCardIncident(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            return raw.IndexOf("red", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("second yellow", StringComparison.OrdinalIgnoreCase) >= 0   // Fable FIX-1: not any 'second'
+                || raw.IndexOf("sent off", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("sending", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("퇴장", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("레드", StringComparison.Ordinal) >= 0;
+        }
+
+        private static bool IsUnknownNumericIncident(string raw)
+        {
+            string t = raw.Trim();
+            if (t.Length == 0 || t == "1" || t == "6" || t == "7" || t == "8" || t == "38") return false;
+            for (int i = 0; i < t.Length; i++) if (!char.IsDigit(t[i])) return false;
+            return true;
+        }
+
+        private static bool IsManRedCarded(List<Man> men, string name)
+        {
+            if (men == null) return false;
+            for (int i = 0; i < men.Count; i++)
+                if (men[i]?.red == true && men[i].name == name) return true;
+            return false;
+        }
+
+        internal struct StatSnap
+        {
+            public string Label;
+            public double Home, Away;
+            public bool HasHome, HasAway;
+            public readonly bool Both => HasHome && HasAway;
+            public readonly bool Any => HasHome || HasAway;
+            public readonly bool HomeLead => Both && Home > Away + 0.005;
+            public readonly bool AwayLead => Both && Away > Home + 0.005;
+            public byte Decimals;
+            public bool Percent;
+        }
+
+        internal struct TableRowSnap
+        {
+            public int Pos, Played, Gd, Points;
+            public string Team;
+            public sbyte Arrow;
+            public bool Mine;
+        }
+
+        private static readonly string[] InfoStatShortIds = { "poss", "xg", "shots", "sot", "chances", "corners", "pass", "fouls" };
+        private static readonly (string Key, string AltKey, string Label, byte Decimals, bool Percent)[] InfoStatCatalog =
+        {
+            ("TotalPossession", "Possession", "점유율", 0, true),
+            ("ExpectedGoals", null, "xG", 2, false),
+            ("TotalShots", "Shots", "슈팅", 0, false),
+            ("ShotsOnTarget", null, "유효 슈팅", 0, false),
+            ("ChancesCreated", null, "기회 창출", 0, false),
+            ("Corners", null, "코너킥", 0, false),
+            ("PassCompletionPercentage", null, "패스 성공률", 0, true),
+            ("FoulsMade", "Fouls", "파울", 0, false),
+        };
+
+        /// <summary>infm-info-v1 (lab): copies up to <c>dst.Length</c> available match stats into a pre-allocated buffer. Read only.</summary>
+        public static int CopyMatchStats(StatSnap[] dst)
+        {
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return 0;
+            return CopyStatsOf(m, dst);
+        }
+
+        /// <summary>ft-plus-v1 (lab): the same numbers from any read match (the full-time card's own copy). Read only.</summary>
+        public static int CopyStatsOf(Detail m, StatSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            if (m == null || (m.hStats == null && m.aStats == null)) return 0;
+            string allow = InFmCfg.HasJson ? InFmCfg.GetStr("info", "stats", null) : null;
+            int n = 0;
+            for (int i = 0; i < InfoStatCatalog.Length && n < dst.Length; i++)
+            {
+                if (allow != null && allow.IndexOf(InfoStatShortIds[i], StringComparison.OrdinalIgnoreCase) < 0) continue;
+                var def = InfoStatCatalog[i];
+                var stat = ReadStat(m.hStats, m.aStats, def.Key, def.AltKey, def.Decimals, def.Percent);
+                if (!stat.Any) continue;
+                stat.Label = def.Label;
+                dst[n++] = stat;
+            }
+            return n;
+        }
+
+        // A zero in a double slot is meaningful only if its side answered. Rebuild both flags
+        // on every copy, even if this array slot held a complete pair on the previous sample.
+        internal static StatSnap ReadStat(Dictionary<string, double> home, Dictionary<string, double> away,
+            string key, string alt = null, byte decimals = 0, bool percent = false)
+        {
+            var s = new StatSnap { Decimals = decimals, Percent = percent };
+            s.HasHome = TryGetStatValue(home, key, alt, out s.Home);
+            s.HasAway = TryGetStatValue(away, key, alt, out s.Away);
+            return s;
+        }
+
+        private static bool TryGetStatValue(Dictionary<string, double> map, string k1, string k2, out double val)
+        {
+            val = 0;
+            if (map == null) return false;
+            if (map.TryGetValue(k1, out val) && double.IsFinite(val) && val >= 0) return true;
+            if (k2 != null && map.TryGetValue(k2, out val) && double.IsFinite(val) && val >= 0) return true;
+            val = 0;
+            return false;
+        }
+
+        /// <summary>infm-info-v1 (lab): copies a 5-row live table window centred on our club (2 above, ours, 2 below). Read only.</summary>
+        public static int CopyLiveTableWindow(TableRowSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            var last = _last;
+            var table = last?.table;
+            if (last?.match == null || !last.match.live || !LiveNow || table == null || table.Count == 0) return 0;
+            int mineIdx = -1;
+            for (int i = 0; i < table.Count; i++)
+            {
+                var r = table[i];
+                if (r != null && (r.mine || (!string.IsNullOrEmpty(last.club) && r.team == last.club))) { mineIdx = i; break; }
+            }
+            if (mineIdx < 0) return 0;
+            int cap = Math.Min(5, Math.Min(dst.Length, table.Count));
+            int start = Math.Max(0, Math.Min(mineIdx - 2, table.Count - cap));
+            int n = 0;
+            for (int i = 0; i < cap; i++)
+            {
+                var r = table[start + i];
+                if (r == null) continue;
+                int pos = r.pos ?? (start + i + 1);
+                sbyte arr = r.arrow == "up" ? (sbyte)1 : r.arrow == "down" ? (sbyte)-1 : (sbyte)0;
+                dst[n++] = new TableRowSnap
+                {
+                    Pos = pos,
+                    Team = r.team ?? "?",
+                    Played = r.played ?? 0,
+                    Gd = (r.gf ?? 0) - (r.ga ?? 0),
+                    Points = r.points ?? 0,
+                    Arrow = arr,
+                    Mine = (start + i) == mineIdx || r.mine,
+                };
+            }
+            return n;
+        }
+
+        // ft-plus-v1 (lab, jacob 12-14 '경기후 팝업 내용 더 발전'): our league table place at kick-off and the table as it stood at
+        // full time, kept per match (the live result is dropped a few seconds after FM leaves the match). Read only, no FM reads of its own.
+        private static string _ftTblKey, _ftTblDivision;
+        private static int? _ftKickPos;
+        private static List<Row> _ftTblRows;
+        private static List<Score> _ftScores;
+        private static void NoteFtTable(Result r)
+        {
+            try
+            {
+                var m = r?.match;
+                if (m == null || m.replay == "True" || m.home == null || m.away == null) return;
+                bool hasTable = r.table != null && r.table.Count > 0;   // ft-cup-v2 (PC 12cfd933): a cup day has no table, but the other results still count
+                string k = (m.date ?? "") + "|" + m.home + "|" + m.away;
+                if (k != _ftTblKey)
+                {
+                    if (!m.live || m.done) return;   // only a match first seen live gets a kick-off place
+                    _ftTblKey = k; _ftKickPos = null; _ftScores = null; _ftScoresMax = 0; _cupSeen = 0;
+                    if (hasTable) foreach (var row in r.table) if (row != null && (row.mine || row.team == r.club)) { _ftKickPos = row.pos; break; }
+                }
+                if (hasTable) { _ftTblRows = r.table; _ftTblDivision = r.division; }   // else keep the last league table we saw
+                var sl = r.scores != null && r.scores.Count > 0 ? r.scores : r.cupScores;   // ft-cup-v3b
+                if (sl != null && sl.Count > 0) _ftScores = sl;
+                _ftScoresMax = Math.Max(_ftScoresMax, sl?.Count ?? 0); _ftScoresLast = sl?.Count ?? -1;
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>ft-plus-v1: for a finished match, our place at kick-off, now, and up to <c>dst.Length</c> rows around us, when the
+        /// match was in our league (the competition name matches the division); else 0. Read only.</summary>
+        public static int CopyFtTable(Detail d, TableRowSnap[] dst, out int kickPos, out int nowPos, bool anyComp = false)
+        {
+            kickPos = nowPos = 0;
+            if (d == null || dst == null || dst.Length == 0) return 0;
+            string k = (d.date ?? "") + "|" + d.home + "|" + d.away;
+            var table = _ftTblRows; string div = _ftTblDivision;
+            if (k != _ftTblKey || table == null || table.Count == 0) return 0;
+            string comp = d.comp?.Trim();
+            if (!anyComp && (string.IsNullOrEmpty(comp) || string.IsNullOrEmpty(div))) return 0;   // Fable R-1: unknown competition = no table
+            if (!anyComp && comp.IndexOf(div.Trim(), StringComparison.OrdinalIgnoreCase) < 0 && div.IndexOf(comp, StringComparison.OrdinalIgnoreCase) < 0) return 0;
+            string ours = d.mineHome ? d.home : d.away;
+            int mineIdx = -1;
+            for (int i = 0; i < table.Count; i++) { var r = table[i]; if (r != null && (r.mine || r.team == ours)) { mineIdx = i; break; } }
+            if (mineIdx < 0) return 0;
+            nowPos = table[mineIdx].pos ?? (mineIdx + 1); kickPos = _ftKickPos ?? 0;
+            int cap = Math.Min(dst.Length, table.Count), start = Math.Max(0, Math.Min(mineIdx - cap / 2, table.Count - cap)), n = 0;
+            for (int i = 0; i < cap; i++)
+            {
+                var r = table[start + i]; if (r == null) continue;
+                dst[n++] = new TableRowSnap { Pos = r.pos ?? (start + i + 1), Team = r.team ?? "?", Played = r.played ?? 0, Gd = (r.gf ?? 0) - (r.ga ?? 0), Points = r.points ?? 0, Arrow = 0, Mine = (start + i) == mineIdx };
+            }
+            return n;
+        }
+
+        /// <summary>ft-cup-v1 (jacob 12-14 '순위표나 그런게'): other matches FM listed with ours (same day), finished ones first, ours
+        /// left out; for the FT card after a cup match. Read only.</summary>
+        private static int _ftScoresMax, _ftScoresLast = -1;
+        /// <summary>ft-cup-v2 diag: how many other scores the match reads carried (most seen, last), for the FT log line.</summary>
+        // ft-cup-v3: ask the live match's competition list only while the league list is empty during a live match
+        private static bool _leagueScoresEmpty; private static int _cupSeen;
+        public static bool WantCupScores => LiveNow && _leagueScoresEmpty;   // callers add the in-FM FT gate (ReportPanel.InFmFtWanted)
+        public static string FtScoresDiag => "cup list max " + _cupSeen + ", scores seen max " + _ftScoresMax + ", last " + _ftScoresLast + ", kept " + (_ftScores?.Count ?? -1) + ", key " + (_ftTblKey == null ? "none" : "set");
+        public static int CopyFtOthers(Detail d, (string Home, string Hs, string As, string Away, bool Done)[] dst)
+        {
+            if (d == null || dst == null || dst.Length == 0) return 0;
+            string k = (d.date ?? "") + "|" + d.home + "|" + d.away;
+            var list = _ftScores;
+            if (k != _ftTblKey || list == null) return 0;
+            int n = 0;
+            for (int pass = 0; pass < 2 && n < dst.Length; pass++)
+                foreach (var sc in list)
+                {
+                    if (n >= dst.Length) break;
+                    if (sc == null || sc.mine || sc.home == null || sc.away == null || (sc.home == d.home && sc.away == d.away)) continue;
+                    if (sc.done != (pass == 0)) continue;
+                    if (string.IsNullOrEmpty(sc.hs) && string.IsNullOrEmpty(sc.@as)) continue;
+                    dst[n++] = (sc.home, sc.hs ?? "-", sc.@as ?? "-", sc.away, sc.done);
+                }
+            return n;
+        }
+
+        internal struct PlayerSnap
+        {
+            public string Name;
+            public int No, Goals, Assists, Shots, OnTarget, Cond, On, Off;
+            public bool HasGoals, HasAssists, HasCond, HasRating;
+            public DateTime ConditionSeen, RatingSeen;
+            public readonly bool LowCondition => HasCond && Cond < 55 && !SubbedOff;
+
+            // Reused row keys and the existing scorer delta use negative sentinels.
+            // The presence bits also keep default(PlayerSnap) from becoming a real zero.
+            internal void CopyNumbers(Man p)
+            {
+                HasGoals = p.goals is >= 0;
+                HasAssists = p.assists is >= 0;
+                HasCond = p.cond is >= 0 and <= 100;
+                HasRating = p.rating is > 0 and <= 10; // FM uses unrated zero for unused substitutes.
+                Goals = HasGoals ? p.goals.Value : -1;
+                Assists = HasAssists ? p.assists.Value : -1;
+                Cond = HasCond ? p.cond.Value : -1;
+                Rating = HasRating ? (float)p.rating.Value : -1f;
+                ConditionSeen = p.ConditionSeen;
+                RatingSeen = p.RatingSeen;
+            }
+            /// <summary>pp-web-pos-v1: FM's match position bit mask (x.Position, same as the web board) and the MatchTime minute (0 = none).</summary>
+            public int PosMask, Mt;
+            public float Rating, Xg;
+            public int PassesOk, Passes, AerialOk, Aerial;
+            public bool Yellow, Red, SubbedOff;
+            /// <summary>pp-body-v1 (jacob 12-14 15:29 '컨디션도'): FM's body-language word, else its one-word performance (null = none).</summary>
+            public string Body;
+            /// <summary>pp-inj-v1 (jacob 12-14 15:29 '다친선수 표시'): a starter with a match minute that is no card and no substitution = hurt (same rule as the web board's ✚).</summary>
+            public bool Injured;
+        }
+
+        /// <summary>pp-subs-tag-v1 (jacob 12-14 15:43 '교체기회랑 5명중 어케남았는지'): subs and stops left as the quiet tactic look last saw them (-1 = unknown).</summary>
+        public static void OurSubsSeen(out int left, out int stops)
+        {
+            var m = _last?.match;
+            left = m?.qsSubs ?? -1; stops = m?.qsStops ?? -1;
+        }
+
+        /// <summary>infm-scorer-v1 / infm-pp-v1 (lab): copies our team's live match players into a pre-allocated buffer. Read only.</summary>
+        public static int CopyOurMen(PlayerSnap[] dst)
+        {
+            var m = _last?.match;
+            return m == null ? 0 : CopySideMen(m, m.mineHome, dst);
+        }
+
+        internal static int CopySideMen(Detail m, bool homeSide, PlayerSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0 || m == null || !m.live || !LiveNow) return 0;
+            var men = homeSide ? m.hMen : m.aMen;
+            if (men == null || men.Count == 0) return 0;
+            int n = 0;
+            // pp-inj-v1: minutes in which a man came on (men past the first eleven), so a starter's minute there is a substitution, not a knock
+            int cameMask0 = 0, cameMask1 = 0, cameMask2 = 0, cameMask3 = 0;
+            for (int i = 11; i < men.Count; i++)
+            {
+                var q = men[i]; if (q == null) continue;
+                int v = q.on ?? (q.x != null && q.x.TryGetValue("MatchTime", out var qm) ? (int)qm : 0);
+                if (v <= 0 || v > 127) continue;
+                if (v < 32) cameMask0 |= 1 << v; else if (v < 64) cameMask1 |= 1 << (v - 32); else if (v < 96) cameMask2 |= 1 << (v - 64); else cameMask3 |= 1 << (v - 96);
+            }
+            bool Came(int v) => v > 0 && v <= 127 && ((v < 32 ? cameMask0 >> v : v < 64 ? cameMask1 >> (v - 32) : v < 96 ? cameMask2 >> (v - 64) : cameMask3 >> (v - 96)) & 1) != 0;
+            for (int i = 0; i < men.Count && n < dst.Length; i++)
+            {
+                var p = men[i];
+                if (p == null || string.IsNullOrWhiteSpace(p.name)) continue;
+                bool off = p.off != null || p.gone == true;
+                int mtm = p.x != null && p.x.TryGetValue("MatchTime", out var pm) ? (int)pm : 0;
+                bool hurt = i < 11 && !off && !p.yellow && !p.red && mtm > 0 && !Came(mtm);
+                var snap = new PlayerSnap
+                {
+                    Name = LiveHub.FullName(p.name),   // name-full-v3 (PC 00100b28: pp/subq still "Dael F..."; FullName was only used for sub pairing)
+                    No = p.no ?? 0,
+                    Shots = p.shots ?? -1,
+                    OnTarget = p.onTarget ?? -1,
+                    PassesOk = p.passesOk ?? -1, Passes = p.passes ?? -1,
+                    AerialOk = p.aerialOk ?? -1, Aerial = p.aerial ?? -1,
+                    On = p.on ?? 0,
+                    Off = p.off ?? 0,
+                    Xg = p.xg is double x && double.IsFinite(x) ? (float)x : -1f,
+                    Yellow = p.yellow,
+                    Red = p.red,
+                    SubbedOff = off,
+                    Body = string.IsNullOrWhiteSpace(p.body) ? (string.IsNullOrWhiteSpace(p.perf) ? null : p.perf) : p.body,
+                    Injured = hurt,
+                    PosMask = p.x != null && p.x.TryGetValue("Position", out var px) && px > 0 ? (int)px : 0,
+                    Mt = mtm,
+                };
+                snap.CopyNumbers(p);
+                dst[n++] = snap;
+            }
+            return n;
+        }
+
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 
@@ -853,9 +1738,8 @@ namespace SeasonReview
             {
                 var last = _last;
                 if (last?.match == null) return null;
-                string note = Note;
-                var f = Fixture(r, SeasonSpec.MatchView);
-                Note = note;
+                // The small tick needs the same merge, without constructing and discarding the full-read log.
+                var f = FixtureCore(r, SeasonSpec.MatchView, false);
                 var m = DetailOf(f, last.club, true, last.match.date, null);
                 if (m != null && m.live && (m.home != last.match.home || m.away != last.match.away)) return null;
                 if (m == null || !m.live)
@@ -865,9 +1749,9 @@ namespace SeasonReview
                     // next full read, and that full read is asked for now.
                     if (++_miss < 2 || !last.match.live) return null;
                     last.match.live = false; _liveEndAt = DateTime.UtcNow;
-                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }
+                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
                     ReadWanted = true;
-                    last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                    last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
                     return JsonSerializer.Serialize(last, Options);
                 }
                 _miss = 0;
@@ -877,7 +1761,9 @@ namespace SeasonReview
                 // the tick saw the same match live again a second later. The tick now brings it back itself and asks for the full read.
                 if (!d.live && !m.done) { d.live = true; ReadWanted = true; Note = "live again (tick)"; }
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
+                _lastAt = d.TickSeen = DateTime.UtcNow; // a validated live tick is also proof this fixture is still open
                 if (m.time != null) d.time = m.time;
+                d.matchClock = m.matchClock;
                 // goal-now-v1 (jacob 12-11 'FMJH 득점 패널은 골 순간 바로 뜨는데'): the 1-2 s tick sees the score first; the goal's incident
                 // (scorer, time slice) only came with the next full read, 15-30 s later, and the page held the goal until then. A score
                 // that went up asks for the full read now, so the incident and its slice arrive within a second or two and the page's
@@ -890,12 +1776,13 @@ namespace SeasonReview
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
                 d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
                 d.period = m.period ?? d.period; d.mscore = m.mscore ?? d.mscore;
+                NoteFullTimeCandidate(d);
                 // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
-                if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
-                if (m.aStats != null && m.aStats.Count >= 6) d.aStats = MergeStats(d.aStats, m.aStats);
+                if (m.hStats != null) d.hStats = MergeStats(d.hStats, m.hStats);
+                if (m.aStats != null) d.aStats = MergeStats(d.aStats, m.aStats);
                 TickPlayers(r, d);   // pp-fast-v1
-                last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
                 return JsonSerializer.Serialize(last, Options);
             }
             catch (Exception) { return null; }

@@ -234,22 +234,60 @@
     return by;
   }
   function bestRun(L, ok) { var best = 0, run = 0, end = null, cur = 0; L.forEach(function (m) { if (ok(m)) { run++; if (run > best) { best = run; end = m; } } else run = 0; }); cur = run; return { best: best, end: end, cur: cur }; }
-  function chases(d) {
+  // Optional player view uses the very same season marks and club ledger as the record card.
+  // Keep the ordinary feed compact: no per-player ranks or milestones in its notifications.
+  function chases(d, player) {
     var out = [], cur = d.season, LG = legends(d), sq = d.squad || [];
     var add = function (o) { if (!(o.rec > 0) || !(o.now >= 0)) return; o.pct = Math.min(1.2, o.now / o.rec); out.push(o); };
+    if (player) {
+      // When opening an archived recap do not count any later seasons. lgAll combines duplicate season entries.
+      var year = parseInt(cur, 10);
+      LG = LG.map(function (e) {
+        var rows = e.rows || {}, keys = Object.keys(rows);
+        if (!year || !keys.some(function (k) { return parseInt(k, 10) > year; })) return e;
+        var q = { id: e.id, n: e.n, rows: {}, apps: 0, goals: 0, assists: 0 };
+        keys.forEach(function (k) {
+          if (parseInt(k, 10) > year) return;
+          var v = q.rows[k] = rows[k]; q.apps += +v[0] || 0; q.goals += +v[1] || 0; q.assists += +v[2] || 0;
+        });
+        return q;
+      }).filter(function (q) { return q.apps > 0; });
+    }
     // player · one season goals / assists (finished seasons only)
     [['goals', 1, '골', '한 시즌 최다골'], ['assists', 2, '도움', '한 시즌 최다 도움']].forEach(function (k) {
       var rec = 0, who = '', sea = ''; LG.forEach(function (p) { Object.keys(p.rows || {}).forEach(function (s) { if (s === cur) return; var v = p.rows[s][k[1]] || 0; if (v > rec) { rec = v; who = p.n; sea = s; } }); });
-      var top = sq.slice().sort(function (a, b) { return (b[k[0]] || 0) - (a[k[0]] || 0); })[0];
+      var top = player || sq.slice().sort(function (a, b) { return (b[k[0]] || 0) - (a[k[0]] || 0); })[0];
+      if (player && !(player[k[0]] > 0)) return;
       if (rec >= 5 && top) add({ id: 's' + k[0], t: k[3], u: k[2], rec: rec, holder: cn(who) + ' ' + sea, now: top[k[0]] || 0, by: cn(top.name), kind: 'p' });
     });
     // player · club career goals / apps (an active player chasing the all-time mark)
-    [['goals', '골', '통산 최다골'], ['apps', '경기', '통산 최다 출전']].forEach(function (k) {
+    var metrics = [['goals', '골', '통산 최다골'], ['apps', '경기', '통산 최다 출전']];
+    if (player) metrics.splice(1, 0, ['assists', '도움', '통산 최다 도움']);
+    metrics.forEach(function (k) {
       var all = LG.slice().sort(function (a, b) { return (b[k[0]] || 0) - (a[k[0]] || 0); }), lead = all[0]; if (!lead) return;
+      if (player) {
+        var me = all.filter(function (e) { return player.id != null && e.id != null && String(player.id) === String(e.id); })[0];
+        if (!me && player.name) {
+          var byName = all.filter(function (e) { return (player.id == null || e.id == null) && cn(player.name) === cn(e.n); });
+          if (byName.length === 1) me = byName[0];
+        }
+        if (!me || !(me[k[0]] > 0)) return;
+        var now = me[k[0]], higher = all.filter(function (e) { return e[k[0]] > now; });
+        var target = higher[higher.length - 1], mark = target ? target[k[0]] : now;
+        var rank = higher.length + 1, to = 1 + higher.filter(function (e) { return e[k[0]] > mark; }).length;
+        add({ id: 'c' + k[0], t: k[0] === 'apps' ? '통산 출전' : k[0] === 'goals' ? '통산 득점' : '통산 도움',
+          u: k[1], rec: mark, holder: cn((target || me).n), now: now, by: cn(me.n), rank: rank, to: to, tie: all.some(function (q) { return q !== me && q[k[0]] === now; }), kind: target ? 'p' : 'own' });
+        if (k[0] === 'apps') {
+          var next = Math.ceil(now / 100) * 100;
+          add({ id: 'mapps', t: '구단 ' + next + '경기', u: '경기', rec: next, now: now, by: cn(me.n), kind: 'milestone' });
+        }
+        return;
+      }
       var active = all.filter(function (p) { return sq.some(function (s) { return (p.id != null && s.id === p.id) || cn(s.name) === cn(p.n); }); }), ch = active[0];
       if (!ch) return; if (ch === lead) { var nx = all[1]; if (nx && (nx[k[0]] || 0) > 0) add({ id: 'c' + k[0], t: k[2], u: k[1], rec: lead[k[0]], holder: cn(lead.n) + ' (지금 선수)', now: lead[k[0]], by: cn(lead.n), kind: 'own' }); return; }
       if ((lead[k[0]] || 0) >= (k[0] === 'apps' ? 100 : 20)) add({ id: 'c' + k[0], t: k[2], u: k[1], rec: lead[k[0]], holder: cn(lead.n), now: ch[k[0]] || 0, by: cn(ch.n), kind: 'p' });
     });
+    if (player) return out;
     // team · runs (career, this club) and season totals
     var L = mlog(d).filter(function (m) { return !isFriendly(m.comp); });
     if (L.length >= 10) {
@@ -372,10 +410,57 @@
     if (fresh && !first) note('✎', '선수 서사 · ' + ln(fresh.p.name) + ': ' + ARC[fresh.kind][0], fresh.why, 'squad');
   }
 
+  // ── dash value history (pval): weekly public value-range max per first-team player ──
+  function dpDay(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return NaN;
+    var t = Date.parse(v);
+    return isFinite(t) && new Date(t).toISOString().slice(0, 10) === v ? t / 86400000 : NaN;
+  }
+  function dpId(p) {
+    if (!p || p.id == null || p.loanedOut || p.firstTeam === false) return '';
+    var id = String(p.id);
+    return /^[a-z0-9_-]+$/i.test(id) && !(id in Object.prototype) && id !== '0' ? id : '';
+  }
+  function dpMaxText(p) {
+    var range = typeof p.valueMax === 'string' && p.valueMax.trim() ? p.valueMax : p.value;
+    if (typeof range !== 'string' || /^\s*[-–—]/.test(range)) return '';
+    return range.split(/\s*(?:[-–—~～]|\bto\b)\s*/i).pop().trim();
+  }
+  function dpHistory(d) {
+    var s = Y.loadJson(Y.careerKey(d, 'pval'), {});
+    return s && typeof s === 'object' && !Array.isArray(s) ? s : {};
+  }
+  // Called by the existing FM date tick only. Neither opening a drawer nor
+  // rendering a chart may append a sample.
+  function valueTick(d) {
+    var lm = d && d.liveMatch && d.liveMatch.match;
+    if (!d || !d.club || !Array.isArray(d.squad) || !d.squad.length || (lm && lm.live && !lm.done) || (Y.matchOn && Y.matchOn())) return;
+    var now = dpDay(d.gameDate);
+    if (!isFinite(now)) return;
+    var s = dpHistory(d), changed = false;
+    d.squad.forEach(function (p) {
+      var id = dpId(p); if (!id) return;
+      var pts = Array.isArray(s[id]) ? s[id] : [], last = pts[pts.length - 1];
+      if (last && now - dpDay(last[0]) < 7) return;
+      var str = dpMaxText(p); if (!str) return;
+      // Preserve Korean compounds like 1억 5천만 원 in the display unit.
+      var v = Y.parseMoney(str.replace(/([0-9.,]+)\s*천\s*만/g, function (_, n) { return (+n.replace(/,/g, '') * 1000) + '만'; }));
+      if (!(v > 0 && isFinite(v))) return;
+      s[id] = pts.slice(-59).concat([[d.gameDate, v]]);
+      changed = true;
+    });
+    // Bounded: drop players whose last sample is over a year old (left the club).
+    Object.keys(s).forEach(function (id) { var L = s[id], last = Array.isArray(L) && L[L.length - 1]; if (!last || !(now - dpDay(last[0]) <= 365)) { delete s[id]; changed = true; } });
+    if (changed) Y.saveJson(Y.careerKey(d, 'pval'), s);
+  }
+
   // ── tick: once per FM day / new result, never in a match ──
-  var LAST = { k: '', t: 0 };
+  var LAST = { k: '', t: 0 }, valueDay = '';
   function tick(d) {
     if (!d || !d.club) return; try { if (Y.matchOn && Y.matchOn()) return; } catch (e) { }
+    var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live && !lm.done) return;
+    var day = [d.career, d.club, d.gameDate].join('|');
+    if (d.gameDate && d.squad && d.squad.length && day !== valueDay) { valueDay = day; try { valueTick(d); } catch (e) { } }
     var k = dkey(d); if (LAST.k === k) return; LAST.k = k; LAST.t = Date.now();
     var S = store(d), before = JSON.stringify([S.jx.last, (S.jx.broke || []).length, S.ch.init, (S.ch.done || []).length, Object.keys(S.ch.seen || {}).length, S.arc[d.season || ''] ? Object.keys(S.arc[d.season]).length : -1, S.arc.init]);
     try { jinxTick(d, S); } catch (e) { } try { chaseTick(d, S); } catch (e) { } try { arcTick(d, S); } catch (e) { }
@@ -438,8 +523,10 @@
     + '.tz-jt th:first-child{text-align:left;color:var(--muted);font-weight:700}.tz-jt tr:first-child th{border-top:0;color:var(--faint);font-size:12px}.tz-jt td.tz-jn{font-weight:800}.tz-jt td.g{color:var(--ok)}.tz-jt td.b{color:var(--bad)}';
 
   Y.mods.tale = {
+    valueTick: valueTick,
     tick: tick,
     jinx: wrap(mm('jinx', jinxCard)),
+    chases: chases,
     chase: wrap(mm('chase', chaseCard)),
     joinCmp: function (d) { if (!d) return ''; css(); try { return joinCard(d); } catch (e) { return ''; } },   // join-cmp-v1
     arcs: wrap(function (d) { return arcCard(d); }),

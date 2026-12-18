@@ -19,6 +19,8 @@ namespace SeasonReview
         public ReportArtwork Artwork;
         /// <summary>The report behind the panel, for the "open in browser" button; null for messages.</summary>
         public ReportDocument Document;
+        internal RecapBoard Board; // populated only on the projected season panel
+        internal PanelModel Source; // rcfm Fable M-1: the model this projection was made from (refresh/POTM lookups)
         /// <summary>Label of the Close button.</summary>
         public string Close;
         /// <summary>Set for states without a report ("Loading...", no career loaded); then there are no tabs.</summary>
@@ -51,7 +53,7 @@ namespace SeasonReview
         /// <summary>recap-join-v1: one part of the page as a tab of its own (same rows), for the part's usual layout.</summary>
         public PanelTab Part(int index)
         {
-            if (Parts.Count <= 1) return this;
+            if (Parts.Count == 0 || (Parts.Count == 1 && Parts[0].Id == Id)) return this;
             var (id, first) = Parts[index];
             int end = index + 1 < Parts.Count ? Parts[index + 1].FirstBlock : Blocks.Count;
             var part = new PanelTab { Id = id, Label = Label, Title = Title, PagePosition = PagePosition, Group = Group };
@@ -144,6 +146,38 @@ namespace SeasonReview
         public bool Highlight;
 
         public string Text => Cells.Length > 0 ? Cells[0] : "";
+    }
+
+    // Match one club only. A rank by itself can identify the wrong team on a partial table.
+    internal sealed record PanelStandings(int Club, string Header, string[] Gaps)
+    {
+        internal const int Radius = 2;
+
+        internal static PanelStandings From(SeasonData data, Strings strings,
+            List<(string Team, int? Position, LeagueRecord Record, int? Points)> rows)
+        {
+            int club = -1;
+            for (int i = 0; i < rows.Count; ++i)
+            {
+                string team = rows[i].Team;
+                if (string.IsNullOrWhiteSpace(team) || team is "-" or "?") continue;
+                if (!string.Equals(team, data.Club, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(team, data.ClubLongName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (club >= 0) return null;
+                club = i;
+            }
+            if (club < 0 || rows[club].Position is null or <= 0) return null;
+            int? own = rows[club].Points ?? data.PointsFromTable;
+            var gaps = new string[rows.Count];
+            for (int i = 0; i < rows.Count; ++i)
+            {
+                // Only the published table points reflect penalties. Do not reconstruct them from W/D/L.
+                gaps[i] = i != club && rows[i].Points is int other && own is int basis
+                    ? ((long)other - basis).ToString("+0;-0;0", CultureInfo.InvariantCulture)
+                    : "–";
+            }
+            return new PanelStandings(club, strings.Code == "ko" ? "승점 차" : "Gap", gaps);
+        }
     }
 
     internal static class PanelModelBuilder
@@ -317,7 +351,8 @@ namespace SeasonReview
                     rows.Add(new PanelRow { Kind = PanelRowKind.Highlight, Cells = new[] { Clean(paper.Kicker), Clean(paper.Headline), Clean(paper.Subhead) } });
                     rows.Add(Single(PanelRowKind.Text, paper.Lead));
                     foreach (var line in paper.Body) rows.Add(Single(PanelRowKind.Text, line));
-                    rows.Add(Single(PanelRowKind.Note, "“" + paper.Quote + "” — " + paper.QuoteBy));
+                    if (!string.IsNullOrWhiteSpace(paper.Quote))
+                        rows.Add(Single(PanelRowKind.Note, "“" + paper.Quote + "” — " + paper.QuoteBy));
                     foreach (var line in paper.Side) rows.Add(Single(PanelRowKind.Bullet, line));
                     if (paper.Stats.Count > 0)
                     {
@@ -629,6 +664,17 @@ namespace SeasonReview
                     rows.Add(Single(PanelRowKind.Heading, chart.Title));
                     AddBlock(rows, chart.Summary, artwork);
                     if (!string.IsNullOrEmpty(chart.Caption)) rows.Add(Single(PanelRowKind.Note, chart.Caption));
+                    // yu5-results-pro. The existing square renderer wraps whole games on narrow panels.
+                    if (chart.Results is { } results)
+                    {
+                        rows.Add(Single(PanelRowKind.Note, results.Games.Count == 0 ? results.Label : results.Label + " · " + results.Summary));
+                        if (results.Games.Count > 0) rows.Add(new PanelRow
+                        {
+                            Kind = PanelRowKind.Squares,
+                            Cells = results.Games.Select(g => Clean(g.Text)).ToArray(),
+                            Tones = new string(results.Games.Select(g => g.Outcome).ToArray())
+                        });
+                    }
                     break;
                 case MonthlyHeatmap heat when heat.Table != null:
                     AddTable(rows, heat.Table);
@@ -663,7 +709,9 @@ namespace SeasonReview
 
         private static void AddTable(List<PanelRow> rows, Table table)
         {
-            int columns = table.Headers.Length;
+            var league = table.PanelLeague;
+            bool gap = league != null && league.Gaps.Length == table.Rows.Count;
+            int columns = table.Headers.Length + (gap ? 1 : 0);
             var numeric = new bool[columns];
             bool anyNumeric = false;
             for (int c = 0; c < columns; c++)
@@ -674,6 +722,12 @@ namespace SeasonReview
 
             var cells = new List<string[]> { Fit(table.Headers, columns) };
             foreach (var row in table.Rows) cells.Add(Fit(row, columns));
+            if (gap)
+            {
+                numeric[^1] = anyNumeric = true;
+                cells[0][^1] = league.Header;
+                for (int r = 0; r < league.Gaps.Length; ++r) cells[r + 1][^1] = league.Gaps[r];
+            }
             var widths = ColumnWidths(cells, columns, numeric);
             float preferred = 0f;
             var pixels = new float[columns];

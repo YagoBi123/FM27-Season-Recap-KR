@@ -1,4 +1,4 @@
-﻿FM27 시즌 결산 KR [기본판 · AI 기능 없음] v6.0.19
+﻿FM27 시즌 결산 KR [기본판 · AI 기능 없음] v6.0.36
 Windows 64비트 · Steam판 Football Manager 27
 
 설치하기
@@ -49,5 +49,4 @@ FM27이 안 켜지거나 튕길 때도 돼요: 야고비의 "FM27을 기다리�
 FM27 종료 후 게임 폴더 안 BepInEx\plugins\SeasonRecapKR 폴더만 삭제하면 됩니다. 다른 모드도 사용하는 BepInEx 폴더는 유지하세요.
 
 상세 안내   SeasonRecap\README.md
-미리보기   SeasonRecap\preview.html
-화면 예시   SeasonRecap\examples\screenshots (11장)
+화면 예시   https://github.com/YagoBi123/FM27-Season-Recap-KR (첫 화면에 사진이 있어요)

@@ -21,7 +21,16 @@ namespace SeasonReview
         // Field ids of the game's swap record (from the event the game's own screen sends).
         private const uint First = 929121399, Second = 944851554, FlagA = 1769491558, FlagB = 877999731, SlotField = 857762170;
 
-        private enum Stage { Idle, Team, Tactic, Slots, Send, Verify }
+        private enum Stage { Idle, Team, Tactic, Slots, Send, Swap, Confirm, Close, Verify }
+        // sub-steps-v1 (PC 225, FM 27.2): all three events in one frame left FM's own tactics screen open with the swap
+        // waiting for its 「변경사항 적용」. FM's own screen spreads them out and ends with a second confirm plus
+        // "tactics screen closed" (events.log 02:50/03:08), so we do the same, a few frames apart.
+        // Fable R-1: frames AND milliseconds, so a 144 fps PC does not rush it and a 30 fps PC does not drag it.
+        private const int SwapGap = 30, ConfirmGap = 12, CloseGap = 20, SwapMs = 500, ConfirmMs = 200, CloseMs = 350;
+        private int _stepAt;
+        private bool Gap(int frames, int ms) => _frames >= frames && unchecked(Environment.TickCount - _stepAt) >= ms;
+        private SI.Interop.InteropReference _target;
+        private EventSubsystem _events;
 
         private Stage _stage;
         private SubWrite.Order _order;
@@ -72,6 +81,9 @@ namespace SeasonReview
                     case Stage.Tactic: TacticStep(); break;
                     case Stage.Slots: SlotsStep(); break;
                     case Stage.Send: SendStep(); break;
+                    case Stage.Swap: if (Gap(SwapGap, SwapMs)) SwapStep(); break;
+                    case Stage.Confirm: if (Gap(ConfirmGap, ConfirmMs)) ConfirmStep(); break;
+                    case Stage.Close: if (Gap(CloseGap, CloseMs)) CloseStep(); break;
                     case Stage.Verify: VerifyStep(); break;
                 }
             }
@@ -178,6 +190,7 @@ namespace SeasonReview
             string left = Text(_subsLeft), stops = Text(_stopsLeft);
             _lines.Add("남은 교체 " + (left ?? "?") + " · 남은 교체 기회 " + (stops ?? "?"));
             _lines.Add("명단 " + string.Join(", ", map.OrderBy(p => p.Value.Slot).Select(p => p.Value.Slot + ":" + p.Key)));
+            try { LiveHub.NoteNames(map.Keys); } catch (Exception) { }   // name-full-v2
             if (_order.Watch)
             {
                 var seen = new SubWrite.Seen { Subs = int.TryParse(left, out int l) ? l : null, Stops = int.TryParse(stops, out int st) ? st : null };
@@ -197,7 +210,28 @@ namespace SeasonReview
             if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { Fail("게임 이벤트를 못 찾았어요"); return; }
             var target = _tacticRef.TryCast<SI.Interop.InteropReference>();
             if (target == null) { Fail("전술 대상이 아니에요"); return; }
-            Send(events, target, Compat.Event("EventFmxMakingTacticalChanges"), null);
+            // Fable R-4: the user has FM's own tactics screen open → our confirm would also apply their unfinished changes.
+            if (TacWatch.On) { _lines.Add("FM 전술 화면이 열려 있어요 · 닫고 다시 보내 주세요"); Finish("blocked", 0); return; }
+            // Fable R-2: nothing valid to send → do not open FM's change set at all.
+            if (!_order.Pairs.Any(p => _before.TryGetValue(p.Out, out var o) && _before.TryGetValue(p.In, out var i) && o.Slot <= 10 && (p.Swap ? i.Slot <= 10 : i.Slot > 10)))
+            {
+                foreach (var p in _order.Pairs) _lines.Add(p.Out + " ↔ " + p.In + ": 보낼 수 없음 (명단·자리 확인)");
+                Finish("unchanged", 0, ",\"sent\":0"); return;
+            }
+            _events = events; _target = target;
+            // sub-how-v2: a PC probe kit can put "full" or "noclose" in BepInEx/SeasonRecap-logs/sub-how.txt; anything else (e.g. "off") = default.
+            if (_order.How == null)
+                try { var hf = System.IO.Path.Combine(Diagnostics.Folder, "sub-how.txt"); if (System.IO.File.Exists(hf)) { var hv = System.IO.File.ReadAllText(hf).Trim(); if (hv == "full" || hv == "noclose") _order.How = hv; } } catch (Exception) { }
+            // sub-how-v2 (PC 621): no "making changes" by default; with it FM 27.2 opens its tactics screen and leaves it open.
+            // Fable R-1: on-pitch swaps (전술판) were never checked without "making changes" → keep the 6.0.20 order for them.
+            if (_order.How == null && _order.Pairs.Any(p => p.Swap)) _order.How = "full";
+            if (_order.How == "full") { _lines.Add("방식 full"); Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null); }
+            else _lines.Add("방식 " + (_order.How ?? "nomake"));
+            _stage = Stage.Swap; _frames = 0; _stepAt = Environment.TickCount;
+        }
+
+        private void SwapStep()
+        {
             foreach (var pair in _order.Pairs)
             {
                 if (!_before.TryGetValue(pair.Out, out var off)) { _lines.Add(pair.Out + ": 명단에 없음"); continue; }
@@ -213,13 +247,30 @@ namespace SeasonReview
                 var data = new Record();
                 data.InsertOrAssign(First, Wrap(Entry(First, off.Person, off.Slot)));
                 data.InsertOrAssign(Second, Wrap(Entry(Second, on.Person, on.Slot)));
-                Send(events, target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
+                Send(_events, _target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
                 _sent++;
                 _lines.Add(pair.Out + " ↔ " + pair.In + (pair.Swap ? " 자리 바꿈 보냄" : " 보냄") + " (" + off.Slot + "↔" + on.Slot + ")");
                 // Afterwards the two have each other's slot (later pairs in the same order use the new slots).
                 _before[pair.Out] = (on.Slot, off.Person); _before[pair.In] = (off.Slot, on.Person);
             }
-            Send(events, target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
+            _lines.Add("단계 making→swap " + _frames + "f " + unchecked(Environment.TickCount - _stepAt) + "ms");
+            _stage = Stage.Confirm; _frames = 0; _stepAt = Environment.TickCount;
+        }
+
+        private void ConfirmStep()
+        {
+            Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
+            _stage = Stage.Close; _frames = 0; _stepAt = Environment.TickCount;
+        }
+
+        private void CloseStep()
+        {
+            // As FM's own 「변경사항 적용」: confirm once more, then "tactics screen closed".
+            if (_order.How == "noclose") { _lines.Add("방식 noclose"); _events = null; _target = null; BindSlots(); _stage = Stage.Verify; _frames = 0; return; }
+            Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
+            try { Send(_events, _target, Compat.Event("EventFmxTacticsScreenClosed"), null); _lines.Add("화면 닫힘 보냄"); }
+            catch (Exception e) { _lines.Add("화면 닫힘 못 보냄 " + e.Message); }
+            _events = null; _target = null;
             BindSlots(); // fresh bindings to read back what the game kept
             _stage = Stage.Verify; _frames = 0;
         }
@@ -314,6 +365,15 @@ namespace SeasonReview
         private void Fail(string why)
         {
             _lines.Add(why);
+            if (_events != null && _target != null)
+            {
+                // Failed between the first event and the close: end FM's change set the same way as a good send does,
+                // so no change set is left open. Fable R-3: swaps already sent then go in too → say so.
+                if (_sent > 0) _lines.Add("이미 보낸 " + _sent + "명은 FM이 받았을 수 있어요 · 경기 화면 확인");
+                try { Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true)); } catch (Exception) { }
+                try { Send(_events, _target, Compat.Event("EventFmxTacticsScreenClosed"), null); } catch (Exception) { }
+                _events = null; _target = null;
+            }
             if (_order != null && _order.Watch) _nextWatch = System.DateTime.UtcNow.AddSeconds(20);
             Finish("failed", 0);
         }

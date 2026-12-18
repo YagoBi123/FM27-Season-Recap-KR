@@ -32,7 +32,13 @@
   function free(pl) { var r = pl.raw || {}; return !pl.mine && (!r.club || /팀\s*없음|무소속|free\s*agent|자유\s*계약/i.test(String(r.club))); }
   function quality(r) { var e = r.ev || {}; return e.fit != null ? e.fit - (e.adj || 0) : e.total; }   // sc-capa-v1: same age / back-line adjustment as the row
   // what he costs us: the fee (FM's value midpoint; nothing for a free agent) + half of three years' wage (scEval's 가성비 part)
-  function cost(pl) { if (pl.value == null && pl.wage == null) return null; return (free(pl) ? 0 : pl.value || 0) + (pl.wage || 0) * 52 * 3 * 0.5; }
+  function cost(pl, mode) {
+    var fee = free(pl) ? 0 : pl.value, wage = pl.wage;
+    // xai: keep the two budget lines separate, including an unknown wage.
+    if (mode === 'parts') return { fee: fee, wage: wage };
+    if (pl.value == null && wage == null) return null;
+    return (fee || 0) + (wage || 0) * 52 * 3 * 0.5;
+  }
   function pctRank(arr, v) { if (!arr.length || v == null) return null; var lo = 0, eq = 0; arr.forEach(function (x) { if (x < v) lo++; else if (x === v) eq++; }); return Math.round((lo + eq / 2) / arr.length * 100); }
   function lastName(n) { try { return Y.lastName(n); } catch (e) { return n; } }
 
@@ -73,7 +79,7 @@
 
   // ③ 📈 팔 때 체크
   function ymdMonths(d, c) { var a = Date.parse(c), b = Date.parse(d.gameDate); return isNaN(a) || isNaN(b) ? null : Math.round((a - b) / 2629800000); }
-  function sellRows(d) {
+  function sellRows(d, all) {
     var sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedIn; }), mx = Math.max.apply(null, sq.map(function (p) { return p.minutes || 0; }).concat([1]));
     var S = {}; ((d.stats && d.stats.players) || []).forEach(function (x) { if (x && x.s) { if (x.id != null) S['i' + x.id] = x.s; S['n' + H.cleanName(x.name || '')] = x.s; } });
     var K = {}; (((d.extras || {}).stocks) || []).forEach(function (s) { if (s && s.name) K[H.cleanName(s.name)] = s; });
@@ -98,7 +104,7 @@
     });
     var LO = { now: 0, last: 1, renew: 2, think: 3 }; out.sort(function (a, b) { return LO[a.lab[0]] - LO[b.lab[0]] || b.pts - a.pts || (b.v || 0) - (a.v || 0); });
     keep.sort(function (a, b) { return (b.p.rating || 0) - (a.p.rating || 0); });
-    return { rows: out.slice(0, 4), keep: keep.slice(0, 3), sq: sq, mx: mx };
+    return { rows: all ? out : out.slice(0, 4), keep: keep.slice(0, 3), sq: sq, mx: mx };
   }
   function heir(d, R, x) {
     var k = Y.dkPos(x.p.pos), bad = {}; R.rows.forEach(function (r) { bad[r.n] = 1; });
@@ -132,7 +138,8 @@
     var st = Y.state; if (!st) return;
     if (b.hasAttribute('data-dbsim')) { var nm = b.getAttribute('data-dbsim'), M = Y.scModel(st.data), me = (M.mine || []).filter(function (x) { return H.cleanName(x.name) === nm; })[0]; st.scSimKey = me ? me.key : null; st.scTab = 'sim'; st.scMore = false; Y.go('scout'); try { Y.renderScout(); } catch (x) { } window.scrollTo(0, 0); return; }
     if (b.hasAttribute('data-scunder')) { st.scUnder = !st.scUnder; st.scMore = false; Y.renderScout(); return; }
-    st.scSlot = b.getAttribute('data-dbgo'); st.scTab = 'rank'; st.scMore = false; st.scUnder = false; Y.go('scout'); try { Y.renderScout(); } catch (x) { } window.scrollTo(0, 0);
+    st.scSlot = b.getAttribute('data-dbgo'); st.scTab = 'rank'; st.scMore = false; st.scUnder = false; st.scHungry = false; Y.go('scout'); try { Y.renderScout(); } catch (x) { } window.scrollTo(0, 0);
   });
-  Y.mods.dbuy = { value: value, mark: mark, sell: sell, sellTop: sellTop, cost: cost };
+  Y.mods.dbuy = { value: value, mark: mark, sell: sell, sellTop: sellTop, cost: cost, sellRows: sellRows,
+    contractHint: function () { return Y.mods.xai.band.apply(null, arguments); } };   // xai · first open via modPiece
 })();

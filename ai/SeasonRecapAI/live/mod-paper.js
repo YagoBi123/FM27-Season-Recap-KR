@@ -145,10 +145,10 @@
             var rk = function (f, asc) { var v = f(op); return 1 + T.filter(function (r) { return asc ? f(r) < v : f(r) > v; }).length; };
             var fG = function (r) { return (+r.gf || 0) / Math.max(1, +r.played); }, fA = function (r) { return (+r.ga || 0) / Math.max(1, +r.played); };
             var aR = rk(fG, false), dR = rk(fA, true), avgG = T.reduce(function (t, r) { return t + fG(r); }, 0) / n;
-            if (gfp < 2 && aR <= Math.max(4, Math.round(n / 5))) strong.push('리그 득점 ' + aR + '위 · 경기당 ' + gfp.toFixed(1) + '골 (평균 ' + avgG.toFixed(1) + ')');
-            if (gap2 > 0.8 && dR <= Math.max(4, Math.round(n / 5))) strong.push('리그 최소 실점 ' + dR + '위 · 경기당 ' + gap2.toFixed(1));
-            if (gap2 < 1.5 && dR > n - Math.max(4, Math.round(n / 5))) weak.push('실점 많은 쪽 ' + (n + 1 - dR) + '번째 · 경기당 ' + gap2.toFixed(1));
-            if (gfp > 1 && aR > n - Math.max(4, Math.round(n / 5))) weak.push('득점 적은 쪽 ' + (n + 1 - aR) + '번째 · 경기당 ' + gfp.toFixed(1));
+            if (gfp > 1 && gfp < 2 && aR <= Math.max(4, Math.round(n / 5))) strong.push('리그 득점 ' + aR + '위 · 경기당 ' + gfp.toFixed(1) + '골 (평균 ' + avgG.toFixed(1) + ')');   // sw-one-v1 (PC 230): the same number is never both a strength and a weakness
+            if (gap2 > 0.8 && gap2 < 1.5 && dR <= Math.max(4, Math.round(n / 5))) strong.push('리그 최소 실점 ' + dR + '위 · 경기당 ' + gap2.toFixed(1));
+            if (gap2 > 0.8 && gap2 < 1.5 && dR > n - Math.max(4, Math.round(n / 5))) weak.push('실점 많은 쪽 ' + (n + 1 - dR) + '번째 · 경기당 ' + gap2.toFixed(1));
+            if (gfp > 1 && gfp < 2 && aR > n - Math.max(4, Math.round(n / 5))) weak.push('득점 적은 쪽 ' + (n + 1 - aR) + '번째 · 경기당 ' + gfp.toFixed(1));
             if (!strong.length || !weak.length) { var gB = aR <= dR; if (!strong.length) strong.push((gB ? '공격이 더 나아요 · 리그 득점 ' + aR + '위' : '수비가 더 나아요 · 리그 최소 실점 ' + dR + '위')); if (!weak.length) weak.push((gB ? '수비가 상대적 약점 · 최소 실점 ' + dR + '위' : '공격이 상대적 약점 · 리그 득점 ' + aR + '위')); }
           }
         } catch (eR) { }
@@ -486,13 +486,13 @@
     var g = nextGame(d), K = Y.saveKey(d, 'npalert'), A = Y.loadJson(K, {}) || {}, ch = false;
     document.body.classList.toggle('derby-week', !!(g && isDerby(d, g) && daysTo(d, g) != null && daysTo(d, g) >= 0 && daysTo(d, g) <= 7));
     if (g) { try { archive(d, g); } catch (e) { } }   // next major: 🗞 지난 호
-    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(d); }); } }
+    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(Y.state.data || d); }, { game: gid(g), preview: true }); } }
     var last = (d.recent || [])[0];
     if (last && last.date && !A['c' + last.date + '|' + last.opp] && !NP_ONCE['c' + last.date + '|' + last.opp]) {
       var first = !A.init; A['c' + last.date + '|' + last.opp] = 1; NP_ONCE['c' + last.date + '|' + last.opp] = 1; ch = true;   // qa523c-v1
       if (!first && Y.popOn('paper')) {
         var v = (Y.loadJson(voteKey(d), {}) || {})[last.date + '|' + last.opp], hit = v ? (v === last.res ? ' · 내 예상 적중 🎯' : ' · 내 예상은 빗나감') : '';
-        toastOpen('✍️', '칼럼 도착', last.opp + '전 ' + last.gf + '-' + last.ga + hit + ' · 누가 맞혔는지 확인', function () { Y.go('story'); });
+        toastOpen('✍️', '칼럼 도착', last.opp + '전 ' + last.gf + '-' + last.ga + hit + ' · 누가 맞혔는지 확인', function () { Y.go('story'); }, { game: gid(last) });
       }
     }
     if (!A.init) { A.init = 1; ch = true; }
@@ -509,9 +509,22 @@
     if (A.list.length > 150) A.list = A.list.slice(-150);
     Y.saveJson(K, A);
   }
-  function toastOpen(icon, title, text, fn) {
+  function toastOpen(icon, title, text, fn, item, replay) {
+    if (!replay && item && Y.miniHold && Y.miniHold(icon, title, text, 'story', {
+      id: (item.preview ? 'p' : 'c') + item.game,
+      valid: function (d) {
+        if (!Y.popOn('paper')) return false;
+        if (!item.preview) return gid((d.recent || [])[0]) === item.game;
+        var g = nextGame(d), dt = daysTo(d, g), last = (d.recent || [])[0];
+        return gid(last) !== item.game && gid(g) === item.game && dt != null && dt >= 0 && dt <= 1 &&
+          !(Y.loadJson(Y.saveKey(d, 'npseen'), {}) || {})[item.game];
+      },
+      show: function () { toastOpen(icon, title, text, fn, item, true); }
+    })) return;
+
     var t = Y.el('<div class="np-toast" role="button" tabindex="0"><i>' + icon + '</i><div><b>' + esc(title) + '</b><span>' + esc(text) + '</span></div><button type="button" class="np-tx" aria-label="닫기">✕</button></div>').firstChild;
     var tk9 = icon + title + '|' + text, bx9 = (Y.toastStack && Y.toastStack()) || document.body; t.setAttribute('data-tk', tk9); [].slice.call(bx9.querySelectorAll('.np-toast')).forEach(function (o) { if (o.getAttribute('data-tk') === tk9) o.remove(); });   // qa523c-v1
+    if (replay) t.__noted = true;
     bx9.appendChild(t); try { Y.playTone('up'); } catch (e) { }
     var gone = function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 300); };
     t.addEventListener('click', function (e) { if (!e.target.closest('.np-tx')) fn(); gone(); });
@@ -525,13 +538,18 @@
     return '<div class="np-colhit"><b>🎙️ 해설진 채점 · ' + esc(L.opp) + '전 ' + L.gf + '-' + L.ga + '</b><span>' + (hit.length ? '🎯 정확히 맞힘: ' + esc(nm(hit)) + ' (+3)' : '정확히 맞힌 사람 없음') + (near.length ? ' · 승무패 적중: ' + esc(nm(near)) + ' (+1)' : '') + '</span></div>';
   }
   // ⑧ The opponent card under the next-match card: the same reading as the paper's 2nd page, in the app's look.
+  function formWords(f) {   // nm-form-v1 (GPT idea 7): '1승 4무' reads faster than five small grey chips
+    f = String(f || '').replace(/[^WDL]/g, '').slice(-5); if (!f) return '';
+    var c = function (k) { return (f.match(new RegExp(k, 'g')) || []).length; }, w = c('W'), dr = c('D'), l = c('L');
+    return '<span class="oc-n"><b>' + [w ? w + '승' : '', dr ? dr + '무' : '', l ? l + '패' : ''].filter(Boolean).join(' ') + '</b>최근 ' + f.length + '경기</span>';
+  }
   function oppCard(d, g) {
     var P = build(d, g); if (!P) return '';
     var oi = P.oppInfo, g = P.g;
     if (!oi) return '<p class="oc-empty">상대 정보가 아직 없어요. 순위표나 맞대결 기록이 생기면 채워져요.</p>';
     var row = oi.row;
     return '<div class="oc">'
-      + (row ? '<div class="oc-top"><span class="oc-pos"><b>' + row.pos + '위</b>승점 ' + row.points + '</span>' + formChips(row.form) + '<span class="oc-n"><b>' + ((+row.gf || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 득점</span><span class="oc-n"><b>' + ((+row.ga || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 실점</span></div>' : '')
+      + (row ? '<div class="oc-top"><span class="oc-pos"><b>' + row.pos + '위</b>승점 ' + row.points + '</span>' + formWords(row.form) + '<span class="oc-n"><b>' + ((+row.gf || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 득점</span><span class="oc-n"><b>' + ((+row.ga || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 실점</span></div>' : '')
       + '<div class="oc-sw"><div class="good"><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">⚖️ 뚜렷한 강점 없음</p>') + '</div><div class="bad"><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">🛡️ 뚜렷한 약점 없음</p>')   /* no-weak-v1 (jacob 12-12 UI 키트 ★6): an empty side is a small badge, not grey filler */ + '</div></div>'
       + (oi.men.length ? '<div class="oc-men"><h5>주의할 선수</h5>' + oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="oc-rt ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i></span>'; }).join('') + '</div>' : '')   // opp-row-v2: no empty '주의할 선수 3' block
       + '<p class="oc-foot">게임 화면에 보이는 순위표와 지난 맞대결 기록으로만 봐요 · 상대 포메이션은 게임이 미리 보여주지 않아서 빼요 · <button type="button" class="linkish" data-npopen="1">📰 신문으로 크게 보기</button></p></div>';

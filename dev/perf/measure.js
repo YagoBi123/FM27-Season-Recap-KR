@@ -51,10 +51,27 @@ async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await 
   // ---------- live (match on, data every second) ----------
   section = 'live'; out.live = {};
   const ctx = await openCtx(false);
-  for (const [name, url, view, vp] of [['main_now', '/', null, null], ['main_game', '/', 'game', null], ['overlay', '/?overlay=1&cap=1', null, { width: 1920, height: 1080 }], ['mini', '/?mini=1', null, { width: 520, height: 300 }]]) {
+  for (const [name, url, view, vp] of [['main_now', '/', 'now', null], ['main_game', '/', 'game', null], ['overlay', '/?overlay=1&cap=1', null, { width: 1920, height: 1080 }], ['mini', '/?mini=1', null, { width: 520, height: 300 }]]) {
     ctl({ mode: 'live', t0: Date.now() / 1000, speed: 1, start: 20 });
     const { pg, cdp } = await newPage(ctx, vp); await pg.goto(BASE + url); await sleep(3500);
-    if (view) { await pg.evaluate(v => { const b = document.querySelector('[data-view="' + v + '"]') || document.querySelector('[data-go="' + v + '"]'); if (b) b.click(); }, view); await sleep(2000); }
+    // Kick-off can open the match centre on either page. Check both ends of the sampling window.
+    const assertRoom = async () => {
+      const actual = await pg.evaluate(() => {
+        const active = document.querySelectorAll('#main .view.on');
+        if (active.length !== 1 || !active[0].firstElementChild) return 'missing, empty or ambiguous';
+        return active[0].id;
+      });
+      if (actual !== 'view-' + view) throw new Error(name + ': expected view-' + view + ', got ' + actual);
+    };
+    if (view) {
+      await pg.evaluate(v => {
+        const b = document.querySelector('[data-view="' + v + '"]') || document.querySelector('[data-go="' + v + '"]');
+        if (!b) throw new Error('missing view control: ' + v);
+        b.click();
+      }, view);
+      await sleep(2000);
+      await assertRoom();
+    }
     const m0 = await metrics(cdp), k0 = await pg.evaluate('[window.__lt.length,window.__gap.length]'), t0 = Date.now();
     await sleep(SECS * 1000);
     const el = (Date.now() - t0) / 1000, m1 = await metrics(cdp);
@@ -64,6 +81,7 @@ async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await 
       longtasks: lt.length, longtask_ms: Math.round(lt.reduce((a, b) => a + b, 0)), worst_task_ms: Math.round(Math.max(0, ...lt)), janky_frames: gaps.length,
       heap_mb: r1(m1.JSHeapUsedSize / 1e6), heap_growth_mb: r1(d('JSHeapUsedSize') / 1e6), dom_nodes: m1.Nodes,
       anims: (await pg.evaluate("document.getAnimations().filter(function(a){return a.playState=='running'}).length")) };
+    if (view) await assertRoom();
     await pg.close();
   }
   // ---------- idle (no match, data unchanged) ----------

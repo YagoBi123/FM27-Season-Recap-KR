@@ -182,14 +182,14 @@
     var mine = function (lab, p, why, kind) { var f = p ? (p.plan ? p.fit : fitOf(d, p, s, role)) : null; return row({ kind: kind, lab: lab, name: p && p.name, sub: p ? [p.age ? p.age + '세' : '', p.loanedIn ? '↩ 임대 · ' + esc(p.loanFrom || '') : '', p.contract ? '계약 ' + esc(String(p.contract).slice(0, 7)) : ''].filter(Boolean).join(' · ') : why, f: p ? f : null, g: p ? gr(f) : '', vs: kind === 'st' && p ? '<span class="nw-mut">비교 기준</span>' : '', act: sellB(p) }); };
     mine(count(h) ? '주전 (가정 반영)' : '지금 주전', s.st, '주전 자리가 비어 있어요', 'st') + mine('2순위', s.bk, s.cover ? '급하면 ' + esc(ln(s.cover.name)) + ' (원래 ' + esc(Y.dkPos(s.cover.pos)) + ')' : '원래 ' + esc(k) + ' 없음', 'bk') + mine('유망주', pro, '21세 이하 · 우리 팀에 없어요', 'pro');
     C.forEach(function (r, i) {
-      var pl = r.pl, raw = pl.raw || {}, inH = h.add.some(function (a) { return cn(a.n) === cn(pl.name); }), over = Y.scOver(d, pl), free = Y.scFree ? Y.scFree(pl) : false;
+      var pl = r.pl, raw = pl.raw || {}, inH = h.add.some(function (a) { return cn(a.n) === cn(pl.name); }), swapTo = inH ? null : h.add.filter(function (a) { return a.k === s.k; })[0] || null, over = Y.scOver(d, pl), free = Y.scFree ? Y.scFree(pl) : false;
       var sub = [pl.age ? pl.age + '세' : '', raw.club || '', raw.pos || ''].filter(Boolean).map(esc).join(' · ');
       var tags = [free ? '자유계약' : esc(Y.scMoneyText(pl)), over ? '<span class="bad">지금 예산 넘음</span>' : '', pl.wage ? '주급 ' + wage(pl.wage) : ''].filter(Boolean).join(' · ');
       var v = s.st && !inH ? vsOf(d, s, r) : null, pl0 = placeOf(d, s, r), vs = inH ? '가정해 둔 선수예요 · 결과는 가정해 보기에서' : (v == null ? '' : '<span class="' + (v > 0 ? 'good' : v < 0 ? 'bad' : '') + '">' + (v > 0 ? '▲ 주전보다 한 등급 이상 위' : v < 0 ? '▼ 주전보다 아래' : '≈ 주전과 비슷') + '</span> · ') + '영입하면 <b>' + (pl0 === 'st' ? '주전' : pl0 === 'bk' ? '2순위' : '3순위') + '</b>';
       // Fable 2nd ⑧: scouting's own tags (원래 다른 자리 · 반대쪽 · 능력치 미확인 …) travel with the card
       var fl = (r.ev.flags || []).filter(function (f) { return f && /^(near|side|blind|misfit|contract)$/.test(f[0]); }).slice(0, 2).map(function (f) { return '<span class="nw-flag" title="' + esc(f[2] || '') + '">' + esc(f[1]) + '</span>'; }).join('');
       if (Y.scBlocked && Y.scBlocked(r.pl)) fl = '<span class="nw-flag" title="' + (Y.scNoSale && Y.scNoSale(r.pl) ? '소속 팀이 팔지 않는다고 FM에 나와요' : '30일 넘게 부상이에요') + '">' + (Y.scNoSale && Y.scNoSale(r.pl) ? '🚫 매각 불가' : '🩹 장기 부상') + '</span>' + fl;   // rc-nosale-v1
-      return row({ kind: 'cand', lab: '영입 후보', name: pl.name, sub: sub + (fl ? ' <span class="nw-fl">' + fl + '</span>' : '') + '<br>' + tags, f: r.ev.fit, g: gr(r.ev.fit) + '<small class="nw-v" title="스카우팅 오늘의 답 점수 (몸값 · 성장 · 위험까지 섞인 값)">영입 ' + (Y.scGrade(r.ev.total) || '–') + '</small>', vs: vs, act: '<button type="button" class="ns-btn main" data-nwadd="' + i + '"' + (inH ? ' disabled>✓ 가정 중' : full ? ' disabled title="가정은 2개까지예요">✚ 영입 가정' : '>✚ 영입 가정') + '</button>' });
+      return row({ kind: 'cand', lab: '영입 후보', name: pl.name, sub: sub + (fl ? ' <span class="nw-fl">' + fl + '</span>' : '') + '<br>' + tags, f: r.ev.fit, g: gr(r.ev.fit) + '<small class="nw-v" title="스카우팅 오늘의 답 점수 (몸값 · 성장 · 위험까지 섞인 값)">영입 ' + (Y.scGrade(r.ev.total) || '–') + '</small>', vs: vs, act: '<button type="button" class="ns-btn main" data-nwadd="' + i + '"' + (inH ? ' disabled>✓ 가정 중' : swapTo ? ' title="이 자리에 가정해 둔 ' + esc(ln(swapTo.n)) + ' 대신 이 선수로 바꿔요 · 예산은 한 번만 계산해요">⇄ ' + esc(ln(swapTo.n)) + ' 대신' : full ? ' disabled title="가정은 2개까지예요">✚ 영입 가정' : '>✚ 영입 가정') + '</button>' });
     });
     if (!C.length) row({ kind: 'cand none', lab: '영입 후보', name: null, sub: '스카우팅 목록에 이 자리 선수가 없어요 · FM에서 쇼트리스트에 올리거나 스카우팅 센터를 열면 읽어 와요', f: null, g: '', vs: '', act: '<button type="button" class="ns-btn main" data-nsgo="scout">🔎 후보 찾기</button>' });
     UI.cands = C;
@@ -198,7 +198,7 @@
       + (s.out ? '<p class="nw-why warn">🩹 ' + esc(ln(s.st.name)) + ' ' + wk(s.out) + ' 결장 → ' + (s.inn ? '지금 대신 설 선수: <b>' + esc(s.inn.name) + '</b>' + (s.inn === s.cover ? ' (원래 ' + esc(Y.dkPos(s.inn.pos)) + ', 이 자리에만 계산)' : ' (2순위)') : '<b>안에서 대신 설 선수가 없어요</b> · 아래 영입 후보를 먼저 지켜보세요') + '</p>' : '') + listHtml(L) + '</div>';
   }
   function hypo(d, A, h) {
-    var B = count(h) ? check(applied(d, h)) : null, rows = B ? diff(d, A, B, h) : [];
+    var B = count(h) ? check(applied(d, h)) : null, rows = B ? diff(d, A, B, h) : []; UI.hyRows = rows;
     var at = function (a) { var r = B && B.rows.filter(function (x) { return x.k === a.k; })[0]; if (!r) return a.k; var f = function (L) { return L.some(function (p) { return cn(p.name) === cn(a.n); }); }; return a.k + ' ' + (f(r.st) ? '주전' : f(r.bk.slice(0, r.need)) ? '2순위' : '3순위 이하'); };
     var list = h.add.map(function (a, i) { return '<div class="nw-hl"><span>✚ 영입 <b>' + esc(a.n) + '</b> (' + esc(at(a)) + ')</span><button type="button" class="ns-lnk" data-nwundo="a' + i + '">↩ 되돌리기</button></div>'; }).join('')
       + h.sell.map(function (n, i) { var lo = (d.squad || []).some(function (p) { return p.loanedIn && cn(p.name) === cn(n); }); return '<div class="nw-hl"><span>➖ ' + (lo ? '임대 끝 (원 소속팀 복귀)' : '매각') + ' <b>' + esc(n) + '</b></span><button type="button" class="ns-lnk" data-nwundo="s' + i + '">↩ 되돌리기</button></div>'; }).join('');
@@ -239,7 +239,15 @@
     // and the pitch gives up width so that column is wide enough for the three cards in a row
     var main = b === 3 ? '<div class="nw-main n3">' + pitch + '<div class="ns-col">' + CM + '</div><div class="ns-col">' + HY + MS + '</div></div>'
       : b === 2 ? '<div class="nw-main n2"><div class="ns-col">' + pitch + MS + '</div><div class="ns-col">' + CM + HY + '</div></div>' : '<div class="nw-main n1"><div class="ns-col">' + pitch + CP + HY + '</div></div>';
-    return top + main;
+    // nsp-bar-v1 (Yagobi-Lite audit ④: at 1203×616 the 가정 result and 되돌리기 sat ~900 px down): in one column or a short window, a bar
+    //   stays at the bottom of the room with the money line, '결과 보기' and the undo of the last step (a swap goes back to the man before).
+    var bar = '';
+    if (count(h) && (b === 1 || (window.innerHeight || 900) < 760)) {
+      var mr = (UI.hyRows || []).filter(function (r) { return r[0] === '이적 예산' || r[0] === '주급 여유'; });
+      bar = '<div class="nw-bar"><span>가정 <b>' + count(h) + '</b>개' + mr.map(function (r) { return ' · ' + esc(r[0]) + ' <b class="' + r[3] + '">' + esc(String(r[2]).replace(/ \(.*$/, '')) + '</b>'; }).join('') + '</span>'
+        + '<span class="nw-bb"><button type="button" class="ns-lnk" data-nwjump>결과 보기 ↓</button>' + (UI.last ? '<button type="button" class="ns-btn" data-nwlast>↩ 방금 ' + (UI.prev ? '바꾼 것' : '가정') + ' 취소</button>' : '<button type="button" class="ns-btn" data-nwundo="all">↩ 모두 지우기</button>') + '</span></div>';
+    }
+    return top + main + bar;
   }
   function css() {
     if (document.getElementById('nw-css')) return;
@@ -254,6 +262,7 @@
       + '.nw-ls{display:flex;flex-direction:column;border-top:1px solid var(--hair)}.nw-r{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;padding:7px 6px;border-bottom:1px solid var(--hair);font-size:13px}.nw-rl{font-size:12px;color:var(--muted);font-weight:700}.nw-rn{min-width:0;display:flex;flex-direction:column}.nw-rn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.nw-rn small{font-size:12px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}.nw-rg{display:flex;align-items:baseline;gap:6px;white-space:nowrap}.nw-rg .scg{font-size:18px}.nw-rg .nw-unk{font-size:12.5px;color:var(--faint)}.nw-rl{grid-row:1/span 2}.nw-rn{grid-column:2}.nw-rg{grid-column:3;grid-row:1}.nw-ra{grid-column:4;grid-row:1/span 2}.nw-rv{grid-column:2/4;grid-row:2;font-size:12px;color:var(--muted);line-height:1.4}.nw-rv:empty{display:none}.nw-rn small br{display:none}.nw-ra:empty{display:none}.nw-ra .ns-btn{white-space:nowrap}'
       + '.nw-r.k-st{background:var(--soft);border-radius:8px}.nw-r.k-cand .nw-rl{color:var(--acc)}.nw-r.none{opacity:.75}.nw-r button[disabled]{opacity:.55;cursor:default}@container nsp (max-width:520px){.nw-r{grid-template-columns:56px minmax(0,1fr) auto}.nw-ra{grid-column:2/-1;grid-row:auto}}'
       + '.nw-t{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}.nw-t td{overflow-wrap:anywhere}.nw-t th,.nw-t td{padding:5px 6px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}.nw-t th{color:var(--muted);font-weight:600}'
+      + '.nw-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin-top:12px;padding:9px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 -6px 18px rgba(0,0,0,.28);font-size:13px}.nw-bar b:not(.bad):not(.good){color:var(--ink)}.nw-bb{display:flex;gap:10px;align-items:center}'
       + '.nw-hl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--hair);font-size:13px}'
       + '@container nsp (max-width:760px){.nw-cs{grid-template-columns:repeat(2,minmax(0,1fr))}}';
     document.head.appendChild(c);
@@ -264,11 +273,16 @@
     var b, h, repaint = function () { try { Y.mods.nsp.paint(d); } catch (x) { } };
     if ((b = t.closest('[data-nwsel]'))) { UI.sel = b.getAttribute('data-nwsel'); repaint(); return; }
     if ((b = t.closest('[data-nwmiss]'))) { UI.miss = !UI.miss; repaint(); return; }
-    if ((b = t.closest('[data-nwadd]'))) { if (b.disabled) return; var r = (UI.cands || [])[+b.getAttribute('data-nwadd')], s = (UI.memo.SP || []).filter(function (x) { return x.id === UI.sel; })[0]; h = H(d); if (!r || !s || count(h) >= MAXH) return;
-      var pl = r.pl, raw = pl.raw || {}; h.add.push({ n: pl.name, id: raw.id != null ? raw.id : null, k: s.k, age: pl.age || null, rt: pl.rating || raw.rating || 0, vmin: raw.valueMin || '', vmax: raw.valueMax || '', w: pl.wage || 0, free: !!(Y.scFree && Y.scFree(pl)), fit: r.ev.fit == null ? null : r.ev.fit, role: placeOf(d, s, r), over: s.st ? s.st.name : '' });
+    if ((b = t.closest('[data-nwadd]'))) { if (b.disabled) return; var r = (UI.cands || [])[+b.getAttribute('data-nwadd')], s = (UI.memo.SP || []).filter(function (x) { return x.id === UI.sel; })[0]; h = H(d); if (!r || !s) return;
+      // nsp-swap-v1 (Yagobi-Lite audit ④): a second candidate for a place that already has one replaces it (the old fee leaves the sum)
+      var sw = -1; h.add.forEach(function (a, j) { if (sw < 0 && a.k === s.k) sw = j; }); if (sw < 0 && count(h) >= MAXH) return;
+      var pl = r.pl, raw = pl.raw || {}, ent = ({ n: pl.name, id: raw.id != null ? raw.id : null, k: s.k, age: pl.age || null, rt: pl.rating || raw.rating || 0, vmin: raw.valueMin || '', vmax: raw.valueMax || '', w: pl.wage || 0, free: !!(Y.scFree && Y.scFree(pl)), fit: r.ev.fit == null ? null : r.ev.fit, role: placeOf(d, s, r), over: s.st ? s.st.name : '' });
+      if (sw >= 0) { UI.prev = h.add[sw]; h.add[sw] = ent; UI.last = 'a' + sw; } else { h.add.push(ent); UI.prev = null; UI.last = 'a' + (h.add.length - 1); }
       UI.follow = pl.name; setH(d, h); repaint(); return; }
-    if ((b = t.closest('[data-nwsell]'))) { if (b.disabled) return; var n = b.getAttribute('data-nwsell'); h = H(d); var i = h.sell.indexOf(n); if (i >= 0) h.sell.splice(i, 1); else if (count(h) < MAXH) h.sell.push(n); setH(d, h); repaint(); return; }
-    if ((b = t.closest('[data-nwundo]'))) { var u = b.getAttribute('data-nwundo'); h = H(d); if (u === 'all') h = { add: [], sell: [] }; else if (u[0] === 'a') h.add.splice(+u.slice(1), 1); else h.sell.splice(+u.slice(1), 1); setH(d, h); repaint(); return; }
+    if ((b = t.closest('[data-nwsell]'))) { if (b.disabled) return; var n = b.getAttribute('data-nwsell'); h = H(d); var i = h.sell.indexOf(n); if (i >= 0) h.sell.splice(i, 1); else if (count(h) < MAXH) { h.sell.push(n); UI.last = 's' + (h.sell.length - 1); UI.prev = null; } setH(d, h); repaint(); return; }
+    if ((b = t.closest('[data-nwjump]'))) { var hy = document.querySelector('#view-nsp .nw-hy'); if (hy) hy.scrollIntoView({ block: 'start' }); return; }
+    if ((b = t.closest('[data-nwlast]'))) { h = H(d); var L = UI.last || ''; if (L[0] === 'a' && h.add[+L.slice(1)]) { if (UI.prev) h.add[+L.slice(1)] = UI.prev; else h.add.splice(+L.slice(1), 1); } else if (L[0] === 's' && h.sell[+L.slice(1)] != null) h.sell.splice(+L.slice(1), 1); UI.last = null; UI.prev = null; setH(d, h); repaint(); return; }
+    if ((b = t.closest('[data-nwundo]'))) { UI.last = null; UI.prev = null; var u = b.getAttribute('data-nwundo'); h = H(d); if (u === 'all') h = { add: [], sell: [] }; else if (u[0] === 'a') h.add.splice(+u.slice(1), 1); else h.sell.splice(+u.slice(1), 1); setH(d, h); repaint(); return; }
   });
   Y.mods.nspnow = { html: function (d) { css(); return html(d); }, ui: UI, bucket: bucket, _: { applied: applied, check: check, board: board, missing: missing, diff: diff, H: H } };
 })();

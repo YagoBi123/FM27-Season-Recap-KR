@@ -18,13 +18,21 @@ namespace Yagobi
     /// "?overlay=1") decides what is shown and how big the panel is; this window only follows it.
     /// Any error closes the panel and leaves the rest of Yagobi alone.
     /// </summary>
-    internal sealed class OverlayForm : Form
+    internal sealed partial class OverlayForm : Form
     {
         private readonly WebView2 _web;
         private readonly string _url;
         private string _place = "tr";
         private Size _size = new Size(10, 10);
         private bool _shown;
+        // ovmem A3. Use logical visibility, not WinForms.Visible (the transparent forms
+        // stay shown) or opacity (a foreground switch can temporarily take it to zero).
+        private long _lastUsed = Stopwatch.GetTimestamp();
+        internal void KeepWarm() => _lastUsed = Stopwatch.GetTimestamp();
+        private void MarkHidden() { if (_shown) KeepWarm(); _shown = false; }
+        internal bool Cold => !IsDisposed && !Disposing && !_shown && !_moving && !_drag && !_rsz
+            && !_hideHeld && _sizeHeld == null && Stopwatch.GetTimestamp() - _lastUsed >= 120L * Stopwatch.Frequency;
+
         private bool _moving;
         private bool _clickThrough = true;
         private double _fx, _fy;
@@ -49,10 +57,10 @@ namespace Yagobi
         // ov-rsz-v1 (jacob 12-12 13:29 KST "모서리쪽 누르면서 움직이면 크기조정가능하게" · "그런건 모든 오버레이 다 적용"): every window over FM
         // grows or shrinks by dragging its bottom-right corner. The whole panel scales (WebView2 zoom), so no page has to re-flow and
         // the sizes the pages ask for (CSS px) stay as they are; the zoom is kept per window by the page (yagobi.ovzoom) and sent back as 'ov:zoom:NNN'.
-        private double _zoom = 1; private bool _rsz, _rszHot; private Point _rszFrom; private double _rszZ0; private Size _rszS0;
+        private double _zoom = 1; private bool _rsz, _rszHot; private Point _rszFrom; private double _rszZ0; private Size _rszS0; private Point _rszP0; private bool _rszFlushR, _rszMoved; private int _reR, _reB;   // ov-edge4-v1: a left/top drag keeps the right/bottom side where it was (screen px, 0 = none)   // ov-redge-v1b: the panel sat against the right edge when the resize began
         // ov-edge-v1 (jacob 12-12 22:41 KST "끝쪽 누르면서 드레그하면 크기 변경 · 가로세로 둘다" + "오버레이 다"): 1 = corner (zoom), 2 = right edge (width), 3 = bottom edge (height)
         private int _rszMode, _rszHotMode; private int _boxSentW, _boxSentH;
-        private float Sc { get { return DeviceDpi / 96f * (float)_zoom; } }
+        private float Sc { get { return (_addon == null ? DeviceDpi / 96f : _addonScale) * (float)_zoom; } }
         private Rectangle[] _hots = new Rectangle[0];   // one-hot-v1: a part of the chat window that takes clicks itself (the info board's ‹ › and dots in the combined window)
 
         // Alt held over the panel: it takes the mouse so it can be dragged; otherwise clicks go to the game.
@@ -70,18 +78,9 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr window, out RECT rect);   // ov-area-v1
         [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
-        private static IntPtr _fmMain; private static DateTime _fmMainAt;
         private static IntPtr FmMain()
         {
-            if (_fmMain != IntPtr.Zero && (DateTime.UtcNow - _fmMainAt).TotalSeconds < 5) return _fmMain;
-            _fmMain = IntPtr.Zero; _fmMainAt = DateTime.UtcNow;
-            try
-            {
-                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
-                    foreach (var p in Process.GetProcessesByName(name)) using (p) if (_fmMain == IntPtr.Zero && p.MainWindowHandle != IntPtr.Zero) _fmMain = p.MainWindowHandle;
-            }
-            catch (Exception) { }
-            return _fmMain;
+            return ProcCache.FmWindow();   // proc-cache-v1: "not found" is remembered too (was: every 40 ms tick listed every process, three times)
         }
         public bool Moving => _moving;
 
@@ -116,6 +115,7 @@ namespace Yagobi
 
         protected override void Dispose(bool disposing)
         {
+            if (disposing) { try { _sizeTimer?.Stop(); _sizeTimer?.Dispose(); _sizeTimer = null; _sizeHeld = null; } catch (Exception) { } }
             if (disposing) { try { _altTimer.Stop(); _altTimer.Dispose(); } catch (Exception) { } try { if (_back != null) { _back.Close(); _back.Dispose(); _back = null; } } catch (Exception) { } }
             base.Dispose(disposing);
         }
@@ -133,13 +133,13 @@ namespace Yagobi
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_fgEvery == 0) GoalWatch();   // goal-park-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
-            if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
+            if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszFlushR = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             if (RszTick()) return;   // ov-rsz-v1
             // note-alt-v1 (jacob 12-08 "상단 정보도 alt 누르면 옮길 수 있게"): with Alt held over it (or while it is being dragged) the top info
             // window moves like the fan chat (the code below); without Alt it keeps its own hover handling (✕ and hover-pause)
             if (_noteWin)
             {
-                bool altN = Opacity > 0.05 && GetAsyncKeyState(0x12) < 0 && Bounds.Contains(Cursor.Position);
+                bool altN = _addon == null && Opacity > 0.05 && GetAsyncKeyState(0x12) < 0 && Bounds.Contains(Cursor.Position);
                 if (!_drag && !altN)
                 {
                     if (_altOn) { _altOn = false; AltHint(false); }
@@ -160,11 +160,11 @@ namespace Yagobi
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, cursor.Y - _dragOffset.Y));
                     if (Left != nx || Top != ny) Location = new Point(nx, ny);
                 }
-                else { _drag = false; SavePlace(); if (_hideHeld) { _hideHeld = false; if (_shown) UiOp.Note(Kind + " hide (after drag)"); _shown = false; ApplyOpacity(); } }
+                else { _drag = false; SavePlace(); if (_hideHeld) { _hideHeld = false; if (_shown) UiOp.Note(Kind + " hide (after drag)"); MarkHidden(); ApplyOpacity(); } }
             }
             else
             {
-                bool want = alt && Bounds.Contains(cursor);
+                bool want = _addon == null && alt && Bounds.Contains(cursor);
                 // grip-v1: over the ✥ button (and the panel really showing) the window takes the click; a press asks for 위치 조정.
                 bool grip = !alt && Opacity > 0.05 && GripWanted != null && GripRect().Contains(cursor);
                 if (grip != _gripHot) { _gripHot = grip; GripHint(grip); }
@@ -193,18 +193,36 @@ namespace Yagobi
         // ov-rsz-v1: the corner spot (18 px, not zoomed) the user grabs; while the pointer is on it the window takes the mouse.
         private Rectangle CornerRect() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Right - c, Bottom - c, c, c); }
         // ov-edge-v1: thin strips on the right and bottom edges (7 px; never the whole window, so FM keeps its clicks)
-        private Rectangle EdgeRight() { int e = (int)(7 * DeviceDpi / 96f), c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Right - e, Top + c, e, Math.Max(0, Height - 2 * c)); }
-        private Rectangle EdgeBottom() { int e = (int)(7 * DeviceDpi / 96f), c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left + c, Bottom - e, Math.Max(0, Width - 2 * c), e); }
+        // ov-edge4-v1 (jacob 12-16 "그쪽 면·선은 다 가능하게" · "손잡이같이말고"): all four sides take a drag like a normal window (left/top move that side),
+        // on a 10 px band inside the edge with only the cursor changing (no marks)
+        private int EdgeBand { get { return (int)(10 * DeviceDpi / 96f); } }
+        private Rectangle EdgeRight() { int e = EdgeBand, c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Right - e, Top + c, e, Math.Max(0, Height - 2 * c)); }
+        private Rectangle EdgeBottom() { int e = EdgeBand, c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left + c, Bottom - e, Math.Max(0, Width - 2 * c), e); }
+        private Rectangle EdgeLeft() { int e = EdgeBand, c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left, Top + c, e, Math.Max(0, Height - 2 * c)); }
+        private Rectangle EdgeTop() { int e = EdgeBand, c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left + c, Top, Math.Max(0, Width - 2 * c), e); }
+        private Rectangle CornerTL() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left, Top, c, c); }
+        private Rectangle CornerTR() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Right - c, Top, c, c); }
+        private Rectangle CornerBL() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left, Bottom - c, c, c); }
+        // ov-edge4-v2 (PC check): modes 2 right · 3 bottom · 4 left · 5 top · 6 top-left · 7 top-right · 8 bottom-left (1 = bottom-right corner = zoom)
+        private static bool SideL(int m) { return m == 4 || m == 6 || m == 8; }
+        private static bool SideR(int m) { return m == 2 || m == 7; }
+        private static bool SideT(int m) { return m == 5 || m == 6 || m == 7; }
+        private static bool SideB(int m) { return m == 3 || m == 8; }
+        private bool InEdge(Point p) { return CornerRect().Contains(p) || HotSide(p) != 0; }
         private void EdgeDrag(Point cur)
         {
             try
             {
+                int m = _rszMode; bool L = SideL(m), R = SideR(m), T = SideT(m), B = SideB(m); int dx = cur.X - _rszFrom.X, dy = cur.Y - _rszFrom.Y;
+                if (!_rszMoved) { int d = Math.Max(L || R ? Math.Abs(dx) : 0, T || B ? Math.Abs(dy) : 0); if (d < (int)(4 * DeviceDpi / 96f)) return; _rszMoved = true; }   // ov-edge4-v1: a plain press (a click on ✕ near the edge) changes nothing
                 var a = ClampArea(); float sc = Sc;
-                int w = Width, h = Height;
-                if (_rszMode == 2) w = Math.Max((int)((_ppWin ? 300 : 160) * sc), Math.Min(a.Right - Left, _rszS0.Width + cur.X - _rszFrom.X));
-                if (_rszMode == 3) h = Math.Max((int)(60 * sc), Math.Min(a.Bottom - Top, _rszS0.Height + cur.Y - _rszFrom.Y));
-                if (w != Width || h != Height) { _size = new Size(w, h); Bounds = new Rectangle(Left, Top, w, h); Round(); }
-                int cw = _rszMode == 2 ? (int)Math.Round(w / sc) : 0, ch = _rszMode == 3 ? (int)Math.Round(h / sc) : 0;
+                int w = Width, h = Height, x = Left, y = Top, r0 = _rszP0.X + _rszS0.Width, b0 = _rszP0.Y + _rszS0.Height, minW = (int)((_ppWin ? 300 : 160) * sc), minH = (int)(60 * sc);
+                if (R) w = Math.Max(minW, Math.Min(a.Right - Left, _rszS0.Width + dx));
+                if (L) { w = Math.Max(minW, Math.Min(r0 - a.Left, _rszS0.Width - dx)); x = r0 - w; }   // the right side stays put
+                if (B) h = Math.Max(minH, Math.Min(a.Bottom - Top, _rszS0.Height + dy));
+                if (T) { h = Math.Max(minH, Math.Min(b0 - a.Top, _rszS0.Height - dy)); y = b0 - h; }   // the bottom stays put
+                if (w != Width || h != Height || x != Left || y != Top) { _size = new Size(w, h); Bounds = new Rectangle(x, y, w, h); Round(); }
+                int cw = L || R ? (int)Math.Round(w / sc) : 0, ch = T || B ? (int)Math.Round(h / sc) : 0;
                 if (Math.Abs(cw - _boxSentW) >= 2 || Math.Abs(ch - _boxSentH) >= 2) { _boxSentW = cw; _boxSentH = ch; BoxToPage(cw, ch, false); }
             }
             catch (Exception) { }
@@ -212,6 +230,15 @@ namespace Yagobi
         private async void BoxToPage(int w, int h, bool fin)
         {
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovBox&&window.__ovBox(" + w + "," + h + "," + (fin ? "true" : "false") + ")"); } catch (Exception) { }
+        }
+        /// <summary>ov-edge4-v2: which side or corner is under the mouse. The caption's height follows its line (sides only); the
+        /// 선수 기록 판 has its own width (pp-fit-v1), so it takes the top and bottom only.</summary>
+        private int HotSide(Point p)
+        {
+            int m = CornerTL().Contains(p) ? 6 : CornerTR().Contains(p) ? 7 : CornerBL().Contains(p) ? 8 : EdgeRight().Contains(p) ? 2 : EdgeLeft().Contains(p) ? 4 : EdgeBottom().Contains(p) ? 3 : EdgeTop().Contains(p) ? 5 : 0;
+            if (_capWin) m = m == 6 || m == 8 ? 4 : m == 7 ? 2 : m == 3 || m == 5 ? 0 : m;
+            if (_ppWin) m = m == 6 || m == 7 ? 5 : m == 8 ? 3 : m;   // pp-wide-v1 (jacob 12-18 '가로는 안됨'): the 선수 기록 판 takes its left/right edges again (the board fills the width, app.js pp-wide-v1)
+            return m;
         }
         private bool RszTick()
         {
@@ -231,11 +258,11 @@ namespace Yagobi
                 else EndResize();
                 _leftBefore = left; return true;
             }
-            int hm = Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : EdgeRight().Contains(cur) ? 2 : EdgeBottom().Contains(cur) ? 3 : 0) : 0;
+            int hm = _addon == null && Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : HotSide(cur)) : 0;
             bool hot = hm != 0;
             if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
             if (!hot) return false;
-            if (left && !_leftBefore) { _rsz = true; _rszMode = hm; _rszFrom = cur; _rszZ0 = _zoom; _rszS0 = Size; _boxSentW = _boxSentH = -1; UiOp.Note(Kind + " resize start " + hm); }
+            if (left && !_leftBefore) { _rsz = true; _rszMode = hm; _rszFrom = cur; _rszZ0 = _zoom; _rszS0 = Size; _rszP0 = Location; _rszMoved = false; try { _rszFlushR = (_place == "free" && _fx >= 0.999) || (!_place.StartsWith("pin", StringComparison.Ordinal) && Right >= ClampArea().Right - (int)(24 * DeviceDpi / 96f)); } catch (Exception) { _rszFlushR = false; } _boxSentW = _boxSentH = -1; UiOp.Note(Kind + " resize start " + hm); }
             _leftBefore = left; _rightBefore = GetAsyncKeyState(0x02) < 0;
             return true;
         }
@@ -250,7 +277,7 @@ namespace Yagobi
         private async void EndResize()
         {
             _rsz = false; int md = _rszMode; _rszMode = 0; UiOp.Note(Kind + " resize " + md + " " + _zoom.ToString("0.00", CultureInfo.InvariantCulture));
-            if (md == 2 || md == 3) { YLog.Write("오버레이 크기 바꿈(" + (md == 2 ? "가로" : "세로") + "): " + Kind + " " + Width + "x" + Height); SavePlace(); BoxToPage(md == 2 ? (int)Math.Round(Width / Sc) : 0, md == 3 ? (int)Math.Round(Height / Sc) : 0, true); return; }
+            if (md >= 2 && (!_rszMoved || (Size == _rszS0 && Location == _rszP0))) { _rszFlushR = false; return; }   /* ov-edge4-v1: a press on the band without dragging (a click on a button near the edge) saves no size */ if (md >= 2) { bool hz = SideL(md) || SideR(md), vt = SideT(md) || SideB(md); YLog.Write("오버레이 크기 바꿈(" + (hz && vt ? "가로·세로" : hz ? "가로" : "세로") + "): " + Kind + " " + Width + "x" + Height); SavePlace(); if (SideL(md)) _reR = _rszP0.X + _rszS0.Width; if (SideT(md)) _reB = _rszP0.Y + _rszS0.Height; BoxToPage(hz ? (int)Math.Round(Width / Sc) : 0, vt ? (int)Math.Round(Height / Sc) : 0, true); return; }
             YLog.Write("오버레이 크기 바꿈(모서리): " + Kind + " " + Math.Round(_zoom * 100) + "%");
             SavePlace();   // the top-left stays where the user left it
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovZoomed&&window.__ovZoomed(" + _zoom.ToString("0.00", CultureInfo.InvariantCulture) + ")"); } catch (Exception) { }
@@ -259,7 +286,7 @@ namespace Yagobi
         private async void CornerHint(int mode)
         {
             KeyOff(mode != 0);   // a keyed window (caption, glass) passes every click through: solid while the corner/edge is held
-            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovCorner&&window.__ovCorner(" + (mode == 1 ? "'c'" : mode == 2 ? "'r'" : mode == 3 ? "'b'" : "false") + ")"); } catch (Exception) { }
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovCorner&&window.__ovCorner(" + (mode == 1 ? "'c'" : mode == 2 || mode == 4 ? "'r'" : mode == 3 || mode == 5 ? "'b'" : mode == 6 ? "'d1'" : mode == 7 || mode == 8 ? "'d2'" : "false") + ")"); } catch (Exception) { }
         }
 
         private Rectangle GripRect()
@@ -277,12 +304,18 @@ namespace Yagobi
         /// <summary>Remembers where the panel is now (as a share of the game's screen) and tells the page.</summary>
         private async void SavePlace()
         {
+            if (_addon != null) return;
+            _reR = _reB = 0;
             try
             {
                 var area = MapArea();   // ov-area-v2
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
+                // ov-redge-v1 (#300): a panel dropped against the right edge of the game picture stays against it, so making it
+                // narrower (right-edge drag or corner) no longer leaves it floating away from the edge. fx 1 = "as far right as fits".
+                try { var ca = ClampArea(); if (_rszFlushR || Right >= ca.Right - (int)(24 * DeviceDpi / 96f)) _fx = 1; } catch (Exception) { } _rszFlushR = false;
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * Sc) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
+                if (_fx >= 1 && _shown && !_moving) Place();   /* ov-redge-v1b: a narrowed edge panel goes back against the edge */
                 YLog.Write("오버레이 위치 저장(Alt+끌기): " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
                 if (_web.CoreWebView2 != null)
                     await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoved&&window.__ovMoved(" + _fx.ToString("0.0000", CultureInfo.InvariantCulture) + "," + _fy.ToString("0.0000", CultureInfo.InvariantCulture) + ")");
@@ -306,11 +339,9 @@ namespace Yagobi
                 GetWindowThreadProcessId(fg, out uint pid);
                 if (pid == SelfId) return true;
                 if (MainForm.IsStealer(fg)) return true; // v5.18.7: a Steam toast or game overlay in front of FM still counts as the game
-                using (var pr = Process.GetProcessById((int)pid))
-                {
-                    string n = pr.ProcessName ?? "";
-                    if (n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase)) return true;
-                }
+                // proc-cache-v1: the name by id, remembered 3 s (Process.GetProcessById listed every process on each 40 ms tick)
+                string n = ProcCache.Name(pid); if (n == null) return true;   // as before: when Windows will not say, the panels stay
+                if (ProcCache.IsFmName(n)) return true;
                 // v5.19.2 (jacob: "fm 누르고 있을 때는 채팅이랑 비서 뜨는데 다른 거 누르면 안 떠"): another app in front no longer
                 // hides the panels by itself. They stay while FM is on screen (not minimised) and that app's window does not
                 // reach over the panel; a window over it (a maximised browser, say) still hides it.
@@ -345,7 +376,7 @@ namespace Yagobi
            back on the next show), and (2) a GOAL window whose page has not said 'show' for 8 s (it repeats every 3 s while a goal shows) hides itself. */
         private DateTime _showSaidAt = DateTime.MinValue;
         private void GoalPark() { if (!_goalWin || _shown || _moving || _drag) return; try { if (Left > -30000) Location = new Point(-32000, -32000); } catch (Exception) { } }
-        private void GoalWatch() { if (!_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); _shown = false; ApplyOpacity(); GoalPark(); }
+        private void GoalWatch() { if (!_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); MarkHidden(); ApplyOpacity(); GoalPark(); }
         private void ApplyOpacity()
         {
             // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while
@@ -387,6 +418,7 @@ namespace Yagobi
         public async Task StartAsync(CoreWebView2Environment environment)
         {
             await _web.EnsureCoreWebView2Async(environment);
+            if (Main is MainForm owner && owner.AddonActive) owner.AddonWatch(true);
             var core = _web.CoreWebView2;
             try { core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.IsStatusBarEnabled = false; core.Settings.AreDevToolsEnabled = false; } catch (Exception) { }
             core.WebMessageReceived += (s, e) =>
@@ -481,11 +513,11 @@ namespace Yagobi
             if (message.StartsWith("ov:gop:", StringComparison.Ordinal)) { if (_goalWin && int.TryParse(message.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out int gop) && gop >= 50 && gop <= 100) { _goalOp = gop / 100.0; ApplyOpacity(); } return; }   // gw-op-v1
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             // pp-ov-v1: a press on the panel's title strip (a hot spot) starts the same drag as Alt + drag; the release saves the place.
-            if (message == "ov:grab") { if (!_moving && !_rsz && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
-            if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) ApplyZoom(zm / 100.0); return; }   // ov-rsz-v1
+            if (message == "ov:grab") { if (_addon == null && !_moving && !_rsz && !_rszHot && !(!_goalWin && !_ckWin && InEdge(Cursor.Position)) && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
+            if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) { if (_addon == null) ApplyZoom(zm / 100.0); else { _addonOldZoom = zm / 100.0; PushAddonView(); } } return; }   // ov-rsz-v1
             if (message == "ov:moveall") { if (_noteWin || _ckWin /* ov-ck-v2: ✥ 끌어서 옮기기 in the 👁 list */) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
-            if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); GoalPark(); return; }
+            if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); MarkHidden(); ApplyOpacity(); GoalPark(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             if (_muted) return;
             if (_rsz && _rszMode >= 2) return;   // ov-edge-v1: the user's drag sets the size until the button comes up   // stall-ab-v1 keepnote: a kept window stays hidden until it is wanted again
@@ -505,15 +537,19 @@ namespace Yagobi
             var parts = message.Substring(8).Split('x');
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
+            _addonCss = new Size(w, h);
+            // A parked overlay can first appear after the dashboard saved its layout.
+            if (Main is MainForm owner && owner.AddonActive) SyncAddon(owner, false);
             float scale = Sc;   // ov-rsz-v1: × the user's zoom
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)((_capWin ? 700 : HCap()) / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
+            if (_addon != null) _size = AddonSize(GameArea(), _addonScale, _zoom);
             bool first = !_shown;
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true; _hideHeld = false; _showSaidAt = DateTime.UtcNow;   // goal-park-v1
             // ov-ck-v1: the checklist opens down over the other windows on FM, so it comes to the top of the always-on-top band (no activation)
             if (_ckWin && (first || _size.Height > Height)) { try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); } catch (Exception) { } }
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
-            else { Place(); if (_moving && !_moveFromSet) { _moveFromSet = true; _moveFrom = Location; } }
+            else { Place(); if (!_rsz && !_moving && (_reR != 0 || _reB != 0)) SavePlace();   /* ov-edge4-v1: one-shot — the page's new size is placed against the fixed side, then that spot is saved */ if (_moving && !_moveFromSet) { _moveFromSet = true; _moveFrom = Location; } }
             ApplyOpacity();
         }
 
@@ -524,7 +560,7 @@ namespace Yagobi
         internal void SetMuted(bool on)
         {
             if (_muted == on) return; _muted = on;
-            if (on) { _sizeHeld = null; if (_shown) UiOp.Note(Kind + " hide (muted)"); _shown = false; ApplyOpacity(); }
+            if (on) { _sizeHeld = null; if (_shown) UiOp.Note(Kind + " hide (muted)"); MarkHidden(); ApplyOpacity(); }
             else { try { if (_web.CoreWebView2 != null) _web.CoreWebView2.Reload(); } catch (Exception) { } }
         }
 
@@ -587,6 +623,7 @@ namespace Yagobi
         /// <summary>Lets the user drag the panel: it takes the mouse and shows a sample until "완료".</summary>
         public async void BeginMove()
         {
+            if (_addon != null) { try { MoveDone?.Invoke(); } catch (Exception) { } return; }
             try
             {
                 _moving = true; _moveAck = false; _moveDragged = false; _hideHeld = false; _moveFromSet = _shown && Left > -30000; _moveFrom = Location;
@@ -613,7 +650,7 @@ namespace Yagobi
         public async void CancelMove(string prev)
         {
             if (!_moving) return;
-            _moving = false;
+            _moving = false; _reR = _reB = 0;
             try
             {
                 KeyOff(false); ClickThrough(true); _fgOk = ForegroundOk();
@@ -675,7 +712,7 @@ namespace Yagobi
         private async void EndMove()
         {
             if (!_moving) return;
-            _moving = false;
+            _moving = false; _reR = _reB = 0;
             try
             {
                 KeyOff(false); ClickThrough(true); _fgOk = ForegroundOk(); ApplyOpacity();
@@ -684,6 +721,9 @@ namespace Yagobi
                 // mv-anchor-v1: 완료 without dragging keeps the place as it was (no creep from rounding or the edge clamp)
                 if (!_moveDragged) { YLog.Write("오버레이 옮기기: 끌지 않아 자리는 그대로"); if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoveCancel&&window.__ovMoveCancel()"); if (_shown) Place(); try { MoveDone?.Invoke(); } catch (Exception) { } return; }
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
+                // ov-redge-v1 (#300): a panel dropped against the right edge of the game picture stays against it, so making it
+                // narrower (right-edge drag or corner) no longer leaves it floating away from the edge. fx 1 = "as far right as fits".
+                try { var ca = ClampArea(); if (_rszFlushR || Right >= ca.Right - (int)(24 * DeviceDpi / 96f)) _fx = 1; } catch (Exception) { } _rszFlushR = false;
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * Sc) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
                 YLog.Write("오버레이 위치 저장: " + _fx.ToString("0.000", CultureInfo.InvariantCulture) + ", " + _fy.ToString("0.000", CultureInfo.InvariantCulture));
@@ -698,6 +738,7 @@ namespace Yagobi
         {
             if (_moving) return;
             place = place ?? "tr";
+            if (place != PlaceNow) _reR = _reB = 0;   // ov-edge4-v1: the page echoing the place just saved keeps the fixed side
             if (place.StartsWith("pinb:", StringComparison.Ordinal) || place.StartsWith("pint:", StringComparison.Ordinal))
             {
                 // v5.18.8: a fixed corner (right edge at fx; bottom (pinb) or top (pint) at fy). The window grows away from it,
@@ -730,33 +771,38 @@ namespace Yagobi
         private void Place()
         {
             var area = GameArea();
+            var next = _addon == null ? LegacyBounds(area, _size, Sc) : AddonBounds(area);
+            if (Bounds != next) { Bounds = next; Round(); }
+        }
+
+        private Rectangle LegacyBounds(Rectangle area, Size size, float contentScale)
+        {
             float scale = DeviceDpi / 96f;
             int marginX = (int)(16 * scale), top = (int)(84 * scale), bottom = (int)(150 * scale);
             int x = _place.EndsWith("l", StringComparison.Ordinal) || _place == "blu" ? area.Left + marginX
-                : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - _size.Width - marginX
-                : area.Left + (area.Width - _size.Width) / 2;
-            int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
+                : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - size.Width - marginX
+                : area.Left + (area.Width - size.Width) / 2;
+            int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - size.Height - bottom : area.Top + top;
             bool pin = _place == "pinb" || _place == "pint";
             var mp = MapArea();   // ov-area-v2: saved shares are of FM's monitor, as before apply13
-            if (_place == "free") { x = mp.Left + (int)(_fx * mp.Width); y = mp.Top + (int)(_fy * mp.Height); }
-            if (pin) { x = mp.Left + (int)(_fx * mp.Width) - _size.Width; y = _place == "pinb" ? mp.Top + (int)(_fy * mp.Height) - _size.Height : mp.Top + (int)(_fy * mp.Height); }
+            if (_place == "free") { x = mp.Left + (int)(_fx * mp.Width); y = mp.Top + (int)(_fy * mp.Height); if (_reR != 0) x = _reR - size.Width; if (_reB != 0) y = _reB - size.Height + (int)(_above * contentScale); }   // ov-edge4-v1
+            if (pin) { x = mp.Left + (int)(_fx * mp.Width) - size.Width; y = _place == "pinb" ? mp.Top + (int)(_fy * mp.Height) - size.Height : mp.Top + (int)(_fy * mp.Height); }
             if (_place == "free" || pin) area = ClampArea();
-            if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
+            if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
             if (_place == "tc0") y = area.Top;   // pnote-v1: centred, flush to the top edge of FM's picture (jacob: 맨위 가운데 끝선)
-            if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * Sc);   // the bar stays put; the pop-up grows upward
-            x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
-            y = Math.Max(area.Top, Math.Min(area.Bottom - _size.Height, y));
+            if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * contentScale);   // the bar stays put; the pop-up grows upward
+            x = Math.Max(area.Left, Math.Min(area.Right - size.Width, x));
+            y = Math.Max(area.Top, Math.Min(area.Bottom - size.Height, y));
             // v5.18.8 safe zone: never reach into the bottom quarter of the game screen (FM's commentary bar and our player strip).
             int safeBottom = area.Bottom - (int)(area.Height * 0.25);
             // v5.19.2 (jacob: "자리도 계속 특정 위치로 돌아갔다"): a place the user dragged to (free) is kept as it is; the safe
             // zone pulled a panel dragged low back up on every resize, so it kept jumping.
-            if (!_goalWin && _place != "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            if (!_goalWin && _place != "free" && y + size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - size.Height);
             // legends QA 12-03 (fan chat thread, jacob's photo: the 비서 bubble dragged low covered FM's red commentary bar):
             // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
-            else if (_capWin && _place == "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
-            if (_place == "blu") y = Math.Max(area.Top, Math.Min(area.Bottom - bottom, safeBottom) - _raise - _size.Height);   // ov-lay-v1: on top of the panel's top edge
-            var next = new Rectangle(x, y, _size.Width, _size.Height);
-            if (Bounds != next) { Bounds = next; Round(); }
+            else if (_capWin && _place == "free" && y + size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - size.Height);
+            if (_place == "blu") y = Math.Max(area.Top, Math.Min(area.Bottom - bottom, safeBottom) - _raise - size.Height);   // ov-lay-v1: on top of the panel's top edge
+            return new Rectangle(x, y, size.Width, size.Height);
         }
 
         /// <summary>The main Yagobi window (set by MainForm); a panel hides only where it would sit on top of it.</summary>
@@ -817,13 +863,8 @@ namespace Yagobi
         {
             try
             {
-                foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
-                    foreach (var process in Process.GetProcessesByName(name))
-                        using (process)
-                        {
-                            var window = process.MainWindowHandle;
-                            if (window != IntPtr.Zero) return Screen.FromHandle(window);
-                        }
+                var window = ProcCache.FmWindow();   // proc-cache-v1
+                if (window != IntPtr.Zero) return Screen.FromHandle(window);
             }
             catch (Exception) { }
             return Screen.PrimaryScreen;

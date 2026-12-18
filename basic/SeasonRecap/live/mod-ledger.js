@@ -157,7 +157,7 @@
       + (hb.good ? '<div class="ok"><i>강점</i>' + esc(hb.good.label) + ' → <b>' + Math.round(hb.good.rate * 100) + '%</b> 성공 (' + hb.good.n + '명)</div>' : '')
       + (hb.warn ? '<div class="no"><i>주의</i>' + esc(hb.warn.label) + ' ' + hb.warn.n + '명 중 <b>' + (hb.warn.n - hb.warn.ok) + '명 C 이하</b></div>' : '')
       + (!hb.good && !hb.warn ? '<div>평가 끝난 영입이 쌓이면 (지금 ' + hb.n + '명) 강점 · 주의가 보여요.</div>' : '') + '</div>'
-      + '</div>' + tradeRow(d, R) + '</div>';
+      + '</div>' + tradeRow(d, R) + (Y.matchOn() ? '' : Y.modPiece('xai', 'recap', [d])) + '</div>';
   }
 
   // ═════ the list ═════

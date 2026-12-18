@@ -607,7 +607,20 @@ namespace SeasonReview
                     .Append("<div><dt>").Append(E(cards.AssistsLabel)).Append("</dt><dd>").Append(card.Assists).AppendLine("</dd></div></dl>");
                 h.Append("<p class=\"pcd-tier\">").Append(E(card.Tier >= 0 && card.Tier < cards.TierNames.Count ? cards.TierNames[card.Tier] : ""));
                 if (!string.IsNullOrEmpty(card.Note)) h.Append(" · ").Append(E(card.Note));
-                h.AppendLine("</p></div>");
+                h.AppendLine("</p>");
+                if (card.TeamRanks.Count > 0)
+                {
+                    h.Append("<div class=\"y5-ranks\"><strong>").Append(E(cards.RankTitle)).Append("</strong><span>│ ").Append(E(cards.AverageLabel)).Append("</span>");
+                    foreach (var rank in card.TeamRanks)
+                    {
+                        h.Append("<div title=\"").Append(E(rank.Label + " " + rank.Value + " · " + cards.AverageLabel + " " + rank.Average))
+                            .Append("\"><span>").Append(E(rank.Label)).Append("</span><span>").Append(E(rank.Value))
+                            .Append("</span><b>").Append(E(rank.Text)).Append("</b><i><i style=\"width:")
+                            .Append(rank.Bar).Append("%\"></i><i style=\"left:").Append(rank.Tick).Append("%\"></i></i></div>");
+                    }
+                    h.Append("</div>");
+                }
+                h.AppendLine("</div>");
             }
             h.AppendLine("</div>");
         }

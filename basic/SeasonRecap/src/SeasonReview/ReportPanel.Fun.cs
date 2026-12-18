@@ -31,7 +31,7 @@ namespace SeasonReview
                 string target = spot.Target;
                 bool pack = spot.Kind == "pack";
                 var back = pack ? new Color(0.42f, 0.16f, 0.70f, 1f) : AccentColor;
-                var ink = pack ? Color.white : new Color(0.10f, 0.07f, 0.02f, 1f);
+                var ink = (Plugin.RecapOnly ? OnAccent(back) : pack ? Color.white : new Color(0.10f, 0.07f, 0.02f, 1f));
                 var button = MakeButton("", back, () =>
                 {
                     int at = _model?.Tabs.FindIndex(tab => tab.Shows(target)) ?? -1;
@@ -44,12 +44,12 @@ namespace SeasonReview
                 // motta-ui-v1: compact = one small pill each (title only), so the cover's numbers lead.
                 Pad(button, compact ? 12f : 16f, compact ? 5f : 10f);
                 Round(button, compact ? 14f : 12f);
-                var title = Text(PanelText.Bold(spot.Title + "  →"), compact ? 13.5f : 17f, ink, rich: true, wrap: false);
+                var title = Text(PanelText.Bold(spot.Title + (Plugin.RecapOnly ? "  >" : "  →")), compact ? 13.5f : 17f, ink, rich: true, wrap: false);
                 title.pickingMode = PickingMode.Ignore;
                 button.Add(title);
                 if (!compact)
                 {
-                    var sub = Text(spot.Sub, 12.5f, new Color(ink.r, ink.g, ink.b, 0.8f), wrap: false);
+                    var sub = Text(spot.Sub, 12.5f, (Plugin.RecapOnly ? ink : new Color(ink.r, ink.g, ink.b, 0.8f)), wrap: false);
                     sub.pickingMode = PickingMode.Ignore;
                     button.Add(sub);
                 }
@@ -64,7 +64,7 @@ namespace SeasonReview
         /// <summary>A row of buttons that scroll the tab to each of its headings, and a "back to top" button at the end.</summary>
         private void AddJumpBar(ScrollView view, List<(string Text, VisualElement Element)> headings)
         {
-            var strings = Plugin.LoadStrings();
+            var strings = (Plugin.RecapOnly ? _recapStrings : Plugin.LoadStrings());
             if (headings.Count >= 3)
             {
                 // One quiet row that scrolls sideways: small links with dots between, the label first.
@@ -103,11 +103,11 @@ namespace SeasonReview
                     bar.Add(jump);
                     shown++;
                 }
-                view.Insert(0, bar);
+                view.Insert((Plugin.RecapOnly ? 1 : 0), bar);
             }
             if (headings.Count >= 2)
             {
-                var top = MakeButton("▲ " + strings.Get("panel.top"), TabBg, () => Try(() => view.scrollOffset = Vector2.zero));
+                var top = MakeButton(Plugin.RecapOnly ? strings.Get("panel.top") : "▲ " + strings.Get("panel.top"), TabBg, () => Try(() => view.scrollOffset = Vector2.zero));
                 top.style.alignSelf = new StyleEnum<Align>(Align.Center);
                 top.style.marginTop = new StyleLength(6f);
                 top.style.marginBottom = new StyleLength(12f);
@@ -127,11 +127,11 @@ namespace SeasonReview
             _ => new Color(0.16f, 0.21f, 0.31f, 1f),
         };
 
-        private VisualElement WrapTile(Color background, Color ink, float width, float height)
+        private VisualElement WrapTile(Color background)
         {
             var tile = new VisualElement();
-            tile.style.width = new StyleLength(width);
-            tile.style.minHeight = new StyleLength(height);
+            tile.style.width = (Plugin.RecapOnly ? new StyleLength(Length.Percent(WidePage ? 32f : 48f)) : new StyleLength(262f));
+            tile.style.minHeight = new StyleLength(Plugin.RecapOnly ? 158f : 172f);
             tile.style.marginRight = new StyleLength(10f);
             tile.style.marginBottom = new StyleLength(10f);
             tile.style.backgroundColor = new StyleColor(background);
@@ -153,14 +153,14 @@ namespace SeasonReview
             for (int i = 0; i < deck.Slides.Count; i++)
             {
                 var slide = deck.Slides[i];
-                bool light = slide.Theme == "gold";
-                var ink = light ? new Color(0.10f, 0.07f, 0.02f, 1f) : Color.white;
-                var tile = WrapTile(WrapColor(slide.Theme), ink, 262f, 172f);
+                var ink = Plugin.RecapOnly ? OnAccent(WrapColor(slide.Theme)) :
+                    slide.Theme == "gold" ? new Color(0.10f, 0.07f, 0.02f, 1f) : Color.white;
+                var tile = WrapTile(WrapColor(slide.Theme));
                 var head = new VisualElement();
                 head.style.flexDirection = _rowDirection;
                 head.style.alignItems = new StyleEnum<Align>(Align.Center);
-                head.Add(Text(PanelText.Bold(slide.Kicker), 11f, new Color(ink.r, ink.g, ink.b, 0.8f), rich: true, wrap: false));
-                var number = Text((i + 1) + " / " + total, 11f, new Color(ink.r, ink.g, ink.b, 0.6f), wrap: false);
+                head.Add(Text(PanelText.Bold(slide.Kicker), 11f, Plugin.RecapOnly ? ink : new Color(ink.r, ink.g, ink.b, 0.8f), rich: true, wrap: false));
+                var number = Text((i + 1) + " / " + total, 11f, Plugin.RecapOnly ? ink : new Color(ink.r, ink.g, ink.b, 0.6f), wrap: false);
                 number.style.marginLeft = new StyleLength(8f);
                 head.Add(number);
                 tile.Add(head);
@@ -173,15 +173,15 @@ namespace SeasonReview
                     Round(picture, 23f);
                     body.Add(picture);
                 }
-                var big = Text(PanelText.Bold(slide.Big ?? ""), (slide.Big ?? "").Length > 10 ? 22f : 30f, ink, rich: true);
+                var big = Text(PanelText.Bold(slide.Big ?? ""), (Plugin.RecapOnly ? (slide.Big ?? "").Length > 10 ? 18f : 22f : (slide.Big ?? "").Length > 10 ? 22f : 30f), ink, rich: true);
                 big.style.flexShrink = new StyleFloat(1f);
                 body.Add(big);
                 tile.Add(Spaced(body, 4f, 4f));
                 tile.Add(Text(PanelText.Bold(slide.Title), 13.5f, ink, rich: true));
-                tile.Add(Text(slide.Sub, 11.5f, new Color(ink.r, ink.g, ink.b, 0.85f)));
+                tile.Add(Text(slide.Sub, 11.5f, (Plugin.RecapOnly ? ink : new Color(ink.r, ink.g, ink.b, 0.85f))));
                 grid.Add(tile);
             }
-            var final = WrapTile(WrapColor("navy"), Color.white, 262f, 172f);
+            var final = WrapTile(WrapColor("navy"));
             final.style.borderTopWidth = final.style.borderBottomWidth = final.style.borderLeftWidth = final.style.borderRightWidth = new StyleFloat(2f);
             final.style.borderTopColor = final.style.borderBottomColor = final.style.borderLeftColor = final.style.borderRightColor = new StyleColor(AccentColor);
             final.Add(Text(PanelText.Bold(deck.SummaryTitle), 13.5f, AccentColor, rich: true));
@@ -204,7 +204,7 @@ namespace SeasonReview
                 case "mvp": return (new Color(0.42f, 0.16f, 0.70f, 1f), Color.white, new Color(1f, 0.84f, 0.42f, 1f));
                 case "tots": return (new Color(0.10f, 0.22f, 0.62f, 1f), new Color(1f, 0.89f, 0.48f, 1f), new Color(0.55f, 0.72f, 1f, 1f));
                 case "boot": return (new Color(0.78f, 0.13f, 0.37f, 1f), Color.white, new Color(1f, 0.65f, 0.80f, 1f));
-                case "future": return (new Color(0.04f, 0.55f, 0.52f, 1f), Color.white, new Color(0.55f, 0.96f, 0.91f, 1f));
+                case "future": return ((Plugin.RecapOnly ? new Color(0.04f, 0.42f, 0.39f, 1f) : new Color(0.04f, 0.55f, 0.52f, 1f)), Color.white, new Color(0.55f, 0.96f, 0.91f, 1f));
             }
             return card.Tier switch
             {
@@ -212,7 +212,7 @@ namespace SeasonReview
                 3 => (new Color(0.96f, 0.80f, 0.28f, 1f), dark, Color.white),
                 2 => (new Color(0.90f, 0.72f, 0.25f, 1f), dark, new Color(1f, 0.93f, 0.66f, 1f)),
                 1 => (new Color(0.72f, 0.75f, 0.79f, 1f), new Color(0.11f, 0.13f, 0.17f, 1f), new Color(0.93f, 0.95f, 0.97f, 1f)),
-                _ => (new Color(0.70f, 0.45f, 0.28f, 1f), dark, new Color(0.89f, 0.70f, 0.54f, 1f)),
+                _ => ((Plugin.RecapOnly ? new Color(0.76f, 0.52f, 0.33f, 1f) : new Color(0.70f, 0.45f, 0.28f, 1f)), dark, new Color(0.89f, 0.70f, 0.54f, 1f)),
             };
         }
 
@@ -224,7 +224,7 @@ namespace SeasonReview
             float s = scale;
             float k = 1f / TextScale; // card text keeps its size: the card is drawn to fixed measures
             bool full = s >= 0.9f;
-            var soft = new Color(ink.r, ink.g, ink.b, 0.75f);
+            var soft = (Plugin.RecapOnly ? ink : new Color(ink.r, ink.g, ink.b, 0.75f));
 
             var box = new VisualElement();
             box.style.width = new StyleLength(156f * s);
@@ -244,7 +244,8 @@ namespace SeasonReview
             {
                 // Small cards never drop below a readable size.
                 var label = Text(bold ? PanelText.Bold(text ?? "") : PanelText.Escape(text ?? ""), System.Math.Max(size * s, 10.5f) * k, color, rich: true, wrap: false);
-                label.style.height = new StyleLength(height * s);
+                label.style.height = new StyleLength(Plugin.RecapOnly ? System.Math.Max(15f, height * s) : height * s);
+                if (Plugin.RecapOnly) label.tooltip = NoEmoji(text);
                 label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 if (_clip) label.style.overflow = _hidden;
                 label.style.flexShrink = new StyleFloat(0f);
@@ -262,7 +263,7 @@ namespace SeasonReview
             left.Add(Line(card.Overall.ToString(), 27f, ink, true, 32f));
             left.Add(Line(card.Position, 12f, ink, true, 16f));
             string change = card.Delta is int delta && delta != 0 && full ? (delta > 0 ? "▲" : "▼") + System.Math.Abs(delta) : "";
-            left.Add(Line(change, 10f, card.Delta > 0 ? new Color(0.12f, 0.62f, 0.30f, 1f) : new Color(0.80f, 0.18f, 0.15f, 1f), true, 14f));
+            left.Add(Line(change, 10f, (Plugin.RecapOnly ? ink : card.Delta > 0 ? new Color(0.12f, 0.62f, 0.30f, 1f) : new Color(0.80f, 0.18f, 0.15f, 1f)), true, 14f));
             top.Add(left);
             var faceBox = new VisualElement();
             faceBox.style.width = faceBox.style.height = new StyleLength(88f * s);
@@ -339,7 +340,19 @@ namespace SeasonReview
             row.style.flexDirection = _rowDirection;
             row.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
             if (center) row.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            foreach (var card in cards) row.Add(FutCardElement(card, scale));
+            foreach (var card in cards)
+            {
+                var face = FutCardElement(card, scale);
+                if (center || !Plugin.RecapOnly) row.Add(face); // tactical slots must preserve the formation
+                else
+                {
+                    var slot = new VisualElement();
+                    slot.style.width = new StyleLength(Length.Percent(33.3f));
+                    slot.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    slot.Add(face);
+                    row.Add(slot);
+                }
+            }
             return row;
         }
 
@@ -385,7 +398,7 @@ namespace SeasonReview
                 var pitch = new VisualElement();
                 pitch.style.flexGrow = new StyleFloat(1f);
                 pitch.style.flexShrink = new StyleFloat(1f);
-                pitch.style.minWidth = new StyleLength(560f);
+                pitch.style.minWidth = new StyleLength((Plugin.RecapOnly ? 760f : 560f));
                 pitch.style.backgroundColor = new StyleColor(new Color(0.12f, 0.33f, 0.20f, 1f));
                 pitch.style.borderTopWidth = pitch.style.borderBottomWidth = pitch.style.borderLeftWidth = pitch.style.borderRightWidth = new StyleFloat(2f);
                 pitch.style.borderTopColor = pitch.style.borderBottomColor = pitch.style.borderLeftColor = pitch.style.borderRightColor = new StyleColor(new Color(1f, 1f, 1f, 0.3f));
@@ -393,7 +406,7 @@ namespace SeasonReview
                 Pad(pitch, 10f, 8f);
                 var shapes = squad.Shapes.Count > 0 ? squad.Shapes
                     : new List<FutShape> { new FutShape { Formation = squad.Formation, Lines = squad.Lines } };
-                var title = Text(PanelText.Bold(squad.TotsTitle) + "  " + shapes[0].Formation, 14f, TextColor, rich: true, wrap: false);
+                var title = Text(PanelText.Bold(squad.TotsTitle) + "  " + shapes[0].Formation, Plugin.RecapOnly ? 13f : 14f, Plugin.RecapOnly ? Color.white : TextColor, rich: true, wrap: false);
                 pitch.Add(Spaced(title, 0f, 6f));
                 // Every formation is built at once and only one is shown, so the pictures load as usual.
                 var views = new List<VisualElement>();
@@ -403,7 +416,10 @@ namespace SeasonReview
                     for (int v = 0; v < views.Count; v++)
                         views[v].style.display = new StyleEnum<DisplayStyle>(v == pick ? DisplayStyle.Flex : DisplayStyle.None);
                     for (int v = 0; v < buttons.Count; v++)
+                    {
                         buttons[v].style.backgroundColor = new StyleColor(v == pick ? AccentColor : TabBg);
+                        if (Plugin.RecapOnly) buttons[v].style.color = new StyleColor(v == pick ? OnAccent(AccentColor) : TextColor);
+                    }
                     title.text = ReportPanel.NoEmoji(PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation);
                 }
                 if (shapes.Count > 1 && _rows)
@@ -419,7 +435,7 @@ namespace SeasonReview
                         string label = shapes[b].Mine && !string.IsNullOrEmpty(squad.MineLabel) ? squad.MineLabel + " " + shapes[b].Formation : shapes[b].Formation;
                         var button = MakeButton(label, TabBg, () => Show(chosen));
                         button.style.marginRight = new StyleLength(6f);
-                        button.style.fontSize = new StyleLength(12.5f * TextScale);
+                        button.style.fontSize = new StyleLength((Plugin.RecapOnly ? RecapLayout.Font(12.5f, TextScale) : 12.5f * TextScale));
                         buttons.Add(button);
                         bar.Add(button);
                     }
@@ -480,8 +496,16 @@ namespace SeasonReview
                 }
                 root.Add(column);
             }
-            Column(movers.UpTitle, movers.Up, new Color(0.35f, 0.83f, 0.58f, 1f));
-            Column(movers.DownTitle, movers.Down, new Color(1f, 0.52f, 0.45f, 1f));
+            if (Plugin.RecapOnly)
+            {
+                Column(movers.UpTitle, movers.Up, BriefGood);
+                Column(movers.DownTitle, movers.Down, BriefBad);
+            }
+            else
+            {
+                Column(movers.UpTitle, movers.Up, new Color(0.35f, 0.83f, 0.58f, 1f));
+                Column(movers.DownTitle, movers.Down, new Color(1f, 0.52f, 0.45f, 1f));
+            }
             return root;
         }
     }

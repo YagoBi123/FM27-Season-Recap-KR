@@ -8,6 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]); LIVE = os.path.abspath(sys.argv[2]); RUN = os.path.abspath(sys.argv[3])
 BASE = json.load(open(os.environ.get('MOCK_LIVE') or os.path.join(HERE, '..', '..', 'livetest', 'live_v52.json'), encoding='utf-8'))   # MOCK_LIVE: another live.json (migration test)
 BASE.setdefault('liveMatch', {})
+def solid_png(rgb, n=16):   # a plain one-colour crest, /img/club/c-RRGGBB (opp-col-v1 tests)
+    import struct
+    raw = b''.join(b'\x00' + bytes(rgb) * n for _ in range(n)); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
 IMG = {k: open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read() for k in ('logo', 'face', 'cup')}
 CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
 def ctl():
@@ -67,6 +71,13 @@ def match(c):
     if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
         r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
         r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})
+    if c.get('logos'): r['homeLogo'], r['awayLogo'] = c['logos']   # ctl 'logos': [home id, away id], e.g. 'c-da291c' = a plain red crest
+    if c.get('menfile'):   # ctl 'menfile': our men exactly as FM sent them (a saved /api/live), e.g. x.Position bitmasks and no pos text
+        r['hMen'] = json.load(open(c['menfile'], encoding='utf-8'))
+    if c.get('away'):   # ctl 'away': we are the away side (mineHome False), so the away-side paths get exercised
+        r.update(home=r['away'], away=r['home'], hs=r['as'], **{'as': r['hs']}, mineHome=False, hStats=r['aStats'], aStats=r['hStats'], hMen=r['aMen'], aMen=r['hMen'], hInc=r['aInc'], aInc=r['hInc'])
+        for k in ('hBench',):
+            if k in r: r['aBench'] = r.pop(k)
     return r
 def merge(a, b):   # cases harness: ctl 'dpatch'/'lpatch'/'mpatch' deep-merge into the data (lists and None replace; '__del__' removes a key)
     for k, v in b.items():
@@ -86,7 +97,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if 'flags' in c: v['flags'] = dict({'n': int(time.time() * 5), 'p': 1, 'o': 0}, **c['flags'])   # pp-sub-v1 tests: FM's fast flags (p 0 = paused while 'playing' still says True)
             return self.j(v)
         if p == '/api/live':
-            d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = '4-2-3-1'
+            d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = c.get('formation', '4-2-3-1')
             if c.get('career'): d['career'] = c['career']   # park-v1 tests: FM loads another save
             if c.get('season'): d['season'] = c['season']
             if c.get('club'): d['club'] = c['club']   # migration test: a new career of another club
@@ -122,10 +133,14 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p == '/api/match/sub':   # pp-sub-v1: the last POST answered as FM holding it for the next stoppage
             try: return self.j(dict(json.load(open(os.path.join(RUN, 'sub.json'), encoding='utf-8')), state='pending', lines=['남은 교체 4 · 기회 3']))
             except Exception: return self.j({'state': 'idle'})
+        if p == '/api/preview':   # prv-fm-v1: last season's table + media prediction + roll of honour (run dir/preview.json; none = not read yet)
+            try: return self.j(json.load(open(os.path.join(RUN, 'preview.json'), encoding='utf-8')))
+            except Exception: return self.j({'ok': False, 'why': 'notyet'})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
         if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
             return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
         if p.startswith('/api/'): return self.j({})
+        if p.startswith('/img/club/c-'): return self.raw(solid_png(bytes.fromhex(p[12:18])), 'image/png')
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
         if p.startswith('/img/comp'): return self.raw(IMG['cup'], 'image/png')
@@ -142,6 +157,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self.j(self.world(False))
         if self.path.startswith('/api/tactics/book'):   # tsc-v1: what the recap line would get
             with open(os.path.join(RUN, 'tactic-book.json'), 'w', encoding='utf-8') as f: f.write(b)
+        if self.path.startswith('/api/preview/book'):   # prv-book-v1: what the recap line would get
+            with open(os.path.join(RUN, 'preview-book.json'), 'w', encoding='utf-8') as f: f.write(b)
         if self.path.startswith('/api/match/sub'):   # pp-sub-v1
             with open(os.path.join(RUN, 'sub.json'), 'w', encoding='utf-8') as f: f.write(b)
             with open(os.path.join(RUN, 'sub.log'), 'a', encoding='utf-8') as f: f.write(b + '\n')   # one line per POST (tests count them)

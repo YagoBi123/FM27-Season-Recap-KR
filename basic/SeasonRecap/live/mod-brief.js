@@ -162,6 +162,15 @@
   function band(d, s) {
     var B = s.cur, tp = tempoNow(), T = TEMPO[tp], un = unseen(d, s);
     var tempoSeg = '<div class="yb-tempo" title="진행 템포: 경기 뒤 팝업을 한 번에 바꿔요">' + ['fast', 'normal', 'deep'].map(function (k) { return '<button type="button" data-ybtempo="' + k + '" class="' + (tp === k ? 'on' : '') + '" title="' + esc(TEMPO[k].note) + '">' + TEMPO[k].icon + ' ' + TEMPO[k].name + '</button>'; }).join('') + (tp === 'own' ? '<span class="yb-own" title="설정에서 팝업을 직접 바꿨어요">직접</span>' : '') + '</div>';
+    // wel-mini-v1 (Yagobi-Lite audit ③, jacob 12-14 card): in a short window (under 860 px tall, e.g. 1203×616) the three pictures pushed
+    //   다음 경기 below the fold. There the welcome is one line (the same three steps in words + the three links); '그림으로 보기' opens the pictures.
+    if (welcome() && v6on() && !state.wOpen && d.club && Y.state && !Y.state.noClub && !Y.state.offline && !Y.state.fails &&
+        ((d.status && d.status.played > 0) || (d.squad && d.squad.length))) {
+      return '<div class="yb-band yb-intro yb-welcome yw-mini"><div class="yb-hd"><span><b>' + esc(d.club) + '</b> · FM 연결됨</span>' +
+        '<button type="button" class="yb-more" data-ybwopen>연결 안내 펼치기</button><button type="button" class="yb-more" data-ybwelc="ok">닫기</button></div></div>';
+    }
+    if (welcome() && v6on() && !state.wOpen && (window.innerHeight || 900) < 860) return '<div class="yb-band yb-intro yb-welcome yw-mini"><div class="yb-hd"><span>👋 <b>야고비 처음이세요?</b> ① FM을 켜요 → ② 야고비가 읽어요 → ③ 홈 맨 위 \'다음 할 일\'을 보고 FM으로</span><button type="button" class="yb-more" data-ybwopen>그림으로 보기</button><button type="button" class="yb-more" data-ybwelc="ok">알겠어요</button></div>'
+      + '<div class="yw-links">' + [['game', '⚽', '경기는 그냥 하세요', '경기를 하면 자동으로 경기 화면이 돼요 · FM 위 팬 채팅은 ✥ 버튼으로 옮겨요'], ['find', '🔎', '모르면 찾기', '위쪽 🔎 찾기에 "이적", "xG"를 치면 화면과 뜻이 나와요'], ['set', '⚙️', '줄이고 싶으면 설정', '왼쪽 아래 ⚙️ 설정 · 테마에서 팝업 줄이기, 글자 크기, 경기 중 창 위치를 골라요']].map(function (x) { return '<button type="button" class="yw-l" data-ybwelc="' + x[0] + '" title="' + esc(x[3]) + '"><i>' + x[1] + '</i>' + x[2] + '</button>'; }).join('') + '</div></div>';
     if (welcome()) return '<div class="yb-band yb-intro yb-welcome"><div class="yb-hd"><span>👋 <b>야고비 처음이세요?</b> 이 세 가지만 알면 돼요</span><small>FM을 켜 두면 야고비가 알아서 읽어요 · 게임에는 아무것도 바꾸지 않아요</small><button type="button" class="yb-more" data-ybwelc="ok">알겠어요</button></div>'
       // es-v1 (UI redo 공통 틀): under 6 the welcome opens with three pictures — FM 켜기 → 야고비가 읽기 → 다음 할 일 (v6-welc.css, first run only)
       + (v6on() && Y.esCss ? (Y.esCss('ywCss', 'v6-welc.css'), '<div class="yw-steps">' + [['FM을 켜요', '세이브를 불러오면 야고비가 알아서 연결돼요 · 따로 누를 건 없어요'], ['야고비가 읽어요', '순위 · 선수 · 다음 경기를 FM에서 읽어 와요 · FM 저장 파일은 건드리지 않아요'], ['다음 할 일을 보고 FM으로', '홈 맨 위 \'다음 할 일\'을 보고 FM에서 진행하면 돼요']].map(function (x, i) { return '<div class="yw-c"><i class="yw-art yw-' + (i + 1) + '" aria-hidden="true"></i><p><b><em>' + (i + 1) + '</em>' + x[0] + '</b>' + x[1] + '</p></div>'; }).join('') + '</div>') : '')
@@ -220,6 +229,7 @@
     var t = e.target.closest ? e.target : null; if (!t || !state.d) return;
     var b;
     if ((b = t.closest('[data-ybtempo]'))) { setTempo(b.getAttribute('data-ybtempo')); state.s.introDone = 1; save(state.d, state.s); paint(); introGone(); return; }
+    if (t.closest('[data-ybwopen]')) { state.wOpen = 1; paint(); return; }   // wel-mini-v1
     if ((b = t.closest('[data-ybwelc]'))) { var w = b.getAttribute('data-ybwelc'); try { localStorage.setItem('yagobi.welcome', 'done'); } catch (er) { } paint();   // welcome-v1
       if (w === 'game') Y.navGo('game'); else if (w === 'find') { var fb = document.getElementById('yfBtn'); if (fb) fb.click(); } else if (w === 'set') { var sb = document.getElementById('notiBtn'); if (sb) sb.click(); } return; }
     if (t.closest('[data-ybintro]')) { state.s.introDone = 1; save(state.d, state.s); paint(); introGone(); return; }
@@ -273,6 +283,7 @@
       + '.yb-folded{padding-bottom:8px}.yb-fl{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.yb-fl button{border:1px solid var(--line);background:var(--soft);color:var(--ink,var(--uin38, #e6ebf2));font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}.yb-fl button:hover{border-color:var(--accent,var(--uic3_17_1, #f2c14e))}'
       + '.yb-x{flex:none;border:0;background:none;color:var(--faint);font-size:14px;padding:2px 6px;border-radius:6px}.yb-x:hover{color:var(--ink);background:var(--soft)}'
       + '.yb-cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
+      + '.yw-mini.yb-welcome{padding-top:10px;padding-bottom:10px}.yw-mini .yb-hd{flex-wrap:wrap;row-gap:4px}.yw-mini .yb-hd b{font-size:15px}.yw-mini .yw-links{margin-top:6px}.yw-mini .yw-l{padding-top:4px;padding-bottom:4px}'
       + '.yb-welcome .yb-c small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}@container (max-width:700px){.yb-welcome .yb-cs{grid-template-columns:1fr}}'
       + '.yb-c{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-width:0;min-height:62px}'
       + '.yb-c:hover{border-color:rgba(var(--acc-rgb),.5)}'

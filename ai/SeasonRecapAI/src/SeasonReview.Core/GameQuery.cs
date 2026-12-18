@@ -19,6 +19,9 @@ namespace SeasonReview
         /// <summary>v5.15: each item gets the owning team as its "team" and "human" contexts (the squad and training
         /// screens pass them for a player's training, morale and home-grown values). Only used under our own team.</summary>
         public bool OwnerTeamContext;
+        /// <summary>EF-3: on Match keep the match as context, then on HomeTeam / AwayTeam use it as the source
+        /// with the resolved side as its team. Only the timeline spec opts in.</summary>
+        public bool MatchTeamContext;
         /// <summary>v5.15: this object is the human manager; the reader keeps it for the "human" context
         /// (<see cref="Human"/>, and the OwnerTeamContext items).</summary>
         public bool CaptureHuman;
@@ -29,6 +32,12 @@ namespace SeasonReview
         public int SeasonYear;
         /// <summary>How many frames an unanswered value is waited for (0 = the reader's default). Small for the match tick.</summary>
         public int RequestFrames;
+        // The short match reads consume exact scalar paths plus Stats.* only. Preserve
+        // general record expansion for all other plans, including the full live read.
+        public bool ShortMatchRead { get; init; }
+        // LiveMatch.Build consumes its global Match branches synchronously. LastFixture
+        // and other game-rooted objects have independent lifetimes and never borrow.
+        internal bool TemporaryMatchGlobals { get; init; }
 
         /// <summary>
         /// Context values some properties need (e.g. "YearIndex" for a fixture list). They are
@@ -88,11 +97,15 @@ namespace SeasonReview
         public readonly Dictionary<string, string> Values = new();
         public readonly Dictionary<string, List<GameRecord>> Lists = new();
         public bool IsAwardDefinition { get; init; }
+        internal bool BorrowedMatchRow { get; init; }
 
         /// <summary>Diagnostic notes per list path (runtime type, item count, problems).</summary>
         public readonly Dictionary<string, string> ListNotes = new();
 
         public string Get(string path) => Values.TryGetValue(path, out var v) ? v : null;
+
+        internal GameRecord FirstItem(string path) =>
+            Lists.TryGetValue(path, out var rows) && rows != null && rows.Count != 0 ? rows[0] : null;
 
         public List<GameRecord> Items(string path) =>
             Lists.TryGetValue(path, out var l) ? l : new List<GameRecord>();

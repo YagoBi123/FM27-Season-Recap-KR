@@ -229,6 +229,9 @@ namespace SeasonReview
         public SeasonDetails Details;
         public ReportArtwork Artwork;
         public List<SeasonAward> Awards = new();
+        // Same read as the panel. Never fetch or update MonthBook while rendering a recap.
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal MonthBook.Month RecapMonth;
         /// <summary>v5.17.5: the game's own Team of the Week, and award line-ups such as Team of the Year.</summary>
         public List<BestPick> GameTeamOfWeek = new();
         public string GameTeamOfWeekTitle;
@@ -359,6 +362,7 @@ namespace SeasonReview
         /// <summary>home-ground-v1: the home ground (name, seats, year built) and season-ticket holders; null when the game gives none.</summary>
         public string StadiumName, StadiumYear;
         public int? StadiumCapacity, SeasonTicketHolders;
+        public string TrainingFacilityLabel, YouthFacilityLabel;
         public int? HappinessIssueCount;
         public List<PromiseInfo> Promises = new();
         /// <summary>v5.14.2: the club's rivals by name, as the club screen lists them.</summary>
@@ -454,6 +458,27 @@ namespace SeasonReview
             Section("training-youth", () => { data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth1)); data.TrainingYouthRaw.AddRange(r.Items(SeasonSpec.TrainingYouth2)); });
             Section("finances", () => BuildFinances(r, data));
             try { BuildYouthAndRoom(r, data, warn); } catch (Exception) { /* v5.0 extras are optional */ }
+            // A false or missing permission means no public labels in the snapshot.
+            try
+            {
+                var facility = r.Items("PtClubFacilities").FirstOrDefault();
+                if (facility != null)   // pt-fac-v1: the club's own facility labels are public in FM (구단 > 시설)
+                {
+                    string Label(string prefix)
+                    {
+                        foreach (var suffix in new[] { ".Description" })
+                        {
+                            string value = Text(facility.Get(prefix + suffix));
+                            if (value != null && value.Length <= 80 && value.Any(char.IsLetter)
+                                && value.IndexOf('<') < 0 && value.IndexOf('>') < 0) return value;
+                        }
+                        return null;
+                    }
+                    data.TrainingFacilityLabel = Label("TrainingFacilityRating");
+                    data.YouthFacilityLabel = Label("YouthFacilityRating");
+                }
+            }
+            catch (Exception) { /* missing facility descriptions must not block the season */ }
             Section("injuries", () => InjuryHistory.Read(r, data));
             Section("confidence", () =>
             {
@@ -1744,7 +1769,16 @@ namespace SeasonReview
         public static string Text(string raw)
         {
             if (raw == null) return null;
-            var text = string.Join(" ", GameText.StripLink(raw).Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            var text = GameText.StripLink(raw);
+            // Most names and numerical answers are already in display form. Only
+            // split when leading/trailing/repeated or non-ASCII whitespace needs folding.
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (!char.IsWhiteSpace(text[i])) continue;
+                if (text[i] == ' ' && i > 0 && i + 1 < text.Length && text[i - 1] != ' ') continue;
+                text = string.Join(" ", text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+                break;
+            }
             if (text.Length == 0) return null;
             // An unresolved object prints as its class name; never let that into the report.
             if (text.StartsWith("FM.", StringComparison.Ordinal) || text.StartsWith("SI.", StringComparison.Ordinal)

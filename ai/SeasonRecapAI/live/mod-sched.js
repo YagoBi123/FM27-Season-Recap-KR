@@ -40,21 +40,35 @@
   function stageTxt(f) { var s = String(f.s || ''); if (!s) return compShort(f.c); return (compShort(f.c) + ' ' + s.replace(/라운드/, 'R')).slice(0, 18); }
 
   // ── one fixture list ─────────────────────────────────────
-  function fixtures(d, wantFr) {
+  function calTeam(name) { return String(Y.cleanName ? Y.cleanName(name || '') : name || '').replace(/\s+/g, '').toLowerCase(); }
+  function calKey(date, opponent, home) {
+    var o = calTeam(opponent);
+    return o && home != null && /^\d{4}-\d\d-\d\d$/.test(day(date)) ? day(date) + (home ? '|H|' : '|A|') + o : '';
+  }
+  function fixtures(d, wantFr, reports) {
     var out = [], seen = {};
     function add(f) { if (!f || !f.d) return; var k = day(f.d) + '|' + String(f.o || '').replace(/\s/g, ''); if (seen[k]) { var o = seen[k]; if (!o.r && f.r) { o.r = f.r; o.gf = f.gf; o.ga = f.ga; } if (!o.s && f.s) o.s = f.s; return; } seen[k] = f; out.push(f); }
-    (d.fixtures || []).forEach(function (f) { add({ d: day(f.d), c: f.c, s: f.s, o: f.o, h: !!f.h, l: !!f.l, r: f.r && /^[WDL]$/.test(f.r) ? f.r : '', gf: f.gf, ga: f.ga }); });
-    (d.recent || []).forEach(function (g) { add({ d: day(g.date), c: g.comp, s: g.stage, o: g.opp, h: !!g.home, l: !!g.league, r: g.res || '', gf: g.gf, ga: g.ga }); });
-    (d.next || []).forEach(function (g) { add({ d: day(g.date), c: g.comp, s: g.stage, o: g.opp, h: !!g.home, l: !!g.league, r: '' }); });
+    (d.fixtures || []).forEach(function (f) { add({ d: day(f.d), c: f.c, s: f.s, o: f.o, h: f.h == null ? null : !!f.h, l: !!f.l, r: f.r && /^[WDL]$/.test(f.r) ? f.r : '', gf: f.gf, ga: f.ga }); });
+    (d.recent || []).forEach(function (g) { add({ d: day(g.date), c: g.comp, s: g.stage, o: g.opp, h: g.home == null ? null : !!g.home, l: !!g.league, r: g.res || '', gf: g.gf, ga: g.ga }); });
+    (d.next || []).forEach(function (g) { add({ d: day(g.date), c: g.comp, s: g.stage, o: g.opp, h: g.home == null ? null : !!g.home, l: !!g.league, r: '' }); });
     try {
       var club = Y.cleanName ? Y.cleanName(d.club) : d.club;
       (Y.mcStore(d).list || []).forEach(function (r) {
         if (!r || !r.date || r.hs == null) return; var mh = r.mineHome != null ? r.mineHome : (Y.cleanName ? Y.cleanName(r.home) : r.home) === club, gf = +(mh ? r.hs : r['as']), ga = +(mh ? r['as'] : r.hs);
+        if (reports) {
+          var ours = calTeam(d.club), h = calTeam(r.home), a = calTeam(r.away);
+          if (!ours || (h === ours) === (a === ours) || r['as'] == null) return;
+          var atHome = h === ours;
+          if (r.mineHome != null && !!r.mineHome !== atHome) return;
+          var key = calKey(r.date, atHome ? r.away : r.home, atHome);
+          if (key) reports[key] = reports[key] === undefined && !r.restored && r.id ? r.id : null;
+          mh = atHome; gf = +(mh ? r.hs : r['as']); ga = +(mh ? r['as'] : r.hs);
+        }
         add({ d: day(r.date), c: r.comp, o: mh ? r.away : r.home, h: !!mh, l: compKind(r.comp) === 'lg', r: gf > ga ? 'W' : gf < ga ? 'L' : 'D', gf: gf, ga: ga });
       });
     } catch (e) { }
     /* cal-fr-v1 (브라이튼 7/30: the July calendar had 1 of 3 friendlies): the month grid also shows FM's friendlies (played + to come) */
-    if (wantFr && !(Y.held && Y.held('cal-fr'))) (d.friendlies || []).forEach(function (g) { add({ d: day(g.date), c: g.comp || '친선 경기', o: g.opp, h: !!g.home, l: false, r: g.res || '', gf: g.gf, ga: g.ga, fr: 1 }); });
+    if (wantFr && !(Y.held && Y.held('cal-fr'))) (d.friendlies || []).forEach(function (g) { add({ d: day(g.date), c: g.comp || '친선 경기', o: g.opp, h: g.home == null ? null : !!g.home, l: false, r: g.res || '', gf: g.gf, ga: g.ga, fr: 1 }); });
     return out.filter(function (f) { return wantFr || compKind(f.c) !== 'fr'; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
   }
   // tight spells: n matches inside a window of days
@@ -164,6 +178,7 @@
   }
   function check(d) {
     var C = cfg(), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), xi = lastXI(d), yc = ycOf(d), out = { r: [], y: [], g: [] };
+    var noInjury = !(d.injuries || []).length;
     var inj = {}; (d.injuries || []).forEach(function (x) { inj[nameKey(x.player)] = x; });
     // pre-inj-v1 (PC 12-05: an injured keeper on FM's bench stopped the kick-off): once FM has the match-day squad (선발 + 후보), an injured man in it is a red line.
     var PICK = {}; try { var lm0 = d.liveMatch && d.liveMatch.match; if (lm0 && !lm0.done) { var mh0 = lm0.mineHome != null ? !!lm0.mineHome : lm0.home === d.club; ((mh0 ? lm0.hMen : lm0.aMen) || []).concat((mh0 ? lm0.hBench : lm0.aBench) || []).forEach(function (q) { if (q && q.name) PICK[nameKey(q.name)] = 1; }); } } catch (e) { }
@@ -175,13 +190,15 @@
     var AM = amOf(d), TRI = {}; (((d.training || {}).players) || []).forEach(function (t) { if (t && t.name && t.injured) TRI[nameKey(t.name)] = t; });
     sq.forEach(function (p) {
       var k = nameKey(p.name), start = starters.indexOf(k) >= 0, reg = regular.indexOf(p.name) >= 0, ij = inj[k], am = AM[k] || {}, imp = start || reg || PICK[k];
-      if (INT[k] && !ij) { (reg || start ? out.r : out.y).push({ p: p, t: '국가대표 차출 · FM 명단에서 빼기', v: '<b class="bd">🌍 ' + (md(INT[k]) ? md(INT[k]) + ' 복귀' : '차출 중') + '</b>', sc: reg || start ? 95 : 45 }); return; }
-      if (am.intl && !ij) { (imp ? out.r : out.y).push({ p: p, t: 'FM 소식: 대표팀 차출 · FM 명단에서 빼기', v: '<b class="bd">🌍 차출 중</b>', sc: imp ? 95 : 45, off: 1 }); return; }
-      if (am.sus && !ij) { (imp ? out.r : out.y).push({ p: p, t: 'FM 소식: 출장 정지' + (am.sus.n > 1 ? ' ' + am.sus.n + '경기' : '') + ' · 대회 확인 후 빼기', v: '<b class="bd">🟥 정지</b>', sc: imp ? 120 : 50, off: 1 }); return; }
-      var ill = !ij && (am.ill || TRI[k]);
-      if (ill) { (imp ? out.r : out.y).push({ p: p, t: (am.ill ? 'FM 소식: 병 · 아픔' : 'FM 훈련: 부상 · 아픔') + (PICK[k] ? ' · FM 명단에 있음, 빼야 킥오프돼요' : ' · 출전 불가'), v: '<b class="bd">🤒 ' + esc(String((TRI[k] && TRI[k].injury) || '병').slice(0, 8)) + '</b>', sc: (PICK[k] ? 150 : imp ? 100 : 40), off: 1 }); return; }
+      if (p.injured || TRI[k] || am.ill) noInjury = false;
+      if (INT[k]) (reg || start ? out.r : out.y).push({ p: p, t: '국가대표 차출 · FM에서 복귀일 확인', v: '<b class="bd">🌍 ' + (md(INT[k]) ? md(INT[k]) + ' 복귀' : '차출 중') + '</b>', sc: reg || start ? 95 : 45 });
+      else if (am.intl) (imp ? out.r : out.y).push({ p: p, t: 'FM 소식: 대표팀 차출 · 복귀일 확인', v: '<b class="bd">🌍 차출 중</b>', sc: imp ? 95 : 45, off: 1 });
+      if (am.sus) (imp ? out.r : out.y).push({ p: p, t: 'FM 소식: 출장 정지' + (am.sus.n > 1 ? ' ' + am.sus.n + '경기' : '') + ' · 적용 대회 확인', v: '<b class="bd">🟥 정지</b>', sc: imp ? 120 : 50, off: 1 });
+      var ill = !ij && (am.ill || TRI[k] || p.injured);
+      if (ill) { (imp ? out.r : out.y).push({ p: p, t: (am.ill ? 'FM 소식: 병 · 아픔' : 'FM 부상 표시') + (PICK[k] ? ' · FM 명단 확인' : ' · 출전 여부 확인'), v: '<b class="bd">🤒 ' + esc(String((TRI[k] && TRI[k].injury) || (am.ill ? '병' : '부상')).slice(0, 8)) + '</b>', sc: (PICK[k] ? 150 : imp ? 100 : 40), off: 1 }); return; }
+      if (!ij && (INT[k] || am.intl || am.sus)) return;
       if (am.talk && (reg || start)) out.y.push({ p: p, t: 'FM 소식: ' + (am.talk.t.split(p.name).join('').split(ln(p.name)).join('').replace(/^[\s,·:]+/, '') || '면담 요청').slice(0, 30), v: '<b class="yc">💬 면담·요청</b>', sc: 38 });
-      if (ij && (start || PICK[k])) out.r.push({ p: p, t: PICK[k] ? 'FM 명단에 있음 · 지금 부상 · 빼야 킥오프돼요' : sLbl + ' · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: (PICK[k] ? 150 : 100) + (ij.days || 0) });
+      if (ij && (start || PICK[k])) out.r.push({ p: p, t: PICK[k] ? 'FM 명단에 있음 · 부상 상태 확인' : sLbl + ' · 지금 부상', v: '<b class="bd">🩹 ' + esc(ij.duration || '') + '</b>', sc: (PICK[k] ? 150 : 100) + (ij.days || 0) });
       else if (!ij && (reg || start) && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발' : '선발 후보') + ' · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
       var y = yc(p); if (y >= 4 && !ij) out.y.push({ p: p, t: '경고 쌓임 · 출전 정지 기준은 대회마다 달라요', v: '<b class="yc">🟨 ' + y + '장</b>', sc: 50 + y });
       if (!ij && (reg || start) && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발 · ' : '') + '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });
@@ -190,7 +207,7 @@
     try { var CB = (AM._club || {}).board; if (CB) out.y.unshift({ p: { name: d.club || '구단' }, club: 1, t: 'FM 소식: ' + CB.t.slice(0, 40) + ' · 이번 경기 결과가 중요해요', v: '<b class="yc">🏛 운영진</b>', sc: 60 }); } catch (e) { }   // board-mail-v1
     var good = sq.filter(function (p) { return p.morale && mor(p) >= 3; }).length;
     if (good && sq.length) out.g.push({ ic: '😊', t: '기분 좋음 이상 <b>' + good + ' / ' + sq.length + '</b>명', v: good >= sq.length * 0.7 ? '팀 분위기 좋음' : '' });
-    if (!(d.injuries || []).length) out.g.push({ ic: '💪', t: '부상자 없음', v: '전원 출전 가능' });
+    if (noInjury) out.g.push({ ic: '💪', t: '부상 기록 없음', v: '' });
     try { var kx = Y.mods && Y.mods.kit && Y.mods.kit.checkExtra ? Y.mods.kit.checkExtra(d, sq, nameKey) : []; kx.forEach(function (x) { if (out[x.lv]) out[x.lv].push(x); }); } catch (e) { }   // kit-v1: 지난 경기 퇴장 · 임대 원소속팀 상대
     out.r.sort(function (a, b) { return b.sc - a.sc; }); out.y.sort(function (a, b) { return b.sc - a.sc; });
     return out;
@@ -222,24 +239,55 @@
   // one-sheet-v1 (jacob 12-08 15:21 KST '다른 것들이랑 합쳐서 팝업으로'): under 야고비 6 the 홈 band is ONE line; the full check rides
   // inside the match-day programme (mod-matchday '킥오프 전 한 장') — one pop-up, no second one. Without the programme: old fold/unfold.
   function oneOn() { return !!(document.body && document.body.classList.contains('v6') && Y.mday && Y.mday.program); }
+  // r2g H5. The home band and the open programme can coexist. Keep their original
+  // check results separate and build only the extra rows when the user asks for them.
+  var checkLists = {}, checkLevels = { r: ['🔴 긴급', 5], y: ['🟡 확인', 4], g: ['🟢 좋은 소식'] };
+  function checkCounts(chk, plain) {
+    return ['r', 'y', 'g'].map(function (key) {
+      var text = checkLevels[key][0] + ' ' + chk[key].length;
+      return plain ? text : '<span class="ys-n ' + key + '">' + text + '</span>';
+    }).join(plain ? ' · ' : '');
+  }
+  function checkLabel(key, n, open) {
+    var level = checkLevels[key], shown = open ? n : Math.min(level[1], n);
+    return level[0] + ' ' + shown + '/' + n + (n > level[1] ? ' · ' + (open ? '접기' : (n - shown) + '건 더 보기') : '');
+  }
+  function checkGroup(chk, key) {
+    var list = chk[key], n = list.length, limit = checkLevels[key][1];
+    if (!n) return '';
+    var text = checkLabel(key, n, false);
+    if (n <= limit) return '<div class="ys-sec ' + key + '">' + text + '</div>' + list.map(row).join('');
+    return '<div class="ys-part"><button type="button" class="ys-btn ys-sec ' + key + '" data-ysmore="' + key + '" aria-expanded="false">' + text + '</button>'
+      + list.slice(0, limit).map(row).join('') + '<div data-ystail hidden></div></div>';
+  }
+  function toggleCheckRows(b) {
+    var chk = checkLists[b.closest('.ys-one') ? 'one' : 'band'], key = b.getAttribute('data-ysmore');
+    var list = chk && chk[key], tail = b.parentNode.querySelector('[data-ystail]');
+    if (!list || !tail) return;
+    var open = tail.hidden;
+    if (open && !tail.firstChild) tail.innerHTML = list.slice(checkLevels[key][1]).map(row).join('');
+    tail.hidden = !open;
+    b.setAttribute('aria-expanded', String(open));
+    b.textContent = checkLabel(key, list.length, open);
+  }
   function checkHtml(d, one) {
     // chk-done-v1 (버밍엄 볼턴전: after full time the card still said '오늘 · 볼턴'): a match with a result (or FM's finished live match) is over
     var lmD = d.liveMatch && d.liveMatch.match, lmDay = lmD && (lmD.done || /^FullTime$/i.test(String(lmD.period || ''))) ? day(lmD.date || gd(d)) : '';
     var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today && !f.r && f.d !== lmDay; }), nx = up[0]; if (!nx) return '';
     var C = cfg(); if (!C.friendly && compKind(nx.c) === 'fr') return '';
-    var chk = check(d), sw = swaps(d, chk, up), pw = power(d), dd = dnum(nx.d) - dnum(today);
+    var chk = check(d), dd = dnum(nx.d) - dnum(today);
     var open = one ? true : oneOn() ? false : S.open != null ? S.open : (C.auto && dd === 0);
     var head = '<div class="ys-hd"><b>🧾 경기 전 점검</b><span class="ys-sub">' + (dd === 0 ? '오늘' : '내일') + ' · ' + (nx.h ? '🏠 홈' : '✈ 원정') + ' · ' + esc(nx.o || '') + ' <i class="ys-cp" style="--c:' + CK[compKind(nx.c)][1] + '">' + esc(stageTxt(nx)) + '</i></span>'
-      + '<span class="ys-n r">🔴 ' + chk.r.length + '</span><span class="ys-n y">🟡 ' + chk.y.length + '</span><span class="ys-n g">🟢 ' + chk.g.length + '</span><span class="ys-sp"></span><small class="ys-why">선발은 FM에서 · 이건 확인용</small>'
-      + (oneOn() ? '<small class="ys-ok1">' + (chk.r.length ? '지금 해결할 것 ' + chk.r.length + '개' : chk.y.length ? '확인할 것 ' + chk.y.length + '개' : '문제 없어요') + '</small><button type="button" class="ys-btn" data-ysone>경기 전 한 장 열기 ›</button>' : '<button type="button" class="ys-btn" data-ysopen>' + (open ? '접기 ▴' : '펼치기 ▾') + '</button>') + '</div>';
-    if (one) head = '<div class="ys-hd"><b>우리 쪽 점검</b><span class="ys-n r">🔴 ' + chk.r.length + '</span><span class="ys-n y">🟡 ' + chk.y.length + '</span><span class="ys-n g">🟢 ' + chk.g.length + '</span><span class="ys-sp"></span><small class="ys-why">선발은 FM에서 · 이건 확인용</small></div>';
+      + checkCounts(chk) + '<span class="ys-sp"></span><small class="ys-why">선발은 FM에서 · 이건 확인용</small>'
+      + (oneOn() ? '<small class="ys-ok1">' + (chk.r.length ? '지금 해결할 것 ' + chk.r.length + '개' : chk.y.length ? '확인할 것 ' + chk.y.length + '개' : '긴급·확인 내역 없음') + '</small><button type="button" class="ys-btn" data-ysone>경기 전 한 장 열기 ›</button>' : '<button type="button" class="ys-btn" data-ysopen>' + (open ? '접기 ▴' : '펼치기 ▾') + '</button>') + '</div>';
+    if (one) head = '<div class="ys-hd"><b>우리 쪽 점검</b>' + checkCounts(chk) + '<span class="ys-sp"></span><small class="ys-why">선발은 FM에서 · 이건 확인용</small></div>';
     if (!open) return '<div class="ys-band ys-fold">' + head + '</div>';
-    if (one && !chk.r.length && !chk.y.length) return '<div class="ys-band ys-one ys-fold">' + head.replace('<span class="ys-sp"></span>', '<span class="ys-ok1">문제 없어요 · 컨디션 · 부상 · 경고 모두 괜찮아요</span><span class="ys-sp"></span>') + '</div>';
-    var c1 = '<div class="ys-cd"><h4>🚦 우리 쪽 문제 <small>급한 것부터</small></h4>'
-      + (chk.r.length ? '<div class="ys-sec r">🔴 지금 해결</div>' + chk.r.slice(0, 5).map(row).join('') : '')
-      + (chk.y.length ? '<div class="ys-sec y">🟡 확인</div>' + chk.y.slice(0, 4).map(row).join('') : '')
+    checkLists[one ? 'one' : 'band'] = chk;
+    var sw = swaps(d, chk, up), pw = power(d);
+    var c1 = '<div class="ys-cd"><h4>🚦 우리 쪽 점검 <small>급한 것부터</small></h4>'
+      + checkGroup(chk, 'r') + checkGroup(chk, 'y')
       + (chk.g.length ? '<div class="ys-sec g">🟢 좋은 소식</div>' + chk.g.map(function (g) { return '<div class="ys-row"><i class="ys-ic">' + g.ic + '</i><span><b>' + g.t + '</b></span><em class="mu">' + esc(g.v || '') + '</em></div>'; }).join('') : '')
-      + (!chk.r.length && !chk.y.length ? '<p class="ys-ok">급한 문제가 없어요. 컨디션 · 부상 · 경고 모두 괜찮아요.</p>' : '') + '</div>';
+      + (!chk.r.length && !chk.y.length ? '<p class="ys-ok">긴급·확인 내역이 없어요.</p>' : '') + '</div>';
     var nxt = up.slice(0, 3), strip = nxt.map(function (f, i) {
       var gap = i ? dnum(f.d) - dnum(nxt[i - 1].d) - 1 : null;
       return (gap != null ? '<div class="ys-gap' + (gap <= 2 ? ' hot' : '') + '"><b>' + gap + '일</b>쉼</div>' : '') + '<div class="ys-m"><b>' + wd(f.d) + ' · ' + esc(f.o || '') + '</b><small>' + (f.h ? '🏠 홈' : '✈ 원정') + '</small><i class="ys-cp" style="--c:' + CK[compKind(f.c)][1] + '">' + esc(stageTxt(f)) + '</i></div>';
@@ -269,9 +317,10 @@
   // ══ 🗓 시즌 달력 ═══════════════════════════════════════════
   function monthKey(s) { return String(s).slice(0, 7); }
   function calHtml(d) {
-    var F = fixtures(d), today = day(gd(d)); if (!F.length) return '';
-    var fil = S.fil, FF = (fil === 'all' ? fixtures(d, 1) : F).filter(function (f) { return fil === 'all' || compKind(f.c) === fil; });
-    var months = []; fixtures(d, 1).forEach(function (f) { var m = monthKey(f.d); if (months.indexOf(m) < 0) months.push(m); });
+    var reports = Object.create(null), all = fixtures(d, 1, reports), today = day(gd(d)); if (!all.length) return '';
+    var F = all.filter(function (f) { return compKind(f.c) !== 'fr'; });
+    var fil = S.fil, FF = fil === 'all' ? all : F.filter(function (f) { return compKind(f.c) === fil; });
+    var months = []; all.forEach(function (f) { var m = monthKey(f.d); if (months.indexOf(m) < 0) months.push(m); });
     var mon = S.mon && months.indexOf(S.mon) >= 0 ? S.mon : (months.indexOf(monthKey(today)) >= 0 ? monthKey(today) : months[months.length - 1]);
     var T = tight(F, ''), G = gaps(F), hotDay = {}; T.forEach(function (t) { t.list.forEach(function (f) { hotDay[f.d] = t.n + '경기 / ' + t.days + '일'; }); });
     var kinds = []; F.forEach(function (f) { var k = compKind(f.c); if (kinds.indexOf(k) < 0) kinds.push(k); });
@@ -296,7 +345,10 @@
         var ev = ds === today ? ['오늘', 'acc'] : !f.r && ds > today ? ['D-' + (dnum(ds) - dnum(today)), hotDay[ds] ? 'bad' : 'mu'] : hotDay[ds] ? [hotDay[ds], 'bad'] : null;
         if (ev) inner += '<span class="ys-ev ' + ev[1] + '">' + esc(ev[0]) + '</span>';
       } else if (br && inM) inner += '<b class="mu">A매치 휴식</b>';
-      cells += '<div class="' + cls + '" style="' + (f ? '--c:' + CK[compKind(f.c)][1] : '') + '">' + inner + '</div>';
+      var report = f && f.r && reports[calKey(f.d, f.o, f.h)];
+      if (f && f.r) inner += '<small>' + (report ? '리포트 보기' : '결과만') + '</small>';
+      cells += (report ? '<button type="button" data-ysreport data-mcsel="' + esc(report) + '"' : '<div')
+        + ' class="' + cls + '" style="' + (f ? '--c:' + CK[compKind(f.c)][1] : '') + '">' + inner + (report ? '</button>' : '</div>');
     }
     var mAll = mGames; mGames = mGames.filter(function (f) { return compKind(f.c) !== 'fr'; });
     var w = mGames.filter(function (f) { return f.r === 'W'; }).length, dr = mGames.filter(function (f) { return f.r === 'D'; }).length, l = mGames.filter(function (f) { return f.r === 'L'; }).length, left = mGames.filter(function (f) { return !f.r; }).length;
@@ -336,7 +388,7 @@
     var cal = !six || swMode() === 'cal', h = cal ? calHtml(d) : '', el = document.getElementById('ys-cal');
     if (six) {
       var F = fixtures(d);
-      h = F.length ? '<div class="ys-sw"><b>📅 일정 · 결과</b><span class="seg small"><button type="button" data-yssw="tbl" class="' + (cal ? '' : 'on') + '">📋 표</button><button type="button" data-yssw="cal" class="' + (cal ? 'on' : '') + '">🗓 달력</button></span><small>' + (cal ? '네모를 누르면 그 달 · 경기 리포트는 표에서' : '다가오는 경기 · 지난 결과') + '</small></div>' + h : '';
+      h = F.length ? '<div class="ys-sw"><b>📅 일정 · 결과</b><span class="seg small"><button type="button" data-yssw="tbl" class="' + (cal ? '' : 'on') + '">📋 표</button><button type="button" data-yssw="cal" class="' + (cal ? 'on' : '') + '">🗓 달력</button></span><small>' + (cal ? '네모를 누르면 그 달 · 리포트가 있는 날짜를 누르면 경기 기록' : '다가오는 경기 · 지난 결과') + '</small></div>' + h : '';
       v.classList.toggle('ys-calon', !!(h && cal));
     }
     if (!h) { if (el) el.remove(); return; }
@@ -349,7 +401,9 @@
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target : null; if (!t || !S.d) return; var b;
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return; var b;
+    if ((b = t.closest('[data-ysmore]'))) { toggleCheckRows(b); return; }
+    if (!S.d) return;
     if (t.closest('[data-ysone]')) { try { Y.mday.program(S.d); } catch (er) { } return; }
     if (t.closest('[data-ysopen]')) { var o = document.querySelector('#ys-check .ys-grid'); S.open = !o; bandPaint(); return; }
     if ((b = t.closest('[data-ysmon]'))) { var m = b.getAttribute('data-ysmon'); if (m) { S.mon = m; calPaint(); } return; }
@@ -414,6 +468,11 @@
     if (v === 'now') bandPaint(); else { var el = document.getElementById('ys-check'); if (el && !document.getElementById('view-now')) el.remove(); }
     if (v === (v6() ? 'matches' : 'training') || document.getElementById('ys-cal')) calPaint();
   }
-  Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort, amLearn: amLearn, amAgo: amAgo, amOf: amOf, intlOf: intlOf, check: check, swaps: swaps };   // intlOf: pre-check-v1 (매치센터 ✅ 경기 전 확인)
-  Y.mods.sched = { tick: tick, oneHtml: function (d) { try { css(); return checkHtml(d || S.d, true) || ''; } catch (e) { return ''; } } };
+  Y.sched = { fixtures: fixtures, tight: tight, compKind: compKind, compShort: compShort, amLearn: amLearn, amAgo: amAgo, amOf: amOf, intlOf: intlOf, check: check, checkCounts: checkCounts, swaps: swaps };   // intlOf: pre-check-v1 (매치센터 ✅ 경기 전 확인)
+  function openTable() {
+    if (!v6()) return;
+    lset('yagobi.sched.sw', 'tbl');
+    var v = document.getElementById('view-matches'); if (v) v.classList.remove('ys-calon');
+  }
+  Y.mods.sched = { tick: tick, openTable: openTable, oneHtml: function (d) { try { css(); return checkHtml(d || S.d, true) || ''; } catch (e) { return ''; } } };
 })();

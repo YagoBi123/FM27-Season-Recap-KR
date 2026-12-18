@@ -49,7 +49,7 @@ namespace SeasonReview
         public const string CompetitionHistory = "CompetitionHistory";
         public const string SummaryObject = "SeasonSummaryObject";
         public const string LeagueTransfers = "LeagueTransfers";
-        public const string LiveStages = "LiveStages", LiveScores = "LiveScores";
+        public const string LiveStages = "LiveStages", LiveScores = "LiveScores", LiveScoresCup = "LiveScoresCup";
         // v5.0: youth teams, promises and the dressing room (all optional; an empty list just hides its part).
         public const string YouthPlayers = "YouthPlayers", YouthPlayers2 = "YouthPlayers2", Promises = "Promises", HappinessIssues = "HappinessIssues";
         // v5.2: the manager's shortlist (the game's path is tried two ways; an empty list hides the comparison).
@@ -151,6 +151,7 @@ namespace SeasonReview
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name");
             if (leagueFixtures)
             {
+                spec.Value("GameName", "GameStartDate", Division + ".SeasonName", "IsDuringMatch", "IsViewingMatch");
                 var fx = new Spec().Value("FixtureDate", "Competition.Name", "Competition.IsFriendly", "HomeTeam.Name", "AwayTeam.Name",
                     "HomeScore", "AwayScore", "HasResult", "IsPlayOffs", "IsLiveMatch");
                 var teamFx = FixtureContexts(new Spec()).Context("team", Spec.Self).List("FixtureList", fx, 80, LeagueFixList);
@@ -201,19 +202,38 @@ namespace SeasonReview
             new Spec().Value("IsDuringMatch", "IsViewingMatch", Team + ".NextFixture.IsLiveMatch", Team + ".LastFixture.IsLiveMatch");
 
         /// <param name="table">v5.19.7: false = leave out the live league table and the other scores (Yagobi's 경기 중 성능 setting).</param>
-        public static Spec BuildLiveMatch(bool table = true, bool livep = true)
+        /// <param name="cup">ft-cup-v3 (PC 2bac4658: cup day 'scores seen max 0'): the league's LatestScoresFixtures is empty on a cup day,
+        /// so the live match's own competition list is asked too, only while the league list came back empty.</param>
+        public static Spec BuildLiveMatch(bool table = true, bool livep = true, bool cup = false, bool board = false)
         {
-            var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
+            // Like ShortPlans these plans are read-only. No mutable game data, bindings,
+            // or dates. Build just the combinations requested by the main-thread reader.
+            int slot = (table ? 1 : 0) | (livep ? 2 : 0) | (table && cup ? 4 : 0) | (board ? 8 : 0);
+            return LivePlans[slot] ??= MakeLiveMatch(table, livep, cup, board);
+        }
+
+        private static readonly Spec[] LivePlans = new Spec[16];
+
+        private static Spec MakeLiveMatch(bool table, bool livep, bool cup, bool board)
+        {
+            var spec = new Spec { TemporaryMatchGlobals = true }.Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
                 "LeagueGamesLost", "LeagueGoalsFor", "LeagueGoalsAgainst", "LeaguePoints", "LeagueTableArrowState", "IsRisingUpTable", "IsFallingDownTable");
             if (table) spec.List(Division + ".CurrentLiveTableStages", new Spec().Context("LeagueTableType", 0).Value("IsLeagueStage")
                 .List("LeagueTable", row, 40, LeagueTable), 4, LiveStages);
             if (table) spec.List(Division + ".LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
                 "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScores);
+            if (table && cup) spec.List(Team + ".NextFixture.Competition.LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
+                "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScoresCup);
             // v5.13: our own match as the game's match-stats screens show it (the live one is whichever of the two is live).
             // v5.13.1 (seen in the real game): while our match is played, the next fixture has no stats yet; the match on
             // screen is the game's "CurrentViewedFixture" (and the clock is the root "MatchTime").
-            spec.Global("Match", MatchSide(new Spec().Value(MatchLiveValues), true, MatchStatsHome, MatchPlayersHome), MatchView);
+            // Fable FIX-1 (c82417e3): the board context values only while the in-FM bar is wanted (lab), never in every user's live read
+            var matchVals = new Spec().Value(MatchLiveValues);
+            if (board) matchVals.Value("IsPlayOffs", "Competition.Type", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore",
+                "HomeTeam.PrimaryColour", "HomeTeam.SecondaryColour", "AwayTeam.PrimaryColour", "AwayTeam.SecondaryColour",
+                "MatchHomeKitColour", "MatchAwayKitColour");
+            spec.Global("Match", MatchSide(matchVals, true, MatchStatsHome, MatchPlayersHome), MatchView);
             spec.Global("Match", MatchAwaySide(), MatchView + MatchAwayKey);
             // v5.18: the benches. During play the match's player lists hold only the players who have played; the game's
             // own match screen lists the substitutes from the pre-match line-up with "ShowingSubs" (seen in the probe tree).
@@ -243,7 +263,7 @@ namespace SeasonReview
         public static readonly string[] MatchLiveValues =
         {
             "FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
-            "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString",
+            "HomeScore", "AwayScore", "HomeTeamWon", "AwayTeamWon", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString",
             "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating",
             "MatchTime", "MatchTimeInMinutes", "MatchTimeWithoutAddedTime", "MatchPlaybackTime", "MatchInjuryTime", "AddedTime", "MatchStatePeriod",
             "MatchHomeScore", "MatchAwayScore", "MatchScore", "MatchIsLive", "MatchHomeTeamName", "MatchAwayTeamName",
@@ -258,8 +278,21 @@ namespace SeasonReview
         /// No players, no tables (those come with the ten-second read). Unanswered values are dropped after 40 frames.
         /// </summary>
         public static Spec BuildMatchTick(bool players = false, bool cond = true)
+            => players ? (cond ? ShortPlans.Condition : ShortPlans.Ratings) : ShortPlans.Clock;
+
+        // Shared read-only query plans. No results, FM object references or clocks belong here.
+        // Lazy type initialization happens after SeasonSpec's Tick*Values arrays are populated.
+        private static class ShortPlans
         {
-            var spec = new Spec { RequestFrames = 40 }
+            internal static readonly Spec Clock = MakeTick(false, false);
+            internal static readonly Spec Ratings = MakeTick(true, false);
+            internal static readonly Spec Condition = MakeTick(true, true);
+            internal static readonly Spec Flags = MakeFlags();
+        }
+
+        private static Spec MakeTick(bool players, bool cond)
+        {
+            var spec = new Spec { RequestFrames = 40, ShortMatchRead = true }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
                 "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
                 "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
@@ -279,7 +312,8 @@ namespace SeasonReview
         public const string TickHome = ".TkH", TickAway = ".TkA", TickCond = ".TkC", TickMen = "Men";
 
         /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
-        public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
+        public static Spec BuildMatchFlags() => ShortPlans.Flags;
+        private static Spec MakeFlags() => new Spec { RequestFrames = 20, ShortMatchRead = true }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
                 "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice",
                 "MatchHomeScore", "MatchAwayScore"), MatchFlags);   // goal-now-v2: the score rides along, so a goal is caught within one flags read
@@ -414,7 +448,7 @@ namespace SeasonReview
             // v5.13.1: "isHomeTeam" is a context of the FIXTURE's own properties (Stats, PlayerMatchStats...), so it has to sit
             // beside the fixture, not beside the answer. One fixture read per side (see MatchAwaySide).
             var spec = new Spec().Value("FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name",
-                    "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "IsLiveMatch",
+                    "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HomeTeamWon", "AwayTeamWon", "HasResult", "IsLiveMatch",
                     "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString", "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating",
                     // While the match is being played the fixture is the game's match object: its clock and running score.
                     "MatchTime", "MatchHomeScore", "MatchAwayScore", "MatchIsLive", "MatchTimeInMinutes", "MatchScore", "MatchStatePeriod",
@@ -437,6 +471,37 @@ namespace SeasonReview
         public static Spec BuildLastFixture() => new Spec()
             .Object(Team + ".LastFixture", MatchDetail(), MatchLast)
             .Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
+
+        // infm-passmap-v1: poll only the identity until LastFixture catches up. The full read
+        // repeats it so a fixture change between requests cannot attach another match's map.
+        internal static Spec BuildPassMapKey() => new Spec().Value("IsDuringMatch", "IsViewingMatch")
+            .Object(Team, PassMapIdentity(), "Us");
+
+        private static Spec PassMapIdentity() => new Spec().Value("Name", "LastFixture.FixtureDate",
+            "LastFixture.HomeTeam.Name", "LastFixture.AwayTeam.Name", "LastFixture.IsLiveMatch");
+
+        internal static Spec BuildPassMap()
+        {
+            var us = PassMapIdentity().Context("team", Spec.Self).Context("human", Spec.Human).Context("TeamRequestingReport", Spec.Self);
+            var pos = new Spec().Value("SquadNumber", "Player.Name", "AveragePosition.XaxisData", "AveragePosition.YaxisData");
+            var pass = new Spec().Value("PassCompletionPercentage", "TotalPassCombinations", "PlayerMatchData.SquadNumber",
+                "PlayerMatchData.Player.Name", "PlayerMatchData.AveragePosition.XaxisData", "PlayerMatchData.AveragePosition.YaxisData")
+                .List("PassCombinations", new Spec().Value("Player.Name", "PassMapSize"), 11);
+            foreach (string side in new[] { "Home", "Away" })
+            {
+                string pm = "LastFixture." + side + "PassMap", am = "LastFixture." + side + "AveragePositionMap";
+                // ":Subject" is the probe list key. VizFm uses the actual binding SubjectTeamPlayerData.
+                us.List(pm + ".SubjectTeamPlayerData", pass, 11, pm + ":Subject");
+                foreach (string view in new[] { "CombinedPlayerData", "InPossessionPlayerData", "OutOfPossessionPlayerData" })
+                    us.List(am + "." + view, pos, 11, am + ":" + view);
+                us.Value(pm + ".TeamMatchVisualisationData.PitchLength", pm + ".TeamMatchVisualisationData.PitchWidth",
+                    pm + ".PassCompletionData.DefensiveThirdPassesCompleted", pm + ".PassCompletionData.MiddleThirdPassesCompleted",
+                    pm + ".PassCompletionData.FinalThirdPassesCompleted");
+            }
+            return new Spec().Value("IsDuringMatch", "IsViewingMatch")
+                .Object("GameCurrentManager", new Spec { CaptureHuman = true }.Value("Name"), "Human")
+                .Object(Team, us, "Us");
+        }
 
         /// <summary>Suffix of the list key that holds every player of the match (not only those on the pitch at the end).</summary>
         public const string MatchPlayersFull = ".All", MatchAwayKey = ".Away";
@@ -538,17 +603,54 @@ namespace SeasonReview
         // range "11-15", or nothing when masked — never the hidden one). ScoutWorld turns this off when a save shows almost none.
         private static Spec WorldTeam(bool attrs) => new Spec().Context("human", Spec.Human).Value("Name", "Club.UniqueId").List("Players", WorldRow(attrs), 70, WorldPlayers);
 
+        // dlg-v1: keep the ordinary scout payload, switches and timing untouched. The league sampler
+        // never constructs a scout row, even when the manager has opted in to extra scouting fields.
+        internal static readonly (string Property, string Key)[] LeagueStats =
+        {
+            ("ExpectedGoals", "xg"), ("ShotAttempts", "shots"), ("ExpectedAssists", "xa"),
+            ("KeyPasses", "kp"), ("ChancesCreated", "cc"), ("DribblesMade", "drb"),
+            ("ProgressivePasses", "prog"), ("TackleCompleted", "tkc"), ("Interceptions", "int"),
+            ("PassCompletionPercentage", "pcp"), ("HeaderCompleted", "hdc"),
+            ("DistanceRan", "dist"), ("SprintsPer90", "spr90"), ("ShotsOnTarget", "sot"),
+            ("FoulsAgainst", "fld"), ("YellowCards", "yc"), ("RedCards", "rc"),
+            ("Blocks", "blk"), ("Clearances", "clr"), ("CleanSheets", "cs"),
+            ("HeaderAttempts", "hda"), ("PossessionWon", "pwon"),
+        };
+
+        // dlg-cards-v1. Direct profile fields, unlike the stat records above.
+        internal static readonly (string Property, string Key)[] LeagueFields =
+        {
+            ("Age", "age"), ("ClubGoalsThisSeason", "goals"), ("ClubAssistsThisSeason", "assists"),
+            ("ClubAverageRatingThisSeason", "rating"), ("ClubAppearancesThisSeason", "apps"),
+            ("ClubStartsThisSeason", "starts"),
+        };
+
+        private static Spec LeagueTeam() => new Spec().Context("human", Spec.Human).Value("Name", "Club.UniqueId")
+            .List("Players", new Spec { PlayerPath = "" }.Value("Name", "BestPositionShortString", "Minutes",
+                    "FullContract.EndDate", "Club.UniqueId")
+                .Value(LeagueFields.Select(s => s.Property).ToArray())
+                .Value(LeagueStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, WorldPlayers);
+
+        private static Spec LeagueHeader() => new Spec().Value("CurrentGameDate", "GameName", "GameStartDate",
+            Team + ".Name", Club + ".UniqueId", Division + ".Name", Division + ".SeasonName", "IsDuringMatch", "IsViewingMatch");
+
+        // The daily gate reads table counters only. It also works with live refresh disabled.
+        internal static Spec BuildLeagueCheck() => LeagueHeader()
+            .List(Division + ".CurrentStages", new Spec().Context("LeagueTableType", 0)
+                .List("LeagueTable", new Spec().Value("Team.Name", "LeagueGamesPlayed"), 40, LeagueTable), 12, Stages);
+
         /// <summary>world-v1: teams skip .. skip+take-1 of one league. kind "mine" = our own league (the path every read uses),
         /// "own" = our country's division a (Gender context when g = 1), "cont" = league b of continent country a.
         /// table = read the teams from the league table (for a league whose TeamList stays empty).</summary>
-        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table, bool attrs = false)
+        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table, bool attrs = false, bool league = false)
         {
-            var comp = new Spec().Value("Name", "Reputation");
+            var comp = league ? new Spec().Value("Name") : new Spec().Value("Name", "Reputation");
+            var team = league ? LeagueTeam() : WorldTeam(attrs);
             if (table)
                 comp.List("CurrentStages", new Spec().Context("LeagueTableType", 0)
-                    .Chunk("LeagueTable", new Spec().Object("Team", WorldTeam(attrs), WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
-            else comp.Chunk("TeamList", WorldTeam(attrs), skip, take, WorldTeams);
-            var spec = new Spec().Value("CurrentGameDate");
+                    .Chunk("LeagueTable", new Spec().Object("Team", team, WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
+            else comp.Chunk("TeamList", team, skip, take, WorldTeams);
+            var spec = league ? LeagueHeader() : new Spec().Value("CurrentGameDate");
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
             if (kind == "mine") spec.Object(Division, comp, WorldComp);
             else if (kind == "own")
@@ -684,6 +786,12 @@ namespace SeasonReview
             spec.Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
             // v5.15: training, sharpness, workload, home-grown progress (the training read; empty values are fine).
             AddTraining(spec);
+            // Pixel Town: this full read already captures GameCurrentManager in AddTraining.
+            // Only the current club's display labels. No match flags, match tick or player fields.
+            // pt-fac-v1: PC probe 12-17 (Birmingham test save) shows Club.TrainingFacilityRating / YouthFacilityRating {Description, Rating} bound
+            // on 구단 > 시설 ('좋은 훈련 시설', '괜찮은 유소년 시설'). Only those two confirmed names; no CanViewFacilities, no DescriptionShort.
+            spec.Object(Club, new Spec().Context("human", Spec.Human)
+                .Value("TrainingFacilityRating.Description", "YouthFacilityRating.Description"), "PtClubFacilities");
 
             var tableRow = new Spec().Value(
                 "Team.Name", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn", "LeagueGamesLost",

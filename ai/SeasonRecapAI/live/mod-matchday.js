@@ -227,10 +227,11 @@
   }
   function progClose() { var el = document.getElementById('md-prog'); if (el) el.remove(); document.removeEventListener('keydown', progKey, true); }
   function progKey(e) { var o8 = document.querySelector('#md-prog .d8o'); if (o8) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); o8.remove(); } return; }   // desk8-v1: the opening takes keys first (Enter/Space press its buttons, Esc closes it)
+    if (e.key !== 'Escape' && e.target && e.target.closest && e.target.closest('[data-ysmore]')) return;
     if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); progClose(); } }
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();
-    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10);
+    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10); el.dataset.gd = String(d.gameDate || '').slice(0, 10);   /* md-day-v1: the FM day it was opened on */
     el.addEventListener('click', function (e) { if (e.target.closest('[data-mpopen]')) { Y.loadMod('desk8', function () { try { Y.mods.desk8.openingMount(dat() || d, g, el.querySelector('.mp')); } catch (er) { } }); return; } if (e.target.closest('.d8o')) return; if (e.target.closest('[data-mpbig]')) { progClose(); try { Y.openBigMatch(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mppaper]')) { progClose(); try { Y.mods.paper.open(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mpok]')) { progClose(); try { Y.go('game'); } catch (er) { } } else if (e.target === el) progClose(); });   // mp-go-v1: '경기로' goes to 경기 중
     document.addEventListener('keydown', progKey, true); return true;
   };
@@ -240,7 +241,7 @@
   function progStale(d) {
     var el = document.getElementById('md-prog'); if (!el || !d) return;
     var lm = d.liveMatch && d.liveMatch.match, day = String(d.gameDate || '').slice(0, 10);
-    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && el.dataset.day && day !== el.dataset.day) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) progClose();
+    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && (el.dataset.gd || el.dataset.day) && day !== (el.dataset.gd || el.dataset.day)) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) progClose();
   }
   M.tick = function (d) {
     try { progStale(d); } catch (e) { }

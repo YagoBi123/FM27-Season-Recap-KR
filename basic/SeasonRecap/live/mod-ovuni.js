@@ -7,5 +7,59 @@
   try { if (!document.getElementById('ovuni-css')) { var st = document.createElement('style'); st.id = 'ovuni-css'; st.textContent = "/* ov-uni-v1 (jacob 12-06 \"셋다 통일시키자\"): fan chat, 비서 caption (A/C/line/📌) and 선수 노트 share one panel look — navy #16121f, line #5a556a, yellow #c77dff. Bought skins keep their own look. Solid colours only (the caption window is colour-keyed); see-through comes from the one window 진하기 setting. */\nhtml.overlay.ovuni:not(.capwin):not(.notewin), html.overlay.ovuni:not(.capwin):not(.notewin) body { background: var(--uin8, #16121f) !important; }\nhtml.overlay.ovuni:not(.capwin):not(.notewin) #ovRoot:not(.cap) { background: var(--uin8, #16121f) !important; box-shadow: inset 0 0 0 1px var(--uin18, #5a556a); }\nhtml.overlay.ovuni:not(.capwin):not(.notewin) #ovRoot:not(.cap):before { background: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.pop #ovStrip { background: var(--uin8, #16121f) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) { background: var(--uin10, #211b2e) !important; border-color: var(--uin18, #5a556a) !important; border-left-color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) .co-av { box-shadow: 0 0 0 2px var(--uin10, #211b2e), 0 0 0 3.5px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) .op-h { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) p { color: var(--uin38, #e8ecf4) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) p { background: var(--uin8, #16121f) !important; color: var(--uin38, #e8ecf4) !important; border-color: var(--uin18, #5a556a) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) .cap-nm b, html.overlay.ovuni #ovRoot.cap.st-a:not(.skn) .cap-nm i { background: var(--uic10_14_2, #c77dff) !important; color: var(--uic10_4_0, #1a0b2e) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) .cap-ph .co-av { box-shadow: 0 0 0 4px var(--uin8, #16121f), 0 0 0 6px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn).idle p { color: var(--uin33, #b9c4da) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) .cap-row { background: var(--uin8, #16121f) !important; border: 2px solid var(--uin18, #5a556a) !important; border-left: 4px solid var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) p { background: var(--uin8, #16121f) !important; color: var(--uin38, #e8ecf4) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) .cap-ph .co-av { box-shadow: 0 0 0 4px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) .cap-nm i { background: var(--uic10_14_2, #c77dff) !important; color: var(--uic10_4_0, #1a0b2e) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) .cap-row { background: var(--uin8, #16121f) !important; border-color: var(--uin18, #5a556a) !important; border-left-color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) .cap-ph .co-av { box-shadow: 0 0 0 2px var(--uin8, #16121f), 0 0 0 4px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) .cap-nm b { background: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) p { color: var(--uin38, #e8ecf4) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap:not(.skn) p.cap-o { background: var(--uin10, #211b2e) !important; border-color: var(--uin10, #211b2e) !important; color: var(--uin33, #b9c4da) !important; }\n.cappv.uni.st-a:not(.skn) p, .cappv.uni.st-c:not(.skn) p { background: var(--uin8, #16121f) !important; color: var(--uin38, #e8ecf4) !important; border-color: var(--uin18, #5a556a) !important; }\n"; document.head.appendChild(st); } } catch (e) { }
   // every non-goal window's alpha (Yagobi.exe ov:op); the note's own fade-out sets window.__pnFade while it steps the alpha down
   function sync(host, op) { if (window.__pnFade) return; var now = Date.now(), msg = 'ov:op:' + op; if (sent !== msg || now - at > 15000) { sent = msg; at = now; host(msg); } }
-  Y.mods = Y.mods || {}; Y.mods.ovuni = { sync: sync };
+  // The movable header belongs to the window, not to its saved content box.
+  // Use the existing flow bar. An untitled live edge gets a badge only when
+  // there is real free space outside the card in the host's viewport.
+  var gauge, watched, watching;
+  function edit(moving, edge, barH) {
+    var root = document.getElementById('ovRoot');
+    if (!root) return;
+    var bar = moving && root.querySelector('#ovHead>.ov-move,:scope.gsroot>.gs-mv');
+    if (!moving && !edge) {
+      if (gauge) gauge.remove();
+      if (watching) watching.disconnect();
+      watched = null;
+      root.style.removeProperty('--ov-edit-h');
+      return;
+    }
+    if (!gauge) {
+      gauge = document.createElement('output');
+      gauge.id = 'ovEditSize';
+      gauge.setAttribute('aria-label', '본문 크기');
+    }
+    if (bar) {
+      if (gauge.parentElement !== bar) bar.insertBefore(gauge, bar.querySelector('button.ov-undo,[data-ovdone]'));
+      root.style.setProperty('--ov-edit-h', barH + 'px');
+    } else if (edge) {
+      if (gauge.parentElement !== document.body) document.body.appendChild(gauge);
+    } else {
+      gauge.remove();
+      return;
+    }
+    function draw() {
+      var r = root.getBoundingClientRect(), h = bar ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+      if (bar && h !== barH) { barH = h; root.style.setProperty('--ov-edit-h', h + 'px'); }
+      var str = Math.round(r.width) + ' × ' + Math.max(0, Math.round(r.height - h)) + ' px';
+      if (gauge.textContent !== str) gauge.textContent = str;
+      if (!bar) {
+        var y = r.top >= 27 ? r.top - 27 : r.bottom + 3;
+        gauge.hidden = y + 24 > innerHeight || innerWidth < 132;
+        gauge.style.top = y + 'px';
+        gauge.style.left = Math.max(0, Math.min(r.left, innerWidth - 132)) + 'px';
+      } else {
+        gauge.hidden = false;
+        if (bar.scrollWidth > bar.clientWidth + 1) gauge.hidden = true;
+      }
+    }
+    draw();
+    var node = bar || root;
+    if (node !== watched && typeof ResizeObserver !== 'undefined') {
+      if (watching) watching.disconnect();
+      watched = node;
+      watching = new ResizeObserver(draw);
+      watching.observe(root);
+      if (bar) watching.observe(bar);
+    }
+  }
+  Y.mods = Y.mods || {}; Y.mods.ovuni = { sync: sync, edit: edit };
 })();

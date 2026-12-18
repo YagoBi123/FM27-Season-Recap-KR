@@ -155,34 +155,64 @@
 
   // ═════ 3 부상 일지 ═════
   function injStore(d) { var s = H.loadJson(H.careerKey(d, 'injlog'), null) || {}; s.open = s.open || {}; s.list = s.list || []; return s; }
-  function injuries(d) {
+  // Only the current squad card owns these deferred rows. Keep the exact fixtures counted in its summary.
+  var injPanels = Object.create(null), injPanelSeq = 0;
+  function injuryFold(label, render, open) {
+    var key = ++injPanelSeq;
+    injPanels[key] = render;
+    return '<details class="in-fold" data-inj-panel="' + key + '"' + (open ? ' open' : '') + '><summary>' + label + '</summary><div></div></details>';
+  }
+  document.addEventListener('toggle', function (e) {
+    var panel = e.target;
+    if (!panel.open || !panel.hasAttribute || !panel.hasAttribute('data-inj-panel')) return;
+    var key = panel.getAttribute('data-inj-panel'), render = injPanels[key];
+    if (!render) return;
+    panel.querySelector('div').innerHTML = render();
+    delete injPanels[key];
+  }, true);
+  function injuryMiss(games) {
+    return '<ul>' + games.map(function (g) {
+      return '<li>' + esc(ymd(g.date)) + ' · ' + esc(g.opp || '상대 미정') + (g.home == null ? '' : g.home ? ' · 홈' : ' · 원정') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function injuries(d, merged) {
+    injPanels = Object.create(null);
     css();
     var S = injStore(d), season = d.season || '', cur = d.injuries || [];
     var seas = S.list.filter(function (x) { return x.season === season; }).concat(Object.keys(S.open).map(function (k) { var o = S.open[k]; return { p: k, what: o.what, start: o.start, end: null, season: o.season }; }).filter(function (x) { return x.season === season; }));
-    if (!cur.length && !seas.length) return '';
+    if (!cur.length && !seas.length && merged !== false) return '';
     var sq = {}; (d.squad || []).forEach(function (p) { sq[p.name] = p; });
-    var played = (d.status && d.status.played) || 0, L = mineLog(d).filter(function (m) { return m.season ? m.season === season : true; });
+    var played = (d.status && d.status.played) || 0;
     var cnt = {}; seas.forEach(function (x) { cnt[x.p] = (cnt[x.p] || 0) + 1; });
     var again = function (x) { var prev = S.list.filter(function (y) { return y.p === x.p && y.end && y.what === x.what; }).sort(function (a, b) { return String(b.end).localeCompare(String(a.end)); })[0]; var dd = prev ? dayDiff(prev.end, x.start || d.gameDate) : null; return dd != null && dd >= 0 && dd <= 120; };
     var heavy = function (p) { if (!p || !played) return false; var share = (+p.minutes || 0) / Math.max(1, played * 90); return share >= 0.88 && (+p.age || 0) >= 29 || share >= 0.95; };
     var rows = cur.map(function (i) {
-      var o = S.open[i.player] || {}, p = sq[i.player], gone = o.start ? Math.max(0, dayDiff(o.start, d.gameDate) || 0) : 0, left = +i.days || 0, tot = gone + left, n = cnt[i.player] || 1;
-      var miss = (d.next || []).filter(function (g) { var dd = dayDiff(d.gameDate, g.date); return dd != null && dd >= 0 && dd <= left; }).length;
+      var o = S.open[i.player] || {}, p = sq[i.player], gone = o.start ? Math.max(0, dayDiff(o.start, d.gameDate) || 0) : 0, left = isFinite(+i.days) && +i.days > 0 ? +i.days : null, tot = left ? gone + left : 0, n = cnt[i.player] || 1;
+      var miss = left ? (d.next || []).filter(function (g) { var dd = g && dayDiff(d.gameDate, g.date); return dd != null && dd >= 0 && dd <= left; }) : [];
+      var note = miss.length ? injuryFold('결장 예상 ' + miss.length + '경기', function () { return injuryMiss(miss); }) : '';
       var bd = (n >= 2 ? '<span class="in-bd">이번 시즌 ' + n + '번째</span>' : '') + (again({ p: i.player, what: i.what, start: o.start }) ? '<span class="in-bd">같은 부위 재발</span>' : '') + (heavy(p) ? '<span class="in-bd y">과부하</span>' : '');
-      return '<div class="in-inj"><div><b>' + esc(H.cleanName(i.player)) + '</b>' + bd + '<div class="w">' + esc(i.what || '') + (o.start ? ' · ' + esc(ymd(o.start)) + '부터' : '') + (miss ? ' · 앞으로 ' + miss + '경기 결장 예상' : '') + '</div></div><span class="pill bad">' + esc(i.duration || (left ? left + '일' : '')) + '</span><div class="bar"><i style="width:' + (tot ? Math.round(gone / tot * 100) : 0) + '%"></i></div></div>';
+      return '<div class="in-inj"><div><b>' + esc(H.cleanName(i.player)) + '</b>' + bd + '<div class="w">' + esc(i.what || '') + (o.start ? ' · ' + esc(ymd(o.start)) + '부터' : '') + '</div>' + note + '</div><span class="pill bad">' + esc(left ? i.duration || left + '일' : i.duration && /\d/.test(i.duration) ? i.duration + ' · 복귀일 미정' : '복귀일 미정') + '</span>'
+        + (tot ? '<div class="bar"><i style="width:' + Math.round(gone / tot * 100) + '%"></i></div>' : '') + '</div>';
     }).join('');
     // this season: per player, days out and the games we played without him
-    var by = {}; seas.forEach(function (x) {
+    var by = Object.create(null); seas.forEach(function (x) {
       var b = by[x.p] = by[x.p] || { p: x.p, n: 0, days: 0, w: 0, dr: 0, l: 0, whats: [] }, end = x.end || d.gameDate;
-      b.n++; b.days += Math.max(0, dayDiff(x.start, end) || 0); if (b.whats.indexOf(x.what) < 0) b.whats.push(x.what);
-      L.forEach(function (m) { if (m.date >= x.start && m.date <= end) { if (m.res === 'W') b.w++; else if (m.res === 'L') b.l++; else b.dr++; } });
+      b.n++; b.days += Math.max(0, dayDiff(x.start, end) || 0);
     });
-    var bl = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.days - a.days; });
+    var bl = Object.keys(by).map(function (k) { return by[k]; });
     var totDays = bl.reduce(function (a, b) { return a + b.days; }, 0);
-    var kp = '<div class="in-kpis"><div class="in-k"><span>지금 부상</span><b>' + cur.length + '</b><em>명</em></div><div class="in-k"><span>이번 시즌 부상</span><b>' + seas.length + '</b><em>건</em></div><div class="in-k"><span>누적 결장</span><b>' + totDays + '</b><em>일</em></div></div>';
-    var fold = bl.length ? '<details class="in-fold"' + (cur.length ? '' : ' open') + '><summary>📒 이번 시즌 부상 일지 <small class="in-s">' + bl.length + '명 · 빠진 동안 성적</small></summary><table class="in-tab"><thead><tr><th>선수</th><th>부상</th><th>결장</th><th>빠진 동안</th><th></th></tr></thead><tbody>'
-      + bl.slice(0, 14).map(function (b) { var p = sq[b.p], g = b.w + b.dr + b.l; return '<tr><td><b>' + esc(H.cleanName(b.p)) + '</b></td><td>' + b.n + '회 <small class="in-s">' + esc(b.whats.slice(0, 2).join(', ')) + '</small></td><td>' + b.days + '일</td><td>' + (g ? b.w + '승 ' + b.dr + '무 ' + b.l + '패' : '–') + '</td><td>' + (b.n >= 2 ? '<span class="in-bd">잦음</span>' : '') + (heavy(p) ? '<span class="in-bd y">과부하</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table><p class="in-note">과부하 = 이번 시즌 가능한 시간의 88% 이상 뛴 29세 이상 (또는 95% 이상) · 일지는 야고비를 켠 날부터 쌓여요</p></details>' : '';
-    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<div class="yes yes-sm">' + (window.YG && YG.esArt ? YG.esArt('med') : '') + '<b>지금 다친 선수는 없어요</b><span>선수단 전원 뛸 수 있어요</span></div>') + fold + '</div>';
+    var kp = '<div class="in-kpis">' + (merged ? '' : '<div class="in-k"><span>부상 명단 기준</span><b>' + cur.length + '</b><em>명</em></div>') + '<div class="in-k"><span>이번 시즌 부상</span><b>' + seas.length + '</b><em>건</em></div><div class="in-k"><span>누적 결장</span><b>' + totDays + '</b><em>일</em></div></div>';
+    var fold = bl.length ? injuryFold('📒 이번 시즌 부상 일지 <small class="in-s">' + bl.length + '명 · 빠진 동안 성적</small>', function () {
+      var L = mineLog(d).filter(function (m) { return !m.season || m.season === season; });
+      seas.forEach(function (x) {
+        var b = by[x.p], end = x.end || d.gameDate;
+        if (b.whats.indexOf(x.what) < 0) b.whats.push(x.what);
+        L.forEach(function (m) { if (m.date >= x.start && m.date <= end) { if (m.res === 'W') b.w++; else if (m.res === 'L') b.l++; else b.dr++; } });
+      });
+      return '<table class="in-tab"><thead><tr><th>선수</th><th>부상</th><th>결장</th><th>빠진 동안</th><th></th></tr></thead><tbody>'
+      + bl.sort(function (a, b) { return b.days - a.days; }).slice(0, 14).map(function (b) { var p = sq[b.p], g = b.w + b.dr + b.l; return '<tr><td><b>' + esc(H.cleanName(b.p)) + '</b></td><td>' + b.n + '회 <small class="in-s">' + esc(b.whats.slice(0, 2).join(', ')) + '</small></td><td>' + b.days + '일</td><td>' + (g ? b.w + '승 ' + b.dr + '무 ' + b.l + '패' : '–') + '</td><td>' + (b.n >= 2 ? '<span class="in-bd">잦음</span>' : '') + (heavy(p) ? '<span class="in-bd y">과부하</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table><p class="in-note">과부하 = 이번 시즌 가능한 시간의 88% 이상 뛴 29세 이상 (또는 95% 이상) · 일지는 야고비를 켠 날부터 쌓여요</p>';
+    }, !cur.length) : '';
+    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<div class="yes yes-sm">' + (window.YG && YG.esArt ? YG.esArt('med') : '') + '<b>부상 기록 없음</b><span>부상자 명단 기준</span></div>') + fold + '</div>';
   }
 
   // ═════ 4 포메이션별 ═════
@@ -290,7 +320,21 @@
   }
 
   // ═════ 9 상황별 성적표 ═════
-  function situ(d, inside) {
+  // Match both venue totals against this season's competitive log. A game count alone is not evidence of a duplicate.
+  function sameVenue(d, T, L) {
+    var r = d.records;
+    if (!r || !d.season || !L.length || !L.every(function (m) {
+      return m.season === d.season && m.club === d.club && m.home != null && m.gf != null && m.ga != null && !H.isFriendlyComp(m.comp);
+    })) return false;
+    return ['home', 'away'].every(function (side) {
+      var c = r[side], o = T[side] || [0, 0, 0, 0, 0];
+      return c && +c.played === o[0] + o[1] + o[2] && ['won', 'drawn', 'lost', 'gf', 'ga'].every(function (k, i) { return c[k] != null && +c[k] === o[i]; });
+    });
+  }
+  function situTable(rows, T) {
+    return '<table class="in-tab"><thead><tr><th>상황</th><th>승-무-패</th><th>경기당 승점</th><th>득-실</th></tr></thead><tbody>' + rows.map(function (x, ri) { var o = T[x[1]], n = o[0] + o[1] + o[2], ppg = (o[0] * 3 + o[1]) / n, pl = /^(home|away|short|rest)$/; var gh = !pl.test(x[1]) && ri === 0 ? '<tr class="in-gh"><td colspan="4">점수 흐름</td></tr>' : pl.test(x[1]) && (ri === 0 || !pl.test(rows[ri - 1][1])) ? '<tr class="in-gh"><td colspan="4">장소 · 휴식</td></tr>' : ''; return gh + '<tr><td>' + x[0] + '</td><td>' + o[0] + '-' + o[1] + '-' + o[2] + '</td><td><span class="ppg"><i style="width:' + Math.round(ppg / 3 * 40) + 'px;background:' + (ppg >= 2 ? 'var(--uic5_14_1, #3fbf7f)' : ppg >= 1.2 ? 'var(--uic2_15_1, #f0a040)' : 'var(--uic1_13_2, #e5604f)') + '"></i>' + ppg.toFixed(2) + '</span></td><td>' + o[3] + '-' + o[4] + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  function situ(d, inside, jump) {
     css();
     var A = (Y.mcSeason ? Y.mcSeason(d).slice().reverse() : arc(d)).filter(function (r) { return r.ev && r.ev.length; }), Lg = mineLog(d).filter(function (m) { return !d.season || !m.season || m.season === d.season; });
     var T = {}, add = function (k, gf, ga) { var o = T[k] = T[k] || [0, 0, 0, 0, 0]; o[gf > ga ? 0 : gf === ga ? 1 : 2]++; o[3] += gf; o[4] += ga; };
@@ -304,15 +348,28 @@
     var Ls = Lg.slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
     Ls.forEach(function (m, i) { add(m.home ? 'home' : 'away', +m.gf, +m.ga); if (i) { var dd = dayDiff(Ls[i - 1].date, m.date); if (dd != null) add(dd <= 3 ? 'short' : 'rest', +m.gf, +m.ga); } });
     var rows = [['선제골 넣었을 때', 'first'], ['선제골 먹었을 때', 'conc'], ['전반 앞선 채', 'htw'], ['전반 동점', 'htd'], ['전반 뒤진 채', 'htl'], ['홈', 'home'], ['원정', 'away'], ['3일 이내 연전', 'short'], ['4일 이상 쉬고', 'rest']].filter(function (x) { return T[x[1]]; });
-    if (rows.length < 3) return inside ? '' : '';
-    var body = '<table class="in-tab"><thead><tr><th>상황</th><th>승-무-패</th><th>경기당 승점</th><th>득-실</th></tr></thead><tbody>' + rows.map(function (x, ri) { var o = T[x[1]], n = o[0] + o[1] + o[2], ppg = (o[0] * 3 + o[1]) / n, pl = /^(home|away|short|rest)$/; var gh = !pl.test(x[1]) && ri === 0 ? '<tr class="in-gh"><td colspan="4">점수 흐름</td></tr>' : pl.test(x[1]) && (ri === 0 || !pl.test(rows[ri - 1][1])) ? '<tr class="in-gh"><td colspan="4">장소 · 휴식</td></tr>' : ''; return gh + '<tr><td>' + x[0] + '</td><td>' + o[0] + '-' + o[1] + '-' + o[2] + '</td><td><span class="ppg"><i style="width:' + Math.round(ppg / 3 * 40) + 'px;background:' + (ppg >= 2 ? 'var(--uic5_14_1, #3fbf7f)' : ppg >= 1.2 ? 'var(--uic2_15_1, #f0a040)' : 'var(--uic1_13_2, #e5604f)') + '"></i>' + ppg.toFixed(2) + '</span></td><td>' + o[3] + '-' + o[4] + '</td></tr>'; }).join('') + '</tbody></table>';
+    if (rows.length < 3) return '';
+    var fold = jump && sameVenue(d, T, Ls);
+    if (fold) rows = rows.filter(function (x) { return x[1] !== 'home' && x[1] !== 'away'; });
+    var body = situTable(rows, T);
+    if (fold) body += '<details class="rc-venue-more" data-home="' + (T.home || []).join(',') + '" data-away="' + (T.away || []).join(',') + '"><summary>장소별 승무패 다시 보기</summary></details>';
     var conc = T.conc, cb = conc ? conc[0] * 3 + conc[1] : 0, late = T.late;
     var say = (conc ? '먼저 먹은 ' + (conc[0] + conc[1] + conc[2]) + '경기에서 승점 ' + cb + '점을 되찾았어요. ' : '') + (late && late[0] + late[1] ? '76분 이후 ' + late[0] + '골 넣고 ' + late[1] + '골 먹었어요.' : '');
-    var inner = '<h4 style="margin:12px 0 2px;font-size:13px">📋 상황별 성적표 <small class="in-s">이번 시즌 · 지난 경기 기록 ' + A.length + '경기 · 홈/원정 · 휴식은 ' + Ls.length + '경기</small></h4>' + body + (say ? '<p class="in-note">' + esc(say) + '</p>' : '');
+    var inner = '<h4 data-rc-situ tabindex="-1" style="margin:12px 0 2px;font-size:13px">📋 상황별 성적표 <small class="in-s">이번 시즌 · 지난 경기 기록 ' + A.length + '경기 · 홈/원정 · 휴식은 ' + Ls.length + '경기</small></h4>' + body + (say ? '<p class="in-note">' + esc(say) + '</p>' : '');
+    if (jump && rows.length >= 3) jump.show();
     return inside ? '<div class="in-c">' + inner + '</div>' : '<div class="card in-c"><h3>징크스 · 명경기</h3>' + inner + '</div>';
   }
 
   // ═════ events ═════
+  document.addEventListener('toggle', function (e) {
+    var box = e.target;
+    if (!box.open || !box.matches || !box.matches('details.rc-venue-more') || box.querySelector('table')) return;
+    var T = {}, rows = [['홈', 'home'], ['원정', 'away']].filter(function (x) {
+      var raw = box.getAttribute('data-' + x[1]); if (!raw) return false;
+      T[x[1]] = raw.split(',').map(Number); return true;
+    });
+    box.insertAdjacentHTML('beforeend', situTable(rows, T));
+  }, true);
   document.addEventListener('click', function (e) {
     var b, d = H.state.data; if (!d) return;
     if ((b = e.target.closest('[data-inzone]'))) { O.zone = b.getAttribute('data-inzone'); var c = b.closest('[data-inout]'); if (c) { var t = document.createElement('div'); t.innerHTML = outlook(d); c.replaceWith(t.firstChild); } return; }

@@ -56,7 +56,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await scout(pg, STK, 'now');
   await pg.evaluate(() => { YG.state.scTab = 'today'; YG.renderScout(); }); await sleep(400);   // sc-rooms-v1: the card lives in ① 오늘 할 일
   const c1 = await pg.evaluate(() => { const c = document.querySelector('#view-scout .scg-card'); return c ? c.textContent : ''; });
-  ok('① first visit: 처음이에요 card says what it remembers', /처음이에요/.test(c1) && /\d+명을 기억/.test(c1), c1.slice(0, 120));
+  ok('① first visit: first card = one line ‘N명 기록 시작’ (chg-slim-v1)', /\d+명 기록 시작/.test(c1), c1.slice(0, 120));
   const store1 = await pg.evaluate(() => { const k = Object.keys(localStorage).filter(k => /^yagobi\.scchg\./.test(k))[0]; return k ? JSON.parse(localStorage.getItem(k)) : null; });
   ok('① snapshot saved under careerKey scchg, ≤150 men, size small', store1 && store1.cur && Object.keys(store1.cur.p).length >= 5 && Object.keys(store1.cur.p).length <= 150 && JSON.stringify(store1).length < 40000, store1 ? Object.keys(store1.cur.p).length + ' men · ' + JSON.stringify(store1).length + ' B' : 'none');
   // same day again: nothing

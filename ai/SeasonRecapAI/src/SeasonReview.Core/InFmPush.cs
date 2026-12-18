@@ -1,0 +1,769 @@
+using System.Collections.Generic;
+using System;
+using System.Threading;
+using System.Globalization;
+using System.Text.Json;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// infm-push-v1: thread-safe string mailbox between LiveServer (background HTTP thread) and ReportPanel (Unity main thread).
+    /// CODE REVIEW NOTE: background HTTP threads call ONLY Receive() and MarkPolled() — ZERO Unity, UI Toolkit, or FM API calls ever run here.
+    /// </summary>
+    internal static class InFmPushStore
+    {
+        internal const int MaxBodyBytes = 64 * 1024;
+        private static volatile string _rawBody;
+        // One disposable document travels with the latest raw packet. The push
+        // reader takes exclusive ownership. Other readers keep their raw path.
+        private static JsonDocument _prepared;
+        private static volatile string _stateJson = "{\"on\":false,\"words\":[],\"cfg\":" + InFmCfg.DefaultStyleFlags + "}";
+        private static long _seq, _lastPushTicks;
+        internal static volatile bool PollAsked;
+        /// <summary>Fable 611 FIX-1: the lab channel is on (the live answer carries infm:true so the page loads mod-infm.js only then).</summary>
+        internal static volatile bool On;
+        /// <summary>ng-web-v1: 'date|home|away|ourGoalNo|og|name' of FM's goal pop-up scorer (main thread writes, HTTP thread reads).</summary>
+        private static volatile string _nativeGoal;
+        private static long _nativeGoalAt;
+        /// <summary>Main thread: set (stamped only when it changes) or clear.</summary>
+        internal static void SetNativeGoal(string v) { if (v == _nativeGoal) return; _nativeGoal = v; Interlocked.Exchange(ref _nativeGoalAt, Environment.TickCount64); }
+        /// <summary>Fable c61 FIX-1: shipped only within 15 s of the pop-up check (a reloaded fixture or a later disallowed goal never reuses it). Any thread.</summary>
+        internal static string NativeGoalFresh() { var v = _nativeGoal; return v != null && Environment.TickCount64 - Interlocked.Read(ref _nativeGoalAt) < 15000 ? v : null; }
+
+        // poll-calm-v1 (PC kit-00100b28: 'sets' ~300 µs every frame): the page GETs /api/infm every second, and each GET used to force a full
+        // switch re-read (files + JSON) on the next frame, beating the 3 s cadence. Now only a page that comes back after ≥ 10 s quiet does that;
+        // config POSTs still ask at once (InFmCfg). HTTP thread: System only.
+        private static long _lastPollMs;
+        internal static string MarkPolled() { long now = Environment.TickCount64, was = Interlocked.Exchange(ref _lastPollMs, now); if (was == 0 || now - was >= 10000) PollAsked = true; var st = _stateJson; var ng = NativeGoalFresh();
+            // ng-web-v2 (PC kit8 m3: the 1–2 s tick paused while the post-goal full read ran, so ngWho came with the incident at 4.3 s): the 1 s poll carries it too
+            return ng == null || st.Length < 2 || st[0] != '{' ? st : "{\"ngWho\":" + JsonSerializer.Serialize(ng) + "," + st.Substring(1); }
+        // chat-one-v1 (jacob 12-14 20:35 '비서를 채팅에 넣으면 에펨내에서 나오는건 안나와야' + '경기정보도 · 채팅있으면 필요없을듯'):
+        // the page asks /api/infm?chat=1 while the web fan chat is on screen; then the in-FM 비서 caption + 경기 기록 stay hidden.
+        private static long _chatTicks;
+        internal static void NoteWebChat() { Interlocked.Exchange(ref _chatTicks, DateTime.UtcNow.Ticks); }
+        internal static bool WebChatOn => DateTime.UtcNow.Ticks - Interlocked.Read(ref _chatTicks) < TimeSpan.TicksPerSecond * 6;
+
+        // biseourgent-v1. Pair the deadline with the body consumed by the main thread:
+        // a push waiting for the next frame must not unhide the previous, ordinary caption.
+        private static readonly object CaptionGate = new();
+        private static readonly Queue<(string Key, long At)> RecentCaps = new(8);
+        private static long _pendingUntil, _lastCapUrgentUntil, _admittedAt, _admittedUntil;
+        private static string _admittedKey;
+        private static bool _capEnabled;
+        internal static long LastCapUrgentUntil => Interlocked.Read(ref _lastCapUrgentUntil); // UTC ticks
+        internal static bool CapUrgentNow => DateTime.UtcNow.Ticks < LastCapUrgentUntil;
+
+        // Under CaptionGate. Only inspect structured metadata; never consult the UI or match.
+        private static long CaptionDeadline(string body, long now, JsonDocument parsed)
+        {
+            const long sec = TimeSpan.TicksPerSecond;
+            if (!_capEnabled || parsed == null || body == null || body.Length > MaxBodyBytes ||
+                !body.Contains("\"urgentAt\"", StringComparison.Ordinal)) return 0;
+            try
+            {
+                var root = parsed.RootElement;
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("items", out var items) ||
+                    items.ValueKind != JsonValueKind.Array) return 0;
+                JsonElement cap = default;
+                foreach (var item in items.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("kind", out var kind) ||
+                        kind.ValueKind != JsonValueKind.String || !kind.ValueEquals("caption")) continue;
+                    if (cap.ValueKind != JsonValueKind.Undefined) return 0;
+                    cap = item;
+                }
+                if (cap.ValueKind != JsonValueKind.Object ||
+                    !cap.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || !id.ValueEquals("cap") ||
+                    !cap.TryGetProperty("urgent", out var u) || u.ValueKind != JsonValueKind.True ||
+                    !cap.TryGetProperty("sub", out var text) || text.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(text.GetString()) ||
+                    (cap.TryGetProperty("keep", out var pin) && pin.ValueKind == JsonValueKind.True) ||
+                    !cap.TryGetProperty("urgentAt", out var stamp) || stamp.ValueKind != JsonValueKind.Number || !stamp.TryGetInt64(out long ms) ||
+                    !cap.TryGetProperty("urgentKey", out var keyProp) || keyProp.ValueKind != JsonValueKind.String ||
+                    !cap.TryGetProperty("ttl", out var life) || life.ValueKind != JsonValueKind.Number ||
+                    !life.TryGetDouble(out double ttl) || !(ttl > 0 && ttl <= 6)) return 0;
+
+                string key = keyProp.GetString();
+                long nowMs = (now - DateTime.UnixEpoch.Ticks) / TimeSpan.TicksPerMillisecond;
+                if (string.IsNullOrWhiteSpace(key) || key.Length > 64 || ms > nowMs || ms <= nowMs - 6000) return 0;
+                long at = DateTime.UnixEpoch.Ticks + ms * TimeSpan.TicksPerMillisecond;
+                long until = Math.Min(at + 6 * sec, now + (long)(ttl * sec));
+                if (at == _admittedAt && key == _admittedKey)
+                    return _admittedUntil = Math.Min(_admittedUntil, until);
+
+                // One web app normally enforces these gaps. Also cover a reload or a second sender.
+                if (at - _admittedAt < 45 * sec) return 0;
+                while (RecentCaps.Count > 0 && at - RecentCaps.Peek().At >= 300 * sec) RecentCaps.Dequeue();
+                foreach (var e in RecentCaps) if (e.Key == key) return 0;
+                RecentCaps.Enqueue((key, at));
+                _admittedAt = at; _admittedKey = key;
+                return _admittedUntil = until;
+            }
+            catch (JsonException) { return 0; }
+            catch (InvalidOperationException) { return 0; } // invalid escaped UTF-16
+        }
+
+        internal static volatile int SpoilSeconds = -1;
+        internal static long LatestSequence => Interlocked.Read(ref _seq);
+        internal static void Receive(string body)
+        {
+            JsonDocument next = null;
+            try
+            {
+                // HTTP only. Do the one bounded parse before acquiring CaptionGate.
+                // On malformed input the ordinary raw/error paths remain available.
+                if (body != null && body.Length <= MaxBodyBytes)
+                {
+                    try { next = JsonDocument.Parse(body); }
+                    catch (JsonException) { }
+                    catch (ArgumentException) { }
+                    int delay = InFmReleaseGate.ReadDelay(body, next);
+                    if (delay >= 0) SpoilSeconds = delay;
+                }
+                InFmCoinStore.Consume(body, next);
+                if (InFmFjStore.Consume(body, next)) return;
+                lock (CaptionGate)
+                {
+                    long now = DateTime.UtcNow.Ticks;
+                    _pendingUntil = CaptionDeadline(body, now, next);
+                    _rawBody = body ?? "";
+                    var stale = _prepared;
+                    _prepared = next;
+                    next = stale;
+                    Interlocked.Exchange(ref _lastPushTicks, now);
+                    Interlocked.Increment(ref _seq);
+                }
+            }
+            finally { next?.Dispose(); } // unpublished fj, displaced packet or exception
+        }
+
+        internal static void SetState(bool on, string wordsJson)
+        {
+            bool scorer = on && (wordsJson?.Contains("\"scorer\"", StringComparison.Ordinal) == true || wordsJson?.Contains("\"goal\"", StringComparison.Ordinal) == true);   // fj-goal-v1: the GOAL band reads the scorer from the fj feed too
+            var match = scorer ? LiveMatch.MatchNow : null;
+            InFmFjStore.Configure(scorer, match == null ? null : match.date + "|" + match.home + "|" + match.away);
+            lock (CaptionGate)
+            {
+                _capEnabled = on && wordsJson?.Contains("\"cap\"", StringComparison.Ordinal) == true;
+                if (!_capEnabled) { _pendingUntil = 0; Interlocked.Exchange(ref _lastCapUrgentUntil, 0); }
+            }
+            if (!on) SpoilSeconds = -1;
+            On = on;
+            _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson +
+                ",\"compare\":" + (InFmCfg.Compare ? "true" : "false") + InFmCfg.PanelStatusField + "}";
+        }
+
+        internal static DateTime LastPushUtc
+        {
+            get { long t = Interlocked.Read(ref _lastPushTicks); return t <= 0 ? DateTime.MinValue : new DateTime(t, DateTimeKind.Utc); }
+        }
+
+        internal static bool TryTake(ref long seenSeq, out string body) =>
+            TakePacket(ref seenSeq, false, out body, out _);
+
+        // A successful take transfers the document (if any) to the caller.
+        internal static bool TryTakeParsed(ref long seenSeq, out string body, out JsonDocument parsed) =>
+            TakePacket(ref seenSeq, true, out body, out parsed);
+
+        private static bool TakePacket(ref long seenSeq, bool transfer, out string body, out JsonDocument parsed)
+        {
+            parsed = null;
+            long cur = Interlocked.Read(ref _seq);
+            if (cur == seenSeq) { body = null; return false; }
+            lock (CaptionGate)
+            {
+                seenSeq = _seq; body = _rawBody;
+                if (transfer)
+                {
+                    parsed = _prepared;
+                    _prepared = null;
+                }
+                Interlocked.Exchange(ref _lastCapUrgentUntil, _pendingUntil);
+                return body != null;
+            }
+        }
+    }
+
+    /// <summary>infm-infmset-v1: thread-safe JSON config store for BepInEx\config\yagobi-infm.json (&lt;= 8 KB).</summary>
+    internal static class InFmCfg
+    {
+        internal const int MaxConfigBytes = 8 * 1024;
+        private static readonly object Gate = new();
+        private static Dictionary<string, string> _vals = new(StringComparer.OrdinalIgnoreCase);
+        private static HashSet<string> _onPieces;
+        private static bool _hasJson, _masterOn, _masterOffSaid;
+        internal const string DefaultGoalLook = "e";
+        internal const string DefaultStyleFlags = "{\"goallook\":\"" + DefaultGoalLook + "\",\"setchat\":false}";
+        private static string _setId, _boardSkin;
+        private static volatile string _clientFlagsJson = DefaultStyleFlags;
+        private static volatile string _goalLook = DefaultGoalLook;
+        private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
+        internal static string ConfigFolder;
+        // Read-only view state. Never merged into the saved cfg or the lab switch text.
+        internal static volatile string PanelStatus = "";
+        internal static string PanelStatusField
+        {
+            get
+            {
+                string message = PanelStatus;
+                return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
+            }
+        }
+        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "coin", "month", "flow", "subq", "strip", "quick" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
+
+        // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
+        private static readonly HashSet<string> PlaceResets = new();
+        internal static bool TakePlaceReset(string id) { lock (Gate) return PlaceResets.Remove(id); }
+
+        internal static bool Compare;
+        private static readonly HashSet<string> SizeResets = new();
+        internal static bool TakeSizeReset(string id) { lock (Gate) return SizeResets.Remove(id); }
+
+        // The UI request is transient. Even inactive cards may already have a file.
+        internal static void ResetSavedSize(string id)
+        {
+            if (string.IsNullOrEmpty(ConfigFolder) || Array.IndexOf(KnownPlaceIds, id) < 0) return;
+            string path = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id));
+            if (!System.IO.File.Exists(path)) return;
+            try
+            {
+                string[] tokens = System.IO.File.ReadAllText(path).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                bool changed = false;
+                for (int i = 2; i < tokens.Length; i++)
+                    changed |= InFmSizeState.ResetToken(ref tokens[i]);
+                if (changed) System.IO.File.WriteAllText(path, string.Join(" ", tokens));
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                lock (Gate) SizeResets.Add(id);
+            }
+        }
+
+        private static string JsonPath => string.IsNullOrEmpty(ConfigFolder) ? null : System.IO.Path.Combine(ConfigFolder, "yagobi-infm.json");
+
+        internal static bool HasJson { get { lock (Gate) return _hasJson && _masterOn; } }   // infmset-fix-v2 (Fable leftover): a json with its master off changes nothing
+        internal static bool MasterExplicitlyOff { get { lock (Gate) return _hasJson && _masterOffSaid; } }   // merge: only an explicit "on":false (infm-master-v1)
+        internal static bool MasterOn { get { lock (Gate) return _masterOn; } }
+        /// <summary>infm-master-v1 (PC a3a7b253): the settings' 'FM 안에 직접 그리기' wrote "on":false and nothing changed live. True when the
+        /// json says off explicitly AND was saved after the switch file, so the switch file's '1 …' no longer wins.</summary>
+        internal static bool JsonOlderThan(DateTime txtMtimeUtc) { lock (Gate) return !_hasJson || _lastMtimeUtc < txtMtimeUtc; }   // switch-wins-v1
+        internal static bool MasterOffNewerThan(DateTime txtMtimeUtc) { lock (Gate) return _hasJson && _masterOffSaid && _lastMtimeUtc >= txtMtimeUtc; }
+        internal static string SetId { get { lock (Gate) return _setId; } }
+        internal static string BoardSkin { get { lock (Gate) return _boardSkin; } }
+        // The HTTP worker only normalizes JSON. ReportPanel resolves worn pieces on the UI thread.
+        internal static string GoalLook => _goalLook;
+        private static string ParseGoalLook(JsonElement value) =>
+            value.ValueKind == JsonValueKind.String
+                ? value.GetString()?.Trim() switch
+                {
+                    "a" or "A" => "a", "b" or "B" => "b", "c" or "C" => "c",
+                    "d" or "D" => "d", "e" or "E" => "e", "f" or "F" => "f",
+                    "g" or "G" => "g",
+                    _ => DefaultGoalLook
+                }
+                : DefaultGoalLook;
+        private static bool ParseSetChat(JsonElement value) => value.ValueKind == JsonValueKind.True;
+        internal static string ClientFlagsJson => _clientFlagsJson;
+
+        internal static bool PieceOn(string id) { lock (Gate) return _masterOn && _onPieces != null && _onPieces.Contains(id); }
+        // Gate held. Cache key spelling only, so config replacement/absence
+        // still takes effect immediately and the original case rules still apply.
+        private static readonly Dictionary<(string Piece, string Key), string> FieldKeys = new();
+        private static string FieldKey(string piece, string key)
+        {
+            var pair = (piece, key);
+            if (FieldKeys.TryGetValue(pair, out var value)) return value;
+            value = piece + "." + key;
+            if (FieldKeys.Count < 192 && value.Length <= 128) FieldKeys.Add(pair, value);
+            return value;
+        }
+
+        internal static string GetStr(string piece, string key, string defVal) { lock (Gate) return _vals.TryGetValue(FieldKey(piece, key), out var v) && !string.IsNullOrEmpty(v) ? v : defVal; }
+        internal static int GetInt(string piece, string key, int defVal) { lock (Gate) return _vals.TryGetValue(FieldKey(piece, key), out var v) && int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : defVal; }
+        internal static bool GetBool(string piece, string key, bool defVal) { lock (Gate) return _vals.TryGetValue(FieldKey(piece, key), out var v) ? (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase)) : defVal; }
+        internal static float AlphaFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "alpha", 2) switch { 1 => 0.80f, 3 => 1.05f, _ => 1.0f };
+        internal static float ScaleFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "scale", 100) switch { 90 => 0.90f, 115 => 1.15f, _ => 1.0f };
+
+        // A02. The main thread passes only a requested value and a copy of active IDs.
+        // No UI object, FM object or completion callback travels into the worker.
+        internal static readonly string[] QuickIds =
+        {
+            "pp", "goal", "scorer", "pktrack", "cap", "subcard", "othergoal", "recap",
+            "bar", "info", "note", "mcard", "notice", "ht", "ft", "lineup", "coin"
+        };
+        private static int _quickBusy;
+        private static volatile string _quickError = "";
+        internal static bool QuickBusy => Volatile.Read(ref _quickBusy) != 0;
+        internal static string QuickError => _quickError;
+
+        // Run only on the existing switch cadence. A switched-off TXT takes
+        // priority over old JSON even when no other document is still visible.
+        private static DateTime _quickTxtCheck, _quickTxtStamp;
+        private static string _quickTxtFolder;
+        private static bool _quickTxtOff;
+        private static bool QuickSwitchOff()
+        {
+            string folder = ConfigFolder;
+            if (string.IsNullOrEmpty(folder)) return true;
+            var now = DateTime.UtcNow;
+            if (_quickTxtFolder == folder && (now - _quickTxtCheck).TotalSeconds < 2.5) return _quickTxtOff;
+            _quickTxtCheck = now;
+            try
+            {
+                var path = System.IO.Path.Combine(folder, "yagobi-infm.txt");
+                var stamp = System.IO.File.GetLastWriteTimeUtc(path);
+                if (_quickTxtFolder != folder || stamp != _quickTxtStamp)
+                {
+                    _quickTxtOff = ReadQuickSwitch(path) < 0;
+                    _quickTxtFolder = folder;
+                    _quickTxtStamp = stamp;
+                }
+                return _quickTxtOff;
+            }
+            catch (Exception) { _quickTxtStamp = default; return _quickTxtOff = true; }
+        }
+
+        private static int ReadQuickSwitch(string path) => ReadQuickSwitch(path, out _);
+        private static int ReadQuickSwitch(string path, out string[] words)
+        {
+            words = Array.Empty<string>();
+            string txt;
+            try { txt = System.IO.File.ReadAllText(path); }
+            catch (System.IO.FileNotFoundException) { return 0; }
+            words = txt.Trim().Split(new[] { ' ', '\t', '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return 0;
+            if (words[0] == "0" || words[0].Equals("off", StringComparison.OrdinalIgnoreCase)) return -1;
+            return words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        }
+
+        internal static bool QuickEnabledFor(bool fallbackActive)
+        {
+            if (QuickSwitchOff()) return false;
+            lock (Gate)
+            {
+                if (_hasJson && _masterOffSaid) return false;
+                if (_hasJson && _vals.TryGetValue("ui.quick", out string pref))
+                    return (pref == "1" || string.Equals(pref, "true", StringComparison.OrdinalIgnoreCase)) &&
+                        (_masterOn || fallbackActive);
+                return fallbackActive || (_hasJson && _masterOn && _onPieces is { Count: > 0 });
+            }
+        }
+
+        internal static bool QueueQuickLook(string id, string[] legacyOn = null) =>
+            (id is "a" or "b" or "c" or "d" or "e" or "f" or "g") && QueueQuick(id, null, legacyOn);
+
+        internal static bool QueueQuickPiece(string id, bool on, string[] legacyOn = null) =>
+            Array.IndexOf(QuickIds, id) >= 0 && QueueQuick(id, on, legacyOn);
+
+        private static bool QueueQuick(string id, bool? on, string[] legacyOn)
+        {
+            if (Interlocked.CompareExchange(ref _quickBusy, 1, 0) != 0) return false;
+            _quickError = "";
+            try
+            {
+                string folder = ConfigFolder;
+                string[] seed = legacyOn == null ? null : (string[])legacyOn.Clone();
+                _ = System.Threading.Tasks.Task.Run(() =>
+                {
+                    string error = "설정을 저장하지 못했어요";
+                    try
+                    {
+                        lock (SaveGate)
+                        {
+                            if (!string.IsNullOrEmpty(folder) && folder == ConfigFolder)
+                                error = SaveQuick(id, on, seed);
+                        }
+                    }
+                    catch (Exception) { } // Bad JSON, oversize, locked file or missing folder. Leave the last good file intact.
+                    finally { QuickCompleted(error); }
+                });
+                return true;
+            }
+            catch (Exception) { QuickCompleted("저장 요청을 보내지 못했어요"); return false; }
+        }
+
+        private static void QuickCompleted(string error)
+        {
+            _quickError = error;
+            Volatile.Write(ref _quickBusy, 0);
+            InFmPushStore.PollAsked = true;
+        }
+
+        // Read exactly one object, retaining unknown properties. Missing is allowed,
+        // but an invalid shape or duplicate name must never be silently overwritten.
+        private static Dictionary<string, JsonElement> QuickObject(JsonElement part)
+        {
+            var obj = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            if (part.ValueKind == JsonValueKind.Undefined) return obj;
+            foreach (var pair in part.EnumerateObject()) obj.Add(pair.Name, pair.Value);
+            return obj;
+        }
+        private static Dictionary<string, JsonElement> QuickChild(Dictionary<string, JsonElement> obj, string key) =>
+            QuickObject(obj.TryGetValue(key, out var part) ? part : default);
+
+        // One-time migration mirrors mod-infmset.fromTxt. Add missing fields only:
+        // a style-only save may already have left a partial JSON on disk.
+        private static bool SeedQuickLegacy(string[] words, string[] seed,
+            Dictionary<string, JsonElement> fields, Dictionary<string, JsonElement> ui,
+            Dictionary<string, JsonElement> pieces)
+        {
+            var flags = new HashSet<string>(words, StringComparer.OrdinalIgnoreCase);
+            string set = null, skin = null, place = null;
+            foreach (string word in words)
+            {
+                if (set == null && word.StartsWith("set=", StringComparison.OrdinalIgnoreCase)) set = word.Substring(4);
+                if (skin == null && word.StartsWith("sbskin=", StringComparison.OrdinalIgnoreCase)) skin = word.Substring(7);
+                if (place == null && (word.ToLowerInvariant() is "tc" or "tr" or "bl")) place = word.ToLowerInvariant();
+            }
+            if (!string.IsNullOrEmpty(set)) fields.TryAdd("set", JsonSerializer.SerializeToElement(set));
+            fields.TryAdd("board", JsonSerializer.SerializeToElement(string.IsNullOrEmpty(skin) ? "fm" : skin));
+            ui.TryAdd("compare", JsonSerializer.SerializeToElement(flags.Contains("compare")));
+            ui.TryAdd("hover", JsonSerializer.SerializeToElement(!flags.Contains("-hoverbtn")));
+            ui.TryAdd("thin", JsonSerializer.SerializeToElement(!flags.Contains("-thinhead")));
+            ui.TryAdd("fmmodal", JsonSerializer.SerializeToElement(flags.Contains("fmmodal")));
+            ui.TryAdd("bottom", JsonSerializer.SerializeToElement(flags.Contains("hidebottom")));
+            bool any = false;
+            foreach (string key in QuickIds)
+            {
+                var pc = QuickChild(pieces, key);
+                bool active = Array.IndexOf(seed, key) >= 0;
+                any |= active;
+                pc.TryAdd("on", JsonSerializer.SerializeToElement(active || (key == "bar" && skin != null)));
+                switch (key)
+                {
+                    case "coin":
+                        pc.TryAdd("chip", JsonSerializer.SerializeToElement(flags.Contains("coinchip") && !flags.Contains("-coinchip")));
+                        pc.TryAdd("cards", JsonSerializer.SerializeToElement(!flags.Contains("-coincards")));
+                        pc.TryAdd("flash", JsonSerializer.SerializeToElement(!flags.Contains("-coinflash")));
+                        break;
+                    case "subcard":
+                        pc.TryAdd("theirs", JsonSerializer.SerializeToElement(!flags.Contains("-subtheirs")));
+                        break;
+                    case "bar":
+                        pc.TryAdd("fmBoard", JsonSerializer.SerializeToElement(flags.Contains("-hidefm") ? "both" :
+                            flags.Contains("hidefmonly") ? "hide" : "cover"));
+                        break;
+                    case "info":
+                        pc.TryAdd("place", JsonSerializer.SerializeToElement(place ?? "tr"));
+                        break;
+                    case "pp":
+                        var cols = new List<string> { "pos", "card", "ga", "cond", "rt" };
+                        if (flags.Contains("ppbody") && !flags.Contains("-ppbody")) cols.Add("body");
+                        if (flags.Contains("-ppcard") && flags.Contains("-ppinj")) cols.Remove("card");
+                        if (pc.TryGetValue("cond", out var cond) && cond.ValueKind == JsonValueKind.False) cols.Remove("cond");
+                        pc.TryAdd("cols", JsonSerializer.SerializeToElement(cols));
+                        break;
+                }
+                pieces[key] = JsonSerializer.SerializeToElement(pc);
+            }
+            return any;
+        }
+
+        // SaveGate spans the entire read, change and replace, shared with HTTP saves.
+        private static string SaveQuick(string id, bool? on, string[] seed)
+        {
+            string path = JsonPath;
+            int lab = ReadQuickSwitch(System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"), out var words);
+            if (lab < 0) return "FM 안 표시가 꺼져 있어요";
+            string raw = ReadCurrentConfig(path);
+            using var doc = JsonDocument.Parse(raw);
+            var fields = QuickObject(doc.RootElement);
+            var ui = QuickChild(fields, "ui");
+            if (ui.TryGetValue("quick", out var quick) && quick.ValueKind != JsonValueKind.True)
+                return "빠른 패널이 꺼져 있어요";
+            bool hasMaster = fields.TryGetValue("on", out var master);
+            if (hasMaster && master.ValueKind != JsonValueKind.True) return "FM 안 표시가 꺼져 있어요";
+            var pieces = QuickChild(fields, "pieces");
+            if (!hasMaster)
+            {
+                // A legacy TXT-only user. Never guess active IDs from web defaults.
+                // Require live evidence from the caller and a still-enabled switch.
+                if (seed == null || seed.Length == 0) return "FM 안 표시 설정을 확인해 주세요";
+                if (lab == 0) return "FM 안 표시가 꺼져 있어요";
+                if (!SeedQuickLegacy(words, seed, fields, ui, pieces)) return "FM 안 표시 설정을 확인해 주세요";
+                fields["on"] = JsonSerializer.SerializeToElement(true);
+            }
+
+            if (on.HasValue)
+            {
+                var pc = QuickChild(pieces, id);
+                pc["on"] = JsonSerializer.SerializeToElement(on.Value);
+                pieces[id] = JsonSerializer.SerializeToElement(pc);
+            }
+            else
+            {
+                string old = fields.TryGetValue("goallook", out var look) ? ParseGoalLook(look) : DefaultGoalLook;
+                bool chat = fields.TryGetValue("setchat", out var sc) && ParseSetChat(sc);
+                bool owned = fields.TryGetValue("gAuto", out var auto) && auto.ValueKind == JsonValueKind.True;
+                if (old != id)
+                {
+                    if (old == "g" && owned) fields["setchat"] = JsonSerializer.SerializeToElement(false);
+                    bool take = id == "g" && !chat;
+                    if (take) fields["setchat"] = JsonSerializer.SerializeToElement(true);
+                    fields["gAuto"] = JsonSerializer.SerializeToElement(take);
+                }
+                fields["goallook"] = JsonSerializer.SerializeToElement(id);
+            }
+
+            if (on.HasValue || !hasMaster) fields["pieces"] = JsonSerializer.SerializeToElement(pieces);
+            // Pin the preference before the last piece turns off. This is not a piece.
+            if (on.HasValue || !hasMaster)
+            {
+                ui.TryAdd("quick", JsonSerializer.SerializeToElement(true));
+                fields["ui"] = JsonSerializer.SerializeToElement(ui);
+            }
+            fields.Remove("resetPlace");
+            fields.Remove("resetSize");
+            fields.Remove("baseCfgTag");
+            fields.Remove("cfgTag");
+            return WriteConfig(path, fields) ? "" : "설정 용량이 8KB를 넘었어요";
+        }
+
+        private static string ReadCurrentConfig(string path)
+        {
+            try { return System.IO.File.ReadAllText(path); }
+            catch (System.IO.FileNotFoundException) { return "{}"; }
+        }
+
+        // The tag belongs to the response envelope, not the user's config. New
+        // clients can refuse a stale save, older clients retain the original API.
+        private static string ConfigTag(string raw) =>
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(raw)));
+
+        private static readonly JsonSerializerOptions DiskJson = new()
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All)
+        };
+
+        private static bool WriteConfig(string path, Dictionary<string, JsonElement> fields)
+        {
+            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(fields, DiskJson);
+            if (bytes.Length > MaxConfigBytes) return false;
+            ReplaceFile(path, bytes);
+            // The write has committed. Retry on the next poll if an external
+            // reader temporarily prevents the forced refresh.
+            if (!ReloadFromDisk(force: true))
+            {
+                _lastCheckUtc = DateTime.MinValue;
+                lock (Gate) _lastMtimeUtc = DateTime.MinValue;
+            }
+            return true;
+        }
+
+        private static void ReplaceFile(string path, byte[] bytes)
+        {
+            string pending = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                System.IO.File.WriteAllBytes(pending, bytes);
+                System.IO.File.Move(pending, path, overwrite: true);
+            }
+            catch
+            {
+                try { System.IO.File.Delete(pending); } catch (Exception) { }
+                throw;
+            }
+        }
+
+        // Serialize releases with HTTP resetPlace. An older task that starts late
+        // cannot bring back a location after a newer drag or a successful reset.
+        private static long _quickPlaceTicket;
+        internal static volatile bool QuickPlaceError;
+        internal static void QueueQuickPlace(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 512) return;
+            string folder = ConfigFolder;
+            long ticket = Interlocked.Increment(ref _quickPlaceTicket);
+            try
+            {
+                _ = System.Threading.Tasks.Task.Run(() =>
+                {
+                    lock (SaveGate)
+                    {
+                        if (ticket != Interlocked.Read(ref _quickPlaceTicket) || folder != ConfigFolder) return;
+                        try
+                        {
+                            if (string.IsNullOrEmpty(folder)) throw new System.IO.DirectoryNotFoundException();
+                            if (ReadQuickSwitch(System.IO.Path.Combine(folder, "yagobi-infm.txt")) < 0) return;
+                            string path = System.IO.Path.Combine(folder, InFmSizeState.FileName("quick"));
+                            ReplaceFile(path, System.Text.Encoding.UTF8.GetBytes(text));
+                            if (QuickPlaceError) { QuickPlaceError = false; InFmPushStore.PollAsked = true; }
+                        }
+                        catch (Exception) { QuickPlaceError = true; InFmPushStore.PollAsked = true; }
+                    }
+                });
+            }
+            catch (Exception) { QuickPlaceError = true; InFmPushStore.PollAsked = true; }
+        }
+
+        internal static string ReadHttpJson()
+        {
+            string raw = "{}";
+            try { lock (SaveGate) { var p = JsonPath; if (p != null) raw = ReadCurrentConfig(p); } } catch (Exception) { raw = "{}"; }
+            var sb = new System.Text.StringBuilder("{\"cfg\":");
+            sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim())
+                .Append(",\"cfgTag\":\"").Append(ConfigTag(raw)).Append("\",\"moved\":[");
+            var scales = new Dictionary<string, float>();
+            bool first = true;
+            if (!string.IsNullOrEmpty(ConfigFolder))
+                foreach (string id in KnownPlaceIds)
+                {
+                    string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(id));
+                    if (!System.IO.File.Exists(fp)) continue;
+                    try
+                    {
+                        var tokens = System.IO.File.ReadAllText(fp).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (tokens.Length < 2) continue;
+                        if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) && x >= 0 &&
+                            float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && y >= 0)
+                        {
+                            if (!first) sb.Append(',');
+                            first = false;
+                            sb.Append('"').Append(id).Append('"');
+                        }
+                        for (int i = 2; i < tokens.Length; i++)
+                            if (tokens[i].StartsWith("s=", StringComparison.Ordinal) &&
+                                float.TryParse(tokens[i].AsSpan(2), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) &&
+                                float.IsFinite(value)) scales[id] = Math.Clamp(value, 0.6f, 2f);
+                    }
+                    catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+                }
+            lock (Gate) foreach (string id in SizeResets) scales[id] = 1;
+            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales));
+            // infmset-txt-v1 (PC 2bac4658): the settings screen starts from the txt lab switch when no json exists yet
+            string txt = "";
+            try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
+            sb.Append(",\"txt\":\"");
+            foreach (char c in txt) { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c >= ' ') sb.Append(c); else sb.Append(' '); }
+            return sb.Append('"').Append(PanelStatusField).Append('}').ToString();
+        }
+
+        private static readonly object SaveGate = new();
+        internal static string SaveHttpJson(string body)
+        {
+            lock (SaveGate) return SaveConfig(body);
+        }
+
+        private static string SaveConfig(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body) || body.Length > MaxConfigBytes) return "{\"ok\":false}";
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(body);
+                if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return "{\"ok\":false}";
+                var path = JsonPath;
+                if (path == null) return "{\"ok\":false}";
+                var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body);
+                fields.Remove("cfgTag");
+                if (fields.Remove("baseCfgTag", out var tag) &&
+                    (tag.ValueKind != JsonValueKind.String || !tag.ValueEquals(ConfigTag(ReadCurrentConfig(path)))))
+                    return "{\"ok\":false,\"conflict\":true}";
+                fields.Remove("resetSize");
+                fields.Remove("resetPlace");
+                if (fields.TryGetValue("goallook", out var look))
+                    fields["goallook"] = JsonSerializer.SerializeToElement(ParseGoalLook(look));
+                if (fields.TryGetValue("setchat", out var chat))
+                    fields["setchat"] = JsonSerializer.SerializeToElement(ParseSetChat(chat));
+                if (fields.Count > 0 && !WriteConfig(path, fields)) return "{\"ok\":false}";
+                if (doc.RootElement.TryGetProperty("resetSize", out var sizes) && sizes.ValueKind == JsonValueKind.Array)
+                    lock (Gate) foreach (var item in sizes.EnumerateArray())
+                        if (item.ValueKind == JsonValueKind.String && Array.IndexOf(KnownPlaceIds, item.GetString()) >= 0)
+                            SizeResets.Add(item.GetString());
+                if (doc.RootElement.TryGetProperty("resetPlace", out var rp) && rp.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    string rid = (rp.GetString() ?? "").Trim().ToLowerInvariant();
+                    if (Array.IndexOf(KnownPlaceIds, rid) >= 0)
+                    {
+                        string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(rid));
+                        if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
+                        if (rid == "quick")
+                        {
+                            Interlocked.Increment(ref _quickPlaceTicket);
+                            QuickPlaceError = false;
+                        }
+                        lock (Gate) PlaceResets.Add(rid);
+                    }
+                }
+                InFmPushStore.PollAsked = true;
+                return ReadHttpJson();
+            }
+            catch (Exception) { return "{\"ok\":false}"; }
+        }
+
+        internal static bool ReloadFromDisk(bool force = false)
+        {
+            // A writer publishes its own forced reload and poll request. Never
+            // stall the FM thread or let an older read republish stale values.
+            if (!Monitor.TryEnter(SaveGate)) return HasJson;
+            try { return ReloadLocked(force); }
+            finally { Monitor.Exit(SaveGate); }
+        }
+
+        private static bool ReloadLocked(bool force)
+        {
+            var p = JsonPath;
+            if (p == null) return false;
+            var now = DateTime.UtcNow;
+            if (!force && (now - _lastCheckUtc).TotalSeconds < 2.5) return HasJson;
+            _lastCheckUtc = now;
+            try
+            {
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _lastMtimeUtc = DateTime.MinValue; _hasJson = _masterOn = false; _masterOffSaid = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
+                var mt = System.IO.File.GetLastWriteTimeUtc(p);
+                if (!force && _hasJson && mt == _lastMtimeUtc) return true;
+                using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(p));
+                var root = doc.RootElement;
+                if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return false;
+                bool master = root.TryGetProperty("on", out var onEl) && onEl.ValueKind == System.Text.Json.JsonValueKind.True;
+                bool offSaid = root.TryGetProperty("on", out var offEl) && offEl.ValueKind == System.Text.Json.JsonValueKind.False;
+                string setId = root.TryGetProperty("set", out var sEl) && sEl.ValueKind == System.Text.Json.JsonValueKind.String ? sEl.GetString() : null;
+                string bSkin = root.TryGetProperty("board", out var bEl) && bEl.ValueKind == System.Text.Json.JsonValueKind.String ? bEl.GetString() : null;
+                string goalLook = root.TryGetProperty("goallook", out var gl) ? ParseGoalLook(gl) : DefaultGoalLook;
+                bool setChat = root.TryGetProperty("setchat", out var sc) && ParseSetChat(sc);
+                var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                string capMode = "15", noticeCsv = "inj,trf,rec,con";
+                if (root.TryGetProperty("pieces", out var pe) && pe.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    foreach (var prop in pe.EnumerateObject())
+                    {
+                        if (prop.Value.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
+                        string pid = prop.Name;
+                        if (prop.Value.TryGetProperty("on", out var po) && po.ValueKind == System.Text.Json.JsonValueKind.True) pcs.Add(pid);
+                        foreach (var kv in prop.Value.EnumerateObject())
+                        {
+                            string k = pid + "." + kv.Name;
+                            if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.String) map[k] = kv.Value.GetString() ?? "";
+                            else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.Number) map[k] = kv.Value.GetRawText();
+                            else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.True || kv.Value.ValueKind == System.Text.Json.JsonValueKind.False) map[k] = kv.Value.ValueKind == System.Text.Json.JsonValueKind.True ? "1" : "0";
+                            else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+                            {
+                                var items = new List<string>();
+                                foreach (var ae in kv.Value.EnumerateArray()) if (ae.ValueKind == System.Text.Json.JsonValueKind.String) items.Add(ae.GetString() ?? "");
+                                map[k] = string.Join(",", items);
+                            }
+                        }
+                    }
+                }
+                // hover-btn-v1 / thin-head-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서'): shared options live under "ui"
+                if (root.TryGetProperty("ui", out var ue) && ue.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    foreach (var kv in ue.EnumerateObject())
+                    {
+                        if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.True || kv.Value.ValueKind == System.Text.Json.JsonValueKind.False) map["ui." + kv.Name] = kv.Value.ValueKind == System.Text.Json.JsonValueKind.True ? "1" : "0";
+                        else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.String) map["ui." + kv.Name] = kv.Value.GetString() ?? "";
+                    }
+                if (map.TryGetValue("cap.mode", out var cm)) capMode = cm;
+                if (map.TryGetValue("notice.kinds", out var nk)) noticeCsv = nk;
+                string flags = JsonSerializer.Serialize(new
+                {
+                    capMode = capMode == "pin" ? "pin" : "15", notice = noticeCsv,
+                    goallook = goalLook, setchat = setChat,
+                    gAuto = root.TryGetProperty("gAuto", out var ga) && (ga.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        ? (bool?)(ga.ValueKind == JsonValueKind.True) : null
+                });
+                lock (Gate) { _lastMtimeUtc = mt; _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; }
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+    }
+}

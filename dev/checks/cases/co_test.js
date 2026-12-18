@@ -59,6 +59,88 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
   ok('S2', R.farLong.length === 1 && R.farLong[0] === 'long' && !R.farLead, '중거리 조언과 겹치지 않고, 앞서 있으면 안 나옴 (' + R.farLong.join(',') + ')');
   ok('L1', R.lead60 && !R.lead76 && R.prot >= 80, '한 골 앞선 65분 "아직 그대로", 76분엔 "지킬 때"(바로 말함, ' + R.prot + ')');
   ok('L2', R.redThem >= 80, '상대 퇴장은 바로 말함 (' + R.redThem + ')');
+  // biseo-ef-v1: use the real match tick, the settings controls and the shared caption.
+  const B = await pg.evaluate(async () => {
+    const base = await (await fetch('/api/live')).json(), checks = {};
+    const cfg = o => localStorage.setItem('yagobi.coach', JSON.stringify(o));
+    const old = ['yagobi.coach','yagobi.spoil','yagobi.cofeed'].map(k=>[k,localStorage.getItem(k)]);
+    let num=0;
+    function game(c,cond=52){
+      cfg(c); YG.state.coPrev=null;
+      const d=JSON.parse(JSON.stringify(base)), m=d.liveMatch.match;
+      m.date='2032-03-'+String(++num).padStart(2,'0'); m.live=true; m.done=false;
+      m.time='46:00'; m.period='SecondHalf'; m.playing='True'; m.replay='False'; m.hs=m.as='0';
+      m.hInc=[];m.aInc=[];m.home=d.club;m.mineHome=true;d.next=[];
+      m.hStats={TotalShots:3,ExpectedGoals:.3};m.aStats={TotalShots:2,ExpectedGoals:.2};
+      m.hMen=Array.from({length:11},(_,i)=>({name:i===7?'James West':'Home Guy'+i,pos:'M (C)',rating:6.8,cond:i===7?cond:95}));
+      m.aMen=[];m.hBench=[{name:'Joe Stone',pos:'M (C)',cond:97}];
+      const tick=t=>{m.time=t;return YG._coTick(d);};
+      return {m,tick,p:m.hMen[7]};
+    }
+    try {
+      localStorage.setItem('yagobi.spoil','0');
+      let g=game({chat:false}), e=g.tick('46:00');
+      const feed=JSON.parse(localStorage.getItem('yagobi.cofeed')||'{}');
+      checks.B1=!!(e && e.cat==='sub' && e.tone==='y' && /West → Stone 교체 \(남은 교체 5\)/.test(e.nx) && !/Stone|→/.test(e.text) && feed.ev.nx===e.nx);
+      g.p.off=49; g.p.gone=true;
+      const ack=g.tick('49:00'), again=g.tick('49:01'), early=g.tick('58:59');
+      g.m.hStats.TotalShots=6;g.m.hStats.ExpectedGoals=.84;
+      const res=g.tick('59:00'), later=g.tick('60:00');
+      checks.B2=!!(ack && ack.id==='ack:'+e.id && ack.cat==='sub' && res && res.id==='res:'+e.id &&
+        /슈팅 3개/.test(res.text) && /0\.54/.test(res.text) && /0득점 0실점/.test(res.text) &&
+        [again,early,later].every(x=>!x || !/^(ack|res):/.test(x.id)));
+      g=game({chat:false});g.tick('46:00');
+      checks.B2silent=['56:00','64:00','72:00','80:00'].every(t=>{const a=g.tick(t);return !a||!(/^(ack:|res:|tired:|poor:)/.test(a.id));});
+      g=game({chat:false}); g.tick('46:00'); g.m.period='HalfTime'; g.p.off=47;
+      const ht=g.tick('47:00');g.m.period='FullTime';const ft=g.tick('90:00');
+      checks.B2break=(!ht||!/^ack:/.test(ht.id))&&!ft;
+      g=game({mode:'urgent'},61); const no=g.tick('46:00');g.p.cond=54;const risk=g.tick('47:00');g.p.off=49;
+      const follow=g.tick('49:00'), noRes=g.tick('59:00');
+      checks.B3urgent=!no && !!risk && risk.tone==='y' && !!follow && /^ack:/.test(follow.id) && (!noRes || !/^res:/.test(noRes.id));
+      g=game({lv:{sub:'brief'},chat:false});e=g.tick('46:00');checks.B3brief=!!e && e.text==='West 체력 52%.' && !!e.nx;
+      g=game({lv:{sub:'off'},chat:false});e=g.tick('46:00');checks.B3off=!e||e.cat!=='sub';
+      g=game({muteTo:Date.now()+600000});const silent=g.tick('46:00');g.m.hs='1';
+      const goal=g.tick('47:00');g.m.as='1';const bad=g.tick('48:00');
+      checks.B3mute=!silent && !!goal && goal.cat==='goal' && goal.tone==='g' && !goal.nx && !!bad && bad.cat==='bad' && bad.tone==='r';
+      g=game({chat:false},95);g.m.hs='1';e=g.tick('76:00');
+      checks.B1gear=!!e && e.nx==='🛡 지킬 때' && e.cat==='flow' && e.tone==='o' && !/기어로 바꿔/.test(e.text);
+      checks.B2voices=['calm','fire','mentor','short','cheer','joker','tsun','vet','fm','mz'].every(tone=>{
+        const v=game({tone,chat:false}), tip=v.tick('46:00'); v.p.off=50; v.p.gone=true;
+        const confirm=v.tick('50:00'); v.m.hStats.TotalShots=5;
+        const result=v.tick('60:00');
+        return !!(tip && confirm && confirm.id==='ack:'+tip.id && /West/.test(confirm.text) &&
+            !/undefined|NaN/.test(confirm.text) && result && result.id==='res:'+tip.id && /슈팅 2개/.test(result.text));
+      });
+      g=game({chat:false});g.tick('46:00');g.p.gone=true;g.p.off=80;
+      const lateAck=g.tick('80:00'), lateResult=g.tick('90:00');
+      checks.B2late=!!lateAck && /^ack:/.test(lateAck.id) && (!lateResult || !/^res:/.test(lateResult.id));
+      cfg({chat:false});window.__coachSettings();
+      const sel=k=>document.querySelector('.co-amt [data-colv="'+k+'"] button.on')?.dataset.v;
+      checks.B3old=sel('chat')==='off' && sel('opp')==='brief' && sel('sub')==='full' && sel('flow')==='full';
+      document.querySelector('.co-amt [data-colv="chat"] button[data-v="brief"]')?.click();
+      document.querySelector('.co-amt [data-comute]')?.click();
+      const saved=JSON.parse(localStorage.getItem('yagobi.coach'));
+      checks.B3settings=saved.lv?.chat==='brief' && saved.chat===true && Math.abs(saved.muteTo-Date.now()-600000)<2000;
+      document.querySelector('.co-ov .tw-x')?.click();
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'F8',bubbles:true}));
+      checks.B3key=JSON.parse(localStorage.getItem('yagobi.coach')).muteTo===0;
+      return checks;
+    } finally {old.forEach(([k,v])=>v==null?localStorage.removeItem(k):localStorage.setItem(k,v));}
+  });
+  Object.keys(B).forEach(k=>ok(k,B[k],k));
+  // mytone-v1: rely on the real, lazy validator and the same match tick as above.
+  const MT = await pg.evaluate(async () => {
+    await new Promise(r => YG.loadMod('mytone', r));
+    const api = YG.mods.mytone, rows = api.prompt('').split('\n').slice(-20);
+    const check = lines => api.check(lines.join('\n'));
+    const bad = (i, s) => !check(rows.map((r, k) => i === k ? s : r)).ok;
+    return {
+      MT1: check(rows).ok && !check(rows.slice(1)).ok && !check([...rows, rows[0]]).ok,
+      MT2: bad(1, '02. {내용}') && bad(1, '02. {점수}{분}{내용}') && bad(1, '02. {점수}{점수}{내용}'),
+      MT3: bad(4, '05. ' + '가'.repeat(16) + '{내용}') && bad(4, '05. 바보 {내용}') && bad(4, '05. <b>{내용}</b>')
+    };
+  });
+  Object.keys(MT).forEach(k=>ok(k,MT[k],k));
   // tip-spoil-v1: while a goal is held back, no advice
   await pg.close(); const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e)));
   ctl({ mode: 'live', speed: 14, start: 85, t0: Date.now() / 1000, date: '2028-10-25' });
@@ -69,10 +151,10 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
     route.fulfill({ response: resp, json: j }); });
   await p2.goto(U + '/'); let rawAt = 0, early = [], late = 0, seen = new Set(), t0 = Date.now(), shownAt = 0;
   while (Date.now() - t0 < 75000) { await sleep(300);
-    const r = await p2.evaluate(async () => { let f = null; try { f = JSON.parse(localStorage.getItem('yagobi.cofeed') || 'null'); } catch (e) { } const d = await (await fetch('/api/live')).json(), m = d.liveMatch && d.liveMatch.match; return { hs: m ? +m.hs : 0, seq: f && f.seq, k: f && f.ev && f.ev.k, text: f && f.ev && f.ev.text }; }).catch(() => null);
+    const r = await p2.evaluate(async () => { let f = null; try { f = JSON.parse(localStorage.getItem('yagobi.cofeed') || 'null'); } catch (e) { } const d = await (await fetch('/api/live')).json(), m = d.liveMatch && d.liveMatch.match; return { hs: m ? +m.hs : 0, seq: f && f.seq, k: f && f.ev && f.ev.k, text: f && f.ev && f.ev.text, nx: f && f.ev && f.ev.nx }; }).catch(() => null);
     if (!r) continue; if (!rawAt && r.hs >= 2) rawAt = Date.now(); if (rawAt && !shownAt && r.seq != null && !seen.has(r.seq) && r.k === 'goal') shownAt = Date.now();   /* the 비서's own goal line = the goal is out */
     if (rawAt && !shownAt && Date.now() - rawAt > 900 && r.seq != null && !seen.has(r.seq) && r.k === 'tip') early.push((Date.now() - rawAt) + 'ms ' + String(r.text).replace(/<[^>]+>/g, '').slice(0, 40));
-    if (shownAt && r.seq != null && !seen.has(r.seq) && r.k === 'tip' && /지킬 때/.test(String(r.text))) late++;
+    if (shownAt && r.seq != null && !seen.has(r.seq) && r.k === 'tip' && /지킬 때/.test(String(r.nx || r.text))) late++;
     if (r.seq != null) seen.add(r.seq); if (shownAt && (late || Date.now() - shownAt > 12000)) break; }
   ok('P1', rawAt && shownAt && shownAt - rawAt >= 4000 && !early.length && late >= 1, '골이 숨겨진 동안(' + (shownAt - rawAt) + 'ms) 조언 없음, 골이 보인 뒤에 나옴(' + late + ') ' + early.join(' | '));
   ok('ERR', !errs.length, '화면 오류 ' + errs.slice(0, 2).join(' | '));

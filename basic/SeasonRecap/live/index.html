@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yagobi</title>
-<link rel="stylesheet" href="/app.css">
+<script>
+// Select before parsing. Only host-created ?overlay=1 pages are #ovRoot-only.
+// Bare note/win flags historically leave the desktop active. Never strip its rooms.
+(function () {
+  var q = location.search, full = /[?&]ovfull=1(?:&|$)/.test(q);
+  var ov = !full && /[?&]overlay=1(?:&|$)/.test(q);
+  var mini = !full && /[?&]mini=1(?:&|$)/.test(q);
+  window.__ygEntry = ov ? '/mod-ovlean.js' : mini ? '/mod-minilean.js' : '/app.js';
+  document.write(ov
+    ? '<link rel="stylesheet" href="/v6-ovlean.css" onerror="this.onerror=null;this.href=\'/app.css\'">'
+    : '<link rel="stylesheet" href="/app.css">');
+})();
+</script>
+<link rel="stylesheet" href="/v6-bsv.css">
 </head>
 <body>
 <header class="top">
@@ -22,6 +35,7 @@
     <span class="date" id="gameDate" hidden></span>
     <span class="live-dot" id="liveDot"><i></i><b id="liveText">연결 중</b></span>
     <button class="ghost hpbtn" id="helpBtn" type="button" title="자주 묻는 질문 · 삭제, 소리, 채팅 옮기기, AI 연결, 기록 위치 (F1)"><i>❓</i><span>도움말</span></button>
+    <button class="ghost thqbtn" id="thqBtn" type="button" aria-haspopup="true" title="화면 테마 빠르게 바꾸기 (먹빛 · 픽셀 타운 · 기존 야고비 · 바로 전 테마)"><i>🎨</i><span>테마</span></button>
     <button class="fbbtn" id="fbBtn" type="button" title="오류 신고 · 불편한 점 · 아이디어 보내기 (기록 파일을 만들고 GitHub 신고 양식을 채워서 열어요)"><i>🐞</i><span>오류 신고</span></button>
     <button class="ghost" id="soundBtn" type="button">🔕 효과음 꺼짐</button>
     <button class="ghost" id="coachOn" type="button" data-cochat="1" title="비서와 대화 (안의 ⚙에서 사진 · 말투 · 경기 화면 위 패널 설정)">🧢 비서</button>
@@ -192,6 +206,28 @@
   }, 25000);
 })();
 </script>
-<script src="/app.js"></script>
+<script>
+// Only the selected theme requests the optional module. Its CSS failure can precede YG startup.
+(function(){
+  if(/[?&](overlay|mini|note|win)=/.test(location.search))return;   // fable 9.3 S-3: FM overlay / mini windows stay plain
+  var id='pixel-town', pending=false;
+  function recover(){var st=window.YG&&YG.state;if(st&&(st.fails||st.offline))return;if(window.YG&&YG.uiSkin){YG.uiSkin('claude-classic');try{YG.toast&&YG.toast('🎨','픽셀 타운을 불러오지 못해 먹빛으로 바꿨어요','설정 › 테마에서 다시 고를 수 있어요')}catch(e){}}else pending=true}
+  function theme(e){
+    if(e&&e.detail&&e.detail.fail===id||pending){pending=false;recover();return}
+    if(document.documentElement.dataset.uiskin!==id){if(window.YgTown)YgTown.stop();return}
+    if(!window.YG||!YG.loadMod)return;
+    YG.loadMod(id,function(){if(document.documentElement.dataset.uiskin===id){if(window.YgTown)YgTown.start(recover);else recover()}},
+      function(){if(document.documentElement.dataset.uiskin===id)recover()});
+  }
+  window.addEventListener('yagobi:uiskin',theme);
+  window.addEventListener('load',function(){theme()},{once:true});
+})();
+</script>
+<script>
+document.write('<script src="' + window.__ygEntry + '" onerror="window.__ygMissing=true"><\/script>');
+</script>
+<script>
+if (window.__ygMissing && window.__ygEntry !== '/app.js') document.write('<script src="/app.js"><\/script>');
+</script>
 </body>
 </html>

@@ -14,8 +14,8 @@
    · 'fm' — FM's own post-match analysis (DataHubVisualisations › Home/AwayAveragePositionMap In/OutOfPossession,
      Home/AwayPassMap PassCombinations · PassCompletionData; 6 thread probe 12-07), put in with put() by the DLL once the PC
      check reads the values. Record: { id, date, opp, home, club, season, form, src:'fm', gk:<shirt>, len, wid,
-     pos: { all|att|def|pas: [[shirt, name, x, y, minutes, starter 1|0]] }, links: [[fromShirt, toShirt, value]], lk: 'r' (value = FM's 0–1 colour scale,
-     no counts in FM), pt: { shirt: [passes involved, completion %] }, zones: { us: [def, mid, final third completed] } }
+     pos: { all|att|def|pas: [[shirt, name, x, y, minutes, starter 1|0]] }, links: [[fromShirt, toShirt, colourScale, optionalPassMapSize]], lk: 'r' (value = FM's 0–1 colour scale,
+     no counts in FM), pt: { shirt: [passes involved, completion %] }, zones: { us, op: [def, mid, final third completed] }, shots: { us, op: [[zone, count, xG]] } }
      The DLL hands FM's raw numbers to putFm(d, raw, meta) — fromFm() turns them into this record (shape written next to it).
      x 0..1 toward the goal we attack, y 0..1 with our left at 0 (else my: 1). With it, the 2D numbers are not used for places.
    · '2d' — only when FM's are missing: the 2D frames the 🏟️ 2D 경기장 already reads (/api/pitch), added up ~3 times a second.
@@ -166,15 +166,26 @@
     var S = get(d), o = S.m[id];
     if (o && o.src === 'fm' && r.src !== 'fm') return false;
     if (o && r.src === 'fm' && !r.dir && o.dir) r.dir = o.dir;   // FM's analysis has no attack sides; the 2D ones stay
+    if (o && o.shots && !r.shots && r.src === '2d') r.shots = o.shots;
     S.m[id] = r; store(d, S); return true;
   }
   // FM's own post-match analysis → a record (PC probe round 3, 12-07: readable from LastFixture without opening FM's screen).
   // raw (sent by the DLL, read on FM's UI thread only): { len, wid, us|op: { all|att|def: [[shirt, name, X, Y]],
-  //   pass: [[shirt, name, X, Y, totalPasses, completion%, [[partnerName, scale0to1], …]]], thirds: [def, mid, final] } }
+  //   pass: [[shirt, name, X, Y, totalPasses, completion%, [[partnerName, colourScale, optionalPassMapSize], …]]], thirds: [def, mid, final] } }
   // X/Y = FM's metres from the centre spot, each team in its own frame: +Y toward the goal it attacks, +X its right.
   // Names may be FM link strings ("\x01<id>\x02Name\x01"): the shown name is the part after \x02; partners are matched on the raw string.
   function fmName(s) { s = String(s == null ? '' : s); var i = s.indexOf('\x02'); if (i >= 0) s = s.slice(i + 1); return s.replace(/[\x00-\x1f]/g, '').trim(); }
+  // dpl: keep the colour scale at index 2 for existing maps. Width is a separate optional FM value.
+  function fmLink(no, other, pair, precision) {
+    var l = [+no, other, +(+pair[1] || 0).toFixed(precision)];
+    if (pair[2] != null && +pair[2] >= 0 && +pair[2] <= 1) l.push(+(+pair[2]).toFixed(3));
+    return l;
+  }
+  function fmThirds(a) {
+    return Array.isArray(a) && a.length === 3 && a.every(function (n) { return typeof n === 'number' && isFinite(n) && n >= 0; });
+  }
   function fromFm(d, raw, meta) {
+    var archive = !/^(ht|ft)\|/.test(meta && meta.id);   // transient break maps skip dashboard fields
     var u = raw && raw.us; if (!u || !u.all || u.all.length < 7) return null;
     var len = +raw.len || 105, wid = +raw.wid || 68, cl = function (v) { return Math.max(0, Math.min(1, v)); };
     var pt = function (a) { return [+a[0], fmName(a[1]), +cl((+a[3] + len / 2) / len).toFixed(3), +cl((+a[2] + wid / 2) / wid).toFixed(3), 90, 1]; };
@@ -185,29 +196,45 @@
     if (u.pass && u.pass.length) {
       var no = {}; u.pass.forEach(function (a) { no[String(a[1])] = +a[0]; no[fmName(a[1])] = +a[0]; });
       r.pos.pas = u.pass.map(pt); r.pt = {}; r.links = []; r.lk = 'r';
-      u.pass.forEach(function (a) { r.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var b = no[String(c[0])]; if (b == null) b = no[fmName(c[0])]; if (b == null || b === +a[0]) return; r.links.push([+a[0], b, +(+c[1] || 0).toFixed(3)]); }); });
+      u.pass.forEach(function (a) { r.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var b = no[String(c[0])]; if (b == null) b = no[fmName(c[0])]; if (b == null || b === +a[0]) return; r.links.push(fmLink(a[0], b, c, 3)); }); });
     }
-    if (u.thirds && u.thirds.length === 3) r.zones = { us: u.thirds.map(function (v) { return +v || 0; }) };
+    if (fmThirds(u.thirds)) r.zones = { us: u.thirds.slice() };
+    if (archive && raw.op && fmThirds(raw.op.thirds)) (r.zones || (r.zones = {})).op = raw.op.thirds.slice();
+    if (archive && raw.shots) r.shots = raw.shots;
     r.my = mirrorY(d, r.pos.all);   // safety net only: FM's frame already has our left at −X
     // opp-map-v1 (jacob 12-12 "페이블 추천하는것들 넣자", ④ 상대 지도): the opponent's side of the same read, kept small (~1 KB)
     // for 🔍 상대 분석 next time we meet them. Its own frame, as ours: x 0..1 toward the goal THEY attack, y 0..1 from THEIR left.
     var o = raw.op;
-    if (o && o.att && o.att.length >= 7) {
+    if (o && ((o.att && o.att.length >= 7) || (archive && o.pass && o.pass.length))) {
       var sh = function (a) { var q = pt(a); return [q[0], ln(q[1]) || q[1], q[2], q[3]]; };
       var OL = function (k) { return (o[k] || []).filter(function (a) { return a && a[0] != null && isFinite(+a[2]) && isFinite(+a[3]); }).map(sh); };
-      r.op = { att: OL('att').slice(0, 11) };   // Fable: att only, 11 players (def was never drawn)
+      r.op = { att: OL('att').slice(0, 11) };
       if (o.pass && o.pass.length) {
         var on = {}; o.pass.forEach(function (a) { on[String(a[1])] = +a[0]; on[fmName(a[1])] = +a[0]; });
         r.op.pt = {}; r.op.links = [];
-        var keep = {}; r.op.att.forEach(function (q) { keep[+q[0]] = 1; });
-        o.pass.forEach(function (a) { if (!keep[+a[0]]) return; r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var bb = on[String(c[0])]; if (bb == null) bb = on[fmName(c[0])]; if (bb == null || bb === +a[0] || !keep[bb] || (+c[1] || 0) < 0.1) return; r.op.links.push([+a[0], bb, +(+c[1] || 0).toFixed(2)]); }); });
-        var top = {}; pairs({ lk: 'r', links: r.op.links }).slice(0, 12).forEach(function (k) { top[k.a + '-' + k.b] = 1; });   // Fable: only the 12 busiest pairs are drawn, so only they are kept
+        // Pass-map positions are independent of the in-possession shape.
+        if (archive) r.op.pas = OL('pass').slice(0, 11);
+        var keep = {}; (r.op.pas || r.op.att).forEach(function (q) { keep[+q[0]] = 1; });
+        o.pass.forEach(function (a) { if (!keep[+a[0]]) return; r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var bb = on[String(c[0])]; if (bb == null) bb = on[fmName(c[0])]; if (bb == null || bb === +a[0] || !keep[bb] || ((+c[1] || 0) < 0.1 && !(+c[2] > 0))) return; r.op.links.push(fmLink(a[0], bb, c, 2)); }); });
+        var strengths = archive ? r.op.links.map(function (k) { return [k[0], k[1], Math.max(k[2], k[3] || 0)]; }) : r.op.links;
+        var top = {}; pairs({ lk: 'r', links: strengths }).slice(0, 12).forEach(function (k) { top[k.a + '-' + k.b] = 1; });   // Fable: only the 12 busiest pairs are drawn, so only they are kept
         r.op.links = r.op.links.filter(function (k) { return top[Math.min(k[0], k[1]) + '-' + Math.max(k[0], k[1])]; });
       }
     }
     return r;
   }
-  function putFm(d, raw, meta) { var r = fromFm(d, raw, meta || {}); return r && meta && meta.id ? put(d, meta.id, r) : false; }
+  function putFm(d, raw, meta) {
+    var lm = d && d.liveMatch && d.liveMatch.match;
+    if (!meta || !meta.id || !d || (lm && lm.live && !lm.done) || (Y.matchOn && Y.matchOn())) return false;
+    var r = fromFm(d, raw, meta);
+    // A shot-only read cannot stand in for a position map or erase one already filed.
+    if (!r && raw && raw.shots) {
+      r = Object.assign({}, rec(d, meta.id) || meta, { shots: raw.shots });
+      if (raw.us && fmThirds(raw.us.thirds)) (r.zones || (r.zones = {})).us = raw.us.thirds.slice();
+      if (raw.op && fmThirds(raw.op.thirds)) (r.zones || (r.zones = {})).op = raw.op.thirds.slice();
+    }
+    return r ? put(d, meta.id, r) : false;
+  }
 
   // ── numbers for the screens (one calculator) ───────────────────────────────────────────────────
   function Yv(r, y) { return r.my ? 1 - y : y; }
@@ -1316,6 +1343,33 @@
     + '@media (max-width:1100px){.vz-lg,.vz-sgb{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-lt,.vz-gt{grid-column:1/-1;padding-top:0}}@media (max-width:640px){.vz-lg,.vz-sgb{grid-template-columns:1fr}}';
   function css() { if (document.getElementById('vz-css')) return; var s = document.createElement('style'); s.id = 'vz-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  Y.mods.viz = { feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
+  // rep-ov-v1 (jacob 12-14 22:35 KST "선 굵기나 색으로 어디가 연결 잘되는지" · "넣자그럼"): the half-time / full-time report draws our
+  // busiest pass links on its own formation, so it asks only for names + strength (one calculator: the same fromFm/pairs/band as the
+  // maps), plus average places (in / out of possession) for the full-time box. HT = d.vizHt (read once at half-time), FT = d.vizFm.
+  var RPC = { k: '', r: null };
+  function repRec(d, m, ft) {
+    var hv = d && d.vizHt, hft = !!(hv && (hv.ft || /\|ft$/.test(String(hv.key || ''))));
+    if (!ft) return hft ? null : htRec(d, m);
+    var v = d && d.vizFm; if (!v || !v.raw || !v.date || (m && m.home && m.away && (v.home !== m.home || v.away !== m.away))) return (repRec._ft = hft ? htRec(d, m) : null);   // rep-viz-v1 (PC 228): on FM's result screen the after-match read is not there yet → the full-time break read (vizHt ft)
+    var k = [v.date, v.home, v.away].join('|'); if (RPC.k === k) return RPC.r;
+    var home = m && m.mineHome != null ? !!m.mineHome : v.home === d.club;
+    RPC.k = k; RPC.r = fromFm(d, v.raw, { id: 'ft|' + k, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: '' }); return RPC.r;
+  }
+  function repLinks(d, m, ft) {
+    try {
+      var r = repRec(d, m, ft); if (!r || !r.links || !r.links.length) return null;
+      var rr = isR(r), P = players(r, r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
+      var L = pairs(r).filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 14).map(function (o) { return { a: ln(at[o.a].nm), b: ln(at[o.b].nm), band: band(o.n, rr), n: o.n }; });
+      return L.length ? { links: L, min: d.vizHt && d.vizHt.min && (!ft || r === repRec._ft) ? String(d.vizHt.min).split(':')[0] : '' } : null;
+    } catch (e) { return null; }
+  }
+  function repAvg(d, m, ft) {
+    try {
+      var r = repRec(d, m, ft); if (!r) return null;
+      var f = function (ph) { return players(r, ph).st.map(function (q) { return { n: ln(q.nm), no: q.no, x: q.x, y: q.y }; }); }, A = f('att'), D = f('def');
+      return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
+    } catch (e) { return null; }
+  }
+  Y.mods.viz = { repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

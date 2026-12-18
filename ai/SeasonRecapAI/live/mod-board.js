@@ -7,6 +7,7 @@
    screen sends (swap players → confirm) and FM's own tactical tweaks. Visible information only. */
 (function () {
   'use strict';
+  var OFF = true;   // fm-ctl-off-v1 (jacob 12-14 "야고비에서 에펨 조종하는 기능들은 없애"): hidden, code kept so it can come back
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, clean = Y.cleanName || function (s) { return String(s || '').trim(); };
   function K() { return Y.mods.halftime && Y.mods.halftime._kit; }
@@ -655,6 +656,7 @@
     if (typing || e.altKey || e.metaKey) return;
     if (B.open && e.key === 'Escape') { close(true); e.preventDefault(); return; }
     if (B.open && e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { B.ops.pop(); draw(); e.preventDefault(); return; }
+    if (OFF) return;   // fm-ctl-off-v1: no T hotkey
     if (!e.ctrlKey && (e.key === 't' || e.key === 'T' || e.key === 'ㅅ')) {
       var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match;
       if (B.open) { close(true); e.preventDefault(); } else if (m && m.live && !m.done) { open(); e.preventDefault(); }
@@ -669,7 +671,8 @@
     css();
     return '<div class="bd-open"><b>🧩 전술판</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<span>끌어서 자리 바꾸기 · 교체 · 10명 대형 · 비서 추천</span><button class="bd-btn pri" data-bd-open="1">열기 <kbd>T</kbd></button></div>';
   }
-  try { Y.liveSlot('bdo', slot, 'stats'); } catch (e) { }
+  // fm-ctl-off-v1 (jacob 12-14 "야고비에서 에펨 조종하는 기능들은 없애"): hidden, code kept so it can come back
+  // try { Y.liveSlot('bdo', slot, 'stats'); } catch (e) { }
 
   function css() {
     if (document.getElementById('bdCss')) return;

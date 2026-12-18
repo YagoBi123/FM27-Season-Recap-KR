@@ -37,7 +37,8 @@ namespace SeasonReview
         private static int ListReadsPerFrame => Boost ? 12 : 4;
         private static int MaxOpenRequests => Boost ? 1536 : 384;
         private readonly System.Diagnostics.Stopwatch _frameWatch = new();
-        private bool OverFrameBudget => Boost && _frameWatch.Elapsed.TotalMilliseconds > BoostFrameMs;
+        private LeagueSlice _league;
+        private bool OverFrameBudget => _league != null ? !_league.Room : Boost && _frameWatch.Elapsed.TotalMilliseconds > BoostFrameMs;
         private const int RequestFrames = 240;
         private int _requestFrames = RequestFrames;
         private const int MaxFrames = 60 * 90;     // hard stop
@@ -80,6 +81,15 @@ namespace SeasonReview
         private readonly HashSet<string> _competitionsRead = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<Scope> _injuryPlayers = new();
         private readonly Queue<Request> _open = new();
+        // Local to one reader, including its side flags reader. No FM wrapper may
+        // stay in the free list. The queue owns a request until Unbind, or until
+        // ListWork finishes expanding it and passes it back to Unbind.
+        private readonly Stack<Request> _freeRequests = new();
+        private bool _shortMatchRead;
+        private MatchReadBuffer _matchBuffer, _spareBuffer;
+        // Stats and wrapped list items share property labels within ONE match
+        // request. Always reapply the hidden-name check, even on a cache hit.
+        private readonly Dictionary<uint, string> _matchNames = new();
         private Bindings _bindings;
         private Il2CppSystem.Object _owner;
         private Il2CppSystem.Object _human; // v5.15: the human manager, for the "human" context
@@ -112,12 +122,21 @@ namespace SeasonReview
             _bindings = bindings;
             _owner = owner;
             _done = done;
-            _result = new GameRecord();
+            // Only these plans consume the Match globals within done(). The full
+            // read's game-rooted lists (e.g. LastPair) may outlive that callback.
+            if (spec.ShortMatchRead || spec.TemporaryMatchGlobals)
+            {
+                _matchBuffer = _spareBuffer ?? new MatchReadBuffer();
+                _spareBuffer = null;
+            }
+            _result = spec.ShortMatchRead ? _matchBuffer.Record() : new GameRecord();
             _human = null;
             _containerOf.Clear(); _writesPrepared = false; _writeJobs.Clear(); _writeLines = null;
             _payloadOf.Clear();
             _frames = _scopeCount = _privateCount = _cleanupIndex = _answered = _requested = 0;
             _seasonYear = spec.SeasonYear;
+            _shortMatchRead = spec.ShortMatchRead;
+            _matchNames.Clear();
             _requestFrames = spec.RequestFrames > 0 ? spec.RequestFrames : RequestFrames;
             _awardEntries = 0;
             // Keep the subscription alive. Read its cached value in Tick, never inside the game's update callback.
@@ -141,18 +160,24 @@ namespace SeasonReview
                 Il2CppSystem.Object payload = null;
                 try { payload = node?.Value?.Get(); } catch (Exception) { }
                 if (payload == null) { _result.ListNotes[global.Key] = node == null ? "no node" : "no object"; return; }
-                var record = new GameRecord();
-                _result.Lists[global.Key] = new List<GameRecord> { record };
-                try { _result.ListNotes[global.Key] = "type " + payload.GetIl2CppType().FullName; } catch (Exception) { }
+                var record = _matchBuffer?.Record() ?? new GameRecord();
+                var rows = _matchBuffer?.Rows() ?? new List<GameRecord>(1);
+                rows.Add(record);
+                _result.Lists[global.Key] = rows;
+                if (!_shortMatchRead)
+                {
+                    try { _result.ListNotes[global.Key] = "type " + payload.GetIl2CppType().FullName; } catch (Exception) { }
+                }
                 string container = ContainerName(_privateCount++);
                 foreach (var context in global.Item.Contexts)
                 {
                     if (context.Value is bool flag) SetContext(container, context.Key, TypedValue.Create(flag));
                     else if (!ReferenceEquals(context.Value, Spec.Self) && !ReferenceEquals(context.Value, Spec.Human)) SetContext(container, context.Key, TypedValue.Create(Convert.ToInt32(context.Value)));
                 }
-                var span = Il2CppMemory.AsSpan(container + ".src");
+                var span = Il2CppMemory.AsSpan(SourceName(container, _privateCount - 1));
                 var key = _bindings.Set(ref span, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
-                _scopes.Enqueue(new Scope { Root = key, Spec = global.Item, GameRecord = record });
+                _scopes.Enqueue(new Scope { Root = key, Spec = global.Item, GameRecord = record,
+                    TeamContext = global.Item.MatchTeamContext ? payload : null });
             }
             catch (Exception e) { Plugin.L.LogDebug($"Skipped the top-level '{global.Path}': {e.Message}"); }
         }
@@ -180,30 +205,63 @@ namespace SeasonReview
             return false;
         }
 
+        // Opt in only from the idle division sampler. Keep the slice on this
+        // reader until Finish, even if a kick cancels the job during cleanup.
+        internal bool StartLeague(Bindings bindings, Il2CppSystem.Object owner, Spec spec, Action<GameRecord> done)
+        {
+            var slice = new LeagueSlice();
+            slice.Begin(System.Diagnostics.Stopwatch.GetTimestamp());
+            if (!Start(bindings, owner, spec, done)) return false;
+            _league = slice;
+            slice.End(System.Diagnostics.Stopwatch.GetTimestamp());
+            return true;
+        }
+
         /// <summary>Call once per frame.</summary>
         public void Tick()
         {
             if (!Busy) return;
+            var slice = _league;
+            if (slice == null) { TickFrame(); return; }
+            slice.Begin(System.Diagnostics.Stopwatch.GetTimestamp());
+            try { TickFrame(); }
+            finally
+            {
+                slice.End(System.Diagnostics.Stopwatch.GetTimestamp());
+                // The probe callback can immediately start a team read.
+                if (!ReferenceEquals(slice, _league))
+                    Plugin.L.LogInfo($"LeagueBase reader slices {slice.Frames}, max {slice.WorstMs:0.00} ms, over6={slice.Overruns}");
+            }
+        }
+
+        private void TickFrame()
+        {
             if (_cleaningUp)
             {
-                int remaining = CleanupPerFrame;
-                while (remaining > 0 && _open.TryDequeue(out var request))
+                // A cancelled read has no result handler. Drain at the usual
+                // count cap (still time-boxed) to free the reader for kick-off.
+                bool drain = _league == null || _done == null;
+                bool canFinish = drain || (_open.Count == 0 && _cleanupIndex == _privateCount);
+                int remaining = drain ? CleanupPerFrame : LeagueSlice.Cleanup;
+                while (remaining > 0 && (_league == null || _league.Room) && _open.TryDequeue(out var request))
                 {
                     remaining--;
                     Unbind(request);
                 }
                 if (_open.Count == 0)
                 {
-                    for (int i = 0; i < remaining && _cleanupIndex < _privateCount; i++)
+                    for (int i = 0; i < remaining && _cleanupIndex < _privateCount && (_league == null || _league.Room); i++)
                         RemoveNode(ContainerName(_cleanupIndex++));
-                    if (_cleanupIndex == _privateCount) Finish();
+                    // Keep root release and the result callback on a fresh tick.
+                    if (canFinish && _cleanupIndex == _privateCount && (_league == null || _league.Room)) Finish();
                 }
                 return;
             }
             _frames++;
             _frameWatch.Restart();
 
-            for (int i = 0; i < ListItemsPerFrame && !OverFrameBudget && _lists.TryPeek(out var work); i++)
+            int items = _league == null ? ListItemsPerFrame : LeagueSlice.ListItems;
+            for (int i = 0; i < items && !OverFrameBudget && _lists.TryPeek(out var work); i++)
             {
                 if (work.Next < work.Items.Count) ExpandItem(work, work.Items[work.Next++]);
                 if (work.Next >= work.Items.Count)
@@ -214,15 +272,17 @@ namespace SeasonReview
                     Unbind(work.Request);
                 }
             }
-            for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests && !OverFrameBudget; i++)
-                OpenScope(_scopes.Dequeue());
+            if (_league != null) OpenLeagueScopes();
+            else
+                for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests && !OverFrameBudget; i++)
+                    OpenScope(_scopes.Dequeue());
 
             // Round-robin polling bounds the number of IL2CPP calls even with many lineups.
-            int polls = Math.Min(PollsPerFrame, _open.Count);
+            int polls = Math.Min(_league == null ? PollsPerFrame : LeagueSlice.Polls, _open.Count);
             int listReads = 0, listCap = ListReadsPerFrame;
             for (int i = 0; i < polls; i++)
             {
-                if ((i & 31) == 31 && OverFrameBudget) break;
+                if ((_league != null || (i & 31) == 31) && OverFrameBudget) break;
                 var r = _open.Dequeue();
                 if (r.List != null && listReads >= listCap)
                 {
@@ -409,11 +469,44 @@ namespace SeasonReview
             BeginCleanup(false);
         }
 
+        // A single league player carries 33 values plus an optional person id.
+        // Yield within that scope. Keep it at the queue head until the last
+        // slot, including while the request queue is full.
+        private void OpenLeagueScopes()
+        {
+            while (_open.Count < MaxOpenRequests && _scopes.TryPeek(out var scope))
+            {
+                int count = scope.Spec.Values.Count;
+                int paths = count + scope.Spec.Lists.Count;
+                if (!_league.TakePath(paths, System.Diagnostics.Stopwatch.GetTimestamp(), out int index)) return;
+                if (index == 0)
+                {
+                    if (++_scopeCount > MaxScopes) { _scopes.Clear(); return; }
+                    if (count > 3) scope.GameRecord.Values.EnsureCapacity(count + 1);
+                }
+                if (index < count) Bind(scope, scope.Spec.Values[index], null);
+                else if (index < paths)
+                {
+                    var list = scope.Spec.Lists[index - count];
+                    Bind(scope, list.Path, list);
+                }
+                else OpenMetadata(_scopes.Dequeue());
+            }
+        }
+
         private void OpenScope(Scope scope)
         {
             if (++_scopeCount > MaxScopes) return;
+            // Bind prepopulates one slot per path even if FM never answers.
+            int count = scope.Spec.Values.Count;
+            if (count > 3) scope.GameRecord.Values.EnsureCapacity(count);
             foreach (var path in scope.Spec.Values) Bind(scope, path, null);
             foreach (var list in scope.Spec.Lists) Bind(scope, list.Path, list);
+            OpenMetadata(scope);
+        }
+
+        private void OpenMetadata(Scope scope)
+        {
             if (scope.Spec.CompetitionIdPath is string competition && GameBindings.CompetitionIdProperty() is string id)
                 Bind(scope, competition + "." + id, null, competition + AwardHistory.CompetitionId);
             if (scope.Spec.ClubArtworkId && GameBindings.ClubIdProperty() is string clubId)
@@ -528,11 +621,14 @@ namespace SeasonReview
                 var root = scope.Root;
                 var span = Il2CppMemory.AsSpan(path);
                 var key = _bindings.Bind(ref root, ref span, _owner, _callback);
-                _open.Enqueue(new Request
-                {
-                    Key = key, Path = resultPath, GameRecord = scope.GameRecord, List = list, Deadline = _frames + _requestFrames,
-                    TeamContext = scope.TeamContext,
-                });
+                if (!_freeRequests.TryPop(out var request)) request = new Request();
+                request.Key = key;
+                request.Path = resultPath;
+                request.GameRecord = scope.GameRecord;
+                request.List = list;
+                request.Deadline = _frames + _requestFrames;
+                request.TeamContext = scope.TeamContext;
+                _open.Enqueue(request);
                 _requested++;
             }
             catch (Exception e)
@@ -560,7 +656,11 @@ namespace SeasonReview
             if (text.IndexOf("List`1[", StringComparison.Ordinal) >= 0 && JoinValues(value) is string joined) text = joined;
             r.GameRecord.Values[r.Path] = text;
             if (text.Length == 0) return false; // may be a placeholder
-            Flatten(r.GameRecord, r.Path, value);
+            // Match globals consume exact scalar paths. Avoid a second Get and
+            // dynamic cast per literal. Still expand wrapped items, Stats, and all
+            // non-borrowed full-read branches with the original hidden-name guard.
+            if (r.Path == "Stats" || (!_shortMatchRead && !r.GameRecord.BorrowedMatchRow))
+                Flatten(r.GameRecord, r.Path, value, directOnly: _shortMatchRead, names: _matchBuffer != null ? _matchNames : null);
             _answered++;
             return true;
         }
@@ -597,7 +697,7 @@ namespace SeasonReview
 
         private void QueueList(Request r, Il2CppSystem.Object obj)
         {
-            var records = new List<GameRecord>();
+            var records = r.GameRecord.BorrowedMatchRow ? _matchBuffer.Rows() : new List<GameRecord>();
             r.GameRecord.Lists[r.List.Key] = records;
             string typeName = "?";
             try { typeName = obj.GetIl2CppType().FullName; } catch (Exception) { }
@@ -631,6 +731,7 @@ namespace SeasonReview
                 return;
             }
 
+            if (items.Count > records.Capacity) records.Capacity = items.Count;
             r.Expanding = true;
             _lists.Enqueue(new ListWork { Request = r, Items = items, Records = records, TypeName = typeName });
         }
@@ -646,6 +747,16 @@ namespace SeasonReview
                 if (wrapped != null) payload = wrapped.Get();
                 if (payload == null) return;
                 var itemSpec = work.Request.List.Item;
+                // EF-3: Match.Tactic resolves on Match with the real home/away reference beside it.
+                // Re-use this read's parked Match, never another live node or an inferred team id.
+                Il2CppSystem.Object matchTeam = null;
+                if (itemSpec.MatchTeamContext)
+                {
+                    matchTeam = payload;
+                    payload = work.Request.TeamContext;
+                    if (payload == null) return;
+                    wrapped = null;
+                }
                 string payloadType = work.ItemType == "-" || itemSpec.AwardHistory || itemSpec.AwardEntry ||
                     itemSpec.FixtureFinal || itemSpec.SeasonHonours || itemSpec.MatchPlayer || itemSpec.FixtureLineup
                     ? payload.GetIl2CppType().FullName : null;
@@ -663,7 +774,7 @@ namespace SeasonReview
                     GameBindings.AddHistoryContexts(payloadType, _seasonYear, contexts);
                 }
                 if (itemSpec.CaptureHuman) _human = payload;
-                Il2CppSystem.Object team = itemSpec.FixtureLineup || itemSpec.OwnerTeamContext ? work.Request.TeamContext : null;
+                Il2CppSystem.Object team = matchTeam ?? (itemSpec.FixtureLineup || itemSpec.OwnerTeamContext ? work.Request.TeamContext : null);
                 if (team != null)
                 {
                     SetContext(container, "team", ReferenceValue(team));
@@ -689,18 +800,23 @@ namespace SeasonReview
                     else contextValue = TypedValue.Create(Convert.ToInt32(context.Value));
                     SetContext(container, context.Key, contextValue);
                 }
-                var span = Il2CppMemory.AsSpan(container + ".src");
+                var span = Il2CppMemory.AsSpan(SourceName(container, _privateCount - 1));
                 var key = _bindings.Set(ref span, holder, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
 
-                var record = new GameRecord
+                var record = work.Request.GameRecord.BorrowedMatchRow ? _matchBuffer.Record() : new GameRecord
                 {
                     IsAwardDefinition = itemSpec.AwardEntry && payloadType != null && GameBindings.IsAwardDefinition(payloadType),
                 };
                 work.Records.Add(record);
                 if (itemSpec.OwnerTeamContext) _containerOf[record] = container;
                 if (itemSpec.KeepPayload) _payloadOf[record] = wrapped ?? ReferenceValue(payload);
-                if (wrapped != null) record.Values["."] = wrapped.AsString();
-                Flatten(record, "", wrapped);
+                if (wrapped != null)
+                {
+                    record.Values["."] = wrapped.AsString();
+                    // Expand the already-unwrapped value. Do not read a second
+                    // IL2CPP wrapper for the same player or keep a native object.
+                    Flatten(record, "", wrapped, names: _matchBuffer != null ? _matchNames : null, payload: payload);
+                }
                 _scopes.Enqueue(new Scope { Root = key, Spec = itemSpec, GameRecord = record, TypeName = payloadType, TeamContext = team });
             }
             catch (Exception e)
@@ -722,6 +838,17 @@ namespace SeasonReview
             _bindings.Set(ref span, value, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
         }
 
+        // Bounded managed field labels, checked by exact name after filtering.
+        // Never cache mutable match values, native pointers, or IDs across saves.
+        private static readonly Dictionary<string, string> StatPaths = new(StringComparer.Ordinal);
+        private static string StatPath(string name)
+        {
+            if (StatPaths.TryGetValue(name, out var path)) return path;
+            path = "Stats." + name;
+            if (StatPaths.Count < 96) StatPaths.Add(name, path);
+            return path;
+        }
+
         private static bool ReadsAwardHistory(Spec spec, string type) =>
             spec.AwardHistory || spec.AwardEntry && GameBindings.IsAwardDefinition(type);
 
@@ -729,11 +856,12 @@ namespace SeasonReview
         /// Some values are small records (property id -> value) delivered in one piece. Their
         /// fields are copied into the record as "path.FieldName"; hidden values are skipped.
         /// </summary>
-        private static void Flatten(GameRecord record, string path, TypedValue value, int depth = 0)
+        private static void Flatten(GameRecord record, string path, TypedValue value, int depth = 0, bool directOnly = false,
+            Dictionary<uint, string> names = null, Il2CppSystem.Object payload = null)
         {
             try
             {
-                var dynamic = value?.Get()?.TryCast<DynamicReference>();
+                var dynamic = (payload ?? value?.Get())?.TryCast<DynamicReference>();
                 if (dynamic == null) return;
                 var dictionary = dynamic.Cast<Il2CppSystem.Collections.Generic.Dictionary<uint, TypedValue>>();
                 int count = dictionary.Count;
@@ -743,12 +871,21 @@ namespace SeasonReview
                 var identifiers = Bindings.Node.s_propertyIdentifierSet;
                 foreach (uint id in keys)
                 {
-                    string name = identifiers?.GetInfo(id)?.Name ?? ("#" + id);
-                    if (HiddenValues.IsHidden(name)) continue;
+                    string name;
+                    if (names == null || !names.TryGetValue(id, out name))
+                    {
+                        name = identifiers?.GetInfo(id)?.Name;
+                        if (name != null && HiddenValues.IsHidden(name)) continue;
+                        if (name != null && names != null && names.Count < 256)
+                            names[id] = name;
+                        name ??= "#" + id;
+                    }
+                    else if (HiddenValues.IsHidden(name)) continue;
                     if (!dictionary.TryGetValue(id, out var field) || field == null) continue;
-                    string fieldPath = path.Length == 0 ? name : path + "." + name;
+                    string fieldPath = path.Length == 0 ? name : path == "Stats" ? StatPath(name) : path + "." + name;
                     record.Values[fieldPath] = field.AsString();
-                    if (depth < 2) Flatten(record, fieldPath, field, depth + 1); // records inside records
+                    // A short tick consumes only direct Stats.<name> answers.
+                    if (!directOnly && depth < 2) Flatten(record, fieldPath, field, depth + 1, names: names); // records inside records
                 }
             }
             catch (Exception) { /* not a record, or not readable: keep the plain value */ }
@@ -766,7 +903,8 @@ namespace SeasonReview
             if (list != null && collection != null)
             {
                 whole = collection.Count;
-                int count = Math.Min(collection.Count, max);
+                int count = Math.Min(whole, max);
+                if (count > 0) result.Capacity = count;
                 for (int i = 0; i < count; i++) result.Add(list[i]);
                 return result;
             }
@@ -789,6 +927,7 @@ namespace SeasonReview
         {
             if (_cleaningUp) return;
             _cleaningUp = true;
+            if (timedOut && _league != null) _result = null; // do not publish a partial roster
             // Some values legitimately never answer (e.g. the competition of an objective that
             // has none), so unanswered values are only worth a warning on a hard timeout.
             if (timedOut)
@@ -812,9 +951,32 @@ namespace SeasonReview
                 if (key.IsValid()) _bindings.Unbind(ref key, _callback);
             }
             catch (Exception) { /* node may already be gone */ }
+
+            if (_freeRequests.Count >= 384) return;
+            request.Key = default;
+            request.Path = null;
+            request.GameRecord = null;
+            request.List = null;
+            request.TeamContext = null;
+            request.Expanding = false;
+            request.Deadline = 0;
+            _freeRequests.Push(request);
         }
 
-        private string ContainerName(int index) => PrivateRoot + "." + index.ToString("X");
+        // Names are private to each reader, independent of the save and game object IDs.
+        // Reuse the same string at creation and removal without retaining a binding.
+        private readonly string[] _containers = new string[128];
+        private readonly string[] _sources = new string[128];
+        private string SourceName(string container, int index)
+        {
+            if ((uint)index >= (uint)_sources.Length) return container + ".src";
+            return _sources[index] ??= container + ".src";
+        }
+        private string ContainerName(int index)
+        {
+            if ((uint)index >= (uint)_containers.Length) return PrivateRoot + "." + index.ToString("X");
+            return _containers[index] ??= PrivateRoot + "." + index.ToString("X");
+        }
 
         private void RemoveNode(string path)
         {
@@ -834,6 +996,7 @@ namespace SeasonReview
             if (_privateCount > 0) RemoveNode(PrivateRoot);
             var done = _done;
             var result = _result;
+            _league = null;
             _bindings = null;
             _owner = null;
             _done = null;
@@ -841,8 +1004,21 @@ namespace SeasonReview
             _result = null;
             _cleaningUp = false;
 
+            // A completion handler can start another read. Detach before invoking
+            // it and recycle only our own buffer, including cancel/exception paths.
+            var buffer = _matchBuffer;
+            _matchBuffer = null;
+            _matchNames.Clear();
             try { done?.Invoke(result); }
             catch (Exception e) { Plugin.L.LogWarning($"Result handler failed: {e}"); }
+            finally
+            {
+                if (buffer != null)
+                {
+                    buffer.Reset();
+                    _spareBuffer ??= buffer;
+                }
+            }
         }
 
         /// <summary>The game's UI binding tree, or null when no game is running.</summary>
@@ -909,6 +1085,38 @@ namespace SeasonReview
             catch (Exception e) { _dayFail++; _dayTree = IntPtr.Zero; Plugin.L.LogWarning("Yagobi: FM day subscription failed (" + _dayFail + "/3): " + e.Message); return null; }
         }
 
+        // Sample the three busy flags in a single walk. No wrapper, key or node survives the call.
+        internal const long UnknownGame = -1;
+        internal static long ReadBusyState(Bindings bindings, out bool processing, out bool match)
+        {
+            processing = match = false;
+            if (bindings == null) return 0;
+            try
+            {
+                var game = FindGameNode(bindings);
+                if (game == null) return 0;
+                for (var child = game.FirstChild; child != null; child = child.NextSibling)
+                {
+                    string name = child.Name;
+                    if (name == "GameProcessing") processing = child.Value?.AsString() == "True";
+                    else if (name == "IsDuringMatch" || name == "IsViewingMatch")
+                        match |= child.Value?.AsString() == "True";
+                    if (processing || match) break;
+                }
+                // bg-gate-v1 (Fable so2 FIX-1): a game node whose pointer can't be read is still a game → fixed non-zero id, so the
+                // background gate falls back to the processing/match flags alone instead of holding every refresh.
+                long id = game.Value?.Get()?.Pointer.ToInt64() ?? 0;
+                return id != 0 ? id : UnknownGame;
+            }
+            catch (Exception)
+            {
+                // Retain the old busy guard on partial binding trees. Retry on the next sample.
+                processing = Peek(bindings, "GameProcessing") == "True";
+                match = Peek(bindings, "IsDuringMatch") == "True" || Peek(bindings, "IsViewingMatch") == "True";
+                return UnknownGame;   // bg-gate-v1
+            }
+        }
+
         /// <summary>
         /// Reads an already-bound path under the game's "game" node.
         /// </summary>
@@ -917,13 +1125,18 @@ namespace SeasonReview
             try
             {
                 var node = FindGameNode(bindings);
-                foreach (var part in name.Split('.'))
+                var path = name.AsSpan();
+                while (true)
                 {
+                    int dot = path.IndexOf('.');
+                    var part = dot < 0 ? path : path.Slice(0, dot);
                     var child = node?.FirstChild;
-                    while (child != null && !string.Equals(child.Name, part, StringComparison.Ordinal))
+                    while (child != null && !part.SequenceEqual(child.Name.AsSpan()))
                         child = child.NextSibling;
                     if (child == null) return null;
                     node = child;
+                    if (dot < 0) break;
+                    path = path.Slice(dot + 1);
                 }
                 return node?.Value?.AsString();
             }

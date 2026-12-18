@@ -16,7 +16,7 @@ namespace SeasonReview
     internal static class TacWatch
     {
         /// <summary>Environment.TickCount when FM's tactics screen opened in a match; 0 = closed.</summary>
-        internal static volatile int OpenAt;
+        internal static int OpenAt { get => LivePublished.TacAt; set => LivePublished.TacAt = value; }
         /// <summary>Set by SubWriter just before it sends FM's tactics events itself.</summary>
         internal static volatile int OwnUntil;
         private static bool _reg;

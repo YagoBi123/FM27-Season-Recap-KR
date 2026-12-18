@@ -1,4 +1,4 @@
-﻿FM27 시즌 결산 KR [AI판 · 내 AI로 팬 글·인터뷰·칼럼] v6.0.19 (Install_FM27_AI.cmd로 설치 → AI_연결_도우미.cmd로 AI 연결)
+﻿FM27 시즌 결산 KR [AI판 · 내 AI로 팬 글·인터뷰·칼럼] v6.0.36 (Install_FM27_AI.cmd로 설치 → AI_연결_도우미.cmd로 AI 연결)
 Windows 64비트 · Steam판 Football Manager 27
 
 설치하기
@@ -49,5 +49,4 @@ FM27이 안 켜지거나 튕길 때도 돼요: 야고비의 "FM27을 기다리�
 FM27 종료 후 게임 폴더 안 BepInEx\plugins\SeasonRecapAI 폴더만 삭제하거나 원래버전으로_되돌리기.cmd를 실행하면 됩니다. 다른 모드도 사용하는 BepInEx 폴더는 유지하세요.
 
 상세 안내   SeasonRecap\README.md
-미리보기   SeasonRecap\preview.html
-화면 예시   SeasonRecap\examples\screenshots (11장)
+화면 예시   https://github.com/YagoBi123/FM27-Season-Recap-KR (첫 화면에 사진이 있어요)

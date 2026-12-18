@@ -1,0 +1,754 @@
+/* v6-bsv.css — biseo-look-v1 (switch word: bsv)
+ * 1. 종류 꼬리표 색 고정 (.co-cat / ev.tone: g 초록 · r 빨강 · y 노랑 · o 주황 · '' 회색, 대비 >= 4.5:1)
+ * 2. ▶ 다음 할 일 줄 (.co-nx / ev.nx: 본문 아래 노란 굵은 줄, 밝은 세트 paper·day 및 라이트 테마에서는 짙은 황금갈색 #704300)
+ * 3. 설정 › 비서 '말 양' 묶음 (.co-set .co-amt: '얼마나 자주' 바로 아래 '지금' + 종류별 4줄 + 색 칩 + 한 줄 설명)
+ * 4. 자막 창(?overlay=1&cap=1) 방송 자막 A 유지 + ⚙ 옆 '10분 조용히' 버튼 (남은 분 표시)
+ * 규칙: 자막 창 색 키 보호 — 흐린 그림자 · rgba · opacity · blur 금지 (단색 #RRGGBB만 사용). 애니메이션 추가 금지. :has() 금지.
+ */
+
+/* ── 1. 고정 종류 꼬리표 칩 (.co-cat: 모든 화면·스킨·중계 세트 공통 단색, WCAG >= 5.4:1) ── */
+html.bsv-on .co-cat,
+html.overlay #ovRoot.cap.bsv.bsv .co-cat,
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h .op-cat.co-cat,
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovc-mo .ovc-h .op-cat.co-cat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid #2b3342 !important;
+  background: #3d4656 !important;
+  color: #ffffff !important;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+html.bsv-on .co-cat.t-g,
+html.bsv-on .co-cat[data-tone="g"],
+html.overlay #ovRoot.cap.bsv.bsv .co-cat.t-g,
+html.overlay #ovRoot.cap.bsv.bsv .co-cat[data-tone="g"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h .op-cat.co-cat[data-tone="g"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovc-mo .ovc-h .op-cat.co-cat[data-tone="g"] {
+  background: #147a38 !important;
+  border-color: #0e5c29 !important;
+  color: #ffffff !important;
+}
+
+html.bsv-on .co-cat.t-r,
+html.bsv-on .co-cat[data-tone="r"],
+html.overlay #ovRoot.cap.bsv.bsv .co-cat.t-r,
+html.overlay #ovRoot.cap.bsv.bsv .co-cat[data-tone="r"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h .op-cat.co-cat[data-tone="r"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovc-mo .ovc-h .op-cat.co-cat[data-tone="r"] {
+  background: #c81e2b !important;
+  border-color: #98141e !important;
+  color: #ffffff !important;
+}
+
+html.bsv-on .co-cat.t-y,
+html.bsv-on .co-cat[data-tone="y"],
+html.overlay #ovRoot.cap.bsv.bsv .co-cat.t-y,
+html.overlay #ovRoot.cap.bsv.bsv .co-cat[data-tone="y"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h .op-cat.co-cat[data-tone="y"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovc-mo .ovc-h .op-cat.co-cat[data-tone="y"] {
+  background: #f2c138 !important;
+  border-color: #c29616 !important;
+  color: #14100a !important;
+}
+
+html.bsv-on .co-cat.t-o,
+html.bsv-on .co-cat[data-tone="o"],
+html.overlay #ovRoot.cap.bsv.bsv .co-cat.t-o,
+html.overlay #ovRoot.cap.bsv.bsv .co-cat[data-tone="o"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h .op-cat.co-cat[data-tone="o"],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovc-mo .ovc-h .op-cat.co-cat[data-tone="o"] {
+  background: #f08224 !important;
+  border-color: #bd5e0e !important;
+  color: #161008 !important;
+}
+
+html.bsv-on .co-cat.t-0,
+html.bsv-on .co-cat[data-tone=""],
+html.overlay #ovRoot.cap.bsv.bsv .co-cat.t-0,
+html.overlay #ovRoot.cap.bsv.bsv .co-cat[data-tone=""],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h .op-cat.co-cat[data-tone=""],
+html body.ysw-ovset.ysw-ovset.ysw-ovset .ovc-mo .ovc-h .op-cat.co-cat[data-tone=""] {
+  background: #3d4656 !important;
+  border-color: #2b3342 !important;
+  color: #ffffff !important;
+}
+
+/* ── 2. ▶ 다음 할 일 줄 (.co-nx: ev.nx 있을 때만 렌더, 빈 공간 없음) ── */
+html.bsv-on .co-nx,
+html.overlay #ovRoot.cap.bsv.bsv .co-nx {
+  display: block;
+  margin: 4px 0 0;
+  padding: 0;
+  font-weight: 800;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #f5c438;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-shadow: none !important;
+}
+
+html.bsv-on .sbh-co .co-cat {
+  margin: 0 2px;
+  flex: none;
+}
+
+html.bsv-on body.v6 #sbSlim .sbh-co.has-nx {
+  flex-wrap: wrap !important;
+  height: auto !important;
+  min-height: 38px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+html.bsv-on body.v6 #sbSlim .sbh-co.has-nx > span {
+  flex: 0 1 auto;
+  max-width: calc(100% - 210px);
+}
+
+html.bsv-on .sbh-co .co-nx {
+  flex: 0 0 100%;
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  text-align: center;
+  color: #f5c438;
+}
+
+html.bsv-on .co-box .co-b > b .co-cat {
+  margin-left: 6px;
+}
+
+html.bsv-on .sbx-co .co-box > .co-b > .co-nx {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  padding: 0 2px;
+  font-size: 13.5px;
+  color: #f5c438;
+}
+
+html.bsv-on .dk-co > span {
+  flex: 1;
+  min-width: 0;
+}
+
+html.bsv-on .dk-co em.co-cat {
+  margin-right: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+
+html.bsv-on .dk-co .co-nx {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #f5c438;
+}
+
+html.bsv-on .ovf-pin .co-nx,
+html.bsv-on .ovc-mo .co-nx {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #f5c438;
+}
+
+/* 밝은 테마 · 밝은 중계 세트(paper, day)에서 ▶ 다음 할 일 가독성 보장 (#704300 >= 6.06:1) */
+html.bsv-on[data-theme="light"] .sbh:not(.sbbar) .sbh-co .co-nx,
+html.bsv-on[data-theme="light"] .dk-co .co-nx,
+html.bsv-on[data-theme="light"] .co-box:not(.co-live) .co-nx,
+html.bsv-on .sbx-retro .sbx-co .co-nx,
+html.bsv-on .sbx-l1 .sbx-co .co-nx,
+html.bsv-on .sbx-facup .sbx-co .co-nx,
+html.bsv-on .sbx-friendly .sbx-co .co-nx,
+html body.ysk-ovset-paper .ovf-pin .co-nx,
+html body.ysk-ovset-day .ovf-pin .co-nx,
+html body.ysk-ovset-paper .ovc-mo .co-nx,
+html body.ysk-ovset-day .ovc-mo .co-nx,
+html body.ysk-ovset-paper .ov-coach .co-nx,
+html body.ysk-ovset-day .ov-coach .co-nx {
+  color: #704300 !important;
+}
+
+html.bsv-on .mtc-live .sbx-co .co-nx,
+html.bsv-on[data-theme="light"] .sbh.sbbar .sbh-co .co-nx {
+  color: #f5c438 !important;
+}
+
+/* ── 4. 웹 자막 창 (?overlay=1&cap=1) — 방송 자막 A (얼굴 겹침 + 노란 이름표) + ⚙ 옆 '10분 조용히' ── */
+/* 색 키 창 보호: 단색 #RRGGBB만, 흐린 그림자·rgba·opacity·blur·애니메이션 없음 */
+html.overlay #ovRoot.cap.bsv.bsv,
+html.overlay body:not([class*="ysk-ovset-"]) #ovRoot#ovRoot.cap.bsv.bsv:not(:empty) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+  padding: 12px 10px 8px 6px !important;
+  max-width: 760px !important;   /* cap-vw-v1 (#285): never vw here — the window is sized to this box, so a vw limit shrank it 16 px a tick */
+}
+
+html.overlay #ovRoot.cap.bsv.bsv *,
+html.overlay #ovRoot.cap.bsv.bsv *:before,
+html.overlay #ovRoot.cap.bsv.bsv *:after {
+  transition: none !important;
+  animation: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.idle .cap-row,
+html.overlay #ovRoot.cap.bsv.bsv.empty .cap-row {
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+/* capPh / capFs 비례 크기: st-a · st-c · st-line 모두 설정값을 따름 */
+html.overlay #ovRoot.cap.bsv.bsv .cap-ph {
+  zoom: var(--cap-zp, .667) !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-bd {
+  zoom: var(--cap-zf, .853) !important;
+}
+
+/* 방송 자막 A 기본 틀 (st-a, 상점 개별 자막 스킨 .skn 미착용 시) */
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  max-width: 100%;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-ph {
+  flex: none;
+  position: relative;
+  z-index: 3;
+  padding: 2px !important;
+  margin: 6px -18px 0 0 !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-ph .co-av {
+  width: 72px !important;
+  height: 72px !important;
+  border-radius: 50% !important;
+  border: 3px solid #f2b134 !important;
+  background-color: #1e222a !important;
+  box-shadow: 0 0 0 2px #161616 !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-ph .co-av.co-def {
+  background: #7a1f2b !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-ph .co-av.co-def:before {
+  font-size: 32px !important;
+  color: #ffffff !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  flex: 1 1 auto;
+  min-width: 340px;
+  max-width: 560px;   /* cap-vw-v1 (#285) */
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  margin: 10px 0 0 !important;
+  padding: 12px 14px 10px var(--cap-pad, 26px) !important;
+  background: #161616 !important;
+  border: 1px solid #2e2e2e !important;
+  border-left: 4px solid #f2b134 !important;
+  border-radius: 0 4px 4px 0 !important;
+  box-shadow: none !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd:before,
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd:after {
+  display: none !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-nm {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  margin: 0 0 5px 0 !important;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-nm {
+  margin: -23px -4px 6px -4px !important;
+}
+
+/* 노란 이름표 ('비서' / 지정 이름) */
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-nm b {
+  display: inline-flex !important;
+  align-items: center;
+  background: #f2b134 !important;
+  color: #14100a !important;
+  border: 1px solid #c98e1b !important;
+  border-radius: 3px !important;
+  padding: 2px 9px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  line-height: 1.3 !important;
+  box-shadow: none !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-nm .co-cat {
+  font-size: 12px !important;
+  padding: 2px 8px !important;
+  border-radius: 3px !important;
+  line-height: 1.3 !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-nm i {
+  display: inline-flex !important;
+  align-items: center;
+  background: #252932 !important;
+  color: #d8dde6 !important;
+  border: 1px solid #3a404d !important;
+  border-radius: 3px !important;
+  padding: 2px 7px !important;
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  line-height: 1.3 !important;
+  box-shadow: none !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a .cap-nm i:before {
+  content: none !important;
+}
+
+/* 자막 창 ⚙ + '10분 조용히' 버튼 묶음 */
+html.overlay #ovRoot.cap.bsv.bsv .cap-acts {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.co-cappv .cappv.cap.bsv.bsv .cap-acts {
+  display: none !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-acts button {
+  margin: 0 !important;
+  padding: 2px 8px !important;
+  height: 22px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 3px !important;
+  border: 1px solid #3c4352 !important;
+  background: #252932 !important;
+  color: #e8edf5 !important;
+  font-family: inherit;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-acts button:hover {
+  background: #323846 !important;
+  border-color: #f2b134 !important;
+  color: #ffffff !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-acts button.cap-gear {
+  width: 22px;
+  padding: 0 !important;
+  font-size: 12.5px !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-acts button.cap-qbtn.on {
+  background: #f2b134 !important;
+  border-color: #c98e1b !important;
+  color: #14100a !important;
+}
+
+/* 방송 자막 A 본문 및 ▶ 다음 할 일 줄 */
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) p {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #ededed !important;
+  font-size: 16.5px !important;
+  line-height: 1.45 !important;
+  font-weight: 600 !important;
+  max-width: none !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 3 !important;
+  overflow: hidden !important;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.full.st-a:not(.skn) p {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-bd p .op-hl {
+  font-weight: 800;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .cap-bd p .op-rs {
+  opacity: 1 !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) p .op-rs {
+  color: #cfcfcf !important;
+  font-weight: 500;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) p .con {
+  color: #f5c438 !important;
+  font-weight: 800;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv .co-nx {
+  /* biseo-merge (Fable #6): the caption window is colour-keyed, so the ▶ line gets its own solid plate */
+  display: inline-block !important;
+  background: #161616 !important;
+  padding: 2px 8px !important;
+  border-radius: 4px !important;
+  margin: 5px 0 0 !important;
+  font-size: 14.5px !important;
+  line-height: 1.38 !important;
+  font-weight: 800 !important;
+  color: #f5c438 !important;
+}
+
+/* st-c / st-line 및 상점 스킨(.skn) 호환 */
+html.overlay #ovRoot.cap.bsv.bsv.st-c {
+  width: max-content !important;   /* cap-vw-v1 (#285): auto followed the window */
+  min-width: 0 !important;
+  max-width: 560px !important;   /* cap-vw-v1 (#285) */
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-c .cap-row {
+  width: auto !important;
+  min-width: 320px;
+  max-width: 520px;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-line .cap-bd {
+  flex-wrap: wrap;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-line .cap-nm {
+  display: flex !important;
+  width: 100%;
+  margin: 0 0 2px 0 !important;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.st-line .co-nx {
+  flex: 0 0 100%;
+  order: 3;
+}
+
+html.overlay #ovRoot.cap.bsv.bsv.skn .co-nx {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: #161616 !important;
+  border: 1px solid #3a3220 !important;
+  color: #f5c438 !important;
+}
+
+/* ── 중계 세트 7종 대응 (단색 #RRGGBB만 사용, 특히 밝은 세트 paper · day 대비 >= 4.5:1) ── */
+html.overlay body.ysk-ovset-night #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  background: #0a1222 !important;
+  border-color: #1f3b5c !important;
+  border-left-color: #6fd0ff !important;
+}
+html.overlay body.ysk-ovset-night #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p { color: #e4f1fb !important; }
+html.overlay body.ysk-ovset-night #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p .op-rs { color: #b8cde0 !important; }
+
+html.overlay body.ysk-ovset-hall #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  background: #141110 !important;
+  border-color: #6e5a33 !important;
+  border-left-color: #d6b25e !important;
+}
+html.overlay body.ysk-ovset-hall #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p { color: #f3ead6 !important; }
+html.overlay body.ysk-ovset-hall #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p .op-rs { color: #d6c8a9 !important; }
+
+html.overlay body.ysk-ovset-terrace #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  background: #17101a !important;
+  border-color: #3d2c44 !important;
+  border-left-color: #f2b632 !important;
+}
+html.overlay body.ysk-ovset-terrace #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p { color: #fbefe8 !important; }
+html.overlay body.ysk-ovset-terrace #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p .op-rs { color: #decbc9 !important; }
+
+html.overlay body.ysk-ovset-chalk #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  background: #17271f !important;
+  border-color: #2d4a3b !important;
+  border-left-color: #ffd86b !important;
+}
+html.overlay body.ysk-ovset-chalk #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p { color: #f3f6ef !important; }
+html.overlay body.ysk-ovset-chalk #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p .op-rs { color: #cdd8c9 !important; }
+
+html.overlay body.ysk-ovset-led #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  background: #050505 !important;
+  border-color: #3a2a10 !important;
+  border-left-color: #ffb000 !important;
+}
+html.overlay body.ysk-ovset-led #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p { color: #ffe8b0 !important; }
+html.overlay body.ysk-ovset-led #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) p .op-rs { color: #ffcf73 !important; }
+
+/* 밝은 세트 1: paper (#efe9dc 종이 바탕) */
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-ph .co-av {
+  border-color: #16130f !important;
+  box-shadow: 0 0 0 2px #efe9dc !important;
+}
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd,
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv.st-c:not(.skn) .cap-row,
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv.st-line:not(.skn) .cap-row {
+  background: #efe9dc !important;
+  border-color: #16130f !important;
+  border-left: 4px solid #c8102e !important;
+}
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) p {
+  background: transparent !important;
+  color: #16130f !important;
+}
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) p .op-rs {
+  color: #3b342c !important;
+}
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) p .con {
+  color: #b01028 !important;
+}
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .cap-nm i {
+  background: #dfd7c5 !important;
+  border-color: #b7ad98 !important;
+  color: #16130f !important;
+}
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .cap-acts button:not(.on) {
+  background: #dfd7c5 !important;
+  border-color: #9e937d !important;
+  color: #16130f !important;
+}
+html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .co-nx {
+  background: #efe9dc !important;
+  color: #704300 !important;
+}
+
+/* 밝은 세트 2: day (#f6f8fb 주간 중계 바탕) */
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-ph .co-av {
+  border-color: #b0122f !important;
+  box-shadow: 0 0 0 2px #f6f8fb !important;
+}
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd,
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv.st-c:not(.skn) .cap-row,
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv.st-line:not(.skn) .cap-row {
+  background: #f6f8fb !important;
+  border-color: #b8c4d4 !important;
+  border-left: 4px solid #b0122f !important;
+}
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) p {
+  background: transparent !important;
+  color: #0f1b2d !important;
+}
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) p .op-rs {
+  color: #334155 !important;
+}
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) p .con {
+  color: #b0122f !important;
+}
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .cap-nm i {
+  background: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f1b2d !important;
+}
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .cap-acts button:not(.on) {
+  background: #e2e8f0 !important;
+  border-color: #b8c4d4 !important;
+  color: #0f1b2d !important;
+}
+html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .co-nx {
+  background: #f6f8fb !important;
+  color: #704300 !important;
+}
+
+/* ── 3. 설정 › 비서 '말 양' 묶음 (openCoachSettings .co-amt) ── */
+html.bsv-on .co-set .co-row.co-freq-head {
+  padding-bottom: 8px;
+}
+
+html.bsv-on .co-set .co-row.co-amt {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: center;
+  margin: 0 -6px;
+  padding: 8px 10px;
+  background: var(--soft, #1a2230);
+  border-top: 1px solid var(--line, #2a3344);
+  border-left: 3px solid var(--acc, #f2b134);
+}
+
+html.bsv-on .co-set .co-row.co-amt.co-amt-first {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, #2a3344);
+  border-radius: 10px 10px 0 0;
+}
+
+html.bsv-on .co-set .co-row.co-amt.co-amt-now {
+  background: var(--panel, #141b26);
+  border-bottom: 1px solid var(--line, #2a3344);
+}
+
+html.bsv-on .co-set .co-row.co-amt.co-amt-last {
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line, #2a3344);
+  border-radius: 0 0 10px 10px;
+}
+
+html.bsv-on .co-set .co-row.co-amt > label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+html.bsv-on .co-set .co-row.co-amt .co-amt-kicker {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--line, #2a3344);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink, #eef2f8);
+}
+
+html.bsv-on .co-set .co-row.co-amt .co-amt-kicker small {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted, #9aa4b6);
+}
+
+html.bsv-on .co-set .co-row.co-amt .co-now-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: #2b3342;
+  border: 1px solid #3d475a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+html.bsv-on .co-set .co-row.co-amt .co-cat {
+  min-width: 104px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+html.bsv-on .co-set .co-row.co-amt > .seg {
+  justify-self: start;
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+html.bsv-on .co-set .co-row.co-amt > .seg button[data-coamt-v="quiet"].on,
+html.bsv-on .co-set .co-row.co-amt > .seg button[data-coval="quiet"].on {
+  background: #f2b134 !important;
+  border-color: #c98e1b !important;
+  color: #14100a !important;
+  font-weight: 800;
+}
+
+html.bsv-on .co-set .co-row.co-amt > .co-hint {
+  grid-column: 2;
+  margin: 0 !important;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted, #9aa4b6);
+}
+
+@media (max-width: 640px) {
+  html.bsv-on .co-set .co-row.co-amt {
+    grid-template-columns: 1fr;
+  }
+  html.bsv-on .co-set .co-row.co-amt > .co-hint {
+    grid-column: 1;
+  }
+}
+
+/* biseo-merge: 잠시 쉬기 row — button sized to its words, hint under the button (not under the label) */
+html.bsv-on .co-set .co-row.co-amt > button[data-comute] {
+  justify-self: start;
+  width: auto;
+  padding: 4px 14px;
+}
+html.bsv-on .co-set .co-row.co-amt > small {
+  grid-column: 2;
+}
+
+/* cap-vw-v1 (#285): a width the user set by dragging the right edge (ov-bw) wins over the caps above */
+html.overlay.ov-bw body #ovRoot#ovRoot.cap.bsv.bsv:not(.cap-vw-x),
+html.overlay.ov-bw body:not([class*="ysk-ovset-"]) #ovRoot#ovRoot.cap.bsv.bsv:not(:empty):not(.cap-vw-x) {
+  max-width: none !important;
+}
+html.overlay.ov-bw #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  max-width: none;
+}
+html.overlay.ov-bw body #ovRoot#ovRoot.cap.bsv.bsv.st-c {
+  width: var(--ovbw) !important;
+}
+html.overlay.ov-bw #ovRoot.cap.bsv.bsv.st-c .cap-row {
+  max-width: none;
+}
+html.overlay.ov-bw #ovRoot.cap.bsv.bsv .cap-bd {
+  min-width: 0;
+}
+
+/* rooms-r2 (folded from v6-r2.css, 12-15: one less request at start) */
+/* v6-r2.css · rooms round 2 look (Gemini r2v, minified) */
+details.np1-fold,details.hm-ha-more,details.lr-more,details.tr-past,details.ps-explain,details.pc-ai,.hm-ha-more details,.lr-more details,.tr-past details,.ps-explain details,.pc-ai details{margin-top:8px;border-top:1px solid var(--line,rgba(148,163,184,.16));padding-top:6px;min-width:0}details.np1-fold>summary,details.hm-ha-more>summary,details.lr-more>summary,details.tr-past>summary,details.ps-explain>summary,details.pc-ai>summary{list-style:none;display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 4px;font-size:12px;font-weight:700;color:var(--muted,#a9b6c9);cursor:pointer;user-select:none;border-radius:6px}details.np1-fold>summary::-webkit-details-marker,details.hm-ha-more>summary::-webkit-details-marker,details.lr-more>summary::-webkit-details-marker,details.tr-past>summary::-webkit-details-marker,details.ps-explain>summary::-webkit-details-marker,details.pc-ai>summary::-webkit-details-marker{display:none}details.np1-fold>summary::before,details.hm-ha-more>summary::before,details.lr-more>summary::before,details.tr-past>summary::before,details.ps-explain>summary::before,details.pc-ai>summary::before{content:"▸";display:inline-block;width:11px;font-size:12px;color:var(--faint,#8794a8)}details[open].np1-fold>summary::before,details[open].hm-ha-more>summary::before,details[open].lr-more>summary::before,details[open].tr-past>summary::before,details[open].ps-explain>summary::before,details[open].pc-ai>summary::before{content:"▾";color:var(--acc)}details.np1-fold>summary:hover,details.hm-ha-more>summary:hover,details.lr-more>summary:hover,details.tr-past>summary:hover,details.ps-explain>summary:hover,details.pc-ai>summary:hover{color:var(--ink)}details.np1-fold[open]>*:not(summary),details.hm-ha-more[open]>*:not(summary),details.lr-more[open]>*:not(summary),details.tr-past[open]>*:not(summary),details.ps-explain[open]>*:not(summary),details.pc-ai[open]>*:not(summary){margin-top:8px}.hm-ha{display:grid;gap:7px;min-width:0}.hm-ha-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:22px;font-variant-numeric:tabular-nums}.hm-ha-row>b{font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap}.hm-ha-row[data-side="away"]>b{color:var(--muted)}.hm-ha-row>em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right}.hm-ha-row[data-side="home"]>em{color:var(--ink)}.hm-ha-bar{position:relative;display:block;height:10px;border-radius:5px;background:rgba(var(--acc-rgb,148,163,184),.14);overflow:hidden}.hm-ha-bar::after{content:"";display:block;height:100%;width:calc(clamp(0,var(--v,0),1) * 100%);border-radius:5px;background:var(--acc)}.hm-ha-row[data-side="away"] .hm-ha-bar{background:rgba(var(--uin28r,148,163,184),.16)}.hm-ha-row[data-side="away"] .hm-ha-bar::after{background:var(--uin28,#94a3b8)}.np1-head{padding-bottom:10px;margin-bottom:10px;border-bottom:2px solid currentColor;min-width:0}.card.paper .np1-head{border-bottom-color:rgba(61,54,43,.28)}.np1-head small,.np1-head .np1-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:11.5px;font-weight:700;opacity:.78;margin-bottom:4px}.np1-head h2,.np1-head h3,.np1-head strong{display:block;margin:0;font-size:19px;line-height:1.28;font-weight:900;letter-spacing:-.02em}.np1-head h3::before{display:none}.np1-cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 6px;font-variant-numeric:tabular-nums}.np1-cmp>div{padding:9px 12px;border-radius:8px;border:1px solid var(--line,rgba(148,163,184,.22));background:var(--soft,rgba(148,163,184,.08));min-width:0}.card.paper .np1-cmp>div{border-color:rgba(61,54,43,.2);background:rgba(61,54,43,.05)}.np1-cmp b,.np1-cmp strong{display:block;font-size:18px;line-height:1.2;font-weight:900;letter-spacing:-.01em}.np1-cmp small,.np1-cmp span,.np1-cmp em{display:block;margin-top:2px;font-style:normal;font-size:11.5px;font-weight:600;opacity:.78}.card.paper details.np1-fold{border-top-color:rgba(61,54,43,.2)}.card.paper details.np1-fold>summary{color:#574e40}.card.paper details.np1-fold>summary:hover{color:#221d16}.mc-tabs-fixed{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:40px;margin-bottom:12px;min-width:0}.mc-tabs-fixed [hidden]{display:none !important}.lr-pos{display:grid;gap:7px;min-width:0}.lr-pos-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:24px;font-variant-numeric:tabular-nums}.lr-pos-row>b,.lr-pos-row>span:first-child{font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap}.lr-bar{position:relative;display:block;height:9px;border-radius:999px;background:rgba(var(--ov,148,163,184),.12);overflow:hidden}.lr-bar::after{content:"";display:block;height:100%;width:calc(clamp(0,var(--v,0),1) * 100%);border-radius:999px;background:var(--muted,#94a3b8)}.lr-pos-row.good .lr-bar::after,.lr-pos-row[data-tone="good"] .lr-bar::after,.lr-bar.good::after{background:var(--c4ade80,var(--uic5_16_2,#22c55e))}.lr-pos-row.bad .lr-bar::after,.lr-pos-row[data-tone="bad"] .lr-bar::after,.lr-bar.bad::after{background:var(--cf87171,var(--uic1_14_2,#ef4444))}.lr-pos-row.warn .lr-bar::after,.lr-pos-row[data-tone="warn"] .lr-bar::after,.lr-bar.warn::after{background:var(--muted,#94a3b8)}.lr-pos-row>em,.lr-pos-row>small{font-style:normal;font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap;min-width:48px;text-align:right}.lr-pos-row.good>em,.lr-pos-row[data-tone="good"]>em{color:var(--c4ade80,var(--uic5_16_2,#4ade80))}.lr-pos-row.bad>em,.lr-pos-row[data-tone="bad"]>em{color:var(--cf87171,var(--uic1_14_2,#f87171))}.cmp-fit{display:grid;gap:6px;margin-top:8px;min-width:0}.cmp-fit-row{display:grid;grid-template-columns:22px minmax(64px,108px) minmax(56px,1fr) auto;align-items:center;gap:8px;min-height:24px;font-variant-numeric:tabular-nums}.cmp-fit-row .face,.cmp-fit-row img,.cmp-fit-row .initials{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;font-size:11px;font-weight:800;background:var(--soft);border:1px solid var(--line)}.cmp-fit-row>b,.cmp-fit-row>.nm{font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmp-fit-row[data-cur="1"]>b,.cmp-fit-row.is-cur>b{color:var(--muted);font-weight:600}.cmp-fit-bar{position:relative;display:block;height:8px;border-radius:4px;background:rgba(var(--acc-rgb,148,163,184),.14);overflow:hidden}.cmp-fit-bar::after{content:"";display:block;height:100%;width:calc(clamp(0,var(--v,0),1) * 100%);border-radius:4px;background:var(--acc)}.cmp-fit-row[data-cur="1"] .cmp-fit-bar::after,.cmp-fit-row.is-cur .cmp-fit-bar::after{background:var(--uin28,#94a3b8)}.cmp-fit-row[data-est="1"] .cmp-fit-bar,.cmp-fit-row.est .cmp-fit-bar,.cmp-fit-bar.est{border:1px dashed rgba(var(--acc-rgb,148,163,184),.55);background:transparent}.cmp-fit-row[data-est="1"] .cmp-fit-bar::after,.cmp-fit-row.est .cmp-fit-bar::after,.cmp-fit-bar.est::after{background:repeating-linear-gradient( 90deg,var(--acc) 0 5px,rgba(var(--acc-rgb,148,163,184),.22) 5px 8px )}.cmp-fit-row>em,.cmp-fit-row>.gr{font-style:normal;font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap;min-width:34px;text-align:right}.rc-venue{display:grid;gap:7px;margin:8px 0;min-width:0}.rc-venue-row{display:grid;grid-template-columns:7.6em minmax(80px,118px) minmax(0,1fr);align-items:center;gap:10px;min-height:24px;font-variant-numeric:tabular-nums}.rc-venue-row>b{font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap}.rc-venue-row[data-side="away"]>b{color:var(--muted)}.rc-venue-row>span,.rc-venue-row>em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}.rc-venue-bar{display:block;height:10px;border-radius:5px;overflow:hidden;background:linear-gradient( 90deg,var(--uic5_14_2,#22c55e) 0 calc(var(--w,0) * 100%),var(--uin28,#94a3b8) calc(var(--w,0) * 100%) calc((var(--w,0) + var(--d,0)) * 100%),var(--uic1_13_2,#ef4444) calc((var(--w,0) + var(--d,0)) * 100%) calc((var(--w,0) + var(--d,0) + var(--l,0)) * 100%),rgba(var(--ov,148,163,184),.12) calc((var(--w,0) + var(--d,0) + var(--l,0)) * 100%) 100% )}.tr-now{grid-column:1 / -1;align-self:start;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-radius:10px;border:1px solid rgba(var(--acc-rgb,240,178,60),.38);background:var(--soft,rgba(148,163,184,.08));font-size:13px;font-weight:700;color:var(--ink);margin-bottom:10px;font-variant-numeric:tabular-nums}.tr-now b{font-weight:900;font-size:13.5px}.tr-now .badge,.tr-now em{font-style:normal;display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:var(--acc);color:var(--on-acc,#0b101a)}.tr-now small{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}.rcv-basis{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;margin-bottom:5px;border-radius:999px;font-size:11px;line-height:1.35;font-weight:800;letter-spacing:-.01em;border:1px solid rgba(255,255,255,.24);background:rgba(15,23,42,.48);color:#f8fafc;white-space:nowrap}.rcv-basis[data-k="league"]{border-color:rgba(var(--acc-rgb,250,204,21),.65);background:rgba(var(--acc-rgb,250,204,21),.22);color:#ffffff}.rcv-basis[data-k="all"]{border-color:rgba(226,232,240,.36);background:rgba(15,23,42,.56);color:#e2e8f0}.ps-basis{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;font-size:11.5px;font-weight:700;color:var(--muted,#a9b6c9)}.ps-basis b,.ps-basis span.tag{padding:1px 7px;border-radius:5px;background:var(--soft);border:1px solid var(--line);color:var(--ink);font-size:11px;font-weight:800}.pc-mine{padding:14px 16px;border-radius:10px;border:1px solid var(--line);border-left:4px solid var(--acc);background:var(--panel);margin-bottom:10px;min-width:0}.pc-mine .pc-step,.pc-mine>small{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:rgba(var(--acc-rgb,245,158,11),.16);color:var(--acc);font-size:11.5px;font-weight:900;margin-bottom:6px}html[data-theme="light"] .lr-pos-row.good>em,html[data-theme="light"] .lr-pos-row[data-tone="good"]>em{color:var(--rt7,#15803d)}html[data-theme="light"] .lr-pos-row.bad>em,html[data-theme="light"] .lr-pos-row[data-tone="bad"]>em{color:var(--rt0,#c8352a)}html[data-theme="light"] .rcv-basis,.paper .rcv-basis,.is-light .rcv-basis{background:rgba(15,23,42,.08);border-color:rgba(15,23,42,.22);color:#0f172a}html[data-theme="light"] .rcv-basis[data-k="league"],.paper .rcv-basis[data-k="league"],.is-light .rcv-basis[data-k="league"]{background:rgba(var(--acc-rgb,180,83,9),.15);border-color:rgba(var(--acc-rgb,180,83,9),.5);color:#0f172a}html[data-theme="light"] .pc-mine .pc-step,html[data-theme="light"] .pc-mine>small{color:var(--ink);border:1px solid rgba(var(--acc-rgb,180,83,9),.45)}@media (max-width:1360px){.np1-head h2,.np1-head h3,.np1-head strong{font-size:17px}.np1-cmp{gap:8px}.np1-cmp>div{padding:8px 10px}.np1-cmp b,.np1-cmp strong{font-size:16px}.cmp-fit-row{grid-template-columns:22px minmax(54px,88px) minmax(44px,1fr) auto;gap:6px}.rc-venue-row{grid-template-columns:7.6em minmax(72px,98px) minmax(0,1fr);gap:8px}}
+.hx-swing{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--muted)}.hx-swing b{color:var(--ink);font-weight:900}

@@ -20,6 +20,36 @@ namespace SeasonReview
         private static volatile bool _running;
         private static int _port;
 
+        // dlg-v1: published on the main thread. A request can only select the currently
+        // loaded save, never supply a directory or a key for a different save.
+        internal sealed record LeagueContext(string Career, DateTime? Day, string Division, string Season);
+        internal static volatile LeagueContext CurrentLeague;
+
+        private static string LeagueJson(string target, bool teams)
+        {
+            var active = CurrentLeague;
+            int q = target.IndexOf('?');
+            if (q < 0 || string.IsNullOrWhiteSpace(active?.Career)) return "{}";
+            try
+            {
+                string requested = null;
+                bool peek = false;   // lrank-v1b (Fable c44 FIX-2): the scorer card only reads; it must not turn the 데이터랩 walk on
+                foreach (string part in target.Substring(q + 1).Split('&'))
+                {
+                    if (part == "peek=1") { peek = true; continue; }
+                    if (!part.StartsWith("c=", StringComparison.Ordinal)) continue;
+                    if (requested != null) return "{}";
+                    requested = Uri.UnescapeDataString(part.Substring(2).Replace('+', ' '));
+                }
+                if (!string.Equals(requested, active.Career, StringComparison.Ordinal)) return "{}";
+                if (!teams && !peek) LeagueSnapshot.Want(active.Career);
+                string json = teams ? LiveHub.LabTeamsJson(active.Career, active.Day, active.Division, active.Season)
+                    : LeagueSnapshot.Read(active.Career, active.Day, active.Division, active.Season);
+                return ReferenceEquals(CurrentLeague, active) && !string.IsNullOrEmpty(json) ? json : "{}";
+            }
+            catch (Exception) { return "{}"; }
+        }
+
         public static bool Running => _running;
         public static string Url => "http://127.0.0.1:" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/";
 
@@ -28,10 +58,12 @@ namespace SeasonReview
             try
             {
                 try { TacticBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".tactic-book.json"); } catch (Exception) { }   // tsc-v1: the recap reads it in every mode
+                try { PreviewBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".preview-book.json"); } catch (Exception) { }   // prv-book-v1: the recap reads it in every mode
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
                 LiveHub.ModVersion = Plugin.Version;
+                try { PiProbe.Configure(Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview")); } catch (Exception) { }
                 LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();
                 try { LeagueForm.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-form.json"); } catch (Exception) { }
                 try { MonthBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-months.json"); } catch (Exception) { }
@@ -78,6 +110,7 @@ namespace SeasonReview
 
         public static void Stop()
         {
+            CurrentLeague = null;
             _running = false;
             try { _listener?.Stop(); } catch (Exception) { }
         }
@@ -188,6 +221,26 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
+                    if (method == "GET" && path == "/api/infm/perf") { Send(stream, 200, "application/json; charset=utf-8", InFmPerf.Json); return; }
+                    if (path == "/api/infm/config")
+                    {
+                        if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
+                        if (method == "GET") { Send(stream, 200, "application/json; charset=utf-8", InFmCfg.ReadHttpJson()); return; }
+                        if (method == "POST")
+                        {
+                            if (length > InFmCfg.MaxConfigBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                            Send(stream, 200, "application/json; charset=utf-8", InFmCfg.SaveHttpJson(ReadBody(stream, rest, length, InFmCfg.MaxConfigBytes))); return;
+                        }
+                    }
+                    if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ if (target.IndexOf("chat=1", StringComparison.Ordinal) > 0) InFmPushStore.NoteWebChat(); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "POST" && path == "/api/infm/push")
+                    {
+                        // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
+                        if (length > InFmPushStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        InFmPushStore.Receive(ReadBody(stream, rest, length, InFmPushStore.MaxBodyBytes));
+                        Send(stream, 200, "application/json", "{\"ok\":true}");
+                        return;
+                    }
                     if (path == "/api/ingame")
                     {
                         // v5.16.4: the in-game season panel (its key, its pop-ups and notices) on or off, from Yagobi's settings.
@@ -224,6 +277,11 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
                         return;
                     }
+                    if (method == "GET" && (path == "/api/lab/league" || path == "/api/lab/teams"))
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", LeagueJson(target, path == "/api/lab/teams"));
+                        return;
+                    }
                     if (path == "/api/scout/world")
                     {
                         // world-v1 🌍 전체 선수 훑기 (영입 AI): POST ?go=1&scope=nation|cont&age=34&c=<career> starts (or carries on) the
@@ -249,10 +307,28 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? ScoutFilter.Queue(ReadBody(stream, rest, length)) : ScoutFilter.Status);
                         return;
                     }
+                    if (method == "GET" && path == "/api/tactics/pilocks")
+                    {
+                        // Snapshot only. No FM access and no probe start from HTTP.
+                        Send(stream, 200, "application/json; charset=utf-8", PiProbe.Json);
+                        return;
+                    }
                     if (path == "/api/tactics/mine")
                     {
                         // my-tac-v1: the tactic in use as FM's tactics screen shows it (read only); POST = read it again soon
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? MyTactic.Request() : MyTactic.Json);
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/preview/book")
+                    {
+                        // prv-book-v1: what the season preview said, for the in-FM recap's '시즌 전 예상' sentence
+                        Send(stream, 200, "application/json; charset=utf-8", PreviewBook.Save(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (path == "/api/preview")
+                    {
+                        // prv-fm-v1: last season's final table of our league + FM's media prediction for every team (read only); POST ?y=YYYY = read it
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? SeasonPreview.Request(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "") : SeasonPreview.Json);
                         return;
                     }
                     if (path == "/api/tactics/files")
@@ -411,6 +487,51 @@ namespace SeasonReview
         private static void Route(NetworkStream stream, string path, string inm = null, string target = null)
         {
             // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
+            // Pixel Town 3. Only literal bundled paths can reach SendFile.
+            switch (path)
+            {
+                case "/pt-atlas.webp": SendFile(stream, "pt-atlas.webp", "image/webp", inm); return;
+                case "/pt-buildings.webp": SendFile(stream, "pt-buildings.webp", "image/webp", inm); return;
+                case "/pt-events.webp": SendFile(stream, "pt-events.webp", "image/webp", inm); return;
+                case "/pt-facilities.webp": SendFile(stream, "pt-facilities.webp", "image/webp", inm); return;
+                case "/pt-heading.woff2": SendFile(stream, "pt-heading.woff2", "font/woff2", inm); return;
+                case "/pt-keepsakes.webp": SendFile(stream, "pt-keepsakes.webp", "image/webp", inm); return;
+                case "/pt-large.webp": SendFile(stream, "pt-large.webp", "image/webp", inm); return;
+                case "/pt-people.webp": SendFile(stream, "pt-people.webp", "image/webp", inm); return;
+                case "/pt-places.webp": SendFile(stream, "pt-places.webp", "image/webp", inm); return;
+                case "/pt-rooms-art.webp": SendFile(stream, "pt-rooms-art.webp", "image/webp", inm); return;
+                case "/pt-shops.webp": SendFile(stream, "pt-shops.webp", "image/webp", inm); return;
+                case "/pt-skylines.webp": SendFile(stream, "pt-skylines.webp", "image/webp", inm); return;
+                case "/pt-small.webp": SendFile(stream, "pt-small.webp", "image/webp", inm); return;
+                case "/pt-stadium-art.webp": SendFile(stream, "pt-stadium-art.webp", "image/webp", inm); return;
+                case "/pt-streets.webp": SendFile(stream, "pt-streets.webp", "image/webp", inm); return;
+                case "/pt-town-day.webp": SendFile(stream, "pt-town-day.webp", "image/webp", inm); return;
+                case "/pt-commute.webp": SendFile(stream, "pt-commute.webp", "image/webp", inm); return;
+                case "/pt-hub.webp": SendFile(stream, "pt-hub.webp", "image/webp", inm); return;
+                case "/pt-gallery.webp": SendFile(stream, "pt-gallery.webp", "image/webp", inm); return;
+                case "/pt-heirlooms.webp": SendFile(stream, "pt-heirlooms.webp", "image/webp", inm); return;
+                case "/pt-courts.webp": SendFile(stream, "pt-courts.webp", "image/webp", inm); return;
+                case "/pt-markets.webp": SendFile(stream, "pt-markets.webp", "image/webp", inm); return;
+                case "/pt-platforms.webp": SendFile(stream, "pt-platforms.webp", "image/webp", inm); return;
+                case "/pt-sm-01.webp": SendFile(stream, "pt-sm-01.webp", "image/webp", inm); return;
+                case "/pt-sm-02.webp": SendFile(stream, "pt-sm-02.webp", "image/webp", inm); return;
+                case "/pt-sm-03.webp": SendFile(stream, "pt-sm-03.webp", "image/webp", inm); return;
+                case "/pt-sm-04.webp": SendFile(stream, "pt-sm-04.webp", "image/webp", inm); return;
+                case "/pt-sm-05.webp": SendFile(stream, "pt-sm-05.webp", "image/webp", inm); return;
+                case "/pt-sm-06.webp": SendFile(stream, "pt-sm-06.webp", "image/webp", inm); return;
+                case "/pt-sm-07.webp": SendFile(stream, "pt-sm-07.webp", "image/webp", inm); return;
+                case "/pt-sm-08.webp": SendFile(stream, "pt-sm-08.webp", "image/webp", inm); return;
+                case "/pt-sm-derby.webp": SendFile(stream, "pt-sm-derby.webp", "image/webp", inm); return;
+                case "/pt-sm-down.webp": SendFile(stream, "pt-sm-down.webp", "image/webp", inm); return;
+                case "/pt-sm-final.webp": SendFile(stream, "pt-sm-final.webp", "image/webp", inm); return;
+                case "/pt-sm-rise.webp": SendFile(stream, "pt-sm-rise.webp", "image/webp", inm); return;
+                case "/pt-sm-safe.webp": SendFile(stream, "pt-sm-safe.webp", "image/webp", inm); return;
+                case "/pt-sm-win.webp": SendFile(stream, "pt-sm-win.webp", "image/webp", inm); return;
+                case "/pt-corridor9.webp": SendFile(stream, "pt-corridor9.webp", "image/webp", inm); return;
+                case "/pt-street9.webp": SendFile(stream, "pt-street9.webp", "image/webp", inm); return;
+                case "/pt-crafts9.webp": SendFile(stream, "pt-crafts9.webp", "image/webp", inm); return;
+                case "/pt-deco10.webp": SendFile(stream, "pt-deco10.webp", "image/webp", inm); return;
+            }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
             {
@@ -429,7 +550,8 @@ namespace SeasonReview
             {
                 case "/":
                 case "/index.html":
-                    SendFile(stream, "index.html", "text/html; charset=utf-8", inm);
+                case "/_ovmain.html": // ovmem: private entry, SAME origin and app bytes. Older servers answer 404.
+                    SendFile(stream, "index.html", "text/html; charset=utf-8", inm, path == "/_ovmain.html");
                     return;
                 case "/app.js":
                     SendFile(stream, "app.js", "text/javascript; charset=utf-8", inm);
@@ -443,7 +565,7 @@ namespace SeasonReview
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
                         + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") : "") + "}");   // flag-busy-v1
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}");   // flag-busy-v1
                     return;
                 case "/api/compat":
                     Send(stream, 200, "application/json; charset=utf-8", Compat.Json());
@@ -538,8 +660,14 @@ namespace SeasonReview
             return false;
         }
 
-        private static void SendFile(NetworkStream stream, string name, string type, string inm = null)
+        // These two policies isolate the main document's execution context while retaining localStorage
+        // and storage events across windows. Same-origin /report iframe also needs a compatible COEP.
+        private const string EmbedPolicy = "Cross-Origin-Embedder-Policy: credentialless\r\n";
+        private const string MainPolicy = "Cross-Origin-Opener-Policy: same-origin\r\n" + EmbedPolicy;
+
+        private static void SendFile(NetworkStream stream, string name, string type, string inm = null, bool isolatedMain = false)
         {
+            string policy = isolatedMain ? MainPolicy : "";
             byte[] bytes = null;
             string etag = null;
             try
@@ -550,7 +678,7 @@ namespace SeasonReview
                 {
                     var info = new FileInfo(file);
                     etag = Tag("d" + info.LastWriteTimeUtc.Ticks.ToString("x") + "-" + info.Length.ToString("x"));
-                    if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
+                    if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                     bytes = File.ReadAllBytes(file);
                 }
             }
@@ -558,7 +686,7 @@ namespace SeasonReview
             if (bytes == null)
             {
                 etag = Tag("r" + BuildTag.Trim('"') + "-" + name);
-                if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
+                if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                 try
                 {
                     using var resource = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name);
@@ -572,12 +700,12 @@ namespace SeasonReview
                 catch (Exception) { bytes = null; }
             }
             if (bytes == null) { Send(stream, 404, "text/plain", "missing " + name); return; }
-            Send(stream, 200, type, bytes, etag: etag);
+            Send(stream, 200, type, bytes, etag: etag, policy: policy);
         }
 
-        private static void NotModified(NetworkStream stream, string etag)
+        private static void NotModified(NetworkStream stream, string etag, string policy)
         {
-            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\nETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\n" + policy + "ETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
             stream.Write(bytes, 0, bytes.Length);
             stream.Flush();
             Finish(stream);
@@ -625,10 +753,10 @@ namespace SeasonReview
             return b.ToString();
         }
 
-        private static string ReadBody(NetworkStream stream, byte[] rest, int length)
+        private static string ReadBody(NetworkStream stream, byte[] rest, int length, int maxBytes = 32 * 1024)
         {
             if (length <= 0) return "";
-            length = Math.Min(length, 32 * 1024);
+            length = Math.Min(length, maxBytes);
             var body = new byte[length];
             int have = Math.Min(rest.Length, length);
             Array.Copy(rest, body, have);
@@ -642,13 +770,15 @@ namespace SeasonReview
         }
 
         private static void Send(NetworkStream stream, int status, string type, string body) =>
-            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""));
+            Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""),
+                policy: type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) ? EmbedPolicy : ""); // /report
 
-        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null)
+        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null, string policy = "")
         {
-            string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", _ => "Error" };
+            string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 413 => "Payload Too Large", _ => "Error" };
             var head = new StringBuilder();
             head.Append("HTTP/1.1 ").Append(status).Append(' ').Append(reason).Append("\r\n");
+            head.Append(policy);
             head.Append("Content-Type: ").Append(type).Append("\r\n");
             head.Append("Content-Length: ").Append(body.Length).Append("\r\n");
             if (etag != null) head.Append("ETag: ").Append(etag).Append("\r\nCache-Control: no-cache\r\n");

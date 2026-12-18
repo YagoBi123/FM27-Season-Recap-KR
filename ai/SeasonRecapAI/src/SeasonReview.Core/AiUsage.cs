@@ -16,7 +16,7 @@ namespace SeasonReview
     /// tools (Claude Code, Codex, Gemini CLI) do not, so theirs are estimated from the text length and marked "약".
     /// Kept in the person's app-data folder only.
     /// </summary>
-    internal static class AiUsage
+    internal static partial class AiUsage
     {
         internal sealed class Day { public int Req { get; set; } public long In { get; set; } public long Out { get; set; } public bool Est { get; set; } }
         internal sealed class Recent { public string At { get; set; } public string Ai { get; set; } public long In { get; set; } public long Out { get; set; } public bool Est { get; set; } }
@@ -25,6 +25,7 @@ namespace SeasonReview
             public Dictionary<string, Day> Days { get; set; } = new();
             public Dictionary<string, Day> ByAi { get; set; } = new();
             public List<Recent> Last { get; set; } = new();
+            public Dictionary<string, ToonEntry> Toon4 { get; set; } = new();
             public string Mode { get; set; } = "normal";
             public long DayLimit { get; set; }
             public long MonthLimit { get; set; }
@@ -64,7 +65,18 @@ namespace SeasonReview
             {
                 if (UsagePath == null) return;
                 Directory.CreateDirectory(Path.GetDirectoryName(UsagePath));
-                File.WriteAllText(UsagePath, JsonSerializer.Serialize(d), new UTF8Encoding(false));
+                // The issue ledger and aggregate counters must be replaced as one unit.
+                string next = UsagePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    using (var file = new FileStream(next, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        JsonSerializer.Serialize(file, d);
+                        file.Flush(true);
+                    }
+                    File.Move(next, UsagePath, true);
+                }
+                finally { try { File.Delete(next); } catch (Exception) { } }
             }
         }
 
@@ -88,17 +100,22 @@ namespace SeasonReview
                 if (outTok < 0) outTok = Estimate(answer);
                 lock (Gate)
                 {
-                    var d = Load(); var now = Now();
-                    void Add(Dictionary<string, Day> map, string k) { if (!map.TryGetValue(k, out var x)) map[k] = x = new Day(); x.Req++; x.In += inTok; x.Out += outTok; x.Est |= est; }
-                    Add(d.Days, DayKey(now));
-                    Add(d.ByAi, string.IsNullOrWhiteSpace(ai) ? "AI" : ai);
-                    d.Last.Insert(0, new Recent { At = now.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture), Ai = ai, In = inTok, Out = outTok, Est = est });
-                    if (d.Last.Count > 20) d.Last.RemoveRange(20, d.Last.Count - 20);
-                    foreach (var old in d.Days.Keys.Where(k => string.CompareOrdinal(k, DayKey(now.AddDays(-400))) < 0).ToList()) d.Days.Remove(old);
+                    var d = Load();
+                    Record(d, Now(), ai, inTok, outTok, est);
                     Store(d);
                 }
             }
             catch (Exception) { /* counting never stops the writing */ }
+        }
+
+        private static void Record(Data d, DateTime now, string ai, long inTok, long outTok, bool est)
+        {
+            void Add(Dictionary<string, Day> map, string k) { if (!map.TryGetValue(k, out var x)) map[k] = x = new Day(); x.Req++; x.In += inTok; x.Out += outTok; x.Est |= est; }
+            Add(d.Days, DayKey(now));
+            Add(d.ByAi, string.IsNullOrWhiteSpace(ai) ? "AI" : ai);
+            d.Last.Insert(0, new Recent { At = now.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture), Ai = ai, In = inTok, Out = outTok, Est = est });
+            if (d.Last.Count > 20) d.Last.RemoveRange(20, d.Last.Count - 20);
+            foreach (var old in d.Days.Keys.Where(k => string.CompareOrdinal(k, DayKey(now.AddDays(-400))) < 0).ToList()) d.Days.Remove(old);
         }
 
         private static (int Req, long Tok, bool Est) Sum(Data d, Func<string, bool> which)
@@ -114,9 +131,9 @@ namespace SeasonReview
             Data d;
             try { d = Load(); } catch (Exception) { return; }
             var now = Now(); string day = DayKey(now), month = day.Substring(0, 7);
-            if (d.DayLimit > 0 && Sum(d, k => k == day).Tok >= d.DayLimit)
+            if (d.DayLimit > 0 && Committed(d, day) >= d.DayLimit)
                 throw new InvalidOperationException("limit: 오늘 AI 사용 한도(" + Short(d.DayLimit) + " 토큰)에 닿아서 쓰지 않았어요. 위쪽 🤖 사용량에서 한도를 바꿀 수 있어요.");
-            if (d.MonthLimit > 0 && Sum(d, k => k.StartsWith(month, StringComparison.Ordinal)).Tok >= d.MonthLimit)
+            if (d.MonthLimit > 0 && Committed(d, month) >= d.MonthLimit)
                 throw new InvalidOperationException("limit: 이번 달 AI 사용 한도(" + Short(d.MonthLimit) + " 토큰)에 닿아서 쓰지 않았어요. 위쪽 🤖 사용량에서 한도를 바꿀 수 있어요.");
         }
 
@@ -151,6 +168,7 @@ namespace SeasonReview
                 ["month"] = Part(Sum(d, k => k.StartsWith(month, StringComparison.Ordinal)), m.In, m.Out),
                 ["all"] = Part(Sum(d, k => true), a.In, a.Out),
                 ["days"] = days,
+                ["toon4ReservedToday"] = Held(d, day), ["toon4ReservedMonth"] = Held(d, month),
                 ["byAi"] = new JsonArray(d.ByAi.OrderByDescending(x => x.Value.In + x.Value.Out).Select(x => (JsonNode)new JsonObject { ["ai"] = x.Key, ["req"] = x.Value.Req, ["tok"] = x.Value.In + x.Value.Out, ["est"] = x.Value.Est }).ToArray()),
                 ["last"] = new JsonArray(d.Last.Select(x => (JsonNode)new JsonObject { ["at"] = x.At, ["ai"] = x.Ai, ["tok"] = x.In + x.Out, ["est"] = x.Est }).ToArray()),
                 ["mode"] = Mode(), ["dayLimit"] = d.DayLimit, ["monthLimit"] = d.MonthLimit,

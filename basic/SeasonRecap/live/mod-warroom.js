@@ -9,35 +9,48 @@
   // v5.19: money in the game's own display currency. The *Raw numbers come in the game's base unit (pounds); the
   // value ranges and deal fees are already in what the game shows (원 on a Korean game), so only Raw ones are scaled.
   var WON = false;
-  function M(n) { n = +n || 0; var a = Math.abs(n); if (WON) return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.?0+$/, '') + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
+  function M(n, won) { n = +n || 0; var a = Math.abs(n); if (won == null ? WON : won) return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.(\d*?)0+$/, function (x, k) { return k ? '.' + k : ''; }) + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
   function midValue(pl) { var r = pl && pl.raw || pl || {}, a = Y.parseMoney(r.valueMin), b = Y.parseMoney(r.valueMax); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
 
+  // xai: use the same implied FM rate on both sides of the cart. A zero transfer budget can still have a wage rate.
+  function displayRate(mk) {
+    if (!/원/.test(String(mk.transferBudget || mk.wageBudget || ''))) return 0;
+    var shown = Y.parseMoney(mk.transferBudget), wage = Y.parseMoney(mk.wageBudget);
+    return (shown && +mk.transferBudgetRaw ? shown / mk.transferBudgetRaw : 0) || (wage && +mk.budgetRaw ? wage / mk.budgetRaw : 0);
+  }
+  function displayMoney(raw, rate) {
+    if (!rate && raw && Math.abs(raw) < 1e6 && raw % 1000) return (raw < 0 ? '-' : '') + '£' + Math.round(Math.abs(raw)).toLocaleString('en-GB');
+    return M(raw * (rate || 1), !!rate);
+  }
   // bud2wage-v1: transfer money left while the wage room is tight → where FM moves it (read-only, the player does it in FM).
   // FM spreads a moved sum over about a year of wages (seen on the test save: 13억 → about 0.25억 a week).
   function bud2wage(budget, wageLeft, wageCap) {
     if (!(budget > 0) || !(wageCap > 0) || wageLeft > wageCap * 0.05 || budget < wageCap * 0.5) return '';
     return '<p class="wr-hint">💡 이적 예산이 남아 있어요. <b>FM 재정 › 영입 예산 › 예산 조정</b>에서 이적 예산 일부를 주급 예산으로 옮길 수 있어요 · 남은 ' + M(budget) + ' 전부 옮기면 주급 여유 약 +' + M(budget / 52) + '/주 (정확한 비율은 FM 화면 기준)</p>';
   }
+  // bd-same-v1 (swp T3): Y.scTick = the same board as 스카우팅 even before it was opened
   function html(d) {
     var mk = d.market || {}, L = null; try { L = Y.windowLive(d); } catch (e) { L = null; }
     var budget = +mk.transferBudgetRaw || 0, start = +mk.transferBudgetStartRaw || 0, wageLeft = +mk.wageLeftRaw || 0, wageCap = +mk.budgetRaw || 0, wages = +mk.wagesRaw || 0;
     var R = 1;   // win-won-v1: deal amounts (window spent/got) are raw like the budgets, so they take the same rate
-    WON = /원/.test(String(mk.transferBudget || mk.wageBudget || ''));
-    if (WON) { var shown = Y.parseMoney(mk.transferBudget), rate = shown && budget ? shown / budget : 0; if (!rate) { var ws = Y.parseMoney(mk.wageBudget); rate = ws && wageCap ? ws / wageCap : 0; } if (rate) { budget *= rate; start *= rate; wageLeft *= rate; wageCap *= rate; wages *= rate; R = rate; } else WON = false; }
-    var Mo = null, S = null, slots = []; try { Mo = Y.scModel(d); S = Y.state.scS || Y.scStore(d); slots = Y.scSlots(d) || []; } catch (e) { Mo = null; }
+    var rate = displayRate(mk); WON = !!rate;
+    if (rate) { budget *= rate; start *= rate; wageLeft *= rate; wageCap *= rate; wages *= rate; R = rate; }
+    var Mo = null, S = null, slots = []; try { Mo = Y.scModel(d); S = Y.scTick ? Y.scTick(d) : Y.state.scS || Y.scStore(d); slots = Y.scSlots(d) || []; } catch (e) { Mo = null; }
     var by = {}; if (Mo) Mo.all.forEach(function (x) { by[x.key] = x; });
     // the board, by stage, with what each target would cost (the game's value range, middle)
     var board = S && S.board || {}, stages = Y.SC_STAGES.filter(function (s) { return s[0] !== 'drop'; });
-    var cost = 0, costN = 0, nEmp = 0, nW = 0;
+    var cost = 0, costN = 0, nEmp = 0, nW = 0, cnt = [];
     var cols = stages.map(function (st) {
       var ks = Object.keys(board).filter(function (k) { return board[k].st === st[0]; }).sort(function (a, b) { return (board[b].pr || 0) - (board[a].pr || 0); });
+      if (st[0] === 'talk' || st[0] === 'scout') ks.forEach(function (k) { var v0 = midValue(by[k]); if (v0) { cost += v0; costN++; } });   // sum-all-v1 (GPT swp T2): every target in the stage, not only the 6 shown
       var cards = ks.slice(0, st[0] === 'watch' ? 8 : 6).map(function (k) {
         var b = board[k], pl = by[k], v = midValue(pl);
-        if (st[0] === 'talk' || st[0] === 'scout') { if (v) { cost += v; costN++; } }
         var fits = v && budget ? (v <= budget ? 'ok' : v <= budget * 1.3 ? 'tight' : 'over') : '';
         return '<div class="wr-t ' + fits + '"' + (pl ? ' data-wrp="' + esc(k) + '" title="' + esc(b.name + ' · ' + (Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세' + (fits === 'over' ? ' · 남은 예산보다 비싸요' : fits === 'tight' ? ' · 예산 빠듯' : '')) + '"' : '') + '>' + (pl ? Y.scFace(pl, 'face xs') : '<i class="wr-in">' + esc((b.name || '?').charAt(0)) + '</i>') + '<span><b>' + esc(b.name || '') + '</b><small>' + (pl ? esc((Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세') : '명단에서 빠짐') + '</small></span>' + (v ? '<em>' + M(v) + '</em>' : '') + (b.pr ? '<i class="wr-pr">' + '★★★'.slice(0, b.pr) + '</i>' : '') + '</div>';
       }).join('');
       if (!ks.length && st[0] !== 'watch') nEmp++; if (ks.length && st[0] === 'watch') nW = 1;
+      cnt.push('<b class="st-' + st[0] + (ks.length ? '' : ' z') + '">' + st[2] + ' ' + st[1].replace(/ 중$/, '') + ' ' + ks.length + '</b>');
+      if (!ks.length) return '';   // bd-one-v1 (swp T3): empty stages are a count in the line above, not an empty column
       return '<div class="wr-col st-' + st[0] + (ks.length ? '' : ' emp') + '"><h4>' + st[2] + ' ' + st[1] + '<small>' + ks.length + '</small></h4>' + (cards ? '<div class="wr-tl">' + cards + '</div>' : '<p class="wr-empty">없음</p>') + (ks.length > (st[0] === 'watch' ? 8 : 6) ? '<p class="wr-more">+' + (ks.length - (st[0] === 'watch' ? 8 : 6)) + '명 · 스카우팅 → 영입 보드에서 전체 보기</p>' : '') + '</div>';
     }).join('');
     // the weakest places and the best fit for each from the scout pool
@@ -61,7 +74,7 @@
       + offersHtml(d)
       + (ONE ? Y.needLine(d, slots) + '<div class="wr-grid wr-one' + (nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '">'
         : '<div class="wr-grid' + (cols.indexOf('wr-tl') < 0 ? ' bd-empty' : nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>')
-      + '<div class="wr-bd"><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols' + (nW && nEmp === stages.length - 1 ? ' lone' : '') + '">' + cols + '</div></div></div>'
+      + '<div class="wr-bd"><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><p class="wr-cnt">' + cnt.join('') + '<button type="button" class="ghost sm" data-nav="scout@board">영입 보드 →</button></p>' + (cols ? '<div class="wr-cols n' + cols.split('class="wr-col ').length + (nW && nEmp === stages.length - 1 ? ' lone' : '') + '">' + cols + '</div>' : '<p class="wr-dim">보드가 비어 있어요 · 스카우팅에서 후보를 담으면 단계별로 여기에 보여요</p>') + '</div></div>'
       + (function () { try { if (!Y.mods.ai || !Y.mods.ai.warroom) return ''; // v5.18: the AI's war-room memo
           var NX = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) { var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2).map(function (r) { var v = midValue(r.pl); return r.pl.name + ' (' + (r.pl.raw.age || '?') + '세' + (v ? ', 몸값 약 ' + M(v) : '') + ', ' + (Y.scGrade ? Y.scGrade(r.ev.total) + ' 등급' : '점수 ' + Math.round(r.ev.total)) + ')'; }); } catch (e) { top = []; } return { pos: Y.SC_GKO[sl.group] || sl.k, lv: sl.lv === 'bad' ? '가장 급함' : sl.lv === 'mid' ? '보강하면 좋음' : '괜찮음', top: top }; });
           var BD = Object.keys(board).filter(function (k) { return board[k].st !== 'drop'; }).slice(0, 12).map(function (k) { var b = board[k], st = Y.SC_STAGES.filter(function (s) { return s[0] === b.st; })[0], v = midValue(by[k]); return b.name + ' · ' + (st ? st[1] : b.st) + (v ? ' · 몸값 약 ' + M(v) : ''); });
@@ -79,5 +92,5 @@
   }
   document.addEventListener('click', function (e) { var o = e.target.closest && e.target.closest('[data-wrof]'); if (!o) return; try { if (o.getAttribute('data-wrof') === 'fm') { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } else Y.go('inbox'); } catch (er) { } });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-wrp]'); if (b) { try { Y.scOpen(b.getAttribute('data-wrp')); } catch (er) { } } });
-  Y.mods.warroom = { html: html };
+  Y.mods.warroom = { html: html, midValue: midValue, displayRate: displayRate, displayMoney: displayMoney };
 })();

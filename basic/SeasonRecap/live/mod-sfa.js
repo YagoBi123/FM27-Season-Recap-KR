@@ -16,7 +16,11 @@
   function mineHome(d, r) { return r.mineHome != null ? !!r.mineHome : r.home === d.club; }
   function st(r, home, k) { var s = home ? r.hStats : r.aStats; return s && s[k] != null && s[k] !== '' && !isNaN(s[k]) ? +s[k] : null; }
   function officialPlayed(d) {   // 공식 경기 수 (FM 기록): 대회별 팀 기록의 합
-    var n = 0; ((d.records && d.records.comps) || []).forEach(function (c) { if (c && !c.sep && c.played && !H.isFriendlyComp(c.name)) n += +c.played || 0; }); return n;
+    var n = null;
+    ((d.records && d.records.comps) || []).forEach(function (c) {
+      if (c && !c.sep && c.played != null && !H.isFriendlyComp(c.name)) n = (n || 0) + (+c.played || 0);
+    });
+    return n;
   }
   function season(d) { try { return Y.mcSeason ? Y.mcSeason(d) : []; } catch (e) { return []; } }
 
@@ -130,17 +134,20 @@
     return { L: L, rng: rng, chips: chips };
   }
   function style(d) {
-    css(); if (!d || !d.club || (d.table || []).length < 4) return '';
-    var M = season(d), P = pick(d, M), L = P.L, N = officialPlayed(d), seen = M.length;
-    var chips = '<span class="sfa-chips" data-sfachips="rng">' + P.chips.map(function (c) { return '<button type="button" data-sfarng="' + c.k + '" class="' + (c.k === P.rng ? 'on' : '') + '"' + (c.ok ? '' : ' disabled title="8경기 이상 쌓이면 볼 수 있어요"') + '>' + c.t + '</button>'; }).join('') + '</span>';
+    css(); if (!d || !d.club) return '';
+    var M = season(d).filter(function (r) { return r && r.hStats && r.aStats; }), P = pick(d, M), L = P.L, N = officialPlayed(d), seen = M.length;
+    var chips = '<span class="sfa-chips" data-sfachips="rng">' + P.chips.map(function (c) { return '<button type="button" data-sfarng="' + c.k + '" class="' + (c.k === P.rng ? 'on' : '') + '"' + (c.ok ? '' : ' disabled title="상세 기록 8건부터 볼 수 있어요"') + '>' + c.t + '</button>'; }).join('') + '</span>';
     var head = '<h3>🎨 우리 팀 색깔<small>경기 숫자로 본 축구 스타일</small>' + chips + '</h3>';
-    var foot = '<p class="sfa-note">공식 ' + (N || seen) + '경기 중 야고비가 본 <b>' + seen + '경기</b> 기준 · 상황별 승률은 <a data-go="story">클럽하우스 › 신문 › 상황별 성적표</a> · 연구실 스타일과 비교는 <a data-go="tactic">전술 연구실</a></p>';
-    if (seen < 5) return '<div class="card sfa sfa-st">' + head + '<p class="sfa-empty">공식 경기 5경기부터 우리 팀 색깔을 보여 줄게요. (지금 ' + seen + '경기)</p>' + foot + '</div>';
+    var need = Math.min(5, seen), scope = N != null ? '공식 ' + N + '경기' + (seen <= N ? ' 중 ' : ' · ') : '공식 경기 수 확인 중 · ';
+    head += '<p class="sfa-note">' + scope + '상세 기록 ' + seen + '건 · 분석까지 ' + need + '/5 '
+      + '<progress max="5" value="' + need + '" aria-label="분석에 필요한 상세 기록"></progress>'
+      + (seen < 8 ? ' · 최근 10경기는 상세 기록 8건부터 열려요.' : '') + '</p>';
+    var foot = '<p class="sfa-note">' + (seen >= 5 && N && seen < N * 0.6 ? '상세 기록이 있는 경기만 분석했어요. ' : '') + '연구실 스타일과 비교는 <a data-go="tactic">전술 연구실</a></p>';
+    if (seen < 5) return '<div class="card sfa sfa-st">' + head + '<p class="sfa-empty">상세 기록이 ' + (5 - seen) + '건 더 쌓이면 분석이 열려요.</p>' + foot + '</div>';
     // left: sentence + evidence
     var A = agg(d, L); A._possList = L.map(function (r) { return st(r, mineHome(d, r), 'TotalPossession'); }).filter(function (v) { return v != null; });
     var left;
-    if (N && seen < N * 0.6) left = '<p class="sfa-say quiet">야고비가 본 경기가 적어서 아직 말하지 않아요 (' + seen + '/' + N + '경기)</p>';
-    else if (A.n < 5) left = '<p class="sfa-say quiet">이 구간은 경기 숫자가 있는 경기가 5경기보다 적어요.</p>';
+    if (A.n < 5) left = '<p class="sfa-say quiet">이 구간은 경기 숫자가 있는 경기가 5경기보다 적어요.</p>';
     else {
       var S = slots(A), say = sentence(S, A.n), pr = possRank(d);
       var tags = S.on.map(function (o) { return o.tag; }).concat(S.tags).slice(0, 4);
@@ -275,9 +282,16 @@
 
   // ════ 🎯 기대 대비 결과 ════
   function xpect(d, cat) {
+    // U-2 · both tabs share the same lazy chart. Keep the original if GX7 is unavailable.
+    if ((cat === 'att' || cat === 'cre') && Y.gx7Slot) {
+      return Y.gx7Slot('finishing', [d, officialPlayed(d), false, cat], function () { return xpectOriginal(d, cat); });
+    }
+    return xpectOriginal(d, cat);
+  }
+  function xpectOriginal(d, cat) {
     css(); var A = cat === 'cre', st0 = d.stats; if (!st0 || !st0.players || officialPlayed(d) < 5) return '';
     var sq = {}; (d.squad || []).forEach(function (p) { if (p) sq[p.id] = p; });
-    var P = st0.players.map(function (sp) { var q = sq[sp.id]; if (!q || q.keeper || /GK/.test(String(q.pos || ''))) return null; var s = sp.s || {}, x = A ? s.xa : s.xg; if (x == null || (q.minutes || 0) < 180) return null; return { p: q, x: +x, y: +(A ? q.assists : q.goals) || 0, m: q.minutes || 0 }; }).filter(Boolean);
+    var P = st0.players.map(function (sp) { var q = sq[sp.id]; if (!q || q.keeper || /GK/.test(String(q.pos || ''))) return null; var s = sp.s || {}, x = A ? s.xa : s.xg; if (x == null || (q.minutes || 0) < 180 || (A && (q.assists == null || !String(q.assists).trim() || !Number.isFinite(+q.assists) || q.assists < 0))) return null; return { p: q, x: +x, y: +(A ? q.assists : q.goals) || 0, m: q.minutes || 0 }; }).filter(Boolean);
     if (P.length < 4) return '';
     var teamGoals = 0; (d.squad || []).forEach(function (p) { teamGoals += +p.goals || 0; });
     var diff = function (z) { return z.y - z.x; }, big = function (z) { return Math.abs(diff(z)) >= 1; };
@@ -308,14 +322,24 @@
     var list = teamGoals < 10 ? '<p class="sfa-empty sm">팀 골이 10골이 되면 목록이 나와요. 지금은 점만 보세요 (우연이 커요).</p>'
       : '<div class="sfa-cap">기대보다 더 ' + (A ? '도운' : '넣은') + ' 선수</div>' + (over.map(row).join('') || '<p class="sfa-empty sm">아직 크게 벗어난 선수가 없어요.</p>')
       + '<div class="sfa-cap" style="margin-top:8px">기대보다 덜 ' + (A ? '도운' : '넣은') + ' 선수</div>' + (under.map(row).join('') || '<p class="sfa-empty sm">아직 크게 벗어난 선수가 없어요.</p>');
-    return '<div class="card sfa sfa-xp"><h3>🎯 기대 대비 결과<small>' + (A ? '도움 vs xA' : '골 vs xG') + ' · 공식 경기 전체 · 180분 이상 · 골키퍼 제외</small></h3><div class="sfa-xg"><div class="sfa-scw">' + svg + '</div><div>' + list
-      + '<p class="sfa-note">점 하나 = 선수 1명 (클수록 오래 뜀) · 대각선 위면 기대보다 잘 ' + (A ? '도운' : '넣은') + ' 거예요. 초록·빨강은 1개 이상 차이일 때만 · ' + (A ? 'xA = 그 패스가 골이 될 만했던 정도의 합' : 'xG = 슈팅 위치와 상황으로 본 "들어갈 만한 골 수" · PK 포함') + ' · 점이나 이름을 누르면 선수 정보</p></div></div></div>';
+    return '<div class="card sfa sfa-xp"><h3>🎯 기대 대비 결과<small>' + (A ? '도움 vs xA' : '골 vs xG') + ' · 공식 경기 전체 · 180분 이상 · 골키퍼 제외</small></h3>'
+      + '<div class="ps-basis">시즌 합계 고정</div><details class="ps-explain" data-ps="' + (A ? 'xa' : 'xg') + '"><summary>' + (A ? 'xA · 기대 도움' : 'xG · 기대 득점') + ' 뜻 보기</summary></details><div class="sfa-xg"><div class="sfa-scw">' + svg + '</div><div>' + list
+      + '<p class="sfa-note">점 하나 = 선수 1명 (클수록 오래 뜀) · 대각선 위면 기대보다 잘 ' + (A ? '도운' : '넣은') + ' 거예요. 초록·빨강은 1개 이상 차이일 때만 · 점이나 이름을 누르면 선수 정보</p></div></div></div>';
   }
 
   // ── clicks (delegated once): range chips, xG/goal chip, view chips, dots ──
   var wired = false;
   function wire() {
     if (wired) return; wired = true;
+    document.addEventListener('toggle', function (e) {
+      var box = e.target;
+      if (!box.open || !box.matches || !box.matches('details.ps-explain') || box.querySelector('p')) return;
+      var p = document.createElement('p');
+      p.textContent = box.getAttribute('data-ps') === 'xa'
+        ? 'xA는 패스가 득점으로 이어질 확률을 더한 기대 도움 수예요.'
+        : 'xG는 슈팅 위치와 상황에 따라 득점 확률을 더한 기대 득점 수예요. 페널티킥도 포함해요.';
+      box.appendChild(p);
+    }, true);
     document.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-sfarng],[data-sfabm],[data-sfalv],[data-sfadot]') : null; if (!t) return;
       if (t.hasAttribute('data-sfadot')) { var row = t.closest('.sfa-row'), pk = row && row.querySelector('.sfa-pick'); if (pk) { pk.textContent = t.getAttribute('data-sfadot'); pk.hidden = false; } return; }
@@ -331,7 +355,7 @@
       '.sfa{--sfu:' + C_US + ';--sfg:' + C_GOOD + ';--sfb:' + C_BAD + ';font-variant-numeric:tabular-nums;container-type:inline-size}',
       '.sfa h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sfa-chips{display:inline-flex;gap:4px;margin-left:auto}.sfa-chips.sm{margin-left:8px}',
       '.sfa-chips button{font:inherit;font-size:12px;font-weight:650;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer}.sfa-chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}.sfa-chips button:disabled{opacity:.5;cursor:default}.sfa-chips small{font-size:11px;font-weight:500}',
-      '.sfa-g2{display:grid;grid-template-columns:minmax(0,620px) minmax(0,560px);justify-content:space-between;gap:18px 28px}@container (max-width:760px){.sfa-g2,.sfa-xg{grid-template-columns:minmax(0,1fr)!important}}',
+      '.sfa-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px}@container (max-width:760px){.sfa-g2,.sfa-xg{grid-template-columns:minmax(0,1fr)!important}}',
       '.sfa-say{font-size:17px;font-weight:700;line-height:1.4;margin:2px 0 8px;color:var(--ink)}.sfa-say em{font-style:normal;color:var(--sfu)}.sfa-say.quiet{font-size:14px;font-weight:600;color:var(--muted)}',
       '.sfa-tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.sfa-tags i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:5px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}',
       '.sfa-cap{font-size:12px;color:var(--muted);margin:2px 0 4px;display:flex;align-items:center;gap:6px}.sfa-cap small{color:var(--faint);font-size:11.5px}',

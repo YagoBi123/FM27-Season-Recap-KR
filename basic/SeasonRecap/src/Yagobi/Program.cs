@@ -83,7 +83,26 @@ namespace Yagobi
                         if (form.IsDisposed) return;
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
-                        { long posted = DateTime.UtcNow.Ticks; form.BeginInvoke((Action)(() => { long done = DateTime.UtcNow.Ticks; StallDiag.Beat((done - posted) / 1e7); Interlocked.Exchange(ref beat, done); Interlocked.Exchange(ref waiting, 0); })); }   // stall-diag-v1: how long each beat waited
+                        {
+                            long posted = DateTime.UtcNow.Ticks;
+                            try
+                            {
+                                form.BeginInvoke((Action)(() =>
+                                {
+                                    long done = DateTime.UtcNow.Ticks;
+                                    StallDiag.Beat((done - posted) / 1e7);
+                                    Interlocked.Exchange(ref beat, done);
+                                    Interlocked.Exchange(ref waiting, 0);
+                                }));
+                            }
+                            catch (Exception)
+                            {
+                                // A failed post has no pending UI beat. Retry on the next pass.
+                                Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks);
+                                Interlocked.Exchange(ref waiting, 0);
+                                continue;
+                            }
+                        }
                         else
                         {
                             try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
@@ -98,9 +117,13 @@ namespace Yagobi
                         //   so the line says how long the probe took and whether the window answered during it; now and lag are read again after it.
                         if (lag > 1 && !probed && (now - lastProbe).TotalSeconds > (lag > 2.5 ? 10 : 30))
                         {
-                            probed = true; lastProbe = now; long beat0 = Interlocked.Read(ref beat); string msg0 = LastMessage.Describe(); var pw = Stopwatch.StartNew();
+                            probed = true; lastProbe = now; long beat0 = Interlocked.Read(ref beat); string msg0 = LastMessage.Describe();
+                            // stall-diag-v2 (12-15): what the window's thread is running, read BEFORE the probe (its pings can wake a waiting thread).
+                            //   The 12-15 log had 289 hitches in 10 min sitting in a timer (0x0113) with nothing to name which one.
+                            string at0 = StallLab.Has("nostack") ? "" : UiStackSafe(ui);
+                            var pw = Stopwatch.StartNew();
                             string pr = StallDiag.Probe(BrowserPid, form.Handle); pw.Stop();
-                            YLog.Write("[끊김] 응답 없이 " + (lag - 0.5).ToString("0.0", CultureInfo.InvariantCulture) + "초 이상 · " + pr + " · 확인 전 " + msg0 + " · 확인 후 " + LastMessage.Describe() + " · 확인에 " + pw.ElapsedMilliseconds + "ms" + (Interlocked.Read(ref beat) != beat0 ? " · 확인하는 사이 창이 돌아옴" : ""));
+                            YLog.Write("[끊김] 응답 없이 " + (lag - 0.5).ToString("0.0", CultureInfo.InvariantCulture) + "초 이상 · " + pr + " · 확인 전 " + msg0 + " · 확인 후 " + LastMessage.Describe() + " · 확인에 " + pw.ElapsedMilliseconds + "ms" + (Interlocked.Read(ref beat) != beat0 ? " · 확인하는 사이 창이 돌아옴" : "") + (at0.Length > 0 ? " · 자리 " + at0 : ""));
                             now = DateTime.UtcNow; lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         }
                         else if (lag < 0.6) probed = false;
@@ -108,7 +131,7 @@ namespace Yagobi
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + UiStack(ui)); SysProbe.Start(); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + (StallLab.Has("nostack") ? "" : UiStack(ui))); SysProbe.Start(); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                             // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
                             if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
@@ -147,6 +170,24 @@ namespace Yagobi
 
         // v5.19.2: Yagobi's window froze for 17-90 s while FM was busy (saving, a day of continue). The stack of the window's
         // thread at that moment shows which call waits on FM, so the next stall names its cause in the log.
+        // stall-diag-v2: UiStack for a thread that may be BUSY (not parked in a wait). Suspending a running thread and walking it can,
+        // rarely, block on a lock that thread holds, and then the window would stay suspended. So the walk runs on a helper thread;
+        // if it is not back in 300 ms the window's thread is resumed from here and the line says so.
+        private static string UiStackSafe(Thread ui)
+        {
+            try
+            {
+                string res = null; var th = new Thread(() => { res = UiStack(ui); }) { IsBackground = true, Name = "ui-stack" };
+                th.Start();
+                if (th.Join(300)) return res ?? "?";
+#pragma warning disable 618
+                try { ui.Resume(); } catch (Exception) { }
+#pragma warning restore 618
+                return "?못 읽음(300ms)";
+            }
+            catch (Exception e) { return "?" + e.GetType().Name; }
+        }
+
         private static string UiStack(Thread ui)
         {
             try
@@ -154,7 +195,8 @@ namespace Yagobi
 #pragma warning disable 618
                 StackTrace st;
                 ui.Suspend();
-                try { st = new StackTrace(ui, false); } finally { ui.Resume(); }
+                // stall-diag-v2: a thread busy in managed code is only suspended once it reaches a safe point; walking it before that throws
+                try { for (int i = 0; i < 100 && (ui.ThreadState & System.Threading.ThreadState.Suspended) == 0; i++) Thread.Sleep(1); st = new StackTrace(ui, false); } finally { ui.Resume(); }
 #pragma warning restore 618
                 var sb = new System.Text.StringBuilder();
                 int n = 0;
@@ -162,8 +204,12 @@ namespace Yagobi
                 {
                     var m = f.GetMethod(); if (m == null) continue;
                     if (sb.Length > 0) sb.Append(" < ");
-                    sb.Append(m.DeclaringType != null ? m.DeclaringType.Name + "." : "").Append(m.Name);
-                    if (++n >= 14) break;
+                    // stall-diag-v2: full type name (a lambda is 'Yagobi.MainForm+<>c.<.ctor>b__1_2', the owner was lost before), the IL offset in
+                    // our own code (finds the spot without symbols), and up to 40 frames, ending at the message loop
+                    string tn = m.DeclaringType != null ? (m.DeclaringType.FullName ?? m.DeclaringType.Name) : "";
+                    sb.Append(tn.StartsWith("System.Windows.Forms.", StringComparison.Ordinal) ? tn.Substring(21) : tn).Append(tn.Length > 0 ? "." : "").Append(m.Name);
+                    if (tn.StartsWith("Yagobi", StringComparison.Ordinal)) sb.Append("+").Append(f.GetILOffset());
+                    if (++n >= 40 || tn == "System.Windows.Forms.Application") break;
                 }
                 return sb.ToString();
             }
@@ -631,7 +677,7 @@ namespace Yagobi
         // are in WinRules.cs.
         private static string ProcName(IntPtr w)
         {
-            try { GetWindowThreadProcessId(w, out uint pid); using (var pr = System.Diagnostics.Process.GetProcessById((int)pid)) return pr.ProcessName; } catch (Exception) { return "?"; }
+            try { GetWindowThreadProcessId(w, out uint pid); return ProcCache.Name(pid) ?? "?"; } catch (Exception) { return "?"; }   // proc-cache-v1
         }
         private volatile bool _kbdWant;
         // v5.19 📌 (jacob: "야고비 맨 위로 고정할 수 있는 버튼"): the page sends pin:1 / pin:0 once when the button is pressed
@@ -657,11 +703,7 @@ namespace Yagobi
             {
                 if (w == IntPtr.Zero) return false;
                 GetWindowThreadProcessId(w, out uint pid);
-                using (var pr = System.Diagnostics.Process.GetProcessById((int)pid))
-                {
-                    string n = pr.ProcessName ?? "";
-                    return n.Equals("fm", StringComparison.OrdinalIgnoreCase) || n.StartsWith("FM27", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Football Manager", StringComparison.OrdinalIgnoreCase);
-                }
+                return ProcCache.IsFmName(ProcCache.Name(pid));   // proc-cache-v1
             }
             catch (Exception) { return false; }
         }
@@ -670,14 +712,9 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
         // v5.18.8: the game's window, remembered for 5 seconds. Looking it up lists every process on the PC, and the
         // 1-second timers did that on the window's own thread all the time.
-        private static IntPtr _fmWin; private static DateTime _fmWinAt;
         private static IntPtr FmWindow()
         {
-            if (_fmWin != IntPtr.Zero && (DateTime.UtcNow - _fmWinAt).TotalSeconds < 5 && IsWindow(_fmWin)) return _fmWin;
-            _fmWin = IntPtr.Zero; _fmWinAt = DateTime.UtcNow;
-            foreach (var name in new[] { "fm", "FM27", "Football Manager 27" })
-                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(name)) using (pr) if (_fmWin == IntPtr.Zero && pr.MainWindowHandle != IntPtr.Zero) _fmWin = pr.MainWindowHandle;
-            return _fmWin;
+            return ProcCache.FmWindow();   // proc-cache-v1: one shared memory with the overlay windows, "not found" remembered for 2 s
         }
         // Game overlays (Xbox Game Bar, NVIDIA, Razer, Logitech, FPS counters) take the front window without being an app the
         // user went to: they never count as "another app in front".
@@ -745,7 +782,7 @@ namespace Yagobi
                 if (fg != IntPtr.Zero && fg != Handle && !IsFm(fg)) blocker = fg;
                 try
                 {
-                    if (i >= 1) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up
+                    if (i >= 1 && !IsFm(target) && !IsFm(fg)) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up · alt-tap-fm-v1: never when FM is the target or in front (a synthetic Alt reaching FM can open its quit dialog mid-match)
                     if (i >= 2 && fg != IntPtr.Zero)
                     {
                         uint ft = GetWindowThreadProcessId(fg, out _), me = GetCurrentThreadId();
@@ -1069,7 +1106,7 @@ namespace Yagobi
             // Ask Windows to work the frame out again, now without the title bar.
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
-            try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => CoverTick(); _coverTimer.Start(); } catch (Exception) { }
+            try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => { if (_addonKey != null) AddonWatch(); CoverTick(); }; _coverTimer.Start(); } catch (Exception) { }
             // 🧪 Yagobi Stat: a pick made while FM runs goes in once FM is closed (checked every 5 s, off the window's thread).
             try { _ysTimer = new System.Windows.Forms.Timer { Interval = 5000 }; _ysTimer.Tick += (s2, e2) => { if (YStat.Want != null) YStatSoon(true); }; _ysTimer.Start(); } catch (Exception) { }
             // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
@@ -1306,7 +1343,11 @@ namespace Yagobi
             // activation, goes to the log, so a stall can be matched to the window change right before it.
             _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
             _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
-            LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
+            // log-calm-v1 (stability 12-16: a drag wrote ~2,100 '[창] 위치' lines a day): at most one line per 2 s while moving, plus the
+            // final place when a drag ends, so a stall can still be matched to a window move.
+            int locLogAt = Environment.TickCount - 5000;
+            LocationChanged += (s, e) => { int now = Environment.TickCount; if (unchecked(now - locLogAt) < 2000) return; locLogAt = now; YLog.Write("[창] 위치 " + Left + "," + Top); };
+            ResizeEnd += (s, e) => YLog.Write("[창] 위치 끝 " + Left + "," + Top + " " + Width + "x" + Height);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
             Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (!StallLab.Has("nofocus") && _web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); }   /* stall-ab-v1 */ catch (Exception) { } };
@@ -1386,15 +1427,107 @@ namespace Yagobi
             TopMost = _pin;
         }
 
+        // ovmem A1. --process-per-site alone would run the dashboard and live overlays on ONE
+        // renderer thread. Opt in only for a paired server and an engine with COEP credentialless.
+        // This dedicated path (including mini) is never the ordinary overlay entry on an old server.
+        private const string IsolatedEntry = "_ovmain.html";
+        private bool _ovShare;
+        private string MainAddress => _ovShare ? _home + IsolatedEntry : _home;
+
+        // ovshare-wait-v1: FM's plugin server answers slowly while FM is still loading (PC 6.0.32: one start got no
+        // sharing, 7 overlay screens and 0.7 s hitches all match). A timeout retries; a refused/404 answer does not.
+        private static bool HasIsolatedEntry(string url) => HasIsolatedEntryOnce(url, 350, out _);
+
+        // Startup only. Fable 18 FIX-1: a closed local port is not refused at once on Windows, so look at the
+        // port first (600 ms, as CheckServer does); only a listening but slow server gets the HTTP retries.
+        private static bool HasIsolatedEntryPatient(string url, int port)
+        {
+            try
+            {
+                using (var client = new TcpClient())
+                {
+                    var connect = client.BeginConnect("127.0.0.1", port, null, null);
+                    if (!connect.AsyncWaitHandle.WaitOne(600)) return false;
+                    client.EndConnect(connect);
+                }
+            }
+            catch (Exception) { return false; }
+            for (int i = 0; i < 4; i++)
+            {
+                bool slow;
+                bool ok = HasIsolatedEntryOnce(url, i == 0 ? 600 : 1500, out slow);
+                if (ok || !slow) return ok;
+            }
+            return false;
+        }
+
+        private static bool HasIsolatedEntryOnce(string url, int ms, out bool slow)
+        {
+            slow = false;
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create(url);
+                req.Proxy = null;
+                req.AllowAutoRedirect = false;
+                req.Timeout = req.ReadWriteTimeout = ms;
+                req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.BypassCache);
+                using (var response = (HttpWebResponse)req.GetResponse())
+                {
+                    return response.StatusCode == HttpStatusCode.OK
+                        && response.Headers["Cross-Origin-Opener-Policy"] == "same-origin"
+                        && response.Headers["Cross-Origin-Embedder-Policy"] == "credentialless";
+                }
+            }
+            catch (WebException ex) { slow = ex.Status == WebExceptionStatus.Timeout; ex.Response?.Close(); return false; }
+            catch (Exception) { return false; }
+        }
+
+        private async Task<bool> CanShareOverlaysAsync()
+        {
+            try
+            {
+                if (StallLab.Has("noovshare")) return false;
+                var version = CoreWebView2Environment.GetAvailableBrowserVersionString();
+                if (!int.TryParse(version.Split('.')[0], out int major) || major < 106) return false;
+                string url = _home + IsolatedEntry;
+                int port = _port;
+                return await Task.Run(() => HasIsolatedEntryPatient(url, port));
+            }
+            catch (Exception) { return false; }
+        }
+
         private async Task StartAsync()
         {
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                _ovShare = await CanShareOverlaysAsync();
+                if (IsDisposed || Disposing) return;
+                YLog.Write("[ovmem] paired main / process-per-site = " + _ovShare);
+                // ov-retry-v1 (Fable so1 FIX-1): --process-per-site makes the engine arguments differ from launch to launch, and WebView2
+                // refuses the same user data folder with other arguments while the last browser process is still closing. Wait and retry,
+                // and as the last step start with the other sharing mode (then the page side follows _ovShare).
+                CoreWebView2Environment environment = null;
+                for (int attempt = 0; ; attempt++)
+                {
+                    bool share = attempt < 3 ? _ovShare : !_ovShare;
+                    try
+                    {
+                        environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((share ? "--process-per-site " : "") + (StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                        await _web.EnsureCoreWebView2Async(environment);
+                        if (share != _ovShare) { _ovShare = share; YLog.Write("[ovmem] engine started only with process-per-site = " + share); }
+                        break;
+                    }
+                    catch (WebView2RuntimeNotFoundException) { throw; }
+                    catch (Exception x) when (attempt < 3 && !IsDisposed && !Disposing)
+                    {
+                        YLog.Write("[ovmem] engine start try " + (attempt + 1) + " failed (" + x.GetType().Name + " " + x.Message + "), retry");
+                        await Task.Delay(1500);
+                        if (IsDisposed || Disposing) return;
+                    }
+                }
                 _environment = environment;
                 WvStat.Env = environment;   // wv-stat-v1
-                await _web.EnsureCoreWebView2Async(environment);
                 try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);
             }
@@ -1423,14 +1556,15 @@ namespace Yagobi
             // 레이아웃(미디어 쿼리)과 100vh 팝업 높이를 그대로 둔 채 키워서, 120% 에서 맨 위 줄과 팝업이 화면 밖으로 나갔다.
             // 이 표시가 있으면 페이지는 "zoom:N" 을 보내고, 없으면(예전 Yagobi.exe) 예전처럼 CSS zoom 을 쓴다.
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiZoom = true;"); } catch (Exception) { }
+            // pt-drag-v2: app-region:drag works with or without our own title bar (픽셀 타운 top band moves the window).
+            try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
             if (_frameless)
             {
-                // Lets the page's top bar move the window; the page learns that it has to draw the window buttons.
-                try { core.Settings.IsNonClientRegionSupportEnabled = true; } catch (Exception e) { YLog.Write("[알림] 창 끌기 설정 실패: " + e.Message); }
+                // The page learns that it has to draw the window buttons.
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true; window.__yagobiReport = 1;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1; window.__addonHost = 1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiRcOpen = 1;"); } catch (Exception) { }   // recappost-v1: this exe opens the last recap folder on "rc:open"   // layout-v1: this exe knows overlay:moveall
             // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
             core.DownloadStarting += (s, e) =>
@@ -1465,6 +1599,17 @@ namespace Yagobi
             {
                 string message = null;
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
+                // Only the currently displayed local dashboard may supply an add-on layout.
+                if (message != null && message.StartsWith("addon:", StringComparison.Ordinal))
+                {
+                    try
+                    {
+                        if (!AddonSource(e.Source) || message.Length > 1024) return;
+                        BeginInvoke((Action)(() => { try { AddonMessage(message); } catch (Exception) { YLog.Write("오버레이 배치 확인 실패"); } }));
+                    }
+                    catch (Exception) { }
+                    return;
+                }
                 // legends 12-03: handled after the WebView2 event returns, so a window change (mini, max, overlays) never runs
                 // while the engine waits on this event (that wait froze Yagobi for seconds).
                 try { BeginInvoke((Action)(() => { try { OnPageMessage(message); } catch (Exception error) { YLog.Write("[오류] 화면 메시지 처리 실패: " + error.Message); } })); } catch (Exception) { }
@@ -1586,6 +1731,15 @@ namespace Yagobi
                 // The waiting screen is up: show what is known about updates, and look once.
                 if (_offline) { if (e.IsSuccess) PushAuto(); return; }   // off-view-v1: the page is answered here (no FM), nothing of the waiting screen; settings › 자동 업데이트 switch still gets its state
                 if (!_onDashboard) { PushUpdate(); PushNews(); PushOffline(); CheckUpdate(false); return; }
+                if (_ovShare && e.HttpStatusCode == 404)
+                {
+                    // A mixed-version hot downgrade requires a fresh browser environment. Never
+                    // redirect to the old, unisolated home in a process-per-site environment.
+                    YLog.Write("[ovmem] 메인 분리 경로 없음. 이전 모드로 바꿨다면 야고비를 다시 열어 주세요.");
+                    _onDashboard = false;
+                    try { BeginInvoke((Action)ShowWaiting); } catch (Exception) { }
+                    return;
+                }
                 if (e.IsSuccess) { PushAuto(); FsHintOnce(); }   // fs-hint-v1
                 if (!e.IsSuccess)
                 {
@@ -1597,6 +1751,7 @@ namespace Yagobi
             };
             _ready = true;
             MemSaverStart();   // mem-low-v1
+            StartColdOverlayCheck();
             ShowWaiting();
             CheckServer();
             // auto-update-v1: Yagobi opened together with FM27 never sees its waiting screen; look now and then anyway
@@ -1618,11 +1773,52 @@ namespace Yagobi
         private string _captionPlace;
 
         private bool _captionLive;
+        // ovmem A3. Normally an explicit :off already closes the form immediately. The safety
+        // net below is for keepnote and abandoned hidden forms, not quiet stretches of a match.
+        private void StartColdOverlayCheck()
+        {
+            var timer = new System.Windows.Forms.Timer { Interval = 15000 };
+            timer.Tick += async (s, e) =>
+            {
+                if (IsDisposed || Disposing || _allMoving || _overlayForMove) return;
+                if (_overlay?.Cold != true && _caption?.Cold != true && _goal?.Cold != true &&
+                    _note?.Cold != true && _pp?.Cold != true && _fj?.Cold != true && _ck?.Cold != true) return;
+                timer.Stop();
+                try
+                {
+                    // Finish the HTTP probe on the UI context. Any fresh :on, show, resize,
+                    // move or replacement during the await invalidates that slot's eligibility.
+                    if (await MatchOrNoAnswer(requireIdle: true)) return;
+                    if (IsDisposed || Disposing || _allMoving || _overlayForMove || AnyMoving()) return;
+                    if (_overlay?.Cold == true) SetOverlay(false, null);
+                    if (_caption?.Cold == true) SetCaption(false, null);
+                    if (_goal?.Cold == true) SetGoal(false, null);
+                    if (_note?.Cold == true) { _noteLive = false; await NoteAsync(false, null, retire: true); }
+                    if (_pp?.Cold == true) SetPp(false, null);
+                    if (_fj?.Cold == true) SetFj(false, null);
+                    if (_ck?.Cold == true) SetCk(false, null);
+                }
+                catch (Exception ex) { if (StallLab.Has("ovmem")) YLog.Write("[ovmem] " + ex.Message); }
+                finally { if (!IsDisposed && !Disposing) timer.Start(); }
+            };
+            FormClosed += (s, e) => { timer.Stop(); timer.Dispose(); };
+            timer.Start();
+        }
+
+        // A failed StartAsync must not leave an untracked, already shown Form + timer behind.
+        private static void DiscardStart(OverlayForm form)
+        {
+            if (form == null) return;
+            try { form.Close(); } catch (Exception) { }
+            try { form.Dispose(); } catch (Exception) { }
+        }
+
         private async void SetCaption(bool on, string place) { _captionLive = on; try { await CaptionAsync(on, place); } catch (Exception) { } }
 
         /// <summary>"비서 자막 옮기기": shows the caption (also when no match is on) and lets the user drag it on its own.</summary>
         private async void MoveCaption(string place)
         {
+            if (OpenLockedLayout("cap")) return;
             try { await CaptionAsync(true, place); if (_caption != null) { MoveAside(); _caption.BeginMove(); } }   // goal-move-v1
             catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
         }
@@ -1652,6 +1848,7 @@ namespace Yagobi
                     OverlayForm.UndoAsked += () => { try { BeginInvoke((Action)UndoAll); } catch (Exception) { } };
                 }
                 if (_allMoving || AnyMoving()) { FinishAll(); return; }
+                if (OpenLockedLayout(null)) return;
                 _allMoving = true;
                 string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace, note = null, fjp = null, ppp = null;
                 bool noCap = false;   // mv-pin-v1: with 채팅창 고정 the 비서 is drawn in the fan chat, so no caption sample (one box, one 모두 완료)
@@ -1714,31 +1911,36 @@ namespace Yagobi
         private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
         private async void MoveGoal(string place)
         {
+            if (OpenLockedLayout("goal")) return;
             try { await GoalAsync(true, place); if (_goal != null) { MoveAside(); _goal.BeginMove(); } }   // goal-move-v1
             catch (Exception e) { YLog.Write("골 연출 옮기기 실패: " + e.Message); }
         }
         private async System.Threading.Tasks.Task GoalAsync(bool on, string place)
         {
             _goalWanted = on;
+            if (on) _goal?.KeepWarm();
+            if (_goalStarting) { if (on) _goalPlace = place; return; }
+            OverlayForm form = null;
             try
             {
                 if (!on) { if (_goal != null && !_goal.Moving) { var old = _goal; _goal = null; old.Close(); old.Dispose(); YLog.Write("골 연출 창 끔"); } return; }
                 if (_goal != null && _goal.IsDisposed) _goal = null;
                 if (_goal != null) { if (place != _goalPlace) { _goalPlace = place; _goal.SetPlace(place); } return; }
-                if (_environment == null || _goalStarting) return;
+                if (_environment == null) return;
                 _goalStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&cap=1&goal=1");
+                form = OvNew(_home + "?overlay=1&cap=1&goal=1");
                 _goalPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_goalLive) SetGoal(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
-                if (!_goalWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                if (!_goalWanted || IsDisposed || Disposing) return;
+                if (_goalPlace != place) form.SetPlace(_goalPlace);
                 _goal = form;
                 YLog.Write("골 연출 창 켬 (" + place + ")");
             }
             catch (Exception e) { YLog.Write("골 연출 창 실패: " + e.Message); }
-            finally { _goalStarting = false; }
+            finally { _goalStarting = false; if (form != _goal) DiscardStart(form); }
         }
 
         // pnote-v1: the 🧪 player note window (card or ticker at the top of FM), made like the goal pop-up's window
@@ -1746,33 +1948,38 @@ namespace Yagobi
         private async void SetNote(bool on, string place) { _noteLive = on; try { await NoteAsync(on, place); } catch (Exception) { } }
         private async void MoveNote(string place)
         {
+            if (OpenLockedLayout("note")) return;
             try { await NoteAsync(true, place); if (_note != null) { MoveAside(); _note.BeginMove(); } }
             catch (Exception e) { YLog.Write("선수 노트 옮기기 실패: " + e.Message); }
         }
-        private async System.Threading.Tasks.Task NoteAsync(bool on, string place)
+        private async System.Threading.Tasks.Task NoteAsync(bool on, string place, bool retire = false)
         {
             _noteWanted = on;
+            if (on) _note?.KeepWarm();
+            if (_noteStarting) { if (on) _notePlace = place; return; }
+            OverlayForm form = null;
             try
             {
-                if (!on && _note != null && !_note.IsDisposed && !_note.Moving && StallLab.Has("keepnote")) { UiOp.Note("note mute"); _note.SetMuted(true); YLog.Write("선수 노트 창 숨김 (보관)"); return; }   // stall-ab-v1
+                if (!on && !retire && _note != null && !_note.IsDisposed && !_note.Moving && StallLab.Has("keepnote")) { UiOp.Note("note mute"); _note.SetMuted(true); YLog.Write("선수 노트 창 숨김 (보관)"); return; }   // stall-ab-v1
                 if (!on) { if (_note != null && !_note.Moving) { UiOp.Note("note close"); var old = _note; _note = null; old.Close(); old.Dispose(); YLog.Write("선수 노트 창 끔"); } return; }
                 if (_note != null && _note.IsDisposed) _note = null;
                 if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } if (_note.Muted) { UiOp.Note("note unmute"); _note.SetMuted(false); YLog.Write("선수 노트 창 다시 켬 (보관했던 창)"); }   /* stall-ab-v1 */ return; }
-                if (_environment == null || _noteStarting) return;
+                if (_environment == null) return;
                 _noteStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&note=1&blu=1");   // ov-lay-v2: this exe knows the blu:N place
+                form = OvNew(_home + "?overlay=1&note=1&blu=1");   // ov-lay-v2: this exe knows the blu:N place
                 _notePlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_noteLive) SetNote(false, null); })); } catch (Exception) { } };
                 form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 선수 노트 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
-                if (!_noteWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                if (!_noteWanted || IsDisposed || Disposing) return;
+                if (_notePlace != place) form.SetPlace(_notePlace);
                 _note = form;
                 YLog.Write("선수 노트 창 켬 (" + place + ")");
             }
             catch (Exception e) { YLog.Write("선수 노트 창 실패: " + e.Message); }
-            finally { _noteStarting = false; }
+            finally { _noteStarting = false; if (form != _note) DiscardStart(form); }
         }
 
         // pp-ov-v1 (jacob 12-12 13:29 KST, card 'A + B 둘 다'): the 선수 기록 판 over FM's 3D match (view only; moved by its title strip,
@@ -1782,25 +1989,29 @@ namespace Yagobi
         private async System.Threading.Tasks.Task PpAsync(bool on, string place)
         {
             _ppWanted = on;
+            if (on) _pp?.KeepWarm();
+            if (_ppStarting) { if (on) _ppPlace = place; return; }
+            OverlayForm form = null;
             try
             {
                 if (!on) { if (_pp != null && !_pp.Moving) { var old = _pp; _pp = null; old.Close(); old.Dispose(); YLog.Write("선수 기록 판 끔"); } return; }
                 if (_pp != null && _pp.IsDisposed) _pp = null;
                 if (_pp != null) { if (place != _ppPlace) { _ppPlace = place; _pp.SetPlace(place); } return; }
-                if (_environment == null || _ppStarting) return;
+                if (_environment == null) return;
                 _ppStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&pp=1");
+                form = OvNew(_home + "?overlay=1&pp=1");
                 _ppPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ppLive) SetPp(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
-                if (!_ppWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                if (!_ppWanted || IsDisposed || Disposing) return;
+                if (_ppPlace != place) form.SetPlace(_ppPlace);
                 _pp = form;
                 YLog.Write("선수 기록 판 켬 (" + place + ")");
             }
             catch (Exception e) { YLog.Write("선수 기록 판 실패: " + e.Message); }
-            finally { _ppStarting = false; }
+            finally { _ppStarting = false; if (form != _pp) DiscardStart(form); }
         }
 
         // fj-win-v1 (jacob 12-13 17:16 KST '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the 득점 카드 has its own window and its own
@@ -1811,26 +2022,30 @@ namespace Yagobi
         private async System.Threading.Tasks.Task FjAsync(bool on, string place)
         {
             _fjWanted = on;
+            if (on) _fj?.KeepWarm();
+            if (_fjStarting) { if (on) _fjPlace = place; return; }
+            OverlayForm form = null;
             try
             {
                 if (!on) { if (_fj != null && !_fj.Moving) { var old = _fj; _fj = null; old.Close(); old.Dispose(); YLog.Write("득점 카드 창 끔"); } return; }
                 if (_fj != null && _fj.IsDisposed) _fj = null;
                 if (_fj != null) { if (place != _fjPlace) { _fjPlace = place; _fj.SetPlace(place); } return; }
-                if (_environment == null || _fjStarting) return;
+                if (_environment == null) return;
                 _fjStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&note=1&fj=1");
+                form = OvNew(_home + "?overlay=1&note=1&fj=1");
                 _fjPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_fjLive) SetFj(false, null); })); } catch (Exception) { } };
                 form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 득점 카드 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
-                if (!_fjWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                if (!_fjWanted || IsDisposed || Disposing) return;
+                if (_fjPlace != place) form.SetPlace(_fjPlace);
                 _fj = form;
                 YLog.Write("득점 카드 창 켬 (" + place + ")");
             }
             catch (Exception e) { YLog.Write("득점 카드 창 실패: " + e.Message); }
-            finally { _fjStarting = false; }
+            finally { _fjStarting = false; if (form != _fj) DiscardStart(form); }
         }
 
         // ov-ck-v1 (jacob 12-13 13:53 KST, card 'A + B 둘 다'): a small '👁 오버레이' button next to FM's score box; pressed, it opens the same
@@ -1840,50 +2055,58 @@ namespace Yagobi
         private async System.Threading.Tasks.Task CkAsync(bool on, string place)
         {
             _ckWanted = on;
+            if (on) _ck?.KeepWarm();
+            if (_ckStarting) { if (on) _ckPlace = place; return; }
+            OverlayForm form = null;
             try
             {
                 if (!on) { if (_ck != null && !_ck.Moving) { var old = _ck; _ck = null; old.Close(); old.Dispose(); YLog.Write("오버레이 켜고 끄기 버튼 끔"); } return; }
                 if (_ck != null && _ck.IsDisposed) _ck = null;
                 if (_ck != null) { if (place != _ckPlace) { _ckPlace = place; _ck.SetPlace(place); } return; }
-                if (_environment == null || _ckStarting) return;
+                if (_environment == null) return;
                 _ckStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&ck=1");
+                form = OvNew(_home + "?overlay=1&ck=1");
                 _ckPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ckLive) SetCk(false, null); })); } catch (Exception) { } };
                 form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 👁 오버레이 목록"); MoveAllAsk(); })); } catch (Exception) { } };   // ov-ck-v2
                 form.Show();
                 await form.StartAsync(_environment);
-                if (!_ckWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                if (!_ckWanted || IsDisposed || Disposing) return;
+                if (_ckPlace != place) form.SetPlace(_ckPlace);
                 _ck = form;
                 YLog.Write("오버레이 켜고 끄기 버튼 켬 (" + place + ")");
             }
             catch (Exception e) { YLog.Write("오버레이 켜고 끄기 버튼 실패: " + e.Message); }
-            finally { _ckStarting = false; }
+            finally { _ckStarting = false; if (form != _ck) DiscardStart(form); }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
         {
             _captionWanted = on;
+            if (on) _caption?.KeepWarm();
+            if (_captionStarting) { if (on) _captionPlace = place; return; }
+            OverlayForm form = null;
             try
             {
                 if (!on) { if (_caption != null && !_caption.Moving) { var old = _caption; _caption = null; old.Close(); old.Dispose(); YLog.Write("비서 자막 끔"); } return; }
                 if (_caption != null && _caption.IsDisposed) _caption = null;
                 if (_caption != null) { if (place != _captionPlace) { _captionPlace = place; _caption.SetPlace(place); } return; }
-                if (_environment == null || _captionStarting) return;
+                if (_environment == null) return;
                 _captionStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&cap=1");
+                form = OvNew(_home + "?overlay=1&cap=1");
                 _captionPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_captionLive) SetCaption(false, null); })); } catch (Exception) { } };
                 form.Show();
                 await form.StartAsync(_environment);
-                if (!_captionWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                if (!_captionWanted || IsDisposed || Disposing) return;
+                if (_captionPlace != place) form.SetPlace(_captionPlace);
                 _caption = form;
                 YLog.Write("비서 자막 켬 (" + place + ")");
             }
             catch (Exception e) { YLog.Write("비서 자막 실패: " + e.Message); }
-            finally { _captionStarting = false; }
+            finally { _captionStarting = false; if (form != _caption) DiscardStart(form); }
         }
 
         private OverlayForm _overlay;
@@ -1899,6 +2122,7 @@ namespace Yagobi
         /// <summary>"끌어서 옮기기": shows the panel (also when no match is on) and lets the user drag it.</summary>
         private async void MoveOverlay(string place)
         {
+            if (OpenLockedLayout("chat")) return;
             try
             {
                 _overlayForMove = true;
@@ -1913,6 +2137,7 @@ namespace Yagobi
         private async void SetOverlay(bool on, string place)
         {
             // v5.17.7: the page repeats "on" every 15 s; with the panel up and the same place nothing is done.
+            if (on) _overlay?.KeepWarm();
             if (on && _overlay != null && !_overlay.IsDisposed && _overlayWanted && place == _overlayAsked) return;
             _overlayAsked = on ? place : null;
             _overlayWanted = on;
@@ -1933,7 +2158,7 @@ namespace Yagobi
                     return;
                 }
                 if (_overlay != null && _overlay.IsDisposed) { _overlay = null; YLog.Write("경기 화면 오버레이: 창이 닫혀 있어서 다시 만듦"); }
-                if (_overlay != null) { _overlay.SetPlace(place); return; }
+                if (_overlay != null) { _overlay.KeepWarm(); _overlay.SetPlace(place); return; }
                 if (_environment == null) { if (!_envWaitLogged) { _envWaitLogged = true; YLog.Write("경기 화면 오버레이 대기: 화면 엔진이 아직 준비 안 됨"); } return; }
                 // v5.17.7: a start that never finished (seen on a PC: no panel for a whole match) is dropped after
                 // 20 seconds and made again; the page asks again every 15 seconds while it wants the panel.
@@ -1944,7 +2169,7 @@ namespace Yagobi
                     try { var stuck = _overlayStartForm; _overlayStartForm = null; if (stuck != null) { stuck.Close(); stuck.Dispose(); } } catch (Exception) { }
                 }
                 _overlayStarting = true; _overlayStartAt = DateTime.UtcNow;
-                form = new OverlayForm(_home + "?overlay=1");
+                form = OvNew(_home + "?overlay=1");
                 _overlayStartForm = form;
                 form.SetPlace(place);
                 form.SettingsWanted += () => { try { BeginInvoke((Action)(() => { try { if (!Visible) Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__coachSettings&&window.__coachSettings()"); } catch (Exception) { } })); } catch (Exception) { } };
@@ -2024,7 +2249,7 @@ namespace Yagobi
                 Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
                 TopMost = true;
                 try { Opacity = _miniOpacity; } catch (Exception) { }
-                if (OnPage) _web.CoreWebView2.Navigate(_home + "?mini=1");
+                if (OnPage) _web.CoreWebView2.Navigate(MainAddress + "?mini=1");
             }
             else
             {
@@ -2033,7 +2258,7 @@ namespace Yagobi
                 MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
-                if (OnPage) _web.CoreWebView2.Navigate(_home);
+                if (OnPage) _web.CoreWebView2.Navigate(MainAddress);
             }
         }
 
@@ -2250,7 +2475,7 @@ namespace Yagobi
         private static bool HotPossible(UpdateInfo info) => info != null && AutoUpdate.Enabled && AutoUpdate.HotEnabled && AutoUpdate.GameRunning() && AutoUpdate.HotLoader(info);
 
         /// <summary>The game says a match is on (or it does not answer): no update work now (fps first).</summary>
-        private async Task<bool> MatchOrNoAnswer()
+        private async Task<bool> MatchOrNoAnswer(bool requireIdle = false)
         {
             try
             {
@@ -2261,6 +2486,12 @@ namespace Yagobi
                 using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
                 {
                     string body = await reader.ReadToEndAsync();
+                    // The bundled /api/version omits "match" altogether outside a match.
+                    // Unknown or incomplete responses are not permission to retire a window.
+                    if (requireIdle) return response.StatusCode != HttpStatusCode.OK
+                        || !body.StartsWith("{\"version\":", StringComparison.Ordinal)
+                        || !body.Contains(",\"fv\":") || !body.Contains(",\"mv\":\"")
+                        || !body.EndsWith("\"}", StringComparison.Ordinal) || body.Contains("\"match\"");
                     return body.Contains("\"match\":1");
                 }
             }
@@ -2358,8 +2589,10 @@ namespace Yagobi
         {
             if (!_ready || _onDashboard || _checking) return;
             _checking = true;
+            string paired = _ovShare ? MainAddress : null;
             bool up = await Task.Run(() =>
             {
+                if (paired != null) return HasIsolatedEntry(paired);
                 try
                 {
                     using (var client = new TcpClient())
@@ -2379,7 +2612,7 @@ namespace Yagobi
             OfflineStop();   // off-view-v1
             _onDashboard = true;
             YLog.Write("게임에 연결됨");
-            _web.CoreWebView2.Navigate(_home);
+            _web.CoreWebView2.Navigate(MainAddress);
         }
 
         private void NoEngine()

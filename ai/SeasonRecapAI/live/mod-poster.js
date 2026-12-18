@@ -281,6 +281,7 @@
         drawLines(x, nm + (num ? ' · #' + num : ''), sub);
         if (c.fans !== '0') drawFans(x, R);
         x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '700 7px ' + FONT; if (c.fans === '0') x.fillText('Yagobi · FM27', W - 10, H - 8);
+        try { if (YG.mods && YG.mods.shop10) YG.mods.shop10.finish(x, W, H, FONT); } catch (e) { }   // shop10-v1 포스터 마감
         return cv.c;
       };
       if (face) return draw(null);
@@ -321,6 +322,7 @@
         x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '900 13px ' + FONT; x.fillText((d.club || '') + ' · ' + (d.season || ''), W / 2, 380);
         x.fillStyle = '#cbd5e1'; x.font = '800 11px ' + FONT; x.fillText(n + '명' + (tot && window.YG_LG ? ' · 총 ' + window.YG_LG().moneyRaw(d, tot) : ''), W / 2, 398);
         x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '700 7px ' + FONT; x.fillText('Yagobi · FM27', W - 10, H - 8);
+        try { if (YG.mods && YG.mods.shop10) YG.mods.shop10.finish(x, W, H, FONT); } catch (e) { }   // shop10-v1 포스터 마감
         return cv.c;
       });
     });

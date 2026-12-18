@@ -12,6 +12,7 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
+        private const int PeriodCrestSlot = -1; // shared by the five RCX pages, outside their scroll views
         private sealed record ArtworkTarget(int Page, VisualElement Element, int MaximumSize);
         private sealed record DecodeWork(ArtworkImage Image, Task<(ArtworkPixels Pixels, Exception Error)> Work);
         private readonly Dictionary<ArtworkImage, Texture2D> _textures = new();
@@ -125,7 +126,7 @@ namespace SeasonReview
 
         private VisualElement Picture(ArtworkImage artwork, float width, float height) => Picture(artwork, width, height, 0, false);
 
-        private VisualElement Picture(ArtworkImage artwork, float width, float height, int maxSize, bool crop)
+        private VisualElement Picture(ArtworkImage artwork, float width, float height, int maxSize, bool crop, int? slot = null)
         {
             if (artwork == null) return null;
             VisualElement picture;
@@ -158,7 +159,7 @@ namespace SeasonReview
                     maximumSize = Math.Max(maximumSize, (int)MvpPortraitSize * 2);
                 if (!_pendingArtwork.TryGetValue(artwork, out var targets))
                     _pendingArtwork.Add(artwork, targets = new List<ArtworkTarget>());
-                targets.Add(new ArtworkTarget(_pageIndex, picture, maximumSize));
+                targets.Add(new ArtworkTarget(slot ?? RxArtworkSlot, picture, maximumSize));
             }
             return picture;
         }
@@ -174,11 +175,11 @@ namespace SeasonReview
                     return;
                 }
                 if (!PageReady()) { _decode = null; return; }
-                if (_controller.GameBusy() || !_tabViews[_pageIndex].contentViewport.worldBound.Overlaps(_box.worldBound)) return;
+                if (_controller.GameBusy() || !ArtworkViewport().Overlaps(_box.worldBound)) return;
 
                 _decode = null;
                 var (pixels, error) = decoded.Work.GetAwaiter().GetResult();
-                if (!targets.Exists(target => target.Page == _pageIndex))
+                if (!targets.Exists(target => target.Page == RxArtworkSlot || target.Page == PeriodCrestSlot))
                     return; // the tab changed, so its result is no longer needed
                 _pendingArtwork.Remove(decoded.Image);
                 Trail.Mark("picture upload " + (pixels == null ? "failed" : "ok"));
@@ -190,10 +191,12 @@ namespace SeasonReview
             }
 
             if (!_open || _pendingArtwork.Count == 0 || _controller.GameBusy() || !PageReady()) return;
-            var viewport = _tabViews[_pageIndex].contentViewport.worldBound;
+            var viewport = ArtworkViewport();
             foreach (var (image, targets) in _pendingArtwork)
             {
-                var target = targets.Find(item => item.Page == _pageIndex && viewport.Overlaps(item.Element.worldBound));
+                var target = targets.Find(item => item.Page == PeriodCrestSlot
+                    ? _box.worldBound.Overlaps(item.Element.worldBound)
+                    : item.Page == RxArtworkSlot && viewport.Overlaps(item.Element.worldBound));
                 if (target == null) continue;
                 int maximumSize = target.MaximumSize;
                 _decode = new DecodeWork(image, Task.Run<(ArtworkPixels, Exception)>(() =>
@@ -203,7 +206,7 @@ namespace SeasonReview
                         using (DiskWrites.Forbid(PanelRead.Reason))
                         {
                             if (image.Bytes == null) throw new InvalidDataException("The artwork is unavailable.");
-                            Plugin.LoadArtworkDecoder();
+                            // Decoder prepared by Render on the main thread.
                             return (ArtworkPixels.Decode(image, maximumSize), null);
                         }
                     }
@@ -219,7 +222,48 @@ namespace SeasonReview
             Try(() => element.style.backgroundImage = new StyleBackground(texture));
         }
 
-        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error)
+        // face-cover-v1 (jacob 12-18 '플레이어 사진이 너무 눌러서 나와'): a player photo
+        // fills its box like CSS object-fit: cover, anchored to the top so the head
+        // stays in view. Plain SetPicture stretches a 3:4 face into a square box.
+        private static bool _faceCoverOk = true;
+        private static System.Reflection.PropertyInfo _faceScale;
+        // Fable c64 FIX-1: a shared slot (GOAL band photo) can show a crest after a
+        // face; drop the inline cover fit so the crest is not zoomed and cut.
+        private static void ClearFaceFit(VisualElement element)
+        {
+            if (element is Image || !_faceCoverOk) return;
+            Try(() =>
+            {
+                element.style.backgroundSize = new StyleBackgroundSize(StyleKeyword.Null);
+                element.style.backgroundPositionX = new StyleBackgroundPosition(StyleKeyword.Null);
+                element.style.backgroundPositionY = new StyleBackgroundPosition(StyleKeyword.Null);
+            });
+        }
+        private static void SetFacePicture(VisualElement element, Texture2D texture)
+        {
+            SetPicture(element, texture);
+            if (texture == null) return;
+            if (element is Image image)
+            {
+                // Image defaults to ScaleToFit (letterbox). Same reflection as Picture().
+                Try(() =>
+                {
+                    _faceScale ??= typeof(Image).GetProperty("scaleMode");
+                    if (_faceScale?.CanWrite == true && _faceScale.PropertyType.IsEnum)
+                        _faceScale.SetValue(image, Enum.Parse(_faceScale.PropertyType, "ScaleAndCrop"));
+                });
+                return;
+            }
+            if (!_faceCoverOk) return;
+            _faceCoverOk = Try(() =>
+            {
+                element.style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(BackgroundSizeType.Cover));
+                element.style.backgroundPositionX = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
+                element.style.backgroundPositionY = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Top));
+            });
+        }
+
+        private Texture2D UploadPicture(ArtworkImage artwork, ArtworkPixels pixels, Exception error, bool allowNativeFallback = true)
         {
             if (!_textureApisChecked)
             {
@@ -255,7 +299,7 @@ namespace SeasonReview
             }
 
             // Small images have a native compatibility fallback on builds lacking the upload methods.
-            if (_nativeDecode != null && error is not InvalidDataException &&
+            if (allowNativeFallback && _nativeDecode != null && error is not InvalidDataException &&
                 artwork.Contents.IsValueCreated && artwork.Bytes is { Length: <= 262144 } bytes)
             {
                 Texture2D texture = null;
@@ -317,7 +361,11 @@ namespace SeasonReview
 
         /// <summary>True when a report page is on screen (not the loading message), so its pictures can load.</summary>
         private bool PageReady() =>
-            _box != null && _tabViews != null && _pageIndex >= 0 && _pageIndex < _tabViews.Length && _tabViews[_pageIndex] != null;
+            _box != null && _body != null && (_recapMode != RecapMode.Season ||
+                (_tabViews != null && _pageIndex >= 0 && _pageIndex < _tabViews.Length && _tabViews[_pageIndex] != null));
+
+        private Rect ArtworkViewport() => _recapMode == RecapMode.Season
+            ? _tabViews[_pageIndex].contentViewport.worldBound : _box.worldBound;   // rcu-r1a: the crest sits in the period bar, outside the body
 
         private void ClearArtwork()
         {

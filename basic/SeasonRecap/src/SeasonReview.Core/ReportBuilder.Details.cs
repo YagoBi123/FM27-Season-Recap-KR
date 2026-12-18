@@ -153,11 +153,17 @@ namespace SeasonReview
                     "league.drawn", "league.lost", "details.goaldifference", "league.points" },
                     false, false, true, true, true, true, true, true);
                 bool guessedZones = false;
-                foreach (var row in _d.Standings.OrderBy(row => row.Position ?? int.MaxValue))
+                var ordered = _d.Standings.OrderBy(row => row.Position ?? int.MaxValue).ToList();
+                table.PanelLeague = PanelStandings.From(_d, _s, ordered);
+                table.HighlightRow = table.PanelLeague?.Club;
+                foreach (var row in ordered)
                 {
-                    table.Rows.Add(new[] { row.Position is int pos ? _s.Ordinal(pos) : "-", row.Team, N(row.Record.Played),
-                        N(row.Record.Won), N(row.Record.Drawn), N(row.Record.Lost), N(row.Record.GoalsFor - row.Record.GoalsAgainst),
-                        DisplayCount(row.Points) });
+                    var rec = row.Record;
+                    bool us = table.HighlightRow == table.Rows.Count;
+                    table.Rows.Add(new[] { row.Position is int pos ? _s.Ordinal(pos) : "-", row.Team, DisplayCount(rec?.Played),
+                        DisplayCount(rec?.Won), DisplayCount(rec?.Drawn), DisplayCount(rec?.Lost),
+                        DisplayCount(rec?.GoalsFor - rec?.GoalsAgainst),
+                        DisplayCount(row.Points ?? (us ? _d.PointsFromTable : null)) });
                     uint? teamId = row.Team != null && _d.TeamIds.TryGetValue(row.Team, out var known) ? (uint?)known : null;
                     table.IllustrateLastRow(1, _d.Artwork?.ClubLogo(teamId));
                     // The game's fate first; otherwise the usual places of the league (marked as expected in the note).
@@ -167,7 +173,6 @@ namespace SeasonReview
                         table.RowZones[table.Rows.Count - 1] = expected;
                         guessedZones = true;
                     }
-                    if (row.Team == _d.Club) table.HighlightRow = table.Rows.Count - 1;
                 }
                 section.Add(table);
                 var zones = table.RowZones.Values.Distinct().ToList();
@@ -179,6 +184,7 @@ namespace SeasonReview
                     section.Add(new Note { Text = legend });
                 }
             }
+            else section.Add(new Note { Text = _s.Code == "ko" ? "리그 순위표 기록이 없습니다." : "League standings unavailable." });
         }
 
         private bool AddTacticalLineup(ReportSection section)

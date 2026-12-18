@@ -9,7 +9,8 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private bool WidePage => _rows && _panelSize != PanelSize.Small &&
-            (float.IsNaN(_box.layout.width) || _box.layout.width >= 1000f);
+            (float.IsNaN(_box.layout.width) || _box.layout.width - SideNavWidth >= 1000f);
+        private float SideNavWidth => !_sideNav ? 0f : CompactRail ? 52f : 176f;
 
         private void AddPageContent(VisualElement page, PanelTab tab, bool cover)
         {
@@ -517,6 +518,7 @@ namespace SeasonReview
             AddGrid(page, tab, tab.Blocks.Where(b => b.Source is not TrophyShelf).ToList(), 2);
             // motta-ui-v1: the season wrap / MVP pack shortcuts are one small row at the end, not two big buttons on top.
             if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument, compact: true)));
+            AddInFmRecapSection(page);
         }
 
         private VisualElement CoverTrophies(IReadOnlyList<PanelRow> rows, bool standalone = false)
@@ -573,6 +575,7 @@ namespace SeasonReview
             var card = Card();
             foreach (var block in blocks)
             {
+                if (block.Source is Table t && AddLeagueOrExpiry(card, t, tab.Rows, block)) continue;
                 if (block.Source is CompetitionCard)
                 {
                     var heading = tab.Rows[block.Start];

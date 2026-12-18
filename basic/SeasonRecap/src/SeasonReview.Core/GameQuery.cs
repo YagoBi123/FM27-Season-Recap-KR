@@ -19,6 +19,9 @@ namespace SeasonReview
         /// <summary>v5.15: each item gets the owning team as its "team" and "human" contexts (the squad and training
         /// screens pass them for a player's training, morale and home-grown values). Only used under our own team.</summary>
         public bool OwnerTeamContext;
+        /// <summary>EF-3: on Match keep the match as context, then on HomeTeam / AwayTeam use it as the source
+        /// with the resolved side as its team. Only the timeline spec opts in.</summary>
+        public bool MatchTeamContext;
         /// <summary>v5.15: this object is the human manager; the reader keeps it for the "human" context
         /// (<see cref="Human"/>, and the OwnerTeamContext items).</summary>
         public bool CaptureHuman;

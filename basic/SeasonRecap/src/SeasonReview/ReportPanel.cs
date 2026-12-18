@@ -12,8 +12,8 @@ namespace SeasonReview
     /// The season review inside the game: a UI Toolkit panel on our own GameObject, UIDocument
     /// and PanelSettings, drawn from a <see cref="PanelModel"/>. It only reads from the game
     /// (the list of UI documents and panel settings, and the font of one game label) and only
-    /// creates and removes its own objects; no game element is changed and nothing is written
-    /// to disk (every entry point runs with disk writes forbidden).
+    /// creates and removes its own objects. No game element is changed. The guarded panel
+    /// handlers only queue exports. PNG files are written outside the read-only scope.
     ///
     /// The panel is an extra. Its first unexpected error disables it for the rest of the
     /// session, logs once and removes its own objects; the report writer is never involved.
@@ -50,6 +50,8 @@ namespace SeasonReview
         private readonly List<Button> _groupButtons = new();
         private readonly List<int> _groupOfButton = new();
         private VisualElement _subBar;
+        private bool _sideNav;   // rcfm-1
+        private VisualElement _pageHost;
         private Button _previousPage, _nextPage;
         private Label _pagePosition;
         private int _pageIndex;
@@ -105,19 +107,103 @@ namespace SeasonReview
         // ── Keys ───────────────────────────────────────────────────────────
 
         /// <summary>Call once per frame.</summary>
+        // Separate active-frame cost from the minute line, which sums document work across many turns.
+        private long _kickSampleUntil, _kickSamplePeak;
+        private int _kickSamples, _kickOver;
+        private bool _kickGoalUp;
+        private string _kickSampleKind;
+
+        private void NoteKickFrame(long start, bool entered)
+        {
+            if (start == 0 || !_hitchLab) return;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            long freq = System.Diagnostics.Stopwatch.Frequency;
+            bool goal = IsInFmGoalShowing || IsInFmScorerShowing;
+            bool rising = goal && !_kickGoalUp;
+            _kickGoalUp = goal;
+            if (_kickSampleUntil != 0 && (now >= _kickSampleUntil || entered || rising || !_kickBound))
+            {
+                try { Plugin.L.LogInfo(FormattableString.Invariant(
+                    $"[infm-build] {_kickSampleKind} overlay peak {_kickSamplePeak * 1000d / freq:0.000} ms frames {_kickSamples} over8 {_kickOver}")); }
+                catch (Exception) { }
+                _kickSampleUntil = 0;
+            }
+            if (entered || rising)
+            {
+                _kickSampleKind = rising ? "goal" : "KO";
+                _kickSampleUntil = now + 5 * freq;
+                _kickSamplePeak = _kickSamples = _kickOver = 0;
+            }
+            if (_kickSampleUntil == 0) return;
+            long ticks = now - start;
+            _kickSamplePeak = Math.Max(_kickSamplePeak, ticks);
+            _kickSamples++;
+            if (ticks * 1000d / freq > 8d)
+            {
+                _kickOver++;
+                LogHitch("infm", _kickSampleKind, ticks * 1000d / freq);
+            }
+        }
+
         public void Tick()
         {
+            if (InFmPerf.Enabled && !_disabled) BeginPerfFrame();
+            if ((_sqOn && _sqPlan?.Closed != true) || _sq != null)
+            {
+                if (InFmPerf.Enabled) MeasureSubQ();
+                else TickSubQ();
+            }
             if (_disabled)
             {
+                StopKickWindow();
                 // A switched-off panel still takes its achievement notice away.
                 if (_toastObject != null) HideToast();
+                if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
+                if (_igObject != null) HideInFmGoal("panel off");
+                if (_barObject != null) HideInFmBar("panel off");
+                if (_infoObject != null) HideInFmInfo("panel off");
+                if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
+                if (_subH != null) ResetSub();
+                if (_ppObject != null) HideInFmPp("panel off");
+                if (_ipObject != null || _ipWanted != 0 || _ipPendingAny) HideInFmPush("panel off");
+                if (_htObject != null) HideInFmHt("panel off");
+                if (_ftObject != null) HideInFmFt("panel off");
+                if (_moObject != null) HideInFmMonth("panel off");
+                if (_ogKey != null) ResetOther();
+                if (_flowOn) CloseFlow();
+                if (_luObject != null) HideInFmLineup("panel off");
+                if (_pkObject != null) HideInFmPk("panel off");
+                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
+                try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
+                InFmFtWanted = false;
                 return;
             }
             // v5.16.4: switched off from Yagobi while the game runs: no key, no pop-ups, and an open panel closes.
             if (!Plugin.PanelEnabled.Value)
             {
+                StopKickWindow();
                 if (_open) Guarded("off", () => Close());
                 if (_toastObject != null) HideToast();
+                if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
+                if (_igObject != null) HideInFmGoal("panel off");
+                if (_barObject != null) HideInFmBar("panel off");
+                if (_infoObject != null) HideInFmInfo("panel off");
+                if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
+                if (_subH != null) ResetSub();
+                if (_ppObject != null) HideInFmPp("panel off");
+                if (_ipObject != null || _ipWanted != 0 || _ipPendingAny) HideInFmPush("panel off");
+                if (_htObject != null) HideInFmHt("panel off");
+                if (_ftObject != null) HideInFmFt("panel off");
+                if (_moObject != null) HideInFmMonth("panel off");
+                if (_ogKey != null) ResetOther();
+                if (_flowOn) CloseFlow();
+                if (_luObject != null) HideInFmLineup("panel off");
+                if (_pkObject != null) HideInFmPk("panel off");
+                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
+                try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
+                InFmFtWanted = false;
                 return;
             }
             try
@@ -125,10 +211,61 @@ namespace SeasonReview
                 ParseHotkey();
                 FitPitch();
                 TickArtwork();
+                // rcu-fmscale-v1 (Fable M-1): a resolution/window change rebuilds the host, which re-reads FM's zoom (two int compares a frame).
+                if (_open && Plugin.RecapOnly && _settings != null && (Screen.width != s_recapW || Screen.height != s_recapH)) { s_recapW = Screen.width; s_recapH = Screen.height; _resizeAsk = true; }
+                if (_open && Plugin.RecapOnly && PngTick()) return;
                 TickToast();
+                long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
+                bool wasPlaying = _kickPlayed, wasAside = _ifAside;
+                if (InFmStepAside() || wasAside)
+                {
+                    StopNativeGoal();
+                    // Hide immediately. On close, let FM finish its own layout first.
+                    _inFmBudget.Hold();
+                    StopKickWindow();
+                }
+                else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
+                {
+                TickInFm();   // infm-v1 (lab, default off)
+                TickKickBuild(DateTime.UtcNow);
+                // Only observe scores / advance clocks on entry. Defer the first
+                // sample, bind, texture upload and any cold queue work until later.
+                if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
+                TickGoalEffects();
+                TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
+                if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
+                else TickInFmBar();    // infm-bar-v1 (lab, default off)
+                TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
+                TickInFmInfo();   // infm-info-v1 (lab, default off)
+                TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
+                // Both blockers must be current before showing a pop, including the first scorer frame.
+                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
+                else TickInFmCoin();
+                TickInFmPp();     // infm-pp-v1 (lab, default off)
+                TickInFmSub();
+                if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
+                    MeasurePush();
+                else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
+                TickInFmOther();
+                TickInFmLineup(); // infm-lineup-v1 (lab, Gemini, default off)
+                TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
+                // The FT tree is timed by the queue. Its later in-place pane rebuilds run in this tick.
+                using (_hitchLab && _ftObject != null ? TimeHitch("ft", "TickInFmFt") : default)
+                    TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
+                if (_flowOn) TickInFmFlow();
+                TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
+                if (_asideRestoring) RestoreAsideRoot();
+                }
+                if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
+                TickBuildQueue(); // buildspike-v1 (GPT 61)
+                NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
+                if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
+                if (_open || _freshBusySeen || _freshRestoreTicks > 0) Guarded("recap fresh", FreshTick);   // recap-fresh-v1 (v2: only while open)
                 if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
                 {
@@ -143,16 +280,29 @@ namespace SeasonReview
                         if (!_open) CreateHost();
                         _open = true;
                         _escWasDown = _leftWasDown = _rightWasDown = true;
+                        _recapMode = RecapMode.Season;
+                        _rxOld = false;
+                        _rxIndex = 0;
+                        _recapSettings = false;
+                        _periodPicked = true;
+                        _recapMonth = RecapCalendar.Previous(completed.Document?.Data?.Date);
+                        _statusSlot = false; _loading = false;
                         Render(completed);
                         shown = true;
                     });
                     if (shown) _controller.ConfirmCompletedPanel(completed);
                     return;
                 }
-                // mid-note-v1 (jacob 12-07 'Ctrl+S 누르면 패널이 뜸'; Fable v2): only the season-end review opens by itself. The mid-season
-                // review is a small notice (Ctrl+F6 opens it), so nothing big appears right after a save or any other busy moment.
+                // Only the recap-only edition starts with the checkpoint page.
+                // Full-edition users retain the existing small notice.
                 if (!_open && !_openWhenIdle && _toastObject == null && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())   // toast-once-v1: waits for a notice still up
                 {
+                    if (Plugin.RecapOnly)
+                    {
+                        _openedByUser = false;
+                        Guarded("half-season", () => OpenRecap(halfPopup: true));
+                        return;
+                    }
                     var strings = Plugin.LoadStrings();
                     Plugin.L.LogInfo("Panel: mid-season review ready, shown as a notice (not opened).");
                     ShowToast(new AchievementToast(strings.Get("mid.toast.title"), null,
@@ -164,7 +314,7 @@ namespace SeasonReview
                     _nextLoadLine = DateTime.UtcNow.AddMilliseconds(500);
                     try { _loadLine.text = LoadingLine(); } catch (Exception) { _loadLine = null; }
                 }
-                if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
+                if (_controller.TakePanelRefresh(_model?.Source ?? _model) is { } refreshed && _open)
                     Guarded("refresh", () => Render(refreshed, _pageIndex));
                 // panel-busy-v1 (버밍엄 1/1 09:50: the mid-season review opened on the team screen, the match started a minute later and the
                 // panel sat on '불러오는 중' over FM for the whole match): still loading and the game busy for 3 s → close, reopen when idle
@@ -201,7 +351,13 @@ namespace SeasonReview
                 if (!_open) return; // Esc is not read at all while the panel is closed
 
                 var escDown = IsDown(VkEscape) && GameHasFocus();
-                if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
+                if (escDown && !_escWasDown)
+                {
+                    // rcx-esc-v1 (Fable 4 N-1): same as the AI edition: only the old detail tabs go back to the contents; on a chapter Esc closes
+                    if (RxAvailable(_model) && _rxOld && !_rxFallback)
+                        Guarded("recap contents", () => RxReturn(RxContentsPage));
+                    else { _openedByUser = false; Guarded("close", () => Close()); }
+                }
                 _escWasDown = escDown;
                 // close-btn-v1: left button released over 닫기 (the click event did not come)
                 var lmbDown = IsDown(VkLButton) && GameHasFocus();
@@ -245,7 +401,9 @@ namespace SeasonReview
 
         // ── Open / close ───────────────────────────────────────────────────
 
-        private void Open()
+        private void Open() => OpenRecap(halfPopup: false);
+
+        private void OpenRecap(bool halfPopup)
         {
             int generation = ++_generation;
             var strings = Plugin.LoadStrings();
@@ -255,11 +413,34 @@ namespace SeasonReview
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
             // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
             // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
-            var last = _lastShown;
+            _periodPicked = _recapSettings = false;
+            _recapMode = RecapMode.Season;
+            _recapMonth = default;
+            _pageIndex = 0;
+            CareerSwitched(true);   // rcx-career-v1: never open with another save's kept review
+            var last = _stampUnknown && _careerStamp != null ? null : _lastShown;
+            if (!KeptFitsToday(last)) last = null;
+            if (halfPopup)
+            {
+                // Do not flash a stale page from a different day or save. A completed
+                // quiet read for this exact checkpoint can be displayed immediately.
+                _periodPicked = true;
+                _recapMode = RecapMode.Half;
+                if (_controller.SameCheckpoint(last?.Document?.Data))
+                {
+                    _recapMonth = RecapCalendar.Previous(last.Document.Data.Date);
+                    _loading = false;
+                    Render(last);
+                    return;
+                }
+                last = null;
+            }
+            else StartPeriod(last);
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
+            _statusSlot = stale;
             _loading = true; _loadingBusySince = DateTime.MinValue;
             _loadStartedAt = DateTime.UtcNow; _nextLoadLine = DateTime.MinValue;
-            if (_toastObject != null && _queuedToast) HideToast();
+            if (_toastObject != null && (_queuedToast || _monthToastVisible)) HideToast();
             if (stale) Render(WithNotice(last, strings.Format(_lastShownPre ? "panel.pre" : "panel.stale", ("when", _lastShownAt.ToString("HH:mm")))));
             else Render(PanelModelBuilder.Message(strings, "panel.loading"));
 
@@ -269,6 +450,12 @@ namespace SeasonReview
                 if (!_open || generation != _generation) return;
                 _loading = false;
                 if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = false; }
+                if (halfPopup)
+                {
+                    if (!_controller.SameCheckpoint(model?.Document?.Data)) { Close(); return; }
+                    _recapMonth = RecapCalendar.Previous(model.Document.Data.Date);
+                }
+                else StartPeriod(model);
                 Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
             });
             // recap-pre-v1: a quiet pre-read already under way is taken over, not started again.
@@ -288,10 +475,30 @@ namespace SeasonReview
                 bool loaded = SeasonController.CareerLoaded();
                 if (!loaded && _careerLoaded)
                 {
+                    if (Plugin.RecapOnly) _controller.ResetPanelMonth();
                     _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
                     if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+                    _careerStamp = _stampSeen = null;
                 }
+                else if (loaded && !_controller.GameBusy()) CareerSwitched(false);
                 _careerLoaded = loaded;
+                // A quiet notice waits behind a mid-season / achievement notice and the
+                // game busy gate. Use the existing two-second check, never open a panel.
+                if (Plugin.RecapOnly && loaded && !_open && !_openWhenIdle && _toastObject == null && GameHasFocus()
+                    && _controller.TakeMonthToast() is { } monthToast)
+                {
+                    _toastPlain = true;
+                    try { ShowToast(monthToast); } finally { _toastPlain = false; }
+                    _monthToastVisible = true;
+                }
+                // Reuse the existing career check, queue and read takeover. A failed
+                // month read is spent too: never reschedule it on every idle check.
+                if (Plugin.RecapOnly && loaded && !_openWhenIdle && !_prefetching && GameHasFocus()
+                    && _controller.ObservePanelMonth(CacheQuietMonth))
+                {
+                    _prefetching = _prefetchDone = true;
+                    return;
+                }
             }
             if (_prefetchDone || !_careerLoaded || _openWhenIdle || Plugin.PanelPrefetch?.Value == false) return;
             if (_controller.GameBusy() || !GameHasFocus()) { _idleSince = DateTime.MaxValue; return; }
@@ -309,9 +516,95 @@ namespace SeasonReview
             }), userWaiting: false);
         }
 
+        private void CacheQuietMonth(PanelModel model)
+        {
+            _prefetching = false;
+            if (model == null || model.Message != null) return;
+            _lastShown = model;
+            _lastShownAt = DateTime.Now;
+            _lastShownPre = true;
+        }
+
         private PanelModel _lastShown;
+        // rcx-career-v1 (PC m8 6.0.33: loading Birmingham from inside the Bradford save, Ctrl+F6 opened the Bradford review pre-read at 20:33
+        // for ~15 s, and the queued toast showed Bradford numbers): FM stays 'career loaded' through a save switch, so the 2 s unload check
+        // never fired. The kept review now belongs to the game object it was read under; a new one drops it (and any quiet pre-read).
+        // v1b (PC m9: the object pointer changed 4× within one save → false drops): the stamp is save name + club name, a change must
+        // be seen on two checks in a row (2 s apart, never while FM is busy loading or kicking off) unless the player is opening the panel,
+        // and a dropped pre-read is re-armed at most 3 times per FM run (Fable S-1).
+        private string _careerStamp, _stampSeen;
+        private int _preReArm;
+        // v1d (final PC 6.0.33: ~30 s after loading Leyton from Birmingham, GameName/club peeks were still Birmingham's, so Ctrl+F6
+        // showed Birmingham first): the kept review must also be from FM's current day or up to 14 days before it. A save switch almost
+        // always lands on another date; a long day jump just opens fresh. Unknown dates keep the old behaviour. Nothing is dropped.
+        private bool KeptFitsToday(PanelModel model)
+        {
+            var kept = model?.Document?.Data?.Date;
+            if (kept == null) return true;
+            var now = _controller.FmDayNow();
+            if (now == null) return true;
+            double days = (now.Value.Date - kept.Value.Date).TotalDays;
+            if (days >= 0 && days <= 14) return true;
+            Plugin.L.LogInfo("Panel: kept review is from " + kept.Value.ToString("yyyy-MM-dd") + ", FM is on " + now.Value.ToString("yyyy-MM-dd") + "; opening fresh.");
+            return false;
+        }
+        private bool _stampUnknown, _stampLogged;
+        private bool CareerSwitched(bool now)
+        {
+            var stamp = SeasonController.CareerStamp();
+            _stampUnknown = stamp == null;   // v1c (Fable S-2): Open skips the kept review once while the save can't be named
+            if (stamp == null) return false;
+            if (_careerStamp == null && !_stampLogged) { _stampLogged = true; Plugin.L.LogInfo("Panel: save stamp '" + stamp + "'."); }
+            if (_careerStamp == null || stamp == _careerStamp) { _careerStamp = stamp; _stampSeen = null; return false; }
+            if (!now && stamp != _stampSeen) { _stampSeen = stamp; return false; }
+            _careerStamp = stamp; _stampSeen = null;
+            Plugin.L.LogInfo("Panel: another save was loaded; the kept review was dropped.");
+            if (Plugin.RecapOnly) _controller.ResetPanelMonth();
+            _lastShown = null; _idleSince = DateTime.MaxValue;
+            _prefetchDone = ++_preReArm > 3;
+            if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+            return true;
+        }
         private bool _lastShownPre;
         private DateTime _lastShownAt;
+
+        /// <summary>panel-slot-v1 (PC 6.0.30: the 'read ahead … reading' line went away after ~10 s and the body jumped up):
+        /// when a panel opens on the earlier review, the notice and the reading line share one fixed line that keeps its
+        /// place after the read ends (then it says the review is up to date), so nothing below it moves.</summary>
+        private bool _statusSlot;
+        private static float StatusSlotHeight => Plugin.RecapOnly ? 22f : 26f;
+
+        private VisualElement StatusSlot(PanelModel model, float size)
+        {
+            var row = new VisualElement();
+            row.style.height = new StyleLength(StatusSlotHeight);
+            row.style.marginTop = new StyleLength(2f);
+            row.style.flexShrink = new StyleFloat(0f);
+            row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            row.style.alignItems = new StyleEnum<Align>(Align.Center);
+            // Left: the review's own notice (pre/stale, interim…). Right: the reading line, then 'up to date'.
+            row.Add(SlotLabel(string.IsNullOrEmpty(model.Notice) ? "" : model.Notice.Replace("\n", " · "), size, NoticeColor, grow: true));
+            if (_loading) { _loadLine = SlotLabel(LoadingLine(), size, AccentColor, grow: false); row.Add(_loadLine); }
+            else row.Add(SlotLabel(Plugin.LoadStrings().Format("panel.fresh", ("when", _lastShownAt.ToString("HH:mm"))), size, DimColor, grow: false));
+            return row;
+        }
+
+        private Label SlotLabel(string value, float size, Color ink, bool grow)
+        {
+            var l = Text(value ?? "", size, ink, wrap: false);
+            l.style.minWidth = new StyleLength(0f);
+            l.style.flexShrink = new StyleFloat(grow ? 1f : 0f);
+            if (grow) l.style.flexGrow = new StyleFloat(1f);
+            else l.style.marginLeft = new StyleLength(12f);
+            if (_wrap) l.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            if (_clip)
+            {
+                l.style.overflow = _hidden;
+                Try(() => l.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+            }
+            l.pickingMode = PickingMode.Ignore;
+            return l;
+        }
 
         /// <summary>panel-last-v1: the same review with one more line on top (the stored model itself is never changed).</summary>
         private static PanelModel WithNotice(PanelModel m, string line)
@@ -352,7 +645,9 @@ namespace SeasonReview
                 if (_toastObject != null) HideToast();
                 var strings = Plugin.LoadStrings();
                 string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey, more = null;
+                if (summary) CareerSwitched(true);
                 var last = summary ? _lastShown : null;
+                if (!KeptFitsToday(last)) last = null;
                 if (last != null && last.Message == null && last.Tiles != null && last.Tiles.Count > 0)
                     more = string.Join(" · ", last.Tiles.Take(3).Select(t => t.Label + " " + t.Value));
                 ShowToast(more == null
@@ -369,6 +664,7 @@ namespace SeasonReview
         {
             _closeHot = false;
             _loading = false;
+            _statusSlot = false;
             _loadLine = null;
             _prefetching = false;
             Trail.Mark("close");
@@ -381,6 +677,9 @@ namespace SeasonReview
         /// <summary>Removes only what we created.</summary>
         private void Teardown()
         {
+            CancelPng();
+            RxTearDown(!_open);
+            _rxViewport = null;
             ClearArtwork();
             try { if (_object != null) UnityEngine.Object.Destroy(_object); }
             catch (Exception e) { Plugin.L.LogWarning("Panel: could not remove its GameObject: " + e.Message); }
@@ -390,8 +689,10 @@ namespace SeasonReview
             _settings = null;
             _box = null;
             _tooltip = null;
+            _pageHost = null;
             _body = null;
             _model = null;
+            _recapStrings = null;
             _tabViews = null;
             _pitchRows.Clear();
             _shirtNumbers.Clear();
@@ -404,11 +705,12 @@ namespace SeasonReview
             _groupLabels.Clear();
             _subBar = null;
             _handlers.Clear();
+            _pngButtons.Clear();
         }
 
         // ── Safety ─────────────────────────────────────────────────────────
 
-        /// <summary>Every entry point of the panel: read-only on disk, and an error only ever disables the panel.</summary>
+        /// <summary>Guarded handlers run read-only. Their errors only disable the panel.</summary>
         private void Guarded(string what, Action action)
         {
             if (_disabled) return;
@@ -422,10 +724,13 @@ namespace SeasonReview
         private void Disable(string what, Exception e)
         {
             if (_disabled) return;
+            StopNativeGoal();
             _disabled = true;
             _open = false;
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
             try { _controller.CancelPanelRead(); } catch (Exception) { }
+            ResetSub();
+            try { HideInFmBar("panel disabled"); HideInFmCoin("panel disabled"); HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
             Teardown();
         }
 
@@ -435,32 +740,84 @@ namespace SeasonReview
         /// A full-screen overlay document of our own, themed like the game, with a root that
         /// lets the pointer through. Used by the panel and by the achievement notice.
         /// </summary>
-        private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
+        // aside-keep-v1 (PC kit-00100b28: each FM dialog destroyed pp/push/coin/ft and rebuilt them after, 40–70 ms hitches):
+        // while FM's tactics screen or a dialog is up those pieces are only hidden (display none) and shown again after.
+        private readonly Dictionary<IntPtr, (GameObject Host, VisualElement Root)> _docRoots = new();
+        private (string Font, string Language) _resolvedFontKey;
+        private static (string, string) PanelFontKey => (Plugin.PanelFont?.Value, Plugin.Language?.Value);
+        private List<UIDocument> _hitchProbeDocs, _hitchPreparedDocs;
+        private IEnumerator<int> _hitchProbe;
+        private (string, string) _hitchProbeKey;
+
+        private static List<UIDocument> ActiveGameDocuments()
         {
-            var gameSettings = Resources.FindObjectsOfTypeAll(Il2CppType.Of<PanelSettings>())
-                .Select(o => o.TryCast<PanelSettings>())
-                .Where(p => p != null && !p.name.StartsWith(OwnName, StringComparison.Ordinal)).ToList();
             var documents = new List<UIDocument>();
             Try(() => documents.AddRange(UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>())
                 .Select(o => o.TryCast<UIDocument>())
                 .Where(doc => doc != null && doc.isActiveAndEnabled && !doc.gameObject.name.StartsWith(OwnName, StringComparison.Ordinal))));
-            PanelSettings activeTheme = null;
-            foreach (var gameDocument in documents)
-            {
-                if (Try(() => activeTheme = gameDocument.panelSettings) && HasTheme(activeTheme)) break;
-                activeTheme = null;
-            }
-            var themeSource = gameSettings.FirstOrDefault(p => p.name == DefaultThemePanel && HasTheme(p))
-                              ?? activeTheme ?? gameSettings.FirstOrDefault(HasTheme);
-            float highestOrder = gameSettings.Count > 0 ? gameSettings.Max(p => p.sortingOrder) : 0f;
+            return documents;
+        }
 
-            // A skin change can replace the font assets between openings.
-            _font = default;
-            _haveFont = false;
-            _hangulPanel = null;
-            bool themeFont = string.Equals(Plugin.PanelFont?.Value?.Trim(), "theme", StringComparison.OrdinalIgnoreCase);
-            if (!Try(() => FindGameFont(documents)))
+        private void CancelFontProbe()
+        {
+            _hitchProbe?.Dispose();
+            _hitchProbe = null;
+            _hitchProbeDocs = _hitchPreparedDocs = null;
+        }
+
+        // All three hidden builders share this breadth-first walk. No Unity work leaves the main thread.
+        // Only publish a result at the end, immediately before CreateDocument consumes it.
+        private bool PrepareInFmDocument(string piece)
+        {
+            if (!InFmOwnPanels && _sharedInFmSettings != null && _resolvedFontKey == PanelFontKey
+                && Mathf.Abs(_sharedInFmTk - InFmTextK()) < 0.001f)
+            {
+                if (_hitchProbe != null) CancelFontProbe();
+                return true;
+            }
+            using var timer = TimeHitch(piece, "FindGameFont");
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_hitchProbe != null && _hitchProbeKey != PanelFontKey) CancelFontProbe();
+            if (_hitchProbe == null)
+            {
+                _hitchProbeDocs = ActiveGameDocuments();
+                _hitchProbeKey = PanelFontKey;
+                _hitchProbe = FindGameFontSteps(_hitchProbeDocs).GetEnumerator();
+            }
+            try
+            {
+                if (!InFmTimeLeft()) return false;
+                while (_hitchProbe.MoveNext())
+                    if (!InFmTimeLeft() || System.Diagnostics.Stopwatch.GetTimestamp() - start >= System.Diagnostics.Stopwatch.Frequency / 500)
+                        return false;
+            }
+            catch (Exception)
+            {
+                // A live UI tree can vanish between turns. Keep the same theme fallback as a failed synchronous probe.
+                _font = default; _haveFont = false; _hangulPanel = null;
                 Plugin.L.LogDebug("Panel: game font discovery unavailable.");
+            }
+            _hitchProbe.Dispose();
+            _hitchProbe = null;
+            _hitchPreparedDocs = _hitchProbeDocs;
+            _hitchProbeDocs = null;
+            return true;
+        }
+
+        private void ResolvePanelFont(List<UIDocument> documents, bool scanned = false)
+        {
+            if (_hitchPreparedDocs == null && !scanned)
+            {
+                // A skin change can replace the font assets between openings.
+                _font = default;
+                _haveFont = false;
+                _hangulPanel = null;
+                if (!Try(() => { foreach (var step in FindGameFontSteps(documents)) { } }))
+                    Plugin.L.LogDebug("Panel: game font discovery unavailable.");
+            }
+            _hitchPreparedDocs = null;
+            _resolvedFontKey = PanelFontKey;
+            bool themeFont = string.Equals(Plugin.PanelFont?.Value?.Trim(), "theme", StringComparison.OrdinalIgnoreCase);
             if (themeFont)
             {
                 _font = default;
@@ -471,15 +828,161 @@ namespace SeasonReview
                 if (TrySystemFont(out var system)) { _font = system; _haveFont = true; }
             }
             if (!_stylesProbed) ProbeStyles();
+        }
 
+        private PanelSettings _sharedInFmSettings; private float _sharedInFmTk;
+        /// <summary>one-panel-v1 fallback: switch word 'ownpanels' (read in SyncInFmSwitches) = one panel per piece as before.</summary>
+        internal static bool InFmOwnPanels;
+        /// <summary>probe-off-v1 (PC c28e: 2429-node dump 9 ms mid-match): bottom-probe-v1 read-only dump only with switch word 'fbprobe'.</summary>
+        internal static bool InFmBottomProbe;
+        private readonly List<GameObject> _asideHidden = new(6);
+        private bool _asideRestoring;
+        private bool AsideHide(GameObject host)
+        {
+            if (host == null) return false;
+            try
+            {
+                if (!_docRoots.TryGetValue(host.Pointer, out var e) || e.Root == null) return false;
+                if (!_asideHidden.Contains(host))
+                {
+                    e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    _asideHidden.Add(host);
+                }
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+        // Called by InFmStepAside on close. No relayout on the transition itself.
+        private void AsideShowAll() => _asideRestoring = _asideHidden.Count != 0;
+
+        private void RestoreAsideRoot()
+        {
+            if (!TryInFmWork(InFmWork.Restore)) return;
+            // The list is tiny. A second dialog can open before restoration finishes.
+            var h = _asideHidden[0];
+            _asideHidden.RemoveAt(0);
+            _asideRestoring = _asideHidden.Count != 0;
+            try
+            {
+                if (h != null && _docRoots.TryGetValue(h.Pointer, out var e) && e.Host == h && e.Root != null)
+                    e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+            }
+            catch (Exception) { }
+            if (_asideRestoring) return;
+            if (_docRoots.Count > 64) { var dead = new List<IntPtr>(); foreach (var kv in _docRoots) { bool gone; try { gone = kv.Value.Host == null; } catch (Exception) { gone = true; }   /* Fable S-1: .panel is always null in IL2CPP; test the host */ if (gone) dead.Add(kv.Key); } foreach (var k in dead) _docRoots.Remove(k); }
+        }
+        private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
+        {
+            // Existing synchronous callers still finish within this call.
+            using var draft = new PendingDocument();
+            foreach (var phase in CreateDocumentSteps(objectName, orderOffset, draft)) { }
+            return draft.Take(out ownSettings);
+        }
+
+        // A cancelled build owns only its inactive host and any PRIVATE settings.
+        // The shared panel stays published for other pieces. Never own an FM asset.
+        private sealed class PendingDocument : IDisposable
+        {
+            internal GameObject Host;
+            internal PanelSettings Own;
+            internal VisualElement Root;
+            internal string How;
+
+            internal (GameObject Host, VisualElement Root, string How) Take(out PanelSettings own)
+            {
+                own = Own;
+                Own = null;
+                var host = Host;
+                Host = null;
+                return (host, Root, How);
+            }
+
+            public void Dispose()
+            {
+                try { if (Host != null) UnityEngine.Object.Destroy(Host); } catch (Exception) { }
+                try { if (Own != null) UnityEngine.Object.Destroy(Own); } catch (Exception) { }
+                Host = null;
+                Own = null;
+            }
+        }
+
+        private IEnumerable<string> CreateDocumentSteps(string objectName, float orderOffset, PendingDocument draft)
+        {
             PanelSettings settings;
-            ownSettings = null;
             float documentOrder = 0f;
             string how;
+            // one-panel-v1 (PC kit-00100b28 A/B: lab on 102 fps vs off 111 while our code is ~45 µs/frame): every in-FM piece made its
+            // own PanelSettings = its own UI panel (own layout + repaint + draw). In-FM pieces (order ≥ 2) now share ONE panel; their
+            // UIDocument sortingOrder keeps the old stacking. Switch word 'ownpanels' goes back to one panel per piece.
+            bool sharePanel = orderOffset >= 2f && !InFmOwnPanels;
+            float shareTk = orderOffset >= 2f ? InFmTextK() : 1f;
+            // A warm in-FM panel already has the theme and resolved game font.
+            // Avoid scanning every Unity document and font asset again for each hidden tree.
+            if (sharePanel && _sharedInFmSettings != null && Mathf.Abs(_sharedInFmTk - shareTk) < 0.001f)
+            {
+                bool alive; try { alive = _sharedInFmSettings != null && _sharedInFmSettings.name != null; } catch (Exception) { alive = false; }
+                if (alive)
+                {
+                    if (_resolvedFontKey != PanelFontKey || _hitchPreparedDocs != null)
+                        ResolvePanelFont(_hitchPreparedDocs ?? ActiveGameDocuments());
+                    settings = _sharedInFmSettings;
+                    documentOrder = orderOffset * 100f;
+                    how = $"shared in-FM panel (order {settings.sortingOrder}, doc {documentOrder:0})";
+                    goto haveSettings;
+                }
+                _sharedInFmSettings = null;
+            }
+            // Consume the completed shared font probe before the first suspension.
+            var documents = _hitchPreparedDocs ?? ActiveGameDocuments();
+            // font-slice-v1 (PC c28b: coin warm 'peak 103 ms at ResolvePanelFont'): the game font
+            // scan walks up to 8000 FM elements. Here it runs in ≤2 ms slices across frames.
+            bool fontScanned = false;
+            if (_hitchPreparedDocs == null)
+            {
+                // Fable R-1: keep the old font while suspended (live pieces may build labels);
+                // FindGameFontSteps writes the fields only after its last yield.
+                IEnumerator<int> scan = null;
+                try { scan = FindGameFontSteps(documents).GetEnumerator(); } catch (Exception) { _font = default; _haveFont = false; _hangulPanel = null; }
+                long sliceAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                long slice = System.Diagnostics.Stopwatch.Frequency / 500;
+                while (scan != null)
+                {
+                    bool more;
+                    try { more = scan.MoveNext(); } catch (Exception) { more = false; _font = default; _haveFont = false; _hangulPanel = null; }
+                    if (!more) break;
+                    if (System.Diagnostics.Stopwatch.GetTimestamp() - sliceAt > slice)
+                    {
+                        yield return "FontScan";
+                        sliceAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                    }
+                }
+                try { scan?.Dispose(); } catch (Exception) { }
+                fontScanned = true;
+            }
+            ResolvePanelFont(documents, fontScanned);
+            var hangul = _hangulPanel;
+            yield return "ResolvePanelFont";
+
+            var gameSettings = Resources.FindObjectsOfTypeAll(Il2CppType.Of<PanelSettings>())
+                .Select(o => o.TryCast<PanelSettings>())
+                .Where(p => p != null && !p.name.StartsWith(OwnName, StringComparison.Ordinal)).ToList();
+            yield return "ScanPanelSettings";
+            PanelSettings activeTheme = null;
+            foreach (var gameDocument in documents)
+            {
+                if (Try(() => activeTheme = gameDocument.panelSettings) && HasTheme(activeTheme)) break;
+                activeTheme = null;
+            }
+            var themeSource = gameSettings.FirstOrDefault(p => p.name == DefaultThemePanel && HasTheme(p))
+                              ?? activeTheme ?? gameSettings.FirstOrDefault(HasTheme);
+            float highestOrder = gameSettings.Count > 0 ? gameSettings.Max(p => p.sortingOrder) : 0f;
+
+            yield return "PanelTheme";
+
             try
             {
                 var own = ScriptableObject.CreateInstance(Il2CppType.Of<PanelSettings>()).Cast<PanelSettings>();
-                ownSettings = own;
+                draft.Own = own;
                 own.name = objectName + "Settings";
                 own.hideFlags = HideFlags.HideAndDontSave;
                 var appliedTheme = themeSource;
@@ -488,7 +991,7 @@ namespace SeasonReview
                 // The game's text settings hold its fallback fonts (Korean glyphs among them on some
                 // skins); without them our labels can lose every character the main font lacks.
                 bool textCopied = false;
-                foreach (var textSource in new[] { _hangulPanel, activeTheme, appliedTheme, themeSource }.Concat(gameSettings))
+                foreach (var textSource in new[] { hangul, activeTheme, appliedTheme, themeSource }.Concat(gameSettings))
                 {
                     if (textSource == null) continue;
                     if (Try(() =>
@@ -504,29 +1007,45 @@ namespace SeasonReview
                 }
                 if (!textCopied) Plugin.L.LogDebug("Panel: game text settings not found.");
                 own.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-                own.referenceResolution = new Vector2Int(1920, 1080);
+                // Own recap surface only. Never modify a borrowed setting or the game's zoom.
+                // rcu-fmscale-v1 (jacob 12-16 "글씨사이즈랑 그런건 에펨설정따라가게"): the recap draws at FM's own UI zoom
+                // (RecapReference), 1:1 at least, canvas never under 1280x720.
+                if (Plugin.RecapOnly && objectName == OwnName) own.referenceResolution = RecapReference(activeTheme ?? themeSource);
+                else { float tk = orderOffset >= 2f ? InFmTextK() : 1f; own.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920f / tk), Mathf.RoundToInt(1080f / tk)); }   // fm-text-v1: in-FM pieces (order ≥ 2) drawn at FM's text size
                 own.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                 own.match = 0.5f;
                 own.sortingOrder = highestOrder + 100f + orderOffset;
                 settings = own;
+                if (sharePanel)
+                {
+                    own.name = OwnName + "InFmSharedSettings"; own.sortingOrder = highestOrder + 102f;
+                    _sharedInFmSettings = own; _sharedInFmTk = shareTk; draft.Own = null;   // pieces must not destroy the shared one
+                    documentOrder = orderOffset * 100f;
+                }
                 how = $"own panel settings above the game's (order {own.sortingOrder}), theme from '{(appliedTheme != null ? appliedTheme.name : "none")}'";
             }
             catch (Exception e)
             {
                 // Known alternative, not an error: share the game's themed panel, drawn last.
-                try { if (ownSettings != null) UnityEngine.Object.Destroy(ownSettings); } catch (Exception) { }
-                ownSettings = null;
+                try { if (draft.Own != null) UnityEngine.Object.Destroy(draft.Own); } catch (Exception) { }
+                draft.Own = null;
                 settings = activeTheme ?? themeSource ?? throw new InvalidOperationException("no panel settings available: " + e.Message);
                 documentOrder = 10000f + orderOffset;
                 how = $"shared panel settings '{settings.name}' (own ones could not be created: {e.Message})";
             }
 
-            var host = new GameObject(objectName);
+            haveSettings:
+            yield return "PanelSettings";
+            var host = draft.Host = new GameObject(objectName);
             host.SetActive(false); // configure before UIDocument.OnEnable runs
             UnityEngine.Object.DontDestroyOnLoad(host);
+            yield return "InactiveHost";
             var overlayDocument = host.AddComponent(Il2CppType.Of<UIDocument>()).Cast<UIDocument>();
+            yield return "AddUIDocument";
             overlayDocument.panelSettings = settings;
             overlayDocument.sortingOrder = documentOrder;
+            yield return "BindPanel";
+            // Keep OnEnable, click-through and publication atomic on the main thread.
             host.SetActive(true);
 
             // Our document's full-screen root: lets clicks outside the box through to the game.
@@ -535,7 +1054,9 @@ namespace SeasonReview
             root.style.flexGrow = new StyleFloat(1f);
             root.style.width = new StyleLength(Length.Percent(100f));
             root.style.height = new StyleLength(Length.Percent(100f));
-            return (host, root, how);
+            _docRoots[host.Pointer] = (host, root);   // aside-keep-v1
+            draft.Root = root;
+            draft.How = how;
         }
 
         private void CreateHost()
@@ -543,6 +1064,8 @@ namespace SeasonReview
             var (host, root, how) = CreateDocument(OwnName, 0f, out var own);
             _object = host;
             _settings = own;
+            _rxViewport = root;
+            _rxPixels = false;
 
             _box = new VisualElement { name = OwnName + "Box" };
             _box.pickingMode = PickingMode.Position; // the box itself takes the pointer: nothing reaches the game behind it
@@ -584,6 +1107,24 @@ namespace SeasonReview
                 s.marginRight = Margin(right);
                 s.marginBottom = Margin(bottom);
                 placement = position.ToString();
+            }
+            if (Plugin.RecapOnly)
+            {
+                Pad(_box, RecapLayout.PaddingX, RecapLayout.PaddingY);
+                if (_panelSize == PanelSize.Full)
+                {
+                    // rcu-fmscale-v1: side gaps are set in FitRecapHeight on every draw; the in-flow fallback caps the width here.
+                    if (!_absolute) Try(() => { s.maxWidth = new StyleLength(RecapLayout.FullMaxWidth); s.marginLeft = s.marginRight = new StyleLength(StyleKeyword.Auto); });
+                }
+                else
+                {
+                    s.maxHeight = new StyleLength(Length.Percent(RecapLayout.MaxHeight));
+                    if (_panelSize == PanelSize.Small)
+                    {
+                        s.width = new StyleLength(RecapLayout.SmallWidth);
+                        s.maxWidth = new StyleLength(Length.Percent(RecapLayout.SmallMaxWidth));
+                    }
+                }
             }
             root.Add(_box);
 
@@ -646,7 +1187,7 @@ namespace SeasonReview
         }
 
         /// <summary>Reads a font from the currently active documents.</summary>
-        private void FindGameFont(IEnumerable<UIDocument> documents)
+        private IEnumerable<int> FindGameFontSteps(IEnumerable<UIDocument> documents)
         {
             bool korean = string.Equals(Plugin.Language.Value?.Trim(), "ko", StringComparison.OrdinalIgnoreCase);
             var queue = new Queue<(VisualElement Element, UIDocument Owner)>();
@@ -659,7 +1200,9 @@ namespace SeasonReview
             // Korean reports take the font of a label that shows Korean; otherwise the font of a label
             // with letters (never one with digits only, such as the clock, whose font may lack letters).
             int visited = 0;
-            bool foundHangul = false;
+            bool foundHangul = false, haveFont = false;
+            FontDefinition font = default;
+            PanelSettings hangulPanel = null;
             while (queue.Count > 0 && visited < 8000)
             {
                 var (element, owner) = queue.Dequeue();
@@ -671,23 +1214,31 @@ namespace SeasonReview
                     if ((definition.fontAsset != null || definition.font != null) && text.text.Any(char.IsLetter))
                     {
                         bool hangul = text.text.Any(c => c is >= '\uac00' and <= '\ud7a3');
-                        if (!_haveFont || hangul)
+                        if (!haveFont || hangul)
                         {
-                            _font = definition;
-                            _haveFont = true;
+                            font = definition;
+                            haveFont = true;
                         }
                         if (hangul)
                         {
                             foundHangul = true;
-                            Try(() => _hangulPanel = owner.panelSettings);
+                            Try(() => hangulPanel = owner.panelSettings);
                         }
                         if (!korean || hangul) break;
                     }
                 }
                 int count = element.childCount;
-                for (int i = 0; i < count; i++) queue.Enqueue((element.ElementAt(i), owner));
+                for (int i = 0; i < count; i++)
+                {
+                    queue.Enqueue((element.ElementAt(i), owner));
+                    if ((i & 63) == 63) yield return visited;
+                }
+                if ((visited & 31) == 0) yield return visited;
             }
-            if (!korean) return;
+            _font = font;
+            _haveFont = haveFont;
+            _hangulPanel = hangulPanel;
+            if (!korean) yield break;
             if (!foundHangul)
             {
                 // No label showed Korean: the theme's own font (with the game's fallback fonts) is safer
@@ -766,7 +1317,26 @@ namespace SeasonReview
 
         /// <summary>A Korean font installed with Windows (Malgun Gothic first), as a panel font.
         /// Every step is looked up at run time: a game build without one of them simply skips this.</summary>
+        // sysfont-cache-v1 (PC c28c: coin warm 'peak 103 ms at ResolvePanelFont' = this, run on every
+        // document build since Font=system is the default; each call also made a new OS font + font asset).
+        private static FontDefinition _sysFontDef;
+        private static bool _sysFontOk;
         private static bool TrySystemFont(out FontDefinition definition)
+        {
+            if (_sysFontOk)
+            {
+                bool alive;
+                try { alive = (_sysFontDef.fontAsset != null) || (_sysFontDef.font != null); } catch (Exception) { alive = false; }
+                if (alive) { definition = _sysFontDef; return true; }
+                _sysFontOk = false;
+            }
+            if (!TrySystemFontNew(out definition)) return false;
+            _sysFontDef = definition;
+            _sysFontOk = true;
+            return true;
+        }
+
+        private static bool TrySystemFontNew(out FontDefinition definition)
         {
             definition = default;
             try
@@ -778,12 +1348,14 @@ namespace SeasonReview
                     Font font = null;
                     try { font = create.Invoke(null, new object[] { family, 32 }) as Font; } catch (Exception) { font = null; }
                     if (font == null) continue;
+                    try { font.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
                     // A TextCore font asset made from it, when the engine offers that; else the font itself.
                     var assetType = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
                                     ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
                     var makeAsset = assetType?.GetMethod("CreateFontAsset", new[] { typeof(Font) });
                     object asset = null;
                     try { asset = makeAsset?.Invoke(null, new object[] { font }); } catch (Exception) { asset = null; }
+                    try { if (asset is UnityEngine.Object ua) ua.hideFlags = HideFlags.HideAndDontSave; } catch (Exception) { }
                     if (asset != null && CanDrawHangul(asset, false) != false)
                     {
                         var fromAsset = typeof(FontDefinition).GetMethod("FromSDFFont");
@@ -844,10 +1416,30 @@ namespace SeasonReview
 
         private void Render(PanelModel model, int initialPage = 0)
         {
+            _sideNav = false;   // rcfm Fable S: set again only where the left list is built
+            if (!_pngRebuilding) CancelPng();
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
             Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
+            _recapStrings ??= Plugin.LoadStrings();
+            // A capture started on a period sheet also needs the season page count up front.
+            // Period sheets themselves continue to render the unchanged Document.Data.
+            if (!Plugin.RecapOnly || _recapMode == RecapMode.Season || Plugin.PanelPngSave?.Value == true)
+            {
+                var original = model;
+                model = RecapNavigation.Project(original, _recapStrings, SeasonController.Money);
+                if (!ReferenceEquals(original, model))
+                {
+                    if (PotmLines.TryGetValue(original, out var potm)) SetPotmLine(model, potm);
+                    if (CapsuleLines.TryGetValue(original, out var capsule)) CapsuleLines.Add(model, capsule);
+                }
+            }
             _model = model;
+            RxPrepare(model);
+            _pageIndex = Math.Clamp(initialPage, 0, Math.Max(0, model.Tabs.Count - 1));
+            _pageHost = null;
+            _body = null;
+            _loadLine = null;
             _box.style.backgroundColor = new StyleColor(BoxBg);
             _box.Clear();
             _tooltip = null;
@@ -862,9 +1454,187 @@ namespace SeasonReview
             _groupLabels.Clear();
             _subBar = null;
             _handlers.Clear();
+            _pngButtons.Clear();
             _hoverHandlers.Clear();
             _tabViews = new ScrollView[model.Tabs.Count];
 
+            bool periods = Plugin.RecapOnly && model.Message == null && model.Document?.Data != null;
+            FitRecapHeight(periods && !_recapSettings && _recapMode != RecapMode.Season);   // Fable M-2: the settings drawer always gets the full window
+            if (periods)
+            {
+                PeriodBar(model);
+                if (_recapSettings)
+                {
+                    var drawer = new ScrollView(ScrollViewMode.Vertical);
+                    drawer.style.flexGrow = new StyleFloat(1f);
+                    drawer.Add(StandardBar(model, drawer: true));
+                    drawer.Add(RecapSettingsRow());
+                    _box.Add(drawer);
+                    return;
+                }
+            }
+            else _box.Add(StandardBar(model, drawer: false));
+
+            bool briefing = periods && _recapMode != RecapMode.Season;
+            if (!briefing && !_statusSlot && !string.IsNullOrEmpty(model.Notice))
+                _box.Add(Spaced(Text(model.Notice, Plugin.RecapOnly ? 12f : 15f, NoticeColor), Plugin.RecapOnly ? 2f : 4f, 0f));
+
+            if (model.Message != null)
+            {
+                _box.Add(Spaced(Text(model.Message, 18f, TextColor), 24f, 0f));
+                if (_loading) { _loadLine = Text(LoadingLine(), 15f, AccentColor); _box.Add(Spaced(_loadLine, 10f, 0f)); }
+                return;
+            }
+            if (_statusSlot) _box.Add(StatusSlot(model, Plugin.RecapOnly && !RxDeck ? 12f : 14f));
+            else if (_loading)
+            {
+                _loadLine = Text(LoadingLine(), Plugin.RecapOnly ? 12f : 14f, AccentColor);
+                if (briefing)
+                {
+                    var strip = BriefRow(24f);
+                    strip.Add(BriefLabel(model.Notice?.Split('\n')[0], 12f, DimColor, grow: true));
+                    strip.Add(_loadLine);
+                    _box.Add(strip);
+                }
+                else _box.Add(Spaced(_loadLine, 2f, 0f));
+            }
+
+            if (periods && _recapMode != RecapMode.Season)
+            {
+                PeriodContent(model);
+                return;
+            }
+
+            if (RxMount(model)) return;
+
+            // rcfm-1 list. Keep the split directly under the box as the season capture surface.
+            _sideNav = _rows && model.Tabs.Count > 0;
+            if (_sideNav)
+            {
+                var nav = new VisualElement();
+                nav.style.width = new StyleLength(SideNavWidth - 8f);
+                nav.style.flexShrink = new StyleFloat(0f);
+                nav.style.backgroundColor = new StyleColor(TitleBg);
+                nav.style.borderRightWidth = new StyleFloat(1f);
+                nav.style.borderRightColor = new StyleColor(CardBorder);
+                nav.style.paddingTop = new StyleLength(6f);
+                for (int i = 0; i < model.Tabs.Count; i++)
+                {
+                    int index = i;
+                    var tab = model.Tabs[i];
+                    var item = SideItem(tab, CompactRail, () => SelectTab(index));
+                    _tabButtons.Add(item);
+                    nav.Add(item);
+                }
+                var split = new VisualElement();
+                if (!Plugin.RecapOnly && _panelSize == PanelSize.Full)
+                {
+                    split.style.width = new StyleLength(Length.Percent(100f));
+                    split.style.maxWidth = new StyleLength(1536f);
+                    split.style.alignSelf = new StyleEnum<Align>(Align.Center);
+                }
+                split.style.flexDirection = _rowDirection;
+                split.style.flexGrow = new StyleFloat(1f);
+                split.style.flexShrink = new StyleFloat(1f);
+                split.style.flexBasis = new StyleLength(0f);
+                split.style.minHeight = new StyleLength(0f);
+                split.style.marginTop = new StyleLength(8f);
+                split.Add(nav);
+                _pageHost = new VisualElement();
+                _pageHost.style.flexGrow = new StyleFloat(1f);
+                _pageHost.style.flexShrink = new StyleFloat(1f);
+                _pageHost.style.flexBasis = new StyleLength(0f);
+                _pageHost.style.minWidth = _pageHost.style.minHeight = new StyleLength(0f);
+                _pageHost.style.marginLeft = new StyleLength(8f);
+                split.Add(_pageHost);
+                _body = split;
+                _box.Add(split);
+                _subBar = null;
+                SelectTab(_pageIndex, fromRender: true);
+                return;
+            }
+            // Preserve the original compatibility path if row styles are unavailable.
+            {
+                var groupStrings = _recapStrings;
+                var tabBar = new ScrollView(ScrollViewMode.Horizontal);
+                tabBar.style.flexShrink = new StyleFloat(0f);
+                var subBar = new ScrollView(ScrollViewMode.Horizontal);
+                subBar.style.flexShrink = new StyleFloat(0f);
+                subBar.style.marginTop = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
+                subBar.style.marginBottom = new StyleLength(Plugin.RecapOnly ? 3f : 8f);
+                subBar.style.paddingLeft = new StyleLength(8f);
+                for (int i = 0; i < model.Tabs.Count; i++)
+                {
+                    int index = i;
+                    int group = model.Tabs[i].Group;
+                    if (i == 0 || group != model.Tabs[i - 1].Group)
+                    {
+                        string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
+                            ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
+                        var main = MainTab(label, group, () => SelectTab(index));
+                        _groupButtons.Add(main);
+                        _groupOfButton.Add(group);
+                        tabBar.Add(main);
+                    }
+                    var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
+                    _tabButtons.Add(button);
+                    subBar.Add(button);
+                }
+                _box.Add(tabBar);
+                _subBar = subBar;
+                _box.Add(subBar);
+
+                _body = new VisualElement();
+                _body.style.flexGrow = new StyleFloat(1f);
+                _body.style.flexShrink = new StyleFloat(1f);
+                _body.style.flexBasis = new StyleLength(0f);
+                if (Plugin.RecapOnly) _body.style.minHeight = new StyleLength(0f);
+                _box.Add(_body);
+                _pageHost = _body;
+            }
+
+            if (model.Tabs.Count > 0)
+            {
+                var pager = new VisualElement();
+                if (_rows)
+                {
+                    pager.style.flexDirection = _rowDirection;
+                    pager.style.alignItems = new StyleEnum<Align>(Align.Center);
+                }
+                pager.style.flexShrink = new StyleFloat(0f);
+                pager.style.backgroundColor = new StyleColor(TitleBg);
+                if (Plugin.RecapOnly)
+                {
+                    Pad(pager, 10f, 2f);
+                    _previousPage = MakeButton("<  " + model.PreviousPage, TabBg, () => MovePage(-1));
+                    _nextPage = MakeButton(model.NextPage + "  >", PagingActionBg, () => MovePage(1));
+                    _nextPage.style.color = new StyleColor(OnAccent(PagingActionBg));
+                    _previousPage.style.fontSize = _nextPage.style.fontSize = new StyleLength(13f);
+                }
+                else
+                {
+                    Pad(pager, 10f, 4f);
+                    _previousPage = MakeButton("‹  " + model.PreviousPage, TabBg, () => MovePage(-1));
+                    _nextPage = MakeButton(model.NextPage + "  ›", PagingActionBg, () => MovePage(1));
+                    _nextPage.style.color = new StyleColor(BoxBg);
+                    _previousPage.style.fontSize = _nextPage.style.fontSize = new StyleLength(16f);
+                }
+                _pagePosition = Text("", 16f, TextColor);
+                _pagePosition.style.flexGrow = new StyleFloat(1f);
+                _pagePosition.style.flexShrink = new StyleFloat(1f);
+                _pagePosition.style.minWidth = new StyleLength(0f);
+                if (_right) _pagePosition.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                Pad(_pagePosition, 10f, 3f);
+                pager.Add(_previousPage);
+                pager.Add(_pagePosition);
+                pager.Add(_nextPage);
+                if (!_sideNav) _box.Add(Spaced(pager, 6f, 0f));   // rcfm-1: the left list replaces prev/next
+                SelectTab(_pageIndex, fromRender: true);
+            }
+        }
+
+        private VisualElement StandardBar(PanelModel model, bool drawer)
+        {
             // Title bar with the Close button.
             var bar = new VisualElement();
             bar.style.backgroundColor = new StyleColor(TitleBg);
@@ -874,10 +1644,11 @@ namespace SeasonReview
             var title = Text(PanelText.Bold(model.Title), 21f, TextColor, rich: true);
             title.style.flexGrow = new StyleFloat(1f);
             title.style.flexShrink = new StyleFloat(1f);
-            bar.Add(title);
+            if (!drawer) bar.Add(title);
+            else Try(() => bar.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap));
             // The buttons sit in a column on the right; past seasons go in the row under them.
             VisualElement side = null, actions = bar;
-            if (model.Message == null && model.Document != null)
+            if (!drawer && model.Message == null && model.Document != null)
             {
                 side = new VisualElement();
                 side.style.flexShrink = new StyleFloat(0f);
@@ -942,7 +1713,7 @@ namespace SeasonReview
                 theme.style.fontSize = new StyleLength(13f);
                 if (!_rows) theme.style.width = new StyleLength(200f);
                 actions.Add(theme);
-                if (Plugin.RecapOnly)
+                if (!drawer && Plugin.RecapOnly)
                 {
                     // recap-only-v1: the 결산만 install has no Yagobi settings screen; its few choices open here.
                     var gear = MakeButton(Plugin.LoadStrings().Get(_recapSettings ? "recap.settings.close" : "recap.settings"), TabBg, () =>
@@ -965,7 +1736,7 @@ namespace SeasonReview
                 browser.style.fontSize = new StyleLength(13f);
                 if (!_rows) browser.style.width = new StyleLength(200f);
                 actions.Add(browser);
-                if (LiveServer.Running)
+                if (!Plugin.RecapOnly && LiveServer.Running)
                 {
                     // Yagobi: the season dashboard in its own window, updating as the game goes on.
                     var live = MakeButton(Plugin.LoadStrings().Get("panel.live"), TabBg, () => LiveServer.Open());
@@ -1010,6 +1781,7 @@ namespace SeasonReview
                 if (!_rows) update.style.width = new StyleLength(200f);
                 actions.Add(update);
             }
+            if (drawer) return bar;
             // close-btn-v1 (PC 6.0.5: 닫기 did not close, Ctrl+F6 did): the button's click is one route; a second one does not
             // depend on UI Toolkit's click: the pointer is over 닫기 (hover events work on this build) and the left button
             // goes up there → close. Both log, so the next check shows which one fired.
@@ -1021,91 +1793,8 @@ namespace SeasonReview
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
-            _box.Add(bar);
-            if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
-
-            if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
-
-            _loadLine = null;
-            if (model.Message != null)
-            {
-                _box.Add(Spaced(Text(model.Message, 18f, TextColor), 24f, 0f));
-                if (_loading) { _loadLine = Text(LoadingLine(), 15f, AccentColor); _box.Add(Spaced(_loadLine, 10f, 0f)); }
-                return;
-            }
-            if (_loading) { _loadLine = Text(LoadingLine(), 14f, AccentColor); _box.Add(Spaced(_loadLine, 2f, 0f)); }
-
-            // Main tabs (one per group) on top; the pages of the open group as smaller tabs below.
-            // The contents stay reachable when the game runs in a narrow window.
-            var groupStrings = Plugin.LoadStrings();
-            var tabBar = new ScrollView(ScrollViewMode.Horizontal);
-            tabBar.style.flexShrink = new StyleFloat(0f);
-            tabBar.style.marginTop = new StyleLength(8f);
-            // The main tabs sit on a band of their own, closed by a line: the page tabs below are pills.
-            tabBar.style.backgroundColor = new StyleColor(TitleBg);
-            tabBar.style.borderBottomWidth = new StyleFloat(1f);
-            tabBar.style.borderBottomColor = new StyleColor(CardBorder);
-            tabBar.style.paddingTop = new StyleLength(4f);
-            tabBar.style.paddingLeft = new StyleLength(4f);
-            var subBar = new ScrollView(ScrollViewMode.Horizontal);
-            subBar.style.flexShrink = new StyleFloat(0f);
-            subBar.style.marginTop = new StyleLength(8f);
-            subBar.style.marginBottom = new StyleLength(8f);
-            subBar.style.paddingLeft = new StyleLength(8f);
-            for (int i = 0; i < model.Tabs.Count; i++)
-            {
-                int index = i;
-                int group = model.Tabs[i].Group;
-                if (i == 0 || group != model.Tabs[i - 1].Group)
-                {
-                    string label = groupStrings.Has("panel.group." + group) && model.Tabs.Count(t => t.Group == group) > 1
-                        ? groupStrings.Get("panel.group." + group) : model.Tabs[i].Label;
-                    var main = MainTab(label, group, () => SelectTab(index));
-                    _groupButtons.Add(main);
-                    _groupOfButton.Add(group);
-                    tabBar.Add(main);
-                }
-                var button = SubTab(model.Tabs[i].Label, () => SelectTab(index));
-                _tabButtons.Add(button);
-                subBar.Add(button);
-            }
-            _box.Add(tabBar);
-            _subBar = subBar;
-            _box.Add(subBar);
-
-            _body = new VisualElement();
-            _body.style.flexGrow = new StyleFloat(1f);
-            _body.style.flexShrink = new StyleFloat(1f);
-            _body.style.flexBasis = new StyleLength(0f);
-            _box.Add(_body);
-
-            if (model.Tabs.Count > 0)
-            {
-                var pager = new VisualElement();
-                if (_rows)
-                {
-                    pager.style.flexDirection = _rowDirection;
-                    pager.style.alignItems = new StyleEnum<Align>(Align.Center);
-                }
-                pager.style.flexShrink = new StyleFloat(0f);
-                pager.style.backgroundColor = new StyleColor(TitleBg);
-                Pad(pager, 10f, 4f);
-                _previousPage = MakeButton("‹  " + model.PreviousPage, TabBg, () => MovePage(-1));
-                _nextPage = MakeButton(model.NextPage + "  ›", PagingActionBg, () => MovePage(1));
-                _nextPage.style.color = new StyleColor(BoxBg);
-                _previousPage.style.fontSize = _nextPage.style.fontSize = new StyleLength(16f);
-                _pagePosition = Text("", 16f, TextColor);
-                _pagePosition.style.flexGrow = new StyleFloat(1f);
-                _pagePosition.style.flexShrink = new StyleFloat(1f);
-                _pagePosition.style.minWidth = new StyleLength(0f);
-                if (_right) _pagePosition.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
-                Pad(_pagePosition, 10f, 3f);
-                pager.Add(_previousPage);
-                pager.Add(_pagePosition);
-                pager.Add(_nextPage);
-                _box.Add(Spaced(pager, 6f, 0f));
-                SelectTab(Math.Min(initialPage, model.Tabs.Count - 1));
-            }
+            RxHeader(side);
+            return bar;
         }
 
         /// <summary>
@@ -1140,20 +1829,41 @@ namespace SeasonReview
 
         private void MovePage(int step)
         {
-            if (_model == null) return;
+            if (_model == null || _recapSettings) return;
+            if (_recapMode == RecapMode.Month && _model.Document?.Data is { } data)
+            {
+                var choices = MonthlyRecap.Available(data, MonthBook.ForPanel(data));
+                int at = choices.IndexOf(_recapMonth) + step;
+                if (at >= 0 && at < choices.Count)
+                {
+                    _recapMonth = choices[at];
+                    PickPeriod(RecapMode.Month);
+                }
+                return;
+            }
+            if (_recapMode != RecapMode.Season) return;
+            if (_rxRoot != null)
+            {
+                int page = _rxIndex + step;
+                if (_rxStage != null && page >= 0 && page < RxNames.Length)
+                    RxQueue(() => RxOpen(page));
+                return;
+            }
             int target = _pageIndex + step;
             if (target >= 0 && target < _model.Tabs.Count) SelectTab(target);
         }
 
-        private void SelectTab(int index)
+        private void SelectTab(int index, bool fromRender = false)
         {
-            if (_model == null || _body == null || index < 0 || index >= _model.Tabs.Count) return;
+            if (_model == null || _pageHost == null || index < 0 || index >= _model.Tabs.Count) return;
+            if (!fromRender) _periodPicked = true;
             _pageIndex = index;
             Trail.Mark("tab " + _model.Tabs[index].Id + (_tabViews[index] == null ? " (build)" : ""));
             int openGroup = _model.Tabs[index].Group;
             bool several = _model.Tabs.Count(t => t.Group == openGroup) > 1;
             for (int i = 0; i < _tabButtons.Count; i++)
             {
+                if (_sideNav) { PaintSideItem(i, i == index); continue; }
                 PaintSubTab(_tabButtons[i], i == index);
                 // Only the pages of the open group, and only when it has more than one.
                 bool shown = several && i < _model.Tabs.Count && _model.Tabs[i].Group == openGroup;
@@ -1164,12 +1874,15 @@ namespace SeasonReview
                 PaintMainTab(g, _groupOfButton[g] == openGroup);
 
             _tabViews[index] ??= TabView(_model.Tabs[index], index == 0); // built the first time the tab is opened
-            _body.Clear();
-            _body.Add(_tabViews[index]);
+            _pageHost.Clear();
+            _pageHost.Add(_tabViews[index]);
             Trail.Mark("tab shown");
-            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);   // motta-ui-fix1: book.position already ends with the page name
-            Try(() => _previousPage.SetEnabled(index > 0));
-            Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
+            if (!_sideNav)
+            {
+                _pagePosition.text = NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);
+                Try(() => _previousPage.SetEnabled(index > 0));
+                Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
+            }
             if (!_loggedLayout)
             {
                 _measureView = _tabViews[index];
@@ -1241,23 +1954,30 @@ namespace SeasonReview
                 tile.style.borderTopWidth = new StyleFloat(2f);
                 tile.style.borderTopColor = new StyleColor(sign == AmountSign.None ? TabActiveBg : TileBg);
                 if (tileWidth > 0f) tile.style.width = new StyleLength(tileWidth);
-                else tile.style.minWidth = new StyleLength(compact ? 96f : 120f);
+                else tile.style.minWidth = new StyleLength(compact ? 96f : (Plugin.RecapOnly ? 0f : 120f));
                 if (!compact && tileWidth <= 0f)
                 {
                     tile.style.flexGrow = new StyleFloat(1f);
                     tile.style.flexBasis = new StyleLength(0f);
                 }
                 if (compact || tileWidth > 0f) tile.style.marginBottom = new StyleLength(8f);
-                Pad(tile, 14f, compact ? 7f : 10f);
+                if (Plugin.RecapOnly)
+                {
+                    Pad(tile, 9f, compact ? 4f : 6f);
+                }
+                else
+                {
+                    Pad(tile, 14f, compact ? 7f : 10f);
+                }
                 tile.style.borderTopLeftRadius = tile.style.borderTopRightRadius =
                     tile.style.borderBottomLeftRadius = tile.style.borderBottomRightRadius = new StyleLength(6f);
                 tile.Add(Text(label, 12f, DimColor));
                 string shown = sign == AmountSign.None ? PanelText.Bold(value) : PanelText.SignedAmount(value, sign);
-                tile.Add(Text(shown, compact ? 19f : 24f, TextColor, rich: true));
+                tile.Add(Text(shown, compact ? 19f : (Plugin.RecapOnly ? 21f : 24f), TextColor, rich: true));
                 // tile-vs-v1: one small '작년 대비' line under the cover numbers (▲ green, ▼ red)
                 string note = notes != null && index - 1 < notes.Count ? notes[index - 1] : null;
                 if (!string.IsNullOrEmpty(note))
-                    tile.Add(Text(note, 11.5f, note.Contains("▲") ? new Color(0.35f, 0.83f, 0.58f) : note.Contains("▼") ? new Color(1f, 0.52f, 0.45f) : DimColor));
+                    tile.Add(Text(note, 11.5f, note.Contains("▲") ? (Plugin.RecapOnly ? BriefGood : new Color(0.35f, 0.83f, 0.58f)) : note.Contains("▼") ? (Plugin.RecapOnly ? BriefBad : new Color(1f, 0.52f, 0.45f)) : DimColor));
                 tiles.Add(tile);
             }
             return tiles;
@@ -1271,12 +1991,26 @@ namespace SeasonReview
             view.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             view.style.flexGrow = new StyleFloat(1f);
             view.style.minWidth = new StyleLength(0f);
+            if (Plugin.RecapOnly) view.style.minHeight = new StyleLength(0f);
             var content = view.contentContainer.style;
             content.width = new StyleLength(Length.Percent(100f));
             content.maxWidth = new StyleLength(Length.Percent(100f));
             content.minWidth = new StyleLength(0f);
+            if (tab.Id == "overview" && _rows && _model.Board != null)
+            {
+                // Keep the same viewport handle for keyboard and capture. An anchored board does
+                // not contribute to the scroll extent, and never needs a wheel or a scrollbar.
+                view.style.minHeight = new StyleLength(0f);
+                view.style.flexBasis = new StyleLength(0f);
+                var board = new VisualElement();
+                if (_absolute) { Anchor(board, 0f); view.contentViewport.Add(board); }
+                else view.Add(board);
+                AddSeasonBoard(board);
+                return view;
+            }
             _headingSink = cover ? null : new List<(string Text, VisualElement Element)>();
-            AddPageContent(view, tab, cover);
+            if (!cover && _model.Board != null) AddDensePage(view, tab);
+            else AddPageContent(view, tab, cover);
             var headings = _headingSink;
             _headingSink = null;
             if (headings != null) Try(() => AddJumpBar(view, headings));
@@ -1307,6 +2041,7 @@ namespace SeasonReview
                     var chips = new VisualElement();
                     chips.style.flexShrink = new StyleFloat(0f);
                     if (_rows) chips.style.flexDirection = _rowDirection;
+                    if (Plugin.RecapOnly) chips.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
                     foreach (var tag in row.Cells)
                     {
                         var chip = Text(PanelText.Bold(tag), 15f, AccentColor, rich: true, wrap: false);
@@ -1396,7 +2131,7 @@ namespace SeasonReview
             var row = new VisualElement();
             row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             row.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
-            var icon = Text(positive ? "☺" : "", 13f, new Color(0.08f, 0.22f, 0.14f));
+            var icon = Text((Plugin.RecapOnly ? positive ? "+" : "-" : positive ? "☺" : ""), 13f, new Color(0.08f, 0.22f, 0.14f));
             icon.style.backgroundColor = new StyleColor(positive ? new Color(0.26f, 0.77f, 0.47f) : new Color(0.86f, 0.36f, 0.36f));
             icon.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
             icon.style.width = icon.style.height = new StyleLength(17f);
@@ -1434,7 +2169,7 @@ namespace SeasonReview
             if (!_rows)
             {
                 var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"}{(GoalsAssists(player).Length > 0 ? " " + GoalsAssists(player) : "")})")),
-                    15f, TextColor);
+                    Plugin.RecapOnly ? 13f : 15f, Plugin.RecapOnly ? Color.white : TextColor);
                 text.style.backgroundColor = new StyleColor(grass);
                 Pad(text, 10f, 8f);
                 return text;
@@ -1469,7 +2204,8 @@ namespace SeasonReview
                     image.Add(KitShirt(34f, player.Number));
                     cell.Add(image);
                 }
-                var name = Text(player.Name, 14f, TextColor, wrap: false);
+                var name = Text(player.Name, Plugin.RecapOnly ? 13f : 14f, Plugin.RecapOnly ? Color.white : TextColor, wrap: false);
+                if (Plugin.RecapOnly) name.tooltip = NoEmoji(player.Name);
                 name.style.maxWidth = new StyleLength(Length.Percent(100f));
                 name.style.backgroundColor = new StyleColor(new Color(0.02f, 0.06f, 0.04f, 0.72f));
                 name.style.borderTopLeftRadius = name.style.borderTopRightRadius =
@@ -1482,7 +2218,7 @@ namespace SeasonReview
                 cell.Add(Spaced(name, 0f, 0f));
                 // recap-xi-v1: the rating sits on an accent badge, with ⚽ goals and 👟 assists beside it.
                 bool rated = player.Rating != null;
-                var rating = Text(player.Rating ?? "-", 12f, rated ? OnAccent(AccentColor) : DimColor, wrap: false);
+                var rating = Text(player.Rating ?? "-", 12f, rated ? OnAccent(AccentColor) : (Plugin.RecapOnly ? Color.white : DimColor), wrap: false);
                 Pad(rating, rated ? 6f : 0f, 0f);
                 if (rated)
                 {
@@ -1525,6 +2261,7 @@ namespace SeasonReview
 
         /// <summary>Text colour that reads on the accent: near-black on bright accents, white on deep ones.</summary>
         private static Color OnAccent(Color accent) =>
+            Plugin.RecapOnly ? (PanelPalette.Luminance(accent) > 0.179f ? Color.black : Color.white) :
             0.299f * accent.r + 0.587f * accent.g + 0.114f * accent.b > 0.55f ? new Color(0.09f, 0.075f, 0.03f, 1f) : Color.white;
 
         private void FitPitch()
@@ -1537,7 +2274,7 @@ namespace SeasonReview
             _pitchRowHeight = height;
             // recap-pitch-tall-v1: taller rows grow the shirt and text with them.
             float portraitSize = Math.Clamp(height - 36f, 10f, 56f);
-            float nameSize = height >= 88 ? 16f : height >= 62 ? 14f : 12f;
+            float nameSize = (Plugin.RecapOnly ? height >= 62 ? 13f : 12f : height >= 88 ? 16f : height >= 62 ? 14f : 12f);
             float ratingSize = height >= 88 ? 13f : height >= 62 ? 12f : 11f;
             foreach (var (row, players) in _pitchRows)
             {
@@ -1563,7 +2300,7 @@ namespace SeasonReview
             var background = header ? HeadRowBg : row.Alternate ? AltRowBg : (Color?)null;
             float size = PanelLayout.TextSize - 2.5f; // compact dashboard text; widths are planned for TextSize, so it always fits
             bool table = row.ColumnPixels != null && row.ColumnPixels.Length == row.Cells.Length;
-            bool oneLine = table && !row.WrapText;
+            bool oneLine = table && !row.WrapText && (!Plugin.RecapOnly || !header);
 
             if (!_rows)
             {
@@ -1605,22 +2342,33 @@ namespace SeasonReview
                     element.style.backgroundColor = new StyleColor(new Color(zone.r, zone.g, zone.b, 0.10f));
                 }
             }
-            if (row.Highlight) element.style.backgroundColor = new StyleColor(new Color(0.30f, 0.22f, 0.08f, 1f));
+            if (row.Highlight) element.style.backgroundColor = new StyleColor((Plugin.RecapOnly ? HighlightBg : new Color(0.30f, 0.22f, 0.08f, 1f)));
 
             for (int i = 0; i < row.Cells.Length; i++)
             {
                 var sign = i == row.Cells.Length - 1 ? row.ValueSign : AmountSign.None;
                 var color = row.Kind == PanelRowKind.KeyValue && i == 0 ? DimColor : TextColor;
                 string cellTone = !header && row.CellTones != null && i < row.CellTones.Length ? row.CellTones[i] : null;
-                if (cellTone == "urgent") color = UrgentColor;
-                else if (cellTone == "soon") color = SoonColor;
-                else if (cellTone == "good") color = WinBar;   // recap-lab-v1 score map: wins / losses
-                else if (cellTone == "bad") color = LossBar;
+                if (Plugin.RecapOnly)
+                {
+                    if (cellTone == "urgent") color = BriefBad;
+                    else if (cellTone == "soon") color = _palette.Light ? AccentColor : SoonColor;
+                    else if (cellTone == "good") color = BriefGood;   // recap-lab-v1 score map: wins / losses
+                    else if (cellTone == "bad") color = BriefBad;
+                }
+                else
+                {
+                    if (cellTone == "urgent") color = UrgentColor;
+                    else if (cellTone == "soon") color = SoonColor;
+                    else if (cellTone == "good") color = WinBar;   // recap-lab-v1 score map: wins / losses
+                    else if (cellTone == "bad") color = LossBar;
+                }
                 var text = header ? PanelText.Bold(row.Cells[i]) : row.Cells[i];
                 if (sign != AmountSign.None) text = PanelText.SignedAmount(text, sign);
                 var label = Text(text, header ? size - 1.5f : size, header ? DimColor : color, rich: header || sign != AmountSign.None);
                 if (oneLine)
                 {
+                    if (Plugin.RecapOnly) label.tooltip = NoEmoji(row.Cells[i]);
                     // One line per row: a text too long for its column ends in "…" instead of wrapping.
                     if (_wrap) label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
                     if (_clip) label.style.overflow = _hidden;
@@ -1647,15 +2395,13 @@ namespace SeasonReview
                 bool number = row.Numeric != null && i < row.Numeric.Length && row.Numeric[i];
                 if (table)
                 {
-                    // Columns as wide as their longest text; when the card is narrower, the text
-                    // columns give way first (and end in "…"), numbers keep their room.
-                    // A text column never gets narrower than its text (up to about 12 Korean
-                    // characters), so names and labels stay whole; numbers shrink only a little.
+                    // Retain the measured width as a flex basis. Give text columns
+                    // double the shrink weight, keeping numeric columns aligned with headers.
                     float full = row.ColumnPixels[i];
                     cell.style.width = new StyleLength(full);
-                    // In a narrow card every column may give a little: numbers only their spare
-                    // padding (the digits always fit), texts down to about ten Korean characters.
-                    cell.style.minWidth = new StyleLength(number ? Math.Max(34f, full - 12f) : Math.Min(full, 140f));
+                    cell.style.minWidth = new StyleLength(Plugin.RecapOnly
+                        ? (number ? Math.Min(full, 32f) : picturedColumn ? 50f : 0f)
+                        : (number ? Math.Max(34f, full - 12f) : Math.Min(full, 140f)));
                     cell.style.flexGrow = new StyleFloat(i == row.GrowColumn ? 1f : 0f);   // panel-width-v1
                     cell.style.flexShrink = new StyleFloat(number ? 0.5f : 1f);
                 }
@@ -1682,10 +2428,27 @@ namespace SeasonReview
         /// <summary>A label with inline styles only. Plain text is shown exactly as given; rich text must be escaped by the caller.</summary>
         private Label Text(string text, float size, Color color, bool rich = false, bool wrap = true)
         {
+            if (Plugin.RecapOnly && rich && _palette.Light && text != null)
+                text = text.Replace("#8FDCA6", "#065833").Replace("#FDA29B", "#971520").Replace("#FFD34D", "#704300");
             var label = new Label(NoEmoji(text));
             label.enableRichText = rich;
             label.style.color = new StyleColor(color);
-            label.style.fontSize = new StyleLength(TypeStep(size) * TextScale);
+            if (Plugin.RecapOnly)
+            {
+                float pixels = RecapLayout.Font(size, TextScale);
+                label.style.fontSize = new StyleLength(pixels);
+                if (wrap && text != null && text.Length > 68)
+                    label.style.maxWidth = new StyleLength(pixels * 68f);
+                if (!wrap && _clip)
+                {
+                    label.style.overflow = _hidden;
+                    Try(() => label.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+                }
+            }
+            else
+            {
+                label.style.fontSize = new StyleLength(TypeStep(size) * TextScale);
+            }
             if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
             return label;
@@ -1693,6 +2456,58 @@ namespace SeasonReview
 
         /// <summary>recap-dense-v1 (jacob 12-12 "너무 다 큼지막해서 눈에안들어와"): the panel had ~16 different text sizes, so
         /// nothing stood out. Every label snaps to five steps (12 · 13.5 · 15 · 19 · 28) plus 36 for the cover number only.</summary>
+        private static Vector2Int RecapReference(PanelSettings fm)
+        {
+            int sw = Mathf.Max(1, Screen.width), sh = Mathf.Max(1, Screen.height);
+            s_recapW = Screen.width; s_recapH = Screen.height;
+            float fmZoom = float.NaN;
+            string read = "none";
+            if (fm != null)
+            {
+                try
+                {
+                    var rr = fm.referenceResolution;
+                    fmZoom = RecapLayout.PanelZoom((int)fm.scaleMode, fm.scale, rr.x, rr.y, (int)fm.screenMatchMode, fm.match,
+                        Screen.dpi, fm.referenceDpi, fm.fallbackDpi, sw, sh);
+                    read = $"'{fm.name}' {fm.scaleMode} x{fm.scale:0.##} ref {rr.x}x{rr.y} → {fmZoom:0.###}";
+                }
+                catch (Exception e) { read = "unreadable (" + e.GetType().Name + ")"; }
+            }
+            s_recapZoom = RecapLayout.Zoom(fmZoom, sw, sh);
+            var (w, h) = RecapLayout.ReferenceFor(s_recapZoom, sw, sh);
+            Plugin.L.LogInfo($"Panel: recap zoom {s_recapZoom:0.###} on {sw}x{sh} (FM panel {read}), canvas {w}x{h}.");
+            return new Vector2Int(w, h);
+        }
+        private static float s_recapZoom = 1f;
+        private static int s_recapW, s_recapH;
+
+
+        /// <summary>rcu-r1e (PC 12-16 R1: half the window empty under 월간): the short month/half sheets end where their
+        /// content ends (up to the full height, then they scroll); the season pages keep the whole window.</summary>
+        private void FitRecapHeight(bool briefing)
+        {
+            if (!Plugin.RecapOnly || _panelSize != PanelSize.Full || _box == null) return;
+            // Only the deck should span the whole window. The old 1600-unit
+            // limit would prevent the wide tier, even on a 2560-pixel display.
+            if (!_absolute)
+            {
+                Try(() => _box.style.maxWidth = RxDeck
+                    ? new StyleLength(StyleKeyword.None) : new StyleLength(RecapLayout.FullMaxWidth));
+                return;
+            }
+            float edge = PanelLayout.FullScreenEdge;
+            float canvasH = Mathf.Max(1, Screen.height) / Mathf.Max(0.1f, s_recapZoom);
+            // jacob 12-16 "너무 크면 양쪽에 갭을넣어서라두 한눈에": wide windows get side gaps (rcfm-w: 10 % each side, body 1200–1600 design px).
+            float gap = RxDeck ? edge : RecapLayout.SideGap(Mathf.Max(1, Screen.width) / Mathf.Max(0.1f, s_recapZoom), edge);
+            var s = _box.style;
+            Try(() =>
+            {
+                s.left = new StyleLength(gap); s.right = new StyleLength(gap);
+                if (briefing) { s.bottom = new StyleLength(StyleKeyword.Auto); s.maxHeight = new StyleLength(canvasH - edge * 2f); }
+                else { s.bottom = new StyleLength(edge); s.maxHeight = new StyleLength(StyleKeyword.None); }
+            });
+        }
+
         internal static float TypeStep(float size)
         {
             if (size < 12.75f) return size < 11f ? size : 12f;
@@ -1706,9 +2521,25 @@ namespace SeasonReview
         /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin
         /// Extended letters, so Bašić showed as Baši□. Every panel label drops emoji (outside the basic plane, plus the basic-plane
         /// ones drawn as emoji such as ⚡ ✨ ⭐ ✅ ❌; ★ ● ▲ → stay, FM draws them) and writes ć Š ș … as c S s; the HTML report keeps all.</summary>
+        // ent-name-v1 (jacob 12-18 in-FM 경고 card 'O&#39;Neill'): web text reaches FM HTML-escaped, sometimes twice
+        // ('&amp;#39;'). Decode only the entities a name or plain sentence can carry; &lt; / &gt; stay (rich text).
+        internal static string NameEntities(string text)
+        {
+            if (text.IndexOf('&') < 0) return text;
+            for (int pass = 0; pass < 2 && text.IndexOf('&') >= 0; pass++)
+            {
+                string before = text;
+                text = text.Replace("&amp;", "&").Replace("&#39;", "'").Replace("&#039;", "'").Replace("&#x27;", "'")
+                    .Replace("&apos;", "'").Replace("&quot;", "\"").Replace("&#34;", "\"").Replace("&nbsp;", " ");
+                if (text == before) break;
+            }
+            return text;
+        }
+
         internal static string NoEmoji(string text)
         {
             if (string.IsNullOrEmpty(text)) return "";
+            text = NameEntities(text);
             bool any = false;
             foreach (char c in text) if (GlyphOut(c) || (c >= '\u0100' && c <= '\u024F')) { any = true; break; }
             if (!any) return text;
@@ -1761,6 +2592,12 @@ namespace SeasonReview
             row.style.marginTop = new StyleLength(6f);
             if (_rows) row.style.flexDirection = _rowDirection;
             Try(() => row.style.alignItems = new StyleEnum<Align>(Align.Center));
+            if (Plugin.RecapOnly)
+            {
+                row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+                row.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
+                if (reports.Count == 0) parent.Add(Spaced(Text(strings.Get("rcu.history.empty"), 13f, DimColor), 8f, 10f));
+            }
             var label = Text(strings.Get("panel.past"), 12.5f, DimColor, wrap: false);
             label.style.marginRight = new StyleLength(6f);
             row.Add(label);
@@ -1768,7 +2605,7 @@ namespace SeasonReview
             {
                 string file = path;
                 Button button = null;
-                button = MakeButton(name, TabBg, () =>
+                button = MakeButton(Plugin.RecapOnly ? strings.Get("panel.openhtml") : name, TabBg, () =>
                 {
                     bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
                         || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
@@ -1776,7 +2613,16 @@ namespace SeasonReview
                     if (!opened) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 });
                 SmallButton(button);
-                row.Add(button);
+                if (!Plugin.RecapOnly) row.Add(button);
+                else
+                {
+                    // Preserve season names in the PNG while hiding clickable controls.
+                    var entry = BriefRow(38f, true);
+                    entry.style.width = new StyleLength(640f);
+                    entry.Add(BriefLabel(name, 13f, TextColor, true, true));
+                    entry.Add(button);
+                    row.Add(entry);
+                }
             }
             var folderButton = MakeButton(strings.Get("panel.past.folder"), TabBg, () =>
             {
@@ -1866,10 +2712,19 @@ namespace SeasonReview
             button.text = NoEmoji(text);
             button.style.backgroundColor = new StyleColor(background);
             button.style.color = new StyleColor(TextColor);
-            button.style.fontSize = new StyleLength(15f);
+            button.style.fontSize = new StyleLength((Plugin.RecapOnly ? 13f : 15f));
             button.style.flexShrink = new StyleFloat(0f);
+            if (Plugin.RecapOnly && (background.Equals(PagingActionBg) || background.Equals(AccentColor)))
+                button.style.color = new StyleColor(OnAccent(background));
             if (_haveFont) Try(() => button.style.unityFontDefinition = new StyleFontDefinition(_font));
-            Pad(button, 14f, 5f);
+            if (Plugin.RecapOnly)
+            {
+                Pad(button, 11f, 4f);
+            }
+            else
+            {
+                Pad(button, 14f, 5f);
+            }
             button.style.borderTopLeftRadius = button.style.borderTopRightRadius =
                 button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = new StyleLength(6f);
             button.style.borderTopWidth = button.style.borderBottomWidth =
@@ -1877,6 +2732,7 @@ namespace SeasonReview
             button.style.borderTopColor = button.style.borderBottomColor =
                 button.style.borderLeftColor = button.style.borderRightColor = new StyleColor(CardBorder);
             button.add_clicked(handler);
+            if (Plugin.RecapOnly && !string.IsNullOrEmpty(text)) _pngButtons.Add(button);
             return button;
         }
 
