@@ -626,7 +626,10 @@ namespace SeasonReview
             {
                 var team = pitch.Lines[i].OrderBy(s => s.X).ToArray();
                 var peers = same ? other.Lines[i].OrderBy(s => s.X).ToArray() : null;
-                var line = RxLine(field, (_rxGraphics ? 91f : 56f) * Math.Max(1f, TextScale));
+                // xi-infm-v1 (jacob 12-18 shot '이상하게나온다'): name plates sit on the grass (not full-width bands), no centre circle over
+                //   the middle row, bigger faces, second line = rating + goals/assists instead of an unlabelled shirt number.
+                var line = RxLine(field, (_rxGraphics ? 100f : 56f) * Math.Max(1f, TextScale));
+                if (_rxGraphics) line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
                 line.style.backgroundColor = new StyleColor(_rxGraphics ? i%2 == 0 ? PitchStripeA : PitchStripeB :
                     Color.Lerp(RxSurface.TitleBg, SeasonInk("good"), i%2 == 0 ? .08f : .05f));
                 bool mid = i == pitch.Lines.Count / 2;
@@ -635,15 +638,32 @@ namespace SeasonReview
                     line.style.borderTopWidth = new StyleFloat(RxUnit(1f));
                     line.style.borderTopColor = new StyleColor(PitchMarking);
                 }
-                if (_absolute && (mid || i == 0 || i == pitch.Lines.Count - 1))
-                    Try(() => line.Add(PitchMark(i == 0 || mid, mid)));
+                if (_absolute && !mid && (i == 0 || i == pitch.Lines.Count - 1))
+                    Try(() => line.Add(PitchMark(i == 0, false)));
                 for (int j = 0; j < team.Length; ++j)
                 {
                     var p = team[j];
-                    var slot = RxStack(line, 1f, j > 0 ? 3f : 0f);
+                    var slot = RxStack(line, 1f, _rxGraphics ? 0f : j > 0 ? 3f : 0f);
+                    if (_rxGraphics)
+                    {
+                        slot.style.flexGrow = new StyleFloat(0f);
+                        slot.style.flexBasis = new StyleLength(StyleKeyword.Auto);
+                        slot.style.width = new StyleLength(Length.Percent(Math.Min(24f, 92f / Math.Max(1, team.Length))));
+                        slot.style.maxWidth = new StyleLength(RxUnit(170f));
+                        slot.style.paddingTop = slot.style.paddingBottom = new StyleLength(RxUnit(4f));
+                        slot.style.borderTopLeftRadius = slot.style.borderTopRightRadius =
+                            slot.style.borderBottomLeftRadius = slot.style.borderBottomRightRadius = new StyleLength(RxUnit(6f));
+                    }
                     if (p.Name == "-" || string.IsNullOrWhiteSpace(p.Name)) continue;
                     bool diff = same && (p.Name != peers[j].Name || p.Number != peers[j].Number);
-                    slot.style.backgroundColor = new StyleColor(diff ? Color.Lerp(RxSurface.TitleBg, SeasonGold, .20f) : RxSurface.TitleBg);
+                    var plate = diff ? Color.Lerp(RxSurface.TitleBg, SeasonGold, .20f) : RxSurface.TitleBg;
+                    if (_rxGraphics) plate.a = .9f;
+                    slot.style.backgroundColor = new StyleColor(plate);
+                    if (_rxGraphics && !diff)
+                    {
+                        slot.style.borderTopWidth = new StyleFloat(RxUnit(2f));
+                        slot.style.borderTopColor = new StyleColor(SeasonGold);
+                    }
                     if (diff)
                     {
                         slot.style.borderBottomWidth = new StyleFloat(RxUnit(3f));
@@ -653,8 +673,8 @@ namespace SeasonReview
                     PlayerSeason player = matches.Length == 1 ? matches[0] : null;
                     if (_rxGraphics)
                     {
-                        float size = RxUnit(36f);
-                        var face = player != null ? RcxPlayerPortrait(player, 36f) : Shirt(size, size, SeasonGold, p.Number);
+                        float size = RxUnit(44f);
+                        var face = player != null ? RcxPlayerPortrait(player, 44f) : Shirt(size, size, SeasonGold, p.Number);
                         if (face != null) { face.style.alignSelf = new StyleEnum<Align>(Align.Center); slot.Add(face); }
                     }
                     void Center(string text, Color ink, bool bold)
@@ -663,7 +683,8 @@ namespace SeasonReview
                         if (_right) label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                     }
                     Center(p.Name, diff ? SeasonGold : TextColor, true);
-                    Center(string.IsNullOrWhiteSpace(p.Number) ? p.Rating ?? "–" : p.Number + "   ·   " + (p.Rating ?? "–"), DimColor, false);
+                    string ga = (p.Goals > 0 ? p.Goals + "골" : "") + (p.Goals > 0 && p.Assists > 0 ? " " : "") + (p.Assists > 0 ? p.Assists + "도움" : "");
+                    Center("평점 " + (p.Rating ?? "–") + (ga.Length > 0 ? "  ·  " + ga : ""), DimColor, false);
                     if (player != null) RxAction(slot, () => RxShowPlayer(player));
                 }
             }
