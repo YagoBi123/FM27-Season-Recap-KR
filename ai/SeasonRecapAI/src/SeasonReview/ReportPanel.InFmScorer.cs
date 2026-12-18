@@ -2611,7 +2611,7 @@ namespace SeasonReview
             bool useKey = key is > 0 || touch is not > 0;
             int second = useKey ? Math.Max(0, key ?? 0) : touch.Value;
             v.Bars[1].Cap.text = useKey ? "키패스" : "터치";
-            v.Bars[1].Value.text = FjCount(second, "회");
+            v.Bars[1].Value.text = key == null && touch == null ? "–" : FjCount(second, "회");
             FjPct(v.Bars[1].Fill, useKey ? Math.Min(1, second / 5d) : Math.Min(1, second / 80d));
             return true;
         }
