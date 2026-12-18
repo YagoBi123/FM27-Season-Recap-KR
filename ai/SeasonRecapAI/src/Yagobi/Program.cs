@@ -1106,7 +1106,7 @@ namespace Yagobi
             // Ask Windows to work the frame out again, now without the title bar.
             if (_frameless) { try { SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); } catch (Exception) { } }
             // Ctrl+Shift+Y anywhere (also inside the game): move the panel over the match. Taken by another program = no shortcut.
-            try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => CoverTick(); _coverTimer.Start(); } catch (Exception) { }
+            try { _coverTimer = new System.Windows.Forms.Timer { Interval = 1000 }; _coverTimer.Tick += (s2, e2) => { if (_addonKey != null) AddonWatch(); CoverTick(); }; _coverTimer.Start(); } catch (Exception) { }
             // 🧪 Yagobi Stat: a pick made while FM runs goes in once FM is closed (checked every 5 s, off the window's thread).
             try { _ysTimer = new System.Windows.Forms.Timer { Interval = 5000 }; _ysTimer.Tick += (s2, e2) => { if (YStat.Want != null) YStatSoon(true); }; _ysTimer.Start(); } catch (Exception) { }
             // v5.17.3: Ctrl+Shift+H hides or shows the panel over the match (for the tactics screen, team talks, menus).
@@ -1564,7 +1564,7 @@ namespace Yagobi
                 try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiFrameless = true;"); } catch (Exception) { }
             }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiShell = true; window.__yagobiReport = 1;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1;"); } catch (Exception) { }
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll = 1; window.__addonHost = 1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__yagobiRcOpen = 1;"); } catch (Exception) { }   // recappost-v1: this exe opens the last recap folder on "rc:open"   // layout-v1: this exe knows overlay:moveall
             // Recap pages saved as PNG go into one folder of their own (club and season) inside the downloads folder.
             core.DownloadStarting += (s, e) =>
@@ -1599,6 +1599,17 @@ namespace Yagobi
             {
                 string message = null;
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
+                // Only the currently displayed local dashboard may supply an add-on layout.
+                if (message != null && message.StartsWith("addon:", StringComparison.Ordinal))
+                {
+                    try
+                    {
+                        if (!AddonSource(e.Source) || message.Length > 1024) return;
+                        BeginInvoke((Action)(() => { try { AddonMessage(message); } catch (Exception) { YLog.Write("오버레이 배치 확인 실패"); } }));
+                    }
+                    catch (Exception) { }
+                    return;
+                }
                 // legends 12-03: handled after the WebView2 event returns, so a window change (mini, max, overlays) never runs
                 // while the engine waits on this event (that wait froze Yagobi for seconds).
                 try { BeginInvoke((Action)(() => { try { OnPageMessage(message); } catch (Exception error) { YLog.Write("[오류] 화면 메시지 처리 실패: " + error.Message); } })); } catch (Exception) { }
@@ -1807,6 +1818,7 @@ namespace Yagobi
         /// <summary>"비서 자막 옮기기": shows the caption (also when no match is on) and lets the user drag it on its own.</summary>
         private async void MoveCaption(string place)
         {
+            if (OpenLockedLayout("cap")) return;
             try { await CaptionAsync(true, place); if (_caption != null) { MoveAside(); _caption.BeginMove(); } }   // goal-move-v1
             catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
         }
@@ -1836,6 +1848,7 @@ namespace Yagobi
                     OverlayForm.UndoAsked += () => { try { BeginInvoke((Action)UndoAll); } catch (Exception) { } };
                 }
                 if (_allMoving || AnyMoving()) { FinishAll(); return; }
+                if (OpenLockedLayout(null)) return;
                 _allMoving = true;
                 string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace, note = null, fjp = null, ppp = null;
                 bool noCap = false;   // mv-pin-v1: with 채팅창 고정 the 비서 is drawn in the fan chat, so no caption sample (one box, one 모두 완료)
@@ -1898,6 +1911,7 @@ namespace Yagobi
         private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
         private async void MoveGoal(string place)
         {
+            if (OpenLockedLayout("goal")) return;
             try { await GoalAsync(true, place); if (_goal != null) { MoveAside(); _goal.BeginMove(); } }   // goal-move-v1
             catch (Exception e) { YLog.Write("골 연출 옮기기 실패: " + e.Message); }
         }
@@ -1934,6 +1948,7 @@ namespace Yagobi
         private async void SetNote(bool on, string place) { _noteLive = on; try { await NoteAsync(on, place); } catch (Exception) { } }
         private async void MoveNote(string place)
         {
+            if (OpenLockedLayout("note")) return;
             try { await NoteAsync(true, place); if (_note != null) { MoveAside(); _note.BeginMove(); } }
             catch (Exception e) { YLog.Write("선수 노트 옮기기 실패: " + e.Message); }
         }
@@ -2107,6 +2122,7 @@ namespace Yagobi
         /// <summary>"끌어서 옮기기": shows the panel (also when no match is on) and lets the user drag it.</summary>
         private async void MoveOverlay(string place)
         {
+            if (OpenLockedLayout("chat")) return;
             try
             {
                 _overlayForMove = true;
