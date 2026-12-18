@@ -278,7 +278,7 @@ namespace SeasonReview
             // cap-wrap-v1 (jacob 12-18 shot: '침투에 맞춰 패…' cut): a line wider than the box goes to two lines
             // at a slightly smaller size instead of an ellipsis; only a line longer than two rows still ends in '…'.
             float est = CaptionTextEm(slot.Sub.text) * font;
-            bool two = est > subW * 0.97f;
+            bool two = est > subW * 0.97f && slab / 2.5f >= minFont;   // Fable P-1: two rows only when they fit
             float subFont = two ? Mathf.Max(minFont, Mathf.Min(font * 0.86f, slab / 2.5f)) : font;
             if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(two ? WhiteSpace.Normal : WhiteSpace.NoWrap));
             slot.Sub.style.fontSize = new StyleLength(subFont);
