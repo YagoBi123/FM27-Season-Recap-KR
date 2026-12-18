@@ -260,6 +260,7 @@ namespace SeasonReview
                         if (found >= 0) return;
                         found = k;
                     }
+                    if (found < 0) found = IpInherit(i);   // ip-sub-v1: a sub takes the slot of the man he replaced
                     if (found < 0 || (used & (1 << found)) != 0 || _ipSlots[found] == null) return;
                     used |= 1 << found;
                     PitchSlot[i] = _ipSlots[found];
@@ -269,6 +270,42 @@ namespace SeasonReview
                 if (keepers != 1 || onField + sentOff != 11) return;
                 PitchCaption = _ipCaption;
                 PitchReady = true;
+            }
+
+            // ip-sub-v1 (jacob 12-18 Leyton 82′ shot: 포메이션 empty after a 75′ sub): FM's 공 소유 시 sample is taken before
+            // kick-off, so a player who came on is not in it. He gets the slot of the one starter who went off in the
+            // same minute (not sent off), when that starter is in the sample; anything ambiguous still shows nothing.
+            private int IpInherit(int i)
+            {
+                var p = Players[i];
+                if (i < 11 || p.SubbedOff || p.Red) return -1;
+                int minute = p.On > 0 ? p.On : p.Mt, gone = -1;
+                for (int j = 0; j < Total && j < Sent.Length; ++j)   // FM's own '…와 교체' pair first
+                    if (Sent[j] != null && (Sent[j] == p.Name || Sent[j] == Full[i]) && Players[j].SubbedOff && !Players[j].Red) { gone = j; break; }
+                if (gone < 0 && minute <= 0) return -1;
+                for (int j = 0; gone < 0 && j < Total; ++j)
+                {
+                    var g = Players[j];
+                    if (j == i || !g.SubbedOff || g.Red || (g.Off > 0 ? g.Off : g.Mt) != minute) continue;
+                    for (int q = j + 1; q < Total; ++q)
+                    {
+                        var h = Players[q];
+                        if (q != i && h.SubbedOff && !h.Red && (h.Off > 0 ? h.Off : h.Mt) == minute) return -1;   // two went off that minute
+                    }
+                    gone = j;
+                }
+                if (gone < 0) return -1;
+                int found = -1;
+                for (int k = 0; k < _ipNames.Length; ++k)
+                {
+                    string name = _ipNames[k];
+                    if (string.IsNullOrEmpty(name) ||
+                        (!string.Equals(name, Full[gone], StringComparison.OrdinalIgnoreCase) &&
+                         !string.Equals(name, Players[gone].Name, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (found >= 0) return -1;
+                    found = k;
+                }
+                return found;
             }
 
             private void DecodePossession()
