@@ -3,7 +3,7 @@
   'use strict';
   window.YG.mods.stprefs = function (hooks) {
   const {
-    $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, YG_DISCLAIMER, aaOn, achPopButton,
+    $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, aaOn, achPopButton,
     applyLook, autoUpdHost, autoUpdOn, autoUpdSet, concedeOn, confirmUnlink, el, esc, fjAll, fjCardOn, fjLook,
     fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, gmPauseOn, goalSeqOn, gsOn,
     gsQuiet, gwOn, gwOpE, hkNow, hostMessage, hotUpdHost, hotUpdOn, hotUpdSet, labInfmSet, labOn, labSet,
@@ -13,9 +13,31 @@
     ovResetPlaces, ovSet, ovckIs, overlayHostTick, packFx, pinOn, pinSet, playTone, pmBoxSync, pmPackLate, pmQuiet,
     pmStyle, pnDef, popOn, popPreTxt, popPreset, popPresetOf, ppMerge, ppOn, raceOn, render, sgOn, showView,
     sndMode, sndSet, soundButton, state, tacCfg, tacSet, themeNow, toast, toastSec, v6On, winSwOn,
-    winSwSet, winWayNow, ysDetected, ysHostOk, ysLabHtml, ysMode, ysModeApply, zoomAuto, zoomNow
+    winSwSet, winWayNow, ysDetected, ysHostOk, ysMode, ysModeApply, zoomAuto, zoomNow
     , ovckSet, sndChoice, sndLabel, sndSetKind, toastOptions
   } = hooks;
+
+  var YG_DISCLAIMER = '<div class="ns-legal"><p><b>야고비는 무료 · 비공식 팬 메이드 도구예요.</b> Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요. 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 사용자가 직접 설치한 로고 팩에서 오며 권리는 각 권리자에게 있어요. 스코어보드 디자인은 중계 스타일에서 영감을 받은 자체 디자인이에요. 비상업적 용도로 무료 배포돼요. 후원 · 기부 · 스폰서 · 유료 기능 없이 팬으로서 만들고 있어요. 팬 채팅의 \'후원\'은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.</p>'
+    + '<p lang="en">Yagobi is a free, unofficial fan-made tool, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster. It ships no official logos or trademarks; logos shown come from logo packs users install themselves and belong to their owners. Scoreboard designs are original works inspired by broadcast styles. Distributed free for non-commercial use. Yagobi accepts no donations, sponsorships or payments of any kind; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.</p></div>';
+  function ysLabHtml(opt, seg) {
+    if (!hooks.ysForm) return hooks.ysLabHtml(opt, seg); // older mini bundle
+    const [YS_HOST, YS_PRE, YS_NOTE, ysStatusText] = hooks.ysForm();
+    var cur = YS_HOST ? (YS_HOST.want || YS_HOST.cur) : '';
+    return '<div class="st-grid st-g1 ns-ysw">' + opt('🧮 Yagobi Stat · FM 경기 평점 공식' + '<i class="yg-lab">🧪 실험</i>', '골은 여전히 가장 크게, 골 · 도움이 없어도 차단 · 패스 · 선방을 FM 안에서 드물게 잘하면 제대로 · 포지션끼리 공정하게 · FM이 꺼져 있을 때 바뀌고 다음 경기부터 적용 · 기본은 FM 원본',
+      seg('data-nsys', YS_PRE.map(function (p) { return [p[0], p[1]]; }), cur), 'st-wide') + '</div>'
+      + '<p class="st-note ns-ysst">' + esc(ysStatusText(YS_HOST)) + '</p>'
+      + '<p class="st-note ns-ysd">' + YS_PRE.map(function (p) { return '<b>' + p[1] + '</b> ' + esc(p[2]); }).join('<br>') + '<br><i>' + esc(YS_NOTE) + '</i></p>'
+      + '<details class="st-note ns-ysx"><summary><b>❓ 왜 만들었고, 점수는 어떻게 나와요?</b></summary>'
+      + '<p><b>왜</b> · FM 기본 평점은 골 넣은 공격수에게 유리해요. 골 · 도움 없이 차단 · 패스 · 선방으로 경기를 지배한 선수는 6점대에 머무는 일이 많았어요. 그래서 골은 여전히 가장 크게 두고, 다른 포지션의 좋은 경기도 제대로 보이게 만들었어요. 실제 FM 경기 112경기 · 2,283명(우리 팀 + 상대 팀) 기록으로 맞췄고, 평균은 FM과 거의 같아요 (후함만 +0.1).</p>'
+      + '<p><b>어떻게</b> · FM과 같은 방식으로, FM 엔진이 경기 중에 직접 계산해요.<br>'
+      + '① 6.70에서 시작 → ② 기록마다 더하고 빼기 → ③ 출전 시간 보정 → ④ 결승골 · 좋은 골 같은 FM 보너스는 그대로<br>'
+      + '• 골 약 +1.1 · 도움 약 +0.65: 가장 큰 점수<br>'
+      + '• 차단 · 태클 · 패스 · 공중볼 · 선방 · 키패스는 "FM 안에서 얼마나 드문가"로: 같은 라인 선수 중간값보다 많을수록 오르고, 상위 10% 수준이면 한 항목에 +0.2~0.3<br>'
+      + '• 포지션 보정: 조용한 경기의 기준선을 맞춰 GK · 수비 · 미드 · 공격 평균이 비슷해요<br>'
+      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고 · 수비수는 실점 · 공중볼 경합 패배 · 태클 실패도 더 깎여요 (1.5.2)</p>'
+      + '<p>경기 리포트의 🧮 평점 해설에서 선수마다 점수가 어떻게 나왔는지 쪼개서 볼 수 있어요.</p></details>'
+      + '<p class="st-note">⚠ 온라인 멀티 커리어에서는 FM 원본으로 두세요 · 다른 평점 · 엔진 모드(예: Realistic Football)와 같이 못 써요 · FM이 업데이트되면 Steam이 원본으로 되돌리고, 야고비가 아는 FM 버전(27.1 · 27.2)이면 FM을 끈 뒤 고른 공식을 다시 넣어요 · 세이브 파일은 건드리지 않아요</p>';
+  }
 
   var ARCH_HELP = '<div class="arch-help">'
     + '<div class="ah-case"><b>① 세이브 하나로 계속 해 왔어요</b><p>예: "Kim - Bradford" 세이브가 벌써 5시즌째인데 야고비는 이번에 처음 깔았어요.</p>'
