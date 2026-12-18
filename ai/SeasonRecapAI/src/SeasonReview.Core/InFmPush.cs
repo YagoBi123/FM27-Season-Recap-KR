@@ -668,11 +668,18 @@ namespace SeasonReview
                     lock (Gate) foreach (var item in sizes.EnumerateArray())
                         if (item.ValueKind == JsonValueKind.String && Array.IndexOf(KnownPlaceIds, item.GetString()) >= 0)
                             SizeResets.Add(item.GetString());
-                if (doc.RootElement.TryGetProperty("resetPlace", out var rp) && rp.ValueKind == System.Text.Json.JsonValueKind.String)
+                if (doc.RootElement.TryGetProperty("resetPlace", out var rp))
                 {
-                    string rid = (rp.GetString() ?? "").Trim().ToLowerInvariant();
-                    if (Array.IndexOf(KnownPlaceIds, rid) >= 0)
+                    // A single edit keeps the original string contract. Several changes
+                    // may arrive in one save, still limited to the same known mover IDs.
+                    var resetIds = new HashSet<string>(StringComparer.Ordinal);
+                    if (rp.ValueKind == JsonValueKind.String) resetIds.Add((rp.GetString() ?? "").Trim().ToLowerInvariant());
+                    else if (rp.ValueKind == JsonValueKind.Array)
+                        foreach (var item in rp.EnumerateArray())
+                            if (item.ValueKind == JsonValueKind.String) resetIds.Add((item.GetString() ?? "").Trim().ToLowerInvariant());
+                    foreach (string rid in resetIds)
                     {
+                        if (Array.IndexOf(KnownPlaceIds, rid) < 0) continue;
                         string fp = System.IO.Path.Combine(ConfigFolder, InFmSizeState.FileName(rid));
                         if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
                         if (rid == "quick")
