@@ -32,6 +32,7 @@ namespace SeasonReview
             public PanelSettings Settings;
             public VisualElement Box, Head, Body, Min, Close, Arrow, Rule;
             public Label Look, LookKey, Page, Status;
+            public VisualElement Icon;
             public readonly Label[] Chip = new Label[7], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
             public readonly List<object> Events = new(20);
@@ -172,6 +173,30 @@ namespace SeasonReview
             }
         }
 
+        private const float QuickClosedW = 136f;
+
+        // qk-icon-v1: three slider rails with knobs, drawn from boxes (no texture to load), gold like the chips.
+        private static VisualElement QuickSliders(VisualElement parent, float u, float x, float y)
+        {
+            var icon = QuickBox(parent, u, x, y, 24, 37);
+            icon.pickingMode = PickingMode.Ignore;
+            Color gold = P4Rgb(0xFFCA64), back = P4Rgb(0x121C28);
+            float[] rows = { 13f, 18.5f, 24f }, knobs = { 8f, 15f, 10f };
+            for (int i = 0; i < 3; i++)
+            {
+                var rail = QuickBox(icon, u, 3, rows[i] - .9f, 18, 1.8f);
+                rail.style.backgroundColor = new StyleColor(gold);
+                rail.pickingMode = PickingMode.Ignore;
+                var knob = QuickBox(icon, u, knobs[i] - 2.8f, rows[i] - 2.8f, 5.6f, 5.6f);
+                knob.pickingMode = PickingMode.Ignore;
+                knob.style.backgroundColor = new StyleColor(back);
+                knob.style.borderTopWidth = knob.style.borderBottomWidth = knob.style.borderLeftWidth = knob.style.borderRightWidth = new StyleFloat(1.7f * u);
+                knob.style.borderTopColor = knob.style.borderBottomColor = knob.style.borderLeftColor = knob.style.borderRightColor = new StyleColor(gold);
+                knob.style.borderTopLeftRadius = knob.style.borderTopRightRadius = knob.style.borderBottomLeftRadius = knob.style.borderBottomRightRadius = new StyleLength(2.8f * u);
+            }
+            return icon;
+        }
+
         private static VisualElement QuickBox(VisualElement parent, float u, float x, float y, float w, float h)
         {
             var b = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -225,16 +250,18 @@ namespace SeasonReview
             q.Host = host; q.Settings = settings;
             root.pickingMode = PickingMode.Ignore;
             _mvQuick.InitQuick(this, u);
-            q.Box = QuickBox(root, u, 0, 0, 183, 37);
+            q.Box = QuickBox(root, u, 0, 0, QuickClosedW, 37);
             q.Box.pickingMode = PickingMode.Position; // Blank space inside the panel is not a pitch click.
             Round(q.Box, 7 * u);
-            q.Head = QuickBox(q.Box, u, 0, 0, 183, 37);
-            QuickLabel(q.Head, u, 12, 0, 69, 37, "빠른 설정", 14, QuickText);
-            // qk-key-v1 (jacob 12-18 '안이뻐' on the orange 'F 홈 엔드'): the style letter as a small gold keycap, the name quiet beside it
-            q.LookKey = QuickLabel(q.Head, u, 83, 9, 19, 19, "", 11.5f, QuickInk, true);
+            q.Head = QuickBox(q.Box, u, 0, 0, QuickClosedW, 37);
+            // qk-icon-v1 (jacob 12-18 picked C '아이콘만' + '가로 좀 줄여도'): a drawn slider icon + 빠른 설정 only while folded;
+            // the style (gold keycap + name) shows in the header once it is open. Folded width 183 → 136.
+            q.Icon = QuickSliders(q.Head, u, 8, 0);
+            QuickLabel(q.Head, u, 35, 0, 69, 37, "빠른 설정", 14, QuickText);
+            q.LookKey = QuickLabel(q.Head, u, 110, 9, 19, 19, "", 11.5f, QuickInk, true);
             Round(q.LookKey, 4 * u);
-            q.Look = QuickLabel(q.Head, u, 107, 0, 49, 37, "", 12f, QuickMute);
-            q.Arrow = QuickLabel(q.Head, u, 155, 0, 21, 37, "∨", 13, QuickText, true);
+            q.Look = QuickLabel(q.Head, u, 134, 0, 112, 37, "", 12f, QuickMute);
+            q.Arrow = QuickLabel(q.Head, u, 107, 0, 21, 37, "∨", 13, QuickText, true);
             QuickBind(q, q.Head, () => _mvQuick.PressQuick(q.X, q.Y));
             PaintQuick(q);
             PlaceQuick(q);
@@ -287,6 +314,7 @@ namespace SeasonReview
             var tile = new StyleColor(g ? P4Rgb(0x26403B) : P4Rgb(0x273644));
             q.Box.style.backgroundColor = new StyleColor(g ? P4Rgb(0x192D29) : P4Rgb(0x121C28));
             string look = (q.Open ? QuickNames : QuickShort)[_quickLook];
+            P4Show(q.Look, q.Open); P4Show(q.LookKey, q.Open);   // qk-icon-v1: style shows only when open
             q.LookKey.text = look.Substring(0, 1);
             q.LookKey.style.backgroundColor = new StyleColor(accent);
             q.Look.text = look.Length > 2 ? look.Substring(2) : look;
@@ -318,9 +346,8 @@ namespace SeasonReview
             _mvQuick.Folded = !open;
             P4Show(q.Body, open); P4Show(q.Min, open); P4Show(q.Close, open);
             P4Show(q.Arrow, !open);
-            q.Head.style.width = (open ? 251 : 183) * q.U;
-            q.Look.style.width = (open ? 141 : 49) * q.U;
-            q.Box.style.width = (open ? 322 : 183) * q.U;
+            q.Head.style.width = (open ? 251 : QuickClosedW) * q.U;
+            q.Box.style.width = (open ? 322 : QuickClosedW) * q.U;
             q.Box.style.height = (open ? 282 : 37) * q.U;
             if (open && !q.Pending) q.Status.text = InFmCfg.QuickPlaceError ? "위치를 저장하지 못했어요" : QuickMoveHint;
             PaintQuick(q);
@@ -343,7 +370,7 @@ namespace SeasonReview
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
             float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
-            float w = (q.Open ? 322 : 183) * q.U, h = (q.Open ? 282 : 37) * q.U;
+            float w = (q.Open ? 322 : QuickClosedW) * q.U, h = (q.Open ? 282 : 37) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
             float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
             q.HadPp = _ppVisible && _ppBuiltFour;
