@@ -102,6 +102,41 @@ async function main(){
   assert.ok(out.className.endsWith(' ok'),out.textContent+'|'+out.className);
   assert.equal(store.get(key('layout',B)),map);
   assert.equal(store.get(layout),map);
+  // 01–12: backup/restore both switches and both destinations. A bad rule must not
+  // swallow a valid sibling, promote an unknown rule, or preserve arbitrary fields.
+  const bounds = {
+    foul:[1,3,1.5], loss:[2,8,4.5], air:[10,50,23], dry:[5,25,17],
+    chance:[2,6,3.5], blank:[0.5,3,0.55], keypass:[2,6,2.5], multi:[2,5,3.5],
+    impact:[5,20,6], lead:[2,6,4.5], adv:[5,20,9], level:[70,85,81]
+  };
+  const legacy = {...JSON.parse(rules), inj:{on:true,n:1,where:'caption'}, card:{on:false,n:1,where:'toast'}};
+  for (const atMax of [false,true]) {
+    const all = {...legacy};
+    for (const [id,[lo,hi]] of Object.entries(bounds))
+      all[id] = {on:atMax,n:atMax?hi:lo,where:atMax?'caption':'toast'};
+    store.set(alerts,JSON.stringify(all));
+    const copy = snapshots.get((await snap()).id);
+    store.delete(alerts);
+    assert.equal((await apply(copy.items,{replace:scope})).ok,true);
+    assert.deepEqual(JSON.parse(store.get(alerts)),all);
+  }
+  for (let i=5; i<=30; i++) {
+    const blank = {on:true,n:i/10,where:'toast'};
+    const res = await apply({[alerts]:JSON.stringify({blank:{...blank,extra:'ignored'},future:blank,constructor:blank})});
+    assert.equal(res.ok,true);
+    assert.deepEqual(JSON.parse(store.get(alerts)),{blank});
+  }
+  for (const mode of ['below','above','step','text','on','where']) {
+    const mixed = {...legacy};
+    for (const [id,[lo,hi,offStep]] of Object.entries(bounds)) {
+      const invalid = {below:{n:lo-1}, above:{n:hi+1}, step:{n:offStep},
+        text:{n:String(lo)}, on:{on:'true'}, where:{where:'script'}}[mode];
+      mixed[id] = {on:false,n:lo,where:'toast',...invalid};
+    }
+    assert.equal((await apply({[alerts]:JSON.stringify(mixed)})).ok,true);
+    assert.deepEqual(JSON.parse(store.get(alerts)),legacy,mode);
+  }
+  console.log('PASS backup-addon: 17-rule round trips, new limits and steps, all xG tenths, unknown IDs skipped');
   console.log('PASS backup-addon: career scope, snapshot, restore, malformed input, quota rollback, full-file ownership');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
