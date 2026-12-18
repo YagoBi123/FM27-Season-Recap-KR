@@ -421,6 +421,7 @@ namespace SeasonReview
             }
         }
 
+        private static int CondGapNotes;
         private static int CondKept(List<Man> men)
         {
             if (men == null) return 0;
@@ -428,8 +429,11 @@ namespace SeasonReview
             lock (CondCache)
                 foreach (var m in men)
                 {
-                    if (m.name == null || !CondCache.TryGetValue(m.name, out var v) || (now - v.at).TotalSeconds > 90) continue;
-                    if (v.cond != null) { m.cond = v.cond; m.ConditionSeen = v.at; n++; }
+                    // cond-keep-v1 (jacob 12-19 '체력이 이상하게': 69′ board showed kick-off 95–98 vs FM 71–79): the full read's
+                    // stats rows carry a frozen condition, so the last live value of this match always wins over it (cache is per match).
+                    if (m.name == null || !CondCache.TryGetValue(m.name, out var v)) continue;
+                    if (v.cond != null) { if (m.cond != v.cond && CondGapNotes < 8 && m.cond is int f0 && v.cond is int l0 && Math.Abs(f0 - l0) >= 10) { CondGapNotes++; Note += $" || [cond-keep] {m.name} read {f0} kept {l0} age {(int)(now - v.at).TotalSeconds}s"; } m.cond = v.cond; m.ConditionSeen = v.at; n++; }
+                    if ((now - v.at).TotalSeconds > 90) continue;
                     m.perf = v.perf ?? m.perf; m.body = v.body ?? m.body;
                 }
             return n;
@@ -981,6 +985,7 @@ namespace SeasonReview
                     prev.away != m.away || prev.mineHome != m.mineHome))
                 {
                     lock (CondCache) CondCache.Clear();
+                    CondGapNotes = 0;
                 }
                 var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
                 if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
