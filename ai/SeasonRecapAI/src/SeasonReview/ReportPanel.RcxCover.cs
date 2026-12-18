@@ -327,6 +327,29 @@ namespace SeasonReview
             var v = Rx.Cover;
             var flow = Rx.Flow;
             var first = RxLine(host);
+            // rcx-sum-fill-v1 (PC kit9 2560: lower ~40 % empty): on a tall two-column page the table shows as
+            // many rows as fit one screen, the chart grows to match the left column, and the last right card
+            // takes what is left, so the page ends near the bottom instead of halfway.
+            bool fill = RxTwoColumns && !RxSmall && RxHeight > 1f;
+            float tableRow = RxWide ? 32f : 28f, cardPad = 2f * (_rxGraphics ? (RxWide ? 14f : 12f) : 7f);
+            int tableRows = Math.Min(flow.TableCount, 8);
+            float plotHeight = Math.Max(105f, RxLedgerHeight * 5f);
+            if (fill)
+            {
+                float page = RxHeight - 3f * RxGap;
+                float months = flow.Months.Length > 0 ? 4f * RxRow + RxGap + cardPad : 0f;
+                float summary = 9f * RxLedgerHeight + cardPad;
+                float tableFrame = RxGap + 2f * Math.Max(RxLedgerHeight, 26f) + cardPad;
+                if (flow.TableCount > 0)
+                    tableRows = Math.Max(tableRows, Math.Min(flow.TableCount, (int)((page - months - summary - tableFrame) / tableRow)));
+                float leftHeight = summary + (flow.TableCount > 0 ? tableFrame + tableRows * tableRow : 0f);
+                float leaders = RxGap + Math.Max(RxLedgerHeight, 26f) + Math.Max(1, Rx.Players.Leaders.Count) * RxLedgerHeight + cardPad;
+                float chartFrame = Math.Max(RxLedgerHeight, 26f) + RxRow + 4f + 4f + cardPad;
+                float ending = v.Recent != null && flow.Matches.Length > 0 ? (RxWide ? 43f + 40f + 41f + 34f : 29f + 26f + 27f + 26f) + cardPad + RxGap : 0f;
+                plotHeight = Math.Min(RxLedgerHeight * 14f, Math.Max(plotHeight, leftHeight - leaders - chartFrame - ending));
+                host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(page)));
+                first.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            }
             var left = RxStack(first, 1f);
             var right = RxTwoColumns ? RxStack(first, 1.35f, RxGap) : left;
             var card = RxCard(left, v.Club ?? "시즌 요약", 0f, v.Season);
@@ -345,10 +368,10 @@ namespace SeasonReview
             {
                 var chart = RxCard(right, flow.HasPositions ? "순위 변화" : "누적 승점",
                     RxTwoColumns ? 0f : RxGap, flow.Rounds.Length + "경기");
-                RxFlowPlot(chart, Math.Max(105f, RxLedgerHeight * 5f), 4f);
+                RxFlowPlot(chart, plotHeight, 4f);
                 RxButton(RxLine(chart, RxRow, 4f), "경기별 흐름  ›", RxInspectRound, false, 1f);
             }
-            if (flow.TableCount > 0) RxFlowTable(left, Math.Min(flow.TableCount, 8), RxGap);
+            if (flow.TableCount > 0) RxFlowTable(left, tableRows, RxGap);
             var body = RxCard(right, "선수단 주요 기록", RxGap, "공식전");
             int count = 0;
             foreach (var item in Rx.Players.Leaders)
@@ -359,6 +382,7 @@ namespace SeasonReview
                 RxLabel(line, item.Value, 14f, SeasonGold, true, .8f, true);
             }
             if (count == 0) RxEmpty(body);
+            if (fill && right != left) body.style.flexGrow = new StyleFloat(1f);
             if (v.Recent != null && flow.Matches.Length > 0) RxCoverEnding(right, v);
             if (flow.Months.Length > 0) RxFlowMonths(host, RxGap);
         }
