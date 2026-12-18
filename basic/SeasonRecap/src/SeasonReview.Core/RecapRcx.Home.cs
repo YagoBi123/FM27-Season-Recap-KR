@@ -94,7 +94,7 @@ namespace SeasonReview
                     else if (size == 0 && !live.LeagueFromFixtures && live.LeagueSize >= 10) size = live.LeagueSize.Value;
                     if (Rail.Length > 0) livePlace = live.LeaguePosition;
                 }
-                if ((d.LeaguePosition ?? livePlace) is int place && place > 0 && (size == 0 || place <= size)) Position = place;
+                if ((livePlace ?? d.LeaguePosition) is int place && place > 0 && (size == 0 || place <= size)) Position = place;
                 if (CoverKnown(d.Division) && !Missing("objectives"))
                 {
                     var name = d.Objectives?.FirstOrDefault(o => o?.Competition == d.Division)?.Name?.Trim();
