@@ -14849,8 +14849,8 @@
     } else if (!('B' in m)) m.B = nxSeason(d);
     return m.B;
   }
-  var XL_LOOKS = [['', '기본'], ['kit', '유니폼'], ['bp', '설계도'], ['poster', '포스터']];
-  function xlLook() { var v = ''; try { v = localStorage.getItem('yagobi.v6.xilook') || ''; } catch (e) { } return /^(kit|bp|poster)$/.test(v) ? v : ''; }
+  var XL_LOOKS = [['', '기본'], ['cards', '카드'], ['kit', '유니폼'], ['bp', '설계도'], ['poster', '포스터']];   // xi-cards-v1 (jacob 12-18 A+C): 카드 = rating-tier cards
+  function xlLook() { var v = ''; try { v = localStorage.getItem('yagobi.v6.xilook') || ''; } catch (e) { } return /^(cards|kit|bp|poster)$/.test(v) ? v : ''; }
   function xlPick() { if (!v6On()) return ''; var cur = xlLook(); return '<select class="xl-sel" data-xilook="1" aria-label="이달의 선수 · 베스트 11 모양" title="이달의 선수 · 베스트 11 모양 바꾸기">' + XL_LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>🎨 ' + x[1] + '</option>'; }).join('') + '</select>'; }
   function xlApply(v, d) {
     var look = xlLook(), cards = v.querySelectorAll('.nx-card:not(.nx-folded):not(.skel), .card.motm');
@@ -14885,7 +14885,16 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-nxfold]'); if (!b) return; e.preventDefault(); e.stopPropagation(); try { var nxo = localStorage.getItem('yagobi.nx.open'); localStorage.setItem('yagobi.nx.open', (nxo === '1' || (nxo == null && v6On())) ? '0' : '1'); } catch (er) { } var c = b.closest('.nx-card'); if (!c || !state.data) return; var tmp = document.createElement('div'); tmp.innerHTML = nowXiCard(state.data); if (tmp.firstChild) c.replaceWith(tmp.firstChild); }, true);
   function nxStyle() { if (document.getElementById('nx-fold-css')) return; var st = document.createElement('style'); st.id = 'nx-fold-css';
     st.textContent = '.nx-foldb{margin-left:auto;font-size:11.5px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer;font-weight:700}.nx-foldb:hover{color:var(--ink)}.nx-card h3 .xi-form+.nx-foldb,.nx-card h3 .nx-seg+.nx-foldb{margin-left:0}'
-      + '.nx-folded{padding-bottom:12px}.nx-folded h3 small{margin-left:0}.nx-line{display:grid;grid-template-columns:4em 1fr;border-top:1px solid var(--line);padding:4px 0;font-size:12.5px;font-weight:700}.nx-line div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8em),1fr));gap:4px;overflow-wrap:anywhere}.nx-line [data-pid]{cursor:pointer}.nx-line i{font:inherit;font-size:11px;color:var(--muted);margin-right:4px}.nx-line b,.nx-folded>a{color:var(--acc);font-size:12px;font-weight:800}';
+      + '.nx-folded{padding-bottom:12px}.nx-folded h3 small{margin-left:0}.nx-line{display:grid;grid-template-columns:4em 1fr;border-top:1px solid var(--line);padding:4px 0;font-size:12.5px;font-weight:700}.nx-line div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8em),1fr));gap:4px;overflow-wrap:anywhere}.nx-line [data-pid]{cursor:pointer}.nx-line i{font:inherit;font-size:11px;color:var(--muted);margin-right:4px}.nx-line b,.nx-folded>a{color:var(--acc);font-size:12px;font-weight:800}'
+      // xi-tidy-v1 (jacob 12-18 shot '그래픽·디자인 업글' → picked A+C): home 베스트 11 only. Same-size name plates, MVP tag kept inside the player's own box
+      //   (it hung under the plate and hit the next row's face), deeper pitch with club glow, compact header pickers, 1위 row under the pitch.
+      + '.nx-card .mx-pitch.xi6{background:radial-gradient(110% 55% at 50% 112%,rgba(var(--uic3_16_1r,242,177,52),.13),transparent 62%),radial-gradient(ellipse 75% 38% at 50% 0%,rgba(255,255,255,.08),transparent 70%),repeating-linear-gradient(180deg,var(--uic5_8_1,#1f5a3a) 0 8.33%,var(--uic5_9_1,#23643f) 8.33% 16.66%);box-shadow:inset 0 0 90px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06)}'
+      + '.nx-card .mx-pitch.xi6 .mx-t{width:92px;min-width:0;min-height:42px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}.nx-card .mx-pitch.xi6 .mx-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '.nx-card .mx-pitch.xi6 .mx-f{box-shadow:0 4px 10px rgba(0,0,0,.45)}.nx-card .mx-pitch.xi6 .mx-p.star .mx-f{box-shadow:0 0 0 3px rgba(var(--uic3_16_1r,242,177,52),.3),0 0 20px rgba(var(--uic3_16_1r,242,177,52),.6)}'
+      + '.nx-card .mx-pitch.xi6 .mx-mvp{top:-7px;left:auto;right:12px;margin:0;transform:none;font-size:0;padding:0 5px;line-height:15px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.45)}.nx-card .mx-pitch.xi6 .mx-mvp::after{content:"👑 MVP";font-size:10px}'
+      + '.nx-card h3.nx-h{gap:6px}.nx-card h3 .xl-sel,.nx-card h3 .xi-form{font-size:11.5px;padding:2px 4px;max-width:8em}.nx-card:not(.nx-folded) h3 .nx-foldb{font-size:0;padding:2px 8px}.nx-card:not(.nx-folded) h3 .nx-foldb::after{content:"▴";font-size:12px}.nx-card h3 .nx-avg{font-weight:800;color:inherit;white-space:nowrap}.nx-card h3 .xi-form{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px}[data-theme="light"] .nx-ldr em{color:#9a6400}'
+      + '.nx-ldr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr));gap:6px;margin-top:8px}.nx-ldr>span{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 8px;border-radius:8px;background:var(--soft);border:1px solid var(--line);cursor:pointer}'
+      + '.nx-ldr .face,.nx-ldr .initials{width:30px;height:30px;flex:none;border-radius:50%}.nx-ldr small{display:block;font-size:11px;color:var(--muted);font-weight:700}.nx-ldr b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx-ldr em{font-style:normal;color:var(--uic3_16_1,#f2b134);font-weight:900;margin-left:4px}';
     document.head.appendChild(st); }
   function nowXiFull(d, B, w, w2) {
     var pitch = mxHtml(B, w, v6On(), 'xi'), form = esc(B.formation || ''), why = '', note = '', head;
@@ -14898,8 +14907,19 @@
       head = form + ' · ' + B.games + '경기 기록</small>' + (B.r5 || B.R5 ? '<span class="seg small nx-seg" title="FM 평점 평균 · 최근 5경기는 지금 폼 (시즌 베스트와 다른 자리는 점선)"><button type="button" data-nxw="fm" class="' + (w2 !== 'r5' ? 'on' : '') + '">시즌</button><button type="button" data-nxw="r5" class="' + (w2 === 'r5' ? 'on' : '') + '">최근 5경기</button></span>' : '');
       if (v6On()) why = xiWhyHtml(B.fm, B.pool, 'fm');
     }
-    return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + head + xlPick() + xiFormPick(d)
-      + '<button type="button" class="nx-foldb" data-nxfold="1">접기 ▴</button></h3>' + pitch + why + '<p class="nx-note">' + note + '카드를 누르면 선수 정보</p></div>';
+    var lx = nxLeaders(B, w);
+    return '<div class="card nx-card"><h3 class="nx-h">⭐ 시즌 베스트 11<small>' + (lx.avg ? head.replace('</small>', ' · <b class="nx-avg" title="베스트 11 평균 평점">평균 ' + lx.avg + '</b></small>') : head) + xlPick() + xiFormPick(d)
+      + '<button type="button" class="nx-foldb" data-nxfold="1" title="접기" aria-label="접기">접기 ▴</button></h3>' + pitch + lx.html + why + '<p class="nx-note">' + note + '카드를 누르면 선수 정보</p></div>';
+  }
+  function nxLeaders(B, w) {   // xi-tidy-v1: 득점 · 도움 · 평점 1위 of the XI on the pitch (same numbers the plates show, mxHtml rule)
+    var key = w === 'fm' ? 'fmA' : 'ysA', G = s => B.per ? +s.b.g || 0 : +s.b.p.goals || 0, A = s => B.per ? +s.b.a || 0 : +s.b.p.assists || 0;
+    var ps = (B[w] || []).filter(s => s.b && s.b.p), out = { avg: '', html: '' }; if (ps.length < 3) return out;
+    var rs = ps.map(s => s.b[key]).filter(v => v != null); if (rs.length) out.avg = num(rs.reduce((a, b) => a + +b, 0) / rs.length, 2);
+    var top = f => ps.reduce((m, s) => (f(s) > (m ? f(m) : 0) ? s : m), null), it = (s, lab, v) => s ? '<span data-pid="' + esc(s.b.p.name) + '"' + pdIdAttr(s.b.p.id) + '>' + faceHtml(s.b.p.id, s.b.p.name, 'face', 'me') + '<span><small>' + lab + '</small><b>' + esc(lastName(cleanName(s.b.p.name))) + '<em>' + v + '</em></b></span></span>' : '';
+    var g = top(G), a = top(A), r = top(s => s.b[key] == null ? 0 : +s.b[key]);
+    var h = it(g, '득점 1위', g && G(g)) + it(a, '도움 1위', a && A(a)) + it(r, '평점 1위 · MVP', r && num(r.b[key], 1));
+    if (h) out.html = '<div class="nx-ldr">' + h + '</div>';
+    return out;
   }
   function xiWhyHtml(X, pool, w) {
     if (!pool || !pool.length) return '';

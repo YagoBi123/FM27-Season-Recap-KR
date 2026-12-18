@@ -73,17 +73,34 @@
     '.paper-xl.poster .nxw summary,.paper-xl.poster .nx-note,.paper-xl.poster .nxw-t{color:#333}',
     '.paper-xl.poster.motm .motm-main{background:#fbf8f1;border:2px solid #111;border-radius:0;transform:rotate(-.6deg);color:#111}.paper-xl.poster.motm .motm-main b{color:#111;font-size:20px;text-transform:uppercase}.paper-xl.poster.motm .motm-main span{color:#333}',
     '.paper-xl.poster.motm .motm-main .face{filter:grayscale(1) contrast(1.4);border:2px solid #111}.paper-xl.poster.motm .motm-main .rt{background:#111;color:#fff;border-radius:2px;box-shadow:none}',
-    '.paper-xl.poster.motm .ms3>span{background:#fbf8f1;border:1.5px solid #111;border-radius:0}.paper-xl.poster.motm .ms3 i{color:#444}.paper-xl.poster.motm .ms3 b{color:#111}.paper-xl.poster.motm .ms3 em{color:#111}'
+    '.paper-xl.poster.motm .ms3>span{background:#fbf8f1;border:1.5px solid #111;border-radius:0}.paper-xl.poster.motm .ms3 i{color:#444}.paper-xl.poster.motm .ms3 b{color:#111}.paper-xl.poster.motm .ms3 em{color:#111}',
+    // xi-cards-v1 (jacob 12-18 picked A+C): 카드 진열 — every player a small card, colour by FM rating (7.5+ gold, 7.0+ silver, below bronze), MVP special card.
+    '.paper-xl.cards .mx-pitch.xi6{background:radial-gradient(90% 55% at 50% 0%,rgba(80,150,95,.35),transparent 70%),linear-gradient(#173822,#0f2617)!important}.paper-xl.cards .mx-lines{stroke:rgba(255,255,255,.16)!important}',
+    '.paper-xl.cards .mx-p{width:94px!important;padding:6px 5px 6px;box-sizing:border-box;border-radius:10px;gap:0;color:#1b1206;background:linear-gradient(160deg,#f3f3f5,#b9bcc6);border:1px solid rgba(255,255,255,.65);box-shadow:0 6px 14px rgba(0,0,0,.55)}',
+    '.paper-xl.cards .mx-p.xl-g{background:linear-gradient(160deg,#ffe8a3,#d9a640 60%,#b5801d);border-color:#fff1c2}',
+    '.paper-xl.cards .mx-p.xl-b{background:linear-gradient(160deg,#e3bb98,#9c6641);color:#fff;border-color:#f1d3bb}',
+    '.paper-xl.cards .mx-p.xl-m{background:linear-gradient(165deg,#fff3c4,#ffcf4d 36%,var(--xl-main) 100%);color:#fff;border:2px solid #fff3c4;box-shadow:0 0 22px rgba(255,200,60,.6),0 6px 14px rgba(0,0,0,.5);z-index:2}',
+    '.paper-xl.cards .mx-p .mx-f{position:static!important;width:48px!important;height:48px!important;margin:8px auto 4px!important;padding:2px!important;background:rgba(255,255,255,.85)!important;box-shadow:none!important}',
+    '.paper-xl.cards .mx-p .mx-f .face,.paper-xl.cards .mx-p .mx-f .initials{width:44px!important;height:44px!important}',
+    '.paper-xl.cards .mx-p .mx-r{left:6px!important;top:4px!important;right:auto!important;bottom:auto!important;transform:none!important;background:none!important;color:inherit!important;box-shadow:none!important;padding:0!important;font-size:18px!important;font-weight:900;line-height:1}',
+    '.paper-xl.cards .mx-p.xl-m .mx-r{color:#2a1a00!important}.paper-xl.cards .mx-p .mx-pos{left:auto!important;right:6px!important;top:6px!important;background:none!important;border:0!important;color:inherit!important;font-size:10px!important;font-weight:900;padding:0!important;opacity:.85}.paper-xl.cards .mx-p.xl-m .mx-pos{color:#2a1a00!important}',
+    '.paper-xl.cards .mx-p .mx-t{width:auto!important;min-width:0!important;min-height:0!important;padding:3px 0 0!important;background:none!important;border:0!important;border-top:1px solid rgba(0,0,0,.18)!important;border-radius:0!important;box-shadow:none!important;color:inherit!important}',
+    '.paper-xl.cards .mx-p.xl-b .mx-t,.paper-xl.cards .mx-p.xl-m .mx-t{border-top-color:rgba(255,255,255,.4)!important}',
+    '.paper-xl.cards .mx-p .mx-t b{font-size:12.5px!important;font-weight:900;color:inherit!important;text-shadow:none!important}.paper-xl.cards .mx-p.xl-m .mx-t b::before{content:"👑 "}',
+    '.paper-xl.cards .mx-p .mx-ga{color:inherit!important;font-size:10.5px!important;font-weight:800;gap:6px!important;margin-top:1px}.paper-xl.cards .mx-p .mx-mvp{display:none}.paper-xl.cards .mx-p .mx-ga i.ko b,.paper-xl.cards .mx-p .mx-ga i.ko u{color:inherit!important}.paper-xl.cards .mx-p .mx-ga i.ko u{opacity:.75;font-weight:700}',
+    '.paper-xl.cards .xl-leg{display:flex;flex-wrap:wrap;gap:12px;margin:8px 2px 0;font-size:12px;color:var(--muted)}.paper-xl.cards .xl-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}',
+    '.paper-xl.cards.motm .motm-main{background:linear-gradient(160deg,rgba(255,215,106,.22),rgba(255,215,106,.04));border:1.5px solid #e0a526;box-shadow:0 0 18px rgba(255,200,60,.22);border-radius:12px}'
   ].join('\n');
   function css() { if (document.getElementById('xl-css')) return; var s = document.createElement('style'); s.id = 'xl-css'; s.textContent = CSS; document.head.appendChild(s); }
   function apply(v, look, d) {
     css(); var P = pal(d), fm = '';
     try { var t = v.querySelector('.nx-card h3 small'); fm = t ? (t.textContent.match(/\d(?:-\d){2,4}/) || [''])[0] : ''; } catch (e) { }
     [].forEach.call(v.querySelectorAll('.nx-card:not(.nx-folded):not(.skel), .card.motm'), function (c) {
-      c.className = c.className.replace(/\s*paper-xl(-\w+)?|\s*\b(kit|bp|poster)\b/g, '') + ' paper-xl ' + look;
+      c.className = c.className.replace(/\s*paper-xl(-\w+)?|\s*\b(cards|kit|bp|poster)\b/g, '') + ' paper-xl ' + look;
       c.style.setProperty('--xl-main', P.main); c.style.setProperty('--xl-sec', P.sec); c.style.setProperty('--xl-deep', P.deep);
       var old = c.querySelector(':scope > .xl-top'); if (old) old.remove();
-      [].forEach.call(c.querySelectorAll('.xl-shirt, .xl-head, .xl-brush'), function (x) { x.remove(); });
+      [].forEach.call(c.querySelectorAll('.xl-shirt, .xl-head, .xl-brush, .xl-leg'), function (x) { x.remove(); });
+      [].forEach.call(c.querySelectorAll('.mx-p.xl-g, .mx-p.xl-s, .mx-p.xl-b, .mx-p.xl-m'), function (x) { x.classList.remove('xl-g', 'xl-s', 'xl-b', 'xl-m'); });
       var xi = c.classList.contains('nx-card'), sea = esc((d && d.season) || ''), club = esc((d && d.club) || '');
       var top = '';
       if (look === 'bp') top = xi ? '<span>도면 · 시즌 베스트 11 · ' + esc(fm) + '</span><span>' + club + ' · ' + sea + '</span>' : '<span>상세 A · 이달의 선수</span><span>' + club + '</span>';
@@ -93,8 +110,10 @@
       if (xi) {
         [].forEach.call(c.querySelectorAll('.mx-p'), function (p) {
           var f = p.querySelector('.mx-f'); if (!f) return;
+          if (look === 'cards') { var rv = p.querySelector('.mx-r'), n = rv ? parseFloat(rv.textContent) : NaN; p.classList.add(p.classList.contains('star') ? 'xl-m' : n >= 7.5 ? 'xl-g' : n >= 7 ? 'xl-s' : 'xl-b'); }
           if (look === 'kit') { var nb = p.querySelector('.mx-t > b'), rr = p.querySelector('.mx-r'); if (nb && rr && !nb.querySelector('.xl-rt')) nb.insertAdjacentHTML('beforeend', '<em class="xl-rt">' + esc(rr.textContent) + '</em>'); var gk = /^(GK|골키퍼)$/i.test(((p.querySelector('.mx-pos') || {}).textContent || '').trim()); f.insertAdjacentHTML('afterbegin', gk ? shirt(P.gk, '#1b1b1b', false) : shirt(P.main, P.sec, true)); }
         });
+        if (look === 'cards') { var pc = c.querySelector('.mx-pitch'); if (pc) pc.insertAdjacentHTML('afterend', '<div class="xl-leg"><span><i style="background:#ffcf4d"></i>MVP</span><span><i style="background:#d9a640"></i>7.5 이상</span><span><i style="background:#c9ccd4"></i>7.0 이상</span><span><i style="background:#a9714a"></i>7.0 미만</span></div>'); }
         if (look === 'poster') { var pt = c.querySelector('.mx-pitch'); if (pt) { pt.insertAdjacentHTML('beforebegin', BRUSH.replace('class="xl-brush"', 'class="xl-brush" style="left:-30px;top:38%"') + BRUSH.replace('class="xl-brush"', 'class="xl-brush" style="right:-34px;top:64%;transform:scaleX(-1)"')); } }
       } else {
         var mm = c.querySelector('.motm-main'); if (!mm) return;
