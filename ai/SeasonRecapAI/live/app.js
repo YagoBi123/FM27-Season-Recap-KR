@@ -21322,7 +21322,7 @@
       + '<div class="co-row"><label>비서 자막</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovcapon="' + (o[0] ? 1 : 0) + '" class="' + (ovCfg().cap === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-capmove="1" data-capseparate>✥ 자막 따로 옮기기</button><small class="co-hint" data-capseparate>비서 말은 독립 자막으로 · Alt를 누른 채 끌어도 옮겨져요</small></div>'
       + '<div class="co-row"><label>골 연출</label><div class="seg">' + [[true, '켜기'], [false, '끄기']].map(function (o) { return '<button type="button" data-ovgoal="' + (o[0] ? 1 : 0) + '" class="' + (gwOn() === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="ghost sm" data-goalmove="1">✥ 골 연출 옮기기</button><small class="co-hint">우리 골이 들어가면 3D 경기 화면 위에 · 방송 패널이 켜져 있으면 왼쪽 위 점수판 밑, 아니면 가운데 · 장착한 스코어보드 스킨 모양 · 옮길 때는 FM 3D 경기 화면을 띄워 두면 실제와 같아요</small></div>'
       + '<div class="co-row"><label>골 알림 늦추기</label><div class="seg">' + [[0, '끔'], [2, '2초'], [5, '5초'], [10, '10초'], [15, '15초'], [20, '20초'], ['ft', '경기 끝나고']].map(function (o) { return '<button type="button" data-spoil="' + o[0] + '" class="' + ((o[0] === 'ft' ? spoilFt() : !spoilFt() && spoilMs() === o[0] * 1000) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">기본은 「끔」 = 골이 들어가자마자 바로 · FM 하이라이트보다 먼저 알려 주는 게 싫으면 몇 초 기다리게 골라요 · 「경기 끝나고」는 골 반응을 종료 휘슬 뒤에 한꺼번에 보여 줘요 (점수판 숫자는 그대로)</small></div>'   /* spoil-v1 */
-      + '<div class="co-row"><label>자막 스타일</label><div class="seg">' + [['a', '오른쪽 아래'], ['c', '오른쪽 위'], ['line', '채팅 한 줄'], ['pin', '채팅창 고정'], ['pp', '선수 기록 판 위']].map(function (o) { return '<button type="button" data-ovcap="' + o[0] + '" class="' + (ovCfg().capStyle === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">독립 자막은 위치를 옮길 수 있어요. 채팅 한 줄은 아래에 잠시, 채팅창 고정은 맨 위에 계속 남아요. 선수 기록 판 위는 비서와 선수 기록이 한 창이 돼요 (채팅은 따로).</small></div>'
+      + '<div class="co-row"><label>자막 스타일</label><div class="seg">' + [['a', '따로 창 A'], ['c', '따로 창 C'], ['line', '채팅 한 줄'], ['pin', '채팅창 고정'], ['pp', '선수 기록 판 위']].map(function (o) { return '<button type="button" data-ovcap="' + o[0] + '" class="' + (ovCfg().capStyle === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">독립 자막은 위치를 옮길 수 있어요. 채팅 한 줄은 아래에 잠시, 채팅창 고정은 맨 위에 계속 남아요. 선수 기록 판 위는 비서와 선수 기록이 한 창이 돼요 (채팅은 따로).</small></div>'
       + '<div class="co-row"><label>자막 모양</label><div class="seg">' + [['b', 'B 유리 카드 · 기본'], ['a', 'A 방송 하단 자막'], ['c', 'C 한 줄 티커'], ['d', 'D 말풍선']].map(function (o) { return '<button type="button" data-ovcaplook="' + o[0] + '" class="' + (ovCfg().capLook === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">상점 스킨을 입으면 그 모양이 먼저 보여요.</small></div>'
       + '<div class="co-row"><label>자막 사진 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcph="' + o[0] + '" class="' + (ovCfg().capPh === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>자막 글씨 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcfs="' + o[0] + '" class="' + (ovCfg().capFs === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
@@ -21663,7 +21663,7 @@
   }
   // ov3-v1: on a 2560-wide screen the 비서's default photo and words are one step bigger (PC 12-07: too small to read); a size the user picked stays
   function ovBig() { try { return window.screen && screen.width >= 2400; } catch (e) { return false; } }
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capLook: typeof c.capLook === 'string' && /^[abcd]$/.test(c.capLook) ? c.capLook : 'b', capStyle: /^(a|c|line|pp)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'br' /* ov-lay-v1: every 배치 puts the chat + 📌비서 bottom right */, fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === '3d' ? '3d' : 'match',   /* when-match-v1 (jacob 12-14 02:05 'ㅇㅇㅇ'): with no pick the FM windows stay through the whole match, not only in highlights; a saved pick keeps */ style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capLook: typeof c.capLook === 'string' && /^[abcd]$/.test(c.capLook) ? c.capLook : 'b', capStyle: /^(a|c|line|pp)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true, slot: !c.place, place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'br', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === '3d' ? '3d' : 'match', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
@@ -21744,13 +21744,15 @@
   function ovFanSample() { var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return ''; var n = ovLook() === 'c' ? 2 : ovChatLines(fc), L = [['골목대장', '오늘 분위기 좋다 ㅋㅋ'], ['원정석7', '역습 한 번이면 된다'], ['북쪽스탠드', '감독님 교체 언제 함'], ['직관러', '여기서 한 골만!!'], ['🎙 캐스터', '점유율은 우리가 앞서요'], ['응원단장', '다 같이 박수!!'], ['FM10년차', '이 전술 좋네']].slice(0, n === 2 ? 2 : Math.max(3, Math.min(7, Math.round(n * 19 / 27))));
     var pin = ''; try { if (capPinHost()) pin = '<div class="ovf-pin' + capPinSk() + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + '<em>62\'</em></div><p>비서 한마디는 이렇게 채팅 창 안에 나와요 (견본)</p></div></div>'; } catch (e) { pin = ''; }   // mv-pin-v1: the sample looks like the real panel
     return '<div class="ov-fan ov-fan-sample" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 견본</span><em>위치 조정</em></div>' + pin + '<div class="ovf-row"><div class="ovf-list">' + L.map(function (r) { return '<div class="fc-m"><b class="fc-n">' + r[0] + '</b> <span class="fc-t">' + r[1] + '</span></div>'; }).join('') + '</div></div></div>'; }
-  function ovPlaceMsg(c) { return c.place === 'free' ? 'free:' + c.fx.toFixed(4) + ':' + c.fy.toFixed(4) : c.place; }
+  // The lower band between the analysis panels and the commentary strip.
+  var ovSlots = { chat:'free:0.6750:0.7730', cap:'free:0.3300:0.7730', pp:'free:0.0180:0.7730' };
+  function ovPlaceMsg(c) { return c.place === 'free' ? 'free:' + c.fx.toFixed(4) + ':' + c.fy.toFixed(4) : c.slot && ovLay() === 'a' ? ovSlots.chat : c.place; }
   /* place-keep-v1 (jacob 12-09 "골 연출 옮기면 기억하게 해줘" · "모든 오버레이가"): every place dragged by hand is also kept in yagobi.ovmine
      { chat | cap | goal | gs: { fx, fy } }. Chips, the reset button and checks may change the live place; this copy stays, so the map can put it back. */
   function ovMine(w, fx, fy) { try { if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) return; var k = loadJson('yagobi.ovmine', {}) || {}; if (k[w] && k[w].fx === +fx && k[w].fy === +fy) return; k[w] = { fx: +fx, fy: +fy }; saveJson('yagobi.ovmine', k); } catch (e) { } }
   function ovMineSeed() { try { var c = loadJson('yagobi.overlay', {}) || {}, g = loadJson('yagobi.ovgoal', {}) || {}, n = loadJson('yagobi.ovnote', {}) || {}, cp = loadJson('yagobi.ovcap', {}) || {};
     if (c.place === 'free' && !(c.fy === 0.3 && (c.fx === 0.01 || c.fx === 0.825))) ovMine('chat', c.fx, c.fy); if (g.fx != null && !(g.fx === 0.34 && g.fy === 0.09)) ovMine('goal', g.fx, g.fy); if (n.fx != null && !n.pl && !(n.fx === 0.335 && n.fy === 0.07)) ovMine('gs', n.fx, n.fy); if (cp.fx != null && !cp.at) ovMine('cap', cp.fx, cp.fy); } catch (e) { } }
-  function ovResetPlaces() { ovMineSeed(); var c = loadJson('yagobi.overlay', {}) || {}; c.place = 'br'; delete c.fx; delete c.fy; saveJson('yagobi.overlay', c); try { localStorage.removeItem('yagobi.ovgoal'); localStorage.removeItem('yagobi.ovcap'); localStorage.removeItem('yagobi.ovnote'); } catch (e) { } try { overlayHostTick(state.data); } catch (e) { } }   // grip-v1
+  function ovResetPlaces() { ovMineSeed(); var c = loadJson('yagobi.overlay', {}) || {}; delete c.place; delete c.fx; delete c.fy; saveJson('yagobi.overlay', c); try { localStorage.removeItem('yagobi.ovgoal'); localStorage.removeItem('yagobi.ovcap'); localStorage.removeItem('yagobi.ovnote'); } catch (e) { } try { overlayHostTick(state.data); } catch (e) { } }   // grip-v1
   /* top-skin-v1: size and place of the top info window (settings) */
   if (!isOverlay) document.addEventListener('click', function (e) { try { var b = e.target && e.target.closest ? e.target.closest('[data-gsz],[data-gspl],[data-fjpl]') : null; if (!b) return; var sz = b.getAttribute('data-gsz'), pl = b.getAttribute('data-gspl'), fpl = b.getAttribute('data-fjpl');
     if (fpl) saveJson('yagobi.ovfj', fpl === 'tc' ? { pl: 'tc' } : {}); else if (pl) ovMineSeed(); if (fpl) { } else if (sz) ovSet('gsz', sz); else saveJson('yagobi.ovnote', pl === 'tl' ? { pl: 'tl' } : pl === 'tc' ? { pl: 'tc' } : { fx: 0.36, fy: 0.62, pl: 'bc' });   /* gs-tl-v1: a picked place is kept by name; {} = the default (pnDef) */
@@ -21922,12 +21924,13 @@
   // v5.18.6: a named corner, kept until the caption is dragged somewhere by hand.
   var CAP_SPOTS = [['tl', '왼쪽 위'], ['bl', '왼쪽 아래'], ['bc', '가운데 아래'], ['tr', '오른쪽 위'], ['br', '오른쪽 아래']];
   function capSpot() { var k = loadJson('yagobi.ovcap', {}) || {}; return /^(tl|tr|bl|br|bc)$/.test(k.at || '') ? k.at : (k.fx != null && k.fx >= 0 ? 'free' : 'tl0'); }
-  // v5.18.8: the caption window hangs from a fixed corner, so a
-  // longer or shorter line never moves it. A: its bottom-right corner just above FM's commentary bar; C: its top-right
-  // corner under FM's top bar. Yagobi.exe grows the window away from that corner.
-  // #166 (5.24.4): a corner picked under 자막 위치, or a spot the caption was dragged to, is kept; the A/C anchors are
-  // only the default when nothing was picked.
-  function capPlaceMsg() { if (!state.ovMove && capSpot() === 'tl0') return ovCfg().capStyle === 'c' ? 'pint:0.9860:0.0800' : 'pinb:0.9600:0.7350'; var at = capSpot(); if (at !== 'free' && at !== 'tl0') return at; var k = capCfg(); return k.fx != null ? 'free:' + k.fx.toFixed(4) + ':' + k.fy.toFixed(4) : 'free:0.0120:0.1300'; }
+  function capPlaceMsg() {
+    var at = capSpot(), k;
+    if (at === 'tl0') return ovLay() === 'a' ? ovSlots.cap : ovCfg().capStyle === 'c' ? 'pint:0.9860:0.0800' : 'pinb:0.9600:0.7350';
+    if (at !== 'free') return at;
+    k = capCfg();
+    return k.fx != null ? 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4) : ovSlots.cap;
+  }
   // v5.20 goal pop-up over the 3D match: a window of its
   // own ("?overlay=1&cap=1&goal=1"), colour-keyed like the caption, so it is drawn only in solid colours (no glow, no see-through).
   var isGoalW = isOverlay && /[?&]goal=1/.test(location.search);
@@ -21936,7 +21939,7 @@
   var isNoteW = isOverlay && /[?&]note=1/.test(location.search) && !isFjW;   // pnote-v1
   var isPP = isOverlay && /[?&]pp=1/.test(location.search);   // pp-ov-v1: the 선수 기록 판 window
   function ppDef() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'bl') || (c.cap && !capPinHost() && !capPpHost() && capSpot() === 'bl') ? 'br' : 'bl'; } catch (e) { return 'bl'; } }   // pp-on-v1 FIX-P1: bottom left yields to a chat/caption set there (same rule as pnDef)
-  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp !== false; }   // pp-on-v2 (PC R7 12-13: 체력 = FM's bar, sub-on value OK): ON by default again; a saved OFF stays OFF   // pp-on-v1 back to OFF by default for 6.0.13 (jacob 12-12 22:27 KST live: 컨디션 '–', 체력 not dropping) until the data is fixed
+  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp !== false; }
   /* pp-merge-v1 (jacob 12-13 20:53 KST 'A b 둘다조아' · '채팅이랑 비서말처럼'): the info board rides in the 선수 기록 판's window — A 카드 (default) = the info card on top of the table, B 한 줄 = one 34-px line in the panel's head, 따로 = two windows as before. The top window keeps the goal / red-card strips */
   function ppMerge() { var v = ''; try { v = localStorage.getItem('yagobi.ovmerge') || ''; } catch (e) { } return v === 'line' || v === 'card' ? v : 'off'; }   // goal-only-v1 (jacob 21:29 '정보는 가운데 상단으로'): 따로 두기 is the default now; 판 위 카드 / 한 줄 = picks
   function ppMergeOn() { if (ppMerge() === 'off' || !ppOn() || ppAside(state.data)) return false; var p = loadJson('yagobi.pph', null); return !!(p && Date.now() - (+p.at || 0) < 600000); }   /* the panel's window answered in the last 10 min (an older 야고비.exe without it keeps the board in the top window) */
@@ -22014,7 +22017,7 @@
   } catch (e) { } ovckDone(); }
   function ovckReset() { ovResetPlaces(); try { localStorage.removeItem('yagobi.ovzoom'); localStorage.removeItem('yagobi.ovbox'); localStorage.removeItem('yagobi.ovpp'); } catch (e) { } state.pnHost = ''; state.ppHost = ''; ovckDone(); }
   function ovckFlash(k) { try { localStorage.setItem('yagobi.ovflash', JSON.stringify({ k: k || '', at: Date.now() })); } catch (e) { } }
-  function ovckPlace() { var k = loadJson('yagobi.ovckp', {}) || {}; return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4) : 'free:0.2100:0.0120'; }   // right of FM's score box (fmsc zone = left 20 %)
+  function ovckPlace() { var k = loadJson('yagobi.ovckp', {}) || {}; return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4) : 'free:0.3100:0.0120'; }   // Clear the folded FM quick button.
   setTimeout(function () { window.YG = window.YG || {}; window.YG.ovck = { rows: OVCK_W, lines: ovChatLines, is: ovckIs, set: ovckSet, count: ovckCount, allOff: ovckAllOff, back: ovckBack, flash: ovckFlash, cur: ovckCur, opt: ovckOpt, reset: ovckReset,
     moveAll: function () { if (isOverlay) hostMessage('ov:moveall'); else ovMoveAll(); }, prev: function () { return loadJson('yagobi.ovckprev', null); },
     settings: function () { try { YG.openSettings('match'); } catch (e) { } } }; }, 0);   // after app.js sets window.YG = { … }
@@ -23625,7 +23628,13 @@
   /* fj-win-v1 (jacob 12-13 17:16 KST '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the 득점 카드 has its own window and place (yagobi.ovfj:
      {} = top left under FM's score box, {pl:'tc'} = top centre, {fx,fy} = moved by hand). The card window stamps yagobi.fjwup each second it runs
      (an older Yagobi.exe makes no such window → the info window keeps drawing the card as before) and yagobi.fjshow while the card is up. */
-  function ppPlaceNow() { var ppk = loadJson('yagobi.ovpp', {}) || {}; return ppk.pl === 'bl' || ppk.pl === 'br' ? ppk.pl /* ov-ck-v2: picked by name */ : ppk.fx >= 0 && ppk.fx <= 1 && ppk.fy >= 0 && ppk.fy <= 1 ? 'free:' + (+ppk.fx).toFixed(4) + ':' + (+ppk.fy).toFixed(4) : ppDef(); }
+  function ppPlaceNow() {
+    var k = loadJson('yagobi.ovpp', {}) || {};
+    if (k.pl === 'bl' || k.pl === 'br') return k.pl;
+    if (k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1) return 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4);
+    var pl = ppDef();
+    return pl === 'bl' && ovLay() === 'a' ? ovSlots.pp : pl;
+  }
   function fjPlace() { var spots = goalSlots(); if (spots) return spots.card;
     var k = loadJson('yagobi.ovfj', {}) || {}; if (k.v === 7 && k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1) return 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4); return k.pl === 'tc' ? 'tc0' : 'tl'; }
   function fjWinUp() { try { return Date.now() - (+localStorage.getItem('yagobi.fjwup') || 0) < 8000; } catch (e) { return false; } }
@@ -23936,6 +23945,8 @@
       if (val) { active = true; if (b.getAttribute(attr) !== val) b.setAttribute(attr, val); }
       else b.removeAttribute(attr);
     });
+    if (ovSlots[ovzKind]) b.toggleAttribute('data-ov-frame', !base && !/^(night|hall|terrace|paper|chalk|led|day)$/.test(raw) &&
+      !b.hasAttribute('data-ys-' + (ovzKind === 'chat' ? 'other' : ovzKind)));
     if (active) {
       var q = /^#?([0-9a-f]{6})$/i.exec(c), hex = q ? q[1] : '0039A6', n = parseInt(hex, 16);
       function lum(x) { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }
@@ -24232,15 +24243,34 @@
       if (ui && ui.edit) ui.edit(state.ovMove, edge, ovEditHeight());
     };
     window.__ovMove = function (on) { state.ovMove = !!on; state.ovMoveAt = Date.now(); if (on) hostMessage('ov:moving'); try { overlayTick(state.data); } catch (e) { } ovEditMeter(); };
-    window.__ovMoved = function (fx, fy, moved) { state.ovMove = false; ovPreview = null; ovBoxApply(); window.__ovCorner(false); if (isFjW) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovfj', { v: 7, fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* fj-win-v1 */ if (isCK) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy }); state.ovMove = false; return; }   if (isRepW) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovrep', { fx: +fx, fy: +fy }); state.ovMove = false; return; }   /* rep-ov-v1 */   /* ov-ck-v1 */ if (isPP) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovpp', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* pp-ov-v1 */ if (moved !== 0) /* drag-keep-v2: 0 = the sample was not touched */ ovMine(isNoteW ? 'gs' : isGoalW ? 'goal' : isCap ? 'cap' : 'chat', fx, fy); if (isNoteW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovnote', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isGoalW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovgoal', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isCap) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovcap', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); } state.ovMove = false; try { overlayTick(state.data); } catch (e) { } };
+    window.__ovMoved = function (fx, fy, moved) {
+      if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1 && ovSlots[ovzKind]) document.body.removeAttribute('data-ov-slot');
+      state.ovMove = false; ovPreview = null; ovBoxApply(); window.__ovCorner(false); if (isFjW) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovfj', { v: 7, fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* fj-win-v1 */ if (isCK) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy }); state.ovMove = false; return; }   if (isRepW) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovrep', { fx: +fx, fy: +fy }); state.ovMove = false; return; }   /* rep-ov-v1 */   /* ov-ck-v1 */ if (isPP) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovpp', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* pp-ov-v1 */ if (moved !== 0) /* drag-keep-v2: 0 = the sample was not touched */ ovMine(isNoteW ? 'gs' : isGoalW ? 'goal' : isCap ? 'cap' : 'chat', fx, fy); if (isNoteW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovnote', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isGoalW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovgoal', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isCap) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovcap', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); } state.ovMove = false; try { overlayTick(state.data); } catch (e) { } };
     var ovDrag = null, ovEnd = function () { ovDrag = null; if (window.__ovAll) hostMessage('ov:alldone'); hostMessage('ov:movedone'); };   // layout-v1: 모두 완료
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
     var ovzKind = isRepW ? 'rep' : isFjW ? 'fj' : isNoteW ? 'gs' : isGoalW ? 'goal' : isPP ? 'pp' : isCK ? 'ck' : isCap ? 'cap' : 'chat';
-    /* gw-big-v1 (jacob 12-12 22:56 KST 'goal 뜨는거 더 키우자 · 한 20퍼정도'): the goal window starts 20 % bigger; on a short screen only as big as
-       keeps the 900×412 card above FM's commentary bar (top 84 + card ≤ 77 % of the screen) and within 40 % of its width. Measured once at
-       load (window zoom 1), so it never feeds on its own zoom. A size the user set with the corner stays. */
-    var ovzCalc = function () { var ovzDef = 1; if (ovzKind === 'goal') { try { var sw0 = screen.width || 1920, sh0 = screen.height || 1080; ovzDef = Math.max(0.6, Math.min(2, (sh0 * 0.77 - 84) / 412, sw0 * 0.40 / 900)); try { var oc0 = ovCfg(), fc0 = loadJson('yagobi.fanchat', null) || {}; if (oc0.on && fc0.on !== false && fc0.ov !== false && (/r$/.test(oc0.place || '') || (oc0.place === 'free' && oc0.fx > 0.5))) ovzDef = Math.max(0.6, Math.min(ovzDef, (sw0 - 32 - Math.max(350, sw0 * 0.165 + 30)) / 900)); } catch (e) { }   /* Fable 614 G2: never reach a right-side chat */   /* gw-ratio-v1 (jacob 22:58 '화면기준 넘 큰데' · '비율을 그 크기에 따라서'): the card is 40 % of the screen width on every screen (jacob 23:00 '5퍼만 더 줄여'; 2560: 1.14 · 1920: 0.85 · 1366: 0.61), never past 77 % of its height */ ovzDef = Math.floor(ovzDef * 100) / 100; } catch (e) { ovzDef = 1.2; } } if (ovzKind === 'goal' && (gwCalm() || fjSplit()) && gwItem() === 'base') { try { var swq = screen.width || 1920; ovzDef = Math.floor(Math.max(0.8, Math.min(1.6, swq * 0.30 / 500)) * 100) / 100; } catch (e) { ovzDef = 1; } }   /* fj-calm-v1: the 500-px box is ~26 % of the screen width (1920: 1.0 · 2560: 1.33 · 1366: 0.8) */
+    var ovSlotSize = function () {
+      if (!ovSlots[ovzKind]) return;
+      var b = document.body, k = loadJson('yagobi.' + (isPP ? 'ovpp' : isCap ? 'ovcap' : 'overlay'), {}) || {};
+      var placed = isPP ? k.pl || k.fx != null || ppDef() !== 'bl' : isCap ? k.at || k.fx != null : k.place;
+      if (placed || ovLay() !== 'a') { b.removeAttribute('data-ov-slot'); return; }
+      b.setAttribute('data-ov-slot', ovzKind);
+      b.style.setProperty('--ov-slot-w', Math.floor(screen.width * .30) + 'px');
+      b.style.setProperty('--ov-slot-h', Math.floor(screen.height * .155) + 'px');
+    };
+    if (ovSlots[ovzKind]) {
+      var frameCss = document.createElement('link');
+      frameCss.rel = 'stylesheet';
+      frameCss.href = '/v6-ovframe.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
+      document.head.appendChild(frameCss);
+      ovSlotSize();
+      window.addEventListener('storage', function (e) {
+        if (!e.key || /^yagobi\.(overlay|ovpp|ovcap|ovlay|fanchat)$/.test(e.key)) ovSlotSize();
+      });
+    }
+    // Measure at zoom 1, before any saved size is applied.
+    var ovzCalc = function () { var ovzDef = 1; if (ovzKind === 'goal') { try { var sw0 = screen.width || 1920, sh0 = screen.height || 1080; ovzDef = Math.max(0.6, Math.min(2, (sh0 * 0.77 - 84) / 412, sw0 * 0.40 / 900)); try { var oc0 = ovCfg(), fc0 = loadJson('yagobi.fanchat', null) || {}; if (oc0.on && fc0.on !== false && fc0.ov !== false && (/r$/.test(oc0.place || '') || (oc0.place === 'free' && oc0.fx > 0.5))) ovzDef = Math.max(0.6, Math.min(ovzDef, (sw0 - 32 - Math.max(350, sw0 * 0.165 + 30)) / 900)); } catch (e) { } ovzDef = Math.floor(ovzDef * 100) / 100; } catch (e) { ovzDef = 1.2; } } if (ovzKind === 'goal' && (gwCalm() || fjSplit()) && gwItem() === 'base') { try { var swq = screen.width || 1920; ovzDef = Math.floor(Math.max(0.8, Math.min(1.6, swq * 0.30 / 500)) * 100) / 100; } catch (e) { ovzDef = 1; } }
       return ovzDef; }, ovzDef = ovzCalc();
     window.__ovZ = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef;   /* Fable 614 G3: the card drops its chart strip below zoom 0.8 (labels under ~9 px) */
     var ovzSend = function () { var z = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef; if (z < 0.6 || z > 2) z = ovzDef; window.__ovZ = z; hostMessage('ov:zoom:' + Math.round(z * 100)); };
@@ -24248,8 +24278,8 @@
     // ov-edge-v1 (jacob 12-12 22:41 KST "가로세로 둘다" · "오버레이 다"): dragging the right edge sets the panel's width, the bottom edge its
     // height (longer content scrolls inside; the chat keeps its newest line in view). Kept per window in yagobi.ovbox; 설정 resets it.
     var ovPreview, ovBoxApply = function () { var b = ovzKind === 'goal' ? {} : ovPreview || (loadJson('yagobi.ovbox', {}) || {})[ovzKind] || {}, h = document.documentElement, w = +b.w >= 120 && +b.w <= 3000 ? Math.max(ovzKind === 'pp' ? 300 : 0, Math.round(+b.w)) : 0, hh = +b.h >= 50 && +b.h <= 2000 ? Math.round(+b.h) : 0;
-      if (ovzKind === 'pp') w = b.pw === 1 && +b.w >= 120 ? Math.max(300, Math.min(1400, Math.round(+b.w))) : 0;   /* Fable c77 S-1/S-2: only widths saved by pp-wide-v1 (stamp pw) count, older ones from the strip days are ignored; clamp to 1400 */   /* pp-wide-v1 (jacob 12-18 '가로는 안됨'): a width dragged on the side edge is kept again; the board fills it (pp-fill-v1 CSS), was off since pp-fit-v1: (jacob 12-16 black strip right of the board, and it grew as he dragged): the board has its own width, so the window always follows the board, never a saved width */
-      if (ovzKind === 'cap') { if (w > 900) w = 900; hh = 0; }   // cap-box-v1 (FM코리아 4K report): Yagobi.exe makes the caption window at most 900 px wide, so a wider drag left the 비서 photo and name cut off on the left; the caption's height always follows its line (a dragged height cut the words off)
+      if (ovzKind === 'pp') w = b.pw === 1 && +b.w >= 120 ? Math.max(300, Math.min(1400, Math.round(+b.w))) : 0;   // Only pp-wide-v1 widths carry pw.
+      if (ovzKind === 'cap') { if (w > 900) w = 900; hh = 0; }   // Height follows the caption.
       h.classList.toggle('ov-bw', !!w); h.classList.toggle('ov-bh', !!hh); if (w) h.style.setProperty('--ovbw', w + 'px'); else h.style.removeProperty('--ovbw'); if (hh) h.style.setProperty('--ovbh', hh + 'px'); else h.style.removeProperty('--ovbh'); };
     window.__ovBox = function (w, h, fin) {
       var k = loadJson('yagobi.ovbox', {}) || {}, b = ovPreview || Object.assign({}, k[ovzKind]);

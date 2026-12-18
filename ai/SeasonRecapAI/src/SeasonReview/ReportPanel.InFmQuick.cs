@@ -130,12 +130,13 @@ namespace SeasonReview
         private sealed partial class InFmMover
         {
             private bool _quickMoved;
-            internal void InitQuick(ReportPanel owner, float unit)
+            internal void InitQuick(ReportPanel owner, QuickView q)
             {
                 _owner = owner;
                 if (!_loaded) Load();
-                _defX = 15f * unit;
-                _defY = 60f * unit;
+                // Between the score box and the top-centre panel. Use cached screen units.
+                _defX = .190f * q.ScreenW / q.K;
+                _defY = .014f * q.ScreenH / q.K;
                 Folded = true;
                 ClearHot();
             }
@@ -152,6 +153,7 @@ namespace SeasonReview
                 _quickMoved = false;
                 _dragging = true;
             }
+            internal bool QuickDefault => !HasCustomPos;
             internal bool QuickHeld => _dragging;
             internal void TrackQuick(ReportPanel owner, QuickView q, bool down)
             {
@@ -259,7 +261,7 @@ namespace SeasonReview
             var (host, root, _) = CreateDocument(OwnName + "InFmQuick", 3.1f, out var settings);
             q.Host = host; q.Settings = settings;
             root.pickingMode = PickingMode.Ignore;
-            _mvQuick.InitQuick(this, u);
+            _mvQuick.InitQuick(this, q);
             q.Box = QuickBox(root, u, 0, 0, QuickClosedW, 37);
             q.Box.pickingMode = PickingMode.Position; // Blank space inside the panel is not a pitch click.
             Round(q.Box, 7 * u);
@@ -380,7 +382,7 @@ namespace SeasonReview
         private void PlaceQuick(QuickView q)
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
-            float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
+            float gap = 5f / q.K, top = _mvQuick.QuickDefault ? gap : Mathf.Max(60 * q.U, sh * (56f / 819f));
             float w = (q.Open ? 322 : QuickClosedW) * q.U, h = (q.Open ? 282 : 37) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
             float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
