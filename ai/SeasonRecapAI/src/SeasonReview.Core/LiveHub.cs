@@ -607,10 +607,15 @@ namespace SeasonReview
                         string name = Text(r, "name"), team = Text(r, "club");
                         if (string.IsNullOrEmpty(team)) team = Text(r, "team");
                         if (string.IsNullOrEmpty(name)) continue;
-                        string raw = r.TryGetProperty("value", out var value) && value.ValueKind != JsonValueKind.Null
-                            ? value.ToString() : Text(r, "text");
-                        if (!int.TryParse(raw, NumberStyles.Integer | NumberStyles.AllowDecimalPoint,
-                            CultureInfo.InvariantCulture, out int v) || v < 0) continue;
+                        // race-int-v1 (PC kit9 '[scorer] race off: r4'): FM's StatValueFloat can carry a fraction (16.92 for '16'),
+                        // which failed the parse and dropped every row; the shown whole count wins, the value is the fallback
+                        string raw = Text(r, "text");
+                        if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v))
+                        {
+                            raw = r.TryGetProperty("value", out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : null;
+                            if (!int.TryParse(raw, NumberStyles.Integer | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out v)) continue;
+                        }
+                        if (v < 0) continue;
                         bool mine = r.TryGetProperty("mine", out var m) && m.ValueKind == JsonValueKind.True;
                         string code = Code(r);
                         if (code == null && !string.IsNullOrEmpty(team)) codes.TryGetValue(team, out code);
