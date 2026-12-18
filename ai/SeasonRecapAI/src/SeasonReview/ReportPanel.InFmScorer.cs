@@ -2594,6 +2594,46 @@ namespace SeasonReview
         }
 
         private string _fjWhyLast; private int _fjWhyN;
+        // fb4-v1: today's passing in the xG box's two bar rows. Only FM's own counted numbers; nothing when it has none yet.
+        private bool BindFjPlayFallback(FjGraphs g)
+        {
+            var v = _fjView;
+            int passes = g?.Passes ?? 0, ok = g?.PassesOk ?? -1;
+            bool known = passes > 0 && ok >= 0 && ok <= passes;
+            SetScorerDisplay(v.Games.Canvas, known);
+            if (!known) return false;
+            v.Games.Title.text = "오늘 플레이";
+            v.Games.Head.text = "";
+            v.Bars[0].Cap.text = "패스 성공";
+            v.Bars[0].Value.text = ok + "/" + passes;
+            FjPct(v.Bars[0].Fill, (double)ok / passes);
+            int? key = g.KeyPasses, touch = g.Touches;
+            bool useKey = key is > 0 || touch is not > 0;
+            int second = useKey ? Math.Max(0, key ?? 0) : touch.Value;
+            v.Bars[1].Cap.text = useKey ? "키패스" : "터치";
+            v.Bars[1].Value.text = FjCount(second, "회");
+            FjPct(v.Bars[1].Fill, useKey ? Math.Min(1, second / 5d) : Math.Min(1, second / 80d));
+            return true;
+        }
+
+        // fb4-v1: the season's goals per game in the 전환율 box (big number + 'N경기 M골'); needs both counts.
+        private bool BindFjRateFallback(FjCard card, FjData source, bool season)
+        {
+            var v = _fjView;
+            int? goals = season ? FjSeasonCount(card, source) : null;
+            var all = card?.Tiles?.Find(t => t.Label == "이번 시즌 전체");
+            int? apps = season ? FjValue(all?.Sub, "경기 출전") ?? FjValue(all?.Sub, "경기") ?? source?.Sea?.Apps : null;
+            bool known = goals is > 0 && apps is > 0 && goals <= apps * 10;
+            SetScorerDisplay(v.Attempts.Canvas, known);
+            SetScorerDisplay(v.Ring, false);
+            if (!known) return false;
+            v.Attempts.Title.text = "경기당 골";
+            v.Attempts.Head.text = "";
+            v.ShotGoals.text = ((double)goals.Value / apps.Value).ToString("0.00", CultureInfo.InvariantCulture);
+            v.ShotXg.text = FjCount(apps, "경기") + " " + FjCount(goals, "골");
+            return true;
+        }
+
         private bool BindFjGames(FjGraphs g, int? today, bool season)
         {
             var v = _fjView;
@@ -2602,6 +2642,7 @@ namespace SeasonReview
             bool history = season && ValidFjGames(g, today);
             SetScorerDisplay(v.Games.Canvas, history);
             if (!history) return false;
+            v.Games.Title.text = "최근 경기 xG";   // fb4-v1: the fallback renames this box
             decimal previous = 0;
             for (int i = 0; i < games.Count - 1; ++i) previous += (decimal)games[i].Xg;
             decimal now = (decimal)games[^1].Xg;
@@ -2720,6 +2761,11 @@ namespace SeasonReview
             while (PrepareNextPlot(plots, season)) yield return 0;
             (_fjPlots, _fjSparePlots) = (_fjSparePlots, _fjPlots);
             bool sOk = BindFjSeason(card, source, season), gOk = BindFjGames(g, today, season), tOk = BindFjShots(card, source, today, shots), rOk = BindFjRatings(g, season);
+            bool tReal = tOk;
+            // fb4-v1 (jacob 12-18 '4칸은 유지 · XG못읽으면 다른두개'): right after a goal FM often has no shot/xG yet → instead of
+            //   dropping those two boxes, show today's passing (패스 성공 + 키패스/터치) and the season's goals per game
+            if (!gOk) gOk = BindFjPlayFallback(g);
+            if (!tOk) tOk = BindFjRateFallback(card, source, season);
             int count = (sOk ? 1 : 0) + (gOk ? 1 : 0) + (tOk ? 1 : 0) + (rOk ? 1 : 0);
             // Publish all four flags together. A zero-panel snapshot can still carry
             // useful facts, but it must never expose an empty chart shell.
@@ -2727,7 +2773,7 @@ namespace SeasonReview
             SetScorerDisplay(v.Games.Box, gOk);
             SetScorerDisplay(v.Attempts.Box, tOk);
             SetScorerDisplay(v.Ratings.Box, rOk);
-            if (tOk && count == 1)
+            if (tReal && count == 1)
             {
                 v.Attempts.Head.text = "오늘";
                 v.ShotXg.text = "슈팅 " + FjCount(shots, "회");
