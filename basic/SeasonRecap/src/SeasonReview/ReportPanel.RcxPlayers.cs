@@ -587,7 +587,7 @@ namespace SeasonReview
                 //   선발 상세 기록 table, 올해의 선수 percentile bars and 공격 포인트 순위 beside the pitch.
                 if (!_rxGraphics && RxTwoColumns && shown != null && data.Rows.Count > 0)
                 {
-                    RxXiData(right, shown, data);
+                    RxXiData(left, right, shown, data);
                     RxDetailLink(host, "lineup", "포메이션 상세");
                     return;
                 }
@@ -622,7 +622,7 @@ namespace SeasonReview
             RxDetailLink(host, "lineup", "포메이션 상세");
         }
 
-        private void RxXiData(VisualElement right, Pitch shown, RecapRcx.PlayerPage data)
+        private void RxXiData(VisualElement left, VisualElement right, Pitch shown, RecapRcx.PlayerPage data)
         {
             PlayerSeason Find(string name)
             {
@@ -635,17 +635,20 @@ namespace SeasonReview
             }
             var xi = new System.Collections.Generic.List<(PitchPlayer Spot, PlayerSeason P)>();
             for (int i = shown.Lines.Count - 1; i >= 0; --i)
-                foreach (var t in shown.Lines[i].OrderBy(t => t.X)) xi.Add((t, Find(t.Name)));
+                foreach (var t in shown.Lines[i].OrderBy(t => t.X))
+                    if (!string.IsNullOrWhiteSpace(t.Name) && t.Name.Trim() != "-") xi.Add((t, Find(t.Name)));   // v1b F-2: RxLineupField skips these too
+            bool slim = RxWidth / Math.Max(1f, TextScale) < 1000f;   // v1b S-2: near the two-column floor drop 나이 + 선발
             var table = RxCard(right, "선발 상세 기록", 0f, "모든 대회");
+            if (xi.Count == 0) { RxEmpty(table); return; }   // v1b F-1
             int maxMin = Math.Max(1, xi.Max(x => x.P?.Minutes ?? 0));
             void Head(VisualElement row, bool h, PlayerSeason p, PitchPlayer t)
             {
                 Color c = h ? DimColor : TextColor;
                 RxLabel(row, h ? "자리" : p?.Position ?? "", 13f, DimColor, false, .7f);
                 RxLabel(row, h ? "선수" : p?.Name ?? t.Name, 14f, h ? DimColor : TextColor, !h, 2.4f);
-                RxLabel(row, h ? "나이" : p == null ? "–" : p.Age.ToString(), 14f, h ? DimColor : p?.Age <= 21 ? SeasonGold : c, false, .6f, true);
+                if (!slim) RxLabel(row, h ? "나이" : p == null ? "–" : p.Age.ToString(), 14f, h ? DimColor : p?.Age <= 21 ? SeasonGold : c, false, .6f, true);
                 RxLabel(row, h ? "경기" : p?.Appearances.ToString() ?? "–", 14f, c, false, .6f, true);
-                RxLabel(row, h ? "선발" : p?.Starts?.ToString() ?? "–", 14f, c, false, .6f, true);
+                if (!slim) RxLabel(row, h ? "선발" : p?.Starts?.ToString() ?? "–", 14f, c, false, .6f, true);
                 if (h) RxLabel(row, "출전 시간", 13f, DimColor, false, 1.9f, true);
                 else
                 {
@@ -667,11 +670,11 @@ namespace SeasonReview
             }
             var known = xi.Where(x => x.P != null).Select(x => x.P).ToArray();
             if (known.Length > 0)
-                RxLabel(RxLine(table, RxRow, 3f), $"선발 합계  {known.Sum(p => p.Minutes):#,0}분  ·  {known.Sum(p => p.Goals)}골  ·  {known.Sum(p => p.Assists)}도움", 14f, DimColor, false, 1f, true);
+                RxLabel(RxLine(table, RxRow, 3f), (known.Length < xi.Count ? $"기록 찾은 {known.Length}명 합계  " : "선발 합계  ") + $"{known.Sum(p => p.Minutes):#,0}분  ·  {known.Sum(p => p.Goals)}골  ·  {known.Sum(p => p.Assists)}도움", 14f, DimColor, false, 1f, true);
 
-            var lower = RxLine(right, 0f, RxGap);
-            var a = RxStack(lower, 1f);
-            var b = RxStack(lower, 1f, RxGap);
+            // v1b S-1: 올해의 선수 under the pitch (the pitch is shorter than the table), 공격 포인트 full right width.
+            var a = RxStack(RxLine(left, 0f, RxGap), 1f);
+            var b = RxStack(RxLine(right, 0f, RxGap), 1f);
             if (data.Mvp is { } star)
             {
                 var card = RxCard(a, data.Final ? "올해의 선수" : "올해의 선수 후보", 0f, star.Position ?? "공식전");
