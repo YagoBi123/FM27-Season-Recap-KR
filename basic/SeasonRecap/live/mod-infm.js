@@ -1064,12 +1064,12 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       }).catch(function () { });
       // shot-refill-v1 (jacob 12-18 '계속 두개밖에안나와'): the card is built at the goal tick, before FM adds the shot/xG
-      //   (log: shots= xg=0.00 on every goal) → for 15 s, send the same goal once more when FM's row catches up.
-      if (body.card && !(I.sh >= I.tdy && I.xg >= 0.005)) g.fill = { key: key, again: again };
+      //   (log: shots= xg=0.00 on every goal) → for 40 s after the send, send the same goal once more when FM's row catches up.
+      if (body.card && !(I.sh >= I.tdy && I.xg >= 0.005)) g.fill = { key: key, again: again, at: Date.now() };
     }
     function again(d2) {
       if (!g.fill || g.fill.key !== key) return;
-      if (FJ !== g || g.sent[key] !== token || Date.now() - stamp > 15000) { g.fill = null; return; }
+      if (FJ !== g || g.sent[key] !== token || Date.now() - g.fill.at > 40000) { g.fill = null; return; }   // v1b (Fable S-1): from the send, 40 s, so a goal replay does not eat it
       var m2 = liveMatchOf(d2, true), row = null;
       ((m2 && (mh ? m2.hMen : m2.aMen)) || []).forEach(function (p) { if (p && p.name && cn(p.name) === I.who) row = p; });
       var xg = row && row.xg != null ? +row.xg : null, shN = row && row.shots != null ? +row.shots : null;
