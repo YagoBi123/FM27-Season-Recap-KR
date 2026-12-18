@@ -25911,17 +25911,21 @@
   function trRisk(d,R) {
     const hurt = R.filter(x=>x.p.injured).map(x=>x.p);
     const out = p=>hurt.some(h=>h.id!=null && p.id!=null ? h.id==p.id : h.name===p.name);
-    for(const i of d.injuries||[]) if(i?.player) {
-      const p={name:i.player,id:i.playerId};
+    const sqBy={}, dayOf={};
+    for(const p of d.squad||[]) if(p?.name) sqBy[cleanName(p.name)]=p;
+    for(const i of d.injuries||[]) if(i?.player && +i.days>0) {   // same filter as 부상 경고등: in squad, still out
+      const p=sqBy[cleanName(i.player)];
+      if(!p) continue;
+      dayOf[p.name]=+i.days;
       if(!out(p)) hurt.push(p);
     }
     const fit = R.filter(x=>Number.isFinite(x.cond) && x.cond>=0 && x.cond<=100 && !out(x.p)).sort((a,b)=>a.cond-b.cond);
     const who = (p,t='')=>'<button type="button" class="ghost" data-pid="'+esc(p.name)+'"'+pdIdAttr(p.id)+'>'+esc(p.name)+t+'</button>';
     const row = (label,s)=>s?'<div class="trl-famr"><b>'+label+'</b>'+s+'</div>':'';
     const rows = row('체력 낮은 순',fit.slice(0,3).map(x=>who(x.p,' '+x.cond+'%')).join(''))
-      + row('부상 '+hurt.length+'명',hurt.map(p=>who(p)).join(''))
+      + row('부상 '+hurt.length+'명',hurt.map(p=>who(p,dayOf[p.name]?' '+dayOf[p.name]+'일':'')).join(''))
       + row('7일 일정',trGames(d).map(g=>esc(md(String(g.date).slice(0,10))+' '+(g.opp||'경기'))).join(' · '));
-    const link='<button type="button" class="linkish" data-nav="squad@now">출전 시간 · 선수단 한눈에 →</button>';
+    const link='<button type="button" class="linkish" data-nav="squad@mins">⏱️ 출전 시간 →</button>';
     return rows?'<div class="card trn-risk"><h3>이번 주 체력·부상 위험</h3>'+rows+link+'</div>':link;
   }
   function trGames(d) {
