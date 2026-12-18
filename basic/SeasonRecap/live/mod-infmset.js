@@ -435,7 +435,7 @@
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
     pcs.info.table = true; pcs.info.rot = 8;
     // ppmix-v1: default pp.cols matches mock order ('pos,card,ga,cond,rt'; body off by default, bench folded by default)
-    pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.cols = PP_DEF_COLS.slice();
+    pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.cap = false;   /* cap-dock-v1: 비서 한 줄 on the in-FM 선수 기록 판 (follows 비서 모양 '선수 기록 판 위') */ pcs.pp.cols = PP_DEF_COLS.slice();
     pcs.goal.hold = 7;
     pcs.coin.chip = false; pcs.coin.cards = pcs.coin.flash = true;
     pcs.scorer.season = true;
@@ -522,6 +522,7 @@
         if (s.sort === 'pos' || s.sort === 'rat') d.sort = s.sort;
         if (typeof s.cond === 'boolean') d.cond = s.cond;
         if (typeof s.bench === 'boolean') d.bench = s.bench; // pp-bench-set-v1
+        if (typeof s.cap === 'boolean') d.cap = s.cap;   // cap-dock-v1
         // ppmix-v1: read ordered pp.cols (array or csv string)
         var parsedCols = normPpCols(s.cols, s.cond);
         if (parsedCols) d.cols = parsedCols;

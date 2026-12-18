@@ -77,8 +77,21 @@ namespace SeasonReview {
                 float width = Mathf.Max(1, _owner._pp4?.Width ?? _approxW);
                 float max = Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width);
                 // The expanded player and the full 42px detail need to fit together.
-                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit())));
+                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit() + (_owner._pp4?.CapH ?? 0f))));
                 return Mathf.Clamp(scale, min, max);
+            }
+            internal void RefitPpCaption()
+            {
+                if (!IsPp4 || _scaleHost == null) return;
+                // Reflow may need a temporary height ceiling at maximum zoom.
+                // Never overwrite Axes.Zoom just because a line appeared or a fold saved.
+                float old = _scale, h = _owner._pp4.CapH;
+                float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
+                _ppCapLimit = h > 0f ? Mathf.Max(min, Pp4Room() / (Pp4MinOpen * Pp4Unit() + h)) : 0f;
+                if (old != _scale) { ApplyAxes(); ApplyResize(); }
+                else if (!Folded) _owner.FitPp4List(_scale);
+                ApplyPlace();
+                _fitResize = true;
             }
             private int _startCursorX;
             private bool _fitResize, _pivotPending;
@@ -162,7 +175,7 @@ namespace SeasonReview {
                     _owner = owner; _scaleHost = host; _scaleBox = box; _rightCorner = right;
                     if (host == null || box == null || _resizeFailed) return;
                     if (!_loaded) Load();
-                    _scale = LimitPp4Zoom(_scale);
+                    if (_ppCapLimit <= 0f) _scale = LimitPp4Zoom(_scale);
                     if (!same && (Axes.Width != 1 || Axes.Height != 1))
                     {
                         if (_reflow != null || IsPp4) ApplyAxes();
@@ -515,7 +528,7 @@ namespace SeasonReview {
                 if (IsPp4) {
                     var view = _owner._pp4;
                     if (view == null) return;
-                    float h = (Folded ? view.HeaderH : view.FixedH + view.ListHeight) * _scale;
+                    float h = (Folded ? P4FoldedH(view) : view.FixedH + view.ListHeight) * _scale;
                     float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
                     float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
                     float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - 6f / PpPanelScale() - h));   // pp-drag-low-v1 (jacob 12-15 '채팅창만큼 내리고싶은데'): drag down to the screen bottom
@@ -585,6 +598,7 @@ namespace SeasonReview {
                 _headerHover = _gripHover = null;
                 DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
+                _ppCapLimit = 0;
                 _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
                 ClearHot(); _minAsk = _closeAsk = false; _cb.Clear();
             }

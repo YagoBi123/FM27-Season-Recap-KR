@@ -513,11 +513,21 @@
     if (o.kind === 'cup') { P.pts = null; P.w = P.dr = P.l = 0; }
     save(d);
     if (Y.matchOn && Y.matchOn()) return true;   // the next tick after the match shows it
-    P.shown = 1; save(d); V('paradeShow', [d, k]);
+    P.shown = 1; save(d); paradeAuto(d, k);
     leadsPush('any', d.club + ', ' + title, P.date);
     return true;
   }
-  function paradeTick(d) { var S = store(d); Object.keys(S.parade || {}).forEach(function (k) { var P = S.parade[k]; if (P && !P.shown && P.club === d.club) { P.shown = 1; save(d); V('paradeShow', [d, k]); } }); }
+  function paradeTick(d) { var S = store(d); Object.keys(S.parade || {}).forEach(function (k) { var P = S.parade[k]; if (P && !P.shown && P.club === d.club) { P.shown = 1; save(d); paradeAuto(d, k); } }); }
+  // clinch-sane-v1: the card screen loads a moment later; if a match started meanwhile, it waits for the next tick after the match.
+  function paradeAuto(d, k) { V('paradeShow', [d, k, function () { if (!(Y.matchOn && Y.matchOn())) return true; var P = (store(d).parade || {})[k]; if (P) { P.shown = 0; save(d); } return false; }]); }
+  // clinch-sane-v1: drop this season's title / promotion card made from a too-early read (cups stay).
+  function unparade(d) {
+    var S = store(d), P = S.parade || {}, gone = [];
+    Object.keys(P).forEach(function (k) { var x = P[k]; if (x && x.season === d.season && x.club === d.club && (x.kind === 'title' || x.kind === 'promo')) { gone.push(String(d.club + ', ' + x.title).slice(0, 60)); delete P[k]; } });
+    if (!gone.length) return 0; save(d);
+    try { var Ld = JSON.parse(localStorage.getItem('yagobi.outlets.leads') || '{}') || {}; if (Ld.list) { Ld.list = Ld.list.filter(function (x) { return !(x.src === 'fun' && gone.indexOf(x.head) >= 0); }); localStorage.setItem('yagobi.outlets.leads', JSON.stringify(Ld)); } } catch (e) { }
+    rer(); return gone.length;
+  }
   var ST = { rr: 0 };
   function rer() { try { Y.rerender(); } catch (e) { } }
   document.addEventListener('click', function (e) {
@@ -547,5 +557,5 @@
   function vp(name) { return function () { var a = arguments; if (Y.mods.funv && W) return Y.mods.funv[name].apply(null, a); var id = 'yzv' + (++vpN);
     Y.loadMod('funv', function () { words(function () { var el = document.getElementById(id); if (!el) return; var h = ''; try { h = Y.mods.funv[name].apply(null, a); } catch (e) { Y.diag('funv.' + name, e); } el.outerHTML = h; }); }); return '<div id="' + id + '" class="mod-wait"></div>'; }; }
   var K = { W: function () { return W; }, esc: esc, BETS: BETS, BG: BG, CSS: CSS, FANP: FANP, MEMO: MEMO, PEND: PEND, REV: REV, RPAPER: RPAPER, SETS: SETS, ST: ST, STC: STC, TAUNT: TAUNT, TD_LINES: TD_LINES, V: V, bgBoard: bgBoard, bgCard: bgCard, bgCtx: bgCtx, bgDef: bgDef, bgMonth: bgMonth, bgPay: bgPay, bgReroll: bgReroll, bgSeasonKey: bgSeasonKey, bgState: bgState, clamp: clamp, cn: cn, css: css, days: days, dkey: dkey, dt: dt, dwAfter: dwAfter, dwBoard: dwBoard, dwFoe: dwFoe, dwKey: dwKey, dwLog: dwLog, dwTick: dwTick, fanNick: fanNick, goalsOf: goalsOf, grant: grant, isFriendly: isFriendly, isLeague: isLeague, key: key, leadsPush: leadsPush, lineName: lineName, ln: ln, log: log, matchTags: matchTags, mcRec: mcRec, mcSnap: mcSnap, mcStats: mcStats, mcl: mcl, mdKo: mdKo, mm: mm, parade: parade, paradeKey: paradeKey, paradeTick: paradeTick, perMatch: perMatch, perf: perf, press: press, pw: pw, recMineHome: recMineHome, redUs: redUs, rer: rer, retDo: retDo, retStrip: retStrip, retTick: retTick, rival: rival, run: run, save: save, sc: sc, scale: scale, seasonStart: seasonStart, setsData: setsData, setsPay: setsPay, setsTick: setsTick, shortClub: shortClub, store: store, sznSpan: sznSpan, tdFind: tdFind, tdLine: tdLine, tdPick: tdPick, tdScore: tdScore, tdStrip: tdStrip, tick: tick, toast: toast, top: top, vp: vp, vpN: vpN, ymdKo: ymdKo };
-  Y.mods.fun = { tick: tick, top: pw(mm('top', top)), bingoCard: pw(mm('bgc', bgCard)), bingo: vp('bgView'), derby: pw(mm('dw', dwBoard, function (a) { var g = a[1] && a[1].g; return g ? g.date + g.opp : ''; })), mcard: vp('mcView'), today: function (d, w) { V('tdPop', [d, w]); }, sets: vp('setsView'), parade: parade, wall: vp('paradeWall'), _: K, retired: function (d) { var S = store(d); return (S.ret && S.ret.done) || {}; } };
+  Y.mods.fun = { tick: tick, top: pw(mm('top', top)), bingoCard: pw(mm('bgc', bgCard)), bingo: vp('bgView'), derby: pw(mm('dw', dwBoard, function (a) { var g = a[1] && a[1].g; return g ? g.date + g.opp : ''; })), mcard: vp('mcView'), today: function (d, w) { V('tdPop', [d, w]); }, sets: vp('setsView'), parade: parade, unparade: unparade, wall: vp('paradeWall'), _: K, retired: function (d) { var S = store(d); return (S.ret && S.ret.done) || {}; } };
 })();

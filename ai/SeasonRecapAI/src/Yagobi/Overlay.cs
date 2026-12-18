@@ -237,7 +237,7 @@ namespace Yagobi
         {
             int m = CornerTL().Contains(p) ? 6 : CornerTR().Contains(p) ? 7 : CornerBL().Contains(p) ? 8 : EdgeRight().Contains(p) ? 2 : EdgeLeft().Contains(p) ? 4 : EdgeBottom().Contains(p) ? 3 : EdgeTop().Contains(p) ? 5 : 0;
             if (_capWin) m = m == 6 || m == 8 ? 4 : m == 7 ? 2 : m == 3 || m == 5 ? 0 : m;
-            if (_ppWin) m = m == 6 || m == 7 ? 5 : m == 8 ? 3 : m == 2 || m == 4 ? 0 : m;
+            if (_ppWin) m = m == 6 || m == 7 ? 5 : m == 8 ? 3 : m;   // pp-wide-v1 (jacob 12-18 '가로는 안됨'): the 선수 기록 판 takes its left/right edges again (the board fills the width, app.js pp-wide-v1)
             return m;
         }
         private bool RszTick()

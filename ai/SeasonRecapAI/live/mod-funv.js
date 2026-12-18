@@ -219,7 +219,8 @@
       + '<div class="yz-stft"><span><b>FM 안은 바뀌지 않아요.</b> 결번은 야고비 안의 기록과 연출이에요(게임 데이터는 건드리지 않아요). FM에서 ' + (c.num ? esc(c.num) + '번을 ' : '이 번호를 ') + '새 선수에게 주지 않으면 결번이 지켜져요. 레전드관과 등번호 계보에 🔒로 남고, 누가 그 번호를 달면 비서가 알려 줘요.</span><button type="button" class="yz-btn" data-yzclose>닫기</button></div>');
   }
   // D: title / promotion clinched (checkClinch) or a cup won (checkNewTrophies) → once, never during a match.
-  function paradeShow(d, k) {
+  function paradeShow(d, k, ok) {
+    if (ok && !ok()) return;
     var P = (store(d).parade || {})[k]; if (!P) return; css(); var club = esc(P.club || d.club || '');
     var crest = d.hasCrest ? '<img class="yz-stcrest" src="/img/crest?v=' + encodeURIComponent(P.club || d.club || '') + '" alt="" onerror="this.remove()">' : '';
     var V = { club: P.club, comp: P.comp, n: P.w }, tg = {}; tg[P.kind] = 1;
