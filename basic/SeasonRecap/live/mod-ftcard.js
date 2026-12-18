@@ -145,6 +145,10 @@
     var live = store.live && records.some(function (r) {
       return store.live.id === [r.date, r.home, r.away].join('|');
     }) ? store.live.ev : null;
+    // ft-replay-v1 (PC kit9 12-19: MIL 1-1 BIR popup named Ivanović 64′ / Gray 12′ from an earlier unsaved play of the same fixture, same score;
+    //   real Stansfield 10′ / Doughty 17′): when this play's own live goals add up to the score, the archived record of the fixture is an older play
+    var liveGoals = list(live).filter(function (e) { return e && e.k === 'goal'; }).length;
+    if (saved && liveGoals && liveGoals === f.hs + f.as && saved !== rec) records = records.filter(function (r) { return r !== saved; });
     f.hg = goals(records, live, true, f.hs);
     f.ag = goals(records, live, false, f.as);
     if (f.hg.length + f.ag.length < f.hs + f.as) {

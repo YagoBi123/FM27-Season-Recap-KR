@@ -425,6 +425,9 @@
     if (pc) playerCards(s, home ? m.hMen : m.aMen, minute, cfg.card, out, home ? m.hInc : m.aInc, h); else s.pc = null;
     if (extra) extras(s,m,cfg,home,minute,h,out);
     else s.extra=null;
+    // add-min-v1 (PC kit9: 'loss 49′' at 45+4): added time reads as FM writes it
+    var addLab = /first|1st/.test(per) && minute > 45 ? '45+' + (minute - 45) : /second|2nd/.test(per) && !/extra/.test(per) && minute > 90 ? '90+' + (minute - 90) : null;
+    if (addLab) out.forEach(function (e) { if (e && e.minute === minute) e.label = addLab; });
     return out;
   }
   Y.mods.addonalerts = { tick: tick, reset: reset };
@@ -493,7 +496,7 @@
         put('watch ' + (home ? 'home' : 'away') + ' rules=' + Object.keys(rules || {}).filter(k => rules[k] && rules[k].on).map(k => k + ':' + rules[k].where).join(',') +
           ' men=' + men.length + ' y=' + men.filter(p => p && p.yellow).length + ' r=' + men.filter(p => p && p.red).length);
       }
-      events.forEach(e => put(e.kind + ' ' + e.minute + "' " + (e.skip ? 'skip (비서가 말함)' : e.where === 'caption' && !capOn ? 'muted (비서 자막 꺼짐)' : 'fired (' + e.where + ')') + ' ' + String(e.text).slice(0, 80)));   // Fable N-2 + log-mute-v1
+      events.forEach(e => put(e.kind + ' ' + (e.label || e.minute) + "' " + (e.skip ? 'skip (비서가 말함)' : e.where === 'caption' && !capOn ? 'muted (비서 자막 꺼짐)' : 'fired (' + e.where + ')') + ' ' + String(e.text).slice(0, 80)));   // Fable N-2 + log-mute-v1
     } catch (_) { }
     events = events.filter(e => !e.skip);
     const rt = engine.retry;
@@ -508,7 +511,7 @@
     const busy=h.coBigEvent(coach) || (coach && coach.reply);
     if (advisory && (busy || now-engine.lastHint<8000)) { engine.retry = { e:selected, t:now, id:h.mcId(match) }; return; }
     if (advisory) engine.lastHint=now;
-    const minute=selected.minute+'분', caption=selected.text;
+    const minute=(selected.label || selected.minute)+'분', caption=selected.text;
     if (selected.where==='toast') {
       h.toast('🔔','조건 알림 · '+minute,caption,'game');
       return;

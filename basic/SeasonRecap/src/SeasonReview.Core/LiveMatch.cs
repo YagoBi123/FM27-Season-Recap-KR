@@ -1134,6 +1134,7 @@ namespace SeasonReview
         // ft-leave-v1 (jacob 12-19 '얘들 늦게 사라짐'): FM's match-screen flags stop when FM leaves the match screen. After full time,
         // flags quiet for 4 s while the live read still runs = FM is on its inbox/news screens, so in-FM controls step aside.
         private static DateTime _flagsSeenAt;
+        private static string _leftFtKey;
         internal static bool LeftAfterFullTime
         {
             get
@@ -1141,7 +1142,13 @@ namespace SeasonReview
                 var m = _last?.match;
                 if (m == null || !m.live || _flagsSeenAt == default) return false;
                 bool fin = m.done || string.Equals(m.period, "FullTime", StringComparison.OrdinalIgnoreCase);
-                return fin && (DateTime.UtcNow - _flagsSeenAt).TotalSeconds > 7;   // Fable FIX-1: past the 5–5.6 s full-read flag gap
+                if (!fin) return false;
+                // ft-leave-v2 (PC kit9: folded 빠른 설정 came back over FM's inbox for a few s after Ctrl+F6): once FM left the
+                // finished match's screen, this match stays 'left' (a screen change can send one more flag burst)
+                string key = m.date + "|" + m.home + "|" + m.away;
+                if (_leftFtKey == key) return true;
+                if ((DateTime.UtcNow - _flagsSeenAt).TotalSeconds <= 7) return false;   // Fable FIX-1: past the 5–5.6 s full-read flag gap
+                _leftFtKey = key; return true;
             }
         }
         internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
