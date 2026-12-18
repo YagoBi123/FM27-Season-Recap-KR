@@ -678,16 +678,27 @@ namespace SeasonReview
 
         // race1: bind once from the immutable lists published by ParseScorerBoards.
         // Never widen ScorerRanks.Pick or alter the original R7/card payload.
+        // race-off-v1 (jacob 12-18 '리그 득점왕순위랑 어시순위랑 안나오나?': the race board beside the scorer card stayed away, no log):
+        //   name the first check that turned it off, once per change (r1 no rank/cup, r2 not a league match, r3 stats club/division
+        //   mismatch, r4 no board for this league, r5 not our scorer's side, r6 stats newer than the match day, r7 ≤2 games played,
+        //   r8 board size, r9 board sample does not match)
+        private static string _raceOff;
+        private static FjLeagueRace RaceOff(string why)
+        {
+            if (why != _raceOff) { _raceOff = why; try { Trace?.Invoke("[scorer] race off: " + why); } catch (Exception) { } }
+            return null;
+        }
+
         internal static FjLeagueRace ScorerLeagueRace(FjCard card, bool native)
         {
             var score = card?.Score;
             var rank = card?.Rank;
             // A missing R7 rank is an explicit opt-out. A name-only native
             // card likewise cannot establish the competition for this goal.
-            if (score == null || card.Who == null || rank == null || rank.Cup) return null;
+            if (score == null || card.Who == null || rank == null || rank.Cup) return RaceOff("r1");
             var match = ScorerMatch(score.Home, score.Away);
             if (match.Comp == null || match.Cup ||
-                !FjLeagueRace.IsLeague(rank, score.Comp, match.Comp)) return null;
+                !FjLeagueRace.IsLeague(rank, score.Comp, match.Comp)) return RaceOff("r2");
 
             SeasonData data;
             ScorerBoards boards;
@@ -699,9 +710,9 @@ namespace SeasonReview
                     !string.Equals(data.Club, _statsClub, StringComparison.OrdinalIgnoreCase) ||
                     FjRank.CompetitionKey(data.Division) != match.Key ||
                     !string.IsNullOrWhiteSpace(_scorerDivision) && FjRank.CompetitionKey(_scorerDivision) != match.Key)
-                    return null;
+                    return RaceOff("r3");
                 if (!_scorerBoards.TryGetValue(match.Key, out boards) && !_scorerBoards.TryGetValue("", out boards))
-                    return null;
+                    return RaceOff("r4");
                 snapshot = _statsDate;
             }
             string club = data.Club.Trim(), longClub = data.ClubLongName?.Trim();
@@ -711,13 +722,13 @@ namespace SeasonReview
             string code = FjRank.ClubCode(club);
             if (code.Length == 0) code = FjRank.ClubCode(longClub);
             string side = score.Side == "a" ? score.Away : score.Home;
-            if (!OwnTeam(side) && (code.Length == 0 || code != FjRank.ClubCode(side))) return null;
+            if (!OwnTeam(side) && (code.Length == 0 || code != FjRank.ClubCode(side))) return RaceOff("r5");
 
             // Matches contains played results, not future fixtures. Exclude
             // today as well if a refresh already included this same match.
             bool dated = DateTime.TryParseExact(match.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var day);
-            if (dated && snapshot.HasValue && snapshot.Value.Date > day.Date) return null;
+            if (dated && snapshot.HasValue && snapshot.Value.Date > day.Date) return RaceOff("r6");
             int played = 0;
             foreach (var result in data.Matches)
             {
@@ -725,7 +736,7 @@ namespace SeasonReview
                     dated && (result.Date is not DateTime whenPlayed || whenPlayed.Date >= day.Date)) continue;
                 if (++played > 2) break;
             }
-            if (played <= 2) return null;
+            if (played <= 2) return RaceOff("r7");
 
             string scorer = (card.Who.First + " " + card.Who.Last).Trim();
             string helper = card.Ast?.Name?.Trim();
@@ -733,10 +744,10 @@ namespace SeasonReview
 
             FjRankRow[] Full(List<ScorerEntry> board, List<FjRankRow> sample, string player, bool assist)
             {
-                if (board == null || board.Count < 2 || board.Count > 30) return null;
+                if (board == null || board.Count < 2 || board.Count > 30) { RaceOff("r8"); return null; }
                 // A web excerpt can be newer than the cache. Verify actual
                 // ranked rows for this category; never mix two different totals.
-                if (!native && !RaceSampleMatches(board, sample)) return null;
+                if (!native && !RaceSampleMatches(board, sample)) { RaceOff("r9"); return null; }
                 int best = 0, chosen = -1;
                 if (!string.IsNullOrWhiteSpace(player))
                     for (int i = 0; i < board.Count; ++i)
