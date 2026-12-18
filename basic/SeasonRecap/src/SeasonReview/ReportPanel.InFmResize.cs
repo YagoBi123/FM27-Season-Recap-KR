@@ -257,7 +257,7 @@ namespace SeasonReview
                 if (side)
                 {
                     s.width = 10f;
-                    s.top = 5f;
+                    s.top = 32f;   // grip-top-v1b (Fable c71): side strips start below the header so ×/fold stay clickable now grips sit on top
                     s.bottom = 13f;
                     if (left) s.left = 0f; else s.right = 0f;
                 }
