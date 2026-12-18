@@ -9,29 +9,35 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        // A02. This document is independent of PP, push, goal and the WebView windows.
-        // No update handler, input hook or global mouse catcher. Keep only a header
-        // until the first explicit press. The existing switch poll supplies the model.
+        // A click asks the existing checklist host first. The local grid is still
+        // usable without the desktop app or when its checklist window is disabled.
         private static readonly (string Id, string Name)[] QuickItems = {
-            ("scorer","득점자 카드"), ("goal","GOAL 띠"), ("pp","선수 기록 판"), ("cap","FM 안 비서"),
-            ("subcard","교체 카드"), ("othergoal","다른 경기 골"),
-            ("bar","점수 띠"), ("info","경기 기록"), ("note","이야기 카드"), ("mcard","경기 카드"),
-            ("notice","짧은 알림"), ("pktrack","승부차기"),
-            ("ht","하프타임 카드"), ("ft","경기 끝 카드"), ("lineup","선발 카드"), ("coin","코인 후원"),
-            ("recap","결산 최근 경기")
+            ("cap","비서 자막"), ("pp","선수 기록 판"), ("bar","점수 띠"), ("info","경기 기록"),
+            ("goal","골 연출 (GOAL!)"), ("scorer","득점자 카드"), ("subcard","교체 카드"),
+            ("othergoal","다른 경기 골"), ("pktrack","승부차기"),
+            ("lineup","선발 카드"), ("mcard","경기 카드"), ("ht","하프타임 카드"), ("ft","경기 끝 카드"),
+            ("notice","짧은 알림"), ("note","이야기 카드"), ("coin","코인 후원"), ("recap","결산 최근 경기")
         };
         private static readonly string[] QuickIdsLook = { "a", "b", "c", "d", "e", "f", "g" };
         private static readonly string[] QuickNames = { "A 클럽 임팩트", "B 데이터 데스크", "C 나이트 매치",
             "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드 라이트" };
         private static readonly string[] QuickShort = { "A 클럽", "B 데이터", "C 나이트", "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드" };
-        private static readonly string[] QuickPages = { "1 / 3", "2 / 3", "3 / 3" };
+        private static readonly (int First, int Count, string Title, string Page)[] QuickPages = {
+            (0, 4, "늘 떠 있는 것", "1 / 4"), (4, 5, "골 · 큰 순간", "2 / 4"),
+            (9, 4, "경기 전 · 하프타임 · 끝", "3 / 4"), (13, 4, "알림 · 기타", "4 / 4")
+        };
+        private static int QuickIndex(int page, int slot)
+        {
+            var group = QuickPages[page];
+            return (uint)slot < (uint)group.Count ? group.First + slot : -1;
+        }
 
         private sealed class QuickView
         {
             public GameObject Host;
             public PanelSettings Settings;
             public VisualElement Box, Head, Body, Min, Close, Arrow, Rule;
-            public Label Look, LookKey, Page, Status;
+            public Label Look, LookKey, Group, Page, Status;
             public VisualElement Icon;
             public readonly Label[] Chip = new Label[7], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
@@ -124,12 +130,13 @@ namespace SeasonReview
         private sealed partial class InFmMover
         {
             private bool _quickMoved;
-            internal void InitQuick(ReportPanel owner, float unit)
+            internal void InitQuick(ReportPanel owner, QuickView q)
             {
                 _owner = owner;
                 if (!_loaded) Load();
-                _defX = 15f * unit;
-                _defY = 60f * unit;
+                // Between the score box and the top-centre panel. Use cached screen units.
+                _defX = .190f * q.ScreenW / q.K;
+                _defY = .014f * q.ScreenH / q.K;
                 Folded = true;
                 ClearHot();
             }
@@ -146,6 +153,7 @@ namespace SeasonReview
                 _quickMoved = false;
                 _dragging = true;
             }
+            internal bool QuickDefault => !HasCustomPos;
             internal bool QuickHeld => _dragging;
             internal void TrackQuick(ReportPanel owner, QuickView q, bool down)
             {
@@ -165,7 +173,11 @@ namespace SeasonReview
                 }
                 if (down) return;
                 _dragging = false;
-                if (!_quickMoved) { owner.ExpandQuick(q, !q.Open); return; }
+                if (!_quickMoved)
+                {
+                    if (q.Open || !LiveServer.TryOpenChecklist()) owner.ExpandQuick(q, !q.Open);
+                    return;
+                }
                 _x = q.X; _y = q.Y;
                 float k = InFmTextK();
                 InFmCfg.QueueQuickPlace((_x * k).ToString("0", CultureInfo.InvariantCulture) + " " +
@@ -249,7 +261,7 @@ namespace SeasonReview
             var (host, root, _) = CreateDocument(OwnName + "InFmQuick", 3.1f, out var settings);
             q.Host = host; q.Settings = settings;
             root.pickingMode = PickingMode.Ignore;
-            _mvQuick.InitQuick(this, u);
+            _mvQuick.InitQuick(this, q);
             q.Box = QuickBox(root, u, 0, 0, QuickClosedW, 37);
             q.Box.pickingMode = PickingMode.Position; // Blank space inside the panel is not a pitch click.
             Round(q.Box, 7 * u);
@@ -287,14 +299,14 @@ namespace SeasonReview
                 QuickBind(q, chip, () => QuickChange(q, QuickIdsLook[slot], -1));
             }
 
-            QuickLabel(b, u, 13, 72, 171, 27, "FM 안에 표시", 12, QuickMute);
+            q.Group = QuickLabel(b, u, 13, 72, 185, 27, QuickPages[0].Title, 12, QuickMute);
             var back = QuickLabel(b, u, 203, 71, 30, 28, "‹", 18, QuickText, true);
-            q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0], 12, QuickText, true);
+            q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0].Page, 12, QuickText, true);
             var next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
             back.style.backgroundColor = next.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .09f));
             Round(back, 5 * u); Round(next, 5 * u);
-            QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + 2) % 3; PaintQuick(q); });
-            QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % 3; PaintQuick(q); });
+            QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + QuickPages.Length - 1) % QuickPages.Length; PaintQuick(q); });
+            QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % QuickPages.Length; PaintQuick(q); });
             for (int i = 0; i < 6; i++)
             {
                 int slot = i;
@@ -302,7 +314,7 @@ namespace SeasonReview
                 Round(cell, 5 * u);
                 q.Names[i] = QuickLabel(cell, u, 9, 0, 108, 32, "", 12.3f, QuickText);
                 q.State[i] = QuickLabel(cell, u, 118, 0, 23, 32, "", 12.3f, QuickMint, true);
-                QuickBind(q, cell, () => QuickChange(q, null, q.PageIndex * 6 + slot));
+                QuickBind(q, cell, () => QuickChange(q, null, QuickIndex(q.PageIndex, slot)));
             }
             q.Status = QuickLabel(b, u, 13, 216, 296, 25, QuickMoveHint, 11.8f, QuickMute);
         }
@@ -324,12 +336,13 @@ namespace SeasonReview
                 q.Chip[i].style.backgroundColor = i == _quickLook ? new StyleColor(accent) : tile;
                 q.Chip[i].style.color = new StyleColor(i == _quickLook ? QuickInk : QuickText);
             }
-            q.Page.text = QuickPages[q.PageIndex];
+            q.Group.text = QuickPages[q.PageIndex].Title;
+            q.Page.text = QuickPages[q.PageIndex].Page;
             for (int i = 0; i < q.Cells.Length; i++)
             {
-                int index = q.PageIndex * 6 + i;
-                P4Show(q.Cells[i], index < QuickItems.Length);
-                if (index >= QuickItems.Length) continue;
+                int index = QuickIndex(q.PageIndex, i);
+                P4Show(q.Cells[i], index >= 0);
+                if (index < 0) continue;
                 q.Cells[i].style.backgroundColor = tile;
                 q.Names[i].text = QuickItems[index].Name;
                 bool on = (_quickMask & (1 << index)) != 0;
@@ -369,7 +382,7 @@ namespace SeasonReview
         private void PlaceQuick(QuickView q)
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
-            float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
+            float gap = 5f / q.K, top = _mvQuick.QuickDefault ? gap : Mathf.Max(60 * q.U, sh * (56f / 819f));
             float w = (q.Open ? 322 : QuickClosedW) * q.U, h = (q.Open ? 282 : 37) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
             float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
