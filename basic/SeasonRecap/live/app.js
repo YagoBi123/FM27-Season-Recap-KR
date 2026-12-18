@@ -1767,15 +1767,29 @@
     }
     return rows;
   }
-  function hhCheck(chk) {
+  // home-a2-v1 (jacob 12-19 'A느낌좋다 더 업글해바'): two columns — ① 오늘 경기 (both forms, 걸린 것, 두 팀 비교) · ② 경기 전 점검 with 비서 on top and the old ③ buttons folded in
+  function hhIcon(r) {
+    if (r.ic) return r.ic;
+    var t = String(r.reason || r.t || '');
+    return /부상|다쳤/.test(t) ? '🩹' : /경고|카드|정지|퇴장/.test(t) ? '🟨' : /계약/.test(t) ? '📝' : /라커룸|사기|불만/.test(t) ? '💬' : r.lv === 'bad' ? '❗' : '•';
+  }
+  function hhCheck(chk, tip, tp, foot) {
     const all = hhRows(chk,8), rows = all.slice(0,4), n = all.length;
-    const same = n && rows[0].go && rows.every(r => r.go === rows[0].go);
-    const title = n === 8 ? '최대 8건 요약' : '요약 '+n+'건';
-    return '<div class="hh-c hh-k"><h4><i>2</i>경기 전 점검 · '+title+'<button type="button" class="hh-all" data-bfall="1">감독 체크리스트</button></h4>'
-      + (n ? '<div class="hh-r1">우선 '+rows.length+'건 표시'+(same?' · '+rows[0].gn+'으로 이동':'')+'</div>'+rows.map(r => {
-        const tag = r.go ? 'button' : 'div', msg = r.n ? '<b>'+esc(r.n)+'</b> '+esc(r.reason) : esc(r.t);
-        return '<'+tag+' class="hh-r lv-'+r.lv+'" title="'+esc(r.t)+'"'+(r.go?' type="button" data-go="'+r.go+'"':'')+'><b>'+(r.lv==='bad'?'긴급':'확인')+'</b><span>'+msg+fmGoTag(r)+'</span><em>'+(same?'›':r.gn+(r.go?' →':''))+'</em></'+tag+'>';
-      }).join('') : '<div class="hh-r lv-ok"><b>OK</b><span>현재 확인할 항목이 없어요</span></div>')+'</div>';
+    const nb = all.filter(r => r.lv === 'bad').length, nw = n - nb;
+    const row = r => {
+      const tag = r.go ? 'button' : 'div', msg = r.n ? '<b>'+esc(r.n)+'</b><span>'+esc(r.reason)+fmGoTag(r)+'</span>' : '<b>'+esc(r.t)+'</b><span>'+(r.fm ? 'FM › '+esc(r.fm) : '')+'</span>';
+      return '<'+tag+' class="hh-r lv-'+r.lv+'" title="'+esc(r.t)+'"'+(r.go?' type="button" data-go="'+r.go+'"':'')+'><i class="hh-ic">'+hhIcon(r)+'</i>'+msg+'<em>'+esc(r.gn)+(r.go?' →':'')+'</em></'+tag+'>';
+    };
+    let body = '', lastLv = '';
+    for (const r of rows) {
+      if (r.lv !== lastLv) { const c = r.lv === 'bad' ? nb : nw; body += '<div class="hh-g">'+(r.lv === 'bad' ? '지금 바로' : '경기 전에')+'<small>'+c+'</small></div>'; lastLv = r.lv; }
+      body += row(r);
+    }
+    if (n > rows.length) body += '<button type="button" class="hh-more" data-bfall="1">'+(n - rows.length)+'건 더 · 감독 체크리스트 →</button>';
+    return '<div class="hh-c hh-k"><h4>경기 전 점검'+(nb ? '<span class="hh-t bad">긴급 '+nb+'</span>' : '')+(nw ? '<span class="hh-t warn">확인 '+nw+'</span>' : '')+'<button type="button" class="hh-all" data-bfall="1">감독 체크리스트</button></h4>'
+      + (tip ? '<div class="hh-bs"><i>💬</i><span><b>비서</b> '+esc(tip)+fmGoTag(tp)+'</span></div>' : '')
+      + (n ? body : '<div class="hh-r lv-ok"><i class="hh-ic">✅</i><b>OK</b><span>지금 확인할 항목이 없어요</span></div>')
+      + (foot ? '<div class="hh-ft">'+foot+'</div>' : '') + '</div>';
   }
   function homeHero(d, matchToday, bm, entry) {
     var nx = (d.next || []).find(function (g) { return g && g.opp; }); if (!nx || state.noClub) return '';
@@ -1784,36 +1798,48 @@
     var big = (dd === 0 ? '오늘' : dd != null && dd > 0 ? 'D-' + dd : '다음') + ' ' + (nx.home ? '홈' : '원정');
     var run = s.unbeatenRun >= 3 ? '무패 ' + s.unbeatenRun + '경기째' : s.winRun >= 2 ? s.winRun + '연승 중' : '';
     var pre0 = !!(s.played === 0 || (s.played == null && noLeagueYet(d)));
-    var side = function (name, row) { return '<div class="hh-tm">' + teamLogo(d, name, 'hh-cr') + '<b>' + esc(cleanName(name || '')) + '</b>' + (row && !pre0 ? '<small>' + row.pos + '위 · ' + (row.points != null ? row.points + '점' : '') + '</small>' : '') + '</div>'; };
+    var fm5 = function (f) { f = String(f || '').replace(/[^WDL]/g, '').slice(-5); return f ? '<span class="hh-fm">' + f.split('').map(function (c) { return '<i class="' + c + '">' + ({ W: '승', D: '무', L: '패' }[c]) + '</i>'; }).join('') + '</span>' : ''; };
+    var myForm = String((me && me.form) || s.form || '').replace(/[^WDL]/g, '').slice(-5), opForm = String((op && op.form) || '').replace(/[^WDL]/g, '').slice(-5);
+    var side = function (name, row, f, cls) { return '<div class="hh-tm ' + cls + '">' + teamLogo(d, name, 'hh-cr') + '<div><b>' + esc(cleanName(name || '')) + '</b>' + (row && !pre0 ? '<small>' + row.pos + '위' + (row.points != null ? ' · ' + row.points + '점' : '') + '</small>' : '') + (pre0 ? '' : fm5(f)) + '</div></div>'; };
     var us = myTeamName(d) || d.club || '';
-    var boxes = [];
-    if (op && op.form) boxes.push('<div class="hh-bx"><small>상대 최근 ' + op.form.slice(-5).length + '경기</small><span class="hh-fm">' + op.form.slice(-5).split('').map(function (c) { return '<i class="' + c + '">' + ({ W: '승', D: '무', L: '패' }[c] || c) + '</i>'; }).join('') + '</span></div>');
+    var chips = [], h2h = '';
+    if (run) chips.push('🔥 ' + run.replace(/(\d+)경기째/, '<b>$1경기째</b>'));
     var mt = (nx.meetings || []).filter(function (m) { return m && m.gf != null; });
-    if (mt.length) { var m0 = mt[mt.length - 1]; boxes.push('<div class="hh-bx"><small>이번 시즌 맞대결</small><b>' + (m0.home ? '홈 ' : '원정 ') + m0.gf + '-' + m0.ga + '</b></div>'); }
+    if (mt.length) { var m0 = mt[mt.length - 1], res = m0.gf > m0.ga ? '승' : m0.gf < m0.ga ? '패' : '무'; h2h = '<span class="hh-h2h ' + ({ 승: 'W', 패: 'L', 무: 'D' }[res]) + '">이번 시즌 맞대결 ' + (m0.home ? '홈 ' : '원정 ') + m0.gf + '-' + m0.ga + ' ' + res + '</span>'; }
     if (me && nx.league !== false && me.points != null && !pre0) {
       var points = me.points + 3;
-      var rank = held ? 0 : 1 + T.filter(function (r) { return !r.mine && r.points != null &&
-        (r.points > points || (r.points === points && (r.gd || 0) > (me.gd || 0))); }).length;
-      boxes.push('<div class="hh-bx"><small>' + (held ? '순위 전망</small><b style="color:var(--acc-t,var(--acc))">상대 재확인 필요' : '이기면</small><b>' + rank + '위까지 가능') + '</b></div>');
+      if (held) chips.push('📈 순위 전망 <b>상대 재확인 필요</b>');
+      else {
+        var rank = 1 + T.filter(function (r) { return !r.mine && r.points != null && (r.points > points || (r.points === points && (r.gd || 0) > (me.gd || 0))); }).length;
+        var second = me.pos === 1 && T.find(function (r) { return !r.mine && r.pos === 2 && r.points != null; });
+        var g0 = second ? me.points - second.points : null;
+        chips.push(second && g0 >= 0 ? '📈 이기면 2위와 <b>' + (g0 === 0 ? '0–3' : g0 + '–' + (g0 + 3)) + '점</b>' : '📈 이기면 <b>' + rank + '위까지</b> 가능');
+      }
     }
-    var c1 = '<div class="hh-c hh-m"><h4' + (entry ? ' style="flex-wrap:wrap"' : '') + '><i>1</i>' + (entry && pre0 && nx.league ? '리그 개막전' : dd === 0 ? '오늘 경기' : '다음 경기') + (held ? '<span class="ef-stale">이전 일정 · 갱신 대기</span>' : '<span data-ef-opp></span>') + (nx.comp ? ' · ' + esc(nx.comp) : '') + (bm && !held ? '<button type="button" class="hh-all" data-bmopen="1">빅매치 특집 →</button>' : '') + entry + '</h4>'
-      + '<div class="hh-vs">' + side(us, me) + '<div class="hh-big"><strong>' + big + '</strong>' + (entry && dd != null && dd > 0 ? '<small>' + esc(String(nx.date).slice(5, 10).replace('-', '.')) + '</small>' : '') + (run ? '<small>' + run + '</small>' : '') + '</div>' + side(nx.opp, op) + '</div>'
-      + (boxes.length ? '<div class="hh-bxs n' + boxes.length + '">' + boxes.join('') + '</div>'
-        : '<p class="hh-wait">' + (pre0 ? '첫 리그 경기가 끝나면 순위 · 상대 최근 경기 · \'이기면\'이 여기 나와요' : !T.length ? '순위표를 아직 못 읽었어요 · 다음 읽기 때 순위와 상대 최근 경기가 채워져요' : '상대 최근 경기와 맞대결 기록이 아직 없어요') + '</p>') + '</div>';
+    if (opForm.length >= 3) chips.push('📉 상대 최근 ' + opForm.length + '경기 <b>' + (opForm.match(/W/g) || []).length + '승</b>');
+    if (me && op && me.pos > 0 && op.pos > 0 && !pre0) chips.push('↕ 순위 차이 <b>' + Math.abs(op.pos - me.pos) + '계단</b>' + (me.points != null && op.points != null ? ' · ' + Math.abs(me.points - op.points) + '점' : ''));
+    var cmp = '';
+    if (me && op && !pre0 && !held && me.pos > 0 && op.pos > 0) {
+      var nT = Math.max(T.length, me.pos, op.pos), fp = function (f) { var p = 0; f.split('').forEach(function (c) { p += c === 'W' ? 3 : c === 'D' ? 1 : 0; }); return p; };
+      var line = function (a, b, ua, ub, label, sa, sb) { var mx = Math.max(sa, sb, 1); return '<div class="hh-cl"><b>' + ua + '</b><span class="hh-bb me"><i style="width:' + Math.round(100 * sa / mx) + '%"></i></span><small>' + label + '</small><span class="hh-bb"><i style="width:' + Math.round(100 * sb / mx) + '%"></i></span><b>' + ub + '</b></div>'; };
+      cmp = line(me.pos, op.pos, me.pos + '위', op.pos + '위', '순위', nT + 1 - me.pos, nT + 1 - op.pos);
+      if (me.points != null && op.points != null) cmp += line(0, 0, me.points, op.points, '승점', me.points, op.points);
+      if (myForm.length >= 3 && opForm.length >= 3) cmp += line(0, 0, fp(myForm), fp(opForm), '최근 ' + Math.min(myForm.length, opForm.length) + '경기', fp(myForm), fp(opForm));
+      cmp = '<div class="hh-cmp"><div class="hh-ch">두 팀 비교</div>' + cmp + '</div>';
+    }
     var sch = window.YG && window.YG.sched;
-    var checkSummary = state.hhChk && sch && sch.checkCounts ? sch.checkCounts(state.hhChk, true) : '우리 쪽 · 상대 · 신문 한 번에';
-    var c2 = hhCheck(state.hhChk);
+    var checkSummary = state.hhChk && sch && sch.checkCounts ? sch.checkCounts(state.hhChk, true) : '';
+    var acts = held ? '<button type="button" class="hh-btn" data-go="matches">일정 · 리포트</button>'
+      : '<button type="button" class="hh-btn pri" data-hhone="1"' + (checkSummary ? ' title="' + esc(String(checkSummary).replace(/<[^>]+>/g, '')) + '"' : '') + '>경기 전 한 장</button><button type="button" class="hh-btn" data-go="game">상대 분석</button>';
+    var c1 = '<div class="hh-c hh-m"><h4><span class="hh-side ' + (nx.home ? 'home' : 'away') + '">' + (nx.home ? '홈' : '원정') + '</span>' + (entry && pre0 && nx.league ? '리그 개막전' : dd === 0 ? '오늘 경기' : '다음 경기') + (held ? '<span class="ef-stale">이전 일정 · 갱신 대기</span>' : '<span data-ef-opp></span>') + (nx.comp ? ' · ' + esc(nx.comp) : '') + (bm && !held ? '<button type="button" class="hh-all" data-bmopen="1">빅매치 특집 →</button>' : '') + '<span class="hh-acts">' + acts + '</span></h4>'
+      + '<div class="hh-vs">' + side(us, me, myForm, 'us') + '<div class="hh-big"><strong>' + big + '</strong>' + (dd != null && dd > 0 ? '<small>' + esc(String(nx.date).slice(5, 10).replace('-', '.')) + '</small>' : '') + h2h + '</div>' + side(nx.opp, op, opForm, 'op') + '</div>'
+      + (chips.length ? '<div class="hh-chips">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '')
+      + (cmp || (chips.length ? '' : '<p class="hh-wait">' + (pre0 ? '첫 리그 경기가 끝나면 순위 · 상대 최근 경기 · \'이기면\'이 여기 나와요' : !T.length ? '순위표를 아직 못 읽었어요 · 다음 읽기 때 순위와 상대 최근 경기가 채워져요' : '상대 최근 경기와 맞대결 기록이 아직 없어요') + '</p>')) + '</div>';
     var tip = '', tp = null; try { tp = coachDayTips(d)[0]; tip = tp ? String(tp.short || tp.text || '').replace(/<[^>]+>/g, '') : ''; } catch (e) { }
-    function task(attr, label, note, primary) {
-      return '<button type="button" class="hh-a' + (primary ? ' hh-pri' : '') + '" ' + attr + '><b>' + label + '</b><small>' + esc(note) + '</small></button>';
-    }
-    var squad = task('data-go="squad"', '선수단 점검', '선발 변경은 FM에서', held);
-    var c3 = '<div class="hh-c hh-n"><h4><i>3</i>다음 할 일</h4>'
-      + (held ? squad + task('data-go="matches"', '일정 · 리포트', '매치센터') + task('data-bfall="1"', '감독 체크리스트', '부상 · 계약 · 약속')
-        : task('data-hhone="1"', '경기 전 한 장 보기', checkSummary, true) + task('data-go="game"', '상대 분석', '매치센터')
-          + (entry ? squad : '<div class="hh-a hh-fm"><b>FM에서 경기 시작</b><small>준비 끝나면 FM에서 진행해요</small></div>'))
-      + (tip ? '<p class="hh-tip"><b>비서</b> ' + esc(tip) + fmGoTag(tp) + '</p>' : '') + '</div>';
-    return '<div class="card v6-lead hh">' + c1 + c2 + c3 + '</div>';
+    var foot = (entry || '') + '<button type="button" class="hh-btn" data-go="squad">선수단 점검</button><small>선발 변경은 FM에서</small>';
+    var c2 = hhCheck(state.hhChk, tip, tp, foot);
+    var cc = /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '';
+    return '<div class="card v6-lead hh hh-a2"' + (cc ? ' style="--club:' + cc + '"' : '') + '>' + c1 + c2 + '</div>';
   }
 
   function sidePpg(r) {

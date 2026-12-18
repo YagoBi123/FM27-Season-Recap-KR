@@ -358,6 +358,19 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .gx7-today .lr-sides .lrs-col+.lrs-col{padding:12px 0 0;border:0;border-top:1px solid var(--gx-line)}
 }
 .gx7-today .lr-weather{container:lrwx / inline-size;cursor:pointer}
+.gx7-today .lr-fold>summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;list-style:none;cursor:pointer;padding:10px 16px;border:1px solid var(--gx-line);border-radius:4px;background:var(--gx-panel)}
+.gx7-today .lr-fold>summary::-webkit-details-marker{display:none}
+.gx7-today .lr-fold>summary:before{content:"▸";color:var(--gx-acc);font-weight:800}
+.gx7-today .lr-fold[open]>summary:before{content:"▾"}
+.gx7-today .lr-fold>summary b{font-size:15px}.gx7-today .lr-fold>summary span{color:var(--gx-muted);font-size:14px}
+.gx7-today .lr-fold>summary small{margin-inline-start:auto;color:var(--gx-muted);font-size:13px}
+.gx7-today .lr-fold[open]>summary small{visibility:hidden}
+.gx7-today .lr-weather .lr-ppg{display:block;width:78%;height:6px;border-radius:3px;background:var(--gx-line);overflow:hidden;margin-top:2px}
+.gx7-today .lr-weather .lr-ppg>i{display:block;height:100%;background:var(--gx-acc)}
+.gx7-today .lr-weather .lr-ppgn{font-size:max(12px,.8em);color:var(--gx-muted)}
+.gx7-today .lr-weather .lr-month.lr-best{padding-bottom:6px;box-shadow:inset 0 0 0 2px var(--gx-acc);background:radial-gradient(circle at 50% 22%,color-mix(in srgb,var(--gx-acc) 22%,transparent),transparent 62%);border-radius:4px}
+.gx7-today .lr-alone .lr-total strong{font-size:clamp(28px,2.4cqi,40px)}
+.gx7-today .lr-alone .lr-key{margin-top:auto}
 .gx7-today .lr-weather .lr-months{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex:1}
 .gx7-today .lr-weather .lr-month{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:4px;padding:2px;border:none;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;font:inherit;line-height:1.25;min-width:0;letter-spacing:-.3px;white-space:normal;color:var(--gx-ink)}
 .gx7-today .lr-weather .lr-month+.lr-month{border-inline-start:1px solid var(--gx-line)}
@@ -747,9 +760,11 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         const pos = q.pos ? (now ? '현재 ' : '월말 ') + q.pos + '위' : '';
         const wdl = q.W + '승 ' + q.D + '무 ' + q.L + '패';
         const tip = [q.key, label, wdl, pos, '경기당 ' + fmt(q.ppg, 2) + '점', '월 상세 보기'].filter(Boolean).join(' · ');
-        return '<button type="button" data-spk="' + q.key + '" class="lr-month lr-' + kind + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
-          '<b>' + month(q) + (now ? ' · 현재' : '') + '</b>' + icon(kind) + '<strong>' + label + '</strong>' +
-          '<span>' + wdl + '</span>' + (pos ? '<b>' + pos + '</b>' : '') + '</button>';
+        const top = best === q && visible.length > 1;   // home-a2-v1 (jacob 12-19 '2,4 둘다'): ④ = best month framed + 경기당 승점 gauge
+        return '<button type="button" data-spk="' + q.key + '" class="lr-month lr-' + kind + (top ? ' lr-best' : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+          '<b>' + month(q) + (top ? ' · 최고' : now ? ' · 진행 중' : '') + '</b>' + icon(kind) + '<strong>' + label + '</strong>' +
+          '<span>' + wdl + '</span><i class="lr-ppg"><i style="width:' + Math.round(100 * Math.min(3, q.ppg) / 3) + '%"></i></i><small class="lr-ppgn">경기당 ' + fmt(q.ppg, 2) + '</small>' +
+          (pos ? '<b>' + pos + '</b>' : '') + '</button>';
       }).join('');
       const a = visible[visible.length - 2], b = visible[visible.length - 1];
       const delta = a && a.pos && b.pos ? a.pos - b.pos : null;
@@ -763,6 +778,13 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     function lrCluster(rows, s) {
       if (!rows) return '';
       const pts = +s.points, other = rows.filter(r => !r.mine && Math.abs(r.points - pts) <= 3);
+      if (!other.length) {   // home-a2-v1: nobody within 3 → one short card instead of an empty chart
+        const gaps = rows.filter(r => !r.mine && valid(r.points)).map(r => Math.abs(r.points - pts));
+        const g = gaps.length ? Math.min(...gaps) : null;
+        return '<div class="lr-card lr-cluster lr-alone">' + lrCap('POINTS CLUSTER','승점 3점 이내') +
+          '<div class="lr-total"><strong>없음</strong><div>' + (g != null ? '가장 가까운 팀과 ' + g + '점' : '') + '<b>' + (+s.position === 1 ? '혼자 달리는 중' : '혼자 떨어져 있어요') + '</b></div></div>' +
+          '<div class="lr-key">3점 안으로 들어오는 팀이 생기면 여기 그려져요</div></div>';
+      }
       const unequal = other.some(r => +r.played !== +s.played);
       const lo = Math.max(pts-3, Math.min(0, ...rows.map(r => +r.points)));
       const hi = Math.min(pts+3, Math.max(pts, ...rows.map(r => Math.max(3*r.played,+r.points))));
@@ -841,9 +863,19 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = lrDetail(template, original, rows, sides, weather);
-      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad) +
-        (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
+      // home-a2-v1 (jacob 12-19 A+): the LEAGUE REPORT strip repeated 리그 경쟁 → the whole report sits in one fold; its summary keeps the record in one line
+      const st = d.status || {}, gd = st.goalsFor - st.goalsAgainst;
+      let shut = false; try { shut = localStorage.getItem('yagobi.lrFold') === '0'; } catch (_) { }
+      const line = [fmt(st.played) + '경기', [st.won, st.drawn, st.lost].every(lrInt) ? st.won + '승 ' + st.drawn + '무 ' + st.lost + '패' : '',
+        lrInt(st.goalsFor) && lrInt(st.goalsAgainst) ? '득실 ' + (gd > 0 ? '+' : '') + gd : ''].filter(Boolean).join(' · ');
+      return '<section class="gx7 gx7-today lr-desk"><details class="lr-fold"' + (shut ? '' : ' open') + '><summary><b>시즌 리포트 더 보기</b><span>' +
+        esc([d.division, d.season].filter(Boolean).join(' ') + ' · ' + line) + '</span><small>접어 두면 이 한 줄만 남아요</small></summary>' + top + lrBoards(squad) +
+        (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</details></section>';
     }
+    document.addEventListener('toggle', function (e) {
+      const t = e.target;
+      if (t && t.classList && t.classList.contains('lr-fold')) try { localStorage.setItem('yagobi.lrFold', t.open ? '1' : '0'); } catch (_) { }
+    }, true);
     // A single delegated handler, installed once with the module. Clicks still use data-go.
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;

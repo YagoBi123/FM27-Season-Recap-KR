@@ -18,7 +18,7 @@
   function tag(l,c){return '<span class="g61-tag" style="color:'+color(c)+'">'+e(l)+'</span>';}
   function empty(l){return div('empty',e(l||'기록을 기다리고 있습니다.'));}
   function head(i,t,s,r){
-    return div('head','<b>'+e(('0'+i).slice(-2))+'</b><strong>'+e(t)+'</strong>'+(s?'<small>'+e(s)+'</small>':'')+(r?div('right',r):''));
+    return div('head',(i==null?'':'<b>'+e(('0'+i).slice(-2))+'</b>')+'<strong>'+e(t)+'</strong>'+(s?'<small>'+e(s)+'</small>':'')+(r?div('right',r):''));
   }
   function panel(i,t,s,h,r){return div('panel',head(i,t,s,r)+div('content',h||empty()));}
   function tile(l,v,s,fig){return div('tile',div('text','<span>'+e(l)+'</span><strong>'+e(v==null?'—':v)+'</strong>'+(s?'<small>'+e(s)+'</small>':''))+(fig||''));}
@@ -83,6 +83,7 @@
   }
   var K={e:e,n:n,grid:grid,head:head,panel:panel,tile:tile,tag:tag,form:form,bar:bar,bars:bars,ring:ring,spark:spark,pitch:pitch,chip:chip,heat:heat,empty:empty,
     row:function(h){return div('row',h);},between:function(h){return div('between',h);}};
+  // home-a2-v1 (jacob 12-19 'A느낌좋다 더 업글해바'): 시즌 줄 = 리그 경쟁 (차이 막대 · 기록 · 진행) · 그다음 일정 (상대 순위 색 · 고비) · 시즌 흐름 (승점 페이스 선). Numbers once; no 01/02/03.
   add('now', function (root, d, K, Y) {
     var skin = document.documentElement.getAttribute('data-uiskin'), s = d.status || {}, m = d.liveMatch && d.liveMatch.match;
     if (skin === 'pixel-town' || d.phase === 'review' || d.seasonComplete || (m && m.live) ||
@@ -93,46 +94,75 @@
     var table = Array.isArray(d.table) ? d.table.filter(function (x) { return x && x.team; }) : [];
     var mine = table.find(function (x) { return x.mine; });
     if (mine && (n(mine.points) !== pts || n(mine.pos) !== pos || n(mine.played) !== played)) table = [];
-    if(d._tableOld)table=[];
+    if (d._tableOld) table = [];
+    var size = table.length || n(s.size) || 0, total = left !== null && left >= 0 ? played + left : null;
     var near = mine && table.find(function (x) { return !x.mine && n(x.pos) === (pos === 1 ? 2 : pos - 1); });
-    var gap = near && n(near.points) !== null ? Math.abs(near.points - pts) : null;
+    var gap = near && n(near.points) !== null ? pts - near.points : null;
     var chase = pos > 1 && near && near.zone === 'up' && mine.zone !== 'up';
-    function kpi(l, v, u) { return '<div><span>' + e(l) + '</span><strong>' + e(v) + '<small>' + u + '</small></strong></div>'; }
+    function kpi(l, v, u, c) { return '<div><span>' + e(l) + '</span><strong' + (c ? ' style="color:var(--g61-' + c + ')"' : '') + '>' + e(v) + '<small>' + u + '</small></strong></div>'; }
     var race = '<div class="g61-places">' + kpi('순위', pos, '위') + kpi('승점', pts, '점') +
-      (gap !== null ? (gap === 0 ? kpi(chase ? '승격권과' : near.pos + '위와', '승점', '동률') : kpi(chase ? '승격권과 차이' : near.pos + '위와 차이', gap, '점')) : '') +
-      (left !== null && left >= 0 ? K.ring(100 * played / (played + left), played + '/' + (played + left), 'a') : '') + '</div>';
-    race += K.between('<span>' + e(gap === null ? d.division || d.club : near.team + ' ' + near.points + '점') + '</span>' +
-      K.tag(left === null || left < 0 ? played + '경기 완료' : left + '경기 남음', 'a'));
+      (gap !== null ? kpi(chase ? '승격권과' : near.pos + '위와', gap === 0 ? '동률' : (gap > 0 ? '+' : '') + gap, gap === 0 ? '' : '점', gap > 0 ? 'g' : gap < 0 ? 'r' : 'muted') : '') + '</div>';
+    if (gap !== null) {
+      var top = Math.max(pts, near.points, 1) * 1.08, us = 100 * pts / top, th = 100 * near.points / top;
+      race += '<div class="g61-gap"><i class="me" style="width:' + us.toFixed(1) + '%"><b>우리 ' + e(pts) + '</b></i><i class="mk" style="left:' + th.toFixed(1) + '%"></i>' +
+        (Math.abs(us - th) >= 16 ? '<span style="' + (th > 30 ? 'right:' + (100 - th + 1).toFixed(1) + '%' : 'left:' + (th + 1).toFixed(1) + '%') + '">' + e(near.pos + '위 ' + near.points) + '</span>' : '') + '</div>' +
+        '<small class="g61-gapn">흰 선 = ' + e(near.pos + '위 ' + near.team + ' ' + near.points + '점') + '</small>';
+    }
+    var w = n(s.won), dr = n(s.drawn), l = n(s.lost), gf = n(s.goalsFor), ga = n(s.goalsAgainst), ppg = pts / played;   // league table points ÷ league games (status.ppg can count other comps)
+    race += '<div class="g61-kv">' + (w != null && dr != null && l != null ? '<div><span>전적</span><b>' + w + '-' + dr + '-' + l + '</b></div>' : '') +
+      (gf != null && ga != null ? '<div><span>득실</span><b>' + gf + ' : ' + ga + '</b></div>' : '') +
+      '<div><span>경기당 승점</span><b>' + ppg.toFixed(2) + '</b></div>' + (left !== null && left >= 0 ? '<div><span>남은 경기</span><b>' + left + '</b></div>' : '') + '</div>';
+    if (total) race += '<div class="g61-prog"><div><span>시즌 진행 ' + played + ' / ' + total + '</span><span>' + Math.round(100 * played / total) + '%</span></div>' + K.bar(100 * played / total, 'a') + '</div>';
     var f = String((mine && table.length && mine.form) || s.form || '').slice(-5);
-    var first = K.panel(1, chase ? '승격 경쟁' : '리그 경쟁', '', race, /^[WDL]+$/.test(f) ? K.form(f,true) : '');
+    var first = K.panel(null, chase ? '승격 경쟁' : '리그 경쟁', e(d.division || ''), race, /^[WDL]+$/.test(f) ? K.form(f, true) : '');
     var fixtures = !d._nxHeld && Array.isArray(d.next) ? d.next.filter(function (x) { return x && x.opp; }) : [];
     var nxDup = fixtures.length > 1 && root.querySelector(':scope > .card.hh');   // Fable FIX-2: 다음 경기 card shows the first one
     fixtures = fixtures.slice(nxDup ? 1 : 0, nxDup ? 4 : 3);
-    var list = fixtures.map(function (x) {
-      var t = x.league && table.find(function (r) { return r.team === x.opp; });
-      var side = x.home == null ? '—' : x.home ? '홈' : '원정';
-      return '<div class="g61-date"><time>' + e(String(x.date || '—').replace(/^\d{4}-(\d\d)-(\d\d).*$/, '$1.$2')) +
-        '</time>' + K.tag(side, x.home ? 'g' : 'b') + K.chip(x.opp, true) + '<b>' + e(x.opp) +
-        '</b><span>' + e(t && n(t.pos) > 0 ? t.pos + '위' + (n(t.points) === null ? '' : ' · ' + t.points + '점') : x.comp || '') + '</span></div>';
+    var hard = null;
+    var stops = fixtures.map(function (x) {
+      var t = x.league !== false && table.find(function (r) { return r.team === x.opp; }), tp = t && n(t.pos) > 0 ? +t.pos : null;
+      var lv = tp == null || !size ? 'x' : tp <= Math.max(2, Math.ceil(size / 4)) ? 'hard' : tp <= Math.ceil(size * .6) ? 'mid' : 'easy';
+      if (lv === 'hard' && (!hard || tp < hard.tp)) hard = { tp: tp, opp: x.opp, date: x.date };
+      var side = x.home == null ? '' : x.home ? '홈' : '원정';
+      return '<div class="g61-stop ' + lv + '">' + K.chip(x.opp, true) + '<small>' + e(String(x.date || '—').replace(/^\d{4}-(\d\d)-(\d\d).*$/, '$1.$2')) + (side ? ' · ' + side : '') + '</small><b>' + e(x.opp) + '</b><span>' +
+        e(tp ? tp + '위' + (n(t.points) === null ? '' : ' · ' + t.points + '점') : x.comp || '') + '</span></div>';
     }).join('');
-    var games = K.panel(2, nxDup ? '그다음 일정' : '다가오는 일정', '', list || K.empty(d._nxHeld ? '상대 확인 중' : '다음 경기 일정 대기 중'),
+    var games = K.panel(null, nxDup ? '그다음 일정' : '다가오는 일정', '', stops ? '<div class="g61-stops n' + fixtures.length + '">' + stops + '</div>' +
+        (hard ? '<div class="g61-hard">⚠ <b>고비는 ' + e(String(hard.date || '').replace(/^\d{4}-(\d\d)-(\d\d).*$/, '$1.$2') + ' ' + hard.opp) + '</b> · ' + hard.tp + '위 상대</div>' : '') +
+        '<div class="g61-leg"><span><i class="easy"></i>쉬움</span><span><i class="mid"></i>보통</span><span><i class="hard"></i>고비</span><small>테두리 색 = 상대 순위</small></div>'
+      : K.empty(d._nxHeld ? '상대 확인 중' : '다음 경기 일정 대기 중'),
       '<button type="button" class="g61-to" data-go="matches">전체 일정 ↗</button>');
-    var rounds = d.chart && d.chart.rounds, end = 0, map = Object.create(null), curve = [];
-    if (Array.isArray(rounds)) rounds.forEach(function (r) {
-      if (!r) return;
-      var a = n(r.round), b = n(r.pos);
-      if (Number.isSafeInteger(a) && a > 0 && Number.isInteger(b) && b > 0) { map[a] = b; end = Math.max(end, a); }
-    });
-    if (end > played + 1) end = 0;
-    var start = Math.max(1, end - 9);
-    for (var i = start; i <= end; i++) curve.push(map[i] || null);
-    var from = curve.findIndex(Boolean), plot = K.empty('순위 기록이 두 경기 이상 쌓이면 표시됩니다.');
-    if (from >= 0 && end > start + from) {
-      start += from;
-      plot = K.spark(curve.slice(from), 'a', true) +
-        K.between('<span>' + start + 'R · ' + map[start] + '위</span><b>' + end + 'R · ' + map[end] + '위</b>');
+    // 시즌 흐름 = our real points curve by round + the rival's average pace (only their current total is known) + dashed projection at today's pace.
+    var rounds = d.chart && d.chart.rounds, cur = [];
+    if (Array.isArray(rounds)) rounds.forEach(function (r) { var a = r && n(r.round), p = r && n(r.points); if (Number.isSafeInteger(a) && a > 0 && a <= played + 1 && p != null) cur[a] = p; });
+    var plot = K.empty('리그 경기가 두 번 이상 쌓이면 그려져요.'), sideTag = '';
+    var lastR = cur.length - 1;
+    if (lastR >= 2 && total) {
+      var xs = function (r) { return 34 + 340 * r / total; }, proj = Math.round(pts / played * total);
+      var rv = gap !== null ? near : null, rvProj = rv ? Math.round(rv.points / played * total) : null;
+      var hi = Math.max(proj, rvProj || 0, 1) * 1.06, ys = function (p) { return 168 - 150 * p / hi; };
+      var pts2 = ['34,168'], last = 0;
+      for (var r = 1; r <= lastR; r++) if (cur[r] != null) { pts2.push(xs(r).toFixed(1) + ',' + ys(cur[r]).toFixed(1)); last = r; }
+      var nowX = xs(last).toFixed(1), nowY = ys(cur[last]).toFixed(1), endX = xs(total).toFixed(1);
+      var svg = '<svg class="g61-pace" viewBox="0 0 420 190" role="img" aria-label="' + e('승점 ' + cur[last] + ' · 이 속도면 ' + proj + '점') + '">' +
+        '<rect x="' + nowX + '" y="10" width="' + (xs(total) - xs(last)).toFixed(1) + '" height="158" fill="currentColor" opacity=".03"/>' +
+        '<path d="M34 168H' + endX + '" stroke="var(--g61-line)"/><path d="M' + nowX + ' 10V168" stroke="var(--g61-line)" stroke-dasharray="3 3"/>' +
+        '<text x="' + (+nowX + 4) + '" y="22">지금 ' + last + 'R</text>' +
+        (rv ? '<path d="M34 168L' + nowX + ' ' + ys(rv.points).toFixed(1) + '" stroke="var(--g61-muted)" stroke-width="2.5" fill="none"/><path d="M' + nowX + ' ' + ys(rv.points).toFixed(1) + 'L' + endX + ' ' + ys(rvProj).toFixed(1) + '" stroke="var(--g61-muted)" stroke-width="2" stroke-dasharray="6 5" fill="none"/>' +
+          '<text x="' + (+endX + 5) + '" y="' + (ys(rvProj) + 4).toFixed(1) + '">' + rvProj + '</text>' : '') +
+        '<polygon points="' + pts2.join(' ') + ' ' + nowX + ',168" fill="var(--g61-a)" opacity=".13"/><polyline points="' + pts2.join(' ') + '" stroke="var(--g61-a)" stroke-width="3.5" fill="none" stroke-linejoin="round"/>' +
+        '<path d="M' + nowX + ' ' + nowY + 'L' + endX + ' ' + ys(proj).toFixed(1) + '" stroke="var(--g61-a)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>' +
+        '<circle cx="' + nowX + '" cy="' + nowY + '" r="5" fill="var(--g61-a)"/>' +
+        '<text class="a" x="' + (+nowX - 8) + '" y="' + (+nowY - 9) + '" text-anchor="end">' + cur[last] + '</text>' +
+        '<text class="a" x="' + (+endX + 5) + '" y="' + (ys(proj) + 4).toFixed(1) + '">' + proj + '</text>' +
+        '<text x="34" y="184">1R</text><text x="' + endX + '" y="184" text-anchor="end">' + total + 'R</text></svg>';
+      plot = svg + '<div class="g61-pleg"><span><i style="background:var(--g61-a)"></i>우리 경기당 ' + ppg.toFixed(2) + '</span>' +
+        (rv ? '<span><i style="background:var(--g61-muted)"></i>' + e(rv.pos + '위 ' + rv.team) + ' ' + (rv.points / played).toFixed(2) + '</span>' : '') + '<small>점선 = 지금 속도 그대로</small></div>';
+      sideTag = K.tag('예상 ' + proj + '점', 'g');
+      var lead = 0; for (var q = last; q >= 1; q--) { var rr = rounds.find(function (x) { return x && +x.round === q; }); if (rr && +rr.pos === pos) lead++; else break; }
+      if (lead >= 3 && pos <= 3) plot += '<div class="g61-lead">📌 <b>' + (last - lead + 1) + 'R부터 계속 ' + pos + '위</b><span> · ' + lead + '경기째</span></div>';
     }
-    return { at: at, after: true, html: K.grid('1.12fr 1.1fr 1fr', first + games + K.panel(3, '순위 흐름', '', plot)) };
+    return { at: at, after: true, html: K.grid('1.2fr 1fr 1fr', first + games + K.panel(null, '시즌 흐름', '이 속도면 시즌 끝에', plot, sideTag)) };
   });
   // 1403 / Follow the original next-match tab. The live board and alternate layouts keep their own renderers.
   add('game', function (root, d, K, Y) {

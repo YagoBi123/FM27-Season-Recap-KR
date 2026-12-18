@@ -336,3 +336,37 @@ html[data-uiskin="pixel-town"] body.v6:not(.reportmode):not(.vw-now) #main:has(>
 @container(min-width:1201px){.g61-solo .g61-min.g61-no-mood{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) minmax(63px,.4fr) 3.4em}.g61-solo .g61-min.g61-no-mood.g61-no-fit{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) 3.4em}}
 @container(max-width:1200px){.g61-min.g61-no-mood{grid-template-columns:minmax(0,1fr) 85px 68px 41px}.g61-min.g61-no-mood.g61-no-fit{grid-template-columns:minmax(0,1fr) minmax(85px,.7fr) 41px}}
 .g61-solo{max-width:1080px}
+/* home-a2-v1: 시즌 줄 (리그 경쟁 · 일정 · 시즌 흐름) */
+.g61-now .g61-places strong{font-size:clamp(26px,2.3vw,44px)}
+.g61-gap{position:relative;height:28px;border-radius:3px;background:var(--g61-soft);margin-top:4px}
+.g61-gap>i{position:absolute;top:0;bottom:0;display:block;border-radius:3px}
+.g61-gap>i.me{left:0;background:linear-gradient(90deg,color-mix(in srgb,var(--g61-a) 22%,transparent),var(--g61-a))}
+.g61-gap>i.me>b{font-style:normal;position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:800;color:var(--g61-panel);white-space:nowrap}
+.g61-gap>i.mk{width:3px;background:var(--g61-ink);border-radius:0}
+.g61-gap>span{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--g61-ink);white-space:nowrap;text-shadow:0 1px 2px #0008}
+.g61-gapn{font-size:13px;color:var(--g61-muted)}
+.g61-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));border:1px solid var(--g61-line);border-radius:calc(var(--g61-radius)*.5)}
+.g61-kv>div{padding:8px 11px;border-inline-end:1px solid var(--g61-line)}.g61-kv>div:last-child{border:0}
+.g61-kv span{display:block;font-size:12.5px;color:var(--g61-muted)}.g61-kv b{font-size:clamp(16px,1.1vw,20px)}
+.g61-prog>div{display:flex;justify-content:space-between;font-size:13px;color:var(--g61-muted);margin-bottom:5px}
+.g61-stops{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:4px}
+.g61-stops.n2{grid-template-columns:repeat(2,1fr)}.g61-stops.n1{grid-template-columns:1fr}
+.g61-stops:before{content:"";position:absolute;left:16%;right:16%;top:31px;height:3px;background:var(--g61-line)}
+.g61-stops.n1:before{display:none}
+.g61-stop{position:relative;display:grid;justify-items:center;text-align:center;gap:2px}
+.g61-stop .g61-chip{width:54px;height:54px;border-radius:50%;clip-path:none;font-size:14px;font-weight:800;border:3px solid var(--g61-line);background:var(--g61-soft);box-shadow:none;margin-bottom:6px}
+.g61-stop.easy .g61-chip{border-color:var(--g61-g)}.g61-stop.mid .g61-chip{border-color:var(--g61-a)}
+.g61-stop.hard .g61-chip{border-color:var(--g61-r);box-shadow:0 0 0 5px color-mix(in srgb,var(--g61-r) 16%,transparent)}
+.g61-stop small{font-size:13px;color:var(--g61-muted)}.g61-stop b{font-size:15px}.g61-stop span{font-size:12.5px;color:var(--g61-muted)}
+.g61-stop.hard span{color:var(--g61-r)}
+.g61-hard{font-size:13.5px;padding:8px 11px;border-radius:calc(var(--g61-radius)*.5);background:color-mix(in srgb,var(--g61-r) 10%,transparent);border:1px solid color-mix(in srgb,var(--g61-r) 32%,transparent)}
+.g61-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--g61-muted);align-items:center}
+.g61-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:4px}
+.g61-leg i.easy{background:var(--g61-g)}.g61-leg i.mid{background:var(--g61-a)}.g61-leg i.hard{background:var(--g61-r)}
+.g61-leg small{margin-inline-start:auto}
+.g61-pace{display:block;width:100%;height:auto;max-height:220px;color:var(--g61-ink)}
+.g61-pace text{fill:var(--g61-muted);font-size:12px;font-family:inherit}.g61-pace text.a{fill:var(--g61-a);font-weight:800;font-size:14px}
+.g61-pleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;align-items:center}
+.g61-pleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px}
+.g61-pleg small{margin-inline-start:auto;color:var(--g61-muted)}
+.g61-lead{font-size:13.5px;padding:8px 11px;border-radius:calc(var(--g61-radius)*.5);background:var(--g61-soft)}.g61-lead span{color:var(--g61-muted)}
