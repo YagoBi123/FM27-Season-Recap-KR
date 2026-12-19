@@ -652,7 +652,7 @@
     if (!pr) {
       pr = document.createElement('div'); pr.id = 'y5Preview'; pr.className = 'st-opt';
       pr.setAttribute('data-sttxt', '새 야고비 구버전 돌아가기 5방 6방 메뉴 화면');
-      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>새 야고비는 방이 5개예요. 구버전은 이전 메뉴와 테마로 돌아가요.</small></span><div class="seg"><button type="button" data-y5preview="0">구버전</button><button type="button" data-y5preview="1">새 야고비</button></div>';
+      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>메뉴를 바꾸면 마지막으로 쓴 테마도 돌아와요.</small></span><div class="seg"><button type="button" data-y5preview="0">이전 메뉴</button><button type="button" data-y5preview="1">새 야고비 · 5방</button></div>';
       g.insertBefore(pr, g.firstChild);
       pr.onclick = function (e) {
         var b = e.target.closest('[data-y5preview]'); if (!b) return;

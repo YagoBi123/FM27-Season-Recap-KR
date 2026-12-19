@@ -61,7 +61,7 @@
       esc(h.club && h.club!==d.club ? h.club : h.division || h.club || '—')+'</span><b>'+esc(h.position || '—')+'</b></div>').join('');
     return panel('감독 경력', (rows || muted('시즌 기록이 쌓이면 여기에 표시합니다.'))+
       '<div class="y5l-about"><b>기록은 그대로 이어집니다.</b><p>이적시장은 팀에서, 클럽하우스는 라운지에서 찾을 수 있어요.</p>'+
-      '<p>설정 → 화면에서 언제든 먹빛 · 구버전을 선택할 수 있어요.</p></div>');
+      '<p>설정 → 화면에서 언제든 먹빛 클래식을 선택할 수 있어요.</p></div>');
   }
   function intro() {
     if (!active() || guide?.open) return;
@@ -72,7 +72,7 @@
     n.id = 'y5Guide'; n.setAttribute('aria-labelledby','y5GuideTitle'); n.setAttribute('aria-modal','true');
     n.innerHTML = '<div class="y5l-heading"><div><span>새 야고비 · 7.0</span><h2 id="y5GuideTitle">다섯 방으로 시작하기</h2></div>'+
       '<button type="button" autofocus data-y5l-close aria-label="닫기">✕</button></div><div class="y5l-grid">'+clubCard(d,mine)+routeCard()+careerCard(d,mine)+
-      '</div><div class="y5l-foot"><button type="button" data-y7-old>구버전으로 돌아가기</button>'+
+      '</div><div class="y5l-foot"><button type="button" data-y7-old>이전 메뉴로</button>'+
       '<button type="button" data-y5l-settings>설정 열기</button><button type="button" data-y5l-close>현재 화면 보기'+arrow+'</button></div>';
     n.addEventListener('cancel',e=>{e.preventDefault();closeGuide();});
     n.addEventListener('keydown',e=>e.stopPropagation());
@@ -152,7 +152,7 @@
     if (!active() || !api?.home || api.home.querySelector('#y5Prefs')) return;
     const target = document.createElement('div'); target.id='y5Prefs';
     const help = {
-      guide:'다섯 방과 현재 구단 보기', '#y5Preview':'새 야고비 5방 · 먹빛 구버전 6방', '[data-stkeys]':'방 이동 · 경기 창 단축키',
+      guide:'다섯 방과 현재 구단 보기', '#y5Preview':'새 야고비 5방 · 이전 메뉴', '[data-stkeys]':'방 이동 · 경기 창 단축키',
       screen:'화면 배율 · 글꼴 · 접근성', noti:'큰 팝업과 작은 알림 따로 고르기', basic:'FM과 함께 시작하거나 닫기',
       '[data-stbackup]':'카드 · 업적 · 설정 내보내기', '[data-nsdiag]':'창 전환과 연결 상태 확인', '[data-nshelp]':'자주 묻는 질문과 기록 위치'
     };
@@ -205,7 +205,7 @@
       try { unseen=localStorage.getItem(seen)!=='1'; } catch (_) {}
       if(unseen){
         const b=document.createElement('button');b.id='y7QuickBack';b.type='button';
-        b.textContent='구버전으로 돌아가기';b.onclick=()=>B.choose7('yg6-legacy');
+        b.textContent='이전 메뉴로';b.onclick=()=>B.choose7('yg6-legacy');
         document.querySelector('#y5Rail .y5-tabs')?.prepend(b);
       }
     }

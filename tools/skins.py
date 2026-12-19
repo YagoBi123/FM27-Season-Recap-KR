@@ -417,7 +417,7 @@ def list_js(skins):
     if any(s['id'] == 'ink-seven' for s in arr):
         arr.sort(key=lambda s: s['id'] != 'ink-seven')
         for s in arr:
-            if s['id'] == 'claude-classic': s['name'] = '먹빛 · 구버전'
+            if s['id'] == 'claude-classic': s['name'] = '먹빛 클래식'
     return json.dumps(arr, ensure_ascii=False, separators=(',', ':'))
 BEGIN, END = '/*SKINS:BEGIN*/', '/*SKINS:END*/'
 
