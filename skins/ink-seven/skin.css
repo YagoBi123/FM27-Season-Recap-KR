@@ -1,4 +1,4 @@
-/* 먹빛 — 책등·금박·주인(朱印). 서체는 운영체제에 있는 것만 쓴다. */
+/* 먹빛 · 운영체제 기본 서체 */
 body {
  --i-serif:"Noto Serif KR",Georgia,"AppleMyungjo","Batang","바탕",serif;
  --i-gold:#efc477;--i-brass:#ad8a50;--i-edge:#78613e;--i-warm:#332f25;
@@ -309,7 +309,7 @@ body.yg5 #view-story .ol-s-daily :is(.ol-by,.ol-folio,.ol-scrapb,.ol-iby,.ol-iki
  body.yg5 #y5Lounge .y5l-h button{gap:2px}
  body.yg5 #view-story .ol-vhead{flex-wrap:wrap}
 }
-/* 모의 창과 실제 창이 쓰는 동일한 기본 골·비서·팬 채팅. 기록 판은 바깥 테두리만 변경한다. */
+/* 기본 골·비서·팬 채팅과 기록 판 테두리 */
 html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gw.gs-band:not([class*=" gi-"]) {
  --g1:var(--panel);--g2:var(--i-slab);--gt:var(--ink);--gs:var(--i-edge);
  --tc:var(--i-brass)!important;--b1:var(--i-gold);--b2:var(--ink);--b3:var(--i-red)
@@ -432,7 +432,7 @@ html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[data-
 }
 html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[data-ys-pp],[data-ys-goal],[data-ys-other]) #ovRoot #ovHead .ov-move button.ov-undo{color:var(--ink)!important;background:var(--soft)!important}
 
-/* 화면 높이에 맞춰 순위표 행 단위를 맞춘다. 순위표 스크롤과 고정 열 제목은 유지. */
+/* 순위표 행 높이 · 스크롤과 고정 열 유지 */
 @supports(height:1cqh){
  @media(min-width:1161px){
   body.yg5 #y5Desk .yd-league .yd-body,body.yg5 #y5Match.ym-prep .ym-league .ym-scroll{container-type:size;--i-rows:15;--i-games:12}
@@ -472,3 +472,6 @@ body.yg5 .ol-c-whistle i{color:white!important}
 body.yg5 .ol-daily .ol-kpi>div>span{color:#40301f!important;font-size:13px!important}
 body.yg5 .g61-c-shirt>span>i{color:#211908!important;background:#efcb80!important}
 body.yg5 #main h3 small :is(button.link,button.linkbtn){color:#ffdda1!important;background:#302718!important;font-size:13px!important}
+body.v6.yg5 #main .mt-stake .hx-stk .l>b{color:var(--i-red)!important}
+body.v6.yg5 #main .ytable .ovr-cell>em.up{color:var(--i-jade)!important}
+body.v6.yg5 #main .trn-tips .trn-tip>i{color:var(--ink)!important;background:var(--i-slab)!important}
