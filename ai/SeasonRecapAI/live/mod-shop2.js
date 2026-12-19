@@ -811,7 +811,8 @@
       }
     }
     if(v.view==='list')listing(v);
-    if(v.view==='custom')v.custom=ledgerView(s);
+    if(v.view==='custom')v.custom=v.group==='away'
+      ?Y.mods.awayticket.view(d,s,awayCareer(),v,X.noPay()):ledgerView(s);
     if(v.view==='detail'){
       const i=v.selected=entry(ui.selected);
       if(!i){nav('home');return model();}
@@ -859,6 +860,28 @@
     else if(ui.back)ui=ui.back;
     else if(ui.view!=='home')nav('home');
     else return quit();
+    draw();
+  }
+  const awayCareer=()=>B.canon(data().career||data().club||'');
+  function openAway(){
+    const target=ui;
+    Y.loadMod('awayticket',()=>{
+      if(!root||ui!==target||pending||!X.isOpen())return;
+      Y.mods.awayticket.load();
+      nav('away');ui.view='custom';draw();
+      root.querySelector('[data-do=away-home]')?.focus({preventScroll:true});
+    },()=>{if(ui===target)notify('기념표를 불러오지 못했어요. 잠시 후 다시 열어 주세요.');});
+  }
+  function awayOrder(key){
+    const a=Y.mods.awayticket, wallet=liveShop(), stamp=JSON.stringify(ledgerStamp(wallet));
+    const game=a.games(data(),wallet,awayCareer()).find(g=>a.id(g)===key);
+    if(!game||wallet.x3?.away?.[key]||X.noPay()||X.wallet()<a.price*X.CUR.per)return draw();
+    ui.awayId=key;
+    pending={title:'원정 승리 기념표를 만들까요?',button:fmt(a.price)+'로 만들기',
+      html:'<p>'+game.date+' · '+esc(game.opp)+' 원정 · '+game.gf+' – '+game.ga+
+        (game.penWin?' 승부차기 승':' 승')+'</p><p>제작 뒤 '+fmt(X.wallet()/X.CUR.per-a.price)+'가 남아요. 만든 표는 환불할 수 없어요.</p>',
+      done:'기념표를 남겼어요. 다시 볼 때는 코인이 들지 않아요.',
+      run:()=>!X.noPay()&&tx(s=>stamp===JSON.stringify(ledgerStamp(s))&&a.buy(s,data(),awayCareer(),game,X.CUR.per),false)};
     draw();
   }
   function ledgerView(s){
@@ -1093,6 +1116,11 @@
         rows.push(name.split('|')[0] + ' · ' + (parts.join(' / ') || '0 Y') + ' · 미결표 ' + open + '장');
       }
       var G = Object.assign(B.merge(list.map(x => x[1])), maps);
+      // Each ticket already includes the career. Keep every album on first wallet consolidation.
+      for (const [,w] of list) if (w.x3?.away) {
+        const x=G.x3||(G.x3={});
+        x.away={...x.away,...w.x3.away};
+      }
       G.eq = list[0][1].eq || {}; G.snd = list[0][1].snd !== false;
       if (![G.earned,G.spent,G.gift,cash].every(valid) || cash !== G.earned - G.spent) return bad;
       for (var key of Object.keys(due)) {
@@ -1291,7 +1319,12 @@
     if(pending&&op!=='cancel'&&op!=='accept')return;
     ui.arrival=ui.notice='';const stopping=op==='listen'&&stopDemo;quietDemo();if(stopping)return draw();
     if(op==='close')return quit();
-    if(op==='go')nav(k);
+    if(op==='away')return openAway();
+    if(op==='away-home')return back();
+    if(op==='away-make'&&ui.group==='away')return awayOrder(k);
+    if(op==='away-pick')ui.awayId=k;
+    else if(op==='away-look'||op==='away-list')ui.awayLook=op==='away-look';
+    else if(op==='go')nav(k);
     else if(op==='back')return back();
     else if(op==='menu')ui.menu=!ui.menu;
     else if(op==='detail')detail(k);
@@ -1461,7 +1494,8 @@ function page(v) {
     const installed = panel('ys2-now','<div class="ys2-flex"><h3>'+(worn.length?'지금 입은 것 <em>'+worn.length+'</em>':'첫 꾸미기 추천')+'</h3>'+
       link('go','mine','내 옷장')+'</div>'+(worn.length?worn.slice(0,4).map(x=>button('detail',x.key,
       itemIcon(x)+'<span>'+text(kindWorn(x))+'</span><strong>'+text(bare(x))+'</strong>','ys2-nowrow')).join(''):suggestions()));
-    return '<div class="ys2-home ys2-scroll">'+heading('상점 홈','시착은 무료예요. 구매를 확정하면 코인을 써요.',link('go','ledger','코인 장부'))+
+    return '<div class="ys2-home ys2-scroll">'+heading('상점 홈','시착은 무료예요. 구매를 확정하면 코인을 써요.',
+      button('away','',ico('ticket')+'원정 승리 기념표','ys2-link')+link('go','ledger','코인 장부'))+
       '<div class="ys2-feature">'+feature+installed+'</div><div class="ys2-subtitle"><h3>한 곳만 바꾸기</h3>'+link('go','all','단품 전체')+'</div>'+
       '<div class="ys2-homecards">'+(v.home||[]).map(i=>tile(i,true)).join('')+'</div>'+
       button('go','calendar',ico('calendar')+'<b>'+text(String(v.season||'').replace(/^20/,''))+' 시즌 기획전</b><span>이번 시즌에 고른 디자인은 다음 시즌에도 쓸 수 있어요.</span><strong>둘러보기 '+ico('next')+'</strong>','ys2-season')+'</div>';
