@@ -1133,7 +1133,6 @@ body.v6 :is(.dp-card,.ypl-card,.lgx-lc) h3 > small,
 body.v6 :is(.tg-main p,.lr-footnote p,.te-kpis small,.xf-h > span,.lgx-nm small,.ch-row .nx b) {
   white-space:normal !important; word-break:keep-all; overflow-wrap:break-word; line-height:1.35; min-width:0;
 }
-#drawer #drawerCard:has(.pd-no-games){height:fit-content;max-height:100%;align-self:center}
 #drawer .pd-no-games :is(p,button){font-size:13px}
 
 @media (min-width:1501px) and (max-width:2199px) {

@@ -521,7 +521,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         if (complete(row)) {
           s = {...s, won:row.won, drawn:row.drawn, lost:row.lost, goalsFor:row.gf, goalsAgainst:row.ga, form:row.form};
           if (+s.played > 0) ppg = +row.points / +s.played;
-        } else s = {...s, won:null, drawn:null, lost:null, goalsFor:null, goalsAgainst:null};
+        }   // Fable: a one-tick lag between FM status and table keeps the numbers
       }
       const part = (k, v, cls) => '<span>' + esc(k) + '<b class="gx7-' + cls + '">' + esc(v) + '</b></span>';
       const form = String(s.form || '').slice(-Math.min(5, +s.played));
