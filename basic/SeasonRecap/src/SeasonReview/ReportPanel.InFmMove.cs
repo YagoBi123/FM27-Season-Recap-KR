@@ -482,7 +482,7 @@ namespace SeasonReview {
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
                     SyncResize(p, _holder, _box, UseRight);
                 if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = _gearAsk = false; return; }
-                if (_gearBtn != null) p._gearSeenAt = Environment.TickCount;   // win-gear-v1: a window with ⚙ is up → the 빠른 설정 chip steps aside
+                if (_gearBtn != null && (Id == "pp" || Id == "info" || Id == "bar" || Id == "strip")) p._gearSeenAt = Environment.TickCount;   // win-gear-v1: a lasting window with ⚙ is up → the 빠른 설정 chip steps aside (Fable S-1: short cards never hide it)
                 if (_corner != null && Environment.TickCount - _gripTopAt > 500) { _gripTopAt = Environment.TickCount; KeepGripsOnTop(); }   // grip-top-v1
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
                 if (_gearAsk) { _gearAsk = false; ClearHot(); p.OpenOverlayList(); return; }   // win-gear-v1

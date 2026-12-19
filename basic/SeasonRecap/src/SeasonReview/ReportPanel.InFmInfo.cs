@@ -123,7 +123,6 @@ namespace SeasonReview
                 }
                 if (InFmPushStore.WebChatOn) { SetInfoVisible(false); return; }   // chat-one-v1: the web chat's stat strip already shows these numbers
                 if (InfoButtonsTick(OverlayMatchKey)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
-                if (_infoGear != null) _gearSeenAt = Environment.TickCount;   // win-gear-v1
 
                 bool mvInfoOn = (_moveOn || _uiThin) && !_moveBroken;
                 string infoMk = OverlayMatchKey;
@@ -166,6 +165,7 @@ namespace SeasonReview
                 StepInFmInfoRotation(now);
                 SetInfoVisible(true);
                 if (mvInfoOn) _mvInfo.Tick(this, infoMk, _infoVisible, _infoCloseAction ??= () => SetInfoVisible(false));
+                else if (_infoVisible && _infoGear != null) _gearSeenAt = Environment.TickCount;   // win-gear-v1 (Fable FIX-1): only while the card is really shown
                 AnimateInFmInfoFade(now);
                 _infoShownFrames++;
             }
