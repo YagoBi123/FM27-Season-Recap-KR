@@ -17,7 +17,7 @@ SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 CLUB_DESIGNS = set()   # jacob 12-10 '7~11 다 없앨까': all GPT club concept skins (라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 · 터치라인 다큐) removed
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 14           # 12 + 스플릿 타임 · 시즌 패스 (GPT 12-19) · 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
+MAX_SKINS = 15           # 먹빛(새 야고비) + 12 + 스플릿 타임 · 시즌 패스 (GPT 12-19) · 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
 MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
 MAX_TEX_ALL = 120 * 1024 # 한 스킨의 질감 그림 합계 한도
@@ -413,6 +413,11 @@ def preview(skin):
 def list_js(skins):
     arr = [{'id': s['id'], 'name': s['name'], 'author': s['author'], 'ver': s['version'], 'desc': s['description'], 'modes': sorted(k for k in s['modes']), 'pv': preview(s),
             'r': (s.get('layout', {}) or {}).get('radius', 1.0), 'font': (s.get('layout', {}) or {}).get('font', '')} for s in skins]
+    # 구버전의 파일과 기본 선택은 유지하고, 목록에서만 새 먹빛과 구별한다.
+    if any(s['id'] == 'ink-seven' for s in arr):
+        arr.sort(key=lambda s: s['id'] != 'ink-seven')
+        for s in arr:
+            if s['id'] == 'claude-classic': s['name'] = '먹빛 · 구버전'
     return json.dumps(arr, ensure_ascii=False, separators=(',', ':'))
 BEGIN, END = '/*SKINS:BEGIN*/', '/*SKINS:END*/'
 
