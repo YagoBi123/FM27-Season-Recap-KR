@@ -34,7 +34,7 @@ for (const dir of editions) {
   };
   const S={data:{club:'Bradford',season:'2027/28'},view:'now',mode:'live'};
   const hidden=new Set();
-  const bridge={
+  const bridge={strip:a=>a,alerts:()=>0,prep:()=>false,
     key:()=>S.mode==='report'?'@report':S.view, has:()=>true, hidden:k=>hidden.has(k),
     label:t=>t[1], prefs:noop, sheet:noop, icon:()=>'', refresh:noop, reviewTabs:noop,
     go:k=>{
@@ -85,7 +85,7 @@ for (const dir of editions) {
   nav.step(1);flush();assert.equal(body.dataset.y5key,'predict');
   nav.go('rec@year');flush();
   assert.equal(body.dataset.y5key,'trophy@year');
-  assert.match(nodes.y5Rail.innerHTML,/data-y5tab="trophy@year" aria-current="page">지난 시즌 기록/);
+  assert.match(nodes.y5Rail.innerHTML,/data-y5tab="trophy@year" aria-current="page">(?:★ )?지난 시즌 기록/);
   nav.step(-1);flush();assert.equal(body.dataset.y5key,'trophy@stat2');
   nav.go('trophy');flush();assert.equal(S.trTab,'room');
   nav.back();flush();assert.equal(body.dataset.y5key,'trophy@stat2');
