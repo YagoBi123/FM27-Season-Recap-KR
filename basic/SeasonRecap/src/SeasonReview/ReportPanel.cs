@@ -89,12 +89,12 @@ namespace SeasonReview
 
         private ReportPanel(SeasonController controller) => _controller = controller;
 
-        /// <summary>Null when the panel is switched off in the settings.</summary>
+        /// <summary>Neither review nor career check needs a host when both settings are off.</summary>
         public static ReportPanel Create(SeasonController controller)
         {
             try
             {
-                if (!Plugin.PanelEnabled.Value) return null;
+                if (!Plugin.PanelEnabled.Value && !Plugin.CareerCheckToast.Value) return null;
                 return new ReportPanel(controller);
             }
             catch (Exception e)
@@ -179,9 +179,17 @@ namespace SeasonReview
                 InFmFtWanted = false;
                 return;
             }
-            // v5.16.4: switched off from Yagobi while the game runs: no key, no pop-ups, and an open panel closes.
+            // The review can be switched off independently. Close its UI once and keep only the load notice.
             if (!Plugin.PanelEnabled.Value)
             {
+                if (_checkOnly)
+                {
+                    if (_checkVisible) TickToast();
+                    if (!LiveMatch.LiveNow && DateTime.UtcNow >= _nextCareerCheck && Plugin.CareerCheckToast.Value)
+                        try { PrefetchTick(); } catch (Exception e) { Disable("career check", e); }
+                    return;
+                }
+                _checkOnly = true;
                 StopKickWindow();
                 if (_open) Guarded("off", () => Close());
                 if (_toastObject != null) HideToast();
@@ -206,6 +214,7 @@ namespace SeasonReview
                 InFmFtWanted = false;
                 return;
             }
+            _checkOnly = false;
             try
             {
                 ParseHotkey();
@@ -481,7 +490,10 @@ namespace SeasonReview
                     _careerStamp = _stampSeen = null;
                 }
                 else if (loaded && !_controller.GameBusy()) CareerSwitched(false);
+                // A single missed binding can occur around kickoff. Require a second idle miss.
+                if (!loaded && !LiveMatch.LiveNow) ObserveCareerCheck(null);
                 _careerLoaded = loaded;
+                if (_checkOnly) return;
                 // A quiet notice waits behind a mid-season / achievement notice and the
                 // game busy gate. Use the existing two-second check, never open a panel.
                 if (Plugin.RecapOnly && loaded && !_open && !_openWhenIdle && _toastObject == null && GameHasFocus()
@@ -551,7 +563,8 @@ namespace SeasonReview
         private bool _stampUnknown, _stampLogged;
         private bool CareerSwitched(bool now)
         {
-            var stamp = SeasonController.CareerStamp();
+            var stamp = SeasonController.CareerStamp(out string game);
+            if (!now && !LiveMatch.LiveNow) ObserveCareerCheck(game);
             _stampUnknown = stamp == null;   // v1c (Fable S-2): Open skips the kept review once while the save can't be named
             if (stamp == null) return false;
             if (_careerStamp == null && !_stampLogged) { _stampLogged = true; Plugin.L.LogInfo("Panel: save stamp '" + stamp + "'."); }

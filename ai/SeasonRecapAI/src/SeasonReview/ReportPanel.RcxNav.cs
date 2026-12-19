@@ -97,6 +97,12 @@ namespace SeasonReview
         private void RxContents(VisualElement host)
         {
             BookContents(host);
+            var check = Plugin.CareerCheckToast;
+            RxButton(RxLine(host, RxRow, RxGap), Plugin.CheckStrings().Get(check.Value ? "check.toggle.on" : "check.toggle.off"), () =>
+            {
+                check.Value = !check.Value;
+                RxRefresh();
+            }, check.Value);
             if (Plugin.RecapOnly)
             {
                 // Local report and the existing settings row, even when no live
