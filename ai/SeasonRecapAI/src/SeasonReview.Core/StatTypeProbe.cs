@@ -27,7 +27,7 @@ namespace SeasonReview
 
         /* stat-types-v1b (Fable): off switch pieces.lab.stattypes=false in yagobi-infm.json; an empty division (no club yet) waits 2 min */
         private static DateTime _holdUntil = DateTime.MinValue;
-        private static int _chunkCancels, _cancels;
+        private static int _chunkCancels, _cancels, _noDiv;
         private static readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
         private static readonly List<int> _goalTypes = new List<int>(), _assistTypes = new List<int>();
         public static bool Wants => !_done && DateTime.UtcNow >= _holdUntil && InFmCfg.GetBool("lab", "stattypes", true);
@@ -46,7 +46,8 @@ namespace SeasonReview
             return spec;
         }
 
-        public static void Failed(string why) { if (_done) return; _done = true; _logged = true; Log?.Invoke("[stat-types] stopped at type " + (_chunk.Length > 0 ? _chunk[0] : _next) + ": " + why); }
+        /// v1c (Fable N-1): a stop keeps what the earlier chunks found (the goals/assists types are still added) and logs the list so far.
+        public static bool Failed(string why) { if (_done) return false; Log?.Invoke("[stat-types] stopped at type " + (_chunk.Length > 0 ? _chunk[0] : _next) + ": " + why); return Finish(); }
 
         public static Action<string> Log;
         /// <summary>The game got busy before the chunk came back: ask the same types again next time.</summary>
@@ -65,7 +66,9 @@ namespace SeasonReview
             long ms = _clock.ElapsedMilliseconds;
             if (string.IsNullOrWhiteSpace(SeasonDataBuilder.Text(raw.Get(SeasonSpec.Division + ".Name"))))
             {   // no division yet (no club, menu): ask the same chunk again in 2 min, not 'none found'
-                _next = _chunk[0]; _chunk = new int[0]; _holdUntil = DateTime.UtcNow.AddMinutes(2); return false;
+                _next = _chunk[0]; _chunk = new int[0]; _holdUntil = DateTime.UtcNow.AddMinutes(2);
+                if (++_noDiv >= 5) return Failed("no division after 5 tries");   // v1c (Fable N-2)
+                return false;
             }
             int found = 0;
             foreach (int t in _chunk)
@@ -96,6 +99,7 @@ namespace SeasonReview
             if (_goals >= 0) extra.Add(_goals);
             if (_assists >= 0) extra.Add(_assists);
             _extra = extra.ToArray();
+            if (_extra.Length > 0) { try { LiveHub.RequestRefresh(); } catch (Exception) { } }   // v1c: also after a stop or a busy cap
             if (!_logged)
             {
                 _logged = true;
