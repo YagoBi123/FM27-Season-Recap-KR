@@ -12,6 +12,7 @@
     :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;width:380px;max-width:100%;min-width:0;font-family:inherit;-webkit-font-smoothing:antialiased}
     *{box-sizing:border-box;min-width:0} [hidden]{display:none!important}
     .panel>*,.kit,.rating,.stm,.crest,.live,.ev,.f-shirt,.nav,.ticker b{flex:none}
+    .body[hidden]~button{display:none}
     .body,.picker{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#505057 transparent}
     .cut,.scorers span,.extra,.ticker span,.sub-strip .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     :host([ov]) .header{cursor:move}
@@ -138,7 +139,7 @@
     .reserves {padding:0 10px}
     .bench-summary {height:65px;background:#202530;border-radius:5px;border:0}
     .bench-summary b {font-size:18px;line-height:22px;margin-top:4px}
-    .bench-names {height:54px;gap:8px;color:#aebbd0}
+    .bench-names {height:40px;padding:0 10px;gap:8px;color:#aebbd0}
     .bench-names strong {margin-right:auto;color:#dde5f1}
     .bench-names b {display:grid;place-items:center;width:31px;height:28px;background:#2c3342;border-radius:4px;color:#eff4ff}
     .crest{position:relative;overflow:hidden}
@@ -223,7 +224,7 @@
       .chip .rating {grid-row:1;grid-column:2}
       .chip b {grid-column:1/-1}
       .cut,.ticker span,.chip b {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
-      /* pp-narrow-v1 (jacob 12-18 '이상해져'): name and its stat line stay ONE line each at any width (full text in the row tooltip), so rows keep an even height */
+      /* Keep name and stat on separate lines. */
       .name,.name-line b,.name small {min-width:0}
       .name-line b,.name small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
       .name-line b span,.chip b span {display:inline}
@@ -715,8 +716,7 @@
     var entered = model.list.filter(function (x) { return x.p.on != null || x.p._came; });
     var swaps = entered.map(function (x) {
       var t = subTime4(x, false);
-      // mcOrder may infer a partner by proximity. Only an unambiguous pair
-      // at the same minute is safe to show as a single replacement.
+      // Pair only unique, same-minute substitutions.
       var outgoing = t ? model.list.filter(function (y) { return y.off && subTime4(y, true) === t; }) : [];
       var single = outgoing.length === 1 && entered.filter(function (y) { return subTime4(y, false) === t; }).length === 1;
       return { t: t, up: x, down: single ? outgoing[0] : null };
@@ -776,12 +776,12 @@
       '<div class="tools" hidden><button data-act="off"></button><button data-act="team"></button><button data-act="pick">항목</button>' +
       (ov ? '<button data-act="fold"></button><slot></slot>' : '') + '<button class="back" data-act="tools">돌아가기</button></div></div>' +
       '<button class="col-hd cols" data-tab="1" title="평점순 정렬 전환"><b>자리</b><b>선수</b><b>골</b><b>도움</b><b>체력</b><b>평점</b><span></span></button>' +
-      '<div class="body"><div class="reserves" hidden><div class="bench-summary"><span>대기 선수<b></b></span><span>교체 가능<b></b></span><span>남은 기회<b></b></span></div>' +
-      '<button type="button" class="bench-names" data-act="bench"><strong></strong><b></b><b></b><b></b><span></span></button></div><div class="entries"></div>' +
+      '<div class="body"><div class="reserves" hidden><div class="bench-summary"><span>대기 선수<b></b></span><span>교체 가능<b></b></span><span>남은 기회<b></b></span></div></div><div class="entries"></div>' +
       '<div class="pitch" hidden><svg preserveAspectRatio="none" class="p-lines" viewBox="0 0 350 366" width="350" height="366" aria-hidden="true"><path fill="#183127" d="M0 0h350v73H0zm0 146h350v74H0zm0 147h350v73H0z"/><g fill="none" stroke="#385949" stroke-width="1.25"><path d="M12 10H338V356H12Z M12 183H338 M93 10V68H257V10 M93 356V298H257V356 M136 10V31H214V10 M136 356V335H214V356"/><path d="M148 68Q175 98 202 68 M148 298Q175 268 202 298"/><circle cx="175" cy="183" r="36"/><circle cx="175" cy="183" r="2" fill="#385949"/></g></svg></div><div class="empty"></div>' +
+      '<div class="tier-bar" hidden><span><i class="r8"></i>8.0 이상</span><span><i class="r7"></i>7.0–7.9</span><span><i class="r6"></i>6.0–6.9</span><span><i class="r5"></i>6.0 미만</span></div></div>' +
+      '<button type="button" class="bench-names" data-act="bench" hidden><strong></strong><b></b><b></b><b></b><span></span></button>' +
       '<button class="sub-strip" type="button" data-act="swaps" hidden><strong></strong><span class="sub-in">↑</span><span class="cut"></span><span class="rating"></span>' +
       '<span class="sub-out">↓</span><span class="cut"></span><span class="rating"></span></button>' +
-      '<div class="tier-bar" hidden><span><i class="r8"></i>8.0 이상</span><span><i class="r7"></i>7.0–7.9</span><span><i class="r6"></i>6.0–6.9</span><span><i class="r5"></i>6.0 미만</span></div></div>' +
       '<div class="picker" hidden></div><div class="ticker"><b></b><em class="cut"></em><span></span></div>');
     var q = function (s) { return box.querySelector(s); };
     var cols = q('.cols');
@@ -835,8 +835,7 @@
       if (!row && act !== 'tools') body.scrollTop = 0;
       refresh();
       if ((act === 'off' || act === 'swaps') && v.off) body.scrollTop = body.scrollHeight;
-      // Scroll just the list, never the surrounding match centre. A pin or
-      // leaderboard selection must reveal the corresponding 42px drawer.
+      // Reveal the selected row without moving the match centre.
       if (row || b._x) {
         var item = v.rows.get(x.key);
         if (item && body.contains(item)) {
@@ -907,7 +906,7 @@
     var id = [m.date, m.home, m.away, opp, mh].join('|');
     if (v.id !== id) { v.id = id; v.rows.clear(); v.pins.clear(); v.tab = 0; v.off = false; v.fullBench = false; v.open = null; v.tools = false; v.pick = false; q('.body').scrollTop = 0; }
     v.d = d; v.m = m; v.mh = mh;
-    if (!v.ov) v.box.style.maxHeight = cap4() + 'px';
+    if (!v.ov) v.box.style.maxHeight = 'min(90vh,' + cap4() + 'px)';
     var model = model4(d, m, mh, opp), home = model.home, sc = model.score, fold = v.ov && !!c.fold.all;
     var us = home ? m.home : m.away, them = home ? m.away : m.home, team = clubTone((home ? m.hcol : m.acol) || (!opp && d.color) || '#8a1f30', true);
     var other = clubTone((home ? m.acol : m.hcol) || (opp && d.color) || '#2a4fa8', true);
@@ -979,7 +978,7 @@
       attr(chip, 'aria-expanded', x.key === v.open); rate4(chip.lastChild, x.rating);
     });
     var entries = q('.entries'), count = 0;
-    visible(q('.reserves'), bench); visible(q('.pitch'), field); visible(q('.tier-bar'), field);
+    visible(q('.reserves'), bench); visible(q('.bench-names'), bench); visible(q('.pitch'), field); visible(q('.tier-bar'), field);
     visible(entries, !field && (!bench || v.fullBench));
     strip4(q('.sub-strip'), swaps);
     if (bench) bench4(v, model, left, stops);

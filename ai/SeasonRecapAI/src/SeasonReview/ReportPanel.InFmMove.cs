@@ -190,6 +190,7 @@ namespace SeasonReview {
             {
                 if (_scaleHost == null) return;
                 if (IsPp4) _owner.FitPp4List(_scale);
+                else if (Id == "pp") _scaleHost.style.maxHeight = new StyleLength(Length.Percent(100f / _scale));
                 _fitResize = true; _pivotPending = false;
                 // A centred default holder can span the screen. Pivot at the card's top corner inside it.
                 var x = new Length(_rightCorner ? 100f : 0f, LengthUnit.Percent);
