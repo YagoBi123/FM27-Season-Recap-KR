@@ -169,10 +169,13 @@
       return '<div class="xc-r" data-k="' + k + '" data-lv="' + data.lv + '"><em>' + label + (data.missing ? ' · 미확인 ' + data.missing + '명 제외' : '') + '</em><b class="xc-val">' + text + '</b></div>';
     }
     function left(x) { return x.left == null ? '예산 미확인' : money(x.left); }
+    var planned = R.items.buy.length || R.items.sell.length, budget = (d.market || {}).transferBudget;
+    var balance = !planned && budget != null && budget !== '' ? esc(budget) : left(R.fee);
+    if (planned && R.fee.left != null) balance = fullMoney(R.fee.left, R.rate);
     xaiCss();
-    return '<div class="xc' + (R.items.buy.length || R.items.sell.length ? '' : ' empty') + '" data-xcsave="' + esc(Y.careerKey(d, 'xcart')) + '">'
+    return '<div class="xc' + (planned ? '' : ' empty') + '" data-xcsave="' + esc(Y.careerKey(d, 'xcart')) + '">'
       + (R.notice ? '<p role="status">' + esc(R.notice) + '</p>' : '') + column('buy') + column('sell')
-      + '<div class="xc-res" aria-live="polite">' + row('fee', '남은 이적 예산', left(R.fee)) + row('wage', '주급 여유(주)', left(R.wage))
+      + '<div class="xc-res" aria-live="polite">' + row('fee', planned ? '거래 가정 후 이적 예산' : '남은 이적 예산', balance) + row('wage', '주급 여유(주)', left(R.wage))
       + row('depth', '자리 두께', R.depth.groups.slice().sort(function (a, b) { return R.depth.counts[a] - R.depth.counts[b]; }).map(function (g) { return pos(g) + ' ' + R.depth.counts[g] + '명'; }).join(' · ') || '변동 없음')
       + '</div></div>';
   }
@@ -213,6 +216,10 @@
     if (db && db.sellRows) db.sellRows(d, true).rows.forEach(function (r) { if (r.lab[0] === 'renew') renew.add(r.p); });
     return { byPlayer: byPlayer, groups: groups, renew: renew };
   }
+  function fullMoney(v, rate) {
+    var a = Math.round(Math.abs(v) * (rate || 1)).toLocaleString('en-GB');
+    return (v < 0 ? '-' : '') + (rate ? a + '원' : '£' + a);
+  }
   function xwChip(d, p, pool) {
     if (!(+p.wage > 0) || !isFinite(+p.wage)) return '';
     var peers = (pool.groups[pool.byPlayer.get(p)] || []).filter(function (q) { return q !== p; });
@@ -223,15 +230,13 @@
       var x = k * (list.length - 1), i = Math.floor(x);
       return +list[i].wage + (list[Math.ceil(x)].wage - list[i].wage) * (x - i);
     }
-    function pay(v) {
-      var s = Y.money ? Y.money(v, d) : Y.moneyRawD(v);
-      return /^£/.test(s) && v % 1000 ? '£' + Math.round(v).toLocaleString('en-GB') : s;
-    }
+    var wr = Y.mods.warroom, rate = wr && wr.displayRate ? wr.displayRate(d.market || {}) : Y.moneyRate();
+    function pay(v) { return fullMoney(v, rate); }
     var lo = pct(0.25), hi = pct(0.75), lv = p.wage < lo ? 'low' : p.wage > hi ? 'high' : 'fair';
     var tip = '우리 팀 같은 자리 ' + (list === near ? '평점 ±0.3 이내 ' : '전체 ') + list.length + '명 · 주급 25~75% · 현재 ' + pay(+p.wage);
     xaiCss();
     var a0 = Math.min(lo, +p.wage) * 0.8, a1 = Math.max(hi, +p.wage) * 1.1, at = function (v) { return a1 > a0 ? Math.round((v - a0) / (a1 - a0) * 100) : 50; };
-    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>적정 주급 ' + esc(pay(lo)) + ' ~ ' + esc(pay(hi))
+    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>적정 주급 ' + esc(pay(lo)) + '–' + esc(pay(hi)) + '/주'
       + (lv === 'low' ? ' · 올려 줘야 할 수도' : lv === 'high' ? ' · 줄일 여지' : '') + (p.age >= 31 ? ' · 짧은 계약 권장' : '') + '</em></span>';
   }
   api.band = function (d, p, cache, hint, warning) {

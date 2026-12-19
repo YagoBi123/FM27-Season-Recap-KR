@@ -13,6 +13,9 @@ namespace SeasonReview
             public VisualElement Plate, ScorePlate, Lettering, HomeLogo, AwayLogo;
             public VisualElement FaceFrame, Ring, Photo, Badge, BadgeLogo;
             public Label Initials, BadgeLetter, Shirt;
+            public VisualElement Moment;
+            public Label Word, Byline;
+            public Texture2D MomentPlate;
             public Texture2D WordTexture, BodyTexture, ScoreTexture;
             public Texture2D FaceShown, CrestShown, HomeShown, AwayShown;
             public string Player, FaceKey;
@@ -22,15 +25,167 @@ namespace SeasonReview
             public BandR3 R3;
             public bool Styled => !string.IsNullOrEmpty(R3?.Style);
             public int Club = -1, Opponent = -1, Background = -1;
-            public bool Home;
+            public bool Home, Against;
 
             public void Release()
             {
                 ReleaseBandArtR3();
                 DropBandTexture(ref WordTexture);
+                DropBandTexture(ref MomentPlate);
                 DropBandTexture(ref BodyTexture);
                 DropBandTexture(ref ScoreTexture);
             }
+        }
+
+        // SM2 is another face of the existing band. The drag header, close
+        // button, saved position, lifetime checks and VAR owner stay in place.
+        private void MakeGoalMoment(GoalBandView v)
+        {
+            var box = v.Moment = BandBox(_igCard);
+            box.style.backgroundColor = new StyleColor(Pc(22, 22, 22));
+            if (_clip) box.style.overflow = _hidden;
+            SetScorerDisplay(box, false);
+            v.Word = BandLabel(box, Pc(242, 177, 52));
+            v.Byline = BandLabel(box, Pc(245, 244, 240));
+            Try(() => v.Word.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.BoldAndItalic));
+            // A small solid plate in the existing texture cache, baked once.
+            var bg = new BandBitmap(350, 75);
+            for (int y = 0; y < 75; y++)
+            {
+                int shift = y * 34 / 75;
+                bg.Run(y, 0, 350, 0x161616);
+                bg.Run(y, 0, 58 - shift, 0x28231b);
+                bg.Run(y, 326 - shift, 350, 0x28231b);
+                bg.Run(y, 0, Math.Max(0, 12 - shift), 0xf2b134);
+                bg.Run(y, Math.Min(350, 372 - shift), 350, 0xf2b134);
+                bg.Run(y, 64 - shift, 66 - shift, y < 24 ? 0xf2b134 : 0x65512c);
+                bg.Run(y, 318 - shift, 320 - shift, y > 50 ? 0xf2b134 : 0x65512c);
+            }
+            v.MomentPlate = bg.Bake(this);
+            if (v.MomentPlate != null) SetPicture(box, v.MomentPlate);
+        }
+
+        private void FitGoalMoment(float width, float height)
+        {
+            var v = _igBand;
+            if (v?.Moment == null || _igMode != IgMode.Moment) return;
+            float h = v.Folded ? Mathf.Min(PpPx(50f), height) : Mathf.Min(height, width * (150f / 700f));
+            BandRect(v.Moment, 0f, v.Folded ? 0f : (height - h) * .5f, width, h);
+            float units = 0;
+            foreach (char c in v.Word.text) units += c > 127 ? 1f : c == ' ' ? .35f : .69f;
+            float wordSize = Mathf.Min(h * .50f, width * .67f / Mathf.Max(1f, units));
+            BandRect(v.Word, width * .09f, h * .045f, width * .82f, v.Folded ? h * .9f : h * .64f);
+            v.Word.style.fontSize = wordSize;
+            SetScorerDisplay(v.Byline, !v.Folded);
+            BandRect(v.Byline, width * .14f, h * .68f, width * .72f, h * .24f);
+            v.Byline.style.fontSize = Mathf.Min(h * .145f, width * .028f);
+        }
+
+        private long _smSerial = -1;
+        private int _smHome = -1, _smAway = -1, _smOurBefore, _smTheirBefore;
+        private FjData _smSource;
+        private string _smWho, _smHelper, _smTime, _smPeriod;
+        private bool _smProvisional;
+        private int? _smCount, _smSeason;
+        private FjMoment _smChoice;
+
+        private FjMoment ResolveSharedMoment(FjCard card, FjData source, int? today, string period,
+            int prevOur, int prevOpp, bool preview, bool preliminary = false)
+        {
+            if (preview) return FjMoments.Resolve(card, source, today, period, prevOur, prevOpp, true);
+            if (card?.Score == null) return null;
+            var s = card.Score;
+            string who = source?.Who ?? card.Who?.FaceKey, helper = card.Ast?.Name;
+            if (_smSerial == GoalEffectSerial && _smHome == s.Hs && _smAway == s.As &&
+                _smOurBefore == prevOur && _smTheirBefore == prevOpp && ReferenceEquals(_smSource, source) &&
+                _smWho == who && _smHelper == helper && _smTime == s.Min && _smCount == today &&
+                _smSeason == card.Wm && _smPeriod == period && (!_smProvisional || preliminary)) return _smChoice;
+            var decision = FjMoments.Resolve(card, source, today, period, prevOur, prevOpp, false);
+            _smSerial = GoalEffectSerial; _smHome = s.Hs; _smAway = s.As;
+            _smOurBefore = prevOur; _smTheirBefore = prevOpp;
+            _smWho = who; _smHelper = helper; _smTime = s.Min;
+            _smSource = source; _smCount = today; _smSeason = card.Wm;
+            _smPeriod = period; _smProvisional = preliminary && card.MomentAt == 0;
+            return _smChoice = decision;
+        }
+
+        // The band can bind before the scorer's photo. Do not flash GOAL! while
+        // a verified title is waiting for the card. No retry in the animation tick.
+        private bool ClaimedByGoalMoment()
+        {
+            if (_igTheirs || _igBind != GoalBind.Names || !_igHasIncident || _igBandOwnGoal ||   // opp-goal rebase: moments are for our goals only
+               
+                _igRawName == null || _goalVerdict is not { } verdict ||
+                verdict.Serial != GoalEffectSerial || verdict.Hs != _igHs || verdict.As != _igAs) return false;
+            var source = verdict.Feed;
+            bool home = _igHomeScored;
+            int ours = home ? _igHs : _igAs;
+            int? count = ConfirmedGoalsToday(home, ours, _igRawName, source?.Tdy?.G);
+            var model = source?.Card ?? new FjCard {
+                Score = new FjScore { Side = home ? "h" : "a", Hs = _igHs, As = _igAs,
+                    Home = _igHomeRaw, Away = _igAwayRaw, Min = _igRawMin ?? _igBindMinute },
+                Who = new FjWho { FaceKey = _igRawName },
+                Ast = string.IsNullOrEmpty(_igRawAssist) ? null : new FjAst { Name = _igRawAssist },
+                Wm = source?.Sea?.G ?? (LiveHub.SeasonByName(_igRawName)?.Goals + count)
+            };
+            var pick = ResolveSharedMoment(model, source, count, _igGoalPeriod, _igBeforeOur, _igBeforeTheir, false, true);
+            // sm2-fix1 (Fable 12-20): claim the centre only when the title will really show.
+            // A label-only record, a folded/small card or a card that cannot come keeps GOAL!.
+            if (pick == null || string.IsNullOrEmpty(pick.Word)) return false;
+            if (_scorerOn && !_scorerBroken)
+            {
+                if (_fjView == null || _fjView.Compact || ScorerFolded ||
+                    (((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.IsClosed(_scorerMatchKey))) return false;
+                DismissInFmGoal(); return true;
+            }
+            // In a mixed setup the web card is separate; this is still the only
+            // owner of the centre. Respect the goal-only user switch.
+            return source?.Card != null && ShowGoalMoment(pick, DateTime.UtcNow);
+        }
+
+        private void SuppressPendingGoalMoment()
+        {
+            if (_igMode == IgMode.Band && _scorerHs == _igHs && _scorerAs == _igAs) DismissInFmGoal();
+        }
+
+        private bool ShowGoalMoment(FjMoment moment, DateTime now)
+        {
+            var v = _igBand;
+            if (!_igOn || _igBroken || _igSteps != null || v?.Moment == null || !v.Ready || v.Folded ||
+                _open || _igMode == IgMode.Var || _igMode == IgMode.BandPullback ||
+                string.IsNullOrEmpty(moment?.Word) || (!_scorerPreviewMode && GoalReplay)) return false;
+            if (!_scorerPreviewMode && _scorerOn && !_scorerBroken)
+            {
+                // A scorer poll may beat the band's 250 ms poll. Consume this
+                // released score once, so the next poll cannot revive GOAL.
+                _igHs = _scorerHs; _igAs = _scorerAs;
+                _igHomeRaw = _scorerHomeRaw; _igAwayRaw = _scorerAwayRaw;
+            }
+            _igMode = IgMode.Moment;
+            _igBind = GoalBind.None;
+            _igShownAt = now;
+            v.Word.text = moment.Word;
+            string number = string.IsNullOrWhiteSpace(moment.Number) ? "" : "#" + moment.Number.TrimStart('#') + "  ";
+            string minute = (moment.Minute ?? "").Trim().TrimEnd('′', '\'');
+            v.Byline.text = number + moment.Who + (minute.Length == 0 ? "" : "   ·   " + minute + "′");
+            FitGoalMoment(v.Width, v.Height);
+            SetScorerDisplay(_igBandClip, false);
+            SetScorerDisplay(v.Moment, true);
+            _igCard.style.opacity = new StyleFloat(1f);
+            SetScorerDisplay(_igCard, true);
+            return true;
+        }
+
+        private void ClearGoalMoment()
+        {
+            if (_igMode == IgMode.Moment) DismissInFmGoal();
+        }
+
+        private void RestoreOrdinaryBand()
+        {
+            if (_igMode != IgMode.Moment || _igBand?.Moment == null) return;
+            SetScorerDisplay(_igBand.Moment, false);
+            SetScorerDisplay(_igBandClip, true);
         }
 
         private static void DropBandTexture(ref Texture2D texture)
@@ -79,6 +234,7 @@ namespace SeasonReview
             var v = _igBand;
             if (v == null || _igBandMeta == null) return;
             v.Width = width; v.Height = height;
+            FitGoalMoment(width, height);
             if (v.Styled) { LayoutR3Band(); return; }
             float x = width / IgBandBoxW, y = height / IgBandBoxH, u = Mathf.Min(x, y);
             float min = 11.5f / PpPanelScale();
@@ -103,33 +259,34 @@ namespace SeasonReview
             BandCircle(v.HomeLogo, 310 * x, cy, 23 * u, 0, Color.clear);
             BandCircle(v.AwayLogo, 439 * x, cy, 23 * u, 0, Color.clear);
 
-            var amber = Pc(242, 169, 0);
+            var edge = _igTheirs ? EnsureContrast(_igTheirColor, Pc(9, 21, 39), 3f, false) : Pc(242, 169, 0);
             float cx = 116 * x;
             cy = 116 * y;
             BandCircle(v.FaceFrame, cx, cy, 156 * u, 2 * u, Pc(255, 247, 220));
-            BandCircle(v.Ring, 76 * u, 76 * u, 145 * u, 5 * u, amber);
+            BandCircle(v.Ring, 76 * u, 76 * u, 145 * u, 5 * u, edge);
             BandCircle(v.Photo, 76 * u, 76 * u, 128 * u, 0, Color.clear);
             BandRect(v.Initials, 12 * u, 12 * u, 128 * u, 128 * u);
             v.Initials.style.fontSize = 44 * u;
             cx += 57 * u; cy += 57 * u;
-            BandCircle(v.Badge, cx, cy, 48 * u, 3 * u, amber);
+            BandCircle(v.Badge, cx, cy, 48 * u, 3 * u, edge);
             BandRect(v.BadgeLetter, cx - 17 * u, cy - 17 * u, 34 * u, 34 * u);
             v.BadgeLetter.style.fontSize = Mathf.Max(min, 22 * u);
             BandRect(v.BadgeLogo, cx - 16 * u, cy - 16 * u, 32 * u, 32 * u);
 
-            // Only the tightest user zooms need the shorter wordmark.
-            bool narrow = 197 * x < 10.5f * BandMinFs();
+            // The shorter 실점 headline leaves room for a name plus an own-goal marker.
+            bool narrow = _igTheirs || 197 * x < 10.5f * BandMinFs();
             float word = (narrow ? 154 : 216) * u;
             BandRect(v.Lettering, (narrow ? 287 : 318) * x - word / 2, 122 * y - word / 5.4f, word, word / 2.7f);
             BandRect(_igBandHero, 207 * x, 76 * y, (narrow ? 160 : 216) * x, 92 * y);
             _igBandHero.style.fontSize = (narrow ? 31 : 40) * u;
-            BandRect(_igMinute, 459 * x, 66 * y, 80 * x, 30 * y);
-            BandRect(v.Shirt, 550 * x, 66 * y, 95 * x, 30 * y);
+            float column = (_igTheirs ? 380 : 459) * x;
+            BandRect(_igMinute, column, 66 * y, 80 * x, 30 * y);
+            BandRect(v.Shirt, column + 91 * x, 66 * y, 95 * x, 30 * y);
             _igMinute.style.fontSize = v.Shirt.style.fontSize = new StyleLength(Mathf.Max(min, 19 * u));
-            v.NameWidth = (narrow ? 268 : 197) * x;
+            v.NameWidth = (_igTheirs ? 314 : narrow ? 268 : 197) * x;
             BandRect(_igBandWho, (narrow ? 380 : 459) * x, 99 * y, v.NameWidth + 4 * x, 40 * y);
             FitBandText(_igBandWho, _igBandWhoCache);
-            BandRect(_igBandMeta, 459 * x, 144 * y, 125 * x, 31 * y);
+            BandRect(_igBandMeta, column, 144 * y, 125 * x, 31 * y);
             _igBandMeta.style.fontSize = Mathf.Max(min, 19 * u);
             Round(_igMinute, 4 * u); Round(_igBandMeta, 3 * u);
         }
@@ -143,6 +300,11 @@ namespace SeasonReview
             bool score = ReferenceEquals(label, _igBandScore), scorer = ReferenceEquals(label, _igBandWho);
             float budget = scorer ? _igBand.NameWidth : (score ? 78f : 108f) * x;
             float nominal = (score ? 30f : scorer ? 28f : 20f) * u;
+            if (scorer && _igTheirs && _igMode == IgMode.Band)
+            {
+                FitTheirBandName(text, budget, nominal);
+                return;
+            }
             float floor = BandMinFs();
             if (score)
             {
@@ -160,6 +322,20 @@ namespace SeasonReview
             label.style.fontSize = Mathf.Max(floor, Mathf.Min(nominal, budget / BandEm(text)));
         }
 
+        // Keep the marker attached to the surname even at 720p or a tight user zoom.
+        private void FitTheirBandName(string text, float width, float size)
+        {
+            text = NoEmoji(text ?? "");
+            if (_igHasIncident && BandEm(text) * BandMinFs() > width)
+            {
+                const string own = " (자책)";
+                text = _igBandOwnGoal && text.EndsWith(own, StringComparison.Ordinal)
+                    ? LastPersonToken(text[..^own.Length]) + own : LastPersonToken(text);
+            }
+            if (_igBandWho.text != text) _igBandWho.text = text;
+            _igBandWho.style.fontSize = Mathf.Min(size, width / BandEm(text));
+        }
+
         private static string BandSituation(int ours, int theirs) =>
             ours == 1 && theirs == 0 ? "선제골" :
             ours == theirs ? "동점골" :
@@ -171,13 +347,13 @@ namespace SeasonReview
         private void BindBandPlayer(string name)
         {
             var v = _igBand;
-            bool home = LiveMatch.MatchNow?.mineHome ?? _igHomeScored;
+            bool home = _igHomeScored;
             string club = home ? _igHomeRaw : _igAwayRaw;
             v.Player = v.FaceKey = name;
             if (name != null && _goalVerdict is { } verdict && verdict.Serial == GoalEffectSerial &&
-                verdict.Hs == _igHs && verdict.As == _igAs && verdict.Name.Who == name)
+                verdict.Home == home && verdict.Hs == _igHs && verdict.As == _igAs && verdict.Name.Who == name)
                 v.FaceKey = ScorerFaceKey(verdict.Feed, name);
-            string number = name == null ? null : ScorerShirt(name);
+            string number = name == null ? null : ScorerShirt(name, theirs: _igTheirs && !_igBandOwnGoal);
             v.Shirt.text = string.IsNullOrEmpty(number) ? "" : "#" + number;
             v.BadgeLetter.text = PpCrestLetter(club);
             v.Initials.text = name == null ? v.BadgeLetter.text : ScorerInitials(name);
@@ -204,12 +380,17 @@ namespace SeasonReview
                 (_ppCrestDate ?? "") == (LiveMatch.MatchNow?.date ?? "");
             Texture2D h = scorer ? _scorerHomeLogo : null, a = scorer ? _scorerAwayLogo : null;
             if (board) { h ??= _ppCrestTex[0]; a ??= _ppCrestTex[1]; }
-            if (scorer) { if (home) h ??= _scorerCrest; else a ??= _scorerCrest; }
+            // _scorerCrest always belongs to our club, including after a goal against us.
+            if (scorer) { if (home != _igTheirs) h ??= _scorerCrest; else a ??= _scorerCrest; }
+            if (_igTheirs && _bandCrestSession == OverlayMatchSerial)
+            {
+                if (home) h ??= _bandCrest; else a ??= _bandCrest;
+            }
             Texture2D badge = home ? h : a, face = null;
             if (v.Player != null)
             {
-                if (scorer) TryLookupCachedScorerFace(v.FaceKey, v.Player, out face);
-                if (face == null && board)
+                if (scorer) TryLookupCachedScorerFace(v.FaceKey, v.Player, out face, theirs: _igTheirs && !_igBandOwnGoal);
+                if (face == null && board && !_igTheirs)
                     _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(v.Player, _ppBuiltFour), out face);
             }
             BandImage(v.HomeLogo, null, ref v.HomeShown, h);
@@ -230,6 +411,26 @@ namespace SeasonReview
         {
             var v = _igBand;
             if (allowStyleChange && SelectR3Band(v)) return;
+            bool cancel = _igMode == IgMode.Var || _igMode == IgMode.BandPullback;
+            bool changedSide = v.Against != _igTheirs;
+            if (changedSide)
+            {
+                v.Against = _igTheirs;
+                LayoutGoalBand(v.Width, v.Height);
+            }
+            if (_igTheirs)
+            {
+                // A quiet solid fill leaves the pre-baked home artwork intact for the next goal.
+                var ink = Pc(9, 21, 39);
+                BandSurface(v.Plate, null, Color.Lerp(ink, _igTheirColor, .24f));
+                BandSurface(v.ScorePlate, null, ink);
+                _igBandScore.style.color = new StyleColor(Color.white);
+                _igMinute.style.backgroundColor = new StyleColor(ink);
+                _igBandHero.style.color = new StyleColor(cancel ? Pc(255, 154, 146) : Color.white);
+                _igBandMeta.style.backgroundColor = new StyleColor(_igTheirColor);
+                _igBandMeta.style.color = new StyleColor(RelLum(_igTheirColor) >= .179f ? Color.black : Color.white);
+                return;
+            }
             var d = LiveMatch.MatchNow;
             bool home = d?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
             var look = PieceLook("goal");
@@ -239,23 +440,30 @@ namespace SeasonReview
             var bg = stock ? Pc(10, 22, 42) : DarkenForContrast(look.Bg, .16f);
             int primary = BandRgb(club), other = BandRgb(opp), baseInk = BandRgb(bg);
 
-            if (v.Club != primary || v.Background != baseInk)
+            bool bodyChanged = v.Club != primary || v.Background != baseInk;
+            if (bodyChanged)
             {
                 DropBandTexture(ref v.BodyTexture);
                 v.BodyTexture = BakeBandBody(primary, baseInk);
-                BandSurface(v.Plate, v.BodyTexture, bg);
-                _igMinute.style.backgroundColor = new StyleColor(DarkenForContrast(club, .16f));
                 v.Background = baseInk;
             }
-            if (v.Club != primary || v.Opponent != other || v.Home != home)
+            if (bodyChanged || changedSide)
+            {
+                BandSurface(v.Plate, v.BodyTexture, bg);
+                _igMinute.style.backgroundColor = new StyleColor(DarkenForContrast(club, .16f));
+            }
+            bool scoreChanged = v.Club != primary || v.Opponent != other || v.Home != home;
+            if (scoreChanged)
             {
                 DropBandTexture(ref v.ScoreTexture);
                 v.ScoreTexture = BakeBandScore(home, primary, other, BandRgb(DarkenForContrast(club, .14f)));
-                BandSurface(v.ScorePlate, v.ScoreTexture, Pc(17, 36, 59));
-                _igBandScore.style.color = new StyleColor(v.ScoreTexture != null ? Pc(9, 21, 39) : Color.white);
                 v.Club = primary; v.Opponent = other; v.Home = home;
             }
-            bool cancel = _igMode == IgMode.Var || _igMode == IgMode.BandPullback;
+            if (scoreChanged || changedSide)
+            {
+                BandSurface(v.ScorePlate, v.ScoreTexture, Pc(17, 36, 59));
+                _igBandScore.style.color = new StyleColor(v.ScoreTexture != null ? Pc(9, 21, 39) : Color.white);
+            }
             _igBandHero.style.color = new StyleColor(cancel ? Pc(255, 154, 146) : Color.white);
             _igBandMeta.style.backgroundColor = new StyleColor(stock ? Pc(255, 202, 82) : look.Accent);
             _igBandMeta.style.color = new StyleColor(!stock && RelLum(look.Accent) < .18f ? Color.white : Pc(25, 24, 18));

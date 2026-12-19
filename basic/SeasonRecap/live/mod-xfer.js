@@ -1,9 +1,4 @@
-/* Yagobi — 🎯 영입 센터: one front door for transfers ("영입 추천을 한 곳에서").
-   스쿼드 구멍 (from the 스쿼드 플랜 needs) → 추천 후보 for the chosen hole (the same 추천 순위 engine as 스카우팅) →
-   the 영입 보드 as a pipeline (관찰 · 스카우팅 · 협상 · 완료, same data as 스카우팅's board, so both stay in step) →
-   this season's signings with a grade, the players we missed, and the scouting diary. Other modules can add
-   recommendation sources with YG.xfer.addSource(fn) — the AI 영입 추천 of the next update lands here.
-   Visible values only (no CA/PA, no hidden attributes); nothing is sent to FM. */
+/* 영입 센터. Shared scouting board, visible values only. Extensions use YG.xfer.addSource(fn). */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.xfer) return;
@@ -24,7 +19,9 @@
   //   so this card, 상황실, 시장 현황, 스카우팅 and the 보강판 count the same spots.
   function holes(d) {
     return slots(d).map(function (s) {
-      var lv = s.lv || 'warn', st = s.st || [], why = (s.why || []).slice();
+      var lv = s.lv || 'warn', st = s.st || [], why = (s.why || []).map(function (w) {
+        return w === '백업 없음' ? '해당 포지션의 교체 자원 없음' : w === '믿을 백업 없음' ? '교체 자원 보강 필요' : w;
+      });
       if (!why.length) why.push(st.length ? '주전 ' + st.map(function (p) { return Y.lastName ? Y.lastName(p.name || '') : p.name; }).slice(0, 2).join(', ') : '주전감 없음');
       var rank = { bad: 0, warn: 1, ok: 2, good: 3 }[lv];
       return { s: s, k: s.k, group: s.group, lv: lv, why: why.slice(0, 2), r: rank == null ? 2 : rank, score: s.score || 0 };
@@ -198,7 +195,7 @@
       + '.xf-card{margin:0}.xf-card h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.xf-card h3 small{font-weight:500}.xf-hb{margin-left:auto;display:flex;gap:6px}.xf-hb button,.xf-lnk{border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}.xf-lnk{margin-left:auto}'
       + '.xf-holes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}'
       + '.xf-h{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid var(--line);border-top:3px solid var(--line);background:var(--soft);color:var(--ink);min-width:0}'
-      + '.xf-h b{font-size:16px;font-weight:900}.xf-h small{color:var(--muted);font-size:11.5px;justify-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.xf-h span{grid-column:1/-1;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}'
+      + '.xf-h b{font-size:16px;font-weight:900}.xf-h small{color:var(--muted);font-size:11.5px;justify-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.xf-h span{grid-column:1/-1;color:var(--ink);font-size:13px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;margin-top:3px}'
       + '.xf-h.bad{border-top-color:var(--bad)}.xf-h.warn{border-top-color:var(--warn)}.xf-h.ok{border-top-color:var(--ok)}.xf-h.on{background:rgba(var(--acc-rgb),.12);border-color:rgba(var(--acc-rgb),.6)}'
       + '.xf-h em,.xf-st{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px}.xf-h em.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .16);color:var(--bad)}.xf-h em.warn{background:rgba(var(--uic3_16_1r, 240, 178, 60), .15);color:var(--warn)}.xf-h em.ok{background:rgba(var(--uic5_14_1r, 63, 191, 127), .15);color:var(--ok)}'
       + '.xf-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}.xf-main>div>.card{height:100%}'

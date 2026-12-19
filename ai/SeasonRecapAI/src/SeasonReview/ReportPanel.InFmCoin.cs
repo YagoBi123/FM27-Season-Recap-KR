@@ -160,8 +160,10 @@ namespace SeasonReview
 
         private bool _coinAllowChip, _coinAllowCards, _coinAllowFlash;
         private bool CoinChipEnabled => !_coinReplay && _coinAllowChip && InFmCoinStore.ChipOn;
-        private bool CoinCardsEnabled => _coinAllowCards && InFmCoinStore.CardsOn;
-        private bool CoinFlashEnabled => _coinAllowFlash && InFmCoinStore.FlashOn;
+        private bool SevenFlashOnly => _sevenId != null && _coinAllowFlash && InFmCoinStore.FlashOn &&
+                                     !(_coinAllowCards && InFmCoinStore.CardsOn);
+        private bool CoinCardsEnabled => (_coinAllowCards && InFmCoinStore.CardsOn) || SevenFlashOnly;
+        private bool CoinFlashEnabled => _sevenId == null && _coinAllowFlash && InFmCoinStore.FlashOn;
         private bool IsGoalCardBlockingCoin => IsInFmGoalShowing || IsInFmScorerShowing || (_ifOn && _ifGoalShown);
 
         private void TickInFmCoin()
@@ -279,7 +281,7 @@ namespace SeasonReview
                 if (_cPending != null || _cActive != null || _coinActive.Count != 0 || _coinQueue.Count != 0)
                     FitCoinSafeArea();
                 // 1. Update the optional A-header wallet. No standalone wallet is drawn.
-                TickCoinChip(now);
+                if (_sevenId == null || (_coinStackVisible && !_mvCoin.Folded && !_mvCoin.SevenShelved)) TickCoinChip(now);
 
                 // 2. Centre pop (GOAL / scorer > B > A)
                 TickCoinFlash(now, dt, skin);
@@ -407,6 +409,7 @@ namespace SeasonReview
                 // Combined small donations are one summary, never a large-donor flash.
                 if (ev.Kind is CoinEvKind.Don or CoinEvKind.BigDon)
                     ev.Kind = ev.Amount >= InFmCoinStore.PopCoins && !IsCoinBatch(ev.Who) ? CoinEvKind.BigDon : CoinEvKind.Don;
+                if (SevenFlashOnly && ev.Kind != CoinEvKind.BigAch && !IsCoinPop(ev)) continue;
                 // Each eligible support event takes one FIFO position. Bursts never lose B
                 // to the legacy achievement cooldown and never display A before B.
                 if (ev.Kind == CoinEvKind.BigAch && flashOn)
@@ -528,7 +531,7 @@ namespace SeasonReview
                     _coinWalletReady = false;
                     return;
                 }
-                if (firstRead || dw <= 0)
+                if (_sevenId != null || firstRead || dw <= 0)
                 {
                     _coinTargetWallet = w;
                     if (_coinPlusSum <= 0)
@@ -903,6 +906,7 @@ namespace SeasonReview
             bool mvOn = (_moveOn || _uiThin) && !_moveBroken;
             if (mvOn && _coinStackVisible)
                 _mvCoin.Tick(this, mk, true, _coinCloseFirst ??= () => DismissCoinCardAt(0));
+            if (_sevenId != null && _coinStackVisible && _mvCoin.SevenShelved && _coinActive.Count != 0) return;
 
             // Defend old saved positions too when applied before the shared mover update.
             if (_mvCoin.HasCustomPos && _mvCoin.PosY < _coinTopLimit && _coinStackHolder.style.top.value.value < _coinTopLimit)
@@ -938,10 +942,18 @@ namespace SeasonReview
             }
 
             int total = _coinActive.Count + _coinQueue.Count;
+            if (_sevenId != null && folded)
+            {
+                // The visible header owns count and expiry; the hidden body gets no binds.
+                SetCoinStackVisible(true);
+                UpdateCoinFoldCount(total);
+                return;
+            }
             if (IsCoinSupport(_coinActive[0].Ev)) count = 1;
             else
                 for (int i = 1; i < count; ++i)
                     if (IsCoinSupport(_coinActive[i].Ev)) { count = i; break; }
+            if (_sevenId != null && _coinViews[0].BoundId != _coinActive[0].Ev.Id) DirtySeven();
             bool replaceFront = _coinViews[0].BoundId != _coinActive[0].Ev.Id;
             if ((replaceFront || _coinViews[0].BoundSet != PieceId("coin") || _coinViews[0].BoundSkin != skin)
                 && !TryInFmWork(InFmWork.Coin))
@@ -950,11 +962,7 @@ namespace SeasonReview
                 return;
             }
             SetCoinStackVisible(true);
-            if (_coinFoldLbl != null && _coinFoldCount != total)
-            {
-                _coinFoldCount = total;
-                _coinFoldLbl.text = "코인 알림 (" + ScoreText(total) + ")";
-            }
+            UpdateCoinFoldCount(total);
 
             for (int s = 0; s < CoinMaxActiveCards; s++)
             {
@@ -972,11 +980,18 @@ namespace SeasonReview
             }
         }
 
+        private void UpdateCoinFoldCount(int total)
+        {
+            if (_coinFoldLbl == null || _coinFoldCount == total) return;
+            _coinFoldCount = total;
+            _coinFoldLbl.text = "코인 알림 (" + ScoreText(total) + ")";
+        }
+
         private void AdvanceCoinCard(double dt, bool folded)
         {
             var current = _coinActive[0];
             var first = _coinViews[0];
-            if (first.BoundId != current.Ev.Id) return;
+            if (first.BoundId != current.Ev.Id && (_sevenId == null || !folded)) return;
             current.ShownSec += dt;
             if (folded || !first.Hovered) current.RemainingSec -= dt;
             if (current.RemainingSec <= 0.0) _coinActive.RemoveAt(0);

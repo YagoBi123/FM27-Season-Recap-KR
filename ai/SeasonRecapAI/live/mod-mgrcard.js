@@ -55,8 +55,8 @@
       var r = +p.rating || 0, sh = Math.min(1, (+p.apps || 0) / games), pts = (r >= 7.2 ? 3 : r >= 6.95 ? 2 : r >= 6.7 ? 1 : 0) + (sh >= 0.6 ? 3 : sh >= 0.4 ? 2 : sh >= 0.2 ? 1 : 0);
       var g = pts >= 5 ? 4 : pts >= 4 ? 3 : pts >= 2 ? 2 : 1; judged.push({ a: a, p: p, g: g, r: r });
     });
-    if (judged.length) put('buy', judged.reduce(function (t, x) { return t + { 4: 100, 3: 80, 2: 55, 1: 25 }[x.g]; }, 0) / judged.length, '5경기 넘게 뛴 영입 ' + judged.length + '명 중 ' + judged.filter(function (x) { return x.g >= 3; }).length + '명이 제 몫');
-    else put('buy', null, '5경기 넘게 뛴 영입이 아직 없어요');
+    if (judged.length) put('buy', judged.reduce(function (t, x) { return t + { 4: 100, 3: 80, 2: 55, 1: 25 }[x.g]; }, 0) / judged.length, '5경기 이상 뛴 영입 ' + judged.length + '명 중 ' + judged.filter(function (x) { return x.g >= 3; }).length + '명이 제 몫');
+    else put('buy', null, '5경기 이상 뛴 영입이 아직 없어요');
     // 🌱 키우기: 23 and under — their share of the minutes and their rating
     var tot = 0, ym = 0, yr = 0, yrm = 0; sq.forEach(function (p) { var m = +p.minutes || 0; tot += m; if (p.age && p.age <= 23) { ym += m; if ((+p.apps || 0) >= 5 && +p.rating > 0) { yr += p.rating * m; yrm += m; } } });
     if (tot > 0 && lp >= 3) { var ysh = ym / tot, yav = yrm ? yr / yrm : null; put('grow', Math.min(1, ysh / 0.3) * 60 + (yav ? cl((yav - 6.5) / 0.7, 0, 1) * 40 : 0), '23세 이하 출전 시간 ' + Math.round(ysh * 100) + '%' + (yav ? ' · 평점 ' + num(yav, 2) : '')); }
@@ -166,7 +166,7 @@
       return '<tr' + (r.kind !== 'loan' ? ' data-sgrp="' + esc(r.n) + '"' : '') + '><td class="nm" title="' + esc(r.n) + '">' + esc(r.n) + '</td><td class="r c-age">' + (r.age || '–') + '</td><td><u>' + KIND[r.kind] + '</u></td>'
         + '<td class="r">' + r.c0 + (r.d0 ? '<small>' + dt(r.d0) + '</small>' : '') + '</td><td class="r"><b>' + r.now + '</b></td><td class="r ' + (r.dv > 0 ? 'up' : r.dv < 0 ? 'dn' : '') + '">' + (r.dv > 0 ? '+' : '') + r.dv + '</td><td class="why c-why">' + esc(r.why || '–') + '</td></tr>';
     }).join('');
-    return '<div class="card sgr"><h3>📈 우리 손을 거친 선수 성장표<small>야고비가 처음 본 날 → 지금 · ' + all.length + '명 중 ' + up + '명이 올랐어요</small></h3>'
+    return '<div class="card sgr"><h3>📈 우리 손을 거친 선수 성장표<small>야고비가 처음 본 날 → 지금 · ' + (all.length && d.gameDate && all.every(function (r) { return r.dv === 0 && r.d0 && String(r.d0).slice(0,10) === String(d.gameDate).slice(0,10); }) ? '오늘 ' + all.length + '명의 첫 기록을 남겼어요. 다음 기록부터 비교해요.' : all.length + '명 중 ' + up + '명이 올랐어요') + '</small></h3>'
       + '<div class="sgr-bar">' + chip('all', '전체') + chip('sq', '1군') + chip('buy', '직접 영입') + chip('yt', '유스 출신') + chip('loan', '임대 보냄') + '<span class="sp"></span>'
       + '<button type="button" data-sgrspan="all" class="' + (UI.span === 'all' ? 'on' : '') + '">재임 전체</button><button type="button" data-sgrspan="sea" class="' + (UI.span === 'sea' ? 'on' : '') + '">이번 시즌</button></div>'
       + '<div class="sgr-two"><div>' + (L.length ? '<div class="tbl-wrap"><table class="sgr-t"><thead><tr>' + th('n', '선수') + th('age', '나이', 'r c-age') + th('kind', '구분') + th('c0', UI.span === 'sea' ? '시즌 처음' : '처음 본 날', 'r') + th('now', '지금', 'r') + th('dv', '변화', 'r') + '<th class="c-why">많이 오른 것</th></tr></thead><tbody>' + body + '</tbody></table></div>'

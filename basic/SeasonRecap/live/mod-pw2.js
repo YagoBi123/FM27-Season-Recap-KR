@@ -1,4 +1,4 @@
-/* Player profile, opened on demand. Read the same snapshot and career archives as the match log. */
+/* Player profile */
 (function () {
   'use strict';
   const Y = window.YG;
@@ -98,8 +98,7 @@
   }
   function months(d, p, shared, rows) {
     const table = new Map(), stamp = day(d.gameDate).slice(0,7);
-    // A new monthly snapshot replaces that month's partial log. It must never
-    // be added to the same appearances again. Preserve older logged months.
+    let skipped = false;
     for (const row of rows) {
       const k = row.date.slice(0,7);
       if (!table.has(k)) table.set(k,{apps:0, n:0, sum:0, goals:0, log:true, source:'저장한 경기'});
@@ -116,13 +115,18 @@
           (d.clubJoined && m.month < day(d.clubJoined).slice(0,7))) continue;
       const x = mine(m.players,p,shared);
       if (!x || !count(x.apps)) continue;
+      const name = text(x.name || x.n);
+      if (name && name !== text(p.name)) { skipped = true; continue; }
       const old = table.get(m.month);
       if (old && (!old.log || old.apps > x.apps)) continue;
       const partial = m.from && day(m.from).slice(0,7) === m.month && +day(m.from).slice(8) > 3;
       table.set(m.month,{apps:x.apps,n:rating(x.rating) ? x.apps : 0,sum:rating(x.rating) ? x.rating * x.apps : 0,
         goals:count(x.goals), source:partial ? day(m.from).slice(5) + '부터 집계' : '월간 기록'});
     }
-    const lines = [...table.keys()].sort().slice(-4).map(k => {
+    const keys = [...table.keys()].sort().slice(-4);
+    const total = k => keys.reduce((sum,key)=>sum+(table.get(key)[k] || 0),0);
+    const mismatch = (count(p.goals)!=null && total('goals')>p.goals) || (count(p.apps)!=null && total('apps')>p.apps);
+    const lines = keys.map(k => {
       const m = table.get(k), avg = m.n ? (m.sum / m.n).toFixed(2) : '–';
       const prefix = +k.slice(5) + '월';
       const title = k + ' · ' + m.source + ' · ' + m.apps + '경기' + (m.log ? ' · 평점 확인 ' + m.n + '경기' : '');
@@ -131,8 +135,8 @@
         (m.goals == null ? '–' : m.goals + '골') + '</span></div>';
     });
     return '<div class="pw2-panel pw2-season"><div class="pw2-head"><h3>시즌 흐름</h3><span>월별 출전 · 평점 · 골</span></div>' +
-      (lines.length ? lines.join('') + '<p class="pw2-note">기록이 있는 최근 네 달까지</p>' :
-        empty('월별로 구분할 출전 기록이 없어요.')) + '</div>';
+      (lines.length ? lines.join('') + '<p class="pw2-note">' + (mismatch ? '월별 수집분이 FM 시즌 합계보다 커요. 범위를 확인해 주세요.' : '월간 기록과 저장한 경기 · 최근 네 달까지') + '</p>' :
+        empty(skipped ? '선수 이름이 달라 월간 기록을 제외했어요.' : '월별로 구분할 출전 기록이 없어요.')) + '</div>';
   }
   function ranks(d, p, hero) {
     const squad = list(d.squad).filter(x => x && !x.loanedOut);
@@ -140,7 +144,9 @@
       [['apps','출전'],['starts','선발']] : [['goals','득점'],['assists','도움']])];
     const bars = [], places = Object.create(null);
     for (const [k,label] of stats) {
-      const read = x => k === 'rating' ? (x.apps >= 3 ? rating(x.rating) : null) : count(x[k]);
+      // A partial squad snapshot may report many appearances with zero minutes.
+      const read = x => k === 'rating' ? (x.apps >= 3 ? rating(x.rating) : null)
+        : k === 'minutes' && x.apps >= 3 && x.minutes === 0 ? null : count(x[k]);
       const me = read(p), values = squad.map(read).filter(x => x != null);
       if (p.loanedOut || me == null || values.length < 2 || !values.some(v => v > 0)) continue;
       const pos = 1 + values.filter(v => v > me).length;
@@ -161,7 +167,8 @@
       else if (p.loanedOut) tag.remove();
     }
     return '<div class="pw2-panel pw2-ranks"><div class="pw2-head"><h3>팀 안 순위</h3><span>이번 시즌 · 전체 대회</span></div>' +
-      (bars.length ? bars.join('') + '<p class="pw2-note">평점은 3경기 이상 · 1위일수록 긴 막대</p>' :
+      (bars.length ? bars.join('') + '<p class="pw2-note">' +
+        (p.apps >= 3 && p.minutes === 0 ? '출전 시간 미확인 · 순위에서 제외' : '평점은 3경기 이상 · 1위일수록 긴 막대') + '</p>' :
         empty('비교할 선수단 기록이 부족해요.')) + '</div>';
   }
 
@@ -199,7 +206,7 @@
   const style = document.createElement('style');
   style.id = 'pw2-style';
   style.textContent = `
-  #drawerCard .pw2,#drawerCard .pw2-fold{--pw-fs:13px;--pw-sm:12px;--pw-h:16px;--pw-num:18px;--pw-gap:12px;--pw-pad:16px;font-size:var(--pw-fs);color:var(--ink);font-variant-numeric:tabular-nums}
+  #drawerCard .pw2,#drawerCard .pw2-fold{--pw-fs:13px;--pw-sm:13px;--pw-h:16px;--pw-num:18px;--pw-gap:12px;--pw-pad:16px;font-size:var(--pw-fs);color:var(--ink);font-variant-numeric:tabular-nums}
   @media(min-width:2200px){#drawerCard .pw2,#drawerCard .pw2-fold{--pw-fs:15px;--pw-sm:14px;--pw-h:18px;--pw-num:20px;--pw-gap:14px;--pw-pad:18px}}
   #drawerCard .pw2{display:grid;grid-template-columns:minmax(240px,.85fr) minmax(0,2.7fr);grid-template-areas:"hero stats";gap:var(--pw-gap);margin-top:10px}
   #drawerCard .pw2 .dp-hero,#drawerCard .pw2-panel,#drawerCard .pw2-fold{border:1px solid var(--line);border-radius:6px;background:var(--panel,var(--bg2));min-width:0}

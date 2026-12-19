@@ -51,7 +51,7 @@ namespace SeasonReview {
             long t0 = Stopwatch.GetTimestamp();
             try {
                 _moFrames++;
-                PumpMonthFace();
+                if (_sevenId == null || (_moVisible && !_moMin && !_open && !LiveMatch.LiveNow)) PumpMonthFace();
                 double dt = _moLastFrame == DateTime.MinValue ? 0.0 : Math.Min(0.25, (now - _moLastFrame).TotalSeconds);
                 _moLastFrame = now;
                 if (_open || LiveMatch.LiveNow || LiveMatch.CardNow != null) { if (_moVisible) SetMonthVisible(false); return; }
@@ -64,7 +64,7 @@ namespace SeasonReview {
                     SetMonthVisible(true); _moShownFrames++;
                     if (!_moCardHot && !_moHdrHot && !_moBtnHot && !_moDragging && (_moHoldLeft -= dt) <= 0.0)
                     { Plugin.L.LogInfo("In-FM month (lab): auto-closed (20 s)."); DismissInFmMonth(); return; } }
-                if (now < _moNextCheck) return;
+                if ((_sevenId != null && _moVisible && _moMin) || now < _moNextCheck) return;
                 _moNextCheck = now.AddSeconds(1);
                 CheckInFmMonthTrigger();
             } catch (Exception e) {
@@ -249,7 +249,19 @@ namespace SeasonReview {
             _moTitleLbl = GoalLabel("", 19f, look.Text, bold: true);
             _moClubLbl = GoalLabel("", 14.5f, look.Dim, bold: true); _moClubLbl.style.marginLeft = new StyleLength(7f); _moClubLbl.style.flexGrow = new StyleFloat(1f);
             _moMinBtn = MoBtn(_moMin ? "+" : "–", look, () => _moMinAsk = true, 6f);
-            hdr.Add(pill); hdr.Add(_moTitleLbl); hdr.Add(_moClubLbl); var moX = MoBtn("×", look, () => _moCloseAsk = true, 4f); hdr.Add(_moMinBtn); hdr.Add(moX); _moCard.Add(hdr); HoverReveal(_moCard, _moMinBtn, moX);   // hover-btn-v1
+            hdr.Add(pill); hdr.Add(_moTitleLbl); hdr.Add(_moClubLbl);
+            var moX = MoBtn("×", look, () => _moCloseAsk = true, 4f);
+            if (_sevenId != null)
+            {
+                // The independent month header does not use AttachHeader.
+                var settings = MoBtn("", _sevenLook, AskSevenSettings, 4f);
+                GearGlyph(settings, _sevenLook.Bg, _sevenLook.Accent);
+                hdr.Add(settings);
+                SevenFrame(_moCard, settings, _moMinBtn, moX);
+                HoverReveal(_moCard, settings, _moMinBtn, moX);
+            }
+            else HoverReveal(_moCard, _moMinBtn, moX);
+            hdr.Add(_moMinBtn); hdr.Add(moX); _moCard.Add(hdr);
             _moBody = new VisualElement { pickingMode = PickingMode.Ignore }; _moBody.style.flexGrow = 1f;
             _moBody.style.justifyContent = Justify.SpaceBetween;
             _moBody.Add(MakeFtSep(look));

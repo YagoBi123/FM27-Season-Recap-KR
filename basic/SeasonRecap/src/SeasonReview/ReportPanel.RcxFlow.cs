@@ -12,13 +12,16 @@ namespace SeasonReview
     {
         private bool _rxFlowPoints;
         private void RcxResetFlow() => _rxFlowPoints = false;
+        private bool RxCoverRanks => Rx.Flow.HasPositions &&
+            Rx.Flow.Rounds.Count(r => r.Position.HasValue) * 2 >= Rx.Flow.Rounds.Length;
         private int RxFlowSelection
         {
             get
             {
                 var f = Rx.Flow;
                 if (_rxMatch > 0 && _rxMatch <= f.Matches.Length) return _rxMatch;
-                if (f.TurningRound > 0) return f.TurningRound;
+                if (f.TurningRound > 0 && f.TurningRound <= Math.Min(f.Matches.Length, f.Rounds.Length) &&
+                    (!f.HasPositions || f.Rounds[f.TurningRound - 1].Position.HasValue)) return f.TurningRound;
                 // m10-fix (PC: '32번째 · 순위 미확인' at the right edge): default to the last round whose rank is known
                 int last = f.Matches.Length;
                 if (f.HasPositions)
@@ -146,10 +149,8 @@ namespace SeasonReview
         {
             var f = Rx.Flow;
             if (f.Rounds.Length < 2) return;
-            int n = f.Rounds.Length, chosen = RxFlowSelection - 1;
-            bool rank = f.HasPositions && (!selectableMetric || !_rxFlowPoints);
-            // Late capture can leave most of the rank series unknown. Only use observed points.
-            if (rank && !selectableMetric && f.Rounds.Count(r => r.Position.HasValue) * 2 < n) rank = false;
+            int n = f.Rounds.Length, chosen = Math.Clamp(RxFlowSelection - 1, 0, f.Rounds.Length - 1);
+            bool rank = selectableMetric ? f.HasPositions && !_rxFlowPoints : RxCoverRanks;
             int high = rank ? Math.Max(2, f.Teams) : Math.Max(3, f.Rounds[^1].Points);
             float[] values = new float[n];
             for (int i = 0; i < n; i++)
@@ -340,7 +341,8 @@ namespace SeasonReview
             RxFlowMatchHead(card, false);
             if (f.Adjusted)
                 RxLabel(RxLine(card, RxRow), $"결과 합계 {f.Rounds[^1].Points}점 · 공식 승점 {f.OfficialPoints}점", 14f, DimColor);
-            if (number == f.TurningRound)
+            if (number == f.TurningRound && number > 1 && number <= f.Rounds.Length &&
+                f.Rounds[number - 2].Position.HasValue && f.Rounds[number - 1].Position.HasValue)
                 RxLabel(RxLine(card, RxRow), "순위 전환점 · " + f.Rounds[number - 2].Position + "위에서 " +
                     f.Rounds[number - 1].Position + "위로", RxFlowFont, SeasonGold);
             else if (!string.IsNullOrWhiteSpace(f.Matches[number - 1].Potm))
@@ -508,13 +510,12 @@ namespace SeasonReview
             bool wide = RxWidth / Math.Max(1f, TextScale) >= (paired ? 984f : side ? 895f : 525f);
             bool records = rows.Any(s => s.Record != null);
             int half = paired ? (rows.Length + 1) / 2 : rows.Length;
-            for (int part = 0; part < (paired ? 2 : 1); part++)
+            for (int part = 0; rows.Length > 0 && part < (paired ? 2 : 1); part++)
             {
                 int begin = part * half, end = Math.Min(rows.Length, begin + half);
                 var lane = part == 0 ? main : RxStack(frame, 1.9f, RxGap);
-                var card = RxCard(lane, Rx.Cover.League ?? "리그", 0f, rows.Length == 0 ? null :
+                var card = RxCard(lane, Rx.Cover.League ?? "리그", 0f,
                     $"{rows[begin].Position}~{rows[end - 1].Position}위");
-                if (rows.Length == 0) { RxEmpty(card); continue; }
                 for (int i = begin - 1; i < end; ++i)
                 {
                     bool header = i < begin;
@@ -566,7 +567,16 @@ namespace SeasonReview
         private void BookLeague(VisualElement host)
         {
             var f = Rx.Flow;
-            if (_rxFlowDetails || f.TableCount == 0) { RxLeagueView(host); return; }
+            if (_rxFlowDetails || f.TableCount == 0)
+            {
+                RxLeagueView(host);
+                if (f.TableCount == 0 && f.Matches.Length == 0)
+                {
+                    RxHomeText(host, "확인된 리그 순위표가 없습니다.", DimColor);
+                    BookGames(host, 5 + BookMore, RxGap);
+                }
+                return;
+            }
             var standings = f.Window(f.TableCount);
             bool paired = BookWidth >= 930f && standings.Length > 16 && RxHeight < standings.Length * RxLedgerHeight + 110f;
             var frame = RxLine(host);
@@ -629,7 +639,7 @@ namespace SeasonReview
                     BookCell(RxLine(card, RxLedgerHeight), $"{rec.GoalsFor}득점   {rec.GoalsAgainst}실점", 1f, false, DimColor);
                     RxCoverBand(card, rec);
                 }
-                Venue("홈", home); Venue("원정", away);
+                Venue("리그 홈", home); Venue("리그 원정", away);
             }
             var cupMatches = Rx.Data.Matches.Where(g => !g.League && !g.Friendly && !g.PlayOff).OrderBy(g => g.Date).ToArray();
             if (cupMatches.Length > 0)
@@ -654,7 +664,7 @@ namespace SeasonReview
                     BookCell(row, game.Competition, 1.6f);
                     BookCell(row, game.Opponent, 1.75f, false, TextColor, true);
                     BookCell(row, game.PenaltyWin ? "승부차기 승" : game.PenaltyLoss ? "승부차기 패" : game.Stage, 1.3f, true, DimColor);
-                    BookCell(row, game.Score ?? $"{game.GoalsFor}–{game.GoalsAgainst}", .95f, true, RxFlowInk(game.Outcome), true);
+                    BookCell(row, RxFlowScore(game), .95f, true, RxFlowInk(game.Outcome), true);
                 }
             }
             if (cupMatches.Length == 0 || BookMore >= 2) BookGames(side, 4 + BookMore, RxGap);
@@ -756,7 +766,8 @@ namespace SeasonReview
             bool differentGames = before?.Games != null && after.Games != null && before.Games != after.Games;
             bool wide = RxTwoColumns ? BookWidth >= 1020f : BookWidth >= 480f;
             string first = RxComparisonText(before?.Season), last = RxComparisonText(after.Season);
-            var table = RxCard(left, "리그 최종 성적", 0f, RxComparisonText(d.Club));
+            bool liveOnly = alone && !final;
+            var table = RxCard(left, liveOnly ? "리그 중간 성적" : "리그 최종 성적", 0f, RxComparisonText(d.Club));
             int index = 0;
             void Stat(string label, int? oldValue, int? value, bool lower = false, bool compare = true, bool marked = false)
             {
@@ -805,10 +816,13 @@ namespace SeasonReview
                 RxLabel(RxLine(left, RxRow), "같은 리그에서만 순위 변화를 표시합니다.", 12f, DimColor);
             if (differentGames)
                 RxLabel(RxLine(left, RxRow), "경기 수가 달라 승점과 골은 시즌 합계로 비교합니다.", 12f, DimColor);
-            if (final && d.PointsFromTable == null && total != null)
+            if (after.Current && d.PointsFromTable == null && total?.Played > 0)
                 RxLabel(RxLine(left, RxRow), "이번 시즌 승점은 경기 결과로 계산했습니다.", 12f, DimColor);
 
-            var history = RxCard(right, "시즌별 리그 기록", RxTwoColumns ? 0f : RxGap, "확정 시즌");
+            if (alone && Rx.Flow.TableCount > 1)
+                BookTable(left, 5 + BookMore, RxGap);
+            var history = RxCard(right, "시즌별 리그 기록", RxTwoColumns ? 0f : RxGap,
+                liveOnly ? (d.SeasonComplete ? "확정 대기" : "진행 중") : "확정 시즌");
             int n = 0;
             foreach (var item in finished.Where(s => !string.IsNullOrWhiteSpace(s.Division) ||
                 s.Rank.HasValue || s.Points.HasValue).TakeLast(4 + BookMore).Reverse())
@@ -879,7 +893,7 @@ namespace SeasonReview
                 RxLabel(RxLine(host, RxRow, RxGap), "저장된 시즌별 출전 선수 기록이 없습니다.", 13f, DimColor);
                 return;
             }
-            var card = RxCard(host, "부문별 선두", RxGap, "저장된 출전 선수 기준");
+            var card = RxCard(host, "부문별 선두", RxGap, "공식전 · 출전 선수 기준");
             bool compare = old.Count > 0 && recent.Count > 0 && BookWidth >= 445f;
             var title = RxLedgerLine(card, -1);
             BookCell(title, "부문", .8f, false, DimColor);

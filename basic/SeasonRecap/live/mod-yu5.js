@@ -391,8 +391,14 @@
     let summary = '', sample = 'FM 공식전 기록 · 최근 ' + past.length + '경기';
     if (leagueGames) {
       const avg = pts / leagueGames;
+      const subset = past.filter(isLeague);
+      const comparable = subset.every(g => (!g.season || g.season === d.season) &&
+        (g.compId != null && d.divisionId != null ? String(g.compId) === String(d.divisionId) :
+        !!g.comp && g.comp === d.division));
+      if (!comparable) sample += ' · 표본 ' + esc([...new Set(subset.map(g => g.comp || '대회 미확인'))].join(' / ')) +
+        ' · 현재 ' + esc(d.division || '리그 미확인');
       summary = proStat('리그 ' + leagueGames + '경기', pts + '점') + proStat('경기당 승점', avg.toFixed(2));
-      if (st.played > 0 && Number.isFinite(st.ppg)) summary += '<div class="yu5-mdelta">' + proDelta(avg - st.ppg) + '<small>시즌 대비</small></div>';
+      if (comparable && st.played > 0 && Number.isFinite(st.ppg)) summary += '<div class="yu5-mdelta">' + proDelta(avg - st.ppg) + '<small>시즌 대비</small></div>';
       sample += ' · 리그 승점 ' + pts + ' / ' + (3 * leagueGames);
     } else summary = proStat('최근 공식전', past.length + '경기') + proStat('득실차', (gf > ga ? '+' : '') + (gf - ga));
     return '<section class="card yu5-matches yu5-pro" aria-label="일정과 결과">'

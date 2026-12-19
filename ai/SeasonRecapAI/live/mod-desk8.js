@@ -7,7 +7,7 @@
  *   05 시즌 연감 책장       → shelf(d, at): 명예의 전당 › 커리어 북 위 책장. 책등 = 시즌, 누르면 그 시즌 장으로 (mod-book 의 data-bkgo 그대로).
  *   06 교체 타이밍 보드     → live slot 'd8sub' (매치센터 경기 중, 접힘). 피치 위 · 벤치 체력 · 경고 비교, 교체안 담기 = 이 기기 메모만. FM 에는 아무것도 안 보냄.
  *   07 임대생 관찰실        → loan(d, key): 아카데미 › 임대 성적표 안. 점검 사이 출전 경기 막대 4칸 (모르면 '미확인', 0 은 0) + 점검 메모 저장.
- *   08 승격 경우의 수       → race(d, pick, fx, gid): 시즌 전망 › 만약에 계산기 아래. 승점만으로 확정 · 불가 · 동률 보류를 따져요 (남은 6경기 이하).
+ *   08 승격 경우의 수       → 7.1 mod-race.js
  * Read / guide only (NO FM COMMANDS). Numbers from what 야고비 already keeps (career model, youth track, table, live match).
  * Weight: lazy (loaded by the screens above when they open; in a live match once, for the slot). Photos live in mod-desk8art.js,
  * loaded only by the opening / the shelf, never in a match. Colours = theme tokens only, so every UI skin applies.
@@ -87,11 +87,7 @@
     + '.d8k-up{display:inline-block}.d8k-fx{margin:2px 0 0;font-size:12.5px}.d8k-fx.none{color:var(--muted)}.d8k-c .d8p-f select{max-width:100%}.d8k-c .d8p-f{flex-direction:column;align-items:stretch;width:100%}'
     + '@media (max-width:760px){.d8k-g{grid-template-columns:1fr}}'
     // 13 bench ⇄
-    + '.mtc-bn.d8bn{grid-template-columns:46px 24px minmax(0,1fr) auto auto 26px}.d8-bp{width:26px;height:24px;padding:0;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13px;line-height:1;cursor:pointer}.d8-bp:hover,.d8-bp:focus-visible{border-color:var(--acc);color:var(--acc)}'
-    // 08 race
-    + '.d8r{max-width:760px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.d8r-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.d8r-hd h4{margin:0;font-size:14px}.d8r-hd small{color:var(--muted);font-size:12px}'
-    + '.d8r-v{margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:14px}.d8r-v b{display:block;font-size:16px}.d8r-v.ok{border-color:var(--win)}.d8r-v.no{border-color:var(--bad)}.d8r-v.hold{border-color:var(--warn)}'
-    + '.d8r table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.d8r th,.d8r td{padding:4px 6px;border-bottom:1px solid var(--hair,var(--line));text-align:right}.d8r th:nth-child(2),.d8r td:nth-child(2){text-align:left}.d8r thead th{color:var(--muted);font-weight:700}.d8r tr.me td{font-weight:800;background:color-mix(in srgb,var(--acc) 12%,transparent)}.d8r tr.cut td{border-bottom:2px solid var(--acc)}';
+    + '.mtc-bn.d8bn{grid-template-columns:46px 24px minmax(0,1fr) auto auto 26px}.d8-bp{width:26px;height:24px;padding:0;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13px;line-height:1;cursor:pointer}.d8-bp:hover,.d8-bp:focus-visible{border-color:var(--acc);color:var(--acc)}';
   // desk-tidy · scoped to the match desk and its two inserts. No new startup request.
   CSS += "/* Calm plates on this desk only. Preserve the skin fonts, pitch artwork and event colours. */"
     + "#view-game .mtc-desk.d98{--d-ink:#edf6f1;--d-mid:#b3c7bd;--d-bg:#131b18;--d-line:#293c33;--d-alt:#1b2923;--d-green:#7bdfb1;--d-chip:#224b3b;--d-gold:#ffd177;--d-bad:#ff978f;--d-home:var(--sbhb,#488bea);--d-away:var(--sbab,#d4ae65);--d-gap:10px;gap:var(--d-gap);font-variant-numeric:tabular-nums}"
@@ -472,44 +468,13 @@
       + '<div>' + lbl('점검 메모') + '<textarea maxlength="500" data-d8lnote="' + esc(k) + '" placeholder="다음 점검 때 확인할 내용">' + esc(note.t || '') + '</textarea><div class="d8-row" style="margin-top:6px"><button type="button" class="d8-btn main" data-d8lsave="' + esc(k) + '">메모 저장</button>' + (note.at ? '<small class="d8-note" style="margin:0">' + esc(String(note.at).slice(0, 10)) + ' 저장</small>' : '') + '</div></div></div></div>';
   }
 
-  // ═════ 08 승격 경우의 수 (만약에 계산기 아래) ═════
-  function race(d, pick, fx, gid) {
-    css(); var T = (d.table || []).filter(function (r) { return r && r.team && nm(+r.points); }); if (T.length < 4) return '';
-    var me = T.filter(function (r) { return r.mine; })[0]; if (!me) return '';
-    var hasUp = T.some(function (r) { return r.zone === 'up'; }), A = T.filter(function (r) { return r.zone === 'champion' || r.zone === 'up'; }).length; if (!A) return '';
-    var st = d.status || {}, total = st.remaining != null && isFinite(+st.remaining) && (+st.remaining > 0 || me.played >= 10) ? me.played + (+st.remaining) : (T.length - 1) * 2;   // the same season length as 시즌 전망 (simulate)
-    var myRem = Math.max(0, total - (me.played || 0)); if (myRem > 6) return '';
-    var picked = 0, got = 0; (fx || []).forEach(function (g) { var r = pick && pick[gid(g)]; if (r) { picked++; got += r === 'W' ? 3 : r === 'D' ? 1 : 0; } });
-    var unp = Math.max(0, myRem - picked), myMin = +me.points + got, myMax = myMin + 3 * unp, goal = hasUp ? '자동 승격' : '우승';
-    var oth = T.filter(function (r) { return r !== me; }).map(function (r) { var rem = Math.max(0, total - (+r.played || 0)); return { r: r, pts: +r.points, rem: rem, max: +r.points + 3 * rem }; });
-    var cnt = function (f) { return oth.filter(f).length; };
-    var verdict, cls;
-    var aboveMax = cnt(function (o) { return o.max > myMin; }), tieMax = cnt(function (o) { return o.max === myMin; });
-    var aboveNow = cnt(function (o) { return o.pts > myMax; }), tieNow = cnt(function (o) { return o.pts === myMax; });
-    if (aboveMax + tieMax < A) { verdict = [goal + ' 확정', '다른 팀이 남은 경기를 다 이겨도 ' + A + '위 안이에요.']; cls = 'ok'; }
-    else if (aboveMax < A) { verdict = ['판정 보류 · 승점 동률 가능', '최악이면 ' + tieMax + '팀과 승점이 같아져요. 득실 · 맞대결 같은 순위 기준은 야고비가 모두 알 수 없어서 확정이라고 하지 않아요.']; cls = 'hold'; }
-    else if (aboveNow >= A) { verdict = [goal + ' 불가', (picked ? '고른 결과대로면 ' + (unp ? '나머지를 다 이겨도 ' : '') : '남은 경기를 다 이겨도 ') + '이미 ' + aboveNow + '팀이 위에 있어요.']; cls = 'no'; }
-    else if (aboveNow + tieNow >= A) { verdict = ['판정 보류 · 동률이면 순위 기준으로', '다 이기면 승점이 같은 팀이 생겨요. 득실 · 맞대결 기준은 FM 규정으로 갈려요.']; cls = 'hold'; }
-    else {
-      // only totals that unp games can give (3 per win, 1 per draw): 2 games never make 5 points (Fable 12-09)
-      var reach = {}; for (var w = 0; w <= unp; w++) for (var dr = 0; dr + w <= unp; dr++) reach[3 * w + dr] = [w, dr];
-      var need = null, needWD = null; Object.keys(reach).map(Number).sort(function (a, b) { return a - b; }).some(function (k) { if (k < 1) return false; var m2 = myMin + k; if (cnt(function (o) { return o.max >= m2; }) < A) { need = k; needWD = reach[k]; return true; } return false; });
-      verdict = ['아직 열려 있어요', need != null ? '남은 ' + unp + '경기에서 ' + (needWD[0] ? needWD[0] + '승' : '') + (needWD[1] ? (needWD[0] ? ' ' : '') + needWD[1] + '무' : '') + '(승점 ' + need + ') 이상이면 다른 결과와 상관없이 ' + goal + ' 확정이에요.' : (unp ? (picked ? '고른 결과에 나머지 ' + unp + '경기를 다 이겨도' : '우리가 남은 ' + unp + '경기를 다 이겨도') : '고른 결과대로면') + '(' + myMax + '점) 확정은 아니에요. ' + (function () { var th = oth.filter(function (o) { return o.max >= myMax; }).sort(function (x, y) { return y.max - x.max; }), nd = Math.max(1, th.length - (A - 1)); return th.length === 1 ? th[0].r.team + '(최대 ' + th[0].max + ')가 ' + myMax + '점 아래로 끝나야 해요.' : th.slice(0, 4).map(function (o) { return o.r.team + '(최대 ' + o.max + ')'; }).join(' · ') + ' 중 ' + nd + '팀이 ' + myMax + '점 아래로 끝나야 해요.'; })()]; cls = '';
-    }
-    var rows = oth.concat([{ r: me, pts: myMin, rem: unp, max: myMax, me: 1 }]).sort(function (a, b) { return b.pts - a.pts || b.max - a.max; });
-    var show = rows.filter(function (o, i) { return i < A + 4 && (o.me || o.max >= myMin - 0 || i < A + 1); }).slice(0, 9);
-    var tb = '<table><thead><tr><th>지금</th><th>팀</th><th>승점</th><th>남은 경기</th><th>최대 승점</th></tr></thead><tbody>' + show.map(function (o, i) { return '<tr class="' + (o.me ? 'me' : '') + (i === A - 1 ? ' cut' : '') + '"><td>' + (o.r.pos || i + 1) + '</td><td>' + esc(o.r.team) + (o.me && picked ? ' <small>(고른 ' + picked + '경기 반영)</small>' : '') + '</td><td>' + o.pts + '</td><td>' + o.rem + '</td><td>' + o.max + '</td></tr>'; }).join('') + '</tbody></table>';
-    return '<div class="d8r"><div class="d8r-hd"><h4>🏁 ' + goal + ' 경우의 수</h4><small>' + goal + ' ' + A + '자리 · 남은 리그 ' + myRem + '경기 · 승점만으로 따져요 (승 3 · 무 1 · 패 0) · 위에서 고른 결과가 반영돼요</small></div>'
-      + '<div class="d8r-v ' + cls + '" role="status"><b>' + esc(verdict[0]) + '</b>' + esc(verdict[1]) + '</div>' + tb + '<p class="d8-note">굵은 선 = ' + goal + ' 마지막 자리 · 다른 팀끼리의 남은 대진은 몰라서 각 팀 최대 승점으로 계산해요.</p></div>';
-  }
-
   // ═════ 11 원정 티켓 여권 (기록실 › 팀 기록 아래) ═════
   var PP = { sea: '', opp: '', sel: '' };
   function awayLog(d) {
     var IN = window.YG_IN ? window.YG_IN() : null; if (!IN) return [];
     var L = []; try { L = IN.loadJson(IN.matchLogKey(d), []) || []; } catch (e) { L = []; }
-    var seen = {};
-    return L.filter(function (m) { if (!m || !m.date || !m.opp || m.home || (m.club && m.club !== d.club) || (IN.isFriendlyComp && IN.isFriendlyComp(m.comp))) return false; var k = String(m.date).slice(0, 10) + '|' + m.opp; if (seen[k]) return false; seen[k] = 1; return true; })
+    var seen = {}, skip = d._skipLeague || window.YG.recordsScope?.(d)?._skipLeague;
+    return L.filter(function (m) { if (!m || !m.date || !m.opp || m.home || (d.gameDate && m.date > d.gameDate) || (skip && m.season === d.season && m.lg && m.comp === skip) || (m.club && m.club !== d.club) || (IN.isFriendlyComp && IN.isFriendlyComp(m.comp))) return false; var k = String(m.date).slice(0, 10) + '|' + m.opp; if (seen[k]) return false; seen[k] = 1; return true; })
       .map(function (m) { return { id: String(m.date).slice(0, 10) + '|' + m.opp, date: String(m.date).slice(0, 10), opp: m.opp, gf: m.gf, ga: m.ga, res: m.res, comp: m.comp || '', season: m.season || '', pen: m.pen }; })
       .sort(function (a, b) { return b.date.localeCompare(a.date); });
   }
@@ -593,5 +558,5 @@
 
   css();
   try { Y.liveSlot('d8sub', subsSlot, 'stats'); } catch (e) { }
-  Y.mods.desk8 = { passport: passport, kits: kits, card: card, opening: opening, openingMount: openingMount, youth: youth, shelf: shelf, fitPitch: fitPitch, compare: compare, subsSlot: subsSlot, loan: loan, race: race };
+  Y.mods.desk8 = { passport: passport, kits: kits, card: card, opening: opening, openingMount: openingMount, youth: youth, shelf: shelf, fitPitch: fitPitch, compare: compare, subsSlot: subsSlot, loan: loan };
 })();

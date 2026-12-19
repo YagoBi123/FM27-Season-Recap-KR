@@ -46,7 +46,7 @@
       return '<tr class="' + (o.n < 3 ? 'thin' : '') + '"><td><span class="yg-f" style="background:' + (a ? colOf(a) + '2a;color:' + colOf(a) : 'var(--soft);color:var(--muted)') + '">' + esc(a ? H.attrKo(a) : '집중 없음') + '</span></td><td class="r">' + np + '명 · ' + o.n + '번</td><td class="r ' + (av >= 1.5 && a ? 'up' : '') + '">' + (av >= 0 ? '+' : '') + num(av, 1) + '</td></tr>'; }).join('') + '</tbody></table>'
       + '<p class="yg-note">출전 · 나이도 성장에 섞여 있어서 "경향"으로만 봐요 · 3번 미만은 흐리게</p>';
   }
-  function box(d) { css(); return '<div class="card yg yg-box"><h3>🏋️ 훈련 효과<small>집중을 바꾼 뒤 3개월 동안 큰 만큼 · 유소년 › 성장 그래프와 같은 상자</small></h3>' + boxInner(d) + '</div>'; }
+  function box(d) { css(); return '<div class="card yg yg-box"><h3>🏋️ 훈련 효과<small>집중 훈련 변경 후 3개월 성장량</small></h3>' + boxInner(d) + '</div>'; }
 
   // ═════ 🧭 성장 경로 · 후계자 (the short version of the 후계자 tab) ═════
   var LV = { ready: ['준비됨', '#3fbf7f'], near: ['거의', '#3fbf7f'], soon: ['준비 중', '#f0a142'], far: ['느림', '#f0a142'], none: ['빈자리', '#e5604f'] };

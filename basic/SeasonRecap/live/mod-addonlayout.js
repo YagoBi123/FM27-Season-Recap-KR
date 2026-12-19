@@ -158,7 +158,7 @@
       <div class="al-head"><div><small>설정　/　경기 중 별도 창</small><h2 id="al-title">오버레이 배치</h2></div>
         <div class="al-size"><b></b><small></small></div>${button('cancel','닫기')}</div>
       <div class="al-main"><div class="al-work">
-        <div class="al-tools"><b>경기 화면 견본</b>${button('grid','격자 맞춤')}${button('guard','FM 아래 보호')}${button('ghost','숨은 창 보기')}</div>
+        <div class="al-tools"><b>경기 화면 견본</b>${button('grid','격자 맞춤')}${button('guard','FM 아래 보호')}${button('ghost','숨긴 창 목록 보기')}</div>
         <div class="al-stage"><div class="al-field">${pitch()}<div class="al-guide"></div><div class="al-zone">FM 해설 · 선수 줄</div>${boxes}</div></div>
         <div class="al-list">${choices}</div>
         <p class="al-tip">점선은 숨은 창의 예상 크기입니다. 창을 배치해도 표시 설정은 바뀌지 않습니다.</p>
@@ -334,7 +334,7 @@
       if (e.key==='Escape') {e.preventDefault();close();return;}
       if (!e.target.hasAttribute('data-box') || !/^Arrow(Left|Right|Up|Down)$/.test(e.key) || drag) return;
       e.preventDefault();id=e.target.dataset.box;
-      if (!s.edit[id]) {paint();msg('편집 잠금을 풀고 이동하세요.');return;}
+      if (!s.edit[id]) {paint();msg('편집 잠금을 해제한 뒤 창을 옮기세요.');return;}
       memo();const r=rect(s,id),step=e.shiftKey?8:1;
       const dx=e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0;
       const dy=e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0;

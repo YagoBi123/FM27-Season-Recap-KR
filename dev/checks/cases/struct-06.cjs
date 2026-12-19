@@ -1,0 +1,22 @@
+module.exports = async function (p, assert) {
+  const comps = () => p.evaluate(() => window.YG.mods.yg5.go('comps'));
+  const btn = name => '#view-comps [data-chgo="matches"][data-chcomp="' + name + '"]';
+  const panel = '#y7MatchLinks[open]';
+  await comps();
+  await p.waitForFunction(s => document.querySelector(s)?.textContent === '경기 결과',btn('EFL 컵'));
+  assert.equal(await p.locator(btn('FA 컵')).textContent(), '일정 보기');
+  await p.click(btn('EFL 컵'));
+  await p.waitForSelector(panel);
+  assert.equal(await p.evaluate(() => window.YG.state.view), 'matches');
+  assert.equal(await p.locator(panel + ' .ml-row').count(),3);
+  const text = await p.locator(panel).innerText();
+  assert.match(text,/포트 베일/);
+  assert.match(text,/카디프 시티/);
+  assert.doesNotMatch(text,/위건|아약스/);
+  await p.click(panel + ' [data-ml-close]');
+  await comps();
+  await p.click('#view-comps [data-chresult][data-chopp="아약스"]');
+  await p.waitForSelector(panel);
+  assert.equal(await p.locator(panel + ' .ml-row').count(),1);
+  assert.match(await p.locator(panel).innerText(),/0\s*–\s*0/);
+};

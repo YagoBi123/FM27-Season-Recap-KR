@@ -124,8 +124,8 @@
       var dd = x.days != null ? +x.days : null, g = dd != null && t != null ? matchNear(d, t + dd) : null;
       return '<span><b>' + esc(ln(x.player)) + '</b> ' + esc(x.what || '') + (dd != null ? ' · ' + dd + '일 남음' : x.duration ? ' · ' + esc(x.duration) : '') + (g ? ' → ' + md(g.date) + ' ' + esc(g.opp || '') + '전쯤 복귀' : '') + '</span>';
     }).join(' · ') + (act.length > 6 ? ' 외 ' + (act.length - 6) + '명' : '') + '</p>' : '';
-    var note = '<p class="md-note">많이 뛴 선수(쉬게 할 선수)는 로테이션 판과 🔄 다음 3경기 선발 계획이 맡아요. FM 숨은 \'부상 잘 당함\' 능력치는 읽지 않아요.' + (M.partial ? ' 지난 부상 일부는 FM이 아직 안 보여줘서 빠졌을 수 있어요.' : '') + '</p>';
-    return '<div class="card md-card" id="md-card">' + head + '<div class="md-grid' + (cal ? '' : ' md-one') + '"><div>' + (tbl || '<p class="md-none">✅ 최근 3주 안에 돌아와서 출전 시간을 챙길 선수는 없어요.</p>') + now + '</div>' + cal + '</div>' + note + '</div>';
+    var note = '<p class="md-note">많이 뛴 선수(쉬게 할 선수)는 로테이션 판과 🔄 다음 3경기 선발 계획이 맡아요. FM 숨은 \'부상 잘 당함\' 능력치는 읽지 않아요.' + (M.partial ? ' FM에서 읽지 못한 과거 부상 기록은 빠질 수 있어요.' : '') + '</p>';
+    return '<div class="card md-card" id="md-card">' + head + '<div class="md-grid' + (cal ? '' : ' md-one') + '"><div>' + (tbl || '<p class="md-none">✅ 최근 3주간 복귀한 선수 중 출전 시간 관리 대상은 없어요.</p>') + now + '</div>' + cal + '</div>' + note + '</div>';
   }
   var css = false;
   function addCss() {

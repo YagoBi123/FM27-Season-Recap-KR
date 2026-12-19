@@ -1,0 +1,42 @@
+#y5Match.ym-prep .ym-pitch button[data-pc]>i{position:relative;box-shadow:0 0 0 3px #f67768,0 0 0 4px #63211b}
+#y5Match.ym-prep .ym-pitch button[data-pc]>i::after{
+ content:"✚";position:absolute;top:-.46em;right:-.7em;display:grid;place-items:center;
+ width:1.4em;height:1.4em;font:800 max(12px,.88em)/1 "Segoe UI Symbol",sans-serif;
+ border:1px solid #fff;border-radius:50%;background:#ae2530;color:#fff;text-shadow:none
+}
+#y5Match .ym-check:has(.pc-list){display:flex;flex-direction:column;overflow:auto}
+#y5Match .ym-check:has(.pc-list)>div{flex:1 0 auto;min-height:2.1em}
+#y5Match .ym-check .pc-list{display:grid;gap:3px;padding:.42em 0;align-content:center;grid-template-columns:minmax(0,1fr)}
+#y5Match .ym-check .pc-list>:is(button,div){
+ display:flex;align-items:center;gap:.46em;text-align:left;min-height:2em;color:var(--y5-ink)
+}
+#y5Match .ym-check .pc-list b{flex:1}
+#y5Match .ym-check .pc-list span{color:var(--y5-ink);font-size:max(12px,.92em)}
+#y5Match .ym-check .pc-list span:first-child{padding:.2em .45em;background:var(--ym-tint);border-radius:4px}
+#y5Match .ym-check .pc-list span.pc-in{background:#ffda84;color:#311e0c}
+#y5Match .pc-body{display:flex;flex:1;flex-direction:column;overflow:auto;gap:1em;padding:var(--ym-pad)}
+#y5Match .pc-body>*{flex:none}
+#y5Match .pc-body .pc-rows{flex:1 0 auto;display:grid;grid-auto-rows:minmax(min-content,1fr)}
+#y5Match .pc-body .pc-who{display:flex;align-items:center;gap:1em}
+#y5Match .pc-who>div+div{display:grid;gap:.36em}
+#y5Match .pc-who button{color:var(--y5-ink);font-size:1.22em;font-weight:850;text-align:left;overflow-wrap:anywhere}
+#y5Match .pc-who button:hover{text-decoration:underline}
+#y5Match .pc-shirt{
+ width:3em;height:2.8em;flex:none;display:grid;place-items:center;font-size:clamp(1.7em,3.5vh,2.3em);
+ font-weight:900;color:white;background:repeating-linear-gradient(90deg,#901c26 0 14%,#ae2530 14% 28%);
+ clip-path:polygon(0 32%,11% 8%,35% 0,42% 10%,58% 10%,65% 0,89% 8%,100% 32%,82% 43%,78% 35%,78% 100%,22% 100%,22% 35%,18% 43%)
+}
+#y5Match .pc-body em{font-style:normal;background:#ffe1db;color:#822023;padding:.1em .32em;border-radius:4px;font-weight:800}
+#y5Match .pc-rows>div{
+ display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 6em 5em;
+ gap:.5em;padding:.6em;border-bottom:1px solid var(--y5-line)
+}
+#y5Match .pc-rows>div:first-child{background:var(--ym-head);font-weight:750}
+#y5Match .pc-rows b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#y5Match .pc-rows span:not(:first-child){text-align:right}
+#y5Match .pc-note{color:var(--ym-route);font-size:max(13px,.94em);word-break:keep-all}
+@media(max-height:800px){
+ #y5Match .pc-rows>div{padding:.36em .42em}
+ #y5Match .pc-body{gap:.6em}
+ #y5Match .pc-shirt{font-size:1.52em}
+}

@@ -42,12 +42,12 @@
       { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
       { id: 'info', lab: true, ic: '📊', t: '경기 기록', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     ] },
-    { title: '골 · 큰 순간', items: [
-      { id: 'goal', lab: true, ic: '⚽', t: '골 연출 (GOAL!)', s: '우리 팀이 골을 넣으면 선택한 자리에 표시해요.', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-      { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
+    { title: '골 · 큰 순간', goals: true, items: [
+      { id: 'goal', lab: true, ic: '⚽', t: '골 연출 (GOAL!)', s: '골이 들어가면 선택한 자리에 득점 띠를 표시해요.', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+      { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '득점 시각과 선수 이름을 보여 주고, 사진과 시즌 기록이 있으면 함께 표시해요.', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
       { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수, 나간 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
       { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
-      { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 성공 · 실패 (기본 꺼짐: FM 경기 화면에 이미 나와요)', defOn: false, pl: [] },
+      { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 킥 결과도 표시 (FM에 기본 표시돼 야고비에서는 꺼짐)', defOn: false, pl: [] },
     ] },
     { title: '경기 전 · 하프타임 · 끝', fold: 'phase', items: [
       { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
@@ -72,7 +72,7 @@
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
     ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요'],
-    ['bottom', 'FM 아래 선수 줄 자동 숨김', '경기 중 숨기고 화면 아래에 마우스를 대면 다시 표시합니다.']   // fm-bottom-v1 (jacob 12-14 16:32)
+    ['bottom', 'FM 아래 선수 줄 자동 숨김', '경기 중에는 숨겨요. 마우스 포인터를 화면 아래로 옮기면 다시 보여요.']   // fm-bottom-v1 (jacob 12-14 16:32)
   ];
   var FMB_OPTS = [['cover', 'FM 자리에 우리 판 (기본)'], ['hide', 'FM 판만 숨기기'], ['both', '둘 다 보기']];
 
@@ -392,14 +392,14 @@
     var panel = OV_EL && OV_EL.dataset.sv2Panel;
     var match = Y.state && Y.state.data && Y.state.data.liveMatch;
     var name = '표시 대기', why = '경기 상황과 항목별 조건에 따라 표시됩니다.';
-    if (panel === 'off') { name = '결산 창 꺼짐'; why = 'FM 안 그래픽도 함께 꺼집니다.'; }
-    else if (!READ_OK) { name = '연결 대기'; why = '현재 설정을 확인할 수 없어 미리보기만 보여줍니다.'; }
+    if (panel === 'off') { name = '결산 창 꺼짐'; why = 'FM 안에 표시되는 야고비 그래픽도 함께 꺼져요.'; }
+    else if (!READ_OK) { name = '연결 대기'; why = '현재 설정을 확인할 수 없어 미리보기만 표시해요.'; }
     else if (TXT_OFF) { name = '실험 파일에서 꺼짐'; why = '설정이 켜져 있어도 FM 안에는 표시되지 않습니다.'; }
     else if (!CFG.on) { name = '전체 꺼짐'; why = '항목별 선택은 그대로 남습니다.'; }
     else if (!TXT_ON) { name = '실험 파일 확인 필요'; why = '이 설정만으로는 경기 그래픽을 켤 수 없습니다.'; }
     else if (panel !== 'on') { name = '결산 창 확인 대기'; why = '결산 창이 켜져 있어야 표시됩니다.'; }
     else if (match && match.infm === true) {
-      name = 'FM 안 표시 감지'; why = '실제 표시 항목은 경기 상황과 파일 설정에 따라 달라집니다.';
+      name = 'FM 안에서 표시 중'; why = '실제 표시 항목은 경기 상황과 파일 설정에 따라 달라집니다.';
     }
     var enable = !CFG.on && (TXT_ON || masterEdited) && !TXT_OFF && READ_OK;
     node.innerHTML = '<b>' + name + '</b><small>' + why + '</small>' +
@@ -466,11 +466,17 @@
       + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>';
   }
 
+  // One preference covers both pieces without changing either piece's on/off state.
+  function setGoalTheirs(pcs, show) {
+    pcs.goal.theirs = pcs.scorer.theirs = show;
+  }
+
   function defaultCfg() {
     var pcs = {};
     PIECES.forEach(function (p) {
       pcs[p.id] = { on: p.defOn, place: p.defPl || 'tc', scale: 100, alpha: 2 };
     });
+    setGoalTheirs(pcs, true);
     pcs.subcard.theirs = true;
     pcs.othergoal.all = false;
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
@@ -497,6 +503,7 @@
     // All piece words use the loop above. The add-ons have different defaults.
     base.pieces.coin.chip = !!has.coinchip && !has['-coinchip'];
     ['cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
+    setGoalTheirs(base.pieces, !has['-goaltheirs']);
     base.pieces.subcard.theirs = !has['-subtheirs'];
     // ppmix-v1: body is off by default unless txt explicitly asks for ppbody; -ppcard/-ppinj turns card off
     if (has.ppbody && !has['-ppbody'] && base.pieces.pp.cols.indexOf('body') < 0) base.pieces.pp.cols.push('body');
@@ -542,9 +549,13 @@
     if (/^\s*(?:1|on)(?:[\s,]|$)/i.test(txt || '')) {
       var old = fromTxt(defaultCfg(), txt);
       NEW_PIECES.forEach(function (id) { base.pieces[id] = old.pieces[id]; });
+      setGoalTheirs(base.pieces, old.pieces.goal.theirs);
     }
     if (base.ui.compare) base.webMode = 'both';
     var rp = raw.pieces || {};
+    var theirs = (rp.goal || {}).theirs;
+    if (typeof theirs !== 'boolean') theirs = (rp.scorer || {}).theirs;
+    if (typeof theirs === 'boolean') setGoalTheirs(base.pieces, theirs);
     PIECES.forEach(function (p) {
       var s = rp[p.id], d = base.pieces[p.id];
       if (!s || typeof s !== 'object') return;
@@ -601,7 +612,7 @@
 
   var LAST_SAVED = '', pendingSizes = new Set(), pendingPlaces = new Set(), saving = false;
   function scheduleSave(resetId) {
-    if (!READ_OK) { setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
+    if (!READ_OK) { setStatus('연결을 기다리고 있어요. 연결되면 다시 저장해 주세요.'); return; }
     if (!onlySet()) applyWebCoexist();
     if (resetId) pendingPlaces.add(resetId);
     if (SAVE_T) clearTimeout(SAVE_T);
@@ -704,7 +715,7 @@
           render();
         }
         setStatus(error.message === 'size' ? '설정 용량이 8KB를 넘었어요' :
-          error.message === 'conflict' ? 'FM에서 설정이 바뀌었어요. 다시 선택해 주세요.' : '⚠ 저장 실패 · 연결을 확인해 주세요');
+          error.message === 'conflict' ? 'FM에서 설정이 바뀌었어요. 새 설정을 확인하고 원하는 값을 다시 골라 주세요.' : '⚠ 설정을 저장하지 못했어요. FM 연결을 확인해 주세요.');
       });
   }
 
@@ -962,7 +973,10 @@
     var chosen = PIECES.filter(function (m) { return CFG.pieces[m.id].on; }).length;
     function groupHtml(group) {
       var items = group.items, count = items.filter(function (m) { return CFG.pieces[m.id].on; }).length + '/' + items.length;
-      var list = '<div class="ifs-list">' + items.map(pieceHtml).join('') + '</div>';
+      var shared = group.goals ? '<div class="ifs-row ifs-pref" style="grid-column:1/-1" role="group" aria-label="상대 골도 보이기" data-sttxt="상대 골도 보이기 실점 골 연출 goal 득점자 카드">'
+        + '<div><b>상대 골도 보이기</b><small>골 연출과 득점자 카드 중 켜 둔 항목에 적용돼요.</small></div>'
+        + segHtml('pbool', 'goal.theirs', [['1', '켜기'], ['0', '끄기']], CFG.pieces.goal.theirs ? '1' : '0') + '</div>' : '';
+      var list = '<div class="ifs-list">' + shared + items.map(pieceHtml).join('') + '</div>';
       if (group.fold) return fold(group.fold, group.title, count) + list + '</details>';
       return '<section><div class="ifs-labhd"><b>' + group.title + '</b><small>' + count + '</small></div>' + list + '</section>';
     }
@@ -1006,7 +1020,7 @@
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
-        var hint = ({ pp: '선수별 평점과 체력', recap: '결산 창에 최근 5경기', scorer: '득점한 선수의 시즌 기록',
+        var hint = ({ pp: '선수별 평점과 체력', recap: '결산 창에 최근 5경기', scorer: '득점한 선수와 경기 기록',
           cap: '경기 중 비서 한마디', subcard: '교체 시각과 선수', othergoal: pc.all ? '다른 경기 득점' : '경쟁 팀 득점과 순위 변화' })[m.id];
         return '<div class="ifs-card' + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd">'
@@ -1069,7 +1083,7 @@
     else if (act === 'board') selected = 'bar';
     else if (act === 'stat' || act === 'nkind') selected = act === 'stat' ? 'info' : 'notice';
     else if (act === 'ppcol' || act === 'ppmove') selected = 'pp';
-    else if (act === 'web' || act === 'ui' || act === 'set') selected = '';
+    else if (act === 'web' || act === 'ui' || act === 'set' || k === 'goal.theirs') selected = '';
     else if (CFG.pieces[k.split('.')[0]]) selected = k.split('.')[0];
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
     if (act === 'enable') { CFG.on = true; render(); scheduleSave(); HOST_EL.querySelector('[data-ifs-master]').focus({ preventScroll:true }); return; }
@@ -1142,6 +1156,7 @@
     var sp = k.split('.'), pc = CFG.pieces[sp[0]];
     if (!pc || !sp[1]) return;
     if (act === 'pint') pc[sp[1]] = +v;
+    else if (act === 'pbool' && k === 'goal.theirs') setGoalTheirs(CFG.pieces, v === '1');
     else if (act === 'pbool') pc[sp[1]] = v === '1';
     else if (act === 'pstr') pc[sp[1]] = v;
     render(); scheduleSave();
@@ -1192,7 +1207,7 @@
     var t = e.target; if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
     if (t.getAttribute('data-ifs-setchat')) {
-      if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
+      if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결을 기다리고 있어요. 연결되면 다시 저장해 주세요.'); return; }
       styleOps.push(!!t.checked);
       changeStyle(CFG, !!t.checked);
       scheduleSave();

@@ -1,15 +1,5 @@
-/* Yagobi — 편의성 묶음 (mod-qol.js), next major. Loaded with the other small helpers once a save is read (not in the
-   mini window or the panel over FM).
-   🔔 알림함   : every notice (toast) and 비서 line that flashed by, kept per save (last 50). The 3줄 브리핑 of the last
-                 match sits on top, so one place answers "뭐가 바뀌었지?". Visiting a screen marks its notices read.
-                 During a live match notices are only collected, nothing is drawn.
-   ◀ ▶ 이동   : back / forward between Yagobi screens (tab too): buttons by the club name, Alt+← / Alt+→, mouse side
-                 buttons, a long press (or right click) on ◀ lists the last screens.
-   📌 내 카드  : up to 4 small number cards pinned on top of 대시보드 (picked from 12 kinds), per save.
-   🌙 오늘 한 판: when FM closes, one summary of this sitting (dates, matches, rank, coins, highlights, 할 일). The next
-                 launch shows "지난번 여기까지" once under the briefing.
-   It also loads, only when needed: mod-sched.js (🧾 경기 전 점검표 · 🗓 시즌 달력) and mod-gloss.js (📖 숫자 설명 풍선).
-   Reads only what Yagobi already reads; nothing is sent to FM. */
+/* Yagobi helpers for the main window. Keep notices and pins per career.
+   Queue notices during matches. Load schedules and the glossary on demand. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.qol) return;
@@ -24,12 +14,15 @@
   function viewOk(v) { return !!(v && document.getElementById('view-' + String(v).split('@')[0])); }
   function menuName(v) {
     if (v === 'trophy@gone') return '✈️ 떠난 선수 근황';   // gone-link-v1
-    // al-name-v6-v1 (Fable 12-12): under 6 a notice says where it goes in the room words ('기록실 › 데이터 랩'), never the old menu name or a code name ('lab', 'track')
     try { var RM = Y.mods && Y.mods.rooms; if (RM && RM.on && RM.on() && RM.ROOMS) { var k0 = { track: 'ach', pledge: 'ach', yach: 'ach', mcard: 'mcard', report: '@report' }[v] || v, hit = '';
+      if (document.body.classList.contains('yg5')) {
+        const n=Y.mods.yg5,key=n.alias(k0),tab=n.order[n.roomFor(key)].includes(key)?key:key.split('@')[0];
+        if(n.order[n.roomFor(tab)].includes(tab)) return n.rooms[n.roomFor(tab)]+' › '+n.title(tab);
+      }
       RM.ROOMS.forEach(function (r) { r.tabs.forEach(function (t) { (t[3] || [t]).forEach(function (m) { if (!hit && (m[0] === k0 || String(m[0]).split('@')[0] === k0 && m[0].indexOf('@') < 0)) hit = r.n + ' › ' + String(m[1]).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, ''); }); }); });
       if (hit) return hit; } } catch (e) { }
     var b = document.querySelector('#subs .sub[data-view="' + v + '"]'); if (b) { var sp = b.querySelector('span'), ic = b.querySelector('i'); if (sp && sp.textContent.trim()) return ((ic ? ic.textContent.trim() + ' ' : '') + sp.textContent.trim()); var t = strip(b.textContent).replace(/[\s★☆⭐]*([A-Z0-9][\s★☆⭐]*)?$/, '').trim(); if (t) return t; }
-    var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실', lab: '🧪 데이터 랩', track: '🎯 업적', rival: '⚔️ 라이벌', diary: '📓 다이어리', bingo: '▦ 시즌 빙고', deck: '🃏 시즌 덱', stand: '🗞️ 가판대', club: '🎙️ 기자회견', comps: '🏆 참가 대회', nsp: '🧩 스쿼드 보강판', xfer: '📔 이적 일기', recap: '🎬 시즌 리캡', mcard: '🃏 감독 카드', shop: '🛒 상점' };
+    var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실', lab: '🧪 데이터 랩', track: '🎯 업적', rival: '⚔️ 라이벌', diary: '📓 다이어리', bingo: '▦ 시즌 빙고', deck: '🃏 시즌 덱', stand: '🗞️ 가판대', club: '🎙️ 기자회견', comps: '🏆 참가 대회', nsp: '🧩 보강 계획', xfer: '📔 영입 센터', recap: '🎬 시즌 리캡', mcard: '🃏 감독 카드', shop: '🛒 상점' };
     return N[v] || v;
   }
 
@@ -82,7 +75,7 @@
     var st = document.querySelector('.top .state'); if (!st) return null;
     b = document.createElement('button'); b.type = 'button'; b.id = 'yqBell'; b.className = 'ghost yq-bell'; b.title = '알림함: 지나간 알림 · 비서 말 · 지난 경기 브리핑';
     b.innerHTML = '🔔<span>알림</span><b class="yq-n" hidden></b>';
-    // bell-ins-v2 (PC 12-12: bell landed right of ─ ☐ ✕ = misclick on close): before 비서, else before 맨 위 고정 / 미니 / the window buttons, never after them
+    // Place the bell before the window controls.
     var at = null; ['coachOn', 'pinBtn', 'miniOn', 'refresh', 'winBtns'].some(function (id) { var x = document.getElementById(id); if (x && x.parentNode === st) { at = x; return true; } return false; });
     st.insertBefore(b, at);   // bell-ins-v1: #coachOn can sit elsewhere while the top bar redraws (chaos 400-player scene)
     b.onclick = function (e) { e.stopPropagation(); alToggle(); };
@@ -118,7 +111,7 @@
     if ((gNow.length || gPre.length) && (B || L.length)) h += '<div class="yq-sec yq-gr">읽어볼 소식</div>';
     if (B && alFil === 'all') {
       var r = B.res || {};
-      // inb-old-v1 (블랙번 7/20 ㉗: '지난 경기 뒤 바뀐 것 · 왓퍼드 2-0' was the May league game; friendlies don't count): an older band says which game it means
+      // Identify the last eligible match on older notices.
       var bd = String(B.day || '').slice(0, 10), old = bd && today && Date.parse(String(today).slice(0, 10)) - Date.parse(bd) > 14 * 864e5, newSea = old && (function () { var y = +bd.slice(0, 4), m = +bd.slice(5, 7), ty = +String(today).slice(0, 4), tm = +String(today).slice(5, 7); return (m >= 7 ? y : y - 1) !== (tm >= 7 ? ty : ty - 1); })();
       h += '<div class="yq-sec">⚡ ' + (newSea ? '지난 시즌 마지막 경기 뒤 바뀐 것' : old ? '마지막 공식 경기 뒤 바뀐 것' : '지난 경기 뒤 바뀐 것') + (r.opp ? ' · ' + esc(r.opp) + ' ' + (r.gf != null ? r.gf + '-' + r.ga : '') : '') + (old ? ' (' + md(bd) + ' · 친선전은 빼요)' : '') + '</div>'
         + B.top.concat(B.more || []).slice(0, 5).map(function (x) { return '<button type="button" class="yq-it brief" data-yqgo="' + esc(x.go || '') + '"><i>' + (x.ic || '•') + '</i><span><b>' + strip(x.h) + '</b><small>' + strip(x.s) + '</small></span></button>'; }).join('');
@@ -566,6 +559,9 @@
       + '.yq-it>i{font-style:normal;width:26px;height:26px;border-radius:7px;background:var(--soft);display:grid;place-items:center;flex:none;font-size:13px}.yq-it>span{display:flex;flex-direction:column;min-width:0;flex:1}.yq-it b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-it small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.yq-it em{font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}.yq-it u{text-decoration:none;font-size:9.5px;font-weight:800;background:var(--uic1_13_2, #e5534b);color:#fff;border-radius:5px;padding:1px 5px}.yq-it.brief>i{background:rgba(var(--acc-rgb),.16)}.yq-it.cur{background:rgba(var(--acc-rgb),.12)}'
       + '.yq-empty{color:var(--muted);font-size:12.5px;padding:10px 4px}.yq-ft{font-size:11px;color:var(--faint);margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}'
+      + '#yqAl .yq-it :is(b,small){white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip;line-height:1.45}'
+      + '#yqAl .gx-in-counts b{color:var(--ink)!important}#yqAl :is(.gx-in-counts span,.yq-hd small,.yq-sm,.yq-chips button,.yq-sec,.yq-sec span,.yq-it small,.yq-it em,.yq-it u,.yq-ft){font-size:13px!important}'
+      + '#yqAl .yq-it em{white-space:normal;max-width:30%;overflow-wrap:anywhere}#yqAl .yq-it.rd{opacity:1}#yqAl .yq-it.rd b{font-weight:500}'
       + '.yq-navm{width:340px;padding:8px}'
       + '#yq-top{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}#yq-top:empty{display:none}'
       + '.yq-resume{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-left:3px solid rgba(var(--acc-rgb),.9);border-radius:10px;background:var(--panel);padding:7px 10px 7px 12px;font-size:13px;min-width:0}.yq-resume>b{white-space:nowrap;color:var(--acc)}.yq-resume>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}body.v6 #view-now>.nf.nf-show .yq-resume>span,body.nf-open #view-now>.nf .yq-resume>span{white-space:normal;overflow:visible}.yq-resume .yq-go{flex:none;font-size:12px;font-weight:700;padding:3px 10px;border-radius:7px;border:1px solid rgba(var(--acc-rgb),.6);background:rgba(var(--acc-rgb),.12);color:var(--ink);cursor:pointer;white-space:nowrap}.yq-resume .yq-go:hover{background:rgba(var(--acc-rgb),.22)}'

@@ -52,7 +52,6 @@ namespace SeasonReview
             ("highlight", "하이라이트 타이밍", false),
             ("subs", "야고비에서 교체", true),
             ("tweaks", "경기 중 전술 지시", true),
-            ("pause", "경기 일시정지", true),
             ("training", "훈련 집중 바꾸기", true),
             ("continue", "야고비에서 진행", true),
             ("inbox", "받은 편지함", false),
@@ -189,7 +188,6 @@ namespace SeasonReview
             ("tweaks", "T", "FM.UI.MatchTacticReference"),
             ("tweaks", "E", "EventFmxSetTacticSlot"),
             ("tweaks", "T", "FM.UI.TacticalTweakAxis"),
-            ("pause", "T", "FM.Match.MatchTogglePlayPauseEvent"),
             ("training", "T", "FM.GamePlugin.EventToPlugin"),
             ("training", "E", "EventFmxPlayerTrainingFocusChanged"),
             // v5.19 전술판 (probe only, nothing sends these yet): FM's own events for the match tactics screen —

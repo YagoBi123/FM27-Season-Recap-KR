@@ -1,10 +1,4 @@
-/* Yagobi v5.25 — 재미 묶음 (mod-fun.js)
-   · 📅 역사 속 오늘: once a game day, a line from 1–5 seasons ago (±3 days) out of the career match log; 그때 vs 지금.
-   · ▦ 시즌 빙고: 25 cells drawn at the season's start (free centre), scored after matches only; lines pay Y코인.
-   · ⚔ 더비 위크: the big-match card turns into a board in the 7 days before a derby; 자존심 걸기 pays more, never costs.
-   · 🃏 감독 커리어 카드: a grade worked out from visible records only, a nickname, front + back, one card a season.
-   Reads only what 야고비 already keeps (match log, ratings log, match centre records, press, squad, table).
-   Nothing runs during a match; ticks only when the dashboard is read. Text comes from YG.words (mod-words.js). */
+/* Yagobi · history, bingo, derby, career cards and sets. Dashboard only, outside matches. Text from YG.words. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.fun) return;
@@ -15,13 +9,13 @@
   function pw(fn) { return function () { var a = arguments; if (W) return fn.apply(null, a); var h = ''; try { h = fn.apply(null, a); } catch (e) { } var id = 'yzw' + (++pendN); PEND.push({ id: id, fn: fn, a: a }); return '<div id="' + id + '" style="display:contents">' + h + '</div>'; }; }
   words(function () { setTimeout(function () { var L = PEND; PEND = []; L.forEach(function (p) { var el = document.getElementById(p.id); if (!el) return; var h = ''; try { h = p.fn.apply(null, p.a); } catch (e) { } el.outerHTML = h; }); }, 0); });
 
-  // ── helpers ──────────────────────────────────────────────
+  // Helpers
   function key(d) { return Y.careerKey(d, 'fun'); }
   var STC = { k: '', s: null };
-  function store(d) { var k = key(d); if (STC.k === k && STC.s) return STC.s; var s = Y.loadJson(k, null); if (!s || typeof s !== 'object') s = {}; s.bingo = s.bingo || {}; s.derby = s.derby || {}; s.mcard = s.mcard || { seasons: {} }; s.today = s.today || {}; STC.k = k; STC.s = s; return s; }
+  function store(d) { var k = key(d); if (STC.k === k && STC.s) return STC.s; var s = Y.loadJson(k, null); if (!s || typeof s !== 'object') s = {}; s.bingo = s.bingo || {}; s.derby = s.derby || {}; s.mcard = s.mcard || { seasons: {} }; s.today = s.today || {}; STC.k = k; STC.s = s; STC.dirty = false; return s; }
   var REV = 0;
-  function save(d) { REV++; try { Y.saveJson(key(d), store(d)); } catch (e) { } }
-  // idle cost (perf gate 12-04): a dashboard piece is drawn again only when the day, the last result or our own store changed
+  function save(d) { REV++; try { STC.dirty = Y.saveJson(key(d), store(d)) === false; } catch (e) { STC.dirty = true; } }
+  // Update on date, result or store changes.
   var MEMO = {};
   function dkey(d) { var r = (d.recent || [])[0]; return [d.club, d.gameDate, r ? r.date + r.res : '', (d.status || {}).played, REV, W ? 1 : 0].join('|'); }
   function mm(name, fn, ex) { return function () { var a = arguments, d = a[0]; if (!d) return fn.apply(null, a); var k = dkey(d) + '|' + (ex ? ex(a) : ''), M = MEMO[name]; if (M && M.k === k) return M.h; var h = fn.apply(null, a); MEMO[name] = { k: k, h: h }; return h; }; }
@@ -39,7 +33,25 @@
   function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
   function isLeague(m) { return m.league === true || (m.league !== false && /리그|league|division|championship|premier/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield/i.test(String(m.comp || ''))); }
   function perMatch() { var v = 0; try { v = Y.shop && Y.shop.perMatch ? Y.shop.perMatch() : 0; } catch (e) { } return Math.max(300, v || 0); }
-  function grant(n, why) { var go = function () { try { if (Y.shop && Y.shop.grant) Y.shop.grant(n, why); } catch (e) { } }; if (Y.shop && Y.shop.grant) go(); else Y.loadMod('fanchat', go); }
+  // Keep the target and the original amount even after the derby window, board or day changes.
+  function grant(d, kind, k, field, value, n, why, msg) {
+    if (d.archive || d.preview) return;
+    var s = store(d), due = s.due = s.due || {}, id = [kind, k, field].join('|');
+    if (due[id]) return;
+    due[id] = { kind: kind, k: k, field: field, value: value, n: n, why: why, msg: msg };
+    save(d); payFun(d, s, id);
+  }
+  function payFun(d, s, id) {
+    var q = s.due && s.due[id];
+    if (!q || STC.dirty || s !== STC.s || (Y.matchOn && Y.matchOn()) || (Y.state && Y.state.data && key(Y.state.data) !== key(d))) return;
+    if (!Y.shop || !Y.shop.grant) { if (Y.loadMod) Y.loadMod('fanchat', function () { if (Y.shop && Y.shop.grant) payFun(d, s, id); }); return; }
+    var y; try { y = Y.shop.grant(q.n, q.why, q.field === 'paid' ? id + '|' + q.value : id); } catch (e) { return; }
+    if (!(y > 0)) return;
+    var row = s[q.kind][q.k];
+    if (row) { row[q.field] = q.value; if (q.kind === 'derby') row.y = y; }
+    delete s.due[id]; if (!Object.keys(s.due).length) delete s.due;
+    save(d); if (!STC.dirty) note.apply(null, q.msg);
+  }
   function toast(ic, t, s) { try { Y.toast(ic, t, s, 'club'); } catch (e) { } }
   // dev-rule 6 (놀이터 소식은 조용히): 빙고·더비·세트·결번 소식은 토스트 없이 🔔 알림함 + 오늘 홈 한 줄로만.
   function note(ic, t, s, go) { try { if (Y.onNote) Y.onNote(ic, t, s, go || ''); } catch (e) { } }
@@ -50,7 +62,7 @@
   function redUs(d, r) { if (!r || !r.ev) return false; var mh = recMineHome(d, r); return r.ev.some(function (e) { return e.k === 'red' && e.home === mh; }); }
   function seasonStart(d) { var sg = []; try { sg = Y.seasonGames(d); } catch (e) { } return sg.length ? sg[0].date : String(d.gameDate || '').slice(0, 10); }
 
-  // ── CSS (one block, injected once) ─────────────────────────
+  // Shared CSS
   var CSS = [
     '.yz-td{display:flex;align-items:center;gap:12px;padding:9px 14px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;background:var(--panel);margin-bottom:12px}',
     '.yz-td .yz-k{flex:none;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--acc-t,var(--acc));text-transform:uppercase}',
@@ -89,7 +101,7 @@
   function css() { if (document.getElementById('yz-css')) return; var s = document.createElement('style'); s.id = 'yz-css'; s.textContent = CSS; document.head.appendChild(s); }
   css();
 
-  // ════ 📅 역사 속 오늘 ════════════════════════════════════
+  // 역사 속 오늘
   var TD_LINES = [
     'W+derby+late|{opp} 더비에서 {min}분 결승골로 {sc} 승리했어요.',
     'W+derby|라이벌 {opp:을/를} {sc}로 눌렀어요.',
@@ -266,20 +278,18 @@
     return { B: B, cells: out, lines: lines, reach: reach, corners: corners, n: n };
   }
   function lineName(li) { return li < 10 ? (li % 2 === 0 ? (Math.floor(li / 2) + 1) + '행' : (Math.floor(li / 2) + 1) + '열') : '대각선'; }
-  // pay for new lines (first three at a match's pay each, later ones at half), the blackout at five
+  // Lines 1–3 pay full match value. Later lines pay half.
   function bgPay(d) {
     var G = bgState(d), B = G.B, S0 = store(d);
-    // coin-first-v1 (coin audit 12-11): the first board a career ever gets (the update lands mid-season on an old career) counts lines,
-    // the 25 and the corners already met as paid without paying — like 업적 on an old career, no flood of coins on the first look
+    // First board of a career marks existing lines, corners and full board paid without granting coins.
     if (!S0.bgInit) { S0.bgInit = String(d.gameDate || '-').slice(0, 10); B.paid = Math.max(B.paid || 0, G.lines); if (G.n === 25) B.all = B.all || '-'; if (G.corners === 4) B.cor = 1; save(d); }
     var paid = B.paid || 0;
     if (G.lines > paid) {
       var y = 0; for (var l = paid + 1; l <= G.lines; l++) y += Math.round(perMatch() * (l <= 3 ? 1 : 0.5));
-      B.paid = G.lines; save(d); grant(y, '시즌 빙고');
-      note('▦', '빙고 ' + G.lines + '줄', 'Y코인 +' + num(y) + (G.reach.length ? ' · 한 칸 남은 줄 ' + G.reach.length + '개' : ''), 'bingo');
+      grant(d, 'bingo', bgSeasonKey(d), 'paid', G.lines, y, '시즌 빙고', ['▦', '빙고 ' + G.lines + '줄', 'Y코인 +' + num(y) + (G.reach.length ? ' · 한 칸 남은 줄 ' + G.reach.length + '개' : ''), 'bingo']);
     }
-    if (G.n === 25 && !B.all) { B.all = d.gameDate || 1; save(d); var y2 = perMatch() * 5; grant(y2, '시즌 빙고 25칸'); note('▦', '빙고판 전부 채움', '칭호 "빙고 마스터" · Y코인 +' + num(y2), 'bingo'); }
-    if (G.corners === 4 && !B.cor) { B.cor = 1; save(d); var y3 = perMatch(); grant(y3, '빙고 모서리'); note('▦', '빙고 모서리 4칸', 'Y코인 +' + num(y3), 'bingo'); }
+    if (G.n === 25 && !B.all) { var y2 = perMatch() * 5; grant(d, 'bingo', bgSeasonKey(d), 'all', d.gameDate || 1, y2, '시즌 빙고 25칸', ['▦', '빙고판 전부 채움', '칭호 "빙고 마스터" · Y코인 +' + num(y2), 'bingo']); }
+    if (G.corners === 4 && !B.cor) { var y3 = perMatch(); grant(d, 'bingo', bgSeasonKey(d), 'cor', 1, y3, '빙고 모서리', ['▦', '빙고 모서리 4칸', 'Y코인 +' + num(y3), 'bingo']); }
     if (B.dirty) { delete B.dirty; save(d); }
     // a reach is told once a cell
     var said = B.said = B.said || {}; G.reach.forEach(function (r) { var c = G.cells[r.cell]; if (!said[c.id]) { said[c.id] = 1; save(d); note('▦', '빙고 리치 · ' + lineName(r.line), '"' + c.t + '" 한 칸이면 줄 완성', 'bingo'); } });
@@ -301,7 +311,7 @@
       + '</div>' + (function () { var near = G.cells.filter(function (x) { return !x.on && x.p > 0; }).sort(function (a, b) { return (b.rc - a.rc) || (b.p - a.p); }).slice(0, 3); return near.length ? '<div style="margin-top:8px">' + near.map(function (x) { return '<div class="yz-near"><span>' + esc(x.t) + '</span><i><b style="width:' + Math.round(x.p * 100) + '%"></b></i><small>' + esc(x.sub) + '</small></div>'; }).join('') + '</div>' : ''; })() + '</div>';
   }
 
-  // ════ ⚔ 더비 위크 ═════════════════════════════════════════
+  // 더비 위크
   var TAUNT = [
     'lastL|지난번 {last} 기억나? 이번에도 똑같이 해 줄게',
     'lastL|{club} 팬들 아직도 그 경기 얘기하면 조용해지던데 ㅋ',
@@ -378,13 +388,14 @@
   function dwTick(d) {
     var rv = rival(d); if (!rv) return; var S = store(d), ch = false;
     log(d).filter(function (m) { return m.opp === rv && days(m.date, d.gameDate) >= 0 && days(m.date, d.gameDate) <= 10; }).forEach(function (m) {
-      var k = m.date + '|' + m.opp, st = S.derby[k] = S.derby[k] || {}; if (st.done) return;
+      var k = m.date + '|' + m.opp, st = S.derby[k] = S.derby[k] || {}; if (st.done || (S.due && S.due['derby|' + k + '|done'])) return;
       var prev = dwLog(d, rv).filter(function (x) { return x.date < m.date; }).slice(-1)[0];
       var ok = st.bet === 'clean' ? m.res === 'W' && m.ga === 0 : st.bet === 'two' ? m.res === 'W' && m.gf - m.ga >= 2 : m.res === 'W';
       var mult = ok ? (BETS.filter(function (b) { return b[0] === (st.bet || 'win'); })[0] || BETS[0])[3] : m.res === 'W' ? 1.5 : 0;
-      st.done = d.gameDate; st.res = m.res; st.sc = m.gf + '-' + m.ga; st.ok = ok ? 1 : 0; st.rev = prev && prev.res === 'L' && m.res === 'W' ? 1 : 0; ch = true;
-      if (mult > 0) { var y = Math.round(perMatch() * mult); st.y = y; grant(y, '더비 위크'); }
-      note(m.res === 'W' ? '⚔' : '·', m.res === 'W' ? (st.rev ? '복수 성공 · ' : '더비 승리 · ') + m.gf + '-' + m.ga : '더비 ' + (m.res === 'D' ? '무승부' : '패배') + ' · ' + m.gf + '-' + m.ga, st.bet && st.bet !== 'win' ? (ok ? '자존심 걸기 성공' : '자존심 걸기 실패 · 코인은 그대로') + (st.y ? ' · Y코인 +' + num(st.y) : '') : st.y ? 'Y코인 +' + num(st.y) : '', 'now');
+      st.res = m.res; st.sc = m.gf + '-' + m.ga; st.ok = ok ? 1 : 0; st.rev = prev && prev.res === 'L' && m.res === 'W' ? 1 : 0; ch = true;
+      var y = mult ? Math.round(perMatch() * mult) : 0, msg = [m.res === 'W' ? '⚔' : '·', m.res === 'W' ? (st.rev ? '복수 성공 · ' : '더비 승리 · ') + m.gf + '-' + m.ga : '더비 ' + (m.res === 'D' ? '무승부' : '패배') + ' · ' + m.gf + '-' + m.ga, st.bet && st.bet !== 'win' ? (ok ? '자존심 걸기 성공' : '자존심 걸기 실패 · 코인은 그대로') + (y ? ' · Y코인 +' + num(y) : '') : y ? 'Y코인 +' + num(y) : '', 'now'];
+      if (y > 0) grant(d, 'derby', k, 'done', d.gameDate, y, '더비 위크', msg);
+      else { st.done = d.gameDate; note.apply(null, msg); }
     });
     var ks = Object.keys(S.derby); if (ks.length > 30) ks.sort().slice(0, ks.length - 30).forEach(function (k) { delete S.derby[k]; });
     if (ch) save(d);
@@ -400,7 +411,7 @@
     return '<div class="yz-td" style="border-left-color:' + (m.res === 'L' ? 'var(--bad)' : 'var(--ok)') + '"><span class="yz-k" style="color:' + (m.res === 'L' ? 'var(--bad)' : 'var(--ok)') + '">더비 ' + (m.res === 'W' ? (st.rev ? '복수 성공' : '승리') : m.res === 'D' ? '무승부' : '그 후') + '</span><b>' + t + '</b><small>' + esc(rv) + ' ' + m.gf + '-' + m.ga + '</small></div>';
   }
 
-  // ════ 🃏 감독 커리어 카드 ══════════════════════════════════
+  // 감독 커리어 카드
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function scale(x, lo, hi) { return Math.round(clamp(45 + (x - lo) / (hi - lo) * 50, 40, 99)); }
   function mcStats(d) {
@@ -431,10 +442,9 @@
     var cur = S.mcard.seasons[sea]; if (!cur || !cur.fixed) { S.mcard.seasons[sea] = { o: M.ovr, club: shortClub(d.club), fixed: d.seasonComplete ? 1 : 0 }; if (!cur || cur.o !== M.ovr || (d.seasonComplete && !cur.fixed)) save(d); }
     return M;
   }
-  // ── wiring ────────────────────────────────────────────────
+  // Wiring
 
-  // ── B 카드 세트 · 각성: themed sets over the card album's kinds (any player of this club, whole career) and the
-  //    awakened player (three different big moments, 희귀도 4+). Nothing is spent or removed; a set pays once.
+  // Club sets pay once. Awakening requires three different moments of rarity 4+.
   var SETS = [
     ['drama', '극장의 순간', ['winner', 'closer', 'sixpointer', 'thriller', 'clutch', 'lastday']],
     ['derby', '더비 영웅', ['derby', 'derby2', 'revenge', 'nemesis', 'bigkiller', 'giant']],
@@ -459,7 +469,7 @@
   function setsPay(d, D, first) {
     var S = store(d); S.sets = S.sets || {}; var club = String(d.club || ''), done = S.sets[club] = S.sets[club] || {}, aw = S.awk = S.awk || {}, ch = 0;
     var stamp = first ? '-' : String(d.gameDate || '').slice(0, 10);   // bg-date-v1: first look = met earlier, no date
-    D.sets.forEach(function (x) { if (x.got >= x.slots.length && x.slots.length && !done[x.id]) { done[x.id] = stamp; ch = 1; if (first) return;   /* coin-first-v1: sets met before the first look are marked, not paid */ var n = perMatch() * 3; grant(n, '세트 완성 · ' + x.name); note('🧩', '세트 완성 · ' + x.name, '카드 ' + x.slots.length + '장 · ' + n.toLocaleString('ko-KR') + ' Y코인', 'cards'); } });
+    D.sets.forEach(function (x) { if (x.got >= x.slots.length && x.slots.length && !done[x.id]) { if (first) { done[x.id] = stamp; ch = 1; return; }   /* coin-first-v1 */ var n = perMatch() * 3; grant(d, 'sets', club, x.id, stamp, n, '세트 완성 · ' + x.name, ['🧩', '세트 완성 · ' + x.name, '카드 ' + x.slots.length + '장 · ' + n.toLocaleString('ko-KR') + ' Y코인', 'cards']); } });
     D.aw.forEach(function (p) { var k = club + '|' + p.n; if (!aw[k]) { aw[k] = stamp; ch = 1; note('✦', p.n + ' 각성', '서로 다른 큰 순간 ' + p.m.length + '장 · 카드 앨범 › 세트·각성', 'cards'); } });
     if (ch) save(d); return done;
   }
@@ -537,16 +547,18 @@
     b = t.closest('[data-yzgo]'); if (b) { e.preventDefault(); try { Y.navGo(b.getAttribute('data-yzgo')); } catch (er) { Y.go(b.getAttribute('data-yzgo')); } return; }
     b = t.closest('[data-yzrrgo]'); if (b && !b.disabled) { e.preventDefault(); ST.rr = ST.rr ? 0 : 1; rer(); return; }
     b = t.closest('[data-yzrr]'); if (b && ST.rr) { e.preventDefault(); bgReroll(d, +b.getAttribute('data-yzrr')); rer(); return; }
-    b = t.closest('[data-yzbet]'); if (b && !b.disabled) { e.preventDefault(); e.stopPropagation(); var card = b.closest('[data-yzdw]'), k = card && card.getAttribute('data-yzdw'); if (!k) return; var S = store(d), st = S.derby[k] = S.derby[k] || {}; if (st.done) return; var v = b.getAttribute('data-yzbet'); st.bet = st.bet === v ? '' : v; save(d); rer(); return; }
+    b = t.closest('[data-yzbet]'); if (b && !b.disabled) { e.preventDefault(); e.stopPropagation(); var card = b.closest('[data-yzdw]'), k = card && card.getAttribute('data-yzdw'); if (!k) return; var S = store(d), st = S.derby[k] = S.derby[k] || {}; if (st.done || (S.due && S.due['derby|' + k + '|done'])) return; var v = b.getAttribute('data-yzbet'); st.bet = st.bet === v ? '' : v; save(d); rer(); return; }
     b = t.closest('[data-yzretdo]'); if (b) { e.preventDefault(); var pa = b.getAttribute('data-yzretdo').split('|'); retDo(d, pa.slice(1).join('|'), pa[0] === 'yes'); return; }
     b = t.closest('[data-yzret]'); if (b) { e.preventDefault(); V('retShow', [d, b.getAttribute('data-yzret')]); return; }
     b = t.closest('[data-yzpar]'); if (b) { e.preventDefault(); V('paradeShow', [d, b.getAttribute('data-yzpar')]); return; }
     b = t.closest('[data-yznick]'); if (b) { e.preventDefault(); store(d).mcard.nick = b.getAttribute('data-yznick'); save(d); rer(); return; }
   }, true);
   function tick(d) {
-    if (!d || !d.club) return; if (Y.matchOn && Y.matchOn()) return;   // never during a match
+    if (!d || !d.club || d.archive || d.preview) return; if (Y.matchOn && Y.matchOn()) return;   // never during a match
     var tk = dkey(d); if (ST.tk === tk && Date.now() - (ST.tt || 0) < 120000) return; ST.tk = tk; ST.tt = Date.now();
-    STC.k = ''; // re-read the store (another window may have written)
+    if (STC.dirty && key(d) === STC.k) save(d);
+    else STC.k = ''; // re-read the store (another window may have written)
+    var s = store(d); if (s.due) Object.keys(s.due).forEach(function (id) { payFun(d, s, id); });
     var go = function () { try { tdPick(d); } catch (e) { Y.diag('fun.today', e); } try { bgPay(d); } catch (e) { Y.diag('fun.bingo', e); } try { dwTick(d); } catch (e) { Y.diag('fun.derby', e); } try { mcSnap(d); } catch (e) { Y.diag('fun.mcard', e); } try { setsTick(d); } catch (e) { Y.diag('fun.sets', e); } try { retTick(d); } catch (e) { Y.diag('fun.ret', e); } try { paradeTick(d); } catch (e) { Y.diag('fun.parade', e); } };
     if (W) go(); else words(go);
   }

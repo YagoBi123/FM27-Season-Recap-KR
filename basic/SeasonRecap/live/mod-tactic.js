@@ -540,7 +540,7 @@
     if (E.weak.length) {
       var w = E.weak.slice(0, 2).map(function (r) { var e = r.ext[0]; return '<b>' + r.s.lab + '</b> ' + roleName(r.r.ip, 1) + ' — ' + (r.cur ? esc(Y.lastName(r.cur.pl.name)) + ' ' + Math.round(r.cur.x.f) + '점' : '맞는 선수 없음') + (e ? ', ' + (e.pl.from === 'youth' ? '🌱 ' : '🔭 ') + esc(Y.lastName(e.pl.name)) + '라면 <b>' + Math.round(e.x.f) + '점</b>' : ''); });
       L.push('약한 자리부터 볼게요. ' + w.join(' · ') + '.');
-    } else L.push('약한 자리가 없어요. 이대로 써도 돼요. 👍');
+    } else L.push('현재 평가에서 약점으로 표시된 포지션은 없어요.');
     if (t.my) L.push('감독님 스타일대로 짰어요. 선수단과 안 맞는 곳은 <b>🎨 내 스타일 우선</b> 카드에 조언으로만 적어 뒀어요.');
     // tl-one-rec-v1 (PC 12-09 미들즈브러: chat said 5-4-1 while the list right above ranked it 3rd): one source = w1Top, the same list, same keep rule
     var top = w1Top(d)[0], rec = top && top.x;
@@ -620,7 +620,7 @@
     if (kw.length >= 2 || (kw.length && t.my)) {
       var ids = kwClean((t.my && !/새로|처음부터|다시\s*짜/.test(q) ? t.my.k : []).concat(kw)), f2 = o.form || (o.rec ? kwForm(d, ids, t.st) : t.form);
       push(s, compose(ids, f2, t.st, 'chat')); S.kw = s.cur.my.k.slice(); var E2 = evaluate(d, s.cur), A2 = myAdvice(s.cur, E2);
-      s.chat.push({ w: 'co', t: '말씀하신 대로 <b>' + esc(ro(s.cur.my.k.map(function (id) { return KWI[id].n; }).join(' · '))) + '</b> 짰어요 (' + f2 + ', 바탕 ' + STYLES[s.cur.st].n + '). 스타일은 그대로 두고, ' + (A2.length || E2.weak.length ? '선수단과 안 맞는 곳 ' + (A2.length + Math.min(3, E2.weak.length)) + '개는 🎨 카드에 조언으로만 적어 뒀어요.' : '선수단과 부딪히는 곳은 없어요.') });
+      s.chat.push({ w: 'co', t: '말씀하신 대로 <b>' + esc(ro(s.cur.my.k.map(function (id) { return KWI[id].n; }).join(' · '))) + '</b> 짰어요 (' + f2 + ', 바탕 ' + STYLES[s.cur.st].n + '). 스타일은 그대로 두고, ' + (A2.length || E2.weak.length ? '선수단과 안 맞는 곳 ' + (A2.length + Math.min(3, E2.weak.length)) + '개는 🎨 카드에 조언으로만 적어 뒀어요.' : '현재 선수단과 맞지 않는 전술 항목은 없어요.') });
       save(d, s); redraw(); return;
     }
     if (o.rec && !o.form && !o.st) { var r = (w1Top(d)[0] || {}).x; if (r) { push(s, newTactic(r.form, r.st)); s.chat.push({ w: 'co', t: '지금 스쿼드엔 <b>' + r.form + ' ' + STYLES[r.st].n + '</b>이 제일 잘 맞아요. 선수 적합도 ' + Math.round(r.team) + '점, 스타일 궁합 ' + Math.round(r.sf) + '점이에요.' }); } }
@@ -2561,7 +2561,7 @@
     try { var xk = Y.careerKey(d, 'labxi'), xo = { at: String(d.gameDate || '').slice(0, 10), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? Y.cleanName(r.cur.pl.name) : '']; }) }, xs = JSON.stringify(xo); if (S.xiSaved !== xs) { S.xiSaved = xs; localStorage.setItem(xk, xs); } } catch (e) { }   // pre-check-v1: the lab's eleven for 매치센터 › ✅ 경기 전 확인 (it never loads this file)
     var noAttr = !E.P.mine.length, W3 = wayGet(), wOpen = S.wayOpen != null ? !!S.wayOpen : W3 === 1;   // tl-easy-v1: ②'s keyword board opens by itself, ①/③'s detail on '자세히'
     var head = ezHead(d, s, t, E, C, ti, W3, wOpen);
-    if (noAttr) return '<div class="tl-wrap">' + head + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
+    if (noAttr) return '<div class="tl-wrap">' + head + (S.guide ? guideHtml(d, t, E, ti) : '') + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';
     var tab = S.tab === 'card' || S.tab === 'leak' ? 'proof' : S.tab || 'xi', body = '';
@@ -2660,7 +2660,7 @@
     if (e.target.closest('[data-tl3fx]')) { var F5 = fxBuild(d, fxForm(s), S.fxAdj !== false), t5 = JSON.parse(JSON.stringify(F5.t)); t5.t = Date.now(); push(s, t5); S.sel = null; s.chat.push({ w: 'co', t: '많이 쓰는 지침으로 <b>' + esc(t5.name) + '</b>을 만들었어요.' + (F5.ch.length ? ' 우리 선수가 못 버티는 ' + F5.ch.length + '줄은 맞춰 바꿨어요.' : '') }); save(d, s); redraw(); return; }
     if ((b = e.target.closest('[data-tloffer]'))) { if (s.offer && s.offer.id === b.getAttribute('data-tloffer')) { var t6 = s.offer.t; t6.t = Date.now(); push(s, t6); delete s.offer; S.sel = null; s.chat.push({ w: 'co', t: '<b>' + esc(t6.name) + '</b>을 전술판에 넣었어요. ↩ 되돌리기로 취소할 수 있어요.' }); save(d, s); redraw(); } else Y.toast('ℹ️', '지난 제안이에요', '비서에게 다시 물어봐 주세요'); return; }
     if (e.target.closest('[data-tlkwclr]')) { S.kw = []; S.kwNote = ''; redraw(); return; }
-    if (e.target.closest('[data-tlkwgo]')) { var ks = kwClean(S.kw || []); if (!ks.length) return; var fm = S.kwF === 'auto' ? kwForm(d, ks, s.cur.st) : FORMS[S.kwF] ? S.kwF : s.cur.form; push(s, compose(ks, fm, s.cur.st, 'chip', S.kwS)); S.sel = null; S.kwOpen = false; S.kwH = []; var Ek = evaluate(d, s.cur), Ak = myAdvice(s.cur, Ek); s.chat.push({ w: 'co', t: '<b>' + esc(ro(ks.map(function (id) { return KWI[id].n; }).join(' · '))) + '</b> ' + fm + ' 전술을 만들었어요 (바탕 ' + STYLES[s.cur.st].n + '). ' + (Ak.length || Ek.weak.length ? '선수단과 안 맞는 곳은 🎨 카드에 조언으로만 적어 뒀어요.' : '선수단과 부딪히는 곳은 없어요.') }); save(d, s); redraw(); return; }
+    if (e.target.closest('[data-tlkwgo]')) { var ks = kwClean(S.kw || []); if (!ks.length) return; var fm = S.kwF === 'auto' ? kwForm(d, ks, s.cur.st) : FORMS[S.kwF] ? S.kwF : s.cur.form; push(s, compose(ks, fm, s.cur.st, 'chip', S.kwS)); S.sel = null; S.kwOpen = false; S.kwH = []; var Ek = evaluate(d, s.cur), Ak = myAdvice(s.cur, Ek); s.chat.push({ w: 'co', t: '<b>' + esc(ro(ks.map(function (id) { return KWI[id].n; }).join(' · '))) + '</b> ' + fm + ' 전술을 만들었어요 (바탕 ' + STYLES[s.cur.st].n + '). ' + (Ak.length || Ek.weak.length ? '선수단과 안 맞는 곳은 🎨 카드에 조언으로만 적어 뒀어요.' : '현재 선수단과 맞지 않는 전술 항목은 없어요.') }); save(d, s); redraw(); return; }
     if ((b = e.target.closest('[data-tlmyti]'))) { var q3 = b.getAttribute('data-tlmyti').split('|'), L3 = s.cur.ti && s.cur.ti[q3[0]]; if (L3) { var row3 = L3.filter(function (x) { return x[0] === q3[1]; })[0]; if (row3) { row3[1] = q3[2]; row3[4] = 'adv'; } else L3.push([q3[1], q3[2], null, null, 'adv']); S.ezNote = '계획에 넣었어요 ✓ FM에는 ③에서 옮겨요'; save(d, s); redraw(); } return; }
     if ((b = e.target.closest('[data-tlform]'))) { var f = b.getAttribute('data-tlform'); push(s, newTactic(f, s.cur.st)); S.sel = null; save(d, s); redraw(); return; }
     if ((b = e.target.closest('[data-tlst]'))) { push(s, newTactic(s.cur.form, b.getAttribute('data-tlst'))); save(d, s); redraw(); return; }
@@ -2672,7 +2672,11 @@
     if ((b = e.target.closest('[data-tlck]'))) { var ck = b.getAttribute('data-tlck'), G0 = gkGet(d, s.cur); if (ck === '__reset') G0.on = {}; else if (G0.on[ck]) delete G0.on[ck]; else G0.on[ck] = 1; Y.saveJson(gkKey(d, s.cur), G0); redraw(); return; }
     if ((b = e.target.closest('[data-tlfmck]'))) { var fk = b.getAttribute('data-tlfmck'); if (S.fmf) { var fo = S.fmf.on || (S.fmf.on = {}); if (fk === '__reset') S.fmf.on = {}; else if (fo[fk]) delete fo[fk]; else fo[fk] = 1; } redraw(); return; }
     if ((b = e.target.closest('[data-tlfmf]'))) { if (b.getAttribute('data-tlfmf') === '0') { S.fmf = null; redraw(); return; } S.fmf = { st: 'send', name: '' }; redraw(); fmfShow(); Y.loadMod('taclib', function () { try { fmfSend(); } catch (er) { if (Y.diag) Y.diag('tactic.fmf', er); try { console.warn('tactic.fmf', er); } catch (e2) { } S.fmf = { st: 'fail', msg: '파일 목록을 못 읽었어요' }; redraw(); } }); return; }
-    if ((b = e.target.closest('[data-tlguide]'))) { S.guide = b.getAttribute('data-tlguide') !== '0'; redraw(); return; }
+    if ((b = e.target.closest('[data-tlguide]'))) { S.guide = b.getAttribute('data-tlguide') !== '0'; redraw();
+      requestAnimationFrame(function () {
+        var target = document.querySelector(S.guide ? '#view-tactic .tl-guide' : '#view-tactic [data-tlguide="1"]');
+        if (target) target.scrollIntoView({block:'center'});
+      }); return; }
     if (e.target.closest('[data-tlcopy]')) { var E0 = evaluate(d, s.cur), txt = guide(s.cur, E0, tiOf(s.cur, E0)).join('\n'); var ok = function () { Y.toast('📋', '복사했어요', 'FM 옆에 메모로 띄워 두고 따라 하세요'); }, old = function () { try { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); var r = document.execCommand('copy'); ta.remove(); if (r) ok(); else Y.toast('⚠️', '복사하지 못했어요', '글을 직접 골라 복사해 주세요'); } catch (er2) { } };
       try { navigator.clipboard.writeText(txt).then(ok, old); } catch (er) { old(); } return; }
     if ((b = e.target.closest('[data-tlrr]'))) { var q0 = b.getAttribute('data-tlrr').split('|'); if (s.cur.roles[q0[0]]) { s.prev = JSON.parse(JSON.stringify(s.cur)); s.cur.roles[q0[0]][q0[1]] = q0[2]; if (!/ · 수정$/.test(s.cur.name)) s.cur.name += ' · 수정'; if (s.use && s.use.name === s.cur.name.replace(/ · 수정$/, '')) s.use.name = s.cur.name; save(d, s); redraw(); } return; }

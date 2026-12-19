@@ -747,7 +747,7 @@ namespace SeasonReview
                 line.style.borderBottomWidth = new StyleFloat(1f);
                 line.style.borderBottomColor = new StyleColor(CardBorder);
 
-                var chip = Text(PanelText.Bold(profile.ToneLabel(stat.Tone)), 11.5f, TextColor, rich: true, wrap: false);
+                var chip = Text(PanelText.Bold(profile.ToneLabel(stat.Tone)), 12f, TextColor, rich: true, wrap: false);
                 chip.style.width = new StyleLength(44f);
                 chip.style.flexShrink = new StyleFloat(0f);
                 chip.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
@@ -788,7 +788,7 @@ namespace SeasonReview
                 var value = Text(PanelText.Bold(stat.Value), 13.5f, TextColor, rich: true, wrap: false);
                 if (_right) value.style.unityTextAlign = _alignRight;
                 figures.Add(value);
-                var rank = Text(stat.Rank, 11f, DimColor, wrap: false);
+                var rank = Text(stat.Rank, 12f, DimColor, wrap: false);
                 if (_right) rank.style.unityTextAlign = _alignRight;
                 figures.Add(rank);
                 line.Add(figures);
@@ -830,7 +830,7 @@ namespace SeasonReview
                 copy.style.flexGrow = new StyleFloat(1f);
                 copy.style.flexShrink = new StyleFloat(1f);
                 copy.style.minWidth = new StyleLength(0f);
-                copy.Add(Text(PanelText.Bold(story.Kicker), 11.5f, AccentColor, rich: true));
+                copy.Add(Text(PanelText.Bold(story.Kicker), 12f, AccentColor, rich: true));
                 copy.Add(Spaced(Text(PanelText.Bold(story.Title), 15f, TextColor, rich: true), 1f, 2f));
                 if (!string.IsNullOrEmpty(story.Text)) copy.Add(Text(story.Text, 12.5f, DimColor));
                 item.Add(copy);
@@ -895,7 +895,7 @@ namespace SeasonReview
             {
                 var color = HeatColors[Math.Max(0, Math.Min(HeatColors.Length - 1, cell.Level))];
                 var tile = new VisualElement();
-                tile.style.width = new StyleLength(136f * Math.Max(1f, TextScale));   // rcx-kit9-v1: 96 cut '경기당 1.33점 · 1…'
+                tile.style.width = new StyleLength(148f * Math.Max(1f, TextScale));   // rcx-kit9-v1: 96 cut '경기당 1.33점 · 1…'
                 tile.style.marginRight = new StyleLength(6f);
                 tile.style.marginBottom = new StyleLength(6f);
                 tile.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, color, 0.30f));
@@ -903,10 +903,10 @@ namespace SeasonReview
                 tile.style.borderTopColor = new StyleColor(color);
                 Round(tile, 6f);
                 Pad(tile, 8f, 6f);
-                tile.Add(Text(PanelText.Bold(cell.Month), 11.5f, DimColor, rich: true, wrap: false));
+                tile.Add(Text(PanelText.Bold(cell.Month), 12f, DimColor, rich: true, wrap: false));
                 tile.Add(Text(PanelText.Bold(cell.Points), 20f, TextColor, rich: true, wrap: false));
-                tile.Add(Text(cell.Record + " · " + cell.Goals, 11f, TextColor, wrap: false));
-                tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 11.5f, DimColor, wrap: false));
+                tile.Add(Text(cell.Record + " · " + cell.Goals, 12f, TextColor, wrap: false));
+                tile.Add(Text(cell.MonthEnd == null ? cell.PerGame : cell.PerGame + " · " + cell.MonthEnd, 12f, DimColor, wrap: true));
                 grid.Add(tile);
             }
             root.Add(grid);
@@ -917,7 +917,7 @@ namespace SeasonReview
                 legend.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
                 for (int i = heat.LevelLabels.Length - 1; i >= 0; i--)
                 {
-                    var chip = Text(heat.LevelLabels[i], 11.5f, DimColor, wrap: false);
+                    var chip = Text(heat.LevelLabels[i], 12f, DimColor, wrap: false);
                     chip.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, HeatColors[Math.Min(i, HeatColors.Length - 1)], 0.25f));
                     chip.style.marginRight = new StyleLength(4f);
                     Round(chip, 6f);
@@ -964,9 +964,9 @@ namespace SeasonReview
                 copy.style.flexGrow = new StyleFloat(1f);
                 copy.style.flexShrink = new StyleFloat(1f);
                 copy.style.minWidth = new StyleLength(0f);
-                copy.Add(Text(PanelText.Bold(title.Kicker), 11f, AccentColor, rich: true, wrap: false));
+                copy.Add(Text(PanelText.Bold(title.Kicker), 12f, AccentColor, rich: true, wrap: false));
                 copy.Add(Text(PanelText.Bold(title.Title), 13.5f, TextColor, rich: true, wrap: false));
-                copy.Add(Text(title.Text ?? "", 11.5f, DimColor));
+                copy.Add(Text(title.Text ?? "", 12f, DimColor));
                 tile.Add(copy);
                 cell.Add(tile);
                 grid.Add(cell);

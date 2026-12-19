@@ -259,16 +259,6 @@ namespace YagobiManager.Engine
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32NextW(IntPtr snap, ref PROCESSENTRY32W e);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
 
-        /// <summary>Asks FM27 to close the way its own window close button does (it may still ask to save).</summary>
-        public static void AskGameToClose()
-        {
-            foreach (var p in Process.GetProcessesByName("fm"))
-            {
-                try { p.CloseMainWindow(); } catch (Exception) { }
-                finally { p.Dispose(); }
-            }
-        }
-
         public static void KeepNewest(string folder, string pattern, int keep, IEnumerable<string> alsoKeep)
         {
             try

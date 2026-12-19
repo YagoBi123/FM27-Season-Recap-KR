@@ -39,6 +39,83 @@ body.ysk-sbst-tape .sbh.sbbc .sbh-sc{background:#e9e4d4;transform:rotate(-1.2deg
 body.ysk-sbst-tape .sbh.sbbc .sbh-sc u{color:#121212;font-family:'Nanum Pen Script','Gaegu',sans-serif;font-weight:400}
 body.ysk-sbst-tape .sbh.sbbc .sbh-sc b{color:#555}
 body.ysk-sbst-tape .sbh.sbbc .sbh-clk{background:#e9e4d4;color:#121212}
+/* FM 판과 띠 판이 무채색으로 초기화하는 부분만 복원한다. 반반 판의 점수 크기는 유지한다. */
+body.ysk-sbst-flip #main :is(#sbSlim,.sbd-wrap) .sbh-sc>u {
+  background:linear-gradient(#35373b 0 48%,#070809 48% 52%,#222428 52%)!important;
+  box-shadow:0 2px 0 #070809,inset 0 0 0 1px #656971!important;
+  color:#fff!important;text-shadow:none!important;
+}
+body.ysk-sbst-wood #main :is(#sbSlim,.sbd-wrap) .sbfm-bg {
+  background:repeating-linear-gradient(1deg,#ffffff08 0 1px,transparent 1px 5px),linear-gradient(#392719,#1a120e)!important;
+  border-color:#87674c!important;
+}
+body.ysk-sbst-wood #main :is(#sbSlim,.sbd-wrap) :is(.sbbar .sbh-ctr,.sbh:not(.sbbar) .sbh-sc) {
+  background:repeating-linear-gradient(#472c18 0 13px,#301d10 13px 15px)!important;
+  box-shadow:inset 0 0 0 2px #98724e,inset 0 0 0 4px #261a12!important;
+}
+body.ysk-sbst-wood #main :is(#sbSlim,.sbd-wrap) .sbh-sc>u {color:#fff3d9!important;text-shadow:1px 1px 0 #251408!important}
+body.ysk-sbst-dial #main :is(#sbSlim,.sbd-wrap) .sbh-sc {
+  background:radial-gradient(circle,#11161d 0 58%,#1f2937 59%)!important;
+  box-shadow:0 0 0 2px #f5b400,0 0 0 4px #0b0f15!important;
+}
+body.ysk-sbst-tape #main :is(#sbSlim,.sbd-wrap) .sbh-sc {
+  background:#efeada!important;
+  box-shadow:0 2px 0 #9d9179,0 4px 10px #0008!important;
+}
+body.ysk-sbst-tape #main :is(#sbSlim,.sbd-wrap) .sbh-sc :is(u,b) {color:#1c1a17!important;text-shadow:none!important}
+body.ysk-sbst-tape #main :is(#sbSlim,.sbd-wrap) .sbh-clk {background:#171717!important;color:#fff4da!important}
+body:is(.ysk-sbst-flip,.ysk-sbst-wood,.ysk-sbst-dial) #main :is(#sbSlim,.sbd-wrap) .sbh-sc>b {color:#e5e5e5!important}
+
+/* 경기 한눈에. 실제 점수와 시계는 그대로 두고 장착한 판에만 표시 표식을 남긴다. */
+body:is(.ysk-sbst-flip,.ysk-sbst-wood,.ysk-sbst-dial,.ysk-sbst-tape) #y5Match.ym-live .ym-score {
+  --ys2-live:1;
+  padding:.46em .9em;
+  border-radius:5px;
+}
+body.ysk-sbst-flip #y5Match.ym-live .ym-hero {
+  background:repeating-linear-gradient(135deg,#ffffff05 0 2px,transparent 2px 6px),linear-gradient(#222832,#10151c)!important;
+  border-color:#747e8b;
+}
+body.ysk-sbst-flip #y5Match.ym-live .ym-score {
+  background:#080b10;box-shadow:0 0 0 2px #545c68,0 4px 8px #0007;
+}
+body.ysk-sbst-flip #y5Match.ym-live .ym-hero .ym-score strong {
+  display:block;color:#fff;box-shadow:0 0 0 1px #49515a;border-radius:3px;
+  background:linear-gradient(#444b54,#30353c 47%,#070809 47% 53%,#1a1f25 53%,#252b32);
+}
+body.ysk-sbst-wood #y5Match.ym-live .ym-hero {
+  background:repeating-linear-gradient(1deg,#ffc38810 0 1px,transparent 1px 6px),
+    repeating-linear-gradient(#53351f 0 23px,#2d190d 23px 25px,#432615 25px 50px,#281509 50px 52px)!important;
+  border-color:#ad7c50;box-shadow:inset 0 0 25px #180d08;
+}
+body.ysk-sbst-wood #y5Match.ym-live .ym-score {
+  background:#27170e;box-shadow:inset 0 0 0 2px #d7ac77,0 0 0 3px #2e170b,0 5px 10px #180d08;
+}
+body.ysk-sbst-wood #y5Match.ym-live .ym-hero .ym-score strong {color:#fff1d5;font-family:Georgia,serif}
+body.ysk-sbst-dial #y5Match.ym-live .ym-hero {
+  background:radial-gradient(ellipse at center,#2c394a,#101723 68%)!important;
+  border-color:#d29627;
+}
+body.ysk-sbst-dial #y5Match.ym-live .ym-score {
+  border-radius:50%;padding:.8em 1.1em;
+  background:radial-gradient(ellipse closest-side,#0e1219 87%,transparent 89%),repeating-conic-gradient(#f5b400 0 1.5deg,#1f2937 1.5deg 10deg);
+  box-shadow:0 0 0 2px #f5b400,0 0 0 5px #0b0f15;
+}
+body.ysk-sbst-dial #y5Match.ym-live .ym-hero .ym-score strong {color:#ffcf56}
+body.ysk-sbst-tape #y5Match.ym-live .ym-hero {
+  background:repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 12px),#243835!important;
+  border-color:#e9e4d4;
+}
+body.ysk-sbst-tape #y5Match.ym-live .ym-score {
+  background:#efeada;transform:rotate(-1.2deg);border-radius:1px;
+  box-shadow:0 3px 8px #0008;
+}
+body.ysk-sbst-tape #y5Match.ym-live .ym-score::before {
+  content:"";position:absolute;top:-4px;left:22%;width:56%;height:8px;
+  background:#d6b97fd9;transform:rotate(4deg);pointer-events:none;
+}
+body.ysk-sbst-tape #y5Match.ym-live .ym-hero .ym-score :is(strong,span) {color:#171713}
+body.ysk-sbst-tape #y5Match.ym-live .ym-score strong {font-family:"Nanum Pen Script","Segoe Print",cursive}
 /* ── tl-v1: ⏱ 타임라인 아이콘 (cards keep yellow/red in every look; only their frame changes) — the picture icons (y-i.yic) in 경기 흐름 · 경기 타임라인 · event strip, and the full-time board timeline svg ── */
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > circle:nth-of-type(2) { fill: rgba(214,48,58,.14); stroke: #d6303a; stroke-width: 2.4px; stroke-dasharray: 3 1.4; r: 7.5px; }
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > rect:nth-of-type(2) { stroke: #d6303a; stroke-width: 1.4px; rx: 0; transform-box: fill-box; transform-origin: center; transform: rotate(-12deg); }

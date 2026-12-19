@@ -201,6 +201,18 @@
     });
     var bl = Object.keys(by).map(function (k) { return by[k]; });
     var totDays = bl.reduce(function (a, b) { return a + b.days; }, 0);
+    var diff = '';
+    if (merged===false) {
+      var group = (d.squad||[]).filter(p=>p && p.injured), remaining = group.slice(), unmatched=[];
+      cur.forEach(function (i) {
+        var id=i.playerId!=null?i.playerId:i.id, name=H.cleanName(i.player||'');
+        var matches=(d.squad||[]).filter(p=>p && (id!=null ? String(p.id)===String(id) : name && H.cleanName(p.name)===name));
+        var at=matches.length===1 ? remaining.indexOf(matches[0]) : -1;
+        if (at>=0) remaining.splice(at,1); else unmatched.push(i.player||'이름 미확인');
+      });
+      diff='<details style="font-size:13px;line-height:1.6;overflow-wrap:anywhere"><summary>부상 표시가 다른 선수</summary>선수단에만 표시　'+esc(remaining.map(p=>p.name).join(' · ')||'없음')+
+        '<br>부상자 명단에만 표시 또는 식별 불가　'+esc(unmatched.join(' · ')||'없음')+'</details>';
+    }
     var kp = '<div class="in-kpis">' + (merged ? '' : '<div class="in-k"><span>부상 명단 기준</span><b>' + cur.length + '</b><em>명</em></div>') + '<div class="in-k"><span>이번 시즌 부상</span><b>' + seas.length + '</b><em>건</em></div><div class="in-k"><span>누적 결장</span><b>' + totDays + '</b><em>일</em></div></div>';
     var fold = bl.length ? injuryFold('📒 이번 시즌 부상 일지 <small class="in-s">' + bl.length + '명 · 빠진 동안 성적</small>', function () {
       var L = mineLog(d).filter(function (m) { return !m.season || m.season === season; });
@@ -212,7 +224,7 @@
       return '<table class="in-tab"><thead><tr><th>선수</th><th>부상</th><th>결장</th><th>빠진 동안</th><th></th></tr></thead><tbody>'
       + bl.sort(function (a, b) { return b.days - a.days; }).slice(0, 14).map(function (b) { var p = sq[b.p], g = b.w + b.dr + b.l; return '<tr><td><b>' + esc(H.cleanName(b.p)) + '</b></td><td>' + b.n + '회 <small class="in-s">' + esc(b.whats.slice(0, 2).join(', ')) + '</small></td><td>' + b.days + '일</td><td>' + (g ? b.w + '승 ' + b.dr + '무 ' + b.l + '패' : '–') + '</td><td>' + (b.n >= 2 ? '<span class="in-bd">잦음</span>' : '') + (heavy(p) ? '<span class="in-bd y">과부하</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table><p class="in-note">과부하 = 이번 시즌 가능한 시간의 88% 이상 뛴 29세 이상 (또는 95% 이상) · 일지는 야고비를 켠 날부터 쌓여요</p>';
     }, !cur.length) : '';
-    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<div class="yes yes-sm">' + (window.YG && YG.esArt ? YG.esArt('med') : '') + '<b>부상 기록 없음</b><span>부상자 명단 기준</span></div>') + fold + '</div>';
+    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + diff + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<div class="yes yes-sm">' + (window.YG && YG.esArt ? YG.esArt('med') : '') + '<b>부상 기록 없음</b><span>부상자 명단 기준</span></div>') + fold + '</div>';
   }
 
   // ═════ 4 포메이션별 ═════
@@ -272,7 +284,7 @@
     var tag = n >= 3 && o.w / n >= 0.67 ? '<span class="in-bd g">밥</span>' : n >= 3 && o.l / n >= 0.67 ? '<span class="in-bd">천적</span>' : '';
     var men = function (L, emp) { return L.length ? L.map(function (x, i) { return '<div class="in-row"><span class="rb" style="background:var(--line);color:var(--ink)">' + (i + 1) + '</span><b>' + esc(H.cleanName(x[0])) + '</b><span class="v">' + x[1] + '골</span></div>'; }).join('') : '<p class="in-note">' + emp + '</p>'; };
     var body = '<div class="in-oh">' + logo + '<div><h3>' + esc(team) + ' ' + tag + '</h3><small class="in-s">' + (o.row ? o.row.pos + '위 · 승점 ' + o.row.points + ' · ' : '') + 'Yagobi가 본 맞대결 ' + n + '경기</small></div></div>'
-      + '<div class="in-kpis"><div class="in-k"><span>통산</span><b>' + o.w + '-' + o.dr + '-' + o.l + '</b><em>승무패</em></div><div class="in-k"><span>승률</span><b>' + (n ? Math.round(o.w / n * 100) : 0) + '%</b></div><div class="in-k"><span>득실</span><b>' + o.gf + '-' + o.ga + '</b></div><div class="in-k"><span>지금 흐름</span><b>' + (o.sr ? o.streak + RES[o.sr] : '–') + '</b><em>' + (o.sr ? '연속' : '') + '</em></div><div class="in-k"><span>홈</span><b style="font-size:14px">' + wl(o.hw) + '</b></div><div class="in-k"><span>원정</span><b style="font-size:14px">' + wl(o.aw) + '</b></div></div>'
+      + '<div class="in-kpis"><div class="in-k"><span>통산</span><b>' + o.w + '-' + o.dr + '-' + o.l + '</b><em>승무패</em></div><div class="in-k"><span>승률</span><b>' + (n ? Math.round(o.w / n * 100) + '%' : '–') + '</b></div><div class="in-k"><span>득실</span><b>' + o.gf + '-' + o.ga + '</b></div><div class="in-k"><span>지금 흐름</span><b>' + (o.sr ? o.streak + RES[o.sr] : '–') + '</b><em>' + (o.sr ? '연속' : '') + '</em></div><div class="in-k"><span>홈</span><b style="font-size:14px">' + wl(o.hw) + '</b></div><div class="in-k"><span>원정</span><b style="font-size:14px">' + wl(o.aw) + '</b></div></div>'
       + '<div class="in-two" style="margin-top:0"><div class="in-box"><h4>📅 맞대결 기록 <small>최근 순</small></h4>' + (n ? o.g.slice().reverse().slice(0, 12).map(function (m) { return '<div class="in-gm">' + rb(m.res) + '<span>' + esc(ymd(m.date)) + '</span><small>' + (m.home ? '홈' : '원정') + ' · ' + esc(m.comp || '') + (m.club && m.club !== d.club ? ' · ' + esc(m.club) + ' 시절' : '') + '</small><b>' + m.gf + '-' + m.ga + '</b></div>'; }).join('') : '<p class="in-note">아직 Yagobi가 본 맞대결이 없어요.</p>') + '</div>'
       + '<div style="display:grid;gap:10px;align-content:start"><div class="in-box"><h4>⚽ 이 팀 상대로 넣은 우리 선수</h4>' + men(o.ours, '지난 경기 기록에 이 팀과의 경기가 생기면 나와요.') + '</div><div class="in-box"><h4>🛑 우리에게 넣은 상대 선수</h4>' + men(o.theirs, '기록이 없어요.') + '</div>'
       + '<div class="in-box"><h4>📌 기억할 경기</h4>' + (o.best ? '<div class="in-row">' + rb(o.best.res) + '<b>최고 ' + o.best.gf + '-' + o.best.ga + '</b><small>' + esc(ymd(o.best.date)) + '</small></div>' : '') + (o.worst && o.worst !== o.best ? '<div class="in-row">' + rb(o.worst.res) + '<b>최악 ' + o.worst.gf + '-' + o.worst.ga + '</b><small>' + esc(ymd(o.worst.date)) + '</small></div>' : '') + (o.next ? '<div class="in-row"><span class="in-dia">▶</span><b>다음 만남 ' + (o.next.home ? '홈' : '원정') + '</b><small>' + esc(ymd(o.next.date)) + '</small></div>' : '') + (!o.best && !o.next ? '<p class="in-note">아직 없어요.</p>' : '') + '</div></div></div>'
@@ -336,7 +348,7 @@
   }
   function situ(d, inside, jump) {
     css();
-    var A = (Y.mcSeason ? Y.mcSeason(d).slice().reverse() : arc(d)).filter(function (r) { return r.ev && r.ev.length; }), Lg = mineLog(d).filter(function (m) { return !d.season || !m.season || m.season === d.season; });
+    var A = (Y.mcSeason ? Y.mcSeason(d).slice().reverse() : arc(d)).filter(function (r) { return r.ev && r.ev.length; }), Lg = mineLog(d).filter(function (m) { return (!d.season || !m.season || m.season === d.season) && !(d._skipLeague && m.lg && m.comp === d._skipLeague) && (!d.gameDate || m.date <= d.gameDate); });
     var T = {}, add = function (k, gf, ga) { var o = T[k] = T[k] || [0, 0, 0, 0, 0]; o[gf > ga ? 0 : gf === ga ? 1 : 2]++; o[3] += gf; o[4] += ga; };
     A.forEach(function (r) {
       var h = mh(d, r), sc = score(d, r), goals = r.ev.filter(function (e) { return e.k === 'goal'; }).sort(function (a, b) { return (+a.t || 0) - (+b.t || 0); });

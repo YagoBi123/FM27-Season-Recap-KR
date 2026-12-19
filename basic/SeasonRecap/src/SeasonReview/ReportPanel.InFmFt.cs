@@ -2613,7 +2613,7 @@ namespace SeasonReview
                 float defY1080 = topPanel * InFmTextK();
                 _mvFt.AttachHeader(this, dragAnchor, _ftHolder, _ftCard, look, false, CentreX(cardW), defY1080, cardW, ApplyFtFoldState);
                 float btnSz = Mathf.Max(20f, 17f / PpPanelScale());
-                var floatBtns = new List<Button>(2);
+                var floatBtns = new List<Button>(3);
                 for (int ci = 0; ci < dragAnchor.childCount; ci++)
                 {
                     var control = dragAnchor.ElementAt(ci)?.TryCast<Button>();
@@ -2627,8 +2627,8 @@ namespace SeasonReview
                     hb.style.top = new StyleLength(FtPx(4f));
                     hb.style.marginLeft = new StyleLength(0f);
                     hb.style.width = hb.style.height = new StyleLength(btnSz);
-                    bool isClose = hb.text == "×";
-                    hb.style.right = new StyleLength(isClose ? FtPx(5f) : (FtPx(5f) + btnSz + FtPx(3f)));
+                    // AttachHeader appends settings, fold and close in that order.
+                    hb.style.right = new StyleLength(FtPx(5f) + (floatBtns.Count - 1 - bi) * (btnSz + FtPx(3f)));
                 }
             }
             else

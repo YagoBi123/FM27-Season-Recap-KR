@@ -55,15 +55,15 @@
     var w = Y.win.state(), apart = w.ov === 0, m = U.match, f = U.fm;
     if (m && m.on) {
       if (m.post) return { c: 'wait', t: '경기 끝', s: 'FM에 남은 일', go: 1, tip: '경기가 끝났어요. 팀 토크 · 기자회견 같은 남은 일은 FM에서 해요. 누르면 FM 창으로 가요.' };
-      if (m.hold && m.till !== 'clip') return { c: 'hold', t: 'FM에 머무는 중', s: m.tillTx || '', act: 'resume', tip: '야고비가 자동으로 올라오지 않게 해 둔 상태예요. 누르면 다시 자동으로 바뀌어요.' };
-      if (m.phase === 'clip') return { c: 'clip', t: '🎬 장면 중', s: apart ? 'FM 화면에서 재생' : '', tip: apart ? 'FM이 3D 장면을 보여 주는 중이에요. 야고비가 옆 화면에 있어서 창은 그대로 둬요.' : 'FM이 3D 장면을 보여 주는 중이에요.' };
+      if (m.hold && m.till !== 'clip') return { c: 'hold', t: 'FM에 머무는 중', s: m.tillTx || '', act: 'resume', tip: '야고비 창이 자동으로 앞에 나오지 않아요. 누르면 자동 표시를 켜요.' };
+      if (m.phase === 'clip') return { c: 'clip', t: '🎬 장면 중', s: apart ? 'FM 화면에서 재생' : '', tip: apart ? 'FM에서 3D 장면을 재생 중이에요. 야고비는 보조 화면에 그대로 표시해요.' : 'FM이 3D 장면을 보여 주는 중이에요.' };
       if (m.phase === 'ht') return { c: 'wait', t: m.brk || '하프타임', s: 'FM이 기다려요', go: 1, tip: (m.brk && m.brk !== '하프타임' ? m.brk + '이에요. 다음은 FM에서 계속을 눌러요.' : '전반이 끝났어요. 후반은 FM에서 시작해요.') + ' 누르면 FM 창으로 가요.' };
-      if (m.phase === 'between') return { c: 'idle', t: '장면 사이', s: apart ? '' : '장면이 오면 FM 화면', tip: apart ? '다음 3D 장면을 기다리는 중이에요.' : '다음 3D 장면이 시작되면 FM 화면으로 바뀌어요.' };
+      if (m.phase === 'between') return { c: 'idle', t: '장면 사이', s: apart ? '' : '장면이 오면 FM 화면', tip: apart ? 'FM의 다음 3D 장면을 기다려요.' : '다음 3D 장면이 시작되면 FM 화면으로 바뀌어요.' };
       return null;
     }
     if (f && f.kind === 'busy') return { c: 'busy', t: 'FM 처리 중…', s: '날짜 넘기는 중', tip: 'FM이 날짜를 넘기고 있어요. 끝나면 여기가 바뀌어요.' };
     if (f && f.kind === 'ask') return { c: 'wait', t: 'FM이 기다려요', s: f.what || '감독의 답', go: 1, tip: 'FM이 ' + (f.what || '감독의 답') + ' 때문에 멈춰 있어요. 누르면 FM 창으로 가요.' };
-    if (f && f.kind === 'go') return { c: 'wait', t: 'FM이 기다려요', s: (f.min || 1) + '분째 그대로', go: 1, tip: 'FM 창에서 스페이스바(또는 오른쪽 위 계속)를 눌러야 다음 날로 넘어가요. 누르면 FM 창으로 가요.' };
+    if (f && f.kind === 'go') return { c: 'wait', t: 'FM이 기다려요', s: (f.min || 1) + '분째 그대로', go: 1, tip: '누르면 FM으로 이동해요. FM에서 스페이스바나 ‘계속’을 누르면 날짜가 넘어가요.' };
     if (f && f.kind === 'ready') return { c: 'go', t: 'FM 진행 가능', s: 'Space로 하루', tip: '야고비에서 Space나 ▶ 진행을 누르면 하루가 넘어가요.' };
     return null;
   }

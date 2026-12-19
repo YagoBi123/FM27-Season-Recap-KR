@@ -151,7 +151,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         (valid(s.goalsFor) && valid(s.goalsAgainst) ? fmt(s.goalsFor-s.goalsAgainst) : '–') + '</b></div></div>';
     }
     // 1105 · The three boards share a roster and the existing home records toggle.
-    function lrBoards(sq) {
+    function lrBoards(sq, d) {
       const roster = sq.filter(p => p && typeof p.name === 'string' && p.name.trim());
       if (!roster.length) return '<div class="gx7-boards lr-boards">' + blank('선수단 기록이 없습니다.') + '</div>';
       const count = n => valid(n) && Number.isSafeInteger(+n) && +n >= 0;
@@ -170,15 +170,10 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const card = (id, title, scope, content, footer) => '<div class="gx7-box lr-bcard">' +
         lrCap(id, title, scope) + content + note(footer) + '</div>';
 
-      // A missing, malformed or sentinel date must not win the earliest-expiry sort.
-      function expiry(p) {
-        const date = p.contract;
-        if (p.loanedIn || typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) || +date.slice(0, 4) <= 1) return false;
-        const t = Date.parse(date);
-        return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === date;
-      }
       const hurt = roster.filter(p => p.injured);
-      const expiring = roster.filter(expiry).sort((a,b) => a.contract.localeCompare(b.contract));
+      const dated = roster.filter(p => !p.loanedIn && p.contract);
+      const expiring = dated.filter(p => Y.activeContract(d, p)).sort((a,b) => a.contract.localeCompare(b.contract));
+      const checkCount = dated.length - expiring.length;
       const due = expiring.filter(p => p.contract === expiring[0].contract);
       function check(p, injury) {
         const metric = injury ? rate('컨디션', p.cond) : (mins(p) >= 0 ? '출전 ' + fmt(p.minutes) + '분' : '');
@@ -191,7 +186,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없습니다.')) +
         band('가장 먼저 끝나는 계약', due.length ? due[0].contract.replace(/-/g, '.') + ' · ' + due.length + '명' : '–', 'lr-expiry') +
         (due.slice(0, 2).map(p => check(p, false)).join('') || empty('확인된 계약 만료일이 없습니다.')),
-        '부상과 계약은 항목별 최대 2명 표시');
+        (checkCount ? '계약 상태 확인 ' + checkCount + '명 · ' : '') + '항목별 최대 2명 표시');
 
       // Include known 0+0 records in the baseline, but only positive totals in the top five.
       const scoring = roster.filter(p => count(p.goals) && count(p.assists));
@@ -280,13 +275,18 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-slot{flex:1;min-width:0;position:relative;display:grid;place-items:center}
 .gx7-today .lr-slot i{position:absolute;inset:0 6%;background:var(--zone);border-radius:2px}
 .gx7-today .lr-slot small{position:absolute;top:calc(100% + 5px);font-size:max(11px,.83em);color:var(--gx-muted)}
-.gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
-.gx7-today .lr-slot.lr-target i{outline:1.5px solid var(--gx-ink)}
-.gx7-today .lr-slot.lr-target:before{content:"";position:absolute;bottom:calc(100% + 4px);border:5px solid transparent;border-bottom:0;border-top-color:var(--gx-ink)}
-.gx7-today .lr-slot.lr-target.lr-mine:before{bottom:calc(100% + 11px)}
-.gx7-today .lr-ruler{position:absolute;bottom:calc(100% + 12px);border-top:2px solid var(--gx-up);height:6px;background:linear-gradient(to right,currentColor 1px,transparent 1px) 0 0/calc(100% / var(--steps)) 100%;color:var(--gx-up);border-right:1px solid}
-.gx7-today .lr-ruler:before{content:"";position:absolute;left:0;top:-4px;width:6px;height:6px;transform:rotate(-45deg);border-left:2px solid;border-top:2px solid}
-.gx7-today .lr-ruler.lr-rev{transform:scaleX(-1);color:var(--gx-down);border-color:currentColor}
+.gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;width:max-content;white-space:nowrap;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
+.gx7-today .lr-goal{position:absolute;top:-15px;bottom:-4px;width:0;border-left:2px dashed var(--gx-ink);z-index:2;pointer-events:none}
+.gx7-today .lr-scale:has(.lr-goal){padding-top:15px}
+.gx7-today .lr-goal em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:max(11px,.8em);white-space:nowrap;color:var(--gx-ink);background:var(--gx-panel);padding:0 4px;line-height:1.3}
+.gx7-today .lr-goal.lr-gl em{transform:translateX(-6px)}
+.gx7-today .lr-goal.lr-gr em{transform:translateX(calc(6px - 100%))}
+.gx7-today .lr-slot.lr-guess i,.gx7-today .lr-gk{outline:2px solid var(--gx-acc);outline-offset:1px}
+.gx7-today .lr-gk{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:6px;vertical-align:middle}
+.gx7-today .lr-gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.gx7-today .lr-gaps span{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--gx-soft);border-radius:4px;padding:6px 10px;color:var(--gx-muted);font-size:max(12px,.88em)}
+.gx7-today .lr-gaps b{font-size:1.15em;white-space:nowrap}
+.gx7-today .lr-early{color:var(--gx-muted);font-size:max(11px,.8em);text-align:center;margin-top:-4px}
 .gx7-today .lr-legend,.gx7-today .lr-odds{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;color:var(--gx-muted);font-size:max(12px,.89em)}
 .gx7-today .lr-legend i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:5px;vertical-align:middle}
 .gx7-today .lr-legend strong,.gx7-today .lr-odds b{color:var(--gx-ink)}
@@ -518,21 +518,35 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       }
       return wins > 0 && wins === losses && draws % 2 === 0 || wins === 0 && draws > 0 && draws % 2 === 0;
     }
-    function lrMast(d, s, ppg) {
+    function lrMast(d, s, ppg, rows) {
+      const complete = r => r && [r.won,r.drawn,r.lost].every(x=>lrInt(x)&&+x>=0) &&
+        +r.won + +r.drawn + +r.lost === +s.played;
+      if (!complete(s)) {
+        const row = rows && rows.find(r => r.mine);
+        if (complete(row)) {
+          s = {...s, won:row.won, drawn:row.drawn, lost:row.lost, goalsFor:row.gf, goalsAgainst:row.ga, form:row.form};
+          if (+s.played > 0) ppg = +row.points / +s.played;
+        }   // Fable: a one-tick lag between FM status and table keeps the numbers
+      }
       const part = (k, v, cls) => '<span>' + esc(k) + '<b class="gx7-' + cls + '">' + esc(v) + '</b></span>';
       const form = String(s.form || '').slice(-Math.min(5, +s.played));
-      const recent = (Array.isArray(d.recent) ? d.recent : []).filter(g => g && g.league === true).slice(0, form.length).reverse();
-      const tips = recent.length === form.length && recent.every((g, i) =>
-        g.season && g.season === d.season && lrInt(g.gf) && lrInt(g.ga) && +g.gf >= 0 && +g.ga >= 0 &&
-        form[i] === (+g.gf === +g.ga ? 'D' : +g.gf > +g.ga ? 'W' : 'L'));
+      const recent = (Array.isArray(d.recent) ? d.recent : []).filter(g => g && g.league === true).slice(0, form.length);
+      const tips = new Map();
+      for (const [i,g] of recent.entries()) {
+        const at = form.length - i - 1;
+        if (!g.opp || !g.date || (g.season && g.season !== d.season) ||
+            (g.comp && d.division && g.comp !== d.division) || !lrInt(g.gf) || !lrInt(g.ga) || g.gf < 0 || g.ga < 0 ||
+            form[at] !== (+g.gf === +g.ga ? 'D' : +g.gf > +g.ga ? 'W' : 'L')) break;
+        tips.set(at,g);
+      }
       const flags = /^[WDL]+$/.test(form) ? '<div class="lr-form"><span>최근 ' + form.length + '</span>' +
         Array.from(form, (c,i) => {
-          const g = recent[i], word = {W:'승', D:'무', L:'패'}[c];
-          const tip = tips ? [word, g.opp, g.gf + '–' + g.ga].filter(Boolean).join(' · ') : word;
-          return '<b class="gx7-' + {W:'up', D:'mute', L:'down'}[c] + '" title="' + esc(tip) + '">' + word + '</b>';
+          const g = tips.get(i), word = {W:'승', D:'무', L:'패'}[c];
+          const tip = g ? [word, String(g.date).slice(0,10),g.opp,g.gf + '–' + g.ga].join(' · ') : word + ' · 경기 상세 미확인';
+          return '<b class="gx7-' + {W:'up', D:'mute', L:'down'}[c] + '" tabindex="0" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' + word + '</b>';
         }).join('') + '</div>' : '';
-      const wdl = [s.won, s.drawn, s.lost].every(lrInt) ?
-        part('', fmt(s.won)+'승','up') + part('', fmt(s.drawn)+'무','ink') + part('', fmt(s.lost)+'패','mute') : '';
+      const wdl = complete(s) ?
+        part('', fmt(s.won)+'승','up') + part('', fmt(s.drawn)+'무','ink') + part('', fmt(s.lost)+'패','mute') : '<span>승무패 집계 확인 중</span>';
       const gd = s.goalsFor - s.goalsAgainst;
       const goals = lrInt(s.goalsFor) && lrInt(s.goalsAgainst) ?
         part('득점',fmt(s.goalsFor),'ink') + part('실점',fmt(s.goalsAgainst),'ink') +
@@ -541,14 +555,25 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         esc([d.division, d.season].filter(Boolean).join('　/　')) + '</strong></div><div><span>' + fmt(s.played) +
         '경기</span>' + wdl + '</div><div>' + goals + part('경기당 승점',fmt(ppg,2),'acc') + '</div>' + flags + '</div>';
     }
-    // Same mapping as objTarget, kept in this lazy view so app.js gets no new startup bytes.
-    function lrTarget(goal, n) {
-      const k = /강등/.test(goal) ? n-2 : /하위/.test(goal) ? Math.round(n*.75) :
-        /중위|중하위|잔류/.test(goal) ? Math.round(n*.55) : /상위|유럽|플레이오프/.test(goal) ? 6 :
+    // lr-band-a (jacob 12-19 pick A): the goal line comes from the read table's own zones, so "강등 피하기" is the last safe place
+    // (24 teams, 3 down -> 21위; 4 down -> 20위). Without zones it falls back to objTarget's mapping (n-3 for 강등).
+    function lrZoneEnd(rows, re) {
+      let last = 0;
+      if (rows) rows.forEach((r, i) => { if (re.test(r.zone || '')) last = i + 1; });
+      return last;
+    }
+    function lrTarget(goal, n, rows) {
+      const down = rows ? rows.findIndex(r => r.zone === 'down') : -1;
+      if (/강등/.test(goal)) return down > 0 ? down : n > 3 ? n - 3 : 0;
+      const k = /하위/.test(goal) ? Math.round(n*.75) :
+        /중위|중하위|잔류/.test(goal) ? Math.round(n*.55) :
+        /플레이오프/.test(goal) ? lrZoneEnd(rows, /^playoff$/) || 6 :
+        /승격/.test(goal) ? lrZoneEnd(rows, /^(champion|up)$/) || 2 :
+        /상위|유럽/.test(goal) ? lrZoneEnd(rows, /^europe/) || 6 :
         /우승|선두/.test(goal) ? 1 : 0;
       return k > 0 && k <= n ? k : 0;
     }
-    function lrRail(rows, pos, target) {
+    function lrRail(rows, pos, target, guess) {
       const n = rows.length, zones = new Map(), legend = [];
       const names = {champion:'우승', europe:'대륙 대회', europe2:'대륙 대회 2', europe3:'대륙 대회 3',
         up:'승격', playoff:'플레이오프', down:'강등'};
@@ -556,26 +581,59 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         up:'--gx-up', playoff:'--lr-purple', down:'--gx-down'};
       let zoneLabel;
       try { if (typeof window.YG_IN === 'function') zoneLabel = window.YG_IN().zoneLabel; } catch (_) { /* neutral labels */ }
+      const zoneOf = row => Object.prototype.hasOwnProperty.call(colors,row.zone) ? row.zone : '';
+      // Numbers only where a zone starts or ends (1·2·6·21·24), not at fixed places.
+      const ticks = new Set([1, n]);
+      rows.forEach((row, i) => { if (i && zoneOf(row) !== zoneOf(rows[i-1])) ticks.add(zoneOf(rows[i-1]) ? i : i+1); });
+      if (target) { [target-1, target+1].forEach(t => { if (t > 1 && t < n) ticks.delete(t); }); ticks.add(target); }
       const cells = rows.map((row, i) => {
-        const p = i+1, z = Object.prototype.hasOwnProperty.call(colors,row.zone) ? row.zone : '';
+        const p = i+1, z = zoneOf(row);
         if (z && !zones.has(z)) {
           const label = (zoneLabel && zoneLabel(z)) || names[z];
           zones.set(z, label);
           legend.push('<span><i style="background:var(' + colors[z] + ')"></i>' + esc(label) + '</span>');
         }
-        const tip = [p+'위', row.team, row.points+'점', zones.get(z), p === target ? '이사회 목표 추정' : ''].filter(Boolean).join(' · ');
-        const tick = p === 1 || p === n || (n-p > 1 && (n <= 24 ? [4,6,11,15,18].includes(p) : p % 5 === 0));
-        return '<span class="lr-slot' + (row.mine ? ' lr-mine' : '') + (p === target ? ' lr-target' : '') +
+        const tip = [p+'위', row.team, row.points+'점', zones.get(z), p === target ? '이사회 목표선' : '',
+          p === guess ? '예상 최종 순위' : ''].filter(Boolean).join(' · ');
+        // Hide a number that would sit right under our marker's neighbour edge.
+        const tick = ticks.has(p) && (n <= 24 || p === 1 || p === n || p % 5 === 0 || p === target);
+        return '<span class="lr-slot' + (row.mine ? ' lr-mine' : '') + (p === guess && !row.mine ? ' lr-guess' : '') +
           '" style="--zone:' + (z ? 'var(' + colors[z] + ')' : 'var(--lr-neutral)') + '" title="' + esc(tip) +
           '" aria-label="' + esc(tip) + '" role="img"><i></i>' +
           (row.mine ? '<b>' + p + '</b>' : tick ? '<small>' + p + '</small>' : '') + '</span>';
       }).join('');
-      const start = (Math.min(pos,target)-.5)*100/n, end = (Math.max(pos,target)-.5)*100/n;
-      const ruler = target && target !== pos ? '<i class="lr-ruler' + (target < pos ? ' lr-rev' : '') +
-        '" style="left:' + start + '%;right:' + (100-end) + '%;--steps:' + Math.abs(pos-target) + '"></i>' : '';
-      const goal = target ? '<strong>목표 ' + target + '위 추정</strong>' : '';
-      return '<div class="lr-scale' + (n>24 ? ' lr-wide' : '') + '"><div class="lr-track">' + ruler + cells + '</div>' +
-        (legend.length || goal ? '<div class="lr-legend">' + legend.join('') + goal + '</div>' : '') + '</div>';
+      const line = target && target < n ? '<i class="lr-goal' + (target/n < .15 ? ' lr-gl' : target/n > .85 ? ' lr-gr' : '') + '" style="left:' + (target*100/n) + '%"><em>목표선 ' + target + '위</em></i>' : '';
+      const guessKey = guess && guess !== pos ? '<span><i class="lr-gk"></i>예상 최종 ' + guess + '위</span>' : '';
+      return '<div class="lr-scale' + (n>24 ? ' lr-wide' : '') + '"><div class="lr-track">' + line + cells + '</div>' +
+        (legend.length || guessKey ? '<div class="lr-legend">' + legend.join('') + guessKey + '</div>' : '') + '</div>';
+    }
+    // Two point gaps: the nearest zone line above us and the drop line (or the safe line when we are in it).
+    function lrGaps(rows, pos, pts) {
+      const n = rows.length, z = r => r.zone || '', me = rows[pos-1], out = [];
+      const pt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '점';
+      let zoneLabel;
+      try { if (typeof window.YG_IN === 'function') zoneLabel = window.YG_IN().zoneLabel; } catch (_) { /* fixed names */ }
+      for (let i = z(me) === 'down' ? 0 : pos - 1; i >= 1; i--) {
+        if (z(rows[i-1]) && z(rows[i-1]) !== z(me)) {
+          const v = pts - rows[i-1].points;
+          const zn = z(rows[i-1]);
+          out.push('<span>' + esc((zoneLabel && zoneLabel(zn)) || ({champion:'우승', up:'승격', playoff:'플레이오프', europe:'대륙 대회', europe2:'대륙 대회', europe3:'대륙 대회'})[zn] || '위 구간') +
+            '선 ' + i + '위<b class="gx7-' + (v >= 0 ? 'up' : 'down') + '">' + pt(v) + '</b></span>');
+          break;
+        }
+      }
+      const d = rows.findIndex(r => r.zone === 'down') + 1;
+      if (d > 1 && pos < d) out.push('<span>강등선 ' + d + '위<b class="gx7-up">' + pt(pts - rows[d-1].points) + '</b></span>');
+      else if (d > 1) { const v = pts - rows[d-2].points; out.push('<span>잔류선 ' + (d-1) + '위<b class="gx7-' + (v >= 0 ? 'up' : 'down') + '">' + pt(v) + '</b></span>'); }
+      return out.length ? '<div class="lr-gaps">' + out.join('') + '</div>' : '';
+    }
+    // Sure when every team below the goal line already cannot reach our points.
+    function lrClinched(rows, pos, target, left) {
+      if (!lrInt(left) || +left < 0 || pos > target) return false;
+      const me = rows[pos-1];
+      let can = 0;
+      rows.forEach((r, i) => { if (i+1 > pos && +r.points + 3 * left >= +me.points) can++; });
+      return pos + can <= target;
     }
     function lrClub(d, rows, old) {
       // lr5-club-v1 (jacob 12-17 Leyton League One after 3 games: 'CLUB / 4 TEAMS' and an empty box while the table was not read yet):
@@ -584,26 +642,29 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const s = d.status, pos = lrInt(s.position) ? +s.position : 0,
         n = rows ? rows.length : lrInt(s.size) && +s.size >= 10 ? +s.size : 0;
       const goal = String(d.leagueObjective || '').trim();
-      const target = goal && pos > 0 && pos <= n ? lrTarget(goal,n) : 0;
-      const diff = target - pos;
-      const aim = !goal ? '' : '<div class="lr-aim"><span>이사회 목표　' + esc(goal) + '</span>' +
+      const target = goal && pos > 0 && pos <= n ? lrTarget(goal,n,rows) : 0;
+      const diff = target - pos, sure = rows && target && lrClinched(rows,pos,target,s.remaining);
+      const aim = !goal ? '' : '<div class="lr-aim"><span>이사회 목표　' + esc(d.division && goal.startsWith(d.division) ? goal.slice(d.division.length).replace(/^\s*에서\s*/, '') || goal : goal) + '</span>' +
         (target ? '<strong class="gx7-' + (diff >= 0 ? 'up' : 'down') + '">' +
-          (diff === 0 ? '목표 순위' : Math.abs(diff) + '계단 ' + (diff > 0 ? '위' : '아래')) +
-          '</strong><span>' + (diff >= 5 ? '목표보다 훨씬 위' : diff >= 0 ? '목표 안' : '목표까지 ' + -diff + '계단') +
-          (rows ? '' : ' · ' + target + '위 추정') + '</span>' : '') + '</div>';
+          (sure ? '목표 확정 ✓' : diff === 0 ? '딱 목표선' : Math.abs(diff) + '계단 ' + (diff > 0 ? '위' : '아래')) +
+          '</strong><span>' + (sure ? '남은 ' + +s.remaining + '경기로 ' + target + '위 밖 불가' : '목표선 ' + target + '위' + (diff > 0 ? '보다' : diff < 0 ? '까지' : '')) + '</span>' : '') + '</div>';
       const stats = [];
+      let guess = 0;
       // seasonGoalHtml already applied the active league names, cut-offs and clinches.
       if (rows && old) old.querySelectorAll('.td-goal .tg-odds > span').forEach(cell => {
         const k = cell.querySelector('em'), v = cell.querySelector('b');
         if (!k || !v || cell.classList.contains('xp') || !v.textContent.trim()) return;
         stats.push('<span>' + esc(k.textContent) + ' <b>' + esc(v.textContent) + '</b></span>');
+        const g = /예상/.test(k.textContent) && v.textContent.match(/^\s*(\d+)\s*위/);
+        if (g && +g[1] >= 1 && +g[1] <= n) guess = +g[1];
       });
       return '<div class="lr-card lr-club" data-go="predict" role="button" tabindex="0" title="순위 예측 보기">' +
         '<div class="lr-core"><div>' + lrCap('CLUB' + (rows ? '  /  ' + rows.length + ' TEAMS' : ''),d.club) +
         '<div class="lr-pair">' + (lrInt(pos) && pos > 0 && (!n || pos <= n) ? '<strong>' + pos + '<em>위</em></strong>' : '') +
         '<strong class="gx7-acc">' + fmt(s.points) + '<em>점</em></strong></div></div>' + aim + '</div>' +
-        (rows ? lrRail(rows,pos,target) : '<div class="lr-wait">순위표를 읽으면 리그 전체 순위 탑과 목표선이 여기에 나와요</div>') +
-        (stats.length ? '<div class="lr-odds">' + stats.join('') + '</div>' : '') + '</div>';
+        (rows ? lrRail(rows,pos,target,guess) + lrGaps(rows,pos,+s.points) : '<div class="lr-wait">순위표를 읽으면 리그 전체 순위 탑과 목표선이 여기에 나와요</div>') +
+        (stats.length ? '<div class="lr-odds">' + stats.join('') + '</div>' : '') +
+        (stats.length && lrInt(s.played) && +s.played < 10 ? '<div class="lr-early">' + +s.played + '경기째 · 예상은 10경기쯤부터 믿을 만해요</div>' : '') + '</div>';
     }
     // 1102. All-competition results; only league games count towards a venue grade.
     function lrSides(d, games) {
@@ -841,7 +902,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = lrDetail(template, original, rows, sides, weather);
-      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad) +
+      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg, rows) + top + lrBoards(squad, d) +
         (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
     }
     // A single delegated handler, installed once with the module. Clicks still use data-go.
@@ -1191,9 +1252,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 #yqAl .yq-it em{max-width:42%;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 #yqAl .yq-it u{border-radius:0;color:var(--gx-pop-hi);background:none}
 #yqAl .yq-it small{line-height:1.45}
-.cc-ov .cc-box{height:auto;max-height:calc(100vh - 40px)}
-.cc-ov .cc-box>.cc-head{padding:16px;align-items:flex-start;background:var(--panel);
-  flex:none;max-height:min(52vh,calc(100vh - 260px));overflow:auto}
+.cc-ov .cc-box>.cc-head{padding:16px;align-items:flex-start;background:var(--panel)}
 .cc-ov .cc-head h2{font-size:18px;overflow-wrap:anywhere}
 .cc-ov .cc-head .cc-trust{background:none;border:0;padding:0;margin:4px 0 0;font-weight:600}
 .cc-ov .cc-head .cc-trust i{width:56px;height:3px}
@@ -1201,9 +1260,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .cc-ov .cc-head .cc-rel{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 0}
 .cc-ov .cc-rel>button.cc-memb{flex-direction:column;align-items:stretch;text-align:left;padding:8px;gap:0}
 .cc-ov .cc-rel>button.cc-memb b{font-size:16px;font-weight:800;text-align:right;overflow-wrap:anywhere;white-space:normal;color:var(--ink)}
-.cc-ov .cc-box>.cc-body{flex:0 1 auto;min-height:64px;gap:12px;padding:16px}
-.cc-ov .cc-body>.cc-m{flex-shrink:0}
-.cc-ov .cc-box>:is(.cc-chips,.cc-in,.cc-foot){flex:none}
+.cc-ov .cc-box>.cc-body{gap:12px;padding:16px}
 .pc-ov .pc-box{padding:20px;height:auto;min-height:0}
 .pc-ov .pc-box:has(>.pc-body>.pc-empty:only-child){width:min(480px,100%);padding:16px 20px}
 .pc-ov .pc-box>.cb-kicker{display:block;margin:0 48px 4px 0;border-radius:0;background:none;padding-block:2px}
@@ -1216,11 +1273,6 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .cc-ov .cc-rel>button.cc-memb:nth-child(n+3){border-top:1px solid var(--gx-pop-rule)}
   .cc-ov .cc-head{flex-wrap:wrap}
   .cc-ov .cc-head>div{min-width:160px}
-}
-@media(max-height:500px){
-  .cc-ov .cc-box{overflow:auto}
-  .cc-ov .cc-box>.cc-head{max-height:unset}
-  .cc-ov .cc-box>.cc-body{min-height:96px}
 }
 `;
 
@@ -1482,6 +1534,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var list = (d && Array.isArray(d.squad) ? d.squad : []).filter(function (p) {
         return p && p.name && !p.loanedIn;
       }).map(member);
+    if (!review) list.forEach(function (x) { if (!Y.activeContract(d, x.p)) x.date = ''; });
       var validRows = list.filter(function (x) { return !!x.date; });
       if (!validRows.length) return review ? '' : blank('확인할 수 있는 계약 만료일이 없습니다.');
       var years = new Map(), dates = new Map();

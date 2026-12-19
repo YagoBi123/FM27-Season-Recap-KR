@@ -47,6 +47,52 @@ namespace SeasonReview
             return copy;
         }
 
+        // Keep the new identity/receipt even when a partial refresh has fewer plots.
+        internal FjData WithHistory(FjCard older)
+        {
+            if (older.Graphs == null || Card.Graphs == null || Card.Wm != older.Wm ||
+                older.Graphs.Goals != Card.Graphs.Goals) return this;
+            var copy = (FjData)MemberwiseClone();
+            copy.Card = Card with { Graphs = older.Graphs };
+            return copy;
+        }
+
+        // HTTP path: only the existing JSON envelope and managed data. Never look up a
+        // player or match here. A malformed optional receipt must not drop a valid card.
+        private static FjCard ReadMoment(FjCard card, JsonElement item, JsonSerializerOptions json)
+        {
+            if (card.V != 2 || !item.TryGetProperty("momentAt", out var at) ||
+                at.ValueKind != JsonValueKind.Number || !at.TryGetInt64(out long stamp) ||
+                stamp <= 0 || !item.TryGetProperty("moment", out var body)) return card;
+            if (body.ValueKind == JsonValueKind.Null) return card with { MomentAt = stamp };
+            if (body.ValueKind != JsonValueKind.Object) return card;
+            static bool Plain(string s, int max)
+            {
+                if (s == null) return true;
+                if (s.Length > max) return false;
+                foreach (char c in s) if (char.IsControl(c) || c is '<' or '>') return false;
+                return true;
+            }
+            try
+            {
+                var m = body.Deserialize<FjMoment>(json);
+                int us = card.Score.Side == "h" ? card.Score.Hs : card.Score.As;
+                if (m == null || m.G < 1 || m.G > us || m.A < 1 || m.A > us ||
+                    string.IsNullOrWhiteSpace(m.Label) || m.Word == null ||
+                    !Plain(m.Label, 48) || !Plain(m.Word, 48) || !Plain(m.Detail, 192) ||
+                    !Plain(m.Side, 128) || !Plain(m.AssistTag, 48) || !Plain(m.Who, 128) ||
+                    !Plain(m.Number, 5) || !Plain(m.Minute, 14) ||
+                    ((m.AssistLead || !string.IsNullOrEmpty(m.AssistTag)) &&
+                     (string.IsNullOrWhiteSpace(card.Ast?.Name) || m.A == null))) return card;
+                return card with { MomentAt = stamp, Moment = m with {
+                    Detail = m.Detail ?? "", Side = m.Side ?? "", AssistTag = m.AssistTag ?? "",
+                    Who = m.Who ?? "", Number = m.Number ?? "", Minute = m.Minute ?? ""
+                } };
+            }
+            catch (JsonException) { return card; }
+            catch (InvalidOperationException) { return card; }
+        }
+
         private void ReadCard(JsonElement root, JsonSerializerOptions json)
         {
             if (!root.TryGetProperty("card", out var item) || item.ValueKind == JsonValueKind.Null) return;
@@ -63,7 +109,7 @@ namespace SeasonReview
                     if (Valid(card))
                     {
                         RawCard = raw;
-                        Card = card;
+                        Card = ReadMoment(card, item, json);
                         return;
                     }
                 }
@@ -351,6 +397,19 @@ namespace SeasonReview
             bool richer = Enrich(a, b);
             if (a?.V != 2 || b?.V != 2) return richer ? next : old;
             var prev = a.Rank; var incoming = b.Rank;
+            // Consume already matched fixture, score, player, minute and VAR review.
+            // A board, a confirmed assist or its withdrawal may arrive without new
+            // graphs. Only the player's existing card changes, never its receipt time.
+            if (a.Moment != null || b.Moment != null)
+            {
+                if (a.MomentAt > b.MomentAt) return old;
+                if (b.MomentAt > a.MomentAt && (a.Moment != b.Moment || a.Ast?.Name != b.Ast?.Name))
+                {
+                    string comp = FjRank.CompetitionKey(a.Score.Comp);
+                    if (comp.Length > 0 && comp != FjRank.CompetitionKey(b.Score.Comp)) return old;
+                    return richer ? next : next.WithHistory(a);
+                }
+            }
             if (prev?.IsCup(a.Score.Comp) != true && incoming?.IsCup(b.Score.Comp) != true)
                 return richer ? next : old;
             // Never replace a scoped result with a different competition, even when the

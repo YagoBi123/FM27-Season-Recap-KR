@@ -207,7 +207,7 @@
     var zero = info.filter(function (o) { return !(o.p.minutes > 0); }); if (zero.length && zero.length < n) say += ' ' + zero.map(nm).join(' · ') + '는 이번 시즌 1군 기록이 없어요.';
     // ── 능력치 모양
     var anyA = picks.some(function (p) { return p.attrs; });
-    var radarC = '<div class="card cmp-card"><h3>🕸️ 능력치 모양<small>보이는 능력치를 8묶음 평균으로</small></h3>' + (anyA ? radar(picks, axes) : '<p class="cmp-note">능력치를 본 선수가 없어요. FM에서 스카우트를 보내면 다음에 읽을 때 채워져요.</p>')
+    var radarC = '<div class="card cmp-card"><h3>🕸️ 능력치 모양<small>보이는 능력치를 8묶음 평균으로</small></h3>' + (anyA ? radar(picks, axes) : '<p class="cmp-note">확인한 능력치가 없어요. FM에서 스카우트 보고서가 들어오면 다시 확인해 보세요.</p>')
       + '<div class="cmp-lg">' + picks.map(function (p, j) { return '<span><i style="background:' + COLS[j] + '"></i>' + esc(H.lastName(p.name)) + (p.attrs ? '' : ' (능력치 모름)') + '</span>'; }).join('') + '<span>굵은 숫자 = 앞섬</span></div></div>';
     // ── 우리 전술에 넣으면
     var lay = []; try { lay = H.scLayout(slots); } catch (e) { lay = []; }
@@ -218,7 +218,7 @@
         same = starter && starter.length === 1 && starter[0], me = same && same.key === p.key, stP = !me && same, stE = stP ? H.scEval(d, M, stP, o.grp, null, 'now') : null;
       var g = o.ev.fit != null ? H.scGrade(o.ev.fit) : null, role = o.ev.role && H.SC_ROLES[o.ev.role] ? H.SC_ROLES[o.ev.role][0] : null, dv = stE && o.ev.total != null ? Math.round(o.ev.total - stE.total) : null;
       return '<div class="cmp-fit"' + cs(j) + '><span><b>' + esc(H.lastName(p.name)) + '</b> · ' + (s ? esc(H.scSlotName(d, s.k)) : '맞는 자리 없음') + (role ? ' · ' + esc(role) : '') + '</span><em>' + (g ? '전술 맞춤 ' + g : p.attrs ? '–' : '능력치 모름') + '</em>'
-        + '<small>' + (me ? '지금 이 자리 주전이에요' : stP ? '지금 주전 ' + esc(H.lastName(stP.name)) + (dv != null ? (dv >= 5 ? '보다 <b style="color:var(--uic5_14_1,#3fbf7f)">▲ ' + dv + '점</b> 나아요' : dv <= -5 ? '보다 <b style="color:var(--uic1_15_1,#ff8a8f)">▼ ' + (-dv) + '점</b>' : '와 비슷해요') : '') : s ? '이 자리 주전이 비어 있어요' : '우리 전술에 이 포지션이 없어요') + '</small></div>'; }).join('');
+        + '<small>' + (me ? '지금 이 자리 주전이에요' : stP ? '지금 주전 ' + esc(H.lastName(stP.name)) + (dv != null ? (dv >= 5 ? '보다 <b style="color:var(--uic5_14_1,#3fbf7f)">▲ ' + dv + '점</b> 나아요' : dv <= -5 ? '보다 <b style="color:var(--uic1_15_1,#ff8a8f)">▼ ' + (-dv) + '점</b>' : '와 비슷해요') : '') : s ? '이 자리 주전이 비어 있어요' : '현재 포메이션에 이 포지션이 없어요') + '</small></div>'; }).join('');
     var tacC = '<div class="card cmp-card"><h3>🧭 우리 전술에 넣으면<small>' + esc(d.formation || '') + ' · 그 선수가 설 수 있는 가장 약한 자리</small></h3>' + (lay.length ? '<div class="cmp-pitch">' + spots + '</div>' : '') + fits + '</div>';
     // ── 돈과 시간
     var mrow = function (label, arr, fmt) { var mx = Math.max.apply(null, arr.map(function (v) { return v || 0; })); if (!(mx > 0)) return ''; return '<div class="cmp-mrow"><span>' + label + '</span><div class="cmp-mb">' + arr.map(function (v, j) { return '<div' + cs(j) + '><div class="cmp-bar"><i style="width:' + (v ? Math.max(3, Math.round(v * 100 / mx)) : 0) + '%"></i></div><b style="color:' + COLS[j] + '">' + (v == null ? '–' : fmt(v, j)) + '</b></div>'; }).join('') + '</div></div>'; };

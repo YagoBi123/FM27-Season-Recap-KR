@@ -13,7 +13,8 @@ namespace SeasonReview
             private enum Grip { Left, Right, Bottom, Corner }
             private readonly InFmSizeState _size = new();
             private readonly VisualElement[] _handles = new VisualElement[4];
-            private InFmSizeState.Size Axes => _size.Active;
+            private InFmSizeState.Size Axes => ReferenceEquals(this, _owner?._mvScorer) && _owner._fjView?.Compact == true
+                ? _size.Small : _size.Active;
             private float _ppCapLimit;
             private float _scale
             {
@@ -265,7 +266,7 @@ namespace SeasonReview
                 box.RegisterCallback(miss, TrickleDown.TrickleDown);
                 _sizeCallbacks.Add(miss);
                 _cornerFolded = Id == "month" ? owner._moMin : Folded;
-                _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
+                _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true, Seven = this };
                 owner._hovSets.Add(_sizeHover);
                 SetHov(_sizeHover, false);
                 SetGripsVisible(!_cornerFolded);

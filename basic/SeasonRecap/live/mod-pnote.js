@@ -1533,10 +1533,10 @@
       + '<div class="nx-bd"><div class="nx-t">' + esc(mid.t) + '</div><div class="nx-v' + (mid.sm ? ' sm' : '') + (mid.wrap ? ' nx-wrap' : '') + '">' + mid.v + '</div></div>'
       + vz + pg + ctl + '</div>';
   }
-  // Retry on demand, at most once per 4.1 s. Never replace the selected card.
-  var retryPic = 0;
+  // Overlay and mini use inline graphics.
+  var inlineOnly = /[?&](?:overlay|mini)=1/.test(location.search), retryPic = 0;
   function picture(k) {
-    if (!k || (!k.needsArt && (!k.pic || !k.pic.type || k.pic.type === 'kv'))) return;
+    if (inlineOnly || !k || (!k.needsArt && (!k.pic || !k.pic.type || k.pic.type === 'kv'))) return;
     if (Y.pnPic) {
       if (k && k.draw) { try { k.pic = k.draw() || k.pic; } catch (_) {} k.draw = null; }
       return;
@@ -1544,7 +1544,7 @@
     var now = Date.now();
     if (!Y.loadMod || now < retryPic) return;
     retryPic = now + 4100;
-    try { Y.loadMod('pnotepic', pictureReady); } catch (_) { /* keep the inline graphic */ }
+    try { Y.loadMod('pnotepic', pictureReady); } catch (_) {}
   }
   function pictureReady() {
     if (!Y.pnAttach) return;
@@ -1660,8 +1660,8 @@
       if (r.op4 && r.pic) return r;
       if (!Y.pnPic) {
         r.pic = autoPic(k.id,c,r);
-        // Keep the selected data for just the first chart. Never pick another card on load.
-        if (r.pic && r.pic.type !== 'kv') r.draw = function () { return Y.pnPic(k.id,c,r); };
+        // Preserve the selected card for deferred drawing.
+        if (!inlineOnly && r.pic && r.pic.type !== 'kv') r.draw = function () { return Y.pnPic(k.id,c,r); };
       } else {
         var pic;
         try { pic = Y.pnPic(k.id,c,r); } catch (_) {}

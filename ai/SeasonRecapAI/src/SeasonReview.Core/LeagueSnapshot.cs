@@ -109,6 +109,8 @@ namespace SeasonReview
                 stamp = (day, savedSeason, played);
                 // Minutes and goal totals can be ready before the first 450-minute cohort.
                 bool hasData = root.GetProperty("q").EnumerateObject().Any() ||
+                    (root.TryGetProperty("y21", out var young) && young.ValueKind == JsonValueKind.Object && young.EnumerateObject().Any()) ||
+                    (root.TryGetProperty("cross", out var cross) && cross.ValueKind == JsonValueKind.Object && cross.EnumerateObject().Any()) ||
                     (root.TryGetProperty("cards", out var cards) && cards.ValueKind == JsonValueKind.Object && cards.EnumerateObject().Any()) ||
                     (root.TryGetProperty("teams", out var teams) && teams.ValueKind == JsonValueKind.Array && teams.GetArrayLength() > 0);
                 return date.HasValue && saved <= date.Value.Date && season == savedSeason && hasData ? json : "{}";
@@ -306,6 +308,47 @@ namespace SeasonReview
             return g == null && a == null ? null : new { g, a };
         }
 
+        // 7.1 Lab 23/24. Compute before pruning the scatter plot. Each field position
+        // contributes at most two numbers per comparison, never a new per-player row.
+        private static (Dictionary<string, long[]> Young, Dictionary<string, double[]> Cross)
+            PositionBaselines(List<LeagueBase.Player> players)
+        {
+            var young = new Dictionary<string, long[]>();
+            var cross = new Dictionary<string, double[]>();
+            foreach (var group in players.Where(p => p.Minutes > 0).GroupBy(p => Group(p.Position)))
+            {
+                if (group.Key == null || group.Key == "GK") continue;
+                int known = 0;
+                long total = 0, youth = 0;
+                bool otherAge = false, otherCross = false;
+                var rates = new List<double>();
+                foreach (var p in group)
+                {
+                    if (p.Stats.TryGetValue("age", out double age) && age > 0 && age < 100 && age == Math.Truncate(age))
+                    {
+                        known++;
+                        otherAge |= !p.Ours;
+                        total += p.Minutes;
+                        if (age <= 21) youth += p.Minutes;
+                    }
+
+                    if (p.Minutes < 450 || !p.Stats.TryGetValue("cra", out double attempts) ||
+                        !p.Stats.TryGetValue("crc", out double complete) ||
+                        !double.IsFinite(attempts) || !double.IsFinite(complete) ||
+                        attempts < 20 || attempts > int.MaxValue || complete < 0 || complete > attempts ||
+                        attempts != Math.Truncate(attempts) || complete != Math.Truncate(complete)) continue;
+                    otherCross |= !p.Ours;
+                    rates.Add(100.0 * complete / attempts);
+                }
+                if (known >= 3 && otherAge) young[group.Key] = new[] { youth, total };
+                if (rates.Count < 3 || !otherCross) continue;
+                rates.Sort();
+                double median = (rates[(rates.Count - 1) / 2] + rates[rates.Count / 2]) / 2;
+                cross[group.Key] = new double[] { rates.Count, Round(median) };
+            }
+            return (young.Count > 0 ? young : null, cross.Count > 0 ? cross : null);
+        }
+
         // Called once on the worker after a complete read. A real zero counts as a reading.
         // p = [group, minutes, shortName, ...Keys]. Only our own players have a report join ID.
         internal static (string[] Dropped, int Bytes) Save(string career, string date, string div,
@@ -320,6 +363,7 @@ namespace SeasonReview
             if (!players.Any(p => !p.Ours && p.ClubId.HasValue)) dropped.Add("Club.UniqueId");
             var today = DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             var cards = PlayerCards(players, dropped, today);
+            var (y21, cross) = PositionBaselines(players);
             var rk = OurRanks(players, dropped);   // lrank-v1 (jacob live 12-16: scorer card had no league rank for a 4-goal player off FM's top-30 board)
             var teams = LivePublished.LabTeamRuns(career, date, div, season, played);
             if (teams?.Length == 0) teams = null;
@@ -380,7 +424,7 @@ namespace SeasonReview
                 // Sampled dots must not move the full league's mean lines.
                 var sums = p.Length < rows.Count ? totals : null;
                 return JsonSerializer.Serialize(new { c = career, date, div, season, played, n, q, q21, counts, sums,
-                    ours = own.Length, ids, p, cards, teams, rk }, Options);
+                    ours = own.Length, ids, p, cards, teams, rk, y21, cross }, Options);
             }
 
             string json = Pack(take);
@@ -402,6 +446,13 @@ namespace SeasonReview
                 {
                     // Very long multibyte club labels repeat up to 220 times.
                     cards = PlayerCards(players, dropped, today, clubLimit: 16);
+                    json = Pack(0);
+                }
+                // An optional comparison must never prevent an otherwise valid save.
+                if (Encoding.UTF8.GetByteCount(json) > ByteTarget && (y21 != null || cross != null))
+                {
+                    y21 = null;
+                    cross = null;
                     json = Pack(0);
                 }
                 int low = 0, high = take + 1;

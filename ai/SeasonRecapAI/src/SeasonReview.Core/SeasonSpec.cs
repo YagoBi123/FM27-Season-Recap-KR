@@ -617,6 +617,7 @@ namespace SeasonReview
             ("FoulsAgainst", "fld"), ("YellowCards", "yc"), ("RedCards", "rc"),
             ("Blocks", "blk"), ("Clearances", "clr"), ("CleanSheets", "cs"),
             ("HeaderAttempts", "hda"), ("PossessionWon", "pwon"),
+            ("CrossAttempts", "cra"), ("CrossesCompleted", "crc"),
         };
 
         // dlg-cards-v1. Direct profile fields, unlike the stat records above.

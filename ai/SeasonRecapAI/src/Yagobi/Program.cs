@@ -649,6 +649,73 @@ namespace Yagobi
         private readonly WebView2 _web;
         private readonly System.Windows.Forms.Timer _retry = new System.Windows.Forms.Timer { Interval = 2000 };
         private bool _ready, _onDashboard, _checking, _mini;
+        private bool _deskMini;
+        private Size _deskRestore;
+        [DllImport("user32.dll", EntryPoint = "ReleaseCapture")] private static extern bool DeskReleaseCapture();
+        [DllImport("user32.dll", EntryPoint = "SendMessageW", ExactSpelling = true)] private static extern IntPtr DeskSend(IntPtr h, uint m, IntPtr w, IntPtr l);
+        private async void DeskSave()
+        {
+            if (!_mini || !_deskMini || WindowState != FormWindowState.Normal) return;
+            try
+            {
+                await _web.CoreWebView2.ExecuteScriptAsync("window.__y7Windows&&window.__y7Windows.miniPlace(" +
+                    Left.ToString(CultureInfo.InvariantCulture) + "," + Top.ToString(CultureInfo.InvariantCulture) + ")");
+            }
+            catch (Exception) { }
+        }
+        private void DeskMini(string message)
+        {
+            if (!_mini) return;
+            if (message == "mini:y7bar") { _deskMini = true; return; }
+            if (!_deskMini) return;
+            if (message == "mini:y7grab")
+            {
+                // The native move loop belongs to our form only. No game input or FM handle.
+                DeskReleaseCapture(); DeskSend(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero); DeskSave(); return;
+            }
+            if (message.StartsWith("mini:y7place:", StringComparison.Ordinal))
+            {
+                var xy = message.Split(':');
+                if (xy.Length == 4 && int.TryParse(xy[2], out int x) && int.TryParse(xy[3], out int y) &&
+                    x >= -100000 && x <= 100000 && y >= -100000 && y <= 100000)
+                {
+                    Rectangle work = Screen.FromPoint(new Point(x, y)).WorkingArea;
+                    Location = new Point(Math.Max(work.Left, Math.Min(x, work.Right - Width)), Math.Max(work.Top, Math.Min(y, work.Bottom - Height)));
+                }
+                return;
+            }
+            if (message == "mini:y7fold" && _deskRestore.IsEmpty)
+            {
+                _deskRestore = Size; MinimumSize = Size.Empty;
+                Size = new Size((int)Math.Ceiling(216 * DeviceDpi / 96f), (int)Math.Ceiling(32 * DeviceDpi / 96f));
+            }
+            else if (message == "mini:y7open" || message == "mini:y7off")
+            {
+                if (!_deskRestore.IsEmpty)
+                {
+                    MinimumSize = _tiny ? new Size(240, 120) : new Size(300, 360);
+                    var work = Screen.FromControl(this).WorkingArea;
+                    Bounds = new Rectangle(Math.Max(work.Left,Math.Min(Left,work.Right-_deskRestore.Width)),
+                        Math.Max(work.Top,Math.Min(Top,work.Bottom-_deskRestore.Height)),_deskRestore.Width,_deskRestore.Height);
+                    _deskRestore = Size.Empty;
+                }
+                if (message == "mini:y7off") _deskMini = false;
+            }
+        }
+        private void DeskSettings()
+        {
+            if (IsDisposed || Disposing || !IsHandleCreated) return;
+            try { BeginInvoke((Action)(() => {
+                try
+                {
+                    if (!Visible) Show();
+                    if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                    Activate();
+                    if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.YG&&window.YG.openSettings&&window.YG.openSettings('match')");
+                }
+                catch (Exception) { }
+            })); } catch (Exception) { }
+        }
         /// <summary>off-view-v1: the dashboard page is up, from FM or from a kept snapshot (FM off).</summary>
         private bool OnPage { get { return _onDashboard || _offline; } }
         // Mini window see-through level (the page asks for it; 1 = solid). Only the mini window uses it.
@@ -1347,6 +1414,7 @@ namespace Yagobi
             // final place when a drag ends, so a stall can still be matched to a window move.
             int locLogAt = Environment.TickCount - 5000;
             LocationChanged += (s, e) => { int now = Environment.TickCount; if (unchecked(now - locLogAt) < 2000) return; locLogAt = now; YLog.Write("[창] 위치 " + Left + "," + Top); };
+            ResizeEnd += (s, e) => DeskSave();
             ResizeEnd += (s, e) => YLog.Write("[창] 위치 끝 " + Left + "," + Top + " " + Width + "x" + Height);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
@@ -1617,6 +1685,7 @@ namespace Yagobi
             void OnPageMessage(string message)
             {
                 if (message != null && message != "pop:keep" && message != "win:keep" && message != "glue:on" && !message.StartsWith("overlay:place", StringComparison.Ordinal) && !SameOnAgain(message)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
+                if (message != null && message.StartsWith("mini:y7", StringComparison.Ordinal)) { DeskMini(message); return; }
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
@@ -2220,6 +2289,7 @@ namespace Yagobi
         private void SetMini(bool on, bool tiny)
         {
             if (!_ready) return;
+            if (!on && _deskMini) { DeskSave(); DeskMini("mini:y7off"); }
             if (!on) SetGhost(false);
             float scale = DeviceDpi / 96f;
             if (on && _mini)
@@ -2463,7 +2533,7 @@ namespace Yagobi
             // Still here: the update did not close this window (it ends by replacing and reopening it).
             YLog.Write("자동 업데이트 끝 (코드 " + code + ")");
             if (code == 2) SetUpdate("available", "FM27이 켜져 있어서 업데이트는 FM27을 끈 뒤에 할게요", 0);
-            else if (code == 4 || code == 5) { var r = AutoUpdate.Unshown(); AutoUpdate.MarkShown(); SetUpdate("error", AutoUpdate.Line(r) ?? "자동 업데이트가 끝나지 않았어요. 예전 버전 그대로예요.", 0); }
+            else if (code == 4 || code == 5) AutoFailed(code);
             else if (code == 0) { _updateAt = DateTime.MinValue; CheckUpdate(true); }
             else SetUpdate("available", "새 버전 v" + info.Latest + "이 있어요", 0);
         }
@@ -2531,7 +2601,7 @@ namespace Yagobi
                 if (IsDisposed) return;
                 YLog.Write("FM 켠 채 업데이트 준비 끝 (코드 " + code + ")");
                 if (code == 0) { _updateAt = DateTime.MinValue; }
-                else if (code == 4 || code == 5) { var r = AutoUpdate.Unshown(); AutoUpdate.MarkShown(); SetUpdate("error", AutoUpdate.Line(r) ?? "자동 업데이트가 끝나지 않았어요. 예전 버전 그대로예요.", 0); }
+                else if (code == 4 || code == 5) AutoFailed(code);
             }
             finally { _autoBusy = false; }
         }
@@ -2551,6 +2621,15 @@ namespace Yagobi
             catch (Exception) { }
         }
 
+        private void AutoFailed(int code)
+        {
+            var r = AutoUpdate.Unshown();
+            bool recorded = r != null && r[0] == (code == 5 ? "broken" : "rolledback");
+            if (OnPage && recorded) return;   // PushNews will display this result on the waiting screen.
+            SetUpdate("error", AutoUpdate.Line(r, code), 0);
+            if (recorded) AutoUpdate.MarkShown();
+        }
+
         private void PushAuto()
         {
             if (!_ready || IsDisposed) return;
@@ -2565,7 +2644,7 @@ namespace Yagobi
                 _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false")
                     + hot + ",news:" + news
                     + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
-                if (r != null) AutoUpdate.MarkShown();
+                if (r != null && r[0] == "ok") AutoUpdate.MarkShown();   // Failures belong to the waiting screen.
             }
             catch (Exception) { }
         }
@@ -2665,7 +2744,7 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
 <div class=n id=un></div>
 <div class=of id=of><b>그동안 기록 보기</b><small>FM 없이도 마지막으로 본 기록을 그대로 열어요</small><div id=ofl></div></div>
-<div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 예전 버전으로 되돌려요</span></label></div>
+<div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 이전 버전으로 복구를 시도해요</span></label></div>
 <div class=dls><button class=dl id=rpt title='FM이 튕기거나 안 켜질 때: 기록 파일을 만들고 GitHub 신고 양식을 열어요'>🐞 오류 신고</button><button class=dl id=dlt>🗑️ 야고비 삭제</button></div>
 <div class=rn id=rn></div>
 <div class=d id=d><b>야고비를 지울까요?</b> FM27 게임과 세이브는 그대로예요.

@@ -24,9 +24,9 @@
   }
   // bud2wage-v1: transfer money left while the wage room is tight → where FM moves it (read-only, the player does it in FM).
   // FM spreads a moved sum over about a year of wages (seen on the test save: 13억 → about 0.25억 a week).
-  function bud2wage(budget, wageLeft, wageCap) {
+  function bud2wage(budget, wageLeft, wageCap, shown) {
     if (!(budget > 0) || !(wageCap > 0) || wageLeft > wageCap * 0.05 || budget < wageCap * 0.5) return '';
-    return '<p class="wr-hint">💡 이적 예산이 남아 있어요. <b>FM 재정 › 영입 예산 › 예산 조정</b>에서 이적 예산 일부를 주급 예산으로 옮길 수 있어요 · 남은 ' + M(budget) + ' 전부 옮기면 주급 여유 약 +' + M(budget / 52) + '/주 (정확한 비율은 FM 화면 기준)</p>';
+    return '<p class="wr-hint">💡 이적 예산이 남아 있어요. <b>FM 재정 › 영입 예산 › 예산 조정</b>에서 이적 예산 일부를 주급 예산으로 옮길 수 있어요 · 남은 ' + shown + ' 전부 옮기면 주급 여유 약 +' + M(budget / 52) + '/주 (정확한 비율은 FM 화면 기준)</p>';
   }
   // bd-same-v1 (swp T3): Y.scTick = the same board as 스카우팅 even before it was opened
   function html(d) {
@@ -64,13 +64,14 @@
     var spentPct = start ? Math.max(0, Math.min(100, Math.round((start - budget) / start * 100))) : 0;
     var plan = budget ? Math.max(0, Math.min(100, Math.round(cost / budget * 100))) : 0;
     var clock = L ? '<div class="wr-clock ' + (L.days != null && L.days <= 3 ? 'hot' : '') + '"><b>' + (L.days === 0 ? 'D-DAY' : 'D-' + L.days) + '</b><span>' + esc(L.w.name || '') + ' 이적시장 · ' + esc(Y.md(L.w.to)) + ' 마감</span></div>' : (function () { var W = ONE && Y.wrWindow ? Y.wrWindow(d) : null; return W && !W.open && W.left != null ? '<div class="wr-clock off"><b>D-' + W.left + '</b><span>' + esc(String(W.n || '').replace(/\s*이적시장$/, '')) + ' 이적시장 개장까지</span></div>' : '<div class="wr-clock off"><b>닫힘</b><span>이적시장이 열리면 마감 카운트다운이 떠요</span></div>'; })();
+    var shown = rate && mk.transferBudgetRaw != null ? displayMoney(mk.transferBudgetRaw, rate) : mk.transferBudget != null && mk.transferBudget !== '' ? esc(mk.transferBudget) : mk.transferBudgetRaw != null ? displayMoney(mk.transferBudgetRaw, rate) : '예산 미확인';   // Fable: same currency as the converted figures beside it
     var money = '<div class="wr-money">'
-      + '<div><small>남은 이적 예산</small><b>' + (ONE && mk.transferBudget ? esc(mk.transferBudget) : M(budget)) + '</b><div class="wr-bar"><em style="width:' + spentPct + '%"></em></div><span>' + (start ? (budget > start ? '시작 ' + M(start) + ' · 판매·조정으로 +' + M(budget - start) : '시작 ' + M(start) + ' 중 ' + spentPct + '% 사용') : '') + '</span></div>'
+      + '<div><small>남은 이적 예산</small><b>' + shown + '</b><div class="wr-bar"><em style="width:' + spentPct + '%"></em></div><span>' + (start ? (budget > start ? '시작 ' + M(start) + ' · 판매·조정으로 +' + M(budget - start) : '시작 ' + M(start) + ' 중 ' + spentPct + '% 사용') : '') + '</span></div>'
       + '<div><small>주급 여유</small><b>' + (ONE && mk.wageLeft ? esc(mk.wageLeft) : M(wageLeft)) + '<i>/주</i></b><div class="wr-bar"><em style="width:' + (wageCap ? Math.min(100, Math.round(wages / wageCap * 100)) : 0) + '%"></em></div><span>' + (wageCap ? '한도 ' + M(wageCap) + ' 중 ' + Math.round(wages / wageCap * 100) + '%' : '') + '</span></div>'
       + '<div><small>진행 중인 영입 예상 비용</small><b>' + M(cost) + '</b><div class="wr-bar ' + (cost > budget ? 'over' : '') + '"><em style="width:' + plan + '%"></em></div><span>' + costN + '명 · 몸값 범위의 가운데 값 · ' + (cost > budget ? '예산 초과 ' + M(cost - budget) : '예산 안') + '</span></div>'
       + '<div><small>이번 이적시장</small><b>' + (L && L.r ? '<span class="wr-g">' + esc(L.r.grade[0]) + '</span> ' : '') + M(L && L.r ? L.r.spent * R : 0) + '</b><span>' + (L && L.r ? '영입 ' + (L.r.buys || []).length + ' · 방출 ' + (L.r.sells || []).length + ' · 수입 ' + M(L.r.got * R) : '열려 있을 때 실시간으로 채워져요') + '</span></div></div>';
     return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small></h3>'
-      + '<div class="wr-top">' + clock + money + '</div>' + bud2wage(budget, wageLeft, wageCap)
+      + '<div class="wr-top">' + clock + money + '</div>' + bud2wage(budget, wageLeft, wageCap, shown)
       + offersHtml(d)
       + (ONE ? Y.needLine(d, slots) + '<div class="wr-grid wr-one' + (nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '">'
         : '<div class="wr-grid' + (cols.indexOf('wr-tl') < 0 ? ' bd-empty' : nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>')

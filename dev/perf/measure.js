@@ -40,7 +40,7 @@ async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await 
   const boots = [];
   for (let i = 0; i < 6; i++) {
     const ctx = await openCtx(i === 0); const { pg, cdp } = await newPage(ctx);
-    const t0 = Date.now(); await pg.goto(BASE + '/'); await pg.waitForSelector('#view-now .card', { state: 'attached', timeout: 45000 }); const ready = Date.now() - t0;
+    const t0 = Date.now(); await pg.goto(BASE + '/'); await pg.waitForSelector('#view-now .card, .yd-kpis', { state: 'attached', timeout: 45000 }); /* 7.0: hidden full home is deferred; the 5-room desk (.yd-kpis) is the ready mark */ const ready = Date.now() - t0;
     await sleep(3000); const m = await metrics(cdp); const lt = await pg.evaluate('window.__lt.reduce(function(a,e){return a+e[1]},0)');
     boots.push({ ready, script: m.ScriptDuration * 1000, task: m.TaskDuration * 1000, heap: m.JSHeapUsedSize / 1e6, nodes: m.Nodes, lt });
     await ctx.close();

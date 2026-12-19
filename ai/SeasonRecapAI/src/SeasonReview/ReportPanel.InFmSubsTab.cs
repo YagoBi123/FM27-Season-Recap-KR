@@ -32,7 +32,7 @@ namespace SeasonReview
             }
         }
 
-        private static bool SubsTabEnabled() => InFmCfg.HasJson && InFmCfg.GetBool("pp", "subbtn", false);
+        private bool SubsTabEnabled() => !_sevenReadOnly && InFmCfg.HasJson && InFmCfg.GetBool("pp", "subbtn", false);
 
         private void SyncSubsTab()
         {

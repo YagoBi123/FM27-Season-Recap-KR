@@ -96,6 +96,7 @@ namespace SeasonReview
         private string _seasonKey;
         private (string Date, string Career, string Club, string Season)? _lastCheck;
         private string _lastObservedDate;
+        internal int CareerRewind { get; private set; }
         private DateTime _nextPeek, _nextFallbackCheck;
         private DateTime _nextSameDayCheck = DateTime.MaxValue;
         private DateTime _nextPanelCheck;
@@ -216,19 +217,6 @@ namespace SeasonReview
         private readonly ContinueWriter _continueWriter = new();
         private readonly InboxReader _inboxReader = new();
 
-        private static void PauseTick()
-        {
-            if (!PauseWrite.Take()) return;
-            try
-            {
-                if (!LiveMatch.LiveNow) { PauseWrite.Done("{\"state\":\"nomatch\"}"); return; }
-                if (!SI.Core.GameSubsystems.TryGet<SI.Core.EventSubsystem>(out var events) || events == null) { PauseWrite.Done("{\"state\":\"fail\"}"); return; }
-                events.SendEvent(FM.Match.MatchTogglePlayPauseEvent.GetPooled());
-                PauseWrite.Done("{\"state\":\"sent\",\"at\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + "}");
-            }
-            catch (Exception e) { PauseWrite.Done("{\"state\":\"fail\"}"); try { Plugin.L?.LogWarning("pause: " + e.Message); } catch (Exception) { } }
-        }
-
         private int _compatFrames;
 
         /// <summary>The patch check, once the game's binding names are available (about 10 s after they appear).</summary>
@@ -254,7 +242,6 @@ namespace SeasonReview
                 TacWatch.Tick(); // tac-hide-v1: FM's in-match tactics screen open/closed (listen only, never throws)
                 PanelWatch.Tick(); // fm-panel-v1: FM's 경기 설정 window / 전술 조정 dropdown shown in a match (read only, never throws)
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
-                PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
                 _inboxReader.HoldAutomatic = GameBusy() || _background.Hold;
                 if (!_continueWriter.Busy && !_subWriter.Busy) { long i0 = MatchPerf.Start(); using (LiveAlloc.Measure(LiveAlloc.Inbox)) Compat.Run("inbox", _inboxTick); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.InboxK, i0); } // v5.19 받은 편지함 (read only)
@@ -492,14 +479,20 @@ namespace SeasonReview
             catch (Exception) { return null; }
         }
 
-        internal static string CareerStamp()
+        internal static string CareerStamp(out string game)
         {
+            game = null;
             try
             {
                 var b = GameReader.TryGetBindings();
                 if (b == null) return null;
-                string game = GameReader.Peek(b, "GameName"), club = GameReader.Peek(b, SeasonSpec.Team + ".Name");
-                return string.IsNullOrWhiteSpace(game) || string.IsNullOrWhiteSpace(club) ? null : game + "|" + club;
+                game = GameReader.Peek(b, "GameName");
+                string club = GameReader.Peek(b, SeasonSpec.Team + ".Name");
+                if (string.IsNullOrWhiteSpace(game)) return null;
+                if (!string.IsNullOrWhiteSpace(club)) return game + "|" + club;
+                // No club yet: a dated career still counts. Only peek, never bind a new day subscription.
+                if (!GameText.TryParseGameDate(GameReader.Peek(b, "CurrentGameDate"), out _)) game = null;
+                return null;
             }
             catch (Exception) { return null; }
         }
@@ -739,6 +732,10 @@ namespace SeasonReview
             if (armed && fallback && !clockRewound && now < _nextFallbackCheck) return;
             var stamp = (Date: date, Career: GameReader.Peek(bindings, "GameName"),
                 Club: GameReader.Peek(bindings, SeasonSpec.Team + ".Name"), Season: season);
+            // A direct reload of an earlier save can keep both the binding tree and the career name.
+            if (clockRewound && _lastCheck is { } old && old.Career != null &&
+                SeasonEnd.CareerName(old.Career) == SeasonEnd.CareerName(stamp.Career))
+                CareerRewind++;
             bool sameDay = _lastCheck == stamp && now < _nextSameDayCheck;
             if (fallback)
             {

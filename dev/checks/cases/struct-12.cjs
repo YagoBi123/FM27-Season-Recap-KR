@@ -1,0 +1,22 @@
+module.exports=async(p,a)=>{
+  const pins=()=>p.evaluate(()=>YG.loadJson('yagobi.pins',[]));
+  const tools=async()=>{await p.click('[data-y5more]');await p.waitForSelector('[data-y5pin]');};
+  const old=['match@schedule','scout','old-unknown'];
+  await p.evaluate(list=>{YG.saveJson('yagobi.pins',list);YG.mods.yg5.go('xfer');},old);
+  await p.waitForSelector('[data-y5tab=xfer][aria-current]');
+  await tools();
+  await p.click('[data-y5pin]');
+  await p.waitForSelector('[data-y5pin][aria-pressed=true]');
+  a.deepEqual(await pins(),[...old,'xfer']);
+  await p.click('[data-y5room=lounge]');
+  await p.waitForSelector('.y5-star ~ [data-y5tab=xfer]');
+  await p.click('.y5-star ~ [data-y5tab=xfer]');
+  await p.waitForSelector('[data-y5tab=xfer][aria-current]');
+  await tools();
+  a.match(await p.innerText('[data-y5pin]'),/고정 해제/);
+  await p.click('[data-y5pin]');
+  a.deepEqual(await pins(),old);
+  await p.evaluate(()=>{YG.saveJson('yagobi.pins',['now','squad','game','story','ach','bingo','desk','lobby']);YG.mods.yg5.sync()});
+  await p.waitForSelector('[data-y5pin]:disabled');
+  a.equal((await pins()).length,8);
+};

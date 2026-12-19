@@ -1,10 +1,4 @@
-/* Yagobi — v5.22 꾸미기 상점 업그레이드 (jacob 2026-12-03 "조타조아", 시안 v3)
-   👕 내 룩      : 평소 · 🔥 빅매치 · ✈️ 원정 세 벌을 저장해 두고 한 번에 갈아입기 (Alt+1/2/3). 빅매치 날엔 킥오프 전에 알아서 빅매치 룩.
-   🐷 골 저금통  : 경기 뒤 정산 카드에서 찜 1순위까지 얼마나 찼는지 (자동으로 사지는 않아요).
-   📖 도감       : 종류마다 모은 수, 다 모으면 칭호 (동 · 은 · 금 · 전설 리본). 전체 수집률 25/50/75/100% 칭호. Y코인 보너스는 없어요.
-   🏆 각인       : 우승해야 살 수 있는 스코어보드 명판. 우승한 시즌이 한 줄씩 새겨져요. 평소엔 정지, 우리 골 때만 금빛 한 번.
-   ↩ 50% 환불    : 산 것은 언제든 절반 돌려받기, 시즌마다 3번. 각인 · 비밀 · 시즌 트랙 · 도감 · 공짜로 받은 것은 빼요. 세트는 통째로.
-   Everything here runs on clicks, the 2.5-second shop tick, or the settlement card: nothing draws per frame. */
+/* Match shop extensions: looks, piggy bank, collections, engraving and refunds. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.shopx) return;
@@ -16,7 +10,7 @@
   // 🏆 각인: prices in Y코인 as shown (×PER raw). 신화 starts above 11,250.
   var ENGR = [['base', '각인 없음', 0, '·'], ['lg', '리그 우승 · 방패 명판', 25000, '🛡️', 'engr:lg'], ['cup', '컵 우승 · 리본 명판', 15000, '🎗️', 'engr:cup'], ['unb', '무패 시즌 · 백금 명판', 40000, '💠', 'engr:unb']];
   if (!X.cat('engr')) { X.SHOP.push({ cat: 'engr', name: '🏆 우승 각인', note: '우승해야 살 수 있어요 · 스코어보드 아래 명판에 우승한 시즌이 한 줄씩 새겨져요 · 평소엔 조용, 우리 골 때만 금빛 한 번', items: ENGR.map(function (x) { return [x[0], x[1], x[2] * PER, x[3], x[4]]; }) }); X.SECRET.engr = ['unb', '무패 시즌 · 백금 명판', '💠']; }
-  // myth35-engr-v1 (Fable R-S2): the 신화-priced plates get the same −35% as every other 신화 item (they are added after that loop ran); the secret 무패 plate keeps its price like every secret item
+  // Engraving is registered after the price cut. Secret plates stay full price.
   try { (X.cat('engr').items || []).forEach(function (it) { if (it[6] || !(it[2] > 11250000) || X.secret('engr', it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); } catch (e) { }
   // 📖 도감 칭호 (given, never sold): one per kind + the four collection steps
   var DEX_SKIP = { pfin: 1, q15: 1, scb: 1, ptdeco: 1, ptknit: 1, title: 1, engr: 1, gear: 1, boost: 1 };
@@ -249,7 +243,7 @@
   function refundHtml(c, id) {
     var R = rfInfo(c, id); if (!R) { var it = X.item(c, id); return it && it[2] > 0 && X.own(c, id) && id !== 'base' ? '<p class="shx-rfno">↩ 이 아이템은 환불할 수 없어요 <small>(각인 · 비밀 · 시즌 트랙 · 받은 아이템 · 지난 시즌 에디션)</small></p>' : ''; }
     var st = rfState(), left = RF_MAX - (st.n || 0), k = c + '.' + id, setNm = R.set ? ((X.sets.filter(function (x) { return x[0] === R.set; })[0] || [0, '세트'])[1]) : '';
-    if (RF_ASK === k) return '<div class="shx-rf ask"><b>' + (setNm ? esc(setNm) + ' 전체(' + R.keys.length + '개)를' : '이 아이템을') + ' 환불할까요?</b><span>' + X.won(R.v) + ' 돌려받아요 (산 값의 50%) · 입고 있던 건 기본으로 돌아가요 · 이번 시즌 ' + (left - 1) + '번 남아요 · 다시 사면 원래 값</span><div><button type="button" class="ghost" data-shxrfno="1">그냥 둘게요</button><button type="button" class="primary shx-red" data-shxrfok="' + k + '">환불하기</button></div></div>';
+    if (RF_ASK === k) return '<div class="shx-rf ask"><b>' + (setNm ? esc(setNm) + ' 전체(' + R.keys.length + '개)를' : '이 아이템을') + ' 환불할까요?</b><span>' + X.won(R.v) + ' 돌려받아요 (산 값의 50%) · 환불하는 장착품은 기본 디자인으로 바뀌어요 · 이번 시즌 ' + (left - 1) + '번 남아요 · 다시 사면 원래 값</span><div><button type="button" class="ghost" data-shxrfno="1">그냥 둘게요</button><button type="button" class="primary shx-red" data-shxrfok="' + k + '">환불하기</button></div></div>';
     return '<div class="shx-rf"><span>↩ 50% 환불 <b>' + X.won(R.v) + '</b>' + (setNm ? '<small>' + esc(setNm) + '는 통째로</small>' : '') + '<small>이번 시즌 ' + Math.max(0, left) + ' / ' + RF_MAX + '번 남음</small></span><button type="button" class="ghost" data-shxrf="' + k + '"' + (left > 0 ? '' : ' disabled') + '>' + (left > 0 ? '환불' : '이번 시즌 끝') + '</button></div>';
   }
   function refundDo(k) {
@@ -281,46 +275,17 @@
     if (t.hasAttribute('data-shxopen')) { try { var st = document.getElementById('ysk-settle'); if (st) st.remove(); Y.shop.open(t.getAttribute('data-shxopen')); } catch (er) { } return; }
   }, true);
   var CSS = ''
-    + '.shx-looks{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px 8px;border-bottom:1px solid rgba(255,255,255,.06)}'
-    + '.shx-lbl{font-size:12px;font-weight:800;color:var(--uin30, #a3acb8);margin-right:2px}'
-    + '.shx-lk{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--uin38, #e9edf2);font-weight:750;font-size:12.5px;cursor:pointer}'
-    + '.shx-lk small{font-size:11px;color:var(--uin27, #8b95a3);font-weight:600}.shx-lk kbd{font-family:inherit;font-size:10px;color:var(--uin23, #6d7684);border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:0 4px}'
-    + '.shx-lk.on{border-color:rgba(var(--uic3_17_1r, 242, 193, 78), .6);background:rgba(var(--uic3_17_1r, 242, 193, 78), .1);box-shadow:0 0 0 1px rgba(var(--uic3_17_1r, 242, 193, 78), .2)}.shx-lk.empty{border-style:dashed;color:var(--uin30, #a3acb8)}'
-    + '.shx-sv{padding:5px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--uin30, #a3acb8);font-size:12px;font-weight:700;cursor:pointer}'
-    + '.shx-auto{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:11.5px;color:var(--uin27, #8b95a3)}.shx-auto>span{margin-right:2px}'
-    + '.shx-au{padding:3px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--uin23, #6d7684);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:line-through}'
-    + '.shx-au.on{color:var(--uic3_17_1, #f2c14e);border-color:rgba(var(--uic3_17_1r, 242, 193, 78), .35);background:rgba(var(--uic3_17_1r, 242, 193, 78), .08);text-decoration:none}'
     + '.shx-pig{display:flex;align-items:center;gap:12px;margin:8px 0 2px;padding:8px 12px;border-radius:11px;background:linear-gradient(90deg,rgba(var(--uic3_17_1r, 242, 193, 78), .1),rgba(255,255,255,.02));border:1px solid rgba(var(--uic3_17_1r, 242, 193, 78), .28)}'
     + '.shx-pig.none{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.08);font-size:12px;color:var(--uin30, #a3acb8)}.shx-pig.none>span{font-size:20px}'
     + '.shx-pig.full{border-color:rgba(var(--uic3_17_1r, 242, 193, 78), .7)}.shx-jar{flex:none}.shx-jar .f1{animation:shxRise 1.2s cubic-bezier(.2,.7,.2,1) 1 both}@keyframes shxRise{from{transform:translateY(var(--rise,8px))}to{transform:none}}'
     + '.shx-pgt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}.shx-pgt small{font-size:11.5px;color:var(--uin30, #a3acb8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shx-pgt>b{font-size:20px;font-weight:900;color:var(--uic3_17_1, #f2c14e)}.shx-pgt>b em{font-style:normal;font-size:12px;padding:1px 6px;border-radius:6px;background:rgba(var(--uic3_17_1r, 242, 193, 78), .16);vertical-align:3px}.shx-pgt>span{font-size:12px;color:var(--uin34, #c9d1db)}'
-    + '.shx-dex{display:flex;flex-direction:column;gap:10px}.shx-dxh{display:flex;align-items:center;gap:22px;padding:12px 16px 30px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}'
-    + '.shx-dxh>div:first-child small{display:block;font-size:11.5px;color:var(--uin30, #a3acb8)}.shx-dxh>div:first-child b{font-size:26px;font-weight:900}.shx-dxh>div:first-child span{color:var(--uin30, #a3acb8);margin:0 6px 0 3px}.shx-dxh>div:first-child i{font-style:normal;font-size:11.5px;font-weight:800;color:var(--uic3_17_1, #f2c14e);background:rgba(var(--uic3_17_1r, 242, 193, 78), .14);padding:2px 7px;border-radius:6px}'
-    + '.shx-ms{position:relative;flex:1;height:26px}.shx-ms u{position:absolute;left:0;right:0;top:10px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.shx-ms u i{display:block;height:100%;background:linear-gradient(90deg,var(--uic2_11_1, #9a6b3a),var(--uin34, #c9cdd3) 60%,var(--uic3_17_1, #f2c14e))}'
-    + '.shx-ms>span{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}.shx-ms>span b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--uin9, #181c22);border:2px solid rgba(255,255,255,.12);filter:grayscale(1);opacity:.6}.shx-ms>span.ok b{filter:none;opacity:1;border-color:var(--uic2_13_1, #c08a52)}'
-    + '.shx-ms>span small{position:absolute;top:30px;white-space:nowrap;font-size:10.5px;color:var(--uin30, #a3acb8)}'
-    + '.shx-near{font-size:12.5px;color:var(--uin36, #d9dfe6);padding:8px 12px;border-radius:10px;border:1px solid rgba(var(--uic3_17_1r, 242, 193, 78), .35);background:rgba(var(--uic3_17_1r, 242, 193, 78), .06)}'
-    + '.shx-shelves{display:flex;flex-direction:column;gap:6px}.shx-sh{display:grid;grid-template-columns:170px 1fr 200px;gap:12px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:inherit;text-align:left;cursor:pointer;font:inherit}'
-    + '.shx-sh:hover{background:rgba(255,255,255,.05)}.shx-sh.done{border-color:rgba(var(--uic5_14_1r, 51, 194, 127), .45);background:linear-gradient(90deg,rgba(var(--uic5_14_1r, 51, 194, 127), .08),rgba(255,255,255,.02) 40%)}'
-    + '.shx-sh .nm b{display:block;font-size:13px}.shx-sh .nm small{font-size:11.5px;color:var(--uin27, #8b95a3)}'
-    + '.shx-sh .th{display:flex;gap:4px;overflow:hidden}.shx-sh .th i{width:30px;height:22px;border-radius:5px;flex:none;display:grid;place-items:center;font-style:normal;font-size:11px;border:1.5px solid transparent;background:var(--uin10, #1d2430)}'
-    + '.shx-sh .th i.x{background:var(--uin8, #12161d);border:1.5px dashed var(--uin12, #2a313c)}.shx-sh .th i.q{background:var(--uin9, #1f1630);border:1.5px dashed var(--uic10_10_1, #6b4fa3);color:var(--uic10_14_2, #a77bf3);font-weight:900}.shx-sh .th i.more{width:auto;padding:0 6px;color:var(--uin30, #a3acb8);background:var(--uin12, #242b37)}'
-    + '.shx-sh .th i.t-c{border-color:var(--uin27, #8b95a3)}.shx-sh .th i.t-r{border-color:var(--uic9_13_2, #4f8ff7)}.shx-sh .th i.t-e{border-color:var(--uic10_14_2, #a77bf3)}.shx-sh .th i.t-l{border-color:var(--uic3_17_1, #f2c14e)}.shx-sh .th i.t-m{border-color:var(--uic0_14_2, #ff5a8a)}'
-    + '.shx-sh .rw{display:flex;justify-content:flex-end;align-items:center;gap:8px}.shx-sh .rw em{font-style:normal;font-size:11px;color:var(--uin23, #6d7684)}.shx-sh .rw em.ok{color:var(--uic5_14_1, #33c27f);font-weight:800}'
     + '.shx-pl{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:11.5px;padding:4px 9px;white-space:nowrap}'
     + '.shx-pl.br{background:linear-gradient(180deg,var(--uin16, #5a3e26),var(--uin12, #3a2817));color:var(--uic2_17_0, #f0c99a);border:1px solid var(--uic2_10_0, #8a5f38);border-radius:4px}'
     + '.shx-pl.sv{background:linear-gradient(180deg,var(--uin17, #4a515c),var(--uin12, #2b3038));color:var(--uin38, #eef2f6);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%);padding:4px 13px}'
     + '.shx-pl.gd{background:linear-gradient(180deg,var(--uic3_18_1, #f6d77d),var(--uic3_13_1, #b88a2b));color:var(--uin9, #2a1a00);border-radius:4px}.shx-pl.gd:before,.shx-pl.gd:after{content:"✦";font-size:8px;opacity:.7}'
     + '.shx-pl.lg{background:linear-gradient(90deg,var(--uic10_6_1, #3b1d5c),var(--uic11_8_1, #6a2f7a) 50%,var(--uic10_6_1, #3b1d5c));color:var(--uin38, #ffe3ff);border:1px solid var(--uic10_13_1, #b07ad6);border-radius:2px;padding:4px 14px}.shx-pl.dim{filter:grayscale(1);opacity:.45}'
     + '.shx-leg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--uin30, #a3acb8);padding:4px 2px}.shx-leg small{color:var(--uin23, #6d7684);margin-left:auto}'
-    + '.shx-rf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);font-size:12.5px}'
-    + '.shx-rf>span{display:flex;flex-direction:column;gap:1px}.shx-rf small{color:var(--uin27, #8b95a3);font-size:11px}'
-    + '.shx-rf.ask{flex-direction:column;align-items:stretch;border-color:rgba(var(--uic1_14_2r, 255, 90, 60), .4)}.shx-rf.ask>span{display:block;color:var(--uin34, #c9d1db);line-height:1.55}.shx-rf.ask>div{display:flex;justify-content:flex-end;gap:6px}.shx-red{background:var(--uic1_14_2, #ff5a3c)!important;color:#fff!important}'
-    + '.shx-rfno{margin-top:8px;font-size:11.5px;color:var(--uin23, #6d7684)}'
-    + '.shx-es{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:9px;background:radial-gradient(80% 120% at 50% 0,var(--uin12, #3a2f18),var(--uin6, #0b0c10) 78%)}.shx-es .pl{display:flex;height:22px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1px var(--uic3_15_1, #c9a14a);font-size:10px;font-weight:800}'
-    + '.shx-es .pl b{background:var(--uin8, #141722);color:var(--uic3_18_0, #f3e3b5);padding:0 6px;display:flex;align-items:center}.shx-es .pl em{font-style:normal;background:linear-gradient(180deg,var(--uic3_18_1, #fbe39a),var(--uic3_14_1, #c79531) 55%,var(--uic3_11_1, #8f6516));color:var(--uin9, #2a1a00);padding:0 7px;display:flex;align-items:center;font-size:12px;font-weight:900}'
-    + '.shx-es .lns{display:flex;flex-direction:column;gap:2px;width:100%}.shx-es .lns i{font-style:normal;font-size:8.5px;letter-spacing:.6px;color:var(--uic3_16_1, #d8bf7d);border:1px solid var(--uic3_8_0, #5c4a22);border-radius:3px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.shx-es.k-cup .pl em{background:linear-gradient(180deg,var(--uic3_18_1, #f6d77d),var(--uic3_13_1, #b88a2b))}.shx-es.k-unb{background:radial-gradient(80% 120% at 50% 0,var(--uin12, #28323c),var(--uin6, #0b0c10) 78%)}.shx-es.k-unb .pl{box-shadow:0 0 0 1px var(--uin36, #cfe3ef)}.shx-es.k-unb .pl em{background:linear-gradient(180deg,var(--uin39, #f2f8fc),var(--uin31, #9fb6c6));}';
+    ;
   // 🏆 the engraving under the real scoreboard (야고비 경기 화면 + FM 위 패널): a plaque, still; gold passes once on our goal (mod-matchday adds .md-sw)
   var ECSS = 'body.ysw-engr .bx{position:relative;overflow:visible}'
     + 'body.ysw-engr .bx::after{content:var(--ysk-engr,"");position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:pre;text-align:center;font:700 10.5px/1.55 inherit;letter-spacing:1.2px;color:#d8bf7d;padding:3px 12px;border:1px solid #6d5626;border-radius:4px;background:linear-gradient(90deg,rgba(20,16,8,.85),rgba(40,30,12,.92),rgba(20,16,8,.85));pointer-events:none;z-index:3}'
@@ -358,7 +323,20 @@
   M.tick = function (d) { if (OV) return; try { looksTick(d || dat()); } catch (e) { } try { dexGive(); } catch (e) { } try { qrTick(d || dat()); } catch (e) { } };
   // Reuse the room heartbeat. No private timer and no background grants while browsing.
   var lastPulse = 0;
+  // Older scoreboards need the shared wear rules only during live matches.
+  M.scoreWear = function(m){
+    if (OV || !m?.live || Y.mcOver(m) || !document.body.classList.contains('yg5')) return;
+    var id = Y.shop.eq('sbst');
+    if (!id || /^(nmatch|poster|emblem|kit|wood|flip|dial|tape)$/.test(id)) return;
+    Y.esCss('ysWearCss', 'v6-shop2-wear.css');
+  };
   M.pulse = function (d) {
+    if (!OV && d) try {
+      var watch = Y.shop.shop2, match = d.liveMatch?.match;
+      if (watch?.wearEvent) watch.wearEvent(d);
+      else if (watch?.nextKickoff && match?.live && !Y.mcOver(match)) watch.nextKickoff();
+      if (match?.live && document.body.classList.contains('ysw-sbst') && !document.getElementById('ysWearCss')) M.scoreWear(match);
+    } catch (e) { }
     if (OV || !d || d.archive || Date.now() - lastPulse < 2500) return;
     lastPulse = Date.now();
     if (X.isOpen()) return;

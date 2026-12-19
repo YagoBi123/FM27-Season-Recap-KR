@@ -73,7 +73,7 @@
     };
     var chip = function (p, st) {
       var t = tag(p), out = p.injured || injD[clean(p.name)];
-      var tip = (p.name || '') + ' · ' + (p.age || '?') + '세 · ' + (p.apps || 0) + '경기 ' + (p.minutes || 0) + '분' + (p.rating ? ' · 시즌 평점 ' + num(p.rating, 2) : '');
+      var tip = (p.name || '') + ' · ' + (p.age || '?') + '세 · ' + (p.apps || 0) + '경기 ' + (p.minutes>0 || !p.apps && p.minutes===0 ? p.minutes+'분' : '시간 미확인') + (p.rating ? ' · 시즌 평점 ' + num(p.rating, 2) : '');
       return '<span class="ypl-ch' + (st ? ' st' : '') + (out ? ' out' : '') + '" title="' + esc(tip) + '"><b>' + esc(last(p.name)) + '</b>' + (p.rating ? '<u>' + num(p.rating, 1) + '</u>' : '') + t.slice(0, 2).map(function (x) { return '<i class="ypl-t-' + x[0] + '">' + esc(x[1]) + '</i>'; }).join('') + '</span>';
     };
     var gap = function (txt) { return '<span class="ypl-ch gap" title="이 자리를 맡을 선수가 없어요">' + txt + '</span>'; };
@@ -89,7 +89,7 @@
       var wy = r.why.filter(function (w) { return !/백업 없음|^주전 \d+세$/.test(w); }), why = r.lv !== 'good' && wy.length ? '<div class="ypl-why">' + esc(wy.slice(0, 2).join(' · ')) + '</div>' : '';
       return '<div class="ypl-dp"><em>' + esc(r.k) + '<small>' + esc(KO[r.k] || '') + (r.need > 1 ? ' ×' + r.need : '') + '</small></em><div class="ypl-chs">' + chs + '</div><span class="dk-tag ' + r.lv + '">' + { bad: '급함', warn: '주의', good: '탄탄' }[r.lv] + '</span>' + why + '</div>';
     }).join('');
-    var key = '<div class="ypl-key"><span>테두리 진한 칸 = 주전 (출전 시간 순)</span><span>숫자 = 시즌 평점</span><span><i class="ypl-t-inj">부상</i> <i class="ypl-t-ct">계약</i> 6개월 이하 <i class="ypl-t-old">31세+</i> <i class="ypl-t-yng">20세−</i> <i class="ypl-t-new">새 영입</i></span></div>';
+    var key = '<div class="ypl-key"><span>진한 테두리 = 주전 · 등록 선발 우선, 이후 출전 시간 순</span><span>숫자 = 시즌 평점</span><span><i class="ypl-t-inj">부상</i> <i class="ypl-t-ct">계약</i> 6개월 이하 <i class="ypl-t-old">31세+</i> <i class="ypl-t-yng">20세−</i> <i class="ypl-t-new">새 영입</i></span></div>';
     var ft = holes.length ? '<div class="ypl-ft">🔎 <span>보강이 필요한 자리 <b>' + holes.map(function (k) { return esc(k); }).join(' · ') + '</b></span><button type="button" class="ghost sm" data-yplgo="scout">스카우팅에서 찾기 →</button></div>'
       : '<div class="ypl-ft">✅ <span>모든 자리에 뛸 수 있는 백업이 있어요</span></div>';
     return '<div class="card ypl-card"><h3>🧱 뎁스 차트<small>포지션마다 주전 → 백업 → 3번째 · 가장 많이 쓴 포메이션 기준 · 점수 목록과 같은 계산</small></h3>' + key + html + ft + '</div>';
@@ -136,9 +136,18 @@
     return '<em class="' + (good ? 'ypl-up' : 'ypl-dn') + '">' + (dv > 0 ? '+' : '−') + (pct ? Math.round(Math.abs(dv) * 100) + '%p' : whole ? Math.round(Math.abs(dv)) : num(Math.abs(dv), 1)) + '</em>';
   }
   function wiBody(d) {
-    var fx = leagueNext(d); if (!fx.length) return '<p class="ypl-u0">남은 리그 경기가 일정에 없어요. FM이 다음 경기를 보여 주면 여기서 골라 볼 수 있어요.</p>';
-    var key = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points; }).join('|');
-    if (WI.key !== key) { WI.key = key; WI.pick = {}; WI.base = runWI(d, fx).me; WI.res = null; }
+    WI.race = '';
+    if (!Array.isArray(d.table) || !d.table.length || d.table.some(r => !r || !r.team) || !Array.isArray(d.next)) {
+      WI.key = ''; WI.pick = {}; WI.res = WI.pin = null;
+      return '<p class="ypl-u0">순위표와 잔여 일정을 확인한 뒤 계산할 수 있어요.</p>';
+    }
+    var fx = leagueNext(d);
+    if (!fx.length) {
+      WI.key = ''; WI.pick = {}; WI.res = WI.pin = null;
+      return '<p class="ypl-u0">남은 리그 경기가 일정에 없어요. FM이 다음 경기를 보여 주면 여기서 골라 볼 수 있어요.</p>';
+    }
+    var key = JSON.stringify([d.career, d.club, d.season, d.status && d.status.remaining, fx.map(gid), d.table.map(function (r) { return [r.team, r.played, r.points, r.mine, r.zone]; })]);
+    if (WI.key !== key) { WI.key = key; WI.pin = null; WI.why = false; WI.pick = {}; WI.base = runWI(d, fx).me; WI.res = null; }
     var anyPick = fx.some(function (g) { return WI.pick[gid(g)]; });
     if (!WI.res || WI.res._k !== JSON.stringify(WI.pick)) { WI.res = anyPick ? runWI(d, fx) : { me: WI.base, used: 0 }; WI.res._k = JSON.stringify(WI.pick); }
     var B = WI.base, R = WI.res.me;
@@ -155,7 +164,11 @@
     var res = '<div class="ypl-res">' + k('가장 유력한 순위', R ? R.likely + '위' : '–', R && B ? delta(R.likely, B.likely, false, true, 'rank') : '')
       + k('시즌 끝 기대 승점', R ? Math.round(R.exp) : '–', R && B ? delta(R.exp, B.exp, false, false, true) : '') + (zs ? '<div class="ypl-zs">' + zs + '</div>' : '') + '</div>';
     var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션 · 세로 줄 = 고르기 전' : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
-    var race = ''; if (Y.mods.desk8) { try { race = Y.mods.desk8.race(d, WI.pick, fx, gid); } catch (e) { } } else if (!WI.d8) { WI.d8 = 1; Y.loadMod('desk8', wiPaint); }   // desk8-v1 ⑧: 승격 경우의 수 (남은 6경기 이하)
+    var race = ''; // 7.1 · Load the points comparison only on the season run-in.
+    if (!/^(preseason|pre)$/.test(d.phase) && d.status && Number.isInteger(d.status.remaining) && d.status.remaining <= 6) {
+      if (Y.mods.race) race = Y.mods.race.html(d, WI, fx);
+      else Y.loadMod('race', wiPaint);
+    }
     if (WI.split) { WI.race = race ? '<div class="card ypl-racec">' + race + '</div>' : ''; return '<div class="ypl-wi ypl-wi1"><div>' + rows + acts + '</div></div>'; }   // outlook-v1: results show in 우리 팀 시즌 전망 above, 경우의 수 in its own slot below
     return '<div class="ypl-wi"><div>' + rows + acts + '</div>' + res + '</div>' + race;
   }
@@ -170,7 +183,17 @@
     WI.split = !!split;
     return '<div class="card ypl-wicard' + (split ? ' ypl-wis' : '') + '" id="ypl-wi"><h3>🎚 만약에 계산기<small>' + (split ? '다음 리그 경기 결과를 고르면 위 시즌 전망이 바로 바뀌어요 · 게임에는 아무것도 안 보내요' : '다음 리그 경기 결과를 골라 보면 순위 · 승점 · 목표 확률이 바로 바뀌어요 · 게임에는 아무것도 안 보내요') + '</small></h3><div id="ypl-wib">' + wiBody(d) + '</div></div>';
   }
-  function wiPaint() { var b = $('ypl-wib'), d = Y.state && Y.state.data; if (!b || !d) return; clearTimeout(WI.t); WI.t = setTimeout(function () { try { b.innerHTML = wiBody(d); wiSync(); } catch (e) { } }, 0); }
+  function wiPaint(focus) {
+    var b = $('ypl-wib'), d = Y.state && Y.state.data;
+    if (!b || !d) return;
+    clearTimeout(WI.t);
+    WI.t = setTimeout(function () {
+      if (b !== $('ypl-wib')) return;
+      b.innerHTML = wiBody(d); wiSync();
+      var btn = focus && document.querySelector('[data-r71="' + focus + '"]');
+      if (btn) btn.focus({ preventScroll: true });
+    }, 0);
+  }
 
   // ═════ ⑤ 평소 대비 ═════
   function usual(d, r, mh) {
@@ -192,7 +215,15 @@
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;
     var w = t.closest('[data-yplwi]'); if (w) { var k = w.getAttribute('data-yplwi'), r = w.getAttribute('data-r'); WI.pick[k] = WI.pick[k] === r ? '' : r; wiPaint(); return; }
-    if (t.closest('[data-yplwireset]')) { WI.pick = {}; wiPaint(); return; }
+    if (t.closest('[data-yplwireset]')) { WI.pick = {}; WI.pin = null; WI.why = false; wiPaint(); return; }
+    var act = t.closest('[data-r71]');
+    if (act) {
+      var op = act.getAttribute('data-r71');
+      if (op === 'pin') WI.pin = WI.pin ? null : Object.assign({}, WI.pick);
+      else if (op === 'why') WI.why = !WI.why;
+      else return;
+      wiPaint(op); return;
+    }
     var g = t.closest('[data-yplgo]'); if (g) { var tb = g.getAttribute('data-ypltab'); try { if (tb && Y.state) Y.state.dkTab = tb; (Y.navGo || Y.go)(g.getAttribute('data-yplgo')); } catch (er) { } }
   });
 

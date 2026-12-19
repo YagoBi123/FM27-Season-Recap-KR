@@ -51,11 +51,11 @@
   function detail() {
     var s = st.setup, id = st.sel; if (!s || !id) return '';
     var using = current() === id;
-    if (/^cli-/.test(id)) {
+    if (/^cli-/.test(id) && CLI[id.slice(4)]) {
       id = id.slice(4); var c = (s.cli || []).filter(function (x) { return x.id === id; })[0] || {};
       return '<div class="as-detail"><h3>' + esc(CLI[id][0]) + '</h3>'
         + '<p>' + (c.found ? '설치 확인 · 로그인 상태는 이 도구에서 확인하세요.' : '이 PC에서 찾지 못했어요. <b>AI_연결_도우미.cmd</b>로 설치하거나, 아래 API 키 방식을 골라 주세요.') + '</p>'
-        + (id === 'gemini' ? '<p class="as-warn">구독 로그인이 안 되면 <b>Gemini (API 키)</b>의 연결 조건을 확인하세요.</p>' : '')
+        + (id === 'gemini' ? '<p class="as-warn">구독 계정으로 로그인할 수 없으면 Gemini의 API 키 연결 조건을 확인하세요.</p>' : '')
         + (CLI_TIER[id] ? '<div class="as-f col"><span>모델</span>' + tierBtns(CLI_TIER[id].map(function (x, i) { return { t: TIER[i], id: x }; }), c.model || '', 'data-as-clitier') + '</div>' : '')
         + '<label class="as-f"><span>' + (CLI_TIER[id] ? '직접 입력' : '모델') + '</span><input type="text" data-as-climodel list="asCliModels" spellcheck="false" value="' + esc(c.model || '') + '" placeholder="' + esc(c.toolModel ? '비워 두면 도구 설정: ' + c.toolModel : '비워 두면 도구 기본값') + '"><button type="button" class="ghost s" data-as-clisave="' + id + '">모델 저장</button></label>'
         + '<datalist id="asCliModels">' + (CLI_MODELS[id] || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
@@ -68,7 +68,7 @@
     }
     var p = prov(id); if (!p) return '';
     var m = st.models[id], t = st.test && st.test.id === id ? st.test : null;
-    var keyPh = p.key ? (p.keyFrom === 'saved' ? '저장됨 · 비우면 기존 키 유지' : '환경 변수 사용 · 새 키 입력 시 우선 적용') : (p.needsKey ? '등록된 키 없음 · 키 붙여넣기' : '필요할 때만 입력');
+    var keyPh = p.key ? (p.keyFrom === 'saved' ? '저장됨 · 비우면 기존 키 유지' : '환경 변수 사용 · 새 키 입력 시 우선 적용') : (p.needsKey ? 'API 키 미등록 · 붙여넣기' : '필요할 때만 입력');
     return '<div class="as-detail"><h3>' + esc(p.label) + '</h3><p>' + esc(p.note || '') + (p.keyUrl ? ' · <a href="' + esc(p.keyUrl) + '" target="_blank" rel="noopener">' + (p.local ? '내려받기' : '키 만들기') + ' ↗</a>' : '') + '</p>'
       + (p.editUrl ? '<label class="as-f"><span>주소</span><input type="text" data-as-url spellcheck="false" value="' + esc(p.url || '') + '" placeholder="' + esc(p.defaultUrl || 'https://…/v1') + '"></label>' : '')
       + (p.needsKey || p.id === 'custom' || p.key ? '<label class="as-f"><span>API 키</span><input type="password" data-as-key autocomplete="off" spellcheck="false" placeholder="' + esc(keyPh) + '">' + (p.keyFrom === 'saved' ? '<button type="button" class="ghost s" data-as-forget title="저장한 키 지우기">저장한 키 삭제</button>' : '') + '</label>' : '')
@@ -89,7 +89,7 @@
       + ids.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x + (tag[x] || '')) + '</option>'; }).join('')
       + '<option value="__typed"' + (typed && ids.length ? ' selected' : '') + '>직접 입력…</option>';
     return '<div class="as-f col"><span>모델</span>' + (tl.length ? tierBtns(tl, cur, 'data-as-tier') : TIER_RX[p.id] ? '<div class="as-seg as-tier as-tier-wait">' + TIER.filter(function (t, i) { return TIER_RX[p.id][i]; }).map(function (t) { return '<button type="button" disabled>' + t[1] + '<small>' + (st.busy === 'list' ? '목록 불러오는 중…' : '키 저장 후 자동 · ' + t[2]) + '</small></button>'; }).join('') + '</div>' : '')
-      + '<div class="as-mrow">' + (ids.length ? '<select data-as-msel aria-label="모델 목록">' + opts + '</select>' : '<span class="as-mwait">' + (st.busy === 'list' ? '모델 목록 불러오는 중…' : m && m.error ? '목록을 못 불러왔어요' : p.needsKey && !p.key ? '키를 넣고 저장하면 목록이 떠요' : '목록 없음') + '</span>')
+      + '<div class="as-mrow">' + (ids.length ? '<select data-as-msel aria-label="모델 목록">' + opts + '</select>' : '<span class="as-mwait">' + (st.busy === 'list' ? '모델 목록 불러오는 중…' : m && m.error ? '모델 목록을 불러오지 못했어요' : p.needsKey && !p.key ? '키를 넣고 저장하면 목록이 떠요' : '목록 없음') + '</span>')
       + '<input type="text" data-as-model spellcheck="false" class="' + (typed ? '' : 'as-hide') + '" value="' + esc(cur) + '" placeholder="모델 이름">'
       + '<button type="button" class="ghost s" data-as-list title="모델 목록 다시 불러오기">' + (st.busy === 'list' ? '…' : '↻') + '</button></div>'
       + (m && m.error ? '<p class="as-err">' + esc(m.error) + '</p>' : '') + '</div>';
@@ -104,16 +104,17 @@
   function html() {
     var s = st.setup;
     if (!s) return '<div class="as-load">불러오는 중…</div>';
-    if (s.error) return '<p class="as-err">' + esc(s.error) + '</p>';
+    if (s.error) return '<p class="as-err">' + esc(s.error) + '</p>' + (s.retry ?
+      '<button type="button" class="ghost" data-as-retry>다시 불러오기</button><details><summary>진단 상세</summary>' + esc(s.detail) + '</details>' : '');
     var cur = current(), found = {}; (s.cli || []).forEach(function (c) { found[c.id] = c.found; });
-    var curName = cur === 'auto' ? '자동' : /^cli-/.test(cur) ? CLI[cur.slice(4)][0] : prov(cur) ? s.label : cur === 'off' ? '꺼짐' : cur === 'manual' ? '요청문 복사' : '-';
+    var curName = cur === 'auto' ? '자동' : /^cli-/.test(cur) && CLI[cur.slice(4)] ? CLI[cur.slice(4)][0] : prov(cur) ? s.label : cur === 'off' ? '꺼짐' : cur === 'manual' ? '요청문 복사' : '-';
     var useName = s.using ? (s.using === 'api' ? s.label : CLI[s.using] ? CLI[s.using][0] : s.using) : '';
-    return '<div class="as-now">저장된 연결 <b>' + esc(curName) + '</b>' + (s.engine === 'api' && !s.ready ? ' <em class="as-warnb">연결 확인 필요</em>' : '') + (useName ? ' <span class="as-model">실제 사용　' + esc(cur === 'auto' ? useName + ' · ' : '') + '모델 <b>' + esc(s.usingModel || '-') + '</b></span>' : '') + '</div>'
-      + '<h4>구독 도구　<small>설치 여부만 확인합니다.</small></h4><div class="as-grid">'
+    return '<div class="as-now">저장된 연결 <b>' + esc(curName) + '</b>' + (s.engine === 'api' && !s.ready ? ' <em class="as-warnb">연결 확인 필요</em>' : '') + (useName ? ' <span class="as-model">실제 사용　' + esc(cur === 'auto' ? useName + ' · ' : '') + '모델 <b>' + esc(s.usingModel || '도구 기본값 또는 미확인') + '</b></span>' : '') + '</div>'
+      + '<h4>구독 도구가 설치됐는지만 확인해요.</h4><div class="as-grid">'
       + tile('auto', '자동', '깔린 도구 → 저장한 API 순', cur === 'auto', '', 'sel-' + (st.sel === 'auto'))
       + ['claude', 'codex', 'gemini'].map(function (id) { return tile('cli-' + id, CLI[id][0], CLI[id][1], cur === 'cli-' + id, '<em class="as-b ' + (found[id] ? 'y' : 'n') + '">' + (found[id] ? '설치됨' : '없음') + '</em>', 'sel-' + (st.sel === 'cli-' + id)); }).join('') + '</div>'
       + '<h4>API 키 · 내 PC AI　<small>아래에서 저장해야 연결이 바뀝니다.</small></h4><div class="as-grid">'
-      + s.providers.map(function (p) { return tile(p.id, p.label.replace(/ \(.*\)$/, ''), p.local ? '기기에서 실행' : p.id === 'custom' ? 'OpenAI 호환 주소' : p.id === 'openrouter' ? '키 하나로 여러 AI' : 'API 키', cur === p.id, p.key || !p.needsKey && p.id !== 'custom' ? '<em class="as-b y">' + (p.key ? '키 있음' : '키 필요 없음') + '</em>' : '', 'sel-' + (st.sel === p.id)); }).join('') + '</div>'
+      + s.providers.map(function (p) { return tile(p.id, p.label.replace(/ \(.*\)$/, ''), p.local ? '이 PC에서 실행' : p.id === 'custom' ? 'OpenAI 호환 주소' : p.id === 'openrouter' ? '키 하나로 여러 AI' : 'API 키', cur === p.id, p.key || !p.needsKey && p.id !== 'custom' ? '<em class="as-b y">' + (p.key ? '키 있음' : '키 필요 없음') + '</em>' : '', 'sel-' + (st.sel === p.id)); }).join('') + '</div>'
       + detail()
       + '<p class="as-foot">입력한 키는 이 PC에 저장됩니다. API 이용료는 제공사 기준이며 내 PC에서 실행할 때는 기기 자원을 씁니다.</p>';
   }
@@ -222,11 +223,12 @@
       lvSet(next);
       if (Y.toast) Y.toast('AI', (local ? '커리어 강도' : '공통 강도') + ' · ' + LV_KO[lv], '');
     };
+    dialog.addEventListener('keydown', function (e) { if (e.key === 'Escape') e.stopPropagation(); });
     ov.appendChild(dialog); dialog.showModal();
   }
   function lvSet(c) { Y.aiLvSave(c); post('/api/ai/usage', { mode: SRV[c.lv] || 'normal' }).then(function (u) { st.usage = u; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }); render(); }
-  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '읽지 못했어요: ' + e }; render(); }); }
-  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '읽지 못했어요: ' + e }; render(); }); }
+  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '메모를 읽지 못했어요. 창을 다시 열어 주세요.' }; render(); }); }
+  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '사용량을 읽지 못했어요. 창을 다시 열어 주세요.' }; render(); }); }
   function notesForm() { var box = document.querySelector('.as-ov .as-body'), out = { world: (box.querySelector('[data-as-world]') || {}).value || '', players: [] }; [].forEach.call(box.querySelectorAll('.as-prow'), function (r) { var n = r.querySelector('[data-as-pname]').value.trim(), t = r.querySelector('[data-as-pnote]').value.trim(); if (n && t) out.players.push({ name: n, note: t }); }); return out; }
   function css() {
     if (document.getElementById('asCss522')) return; var e = document.createElement('style'); e.id = 'asCss522';
@@ -258,6 +260,9 @@
       + '.as-ov .as-change::backdrop{background:rgba(0,0,0,.6)}.as-ov .as-change ul{padding:0}.as-ov .as-change p{color:var(--muted);font-size:13px}'
       + '.as-ov .as-change li{display:flex;justify-content:space-between;gap:10px;border-block-start:1px solid var(--line);padding:8px 0}'
       + '.as-ov :is(summary,input,button,textarea,select):focus-visible{outline:2px solid var(--acc);outline-offset:2px}';
+    e.textContent += '.as-ov .as-box:has([data-as-retry]){height:auto!important;min-height:0!important;align-self:center}'
+      + '.as-ov .as-box :is(h4,small,.as-hint,.as-model,.as-foot,.as-b,.as-f>span,.as-k span,.lv-plan,.lv-c li,.lv-pl,.lv-feats label,.lv-why){font-size:13px!important}'
+      + '.as-ov .as-box .lv-car>span{white-space:normal;max-width:none;overflow-wrap:anywhere}.as-ov .as-box :is(.as-now b,.as-b.y,.lv-pl b,.lv-why){color:var(--ink)!important}';
     document.head.appendChild(e);
   }
   function render() {
@@ -289,9 +294,24 @@
   }
   // ai-basic-v1 (FM코리아 12-06·12-11: '설정을 읽지 못했어요: SyntaxError … "not found"'): the basic edition has no AI, so its game
   // answers 404 'not found' here. Say so in words instead of a JSON error.
-  var NO_AI = '지금 쓰는 야고비는 기본판이라 AI를 고를 수 없어요. AI가 신문 · 비서 대화 · 분석 글을 쓰게 하려면 야고비 설치·관리에서 AI판으로 설치해 주세요. (기본판 기능은 그대로 다 써요)';
-  function load() { return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) { if (r.status === 404) return { error: NO_AI }; return r.json(); }).then(function (s) { st.setup = s; if (!st.sel) st.sel = current() || 'auto'; render(); }).catch(function (e) { st.setup = { error: '설정을 읽지 못했어요: ' + e }; render(); }); }
-  function done(s, msg) { st.setup = s; if (st.models[st.sel] && st.models[st.sel].error) { delete st.models[st.sel]; delete st.asked[st.sel]; } render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
+  var NO_AI = '기본판에서는 준비된 문장을 써요. AI 연결은 ‘야고비 설치·관리 → 판 바꾸기 → AI판’에서 선택해 주세요. 세이브·기록·Y코인·카드는 유지돼요.';
+  function checkedSetup(s) {
+    if (s && (s.error === NO_AI || s.edition === false)) return { error: NO_AI };
+    if (!s || !Array.isArray(s.providers) || !s.providers.every(function (p) {
+      return p && typeof p.id === 'string' && p.id && typeof p.label === 'string';
+    }) || (s.cli != null && (!Array.isArray(s.cli) || !s.cli.every(function (c) { return c && typeof c.id === 'string'; })))) {
+      if (s && typeof s.error === 'string' && s.error) return { error: 'AI 설정을 읽지 못했어요.', retry: true, detail: s.error.slice(0, 180) };
+      return { error: 'AI 연결 목록을 확인할 수 없어요. 설정을 다시 불러와 주세요.', retry: true, detail: 'AI 설정 응답의 providers 또는 cli 목록을 확인해 주세요.' };
+    }
+    return s;
+  }
+  function load() {
+    var session = st;
+    st.setup = null;
+    render();
+    st.setup = { error: NO_AI }; render(); return Promise.resolve();
+  }
+  function done(s, msg) { st.setup = checkedSetup(s); if (st.setup.error) { render(); return; } if (st.models[st.sel] && st.models[st.sel].error) { delete st.models[st.sel]; delete st.asked[st.sel]; } render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
 
   function open(pick, tab) {
     var old = document.querySelector('.as-ov'); if (old) { if (typeof old._ygCloseAi === 'function') old._ygCloseAi(); else old.remove(); }
@@ -313,6 +333,7 @@
     ov.addEventListener('input', function (e) { var t = e.target, a = t.matches && t.matches('[data-as-model]') ? 'data-as-tier' : t.matches && t.matches('[data-as-climodel]') ? 'data-as-clitier' : ''; if (!a) return; if (a === 'data-as-tier') st.cur[st.sel] = t.value.trim(); ov.querySelectorAll('[' + a + ']').forEach(function (x) { var on = x.getAttribute(a) === t.value.trim(); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
     ov.addEventListener('click', function (e) {
       var b;
+      if (e.target.closest('[data-as-retry]')) return load();
       if ((b = e.target.closest('[data-as-tier]'))) { st.cur[st.sel] = b.getAttribute('data-as-tier'); st.typed[st.sel] = false; var mi2 = ov.querySelector('[data-as-model]'); if (mi2) mi2.value = st.cur[st.sel]; render(); return; }
       if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'), cid = (st.sel || '').slice(4); if (ci) ci.value = b.getAttribute('data-as-clitier'); post('/api/ai/setup', { for: 'cli-' + cid, model: ci ? ci.value : '' }).then(function (s2) { if (s2.error) { try { Y.toast && Y.toast('⚠️', s2.error, ''); } catch (x) { } return; } done(s2, '모델을 ' + (ci ? ci.value : '') + '(으)로 저장했어요'); }); return; }
       if (e.target === ov || e.target.closest('.tw-x')) return close();
@@ -330,7 +351,7 @@
       if ((b = e.target.closest('[data-as-pick]'))) { st.sel = b.getAttribute('data-as-pick'); st.test = null; render(); return; }
       if ((b = e.target.closest('[data-as-use]'))) { post('/api/ai/setup', { engine: b.getAttribute('data-as-use') }).then(function (s) { done(s, 'AI를 바꿨어요'); }); return; }
       if (e.target.closest('[data-as-list]')) return list();
-      if (e.target.closest('[data-as-test]')) { st.busy = 'test'; st.test = null; render(); post('/api/ai/test', form()).then(function (t) { t.id = st.sel; st.test = t; }).catch(function (er) { st.test = { id: st.sel, ok: false, error: String(er) }; }).then(function () { st.busy = ''; render(); }); return; }
+      if (e.target.closest('[data-as-test]')) { st.busy = 'test'; st.test = null; render(); post('/api/ai/test', form()).then(function (t) { t.id = st.sel; st.test = t; }).catch(function (er) { st.test = { id: st.sel, ok: false, error: '연결을 확인하지 못했어요. 설정을 확인한 뒤 다시 시도해 주세요.' }; }).then(function () { st.busy = ''; render(); }); return; }
       if (e.target.closest('[data-as-save]')) { var f = form(); f.engine = 'api'; st.busy = 'save'; render(); post('/api/ai/setup', f).then(function (s) { st.busy = ''; done(s, (prov(st.sel) || {}).label + '로 쓰도록 저장했어요'); }).catch(function () { st.busy = ''; render(); }); return; }
       if (e.target.closest('[data-as-forget]')) { if (!window.confirm('이 PC에 저장한 키를 삭제할까요? 환경 변수는 유지됩니다.')) return; post('/api/ai/setup', { for: st.sel, clearKey: true }).then(function (s) { done(s, '저장한 키를 지웠어요'); }); return; }
       if (e.target.closest('[data-as-help]')) { var er = st.test && st.test.error; try { Y.loadMod('aihelp', function () { Y.mods.aihelp.open(er); }); } catch (x) { } return; }
@@ -339,7 +360,7 @@
   }
   function list() {
     var f = form(); st.busy = 'list'; render();
-    post('/api/ai/models', f).then(function (m) { st.models[f.provider] = m; }).catch(function (e) { st.models[f.provider] = { error: String(e) }; }).then(function () { st.busy = ''; render(); });
+    post('/api/ai/models', f).then(function (m) { if (!m || !Array.isArray(m.models)) throw new Error('models'); st.models[f.provider] = m; }).catch(function (e) { st.models[f.provider] = { error: '모델 목록을 읽지 못했어요. 다시 시도해 주세요.' }; }).then(function () { st.busy = ''; render(); });
   }
   Y.mods.aisetup = { open: open };
 })();

@@ -1,0 +1,50 @@
+/* Kept in the top layer so the yearbook stays readable above the six room skins. */
+#yr71 {
+  --yr-bg: #101f31; --yr-text: #f1f7ff; --yr-sub: #bfd2e5; --yr-edge: #425b74;
+  --yr-key: color-mix(in srgb, var(--acc,#64ebca) 43%,#e1fff6);
+  --yr-tint: color-mix(in srgb, var(--yr-key) 13%,var(--yr-bg));
+  width: min(990px,94vw); max-height: 92vh; padding: clamp(16px,2vw,30px); box-sizing:border-box;
+  border:1px solid var(--yr-edge); border-radius:16px; margin:auto; color:var(--yr-text); background:var(--yr-bg);
+  font:inherit; font-size:14px; font-variant-numeric:tabular-nums; line-height:1.48; overflow-wrap:anywhere;
+  color-scheme:dark; box-shadow:0 22px 90px #0005;
+}
+html[data-theme=light] #yr71 {
+  --yr-bg: #fcfdff; --yr-text: #102437; --yr-sub: #385169; --yr-edge: #b3c7d7;
+  --yr-key: color-mix(in srgb,var(--acc,#08795f) 24%,#05263b);
+  --yr-tint: color-mix(in srgb,var(--acc,#08795f) 11%,#fff); color-scheme:light;
+}
+#yr71::backdrop { background:#020d1db8 }
+#yr71 :is(header,section,footer,.yr71-stats,.yr-season) { display:flex; align-items:center; gap:16px; min-width:0 }
+#yr71 :is(header,footer) { flex-wrap:wrap; gap:10px }
+#yr71 :is(header,footer)>div { margin-right:auto }
+#yr71 h2 { font-size:clamp(19px,1.6vw,26px); color:inherit; margin:1px 0 0; font-weight:800; letter-spacing:-.5px }
+#yr71 :is(small,label,footer) { font-size:13px; color:var(--yr-sub) }
+#yr71 :is(select,button) { font:inherit; font-size:14px; font-weight:650; min-height:36px; cursor:pointer; color:var(--yr-text); background:var(--yr-bg); border:1px solid var(--yr-edge); border-radius:8px; padding:7px 13px; white-space:normal }
+#yr71 select { max-width:min(52vw,320px); margin-left:10px }
+#yr71 :is(select,button):focus-visible { outline:2px solid var(--yr-key); outline-offset:1px }
+#yr71 .yr-body { margin-top:18px }
+#yr71 section { background:var(--yr-tint); padding:16px 22px; border-radius:12px; margin-bottom:10px }
+#yr71 section>div { flex:1; min-width:0 }
+#yr71 .yr-season { font-weight:700; font-size:16px; flex-wrap:wrap }
+#yr71 .yr-season>div { flex:1; min-width:135px }
+#yr71 .yr-season svg { width:80px; height:80px; flex:none }
+#yr71 .yr-player { padding-left:24px; border-left:1px solid var(--yr-edge); font-size:17px }
+#yr71 .yr71-stats { gap:8px; font-size:14px; margin-top:2px; flex-wrap:wrap }
+#yr71 .yr71-stats>div { flex:1; white-space:nowrap; text-align:center; background:var(--yr-bg); border-radius:8px; padding:8px 0 }
+#yr71 strong { font-size:clamp(23px,2.2vw,35px); margin-right:4px; line-height:1.35; color:var(--yr-key) }
+#yr71 .yr-grid { display:grid; align-items:center; grid-template-columns:1fr 1.7fr .72fr 1.35fr repeat(3,.6fr); width:100%; box-sizing:border-box; text-align:left; gap:10px; padding:11px 13px; border:1px solid transparent; border-bottom-color:var(--yr-edge); border-radius:0 }
+#yr71 .yr-grid span:nth-last-child(-n+3) { text-align:center }
+#yr71 div.yr-grid { font-size:13px; color:var(--yr-sub) }
+#yr71 button.yr-grid[aria-pressed=true],#yr71 button:hover { background:var(--yr-tint); color:var(--yr-key); border-color:var(--yr-key); border-radius:8px }
+#yr71 footer { margin-top:18px }
+#yr71 button[data-yr=season] { color:var(--yr-bg); background:var(--yr-key); border-color:var(--yr-key) }
+@media(max-width:760px) {
+  #yr71 section { align-items:stretch; flex-direction:column; padding:14px; gap:8px }
+  #yr71 .yr-player { border:0; padding:0 }
+  #yr71 .yr-season svg { width:54px; height:54px }
+  #yr71 .yr-grid { padding:10px 4px; gap:5px; font-size:13px }
+}
+@media(max-width:520px) {
+  #yr71 .yr-grid { grid-template-columns:1.15fr 1fr repeat(3,.65fr) }
+  #yr71 .yr-grid span:is(:nth-child(2),:nth-child(4)) { display:none }
+}

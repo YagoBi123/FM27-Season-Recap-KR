@@ -70,12 +70,13 @@ namespace SeasonReview
                 catch (Exception) { }
                 try { QuickSwitches(); } catch (Exception ex) { QuickFailure(ex); }
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
-                ProbeSubsOpen();   // 1911: one read-only lookup per live match, independent of the PP window.
+                if (!_sevenReadOnly) ProbeSubsOpen();   // 1911: one read-only lookup per live match, independent of the PP window.
                 try { SyncSubsTab(); } catch (Exception) { }
             }
             // The quick controller must outlive the last piece it switched off.
             if (_quickOn || _quick != null)
                 try { ServiceQuick(quickLive); } catch (Exception ex) { QuickFailure(ex); }
+            if (_sevenQuickAsked) OpenSevenSettings();
             if (InFmCost.AllOff) return;
             SampleInFmSpoiler(start);
             using (LiveAlloc.Measure(LiveAlloc.Move))

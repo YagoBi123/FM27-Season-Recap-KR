@@ -734,7 +734,7 @@ function tools5(on){
  const items=topics5();if(!items.length||!on)return '';
  const choices=(id,a,pick)=>'<select aria-label="'+esc(a[0])+'" id="'+id+'">'+a.slice(1).map(([v,k])=>'<option value="'+v+'" '+(v===pick?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select>';
  return '<div id="tools5">'+line(choices('part5',['진행 방식',...items.map((x,i)=>[String(i),x[0]])],sel.parts5?.[archive.topic200]||'0'),
-  choices('length5',['답변 길이 한도',['3','기존 강도 따르기'],['2','최대 400자'],['1','최대 160자']],sel.length5||'3'),
+  choices('length5',['답변 길이 한도',['3','기존 답변 길이 사용'],['2','최대 400자'],['1','최대 160자']],sel.length5||'3'),
   choices('reuse5',['기존 응답',['1','이전 답변 재사용'],['0','매번 새로 요청']],sel.reuse5||'1'))+
   line(choices('area5',['자동 요청 범위',['0','직접 요청만'],['1','선수 인생·회견·팬 광장'],['2','지원하는 10개 화면'],['3','직접 고른 화면']],sel.auto5||'0'),'<button type="button" id="apply5">이 창에 적용</button>','<small role="status" id="state5"></small>')+
   '<details id="custom6"><summary>자동 요청할 화면 고르기</summary>'+Object.keys(parts5).map(t=>'<label><input type="checkbox" value="'+t+'" '+(sel.custom6?.includes(t)?'checked':'')+'>'+esc(parts5[t][0][0])+'</label>').join('　')+'</details><small>자동 요청을 켜면 다음에 여는 대상 화면별로 1회, 이 창에서 최대 3회까지 연결된 모델에 자료를 보냅니다. 비용이 발생할 수 있어요. 재사용을 끄면 같은 질문도 사용량에 포함됩니다.</small></div>'

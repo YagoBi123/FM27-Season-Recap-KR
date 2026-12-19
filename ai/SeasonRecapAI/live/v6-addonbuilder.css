@@ -93,6 +93,7 @@
 #yg-addon-alerts .aa-tab button b {font-size:1.03em;text-align:left}
 #yg-addon-alerts .aa-tab small {margin:0 0 0 auto;font-size:.89em;text-align:right;white-space:nowrap}
 #yg-addon-alerts .aa-tab .aa-error small {color:#ffacae}
+#yg-addon-alerts .aa-tab .aa-blocked small {white-space:pre-line;color:#ffacae}
 #yg-addon-alerts .aa-tab input {cursor:pointer}
 #yg-addon-alerts .aa-example strong {font-size:1.15em}
 #yg-addon-alerts .aa-steps div {grid-template-columns:.8fr 1.2fr 1.25fr}

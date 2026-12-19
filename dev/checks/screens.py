@@ -153,7 +153,12 @@ def run_profile(args):
         ctx.add_init_script(init)
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append('script error: ' + str(e)[:140]))
-        pg.goto(opts['url']); pg.wait_for_timeout(3000)
+        # The live review opener was retired from the newspaper. Expose the
+        # same test-only review hook used by formations.py on the local mock.
+        from urllib.parse import urlsplit, urlunsplit
+        u = urlsplit(opts['url'])
+        query = '&'.join(filter(None, (u.query, 'ydev=1')))
+        pg.goto(urlunsplit(u._replace(query=query))); pg.wait_for_timeout(3000)
         def closeall():
             for _ in range(30):
                 if not pg.evaluate("!!document.querySelector('.celebrate .cb-x,.ik-x,.tw-ov .tw-x')"): break
@@ -174,7 +179,7 @@ def run_profile(args):
         opened = set()
         views = pg.evaluate("[...document.querySelectorAll('#subs .sub[data-view]')].map(x=>x.getAttribute('data-view'))")
         # 야고비 6 방 탭에만 있는 화면 (옛 메뉴에 버튼이 없음): YG.navGo 로 연다
-        V6ONLY = [x for x in pg.evaluate("['rival'].filter(v=>document.getElementById('view-'+v))") if x not in views]
+        V6ONLY = [x for x in pg.evaluate("['rival','lab','records','lobby'].filter(v=>document.getElementById('view-'+v))") if x not in views]
         views = views + V6ONLY
         if opts['views']: views = [v for v in views if v in opts['views']]
         TABSEL = "#view-%s .seg button, #view-%s .ytabs button, #view-%s .cd-tabs button, #view-%s [data-tab]"
@@ -184,6 +189,9 @@ def run_profile(args):
             else: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v)
             pg.wait_for_timeout(500); closeall()
             pg.evaluate("document.querySelector('#main') && (document.querySelector('#main').scrollTop=0)")
+            if v == 'lab':
+                try: pg.wait_for_selector('#view-lab .lab-tabs button', state='visible', timeout=5000)
+                except Exception as e: errs.append('lab tabs: ' + str(e)[:100])
             scan(v, True)
             # 이 화면에 있는 팝업 여는 버튼(data-…open)을 종류마다 하나씩 눌러 본다
             if not opts['quick']:
@@ -193,7 +201,9 @@ def run_profile(args):
                     try:
                         pg.evaluate("([v,a])=>{var e=[...document.querySelectorAll('#view-'+v+' ['+a+']')].find(x=>x.offsetParent); e&&e.click()}", [v, attr]); pg.wait_for_timeout(700)
                         scan('팝업-' + attr.replace('data-', ''), True); esc()
-                        pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v); pg.wait_for_timeout(300); closeall()
+                        if v in V6ONLY: pg.evaluate("v=>window.YG.navGo(v)", v)
+                        else: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v)
+                        pg.wait_for_timeout(300); closeall()
                     except Exception as e: errs.append('opener ' + attr + ': ' + str(e)[:80]); esc()
             if opts['quick']: continue
             n = pg.evaluate("s=>document.querySelectorAll(s).length", TABSEL % (v, v, v, v))
@@ -220,8 +230,14 @@ def run_profile(args):
                 if view: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", view); pg.wait_for_timeout(350); closeall()
                 if js: pg.evaluate(js)
                 if sel:
-                    if not pg.evaluate("s=>!!document.querySelector(s)", sel): errs.append('popup not found: ' + name); return
-                    pg.evaluate("s=>document.querySelector(s).click()", sel)
+                    if pg.evaluate("s=>!!document.querySelector(s)", sel):
+                        pg.evaluate("s=>document.querySelector(s).click()", sel)
+                    elif name == '리뷰' and pg.evaluate("!!window.__ydev?.review && document.body.classList.contains('v6')"):
+                        pg.evaluate("window.__ydev.review()")
+                    else:
+                        errs.append('popup not found: ' + name); return
+                    if name == '리뷰':
+                        pg.wait_for_selector('.sr-ov .sr-page', state='visible', timeout=4000)
                 pg.wait_for_timeout(700); scan('팝업-' + name, True)
                 if after: after()
                 esc()
@@ -240,7 +256,15 @@ def run_profile(args):
         pop('플러그인점검', None, '#plugBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
         pop('버그제보', None, '#diagBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
         pop('삭제', None, '#delBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
-        pop('리뷰', 'story', '[data-sropen=live]', tabs_in('리뷰', '.sr-page .bk-tabs button'))
+        # The five-room newspaper has no season-review button. Open both yearbook paths in Records.
+        if pg.evaluate("document.body.classList.contains('yg5') && !!window.YG?.mods?.yg5"):
+            if not opts['views'] or any(k in opts['views'] for k in ('pop-리뷰', 'pop-선수 연감')):
+                pg.evaluate("window.YG.mods.yg5.go('lobby')"); pg.wait_for_timeout(900)
+                pop('선수 연감', None, '#view-lobby [data-lbgo=years]', tabs_in('선수 연감', '#yr71 [data-year]'))
+                pop('리뷰', None, '#view-lobby [data-lbchapter=home][data-lbseason=live]',
+                    lambda: pg.evaluate("document.querySelector('.mode[data-mode=live]').click()"))
+        else:
+            pop('리뷰', 'story', '[data-sropen=live]', tabs_in('리뷰', '.sr-page .bk-tabs button'))
         pop('카드', 'cards', '#view-cards [data-ycard]', js="var t=document.querySelector('[data-cdtab=album]'); t&&t.click()")
         pop('단축키', None, None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true}))")
         pop('찾기', 'now', None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true}))")

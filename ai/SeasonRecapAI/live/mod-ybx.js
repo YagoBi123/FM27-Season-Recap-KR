@@ -1,14 +1,6 @@
-/* Yagobi — 🎫 YagoBet 업그레이드 (yb-up-v1, jacob 12-12 "더더더업글 · 실제 카지노/온라인 베팅 학습" → 전부 A+B+C, "리밋을 두지마" → 보유의 50%)
-   🧩 한 경기 조합 : 우리 리그 경기 하나로 결과 · 총 골 · 우리 득점왕 골 · 무실점 중 2~4개. 값은 한 장의 스코어 표(포아송)에서 같이 계산해서
-                    같이 일어나기 쉬운 묶음은 싸고, 같이 못 일어나는 묶음은 못 골라요. 킥오프 전(매치센터 · 경기 날 한 장, 취소는 경기 날 전까지)
-                    또는 경기 중 10분·무득점까지. 판정은 우리 경기 점수 (연장 포함, 승부차기는 무승부). 득점왕이 안 뛰면 그 칸만 빠져요.
-   ⚡ 다음 골은?   : 골이 나거나 하프타임 때 30초만 열리는 한 판 (85분 전까지). 우리 · 상대 · 추가 골 없음. 점수가 바뀌면 창은 바로 닫혀요.
-   🎯 스코어 6     : 라운드 6경기 (우리 경기 + 다른 5경기) 스코어 맞히기. 코인 안 걸어요. 정확 5점 · 결과 2점. 6개 다 정확 → 잭팟 5,000 Y코인.
-                    팬 8명과 시즌 순위표. 어느 한 경기라도 시작하면 마감.
-   🚀 · ▲▼ · 팬 %  : 라운드마다 한 경기 부스트 ×1.2 · 처음 본 배당보다 오르내린 쪽 화살표 · 팬들이 고른 비율 (deco).
-   Virtual Y코인 only, never real money. No pop-up, no sound: cards in 매치센터 / 경기 날 한 장 / 팬 채팅 🎯 예측 탭, chat lines, 🔔 lines.
-   Money moves only through mod-fanchat's handle (shop · ybPay · fcSave), the stake is taken and saved when placed, every item settles once
-   (done set first), replays never settle, only the window that keeps the store settles. Every item is kept per career (shared wallets). */
+/* YagoBet · virtual coins only. mod-fanchat owns payments and persistence.
+   A slip uses one joint score model. Each career stores its own slips, even with a shared wallet.
+   Only the window holding the store may settle, once per item and never during replay. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return; Y.mods = Y.mods || {}; if (Y.mods.ybx) return;
@@ -130,12 +122,12 @@
     var sk = UB.sc[0] + '-' + UB.sc[1], xo = x.X[sk] || 0, xOn = UB.p.X === sk, xRare = !cOdds(x.M, [{ m: 'X', k: sk, o: xo }]), xBad = xRare || (!xOn && legs.length && !cOdds(x.M, legs.filter(function (l) { return !/^(X|R|G|CS)$/.test(l.m); }).concat([{ m: 'X', k: sk, o: xo }])));
     var scRow = '<div class="fpt-fx ybx-scr"><span class="fpt-t">스코어 맞히기 <em>' + esc(us) + ' : ' + esc(opN) + '</em></span><span class="fpt-oc"><span class="ybx-st"><button type="button" data-ybxsc="0-">−</button><b>' + UB.sc[0] + '</b><button type="button" data-ybxsc="0+">+</button><i>:</i><button type="button" data-ybxsc="1-">−</button><b>' + UB.sc[1] + '</b><button type="button" data-ybxsc="1+">+</button></span><button type="button" class="' + (xOn ? 'on' : '') + '" data-ybxb="X#' + sk + '"' + (xBad ? ' disabled title="' + (xRare ? '너무 드문 스코어예요' : '같이 나올 수 없어요') + '"' : '') + '>' + (xRare ? '너무 드문 스코어' : (xOn ? '골랐어요' : '이 스코어') + '<b>' + xo.toFixed(2) + '</b>') + '</button></span></div>';
     var oneTx = legs.length === 1 ? '<div class="fpt-tot"><span>한 장 · ' + esc(legName(legs[0], x.top, us, opN)) + '</span><b>' + (od ? '×' + od.toFixed(2) : '') + '</b></div>' : '';
-    var tot = legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od && Math.abs(od - raw) > 0.01 ? ' <small>따로 곱하면 ×' + raw.toFixed(2) + ' · ' + (od < raw ? '같이 일어나기 쉬운 묶음이라 배당이 낮아요' : '같이 일어나기 어려운 묶음이라 배당이 높아요') + '</small>' : '') + '</span><b>' + (od ? '×' + od.toFixed(2) : '같이 나올 수 없어요') + '</b></div>' : oneTx || '<div class="fpt-tot"><span>하나만 골라도 돼요 · 여러 개 고르면 한 장으로 묶여요</span></div>';
-    var am = '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(wal) + ' · ' + H.capTx() + '</small></span><div>' + chips + '</div></div>';
+    var tot = legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od && Math.abs(od - raw) > 0.01 ? ' <small>따로 곱하면 ×' + raw.toFixed(2) + ' · ' + (od < raw ? '같이 일어나기 쉬운 묶음이라 배당이 낮아요' : '같이 일어나기 어려운 묶음이라 배당이 높아요') + '</small>' : '') + '</span><b>' + (od ? '×' + od.toFixed(2) : '같이 나올 수 없어요') + '</b></div>' : oneTx || '<div class="fpt-tot"><span>여러 예측을 한 장에 묶을 수 있어요.</span></div>';
+    var am = '<div class="fp-am"><span>걸 금액(Y코인) <small>보유 ' + won(wal) + ' · ' + H.capTx() + '</small></span><div>' + chips + '</div></div>';
     var go = '<button type="button" class="primary fp-go" data-ybxbgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '🎫 ' + won(UB.amt) + ' 걸기 · 맞히면 +' + won(Math.round(UB.amt * (od - 1) / 1000) * 1000) : cap < 1000 ? '코인이 없어요 · 하루 한 번 300까지 채워져요' : !legs.length ? '하나 이상 골라 주세요' : !od ? '같이 나올 수 없는 묶음이에요' : '금액을 골라 주세요') + '</button>';
-    var mk = row('R', md ? esc(us) + ' 결과' : '결과', ['w', 'd', 'l']) + scRow + row('G', '총 골', ['u', 'o'], '예상 ' + (x.M.u + x.M.t).toFixed(1) + '골') + (tp ? row('S', (md ? '' : '득점 · ') + esc(H.short(tp.name)) + (md ? ' 골' : ''), ['1', '2'], md ? (tp.goals || 0) + '골' : (tp.apps || 0) + '경기 ' + (tp.goals || 0) + '골 · 안 뛰면 이 칸만 빠져요') : '') + row('CS', '무실점', ['y', 'n']);
-    if (md) return resH + '<div class="fpt-box ybx-b ybx-md">' + hdr('오늘 우리 경기', '하나만 골라도 돼요 · 여러 개 고르면 한 장으로 · 킥오프 전까지' + (dn(day()) >= dn(g.day) ? ' · 오늘은 건 뒤 취소가 안 돼요' : '')) + mk + tot + am + go + '<div class="ybx-mdl">다른 경기 미리 걸기 · 스코어 6 → 매치센터</div></div>';
-    return resH + '<div class="fpt-box ybx-b">' + hdr('🧩 한 경기 조합 · vs ' + esc(opN), '하나만 골라도 · 여러 개 고르면 한 장으로 · ' + (g.live ? '10분·무득점까지' : '킥오프 전까지') + ' · 연장 포함, 승부차기는 무승부') + mk + tot + am + go + '</div>';
+    var mk = row('R', md ? esc(us) + ' 결과' : '결과', ['w', 'd', 'l']) + scRow + row('G', '총 골', ['u', 'o'], '예상 ' + (x.M.u + x.M.t).toFixed(1) + '골') + (tp ? row('S', (md ? '' : '득점 · ') + esc(H.short(tp.name)) + (md ? ' 골' : ''), ['1', '2'], md ? (tp.goals || 0) + '골' : (tp.apps || 0) + '경기 ' + (tp.goals || 0) + '골 · 결장 시 제외') : '') + row('CS', '무실점', ['y', 'n']);
+    if (md) return resH + '<div class="fpt-box ybx-b ybx-md">' + hdr('오늘 우리 경기', '킥오프 전까지 골라요' + (dn(day()) >= dn(g.day) ? ' · 오늘은 건 뒤 취소가 안 돼요' : '')) + mk + tot + am + go + '<div class="ybx-mdl">다른 경기 미리 걸기 · 스코어 6 → 매치센터</div></div>';
+    return resH + '<div class="fpt-box ybx-b">' + hdr('🧩 한 경기 조합 · vs ' + esc(opN), '' + (g.live ? '10분·무득점까지' : '킥오프 전까지') + ' · 연장 포함, 승부차기는 무승부') + mk + tot + am + go + '</div>';
   }
 
   // ── ⚡ 다음 골은? window s.ybNW = { ck, id, at, o, bu, bt, k } (shared by both windows) · pick s.ybN[career] = { id, side u/t/n, amt, o, bu, bt, at, wa } ──
@@ -262,7 +254,7 @@
   function matchHtml() { var d = D(); if (!d) return ''; if (!on()) return bHtml(d); var C = H.C(), W = ngWin(), s = S(), N = mGet(s, 'ybN'), h = '';
     if (N && C && N.id === C.id) h += '<div class="fpt-box ybx-n">' + hdr('⚡ 다음 골 · ' + (N.side === 'u' ? esc(C.ctx.cs) : N.side === 't' ? esc(C.ctx.os) : '추가 골 없음') + ' · ×' + N.o.toFixed(2) + ' · ' + won(N.amt) + ' · 진행 중') + '</div>';
     else if (W && C) { var sec = Math.max(0, Math.ceil((NG_MS - (Date.now() - W.at)) / 1000)); h += '<div class="fpt-box ybx-n">' + hdr('⚡ 다음 골은? · ' + sec + '초 · ' + (W.k === 'ht' ? '하프타임' : '골 뒤') + ' · 85분 전까지') + '<div class="fpt-oc ybx-ng">'
-      + ['u', 't', 'n'].map(function (k) { return '<button type="button" data-ybng="' + k + '">' + (k === 'u' ? esc(C.ctx.cs) : k === 't' ? esc(C.ctx.os) : '추가 골 없음') + '<b>' + W.o[k].toFixed(2) + '</b></button>'; }).join('') + '</div><div class="fp-am"><span>걸 금액</span><div>' + H.chips().map(function (v) { return '<button type="button" class="fp-a' + (ngAmt() === v ? ' on' : '') + '" data-ybna="' + v + '">' + won(v) + '</button>'; }).join('') + '</div></div></div>'; }
+      + ['u', 't', 'n'].map(function (k) { return '<button type="button" data-ybng="' + k + '">' + (k === 'u' ? esc(C.ctx.cs) : k === 't' ? esc(C.ctx.os) : '추가 골 없음') + '<b>' + W.o[k].toFixed(2) + '</b></button>'; }).join('') + '</div><div class="fp-am"><span>걸 금액(Y코인)</span><div>' + H.chips().map(function (v) { return '<button type="button" class="fp-a' + (ngAmt() === v ? ' on' : '') + '" data-ybna="' + v + '">' + won(v) + '</button>'; }).join('') + '</div></div></div>'; }
     return h + bHtml(d); }
   function wrap(h) { return h ? '<div class="card gmd-c ybq">' + h + '</div>' : ''; }
   function resFor(g) {   // yb-res-v1 (jacob 12-12 photo of the result card '여기 야고벳 결과'): what our match's slips did, for that card
@@ -322,7 +314,7 @@
     else if (t.hasAttribute('data-ybs6')) s6Step(t.getAttribute('data-ybs6'));
     else if (t.hasAttribute('data-ybs6go')) s6Submit(t.getAttribute('data-ybs6go'));
     var gyb = t.closest('.gx-yb'), mdb = t.closest('.mp-ybs');   // yb-door-v1 · yb-md-v1: every open YagoBet place shows the same slip at once (tab · match-day column)
-    [].forEach.call(document.querySelectorAll('.gx-yb'), function (el) { if (el === gyb || el.childElementCount) try { el.innerHTML = Y.mods.fanchat.ybHome(D()); } catch (er) { } });
+    [].forEach.call(document.querySelectorAll('.gx-yb'), function (el) { if (el.querySelector('.gx-v.gx-yb')) return; if (el === gyb || el.childElementCount) try { el.innerHTML = Y.mods.fanchat.ybHome(D()); } catch (er) { } });
     [].forEach.call(document.querySelectorAll('#md-prog .mp-ybs'), function (el) { try { el.innerHTML = mdHtml(D()); } catch (er) { } });
     if (gyb) { try { H.paint(); } catch (er) { } return; }
     var box = mdb ? null : t.closest('.ybp,.ybq'); if (box && box.parentNode) { var h = ''; try { h = Y.mods.fanchat.ybPre(D()); } catch (er) { } var host = box.parentNode, all = host.querySelectorAll(':scope > .ybp, :scope > .ybq'), first = all[0]; if (first) { first.insertAdjacentHTML('beforebegin', '<i class="ybx-mark"></i>'); [].forEach.call(all, function (x) { x.remove(); }); var mk = host.querySelector(':scope > .ybx-mark'); if (mk) { mk.insertAdjacentHTML('afterend', h); mk.remove(); } } }
@@ -333,7 +325,7 @@
     + '.ybq .ybx-s6r{flex-wrap:nowrap!important;align-items:center}.ybq .ybx-s6r .fpt-t{flex:1 1 auto!important;min-width:0;font-size:12px;line-height:1.3}.ybx-6r{font-size:11px;color:var(--uin29, #9aa6ba);margin:-2px 0 5px}.ybx-6r b{color:var(--uin36, #e3e8f0)}'
     + '.ybx-st{display:flex;align-items:center;gap:3px;flex:none}.ybx-st button{width:28px;height:28px;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:inherit;cursor:pointer;font-size:13px;line-height:1}.ybx-st b{min-width:14px;text-align:center;font-size:13.5px;font-variant-numeric:tabular-nums}.ybx-st b.nil{color:var(--uin29, #9aa6ba);font-weight:500}.ybx-st i{font-style:normal;color:var(--uin29, #9aa6ba)}'
     + '.ybx-s6r.us .fpt-t{font-weight:800}.ybx-lg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font-size:11px;color:var(--uin29, #9aa6ba)}.ybx-lg>i{font-style:normal;font-weight:700}.ybx-lg .me{color:#ffd36b;font-weight:800}.ybx-lg b{color:var(--uin36, #e3e8f0)}'
-    + '.gm-top .gm-ng{flex:1 1 auto;min-width:0}.gm-ng .ybng-pin{margin:0;font-size:13.5px}body:not(.hts-on) #view-game:has(.gm-ng .ybng-pin) [data-fc] .fc-pxpin .ybng-pin{display:none}body.sbhero:not(.hts-on) #view-game .gm-top.gm-top:has(>.gm-ng){display:flex!important;margin:0 0 10px}body.sbhero #view-game .gm-top:has(>.gm-ng)>.gm-pause{display:none}'   /* ng-mc-v2 (Fable): the big board hides .gm-top (its own pause button sits in the board), so the box stays shown there without the second pause button */
+    + '.gm-top .gm-ng{flex:1 1 auto;min-width:0}.gm-ng .ybng-pin{margin:0;font-size:13.5px}body:not(.hts-on) #view-game:has(.gm-ng .ybng-pin) [data-fc] .fc-pxpin .ybng-pin{display:none}body.sbhero:not(.hts-on) #view-game .gm-top.gm-top:has(>.gm-ng){display:flex!important;margin:0 0 10px}body.sbhero #view-game .gm-top:has(>.gm-ng)>.gm-report{display:none}'
     + '.ybng-pin{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:6px 9px 8px!important;border:1px solid rgba(255,211,107,.45);border-radius:8px;background:rgba(255,211,107,.08);overflow:hidden}.ybng-pin .ybng-t{font-weight:700}.ybng-pin .ybng-t small{font-weight:600;opacity:.9;margin-left:4px}.ybng-pin .ybx-ng{flex:1 1 100%}.ybng-pin .ybx-ng button{padding:7px 8px;min-height:34px;font-size:13px}.ybng-pin .ybx-ng button b{margin-left:3px}.ybng-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#ffd36b;transform-origin:left;animation:ybngBar linear forwards}@keyframes ybngBar{to{transform:scaleX(0)}}@media (prefers-reduced-motion:reduce){.ybng-bar{animation:none}}'
     // Match centre only. Keep the chat pin, shop skins and the original countdown animation.
     + '.gm-ng .fc-m.ybng-pin{--ng-ink:#eef8f1;--ng-ac:#8de3b6;--ng-btn:#20382d;--ng-line:#3b6150;background:#131a17;border-color:#2a4539;color:var(--ng-ink);padding:4px 12px 6px!important;min-height:42px;justify-content:center;gap:6px 18px;border-radius:6px;letter-spacing:0}'

@@ -1,9 +1,4 @@
-/* Yagobi — 🤝 감독 공약
-   Before the season (until a quarter of the league games are played) the manager announces up to three pledges of
-   their own (보드 목표와 별개): 리그 70골, 홈 무패, 유스 3명 데뷔… each at 쉬움 · 보통 · 무모함. Progress and pace show all
-   season; at the end each kept pledge pays Y코인 (scaled to this club's match pay, so the economy targets hold — see
-   ideas/eco/sim_ideas.py: ~1.5 matches' pay a season on average), and the season gets a grade kept in the career.
-   Reads only numbers 야고비 already shows. A missed pledge never takes coins away. */
+/* Yagobi · 감독 공약. Pick up to three in the first quarter. Missed goals cost no coins. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.pledge) return;
@@ -11,16 +6,15 @@
   var DIFF = { easy: ['쉬움', 0.6, '🙂'], normal: ['보통', 1.2, '😤'], bold: ['무모함', 2.4, '🔥'] };
   var MAXP = 3;
 
-  // ── helpers ──────────────────────────────────────────────
+  // Helpers
   function key(d) { return Y.careerKey ? Y.careerKey(d, 'pledge') : 'yagobi.pledge.' + (d.career || d.club || ''); }
   function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.hist = s.hist || []; return s; }
-  function save(d, s) { Y.saveJson(key(d), s); }
+  function save(d, s) { try { if (Y.saveJson(key(d), s) !== false) return true; } catch (e) { } s._t = 0; return false; }
   function st(d) { return d.status || {}; }
-  // pl-games-v1 (던디 유나이티드 3/12: '리그 29 / 22경기'): a 12-team league is not always 22 games (Scotland plays 33 + 5), so FM's
-  // games played + games left wins over the table-size guess
+  // Use played + remaining for split leagues.
   function games(d) { var t = st(d), z = +t.size || 20, g = Math.max(10, (z - 1) * 2); return t.remaining != null && (+t.played || 0) + (+t.remaining || 0) > 0 ? Math.max((+t.played || 0) + (+t.remaining || 0), +t.played || 0) : g; }
   function played(d) { return +st(d).played || 0; }
-  // pl-base-club-v1 (던디 유나이티드 3/12: '지난 시즌 2026/27 · 18위' was 블랙번's): the base is this club's own last season, none at a new club
+  // Compare only seasons at the same club.
   function lastLine(d) { var L = (d.seasonLines || []).filter(function (x) { return x && !x.current && x.played && (!x.club || !d.club || x.club === d.club); }); return L[L.length - 1] || null; }
   function rec(d) { return d.records || {}; }
   function yDeb(d) { var y = (d.youth || {}).debuts; return Array.isArray(y) ? y.length : +y || 0; }
@@ -29,7 +23,7 @@
   function pay(diff) { return Math.round(perMatch() * DIFF[diff][1] / 10) * 10; }
   function r5(x) { return Math.max(1, Math.round(x)); }
 
-  // ── the pledges: target(d, diff) at announcement; val(d, p) now; kind ge (reach at least) · le (at most at the end) · keep (never break)
+  // Targets are fixed at announcement. ge = minimum, le = maximum, keep = unbroken.
   var LIST = [
     { id: 'goals', short: function (n) { return n + '골'; }, ic: '⚽', name: function (n) { return '리그 ' + n + '골'; }, tip: '리그 득점',
       base: function (d) { var l = lastLine(d); return l ? l.gf / l.played * games(d) : games(d) * 1.35; },
@@ -62,8 +56,7 @@
   function title(d, P, n) { return P.label ? P.label(d) : P.name(P.dec ? n.toFixed(1) : n); }
   function diffs(P) { return P.fixed ? Object.keys(P.fixed) : ['easy', 'normal', 'bold']; }
 
-  // ── progress ─────────────────────────────────────────────
-  // → { v, txt, pct, state: ok | on | risk | fail, note }
+  // Progress
   function prog(d, p, final) {
     var P = def(p.id); if (!P) return null;
     var v = P.val(d); if (P.delta) v -= (p.b || 0);
@@ -78,8 +71,7 @@
       if (P.money) { out.txt = v <= 0 ? '지키는 중' : (Y.money ? Y.money(v) : '£' + num(Math.round(v / 1e5) / 10, 1) + 'M') + ' 넘음'; out.pct = v <= 0 ? 1 : 0.3; out.state = v <= 0 ? (final ? 'ok' : 'on') : final ? 'fail' : 'risk'; }
       else if (P.pace && pl) { var pj = v / pl * g; out.txt = num(v) + (P.id === 'ga' ? '실점' : '') + ' (끝까지 ' + num(Math.round(pj)) + ')'; out.pct = Math.max(0, Math.min(1, 1 - (pj - n) / Math.max(1, n))); out.state = final ? (v <= n ? 'ok' : 'fail') : v > n ? 'fail' : pj <= n ? 'on' : 'risk'; out.note = '한계 ' + n + ' · 경기당 ' + (left ? ((n - v) / left).toFixed(2) : '0') + ' 이하'; }
       else { var vv = P.dec ? v.toFixed(1) : v; out.txt = (P.id === 'pos' ? vv + '위' : vv + (P.id === 'age' ? '세' : '')); out.pct = v <= n ? 1 : Math.max(0.15, 1 - (v - n) / Math.max(2, n)); out.state = final ? (v <= n ? 'ok' : 'fail') : v <= n ? 'on' : 'risk';
-        // pl-pos-now-v1 (jacob 12-08 '최종 순위 · 8위' with a full bar after one league game): until the season ends the place is today's,
-        // the bar is the part of the season held so far, and the line says it is judged on the final table
+        // Show season progress while the position is provisional.
         if (P.id === 'pos' && !final) { out.txt = '지금 ' + vv + '위'; if (v <= n) out.pct = Math.max(0.06, Math.min(1, pl / Math.max(1, g))); out.note = (v > n ? n + '위까지 ' + (v - n) + '계단 · ' : '') + '시즌 끝 순위로 판정'; } if (P.id === 'pos' && v > n) out.note = n + '위까지 ' + (v - n) + '계단'; }
     } else { // keep
       var need = P.need ? P.need(d, p) : 1;
@@ -90,45 +82,84 @@
   }
   var SLAB = { ok: ['달성', 'ok'], on: ['순항', 'on'], risk: ['고비', 'risk'], fail: ['실패', 'fail'] };
 
-  // ── season flow ──────────────────────────────────────────
+  // Settlement
   var S = { d: null, s: null };
   function openFor(d) { return played(d) <= Math.ceil(games(d) / 4) && d.phase !== 'review' && !d.seasonComplete; }
+  // Old snapshots had no club/season. Only a finished table with all the pledged measures can replace review.
+  function finalPicture(c, f) {
+    if (!f || (f.club && f.club !== c.club) || (f.season && f.season !== c.season) || !played(f)) return false;
+    var t = st(f), r = rec(f), m = f.market || {}, rival = (f.extras || {}).rival || {}, youth = (f.youth || {}).debuts;
+    if (t.remaining !== 0 && !f.seasonComplete && f.phase !== 'review') return false;
+    var fields = { goals: t.goalsFor, ga: t.goalsAgainst, pos: t.position > 0 ? t.position : null, cs: r.cleanSheets, win: r.longestWin, unb: r.longestUnbeaten,
+      home: [r.home && r.home.played, r.home && r.home.lost], derby: [rival.played, rival.lost], youth: Array.isArray(youth) ? youth.length : youth,
+      net: m.netRaw, wage: [m.wagesRaw, m.budgetRaw > 0 ? m.budgetRaw : null], age: avgAge(f) || null };
+    return c.list.every(function (p) { return [].concat(fields[p.id]).every(Number.isFinite); });
+  }
   function settle(d, s, final) {
     var c = s.cur; if (!c || c.done) return;
     if (!c.list.length) { c.done = 1; s.cur = null; save(d, s); return; }   // pl-club-v1: nothing pledged (joined mid-season) = nothing to judge
-    var res = c.list.map(function (p) { var g = prog(final || d, p, true) || { state: 'fail' }; return { id: p.id, n: p.n, diff: p.diff, t: p.t, ok: g.state === 'ok', y: g.state === 'ok' ? p.y : 0 }; });
+    var res = c.list.map(function (p) { var g = prog(final, p, true) || { state: 'fail' }; return { id: p.id, n: p.n, diff: p.diff, t: p.t, ok: g.state === 'ok', y: g.state === 'ok' ? p.y : 0 }; });
     var got = res.filter(function (x) { return x.ok; }).length, coins = res.reduce(function (a, x) { return a + x.y; }, 0);
-    // replay-v1 (v5.22): a season judged once already (the save was loaded back and played again) keeps its grade but pays nothing twice
-    var again = s.hist.some(function (h) { return h && h.season === c.season && h.club === d.club; }); if (again) { coins = 0; res.forEach(function (x) { x.y = 0; }); }
+    // A replay may earn a grade, never a second payout.
+    var again = s.hist.concat(s.due || []).some(function (h) { return h && !h.held && h.season === c.season && h.club === d.club; }); if (again) { coins = 0; res.forEach(function (x) { x.y = 0; }); }
     var bold = res.filter(function (x) { return x.ok && x.diff === 'bold'; }).length;
     var grade = got === res.length ? (bold >= 2 ? 'S' : 'A') : got >= res.length - 1 && res.length > 1 ? 'B' : got ? 'C' : 'D';
-    if (coins > 0 && Y.shop && Y.shop.grant) Y.shop.grant(coins, '감독 공약');
-    c.done = 1; s.hist.unshift({ season: c.season, club: d.club, grade: grade, got: got, of: res.length, y: coins, res: res });
-    s.hist = s.hist.slice(0, 30); s.cur = null; save(d, s);
-    if (Y.toast) Y.toast('🤝', '공약 결산 · ' + grade, got + ' / ' + res.length + ' 지켰어요' + (coins ? ' · +' + num(coins) + ' Y코인' : ''), 'pledge');
+    var h = { season: c.season, club: d.club, grade: grade, got: got, of: res.length, y: coins, res: res };
+    s.cur = null;
+    if (coins > 0) { (s.due = s.due || []).push(h); save(d, s); }
+    else record(d, s, h);
+  }
+  function record(d, s, h) {
+    s.hist.unshift(h); s.hist = s.hist.slice(0, 30); if (!save(d, s)) return;
+    if (Y.toast) Y.toast('🤝', '공약 결산 · ' + h.grade, h.got + ' / ' + h.of + ' 지켰어요' + (h.y ? ' · +' + num(h.y) + ' Y코인' : ''), 'pledge');
+  }
+  function payPledge(d, s) {
+    if (!s.due || S.s !== s || (Y.matchOn && Y.matchOn()) || (Y.state && Y.state.data && key(Y.state.data) !== key(d))) return;
+    if (!Y.shop || !Y.shop.grant) { if (Y.loadMod) Y.loadMod('fanchat', function () { if (Y.shop && Y.shop.grant) payPledge(d, s); }); return; }
+    while (s.due && s.due.length) {
+      var h = s.due[0], y; try { y = Y.shop.grant(h.y, '감독 공약', 'pledge|' + h.club + '|' + h.season); } catch (e) { return; }
+      if (!(y > 0)) return;
+      h.y = y; s.due.shift(); if (!s.due.length) delete s.due;
+      record(d, s, h);
+    }
   }
   function tick(d) {
-    if (!d || !d.club) return;
+    if (!d || !d.club || d.archive || d.preview) return;
     if (S.d && (S.d.career || S.d.club) !== (d.career || d.club)) S.s = null;
     var s = S.s || load(d); S.d = d; S.s = s;
-    var c = s.cur;
-    // pl-club-v1 (버밍엄 → 블랙번 2/23, 12-06: the Birmingham pledge showed at Blackburn): a pledge belongs to the club it was made at.
-    // Leaving that club ends it without a grade or Y코인; the new club starts with none until the next season's pledge.
+    var c = s.cur; if (c && c.locked && !d.season) return;
+    // A club switch ends the old pledge without a grade or payment.
     if (c && !c.done && !c.club) c.club = d.clubJoined && c.locked ? '?' : d.club;
-    if (c && !c.done && c.club !== d.club) { s.hist.unshift({ season: c.season, club: c.club === '?' ? '' : c.club, grade: '-', got: 0, of: c.list.length, y: 0, res: [], left: 1 }); s.hist = s.hist.slice(0, 30); s.cur = { season: d.season, list: [], locked: 1, club: d.club, none: 1 }; c = s.cur; save(d, s); }   // a new season started: judge the last one on its last picture
-    else if (c && c.locked && (d.phase === 'review' || d.seasonComplete)) settle(d, s, d);
-    if (s.cur && s.cur.locked) { s.lastD = { status: d.status, records: d.records, market: d.market, youth: { debuts: (d.youth || {}).debuts }, extras: { rival: (d.extras || {}).rival }, squad: (d.squad || []).map(function (p) { return { age: p.age }; }), seasonLines: d.seasonLines, division: d.division, phase: d.phase }; }
-    if (!s.cur || s.cur.season !== d.season) { if (!s.cur || s.cur.done || s.cur.season !== d.season) s.cur = { season: d.season, list: [], locked: 0, club: d.club }; }
-    // state changes worth a line in the after-match brief
+    if (c && !c.done && c.club !== d.club) { s.hist.unshift({ season: c.season, club: c.club === '?' ? '' : c.club, grade: '-', got: 0, of: c.list.length, y: 0, res: [], left: 1 }); s.hist = s.hist.slice(0, 30); s.cur = { season: d.season, list: [], locked: 1, club: d.club, none: 1 }; c = s.cur; save(d, s); }
+    else if (c && c.locked && c.season !== d.season) {
+      if (!c.list.length || finalPicture(c, s.lastD)) settle(d, s, s.lastD);
+      else {
+        s.hist.unshift({ season: c.season, club: c.club, grade: '–', held: c.list, got: 0, of: 0, y: 0, res: [] });
+        s.hist = s.hist.slice(0, 30); s._t = 0;
+      }
+    } else if (c && c.locked && (d.phase === 'review' || d.seasonComplete)) {
+      if (!c.list.length || finalPicture(c, d)) settle(d, s, d);
+      else if (finalPicture(c, s.lastD)) settle(d, s, s.lastD);
+    }
+    if (!s.cur || s.cur.season !== d.season) { delete s.lastD; s.cur = { season: d.season, list: [], locked: 0, club: d.club }; }
+    if (s.cur.locked && s.cur.list.length && !(Y.matchOn && Y.matchOn())) {
+      var t = st(d), r = rec(d), m = d.market || {}, youth = (d.youth || {}).debuts;
+      if (t.remaining === 0 && played(d) && (!s.lastD || st(s.lastD).remaining !== 0 || played(s.lastD) !== played(d))) s._t = 0;
+      if (!finalPicture(s.cur, s.lastD) || !s.lastD.season || finalPicture(s.cur, d)) s.lastD = { club: d.club, season: d.season, phase: d.phase, status: Object.assign({}, t),
+        records: { cleanSheets: r.cleanSheets, longestWin: r.longestWin, longestUnbeaten: r.longestUnbeaten, home: Object.assign({}, r.home) },
+        market: { netRaw: m.netRaw, wagesRaw: m.wagesRaw, budgetRaw: m.budgetRaw }, youth: { debuts: Array.isArray(youth) ? youth.length : youth },
+        extras: { rival: Object.assign({}, (d.extras || {}).rival) }, squad: (d.squad || []).map(function (p) { return { age: p.age }; }) };
+    }
+    if (s.due) payPledge(d, s);
     if (s.cur.locked) s.cur.list.forEach(function (p) { var g = prog(d, p); if (g && g.state !== p.st) { p.prev = p.st; p.st = g.state; } });
     ensureView(); if (Y.state && Y.state.view === 'pledge') paint(); briefReg();
     try { popTick(d); } catch (e) { }
     if (!s._t || Date.now() - s._t > 60000) { s._t = Date.now(); save(d, s); }
   }
 
-  // ── screen ───────────────────────────────────────────────
+  // View
   function ensureView() {
-    // merge K (next major): no own hub tab any more — pledges are rows of 업적 › 🎯 목표 (Y.pledge.goals); this view opens from there
+    // Pledges appear under achievements.
     var H = Y.hubs; if (H && H.ach) { var hi = -1; H.ach.forEach(function (x, i) { if (x[0] === 'pledge') hi = i; }); if (hi >= 0) { H.ach.splice(hi, 1); try { Y.hubSync(); } catch (e) { } } }
     if (!document.getElementById('view-pledge')) { var a = document.getElementById('view-ach'); if (!a) return; var v = document.createElement('section'); v.className = 'view'; v.id = 'view-pledge'; a.parentNode.insertBefore(v, a.nextSibling); new MutationObserver(function () { if (v.classList.contains('on')) paint(); }).observe(v, { attributes: true, attributeFilter: ['class'] }); }
     css();
@@ -156,13 +187,13 @@
         : '<button type="button" class="pl-btn" data-plgo' + (chosen.length ? '' : ' disabled') + '>📣 공약 발표</button>') + '</div></div>';
   }
   function hist(d, s) {
-    var H = s.hist;
-    var rows = H.length ? H.map(function (h) { return '<div class="pl-hr"><b class="pl-g g' + h.grade + '">' + h.grade + '</b><div><b>' + esc(h.season || '') + '</b> <small>' + esc(h.club || '') + '</small><div class="pl-hd">' + h.res.map(function (x) { var P = def(x.id); return '<span class="' + (x.ok ? 'ok' : 'fail') + '" title="' + esc(P ? title(d, P, x.n) : x.id) + '">' + (P ? P.ic : '•') + (x.ok ? '✓' : '✕') + '</span>'; }).join('') + '</div></div><em>' + (h.y ? '+' + num(h.y) + ' Y' : '–') + '</em></div>'; }).join('')
+    var H = (s.due || []).map(function (h) { return Object.assign({}, h, { y: 0, waiting: 1 }); }).concat(s.hist);
+    var rows = H.length ? H.map(function (h) { return '<div class="pl-hr"><b class="pl-g g' + h.grade + '">' + h.grade + '</b><div><b>' + esc(h.season || '') + '</b> <small>' + esc(h.club || '') + '</small><div class="pl-hd">' + (h.held ? '최종 기록이 부족해 판정을 보류했어요.' : '') + h.res.map(function (x) { var P = def(x.id); return '<span class="' + (x.ok ? 'ok' : 'fail') + '" title="' + esc(P ? title(d, P, x.n) : x.id) + '">' + (P ? P.ic : '•') + (x.ok ? '✓' : '✕') + '</span>'; }).join('') + '</div></div><em>' + (h.waiting ? '지급 대기' : h.y ? '+' + num(h.y) + ' Y' : '–') + '</em></div>'; }).join('')
       : '<p class="pl-empty">시즌이 끝나면 여기에 공약 성적표가 쌓여요.<small>S = 다 지킴 + 무모함 2개 · A = 다 지킴 · B = 하나 빼고 · C = 하나 이상 · D = 못 지킴</small></p>';
     var kept = H.reduce(function (a, h) { return a + h.got; }, 0), all = H.reduce(function (a, h) { return a + h.of; }, 0);
     return '<div class="card pl-card"><h3>📋 공약 성적표<small>' + (all ? '커리어 ' + kept + ' / ' + all + ' 지킴 (' + Math.round(kept * 100 / all) + '%)' : '커리어 기록') + '</small></h3>' + rows + '</div>';
   }
-  // what the season-end card would say if the season ended today
+  // Midseason estimate
   function preview(d, c, all) {
     var ok = 0, y = 0, bold = 0; c.list.forEach(function (p, i) { var g = all[i] || {}; if (g.state === 'ok' || g.state === 'on') { ok++; y += p.y || 0; if (p.diff === 'bold') bold++; } });
     var n = c.list.length, grade = ok === n ? (bold >= 2 ? 'S' : 'A') : ok >= n - 1 && n > 1 ? 'B' : ok ? 'C' : 'D';
@@ -206,8 +237,7 @@
       save(d, s); paint(); popPaint(); return;
     }
     if (t.closest('[data-plpopx]')) { popClose(); return; }
-    // pl-ask-v1 (PC 12-05: announced pledges were not the ones picked, and a pledge can't change until the season ends): the first press
-    // shows the list as it will be announced; only 발표 확정 locks it. Each pick goes to the diag log so a wrong pick can be traced.
+    // Preview the picks. Only confirmation locks them.
     if (t.closest('[data-plback]')) { UI.ask = 0; paint(); popPaint(); return; }
     if (t.closest('[data-plgo]') && t.closest('[data-plgo]').getAttribute('data-plgo') !== 'ok') { if (s.cur && s.cur.list.length && !s.cur.locked) { UI.ask = 1; paint(); popPaint(); } return; }
     if (t.closest('[data-plgo]')) {
@@ -218,7 +248,7 @@
     }
   });
 
-  // after-match brief: a pledge reached, in trouble or broken
+  // Brief
   var bDone = false;
   function briefReg() {
     if (bDone || !Y.brief) return; bDone = true;
@@ -230,7 +260,6 @@
         return { pr: p.st === 'ok' ? 83 : p.st === 'fail' ? 81 : 66, ic: '🤝', h: '공약 ' + esc(p.t || '') + ' <em class="' + (p.st === 'ok' ? 'gold' : p.st === 'fail' ? 'bad' : 'ok') + '">' + L[0] + '</em>', s: g.txt || '', go: 'pledge' };
       });
     });
-    // and a pick reminder in preseason
     Y.brief.add(function (d) { var s = S.s; if (!s || !s.cur || s.cur.locked || !openFor(d)) return []; return [{ pr: 64, ic: '🗳', h: '감독 공약 <em class="gold">발표 전</em>', s: '리그 ' + Math.ceil(games(d) / 4) + '경기째까지 골라요', go: 'pledge' }]; });
   }
 
@@ -277,13 +306,11 @@
     document.head.appendChild(c);
   }
 
-  // ══ v5.22 📣 개막전 공약 발표 (jacob 2026-12-03 "리그 첫경기 시작전에 팝업"): once a season, on the day of the first league
-  // match before kick-off, a press-conference card to pick (or check) this season's pledges. It shows whatever the 진행 템포,
-  // and the 매치데이 프로그램 follows once it is closed. "나중에" keeps the normal window (리그 1/4까지) to pick in the menu.
+  // Show once before the first league kick-off. Deferring keeps the first-quarter window open.
   function opener(d) {
     var g = (d.next || [])[0]; if (!g || g.league === false || played(d) !== 0 || !openFor(d)) return null;
     if (String(g.date || '').slice(0, 10) !== String(d.gameDate || '').slice(0, 10)) return null;
-    // pl-ht-v1 (PC 12-05 프레스턴: the card came up over the half-time locker room): not once our match has started, whatever the live flag says at the break.
+    // Never over a live match or at half time.
     var lm = d.liveMatch && d.liveMatch.match; if (lm && (lm.live || (!lm.done && (lm.period || /[1-9]/.test(String(lm.time || '')))))) return null; return g;
   }
   function popKey(d) { return key(d) + '.pop.' + String(d.season || '').slice(0, 9); }
@@ -302,7 +329,6 @@
   function popKeyEv(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); popClose(); } }
   function popClose() {
     var el = document.getElementById('pl-ov'); if (el) el.remove(); document.removeEventListener('keydown', popKeyEv, true);
-    // the 매치데이 프로그램 comes next (mod-matchday waits while this card is pending)
     setTimeout(function () { try { if (Y.mday && Y.mday.tick) Y.mday.tick(Y.state && Y.state.data); } catch (e) { } }, 400);
   }
   function popOpen(d) {
@@ -321,7 +347,7 @@
     popOpen(d);
   }
 
-  // rows for 업적 › 🎯 목표 (merge K). Rewards and judging stay here (settle); this only describes.
+  // Goals view
   function goals(d) {
     var s = S.s, out = []; if (!s || !d) return out; var c = s.cur;
     var list = c && c.season === d.season ? c.list : [];

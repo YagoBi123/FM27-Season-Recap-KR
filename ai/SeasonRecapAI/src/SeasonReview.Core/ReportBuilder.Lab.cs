@@ -14,6 +14,7 @@ namespace SeasonReview
         private ReportSection LabSection()
         {
             var section = Section("lab");
+            Safe(() => AddLabQuestions(section));
             Safe(() => AddLabLeague(section));
             var games = _d.Matches.Where(m => !m.Friendly).ToList();
             if (_d.Unavailable.Contains("matches") || games.Count < 5)
@@ -29,6 +30,124 @@ namespace SeasonReview
 
         private static string Big(int value) => value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
+        // 7.1: the recap is also read offline. Use the recorded table rather than
+        // simulating a future result, and let roster questions stand without fixtures.
+        private void AddLabQuestions(ReportSection section)
+        {
+            var answers = new Facts();
+            Safe(() => AddLabTableAnswer(answers));
+            Safe(() => AddLabSquadAnswers(answers));
+            if (!_d.Unavailable.Contains("matches")) Safe(() => AddLabFixtureAnswers(answers));
+            if (answers.Items.Count == 0) return;
+            section.Add(new Subheading { Text = "이번 시즌, 숫자로 답해요", Key = "lab.questions.title" });
+            section.Add(answers);
+        }
+
+        private void AddLabTableAnswer(Facts answers)
+        {
+            if (_d.LeagueFromFixtures || _d.Standings.Count < 2) return;
+            var table = _d.Standings.OrderBy(r => r.Position).ToArray();
+            if (table.Where((r, i) => r.Position != i + 1 || r.Points == null || r.Record == null || r.Record.Played <= 0).Any()
+                || table.Select(r => r.Team).Distinct().Count() != table.Length) return;
+            var mine = table.FirstOrDefault(r => r.Team == _d.Club);
+            if (mine.Points is not int points) return;
+            // A play-off berth alone does not establish an automatic promotion line.
+            var cutoff = table.LastOrDefault(r => _d.TeamZones.TryGetValue(r.Team, out var z) && z == "up");
+            bool automatic = cutoff.Position is int place && table.Take(place).All(r =>
+                _d.TeamZones.TryGetValue(r.Team, out var zone) && (zone == "up" || r.Position == 1 && zone == "champion"));
+            if (!automatic) cutoff = table[mine.Position == 1 ? 1 : 0];
+            int gap = points - cutoff.Points.Value;
+            string target = automatic ? $"자동 승격선 {cutoff.Position}위" : mine.Position == 1 ? "2위" : "선두";
+            string delta = mine.Team == cutoff.Team ? "우리 팀이 승격선에 있어요" :
+                gap == 0 ? "승점은 같아요" : $"{Math.Abs(gap)}점 " + (gap > 0 ? "앞서요" : "뒤예요");
+            string status = _d.SeasonComplete && mine.Record.Played >= table.Length - 1 &&
+                table.All(t => t.Record.Played == mine.Record.Played) ? "최종" : "현재";
+            answers.Items.Add(($"{target}와 몇 점 차이인가요?", $"{status} {mine.Position}위 {points}점 · 기준 {cutoff.Points}점 · {delta}"));
+        }
+
+        private static string LabRole(PlayerSeason p) => LeagueSnapshot.Group(p.BestPosition) ?? LeagueSnapshot.Group(p.Position)
+            ?? (p.PositionLine switch { 0 => "GK", 1 => "수비진", 2 or 3 => "중원", 4 or 5 => "공격진", _ => null });
+
+        private static string LabRoleName(string role) => role switch
+        {
+            "ST" => "최전방", "W" => "측면 공격", "AM" => "공격형 미드필더", "CM" => "중앙 미드필더",
+            "FB" => "측면 수비", "CB" => "중앙 수비", "GK" => "골키퍼", _ => role
+        };
+
+        private void AddLabSquadAnswers(Facts answers)
+        {
+            string scoring = null, renewal = null;
+            double topDifference = 0;
+            var squad = _d.Squad.Where(p => p.Minutes > 0 && !string.IsNullOrWhiteSpace(p.Name));
+            foreach (var group in squad.GroupBy(LabRole))
+            {
+                if (group.Key == null) continue;
+                string role = LabRoleName(group.Key);
+                double minutes = group.Sum(p => (double)p.Minutes);
+                if (group.Key != "GK" && group.Count() >= 2)
+                {
+                    bool goals = group.Any(p => p.Goals > 0);
+                    int Count(PlayerSeason p) => goals ? p.Goals : p.Assists;
+                    int total = group.Sum(Count);
+                    if (total > 0)
+                    {
+                        foreach (var p in group)
+                        {
+                            double share = Count(p) * 100.0 / total, time = p.Minutes * 100.0 / minutes;
+                            if (share - time <= topDifference) continue;
+                            topDifference = share - time;
+                            scoring = $"{role} {p.Name} · {(goals ? "골" : "도움")} {Count(p)}/{total} ({Decimal1(share)}%) · 출전 시간 {Decimal1(time)}%";
+                        }
+                    }
+                }
+            }
+            // Offline recap: list the recorded contracts for one date. Only the
+            // shared live module projects the remaining minutes after renewals.
+            if (_d.Date is DateTime now)
+            {
+                var next = squad.Where(p => p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom)
+                        && p.ContractEnd is DateTime end && (end.Date - now.Date).Days is >= 0 and <= 90)
+                    .GroupBy(p => p.ContractEnd.Value.Date).OrderBy(g => g.Key).FirstOrDefault();
+                if (next != null)
+                {
+                    var players = next.OrderByDescending(p => p.Minutes).ThenBy(p => p.Name).ToArray();
+                    string names = string.Join(", ", players.Take(3).Select(p => $"{p.Name} {p.Minutes}분"));
+                    renewal = $"{next.Key:yyyy-MM-dd} · {players.Length}명 · {names}" +
+                        (players.Length > 3 ? $" 외 {players.Length - 3}명" : "");
+                }
+            }
+            if (scoring != null) answers.Items.Add(("출전 비중보다 골·도움 비중이 큰 선수는요?", scoring));
+            if (renewal != null) answers.Items.Add(("90일 안에 가장 먼저 계약이 끝나는 선수는요?", renewal));
+            if (scoring != null || renewal != null)
+                answers.Items.Add(("어떻게 셌나요?", "1분 이상 뛴 선수를 봤어요." +
+                    (renewal != null ? " 계약은 같은 만료일로 묶고 임대로 온 선수는 뺐어요." : "")));
+        }
+
+        private void AddLabFixtureAnswers(Facts answers)
+        {
+            var matches = LeagueMatches().Where(m => !m.PlayOff && m.Date.HasValue && !string.IsNullOrWhiteSpace(m.Opponent))
+                .OrderBy(m => m.Date).ToArray();
+            var pair = matches.GroupBy(m => m.Opponent).Where(g => g.Count() == 2 && g.First().Home != g.Last().Home
+                && g.First().Date.Value.Date != g.Last().Date.Value.Date)
+                .Select(g => (First: g.First(), Last: g.Last(), Delta: Points(g.Last()) - Points(g.First())))
+                .OrderByDescending(g => Math.Abs(g.Delta)).ThenByDescending(g => g.Delta).FirstOrDefault();
+            if (pair.First != null && pair.Delta != 0)
+                answers.Items.Add(("리그 재대결에서 가장 달라진 건요?",
+                    $"{pair.First.Opponent} · {pair.First.GoalsFor}-{pair.First.GoalsAgainst} → {pair.Last.GoalsFor}-{pair.Last.GoalsAgainst} · 승점 {pair.Delta:+0;-0;0}점"));
+
+            static bool Weekend(MatchResult m) => m.Date.Value.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            static double Median(int[] values) => ((double)values[(values.Length - 1) / 2] + values[values.Length / 2]) / 2;
+            var home = matches.Where(m => m.Home && m.Attendance > 0)
+                .GroupBy(m => (m.Date.Value.Date, m.Opponent)).Where(g => g.Count() == 1).Select(g => g.First());
+            int[] Crowds(bool onWeekend) => home.Where(m => Weekend(m) == onWeekend).Select(m => m.Attendance.Value).OrderBy(n => n).ToArray();
+            var week = Crowds(false);
+            var weekend = Crowds(true);
+            if (week.Length < 3 || weekend.Length < 3) return;
+            double w = Median(week), e = Median(weekend);
+            answers.Items.Add(("홈 리그 관중 중간값은요?",
+                $"주중 {week.Length}경기 {w:#,0.#}명 · 주말 {weekend.Length}경기 {e:#,0.#}명 · 차이 {Math.Abs(e - w):#,0.#}명"));
+        }
+
         // dlg-v1. The recap's PlayerSeason has no detailed per-90 stats, so the numerator and
         // baseline both come from the same read. Join only the pinned own rows to today's squad.
         private void AddLabLeague(ReportSection section)
@@ -40,6 +159,7 @@ namespace SeasonReview
             if (json == "{}") return;
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
+            Safe(() => AddLabYoungMinutes(section, root));
             Safe(() => AddLabLeagueTop(section, root));
             var ids = root.GetProperty("ids");
             var squad = _d.Squad.Where(p => p.Minutes >= 450 && !string.IsNullOrWhiteSpace(p.Name)).ToArray();
@@ -82,6 +202,31 @@ namespace SeasonReview
                 table.Rows.Add(leader.Row);
             section.Add(new Subheading { Text = "리그에서 통한 우리 선수", Key = "lab.league.title" });
             section.Add(new Note { Text = root.GetProperty("date").GetString() + " 기준 · 같은 포지션 450분 이상 · 선수별 최고 기록만 표시 · 패스 성공률은 %" });
+            section.Add(table);
+        }
+
+        private void AddLabYoungMinutes(ReportSection section, JsonElement root)
+        {
+            if (!root.TryGetProperty("y21", out var league) || league.ValueKind != JsonValueKind.Object) return;
+            var table = new Table
+            {
+                Headers = new[] { "대표 포지션", "우리 팀", "리그", "차이(%p)" },
+                Numeric = new[] { false, true, true, true }
+            };
+            foreach (var group in _d.Squad.Where(p => p.Minutes > 0 && p.Age is > 0 and < 100).GroupBy(LabRole))
+            {
+                if (group.Key == null || group.Key == "GK" || !league.TryGetProperty(group.Key, out var row) ||
+                    row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != 2 ||
+                    row[0].ValueKind != JsonValueKind.Number || row[1].ValueKind != JsonValueKind.Number ||
+                    !row[0].TryGetInt64(out long young) || !row[1].TryGetInt64(out long total) ||
+                    total <= 0 || young < 0 || young > total) continue;
+                double mine = group.Where(p => p.Age <= 21).Sum(p => (double)p.Minutes) * 100 / group.Sum(p => (double)p.Minutes);
+                double all = young * 100.0 / total;
+                table.Rows.Add(new[] { LabRoleName(group.Key), Decimal1(mine) + "%", Decimal1(all) + "%", Signed1(mine - all) });
+            }
+            if (table.Rows.Count == 0) return;
+            section.Add(new Subheading { Text = "21세 이하 선수가 얼마나 뛰었나요?", Key = "lab.young.title" });
+            section.Add(new Note { Text = $"리그 {root.GetProperty("date").GetString()} 기준 · 나이와 출전 시간이 확인된 선수의 시즌 출전 분을 비교해요." });
             section.Add(table);
         }
 

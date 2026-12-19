@@ -78,7 +78,7 @@
     let fold=Q('#st-infmset'), bottom=container(Q('[data-fbot]')) || Q('[data-fbot]')?.closest('.st-gsx');
     const f=card('match','fm','FM 안 표시',fold?[fold]:[bottom],true);
     if (!fold) {
-      f.lastElementChild.insertAdjacentHTML('afterbegin','<p class="sv-tip">이 PC에서는 FM 안 실험 설정을 열 수 없습니다. 별도 창은 그대로 이용할 수 있습니다.</p>');
+      f.lastElementChild.insertAdjacentHTML('afterbegin','<p class="sv-tip">별도 창의 항목별 설정입니다. 항목을 누르면 표시 설정으로 이동합니다. 실제 표시 여부는 모드에 따라 달라집니다.</p>');
       if(!f.isConnected) match.appendChild(f);
     } else {
       f.classList.add('sv-infm'); fold.classList.add('st-flat');
@@ -128,7 +128,7 @@
     if (!ov.isConnected || ov.__sv || !ov.classList.contains('st-tabs')) return;
     const root=one(ov,'.st-box'),main=one(root,'.st-main'),q=one(root,'.st-q input'),esc=hooks.esc;
     const data=hooks.state.data||{};
-    const basic=()=>ov.dataset.sv2Ai==='0' || data.ai?.edition===false || /기본/.test(hooks.state.upd?.edition||'');
+    const basic=()=>true;
     css(BASE_STYLE,'sv2-style');
     arrange(ov);
     const nav=document.createElement('nav');nav.className='sv-nav';nav.setAttribute('aria-label','설정 메뉴');
@@ -145,13 +145,80 @@
     many(main,':scope > .st-sec').forEach(s=>b.appendChild(s));
     main.appendChild(b);
     const title=document.createElement('div');title.className='sv-head';
-    title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'추천값으로 되돌리기</button>';
+    title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'권장 설정으로 복원</button>';
     const home=document.createElement('div');home.className='sv-home';
     const hero=(k,tag,desc)=>'<button type="button" data-sv-go="'+k+'" class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+pitch(k==='fm')+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
-    home.innerHTML='<div class="sv-duo">'+hero('web','야고비가 FM 위에 창을 따로 띄웁니다.','팬 채팅, 비서 자막, 선수 기록 판, 위쪽 정보창의 위치와 크기를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시합니다.','선수 기록 판의 열과 득점자 카드 등 표시할 항목을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
+    home.innerHTML='<div class="sv-duo">'+hero('web','야고비가 FM 위에 창을 따로 띄웁니다.','팬 채팅, 비서 자막, 선수 기록 판, 위쪽 정보창의 위치와 크기를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시합니다.','선수 기록 판의 열과 득점자 카드 등 표시할 항목을 골라요.')+'</div><p class="sv-tip">기본판 · AI를 쓰려면 야고비 설치·관리 → 판 바꾸기 → AI판을 선택해 주세요. 세이브·기록·Y코인·카드는 유지돼요.</p><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
     main.prepend(title,home);
     const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
+    // Main settings and the in-match checklist share one owner and one event path.
+    // Keep the old full editors as drill-downs, including the lab visibility checks.
+    let combined=false, board=null, bar=null;
+    const duo=one(home,'.sv-duo'), entry=one(nav,'[data-sv-go="web"]'), original=duo.innerHTML, titleWeb=entry.innerHTML;
+    function leaveBoard() { if (board) Y.mods.ovck?.leaveSettings?.(board); }
+    function openBoard() {
+      if(!board)return;
+      board.textContent='표시 항목을 읽는 중…';
+      const ready=()=>ov.isConnected && current==='board' && !b.hidden;
+      const fail=()=>{if(ready())board.textContent='목록을 열지 못했어요. 위의 상세 설정에서 창과 FM 안 표시를 각각 확인하세요.'};
+      hooks.loadMod('ovck',()=>{
+        if(!ready())return;
+        if(!Y.ovck||!Y.mods.ovck?.mountSettings)return fail();
+        Y.mods.ovck.mountSettings(board);
+      },fail);
+    }
+    function setupDeck() {
+      const enabled=document.body.classList.contains('yg5');
+      if(!ov.isConnected || combined===enabled)return;
+      combined=enabled;
+      one(nav,'[data-sv-go="fm"]').hidden=combined;
+      if(!combined) {
+        leaveBoard();board.remove();bar.remove();bar=board=null;
+        entry.innerHTML=titleWeb;duo.innerHTML=original;
+        if(current==='board')go('web');
+        else if(current==='home')shortcuts();
+        return;
+      }
+      board=mark(document.createElement('section'),'board',true);
+      bar=document.createElement('div');
+      bar.hidden=!['board','web','fm'].includes(current);
+      board.classList.add('sv-away');
+      entry.innerHTML=icon('web')+'경기 오버레이';
+      duo.innerHTML='<button type="button" data-sv-go="web" class="sv-well sv-hero sv-bridge">'+
+        '<span class="sv-bar">'+icon('web')+'<strong>경기 오버레이</strong><span data-sv-status="web"></span><span data-sv-status="fm"></span></span>'+
+        '<span class="sv-blurb"><b>FM 위 별도 창과 FM 안 빠른 설정</b>22개 항목에서 창을 켜고, 자막·선수 기록 판·골 연출을 어디에 띄울지 고르세요.'+icon('arrow')+'</span></button>';
+      board.classList.add('sv-board');board.setAttribute('aria-label','경기 오버레이 통합 설정');
+      bar.className='sv-wide sv-deck';
+      bar.innerHTML=[['board','한눈에 보기'],['web','별도 창 상세'],['fm','FM 안 상세']].map(([k,label])=>
+        '<button type="button" data-sv-deck="'+k+'">'+label+'</button>').join('');
+      bar.onclick=e=>{const key=e.target.closest('button')?.dataset.svDeck;if(key)go(key,true)};
+      title.appendChild(bar);b.prepend(board);
+
+      css(`html[data-y7skin="yagobi-seven"] .sv-open.st-ov .st-box.sv2{
+          --sv-bg:var(--seven-bg,#0b192b);--sv-p:var(--seven-panel,#12243a);--sv-f:var(--seven-ink,#f1f6ff);--sv-m:var(--seven-dim,#c0d1e3);
+          --sv-a:var(--seven-hot,#f5b849);--sv-h:var(--seven-line,#31506a);--sv-x:var(--seven-soft,#1a3148);--bg2:var(--seven-bar,#0e2035)}
+        .st-ov .sv2 .sv-deck{display:flex;gap:4px;flex-wrap:wrap;flex:none;margin-left:auto}
+        .st-ov .sv2 .sv-head:has(.sv-deck:not([hidden])){flex-wrap:wrap}
+        .st-ov .sv2 .sv-head:has(.sv-deck:not([hidden]))>div:first-child{flex:1 1 420px}
+        .st-ov .sv2 .sv-deck button{padding:7px 11px;background:var(--sv-p);border:1px solid var(--sv-h);border-radius:8px;color:var(--sv-f);font:inherit;font-weight:650}
+        .st-ov .sv2 .sv-deck button:hover{border-color:var(--sv-a)}
+        .st-ov .sv2 .sv-deck button[aria-pressed=true]{background:var(--sv-a);color:var(--sv-bg);border-color:var(--sv-a)}
+        .st-ov .sv2 .sv-bridge{grid-column:1/-1}
+        .st-ov .sv2 .sv-bridge .sv-bar{padding-bottom:0}
+        .st-ov .sv2 .sv-bridge [data-sv-status=fm]{margin-left:0;border-left:1px solid var(--sv-h);padding-left:12px}
+        .st-ov .sv2[data-sv-page=board] .sv-body{gap:9px}
+        @media(max-height:760px){.st-ov .sv2[data-sv-page=board] .sv-kicker{display:none}.st-ov .sv2[data-sv-page=board] .sv-head{margin-bottom:7px}
+        .st-ov.st-tabs .sv2[data-sv-page=board] .st-main{padding-top:8px;padding-bottom:6px}
+        .st-ov.st-tabs .sv2[data-sv-page=board] .sv-head h2{font-size:22px;margin:2px 0}
+        .st-ov.st-tabs .sv2[data-sv-page=board] .sv-head p{font-size:13px;line-height:1.4}}`,'sv2-deck');
+      if(current==='home')shortcuts();
+    }
+    setupDeck();
+    const layoutWatch=new MutationObserver(setupDeck);
+    layoutWatch.observe(document.body,{attributes:true,attributeFilter:['class']});
+    ov.addEventListener('sv2-close',()=>{layoutWatch.disconnect();leaveBoard()},{once:true});
+
     function shortcuts() {
       const opts=[
         ['screen','font','화면 배율','[data-nszoom]',one(root,'[data-nszoom].on')?.textContent],
@@ -179,24 +246,48 @@
       if(api.sync&&basic()&&one(main,'.sv-result[data-sv-at=ai]'))api.sync();
     }
     function go(k, focus) {
-      if(!Object.hasOwn(meta,k)||k==='ai'&&basic())k='home';
+      const view=board && k==='board';
+      if((!view&&!Object.hasOwn(meta,k))||k==='ai'&&basic())k='home';
+      if(board){
+        leaveBoard();
+        bar.hidden=!['web','fm','board'].includes(k);
+        many(bar,'button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.svDeck===k?'true':'false'));
+      }
       current=k;ov.classList.remove('sv-legacy');
       many(root,'.sv-mark').forEach(n=>n.classList.remove('sv-mark'));
       if(api.hideResults)api.hideResults();
       if(q.value){q.value='';hooks.filter()}
-      one(title,'h2').textContent=meta[k][0];one(title,'p').textContent=meta[k][2];one(title,'.sv-kicker').textContent=meta[k][1];
+      const heading=view?['경기 오버레이','MATCH DISPLAY','자막·선수 기록 판·골 연출은 별도 창과 FM 안 중 한쪽만 고르세요.']:meta[k];
+      one(title,'h2').textContent=heading[0];one(title,'p').textContent=!view&&k==='fm'&&!one(root,'#st-infmset')?'이 PC에서는 FM 안 실험 설정을 열 수 없어요. 별도 창은 계속 쓸 수 있어요.':heading[2];one(title,'.sv-kicker').textContent=heading[1];
       home.hidden=k!=='home'; b.hidden=!home.hidden;
       root.dataset.svPage=k;
-      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===k?'page':'false'));
+      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===(board&&!bar.hidden?'web':k)?'page':'false'));
       many(b,'[data-sv-owner]').forEach(x=>x.classList.toggle('sv-away',x.dataset.svOwner!==k));
       const fold=one(root,'#st-infmset');
       if(fold)fold.open=k==='fm';
+      if(view)openBoard();
+      if(k==='fm'&&!fold){
+        const left=one(b,'[data-sv-owner=fm] .st-cg'),items=[['on','팬 채팅'],['cap','비서 자막'],['pp','선수 기록 판'],['goal','골 연출']];
+        if(left){
+          let box=one(left,'.sv-fallback');
+          if(!box){box=document.createElement('div');box.className='sv-fallback';left.append(box)}
+          box.replaceChildren();
+          for(const [key,label] of items){
+            const target=one(b,'[data-stovt="'+key+'"]');
+            if(!target)continue;
+            const btn=document.createElement('button');btn.type='button';btn.className='sv-btn';
+            btn.textContent=label+' · '+(target.checked?'선택됨':'선택 안 함')+'　→';
+            btn.onclick=()=>jump(target,'web');box.append(btn);
+          }
+        }
+      }
       if(api.onGroup)api.onGroup(k);
       refresh(); main.scrollTop=0;
       if(focus)one(title,'h2').focus({preventScroll:true});
     }
     function jump(s,g) {
       const target=typeof s==='string'?one(root,s):s;
+      if(board&&target===board)return go('board',true);
       const owner=section(target);
       go(owner?.dataset.svOwner||g||'home');
       if(!target||!target.isConnected)return;
@@ -211,7 +302,7 @@
     }
     root.addEventListener('click',e=>{
       const t=e.target.closest('[data-sv-go]');
-      if(t)go(t.dataset.svGo,true);
+      if(t)go(combined&&['web','fm'].includes(t.dataset.svGo)?'board':t.dataset.svGo,true);
       if(e.target.closest('[data-sv-help]'))jump('[data-nshelp]','basic');
     });
     nav.addEventListener('keydown',e=>{
@@ -234,9 +325,9 @@
     installAI(api);
     installReset(api);
     installWeight(api);
-    api.onGroup = k => { one(title,'[data-sv-reset]').hidden=k==='home'; };
+    api.onGroup = k => { one(title,'[data-sv-reset]').hidden=k==='home'||k==='board'||(k==='fm'&&!one(root,'#st-infmset')); };
     const name=typeof goSec==='string'&&Object.hasOwn(legacy,goSec)?goSec:'';
-    go(legacy[name]||'home');
+    go(board&&name==='match'?'board':legacy[name]||'home');
     if(name==='about'||name==='tools')jump('[data-nshelp]','basic');
     else if(name==='lab')jump('#st-labf','advanced');
     else if(name==='fm')jump('[data-nsfm]','basic');
@@ -285,9 +376,9 @@
         const key=n.dataset.stovt,label=n.closest('label'),s=label&&one(label,'small');
         if(!s)return;
         const hidden=mini&&key!=='goal'||normal&&!['pp','on','goal'].includes(key);
-        const reason=!n.checked?'':only?'FM 안에 표시 중이라 별도 창은 숨깁니다.':
-          hidden?(mini&&key==='cap'?'최소 모드는 긴급 자막만 허용합니다.':(mini?'최소':'기본')+' 모드에서 숨김'):
-          key==='gslive'&&strip&&!strip.checked?'골 순간 띠를 켜면 위쪽 정보창도 볼 수 있어요.':'';
+        const reason=key==='gslive'&&strip&&!strip.checked?'골 순간 띠 꺼짐 · 정보창 숨김':!n.checked?'':only?'FM 안에 표시 중이라 별도 창은 숨깁니다.':
+          hidden?(mini&&key==='cap'?'최소 모드에서는 긴급 자막만 보여요.':(mini?'최소':'기본')+' 모드에서 숨김'):
+          key==='gslive'?'골 순간 띠 켜짐 · 경기 중 표시 가능':'';
         let r=one(label,'.sv-reason');
         if(!r&&reason){r=document.createElement('div');r.className='sv-reason';s.after(r)}
         if(r){r.textContent=reason;r.hidden=!reason}
@@ -330,6 +421,8 @@
         if(seen.has(k)||!meta[g]||!name||g==='ai'&&api.basic())return;
         seen.add(k);rows.push({g,name,t,desc,id,inner,words:norm(name+' '+keys+' '+meta[g][0])});
       };
+      const desk=one(b,'.sv-board');
+      if(desk)add('web','경기 오버레이 통합 설정','FM 안 빠른 설정 FM 위 표시 야고비 창 오버레이',desk,'22개 표시 항목');
       for(const n of many(b,'[data-sttxt]')){
         const own=section(n);
         if(!own||n.closest('#st-infmset,.st-fjhide')||own.closest('.sv-layout')||n.closest('[hidden]')&&n.closest('[hidden]')!==b)continue;
@@ -457,6 +550,8 @@
       stop();saved=null;back.hidden=true;
       if(q.value!==value)q.value=value;
       const f=one(b,'#st-infmset');if(f)f.open=false;
+      const desk=one(b,'.sv-board');
+      if(desk)Y.mods.ovck?.leaveSettings?.(desk);
       b.hidden=home.hidden=title.hidden=true;view.hidden=false;
       if(dirty||changes.takeRecords().length){index=scan();dirty=false}
       const terms=val.split(/\s+/).map(norm).filter(Boolean);
@@ -472,6 +567,14 @@
         (results.length?'결과를 누르면 해당 설정으로 이동합니다. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시합니다.')+
         '</small><div class="sv-locs">'+groups.map(g=>'<button type="button" aria-pressed="'+(g===location)+'">'+(g?meta[g][0]:'전체')+'　'+(g?results.filter(x=>x.g===g).length:results.length)+'</button>').join('')+
         '</div><div class="sv-well">'+filtered.map(x=>'<button type="button" class="sv-result" data-sv-at="'+x.g+'"><span>'+icon(x.g)+meta[x.g][0]+'</span><b>'+esc(x.name)+'</b><small>'+esc(effect(x))+'</small>'+icon('right')+'</button>').join('')+'</div>';
+      if(!results.length){
+        const list=one(view,'.sv-locs');list.replaceChildren();
+        for(const hint of ['자막','화면 배율','팝업','단축키']){
+          const btn=document.createElement('button');btn.type='button';btn.textContent=hint;
+          btn.onclick=()=>{api.search(hint);q.focus()};list.append(btn);
+        }
+        main.scrollTop=0;return;
+      }
       many(view,'.sv-locs button').forEach((el,i)=>el.onclick=()=>{location=groups[i];api.search(q.value,true);one(view,'[aria-pressed=true]')?.focus()});
       many(view,'.sv-result').forEach((el,i)=>el.onclick=()=>reveal(filtered[i]));
       main.scrollTop=0;
@@ -558,8 +661,8 @@
       '.sv2 .svl .svl-pick button[aria-pressed=true]{background:var(--acc,#f2b134);color:var(--on-acc,#14100a)}' +
       '.sv2 .svl .svl-note{color:var(--muted,#b4b4b4);font-size:12px}.sv2 .svl .svl-desc{font-size:13px;display:grid;gap:3px}' +
       '.sv2 .svl-foot{border-top:1px solid var(--line,#333);font-size:12px;justify-content:flex-start;padding-block:6px}.sv2 .svl-foot button:last-child{margin-left:auto;color:var(--acc-t,var(--acc,#f2b134))}' +
-      '</style><section class="svl" aria-label="배치 미리보기">' +
-      '<div class="svl-head"><b>배치 미리보기</b><span data-svl-current></span></div>' + pitch +
+      '</style><section class="svl" aria-label="기본 배치 예시">' +
+      '<div class="svl-head"><b>기본 배치 예시</b><span data-svl-current></span></div>' + pitch +
       '<div class="svl-body">' + segment('mode', '표시 모드', modes) + segment('layout', '위쪽 정보창 배치', layouts) +
       '<div class="svl-desc" role="status" aria-live="polite"></div>' +
       '<div class="svl-note">이 그림에서만 바뀝니다. 직접 옮긴 위치와 창 크기는 생략했습니다.</div></div>' +
@@ -588,8 +691,8 @@
       var merge = /^(card|line)$/.test(read('ovmerge')) && pp;
       var state = api.hooks && api.hooks.state, live = state && state.data && state.data.liveMatch;
       var fmOnly = !!(live && live.infm === true && read('infm.only') === '1');
-      var notice = [];
-      q('[data-svl-current]').textContent = '저장값　' + modes[savedMode] + ' · ' + layouts[savedLayout];
+      var notice = ['직접 옮긴 위치와 크기는 예시에 반영되지 않아요.'];
+      q('[data-svl-current]').textContent = '저장한 모드·배치　' + modes[savedMode] + ' · ' + layouts[savedLayout];
       [].forEach.call(box.querySelectorAll('[data-svl-mode],[data-svl-layout]'), function (btn) {
         btn.setAttribute('aria-pressed', String(btn.dataset.svlMode === mode || btn.dataset.svlLayout === layout));
       });
@@ -613,7 +716,7 @@
         notice.push('위쪽 정보창은 방송 모드에서 확인할 수 있어요.');
       }
       if (fmOnly) notice.push('FM 안에서만 표시 중입니다. 그림의 별도 창은 지금 숨겨집니다.');
-      if (c.place === 'free') notice.push('실제 배치를 바꿔도 직접 옮긴 채팅 위치는 유지됩니다.');
+      if (c.place === 'free') notice.push('직접 옮긴 채팅 위치는 유지돼요.');
       var desc = q('.svl-desc');
       desc.textContent = '';
       notice.forEach(function (line) { var n = document.createElement('div'); n.textContent = line; desc.appendChild(n); });
@@ -661,7 +764,7 @@
       });
     };
     rename('data-nstheme','앱 바탕색','밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
-    rename('data-nszoom','화면 배율','글자와 버튼을 함께 키웁니다. 자동은 창 크기에 맞춥니다.');
+    rename('data-nszoom','화면 배율',window.__yagobiZoom?'글자와 버튼 크기를 조절해요. 자동은 창 크기에 맞춰요.':'글자와 버튼 크기를 함께 조절해요.');
     rename('data-nsclub','구단 색 강조','버튼과 선택 표시 등에 구단 색을 씁니다.');
     rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용합니다.');
     rename('data-nsig','FM 안 결산과 경기 표시 허용');
@@ -671,7 +774,7 @@
     rename('data-stovt="on"','팬 채팅','경기 중 팬 반응을 야고비 창에 띄워요.');
     rename('data-stovt="cap"','비서 자막','비서의 한마디를 경기 화면 위에 띄워요.');
     rename('data-stovt="pp"','선수 기록 판','우리 선수의 평점과 체력을 보여 줘요.');
-    rename('data-stovt="gslive"','위쪽 정보창','경기 정보가 4초마다 바뀌어요. 누르면 카드 넘김을 멈춰요.');
+    rename('data-stovt="gslive"','위쪽 정보창','방송 모드에서 골 순간 띠를 함께 켜면 보여요. 누르면 카드 넘김을 멈춰요.');
     rename('data-stovt="goal"','골 연출 (GOAL!)','우리 팀이 골을 넣으면 GOAL!을 띄워요. 득점자 카드는 실험 기능에서 골라요.');
     rename('data-stovt="gstrip"','골 순간 띠','골과 퇴장을 알려요. 끄면 같은 창에 뜨는 위쪽 정보창도 숨겨요.');
     rename('data-stovt="fj"','방송 패널 카드');
@@ -991,13 +1094,13 @@
         'dialog.sv2-resetBox label small{margin-left:auto;color:var(--muted);text-align:right;font-size:13px}dialog.sv2-resetBox label b{color:var(--acc-t,var(--acc))}' +
         'dialog.sv2-resetBox input{appearance:auto;accent-color:var(--acc);width:16px;height:16px;flex:none}' +
         'dialog.sv2-resetBox footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;position:sticky;bottom:0;border-top:1px solid var(--line)}' +
-        'dialog.sv2-resetBox footer span{margin-right:auto;font-size:12px;color:var(--muted)}dialog.sv2-resetBox button{background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:8px 14px;white-space:nowrap;border-radius:3px;cursor:pointer;font-size:13px}' +
+        'dialog.sv2-resetBox footer span{margin-right:auto;font-size:13px;color:var(--muted)}dialog.sv2-resetBox button{background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:8px 14px;white-space:nowrap;border-radius:3px;cursor:pointer;font-size:13px}' +
         'dialog.sv2-resetBox button:last-child{background:var(--acc);color:var(--on-acc,#17120a);font-weight:700}dialog.sv2-resetBox button:disabled{opacity:.55;cursor:default}dialog.sv2-resetBox button[hidden]{display:none}' +
         'dialog.sv2-resetBox :focus-visible{outline:2px solid var(--acc);outline-offset:2px}</style>' +
         '<header><b id="sv2-reset-heading"></b><p></p></header><div></div>' +
         '<footer><span role="status"></span><button type="button" autofocus>취소</button><button type="button" data-sv-apply>되돌리기</button></footer>';
       var list = d.querySelector('div'), cancel = d.querySelector('button'), apply = d.querySelector('[data-sv-apply]'), text = d.querySelector('[role="status"]');
-      d.querySelector('header b').textContent = details[0] + ' · 추천값으로 되돌리기';
+      d.querySelector('header b').textContent = details[0] + ' · 권장 설정으로 복원';
       try { data = plan(group); } catch (e) { data = {rows: [], error: true}; }
       d.querySelector('p').textContent = details[1] + (data.skip ? ' 설정이 불명확하거나 연동된 일부 항목은 제외했습니다.' : '');
       function selected() { return data.rows.filter(function (r) { return r.input.checked; }); }
@@ -1066,12 +1169,12 @@
   }
   const BASE_STYLE=`
 .sv-open.st-ov{display:flex!important;flex-direction:row!important;padding:0!important;align-items:stretch!important;justify-content:center!important}
-.sv-open.st-ov .st-box.sv2{translate:none!important;--sv-h:var(--hair,rgba(255,255,255,.1));--sv-f:var(--ink,#ededed);--sv-m:var(--muted,#bababa);--sv-a:var(--acc,#f2b134);--sv-s:clamp(188px,16.2vw,232px);--sv-bg:var(--bg,#121212);--sv-p:var(--panel,#1c1c1c);--sv-x:var(--soft,#242424);width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid!important;grid-template-rows:56px minmax(0,1fr);background:var(--sv-bg);color:var(--sv-f);border:0;border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;text-align:left;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px;line-height:1.48;letter-spacing:-.28px;font-variant-numeric:tabular-nums;word-break:keep-all}
+.sv-open.st-ov .st-box.sv2{translate:none!important;--sv-h:var(--hair,rgba(255,255,255,.1));--sv-f:var(--ink,#ededed);--sv-m:var(--muted,#bababa);--sv-a:var(--acc,#f2b134);--sv-s:clamp(188px,16.2vw,232px);--sv-bg:var(--bg,#121212);--sv-p:var(--panel,#1c1c1c);--sv-x:var(--soft,#242424);width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);container-type:inline-size;background:var(--sv-bg);color:var(--sv-f);border:0;border-radius:0;box-shadow:none;padding:0;margin:0;overflow:hidden;text-align:left;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px;line-height:1.48;letter-spacing:-.28px;font-variant-numeric:tabular-nums;word-break:keep-all}
 .st-ov .sv2 :is(.sv-away,[hidden],.st-nav,.st-sh,.st-none,.st-hd .cb-kicker){display:none!important}
 .st-ov .sv2 :is(button,summary,input,select,a,[tabindex]):focus-visible,.st-ov .sv2 .st-tog:focus-within{outline:2px solid var(--sv-a)!important;outline-offset:-2px}
 .st-ov .sv2 .sv-mark{box-shadow:inset 3px 0 var(--sv-a);background:color-mix(in srgb,var(--sv-a) 9%,transparent);scroll-margin:20px}
 .sv2 .sv-icon{height:18px;width:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.st-ov .sv2 .st-hd{background:var(--sv-p);color:inherit;display:flex;align-items:center;gap:24px;padding:0 20px 0 0;border-bottom:1px solid var(--sv-h);margin:0}
+.st-ov .sv2 .st-hd{min-width:0;background:var(--sv-p);color:inherit;display:flex;align-items:center;gap:24px;padding:0 20px 0 0;border-bottom:1px solid var(--sv-h);margin:0}
 .st-ov .sv2 .st-hd h2{font-weight:600;font-size:14px;line-height:56px;margin:0;padding-left:20px;width:var(--sv-s);color:var(--sv-m);border-right:1px solid var(--sv-h);flex:none}
 .st-ov .sv2 .st-hd h2:before{content:'YAGOBI';font:900 18px Arial;letter-spacing:-.4px;color:var(--sv-a);margin-right:15px}
 .st-ov .sv2 .st-hd .st-q{background:var(--sv-bg);display:flex;align-items:center;flex:0 1 480px;min-width:200px;max-width:none;height:35px;margin:0;padding:0 10px;border:1px solid var(--sv-h);border-radius:4px;gap:10px;color:var(--sv-m)}
@@ -1141,6 +1244,11 @@
 @media(max-width:1060px){.st-ov .sv2 .sv-duo,.st-ov .sv2 .sv-links,.st-ov .sv2 .sv-body{grid-template-columns:minmax(0,1fr)}.sv2 .sv-club small{display:none}.st-ov .sv2 .sv-links button{border-top:1px solid var(--sv-h)}}
 
 .sv-open.st-ov .sv2 .st-hd .sv-club{margin-right:98px}
+@container (max-width:1100px){
+  .st-ov .sv2 .st-hd,.st-ov.st-tabs .sv2 .st-body{--sv-s:174px}
+  .st-ov .sv2 .st-hd{gap:12px}.sv2 .sv-club small{display:none}
+  .st-ov .sv2 .ovk-desk .ovk-st{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;grid-auto-rows:30px}
+}
 .st-ov.st-tabs .sv2 .st-hd .st-q input:focus-visible{outline:none!important}
 .st-ov .sv2 .sv-body .st-card .st-tog .ns-sw{min-width:42px;flex:0 0 42px}
 .st-ov .sv2 .sv-body .st-card .st-link :is(span,small){white-space:normal;min-width:0;overflow-wrap:anywhere}
@@ -1172,5 +1280,42 @@
 .st-ov.st-tabs .sv2 .sv-body .st-card .om-map .om-b{font-size:11px}
 .st-ov.st-tabs .sv2 .sv-body #st-about .st-link small{white-space:normal!important;overflow-wrap:anywhere;max-width:100%;text-overflow:clip}
 .st-ov.st-tabs .sv2 .sv-body #st-about .st-link>span:nth-child(2){min-width:0;flex:1}
+.st-ov.st-tabs .sv2 :is(.sv-kicker,.sv-nav button small,.sv-club small,kbd,button.sv-btn),
+.st-ov.st-tabs .sv2[data-sv-page=screen] .sv-body :is(small,.st-fi,summary b,.seg button,.usk-mh,.usk-msg,.usk-now,.usk-seg button,.usk-act button,.st-skbtn,.ns-fmsg){font-size:clamp(13px,.72vw,14px)!important}
+.st-ov.st-tabs .sv2 .sv-kicker,.st-ov.st-tabs .sv2 .sv-nav button[aria-current=page]{color:var(--sv-f)!important}
+.st-ov .sv2 #uiskPick .usk-pv{min-height:54px}
+.st-ov .sv2 #uiskPick .usk-mc.pt .usk-card{background:#30213d!important}
+.st-ov .sv2 #uiskPick .usk-mc.pt .usk-card :is(b,small,.usk-t,.usk-by,em){color:#fff1cd!important}
+.st-ov .sv2 #uiskPick .usk-big{height:auto;min-height:250px}
+.st-ov .sv2 #uiskPick .ub-body{height:auto;min-height:220px}
+.st-ov .sv2 #uiskPick .ub-side{width:92px}
+.st-ov .sv2 #uiskPick .usk-big :is(.ub-side span,small,.ub-pill,.ub-top b,.ub-btn,.ub-ph b),.st-ov .sv2 #uiskPick .usk-big{font-size:13px!important}
+.st-ov .sv2 #uiskPick .ub-time{color:var(--i)!important}
+.st-ov .sv2 .ns-fcustom{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.st-ov .sv2 .ns-fcustom input{flex:1 1 180px;min-width:0}
+.st-ov .sv2 .sv-fallback{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,260px));gap:10px;padding:12px 0 18px}
+.st-ov .sv2 .sv-fallback .sv-btn{padding:14px;text-align:left;background:var(--sv-x);font-size:14px}
+.st-ov.st-tabs .sv2 :is(.sv-find small,.sv-total,.sv-reason,.sv-links span,[data-sv-status],.sv-load,.svl-note,.svl-foot button,.svl-head span,.st-note,.st-ai),
+.st-ov.st-tabs .sv2 .sv-body .st-card :is(.st-opt small,.st-tog small,.st-link small,.st-fi,.seg button,.st-tip li,.st-tip small,.st-acts button,summary b){font-size:13px!important}
+.st-ov.st-tabs .sv2 .sv-deck button[aria-pressed=true]{background:var(--sv-x)!important;color:var(--sv-f)!important;box-shadow:inset 0 -3px var(--sv-a);border-color:var(--sv-a)}
+.st-ov.st-tabs .sv2 .sv-body :is([data-stwhen],.st-ovgh button,.om-r button.on,.ovk-dt[aria-expanded=true]){background:var(--sv-x)!important;color:var(--sv-f)!important;box-shadow:inset 0 -2px var(--sv-a)}
+.st-ov.st-tabs .sv2 .sv-body :is(summary small,summary b,summary .st-fi,.st-ovgh,.st-ovgh button,.om-ch button,.om-off,.om-r em,.st-labf small,.ifs-state b){font-size:13px!important}
+.st-ov.st-tabs .sv2 .sv-body :is(.sv-reason,.st-warn,.om-r em,.om-r button.on,.om-off,.st-tip small,.ifs-state b,.st-gsx small){color:var(--sv-f)!important;font-weight:700}
+@media(min-width:1061px){
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])){grid-template-rows:min-content min-content 1fr}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) .sv-perf{grid-column:1!important;grid-row:1/span 3!important}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) .st-ctac{grid-area:1/2!important}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) .sv-card[data-sv-owner=advanced]{grid-area:2/2!important}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) #st-labf{grid-area:3/2!important}
+}
+.st-ov.st-tabs .sv2 .sv-body .st-card:has(.st-omf[open]){grid-column:1/-1!important}
+.st-ov .sv2 .st-omw .om-z:first-child{justify-content:flex-start}
+.st-ov .sv2 .st-omw :is(.om-z.soft,.om-gs){align-items:flex-start}
+.st-ov .sv2 .st-omw .om-goal span{color:white}
+@container (min-width:790px){.st-ov .sv2 .st-omw .om-g{grid-template-columns:minmax(0,min(58%,590px)) minmax(0,1fr)}}
+.st-ov .sv2 .st-omw .om-z.soft span{max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.st-ov.st-tabs .sv2 .st-omw :is(.om-h small,.om-h button,.om-b span,.om-r b,.om-ch button,.om-ch i,.om-r .primary){font-size:13px!important}
+.st-ov.st-tabs .sv2 #st-infmset :is(small,.ifs-state button,.ifs-ck,.ifs-pref small,.ifs-set,.ifs-look,.ifs-look span,.ifs-set span,.ifs-perf-data,.ifp-play,.ifp-foot span){font-size:13px!important}
+.st-ov .sv2 .ns-fmsg:not(:empty){flex:1 0 100%;white-space:normal;overflow-wrap:anywhere}
 `;
 })();

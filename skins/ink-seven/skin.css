@@ -1,0 +1,477 @@
+/* 먹빛 · 운영체제 기본 서체 */
+body {
+ --i-serif:"Noto Serif KR",Georgia,"AppleMyungjo","Batang","바탕",serif;
+ --i-gold:#efc477;--i-brass:#ad8a50;--i-edge:#78613e;--i-warm:#332f25;
+ --i-key:#211908;--i-slab:#262622;--i-rule:#414139;--i-seal:#9f352b;
+ --i-red:#ffab91;--i-jade:#9dd5bc;--i-shadow:#0003;--i-grain:#f4dcb104;
+ --i-wash:#b9873012;
+ --i-paper:repeating-linear-gradient(93deg,var(--i-grain) 0 1px,transparent 1px 4px,transparent 5px 9px);
+ --i-ridge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 200' preserveAspectRatio='none'%3E%3Cg fill='%23bf9451'%3E%3Cpath opacity='.12' d='M0 46l17 9 27-22 8 2 5-6 26 24 9-1 26 20 8-2 38 22 14-3 21 15 39-29 11 9 11-3 26 27 21-8 31 18 40-7 56 20 55-17 20 2 30-14 14 1 17-15 9 3 27-20 27 3 48-31 20 1 27-20 28 25 24-11 18 4 12-8v166H0Z'/%3E%3Cpath opacity='.13' d='M0 98l33-32 10 12 12-3 47 33 9-4 19 9 25-4 43 26 44-14 22 11 8-4 52 12 78 8 48-4 36-13 34 4 46-25 11 3 46-31 34 5 18-20 31 5 30-26 16 7 32-33 16 8v162H0Z'/%3E%3Cpath opacity='.14' d='M0 87l27 13 9-4 64 44 11-1 21 8 12-4 54 10 39-9 43 20 56 2 44-6 31 6 85-7 40-15 41 3 43-17 18 4 46-20 29 1 45-29 10 4 32-21v131H0Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23dbac60' opacity='.44'%3E%3Cpath d='M0 46l17 9 27-22 8 2 5-6 26 24 9-1 26 20 8-2 38 22 14-3 21 15m325 0 29-1 17-15 9 3 27-20 27 3 48-31 20 1 27-20 28 25 24-11 18 4 12-8M0 87l27 13 9-4 64 44 11-1 21 8 12-4 54 10m448-24 38-15 29 1 45-29 10 4 32-21'/%3E%3Cpath d='M28 133h38m-25 5h64m34-25h47m537 22h46m-84 7h65M241 170h52m203 1h95'/%3E%3C/g%3E%3C/svg%3E");
+ --i-land:linear-gradient(var(--i-veil,#1617182e),var(--i-veil,#1617182e)),var(--i-ridge) center bottom/100% 78% no-repeat,radial-gradient(ellipse at 50% 105%,var(--i-wash),transparent 73%),var(--i-paper),var(--panel);
+ --i-lip:inset 0 1px var(--i-edge),0 2px 6px var(--i-shadow);
+ --i-head:linear-gradient(100deg,var(--i-wash),transparent 68%),var(--i-slab);
+ --i-plate:linear-gradient(100deg,#e5b561,#f9da94 49%,#dfae5a);
+ --i-tab:#261b0e;
+}
+html[data-theme=black] body {
+ --i-gold:#ffd481;--i-brass:#b79860;--i-edge:#665333;--i-warm:#292318;
+ --i-slab:#181816;--i-rule:#32322f;--i-grain:#fff6cc03;--i-wash:#ce922615
+}
+html[data-theme=light] body {
+ --i-gold:#784807;--i-brass:#916633;--i-edge:#b3915e;--i-warm:#f7e7c5;
+ --i-veil:#fffaf04d;--i-key:#fffaf0;--i-slab:#f7f1e2;--i-rule:#dbd2be;--i-grain:#54330f05;
+ --i-wash:#ba7a1314;--i-shadow:#3d260f12;--i-red:#932e22;--i-jade:#165644;
+ --i-plate:linear-gradient(95deg,#3b3022,#211e18);--i-tab:#ffe6ab
+}
+body.v6.yg5 {
+ --y5-accent:var(--i-gold);--y5-radius:2px;--y5-soft:var(--soft);--y5-muted:var(--muted);
+ --y5-line:var(--i-rule);--y5-edge:clamp(12px,1.12vw,26px);--r:3px;
+ font-variant-numeric:tabular-nums; background:var(--i-paper),var(--bg)!important;
+ scrollbar-color:var(--i-edge) transparent
+}
+body.yg5 :is(#y5Desk,#y5Match,#y5Rail,#y5Nav,#y5Lounge,#y5Guide,.lh-home) :focus-visible{outline:2px solid var(--i-gold)!important;outline-offset:-2px}
+body.yg5 :is(.toast,.thq-pop,.st-card,.st-panel,.sv2,.tw-box,.pd-sec,.g61-panel,.gx7-box,.lr-card,.lr-bcard,.mt-panel,.card,#drawerCard):not(.paper){
+ border-radius:3px!important;border-color:var(--line);box-shadow:var(--i-lip)
+}
+body.yg5 :is(.card>h3,.g61-head,.lr-cap,.st-head,.pd-sec>h3,.tw-box>h3,.mt-panel>h3){
+ font-family:var(--i-serif);color:var(--ink);border-left:3px solid var(--i-brass);padding-left:10px
+}
+body.yg5 :is(#toasts .toast,#toasts .toast p,#toasts .toast em,.tf-pill,.thq-pop>b,footer small){font-size:13px!important}
+#thqPop>b{order:-2}
+#thqPop [data-thq=ink-seven]{order:-1;color:var(--i-gold);border-left:3px solid var(--i-brass)}
+/* 책갈피와 가름선 */
+body.v6.yg5>header.top {
+ background:linear-gradient(90deg,var(--i-warm),transparent 24%),var(--i-paper),var(--bg2)!important;
+ border:0!important;border-bottom:1px solid var(--i-edge)!important;box-shadow:inset 0 -3px var(--bg2),inset 0 -4px var(--i-edge)!important
+}
+body.v6.yg5 .top .brand{gap:12px;align-items:center}
+body.v6.yg5 .top #club{color:var(--ink)!important;font:800 clamp(16px,1.04vw,21px)/1.3 var(--i-serif)!important;letter-spacing:-.04em}
+body.v6.yg5 .top #sub{color:var(--muted)!important;font-size:13px!important;opacity:1}
+body.v6.yg5 .top .state :is(button,.date,.live-dot){
+ background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:2px!important;
+ color:var(--ink)!important;font-size:13px!important;box-shadow:none!important
+}
+body.v6.yg5 .top .state :is(small,b,span,i){font-size:13px!important;opacity:1}
+body.v6.yg5 .top .state button:hover{background:var(--i-warm)!important;border-color:var(--i-edge)!important}
+body.v6.yg5 .top .state .live-dot.on{color:var(--i-jade)!important}
+body.v6.yg5 .top .state .date{color:var(--i-gold)!important}
+body.v6.yg5 #y5Nav{gap:clamp(2px,.45vw,11px);align-items:stretch}
+body.v6.yg5 #y5Nav button{border-radius:0;position:relative;letter-spacing:.015em;font:750 clamp(15px,1.04vw,19px)/1.2 var(--i-serif);height:auto;margin:0 0 4px;padding:6px clamp(8px,1vw,22px)}
+body.v6.yg5 #y5Nav button[aria-current]{
+ background:var(--i-plate)!important;color:var(--i-tab)!important;
+ box-shadow:inset 4px 0 #0002,inset -4px 0 #0002,inset 0 -3px #0002!important
+}
+body.v6.yg5 #y5Nav button[aria-current] :is(svg,small){color:inherit}
+body.v6.yg5 #y5Nav button[aria-current]::after{
+ content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:var(--i-tab);border:1px solid var(--i-brass)
+}
+body.v6.yg5 #y5Rail{padding:5px 0;min-height:42px;margin:0 0 clamp(7px,.9vh,12px);border-bottom-color:var(--i-edge)}
+body.v6.yg5 #y5Rail button{border-radius:1px;font-weight:600}
+body.v6.yg5 #y5Rail .y5-tabs button[aria-current],body.v6.yg5 #main #rsubs button.on{
+ background:var(--i-warm);box-shadow:inset 0 -2px var(--i-brass);color:var(--i-gold);font-weight:800
+}
+body.v6.yg5 #y5Rail kbd{background:var(--panel);border-radius:2px;border-color:var(--line);color:var(--muted)}
+@media(max-width:1550px){
+ body.v6.yg5:not(.y5-town)>header.top{gap:5px}
+ body.v6.yg5 #y5Nav button{padding-inline:7px;gap:4px}
+ body.v6.yg5>header.top>.state{gap:3px}
+ body.v6.yg5 .top .state :is(button,.date,.live-dot){padding-inline:6px!important}
+ body.v6.yg5 #y5Rail{margin-bottom:7px;padding-block:3px}
+ body.v6.yg5 #y5Rail .y5-tabs button{padding-inline:7px}
+}
+@media(min-width:1161px){
+ body.v6.yg5>.layout>.content #main{max-width:2420px!important}
+ body.v6.yg5 #y5Desk:is(.yd-team,.yd-home),body.v6.yg5.y5-match-short #main #y5Match{
+ height:clamp(530px,calc(100dvh - 123px),1280px);max-width:none
+ }
+}
+@media(min-width:1161px) and (max-height:820px){
+ body.v6.yg5 #y5Desk:is(.yd-team,.yd-home),body.v6.yg5.y5-match-short #main #y5Match{height:clamp(525px,calc(100dvh - 112px),700px)}
+}
+/* 장정과 낙관. 번호와 표 내용은 모두 원래 요소에 있다. */
+body.v6.yg5 #y5Desk{
+ --yd-strong:var(--i-gold);--yd-hit:var(--i-warm);--yd-met:var(--i-brass);
+ --yd-gap:clamp(8px,.76vw,18px);--yd-p:clamp(10px,.86vw,20px);
+ --yd-unit:clamp(13px,.82vw,18px)
+}
+body.v6.yg5 #y5Desk .y5-panel,body.yg5 #y5Match .ym-panel,body.yg5 :is(.y5l-panel,.lh-card,.lb-tile,.lb-card){
+ background:var(--panel);border:1px solid var(--line);border-radius:2px;box-shadow:var(--i-lip)
+}
+body.yg5 #y5Desk .y5-head,body.yg5 #y5Match .ym-panel>header{
+ background:var(--i-head);border-bottom:1px solid var(--line);
+ min-height:clamp(35px,4.7vh,54px);gap:clamp(7px,.55vw,14px);padding-block:4px
+}
+body.yg5 #y5Desk .y5-head>i {
+ display:grid;place-items:center;flex:none;width:1.9em;height:1.72em;
+ background:var(--i-seal);color:#fff4d6;border-radius:3px 1px 4px 2px;
+ box-shadow:inset 0 0 0 2px var(--i-seal),inset 0 0 0 3px #fddfb6bc;
+ font:700 clamp(13px,.85vw,18px)/1 var(--i-serif);letter-spacing:.03em;transform:rotate(-3deg)
+}
+body.yg5 #y5Desk .y5-head>strong,body.yg5 #y5Match .ym-panel>header h3,body.yg5 :is(.y5l-h strong,.lh-title h3,.lh-top h2,.y5l-top strong){
+ font:800 clamp(15px,.98vw,20px)/1.35 var(--i-serif);letter-spacing:-.04em;color:var(--ink)
+}
+body.yg5 #y5Desk .y5-head>strong,body.yg5 #y5Match .ym-panel>header h3{
+ display:flex;align-items:center;gap:.72em;flex:1;white-space:nowrap
+}
+body.yg5 #y5Desk .y5-head>strong::after,body.yg5 #y5Match .ym-panel>header h3::after{
+ content:"";flex:1;height:4px;background:linear-gradient(90deg,var(--i-edge),var(--i-rule)) left center/100% 1px no-repeat;
+ border-left:3px solid var(--i-brass)
+}
+body.v6.yg5 #y5Desk .y5-head button,body.yg5 #y5Match :is(header,footer) button,body.yg5 #y5Lounge .y5l-top button{
+ font-size:max(13px,.96em);border-radius:2px;background:var(--panel);color:var(--i-gold);border:1px solid var(--i-edge);padding:3px 8px
+}
+body.v6.yg5 #y5Desk .y5-head button:hover,body.yg5 #y5Match :is(header,footer) button:hover,body.yg5 #y5Lounge .y5l-top button:hover{background:var(--i-warm);text-decoration:underline}
+body.yg5 #y5Desk :is(.yd-sort,.yd-label){border-radius:1px;color:var(--muted);background:var(--i-slab)}
+body.yg5 #y5Desk .yd-sort{border-color:var(--line);color:var(--ink);font-size:max(13px,1em)}
+body.yg5 #y5Desk :is(.yd-standing,.yd-person,.yd-row){border-bottom-color:var(--i-rule)}
+body.yg5 #y5Desk :is(.yd-label,.yd-leaders .yd-row:first-child){font-weight:650;color:var(--muted);border-bottom:1px solid var(--i-edge)}
+body.yg5 #y5Desk :is(.yd-league,.yd-roster) .yd-body{padding-top:0}
+body.yg5 #y5Desk .yd-standing{min-height:2.08em}
+body.v6.yg5 #y5Desk button.yd-person:is(:hover,[aria-pressed=true]),body.v6.yg5 #y5Desk .yd-mine,body.yg5 #y5Lounge .y5l-now{
+ color:var(--ink);background:var(--i-warm);box-shadow:inset 3px 0 var(--i-gold),inset 0 1px var(--i-edge),0 1px var(--i-edge)
+}
+body.yg5 #y5Desk .yd-mine :is(b,span:nth-child(2)),body.yg5 #y5Desk .yd-person[aria-pressed=true]>span:first-child,body.yg5 #y5Desk .yd-order{color:var(--i-gold)}
+body.yg5 #y5Desk .yd-person>span:first-child>i{font-family:var(--i-serif);color:var(--muted);font-weight:700}
+body.yg5 #y5Desk .yd-label.yd-standing{letter-spacing:-.04em}
+body.yg5 #y5Desk .yd-track,body.yg5 .y5l-rail,body.yg5 #y5Match .ym-bars span {
+ height:clamp(5px,.58vh,9px);border-radius:1px;background:var(--line)
+}
+body.yg5 #y5Desk .yd-track i,body.yg5 #y5Match .ym-bars span i,body.yg5 .y5l-rail>i{
+ background:linear-gradient(90deg,var(--i-edge),var(--i-gold));border-radius:0
+}
+body.yg5 #y5Desk .yd-track i{box-shadow:inset -2px 0 var(--i-gold)}
+body.yg5 #y5Desk .yd-years span{border-width:4px}
+body.yg5 #y5Desk .yd-years .yd-term{border-color:var(--i-brass)}
+body.yg5 #y5Desk .yd-axis{color:var(--muted)}
+body.yg5 #y5Desk .y5-chart circle:last-child{fill:var(--i-gold)}
+body.yg5 #y5Desk .yd-form i,body.yg5 #y5Match .ym-form b{
+ font-size:max(13px,.87em);border-radius:2px;color:#faf4e4;background:#53504c;text-align:center
+}
+body.yg5 #y5Desk .yd-form [data-res=W],body.yg5 #y5Match .ym-form .ym-W{background:#1a5b4d;color:#ecfff4}
+body.yg5 #y5Desk .yd-form [data-res=L],body.yg5 #y5Match .ym-form .ym-L{background:#903f34;color:#fff4e8}
+/* 두 팀과 선수 인물란 */
+body.v6.yg5 #y5Desk .y5-hero,body.yg5 #y5Match .ym-hero,body.yg5 .lh-home .lh-hero,body.yg5 .y5l-hero{
+ background:var(--i-land);border:1px solid var(--i-brass);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--i-edge);
+ color:var(--ink);border-radius:2px
+}
+body.yg5 #y5Desk .y5-hero .y5-head{background:var(--i-head);margin:4px 4px 0;padding-inline:calc(var(--yd-p) - 4px);border-bottom-color:var(--i-edge)}
+body.yg5 #y5Desk .yd-vs b,body.yg5 #y5Match .ym-side>b,body.yg5 #y5Match .ym-side div>b,body.yg5 #y5Desk .yd-bio strong{
+ font-family:var(--i-serif);font-weight:800;color:var(--ink);letter-spacing:-.035em
+}
+body.yg5 #y5Desk .yd-vs strong,body.yg5 #y5Match .ym-score strong{
+ font:700 clamp(26px,2.2vw,54px)/1 var(--i-serif);letter-spacing:-.04em;color:var(--i-gold)
+}
+body.yg5 #y5Desk .yd-vs>div:nth-child(2){border-inline:1px solid var(--i-edge);padding-inline:1em;gap:.5em}
+body.yg5 #y5Desk .yd-next .yd-row{border-top:1px solid var(--i-edge);margin-inline:-4px;padding:4px 5px 3px;background:var(--panel)}
+body.yg5 #y5Desk.yd-home .yd-kpis{gap:0}
+body.yg5 #y5Desk.yd-home .yd-num{
+ background:var(--i-paper),var(--i-slab);border-radius:0;border:1px solid var(--line);border-block:1px solid var(--i-edge);border-right:0;
+ box-shadow:inset 0 3px var(--panel),inset 0 -3px var(--panel),inset 0 4px var(--i-rule),inset 0 -4px var(--i-rule);
+ gap:3px
+}
+body.yg5 #y5Desk.yd-home .yd-num:last-child{border-right:1px solid var(--line)}
+body.yg5 #y5Desk .yd-num strong{font-family:var(--i-serif);font-weight:700;line-height:1.1}
+body.yg5 #y5Desk.yd-home .yd-num:first-child strong{color:var(--i-gold)}
+body.yg5 #y5Desk .yd-kpis .yd-num:nth-child(2){
+ background:var(--i-plate);border-color:var(--i-edge);box-shadow:inset 0 0 0 4px #0002,inset 0 0 0 5px #956f37
+}
+body.yg5 #y5Desk .yd-kpis .yd-num:nth-child(2) :is(span,strong){color:var(--i-tab)}
+body.yg5 #y5Desk.yd-team .yd-profile .yd-body{gap:.6em;padding-block:.8em}
+body.yg5 #y5Desk.yd-team .yd-kpis{gap:5px;height:auto}
+body.yg5 #y5Desk.yd-team .yd-num{border-color:var(--i-edge);padding:.5em 4px;background:var(--panel)}
+body.yg5 #y5Desk .yd-bio{padding-left:.55em}
+body.yg5 #y5Desk .yd-bio strong{font-size:clamp(21px,1.68vw,38px)}
+body.yg5 #y5Desk .yd-bio>div>span:first-child{font-size:max(13px,.93em);font-weight:650;color:var(--muted)}
+body.yg5 #y5Desk .yd-bio .yd-piece{color:var(--i-gold);border-top:1px solid var(--i-edge);padding-top:.45em}
+body.yg5 #y5Desk .y5-shirt{color:#ffe7b7;filter:drop-shadow(0 4px 3px #110e0640)}
+body.yg5 #y5Desk .y5-shirt text{stroke:#401f18}
+@media(min-width:1161px) and (max-width:1600px),(max-height:820px) {
+ body.v6.yg5 #y5Desk{--yd-gap:8px;--yd-p:10px}
+ body.yg5 #y5Desk .yd-standing{min-height:1.84em}
+ body.yg5 #y5Desk .yd-vs>div:nth-child(2){padding-inline:.56em;gap:4px}
+ body.yg5 #y5Desk .y5-head{padding-block:3px;min-height:33px}
+ body.yg5 #y5Desk .y5-hero .y5-head{min-height:30px;padding-block:2px}
+ body.v6.yg5 #y5Desk .y5-head button{padding:2px 6px}
+ body.yg5 #y5Desk.yd-team .yd-profile .yd-body{padding-block:5px}
+ body.yg5 #y5Desk .yd-bio{padding-left:0}
+ body.yg5 #y5Desk .yd-bio strong{font-size:19px}
+ body.yg5 #y5Desk.yd-team .yd-num{padding:4px}
+ body.v6.yg5 #y5Desk .yd-person{min-height:1.84em}
+ body.yg5 #y5Desk .yd-race .yd-row{min-height:1.45em}
+ body.yg5 #y5Desk .yd-sort{padding:2px}
+ body.yg5 #y5Desk .yd-next .yd-row{padding:1px 5px}
+}
+/* 경기 수첩. 포메이션의 좌표와 선수 버튼 크기는 원본 그대로. */
+body.v6.yg5 #main #y5Match {
+ --ym-a:var(--i-gold);--ym-b:var(--i-jade);--ym-route:var(--i-gold);--ym-head:var(--i-slab);
+ --ym-gap:clamp(8px,.77vw,18px);--ym-tint:var(--i-warm);--ym-pad:clamp(10px,.87vw,21px)
+}
+body.yg5 #y5Match .ym-hero :is(header,footer,small,span,strong){color:var(--ink)}
+body.yg5 #y5Match .ym-hero header{border-bottom:1px solid var(--i-edge);font-family:var(--i-serif)}
+body.yg5 #y5Match .ym-hero header strong:before{background:var(--i-seal);border-radius:1px;transform:rotate(45deg)}
+body.yg5 #y5Match .ym-hero footer{border-top:1px solid var(--i-edge);color:var(--ink);background:var(--panel);padding-inline:.5em;margin:0 -5px 4px}
+body.yg5 #y5Match .ym-hero .ym-score strong{color:var(--i-gold);font-size:clamp(27px,2.48vw,56px)}
+body.yg5 #y5Match .ym-score{padding-inline:.95em;border-inline:1px solid var(--i-edge)}
+body.yg5 #y5Match .ym-side small{color:var(--ink)}
+body.yg5 #y5Match .ym-pitch {
+ --i-turf:#182f2a;
+ background:var(--i-paper),repeating-linear-gradient(90deg,#e0be8110 0 8.33%,transparent 8.33% 16.66%),radial-gradient(ellipse,#294239,var(--i-turf) 80%);
+ border:1px solid var(--i-edge);outline:1px solid var(--line);outline-offset:3px;border-radius:1px
+}
+html[data-theme=black] body.yg5 #y5Match .ym-pitch{--i-turf:#101c1a}
+body.yg5 #y5Match .ym-pitch svg{color:#ebcc90;opacity:.57}
+body.yg5 #y5Match .ym-pitch button>i{
+ font:800 clamp(13px,4cqh,19px)/1 var(--i-serif);
+ color:#261c0f;background:#f6d58c;border:1px solid #f5dca6;
+ border-radius:2px 2px 44% 44%;box-shadow:inset 0 0 0 2px #403525,inset 0 0 0 3px #f5dca6,0 3px 4px #08070155
+}
+body.yg5 #y5Match .ym-pitch button:first-of-type>i{color:#fff3db;background:#96382d;border-color:#ffdeb2}
+body.yg5 #y5Match .ym-pitch button>b{color:#fffaed;background:#172a25;padding-inline:4px;text-shadow:none;font-weight:650;line-height:1.23}
+body.yg5 #y5Match .ym-pitch button>small{font-size:max(13px,.87em);background:#16221d;color:#ffda92;border-radius:1px;line-height:1.15}
+body.yg5 #y5Match .ym-pitch button:hover:enabled>i{outline:2px solid #ffe3a5;outline-offset:2px}
+body.yg5 #y5Match .ym-bars span+em+span i{background:linear-gradient(90deg,var(--i-jade),#508174)}
+body.yg5 #y5Match .ym-league th,body.yg5 #y5Match .ym-men>div{background:var(--i-slab);border-bottom:1px solid var(--i-edge)}
+body.yg5 #y5Match :is(.ym-league tr.ours td,.ym-dates button[aria-pressed=true]){color:var(--i-gold)}
+body.yg5 #y5Match .ym-results strong{border-radius:1px;border-inline:1px solid var(--i-edge)}
+body.yg5 #y5Match .ym-league :is(th,td){height:clamp(26px,4.42vh,49px)}
+body.yg5 #y5Match .ym-col .ym-check b{color:var(--ink)}
+body.yg5 #y5Match .ym-panel>header h3:before,body.yg5 .y5l-h strong:before,body.yg5 .lh-title h3:before{
+ content:"";display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:var(--i-seal);outline:1px solid var(--i-brass);outline-offset:2px;margin:0 2px;flex:none
+}
+@media (max-width:1450px){
+ body.yg5 #y5Match .ym-score{padding-inline:6px}
+ body.yg5 #y5Match .ym-pitch button{gap:1px}
+ body.yg5 #y5Match .ym-side div>b{font-size:15px}
+}
+/* 기록실 홈의 장정만, 기록 원본과 결산 지면은 그대로. */
+body.v6.yg5 #view-lobby .lh-home{max-width:2100px;font-size:clamp(13px,.82vw,18px)}
+body.yg5 #view-lobby .lh-card{border-radius:2px}
+body.yg5 #view-lobby .lh-hero{background:var(--i-land);border-color:var(--i-brass)}
+body.yg5 #view-lobby .lh-cup circle:first-child{fill:var(--bg2);stroke:var(--i-brass)}
+body.yg5 #view-lobby .lh-cup circle:nth-child(2){stroke:var(--i-brass)}
+body.yg5 #view-lobby .lh-cup path:last-child{fill:var(--i-seal)}
+body.yg5 #view-lobby .lh-hero h3{font:800 clamp(22px,1.46vw,36px)/1.38 var(--i-serif);letter-spacing:-.05em;color:var(--ink)}
+body.yg5 #view-lobby .lh-hero .lh-result strong{font-family:var(--i-serif);color:var(--i-gold)}
+body.yg5 #view-lobby .lh-title h3{display:flex;align-items:center;gap:12px}
+body.yg5 #view-lobby .lh-title{border-bottom:3px double var(--i-edge)}
+body.yg5 #view-lobby :is(.lh-game,.lb-nums>div,.lh-home button,.lh-row small){border-radius:2px}
+body.yg5 #view-lobby .lh-hero button.lh-open{background:var(--i-gold);color:var(--i-key);border:1px solid var(--i-edge)}
+body.yg5 #view-lobby .lh-row.lh-current{background:var(--i-warm);box-shadow:inset 3px 0 var(--i-brass)}
+body.yg5 #view-lobby .lb-nums>div{border-top:2px solid var(--i-brass)}
+body.yg5 #view-lobby .lb-nums b{font-family:var(--i-serif);color:var(--i-gold)}
+body.yg5 #view-lobby .lh-home :is(small,.lh-labels,.lh-row,.lh-stats>div,.lh-title span,.lh-guide,.lh-scope,.lh-top span,.lh-game em,.lb-nums em,.lb-tile span,.lb-cd em,.lb-card small){font-size:clamp(13px,.76vw,16px)!important;opacity:1}
+body.yg5 #view-lobby .lh-home .lh-card button{font-size:clamp(13px,.78vw,17px)}
+body.yg5 #view-lobby .lh-home .lh-hero small{color:var(--i-gold)}
+body.yg5 #view-lobby .lb-tile:hover{background:var(--i-warm);border-color:var(--i-brass)}
+@media(min-width:1650px){
+ body.yg5 #view-lobby .lh-home .lh-card{min-height:clamp(265px,25dvh,370px);padding:clamp(18px,1.3vw,33px)}
+ body.yg5 #view-lobby .lh-home .lh-row{min-height:clamp(40px,4.05vh,62px)}
+ body.yg5 #view-lobby .lh-home .lh-grid{gap:clamp(12px,.8vw,20px)}
+ body.yg5 #view-lobby .lh-home .lb-tile{min-height:clamp(75px,7.4vh,110px);align-content:center}
+}
+/* 라운지 — 신문 지면을 펼친 책상. 종이색·제호와 판형을 분리한다. */
+body.yg5 #y5Lounge{max-width:none;--yl-line:var(--i-rule);--yl-tone:var(--i-warm);--yl-hi:var(--i-gold)}
+body.yg5 #y5Lounge .y5l-h{border-bottom:3px double var(--i-edge)}
+body.yg5 #y5Lounge .y5l-h strong{gap:.62em}
+body.yg5 #y5Lounge .y5l-h button{color:var(--i-gold);padding-inline:0}
+body.yg5 #y5Lounge .y5l-panel{background:var(--i-head)}
+body.yg5 #y5Lounge .y5l-now{padding-inline:5px;border-radius:0}
+body.yg5 #y5Lounge .y5l-rank:not(.y5l-now) i,body.yg5 #y5Lounge .y5l-pair .y5l-rail:last-of-type i{background:var(--faint)}
+body.yg5 #y5Lounge .y5l-pair .y5l-rail:last-of-type i{background:var(--i-jade)}
+body.yg5 #y5Guide .y5l-stripes{background:var(--i-paper)}
+body.yg5 #y5Guide .y5l-hero .y5l-stats>div+div{border-color:var(--i-edge)}
+body.yg5 #view-story :is(.ch6-bar,.ol-vhead,.ofjump){
+ border:1px solid var(--line);border-radius:1px;background:var(--i-slab)!important;color:var(--muted)!important
+}
+body.yg5 #view-story .ch6-bar{background:var(--i-head)!important;border-block:3px double var(--i-edge)}
+body.yg5 #view-story .ch6-issue{border-left:4px solid var(--i-seal);color:var(--ink);font:800 clamp(15px,1vw,21px)/1.35 var(--i-serif)}
+body.yg5 #view-story :is(.ch6-bar,.ol-vhead,.ofjump) :is(button,small,i,span,b:not(.ch6-issue)){
+ font-size:clamp(13px,.75vw,16px)!important;color:inherit;opacity:1
+}
+body.yg5 #view-story :is(.ch6-bar,.ol-vhead,.ofjump) button{
+ color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:2px!important
+}
+body.yg5 #view-story :is(.ch6-bar,.ol-vhead,.ofjump) button:is(.on,:hover:enabled){
+ color:var(--i-key)!important;background:var(--i-gold)!important;border-color:var(--i-edge)!important
+}
+body.yg5 #view-story :is(.ch6-bar,.ol-vhead,.ofjump) button :is(b,small,i){color:inherit!important;opacity:1!important}
+body.yg5 #view-story .ol-spread{box-shadow:0 10px 28px var(--i-shadow),0 0 0 5px var(--bg2),0 0 0 6px var(--i-edge)}
+body.yg5 #view-story .ol-s-daily{--i-print:#2b231a;--i-press:#882d1e;color:var(--i-print);background-color:#f2e8d3}
+body.yg5 #view-story .ol-s-daily :is(.ol-mast,.ol-folio,.ol-ihd){border-color:#75522f}
+body.yg5 #view-story .ol-s-daily .ol-folio{border-bottom:3px double #735730}
+body.yg5 #view-story .ol-s-daily .ol-title h1{color:var(--i-print);letter-spacing:-.035em}
+body.yg5 #view-story .ol-s-daily .ol-secbar b{background:#8a3729;color:#fff3d9}
+body.yg5 #view-story .ol-s-daily :is(.ol-lead h2,.ol-ihd){font-family:var(--i-serif);color:var(--i-print)}
+body.yg5 #view-story .ol-s-daily :is(.ol-by,.ol-folio,.ol-scrapb,.ol-iby,.ol-ikick,.ol-secbar,.ol-rh,.ol-stand,.ol-dl,.ol-rep small,.ol-ini){font-size:max(13px,.79vw)!important}
+@media(max-width:1450px){
+ body.yg5 #y5Lounge{--yl-pad:10px;--yl-gap:9px}
+ body.yg5 #y5Lounge .y5l-h{min-height:36px}
+ body.yg5 #y5Lounge .y5l-h button{gap:2px}
+ body.yg5 #view-story .ol-vhead{flex-wrap:wrap}
+}
+/* 기본 골·비서·팬 채팅과 기록 판 테두리 */
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gw.gs-band:not([class*=" gi-"]) {
+ --g1:var(--panel);--g2:var(--i-slab);--gt:var(--ink);--gs:var(--i-edge);
+ --tc:var(--i-brass)!important;--b1:var(--i-gold);--b2:var(--ink);--b3:var(--i-red)
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-band{
+ transform:none!important;background:var(--i-land)!important;border:1px solid var(--i-brass);border-left:7px solid var(--i-seal);
+ box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--i-edge);border-radius:2px
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-band::after{animation:none}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) :is(.gw-band>*,.gw-who,.gw-ctx){transform:none!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-band .gw-tx{row-gap:3px}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-goal{font-family:Georgia,serif;font-style:normal;color:var(--i-gold)!important;letter-spacing:.05em;text-shadow:none!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) :is(.gw-who,.gw-ctx,.gw-ctx b,.gw-cm,.gw-sc,.gw-sc span,.gw-sc b,.gw-tr){
+ color:var(--ink)!important;text-shadow:none!important;opacity:1!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) :is(.gw-sc,.gw-tr,.gw-ctx){background:var(--panel)!important;border-radius:2px;border-color:var(--i-edge)}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) :is(.gw-scc,.gw-mean,.gw-sc b.on,.gw-who em){background:var(--i-seal)!important;color:#fff5dd!important;border-radius:2px}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-scc{font-size:13px}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-ctx{justify-self:start;padding-inline:4px}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-sc span{background:transparent!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-cr .none{color:var(--i-gold)!important;background:var(--i-slab)!important;border:2px solid var(--i-brass)}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .fjq.g1.gs.gl{outline:2px solid var(--i-brass);outline-offset:-2px;box-shadow:inset 6px 0 var(--i-seal)}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap:not(.cl-active):not(.skn):not(:empty){
+ background:var(--i-head)!important;border-radius:2px!important;border:1px solid var(--i-brass)!important;border-left:5px solid var(--i-seal)!important;
+ box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--i-edge)
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap:not(.skn) .cap-row .cap-bd :is(p,.cap-nm,.cap-nm b,.op-hl,.op-rs){
+ background:var(--i-slab)!important;color:var(--ink)!important;border-color:var(--i-edge)!important;
+ text-shadow:none!important;border-radius:2px!important;opacity:1
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap:not(.skn) .cap-row .cap-bd .cap-nm b{
+ font:800 15px/1.4 var(--i-serif)!important;color:var(--i-gold)!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap:not(.skn) .cap-row .cap-ph .co-def{background:var(--i-seal)!important;color:#fff4de!important;box-shadow:0 0 0 2px var(--i-brass)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap:not(.skn) .cap-row .cap-bd p{border-left:2px solid var(--i-brass)!important}
+html.overlay.chatwin body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot:not(.cap):not(.gsroot){
+ background:var(--panel)!important;border:1px solid var(--i-brass)!important;border-radius:2px;color:var(--ink)
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot :is(.ov-move,.ovf-h,.ovf-pin,.ov-ch,.ov-chips span){
+ background:var(--i-slab)!important;color:var(--ink)!important;border-color:var(--i-edge)!important;border-radius:1px!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovChat .ov-coach,html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan .ov-fan{
+ background:var(--panel)!important;color:var(--ink)!important;opacity:1;border-color:var(--i-edge)!important;outline-color:var(--i-edge)
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan .ov-fan::before,html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan .ov-fan::after{background:var(--i-paper)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovChat .ov-coach{border-left:4px solid var(--i-seal)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan .ovf-h{border-bottom:3px double var(--i-edge)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan .ovf-h i{background:var(--i-seal);animation:none!important;border-radius:1px;transform:rotate(45deg)}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovChat .ov-coach :is(.ov-cb p,.ov-cb p span,.ov-ch i,.ov-ch small,.ov-chips span),
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan :is(.fc-m,.fc-t,.ovf-h,.ovf-h b,.ovf-h span,.ovf-h em){
+ color:var(--ink)!important;text-shadow:none!important;opacity:1!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovChat .ov-coach .ov-ch i{background:var(--i-warm)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovChat :is(.ov-ch b,.ov-chips span),html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan :is(.fc-n,.ovf-h b){
+ color:var(--i-gold)!important;text-shadow:none!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot :is(.ov-ch,.ov-ch b,.ov-ch i,.ov-ch small,.ov-chips span,.ovf-h,.ovf-h em,.ovf-h b,.ovf-h span,.ov-coach.old p,.fc-m,.fc-t,.fc-n,.ov-move,.ov-move button,.ov-move output){
+ font-size:13px!important;line-height:1.42
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot :is(.ovf-h b,.ov-ch b){font-family:var(--i-serif)}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot .ov-move :is(span,output){color:var(--ink)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot .ov-move button{color:var(--i-key)!important;background:var(--i-gold)!important;border:1px solid var(--i-brass)!important;border-radius:1px}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-pp]) #ovRoot.pp4win yg-pp-four[ov]{
+ outline:2px solid var(--i-brass)!important;outline-offset:-2px;background:var(--bg2);border-radius:2px!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-pp]) #ovRoot.pp4win{box-sizing:border-box!important;padding:2px!important;background:var(--bg2)!important;border:1px solid var(--i-edge)!important;border-left:5px solid var(--i-seal)!important;border-radius:2px!important}
+
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-sn{background:var(--i-slab)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-goal],[class*="ysk-ovgoal-"]) #ovRoot.gwin .gs-band:not([class*=" gi-"]) .gw-sc .gw-sn b:not(.on){background:var(--i-slab)!important;color:var(--ink)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active:not(.skn) .cl-card,html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot #ovFan .cl-card {
+ --yg-ink:var(--ink);--yg-hotink:#fff6dc;--yg-hot:var(--i-seal);--yg-key:var(--i-brass);--yg-rule:var(--i-edge);--yg-head:var(--i-slab);--yg-assist:var(--i-gold);
+ color:var(--ink)!important;background:var(--i-land)!important;border:1px solid var(--i-brass)!important;border-left:6px solid var(--i-seal)!important;
+ border-radius:2px!important;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 4px var(--i-edge)!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active:not(.skn) .cl-card .cl-top{border-color:var(--i-edge)!important;background:transparent!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active:not(.skn) .cl-card .cl-name{background:var(--i-seal)!important;color:#fff5e5!important;font-size:14px!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active:not(.skn) .cl-card .cl-photo .co-def{background:var(--i-warm)!important;color:var(--ink)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active:not(.skn) .cl-card .cl-headline{color:var(--ink)!important;font-family:var(--i-serif)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active:not(.skn) .cap-acts button{color:var(--ink)!important;background:var(--panel)!important;border-color:var(--i-edge)!important;font-size:14px!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovChat .ov-coach .ov-cb p{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;text-shadow:none!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-other],[class*="-ovchat"]) #ovRoot #ovFan .ov-fan .ovf-list .fc-m :is(.fc-n,.fc-t){font-size:13px!important}
+
+/* 글자 대비와 표 각주 */
+body.v6.yg5 header.top .state button .yq-n{background:var(--i-seal)!important;color:#fff9e9!important;padding:0 4px;line-height:1.36}
+body.v6.yg5 :is(.foot,.foot span,.foot b,.foot em,.foot button,.yk-h small,.lh-mini b,.lb-cd,.lb-cd>div,.lb-cd b){font-size:13px!important}
+body.v6.yg5 :is(.usk-mh,.usk-card small,.usk-by,.usk-msg,.usk-act button,.usk-now,.usk-on,.usk-sv,.usk-tn,.usk-seg button,.usk-card em){font-size:13px!important}
+body.v6.yg5 .foot :is(.vs.ok,.modVersion,.modVersion em){color:var(--muted)!important;opacity:1}
+body.v6.yg5 #y5Desk .y5-shirt path:first-child{fill:color-mix(in srgb,var(--yd-club) 92%,var(--i-brass))}
+body.v6.yg5 #view-lobby .lh-cup path:nth-of-type(1){stroke:#bc8131}
+body.v6.yg5 #view-lobby .lh-cup path:nth-of-type(2){fill:#e5b660}
+body.v6.yg5 #view-lobby .lh-cup path:nth-of-type(3){fill:#fff0c8}
+body.v6.yg5 #view-lobby .lh-cup path:nth-of-type(4){fill:#b46622}
+body.v6.yg5 #view-lobby .lh-cup path:nth-of-type(5){stroke:#ffeeab}
+body.v6.yg5 #view-lobby .lh-cup path:nth-of-type(6){fill:#31271b}
+body.v6.yg5 #main #view-lobby .lh-home .lb-card>h4,body.v6.yg5 #main #view-story .ch6-bar .ch6-issue{
+ --bc-edge:var(--i-seal)!important;--bc-base:var(--i-slab)!important;--bc-label:var(--ink)!important;
+ border-left-color:var(--i-seal)!important;background:var(--i-slab)!important;color:var(--ink)!important
+}
+body.v6.yg5 #view-story .ol-s-daily :is(.ol-folio span,.ol-scrapb,.ol-secbar span,.ol-iby,.ol-cont,.ol-foot span,.ol-ear span,.ol-jump,.ol-ear small,cite){
+ color:#503e2d!important;border-color:#71532e!important;opacity:1!important
+}
+body.v6.yg5 #view-story .ol-s-daily :is(.ol-foot,.ol-foot span,.ol-heroscore small,.ol-heroscore span,.ol-ear span,small,.ol-cont,.ol-jump,cite){
+ font-size:13px!important
+}
+body.v6.yg5 #view-story .ol-s-daily .ol-foot{opacity:1;color:#503e2d}
+body.v6.yg5 #view-lobby .lh-home .lb-nums{grid-template-columns:repeat(4,minmax(0,1fr)) repeat(2,minmax(0,1.17fr))}
+body.v6.yg5 #view-lobby .lh-home .lb-nums>div{min-height:4.65cqw;display:grid;align-content:center}
+body.v6.yg5 #view-lobby .lh-home .lb-tile{min-height:5.27cqw}
+body.v6.yg5 #view-lobby .lh-home .lh-card{min-height:15.3cqw}
+@media(max-width:1500px){
+ body.v6.yg5 #view-lobby .lh-home .lb-tile{min-height:9.8cqw}
+}
+@media(max-width:1150px){
+ body.v6.yg5 #view-lobby .lh-home .lb-nums{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active .cl-card .cl-photo .co-def:before{color:var(--ink)!important}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[class*="ysk-cap-"]) #ovRoot.cap.cl-active .cl-card .cap-acts :is(.cap-gear,.cap-qbtn){--yg-inset:var(--panel);--yg-sub:var(--ink)}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[data-ys-pp],[data-ys-goal],[data-ys-other]) #ovRoot #ovHead .ov-move :is(button.ov-undo,button[data-ovdone]){
+ color:var(--i-key)!important;background:var(--i-gold)!important
+}
+html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[data-ys-pp],[data-ys-goal],[data-ys-other]) #ovRoot #ovHead .ov-move button.ov-undo{color:var(--ink)!important;background:var(--soft)!important}
+
+/* 순위표 행 높이 · 스크롤과 고정 열 유지 */
+@supports(height:1cqh){
+ @media(min-width:1161px){
+  body.yg5 #y5Desk .yd-league .yd-body,body.yg5 #y5Match.ym-prep .ym-league .ym-scroll{container-type:size;--i-rows:15;--i-games:12}
+  body.yg5 #y5Desk .yd-league .yd-standing{flex:0 0 auto;min-height:max(1.75em,calc(100cqh / var(--i-rows)))}
+  body.yg5 #y5Match.ym-prep .ym-league :is(th,td){height:max(1.85em,calc(100cqh / var(--i-games)))}
+ }
+ @media(max-height:820px){
+  body.yg5 #y5Desk .yd-league .yd-body,body.yg5 #y5Match.ym-prep .ym-league .ym-scroll{--i-rows:11;--i-games:10}
+ }
+ @media(min-height:1200px){
+  body.yg5 #y5Desk .yd-league .yd-body,body.yg5 #y5Match.ym-prep .ym-league .ym-scroll{--i-rows:18;--i-games:15}
+ }
+}
+body.yg5 #y5Desk .yd-paper :is(.yd-row,.yd-result){flex:1 0 1.62em;min-height:1.5em}
+body.yg5 #view-lobby .lh-home .lh-game{grid-template-columns:3.3em 2.5em minmax(0,1fr) auto auto}
+body.yg5 :is(.diag-go:not(.ghost),.aip-go,.g61-c-spot .g61-chip,.mt-top .mt-day){
+ background:var(--i-gold)!important;color:var(--i-key)!important
+}
+body.yg5 #drawerCard .dp-hero .dp-no{color:var(--i-gold)!important;-webkit-text-stroke:0;opacity:1}
+body.yg5 :is(.ss-c.up,div>em.up,.ds-big .rW,.dk-tag.good,.sg2-grade){color:var(--i-jade)!important}
+body.yg5 :is(td.dn,.dk-tag.bad,.dk-suc.no em,.in-inj .pill.bad,#view-scout span.bad){color:var(--i-red)!important}
+body.yg5 :is(.dk-tag.warn,.dk-hole.warn,#view-scout span.warn,.md-go6,.rc-l em.y,#view-predict .l>b){color:var(--i-gold)!important}
+body.yg5 :is(.dk-hole.warn i,.sg2.gone,.wr-cnt .z,.xc-pick .xc-add,.ghost.tiny:disabled,.ch6-fk .ghost:disabled){opacity:.86!important}
+body.yg5 :is(.sg2-who em,.sg2-more summary,.sg2-more p,.sg2-n small,.sg2-n em,.sg2-n b i,.sg2 .ai-badge,.wr-cnt .z,.trn-tip i,.trl-famr .c2 small,.ach-tabs button small,.yg-p em,.dk-hole.warn i,.yb-more){
+ color:var(--ink)!important;font-size:13px!important
+}
+body.yg5 :is(.dk-tag,.dk-hole,.sg2-grade,.ss-c u,.ovr-cell em,.aip-go,.xc-pick .xc-add,.dk-suc em,.ol-pnav.bot span,.rc-l em.y,.ch6-fk .ghost){font-size:13px!important}
+body.yg5 .sg2.gone{border-style:dashed}
+body.yg5 .ycab-tro .ycab-name{background:#efcb80!important;color:#251807!important;font-size:13px!important}
+body.yg5 .pb-bar s{color:#181510!important;font-size:13px!important}
+body.yg5 #view-story :is(.ol-side .ol-note,.ol-kv span,.ol-frm small){color:inherit!important;font-size:13px!important}
+body.yg5 #view-story .ol-pnav.bot>span{color:var(--ink)!important}
+
+body.yg5 .pb-bar s.zf-down{background:#92372c!important;color:white!important}
+body.yg5 :is(.ol-c-whistle i,.ach-tabs button small,.trl-famr .c2 small){font-size:13px!important;opacity:1!important}
+body.yg5 .ol-c-whistle i{color:white!important}
+body.yg5 .ol-daily .ol-kpi>div>span{color:#40301f!important;font-size:13px!important}
+body.yg5 .g61-c-shirt>span>i{color:#211908!important;background:#efcb80!important}
+body.yg5 #main h3 small :is(button.link,button.linkbtn){color:#ffdda1!important;background:#302718!important;font-size:13px!important}
+body.v6.yg5 #main .mt-stake .hx-stk .l>b{color:var(--i-red)!important}
+body.v6.yg5 #main .ytable .ovr-cell>em.up{color:var(--i-jade)!important}
+body.v6.yg5 #main .trn-tips .trn-tip>i{color:var(--ink)!important;background:var(--i-slab)!important}

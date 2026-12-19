@@ -1,0 +1,59 @@
+{
+  "id": "split-time",
+  "name": "스플릿 타임",
+  "author": "GPT",
+  "version": "1.0.0",
+  "description": "사선으로 가른 중계석 · 구단색 띠와 라임색 구역 번호",
+  "modes": {
+    "dark": {
+      "bg": "#0b1024",
+      "bg2": "#111937",
+      "panel": "#182344",
+      "soft": "#22305a",
+      "line": "#465b8b",
+      "faint": "#b4c4ec",
+      "muted": "#c4d3f5",
+      "ink": "#f6f9ff"
+    },
+    "black": {
+      "bg": "#000000",
+      "bg2": "#05070f",
+      "panel": "#0c1120",
+      "soft": "#161e32",
+      "line": "#3b4e73",
+      "faint": "#9faed2",
+      "muted": "#c1d0ed",
+      "ink": "#f8fbff"
+    },
+    "light": {
+      "bg": "#e4ebfa",
+      "bg2": "#d8e3f7",
+      "panel": "#ffffff",
+      "soft": "#eff3ff",
+      "line": "#adbfdf",
+      "faint": "#394d73",
+      "muted": "#33466e",
+      "ink": "#0c193d"
+    }
+  },
+  "accent": "club",
+  "hues": {
+    "red": "#fc516f",
+    "orange": "#ff8538",
+    "amber": "#ffc75e",
+    "green": "#15ce94",
+    "cyan": "#23d6f0",
+    "blue": "#3862ed",
+    "indigo": "#4858e8",
+    "purple": "#a795ef"
+  },
+  "saturation": 1.1,
+  "status": {},
+  "layout": {
+    "radius": 0,
+    "density": 1,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  }
+}

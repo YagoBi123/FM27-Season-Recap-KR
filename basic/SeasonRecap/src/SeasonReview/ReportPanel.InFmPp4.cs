@@ -14,14 +14,14 @@ namespace SeasonReview
         // Broadcast table. These heights are shared by layout, the scroll window and
         // the mover so even the largest saved zoom still exposes the whole drawer.
         private const float P4BandH = 42, P4PodH = 43, P4TabsH = 33, P4HeadingsH = 24,
-            P4TickerH = 28, P4RowH = 38, P4DrawerH = 42;
+            P4TickerH = 28, P4RowH = 38, P4DrawerH = 42, P4SwapH = 30, P4LegendH = 20;
         private const float Pp4MinOpen = P4BandH + 6 + P4PodH + P4TabsH + P4HeadingsH + P4TickerH + P4RowH + P4DrawerH;
         private const float P4PosW = 40, P4CountW = 26, P4StatW = 44, P4BodyW = 31,
             P4RingW = 30, P4ChipW = 40;
         private static float P4FoldedH(Pp4View v) => v.HeaderH + v.CapH +
             ((v.HasPod ? v.PodH : 0) + (v.HasTicker ? P4TickerH : 0)) * v.Unit;
         private static float P4Fixed(Pp4View v) => P4FoldedH(v) +
-            (P4TabsH + (v.Tab == 0 ? P4HeadingsH : 0)) * v.Unit;
+            (P4TabsH + (v.Tab == 0 ? P4HeadingsH : v.HasOff ? P4SwapH : 0)) * v.Unit;
 
         private Pp4View _pp4;
         private bool _ppBuiltFour;
@@ -105,6 +105,7 @@ namespace SeasonReview
             var v = _pp4;
             if (v == null) return; // build has not sampled the preset yet
             if (!v.Ready) { v.PendingLook = true; return; }
+            P4HoverStop(v);
             _ppLook = FamilyLook("pp");
             foreach (var (box, stock, role) in v.Colours) P4Paint(box, stock, role, false);
             float oldHeader = v.HeaderH;
@@ -492,6 +493,9 @@ namespace SeasonReview
             public readonly string[] Position = new string[24];
             public int? TagTone;
             public readonly Label[] Bench = new Label[3], BenchSummary = new Label[3];
+            public readonly P4HoverPlayer[] Reserves = new P4HoverPlayer[3];
+            public P4HoverState Hover;
+            public bool Picking;
             public readonly string[] BenchNames = new string[3], BenchCounts = new string[3];
             public VisualElement Detail, Field, Starters, Pod, BenchBody, Ticker, SwapStrip, Key;
             public ScrollView List;
@@ -500,6 +504,7 @@ namespace SeasonReview
 
             public void ResetMatch()
             {
+                P4HoverReset(this);
                 SubOpen.Cancel();
                 SubOpen.Eligible = false;
                 SubOpen.Match = long.MinValue;
@@ -587,6 +592,7 @@ namespace SeasonReview
         private static void P4Select(Pp4View v, Pp4Tile tile)
         {
             if (tile.Key == null) return;
+            if (v.Tab != 0) P4HoverStop(v);
             v.Expanded = v.Tab == 0 ? PpFour.Toggle(v.Expanded, tile.Key) : tile.Key;
             v.Tab = 0;
             v.Reveal = v.Expanded != null;
@@ -663,7 +669,7 @@ namespace SeasonReview
             // Keep the hover controls off the clock, tabs and player names.
             var live = v.Clock = P4Box(line, 22 * u, true, 8 * u);
             live.style.minWidth = 44 * u;
-            live.style.marginLeft = 48 * u;
+            live.style.marginLeft = (_sevenId != null ? 71 : 48) * u;
             live.style.justifyContent = Justify.Center;
             Round(live, 5 * u);
             live.style.backgroundColor = new StyleColor(P4GreenBg);
@@ -713,6 +719,7 @@ namespace SeasonReview
                 label.style.marginRight = 3 * u;
                 P4Click(label, () =>
                 {
+                    P4HoverStop(v);
                     v.Tab = tab == 2 && v.Tab == 2 ? 0 : tab;
                     v.Expanded = null; v.ShowOff = v.Reveal = false;
                     v.List.scrollOffset = Vector2.zero;
@@ -730,23 +737,38 @@ namespace SeasonReview
             // the tabs' own row and do not change saved pp.cols, order or data.
             var picker = P4Box(head, P4TabsH * u, true, 6 * u);
             P4Show(picker, false);
-            if (_ppColCount > 1)
-            {
-                var gear = P4Text(tabs, "⚙ 열", 12f, P4Amber, P4Tone.Accent, true, true);
-                gear.style.height = 25 * u;
-                gear.style.marginLeft = 4 * u;
-                P4Click(gear, () =>
-                {
-                    v.Tab = 0;
-                    P4Show(tabs, false);
-                    P4Show(picker, true);
-                });
-            }
+            var columnsButton = P4Text(tabs, "⚙ 열", 12f, P4Amber, P4Tone.Accent, true, true);
+            columnsButton.style.height = 25 * u;
+            columnsButton.style.marginLeft = 4 * u;
             yield return ("pp", "BuildTabs");
 
             var body = _ppBodyWrap = P4Box(board);
             var headings = v.Headings = P4Box(body, P4HeadingsH * u, true, 10 * u);
             P4Paint(headings, Set51.Head, P4Tone.Head);
+            // Borrow the headings slot so the setting also fits a narrow, name-only board.
+            _ppHoverOn ??= PpHoverSaved() ?? (!InFmCfg.HasJson || InFmCfg.GetBool("pp", "hover", true));
+            string HoverSetting() => "선수 위에 마우스 → 능력치   " + (_ppHoverOn == true ? "켬 ✓" : "끔");
+            var setting = P4Text(body, HoverSetting(), 12, P4Amber, P4Tone.Accent, true, true);
+            setting.style.height = P4HeadingsH * u;
+            P4Paint(setting, Set51.Head, P4Tone.Head);
+            P4Show(setting, false);
+            P4Click(setting, () =>
+            {
+                _ppHoverOn = _ppHoverOn != true;
+                PpHoverSave(_ppHoverOn == true);   // Fable FIX-1: the choice survives the next FM start
+                setting.text = HoverSetting();
+                P4HoverStop(v);
+            });
+            void PickColumns(bool open)
+            {
+                P4HoverStop(v);
+                v.Picking = open;
+                P4Show(tabs, !open);
+                P4Show(picker, open);
+                P4Show(headings, !open && v.Tab == 0);
+                P4Show(setting, open);
+            }
+            P4Click(columnsButton, () => { v.Tab = 0; PickColumns(true); });
             void Heading(string title, float width, bool centre = true, Func<Pp4Row, VisualElement> cell = null)
             {
                 var label = P4Text(headings, title, 11.5f, P4Muted, P4Tone.Dim, true, centre);
@@ -787,7 +809,7 @@ namespace SeasonReview
             var done = P4Text(picker, "완료", 12f, P4Amber, P4Tone.Accent, true, true);
             done.style.width = 34 * u;
             done.style.height = 26 * u;
-            P4Click(done, () => { P4Show(picker, false); P4Show(tabs, true); });
+            P4Click(done, () => PickColumns(false));
             yield return ("pp", "BuildColumnPicker");
             P4Click(headings, () =>
             {
@@ -803,7 +825,7 @@ namespace SeasonReview
             {
                 v.SubOpen.Cancel();
                 // The leaders and last released event remain readable in either size.
-                P4Show(picker, false);
+                PickColumns(false);
                 P4Show(body, !folded); P4Show(tabs, !folded); P4Show(v.Pod, v.HasPod);
                 if (v.Ready) _mvPp.ApplyPlace();
                 _ppNextData = default;
@@ -875,7 +897,7 @@ namespace SeasonReview
                 yield return ("pp", "BuildPitch");
             }
 
-            BuildPp4Bench(v, list.contentContainer);
+            BuildPp4Bench(v, list.contentContainer, body);
             yield return ("bench", "BuildChip");
 
             v.Ticker = P4Box(board, P4TickerH * u, true, 10 * u);
@@ -1093,7 +1115,7 @@ namespace SeasonReview
                 c.Value = next;
                 SetPpText(c.Current, ref c.CurrentCache, next < 0 ? "—" : ScoreText(next));
             }
-            if (previous >= 0 && next > previous)
+            if (_sevenId == null && previous >= 0 && next > previous)
             {
                 SetPpText(c.Old, ref c.OldCache, ScoreText(previous));
                 MovePp4Counter(c, 0f);
@@ -1205,9 +1227,9 @@ namespace SeasonReview
             var tile = r.Tile = new Pp4Tile { Root = row, TableRow = true };
             P4Click(row, () => P4Select(v, tile));
             var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ =>
-                { r.Hot = true; P4RowColour(r); }));
+                { r.Hot = true; P4RowColour(r); P4HoverEnter(v, r); }));
             var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ =>
-                { r.Hot = false; P4RowColour(r); }));
+                { r.Hot = false; P4RowColour(r); P4HoverLeave(v, row); }));
             row.RegisterCallback(enter, TrickleDown.NoTrickleDown);
             row.RegisterCallback(leave, TrickleDown.NoTrickleDown);
             _ppBenchCbs.Add(enter); _ppBenchCbs.Add(leave);
@@ -1296,6 +1318,475 @@ namespace SeasonReview
             P4RowSkin(r);
         }
 
+        #region PP4 hover
+        // A board-local, non-picking sibling. The only timer is a reusable UI Toolkit
+        // one-shot. Never hold a worker slot, a pooled Bench or a live player object.
+        private bool? _ppHoverOn;
+        // pp-hover-v1b (Fable FIX-1): the in-FM 켬/끔 choice is kept in a one-byte file next to yagobi-infm.json.
+        private static string PpHoverPath() => string.IsNullOrEmpty(InFmCfg.ConfigFolder) ? null : System.IO.Path.Combine(InFmCfg.ConfigFolder, "yagobi-pphover.txt");
+        private static bool? PpHoverSaved()
+        {
+            try { var p = PpHoverPath(); if (p == null || !System.IO.File.Exists(p)) return null; var t = System.IO.File.ReadAllText(p).Trim(); return t == "1" ? true : t == "0" ? false : null; }
+            catch (Exception) { return null; }
+        }
+        private static void PpHoverSave(bool on)
+        {
+            try { var p = PpHoverPath(); if (p != null) System.IO.File.WriteAllText(p, on ? "1" : "0"); } catch (Exception) { }
+        }
+        private readonly record struct P4HoverPlayer(string Name, int Shirt, string Position, int Cond, float Rating);
+        private sealed class P4HoverState
+        {
+            public IVisualElementScheduledItem Timer;
+            public VisualElement Source, Card, Header, Meta, Face, Window, Grid;
+            public Pp4Row Row;
+            public int Bench;
+            public bool Visible, Failed;
+            public bool? Keeper;
+            public float Scroll, MaxScroll, Width, Height;
+            public P4HoverPlayer Player;
+            public P4Profile Profile;
+            public readonly Dictionary<(string, int), P4Profile> Cache = new();
+            public readonly Dictionary<uint, P4Profile> ById = new();
+            public Label Initials, Title, Bio, Today, Hint;
+            public readonly VisualElement[] Columns = new VisualElement[3];
+            public readonly Label[] Titles = new Label[3];
+            public readonly (VisualElement Row, Label Label, Label Value)[] Cells =
+                new (VisualElement, Label, Label)[36];
+        }
+
+        private bool P4HoverAllowed(Pp4View v) =>
+            ReferenceEquals(_pp4, v) && _ppVisible && _ppHoverOn == true && !v.Picking &&
+            !_mvPp.Folded && v.SubOpen.Eligible && v.SubOpen.Match == OverlayMatchSerial;
+
+        private static P4HoverPlayer P4HoverTarget(Pp4View v, P4HoverState h)
+        {
+            if (h.Source == null) return default;
+            if (h.Row == null) return v.Tab == 2 ? v.Reserves[h.Bench] : default;
+            return v.Tab == 0 && h.Row.Hot && h.Row.Visible == true && h.Row.Stamp is { } p
+                ? new P4HoverPlayer(p.Name, p.Shirt, p.Position, p.Cond, p.Rating) : default;
+        }
+
+        private void P4HoverEnter(Pp4View v, Pp4Row row, int bench = -1)
+        {
+            if (!P4HoverAllowed(v)) return;
+            var h = v.Hover ??= new P4HoverState();
+            if (h.Failed) return;
+            h.Source = row?.Root ?? v.Bench[bench];
+            h.Row = row;
+            h.Bench = bench;
+            // Debounce a sweep across adjacent rows while keeping the existing card up.
+            long delay = h.Visible ? 50 : 300;
+            try
+            {
+                if (h.Timer == null)
+                {
+                    var callback = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => P4HoverShow(v)));
+                    _ppBenchCbs.Add(callback);
+                    h.Timer = _ppBoard.schedule.Execute(callback).StartingIn(delay);
+                }
+                else h.Timer.ExecuteLater(delay);
+            }
+            catch (Exception e) { P4HoverFailed(v, e); }
+        }
+
+        // The scheduler runs outside the board tick's error boundary. Keep the original
+        // hover and click handlers usable even if this document lacks a UI binding.
+        private static void P4HoverFailed(Pp4View v, Exception error)
+        {
+            v.Hover.Failed = true;
+            P4HoverStop(v);
+            try { Plugin.L.LogInfo("[pp-hover] " + error.Message); } catch (Exception) { }
+        }
+
+        private static void P4HoverLeave(Pp4View v, VisualElement source)
+        {
+            var h = v.Hover;
+            if (h == null || !ReferenceEquals(h.Source, source)) return;
+            h.Source = null;
+            h.Row = null;
+            if (h.Visible) h.Timer.ExecuteLater(90);
+            else h.Timer?.Pause();
+        }
+
+        private static void P4HoverStop(Pp4View v)
+        {
+            var h = v?.Hover;
+            if (h == null || (!h.Visible && h.Source == null)) return;
+            h.Timer?.Pause();
+            h.Source = null;
+            h.Row = null;
+            if (h.Visible) P4Show(h.Card, false);
+            h.Visible = false;
+        }
+
+        private static void P4HoverReset(Pp4View v)
+        {
+            P4HoverStop(v);
+            Array.Clear(v.Reserves);
+            if (v.Hover is not { } h) return;
+            h.Cache.Clear();
+            h.ById.Clear();
+            h.Player = default;
+            h.Profile = null;
+            if (h.Face != null) h.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+        }
+
+        // A sort or substitution can change the player under a stationary pointer.
+        // A simple condition/rating change only touches the live header.
+        private void P4HoverRebind(Pp4View v, VisualElement source)
+        {
+            var h = v.Hover;
+            if (h == null || !h.Visible || !ReferenceEquals(h.Source, source) || h.Timer.isActive) return;
+            var p = P4HoverTarget(v, h);
+            if (h.Player == p) return;
+            if (p.Name != h.Player.Name || p.Shirt != h.Player.Shirt || p.Position != h.Player.Position)
+                P4HoverShow(v);
+            else
+            {
+                h.Player = p;
+                h.Today.text = P4Today(p);
+            }
+        }
+
+        private void P4HoverShow(Pp4View v)
+        {
+            if (!ReferenceEquals(_pp4, v)) return;
+            var h = v.Hover;
+            var player = P4HoverTarget(v, h);
+            if (!P4HoverAllowed(v) || string.IsNullOrWhiteSpace(player.Name))
+            {
+                P4HoverStop(v);
+                return;
+            }
+            try
+            {
+                if (h.Card == null) BuildP4Hover(v, h);
+                if (!PlaceP4Hover(v, h)) { P4HoverStop(v); return; }
+                h.Player = player;
+                h.Profile = P4HoverProfile(h, player);
+                FillP4Hover(h);
+                P4Show(h.Card, true);
+                h.Visible = true;
+            }
+            catch (Exception e) { P4HoverFailed(v, e); }
+        }
+
+        private sealed class P4Profile
+        {
+            public string Name, Age, Best;
+            public readonly Dictionary<string, (string Text, int Grade)> Values = new(StringComparer.Ordinal);
+        }
+
+        private static PlayerSeason P4FindPlayer(SeasonData squad, string raw, string full, int shirt)
+        {
+            if (squad == null) return null;
+            PlayerSeason best = null;
+            int score = 0;
+            void Search(List<PlayerSeason> players)
+            {
+                if (players == null) return;
+                foreach (var p in players)
+                {
+                    if (p == null || p.LoanedOut) continue;
+                    string name = p.Name?.Trim();
+                    if (!string.Equals(name, full, StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(name, raw, StringComparison.OrdinalIgnoreCase)) continue;
+                    int rank = shirt > 0 && p.SquadNumber == shirt ? 2 : 1;
+                    if (rank > score) { best = p; score = rank; }
+                    else if (rank == score && (p.PersonId == null || p.PersonId != best?.PersonId))
+                        best = null; // Unresolved namesakes must not borrow each other's attributes.
+                }
+            }
+            Search(squad.Players);
+            Search(squad.YouthPlayers);
+            return best;
+        }
+
+        private static P4Profile P4HoverProfile(P4HoverState h, P4HoverPlayer player)
+        {
+            string raw = player.Name.Trim();
+            var key = (raw, player.Shirt);
+            if (h.Cache.TryGetValue(key, out var cached)) return cached;
+            string full = (LiveHub.FullName(raw) ?? raw).Trim();
+            var squad = LiveHub.LastSeasonData;
+            var p = P4FindPlayer(squad, raw, full, player.Shirt);
+            // The bench may lack a shirt number or use a different form of the same name.
+            if (p?.PersonId is uint idKey && idKey != 0 && h.ById.TryGetValue(idKey, out cached))
+                return h.Cache[key] = cached;
+            var profile = new P4Profile
+            {
+                Name = p?.Name ?? full,
+                Age = p?.Age > 0 ? p.Age + "세" : "–",
+                Best = string.IsNullOrWhiteSpace(p?.BestPosition) ? "–" : p.BestPosition.Trim()
+            };
+            // A snapshot may not have arrived yet. Allow the next hover to try again.
+            if (p == null) return profile;
+            foreach (string id in PlayerAttributes.All)
+            {
+                if (p.AttrRange != null && p.AttrRange.TryGetValue(id, out var bounds))
+                {
+                    if (bounds is { Length: 2 } && bounds[0] >= 1 && bounds[0] < bounds[1] && bounds[1] <= 20)
+                        profile.Values[id] = (bounds[0] + "-" + bounds[1], bounds[0] >= 15 ? 1 : bounds[1] <= 10 ? -1 : 0);
+                }
+                else if (p.Attributes != null && p.Attributes.TryGetValue(id, out var n) && n is >= 1 and <= 20 && n == Math.Truncate(n))
+                    profile.Values[id] = (n.ToString("0", CultureInfo.InvariantCulture), n >= 15 ? 1 : n <= 10 ? -1 : 0);
+            }
+            if (p.PersonId is uint person && person != 0) h.ById[person] = profile;
+            return h.Cache[key] = profile;
+        }
+
+        private static class P4Traits
+        {
+            public static readonly (string Id, string Label)[] Technique =
+            {
+                ("Technique", "개인기"), ("Finishing", "골 결정력"), ("Dribbling", "드리블"), ("Marking", "일대일 마크"),
+                ("LongShots", "중거리 슛"), ("Crossing", "크로스"), ("Tackling", "태클"), ("Passing", "패스"),
+                ("FirstTouch", "퍼스트 터치"), ("Heading", "헤더"), ("Corners", "코너킥"), ("LongThrows", "롱 스로인"),
+                ("PenaltyTaking", "페널티킥"), ("FreeKicks", "프리킥")
+            };
+            public static readonly (string Id, string Label)[] Keeper =
+            {
+                ("Reflexes", "반사신경"), ("Handling", "핸들링"), ("OneOnOnes", "1대1"), ("CommandOfArea", "공중볼 장악"),
+                ("Kicking", "킥"), ("Throwing", "던지기"), ("AerialReach", "공중 도달"), ("Communication", "의사소통"),
+                ("Eccentricity", "기행"), ("RushingOut", "돌진"), ("TendencyToPunch", "펀칭 빈도"),
+                ("Technique", "개인기"), ("Passing", "패스"), ("FirstTouch", "퍼스트 터치")
+            };
+            public static readonly (string Id, string Label)[] Mental =
+            {
+                ("Bravery", "대담성"), ("Leadership", "리더십"), ("Positioning", "수비 위치 선정"), ("Determination", "승부욕"),
+                ("Vision", "시야"), ("Anticipation", "예측력"), ("Movement", "오프 더 볼"), ("Aggression", "적극성"),
+                ("Concentration", "집중력"), ("Flair", "천재성"), ("Composure", "침착성"), ("Teamwork", "팀워크"),
+                ("Decisions", "판단력"), ("WorkRate", "활동량")
+            };
+            public static readonly (string Id, string Label)[] Physical =
+            {
+                ("Acceleration", "가속도"), ("Balance", "균형 감각"), ("Strength", "몸싸움"), ("Agility", "민첩성"),
+                ("JumpingReach", "점프 거리"), ("Pace", "주력"), ("Stamina", "지구력"), ("NaturalFitness", "타고난 체력")
+            };
+
+            // PP position masks and the common alternative short codes in the squad snapshot.
+            public static bool Key(string pos, string id) => pos switch
+            {
+                "GK" => id is "Reflexes" or "Handling" or "OneOnOnes" or "CommandOfArea" or "AerialReach" or "Communication" or "Positioning" or "Agility" or "Concentration",
+                "SW" or "DC" or "DCL" or "DCR" or "CB" => id is "Heading" or "Marking" or "Tackling" or "Positioning" or "Anticipation" or "Concentration" or "Strength" or "JumpingReach",
+                "DR" or "DL" or "WBR" or "WBL" or "RB" or "LB" or "D/WBR" or "D/WBL" => id is "Crossing" or "Marking" or "Tackling" or "Positioning" or "WorkRate" or "Acceleration" or "Pace" or "Stamina",
+                "DM" or "DMC" or "CDM" => id is "Tackling" or "Marking" or "Passing" or "Positioning" or "Anticipation" or "Decisions" or "Teamwork" or "Stamina",
+                "MC" or "MCL" or "MCR" or "CM" => id is "FirstTouch" or "Passing" or "Technique" or "Vision" or "Decisions" or "Teamwork" or "WorkRate" or "Stamina",
+                "MR" or "ML" or "AMR" or "AML" or "RW" or "LW" or "RM" or "LM" => id is "Crossing" or "Dribbling" or "FirstTouch" or "Technique" or "Movement" or "Acceleration" or "Agility" or "Pace",
+                "AMC" or "AM" or "CAM" => id is "Passing" or "FirstTouch" or "Technique" or "Dribbling" or "Vision" or "Flair" or "Decisions" or "Movement",
+                "ST" or "STC" or "STL" or "STR" or "FC" or "CF" => id is "Finishing" or "Heading" or "FirstTouch" or "Movement" or "Composure" or "Anticipation" or "Acceleration" or "Pace",
+                _ => false
+            };
+        }
+
+        private void BuildP4Hover(Pp4View v, P4HoverState h)
+        {
+            float u = v.Unit;
+            var card = h.Card = P4Box(_ppBoard.parent);
+            P4Show(card, false);
+            card.style.position = Position.Absolute;
+            card.style.overflow = _hidden;
+            P4Paint(card, P4Paper, P4Tone.Surface);
+            P4Paint(card, P4Edge, P4Tone.Rule);
+            Round(card, 8 * u);
+
+            Label Text(VisualElement parent, string text, Color ink, P4Tone tone, bool bold = false, float size = 11.5f)
+            {
+                var label = P4Text(parent, text, size, ink, tone, bold);
+                label.pickingMode = PickingMode.Ignore;
+                label.enableRichText = false;
+                label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+                label.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
+                label.style.overflow = _hidden;
+                Pad(label, 0, 0);
+                return label;
+            }
+
+            var header = h.Header = P4Box(card, 46 * u, true, 9 * u);
+            header.style.borderBottomWidth = u;
+            P4Paint(header, Set51.Sub, P4Tone.Head);
+            P4Paint(header, P4Edge, P4Tone.Divider);
+            var face = h.Face = P4Box(header, 31 * u);
+            face.style.width = 31 * u;
+            face.style.marginRight = 8 * u;
+            face.style.overflow = _hidden;
+            face.style.justifyContent = Justify.Center;
+            Round(face, 16 * u);
+            P4Paint(face, P4Hover, P4Tone.Cell);
+            h.Initials = Text(face, "", P4Ink, P4Tone.Text, true);
+            h.Initials.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            var info = P4Box(header);
+            P4Grow(info);
+            var line = P4Box(info, 18 * u, true);
+            h.Title = Text(line, "", P4Ink, P4Tone.Text, true, 14);
+            P4Grow(h.Title);
+            h.Hint = Text(line, "Shift + 휠", P4Amber, P4Tone.Accent);
+            var meta = h.Meta = P4Box(info, 16 * u, true);
+            h.Bio = Text(meta, "", P4Grey, P4Tone.Dim);
+            h.Today = Text(meta, "", P4Ink, P4Tone.Text, true);
+
+            h.Window = P4Box(card);
+            h.Window.style.overflow = _hidden;
+            h.Grid = P4Box(h.Window);
+            for (int col = 0; col < 3; col++)
+            {
+                var column = h.Columns[col] = P4Box(h.Grid);
+                column.style.position = Position.Absolute;
+                var title = h.Titles[col] = Text(column, col == 0 ? "기술" : col == 1 ? "정신" : "신체", P4Amber, P4Tone.Accent, true, 12);
+                title.style.height = 21 * u;
+                title.style.borderBottomWidth = u;
+                P4Paint(title, P4Edge, P4Tone.Divider);
+                for (int i = 0; i < (col == 2 ? 8 : 14); i++)
+                {
+                    var row = P4Box(column, 0, true, 2 * u);
+                    var label = Text(row, "", P4Ink, P4Tone.Text);
+                    P4Grow(label);
+                    var value = Text(row, "", P4Ink, P4Tone.Text, true);
+                    value.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
+                    h.Cells[14 * col + i] = (row, label, value);
+                }
+                if (col == 2)
+                {
+                    var legend = P4Box(column, 20 * u, true);
+                    legend.style.marginTop = 9 * u;
+                    var swatch = P4Box(legend, 9 * u);
+                    swatch.style.width = 9 * u;
+                    swatch.style.marginRight = 5 * u;
+                    swatch.style.backgroundColor = new StyleColor(P4Rgb(0x37bb72));
+                    Round(swatch, 2 * u);
+                    Text(legend, "포지션 중요 능력치", P4Grey, P4Tone.Dim);
+                }
+            }
+
+            // All descendants ignore picking. Scroll from the source row only if the
+            // board is too short for 14 lines or the side gutter needs stacked columns.
+            var wheel = DelegateSupport.ConvertDelegate<EventCallback<WheelEvent>>(new Action<WheelEvent>(e =>
+            {
+                if (!h.Visible || h.Source == null || h.MaxScroll <= .01f || !e.shiftKey) return;
+                var delta = e.delta;
+                float amount = delta.y != 0 ? delta.y : delta.x;
+                if (amount == 0) return;
+                h.Scroll = Mathf.Clamp(h.Scroll + Math.Sign(amount) * 60 * u, 0, h.MaxScroll);
+                h.Grid.style.top = -h.Scroll;
+                e.StopPropagation();
+            }));
+            v.List.RegisterCallback(wheel, TrickleDown.TrickleDown);
+            _ppBenchCbs.Add(wheel);
+            var resize = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(_ =>
+            {
+                if (h.Visible && ReferenceEquals(v, _pp4) && !PlaceP4Hover(v, h)) P4HoverStop(v);
+            }));
+            _ppBoard.RegisterCallback(resize, TrickleDown.NoTrickleDown);
+            _ppBenchCbs.Add(resize);
+        }
+
+        private bool PlaceP4Hover(Pp4View v, P4HoverState h)
+        {
+            // worldBound includes mover zoom and translation. The card lives outside
+            // that transform, in the same unscaled document as the board's parent.
+            float u = v.Unit;
+            var screen = _ppBoard.parent.worldBound;
+            var board = _ppBoard.worldBound;
+            float gap = 6 * u;
+            float left = board.xMin - screen.xMin, right = screen.xMax - board.xMax;
+            float width = Mathf.Min(430 * u, Mathf.Max(left, right) - 2 * gap);
+            float height = Mathf.Min(340 * u, Mathf.Min(board.height, screen.height - 2 * gap));
+            if (!(width >= 190 * u && height >= 112 * u && board.width > 0)) return false;
+            float x = right >= left ? board.xMax + gap : board.xMin - gap - width;
+            float y = Mathf.Clamp(board.yMin, screen.yMin + gap, screen.yMax - gap - height);
+            var card = h.Card;
+            card.style.left = Mathf.Clamp(x - screen.xMin, gap, screen.width - width - gap);
+            card.style.top = y - screen.yMin;
+            h.Grid.style.top = h.Scroll = 0;
+            if (h.Width == width && h.Height == height) return true;
+            h.Width = width;
+            h.Height = height;
+            card.style.width = width;
+            card.style.height = height;
+
+            bool stacked = width < 310 * u;
+            float header = (stacked ? 62 : 46) * u;
+            h.Header.style.height = header;
+            h.Meta.style.height = (stacked ? 32 : 16) * u;
+            h.Meta.style.flexDirection = stacked ? FlexDirection.Column : FlexDirection.Row;
+            h.Meta.style.alignItems = stacked ? Align.Stretch : Align.Center;
+            h.Bio.style.flexShrink = 1;
+            h.Bio.style.minWidth = 0;
+            h.Bio.style.marginRight = stacked ? 0 : 10 * u;
+            float available = height - header - 8 * u;
+            h.Window.style.height = available;
+            int across = width >= 388 * u ? 3 : width >= 264 * u ? 2 : 1;
+            float stride = (width - 10 * u) / across;
+            float line = Mathf.Clamp((available - 21 * u) / 14, 15 * u, 19 * u);
+            float block = 21 * u + line * 14;
+            for (int i = 0; i < 3; i++)
+            {
+                var column = h.Columns[i];
+                column.style.left = 8 * u + i % across * stride;
+                column.style.width = stride - 6 * u;
+                column.style.top = i / across * block;
+            }
+            foreach (var cell in h.Cells) cell.Row.style.height = line;
+            float content = across == 3 ? block : (2 / across) * block + 50 * u + 8 * line;
+            h.Grid.style.height = content;
+            h.MaxScroll = Mathf.Max(0, content - available);
+            P4Show(h.Hint, h.MaxScroll > .01f);
+            return true;
+        }
+
+        private static string P4Today(P4HoverPlayer p)
+        {
+            string rating = p.Rating is > 0 and <= 10 ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–";
+            string condition = p.Cond is >= 0 and <= 100 ? p.Cond + "%" : "–";
+            return "오늘 평점 " + rating + "  ·  체력 " + condition;
+        }
+
+        private void FillP4Hover(P4HoverState h)
+        {
+            var p = h.Player;
+            var profile = h.Profile;
+            string pos = string.IsNullOrWhiteSpace(p.Position) || p.Position is "-" or "–" or "—" ? profile.Best : p.Position;
+            string code = pos.Replace(" ", "").Replace("(", "").Replace(")", "").ToUpperInvariant();
+            bool keeper = code == "GK";
+            h.Title.text = pos + "  " + profile.Name;
+            h.Bio.text = profile.Age + "  ·  주 포지션 " + profile.Best;
+            h.Today.text = P4Today(p);
+            if (_ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(p.Name.Trim(), _ppBuiltFour), out var face) && face != null)
+            {
+                SetFacePicture(h.Face, face);
+                P4Show(h.Initials, false);
+            }
+            else
+            {
+                h.Face.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+                h.Initials.text = P4Initials(profile.Name);
+                P4Show(h.Initials, true);
+            }
+
+            if (h.Keeper != keeper) h.Titles[0].text = keeper ? "골키퍼" : "기술";
+            Color normal = P4Stock ? P4Ink : _ppLook.Text;
+            Color muted = P4Stock ? P4Muted : _ppLook.Muted;
+            Color green = _ppLook.Light ? P4Rgb(0x087a3b) : P4Rgb(0x64ec8e);
+            Color tint = new Color(.13f, .72f, .37f, _ppLook.Light ? .15f : .20f);
+            for (int col = 0; col < 3; col++)
+            {
+                var traits = col == 2 ? P4Traits.Physical : col == 1 ? P4Traits.Mental :
+                    keeper ? P4Traits.Keeper : P4Traits.Technique;
+                for (int i = 0; i < traits.Length; i++)
+                {
+                    var (id, name) = traits[i];
+                    var cell = h.Cells[14 * col + i];
+                    if (!h.Keeper.HasValue || (col == 0 && h.Keeper != keeper)) cell.Label.text = name;
+                    bool known = profile.Values.TryGetValue(id, out var value);
+                    cell.Value.text = known ? value.Text : "–";
+                    cell.Value.style.color = new StyleColor(!known || value.Grade < 0 ? muted : value.Grade > 0 ? green : normal);
+                    cell.Row.style.backgroundColor = new StyleColor(P4Traits.Key(code, id) ? tint : Color.clear);
+                }
+            }
+            h.Keeper = keeper;
+        }
+        #endregion
+
         private void BuildPp4Pitch(Pp4View v, VisualElement parent)
         {
             float u = v.Unit;
@@ -1378,7 +1869,7 @@ namespace SeasonReview
             P4Click(tile.Root, () => P4Select(v, tile));
         }
 
-        private void BuildPp4Bench(Pp4View v, VisualElement parent)
+        private void BuildPp4Bench(Pp4View v, VisualElement parent, VisualElement body)
         {
             float u = v.Unit;
             v.BenchBody = P4Box(parent, 119 * u, false, 10 * u);
@@ -1399,17 +1890,28 @@ namespace SeasonReview
                 initial.style.marginRight = 8 * u;
                 P4Paint(initial, Set51.Cell, P4Tone.Cell);
                 Round(initial, 4 * u);
+                int slot = i;
+                initial.pickingMode = PickingMode.Position;
+                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(
+                    new Action<PointerEnterEvent>(_ => P4HoverEnter(v, null, slot)));
+                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(
+                    new Action<PointerLeaveEvent>(_ => P4HoverLeave(v, initial)));
+                initial.RegisterCallback(enter, TrickleDown.NoTrickleDown);
+                initial.RegisterCallback(leave, TrickleDown.NoTrickleDown);
+                _ppBenchCbs.Add(enter); _ppBenchCbs.Add(leave);
             }
             v.More = P4Text(names, "", 11.5f, P4Grey, P4Tone.Muted);
 
-            // The pitch and bench share the same, live substitution strip.
-            var strip = v.SwapStrip = P4Box(parent, 30 * u, true, 10 * u);
+            // Shared pitch/bench actions stay below the scroller and fold with the body.
+            var strip = v.SwapStrip = P4Box(body, P4SwapH * u, true, 10 * u);
+            P4Show(strip, false);
             P4Paint(strip, Set51.Cell, P4Tone.Cell);
             v.Off = v.SubTime = P4Text(strip, "", 11.5f, P4Ink, P4Tone.Text, true);
             P4Click(v.Off, () =>
             {
                 if (!v.ShowOff && v.HasOff)
                 {
+                    P4HoverStop(v);
                     v.Tab = 0; v.ShowOff = v.Reveal = true; v.Expanded = null;
                 }
             });
@@ -1429,7 +1931,7 @@ namespace SeasonReview
                     P4Select(v, tile);
                 });
             }
-            v.Key = P4Box(parent, 20 * u, true, 10 * u);
+            v.Key = P4Box(parent, P4LegendH * u, true, 10 * u);
             v.Key.style.justifyContent = Justify.SpaceBetween;
             string[] tiers = { "8.0 이상", "7.0–7.9", "6.0–6.9", "6.0 미만" };
             for (int i = 0; i < tiers.Length; i++)
@@ -1450,8 +1952,10 @@ namespace SeasonReview
             int total = d.Total;
             bool viewHome = d.ViewHome, viewOurs = d.ViewOurs;
             var v = _pp4;
+            if (v.Hover != null && (v.SubOpen.Match != OverlayMatchSerial || det?.done == true)) P4HoverReset(v);
             v.SubOpen.Match = OverlayMatchSerial;
             v.SubOpen.Eligible = viewOurs && !d.Held && det != null && det.done != true;
+            if (!v.SubOpen.Eligible) P4HoverStop(v);
             v.SubOpen.Empty = viewOurs && det?.qsSubs == 0;
             string left = viewHome ? d.Home : d.Away;
             SetPpText(v.Home, ref v.HomeCache, left);
@@ -1520,7 +2024,7 @@ namespace SeasonReview
                 v.LastTab = v.Tab;
                 v.List.scrollOffset = Vector2.zero;
                 P4Show(v.Starters, v.Tab == 0);
-                P4Show(v.Headings, v.Tab == 0);
+                P4Show(v.Headings, v.Tab == 0 && !v.Picking);
                 P4Show(v.Columns, v.Tab != 0);
                 P4Show(v.Field, v.Tab == 1);
                 P4Show(v.BenchBody, v.Tab == 2);
@@ -1534,14 +2038,17 @@ namespace SeasonReview
             if (v.Tab == 0 && v.RatingHeading != null)
                 SetPpText(v.RatingHeading, ref v.ColumnsCache, v.ByRating ? "FM평점↓" : "FM 평점");
             if (v.Tab != 0) SetPpText(v.Columns, ref v.SideCaptionCache, v.Tab == 1 ? (d.PitchCaption ?? "공 소유 시") : swaps);
-            v.FixedH = P4Fixed(v);
             yield return ("pp", "Bench");
             if (v.Tab == 0)
             {
                 foreach (var step in BindPp4Rows(v, v.ShowOff ? total : active, d)) yield return step;
             }
-            else v.ScrollH = (v.Tab == 1 ? v.FieldH + 20 * v.Unit : 119 * v.Unit) + (v.HasOff ? 30 * v.Unit : 0);
-            FitPp4List(_mvPp.Pp4Scale);
+            else v.ScrollH = v.Tab == 1 ? v.FieldH + P4LegendH * v.Unit : 119 * v.Unit;
+            // The bench can gain its first swap without changing the list height.
+            P4Show(v.SwapStrip, v.Tab != 0 && v.HasOff);
+            float previousHeight = v.FixedH;
+            v.FixedH = P4Fixed(v);
+            FitPp4List(_mvPp.Pp4Scale, previousHeight != v.FixedH);
             if (v.Reveal)
             {
                 v.Reveal = false;
@@ -1560,7 +2067,7 @@ namespace SeasonReview
             v.RepeatScroll = repeat;
         }
 
-        private void FitPp4List(float zoom)
+        private void FitPp4List(float zoom, bool frameChanged = false)
         {
             var v = _pp4;
             if (v?.List == null || v.FixedH <= 0) return;
@@ -1591,9 +2098,9 @@ namespace SeasonReview
                     v.Reveal = true;
                 }
             }
-            if (h != v.ListHeight)
+            if (h != v.ListHeight || frameChanged)
             {
-                v.ListHeight = h; v.List.style.height = h;
+                if (h != v.ListHeight) v.List.style.height = v.ListHeight = h;
                 if (_ppVisible) InvalidateSubPlacement();
                 _mvPp.ApplyPlace();
             }
@@ -1823,6 +2330,7 @@ namespace SeasonReview
                     r.Visible = visible;
                     if (!visible)
                     {
+                        if (r.Hot) { r.Hot = false; P4RowColour(r); P4HoverLeave(v, r.Root); }
                         r.Stamp = null;
                         if (r.Expanded == true) { r.Expanded = null; r.Root.style.marginBottom = 0; }
                         yield return ("pp", "HideRow");
@@ -1860,6 +2368,7 @@ namespace SeasonReview
                 if (first) yield return ("pp", "FirstRowText");
                 BindPp4Badges(v, r, i, key);
                 r.Stamp = key;
+                if (r.Hot) P4HoverRebind(v, r.Root);
                 yield return ("pp", "BindPp4Row");
             }
             v.PreviousCount = total;
@@ -1974,12 +2483,19 @@ namespace SeasonReview
                 {
                     if (sub == null || string.IsNullOrWhiteSpace(sub.name) || PpIsAlreadyInMen(sub.name)) continue;
                     if (v.Tab == 2 && n < v.Bench.Length)
-                        SetPpText(v.Bench[n], ref v.BenchNames[n], P4Initials(sub.name));
+                    {
+                        var player = new P4HoverPlayer(sub.name, sub.no ?? 0, null, sub.cond ?? -1, -1);
+                        if (v.Reserves[n] != player)
+                        {
+                            v.Reserves[n] = player;
+                            SetPpText(v.Bench[n], ref v.BenchNames[n], P4Initials(sub.name));
+                            P4HoverRebind(v, v.Bench[n]);
+                        }
+                    }
                     n++;
                 }
             string count = subs == null ? "–" : ScoreText(n);
             SetPpText(v.Tabs[2], ref v.SubsCache, (v.Width < (v.SubOpen.On ? 370 : 337) * v.Unit ? "후보" : "후보 " + count) + (v.Tab == 2 ? " ▴" : " ▾"));
-            P4Show(v.SwapStrip, v.Tab != 0 && v.HasOff);
             if (v.Tab == 0) return "";
             int used = 0, latest = 0, incoming = -1, outgoing = -1;
             for (int i = 0; i < total; i++)
@@ -2007,7 +2523,15 @@ namespace SeasonReview
                 if (pair) BindPp4Tile(tile, _ppBuf[i == 0 ? incoming : outgoing], true, false, true);
             }
             if (v.Tab != 2) return "";
-            for (int i = 0; i < v.Bench.Length; i++) P4Show(v.Bench[i], i < n);
+            for (int i = 0; i < v.Bench.Length; i++)
+            {
+                if (i >= n && v.Reserves[i].Name != null)
+                {
+                    v.Reserves[i] = default;
+                    P4HoverLeave(v, v.Bench[i]);
+                }
+                P4Show(v.Bench[i], i < n);
+            }
             P4Show(v.More, n > v.Bench.Length);
             if (n > v.Bench.Length) SetPpText(v.More, ref v.MoreCache, "외 " + (n - v.Bench.Length) + "명");
             int left = viewOurs ? det?.qsSubs ?? -1 : -1;
@@ -2068,7 +2592,7 @@ namespace SeasonReview
                 P4Show(tile.Root, true);
                 float inset = n == 2 ? 15 : 1;
                 float width = (100 - 2 * inset) / n;
-                bool narrow = n >= 5 || n >= 4 && (v.Width < 337 * u || v.FieldH + 50 * u > Pp4Room() / _mvPp.Pp4Scale - v.FixedH);
+                bool narrow = n >= 5 || n >= 4 && (v.Width < 337 * u || v.FieldH + P4LegendH * u > Pp4Room() / _mvPp.Pp4Scale - P4Fixed(v));
                 var geometry = (n, k, v.LaneRow[lane], rows, narrow);
                 if (tile.Geometry != geometry)
                 {

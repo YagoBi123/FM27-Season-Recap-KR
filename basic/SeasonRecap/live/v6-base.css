@@ -550,20 +550,6 @@ body.v6 .wd-sub, body.v6 .d10-note { max-width: 72em; }
 /* tidy-1210 기록실: 상대 전적 help line capped at a readable width (was 1670px wide at 1920) */
 body.v6 .d9-note { max-width: 72em; }
 @media (min-width: 1280px) { body.v6 #view-squad.view.view > #v6fmt { order: 2 !important; } }
-/* pred-row-v1 (jacob 12-10 '순위표랑 최종순위 예측을 한 줄로'): 기록실 › 시즌 전망 on wide screens = 순위표 (FM 순서) beside 최종 순위 예측, then 시즌 전망 · 목표 below; side by side the 1–N 확률 strip is left out (the zone columns carry the same odds) */
-@media (min-width: 1440px) {
-  body.v6 #view-predict.on { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: 14px; align-items: start; }
-  body.v6 #view-predict.view > * { grid-column: 1 / -1; }
-  body.v6 #view-predict.on > #v6news { order: -3; }
-  body.v6 #view-predict.on > #v6fmt { grid-column: 1; order: -2 !important; }
-  body.v6 #view-predict.on > .predtop, body.v6 #view-predict.on > .predtop > .stack { display: contents; }
-  body.v6 #view-predict.on > .predtop .card { margin: 0 0 12px; min-width: 0; }
-  body.v6 #view-predict.on > .predtop .pred-final { grid-column: 2; order: -1; }
-  body.v6 #view-predict.on .v6fmt-b > .fmt { max-width: none; }
-}
-@media (min-width: 1440px) {
-  body.v6 #view-predict.view .pred-final table.predict tr > :last-child { display: none; }
-}
 /* bu-two-v1 (jacob 12-10 '빈자리를 채우자'): 출전 시간 예산 list in two columns on wide screens */
 @media (min-width: 1280px) { body.v6 .d10-bu .d10g-l { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; max-width: none; } }
 body.v6 #view-now .td-wxf .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) > span { flex: 1 1 0 !important; max-width: none !important; }
@@ -573,8 +559,6 @@ body.v6 #view-now .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) i { font
 body.v6 #view-now .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) em { font-size: 12.5px !important; }
 body.v6 #view-now .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) b { font-size: 13.5px !important; }
 body.v6 #view-now .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) .wx-pp { height: 4px; margin: 6px 14px 0; }
-/* pred-row-v2 (PC 191): side by side the 순위표 card scrolled inside its 620px box and cut its legend line → show it whole */
-@media (min-width: 1440px) { body.v6 #view-predict.on .v6fmt-b { max-height: none; overflow-y: visible; } }
 /* xg-guide-v1 (12-10 review): 누적 xG level lines + a line at the current minute */
 .mfl-plot.xg .xg-gl { stroke: rgba(var(--uin24r, 127, 127, 127), .28); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
 .mfl-plot.xg .xg-now { stroke: rgba(var(--uin24r, 127, 127, 127), .55); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
@@ -613,70 +597,9 @@ body.v6 .paper .pr-man .r.r9{background:#3f55e8}body.v6 .paper .pr-man .r.r8{bac
 body.v6 .paper .pr-man span{margin-top:2px;font-size:11px;font-weight:800;color:#2a241b;white-space:nowrap;max-width:78px;overflow:hidden;text-overflow:ellipsis;background:rgba(244,239,227,.85);padding:0 3px;border-radius:3px}
 body.v6 .paper .pr-man em{font-style:normal;font-size:10.5px;color:#2f4fae;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1439px){body.v6 .paper .pr-wrap{grid-template-columns:1fr}body.v6 .paper .pr-xi{display:none}}
-/* outlook-v1 (jacob 12-10 '순위표 + 우리팀시즌전망 + 목표별필요승점 위쪽에 · 밑에 최종순위예측 그래프 형식으로 크게'): 기록실 › 시즌 전망 under 6.
-   Top: 순위표 (FM 순서) | 우리 팀 시즌 전망 + 목표별 필요 승점 + 만약에 계산기 (one calculator: the picks repaint the outlook bars).
-   Below: 최종 순위 예측 = one zone bar per team | 시즌 전망 변화 + 같은 시점 페이스 + 승격 경우의 수. */
-body.v6 #view-predict .pv6row > .stack > .card { margin: 0 0 12px; min-width: 0; }
-body.v6 #view-predict .pv6b { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); }
-@media (min-width: 1440px) {
-  body.v6 #view-predict.on > .pv6a { display: contents; }
-  body.v6 #view-predict.on > .pv6a > .stack { grid-column: 2; order: -2; min-width: 0; }
-  body.v6 #view-predict.on > .pv6b { order: 0; }
-}
-@media (max-width: 1100px) { body.v6 #view-predict .pv6b { grid-template-columns: minmax(0, 1fr); } }
-body.v6 #view-predict .pv6-me .outlook { grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 14px; }
-body.v6 #view-predict .pv6-me .dist { height: 62px; margin-top: 8px; }
-body.v6 #view-predict .pv6-me .dist span { font-size: 10px; }
-body.v6 #view-predict .pv6-me.pv6-pick { box-shadow: inset 3px 0 0 var(--acc); }
-body.v6 #view-predict .pv6-dv { font-style: normal; text-decoration: none; font-size: 11px; font-weight: 800; margin-left: 3px; }
-body.v6 #view-predict .pv6-dv.up { color: var(--good); } body.v6 #view-predict .pv6-dv.dn { color: var(--bad); }
-body.v6 #view-predict .big strong .pv6-dv { font-size: 15px; vertical-align: middle; }
-body.v6 #view-predict .ypl-wis .ypl-wi1 { display: block; }
-body.v6 #view-predict .ypl-wis .ypl-wr { padding: 4px 0; }
-body.v6 #view-predict #ypl-race:empty { display: none; }
-body.v6 #view-predict #ypl-race > * { margin: 0 0 12px; }
-body.v6 .pv6-bars .pb-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
-body.v6 .pv6-bars .pb-lg span { display: inline-flex; align-items: center; gap: 5px; }
-body.v6 .pv6-bars .pb-lg i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-body.v6 .pv6-bars .pb-lg em { margin-left: auto; font-style: normal; }
-body.v6 .pv6-bars .pb-r { display: grid; grid-template-columns: 24px minmax(110px, 190px) 38px 56px minmax(0, 1fr); align-items: center; gap: 8px; padding: 3px 4px; border-radius: 6px; font-size: 13px; }
-body.v6 .pv6-bars .pb-r.mine { background: rgba(var(--acc-rgb), .12); box-shadow: inset 3px 0 0 var(--acc); }
-body.v6 .pv6-bars .pb-r > i { font-style: normal; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-body.v6 .pv6-bars .pb-r .team { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
-body.v6 .pv6-bars .pb-r .team img { width: 18px; height: 18px; object-fit: contain; flex: none; }
-body.v6 .pv6-bars .pb-r > b { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
-body.v6 .pv6-bars .pb-r > small { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-body.v6 .pv6-bars .pb-bar { display: flex; height: 20px; border-radius: 5px; overflow: hidden; background: var(--soft); }
-body.v6 .pv6-bars .pb-bar s { display: block; height: 100%; text-decoration: none; color: var(--on-acc); font-size: 11px; font-weight: 800; line-height: 20px; padding-left: 6px; white-space: nowrap; overflow: hidden; }
-body.v6 .pv6-bars .pb-bar s.pb-mid { background: transparent; padding: 0; }
-body.v6 .pv6-bars .pb-bar s.zf-down { text-align: right; padding: 0 6px 0 0; }
-body.v6 #view-predict .pv6-me .zb { grid-template-columns: 170px minmax(0, 1fr) 84px; }
-body.v6 #view-predict .pv6-me .zb b, body.v6 #view-predict .pv6-me .big strong { white-space: nowrap; }
-@media (max-width: 1439px) {
-  body.v6 #view-predict .pv6a { grid-template-columns: minmax(0, 1fr); }
-  body.v6 #view-predict .pv6a > .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
-  body.v6 #view-predict .pv6a > .stack > .pv6-me { grid-row: span 2; }
-}
-@media (max-width: 1100px) { body.v6 #view-predict .pv6a > .stack { grid-template-columns: minmax(0, 1fr); } }
-/* lab-top-v1: 데이터 랩 › 리그 레이스 — 결승선까지 first, then the 2×2, then 요즘 | 그날 이후 and the two maps as equal pairs */
-.lab-pair { margin-top: 12px; }
-.lab-pair > .rvx-col > .card { margin: 0; }
-/* lab-pl-v1: 데이터 랩 › 선수 = 휠 | 퍼센타일, 맞대결 | 최근 12경기 평점 흐름 — the two cards of a row share one height */
-.lab-pair.lab-pl { align-items: stretch; }
-.lab-pair.lab-pl > .rvx-col { display: flex; flex-direction: column; min-width: 0; }
-.lab-pair.lab-pl > .rvx-col > .card { flex: 1 1 auto; margin: 0; }
-.lf-bars { display: flex; align-items: flex-end; gap: 6px; height: 200px; padding: 8px 0 0; border-bottom: 1px solid var(--line); }
-.lf-b { flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; min-width: 0; }
-.lf-b i { display: block; border-radius: 4px 4px 0 0; background: var(--acc); }
-.lf-b.hi i { background: var(--ok); } .lf-b.lo i { background: var(--bad); }
+/* Keep lab captions before v6-read.css (same specificity). */
 .lf-b span { text-align: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 4px; order: 2; }
-.lf-ts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.lf-t { padding: 8px 10px; border-radius: 8px; background: var(--soft); }
 .lf-t small { display: block; font-size: 11.5px; color: var(--muted); }
-.lf-t b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.lf-t em { font-style: normal; } .lf-t em.up { color: var(--ok); } .lf-t em.dn { color: var(--bad); }
-.lf-b i { max-height: calc(100% - 18px); }
-.lf-t b small { display: inline; text-transform: none; font-size: 12px; font-weight: 600; color: var(--muted); }
 /* home-right-v1 (tidy-1210 S1 · P1-1): 이주의 팀 = one folded line; 이정표 4 rows + '+N개 더' */
 body.v6 .tw-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 2px 0; font-size: 13px; }
 body.v6 .tw-fold > summary::-webkit-details-marker { display: none; }
@@ -1109,21 +1032,126 @@ body.v6 .ovpv .gs .min { min-width: 0 !important; padding: 0 3px !important; ove
 /* tidy-1214 홈 (screens.py qhd150 1707×898@150%): in the narrow 다음 경기 card the tab row shrank first and cut its last tab ("해설진 예측" 252 of 294px). The tabs now keep their size; when the title row is too narrow, the grey subtitle (오늘 · 원정 에버턴 …) drops to its own line instead. */
 body.v6 .mday > h3.md-h { flex-wrap: wrap !important; }
 body.v6 .mday > h3.md-h .md-tabs { flex-shrink: 0; }
-/* pv6-flow-v1 (jacob 12-16): 시즌 전망 on wide screens = two free columns (no row gaps): left 순위표 → 최종 순위 예측 (+ 같은 시점 페이스 when that side is shorter), right 우리 팀 시즌 전망 → 목표 → 만약에 → 시즌 전망 변화 */
-@media (min-width: 1440px) {
-  body.v6 #view-predict.on > .pv6b { display: contents; }
-  body.v6 #view-predict.on > .pv6a > .pv6R { grid-row: span 2; }
-  body.v6 #view-predict.on > .pv6b > .pv6L { grid-column: 1; order: -1; min-width: 0; }
-  body.v6 #view-predict.on > .pv6b > .pv6P { grid-column: 1 / -1; order: -1; min-width: 0; }
-  body.v6 #view-predict.on > .pv6b > .pv6P:empty { display: none; }
-  body.v6 #view-predict .pv6L > .card, body.v6 #view-predict .pv6R > .card, body.v6 #view-predict .pv6p > .card { margin: 0 0 12px; min-width: 0; }
-}
-body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > * { margin: 0 0 12px; min-width: 0; }
-/* lab-xn-v1 (jacob 12-16): xG 추세 | 골 연결망 share one row */
-.lab-xn { margin-top: 12px; align-items: stretch; }
-.lab-xn > .rvx-col > .card { margin: 0; height: 100%; }
 /* tidy-1216 선수단 계약 (daily structure pass): the 이적시장 달력 squeezed 12 months into a 442–480px card below 1500px (31–34px cells), so "2028" broke into "202 / 8". Up to 1500px the months sit in 2 rows of 6. */
 @media (max-width: 1500px) { body.v6 .dk-cal { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 /* tidy-1219 매치센터 (screens.py hd 1366 / fhd150 1280): the 흐름 판 period switch (전체 · 최근 10분 · 그 전 10분) in the narrow side box (167–182px) needed 199px, so "그 전 10분" was cut. Buttons are a little tighter, and if the box is still too narrow the last button wraps to a second row instead of being cut. */
 body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg { flex-wrap: wrap; height: auto; min-height: 30px; }
 body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg button.ef-seg-btn { padding: 0 4px; }
+
+
+body.v6 :is(.dp-card,.ypl-card,.lgx-lc) h3 > small,
+body.v6 :is(.tg-main p,.lr-footnote p,.te-kpis small,.xf-h > span,.lgx-nm small,.ch-row .nx b) {
+  white-space:normal !important; word-break:keep-all; overflow-wrap:break-word; line-height:1.35; min-width:0;
+}
+#drawer .pd-no-games :is(p,button){font-size:13px}
+
+@media (min-width:1501px) and (max-width:2199px) {
+  @layer ygLegibility { body.v6 #view-desk :is(.ypl-card,.lgx-lc) h3 > small { font-size:13px !important; } }
+  body.v6 :is(.xw-row,.ol-wprice,.np3-box,.co-b,.trl-famr,.ra-tut,.fl-out) small,
+  body.v6 :is(.bf-tg,:is(#view-cards,#view-deck,.yc-big) :is(.yc-rk,.yc-kind),.cc-kick,.cb-kicker,.yf-g,.ef-stale,.yz-chip,.sq-nmw .tag.new,.ygp-leg,.ol-scrapb,.bf-jump,.hh-r1,.ybx-6r,.stx-pwl,.yu5-tlow,.yu5-p-legend,.yu5-delta,.ach-xg,.pw2-note,.st-ai,.sv-total,.hp-kick,.yh-kick,.dbs-v,.rt3-ft),
+  body.v6 :is(.ol-folio > span,.ol-card .ft > span,.ol-otrend span,.in-k > span,.yu5-foot span,.trl-ti .x i,.ch6-src > div,.ch-kv span,.ra-tut small b,.gl-sc button,.cd-dx em,.dp-hero .cmp-add2,.st-opt .seg button,.ah-foot p,.ypo-hd .mut,.cd-legend-d summary),
+  body.v6 :is(.dp-card h3 > small,.tg-main p,.lr-footnote p,.xf-h > span,.lgx-nm small,.te-kpis small,.ch-row .nx b,.dk-tag.bad,.ch-pl.out,.nw-why.bad,.yg-p em,.fmt-sq td span.dn,.yl-checks em.down,.ys-cp,.v6st-go,.hti .ht-tag:not(.pre)) { font-size:13px !important; }
+  body.v6 :is(span.ef-stale,.yz-chip,.ol-scrapb,.bf-jump,.gl-sc button,.st-opt .seg button,.dp-hero .cmp-add2,.v6st-go){height:auto;min-height:1.54em;line-height:1.3;white-space:nowrap}
+}
+html:not([data-theme="light"]) body.v6 .v6st .v6st-go { color:#ffe3a8 !important; background:#302817 !important; }
+body.v6 .hti .ht-tag:not(.pre) { color:white !important; background:#95392f !important; }
+body.v6 .ach-tabs button.on { color:white !important; background:#28537f !important; text-decoration:underline; }
+body.v6 .ol-card .ft { color:inherit !important; }
+body.v6 .ol-s-daily .ol-folio { color:#46372e !important; }
+html:not([data-theme="light"]) body.v6 .ol-otrend span { color:white !important; background:#443450 !important; }
+body.v6 .trl-ti .x i { color:var(--ink) !important; }
+html[data-uiskin="pixel-town"]:not([data-theme="light"]) body.v6 :is(.lgx-chk em.n,.dk-tag.bad,.ch-pl.out,.nw-why.bad,.yg-p em[style*="#e5604f"],.fmt-sq td span.dn,.ns-td b.bad,.yl-checks em.down) { color:#ffafa5 !important; }
+html[data-uiskin="pixel-town"]:not([data-theme="light"]) body.v6 .ys-cp { color:color-mix(in srgb,var(--c) 55%,white) !important; }
+@media(min-width:1500px) and (min-height:800px){html[data-uiskin=split-time] body.v6:not(.yg5) #v6rooms .sub[data-v6room=play] span{font-size:13px!important}}
+body.v6 #view-tactic :is(.tl-kick,.te-link,.te-kpis span){font-size:13px}
+body.v6 #view-tactic .te-kpis b.z0{color:var(--ink)!important;opacity:1!important}
+html[data-theme=light] body.v6 #view-tactic :is(.tl-kick,.te-link){color:#23456b!important}
+/* Allow the full age, position and contract note at the larger type sizes. */
+body.v6 #view-desk .dk-suc small,body.v6 #view-squad .mn-row small{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;min-width:0}
+body.v6 #view-desk .dk-suc small{font-size:13px}
+body.v6:not(.yg5) #v6rooms .sub small{font-size:13px!important;opacity:1!important}
+body.v6:not(.yg5) #v6rooms .sub span{white-space:normal!important;overflow-wrap:anywhere;min-width:0}
+body.v6:not(.yg5) #v6rooms .v6fold span{font-size:13px!important}
+/* v7: isolate popup text from the dark toolbar and player masthead in light mode. */
+html[data-theme=light] body.v6 #v6morep .v6lay>span,
+html[data-theme=light] body.v6 #v6morep>#achPopBtn,
+html[data-theme=light] body.v6 #v6morep>#achPopBtn span {color:#172d48!important}
+html[data-theme=light] body.v6 #v6morep #lvBtn i,
+html[data-theme=light] body.v6 .bmp-box .bm-kind,
+html[data-theme=light] body.v6 .sp-box .sp-g .ha {background:#e5edf8!important;color:#193556!important}
+html[data-theme=light] body.v6 #drawer .cmp-add2 {background:#fff!important;color:#123356!important;border-color:#72859a!important}
+html[data-theme=light] body.v6 :is(.hp-box .hp-kick,.hp-box .hp-ref,.mn-box .mn-kick,#ynote .yn-kick) {color:#274b76!important}
+html:not([data-theme=light]) body.v6 #ynote .ynote td.up {color:#7cebc8!important}
+html:not([data-theme=light]) body.v6 .sp-box .sp-g .ha {color:#e2ecfc!important;background:#203656!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r {background:transparent!important;color:inherit!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r u {color:white!important;background:#44536d!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r.W u {background:#086744!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r.L u {background:#a6213c!important}
+body.v6 .np-ov .np-form i.d {background:#685f4e!important;color:#fff!important}
+body.v6 .np-ov .np-aipv .ai-badge {background:#274b76!important;color:#fff!important}
+body.v6 .d10p-ov .d10-btn.p {
+  background:color-mix(in srgb,var(--acc,#326caf) 45%,#102036)!important;color:#fff!important
+}
+html:not([data-theme=light]) body.v6 .hp-box .hp-ref {color:#a9dcff!important}
+html[data-theme=light] body.v6 #drawer .ct-split span {color:#274b76!important}
+@media screen and (max-height:760px) {
+  body.v6 .d10p-ov .d10p-sheet {zoom:.82;width:420px;height:568px;max-height:none;margin-inline:auto}
+}
+html[data-theme=light] body.v6 :is(.kh-box .mn-kick,.ct-box .ct-split span,.ct-box tr.ours td.ct-cl,.ct-box .ct-sea b) {color:#274b76!important}
+html[data-uiskin=split-time]:not([data-theme=light]) body.v6 .ct-box tr.ours td.ct-cl {color:#ffb09f!important}
+/* Keep auxiliary controls readable without resizing artwork, cards or charts. */
+html body.v6 #v6morep :is(.v6lay>span,button), html body.v6 #thqPop>b,
+html body.v6 #yqAl :is(.yq-hd small,.yq-sm,.yq-chips button),
+html body.v6 :is(.fb-pop .fb-x,.hp-box .hp-cats button,.hp-box .hp-old button,.hp-box .hp-kick,.hp-hd small,.yf-g,.yf-t small,.yf-go),
+html body.v6 :is(.mn-box .mn-kick,.mn-box .mn-g,.kh-box .mn-kick,.kh-box h4 small,.kh-box .kh-k kbd,.pc-box .cb-kicker),
+html body.v6 :is(.diag-note,.bk-opt,.bka-empty,.bka-head span,.lv-box .lv-kick,.lv-box .lv-xp,.lv-box .lv-main em),
+html body.v6 :is(.bmp-box .bm-kind,.bmp-box .bmp-when small,.bmp-box .bmp-side small,.bfp-box .td-chip,.bfp-box h3 small),
+html body.v6 :is(.sp-box .sp-t b,.sp-box .sp-t small,.sp-box .sp-g .ha,.sp-box .sp-g em,.np-ov .np-mast span,.np3-k small),
+html body.v6 :is(.sx-pop .hint,.sx-pop .sx-note,.sx-pop h4 small,.ynote .yn-kick,.ynote .yn-tags span,.ct-box .ct-k span),
+html body.v6 #drawer :is(.cmp-add2,.pd-rt span,.d8c-st .d8-btn,.d8c-led .d8-lb),
+html body.v6 .d10p-ov :is(h2 small,.d10p-side dl,.d10p-side label),
+html body.v6 #md-prog :is(.mp-tzt small,.mp-ft small,.d8o-cp small,.d8-row .d8-btn) {font-size:13px!important}
+
+/* Only the quick theme list and the notification action use this paired palette. */
+body.v6 #toasts button.tf-pill,body.v6 #thqPop button.on{color:var(--ink)!important;background:var(--panel)!important;font-size:13px!important}body.v6 #thqPop button.on{box-shadow:inset 3px 0 var(--acc)}
+/* C2: keep replacement choices readable inside the player drawer. */
+html body.v6 #drawer [data-cmpswap] {
+  display:grid;gap:4px;margin-top:6px;max-width:100%;line-height:1.35;white-space:normal
+}
+html body.v6 #drawer [data-cmpswap] b {font-size:13px;overflow-wrap:anywhere}
+html[data-theme=light] body.v6 #drawer [data-cmpswap] button.ghost {
+  color:#172945!important;background:#eef4ff!important;border:1px solid #8da3c1!important;
+  text-align:left;white-space:normal!important;overflow-wrap:anywhere;font-size:13px!important;padding:5px 7px!important
+}
+html body.v6 #drawer [data-cmpswap] button.ghost:is(:hover,:focus-visible) {background:#c9defd!important}
+html body.v6 .intake-ov .ik-crest {display:block;margin:0 auto 12px}
+html[data-theme=light] body.v6 .intake-ov .ik-intro h1 {background:none!important;color:#674109!important;-webkit-text-fill-color:#674109}
+html body.v6 .intake-ov .ik-reveal {padding:18px}
+html body.v6 .intake-ov .ik-top {flex-wrap:wrap;padding-inline-end:108px}
+html body.v6 .intake-ov .ik-stats>div:last-child b {font-size:clamp(16px,1.35vw,19px);word-break:keep-all}
+html body.v6 .intake-ov .ik-tip {font-size:13px}
+html[data-theme=light] body.v6 #view-youth :is(.ygp-r .fv.a,.yg-chips button.on) {color:#254775!important}
+html[data-theme=light] body.v6 #view-ach .ttl-t.own button.ttl-b {color:#fff!important;background:#006149!important}
+html[data-theme=light] body.v6 #view-ach :is(.ach-sum small,.ach-sec small,.ach-list small,.ach-hd small,.ach-hh small) {color:#35516a!important}
+html body.v6 #view-cards [data-cdtab="missing"] small{margin-inline-end:6px}
+html body.v6 #view-cards .cdfold h3 button.linkbtn{color:#15253d!important;background:#e6f1ff!important;border-radius:4px;padding:1px 6px;text-decoration:underline}
+body.v6 .bm-ov .tw-box.bmp-box{height:auto!important;max-height:calc(100vh - 40px)}
+html body.v6 .mn-box .mn-row.g{grid-template-columns:auto max-content minmax(0,1fr)}
+html body.v6 .mn-box .mn-row :is(.mn-mv button,.mn-key,.mn-eye){font-size:13px!important}
+html body.v6 #toasts .toast :is(p,em.tgo){font-size:13px!important;line-height:1.45;overflow-wrap:anywhere}
+html body.v6 #toasts .toast em.tgo{color:var(--ink)!important;text-decoration:underline}
+html body.v6 .fp-box :is(.fp-kick,.fp-hd small,.fp-lab,.fp-warn,.fp-note){font-size:13px!important}
+html body.v6 .fp-box .fp-kick{color:var(--ink)!important}
+html[data-theme=light] body.v6 .packpop.mompop .cb-kicker{color:#68400a!important;background:#ffedbb!important}
+@media(max-height:700px){body.v6 .packpop:not(.mompop) .pack-box>.sum-acts{position:static!important}}
+@media (min-width:1251px) and (max-height:800px){
+  body.v6 #md-prog .mp{scroll-padding-bottom:72px}
+  body.v6 #md-prog .mp .mp-ft{position:sticky;bottom:-16px;z-index:3;flex:none;padding:8px 12px;background:var(--panel,#172339);border-top:1px solid var(--line);box-shadow:0 -5px 14px #0002}
+  body.v6 #md-prog .mp .mp-ft>span{flex:none}
+  body.v6 #md-prog .mp .mp-ft small::before{content:"↕ 스크롤로 세부 기록 보기";display:block;font-weight:700;font-size:13px;margin-bottom:2px;color:var(--ink,inherit)}
+}
+
+/* At the last row, let the controls scroll clear of the assistant and alerts. */
+@media(max-width:1366px),(max-height:720px){
+  body.v6 #main :is(#view-youth,#view-bingo).on{padding-bottom:clamp(112px,22vh,160px)!important;scroll-padding-bottom:120px}
+}

@@ -1,10 +1,9 @@
-/* mod-ppview.js — shared player rows and Shadow DOM. Requested only for an active board or the Match Centre table. */
+/* Active player board and Match Centre table. */
 (function () {
   'use strict';
   var Y = window.YG, esc = Y.esc, cleanName = Y.cleanName, H = Y.mods.pptab._view;
   var { cfg, save, DEF, C, BY, GROUPS, POS, posOf, ppLast, clubTone, numOf, f1, f2, pct } = H;
   if (Y.matchSet) Y.matchSet.board();
-  // The initial desk tag may already be mounted when this custom element upgrades.
   var desk4 = H.pending; H.pending = null;
   var deskView, G4 = ['골키퍼', '수비', '미드필드', '공격', '포지션 미확인', '교체되어 나감'];
   var freeBoard = ':host(:not([data-ys-pp])):host-context(body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-ys-pp]))';
@@ -12,6 +11,7 @@
     :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;width:380px;max-width:100%;min-width:0;font-family:inherit;-webkit-font-smoothing:antialiased}
     *{box-sizing:border-box;min-width:0} [hidden]{display:none!important}
     .panel>*,.kit,.rating,.stm,.crest,.live,.ev,.f-shirt,.nav,.ticker b{flex:none}
+    .body[hidden]~button{display:none}
     .body,.picker{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#505057 transparent}
     .cut,.scorers span,.extra,.ticker span,.sub-strip .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     :host([ov]) .header{cursor:move}
@@ -138,7 +138,7 @@
     .reserves {padding:0 10px}
     .bench-summary {height:65px;background:#202530;border-radius:5px;border:0}
     .bench-summary b {font-size:18px;line-height:22px;margin-top:4px}
-    .bench-names {height:54px;gap:8px;color:#aebbd0}
+    .bench-names {height:40px;padding:0 10px;gap:8px;color:#aebbd0}
     .bench-names strong {margin-right:auto;color:#dde5f1}
     .bench-names b {display:grid;place-items:center;width:31px;height:28px;background:#2c3342;border-radius:4px;color:#eff4ff}
     .crest{position:relative;overflow:hidden}
@@ -192,12 +192,13 @@
 
     /* Overlay only. Keep long rows readable within the existing scrollable cap. */
     :host([ov]) .panel {
-      font-size:12px;
-      .nav,.col-hd,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker>small,.picker h5,.out button {font-size:12px}
+      font-size:13px;
+      .crest,.nav,.nav span,.cols b,.col-hd,.rating,.row .kit,.row .stm b,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker,.picker>small,.picker h5,.out button,.empty {font-size:13px}
+      &.tight .row :is(.rating,.stm) {font-size:13px}
       .row,.name-line,.sub-strip,.ticker,.chip,.score {height:auto}
       .row {min-height:35px}
       .row,.cols {padding-inline:6px}
-      .name-line b {font-size:12px}
+      .name-line b {font-size:13px}
       .row .kit,.cols b:first-child,.fc {margin-right:4px}
       &.short .row {min-height:32px}
       &.tight .row {min-height:25px}
@@ -212,7 +213,7 @@
       .f-row.dense .marker {width:20%}
       &.short .marker {gap:1px}
       &.short .f-nm {line-height:14px;letter-spacing:-.25px}
-      &.short .f-shirt {width:21px;height:21px;font-size:12px}
+      &.short .f-shirt {width:21px;height:21px;font-size:13px}
       &.short .f-top .rating {right:-25px}
       &.short .f-top .ev {right:22px}
       &.short .marker .meter {height:2px}
@@ -223,14 +224,13 @@
       .chip .rating {grid-row:1;grid-column:2}
       .chip b {grid-column:1/-1}
       .cut,.ticker span,.chip b {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
-      /* pp-narrow-v1 (jacob 12-18 '이상해져'): name and its stat line stay ONE line each at any width (full text in the row tooltip), so rows keep an even height */
+      /* Keep name and stat on separate lines. */
       .name,.name-line b,.name small {min-width:0}
       .name-line b,.name small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
       .name-line b span,.chip b span {display:inline}
     }
 
-    /* Web sets. The inherited palette follows the document through the shadow
-       boundary. Equipped board skins own the whole panel, including its rows. */
+    /* Board skins own the panel. */
     ${freeBoard}:host-context(html[data-yg-set]) .panel {
       --rt-8:#1f5aaf;--rt-7:#086845;--rt-6:var(--yg-average);--rt-5:#b73132;
       background:var(--yg-paper);color:var(--yg-ink);border-radius:var(--yg-r);
@@ -322,6 +322,20 @@
       .live {background:#23251b;color:var(--yg-key);box-shadow:inset 0 0 0 1px #505041;letter-spacing:1px}
       .row .rating,.stm b {font-family:var(--yg-num)}
       .row .rating {box-shadow:inset 0 0 0 1px #676b5a}
+    }
+    /* Shell only. */
+    ${freeBoard}:host-context(html.y7-window) .panel {
+      --yg-head:var(--y7-w-navy);--yg-rule:var(--y7-w-line);--yg-key:var(--y7-w-gold);
+      border-radius:0 0 var(--y7-w-r) var(--y7-w-r);background:var(--y7-w-navy);color:var(--y7-w-ink);
+      .header {background:var(--y7-w-band);color:var(--y7-w-ink)}
+      .header .score,.header .score b {color:var(--y7-w-ink)}
+      .header .score .live,.header .score .live b {background:var(--y7-w-gold);color:#122036}
+      .header .score .live i {background:currentColor}
+      .tabs,.cols {background:var(--y7-w-base);color:var(--y7-w-ink)}
+      .tabs .nav,.cols .col-hd {color:var(--y7-w-sub);font-size:13px}
+      .ticker {background:var(--y7-w-base);border-color:var(--y7-w-line)}
+      .ticker em,.ticker span,.ticker b.goal {color:var(--y7-w-ink)}
+      .tabs .nav[aria-pressed="true"] {background:var(--y7-w-gold);color:#161f27}
     }
   `;
   function txt(el, value) {
@@ -444,16 +458,35 @@
   }
   function model4(d, m, mh, opp) {
     var home = opp ? !mh : mh, list = ((home ? m.hMen : m.aMen) || []).filter(valid4), squad = new Map(), played = new Set();
-    if (!opp) (d.squad || []).filter(valid4).forEach(function (q) { squad.set(cleanName(q.name), q); });
+    function fullName(n) { return cleanName(n).normalize('NFC').trim().replace(/\s+/g, ' '); }
+    function faceId(p) {
+      var id = p && p.id != null ? String(p.id).trim() : '';
+      return id && !/^0+$/.test(id) ? id : null;
+    }
+    if (!opp) (d.squad || []).filter(valid4).forEach(function (q) {
+      var k = fullName(q.name);
+      if (k) squad.set(k, squad.has(k) ? null : q);
+    });
     // mcOrder fills substitution and injury flags on its input. Keep the raw payload pristine.
     var men = list.map(function (p) { return Object.assign({}, p); });
     try { men = Y.mcOrder(men, men.length, d).men; } catch (e) { }
+    var replaced = new Set(), unmatched = 0;
+    men.forEach(function (q) {
+      if (q._for) replaced.add(q._for);
+      else if (q.on != null || q._came || q._cameOn) unmatched++;
+    });
+    var missing = men.filter(p=>p.gone===true && !p.red && p.off==null && !replaced.has(p)).length;
     function item(p) {
-      var name = cleanName(p.name), ps = spot4(p, squad.get(name));
+      var name = cleanName(p.name), q = squad.get(fullName(p.name)), ps = spot4(p, q);
       var off = p.off != null || (!p.red && (p._gone || p.gone === true));
+      var pending = false;
+      if (m.live && !m.done && p.off == null && !p.red) {
+        pending = p.gone === true && !replaced.has(p) && missing>unmatched;
+        if (pending || (p.gone !== true && +p.slot > 0)) off = false;
+      }
       return { key: [home, name, p.no || ''].join('|'), p: p, name: name,
         pos: ps, g: group4(ps, off), off: !!off, rating: num4(p.rating), cond: num4(p.cond),
-        fid: p.id != null ? p.id : (squad.get(name) || {}).id };   // pp-pos-face-v1
+        pending: pending, fid: faceId(p) || faceId(q) };   // pp-pos-face-v1
     }
     var active = men.map(item).sort(function (a, b) { return a.g - b.g || (a.g < 5 ? fine4(a.pos) - fine4(b.pos) : 0); });
     active.forEach(function (x) { played.add(x.name); });
@@ -490,6 +523,7 @@
       if (value == null || value === '' || value === false) return;
       line.push([label, value, summary != null ? summary : label + ' ' + value]);
     }
+    if (x.pending) add('출전 상태', '확인 중');
     if (x.off || p._came || p.on != null) {
       var label = x.off ? '교체 아웃' : '교체 투입', t = subTime4(x, x.off);
       if (t > 0) add(label, t + '′', label);
@@ -662,7 +696,7 @@
   function shape4(model) {
     var lines = [[], [], [], [], [], []], unknown = false;
     model.list.forEach(function (x) {
-      if (x.off || x.p.red) return;
+      if (x.off || x.pending || x.p.red) return;
       if (x.g === 4) { unknown = true; return; }
       var line = x.g === 0 ? 0 : x.g === 1 ? 1 : x.g === 3 ? 5 : /^DM/.test(x.pos) ? 2 : /^AM/.test(x.pos) ? 4 : 3;
       var pair = Math.floor((+(x.p.x || {}).Position || 0) / 1048576) % 4;
@@ -715,8 +749,7 @@
     var entered = model.list.filter(function (x) { return x.p.on != null || x.p._came; });
     var swaps = entered.map(function (x) {
       var t = subTime4(x, false);
-      // mcOrder may infer a partner by proximity. Only an unambiguous pair
-      // at the same minute is safe to show as a single replacement.
+      // Pair only unique, same-minute substitutions.
       var outgoing = t ? model.list.filter(function (y) { return y.off && subTime4(y, true) === t; }) : [];
       var single = outgoing.length === 1 && entered.filter(function (y) { return subTime4(y, false) === t; }).length === 1;
       return { t: t, up: x, down: single ? outgoing[0] : null };
@@ -776,12 +809,12 @@
       '<div class="tools" hidden><button data-act="off"></button><button data-act="team"></button><button data-act="pick">항목</button>' +
       (ov ? '<button data-act="fold"></button><slot></slot>' : '') + '<button class="back" data-act="tools">돌아가기</button></div></div>' +
       '<button class="col-hd cols" data-tab="1" title="평점순 정렬 전환"><b>자리</b><b>선수</b><b>골</b><b>도움</b><b>체력</b><b>평점</b><span></span></button>' +
-      '<div class="body"><div class="reserves" hidden><div class="bench-summary"><span>대기 선수<b></b></span><span>교체 가능<b></b></span><span>남은 기회<b></b></span></div>' +
-      '<button type="button" class="bench-names" data-act="bench"><strong></strong><b></b><b></b><b></b><span></span></button></div><div class="entries"></div>' +
+      '<div class="body"><div class="reserves" hidden><div class="bench-summary"><span>대기 선수<b></b></span><span>교체 가능<b></b></span><span>남은 기회<b></b></span></div></div><div class="entries"></div>' +
       '<div class="pitch" hidden><svg preserveAspectRatio="none" class="p-lines" viewBox="0 0 350 366" width="350" height="366" aria-hidden="true"><path fill="#183127" d="M0 0h350v73H0zm0 146h350v74H0zm0 147h350v73H0z"/><g fill="none" stroke="#385949" stroke-width="1.25"><path d="M12 10H338V356H12Z M12 183H338 M93 10V68H257V10 M93 356V298H257V356 M136 10V31H214V10 M136 356V335H214V356"/><path d="M148 68Q175 98 202 68 M148 298Q175 268 202 298"/><circle cx="175" cy="183" r="36"/><circle cx="175" cy="183" r="2" fill="#385949"/></g></svg></div><div class="empty"></div>' +
+      '<div class="tier-bar" hidden><span><i class="r8"></i>8.0 이상</span><span><i class="r7"></i>7.0–7.9</span><span><i class="r6"></i>6.0–6.9</span><span><i class="r5"></i>6.0 미만</span></div></div>' +
+      '<button type="button" class="bench-names" data-act="bench" hidden><strong></strong><b></b><b></b><b></b><span></span></button>' +
       '<button class="sub-strip" type="button" data-act="swaps" hidden><strong></strong><span class="sub-in">↑</span><span class="cut"></span><span class="rating"></span>' +
       '<span class="sub-out">↓</span><span class="cut"></span><span class="rating"></span></button>' +
-      '<div class="tier-bar" hidden><span><i class="r8"></i>8.0 이상</span><span><i class="r7"></i>7.0–7.9</span><span><i class="r6"></i>6.0–6.9</span><span><i class="r5"></i>6.0 미만</span></div></div>' +
       '<div class="picker" hidden></div><div class="ticker"><b></b><em class="cut"></em><span></span></div>');
     var q = function (s) { return box.querySelector(s); };
     var cols = q('.cols');
@@ -835,8 +868,7 @@
       if (!row && act !== 'tools') body.scrollTop = 0;
       refresh();
       if ((act === 'off' || act === 'swaps') && v.off) body.scrollTop = body.scrollHeight;
-      // Scroll just the list, never the surrounding match centre. A pin or
-      // leaderboard selection must reveal the corresponding 42px drawer.
+      // Reveal the selected row without moving the match centre.
       if (row || b._x) {
         var item = v.rows.get(x.key);
         if (item && body.contains(item)) {
@@ -907,7 +939,7 @@
     var id = [m.date, m.home, m.away, opp, mh].join('|');
     if (v.id !== id) { v.id = id; v.rows.clear(); v.pins.clear(); v.tab = 0; v.off = false; v.fullBench = false; v.open = null; v.tools = false; v.pick = false; q('.body').scrollTop = 0; }
     v.d = d; v.m = m; v.mh = mh;
-    if (!v.ov) v.box.style.maxHeight = cap4() + 'px';
+    if (!v.ov) v.box.style.maxHeight = 'min(90vh,' + cap4() + 'px)';
     var model = model4(d, m, mh, opp), home = model.home, sc = model.score, fold = v.ov && !!c.fold.all;
     var us = home ? m.home : m.away, them = home ? m.away : m.home, team = clubTone((home ? m.hcol : m.acol) || (!opp && d.color) || '#8a1f30', true);
     var other = clubTone((home ? m.acol : m.hcol) || (opp && d.color) || '#2a4fa8', true);
@@ -979,7 +1011,7 @@
       attr(chip, 'aria-expanded', x.key === v.open); rate4(chip.lastChild, x.rating);
     });
     var entries = q('.entries'), count = 0;
-    visible(q('.reserves'), bench); visible(q('.pitch'), field); visible(q('.tier-bar'), field);
+    visible(q('.reserves'), bench); visible(q('.bench-names'), bench); visible(q('.pitch'), field); visible(q('.tier-bar'), field);
     visible(entries, !field && (!bench || v.fullBench));
     strip4(q('.sub-strip'), swaps);
     if (bench) bench4(v, model, left, stops);

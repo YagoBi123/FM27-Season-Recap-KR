@@ -18,7 +18,7 @@ namespace SeasonReview
         private long _ppCapSession = -1;
 
         private bool PpCaptionHost() => _ppCapStyle && _capOn && _ppOn && _ppBuiltFour &&
-            _ppVisible && !_ifAside && !_open && _pp4 is { Ready: true } &&
+            _ppVisible && (_sevenId == null || !_mvPp.Folded) && !_ifAside && !_open && _pp4 is { Ready: true } &&
             _ppBoard != null && ReferenceEquals(_ppBoard, _pp4.CapBoard) &&
             _ppBoard.style.display != DisplayStyle.None;
 
@@ -44,6 +44,7 @@ namespace SeasonReview
             v.CapH = show ? P4CapH * v.Unit : 0f;
             v.FixedH = P4Fixed(v);
             _mvPp.RefitPpCaption();
+            DirtySeven();
             if (_ppVisible) InvalidateSubPlacement();
         }
 

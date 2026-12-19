@@ -15,7 +15,7 @@
   function draw(box, S) {
     if (!S || !S.ok) {
       box.innerHTML = '<p class="pc-empty"' + (S && S.error ? ' title="' + esc(S.error) + '"' : '') +
-        '>플러그인 정보가 없습니다. FM27 연결을 확인하세요.</p>';
+        '>플러그인 진단 자료를 받지 못했어요. FM 연결 상태는 메인 화면 위쪽에서 따로 확인해 주세요.</p>';
       return;
     }
     var L = (S.plugins || []).map(function (p) { p.g = grade(p); return p; });
@@ -29,9 +29,9 @@
         + (p.self ? '<span class="pc-self">항상 켜짐</span>' : '<button type="button" class="ghost pc-tg" data-pctg="' + esc(p.file) + '" data-off="' + (p.off ? 1 : 0) + '">' + (p.off ? '다시 켜기' : '끄기') + '</button>') + '</div>';
     }).join('');
     var probs = (S.problems || []).length ? '<details class="pc-probs"><summary>로그에 남은 로딩 문제 ' + S.problems.length + '줄</summary>' + S.problems.map(function (x) { return '<code>' + esc(x) + '</code>'; }).join('') + '</details>' : '';
-    box.innerHTML = !rows ? '<p class="pc-empty">plugins 폴더에 플러그인이 없습니다.</p>' + probs
-      : head + (S.logFound ? '' : '<p class="pc-note">BepInEx 로그를 찾지 못해서 파일 목록만 보여줘요.</p>') + '<div class="pc-list">' + rows + '</div>' + probs
-      + '<p class="pc-note">끄기 · 다시 켜기는 FM27을 다시 켜야 적용돼요. 파일은 지우지 않고 이름 끝에 .off만 붙여요.</p>';
+    box.innerHTML = !rows ? '<p class="pc-empty">plugins 폴더에서 플러그인을 찾지 못했어요.</p>' + probs
+      : head + (S.logFound ? '' : '<p class="pc-note">BepInEx 로그가 없어 실행 상태 대신 파일 목록만 보여 드려요.</p>') + '<div class="pc-list">' + rows + '</div>' + probs
+      + '<p class="pc-note">변경 사항은 FM27을 재시작하면 적용돼요. 끌 때는 파일명 끝에 .off를 붙여 파일을 보존해요.</p>';
     var dot = document.querySelector('#plugBtn .plug-dot'); if (dot) { var bad = cnt('err'), w = cnt('warn'); dot.hidden = !(bad || w); dot.className = 'plug-dot ' + (bad ? 'err' : 'warn'); }
   }
   function load(box) {
@@ -54,9 +54,9 @@
       if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.classList.add('sure'); b.textContent = off ? '정말 켤까요?' : '정말 끌까요?'; setTimeout(function () { if (b.isConnected && b.getAttribute('data-sure') === '1') { b.removeAttribute('data-sure'); b.classList.remove('sure'); b.textContent = off ? '다시 켜기' : '끄기'; } }, 4000); return; }
       b.disabled = true;
       fetch('/api/plugins/toggle', { method: 'POST', body: file }).then(function (r) { return r.json(); }).then(function (R) {
-        if (R && R.ok) { Y.toast('🔌', R.off ? '플러그인을 껐어요' : '플러그인을 다시 켰어요', 'FM27을 다시 켜면 적용돼요.'); load(box); }
-        else { b.disabled = false; Y.toast('⚠️', '바꾸지 못했어요', (R && R.error) || ''); }
-      }).catch(function () { b.disabled = false; Y.toast('⚠️', '바꾸지 못했어요', 'FM27이 켜져 있는지 확인해 주세요.'); });
+        if (R && R.ok) { Y.toast('🔌', R.off ? '플러그인을 껐어요' : '플러그인을 켜도록 설정했어요', 'FM27을 다시 켜면 적용돼요.'); load(box); }
+        else { b.disabled = false; Y.toast('⚠️', '플러그인 상태를 바꾸지 못했어요', (R && R.error) || ''); }
+      }).catch(function () { b.disabled = false; Y.toast('⚠️', '플러그인 상태를 바꾸지 못했어요', 'FM27이 켜져 있는지 확인해 주세요.'); });
     });
   }
   // A quiet check once per session: a dot on the button when something is wrong.
