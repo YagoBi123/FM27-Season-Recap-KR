@@ -74,3 +74,45 @@ html[data-y7skin="yagobi-seven"] .yg5 :is(.st-ov,.st-wrap,.st-main){--ink:var(--
 @media(min-width:1700px){
  html[data-y7skin="yagobi-seven"] body.yg5 #main :is(.yd-vs,.yd-row,.y5l-panel,.ym-panel) small{font-size:max(13px,.86em)}
 }
+
+/* 상태색은 글자용으로 쓰고, 채운 표식에는 별도 바탕을 둔다. */
+html[data-y7skin="yagobi-seven"] body.v6{--win:#78edbc!important;--ok:var(--win)!important;--bad:#ffafb5!important;--loss:var(--bad)!important;--warn:#ffda8a!important}
+html[data-y7skin="yagobi-seven"][data-theme=light] body.v6{--win:#065338!important;--bad:#8a1b36!important;--warn:#704000!important}
+html[data-y7skin="yagobi-seven"] body.v6 .top .state .yq-n{background:#ae2838!important;color:white!important}
+html[data-y7skin="yagobi-seven"] #main :is(.ch-bd>u,.sce-steps>li>b,.te-guide i>u,.lgx-g.B,.ns-btn.main,.yb-more){background:#284675!important;color:white!important}
+html[data-y7skin="yagobi-seven"] #main :is(.pp.empty,.trl-famr .c2,.tr-rooms small,.ach-tabs small,.gl-sc b,.lc-row small,.z0,.sg2.gone,.wr-cnt .z,.nw-r.none,.dk-hole i,.zn,.sc-tabs small,.ol-dates i,.ol-c-whistle i,.ol-foot,.yk-ex button,.lc-pin,.lc-snap,.sfa-chips button:disabled,.d10-btn:disabled,.xc-add:disabled,.ch6-fk button:disabled){opacity:1!important}
+html[data-y7skin="yagobi-seven"] #main :is(.ovr-cell .up,.yl>em.up,.ss-c.up,.val .good,.ybadge.s-u18,.ol-dates .rW,.d8p-li .rW,.d8p-ts .rW,.dk-tag.good,.ch-pl.al,.mt-good,.d10g-msg .ok){color:var(--win)!important}
+html[data-y7skin="yagobi-seven"] #main :is(.dk-suc.no em,.ypl-ch.gap,.ch-pl.out,.ol-dates .rL,.need1 .bad,.lgx-chk>.n){color:var(--bad)!important}
+html[data-y7skin="yagobi-seven"] #main :is(.initials.yav,.pb-bar s){color:#050913!important}
+html[data-y7skin="yagobi-seven"] #main :is(.ch-fm,.h2h-f,.hh-fm,.fm,.mt-form)>:is(.W,.mt-W){background:#116043!important;color:white!important}
+html[data-y7skin="yagobi-seven"] #main :is(.ch-fm,.h2h-f,.hh-fm,.fm,.mt-form)>:is(.L,.mt-L),html[data-y7skin="yagobi-seven"] #main .pb-bar .zf-down{background:#90243b!important;color:white!important}
+html[data-y7skin="yagobi-seven"] #main .in-svg .dl{fill:var(--ink)!important}
+html[data-y7skin="yagobi-seven"] #main :is(.lgx-lab>b,.ol-pnav>span,.rv-bd>i,.md-go6,.xc-val,.rg,.trn-tip i,.lr-phead span,.cd-c.s,.cd-c.r){color:var(--ink)!important}
+html[data-y7skin="yagobi-seven"] :is(#main,.st-q) :is(input,textarea)::placeholder{color:var(--muted)!important;opacity:1}
+html[data-y7skin="yagobi-seven"] #main :is(.yk-ex .p,.mt-day,.lv-badge){background:var(--acc)!important;color:var(--on-acc)!important}
+html[data-y7skin="yagobi-seven"] #main :is(.lc-row.first,.lc-row.mine){background:linear-gradient(90deg,#9c185f,#60239f)}
+html[data-y7skin="yagobi-seven"] #main :is(.lc-pos,.lc-kick,.lc-foot,.lc-pin,.lc-snap,.ol-c-whistle i,.ol-card .ft button,.yz-lbl,.m-why,.yz-mini-c>span,.nl-board>header>*,.sgr-bar .on i){color:white!important}
+html[data-y7skin="yagobi-seven"] #main :is(.lc-pos,.ol-card .ft button,.yz-lbl,.yz-mini-c>span,.m-why,.nl-board>header,.sgr-bar .on i){background:#18263a!important}
+html[data-y7skin="yagobi-seven"] #main :is(.yz-chip.a,.g61-tag,h3 small .linkbtn,#marketCard){background:var(--soft)!important;color:var(--ink)!important}
+html[data-y7skin="yagobi-seven"] #main .ycab-plaque :is(.ycab-season,.ycab-sub,b){color:#fff0bb!important}
+html[data-y7skin="yagobi-seven"] #main .ycab-plaque{background:#452e19}
+html[data-y7skin="yagobi-seven"] #main :is(.ol-s-daily .ol-foot span,.ol-s-daily .ol-jump,.ks-cv.k-daily small){color:#392d25!important;opacity:1}
+html[data-y7skin="yagobi-seven"] #main .ol-dates button.on i{color:#302819!important}
+html[data-y7skin="yagobi-seven"] #main .ol-pnav button:disabled{opacity:1;color:white!important;background:#384458!important;border-style:dashed}
+html[data-y7skin="yagobi-seven"] #main .ol-c-whistle i{background:#972130}
+html[data-y7skin="yagobi-seven"] body.v6 .yb-deck .yb-grid :is(th,td){background:#142337!important;color:#eff8ff!important}
+html[data-y7skin="yagobi-seven"] #main .ycard :is(.yc-top,.yc-plate,.yc-st,.yc-foot),html[data-y7skin="yagobi-seven"] #main .ycard.empty{background:#101828da!important;border-radius:4px}
+html[data-y7skin="yagobi-seven"] #main .ycard :is(.yc-top,.yc-top>*,.yc-plate>*,.yc-st,.yc-st i,.yc-foot,.yc-foot *,.yc-medal),html[data-y7skin="yagobi-seven"] #main .ycard.empty>*{color:white!important;opacity:1!important}
+
+html[data-y7skin="yagobi-seven"] #main .dk-tag.warn{color:var(--warn)!important}
+
+html[data-y7skin="yagobi-seven"] #yqNav button:disabled{opacity:.86!important}
+html[data-y7skin="yagobi-seven"] #main .ol-s-daily :is(.ol-dl,.ol-secbar span,.ol-stand,.ol-by span+span,.ol-kpi>div>span,.ol-frm small,.ol-kv span,.ol-note,.ol-iby,.ol-cont){color:#453d35!important}
+html[data-y7skin="yagobi-seven"] #main .h2h-f .D{background:#43546c!important;color:white!important}
+html[data-y7skin="yagobi-seven"] body.v6.yg5{--acc-rgb:245,184,73}
+html[data-y7skin="yagobi-seven"][data-theme=light] body.v6.yg5{--acc-rgb:138,70,6}
+
+html[data-y7skin="yagobi-seven"] #main :is(.nf-cnt .nf-g1,.nf-cnt .nf-g2,.lrs-D,.lrs-row b,.lrs-rate strong,.lrs-rate strong span,.lr-bins b){color:var(--ink)!important}
+html[data-y7skin="yagobi-seven"] #main .hh-pri :is(b,small){color:var(--on-acc)!important}
+html[data-y7skin="yagobi-seven"] #main .hh-fm .D{background:#43546c!important;color:white!important}
+html[data-y7skin="yagobi-seven"] #main .rt.r6{background:#923e06;color:white}
