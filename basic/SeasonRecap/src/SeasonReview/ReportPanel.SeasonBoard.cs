@@ -291,8 +291,8 @@ namespace SeasonReview
                 "league" => new[] { 11, 34, 12, 13, 13, 17 },
                 "leaders" => new[] { 32, 42, 26 },
                 "transfers" => new[] { 29, 16, 20, 35 },
-                "comps" => new[] { 43, 30, 27 },
-                "board" => new[] { 59, 41 },
+                "comps" => new[] { 34, 18, 48 },   // m10-fix: the expectation text needs the room
+                "board" => new[] { 38, 62 },
                 "finance" => new[] { 42, 58 },
                 _ => new[] { 19, 55, 26 }
             };
