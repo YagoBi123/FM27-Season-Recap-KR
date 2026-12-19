@@ -346,8 +346,7 @@
   // careerKey 'fanclub' = { fans: { nick: { per, don, sub, n, xp } }, bj, mgr }. Levels from activity + donations;
   // badges: 👑 회장 (the top donor), 💜 열혈팬 (10만원+), 💚 팬클럽 (1만원+), ⭐/💎 subscription months, Lv chip.
   var FC = null, FC_KEY = null, FC_DIRTY = 0, FC_SHARED = false;
-  // 🔗 jacob: what is bought stays bought in every save (new saves too). Default: one shop for all saves ('yagobi.shopall').
-  // Default (jacob): one shop per save; 'yagobi.shopmode' = 'all' shares it. The fan club itself always belongs to its save.
+  // Each career has its own wallet unless sharing is confirmed.
   var SHOP_ALL = 'yagobi.shopall';
   function shopShared() { try { return localStorage.getItem('yagobi.shopmode') === 'all'; } catch (e) { return false; } }
   function shopMerge(list) {   // first time: every save's shop folded into one (bought items, coins, achievements, cards)
@@ -404,10 +403,10 @@
     Object.keys(FC.fans).forEach(function (k) { var x = nickClub(k); if (mine(x)) return; B = B || (FC.byClub = FC.byClub || {}); var O = B._old || (B._old = { fans: {} }); O.fans = O.fans || {}; O.fans[k] = FC.fans[k]; delete FC.fans[k]; n++; });
     if (FC.bj && typeof FC.bj === 'string') { var pr = /^(.{2,8}?)(?: 홍보팀|공식TV| 미디어팀)$/.exec(FC.bj) || /^홍보팀막내_(.{2,8})$/.exec(FC.bj); if (pr && !mine(pr[1])) { FC.bj = null; FC.bjPR = 0; n++; } }
     if (n) { try { fcSave(true); } catch (e) { } } }
-  function shopAllLoad() { var G = Y.loadJson(SHOP_ALL, null);
+  function shopAllLoad(draft) { var G = draft ? JSON.parse(localStorage.getItem(SHOP_ALL)) : Y.loadJson(SHOP_ALL, null);
       if (!G) { var L = [], B = {}, me = FC_KEY ? fcCanon(FC_KEY.slice(15)) : ''; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && !k.indexOf('yagobi.fanclub.') && k !== FC_KEY) { var o = Y.loadJson(k, null), c = fcCanon(k.slice(15)); if (!o || !o.shop || c === me) continue;   // wallet-v2: one shop per career, not one per save-file copy
-          var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(FC.shop);
-        var cur = FC.shop; G = L.filter(Boolean).length ? shopMerge(L) : null; if (G && cur) { G.eq = cur.eq || {}; G.snd = cur.snd !== false; } if (G) Y.saveJson(SHOP_ALL, G); }
+          var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(draft ? JSON.parse(JSON.stringify(FC.shop)) : FC.shop);
+        var cur = FC.shop; G = L.filter(Boolean).length ? shopMerge(L) : null; if (G && cur) { G.eq = cur.eq || {}; G.snd = cur.snd !== false; } if (G && !draft) Y.saveJson(SHOP_ALL, G); }
       return G; }
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop;
@@ -456,11 +455,12 @@
     if (Of) { ['pl', 'plPast', 'plCard', 'pres', 'ch', 'rep', 'repSaid', 'part'].forEach(function (k) { if (Of[k] !== undefined) FC[k] = Of[k]; }); var P = FC.paid = FC.paid || {}; Object.keys(Of.paid || {}).forEach(function (k) { if (!P[k]) P[k] = Of.paid[k]; }); }
     try { fcLog('save: rebased on the other window\'s settle ' + (os.last && os.last.id)); } catch (e) { }
   }
-  function shopMode(all) {   // the switch in the shop's footer
-    var s = shop(); if (!s) return; try { localStorage.setItem('yagobi.shopmode', all ? 'all' : 'save'); } catch (e) { }
-    if (shopShared() !== !!all) return false; FC_SHARED = !!all;
-    if (all) { var G = shopAllLoad(); FC.shop = G ? G : s; } else { FC.shop = JSON.parse(JSON.stringify(s)); }
-    FC.shop.rev = Date.now(); fcSave(true); shApply(); shDraw(); }
+  function shopMode(all, save) {
+    if (!save || noPay() || !shWritable() || FC_SHARED === all || !FC.shop) return false;
+    var next = all ? shopAllLoad(true) : JSON.parse(JSON.stringify(FC.shop));
+    if (!next || !shWritable() || !save(FC_KEY, FC, next, all)) return false;
+    FC.shop = next; FC_SHARED = all; fcBase(); try { shApply(); } catch (e) { } return true;
+  }
   function fanOf(w) { if (!FC || !w || w.staff || w.per === 'rival' || w.per === 'mom' || w.cc || (C && C.ccNick)) return null;   /* cc-v1: a concept's made-up chatters never join the fan club */ var f = FC.fans[w.nick]; if (!f) f = FC.fans[w.nick] = { per: w.per, don: 0, sub: w.sub || 0, n: 0, xp: 0 }; if (!f.since) { try { var d0 = Y.state.data; f.since = String(d0.gameDate || '').slice(0, 10); var sq = (d0.squad || []).filter(function (p) { return p.name; }); if (sq.length) f.fav = last(rnd(sq.slice(0, 18)).name); } catch (e) { } } return f; }
   function lvOf(f) { return f ? Math.min(99, 1 + Math.floor(Math.sqrt((f.xp || 0) / 3))) : 1; }
   function topDonor() { if (!FC) return null; var b = null, bv = 0; Object.keys(FC.fans).forEach(function (k) { var v = FC.fans[k].don || 0; if (v > bv) { bv = v; b = k; } }); return bv >= 30000 ? b : null; }
@@ -5701,7 +5701,7 @@
     shApply(); shDraw();
   });
   document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-shq')) return; SH_UI.q = t.value; clearTimeout(shDraw.qt); shDraw.qt = setTimeout(shDraw, 160); });
-  document.addEventListener('change', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-shall')) { shopMode(!!t.checked); return; } if (!t || !t.hasAttribute || !t.hasAttribute('data-shsnd')) return; var s = shop(); if (s) { s.rev = Date.now(); s.snd = !!t.checked; fcSave(true); if (s.snd) shSound(s.eq.alert || 'super'); } });
+  document.addEventListener('change', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-shall')) { t.checked = shopShared(); return shOpen(true, 'wallet-switch'); } if (!t || !t.hasAttribute || !t.hasAttribute('data-shsnd')) return; var s = shop(); if (s) { s.rev = Date.now(); s.snd = !!t.checked; fcSave(true); if (s.snd) shSound(s.eq.alert || 'super'); } });
   document.addEventListener('keydown', function (e) { if (!e.defaultPrevented && SH_OPEN && e.key === 'Escape') { if (SH_PEEK) { SH_PEEK = false; shDraw(); } else shOpen(false); } });
   function ttlSay(dl) { try { if (!C || !shTitle() || C.rep) return; var tw = someone(); if (tw) { C.q.push({ at: Date.now() + (dl || 0), who: tw, tpl: dl > 10000 ? rnd(SH_TL.slice(0, 2).concat(SH_TL[5])) : rnd(SH_TL), x: {}, keep: 1 }); C.q.sort(function (a, b) { return a.at - b.at; }); } } catch (e) { } }   // title-show-v1 (Fable): a worn 감독 칭호 is said at kick-off and after a win, not only by chance
   var SH_TL = ['{T}님 오늘도 믿습니다', '역시 {T} ㅋㅋ', '{T} 별명 찰떡이네 ㅋㅋㅋ', '{T} 감독님 교체 타이밍 미쳤다', '오늘 {T} 모드 들어갔다', '{T}님 사랑해요'];

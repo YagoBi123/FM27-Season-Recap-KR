@@ -1015,6 +1015,30 @@
     if(ok&&c.switchWallet)ui.arrival=firstWear.open();
     notify(ok?c.done||'저장했어요':'저장하지 못했어요. Y코인 잔액과 보유 상품을 확인해 주세요.');
   }
+  // Commit the scope last. Never overwrite another window's newer value on rollback.
+  function saveWallet(key,club,next,all){
+    const done=[];
+    function write(k,v){
+      const old=localStorage.getItem(k);
+      localStorage.setItem(k,v);
+      done.push([k,old,v]);
+    }
+    try{
+      next.rev=Date.now();
+      write(key,JSON.stringify({...club,shop:all?undefined:next}));
+      if(all)write('yagobi.shopall',JSON.stringify(next));
+      write('yagobi.shopmode',all?'all':'save');
+      return true;
+    }catch(_){
+      for(const [k,old,v] of done.reverse()){
+        try{
+          if(localStorage.getItem(k)!==v)continue;
+          if(old==null)localStorage.removeItem(k);else localStorage.setItem(k,old);
+        }catch(_){}
+      }
+      return false;
+    }
+  }
   function switchMode(){
     if(X.noPay()||data().archive)return notify('읽기 전용이에요.');
     const shared=B.shared(), current=liveShop(), readTarget=()=>shared?liveShop():Y.loadJson('yagobi.shopall',null);
@@ -1045,7 +1069,11 @@
         row('보유 ID',own(current).length+'개',other?own(other).length+'개':'미생성')+
         row('장착 차이',changes(current,other),changes(other,current))+'</tbody></table>'+
         (other&&!shared?'<details class="ysl-ids"><summary>중복 보유 ID · '+both.length+'개</summary>'+esc(both.join(' · ')||'없음')+'</details>':''),
-      run:()=>{if(X.noPay()||data().archive||B.shared()!==shared||proof(liveShop(),readTarget())!==stamp)return false;B.mode(!shared);scopeKey=B.key();B.sync();return B.shared()!==shared;}};
+      run:()=>{
+        if(X.noPay()||data().archive||B.shared()!==shared||!B.sync()||proof(liveShop(),readTarget())!==stamp)return false;
+        if(!B.mode(!shared,saveWallet))return false;
+        scopeKey=B.key();B.sync();return true;
+      }};
     draw();
   }
   function mount(key,close){
@@ -1076,6 +1104,7 @@
       detail(k);
     } else nav(cat==='sea'?'calendar':areaNames[cat]?cat:places[cat]?.[0]||'home');
     ui.arrival=notice;
+    if(k==='wallet-switch')return switchMode();
     draw();
     root.querySelector('[data-do="close"]')?.focus({preventScroll:true});
   }
