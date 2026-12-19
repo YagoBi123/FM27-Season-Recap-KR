@@ -746,7 +746,7 @@ namespace SeasonReview
             var headings = v.Headings = P4Box(body, P4HeadingsH * u, true, 10 * u);
             P4Paint(headings, Set51.Head, P4Tone.Head);
             // Borrow the headings slot so the setting also fits a narrow, name-only board.
-            _ppHoverOn ??= !InFmCfg.HasJson || InFmCfg.GetBool("pp", "hover", true);
+            _ppHoverOn ??= PpHoverSaved() ?? (!InFmCfg.HasJson || InFmCfg.GetBool("pp", "hover", true));
             string HoverSetting() => "선수 위에 마우스 → 능력치   " + (_ppHoverOn == true ? "켬 ✓" : "끔");
             var setting = P4Text(body, HoverSetting(), 12, P4Amber, P4Tone.Accent, true, true);
             setting.style.height = P4HeadingsH * u;
@@ -755,6 +755,7 @@ namespace SeasonReview
             P4Click(setting, () =>
             {
                 _ppHoverOn = _ppHoverOn != true;
+                PpHoverSave(_ppHoverOn == true);   // Fable FIX-1: the choice survives the next FM start
                 setting.text = HoverSetting();
                 P4HoverStop(v);
             });
@@ -1321,6 +1322,17 @@ namespace SeasonReview
         // A board-local, non-picking sibling. The only timer is a reusable UI Toolkit
         // one-shot. Never hold a worker slot, a pooled Bench or a live player object.
         private bool? _ppHoverOn;
+        // pp-hover-v1b (Fable FIX-1): the in-FM 켬/끔 choice is kept in a one-byte file next to yagobi-infm.json.
+        private static string PpHoverPath() => string.IsNullOrEmpty(InFmCfg.ConfigFolder) ? null : System.IO.Path.Combine(InFmCfg.ConfigFolder, "yagobi-pphover.txt");
+        private static bool? PpHoverSaved()
+        {
+            try { var p = PpHoverPath(); if (p == null || !System.IO.File.Exists(p)) return null; var t = System.IO.File.ReadAllText(p).Trim(); return t == "1" ? true : t == "0" ? false : null; }
+            catch (Exception) { return null; }
+        }
+        private static void PpHoverSave(bool on)
+        {
+            try { var p = PpHoverPath(); if (p != null) System.IO.File.WriteAllText(p, on ? "1" : "0"); } catch (Exception) { }
+        }
         private readonly record struct P4HoverPlayer(string Name, int Shirt, string Position, int Cond, float Rating);
         private sealed class P4HoverState
         {
