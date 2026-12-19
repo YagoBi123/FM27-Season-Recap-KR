@@ -17,7 +17,7 @@
   const labels = {
     now:'오늘',game:'경기 준비',matches:'일정 · 리포트',comps:'참가 대회','squad@list':'명단','squad@now':'한눈에','squad@xi':'베스트 11',
     'squad@mins':'출전','squad@grow':'성장',youth:'유스','desk@check':'뎁스','desk@alert':'계약','desk@value':'주급 · 방출',
-    nsp:'보강판',scout:'스카우팅',market:'이적시장','desk@ledger':'장부',xfer:'이적 일기',
+    nsp:'여름 계획',scout:'스카우팅',market:'이적시장','desk@ledger':'장부',xfer:'이적 일기',
     lobby:'기록 홈',predict:'시즌 전망',trophy:'명예의 전당',story:'신문',club:'기자회견',cards:'카드',bingo:'빙고'
   };
   const catalogue = new Map(), ordered = Object.values(order).flat();

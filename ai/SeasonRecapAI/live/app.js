@@ -1267,6 +1267,14 @@
     recSeen(view);   // lobby-v1
     if (!state.recWalk && REC_VIEWS && !REC_VIEWS[view]) state.recBack = [];   // rec-link-v1: leaving 기록실 ends the trail
     if (view === 'market' && state.view !== view && state.data) { state.dirty = state.dirty || {}; state.dirty.market = true; }   // board and cart may have changed in scouting
+    // Local changes to the scouting board or a summer plan do not bump FM's version.
+    if (view !== state.view && state.data) {
+      if (view === 'nsp') (state.dirty || (state.dirty = {})).nsp = true;
+      if (state.view === 'nsp') {
+        state.scBestC = null;
+        Object.assign(state.dirty || (state.dirty = {}), { scout: true, squad: true, desk: true, market: true });
+      }
+    }
     if (view === 'lobby' && state.data) { state.dirty = state.dirty || {}; state.dirty.lobby = true; }   // lobby-v1: 최근 본 기록 changes without new data → paint again on every open (cheap, model is memoized)
     gaMark(view);   // ga-any-v1
     if (view !== 'game') { var gfh = document.getElementById('gmFirst'); if (gfh) gfh.hidden = true; }   // gm-first-v1
@@ -1345,7 +1353,7 @@
     m.render(d, v);
   }
   function viewRenderers() { return [['now', renderNow, '현황을'], ['game', renderGame, '경기 화면을'], ['predict', renderPredict, '예측을'], ['squad', renderSquad, '스쿼드를'], ['stats', renderStatsRoom, '선수 기록을'],
-      ['records', renderRecords, '기록을'], ['market', renderMarket, '이적 정보를'], ['nsp', renderNsp, '스쿼드 보강판을'], ['comps', renderComps, '참가 대회를'], ['ach', renderAch, '업적을'], ['yach', renderYach, 'Y코인 업적을'], ['stand', renderStand, '가판대를'], ['story', renderStory, '스토리를'], ['diary', renderDiary, '다이어리를'], ['trophy', renderTrophy, '트로피룸을'], ['youth', renderYouth, '유소년 정보를'], ['cards', renderCards, '카드를'], ['deck', renderDeck, '시즌 덱을'], ['lab', renderLab, 'Data Lab을'], ['fans', renderFans, '팬 투표를'], ['club', renderClub, '기자회견을'], ['desk', renderDesk, '영입 데스크를'], ['tactic', renderTactic, '전술 연구실을'], ['bingo', renderBingo, '시즌 빙고를'], ['mcard', renderMcard, '감독 카드를'], ['scout', renderScout, '스카우팅을'], ['matches', renderMatches, '지난 경기 기록을'], ['training', renderTraining, '훈련 정보를'], ['recap', renderRecap, '시즌 리캡을'], ['rival', renderRival, '라이벌을'], ['lobby', renderLobby, '기록 로비를'], ['review', renderReview, '시즌 결산을']]; }
+      ['records', renderRecords, '기록을'], ['market', renderMarket, '이적 정보를'], ['nsp', renderNsp, '여름 계획을'], ['comps', renderComps, '참가 대회를'], ['ach', renderAch, '업적을'], ['yach', renderYach, 'Y코인 업적을'], ['stand', renderStand, '가판대를'], ['story', renderStory, '스토리를'], ['diary', renderDiary, '다이어리를'], ['trophy', renderTrophy, '트로피룸을'], ['youth', renderYouth, '유소년 정보를'], ['cards', renderCards, '카드를'], ['deck', renderDeck, '시즌 덱을'], ['lab', renderLab, 'Data Lab을'], ['fans', renderFans, '팬 투표를'], ['club', renderClub, '기자회견을'], ['desk', renderDesk, '영입 데스크를'], ['tactic', renderTactic, '전술 연구실을'], ['bingo', renderBingo, '시즌 빙고를'], ['mcard', renderMcard, '감독 카드를'], ['scout', renderScout, '스카우팅을'], ['matches', renderMatches, '지난 경기 기록을'], ['training', renderTraining, '훈련 정보를'], ['recap', renderRecap, '시즌 리캡을'], ['rival', renderRival, '라이벌을'], ['lobby', renderLobby, '기록 로비를'], ['review', renderReview, '시즌 결산을']]; }
   // Draws one screen that new data arrived for while it was hidden.
   var SW_LIVE = { game: 1, now: 1, predict: 1, review: 1 };
   function swSlow(view, now) {
@@ -1918,7 +1926,10 @@
       add((i.level || 0) >= 3 ? 88 : 62, who(i.player, '과', '와') + ' 먼저 이야기해 보죠. ' + esc(String(i.text || '불만이 있어요').replace(/[.。]$/, '')) + (i.severity ? ' (' + esc(i.severity) + ')' : '') + '.', ln(i.player) + ' 면담 필요.', i.player); });
     try { var OF = offersOf(d).filter(function (o) { return o && o.p; }); if (OF.length) { var o0 = OF[OF.length - 1]; add(84, (OF.length > 1 ? '답을 기다리는 제안이 ' + OF.length + '개예요. 먼저 ' : '') + (o0.team ? esc(jos(o0.team, '이', '가')) + ' ' : '') + ln(o0.p) + ' ' + (o0.loan ? '임대' : '이적') + ' 제안을 보냈어요' + (o0.amt ? ' (' + esc(o0.amt) + ')' : '') + '. 이적 작전실에서 비교하고 FM 받은편지함에서 답해요.', (OF.length > 1 ? '답할 제안 ' + OF.length + '개' : ln(o0.p) + ' ' + (o0.loan ? '임대' : '이적') + ' 제안 답하기'), o0.p); } } catch (e) { }
     try { var UN = Object.keys(unregSet(d)); if (UN.length) add(91, 'FM 메일에 리그 명단에 등록 안 된 선수가 있어요: ' + UN.slice(0, 4).map(function (k) { return ln(k); }).join(' · ') + '. 리그 경기에 못 나와요. FM 선수단 › 등록에서 넣어요.', '미등록 ' + UN.length + '명.', UN[0]); } catch (e) { }   // unreg-mail-v1
-    try { if (v6On() && d.seasonComplete && !matchOnNow()) { var NSm = window.YG && window.YG.mods.nsp; if (!NSm) { if (!state.nspLd) { state.nspLd = 1; setTimeout(function () { if (matchOnNow()) { state.nspLd = 0; return; } loadMod('nsp', function () { state.dirty = state.dirty || {}; state.dirty.now = true; try { if (state.view === 'now') renderDirty('now'); } catch (e) { } }); }, 4000); } } else { var NC = NSm.counts(d); if (NC && (NC.bad || (NC.warn && !NC.seen))) add(NC.bad ? 74 : 56, NC.lab + ' 시즌 준비판에 비는 자리 ' + NC.bad + '곳 · 주의할 자리 ' + NC.warn + '곳이 있어요. 이적시장 › 다음 시즌 준비에서 같이 채워 봐요.', '다음 시즌 준비 · 구멍 ' + NC.bad + ' · 주의 ' + NC.warn); } } } catch (e) { }
+    try { if (v6On() && d.seasonComplete && !matchOnNow()) {
+      var NSm = window.YG && window.YG.mods.nsp, NC = NSm && NSm.counts(d);
+      if (NC && (NC.bad || (NC.warn && !NC.seen))) add(NC.bad ? 74 : 56, NC.lab + ' 시즌에 비는 자리 ' + NC.bad + '곳 · 주의할 자리 ' + NC.warn + '곳이 있어요. 여름 계획에서 같이 채워 봐요.', '여름 계획 · 급함 ' + NC.bad + ' · 주의 ' + NC.warn);
+    } } catch (e) { }
     try { var RG = held('reg-card') ? null : regInfo(d); if (RG && (RG.bad || ((RG.fresh.length || RG.inj.length || RG.going.length) && RG.days != null && RG.days <= 7))) add(RG.bad ? 90 : 72, RG.bad ? 'FM이 선수 등록 규정을 못 맞췄다고 해요. 선수단의 명단 등록 체크를 보고 FM 등록 화면에서 고쳐요.' : '이적창 마감 D-' + RG.days + '. ' + (RG.inj.length ? '부상 중인 ' + RG.inj.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(' · ') + '도 등록해야 돌아와서 뛸 수 있어요. ' : '') + (RG.fresh.length ? '새로 온 ' + RG.fresh.slice(0, 3).map(function (p) { return ln(p.name); }).join(' · ') + '이(가) 명단에 들어갔는지 ' : '명단을 ') + '선수단의 명단 등록 체크를 보고 FM에서 확인해요.', RG.bad ? '선수 등록 규정 확인' : '새 영입 명단 등록 확인', '', '선수단 › 등록'); } catch (e) { }   // reg-card-v1: one quiet home line
     var prs = (d.promises || []).filter(function (p) { return p.ongoing && p.daysLeft != null && p.daysLeft <= 14; }).sort(function (a, b) { return a.daysLeft - b.daysLeft; });
     if (prs.length > 1) { var p0 = prs[0], names = prs.map(function (p) { return p.target && p.target !== p.title ? ln(p.target) : ''; }).filter(Boolean).slice(0, 3);
@@ -14392,9 +14403,9 @@
       html += wrRoom(d);
     } else if (tab === 'check') {
       // nsp-link-v1 (12-09): once the season is over, next season's picture (who stays, ages a year on) lives on the 다음 시즌 준비 board; this tab stays this season's
-      if (v6On() && d.seasonComplete) html += '<button type="button" class="md-go6" data-go="nsp">시즌이 끝났어요 · 아래는 이번 시즌 선수단 기준이에요. 떠나는 선수를 뺀 다음 시즌 진단은 이적시장 › 스쿼드 보강판 › 다음 시즌 준비에서 →</button>';
-      // bo-now-v1: the same rows on a pitch, with candidates and 'what if we signed him' → 이적시장 › 스쿼드 보강판 › 지금 시즌
-      else if (v6On()) html += '<button type="button" class="md-go6" data-go="nsp">같은 진단을 피치로 보고 영입 후보와 비교하기 · 이적시장 › 🧩 스쿼드 보강판 →</button>';
+      if (v6On() && d.seasonComplete) html += '<button type="button" class="md-go6" data-go="nsp">시즌이 끝났어요 · 아래는 이번 시즌 선수단 기준이에요. 떠나는 선수를 뺀 다음 시즌 진단은 여름 계획에서 →</button>';
+      // bo-now-v1: the same rows on a pitch, with candidates and 'what if we signed him' → 이적시장 › 여름 계획 › 지금 시즌
+      else if (v6On()) html += '<button type="button" class="md-go6" data-go="nsp">같은 진단을 피치로 보고 영입 후보와 비교하기 · 여름 계획 › 지금 시즌 →</button>';
       // plus-v1: 🧱 뎁스 차트 on top (same dkCheck rows); the score list stays one click below
       html += '<div class="cols"><div class="stack">' + modPiece('plus', 'depth', [d]) + '<details class="card dk-diag"><summary><b>🩺 포지션별 진단 · 점수로 보기</b> <small>가장 많이 쓴 포메이션 기준 · 점수 = 주전 평점 45% + 백업 30% + 나이 25%</small></summary>' + C.rows.slice().sort(function (a, b) { return a.score - b.score; }).map(function (r) {
         var st = r.st.map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세' + (p.rating ? ' · ' + num(p.rating, 2) : ''); }).join(', ') || '없음', bk = r.bk.slice(0, 2).map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세'; }).join(', ') || '없음';
@@ -16879,6 +16890,17 @@
     var gdk = e.target.closest ? e.target.closest('[data-godesk]') : null;
     if (gdk && v6On()) { navGo('desk@' + gdk.getAttribute('data-godesk')); return; }   // sq-rooms-v1: 상황실/출전 시간 links go through the room redirect
     if (gdk) { state.dkTab = gdk.getAttribute('data-godesk'); state.userChose = true; showView('desk'); if (state.data) renderDesk(state.data); window.scrollTo(0, 0); return; }
+    if (e.target.closest && e.target.closest('[data-ndplan]')) {
+      var origin = state.view, toPlan = function () {
+        if (origin !== state.view || !state.data) return;
+        var mod = window.YG.mods.nsp;
+        if (mod && mod.openPlan) mod.openPlan(state.data);
+        navGo('nsp');
+      };
+      if (window.YG.mods.nsp) toPlan();
+      else loadMod('nsp', toPlan, function () { toast('🧩', '여름 계획을 불러오지 못했어요', '한 번 더 눌러 주세요.', false); });
+      return;
+    }
     var nds = e.target.closest ? e.target.closest('[data-ndslot]') : null;   // ans-go-v1 (swp T5): a 급한 자리 chip opens that spot's ranking
     if (nds) { scAnsGo(nds.getAttribute('data-ndslot'), nds.getAttribute('data-ndwhy') || ''); navGo('scout@rank'); return; }
     var ngo = e.target.closest ? e.target.closest('[data-nav]') : null; // need1-v1
@@ -17070,9 +17092,11 @@
   function scBoardCount(S) { return Object.keys(S.board).filter(function (k) { var b = S.board[k]; return b && b.st !== 'done' && b.st !== 'drop'; }).length; }
   function scSave(d, s) {
     saveJson(scKey(d), s);
+    if (window.YG && window.YG.mods.nsp) state.nspBoardRev = (state.nspBoardRev || 0) + 1;
     try { var m = window.YG.mods.dlstrip; if (m) m.board(d, s, scBoardCount); } catch (e) { }
   }
-  function scId(p) { return p.id != null ? 'i' + p.id : 'n' + cleanName(p.name || ''); }
+  function scUid(p) { var v = pdUid(p.id).trim(); return v === '0' ? '' : v; }
+  function scId(p) { var id = scUid(p); return id ? 'i' + id : 'n' + cleanName(p.name || ''); }
   // Position groups a player can play, from the game's position text ("D/WB (R), DM") and the group the mod worked out.
   // v5.18.5: the Korean game shows positions in Korean ("공격형 미드필더 (좌우중)", "공미 (중)"): turned into the
   // English codes first, so a shortlisted player always finds his spot.
@@ -17173,22 +17197,47 @@
     mine.forEach(function (x) { mineKeys[x.key] = 1; });
     /* sc-signed-v1 (브라이튼 테스트: Benito stayed RW #1 right after signing): ours by name too (FM's lists and our squad don't always carry
        the same id), and this season's arrivals count as ours before the squad read catches up */
-    var mineN = {}; mine.forEach(function (x) { if (x.name) mineN[x.name] = 1; }); ((d.market && d.market.arrivals) || []).forEach(function (a) { if (a && a.player) mineN[cleanName(a.player)] = 1; });
+    var mineN = {}, arrived = {}; mine.forEach(function (x) { if (x.name) mineN[x.name] = 1; }); ((d.market && d.market.arrivals) || []).forEach(function (a) { if (a && a.player) mineN[cleanName(a.player)] = arrived[cleanName(a.player)] = 1; });
     var pool = [], byK = {};
     // v5.20 AI 영입 추천: a deep read of FM's search (🧑‍💼 비서 추천 · up to 300 rows) joins the 🔍 source while it is fresh.
     // rc-poll-v1: only for the save it was read in (FM keeps one list; a save switch must not bring the other save's men)
     var deep = state.scDeep && state.scDeep.players && state.scDeep.players.length && (!state.scDeep.owner || state.scDeep.owner === careerKey(d, 'rc')) && (!state.scDeep.date || !d.gameDate || Math.abs(lfDays(state.scDeep.date, d.gameDate) || 0) <= 7) ? state.scDeep.players : null;
     // world-v1 🌍 전체 선수 훑기 (mod-world.js): up to 1,000 men from the league walk, public values only, as their own source.
-    [['list', d.scouting], ['scouted', d.scouted], ['search', d.scoutSearch], ['search', deep], ['world', wrows]].forEach(function (s) {
+    var sources = [['list', d.scouting], ['scouted', d.scouted], ['search', d.scoutSearch], ['search', deep], ['world', wrows]];
+    // Keep the legacy n+name key for an unambiguous player. Never assign an old
+    // board note by input order when two players without IDs share a name.
+    var PA = null, identities = Object.create(null);
+    try { PA = loadJson(careerKey(d, 'scpool'), null); } catch (e) { }
+    function profile(p) {
+      var c = String(p.club || '').trim();
+      return c && +p.age > 0 ? encodeURIComponent(c) + '~' + (+p.age) : '';
+    }
+    sources.forEach(function (s) {
       (s[1] || []).forEach(function (p) {
-        if (!p || !p.name) return; var x = mk(p, false); if (mineKeys[x.key] || mineN[x.name]) return;
+        if (!p || !p.name || scUid(p)) return;
+        var k = scId(p), f = profile(p);
+        if (identities[k] === undefined) identities[k] = f;
+        else if (!f || f !== identities[k]) identities[k] = false;
+      });
+    });
+    sources.forEach(function (s, sourceIndex) {
+      (s[1] || []).forEach(function (p, rowIndex) {
+        if (!p || !p.name) return;
+        var x = mk(p, false);
+        var namesake = !scUid(p) && !arrived[x.name] && mineN[x.name] && p.club && !sameTeam(p.club, d.club);
+        if (!namesake && (mineKeys[x.key] || mineN[x.name])) return;
+        if (!scUid(p)) {
+          var base = x.key, sig = profile(p), prev = PA && PA.p && PA.p[base], known = prev && prev.raw && profile(prev.raw);
+          var fork = base + '~' + (sig || sourceIndex + '-' + rowIndex);
+          if (namesake || (identities[base] === false && !(known && known === sig)) || (known && known !== sig) || (PA && PA.p && PA.p[fork])) x.key = fork;
+        }
         var o = byK[x.key], sk = s[0] === 'scouted' && p.focus ? 'focus' : s[0];
         if (o) { o.src[sk] = 1; if (sk === 'world' && p.sl) o.src.list = 1; if (p.st && !o.raw.st) o.raw.st = p.st; if (!o.attrs && x.attrs) { o.attrs = x.attrs; } if (o.lvl == null && x.lvl != null) { o.lvl = x.lvl; o.lg = x.lg; } ['rec', 'onIt', 'scoutBest', 'scoutWorst', 'valueMin', 'valueMax', 'stars', 'ca', 'pa'].forEach(function (f) { if (o.raw[f] == null && p[f] != null) o.raw[f] = p[f]; }); return; }
         x.src = {}; x.src[sk] = 1; if (sk === 'world' && p.sl) x.src.list = 1; byK[x.key] = x; pool.push(x);   // sl-all-v1: FM ticks him as on one of our 영입 명단
       });
     });
     var FR = null; try { FR = loadJson(careerKey(d, 'scfresh'), null); } catch (e) { }
-    try { var PA = loadJson(careerKey(d, 'scpool'), null); if (PA && PA.p) Object.keys(PA.p).forEach(function (k) { var e = PA.p[k]; if (byK[k] || mineKeys[k] || !e || !e.raw || !e.raw.name || e.signed || mineN[cleanName(e.raw.name)]) return; var x = mk(e.raw, false); x.key = k; var ago = e.l ? lfDays(e.l, d.gameDate) : null, st = {};
+    try { if (PA && PA.p) Object.keys(PA.p).forEach(function (k) { var e = PA.p[k]; if (byK[k] || identities[k] !== undefined || mineKeys[k] || !e || !e.raw || !e.raw.name || e.signed || mineN[cleanName(e.raw.name)]) return; var x = mk(e.raw, false); x.key = k; var ago = e.l ? lfDays(e.l, d.gameDate) : null, st = {};
       if (ago != null && ago >= 0 && ago <= 7 && !(FR && FR.g && e.l <= FR.g)) Object.keys(e.src || {}).forEach(function (s) { if (s !== 'list' && s !== 'mem') st[s] = 1; });
       if (Object.keys(st).length) { x.src = st; x.sticky = e.l; } else { x.src = { mem: 1 }; x.memT = e.l; } if (ago == null || ago > 0) x.old = e.l || '?';   /* sc-stale-v1: not in FM's lists today */ pool.push(x); byK[k] = x; }); } catch (e) { }
     try { var PI = pendIn(d), PL = {}; Object.keys(PI).forEach(function (n) { var l = lastName(n); PL[l] = PL[l] ? -1 : PI[n]; });   // pend-in-v2 (㊾ Bednarek stayed #3 after '블랙번과의 계약에 합의'): FM's mail may name him shorter than the list
@@ -17311,10 +17360,47 @@
   // sc-fm-first-v1 (jacob 12-11 '둘이 차이가 큰데 내가 잘못 설정한 건가?'): the board starts from FM's own current eleven; the 전술 연구실 plan
   //   (its own roles, not FM's) is used only when picked in the list. Before, any lab plan took over silently.
   function scFormOf(d, S) { S = S || state.scS || {}; return S.form || 'auto'; }
-  function scLabX(d) { var S = state.scS || {}; if (scFormOf(d, S) !== 'lab' || !scLabCur(d)) return null; var m = window.YG.mods.scoutx; if (!m) { loadMod('scoutx', function () { try { renderScout(state.data); } catch (e) { } }); return null; } try { return m.lab(d); } catch (e) { modDiag('scoutx.lab', e); return null; } }
+  function scLabX(d) { var S = state.scS || {}; if (scFormOf(d, S) !== 'lab' || !scLabCur(d)) return null; var m = window.YG.mods.scoutx; if (!m) { loadMod('scoutx', function () { try { if (state.view === 'nsp') renderNsp(state.data); else if (state.view === 'scout') renderScout(state.data); } catch (e) { } }); return null; } try { return m.lab(d); } catch (e) { modDiag('scoutx.lab', e); return null; } }
+  function nspSummer(d) {
+    if (!d) return false;
+    var s = d.status || {};
+    if (d.seasonComplete || (s.played > 0 && String(s.remaining) === '0')) return true;
+    // A calendar-year league's summer is midseason. In split-year leagues
+    // follow the same window as the market tab. This is not a deadline claim.
+    if (/^\d{4}$/.test(String(d.season || '').trim())) return false;
+    var w = openWindow(d);
+    return !!(w && /-S$/.test(w.id));
+  }
+  function nspPending(d) {
+    var view = state.view;
+    if (window.YG.mods.nsp || !/^(scout|market|squad|desk)$/.test(view) || !nspSummer(d)) return false;
+    if (MODS.nsp === 'failed' || MODS.nsp === true) return false;
+    if (state.nspWaiting === view) return true;
+    state.nspWaiting = view;
+    var paint = function () {
+      if (state.nspWaiting === view) state.nspWaiting = null;
+      (state.dirty || (state.dirty = {}))[view] = true;
+      if (state.view === view) renderDirty(view);
+    };
+    loadMod('nsp', paint, paint);
+    return true;
+  }
+  function nspSlots(d) {
+    var N = window.YG.mods.nsp;
+    if (!N || !N.summerSlots || !nspSummer(d)) return null;
+    var a = N.summerSlots(d);
+    if (!a || !a.length) return null;
+    // The board has already ordered these by urgency, including tie-breaks.
+    var slots = a.slice(); slots.summer = true;
+    return slots;
+  }
   // The slots of the formation in use (or the one picked here), each with our starters.
   function scSlots(d) {
-    var S = state.scS || scStore(d), FO = scFormOf(d, S), need = (FO !== 'auto' && scFormNeed(FO === 'lab' ? (scLabCur(d) || {}).form : FO)) || scAutoNeed(d), C = dkUrgent(d), by = {};
+    var S = state.scS || scStore(d), FO = scFormOf(d, S);
+    var summer = (FO === 'auto' || (state.scTab || 'today') === 'today' || state.scAnsPrev) && nspSlots(d);
+    if (summer) return summer;
+    var need = (FO !== 'auto' && scFormNeed(FO === 'lab' ? (scLabCur(d) || {}).form : FO)) || scAutoNeed(d);
+    var C = dkUrgent(d), by = {};
     C.rows.forEach(function (r) { by[r.k] = r; });
     return DK_POS.filter(function (k) { return need[k]; }).map(function (k) { var r = by[k] || { st: [], bk: [], lv: 'bad', score: 0 }; return { k: k, n: need[k], group: SC_DK2G[k], st: r.st.slice(0, need[k]), lv: r.lv, score: r.score, why: r.why || ['주전 자리가 비어 있어요'], wideMid: !!need.wideMid }; });
   }
@@ -17341,6 +17427,7 @@
     var stNow = purpose === 'now' ? starters.map(function (s) { try { var e = scEval(d, M, s, slot.group, rk, purpose), lf = LX ? LX.fit(slot.k, s) : null, f = lf && lf.fit != null ? lf.fit : e && e.fit; if (f == null) scRolesFor(slot.group).forEach(function (k) { var r = scRoleFit(s, k); if (r && r.cov >= 0.4 && (f == null || r.fit > f)) f = r.fit; }); return f == null ? null : f + 0.2 * ((scPctOf(M, slot.group, 'value', s.value) == null ? 50 : scPctOf(M, slot.group, 'value', s.value)) - 50) - scNowAge(s, slot.group); } catch (e2) { return null; } }) : null;
     // sc-gone-v1: a man another club just signed (or agreed with) is no one's recommendation — 자리별 추천, 오늘의 답, 비서, 작전실, 준비판
     // all read this list. He stays in 후보 명단 with the ✈️ chip, and 🔄 새로고침 / the funnel say how many were taken out.
+    var worldFilter = state.scWfOn ? scWorldF(d) : null;
     var OUT = M.list.filter(function (x) { return !x.moved; }).filter(function (x) { return !(purpose === 'future' && x.age && x.age > scFutAge(slot.group)); }).filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || (!scWBlind(x) && x.groups.some(function (g) { return near.indexOf(g) >= 0; })); }).map(function (x) {
       var ev = scEval(d, M, x, slot.group, rk, purpose), up = null, vs = null;
       if (ev.wb) { ev.fit = null; return { pl: x, ev: ev, up: null, vs: null }; }
@@ -17373,7 +17460,7 @@
           // Fable 4차 #1: ▲ only when even the low end is clearly above our starter, ▼ only when even the high end is below; else ≈ (범위 안)
           if (up != null) { var uL = up + (fl - fm), uH = up + (fh - fm); if (!(uL >= SC_UP) && !(uH <= -SC_UP)) { ev.upIn = [Math.round(uL), Math.round(uH)]; up = Math.max(-SC_UP + 1, Math.min(SC_UP - 1, up)); } } } }
       return { pl: x, ev: ev, up: up == null ? null : Math.round(up), vs: vs, vp: vp };
-    }).filter(function (r) { return !state.scWfOn || !scWorldOut(r.pl, scWorldF(d)); }).sort(function (a, b) { var wa = a.ev.wb ? 1 : 0, wb = b.ev.wb ? 1 : 0; if (wa !== wb) return wa - wb; var ba = scBlocked(a.pl) ? 1 : 0, bb = scBlocked(b.pl) ? 1 : 0; if (ba !== bb) return ba - bb; if (purpose === 'now' || !purpose) { var la = a.up == null || a.up >= SC_UP ? 0 : a.up > -SC_UP ? 1 : 2, lb = b.up == null || b.up >= SC_UP ? 0 : b.up > -SC_UP ? 1 : 2; if (la !== lb) return la - lb; } return b.ev.total - a.ev.total || (b.ev.pre || 0) - (a.ev.pre || 0); });
+    }).filter(function (r) { return !worldFilter || !scWorldOut(r.pl, worldFilter); }).sort(function (a, b) { var wa = a.ev.wb ? 1 : 0, wb = b.ev.wb ? 1 : 0; if (wa !== wb) return wa - wb; var ba = scBlocked(a.pl) ? 1 : 0, bb = scBlocked(b.pl) ? 1 : 0; if (ba !== bb) return ba - bb; if (purpose === 'now' || !purpose) { var la = a.up == null || a.up >= SC_UP ? 0 : a.up > -SC_UP ? 1 : 2, lb = b.up == null || b.up >= SC_UP ? 0 : b.up > -SC_UP ? 1 : 2; if (la !== lb) return la - lb; } return b.ev.total - a.ev.total || (b.ev.pre || 0) - (a.ev.pre || 0); });
     try { var DB = window.YG.mods.dbuy; if (DB) DB.mark(d, OUT); } catch (e) { modDiag('dbuy.mark', e); }   // dbuy-v1 🔍 저평가
     return OUT;
   }
@@ -17438,9 +17525,13 @@
   // sc-tune-4 (PC 4차: 'B- ≈ 주전 C' 헷갈림): inside the noise the line says '≈ 주전과 비슷' without a letter.
   // The starter comparison in letters: ▲ clearly above / ≈ inside SC_UP (noise) / ▼ below the man there now, with his grade.
   // attr-range-v1: '추정' grade — the letters at the low and high end of FM's ranges ('C+~B+'), one letter when both agree
+  function scGradeText(row, purpose) {
+    var e = row.ev, a = scGrade(e.estLo), b = scGrade(e.estHi);
+    return a && b && a !== b ? a + '~' + b : scGrade(scPick(row, purpose));
+  }
   function scGradeEst(row, purpose) { var v = scPick(row, purpose), e = row.ev; if (e.estLo == null) return scGradeHtml(v); var a = scGrade(e.estLo), b = scGrade(e.estHi), g = scGrade(v) || 'E';
     var tip = 'FM이 능력치를 범위로만 보여 줘서 등급도 추정이에요 (' + a + (a !== b ? ' ~ ' + b : '') + ') · 스카우트를 더 보내면 좁아져요';
-    return '<b class="scg scg-' + g.charAt(0) + (a !== b ? ' est' : '') + '" title="' + esc(tip) + '">' + (a !== b ? a + '~' + b : g) + '</b><em class="sc-est" title="' + esc(tip) + '">추정</em>'; }
+    return '<b class="scg scg-' + g.charAt(0) + (a !== b ? ' est' : '') + '" title="' + esc(tip) + '">' + scGradeText(row, purpose) + '</b><em class="sc-est" title="' + esc(tip) + '">추정</em>'; }
   function scGradeVs(up, cur) { if (up == null) return null; var g = scGrade(cur) || '';
     return { cls: up >= SC_UP ? 'up' : up <= -SC_UP ? 'dn' : '', t: up >= SC_UP ? '▲ 주전 ' + g : up <= -SC_UP ? '▼ 주전 ' + g : '≈ 주전과 비슷', tip: '역할 맞춤으로 지금 주전' + (g ? ' (' + g + ')' : '') + '과 비교 · ' + (up >= SC_UP ? '확실히 위' : up <= -SC_UP ? '아래' : '비슷 · 이 정도 차이는 오차 범위') + ' (' + (up > 0 ? '+' : '') + up + '점)' }; }
   function scFace(pl, cls) { return faceHtml(pl.raw.id, pl.name, cls || 'face', pl.mine ? 'me' : pl.clubId != null ? pl.clubId : null); }
@@ -17733,14 +17824,15 @@
   }
   // Remembers when each shortlisted player was first seen (attributes, value) and keeps the board in step with the game.
   function scTick(d) {
-    var S = scStore(d), M = scModel(d), ch = false, mineNames = {};
+    var S = scStore(d), M = scModel(d), ch = false, mineNames = {}, active = {};
     M.mine.forEach(function (x) { mineNames[x.name] = 1; });
     (M.pool || M.list).forEach(function (x) {
+      active[x.key] = 1;
       var src = x.src || { list: 1 }; if (!src.list && !src.scouted && !src.focus) return;
       if (!S.snaps[x.key]) { S.snaps[x.key] = { t: d.gameDate, a: scAttrAvg(x), v: x.value }; ch = true; }
       if (src.list && !S.board[x.key]) { S.board[x.key] = { st: 'watch', pr: 0, name: x.name, t: d.gameDate }; ch = true; }
     });
-    Object.keys(S.board).forEach(function (k) { var b = S.board[k]; if (b.st !== 'done' && b.st !== 'drop' && mineNames[b.name]) { b.st = 'done'; b.t2 = d.gameDate; ch = true; } });
+    Object.keys(S.board).forEach(function (k) { var b = S.board[k]; if (b.st !== 'done' && b.st !== 'drop' && mineNames[b.name] && !active[k]) { b.st = 'done'; b.t2 = d.gameDate; ch = true; } });
     if (ch) scSave(d, S);
     state.scS = S; return S;
   }
@@ -17789,19 +17881,20 @@
   function renderScout(d) { state.scWfOn = true; try { return renderScout0(d); } finally { state.scWfOn = false; } }
   function renderScout0(d) {
     var v = $('view-scout'); if (!v) return;
+    if (state.view === 'scout' && nspPending(d)) { v.innerHTML = '<p class="empty">여름 계획을 불러오는 중…</p>'; return; }
     if (scHoldNow()) { if (!state.scHoldT) state.scHoldT = setTimeout(function () { state.scHoldT = null; if (state.data && state.view === 'scout') { renderScout(state.data); try { balanceCols($('view-scout')); } catch (e) { } } }, 600); return; }
     if (capaMode(d)) setTimeout(function () { capaQaLog(d); }, 1500);
     var S = scTick(d), M = scModel(d), tab = state.scTab || 'today', purpose = state.scPurpose || 'now', slots = scSlots(d);
     if (!SC_TABS.some(function (t) { return t[2].indexOf(tab) >= 0; })) tab = 'today';
-    var bySc = slots.slice().sort(function (a, b) { return a.score - b.score; }), cache = {};
+    var bySc = slots.summer ? slots : slots.slice().sort(function (a, b) { return a.score - b.score; }), cache = {};
     var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return (cache[s.k] = cache[s.k] || scRank(d, s, purpose)).length; })[0] || bySc[0] || slots[0];
     var grp = SC_TABS.filter(function (t) { return t[2].indexOf(tab) >= 0; })[0], LC = scLabCur(d), FO = scFormOf(d, S), inBoard = scBoardCount(S), mk = d.market || {};
     var html = '<div class="sc-head"><div class="seg sc-tabs">' + SC_TABS.map(function (t) { var n = t[0] === 'pool' ? M.list.length : t[0] === 'board' ? inBoard : null; return '<button type="button" data-sctab="' + t[2][0] + '" class="' + (grp === t ? 'on' : '') + '">' + t[1] + (n != null ? ' <small>' + n + '</small>' : '') + (t[0] === 'pool' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="sc-ctx"><span title="점수 기준 전술 · 자리별 추천의 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span>' + scFreshHtml(d, M) + '</div></div>';
+      + '<div class="sc-ctx"><span title="점수 기준 전술 · 자리별 추천의 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? slots.summer ? '여름 계획 기준' : '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span>' + scFreshHtml(d, M) + '</div></div>';
     if (grp[2].length > 1) html += '<div class="sc-subt">' + grp[2].filter(function (k) { return k !== 'blind' || v6On(); }).map(function (k) { return '<button type="button" data-sctab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + SC_SUB[k] + (k === 'follow' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>';
     var wN = M.list.filter(function (x) { return x.src && x.src.world && !x.src.list && !x.src.scouted && !x.src.focus && !x.src.search; }).length;   // world-v1
     if ((tab === 'pool' || tab === 'kw') && (M.pool || []).length) html += scSrcBar(M);
-    if (tab === 'today') html += M.list.length ? scTodayRoom(d, M, S, slots, sel, purpose, cache, wN, FO, LC) : scEmptyHtml(d, slots);
+    if (tab === 'today') html += M.list.length ? scTodayRoom(d, M, S, slots, sel, purpose, cache, wN, FO, LC) : needLine(d, slots, true) + scEmptyHtml(d, slots);
     else if (tab === 'rec') html += modPiece('recruit', 'tab', [d, M]);
     else if (tab === 'sim') html += modPiece('scup', 'sim', [d, M]);   // scout-up-v1 S1 🧬 닮은 선수 찾기
     else if (tab === 'world') html += modPiece('world', 'bar', [d]) + scWorldNote(d, M, wN);   // world-v1 🌍 전체 선수 훑기 (sc-rooms-v1: one place, 찾기)
@@ -17824,7 +17917,7 @@
     var need = urgList(slots);
     return '<div class="card sc-empty"><div class="sce-ico">🔭</div><h2>영입 후보 명단이 비어 있어요</h2><p>FM <b>선수 검색</b>이나 <b>스카우트 보고</b>가 있으면 자리별로 정리해 드려요.</p>'
       + '<ol class="sce-steps"><li><b>1</b><span>FM <em>선수 검색</em>에서 포지션·나이·몸값으로 걸러 두거나, 선수를 <em>쇼트리스트에 추가</em>해요</span></li><li><b>2</b><span>야고비가 바로 읽어서 <em>자리별 추천 순위</em>를 만들어요</span></li><li><b>3</b><span>스카우트 리포트가 쌓일수록 <em>점수가 정확</em>해져요</span></li></ol>'
-      + (need.length ? '<div class="sce-need"><small>먼저 찾아볼 자리 · 스쿼드 진단 기준 · ' + urgCount(need) + '</small><div>' + need.map(function (s) { return '<span class="' + esc(s.lv) + '">' + esc(DK_KO[s.k] || s.k) + '</span>'; }).join('') + '</div></div>' : '')
+      + (need.length && (state.scTab || 'today') !== 'today' ? '<div class="sce-need"><small>먼저 찾아볼 자리 · 스쿼드 진단 기준 · ' + urgCount(need) + '</small><div>' + need.map(function (s) { return '<span class="' + esc(s.lv) + '">' + esc(DK_KO[s.k] || s.k) + '</span>'; }).join('') + '</div></div>' : '')
       + '<p class="sce-note">야고비는 게임의 명단을 읽기만 하고 바꾸지 않아요.</p></div>';
   }
   function scWatch(main, shown, more) {
@@ -17853,6 +17946,22 @@
     }
     return main;
   }
+  // Same default "지금 주전감" rows and display grades as the ranking tab.
+  // Transient switches (e.g. 저평가만) don't hide candidates on the plan.
+  function nspRanks(d, k, slots) {
+    var before = state.scS, wf = state.scWfOn;
+    try {
+      state.scS = scStore(d); state.scWfOn = true;
+      var sel = (slots || scSlots(d)).filter(function (s) { return s.k === k; })[0];
+      if (!sel && SC_DK2G[k]) sel = { k: k, group: SC_DK2G[k], n: 1, st: [] };
+      if (!sel) return [];
+      var rows = scRank(d, sel, 'now'), main = scShownOrder(d, rows, 'now');
+      var over = rows.filter(function (r) { return !scOld(r.pl) && scOver(d, r.pl); });
+      return main.concat(over).filter(function (r) { return !r.pl.agreed && !r.pl.moved; }).map(function (r) {
+        return Object.assign({}, r, { score: scPick(r, 'now'), grade: scGradeText(r, 'now') || '모름', over: !!scOver(d, r.pl) });
+      });
+    } finally { state.scS = before; state.scWfOn = wf; }
+  }
   function scRankTab(d, M, S, slots, sel, purpose, cache) {
     cache = cache || {};
     if (!window.YG.mods.dbuy) loadMod('dbuy', function () { try { if (state.view === 'scout') renderScout(state.data); } catch (e) { } });   // dbuy-v1 🔍 저평가 · 💷 가성비
@@ -17870,8 +17979,8 @@
     var roleSel = LX && sel ? LX.head(sel.k) : sel ? '<select data-scrole="' + sel.k + '"><option value="">역할: 자동(가장 잘 맞는 역할)</option>' + scRolesFor(sel.group).map(function (k) { return '<option value="' + k + '"' + (S.roles[sel.k] === k ? ' selected' : '') + '>' + esc(SC_ROLES[k][0]) + (SC_ROLES[k][2] === 'oop' ? ' (수비 시)' : '') + '</option>'; }).join('') + '</select>' : '';
     var st = sel && sel.st[0] ? lastName(sel.st[0].name) : null;
     var left = '<div class="card sc-pcard"><h3>🧭 내 전술 자리별 1순위<small>자리를 누르면 그 자리 순위</small></h3><div class="sc-ctl">'
-      + '<select data-scform aria-label="점수 기준 전술">' + (LC ? '<option value="lab"' + (FO === 'lab' ? ' selected' : '') + '>🧠 전술 연구실 계획: ' + esc(LC.name || LC.form) + '</option>' : '') + forms.map(function (f) { return '<option value="' + f + '"' + (FO === f ? ' selected' : '') + '>' + (f === 'auto' ? 'FM 지금 전술 · 선발' + (d.formation ? ' (' + esc(formLabel(d.formation, d.lineup)) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
-      + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>보강 먼저 <i class="sc-dot warn"></i>조금 아쉬움 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 지금 주전</p></div>';
+      + '<select data-scform aria-label="점수 기준 전술">' + (LC ? '<option value="lab"' + (FO === 'lab' ? ' selected' : '') + '>🧠 전술 연구실 계획: ' + esc(LC.name || LC.form) + '</option>' : '') + forms.map(function (f) { return '<option value="' + f + '"' + (FO === f ? ' selected' : '') + '>' + (f === 'auto' ? slots.summer ? '여름 계획 기준' : 'FM 지금 전술 · 선발' + (d.formation ? ' (' + esc(formLabel(d.formation, d.lineup)) + ')' : '') : f) + '</option>'; }).join('') + '</select></div>' + scPitch(d, slots, sel ? sel.k : null, purpose)
+      + '<p class="rt-key">자리 색: <i class="sc-dot bad"></i>보강 먼저 <i class="sc-dot warn"></i>조금 아쉬움 <i class="sc-dot good"></i>탄탄 · 아래 작은 글씨는 ' + (slots.summer ? '계획한 주전' : '지금 주전') + '</p></div>';
     var list = '<div class="card sc-lcard"><div class="sc-lh"><h3>🏅 ' + (sel ? scSlotName(d, sel.k) + ' 추천 순위' : '추천 순위') + '</h3><div class="seg small">' + SC_PURPOSE.map(function (p) { return '<button type="button" data-scpur="' + p[0] + '" class="' + (purpose === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>' + (window.YG.mods.dbuy ? '<button type="button" class="ghost sc-undb' + (state.scUnder ? ' on' : '') + '" data-scunder title="실력에 비해 FM 몸값이 싼 후보만 · 이유는 🔍 칩에 마우스를 올리면 보여요">🔍 저평가만 ' + nUnder + '</button>' : '') + xhBtn + capaSeg(d) + '</div>'
       + scAnsBar(d, sel) + (state.scUnder && !main.length && !(XH && state.scHungry && !rows.length) ? '<p class="sc-cmpl">이 자리엔 저평가 후보가 아직 없어요 · 🔍 저평가만을 다시 누르면 전체가 보여요</p>' : '')
       + (SQ ? SQ.rankBanner() : '') + '<div class="sc-ctl">' + roleSel + '</div>'
@@ -17880,9 +17989,9 @@
           var at = null; Object.keys(state.scPick).forEach(function (k) { (state.scPick[k] || []).forEach(function (r) { if (r.pl.key === t.pl.key) at = k; }); });
           return at ? '<p class="sc-cmpl">경기장 그림엔 <b>' + esc(lastName(pk.pl.name)) + '</b> · ' + esc(lastName(t.pl.name)) + '는 <b>' + esc(DK_KO[at] || at) + '</b> 자리에 더 잘 맞아서 그쪽에 놓았어요</p>' : '';
         } catch (e) { return ''; } })()
-      + '<p class="sc-cmpl">' + (st ? '지금 그 자리: <b>' + esc(st) + '</b> · ' : '') + '등급 <b>S</b> 월드클래스 › A › B › C › D · 막대 = ' + (RP === 'now' ? '점수' : '전술 맞춤') + ', 흰 줄 = 지금 주전 · ' + esc(SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1]) + (purpose === 'loan' ? ' 후보 · 23세 이하 · 이번 시즌 덜 뛴 · 사기엔 비싼 선수만 · 순서는 지금 주전감 점수 · 임대는 이적료가 없어서 예산 넘는 선수도 보여요' : purpose === 'value' ? ' 기준 · 점수를 드는 돈 (FM 몸값 + 주급 3년치의 절반)으로 나눈 순 · 지금 주전보다 확실히 낮은 후보는 순위 밖' : purpose === 'now' ? ' 기준 · 전술 맞춤 + FM 몸값 순 (30세 넘으면 해마다 조금씩 낮게 · 수비 자리에 옆 포지션 선수는 10점 낮게)' : ' 기준 · 맞춤 · 성적 · 나이 · 몸값을 섞은 점수 순') + '</p>'
+      + '<p class="sc-cmpl">' + (st ? (slots.summer ? '계획한 주전 ' : '지금 그 자리 ') + '<b>' + esc(st) + '</b> · ' : '') + '등급 <b>S</b> 월드클래스 › A › B › C › D · 막대 = ' + (RP === 'now' ? '점수' : '전술 맞춤') + ', 흰 줄 = ' + (slots.summer ? '계획한 주전' : '지금 주전') + ' · ' + esc(SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1]) + (purpose === 'loan' ? ' 후보 · 23세 이하 · 이번 시즌 덜 뛴 · 사기엔 비싼 선수만 · 순서는 지금 주전감 점수 · 임대는 이적료가 없어서 예산 넘는 선수도 보여요' : purpose === 'value' ? ' 기준 · 점수를 드는 돈 (FM 몸값 + 주급 3년치의 절반)으로 나눈 순 · 지금 주전보다 확실히 낮은 후보는 순위 밖' : purpose === 'now' ? ' 기준 · 전술 맞춤 + FM 몸값 순 (30세 넘으면 해마다 조금씩 낮게 · 수비 자리에 옆 포지션 선수는 10점 낮게)' : ' 기준 · 맞춤 · 성적 · 나이 · 몸값을 섞은 점수 순') + '</p>'
       + (function () { var wf = (d.market || {}).wageLeftRaw; return wf != null && !isNaN(+wf) && +wf <= 0 ? '<p class="sc-cmpl warn">💸 주급 예산이 이미 꽉 찼어요 · 누구를 데려오든 FM 재정에서 주급 예산부터 확인하세요</p>' : ''; })()
-      + (purpose === 'now' && sel && st && main.some(function (r) { return !r.ev.wb; }) && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && (r.up == null || r.up >= SC_UP); }) ? '<p class="sc-cmpl">지금 주전 <b>' + esc(st) + '</b>보다 ' + (main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && r.up != null && r.up >= 0; }) ? '<b>확실히</b> 나은 후보는 아직 없어요 · ≈ 비슷한 후보는 FM에서 직접 비교해 보세요</p>' : '나은 후보가 아직 없어요 · 아래는 백업 · 미래 자원이에요</p>') : '')
+      + (purpose === 'now' && sel && st && main.some(function (r) { return !r.ev.wb; }) && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && (r.up == null || r.up >= SC_UP); }) ? '<p class="sc-cmpl">' + (slots.summer ? '계획한 주전' : '지금 주전') + ' <b>' + esc(st) + '</b>보다 ' + (main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && r.up != null && r.up >= 0; }) ? '<b>확실히</b> 나은 후보는 아직 없어요 · ≈ 비슷한 후보는 FM에서 직접 비교해 보세요</p>' : '나은 후보가 아직 없어요 · 아래는 백업 · 미래 자원이에요</p>') : '')
       + (purpose === 'future' && sel && main.length && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && !scFutLow(r); }) ? '<p class="sc-cmpl">' + (over.length ? '예산 안에선 ' : '이 자리엔 ') + '눈에 띄는 ' + scFutAge(sel.group) + '세 이하 유망주가 아직 없어요 · ' + (over.length ? '아래 예산 넘는 후보도 보세요 · ' : '') + '스카우트를 더 보내 보세요</p>' : '')
       + (shown.filter(function (r) { return r.ev.estLo != null; }).length >= 3 ? '<p class="sc-cmpl">🔍 FM이 능력치를 범위로만 보여 주는 선수가 많아요 · 이런 선수의 등급은 범위로 매긴 추정이에요 (예: C+~B+) · 스카우트를 보내면 좁아져요</p>' : '')
       + (main.length ? shown.map(function (r, i) { var p = i ? shown[i - 1] : null, h = '';
@@ -17985,7 +18094,15 @@
   // sc-rooms-v1 ① 오늘 할 일: 오늘의 답 (always 지금 주전감) · 🔄 바뀐 후보 · 이번 주 할 일 · the funnel as a one-line summary at the bottom
   function scTodayRoom(d, M, S, slots, sel, purpose, cache, wN, FO, LC) {
     var c0 = purpose === 'now' ? cache : {};
-    var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>지금 가장 먼저 볼 것 · 누르면 그 자리 추천으로 가요' + (scWorldF(d) ? ' · 🌍 좁힌 후보 기준' : '') + '</small></h3>' + (function () { try { var lb = lgBase(d); return lb && lb.F.length ? lgBaseHtml(d, lb) : ''; } catch (e) { return ''; } })() + scAnswers(d, M, slots, 'now', c0) + '</section>';
+    var summer = !!slots.summer;
+    var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>' + (summer ? '여름 계획과 같은 다음 시즌 기준' : '지금 시즌 기준')
+      + ' · 누르면 그 자리 추천으로 가요' + (scWorldF(d) ? ' · 🌍 좁힌 후보 기준' : '') + '</small>' + (summer ? '' : nspPlanLink(false)) + '</h3>';
+    if (summer) ans += needLine(d, slots, true);
+    else {
+      try { var lb = lgBase(d); if (lb && lb.F.length) ans += lgBaseHtml(d, lb); } catch (e) { }
+      ans += scAnswers(d, M, slots, 'now', c0);
+    }
+    ans += '</section>';
     return ans + '<div class="sc-today2">' + (scChgHtml(d, M) || (window.YG.mods.scchg && '<div class="card sc-chg0"><h3>🔄 지난번 본 뒤 바뀐 후보</h3><p class="empty">아직 바뀐 후보가 없어요. 게임 날짜가 지나면서 몸값 · 부상 · 계약 · 평점이 바뀐 후보가 여기에 떠요.</p></div>') || '') + scTodo(d, M, S, slots, c0) + '</div>'
       + '<div class="sc-sum"><small>한 줄 요약 · 후보가 어떻게 좁혀지나</small>' + scFunnel(d, M, S, sel, purpose, cache, wN, FO, LC) + '</div>';
   }
@@ -18167,7 +18284,7 @@
   });
   document.addEventListener('change', function (e) {
     var t = e.target, d = state.data, v = $('view-scout'); if (!d || !v || !t.getAttribute || !v.contains(t)) return;
-    if (t.hasAttribute('data-scform')) { var S = scStore(d); S.form = t.value; scSave(d, S); state.scSlot = null; renderScout(d); }
+    if (t.hasAttribute('data-scform')) { var S = scStore(d); state.scAnsPrev = null; S.form = t.value; scSave(d, S); state.scSlot = null; renderScout(d); }
     else if (t.hasAttribute('data-scrole')) { var S2 = scStore(d); if (t.value) S2.roles[t.getAttribute('data-scrole')] = t.value; else delete S2.roles[t.getAttribute('data-scrole')]; scSave(d, S2); renderScout(d); }
   });
   // cmp-v2: ⚖️ 담기 anywhere (capture phase, so a row's own click — open the player — does not fire too) + the compare search box
@@ -27786,8 +27903,8 @@
   }
   // urg-one-v1 (12-11): one '급한 자리' list for every screen — all spots that are not 탄탄, 급함 first, then the weakest; one chip per position.
   function urgList(slots) {
-    var seen = {}; return (slots || []).filter(function (s) { if (!s || !s.lv || s.lv === 'good' || seen[s.k]) return false; seen[s.k] = 1; return true; })
-      .sort(function (a, b) { return (a.lv === 'bad' ? 0 : 1) - (b.lv === 'bad' ? 0 : 1) || (a.score || 0) - (b.score || 0); });
+    var seen = {}, list = (slots || []).filter(function (s) { if (!s || !s.lv || s.lv === 'good' || seen[s.k]) return false; seen[s.k] = 1; return true; });
+    return slots && slots.summer ? list : list.sort(function (a, b) { return (a.lv === 'bad' ? 0 : 1) - (b.lv === 'bad' ? 0 : 1) || (a.score || 0) - (b.score || 0); });
   }
   // ans-go-v1 (GPT swp T4/T5): 오늘의 답 cards and the 급한 자리 chips open that spot's ranking on 지금 주전감 with no leftover
   // filter (임대 · 저평가만 · 출전 기근만 · 필수 조건); the old choice is kept and one button brings it back.
@@ -27803,12 +27920,16 @@
     return '<div class="sc-ansbar">' + (P.why ? '<span>🚨 <b>' + esc(scSlotName(d, sel.k)) + '</b> · ' + esc((sel.why || []).join(' · ') || P.why) + '</span>' : '<span>지금 주전감 기준으로 보고 있어요</span>') + (back ? '<button type="button" class="ghost sm" data-scansback>↩ 원래 조건: ' + esc([P.pur !== 'now' ? ((SC_PURPOSE.filter(function (x) { return x[0] === P.pur; })[0] || [])[1] || '') : '', P.under ? '저평가만' : '', P.hungry ? '출전 기근만' : '', P.rank ? '필수 조건' : ''].filter(Boolean).join(' · ')) + '</button>' : '') + '</div>';
   }
   function urgCount(w) { var b = w.filter(function (s) { return s.lv === 'bad'; }).length; return (b ? '급함 ' + b : '') + (b && w.length > b ? ' · ' : '') + (w.length > b ? '주의 ' + (w.length - b) : ''); }
-  function needLine(d, slots) {
-    try { slots = slots || scSlots(d) || []; } catch (e) { slots = []; }
+  function nspPlanLink(summer) {
+    return '<button type="button" class="ghost sm n1-go" data-ndplan>' + (summer ? '여름 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
+  }
+  function needLine(d, slots, today) {
+    if (nspPending(d)) return '<p class="empty">여름 계획을 불러오는 중…</p>';
+    try { slots = (slots && slots.summer ? slots : nspSlots(d)) || slots || scSlots(d) || []; } catch (e) { slots = []; }
     var w = urgList(slots);
-    return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>🚨 ' + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
-      + w.map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" data-ndslot="' + esc(s.k) + '" data-ndwhy="' + esc((s.why || []).join(' · ')) + '" title="' + esc(((s.why || []).join(' · ') ? (s.why || []).join(' · ') + ' · ' : '') + '누르면 이 자리 추천 후보') + '">' + scSlotName(d, s.k) + '</button>'; }).join('')
-      + '<small>' + (w.length ? urgCount(w) : '모든 자리가 탄탄해요') + '</small><button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 →</button></div>';
+    return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>' + (slots.summer ? '다음 시즌 · ' : '지금 시즌 · ') + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
+      + w.map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" ' + (today && slots.summer ? 'data-scslot' : 'data-ndslot') + '="' + esc(s.k) + '" data-ndwhy="' + esc((s.why || []).join(' · ')) + '" title="' + esc(((s.why || []).join(' · ') ? (s.why || []).join(' · ') + ' · ' : '') + '누르면 이 자리 추천 후보') + '">' + scSlotName(d, s.k) + '</button>'; }).join('')
+      + '<small>' + (w.length ? urgCount(w) : '모든 자리가 탄탄해요') + '</small>' + (today ? nspPlanLink(slots.summer) : '<button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 →</button>') + '</div>';
   }
   function wrRoom(d) {
     var W = wrWindow(d), C = dkUrgent(d), mk = d.market || {}, g = d.gameDate || '', html = '';
@@ -29528,7 +29649,7 @@
     e.preventDefault(); var ov = b.closest('.tw-ov'); if (ov) { try { ov.remove(); } catch (er) { } }
     recGo(b.getAttribute('data-rgo'));
   });
-  function renderNsp(d) { var v = $('view-nsp'); if (!v) return; var m = window.YG.mods.nsp; if (m) { try { m.paint(d); } catch (e) { modDiag('nsp', e); } } else loadMod('nsp', function () { try { if (state.view === 'nsp') window.YG.mods.nsp.paint(state.data); } catch (e) { modDiag('nsp', e); } }); } // nsp-v1: 이적시장 › 다음 시즌 준비 (mod-nsp.js, loaded on open)
+  function renderNsp(d) { var v = $('view-nsp'); if (!v) return; var m = window.YG.mods.nsp; if (m) { try { m.paint(d); } catch (e) { modDiag('nsp', e); } } else loadMod('nsp', function () { try { if (state.view === 'nsp') window.YG.mods.nsp.paint(state.data); } catch (e) { modDiag('nsp', e); } }); } // nsp-v1: 여름 계획 (mod-nsp.js, loaded on open)
   function renderComps(d) { var v = $('view-comps'); if (!v) return; var m = window.YG.mods.comphub; if (m) { try { m.paint(d); } catch (e) { modDiag('comphub', e); } } else loadMod('comphub', function () { try { if (state.view === 'comps') window.YG.mods.comphub.paint(state.data); } catch (e) { modDiag('comphub', e); } }); } // comp-hub-v1: 매치센터 › 참가 대회 (mod-comphub.js, loaded on open)
   // comp-hub-v1: under 6 the cup cards at the bottom of 홈 became one line that opens 매치센터 › 참가 대회 (league + every cup on one screen)
   function compsHomeLine(d) {
@@ -29638,6 +29759,7 @@
     ovAllows: ovAllows,
     ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, gwOn: function () { return gwOn(); }, gwPlace: function () { return gwPlace(); }, gsOn: function () { return gsOn(); }, pnDef: function () { return pnDef(); }, ovCfg: function () { return ovCfg(); }, ovMineSeed: function () { ovMineSeed(); },   // ov-map-v1
     ftPlace: function (d, m, mh, us, ts) { try { return mcLeagueMatch(d, m) ? flPlace(d, m, mh, us, ts) : null; } catch (e) { return null; } }, daysBetween: daysBetween,   // ft-rep-v1 (mod-halftime 경기 끝 리포트)
+    nspSummer: nspSummer, nspRanks: nspRanks, scPosEn: scPosEn,
     liveShape: function (d) { try { return liveShape(d || state.data); } catch (e) { return null; } }, recShape: function (d, r) { try { return (r && r.shape) || (r && menShape(d || state.data, r)) || null; } catch (e) { return null; } }, openWho: function (ic) { return openWhoPopup(ic); }, restRank: restRank, mcStore: mcStore, mcSeason: mcThisSeason, mcFlow: mcFlow, mcMinute: mcMinute, spoilSc: spoilSc, flPlace: flPlace, liveProj: liveProj, mcLeagueMatch: mcLeagueMatch, coachNextGame: coachNextGame, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scPreDue: scPreDue, scMk: scMk, scWorldRows: scWorldRows, scWorldMeta: scWorldMeta, labOn: labOn, lfDays: lfDays, scStore: scStore, scTick: scTick, scSlots: scSlots, scRank: scRank, scShownOrder: scShownOrder, scTop5: scTop5, scPerf: scPerf, scWorldF: scWorldF, scWorldFSet: scWorldFSet, scAttrT: scAttrT, scEstM: scEstM, scBlocked: scBlocked, scNoSale: scNoSale, scWorldAll: function (d) { return scWorldRows(d); }, scFormOf: function (d) { return scFormOf(d || state.data); }, scSlotName: scSlotName, scBest: scBest, scOver: function (d, pl) { try { return scOver(d, pl); } catch (e) { return 0; } }, scPick: scPick, needLine: needLine, urgList: urgList, urgCount: urgCount, wrWindow: function (d) { return wrWindow(d); }, pendOutSet: pendOutSet, leaveSet: leaveSet, unregSet: unregSet, compSet: compSet, regInfo: regInfo, scFormNeed: scFormNeed, scAutoNeed: scAutoNeed, dkPos: dkPos, SC_FORM_LIST: SC_FORM_LIST, scFace: scFace, scVerdict: scVerdict, scGrade: scGrade, scGradeHtml: scGradeHtml, scGradeVs: scGradeVs, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, vizPlan: vizPlan, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   window.YG.matchSet = matchSet;
   try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; } catch (e) { }
