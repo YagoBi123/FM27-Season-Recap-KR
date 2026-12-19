@@ -495,6 +495,9 @@ namespace Yagobi
             if (message == "ov:undo") { if (UndoAsked != null) UndoAsked(); else EndMove(); return; }
             if (message == "ov:movedone") { if (_moving && !_moveAck) return; /* goal-move-v2 */ EndMove(); return; }
             if (message == "ov:moving") { _moveAck = true; return; }
+            // ov-wake-v1 (jacob 12-19 BOL v LEY: 정보창·채팅 showed as empty light boxes; the page logged 'paint doc=hidden raf=0'):
+            //   a shown window whose page says it is hidden gets its web view switched off and on, which makes WebView2 paint again.
+            if (message == "ov:wake") { if (_shown && !_muted && (DateTime.UtcNow - _wakeAt).TotalSeconds >= 10) { _wakeAt = DateTime.UtcNow; try { _web.Visible = false; _web.Visible = true; UiOp.Note(Kind + " wake (page said hidden)"); } catch (Exception) { } } return; }
             if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, up to 4 small spots), "ov:hot:" = none
             {
                 var list = new System.Collections.Generic.List<Rectangle>();
@@ -592,6 +595,7 @@ namespace Yagobi
         }
 
         // stall-ab-v1
+        private DateTime _wakeAt = DateTime.MinValue;
         private bool _muted; private DateTime _sizeAt = DateTime.MinValue; private string _sizeHeld; private System.Windows.Forms.Timer _sizeTimer;
         internal bool Muted => _muted;
         /// <summary>keepnote: hide and keep the window (true), or let it show again and have its page say its size anew (false).</summary>
