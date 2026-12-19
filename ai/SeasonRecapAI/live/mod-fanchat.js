@@ -410,7 +410,7 @@
     var s = Y.loadJson(SHOP_ALL, null);
     if (!s) {   // Never merge on load from a leftover mode flag.
       FC_SHARED = false;
-      try { if (localStorage.getItem(SHOP_ALL) === null) localStorage.setItem('yagobi.shopmode', 'save'); } catch (e) { }
+      try { localStorage.setItem('yagobi.shopmode', 'save'); } catch (e) { }
     }
     return s;
   }
