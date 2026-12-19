@@ -4,18 +4,20 @@ html body.v6.yg5 #y5Desk{
 }
 html body.v6.yg5 #y5Desk:is(.yd-team,.yd-home){height:clamp(620px,calc(100dvh - 132px),1040px)}
 #y5Desk.yd-home{grid-template-columns:1.24fr 1fr 1fr;grid-template-rows:1.18fr .47fr 1.25fr 1fr;grid-template-areas:"vs todo fx" "sum sum sum" "lg race ap" "lg trend paper"}
-#y5Desk .yd-next{grid-area:vs}
-#y5Desk .yd-alerts{grid-area:todo}
-#y5Desk .yd-fx{grid-area:fx}
-#y5Desk .yd-league{grid-area:lg}
-#y5Desk .yd-race{grid-area:race}
-#y5Desk .yd-trend{grid-area:trend}
-#y5Desk .yd-leaders{grid-area:ap}
-#y5Desk .yd-paper{grid-area:paper}
-#y5Desk .yd-roster{grid-area:list}#y5Desk .yd-roster:only-child{grid-column:1/-1}
-#y5Desk .yd-profile{grid-area:profile}
-#y5Desk .yd-contract{grid-area:contract}
-#y5Desk .yd-ratings{grid-area:rate}
+#y5Desk{
+ .yd-next{grid-area:vs}
+ .yd-alerts{grid-area:todo}
+ .yd-fx{grid-area:fx}
+ .yd-league{grid-area:lg}
+ .yd-race{grid-area:race}
+ .yd-trend{grid-area:trend}
+ .yd-leaders{grid-area:ap}
+ .yd-paper{grid-area:paper}
+ .yd-roster{grid-area:list} .yd-roster:only-child{grid-column:1/-1}
+ .yd-profile{grid-area:profile}
+ .yd-contract{grid-area:contract}
+ .yd-ratings{grid-area:rate}
+}
 #y5Desk.yd-team{grid-template-columns:2.3fr 1fr 1fr;grid-template-rows:1.09fr 1fr 1fr;grid-template-areas:"list profile profile" "list contract rate" "list ap ap"}
 #y5Desk.yd-team .yd-profile .yd-body{display:grid;grid-template-columns:1.7fr 1fr;align-items:center}
 #y5Desk.yd-team .yd-kpis{grid-area:auto;grid-template-columns:1fr 1fr;height:100%;align-content:center}
@@ -121,7 +123,8 @@ html[data-uiskin=season-pass] body.v6.yg5 #y5Desk .yd-row{border-bottom-style:da
 #y5Desk .yd-logo{width:1.3em;height:1.3em}
 #y5Desk .yd-ratings .yd-row:has(.yd-track){min-height:1.35em}
 }
-#y5Desk .yd-result{display:grid;grid-template-columns:1.7em auto 1fr auto;align-items:center;gap:.5em;flex:1;min-height:1.55em;border-top:1px solid var(--y5-line)}
+#y5Desk .yd-result{display:grid;grid-template-columns:1.7em auto 1fr auto;align-items:center;gap:.5em;flex:auto;min-height:1.55em;border-top:1px solid var(--y5-line)}
+#y5Desk .yd-result .yd-form{margin:0}
 #y5Desk .yd-result b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #y5Desk .yd-result>span+span{color:var(--y5-muted)}
 #y5Desk .yd-result strong,#y5Desk .yd-piece{color:var(--yd-strong)}
