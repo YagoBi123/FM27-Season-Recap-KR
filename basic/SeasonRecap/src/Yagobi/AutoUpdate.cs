@@ -232,12 +232,20 @@ namespace Yagobi
         }
 
         /// <summary>One line for the waiting screen.</summary>
-        public static string Line(string[] r)
+        public static string Line(string[] r, int code = 0)
         {
+            // A process exit code is authoritative even if the result file is missing or stale.
+            if (code == 5 || (code == 0 && r != null && r[0] == "broken"))
+                return "⚠️ 이전 버전도 복구하지 못했어요. FM27을 닫고 시작 메뉴의 ‘야고비 설치·관리’에서 ‘복구’를 눌러 주세요.";
+            if (code == 4 || (r != null && r[0] == "rolledback"))
+            {
+                string version = r != null && r[0] == "rolledback" && r[1].Length > 0 ? "(v" + r[1] + ")" : "";
+                return "⚠️ 자동 업데이트를 마치지 못해 이전 버전" + version + "을 유지해요. ‘업데이트 확인’을 눌러 주세요.";
+            }
             if (r == null) return null;
             if (r[0] == "ok" && r.Length > 4 && r[4] == "1") return "✅ FM을 끄지 않고 v" + r[2] + "로 업데이트했어요 · 바뀐 점은 설정 › 패치 노트에서 볼 수 있어요";
             if (r[0] == "ok") return "✅ 자동 업데이트 완료: v" + r[2] + " · 바뀐 점은 FM27을 켜면 패치 노트로 보여 드려요";
-            return "⚠️ v" + r[2] + " 자동 업데이트가 끝나지 않아 예전 버전" + (r[1].Length > 0 ? "(v" + r[1] + ")" : "") + " 그대로예요 · '지금 업데이트'로 다시 해 볼 수 있어요";
+            return null;
         }
     }
 }
