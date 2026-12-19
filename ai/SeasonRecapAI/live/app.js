@@ -819,8 +819,8 @@
       try { fixMonths(d); } catch (e) { }
       state.data = d; state.version = d.version;
       if (UISK.wait7 && (!d.club || d.archive || state.mode === 'report')) uiSkinApply();
-      // cc-save-v1 (PC 12-11: after switching saves the 홈 비서 '새 이야기 N개' kept the old save's stories for 60 s+): another save
-      // (career) = the 비서's waiting notices of the old one go at once; the new save's talks come from its own log
+      window.YG?.mods?.matchquiet?.update(d);
+      // cc-save-v1: clear pending notices when the career changes.
       try { if (prev && careerKey(prev, 'cc') !== careerKey(d, 'cc')) { clearTimeout(ccToast.t); ccToast.w = 0; [].forEach.call(document.querySelectorAll('.toast.cc-t, .toast.co-note'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new'); } } catch (e) { }
       if (!isMini) try { v6SideCards(d); } catch (e) { diagNote('side ' + e); }
       try { gameAutoTick(prev, d); } catch (e) { }
@@ -4880,7 +4880,7 @@
   }
   function toastOn(view) {
     if (view === false) return true;
-    if (!popOn('toast')) return false;
+    if (!popOn('toast') || window.YG?.mods?.matchquiet?.muted(view)) return false;
     if (toastInboxOnly(view)) return false;   // z6-v1: under 6 클럽하우스 notices wait in 🔔 알림 only — no corner card over the page
     var m = { market: 't-market', cards: 't-cards', club: 't-club', fans: 't-fans' }[view];
     return m ? popOn(m) : true;
