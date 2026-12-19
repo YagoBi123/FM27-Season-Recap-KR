@@ -249,7 +249,7 @@
   window.addEventListener('keydown', e=>{
 	if (!active() || e.defaultPrevented || e.repeat || e.key!=='Escape' || e.isComposing ||
 	  e.target.closest?.('input,textarea,select,[contenteditable=true]')) return;
-	const layers = doc.querySelectorAll('dialog[open],[aria-modal=true],[role=dialog],#drawer:not([hidden]),.modal:not([hidden]),body>[class*="-ov"],.fb-pop,.rs-card,#v6morep:not([hidden]),#thqPop,.tw-ov,.yf-ov');
+	const layers = doc.querySelectorAll('dialog[open],[aria-modal=true],[role=dialog],:is(#drawer,.modal,#v6morep):not([hidden]),body>[class*="-ov"],.fb-pop,.rs-card,#yqAl,.packpop,#thqPop,.tw-ov,.yf-ov');
 	if ([...layers].some(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden')) return;
 	const open=['y5-tools','y5-news'].find(k=>cls.contains(k));
 	if(open){ cls.remove(open); sync(); }
