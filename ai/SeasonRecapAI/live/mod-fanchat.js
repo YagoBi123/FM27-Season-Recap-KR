@@ -2301,7 +2301,9 @@
     coinEvent(C.id,function () {
       var s = shop(), key = event.detail.id, t = s && (s.ttLog||[]).find(function (x) { return ttKey(x)===key; });
       if (!t || t.id !== C.id || !/^[wl]$/.test(t.res)) return;
-      return {k:'ybet',who:'YagoBet',line:'경기 예측 정산',n:Math.round((t.res==='w'?t.win:t.free?0:t.amt)/CUR.per),
+      var hit = t.res === 'w', amount = hit ? t.win : ttLost(t);
+      var line = hit ? '경기 예측 정산' : t.free ? 'YagoBet · 무료 · 돌아오지 않은 금액 0 코인' : 'YagoBet · −' + wonN(amount) + ' 코인 · 건 코인은 돌아오지 않아요';
+      return {k:hit?'ybet':'miss',who:'YagoBet',line:line,n:Math.round(amount/CUR.per),
         mn:-1,hits:t.legs.filter(function (l) {return l.r==='w';}).length,of:t.legs.length,key:'slip/'+key};
     });
   });
