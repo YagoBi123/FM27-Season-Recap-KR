@@ -280,7 +280,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-slot{flex:1;min-width:0;position:relative;display:grid;place-items:center}
 .gx7-today .lr-slot i{position:absolute;inset:0 6%;background:var(--zone);border-radius:2px}
 .gx7-today .lr-slot small{position:absolute;top:calc(100% + 5px);font-size:max(11px,.83em);color:var(--gx-muted)}
-.gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
+.gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;width:max-content;white-space:nowrap;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
 .gx7-today .lr-slot.lr-target i{outline:1.5px solid var(--gx-ink)}
 .gx7-today .lr-slot.lr-target:before{content:"";position:absolute;bottom:calc(100% + 4px);border:5px solid transparent;border-bottom:0;border-top-color:var(--gx-ink)}
 .gx7-today .lr-slot.lr-target.lr-mine:before{bottom:calc(100% + 11px)}
