@@ -2571,7 +2571,7 @@
       } else if (sqT === 'grow') {
         sqH = modPiece('mgrcard', 'grow', [d], 'mgc-wait');   // sgrec-v1 (FM Legacy ②): 우리 손을 거친 선수 성장표, loaded on open
       } else if (sqT === 'xi') {
-        sqH = !players.length && !(d.lineup || []).length ? '<div class="card"><h3>베스트 11 대기 중</h3><p class="empty">선수 명단을 받고 출전 기록이 쌓이면 시즌 평점과 선발 횟수로 두 가지 라인업을 보여 줘요.</p></div>' : '<div class="cols pitch-cols sq-xi">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>';
+        sqH = !players.length && !(d.lineup || []).length ? '<div class="card"><h3>베스트 11 대기 중</h3><p class="empty">선수 명단을 받고 출전 기록이 쌓이면 시즌 평점과 선발 횟수로 두 가지 라인업을 보여 줘요.</p></div>' : '<div class="cols pitch-cols sq-xi">' + pitchHtml(d) + '<div class="pitch-side">' + xiVacancies(d) + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>';
       } else {
         sqH = modPiece('rot3', 'card', [d])
           + (!matchOnNow() ? modPiece('ideas3', 'subMinutes', [d]) : '')
@@ -3572,6 +3572,36 @@
     order.forEach(function (sl) { if (!sl.best) sl.best = pick(function (p) { return p.line === sl.line && sl.line >= 0; }); });
     order.forEach(function (sl) { if (!sl.best) sl.best = pick(function (p) { return sl.line === 0 ? p.keeper : !p.keeper; }); });
     return slots;
+  }
+  function xiVacancies(d) {
+    if ((state.pitchMode || 'best') !== 'best') return '';
+    const slots = bestXi(d, false, false), need = xiMinApps(d);
+    if (slots.every(x=>x.best) || (d.lineup?.length && !slots.some(x=>x.best))) return '';
+    const used = new Set(slots.map(x=>x.best?.name));
+    const available = (d.squad || []).filter(p=>p?.name && !used.has(p.name));
+    const gaps = slots.filter(x=>!x.best), near = new Map();
+    available.sort((a,b)=>Math.min(need,+b.apps||0)-Math.min(need,+a.apps||0) || (+b.rating||0)-(+a.rating||0));
+    // Follow the same position, line, then keeper/outfield passes as bestXi.
+    for (const fits of [(x,p)=>p.pos===x.pos, (x,p)=>x.line>=0 && p.line===x.line,
+                        (x,p)=>x.line===0 ? p.keeper : !p.keeper]) {
+      for (const x of gaps) {
+        if (near.has(x)) continue;
+        const p = available.find(p=>!used.has(p.name) && fits(x,p));
+        if (p) {near.set(x,p); used.add(p.name);}
+      }
+    }
+    const missing = gaps.map(x=>{
+      const p = near.get(x);
+      let why = '이 위치에 남은 후보가 없어요.';
+      if (p) {
+        const n = p.apps;
+        why = esc(p.name)+(p.pos!==x.pos ? ' (다른 위치 후보)' : '')+' · '+(n==null || n==='' || !Number.isFinite(+n) ? '출전 기록을 기다리고 있어요.' :
+          n<need ? (+n)+'경기 출전 · '+(need-n)+'경기 더 필요해요.' : '평점을 기다리고 있어요.');
+      }
+      return '<li><b>'+esc(x.pos || '빈자리')+'</b>　'+why+'</li>';
+    });
+    return '<div class="card"><h3>베스트 11 빈자리<small>'+need+'경기 이상 출전 · 시즌 평점 필요</small></h3>'+
+      '<ul style="padding-left:18px;line-height:1.8;overflow-wrap:anywhere">'+missing.join('')+'</ul></div>';
   }
   function pitchHtml(d) {
     var mode = state.pitchMode || 'best', slots = bestXi(d, mode !== 'best', mode !== 'best'), byName = {};
