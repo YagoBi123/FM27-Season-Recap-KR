@@ -38,8 +38,12 @@ namespace SeasonReview
         public const int Needed = 16;
 
         /// <summary>Reads "14", or a scouted range such as "11-15" (its middle); anything else is skipped.</summary>
-        public static Dictionary<string, double> Read(Func<string, string> get)
+        public static Dictionary<string, double> Read(Func<string, string> get) => Read(get, out _);
+
+        // Keep the original endpoints alongside the sortable midpoint in the same pass.
+        public static Dictionary<string, double> Read(Func<string, string> get, out Dictionary<string, int[]> ranges)
         {
+            ranges = null;
             var values = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (var name in All)
             {
@@ -55,12 +59,23 @@ namespace SeasonReview
                 }
                 if (numbers.Count == 0 || numbers.Count > 2) continue;
                 double value = numbers.Average();
-                if (value >= 1 && value <= 20) values[name] = value;
+                if (value >= 1 && value <= 20)
+                {
+                    values[name] = value;
+                    if (numbers.Count == 2) AddRange(ref ranges, name, (int)numbers[0], (int)numbers[1]);
+                }
             }
             return values;
         }
 
-        /// <summary>attr-range-v1 (PC mask check 12-09: on a masking-ON save FM gives '13-17'; <see cref="Read"/> keeps the midpoint for
+        private static void AddRange(ref Dictionary<string, int[]> ranges, string name, int a, int b)
+        {
+            int lo = Math.Min(a, b), hi = Math.Max(a, b);
+            if (lo >= 1 && hi <= 20 && lo < hi)
+                (ranges ??= new Dictionary<string, int[]>(StringComparer.Ordinal))[name] = new[] { lo, hi };
+        }
+
+        /// <summary>attr-range-v1 (PC mask check 12-09: on a masking-ON save FM gives '13-17'; <see cref="Read(Func{string,string})"/> keeps the midpoint for
         /// sorting): the ranges themselves, so the page can show them as ranges and mark grades as 추정. Null when every value is exact.</summary>
         public static Dictionary<string, int[]> ReadRanges(Func<string, string> get)
         {
@@ -78,8 +93,7 @@ namespace SeasonReview
                     digits = "";
                 }
                 if (numbers.Count != 2) continue;
-                int lo = Math.Min(numbers[0], numbers[1]), hi = Math.Max(numbers[0], numbers[1]);
-                if (lo >= 1 && hi <= 20 && lo < hi) (o ??= new Dictionary<string, int[]>(StringComparer.Ordinal))[name] = new[] { lo, hi };
+                AddRange(ref o, name, numbers[0], numbers[1]);
             }
             return o;
         }

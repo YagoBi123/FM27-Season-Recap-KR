@@ -2487,7 +2487,13 @@ namespace SeasonReview
             if (!on && _ppPending != null) { DropPpData(); _ppNextData = default; }
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;
-            if (!on) _mvPp.ClearHot();
+            if (!on)
+            {
+                _mvPp.ClearHot();
+                if (_pp4?.Hover != null && LiveMatch.CardNow is { } card && IsFullTimePeriod(card.Period))
+                    P4HoverReset(_pp4);
+                else P4HoverStop(_pp4);
+            }
             else InvalidateSubPlacement();
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }
