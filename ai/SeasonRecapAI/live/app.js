@@ -4150,23 +4150,19 @@
     var from = (m.from || '').split('-');
     return from.length === 3 && +from[2] > 3 ? (+from[1]) + '월 ' + (+from[2]) + '일부터' : '';
   }
-  var KS = { busy: '' };
-  function kioskGame(d) { return (d.recent || []).find(x => x && x.gf != null); }
-  function kioskId(d, g=kioskGame(d)) {
-    return g && g.date && g.opp && [g.gf,g.ga].every(n=>Number.isInteger(n)&&n>=0)
-      ? [g.date,g.opp,g.gf+'-'+g.ga,d.club||''].join('|') : '';
+  var KS={};
+  function ksGame(d){return d.recent?.find(x=>x?.gf!=null)}
+  function ksId(d,g=ksGame(d)){
+    return g?.date&&g.opp&&[g.gf,g.ga].every(n=>Number.isInteger(n)&&n>=0)
+      ? [g.date,g.opp,g.gf+'-'+g.ga,d.club].join('|') : '';
   }
-  function kioskResult(g) {
-    return g.opp+' '+g.gf+'-'+g.ga+' '+(g.gf>g.ga?'승':g.gf<g.ga?'패':'무');
+  function ksResult({opp,gf,ga}){return opp+' '+gf+'-'+ga+' '+(gf>ga?'승':gf<ga?'패':'무')}
+  function ksGet(k='kiosk'){try{return JSON.parse(localStorage['yagobi.'+k])}catch{}}
+  function ksStar(O){
+    var star=ksGet('outlets')?.star;
+    return O.find(o=>o.k===star)||O[0];
   }
-  function kioskGet(key='kiosk') {
-    try { return JSON.parse(localStorage.getItem('yagobi.'+key)); } catch(e) { return null; }
-  }
-  function kioskStar(O) {
-    var pref=kioskGet('outlets');
-    return O.find(o=>pref && o.k===pref.star) || O[0];
-  }
-  function kioskNode(k) {
+  function ksNode(k){
     var w=document.createElement('div');
     w.innerHTML=k;
     var c=w.firstChild;
@@ -4174,69 +4170,82 @@
     c._ksRaw=k;
     return c;
   }
-  function kioskBuild(d,id) {
-    if (KS.busy===id) return;
+  function ksWake(a,w){
+    if(!a.some(r=>r.isIntersecting))return;
+    var v=a[0].target;w.disconnect();v.ksWait=0;
+    if(state.data)homeKsPlace(v,state.data);
+  }
+  function ksBuild(d,id){
+    if(KS.busy===id||$('view-now')?.ksWait)return;
     KS.busy=id;
-    var run=()=>loadMod('outlets',()=>{
-      if (KS.busy!==id) return;
+    var next=()=>requestAnimationFrame(run);
+    function run(){
+      if(KS.busy!==id)return;
+      for(let m of ['rooms','yg5','yg5desk'])if(MODS[m]==='loading')return loadMod(m,next,next);
+      var v=$('view-now');
+      if(v?.matches('body.yg5 .yd-under')&&window.IntersectionObserver){
+        KS.busy='';v.ksWait=1;
+        new IntersectionObserver(ksWake).observe(v);
+        return;
+      }
+      loadMod('outlets',paint,()=>{if(KS.busy===id)KS.busy=''});
+    }
+    function paint(){
+      if(KS.busy!==id)return;
       KS.busy='';
-      var M=window.YG && window.YG.mods && window.YG.mods.outlets;
-      if (!M || !M.headline || !M.outlets || !M.outlets.length || state.data && kioskId(state.data)!==id) return;
-      var g=kioskGame(d);
-      if (kioskId(d,g)!==id) return;
-      var idx=d.recent.indexOf(g), O=M.outlets, big=kioskStar(O), t=document.createElement('textarea');
-      function paper(o) {
+      var M=window.YG?.mods?.outlets;
+      d=state.data||d;
+      var g=ksGame(d);
+      if(!M?.headline||!M.outlets?.length||ksId(d,g)!==id)return;
+      var idx=d.recent.indexOf(g),O=M.outlets,big=ksStar(O),t=document.createElement('textarea');
+      function paper(o){
         t.innerHTML=String(M.headline(d,o.k,idx)||'').replace(/<[^>]+>/g,'');
-        var n=o.k==='chron'?String(d.club||'').split(' ').pop()+' 크로니클':o.name;
+        var n=o.k==='chron'?String(d.club??'').split(' ').pop()+' 크로니클':o.name;
         return {k:o.k,n,h:t.value.replace(/\s+/g,' ').trim()};
       }
-      var K={id,big:paper(big),dk:kioskResult(g),n:O.length,
+      var K={id,big:paper(big),dk:ksResult(g),n:O.length,
         rows:O.filter(o=>o!==big&&o.k!=='offside').slice(0,4).map(paper).filter(r=>r.h)};
-      if (!K.big.h) return;
-      if (big.kioskLead) try { K.big.lead=big.kioskLead(d,idx); } catch (e) {}
+      if(!K.big.h)return;
+      try{if(big.kioskLead)K.big.lead=big.kioskLead(d,idx)}catch{}
       KS.fallback=null;
-      try { localStorage.setItem('yagobi.kiosk',JSON.stringify(K)); } catch(e) { KS.fallback=K; }
-      var box=document.querySelector('#view-now .ks-card');
-      if (box) box.replaceWith(kioskNode(kioskCard(d,K)));
-    },()=>{ if (KS.busy===id) KS.busy=''; });
-    try { window.requestIdleCallback(run,{timeout:3000}); } catch(e) { setTimeout(run,400); }
+      try{localStorage.setItem('yagobi.kiosk',JSON.stringify(K))}catch{KS.fallback=K}
+      document.querySelector('#view-now .ks-card')?.replaceWith(ksNode(ksCard(d,K)));
+    }
+    try{requestIdleCallback(next,{timeout:3000})}catch{setTimeout(next,400)}
   }
-  function kioskCard(d,ready) {
-    var g=kioskGame(d), id=kioskId(d,g);
-    if (!id) return '';
-    var K=ready || KS.fallback || kioskGet(), b=K && K.big;
-    var valid=r=>r && typeof r.h==='string' && r.h.trim();
-    // A different cover can be selected in the open stand. Never load it just to check.
-    var M=window.YG && window.YG.mods && window.YG.mods.outlets;
-    var O=M && M.outlets, star=O && O.length && kioskStar(O);
-    if (!ready && (!K || K.id!==id || !valid(b) || star && star.k!==b.k || /&(quot|amp|#39|lt|gt);/.test(JSON.stringify(K)))) {
-      kioskBuild(d,id);
+  function ksCard(d,ready){
+    var g=ksGame(d),id=ksId(d,g);
+    if(!id)return '';
+    var K=ready||KS.fallback||ksGet(), b=K?.big;
+    var valid=r=>typeof r?.h==='string'&&r.h.trim();
+    var O=window.YG?.mods?.outlets?.outlets,star=O?.length&&ksStar(O);
+    if(!ready&&(K?.id!==id||!valid(b)||star&&star.k!==b.k||/&(quot|amp|#39|lt|gt);/.test(JSON.stringify(K)))){
+      ksBuild(d,id);
       return '<div class="card ks-card ks-wait"><h3>가판대</h3><p class="empty">신문 1면을 찍는 중이에요…</p></div>';
     }
     var rows=(Array.isArray(K.rows)?K.rows:[]).filter(valid).slice(0,4);
     var date=String(g.date).replace(/^\d{4}-(\d\d)-(\d\d)$/,(_,m,d)=>+m+'월 '+(+d)+'일');
     var venue=typeof g.home==='boolean'?'<small>'+(g.home?'홈':'원정')+' 경기</small>':'';
-    var lead=typeof b.lead==='string' && b.lead.trim() && b.lead.trim()!==b.h.trim()?'<span class="ks-lead">'+esc(b.lead)+'</span>':'';
+    var lead=typeof b.lead==='string'&&b.lead.trim()&&b.lead.trim()!==b.h.trim()?'<span class="ks-lead">'+esc(b.lead)+'</span>':'';
     var count=Number.isInteger(K.n)&&K.n>0?'신문 '+K.n+'곳 · ':'';
     var btn='<button type="button" data-v6tab="stand" ', title=r=>'title="'+esc((r.n?r.n+' · ':'')+r.h)+'"';
-    return '<div class="card ks-card h4-ks"><h3>가판대<small>'+esc(date)+' · '+esc(kioskResult(g))+'</small></h3><div class="ks-b">'
+    return '<div class="card ks-card h4-ks"><h3>가판대<small>'+esc(date)+' · '+esc(ksResult(g))+'</small></h3><div class="ks-b">'
       +btn+title(b)+' class="ks-cv k-'+esc(b.k)+(lead?'':' ks-no-lead')+'"><span class="ks-mh">'+esc(b.n)+'</span><b>'+esc(b.h)+'</b>'+lead+venue+'</button>'
       +(rows.length?'<div class="ks-tk">'+rows.map(r=>btn+title(r)+'><i class="k-'+esc(r.k)+'">'+esc(r.n)+'</i><span>'+esc(r.h)+'</span></button>').join('')+'</div>':'')+'</div>'
       +'<div class="ks-ft"><span>'+count+'1면 '+(rows.length+1)+'개 미리보기</span>'+btn+'class="primary">가판대 펼치기 →</button></div></div>';
   }
-  function homeKsPlace(v,d) {
-    if (!v6On()||state.noClub) return;
-    var ck=v.querySelector('.card.brief.nb-info');
-    if (!ck || !ck.parentNode) return;
-    var k='';
-    try { k=kioskCard(d); } catch(e) {}
+  function homeKsPlace(v,d){
+    if(!v6On()||state.noClub)return;
+    var ck=v?.querySelector('.card.brief.nb-info');
+    if(!ck)return;
+    var k;try{k=ksCard(d)}catch{}
     var had=v.querySelectorAll('.ks-card');
-    if (k&&had.length===1&&had[0].nextSibling===ck&&had[0]._ksRaw===k) return;
+    if(k&&had.length===1&&had[0].nextSibling===ck&&had[0]._ksRaw===k)return;
     had.forEach(x=>x.remove());
-    if (!k) return;
-    var c=kioskNode(k);
-    ck.parentNode.insertBefore(c,ck);
-    try { v6Unemoji(c); } catch(e) {}
+    if(!k)return;
+    var c=ksNode(k);
+    ck.before(c);
+    try{v6Unemoji(c)}catch{}
   }
   function monthCard(d) {
     var [m, prev] = d.months || [], p = m && monthMvp(m);
