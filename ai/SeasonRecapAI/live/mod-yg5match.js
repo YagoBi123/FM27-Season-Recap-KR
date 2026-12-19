@@ -83,7 +83,7 @@
       return row.map((p,j)=>{
         const player=findPlayer(d,p), number=player?.number;
         const x=lines.length===1?50:10+80*i/(lines.length-1), y=100-(j+.5)*100/row.length;
-        return '<button type="button" '+(player?pid(player):'disabled')+' style="left:'+x+'%;top:'+y+'%" title="'+label(p.name)+' · '+label(p.pos)+'">'+
+        return '<button type="button" '+(c.pc?.pin(p)||(player?pid(player):'disabled'))+' style="left:'+x+'%;top:'+y+'%" title="'+label(p.name)+' · '+label(p.pos)+'">'+
           '<i>'+label(val(number)>0?number:p.pos||'–')+'</i><b>'+label(who(p))+'</b><small>'+label(p.pos)+'</small></button>';
       }).join('');
     }).join('');
@@ -131,7 +131,7 @@
     const count=valid.filter(x=>x.contract===valid[0].contract).length;
     const row=(k,v)=>'<div><span>'+k+'</span><b>'+v+'</b></div>';
     return card('health','선수단 점검',link('squad@list','명단'),'<div class="ym-check">'+
-      row('부상 표시', injuries.length?injuries.slice(0,2).map(x=>'<button type="button" '+pid(x)+'>'+label(who(x))+'</button>').join(' · ')+(injuries.length>2?' 외 '+(injuries.length-2)+'명':''):roster.length?'0명':'미집계')+
+      (c.pc?.check||row('부상 표시', injuries.length?injuries.slice(0,2).map(x=>'<button type="button" '+pid(x)+'>'+label(who(x))+'</button>').join(' · ')+(injuries.length>2?' 외 '+(injuries.length-2)+'명':''):roster.length?'0명':'미집계'))+
       row('첫 계약 만료',valid.length?label(valid[0].contract)+' · '+count+'명':'미확인')+
       row('계약 재확인',dates.length?dates.length-valid.length+'명':'미집계')+row('주급 여유',label(d.market?.wageLeft))+'</div>');
   }
@@ -174,7 +174,7 @@
     const col=(mode,...items)=>'<div class="ym-col ym-'+mode+'">'+items.join('')+'</div>';
     if(c.schedule) return col('agenda',hero(c),fixtures(c,true),'<div class="ym-bottom">'+health(c)+bars(c)+'</div>')+league(c,true);
     if(c.m) return col('left',league(c),bars(c))+col('focus',hero(c),pitch(c))+col('right',players(c),commentary(c));
-    return col('focus',hero(c),pitch(c))+col('mid',bars(c),health(c))+col('right',league(c),fixtures(c,false));
+    return col('focus',hero(c),c.pc?.detail||pitch(c))+col('mid',bars(c),health(c))+col('right',league(c),fixtures(c,false));
   }
   function repaint() {
     try { paint(); } catch (e) { off(); Y.diag?.('yg5match',e); }
@@ -192,6 +192,7 @@
     const c=model(S.data,host.id==='view-matches');
     const mode=c.schedule?'schedule':c.m?'live':'prep';
     if(version!==mode){version=mode;open=!!states.get(mode);}
+    if(!open&&mode==='prep')c.pc=Y.mods.pitchcare?.view(c,root)||Y.loadMod('pitchcare',repaint);
     if(!root.classList.contains('ym-'+mode))root.className='ym-stage ym-'+mode;
     document.body.classList.toggle('y5-match-short',!open);
     document.body.classList.toggle('y5-match-long',open);
@@ -215,6 +216,7 @@
   function click(e) {
     const btn=e.target.closest('button'); if(!btn)return;
     const a=btn.dataset;
+    if(a.pc)return Y.mods.pitchcare.pick(root,btn,repaint);
     if('ymDetail' in a) {remember();open=!open;states.set(version,open);repaint();root.querySelector('[data-ym-detail]')?.focus({preventScroll:true});}
     else if(a.ymGo) Y.mods.yg5.go(a.ymGo);
     else if('ymDate' in a) {
