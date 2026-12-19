@@ -78,7 +78,11 @@
     var h = p.filter(function (v) { return has(v) && !hidden(v); }).map(function (v) { var r = roomOf(v), t = r && flat(r).filter(function (x) { return x[0] === v; })[0]; return '<button type="button" class="v6pin" data-v6tab="' + esc(v) + '">' + esc(t ? label(t) : (old(v) && old(v).querySelector('span') ? old(v).querySelector('span').textContent : v)) + '</button>'; }).join('');
     return h ? '<p class="v6pins-h">★ 고정</p>' + h : '';
   }
-  // the tab on show now, in navGo form
+  // Pair the book and sharing tab only in a room that has both.
+  function strip(a) {
+    return a.includes('@report') && a.includes('recap')
+      ? a.flatMap(k=>k==='recap'?[]:k==='@report'?[k,'recap']:k) : a;
+  }
   function curKey() {
     var v = S.view;
     if (S.mode === 'report') return '@report';
@@ -907,7 +911,7 @@
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
-  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, bridge: { choose7:choose7, theme7:theme7, key: curKey, go: go, has: has, hidden: hidden, label: label, icon: icon, sheet: sheet, prefs: setRow, reviewTabs: reviewTabs }, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(retry7 && !joining) enter7(); if(window.YgTown) window.YgTown.tick(d); sync13(d); }, draw: draw, open: openRoom, on: on };
+  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, bridge: { strip, choose7:choose7, theme7:theme7, key: curKey, go: go, has: has, hidden: hidden, label: label, icon: icon, sheet: sheet, prefs: setRow, reviewTabs: reviewTabs }, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(retry7 && !joining) enter7(); if(window.YgTown) window.YgTown.tick(d); sync13(d); }, draw: draw, open: openRoom, on: on };
   // Disable obsolete pitch reads once.
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }

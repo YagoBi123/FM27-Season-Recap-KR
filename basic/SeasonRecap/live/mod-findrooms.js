@@ -66,7 +66,7 @@
       list.push({g:'화면',id:key,stable:'#'+key,was,t,s,k,exact,go,
         icon:old?.icon||'📄',kbd:five&&/^[1-6]$/.test(old?.kbd)?'':old?.kbd});
     }
-    if(order)Object.values(order).flat().forEach(include);
+    if(order)Object.values(order).flatMap(R.bridge.strip).forEach(include);
     else meta.forEach((_,key)=>include(key));
     links.forEach((_,key)=>include(key));
     return withClubs(list,d,owner.matches||'경기',norm);
