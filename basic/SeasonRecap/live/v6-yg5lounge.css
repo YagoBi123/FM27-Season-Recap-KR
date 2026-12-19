@@ -1,0 +1,134 @@
+/* Uses the same ink, surface, accent and corners as the five-room shell. */
+body.yg5 :is(#y5Guide,#y5Prefs,#y5Lounge){
+ --yl-line:color-mix(in srgb,var(--y5-ink) 16%,var(--y5-card));--yl-tone:color-mix(in srgb,var(--y5-accent) 12%,var(--y5-card));
+ --yl-gap:clamp(10px,.85vw,16px);--yl-pad:clamp(12px,1vw,20px);--yl-hi:color-mix(in srgb,var(--y5-accent) 26%,var(--y5-ink));
+ color:var(--y5-ink);font-size:clamp(13px,.78vw,15px);font-variant-numeric:tabular-nums;line-height:1.48;word-break:keep-all;overflow-wrap:anywhere;
+}
+body.yg5 :is(#y5Guide,#y5Prefs,#y5Lounge) :is(div,section,button,b,span,strong){min-width:0;box-sizing:border-box}
+body.yg5 :is(#y5Guide,#y5Prefs,#y5Lounge) button{
+ display:inline-flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:left;
+ padding:6px 9px;border:1px solid transparent;color:var(--y5-ink);background:none;box-shadow:none;min-height:32px;
+ text-shadow:none;font-family:inherit;font-size:inherit;font-weight:650;line-height:1.35;white-space:normal;border-radius:var(--y5-radius)
+}
+body.yg5 :is(#y5Guide,#y5Prefs,#y5Lounge) button:is(:hover,:focus-visible){background:var(--yl-tone);color:var(--y5-ink);border-color:var(--y5-accent)}
+body.yg5 :is(#y5Guide,#y5Prefs,#y5Lounge) button:focus-visible {outline:2px solid var(--y5-ink);outline-offset:-3px}
+body.yg5 :is(#y5Guide,#y5Prefs,#y5Lounge) .y5l-arr{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.yg5 .y5l-panel{padding:0 var(--yl-pad) 13px;border:1px solid var(--yl-line);border-radius:var(--y5-radius);background:var(--y5-card);color:var(--y5-ink)}
+body.yg5 .y5l-h,body.yg5 .y5l-top,body.yg5 .y5l-heading,body.yg5 .y5l-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+body.yg5 .y5l-h{border-bottom:1px solid var(--yl-line);padding-block:9px;min-height:50px;margin-bottom:5px}
+body.yg5 .y5l-h strong{display:flex;align-items:center;gap:8px;color:inherit;font-size:1.14em;font-weight:780}
+body.yg5 .y5l-row,body.yg5 .y5l-season,body.yg5 .y5l-rank,body.yg5 .y5l-fixture,body.yg5 .y5l-hit,body.yg5 .y5l-pair,body.yg5 .y5l-versus{display:grid;align-items:center;gap:8px;grid-template-columns:auto 1fr;line-height:1.35;min-height:clamp(27px,3.35vh,38px);padding-block:3px;color:var(--y5-muted)}
+body.yg5 :is(.y5l-row,.y5l-rank,.y5l-fixture,.y5l-hit,.y5l-pair,.y5l-versus,.y5l-season) b{color:var(--y5-ink);font-weight:680}
+body.yg5 :is(.y5l-row,.y5l-rank,.y5l-fixture,.y5l-hit,.y5l-pair,.y5l-versus,.y5l-season)>:last-child{text-align:right}
+body.yg5 .y5l-rail{display:block;width:100%;height:7px;background:var(--yl-line);border-radius:4px}
+body.yg5 .y5l-rail>i{display:block;height:100%;background:var(--y5-accent);border-radius:inherit}
+body.yg5 .y5l-now{background:var(--yl-tone);box-shadow:0 0 0 3px var(--yl-tone);border-radius:3px;color:var(--y5-ink)}
+body.yg5 .y5l-empty{font-size:inherit;margin:20px 0;color:var(--y5-muted)}
+body.yg5 #y5Guide{background:var(--y5-bg);width:min(1260px,95vw);max-width:95vw;max-height:94vh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,1.6vw,28px);border-radius:var(--y5-radius);border:1px solid var(--yl-line);box-shadow:0 18px 80px #0007;margin:auto}
+#y5Guide::backdrop{background:rgba(6,13,27,.63)}
+body.yg5 .y5l-heading{margin-bottom:var(--yl-gap)}
+body.yg5 .y5l-heading span{color:var(--yl-hi);font-weight:730}
+body.yg5 .y5l-heading h2{font-size:clamp(22px,1.6vw,29px);color:inherit;line-height:1.3;font-weight:800;margin:3px 0 0}
+body.yg5 #y5Guide .y5l-heading button{width:40px;height:40px;justify-content:center;border-color:var(--yl-line)}
+body.yg5 .y5l-grid{display:grid;grid-template-columns:1.04fr .96fr 1fr;gap:var(--yl-gap)}
+body.yg5 .y5l-grid>.y5l-panel{display:flex;flex-direction:column}
+body.yg5 .y5l-hero{
+ position:relative;isolation:isolate;overflow:hidden;margin:-1px calc(-1 * var(--yl-pad) - 1px) 0;padding:clamp(16px,1.25vw,24px);border-radius:var(--y5-radius) var(--y5-radius) 0 0;
+ background:linear-gradient(110deg,color-mix(in srgb,var(--y5-accent) 11%,#112035),color-mix(in srgb,var(--y5-accent) 29%,#15213c));color:#fff;
+}
+body.yg5 .y5l-stripes{position:absolute;inset:0 0 0 44%;clip-path:polygon(33% 0,100% 0,100% 100%,0 100%);background:repeating-linear-gradient(112deg,#fff1 0 15px,transparent 15px 25px);z-index:-1}
+body.yg5 .y5l-hero>strong{display:block;font-size:1.72em;font-weight:800;line-height:1.32;margin-top:8px;color:inherit}
+body.yg5 .y5l-stats{display:grid;grid-template-columns:repeat(3,1fr);color:inherit;margin-top:20px}
+body.yg5 .y5l-stats>div+div{border-left:1px solid #fff5;padding-left:16px}
+body.yg5 .y5l-stats b{display:block;font-size:1.48em;line-height:1.4;font-weight:800;color:inherit}
+body.yg5 .y5l-info{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:5px;padding-top:16px}
+body.yg5 #y5Guide .g61-form{display:inline-flex;gap:4px}
+body.yg5 #y5Guide .g61-form b{display:inline-grid;place-items:center;min-width:23px;height:24px;border-radius:4px;font-size:13px;color:#fff;background:#485973}
+body.yg5 #y5Guide .g61-form [data-form=W]{background:#08704f}
+body.yg5 #y5Guide .g61-form [data-form=L]{background:#a42a44}
+body.yg5 .y5l-paths{display:grid;grid-template-rows:repeat(5,1fr);flex:1}
+body.yg5 #y5Guide .y5l-paths button{gap:14px;padding-block:9px}
+body.yg5 #y5Guide .y5l-paths .v6ic{height:24px;width:24px;color:var(--yl-hi);flex:none}
+body.yg5 #y5Guide .y5l-paths span{flex:1}
+body.yg5 .y5l-paths b{font-weight:760;font-size:1.09em}
+body.yg5 .y5l-paths small{display:block;color:var(--y5-muted);font-size:max(13px,.92em);font-weight:500;margin-top:3px}
+body.yg5 .y5l-season{grid-template-columns:5em 1fr auto;padding-block:10px}
+body.yg5 .y5l-about{margin-top:auto;border-top:1px solid var(--yl-line);padding-top:15px}
+body.yg5 .y5l-about p{font-size:inherit;color:var(--y5-muted);margin:7px 0}
+body.yg5 .y5l-foot{margin-top:var(--yl-gap);flex-wrap:wrap}
+body.yg5 .y5l-foot span{margin-right:auto;color:var(--y5-muted)}
+body.yg5 #y5Guide .y5l-foot button{padding:10px 15px;border-color:var(--yl-line)}
+body.yg5 #y5Guide .y5l-foot [data-y5l-close]{background:var(--y5-ink);color:var(--y5-bg)}
+body.yg5 #y5Guide .y5l-foot [data-y5l-close]:focus-visible{outline-color:var(--y5-bg)}
+
+/* Newspaper remains a sibling with its own handlers; the four data panels fold as a unit. */
+body.yg5 #y5Lounge{max-width:1950px;margin:0 auto 12px;grid-column:1/-1}
+body.yg5 #y5Lounge .y5l-top{margin:0 0 8px}
+body.yg5 #y5Lounge .y5l-top strong{font-size:1.3em;font-weight:800}
+body.yg5 #y5Lounge .y5l-top span{margin-right:auto;color:var(--y5-muted)}
+body.yg5 #y5Lounge .y5l-top button{border-color:var(--yl-line);background:var(--y5-card)}
+body.yg5 #y5Digest:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--yl-gap)}
+body.yg5 #y5Lounge .y5l-h button{padding:4px;font-size:max(13px,.9em);color:var(--yl-hi);gap:6px}
+body.yg5 #y5Lounge .y5l-h{padding:4px 0;min-height:42px}
+body.yg5 .y5l-versus{grid-template-columns:1fr auto 1fr}
+body.yg5 .y5l-pair{grid-template-columns:2em 1fr 3em 1fr 2em}
+body.yg5 .y5l-pair span{text-align:center}
+body.yg5 .y5l-pair .y5l-rail:first-of-type{transform:scaleX(-1)}
+body.yg5 .y5l-pair .y5l-rail:last-of-type i,body.yg5 .y5l-rank:not(.y5l-now) i{background:color-mix(in srgb,var(--y5-ink) 46%,var(--y5-card))}
+body.yg5 .y5l-rank{grid-template-columns:2.5em 1.4fr 1fr 2.1em}
+body.yg5 .y5l-fixture{grid-template-columns:4em 1fr 2.5em 3em}
+body.yg5 .y5l-fixture>:nth-last-child(2){text-align:center}
+body.yg5 .y5l-hit{grid-template-columns:1fr repeat(3,2.6em)}
+body.yg5 .y5l-hit>*:not(:first-child){text-align:right}
+body.yg5 .y5l-hit b:last-child{color:var(--yl-hi)}
+body.yg5 #y5Prefs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--yl-gap);margin-bottom:var(--yl-gap)}
+body.yg5 #y5Prefs .y5l-h{min-height:42px}
+body.yg5 #y5Prefs .y5l-panel button{width:100%;padding:7px 5px;font-weight:600}
+body.yg5 #y5Prefs .y5l-panel:first-child{background:linear-gradient(135deg,var(--yl-tone),var(--y5-card))}
+body.yg5 #y5Prefs .y5l-panel>.y5l-h svg{color:var(--yl-hi)}
+body.yg5 .st-ov .sv2[data-sv-page=home] .sv-home:has(#y5Prefs) :is(.sv-bar,.sv-blurb,.sv-links button,.sv-links button span){font-size:clamp(13px,.78vw,15px)}
+body.yg5 .st-ov .sv2[data-sv-page=home] .sv-home:has(#y5Prefs) .sv-pitch{max-height:clamp(106px,19vh,190px)}
+@media(min-width:1520px){
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs):not([hidden]){display:grid;grid-template-columns:2fr 1fr;grid-template-rows:auto auto 1fr;gap:0 16px}
+ body.yg5 .st-ov .sv2 .sv-home #y5Prefs{grid-column:1/-1}
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs)>.sv-duo{grid-column:1;grid-row:2/4}
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs)>h3{margin:0 0 8px}
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs)>.sv-links{grid-template-columns:1fr}
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs)>.sv-links button{padding-block:9px;min-height:46px}
+}
+@media(max-height:740px){
+ body.yg5 .y5l-h{min-height:38px;padding-block:5px}
+ body.yg5 .y5l-grid .y5l-paths button{padding-block:4px}
+ body.yg5 .y5l-hero{padding:14px}
+ body.yg5 .y5l-stats{margin-top:12px}
+ body.yg5 .y5l-season{padding-block:6px}
+ body.yg5 .y5l-about{padding-top:9px}
+ body.yg5 #y5Prefs .y5l-panel{padding-bottom:6px}
+ body.yg5 #y5Prefs .y5l-panel button{padding:4px;min-height:26px}
+}
+@media(max-width:1150px){
+ body.yg5 #y5Digest:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.yg5 .y5l-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.yg5 .y5l-grid>.y5l-panel:last-child{grid-column:1/-1}
+}
+@media(max-width:880px){
+ body.yg5 #y5Prefs,body.yg5 #y5Digest:not([hidden]),body.yg5 .y5l-grid{grid-template-columns:minmax(0,1fr)}
+ body.yg5 #y5Lounge .y5l-top,body.yg5 .y5l-foot{flex-wrap:wrap}
+}
+
+body.yg5 #y5Prefs .y5l-panel button small{display:none}
+@media(min-width:1450px) and (min-height:820px){
+ body.yg5 #y5Prefs .y5l-panel button small{display:block;font-size:max(13px,.92em);font-weight:500;color:var(--y5-muted);margin-top:4px}
+ body.yg5 #y5Prefs .y5l-panel button{padding-block:clamp(8px,1.1vh,14px)}
+ body.yg5 .st-ov .sv2[data-sv-page=home] .sv-home:has(#y5Prefs) .sv-pitch{max-height:clamp(178px,22vh,245px)}
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs)>.sv-links button{min-height:clamp(44px,5.65vh,68px)}
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs) .sv-hero{align-self:stretch}
+ body.yg5 .st-ov .sv2 .sv-home:has(#y5Prefs) .sv-blurb{flex:1}
+}
+
+/* Keep the settings title clear of the app's floating report button. */
+body.yg5 .st-ov.sv-open .sv2 .st-hd .sv-club{margin-right:clamp(136px,13.5vw,280px)}
+body.yg5 .st-ov.sv-open .sv2 .st-hd :is(h2,.sv-club small){color:inherit}
+body.yg5 .st-ov.sv-open .sv2 .st-hd .sv-club small{font-size:13px}
+body.yg5 .st-ov.sv-open .sv2 .sv-nav [aria-current=page]{color:var(--y5-ink);font-weight:780}
+@media(max-width:1240px){body.yg5 .st-ov.sv-open .sv2 .st-hd .sv-club small{display:none}}

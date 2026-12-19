@@ -239,7 +239,7 @@
   var smallReview = matchMedia('(width < 1400px), (height < 800px)'), topReview = false, lastPage;
   function reviewTabs() {
     if (!topReview && S.mode !== 'report') return;
-    var top = smallReview.matches && S.mode === 'report' && on() && !$('ptReport');
+    var top = S.mode === 'report' && on() && (document.body.classList.contains('yg5') || (smallReview.matches && !$('ptReport')));
     var nav = $('rsubs'), target = top ? $('main') : document.querySelector('aside.side');
     if (!nav || !target) return;
     if (top !== topReview) {
@@ -298,7 +298,7 @@
   function draw() {
     if (window.YgTown) window.YgTown.draw();
     window.__v6no2d = on();
-    if (!on()) { reviewTabs(); try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
+    if (!on()) { if (Y.mods.yg5) Y.mods.yg5.off(); reviewTabs(); try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
     build(); reviewTabs(); if (!document.body.classList.contains('v6')) document.body.classList.add('v6'); tg();
     var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo);
     var eg2 = $('v6edge'), edgeLabel = fo ? '메뉴 펼치기' : '메뉴 접기';
@@ -322,6 +322,7 @@
     var bar = $('v6bar'); if (!bar) return;
     try { geminiSkin(r, key, live); } catch (e) { }
     try { if (Y.art) Y.art.room(key, r && r.k); else if (Y.loadMod && artWanted() && !Y.artWant) { Y.artWant = function () { var k2 = curKey(), r2 = roomOf(k2); Y.art.room(k2, r2 && r2.k); }; setTimeout(function () { Y.loadMod('art'); setTimeout(function () { if (!Y.art) Y.artWant = null; }, 8000); }, 400); } } catch (e) { }
+    if (Y.mods.yg5) Y.mods.yg5.sync();
     if (!r) { howKey = ''; bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }
     bar.style.display = '';
     var g = grp(r, key);
@@ -513,15 +514,45 @@
     [].forEach.call(document.querySelectorAll('#v6fmtpair #v6fmt tr.bp-on'), function (x) { x.classList.remove('bp-on'); }); tr.classList.add('bp-on'); Y.mods.desk10.budPick(nm.textContent.trim());
   });
   // 설정 > 화면: 6 에서는 맨 위에 '레이아웃' 줄 (색·모양 = 화면 테마와는 따로). 설정 창이 열릴 때만 한 번 넣는다.
+  // Opt-in only. The original room catalogue remains authoritative for links, skins and shortcuts.
+  function preview() { try { return localStorage.getItem('yagobi.yg5') === '1'; } catch (_) { return false; } }
+  function connect5() {
+    if (!on() || !preview() || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search)) return;
+    Y.loadMod('yg5', function () {
+      if (Y.mods.yg5 && preview()) Y.mods.yg5.set(true);
+    }, function () {
+      try { localStorage.removeItem('yagobi.yg5'); } catch (_) {}
+      setRow(); if (Y.toast) Y.toast('⚠', '새 메뉴를 불러오지 못했어요', '잠시 후 다시 켜 주세요.');
+    });
+  }
   function setRow() {
     var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
     var r = $('v6layrow');
     if (!r) { r = document.createElement('div'); r.id = 'v6layrow'; r.className = 'st-opt'; r.setAttribute('data-sttxt', '화면 모양 레이아웃 야고비 lite fm 느낌'); r.innerHTML = '<span class="st-ol"><b>화면 모양</b><small>Lite = FM처럼 표를 촘촘하게 보여 줘요</small></span><div class="seg"><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div>'; g.insertBefore(r, (g.classList.contains('st-quick') ? g.children[2] : g.firstChild) || null); }
+    var pr = $('y5Preview');
+    if (!pr) {
+      pr = document.createElement('div'); pr.id = 'y5Preview'; pr.className = 'st-opt';
+      pr.setAttribute('data-sttxt', '새 야고비 미리 보기 5방 메뉴 화면');
+      pr.innerHTML = '<span class="st-ol"><b>새 야고비 미리 보기</b><small>위쪽 메뉴에 다섯 방을 모아요. 끄면 바로 돌아가요.</small></span><div class="seg"><button type="button" data-y5preview="0">끄기</button><button type="button" data-y5preview="1">켜기</button></div>';
+      g.insertBefore(pr, g.firstChild);
+      pr.onclick = function (e) {
+        var b = e.target.closest('[data-y5preview]'); if (!b) return;
+        var enabled = b.dataset.y5preview === '1';
+        try { localStorage.setItem('yagobi.yg5', enabled ? '1' : '0'); } catch (_) { return; }
+        if (Y.mods.yg5) Y.mods.yg5.set(enabled); else if (enabled) connect5();
+        setRow();
+      };
+    }
+    pr.querySelectorAll('button').forEach(function (b) {
+      var selected = (b.dataset.y5preview === '1') === preview();
+      b.classList.toggle('on', selected); b.setAttribute('aria-pressed', String(selected));
+    });
     [].forEach.call(r.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
   }
   if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.classList && n.classList.contains('st-ov')) { try { setRow(); } catch (e) { } return; } } }).observe(document.body, { childList: true });
   // first time on: a 30-second note, once
   function tour() {
+    if (preview()) return;
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); if (localStorage.getItem('yagobi.welcome') === 'show') return; } catch (e) { return; }   // welcome-v1: a new user never had the old menu
     var t = document.createElement('div'); t.id = 'v6tour'; t.setAttribute('role', 'dialog');
     t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '야고비 6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
@@ -604,6 +635,7 @@
     go(last && has(last) && last !== 'shop' ? last : first ? first[0] : 'now');
   }
   function step(dir) {
+    if (document.body.classList.contains('yg5')) return Y.mods.yg5.step(dir);
     var r = roomOf(curKey()); if (!r) return;
     var T = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); }).map(function (t) { return t[0]; }), i = T.indexOf(curKey());
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
@@ -676,10 +708,11 @@
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
-  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); }, draw: draw, open: openRoom, on: on };
+  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, bridge: { key: curKey, go: go, has: has, hidden: hidden, label: label, icon: icon, sheet: sheet, prefs: setRow, reviewTabs: reviewTabs }, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); }, draw: draw, open: openRoom, on: on };
   // no2d-v1: 6 shelves the 2D pitch; if an older setting (or '풍부') left the game-side 2D reads on, turn them off once
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }
   draw();
+  connect5();
   if (REL && on()) setTimeout(tour, 1500); // 정식판: 처음 켠 사람에게 30초 안내 한 번 (다른 첫 화면 안내가 먼저 뜨도록 조금 늦게)
 })();

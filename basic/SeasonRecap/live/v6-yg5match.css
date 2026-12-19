@@ -1,0 +1,141 @@
+/* The live projection never replaces the existing match node. */
+html body.v6.yg5.y5-match-short #main :is(#view-game,#view-matches,#sbSlim,#sbBigT,#gmFirst,#pxStage,#v6fmt) {display:none!important}
+html body.v6.yg5 #main #y5Match {
+  --ym-gap:clamp(9px,.8vw,16px);--ym-pad:clamp(11px,1vw,20px);
+  --ym-route:color-mix(in srgb,var(--y5-ink) 92%,var(--y5-accent));
+  --ym-head:color-mix(in srgb,var(--y5-ink) 6%,var(--y5-card));
+  --ym-tint:color-mix(in srgb,var(--y5-accent) 13%,var(--y5-card));
+  --ym-a:var(--g61-a,var(--y5-accent));--ym-b:var(--g61-b,var(--blue,#548fd7));
+  --ym-green:var(--g61-g,#25b499);--ym-red:var(--g61-r,#ec7069);
+  --ym-grass:color-mix(in srgb,var(--ym-green) 20%,#0a3935);
+  --ym-font:clamp(13px,min(.87vw,1.85vh),17px);
+  color:var(--y5-ink);font-variant-numeric:tabular-nums;font-size:var(--ym-font);line-height:1.34;
+  display:grid;gap:var(--ym-gap);grid-template-columns:1.58fr 1fr 1.05fr;
+  height:clamp(507px,calc(100vh - 130px),1030px);margin:0 auto;max-width:2120px;min-width:0;
+}
+html body.v6.yg5 #main #y5Match.ym-live {grid-template-columns:1fr 1.55fr 1fr}
+html body.v6.yg5 #main #y5Match.ym-schedule {grid-template-columns:1.28fr 1fr}
+html body.v6.yg5.y5-match-long #main #y5Match {display:block;height:auto;margin:0 0 12px}
+#y5Match * {box-sizing:border-box;min-height:0;min-width:0}
+#y5Match :is(button,table,b,h3,em,span,small,time,th,td) {font-family:inherit;letter-spacing:-.015em;text-shadow:none}
+#y5Match button {border:0;border-radius:0;box-shadow:none;font:inherit;padding:0;margin:0;cursor:pointer;background:none;color:inherit}
+#y5Match button:disabled {opacity:1;cursor:default}
+#y5Match button:focus-visible {outline:2px solid var(--y5-accent);outline-offset:-2px}
+#y5Match button.ym-return {padding:9px 15px;border-radius:var(--y5-radius);border:1px solid var(--y5-line);background:var(--y5-card);font-weight:750}
+#y5Match button.ym-return:hover {background:var(--ym-tint)}
+#y5Match .ym-col,#y5Match .ym-bottom {display:grid;gap:var(--ym-gap)}
+#y5Match .ym-focus {grid-template-rows:35fr 65fr}
+#y5Match .ym-mid {grid-template-rows:54fr 46fr}
+#y5Match .ym-right {grid-template-rows:59fr 41fr}
+#y5Match .ym-left {grid-template-rows:55fr 45fr}
+#y5Match .ym-agenda {grid-template-rows:35fr 35fr 30fr}
+#y5Match .ym-bottom {grid-template-columns:1fr 1fr}
+#y5Match :is(.ym-panel,.ym-hero) {display:flex;flex-direction:column;border:1px solid var(--y5-line);background:var(--y5-card);border-radius:var(--y5-radius);overflow:hidden}
+#y5Match .ym-panel>header,#y5Match .ym-hero>:is(header,footer) {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#y5Match .ym-panel>header {padding:0 var(--ym-pad);min-height:clamp(34px,5.5vh,52px);flex:none;border-bottom:1px solid var(--y5-line);background:var(--ym-head)}
+#y5Match .ym-panel>header h3 {font-size:1.09em;margin:0;font-weight:850;color:var(--y5-ink)}
+#y5Match .ym-panel>header span {font-size:1em;font-weight:650;color:var(--y5-muted)}
+#y5Match .ym-panel>header button,#y5Match .ym-check button {color:var(--ym-route);font-weight:730}
+#y5Match :is(header,footer,.ym-check) button:hover {text-decoration:underline;text-underline-offset:3px}
+#y5Match .ym-empty {margin:auto;padding:1em;color:var(--y5-muted);text-align:center}
+#y5Match .ym-scroll {overflow:auto;scrollbar-width:thin;scrollbar-color:var(--y5-line) transparent;flex:1}
+#y5Match .ym-hero {
+  --ym-h:color-mix(in srgb,var(--ym-shirt) 43%,#10172d);
+  --ym-h2:color-mix(in srgb,var(--ym-shirt) 29%,#141426);
+  background:repeating-linear-gradient(123deg,transparent 0 13%,#ffffff08 13% 13.25%),radial-gradient(ellipse at 60% -10%,#ffffff14,transparent 66%),linear-gradient(125deg,var(--ym-h),var(--ym-h2));
+  color:#fff;padding:0 var(--ym-pad);border-color:color-mix(in srgb,var(--ym-shirt) 40%,var(--y5-line))
+}
+#y5Match .ym-hero>:is(header,footer) {min-height:22%;color:#fff;font-size:1em;font-weight:650}
+#y5Match .ym-hero>footer {border-top:1px solid #ffffff40}
+#y5Match .ym-hero button {padding:5px 9px;color:#fff;border-radius:calc(var(--y5-radius) * .7);font-weight:750;background:#ffffff17}
+#y5Match .ym-hero header strong {font-size:1em;color:#fff;font-weight:800;display:flex;align-items:center;gap:7px}
+#y5Match .ym-hero header strong:before {content:"";width:.52em;height:.52em;border-radius:50%;background:#ffdd84}
+#y5Match .ym-pair {display:grid;flex:1;align-items:center;grid-template-columns:1fr auto 1fr;gap:10px}
+#y5Match .ym-side {display:flex;align-items:center;gap:clamp(7px,.9vw,20px)}
+#y5Match .ym-side:last-child {flex-direction:row-reverse;text-align:right}
+#y5Match img.ym-logo {width:1.24em;height:1.24em;object-fit:contain;flex:none;vertical-align:middle}
+#y5Match .ym-side img.ym-logo {width:clamp(32px,3.55vw,72px);height:clamp(32px,3.55vw,72px)}
+#y5Match .ym-side b {display:block;font-size:clamp(15px,1.22vw,25px);font-weight:850;word-break:keep-all;overflow-wrap:anywhere;line-height:1.12;color:#fff}
+#y5Match .ym-side small,#y5Match .ym-score span {display:block;font-size:1em;font-weight:650;color:#fff;margin-top:.36em}
+#y5Match .ym-score {text-align:center;padding:0 .25em}
+#y5Match .ym-score strong {font-size:clamp(26px,2.4vw,54px);font-weight:950;line-height:1;color:#ffdf8e;letter-spacing:-.04em;white-space:nowrap}
+#y5Match .ym-pitch {margin:var(--ym-gap);border-radius:calc(var(--y5-radius) * .65);position:relative;flex:1;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 8.33%,#ffffff06 8.33% 16.66%),var(--ym-grass);container-type:size}
+#y5Match .ym-pitch svg {color:#d3fff5;opacity:.55;position:absolute;width:100%;height:100%;inset:0}
+#y5Match .ym-pitch button {position:absolute;display:flex;gap:3px;align-items:center;flex-direction:column;transform:translate(-50%,-50%);width:20%;text-align:center;border-radius:3px}
+#y5Match .ym-pitch button>i {font-style:normal;font-weight:880;display:grid;place-items:center;border-radius:50%;background:#ffdd8a;color:#311e0c;width:clamp(22px,8.5cqh,42px);height:clamp(22px,8.5cqh,42px);border:1.5px solid #ffefca;box-shadow:0 2px 0 #031b1999}
+#y5Match .ym-pitch button>b {max-width:100%;font-size:1em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #002522}
+#y5Match .ym-pitch button:hover:enabled>i {background:white;outline:3px solid #ffc54e80}
+#y5Match :is(.ym-check,.ym-bars) {display:grid;grid-auto-rows:1fr;padding:0 var(--ym-pad);flex:1}
+#y5Match :is(.ym-check,.ym-bars)>div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#y5Match :is(.ym-check,.ym-bars)>div+div {border-top:1px solid var(--y5-line)}
+#y5Match .ym-check span {flex:none;color:var(--y5-muted)}
+#y5Match .ym-check b {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#y5Match .ym-bars em {font-style:normal;width:4.7em;text-align:center;font-size:1em;color:var(--y5-muted);font-weight:670}
+#y5Match .ym-bars b {width:2.4em}
+#y5Match .ym-bars b:last-child {text-align:right}
+#y5Match .ym-bars span {position:relative;background:var(--y5-soft);flex:1;height:clamp(5px,.85vh,9px);border-radius:2px;overflow:hidden}
+#y5Match .ym-bars i {position:absolute;right:0;top:0;height:100%;background:var(--ym-a)}
+#y5Match .ym-bars span+em+span i {left:0;background:var(--ym-b)}
+#y5Match .ym-league table {border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;margin:0;font-size:1em}
+#y5Match .ym-league :is(th,td) {height:clamp(28px,4.65vh,45px);text-align:center;color:var(--y5-ink);font-size:1em;padding:1px 2px;white-space:nowrap;border:0;border-bottom:1px solid var(--y5-line);background:transparent}
+#y5Match .ym-league th,#y5Match :is(.ym-dates,.ym-men)>div {position:sticky;top:0;z-index:1;font-size:1em;color:var(--y5-muted);background:var(--y5-card);font-weight:650}
+#y5Match .ym-league th:nth-child(2) {text-align:left;width:35%}
+#y5Match .ym-league th:first-child {width:8%}
+#y5Match .ym-league th:nth-child(7) {width:11%}
+#y5Match .ym-league.ym-panel td div,#y5Match .ym-dates span:nth-child(3){display:flex;align-items:center;gap:.38em}
+#y5Match .ym-league td b,#y5Match .ym-dates b,#y5Match .ym-men span {text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:1em}
+#y5Match .ym-league tr.ours {background:var(--ym-tint);font-weight:850}
+#y5Match .ym-league tr.ours td:first-child{box-shadow:inset 3px 0 var(--ym-a)}
+#y5Match .ym-league tr.opp td:first-child{box-shadow:inset 3px 0 var(--ym-b)}
+#y5Match.ym-schedule .ym-league th:nth-child(2){width:26%}
+#y5Match.ym-schedule .ym-league th:nth-child(9){width:22%}
+#y5Match .ym-form {display:inline-flex;gap:2px}
+#y5Match .ym-form b {width:1.36em;padding:.14em 0;color:var(--y5-ink);border-radius:2px;font-size:1em}
+#y5Match .ym-W {background:color-mix(in srgb,var(--ym-green) 23%,var(--y5-card))}
+#y5Match .ym-L {background:color-mix(in srgb,var(--ym-red) 23%,var(--y5-card))}
+#y5Match .ym-D {background:var(--y5-soft)}
+#y5Match .ym-dates {display:grid;grid-auto-rows:minmax(36px,1fr)}
+#y5Match :is(.ym-dates,.ym-men)>:is(button,div) {font-size:1em;display:grid;align-items:center;text-align:center;gap:6px;grid-template-columns:4.5em 3em 1fr 3em;padding:0 var(--ym-pad);width:100%;border-bottom:1px solid var(--y5-line)}
+#y5Match.ym-schedule .ym-dates>:is(button,div) {grid-template-columns:7.2em 3.25em 1fr 3em 3em 3em 8.2em}
+#y5Match .ym-men>:is(button,div) {grid-template-columns:1fr 4em repeat(3,2.6em);min-height:clamp(22px,3.3vh,38px)}
+#y5Match :is(.ym-dates,.ym-men)>:is(button,div)>:first-child,#y5Match .ym-dates>div>span:nth-child(3) {text-align:left}
+#y5Match :is(.ym-dates,.ym-men)>button:hover:enabled {background:var(--y5-soft)}
+#y5Match .ym-dates button[aria-pressed=true] {background:var(--ym-tint);font-weight:800;box-shadow:inset 3px 0 var(--ym-a)}
+#y5Match .ym-ticker {padding:0 var(--ym-pad)}
+#y5Match .ym-ticker p {margin:0;padding:.76em 0;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--y5-line);line-height:1.45;font-size:1em;color:var(--y5-ink)}
+#y5Match .ym-ticker b {margin-right:.3em}
+@media(max-width:1450px) {
+ #y5Match .ym-league th:nth-child(2) {width:34%}
+ #y5Match .ym-hero button {padding:3px 5px}
+ #y5Match .ym-bars b {width:2.2em}
+ #y5Match .ym-dates {grid-auto-rows:minmax(28px,1fr)}
+}
+@media(max-width:1080px) {
+ html body.v6.yg5 #main #y5Match {grid-template-columns:1fr 1fr!important;height:auto}
+ #y5Match .ym-col {min-height:530px}
+ #y5Match .ym-focus,#y5Match .ym-agenda {grid-column:1/-1;order:-1;height:570px}
+ #y5Match.ym-schedule>.ym-league {grid-column:1/-1;max-height:550px}
+}
+#y5Match .ym-results {padding:0 var(--ym-pad);display:grid;grid-auto-rows:minmax(36px,1fr)}
+#y5Match .ym-results>div {display:grid;align-items:center;grid-template-columns:3em 1fr auto 1fr;gap:.56em}
+#y5Match .ym-results>div+div {border-top:1px solid var(--y5-line)}
+#y5Match .ym-results b {overflow-wrap:anywhere;word-break:keep-all}
+#y5Match .ym-results b:first-of-type {text-align:right}
+#y5Match .ym-results strong {font-size:1.19em;background:var(--ym-tint);color:var(--y5-ink);padding:.25em .55em;border-radius:5px;white-space:nowrap}
+#y5Match .ym-other>small {padding:.58em var(--ym-pad);color:var(--y5-muted);font-size:1em;border-top:1px solid var(--y5-line)}
+
+#y5Match .ym-pitch small {display:none}
+#y5Match .ym-side .ym-form {margin-top:.5em}
+#y5Match .ym-side .ym-form b {font-size:.88em;width:1.5em;text-align:center;color:var(--y5-ink);background:var(--y5-card);line-height:1.26}
+#y5Match .ym-side .ym-form .ym-W {background:#a0edd0;color:#143932}
+#y5Match .ym-side .ym-form .ym-L {background:#ffc1b8;color:#552125}
+@media(min-height:785px) {
+ #y5Match .ym-pitch small {display:block;color:white;background:#001d217d;font-size:.92em;font-weight:700;padding:0 .52em;border-radius:3px}
+}
+@media(max-height:744px) {
+ #y5Match .ym-side .ym-form {display:none}
+}
+
+#y5Match .ym-notes header button[data-cochat]{padding-inline:6px;overflow:visible;white-space:nowrap}
+
+#y5Match .ym-notes header button[data-cochat]::after{right:0;top:0}
