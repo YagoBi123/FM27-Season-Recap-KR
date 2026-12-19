@@ -506,7 +506,8 @@
           var value = K().cur(k);
           buttons.forEach(function (btn) { btn.classList.toggle('on', btn.dataset.v === value); });
         });
-        var fj = K().is('fj') ? 'all' : 'off', mg = K().cur('ppmg');
+        var fj = K().is('fj') ? 'all' : 'off', mg = K().cur('ppmg'), sz = K().cur('gsz');
+        settings.querySelectorAll('[data-gsz]').forEach(function (btn) { btn.classList.toggle('on', btn.dataset.gsz === sz); });
         settings.querySelectorAll('[data-stpm="fjmode"]').forEach(function (btn) { btn.classList.toggle('on', btn.dataset.v === fj); });
         settings.querySelectorAll('[data-ppmg]').forEach(function (btn) { btn.classList.toggle('on', btn.dataset.ppmg === mg); });
         settings.dispatchEvent(new CustomEvent('sv2-refresh'));

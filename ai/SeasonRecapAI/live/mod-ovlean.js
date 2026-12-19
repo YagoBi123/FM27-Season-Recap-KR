@@ -10624,7 +10624,7 @@ if (n === 'pl.gs') { var nk = loadJson('yagobi.ovnote',{}) || {};return nk.pl ==
 if (n === 'pl.goal') return gwPlace();
 if (n === 'pl.pp') { var pk = loadJson('yagobi.ovpp',{}) || {};return pk.pl === 'bl' || pk.pl === 'br' ? pk.pl : pk.fx >= 0 ? 'free' : ppDef();}
 if (/^sz\./.test(n)) { var z = +zk[n.slice(3)];return !z ? 'm' : z < 0.95 ? 's' : z > 1.05 ? 'l' : 'm';}
-if (n === 'gsz') return c.gsz === 's' || c.gsz === 'l' ? c.gsz : 'm';
+if (n === 'gsz') return o.gsz === 's' || o.gsz === 'l' ? o.gsz : 'm';
 if (n === 'hold') return String(c.hold == null ? 15 : c.hold);
 if (n === 'op') return String(c.glass ? 1 : c.op);
 if (n === 'gop') return String(gwOpE());
