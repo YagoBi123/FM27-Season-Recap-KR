@@ -281,5 +281,11 @@
     const tip='득점 '+(+row.gf)+' − 실점 '+(+row.ga)+' = '+value+' · 순위표 원본 '+(+row.gd)+' 확인 필요';
     return '<abbr tabindex="0" title="'+tip+'" aria-label="'+tip+'">'+text+'</abbr>';
   }
-  Y.mods.yg5={go,back,room,route,set,off,step,sync,goalDiff,suspend};
+  // A pre-season table may already be numbered in registration order.
+  function beforeLeague(d) {
+    const rows=Array.isArray(d?.table)?d.table:[];
+    return !Number(d?.status?.played) && !rows.some(t=>+t?.played>0) &&
+      (d?.phase==='preseason' || (rows.length>0 && rows.every(t=>t?.played!=null && +t.played===0)));
+  }
+  Y.mods.yg5={go,back,room,route,set,off,step,sync,goalDiff,suspend,beforeLeague};
 })(window.YG);

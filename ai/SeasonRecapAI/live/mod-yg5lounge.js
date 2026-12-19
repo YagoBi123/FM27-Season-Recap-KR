@@ -18,6 +18,7 @@
   const meter = p => '<span aria-hidden="true" class="y5l-rail"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></span>';
   function table(d) {
     const rows = list(d.table).filter(x=>x.team).sort((a,b)=>a.pos-b.pos);
+    if(Y.mods.yg5?.beforeLeague?.(d)) return {rows:[],mine:null};
     const mine = rows.find(x=>x.mine) || rows.find(x=>x.team===d.club);
     return {rows,mine};
   }
