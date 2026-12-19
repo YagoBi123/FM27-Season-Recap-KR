@@ -29105,51 +29105,71 @@
   }
   var MODS = {}, MOD_WAIT = {}, MOD_RE = {};
   function loadMod(name, done, failed) {
-    // fcslim2: keep one queue for every caller, including the shop outside matches.
-    // (fcslim2 chain removed on the 6.0.23 mix: this tree ships the whole mod-fanchat.js; a missing mod-fcclub.js stopped the chat loading)
-    if (MODS[name] === true) { if (done) done(); return true; }
-    if (MODS[name] === 'failed' && Date.now() - (MOD_RE['f' + name] || 0) < 4000) { if (failed) failed(); return false; }
-    if (done || failed) (MOD_WAIT[name] = MOD_WAIT[name] || []).push({ done: done, failed: failed });
-    if (MODS[name] === 'loading') return false;
-    function settle(ok) {
-      if (name === 'rooms' && UISK.wait7 && (!ok || !window.YG.mods.rooms)) uiSkinApply();
-      if ((name === 'rooms' || name === 'yg5' || name === 'yg5desk') && (!ok || !window.YG.mods[name])) {
-        try { $('view-now')?.y5Open?.(); } catch (e) { modDiag(name, e); }
+    const status=MODS[name], stamp='f'+name;
+    if(status===true){if(done)done();return true;}
+    if(status==='failed' && Date.now()-MOD_RE[stamp]<4000){if(failed)failed();return false;}
+    if(done||failed)(MOD_WAIT[name]??=[]).push({done,failed});
+    if(status==='loading')return false;
+    function settle(ok){
+      if(!ok||!window.YG?.mods?.[name]){
+        if(name==='rooms'&&UISK.wait7)uiSkinApply();
+        if(['rooms','yg5','yg5desk'].includes(name))
+          try{$('view-now')?.y5Open?.();}catch(e){modDiag(name,e);}
       }
-      var list = MOD_WAIT[name] || [];
+      const list=MOD_WAIT[name]||[];
       delete MOD_WAIT[name];
-      list.forEach(function (pair) {
-        var f = ok ? pair.done : pair.failed;
-        if (f) try { f(); } catch (e) { modDiag('mod ' + name, e); }
-      });
+      for(const pair of list){
+        const f=ok?pair.done:pair.failed;
+        if(f)try{f();}catch(e){modDiag('mod '+name,e);}
+      }
     }
     MODS[name] = 'loading';
-    var sc = document.createElement('script'); sc.src = '/mod-' + name + '.js?b=' + encodeURIComponent(BUILD_TAG) + (MOD_RE[name] ? '&r=' + MOD_RE[name] : '');
+    const sc=document.createElement('script');
+    sc.src='/mod-'+name+'.js?b='+encodeURIComponent(BUILD_TAG)+(MOD_RE[name]?'&r='+MOD_RE[name]:'');
     sc.onload = function () { MODS[name] = true; settle(true); };
-    sc.onerror = function () { MODS[name] = 'failed'; MOD_RE['f' + name] = Date.now(); MOD_RE[name] = (MOD_RE[name] || 0) + 1; settle(false);
-      if (sc.parentNode) sc.parentNode.removeChild(sc);
+    sc.onerror = () => {
+      MODS[name]='failed';MOD_RE[stamp]=Date.now();MOD_RE[name]=(MOD_RE[name]||0)+1;
+      sc.remove();settle(false);
       modDiag('mod ' + name, 'load failed'); if ((name === 'fcclub' || name === 'fanchat') && !state.fcFailToast) { state.fcFailToast = 1; try { toast('⚠️', '팬 채팅·상점을 열지 못했어요', '잠시 뒤 저절로 다시 불러와요'); } catch (e) { } } };
     try { document.head.appendChild(sc); } catch (err) { sc.onerror(); }
     return false;
   }
-  // v5.18: a piece from the AI module (mod-ai.js), or '' when it has none (the built-in writing stays).
-  // v5.18: 💬 매치데이 팬 채팅 (mod-fanchat.js), loaded once our match is live (or the day before, for the AI's lines).
-  function fanOn() { try { var c = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}'); return c.on !== false; } catch (e) { return true; } }
+  function fanOn() { return loadJson('yagobi.fanchat',{})?.on!==false; }
   function fanTick(d) {
-    // Only the chat overlay participates in the room hand-off. PP and CK render their own panels.
     if (isPP || isCK) return;
-    var api = window.YG && window.YG.mods && window.YG.mods.fanchat; if (api) { api.tick(d); return; }
-    var lm = d.liveMatch && d.liveMatch.match, nx = (d.next || [])[0], soon = nx && nx.date && d.gameDate && aiOn(d) && Math.abs(Date.parse(nx.date) - Date.parse(d.gameDate)) <= 864e5;
-    if (fanOn() && !state.fcOnce) { state.fcOnce = 1; loadMod('fanchat', null, function () { state.fcOnce = 0; }); } // the post-match 정산 card and the shop work outside a match too
-    if (fanOn() && ((lm && lm.live) || soon)) loadMod('fanchat', function () { var a2 = window.YG.mods.fanchat; if (a2) a2.tick(state.data || d); });
+    const api = window.YG?.mods?.fanchat;
+    if (api) return api.tick(d);
+    if (!fanOn() || state.fcOnce) return;
+    // One hand-off even when several scores arrive during the download.
+    state.fcOnce=1;
+    loadMod('fanchat',()=>{
+      const cur=state.data||d, next=cur.next?.[0];
+      if (fanOn() && (cur.liveMatch?.match?.live || (aiOn(cur) && Math.abs(Date.parse(next?.date)-Date.parse(cur.gameDate))<=864e5)))
+        window.YG.mods.fanchat?.tick(cur);
+    },()=>{state.fcOnce=0;});
   }
   function aiX(fn, d, extra) { var m = window.YG && window.YG.mods && window.YG.mods.ai; if (!m || !m[fn]) return ''; try { return m[fn](d, extra) || ''; } catch (e) { modDiag('ai.' + fn, e); return ''; } }
   function modDiag(where, e) { try { diagNote(where + ': ' + (e && e.message || e)); } catch (x) { } }
-  // Draws a module's piece when it is ready; until then a quiet placeholder that is swapped in place.
-  // v5.20 🧠 전술 연구실 (mod-tactic.js): the 비서 builds or fixes a tactic with the manager and finds the players for it.
-  // lobby-v1 (기록실 업그레이드 ②): 기록실 › 기록 로비 (mod-lobby.js, loaded on open)
-  function renderLobby(d) { var v = $('view-lobby'); if (!v) return; if (state.view !== 'lobby') { state.dirty = state.dirty || {}; state.dirty.lobby = true; return; } var m = window.YG.mods.lobby; if (m) { try { m.paint(d); } catch (e) { modDiag('lobby', e); } } else { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">기록 로비를 여는 중이에요…</p></div>'; loadMod('lobby', function () { try { if (state.view === 'lobby') window.YG.mods.lobby.paint(state.data); } catch (e) { modDiag('lobby', e); } }); } }
-  // lobby-v1: what was looked at in 기록실 lately (기록 로비 › 최근 본 기록), newest first, 6 kept
+  function renderLobby(d) {
+    const v=$('view-lobby');
+    if(!v || v.busy)return;
+    if(state.view!=='lobby'){(state.dirty||={}).lobby=true;return;}
+    function retry(){
+      v.busy=false;
+      v.innerHTML='<button type="button" class="ghost">기록 홈 다시 열기</button>';
+      v.firstChild.onclick=()=>renderLobby(state.data);
+    }
+    function paint(){
+      v.busy=false;
+      if(state.view!=='lobby'){(state.dirty||={}).lobby=true;return;}
+      try { window.YG.mods.lobby.paint(state.data||d); }
+      catch(e){modDiag('lobby',e);retry();}
+    }
+    if(window.YG.mods.lobby)return paint();
+    v.busy=true;
+    v.textContent='기록 홈을 열고 있어요.';
+    loadMod('lobby',paint,retry);
+  }
   var REC_SEEN_T = { predict: '시즌 전망', stats: '선수 기록', records: '팀 기록', rival: '라이벌', lab: '데이터 랩', recap: '시즌 리캡', diary: '다이어리', mcard: '감독 카드' }, REC_TR_T = { year: '커리어 연감', room: '트로피룸', chron: '감독 연대기', book: '커리어 북', legend: '레전드관', kits: '유니폼 · 매치볼', stat2: '통산 순위 · 시즌 비교' };
   function recTab(tr) {
     return Object.hasOwn(REC_TR_T,tr) ? tr : 'room';
