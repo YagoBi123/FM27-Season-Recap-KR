@@ -729,9 +729,11 @@ namespace SeasonReview
                 var peers = same ? other.Lines[i].OrderBy(s => s.X).ToArray() : null;
                 // xi-infm-v1 (jacob 12-18 shot '이상하게나온다'): name plates sit on the grass (not full-width bands), no centre circle over
                 //   the middle row, bigger faces, second line = rating + goals/assists instead of an unlabelled shirt number.
-                float density = Math.Clamp((RxHeight - 106f) / Math.Max(1, pitch.Lines.Count), 52f, 115f);
+                // xi-pitch-v2 (jacob 12-19 2560 shot): 데이터형 too gets name plates on the grass (no full-width bars) and taller rows.
+                float density = Math.Clamp((RxHeight - 106f) / Math.Max(1, pitch.Lines.Count), 66f, 115f);
                 var line = RxLine(field, (_rxGraphics ? 100f : density) * Math.Max(1f, TextScale));
-                if (_rxGraphics) line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
+                line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
+                if (!_rxGraphics) line.style.alignItems = new StyleEnum<Align>(Align.Center);
                 line.style.backgroundColor = new StyleColor(_rxGraphics ? i%2 == 0 ? PitchStripeA : PitchStripeB :
                     Color.Lerp(RxSurface.TitleBg, SeasonInk("good"), i%2 == 0 ? .08f : .05f));
                 bool mid = i == pitch.Lines.Count / 2;
@@ -745,18 +747,21 @@ namespace SeasonReview
                 for (int j = 0; j < team.Length; ++j)
                 {
                     var p = team[j];
-                    var slot = RxStack(line, 1f, _rxGraphics ? 0f : j > 0 ? 3f : 0f);
-                    if (_rxGraphics)
+                    var slot = RxStack(line, 1f, 0f);
+                    slot.style.flexGrow = new StyleFloat(0f);
+                    slot.style.flexBasis = new StyleLength(StyleKeyword.Auto);
+                    slot.style.width = new StyleLength(Length.Percent(Math.Min(24f, 92f / Math.Max(1, team.Length))));
+                    slot.style.maxWidth = new StyleLength(RxUnit(_rxGraphics ? 170f : 210f));
+                    slot.style.paddingTop = slot.style.paddingBottom = new StyleLength(RxUnit(4f));
+                    slot.style.borderTopLeftRadius = slot.style.borderTopRightRadius =
+                        slot.style.borderBottomLeftRadius = slot.style.borderBottomRightRadius = new StyleLength(RxUnit(_rxGraphics ? 6f : 4f));
+                    if (p.Name == "-" || string.IsNullOrWhiteSpace(p.Name))
                     {
-                        slot.style.flexGrow = new StyleFloat(0f);
-                        slot.style.flexBasis = new StyleLength(StyleKeyword.Auto);
-                        slot.style.width = new StyleLength(Length.Percent(Math.Min(24f, 92f / Math.Max(1, team.Length))));
-                        slot.style.maxWidth = new StyleLength(RxUnit(170f));
-                        slot.style.paddingTop = slot.style.paddingBottom = new StyleLength(RxUnit(4f));
-                        slot.style.borderTopLeftRadius = slot.style.borderTopRightRadius =
-                            slot.style.borderBottomLeftRadius = slot.style.borderBottomRightRadius = new StyleLength(RxUnit(6f));
+                        // xi-pitch-v2: an unfilled spot says so instead of leaving an empty strip of grass
+                        var none = RxLabel(RxLine(slot, 21f * Math.Max(1f, TextScale)), "출전 기준 미달", 13f, DimColor, false);
+                        if (_right) none.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                        continue;
                     }
-                    if (p.Name == "-" || string.IsNullOrWhiteSpace(p.Name)) continue;
                     bool diff = same && (p.Name != peers[j].Name || p.Number != peers[j].Number);
                     var plate = diff ? Color.Lerp(RxSurface.TitleBg, SeasonGold, .20f) : RxSurface.TitleBg;
                     if (_rxGraphics) plate.a = .9f;
