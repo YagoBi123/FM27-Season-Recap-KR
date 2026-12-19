@@ -296,7 +296,7 @@
     SP.forEach(function (s) { A[s.id] = [null, null]; });
     // pins: [starter, backup] names; a pinned scouting target or youth player joins the plan
     SP.forEach(function (s) { var pn = pins[s.id] || []; [0, 1].forEach(function (j) { var n = pn[j]; if (!n || used[n]) return; var x = pool[n] || info[n];
-      if (!canPlace(d,x,s.k) || S.sell[n] || S.pro[n] === 'loan' || (!x.tg && expired(x.p,P.tg))) return;
+      if (!x || S.sell[n] || S.pro[n] === 'loan' || (!x.tg && expired(x.p,P.tg))) return;
       if (!pool[n]) { pool[n] = x; } A[s.id][j] = { x: x, pin: 1 }; used[n] = 1; }); });
     var by = function (k) { return Object.keys(pool).map(function (n) { return pool[n]; }).filter(function (x) { return !used[x.n] && x.k && x.k === k; }).sort(function (a, b) { return score(b) - score(a); }); };
     var order = SP.slice().sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || a.i - b.i; });
@@ -979,8 +979,9 @@
   function put(d, slot, j, n) {
     var S = load(d), F = formNeed(d, S), P = (S.pins[F.f] = S.pins[F.f] || {});
     var L = planM(d), item = L.info[n], dest = L.SP.find(function (s) { return s.id === slot; });
-    if (!dest || !canPlace(d,item,dest.k) || (!item.tg && expired(item.p,L.P.tg))) {
-      UI.notice = 'FM에 표시된 자리만 계획에 넣을 수 있어요.'; UI.sel = null; paint(d); return;
+    // sp-pinfree (12-19): a man the manager moves himself may stand anywhere; the spot then warns '원래 …' (old board rule, nsp_test 'fable pin').
+    if (!dest || !item || (!item.tg && expired(item.p,L.P.tg))) {
+      UI.notice = '계약이 끝나는 선수는 다음 시즌 계획에 넣을 수 없어요.'; UI.sel = null; paint(d); return;
     }
     // A direct drag from the watch list needs the same persistent identity as a card purchase.
     if (item.tg && item.ref && !S.add.some(function (a) { return identity(a) === item.ref; })) {

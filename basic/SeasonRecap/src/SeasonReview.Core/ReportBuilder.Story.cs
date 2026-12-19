@@ -552,21 +552,22 @@ namespace SeasonReview
 
         // ── Next season ────────────────────────────────────────────────────
 
+        private static readonly (string Key, int From, int To, int Needed)[] NeedLines =
+        {
+            ("squad.line.gk", 0, 0, 2), ("squad.line.def", 1, 1, 5), ("squad.line.mid", 2, 3, 5), ("squad.line.att", 4, 5, 4),
+        };
+
         // need-spot-v1 (jacob 12-12 업그레이드 찾기 ⑧): one table at the top of 다음 시즌 — per line (골키퍼 · 수비 · 미드필드 · 공격) the
         // signals of the lists below, counted among the men who really play there (주전급 = a third of the matches or more): fewer
         // players than the line needs, contracts ending within a year, and a line that is half 31+. Red when the line is thin or two
         // signals meet, yellow on one, green otherwise; red first. Recap-only users get it without 야고비's scouting. Visible values only.
         private void AddNeedSpots(ReportSection section, List<PlayerSeason> squad, DateTime today)
         {
-            if (!squad.Any(p => p.PositionLine >= 0)) return;
-            var lines = new (string Key, int From, int To, int Needed)[]
-            {
-                ("squad.line.gk", 0, 0, 2), ("squad.line.def", 1, 1, 5), ("squad.line.mid", 2, 3, 5), ("squad.line.att", 4, 5, 4),
-            };
+            if (!squad.Any(p => p.PositionLine is >= 0 and <= 5)) return;
             int regular = Math.Max(3, _d.CompetitiveMatches / 3);
             string Names(List<PlayerSeason> l) => string.Join(", ", l.Take(3).Select(p => p.Name)) + (l.Count > 3 ? " …" : "");
             var rows = new List<(int Rank, string[] Cells, string Tone)>();
-            foreach (var line in lines)
+            foreach (var line in NeedLines)
             {
                 var group = squad.Where(p => p.PositionLine >= line.From && p.PositionLine <= line.To).ToList();
                 var core = group.Where(p => p.Appearances >= regular).OrderByDescending(p => p.Minutes).ToList();
@@ -593,6 +594,53 @@ namespace SeasonReview
             section.Add(new Note { Text = _s.Format("outlook.need.note", ("min", _s.Count(regular, "match"))) });
         }
 
+        // Paragraphs reach both the short review deck and the full HTML/panel.
+        // Count everyone on our books, including reserves who never started.
+        private void AddSummerSummary(ReportSection section, List<PlayerSeason> squad)
+        {
+            if (squad.Count == 0) return;
+            bool ko = _s.Code == "ko";
+            // Never project from the computer clock. Without a game date a valid
+            // season still identifies its closing June, but no earlier cut-off.
+            var today = _d.Date?.Date ?? SeasonEnd.FinalReviewDate(_d.Season);
+            if (today is not DateTime date || date.Year <= 1 || date.Year == 9999)
+            {
+                section.Add(new Paragraph { Text = ko ? "7월 잔류 인원 모름 · 기준일 미확인" : "July squad unknown · date missing" });
+                section.Add(new Paragraph { Text = ko ? "6월 만료 인원·주급 합계 모름" : "June expiries and weekly wages unknown" });
+                return;
+            }
+            var july = new DateTime(date.Year, 7, 1);
+            if (date > july) july = july.AddYears(1);
+            bool Known(PlayerSeason p) => p.ContractEnd is DateTime end && end.Year > 1 && end.Date >= date;
+            string CountLine(string label, List<PlayerSeason> players)
+            {
+                int retained = players.Count(p => Known(p) && p.ContractEnd.Value.Date >= july);
+                int uncertain = players.Count(p => !Known(p));
+                string after = uncertain > 0 && uncertain == players.Count ? "?" : N(retained);
+                return label + " " + N(players.Count) + "→" + after + (uncertain > 0 && uncertain != players.Count ? " (?" + N(uncertain) + ")" : "");
+            }
+            var counts = NeedLines.Select(line => CountLine(_s.Get(line.Key),
+                squad.Where(p => p.PositionLine >= line.From && p.PositionLine <= line.To).ToList())).ToList();
+            var other = squad.Where(p => p.PositionLine < 0 || p.PositionLine > 5).ToList();
+            if (other.Count > 0) counts.Add(CountLine(ko ? "자리 미확인" : "Unassigned", other));
+            var label = ko ? $"지금 → {N(july.Year)}년 7월 1일 잔류" : $"Now → 1 July {N(july.Year)}";
+            var unknown = squad.Any(p => !Known(p)) ? (ko ? " · ? 계약 확인 필요" : " · ? check contract") : "";
+            section.Add(new Paragraph { Text = label + " · " + string.Join(" · ", counts) + unknown });
+
+            var june = july.AddMonths(-1);
+            var ending = squad.Where(p => Known(p) && p.ContractEnd.Value.Date >= june && p.ContractEnd.Value.Date < july).ToList();
+            if (!squad.Any(Known))
+            {
+                section.Add(new Paragraph { Text = ko ? "6월 만료 인원·주급 합계 모름" : "June expiries and weekly wages unknown" });
+                return;
+            }
+            var wages = JuneWeeklyWages(ending);
+            var prefix = squad.Any(p => !Known(p)) ? (ko ? "확인된 " : "Confirmed ") : "";
+            section.Add(new Paragraph { Text = prefix + (ko
+                ? $"6월 만료 {N(ending.Count)}명 · 주급 합계 {wages}"
+                : $"June expiries {N(ending.Count)} · Weekly wages {wages}") });
+        }
+
         private ReportSection Outlook()
         {
             var section = Section("outlook");
@@ -601,15 +649,22 @@ namespace SeasonReview
             DateTime reference = SeasonEnd.FinalReviewDate(_d.Season) ?? _d.Date?.Date ?? DateTime.Today;
 
             var loanIns = _d.Arrivals.Where(t => t.Loan).ToList();
-            bool SameDealPlayer(TransferDeal deal, PlayerSeason player) =>
-                (deal.PersonId != null && player.PersonId != null && deal.PersonId == player.PersonId)
-                || string.Equals(deal.Player, player.Name, StringComparison.OrdinalIgnoreCase);
-            var squad = _d.Squad.Where(p => !loanIns.Any(deal => SameDealPlayer(deal, p))).ToList();
+            bool SameDealPlayer(TransferDeal deal, PlayerSeason player)
+            {
+                if (deal.PersonId != null && player.PersonId != null)
+                    return deal.PersonId == player.PersonId && (string.IsNullOrWhiteSpace(deal.Player)
+                        || string.Equals(deal.Player, player.Name, StringComparison.OrdinalIgnoreCase));
+                return !string.IsNullOrWhiteSpace(deal.Player)
+                    && string.Equals(deal.Player, player.Name, StringComparison.OrdinalIgnoreCase)
+                    && _d.Players.Count(p => string.Equals(deal.Player, p.Name, StringComparison.OrdinalIgnoreCase)) == 1;
+            }
+            var squad = _d.Squad.Where(p => p.LoanIn != true && !loanIns.Any(deal => SameDealPlayer(deal, p))).ToList();
             // Short dates (2029.06.30) keep the checklist tables on one line.
             string Expiry(PlayerSeason p) => p.ContractEnd is DateTime end
                 ? end.ToString("yyyy.MM.dd", CultureInfo.InvariantCulture) : "-";
 
             AddNeedSpots(section, squad, _d.Date?.Date ?? reference);   // need-spot-v1: the summary first, the lists below
+            AddSummerSummary(section, squad);
 
             // Contracts
             section.Add(new Subheading { Text = _s.Get("outlook.contracts") });

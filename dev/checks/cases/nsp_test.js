@@ -19,7 +19,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
     let ready = false; for (let i = 0; i < 40 && !ready; i++) { await sleep(500); ready = await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false); }
     ok('setup' + W, ready, 'data loaded');
     await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.navGo('nsp'); });
-    for (let i = 0; i < 20; i++) { await sleep(300); if (await pg.evaluate(() => !!document.querySelector('#view-nsp .ns-pitch'))) break; }
+    // sp-plan (12-19): 여름 계획 shows the 자리 카드 first; the old pitch board sits in the '전술판' fold → open it once (UI.fold persists).
+    for (let i = 0; i < 20; i++) { await sleep(300); if (await pg.evaluate(() => { if (document.querySelector('#view-nsp .ns-pitch')) return true; const t = document.querySelector('#view-nsp [data-sp-tools="pitch"]'); if (t) t.click(); return false; })) break; }
     ok('open' + W, await pg.evaluate(() => !!document.querySelector('#view-nsp .ns-pitch')), 'board drawn');
     // nsp-form-v2: the 전술 연구실's tactics (now + saved, one lopsided) join the picker; every option is drawn below
     await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'tactic'), R = ids => { const o = {}; ids.split(' ').forEach(x => { o[x] = { ip: 'n_x', oop: 'n_x' }; }); return o; };
@@ -115,7 +116,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
       o.pool = (d.scouting || []).length + (d.scouted || []).length + (d.scoutSearch || []).length;
       const hd = q('.ns-sp.recb'); o.has = !!hd; const sid = hd && hd.getAttribute('data-nsrec'); clk(hd); o.open = !!q('.ns-recp'); o.rows = document.querySelectorAll('#view-nsp .ns-rr').length; o.none = !!q('.ns-recp .ns-none');
       const nm = q('.ns-rr .ns-ri2 b'); o.name = nm && nm.textContent; clk(q('[data-nsrecin="0"]')); o.closed = !q('.ns-recp');
-      o.pinned = !!(o.name && q('[data-nsslot="' + sid + '"][data-nsj="0"] [data-nsn="' + o.name + '"]'));
+      o.pinned = !!(o.name && [...document.querySelectorAll('#view-nsp [data-nsslot="' + sid + '"][data-nsj="0"] [data-nsn]')].some(e => e.getAttribute('data-nsn') === o.name || (e.getAttribute('title') || '').indexOf(o.name) === 0));   // sp-plan: a pinned target is stored by its ref (id/name·club·age), the chip title keeps the name
       const td = q('[data-nsgo^="rec:"]'); clk(td); o.todo = !td || !!q('.ns-recp'); clk(q('.ns-recp [data-nsrec=""]'));
       localStorage.removeItem(YG.careerKey(d, 'nsplan')); if (withPool) { d.scouting = d._sc0; delete d._sc0; if (YG.state) YG.state.scM = null; } m.paint(d); return o; }, [withPool, SCL]);
     ok('rec ' + (withPool ? 'pool' : 'empty'), RC.has && RC.open && (withPool ? RC.pool > 0 && RC.rows > 0 && RC.closed && RC.pinned : !RC.pool && RC.none) && RC.todo, JSON.stringify(RC));
