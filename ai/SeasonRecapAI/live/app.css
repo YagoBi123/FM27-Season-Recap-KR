@@ -4126,12 +4126,13 @@ html[data-theme="light"] .lr-l > i { color: var(--uin7, #111); }
 @media (max-width: 640px) { .lg-wall, .lg-boards, .gn-grid { grid-template-columns: 1fr; } .lg-holds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* 코치와 대화 */
 .tw-ov.cc-ov { z-index: 9150; }
-.cc-box { width: min(620px, 100%); height: min(760px, calc(100vh - 40px)); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.cc-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(120deg, rgba(var(--acc-rgb), .14), transparent 60%); }
+.cc-box { width: min(680px, 100%); height: min(980px, calc(100vh - 40px)); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.cc-head { display: flex; align-items: center; gap: 12px; padding: 12px 18px 10px; border-bottom: 1px solid var(--line); background: linear-gradient(120deg, rgba(var(--acc-rgb), .14), transparent 60%); max-height: min(52vh, calc(100vh - 260px)); overflow: auto; }
+.cc-head, .cc-chips, .cc-in, .cc-foot { flex: none; }
 .cc-head > div { flex: 1; min-width: 0; } .cc-head h2 { margin: 2px 0 1px; font-size: 20px; } .cc-head small { color: var(--muted); font-size: 12px; }
 .cc-head .tw-x { position: static; } .cc-head .co-av.big { width: 56px; height: 56px; }
-.cc-body { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
-.cc-m { display: flex; gap: 8px; max-width: 88%; align-items: flex-end; }
+.cc-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+.cc-m { display: flex; flex: none; gap: 8px; max-width: 88%; align-items: flex-end; overflow-wrap: anywhere; }
 .cc-m .co-av { width: 32px; height: 32px; border-width: 1.5px; cursor: default; }
 .cc-m p { margin: 0; padding: 9px 13px; border-radius: 16px; font-size: 14px; line-height: 1.55; }
 .cc-m.co p { background: rgba(var(--ov, 255, 255, 255), .07); border-bottom-left-radius: 5px; }
@@ -4140,8 +4141,8 @@ html[data-theme="light"] .lr-l > i { color: var(--uin7, #111); }
 .cc-m.err p { color: var(--muted); font-style: italic; }
 .cc-dots { display: inline-flex; gap: 3px; margin-right: 4px; vertical-align: middle; } .cc-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: ccDot 1.2s infinite ease-in-out; } .cc-dots i:nth-child(2) { animation-delay: .15s; } .cc-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes ccDot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
-.cc-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 18px 4px; border-top: 1px solid var(--line); }
-.cc-chips button { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 700; }
+.cc-chips { display: flex; overflow-x: auto; scrollbar-width: thin; gap: 6px; padding: 10px 18px 8px; border-top: 1px solid var(--line); }
+.cc-chips button { flex: none; white-space: nowrap; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 700; }
 .cc-chips button:hover { border-color: var(--acc); }
 .cc-in { display: flex; gap: 8px; padding: 8px 18px; }
 .cc-in input { flex: 1; min-width: 0; padding: 10px 13px; border-radius: 12px; border: 1px solid var(--line); background: rgba(var(--ov, 255, 255, 255), .04); color: var(--ink); font-size: 14px; }
@@ -5977,7 +5978,6 @@ body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !importa
 .cc-rel { gap: 6px; } .cc-rel .cc-memb { padding-left: 9px; padding-right: 9px; }
 .cc-adv-list, .cc-bet-list { max-height: 260px; overflow: auto; }
 .cc-rel .cc-trust i { width: 44px; } .cc-rel .cc-memb { font-size: 11.5px; }
-.cc-box { width: min(680px, 100%); }
 /* v5.18.0 경기 중 (jacob): bigger clock · crests · names on the score header */
 .mtc-live.full .mtc-sb .sc i { font-size: 15px; font-weight: 900; letter-spacing: .02em; } .mtc-live.full .mtc-sb .sc strong { font-size: 42px; }
 .mtc-live.full .mtc-sb .tm > b { font-size: 22px; } .mtc-live.full .mtc-sb .mtc-crest { width: 50px; height: 50px; }
@@ -7665,16 +7665,9 @@ html.overlay #ovRoot.cap p .cap-h2h { display: flex; flex-wrap: wrap; gap: 5px; 
 html.overlay #ovRoot.cap p .cap-h2h span, html.overlay #ovRoot.cap p .cap-h2h b { font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 5px; line-height: 1.5; background: var(--uin38, #e9edf3); color: var(--uin18, #4a5468); }
 html.overlay #ovRoot.cap p .cap-h2h > span { background: transparent; padding-left: 0; color: var(--uin22, #6b7487); }
 html.overlay #ovRoot.cap p .cap-h2h b.r-w { background: var(--uic5_13_2, #16a34a); color: #fff; } html.overlay #ovRoot.cap p .cap-h2h b.r-l { background: var(--uic1_12_2, #dc2626); color: #fff; } html.overlay #ovRoot.cap p .cap-h2h b.r-d { background: var(--uin22, #64748b); color: #fff; }
-/* jacob: "세로가 더 길어야" · "메시지마다 공간이 있어야 읽기 편할 듯" — a taller chat window, a slimmer head, one row of
-   question chips (scrolls sideways), and clear space between messages. */
-.cc-box { height: min(980px, calc(100vh - 24px)); }
-.cc-head { padding: 12px 18px 10px; }
-.cc-body { gap: 18px; padding: 18px 18px 20px; }
 .cc-m p { line-height: 1.62; padding: 10px 14px; }
 .cc-m.ev > div > p, .cc-m.bet > div > p { margin-bottom: 2px; }
 .cc-pick { margin-top: 9px; }
-.cc-chips { flex-wrap: nowrap; overflow-x: auto; padding: 10px 18px 8px; scrollbar-width: thin; }
-.cc-chips button { flex: none; white-space: nowrap; }
 /* jacob: "카리나랑 비서 써 있는 곳" · "카리나 옆에 비서는 뭐야" — no black boxes and no "비서" word on the name row: the
    name on a light chip that matches the bubble, then the minute small and light. Solid colours only, square-ish corners
    (the caption window is colour-keyed and cut to these shapes, so no shadows, see-through colours or round pills). */
