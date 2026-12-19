@@ -2,7 +2,7 @@
 (function (Y) {
   'use strict';
   if (!Y?.mods || Y.mods.findrooms) return;
-  // Until the two rooms land, keep targeting the real tabs in 기록.
+  // Room names also land on each room's first tab, so typing a room name opens its first screen.
   const split = {lab:'시즌 데이터', lobby:'결산·커리어'};
   const names = {
     now:['홈'], game:['매치센터','경기 준비','라이브'], matches:['일정 · 리포트','경기 리포트'], stats:['선수 기록'],
@@ -63,8 +63,8 @@
       const exact=was.concat(t).map(norm);
       const k=[key,...was,room,old?.k].filter(Boolean).join(' ');
       const go=()=>{if(five&&S.go(key))return; if(old&&button===key)old.go();else Y.navGo(key);};
-      list.push({g:'화면',id:key,stable:'#'+key,was,t,s,k,exact,go,
-        icon:old?.icon||'📄',kbd:five&&/^[1-6]$/.test(old?.kbd)?'':old?.kbd});
+      list.push({g:'화면',id:key,stable:'#'+key,was,t,s:s||old?.s||'',k,exact,go,
+        icon:old?.icon||'📄',kbd:five&&!String(button).startsWith('room:')&&/^[1-6]$/.test(old?.kbd)?'':old?.kbd});
     }
     if(order)Object.values(order).flatMap(R.bridge.strip).forEach(include);
     else meta.forEach((_,key)=>include(key));
