@@ -143,7 +143,7 @@
     const controls = '<button type="button" data-y5back '+(trail.length || detailBtn() ? '' : 'disabled')+' title="이전 화면 (Esc)" aria-label="이전 화면"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';
     const tools = button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
       button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구','', '이 방 안내 및 화면 배치');
-    const utility = '<div class="y5-util">'+[['menuBtn','메뉴 관리'],['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']].map(([id,t])=>button('data-y5action="'+id+'"',t)).join('')+button('data-y5legacy','이전 메뉴로')+'</div>';
+    const utility = '<div class="y5-util">'+[['menuBtn','메뉴 관리 <small>이름 · 숨김 · 단축키</small>'],['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']].map(([id,t])=>button('data-y5action="'+id+'"',t)).join('')+button('data-y5legacy','이전 메뉴로')+'</div>';
     const links = utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
       (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+tools;
     if (rail._html!==links) {
