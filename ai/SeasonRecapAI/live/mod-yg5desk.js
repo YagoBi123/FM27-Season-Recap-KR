@@ -103,7 +103,10 @@
     const b=e.target.closest('button');if(!b)return;
     const a=b.dataset;
     if(a.fx){Y.mods.yg5desk.fx=a.fx;shell.go('matches');}
-    else if(a.jump)shell.go(a.jump);
+    else if(a.jump) {
+      if(a.jump==='nsp') S.nspOpenPlan=true;
+      shell.go(a.jump);
+    }
     else if(a.pick){
       choice=a.pick;
       if(key==='now'){memory.delete('squad@list');shell.go('squad@list');}

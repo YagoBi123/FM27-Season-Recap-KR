@@ -1,13 +1,13 @@
 'use strict';
 // Run with Node + Playwright against mock/srv.py only.
-// ctl.json = {"mode":"idle","gdate":"2029-04-21"}, MOCK_LIVE = mock/live_bradford.json.
+// ctl.json = {"mode":"idle","gdate":"2029-04-21"}, MOCK_LIVE = dev/livetest/live_bradford_scout.json.
 // Set NSP_BEFORE_LIVE to the original attachment's app/ai/SeasonRecapAI/live
 // to reproduce B1 first. Only /mod-nsp.js is substituted, in a separate context.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const origin = 'http://127.0.0.1:27127';
+const origin = 'http://127.0.0.1:27527';
 const date = '2029-04-21';
 const club = '브래드포드 시티';
 const nsp = '#view-nsp ';
@@ -19,7 +19,7 @@ function getMock(endpoint) {
       if (res.statusCode !== 200 || !/^SimpleHTTP\/0\.6 Python\/3\./.test(res.headers.server) ||
           !/^application\/json/.test(res.headers['content-type'])) {
         res.destroy();
-        reject(new Error('Expected the bundled Python mock on 127.0.0.1:27127'));
+        reject(new Error('Expected the bundled Python mock on 127.0.0.1:27527'));
         return;
       }
       let body = '';
@@ -347,6 +347,6 @@ async function verify(page) {
       await visit(browser, fs.readFileSync(path.join(root, 'mod-nsp.js'), 'utf8'), reproduce);
     } else console.log('SKIP original reproduction | set NSP_BEFORE_LIVE to the attachment live folder');
     await visit(browser, null, verify);
-    console.log('PASS nsp_plan_test | Bradford, 2029-04-21, mock 127.0.0.1:27127');
+    console.log('PASS nsp_plan_test | Bradford, 2029-04-21, mock 127.0.0.1:27527');
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

@@ -511,7 +511,7 @@
     css(); var K = null; try { K = Y.dkCheck(d); } catch (e) { }
     if (!K || !K.rows || !K.rows.length) return '';
     var R = K.rows.slice().sort(function (a, b) { return a.score - b.score; }).slice(0, 6), lab = { bad: '빈 자리', warn: '얇음', good: '충분' };
-    return '<div class="card prs-dp"><h3>빈 자리 · 뎁스<small>개막 전 점검</small><a class="prs-a" data-go="nsp">준비판 →</a></h3><div class="prs-dpl">' + R.map(function (r) {
+    return '<div class="card prs-dp"><h3>빈 자리 · 뎁스<small>개막 전 점검</small><a class="prs-a" data-go="nsp">여름 계획 →</a></h3><div class="prs-dpl">' + R.map(function (r) {
       return '<div class="' + r.lv + '"><span>' + esc(r.k) + '</span><b>' + esc((r.st || []).map(function (p) { return ln(p.name); }).join(' · ') || '주전 없음') + '</b><small>' + ((r.bk || []).length ? '백업 ' + r.bk.length : '백업 없음') + '</small><em>' + lab[r.lv] + '</em></div>';
     }).join('') + '</div>' + (R[0] && R[0].why && R[0].why.length ? '<p class="prs-foot">' + esc(R[0].k) + ': ' + esc(R[0].why.slice(0, 2).join(' · ')) + ' · 스쿼드 진단과 같은 판정</p>' : '') + '</div>';
   }

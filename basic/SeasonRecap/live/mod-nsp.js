@@ -599,7 +599,8 @@
   function spare(d,L,assigned,to) {
     var count = Object.create(null), required = Object.create(null), pinned = new Set();
     L.SP.forEach(function (s) {
-      required[s.k] = (required[s.k] || 0) + 1;
+      // A pinned substitute cannot take over a vacated starting place.
+      required[s.k] = (required[s.k] || 0) + 1 + (s.bk && s.bk.pin ? 1 : 0);
       [s.st,s.bk].forEach(function (a) { if (a && a.pin) pinned.add(a.x.n); });
     });
     Object.keys(assigned).forEach(function (n) {
