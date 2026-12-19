@@ -153,6 +153,11 @@ namespace SeasonReview
         /// <summary>How many team stat boards the last read gave (for the log).</summary>
         public static int LastTeamBoards;
 
+        /* stat-keep-v1 (PC m11 12-19: load read 20 boards; the read after the next day advance had 17 and no 득점/도움, so the race went off
+           mid-match): FM sometimes answers a board with no rows right after a day moves on. A board the last read had (same club, within
+           10 game days) is kept from it then, so one thin read can't drop the goals/assists races. Logged once per type and read. */
+        private static readonly Dictionary<int, (Board B, string Club, DateTime Day)> _lastBoards = new Dictionary<int, (Board, string, DateTime)>();
+
         public static string Build(GameRecord r, out int players, out int boards)
         {
             players = boards = 0;
@@ -201,6 +206,21 @@ namespace SeasonReview
                 }
                 if (board.rows.Count > 0 && board.title != null) result.league.Add(board);
             }
+            try
+            {
+                DateTime.TryParse(result.date, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var today);
+                var kept = new List<string>(); var miss = new List<string>();
+                foreach (int type in SeasonSpec.LeagueStatTypesNow)
+                {
+                    var now = result.league.Find(b => b.type == type);
+                    if (now != null) { if (result.club != null && today != default) _lastBoards[type] = (now, result.club, today); continue; }
+                    if (_lastBoards.TryGetValue(type, out var last) && last.Club == result.club && today != default
+                        && (today - last.Day).TotalDays is >= 0 and <= 10) { result.league.Add(last.B); kept.Add(type + "(" + last.B.title + ")"); }
+                    else if (Array.IndexOf(StatTypeProbe.Seed, type) >= 0) miss.Add(type.ToString());
+                }
+                if (kept.Count > 0 || miss.Count > 0) StatTypeProbe.Log?.Invoke("[stats] boards empty this read" + (kept.Count > 0 ? ", kept from the last read: " + string.Join(" ", kept) : "") + (miss.Count > 0 ? ", missing with nothing to keep: " + string.Join(" ", miss) : "") + " · date " + result.date);
+            }
+            catch (Exception) { }
             boards = result.league.Count;
             try { StatTypeProbe.NoteBoards(result.league.Select(b => string.IsNullOrWhiteSpace(b.title) ? b.titleLong : b.title)); } catch (Exception) { }   // stat-types-v2
             try { ReadTransfers(r, result); } catch (Exception) { /* optional */ }
