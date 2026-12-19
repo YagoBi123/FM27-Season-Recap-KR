@@ -431,15 +431,15 @@
     overlay(true, '화면을 여는 중에 막혔어요', 'FM에 연결됐지만 기록을 표시하지 못했어요' + (state.loadErr ? ' (' + state.loadErr + ')' : '') + '. ↻ 지금 다시 읽기를 눌러 보고, 그래도 같으면 🐞 오류 신고를 눌러 알려 주세요. 기록 · Y코인은 그대로예요.', true);
     try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { }
   }
-  function overlayNoSave() {
+  function overlayNoSave(connection) {
+    if(connection==='gone'){state.noDataSince=0;return overlay(true,'FM27을 기다리고 있어요','커리어를 불러오면 자동으로 연결돼요.',true);}
     if (!state.noDataSince) state.noDataSince = Date.now();
-    // v5.17.4: the mod already knows why nothing can be read on this PC (GitHub #4, #5): say that instead of "waiting".
     var pb = String(state.problem || ''), pk = pb.split('|')[0], pd = pb.slice(pk.length + 1);
     if (pk === 'snap') { var so = overlay(true, '야고비가 이 세이브의 기록을 정리하다 멈췄어요', '게임과 연결됐고 시즌 결산(Ctrl+F6)은 되는데, 야고비 화면에 보낼 기록을 만들다 오류가 났어요: ' + pd + '. FM에서 다음 날로 넘어가면 다시 시도해요. 오류가 계속되면 🐞 오류 신고를 눌러 주세요.', true); try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { } return so; }
     if (pk === 'dup') return overlay(true, '시즌 결산 모드가 두 개 깔려 있어요', '예전에 설치한 시즌 결산(' + (pd && pd !== '?' ? pd : '다른 버전') + ')이 먼저 켜져서 새 버전이 시작하지 못했어요. FM27을 끄고 게임 폴더의 BepInEx\\plugins 안에서 그 파일(또는 그 폴더)을 지운 뒤 다시 켜 주세요. 설치 파일(Install_FM27)을 다시 실행해도 자동으로 꺼 줘요.', true);
     if (pk === 'oldloader' || pk === 'paths') return overlay(true, 'BepInEx가 오래된 버전이에요', '이 PC의 BepInEx' + (pk === 'oldloader' && pd ? '(' + pd + ')' : '') + '로는 게임 정보를 읽지 못해요. 그래서 Ctrl+F6에서도 "구단과 시즌을 확인할 수 없습니다"가 떠요. FM27을 끄고 야고비 설치 파일(Install_FM27)을 다시 실행하면 BepInEx를 be.793으로 바꿔 줘요.', true);
     var sec = (Date.now() - state.noDataSince) / 1000;
-    if (sec < 45) overlay(true, '세이브를 불러오면 자동으로 읽어요', 'FM27과 연결됐어요. 메인 메뉴에서는 읽을 시즌이 없어요. 커리어(세이브)를 불러오면 보통 1분 안에 화면이 채워져요.', false);
+    if (sec < 45) overlay(true, '세이브를 불러오면 자동으로 읽어요', 'FM27과 연결됐어요. 메인 메뉴에서는 읽을 시즌이 없어요. 커리어(세이브)를 불러오면 보통 1분 안에 화면이 채워져요.', connection === 'noCareer');
     else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true);
   }
 
@@ -624,7 +624,9 @@
     try { var slot = lightSlot(); if (slot) { slot.then(nextPoll, nextPoll); return; } } catch (e) { }
     api('/api/version').then(v => {
       if (y7Paused()) return;
-      if (!(v.version > 0) || v.version < (state.seenVersion || 0)) state.liveFull = null;   // live-part-v1: another FM run (or no save yet): never splice into the old full answer
+      if (!v || (v.offline == null && (v.connection === 'gone' || (v.version == null && !v.problem)))) return lost(true);
+      if (!(v.version > 0)) { state.seenVersion = 0; state.ovBase = null; }
+      if (!(v.version > 0) || v.version < (state.seenVersion || 0)) state.liveFull = null;   // live-part-v1: discard the old snapshot on restart
       if (!isOverlay && !isMini && state.fails > 1) setTimeout(() => { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
       state.fails = 0; state.lastOk = Date.now(); try { if (v.offline != null) offOn(v.offline); else if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
@@ -652,17 +654,22 @@
       if (ovSkip) return;
       if (state.data && !isOverlay && !isMini) { if (state.problem || state.offline || !(v.version > 0)) efExpire(true); else efOpponent(); }
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; if (!state.data && !isOverlay && !isMini) overlay(true, 'FM27 연결됨 · 첫 기록을 읽고 있어요', '구단과 시즌 정보를 받으면 화면이 열려요.', false); return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
-      if (!state.data) overlayNoSave();
-    }).catch(function () {      if (y7Paused()) return;
-      state.liveFull = null;   // live-part-v1: FM may come back as another run
+      if (!state.data) overlayNoSave(v.connection);
+    }).catch(lost).then(nextPoll);
+    function lost(explicit) {
+      if (y7Paused()) return;
+      state.liveFull = null;
       state.fails++; efExpire(true);
-      try { if (isOverlay && state.fails > 1) ovGone(); } catch (e) { }
-      setLive(state.fails > 1 ? 'off' : 'wait');
-      try { if (state.fails > 1 && !isOverlay && ovSent !== 'overlay:off' && window.chrome && window.chrome.webview) { ovSent = 'overlay:off'; hostMessage('overlay:off'); } } catch (e) { } // the game went away: no panel left behind
-      if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)'); }
+      var gone = explicit === true || state.fails > 1;
+      if (gone) { state.seenVersion = 0; state.ovBase = null; }
+      try { if (isOverlay && gone) ovGone(); } catch (e) { }
+      setLive(gone ? 'off' : 'wait');
+      try { if (gone && !isOverlay && ovSent !== 'overlay:off' && window.chrome?.webview) { ovSent = 'overlay:off'; hostMessage('overlay:off'); } } catch (e) { } // the game went away: no panel left behind
+      if (!state.data && (gone || state.lastOk)) overlayNoSave('gone');
+      else if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)'); }
       else if (state.fails > 1) overlay(false);
       try { fmOffTick(); } catch (e) { }
-    }).then(nextPoll); // asks twice as often while connected; the answer is a few bytes
+    }
   }
   // no-club-v1 (jacob 12-06 '경질당하고 무직되면 어케되는지'): when FM gives no club season (sacked and without a club, a national team
   // only, a save still loading) the plugin says so on /api/club; a quiet bar tells why nothing new comes and what carries over
@@ -768,7 +775,7 @@
   function load() {
     return liveFetch().then(function (d) { if (y7Paused()) { state.seenVersion = 0; return; } try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }   // name-mark-v2 · ov-once-v1: the kept part was marked already
       try { if (d && d.vizHt) state.vizHt = d.vizHt; } catch (e) { }   // viz-ht-v2 (PC 12-12: YG.data() had no vizHt at HT): keep FM's first-half maps from the raw read, whatever gate holds the rest
-      if (!d || !d.version) return;
+      if (!d || !d.version) { state.seenVersion = 0; state.liveFull = null; state.ovBase = null; if (!state.data) overlayNoSave(d && d.connection); return; }
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.fmDay || '')) && d.fmDay > String(d.gameDate || '').slice(0, 10)) { if (state.fmDayLog !== d.fmDay) { state.fmDayLog = d.fmDay; diagNote('FM 날짜 ' + d.fmDay + ' · 마지막 전체 읽기 ' + String(d.gameDate || '').slice(0, 10)); } d.gameDateRead = d.gameDate; d.gameDate = d.fmDay; } } catch (e) { }   // fm-day-v1 (PC 12-09 렉섬전 날 'D-1'): FM's own day (DLL main-thread peek) when the full read is behind
       if (d._ovLite) { delete d._ovLite; return ovLiteRun(d); }   // ov-once-v1: the save, career and tidy steps already ran on the kept part

@@ -432,9 +432,8 @@
     try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { }
   }
   function overlayNoSave(connection) {
-    if (connection === 'gone') { state.noDataSince = 0; return overlay(true, 'FM27을 기다리고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요.', true); }
+    if(connection==='gone'){state.noDataSince=0;return overlay(true,'FM27을 기다리고 있어요','커리어를 불러오면 자동으로 연결돼요.',true);}
     if (!state.noDataSince) state.noDataSince = Date.now();
-    // v5.17.4: the mod already knows why nothing can be read on this PC (GitHub #4, #5): say that instead of "waiting".
     var pb = String(state.problem || ''), pk = pb.split('|')[0], pd = pb.slice(pk.length + 1);
     if (pk === 'snap') { var so = overlay(true, '야고비가 이 세이브의 기록을 정리하다 멈췄어요', '게임과 연결됐고 시즌 결산(Ctrl+F6)은 되는데, 야고비 화면에 보낼 기록을 만들다 오류가 났어요: ' + pd + '. FM에서 다음 날로 넘어가면 다시 시도해요. 오류가 계속되면 🐞 오류 신고를 눌러 주세요.', true); try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { } return so; }
     if (pk === 'dup') return overlay(true, '시즌 결산 모드가 두 개 깔려 있어요', '예전에 설치한 시즌 결산(' + (pd && pd !== '?' ? pd : '다른 버전') + ')이 먼저 켜져서 새 버전이 시작하지 못했어요. FM27을 끄고 게임 폴더의 BepInEx\\plugins 안에서 그 파일(또는 그 폴더)을 지운 뒤 다시 켜 주세요. 설치 파일(Install_FM27)을 다시 실행해도 자동으로 꺼 줘요.', true);
@@ -659,7 +658,7 @@
     }).catch(lost).then(nextPoll);
     function lost(explicit) {
       if (y7Paused()) return;
-      state.liveFull = null;   // live-part-v1: FM may come back as another run
+      state.liveFull = null;
       state.fails++; efExpire(true);
       var gone = explicit === true || state.fails > 1;
       if (gone) { state.seenVersion = 0; state.ovBase = null; }
