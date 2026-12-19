@@ -74,7 +74,7 @@ def contrast(c1, c2): a, b = sorted([lum(c1), lum(c2)]); return (b + 0.05) / (a 
 VAR_HEX = re.compile(r'var\(--ui([nc][0-9_]+), (#[0-9a-fA-F]{3,6}|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))\)')
 VAR_RGB = re.compile(r'var\(--ui([nc][0-9_]+)r, (\d+), (\d+), (\d+)\)')
 def src_files(live):
-    return [os.path.join(live, f) for f in sorted(os.listdir(live)) if re.fullmatch(r'(app|v6-(base|lite)|mod-[a-z0-9-]+)\.(css|js)', f) and not f.startswith('mod-uiskin')]
+    return [os.path.join(live, f) for f in sorted(os.listdir(live)) if re.fullmatch(r'(app|v6-(base|lite|rival)|mod-[a-z0-9-]+)\.(css|js)', f) and not f.startswith('mod-uiskin')]
 def scan(live):
     slots, rgbs = collections.defaultdict(collections.Counter), set()
     for p in src_files(live):
