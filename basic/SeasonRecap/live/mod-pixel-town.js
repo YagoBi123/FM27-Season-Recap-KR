@@ -3818,7 +3818,7 @@ function attach(method){
     function onOutside(e){
       if(!root)return;
       quiet11.outside(e.target);
-      if(!by('ptMenu').hidden&&!e.target.closest('#ptMenu,#ptMenuButton'))menu(false)
+      if(!by('ptMenu').hidden&&!e.target.closest('#ptMenu,#ptMenuButton,#pt7Head [data-do=tools]'))menu(false)
     }
     // A temporary, local view. Keep the native window buttons and the drag strip.
     let sceneryOwner6='';
@@ -9565,8 +9565,9 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       let extensions=true,extKey='',shopVisit='',scope,store,summary=false,from,dock,head,extras,abort,bell,press,origin,windows;
       function stop(){
         if(!dock)return;
-        Y.mods.pt7rooms?.off();windows.disconnect();abort.abort();bell.disconnect();dock.remove();head.remove();extras.remove();by('pt7Sign')?.remove();by('pt7Small')?.remove();by('pt7MoreOn')?.remove();
+        Y.mods.pt7rooms?.off();windows.disconnect();abort.abort();bell.disconnect();dock.remove();head.remove();extras.remove();by('pt7Sign')?.remove();by('pt7Small')?.remove();by('pt7MoreOn')?.remove();by('pt7CloseTools')?.remove();
         dock=head=extras=from=origin=scope=press=null;shopVisit='';
+        by('q11Recent')?.removeAttribute('inert');root?.classList.remove('pt7-wait');
         body.classList.remove('pt7','y5-town');overview=false;summary=false
       }
       function home(map){
@@ -9582,12 +9583,12 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           return true
         }
         if(!Object.hasOwn(sites,k))return false;
-        from=root.querySelector(k==='ground'?'#ptGround':'.pt-pin.pt-'+k)||b;
+        from=b.tabIndex>=0?b:root.querySelector(k==='ground'?'#pt7Sign':'.pt-pin.pt-'+k)||b;
         menu(false);Y.mods.yg5.go(sites[k]);return true
       }
       function back(){
-        if(Y.mods.pt7rooms?.back())return true;
         if(by('yqAl')){by('yqBell')?.click();focus(origin);return true}
+        if(Y.mods.pt7rooms?.back())return true;
         if(!body.classList.contains('y5-town'))return false;
         if(!by('ptMenu').hidden){menu(false);focus(origin);return true}
         if(root.hasAttribute('data-scenery')){scenery6(false);return true}
@@ -9604,6 +9605,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         extras=el('section','pt7Links',root,`<button data-do="centre">${icon(0)}구단 본부</button><button data-do="shop">${icon(6)}마을 꾸미기</button>`);
         el('button','pt7Sign',root.querySelector('.pt-places'),icon(1)+'경기장').dataset.q11='ground';
         const toggle=el('button','pt7MoreOn',by('ptMenu'),'추가 전시 끄기');
+        const x=el('button','pt7CloseTools',by('ptMenu'),'닫기 · Esc');x.onclick=()=>{menu(false);focus(origin)};by('ptMenu').prepend(x);
         toggle.onclick=()=>{extensions=!extensions;Y.saveJson(extKey,+extensions);menu(false);draw()};
         const display=()=>{
           const node=by('yqBell')?.querySelector('.yq-n'),count=node&&!node.hidden?node.textContent:'';
@@ -9616,7 +9618,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         windows=new MutationObserver(changes=>{
           if(!origin||!body.classList.contains('y5-town'))return;
           for(const change of changes)for(const node of change.removedNodes){
-            if(node.matches?.('#yqAl,.yf-ov,.st-ov')&&(!document.activeElement||document.activeElement===body))focus(origin)
+            if(node.matches?.('#yqAl,.yf-ov,.st-ov,.tw-ov,#ptWorldBook,#ptCoins')&&(!document.activeElement||document.activeElement===body))focus(origin)
           }
         });
         windows.observe(body,{childList:true});
@@ -9656,7 +9658,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         },true)
       }
       function route(d,key){
-        if(!body.classList.contains('yg5')||!Y.mods.yg5||d.archive||key==='@report'){stop();return}
+        if(!body.classList.contains('yg5')||!Y.mods.yg5||d.archive){stop();return}
         if(!dock)mount();
         const next=townScope(d);
         if(next!==scope){
@@ -9672,7 +9674,14 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         if(!body.classList.contains('pt7'))body.classList.add('pt7');
         body.classList.toggle('y5-town',map);
         if(!map&&!by('ptMenu').hidden)menu(false);
-        if(map&&from){const target=from;from=null;requestAnimationFrame(()=>focus(target))}
+        if(!map&&by('yqAl')&&origin===head.querySelector('[data-do=bell]')){by('yqBell')?.click();origin=null}
+        if(map&&from&&body.dataset.pt!=='map'){
+          const target=from;from=null;let tries=0;
+          requestAnimationFrame(function restore(){
+            if(!target.isConnected||document.activeElement!==body)return;
+            if(body.classList.contains('y5-town')&&target.offsetWidth)focus(target);else if(++tries<24)requestAnimationFrame(restore)
+          })
+        }
         return r
       }
       function extra(){
@@ -9696,7 +9705,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       }
       function accents(d,match){
         gallery(d);
-        const sign=by('pt7Sign'),v=landscape(d),next=d.next?.[0];
+        const sign=by('pt7Sign'),v=extra()?landscape(d):{},next=d.next?.[0];
         const gate=extra()&&!match&&v.s&&next?.date===d.gameDate&&next.opp&&fact11(next,d)&&typeof next.home==='boolean';
         const label=gate?(next.home?'홈 정문':'원정 승차장'):'경기장';
         if(sign.lastChild.nodeValue!==label)sign.lastChild.nodeValue=label;
@@ -9713,8 +9722,8 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           if(b.dataset.room===r.room){if(!b.hasAttribute('aria-current'))b.setAttribute('aria-current','page')}
           else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current')
         }
-        if(Y.mods.pt7rooms)Y.mods.pt7rooms.sync(r);
-        else if(['match','team','rec','lounge'].includes(r.room))Y.loadMod('pt7-rooms',draw);
+        if(Y.mods.pt7rooms){try{Y.mods.pt7rooms.sync(r)}catch{Y.mods.pt7rooms.off()}}
+        else if(mode!=='map')Y.loadMod('pt7-rooms',draw);
         if(mode!=='map')return;
         if(shopVisit){
           const visit=shopVisit;shopVisit='';
@@ -9729,11 +9738,17 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         if(rec?.nodeType===3&&rec.nodeValue==='기록실')rec.nodeValue='기록관';
         const pin=by('sm127Pin'),brief=season127.brief11();
         if(pin?.classList.contains('q11Solo')){
-          const name=brief[0]+(season127.mood()==='07'&&Number.isInteger(d.status?.remaining)?'　'+d.status.remaining+'경기 남음':'');
+          const name=(brief[0]||'시즌 소식')+(season127.mood()==='07'&&Number.isInteger(d.status?.remaining)?'　'+d.status.remaining+'경기 남음':'');
           if(pin.textContent!==name)pin.textContent=name;
-          pin.setAttribute('aria-label',name)
+          if(pin.getAttribute('aria-label')!==name)pin.setAttribute('aria-label',name)
         }
-        if(wait){set('ptOpp','점수를 기다려요');by('ptStage').parentElement.title='점수를 기다려요'}
+        if(wait){
+          set('ptOpp','점수를 기다려요');set('ptRank',d.division||'경기 중');
+          const ticket=by('ptStage').parentElement;ticket.title='점수를 기다려요';
+          ticket.setAttribute('aria-label',ticket.title)
+        }
+        by('q11Recent')?.toggleAttribute('inert',!!wait);
+        root.classList.toggle('pt7-wait',!!wait)
         set('ptKick',match?'경기 보기 →':'경기 준비 →')
       }
       return {route,sync,stop,visit,home,back,extra,climate:()=>landscape(S.data),
@@ -9794,7 +9809,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       const home=m.mineHome==null?clean(m.home)===club:yes(m.mineHome);
       const opponent=clean(match?(home?m.away:m.home):nx.opp);
       const safe=match&&Y.spoilSc?Y.spoilSc(m,1):null;
-      const score=safe&&safe.hs!=null&&safe.as!=null?(home?safe.hs+' : '+safe.as:safe.as+' : '+safe.hs):'';
+      const score=safe&&(!seven||!safe.wait)&&safe.hs!=null&&safe.as!=null?(home?safe.hs+' : '+safe.as:safe.as+' : '+safe.hs):'';
       const stage=ht?'HALF TIME':active?'LIVE'+(m.time?'  '+(Y.mcMinute?Y.mcMinute(m):String(m.time).split(':')[0])+'′':''):match?'FULL TIME':nx.opp&&day(nx.date)&&day(nx.date)===day(d.gameDate)?'MATCH DAY':nx.opp?'NEXT MATCH':'MATCH CENTER';
       const min=parseInt(m.time,10), goalTime=inc=>Math.max(-100,...(Array.isArray(inc)?inc:[]).filter(e=>e&&String(e.type)==='1').map(e=>parseInt(e.time,10)).filter(v=>v<=min));
       const a=goalTime(home?m.hInc:m.aInc), b=goalTime(home?m.aInc:m.hInc);
@@ -9878,11 +9893,11 @@ window.YgTown={
   if(active)return;
   motionAt=-Infinity;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7024';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7025';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7024'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7025'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };

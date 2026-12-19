@@ -56,7 +56,7 @@
     }).join('')+'</div>').join('')}</div>`:empty('등록 명단을 기다려요.'))+foot(esc(d.formation),action('pitch','경기표로 돌아가기'))
   }
   function match(d){
-    const m=live(d),next=fixtures(d).slice(0,3),g=m||next.find(x=>signature(x)===fx)||next[0],t=league(d);
+    const m=live(d),next=fixtures(d).slice(0,3),g=m||next.find(x=>signature(x)===fx)||next[0],t=m?.wait?[]:league(d);
     const info=x=>`<div><b>${esc(x||'상대 미정')}</b><small>${((r)=>r?rank(r)+'　·　'+val(r.points)+'점':'')(t.find(r=>r.team===x))}</small></div>`;
     const n=g&&date(g.date)&&date(d.gameDate)?(Date.parse(g.date)-Date.parse(d.gameDate))/86400000:null;
     const a=meetings(g,d)[0];
@@ -92,7 +92,7 @@
     return `<section>${art(2,'<div class="p7-rack">'+rack+'</div>')}<div class="p7-bio">${bio}</div><div class="p7-filters">${rail}</div></section><section>${title('선수 명단',action('sort',['출전','득점','도움','출전 시간'][order.indexOf(sort)]+' 순 ▾')+action('original','전체 표 ↗'))}<div class="p7-player"><span>번호</span><span>선수</span><span>위치</span><span>출전</span><span>골</span><span>도움</span></div><div class="p7-scroll">${list.map(row).join('')}</div>${foot('1군　'+list.length+'명',action('go:market','영입과 이탈 ↗'))}</section>`
   }
   function market(d){
-    const a=d.market||{},money=x=>esc(x||'확인 필요').replace(/ p\/w$/,'');
+    const a=own(d.market,d)?d.market:{},money=x=>esc(x==null||x===''?'확인 필요':x).replace(/ p\/w$/,'');
     const slips=(k,h)=>'<section>'+title(h,action('original','전체 장부 ↗'))+'<div class="p7-scroll">'+(rows(a[k]).map((x,i)=>{
       const p=roster(d).find(p=>same(p,{...x,name:x.player}));
       const v=`<span>${md(x.date)}</span><b>${esc(x.player)}</b><span>${esc(x.club)}</span><b>${x.loan?'임대 · ':''}${x.free?'자유 계약':money(x.fee)}</b>`;
@@ -263,17 +263,17 @@
   }
   function lounge(d){
     if(sub==='collectpage'&&!live(d)?.wait)return collection(d);
-    const g=fixtures(d)[0],m=mine(d),o=league(d).find(x=>x.team===g?.opp),a=d.paper||{},s=d.supporters||{},wait=live(d)?.wait;
+    const g=fixtures(d)[0],m=mine(d),o=league(d).find(x=>x.team===g?.opp),a=d.paper||{},s=own(d.supporters,d)?d.supporters:{},wait=live(d)?.wait;
     const trusted=a.club===d.club&&date(a.date)&&date(a.date)===date(d.gameDate)&&own(a,d);
     const headline=wait?'중계실에서 점수를 기다려요':trusted&&a.headline?esc(a.headline):
       (m?.pos?rank(m)+' ':'')+esc(d.club)+(g?', '+(o?.pos?rank(o)+' ':'')+esc(g.opp)+'전 '+place(g.home)+' 일정':'의 오늘');
     const gap=league(d).find(x=>+x.pos===m?.pos-1);
-    const lead=trusted?esc(a.lead):[gap&&known(gap.points)&&known(m?.points)?rank(gap)+' '+esc(gap.team)+'와 승점 차는 '+Math.abs(m.points-gap.points)+'점이에요.':'',
+    const lead=trusted&&a.lead?esc(a.lead):[gap&&known(gap.points)&&known(m?.points)?rank(gap)+' '+esc(gap.team)+'와 승점 차는 '+Math.abs(m.points-gap.points)+'점이에요.':'',
       g?md(g.date)+'에 '+esc(g.opp)+'과의 경기가 열려요.':'다음 경기를 기다려요.'].join(' ');
     const paper=`<section class="p7-news">${title('구단 소식',date(d.gameDate).replaceAll('-','.'))}${art(4,enabled()?seasonTrim():'')}<h2>${headline}</h2><p>${wait?'점수 공개 뒤에 기사를 다시 열어요.':lead}</p>
       ${wait?'':stats([['팬 반응',esc(s.overall||'—')],['경기 만족도',esc(s.matches||'—')],['선수단',esc(s.squad||'—')]])}${foot('구단 인쇄소',wait?'':action('original','지난 신문 보기 →','p7-gold'))}</section>`;
     const news=(n,go,a,b)=>action(go,art(n)+'<span><small>'+a+'</small><b>'+b+'</b></span><span>›</span>','p7-story');
-    const links=news(2,'go:cards','소장품','이번 시즌 선수 카드')+news(1,'go:matches','경기 일정',g?md(g.date)+'　'+esc(g.opp)+'　'+place(g.home):'다음 경기를 기다려요')+(wait?'':news(4,'go:fans','서포터스 펍',esc(d.fans?.label||'팬 소식')));
+    const links=news(2,'go:cards','소장품','이번 시즌 선수 카드')+news(1,'go:matches','경기 일정',g?md(g.date)+'　'+esc(g.opp)+'　'+place(g.home):'다음 경기를 기다려요')+(wait?'':news(4,'go:fans','서포터스 펍',esc(own(d.fans,d)&&d.fans.label||'팬 소식')));
     return paper+'<section>'+title('마을 소식',esc(d.club))+links+
       '<div class="p7-below">'+title('수집과 꾸미기')+'<div class="p7-chips">'+action('go:deck','시즌 덱')+action('store','마을 꾸미기')+action('go:shop','일반 상점')+'</div></div></section>'
   }
@@ -290,7 +290,7 @@
   function flip(){
     native=!native;
     paint();
-    window.scrollTo(0,0);
+    window.scrollTo(0,0);if(layout)layout.scrollTop=0;
     if(native)returnBtn.focus({preventScroll:true})
   }
   function click(e){
@@ -347,18 +347,18 @@
       }
       case 'profile':{
         const {p}=teamModel(d);
-        if(p&&p.id&&roster(d).filter(q=>same(q,p)).length===1)Y.openPlayer({name:p.name,id:p.id,row:p,chosen:true});
+        if(p&&same(p,teamModel(box._data).p)&&p.id&&roster(d).filter(q=>same(q,p)).length===1)Y.openPlayer({name:p.name,id:p.id,row:p,chosen:true});
         return
       }
     }
     paint()
   }
   function hide(){
-    $('#pt7More')?.remove();$('#pt7Groups')?.remove();
-    body.classList.remove('pt7-front');box?.remove();returnBtn?.remove();box=returnBtn=null
+    $('#pt7More')?.remove();$('#pt7Groups')?.remove();$('#y5Nav')?.removeAttribute('data-plaza');
+    if(body.classList.contains('pt7-front'))body.classList.remove('pt7-front');box?.remove();returnBtn?.remove();box=returnBtn=null
   }
   function off(){
-    hide();link?.remove();link=scope=key=null;ready=false
+    free();hide();link?.remove();link=scope=key=null;ready=false
   }
   function back(){
     if(!box?.isConnected)return false;
@@ -423,23 +423,55 @@
       if(active.startsWith('player:'))box.querySelector('.p7-player[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
     }
   }
+  let sizes,layout,focusedKey='',pagesY=new Map();
+  function bounds(r){
+    const dock=$('#pt7Dock'),header=$('header.top'),rail=$('#y5Rail'),wrap=$('body>.layout');
+    if(!dock||!header||!rail||!wrap)return;
+    if(!sizes||layout!==wrap){
+      sizes?.disconnect();layout=wrap;
+      sizes=new ResizeObserver(()=>{
+        if(!dock.isConnected||!body.classList.contains('pt7')||body.classList.contains('y5-town'))return;
+        // All measurements share the same zoom. Only the content pane scrolls.
+        const z=parseFloat(getComputedStyle(body).zoom)||1;
+        const avail=Math.floor((dock.getBoundingClientRect().top-layout.getBoundingClientRect().top)/z-14);
+        const room=Math.floor(avail-rail.offsetHeight-26);
+        if(avail>140)layout.style.setProperty('--p7-available',avail+'px');
+        if(room>100)layout.style.setProperty('--p7-room',room+'px')
+      });
+      for(const el of [header,dock,rail,document.documentElement])sizes.observe(el)
+    }
+    if(focusedKey!==r.key){
+      if(focusedKey)pagesY.set(focusedKey,layout.scrollTop);
+      focusedKey=r.key;
+      requestAnimationFrame(()=>{if(layout&&focusedKey===r.key)layout.scrollTop=pagesY.get(r.key)||0})
+    }
+  }
+  function free(){
+    sizes?.disconnect();sizes=null;
+    layout?.style.removeProperty('--p7-available');layout?.style.removeProperty('--p7-room');
+    layout=null;focusedKey='';pagesY.clear()
+  }
+
+
   function sync(r){
     if(!body.classList.contains('pt7'))return off();
     const d=Y.state.data;
     if(owner(d)!==scope){
-      scope=owner(d);key=chosen=fx=filter=sub=year=card=category=cohort='';sort='apps';pair=[];fanPage=0;
+      pagesY.clear();focusedKey='';scope=owner(d);key=chosen=fx=filter=sub=year=card=category=cohort='';sort='apps';pair=[];fanPage=0;
       try{year=localStorage.getItem(Y.careerKey(d,'pt7.book.'+encodeURIComponent(d.club)))||''}catch{}
     }
     if(key!==r.key){hide();key=r.key;sub='';native=false;filter=''}
-    if(!pages[key]||!enabled()&&['fans','youth','ach'].includes(key))return hide();
+    if(body.classList.contains('y5-town'))return;
+    bounds(r);
     if(!enabled()&&['duo','notes','past','collectpage','cup'].includes(sub))sub='';
     if(!link){
       const css=link=document.createElement('link');
-      css.rel='stylesheet';css.href='/v6-pt7-rooms.css?v=7024';
+      css.rel='stylesheet';css.href='/v6-pt7-rooms.css?v=7025';
       css.onload=()=>{if(css===link){ready=true;YgTown.draw()}};
       css.onerror=()=>{if(css===link)off()};
       document.head.append(css)
     }
+    if(!Object.hasOwn(pages,key)||!enabled()&&['fans','youth','ach'].includes(key)){if(box)hide();return}
     if(ready)try{paint()}catch{hide()}
   }
   Y.mods.pt7rooms={sync,off,back}

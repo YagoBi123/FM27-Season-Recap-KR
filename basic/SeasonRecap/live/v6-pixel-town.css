@@ -1113,7 +1113,7 @@ html.ypt200 #ptWorldBook{
 }
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7024}
+html.ypt200{--pt-ready:7025}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook{
  & .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
@@ -4293,3 +4293,46 @@ html.ypt200 body.pt7.yg5.y5-town[data-pt=map] #pt:not([data-scenery]){
   box-shadow:0 -5px #ffbbcc,5px 0 #ffbbcc,0 5px #ffd1dd,-5px 0 #ffd1dd
  }
 }
+
+html.ypt200 body.pt7.yg5{
+ & #pt #ptHud .pt-id{min-height:max(89px,12.5vh)!important}
+ & #pt #ptHud #q11Recent{top:calc(max(89px,12.5vh) + 6px)!important;max-width:33vw}
+ & #pt #ptHud #q11Recent span,& #pt .pt-match :is(#ptStage,#ptFixture),& #pt #ptMenu :is(small,button),& #ptWorldBook :is(small,.wt-tip,.wt-on,.wr-dim),& #ptCoins :is(.mc-good small,.mc-owned,.pc-spot),& #sm127Panel small{
+  font-size:max(14px,.96vw)!important;line-height:1.34
+ }
+ & #pt #ptHud>.pt-right:has(#ptWin:not([hidden])){display:flex!important;position:fixed;right:1vw;top:2px}
+ & #pt #ptHud .pt-right>:not(#ptWin){display:none!important}
+ & #pt.pt-has-win #pt7Head{top:max(40px,4vh)!important}
+ & #pt #pt7Sign:focus-visible,& #pt .pt-pin:focus-visible{outline:3px solid #fff1b8!important}
+ & :is(.tw-box,.st-box,.diag-box) :is(small,.sv-btn,.sv-kicker,.mn-nm,.mn-eye,.mn-g,.bka-empty,label,.ovk-tag){font-size:clamp(14px,.97vw,21px)!important;line-height:1.42}
+ & .diag-box .diag-go:not(.ghost):enabled,& .diag-box #bkSave:enabled{color:#19273a!important;background:#ffda84!important;text-shadow:none}
+ & #ptCoins.pc-mini #pcBody[data-view=M] .mc-left:has(.pt7-item) .mc-about{min-height:min(14.4vw,330px)}
+ & :is(.tw-box,.st-box,.diag-box,#ptWorldBook,#sm127Panel,#yqAl) :is(.ghost,.diag-x,.tw-x,.pp-zoom,.sv-btn,.yq-sm,.wt-on):enabled{border-color:#91b6bd!important}
+ & #yqAl :is(.yq-hd,.yq-chips button,.yq-sec,.yq-ft,.yq-sm,.yq-it em){font-size:max(14px,.9vw)!important}
+ & #pt7Dock{max-width:95vw}
+ & #pt7Dock button{min-height:42px}
+ & #pt7Head kbd,& #pt7Dock kbd{font-size:max(13px,.68em)}
+}
+html.ypt200[data-theme=black] body.pt7{--p7-wall:#091923!important;--p7-sea:#030709!important}
+html.ypt200[data-theme=light] body.pt7{--p7-wall:#164558!important;--p7-sea:#143743!important}
+@media(max-width:800px){
+ html.ypt200 body.pt7.yg5 #pt7Dock{font-size:15px}
+ html.ypt200 body.pt7.yg5 #pt7Dock button{padding-inline:.37em}
+}
+
+
+html.ypt200 body.pt7.yg5{
+ & #ptWorldBook .pt-chron article{max-width:38em;margin:.7em auto}
+ & #ptWorldBook .pt-chron article div{padding-block:1em}
+ & #yqAl small,& #ptWorldBook :is(button,.wt-tip,.hub-body small),& :is(.tw-box,.diag-box,.yf-box) :is(small,em,p,.diag-note,.sv-blurb,.yf-n,.pc-empty){font-size:clamp(14px,.9vw,20px)!important;line-height:1.45}
+ & #pt #pt7Sign,& #pt #sm127Pin.q11Solo{border-color:#80551e!important;outline:2px solid #fce893;outline-offset:-4px}
+ & :is(#ptWorldBook,#yqAl) button:enabled:not(.wt-on){border-color:#91b6bd}
+}
+
+html.ypt200[data-theme=light] body.v6.pt7.yg5 :is(#yqAl,.yf-ov>div,.st-ov>div){
+ background:#fff6dc!important;color:#222d3e!important;border-color:#754520!important;
+ & :is(button,small,em,.yq-sec,.yq-hd,.yq-ft){color:#342842!important}
+ & button:enabled{border-color:#6d5260!important}
+}
+
+html.ypt200 body.pt7 #pt.pt7-wait #q11Recent{visibility:hidden}
