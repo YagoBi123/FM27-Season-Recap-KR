@@ -241,6 +241,7 @@ namespace SeasonReview
             /* pp-form-fb-v1 (jacob 12-19 10′ shot: 포메이션 tab empty, '공 소유 시 선수 위치를 확인할 수 없습니다'): FM's 공 소유 시 sample comes from
                the 내 전술 read, which only ran for someone who had opened 전술 › 내 전술 that day. Without it the pitch now uses the positions
                FM gives each man in this match (the same ones the list shows), under '경기 포지션'. Needs exactly one keeper and 11 men. */
+            private static string _fbWhyFx;
             private void MatchFieldSlots()
             {
                 if (!ViewOurs) return;
@@ -252,7 +253,12 @@ namespace SeasonReview
                     if (p.Red) { ++sentOff; continue; }
                     if (p.SubbedOff) continue;
                     string code = Position[i];
-                    if (code is not ("GK" or "SW" or "DL" or "DR" or "DC" or "WBL" or "WBR" or "DM" or "ML" or "MR" or "MC" or "AML" or "AMR" or "AMC" or "ST")) { Array.Clear(PitchSlot); return; }
+                    if (code is not ("GK" or "SW" or "DL" or "DR" or "DC" or "WBL" or "WBR" or "DM" or "ML" or "MR" or "MC" or "AML" or "AMR" or "AMC" or "ST"))
+                    {   // Fable P-1: once per match, the first position code the fallback could not place
+                        string fx = Detail.date + "|" + Detail.home + "|" + Detail.away;
+                        if (_fbWhyFx != fx) { _fbWhyFx = fx; try { Plugin.L.LogInfo("[pp] 경기 포지션 fallback off: " + p.Name + " position '" + (code ?? "") + "' mask " + p.PosMask); } catch (Exception) { } }
+                        Array.Clear(PitchSlot); return;
+                    }
                     PitchSlot[i] = code;
                     if (code == "GK") ++keepers;
                     ++onField;
