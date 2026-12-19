@@ -671,7 +671,7 @@ namespace SeasonReview
             t.Note.text = t.Stamp;
         }
 
-        private void BindScorerRace(FjCard card, bool native, bool season, bool cup)
+        private void BindScorerRace(FjCard card, bool native, bool season, bool cup, FjLeagueRace opponentRace = null)
         {
             ClearScorerRace();
             var pane = _scorerSideRace;
@@ -679,7 +679,7 @@ namespace SeasonReview
             try
             {
                 if (InFmCfg.HasJson && !InFmCfg.GetBool("scorer", "race", true)) return;
-                var source = LiveHub.ScorerLeagueRace(card, native);
+                var source = _scorerTheirs ? opponentRace : LiveHub.ScorerLeagueRace(card, native);
                 if (source == null) return;
                 BindRaceTable(pane.Goals, source.G);
                 BindRaceTable(pane.Assists, source.A);

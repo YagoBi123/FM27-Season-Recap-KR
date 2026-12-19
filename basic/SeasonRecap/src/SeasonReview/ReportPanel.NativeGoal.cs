@@ -12,7 +12,7 @@ namespace SeasonReview
     {
         // fm-popup-v1 (GPT GoalFast v1, adapted 12-16): read FM's own lower-third goal popup (scorer/assist) every 100 ms on the main thread.
         //   Claude change: NO second 'peek' card (jacob: one scorer card). The checked name feeds the normal card as a source
-        //   (NativeScorerNow) and the GOAL band text. Own-team preview only. This code is called on the same main-thread Tick as the two overlays.
+        //   (NativeScorerNow) and the GOAL band text. Only our own previews cross the web bridge. This code is called on the same main-thread Tick as the two overlays.
         // Never sets _scorerWaitWho, changes score, publishes an incident, or increments statistics.
         private bool _ngEnabled, _ngFailed, _ngRunning, _ngHome, _ngLogged;
         private string _ngDate, _ngA, _ngB, _ngName, _ngHelper, _ngMinute;
@@ -102,6 +102,13 @@ namespace SeasonReview
             _ngSerial = _ngRefused = _ngAttempts = 0; _ngNext = _ngFindAt = 0;
             _ngDate = _ngA = _ngB = null;
             _ngReplayAt = 0; _ngDiagOur = -1; _ngDiagRise = _ngDiagOpenMs = 0; _ngDiagDone = true;
+        }
+
+        private void RefuseNativeGoal()
+        {
+            _ngRefused = _ngSerial;
+            if (!_ngWindow.ScoredAgainst) InFmPushStore.SetNativeGoal(null);
+            DropNativeResult();
         }
 
         private void DropNativeResult()
@@ -219,7 +226,7 @@ namespace SeasonReview
             if (anyVis && !_ngDiagWasVis) { _ngDiagOpenMs = ms; _ngDiagOpenType = ltype; }
             if (!anyVis && _ngDiagWasVis) _ngDiagCloseMs = ms;
             _ngDiagWasVis = anyVis;
-            bool slot = _ngWindow.Sample(ms, _ngHome ? h : a, _ngHome ? a : h, visible);
+            bool slot = _ngWindow.Sample(ms, _ngHome ? h : a, _ngHome ? a : h, visible, _goalTheirs);
             if (_ngDiagRise > 0 && !_ngDiagDone && ms - _ngDiagRise > 6000)
             {
                 _ngDiagDone = true;
@@ -230,24 +237,25 @@ namespace SeasonReview
             {
                 DropNativeResult(); _ngSerial = _ngWindow.Serial; _ngRefused = 0; _ngLogged = false;
             }
-            if (!slot || _ngSerial == 0 || _ngRefused == _ngSerial || h != Whole(m.hs) || a != Whole(m.@as))
+            if (!slot || (_ngWindow.ScoredAgainst && !_goalTheirs) || _ngSerial == 0 || _ngRefused == _ngSerial || h != Whole(m.hs) || a != Whole(m.@as))
             {
                 if (_ngFirst.Id != 0 || _ngShown || _ngReading) DropNativeResult();
                 _ngReading = false;
                 return;
             }
-            int ours = _ngHome ? h : a;
-            var official = LiveMatch.LastGoalNow(_ngHome);
-            if (official is { } confirmed && confirmed.Count >= ours)
+            bool scoringHome = _ngHome != _ngWindow.ScoredAgainst;
+            int ordinal = scoringHome ? h : a;
+            var official = LiveMatch.LastGoalNow(scoringHome);
+            if (official is { } confirmed && confirmed.Count >= ordinal)
             {
                 // Let the original resolver take over, never race a cancellation or reassignment.
-                if (confirmed.Count != ours || confirmed.OwnGoal || (_ngName != null &&
+                if (confirmed.Count != ordinal || confirmed.OwnGoal || (_ngName != null &&
                     !string.IsNullOrEmpty(confirmed.Scorer) && !SameScorer(_ngName, confirmed.Scorer)))
-                { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
-                if (_ngName == null) { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
+                { RefuseNativeGoal(); return; }
+                if (_ngName == null) { RefuseNativeGoal(); return; }
                 // Keep the preview during the ordinary card bind but let the incident correct its assist.
                 if (!string.IsNullOrWhiteSpace(confirmed.Assist) && _ngHelper != null &&
-                    !SameScorer(confirmed.Assist, _ngHelper)) { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
+                    !SameScorer(confirmed.Assist, _ngHelper)) { RefuseNativeGoal(); return; }
             }
             var b = GameReader.TryGetBindings();
             if (b == null) { DropNativeResult(); return; }
@@ -261,7 +269,7 @@ namespace SeasonReview
             //   with a released score rise within seconds, so an empty popup time falls back to the live clock.
             if (minute <= 0 && string.IsNullOrWhiteSpace(t)) minute = clock;
             if (_ngName != null && ((_ngMinute != null && !string.IsNullOrWhiteSpace(t) && _ngMinute != t) || _ngPlayerId != _ngFirst.Id))
-            { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); return; }
+            { RefuseNativeGoal(); return; }
             _ngAskOwn = true;
             string name = CheckNativePerson(_ngFirst, m, minute, clock, h, a);
             bool ogNow = _ngLastOwn;
@@ -269,24 +277,26 @@ namespace SeasonReview
             if (name != null && _ngName != null && ogNow != _ngOwnGoal) name = null;
             if (name == null || (_ngName != null && _ngName != name))
             {
-                if (_ngName != null) { _ngRefused = _ngSerial; InFmPushStore.SetNativeGoal(null); DropNativeResult(); }
+                if (_ngName != null) { RefuseNativeGoal(); }
                 return;
             }
             _ngName = name; _ngOwnGoal = ogNow; if (!string.IsNullOrWhiteSpace(t)) _ngMinute = t; _ngPlayerId = _ngFirst.Id;
             // ng-web-v1 (PC 12-17 m2: card showed the name at 0.3 s but its numbers only at 4.7 s, when the web's own incident read caught up):
             //   hand the checked popup scorer to the page, which builds the full card from it at once.
-            InFmPushStore.SetNativeGoal(m.date + "|" + m.home + "|" + m.away + "|" + ours + "|" + (ogNow ? "1" : "0") + "|" + name);
+            if (!_ngWindow.ScoredAgainst)
+                InFmPushStore.SetNativeGoal(m.date + "|" + m.home + "|" + m.away + "|" + ordinal + "|" + (ogNow ? "1" : "0") + "|" + name);
             _ngHelper = ogNow || _ngSecond.Id == _ngFirst.Id ? null : CheckNativePerson(_ngSecond, m, minute, clock, h, a);
             if (_ngHelper == name) _ngHelper = null;
-            if (_ngHelper != null && official is { } latest && latest.Count == ours &&
+            if (_ngHelper != null && official is { } latest && latest.Count == ordinal &&
                 (string.IsNullOrWhiteSpace(latest.Assist) || !SameScorer(latest.Assist, _ngHelper))) _ngHelper = null;
+            if (_ngWindow.ScoredAgainst) _ngLogged = true;
             bool band = _igMode == IgMode.Band && _igHasIncident && _igRawName == name;
             bool peek = false;
             if (!_ngLogged && _ngName != null)
             {
                 _ngLogged = true;
                 long assigned = System.Environment.TickCount64; _ngDiagSaid = assigned;
-                Plugin.L.LogInfo($"[native-goal] preview goal={ours} side={(_ngHome ? "h" : "a")} og={_ngOwnGoal} banner_ms={assigned - _ngWindow.Edge} released_ms={assigned - _ngWindow.Rise} band={band} card={peek}");
+                Plugin.L.LogInfo($"[native-goal] preview goal={ordinal} side={(scoringHome ? "h" : "a")} og={_ngOwnGoal} banner_ms={assigned - _ngWindow.Edge} released_ms={assigned - _ngWindow.Rise} band={band} card={peek}");
             }
         }
 
@@ -297,9 +307,11 @@ namespace SeasonReview
         private long _ngReplayAt; private int _ngWhySerial; private string _ngRawMin;
         private string CheckNativePerson(NativePerson p, LiveMatch.Detail m, int minute, int clock, int h, int a)
         {
+            _ngLastOwn = false;
             if (p.Id <= 0 || !ScorerNamed(p.Name)) return null;
-            var us = _ngHome ? m.hMen : m.aMen;
-            var them = _ngHome ? m.aMen : m.hMen;
+            bool scoringHome = _ngHome != _ngWindow.ScoredAgainst;
+            var us = scoringHome ? m.hMen : m.aMen;
+            var them = scoringHome ? m.aMen : m.hMen;
             if (us == null || them == null || them.Count == 0 || us.Count == 0) return null;
             int hits = 0, others = 0;
             bool active = false;
@@ -312,7 +324,7 @@ namespace SeasonReview
             }
             foreach (var row in them)
                 if (row != null && string.Equals(row.name, p.Name, StringComparison.OrdinalIgnoreCase)) others++;
-            var otherBench = _ngHome ? m.aBench : m.hBench;
+            var otherBench = scoringHome ? m.aBench : m.hBench;
             if (otherBench != null)
                 foreach (var row in otherBench)
                     if (row != null && string.Equals(row.name, p.Name, StringComparison.OrdinalIgnoreCase)) others++;
@@ -320,7 +332,6 @@ namespace SeasonReview
             bool scoreOk = h == _igSpoilH && a == _igSpoilA && Whole(m.hs) == h && Whole(m.@as) == a;
             bool ok = NativeGoalWindow.Eligible(p.Id, hits, others, minute, clock, active,
                 _ngRefused == _ngSerial, sameMatch, scoreOk);
-            _ngLastOwn = false;
             // ng-og-v1: scorer only on their side (one row, none of ours) = own goal; same time/score checks.
             if (!ok && _ngAskOwn && hits == 0 && others == 1 && NativeGoalWindow.Eligible(p.Id, 1, 0, minute, clock, true,
                 _ngRefused == _ngSerial, sameMatch, scoreOk))
@@ -343,14 +354,15 @@ namespace SeasonReview
         private VisualElement _ngPeek;
         private Image _ngPortrait;
 
-        // The checked FM-popup scorer for OUR goal number 'ours' at the current released score, else null.
-        private string NativeScorerNow(int ours, int hs, int @as)
+        // Validate the scoring side as well as both released totals (also at a tie).
+        private string NativeScorerNow(int ordinal, int hs, int @as, bool theirs = false)
         {
-            if (!NativeGoalEnabled || _ngName == null || _ngRefused == _ngSerial) return null;
+            if (!NativeGoalEnabled || _ngName == null || _ngRefused == _ngSerial ||
+                _ngWindow.ScoredAgainst != theirs || (theirs && !_goalTheirs)) return null;
             int h = _igSpoilH, a = _igSpoilA;
             var m = LiveMatch.MatchNow;
             if (m == null || m.date != _ngDate || m.home != _ngA || m.away != _ngB || m.mineHome != _ngHome ||
-                h != hs || a != @as || (_ngHome ? h : a) != ours || _ngWindow.Our != ours ||
+                h != hs || a != @as || (_ngHome != theirs ? h : a) != ordinal || _ngWindow.Our != (_ngHome ? h : a) ||
                 _ngWindow.Their != (_ngHome ? a : h)) return null;
             return _ngName;
         }

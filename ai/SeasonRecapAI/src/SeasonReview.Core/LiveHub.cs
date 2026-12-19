@@ -716,16 +716,25 @@ namespace SeasonReview
             return null;
         }
 
-        internal static FjLeagueRace ScorerLeagueRace(FjCard card, bool native)
+        internal static FjLeagueRace ScorerLeagueRace(FjCard card, bool native) =>
+            ScorerLeagueBoards(card, native, false, out _);
+
+        // One immutable snapshot for both the rank cells and the side table. An
+        // opponent has no squad totals or R7 model to use as fallback.
+        internal static FjLeagueRace OpponentLeagueRace(FjCard card, out FjRank rank) =>
+            ScorerLeagueBoards(card, true, true, out rank);
+
+        private static FjLeagueRace ScorerLeagueBoards(FjCard card, bool native, bool theirs, out FjRank opponentRank)
         {
+            opponentRank = null;
             var score = card?.Score;
             var rank = card?.Rank;
-            // A missing R7 rank is an explicit opt-out. A name-only native
-            // card likewise cannot establish the competition for this goal.
-            if (score == null || card.Who == null || rank == null || rank.Cup) return RaceOff("r1");
+            // A missing R7 rank on our card is an explicit opt-out.
+            if (score == null || card.Who == null || (!theirs && rank == null) || rank?.Cup == true) return RaceOff("r1");
             var match = ScorerMatch(score.Home, score.Away);
             if (match.Comp == null || match.Cup ||
-                !FjLeagueRace.IsLeague(rank, score.Comp, match.Comp)) return RaceOff("r2");
+                (theirs ? FjRank.CompetitionKey(score.Comp) != match.Key :
+                    !FjLeagueRace.IsLeague(rank, score.Comp, match.Comp))) return RaceOff("r2");
 
             SeasonData data;
             ScorerBoards boards;
@@ -748,8 +757,10 @@ namespace SeasonReview
                  string.Equals(value.Trim(), longClub, StringComparison.OrdinalIgnoreCase));
             string code = FjRank.ClubCode(club);
             if (code.Length == 0) code = FjRank.ClubCode(longClub);
-            string side = score.Side == "a" ? score.Away : score.Home;
-            if (!OwnTeam(side) && (code.Length == 0 || code != FjRank.ClubCode(side))) return RaceOff("r5");
+            string manager = (score.Side == "a") != theirs ? score.Away : score.Home;
+            if (!OwnTeam(manager) && (code.Length == 0 || code != FjRank.ClubCode(manager))) return RaceOff("r5");
+            string opponent = score.Side == "a" ? score.Away : score.Home;
+            string opponentCode = theirs ? FjRank.ClubCode(opponent) : null;
 
             // Matches contains played results, not future fixtures. Exclude
             // today as well if a refresh already included this same match.
@@ -775,7 +786,8 @@ namespace SeasonReview
 
             FjRankRow[] Full(List<ScorerEntry> board, List<FjRankRow> sample, string player, bool assist)
             {
-                if (board == null || board.Count < 2 || board.Count > 30) { RaceOff("r8"); return null; }
+                if (theirs && (board == null || string.IsNullOrWhiteSpace(player))) return null;
+                if (board == null || board.Count < (theirs ? 1 : 2) || board.Count > 30) { RaceOff("r8"); return null; }
                 // A web excerpt can be newer than the cache. Verify actual
                 // ranked rows for this category; never mix two different totals.
                 if (!native && !RaceSampleMatches(board, sample)) { RaceOff("r9"); return null; }
@@ -784,12 +796,16 @@ namespace SeasonReview
                     for (int i = 0; i < board.Count; ++i)
                     {
                         var r = board[i];
-                        if (!r.Mine && !OwnTeam(r.Team) && !(code.Length > 0 && code == r.Code)) continue;
+                        bool ours = r.Mine || OwnTeam(r.Team) || (code.Length > 0 && code == r.Code);
+                        if (theirs == ours) continue;
+                        if (theirs && !string.Equals(r.Team, opponent, StringComparison.OrdinalIgnoreCase) &&
+                            (opponentCode.Length == 0 || r.Code != opponentCode)) continue;
                         int quality = RaceNameMatch(r.Name, player);
                         if (quality == 0 || quality < best) continue;
                         chosen = quality > best ? i : -1; // a same-team ambiguity has no focus
                         best = quality;
                     }
+                if (theirs && (chosen < 0 || board[chosen].Value <= 0)) return null;
                 var rows = new FjRankRow[board.Count];
                 for (int i = 0; i < board.Count; ++i)
                 {
@@ -803,8 +819,12 @@ namespace SeasonReview
             // A weekly board cannot prove an individual incident or a prior
             // position. Never add today's goal to V or trust an isolated Up.
             _raceOff = null;   // Fable S-5: a later failure for the same reason logs again
-            return FjLeagueRace.Pick(Full(boards.Goals, rank.G, scorer, false),
-                Full(boards.Assists, rank.A, helper, true), !match.Cup, played);
+            var goals = Full(boards.Goals, rank?.G, scorer, false);
+            var assists = Full(boards.Assists, rank?.A, helper, true);
+            if (theirs && (goals != null || assists != null))
+                opponentRank = new FjRank { N = 4, Competition = match.Comp, League = match.Comp,
+                    G = goals?.ToList(), A = assists?.ToList() };
+            return FjLeagueRace.Pick(goals, assists, !match.Cup, played);
         }
 
         private static bool RaceSampleMatches(List<ScorerEntry> board, List<FjRankRow> sample)
