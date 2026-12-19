@@ -13,7 +13,7 @@ html[data-uiskin="season-pass"] body.v6 .g61-surface{--g61-ink:var(--pass-ink);-
 
 html[data-uiskin="season-pass"] body.v6 header.top{background:var(--pass-press)!important;color:var(--pass-inverse)!important;box-shadow:inset 0 -3px 0 #e8a46f,inset 0 -5px 0 #f3ce9c5e!important;border-bottom:0!important}
 html[data-uiskin="season-pass"] body.v6 header.top :is(#club,#sub,.club-name,.brand,.club){color:var(--pass-inverse)!important}
-html[data-uiskin="season-pass"] body.v6 header.top :is(button,.ghost,#gameDate,#liveText,.pill){background:var(--pass-soft)!important;color:var(--pass-ink)!important;border-color:var(--pass-rule)!important;border-radius:var(--pass-small)!important}
+html[data-uiskin="season-pass"] body.v6 header.top :is(button,.ghost,#gameDate,#liveDot,.pill){background:var(--pass-soft)!important;color:var(--pass-ink)!important;border-color:var(--pass-rule)!important;border-radius:var(--pass-small)!important}
 html[data-uiskin="season-pass"] body.v6 aside.side,
 html[data-uiskin="season-pass"] body.yg5 .y5-nav{background:var(--pass-soft)!important;color:var(--pass-ink);border-right:1px dashed var(--pass-rule)!important}
 html[data-uiskin="season-pass"] body.v6 #v6rooms .sub,
