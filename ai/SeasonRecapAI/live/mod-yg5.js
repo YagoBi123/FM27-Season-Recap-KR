@@ -1,4 +1,4 @@
-/* 7.1 room navigation */
+/* 7.1 */
 (function (Y){
   'use strict';
   if (!Y?.mods?.rooms||Y.mods.yg5) return;
@@ -29,7 +29,7 @@
 	const t=catalogue.get(k),text=t&&B.label(t);
 	return String((t&&text!==t[1]&&text)||labels[k]||text||k).replace(/^[^가-힣A-Za-z0-9]+/u,'');
   };
-  const aliases={home:'now',today:'now',match:'game',team:'squad@list',buy:'scout',season:'lab',career:'lobby',rec:'lobby',play:'story',lounge:'story',
+  const aliases={squad:'squad@list',desk:'desk@check',home:'now',today:'now',match:'game',team:'squad@list',buy:'scout',season:'lab',career:'lobby',rec:'lobby',play:'story',lounge:'story',
 	'team@list':'squad@list','team@roster':'squad@list','match@prep':'game','match@live':'game','match@schedule':'matches',
 	'team@transfer':'market','lounge@paper':'story','rec@report':'@report','rec@year':'trophy@year','rec@stat2':'trophy@stat2','today@home':'now',report:'@report'};
   function alias(key){
@@ -120,35 +120,38 @@
 	n.id='y5'+id; n.className='y5-'+id.toLowerCase();
 	n.setAttribute('aria-label',label); $(before).before(n); return n;
   }
-  const button=(prop,text,on=false,tip='')=>'<button type="button" '+prop+(on?' aria-current="page"':'')+
+  const button=(prop,text,on,tip)=>'<button type="button" '+prop+(on?' aria-current="page"':'')+
 	(tip?' title="'+esc(tip)+'"':'')+'>'+text+'</button>';
   function show(r){
 	if(!nav?.isConnected) nav=bar('Nav','야고비 방','header.top .state');
 	if(!rail?.isConnected) rail=bar('Rail','화면 선택','#v6bar');
+	const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
 	const html=keys.map(k=>{
 	  const badge=k==='match'&&r.live?'<small>LIVE</small>':'';
 	  return button('data-y5room="'+k+'"',B.icon(k==='rec'?'career':origins[k])+rooms[k]+badge,k===r.room);
-	}).join('')+button('data-y5settings','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>설정');
+	}).join('')+button('data-y5settings',icon('<path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>')+'설정');
 	if (nav._html!==html) nav.innerHTML=nav._html=html;
-	const pins=Y.loadJson('yagobi.pins',[]);
-	const tabs = B.strip(order[r.room]).filter(k=>k===r.key || usable(k));
-	const stars=new Set(Array.isArray(pins)?pins.map(alias):[]);
-	const prep=r.room!=='match' && B.prep(last) && usable('game');
-	const pinned=[...stars].filter(k=>k && usable(k) && !tabs.includes(k) && !(prep&&k==='game'));
-	const link=(k,t,on)=>button('class="y5-tab" data-y5tab="'+esc(k)+'"',t,on);
-	const tab=k=>link(k,(stars.has(k)&&tabs.includes(k)?'★ ':'')+esc(title(k,r.live)),k===r.key);
-	const home = r.room==='today' ?
-	  (button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"'+($('#v6alerts')?'':' disabled title="새 알림이 없어요"'),($('#v6alerts')?'확인할 일 '+B.alerts()+'건':'확인할 일 없음')) +
-	  link('squad@now','선수단 점검') +
-	  link('predict','시즌 전망') +
-	  (doc.documentElement.dataset.uiskin==='pixel-town'?button('data-y5map','마을 지도'):'')) : '';
+	const pins=Y.loadJson('yagobi.pins',['now','youth','scout']),
+	  stars=new Set(Array.isArray(pins)?pins.map(alias):[]),
+	  tabs=B.strip(order[r.room]).filter(k=>k===r.key||usable(k)),
+	  today=r.room==='today',alerts=$('#v6alerts'),
+	  prep=r.room!=='match'&&B.prep(last)&&usable('game'),
+	  quick=today?['squad@now','predict']:[],
+	  here=tabs.concat(quick),
+	  pinned=[...stars].filter(k=>k&&usable(k)&&!here.includes(k)&&!(prep&&k==='game')),
+	  link=(k,t)=>button('class="y5-tab" data-y5tab="'+esc(k)+'"',t,k===r.key),
+	  tab=k=>link(k,(stars.has(k)&&here.includes(k)?'★ ':'')+
+	  (today&&k==='squad@now'?'선수단 점검':esc(title(k,r.live)))),
+	  home=today?button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"'+(alerts?'':' disabled'),
+	  '확인할 일 '+(alerts?B.alerts()+'건':'없음'))+quick.map(tab).join('')+
+	  (doc.documentElement.dataset.uiskin==='pixel-town'?button('data-y5map','마을 지도'):''):'';
 	const controls=button('data-y5back aria-label="이전 화면"'+(trail.length||detailBtn()?'':' disabled'),
-	  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>',false,'이전 화면 (Esc)');
-	const tools = button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
-	  button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구','', '이 방 안내 및 화면 배치');
-	const utility = cls.contains('y5-tools') && Y.mods.yg5tools?.(r.key,button,alias) || '';
-	const links = utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
-	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+(prep?link('game','⚽ 경기 준비 ↗',false):'')+tools;
+	  icon('<path d="M20 12H4m7-7-7 7 7 7"/>'),false,'이전 화면 (Esc)');
+	const tools=button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
+	  button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구',0,'방 안내 · 배치');
+	const utility=cls.contains('y5-tools')&&Y.mods.yg5tools?.(r.key,button,alias)||'';
+	const links=utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
+	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+(prep?link('game','⚽ 경기 준비 ↗'):'')+tools;
 	if (rail._html!==links) {
 	  rail.innerHTML=rail._html=links;
 	  const selected=rail.querySelector('[aria-current]');

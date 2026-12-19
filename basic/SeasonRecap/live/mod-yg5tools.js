@@ -1,4 +1,4 @@
-// Only requested when 화면 도구 opens. The old menus use the same pin list.
+// 화면 도구 · 이전 메뉴와 고정 목록을 공유해요.
 (function(Y){
   'use strict';
   if(!Y?.mods || Y.mods.yg5tools)return;
@@ -35,4 +35,5 @@
     requestAnimationFrame(()=>document.querySelector('#y5Rail [data-y5pin]')?.focus({preventScroll:true}));
   });
   Y.mods.yg5tools=tools;
+  Y.mods.rooms.draw();
 })(window.YG);
