@@ -106,3 +106,21 @@ html[data-theme=light] #view-lab{
  #view-lab .dl-top button{padding:7px}
  #view-lab .dl-stat>div{flex-wrap:wrap}
 }
+#view-lab .dl-list button b{flex:none;white-space:nowrap}
+#view-lab .dl-top+.lab-pl,#view-lab .dl-profile~:is(.lab-pl,.dlg-pair){max-width:1294px;margin:0 auto 14px;gap:14px}
+#view-lab .dl-filters{justify-content:flex-start!important;gap:6px}
+#view-lab .dl-head .lab-snap{position:static;float:none;opacity:1;width:auto;height:auto;margin:0}
+#view-lab .dl-answer .dl-head .lab-snap:hover{background:var(--dl-soft)}
+#view-lab .dl-table table tr>*{background-image:none}
+#view-lab .lab-deck .lcard .lc-row small{max-width:100%;text-overflow:ellipsis;overflow:hidden}
+@media(min-width:1121px) and (max-width:1450px) and (max-height:800px){
+ #view-lab .dl-grid{--dl-space:10px}
+ #view-lab .dl-answer h3{margin:5px 0}
+ #view-lab .dl-plot{gap:6px;margin:7px 0}
+ #view-lab .dl-explain p{margin:6px 0}
+ #view-lab .dl-related{padding-top:6px}
+ #view-lab .dl-related button{min-height:26px;padding:4px 0}
+ #view-lab .dl-table :is(th,td){padding:5px 4px}
+ #view-lab .dl-list{min-height:265px}
+ #view-lab .dl-source{padding-top:6px}
+}

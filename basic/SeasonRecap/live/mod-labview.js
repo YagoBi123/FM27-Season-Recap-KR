@@ -312,10 +312,11 @@
       if(q.need||!ranks.includes(q.id)||(league&&!teamRanks.includes(q.id)))continue;
       const line=q.id==='01';
       if(line&&!q.scenarios)continue;
-      const rows=line?q.chart.map(x=>[x.label,x.text]):q.rows;
+      let rows=line?q.chart.map(x=>[x.label,x.text]):q.rows;
+      if(q.id==='02')rows=rows.slice().sort((a,b)=>parseFloat(b.at(-1))-parseFloat(a.at(-1)));
       if(!rows?.length)continue;
       const kick=teamRanks.includes(q.id)?d.division:'우리 팀';
-      const metric=line?'전승 가정 · 최대 승점':q.columns.at(-1);
+      const metric=line?'전승 가정 · 최대 승점':q.id==='03'?'비는 시간 순 · 공백 비중':q.columns.at(-1);
       base.push({id:'dl71-'+q.id,kick:(kick||'리그')+' · 질문 '+q.id,title:str(q.title),
         sub:metric+(q.id==='08'?' · 가까운 순':'')+' · '+q.source,
         rows:rows.slice(0,10).map(r=>{
@@ -334,7 +335,7 @@
     if(!sets[deckFilter]?.length)deckFilter='all';
     const bar='<div class="dl-filters">'+[['all','전체'],['fresh','새 카드'],['pinned','고정']].filter(([k])=>sets[k].length).map(([k,label])=>
       '<button type="button" data-dl-filter="'+k+'" aria-pressed="'+(deckFilter===k)+'">'+label+' '+sets[k].length+'</button>').join('')+'</div>';
-    return (cards.length?bar:progress(0,1,'첫 경기 기록을 기다려요.'))+labDeckHtml(d,sets[deckFilter]);
+    return (cards.length?bar:progress(0,1,'순위를 매길 수 있는 경기 기록이 필요해요.'))+labDeckHtml(d,sets[deckFilter]);
   }
   function labDeckHtml(d, cards) {
     var scope = labCardScope(d), memo = state.labLeagueDay, per = 12, pages = Math.max(1, Math.ceil(cards.length / per));
@@ -525,7 +526,7 @@
   function controls(q,d) {
     const options=(items,value)=>items.map(x=>'<option value="'+str(x)+'"'+(x===value?' selected':'')+'>'+str(x)+'</option>').join('');
     if(q.id==='02'||q.id==='09'){
-      let positions=Array.from(new Set((d.squad||[]).filter(p=>p && p.minutes>0 && p.pos).map(p=>p.pos))).sort();
+      let positions=(q.roles||[]).slice().sort();
       return positions.length?'<label>대표 포지션 <select data-dl-role><option value="">자동 선택</option>'+options(positions,role)+'</select></label>':'';
     }
     if(q.id==='03' && q.options && q.options.length){
@@ -551,7 +552,7 @@
       (x.need?'<small>대기</small>':'')+'</button>').join('');
     const nav='<section class="dl-panel dl-rail"><div class="dl-head"><h3>오늘의 질문</h3><span>'+list.length+'개</span></div><div class="dl-groups">'+groups.map(g=>chip(...g)).join('')+'</div><div class="dl-list">'+buttons+'</div></section>';
     const rows=q.rows||[], args=controls(q,d);
-    const title='<div class="dl-head"><span class="dl-tag">'+str(q.id)+'　'+str(q.title)+'</span><button type="button" data-dl-snap>이미지 저장</button></div>';
+    const title='<div class="dl-head"><span class="dl-tag">'+str(q.id)+'　'+str(q.title)+'</span><button type="button" class="lab-snap" data-dl-snap>이미지 저장</button></div>';
     const graph='<section class="dl-panel dl-answer">'+title+'<h3>'+str(q.answer || q.question || q.title)+'</h3>'+
       (args?'<div class="dl-args">'+args+'</div>':'')+(q.id==='01' && q.scenarios?'<p>우리 팀 전승을 가정한 팀별 최대 승점이에요.</p>':'')+(q.need?progress(q.have,q.goal,q.need):plot(q))+
       '<p class="dl-source">'+str(q.source || '이번 시즌 자료')+'</p></section>';
@@ -647,7 +648,8 @@
         + rows.map(function (r) { return '<div class="ld-row"><b class="' + (r[3] > r[4] ? 'win' : '') + '">' + r[1] + '</b><span>' + esc(r[0]) + '</span><b class="' + (r[4] > r[3] ? 'win' : '') + '">' + r[2] + '</b></div>'; }).join('') + '</div>';
     }
     }
-    if(tab==='race'){
+    const ranked=tab==='race' && (d.table||[]).some(r=>r&&r.played>0);
+    if(ranked){
     var ft = labFormTable(d), formHtml = ft.length ? '<div class="lab-ft">' + ft.map(function (z, i) { return '<div class="ft-row' + (z.r.mine ? ' mine' : '') + '"><i>' + (i + 1) + '</i><span>' + (z.r.logo != null ? clubLogo(z.r.logo) : '<i class="logo"></i>') + '<b>' + esc(z.r.team) + '</b></span><em class="ft-f">' + z.f.map(function (c) { return '<b class="fb ' + c + '">' + ({ W: '승', D: '무', L: '패' }[c] || '') + '</b>'; }).join('') + '</em><u class="' + (z.r.pos - (i + 1) >= 3 ? 'up' : z.r.pos - (i + 1) <= -3 ? 'dn' : '') + '">실제 ' + z.r.pos + '위</u><strong>' + z.pts + '</strong></div>'; }).join('') + '</div>' : '';
     var fx = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 4).map(function (g) { var r = (d.table || []).filter(function (x) { return x.team === g.opp; })[0], ppg = r && r.played ? r.points / r.played : null; return '<div class="fx-cell' + (ppg == null ? '' : ppg >= 1.9 ? ' h' : ppg >= 1.3 ? ' m' : ' e') + '"><small>' + esc(md(g.date)) + ' · ' + (g.home ? '홈' : '원정') + '</small><b>' + teamLogo(d, g.opp, 'tlogo') + esc(g.opp) + '</b><span>' + (r ? r.pos + '위 · 경기당 ' + num(ppg, 2) + '점' : esc(g.comp || '')) + '</span></div>'; }).join('');
     // v5.16.8: the four season cards in one 2×2 view (each scrolls inside, our row brought into view); ⤢ opens one big.
@@ -681,7 +683,7 @@
     if(tab==='questions')html+=questions(d);
     if(tab==='desk')html+=Y.mods.labdesk.render(d,{league,players:L,questions:cases,redraw:refresh});
     if(tab==='team')html+=teamH;
-    if(tab==='race')html+= (d.table||[]).some(r=>r&&r.played>0)?raceH:progress(0,1,'리그 첫 경기가 끝나면 순위와 승점 흐름을 볼 수 있어요.');
+    if(tab==='race')html+= ranked?raceH:progress(0,1,'리그 첫 경기가 끝나면 순위와 승점 흐름을 볼 수 있어요.');
     if(tab==='player'){
       const best=Math.max(0,...(d.squad||[]).filter(p=>p&&!p.keeper).map(p=>Number(p.minutes)||0));
       html+=(!L.length?progress(best,180,'필드 선수 한 명이 '+(180-best)+'분 더 뛰면 비교할 수 있어요.'):profile(who.p))+ playerH;
@@ -742,7 +744,7 @@
     });
     v.addEventListener('change', function (e) {
       var t = e.target; if (!t || !t.id) return;
-      if (t.id === 'labSince') state.labSince = t.value; else if (t.id === 'labTx') state.labTx = t.value; else if (t.id === 'labTy') state.labTy = t.value; else if (t.id === 'labWho') state.labWho = state.labA = t.value; else if (t.id === 'labA') state.labWho = state.labA = t.value; else if (t.id === 'labB') { if(t.value===v.querySelector('#labA').value)state.labWho=state.labA=state.labB; state.labB=t.value; } else return;
+      if (t.id === 'labSince') state.labSince = t.value; else if (t.id === 'labTx') state.labTx = t.value; else if (t.id === 'labTy') state.labTy = t.value; else if (t.id === 'labWho') state.labWho = state.labA = t.value; else if (t.id === 'labA') state.labWho = state.labA = t.value; else if (t.id === 'labB') { if(t.value===v.querySelector('#labA').value)state.labWho=state.labA=state.labB||t.querySelector('option[selected]')?.value; state.labB=t.value; } else return;
       try { renderLab(state.data); } catch (er) { }
     });
   }
