@@ -4068,7 +4068,7 @@
     (d.squad || []).forEach(function (p) { byName[p.name] = p.name in byName ? null : p; if (p.id != null) byId[p.id] = p; });
     return st.players.map(function (sp) {
       var sq = (sp.id != null && byId[sp.id]) || byName[sp.name];
-      if (!sq || (sp.name && sq.name !== sp.name) || (sp.id != null && sq.id != null && String(sp.id) !== String(sq.id))) return null;
+      if (!sq || (!(sp.id != null && byId[sp.id]) && sp.name && cleanName(sq.name) !== cleanName(sp.name))) return null;
       return { name: sq.name || sp.name, id: sp.id != null ? sp.id : sq.id, pos: sq.pos, age: sq.age, keeper: sq.keeper, mins: sq.minutes || 0,
         goals: sq.goals || 0, assists: sq.assists || 0, apps: sq.apps || 0, s: sp.s || {} };
     }).filter(function (r) { return r && (r.mins > 0 || r.apps > 0); });
@@ -6661,7 +6661,7 @@
     }
     logMemo13 = null;
     var log = loadJson(key, []), have = {}, changed = false;
-    log.forEach(function (m) { if ((!m.club || m.club === d.club) && (!m.season || m.season === d.season)) have[m.date + '|' + m.opp] = m; });
+    log.forEach(function (m) { have[m.date + '|' + m.opp] = m; });
     (d.recent || []).forEach(function (g) {
       if (!g.date || !g.opp || (g.club && g.club !== d.club) || (g.season && g.season !== d.season) || (d.gameDate && g.date.slice(0,10) > d.gameDate)) return;
       // A save loaded again and the same match replayed: the record follows the new result (jacob 12-03 22:12).

@@ -26,7 +26,7 @@
     if (MEMO.k === key && MEMO.v) return MEMO.v;
     var L = []; try { L = h().recordMatches(Y.recordsScope ? Y.recordsScope(d) : d) || []; } catch (e) { L = []; }
     var today = String(d.gameDate || '').slice(0, 10), tq = ymd(today);
-    L = L.filter(function (g) { return g && g.opp && g.club && g.season && /^[WDL]$/.test(g.res) && g.gf != null && g.ga != null && g.date && (!today || String(g.date).slice(0, 10) <= today) && !h().isFriendlyComp(g.comp); })
+    L = L.filter(function (g) { return g && g.opp && /^[WDL]$/.test(g.res) && g.gf != null && g.ga != null && g.date && (!today || String(g.date).slice(0, 10) <= today) && !h().isFriendlyComp(g.comp); })
       .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var w = 0, dr = 0, lo = 0, gf = 0, ga = 0; L.forEach(function (g) { if (g.res === 'W') w++; else if (g.res === 'D') dr++; else lo++; gf += +g.gf || 0; ga += +g.ga || 0; });
     var cs = (d.careerSeasons || []).filter(c => c && !(d.pastOff && c.pre)), tro = 0, up = 0;

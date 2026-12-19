@@ -227,7 +227,7 @@
     return Object.keys(PM_BOARDS).find(function (k) { return PM_BOARDS[k].test(tag); });
   }
   function lgTop(d, stat) {
-    var key = pmCategory(stat) || 'g', stats = d.stats && (!d.stats.date || !d.gameDate || d.stats.date <= d.gameDate) && (!d.stats.club || d.stats.club === d.club) ? d.stats : {};
+    var key = pmCategory(stat) || 'g', stats = d.stats && (!d.stats.date || !d.gameDate || String(d.stats.date).slice(0,10) <= String(d.gameDate).slice(0,10)) && (!d.stats.club || d.stats.club === d.club) ? d.stats : {};
     var board = (stats.league || []).find(function (b) {
       return b && Array.isArray(b.rows) && b.rows.length && !/90|%|기대|성공률|당|per\s*game|expected|팀|team/i.test(b.title || '') &&   // rank-team-v1: never a team board
        

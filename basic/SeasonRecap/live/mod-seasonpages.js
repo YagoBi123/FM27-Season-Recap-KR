@@ -160,7 +160,7 @@
     s.cupRuns=(d.cupRuns||[]).filter(Boolean).map(c=>{
       const next=c.next;
       return next&&(done||day&&next.date&&next.date<day)?{...c,next:null}:c;
-    }).filter(c=>c.next||c.games?.length||c.objective||c.outStage||['won','winner'].includes(c.status));
+    }).filter(c=>c.next||c.games?.length||c.objective||c.outStage||['won','winner'].includes(c.status)||c.name&&!done);
     if(noGames)s.crowd={stadium:d.crowd?.stadium,capacity:d.crowd?.capacity};
     else if(d.crowd?.bestDate&&/^\d{4}/.test(d.season||'')&&String(d.crowd.bestDate).slice(0,4)<d.season.slice(0,4)){
       s.crowd={...d.crowd,best:null,bestDate:null,bestOpp:null};

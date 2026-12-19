@@ -77,7 +77,7 @@
       var found = (S.squad || []).filter(function (p) { return p && p.name && cn(p.name) === cn(t.player) &&
         (p.id == null || t.id == null || String(t.id) === String(p.id)); });
       var p = found.length === 1 ? found[0] : null;
-      return { t: t, p: p, g: grades.get(t) || null, w: win(S, t) };
+      return { t: t, p: p, n: found.length, g: grades.get(t) || null, w: win(S, t) };
     });
     var outs = (m.departures || []).filter(function (t) { return t && t.player; }).map(function (t) {
       // His games for us this season, from the per-game lines before he left.
@@ -116,7 +116,7 @@
     return '<tr><td class="xb-dt">' + day(t.date) + '</td><td><span class="xb-pl">' + face(t.id != null ? t.id : p.id) + '<span><b>' + esc(cn(t.player)) + '</b>' + (t.loan ? '<em class="xb-tag">임대</em>' : '') + (pa ? '<small class="xb-pa">' + esc(pa) + '</small>' : '') + '</span></span></td>'
       + '<td class="xb-cl">' + crest(t) + esc(t.club || '–') + '</td><td class="r">' + fee(S, t) + '</td>'
       + (x.p ? '<td class="n">' + (p.apps || 0) + '</td><td class="n">' + (p.keeper ? '–' : (p.goals || 0)) + '</td><td class="n">' + (p.keeper ? '–' : (p.assists || 0)) + '</td><td class="n">' + rt(recapRating(t,p)) + '</td>'
-        : '<td class="n" colspan="4"><span class="xb-mu">' + '선수 기록 미확인' + '</span></td>')
+        : '<td class="n" colspan="4"><span class="xb-mu">' + (x.n > 1 ? '선수 기록 미확인' : t.loan ? '임대 끝 · 돌아감' : '떠났어요') + '</span></td>')
       + '<td>' + chip(x.g) + '</td></tr>';
   }
   function outRow(S, x) {

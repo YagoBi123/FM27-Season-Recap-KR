@@ -71,7 +71,7 @@
     var w = s.w, dr = s.dr, lo = s.l, gp = w != null && dr != null && lo != null ? w + dr + lo : 0;
     var pts = s.pts ?? (w * 3 + dr), gf = s.gf, ga = s.ga;
     var partial = !gp || s.played != null && gp !== s.played || (s.played == null && pts !== 3*w + dr);
-    if (partial) {
+    if (partial && G.length) {
       gp = G.length;
       w = G.filter(m => m.res === 'W').length; dr = G.filter(m => m.res === 'D').length; lo = gp - w - dr;
       pts = w * 3 + dr;
