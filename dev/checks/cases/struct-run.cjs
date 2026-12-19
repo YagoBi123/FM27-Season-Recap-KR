@@ -3,8 +3,8 @@
 const {chromium}=require('playwright'), fs=require('node:fs'), path=require('node:path');
 const assert=require('node:assert/strict');
 const repo=path.resolve(__dirname,'../../..'), dataDir=path.join(repo,'dev/livetest');
-const origin='http://127.0.0.1:28427/';
-async function mock(p,ai,theme,skin='yagobi-seven'){
+const origin='http://127.0.0.1:28627/';
+async function mock(p,ai,theme,skin='yagobi-seven',upgrade){
   const live=path.join(repo,ai?'ai/SeasonRecapAI/live':'basic/SeasonRecap/live');
   const d=JSON.parse(fs.readFileSync(path.join(dataDir,'live_desk8_bfd.json')));
   // This fixture also has unrelated sample clubs in its optional panels.
@@ -20,14 +20,16 @@ async function mock(p,ai,theme,skin='yagobi-seven'){
     if(/^[\w-]+\.(css|js|html|webp|woff2)$/.test(file)&&fs.existsSync(path.join(live,file)))return r.fulfill({path:path.join(live,file)});
     return r.fulfill({status:404,body:''});
   });
-  await p.addInitScript(({theme,skin})=>{
+  await p.addInitScript(({theme,skin,upgrade})=>{
     window.__yagobiZoom=true;
     const init={theme,'pop.toast':'off',v6:'1','v6.tour':'1',yg5:'1','yg5.guide':'1','yg5.release':'7','yg5.skin':skin,uiskin:skin==='yagobi-seven'?'default':skin};
-    for(const [k,v] of Object.entries(init))localStorage.setItem('yagobi.'+k,v);
-  },{theme,skin});
+    if(upgrade && localStorage.getItem('yagobi.v6'))return;
+    const settings=upgrade?{theme,v6:'1','pop.toast':'off','v6.tour':'1',uiskin:skin,...upgrade}:init;
+    for(const [k,v] of Object.entries(settings))localStorage.setItem('yagobi.'+k,typeof v==='string'?v:JSON.stringify(v));
+  },{theme,skin,upgrade});
   await p.goto(origin);
   await p.waitForSelector('#y5Rail [data-y5news]');
-  await p.waitForSelector('#y5Desk');
+  await p.waitForSelector(skin==='pixel-town'?'#pt7Dock':'#y5Desk');
 }
 module.exports=mock;
 async function main(){

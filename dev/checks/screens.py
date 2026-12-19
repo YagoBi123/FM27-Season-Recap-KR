@@ -260,7 +260,7 @@ def run_profile(args):
         pop('플러그인점검', None, '#plugBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
         pop('버그제보', None, '#diagBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
         pop('삭제', None, '#delBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
-        # The five-room newspaper has no season-review button. Open both yearbook paths in Records.
+        # The six-room newspaper has no season-review button. Open both yearbook paths in Records.
         if pg.evaluate("document.body.classList.contains('yg5') && !!window.YG?.mods?.yg5"):
             if not opts['views'] or any(k in opts['views'] for k in ('pop-리뷰', 'pop-선수 연감')):
                 pg.evaluate("window.YG.mods.yg5.go('lobby')"); pg.wait_for_timeout(900)

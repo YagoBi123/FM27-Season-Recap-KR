@@ -1,8 +1,8 @@
 'use strict';
-// Needs: a temp copy of ai/SeasonRecapAI/live with dev/livetest/server.py and live_desk8_bfd.json copied over live.json (gameDate 2029-04-21), then `python3 server.py 28327 season x` there (idle, not in-match).
+// Needs: a temp copy of ai/SeasonRecapAI/live with dev/livetest/server.py and live_desk8_bfd.json copied over live.json (gameDate 2029-04-21), then `python3 server.py 28627 season x` there (idle, not in-match).
 // node dev/checks/cases/datalab-ui.cjs
 const {chromium}=require('playwright');
-const url='http://127.0.0.1:28327/';
+const url='http://127.0.0.1:28627/';
 async function labCases(p) {
  const assert=require('node:assert/strict'), $=s=>p.locator(s).first();
  const click=async s=>{await $(s).click();await p.waitForTimeout(110)};
