@@ -249,8 +249,10 @@ namespace YagobiManager.UI
             SideSteps(0);
             var st = State;
             bool ok = st.GameProblem == null;
+            string guide = st.GameRunning ? "진행 상황을 저장하고 FM27을 직접 꺼 주세요." : "설치를 시작할 수 있어요.";
+            if (!st.InteropReady) guide += st.GameRunning ? " 설치 중 파일 준비를 위해 한 번 더 켜져요." : " 설치 중 파일 준비를 위해 FM27이 한 번 켜져요.";
             Heading(ok ? "PC를 점검했어요" : "FM27 게임 폴더를 골라 주세요",
-                ok ? "고칠 게 있으면 설치할 때 같이 처리해요. 따로 할 일은 없어요." : "Steam: 라이브러리에서 FM27 오른쪽 클릭 → 관리 → 로컬 파일 보기. 게임패스: X:\\XboxGames\\Football Manager 27\\Content (fm.exe가 있는 곳).");
+                ok ? guide : "Steam: 라이브러리에서 FM27 오른쪽 클릭 → 관리 → 로컬 파일 보기. 게임패스: X:\\XboxGames\\Football Manager 27\\Content (fm.exe가 있는 곳).");
             int y = 98;
             var game = C(_main, Pad, y, ContentW, 66, null, ok ? (Color?)null : Theme.Soft(Theme.Bad, 120));
             L(game, "FM27 게임 폴더", 14, 10, 200, Theme.F(9f), Theme.Text3);
@@ -277,7 +279,7 @@ namespace YagobiManager.UI
                     st.FaceFolder != null || PickedFaceFolder != null ? "✓ 자동 연결" : "이름 · 기록만 표시", st.FaceFolder != null ? Tone.Good : Tone.Muted);
                 if (PickedFaceFolder != null) face.Controls.OfType<Label>().Skip(1).First().Text = ShortPath(PickedFaceFolder) + " (직접 고름)";
                 y += 54;
-                Row(y, "FM27", st.GameRunning ? "켜져 있음" : "꺼져 있음", st.GameRunning ? "설치 중 끄라고 알려 드려요" : "✓ 바로 설치 가능", st.GameRunning ? Tone.Warn : Tone.Good);
+                Row(y, "FM27", st.GameRunning ? "켜져 있음" : "꺼져 있음", st.GameRunning ? "저장 후 직접 꺼 주세요" : "✓ 바로 설치 가능", st.GameRunning ? Tone.Warn : Tone.Good);
                 y += 54;
                 Row(y, "빌드 도구", st.SdkCached ? ".NET SDK 준비됨" : "처음 한 번 약 300MB 받아요", st.SdkCached ? "✓ 준비됨" : "인터넷 속도에 따라 수 분", st.SdkCached ? Tone.Good : Tone.Info);
                 y += 54;
@@ -388,8 +390,8 @@ namespace YagobiManager.UI
             var info = C(_main, Pad, Math.Max(y + 8, H - 170), ContentW, 72, Theme.Soft(Theme.Info, 22), Theme.Soft(Theme.Info, 70));
             L(info, "설치할 때 일어나는 일", 14, 10, 300, Theme.F(9f, true), Theme.Info);
             L(info, State.InteropReady
-                    ? "FM27이 꺼져 있어야 게임 안 모드 파일을 바꿀 수 있어요. 켜져 있으면 끌 때까지 기다렸다가 이어서 설치해요."
-                    : "처음 설치할 때 FM27이 한 번 저절로 켜져요(1~3분). 메인 메뉴가 나오면 게임을 끄면 이어서 설치해요.",
+                    ? "게임 안 모드 파일을 바꾸려면 FM27이 꺼져 있어야 해요. 켜져 있다면 저장하고 직접 꺼 주세요."
+                    : "모드에 필요한 파일을 준비하려고 FM27이 한 번 켜져요(1~3분). 메인 메뉴가 나오면 직접 꺼 주세요. 설치가 이어져요.",
                 14, 32, ContentW - 28, Theme.F(9f), Theme.Text2, true);
             B(_main, "이전", BtnKind.Secondary, Pad, H - 66, 90, 38, () => { if (_managing) ShowManage(); else ShowCheck(); });
             B(_main, switching ? "판 바꾸기" : "설치 시작", BtnKind.Primary, W - Side - Pad - 130, H - 66, 130, 38, () => StartInstall(switching ? "판 바꾸기" : Action));
@@ -463,8 +465,8 @@ namespace YagobiManager.UI
             string waitKind = null;
             waitBtn.Click += (s, e) =>
             {
-                if (waitKind == "firstrun-manual") { if (State != null && State.FoundBySteam) Shell.Open("steam://rungameid/" + Game.SteamAppId); else Shell.Open("msxbox://"); }
-                else Shell.AskGameToClose();
+                if (waitKind != "firstrun-manual" || job.Waiting != waitKind) return;
+                if (State != null && State.FoundBySteam) Shell.Open("steam://rungameid/" + Game.SteamAppId); else Shell.Open("msxbox://");
             };
             wait.Visible = false;
 
@@ -495,10 +497,11 @@ namespace YagobiManager.UI
                 if (w != waitKind)
                 {
                     waitKind = w;
+                    waitBtn.Visible = w == "firstrun-manual";
                     wait.Visible = w != null;
-                    if (w == "game") { waitTitle.Text = "FM27이 켜져 있어요"; waitText.Text = "게임 안 모드 파일은 FM27을 끄면 바꿀 수 있어요. 끄는 순간 이어서 설치해요."; waitBtn.Text = "FM27 끄기 요청"; }
-                    else if (w == "firstrun") { waitTitle.Text = "FM27이 처음 한 번 켜졌어요"; waitText.Text = "메인 메뉴가 나오면 게임을 꺼 주세요. 끄면 이어서 설치해요. 처음 설치할 때만 필요해요."; waitBtn.Text = "FM27 끄기 요청"; }
-                    else if (w == "firstrun-manual") { bool xb = State != null && !State.FoundBySteam; waitTitle.Text = xb ? "Steam이나 Xbox 앱에서 FM27을 켜 주세요" : "Steam에서 FM27을 켜 주세요"; waitText.Text = "모드 로더가 처음 한 번 게임 파일을 읽어야 해요. 메인 메뉴가 나오면 게임을 끄면 이어서 설치해요."; waitBtn.Text = xb ? "Xbox 앱 열기" : "Steam으로 FM27 켜기"; }
+                    if (w == "game") { waitTitle.Text = "FM27이 켜져 있어요"; waitText.Text = "진행 상황을 저장하고 FM27을 직접 꺼 주세요. 끄면 설치가 이어져요."; }
+                    else if (w == "firstrun") { waitTitle.Text = "모드 파일을 준비하려고 FM27이 켜졌어요"; waitText.Text = "메인 메뉴가 나오면 FM27을 직접 꺼 주세요. 끄면 설치가 이어져요."; }
+                    else if (w == "firstrun-manual") { bool xb = State != null && !State.FoundBySteam; waitTitle.Text = xb ? "Steam이나 Xbox 앱에서 FM27을 켜 주세요" : "Steam에서 FM27을 켜 주세요"; waitText.Text = "모드 파일을 준비해야 해요. 메인 메뉴가 나오면 FM27을 직접 꺼 주세요."; waitBtn.Text = xb ? "Xbox 앱 열기" : "Steam으로 FM27 켜기"; }
                 }
                 cancel.Enabled = !job.Steps.Any(x => x.Id == "loader" && x.State == StepState.Active);
                 if (job.Finished)
