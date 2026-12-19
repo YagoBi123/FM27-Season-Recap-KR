@@ -505,6 +505,7 @@ namespace SeasonReview
             { RxBookRead(host, "finances", "outlook"); return; }
             bool dual = RxTwoColumns && deals.Length > 0;
             var split = RxLine(host);
+            bool fill = dual && RxFillPage(host, split);
             var main = RxStack(split, 1.42f);
             var right = dual ? RxStack(split, 1f, RxGap) : main;
             double paid = d.Arrivals.Sum(t => Math.Max(0d, t.Fee)), received = d.Departures.Sum(t => Math.Max(0d, t.Fee));
@@ -513,6 +514,7 @@ namespace SeasonReview
             if (deals.Length > 0)
             {
                 var card = RxCard(main, "이적 장부", 0f, $"영입 {d.Arrivals.Count}명 / 방출 {d.Departures.Count}명");
+                if (fill) card.style.flexGrow = new StyleFloat(1f);
                 var head = RxLedgerLine(card, -1);
                 BookCell(head, "일자", .9f); BookCell(head, "구분", .7f); BookCell(head, "선수", 2.45f);
                 BookCell(head, "상대 구단", 1.7f); BookCell(head, "유형", .95f); BookCell(head, "이적료", 1.5f, true);
@@ -523,6 +525,7 @@ namespace SeasonReview
                     var t = entry.Item;
                     var tone = entry.Incoming ? SeasonGold : SeasonInk("good");
                     var row = RxLedgerLine(card, index++, highest > 0 && t.Fee == highest);
+                    if (fill) RxGrowRow(row);
                     BookCell(row, t.Date?.ToString("MM.dd"), .9f, false, DimColor);
                     BookCell(row, entry.Incoming ? "영입" : "방출", .7f, false, tone);
                     BookCell(row, t.Player, 2.45f, false, TextColor, true);
@@ -609,7 +612,7 @@ namespace SeasonReview
                 RxPair(scope, "평점이 있는 영입 선수", comparisons + "명", 1);
                 RxLabel(RxLine(scope, RxRow), "이름과 식별자가 맞는 출전 선수만 평가합니다.", 12f, DimColor);
             }
-            if (BookMore > 2) BookGames(right, 2 + BookMore / 2, RxGap);
+            if (BookMore > 2) BookGames(right, fill ? 2 + BookMore : 2 + BookMore / 2, RxGap);   // rcx-fill-v2: more fixtures on a tall page
             RxDetailLink(right, "transfers", "전체 이적 장부와 재정");
         }
 
