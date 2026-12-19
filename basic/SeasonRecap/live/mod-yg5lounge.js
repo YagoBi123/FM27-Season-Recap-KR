@@ -1,4 +1,4 @@
-/* Optional five-room guide and newspaper companions. Every setting remains owned by stprefs/setv2. */
+/* First visit, settings and lounge */
 (function (Y) {
   'use strict';
   if (!Y?.mods?.rooms?.bridge || Y.mods.yg5lounge) return;
@@ -45,13 +45,13 @@
   }
   function routeCard() {
     const rooms = [
-      ['today','오늘','now','순위와 오늘 할 일'],
+      ['today','오늘','now','순위 · 일정 · 최근 결과'],
       ['match','경기','game','경기 준비 · 라이브 · 리포트'],
-      ['squad','팀','squad@list','명단 · 훈련 · 이적시장'],
+      ['squad','팀','squad@list','명단 정렬 · 훈련 · 이적'],
       ['rec','기록','lobby','시즌 전망 · 통계 · 업적'],
-      ['play','라운지','story','신문 · 팬 광장 · 카드']
+      ['play','라운지','story','신문 · 팬 광장 · 상점']
     ];
-    return panel('어디부터 볼까요?', '<div class="y5l-paths">'+rooms.filter(r=>usable(r[2])).map(([id,name,k,sub])=>
+    return panel('방을 골라 바로 열기', '<div class="y5l-paths">'+rooms.filter(r=>usable(r[2])).map(([id,name,k,sub])=>
       go(k,B.icon(id)+'<span><b>'+name+'</b><small>'+sub+'</small></span>')).join('')+'</div>');
   }
   function careerCard(d, mine) {
@@ -61,7 +61,7 @@
       esc(h.club && h.club!==d.club ? h.club : h.division || h.club || '—')+'</span><b>'+esc(h.position || '—')+'</b></div>').join('');
     return panel('감독 경력', (rows || muted('시즌 기록이 쌓이면 여기에 표시합니다.'))+
       '<div class="y5l-about"><b>기록은 그대로 이어집니다.</b><p>이적시장은 팀에서, 클럽하우스는 라운지에서 찾을 수 있어요.</p>'+
-      '<p>기존 메뉴로 돌아가려면 설정에서 새 야고비 미리 보기를 끄세요.</p></div>');
+      '<p>설정 → 화면에서 언제든 먹빛 · 구버전을 선택할 수 있어요.</p></div>');
   }
   function intro() {
     if (!active() || guide?.open) return;
@@ -70,9 +70,9 @@
     const {mine} = table(d);
     const n = document.createElement('dialog');
     n.id = 'y5Guide'; n.setAttribute('aria-labelledby','y5GuideTitle'); n.setAttribute('aria-modal','true');
-    n.innerHTML = '<div class="y5l-heading"><div><span>새 야고비 · 미리 보기</span><h2 id="y5GuideTitle">다섯 방으로 시작하기</h2></div>'+
+    n.innerHTML = '<div class="y5l-heading"><div><span>새 야고비 · 7.0</span><h2 id="y5GuideTitle">다섯 방으로 시작하기</h2></div>'+
       '<button type="button" autofocus data-y5l-close aria-label="닫기">✕</button></div><div class="y5l-grid">'+clubCard(d,mine)+routeCard()+careerCard(d,mine)+
-      '</div><div class="y5l-foot"><span>설정에서 이 안내를 다시 볼 수 있어요.</span>'+
+      '</div><div class="y5l-foot"><button type="button" data-y7-old>구버전으로 돌아가기</button>'+
       '<button type="button" data-y5l-settings>설정 열기</button><button type="button" data-y5l-close>현재 화면 보기'+arrow+'</button></div>';
     n.addEventListener('cancel',e=>{e.preventDefault();closeGuide();});
     n.addEventListener('keydown',e=>e.stopPropagation());
@@ -80,6 +80,7 @@
       const b=e.target.closest('button');
       if (!b) return;
       closeGuide();
+      if (b.hasAttribute('data-y7-old')) {B.choose7('yg6-legacy');return;}
       if (b.dataset.y5lGo) Y.mods.yg5.go(b.dataset.y5lGo);
       if (b.hasAttribute('data-y5l-settings')) settings();
     };
@@ -128,7 +129,8 @@
       door.onclick=e=>{
         const b=e.target.closest('button');
         if (!b) return;
-        if (b.dataset.y5lGo) Y.mods.yg5.go(b.dataset.y5lGo);
+        if (b.hasAttribute('data-y7-old')) {B.choose7('yg6-legacy');return;}
+      if (b.dataset.y5lGo) Y.mods.yg5.go(b.dataset.y5lGo);
         if (b.hasAttribute('data-y5l-fold')) {
           folded=!folded;
           door.querySelector('#y5Digest').hidden=folded;
@@ -150,12 +152,12 @@
     if (!active() || !api?.home || api.home.querySelector('#y5Prefs')) return;
     const target = document.createElement('div'); target.id='y5Prefs';
     const help = {
-      guide:'오늘 · 경기 · 팀 · 기록 · 라운지', '#y5Preview':'이전 여섯 방으로 돌아가기', '[data-stkeys]':'메뉴와 경기 창의 키 바꾸기',
+      guide:'다섯 방과 현재 구단 보기', '#y5Preview':'새 야고비 5방 · 먹빛 구버전 6방', '[data-stkeys]':'방 이동 · 경기 창 단축키',
       screen:'화면 배율 · 글꼴 · 접근성', noti:'큰 팝업과 작은 알림 따로 고르기', basic:'FM과 함께 시작하거나 닫기',
-      '[data-stbackup]':'카드 · 업적 · 설정을 다른 PC로', '[data-nsdiag]':'창 전환과 연결 상태 확인', '[data-nshelp]':'자주 묻는 질문과 기록 위치'
+      '[data-stbackup]':'카드 · 업적 · 설정 내보내기', '[data-nsdiag]':'창 전환과 연결 상태 확인', '[data-nshelp]':'자주 묻는 질문과 기록 위치'
     };
     const items = [
-      ['새 야고비','today',[['안내 다시 보기','guide'],['미리 보기 켜기 · 끄기','#y5Preview'],['단축키','[data-stkeys]']]],
+      ['화면 전환','today',[['처음 안내 다시 보기','guide'],['5방과 6방 전환','#y5Preview'],['단축키','[data-stkeys]']]],
       ['화면과 알림','match',[['테마와 글자 크기','screen'],['팝업과 소리','noti'],['앱 실행과 업데이트','basic']]],
       ['기록과 도움','rec',[['기록 백업','[data-stbackup]'],['문제 진단','[data-nsdiag]'],['도움말','[data-nshelp]']]]
     ];
@@ -185,7 +187,7 @@
         body.querySelector('dialog[open],[aria-modal=true]:not([hidden]),#drawer:not([hidden])')) return;
     try { opened = localStorage.getItem(seen)==='1'; } catch (_) {}
     if (!opened && !firstFrame) firstFrame=requestAnimationFrame(()=>{
-      // The Escape that closed settings must not cancel the freshly opened native dialog.
+      // Defer the guide past Escape.
       firstFrame=0;
       if (!opened && active() && Y.state.mode!=='report' && !Y.mods.yg5.route().live &&
           !body.querySelector('.st-ov,dialog[open],[aria-modal=true]:not([hidden]),#drawer:not([hidden])')) intro();
@@ -196,6 +198,17 @@
   function draw(r) {
     if (!active()) return off();
     if (!observing) {panels.observe(body,{childList:true}); observing=true;}
+    const shortcut=document.getElementById('y7QuickBack');
+    if(!r.live || opened) shortcut?.remove();
+    else if(!shortcut) {
+      let unseen=false;
+      try { unseen=localStorage.getItem(seen)!=='1'; } catch (_) {}
+      if(unseen){
+        const b=document.createElement('button');b.id='y7QuickBack';b.type='button';
+        b.textContent='구버전으로 돌아가기';b.onclick=()=>B.choose7('yg6-legacy');
+        document.querySelector('#y5Rail .y5-tabs')?.prepend(b);
+      }
+    }
     const source=r.key==='story' ? r.host : null;
     if (source!==story) {
       issue.disconnect(); door?.remove(); story=source;

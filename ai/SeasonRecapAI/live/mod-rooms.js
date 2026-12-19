@@ -574,7 +574,7 @@
   });
   // 설정 > 화면: 6 에서는 맨 위에 '레이아웃' 줄 (색·모양 = 화면 테마와는 따로). 설정 창이 열릴 때만 한 번 넣는다.
   function preview() { try { return localStorage.getItem('yagobi.yg5') === '1'; } catch (_) { return false; } }
-  const release7=false, seven='yagobi-seven', legacy='yg6-legacy';
+  const release7=true, seven='yagobi-seven', legacy='yg6-legacy';
   function theme7() {
     try {
       if (!preview()) return 'legacy';
@@ -652,7 +652,7 @@
     if (!pr) {
       pr = document.createElement('div'); pr.id = 'y5Preview'; pr.className = 'st-opt';
       pr.setAttribute('data-sttxt', '새 야고비 미리 보기 5방 메뉴 화면');
-      pr.innerHTML = '<span class="st-ol"><b>새 야고비 미리 보기</b><small>예전 야고비 6 화면 그대로 써요. 새 기능은 새 야고비에서만 보여요.</small></span><div class="seg"><button type="button" data-y5preview="0">끄기</button><button type="button" data-y5preview="1">켜기</button></div>';
+      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>예전 야고비 6 화면 그대로 써요. 새 기능은 새 야고비에서만 보여요.</small></span><div class="seg"><button type="button" data-y5preview="0">먹빛 · 구버전</button><button type="button" data-y5preview="1">새 야고비</button></div>';
       g.insertBefore(pr, g.firstChild);
       pr.onclick = function (e) {
         var b = e.target.closest('[data-y5preview]'); if (!b) return;
@@ -667,8 +667,7 @@
     });
     [].forEach.call(r.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
   }
-  if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.classList && n.classList.contains('st-ov')) { try { setRow(); } catch (e) { } return; } } }).observe(document.body, { childList: true });
-  // first time on: a 30-second note, once
+  if (window.MutationObserver) new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains('st-ov')){try{setRow();Y.mods.yg5?.sync()}catch{}return}}).observe(document.body, { childList: true });
   function tour() {
     if (preview()) return;
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); if (localStorage.getItem('yagobi.welcome') === 'show') return; } catch (e) { return; }   // welcome-v1: a new user never had the old menu

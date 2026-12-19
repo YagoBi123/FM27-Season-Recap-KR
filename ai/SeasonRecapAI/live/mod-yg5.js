@@ -1,4 +1,4 @@
-/* Five-room preview · all content, actions and history records remain owned by their source screens. */
+/* Five-room shell */
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.yg5 || !Y.mods.rooms) return;
@@ -82,7 +82,6 @@
     const key = alias(raw);
     if (!active() || !key || !B.has(key)) return false;
     if (key === 'shop') {
-      // A shop is a modal. Keep its caller and its scroll position under it.
       Y.navGo('shop');
     } else B.go(key);
     sync(); return true;
@@ -172,10 +171,12 @@
     loadingMatch=true; B.sheet('v6-yg5match',true);
     Y.loadMod('yg5match',()=>{loadingMatch=false;if(active() && Y.mods.yg5match) drawMatch(route());},()=>{loadingMatch=false;});
   }
-  let loadingLounge=false;
+  let loadingLounge=false,seen;
   function drawLounge(r) {
     if (Y.mods.yg5lounge) return Y.mods.yg5lounge.draw(r);
     if (loadingLounge) return;
+    if(seen==null)try{seen=localStorage.getItem('yagobi.yg5.guide')==='1'}catch{}
+    if(seen&&r.key!=='story'&&!$('.st-ov'))return;
     loadingLounge=true; B.sheet('v6-yg5lounge',true);
     Y.loadMod('yg5lounge',()=>{loadingLounge=false;if (active()) Y.mods.yg5lounge?.draw(route());},()=>{loadingLounge=false;});
   }
@@ -203,7 +204,7 @@
     body.classList.add('yg5'); body.dataset.y5key=next.key; body.dataset.y5section=next.room;
     B.reviewTabs(); show(next);
     if (Y.mods.yg5desk) Y.mods.yg5desk.draw(next);
-    else if (!loading) {
+    else if (!loading && (next.key==='now'||next.key==='squad@list')) {
       loading=true; B.sheet('v6-yg5desk',true);
       Y.loadMod('yg5desk',()=>{loading=false; if (active() && Y.mods.yg5desk) Y.mods.yg5desk.draw(route());},()=>{loading=false;});
     }
@@ -245,7 +246,7 @@
     else if (a.y5room) room(a.y5room);
     else if (a.y5tab) go(a.y5tab);
     else if ('y5back' in a) back();
-    else if ('y5settings' in a) Y.mods.yg5lounge ? Y.mods.yg5lounge.settings() : Y.openSettings('look');
+    else if ('y5settings' in a) Y.openSettings();
     else if ('y5find' in a) Y.loadMod('find',()=>$('#yfBtn')?.click());
     else if ('y5news' in a) b.setAttribute('aria-expanded',String(body.classList.toggle('y5-news')));
     else if ('y5more' in a) b.setAttribute('aria-expanded',String(body.classList.toggle('y5-tools')));
@@ -256,7 +257,6 @@
   window.addEventListener('keydown', e=>{
     if (!active() || e.defaultPrevented || e.repeat || e.key!=='Escape' || e.isComposing ||
       e.target.closest?.('input,textarea,select,[contenteditable=true]')) return;
-    // Leave the first Escape to the existing visible layer, even if its listener runs later.
     const layers = document.querySelectorAll('dialog[open],[aria-modal=true],[role=dialog],#drawer:not([hidden]),.modal:not([hidden]),body>[class*="-ov"],.fb-pop,.rs-card,#v6morep:not([hidden]),#thqPop,.tw-ov,.yf-ov');
     if (Array.from(layers).some(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden')) return;
     if (body.classList.contains('y5-tools')) {body.classList.remove('y5-tools'); sync();}

@@ -808,6 +808,7 @@
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
       state.data = d; state.version = d.version;
+      if (UISK.wait7 && (!d.club || d.archive || state.mode === 'report')) uiSkinApply();
       // cc-save-v1 (PC 12-11: after switching saves the 홈 비서 '새 이야기 N개' kept the old save's stories for 60 s+): another save
       // (career) = the 비서's waiting notices of the old one go at once; the new save's talks come from its own log
       try { if (prev && careerKey(prev, 'cc') !== careerKey(d, 'cc')) { clearTimeout(ccToast.t); ccToast.w = 0; [].forEach.call(document.querySelectorAll('.toast.cc-t, .toast.co-note'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new'); } } catch (e) { }
@@ -4887,6 +4888,12 @@
     UISK.chk = id; try { if (window.__yReady) localStorage.removeItem('yagobi.uiskin.boot'); } catch (e) { }   // 시작도 끝났고 파일도 멀쩡: 표시를 지움
   }
   function uiSkinApply() {
+    if (UISK.main && !state.data && !/[?&](report|review|break|only)=/.test(location.search)) {
+      try {
+        if (localStorage.getItem('yagobi.yg5.release') !== '7') { UISK.wait7 = true; return; }
+      } catch (e) {}
+    }
+    UISK.wait7 = false;
     var want = uiSkinWant(); if (want === UISK.id || (want && want === UISK.fail)) return;
     var root = document.documentElement, old = $('uiskinCss');
     if (!want) { if (old) old.remove(); root.removeAttribute('data-uiskin'); root.classList.remove('ypt200'); UISK.id = ''; try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: '' } })); } catch (e) { } return; }
