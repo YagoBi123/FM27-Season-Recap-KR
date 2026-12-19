@@ -92,3 +92,97 @@ body.v6 .mon-ov.pf-on > .mon-box.pf > .pf-grip { background: var(--mon-rule); }
 .cols-1 .mon-side { grid-template-columns: repeat(auto-fit,minmax(min(300px,100%),1fr)); }
 .mon-sec, .mon-yr { min-width: 0; border-radius: 11px; background: var(--mon-card); border: 1px solid var(--mon-rule); padding: calc(var(--mc) - 3px) var(--mc); }
 .mon-box .mon-sec h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: calc(var(--mf) + 2px); color: inherit; font-weight: 800; }
+.mon-sec h4 small { margin-left: auto; color: var(--mon-dim); font-weight: 550; font-size: calc(var(--mf) - 2px); }
+.mon-sec h4 small b { font-size: calc(var(--mf) + 2px); color: var(--mon-ink); margin-left: 4px; }
+.mon-g, .mon-info, .mon-r, .mon-log > div > div, .mon-player { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.mon-g { min-height: var(--mh); }
+.mon-g + .mon-g, .mon-info + .mon-info, .mon-table tbody tr, .mon-log, .mon-group.low, .mon-log > div { border-top: 1px solid color-mix(in srgb,var(--mon-ink) 10%,transparent); }
+.mon-g em { padding: 3px 6px; }
+.mon-g .is-w { color: var(--mon-green); }
+.mon-g .is-l { color: var(--mon-red); }
+.mon-g b { flex: 0 1 auto; }
+.mon-g time, .mon-g span, .mon-g small, .mon-more, .mon-sec .mon-empty, .mon-info span, .mon-log small, .mon-log p { color: var(--mon-dim); font-size: calc(var(--mf) - 2px); }
+.mon-g small, .mon-g time, .mon-g strong, .mon-info strong, .mon-r strong { white-space: nowrap; flex: none; }
+.mon-g time { min-width: 32px; }
+.mon-g span { flex: 1 2 46px; text-align: right; }
+.mon-g strong { font-size: calc(var(--mf) + 2px); min-width: 44px; text-align: right; }
+.mon-info { min-height: calc(var(--mr) - 3px); }
+.mon-info b { flex: 1; font-weight: 650; }
+.mon-info span { max-width: 40%; margin-right: 6px; }
+.mon-info strong { font-size: calc(var(--mf) - 1px); }
+.mon-more { color: var(--mon-gold); }
+.mon-sec .mon-empty { margin: 4px 0 0; }
+.mon-player { flex: 1; gap: 8px; }
+.mon-player b { font-weight: 650; }
+.mon-player .face { flex: none; width: 24px; height: 24px; }
+.mon-box [data-pid] { cursor: pointer; }
+.mon-box [data-pid]:hover .mon-player b { color: var(--mon-gold); text-decoration: underline; }
+.mon-table { table-layout: fixed; border-collapse: collapse; width: 100%; color: inherit; font-size: inherit; background: transparent; }
+.mon-table tr, .mon-table th, .mon-table td { background: transparent; color: inherit; text-align: center; padding: 0; border: 0; letter-spacing: 0; }
+.mon-table th:first-child { text-align: left; width: 43%; }
+.mon-table th:nth-child(2) { width: 20%; }
+.mon-table th:last-child { width: 16%; }
+.mon-table th:last-child, .mon-table td:last-child { text-align: right; }
+.mon-table thead th { color: var(--mon-dim); height: 32px; font-weight: 580; font-size: calc(var(--mf) - 2px); white-space: nowrap; position: static; }
+.mon-table thead th:last-child { padding-right: 12px; }
+.mon-box .mon-table tbody tr td, .mon-box .mon-table tbody tr:hover td { background: transparent; }  /* mon-v2 fix: global even-row/hover stripes */
+.mon-box .mon-table tbody th { font-size: inherit; font-weight: 650; }
+.mon-table td { height: calc(var(--mr) + 12px); font-size: calc(var(--mf) - 1px); }
+.mon-table td b { display: inline-block; width: 50px; text-align: center; font-size: var(--mf); color: var(--mon-green); padding: 4px 0; }
+.mon-table tbody tr:first-child td b { background: var(--mon-green); color: var(--mon-bg); }
+.mon-r { min-height: var(--mr); gap: 7px; }
+.mon-r em { width: 13px; font-size: 12px; color: var(--mon-dim); font-style: normal; }
+.mon-group h5 { font-size: calc(var(--mf) - 2px); color: var(--mon-green); margin: 0 0 3px; }
+.mon-group.low { margin-top: 8px; padding-top: 9px; }
+.mon-group.low h5 { color: var(--mon-orange); }
+.mon-box .mon-r strong { min-width: 40px; text-align: right; font-weight: 800; }
+.mon-log { margin-top: 10px; }
+.mon-log summary { cursor: pointer; padding: 11px 0 0; font-size: calc(var(--mf) - 1px); font-weight: 700; }
+.mon-log > div { padding-top: 8px; margin-top: 8px; }
+.mon-log p { margin: 3px 0 0 32px; overflow-wrap: anywhere; }
+.mon-yr { margin-top: var(--mg); padding-block: 9px; }
+.mon-yr b { white-space: nowrap; }
+.mon-yr span { flex: 1; font-size: calc(var(--mf) - 1px); color: var(--mon-dim); }
+.mon-box .mon-go { padding: 13px var(--mp) 16px; gap: 8px; border-top: 1px solid var(--mon-rule); }
+.mon-go small { margin-left: auto; font-size: 12px; color: var(--mon-dim); }
+
+/* mon-v2: existing mxBlock, isolated from the report scroll and its sticky controls. */
+.mon-shade { container-type: size; position: absolute; inset: 0; z-index: 5; background: #000a; display: grid; place-items: center; padding: 12px; grid-template-rows: minmax(0,1fr); }
+.mon-pop { position: relative; max-height: 100%; overflow-y: auto; width: min(705px,100%); padding: 16px; background: var(--mon-bg); border: 1px solid var(--mon-rule); border-radius: 12px; overscroll-behavior: contain; }
+.mon-box .mon-pop [data-monback] { position: sticky; top: 0; float: right; z-index: 4; }
+
+/* mon-v2: in busy months keep all six results short enough for the next-month preview. */
+.mon-full .mon-side { gap: 10px; }
+.mon-full .mon-side .mon-sec { padding-block: 11px; }
+.mon-full .mon-side h4 { margin-bottom: 4px; }
+.mon-full .mon-g { min-height: 31px; }
+.mon-full .mon-info { min-height: 29px; }
+.mon-full .mon-table td { height: 54px; }
+/* mon-v2: fit the small desktop height by spacing, not by shrinking type or the entire popup. */
+@media (max-height: 820px), (max-width: 1199px) {
+  .mon-ov .mon-box, .mon-ov .mon-box.big { --mp: 18px; --mc: 13px; --mg: 10px; --mf: 14px; --mr: 27px; --mh: 29px; }
+  .mon-box .mon-head { padding-block: 12px 9px; }
+  .mon-head h2 { font-size: 19px; }
+  .mon-hero { padding-block: 12px; }
+  .mon-count { margin: 2px 0 4px; font-size: 24px; }
+  .mon-box .mon-count b { font-size: 46px; }
+  .mon-plot svg { height: 48px; margin-block: 3px; }
+  .mon-plot figcaption, .mon-plot > div { font-size: 12px; }
+  .mon-coach { padding-block: 9px; }
+  .mon-coach ul { margin-top: 3px; gap: 14px; }
+  .mon-box .mon-sec h4 { margin-bottom: 5px; }
+  .mon-player .face { width: 21px; height: 21px; }
+  .mon-table thead th { height: 25px; }
+  .mon-table td { height: 37px; }
+  .mon-group.low { padding-top: 5px; margin-top: 4px; }
+  .mon-r .mon-king, .mon-r .mon-drop { font-size: 11.5px; padding: 2px 5px; }
+  .mon-log { margin-top: 6px; }
+  .mon-log summary { padding-top: 7px; }
+  .mon-box .mon-go { padding-block: 9px 11px; }
+  .mon-box .mon-yr { padding-block: 5px; }
+  .mon-ov .mon-box.mon-full { --mg: 7px; }
+  .mon-full .mon-head { padding-block: 10px 6px; }
+  .mon-full .mon-hero { padding-block: 6px; }
+  .mon-full .mon-count b { font-size: 42px; }
+  .mon-full .mon-count { margin-block: 0 1px; }
+  .mon-full .mon-coach { padding-block: 7px; }
