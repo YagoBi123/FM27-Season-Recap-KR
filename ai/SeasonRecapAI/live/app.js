@@ -16874,7 +16874,7 @@
   document.addEventListener('keydown', function (e) {
     if (isMini || e.ctrlKey || e.altKey || e.metaKey || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
     var key = (e.key || '').toUpperCase(), hit = null;
-    if (document.querySelector('.tw-ov, .celebrate, #yb-share-panel[open]')) return;
+    if (document.querySelector('.tw-ov, .celebrate, #yb-share-panel[open], dialog[open]')) return;
     if (key === 'F8' && !isOverlay && !e.shiftKey && !e.repeat && !(e.target && e.target.isContentEditable)) { e.preventDefault(); coMuteToggle(); return; }
     if (key === '?') { e.preventDefault(); openKeysHelp(); return; }
     if (e.key === 'F1') { e.preventDefault(); openHelp(); return; }
