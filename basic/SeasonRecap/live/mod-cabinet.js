@@ -6,6 +6,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var CSS = '.cab{container:cab/inline-size;position:relative;border-radius:14px;padding:12px 14px 14px;background:radial-gradient(120% 80% at 50% 0,rgba(var(--acc-rgb,79,141,255),.22),transparent 60%),var(--uin7, #0b1020);border:1px solid var(--line)}'
+    + '#view-cards .cab-hd{background:#15253d;border-radius:8px;padding:9px 12px}#view-cards .cab-hd h3{color:#fff!important;background:none!important}#view-cards .cab-hd small{color:#d9e8ff!important;font-size:13px}#view-cards .cab-box{background:var(--bg2,#15253d);color:var(--text)}'
     + '.cab-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.cab-hd h3{margin:0;font-size:17px}.cab-hd small{color:var(--muted);font-size:12px}'
     + '.cab-pitch{position:relative;margin-top:10px;height:clamp(520px,68cqw,740px);border-radius:12px;overflow:hidden;background:repeating-linear-gradient(180deg,var(--uic5_8_1, #14532d) 0 9%,var(--uic5_9_1, #166534) 9% 18%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}'
     + '.cab-pitch::before{content:"";position:absolute;left:50%;top:-1px;width:30%;height:13%;margin-left:-15%;border:2px solid rgba(255,255,255,.28);border-top:0}.cab-pitch::after{content:"";position:absolute;left:50%;bottom:-1px;width:30%;height:13%;margin-left:-15%;border:2px solid rgba(255,255,255,.28);border-bottom:0}'
@@ -61,7 +62,7 @@
     // cab-form-v1 (PC 12-06: label 4-1-2-2-1 while the season's most-used shape is 4-2-3-1): the pitch is FM's XI now, so say so,
     // and name the most-used shape beside it when they differ (formation rule: summaries show the most-used shape).
     var shapeTxt = esc(d.formation || ''); try { var U0 = (Y.formUse(d) || [])[0]; if (d.formation && U0 && U0.n > 0 && U0.name !== d.formation) shapeTxt = '지금 FM 전술 ' + esc(d.formation) + ' · 가장 많이 쓴 모양 ' + esc(U0.name); } catch (e) { }
-    return '<div class="cab' + (nR >= 6 ? ' r6' : '') + '"><div class="cab-hd"><h3>🏆 ' + esc(d.club || '') + ' 베스트 11 진열장</h3><small>' + shapeTxt + ' · 자리마다 그 선수의 가장 귀한 카드 (판 번호 › 희귀도 › 레벨) · 스샷 찍기 좋게</small></div>'
+    return '<div class="cab' + (nR >= 6 ? ' r6' : '') + '"><div class="cab-hd"><h3>🏆 ' + esc(d.club || '') + ' 베스트 11 진열장</h3><small>' + shapeTxt + ' · 자리마다 그 선수의 가장 귀한 카드 (판 번호 › 희귀도 › 레벨)</small></div>'
       + '<div class="cab-pitch"><div class="cab-ln"></div><div class="cab-ci"></div>' + spots + '</div>'
       + '<div class="cab-foot"><div class="cab-box"><b>🎞️ 판 번호 모음</b> <small>모은 카드 ' + tot + '장 중' + (nBye ? ' · 작별 카드 ' + nBye + '장은 판 번호가 없어요' : '') + '</small><div class="cab-pr">' + pr + '</div></div>'
       + '<div class="cab-box"><b>🪑 벤치 진열</b> <small>선발 밖 선수 중 귀한 카드</small><div class="cab-bench">' + (bench.length ? bench.map(function (c) { return '<div class="cab-w">' + H.cardHtml(c, S, { small: true }) + '</div>'; }).join('') : '<small>아직 없어요</small>') + '</div></div></div></div>';
