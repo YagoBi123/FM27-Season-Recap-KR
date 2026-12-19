@@ -65,7 +65,7 @@
     if (d.season) hist.push({season:d.season,club:d.club,division:d.division,position:val(mine?.pos ?? d.status?.position,'위'),current:true});
     const rows = hist.map(h=>'<div class="y5l-season'+(h.current?' y5l-now':'')+'"><b>'+esc(h.season)+'</b><span>'+
       esc(h.club && h.club!==d.club ? h.club : h.division || h.club || '—')+'</span><b>'+esc(h.position || '—')+'</b></div>').join('');
-    return panel('감독 경력', (rows || muted('시즌 기록이 쌓이면 여기에 표시합니다.'))+
+    return panel('감독 경력', (rows || muted('시즌 기록이 쌓이면 여기에 보여요.'))+
       '<div class="y5l-about"><b>기록은 그대로 이어져요.</b><p>이번 시즌 숫자는 시즌 데이터에서, 지난 기록은 결산·커리어에서 봐요.</p>'+
       '<p>설정 → 화면에서 언제든 먹빛 클래식을 선택할 수 있어요.</p></div>');
   }
@@ -114,19 +114,19 @@
     const near = rows.slice(start,start+5), top = Math.max(1,...near.map(x=>+x.points || 0));
     const lines = near.map(x=>'<div class="y5l-rank'+(x===mine?' y5l-now':'')+'"><span>'+val(x.pos,'위')+'</span><b>'+esc(x.team)+'</b>'+
       meter(num(x.points)?x.points*100/top:0)+'<b>'+val(x.points)+'</b></div>').join('');
-    return panel('순위 경쟁 · 승점',lines || muted('리그 순위가 나오면 주변 팀과 비교합니다.'),go('predict','시즌 전망'));
+    return panel('순위 경쟁 · 승점',lines || muted('리그 순위가 나오면 주변 팀과 비교해요.'),go('predict','시즌 전망'));
   }
   function schedule(next,rows) {
     const head = '<div class="y5l-fixture"><span>날짜</span><span>상대</span><span>장소</span><span>순위</span></div>';
     return panel('다가오는 경기',next.length ? head+next.slice(0,4).map(g=>'<div class="y5l-fixture"><b>'+stamp(g.date)+'</b><span>'+esc(g.opp || '상대 미정')+'</span><span>'+
-      (g.home===true?'홈':g.home===false?'원정':'—')+'</span><b>'+val(g.league===false?null:rows.find(x=>x.team===g.opp)?.pos,'위')+'</b></div>').join('') : muted('예정된 경기가 없습니다.'),go('matches','전체 일정'));
+      (g.home===true?'홈':g.home===false?'원정':'—')+'</span><b>'+val(g.league===false?null:rows.find(x=>x.team===g.opp)?.pos,'위')+'</b></div>').join('') : muted('예정된 경기가 없어요.'),go('matches','전체 일정'));
   }
   function leaders(d) {
     const top = list(d.squad).filter(p=>p.name && num(p.goals) && num(p.assists)).map(p=>({name:p.name,g:+p.goals,a:+p.assists,total:+p.goals + +p.assists}))
       .filter(p=>p.total>0).sort((a,b)=>b.total-a.total || b.g-a.g).slice(0,4);
     const lines = top.map(p=>'<div class="y5l-hit"><b>'+esc(p.name)+'</b><span>'+p.g+'</span><span>'+p.a+'</span><b>'+p.total+'</b></div>').join('');
     return panel('공격 포인트',lines ? '<div class="y5l-hit"><span>선수</span><span>골</span><span>도움</span><span>합계</span></div>'+lines :
-      muted('골과 도움을 기록한 선수가 여기에 나옵니다.'),go('squad@list','명단'));
+      muted('골과 도움을 기록한 선수가 여기에 나와요.'),go('squad@list','명단'));
   }
   function paint() {
     if (!story || !active() || Y.state.view!=='story') return;

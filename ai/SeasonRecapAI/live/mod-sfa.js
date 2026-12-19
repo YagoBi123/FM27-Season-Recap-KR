@@ -234,7 +234,7 @@
     var anyDed = T.some(ded);
     var chips = '<span class="sfa-chips"><button type="button" data-sfalv="dot" class="' + (view === 'dot' ? 'on' : '') + '"' + (early ? ' disabled title="리그 5경기부터 볼 수 있어요"' : '') + '>점으로 보기' + (early ? ' <small>5경기부터</small>' : '') + '</button><button type="button" data-sfalv="top" class="' + (view === 'top' ? 'on' : '') + '">TOP 3로 보기</button></span>';
     var dot = '<div class="sfa-lv" data-lvv="dot"' + (view === 'dot' ? '' : ' hidden') + '><div class="sfa-leg lt"><span><i class="o"></i>다른 팀</span><span><i class="m"></i>우리</span><span>│ 리그 평균</span>' + (opp ? '<span>⚔️ 다음 상대</span>' : '') + '<span>오른쪽일수록 많아요 · 실점만 적을수록 오른쪽</span></div><div class="sfa-rows">' + body + '</div>'
-      + '<p class="sfa-note">' + (anyDed ? '* 승점 감점 팀 · ' : '') + 'FM 순위표 · 리그 팀 기록 · 점을 누르면 팀 이름 · 두 기록을 같이 보려면 <a data-go="lab">데이터 랩 › 팀 기록 지도</a></p></div>';
+      + '<p class="sfa-note">' + (anyDed ? '* 승점 감점 팀 · ' : '') + 'FM 순위표 · 리그 팀 기록 · 점을 누르면 팀 이름 · 두 기록을 같이 보려면 <a data-go="lab">데이터 랩 › 리그 레이스 › 팀 기록 지도</a></p></div>';
     var top = '<div class="sfa-lv" data-lvv="top"' + (view === 'top' ? '' : ' hidden') + '>' + String(tbH || '').replace(/^<div class="card"[^>]*><h3>[\s\S]*?<\/h3>/, '').replace(/<\/div>$/, '') + '</div>';
     return '<div class="card sfa sfa-lg" style="margin-top:14px"><h3>📊 리그 속 우리 팀<small>' + esc(d.division || '') + ' · ' + T.length + '팀' + (joined ? ' · 부임 전 경기 포함' : '') + '</small>' + chips + '</h3>' + dot + top + '</div>';
   }

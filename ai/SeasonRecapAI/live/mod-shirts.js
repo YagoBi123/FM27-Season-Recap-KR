@@ -5,8 +5,9 @@
   function shApps(h) { return Object.keys(h.seas || {}).reduce(function (t, k) { return t + (h.seas[k].a || 0); }, 0); }
   function history(d, {shirtsAll, retNums, shGoals, NUM_LORE, cleanName, faceHtml, lastName, v6On}) {
     const state = Y.state;
+    const historyRoom = document.body.classList.contains('yg5') ? '결산·커리어' : '기록실';
     var C = (shirtsAll(d).clubs || {})[d.club] || {}, nums = Object.keys(C).map(Number).sort(function (a, b) { return a - b; });
-    if (!nums.length) return '<div class="card"><h3>🔢 등번호 계보</h3><p class="empty">선수 명단에서 등번호를 확인하면 번호별로 기록이 쌓여요.</p>' + (v6On() ? '<div class="ch6-shl"><button type="button" data-v6tab="trophy">🏛️ 레전드 · 명예의 전당<small>기록실 ›</small></button></div>' : '') + '</div>';   // ch6-fix-v1
+    if (!nums.length) return '<div class="card"><h3>🔢 등번호 계보</h3><p class="empty">선수 명단에서 등번호를 확인하면 번호별로 기록이 쌓여요.</p>' + (v6On() ? '<div class="ch6-shl"><button type="button" data-v6tab="trophy">🏛️ 레전드 · 명예의 전당<small>' + historyRoom + ' ›</small></button></div>' : '') + '</div>';   // ch6-fix-v1
     var wears = {}; (d.squad || []).forEach(function (p) { if (+p.number > 0) wears[cleanName(p.name)] = +p.number; });
     var cursed = nums.slice().sort(function (a, b) { return C[b].length - C[a].length; })[0], selN = state.chNum && C[state.chNum] ? state.chNum : (C[10] ? 10 : C[9] ? 9 : nums[0]);
     var RN = retNums(d);
@@ -37,7 +38,7 @@
         + '@media(min-width:1180px){.shirt-pair{grid-template-columns:1.12fr 1fr}.shirt-pair .ch6-shl button{min-width:0}}'
         + '</style><div class="shirt-pair"><div class="card"><h3>🔢 등번호 계보<small>번호를 누르면 역사가 보여요 · 색이 있는 번호는 주인이 바뀌었어요</small></h3><div class="sh-grid ch6-nums">' + tiles + '</div></div>'
         + '<div class="card"><h3>' + selN + '번의 역사' + (NUM_LORE[selN] ? '<small>' + NUM_LORE[selN] + '</small>' : '') + '</h3>' + (C[selN].length >= 3 && selN === cursed ? '<p class="sh-curse">👻 저주받은 번호? 이 번호를 거쳐 간 선수만 ' + C[selN].length + '명이에요.</p>' : '') + '<div class="sh-tl">' + tl + '</div>' + today
-        + '<div class="ch6-shl"><button type="button" data-v6tab="trophy">🏛️ 레전드 · 명예의 전당<small>기록실 ›</small></button><button type="button" data-ch6copy="' + esc(cp) + '">📋 이 번호 역사 복사<small>커뮤니티 글</small></button></div></div></div>'; }
+        + '<div class="ch6-shl"><button type="button" data-v6tab="trophy">🏛️ 레전드 · 명예의 전당<small>' + historyRoom + ' ›</small></button><button type="button" data-ch6copy="' + esc(cp) + '">📋 이 번호 역사 복사<small>커뮤니티 글</small></button></div></div></div>'; }
     return '<div class="card"><h3>👕 등번호 계보<small>Yagobi가 지켜본 시즌부터 기록돼요 · 번호를 누르면 역사가 보여요</small></h3><div class="sh-grid">' + tiles + '</div></div>'
       + '<div class="card"><h3>' + selN + '번의 역사' + (NUM_LORE[selN] ? '<small>' + NUM_LORE[selN] + '</small>' : '') + '</h3>' + (C[selN].length >= 3 && selN === cursed ? '<p class="sh-curse">👻 저주받은 번호? 이 번호를 거쳐 간 선수만 ' + C[selN].length + '명이에요.</p>' : '') + '<div class="sh-tl">' + tl + '</div></div>';
   }

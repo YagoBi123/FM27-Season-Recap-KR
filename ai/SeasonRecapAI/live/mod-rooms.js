@@ -47,7 +47,7 @@
   function setFold(v) { var k = liveKey(); if (k) { LF.k = k; LF.v = v; } else { try { localStorage.setItem('yagobi.v6.side', v ? 'mini' : ''); } catch (e) { } } }
   // 방 안내는 첫 화면에 한 번만. ?로 연 상태도 탭을 떠나면 끝난다.
   var HOW = {
-    today: ['오늘 할 일과 다음 경기를 한눈에', '순위 경쟁 · 내 자리 온도계 · 시즌 흐름', '클럽하우스 소식은 맨 위 한 줄로만'],
+    today: ['오늘 할 일과 다음 경기를 한눈에', '순위 경쟁 · 내 자리 온도계 · 시즌 흐름', '구단 기사와 최근 경기 결과'],
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '일정 · 리포트: 일정표 · 달력 · 지난 경기 리포트', '참가 대회: 리그 순위 · 컵 진행 · 대회별 잘한 선수'],
     squad: ['한눈에: 오늘 먼저 챙길 선수 · 부상 · 라커룸', '선수: 목록 · 베스트 11 · 출전 시간', '전술 · 스쿼드 플랜(뎁스 · 계약 · 주급) · 훈련 · 아카데미'],
     buy: ['스카우팅에서 후보 찾기 · 비교, 시장 현황에서 나온 선수와 제의 보기', '보강 계획에서 남고 떠나는 선수와 보강할 자리 확인', '이적 장부에서 거래 기록과 성적표 보기 · 영입 센터에서 후보 비교'],
@@ -421,16 +421,20 @@
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
     if (sb._h !== sh) { sb.innerHTML = sh; sb._h = sh; } sb.style.display = sh ? '' : 'none';
-    var nav7=howOpen && (r.k==='rec'||r.k==='play') && document.body.classList.contains('yg5') && Y.mods.yg5;
-    var area=nav7 && nav7.roomFor(key), tips=area ? nav7.order[area].map(k=>nav7.title(k,live)) : HOW[r.k];
-    var hw = $('v6how'), hh = howOpen ? '<b>' + esc(area ? nav7.rooms[area] : r.n) + '에서 할 수 있는 것</b>' + tips.map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + (area!=='season' && HOWQ[r.k] ? '<span class="v6how-q"><em>자주 묻는 것</em>' + HOWQ[r.k].map(function (q) { return '<button type="button" data-faq="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</span>' : '') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
+    var nav7=howOpen && document.body.classList.contains('yg5') && Y.mods.yg5;
+    var area=nav7 && nav7.roomFor(key), heading=esc(area?nav7.rooms[area]:r.n)+'에서 할 수 있는 것</b>';
+    var tips=area && area!=='today'?nav7.order[area].filter(k=>!hidden(k)).map(k=>nav7.title(k,live)):HOW[r.k];
+    var qs=area!=='season' && HOWQ[r.k];
+    var hw=$('v6how'), hh=howOpen?'<b>'+heading+tips.map((x,i)=>'<span><i>'+(i+1)+'</i>'+esc(x)+'</span>').join('')+
+      (qs?'<span class="v6how-q"><em>자주 묻는 것</em>'+qs.map(q=>'<button type="button" data-faq="'+q[0]+'">'+esc(q[1])+'</button>').join('')+'</span>':'')+
+      '<button type="button" data-v6how="'+r.k+'">접기</button>':'';
     // 홈 체크리스트는 안내를 접어도 유지.
     try {
       var HL = r.k === 'today' && key === 'now' && !welc ? Y.homeLine : null;
       if (HL) {
         var st = '<span class="v6st lv-' + esc(HL.lv || 'none') + (HL.who ? ' v6st-who" data-bfwho="' + esc(HL.ic) + '" role="button" tabindex="0" title="눌러서 누구인지 보기' : '') + '"><b>' + esc(HL.ic) + ' ' + esc(HL.t) + '</b>' + (HL.u ? ' · ' + esc(HL.u) : '') + (HL.fm ? ' · <em>' + esc(HL.fm) + '</em>' : '') + (HL.go ? ' <button type="button" class="v6st-go" data-v6tab="' + esc(HL.go) + '">' + esc(HL.gn) + ' ›</button>' : '') + '</span>';
         if (on() && document.getElementById('v6alerts')) { if (NF.hl !== st) { NF.hl = st; nfold(); } }
-        else hh = hh ? hh.replace('<b>' + esc(r.n) + '에서 할 수 있는 것</b>', st + '<b class="v6st-sep">' + esc(r.n) + '에서 할 수 있는 것</b>') : st;
+        else hh = hh ? hh.replace('<b>'+heading,st+'<b class="v6st-sep">'+heading) : st;
       } else if (NF.hl) { NF.hl = ''; nfold(); }
     } catch (e) { }
     if (!hw) { hw = document.createElement('div'); hw.id = 'v6how'; }
