@@ -11,7 +11,7 @@
       "panel": "#1c1c1c",
       "soft": "#242424",
       "line": "#2e2e2e",
-      "faint": "#8a8a8a",
+      "faint": "#a7a7a7",
       "muted": "#b4b4b4",
       "ink": "#ededed",
       "accent": "#f2b134"
@@ -33,7 +33,7 @@
       "panel": "#f6f6f3",
       "soft": "#ebebe7",
       "line": "#cbcbc6",
-      "faint": "#5c5c58",
+      "faint": "#504f4a",
       "muted": "#3c3c39",
       "ink": "#171716",
       "accent": "#9a6400"
