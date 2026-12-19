@@ -145,7 +145,7 @@
     if (s.cur.locked && s.cur.list.length && !(Y.matchOn && Y.matchOn())) {
       var t = st(d), r = rec(d), m = d.market || {}, youth = (d.youth || {}).debuts;
       if (t.remaining === 0 && played(d) && (!s.lastD || st(s.lastD).remaining !== 0 || played(s.lastD) !== played(d))) s._t = 0;
-      if (!finalPicture(s.cur, s.lastD) || finalPicture(s.cur, d)) s.lastD = { club: d.club, season: d.season, phase: d.phase, status: Object.assign({}, t),
+      if (!finalPicture(s.cur, s.lastD) || !s.lastD.season || finalPicture(s.cur, d)) s.lastD = { club: d.club, season: d.season, phase: d.phase, status: Object.assign({}, t),
         records: { cleanSheets: r.cleanSheets, longestWin: r.longestWin, longestUnbeaten: r.longestUnbeaten, home: Object.assign({}, r.home) },
         market: { netRaw: m.netRaw, wagesRaw: m.wagesRaw, budgetRaw: m.budgetRaw }, youth: { debuts: Array.isArray(youth) ? youth.length : youth },
         extras: { rival: Object.assign({}, (d.extras || {}).rival) }, squad: (d.squad || []).map(function (p) { return { age: p.age }; }) };
