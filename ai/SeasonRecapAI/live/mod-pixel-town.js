@@ -3856,6 +3856,7 @@ function attach(method){
       if(key==='press'){stand.open();return;}
       if(key==='endfest'){world.stopFest();draw();return}
       if(key==='world'){world.open(t.dataset.to||'check',t);return;}
+      if(key==='tools'&&body.classList.contains('pt7'))return plaza.home(false);
       if(key==='tools'){overview=true;go('now');draw();return;}
       if(key==='face-style'){places.configure(by('ptMenuButton'));return;}
       if(key==='facepack'){if(Y.openFacePack)Y.openFacePack();else by('notiBtn').click();return;}
@@ -3984,6 +3985,7 @@ function attach(method){
         version=sig
       }
       function show(target,lock=false,keyboard=false){
+        if(body.classList.contains('pt7'))return;
         if(body.dataset.pt!=='map'||busy9||root.hasAttribute('data-scenery')||!by('ptMenu').hidden||document.querySelector('dialog[open]'))return;
         const b=canonical(target);if(!b)return;
         clearTimeout(timer);
@@ -4069,6 +4071,7 @@ function attach(method){
       function click(e){
         if(swallow){swallow=false;return true}
         const t=e.target,b=select(t);
+        if(b&&body.classList.contains('pt7'))return plaza.visit(b);
         if(b){menu(false);show(b,true,!e.detail);return !busy9}
         if(!box.contains(t)){hide();return false}
         const action=t.closest('button');if(!action)return true;
@@ -4558,7 +4561,7 @@ function attach(method){
 })();
 
     function close(){
-      quiet11.stop();visitOwner11='';visitRed11=false;
+      plaza.stop();quiet11.stop();visitOwner11='';visitRed11=false;
       clearHome9(true);season127.stop();coins.stop();freezeTown();journey=null;centre.close();styleKey=streetKey='';world.stop();city.stop();stand.stop();places.stop();places.disconnect();
       if(stickOff)stickOff();
       if(root){window.removeEventListener('resize',fit);root.remove();root=null;document.removeEventListener('pointerdown',onOutside,true);document.removeEventListener('keydown',onKey,true);}
@@ -6311,2242 +6314,2242 @@ function attach(method){
     const clean=x=>x?(Y.cleanName?Y.cleanName(String(x)):String(x)):'';
     // Coin studio. Pictures are static. Only the existing shop can charge for confirmed purchases.
     function townScope(x){return JSON.stringify([x.career,x.club,x.clubId??x.clubID??x.clubUid??x.teamId??x.teamUid??null])}
-    function coinStudio(Y){
-      let box=null,d=null,tab='A',cfg={},owner='',key='',raw='',locked=false,version='',undo=null,photoRow=null,
-          slot=0,pick='base',peek=0,confirmSlot=-1,compare=false,origin=null,homeKey='',visibleMode='',playing=false;
-      const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      const fmt=v=>v!=null&&v!==''&&Number.isFinite(+v)?Number(v).toLocaleString('ko-KR'):'—';
-      const titles={A:'마을 꾸미기',I:'풍경 보관함',F:'사진관',J:'관중 직조소',H:'마을 타임랩스'};
-      const bt=(a,t,k='')=>'<button type="button" data-pc="'+esc(a)+'" class="pcb '+esc(k)+'">'+esc(t)+'</button>';
-      const clone=x=>JSON.parse(JSON.stringify(x));
-      const scope=townScope;
-      // gfx8 · points in the same 900 × 563 coordinate system as townLight.
-      const mounts8={mast8:[10,13],pennant8:[10,13],scarf8:[11],seat8:[11],portal8:[12],corner8:[14]};
-      const slots=[['광장',686,474,44],['입구',363,413,31],['가로수길',583,337,33],['공원',642,463,40],
-        ['원정로',623,309,30],['거리',71,376,32],['상점',237,421,28],['시장길',138,489,38],['매표소',407,390,32],['기념길',724,488,29],
-        ['서쪽 지붕'],['응원석'],['정문'],['동쪽 지붕'],['코너']];
-      const stadium8={
-        standard:[[207,205,51],[275,248,68],[300,418,66],[471,190,51],[181,300,24]],
-        large:[[185,196,49],[277,228,71],[320,420,66],[459,166,48],[200,278,24]],
-        small:[[396,205,43],[428,239,54],[300,425,66],[478,214,43],[143,289,24]]
-      };
-      const sites9=[[730,414,37],[206,403,26],[575,407,28],[680,417,32],[428,373,27],[32,403,29],[165,401,26],[91,470,31],[310,393,25],[847,439,25],
-        [209,197,45],[376,229,52],[251,381,51],[450,193,44],[221,300,19]];
-      const site8=(i,p=city.value?.park,current=true)=>current&&red9()&&p==='small'?sites9[i]:i>=10?(stadium8[p]||stadium8.standard)[i-10]:slots[i].slice(1);
-      // deco10 · positions in the same 900 × 563 plane as the two home plates.
-      const pavements10=[
-        [[686,465],[355,426],[449,464],[643,465],[600,461],[38,353],[237,412],[131,386],[404,404],[760,491]],
-        [[719,427],[224,396],[580,449],[673,441],[446,433],[34,410],[160,425],[83,426],[318,392],[844,447]]
-      ];
-      // Clear the old pedestrians, steps and foreground roofs on each plate.
-      const curbs11=[
-        [[685,467],[389,411],[469,471],[626,465],[628,470],[42,348],[248,418],[139,383],[404,404],[759,493]],
-        [[720,434],[241,397],[586,468],[663,431],[457,437],[35,419],[157,426],[88,431],[318,392],[795,444]]
-      ];
-      function point10(n,id,park=city.value?.park,current=true){
-        const site=site8(n,park,current);
-        if(+n<10&&isDeco11(id)){
-          const red=current&&red9()&&park==='small';
-          return [...curbs11[red?1:0][n],art11[id][2].length]
-        }
-        if(+n>=10||!useSheet10(id))return site;
-        const red=current&&red9()&&park==='small';
-        let [x,y]=pavements10[red?1:0][n];
-        // A stain belongs wholly on the paving, never on a wall or a grass verge.
-        if(id==='puddle10'){
-          const apron=red?{0:[724,426],2:[583,459],3:[678,423],4:[449,435],5:[49,414],7:[86,426],8:[310,396],9:[793,439]}:
-            {0:[685,474],2:[407,458],3:[642,457],4:[605,468],5:[36,356],7:[129,390],8:[404,406],9:[742,488]};
-          [x,y]=apron[n]||[x,y]
-        }
-        return [x,y,Math.max(12,40-cells10[id][2])]
-      }
-      let closeup8=false;
-      const zoom8=()=>(tab==='M'||tab==='A')&&closeup8;
-      function lens8(m){
-        if(tab==='A'&&!zoom8()||tab==='I')return [0,tab==='A'&&slot>=10?106:144,900,373];
-        if(!zoom8())return [0,0,900,563];
-        const [x,y,s]=point10(slot,pick),w=slot>=10?275:245,h=tab==='A'?w*430/1100:w*9/16;
-        return [Math.max(0,Math.min(900-w,Math.round(x-w*.5))),Math.max(0,Math.min(563-h,Math.round(y-s*.45-h*.52))),w,h]
-      }
-      function badge8(){
-        const img=by('ptBadge')?.querySelector('img');
-        return img?.isConnected&&img.complete&&img.naturalWidth&&!img.hidden?img:null
-      }
-      function stadiumPiece8(g,id,size,print=false,park='standard',icon=false){
-        const kit=root?.style.getPropertyValue('--shirt')||'#0a7866',alt=trimFor(kit,d.color2),I='#162135',W='#fff4d5',G='#f7c061',C='#d9e7ea',S='#647288';
-        const text=kitLum(kit)>.28?I:W,edge=Math.abs(kitLum(kit)-kitLum(alt))<.14?text:alt;
-        const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
-        const shield=(x,y,w)=>{
-          const logo=!print&&badge8();
-          r(x-1,y-1,w+2,w+2,I);r(x,y,w,w,W);r(x+1,y+1,w-2,w-2,kit);
-          if(logo){
-            const ratio=(w-3)/Math.max(logo.naturalWidth,logo.naturalHeight),a=Math.round(ratio*logo.naturalWidth),b=Math.round(ratio*logo.naturalHeight);
-            g.drawImage(logo,x+Math.round((w-a)/2),y+Math.round((w-b)/2),a,b)
-          }else{
-            const name=by('ptBadge')?.querySelector('.pt-monogram')?.textContent||'FC';
-            g.fillStyle=text;g.font='900 13px "Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';
-            g.fillText(name,x+w/2,y+w/2,w-4)
-          }
-        };
-        g.save();g.imageSmoothingEnabled=false;g.scale(size/64,size/64);
-        if(id==='mast8'||id==='pennant8'){
-          const crest=id==='mast8';
-          r(6,59,14,4,I);r(8,58,10,2,G);r(10,5,5,55,I);r(11,6,2,53,C);
-          r(9,2,7,6,I);r(10,3,5,4,G);r(10,3,3,2,W);
-          if(crest){
-            for(let i=0;i<45;i++){
-              const x=15+i,y=9+Math.round(2*Math.sin((i-6)*.145));
-              r(x,y-1,1,35,I);r(x,y,1,33,kit);r(x,y+1,1,3,edge);r(x,y+29,1,3,edge);
-              if(i<6||i>26&&i<32)r(x,y,1,33,'#11223a33');
-              if(i>35)r(x,y,1,33,'#fff8ed24')
-            }
-            shield(24,14,25)
-          }else{
-            for(let i=0;i<44;i++){
-              const y=9+Math.floor(i*.32),h=34-2*Math.floor(i*.32);
-              r(15+i,y,1,h,I);r(15+i,y+2,1,h-4,i<11||i>=21&&i<=27?edge:kit)
-            }
-          }
-        }else if(id==='portal8'){
-          for(const x of [2,51]){
-            r(x,26,11,37,I);r(x+1,26,9,36,kit);r(x+1,27,2,34,edge);
-            for(const y of [31,52,56])r(x+1,y,9,2,G);r(x-2,60,15,4,I);r(x-1,60,13,2,S)
-          }
-          for(let x=0;x<64;x++){
-            const y=11+Math.round((x-32)**2*.014);
-            r(x,y,1,15,I);r(x,y+1,1,12,kit);r(x,y+1,1,2,edge);r(x,y+11,1,2,G);
-            if(x%5===1)r(x,y+6,2,2,W)
-          }
-          shield(16,0,32)
-        }else if(id==='scarf8'||id==='seat8'){
-          g.translate(0,icon?-16:0);
-          const seats=id==='seat8',h=seats?18:14;
-          for(let x=1;x<63;x++){
-            const y=42+Math.round((x-32)*(park==='small'?.083:-.18));
-            r(x,y,1,h,I);r(x,y+1,1,h-2,kit);r(x,y+1,1,2,edge);r(x,y+h-3,1,2,edge);
-            if(!seats){
-              if(x%14<6)r(x,y+3,1,h-6,edge);
-              if(x%7<4)r(x,y+h,1,3,G);
-            }else{
-              const col=Math.floor((x-17)/3),glyph=[31,16,30,16,16],letter=[31,16,16,16,31];
-              for(let j=0;j<5;j++)if(col>=0&&col<=10&&col!==5&&((col<5?glyph:letter)[j]&(16>>(col%6))))r(x,y+4+2*j,1,2,text)
-            }
-          }
-        }else{
-          for(const [x,y] of [[9,16],[33,4]]){
-            r(x-4,y+39,11,3,'#12203691');r(x,y,4,40,I);r(x+1,y,2,39,W);
-            r(x+3,y,24,17,I);r(x+3,y+1,22,15,kit);r(x+3,y+2,22,4,edge);
-            r(x+4,y+9,9,5,edge);r(x+17,y+9,6,5,edge)
-          }
-        }
-        g.restore()
-      }
-      // deco10 · one lossless sheet, eight columns. [cell, ink left, top, width, height].
-      // Native foot (32,40) includes the original material-specific contact shadow.
-      const cells10={
-        'display10':[0,15,15,35,31],'stone10':[1,15,6,36,40],'turn10':[2,14,9,34,38],
-        'rail10':[3,17,9,32,37],'puddle10':[4,15,36,31,9],'mower10':[5,11,19,38,28],
-        'medic10':[6,11,17,41,29],'umbrella10':[7,21,11,23,34],'barrel10':[8,23,14,20,31],
-        'nest10':[9,19,9,23,36],'chestnut10':[10,14,13,34,34],'gram10':[11,16,4,30,42],
-        'kilns10':[12,14,12,36,35],'bridge10':[13,11,16,42,30],'tower10':[14,9,2,42,45],
-        'milk10':[15,16,17,36,29],'crossing10':[16,12,6,41,41],'wet10':[17,14,37,35,7],
-        'sign':[18,18,14,31,33],'arch':[19,16,7,37,38],'awning':[20,14,8,38,38],
-        'base':[21,19,24,31,21],'beacon':[22,24,9,17,35],'bed-fall':[23,19,25,31,20],
-        'bed-summer':[24,19,25,31,20],'bed-winter':[25,19,25,31,20],'bed':[26,19,24,31,21],
-        'bench':[27,18,24,30,22],'bike':[28,21,23,28,22],'blossom':[29,16,4,32,39],
-        'bunting':[30,18,18,33,29],'busstop':[31,12,13,40,34],'drum':[32,25,24,20,19],
-        'fir':[33,20,3,25,40],'fountain':[34,17,15,31,30],'gaslamp':[35,29,11,10,33],
-        'honey':[36,19,15,27,30],'jerseys':[37,13,7,41,40],'kickball':[38,25,9,15,35],
-        'lantern':[39,26,16,13,27],'lights':[40,18,15,33,32],'lime':[41,16,5,33,38],
-        'mailbox':[42,28,26,11,18],'maple':[43,18,4,28,39],'mural':[44,16,18,36,28],
-        'nightfair':[45,16,12,35,34],'phone':[46,22,14,21,31],'plinth':[47,18,25,29,21],
-        'pond':[48,13,27,40,19],'popcorn':[49,18,14,29,32],'pumpkin':[50,17,23,28,20],
-        'pup':[51,21,27,28,17],'rocket':[52,24,15,20,30],'soda':[53,23,18,18,27],
-        'taco':[54,4,8,55,39],'wheel':[55,15,2,33,45]
-      };
-      const has10=id=>Object.hasOwn(cells10,id);
-      let image10=null,task10=null,failed10=false;
-      // A missing sheet must not hide an older owner's procedural artwork.
-      const useSheet10=id=>has10(id)&&(!failed10||collection10.some(o=>o.id===id));
-      let root10=null;
-      function unhook10(){if(root10)for(const type of ['pointerdown','pointermove','keydown'])root10.removeEventListener(type,wake10);root10=null}
-      function wake10(ev){if(!ev.isTrusted||document.hidden)return;unhook10();load10()}
-      function hook10(){
-        if(!root||root===root10)return;
-        unhook10();root10=root;
-        for(const type of ['pointerdown','pointermove','keydown'])root.addEventListener(type,wake10,{passive:true})
-      }
-      function load10(){
-        if(task10)return task10;
-        if(!d||live()||visibleMode!=='map'||!root?.isConnected)return null;
-        task10=new Promise(resolve=>{
-          const img=new Image();img.decoding='async';
-          img.onload=()=>resolve(img.naturalWidth===512&&img.naturalHeight===336?img:null);
-          img.onerror=()=>resolve(null);img.src='/pt-deco10.webp'
-        }).then(img=>{
-          image10=img;failed10=!img;homeKey='';
-          if(!d||!root?.isConnected||live()||visibleMode!=='map'||!S.data||scope(S.data)!==owner)return img;
-          home();
-          if(box?.open&&['A','I','M'].includes(tab))repaint();
-          return img
-        });
-        return task10
-      }
-      function caption10(id,state=d){
-        if(id!=='rail10'&&id!=='stone10'||!state||previewOnly9()||live()||!S.data||scope(state)!==scope(S.data))return '';
-        return world.inscription10(state,id)
-      }
-      function stamp10(data){
-        if(!data||visibleMode!=='map'||!cfg.slots||!root||playing)return '';
-        const ids=Object.values(cfg.slots);
-        if(box?.open)ids.push(tab==='M'?miniId:pick);
-        if(!ids.includes('rail10')&&!ids.includes('stone10'))return '';
-        return [ids.includes('rail10')?caption10('rail10',data):'',ids.includes('stone10')?caption10('stone10',data):''].join('|')
-      }
-      function description10(o){
-        const text=caption10(o.id);
-        return text?(o.id==='stone10'?'시즌 최종 기록 · ':'다음 원정 · ')+text:o.detail
-      }
-      function variant10(id,v){
-        if(id==='puddle10'&&v.effect==='rain')return 'wet10';
-        return id==='bed'&&has10('bed-'+v.s)?'bed-'+v.s:id
-      }
-      // Marker pixels are reserved for woven material. Pull highly saturated colours
-      // back to the same neighbourhood as the roofs, preserving hue and lightness.
-      function cloth10(col){
-        const rgb=kitRGB(col),hi=Math.max(...rgb),lo=Math.min(...rgb),m=(hi+lo)/2;
-        const f=hi===lo?1:Math.min(1,1.42*Math.min(m,255-m)/(hi-lo));
-        return rgb.map(c=>Math.round(m+(c-m)*f))
-      }
-      function texture10(id,v,current=true){
-        const ref=variant10(id,v),[n]=cells10[ref];
-        const tile=document.createElement('canvas');tile.width=64;tile.height=48;
-        const g=tile.getContext('2d');g.imageSmoothingEnabled=false;
-        g.drawImage(image10,n%8*64,Math.floor(n/8)*48,64,48,0,0,64,48);
-        if(['jerseys','bunting','sign','drum','kickball','pup','mural','rocket'].includes(id)){
-          const raw=root.style.getPropertyValue('--shirt').trim(),kit=/^#[a-f0-9]{6}$/i.test(raw)?raw:'#b7293c';
-          const mid=cloth10(kit),alt=cloth10(trimFor(kit,d.color2));
-          const light=mid.map((c,i)=>Math.round(c*.65+[255,238,203][i]*.35)),dark=mid.map((c,i)=>Math.round(c*.63+[58,30,48][i]*.37));
-          const pixels=g.getImageData(0,0,64,48),p=pixels.data;
-          for(let j=0;j<p.length;j+=4){
-            if(p[j+3]!==255)continue;
-            const tag=(p[j]<<16)|(p[j+1]<<8)|p[j+2];
-            const rgb=tag===0xff00ff?mid:tag===0xff55ff?light:tag===0xaa00aa?dark:tag===0x00ffff?alt:null;
-            if(rgb)p.set(rgb,j)
-          }
-          g.putImageData(pixels,0,0)
-        }
-        const text=current&&caption10(id);
-        if(text){
-          g.fillStyle='#ffeecb';
-          if(id==='stone10'){
-            // A 3×5 engraving of the opening year. The full season and rank are in the shop.
-            const digits=[31599,11415,29671,29647,23497,31183,31215,29257,31727,31695];
-            for(let i=0;i<4;i++)for(let j=0;j<15;j++)if(digits[+text[i]]&(1<<(14-j)))
-              g.fillRect(22+4*i+j%3,24+i+Math.floor(j/3),1,1)
-          }else{
-            g.save();g.transform(1,-.29,0,1,32,25.5);g.textAlign='center';g.textBaseline='middle';
-            g.font='bold 8px "Malgun Gothic",sans-serif';
-            const chars=Array.from(text);let name=text;
-            if(g.measureText(name).width>24){
-              while(chars.length>1&&g.measureText(chars.join('')+'…').width>24)chars.pop();
-              name=chars.join('')+'…'
-            }
-            g.fillText(name,0,0,24);g.restore()
-          }
-        }
-        return tile
-      }
-      function icon10(g,id,x,y,size){
-        if(!task10&&box?.open)load10();
-        if(!image10)return;
-        const v=world.weather13(),[,l,t,w,h]=cells10[variant10(id,v)],s=(size-6)/Math.max(w,h);
-        const width=Math.round(w*s),height=Math.round(h*s);
-        g.save();g.imageSmoothingEnabled=false;
-        g.drawImage(texture10(id,v),l,t,w,h,Math.round(x+(size-width)/2),Math.round(y+(size-height)/2),width,height);
-        g.restore()
-      }
-      // quiet11 · native 900×563 art. Each row is one pixel high, with separate foot contacts.
-      const ink11={c:'#ffeecb',o:'#e6ad62',p:'#ffda95',r:'#ca583c',h:'#b46b42',b:'#7d4938',d:'#53353a',
-        m:'#a2ab95',s:'#63756b',w:'#d6dcc5',e:'#95bca0',t:'#487c70',a:'#325c56',i:'#1d4049'};
-      const art11={
-        chess11:[30,[[1,16,4],[10,16,9],[23,11,5]],[
-          '..........ii',
-          '..........ii....cc',
-          '..........i..wm.cc',
-          '.........iiitcc.ocww',
-          '.......wccittccococttw..ppooh',
-          '......wttcccttccctttte.pooohhb',
-          '......mwtttcctttcctss.hhhbbdb',
-          '..ppoo.mmwwttcccttsss..bhb.b',
-          'ppooohh..mmmmwwssssa...bhb.b',
-          'ooohhb.....mmmsaas.....bhb.d',
-          'hhhbbd......wmsa.......bdb.d',
-          '.bh.b.......wmsa',
-          '.bh.b.......wmsa',
-          '.bh.b......wmmsas',
-          '.bh.b.....wwmmsass',
-          '.bd.d....wmmmmmssss',
-          '...........mmssss'
-        ]],
-        scraper11:[18,[[0,7,5],[3,8,4],[6,9,6],[10,9,4],[16,8,2]],[
-          '....cco',
-          '....oooooo',
-          '....pb.bbooopp',
-          '....oh....hbboopco',
-          '...pphho.....dd.oh',
-          '.ohohhooohh.....oh',
-          'hhohhhohhhoohh..ob',
-          '.bbhhbohhoohhoohdb',
-          '....bbhhhohhohb',
-          '........bbbbb'
-        ]],
-        reel11:[20,[[0,15,12],[16,14,4]],[
-          '....eeeee.tt',
-          '..eettteeeett',
-          '.ettaiiiate.aa',
-          '.ttaeetteet.ia',
-          '.taiettiiattia',
-          '.eateiooiaeaia',
-          '.tateiooiataia',
-          '.taitaaaeteaie',
-          '.heattteetaaia',
-          '.boaaiiaaaaiiia',
-          '.bahattteaa..ia',
-          '.booaaaiiaa..ie..po',
-          '.h..ae...ie...tttooh',
-          'teeetteeeea....iihhb',
-          'aaaaaiiiiiii'
-        ]],
-        hedgehog11:[24,[[0,11,10],[5,12,6],[11,10,5],[15,8,5],[21,7,2],[20,10,2]],[
-          '.....pooo',
-          '...pohohhohh',
-          '..ohhbbbbobhhoh',
-          '.oobddddbobhbhohh',
-          '.ohdddidbhbbohbhhh',
-          'ohbdiiaiddbhbbohbhb..eo',
-          'hhdiibdbdddbhbohbbdb.ah',
-          'hbdbhbhohbddbhbbbbbd',
-          'hdhbohobhohddbbbdd...or',
-          'bbhopbopipodbddd....oh',
-          'bdbbhbhhppooi........b',
-          '...dddddddb'
-        ]],
-        pump11:[20,[[0,12,11],[13,10,6]],[
-          '.........ppp',
-          '........hcctb',
-          '.eeee...pcich',
-          'etttaa...hoh...cccet',
-          'taaaaii...b...ccctti',
-          '.iiitoh...b..ccttccp',
-          '...bitoo..b..ccttcct',
-          '.....btoohb..pecceti',
-          '....aaiithb...mpettb',
-          '.eettttaittthh.hbhb',
-          'tttaaaaaaaiiiiiaab',
-          'iiiiiiaaaii'
-        ]]
-      };
-      const isDeco11=id=>Object.hasOwn(art11,id);
-      let awake11=false;
-      function texture11(id){
-        const [w,feet,rows]=art11[id],tile=document.createElement('canvas');
-        tile.width=64;tile.height=48;
-        const g=tile.getContext('2d');g.translate(32-w/2,40-rows.length);
-        for(const [x,y,width] of feet){
-          g.fillStyle='#472d455e';g.fillRect(x,y,width,1);
-          g.fillStyle='#472d4531';g.fillRect(x+2,y+1,width+1,1);
-          g.fillStyle='#472d451c';g.fillRect(x+4,y+2,width,1)
-        }
-        rows.forEach((row,y)=>{
-          for(let x=0;x<row.length;x++)if(row[x]!=='.'){
-            g.fillStyle=ink11[row[x]];g.fillRect(x,y,1,1)
-          }
-        });
-        g.resetTransform();return tile
-      }
-      function ground10(g,v,dark,winter){
-        g.globalCompositeOperation='source-atop';
-        g.fillStyle=dark?'#1e285779':v.hour==='gold'?'#d481383a':winter?'#b9cde52b':'#00000000';
-        g.fillRect(0,0,64,48);
-        if(v.effect==='rain'||v.effect==='snow'){
-          g.fillStyle=v.effect==='rain'?'#2b506e35':'#dbe9f53d';g.fillRect(0,0,64,48)
-        }
-        g.globalCompositeOperation='source-over'
-      }
-      // The remaining procedural pieces use their own bottom contour, not a common slab.
-      function contact10(g,size,winter){
-        const p=g.getImageData(8,8,size,size).data,feet=[];
-        let base=0;
-        for(let i=0;i<size;i++){
-          for(let j=size-1;j>=0;j--)if(p[4*(j*size+i)+3]>180){feet.push([i,j]);base=Math.max(base,j);break}
-        }
-        g.globalCompositeOperation='destination-over';
-        for(const [i,j] of feet){
-          if(j>=base-2){
-            g.fillStyle='#55294038';g.fillRect(i+11,j+10,3,2);
-            g.fillStyle='#48253685';g.fillRect(i+8,j+9,1,1)
-          }
-          if(winter&&i>0&&i<size-1)for(let k=0;k<size*.72;k++){
-            if(p[4*(k*size+i)+3]>200){
-              if(p[4*(k*size+i+1)+3]>200){g.fillStyle='#f2f7ff';g.fillRect(8+i,7+k,1,2)}
-              break
-            }
-          }
-        }
-        g.globalCompositeOperation='source-over'
-      }
-      // One still tile per occupied position. Shared by scenery, workshop, shop and postcard.
-      function tile8(id,n,park,sky,print=false,current=true){
-        // Fable FIX-1: the 35 redrawn ids keep their procedural art until the sheet is in; the sheet loads after input (or with the shop open)
-        if(useSheet10(id)&&!task10){if(box?.open)load10();else hook10()}
-        const native=useSheet10(id)&&(!!image10||collection10.some(o=>o.id===id)),[x,y,size]=native?point10(n,id,park,current):site8(n,park,current),s=+n>=10;
-        const v=world.weather13(),dark=sky==='night'||sky!=='day'&&v.hour==='night',winter=v.s==='winter'||v.effect==='snow';
-        if(isDeco11(id)){
-          const [px,py]=point10(n,id,park,current),tile=texture11(id);
-          ground10(tile.getContext('2d'),v,dark,winter);
-          return {tile,left:px-32,top:py-40}
-        }
-        if(native){
-          const tile=image10?texture10(id,v,current):document.createElement('canvas');
-          if(!image10){tile.width=64;tile.height=48}
-          else ground10(tile.getContext('2d'),v,dark,winter);
-          return {tile,left:x-32,top:y-40}
-        }
-        if(id==='corner8'){
-          const [u,t]=current&&red9()&&park==='small'?[401,249]:park==='small'?[338,242]:park==='large'?[350,244]:[346,242];
-          const tile=document.createElement('canvas');tile.width=u-x+23;tile.height=y-t+27;
-          const g=tile.getContext('2d'),kit=root.style.getPropertyValue('--shirt'),accent=trimFor(kit,d.color2);
-          for(const [px,py] of [[x,y],[u,t]]){
-            const a=px-x+3,b=py-t+24;
-            const fill=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
-            fill(a-2,b,10,2,'#071c2477');fill(a-1,b-21,3,22,'#342838');fill(a,b-20,1,20,'#fff5d4');
-            fill(a+1,b-20,13,10,'#33293c');fill(a+1,b-19,12,8,kit);fill(a+1,b-18,12,2,accent);fill(a+1,b-14,12,2,accent)
-          }
-          return {tile,left:x-3,top:t-24}
-        }
-        const tile=document.createElement('canvas');tile.width=size+16;tile.height=size+16;
-        const g=tile.getContext('2d');g.imageSmoothingEnabled=false;
-        const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
-        g.save();g.translate(8,8);
-        if(s)stadiumPiece8(g,id,size,print,park);
-        else piece(g,id,0,0,size,true);
-        g.restore();
-        const b=8+size,m=8+Math.floor(size/2);
-        if(!s&&!craftIndex9.has(id))contact10(g,size,winter);
-        g.globalCompositeOperation='source-atop';
-        r(0,0,b+8,b+8,dark?'#1e285760':winter?'#acc4dc39':v.hour==='gold'?'#d4813840':'#88533e1e');
-        g.globalCompositeOperation='source-over';
-        if(dark&&id==='portal8'){
-          const y0=b-Math.floor(size*.32);
-          for(const z of [m-Math.round(size*.24),m+Math.round(size*.24)]){
-            const a=g.createRadialGradient(z,y0,0,z,y0,Math.round(size*.27));
-            a.addColorStop(0,'#ffd17883');a.addColorStop(1,'#ff8a2500');r(z-16,y0-16,32,32,a);
-            r(z-1,y0,3,2,'#ffdc8d');r(z,y0,1,1,'#fff6c9')
-          }
-        }
-        return {tile,left:Math.round(x-size/2)-8,top:y-size-8}
-      }
-      const limit=()=>5+townStage7(city.value);
-      const ids=cat=>coinGoods.filter(o=>o.cat===cat).map(o=>o.id);
-      function shape(v){
-        const slots={},seen=new Set();
-        for(let i=0;i<15;i++){
-          const id=v?.slots?.[i],good=deco(id);
-          if(good&&!seen.has(id)&&(!limited127(id)||locations.fair8.includes(i))&&(good.group==='stadium'?mounts8[id].includes(i):i<10)){seen.add(id);slots[i]=id}
-        }
-        return {slots,sky:['day','night'].includes(v?.sky)?v.sky:'auto'}
-      }
-      function sane(s){
-        const c={...shape(s),books:[0,1].map(i=>{const b=s?.books?.[i];return b?{...shape(b),name:String(b.name||'풍경 '+(i+1)).trim().slice(0,12)}:null}),
-          last:s?.last===1?1:0,finish:ids('pfin').includes(s?.finish)?s.finish:'base',yarn:ids('ptknit').includes(s?.yarn)?s.yarn:'base',
-          pair:Array.isArray(s?.pair)?s.pair.filter(v=>typeof v==='string'&&v.length<=32).slice(0,2):[],notice:String(s?.notice||'').slice(0,32),
-          stitch:s?.stitch===true,showClub:s?.showClub!==false,showDate:s?.showDate!==false,showCrowd:s?.showCrowd!==false};
-        return c
-      }
-      function read(){
-        locked=true;cfg=sane(null);raw='';key='';
-        if(!d?.career||!d.club||owner.length>600)return;
-        try{
-          key=Y.careerKey(d,'ptCoin1');if(!key)return;
-          const str=localStorage.getItem(key);
-          if(str&&str.length>131072)return;
-          const data=str===null?{v:1,clubs:{}}:JSON.parse(str);
-          if(data?.v!==1||!data.clubs||typeof data.clubs!=='object'||Array.isArray(data.clubs))return;
-          raw=str;cfg=sane(data.clubs[owner]);locked=false
-        }catch(_){}
-      }
-      function commit(){
-        try{
-          if(previewOnly9()||!S.data||S.data.archive)throw Error();
-          if(locked||d.archive||scope(S.data)!==owner||localStorage.getItem(key)!==raw)throw Error();
-          const data=raw===null?{v:1,clubs:{}}:JSON.parse(raw);
-          data.clubs[owner]=sane(cfg);
-          const next=JSON.stringify(data);
-          if(Object.keys(data.clubs).length>64||next.length>131072)throw Error();
-          if(next!==raw&&!Y.saveJson(key,data))throw Error();
-          raw=next;return true
-        }catch(_){read();message('저장할 수 없어요. 구단과 저장 공간을 확인해 주세요.');return false}
-      }
-      function live(){const m=S.data?.liveMatch?.match;return playing||Y.matchOn?.()||yes(m?.live)&&!yes(m?.done)}
-      function allowPlay(ongoing=false){return !!box&&!live()&&!calm()&&world.weather13().move!=='off'&&!root?.hasAttribute('data-restrained')&&(ongoing||canStart())}
-      function message(t){const m=box?.querySelector('#pcMsg');if(m)m.textContent=t}
-      // One local modal: paid items move from preview to confirmation to apply.
-      // No background polling or second wallet. The short-lived quote is bound to a club and a good.
-      let miniGroup='square',miniId='fountain',offer=null,backTo='A',workGroup='season',miniBusy=false;
-      const miniItem=()=>coinGoods.find(o=>o.group===miniGroup&&o.id===miniId);
-      function resetOffer(){offer=null;swap11=null}
-      function findGroup(key,item){
-        miniGroup=key;const goods=byGroup(key);
-        const selected=goods.find(o=>o.id===item)||goods[0];
-        miniId=selected.id;compare=false;selectSpot(selected);resetOffer()
-      }
-      function openMini(item=null){
-        closeup8=false;
-        backTo=tab==='M'?'A':tab;historyStop();photoReset();if(backTo!=='F')photoRow=null;
-        tab='M';registerGoods();findGroup(item?.group||'square',item?.id||'fountain');
-        repaint()
-      }
-      function purchase(cat,id){
-        const o=coinIndex.get(cat+':'+id);if(o)openMini(o)
-      }
-      // gfx8 · quotes stay with the existing coin service. Sorting never changes a selection.
-      let dearFirst8=false;
-      function shelf8(group){
-        return byGroup(group).map(item=>({item,price:priceFor(item.cat,item.id)}))
-          .sort((a,b)=>a.price==null||b.price==null?Number(a.price==null)-Number(b.price==null):
-            dearFirst8?b.price-a.price:a.price-b.price).map(x=>x.item)
-      }
-      function categories(isShop){
-        return '<nav class="mc-groups" aria-label="상품 분류">'+Object.entries(groups).filter(([k])=>isShop||locations[k]).map(([k,label])=>{
-          const on=(isShop?miniGroup:workGroup)===k;
-          return '<button type="button" data-pc="'+(isShop?'group:':'wk:')+k+'" aria-pressed="'+on+'">'+label+(isShop?'<small>'+byGroup(k).length+'</small>':'')+'</button>'
-        }).join('')+'</nav>'
-      }
-      function slotBar(item){
-        return '<div class="mc-seats"><strong>놓을 자리</strong><div>'+validSlots(item).map(n=>'<button type="button" data-pc="slot:'+n+'" aria-pressed="'+(n===slot)+'" title="'+esc(cfg.slots[n]?deco(cfg.slots[n])?.name+(stored127(cfg.slots[n])?' · 보관 중':''):'빈 자리')+'"'+(cfg.slots[n]?' class="mc-used8"':'')+'>'+esc(slots[n][0])+(stored127(cfg.slots[n])?' · 보관 중':'')+'</button>').join('')+'</div></div>'
-      }
-      function shopScene(o){
-        if(o.cat==='pfin')return '<div class="mc-preview paper"><canvas width="864" height="486" data-sample aria-label="엽서 마감 미리 보기"></canvas></div>';
-        if(o.cat==='ptknit')return '<div class="mc-preview yarn"><b>이번 시즌의 관중 목도리</b><canvas width="1200" height="202" data-sample aria-label="목도리 끝단 미리 보기"></canvas><span>'+esc(pcfData(currentRow()).problem||'끝단을 바꿔도 관중 비율은 그대로예요.')+'</span></div>';
-        return '<div class="mc-preview town">'+scenery(previewModel())+'<div class="mc-scene-tag">'+(compare?'현재 배치':slots[slot][0]+' · 미리 보기')+'</div>'+'<div class="mc-look8">'+bt('zoom8',zoom8()?'전체 보기':'확대 보기',zoom8()?'on':'')+bt('compare',compare?'미리 보기':'원래 모습','mc-compare')+'</div></div>'
-      }
-      function miniView(){
-        const o=miniItem(),goods=shelf8(miniGroup),own=owns(o.cat,o.id),have=balance(),price=priceFor(o.cat,o.id),why=reason127(o,own);
-        const on=o.cat==='ptdeco'?cfg.slots[slot]===o.id:cfg[o.cat==='pfin'?'finish':'yarn']===o.id;
-        const blocked=!!why||locked||!!d.archive||!S.data||!!S.data.archive||previewOnly9(),amount=price??o.price,isDec=o.cat==='ptdeco';
-        const selectedName=isDec&&cfg.slots[slot]&&cfg.slots[slot]!==o.id?deco(cfg.slots[slot])?.name:'';
-        const note=(stored127(o.id)?'보관 중 · '+why:why)||(isDec&&selectedName?selectedName+' 대신 놓아요. 기존 장식은 보유함에 남아요.':description10(o)||(
-          o.cat==='pfin'?'사진관의 엽서 테두리와 인쇄 질감을 골라 보세요.':
-          o.cat==='ptknit'?'목도리 끝에만 입히는 마감이에요.':
-          '보유한 장식은 원하는 자리로 다시 옮길 수 있어요.'));
-        const grid=goods.map(p=>{
-          const here=p.id===miniId,got=owns(p.cat,p.id),wait=restriction(p.id);
-          return '<button type="button" class="mc-good" data-pc="goods:'+p.id+'" aria-pressed="'+here+'">'+
-            '<canvas width="96" height="96" data-good="'+p.id+'" aria-hidden="true"></canvas><span><b>'+esc(p.name)+'</b>'+
-            '<small class="'+(got?'mc-owned':'')+'">'+(wait?'한정 · ':'')+esc(priceLabel(p))+'</small></span></button>'
-        }).join('');
-        let bar;
-        if(offer&&!own&&!blocked){
-          bar='<div class="mc-offer" role="group" aria-label="구매 확인"><div'+(fmt(have).length>9?' class="g7-wide"':'')+'><strong>'+esc(o.name)+' 구매 확인</strong><span>'+fmt(have)+' Y → '+fmt(offer.wallet-offer.price)+' Y</span></div>'+bt('confirm',fmt(offer.price)+' Y 구매 확정','primary')+bt('cancel-pay','취소')+'</div>'
-        }else{
-          let label=own?(on?(stored127(o.id)?'보관 중':'적용 중'):isDec?'바로 놓기':o.cat==='pfin'?'엽서에 적용':'목도리에 적용'):fmt(amount)+' Y 구매';
-          if(isDec&&own&&pending11(o))label='교체 확인';
-          const small=why?'배치 조건 확인':own?(!o.price?'무료':on?'보유 · 사용 중':'보유'):price==null?'가격 확인 중':have!=null&&have<price?fmt(price-have)+' Y 부족':fmt(price)+' Y';
-          const disable=blocked||own&&on||!own&&(price==null||have==null);
-          bar='<div class="mc-buy"><div><strong>'+esc(o.name)+'</strong><span class="'+(own?'mc-owned':'')+'">'+esc(small)+'</span></div>'+
-            '<button type="button" class="pcb primary" data-pc="'+(own?'install':'buy')+'" '+(disable?'disabled':'')+'>'+label+'</button></div>'
-        }
-        return categories(true)+'<div class="mc-layout"><section class="mc-left">'+shopScene(o)+
-          (isDec?slotBar(o):'<div class="mc-seats mc-plain">'+bt(o.cat==='pfin'?'tab:F':'tab:J',o.cat==='pfin'?'사진관 열기':'관중 직조소 열기')+'</div>')+
-          '<div class="mc-about"><i aria-hidden="true"></i><strong>'+esc(o.name)+'</strong><span>'+esc(note)+'</span></div></section>'+
-          '<section class="mc-catalogue"><div class="mc-count"><b>'+groups[miniGroup]+'</b><span>보유 '+goods.filter(t=>owns(t.cat,t.id)).length+' / '+goods.length+'</span>'+
-          bt('sort8',dearFirst8?'높은 가격순 ↓':'낮은 가격순 ↑','mc-sort8')+'</div><div class="mc-grid" style="--tiers8:'+Math.ceil(goods.length/(o.cat==='ptknit'?1:2))+'">'+grid+'</div>'+bar+'</section></div>'
-      }
-      function shopIcon(g,o){
-        if(o.cat==='ptdeco'){piece(g,o.id,0,0,96);return}
-        const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
-        const wall='#1a3449',cream='#fff0c5',teal='#14968b',gold='#ffc757';
-        r(6,18,84,64,wall);
-        if(o.cat==='pfin'){
-          const paper={base:cream,matte:'#e2c19a',news:'#e6edf0',prog:'#12656a',holo:'#cca6ff'}[o.id];
-          r(9,15,78,62,paper);r(15,21,66,34,'#81c0da');r(15,43,66,12,teal);
-          for(let i=0;i<3;i++){const x=23+i*17;r(x,34-i%2*5,13,17+i%2*5,cream);r(x-2,30-i%2*5,17,6,'#ad4340');r(x+3,39,5,12,wall)}
-          r(18,61,34,4,wall);r(18,68,23,3,wall);r(68,60,10,10,gold);
-          if(o.id==='news')for(let i=0;i<3;i++)r(55,60+5*i,24,2,wall);
-          if(o.id==='holo'){r(12,15,31,5,'#8ce9f3');r(43,15,23,5,'#fcf6bb');r(66,15,21,5,'#ffa6db')}
-        }else{
-          r(8,30,76,32,teal);
-          for(let i=0;i<4;i++)r(16+i*18,30,7,32,gold);
-          for(const y of [30,58])r(8,y,76,4,cream);
-          if(o.id==='fringe')for(let i=0;i<6;i++){r(3,32+i*5,8,3,gold);r(82,32+i*5,10,3,gold)}
-          if(o.id==='double'){r(8,36,76,3,cream);r(8,54,76,3,cream)}
-        }
-      }
-      function paintMini(){
-        const o=miniItem(),view=box.querySelector('#pcBody'),focused=box.querySelector(':focus')?.dataset.pc;
-        const b=balance();box.querySelector('.pc-cash').textContent=b==null?'잔액 확인 중':'잔액  '+fmt(b)+' Y';
-        view.dataset.view='M';view.innerHTML=miniView();view.querySelector('.mc-grid').dataset.group=miniGroup;
-        view.querySelector('.mc-grid').classList.toggle('mc-full',byGroup(miniGroup).length>8);
-        for(const c of view.querySelectorAll('[data-good]')){
-          const item=byGroup(miniGroup).find(o=>o.id===c.dataset.good);
-          if(item)shopIcon(c.getContext('2d'),item)
-        }
-        const sample=view.querySelector('[data-sample]');
-        if(o.cat==='ptdeco')drawPreviews();
-        else if(o.cat==='pfin'){
-          pcfCard(sample,photoRow||currentRow(),o.id,pcfOwned('ptknit',cfg.yarn),{...cfg}).catch(()=>{if(sample.isConnected)message('마을 풍경을 준비하고 있어요. 잠시 후 다시 골라 주세요.')})
-        }else{
-          const row=currentRow();if(!pcfData(row).problem)pcfScarf(sample.getContext('2d'),75,38,1050,116,row,o.id,false);
-          else {sample.width=sample.height=96;sample.className='mc-icon';shopIcon(sample.getContext('2d'),o)}
-        }
-        if(focused)Array.from(box.querySelectorAll('[data-pc]')).find(el=>el.dataset.pc===focused)?.focus({preventScroll:true});
-        view.querySelector('.mc-good[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
-        message(locked?'저장 상태를 확인할 때까지 미리 보기만 가능해요.':offer?'결제 금액과 남을 잔액을 확인해 주세요.':restriction(o.id)||'무료로 미리 보고 골라 보세요. 구매한 상품은 코인 상점에서도 보유로 표시돼요.')
-      }
-      function miniAction(k,value){
-        const item=miniItem();
-        if(!item||miniBusy)return;
-        if(k==='sort8'){dearFirst8=!dearFirst8;resetOffer();repaint();return}
-        if(k==='zoom8'&&item.cat==='ptdeco'){closeup8=!closeup8;resetOffer();repaint();return}
-        if(k==='cancel-pay'){resetOffer();repaint();return}
-        if(k==='back'){goto(backTo,backTo==='F'?photoRow:null);return}
-        if(k==='group'&&Object.hasOwn(groups,value)){findGroup(value);repaint();return}
-        if(k==='goods'&&byGroup(miniGroup).some(p=>p.id===value)){findGroup(miniGroup,value);repaint();return}
-        if(k==='slot'&&validSlots(item).includes(+value)){manual11=slot=+value;compare=false;resetOffer();repaint();return}
-        if(k==='compare'){compare=!compare;resetOffer();repaint();return}
-        if(!['buy','confirm','install'].includes(k))return;
-        if(d.archive||locked||!S.data||S.data.archive||previewOnly9()||scope(S.data)!==owner||live()){resetOffer();message('이 화면에서는 미리 보기만 가능해요.');return}
-        const why=reason127(item,k==='install');if(why){resetOffer();repaint();message(why);return}
-        if(item.cat==='ptdeco'&&!validSlots(item).includes(slot)){resetOffer();message('놓을 수 있는 자리를 선택해 주세요.');return}
-        const {id,cat}=item;
-        if(k==='install'){
-          if(!owns(cat,id)){repaint();message('보유 목록을 다시 확인해 주세요.');return}
-          if(cat==='ptdeco'){
-            if(!place11(item))return;
-            compare=false;pick=id;workGroup=item.group;
-            replace(previewModel(),slots[slot][0]+'에 '+item.name+' 장식을 놓았어요.');return
-          }
-          cfg[cat==='pfin'?'finish':'yarn']=id;
-          if(commit()){repaint();message(item.name+' 마감을 적용했어요.')}return
-        }
-        if(owns(cat,id)){resetOffer();repaint();message('이미 보유한 상품이에요.');return}
-        const wallet=balance(),price=priceFor(cat,id);
-        if(price==null||wallet==null){resetOffer();repaint();message('가격과 잔액을 확인할 수 없어요.');return}
-        if(wallet<price){resetOffer();repaint();message(fmt(price-wallet)+' Y 부족해요. 잔액은 그대로예요.');return}
-        if(k==='buy'){
-          if(offer)return;offer={id,cat,wallet,price,owner,stamp:limited127(id)?saleStamp127():null};repaint();box.querySelector('[data-pc="cancel-pay"]')?.focus({preventScroll:true});return
-        }
-        const pending=offer;resetOffer();
-        if(!pending||pending.id!==id||pending.cat!==cat||pending.owner!==owner)return;
-        if(limited127(id)&&pending.stamp!==saleStamp127()){repaint();message('구매 조건이 바뀌었어요. 다시 확인해 주세요.');return}
-        if(wallet!==pending.wallet||price!==pending.price){repaint();message('가격 또는 잔액이 바뀌었어요. 다시 확인해 주세요.');return}
-        miniBusy=true;
-        try{
-          const r=charge(cat,id,price,pending.stamp);
-          if(box&&owner===pending.owner){repaint();message(r.tip)}
-        }finally{miniBusy=false}
-      }
-      function currentRow(){
-        const v=city.value||{},count=x=>x!==null&&x!==undefined&&String(x).trim()!==''&&Number.isSafeInteger(+x)&&+x>=0?+x:null;
-        return {pcCurrent:true,club:d.club,season:String(d.season||''),date:day(d.gameDate).replaceAll('.','-'),map:v.map,avg:count(d.crowd?.average),cap:count(d.crowd?.capacity),stadium:d.crowd?.stadium||'',lv:v.lv,park:v.park,trophies:v.wins?.length,complete:yes(d.seasonComplete)}
-      }
-      function years(){
-        const now=currentRow(),all=world.coinYears(d).filter(r=>!r.pcOwner||r.pcOwner===owner);
-        const list=all.filter(r=>r.season!==now.season&&(!r.date||r.date<=now.date)&&(!r.prior||!r.clubId||String(r.clubId)===String(d.clubId)));
-        if(now.season&&now.date)list.push(now);
-        return list.slice(-50)
-      }
-      function toPostcard(row){goto('F',row?.pcCurrent?null:row)}
-      function panorama(row){
-        if(row?.prior||!city.maps[row?.map])return '';
-        return '<div class="pc-past wt-print"><img src="/pt-'+esc(city.maps[row.map][1])+'.webp" alt="">'+world.coinLandmarks(row)+'</div>'
-      }
-      function ownedItems(model,selection=false){
-        return Object.entries(model?.slots||{}).filter(([n,id])=>(+n<limit()||+n>=10&&mounts8[id]?.includes(+n))&&(selection&&+n===slot||!restriction(id)&&owns('ptdeco',id)))
-      }
-      function reconcile(){
-        if(!key||locked||d.archive)return;
-        let changed=false;
-        if(shopReady('ptdeco'))for(const [n,id] of Object.entries(cfg.slots)){
-          if(!owns('ptdeco',id)){delete cfg.slots[n];changed=true}
-        }
-        for(const [k,c] of [['finish','pfin'],['yarn','ptknit']])if(cfg[k]!=='base'&&shopReady(c)&&coinCat(Y.shop?.__x,c)&&!owns(c,cfg[k])){cfg[k]='base';changed=true}
-        if(changed)commit()
-      }
-      let shelfState127='';
-      function shelf127(data){
-        if(!box||!(tab==='M'&&miniGroup==='fair8'||tab==='A'&&workGroup==='fair8'))return '';
-        return world.coinCheck127()+'|'+Object.values(fair127).map(([mode])=>+!!season127.available(data,mode)).join('')
-      }
-      function sync(data,mode,busy){
-        const identity=scope(data),v=JSON.stringify([data.gameDate,data.season,data.version,!!data.archive,!!data.preview,
-          box&&!busy?stamp10(data):'']);
-        const changed=identity!==owner;
-        playing=!!busy;visibleMode=mode;
-        const entry=root?.querySelector('.pc-shop-entry');if(entry)entry.disabled=playing;
-        if(changed||busy||mode!=='map'||d?.gameDate!==data.gameDate||d?.season!==data.season){if(box)dismiss(false)}
-        d=data;
-        if(changed){owner=identity;read();homeKey='';slot=0;pick='base';workGroup='season';closeup8=false;manual11=-1}
-        if(version!==v||box&&!busy&&shelfState127!==shelf127(data)){version=v;resetOffer();if(box){historyStop();repaint()}}
-        if(!busy&&mode==='map'){
-          if(!changed&&key)try{if(localStorage.getItem(key)!==raw)read()}catch(_){}
-          if(Object.keys(cfg.slots).length||cfg.yarn!=='base'||cfg.finish!=='base'){registerGoods();reconcile()}
-        }
-        home();
-      }
-      function home(){
-        const h=by('pcHome');if(!h||!d)return;
-        let list=visibleMode==='map'&&!playing?ownedItems(cfg):[],sky=visibleMode==='map'&&!playing?cfg.sky:'auto';
-        if(!awake11&&list.some(([,id])=>isDeco11(id))){
-          hookCraft9();list=list.filter(([,id])=>!isDeco11(id))
-        }
-        const col=root.style.getPropertyValue('--shirt'),v=world.weather13();
-        const sig=JSON.stringify([list,sky,list.length?[col,d.color2,city.value?.park,red9(),v.hour,v.s,v.effect,!!badge8(),
-          list.map(([,id])=>caption10(id))]:null]);
-        if(homeKey===sig)return;homeKey=sig;
-        h.replaceChildren();
-        if(sky==='auto')root.removeAttribute('data-pc-sky');else root.dataset.pcSky=sky;
-        for(const [n,id] of list){
-          const {tile:c,left,top}=tile8(id,n,city.value.park,sky);
-          c.dataset.piece=id;
-          c.style.cssText='left:'+left/9+'%;top:'+top*100/563+'%;width:'+c.width/9+'%;height:'+c.height*100/563+'%';
-          h.append(c)
-        }
-      }
-      // Static pixel tiles. These are local drawing instructions, not another animation loop.
-      // Coin 2 · 48 px stills. Keep seams on device pixels even on the small shelf.
-      function paintExtra(g,id,kit='#0a9186',accent='#ffcd62',street=false){
-        const I='#132236',N='#29435b',X='#536f85',S='#94aaba',C='#fff2c2',W='#fffcec',G='#ffc34e',B='#c47b2c',D='#80412e',R='#da4a38',P='#ec8661',A='#0c6464',T='#28a294',M='#80ded2',L='#47ad5d',K='#205442',Y='#a5d667';
-        const prev=g.fillStyle,m=g.getTransform?.(),snap=m&&m.a>0&&m.d>0&&!m.b&&!m.c&&g.setTransform;
-        if(snap){g.save();g.setTransform(1,0,0,1,Math.round(m.e),Math.round(m.f))}
-        const r=(x,y,w,h,c)=>{
-          x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
-          if(w<=0||h<=0)return;
-          if(snap){w=Math.round((x+w)*m.a)-Math.round(x*m.a);h=Math.round((y+h)*m.d)-Math.round(y*m.d);x=Math.round(x*m.a);y=Math.round(y*m.d)}
-          g.fillStyle=c;g.fillRect(x,y,w,h)
-        };
-        const q=(x,y,w,h,c,k=1)=>{r(x+k,y,w-2*k,h,c);r(x,y+k,w,h-2*k,c);if(k>1)r(x+1,y+1,w-2,h-2,c)};
-        const bar=(x,y,w,h,c,hi=C,lo=D)=>{q(x,y,w,h,I);r(x+1,y+1,w-2,h-2,c);r(x+2,y+1,w-4,1,hi);r(x+1,y+h-2,w-2,1,lo)};
-        const oval=(x,y,a,b,c)=>{for(let j=-b;j<=b;j++){const n=Math.floor(a*Math.sqrt(1-(j*j)/((b+.4)*(b+.4))));r(x-n,y+j,n*2+1,1,c)}};
-        const line=(x,y,a,b,c,n=1)=>{const len=Math.max(1,Math.abs(x-a),Math.abs(y-b));for(let j=0;j<=len;j++)r(x+(a-x)*j/len,y+(b-y)*j/len,n,n,c)};
-        const star=(x,y,c=C)=>{r(x-2,y,5,1,c);r(x,y-2,1,5,c);r(x,y,1,1,W)};
-        const glow=(x,y)=>{oval(x,y,8,8,'#ffbc4320');oval(x,y,5,5,'#ffd26345')};
-        const brass=(x,y,h)=>{r(x-2,y,5,h,I);r(x-1,y,3,h-1,B);r(x-1,y,1,h-1,C);r(x+1,y,1,h-1,D)};
-        const foot=(x,y,w=12)=>{bar(x-w/2,y-4,w,5,X,S,N);r(x-w/2+2,y-3,2,1,C)};
-        const fleur=(x,y,c)=>{r(x-2,y-1,5,3,c);r(x-1,y-2,3,5,c);r(x,y,1,1,G);r(x-1,y-1,1,1,W)};
-        const tuft=(x,y)=>{q(x-4,y-1,9,4,K);r(x-3,y-3,2,4,L);r(x,y-4,2,5,Y);r(x+2,y-2,2,3,L);r(x-1,y+1,2,1,A)};
-        const pot=x=>{bar(x-5,33,11,5,P,C,D);r(x-4,38,9,5,I);r(x-3,38,7,4,D);r(x-3,38,2,3,P);r(x,38,2,2,B)};
-        const bulb=(x,y,c)=>{q(x-2,y-2,5,5,I);r(x-1,y-1,3,3,c);r(x-1,y-1,1,1,W)};
-        const pier=x=>{brass(x,9,33);foot(x,43,10);bar(x-4,8,9,5,B);bulb(x,6,G)};
-        const water=(x,y,w)=>{r(x,y,w,1,'#d0ffff');r(x+w,y-1,2,1,'#56e0f8')};
-        const block=(x,y,w,h,c)=>{r(x,y,w,h,I);r(x+1,y+1,w-2,h-2,c)};
-        const smallLamp=(x,y)=>{
-          glow(x,y);r(x-1,y-8,3,4,I);r(x,y-8,1,4,G);bar(x-5,y-6,11,4,B);r(x-4,y-3,9,8,I);r(x-3,y-2,7,6,G);r(x-2,y-2,3,5,C);r(x-1,y-1,1,3,W);r(x+2,y-2,1,6,B);bar(x-4,y+4,9,4,B)
-        };
-        if(!street){oval(24,43,20,3,'#12192f50');oval(24,43,15,2,'#10182f64')}
-        // gfx8 · 골목 상점과 테마 세트. Step-facing highlights and narrow right-hand shadows.
-        function ball8(x,y,n=5){
-          oval(x,y,n,n,I);oval(x,y,n-1,n-1,W);oval(x,y+1,n-2,n-2,S);
-          oval(x-1,y-1,n-2,n-2,W);
-          const k=Math.max(2,Math.round(n*.27));
-          for(let i=0;i<5;i++){
-            const a=i*Math.PI*.4,u=Math.sin(a),v=-Math.cos(a);
-            line(x-k*.33,y,x+u*(n-2),y+v*(n-2),'#b1c6cd');
-            oval(Math.round(x+u*(n-k*.55)),Math.round(y+v*(n-k*.55)),k-1,k-1,I)
-          }
-          q(x-k-1,y-k,k*2+1,k*2,I);r(x-1,y-k-1,1,1,I)
-        }
-        function box8(x,y,w,h,c,t){
-          block(x,y,w,h,c);r(x+1,y+1,w-2,1,W);r(x+w-4,y+2,3,h-3,'#1a274950');
-          r(x+1,y+3,w-2,2,t);r(x+(w>>1)-1,y+1,2,h-2,t);r(x+(w>>1)-1,y+1,1,h-2,'#fff4c764')
-        }
-        function bouquet8(x,y){
-          for(let j=-1;j<=1;j++)line(x,y+6,x+j*5,y,K,2);
-          for(const [u,v,c] of [[-3,-2,G],[1,-5,'#ed6690'],[4,0,W],[-1,1,'#ed624d']])fleur(x+u,y+v,c)
-        }
-        function wheel8(x,y,n=8){
-          for(let i=0;i<48;i++){
-            const k=i*Math.PI/24,a=Math.round(Math.cos(k)*n),b=Math.round(Math.sin(k)*n);
-            if(i%6===0)line(x,y,x+a,y+b,S);
-            r(x+a-1,y+b-1,3,3,I)
-          }
-          for(let i=0;i<48;i++){
-            const k=i*Math.PI/24;r(x+Math.cos(k)*n,y+Math.sin(k)*n,1,1,i<20?X:C)
-          }
-          bulb(x,y,G)
-        }
-        switch(id){
-        // season127 · Nine fair8 compositions, one static, pixel-snapped tile per bundle.
-        case 'bind127':{
-          bar(3,34,42,7,B);for(const x of [7,37])block(x,39,4,6,D);
-          for(const x of [9,31])brass(x,10,24);
-          brass(20,4,19);for(let y=9;y<22;y+=3)r(18,y,5,1,D);
-          bar(6,10,29,6,G);bar(10,20,21,5,B);bar(11,24,19,10,kit,accent,I);
-          r(12,27,17,4,C);r(13,29,15,1,B);r(24,27,3,10,R);r(24,27,1,10,P);
-          bar(9,4,23,4,G);bulb(9,5,B);bulb(32,5,B);star(18,6);
-          for(const [x,y,c] of [[34,28,T],[40,28,R],[37,20,G]]){
-            block(x,y,6,8,c);r(x,y,6,2,C);r(x,y+6,6,1,B);r(x+1,y+3,3,1,W)
-          }break
-        }
-        case 'fax127':{
-          bar(3,35,41,9,D,B,I);block(13,5,22,18,W);r(15,7,3,15,C);r(19,8,13,1,S);r(19,11,9,1,S);
-          bar(6,17,34,19,X,S,N);bar(8,15,30,6,N,X,I);
-          for(const x of [8,31])q(x,14,7,9,I,2);
-          block(10,24,13,6,T);r(12,25,9,2,M);
-          for(let x=25;x<37;x+=4)for(let y=24;y<31;y+=4)block(x,y,4,4,y===28&&x===33?R:W);
-          r(14,31,19,3,I);block(15,32,14,11,W);bar(13,39,17,6,C,W,S);bar(31,34,13,7,R,C,D);
-          q(4,10,3,5,G);line(3,7,6,10,G,2);star(37,7);break
-        }
-        case 'chalk127':{
-          bar(2,39,44,6,L,Y,K);r(3,40,19,3,W);
-          line(25,34,38,9,I,4);line(26,34,39,9,S,2);bar(34,7,10,5,kit);
-          block(7,17,21,16,T);bar(5,14,25,6,M,W,A);r(10,21,14,4,W);r(10,25,14,2,S);
-          for(const x of [11,27]){oval(x,35,7,7,I);oval(x,35,5,5,N);oval(x,35,3,3,S);r(x,34,2,2,W)}
-          for(const x of [7,11,16])r(x,10-x%3,3,5,W);
-          block(31,26,13,12,L);oval(38,26,6,5,I);oval(38,26,5,4,Y);oval(38,26,3,2,K);r(37,26,3,1,C);
-          r(33,36,10,2,K);bar(2,31,8,11,W,S,A);star(27,11);break
-        }
-        case 'punch127':{
-          bar(3,37,42,7,B);block(7,21,7,16,N);bar(4,31,22,7,kit,C,N);
-          bar(5,9,25,7,R,P,D);block(9,15,4,9,S);block(20,15,5,9,X);r(21,16,1,6,C);
-          bar(5,22,23,6,X,C,N);block(16,27,15,5,W);r(27,29,2,1,R);star(8,10);
-          line(31,25,41,15,N,3);line(32,25,42,15,S);bar(29,22,14,6,T,M,A);q(39,9,5,10,D);
-          block(29,30,15,12,X);r(30,34,13,5,S);
-          for(let i=0;i<12;i++)r(30+(i*7)%11,29+(i*3)%8,2,2,[C,R,M,G][i%4]);break
-        }
-        case 'luggage127':{
-          line(11,36,6,12,I,4);line(12,35,7,13,S,2);bar(3,10,11,5,kit);
-          bar(7,33,37,7,N,X,I);for(const x of [13,37]){oval(x,40,4,4,I);oval(x,40,2,2,S)}
-          block(18,6,17,11,B);r(21,9,11,7,I);bar(11,16,30,19,B,G,D);
-          for(let y=19;y<33;y+=3)for(let x=13;x<38;x+=5)r(x+(y%2),y,3,1,G);
-          bar(10,14,32,5,D,B,I);
-          for(let i=0;i<5;i++){let x=12+6*i,y=18+i%2*3;line(x+2,15,x+2,y,C);block(x,y,6,9,[R,T,G,P,M][i]);r(x+2,y+2,2,2,W)}
-          star(32,8);break
-        }
-        case 'stove127':{
-          for(const x of [10,26])brass(x,35,9);block(8,3,7,19,N);r(9,4,2,17,X);
-          bar(5,18,27,20,N,X,I);bar(3,17,31,5,X,S,I);block(9,23,19,11,D);
-          for(let i=0;i<6;i++){let h=3+(i*3)%5;r(10+3*i,33-h,2,h,R);r(10+3*i,35-h,2,h-2,G)}
-          for(const x of [12,19,25])r(x,23,1,11,N);
-          block(18,4,11,9,B);r(20,6,7,6,I);oval(23,13,8,5,I);oval(23,13,7,4,P);
-          line(26,14,34,9,B,3);bar(18,7,11,4,G);r(18,12,3,3,C);
-          brass(41,13,30);line(31,12,41,12,I,2);
-          for(const x of [31,38]){block(x,15,6,12,R);r(x,16,6,3,C);q(x-2,20,4,5,R)}
-          glow(20,30);break
-        }
-        case 'chime127':{
-          for(const x of [7,37]){brass(x,7,33);foot(x,43,9)}bar(3,4,42,6,B,G,D);
-          for(let i=0;i<5;i++){let x=11+i*4,h=12+i%3*4;line(x+1,8,x+1,14,I);block(x,13,4,h,L);r(x+1,15,1,h-4,Y);r(x+1,17,2,1,K)}
-          line(32,8,32,35,I);for(const y of [14,21,28]){q(29,y-2,7,5,D);q(30,y-2,5,4,C);r(32,y,1,2,P)}
-          for(const x of [11,21]){q(x,34,9,11,I,2);q(x+1,34,7,10,B,2);r(x+2,36,5,4,G);line(x+1,39,x+4,36,N,2);line(x+4,36,x+7,39,N,2)}
-          star(37,7);break
-        }
-        case 'radio127':{
-          line(19,24,10,4,I,3);line(20,24,11,4,S);bulb(11,5,W);
-          bar(3,35,42,8,D,B,I);bar(4,17,29,20,kit,accent,N);block(7,20,22,6,N);r(8,22,19,2,C);r(15,21,2,4,R);
-          for(let y=27;y<=33;y+=2)r(7,y,13,1,I);bulb(25,30,G);
-          oval(29,13,10,9,I);oval(29,14,8,7,X);oval(29,15,7,7,'#355266');
-          for(const x of [18,34]){bar(x,11,6,11,N,S,I);r(x+2,13,2,6,T)}
-          line(36,20,41,30,I,2);line(42,31,42,39,I,2);line(42,39,32,39,I,2);
-          line(34,38,38,30,I,4);line(35,37,39,30,S,2);oval(40,28,5,5,I);oval(40,28,4,4,X);r(38,26,4,1,W);break
-        }
-        case 'badge127':{
-          bar(2,34,44,10,B,G,D);block(4,15,25,20,D);block(6,17,21,14,B);
-          for(let i=0;i<3;i++){let x=6+i*7;block(x,19,7,10,C);r(x+1,20,5,3,[R,T,G][i]);r(x+2,26,3,1,B)}
-          bar(3,29,27,7,B,G,D);r(14,31,6,2,C);
-          block(29,7,14,19,kit);r(31,12,10,12,W);r(34,5,4,4,S);
-          brass(34,22,13);oval(34,23,5,5,I);oval(34,23,4,4,R);bar(25,32,18,6,X,W,N);
-          block(8,34,15,9,C);r(10,35,11,6,W);r(13,33,4,3,S);star(28,9);break
-        }
-        case 'pup':{
-          // Small corgi, two pointed ears, tied club scarf, ceramic water bowl.
-          const fur='#ef9c49',tan='#ae5734';
-          q(9,24,26,18,I,4);q(10,24,24,17,tan,4);
-          for(const [x,n] of [[10,0],[25,1]]){
-            for(let j=0;j<10;j++){
-              const a=x+(n?6-j:0);r(a-1,4+j,j+4,1,I);if(j>0)r(a,4+j,j+2,1,fur);
-              if(j>3)r(a+1,4+j,j-1,1,'#e78883')
-            }
-          }
-          line(34,35,39,28,I,6);line(34,35,39,28,fur,4);q(39,27,6,5,W);
-          q(17,29,11,13,C,3);
-          for(const x of [10,23]){q(x,37,10,7,I,2);q(x+1,38,8,5,W);r(x+4,41,1,2,B)}
-          q(8,25,27,8,I,2);q(9,26,25,6,kit,2);r(13,30,17,1,accent);
-          block(28,30,6,10,kit);r(29,36,4,2,accent);bulb(22,32,G);
-          q(6,11,30,17,I,4);q(7,12,28,15,fur,3);r(20,12,3,9,C);
-          for(const x of [13,26]){q(x,17,4,5,I);r(x,17,2,2,W);r(x-1,15,3,1,C)}
-          q(10,22,22,6,C,2);q(16,20,11,6,W,2);q(18,20,7,4,I);r(21,24,1,2,I);r(20,26,3,2,R);
-          q(33,37,13,7,I,2);r(34,38,11,2,M);r(36,38,5,1,W);r(35,40,9,3,A);
-          break
-        }
-        case 'phone':{
-          const red='#b62637';
-          bar(10,39,29,6,X,S,N);block(12,9,25,33,'#861731');r(13,11,19,30,R);
-          for(let i=0;i<4;i++){const n=i*3+5;r(24-n,3+i*2,n*2,3,I);r(25-n,4+i*2,n*2-2,2,i<2?P:R)}
-          bar(9,9,30,8,red,P,D);r(13,11,19,4,C);r(20,12,6,1,D);r(18,13,2,2,D);r(26,13,2,2,D);
-          for(const [x,w,c] of [[15,15,T],[32,4,N]]){
-            block(x,18,w,20,c);r(x+1,19,w-2,4,M);r(x+1,29,w-2,8,A);
-            if(x===15){line(x+2,26,x+7,19,W);line(x+5,27,x+10,20,M);r(25,26,1,9,N);r(23,25,3,2,I);r(23,32,3,2,I)}
-            for(let j=1;j<=3;j++)r(x,18+j*5,w,1,red);
-            if(x===15){r(x+5,18,1,20,red);r(x+10,18,1,20,red)}
-          }
-          r(13,17,1,24,P);r(28,28,3,2,G);tuft(38,42);break
-        }
-        case 'bike':{
-          wheel8(11,34);wheel8(36,34);
-          for(const [x,y,a,b] of [[11,34,17,20],[11,34,23,34],[18,23,30,23],[17,19,23,34],[22,34,31,23],[29,16,36,34]]){
-            line(x-1,y-1,a-1,b-1,I,4);line(x,y,a,b,T,2);line(x,y,a,b,M)
-          }
-          q(12,17,11,4,D);r(14,17,7,1,P);bulb(23,34,S);line(23,34,25,38,N);r(23,38,5,2,I);
-          r(26,15,8,2,I);r(25,13,4,3,D);bouquet8(36,10);block(32,15,12,9,B);
-          for(let j=0;j<4;j++)r(33+j*3,16,1,6,G);bar(30,14,15,4,B);
-          break
-        }
-        case 'honey':{
-          for(const x of [12,30])block(x,32,6,11,D);
-          block(9,13,29,24,B);
-          for(let j=0;j<4;j++){const y=14+j*6;bar(8,y,30,7,G,C,B);r(31,y+1,5,4,B);r(35,y+1,2,4,D);r(20,y+3,7,2,D)}
-          for(let j=0;j<9;j++){
-            const n=j*2+3;r(23-n,6+j,n*2+1,2,I);r(24-n,6+j,n*2-2,1,j<2?M:T)
-          }
-          r(20,32,7,5,I);r(17,37,13,2,D);r(18,37,11,1,C);
-          for(const [x,y] of [[7,19],[37,9],[26,32]]){
-            q(x-3,y-5,4,5,W);q(x+1,y-5,4,5,M);q(x-4,y-2,9,5,I);r(x-3,y-1,2,3,G);r(x+1,y-1,2,3,G)
-          }
-          for(const x of [6,40]){tuft(x,41);fleur(x+1,36,P)}
-          break
-        }
-        case 'baguette':{
-          block(27,7,10,14,D);r(28,9,5,9,R);bar(25,6,14,5,R,P,D);q(29,1,5,4,C);
-          oval(22,28,18,16,I);oval(22,28,17,15,D);oval(21,28,16,15,R);r(4,28,37,14,D);
-          for(let j=0;j<4;j++)for(let k=0;k<4;k++){
-            const x=10+k*7-(j%2)*4,y=16+j*5;r(x,y-1,6,1,P);r(x+6,y,1,4,D)
-          }
-          oval(22,31,12,11,C);oval(22,31,10,10,I);r(12,30,21,9,I);
-          for(let j=0;j<5;j++){const x=j*3+15,h=[7,11,8,12,9][j];q(x,38-h,4,h,R);q(x,40-h,3,h,G)}
-          bar(3,36,39,8,B);r(5,37,34,1,W);q(10,30,14,6,B,2);q(10,30,12,4,G,2);
-          for(const x of [13,17,21])line(x,30,x-2,32,C);
-          for(const x of [32,37,42]){line(34,36,x,22+x%4,I,5);line(34,36,x,22+x%4,G,3);r(x,25+x%4,2,1,W)}
-          block(30,33,14,11,B);bar(29,32,16,4,P);r(34,36,2,7,G);r(40,36,1,7,D);break
-        }
-        case 'tailor':{
-          bar(5,33,38,6,B);for(const x of [9,34])block(x,37,5,7,D);
-          q(8,8,23,16,I);r(9,9,21,15,kit);r(11,9,5,15,'#ffffff48');r(26,9,4,14,'#19153355');
-          for(let j=0;j<5;j++)line(9,11+j*3,29,9+j*3,j===2?accent:'#ffffdd65');
-          for(const y of [5,21])bar(6,y,27,5,B);
-          line(29,15,37,26,accent);wheel8(34,25,7);
-          block(13,18,18,6,G);block(11,18,6,10,G);r(13,27,1,5,S);r(10,31,6,1,X);
-          block(23,19,9,14,B);r(24,20,5,12,G);r(26,23,2,7,C);bar(10,30,24,4,D);
-          block(6,33,14,10,kit);r(7,38,12,2,accent);r(10,34,2,8,'#fff3cc55');star(6,18);
-          break
-        }
-        case 'florist':{
-          for(const x of [8,36])block(x,28,4,14,D);
-          for(let j=0;j<3;j++)for(let k=0;k<3;k++){
-            const x=12+k*12+(j%2),y=9+j*8;bouquet8(x,y);block(x-4,y+3,9,6,[T,K,A][j])
-          }
-          bar(3,29,42,9,'#c84376','#ffafbb','#8b224b');r(9,32,31,2,'#ffc5c4');
-          for(const x of [11,37])wheel8(x,38,5);fleur(24,33,W);break
-        }
-        case 'glasshouse':{
-          block(5,20,38,22,A);r(7,22,33,16,'#4ebaae');
-          for(const [x,y] of [[14,27],[29,21],[37,30]]){
-            line(x,39,x-2,y,D,2);
-            for(let i=-1;i<=1;i++){line(x-2,y,x+i*6-2,y-3,K,3);line(x-2,y-2,x+i*5-2,y-4,L,2);r(x+i*5-2,y-4,2,1,Y)}
-          }
-          for(const x of [10,33]){pot(x);fleur(x,30,x===10?R:G)}
-          for(let i=0;i<5;i++){const x=5+i*9;r(x,19,2,22,N);r(x,19,1,22,C)}
-          for(const y of [23,32])r(6,y,35,1,C);
-          block(18,27,12,15,T);r(20,29,3,11,M);r(24,28,1,12,A);r(26,34,2,1,C);
-          for(let i=0;i<15;i++){
-            const n=i+7;r(24-n,6+i,2*n,2,I);r(25-n,6+i,2*n-2,1,i%4?T:M);
-            for(let j=-2;j<=2;j++)r(24+Math.floor(n*.48*j),6+i,1,1,C)
-          }
-          bar(2,19,44,4,A,W,K);bar(3,40,42,4,X,S,N);star(15,14);star(35,25);break
-        }
-        case 'bookshop':{
-          block(8,13,32,30,D);r(9,14,27,27,B);
-          for(let j=0;j<3;j++){
-            const y=j*8+16;block(11,y,23,8,I);r(11,y+7,23,1,G);
-            for(let k=0;k<7;k++){
-              const x=k*3+12,h=4+(k+j)%3;r(x,y+7-h,2,h,[R,T,M,'#b35a99',C][(k+2*j)%5]);r(x,y+6-h+2,2,1,C)
-            }
-          }
-          bar(5,11,38,6,A,M,I);bar(7,40,34,4,D);
-          for(let i=0;i<2;i++){
-            const x=i?24:11;q(x,5,14,9,I);r(x+1,5,12,7,W);
-            for(const y of [6,9])r(x+3,y,8,1,S);
-            r(x+1,12,12,1,G)
-          }
-          r(23,6,2,8,B);
-          for(const x of [26,34]){line(x,20,x+4,42,I,3);line(x+1,20,x+5,42,G)}
-          for(let i=0;i<5;i++)r(27+i,22+i*5,9,2,P);
-          smallLamp(8,27);break
-        }
-        case 'cinema':{
-          block(6,14,36,29,'#761e45');block(15,6,18,12,N);block(20,3,8,10,X);
-          for(const x of [9,34]){
-            block(x,9,5,34,D);r(x+1,10,2,31,G);block(x-2,27,10,10,N);r(x-1,28,8,6,G);r(x,28,3,6,C);r(x+1,30,3,4,B);r(x-1,34,7,1,R)
-          }
-          block(17,20,15,21,R);r(23,22,2,19,D);r(21,32,6,1,G);bar(5,40,38,5,X,S,N);
-          bar(2,13,44,12,'#b5244b',P,I);r(5,16,38,6,C);
-          for(let i=0;i<9;i++){r(7+i*4,14,2,1,W);r(7+i*4,23,2,1,G)}
-          for(const x of [9,37])star(x,18,R);
-          for(const x of [16,21,26,31])r(x,17,3,4,D);
-          glow(24,10);for(let j=0;j<5;j++){const a=j*2*Math.PI/5;line(22,9,22+Math.sin(a)*8,9-Math.cos(a)*8,G,4)}
-          star(24,10);break
-        }
-        case 'picnic':{
-          for(let j=0;j<16;j++){
-            const w=13+(j>>1);r(23-w,26+j,2*w+1,2,I);
-            for(let k=-w;k<=w;k++)r(23+k,26+j,1,1,[W,P,R][((k+27)/5&1)+(j>>2&1)])
-          }
-          for(const x of [9,15,21,27,33,39])r(x,42,3,2,R);
-          oval(17,22,9,11,I);oval(17,22,8,10,B);oval(17,22,6,8,I);oval(17,22,5,7,'#7c9a53');
-          for(const x of [11,19]){line(x,17,x+5,28,I,6);line(x+1,17,x+6,28,G,4);r(x+1,19,3,1,W)}
-          q(9,22,20,12,I,2);r(10,23,18,9,B);
-          for(let i=0;i<4;i++)for(let j=0;j<3;j++)r(11+4*i,24+3*j,3,1,(i+j)%2?C:G);
-          bar(7,21,23,4,G);block(31,22,8,13,'#835a8b');block(33,16,4,8,'#935681');r(32,26,6,5,C);r(33,27,4,3,'#c45aad');r(32,15,6,2,G);
-          oval(22,37,7,2,I);oval(22,36,6,2,W);for(const x of [19,22,25])q(x,33,4,4,R);break
-        }
-        case 'kickoff':{
-          for(const x of [8,40])line(x,12,x-3,29,X,2);
-          q(3,29,42,14,K,3);q(4,30,40,11,L,3);r(20,30,1,11,Y);
-          for(let j=0;j<5;j++)r(9,12+4*j,31,1,S);
-          for(let j=0;j<7;j++)line(11+j*4,11,8+j*4,31,S);
-          for(const x of [6,39])block(x,10,4,25,C);
-          bar(6,9,37,5,W,C,X);
-          for(const [x,y] of [[11,38],[36,39]]){
-            for(let j=0;j<=8;j++){const w=j>>1;r(x-w-1,y-8+j,2*w+3,2,I);r(x-w,y-8+j,2*w+1,1,j===5||j===4?W:'#f2732f')}
-            bar(x-6,y,13,4,R,P,D)
-          }
-          ball8(24,35,8);break
-        }
-        case 'springfair':{
-          for(const x of [8,15,35,40]){tuft(x,41);fleur(x,36,x%2?P:G)}
-          line(14,30,29,24,X);line(29,24,32,12,X);
-          for(let j=0;j<20;j++){
-            const w=j<8?j:Math.floor((20-j)*.65);r(32-w-1,j+2,w*2+3,2,I);
-            r(32-w,j+2,w,1,j<8?G:T);r(32,j+2,w+1,1,j<8?R:P)
-          }
-          for(const [x,y] of [[31,23],[30,27],[31,31]]){r(x-1,y-1,3,3,R);r(x-1,y-2,3,1,C)}
-          for(const x of [12,19]){q(x,14,6,15,I,2);q(x+1,15,4,13,W);r(x+2,17,2,9,'#ea9d9b')}
-          oval(16,37,9,7,I);oval(16,37,8,6,C);oval(17,30,10,7,I);oval(17,30,9,6,W);
-          r(13,28,2,3,I);r(21,28,2,3,I);r(17,31,2,2,P);q(24,36,6,6,W);
-          fleur(17,38,'#f479a1');break
-        }
-        case 'summerfair':{
-          oval(24,38,21,6,B);oval(24,37,21,5,'#f5ca79');
-          brass(17,13,25);
-          for(let j=0;j<=10;j++){
-            const n=3+Math.round(Math.sqrt(j/10)*12);
-            r(17-n-1,j+6,2*n+3,2,I);r(17-n,j+6,2*n+1,1,R);
-            for(const x of [-1,1])r(17+x*Math.floor(n*.52)-Math.floor(n*.15),j+6,1+Math.floor(n*.3),1,W)
-          }
-          r(16,3,3,4,I);for(let j=0;j<5;j++)q(2+j*6,16,7,4,j%2?C:R);
-          for(const x of [16,35]){line(x,32,x+6,39,D,2);line(x,39,x+5,30,D,2)}
-          for(let j=0;j<7;j++)line(15+j*4,33,10+j*4,22,j%2?W:T,4);
-          bar(12,32,32,5,M,C,A);ball8(10,37,6);oval(10,37,5,5,W);
-          for(const [x,y,c] of [[9,32,R],[14,39,G],[6,40,T]])line(9,36,x-1,y-1,c,3);bulb(10,37,W);break
-        }
-        case 'harvest':{
-          for(const [x,y] of [[5,20],[9,11],[23,16]]){
-            q(x,y,19,14,I,2);q(x+1,y+1,17,12,B);r(x+2,y+2,15,7,G);
-            for(let i=0;i<6;i++)r(x+2+i*2,y+3+(i%2)*3,5,1,i%2?C:P);
-            for(const n of [4,14])r(x+n,y+1,2,12,D)
-          }
-          bar(26,35,18,8,T);oval(35,31,9,9,I);oval(35,31,8,8,A);oval(35,31,6,6,C);
-          line(35,31,38,27,R,2);r(35,26,1,2,I);bar(24,20,22,5,S,W,N);
-          for(const [x,y] of [[33,16],[39,16],[13,26],[20,26],[8,32],[15,32],[22,32]]){
-            oval(x,y,4,4,'#852e3b');oval(x-1,y-1,3,3,R);r(x-2,y-3,2,2,W);r(x,y-6,1,3,D);r(x+1,y-6,3,2,K)
-          }
-          block(4,33,24,11,B);bar(3,32,26,4,D);r(6,39,19,1,D);for(const x of [7,22])r(x,36,2,7,G);break
-        }
-        case 'sleigh':{
-          oval(23,41,21,4,S);oval(23,40,21,3,W);
-          for(const x of [12,31])brass(x,33,8);bar(6,39,32,5,G);line(36,40,42,34,I,4);line(36,41,42,35,G,2);
-          brass(8,11,24);smallLamp(8,12);r(4,5,8,2,W);
-          box8(14,17,15,16,T,C);box8(24,11,14,21,R,G);q(25,8,5,5,G);q(31,8,5,5,G);box8(21,25,12,8,G,R);
-          for(let j=0;j<10;j++){const w=j<7?j:7;r(4+j,21+w,2,12-w,I);r(4+j,21+w,1,11-w,R)}
-          bar(9,30,35,8,R,W,D);q(35,27,9,6,C);r(12,30,21,2,W);star(23,34);star(40,14);break
-        }
-        case 'firstteam':{
-          bar(3,36,42,8,X,C,N);bar(11,32,26,6,G,W,B);ball8(23,15,11);
-          for(const [x,y] of [[6,22],[22,26]]){
-            block(x,y,10,9,kit);q(x-1,y+5,22,8,I,2);q(x,y+5,20,6,kit);
-            r(x+1,y+1,8,2,accent);r(x,y+10,20,1,C);
-            for(let i=0;i<4;i++)r(x+2+i*5,y+12,2,2,I);
-            for(let i=0;i<3;i++)line(x+9+i*3,y+4,x+7+i*3,y+7,W)
-          }
-          r(19,38,10,3,G);star(38,15,G);star(8,8);break
-        }
-        case 'nightfair':{
-          block(6,13,36,27,D);r(9,15,30,19,N);
-          for(const x of [8,36])block(x,14,4,27,B);
-          for(let i=0;i<7;i++){const x=3+i*6;block(x,7,7,9,i%2?R:'#a92544');r(x+1,8,5,2,P);q(x,14,7,i%2?6:5,i%2?R:'#a92544')}
-          bar(3,5,42,4,N,S,I);
-          for(const x of [8,39]){glow(x,20);q(x-4,13,9,13,I,2);q(x-3,14,7,11,R,2);r(x-2,16,3,7,G);r(x-4,20,9,1,D)}
-          for(let j=0;j<4;j++){const x=16+5*j;line(x,29,x-2,21,C);for(let i=0;i<3;i++)q(x-2,21+i*3,4,3,i===1?G:P)}
-          bar(3,28,42,7,B);r(8,33,32,2,G);r(12,35,24,5,R);
-          for(const x of [7,29]){block(x,37,4,7,D);block(x+8,37,4,7,D);bar(x-1,35,14,5,T,M,A)}
-          star(21,12);break
-        }
-        case 'rise':{
-          for(const x of [18,28])line(x,24,x+1,38,D,2);
-          for(let j=0;j<30;j++){
-            const n=Math.round(3+12*Math.sin(j/30*Math.PI)**.65);
-            r(23-n,2+j,n*2+3,2,I);r(24-n,2+j,n*2+1,1,kit);
-            for(const t of [-1,1])r(24+t*Math.round(n*.55)-Math.round(n*.13),j+2,1+Math.round(n*.26),1,accent);
-            r(25-n,j+2,Math.ceil(n*.12),1,'#fffbe693');r(24+Math.round(n*.75),j+2,Math.ceil(n*.25),1,'#19123770')
-          }
-          bar(18,29,13,5,G);block(16,36,17,8,B);bar(15,35,19,4,C);for(let i=0;i<3;i++)r(19+i*4,39,2,4,G);
-          for(const x of [14,34]){q(x-3,37,6,7,I);q(x-2,37,4,6,C);r(x-2,38,4,2,B)}
-          box8(5,36,9,8,R,C);star(23,15);break
-        }
-        case 'champions':{
-          bar(3,38,42,6,X,S,N);bar(10,31,28,9,D,G,I);r(12,33,24,4,kit);r(19,33,10,4,accent);
-          for(const x of [5,40]){
-            block(x-1,35,6,8,B);r(x,36,4,2,C);
-            for(let j=0;j<7;j++){const a=x+2+(x<10?-1:1)*Math.round(2*Math.sin(j/6*3.14)),b=34-j*3;
-              q(a-4,b-2,4,5,K);q(a,b-4,4,6,L);r(a+1,b-3,2,2,Y)}
-          }
-          for(let j=0;j<16;j++){
-            const n=14-(j>>2);r(23-n,14+j,2*n+2,2,I);r(24-n,15+j,n*2,1,B);
-            if(j<7)r(17+j,13+j,14-2*j,1,N);
-            r(25-n,15+j,3,1,G);r(25-n,15+j,1,1,C)
-          }
-          for(const [x,y] of [[10,12],[24,6],[38,12]]){
-            for(let j=0;j<25-y;j++){
-              const u=x+(x===24?0:(x<24?1:-1))*(j>>2),w=Math.min(8,j>>1);
-              r(u-w-2,y+j,w*2+4,1,I);r(u-w-1,y+j,w*2+2,1,B);r(u-w,y+j,w+1,1,G);r(u-w,y+j,1,1,C)
-            }
-            bulb(x,y,C)
-          }
-          r(13,21,22,4,B);r(13,21,22,1,C);r(21,21,6,3,G);r(15,21,2,3,G)
-          bar(11,24,26,8,G,C,B);for(const x of [16,24,32])bulb(x,27,x===24?R:T);
-          star(18,20);star(32,7);break
-        }
-        // gfx7 · 별빛 탐험대. One static 48×48 tile per decoration.
-        case 'dome':{
-          oval(23,23,18,17,I);oval(23,23,17,16,'#5469bf');
-          oval(21,23,14,16,'#788ee2');oval(18,23,10,15,'#a5bfff');
-          r(13,12,3,3,W);r(10,16,2,4,W);
-          for(let i=0;i<8;i++){const x=19+i,y=7+i*2;r(x,y,9,3,I);r(x+2,y+1,6,2,N)}
-          line(26,16,37,5,I,8);line(27,16,38,5,W,6);line(30,18,40,8,X,3);
-          for(let i=0;i<3;i++)line(32+i,5-i,40+i,13-i,I,3);
-          line(34,5,41,12,G,2);line(35,4,42,11,M,2);
-          block(6,24,36,18,X);r(7,25,31,16,S);r(8,25,25,16,'#d5e6ec');
-          bar(3,21,42,6,'#6574bd',W,N);r(7,24,33,1,M);
-          for(const x of [10,16,27,33]){block(x,29,5,7,G);r(x+1,30,2,4,C)}
-          q(20,31,8,10,I,2);r(22,33,4,8,T);r(22,33,1,8,M);r(25,36,1,1,G);
-          bar(3,40,42,5,X,S,N);bar(17,39,14,6,S,W,X);r(18,42,12,1,X);
-          star(6,9);break
-        }
-        case 'sphere':{
-          brass(24,29,12);foot(24,43,24);bar(16,36,16,5,B);
-          oval(24,19,16,16,I);oval(24,19,15,15,G);oval(24,19,13,13,I);
-          oval(24,19,12,12,'#393b7c');oval(22,17,10,10,'#336ac4');
-          oval(20,15,7,7,'#52ade0');r(16,12,4,2,M);r(15,14,2,3,W);
-          for(let i=-14;i<=14;i++){
-            const a=Math.round(Math.sqrt(196-i*i)*.41),x=24+a+Math.round(i*.39),y=19+i;
-            r(x-2,y,4,1,I);r(x-1,y,2,1,i<0?C:G)
-          }
-          for(let i=-20;i<=20;i++){
-            const z=Math.round(Math.sqrt(400-i*i)*.21),x=24+i,y=19+Math.round(i*.42)+z;
-            if(Math.abs(i)>15)r(x,y-2*z-1,1,3,B);
-            r(x,y-1,1,5,I);r(x,y,1,3,B);r(x,y,1,2,G);r(x,y,1,1,C)
-          }
-          bulb(17,4,G);bulb(31,33,G);star(8,9);star(37,14);star(20,25);
-          break
-        }
-        case 'cosmo':{
-          bar(14,20,24,18,X,W,I);r(35,23,4,9,P);
-          for(const x of [15,26]){
-            block(x,33,9,10,S);r(x+1,35,5,5,W);
-            bar(x-1,39,11,6,S,W,N);r(x+1,37,7,2,'#6574bd')
-          }
-          bar(13,20,22,16,S,W,X);r(14,24,17,10,W);
-          block(18,26,12,7,N);r(20,28,3,3,M);r(24,28,4,1,R);r(24,30,4,1,G);
-          bar(33,25,7,12,S,W,X);r(34,27,4,6,W);bar(33,33,8,7,G,C,B);
-          line(7,20,14,27,I,6);line(7,21,14,28,W,4);
-          q(3,15,10,11,I,2);q(4,16,8,9,G,2);r(5,17,3,2,C);r(10,19,3,4,B);
-          q(10,3,28,22,I,4);q(11,4,26,20,S,4);q(12,4,23,18,W,4);
-          q(13,7,22,15,I,3);q(14,8,20,13,'#3a3776',3);q(15,8,18,10,'#4671cd',3);
-          for(let i=0;i<4;i++)r(16+i*2,16-i,3,2,M);
-          r(17,10,5,2,W);r(16,12,2,2,C);star(29,11);
-          bar(35,11,5,8,G,C,B);star(6,7);star(41,22,G);break
-        }
-        case 'rover':{
-          brass(17,10,16);bar(7,5,20,12,S,W,X);block(10,7,14,7,N);
-          for(const x of [13,20]){q(x-2,8,5,5,I);r(x-1,9,3,3,T);r(x-1,9,2,2,W)}
-          r(16,17,2,3,N);r(10,18,1,6,N);bulb(10,18,R);
-          block(30,15,4,14,X);q(25,10,16,6,I);r(26,11,14,4,S);r(27,11,10,2,W);r(29,16,7,2,N);
-          line(33,14,39,6,I,2);bulb(40,6,G);
-          bar(4,23,39,12,B,G,D);bar(5,21,33,11,S,W,X);r(7,25,29,3,G);
-          for(let i=0;i<4;i++)r(13+i*3,24,2,5,N);
-          bulb(6,26,C);bulb(39,27,R);
-          for(const x of [10,24,38]){
-            oval(x,37,7,7,I);oval(x,37,5,5,X);oval(x,37,4,4,N);
-            q(x-2,35,5,5,G);r(x-1,36,2,2,C);r(x-3,31,5,1,S)
-          }
-          break
-        }
-        case 'scope':{
-          for(const x of [7,23,38]){
-            line(21,24,x,41,I,4);line(22,25,x+1,41,B,2);
-            line(22,25,x+1,41,C);q(x-1,41,6,4,I)
-          }
-          line(6,24,25,13,I,5);line(7,25,26,14,S,3);q(4,24,6,6,I);r(5,25,3,2,G);
-          for(let x=11;x<39;x++){
-            const y=20-Math.round((x-11)*.55);
-            r(x,y-2,1,14,I);r(x,y-1,1,12,'#383c91');r(x,y,1,8,'#4b7cec');r(x,y+1,1,2,M)
-          }
-          for(const [x,y] of [[10,19],[29,8],[35,5]]){
-            line(x-1,y-1,x+6,y+10,I,4);line(x,y,x+6,y+10,B,2);line(x,y,x+5,y+8,G,2);r(x,y,3,3,C)
-          }
-          line(39,5,45,15,I,2);line(39,6,44,14,M);
-          bulb(23,24,G);star(34,6);star(9,10,G);star(37,27);break
-        }
-        case 'dish':{
-          bar(12,38,26,6,X,W,N);bar(16,32,17,9,S,W,X);
-          for(const x of [18,22,26])r(x,36,2,3,N);
-          block(21,23,8,12,N);r(22,24,3,10,S);
-          for(let i=0;i<=32;i++){
-            const y=30-i*.76,a=Math.sqrt(256-(i-16)**2),x=i+6;
-            r(x,y-1,1,a+3,I);r(x,y,1,a+1,X);
-            r(x,y,1,a*.73,S);r(x,y,1,a*.43,W)
-          }
-          line(4,29,37,4,I,3);line(5,30,38,5,M);
-          line(8,28,14,7,N,2);line(14,7,35,7,N,2);line(14,7,21,18,I,3);line(15,8,21,17,G);
-          bulb(13,6,R);star(7,9,G);star(39,30);break
-        }
-        case 'saturn':{
-          brass(24,30,11);foot(24,43,22);bar(17,38,14,4,B);
-          oval(24,19,15,15,I);oval(24,19,14,14,'#643781');oval(22,17,12,12,'#9366e0');
-          for(let i=-13;i<=13;i++){
-            const x=24+i,y=19-i*.36;
-            r(x,y-5,1,3,'#e899e1');r(x,y-2,1,2,'#ffd3dd');r(x,y+1,1,2,'#5045a1')
-          }
-          for(let i=-21;i<=21;i++){
-            const x=24+i,h=Math.round(Math.sqrt(441-i*i)*.29),y=Math.round(19-i*.38);
-            if(Math.abs(i)>14){r(x,y-h-2,1,5,I);r(x,y-h-1,1,3,B);r(x,y-h-1,1,1,G)}
-            r(x,y+h-2,1,6,I);r(x,y+h-1,1,4,B);r(x,y+h-1,1,3,G);r(x,y+h,1,1,C)
-          }
-          star(17,11);star(10,28);star(40,6,G);star(37,34,M);break
-        }
-        case 'saucer':{
-          for(let i=0;i<9;i++){
-            r(16-i,25+2*i,17+2*i,3,'#5afedb52');r(21-i,25+2*i,7+2*i,3,'#8ffffa91')
-          }
-          oval(24,42,17,2,T);oval(24,42,13,1,M);water(16,42,10);
-          oval(24,24,17,7,I);oval(24,24,16,6,'#64429c');
-          oval(24,17,13,13,I);oval(24,17,12,12,T);oval(23,16,10,11,M);
-          r(15,11,2,5,W);r(17,9,3,2,W);
-          line(24,15,26,9,K,2);q(24,7,5,4,K);r(25,8,3,2,Y);
-          q(18,12,13,9,K,2);q(19,13,11,8,Y,2);
-          for(const x of [21,26]){r(x,14,2,4,I);r(x,14,1,1,W)}
-          oval(24,23,22,6,I);oval(24,23,21,5,'#7460be');oval(24,22,19,3,'#b7b1ff');
-          for(const x of [7,15,24,33,41])bulb(x,x<10||x>38?23:25,x===24?R:G);
-          star(8,10,G);star(40,14);star(16,36);star(30,33);break
-        }
-        case 'dipper':{
-          foot(24,43,32);bar(14,34,20,7,T,M,A);bar(3,6,42,31,'#514795',M,N);
-          block(6,9,36,24,'#182953');r(8,10,32,2,'#344178');r(7,12,2,18,'#344178');
-          r(37,30,3,2,'#475dac');r(39,26,2,4,'#475dac');
-          const stars=[[11,14],[17,15],[22,19],[27,20],[37,17],[36,25],[29,27]];
-          for(let i=0;i<stars.length;i++){
-            const [x,y]=stars[i],[a,b]=stars[i===6?3:i+1];
-            line(x,y,a,b,'#85ccff')
-          }
-          for(const [x,y] of stars){q(x-2,y-2,5,5,'#ffc34e52');star(x,y,G)}
-          for(const [x,y] of [[11,27],[16,22],[19,29],[26,14],[32,12],[39,28]])r(x,y,1,1,M);
-          r(19,38,10,1,G);break
-        }
-        case 'luna':{
-          brass(22,32,10);foot(22,43,22);
-          for(const [x,y] of [[15,17],[23,25]]){
-            r(x,7,1,y-7,G);glow(x,y);q(x-2,y-2,5,5,B);star(x,y,C)
-          }
-          for(let i=-17;i<=17;i++){
-            const x=21+Math.floor(Math.sqrt(300-i*i)),a=15+Math.round(Math.sqrt(Math.max(0,272-i*i))),y=20+i;
-            r(a-2,y,x-a+4,1,I);r(a-1,y,x-a+2,1,B);r(a-1,y,x-a,1,G);r(a-1,y,2,1,C)
-          }
-          r(12,7,11,1,G);r(14,2,9,1,I);r(14,38,10,1,I);star(36,16);star(41,26,G);star(7,28,M);break
-        }
-        case 'starcat':{
-          oval(24,36,22,8,I);oval(24,36,21,7,'#433974');oval(23,34,20,6,'#7965c7');
-          for(const x of [11,23,35])star(x,x===23?40:38,G);
-          oval(29,26,14,10,I);oval(29,26,13,9,B);oval(27,25,12,8,G);
-          for(const x of [26,31,36]){r(x,18,2,6,B);r(x-1,18,1,3,B)}
-          for(const x of [6,18]){
-            for(let i=0;i<8;i++){r(x,15+i,i+2,1,I);if(i>1)r(x+1,15+i,i-1,1,P)}
-          }
-          q(5,21,22,14,I,3);q(6,22,20,12,G,3);r(11,29,12,5,C);
-          for(const x of [9,18]){r(x,27,5,1,I);r(x+1,28,3,1,I)}
-          r(15,29,2,1,D);r(12,22,2,3,B);r(16,22,2,4,B);r(20,22,2,2,B);
-          q(23,29,18,7,I);q(24,30,16,5,B);r(25,30,13,3,G);r(24,30,4,4,C);r(31,30,2,4,B);
-          star(10,8);star(31,10,G);star(38,5,M);break
-        }
-        case 'rocket':{
-          bar(6,39,36,5,X,W,N);block(16,33,16,8,N);
-          for(const x of [18,23,28])r(x,35,2,5,G);
-          for(let i=0;i<11;i++){
-            const y=24+i;
-            r(13-i*.65,y,22+i*1.3,2,I);r(14-i*.65,y+1,20+i*1.3,2,kit)
-          }
-          for(const x of [7,35]){block(x,34,6,6,kit);r(x+1,35,4,1,accent)}
-          block(14,14,20,22,S);r(15,15,14,19,W);r(16,15,2,18,C);
-          for(let i=0;i<7;i++){
-            const x=23-Math.round(i*1.5);
-            r(x,2+i*2,48-2*x,3,I);r(x+1,3+i*2,46-2*x,2,kit);r(x+2,3+i*2,1,2,accent)
-          }
-          bar(13,12,22,5,kit,accent,N);r(15,30,18,3,kit);r(15,33,18,1,accent);
-          oval(24,23,6,6,I);oval(24,23,5,5,G);oval(24,23,4,4,A);oval(23,22,3,3,T);r(21,20,3,2,W);
-          star(9,18,G);star(36,8);break
-        }
-        // 주말 골목 축제 · 12 static ornaments. Only the visible tiles are painted.
-        case 'carousel':{
-          brass(24,5,36);bar(5,37,38,7,R,G,D);bar(2,35,44,5,G,C,B);
-          for(const x of [4,14,34,42]){r(x,18,2,18,D);r(x,18,1,17,G)}
-          for(let i=0;i<2;i++){
-            const y=i?19:22;
-            const h=(x,b,w,k,c)=>r(i?46-x-w:x,b+y,w,k,c);
-            h(6,3,13,5,I);h(14,0,5,6,I);h(17,2,4,3,I);h(16,-1,2,2,I);
-            h(7,4,10,3,C);h(15,1,3,5,W);h(16,3,4,1,W);h(17,1,1,1,I);
-            h(6,1,5,3,I);h(7,2,3,2,G);h(8,5,2,6,I);h(9,6,1,4,C);h(15,6,2,5,I);h(15,7,1,3,W);
-            h(11,3,4,3,B);h(12,3,2,2,R);h(15,5,3,1,P)
-          }
-          for(let j=0;j<6;j++){
-            const x=20-3*j;
-            r(x-1,5+j*2,50-2*x,4,I);r(x,6+j*2,48-2*x,3,R);
-            r(20-j*2,6+j*2,3+j,3,C);r(25+j,6+j*2,3+j,3,C)
-          }
-          bar(1,14,46,5,G,W,B);
-          for(let i=0;i<7;i++){q(3+i*6,17,6,4,I);r(4+i*6,17,4,3,i%2?W:R)}
-          bulb(24,4,G);star(25,3);break
-        }
-        case 'taco':{
-          bar(3,29,43,10,T,M,A);q(28,19,14,18,I,2);q(29,20,12,16,T,2);
-          block(30,21,10,8,N);r(32,22,6,5,'#80d6ef');r(33,22,2,4,W);r(37,25,2,3,'#5ab3d0');
-          bar(2,14,27,22,T,M,A);block(5,18,21,11,D);r(7,19,17,9,I);
-          for(let i=0;i<4;i++){const x=7+i*4;r(x,24,3,4,[R,G,L,P][i]);r(x+1,22,1,3,C)}
-          bar(2,27,25,5,C,W,B);bar(1,12,29,6,B,G,D);
-          for(let i=0;i<5;i++){q(3+i*5,14,5,6,I);r(4+i*5,13,4,6,i%2?R:C)}
-          oval(16,10,11,7,I);oval(16,10,10,6,G);r(5,11,23,3,I);
-          for(let i=0;i<6;i++){const x=6+i*3;q(x,i%2?6:7,5,4,i%2?L:R)}
-          oval(16,11,9,2,G);r(11,9,7,1,C);r(20,10,2,1,B);r(15,11,2,1,B);
-          r(6,32,21,1,C);r(31,30,4,1,D);r(42,30,3,3,G);r(41,35,5,2,S);
-          for(const x of [11,36]){oval(x,39,5,5,I);oval(x,39,3,3,S);r(x-1,38,3,3,N);r(x-1,38,1,1,W)}
-          break
-        }
-        case 'soda':{
-          bar(10,4,28,40,D,G,I);bar(9,4,25,39,R,P,D);r(11,6,1,32,P);r(35,7,1,30,R);
-          block(12,8,20,19,M);r(13,9,18,17,'#e1faff');
-          for(let i=0;i<2;i++){
-            const y=10+i*8;
-            for(let j=0;j<4;j++){
-              const x=14+j*4,c=[T,R,B,'#8e51a2',R,L,T,B][j+i*4];
-              r(x+1,y,1,2,N);r(x,y+2,3,4,c);r(x+1,y+3,2,1,W)
-            }
-            r(13,y+6,18,1,N);r(13,y+7,18,1,S)
-          }
-          r(13,28,8,2,C);r(13,30,4,1,G);block(25,27,7,6,X);r(27,29,3,1,G);r(28,31,2,1,L);
-          block(13,34,17,6,N);r(14,35,15,2,I);r(15,38,13,1,X);
-          for(let j=0;j<4;j++)r(35,31+2*j,2,1,I);
-          star(11,8);break
-        }
-        case 'vinyl':{
-          bar(6,22,36,21,D,G,I);r(10,28,28,11,N);r(13,30,23,8,I);
-          for(let i=0;i<8;i++){r(12+i*3,32-i%3,2,6+i%3,[R,G,T,S,'#e680ae'][i%5]);r(12+i*3,34,2,1,C)}
-          for(const x of [7,36]){block(x,10,5,31,B);r(x+1,11,1,27,C)}
-          bar(5,7,38,7,T,M,A);
-          for(const x of [8,37]){r(x,9,3,3,G);r(x,9,2,1,W)}
-          oval(24,14,13,13,I);oval(24,14,11,11,N);oval(24,14,10,10,I);oval(24,14,8,8,N);oval(24,14,7,7,I);
-          for(let i=0;i<3;i++){line(15+i,10-i,19+i,12-i,X);line(29+i,18-i,32+i,20-i,X)}
-          line(17,8,20,10,S);line(30,17,32,18,S);oval(24,14,5,5,R);oval(24,14,3,3,G);r(23,13,3,3,I);star(20,5);
-          bar(2,24,44,6,T,M,A);r(7,26,31,1,C);break
-        }
-        case 'popcorn':{
-          block(10,11,26,21,'#8acae4');r(12,14,21,15,'#cce8e3');r(14,14,3,10,W);r(30,14,1,16,W);
-          for(let j=0;j<4;j++)for(let i=0;i<6;i++){
-            const x=13+i*4+j%2,y=18+j*3+(i-3)**2/3;
-            q(x-2,y-2,5,5,B);q(x-1,y-2,4,4,(j+i)%3?G:C);r(x,y-1,1,1,W)
-          }
-          for(const x of [9,34]){block(x,12,4,20,R);r(x+1,14,1,16,P)}
-          bar(7,6,32,8,R,G,D);bar(5,12,36,5,G,C,B);
-          for(let i=0;i<5;i++)q(10+i*5,7,3,5,i%2?G:W);
-          bulb(23,5,G);r(37,29,8,3,I);r(39,29,5,1,G);
-          bar(9,29,29,11,R,G,D);bar(7,28,33,5,G,W,B);
-          for(const x of [14,33]){oval(x,40,5,5,I);oval(x,40,3,3,G);r(x-1,39,3,3,D);r(x,40,1,1,W)}
-          r(20,34,7,3,C);r(23,34,1,3,P);break
-        }
-        case 'kickball':{
-          foot(24,44,14);line(23,21,27,32,I,2);line(28,32,23,41,I,2);line(27,32,23,39,C);
-          const tail=(x,d)=>{line(24,27,x,32,I,6);line(x,32,x+d,36,I,6);line(25,28,x+1,33,kit,4);line(x+1,33,x+d+1,37,kit,4);line(x+2,34,x+d+1,37,accent)};
-          tail(15,-6);tail(30,4);q(21,26,8,7,I);q(22,27,6,5,accent);
-          oval(24,15,14,14,I);oval(24,15,12,12,S);oval(23,14,11,11,W);
-          for(const [x,y] of [[24,5],[13,12],[17,24],[31,24],[35,12]]){
-            line(24,15,x,y,I);q(x-3,y-3,7,6,I,2)
-          }
-          q(19,11,10,9,I,2);r(22,10,4,2,I);r(22,19,4,1,I);r(21,12,4,2,N);
-          star(12,8);star(39,25,G);break
-        }
-        case 'jerseys':{
-          for(const x of [5,42]){brass(x,10,31);foot(x,43,8)}
-          bar(1,6,46,8,B,G,D);
-          for(let i=0;i<7;i++){const x=3+i*6;q(x,8,6,8,I);r(x,7,6,7,i%2?C:kit);r(x+1,8,3,1,i%2?W:accent)}
-          for(let j=0;j<2;j++){
-            const x=15+18*j,p=j?accent:kit,s=j?kit:accent;
-            r(x,15,2,5,I);q(x-6,18,13,8,I);q(x-9,20,19,9,I,2);r(x-6,24,13,12,I);
-            r(x-5,20,11,14,p);r(x-7,21,15,6,p);r(x-3,19,7,2,s);r(x-2,19,5,1,I);
-            r(x-7,25,2,2,s);r(x+6,25,2,2,s);r(x-5,32,11,2,s);
-            if(j){r(x-3,22,2,10,s);r(x+2,22,2,10,s);r(x-4,23,4,2,G)}
-            else{line(x-5,23,x,27,s,2);line(x,27,x+5,23,s,2);r(x+2,22,2,2,G)}
-          }
-          bar(2,36,44,7,B,C,D);r(7,39,34,1,D);break
-        }
-        case 'drum':{
-          line(13,35,9,43,I,3);line(34,35,38,43,I,3);
-          oval(26,27,16,16,I);oval(26,27,14,14,kit);r(21,12,10,31,kit);
-          for(let i=0;i<4;i++)line(34,17+i*5,40-i,19+i*5,accent,2);
-          oval(21,27,16,16,I);oval(21,27,14,14,G);oval(21,27,12,12,D);oval(21,27,11,11,C);oval(20,26,9,9,W);
-          for(let i=0;i<3;i++)r(13+i*6,23,4,9-i%2*3,i===1?accent:kit);
-          for(const [x,y] of [[21,14],[8,27],[34,27],[21,40]])q(x-1,y-1,3,3,N);
-          for(let j=0;j<2;j++){
-            const a=j?35:11,b=j?15:31;
-            line(a,5,b,18,I,4);line(a+1,5,b+1,19,B,2);line(a+1,5,b+1,19,C);
-            oval(a+1,5,4,4,I);oval(a+1,5,3,3,R);r(a,3,2,2,C)
-          }
-          break
-        }
-        case 'arcade':{
-          const v='#7b56a3',p='#ff84b3',u='#472e6a';
-          block(12,6,26,38,u);bar(9,5,24,39,v,p,I);bar(7,3,31,10,u,p,N);r(9,5,27,5,I);
-          for(let i=0;i<3;i++){r(12+8*i,7,6,1,i===1?C:p);r(14+8*i,6,2,3,i===1?W:p)}
-          block(11,13,21,15,M);r(13,15,17,11,'#113152');
-          for(const x of [15,20,25]){r(x,16,3,2,p);r(x-1,17,1,2,p);r(x+3,17,1,2,p)}
-          r(21,20,1,4,C);r(20,22,3,3,W);r(18,24,7,1,M);
-          r(34,14,2,12,p);r(35,27,1,14,v);bar(6,27,28,7,u,p,I);r(8,29,24,1,M);
-          r(13,26,2,5,I);bulb(14,26,R);r(22,30,3,2,G);r(27,30,3,2,P);
-          block(15,35,12,7,N);r(17,37,4,1,G);r(23,37,2,3,P);star(34,5);break
-        }
-        case 'reef':{
-          block(4,11,40,31,N);block(6,13,36,24,'#125e9a');
-          r(7,14,34,12,'#1c9cc5');r(7,14,34,6,'#42cae3');water(8,16,11);water(24,16,8);
-          for(const [x,y] of [[12,31],[35,29]]){
-            line(x,y+5,x,y-3,'#e25882',3);line(x+1,y+1,x-3,y-2,'#ff9099',2);
-            line(x+1,y+2,x+5,y-2,'#ff9099',2);r(x+4,y-4,2,3,'#ffc4bf');r(x-3,y-3,2,3,'#ffc4bf')
-          }
-          for(let i=0;i<9;i++){const x=9+i*4;oval(x,35,2,1,i%2?G:C)}
-          q(9,20,6,8,I);r(10,21,3,6,P);r(12,23,4,3,R);
-          oval(22,24,10,6,I);oval(22,24,9,5,'#ff7c21');
-          r(18,20,2,9,W);r(19,23,2,4,W);r(24,20,2,9,W);r(23,22,2,5,W);r(27,22,3,3,I);r(27,22,1,1,W);
-          for(const [x,y] of [[33,21],[36,18],[19,31]]){r(x,y,2,2,W);r(x+1,y+1,1,1,T)}
-          bar(2,8,44,6,X,M,I);bar(2,36,44,8,N,S,I);r(11,39,26,2,M);star(7,15);break
-        }
-        case 'pumpkin':{
-          // basket arch
-          for(let j=0;j<5;j++){
-            const a=17-j;
-            for(let i=-a;i<=a;i++)r(24+i,25-Math.round(Math.sqrt(a*a-i*i)),2,3,[I,G,C,B,I][j])
-          }
-          const squash=(x,y,s)=>{
-            oval(x,y,s+1,s,I);oval(x,y,s,s-1,R);
-            for(let j=-1;j<2;j++){oval(x+j*(s-3),y,3,s-1,D);oval(x-1+j*(s-3),y,2,s-2,'#fa8429');r(x-2+j*(s-3),y-s+3,2,3,G)}
-            line(x,y-s+2,x+2,y-s-3,K,3);r(x+1,y-s-2,1,4,L);q(x-6,y-s-2,6,3,Y)
-          };
-          squash(22,23,8);squash(11,29,7);squash(35,28,7);
-          bar(7,31,34,13,B,G,D);
-          for(let j=0;j<3;j++)for(let i=0;i<5;i++)r(8+i*6+j%2*3,34+j*3,5,2,j%2?D:G);
-          bar(4,30,40,6,D,G,I);tuft(7,40);tuft(40,41);break
-        }
-        case 'mill':{
-          for(let j=0;j<5;j++){r(17-j,15+j*5,15+2*j,6,I);r(18-j,15+j*5,13+2*j,6,C);r(28+j,15+j*5,3,6,B)}
-          bar(12,37,25,6,B,C,D);block(19,28,11,12,D);r(21,30,3,9,B);r(26,33,2,2,G);
-          for(let j=0;j<6;j++){r(22-2*j,7+2*j,5+4*j,4,I);r(23-2*j,8+2*j,3+4*j,3,R)}
-          for(const [a,b] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
-            line(24,18,24+a*14,18+b*14,I,2);
-            for(let j=0;j<6;j++)line(24+a*5+b*j,18+b*5-a*j,24+a*13+b*j,18+b*13-a*j,j===0||j===5?I:j===1?D:j===3?C:G,2);
-            for(const j of [5,9,13])line(24+a*j,18+b*j,24+a*j+b*5,18+b*j-a*5,D)
-          }
-          oval(24,19,4,4,I);oval(24,19,3,3,G);r(23,18,2,2,D);
-          for(const x of [5,10,14,34,39,43]){tuft(x,42);r(x,36,1,6,K);q(x-2,34,5,5,x%2?R:G);r(x-1,35,1,2,C)}
-          break
-        }
-        case 'plinth':
-          bar(4,37,40,7,X,S,N);bar(8,32,32,7,S,C,X);
-          block(11,18,26,15,X);r(13,18,19,14,S);r(14,19,2,13,C);r(32,19,1,13,N);r(13,19,22,3,'#24254450');
-          block(17,23,14,8,D);r(18,24,12,6,G);r(19,24,10,1,C);r(20,26,8,1,B);r(21,28,6,1,B);
-          bar(8,15,32,6,B,C,D);bar(5,11,38,7,S,W,X);
-          r(8,10,32,2,C);r(11,8,26,2,I);r(10,10,28,1,X);r(12,9,24,1,S);
-          tuft(8,41);tuft(39,40);fleur(41,37,R);break;
-        case 'bunting':
-          pier(5);pier(42);
-          for(let j=0;j<2;j++){
-            for(let t=0;t<38;t++)r(5+t,10+j*13+Math.sin(t/37*Math.PI)*(6-j*3),1,2,I);
-            for(let i=0;i<5;i++){
-              const x=8+i*7,y=11+j*13+Math.round(Math.sin((x-2)/37*Math.PI)*(6-j*3)),c=[kit,accent,C][(i+j)%3];
-              for(let z=0;z<4;z++){r(x+z,y+z*2,7-z*2,3,I);if(z<3)r(x+z+1,y+z*2,5-z*2,2,c)}
-              r(x+1,y,4,1,'#fffffe70')
-            }
-          }
-          break;
-        case 'mural':case 'fanwall':{
-          const fan=id==='fanwall';
-          block(3,11,42,31,D);for(let j=0;j<7;j++)for(let i=0;i<5;i++)r(4+i*8,13+j*4,7,3,(i+j)%3?'#ba5b3e':'#d27751');
-          bar(1,8,46,5,B,C,D);bar(2,38,44,6,X,S,N);
-          if(!fan){
-            block(6,14,36,23,A);r(8,16,32,17,T);r(8,17,32,3,M);
-            for(let i=0;i<4;i++){r(8,24+3*i,32,2,i%2?K:kit);r(10,17+i*3,1,3,C);r(37,17+i*3,1,3,C)}
-            oval(24,25,10,10,I);oval(24,25,9,9,S);oval(23,24,8,8,W);
-            for(const [x,y] of [[22,23],[16,21],[25,16],[30,24],[24,30],[17,29]])q(x,y,5,5,I);
-            star(35,20)
-          }else{
-            r(6,16,36,19,N);
-            for(let i=0;i<10;i++){const y=16+i*2;r(8+(i%3)*2,y+2,26-i,2,i%3?kit:accent)}
-            for(let i=0;i<2;i++){const c=i?'#ff684b':I,s=i?0:2;
-              q(14-s,17-s,9+2*s,8+2*s,c,2);q(25-s,17-s,9+2*s,8+2*s,c,2);
-              for(let j=0;j<10;j++)r(14+j-s,23+j,20-2*j+2*s,1+s,c)}
-            r(16,19,4,2,C);r(27,19,3,1,P);star(10,28);star(38,23,G);r(24,32,1,3,R)
-          }
-          tuft(5,41);tuft(41,42);break
-        }
-        case 'arch':
-          for(let i=0;i<2;i++){const x=i?39:9;brass(x,20,18);pot(x)}
-          for(let j=0;j<31;j++){const x=9+j,y=22-Math.sqrt(225-(j-15)**2);r(x-2,y,5,5,I);r(x-1,y,3,3,B)}
-          for(const [x,y] of [[9,30],[8,22],[11,15],[16,10],[23,7],[30,8],[36,13],[39,20],[39,28]]){
-            oval(x,y,6,5,K);oval(x-1,y-1,5,4,L);r(x-3,y-4,3,2,Y);fleur(x-2,y,y%3?'#ff8eaa':C);fleur(x+2,y+2,y%2?W:'#ee4b69')
-          }
-          bulb(24,14,G);break;
-        case 'bench':
-          tuft(7,39);tuft(40,40);
-          for(const x of [8,34]){block(x,16,5,26,N);r(x+1,17,1,23,S);r(x-2,40,9,3,I)}
-          for(const y of [13,20]){bar(5,y,38,7,'#cc7337','#ffd18a',D);r(9,y+3,2,2,I);r(37,y+3,2,2,I)}
-          bar(3,28,42,8,B,'#ffc988',D);r(6,31,36,1,D);
-          for(const x of [3,39]){block(x,24,6,9,N);r(x+1,25,4,2,G)}
-          block(26,12,9,24,kit);r(27,14,7,3,accent);r(27,24,7,3,accent);r(27,30,7,2,accent);for(let i=27;i<=33;i+=2)r(i,35,1,3,C);
-          break;
-        case 'gaslamp':
-          brass(24,8,35);foot(24,44,16);bar(18,34,13,5,B);bar(19,7,11,4,B);bulb(24,5,G);
-          for(const x of [10,38]){line(24,30,x,22,I,2);line(24,29,x,21,B);smallLamp(x,15)}
-          bar(20,21,9,5,B);break;
-        case 'lantern':
-          brass(11,8,34);foot(11,44,15);line(11,22,24,9,I,3);line(12,22,25,9,B);
-          bar(5,6,35,5,B);bulb(11,4,G);r(29,10,2,7,I);glow(30,25);
-          bar(23,14,14,6,B);q(20,17,20,19,I,3);q(21,18,18,17,'#ab2935',3);q(23,18,13,17,R,2);q(25,18,8,17,'#ff8744',2);r(26,20,3,12,G);
-          for(let i=20;i<34;i+=4)r(22,i,16,1,'#82223694');
-          bar(23,34,14,5,B);for(let i=-2;i<=2;i++)r(30+i,39,1,4-(i%2),i%2?G:R);break;
-        case 'beacon':
-          for(let i=0;i<2;i++){line(18+i*11,20,15+i*17,41,I,3);line(19+i*11,20,16+i*17,41,S)}
-          for(let i=0;i<2;i++){line(18,24+8*i,30,32+8*i,N,2);line(29,24+8*i,17,32+8*i,X)}
-          foot(24,44,28);bar(12,21,24,5,X,S,N);q(6,4,36,19,I,2);r(7,5,34,16,N);
-          for(let i=0;i<5;i++)for(let j=0;j<3;j++){const x=9+i*6,y=6+j*5;r(x,y,5,4,G);r(x+1,y,3,3,W)}
-          star(13,5);star(38,18);break;
+	function coinStudio(Y){
+	  let box=null,d=null,tab='A',cfg={},owner='',key='',raw='',locked=false,version='',undo=null,photoRow=null,
+		  slot=0,pick='base',peek=0,confirmSlot=-1,compare=false,origin=null,homeKey='',visibleMode='',playing=false;
+	  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+	  const fmt=v=>v!=null&&v!==''&&Number.isFinite(+v)?Number(v).toLocaleString('ko-KR'):'—';
+	  const titles={A:'마을 꾸미기',I:'풍경 보관함',F:'사진관',J:'관중 직조소',H:'마을 타임랩스'};
+	  const bt=(a,t,k='')=>'<button type="button" data-pc="'+esc(a)+'" class="pcb '+esc(k)+'">'+esc(t)+'</button>';
+	  const clone=x=>JSON.parse(JSON.stringify(x));
+	  const scope=townScope;
+	  // gfx8 · points in the same 900 × 563 coordinate system as townLight.
+	  const mounts8={mast8:[10,13],pennant8:[10,13],scarf8:[11],seat8:[11],portal8:[12],corner8:[14]};
+	  const slots=[['광장',686,474,44],['입구',363,413,31],['가로수길',583,337,33],['공원',642,463,40],
+		['원정로',623,309,30],['거리',71,376,32],['상점',237,421,28],['시장길',138,489,38],['매표소',407,390,32],['기념길',724,488,29],
+		['서쪽 지붕'],['응원석'],['정문'],['동쪽 지붕'],['코너']];
+	  const stadium8={
+		standard:[[207,205,51],[275,248,68],[300,418,66],[471,190,51],[181,300,24]],
+		large:[[185,196,49],[277,228,71],[320,420,66],[459,166,48],[200,278,24]],
+		small:[[396,205,43],[428,239,54],[300,425,66],[478,214,43],[143,289,24]]
+	  };
+	  const sites9=[[730,414,37],[206,403,26],[575,407,28],[680,417,32],[428,373,27],[32,403,29],[165,401,26],[91,470,31],[310,393,25],[847,439,25],
+		[209,197,45],[376,229,52],[251,381,51],[450,193,44],[221,300,19]];
+	  const site8=(i,p=city.value?.park,current=true)=>current&&red9()&&p==='small'?sites9[i]:i>=10?(stadium8[p]||stadium8.standard)[i-10]:slots[i].slice(1);
+	  // deco10 · positions in the same 900 × 563 plane as the two home plates.
+	  const pavements10=[
+		[[686,465],[355,426],[449,464],[643,465],[600,461],[38,353],[237,412],[131,386],[404,404],[760,491]],
+		[[719,427],[224,396],[580,449],[673,441],[446,433],[34,410],[160,425],[83,426],[318,392],[844,447]]
+	  ];
+	  // Clear the old pedestrians, steps and foreground roofs on each plate.
+	  const curbs11=[
+		[[685,467],[389,411],[469,471],[626,465],[628,470],[42,348],[248,418],[139,383],[404,404],[759,493]],
+		[[720,434],[241,397],[586,468],[663,431],[457,437],[35,419],[157,426],[88,431],[318,392],[795,444]]
+	  ];
+	  function point10(n,id,park=city.value?.park,current=true){
+		const site=site8(n,park,current);
+		if(+n<10&&isDeco11(id)){
+		  const red=current&&red9()&&park==='small';
+		  return [...curbs11[red?1:0][n],art11[id][2].length]
+		}
+		if(+n>=10||!useSheet10(id))return site;
+		const red=current&&red9()&&park==='small';
+		let [x,y]=pavements10[red?1:0][n];
+		// A stain belongs wholly on the paving, never on a wall or a grass verge.
+		if(id==='puddle10'){
+		  const apron=red?{0:[724,426],2:[583,459],3:[678,423],4:[449,435],5:[49,414],7:[86,426],8:[310,396],9:[793,439]}:
+			{0:[685,474],2:[407,458],3:[642,457],4:[605,468],5:[36,356],7:[129,390],8:[404,406],9:[742,488]};
+		  [x,y]=apron[n]||[x,y]
+		}
+		return [x,y,Math.max(12,40-cells10[id][2])]
+	  }
+	  let closeup8=false;
+	  const zoom8=()=>(tab==='M'||tab==='A')&&closeup8;
+	  function lens8(m){
+		if(tab==='A'&&!zoom8()||tab==='I')return [0,tab==='A'&&slot>=10?106:144,900,373];
+		if(!zoom8())return [0,0,900,563];
+		const [x,y,s]=point10(slot,pick),w=slot>=10?275:245,h=tab==='A'?w*430/1100:w*9/16;
+		return [Math.max(0,Math.min(900-w,Math.round(x-w*.5))),Math.max(0,Math.min(563-h,Math.round(y-s*.45-h*.52))),w,h]
+	  }
+	  function badge8(){
+		const img=by('ptBadge')?.querySelector('img');
+		return img?.isConnected&&img.complete&&img.naturalWidth&&!img.hidden?img:null
+	  }
+	  function stadiumPiece8(g,id,size,print=false,park='standard',icon=false){
+		const kit=root?.style.getPropertyValue('--shirt')||'#0a7866',alt=trimFor(kit,d.color2),I='#162135',W='#fff4d5',G='#f7c061',C='#d9e7ea',S='#647288';
+		const text=kitLum(kit)>.28?I:W,edge=Math.abs(kitLum(kit)-kitLum(alt))<.14?text:alt;
+		const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+		const shield=(x,y,w)=>{
+		  const logo=!print&&badge8();
+		  r(x-1,y-1,w+2,w+2,I);r(x,y,w,w,W);r(x+1,y+1,w-2,w-2,kit);
+		  if(logo){
+			const ratio=(w-3)/Math.max(logo.naturalWidth,logo.naturalHeight),a=Math.round(ratio*logo.naturalWidth),b=Math.round(ratio*logo.naturalHeight);
+			g.drawImage(logo,x+Math.round((w-a)/2),y+Math.round((w-b)/2),a,b)
+		  }else{
+			const name=by('ptBadge')?.querySelector('.pt-monogram')?.textContent||'FC';
+			g.fillStyle=text;g.font='900 13px "Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';
+			g.fillText(name,x+w/2,y+w/2,w-4)
+		  }
+		};
+		g.save();g.imageSmoothingEnabled=false;g.scale(size/64,size/64);
+		if(id==='mast8'||id==='pennant8'){
+		  const crest=id==='mast8';
+		  r(6,59,14,4,I);r(8,58,10,2,G);r(10,5,5,55,I);r(11,6,2,53,C);
+		  r(9,2,7,6,I);r(10,3,5,4,G);r(10,3,3,2,W);
+		  if(crest){
+			for(let i=0;i<45;i++){
+			  const x=15+i,y=9+Math.round(2*Math.sin((i-6)*.145));
+			  r(x,y-1,1,35,I);r(x,y,1,33,kit);r(x,y+1,1,3,edge);r(x,y+29,1,3,edge);
+			  if(i<6||i>26&&i<32)r(x,y,1,33,'#11223a33');
+			  if(i>35)r(x,y,1,33,'#fff8ed24')
+			}
+			shield(24,14,25)
+		  }else{
+			for(let i=0;i<44;i++){
+			  const y=9+Math.floor(i*.32),h=34-2*Math.floor(i*.32);
+			  r(15+i,y,1,h,I);r(15+i,y+2,1,h-4,i<11||i>=21&&i<=27?edge:kit)
+			}
+		  }
+		}else if(id==='portal8'){
+		  for(const x of [2,51]){
+			r(x,26,11,37,I);r(x+1,26,9,36,kit);r(x+1,27,2,34,edge);
+			for(const y of [31,52,56])r(x+1,y,9,2,G);r(x-2,60,15,4,I);r(x-1,60,13,2,S)
+		  }
+		  for(let x=0;x<64;x++){
+			const y=11+Math.round((x-32)**2*.014);
+			r(x,y,1,15,I);r(x,y+1,1,12,kit);r(x,y+1,1,2,edge);r(x,y+11,1,2,G);
+			if(x%5===1)r(x,y+6,2,2,W)
+		  }
+		  shield(16,0,32)
+		}else if(id==='scarf8'||id==='seat8'){
+		  g.translate(0,icon?-16:0);
+		  const seats=id==='seat8',h=seats?18:14;
+		  for(let x=1;x<63;x++){
+			const y=42+Math.round((x-32)*(park==='small'?.083:-.18));
+			r(x,y,1,h,I);r(x,y+1,1,h-2,kit);r(x,y+1,1,2,edge);r(x,y+h-3,1,2,edge);
+			if(!seats){
+			  if(x%14<6)r(x,y+3,1,h-6,edge);
+			  if(x%7<4)r(x,y+h,1,3,G);
+			}else{
+			  const col=Math.floor((x-17)/3),glyph=[31,16,30,16,16],letter=[31,16,16,16,31];
+			  for(let j=0;j<5;j++)if(col>=0&&col<=10&&col!==5&&((col<5?glyph:letter)[j]&(16>>(col%6))))r(x,y+4+2*j,1,2,text)
+			}
+		  }
+		}else{
+		  for(const [x,y] of [[9,16],[33,4]]){
+			r(x-4,y+39,11,3,'#12203691');r(x,y,4,40,I);r(x+1,y,2,39,W);
+			r(x+3,y,24,17,I);r(x+3,y+1,22,15,kit);r(x+3,y+2,22,4,edge);
+			r(x+4,y+9,9,5,edge);r(x+17,y+9,6,5,edge)
+		  }
+		}
+		g.restore()
+	  }
+	  // deco10 · one lossless sheet, eight columns. [cell, ink left, top, width, height].
+	  // Native foot (32,40) includes the original material-specific contact shadow.
+	  const cells10={
+		'display10':[0,15,15,35,31],'stone10':[1,15,6,36,40],'turn10':[2,14,9,34,38],
+		'rail10':[3,17,9,32,37],'puddle10':[4,15,36,31,9],'mower10':[5,11,19,38,28],
+		'medic10':[6,11,17,41,29],'umbrella10':[7,21,11,23,34],'barrel10':[8,23,14,20,31],
+		'nest10':[9,19,9,23,36],'chestnut10':[10,14,13,34,34],'gram10':[11,16,4,30,42],
+		'kilns10':[12,14,12,36,35],'bridge10':[13,11,16,42,30],'tower10':[14,9,2,42,45],
+		'milk10':[15,16,17,36,29],'crossing10':[16,12,6,41,41],'wet10':[17,14,37,35,7],
+		'sign':[18,18,14,31,33],'arch':[19,16,7,37,38],'awning':[20,14,8,38,38],
+		'base':[21,19,24,31,21],'beacon':[22,24,9,17,35],'bed-fall':[23,19,25,31,20],
+		'bed-summer':[24,19,25,31,20],'bed-winter':[25,19,25,31,20],'bed':[26,19,24,31,21],
+		'bench':[27,18,24,30,22],'bike':[28,21,23,28,22],'blossom':[29,16,4,32,39],
+		'bunting':[30,18,18,33,29],'busstop':[31,12,13,40,34],'drum':[32,25,24,20,19],
+		'fir':[33,20,3,25,40],'fountain':[34,17,15,31,30],'gaslamp':[35,29,11,10,33],
+		'honey':[36,19,15,27,30],'jerseys':[37,13,7,41,40],'kickball':[38,25,9,15,35],
+		'lantern':[39,26,16,13,27],'lights':[40,18,15,33,32],'lime':[41,16,5,33,38],
+		'mailbox':[42,28,26,11,18],'maple':[43,18,4,28,39],'mural':[44,16,18,36,28],
+		'nightfair':[45,16,12,35,34],'phone':[46,22,14,21,31],'plinth':[47,18,25,29,21],
+		'pond':[48,13,27,40,19],'popcorn':[49,18,14,29,32],'pumpkin':[50,17,23,28,20],
+		'pup':[51,21,27,28,17],'rocket':[52,24,15,20,30],'soda':[53,23,18,18,27],
+		'taco':[54,4,8,55,39],'wheel':[55,15,2,33,45]
+	  };
+	  const has10=id=>Object.hasOwn(cells10,id);
+	  let image10=null,task10=null,failed10=false;
+	  // A missing sheet must not hide an older owner's procedural artwork.
+	  const useSheet10=id=>has10(id)&&(!failed10||collection10.some(o=>o.id===id));
+	  let root10=null;
+	  function unhook10(){if(root10)for(const type of ['pointerdown','pointermove','keydown'])root10.removeEventListener(type,wake10);root10=null}
+	  function wake10(ev){if(!ev.isTrusted||document.hidden)return;unhook10();load10()}
+	  function hook10(){
+		if(!root||root===root10)return;
+		unhook10();root10=root;
+		for(const type of ['pointerdown','pointermove','keydown'])root.addEventListener(type,wake10,{passive:true})
+	  }
+	  function load10(){
+		if(task10)return task10;
+		if(!d||live()||visibleMode!=='map'||!root?.isConnected)return null;
+		task10=new Promise(resolve=>{
+		  const img=new Image();img.decoding='async';
+		  img.onload=()=>resolve(img.naturalWidth===512&&img.naturalHeight===336?img:null);
+		  img.onerror=()=>resolve(null);img.src='/pt-deco10.webp'
+		}).then(img=>{
+		  image10=img;failed10=!img;homeKey='';
+		  if(!d||!root?.isConnected||live()||visibleMode!=='map'||!S.data||scope(S.data)!==owner)return img;
+		  home();
+		  if(box?.open&&['A','I','M'].includes(tab))repaint();
+		  return img
+		});
+		return task10
+	  }
+	  function caption10(id,state=d){
+		if(id!=='rail10'&&id!=='stone10'||!state||previewOnly9()||live()||!S.data||scope(state)!==scope(S.data))return '';
+		return world.inscription10(state,id)
+	  }
+	  function stamp10(data){
+		if(!data||visibleMode!=='map'||!cfg.slots||!root||playing)return '';
+		const ids=Object.values(cfg.slots);
+		if(box?.open)ids.push(tab==='M'?miniId:pick);
+		if(!ids.includes('rail10')&&!ids.includes('stone10'))return '';
+		return [ids.includes('rail10')?caption10('rail10',data):'',ids.includes('stone10')?caption10('stone10',data):''].join('|')
+	  }
+	  function description10(o){
+		const text=caption10(o.id);
+		return text?(o.id==='stone10'?'시즌 최종 기록 · ':'다음 원정 · ')+text:o.detail
+	  }
+	  function variant10(id,v){
+		if(id==='puddle10'&&v.effect==='rain')return 'wet10';
+		return id==='bed'&&has10('bed-'+v.s)?'bed-'+v.s:id
+	  }
+	  // Marker pixels are reserved for woven material. Pull highly saturated colours
+	  // back to the same neighbourhood as the roofs, preserving hue and lightness.
+	  function cloth10(col){
+		const rgb=kitRGB(col),hi=Math.max(...rgb),lo=Math.min(...rgb),m=(hi+lo)/2;
+		const f=hi===lo?1:Math.min(1,1.42*Math.min(m,255-m)/(hi-lo));
+		return rgb.map(c=>Math.round(m+(c-m)*f))
+	  }
+	  function texture10(id,v,current=true){
+		const ref=variant10(id,v),[n]=cells10[ref];
+		const tile=document.createElement('canvas');tile.width=64;tile.height=48;
+		const g=tile.getContext('2d');g.imageSmoothingEnabled=false;
+		g.drawImage(image10,n%8*64,Math.floor(n/8)*48,64,48,0,0,64,48);
+		if(['jerseys','bunting','sign','drum','kickball','pup','mural','rocket'].includes(id)){
+		  const raw=root.style.getPropertyValue('--shirt').trim(),kit=/^#[a-f0-9]{6}$/i.test(raw)?raw:'#b7293c';
+		  const mid=cloth10(kit),alt=cloth10(trimFor(kit,d.color2));
+		  const light=mid.map((c,i)=>Math.round(c*.65+[255,238,203][i]*.35)),dark=mid.map((c,i)=>Math.round(c*.63+[58,30,48][i]*.37));
+		  const pixels=g.getImageData(0,0,64,48),p=pixels.data;
+		  for(let j=0;j<p.length;j+=4){
+			if(p[j+3]!==255)continue;
+			const tag=(p[j]<<16)|(p[j+1]<<8)|p[j+2];
+			const rgb=tag===0xff00ff?mid:tag===0xff55ff?light:tag===0xaa00aa?dark:tag===0x00ffff?alt:null;
+			if(rgb)p.set(rgb,j)
+		  }
+		  g.putImageData(pixels,0,0)
+		}
+		const text=current&&caption10(id);
+		if(text){
+		  g.fillStyle='#ffeecb';
+		  if(id==='stone10'){
+			// A 3×5 engraving of the opening year. The full season and rank are in the shop.
+			const digits=[31599,11415,29671,29647,23497,31183,31215,29257,31727,31695];
+			for(let i=0;i<4;i++)for(let j=0;j<15;j++)if(digits[+text[i]]&(1<<(14-j)))
+			  g.fillRect(22+4*i+j%3,24+i+Math.floor(j/3),1,1)
+		  }else{
+			g.save();g.transform(1,-.29,0,1,32,25.5);g.textAlign='center';g.textBaseline='middle';
+			g.font='bold 8px "Malgun Gothic",sans-serif';
+			const chars=Array.from(text);let name=text;
+			if(g.measureText(name).width>24){
+			  while(chars.length>1&&g.measureText(chars.join('')+'…').width>24)chars.pop();
+			  name=chars.join('')+'…'
+			}
+			g.fillText(name,0,0,24);g.restore()
+		  }
+		}
+		return tile
+	  }
+	  function icon10(g,id,x,y,size){
+		if(!task10&&box?.open)load10();
+		if(!image10)return;
+		const v=world.weather13(),[,l,t,w,h]=cells10[variant10(id,v)],s=(size-6)/Math.max(w,h);
+		const width=Math.round(w*s),height=Math.round(h*s);
+		g.save();g.imageSmoothingEnabled=false;
+		g.drawImage(texture10(id,v),l,t,w,h,Math.round(x+(size-width)/2),Math.round(y+(size-height)/2),width,height);
+		g.restore()
+	  }
+	  // quiet11 · native 900×563 art. Each row is one pixel high, with separate foot contacts.
+	  const ink11={c:'#ffeecb',o:'#e6ad62',p:'#ffda95',r:'#ca583c',h:'#b46b42',b:'#7d4938',d:'#53353a',
+		m:'#a2ab95',s:'#63756b',w:'#d6dcc5',e:'#95bca0',t:'#487c70',a:'#325c56',i:'#1d4049'};
+	  const art11={
+		chess11:[30,[[1,16,4],[10,16,9],[23,11,5]],[
+		  '..........ii',
+		  '..........ii....cc',
+		  '..........i..wm.cc',
+		  '.........iiitcc.ocww',
+		  '.......wccittccococttw..ppooh',
+		  '......wttcccttccctttte.pooohhb',
+		  '......mwtttcctttcctss.hhhbbdb',
+		  '..ppoo.mmwwttcccttsss..bhb.b',
+		  'ppooohh..mmmmwwssssa...bhb.b',
+		  'ooohhb.....mmmsaas.....bhb.d',
+		  'hhhbbd......wmsa.......bdb.d',
+		  '.bh.b.......wmsa',
+		  '.bh.b.......wmsa',
+		  '.bh.b......wmmsas',
+		  '.bh.b.....wwmmsass',
+		  '.bd.d....wmmmmmssss',
+		  '...........mmssss'
+		]],
+		scraper11:[18,[[0,7,5],[3,8,4],[6,9,6],[10,9,4],[16,8,2]],[
+		  '....cco',
+		  '....oooooo',
+		  '....pb.bbooopp',
+		  '....oh....hbboopco',
+		  '...pphho.....dd.oh',
+		  '.ohohhooohh.....oh',
+		  'hhohhhohhhoohh..ob',
+		  '.bbhhbohhoohhoohdb',
+		  '....bbhhhohhohb',
+		  '........bbbbb'
+		]],
+		reel11:[20,[[0,15,12],[16,14,4]],[
+		  '....eeeee.tt',
+		  '..eettteeeett',
+		  '.ettaiiiate.aa',
+		  '.ttaeetteet.ia',
+		  '.taiettiiattia',
+		  '.eateiooiaeaia',
+		  '.tateiooiataia',
+		  '.taitaaaeteaie',
+		  '.heattteetaaia',
+		  '.boaaiiaaaaiiia',
+		  '.bahattteaa..ia',
+		  '.booaaaiiaa..ie..po',
+		  '.h..ae...ie...tttooh',
+		  'teeetteeeea....iihhb',
+		  'aaaaaiiiiiii'
+		]],
+		hedgehog11:[24,[[0,11,10],[5,12,6],[11,10,5],[15,8,5],[21,7,2],[20,10,2]],[
+		  '.....pooo',
+		  '...pohohhohh',
+		  '..ohhbbbbobhhoh',
+		  '.oobddddbobhbhohh',
+		  '.ohdddidbhbbohbhhh',
+		  'ohbdiiaiddbhbbohbhb..eo',
+		  'hhdiibdbdddbhbohbbdb.ah',
+		  'hbdbhbhohbddbhbbbbbd',
+		  'hdhbohobhohddbbbdd...or',
+		  'bbhopbopipodbddd....oh',
+		  'bdbbhbhhppooi........b',
+		  '...dddddddb'
+		]],
+		pump11:[20,[[0,12,11],[13,10,6]],[
+		  '.........ppp',
+		  '........hcctb',
+		  '.eeee...pcich',
+		  'etttaa...hoh...cccet',
+		  'taaaaii...b...ccctti',
+		  '.iiitoh...b..ccttccp',
+		  '...bitoo..b..ccttcct',
+		  '.....btoohb..pecceti',
+		  '....aaiithb...mpettb',
+		  '.eettttaittthh.hbhb',
+		  'tttaaaaaaaiiiiiaab',
+		  'iiiiiiaaaii'
+		]]
+	  };
+	  const isDeco11=id=>Object.hasOwn(art11,id);
+	  let awake11=false;
+	  function texture11(id){
+		const [w,feet,rows]=art11[id],tile=document.createElement('canvas');
+		tile.width=64;tile.height=48;
+		const g=tile.getContext('2d');g.translate(32-w/2,40-rows.length);
+		for(const [x,y,width] of feet){
+		  g.fillStyle='#472d455e';g.fillRect(x,y,width,1);
+		  g.fillStyle='#472d4531';g.fillRect(x+2,y+1,width+1,1);
+		  g.fillStyle='#472d451c';g.fillRect(x+4,y+2,width,1)
+		}
+		rows.forEach((row,y)=>{
+		  for(let x=0;x<row.length;x++)if(row[x]!=='.'){
+			g.fillStyle=ink11[row[x]];g.fillRect(x,y,1,1)
+		  }
+		});
+		g.resetTransform();return tile
+	  }
+	  function ground10(g,v,dark,winter){
+		g.globalCompositeOperation='source-atop';
+		g.fillStyle=dark?'#1e285779':v.hour==='gold'?'#d481383a':winter?'#b9cde52b':'#00000000';
+		g.fillRect(0,0,64,48);
+		if(v.effect==='rain'||v.effect==='snow'){
+		  g.fillStyle=v.effect==='rain'?'#2b506e35':'#dbe9f53d';g.fillRect(0,0,64,48)
+		}
+		g.globalCompositeOperation='source-over'
+	  }
+	  // The remaining procedural pieces use their own bottom contour, not a common slab.
+	  function contact10(g,size,winter){
+		const p=g.getImageData(8,8,size,size).data,feet=[];
+		let base=0;
+		for(let i=0;i<size;i++){
+		  for(let j=size-1;j>=0;j--)if(p[4*(j*size+i)+3]>180){feet.push([i,j]);base=Math.max(base,j);break}
+		}
+		g.globalCompositeOperation='destination-over';
+		for(const [i,j] of feet){
+		  if(j>=base-2){
+			g.fillStyle='#55294038';g.fillRect(i+11,j+10,3,2);
+			g.fillStyle='#48253685';g.fillRect(i+8,j+9,1,1)
+		  }
+		  if(winter&&i>0&&i<size-1)for(let k=0;k<size*.72;k++){
+			if(p[4*(k*size+i)+3]>200){
+			  if(p[4*(k*size+i+1)+3]>200){g.fillStyle='#f2f7ff';g.fillRect(8+i,7+k,1,2)}
+			  break
+			}
+		  }
+		}
+		g.globalCompositeOperation='source-over'
+	  }
+	  // One still tile per occupied position. Shared by scenery, workshop, shop and postcard.
+	  function tile8(id,n,park,sky,print=false,current=true){
+		// Fable FIX-1: the 35 redrawn ids keep their procedural art until the sheet is in; the sheet loads after input (or with the shop open)
+		if(useSheet10(id)&&!task10){if(box?.open)load10();else hook10()}
+		const native=useSheet10(id)&&(!!image10||collection10.some(o=>o.id===id)),[x,y,size]=native?point10(n,id,park,current):site8(n,park,current),s=+n>=10;
+		const v=world.weather13(),dark=sky==='night'||sky!=='day'&&v.hour==='night',winter=v.s==='winter'||v.effect==='snow';
+		if(isDeco11(id)){
+		  const [px,py]=point10(n,id,park,current),tile=texture11(id);
+		  ground10(tile.getContext('2d'),v,dark,winter);
+		  return {tile,left:px-32,top:py-40}
+		}
+		if(native){
+		  const tile=image10?texture10(id,v,current):document.createElement('canvas');
+		  if(!image10){tile.width=64;tile.height=48}
+		  else ground10(tile.getContext('2d'),v,dark,winter);
+		  return {tile,left:x-32,top:y-40}
+		}
+		if(id==='corner8'){
+		  const [u,t]=current&&red9()&&park==='small'?[401,249]:park==='small'?[338,242]:park==='large'?[350,244]:[346,242];
+		  const tile=document.createElement('canvas');tile.width=u-x+23;tile.height=y-t+27;
+		  const g=tile.getContext('2d'),kit=root.style.getPropertyValue('--shirt'),accent=trimFor(kit,d.color2);
+		  for(const [px,py] of [[x,y],[u,t]]){
+			const a=px-x+3,b=py-t+24;
+			const fill=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+			fill(a-2,b,10,2,'#071c2477');fill(a-1,b-21,3,22,'#342838');fill(a,b-20,1,20,'#fff5d4');
+			fill(a+1,b-20,13,10,'#33293c');fill(a+1,b-19,12,8,kit);fill(a+1,b-18,12,2,accent);fill(a+1,b-14,12,2,accent)
+		  }
+		  return {tile,left:x-3,top:t-24}
+		}
+		const tile=document.createElement('canvas');tile.width=size+16;tile.height=size+16;
+		const g=tile.getContext('2d');g.imageSmoothingEnabled=false;
+		const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+		g.save();g.translate(8,8);
+		if(s)stadiumPiece8(g,id,size,print,park);
+		else piece(g,id,0,0,size,true);
+		g.restore();
+		const b=8+size,m=8+Math.floor(size/2);
+		if(!s&&!craftIndex9.has(id))contact10(g,size,winter);
+		g.globalCompositeOperation='source-atop';
+		r(0,0,b+8,b+8,dark?'#1e285760':winter?'#acc4dc39':v.hour==='gold'?'#d4813840':'#88533e1e');
+		g.globalCompositeOperation='source-over';
+		if(dark&&id==='portal8'){
+		  const y0=b-Math.floor(size*.32);
+		  for(const z of [m-Math.round(size*.24),m+Math.round(size*.24)]){
+			const a=g.createRadialGradient(z,y0,0,z,y0,Math.round(size*.27));
+			a.addColorStop(0,'#ffd17883');a.addColorStop(1,'#ff8a2500');r(z-16,y0-16,32,32,a);
+			r(z-1,y0,3,2,'#ffdc8d');r(z,y0,1,1,'#fff6c9')
+		  }
+		}
+		return {tile,left:Math.round(x-size/2)-8,top:y-size-8}
+	  }
+	  const limit=()=>5+townStage7(city.value);
+	  const ids=cat=>coinGoods.filter(o=>o.cat===cat).map(o=>o.id);
+	  function shape(v){
+		const slots={},seen=new Set();
+		for(let i=0;i<15;i++){
+		  const id=v?.slots?.[i],good=deco(id);
+		  if(good&&!seen.has(id)&&(!limited127(id)||locations.fair8.includes(i))&&(good.group==='stadium'?mounts8[id].includes(i):i<10)){seen.add(id);slots[i]=id}
+		}
+		return {slots,sky:['day','night'].includes(v?.sky)?v.sky:'auto'}
+	  }
+	  function sane(s){
+		const c={...shape(s),books:[0,1].map(i=>{const b=s?.books?.[i];return b?{...shape(b),name:String(b.name||'풍경 '+(i+1)).trim().slice(0,12)}:null}),
+		  last:s?.last===1?1:0,finish:ids('pfin').includes(s?.finish)?s.finish:'base',yarn:ids('ptknit').includes(s?.yarn)?s.yarn:'base',
+		  pair:Array.isArray(s?.pair)?s.pair.filter(v=>typeof v==='string'&&v.length<=32).slice(0,2):[],notice:String(s?.notice||'').slice(0,32),
+		  stitch:s?.stitch===true,showClub:s?.showClub!==false,showDate:s?.showDate!==false,showCrowd:s?.showCrowd!==false};
+		return c
+	  }
+	  function read(){
+		locked=true;cfg=sane(null);raw='';key='';
+		if(!d?.career||!d.club||owner.length>600)return;
+		try{
+		  key=Y.careerKey(d,'ptCoin1');if(!key)return;
+		  const str=localStorage.getItem(key);
+		  if(str&&str.length>131072)return;
+		  const data=str===null?{v:1,clubs:{}}:JSON.parse(str);
+		  if(data?.v!==1||!data.clubs||typeof data.clubs!=='object'||Array.isArray(data.clubs))return;
+		  raw=str;cfg=sane(data.clubs[owner]);locked=false
+		}catch(_){}
+	  }
+	  function commit(){
+		try{
+		  if(previewOnly9()||!S.data||S.data.archive)throw Error();
+		  if(locked||d.archive||scope(S.data)!==owner||localStorage.getItem(key)!==raw)throw Error();
+		  const data=raw===null?{v:1,clubs:{}}:JSON.parse(raw);
+		  data.clubs[owner]=sane(cfg);
+		  const next=JSON.stringify(data);
+		  if(Object.keys(data.clubs).length>64||next.length>131072)throw Error();
+		  if(next!==raw&&!Y.saveJson(key,data))throw Error();
+		  raw=next;return true
+		}catch(_){read();message('저장할 수 없어요. 구단과 저장 공간을 확인해 주세요.');return false}
+	  }
+	  function live(){const m=S.data?.liveMatch?.match;return playing||Y.matchOn?.()||yes(m?.live)&&!yes(m?.done)}
+	  function allowPlay(ongoing=false){return !!box&&!live()&&!calm()&&world.weather13().move!=='off'&&!root?.hasAttribute('data-restrained')&&(ongoing||canStart())}
+	  function message(t){const m=box?.querySelector('#pcMsg');if(m)m.textContent=t}
+	  // One local modal: paid items move from preview to confirmation to apply.
+	  // No background polling or second wallet. The short-lived quote is bound to a club and a good.
+	  let miniGroup='square',miniId='fountain',offer=null,backTo='A',workGroup='season',miniBusy=false;
+	  const miniItem=()=>coinGoods.find(o=>o.group===miniGroup&&o.id===miniId);
+	  function resetOffer(){offer=null;swap11=null}
+	  function findGroup(key,item){
+		miniGroup=key;const goods=byGroup(key);
+		const selected=goods.find(o=>o.id===item)||goods[0];
+		miniId=selected.id;compare=false;selectSpot(selected);resetOffer()
+	  }
+	  function openMini(item=null){
+		closeup8=false;
+		backTo=tab==='M'?'A':tab;historyStop();photoReset();if(backTo!=='F')photoRow=null;
+		tab='M';registerGoods();findGroup(item?.group||'square',item?.id||'fountain');
+		repaint()
+	  }
+	  function purchase(cat,id){
+		const o=coinIndex.get(cat+':'+id);if(o)openMini(o)
+	  }
+	  // gfx8 · quotes stay with the existing coin service. Sorting never changes a selection.
+	  let dearFirst8=false;
+	  function shelf8(group){
+		return byGroup(group).map(item=>({item,price:priceFor(item.cat,item.id)}))
+		  .sort((a,b)=>a.price==null||b.price==null?Number(a.price==null)-Number(b.price==null):
+			dearFirst8?b.price-a.price:a.price-b.price).map(x=>x.item)
+	  }
+	  function categories(isShop){
+		return '<nav class="mc-groups" aria-label="상품 분류">'+Object.entries(groups).filter(([k])=>isShop||locations[k]).map(([k,label])=>{
+		  const on=(isShop?miniGroup:workGroup)===k;
+		  return '<button type="button" data-pc="'+(isShop?'group:':'wk:')+k+'" aria-pressed="'+on+'">'+label+(isShop?'<small>'+byGroup(k).length+'</small>':'')+'</button>'
+		}).join('')+'</nav>'
+	  }
+	  function slotBar(item){
+		return '<div class="mc-seats"><strong>놓을 자리</strong><div>'+validSlots(item).map(n=>'<button type="button" data-pc="slot:'+n+'" aria-pressed="'+(n===slot)+'" title="'+esc(cfg.slots[n]?deco(cfg.slots[n])?.name+(stored127(cfg.slots[n])?' · 보관 중':''):'빈 자리')+'"'+(cfg.slots[n]?' class="mc-used8"':'')+'>'+esc(slots[n][0])+(stored127(cfg.slots[n])?' · 보관 중':'')+'</button>').join('')+'</div></div>'
+	  }
+	  function shopScene(o){
+		if(o.cat==='pfin')return '<div class="mc-preview paper"><canvas width="864" height="486" data-sample aria-label="엽서 마감 미리 보기"></canvas></div>';
+		if(o.cat==='ptknit')return '<div class="mc-preview yarn"><b>이번 시즌의 관중 목도리</b><canvas width="1200" height="202" data-sample aria-label="목도리 끝단 미리 보기"></canvas><span>'+esc(pcfData(currentRow()).problem||'끝단을 바꿔도 관중 비율은 그대로예요.')+'</span></div>';
+		return '<div class="mc-preview town">'+scenery(previewModel())+'<div class="mc-scene-tag">'+(compare?'현재 배치':slots[slot][0]+' · 미리 보기')+'</div>'+'<div class="mc-look8">'+bt('zoom8',zoom8()?'전체 보기':'확대 보기',zoom8()?'on':'')+bt('compare',compare?'미리 보기':'원래 모습','mc-compare')+'</div></div>'
+	  }
+	  function miniView(){
+		const o=miniItem(),goods=shelf8(miniGroup),own=owns(o.cat,o.id),have=balance(),price=priceFor(o.cat,o.id),why=reason127(o,own);
+		const on=o.cat==='ptdeco'?cfg.slots[slot]===o.id:cfg[o.cat==='pfin'?'finish':'yarn']===o.id;
+		const blocked=!!why||locked||!!d.archive||!S.data||!!S.data.archive||previewOnly9(),amount=price??o.price,isDec=o.cat==='ptdeco';
+		const selectedName=isDec&&cfg.slots[slot]&&cfg.slots[slot]!==o.id?deco(cfg.slots[slot])?.name:'';
+		const note=(stored127(o.id)?'보관 중 · '+why:why)||(isDec&&selectedName?selectedName+' 대신 놓아요. 기존 장식은 보유함에 남아요.':description10(o)||(
+		  o.cat==='pfin'?'사진관의 엽서 테두리와 인쇄 질감을 골라 보세요.':
+		  o.cat==='ptknit'?'목도리 끝에만 입히는 마감이에요.':
+		  '보유한 장식은 원하는 자리로 다시 옮길 수 있어요.'));
+		const grid=goods.map(p=>{
+		  const here=p.id===miniId,got=owns(p.cat,p.id),wait=restriction(p.id);
+		  return '<button type="button" class="mc-good" data-pc="goods:'+p.id+'" aria-pressed="'+here+'">'+
+			'<canvas width="96" height="96" data-good="'+p.id+'" aria-hidden="true"></canvas><span><b>'+esc(p.name)+'</b>'+
+			'<small class="'+(got?'mc-owned':'')+'">'+(wait?'한정 · ':'')+esc(priceLabel(p))+'</small></span></button>'
+		}).join('');
+		let bar;
+		if(offer&&!own&&!blocked){
+		  bar='<div class="mc-offer" role="group" aria-label="구매 확인"><div'+(fmt(have).length>9?' class="g7-wide"':'')+'><strong>'+esc(o.name)+' 구매 확인</strong><span>'+fmt(have)+' Y → '+fmt(offer.wallet-offer.price)+' Y</span></div>'+bt('confirm',fmt(offer.price)+' Y 구매 확정','primary')+bt('cancel-pay','취소')+'</div>'
+		}else{
+		  let label=own?(on?(stored127(o.id)?'보관 중':'적용 중'):isDec?'바로 놓기':o.cat==='pfin'?'엽서에 적용':'목도리에 적용'):fmt(amount)+' Y 구매';
+		  if(isDec&&own&&pending11(o))label='교체 확인';
+		  const small=why?'배치 조건 확인':own?(!o.price?'무료':on?'보유 · 사용 중':'보유'):price==null?'가격 확인 중':have!=null&&have<price?fmt(price-have)+' Y 부족':fmt(price)+' Y';
+		  const disable=blocked||own&&on||!own&&(price==null||have==null);
+		  bar='<div class="mc-buy"><div><strong>'+esc(o.name)+'</strong><span class="'+(own?'mc-owned':'')+'">'+esc(small)+'</span></div>'+
+			'<button type="button" class="pcb primary" data-pc="'+(own?'install':'buy')+'" '+(disable?'disabled':'')+'>'+label+'</button></div>'
+		}
+		return categories(true)+'<div class="mc-layout"><section class="mc-left">'+shopScene(o)+
+		  (isDec?slotBar(o):'<div class="mc-seats mc-plain">'+bt(o.cat==='pfin'?'tab:F':'tab:J',o.cat==='pfin'?'사진관 열기':'관중 직조소 열기')+'</div>')+
+		  '<div class="mc-about"><i aria-hidden="true"></i><strong>'+esc(o.name)+'</strong><span>'+esc(note)+'</span></div></section>'+
+		  '<section class="mc-catalogue"><div class="mc-count"><b>'+groups[miniGroup]+'</b><span>보유 '+goods.filter(t=>owns(t.cat,t.id)).length+' / '+goods.length+'</span>'+
+		  bt('sort8',dearFirst8?'높은 가격순 ↓':'낮은 가격순 ↑','mc-sort8')+'</div><div class="mc-grid" style="--tiers8:'+Math.ceil(goods.length/(o.cat==='ptknit'?1:2))+'">'+grid+'</div>'+bar+'</section></div>'
+	  }
+	  function shopIcon(g,o){
+		if(o.cat==='ptdeco'){piece(g,o.id,0,0,96);return}
+		const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+		const wall='#1a3449',cream='#fff0c5',teal='#14968b',gold='#ffc757';
+		r(6,18,84,64,wall);
+		if(o.cat==='pfin'){
+		  const paper={base:cream,matte:'#e2c19a',news:'#e6edf0',prog:'#12656a',holo:'#cca6ff'}[o.id];
+		  r(9,15,78,62,paper);r(15,21,66,34,'#81c0da');r(15,43,66,12,teal);
+		  for(let i=0;i<3;i++){const x=23+i*17;r(x,34-i%2*5,13,17+i%2*5,cream);r(x-2,30-i%2*5,17,6,'#ad4340');r(x+3,39,5,12,wall)}
+		  r(18,61,34,4,wall);r(18,68,23,3,wall);r(68,60,10,10,gold);
+		  if(o.id==='news')for(let i=0;i<3;i++)r(55,60+5*i,24,2,wall);
+		  if(o.id==='holo'){r(12,15,31,5,'#8ce9f3');r(43,15,23,5,'#fcf6bb');r(66,15,21,5,'#ffa6db')}
+		}else{
+		  r(8,30,76,32,teal);
+		  for(let i=0;i<4;i++)r(16+i*18,30,7,32,gold);
+		  for(const y of [30,58])r(8,y,76,4,cream);
+		  if(o.id==='fringe')for(let i=0;i<6;i++){r(3,32+i*5,8,3,gold);r(82,32+i*5,10,3,gold)}
+		  if(o.id==='double'){r(8,36,76,3,cream);r(8,54,76,3,cream)}
+		}
+	  }
+	  function paintMini(){
+		const o=miniItem(),view=box.querySelector('#pcBody'),focused=box.querySelector(':focus')?.dataset.pc;
+		const b=balance();box.querySelector('.pc-cash').textContent=b==null?'잔액 확인 중':'잔액  '+fmt(b)+' Y';
+		view.dataset.view='M';view.innerHTML=miniView();view.querySelector('.mc-grid').dataset.group=miniGroup;
+		view.querySelector('.mc-grid').classList.toggle('mc-full',byGroup(miniGroup).length>8);
+		for(const c of view.querySelectorAll('[data-good]')){
+		  const item=byGroup(miniGroup).find(o=>o.id===c.dataset.good);
+		  if(item)shopIcon(c.getContext('2d'),item)
+		}
+		const sample=view.querySelector('[data-sample]');
+		if(o.cat==='ptdeco')drawPreviews();
+		else if(o.cat==='pfin'){
+		  pcfCard(sample,photoRow||currentRow(),o.id,pcfOwned('ptknit',cfg.yarn),{...cfg}).catch(()=>{if(sample.isConnected)message('마을 풍경을 준비하고 있어요. 잠시 후 다시 골라 주세요.')})
+		}else{
+		  const row=currentRow();if(!pcfData(row).problem)pcfScarf(sample.getContext('2d'),75,38,1050,116,row,o.id,false);
+		  else {sample.width=sample.height=96;sample.className='mc-icon';shopIcon(sample.getContext('2d'),o)}
+		}
+		if(focused)Array.from(box.querySelectorAll('[data-pc]')).find(el=>el.dataset.pc===focused)?.focus({preventScroll:true});
+		view.querySelector('.mc-good[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+		message(locked?'저장 상태를 확인할 때까지 미리 보기만 가능해요.':offer?'결제 금액과 남을 잔액을 확인해 주세요.':restriction(o.id)||'무료로 미리 보고 골라 보세요. 구매한 상품은 코인 상점에서도 보유로 표시돼요.')
+	  }
+	  function miniAction(k,value){
+		const item=miniItem();
+		if(!item||miniBusy)return;
+		if(k==='sort8'){dearFirst8=!dearFirst8;resetOffer();repaint();return}
+		if(k==='zoom8'&&item.cat==='ptdeco'){closeup8=!closeup8;resetOffer();repaint();return}
+		if(k==='cancel-pay'){resetOffer();repaint();return}
+		if(k==='back'){goto(backTo,backTo==='F'?photoRow:null);return}
+		if(k==='group'&&Object.hasOwn(groups,value)){findGroup(value);repaint();return}
+		if(k==='goods'&&byGroup(miniGroup).some(p=>p.id===value)){findGroup(miniGroup,value);repaint();return}
+		if(k==='slot'&&validSlots(item).includes(+value)){manual11=slot=+value;compare=false;resetOffer();repaint();return}
+		if(k==='compare'){compare=!compare;resetOffer();repaint();return}
+		if(!['buy','confirm','install'].includes(k))return;
+		if(d.archive||locked||!S.data||S.data.archive||previewOnly9()||scope(S.data)!==owner||live()){resetOffer();message('이 화면에서는 미리 보기만 가능해요.');return}
+		const why=reason127(item,k==='install');if(why){resetOffer();repaint();message(why);return}
+		if(item.cat==='ptdeco'&&!validSlots(item).includes(slot)){resetOffer();message('놓을 수 있는 자리를 선택해 주세요.');return}
+		const {id,cat}=item;
+		if(k==='install'){
+		  if(!owns(cat,id)){repaint();message('보유 목록을 다시 확인해 주세요.');return}
+		  if(cat==='ptdeco'){
+			if(!place11(item))return;
+			compare=false;pick=id;workGroup=item.group;
+			replace(previewModel(),slots[slot][0]+'에 '+item.name+' 장식을 놓았어요.');return
+		  }
+		  cfg[cat==='pfin'?'finish':'yarn']=id;
+		  if(commit()){repaint();message(item.name+' 마감을 적용했어요.')}return
+		}
+		if(owns(cat,id)){resetOffer();repaint();message('이미 보유한 상품이에요.');return}
+		const wallet=balance(),price=priceFor(cat,id);
+		if(price==null||wallet==null){resetOffer();repaint();message('가격과 잔액을 확인할 수 없어요.');return}
+		if(wallet<price){resetOffer();repaint();message(fmt(price-wallet)+' Y 부족해요. 잔액은 그대로예요.');return}
+		if(k==='buy'){
+		  if(offer)return;offer={id,cat,wallet,price,owner,stamp:limited127(id)?saleStamp127():null};repaint();box.querySelector('[data-pc="cancel-pay"]')?.focus({preventScroll:true});return
+		}
+		const pending=offer;resetOffer();
+		if(!pending||pending.id!==id||pending.cat!==cat||pending.owner!==owner)return;
+		if(limited127(id)&&pending.stamp!==saleStamp127()){repaint();message('구매 조건이 바뀌었어요. 다시 확인해 주세요.');return}
+		if(wallet!==pending.wallet||price!==pending.price){repaint();message('가격 또는 잔액이 바뀌었어요. 다시 확인해 주세요.');return}
+		miniBusy=true;
+		try{
+		  const r=charge(cat,id,price,pending.stamp);
+		  if(box&&owner===pending.owner){repaint();message(r.tip)}
+		}finally{miniBusy=false}
+	  }
+	  function currentRow(){
+		const v=city.value||{},count=x=>x!==null&&x!==undefined&&String(x).trim()!==''&&Number.isSafeInteger(+x)&&+x>=0?+x:null;
+		return {pcCurrent:true,club:d.club,season:String(d.season||''),date:day(d.gameDate).replaceAll('.','-'),map:v.map,avg:count(d.crowd?.average),cap:count(d.crowd?.capacity),stadium:d.crowd?.stadium||'',lv:v.lv,park:v.park,trophies:v.wins?.length,complete:yes(d.seasonComplete)}
+	  }
+	  function years(){
+		const now=currentRow(),all=world.coinYears(d).filter(r=>!r.pcOwner||r.pcOwner===owner);
+		const list=all.filter(r=>r.season!==now.season&&(!r.date||r.date<=now.date)&&(!r.prior||!r.clubId||String(r.clubId)===String(d.clubId)));
+		if(now.season&&now.date)list.push(now);
+		return list.slice(-50)
+	  }
+	  function toPostcard(row){goto('F',row?.pcCurrent?null:row)}
+	  function panorama(row){
+		if(row?.prior||!city.maps[row?.map])return '';
+		return '<div class="pc-past wt-print"><img src="/pt-'+esc(city.maps[row.map][1])+'.webp" alt="">'+world.coinLandmarks(row)+'</div>'
+	  }
+	  function ownedItems(model,selection=false){
+		return Object.entries(model?.slots||{}).filter(([n,id])=>(+n<limit()||+n>=10&&mounts8[id]?.includes(+n))&&(selection&&+n===slot||!restriction(id)&&owns('ptdeco',id)))
+	  }
+	  function reconcile(){
+		if(!key||locked||d.archive)return;
+		let changed=false;
+		if(shopReady('ptdeco'))for(const [n,id] of Object.entries(cfg.slots)){
+		  if(!owns('ptdeco',id)){delete cfg.slots[n];changed=true}
+		}
+		for(const [k,c] of [['finish','pfin'],['yarn','ptknit']])if(cfg[k]!=='base'&&shopReady(c)&&coinCat(Y.shop?.__x,c)&&!owns(c,cfg[k])){cfg[k]='base';changed=true}
+		if(changed)commit()
+	  }
+	  let shelfState127='';
+	  function shelf127(data){
+		if(!box||!(tab==='M'&&miniGroup==='fair8'||tab==='A'&&workGroup==='fair8'))return '';
+		return world.coinCheck127()+'|'+Object.values(fair127).map(([mode])=>+!!season127.available(data,mode)).join('')
+	  }
+	  function sync(data,mode,busy){
+		const identity=scope(data),v=JSON.stringify([data.gameDate,data.season,data.version,!!data.archive,!!data.preview,
+		  box&&!busy?stamp10(data):'']);
+		const changed=identity!==owner;
+		playing=!!busy;visibleMode=mode;
+		const entry=root?.querySelector('.pc-shop-entry');if(entry)entry.disabled=playing;
+		if(changed||busy||mode!=='map'||d?.gameDate!==data.gameDate||d?.season!==data.season){if(box)dismiss(false)}
+		d=data;
+		if(changed){owner=identity;read();homeKey='';slot=0;pick='base';workGroup='season';closeup8=false;manual11=-1}
+		if(version!==v||box&&!busy&&shelfState127!==shelf127(data)){version=v;resetOffer();if(box){historyStop();repaint()}}
+		if(!busy&&mode==='map'){
+		  if(!changed&&key)try{if(localStorage.getItem(key)!==raw)read()}catch(_){}
+		  if(Object.keys(cfg.slots).length||cfg.yarn!=='base'||cfg.finish!=='base'){registerGoods();reconcile()}
+		}
+		home();
+	  }
+	  function home(){
+		const h=by('pcHome');if(!h||!d)return;
+		let list=visibleMode==='map'&&!playing?ownedItems(cfg):[],sky=visibleMode==='map'&&!playing?cfg.sky:'auto';
+		if(!awake11&&list.some(([,id])=>isDeco11(id))){
+		  hookCraft9();list=list.filter(([,id])=>!isDeco11(id))
+		}
+		const col=root.style.getPropertyValue('--shirt'),v=world.weather13();
+		const sig=JSON.stringify([list,sky,list.length?[col,d.color2,city.value?.park,red9(),v.hour,v.s,v.effect,!!badge8(),
+		  list.map(([,id])=>caption10(id))]:null]);
+		if(homeKey===sig)return;homeKey=sig;
+		h.replaceChildren();
+		if(sky==='auto')root.removeAttribute('data-pc-sky');else root.dataset.pcSky=sky;
+		for(const [n,id] of list){
+		  const {tile:c,left,top}=tile8(id,n,city.value.park,sky);
+		  c.dataset.piece=id;
+		  c.style.cssText='left:'+left/9+'%;top:'+top*100/563+'%;width:'+c.width/9+'%;height:'+c.height*100/563+'%';
+		  h.append(c)
+		}
+	  }
+	  // Static pixel tiles. These are local drawing instructions, not another animation loop.
+	  // Coin 2 · 48 px stills. Keep seams on device pixels even on the small shelf.
+	  function paintExtra(g,id,kit='#0a9186',accent='#ffcd62',street=false){
+		const I='#132236',N='#29435b',X='#536f85',S='#94aaba',C='#fff2c2',W='#fffcec',G='#ffc34e',B='#c47b2c',D='#80412e',R='#da4a38',P='#ec8661',A='#0c6464',T='#28a294',M='#80ded2',L='#47ad5d',K='#205442',Y='#a5d667';
+		const prev=g.fillStyle,m=g.getTransform?.(),snap=m&&m.a>0&&m.d>0&&!m.b&&!m.c&&g.setTransform;
+		if(snap){g.save();g.setTransform(1,0,0,1,Math.round(m.e),Math.round(m.f))}
+		const r=(x,y,w,h,c)=>{
+		  x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);
+		  if(w<=0||h<=0)return;
+		  if(snap){w=Math.round((x+w)*m.a)-Math.round(x*m.a);h=Math.round((y+h)*m.d)-Math.round(y*m.d);x=Math.round(x*m.a);y=Math.round(y*m.d)}
+		  g.fillStyle=c;g.fillRect(x,y,w,h)
+		};
+		const q=(x,y,w,h,c,k=1)=>{r(x+k,y,w-2*k,h,c);r(x,y+k,w,h-2*k,c);if(k>1)r(x+1,y+1,w-2,h-2,c)};
+		const bar=(x,y,w,h,c,hi=C,lo=D)=>{q(x,y,w,h,I);r(x+1,y+1,w-2,h-2,c);r(x+2,y+1,w-4,1,hi);r(x+1,y+h-2,w-2,1,lo)};
+		const oval=(x,y,a,b,c)=>{for(let j=-b;j<=b;j++){const n=Math.floor(a*Math.sqrt(1-(j*j)/((b+.4)*(b+.4))));r(x-n,y+j,n*2+1,1,c)}};
+		const line=(x,y,a,b,c,n=1)=>{const len=Math.max(1,Math.abs(x-a),Math.abs(y-b));for(let j=0;j<=len;j++)r(x+(a-x)*j/len,y+(b-y)*j/len,n,n,c)};
+		const star=(x,y,c=C)=>{r(x-2,y,5,1,c);r(x,y-2,1,5,c);r(x,y,1,1,W)};
+		const glow=(x,y)=>{oval(x,y,8,8,'#ffbc4320');oval(x,y,5,5,'#ffd26345')};
+		const brass=(x,y,h)=>{r(x-2,y,5,h,I);r(x-1,y,3,h-1,B);r(x-1,y,1,h-1,C);r(x+1,y,1,h-1,D)};
+		const foot=(x,y,w=12)=>{bar(x-w/2,y-4,w,5,X,S,N);r(x-w/2+2,y-3,2,1,C)};
+		const fleur=(x,y,c)=>{r(x-2,y-1,5,3,c);r(x-1,y-2,3,5,c);r(x,y,1,1,G);r(x-1,y-1,1,1,W)};
+		const tuft=(x,y)=>{q(x-4,y-1,9,4,K);r(x-3,y-3,2,4,L);r(x,y-4,2,5,Y);r(x+2,y-2,2,3,L);r(x-1,y+1,2,1,A)};
+		const pot=x=>{bar(x-5,33,11,5,P,C,D);r(x-4,38,9,5,I);r(x-3,38,7,4,D);r(x-3,38,2,3,P);r(x,38,2,2,B)};
+		const bulb=(x,y,c)=>{q(x-2,y-2,5,5,I);r(x-1,y-1,3,3,c);r(x-1,y-1,1,1,W)};
+		const pier=x=>{brass(x,9,33);foot(x,43,10);bar(x-4,8,9,5,B);bulb(x,6,G)};
+		const water=(x,y,w)=>{r(x,y,w,1,'#d0ffff');r(x+w,y-1,2,1,'#56e0f8')};
+		const block=(x,y,w,h,c)=>{r(x,y,w,h,I);r(x+1,y+1,w-2,h-2,c)};
+		const smallLamp=(x,y)=>{
+		  glow(x,y);r(x-1,y-8,3,4,I);r(x,y-8,1,4,G);bar(x-5,y-6,11,4,B);r(x-4,y-3,9,8,I);r(x-3,y-2,7,6,G);r(x-2,y-2,3,5,C);r(x-1,y-1,1,3,W);r(x+2,y-2,1,6,B);bar(x-4,y+4,9,4,B)
+		};
+		if(!street){oval(24,43,20,3,'#12192f50');oval(24,43,15,2,'#10182f64')}
+		// gfx8 · 골목 상점과 테마 세트. Step-facing highlights and narrow right-hand shadows.
+		function ball8(x,y,n=5){
+		  oval(x,y,n,n,I);oval(x,y,n-1,n-1,W);oval(x,y+1,n-2,n-2,S);
+		  oval(x-1,y-1,n-2,n-2,W);
+		  const k=Math.max(2,Math.round(n*.27));
+		  for(let i=0;i<5;i++){
+			const a=i*Math.PI*.4,u=Math.sin(a),v=-Math.cos(a);
+			line(x-k*.33,y,x+u*(n-2),y+v*(n-2),'#b1c6cd');
+			oval(Math.round(x+u*(n-k*.55)),Math.round(y+v*(n-k*.55)),k-1,k-1,I)
+		  }
+		  q(x-k-1,y-k,k*2+1,k*2,I);r(x-1,y-k-1,1,1,I)
+		}
+		function box8(x,y,w,h,c,t){
+		  block(x,y,w,h,c);r(x+1,y+1,w-2,1,W);r(x+w-4,y+2,3,h-3,'#1a274950');
+		  r(x+1,y+3,w-2,2,t);r(x+(w>>1)-1,y+1,2,h-2,t);r(x+(w>>1)-1,y+1,1,h-2,'#fff4c764')
+		}
+		function bouquet8(x,y){
+		  for(let j=-1;j<=1;j++)line(x,y+6,x+j*5,y,K,2);
+		  for(const [u,v,c] of [[-3,-2,G],[1,-5,'#ed6690'],[4,0,W],[-1,1,'#ed624d']])fleur(x+u,y+v,c)
+		}
+		function wheel8(x,y,n=8){
+		  for(let i=0;i<48;i++){
+			const k=i*Math.PI/24,a=Math.round(Math.cos(k)*n),b=Math.round(Math.sin(k)*n);
+			if(i%6===0)line(x,y,x+a,y+b,S);
+			r(x+a-1,y+b-1,3,3,I)
+		  }
+		  for(let i=0;i<48;i++){
+			const k=i*Math.PI/24;r(x+Math.cos(k)*n,y+Math.sin(k)*n,1,1,i<20?X:C)
+		  }
+		  bulb(x,y,G)
+		}
+		switch(id){
+		// season127 · Nine fair8 compositions, one static, pixel-snapped tile per bundle.
+		case 'bind127':{
+		  bar(3,34,42,7,B);for(const x of [7,37])block(x,39,4,6,D);
+		  for(const x of [9,31])brass(x,10,24);
+		  brass(20,4,19);for(let y=9;y<22;y+=3)r(18,y,5,1,D);
+		  bar(6,10,29,6,G);bar(10,20,21,5,B);bar(11,24,19,10,kit,accent,I);
+		  r(12,27,17,4,C);r(13,29,15,1,B);r(24,27,3,10,R);r(24,27,1,10,P);
+		  bar(9,4,23,4,G);bulb(9,5,B);bulb(32,5,B);star(18,6);
+		  for(const [x,y,c] of [[34,28,T],[40,28,R],[37,20,G]]){
+			block(x,y,6,8,c);r(x,y,6,2,C);r(x,y+6,6,1,B);r(x+1,y+3,3,1,W)
+		  }break
+		}
+		case 'fax127':{
+		  bar(3,35,41,9,D,B,I);block(13,5,22,18,W);r(15,7,3,15,C);r(19,8,13,1,S);r(19,11,9,1,S);
+		  bar(6,17,34,19,X,S,N);bar(8,15,30,6,N,X,I);
+		  for(const x of [8,31])q(x,14,7,9,I,2);
+		  block(10,24,13,6,T);r(12,25,9,2,M);
+		  for(let x=25;x<37;x+=4)for(let y=24;y<31;y+=4)block(x,y,4,4,y===28&&x===33?R:W);
+		  r(14,31,19,3,I);block(15,32,14,11,W);bar(13,39,17,6,C,W,S);bar(31,34,13,7,R,C,D);
+		  q(4,10,3,5,G);line(3,7,6,10,G,2);star(37,7);break
+		}
+		case 'chalk127':{
+		  bar(2,39,44,6,L,Y,K);r(3,40,19,3,W);
+		  line(25,34,38,9,I,4);line(26,34,39,9,S,2);bar(34,7,10,5,kit);
+		  block(7,17,21,16,T);bar(5,14,25,6,M,W,A);r(10,21,14,4,W);r(10,25,14,2,S);
+		  for(const x of [11,27]){oval(x,35,7,7,I);oval(x,35,5,5,N);oval(x,35,3,3,S);r(x,34,2,2,W)}
+		  for(const x of [7,11,16])r(x,10-x%3,3,5,W);
+		  block(31,26,13,12,L);oval(38,26,6,5,I);oval(38,26,5,4,Y);oval(38,26,3,2,K);r(37,26,3,1,C);
+		  r(33,36,10,2,K);bar(2,31,8,11,W,S,A);star(27,11);break
+		}
+		case 'punch127':{
+		  bar(3,37,42,7,B);block(7,21,7,16,N);bar(4,31,22,7,kit,C,N);
+		  bar(5,9,25,7,R,P,D);block(9,15,4,9,S);block(20,15,5,9,X);r(21,16,1,6,C);
+		  bar(5,22,23,6,X,C,N);block(16,27,15,5,W);r(27,29,2,1,R);star(8,10);
+		  line(31,25,41,15,N,3);line(32,25,42,15,S);bar(29,22,14,6,T,M,A);q(39,9,5,10,D);
+		  block(29,30,15,12,X);r(30,34,13,5,S);
+		  for(let i=0;i<12;i++)r(30+(i*7)%11,29+(i*3)%8,2,2,[C,R,M,G][i%4]);break
+		}
+		case 'luggage127':{
+		  line(11,36,6,12,I,4);line(12,35,7,13,S,2);bar(3,10,11,5,kit);
+		  bar(7,33,37,7,N,X,I);for(const x of [13,37]){oval(x,40,4,4,I);oval(x,40,2,2,S)}
+		  block(18,6,17,11,B);r(21,9,11,7,I);bar(11,16,30,19,B,G,D);
+		  for(let y=19;y<33;y+=3)for(let x=13;x<38;x+=5)r(x+(y%2),y,3,1,G);
+		  bar(10,14,32,5,D,B,I);
+		  for(let i=0;i<5;i++){let x=12+6*i,y=18+i%2*3;line(x+2,15,x+2,y,C);block(x,y,6,9,[R,T,G,P,M][i]);r(x+2,y+2,2,2,W)}
+		  star(32,8);break
+		}
+		case 'stove127':{
+		  for(const x of [10,26])brass(x,35,9);block(8,3,7,19,N);r(9,4,2,17,X);
+		  bar(5,18,27,20,N,X,I);bar(3,17,31,5,X,S,I);block(9,23,19,11,D);
+		  for(let i=0;i<6;i++){let h=3+(i*3)%5;r(10+3*i,33-h,2,h,R);r(10+3*i,35-h,2,h-2,G)}
+		  for(const x of [12,19,25])r(x,23,1,11,N);
+		  block(18,4,11,9,B);r(20,6,7,6,I);oval(23,13,8,5,I);oval(23,13,7,4,P);
+		  line(26,14,34,9,B,3);bar(18,7,11,4,G);r(18,12,3,3,C);
+		  brass(41,13,30);line(31,12,41,12,I,2);
+		  for(const x of [31,38]){block(x,15,6,12,R);r(x,16,6,3,C);q(x-2,20,4,5,R)}
+		  glow(20,30);break
+		}
+		case 'chime127':{
+		  for(const x of [7,37]){brass(x,7,33);foot(x,43,9)}bar(3,4,42,6,B,G,D);
+		  for(let i=0;i<5;i++){let x=11+i*4,h=12+i%3*4;line(x+1,8,x+1,14,I);block(x,13,4,h,L);r(x+1,15,1,h-4,Y);r(x+1,17,2,1,K)}
+		  line(32,8,32,35,I);for(const y of [14,21,28]){q(29,y-2,7,5,D);q(30,y-2,5,4,C);r(32,y,1,2,P)}
+		  for(const x of [11,21]){q(x,34,9,11,I,2);q(x+1,34,7,10,B,2);r(x+2,36,5,4,G);line(x+1,39,x+4,36,N,2);line(x+4,36,x+7,39,N,2)}
+		  star(37,7);break
+		}
+		case 'radio127':{
+		  line(19,24,10,4,I,3);line(20,24,11,4,S);bulb(11,5,W);
+		  bar(3,35,42,8,D,B,I);bar(4,17,29,20,kit,accent,N);block(7,20,22,6,N);r(8,22,19,2,C);r(15,21,2,4,R);
+		  for(let y=27;y<=33;y+=2)r(7,y,13,1,I);bulb(25,30,G);
+		  oval(29,13,10,9,I);oval(29,14,8,7,X);oval(29,15,7,7,'#355266');
+		  for(const x of [18,34]){bar(x,11,6,11,N,S,I);r(x+2,13,2,6,T)}
+		  line(36,20,41,30,I,2);line(42,31,42,39,I,2);line(42,39,32,39,I,2);
+		  line(34,38,38,30,I,4);line(35,37,39,30,S,2);oval(40,28,5,5,I);oval(40,28,4,4,X);r(38,26,4,1,W);break
+		}
+		case 'badge127':{
+		  bar(2,34,44,10,B,G,D);block(4,15,25,20,D);block(6,17,21,14,B);
+		  for(let i=0;i<3;i++){let x=6+i*7;block(x,19,7,10,C);r(x+1,20,5,3,[R,T,G][i]);r(x+2,26,3,1,B)}
+		  bar(3,29,27,7,B,G,D);r(14,31,6,2,C);
+		  block(29,7,14,19,kit);r(31,12,10,12,W);r(34,5,4,4,S);
+		  brass(34,22,13);oval(34,23,5,5,I);oval(34,23,4,4,R);bar(25,32,18,6,X,W,N);
+		  block(8,34,15,9,C);r(10,35,11,6,W);r(13,33,4,3,S);star(28,9);break
+		}
+		case 'pup':{
+		  // Small corgi, two pointed ears, tied club scarf, ceramic water bowl.
+		  const fur='#ef9c49',tan='#ae5734';
+		  q(9,24,26,18,I,4);q(10,24,24,17,tan,4);
+		  for(const [x,n] of [[10,0],[25,1]]){
+			for(let j=0;j<10;j++){
+			  const a=x+(n?6-j:0);r(a-1,4+j,j+4,1,I);if(j>0)r(a,4+j,j+2,1,fur);
+			  if(j>3)r(a+1,4+j,j-1,1,'#e78883')
+			}
+		  }
+		  line(34,35,39,28,I,6);line(34,35,39,28,fur,4);q(39,27,6,5,W);
+		  q(17,29,11,13,C,3);
+		  for(const x of [10,23]){q(x,37,10,7,I,2);q(x+1,38,8,5,W);r(x+4,41,1,2,B)}
+		  q(8,25,27,8,I,2);q(9,26,25,6,kit,2);r(13,30,17,1,accent);
+		  block(28,30,6,10,kit);r(29,36,4,2,accent);bulb(22,32,G);
+		  q(6,11,30,17,I,4);q(7,12,28,15,fur,3);r(20,12,3,9,C);
+		  for(const x of [13,26]){q(x,17,4,5,I);r(x,17,2,2,W);r(x-1,15,3,1,C)}
+		  q(10,22,22,6,C,2);q(16,20,11,6,W,2);q(18,20,7,4,I);r(21,24,1,2,I);r(20,26,3,2,R);
+		  q(33,37,13,7,I,2);r(34,38,11,2,M);r(36,38,5,1,W);r(35,40,9,3,A);
+		  break
+		}
+		case 'phone':{
+		  const red='#b62637';
+		  bar(10,39,29,6,X,S,N);block(12,9,25,33,'#861731');r(13,11,19,30,R);
+		  for(let i=0;i<4;i++){const n=i*3+5;r(24-n,3+i*2,n*2,3,I);r(25-n,4+i*2,n*2-2,2,i<2?P:R)}
+		  bar(9,9,30,8,red,P,D);r(13,11,19,4,C);r(20,12,6,1,D);r(18,13,2,2,D);r(26,13,2,2,D);
+		  for(const [x,w,c] of [[15,15,T],[32,4,N]]){
+			block(x,18,w,20,c);r(x+1,19,w-2,4,M);r(x+1,29,w-2,8,A);
+			if(x===15){line(x+2,26,x+7,19,W);line(x+5,27,x+10,20,M);r(25,26,1,9,N);r(23,25,3,2,I);r(23,32,3,2,I)}
+			for(let j=1;j<=3;j++)r(x,18+j*5,w,1,red);
+			if(x===15){r(x+5,18,1,20,red);r(x+10,18,1,20,red)}
+		  }
+		  r(13,17,1,24,P);r(28,28,3,2,G);tuft(38,42);break
+		}
+		case 'bike':{
+		  wheel8(11,34);wheel8(36,34);
+		  for(const [x,y,a,b] of [[11,34,17,20],[11,34,23,34],[18,23,30,23],[17,19,23,34],[22,34,31,23],[29,16,36,34]]){
+			line(x-1,y-1,a-1,b-1,I,4);line(x,y,a,b,T,2);line(x,y,a,b,M)
+		  }
+		  q(12,17,11,4,D);r(14,17,7,1,P);bulb(23,34,S);line(23,34,25,38,N);r(23,38,5,2,I);
+		  r(26,15,8,2,I);r(25,13,4,3,D);bouquet8(36,10);block(32,15,12,9,B);
+		  for(let j=0;j<4;j++)r(33+j*3,16,1,6,G);bar(30,14,15,4,B);
+		  break
+		}
+		case 'honey':{
+		  for(const x of [12,30])block(x,32,6,11,D);
+		  block(9,13,29,24,B);
+		  for(let j=0;j<4;j++){const y=14+j*6;bar(8,y,30,7,G,C,B);r(31,y+1,5,4,B);r(35,y+1,2,4,D);r(20,y+3,7,2,D)}
+		  for(let j=0;j<9;j++){
+			const n=j*2+3;r(23-n,6+j,n*2+1,2,I);r(24-n,6+j,n*2-2,1,j<2?M:T)
+		  }
+		  r(20,32,7,5,I);r(17,37,13,2,D);r(18,37,11,1,C);
+		  for(const [x,y] of [[7,19],[37,9],[26,32]]){
+			q(x-3,y-5,4,5,W);q(x+1,y-5,4,5,M);q(x-4,y-2,9,5,I);r(x-3,y-1,2,3,G);r(x+1,y-1,2,3,G)
+		  }
+		  for(const x of [6,40]){tuft(x,41);fleur(x+1,36,P)}
+		  break
+		}
+		case 'baguette':{
+		  block(27,7,10,14,D);r(28,9,5,9,R);bar(25,6,14,5,R,P,D);q(29,1,5,4,C);
+		  oval(22,28,18,16,I);oval(22,28,17,15,D);oval(21,28,16,15,R);r(4,28,37,14,D);
+		  for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+			const x=10+k*7-(j%2)*4,y=16+j*5;r(x,y-1,6,1,P);r(x+6,y,1,4,D)
+		  }
+		  oval(22,31,12,11,C);oval(22,31,10,10,I);r(12,30,21,9,I);
+		  for(let j=0;j<5;j++){const x=j*3+15,h=[7,11,8,12,9][j];q(x,38-h,4,h,R);q(x,40-h,3,h,G)}
+		  bar(3,36,39,8,B);r(5,37,34,1,W);q(10,30,14,6,B,2);q(10,30,12,4,G,2);
+		  for(const x of [13,17,21])line(x,30,x-2,32,C);
+		  for(const x of [32,37,42]){line(34,36,x,22+x%4,I,5);line(34,36,x,22+x%4,G,3);r(x,25+x%4,2,1,W)}
+		  block(30,33,14,11,B);bar(29,32,16,4,P);r(34,36,2,7,G);r(40,36,1,7,D);break
+		}
+		case 'tailor':{
+		  bar(5,33,38,6,B);for(const x of [9,34])block(x,37,5,7,D);
+		  q(8,8,23,16,I);r(9,9,21,15,kit);r(11,9,5,15,'#ffffff48');r(26,9,4,14,'#19153355');
+		  for(let j=0;j<5;j++)line(9,11+j*3,29,9+j*3,j===2?accent:'#ffffdd65');
+		  for(const y of [5,21])bar(6,y,27,5,B);
+		  line(29,15,37,26,accent);wheel8(34,25,7);
+		  block(13,18,18,6,G);block(11,18,6,10,G);r(13,27,1,5,S);r(10,31,6,1,X);
+		  block(23,19,9,14,B);r(24,20,5,12,G);r(26,23,2,7,C);bar(10,30,24,4,D);
+		  block(6,33,14,10,kit);r(7,38,12,2,accent);r(10,34,2,8,'#fff3cc55');star(6,18);
+		  break
+		}
+		case 'florist':{
+		  for(const x of [8,36])block(x,28,4,14,D);
+		  for(let j=0;j<3;j++)for(let k=0;k<3;k++){
+			const x=12+k*12+(j%2),y=9+j*8;bouquet8(x,y);block(x-4,y+3,9,6,[T,K,A][j])
+		  }
+		  bar(3,29,42,9,'#c84376','#ffafbb','#8b224b');r(9,32,31,2,'#ffc5c4');
+		  for(const x of [11,37])wheel8(x,38,5);fleur(24,33,W);break
+		}
+		case 'glasshouse':{
+		  block(5,20,38,22,A);r(7,22,33,16,'#4ebaae');
+		  for(const [x,y] of [[14,27],[29,21],[37,30]]){
+			line(x,39,x-2,y,D,2);
+			for(let i=-1;i<=1;i++){line(x-2,y,x+i*6-2,y-3,K,3);line(x-2,y-2,x+i*5-2,y-4,L,2);r(x+i*5-2,y-4,2,1,Y)}
+		  }
+		  for(const x of [10,33]){pot(x);fleur(x,30,x===10?R:G)}
+		  for(let i=0;i<5;i++){const x=5+i*9;r(x,19,2,22,N);r(x,19,1,22,C)}
+		  for(const y of [23,32])r(6,y,35,1,C);
+		  block(18,27,12,15,T);r(20,29,3,11,M);r(24,28,1,12,A);r(26,34,2,1,C);
+		  for(let i=0;i<15;i++){
+			const n=i+7;r(24-n,6+i,2*n,2,I);r(25-n,6+i,2*n-2,1,i%4?T:M);
+			for(let j=-2;j<=2;j++)r(24+Math.floor(n*.48*j),6+i,1,1,C)
+		  }
+		  bar(2,19,44,4,A,W,K);bar(3,40,42,4,X,S,N);star(15,14);star(35,25);break
+		}
+		case 'bookshop':{
+		  block(8,13,32,30,D);r(9,14,27,27,B);
+		  for(let j=0;j<3;j++){
+			const y=j*8+16;block(11,y,23,8,I);r(11,y+7,23,1,G);
+			for(let k=0;k<7;k++){
+			  const x=k*3+12,h=4+(k+j)%3;r(x,y+7-h,2,h,[R,T,M,'#b35a99',C][(k+2*j)%5]);r(x,y+6-h+2,2,1,C)
+			}
+		  }
+		  bar(5,11,38,6,A,M,I);bar(7,40,34,4,D);
+		  for(let i=0;i<2;i++){
+			const x=i?24:11;q(x,5,14,9,I);r(x+1,5,12,7,W);
+			for(const y of [6,9])r(x+3,y,8,1,S);
+			r(x+1,12,12,1,G)
+		  }
+		  r(23,6,2,8,B);
+		  for(const x of [26,34]){line(x,20,x+4,42,I,3);line(x+1,20,x+5,42,G)}
+		  for(let i=0;i<5;i++)r(27+i,22+i*5,9,2,P);
+		  smallLamp(8,27);break
+		}
+		case 'cinema':{
+		  block(6,14,36,29,'#761e45');block(15,6,18,12,N);block(20,3,8,10,X);
+		  for(const x of [9,34]){
+			block(x,9,5,34,D);r(x+1,10,2,31,G);block(x-2,27,10,10,N);r(x-1,28,8,6,G);r(x,28,3,6,C);r(x+1,30,3,4,B);r(x-1,34,7,1,R)
+		  }
+		  block(17,20,15,21,R);r(23,22,2,19,D);r(21,32,6,1,G);bar(5,40,38,5,X,S,N);
+		  bar(2,13,44,12,'#b5244b',P,I);r(5,16,38,6,C);
+		  for(let i=0;i<9;i++){r(7+i*4,14,2,1,W);r(7+i*4,23,2,1,G)}
+		  for(const x of [9,37])star(x,18,R);
+		  for(const x of [16,21,26,31])r(x,17,3,4,D);
+		  glow(24,10);for(let j=0;j<5;j++){const a=j*2*Math.PI/5;line(22,9,22+Math.sin(a)*8,9-Math.cos(a)*8,G,4)}
+		  star(24,10);break
+		}
+		case 'picnic':{
+		  for(let j=0;j<16;j++){
+			const w=13+(j>>1);r(23-w,26+j,2*w+1,2,I);
+			for(let k=-w;k<=w;k++)r(23+k,26+j,1,1,[W,P,R][((k+27)/5&1)+(j>>2&1)])
+		  }
+		  for(const x of [9,15,21,27,33,39])r(x,42,3,2,R);
+		  oval(17,22,9,11,I);oval(17,22,8,10,B);oval(17,22,6,8,I);oval(17,22,5,7,'#7c9a53');
+		  for(const x of [11,19]){line(x,17,x+5,28,I,6);line(x+1,17,x+6,28,G,4);r(x+1,19,3,1,W)}
+		  q(9,22,20,12,I,2);r(10,23,18,9,B);
+		  for(let i=0;i<4;i++)for(let j=0;j<3;j++)r(11+4*i,24+3*j,3,1,(i+j)%2?C:G);
+		  bar(7,21,23,4,G);block(31,22,8,13,'#835a8b');block(33,16,4,8,'#935681');r(32,26,6,5,C);r(33,27,4,3,'#c45aad');r(32,15,6,2,G);
+		  oval(22,37,7,2,I);oval(22,36,6,2,W);for(const x of [19,22,25])q(x,33,4,4,R);break
+		}
+		case 'kickoff':{
+		  for(const x of [8,40])line(x,12,x-3,29,X,2);
+		  q(3,29,42,14,K,3);q(4,30,40,11,L,3);r(20,30,1,11,Y);
+		  for(let j=0;j<5;j++)r(9,12+4*j,31,1,S);
+		  for(let j=0;j<7;j++)line(11+j*4,11,8+j*4,31,S);
+		  for(const x of [6,39])block(x,10,4,25,C);
+		  bar(6,9,37,5,W,C,X);
+		  for(const [x,y] of [[11,38],[36,39]]){
+			for(let j=0;j<=8;j++){const w=j>>1;r(x-w-1,y-8+j,2*w+3,2,I);r(x-w,y-8+j,2*w+1,1,j===5||j===4?W:'#f2732f')}
+			bar(x-6,y,13,4,R,P,D)
+		  }
+		  ball8(24,35,8);break
+		}
+		case 'springfair':{
+		  for(const x of [8,15,35,40]){tuft(x,41);fleur(x,36,x%2?P:G)}
+		  line(14,30,29,24,X);line(29,24,32,12,X);
+		  for(let j=0;j<20;j++){
+			const w=j<8?j:Math.floor((20-j)*.65);r(32-w-1,j+2,w*2+3,2,I);
+			r(32-w,j+2,w,1,j<8?G:T);r(32,j+2,w+1,1,j<8?R:P)
+		  }
+		  for(const [x,y] of [[31,23],[30,27],[31,31]]){r(x-1,y-1,3,3,R);r(x-1,y-2,3,1,C)}
+		  for(const x of [12,19]){q(x,14,6,15,I,2);q(x+1,15,4,13,W);r(x+2,17,2,9,'#ea9d9b')}
+		  oval(16,37,9,7,I);oval(16,37,8,6,C);oval(17,30,10,7,I);oval(17,30,9,6,W);
+		  r(13,28,2,3,I);r(21,28,2,3,I);r(17,31,2,2,P);q(24,36,6,6,W);
+		  fleur(17,38,'#f479a1');break
+		}
+		case 'summerfair':{
+		  oval(24,38,21,6,B);oval(24,37,21,5,'#f5ca79');
+		  brass(17,13,25);
+		  for(let j=0;j<=10;j++){
+			const n=3+Math.round(Math.sqrt(j/10)*12);
+			r(17-n-1,j+6,2*n+3,2,I);r(17-n,j+6,2*n+1,1,R);
+			for(const x of [-1,1])r(17+x*Math.floor(n*.52)-Math.floor(n*.15),j+6,1+Math.floor(n*.3),1,W)
+		  }
+		  r(16,3,3,4,I);for(let j=0;j<5;j++)q(2+j*6,16,7,4,j%2?C:R);
+		  for(const x of [16,35]){line(x,32,x+6,39,D,2);line(x,39,x+5,30,D,2)}
+		  for(let j=0;j<7;j++)line(15+j*4,33,10+j*4,22,j%2?W:T,4);
+		  bar(12,32,32,5,M,C,A);ball8(10,37,6);oval(10,37,5,5,W);
+		  for(const [x,y,c] of [[9,32,R],[14,39,G],[6,40,T]])line(9,36,x-1,y-1,c,3);bulb(10,37,W);break
+		}
+		case 'harvest':{
+		  for(const [x,y] of [[5,20],[9,11],[23,16]]){
+			q(x,y,19,14,I,2);q(x+1,y+1,17,12,B);r(x+2,y+2,15,7,G);
+			for(let i=0;i<6;i++)r(x+2+i*2,y+3+(i%2)*3,5,1,i%2?C:P);
+			for(const n of [4,14])r(x+n,y+1,2,12,D)
+		  }
+		  bar(26,35,18,8,T);oval(35,31,9,9,I);oval(35,31,8,8,A);oval(35,31,6,6,C);
+		  line(35,31,38,27,R,2);r(35,26,1,2,I);bar(24,20,22,5,S,W,N);
+		  for(const [x,y] of [[33,16],[39,16],[13,26],[20,26],[8,32],[15,32],[22,32]]){
+			oval(x,y,4,4,'#852e3b');oval(x-1,y-1,3,3,R);r(x-2,y-3,2,2,W);r(x,y-6,1,3,D);r(x+1,y-6,3,2,K)
+		  }
+		  block(4,33,24,11,B);bar(3,32,26,4,D);r(6,39,19,1,D);for(const x of [7,22])r(x,36,2,7,G);break
+		}
+		case 'sleigh':{
+		  oval(23,41,21,4,S);oval(23,40,21,3,W);
+		  for(const x of [12,31])brass(x,33,8);bar(6,39,32,5,G);line(36,40,42,34,I,4);line(36,41,42,35,G,2);
+		  brass(8,11,24);smallLamp(8,12);r(4,5,8,2,W);
+		  box8(14,17,15,16,T,C);box8(24,11,14,21,R,G);q(25,8,5,5,G);q(31,8,5,5,G);box8(21,25,12,8,G,R);
+		  for(let j=0;j<10;j++){const w=j<7?j:7;r(4+j,21+w,2,12-w,I);r(4+j,21+w,1,11-w,R)}
+		  bar(9,30,35,8,R,W,D);q(35,27,9,6,C);r(12,30,21,2,W);star(23,34);star(40,14);break
+		}
+		case 'firstteam':{
+		  bar(3,36,42,8,X,C,N);bar(11,32,26,6,G,W,B);ball8(23,15,11);
+		  for(const [x,y] of [[6,22],[22,26]]){
+			block(x,y,10,9,kit);q(x-1,y+5,22,8,I,2);q(x,y+5,20,6,kit);
+			r(x+1,y+1,8,2,accent);r(x,y+10,20,1,C);
+			for(let i=0;i<4;i++)r(x+2+i*5,y+12,2,2,I);
+			for(let i=0;i<3;i++)line(x+9+i*3,y+4,x+7+i*3,y+7,W)
+		  }
+		  r(19,38,10,3,G);star(38,15,G);star(8,8);break
+		}
+		case 'nightfair':{
+		  block(6,13,36,27,D);r(9,15,30,19,N);
+		  for(const x of [8,36])block(x,14,4,27,B);
+		  for(let i=0;i<7;i++){const x=3+i*6;block(x,7,7,9,i%2?R:'#a92544');r(x+1,8,5,2,P);q(x,14,7,i%2?6:5,i%2?R:'#a92544')}
+		  bar(3,5,42,4,N,S,I);
+		  for(const x of [8,39]){glow(x,20);q(x-4,13,9,13,I,2);q(x-3,14,7,11,R,2);r(x-2,16,3,7,G);r(x-4,20,9,1,D)}
+		  for(let j=0;j<4;j++){const x=16+5*j;line(x,29,x-2,21,C);for(let i=0;i<3;i++)q(x-2,21+i*3,4,3,i===1?G:P)}
+		  bar(3,28,42,7,B);r(8,33,32,2,G);r(12,35,24,5,R);
+		  for(const x of [7,29]){block(x,37,4,7,D);block(x+8,37,4,7,D);bar(x-1,35,14,5,T,M,A)}
+		  star(21,12);break
+		}
+		case 'rise':{
+		  for(const x of [18,28])line(x,24,x+1,38,D,2);
+		  for(let j=0;j<30;j++){
+			const n=Math.round(3+12*Math.sin(j/30*Math.PI)**.65);
+			r(23-n,2+j,n*2+3,2,I);r(24-n,2+j,n*2+1,1,kit);
+			for(const t of [-1,1])r(24+t*Math.round(n*.55)-Math.round(n*.13),j+2,1+Math.round(n*.26),1,accent);
+			r(25-n,j+2,Math.ceil(n*.12),1,'#fffbe693');r(24+Math.round(n*.75),j+2,Math.ceil(n*.25),1,'#19123770')
+		  }
+		  bar(18,29,13,5,G);block(16,36,17,8,B);bar(15,35,19,4,C);for(let i=0;i<3;i++)r(19+i*4,39,2,4,G);
+		  for(const x of [14,34]){q(x-3,37,6,7,I);q(x-2,37,4,6,C);r(x-2,38,4,2,B)}
+		  box8(5,36,9,8,R,C);star(23,15);break
+		}
+		case 'champions':{
+		  bar(3,38,42,6,X,S,N);bar(10,31,28,9,D,G,I);r(12,33,24,4,kit);r(19,33,10,4,accent);
+		  for(const x of [5,40]){
+			block(x-1,35,6,8,B);r(x,36,4,2,C);
+			for(let j=0;j<7;j++){const a=x+2+(x<10?-1:1)*Math.round(2*Math.sin(j/6*3.14)),b=34-j*3;
+			  q(a-4,b-2,4,5,K);q(a,b-4,4,6,L);r(a+1,b-3,2,2,Y)}
+		  }
+		  for(let j=0;j<16;j++){
+			const n=14-(j>>2);r(23-n,14+j,2*n+2,2,I);r(24-n,15+j,n*2,1,B);
+			if(j<7)r(17+j,13+j,14-2*j,1,N);
+			r(25-n,15+j,3,1,G);r(25-n,15+j,1,1,C)
+		  }
+		  for(const [x,y] of [[10,12],[24,6],[38,12]]){
+			for(let j=0;j<25-y;j++){
+			  const u=x+(x===24?0:(x<24?1:-1))*(j>>2),w=Math.min(8,j>>1);
+			  r(u-w-2,y+j,w*2+4,1,I);r(u-w-1,y+j,w*2+2,1,B);r(u-w,y+j,w+1,1,G);r(u-w,y+j,1,1,C)
+			}
+			bulb(x,y,C)
+		  }
+		  r(13,21,22,4,B);r(13,21,22,1,C);r(21,21,6,3,G);r(15,21,2,3,G)
+		  bar(11,24,26,8,G,C,B);for(const x of [16,24,32])bulb(x,27,x===24?R:T);
+		  star(18,20);star(32,7);break
+		}
+		// gfx7 · 별빛 탐험대. One static 48×48 tile per decoration.
+		case 'dome':{
+		  oval(23,23,18,17,I);oval(23,23,17,16,'#5469bf');
+		  oval(21,23,14,16,'#788ee2');oval(18,23,10,15,'#a5bfff');
+		  r(13,12,3,3,W);r(10,16,2,4,W);
+		  for(let i=0;i<8;i++){const x=19+i,y=7+i*2;r(x,y,9,3,I);r(x+2,y+1,6,2,N)}
+		  line(26,16,37,5,I,8);line(27,16,38,5,W,6);line(30,18,40,8,X,3);
+		  for(let i=0;i<3;i++)line(32+i,5-i,40+i,13-i,I,3);
+		  line(34,5,41,12,G,2);line(35,4,42,11,M,2);
+		  block(6,24,36,18,X);r(7,25,31,16,S);r(8,25,25,16,'#d5e6ec');
+		  bar(3,21,42,6,'#6574bd',W,N);r(7,24,33,1,M);
+		  for(const x of [10,16,27,33]){block(x,29,5,7,G);r(x+1,30,2,4,C)}
+		  q(20,31,8,10,I,2);r(22,33,4,8,T);r(22,33,1,8,M);r(25,36,1,1,G);
+		  bar(3,40,42,5,X,S,N);bar(17,39,14,6,S,W,X);r(18,42,12,1,X);
+		  star(6,9);break
+		}
+		case 'sphere':{
+		  brass(24,29,12);foot(24,43,24);bar(16,36,16,5,B);
+		  oval(24,19,16,16,I);oval(24,19,15,15,G);oval(24,19,13,13,I);
+		  oval(24,19,12,12,'#393b7c');oval(22,17,10,10,'#336ac4');
+		  oval(20,15,7,7,'#52ade0');r(16,12,4,2,M);r(15,14,2,3,W);
+		  for(let i=-14;i<=14;i++){
+			const a=Math.round(Math.sqrt(196-i*i)*.41),x=24+a+Math.round(i*.39),y=19+i;
+			r(x-2,y,4,1,I);r(x-1,y,2,1,i<0?C:G)
+		  }
+		  for(let i=-20;i<=20;i++){
+			const z=Math.round(Math.sqrt(400-i*i)*.21),x=24+i,y=19+Math.round(i*.42)+z;
+			if(Math.abs(i)>15)r(x,y-2*z-1,1,3,B);
+			r(x,y-1,1,5,I);r(x,y,1,3,B);r(x,y,1,2,G);r(x,y,1,1,C)
+		  }
+		  bulb(17,4,G);bulb(31,33,G);star(8,9);star(37,14);star(20,25);
+		  break
+		}
+		case 'cosmo':{
+		  bar(14,20,24,18,X,W,I);r(35,23,4,9,P);
+		  for(const x of [15,26]){
+			block(x,33,9,10,S);r(x+1,35,5,5,W);
+			bar(x-1,39,11,6,S,W,N);r(x+1,37,7,2,'#6574bd')
+		  }
+		  bar(13,20,22,16,S,W,X);r(14,24,17,10,W);
+		  block(18,26,12,7,N);r(20,28,3,3,M);r(24,28,4,1,R);r(24,30,4,1,G);
+		  bar(33,25,7,12,S,W,X);r(34,27,4,6,W);bar(33,33,8,7,G,C,B);
+		  line(7,20,14,27,I,6);line(7,21,14,28,W,4);
+		  q(3,15,10,11,I,2);q(4,16,8,9,G,2);r(5,17,3,2,C);r(10,19,3,4,B);
+		  q(10,3,28,22,I,4);q(11,4,26,20,S,4);q(12,4,23,18,W,4);
+		  q(13,7,22,15,I,3);q(14,8,20,13,'#3a3776',3);q(15,8,18,10,'#4671cd',3);
+		  for(let i=0;i<4;i++)r(16+i*2,16-i,3,2,M);
+		  r(17,10,5,2,W);r(16,12,2,2,C);star(29,11);
+		  bar(35,11,5,8,G,C,B);star(6,7);star(41,22,G);break
+		}
+		case 'rover':{
+		  brass(17,10,16);bar(7,5,20,12,S,W,X);block(10,7,14,7,N);
+		  for(const x of [13,20]){q(x-2,8,5,5,I);r(x-1,9,3,3,T);r(x-1,9,2,2,W)}
+		  r(16,17,2,3,N);r(10,18,1,6,N);bulb(10,18,R);
+		  block(30,15,4,14,X);q(25,10,16,6,I);r(26,11,14,4,S);r(27,11,10,2,W);r(29,16,7,2,N);
+		  line(33,14,39,6,I,2);bulb(40,6,G);
+		  bar(4,23,39,12,B,G,D);bar(5,21,33,11,S,W,X);r(7,25,29,3,G);
+		  for(let i=0;i<4;i++)r(13+i*3,24,2,5,N);
+		  bulb(6,26,C);bulb(39,27,R);
+		  for(const x of [10,24,38]){
+			oval(x,37,7,7,I);oval(x,37,5,5,X);oval(x,37,4,4,N);
+			q(x-2,35,5,5,G);r(x-1,36,2,2,C);r(x-3,31,5,1,S)
+		  }
+		  break
+		}
+		case 'scope':{
+		  for(const x of [7,23,38]){
+			line(21,24,x,41,I,4);line(22,25,x+1,41,B,2);
+			line(22,25,x+1,41,C);q(x-1,41,6,4,I)
+		  }
+		  line(6,24,25,13,I,5);line(7,25,26,14,S,3);q(4,24,6,6,I);r(5,25,3,2,G);
+		  for(let x=11;x<39;x++){
+			const y=20-Math.round((x-11)*.55);
+			r(x,y-2,1,14,I);r(x,y-1,1,12,'#383c91');r(x,y,1,8,'#4b7cec');r(x,y+1,1,2,M)
+		  }
+		  for(const [x,y] of [[10,19],[29,8],[35,5]]){
+			line(x-1,y-1,x+6,y+10,I,4);line(x,y,x+6,y+10,B,2);line(x,y,x+5,y+8,G,2);r(x,y,3,3,C)
+		  }
+		  line(39,5,45,15,I,2);line(39,6,44,14,M);
+		  bulb(23,24,G);star(34,6);star(9,10,G);star(37,27);break
+		}
+		case 'dish':{
+		  bar(12,38,26,6,X,W,N);bar(16,32,17,9,S,W,X);
+		  for(const x of [18,22,26])r(x,36,2,3,N);
+		  block(21,23,8,12,N);r(22,24,3,10,S);
+		  for(let i=0;i<=32;i++){
+			const y=30-i*.76,a=Math.sqrt(256-(i-16)**2),x=i+6;
+			r(x,y-1,1,a+3,I);r(x,y,1,a+1,X);
+			r(x,y,1,a*.73,S);r(x,y,1,a*.43,W)
+		  }
+		  line(4,29,37,4,I,3);line(5,30,38,5,M);
+		  line(8,28,14,7,N,2);line(14,7,35,7,N,2);line(14,7,21,18,I,3);line(15,8,21,17,G);
+		  bulb(13,6,R);star(7,9,G);star(39,30);break
+		}
+		case 'saturn':{
+		  brass(24,30,11);foot(24,43,22);bar(17,38,14,4,B);
+		  oval(24,19,15,15,I);oval(24,19,14,14,'#643781');oval(22,17,12,12,'#9366e0');
+		  for(let i=-13;i<=13;i++){
+			const x=24+i,y=19-i*.36;
+			r(x,y-5,1,3,'#e899e1');r(x,y-2,1,2,'#ffd3dd');r(x,y+1,1,2,'#5045a1')
+		  }
+		  for(let i=-21;i<=21;i++){
+			const x=24+i,h=Math.round(Math.sqrt(441-i*i)*.29),y=Math.round(19-i*.38);
+			if(Math.abs(i)>14){r(x,y-h-2,1,5,I);r(x,y-h-1,1,3,B);r(x,y-h-1,1,1,G)}
+			r(x,y+h-2,1,6,I);r(x,y+h-1,1,4,B);r(x,y+h-1,1,3,G);r(x,y+h,1,1,C)
+		  }
+		  star(17,11);star(10,28);star(40,6,G);star(37,34,M);break
+		}
+		case 'saucer':{
+		  for(let i=0;i<9;i++){
+			r(16-i,25+2*i,17+2*i,3,'#5afedb52');r(21-i,25+2*i,7+2*i,3,'#8ffffa91')
+		  }
+		  oval(24,42,17,2,T);oval(24,42,13,1,M);water(16,42,10);
+		  oval(24,24,17,7,I);oval(24,24,16,6,'#64429c');
+		  oval(24,17,13,13,I);oval(24,17,12,12,T);oval(23,16,10,11,M);
+		  r(15,11,2,5,W);r(17,9,3,2,W);
+		  line(24,15,26,9,K,2);q(24,7,5,4,K);r(25,8,3,2,Y);
+		  q(18,12,13,9,K,2);q(19,13,11,8,Y,2);
+		  for(const x of [21,26]){r(x,14,2,4,I);r(x,14,1,1,W)}
+		  oval(24,23,22,6,I);oval(24,23,21,5,'#7460be');oval(24,22,19,3,'#b7b1ff');
+		  for(const x of [7,15,24,33,41])bulb(x,x<10||x>38?23:25,x===24?R:G);
+		  star(8,10,G);star(40,14);star(16,36);star(30,33);break
+		}
+		case 'dipper':{
+		  foot(24,43,32);bar(14,34,20,7,T,M,A);bar(3,6,42,31,'#514795',M,N);
+		  block(6,9,36,24,'#182953');r(8,10,32,2,'#344178');r(7,12,2,18,'#344178');
+		  r(37,30,3,2,'#475dac');r(39,26,2,4,'#475dac');
+		  const stars=[[11,14],[17,15],[22,19],[27,20],[37,17],[36,25],[29,27]];
+		  for(let i=0;i<stars.length;i++){
+			const [x,y]=stars[i],[a,b]=stars[i===6?3:i+1];
+			line(x,y,a,b,'#85ccff')
+		  }
+		  for(const [x,y] of stars){q(x-2,y-2,5,5,'#ffc34e52');star(x,y,G)}
+		  for(const [x,y] of [[11,27],[16,22],[19,29],[26,14],[32,12],[39,28]])r(x,y,1,1,M);
+		  r(19,38,10,1,G);break
+		}
+		case 'luna':{
+		  brass(22,32,10);foot(22,43,22);
+		  for(const [x,y] of [[15,17],[23,25]]){
+			r(x,7,1,y-7,G);glow(x,y);q(x-2,y-2,5,5,B);star(x,y,C)
+		  }
+		  for(let i=-17;i<=17;i++){
+			const x=21+Math.floor(Math.sqrt(300-i*i)),a=15+Math.round(Math.sqrt(Math.max(0,272-i*i))),y=20+i;
+			r(a-2,y,x-a+4,1,I);r(a-1,y,x-a+2,1,B);r(a-1,y,x-a,1,G);r(a-1,y,2,1,C)
+		  }
+		  r(12,7,11,1,G);r(14,2,9,1,I);r(14,38,10,1,I);star(36,16);star(41,26,G);star(7,28,M);break
+		}
+		case 'starcat':{
+		  oval(24,36,22,8,I);oval(24,36,21,7,'#433974');oval(23,34,20,6,'#7965c7');
+		  for(const x of [11,23,35])star(x,x===23?40:38,G);
+		  oval(29,26,14,10,I);oval(29,26,13,9,B);oval(27,25,12,8,G);
+		  for(const x of [26,31,36]){r(x,18,2,6,B);r(x-1,18,1,3,B)}
+		  for(const x of [6,18]){
+			for(let i=0;i<8;i++){r(x,15+i,i+2,1,I);if(i>1)r(x+1,15+i,i-1,1,P)}
+		  }
+		  q(5,21,22,14,I,3);q(6,22,20,12,G,3);r(11,29,12,5,C);
+		  for(const x of [9,18]){r(x,27,5,1,I);r(x+1,28,3,1,I)}
+		  r(15,29,2,1,D);r(12,22,2,3,B);r(16,22,2,4,B);r(20,22,2,2,B);
+		  q(23,29,18,7,I);q(24,30,16,5,B);r(25,30,13,3,G);r(24,30,4,4,C);r(31,30,2,4,B);
+		  star(10,8);star(31,10,G);star(38,5,M);break
+		}
+		case 'rocket':{
+		  bar(6,39,36,5,X,W,N);block(16,33,16,8,N);
+		  for(const x of [18,23,28])r(x,35,2,5,G);
+		  for(let i=0;i<11;i++){
+			const y=24+i;
+			r(13-i*.65,y,22+i*1.3,2,I);r(14-i*.65,y+1,20+i*1.3,2,kit)
+		  }
+		  for(const x of [7,35]){block(x,34,6,6,kit);r(x+1,35,4,1,accent)}
+		  block(14,14,20,22,S);r(15,15,14,19,W);r(16,15,2,18,C);
+		  for(let i=0;i<7;i++){
+			const x=23-Math.round(i*1.5);
+			r(x,2+i*2,48-2*x,3,I);r(x+1,3+i*2,46-2*x,2,kit);r(x+2,3+i*2,1,2,accent)
+		  }
+		  bar(13,12,22,5,kit,accent,N);r(15,30,18,3,kit);r(15,33,18,1,accent);
+		  oval(24,23,6,6,I);oval(24,23,5,5,G);oval(24,23,4,4,A);oval(23,22,3,3,T);r(21,20,3,2,W);
+		  star(9,18,G);star(36,8);break
+		}
+		// 주말 골목 축제 · 12 static ornaments. Only the visible tiles are painted.
+		case 'carousel':{
+		  brass(24,5,36);bar(5,37,38,7,R,G,D);bar(2,35,44,5,G,C,B);
+		  for(const x of [4,14,34,42]){r(x,18,2,18,D);r(x,18,1,17,G)}
+		  for(let i=0;i<2;i++){
+			const y=i?19:22;
+			const h=(x,b,w,k,c)=>r(i?46-x-w:x,b+y,w,k,c);
+			h(6,3,13,5,I);h(14,0,5,6,I);h(17,2,4,3,I);h(16,-1,2,2,I);
+			h(7,4,10,3,C);h(15,1,3,5,W);h(16,3,4,1,W);h(17,1,1,1,I);
+			h(6,1,5,3,I);h(7,2,3,2,G);h(8,5,2,6,I);h(9,6,1,4,C);h(15,6,2,5,I);h(15,7,1,3,W);
+			h(11,3,4,3,B);h(12,3,2,2,R);h(15,5,3,1,P)
+		  }
+		  for(let j=0;j<6;j++){
+			const x=20-3*j;
+			r(x-1,5+j*2,50-2*x,4,I);r(x,6+j*2,48-2*x,3,R);
+			r(20-j*2,6+j*2,3+j,3,C);r(25+j,6+j*2,3+j,3,C)
+		  }
+		  bar(1,14,46,5,G,W,B);
+		  for(let i=0;i<7;i++){q(3+i*6,17,6,4,I);r(4+i*6,17,4,3,i%2?W:R)}
+		  bulb(24,4,G);star(25,3);break
+		}
+		case 'taco':{
+		  bar(3,29,43,10,T,M,A);q(28,19,14,18,I,2);q(29,20,12,16,T,2);
+		  block(30,21,10,8,N);r(32,22,6,5,'#80d6ef');r(33,22,2,4,W);r(37,25,2,3,'#5ab3d0');
+		  bar(2,14,27,22,T,M,A);block(5,18,21,11,D);r(7,19,17,9,I);
+		  for(let i=0;i<4;i++){const x=7+i*4;r(x,24,3,4,[R,G,L,P][i]);r(x+1,22,1,3,C)}
+		  bar(2,27,25,5,C,W,B);bar(1,12,29,6,B,G,D);
+		  for(let i=0;i<5;i++){q(3+i*5,14,5,6,I);r(4+i*5,13,4,6,i%2?R:C)}
+		  oval(16,10,11,7,I);oval(16,10,10,6,G);r(5,11,23,3,I);
+		  for(let i=0;i<6;i++){const x=6+i*3;q(x,i%2?6:7,5,4,i%2?L:R)}
+		  oval(16,11,9,2,G);r(11,9,7,1,C);r(20,10,2,1,B);r(15,11,2,1,B);
+		  r(6,32,21,1,C);r(31,30,4,1,D);r(42,30,3,3,G);r(41,35,5,2,S);
+		  for(const x of [11,36]){oval(x,39,5,5,I);oval(x,39,3,3,S);r(x-1,38,3,3,N);r(x-1,38,1,1,W)}
+		  break
+		}
+		case 'soda':{
+		  bar(10,4,28,40,D,G,I);bar(9,4,25,39,R,P,D);r(11,6,1,32,P);r(35,7,1,30,R);
+		  block(12,8,20,19,M);r(13,9,18,17,'#e1faff');
+		  for(let i=0;i<2;i++){
+			const y=10+i*8;
+			for(let j=0;j<4;j++){
+			  const x=14+j*4,c=[T,R,B,'#8e51a2',R,L,T,B][j+i*4];
+			  r(x+1,y,1,2,N);r(x,y+2,3,4,c);r(x+1,y+3,2,1,W)
+			}
+			r(13,y+6,18,1,N);r(13,y+7,18,1,S)
+		  }
+		  r(13,28,8,2,C);r(13,30,4,1,G);block(25,27,7,6,X);r(27,29,3,1,G);r(28,31,2,1,L);
+		  block(13,34,17,6,N);r(14,35,15,2,I);r(15,38,13,1,X);
+		  for(let j=0;j<4;j++)r(35,31+2*j,2,1,I);
+		  star(11,8);break
+		}
+		case 'vinyl':{
+		  bar(6,22,36,21,D,G,I);r(10,28,28,11,N);r(13,30,23,8,I);
+		  for(let i=0;i<8;i++){r(12+i*3,32-i%3,2,6+i%3,[R,G,T,S,'#e680ae'][i%5]);r(12+i*3,34,2,1,C)}
+		  for(const x of [7,36]){block(x,10,5,31,B);r(x+1,11,1,27,C)}
+		  bar(5,7,38,7,T,M,A);
+		  for(const x of [8,37]){r(x,9,3,3,G);r(x,9,2,1,W)}
+		  oval(24,14,13,13,I);oval(24,14,11,11,N);oval(24,14,10,10,I);oval(24,14,8,8,N);oval(24,14,7,7,I);
+		  for(let i=0;i<3;i++){line(15+i,10-i,19+i,12-i,X);line(29+i,18-i,32+i,20-i,X)}
+		  line(17,8,20,10,S);line(30,17,32,18,S);oval(24,14,5,5,R);oval(24,14,3,3,G);r(23,13,3,3,I);star(20,5);
+		  bar(2,24,44,6,T,M,A);r(7,26,31,1,C);break
+		}
+		case 'popcorn':{
+		  block(10,11,26,21,'#8acae4');r(12,14,21,15,'#cce8e3');r(14,14,3,10,W);r(30,14,1,16,W);
+		  for(let j=0;j<4;j++)for(let i=0;i<6;i++){
+			const x=13+i*4+j%2,y=18+j*3+(i-3)**2/3;
+			q(x-2,y-2,5,5,B);q(x-1,y-2,4,4,(j+i)%3?G:C);r(x,y-1,1,1,W)
+		  }
+		  for(const x of [9,34]){block(x,12,4,20,R);r(x+1,14,1,16,P)}
+		  bar(7,6,32,8,R,G,D);bar(5,12,36,5,G,C,B);
+		  for(let i=0;i<5;i++)q(10+i*5,7,3,5,i%2?G:W);
+		  bulb(23,5,G);r(37,29,8,3,I);r(39,29,5,1,G);
+		  bar(9,29,29,11,R,G,D);bar(7,28,33,5,G,W,B);
+		  for(const x of [14,33]){oval(x,40,5,5,I);oval(x,40,3,3,G);r(x-1,39,3,3,D);r(x,40,1,1,W)}
+		  r(20,34,7,3,C);r(23,34,1,3,P);break
+		}
+		case 'kickball':{
+		  foot(24,44,14);line(23,21,27,32,I,2);line(28,32,23,41,I,2);line(27,32,23,39,C);
+		  const tail=(x,d)=>{line(24,27,x,32,I,6);line(x,32,x+d,36,I,6);line(25,28,x+1,33,kit,4);line(x+1,33,x+d+1,37,kit,4);line(x+2,34,x+d+1,37,accent)};
+		  tail(15,-6);tail(30,4);q(21,26,8,7,I);q(22,27,6,5,accent);
+		  oval(24,15,14,14,I);oval(24,15,12,12,S);oval(23,14,11,11,W);
+		  for(const [x,y] of [[24,5],[13,12],[17,24],[31,24],[35,12]]){
+			line(24,15,x,y,I);q(x-3,y-3,7,6,I,2)
+		  }
+		  q(19,11,10,9,I,2);r(22,10,4,2,I);r(22,19,4,1,I);r(21,12,4,2,N);
+		  star(12,8);star(39,25,G);break
+		}
+		case 'jerseys':{
+		  for(const x of [5,42]){brass(x,10,31);foot(x,43,8)}
+		  bar(1,6,46,8,B,G,D);
+		  for(let i=0;i<7;i++){const x=3+i*6;q(x,8,6,8,I);r(x,7,6,7,i%2?C:kit);r(x+1,8,3,1,i%2?W:accent)}
+		  for(let j=0;j<2;j++){
+			const x=15+18*j,p=j?accent:kit,s=j?kit:accent;
+			r(x,15,2,5,I);q(x-6,18,13,8,I);q(x-9,20,19,9,I,2);r(x-6,24,13,12,I);
+			r(x-5,20,11,14,p);r(x-7,21,15,6,p);r(x-3,19,7,2,s);r(x-2,19,5,1,I);
+			r(x-7,25,2,2,s);r(x+6,25,2,2,s);r(x-5,32,11,2,s);
+			if(j){r(x-3,22,2,10,s);r(x+2,22,2,10,s);r(x-4,23,4,2,G)}
+			else{line(x-5,23,x,27,s,2);line(x,27,x+5,23,s,2);r(x+2,22,2,2,G)}
+		  }
+		  bar(2,36,44,7,B,C,D);r(7,39,34,1,D);break
+		}
+		case 'drum':{
+		  line(13,35,9,43,I,3);line(34,35,38,43,I,3);
+		  oval(26,27,16,16,I);oval(26,27,14,14,kit);r(21,12,10,31,kit);
+		  for(let i=0;i<4;i++)line(34,17+i*5,40-i,19+i*5,accent,2);
+		  oval(21,27,16,16,I);oval(21,27,14,14,G);oval(21,27,12,12,D);oval(21,27,11,11,C);oval(20,26,9,9,W);
+		  for(let i=0;i<3;i++)r(13+i*6,23,4,9-i%2*3,i===1?accent:kit);
+		  for(const [x,y] of [[21,14],[8,27],[34,27],[21,40]])q(x-1,y-1,3,3,N);
+		  for(let j=0;j<2;j++){
+			const a=j?35:11,b=j?15:31;
+			line(a,5,b,18,I,4);line(a+1,5,b+1,19,B,2);line(a+1,5,b+1,19,C);
+			oval(a+1,5,4,4,I);oval(a+1,5,3,3,R);r(a,3,2,2,C)
+		  }
+		  break
+		}
+		case 'arcade':{
+		  const v='#7b56a3',p='#ff84b3',u='#472e6a';
+		  block(12,6,26,38,u);bar(9,5,24,39,v,p,I);bar(7,3,31,10,u,p,N);r(9,5,27,5,I);
+		  for(let i=0;i<3;i++){r(12+8*i,7,6,1,i===1?C:p);r(14+8*i,6,2,3,i===1?W:p)}
+		  block(11,13,21,15,M);r(13,15,17,11,'#113152');
+		  for(const x of [15,20,25]){r(x,16,3,2,p);r(x-1,17,1,2,p);r(x+3,17,1,2,p)}
+		  r(21,20,1,4,C);r(20,22,3,3,W);r(18,24,7,1,M);
+		  r(34,14,2,12,p);r(35,27,1,14,v);bar(6,27,28,7,u,p,I);r(8,29,24,1,M);
+		  r(13,26,2,5,I);bulb(14,26,R);r(22,30,3,2,G);r(27,30,3,2,P);
+		  block(15,35,12,7,N);r(17,37,4,1,G);r(23,37,2,3,P);star(34,5);break
+		}
+		case 'reef':{
+		  block(4,11,40,31,N);block(6,13,36,24,'#125e9a');
+		  r(7,14,34,12,'#1c9cc5');r(7,14,34,6,'#42cae3');water(8,16,11);water(24,16,8);
+		  for(const [x,y] of [[12,31],[35,29]]){
+			line(x,y+5,x,y-3,'#e25882',3);line(x+1,y+1,x-3,y-2,'#ff9099',2);
+			line(x+1,y+2,x+5,y-2,'#ff9099',2);r(x+4,y-4,2,3,'#ffc4bf');r(x-3,y-3,2,3,'#ffc4bf')
+		  }
+		  for(let i=0;i<9;i++){const x=9+i*4;oval(x,35,2,1,i%2?G:C)}
+		  q(9,20,6,8,I);r(10,21,3,6,P);r(12,23,4,3,R);
+		  oval(22,24,10,6,I);oval(22,24,9,5,'#ff7c21');
+		  r(18,20,2,9,W);r(19,23,2,4,W);r(24,20,2,9,W);r(23,22,2,5,W);r(27,22,3,3,I);r(27,22,1,1,W);
+		  for(const [x,y] of [[33,21],[36,18],[19,31]]){r(x,y,2,2,W);r(x+1,y+1,1,1,T)}
+		  bar(2,8,44,6,X,M,I);bar(2,36,44,8,N,S,I);r(11,39,26,2,M);star(7,15);break
+		}
+		case 'pumpkin':{
+		  // basket arch
+		  for(let j=0;j<5;j++){
+			const a=17-j;
+			for(let i=-a;i<=a;i++)r(24+i,25-Math.round(Math.sqrt(a*a-i*i)),2,3,[I,G,C,B,I][j])
+		  }
+		  const squash=(x,y,s)=>{
+			oval(x,y,s+1,s,I);oval(x,y,s,s-1,R);
+			for(let j=-1;j<2;j++){oval(x+j*(s-3),y,3,s-1,D);oval(x-1+j*(s-3),y,2,s-2,'#fa8429');r(x-2+j*(s-3),y-s+3,2,3,G)}
+			line(x,y-s+2,x+2,y-s-3,K,3);r(x+1,y-s-2,1,4,L);q(x-6,y-s-2,6,3,Y)
+		  };
+		  squash(22,23,8);squash(11,29,7);squash(35,28,7);
+		  bar(7,31,34,13,B,G,D);
+		  for(let j=0;j<3;j++)for(let i=0;i<5;i++)r(8+i*6+j%2*3,34+j*3,5,2,j%2?D:G);
+		  bar(4,30,40,6,D,G,I);tuft(7,40);tuft(40,41);break
+		}
+		case 'mill':{
+		  for(let j=0;j<5;j++){r(17-j,15+j*5,15+2*j,6,I);r(18-j,15+j*5,13+2*j,6,C);r(28+j,15+j*5,3,6,B)}
+		  bar(12,37,25,6,B,C,D);block(19,28,11,12,D);r(21,30,3,9,B);r(26,33,2,2,G);
+		  for(let j=0;j<6;j++){r(22-2*j,7+2*j,5+4*j,4,I);r(23-2*j,8+2*j,3+4*j,3,R)}
+		  for(const [a,b] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
+			line(24,18,24+a*14,18+b*14,I,2);
+			for(let j=0;j<6;j++)line(24+a*5+b*j,18+b*5-a*j,24+a*13+b*j,18+b*13-a*j,j===0||j===5?I:j===1?D:j===3?C:G,2);
+			for(const j of [5,9,13])line(24+a*j,18+b*j,24+a*j+b*5,18+b*j-a*5,D)
+		  }
+		  oval(24,19,4,4,I);oval(24,19,3,3,G);r(23,18,2,2,D);
+		  for(const x of [5,10,14,34,39,43]){tuft(x,42);r(x,36,1,6,K);q(x-2,34,5,5,x%2?R:G);r(x-1,35,1,2,C)}
+		  break
+		}
+		case 'plinth':
+		  bar(4,37,40,7,X,S,N);bar(8,32,32,7,S,C,X);
+		  block(11,18,26,15,X);r(13,18,19,14,S);r(14,19,2,13,C);r(32,19,1,13,N);r(13,19,22,3,'#24254450');
+		  block(17,23,14,8,D);r(18,24,12,6,G);r(19,24,10,1,C);r(20,26,8,1,B);r(21,28,6,1,B);
+		  bar(8,15,32,6,B,C,D);bar(5,11,38,7,S,W,X);
+		  r(8,10,32,2,C);r(11,8,26,2,I);r(10,10,28,1,X);r(12,9,24,1,S);
+		  tuft(8,41);tuft(39,40);fleur(41,37,R);break;
+		case 'bunting':
+		  pier(5);pier(42);
+		  for(let j=0;j<2;j++){
+			for(let t=0;t<38;t++)r(5+t,10+j*13+Math.sin(t/37*Math.PI)*(6-j*3),1,2,I);
+			for(let i=0;i<5;i++){
+			  const x=8+i*7,y=11+j*13+Math.round(Math.sin((x-2)/37*Math.PI)*(6-j*3)),c=[kit,accent,C][(i+j)%3];
+			  for(let z=0;z<4;z++){r(x+z,y+z*2,7-z*2,3,I);if(z<3)r(x+z+1,y+z*2,5-z*2,2,c)}
+			  r(x+1,y,4,1,'#fffffe70')
+			}
+		  }
+		  break;
+		case 'mural':case 'fanwall':{
+		  const fan=id==='fanwall';
+		  block(3,11,42,31,D);for(let j=0;j<7;j++)for(let i=0;i<5;i++)r(4+i*8,13+j*4,7,3,(i+j)%3?'#ba5b3e':'#d27751');
+		  bar(1,8,46,5,B,C,D);bar(2,38,44,6,X,S,N);
+		  if(!fan){
+			block(6,14,36,23,A);r(8,16,32,17,T);r(8,17,32,3,M);
+			for(let i=0;i<4;i++){r(8,24+3*i,32,2,i%2?K:kit);r(10,17+i*3,1,3,C);r(37,17+i*3,1,3,C)}
+			oval(24,25,10,10,I);oval(24,25,9,9,S);oval(23,24,8,8,W);
+			for(const [x,y] of [[22,23],[16,21],[25,16],[30,24],[24,30],[17,29]])q(x,y,5,5,I);
+			star(35,20)
+		  }else{
+			r(6,16,36,19,N);
+			for(let i=0;i<10;i++){const y=16+i*2;r(8+(i%3)*2,y+2,26-i,2,i%3?kit:accent)}
+			for(let i=0;i<2;i++){const c=i?'#ff684b':I,s=i?0:2;
+			  q(14-s,17-s,9+2*s,8+2*s,c,2);q(25-s,17-s,9+2*s,8+2*s,c,2);
+			  for(let j=0;j<10;j++)r(14+j-s,23+j,20-2*j+2*s,1+s,c)}
+			r(16,19,4,2,C);r(27,19,3,1,P);star(10,28);star(38,23,G);r(24,32,1,3,R)
+		  }
+		  tuft(5,41);tuft(41,42);break
+		}
+		case 'arch':
+		  for(let i=0;i<2;i++){const x=i?39:9;brass(x,20,18);pot(x)}
+		  for(let j=0;j<31;j++){const x=9+j,y=22-Math.sqrt(225-(j-15)**2);r(x-2,y,5,5,I);r(x-1,y,3,3,B)}
+		  for(const [x,y] of [[9,30],[8,22],[11,15],[16,10],[23,7],[30,8],[36,13],[39,20],[39,28]]){
+			oval(x,y,6,5,K);oval(x-1,y-1,5,4,L);r(x-3,y-4,3,2,Y);fleur(x-2,y,y%3?'#ff8eaa':C);fleur(x+2,y+2,y%2?W:'#ee4b69')
+		  }
+		  bulb(24,14,G);break;
+		case 'bench':
+		  tuft(7,39);tuft(40,40);
+		  for(const x of [8,34]){block(x,16,5,26,N);r(x+1,17,1,23,S);r(x-2,40,9,3,I)}
+		  for(const y of [13,20]){bar(5,y,38,7,'#cc7337','#ffd18a',D);r(9,y+3,2,2,I);r(37,y+3,2,2,I)}
+		  bar(3,28,42,8,B,'#ffc988',D);r(6,31,36,1,D);
+		  for(const x of [3,39]){block(x,24,6,9,N);r(x+1,25,4,2,G)}
+		  block(26,12,9,24,kit);r(27,14,7,3,accent);r(27,24,7,3,accent);r(27,30,7,2,accent);for(let i=27;i<=33;i+=2)r(i,35,1,3,C);
+		  break;
+		case 'gaslamp':
+		  brass(24,8,35);foot(24,44,16);bar(18,34,13,5,B);bar(19,7,11,4,B);bulb(24,5,G);
+		  for(const x of [10,38]){line(24,30,x,22,I,2);line(24,29,x,21,B);smallLamp(x,15)}
+		  bar(20,21,9,5,B);break;
+		case 'lantern':
+		  brass(11,8,34);foot(11,44,15);line(11,22,24,9,I,3);line(12,22,25,9,B);
+		  bar(5,6,35,5,B);bulb(11,4,G);r(29,10,2,7,I);glow(30,25);
+		  bar(23,14,14,6,B);q(20,17,20,19,I,3);q(21,18,18,17,'#ab2935',3);q(23,18,13,17,R,2);q(25,18,8,17,'#ff8744',2);r(26,20,3,12,G);
+		  for(let i=20;i<34;i+=4)r(22,i,16,1,'#82223694');
+		  bar(23,34,14,5,B);for(let i=-2;i<=2;i++)r(30+i,39,1,4-(i%2),i%2?G:R);break;
+		case 'beacon':
+		  for(let i=0;i<2;i++){line(18+i*11,20,15+i*17,41,I,3);line(19+i*11,20,16+i*17,41,S)}
+		  for(let i=0;i<2;i++){line(18,24+8*i,30,32+8*i,N,2);line(29,24+8*i,17,32+8*i,X)}
+		  foot(24,44,28);bar(12,21,24,5,X,S,N);q(6,4,36,19,I,2);r(7,5,34,16,N);
+		  for(let i=0;i<5;i++)for(let j=0;j<3;j++){const x=9+i*6,y=6+j*5;r(x,y,5,4,G);r(x+1,y,3,3,W)}
+		  star(13,5);star(38,18);break;
 
-        case 'awning':
-          for(const x of [9,39])brass(x,13,26);
-          bar(7,27,35,13,kit,accent,N);r(10,31,28,5,'#00000045');r(11,32,26,1,accent);r(16,34,16,1,C);
-          for(let i=0;i<5;i++)bulb(13+i*5,25,i%2?R:G);
-          for(let y=0;y<9;y++){
-            const w=12+y;r(23-w,7+y,2*w+2,1,I);
-            for(let j=0;j<7;j++)r(24-w+Math.floor(j*2*w/7),7+y,Math.ceil(2*w/7),1,j%2?C:kit)
-            if(y===7)r(24-w,7+y,2*w,1,'#1719354c')
-          }
-          for(let i=0;i<7;i++){const x=3+i*6;q(x,15,6,6,I);r(x+1,16,5,3,i%2?C:kit);r(x+1,17,4,1,'#ffffff65')}
-          bar(10,5,28,4,G);
-          for(const x of [12,36]){oval(x,40,5,5,I);oval(x,40,3,3,X);r(x-1,39,3,3,C)}break;
-        case 'busstop':
-          block(4,13,32,30,N);r(6,15,28,23,'#58a9b4');r(6,16,9,22,M);r(18,16,1,22,C);r(30,15,3,23,A);
-          for(let j=0;j<3;j++)line(7,22+j*4,11,18+j*4,W);
-          bar(1,9,38,7,kit,C,A);bar(7,32,24,6,B);block(20,18,9,12,C);r(22,20,5,2,R);r(22,24,5,1,X);r(22,26,3,1,X);
-          brass(40,13,30);foot(40,44,12);oval(39,11,7,7,I);oval(39,11,6,6,C);block(35,7,9,8,kit);r(37,8,5,3,M);r(37,13,1,1,G);r(41,13,1,1,G);break;
-        case 'mailbox':
-          foot(23,44,29);block(12,12,23,28,'#872137');r(14,13,17,24,R);r(15,14,3,22,P);
-          q(12,6,23,8,I,3);q(14,7,19,7,R,2);r(17,8,9,1,'#ffa060');bar(9,11,29,5,R,P,'#872137');
-          block(16,18,15,5,I);r(16,18,15,1,G);r(19,25,10,8,C);r(20,26,8,1,R);r(21,28,6,1,X);r(21,30,4,1,X);
-          bar(10,36,27,5,R,P,'#872137');tuft(10,41);tuft(37,41);break;
-        case 'clock':
-          block(15,21,18,20,D);r(17,29,12,12,'#bc5b3c');r(19,29,3,11,P);block(22,32,5,9,N);foot(24,44,26);
-          bar(11,25,26,6,B);block(12,11,24,16,'#903e35');r(14,12,18,14,P);
-          r(23,1,2,10,I);r(25,2,6,3,kit);r(30,3,3,3,accent);
-          for(let i=0;i<=6;i++){r(22-i*2,5+i,4+4*i,1,I);r(23-i*2,5+i,1+2*i,1,T);r(24,5+i,2*i,1,A)}
-          bar(9,12,30,4,B);oval(24,20,9,9,I);oval(24,20,8,8,G);oval(24,20,7,7,C);
-          r(23,14,2,2,B);r(23,25,2,2,B);r(18,19,2,2,B);r(29,19,2,2,B);
-          r(23,16,2,5,I);line(24,19,27,22,I,2);bulb(24,20,B);break;
-        case 'jet':case 'cascade':{
-          const basin=(x,y,w,b)=>{
-            oval(x,y+4,w,b,I);oval(x,y+3,w-1,b,'#72788e');oval(x,y+2,w-1,b,'#ccb28c');
-            oval(x,y,w,b,I);oval(x,y,w-1,b-1,C);oval(x,y,w-3,b-2,'#0087b1');oval(x,y+1,w-4,Math.max(1,b-3),'#49d6f9');
-            for(let k=-w+5;k<w-3;k+=5)r(x+k,y+b+1,1,2,'#927058');water(x-5,y,4)
-          };
-          basin(24,35,21,6);
-          if(id==='jet'){
-            brass(24,20,15);bar(19,28,11,5,B);bar(17,16,15,6,B);
-            for(const side of [-1,1])for(const radius of [10,16]){
-              for(let j=0;j<=radius;j++){
-                const x=23+j*side,y=(radius===10?21:14)-Math.sin(j/radius*Math.PI)*14+j/radius*(radius===10?12:18);
-                r(x,y,3,5,'#125089');r(x,y,2,4,'#4de2fb');r(x,y+1,1,3,W)
-              }
-            }
-            bulb(24,14,G);star(24,7);star(11,17)
-          }else{
-            brass(24,9,28);basin(24,23,15,4);basin(24,12,10,4);bulb(24,6,G);
-            for(const [x,y,n] of [[16,14,10],[29,14,11],[11,26,10],[35,26,10],[19,27,11]]){
-              r(x,y,3,n,'#39c3e9');r(x,y,1,n-1,W);water(x-1,y+n,4)
-            }
-          }
-          break
-        }
-        case 'blossom':case 'lime':case 'maple':case 'fir':{
-          const pine=id==='fir',colors={blossom:['#923867','#ec77a5','#ffbad2','#fff4ec'],lime:['#19503c','#469744','#91c949','#e6ef86'],maple:['#862d37','#d34823','#ff8e22','#ffde64'],fir:['#124555','#136957','#389772','#dcfaeb']}[id];
-          oval(24,42,13,3,K);oval(23,41,12,2,Y);block(20,20,8,23,D);r(22,30,2,10,B);r(25,28,1,12,'#763533');
-          for(const s of [-1,1]){line(23,34,23+10*s,24,I,3);line(23,33,23+10*s,23,B,2)}
-          if(pine){
-            for(let j=2;j>=0;j--){
-              const v=23+j*7,u=4+j*7;
-              for(let k=0;k<15+2*j;k++){
-                const w=Math.round(k*(.63+j*.12));r(23-w,u+k,2*w+2,3,I);
-                r(24-w,u+k,2*w,2,colors[0]);r(24-w,u+k,Math.min(2*w,w+4),1,colors[1]);
-                if(k>4){r(24-w,u+k,3,1,colors[3]);r(24+w-4,u+k,3,1,colors[2])}
-              }
-              for(let x=17-j*4;x<=29+j*4;x+=5)r(x,v-5+j,4,2,colors[3])
-            }
-            oval(15,41,5,1,W);r(22,5,4,3,W)
-          }else{
-            for(const [x,y,w] of [[24,24,11],[14,24,9],[34,23,9],[16,15,8],[30,15,9],[23,10,8]]){
-              oval(x,y,w,w,I);oval(x,y,w-1,w-1,colors[0]);oval(x-1,y-1,w-2,w-2,colors[1]);
-              for(let i=0;i<5;i++){
-                const a=x-6+i*2,b=y-4+(i*7+x)%4;
-                q(a,b,5,4,colors[2]);r(a+1,b,2,2,colors[3]);r(a,b+6,2,1,colors[0])
-              }
-            }
-            for(const x of [11,16,33])r(x,37+x%5,3,2,colors[2])
-          }
-          break
-        }
-        case 'snowman':
-          for(const s of [-1,1]){line(23+s*8,30,23+s*18,21,D,2);line(23+s*8,30,23+s*18,21,B);r(23+s*15,20,2,6,B)}
-          for(const [y,w] of [[33,11],[17,9]]){oval(23,y,w+1,w+1,I);oval(23,y,w,w,'#88bdd9');oval(21,y-1,w-2,w-2,W)}
-          bar(12,22,24,6,kit,accent,N);block(26,24,7,13,kit);r(27,33,5,2,accent);
-          for(const y of [29,34,39])r(20,y,2,2,N);
-          block(15,3,17,9,N);r(16,7,15,3,R);bar(11,10,24,4,I,X,I);
-          r(20,15,2,3,I);r(27,15,2,3,I);r(24,18,8,2,'#eb7e20');r(24,18,5,1,G);star(40,12);star(7,33);break;
-        case 'xmas':
-          pier(5);pier(42);
-          for(let t=0;t<37;t++){
-            const y=10+Math.round(Math.sin(t*Math.PI/37)*7);
-            r(t+5,y-1,1,6,K);r(t+5,y,1,2+(t%3),L)
-          }
-          for(let i=0;i<7;i++){const x=8+i*5,y=15+Math.round(Math.sin(i*Math.PI/6)*7);glow(x,y);bulb(x,y,[R,G,M][i%3])}
-          for(let i=0;i<16;i++){const t=i*Math.PI/8,x=24+Math.cos(t)*10,y=28+Math.sin(t)*10;
-            q(x-3,y-3,7,7,I,2);q(x-2,y-2,5,5,i%2?K:L);r(x-1,y-2,2,1,Y);if(i%3===1)r(x,y,2,2,R)}
-          q(16,14,8,7,R);q(24,14,8,7,R);bulb(24,18,G);star(24,28,G);break;
-        case 'sparks':
-          for(const [x,y,w,col] of [[12,23,10,'#ff7258'],[36,20,10,'#6bf6f8'],[24,12,10,G]]){
-            glow(x,y);
-            for(let j=0;j<8;j++){
-              const t=j*Math.PI/4,a=Math.round(Math.cos(t)*w),b=Math.round(Math.sin(t)*w);
-              line(x+a*.4-1,y+b*.4-1,x+a*.75-1,y+b*.75-1,I,3);line(x+a*.4,y+b*.4,x+a*.75,y+b*.75,col,2);r(x+a,y+b,2,2,C)
-            }
-            star(x,y)
-          }
-          bar(6,37,36,7,kit,G,N);
-          for(let i=0;i<3;i++){const x=13+11*i;line(x,37,x+4-i*4,31-i*3,G,2);r(x,39,3,2,accent)}
-          break;
-        case 'trophy':
-          bar(10,37,28,7,D,C,I);bar(14,33,20,6,B);r(20,39,8,3,G);brass(24,23,11);
-          for(const x of [11,37]){oval(x,16,8,8,I);oval(x,16,7,7,G);oval(x,16,5,5,D);oval(x,15,4,4,N)}
-          for(let i=0;i<21;i++){
-            const n=12-Math.floor((i/21)**3*11);
-            r(23-n,8+i,n*2+2,3,I);r(24-n,8+i,n*2,1,D);r(24-n,8+i,Math.round(n*1.66),1,B);r(24-n,8+i,Math.round(n*1.16),1,G);r(25-n,8+i,2,1,C)
-          }
-          bar(9,6,30,5,G,W,B);bar(18,28,12,4,G);star(27,17);star(38,5);star(7,29,G);break;
-        case 'pathlights':
-          for(let y=0;y<25;y++){
-            const w=4+Math.floor(y*.56);r(24-w,19+y,2*w,1,N);r(26-w,19+y,2*w-4,1,y%5?S:X);
-            if(y%5)r(21+y%3,19+y,1,1,X)
-          }
-          for(const x of [15,33]){brass(x,11,15);bulb(x,10,G);glow(x,11)}
-          for(const x of [8,39]){brass(x,24,17);foot(x,43,10);smallLamp(x,25)}
-          break;
-        case 'pond':
-          oval(24,33,22,11,I);oval(24,32,21,10,X);oval(24,31,19,9,A);oval(23,32,17,7,'#159dc0');
-          for(const x of [5,10,16,31,37,42]){
-            const y=x%2?38:24;q(x-3,y-2,7,5,N);r(x-2,y-2,4,2,S);r(x-1,y-2,2,1,C)
-          }
-          for(const x of [10,15,18,37]){const h=x%3+10;line(x,27,x-2,27-h,K,2);r(x-3,23-h,3,6,D);r(x-3,23-h,1,4,G)}
-          tuft(16,25);tuft(37,26);water(11,33,8);water(23,29,8);
-          for(const [x,y] of [[28,36],[17,29]]){oval(x,y,5,2,K);oval(x-1,y-1,4,2,Y);fleur(x,y-3,'#fc86af')}
-          break;
-        case 'stage':
-          block(5,12,38,27,N);r(8,14,32,22,I);
-          for(let i=0;i<2;i++){
-            const x=i?32:7;
-            r(x,14,9,22,'#9e213c');r(x+2,14,3,22,R);r(x,24,9,2,G);r(x+5,14,1,10,P)
-          }
-          bar(2,7,44,8,kit,accent,N);for(let i=0;i<5;i++)bulb(8+i*8,14,G);
-          star(25,6);r(23,25,2,10,X);r(19,34,10,2,S);line(22,26,28,21,S,2);bulb(29,21,C);
-          bar(2,36,44,8,B,C,D);bar(15,40,18,5,X,S,N);
-          for(const x of [5,34]){block(x,28,9,11,N);oval(x+4,34,3,3,I);r(x+3,33,3,3,X);r(x+2,29,5,1,S)}
-          break
-        }
-        if(snap)g.restore();else g.fillStyle=prev
-      }
+		case 'awning':
+		  for(const x of [9,39])brass(x,13,26);
+		  bar(7,27,35,13,kit,accent,N);r(10,31,28,5,'#00000045');r(11,32,26,1,accent);r(16,34,16,1,C);
+		  for(let i=0;i<5;i++)bulb(13+i*5,25,i%2?R:G);
+		  for(let y=0;y<9;y++){
+			const w=12+y;r(23-w,7+y,2*w+2,1,I);
+			for(let j=0;j<7;j++)r(24-w+Math.floor(j*2*w/7),7+y,Math.ceil(2*w/7),1,j%2?C:kit)
+			if(y===7)r(24-w,7+y,2*w,1,'#1719354c')
+		  }
+		  for(let i=0;i<7;i++){const x=3+i*6;q(x,15,6,6,I);r(x+1,16,5,3,i%2?C:kit);r(x+1,17,4,1,'#ffffff65')}
+		  bar(10,5,28,4,G);
+		  for(const x of [12,36]){oval(x,40,5,5,I);oval(x,40,3,3,X);r(x-1,39,3,3,C)}break;
+		case 'busstop':
+		  block(4,13,32,30,N);r(6,15,28,23,'#58a9b4');r(6,16,9,22,M);r(18,16,1,22,C);r(30,15,3,23,A);
+		  for(let j=0;j<3;j++)line(7,22+j*4,11,18+j*4,W);
+		  bar(1,9,38,7,kit,C,A);bar(7,32,24,6,B);block(20,18,9,12,C);r(22,20,5,2,R);r(22,24,5,1,X);r(22,26,3,1,X);
+		  brass(40,13,30);foot(40,44,12);oval(39,11,7,7,I);oval(39,11,6,6,C);block(35,7,9,8,kit);r(37,8,5,3,M);r(37,13,1,1,G);r(41,13,1,1,G);break;
+		case 'mailbox':
+		  foot(23,44,29);block(12,12,23,28,'#872137');r(14,13,17,24,R);r(15,14,3,22,P);
+		  q(12,6,23,8,I,3);q(14,7,19,7,R,2);r(17,8,9,1,'#ffa060');bar(9,11,29,5,R,P,'#872137');
+		  block(16,18,15,5,I);r(16,18,15,1,G);r(19,25,10,8,C);r(20,26,8,1,R);r(21,28,6,1,X);r(21,30,4,1,X);
+		  bar(10,36,27,5,R,P,'#872137');tuft(10,41);tuft(37,41);break;
+		case 'clock':
+		  block(15,21,18,20,D);r(17,29,12,12,'#bc5b3c');r(19,29,3,11,P);block(22,32,5,9,N);foot(24,44,26);
+		  bar(11,25,26,6,B);block(12,11,24,16,'#903e35');r(14,12,18,14,P);
+		  r(23,1,2,10,I);r(25,2,6,3,kit);r(30,3,3,3,accent);
+		  for(let i=0;i<=6;i++){r(22-i*2,5+i,4+4*i,1,I);r(23-i*2,5+i,1+2*i,1,T);r(24,5+i,2*i,1,A)}
+		  bar(9,12,30,4,B);oval(24,20,9,9,I);oval(24,20,8,8,G);oval(24,20,7,7,C);
+		  r(23,14,2,2,B);r(23,25,2,2,B);r(18,19,2,2,B);r(29,19,2,2,B);
+		  r(23,16,2,5,I);line(24,19,27,22,I,2);bulb(24,20,B);break;
+		case 'jet':case 'cascade':{
+		  const basin=(x,y,w,b)=>{
+			oval(x,y+4,w,b,I);oval(x,y+3,w-1,b,'#72788e');oval(x,y+2,w-1,b,'#ccb28c');
+			oval(x,y,w,b,I);oval(x,y,w-1,b-1,C);oval(x,y,w-3,b-2,'#0087b1');oval(x,y+1,w-4,Math.max(1,b-3),'#49d6f9');
+			for(let k=-w+5;k<w-3;k+=5)r(x+k,y+b+1,1,2,'#927058');water(x-5,y,4)
+		  };
+		  basin(24,35,21,6);
+		  if(id==='jet'){
+			brass(24,20,15);bar(19,28,11,5,B);bar(17,16,15,6,B);
+			for(const side of [-1,1])for(const radius of [10,16]){
+			  for(let j=0;j<=radius;j++){
+				const x=23+j*side,y=(radius===10?21:14)-Math.sin(j/radius*Math.PI)*14+j/radius*(radius===10?12:18);
+				r(x,y,3,5,'#125089');r(x,y,2,4,'#4de2fb');r(x,y+1,1,3,W)
+			  }
+			}
+			bulb(24,14,G);star(24,7);star(11,17)
+		  }else{
+			brass(24,9,28);basin(24,23,15,4);basin(24,12,10,4);bulb(24,6,G);
+			for(const [x,y,n] of [[16,14,10],[29,14,11],[11,26,10],[35,26,10],[19,27,11]]){
+			  r(x,y,3,n,'#39c3e9');r(x,y,1,n-1,W);water(x-1,y+n,4)
+			}
+		  }
+		  break
+		}
+		case 'blossom':case 'lime':case 'maple':case 'fir':{
+		  const pine=id==='fir',colors={blossom:['#923867','#ec77a5','#ffbad2','#fff4ec'],lime:['#19503c','#469744','#91c949','#e6ef86'],maple:['#862d37','#d34823','#ff8e22','#ffde64'],fir:['#124555','#136957','#389772','#dcfaeb']}[id];
+		  oval(24,42,13,3,K);oval(23,41,12,2,Y);block(20,20,8,23,D);r(22,30,2,10,B);r(25,28,1,12,'#763533');
+		  for(const s of [-1,1]){line(23,34,23+10*s,24,I,3);line(23,33,23+10*s,23,B,2)}
+		  if(pine){
+			for(let j=2;j>=0;j--){
+			  const v=23+j*7,u=4+j*7;
+			  for(let k=0;k<15+2*j;k++){
+				const w=Math.round(k*(.63+j*.12));r(23-w,u+k,2*w+2,3,I);
+				r(24-w,u+k,2*w,2,colors[0]);r(24-w,u+k,Math.min(2*w,w+4),1,colors[1]);
+				if(k>4){r(24-w,u+k,3,1,colors[3]);r(24+w-4,u+k,3,1,colors[2])}
+			  }
+			  for(let x=17-j*4;x<=29+j*4;x+=5)r(x,v-5+j,4,2,colors[3])
+			}
+			oval(15,41,5,1,W);r(22,5,4,3,W)
+		  }else{
+			for(const [x,y,w] of [[24,24,11],[14,24,9],[34,23,9],[16,15,8],[30,15,9],[23,10,8]]){
+			  oval(x,y,w,w,I);oval(x,y,w-1,w-1,colors[0]);oval(x-1,y-1,w-2,w-2,colors[1]);
+			  for(let i=0;i<5;i++){
+				const a=x-6+i*2,b=y-4+(i*7+x)%4;
+				q(a,b,5,4,colors[2]);r(a+1,b,2,2,colors[3]);r(a,b+6,2,1,colors[0])
+			  }
+			}
+			for(const x of [11,16,33])r(x,37+x%5,3,2,colors[2])
+		  }
+		  break
+		}
+		case 'snowman':
+		  for(const s of [-1,1]){line(23+s*8,30,23+s*18,21,D,2);line(23+s*8,30,23+s*18,21,B);r(23+s*15,20,2,6,B)}
+		  for(const [y,w] of [[33,11],[17,9]]){oval(23,y,w+1,w+1,I);oval(23,y,w,w,'#88bdd9');oval(21,y-1,w-2,w-2,W)}
+		  bar(12,22,24,6,kit,accent,N);block(26,24,7,13,kit);r(27,33,5,2,accent);
+		  for(const y of [29,34,39])r(20,y,2,2,N);
+		  block(15,3,17,9,N);r(16,7,15,3,R);bar(11,10,24,4,I,X,I);
+		  r(20,15,2,3,I);r(27,15,2,3,I);r(24,18,8,2,'#eb7e20');r(24,18,5,1,G);star(40,12);star(7,33);break;
+		case 'xmas':
+		  pier(5);pier(42);
+		  for(let t=0;t<37;t++){
+			const y=10+Math.round(Math.sin(t*Math.PI/37)*7);
+			r(t+5,y-1,1,6,K);r(t+5,y,1,2+(t%3),L)
+		  }
+		  for(let i=0;i<7;i++){const x=8+i*5,y=15+Math.round(Math.sin(i*Math.PI/6)*7);glow(x,y);bulb(x,y,[R,G,M][i%3])}
+		  for(let i=0;i<16;i++){const t=i*Math.PI/8,x=24+Math.cos(t)*10,y=28+Math.sin(t)*10;
+			q(x-3,y-3,7,7,I,2);q(x-2,y-2,5,5,i%2?K:L);r(x-1,y-2,2,1,Y);if(i%3===1)r(x,y,2,2,R)}
+		  q(16,14,8,7,R);q(24,14,8,7,R);bulb(24,18,G);star(24,28,G);break;
+		case 'sparks':
+		  for(const [x,y,w,col] of [[12,23,10,'#ff7258'],[36,20,10,'#6bf6f8'],[24,12,10,G]]){
+			glow(x,y);
+			for(let j=0;j<8;j++){
+			  const t=j*Math.PI/4,a=Math.round(Math.cos(t)*w),b=Math.round(Math.sin(t)*w);
+			  line(x+a*.4-1,y+b*.4-1,x+a*.75-1,y+b*.75-1,I,3);line(x+a*.4,y+b*.4,x+a*.75,y+b*.75,col,2);r(x+a,y+b,2,2,C)
+			}
+			star(x,y)
+		  }
+		  bar(6,37,36,7,kit,G,N);
+		  for(let i=0;i<3;i++){const x=13+11*i;line(x,37,x+4-i*4,31-i*3,G,2);r(x,39,3,2,accent)}
+		  break;
+		case 'trophy':
+		  bar(10,37,28,7,D,C,I);bar(14,33,20,6,B);r(20,39,8,3,G);brass(24,23,11);
+		  for(const x of [11,37]){oval(x,16,8,8,I);oval(x,16,7,7,G);oval(x,16,5,5,D);oval(x,15,4,4,N)}
+		  for(let i=0;i<21;i++){
+			const n=12-Math.floor((i/21)**3*11);
+			r(23-n,8+i,n*2+2,3,I);r(24-n,8+i,n*2,1,D);r(24-n,8+i,Math.round(n*1.66),1,B);r(24-n,8+i,Math.round(n*1.16),1,G);r(25-n,8+i,2,1,C)
+		  }
+		  bar(9,6,30,5,G,W,B);bar(18,28,12,4,G);star(27,17);star(38,5);star(7,29,G);break;
+		case 'pathlights':
+		  for(let y=0;y<25;y++){
+			const w=4+Math.floor(y*.56);r(24-w,19+y,2*w,1,N);r(26-w,19+y,2*w-4,1,y%5?S:X);
+			if(y%5)r(21+y%3,19+y,1,1,X)
+		  }
+		  for(const x of [15,33]){brass(x,11,15);bulb(x,10,G);glow(x,11)}
+		  for(const x of [8,39]){brass(x,24,17);foot(x,43,10);smallLamp(x,25)}
+		  break;
+		case 'pond':
+		  oval(24,33,22,11,I);oval(24,32,21,10,X);oval(24,31,19,9,A);oval(23,32,17,7,'#159dc0');
+		  for(const x of [5,10,16,31,37,42]){
+			const y=x%2?38:24;q(x-3,y-2,7,5,N);r(x-2,y-2,4,2,S);r(x-1,y-2,2,1,C)
+		  }
+		  for(const x of [10,15,18,37]){const h=x%3+10;line(x,27,x-2,27-h,K,2);r(x-3,23-h,3,6,D);r(x-3,23-h,1,4,G)}
+		  tuft(16,25);tuft(37,26);water(11,33,8);water(23,29,8);
+		  for(const [x,y] of [[28,36],[17,29]]){oval(x,y,5,2,K);oval(x-1,y-1,4,2,Y);fleur(x,y-3,'#fc86af')}
+		  break;
+		case 'stage':
+		  block(5,12,38,27,N);r(8,14,32,22,I);
+		  for(let i=0;i<2;i++){
+			const x=i?32:7;
+			r(x,14,9,22,'#9e213c');r(x+2,14,3,22,R);r(x,24,9,2,G);r(x+5,14,1,10,P)
+		  }
+		  bar(2,7,44,8,kit,accent,N);for(let i=0;i<5;i++)bulb(8+i*8,14,G);
+		  star(25,6);r(23,25,2,10,X);r(19,34,10,2,S);line(22,26,28,21,S,2);bulb(29,21,C);
+		  bar(2,36,44,8,B,C,D);bar(15,40,18,5,X,S,N);
+		  for(const x of [5,34]){block(x,28,9,11,N);oval(x+4,34,3,3,I);r(x+3,33,3,3,X);r(x+2,29,5,1,S)}
+		  break
+		}
+		if(snap)g.restore();else g.fillStyle=prev
+	  }
 
-      // home9 · owned decorations are hydrated after input, never on first paint.
-      let craftImage9=null,craftTask9=null,craftBad9=false,craftRoot9=null;
-      const craftEvents9=['pointerdown','pointermove','keydown'];
-      const previewOnly9=()=>!!(d?.preview||S.data?.preview||Y.shop?.__x?.ov);
-      function unhookCraft9(){
-        if(craftRoot9)for(const type of craftEvents9)craftRoot9.removeEventListener(type,wakeCraft9);
-        craftRoot9=null
-      }
-      function wakeCraft9(ev){
-        if(!ev.isTrusted||live()||!d||visibleMode!=='map'||document.hidden)return;
-        unhookCraft9();
-        const items=ownedItems(cfg);awake11=true;
-        if(items.some(([,id])=>craftIndex9.has(id)))loadCraft9();
-        if(items.some(([,id])=>isDeco11(id)))home()
-      }
-      function loadCraft9(){
-        if(craftTask9)return craftTask9;
-        if(!d||live()||visibleMode!=='map')return null;
-        unhookCraft9();
-        craftTask9=new Promise(resolve=>{
-          const image=new Image();
-          image.decoding='async';
-          image.onload=()=>resolve(image.naturalWidth===64*craftIndex9.size&&image.naturalHeight===64?image:null);
-          image.onerror=()=>resolve(null);
-          image.src='/pt-crafts9.webp'
-        }).then(image=>{
-          craftImage9=image;craftBad9=!image;
-          // The sheet has no club data. Refresh only the current club and visible dialog.
-          homeKey='';
-          if(!d||!root?.isConnected||live()||visibleMode!=='map'||!S.data||scope(S.data)!==owner)return image;
-          home();
-          if(box?.open&&['A','I','M'].includes(tab))repaint();
-          return image
-        });
-        return craftTask9
-      }
-      function hookCraft9(){
-        if(!root||root===craftRoot9)return;
-        unhookCraft9();craftRoot9=root;
-        for(const type of craftEvents9)root.addEventListener(type,wakeCraft9,{passive:true})
-      }
-      function craftPiece9(g,id,size,street){
-        if(!craftTask9){
-          if(box?.open)loadCraft9();
-          else hookCraft9()
-        }
-        const n=craftIndex9.get(id),w=street?Math.min(size,deco(id).max9):size;
-        g.save();g.translate(Math.round((size-w)/2),size-w);
-        if(street){
-          g.fillStyle='#41283152';g.beginPath();
-          g.moveTo(.10*w,.87*w);g.lineTo(.84*w,.84*w);g.lineTo(.99*w,.92*w);
-          g.lineTo(.38*w,.98*w);g.closePath();g.fill()
-        }
-        if(craftImage9){
-          g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
-          g.drawImage(craftImage9,n*64,0,64,64,0,0,w,w)
-        }else{
-          // Temporary parcel with wood grain, not a second permanent stone plinth.
-          g.scale(w/32,w/32);
-          const face=(color,a,b,c,d)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.lineTo(...d);g.closePath();g.fill()};
-          face('#d99b63',[3,14],[11,10],[29,13],[21,17]);
-          face('#af6446',[3,14],[21,17],[21,30],[3,27]);
-          face('#73412f',[21,17],[29,13],[29,26],[21,30]);
-          face('#efca91',[9,15],[13,16],[13,28],[9,28]);
-          face('#f5dea9',[9,15],[17,11],[21,12],[13,16]);
-          face('#87492e',[4,22],[20,25],[20,26],[4,23])
-        }
-        g.restore()
-      }
-      function craftBlock9(item){
-        if(item.cat==='ptdeco'&&useSheet10(item.id)){
-          if(previewOnly9()||d?.archive||S.data?.archive)return '미리 보기에서는 구매하거나 배치할 수 없어요.';
-          return image10?'':failed10?'그림을 읽지 못했어요. 상점을 다시 열어 주세요.':'그림을 준비하고 있어요.'
-        }
-        if(item.cat!=='ptdeco'||!craftIndex9.has(item.id))return '';
-        if(previewOnly9())return '미리 보기에서는 구매하거나 배치할 수 없어요.';
-        return craftImage9?'':craftBad9?'그림을 읽지 못했어요. 마을 상점을 다시 열어 주세요.':'그림을 준비하고 있어요.'
-      }
-      function piece(g,id,x,y,size,street=false){
-        if(isDeco11(id)){
-          const [w,,rows]=art11[id],h=rows.length,s=(size-6)/Math.max(w,h),dw=Math.round(w*s),dh=Math.round(h*s);
-          g.save();g.imageSmoothingEnabled=false;
-          g.drawImage(texture11(id),32-w/2,40-h,w,h,Math.round(x+(size-dw)/2),Math.round(y+(size-dh)/2),dw,dh);
-          g.restore();return
-        }
-        if(useSheet10(id)){icon10(g,id,x,y,size);return}
-        if(craftIndex9.has(id)){
-          g.save();g.translate(Math.round(x),Math.round(y));craftPiece9(g,id,size,street);g.restore();return
-        }
-        const kit=root?.style.getPropertyValue('--shirt')||'#04847f',ink='#15293b',gold='#ffc55c',snow='#fff4cf';
-        g.save();g.translate(Math.round(x),Math.round(y));
-        if(Object.hasOwn(mounts8,id)){stadiumPiece8(g,id,size,false,'standard',true);g.restore();return}
-        if(deco(id)?.detail){g.scale(size/48,size/48);paintExtra(g,id,kit,trimFor(kit,d.color2),street);g.restore();return}
-        g.scale(size/32,size/32);
-        const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},post=(x,y,w,h)=>{r(x,y,w,h,ink);r(x+1,y+1,1,h-2,'#efab5b')};
-        if(!street){r(4,28,24,3,'#08141f83');r(1,27,30,2,'#11192965')}
-        if(id==='base'||id==='bed'){
-          r(2,20,28,8,ink);r(3,21,26,6,'#91482d');r(3,21,26,2,'#fecc85');r(5,25,23,1,'#ba7446');
-          for(let i=0;i<7;i++){
-            const a=4+i*4,b=12+(i*7%5);r(a,b,2,21-b,'#064c3b');r(a-2,b+2,6,2,'#238a48');r(a+1,b+1,3,2,'#81c654');
-            const f=id==='bed'?({summer:['#feef75','#ff6e41','#ff475c'],fall:['#ff9c45','#ff6e26','#ffc730'],winter:['#e8fafc','#9ed9fa','#ffffff']}[world.weather13().s]||['#ff5f69','#ffb0dc','#de69ef'])[i%3]:i%2?snow:gold;
-            r(a-2,b-4,5,3,ink);r(a-1,b-5,3,5,f);r(a-2,b-4,5,3,f);r(a,b-3,1,1,'#ab4629')
-          }
-        }else if(id==='sign'){
-          [5,23].forEach(a=>post(a,5,4,24));r(1,5,30,17,ink);r(2,6,28,15,gold);r(3,7,26,13,kit);
-          r(6,10,20,2,snow);r(6,15,7,1,snow);r(19,15,7,1,snow);r(15,13,2,5,gold);r(14,14,4,2,gold)
-        }else if(id==='fountain'){
-          const stone='#c89868';r(4,21,24,8,ink);r(1,22,30,5,ink);r(3,21,26,5,stone);r(5,25,22,3,stone);r(2,21,28,3,snow);r(5,20,22,3,'#028db7');r(7,20,18,2,'#7af2ff');
-          r(13,7,6,15,ink);r(14,6,4,15,stone);r(15,6,2,14,snow);r(8,12,16,4,ink);r(9,13,14,2,stone);r(8,11,16,2,snow);
-          for(const h of [5,11])for(const i of [-1,1])for(let t=0;t<9;t++){const x=15+i*(t+(h===11?4:0)),y=h+Math.round(t*t*.13);r(x,y,2,3,'#007fa5');r(x,y,2,1,'#adf7ff')}
-          r(14,3,4,3,gold)
-        }else if(id==='lights'){
-          [1,28].forEach(a=>post(a,3,3,26));
-          for(let i=0;i<26;i++)r(i+3,4+Math.round(5*Math.sin(i/26*Math.PI)),1,2,ink);
-          for(let i=0;i<5;i++){let a=4+i*5,b=7+Math.round(5*Math.sin(i/4*Math.PI));r(a,b,4,8,ink);r(a,b+1,4,5,i%2?gold:'#ff7650');r(a+1,b+2,2,3,snow)}
-        }else if(id==='wheel'){
-          for(let i=0;i<=15;i++)for(const sign of [-1,1])r(15+sign*Math.round(i*.55),14+i,3,2,ink);
-          for(let i=0;i<64;i++){const a=i*Math.PI/32,p=Math.cos(a),q=Math.sin(a);
-            for(let j=i%8?11:0;j<=12;j++)r(15+Math.round(p*j),13+Math.round(q*j),2,2,j===12?ink:snow)}
-          for(let i=0;i<8;i++){const a=i*Math.PI/4,b=14+Math.round(Math.cos(a)*12),c=12+Math.round(Math.sin(a)*12);
-            r(b,c,4,5,ink);r(b,c+1,4,3,i%2?'#ff7858':gold)}
-          r(14,12,5,5,ink);r(15,13,3,3,gold)
-        }
-        g.restore()
-      }
-      // Current postcards use the already lit, club-coloured stadium. Never substitute
-      // the summer source plate. Older saved seasons still follow the archive path below.
-      async function pcfPlate(row){
-        const dialog=box,host=by('ptWorld'),stamp=version,club=owner;
-        // sync() may repaint an open card just before art() invalidates its old plate.
-        await Promise.resolve();
-        const key=paintKey;
-        const valid=()=>dialog===box&&box?.isConnected&&host?.isConnected&&key&&key===paintKey&&
-          stamp===version&&club===owner&&visibleMode==='map'&&!live()&&row.club===d.club;
-        if(!valid())return null;
-        const current=()=>townCanvas4&&host.firstElementChild===townCanvas4&&townCanvas4._pcfPlate===key;
-        if(!current()){
-          // A single one-shot wait when the new season/map is still being decoded.
-          await new Promise(resolve=>{
-            const stop=()=>{watch.disconnect();clearTimeout(timer);resolve()};
-            const watch=new MutationObserver(stop),timer=setTimeout(stop,1600);
-            watch.observe(host,{childList:true})
-          })
-        }
-        if(!valid()||!current()||!townCanvas4.width||!townCanvas4.height)return null;
-        // A cross-origin badge can invalidate a canvas. Fail before the file is written.
-        try{townCanvas4.getContext('2d').getImageData(0,0,1,1)}catch(_){return null}
-        return townCanvas4
-      }
-      async function drawScene(g,row,x,y,w,h,model=null,preview=false){
-        const token=owner,screen=box,now=row?.pcCurrent;
-        if(!screen||!row||row.prior||live())return false;
-        const v=city.maps[row.map];if(!v)return false;
-        const fromHome=!!now&&!preview;
-        if(!preview&&now&&ownedItems(model||cfg).some(([,id])=>useSheet10(id))){
-          if(!image10&&!await load10())return false;
-          if(!box||screen!==box||token!==owner||live())return false
-        }
-        if(!preview&&now&&ownedItems(model||cfg).some(([,id])=>craftIndex9.has(id))){
-          if(!craftImage9&&!await loadCraft9())return false;
-          if(!box||screen!==box||token!==owner||live())return false
-        }
-        let picture=fromHome?await pcfPlate(row):preview&&now&&by('ptWorld')?.querySelector('canvas,img');
-        if(fromHome&&!picture)return false;
-        if(!picture||!(picture.width||picture.naturalWidth)){
-          const img=new Image();img.src='/pt-'+v[1]+'.webp';
-          try{await img.decode();picture=img;
-            const overlay=['small','large'].includes(row.park)?new Image():null;
-            if(overlay){overlay.src='/pt-'+row.park+'.webp';await overlay.decode()}
-            if(overlay||row.cap>0&&row.avg!=null)picture=venue(img,overlay,row.park,row.cap>0&&row.avg!=null?Math.min(100,Math.round(row.avg*100/row.cap)):null);
-          }catch(_){return false}
-        }
-        if(!box||screen!==box||token!==owner||live())return false;
-        g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.imageSmoothingEnabled=false;
-        const sw=picture.naturalWidth||picture.width,sh=picture.naturalHeight||picture.height,scale=Math.max(w/sw,h/sh);
-        const [vx,vy,vw,vh]=preview?lens8(model):[0,0,900,563];
-        const left=preview?vx:(sw-w/scale)/2,top=preview?vy:(sh-h/scale)*.56;
-        g.save();
-        if(fromHome){
-          const filter=getComputedStyle(by('ptWorld')).filter;
-          if(filter&&filter!=='none')g.filter=filter+(g.filter&&g.filter!=='none'?' '+g.filter:'')
-        }
-        g.drawImage(picture,left,top,preview?vw:w/scale,preview?vh:h/scale,x,y,w,h);
-        g.restore();
-        if(fromHome&&by('ptBadge')?.querySelector('img')){
-          // Cover the badge at its actual gate, including the smaller red corridor shield.
-          g.save();g.translate(x,y);g.scale(scale,scale);g.translate(-left,-top);
-          if(red9()&&row.park==='small'){g.translate(251,337);g.scale(.625,.625)}
-          else
-            g.translate(row.park==='large'?320:300,row.park==='small'?360:row.park==='large'?349:347);
-          g.transform(1,.044,0,1,0,0);g.fillStyle='#142c42';g.fillRect(-16,2,32,32);
-          g.fillStyle=pcfThread(row);g.fillRect(-14,4,28,28);g.fillStyle='#142c42';g.fillRect(-12,6,24,24);
-          g.font='bold 13px "Malgun Gothic", sans-serif';g.textAlign='center';g.textBaseline='middle';
-          g.fillStyle='#fff3d0';g.fillText('FC',0,18);g.restore()
-        }
-        const style=model||(now?cfg:null);
-        if(style?.sky==='night'){g.fillStyle='rgba(12,25,82,.42)';g.fillRect(x,y,w,h)}
-        if(style?.sky==='day'){g.fillStyle='rgba(255,222,132,.13)';g.fillRect(x,y,w,h)}
-        if(style)for(const [i,id] of ownedItems(style,preview&&(tab==='A'||tab==='M')&&!compare)){
-          if(preview&&zoom8()&&+i!==slot)continue;
-          const {tile,left:a,top:b}=tile8(id,i,row.park,style.sky,!preview,now);
-          const sx=preview?w/vw:scale,sy=preview?h/vh:scale;
-          g.drawImage(tile,x+(a-left)*sx,y+(b-top)*sy,tile.width*sx,tile.height*sy)
-        }
-        g.restore();return true
-      }
-      // Use one catalog for the workshop, preview, eligibility checks and the existing shop.
-      const additions=[
-        ['plinth','석조 받침',450,'▥','ground','구장 입구를 다듬은 빈 석재 받침이에요.'],
-        ['bunting','구단 깃발 줄',0,'⚑','ground','두 가지 구단색 깃발을 번갈아 걸어요.'],
-        ['mural','응원 벽화',1500,'▧','ground','구단색 블록으로 경기장 앞 벽을 채워요.'],
-        ['arch','꽃 아치',1500,'❀','square','광장에 꽃길이 시작되는 아치를 세워요.'],
-        ['bench','나무 벤치',0,'▤','street','산책길에 한숨 돌릴 자리를 만들어요.'],
-        ['gaslamp','황동 가로등',450,'✦','lights','따뜻한 유리 등갓과 황동 기둥을 세워요.'],
-        ['lantern','종이 등롱',150,'◉','lights','붉은 등롱 하나로 길모퉁이를 밝혀요.'],
-        ['beacon','쌍등 가로등',1500,'✧','lights','두 개의 등불로 넓은 길목을 표시해요.'],
-        ['awning','줄무늬 차양',450,'▥','street','작은 가게에 햇빛을 가릴 차양을 달아요.'],
-        ['busstop','버스 정류장',1500,'▣','street','비를 피할 수 있는 동네 정류장을 놓아요.'],
-        ['mailbox','빨간 우체통',150,'✉','street','엽서 한 장을 보내고 싶은 길목에 놓아요.'],
-        ['clock','광장 시계탑',4900,'◷','square','작은 시계탑을 마을의 약속 장소로 삼아요.'],
-        ['jet','물기둥 분수',1500,'♒','square','위로 솟은 물줄기를 한 장면에 담았어요.'],
-        ['cascade','계단식 분수',7500,'≋','square','층층이 흐르는 물과 석재 수반으로 광장을 꾸며요.'],
-        ['blossom','벚꽃나무',450,'❀','season','연분홍 꽃이 만개한 나무를 심어요.'],
-        ['lime','여름 느티나무',0,'♣','season','짙은 잎이 무성한 그늘을 만들어요.'],
-        ['maple','붉은 단풍나무',450,'♣','season','길가에 붉은 단풍을 더해요.'],
-        ['fir','겨울 전나무',450,'▲','season','눈이 살짝 내려앉은 전나무를 심어요.'],
-        ['snowman','목도리 눈사람',150,'☃','season','겨울 풍경에서만 눈사람이 나타나요.'],
-        ['xmas','성탄 조명',1500,'★','lights','게임 날짜가 12월인 동안에만 켜져요.'],
-        ['sparks','우승 불꽃 장식',4900,'✺','ground','이번 시즌에 확정된 우승을 기념하는 고정 장식이에요.'],
-        ['fanwall','팬 낙서 벽',450,'▦','street','서포터의 색과 무늬를 벽에 남겨요.'],
-        ['trophy','우승 기념 조형물',4900,'♜','ground','실제 우승 기록이 있는 구단만 전시할 수 있어요.'],
-        ['pathlights','돌등 산책길',1500,'✦','lights','여러 개의 낮은 등으로 산책길을 따라 빛을 놓아요.'],
-        ['pond','수련 연못',1500,'≋','square','돌과 수련 잎으로 작은 연못을 만들어요.'],
-        ['stage','광장 음악당',9800,'♫','square','지붕과 작은 무대가 있는 광장의 야외 음악당이에요.'],
-        ['carousel','축제 회전목마',4900,'🎠','square','줄무늬 천막 아래에 금빛 안장을 얹은 목마 두 마리가 서 있어요.'],
-        ['taco','타코 트럭',1500,'🌮','street','민트색 트럭 옆면에 작은 타코 그림을 그렸어요.'],
-        ['soda','소다 자판기',450,'🥤','street','빨간 자판기에 무지개색 병을 줄맞춰 채웠어요.'],
-        ['vinyl','레코드 가게',1500,'🎵','street','커다란 검은 레코드 아래에서 형형색색의 음반을 골라 보세요.'],
-        ['popcorn','팝콘 수레',450,'🍿','street','빨간 수레 가득 갓 튀긴 팝콘을 쌓았어요.'],
-        ['kickball','축구공 풍선',0,'⚽','ground','둥실 뜬 축구공에 구단색 리본을 묶었어요.'],
-        ['jerseys','유니폼 노점',1500,'👕','ground','두 가지 구단색으로 맞춘 기념 유니폼을 걸어 둬요.'],
-        ['drum','응원 북',150,'🥁','ground','응원석 앞에 구단색 큰북과 한 쌍의 북채를 놓아요.'],
-        ['arcade','네온 오락기',1500,'🕹','lights','보랏빛 오락기 화면 속 작은 우주선을 찾아보세요.'],
-        ['reef','바다 수족관',4900,'🐠','lights','환한 물빛 속에 흰동가리와 분홍 산호를 담았어요.'],
-        ['pumpkin','호박 바구니',150,'🎃','season','바구니에서 삐죽 나온 덩굴과 주황빛 호박을 놓아요.'],
-        ['mill','튤립 풍차',1500,'🌷','season','벼랑 끝 풍차 아래 빨강과 노랑 튤립이 피었어요.'],
-        // gfx8 · 골목 상점. Each themed set below is a single composition, using one slot and one receipt.
-        ['pup','목도리 강아지',0,'🐶','market8','구단색 목도리를 두른 강아지가 물그릇 옆에서 기다려요.'],
-        ['phone','공중전화',150,'☎','market8','새빨간 전화 부스의 유리창 너머로 수화기가 보여요.'],
-        ['bike','꽃 자전거',450,'🚲','market8','민트빛 자전거의 앞바구니를 들꽃으로 가득 채웠어요.'],
-        ['honey','꿀벌통',450,'🐝','market8','노란 벌통과 들꽃 사이로 작은 꿀벌이 모여들어요.'],
-        ['baguette','화덕 빵집',1500,'🥖','market8','벽돌 화덕에 빵을 굽고 갓 나온 바게트를 앞에 세웠어요.'],
-        ['tailor','재봉 공방',1500,'🧵','market8','커다란 구단색 실타래 아래로 금빛 재봉틀이 보여요.'],
-        ['florist','꽃 수레',1500,'💐','market8','분홍색 수레 위에 꽃다발을 세 줄로 나란히 실었어요.'],
-        ['glasshouse','유리 온실',4900,'🌿','market8','천창 아래 키 큰 야자수와 작은 화분을 함께 키워요.'],
-        ['bookshop','이층 서점',4900,'📚','market8','지붕 위에 펼친 책과 서가를 오르는 사다리를 찾아보세요.'],
-        ['cinema','별빛 극장',7500,'🎬','market8','별 모양 전구 아래 양쪽 매표소에 노란 불이 들어와요.'],
-        // gfx8 · 테마 세트. Dates follow game data even when a custom backdrop is selected.
-        ['picnic','소풍 세트',450,'🧺','fair8','체크 돗자리와 소풍 바구니, 포도 주스를 한 자리에 놓아요.'],
-        ['kickoff','경기일 세트',1500,'⚽','fair8','미니 골대와 축구공, 훈련용 고깔 두 개가 한 세트예요.'],
-        ['springfair','새봄 세트',1500,'🪁','fair8','3~5월에 토끼와 꽃밭, 긴 꼬리가 달린 연을 함께 놓아요.'],
-        ['summerfair','해변 세트',1500,'⛱','fair8','6~8월에 파라솔 아래 선베드와 비치볼을 놓아요.'],
-        ['harvest','수확 세트',1500,'🍎','fair8','9~11월에 빨간 사과 상자와 저울, 건초 더미를 놓아요.'],
-        ['sleigh','눈썰매 세트',1500,'🛷','fair8','12~2월에 눈 덮인 썰매와 선물 상자, 겨울 등불을 놓아요.'],
-        ['firstteam','데뷔 세트',1500,'👟','fair8','유스의 1군 데뷔를 한 쌍의 축구화와 기념 공으로 축하해요.'],
-        ['nightfair','야시장 세트',4900,'🍢','fair8','꼬치 포장마차와 붉은 등, 작은 의자를 한 자리에 놓아요.'],
-        ['rise','승격 세트',4900,'🎈','fair8','승격을 기념해 구단색 열기구와 모래주머니, 피크닉 짐을 놓아요.'],
-        ['bind127','제본사의 작업대',1500,'📚','fair8','황동 압착기와 색실 세 타래, 책갈피를 놓아요.'],
-        ['fax127','야근 책상',450,'📠','fair8','감열 팩스에서 길게 말린 무지 전표 옆에 잉크 패드가 있어요.'],
-        ['chalk127','첫 줄 긋기',450,'⚪','fair8','흰 선을 긋는 수레에 분필통과 돌돌 만 잔디를 실어요.'],
-        ['punch127','입장 도장',150,'🎟','fair8','손잡이 펀치 아래 잉크 롤러와 종이 조각 통을 놓아요.'],
-        ['luggage127','짐표 수집가',450,'🧳','fair8','접이식 손수레에 오색 짐표가 달린 등나무 바구니를 실어요.'],
-        ['stove127','난롯가 찻물',1500,'🫖','fair8','주철 난로 위 구리 주전자 옆에서 벙어리장갑이 마르고 있어요.'],
-        ['chime127','바람 소리',150,'🐚','fair8','대나무 풍경과 조개 모빌 아래 나무 샌들을 벗어 둬요.'],
-        ['radio127','골목 중계석',450,'📻','fair8','휴대 라디오 옆에 헤드폰과 줄 달린 마이크가 있어요.'],
-        ['badge127','이름표 공방',150,'🏷','fair8','글자 도장 옆 나무 정리함에 무지 명찰을 넣어 둬요.'],
-        ['champions','우승 세트',9800,'👑','fair8','우승을 기리는 금빛 왕관과 월계수 두 그루를 함께 세워요.'],
-        // gfx8 · stadium anchors are independent of the ten village locations.
-        ['pennant8','삼각 깃발',0,'⚑','stadium','구단 두 색을 교차해서 짠 깃발을 지붕 끝에 달아요.'],
-        ['corner8','코너 깃발',450,'⚐','stadium','잔디 모서리에 작은 구단색 깃발 한 쌍을 세워요.'],
-        ['mast8','문장 깃발',1500,'⚑','stadium','지붕에 구단 문장을 걸어요. 그림이 없으면 구단 이름 첫 글자를 새겨요.'],
-        ['scarf8','응원 현수막',1500,'▧','stadium','응원석 난간을 따라 구단색 술 장식이 달린 긴 천을 걸어요.'],
-        ['seat8','좌석 문자',4900,'▤','stadium','두 가지 색으로 응원석에 FC 글자를 새겨요.'],
-        ['portal8','문장 아치',7500,'♜','stadium','정문 양옆에 금색 장식을 두르고 가운데에 구단 문장을 걸어요.'],
-        // home9 · pt-crafts9.webp, left to right. All use the ordinary ptdeco ledger.
-        ['boots9','축구화 수선대',150,'🥾','market8','나무 발틀 옆에 구두솔과 작은 스터드 통을 놓아요.',6,28],
-        ['darkroom9','경기 사진 암실',1500,'📷','market8','암막 뒤로 인화액 쟁반과 흑백 사진 세 장이 보여요.',5,32],
-        ['locker9','원정 보관함',450,'🗝','market8','파란 철제 사물함에 황동 열쇠와 접은 우산을 걸어요.',4,30],
-        ['wash9','세탁실 창가',450,'🧺','market8','둥근 세탁기 문 옆에 흰 수건과 빨래 바구니를 놓아요.',2,33],
-        ['darts9','펍 뒷마당',1500,'🎯','square','낮은 담에 다트판과 작은 분필판을 나란히 걸어요.',3,40],
-        ['timber9','구장 목공소',1500,'🪚','market8','판재 두 장과 대패 아래로 대팻밥이 말려 있어요.',7,38],
-        ['referee9','라인 심판 도구함',150,'🚩','market8','접은 체크 깃발과 시계 케이스를 나무 상자에 담아요.',1,31],
-        // gfx7 · 별빛 탐험대 / all items use the existing ptdeco slots.
-        ['dome','별빛 천문대',4900,'🌌','square','둥근 지붕 사이로 은빛 망원경이 밤하늘을 향해요.'],
-        ['sphere','황금 천구의',1500,'🌐','square','푸른 구슬 둘레에 황금빛 고리 세 개를 엇걸었어요.'],
-        ['cosmo','꼬마 우주인',1500,'🧑‍🚀','square','노란 장갑을 낀 우주인이 손을 들어 인사해요.'],
-        ['rover','달 탐사차',1500,'🤖','street','울퉁불퉁한 달 표면도 거뜬한 작은 탐사차예요.'],
-        ['scope','별 망원경',150,'🔭','street','세 발 받침 위에 파란 망원경을 올려놓았어요.'],
-        ['dish','전파 안테나',450,'📡','street','은빛 접시를 하늘로 기울여 먼 별의 신호를 기다려요.'],
-        ['saturn','고리 행성',450,'🪐','lights','보랏빛 행성을 빙 둘러싼 금빛 고리를 밝혀요.'],
-        ['saucer','비행접시',1500,'🛸','lights','초록 외계인이 탄 비행접시 아래로 민트빛이 퍼져요.'],
-        ['dipper','북두칠성',450,'✨','lights','일곱 개의 별을 이은 밤하늘을 유리판에 새겼어요.'],
-        ['luna','초승달',150,'🌙','lights','금빛 초승달에 작은 별 두 개를 매달았어요.'],
-        ['starcat','별잠 고양이',0,'🐈','season','별무늬 방석에 웅크린 고양이가 여름밤의 꿈을 꿔요.'],
-        ['rocket','구단색 로켓',450,'🚀','ground','로켓 모형에 구단색 날개와 둥근 창을 달았어요.']
-      ].map(([id,name,price,icon,group,detail,spot9,max9])=>({id,name,price,icon,group,detail,spot9,max9}));
-      const craftIndex9=new Map(additions.filter(o=>o.spot9!=null).map((o,n)=>[o.id,n]));
-      // Keep crafts9 at seven cells. These are ordinary, unrestricted ptdeco items.
-      const collection10=[
-        ['display10','이적시장 진열장',1500,'🗂','ground','유리문 안에 스카우트의 서류와 색색의 집게를 모아 뒀어요.',6],
-        ['stone10','시즌 기념석',4900,'🪨','ground','구단의 시즌 최종 순위가 확인되면 기념석에 그 시즌을 새겨요.',0],
-        ['turn10','관중 개찰구',1500,'🎫','ground','줄무늬 지붕 아래 황동 회전봉이 달린 출입구를 세워요.',1],
-        ['rail10','원정 기차 행선판',450,'🚂','street','다음 원정 상대가 정해지면 행선판에 이름이 올라와요.',4],
-        ['puddle10','비 웅덩이',150,'💧','season','비가 오면 지붕과 하늘이 비치고, 비가 그치면 마른 자국만 남아요.',2],
-        ['mower10','잔디 깎는 기계',450,'🌱','ground','운동장 가장자리에 붉은 엔진이 달린 잔디 깎는 기계를 세워요.',6],
-        ['medic10','의무실 들것',450,'🩹','ground','접이식 들것 위에 청록색 구급 가방을 올려 둬요.',1],
-        ['umbrella10','우산 대여대',450,'☂','season','나무궤에 손잡이가 둥근 장우산을 색깔별로 꽂아 둬요.',5],
-        ['barrel10','빗물 저장통',150,'🪣','season','짧은 홈통 아래에 황동 꼭지가 달린 나무통을 받쳐 둬요.',2],
-        ['nest10','참새 둥지집',150,'🐦','season','붉은 지붕의 새집 앞에 작은 참새가 앉아 있어요.',3],
-        ['chestnut10','군밤 화로',1500,'🌰','market8','벽돌 화로에 밤을 볶아 종이 봉투에 담아 둬요.',7],
-        ['gram10','황동 축음기',1500,'🎶','market8','손잡이가 달린 나무 상자 위로 황동 나팔이 활짝 피었어요.',5],
-        ['kilns10','도예가의 물레',1500,'🏺','market8','물레 옆에 유약을 입힌 항아리 세 점을 늘어놨어요.',6],
-        ['bridge10','개울 돌다리',4900,'🌉','square','얕은 개울에 돌다리를 놓고 붉은 난간을 둘렀어요.',3],
-        ['tower10','철길 급수탑',9800,'🚂','square','증기 기관차에 물을 대던 급수탑에 황동 사다리를 달았어요.',0],
-        ['milk10','우유 배달 세트',450,'🥛','fair8','청록색 배달 수레에 유리병을 싣고 우유통도 함께 놓아요.',7],
-        ['crossing10','건널목 차단기 세트',4900,'🚧','fair8','줄무늬 차단기와 두 눈처럼 생긴 철도 경고등을 세워요.',3]
-      ].map(([id,name,price,icon,group,detail,spot9])=>({id,name,price,icon,group,detail,spot9}));
-      additions.push(...collection10);
-      additions.push(...[
-        ['chess11','광장 체스판',1500,'♟','square','돌 탁자 위에 말 두 개가 남았어요. 마주 앉을 의자도 놓았어요.',0],
-        ['scraper11','축구화 흙털이',150,'♒','ground','황동 가로대와 야자 매트에 축구화 밑창의 흙을 털어요.',1],
-        ['reel11','정원 호스 릴',450,'◎','street','돌돌 감은 호스 끝의 짧은 황동 노즐이 화단을 향해요.',2],
-        ['hedgehog11','고슴도치 쉼터',1500,'🦔','square','버들가지 굴 그늘에 고슴도치 한 마리가 웅크리고 있어요.',3],
-        ['pump11','축구공 펌프',450,'⚽','street','작은 압력계가 달린 발펌프 곁에 공 한 개를 두었어요.',4]
-      ].map(([id,name,price,icon,group,detail,spot9])=>({id,name,price,icon,group,detail,spot9})));
-      const groups={square:'광장',street:'거리',ground:'구장 앞',lights:'조명',season:'계절',market8:'골목 상점',fair8:'테마 세트',stadium:'구장 꾸미기',finish:'엽서 마감',knit:'목도리 끝단'};
-      const locations={stadium:[10,11,12,13,14],market8:[1,2,4,5,6,7],fair8:[0,3,7,9],square:[0,3,7,9],street:[1,2,4,5,6,7],ground:[0,1,6,9],lights:[0,1,2,3,4,5,6,7,8,9],season:[0,2,3,4,5,7,8,9]};
-      const fairLocks8={springfair:'게임 날짜 3~5월',summerfair:'게임 날짜 6~8월',harvest:'게임 날짜 9~11월',sleigh:'게임 날짜 12~2월',
-        firstteam:'유스 1군 데뷔 필요',rise:'구단 승격 기록 필요',champions:'구단 우승 기록 필요'};
-      const awardNames={snowman:'겨울 풍경 전용',xmas:'게임 날짜 12월 전용',sparks:'이번 시즌 우승 필요',trophy:'구단 우승 기록 필요'};
-      // season127 · availability is based on the current save, never the shop preview.
-      const fair127={
-        bind127:['01','결산 완료 후'],fax127:['02','마감 당일'],chalk127:['03','프리시즌'],
-        punch127:['04','리그 개막'],luggage127:['05','마감 주간'],stove127:['05','마감 주간'],
-        chime127:['06','시즌 휴식기'],radio127:['07','리그 막판'],badge127:['08','유스 입단 직전']
-      };
-      const limited127=id=>Object.hasOwn(fair127,id);
-      const stored127=id=>limited127(id)&&!!restriction(id)&&Object.values(cfg.slots).includes(id);
-      function occupied127(item){
-        const prior=cfg.slots[slot];
-        if(item.cat!=='ptdeco'||!prior||prior===item.id||!limited127(item.id)&&!limited127(prior))return '';
-        return (stored127(prior)?'보관 중인 자리예요. ':'이미 장식이 있어요. ')+'빈 자리를 골라 주세요.'
-      }
-      function sale127(item){
-        if(!limited127(item.id))return '';
-        const now=S.data;
-        if(live())return '경기 중에는 살 수 없어요. 경기가 끝나면 다시 눌러 주세요.';
-        if(!active||!root||html.dataset.uiskin!=='pixel-town'||visibleMode!=='map'||!box?.open||tab!=='M'||miniItem()!==item||
-           locked||!key||!now||!now.career||!now.club||!now.season||now.archive||!d||d.archive||
-           scope(now)!==owner||now.gameDate!==d.gameDate||now.season!==d.season||S.noClub||S.offline||S.fails)
-          return '현재 구단의 마을 상점에서만 살 수 있어요.';
-        try{
-          if(localStorage.getItem(key)!==raw||Y.careerKey(now,'ptCoin1')!==key)return '배치가 바뀌었어요. 상점을 다시 열어 주세요.'
-        }catch(_){return '저장 상태를 확인해 주세요.'}
-        return world.coinCheck127()||restriction(item.id)||(!validSlots(item).includes(slot)?'열린 자리를 골라 주세요.':occupied127(item))
-      }
-      function reason127(item,own){
-        return restriction(item.id)||occupied127(item)||craftBlock9(item)||(!own?sale127(item):'')
-      }
-      function saleStamp127(){
-        const x=S.data;
-        return x&&JSON.stringify([scope(x),x.gameDate,x.season,x.phase,slot])
-      }
-      function restriction(id){
-        if(limited127(id)){
-          const [mode,name]=fair127[id],x=S.data;
-          return d&&x&&!d.archive&&!x.archive&&scope(x)===owner&&d.gameDate===x.gameDate&&d.season===x.season&&
-            season127.available(x,mode)?'':name+' 한정'
-        }
-        if(Object.hasOwn(fairLocks8,id))return world.fairReady8(d,id)&&
-          (S.data===d||S.data&&scope(S.data)===owner&&world.fairReady8(S.data,id))?'':fairLocks8[id];
-        if(!Object.hasOwn(awardNames,id))return '';
-        const wins=city.value?.wins||[],s=String(d?.season||'');
-        const pass=id==='snowman'?world.weather13()?.s==='winter':
-          id==='xmas'?/^\d{4}-12-\d{2}/.test(String(d?.gameDate||'')):
-          id==='sparks'?s&&wins.some(w=>String(w.season)===s):wins.length>0;
-        return pass?'':awardNames[id]
-      }
-      function validSlots(item){return item?.group==='stadium'?mounts8[item.id]||[]:(locations[item?.group]||[]).filter(n=>n<limit())}
-      const deco=id=>coinIndex.get('ptdeco:'+id);
-      // Retain the user's explicit choice across goods within this dialog only.
-      let manual11=-1,swap11=null;
-      const pending11=item=>swap11?.item===item&&swap11.slot===slot&&swap11.prior===cfg.slots[slot]&&swap11.tab===tab;
-      function place11(item){
-        const prior=cfg.slots[slot];
-        if(!prior||prior===item.id||pending11(item)){swap11=null;return true}
-        swap11={item,slot,prior,tab};repaint();
-        message(slots[slot][0]+'의 '+deco(prior).name+' 대신 '+item.name+' 장식을 놓을까요? 기존 장식은 보유함에 남아요.');
-        return false
-      }
-      function selectSpot(item){
-        if(item?.cat!=='ptdeco')return;
-        const ok=validSlots(item),used=ok.find(n=>cfg.slots[n]===item.id);
-        if(ok.includes(manual11))slot=manual11;
-        else if(used!=null)slot=used;
-        else if(item.spot9!=null&&ok.includes(item.spot9)&&!cfg.slots[item.spot9])slot=item.spot9;
-        else slot=ok.find(n=>!cfg.slots[n])??ok[0]??0;
-        pick=item.id
-      }
-      const byGroup=(g,only=false)=>coinGoods.filter(o=>o.group===g&&(!only||owns(o.cat,o.id)));
-      function priceLabel(item){
-        const amount=priceFor(item.cat,item.id);
-        return !item.price?'무료':owns(item.cat,item.id)?(stored127(item.id)?'보관 중':'보유'):amount===null?'가격 확인 중':fmt(amount)+' Y'
-      }
+	  // home9 · owned decorations are hydrated after input, never on first paint.
+	  let craftImage9=null,craftTask9=null,craftBad9=false,craftRoot9=null;
+	  const craftEvents9=['pointerdown','pointermove','keydown'];
+	  const previewOnly9=()=>!!(d?.preview||S.data?.preview||Y.shop?.__x?.ov);
+	  function unhookCraft9(){
+		if(craftRoot9)for(const type of craftEvents9)craftRoot9.removeEventListener(type,wakeCraft9);
+		craftRoot9=null
+	  }
+	  function wakeCraft9(ev){
+		if(!ev.isTrusted||live()||!d||visibleMode!=='map'||document.hidden)return;
+		unhookCraft9();
+		const items=ownedItems(cfg);awake11=true;
+		if(items.some(([,id])=>craftIndex9.has(id)))loadCraft9();
+		if(items.some(([,id])=>isDeco11(id)))home()
+	  }
+	  function loadCraft9(){
+		if(craftTask9)return craftTask9;
+		if(!d||live()||visibleMode!=='map')return null;
+		unhookCraft9();
+		craftTask9=new Promise(resolve=>{
+		  const image=new Image();
+		  image.decoding='async';
+		  image.onload=()=>resolve(image.naturalWidth===64*craftIndex9.size&&image.naturalHeight===64?image:null);
+		  image.onerror=()=>resolve(null);
+		  image.src='/pt-crafts9.webp'
+		}).then(image=>{
+		  craftImage9=image;craftBad9=!image;
+		  // The sheet has no club data. Refresh only the current club and visible dialog.
+		  homeKey='';
+		  if(!d||!root?.isConnected||live()||visibleMode!=='map'||!S.data||scope(S.data)!==owner)return image;
+		  home();
+		  if(box?.open&&['A','I','M'].includes(tab))repaint();
+		  return image
+		});
+		return craftTask9
+	  }
+	  function hookCraft9(){
+		if(!root||root===craftRoot9)return;
+		unhookCraft9();craftRoot9=root;
+		for(const type of craftEvents9)root.addEventListener(type,wakeCraft9,{passive:true})
+	  }
+	  function craftPiece9(g,id,size,street){
+		if(!craftTask9){
+		  if(box?.open)loadCraft9();
+		  else hookCraft9()
+		}
+		const n=craftIndex9.get(id),w=street?Math.min(size,deco(id).max9):size;
+		g.save();g.translate(Math.round((size-w)/2),size-w);
+		if(street){
+		  g.fillStyle='#41283152';g.beginPath();
+		  g.moveTo(.10*w,.87*w);g.lineTo(.84*w,.84*w);g.lineTo(.99*w,.92*w);
+		  g.lineTo(.38*w,.98*w);g.closePath();g.fill()
+		}
+		if(craftImage9){
+		  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+		  g.drawImage(craftImage9,n*64,0,64,64,0,0,w,w)
+		}else{
+		  // Temporary parcel with wood grain, not a second permanent stone plinth.
+		  g.scale(w/32,w/32);
+		  const face=(color,a,b,c,d)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.lineTo(...d);g.closePath();g.fill()};
+		  face('#d99b63',[3,14],[11,10],[29,13],[21,17]);
+		  face('#af6446',[3,14],[21,17],[21,30],[3,27]);
+		  face('#73412f',[21,17],[29,13],[29,26],[21,30]);
+		  face('#efca91',[9,15],[13,16],[13,28],[9,28]);
+		  face('#f5dea9',[9,15],[17,11],[21,12],[13,16]);
+		  face('#87492e',[4,22],[20,25],[20,26],[4,23])
+		}
+		g.restore()
+	  }
+	  function craftBlock9(item){
+		if(item.cat==='ptdeco'&&useSheet10(item.id)){
+		  if(previewOnly9()||d?.archive||S.data?.archive)return '미리 보기에서는 구매하거나 배치할 수 없어요.';
+		  return image10?'':failed10?'그림을 읽지 못했어요. 상점을 다시 열어 주세요.':'그림을 준비하고 있어요.'
+		}
+		if(item.cat!=='ptdeco'||!craftIndex9.has(item.id))return '';
+		if(previewOnly9())return '미리 보기에서는 구매하거나 배치할 수 없어요.';
+		return craftImage9?'':craftBad9?'그림을 읽지 못했어요. 마을 상점을 다시 열어 주세요.':'그림을 준비하고 있어요.'
+	  }
+	  function piece(g,id,x,y,size,street=false){
+		if(isDeco11(id)){
+		  const [w,,rows]=art11[id],h=rows.length,s=(size-6)/Math.max(w,h),dw=Math.round(w*s),dh=Math.round(h*s);
+		  g.save();g.imageSmoothingEnabled=false;
+		  g.drawImage(texture11(id),32-w/2,40-h,w,h,Math.round(x+(size-dw)/2),Math.round(y+(size-dh)/2),dw,dh);
+		  g.restore();return
+		}
+		if(useSheet10(id)){icon10(g,id,x,y,size);return}
+		if(craftIndex9.has(id)){
+		  g.save();g.translate(Math.round(x),Math.round(y));craftPiece9(g,id,size,street);g.restore();return
+		}
+		const kit=root?.style.getPropertyValue('--shirt')||'#04847f',ink='#15293b',gold='#ffc55c',snow='#fff4cf';
+		g.save();g.translate(Math.round(x),Math.round(y));
+		if(Object.hasOwn(mounts8,id)){stadiumPiece8(g,id,size,false,'standard',true);g.restore();return}
+		if(deco(id)?.detail){g.scale(size/48,size/48);paintExtra(g,id,kit,trimFor(kit,d.color2),street);g.restore();return}
+		g.scale(size/32,size/32);
+		const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},post=(x,y,w,h)=>{r(x,y,w,h,ink);r(x+1,y+1,1,h-2,'#efab5b')};
+		if(!street){r(4,28,24,3,'#08141f83');r(1,27,30,2,'#11192965')}
+		if(id==='base'||id==='bed'){
+		  r(2,20,28,8,ink);r(3,21,26,6,'#91482d');r(3,21,26,2,'#fecc85');r(5,25,23,1,'#ba7446');
+		  for(let i=0;i<7;i++){
+			const a=4+i*4,b=12+(i*7%5);r(a,b,2,21-b,'#064c3b');r(a-2,b+2,6,2,'#238a48');r(a+1,b+1,3,2,'#81c654');
+			const f=id==='bed'?({summer:['#feef75','#ff6e41','#ff475c'],fall:['#ff9c45','#ff6e26','#ffc730'],winter:['#e8fafc','#9ed9fa','#ffffff']}[world.weather13().s]||['#ff5f69','#ffb0dc','#de69ef'])[i%3]:i%2?snow:gold;
+			r(a-2,b-4,5,3,ink);r(a-1,b-5,3,5,f);r(a-2,b-4,5,3,f);r(a,b-3,1,1,'#ab4629')
+		  }
+		}else if(id==='sign'){
+		  [5,23].forEach(a=>post(a,5,4,24));r(1,5,30,17,ink);r(2,6,28,15,gold);r(3,7,26,13,kit);
+		  r(6,10,20,2,snow);r(6,15,7,1,snow);r(19,15,7,1,snow);r(15,13,2,5,gold);r(14,14,4,2,gold)
+		}else if(id==='fountain'){
+		  const stone='#c89868';r(4,21,24,8,ink);r(1,22,30,5,ink);r(3,21,26,5,stone);r(5,25,22,3,stone);r(2,21,28,3,snow);r(5,20,22,3,'#028db7');r(7,20,18,2,'#7af2ff');
+		  r(13,7,6,15,ink);r(14,6,4,15,stone);r(15,6,2,14,snow);r(8,12,16,4,ink);r(9,13,14,2,stone);r(8,11,16,2,snow);
+		  for(const h of [5,11])for(const i of [-1,1])for(let t=0;t<9;t++){const x=15+i*(t+(h===11?4:0)),y=h+Math.round(t*t*.13);r(x,y,2,3,'#007fa5');r(x,y,2,1,'#adf7ff')}
+		  r(14,3,4,3,gold)
+		}else if(id==='lights'){
+		  [1,28].forEach(a=>post(a,3,3,26));
+		  for(let i=0;i<26;i++)r(i+3,4+Math.round(5*Math.sin(i/26*Math.PI)),1,2,ink);
+		  for(let i=0;i<5;i++){let a=4+i*5,b=7+Math.round(5*Math.sin(i/4*Math.PI));r(a,b,4,8,ink);r(a,b+1,4,5,i%2?gold:'#ff7650');r(a+1,b+2,2,3,snow)}
+		}else if(id==='wheel'){
+		  for(let i=0;i<=15;i++)for(const sign of [-1,1])r(15+sign*Math.round(i*.55),14+i,3,2,ink);
+		  for(let i=0;i<64;i++){const a=i*Math.PI/32,p=Math.cos(a),q=Math.sin(a);
+			for(let j=i%8?11:0;j<=12;j++)r(15+Math.round(p*j),13+Math.round(q*j),2,2,j===12?ink:snow)}
+		  for(let i=0;i<8;i++){const a=i*Math.PI/4,b=14+Math.round(Math.cos(a)*12),c=12+Math.round(Math.sin(a)*12);
+			r(b,c,4,5,ink);r(b,c+1,4,3,i%2?'#ff7858':gold)}
+		  r(14,12,5,5,ink);r(15,13,3,3,gold)
+		}
+		g.restore()
+	  }
+	  // Current postcards use the already lit, club-coloured stadium. Never substitute
+	  // the summer source plate. Older saved seasons still follow the archive path below.
+	  async function pcfPlate(row){
+		const dialog=box,host=by('ptWorld'),stamp=version,club=owner;
+		// sync() may repaint an open card just before art() invalidates its old plate.
+		await Promise.resolve();
+		const key=paintKey;
+		const valid=()=>dialog===box&&box?.isConnected&&host?.isConnected&&key&&key===paintKey&&
+		  stamp===version&&club===owner&&visibleMode==='map'&&!live()&&row.club===d.club;
+		if(!valid())return null;
+		const current=()=>townCanvas4&&host.firstElementChild===townCanvas4&&townCanvas4._pcfPlate===key;
+		if(!current()){
+		  // A single one-shot wait when the new season/map is still being decoded.
+		  await new Promise(resolve=>{
+			const stop=()=>{watch.disconnect();clearTimeout(timer);resolve()};
+			const watch=new MutationObserver(stop),timer=setTimeout(stop,1600);
+			watch.observe(host,{childList:true})
+		  })
+		}
+		if(!valid()||!current()||!townCanvas4.width||!townCanvas4.height)return null;
+		// A cross-origin badge can invalidate a canvas. Fail before the file is written.
+		try{townCanvas4.getContext('2d').getImageData(0,0,1,1)}catch(_){return null}
+		return townCanvas4
+	  }
+	  async function drawScene(g,row,x,y,w,h,model=null,preview=false){
+		const token=owner,screen=box,now=row?.pcCurrent;
+		if(!screen||!row||row.prior||live())return false;
+		const v=city.maps[row.map];if(!v)return false;
+		const fromHome=!!now&&!preview;
+		if(!preview&&now&&ownedItems(model||cfg).some(([,id])=>useSheet10(id))){
+		  if(!image10&&!await load10())return false;
+		  if(!box||screen!==box||token!==owner||live())return false
+		}
+		if(!preview&&now&&ownedItems(model||cfg).some(([,id])=>craftIndex9.has(id))){
+		  if(!craftImage9&&!await loadCraft9())return false;
+		  if(!box||screen!==box||token!==owner||live())return false
+		}
+		let picture=fromHome?await pcfPlate(row):preview&&now&&by('ptWorld')?.querySelector('canvas,img');
+		if(fromHome&&!picture)return false;
+		if(!picture||!(picture.width||picture.naturalWidth)){
+		  const img=new Image();img.src='/pt-'+v[1]+'.webp';
+		  try{await img.decode();picture=img;
+			const overlay=['small','large'].includes(row.park)?new Image():null;
+			if(overlay){overlay.src='/pt-'+row.park+'.webp';await overlay.decode()}
+			if(overlay||row.cap>0&&row.avg!=null)picture=venue(img,overlay,row.park,row.cap>0&&row.avg!=null?Math.min(100,Math.round(row.avg*100/row.cap)):null);
+		  }catch(_){return false}
+		}
+		if(!box||screen!==box||token!==owner||live())return false;
+		g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.imageSmoothingEnabled=false;
+		const sw=picture.naturalWidth||picture.width,sh=picture.naturalHeight||picture.height,scale=Math.max(w/sw,h/sh);
+		const [vx,vy,vw,vh]=preview?lens8(model):[0,0,900,563];
+		const left=preview?vx:(sw-w/scale)/2,top=preview?vy:(sh-h/scale)*.56;
+		g.save();
+		if(fromHome){
+		  const filter=getComputedStyle(by('ptWorld')).filter;
+		  if(filter&&filter!=='none')g.filter=filter+(g.filter&&g.filter!=='none'?' '+g.filter:'')
+		}
+		g.drawImage(picture,left,top,preview?vw:w/scale,preview?vh:h/scale,x,y,w,h);
+		g.restore();
+		if(fromHome&&by('ptBadge')?.querySelector('img')){
+		  // Cover the badge at its actual gate, including the smaller red corridor shield.
+		  g.save();g.translate(x,y);g.scale(scale,scale);g.translate(-left,-top);
+		  if(red9()&&row.park==='small'){g.translate(251,337);g.scale(.625,.625)}
+		  else
+			g.translate(row.park==='large'?320:300,row.park==='small'?360:row.park==='large'?349:347);
+		  g.transform(1,.044,0,1,0,0);g.fillStyle='#142c42';g.fillRect(-16,2,32,32);
+		  g.fillStyle=pcfThread(row);g.fillRect(-14,4,28,28);g.fillStyle='#142c42';g.fillRect(-12,6,24,24);
+		  g.font='bold 13px "Malgun Gothic", sans-serif';g.textAlign='center';g.textBaseline='middle';
+		  g.fillStyle='#fff3d0';g.fillText('FC',0,18);g.restore()
+		}
+		const style=model||(now?cfg:null);
+		if(style?.sky==='night'){g.fillStyle='rgba(12,25,82,.42)';g.fillRect(x,y,w,h)}
+		if(style?.sky==='day'){g.fillStyle='rgba(255,222,132,.13)';g.fillRect(x,y,w,h)}
+		if(style)for(const [i,id] of ownedItems(style,preview&&(tab==='A'||tab==='M')&&!compare)){
+		  if(preview&&zoom8()&&+i!==slot)continue;
+		  const {tile,left:a,top:b}=tile8(id,i,row.park,style.sky,!preview,now);
+		  const sx=preview?w/vw:scale,sy=preview?h/vh:scale;
+		  g.drawImage(tile,x+(a-left)*sx,y+(b-top)*sy,tile.width*sx,tile.height*sy)
+		}
+		g.restore();return true
+	  }
+	  // Use one catalog for the workshop, preview, eligibility checks and the existing shop.
+	  const additions=[
+		['plinth','석조 받침',450,'▥','ground','구장 입구를 다듬은 빈 석재 받침이에요.'],
+		['bunting','구단 깃발 줄',0,'⚑','ground','두 가지 구단색 깃발을 번갈아 걸어요.'],
+		['mural','응원 벽화',1500,'▧','ground','구단색 블록으로 경기장 앞 벽을 채워요.'],
+		['arch','꽃 아치',1500,'❀','square','광장에 꽃길이 시작되는 아치를 세워요.'],
+		['bench','나무 벤치',0,'▤','street','산책길에 한숨 돌릴 자리를 만들어요.'],
+		['gaslamp','황동 가로등',450,'✦','lights','따뜻한 유리 등갓과 황동 기둥을 세워요.'],
+		['lantern','종이 등롱',150,'◉','lights','붉은 등롱 하나로 길모퉁이를 밝혀요.'],
+		['beacon','쌍등 가로등',1500,'✧','lights','두 개의 등불로 넓은 길목을 표시해요.'],
+		['awning','줄무늬 차양',450,'▥','street','작은 가게에 햇빛을 가릴 차양을 달아요.'],
+		['busstop','버스 정류장',1500,'▣','street','비를 피할 수 있는 동네 정류장을 놓아요.'],
+		['mailbox','빨간 우체통',150,'✉','street','엽서 한 장을 보내고 싶은 길목에 놓아요.'],
+		['clock','광장 시계탑',4900,'◷','square','작은 시계탑을 마을의 약속 장소로 삼아요.'],
+		['jet','물기둥 분수',1500,'♒','square','위로 솟은 물줄기를 한 장면에 담았어요.'],
+		['cascade','계단식 분수',7500,'≋','square','층층이 흐르는 물과 석재 수반으로 광장을 꾸며요.'],
+		['blossom','벚꽃나무',450,'❀','season','연분홍 꽃이 만개한 나무를 심어요.'],
+		['lime','여름 느티나무',0,'♣','season','짙은 잎이 무성한 그늘을 만들어요.'],
+		['maple','붉은 단풍나무',450,'♣','season','길가에 붉은 단풍을 더해요.'],
+		['fir','겨울 전나무',450,'▲','season','눈이 살짝 내려앉은 전나무를 심어요.'],
+		['snowman','목도리 눈사람',150,'☃','season','겨울 풍경에서만 눈사람이 나타나요.'],
+		['xmas','성탄 조명',1500,'★','lights','게임 날짜가 12월인 동안에만 켜져요.'],
+		['sparks','우승 불꽃 장식',4900,'✺','ground','이번 시즌에 확정된 우승을 기념하는 고정 장식이에요.'],
+		['fanwall','팬 낙서 벽',450,'▦','street','서포터의 색과 무늬를 벽에 남겨요.'],
+		['trophy','우승 기념 조형물',4900,'♜','ground','실제 우승 기록이 있는 구단만 전시할 수 있어요.'],
+		['pathlights','돌등 산책길',1500,'✦','lights','여러 개의 낮은 등으로 산책길을 따라 빛을 놓아요.'],
+		['pond','수련 연못',1500,'≋','square','돌과 수련 잎으로 작은 연못을 만들어요.'],
+		['stage','광장 음악당',9800,'♫','square','지붕과 작은 무대가 있는 광장의 야외 음악당이에요.'],
+		['carousel','축제 회전목마',4900,'🎠','square','줄무늬 천막 아래에 금빛 안장을 얹은 목마 두 마리가 서 있어요.'],
+		['taco','타코 트럭',1500,'🌮','street','민트색 트럭 옆면에 작은 타코 그림을 그렸어요.'],
+		['soda','소다 자판기',450,'🥤','street','빨간 자판기에 무지개색 병을 줄맞춰 채웠어요.'],
+		['vinyl','레코드 가게',1500,'🎵','street','커다란 검은 레코드 아래에서 형형색색의 음반을 골라 보세요.'],
+		['popcorn','팝콘 수레',450,'🍿','street','빨간 수레 가득 갓 튀긴 팝콘을 쌓았어요.'],
+		['kickball','축구공 풍선',0,'⚽','ground','둥실 뜬 축구공에 구단색 리본을 묶었어요.'],
+		['jerseys','유니폼 노점',1500,'👕','ground','두 가지 구단색으로 맞춘 기념 유니폼을 걸어 둬요.'],
+		['drum','응원 북',150,'🥁','ground','응원석 앞에 구단색 큰북과 한 쌍의 북채를 놓아요.'],
+		['arcade','네온 오락기',1500,'🕹','lights','보랏빛 오락기 화면 속 작은 우주선을 찾아보세요.'],
+		['reef','바다 수족관',4900,'🐠','lights','환한 물빛 속에 흰동가리와 분홍 산호를 담았어요.'],
+		['pumpkin','호박 바구니',150,'🎃','season','바구니에서 삐죽 나온 덩굴과 주황빛 호박을 놓아요.'],
+		['mill','튤립 풍차',1500,'🌷','season','벼랑 끝 풍차 아래 빨강과 노랑 튤립이 피었어요.'],
+		// gfx8 · 골목 상점. Each themed set below is a single composition, using one slot and one receipt.
+		['pup','목도리 강아지',0,'🐶','market8','구단색 목도리를 두른 강아지가 물그릇 옆에서 기다려요.'],
+		['phone','공중전화',150,'☎','market8','새빨간 전화 부스의 유리창 너머로 수화기가 보여요.'],
+		['bike','꽃 자전거',450,'🚲','market8','민트빛 자전거의 앞바구니를 들꽃으로 가득 채웠어요.'],
+		['honey','꿀벌통',450,'🐝','market8','노란 벌통과 들꽃 사이로 작은 꿀벌이 모여들어요.'],
+		['baguette','화덕 빵집',1500,'🥖','market8','벽돌 화덕에 빵을 굽고 갓 나온 바게트를 앞에 세웠어요.'],
+		['tailor','재봉 공방',1500,'🧵','market8','커다란 구단색 실타래 아래로 금빛 재봉틀이 보여요.'],
+		['florist','꽃 수레',1500,'💐','market8','분홍색 수레 위에 꽃다발을 세 줄로 나란히 실었어요.'],
+		['glasshouse','유리 온실',4900,'🌿','market8','천창 아래 키 큰 야자수와 작은 화분을 함께 키워요.'],
+		['bookshop','이층 서점',4900,'📚','market8','지붕 위에 펼친 책과 서가를 오르는 사다리를 찾아보세요.'],
+		['cinema','별빛 극장',7500,'🎬','market8','별 모양 전구 아래 양쪽 매표소에 노란 불이 들어와요.'],
+		// gfx8 · 테마 세트. Dates follow game data even when a custom backdrop is selected.
+		['picnic','소풍 세트',450,'🧺','fair8','체크 돗자리와 소풍 바구니, 포도 주스를 한 자리에 놓아요.'],
+		['kickoff','경기일 세트',1500,'⚽','fair8','미니 골대와 축구공, 훈련용 고깔 두 개가 한 세트예요.'],
+		['springfair','새봄 세트',1500,'🪁','fair8','3~5월에 토끼와 꽃밭, 긴 꼬리가 달린 연을 함께 놓아요.'],
+		['summerfair','해변 세트',1500,'⛱','fair8','6~8월에 파라솔 아래 선베드와 비치볼을 놓아요.'],
+		['harvest','수확 세트',1500,'🍎','fair8','9~11월에 빨간 사과 상자와 저울, 건초 더미를 놓아요.'],
+		['sleigh','눈썰매 세트',1500,'🛷','fair8','12~2월에 눈 덮인 썰매와 선물 상자, 겨울 등불을 놓아요.'],
+		['firstteam','데뷔 세트',1500,'👟','fair8','유스의 1군 데뷔를 한 쌍의 축구화와 기념 공으로 축하해요.'],
+		['nightfair','야시장 세트',4900,'🍢','fair8','꼬치 포장마차와 붉은 등, 작은 의자를 한 자리에 놓아요.'],
+		['rise','승격 세트',4900,'🎈','fair8','승격을 기념해 구단색 열기구와 모래주머니, 피크닉 짐을 놓아요.'],
+		['bind127','제본사의 작업대',1500,'📚','fair8','황동 압착기와 색실 세 타래, 책갈피를 놓아요.'],
+		['fax127','야근 책상',450,'📠','fair8','감열 팩스에서 길게 말린 무지 전표 옆에 잉크 패드가 있어요.'],
+		['chalk127','첫 줄 긋기',450,'⚪','fair8','흰 선을 긋는 수레에 분필통과 돌돌 만 잔디를 실어요.'],
+		['punch127','입장 도장',150,'🎟','fair8','손잡이 펀치 아래 잉크 롤러와 종이 조각 통을 놓아요.'],
+		['luggage127','짐표 수집가',450,'🧳','fair8','접이식 손수레에 오색 짐표가 달린 등나무 바구니를 실어요.'],
+		['stove127','난롯가 찻물',1500,'🫖','fair8','주철 난로 위 구리 주전자 옆에서 벙어리장갑이 마르고 있어요.'],
+		['chime127','바람 소리',150,'🐚','fair8','대나무 풍경과 조개 모빌 아래 나무 샌들을 벗어 둬요.'],
+		['radio127','골목 중계석',450,'📻','fair8','휴대 라디오 옆에 헤드폰과 줄 달린 마이크가 있어요.'],
+		['badge127','이름표 공방',150,'🏷','fair8','글자 도장 옆 나무 정리함에 무지 명찰을 넣어 둬요.'],
+		['champions','우승 세트',9800,'👑','fair8','우승을 기리는 금빛 왕관과 월계수 두 그루를 함께 세워요.'],
+		// gfx8 · stadium anchors are independent of the ten village locations.
+		['pennant8','삼각 깃발',0,'⚑','stadium','구단 두 색을 교차해서 짠 깃발을 지붕 끝에 달아요.'],
+		['corner8','코너 깃발',450,'⚐','stadium','잔디 모서리에 작은 구단색 깃발 한 쌍을 세워요.'],
+		['mast8','문장 깃발',1500,'⚑','stadium','지붕에 구단 문장을 걸어요. 그림이 없으면 구단 이름 첫 글자를 새겨요.'],
+		['scarf8','응원 현수막',1500,'▧','stadium','응원석 난간을 따라 구단색 술 장식이 달린 긴 천을 걸어요.'],
+		['seat8','좌석 문자',4900,'▤','stadium','두 가지 색으로 응원석에 FC 글자를 새겨요.'],
+		['portal8','문장 아치',7500,'♜','stadium','정문 양옆에 금색 장식을 두르고 가운데에 구단 문장을 걸어요.'],
+		// home9 · pt-crafts9.webp, left to right. All use the ordinary ptdeco ledger.
+		['boots9','축구화 수선대',150,'🥾','market8','나무 발틀 옆에 구두솔과 작은 스터드 통을 놓아요.',6,28],
+		['darkroom9','경기 사진 암실',1500,'📷','market8','암막 뒤로 인화액 쟁반과 흑백 사진 세 장이 보여요.',5,32],
+		['locker9','원정 보관함',450,'🗝','market8','파란 철제 사물함에 황동 열쇠와 접은 우산을 걸어요.',4,30],
+		['wash9','세탁실 창가',450,'🧺','market8','둥근 세탁기 문 옆에 흰 수건과 빨래 바구니를 놓아요.',2,33],
+		['darts9','펍 뒷마당',1500,'🎯','square','낮은 담에 다트판과 작은 분필판을 나란히 걸어요.',3,40],
+		['timber9','구장 목공소',1500,'🪚','market8','판재 두 장과 대패 아래로 대팻밥이 말려 있어요.',7,38],
+		['referee9','라인 심판 도구함',150,'🚩','market8','접은 체크 깃발과 시계 케이스를 나무 상자에 담아요.',1,31],
+		// gfx7 · 별빛 탐험대 / all items use the existing ptdeco slots.
+		['dome','별빛 천문대',4900,'🌌','square','둥근 지붕 사이로 은빛 망원경이 밤하늘을 향해요.'],
+		['sphere','황금 천구의',1500,'🌐','square','푸른 구슬 둘레에 황금빛 고리 세 개를 엇걸었어요.'],
+		['cosmo','꼬마 우주인',1500,'🧑‍🚀','square','노란 장갑을 낀 우주인이 손을 들어 인사해요.'],
+		['rover','달 탐사차',1500,'🤖','street','울퉁불퉁한 달 표면도 거뜬한 작은 탐사차예요.'],
+		['scope','별 망원경',150,'🔭','street','세 발 받침 위에 파란 망원경을 올려놓았어요.'],
+		['dish','전파 안테나',450,'📡','street','은빛 접시를 하늘로 기울여 먼 별의 신호를 기다려요.'],
+		['saturn','고리 행성',450,'🪐','lights','보랏빛 행성을 빙 둘러싼 금빛 고리를 밝혀요.'],
+		['saucer','비행접시',1500,'🛸','lights','초록 외계인이 탄 비행접시 아래로 민트빛이 퍼져요.'],
+		['dipper','북두칠성',450,'✨','lights','일곱 개의 별을 이은 밤하늘을 유리판에 새겼어요.'],
+		['luna','초승달',150,'🌙','lights','금빛 초승달에 작은 별 두 개를 매달았어요.'],
+		['starcat','별잠 고양이',0,'🐈','season','별무늬 방석에 웅크린 고양이가 여름밤의 꿈을 꿔요.'],
+		['rocket','구단색 로켓',450,'🚀','ground','로켓 모형에 구단색 날개와 둥근 창을 달았어요.']
+	  ].map(([id,name,price,icon,group,detail,spot9,max9])=>({id,name,price,icon,group,detail,spot9,max9}));
+	  const craftIndex9=new Map(additions.filter(o=>o.spot9!=null).map((o,n)=>[o.id,n]));
+	  // Keep crafts9 at seven cells. These are ordinary, unrestricted ptdeco items.
+	  const collection10=[
+		['display10','이적시장 진열장',1500,'🗂','ground','유리문 안에 스카우트의 서류와 색색의 집게를 모아 뒀어요.',6],
+		['stone10','시즌 기념석',4900,'🪨','ground','구단의 시즌 최종 순위가 확인되면 기념석에 그 시즌을 새겨요.',0],
+		['turn10','관중 개찰구',1500,'🎫','ground','줄무늬 지붕 아래 황동 회전봉이 달린 출입구를 세워요.',1],
+		['rail10','원정 기차 행선판',450,'🚂','street','다음 원정 상대가 정해지면 행선판에 이름이 올라와요.',4],
+		['puddle10','비 웅덩이',150,'💧','season','비가 오면 지붕과 하늘이 비치고, 비가 그치면 마른 자국만 남아요.',2],
+		['mower10','잔디 깎는 기계',450,'🌱','ground','운동장 가장자리에 붉은 엔진이 달린 잔디 깎는 기계를 세워요.',6],
+		['medic10','의무실 들것',450,'🩹','ground','접이식 들것 위에 청록색 구급 가방을 올려 둬요.',1],
+		['umbrella10','우산 대여대',450,'☂','season','나무궤에 손잡이가 둥근 장우산을 색깔별로 꽂아 둬요.',5],
+		['barrel10','빗물 저장통',150,'🪣','season','짧은 홈통 아래에 황동 꼭지가 달린 나무통을 받쳐 둬요.',2],
+		['nest10','참새 둥지집',150,'🐦','season','붉은 지붕의 새집 앞에 작은 참새가 앉아 있어요.',3],
+		['chestnut10','군밤 화로',1500,'🌰','market8','벽돌 화로에 밤을 볶아 종이 봉투에 담아 둬요.',7],
+		['gram10','황동 축음기',1500,'🎶','market8','손잡이가 달린 나무 상자 위로 황동 나팔이 활짝 피었어요.',5],
+		['kilns10','도예가의 물레',1500,'🏺','market8','물레 옆에 유약을 입힌 항아리 세 점을 늘어놨어요.',6],
+		['bridge10','개울 돌다리',4900,'🌉','square','얕은 개울에 돌다리를 놓고 붉은 난간을 둘렀어요.',3],
+		['tower10','철길 급수탑',9800,'🚂','square','증기 기관차에 물을 대던 급수탑에 황동 사다리를 달았어요.',0],
+		['milk10','우유 배달 세트',450,'🥛','fair8','청록색 배달 수레에 유리병을 싣고 우유통도 함께 놓아요.',7],
+		['crossing10','건널목 차단기 세트',4900,'🚧','fair8','줄무늬 차단기와 두 눈처럼 생긴 철도 경고등을 세워요.',3]
+	  ].map(([id,name,price,icon,group,detail,spot9])=>({id,name,price,icon,group,detail,spot9}));
+	  additions.push(...collection10);
+	  additions.push(...[
+		['chess11','광장 체스판',1500,'♟','square','돌 탁자 위에 말 두 개가 남았어요. 마주 앉을 의자도 놓았어요.',0],
+		['scraper11','축구화 흙털이',150,'♒','ground','황동 가로대와 야자 매트에 축구화 밑창의 흙을 털어요.',1],
+		['reel11','정원 호스 릴',450,'◎','street','돌돌 감은 호스 끝의 짧은 황동 노즐이 화단을 향해요.',2],
+		['hedgehog11','고슴도치 쉼터',1500,'🦔','square','버들가지 굴 그늘에 고슴도치 한 마리가 웅크리고 있어요.',3],
+		['pump11','축구공 펌프',450,'⚽','street','작은 압력계가 달린 발펌프 곁에 공 한 개를 두었어요.',4]
+	  ].map(([id,name,price,icon,group,detail,spot9])=>({id,name,price,icon,group,detail,spot9})));
+	  const groups={square:'광장',street:'거리',ground:'구장 앞',lights:'조명',season:'계절',market8:'골목 상점',fair8:'테마 세트',stadium:'구장 꾸미기',finish:'엽서 마감',knit:'목도리 끝단'};
+	  const locations={stadium:[10,11,12,13,14],market8:[1,2,4,5,6,7],fair8:[0,3,7,9],square:[0,3,7,9],street:[1,2,4,5,6,7],ground:[0,1,6,9],lights:[0,1,2,3,4,5,6,7,8,9],season:[0,2,3,4,5,7,8,9]};
+	  const fairLocks8={springfair:'게임 날짜 3~5월',summerfair:'게임 날짜 6~8월',harvest:'게임 날짜 9~11월',sleigh:'게임 날짜 12~2월',
+		firstteam:'유스 1군 데뷔 필요',rise:'구단 승격 기록 필요',champions:'구단 우승 기록 필요'};
+	  const awardNames={snowman:'겨울 풍경 전용',xmas:'게임 날짜 12월 전용',sparks:'이번 시즌 우승 필요',trophy:'구단 우승 기록 필요'};
+	  // season127 · availability is based on the current save, never the shop preview.
+	  const fair127={
+		bind127:['01','결산 완료 후'],fax127:['02','마감 당일'],chalk127:['03','프리시즌'],
+		punch127:['04','리그 개막'],luggage127:['05','마감 주간'],stove127:['05','마감 주간'],
+		chime127:['06','시즌 휴식기'],radio127:['07','리그 막판'],badge127:['08','유스 입단 직전']
+	  };
+	  const limited127=id=>Object.hasOwn(fair127,id);
+	  const stored127=id=>limited127(id)&&!!restriction(id)&&Object.values(cfg.slots).includes(id);
+	  function occupied127(item){
+		const prior=cfg.slots[slot];
+		if(item.cat!=='ptdeco'||!prior||prior===item.id||!limited127(item.id)&&!limited127(prior))return '';
+		return (stored127(prior)?'보관 중인 자리예요. ':'이미 장식이 있어요. ')+'빈 자리를 골라 주세요.'
+	  }
+	  function sale127(item){
+		if(!limited127(item.id))return '';
+		const now=S.data;
+		if(live())return '경기 중에는 살 수 없어요. 경기가 끝나면 다시 눌러 주세요.';
+		if(!active||!root||html.dataset.uiskin!=='pixel-town'||visibleMode!=='map'||!box?.open||tab!=='M'||miniItem()!==item||
+		   locked||!key||!now||!now.career||!now.club||!now.season||now.archive||!d||d.archive||
+		   scope(now)!==owner||now.gameDate!==d.gameDate||now.season!==d.season||S.noClub||S.offline||S.fails)
+		  return '현재 구단의 마을 상점에서만 살 수 있어요.';
+		try{
+		  if(localStorage.getItem(key)!==raw||Y.careerKey(now,'ptCoin1')!==key)return '배치가 바뀌었어요. 상점을 다시 열어 주세요.'
+		}catch(_){return '저장 상태를 확인해 주세요.'}
+		return world.coinCheck127()||restriction(item.id)||(!validSlots(item).includes(slot)?'열린 자리를 골라 주세요.':occupied127(item))
+	  }
+	  function reason127(item,own){
+		return restriction(item.id)||occupied127(item)||craftBlock9(item)||(!own?sale127(item):'')
+	  }
+	  function saleStamp127(){
+		const x=S.data;
+		return x&&JSON.stringify([scope(x),x.gameDate,x.season,x.phase,slot])
+	  }
+	  function restriction(id){
+		if(limited127(id)){
+		  const [mode,name]=fair127[id],x=S.data;
+		  return d&&x&&!d.archive&&!x.archive&&scope(x)===owner&&d.gameDate===x.gameDate&&d.season===x.season&&
+			season127.available(x,mode)?'':name+' 한정'
+		}
+		if(Object.hasOwn(fairLocks8,id))return world.fairReady8(d,id)&&
+		  (S.data===d||S.data&&scope(S.data)===owner&&world.fairReady8(S.data,id))?'':fairLocks8[id];
+		if(!Object.hasOwn(awardNames,id))return '';
+		const wins=city.value?.wins||[],s=String(d?.season||'');
+		const pass=id==='snowman'?world.weather13()?.s==='winter':
+		  id==='xmas'?/^\d{4}-12-\d{2}/.test(String(d?.gameDate||'')):
+		  id==='sparks'?s&&wins.some(w=>String(w.season)===s):wins.length>0;
+		return pass?'':awardNames[id]
+	  }
+	  function validSlots(item){return item?.group==='stadium'?mounts8[item.id]||[]:(locations[item?.group]||[]).filter(n=>n<limit())}
+	  const deco=id=>coinIndex.get('ptdeco:'+id);
+	  // Retain the user's explicit choice across goods within this dialog only.
+	  let manual11=-1,swap11=null;
+	  const pending11=item=>swap11?.item===item&&swap11.slot===slot&&swap11.prior===cfg.slots[slot]&&swap11.tab===tab;
+	  function place11(item){
+		const prior=cfg.slots[slot];
+		if(!prior||prior===item.id||pending11(item)){swap11=null;return true}
+		swap11={item,slot,prior,tab};repaint();
+		message(slots[slot][0]+'의 '+deco(prior).name+' 대신 '+item.name+' 장식을 놓을까요? 기존 장식은 보유함에 남아요.');
+		return false
+	  }
+	  function selectSpot(item){
+		if(item?.cat!=='ptdeco')return;
+		const ok=validSlots(item),used=ok.find(n=>cfg.slots[n]===item.id);
+		if(ok.includes(manual11))slot=manual11;
+		else if(used!=null)slot=used;
+		else if(item.spot9!=null&&ok.includes(item.spot9)&&!cfg.slots[item.spot9])slot=item.spot9;
+		else slot=ok.find(n=>!cfg.slots[n])??ok[0]??0;
+		pick=item.id
+	  }
+	  const byGroup=(g,only=false)=>coinGoods.filter(o=>o.group===g&&(!only||owns(o.cat,o.id)));
+	  function priceLabel(item){
+		const amount=priceFor(item.cat,item.id);
+		return !item.price?'무료':owns(item.cat,item.id)?(stored127(item.id)?'보관 중':'보유'):amount===null?'가격 확인 중':fmt(amount)+' Y'
+	  }
 
   // Only catalog data is local. The existing shop owns the balance, paid receipts and refunds.
   const coinGoods=[
-    ['ptdeco','base','기본 화단',0,'🌼','season'],
-    ['ptdeco','bed','계절 화단',150,'🌷','season'],
-    ['ptdeco','sign','구단색 간판',450,'🪧','ground'],
-    ['ptdeco','fountain','돌 분수',1500,'⛲','square'],
-    ['ptdeco','lights','등불 줄',1500,'🏮','lights'],
-    ['ptdeco','wheel','관람차',4900,'🎡','square'],
-    ['ptknit','base','기본 실',0,'🧶','knit'],
-    ['ptknit','fringe','술 장식',150,'🧣','knit'],
-    ['ptknit','double','두 겹 테두리',450,'🧵','knit'],
-    ['pfin','base','기본 용지',0,'📸','finish'],
-    ['pfin','matte','매트 인쇄',150,'📄','finish'],
-    ['pfin','news','신문 1면',450,'📰','finish'],
-    ['pfin','prog','매치데이 프로그램',1500,'📖','finish'],
-    ['pfin','holo','홀로 포일 테두리',4900,'🌈','finish']
+	['ptdeco','base','기본 화단',0,'🌼','season'],
+	['ptdeco','bed','계절 화단',150,'🌷','season'],
+	['ptdeco','sign','구단색 간판',450,'🪧','ground'],
+	['ptdeco','fountain','돌 분수',1500,'⛲','square'],
+	['ptdeco','lights','등불 줄',1500,'🏮','lights'],
+	['ptdeco','wheel','관람차',4900,'🎡','square'],
+	['ptknit','base','기본 실',0,'🧶','knit'],
+	['ptknit','fringe','술 장식',150,'🧣','knit'],
+	['ptknit','double','두 겹 테두리',450,'🧵','knit'],
+	['pfin','base','기본 용지',0,'📸','finish'],
+	['pfin','matte','매트 인쇄',150,'📄','finish'],
+	['pfin','news','신문 1면',450,'📰','finish'],
+	['pfin','prog','매치데이 프로그램',1500,'📖','finish'],
+	['pfin','holo','홀로 포일 테두리',4900,'🌈','finish']
   ].map(([cat,id,name,price,icon,group])=>({cat,id,name,price,icon,group}))
    .concat(additions.map(o=>({...o,cat:'ptdeco'})));
   const coinIndex=new Map(coinGoods.map(o=>[o.cat+':'+o.id,o]));
   let coinAdding=false,coinPaying=false;
   function coinCat(x,cat){return x?.cat?.(cat)||x?.SHOP?.find(g=>g.cat===cat)}
   function registerGoods(){
-    const shop=Y.shop,x=shop?.__x,per=x?.CUR?.per;
-    if(coinAdding||!Array.isArray(x?.SHOP)||x.ov||!Number.isSafeInteger(per)||per<=0)return false;
-    coinAdding=true;
-    try{
-      let changed=false;
-      for(const cat of ['ptdeco','ptknit','pfin']){
-        const list=coinGoods.filter(o=>o.cat===cat),base=list[0];
-        let g=coinCat(x,cat);
-        if(!g){
-          // mod-shop10 lazy-loads on first shop open and also checks X.cat before registration.
-          // Match its pfin identifiers and prices exactly, never replace a loaded category.
-          g=cat==='pfin'?{cat,name:'📸 포스터 마감',
-             note:'영입 · 작별 포스터의 종이와 마감 · 좋은 영입이든 아쉬운 영입이든 모양은 같아요',
-             items:list.map(o=>[o.id,o.id==='base'?'기본':o.name,o.price*per,o.icon])}:
-            {cat,name:cat==='ptdeco'?'⛲ 마을 꾸미기':'🧶 관중 직조소',multi:true,
-             note:'구매한 장식은 픽셀 타운에서 자유롭게 바꿀 수 있어요.',
-             items:[['base',base.name,0,base.icon]]};
-          x.SHOP.push(g);changed=true
-        }
-        // Never offer the built-in free pieces as purchasable/refundable goods.
-        // add() applies a floor + rounding. Normalize only rows inserted by this call.
-        if(cat!=='pfin'){
-          if(cat==='ptdeco'){
-            const offers=list.filter(o=>limited127(o.id)&&!g.items.some(row=>row[0]===o.id))
-              .map(o=>[o.id,o.name,o.price,o.icon,'pt127:'+o.id]);
-            if(offers.length){
-              if(typeof shop.addReq==='function')shop.addReq(cat,offers);
-              else for(const [id,name,price,icon,req] of offers)g.items.push([id,name,price*per,icon,req]);
-              changed=true
-            }
-          }
-          const fresh=list.filter(o=>o.price>0&&!limited127(o.id)&&!g.items.some(row=>row[0]===o.id));
-          if(fresh.length&&typeof shop.add==='function'){
-            try{
-              shop.add(cat,fresh.map(o=>{
-                const v=o.price*per;
-                return [o.id,o.name,(v<=11250000?v/.45:25000000+(v-11250000)/.08)/100,o.icon];
-              }));
-            }finally{
-              for(const o of fresh){
-                const row=g.items.find(r=>r[0]===o.id);
-                if(row&&row[2]!==o.price*per){row[2]=o.price*per;changed=true}
-              }
-            }
-          }
-        }
-        const group=shop.__x3?.grp?.find(t=>t[0]==='col')?.[2];
-        if(Array.isArray(group)&&!group.includes(cat)){
-          const idx=group.indexOf('cpack');
-          if(cat==='pfin'&&idx>=0)group.splice(idx+1,0,cat);else group.push(cat)
-        }
-      }
-      if(changed&&x.isOpen?.())x.draw?.();
-      return true
-    }catch(_){return false}finally{coinAdding=false}
+	const shop=Y.shop,x=shop?.__x,per=x?.CUR?.per;
+	if(coinAdding||!Array.isArray(x?.SHOP)||x.ov||!Number.isSafeInteger(per)||per<=0)return false;
+	coinAdding=true;
+	try{
+	  let changed=false;
+	  for(const cat of ['ptdeco','ptknit','pfin']){
+		const list=coinGoods.filter(o=>o.cat===cat),base=list[0];
+		let g=coinCat(x,cat);
+		if(!g){
+		  // mod-shop10 lazy-loads on first shop open and also checks X.cat before registration.
+		  // Match its pfin identifiers and prices exactly, never replace a loaded category.
+		  g=cat==='pfin'?{cat,name:'📸 포스터 마감',
+			 note:'영입 · 작별 포스터의 종이와 마감 · 좋은 영입이든 아쉬운 영입이든 모양은 같아요',
+			 items:list.map(o=>[o.id,o.id==='base'?'기본':o.name,o.price*per,o.icon])}:
+			{cat,name:cat==='ptdeco'?'⛲ 마을 꾸미기':'🧶 관중 직조소',multi:true,
+			 note:'구매한 장식은 픽셀 타운에서 자유롭게 바꿀 수 있어요.',
+			 items:[['base',base.name,0,base.icon]]};
+		  x.SHOP.push(g);changed=true
+		}
+		// Never offer the built-in free pieces as purchasable/refundable goods.
+		// add() applies a floor + rounding. Normalize only rows inserted by this call.
+		if(cat!=='pfin'){
+		  if(cat==='ptdeco'){
+			const offers=list.filter(o=>limited127(o.id)&&!g.items.some(row=>row[0]===o.id))
+			  .map(o=>[o.id,o.name,o.price,o.icon,'pt127:'+o.id]);
+			if(offers.length){
+			  if(typeof shop.addReq==='function')shop.addReq(cat,offers);
+			  else for(const [id,name,price,icon,req] of offers)g.items.push([id,name,price*per,icon,req]);
+			  changed=true
+			}
+		  }
+		  const fresh=list.filter(o=>o.price>0&&!limited127(o.id)&&!g.items.some(row=>row[0]===o.id));
+		  if(fresh.length&&typeof shop.add==='function'){
+			try{
+			  shop.add(cat,fresh.map(o=>{
+				const v=o.price*per;
+				return [o.id,o.name,(v<=11250000?v/.45:25000000+(v-11250000)/.08)/100,o.icon];
+			  }));
+			}finally{
+			  for(const o of fresh){
+				const row=g.items.find(r=>r[0]===o.id);
+				if(row&&row[2]!==o.price*per){row[2]=o.price*per;changed=true}
+			  }
+			}
+		  }
+		}
+		const group=shop.__x3?.grp?.find(t=>t[0]==='col')?.[2];
+		if(Array.isArray(group)&&!group.includes(cat)){
+		  const idx=group.indexOf('cpack');
+		  if(cat==='pfin'&&idx>=0)group.splice(idx+1,0,cat);else group.push(cat)
+		}
+	  }
+	  if(changed&&x.isOpen?.())x.draw?.();
+	  return true
+	}catch(_){return false}finally{coinAdding=false}
   }
   function shopReady(cat='ptdeco'){
-    // shOwn('base') returns false before the career's shop is ready.
-    try{return !!Y.shop?.owns?.(cat,'base')}catch(_){return false}
+	// shOwn('base') returns false before the career's shop is ready.
+	try{return !!Y.shop?.owns?.(cat,'base')}catch(_){return false}
   }
   function owns(cat,id){
-    const item=coinIndex.get(cat+':'+id);
-    if(!item)return false;
-    if(item.price===0)return true;
-    try{return !!Y.shop?.owns?.(cat,id)}catch(_){return false}
+	const item=coinIndex.get(cat+':'+id);
+	if(!item)return false;
+	if(item.price===0)return true;
+	try{return !!Y.shop?.owns?.(cat,id)}catch(_){return false}
   }
   function balance(){
-    try{const n=Y.shop?.wallet?.();return Number.isFinite(n)&&n>=0?n:null}catch(_){return null}
+	try{const n=Y.shop?.wallet?.();return Number.isFinite(n)&&n>=0?n:null}catch(_){return null}
   }
   function priceFor(cat,id){
-    const item=coinIndex.get(cat+':'+id);
-    if(!item)return null;
-    if(item.price===0)return 0;
-    try{
-      const x=Y.shop?.__x,per=x?.CUR?.per,row=coinCat(x,cat)?.items?.find(r=>r[0]===id);
-      if(!row||!Number.isSafeInteger(per)||per<1)return null;
-      const raw=typeof x.price==='function'?x.price(cat,id):row[2];
-      return Number.isSafeInteger(raw)&&raw>0&&raw%per===0?raw/per:null
-    }catch(_){return null}
+	const item=coinIndex.get(cat+':'+id);
+	if(!item)return null;
+	if(item.price===0)return 0;
+	try{
+	  const x=Y.shop?.__x,per=x?.CUR?.per,row=coinCat(x,cat)?.items?.find(r=>r[0]===id);
+	  if(!row||!Number.isSafeInteger(per)||per<1)return null;
+	  const raw=typeof x.price==='function'?x.price(cat,id):row[2];
+	  return Number.isSafeInteger(raw)&&raw>0&&raw%per===0?raw/per:null
+	}catch(_){return null}
   }
   function charge(cat,id,expected,checkout){
-    const deny=tip=>({ok:false,tip}),item=coinIndex.get(cat+':'+id);
-    if(!item)return deny('상품을 확인할 수 없어요.');
-    if(previewOnly9()||S.data?.archive||d?.archive)return deny('미리 보기에서는 구매할 수 없어요.');
-    if(coinPaying)return deny('구매를 확인하고 있어요.');
-    if(item.price===0)return deny('무료로 사용할 수 있어요.');
-    coinPaying=true;
-    try{
-      const shop=Y.shop,x=shop?.__x;
-      if(!x||x.ov||Y.state?.data?.archive||Y.matchOn?.())return deny(Y.matchOn?.()?'경기 중에는 살 수 없어요. 경기가 끝나면 다시 눌러 주세요.':'지금은 구매할 수 없어요.');
-      if(x.ensure?.()===false||!registerGoods()||!shopReady(cat))return deny('상점이 준비되면 다시 시도해 주세요.');
-      if(owns(cat,id))return deny('이미 보유한 상품이에요.');
-      const amount=priceFor(cat,id),have=balance();
-      if(amount===null||have===null)return deny('현재 가격과 잔액을 확인할 수 없어요.');
-      if(amount!==expected)return deny('가격이 바뀌었어요. 금액을 다시 확인해 주세요.');
-      if(have<amount)return deny(amount.toLocaleString('ko-KR')+'Y · '+(amount-have).toLocaleString('ko-KR')+'Y 부족해요.');
-      // Exactly one synchronous call. No fallback retry if a payment branch fails.
-      // Fable 13 S-1: only the public, category-limited Y.shop.buy (pt-buy-v1).
-      if(typeof shop.buy!=='function')return deny('마을 상점 구매 연결이 필요해요. 무료·보유 상품을 이용해 주세요.');
-      if(owns(cat,id))return deny('이미 보유한 상품이에요.');
-      if(cat==='ptdeco'&&Object.hasOwn(fairLocks8,id)&&!world.fairReady8(Y.state?.data,id))return deny(fairLocks8[id]);
-      let result,row;
-      if(cat==='ptdeco'&&limited127(id)){
-        row=coinCat(x,cat)?.items?.find(r=>r[0]===id);
-        const why=sale127(item);
-        if(why||checkout!==saleStamp127()||row?.[4]!=='pt127:'+id)return deny(why||'한정 상품 등록을 확인해 주세요.');
-        // The shared shelf checks the same requirement synchronously. Never leave permission open.
-        row.allow127=()=>coinPaying&&miniBusy&&checkout===saleStamp127()&&!sale127(item);
-      }
-      try{result=shop.buy(cat,id)}finally{if(row)delete row.allow127}
-      if(result===false||!owns(cat,id))return deny('구매가 확인되지 않았어요. 잔액과 보유 목록을 확인해 주세요.');
-      try{x.apply?.();if(x.isOpen?.())x.draw?.()}catch(_){}
-      return {ok:true,tip:item.name+' 구매 완료 · 보유 목록에 담았어요.'}
-    }catch(_){return deny('상점 내역을 다시 확인해 주세요.')}finally{coinPaying=false}
+	const deny=tip=>({ok:false,tip}),item=coinIndex.get(cat+':'+id);
+	if(!item)return deny('상품을 확인할 수 없어요.');
+	if(previewOnly9()||S.data?.archive||d?.archive)return deny('미리 보기에서는 구매할 수 없어요.');
+	if(coinPaying)return deny('구매를 확인하고 있어요.');
+	if(item.price===0)return deny('무료로 사용할 수 있어요.');
+	coinPaying=true;
+	try{
+	  const shop=Y.shop,x=shop?.__x;
+	  if(!x||x.ov||Y.state?.data?.archive||Y.matchOn?.())return deny(Y.matchOn?.()?'경기 중에는 살 수 없어요. 경기가 끝나면 다시 눌러 주세요.':'지금은 구매할 수 없어요.');
+	  if(x.ensure?.()===false||!registerGoods()||!shopReady(cat))return deny('상점이 준비되면 다시 시도해 주세요.');
+	  if(owns(cat,id))return deny('이미 보유한 상품이에요.');
+	  const amount=priceFor(cat,id),have=balance();
+	  if(amount===null||have===null)return deny('현재 가격과 잔액을 확인할 수 없어요.');
+	  if(amount!==expected)return deny('가격이 바뀌었어요. 금액을 다시 확인해 주세요.');
+	  if(have<amount)return deny(amount.toLocaleString('ko-KR')+'Y · '+(amount-have).toLocaleString('ko-KR')+'Y 부족해요.');
+	  // Exactly one synchronous call. No fallback retry if a payment branch fails.
+	  // Fable 13 S-1: only the public, category-limited Y.shop.buy (pt-buy-v1).
+	  if(typeof shop.buy!=='function')return deny('마을 상점 구매 연결이 필요해요. 무료·보유 상품을 이용해 주세요.');
+	  if(owns(cat,id))return deny('이미 보유한 상품이에요.');
+	  if(cat==='ptdeco'&&Object.hasOwn(fairLocks8,id)&&!world.fairReady8(Y.state?.data,id))return deny(fairLocks8[id]);
+	  let result,row;
+	  if(cat==='ptdeco'&&limited127(id)){
+		row=coinCat(x,cat)?.items?.find(r=>r[0]===id);
+		const why=sale127(item);
+		if(why||checkout!==saleStamp127()||row?.[4]!=='pt127:'+id)return deny(why||'한정 상품 등록을 확인해 주세요.');
+		// The shared shelf checks the same requirement synchronously. Never leave permission open.
+		row.allow127=()=>coinPaying&&miniBusy&&checkout===saleStamp127()&&!sale127(item);
+	  }
+	  try{result=shop.buy(cat,id)}finally{if(row)delete row.allow127}
+	  if(result===false||!owns(cat,id))return deny('구매가 확인되지 않았어요. 잔액과 보유 목록을 확인해 주세요.');
+	  try{x.apply?.();if(x.isOpen?.())x.draw?.()}catch(_){}
+	  return {ok:true,tip:item.name+' 구매 완료 · 보유 목록에 담았어요.'}
+	}catch(_){return deny('상점 내역을 다시 확인해 주세요.')}finally{coinPaying=false}
   }
-      // H · Never copy the current club, map, decorations or level into an older season.
+	  // H · Never copy the current club, map, decorations or level into an older season.
 let hPlay=null,hTimer=0,hCut=50;
 function historyActive(){return !!hTimer}
 function historyStop(reset=true){
@@ -8673,7 +8676,7 @@ function historyAction(action){
 function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.season)}
 
 
-        // The studio stores style choices only. A preview never grants ownership.
+		// The studio stores style choices only. A preview never grants ownership.
   let pcfTry='',pcfBusy=false,pcfEpoch=0;
   function photoReset(){pcfEpoch++;pcfTry='';pcfBusy=false}
   const pcfInt=x=>(typeof x==='number'||typeof x==='string'&&/^\d+$/.test(x.trim()))&&Number.isSafeInteger(+x)&&+x>=0?+x:null;
@@ -8681,822 +8684,962 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
   const pcfOwned=(cat,id)=>pcfHas(cat,id)?id:'base';
   const pcfText=x=>String(x??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,96);
   function pcfData(row){
-    const avg=pcfInt(row?.avg),cap=pcfInt(row?.cap);
-    const problem=avg==null?'평균 관중을 기다리고 있어요.':!cap?'수용 인원이 확인되면 목도리를 짤 수 있어요.':
-      avg>cap?'평균 관중이 수용 인원을 넘었어요. 원래 수치를 확인해 주세요.':'';
-    const ratio=problem?null:avg/cap;
-    return {avg,cap,problem,ratio,pct:ratio==null?'확인 대기':+(ratio*100).toFixed(1)+'%'};
+	const avg=pcfInt(row?.avg),cap=pcfInt(row?.cap);
+	const problem=avg==null?'평균 관중을 기다리고 있어요.':!cap?'수용 인원이 확인되면 목도리를 짤 수 있어요.':
+	  avg>cap?'평균 관중이 수용 인원을 넘었어요. 원래 수치를 확인해 주세요.':'';
+	const ratio=problem?null:avg/cap;
+	return {avg,cap,problem,ratio,pct:ratio==null?'확인 대기':+(ratio*100).toFixed(1)+'%'};
   }
   function pcfGoods(cat,chosen){
-    const letter=cat==='pfin'?'f':'j';
-    return coinGoods.filter(o=>o.cat===cat).map(o=>{
-      const have=pcfHas(cat,o.id),checked=(pcfTry||chosen)===o.id;
-      const label=esc(o.name),price=esc(priceLabel(o));
-      return '<div class="pcf-option'+(checked?' pcf-picked':'')+'">'+
-        '<button type="button" data-pc="'+letter+'-use-'+o.id+'" aria-pressed="'+checked+'"'+(have?'':' title="견본 보기"')+'>'+
-        '<i aria-hidden="true" class="pcf-sw pcf-'+o.id+'">'+(checked?'✓':'')+'</i><b>'+label+'</b>'+
-        (have?'<small>'+(o.price?'보유':'무료')+'</small>':'')+'</button>'+
-        (have?'':'<button class="pcf-price" type="button" data-pc="'+letter+'-buy-'+o.id+'" aria-label="'+label+' '+price+' 마을 상점 열기">'+price+'</button>')+'</div>';
-    }).join('');
+	const letter=cat==='pfin'?'f':'j';
+	return coinGoods.filter(o=>o.cat===cat).map(o=>{
+	  const have=pcfHas(cat,o.id),checked=(pcfTry||chosen)===o.id;
+	  const label=esc(o.name),price=esc(priceLabel(o));
+	  return '<div class="pcf-option'+(checked?' pcf-picked':'')+'">'+
+		'<button type="button" data-pc="'+letter+'-use-'+o.id+'" aria-pressed="'+checked+'"'+(have?'':' title="견본 보기"')+'>'+
+		'<i aria-hidden="true" class="pcf-sw pcf-'+o.id+'">'+(checked?'✓':'')+'</i><b>'+label+'</b>'+
+		(have?'<small>'+(o.price?'보유':'무료')+'</small>':'')+'</button>'+
+		(have?'':'<button class="pcf-price" type="button" data-pc="'+letter+'-buy-'+o.id+'" aria-label="'+label+' '+price+' 마을 상점 열기">'+price+'</button>')+'</div>';
+	}).join('');
   }
   function photoView(){
-    const row=photoRow||currentRow(),m=pcfData(row),which=pcfOwned('pfin',cfg.finish);
-    const sample=pcfTry&&!pcfHas('pfin',pcfTry);
-    const toggle=(k,label,off=false)=>'<button type="button" data-pc="f-toggle-'+k+'" aria-pressed="'+(!!cfg[k]&&!off)+'"'+(off?' disabled':'')+'>'+label+'<i aria-hidden="true">'+(cfg[k]&&!off?'✓':'')+'</i></button>';
-    return '<section class="pcf-photo"><div class="pcf-left">'+
-      '<div class="pcf-meta"><strong>'+esc(photoRow?pcfText(row.season)+'  ·  기록 풍경':'지금 우리 마을')+'</strong>'+
-      (photoRow?bt('f-now','현재 풍경으로'):'<span>1280 × 720　PNG</span>')+'</div>'+
-      '<div class="pcf-paper"><canvas width="960" height="540" aria-label="저장할 엽서 미리 보기"></canvas>'+
-      (sample?'<em>견본 · 저장 시 기본 용지</em>':'')+'</div>'+
-      '<div class="pcf-caption">'+(sample?'마감 이름을 누르면 견본을 보고, 가격을 누르면 상점을 열어요.':'메뉴와 알림, 선수 이름은 사진에 담기지 않아요.')+'</div></div>'+
-      '<div class="pcf-panel"><h3>인쇄 마감 <small>포스터와 함께 사용</small></h3>'+
-      '<div class="pcf-finishes">'+pcfGoods('pfin',which)+'</div>'+
-      '<h3 class="pcf-gather" lang="ko"><span>엽서에 담기</span></h3><div class="pcf-flags">'+toggle('showClub','구단명',!row.club&&!d.club)+toggle('showDate','날짜',!row.date)+
-      toggle('showCrowd',m.avg==null?'관중 미확인':'평균 관중',m.avg==null)+toggle('stitch',m.problem?'직조 대기':'관중 목도리',!!m.problem)+'</div>'+
-      '<div class="pcf-save">'+bt('f-save',sample?'기본 용지로 PNG 저장':'PNG로 저장하기','primary')+
-      '<small>저장 무료　·　'+(m.problem?esc(m.problem):'가격을 누르면 마을 상점이 열려요.')+'</small></div></div></section>';
+	const row=photoRow||currentRow(),m=pcfData(row),which=pcfOwned('pfin',cfg.finish);
+	const sample=pcfTry&&!pcfHas('pfin',pcfTry);
+	const toggle=(k,label,off=false)=>'<button type="button" data-pc="f-toggle-'+k+'" aria-pressed="'+(!!cfg[k]&&!off)+'"'+(off?' disabled':'')+'>'+label+'<i aria-hidden="true">'+(cfg[k]&&!off?'✓':'')+'</i></button>';
+	return '<section class="pcf-photo"><div class="pcf-left">'+
+	  '<div class="pcf-meta"><strong>'+esc(photoRow?pcfText(row.season)+'  ·  기록 풍경':'지금 우리 마을')+'</strong>'+
+	  (photoRow?bt('f-now','현재 풍경으로'):'<span>1280 × 720　PNG</span>')+'</div>'+
+	  '<div class="pcf-paper"><canvas width="960" height="540" aria-label="저장할 엽서 미리 보기"></canvas>'+
+	  (sample?'<em>견본 · 저장 시 기본 용지</em>':'')+'</div>'+
+	  '<div class="pcf-caption">'+(sample?'마감 이름을 누르면 견본을 보고, 가격을 누르면 상점을 열어요.':'메뉴와 알림, 선수 이름은 사진에 담기지 않아요.')+'</div></div>'+
+	  '<div class="pcf-panel"><h3>인쇄 마감 <small>포스터와 함께 사용</small></h3>'+
+	  '<div class="pcf-finishes">'+pcfGoods('pfin',which)+'</div>'+
+	  '<h3 class="pcf-gather" lang="ko"><span>엽서에 담기</span></h3><div class="pcf-flags">'+toggle('showClub','구단명',!row.club&&!d.club)+toggle('showDate','날짜',!row.date)+
+	  toggle('showCrowd',m.avg==null?'관중 미확인':'평균 관중',m.avg==null)+toggle('stitch',m.problem?'직조 대기':'관중 목도리',!!m.problem)+'</div>'+
+	  '<div class="pcf-save">'+bt('f-save',sample?'기본 용지로 PNG 저장':'PNG로 저장하기','primary')+
+	  '<small>저장 무료　·　'+(m.problem?esc(m.problem):'가격을 누르면 마을 상점이 열려요.')+'</small></div></div></section>';
   }
   function knitView(){
-    const row=currentRow(),m=pcfData(row),which=pcfOwned('ptknit',cfg.yarn),sample=pcfTry&&!pcfHas('ptknit',pcfTry);
-    const prev=years().filter(r=>r.season&&row.season&&String(r.season).localeCompare(String(row.season),undefined,{numeric:true})<0).at(-1);
-    const p=pcfData(prev),diff=m.avg!=null&&p.avg!=null?m.avg-p.avg:null;
-    const delta=diff==null?'비교 기록 대기':diff===0?'같은 평균 관중':fmt(Math.abs(diff))+'명 '+(diff>0?'증가':'감소');
-    const extra=prev?esc(pcfText(prev.season))+' 대비'+(p.ratio!=null&&m.ratio!=null?'　'+p.pct+' → '+m.pct:''):'기록이 쌓이면 비교해요.';
-    const change=prev&&p.cap&&m.cap&&p.cap!==m.cap?'수용 인원 변경　'+fmt(p.cap)+'석 → '+fmt(m.cap)+'석':'';
-    const stat=(name,value,desc)=>'<div><span>'+name+'</span><strong>'+value+'</strong><small>'+desc+'</small></div>';
-    return '<section class="pcf-loom"><div class="pcf-cloth"><div class="pcf-title"><div>'+
-      '<h3>'+esc(pcfText(row.season))+' 시즌 목도리</h3><span>좌석의 4%마다 한 칸씩 구단색을 짜요.</span></div>'+
-      '<strong>'+m.pct+'</strong></div>'+
-      (m.problem?'<div class="pcf-pending">'+esc(m.problem)+'</div>':
-      '<canvas width="1200" height="194" role="img" aria-label="평균 점유율 '+m.pct+', 목도리 25칸"></canvas>')+
-      '<div class="pcf-legend"><span>'+(m.problem?'관중 수치가 확인된 시즌에만 직조해요.':Math.floor(m.avg*25/m.cap)+' / 25칸 완성　·　남은 비율도 다음 칸에 표시해요.')+'</span>'+
-      '<span>'+(m.problem||p.ratio==null?'':'◆　'+esc(pcfText(prev.season))+'　'+p.pct)+'</span></div></div>'+
-      '<div class="pcf-metrics">'+stat('홈 평균 관중',m.avg==null?'미확인':fmt(m.avg)+'명',row.complete?'시즌 결산':'시즌 중간 집계')+
-      stat('실제 수용 인원',m.cap?fmt(m.cap)+'석':'미확인',change||'구장 수용 인원 기준')+
-      stat('관중 변화',delta,extra)+'</div>'+
-      '<div class="pcf-last"><div><h3>끝단 마감 <small>'+(sample?'견본 · 엽서에는 기본 실 적용':'가격을 누르면 마을 상점 열기')+'</small></h3>'+
-      '<div class="pcf-ends">'+pcfGoods('ptknit',which)+'</div></div>'+
-      '<div class="pcf-take">'+(m.problem?'<span>관중 수치 확인 후 부착 가능</span>':bt('j-paste','엽서에 붙이기','primary'))+
-      '<small>끝단을 바꿔도 관중 비율은 같아요.</small></div></div></section>';
+	const row=currentRow(),m=pcfData(row),which=pcfOwned('ptknit',cfg.yarn),sample=pcfTry&&!pcfHas('ptknit',pcfTry);
+	const prev=years().filter(r=>r.season&&row.season&&String(r.season).localeCompare(String(row.season),undefined,{numeric:true})<0).at(-1);
+	const p=pcfData(prev),diff=m.avg!=null&&p.avg!=null?m.avg-p.avg:null;
+	const delta=diff==null?'비교 기록 대기':diff===0?'같은 평균 관중':fmt(Math.abs(diff))+'명 '+(diff>0?'증가':'감소');
+	const extra=prev?esc(pcfText(prev.season))+' 대비'+(p.ratio!=null&&m.ratio!=null?'　'+p.pct+' → '+m.pct:''):'기록이 쌓이면 비교해요.';
+	const change=prev&&p.cap&&m.cap&&p.cap!==m.cap?'수용 인원 변경　'+fmt(p.cap)+'석 → '+fmt(m.cap)+'석':'';
+	const stat=(name,value,desc)=>'<div><span>'+name+'</span><strong>'+value+'</strong><small>'+desc+'</small></div>';
+	return '<section class="pcf-loom"><div class="pcf-cloth"><div class="pcf-title"><div>'+
+	  '<h3>'+esc(pcfText(row.season))+' 시즌 목도리</h3><span>좌석의 4%마다 한 칸씩 구단색을 짜요.</span></div>'+
+	  '<strong>'+m.pct+'</strong></div>'+
+	  (m.problem?'<div class="pcf-pending">'+esc(m.problem)+'</div>':
+	  '<canvas width="1200" height="194" role="img" aria-label="평균 점유율 '+m.pct+', 목도리 25칸"></canvas>')+
+	  '<div class="pcf-legend"><span>'+(m.problem?'관중 수치가 확인된 시즌에만 직조해요.':Math.floor(m.avg*25/m.cap)+' / 25칸 완성　·　남은 비율도 다음 칸에 표시해요.')+'</span>'+
+	  '<span>'+(m.problem||p.ratio==null?'':'◆　'+esc(pcfText(prev.season))+'　'+p.pct)+'</span></div></div>'+
+	  '<div class="pcf-metrics">'+stat('홈 평균 관중',m.avg==null?'미확인':fmt(m.avg)+'명',row.complete?'시즌 결산':'시즌 중간 집계')+
+	  stat('실제 수용 인원',m.cap?fmt(m.cap)+'석':'미확인',change||'구장 수용 인원 기준')+
+	  stat('관중 변화',delta,extra)+'</div>'+
+	  '<div class="pcf-last"><div><h3>끝단 마감 <small>'+(sample?'견본 · 엽서에는 기본 실 적용':'가격을 누르면 마을 상점 열기')+'</small></h3>'+
+	  '<div class="pcf-ends">'+pcfGoods('ptknit',which)+'</div></div>'+
+	  '<div class="pcf-take">'+(m.problem?'<span>관중 수치 확인 후 부착 가능</span>':bt('j-paste','엽서에 붙이기','primary'))+
+	  '<small>끝단을 바꿔도 관중 비율은 같아요.</small></div></div></section>';
   }
   function pcfThread(row){
-    const color=row.pcCurrent?(d.color||d.clubColor):row.col;
-    return /^#[a-f\d]{6}$/i.test(color||'')?color:'#157472';
+	const color=row.pcCurrent?(d.color||d.clubColor):row.col;
+	return /^#[a-f\d]{6}$/i.test(color||'')?color:'#157472';
   }
   // Stitch cells cover the measured fraction only. Tassels and trim sit outside.
   function pcfScarf(g,x,y,w,h,row,yarn,mini){
-    const ratio=pcfData(row).ratio;
-    if(ratio==null)return;
-    const fill=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
-    const gold='#ffcb69',teal='#103b49',trim=Math.round(h*.1),cell=w/25;
-    g.save();g.translate(x,y);
-    if(yarn==='fringe'){
-      for(let k=0;k<2;k++)for(let i=0;i<14;i++){
-        const len=w*(.023+.005*(i%3)),py=i*h/14;
-        fill(k?w:-len,py,len,h/18,i%2?gold:pcfThread(row));
-        fill(k?w:-len,py,len,h/70,'#ffffff77');
-      }
-    }
-    fill(0,0,w,h,'#ebd4a3');fill(0,0,w*ratio,h,pcfThread(row));
-    for(let i=0;i<25;i++){
-      if(i%2)fill(i*cell,0,cell,h,'#1422341f');
-      if(!mini){
-        for(let k=0;k<9;k++){
-          const s=Math.abs(k-4)*3,px=(i+.5)*cell,py=h/2+(k-4)*4;
-          fill(px-s-2,py,4,4,'#f8f2d99c');fill(px+s-2,py,4,4,'#f8f2d99c');
-        }
-      }
-      fill(i*cell,0,1,h,'#10243855');
-    }
-    if(!mini){
-      for(let a=0;a<h-5;a+=7)for(let b=1;b<w-5;b+=6){
-        fill(b,a,2,4,'#ffffff32');fill(b+2,a+2,2,4,'#0e1c2836');fill(b+4,a,1,4,'#ffffff27');
-      }
-    }
-    for(const offset of [-trim,h]){
-      fill(0,offset,w,trim,teal);fill(0,offset+trim*.33,w,trim*.33,gold);
-      if(yarn==='double'){
-        fill(0,offset<0?offset-trim*.66:offset+trim,w,trim*.66,gold);
-        fill(0,offset<0?offset-trim*.5:offset+trim*1.2,w,trim*.3,teal);
-      }
-    }
-    if(ratio>0&&ratio<1)fill(w*ratio-1,-trim,2,h+trim*2,gold);
-    g.restore();
+	const ratio=pcfData(row).ratio;
+	if(ratio==null)return;
+	const fill=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+	const gold='#ffcb69',teal='#103b49',trim=Math.round(h*.1),cell=w/25;
+	g.save();g.translate(x,y);
+	if(yarn==='fringe'){
+	  for(let k=0;k<2;k++)for(let i=0;i<14;i++){
+		const len=w*(.023+.005*(i%3)),py=i*h/14;
+		fill(k?w:-len,py,len,h/18,i%2?gold:pcfThread(row));
+		fill(k?w:-len,py,len,h/70,'#ffffff77');
+	  }
+	}
+	fill(0,0,w,h,'#ebd4a3');fill(0,0,w*ratio,h,pcfThread(row));
+	for(let i=0;i<25;i++){
+	  if(i%2)fill(i*cell,0,cell,h,'#1422341f');
+	  if(!mini){
+		for(let k=0;k<9;k++){
+		  const s=Math.abs(k-4)*3,px=(i+.5)*cell,py=h/2+(k-4)*4;
+		  fill(px-s-2,py,4,4,'#f8f2d99c');fill(px+s-2,py,4,4,'#f8f2d99c');
+		}
+	  }
+	  fill(i*cell,0,1,h,'#10243855');
+	}
+	if(!mini){
+	  for(let a=0;a<h-5;a+=7)for(let b=1;b<w-5;b+=6){
+		fill(b,a,2,4,'#ffffff32');fill(b+2,a+2,2,4,'#0e1c2836');fill(b+4,a,1,4,'#ffffff27');
+	  }
+	}
+	for(const offset of [-trim,h]){
+	  fill(0,offset,w,trim,teal);fill(0,offset+trim*.33,w,trim*.33,gold);
+	  if(yarn==='double'){
+		fill(0,offset<0?offset-trim*.66:offset+trim,w,trim*.66,gold);
+		fill(0,offset<0?offset-trim*.5:offset+trim*1.2,w,trim*.3,teal);
+	  }
+	}
+	if(ratio>0&&ratio<1)fill(w*ratio-1,-trim,2,h+trim*2,gold);
+	g.restore();
   }
   function pcfLoom(canvas){
-    const row=currentRow(),g=canvas.getContext('2d'),x=75,w=1050;
-    const p=pcfData(years().filter(r=>r.season&&row.season&&String(r.season).localeCompare(String(row.season),undefined,{numeric:true})<0).at(-1));
-    pcfScarf(g,x,35,w,96,row,pcfTry||pcfOwned('ptknit',cfg.yarn),false);
-    g.fillStyle='#cadddf';g.textAlign='center';g.font='bold 18px "Segoe UI",sans-serif';
-    for(let n=0;n<=5;n++){
-      const mark=x+n*w/5;
-      g.fillRect(mark,152,2,8);g.fillText(n*20+'%',mark,183);
-    }
-    if(p.ratio!=null){
-      const k=x+w*p.ratio;
-      g.strokeStyle='#ffde96';g.lineWidth=3;g.setLineDash([4,4]);
-      g.beginPath();g.moveTo(k,15);g.lineTo(k,149);g.stroke();
-      g.fillStyle='#ffde96';g.translate(k,11);g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14);
-    }
+	const row=currentRow(),g=canvas.getContext('2d'),x=75,w=1050;
+	const p=pcfData(years().filter(r=>r.season&&row.season&&String(r.season).localeCompare(String(row.season),undefined,{numeric:true})<0).at(-1));
+	pcfScarf(g,x,35,w,96,row,pcfTry||pcfOwned('ptknit',cfg.yarn),false);
+	g.fillStyle='#cadddf';g.textAlign='center';g.font='bold 18px "Segoe UI",sans-serif';
+	for(let n=0;n<=5;n++){
+	  const mark=x+n*w/5;
+	  g.fillRect(mark,152,2,8);g.fillText(n*20+'%',mark,183);
+	}
+	if(p.ratio!=null){
+	  const k=x+w*p.ratio;
+	  g.strokeStyle='#ffde96';g.lineWidth=3;g.setLineDash([4,4]);
+	  g.beginPath();g.moveTo(k,15);g.lineTo(k,149);g.stroke();
+	  g.fillStyle='#ffde96';g.translate(k,11);g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14);
+	}
   }
   async function pcfCard(canvas,row,finish,yarn,flags){
-    const g=canvas.getContext('2d'),scale=canvas.width/1280;
-    const paper={base:'#fff2cf',matte:'#edddbc',news:'#f2eee3',prog:'#0d3441',holo:'#f1ecff'}[finish];
-    const c=finish==='prog'?'#fff3cd':'#0e2937',accent=finish==='prog'?'#ffd189':finish==='news'?'#48392e':'#11635f';
-    const m=pcfData(row),scarf=flags.stitch&&m.ratio!=null;
-    const fill=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
-    g.scale(scale,scale);
-    fill(0,0,1280,720,paper);
-    if(finish==='holo'){
-      const foil=g.createLinearGradient(0,0,1280,720);
-      ['#ffc0dd','#9afadc','#91c4ff','#ffeabb','#cda7f2','#8ee5fa'].forEach((s,i)=>foil.addColorStop(i/5,s));
-      fill(0,0,1280,720,foil);fill(16,16,1248,688,paper);
-    }
-    if(finish==='matte'){
-      for(let i=0;i<3100;i++)fill(i*1879%1280,i*251%719,2,2,i%2?'#4b3d2616':'#ffffff77');
-    }
-    g.lineWidth=2;g.strokeStyle=finish==='prog'?'#d7b573':'#ba955d';g.strokeRect(16,16,1248,688);
-    g.save();g.beginPath();g.rect(35,35,1210,423);g.clip();
-    if(finish==='news')g.filter='grayscale(1) contrast(1.12)';
-    const ok=await drawScene(g,row,35,35,1210,423);
-    g.restore();
-    if(!ok)throw Error('picture');
-    fill(35,458,1210,6,accent);
-    if(finish==='news')fill(35,470,1210,2,c);
-    const text=(s,x,y,size,cl,max,align='left')=>{
-      g.fillStyle=cl;g.textAlign=align;g.textBaseline='middle';
-      g.font='bold '+size+'px '+(finish==='news'?'"Batang",serif':'"Malgun Gothic",sans-serif');
-      let v=pcfText(s);
-      if(g.measureText(v).width>max){while(v.length&&g.measureText(v+'…').width>max)v=v.slice(0,-1);v+='…'}
-      g.fillText(v,x,y,max);
-    };
-    const name=flags.showClub?row.club||d.club:'';
-    const date=flags.showDate&&row.date?String(row.date).slice(0,10).replaceAll('-','. '):'';
-    const avg=flags.showCrowd&&m.avg!=null?'평균 관중 '+fmt(m.avg)+'명':'';
-    const info=[flags.showClub?row.stadium:'',avg].filter(Boolean).join('   ·   ');
-    text('픽셀 타운   /   '+({base:'마을 엽서',matte:'매트 인쇄',news:'신문 1면',prog:'매치데이 프로그램',holo:'홀로 포일'}[finish]),52,506,25,accent,765);
-    text(name||'우리 마을',50,568,48,c,770);
-    if(info)text(info,53,630,27,c,775);
-    if(date||scarf)fill(849,497,2,146,finish==='prog'?'#ffd189':'#b69564');
-    if(date)text(date,1053,scarf?529:572,35,c,345,'center');
-    if(scarf)pcfScarf(g,903,date?585:548,300,49,row,yarn,true);
-    for(let i=0;i<42;i++)fill(52+i*28,673,16,5,i%2?accent:'#d98261');
+	const g=canvas.getContext('2d'),scale=canvas.width/1280;
+	const paper={base:'#fff2cf',matte:'#edddbc',news:'#f2eee3',prog:'#0d3441',holo:'#f1ecff'}[finish];
+	const c=finish==='prog'?'#fff3cd':'#0e2937',accent=finish==='prog'?'#ffd189':finish==='news'?'#48392e':'#11635f';
+	const m=pcfData(row),scarf=flags.stitch&&m.ratio!=null;
+	const fill=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+	g.scale(scale,scale);
+	fill(0,0,1280,720,paper);
+	if(finish==='holo'){
+	  const foil=g.createLinearGradient(0,0,1280,720);
+	  ['#ffc0dd','#9afadc','#91c4ff','#ffeabb','#cda7f2','#8ee5fa'].forEach((s,i)=>foil.addColorStop(i/5,s));
+	  fill(0,0,1280,720,foil);fill(16,16,1248,688,paper);
+	}
+	if(finish==='matte'){
+	  for(let i=0;i<3100;i++)fill(i*1879%1280,i*251%719,2,2,i%2?'#4b3d2616':'#ffffff77');
+	}
+	g.lineWidth=2;g.strokeStyle=finish==='prog'?'#d7b573':'#ba955d';g.strokeRect(16,16,1248,688);
+	g.save();g.beginPath();g.rect(35,35,1210,423);g.clip();
+	if(finish==='news')g.filter='grayscale(1) contrast(1.12)';
+	const ok=await drawScene(g,row,35,35,1210,423);
+	g.restore();
+	if(!ok)throw Error('picture');
+	fill(35,458,1210,6,accent);
+	if(finish==='news')fill(35,470,1210,2,c);
+	const text=(s,x,y,size,cl,max,align='left')=>{
+	  g.fillStyle=cl;g.textAlign=align;g.textBaseline='middle';
+	  g.font='bold '+size+'px '+(finish==='news'?'"Batang",serif':'"Malgun Gothic",sans-serif');
+	  let v=pcfText(s);
+	  if(g.measureText(v).width>max){while(v.length&&g.measureText(v+'…').width>max)v=v.slice(0,-1);v+='…'}
+	  g.fillText(v,x,y,max);
+	};
+	const name=flags.showClub?row.club||d.club:'';
+	const date=flags.showDate&&row.date?String(row.date).slice(0,10).replaceAll('-','. '):'';
+	const avg=flags.showCrowd&&m.avg!=null?'평균 관중 '+fmt(m.avg)+'명':'';
+	const info=[flags.showClub?row.stadium:'',avg].filter(Boolean).join('   ·   ');
+	text('픽셀 타운   /   '+({base:'마을 엽서',matte:'매트 인쇄',news:'신문 1면',prog:'매치데이 프로그램',holo:'홀로 포일'}[finish]),52,506,25,accent,765);
+	text(name||'우리 마을',50,568,48,c,770);
+	if(info)text(info,53,630,27,c,775);
+	if(date||scarf)fill(849,497,2,146,finish==='prog'?'#ffd189':'#b69564');
+	if(date)text(date,1053,scarf?529:572,35,c,345,'center');
+	if(scarf)pcfScarf(g,903,date?585:548,300,49,row,yarn,true);
+	for(let i=0;i<42;i++)fill(52+i*28,673,16,5,i%2?accent:'#d98261');
   }
   function photoAfter(){
-    if(tab==='J'){
-      const canvas=box.querySelector('.pcf-cloth canvas');if(canvas)pcfLoom(canvas);return;
-    }
-    if(tab!=='F')return;
-    const canvas=box.querySelector('.pcf-paper canvas');
-    if(!canvas)return;
-    pcfCard(canvas,photoRow||currentRow(),pcfTry||pcfOwned('pfin',cfg.finish),pcfOwned('ptknit',cfg.yarn),{...cfg}).catch(()=>{
-      if(canvas.isConnected)message('현재 풍경을 읽을 수 없어요. 마을 그림을 확인한 뒤 다시 열어 주세요.');
-    });
+	if(tab==='J'){
+	  const canvas=box.querySelector('.pcf-cloth canvas');if(canvas)pcfLoom(canvas);return;
+	}
+	if(tab!=='F')return;
+	const canvas=box.querySelector('.pcf-paper canvas');
+	if(!canvas)return;
+	pcfCard(canvas,photoRow||currentRow(),pcfTry||pcfOwned('pfin',cfg.finish),pcfOwned('ptknit',cfg.yarn),{...cfg}).catch(()=>{
+	  if(canvas.isConnected)message('현재 풍경을 읽을 수 없어요. 마을 그림을 확인한 뒤 다시 열어 주세요.');
+	});
   }
   async function pcfSave(e){
-    if(!e?.isTrusted||pcfBusy||tab!=='F')return;
-    const token=pcfEpoch,owner=box,row={...(photoRow||currentRow())},flags={...cfg};
-    const finish=pcfTry?pcfOwned('pfin',pcfTry):pcfOwned('pfin',cfg.finish),yarn=pcfOwned('ptknit',cfg.yarn);
-    const sourceVersion=version,plate=paintKey,layout=homeKey,club=scope(d);
-    const valid=()=>token===pcfEpoch&&tab==='F'&&owner===box&&owner?.isConnected&&!live()&&
-      version===sourceVersion&&scope(S.data)===club&&(!row.pcCurrent||plate===paintKey&&layout===homeKey)&&
-      pcfHas('pfin',finish)&&pcfHas('ptknit',yarn);
-    pcfBusy=true;
-    let canvas=null;
-    try{
-      const fileName='Yagobi_픽셀타운_엽서.png';
-      // pt-save-v1 (PC 12-17): the Windows save dialog could hide behind Yagobi and block every click.
-      // Use the app's usual download path (Yagobi saves it, like the other PNG cards).
-      if(!valid())return;
-      canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
-      await pcfCard(canvas,row,finish,yarn,flags);
-      if(!valid())return;
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-      if(!blob)throw Error('png');
-      if(!valid())return;
-      const url=URL.createObjectURL(blob),a=document.createElement('a');
-      try{a.href=url;a.download=fileName;a.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),2000)}
-      if(valid())message('엽서 PNG를 다운로드 폴더로 보냈어요.');
-    }catch(err){
-      if(valid())message('엽서를 저장하지 못했어요. 잠시 후 다시 눌러 주세요.');
-    }finally{
-      if(canvas)canvas.width=canvas.height=0;
-      if(token===pcfEpoch){pcfBusy=false;if(!valid())message('마을이나 보유 정보가 바뀌었어요. 최신 풍경을 확인한 뒤 다시 저장해 주세요.')}
-    }
+	if(!e?.isTrusted||pcfBusy||tab!=='F')return;
+	const token=pcfEpoch,owner=box,row={...(photoRow||currentRow())},flags={...cfg};
+	const finish=pcfTry?pcfOwned('pfin',pcfTry):pcfOwned('pfin',cfg.finish),yarn=pcfOwned('ptknit',cfg.yarn);
+	const sourceVersion=version,plate=paintKey,layout=homeKey,club=scope(d);
+	const valid=()=>token===pcfEpoch&&tab==='F'&&owner===box&&owner?.isConnected&&!live()&&
+	  version===sourceVersion&&scope(S.data)===club&&(!row.pcCurrent||plate===paintKey&&layout===homeKey)&&
+	  pcfHas('pfin',finish)&&pcfHas('ptknit',yarn);
+	pcfBusy=true;
+	let canvas=null;
+	try{
+	  const fileName='Yagobi_픽셀타운_엽서.png';
+	  // pt-save-v1 (PC 12-17): the Windows save dialog could hide behind Yagobi and block every click.
+	  // Use the app's usual download path (Yagobi saves it, like the other PNG cards).
+	  if(!valid())return;
+	  canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
+	  await pcfCard(canvas,row,finish,yarn,flags);
+	  if(!valid())return;
+	  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+	  if(!blob)throw Error('png');
+	  if(!valid())return;
+	  const url=URL.createObjectURL(blob),a=document.createElement('a');
+	  try{a.href=url;a.download=fileName;a.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),2000)}
+	  if(valid())message('엽서 PNG를 다운로드 폴더로 보냈어요.');
+	}catch(err){
+	  if(valid())message('엽서를 저장하지 못했어요. 잠시 후 다시 눌러 주세요.');
+	}finally{
+	  if(canvas)canvas.width=canvas.height=0;
+	  if(token===pcfEpoch){pcfBusy=false;if(!valid())message('마을이나 보유 정보가 바뀌었어요. 최신 풍경을 확인한 뒤 다시 저장해 주세요.')}
+	}
   }
   function photoAction(a,e){
-    if(!/^[fj]-/.test(a))return false;
-    if((a[0]==='f'&&tab!=='F')||(a[0]==='j'&&tab!=='J')||pcfBusy)return true;
-    if(a==='f-save'){void pcfSave(e);return true}
-    if(a==='f-now'){photoRow=null;repaint();return true}
-    const old={...cfg},k=a.slice(9);
-    if(a.startsWith('f-toggle-')&&['showClub','showDate','showCrowd','stitch'].includes(k)){
-      cfg[k]=!cfg[k];
-    }else if(a==='j-paste'){
-      if(pcfData(currentRow()).problem)return true;
-      cfg.stitch=true;
-      if(pcfTry)cfg.yarn='base';
-    }else{
-      const cat=a[0]==='f'?'pfin':'ptknit',id=a.slice(6);
-      if(!coinGoods.some(o=>o.cat===cat&&o.id===id))return true;
-      if(a.slice(2,5)==='buy'){purchase(cat,id);return true}
-      if(a.slice(2,5)!=='use')return true;
-      if(!pcfHas(cat,id)){pcfTry=id;repaint();return true}
-      pcfTry='';
-      cfg[cat==='pfin'?'finish':'yarn']=id;
-    }
-    if(!commit()){Object.assign(cfg,old);message('저장하지 못해 원래 설정을 유지했어요.');return true}
-    if(a==='j-paste'){photoRow=null;goto('F')}else repaint();
-    return true;
+	if(!/^[fj]-/.test(a))return false;
+	if((a[0]==='f'&&tab!=='F')||(a[0]==='j'&&tab!=='J')||pcfBusy)return true;
+	if(a==='f-save'){void pcfSave(e);return true}
+	if(a==='f-now'){photoRow=null;repaint();return true}
+	const old={...cfg},k=a.slice(9);
+	if(a.startsWith('f-toggle-')&&['showClub','showDate','showCrowd','stitch'].includes(k)){
+	  cfg[k]=!cfg[k];
+	}else if(a==='j-paste'){
+	  if(pcfData(currentRow()).problem)return true;
+	  cfg.stitch=true;
+	  if(pcfTry)cfg.yarn='base';
+	}else{
+	  const cat=a[0]==='f'?'pfin':'ptknit',id=a.slice(6);
+	  if(!coinGoods.some(o=>o.cat===cat&&o.id===id))return true;
+	  if(a.slice(2,5)==='buy'){purchase(cat,id);return true}
+	  if(a.slice(2,5)!=='use')return true;
+	  if(!pcfHas(cat,id)){pcfTry=id;repaint();return true}
+	  pcfTry='';
+	  cfg[cat==='pfin'?'finish':'yarn']=id;
+	}
+	if(!commit()){Object.assign(cfg,old);message('저장하지 못해 원래 설정을 유지했어요.');return true}
+	if(a==='j-paste'){photoRow=null;goto('F')}else repaint();
+	return true;
   }
 
-            function previewModel(){
-        const m=shape(cfg);
-        if(tab==='I')return cfg.books[peek]||m;
-        if(compare)return m;
-        for(const [n,v] of Object.entries(m.slots))if(v===pick)delete m.slots[n];
-        m.slots[slot]=pick;return m
-      }
-      function scenery(m){
-        const marks8=[];
-        const markers=(tab==='A'||tab==='M')&&!compare&&!zoom8()?validSlots(deco(pick)).slice().sort((a,b)=>Number(b===slot)-Number(a===slot)).map(n=>{
-          const name=slots[n][0],here=n===slot,[px,py,size]=point10(n,pick),[vx,vy,vw,vh]=lens8(m);
-          const sx=(px-vx)*100/vw,sy=(py-vy)*100/vh;
-          const x=Math.max(here?8:3,Math.min(here?92:97,sx));
-          let y=sy-size*100/vh-5;
-          if(y<18)y=sy+6;
-          y=Math.max(18,Math.min(94,y));
-          const width=here?6.4:2.4,used=t=>marks8.some(([a,b,r])=>Math.abs(a-x)<r+width&&Math.abs(b-t)<10);
-          if(used(y))y=[y-11,y+11,y-22,y+22,y-33].find(v=>v>=17&&v<=94&&!used(v))??y;
-          marks8.push([x,y,width]);
-          return '<button type="button" data-pc="slot:'+n+'" style="left:'+x+'%;top:'+y+'%" class="pc-spot '+(here?'here':'')+'" aria-label="'+name+' 자리" aria-pressed="'+here+'">'+(here?name+' ▼':(m.slots[n]?'◆':'+'))+'</button>'
-        }).join(''):'';
-        return '<div class="pc-land"><canvas '+(tab==='M'?'width="960" height="540"':'width="1100" height="430"')+' data-land aria-label="마을 배치 미리 보기"></canvas>'+markers+'</div>'
-      }
-      function editView(){
-        const model=previewModel(),selected=deco(pick),isMine=owns(selected.cat,pick),n=ownedItems(cfg).length;
-        const goods=byGroup(workGroup),reason=restriction(pick)||occupied127(selected),fee=priceLabel(selected);
-        const chip=zoom8()?slots[slot][0]+' · '+(compare?'현재 배치':'확대 보기'):'마을 '+(limit()-5)+'/5　·　장식 '+n+' / '+(limit()+5);
-        return '<div class="pc-editor"><div class="pc-wide">'+scenery(model)+'<div class="pc-chip">'+chip+'</div>'+
-          '<div class="pc-actions">'+bt('zoom8',zoom8()?'전체 보기':'확대 보기',zoom8()?'on':'')+bt('compare',compare?'미리 보기':'원래 모습',compare?'on':'')+bt('undo','되돌리기')+'</div></div>'+
-          '<div class="pc-tools">'+categories(false)+bt('shop','마을 상점 열기','pc-goto-shop')+'</div>'+
-          '<div class="pc-controls"><div class="pc-wares" style="--pc-cols:'+goods.length+'">'+goods.map(o=>'<button type="button" data-pc="pick:'+o.id+'" class="pc-ware '+(pick===o.id?'pc-selected':'')+'" aria-pressed="'+(pick===o.id)+'"><canvas width="64" height="64" data-icon="'+o.id+'"></canvas><span>'+esc(o.name)+'<small>'+esc(priceLabel(o))+'</small></span></button>').join('')+'</div>'+
-          '<div class="pc-apply"><b>'+slots[slot][0]+' · '+esc(selected.name)+'</b><div>'+bt('place',(stored127(pick)?'보관 중':reason?'배치 조건 확인':'')||(isMine?pending11(selected)?'교체 확인':'이 자리에 놓기':fee+' · 마을 상점'),'primary')+bt('remove','이 자리 비우기')+'</div></div></div></div>'
-      }
-      const skies={auto:'기본',day:'낮빛',night:'밤빛'};
-      function bookView(){
-        const m=previewModel(),used=cfg.books[peek],count=ownedItems(m).length,skip=Object.keys(m.slots).length-count;
-        const save=confirmSlot===peek;
-        return '<div class="pc-books"><div class="pc-picture">'+scenery(m)+'<div class="pc-chip">'+(used?'미리 보기':'지금 배치')+'</div>'+
-        '<div class="pc-legend"><strong>'+esc(used?.name||'아직 비어 있는 칸이에요')+'</strong><span>'+skies[m.sky]+'　·　장식 '+count+'개'+(skip?'　·　잠김 또는 미보유 '+skip+'개 제외':'')+'</span></div></div>'+
-        '<div class="pc-shelf"><strong>보관할 풍경</strong><p>지금 배치의 조명을 골라 두 칸에 번갈아 저장해 보세요.</p><div class="pc-row">'+Object.entries(skies).map(([id,t])=>bt('sky:'+id,t,cfg.sky===id?'on':'')).join('')+'</div>'+
-        cfg.books.map((b,i)=>'<section class="'+(peek===i?'chosen':'')+'">'+bt('peek:'+i,'0'+(i+1)+'　'+(b?.name||'빈 보관함'),peek===i?'on':'')+
-        '<p>'+(b?skies[b.sky]+'　·　장식 '+Object.keys(b.slots).length+'개':'배치를 저장할 수 있어요.')+'</p>'+
-        (save&&i===peek?'<div class="pc-row">'+bt('save:'+i,'덮어쓰기','primary')+bt('abort','취소')+'</div>':'<div class="pc-row"><input aria-label="풍경 '+(i+1)+' 이름" id="pcName'+i+'" maxlength="12" value="'+esc(b?.name||['낮의 광장','해 질 녘 거리'][i])+'">'+bt('save:'+i,'현재 배치 저장')+'</div>')+'</section>').join('')+
-        '<div class="pc-row">'+bt('apply','이 풍경으로 바꾸기','primary')+bt('undo','되돌리기')+'</div>'+bt('default','기본 풍경으로 돌아가기')+'</div></div>'
-      }
-      function drawPreviews(){
-        const canvas=byLand();
-        if(canvas)drawScene(canvas.getContext('2d'),currentRow(),0,0,canvas.width,canvas.height,previewModel(),true).then(ok=>{if(!ok&&canvas.isConnected)message('풍경을 불러오지 못했어요. 잠시 후 다시 열어 주세요.')});
-        for(const c of box.querySelectorAll('[data-icon]'))piece(c.getContext('2d'),c.dataset.icon,0,0,64)
-      }
-      function byLand(){return box?.querySelector('[data-land]')}
-      function repaint(){
-        if(!box)return;
-        shelfState127=shelf127(d);
-        const mini=tab==='M',title=mini?'마을 상점':'마을 공방';
-        box.classList.toggle('pc-mini',mini);box.setAttribute('aria-label',title);box.querySelector('.pc-brand span').textContent=title;
-        if(mini){paintMini();return}
-        const node=box.querySelector('#pcBody'),focus=box.querySelector(':focus')?.dataset.pc;
-        box.querySelectorAll('.pc-tabs button').forEach(b=>{const on=b.dataset.pc==='tab:'+tab;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
-        const v=balance();
-        box.querySelector('.pc-cash').textContent=tab==='A'||tab==='J'||tab==='F'?(v===null?'상점 대기':fmt(v)+' Y'):(d.season||'');
-        node.dataset.view=tab;
-        node.innerHTML=tab==='A'?editView():tab==='I'?bookView():tab==='F'?photoView():tab==='J'?knitView():historyView();
-        if(tab==='A'||tab==='I')drawPreviews();else if(tab==='F'||tab==='J')photoAfter();
-        if(tab==='A')box.querySelector('.pc-ware.pc-selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
-        if(focus)Array.from(box.querySelectorAll('[data-pc]')).find(el=>el.dataset.pc===focus)?.focus({preventScroll:true});
-        message(locked?'구단 또는 저장 상태를 확인할 때까지 미리 보기만 가능해요.':({A:'자리를 고르고 장식을 눌러 보세요. 이미 가진 장식은 무료로 옮길 수 있어요.',I:'저장한 풍경은 이 구단에서만 보여요. 구매 내역과 구단 기록은 바뀌지 않아요.',F:'기본 엽서는 무료예요. 원본 사진과 개인정보는 담지 않아요.',J:'실제 평균 관중으로 짠 무늬예요. 끝단만 꾸밀 수 있어요.',H:'기록이 있는 시즌만 표시해요. 지난 시즌에 지금의 장식을 덧씌우지 않아요.'})[tab]);
-      }
-      function goto(k,row=null){
-        if(k==='M'){openMini();return}
-        if(!Object.hasOwn(titles,k))return;
-        resetOffer();if(k==='A'){workGroup=deco(pick).group;selectSpot(deco(pick))}
-        historyStop();photoReset();tab=k;compare=false;confirmSlot=-1;photoRow=row;
-        if(k==='I')peek=cfg.last;
-        repaint()
-      }
-      function replace(model,msg){
-        const old=shape(cfg);Object.assign(cfg,shape(model));
-        if(!commit())return;undo=old;compare=false;home();repaint();message(msg)
-      }
-      let pendingName='';
-      function action(e){
-        const control=e.target.closest('button[data-pc]');if(!control||!box?.contains(control))return;
-        const a=control.dataset.pc,[k,value]=a.split(':'),n=Number(value);
-        if(k!=='place'&&k!=='install')swap11=null;
-        if(a==='close'){dismiss();return}
-        if(live()){
-          resetOffer();message('경기 중에는 살 수 없어요. 경기가 끝나면 다시 눌러 주세요.');return
-        }
-        if(!S.data||scope(S.data)!==owner){dismiss(false);return}
-        if(k==='tab'){goto(value,tab==='M'&&value==='F'?photoRow:null);return}
-        if(tab==='M'){miniAction(k,value);return}
-        if(tab==='H'){historyAction(a);return}
-        if(tab==='J'||tab==='F'){photoAction(a,e);return}
-        if(k!=='save')confirmSlot=-1;
-        if(k==='shop'){purchase('ptdeco',pick);return}
-        if(k==='wk'&&Object.hasOwn(locations,value)){workGroup=value;selectSpot(byGroup(value)[0]);compare=false}
-        else if(k==='pick'&&deco(value)){selectSpot(deco(value));workGroup=deco(value).group;compare=false}
-        else if(k==='slot'&&validSlots(deco(pick)).includes(n)){manual11=slot=n;compare=false}
-        else if(k==='compare')compare=!compare;
-        else if(k==='zoom8'&&tab==='A')closeup8=!closeup8;
-        else if(k==='place'){
-          if(!owns('ptdeco',pick)){purchase('ptdeco',pick);return}
-          if(locked||d.archive||S.data.archive||previewOnly9()){message('이 화면에서는 미리 보기만 가능해요.');return}
-          const why=restriction(pick)||occupied127(deco(pick))||craftBlock9(deco(pick));if(why){message(why);return}
-          if(!validSlots(deco(pick)).includes(slot)||!place11(deco(pick)))return;
-          compare=false;replace(previewModel(),slots[slot][0]+'에 놓았어요.');return
-        }else if(k==='remove'){
-          const m=shape(cfg);delete m.slots[slot];compare=true;
-          replace(m,'장식을 보유함으로 돌려보냈어요.');compare=true;repaint();message('장식을 보유함으로 돌려보냈어요.');return
-        }else if(k==='undo'){
-          if(!undo){message('이 창에서 바꾼 배치가 없어요.');return}
-          replace(undo,'직전 배치로 돌아왔어요.');undo=null;compare=true;repaint();message('직전 배치로 돌아왔어요.');return
-        }else if(k==='peek'){peek=n}
-        else if(k==='save'&&(n===0||n===1)){
-          if(confirmSlot!==n)pendingName=box.querySelector('#pcName'+n)?.value.trim().slice(0,12)||'풍경 '+(n+1);
-          if(cfg.books[n]&&confirmSlot!==n){confirmSlot=peek=n;repaint();message('‘'+cfg.books[n].name+'’에 현재 배치를 덮어쓸까요?');return}
-          cfg.books[n]={...shape(cfg),name:pendingName};cfg.last=peek=n;confirmSlot=-1;if(!commit())return;
-          repaint();message('‘'+pendingName+'’에 지금 배치를 저장했어요.');return
-        }else if(k==='sky'){
-          const m=shape(cfg);m.sky=value;replace(m,'지금 배치의 조명만 바꿨어요. 저장하려면 보관함을 선택하세요.');return
-        }else if(k==='apply'){
-          const m=cfg.books[peek];if(!m){message('먼저 이 칸에 배치를 저장해 주세요.');return}
-          if(Object.values(m.slots).some(x=>deco(x)?.price>0)&&!shopReady('ptdeco')){message('장식 보유 여부를 확인하고 있어요.');return}
-          const slots=Object.fromEntries(ownedItems(m));
-          for(const [n,id] of Object.entries(m.slots))if(limited127(id)&&owns('ptdeco',id))slots[n]=id;
-          for(const [n,id] of Object.entries(cfg.slots))if(stored127(id)){
-            if(slots[n]&&slots[n]!==id||Object.values(slots).includes(id)&&slots[n]!==id){message('보관 중인 자리와 겹쳐요. 공방에서 그 자리를 먼저 비워 주세요.');return}
-            slots[n]=id
-          }
-          cfg.last=peek;replace({slots,sky:m.sky},'선택한 풍경으로 바꿨어요.');return
-        }else if(k==='default'){replace({},'기본 풍경으로 돌아왔어요.');return}
-        repaint()
-      }
-      function pause(){if(box&&historyActive()){historyStop(false);repaint()}}
-      function dismiss(back=true){
-        resetOffer();historyStop();photoReset();photoRow=null;undo=null;pendingName='';
-        manual11=-1;closeup8=false;
-        if(box){const el=box;box=null;el.close();el.remove()}
-        if(back&&origin?.isConnected)origin.focus({preventScroll:true});origin=null
-      }
-      function open(k='A',from){
-        if(live()){Y.onNote?.('🪙','경기 중에는 살 수 없어요.','경기가 끝나면 다시 눌러 주세요.');return}
-        if(!d||visibleMode!=='map'||!root||box)return;
-        if(craftBad9){craftTask9=null;craftBad9=false}
-        if(failed10){task10=null;failed10=false;homeKey=''}
-        awake11=true;
-        menu(false);origin=from||by('ptMenuButton');registerGoods();read();reconcile();home();
-        tab='A';selectSpot(deco(pick));
-        const el=box=document.createElement('dialog');el.id='ptCoins';el.setAttribute('aria-label','마을 공방');
-        el.innerHTML='<div class="pc-frame"><header><div class="pc-brand"><span>마을 공방</span><small>'+esc(d.club)+'</small></div>'+
-          '<nav class="pc-tabs">'+Object.entries(titles).map(([k,t])=>bt('tab:'+k,t)).join('')+'</nav><b class="pc-cash"></b>'+bt('back','공방으로','mc-back')+bt('close','닫기')+'</header>'+
-          '<main id="pcBody"></main><footer id="pcMsg" role="status"></footer></div>';
-        el.addEventListener('click',action);
-        el.addEventListener('cancel',e=>{e.preventDefault();if(offer||swap11){resetOffer();repaint()}else dismiss()});
-        el.addEventListener('change',e=>{if(tab==='H')historyChange(e)});
-        el.addEventListener('input',e=>{if(tab==='H')historyInput(e)});
-        body.appendChild(el);el.showModal();goto(k);
-        if(yes(d.seasonComplete)&&d.season&&cfg.notice!==d.season&&years().length>1&&!locked){
-          cfg.notice=d.season;if(commit())message('시즌이 끝났어요. 마을 타임랩스에서 두 시즌을 비교해 보세요.')
-        }
-      }
-      function stop(){unhookCraft9();awake11=false;dismiss(false);d=null;owner=key=version=raw=homeKey='';cfg={};playing=false}
-      function crestReady8(){
-        if(!d||live()||visibleMode!=='map'||scope(S.data)!==owner)return;
-        if(Object.values(cfg.slots||{}).some(id=>id==='mast8'||id==='portal8'))home();
-        if(box&&(tab==='M'||tab==='A'||tab==='I'))repaint()
-      }
-      function reseat9(){homeKey='';home()}
-      const occupied11=(...numbers)=>ownedItems(cfg).some(([n])=>numbers.includes(+n));
-      function crowded9(red=false){
-        const slots=new Set(ownedItems(cfg).map(([n])=>+n));
-        if(red)return [slots.has(1)||slots.has(12),slots.has(8)];
-        return [slots.has(6),slots.has(1)||slots.has(8)]
-      }
-      return {sync,open,pause,stop,crestReady8,reseat9,crowded9,occupied11,stamp10};
+			function previewModel(){
+		const m=shape(cfg);
+		if(tab==='I')return cfg.books[peek]||m;
+		if(compare)return m;
+		for(const [n,v] of Object.entries(m.slots))if(v===pick)delete m.slots[n];
+		m.slots[slot]=pick;return m
+	  }
+	  function scenery(m){
+		const marks8=[];
+		const markers=(tab==='A'||tab==='M')&&!compare&&!zoom8()?validSlots(deco(pick)).slice().sort((a,b)=>Number(b===slot)-Number(a===slot)).map(n=>{
+		  const name=slots[n][0],here=n===slot,[px,py,size]=point10(n,pick),[vx,vy,vw,vh]=lens8(m);
+		  const sx=(px-vx)*100/vw,sy=(py-vy)*100/vh;
+		  const x=Math.max(here?8:3,Math.min(here?92:97,sx));
+		  let y=sy-size*100/vh-5;
+		  if(y<18)y=sy+6;
+		  y=Math.max(18,Math.min(94,y));
+		  const width=here?6.4:2.4,used=t=>marks8.some(([a,b,r])=>Math.abs(a-x)<r+width&&Math.abs(b-t)<10);
+		  if(used(y))y=[y-11,y+11,y-22,y+22,y-33].find(v=>v>=17&&v<=94&&!used(v))??y;
+		  marks8.push([x,y,width]);
+		  return '<button type="button" data-pc="slot:'+n+'" style="left:'+x+'%;top:'+y+'%" class="pc-spot '+(here?'here':'')+'" aria-label="'+name+' 자리" aria-pressed="'+here+'">'+(here?name+' ▼':(m.slots[n]?'◆':'+'))+'</button>'
+		}).join(''):'';
+		return '<div class="pc-land"><canvas '+(tab==='M'?'width="960" height="540"':'width="1100" height="430"')+' data-land aria-label="마을 배치 미리 보기"></canvas>'+markers+'</div>'
+	  }
+	  function editView(){
+		const model=previewModel(),selected=deco(pick),isMine=owns(selected.cat,pick),n=ownedItems(cfg).length;
+		const goods=byGroup(workGroup),reason=restriction(pick)||occupied127(selected),fee=priceLabel(selected);
+		const chip=zoom8()?slots[slot][0]+' · '+(compare?'현재 배치':'확대 보기'):'마을 '+(limit()-5)+'/5　·　장식 '+n+' / '+(limit()+5);
+		return '<div class="pc-editor"><div class="pc-wide">'+scenery(model)+'<div class="pc-chip">'+chip+'</div>'+
+		  '<div class="pc-actions">'+bt('zoom8',zoom8()?'전체 보기':'확대 보기',zoom8()?'on':'')+bt('compare',compare?'미리 보기':'원래 모습',compare?'on':'')+bt('undo','되돌리기')+'</div></div>'+
+		  '<div class="pc-tools">'+categories(false)+bt('shop','마을 상점 열기','pc-goto-shop')+'</div>'+
+		  '<div class="pc-controls"><div class="pc-wares" style="--pc-cols:'+goods.length+'">'+goods.map(o=>'<button type="button" data-pc="pick:'+o.id+'" class="pc-ware '+(pick===o.id?'pc-selected':'')+'" aria-pressed="'+(pick===o.id)+'"><canvas width="64" height="64" data-icon="'+o.id+'"></canvas><span>'+esc(o.name)+'<small>'+esc(priceLabel(o))+'</small></span></button>').join('')+'</div>'+
+		  '<div class="pc-apply"><b>'+slots[slot][0]+' · '+esc(selected.name)+'</b><div>'+bt('place',(stored127(pick)?'보관 중':reason?'배치 조건 확인':'')||(isMine?pending11(selected)?'교체 확인':'이 자리에 놓기':fee+' · 마을 상점'),'primary')+bt('remove','이 자리 비우기')+'</div></div></div></div>'
+	  }
+	  const skies={auto:'기본',day:'낮빛',night:'밤빛'};
+	  function bookView(){
+		const m=previewModel(),used=cfg.books[peek],count=ownedItems(m).length,skip=Object.keys(m.slots).length-count;
+		const save=confirmSlot===peek;
+		return '<div class="pc-books"><div class="pc-picture">'+scenery(m)+'<div class="pc-chip">'+(used?'미리 보기':'지금 배치')+'</div>'+
+		'<div class="pc-legend"><strong>'+esc(used?.name||'아직 비어 있는 칸이에요')+'</strong><span>'+skies[m.sky]+'　·　장식 '+count+'개'+(skip?'　·　잠김 또는 미보유 '+skip+'개 제외':'')+'</span></div></div>'+
+		'<div class="pc-shelf"><strong>보관할 풍경</strong><p>지금 배치의 조명을 골라 두 칸에 번갈아 저장해 보세요.</p><div class="pc-row">'+Object.entries(skies).map(([id,t])=>bt('sky:'+id,t,cfg.sky===id?'on':'')).join('')+'</div>'+
+		cfg.books.map((b,i)=>'<section class="'+(peek===i?'chosen':'')+'">'+bt('peek:'+i,'0'+(i+1)+'　'+(b?.name||'빈 보관함'),peek===i?'on':'')+
+		'<p>'+(b?skies[b.sky]+'　·　장식 '+Object.keys(b.slots).length+'개':'배치를 저장할 수 있어요.')+'</p>'+
+		(save&&i===peek?'<div class="pc-row">'+bt('save:'+i,'덮어쓰기','primary')+bt('abort','취소')+'</div>':'<div class="pc-row"><input aria-label="풍경 '+(i+1)+' 이름" id="pcName'+i+'" maxlength="12" value="'+esc(b?.name||['낮의 광장','해 질 녘 거리'][i])+'">'+bt('save:'+i,'현재 배치 저장')+'</div>')+'</section>').join('')+
+		'<div class="pc-row">'+bt('apply','이 풍경으로 바꾸기','primary')+bt('undo','되돌리기')+'</div>'+bt('default','기본 풍경으로 돌아가기')+'</div></div>'
+	  }
+	  function drawPreviews(){
+		const canvas=byLand();
+		if(canvas)drawScene(canvas.getContext('2d'),currentRow(),0,0,canvas.width,canvas.height,previewModel(),true).then(ok=>{if(!ok&&canvas.isConnected)message('풍경을 불러오지 못했어요. 잠시 후 다시 열어 주세요.')});
+		for(const c of box.querySelectorAll('[data-icon]'))piece(c.getContext('2d'),c.dataset.icon,0,0,64)
+	  }
+	  function byLand(){return box?.querySelector('[data-land]')}
+	  function repaint(){
+		if(!box)return;
+		shelfState127=shelf127(d);
+		const mini=tab==='M',title=mini?'마을 상점':'마을 공방';
+		box.classList.toggle('pc-mini',mini);box.setAttribute('aria-label',title);box.querySelector('.pc-brand span').textContent=title;
+		if(mini){paintMini();return}
+		const node=box.querySelector('#pcBody'),focus=box.querySelector(':focus')?.dataset.pc;
+		box.querySelectorAll('.pc-tabs button').forEach(b=>{const on=b.dataset.pc==='tab:'+tab;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+		const v=balance();
+		box.querySelector('.pc-cash').textContent=tab==='A'||tab==='J'||tab==='F'?(v===null?'상점 대기':fmt(v)+' Y'):(d.season||'');
+		node.dataset.view=tab;
+		node.innerHTML=tab==='A'?editView():tab==='I'?bookView():tab==='F'?photoView():tab==='J'?knitView():historyView();
+		if(tab==='A'||tab==='I')drawPreviews();else if(tab==='F'||tab==='J')photoAfter();
+		if(tab==='A')box.querySelector('.pc-ware.pc-selected')?.scrollIntoView({block:'nearest',inline:'nearest'});
+		if(focus)Array.from(box.querySelectorAll('[data-pc]')).find(el=>el.dataset.pc===focus)?.focus({preventScroll:true});
+		message(locked?'구단 또는 저장 상태를 확인할 때까지 미리 보기만 가능해요.':({A:'자리를 고르고 장식을 눌러 보세요. 이미 가진 장식은 무료로 옮길 수 있어요.',I:'저장한 풍경은 이 구단에서만 보여요. 구매 내역과 구단 기록은 바뀌지 않아요.',F:'기본 엽서는 무료예요. 원본 사진과 개인정보는 담지 않아요.',J:'실제 평균 관중으로 짠 무늬예요. 끝단만 꾸밀 수 있어요.',H:'기록이 있는 시즌만 표시해요. 지난 시즌에 지금의 장식을 덧씌우지 않아요.'})[tab]);
+	  }
+	  function goto(k,row=null){
+		if(k==='M'){openMini();return}
+		if(!Object.hasOwn(titles,k))return;
+		resetOffer();if(k==='A'){workGroup=deco(pick).group;selectSpot(deco(pick))}
+		historyStop();photoReset();tab=k;compare=false;confirmSlot=-1;photoRow=row;
+		if(k==='I')peek=cfg.last;
+		repaint()
+	  }
+	  function replace(model,msg){
+		const old=shape(cfg);Object.assign(cfg,shape(model));
+		if(!commit())return;undo=old;compare=false;home();repaint();message(msg)
+	  }
+	  let pendingName='';
+	  function action(e){
+		const control=e.target.closest('button[data-pc]');if(!control||!box?.contains(control))return;
+		const a=control.dataset.pc,[k,value]=a.split(':'),n=Number(value);
+		if(k!=='place'&&k!=='install')swap11=null;
+		if(a==='close'){dismiss();return}
+		if(live()){
+		  resetOffer();message('경기 중에는 살 수 없어요. 경기가 끝나면 다시 눌러 주세요.');return
+		}
+		if(!S.data||scope(S.data)!==owner){dismiss(false);return}
+		if(k==='tab'){goto(value,tab==='M'&&value==='F'?photoRow:null);return}
+		if(tab==='M'){miniAction(k,value);return}
+		if(tab==='H'){historyAction(a);return}
+		if(tab==='J'||tab==='F'){photoAction(a,e);return}
+		if(k!=='save')confirmSlot=-1;
+		if(k==='shop'){purchase('ptdeco',pick);return}
+		if(k==='wk'&&Object.hasOwn(locations,value)){workGroup=value;selectSpot(byGroup(value)[0]);compare=false}
+		else if(k==='pick'&&deco(value)){selectSpot(deco(value));workGroup=deco(value).group;compare=false}
+		else if(k==='slot'&&validSlots(deco(pick)).includes(n)){manual11=slot=n;compare=false}
+		else if(k==='compare')compare=!compare;
+		else if(k==='zoom8'&&tab==='A')closeup8=!closeup8;
+		else if(k==='place'){
+		  if(!owns('ptdeco',pick)){purchase('ptdeco',pick);return}
+		  if(locked||d.archive||S.data.archive||previewOnly9()){message('이 화면에서는 미리 보기만 가능해요.');return}
+		  const why=restriction(pick)||occupied127(deco(pick))||craftBlock9(deco(pick));if(why){message(why);return}
+		  if(!validSlots(deco(pick)).includes(slot)||!place11(deco(pick)))return;
+		  compare=false;replace(previewModel(),slots[slot][0]+'에 놓았어요.');return
+		}else if(k==='remove'){
+		  const m=shape(cfg);delete m.slots[slot];compare=true;
+		  replace(m,'장식을 보유함으로 돌려보냈어요.');compare=true;repaint();message('장식을 보유함으로 돌려보냈어요.');return
+		}else if(k==='undo'){
+		  if(!undo){message('이 창에서 바꾼 배치가 없어요.');return}
+		  replace(undo,'직전 배치로 돌아왔어요.');undo=null;compare=true;repaint();message('직전 배치로 돌아왔어요.');return
+		}else if(k==='peek'){peek=n}
+		else if(k==='save'&&(n===0||n===1)){
+		  if(confirmSlot!==n)pendingName=box.querySelector('#pcName'+n)?.value.trim().slice(0,12)||'풍경 '+(n+1);
+		  if(cfg.books[n]&&confirmSlot!==n){confirmSlot=peek=n;repaint();message('‘'+cfg.books[n].name+'’에 현재 배치를 덮어쓸까요?');return}
+		  cfg.books[n]={...shape(cfg),name:pendingName};cfg.last=peek=n;confirmSlot=-1;if(!commit())return;
+		  repaint();message('‘'+pendingName+'’에 지금 배치를 저장했어요.');return
+		}else if(k==='sky'){
+		  const m=shape(cfg);m.sky=value;replace(m,'지금 배치의 조명만 바꿨어요. 저장하려면 보관함을 선택하세요.');return
+		}else if(k==='apply'){
+		  const m=cfg.books[peek];if(!m){message('먼저 이 칸에 배치를 저장해 주세요.');return}
+		  if(Object.values(m.slots).some(x=>deco(x)?.price>0)&&!shopReady('ptdeco')){message('장식 보유 여부를 확인하고 있어요.');return}
+		  const slots=Object.fromEntries(ownedItems(m));
+		  for(const [n,id] of Object.entries(m.slots))if(limited127(id)&&owns('ptdeco',id))slots[n]=id;
+		  for(const [n,id] of Object.entries(cfg.slots))if(stored127(id)){
+			if(slots[n]&&slots[n]!==id||Object.values(slots).includes(id)&&slots[n]!==id){message('보관 중인 자리와 겹쳐요. 공방에서 그 자리를 먼저 비워 주세요.');return}
+			slots[n]=id
+		  }
+		  cfg.last=peek;replace({slots,sky:m.sky},'선택한 풍경으로 바꿨어요.');return
+		}else if(k==='default'){replace({},'기본 풍경으로 돌아왔어요.');return}
+		repaint()
+	  }
+	  function pause(){if(box&&historyActive()){historyStop(false);repaint()}}
+	  function dismiss(back=true){
+		resetOffer();historyStop();photoReset();photoRow=null;undo=null;pendingName='';
+		manual11=-1;closeup8=false;
+		if(box){const el=box;box=null;el.close();el.remove()}
+		if(back&&origin?.isConnected)origin.focus({preventScroll:true});origin=null
+	  }
+	  function open(k='A',from){
+		if(live()){Y.onNote?.('🪙','경기 중에는 살 수 없어요.','경기가 끝나면 다시 눌러 주세요.');return}
+		if(!d||visibleMode!=='map'||!root||box)return;
+		if(craftBad9){craftTask9=null;craftBad9=false}
+		if(failed10){task10=null;failed10=false;homeKey=''}
+		awake11=true;
+		menu(false);origin=from||by('ptMenuButton');registerGoods();read();reconcile();home();
+		tab='A';selectSpot(deco(pick));
+		const el=box=document.createElement('dialog');el.id='ptCoins';el.setAttribute('aria-label','마을 공방');
+		el.innerHTML='<div class="pc-frame"><header><div class="pc-brand"><span>마을 공방</span><small>'+esc(d.club)+'</small></div>'+
+		  '<nav class="pc-tabs">'+Object.entries(titles).map(([k,t])=>bt('tab:'+k,t)).join('')+'</nav><b class="pc-cash"></b>'+bt('back','공방으로','mc-back')+bt('close','닫기')+'</header>'+
+		  '<main id="pcBody"></main><footer id="pcMsg" role="status"></footer></div>';
+		el.addEventListener('click',action);
+		el.addEventListener('cancel',e=>{e.preventDefault();if(offer||swap11){resetOffer();repaint()}else dismiss()});
+		el.addEventListener('change',e=>{if(tab==='H')historyChange(e)});
+		el.addEventListener('input',e=>{if(tab==='H')historyInput(e)});
+		body.appendChild(el);el.showModal();goto(k);
+		if(yes(d.seasonComplete)&&d.season&&cfg.notice!==d.season&&years().length>1&&!locked){
+		  cfg.notice=d.season;if(commit())message('시즌이 끝났어요. 마을 타임랩스에서 두 시즌을 비교해 보세요.')
+		}
+	  }
+	  function stop(){unhookCraft9();awake11=false;dismiss(false);d=null;owner=key=version=raw=homeKey='';cfg={};playing=false}
+	  function crestReady8(){
+		if(!d||live()||visibleMode!=='map'||scope(S.data)!==owner)return;
+		if(Object.values(cfg.slots||{}).some(id=>id==='mast8'||id==='portal8'))home();
+		if(box&&(tab==='M'||tab==='A'||tab==='I'))repaint()
+	  }
+	  function reseat9(){homeKey='';home()}
+	  const occupied11=(...numbers)=>ownedItems(cfg).some(([n])=>numbers.includes(+n));
+	  function crowded9(red=false){
+		const slots=new Set(ownedItems(cfg).map(([n])=>+n));
+		if(red)return [slots.has(1)||slots.has(12),slots.has(8)];
+		return [slots.has(6),slots.has(1)||slots.has(8)]
+	  }
+	  return {sync,open,pause,stop,crestReady8,reseat9,crowded9,occupied11,stamp10};
 
 
-    }
-    // pt-season-127. Transient map state only. The underlying room, archive and shop keep their own owners.
-    const season127=(()=>{
-      // season127 · public snapshot only. Never infer a result from a rank, a score or a lack of fixtures.
-      function evidence127(d){
-        const ids=[],out={ids,event:'',days:0,opp:'',awayColor:'',league:'',title:'',matchDay:false,left:0,deadline:''};
-        if(!d?.club||d.archive)return out;
-        const list=x=>Array.isArray(x)?x:[],str=x=>typeof x==='string'?x.trim():'';
-        const word=x=>/^(?:미정|미수신|미확정|—|-|n\/a|tbd|unknown)$/i.test(str(x))?'':str(x);
-        const norm=x=>word(x).normalize('NFKC').toLowerCase().replace(/[_–—-]+/g,' ').replace(/\s+/g,' ').trim();
-        const uint=x=>typeof x==='number'?Number.isSafeInteger(x)&&x>=0?x:null:typeof x==='string'&&/^\d{1,5}$/.test(x)?+x:null;
-        const iso=x=>{
-          if(typeof x!=='string'||!/^\d{4}-\d\d-\d\d(?:$|[ T])/.test(x))return '';
-          const a=x.slice(0,10),t=Date.parse(a);
-          return a.slice(0,4)!=='0000'&&Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===a?a:''
-        };
-        const clubId=x=>x.clubId??x.clubID??x.clubUid??x.teamId??x.teamUid;
-        const flag=x=>yes(x)||x==='1',no=x=>x===false||x===0||x==='0'||/^false$/i.test(String(x));
-        const scope=x=>!!x&&typeof x==='object'&&!x.guess&&!x.uncertain&&!x.predicted&&!x.projected&&!x.archive&&!no(x.confirmed)&&
-          (!x.career||x.career===d.career)&&(!x.club||x.club===d.club)&&(!x.season||x.season===d.season)&&
-          (clubId(x)==null||clubId(d)==null||String(clubId(x))===String(clubId(d)));
-        const today=iso(d.gameDate),review=d.phase==='review',pre=d.phase==='preseason',done=yes(d.seasonComplete);
-        if(review)ids.push('01');
-        if(!today){if(pre)ids.push('03');return out}
-        const now=Date.parse(today),offset=a=>(Date.parse(a)-now)/86400000;
-        const league=norm(d.division);
-        const st=scope(d.status)&&(!league||!norm(d.status.division)||norm(d.status.division)===league)?d.status:{},played=uint(st.played),remaining=uint(st.remaining);
-        const inactive=x=>flag(x.done)||flag(x.cancelled)||flag(x.canceled)||flag(x.postponed)||flag(x.live)||!!x.res;
-        const nx=list(d.next),n=nx[0],valid=x=>scope(x)&&word(x.opp)&&norm(x.opp)!==norm(d.club)&&iso(x.date)&&
-          !inactive(x);
-        let days=valid(n)?offset(iso(n.date)):NaN;
-        const comp=norm(n?.comp);
-        // The compact schedule can supply stage and flags, never a result for a different fixture.
-        const ref=x=>String(x.matchId??'').trim();
-        let detail=null;
-        if(days>=0&&days<=3){
-          const date=iso(n.date),opp=norm(n.opp),id=ref(n);
-          for(const f of list(d.fixtures)){
-            if(!f||(str(f.d).slice(0,10)!==date&&!(id&&ref(f)===id))||!scope(f))continue;
-            const fid=ref(f);
-            if(id&&fid&&id!==fid)continue;
-            if(id&&fid&&(inactive(f)||f.r)){days=NaN;break}
-            if(!iso(f.d)||!norm(f.o))continue;
-            if(iso(f.d)!==date||norm(f.o)!==opp||comp&&norm(f.c)&&norm(f.c)!==comp||
-               typeof f.h==='boolean'&&typeof n.home==='boolean'&&f.h!==n.home){
-              if(id&&fid){days=NaN;break}
-              continue
-            }
-            if(f.r||inactive(f)||detail&&(ref(detail)&&fid&&ref(detail)!==fid||
-                norm(detail.s)&&norm(f.s)&&norm(detail.s)!==norm(f.s)||
-                typeof detail.h==='boolean'&&typeof f.h==='boolean'&&detail.h!==f.h)){
-              days=NaN;break
-            }
-            if(!detail)detail=f;
-            else detail={...detail,matchId:ref(detail)||fid,s:detail.s||f.s,h:detail.h??f.h,
-              friendly:flag(detail.friendly)||flag(f.friendly),l:no(detail.l)||no(f.l)?false:detail.l??f.l}
-          }
-        }
-        out.matchDay=days===0;
-        // Both helpers may be absent in smaller builds. A day flag alone cannot supply a deadline.
-        function marketDay(){
-          const market=d.market,windowInfo=d.transferWindow;
-          if(market&&(!scope(market)||flag(market.closed))||windowInfo&&typeof windowInfo==='object'&&(!scope(windowInfo)||flag(windowInfo.closed)))return '';
-          let value='',due=null,conflict=false;
-          function add(v){
-            if(v==null||v==='')return;
-            const obj=typeof v==='object',date=iso(obj?v.date??v.deadline??v.day:v);
-            if(!date||value&&value!==date||obj&&(!scope(v)||flag(v.closed)))conflict=true;
-            else value=date
-          }
-          function check(v){
-            if(!flag(v)&&!no(v))return;
-            if(due!==null&&due!==flag(v))conflict=true;
-            due=flag(v)
-          }
-          add(market?.deadline);add(d.deadline);add(d.transferDeadline);add(windowInfo?.deadline);
-          check(d.deadlineToday);check(market?.deadlineToday);check(windowInfo?.deadlineToday);
-          try{
-            const dlOf=typeof Y.deadlineOf==='function'?Y.deadlineOf:typeof globalThis.deadlineOf==='function'?globalThis.deadlineOf:null;
-            // pt-season-v1b (Fable 25 FIX-1): the app's deadlineOf answers {w:{from,to},left} and only on the last 3 days,
-            // so ask it again with the date moved up to 7 days ahead; keep its window only if today is inside it
-            if(dlOf&&today){
-              for(let k=0;k<=7;k++){
-                const g=new Date(Date.parse(today+'T00:00:00Z')+k*864e5).toISOString().slice(0,10),r=dlOf(Object.assign({},d,{gameDate:g}));
-                const to=iso(r?.w?.to),from=iso(r?.w?.from);
-                if(to&&(!from||from<=today)&&today<=to){add(to);break}
-              }
-            }
-            if(typeof Y.deadlineToday==='function')check(Y.deadlineToday(d));
-            else if(typeof globalThis.deadlineToday==='function')check(globalThis.deadlineToday(d))
-          }catch(_){return ''}
-          return conflict||!value||due!==null&&due!==(value===today)?'':value
-        }
-        const end=marketDay(),until=offset(end);
-        if(until>=0&&until<=7)out.deadline=end;
-        if(until===0)ids.push('02');
-        const competitive=days>=0&&days<=3&&comp&&!flag(n.friendly)&&!flag(detail?.friendly)&&
-          !/friendly|friendlies|친선|평가전|연습\s*경기/.test(comp)&&!Y.isFriendlyComp?.(n.comp);
-        if(!review&&!done&&played===0&&competitive&&comp===league&&!no(n.league)&&!no(detail?.l))ids.push('04');
-        if(until>=1&&until<=7)ids.push('05');
-        const intake=scope(d.youth)?uint(d.youth.intakeDays):null;
-        if(intake>=1&&intake<=3)ids.push('08');
-        if(!done&&!review&&!pre&&played>0&&remaining>=1&&remaining<=3){ids.push('07');out.left=remaining}
-        if(pre)ids.push('03');
-        // During review this is an explicit rest choice only. An absent or corrupt feed is never an empty schedule.
-        if(done&&d.season&&!pre&&(review||Array.isArray(d.next)&&nx.every(x=>valid(x)&&offset(iso(x.date))>7)))ids.push('06');
-        if(days>=1&&days<=3&&competitive){
-          const desc=[comp,n.stage,n.round,n.stageName,n.roundName,n.phase,n.compStage,n.compRound,detail?.s].map(norm).join(' ');
-          const notFinal=/not (?:a )?final|non final|준\s*(?:준\s*)?결승|[0-9]+\s*강|결승(?:전)?\s*(?:진출|예선|라운드|리그|골|진입)|(?:semi|quarter|eighth|1\/\d+)\s*final|round of|final (?:day|round|group|qualif\w*|stage|four)|최종전|3\s*4?위전|third place|3rd place/.test(desc);
-          const final=!notFinal&&fixtureArt({gameDate:iso(n.date),next:[{...n,stageName:[n.stageName,detail?.s].map(norm).join(' ')}]})==='final';
-          const rival=list(d.rivalsFierce).find(x=>typeof x==='string'?norm(x)===norm(n.opp):scope(x)&&norm(x.name)===norm(n.opp));
-          if(final||rival){
-            out.event=final?'final':'derby';out.days=days;out.opp=word(n.opp);
-            out.awayColor=[n.oppColor,n.opponentColor,rival?.color].find(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))||'';
-            return out
-          }
-        }
-        if(!d.season||pre)return out;
-        const awards=[],results=new Set();
-        // Dated stories have a three-day window. Undated honours appear only in a confirmed season review.
-        const fresh=x=>{
-          const date=x.confirmedDate||x.wonDate||x.date;
-          if(!date)return review&&done?-3:null;
-          const t=offset(iso(date));
-          return t>=-2&&t<=0?t:null
-        };
-        const mine=x=>scope(x)&&x.club===d.club&&x.season===d.season;
-        function put(x,event,name){
-          const t=fresh(x);
-          if(t===null)return;
-          if(event!=='win')results.add(event);
-          awards.push({event,t,name:word(name)})
-        }
-        const visible=x=>scope(x)&&(!x.date||iso(x.date)&&iso(x.date)<=today);
-        for(const room of list(d.trophyRooms))if(visible(room))
-          for(const shelf of list(room.shelves))if(visible(shelf)&&word(shelf.name))
-            for(const w of list(shelf.wins))if(mine(w))put(w,'win',shelf.name);
-        const won=/^(?:(?:리그|컵)\s*)?우승(?:\s*확정)?$|^(?:league |cup )?champions?$|^winners?$/;
-        for(const x of list(d.cups))if(scope(x)&&word(x.name)&&won.test(norm(x.outcome)))put(x,'win',x.name);
-        function outcome(x){
-          if(x.division&&league&&norm(x.division)!==league)return;
-          const s=norm(x.outcome);
-          if(won.test(s)&&!/^컵|^cup /.test(s))put(x,'win',x.division||d.division);
-          else if(/^(?:(?:자동|플레이\s*오프|리그)\s*)?승격(?:\s*(?:확정|성공))?$|^(?:(?:automatic|play ?off)\s+)?(?:promoted|promotion)$/.test(s))
-            put(x,'rise',x.nextDivision||x.promotedTo);
-          else if(/^(?:강등(?:\s*확정)?|relegated|relegation confirmed)$/.test(s))put(x,'down');
-          else if(/^(?:잔류(?:\s*(?:확정|성공))?|survived|survival secured|avoided relegation|stayed up)$/.test(s))put(x,'safe')
-        }
-        for(const rows of [d.careerSeasons,d.seasonLines])for(const x of list(rows))if(mine(x))outcome(x);
-        if(st.outcome)outcome(st);
-        const keep=awards.filter(x=>x.event==='win'||results.size===1).sort((a,b)=>b.t-a.t||Number(b.event==='win')-Number(a.event==='win'))[0];
-        if(keep){
-          out.event=keep.event;
-          if(out.event==='rise')out.league=keep.name;
-          if(out.event==='win')out.title=keep.name
-        }
-        return out
-      }
-      const skins={
-        '01':['시즌 결산','광장 제본소','기록관',5,8,85,83,'gold','#592842','#ffe393','#ad3a7773','#ff975427','#401b4c50'],
-        '02':['이적시장 마감일','마감 전신국','전신 기사',8,11,11,89,'night','#74243b','#ffc191','#5422605e','#fc513915','#320e3f50'],
-        '03':['프리시즌','열린 훈련장','코치',3,2,72,49,'day','#104d49','#a6ffdb','#44d6d485','#ffe89912','#21836520'],
-        '04':['리그 개막','첫 경기 개찰구','안내원',0,1,35,84,'day','#77283e','#ffdf82','#ee895e50','#ffe2750f','#9b1f4625'],
-        '05':['이적시장','이적시장 환승역','역장',1,3,11,89,'gold','#1f3b63','#acefff','#1d448cd4','#1b507d3f','#1229655c'],
-        '06':['오프시즌','나무 그늘 정원','정원지기',7,7,83,83,'gold','#435237','#ffe4a3','#ffb96155','#ffbf7341','#73334132'],
-        '07':['리그 막판','세 칸 신호대','중계 기자',6,5,35,84,'night','#41316b','#dfcfff','#1e105676','#37247a17','#3a1e603e'],
-        '08':['유스 입단 전','새 기수 맞이방','유스 코치',3,2,91,49,'day','#75395f','#ffcee5','#ff85b960','#fd9eac15','#a2457625'],
-        win:['우승 확정','우승 기념 광장','서포터',0,4,35,84,'night','#712844','#ffe574','#50206447','#dc542315','#53113f37'],
-        rise:['승격 확정','새 리그로 가는 길','구단 직원',5,5,35,84,'day','#134c68','#aff7ff','#44bcea7f','#edf9b80a','#09578c26'],
-        down:['강등 확정','다시 시작','수석 코치',7,0,35,84,'day','#394659','#d8e1f6','#5e789ee3','#26385168','#1a294f83'],
-        safe:['잔류 확정','안도의 불빛','서포터',0,7,35,84,'gold','#15534c','#baf7c8','#57bc9a72','#91d7a524','#184b4647'],
-        derby:['더비 예고','경계의 거리','중계 기자',6,5,35,84,'gold','#592038','#ffcfab','#73255590','#a4234213','#180d3b55'],
-        final:['결승 예고','결승으로 가는 길','중계 기자',6,4,35,84,'night','#1c3269','#feecac','#102f776a','#285dcc18','#122b624b']
-      };
-      const t=x=>String(x??'').trim(),esc=x=>t(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      const arr=a=>Array.isArray(a)?a.filter(Boolean):[];
-      let mood='',idKey='',session='',focusId='',rest=false,proof=null,choices=[],box=null,origin=null,cardSig='';
-      const blocked=d=>!d?.club||!!d.archive||!!S.noClub||Y.matchOn?.()||yes(d.liveMatch?.match?.live)&&!yes(d.liveMatch?.match?.done);
-      const scope=d=>JSON.stringify([townScope(d),d.season,d.gameDate,d.phase,!!d.archive]);
-      function available(d,id){
-        if(!d?.career||blocked(d)||!d.gameDate||!d.season||!evidence127(d).ids.includes(id))return false;
-        if(id==='06'&&d.phase==='review'&&(!rest||mood!=='06'))return false;
-        return id!=='01'||yes(d.seasonComplete)
-      }
-      function stamp(d){
-        const m=d.market,n=d.next?.[0],s=d.status;
-        const mark=x=>x&&[x.outcome,x.confirmedDate,x.wonDate,x.date,x.confirmed,x.nextDivision,x.promotedTo].join('/');
-        const current=rows=>Array.isArray(rows)&&rows.filter(x=>x&&x.season===d.season&&x.club===d.club).map(mark).join('/');
-        const deadline=x=>x&&typeof x==='object'?[x.date,x.day,x.deadline,x.closed,x.club,x.season].join('/'):x;
-        const fixtures=[],titles=[];
-        if(n?.date&&Array.isArray(d.fixtures))for(const f of d.fixtures){
-          if(f&&(f.d===n.date||n.matchId!=null&&n.matchId===f.matchId))
-            fixtures.push(f.o,f.h,f.c,f.l,f.s,f.r,f.done,f.postponed,f.cancelled,f.canceled,f.friendly,f.matchId)
-        }
-        if(Array.isArray(d.trophyRooms))for(const r of d.trophyRooms)if(Array.isArray(r?.shelves))
-          for(const h of r.shelves)if(Array.isArray(h?.wins))for(const w of h.wins)
-            if(w&&w.season===d.season&&w.club===d.club)titles.push(h.name,r.date,h.date,mark(w));
-        const mine=d.phase==='review'&&Array.isArray(d.table)&&d.table.find(x=>yes(x?.mine));
-        // A date can receive a second phase, result or fixture before a new version arrives.
-        return [d.archive,d.phase,d.seasonComplete,mark(s),s?.played,s?.remaining,s?.position,s?.points,current(d.careerSeasons),current(d.seasonLines),d.youth?.intakeDays,
-          deadline(m?.deadline),deadline(d.deadline),m?.closed,d.deadlineToday,m?.deadlineToday,deadline(d.transferDeadline),
-          deadline(d.transferWindow?.deadline),d.transferWindow?.closed,d.transferWindow?.deadlineToday,m?.club,m?.season,
-          n?.friendly,n?.league,n?.matchId,n?.res,n?.date,n?.stage,n?.compRound,n?.compStage,n?.phase,n?.done,n?.canceled,
-          n?.stageName,n?.roundName,n?.oppColor,n?.cancelled,n?.postponed,d.clubId,
-          d.careerSeasons?.length,d.seasonLines?.length,d.trophyRooms?.length,d.cups?.length,d.rivalsFierce?.length,
-          Array.isArray(d.cups)&&d.cups.map(mark).join('/'),Array.isArray(d.rivalsFierce)&&d.rivalsFierce.map(x=>x?.name||x).join('/'),
-          fixtures.join('/'),titles.join('/'),mine?.pos,mine?.points,d.squad?.length,m?.arrivals?.length,m?.departures?.length].join('~')
-      }
-      function caption(k,d,a){
-        if(k==='01')return yes(d.seasonComplete)&&d.season?d.season+' 결산':'결산 준비 중';
-        if(k==='02')return '오늘 마감';
-        if(k==='05')return '마감 '+Math.round((Date.parse(a.deadline)-Date.parse(t(d.gameDate).slice(0,10)))/86400000)+'일 전';
-        if(k==='07')return '리그 '+a.left+'경기 남음';
-        if(k==='08')return '유스 입단 '+Number(d.youth.intakeDays)+'일 전';
-        if(k==='derby'||k==='final')return (k==='derby'?'더비':'결승')+' D−'+a.days;
-        return skins[k][0]
-      }
-      function stop(){
-        dismiss(false);
-        if(root){
-          by('sm127Pin')?.remove();delete root.dataset.sm127;
-          for(const name of ['--sm-ink','--sm-trim'])root.style.removeProperty(name)
-        }
-        mood=idKey=session=focusId=cardSig='';rest=false;proof=null;choices=[]
-      }
-      function dismiss(back=true){
-        if(box){const q=box;box=null;q.close();q.remove()}
-        if(back&&origin?.isConnected)origin.focus({preventScroll:true});
-        origin=null;focusId=cardSig=''
-      }
-      function repin(){
-        by('sm127Pin')?.remove();
-        if(!mood||!root)return;
-        const k=mood,d=S.data;
-        const tag=({'01':'rc','02':'buy','03':red9()?'':'sq','05':'buy','08':'academy',win:'rc',down:'sq',safe:'pub'})[k];
-        const pin=document.createElement(tag?'i':'button');
-        pin.id='sm127Pin';pin.dataset.sm=k;
-        if(tag){
-          pin.setAttribute('aria-hidden','true');root.querySelector('.pt-'+tag).append(pin);return
-        }
-        const spot=home9Spot(k,d),away=k==='04'&&d.next?.[0]?.home===false;
-        const [x,y]=red9()&&spot?[spot[0]/9,(spot[1]-28.375)/5.0625]:
-          away?[12,80]:({derby:[22,82],final:[45,81],'06':[80,81],'07':[40,67]})[k]||skins[k].slice(5,7);
-        pin.type='button';pin.className='q11Solo';pin.dataset.q11='event';
-        pin.setAttribute('aria-label',skins[k][1]+' · '+skins[k][0]);pin.setAttribute('aria-expanded','false');
-        pin.style.left=x+'%';pin.style.top=y+'%';root.querySelector('.pt-places').append(pin)
-      }
-      function link11(k,p,from){
-        const d=S.data;
-        if(!root||document.hidden||blocked(d)||scope(d)!==session||!choices.includes(k))return;
-        const now=evidence127(d);
-        if(!now.ids.includes(k)&&now.event!==k&&!(k==='win'&&by('wtParade')))return;
-        if(!p){open(k,from);return}
-        if(mood===k&&card(k,d,now).paths.includes(p))navigate(p,d,from)
-      }
-      function sync(d,mode,busy,finish){
-        if(mode!=='map'||busy||blocked(d)){if(idKey||session)stop();return}
-        const owner=scope(d);
-        if(session!==owner){stop();session=owner}
-        const a=proof=evidence127(d),ids=a.ids.slice(),match=a.matchDay||finish;
-        if(!ids.includes('06')||match||a.event)rest=false;
-        // An explicit replay of the existing trophy parade uses this same celebration.
-        const event=by('wtParade')&&city.value?.story?.cups?.length?'win':a.event;
-        if(event&&!match)ids.unshift(event);
-        if(rest&&ids[0]==='01'&&ids.includes('06'))ids.unshift(...ids.splice(ids.indexOf('06'),1));
-        mood=match?'':ids[0]||'';
-        const exposed=match?ids.filter(k=>['01','02','04'].includes(k)):ids;
-        choices=exposed;
-        const key=JSON.stringify([owner,mood,ids,match,a.days,a.left,a.deadline,a.title,a.opp,a.league,a.awayColor,d.seasonComplete,d.youth?.intakeDays,city.value?.park]);
-        if(box&&(!choices.includes(focusId)||match&&key!==idKey))dismiss(false);
-        if(key!==idKey){
-          idKey=key;repin();
-          if(mood){
-            root.dataset.sm127=mood;root.style.setProperty('--sm-ink',skins[mood][8]);root.style.setProperty('--sm-trim',skins[mood][9])
-          }else{delete root.dataset.sm127;root.style.removeProperty('--sm-ink');root.style.removeProperty('--sm-trim')}
-          if(box&&origin&&!origin.isConnected)origin=by('ycenter')
-        }
-        if(box)fill();
-      }
-      function light(v){
-        if(!mood||!world.autoLight127())return v;
-        return {...v,hour:skins[mood][7]}
-      }
-      function ink(g,model,kit,accent,park,winter,corridor=false){
-        const k=model.mood,skin=skins[k];if(!skin)return;
-        g.save();
-        const wash=g.createLinearGradient(0,0,0,563);
-        wash.addColorStop(0,skin[10]);wash.addColorStop(.42,skin[11]);wash.addColorStop(1,skin[12]);
-        if(k==='derby'&&/^#[0-9a-f]{6}$/i.test(model.other||'')){
-          const tint=g.createLinearGradient(0,0,900,0);
-          tint.addColorStop(0,kit+'22');tint.addColorStop(.5,'transparent');tint.addColorStop(1,model.other+'22');
-          g.fillStyle=tint;g.fillRect(0,0,900,563)
-        }
-        if(corridor)g.globalAlpha=.29;
-        g.fillStyle=wash;g.fillRect(0,0,900,563);
-        g.restore()
-      }
-      function decor(){
-        return {mood,parade:!!by('wtParade'),days:proof?.days||0,left:proof?.left||0,other:proof?.awayColor||'',quiet:['01','06','down'].includes(mood)}
-      }
-      const buttons={
-        report:'시즌 결산 열기',timeline:'시즌 연표',annual:'구단 연감',compare:'시즌 결산',years:'타임머신 열기',rest:'쉬어 가기',back:'결산으로',
-        'desk@ledger':'이적 장부 보기',market:'구단 재정','desk@alert':'계약 관리','squad@list':'선수 수첩','squad@mins':'출전 시간',
-        matches:'다음 일정',game:'매치센터 열기',nsp:'여름 계획',landscape:'풍경 보기',predict:'리그 현황 보기',rival:'순위 경쟁',
-        album:'유스 앨범 열기',youth:'아카데미',debut:'1군 데뷔',parade:'우승 퍼레이드',trophy:'명예의 전당',growth:'성장 기록',club:'다음 상대',comps:'참가 대회'
-      };
-      function card(k,d,a){
-        const v=city.value?.story,n=d.next?.[0],report=document.querySelector('.mode[data-mode="report"]');
-        const complete=yes(d.seasonComplete)&&!!d.season;
-        const mine=r=>r&&(!r.club||r.club===d.club)&&(!r.season||r.season===d.season)&&(!r.career||r.career===d.career)&&!r.predicted&&!r.projected&&!r.guess&&!r.uncertain;
-        const record=arr(d.table).find(r=>yes(r.mine)&&mine(r))||(mine(d.status)?d.status:{});
-        const counts=(value,zero)=>/^\d+$/.test(String(value))&&Number.isSafeInteger(+value)&&(zero||+value>0);
-        const review=complete&&choices.includes('01'),mayRest=review&&!a.event&&!a.matchDay&&!by('wtParade')&&choices.includes('06');
-        const row=(text,detail,...paths)=>({text,detail,paths:paths.filter(Boolean)});
-        const finalFacts=[counts(record.pos??record.position)?'리그 '+(record.pos??record.position)+'위':'',counts(record.points,true)?'승점 '+record.points:''].filter(Boolean).join(' · ');
-        const meeting=n?.opp&&n?.date?[day(n.date),n?.home===true?'홈':n?.home===false?'원정':'',t(n.opp)].filter(Boolean).join(' · '):'';
-        const ledgers=Array.isArray(d.market?.arrivals)||Array.isArray(d.market?.departures);
-        const clock=a.deadline?day(a.deadline)+' 마감':'';
-        switch(k){
-          case '01':
-            if(!complete)return row('시즌 기록을 정리하고 있어요.','결산이 준비되면 이곳에서 펼쳐 보세요.','growth','years');
-            return row(d.season+' 시즌 결산이 준비됐어요.',finalFacts||'어느 장부터 펼쳐 볼까요?',report&&!report.disabled?'report':'compare',
-              report&&!report.disabled&&by('rsubs')?.querySelector('[data-rv="timeline"]')?'timeline':'','annual',mayRest&&!rest?'rest':'');
-          case '02':return row('오늘은 이적시장 마감일이에요.',clock+(!ledgers?' · 거래 기록 미수신':''),'desk@ledger','market','desk@alert');
-          case '03':return row('훈련장 문을 활짝 열었어요.',arr(d.squad).length?'새 시즌을 함께할 얼굴을 볼까요?':'선수 명단을 기다리고 있어요.',
-             ...(arr(d.squad).length?['squad@list','squad@mins','matches']:['matches','squad@list']));
-          case '04':return row(n?.home===false?'첫 리그 경기로 떠나는 길이에요.':'우리 팀의 첫 리그 경기예요.',meeting,'game','matches','squad@list');
-          case '05':return row('마감이 가까워졌어요.',clock+(!ledgers?' · 거래 기록 미수신':''),'desk@ledger','nsp','market');
-          case '06':return row('그늘에서 잠깐 쉬어 가세요.','조용한 거리에서 지난 시즌을 돌아봐요.',
-             ...(world.coinYears(d)?.some(y=>y?.season&&y.season!==d.season)?['years','annual','landscape']:['landscape','annual','years']),mayRest?(rest?'back':'rest'):'');
-          case '07':return row('리그 '+a.left+'경기가 남았어요.',arr(d.table).some(x=>yes(x.mine))?'주변 팀과 승점을 비교해 보세요.':'다음 경기 일정을 확인해 보세요.',
-             ...(arr(d.table).some(x=>yes(x.mine))?['predict','matches','rival']:['matches']));
-          case '08':return row('새 기수를 맞을 준비를 하고 있어요.',caption(k,d,a),...(v?.debut?.length?['album','youth','debut']:['youth','album']));
-          case 'win':return row((a.title||d.season)+' 우승을 축하해요!','기념 광장에 응원단이 모였어요.','parade','trophy',review?'report':'growth');
-          case 'rise':return row('한 단계 더 높은 무대로 올라갑니다.',a.league?'다음 리그 · '+a.league:'새 시즌을 준비해요.','growth','years',review?'report':'predict');
-          case 'down':return row('우리의 응원은 계속됩니다.','한 걸음씩, 이곳에서 다시 시작해요.','annual','growth',review?'report':'squad@list');
-          case 'safe':return row('잔류가 확정됐어요.','마을 사람들이 안도의 한숨을 돌려요.','predict','growth',review?'report':'annual');
-          case 'derby':return row('더비를 앞두고 있어요.',meeting,'game','club','matches');
-          case 'final':return row('결승으로 가는 길에 불이 켜졌어요.',meeting,'game','matches','comps')
-        }
-      }
-      function fill(){
-        const k=focusId,d=S.data,s=skins[k];if(!box||!s)return;
-        const data=card(k,d,proof),items=data.paths,colors=world.weather13();
-        const sig=JSON.stringify([idKey,k,data,colors.s]);if(sig===cardSig)return;
-        cardSig=sig;const last=box.querySelector(':focus')?.dataset;
-        const theme=k==='05'||k==='02'?(colors.s==='winter'?' · 겨울':colors.s==='summer'?' · 여름':''):'';
-        const pos=(s[3]%3*50)+'% '+(Math.floor(s[3]/3)*50)+'%';
-        const act=(p,i)=>'<button type="button" data-path="'+p+'"'+(!i?' class="sm-main"':'')+'>'+buttons[p]+(!i?'　▶':'')+'</button>';
-        box.style.setProperty('--panel127',s[8]);box.style.setProperty('--tone127',s[9]);
-        box.innerHTML='<div class="sm-title">'+sprite(s[4])+'<div><small>'+s[0]+theme+'</small><strong id="sm127Name">'+s[1]+'</strong></div><button type="button" aria-label="닫기" data-exit>×</button></div>'+
-          (choices.length>1?'<nav aria-label="함께 열리는 장소">'+choices.map(n=>'<button type="button" data-open="'+n+'" aria-pressed="'+(n===k)+'">'+skins[n][0]+'</button>').join('')+'</nav>':'')+
-          '<div class="sm-story" aria-hidden="true" style="background-position:'+pos+'"></div>'+
-          '<div class="sm-voice"><i aria-hidden="true" style="background-position:'+pos+'"></i><div><b>'+s[2]+'</b><p>'+esc(data.text)+'</p><p>'+esc(data.detail)+'</p></div></div>'+
-          '<div class="sm-actions">'+items.map(act).join('')+'</div>';
-        if(last)box.querySelector(last.open?'[aria-pressed=true]':last.path?'.sm-main':'[data-exit]')?.focus({preventScroll:true})
-      }
-      function open(k,from){
-        if(!choices.includes(k)||box||!root||scope(S.data)!==session||document.querySelector('dialog[open]'))return;
-        origin=from;focusId=k;
-        const q=box=document.createElement('dialog');q.id='sm127Panel';q.setAttribute('aria-labelledby','sm127Name');
-        q.className=skins[k][5]>55?'sm-left':'sm-right';root.append(q);
-        q.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
-        q.addEventListener('click',e=>{
-          const b=e.target.closest('button');
-          if(e.target===q||b?.hasAttribute('data-exit')){dismiss();return}
-          if(!b)return;
-          const d=S.data;
-          if(!d||document.hidden||blocked(d)||scope(d)!==session){dismiss(false);return}
-          const now=evidence127(d),allowed=n=>now.ids.includes(n)||now.event===n||n==='win'&&!!by('wtParade');
-          if(!allowed(focusId)){dismiss();draw();return}
-          if(b.dataset.open){
-            if(!allowed(b.dataset.open)){dismiss();draw();return}
-            focusId=b.dataset.open;proof=now;fill();return
-          }
-          const path=b.dataset.path;
-          if(!path||!card(focusId,d,now).paths.includes(path)){dismiss();draw();return}
-          const from=origin;dismiss(false);navigate(path,d,from)
-        });
-        fill();q.showModal();q.querySelector('.sm-main')?.focus({preventScroll:true})
-      }
-      function navigate(p,d,from){
-        if(p==='rest'||p==='back'){rest=p==='rest';idKey='';draw();return}
-        if(p==='landscape'){scenery6(true);return}
-        if(p==='parade'){world.festival();return}
-        if(['report','timeline'].includes(p)){
-          if(!yes(d.seasonComplete)||!d.season)return;
-          const button=document.querySelector('.mode[data-mode="report"]');
-          if(button&&!button.disabled){
-            overview=false;go('@report');
-            by('rsubs')?.querySelector('[data-rv="'+(p==='report'?'home':'timeline')+'"]')?.click();draw();return
-          }
-          p='compare'
-        }
-        if(['compare','growth','debut','years','album','annual'].includes(p)){
-          const page=({compare:'growth',debut:'growth',album:'youth'})[p]||p;
-          world.open(page,from);
-          if(p==='compare'||p==='debut')by('ptWorldBook')?.querySelector('[data-w="log:'+(p==='debut'?3:4)+'"]')?.click();
-          return
-        }
-        overview=false;go(p);draw()
-      }
-      return {sync,available,decor,light,ink,stop,stamp,mood:()=>mood,repin,link11,
-        list11:()=>choices.map(k=>[k,skins[k][1]]),
-        brief11:()=>mood&&proof?[skins[mood][1],caption(mood,S.data,proof),proof.deadline,proof.left]:[]}
+	}
+	// pt-season-127. Transient map state only. The underlying room, archive and shop keep their own owners.
+	const season127=(()=>{
+	  // season127 · public snapshot only. Never infer a result from a rank, a score or a lack of fixtures.
+	  function evidence127(d){
+		const ids=[],out={ids,event:'',days:0,opp:'',awayColor:'',league:'',title:'',matchDay:false,left:0,deadline:''};
+		if(!d?.club||d.archive)return out;
+		const list=x=>Array.isArray(x)?x:[],str=x=>typeof x==='string'?x.trim():'';
+		const word=x=>/^(?:미정|미수신|미확정|—|-|n\/a|tbd|unknown)$/i.test(str(x))?'':str(x);
+		const norm=x=>word(x).normalize('NFKC').toLowerCase().replace(/[_–—-]+/g,' ').replace(/\s+/g,' ').trim();
+		const uint=x=>typeof x==='number'?Number.isSafeInteger(x)&&x>=0?x:null:typeof x==='string'&&/^\d{1,5}$/.test(x)?+x:null;
+		const iso=x=>{
+		  if(typeof x!=='string'||!/^\d{4}-\d\d-\d\d(?:$|[ T])/.test(x))return '';
+		  const a=x.slice(0,10),t=Date.parse(a);
+		  return a.slice(0,4)!=='0000'&&Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===a?a:''
+		};
+		const clubId=x=>x.clubId??x.clubID??x.clubUid??x.teamId??x.teamUid;
+		const flag=x=>yes(x)||x==='1',no=x=>x===false||x===0||x==='0'||/^false$/i.test(String(x));
+		const scope=x=>!!x&&typeof x==='object'&&!x.guess&&!x.uncertain&&!x.predicted&&!x.projected&&!x.archive&&!no(x.confirmed)&&
+		  (!x.career||x.career===d.career)&&(!x.club||x.club===d.club)&&(!x.season||x.season===d.season)&&
+		  (clubId(x)==null||clubId(d)==null||String(clubId(x))===String(clubId(d)));
+		const today=iso(d.gameDate),review=d.phase==='review',pre=d.phase==='preseason',done=yes(d.seasonComplete);
+		if(review)ids.push('01');
+		if(!today){if(pre)ids.push('03');return out}
+		const now=Date.parse(today),offset=a=>(Date.parse(a)-now)/86400000;
+		const league=norm(d.division);
+		const st=scope(d.status)&&(!league||!norm(d.status.division)||norm(d.status.division)===league)?d.status:{},played=uint(st.played),remaining=uint(st.remaining);
+		const inactive=x=>flag(x.done)||flag(x.cancelled)||flag(x.canceled)||flag(x.postponed)||flag(x.live)||!!x.res;
+		const nx=list(d.next),n=nx[0],valid=x=>scope(x)&&word(x.opp)&&norm(x.opp)!==norm(d.club)&&iso(x.date)&&
+		  !inactive(x);
+		let days=valid(n)?offset(iso(n.date)):NaN;
+		const comp=norm(n?.comp);
+		// The compact schedule can supply stage and flags, never a result for a different fixture.
+		const ref=x=>String(x.matchId??'').trim();
+		let detail=null;
+		if(days>=0&&days<=3){
+		  const date=iso(n.date),opp=norm(n.opp),id=ref(n);
+		  for(const f of list(d.fixtures)){
+			if(!f||(str(f.d).slice(0,10)!==date&&!(id&&ref(f)===id))||!scope(f))continue;
+			const fid=ref(f);
+			if(id&&fid&&id!==fid)continue;
+			if(id&&fid&&(inactive(f)||f.r)){days=NaN;break}
+			if(!iso(f.d)||!norm(f.o))continue;
+			if(iso(f.d)!==date||norm(f.o)!==opp||comp&&norm(f.c)&&norm(f.c)!==comp||
+			   typeof f.h==='boolean'&&typeof n.home==='boolean'&&f.h!==n.home){
+			  if(id&&fid){days=NaN;break}
+			  continue
+			}
+			if(f.r||inactive(f)||detail&&(ref(detail)&&fid&&ref(detail)!==fid||
+				norm(detail.s)&&norm(f.s)&&norm(detail.s)!==norm(f.s)||
+				typeof detail.h==='boolean'&&typeof f.h==='boolean'&&detail.h!==f.h)){
+			  days=NaN;break
+			}
+			if(!detail)detail=f;
+			else detail={...detail,matchId:ref(detail)||fid,s:detail.s||f.s,h:detail.h??f.h,
+			  friendly:flag(detail.friendly)||flag(f.friendly),l:no(detail.l)||no(f.l)?false:detail.l??f.l}
+		  }
+		}
+		out.matchDay=days===0;
+		// Both helpers may be absent in smaller builds. A day flag alone cannot supply a deadline.
+		function marketDay(){
+		  const market=d.market,windowInfo=d.transferWindow;
+		  if(market&&(!scope(market)||flag(market.closed))||windowInfo&&typeof windowInfo==='object'&&(!scope(windowInfo)||flag(windowInfo.closed)))return '';
+		  let value='',due=null,conflict=false;
+		  function add(v){
+			if(v==null||v==='')return;
+			const obj=typeof v==='object',date=iso(obj?v.date??v.deadline??v.day:v);
+			if(!date||value&&value!==date||obj&&(!scope(v)||flag(v.closed)))conflict=true;
+			else value=date
+		  }
+		  function check(v){
+			if(!flag(v)&&!no(v))return;
+			if(due!==null&&due!==flag(v))conflict=true;
+			due=flag(v)
+		  }
+		  add(market?.deadline);add(d.deadline);add(d.transferDeadline);add(windowInfo?.deadline);
+		  check(d.deadlineToday);check(market?.deadlineToday);check(windowInfo?.deadlineToday);
+		  try{
+			const dlOf=typeof Y.deadlineOf==='function'?Y.deadlineOf:typeof globalThis.deadlineOf==='function'?globalThis.deadlineOf:null;
+			// pt-season-v1b (Fable 25 FIX-1): the app's deadlineOf answers {w:{from,to},left} and only on the last 3 days,
+			// so ask it again with the date moved up to 7 days ahead; keep its window only if today is inside it
+			if(dlOf&&today){
+			  for(let k=0;k<=7;k++){
+				const g=new Date(Date.parse(today+'T00:00:00Z')+k*864e5).toISOString().slice(0,10),r=dlOf(Object.assign({},d,{gameDate:g}));
+				const to=iso(r?.w?.to),from=iso(r?.w?.from);
+				if(to&&(!from||from<=today)&&today<=to){add(to);break}
+			  }
+			}
+			if(typeof Y.deadlineToday==='function')check(Y.deadlineToday(d));
+			else if(typeof globalThis.deadlineToday==='function')check(globalThis.deadlineToday(d))
+		  }catch(_){return ''}
+		  return conflict||!value||due!==null&&due!==(value===today)?'':value
+		}
+		const end=marketDay(),until=offset(end);
+		if(until>=0&&until<=7)out.deadline=end;
+		if(until===0)ids.push('02');
+		const competitive=days>=0&&days<=3&&comp&&!flag(n.friendly)&&!flag(detail?.friendly)&&
+		  !/friendly|friendlies|친선|평가전|연습\s*경기/.test(comp)&&!Y.isFriendlyComp?.(n.comp);
+		if(!review&&!done&&played===0&&competitive&&comp===league&&!no(n.league)&&!no(detail?.l))ids.push('04');
+		if(until>=1&&until<=7)ids.push('05');
+		const intake=scope(d.youth)?uint(d.youth.intakeDays):null;
+		if(intake>=1&&intake<=3)ids.push('08');
+		if(!done&&!review&&!pre&&played>0&&remaining>=1&&remaining<=3){ids.push('07');out.left=remaining}
+		if(pre)ids.push('03');
+		// During review this is an explicit rest choice only. An absent or corrupt feed is never an empty schedule.
+		if(done&&d.season&&!pre&&(review||Array.isArray(d.next)&&nx.every(x=>valid(x)&&offset(iso(x.date))>7)))ids.push('06');
+		if(days>=1&&days<=3&&competitive){
+		  const desc=[comp,n.stage,n.round,n.stageName,n.roundName,n.phase,n.compStage,n.compRound,detail?.s].map(norm).join(' ');
+		  const notFinal=/not (?:a )?final|non final|준\s*(?:준\s*)?결승|[0-9]+\s*강|결승(?:전)?\s*(?:진출|예선|라운드|리그|골|진입)|(?:semi|quarter|eighth|1\/\d+)\s*final|round of|final (?:day|round|group|qualif\w*|stage|four)|최종전|3\s*4?위전|third place|3rd place/.test(desc);
+		  const final=!notFinal&&fixtureArt({gameDate:iso(n.date),next:[{...n,stageName:[n.stageName,detail?.s].map(norm).join(' ')}]})==='final';
+		  const rival=list(d.rivalsFierce).find(x=>typeof x==='string'?norm(x)===norm(n.opp):scope(x)&&norm(x.name)===norm(n.opp));
+		  if(final||rival){
+			out.event=final?'final':'derby';out.days=days;out.opp=word(n.opp);
+			out.awayColor=[n.oppColor,n.opponentColor,rival?.color].find(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))||'';
+			return out
+		  }
+		}
+		if(!d.season||pre)return out;
+		const awards=[],results=new Set();
+		// Dated stories have a three-day window. Undated honours appear only in a confirmed season review.
+		const fresh=x=>{
+		  const date=x.confirmedDate||x.wonDate||x.date;
+		  if(!date)return review&&done?-3:null;
+		  const t=offset(iso(date));
+		  return t>=-2&&t<=0?t:null
+		};
+		const mine=x=>scope(x)&&x.club===d.club&&x.season===d.season;
+		function put(x,event,name){
+		  const t=fresh(x);
+		  if(t===null)return;
+		  if(event!=='win')results.add(event);
+		  awards.push({event,t,name:word(name)})
+		}
+		const visible=x=>scope(x)&&(!x.date||iso(x.date)&&iso(x.date)<=today);
+		for(const room of list(d.trophyRooms))if(visible(room))
+		  for(const shelf of list(room.shelves))if(visible(shelf)&&word(shelf.name))
+			for(const w of list(shelf.wins))if(mine(w))put(w,'win',shelf.name);
+		const won=/^(?:(?:리그|컵)\s*)?우승(?:\s*확정)?$|^(?:league |cup )?champions?$|^winners?$/;
+		for(const x of list(d.cups))if(scope(x)&&word(x.name)&&won.test(norm(x.outcome)))put(x,'win',x.name);
+		function outcome(x){
+		  if(x.division&&league&&norm(x.division)!==league)return;
+		  const s=norm(x.outcome);
+		  if(won.test(s)&&!/^컵|^cup /.test(s))put(x,'win',x.division||d.division);
+		  else if(/^(?:(?:자동|플레이\s*오프|리그)\s*)?승격(?:\s*(?:확정|성공))?$|^(?:(?:automatic|play ?off)\s+)?(?:promoted|promotion)$/.test(s))
+			put(x,'rise',x.nextDivision||x.promotedTo);
+		  else if(/^(?:강등(?:\s*확정)?|relegated|relegation confirmed)$/.test(s))put(x,'down');
+		  else if(/^(?:잔류(?:\s*(?:확정|성공))?|survived|survival secured|avoided relegation|stayed up)$/.test(s))put(x,'safe')
+		}
+		for(const rows of [d.careerSeasons,d.seasonLines])for(const x of list(rows))if(mine(x))outcome(x);
+		if(st.outcome)outcome(st);
+		const keep=awards.filter(x=>x.event==='win'||results.size===1).sort((a,b)=>b.t-a.t||Number(b.event==='win')-Number(a.event==='win'))[0];
+		if(keep){
+		  out.event=keep.event;
+		  if(out.event==='rise')out.league=keep.name;
+		  if(out.event==='win')out.title=keep.name
+		}
+		return out
+	  }
+	  const skins={
+		'01':['시즌 결산','광장 제본소','기록관',5,8,85,83,'gold','#592842','#ffe393','#ad3a7773','#ff975427','#401b4c50'],
+		'02':['이적시장 마감일','마감 전신국','전신 기사',8,11,11,89,'night','#74243b','#ffc191','#5422605e','#fc513915','#320e3f50'],
+		'03':['프리시즌','열린 훈련장','코치',3,2,72,49,'day','#104d49','#a6ffdb','#44d6d485','#ffe89912','#21836520'],
+		'04':['리그 개막','첫 경기 개찰구','안내원',0,1,35,84,'day','#77283e','#ffdf82','#ee895e50','#ffe2750f','#9b1f4625'],
+		'05':['이적시장','이적시장 환승역','역장',1,3,11,89,'gold','#1f3b63','#acefff','#1d448cd4','#1b507d3f','#1229655c'],
+		'06':['오프시즌','나무 그늘 정원','정원지기',7,7,83,83,'gold','#435237','#ffe4a3','#ffb96155','#ffbf7341','#73334132'],
+		'07':['리그 막판','세 칸 신호대','중계 기자',6,5,35,84,'night','#41316b','#dfcfff','#1e105676','#37247a17','#3a1e603e'],
+		'08':['유스 입단 전','새 기수 맞이방','유스 코치',3,2,91,49,'day','#75395f','#ffcee5','#ff85b960','#fd9eac15','#a2457625'],
+		win:['우승 확정','우승 기념 광장','서포터',0,4,35,84,'night','#712844','#ffe574','#50206447','#dc542315','#53113f37'],
+		rise:['승격 확정','새 리그로 가는 길','구단 직원',5,5,35,84,'day','#134c68','#aff7ff','#44bcea7f','#edf9b80a','#09578c26'],
+		down:['강등 확정','다시 시작','수석 코치',7,0,35,84,'day','#394659','#d8e1f6','#5e789ee3','#26385168','#1a294f83'],
+		safe:['잔류 확정','안도의 불빛','서포터',0,7,35,84,'gold','#15534c','#baf7c8','#57bc9a72','#91d7a524','#184b4647'],
+		derby:['더비 예고','경계의 거리','중계 기자',6,5,35,84,'gold','#592038','#ffcfab','#73255590','#a4234213','#180d3b55'],
+		final:['결승 예고','결승으로 가는 길','중계 기자',6,4,35,84,'night','#1c3269','#feecac','#102f776a','#285dcc18','#122b624b']
+	  };
+	  const t=x=>String(x??'').trim(),esc=x=>t(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+	  const arr=a=>Array.isArray(a)?a.filter(Boolean):[];
+	  let mood='',idKey='',session='',focusId='',rest=false,proof=null,choices=[],box=null,origin=null,cardSig='';
+	  const blocked=d=>!d?.club||!!d.archive||!!S.noClub||Y.matchOn?.()||yes(d.liveMatch?.match?.live)&&!yes(d.liveMatch?.match?.done);
+	  const scope=d=>JSON.stringify([townScope(d),d.season,d.gameDate,d.phase,!!d.archive]);
+	  function available(d,id){
+		if(!d?.career||blocked(d)||!d.gameDate||!d.season||!evidence127(d).ids.includes(id))return false;
+		if(id==='06'&&d.phase==='review'&&(!rest||mood!=='06'))return false;
+		return id!=='01'||yes(d.seasonComplete)
+	  }
+	  function stamp(d){
+		const m=d.market,n=d.next?.[0],s=d.status;
+		const mark=x=>x&&[x.outcome,x.confirmedDate,x.wonDate,x.date,x.confirmed,x.nextDivision,x.promotedTo].join('/');
+		const current=rows=>Array.isArray(rows)&&rows.filter(x=>x&&x.season===d.season&&x.club===d.club).map(mark).join('/');
+		const deadline=x=>x&&typeof x==='object'?[x.date,x.day,x.deadline,x.closed,x.club,x.season].join('/'):x;
+		const fixtures=[],titles=[];
+		if(n?.date&&Array.isArray(d.fixtures))for(const f of d.fixtures){
+		  if(f&&(f.d===n.date||n.matchId!=null&&n.matchId===f.matchId))
+			fixtures.push(f.o,f.h,f.c,f.l,f.s,f.r,f.done,f.postponed,f.cancelled,f.canceled,f.friendly,f.matchId)
+		}
+		if(Array.isArray(d.trophyRooms))for(const r of d.trophyRooms)if(Array.isArray(r?.shelves))
+		  for(const h of r.shelves)if(Array.isArray(h?.wins))for(const w of h.wins)
+			if(w&&w.season===d.season&&w.club===d.club)titles.push(h.name,r.date,h.date,mark(w));
+		const mine=d.phase==='review'&&Array.isArray(d.table)&&d.table.find(x=>yes(x?.mine));
+		// A date can receive a second phase, result or fixture before a new version arrives.
+		return [d.archive,d.phase,d.seasonComplete,mark(s),s?.played,s?.remaining,s?.position,s?.points,current(d.careerSeasons),current(d.seasonLines),d.youth?.intakeDays,
+		  deadline(m?.deadline),deadline(d.deadline),m?.closed,d.deadlineToday,m?.deadlineToday,deadline(d.transferDeadline),
+		  deadline(d.transferWindow?.deadline),d.transferWindow?.closed,d.transferWindow?.deadlineToday,m?.club,m?.season,
+		  n?.friendly,n?.league,n?.matchId,n?.res,n?.date,n?.stage,n?.compRound,n?.compStage,n?.phase,n?.done,n?.canceled,
+		  n?.stageName,n?.roundName,n?.oppColor,n?.cancelled,n?.postponed,d.clubId,
+		  d.careerSeasons?.length,d.seasonLines?.length,d.trophyRooms?.length,d.cups?.length,d.rivalsFierce?.length,
+		  Array.isArray(d.cups)&&d.cups.map(mark).join('/'),Array.isArray(d.rivalsFierce)&&d.rivalsFierce.map(x=>x?.name||x).join('/'),
+		  fixtures.join('/'),titles.join('/'),mine?.pos,mine?.points,d.squad?.length,m?.arrivals?.length,m?.departures?.length].join('~')
+	  }
+	  function caption(k,d,a){
+		if(k==='01')return yes(d.seasonComplete)&&d.season?d.season+' 결산':'결산 준비 중';
+		if(k==='02')return '오늘 마감';
+		if(k==='05')return '마감 '+Math.round((Date.parse(a.deadline)-Date.parse(t(d.gameDate).slice(0,10)))/86400000)+'일 전';
+		if(k==='07')return '리그 '+a.left+'경기 남음';
+		if(k==='08')return '유스 입단 '+Number(d.youth.intakeDays)+'일 전';
+		if(k==='derby'||k==='final')return (k==='derby'?'더비':'결승')+' D−'+a.days;
+		return skins[k][0]
+	  }
+	  function stop(){
+		dismiss(false);
+		if(root){
+		  by('sm127Pin')?.remove();delete root.dataset.sm127;
+		  for(const name of ['--sm-ink','--sm-trim'])root.style.removeProperty(name)
+		}
+		mood=idKey=session=focusId=cardSig='';rest=false;proof=null;choices=[]
+	  }
+	  function dismiss(back=true){
+		if(box){const q=box;box=null;q.close();q.remove()}
+		if(back&&origin?.isConnected)origin.focus({preventScroll:true});
+		origin=null;focusId=cardSig=''
+	  }
+	  function repin(){
+		by('sm127Pin')?.remove();
+		if(!mood||!root)return;
+		const k=mood,d=S.data;
+		const tag=({'01':'rc','02':'buy','03':red9()?'':'sq','05':'buy','08':'academy',win:'rc',down:'sq',safe:'pub'})[k];
+		const pin=document.createElement(tag?'i':'button');
+		pin.id='sm127Pin';pin.dataset.sm=k;
+		if(tag){
+		  pin.setAttribute('aria-hidden','true');root.querySelector('.pt-'+tag).append(pin);return
+		}
+		const spot=home9Spot(k,d),away=k==='04'&&d.next?.[0]?.home===false;
+		const [x,y]=red9()&&spot?[spot[0]/9,(spot[1]-28.375)/5.0625]:
+		  away?[12,80]:({derby:[22,82],final:[45,81],'06':[80,81],'07':[40,67]})[k]||skins[k].slice(5,7);
+		pin.type='button';pin.className='q11Solo';pin.dataset.q11='event';
+		pin.setAttribute('aria-label',skins[k][1]+' · '+skins[k][0]);pin.setAttribute('aria-expanded','false');
+		pin.style.left=x+'%';pin.style.top=y+'%';root.querySelector('.pt-places').append(pin)
+	  }
+	  function link11(k,p,from){
+		const d=S.data;
+		if(!root||document.hidden||blocked(d)||scope(d)!==session||!choices.includes(k))return;
+		const now=evidence127(d);
+		if(!now.ids.includes(k)&&now.event!==k&&!(k==='win'&&by('wtParade')))return;
+		if(!p){open(k,from);return}
+		if(mood===k&&card(k,d,now).paths.includes(p))navigate(p,d,from)
+	  }
+	  function sync(d,mode,busy,finish){
+		if(mode!=='map'||busy||blocked(d)){if(idKey||session)stop();return}
+		const owner=scope(d);
+		if(session!==owner){stop();session=owner}
+		const a=proof=evidence127(d),ids=a.ids.slice(),match=a.matchDay||finish;
+		if(!ids.includes('06')||match||a.event)rest=false;
+		// An explicit replay of the existing trophy parade uses this same celebration.
+		const event=by('wtParade')&&city.value?.story?.cups?.length?'win':a.event;
+		if(event&&!match)ids.unshift(event);
+		if(rest&&ids[0]==='01'&&ids.includes('06'))ids.unshift(...ids.splice(ids.indexOf('06'),1));
+		mood=match?'':ids[0]||'';
+		const exposed=match?ids.filter(k=>['01','02','04'].includes(k)):ids;
+		choices=exposed;
+		const key=JSON.stringify([owner,mood,ids,match,a.days,a.left,a.deadline,a.title,a.opp,a.league,a.awayColor,d.seasonComplete,d.youth?.intakeDays,city.value?.park]);
+		if(box&&(!choices.includes(focusId)||match&&key!==idKey))dismiss(false);
+		if(key!==idKey){
+		  idKey=key;repin();
+		  if(mood){
+			root.dataset.sm127=mood;root.style.setProperty('--sm-ink',skins[mood][8]);root.style.setProperty('--sm-trim',skins[mood][9])
+		  }else{delete root.dataset.sm127;root.style.removeProperty('--sm-ink');root.style.removeProperty('--sm-trim')}
+		  if(box&&origin&&!origin.isConnected)origin=by('ycenter')
+		}
+		if(box)fill();
+	  }
+	  function light(v){
+		if(!world.autoLight127())return v;
+		if(body.classList.contains('pt7'))return {...v,hour:'gold'};
+		if(!mood)return v;
+		return {...v,hour:skins[mood][7]}
+	  }
+	  function ink(g,model,kit,accent,park,winter,corridor=false){
+		const k=model.mood,skin=skins[k];if(!skin)return;
+		g.save();
+		const wash=g.createLinearGradient(0,0,0,563);
+		wash.addColorStop(0,skin[10]);wash.addColorStop(.42,skin[11]);wash.addColorStop(1,skin[12]);
+		if(k==='derby'&&/^#[0-9a-f]{6}$/i.test(model.other||'')){
+		  const tint=g.createLinearGradient(0,0,900,0);
+		  tint.addColorStop(0,kit+'22');tint.addColorStop(.5,'transparent');tint.addColorStop(1,model.other+'22');
+		  g.fillStyle=tint;g.fillRect(0,0,900,563)
+		}
+		if(corridor)g.globalAlpha=.29;
+		g.fillStyle=wash;g.fillRect(0,0,900,563);
+		g.restore()
+	  }
+	  function decor(){
+		return {mood,parade:!!by('wtParade'),days:proof?.days||0,left:proof?.left||0,other:proof?.awayColor||'',quiet:['01','06','down'].includes(mood)}
+	  }
+	  const buttons={
+		report:'시즌 결산 열기',timeline:'시즌 연표',annual:'구단 연감',compare:'시즌 결산',years:'타임머신 열기',rest:'쉬어 가기',back:'결산으로',
+		'desk@ledger':'이적 장부 보기',market:'구단 재정','desk@alert':'계약 관리','squad@list':'선수 수첩','squad@mins':'출전 시간',
+		matches:'다음 일정',game:'매치센터 열기',nsp:'여름 계획',landscape:'풍경 보기',predict:'리그 현황 보기',rival:'순위 경쟁',
+		album:'유스 앨범 열기',youth:'아카데미',debut:'1군 데뷔',parade:'우승 퍼레이드',trophy:'명예의 전당',growth:'성장 기록',club:'다음 상대',comps:'참가 대회'
+	  };
+	  function card(k,d,a){
+		const v=city.value?.story,n=d.next?.[0],report=document.querySelector('.mode[data-mode="report"]');
+		const complete=yes(d.seasonComplete)&&!!d.season;
+		const mine=r=>r&&(!r.club||r.club===d.club)&&(!r.season||r.season===d.season)&&(!r.career||r.career===d.career)&&!r.predicted&&!r.projected&&!r.guess&&!r.uncertain;
+		const record=arr(d.table).find(r=>yes(r.mine)&&mine(r))||(mine(d.status)?d.status:{});
+		const counts=(value,zero)=>/^\d+$/.test(String(value))&&Number.isSafeInteger(+value)&&(zero||+value>0);
+		const review=complete&&choices.includes('01'),mayRest=review&&!a.event&&!a.matchDay&&!by('wtParade')&&choices.includes('06');
+		const row=(text,detail,...paths)=>({text,detail,paths:paths.filter(Boolean)});
+		const finalFacts=[counts(record.pos??record.position)?'리그 '+(record.pos??record.position)+'위':'',counts(record.points,true)?'승점 '+record.points:''].filter(Boolean).join(' · ');
+		const meeting=n?.opp&&n?.date?[day(n.date),n?.home===true?'홈':n?.home===false?'원정':'',t(n.opp)].filter(Boolean).join(' · '):'';
+		const ledgers=Array.isArray(d.market?.arrivals)||Array.isArray(d.market?.departures);
+		const clock=a.deadline?day(a.deadline)+' 마감':'';
+		switch(k){
+		  case '01':
+			if(!complete)return row('시즌 기록을 정리하고 있어요.','결산이 준비되면 이곳에서 펼쳐 보세요.','growth','years');
+			return row(d.season+' 시즌 결산이 준비됐어요.',finalFacts||'어느 장부터 펼쳐 볼까요?',report&&!report.disabled?'report':'compare',
+			  report&&!report.disabled&&by('rsubs')?.querySelector('[data-rv="timeline"]')?'timeline':'','annual',mayRest&&!rest?'rest':'');
+		  case '02':return row('오늘은 이적시장 마감일이에요.',clock+(!ledgers?' · 거래 기록 미수신':''),'desk@ledger','market','desk@alert');
+		  case '03':return row('훈련장 문을 활짝 열었어요.',arr(d.squad).length?'새 시즌을 함께할 얼굴을 볼까요?':'선수 명단을 기다리고 있어요.',
+			 ...(arr(d.squad).length?['squad@list','squad@mins','matches']:['matches','squad@list']));
+		  case '04':return row(n?.home===false?'첫 리그 경기로 떠나는 길이에요.':'우리 팀의 첫 리그 경기예요.',meeting,'game','matches','squad@list');
+		  case '05':return row('마감이 가까워졌어요.',clock+(!ledgers?' · 거래 기록 미수신':''),'desk@ledger','nsp','market');
+		  case '06':return row('그늘에서 잠깐 쉬어 가세요.','조용한 거리에서 지난 시즌을 돌아봐요.',
+			 ...(world.coinYears(d)?.some(y=>y?.season&&y.season!==d.season)?['years','annual','landscape']:['landscape','annual','years']),mayRest?(rest?'back':'rest'):'');
+		  case '07':return row('리그 '+a.left+'경기가 남았어요.',arr(d.table).some(x=>yes(x.mine))?'주변 팀과 승점을 비교해 보세요.':'다음 경기 일정을 확인해 보세요.',
+			 ...(arr(d.table).some(x=>yes(x.mine))?['predict','matches','rival']:['matches']));
+		  case '08':return row('새 기수를 맞을 준비를 하고 있어요.',caption(k,d,a),...(v?.debut?.length?['album','youth','debut']:['youth','album']));
+		  case 'win':return row((a.title||d.season)+' 우승을 축하해요!','기념 광장에 응원단이 모였어요.','parade','trophy',review?'report':'growth');
+		  case 'rise':return row('한 단계 더 높은 무대로 올라갑니다.',a.league?'다음 리그 · '+a.league:'새 시즌을 준비해요.','growth','years',review?'report':'predict');
+		  case 'down':return row('우리의 응원은 계속됩니다.','한 걸음씩, 이곳에서 다시 시작해요.','annual','growth',review?'report':'squad@list');
+		  case 'safe':return row('잔류가 확정됐어요.','마을 사람들이 안도의 한숨을 돌려요.','predict','growth',review?'report':'annual');
+		  case 'derby':return row('더비를 앞두고 있어요.',meeting,'game','club','matches');
+		  case 'final':return row('결승으로 가는 길에 불이 켜졌어요.',meeting,'game','matches','comps')
+		}
+	  }
+	  function fill(){
+		const k=focusId,d=S.data,s=skins[k];if(!box||!s)return;
+		const data=card(k,d,proof),items=data.paths,colors=world.weather13();
+		const sig=JSON.stringify([idKey,k,data,colors.s]);if(sig===cardSig)return;
+		cardSig=sig;const last=box.querySelector(':focus')?.dataset;
+		const theme=k==='05'||k==='02'?(colors.s==='winter'?' · 겨울':colors.s==='summer'?' · 여름':''):'';
+		const pos=(s[3]%3*50)+'% '+(Math.floor(s[3]/3)*50)+'%';
+		const act=(p,i)=>'<button type="button" data-path="'+p+'"'+(!i?' class="sm-main"':'')+'>'+buttons[p]+(!i?'　▶':'')+'</button>';
+		box.style.setProperty('--panel127',s[8]);box.style.setProperty('--tone127',s[9]);
+		box.innerHTML='<div class="sm-title">'+sprite(s[4])+'<div><small>'+s[0]+theme+'</small><strong id="sm127Name">'+s[1]+'</strong></div><button type="button" aria-label="닫기" data-exit>×</button></div>'+
+		  (choices.length>1?'<nav aria-label="함께 열리는 장소">'+choices.map(n=>'<button type="button" data-open="'+n+'" aria-pressed="'+(n===k)+'">'+skins[n][0]+'</button>').join('')+'</nav>':'')+
+		  '<div class="sm-story" aria-hidden="true" style="background-position:'+pos+'"></div>'+
+		  '<div class="sm-voice"><i aria-hidden="true" style="background-position:'+pos+'"></i><div><b>'+s[2]+'</b><p>'+esc(data.text)+'</p><p>'+esc(data.detail)+'</p></div></div>'+
+		  '<div class="sm-actions">'+items.map(act).join('')+'</div>';
+		if(last)box.querySelector(last.open?'[aria-pressed=true]':last.path?'.sm-main':'[data-exit]')?.focus({preventScroll:true})
+	  }
+	  function open(k,from){
+		if(!choices.includes(k)||box||!root||scope(S.data)!==session||document.querySelector('dialog[open]'))return;
+		origin=from;focusId=k;
+		const q=box=document.createElement('dialog');q.id='sm127Panel';q.setAttribute('aria-labelledby','sm127Name');
+		q.className=skins[k][5]>55?'sm-left':'sm-right';root.append(q);
+		q.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+		q.addEventListener('click',e=>{
+		  const b=e.target.closest('button');
+		  if(e.target===q||b?.hasAttribute('data-exit')){dismiss();return}
+		  if(!b)return;
+		  const d=S.data;
+		  if(!d||document.hidden||blocked(d)||scope(d)!==session){dismiss(false);return}
+		  const now=evidence127(d),allowed=n=>now.ids.includes(n)||now.event===n||n==='win'&&!!by('wtParade');
+		  if(!allowed(focusId)){dismiss();draw();return}
+		  if(b.dataset.open){
+			if(!allowed(b.dataset.open)){dismiss();draw();return}
+			focusId=b.dataset.open;proof=now;fill();return
+		  }
+		  const path=b.dataset.path;
+		  if(!path||!card(focusId,d,now).paths.includes(path)){dismiss();draw();return}
+		  const from=origin;dismiss(false);navigate(path,d,from)
+		});
+		fill();q.showModal();q.querySelector('.sm-main')?.focus({preventScroll:true})
+	  }
+	  function navigate(p,d,from){
+		if(p==='rest'||p==='back'){rest=p==='rest';idKey='';draw();return}
+		if(p==='landscape'){scenery6(true);return}
+		if(p==='parade'){world.festival();return}
+		if(['report','timeline'].includes(p)){
+		  if(!yes(d.seasonComplete)||!d.season)return;
+		  const button=document.querySelector('.mode[data-mode="report"]');
+		  if(button&&!button.disabled){
+			overview=false;go('@report');
+			by('rsubs')?.querySelector('[data-rv="'+(p==='report'?'home':'timeline')+'"]')?.click();draw();return
+		  }
+		  p='compare'
+		}
+		if(['compare','growth','debut','years','album','annual'].includes(p)){
+		  const page=({compare:'growth',debut:'growth',album:'youth'})[p]||p;
+		  world.open(page,from);
+		  if(p==='compare'||p==='debut')by('ptWorldBook')?.querySelector('[data-w="log:'+(p==='debut'?3:4)+'"]')?.click();
+		  return
+		}
+		overview=false;go(p);draw()
+	  }
+	  return {sync,available,decor,light,ink,stop,stamp,mood:()=>mood,repin,link11,
+		list11:()=>choices.map(k=>[k,skins[k][1]]),
+		brief11:()=>mood&&proof?[skins[mood][1],caption(mood,S.data,proof),proof.deadline,proof.left]:[]}
 
     })();
     const coins=coinStudio(Y);
 
+
+
+    // Five rooms share a single address space. The older six-room skin never mounts this shell.
+    const plaza=(()=>{
+      const labels={today:'오늘',match:'경기',team:'팀',rec:'기록',lounge:'라운지'};
+      const sites={ground:'game',sq:'training',academy:'youth',rc:'lobby',buy:'market',pub:'story'};
+      const icon=n=>`<i aria-hidden="true" style="background-position:${n%4*100/3}% ${Math.floor(n/4)*50}%"></i>`;
+      const el=(tag,id,host,content)=>{
+        const node=document.createElement(tag);node.id=id;node.innerHTML=content;host.append(node);return node
+      };
+      const focus=b=>b?.isConnected&&b.focus({preventScroll:true});
+      let scope,store,summary=false,from,dock,head,extras,abort,bell,press,origin,windows;
+      function stop(){
+        if(!dock)return;
+        windows.disconnect();abort.abort();bell.disconnect();dock.remove();head.remove();extras.remove();by('pt7Sign')?.remove();
+        dock=head=extras=from=origin=scope=press=null;
+        body.classList.remove('pt7','y5-town');overview=false;summary=false
+      }
+      function home(map){
+        summary=!map;
+        try{localStorage.setItem(store,map?'map':'summary')}catch{}
+        if(!map)from=null;
+        menu(false);draw()
+      }
+      function visit(b){
+        const k=b.dataset.q11;
+        if(k==='event'){
+          if(!busy9)season127.link11(season127.mood(),'',b);
+          return true
+        }
+        if(!Object.hasOwn(sites,k))return false;
+        from=root.querySelector(k==='ground'?'#ptGround':'.pt-pin.pt-'+k)||b;
+        menu(false);Y.mods.yg5.go(sites[k]);return true
+      }
+      function back(){
+        if(by('yqAl')){by('yqBell')?.click();focus(origin);return true}
+        if(!body.classList.contains('y5-town'))return false;
+        if(!by('ptMenu').hidden){menu(false);focus(origin);return true}
+        if(root.hasAttribute('data-scenery')){scenery6(false);return true}
+        home(false);return true
+      }
+      function mount(){
+        abort=new AbortController();
+        const listen=(obj,type,fn,capture=false)=>obj.addEventListener(type,fn,{capture,signal:abort.signal});
+        dock=el('nav','pt7Dock',body,Object.keys(labels).map((k,i)=>
+          `<button type="button" data-room="${k}" aria-keyshortcuts="${i+1}">${icon([0,1,2,4,5][i])}${labels[k]}<kbd>${i+1}</kbd></button>`).join(''));
+        dock.setAttribute('aria-label','다섯 방');
+        dock.onclick=e=>{const b=e.target.closest('button');if(b)Y.mods.yg5.room(b.dataset.room)};
+        head=el('section','pt7Head',root,`<div>${icon(9)}<strong></strong><button aria-pressed="true" data-do="town">마을</button><button data-do="summary">요약</button></div><div><button data-do="find">찾기 <kbd>Ctrl K</kbd></button><button data-do="tools" aria-controls="ptMenu">화면 도구</button><button data-do="settings">설정</button><button data-do="bell" aria-controls="yqAl">알림 <b></b></button></div>`);
+        extras=el('section','pt7Links',root,`<button data-do="centre">${icon(0)}구단 본부</button><button data-do="shop">${icon(6)}마을 꾸미기</button>`);
+        el('button','pt7Sign',root.querySelector('.pt-places'),icon(1)+'경기장').dataset.q11='ground';
+        const display=()=>{
+          const node=by('yqBell')?.querySelector('.yq-n'),count=node&&!node.hidden?node.textContent:'';
+          if(head.querySelector('b').textContent!==count)head.querySelector('b').textContent=count
+        };
+        bell=new MutationObserver(display);
+        const state=document.querySelector('header.top .state');
+        if(state)bell.observe(state,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+        display();
+        windows=new MutationObserver(changes=>{
+          if(!origin||!body.classList.contains('y5-town'))return;
+          for(const change of changes)for(const node of change.removedNodes){
+            if(node.matches?.('#yqAl,.yf-ov,.st-ov')&&(!document.activeElement||document.activeElement===body))focus(origin)
+          }
+        });
+        windows.observe(body,{childList:true});
+        listen(document,'click',e=>{
+          const b=e.target.closest?.('[data-y5map],#pt7Head button,#pt7Links button');
+          if(!b)return;
+          e.stopImmediatePropagation();e.preventDefault();origin=b;
+          switch(b.dataset.do){
+            case 'bell':
+              if(!by('yqBell')){Y.loadMod('qol',()=>by('yqBell')?.click());break}
+              by('yqBell').click();
+              if(by('yqAl')){
+                const al=by('yqAl');al.setAttribute('role','dialog');al.setAttribute('aria-label','알림함');
+                al.tabIndex=-1;focus(al)
+              }
+              break;
+            case 'find':Y.loadMod('find',()=>by('yfBtn')?.click());break;
+            case 'settings':Y.openSettings();break;
+            case 'tools':menu(by('ptMenu').hidden);focus(by('ptMenu').querySelector('button'));break;
+            case 'shop':coins.open('A',b);break;
+            case 'centre':by('ycenter')?.click();break;
+            case 'summary':home(false);break;
+            default:home(true)
+          }
+        },true);
+        listen(window,'keydown',e=>{
+          if(e.key==='Escape'&&(by('yqAl')||!by('ptMenu').hidden)&&!document.querySelector('dialog[open]')){
+            if(back()){e.preventDefault();e.stopImmediatePropagation()}
+          }
+        },true);
+        listen(root,'pointerdown',e=>{press={x:e.clientX,y:e.clientY,b:e.target.closest('button')}},true);
+        listen(root,'pointercancel',()=>{if(press)press.cancel=true},true);
+        listen(root,'pointermove',e=>{if(press&&e.buttons&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7)press.cancel=true},true);
+        listen(root,'click',e=>{
+          const a=press;press=null;
+          if(e.detail&&a&&(a.cancel||a.b!==e.target.closest('button'))){e.preventDefault();e.stopImmediatePropagation()}
+        },true)
+      }
+      function route(d,key){
+        if(!body.classList.contains('yg5')||!Y.mods.yg5||d.archive||key==='@report'){stop();return}
+        if(!dock)mount();
+        const next=townScope(d);
+        if(next!==scope){
+          scope=next;from=null;summary=false;store=Y.careerKey(d,'pt7.home.'+encodeURIComponent(d.club));
+          try{summary=localStorage.getItem(store)==='summary'}catch{}
+        }
+        const r=Y.mods.yg5.route();
+        overview=key==='now'&&summary;
+        const map=key==='now'&&!overview;
+        body.classList.add('pt7');body.classList.toggle('y5-town',map);
+        if(!map&&!by('ptMenu').hidden)menu(false);
+        if(map&&from){const target=from;from=null;requestAnimationFrame(()=>focus(target))}
+        return r
+      }
+      function sync(r,d,mode,match,wait){
+        for(const b of dock.children){
+          if(b.dataset.room===r.room){if(!b.hasAttribute('aria-current'))b.setAttribute('aria-current','page')}
+          else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current')
+        }
+        if(mode!=='map')return;
+        const date=day(d.gameDate)||d.season||'오늘',line=head.querySelector('strong');
+        if(line.textContent!==date)line.textContent=date;
+        const rec=root.querySelector('.pt-rc')?.firstChild;
+        if(rec?.nodeType===3&&rec.nodeValue==='기록실')rec.nodeValue='기록관';
+        const pin=by('sm127Pin'),brief=season127.brief11();
+        if(pin?.classList.contains('q11Solo')){
+          const name=brief[0]+(season127.mood()==='07'&&Number.isInteger(d.status?.remaining)?'　'+d.status.remaining+'경기 남음':'');
+          if(pin.textContent!==name)pin.textContent=name;
+          pin.setAttribute('aria-label',name)
+        }
+        if(wait)set('ptOpp','점수를 기다려요');
+        set('ptKick',match?'경기 보기 →':'경기 준비 →')
+      }
+      return {route,sync,stop,visit,home,back}
+    })();
 
 
     function render(r,key){
@@ -9523,6 +9666,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       });
       if(n)overview=false;
       if(root.dataset.zoom!==body.style.zoom){root.dataset.zoom=body.style.zoom;fit();if(stickPut)stickPut();}
+      const seven=plaza.route(d,key);
       const mode=n?'room':overview||d.archive?'summary':'map';
       const owner11=mode==='map'?townScope(d):'';
       if(owner11!==visitOwner11){visitOwner11=owner11;visitRed11=!!(owner11&&assets9.corridor?.naturalWidth)}
@@ -9610,6 +9754,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       catch(err){console.warn('Pixel Town pages fallback',err);fail();return;}
       coins.sync(d,mode,!!(Y.matchOn?.()||active||safe?.wait||yes(candidate.live)&&!yes(candidate.done)&&!ft));
       places.faces(active);
+      if(seven)plaza.sync(seven,d,mode,match,safe?.wait);
       const entrance=show&&!report&&Object.hasOwn(doors,key);
       body.toggleAttribute('data-pt-hall',entrance);
       if(entrance){
@@ -9623,20 +9768,21 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
     function paint(r,key){
       try{render(r,key);}catch(err){console.warn('Pixel Town fallback',err);fail();}
     }
-    return {paint,close,connectFaces:places.connect,pauseCoins:coins.pause,seasonStamp:d=>season127.stamp(d)+'~'+coins.stamp10(d)};
+    return {paint,close,plaza,connectFaces:places.connect,pauseCoins:coins.pause,seasonStamp:d=>season127.stamp(d)+'~'+coins.stamp10(d)};
   })();
 
 window.YgTown={
+ plaza:pixelTown.plaza,
  draw,tick,
  start(recover){
   if(active)return;
   motionAt=-Infinity;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7017';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7021';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7017'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7021'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
