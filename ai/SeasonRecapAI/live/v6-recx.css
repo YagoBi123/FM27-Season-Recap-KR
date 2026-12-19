@@ -222,3 +222,25 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
 body.v6 #view-predict .pv6-bars .pb-bar s[class^="zf-"] {padding:0;text-align:center;min-width:0;font-variant-numeric:tabular-nums}
 body.v6 #view-trophy .rgo.chr-xf {height:auto;max-height:none;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;text-wrap:pretty}
 body.v6 #view-review .yb-scroll .yb-grid {max-width:100%;overflow-wrap:anywhere}
+/* 좁은 창에서도 순위표 바로 아래에 이번 시즌 전망과 결과 선택을 함께 보여요. */
+@media (min-width:1101px) and (max-width:1439px) {
+  body.v6.yg5 #view-predict.on > #v6fmt .v6fmt-b{max-height:32vh;overflow:auto;scrollbar-width:thin}
+  body.v6.yg5 #view-predict.on > #v6fmt .fmt{max-width:none}
+  body.v6.yg5 #view-predict .pv6a > .pv6R:has(>.gx7-pace):has(>#ypl-wi){
+    grid-template-rows:auto 1fr;align-content:start
+  }
+  body.v6.yg5 #view-predict .pv6R:has(>.gx7-pace):has(>#ypl-wi) > .pv6-me{grid-area:1/1}
+  body.v6.yg5 #view-predict .pv6R:has(>#ypl-wi) > .gx7-pace{grid-area:1/2/3/3}
+  body.v6.yg5 #view-predict .pv6R:has(>.gx7-pace) > #ypl-wi{grid-area:2/1}
+}
+body.v6.yg5 #view-predict :is(#ypl-wi,.pv6o) h3{flex-wrap:wrap;row-gap:4px}
+body.v6.yg5 #view-predict :is(#ypl-wi,.pv6o) h3 small{white-space:normal;overflow:visible;line-height:1.45}
+body.v6.yg5 #view-predict :is(.gxp-note,.ypl-acts>span,.pred-final .note,.dp-note,.mlb-note,#ypl-wi h3 small,.pv6o h3 small){font-size:13px}
+body.v6.yg5 #view-predict tr .dn{color:var(--y5-ink)}
+/* 종이 면의 보조 글자와 밝은 화면의 성적 표시 */
+body.v6.yg5 #view-trophy .bk-p:not(.dk){--pmute:#60513f;--pink:#2a2118;--pacc:#7d301e}
+body.v6.yg5 #view-trophy :is(.mgc-s.lo b,.ch-yr b,.ch-top h4,.lg-st.on){color:var(--y5-ink)}
+html[data-theme=light] body.v6.yg5 #view-trophy :is(.mgc-top .mgc-n,.mgc-s b,.lg-row i,.lg-hold em){color:#754000!important}
+html[data-theme=light] body.v6.yg5 #view-trophy .mgc-s.lo b{color:#982c30!important}
+html[data-theme=light] body.v6.yg5 #view-trophy .lg-tier.t-icon{background:#794512;color:white}
+body.v6.yg5 .sr-ov .book .bk-tabs button.on{background:#24517b;color:white}
