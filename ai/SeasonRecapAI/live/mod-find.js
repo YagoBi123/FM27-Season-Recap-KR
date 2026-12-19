@@ -260,7 +260,7 @@
       ready=true;draw();
       if(pending && !left && Y.mods.findrooms && Y.mods.fxfind && Y.mods.matchlinks)pick(sel);
     }
-    function done(){left--;if(!left)show();}
+    function done(){left--;if(left)return;if(!ready)return show();if(ov&&inp.isConnected){draw();if(pending&&Y.mods.findrooms&&Y.mods.fxfind&&Y.mods.matchlinks)pick(sel);}}
     ov._wait=setTimeout(show,2000);
     Y.loadMod('findrooms',()=>Y.mods.findrooms?.prepare ? Y.mods.findrooms.prepare(done) : done(),done);
     if (Y.mods.fxfind) done(); else Y.loadMod('fxfind',done,done);
