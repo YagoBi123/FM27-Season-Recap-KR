@@ -172,6 +172,13 @@
     loadingMatch=true; B.sheet('v6-yg5match',true);
     Y.loadMod('yg5match',()=>{loadingMatch=false;if(active() && Y.mods.yg5match) drawMatch(route());},()=>{loadingMatch=false;});
   }
+  let loadingLounge=false;
+  function drawLounge(r) {
+    if (Y.mods.yg5lounge) return Y.mods.yg5lounge.draw(r);
+    if (loadingLounge) return;
+    loadingLounge=true; B.sheet('v6-yg5lounge',true);
+    Y.loadMod('yg5lounge',()=>{loadingLounge=false;if (active()) Y.mods.yg5lounge?.draw(route());},()=>{loadingLounge=false;});
+  }
   function draw() {
     pending=0; if (!active()) return off();
     if (!$('#v6bar') || !$('header.top .state')) return;
@@ -201,6 +208,7 @@
       Y.loadMod('yg5desk',()=>{loading=false; if (active() && Y.mods.yg5desk) Y.mods.yg5desk.draw(route());},()=>{loading=false;});
     }
     drawMatch(next);
+    drawLounge(next);
     if (changed && dest) requestAnimationFrame(()=>restore(dest));
   }
   function sync() {
@@ -215,6 +223,7 @@
     current=returning=null; positions.clear(); scrolled.clear(); trail.length=0;
     if (Y.mods.yg5desk) Y.mods.yg5desk.off();
     Y.mods.yg5match?.off();
+    Y.mods.yg5lounge?.off();
     window.YgTown?.draw();
   }
   function set(on) {
@@ -236,7 +245,7 @@
     else if (a.y5room) room(a.y5room);
     else if (a.y5tab) go(a.y5tab);
     else if ('y5back' in a) back();
-    else if ('y5settings' in a) Y.openSettings('look');
+    else if ('y5settings' in a) Y.mods.yg5lounge ? Y.mods.yg5lounge.settings() : Y.openSettings('look');
     else if ('y5find' in a) Y.loadMod('find',()=>$('#yfBtn')?.click());
     else if ('y5news' in a) b.setAttribute('aria-expanded',String(body.classList.toggle('y5-news')));
     else if ('y5more' in a) b.setAttribute('aria-expanded',String(body.classList.toggle('y5-tools')));
