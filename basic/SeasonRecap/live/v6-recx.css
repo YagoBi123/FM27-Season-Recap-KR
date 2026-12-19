@@ -27,7 +27,7 @@ body.v6 #view-predict .pv6b { grid-template-columns: minmax(0, 7fr) minmax(0, 6f
 @media (max-width: 1100px) { body.v6 #view-predict .pv6b { grid-template-columns: minmax(0, 1fr); } }
 body.v6 #view-predict .pv6-me .outlook { grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 14px; }
 body.v6 #view-predict .pv6-me .dist { height: 62px; margin-top: 8px; }
-body.v6 #view-predict .pv6-me .dist span { font-size: 10px; }
+body.v6 #view-predict .pv6-me .dist span { font-size: 11px; }
 body.v6 #view-predict .pv6-me.pv6-pick { box-shadow: inset 3px 0 0 var(--acc); }
 body.v6 #view-predict .pv6-dv { font-style: normal; text-decoration: none; font-size: 11px; font-weight: 800; margin-left: 3px; }
 body.v6 #view-predict .pv6-dv.up { color: var(--good); } body.v6 #view-predict .pv6-dv.dn { color: var(--bad); }
@@ -219,3 +219,6 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
   .lab-xn { margin-top: 12px; align-items: stretch; }
   .lab-xn > .rvx-col > .card { margin: 0; height: 100%; }
 }
+body.v6 #view-predict .pv6-bars .pb-bar s[class^="zf-"] {padding:0;text-align:center;min-width:0;font-variant-numeric:tabular-nums}
+body.v6 #view-trophy .rgo.chr-xf {height:auto;max-height:none;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;text-wrap:pretty}
+body.v6 #view-review .yb-scroll .yb-grid {max-width:100%;overflow-wrap:anywhere}
