@@ -2506,7 +2506,7 @@
   }
   function renderSquad(d) {
     var v = $('view-squad'), q = state.squad;
-    if (v6On() && !(d.squad || []).length && state.sqTab === 'now') {
+    if (v6On() && !(d.squad || []).length && (state.sqTab || 'now') === 'now') {
       setView(v, '<div class="card"><h3>선수 명단 대기 중</h3><p class="empty">명단을 받으면 나이 분포와 부상, 계약 만료를 함께 확인할 수 있어요.</p></div>');
       return;
     }
@@ -2580,7 +2580,7 @@
       } else if (sqT === 'grow') {
         sqH = modPiece('mgrcard', 'grow', [d], 'mgc-wait');   // sgrec-v1 (FM Legacy ②): 우리 손을 거친 선수 성장표, loaded on open
       } else if (sqT === 'xi') {
-        sqH = !players.length && !(d.lineup || []).length ? '<div class="card"><h3>베스트 11 대기 중</h3><p class="empty">선수 명단을 받고 출전 기록이 쌓이면 시즌 평점과 선발 횟수로 두 가지 라인업을 보여 줍니다.</p></div>' : '<div class="cols pitch-cols sq-xi">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>';
+        sqH = !players.length && !(d.lineup || []).length ? '<div class="card"><h3>베스트 11 대기 중</h3><p class="empty">선수 명단을 받고 출전 기록이 쌓이면 시즌 평점과 선발 횟수로 두 가지 라인업을 보여 줘요.</p></div>' : '<div class="cols pitch-cols sq-xi">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + '</div></div>';
       } else {
         sqH = modPiece('rot3', 'card', [d])
           + (!matchOnNow() ? modPiece('ideas3', 'subMinutes', [d]) : '')
@@ -4031,7 +4031,7 @@
   }
   function renderStatsRoom(d) {
     if (statsAhead(d)) {
-      setView($('view-stats'), '<div class="card"><h3>선수 기록을 기다리고 있어요</h3><p class="empty">기록 날짜 ' + esc(ymd(d.stats.date)) + '가 현재 날짜 ' + esc(ymd(d.gameDate)) + '보다 뒤에 있어요. 현재 날짜에 맞는 자료가 들어오면 다시 표시합니다.</p></div>');
+      setView($('view-stats'), '<div class="card"><h3>선수 기록을 기다리고 있어요</h3><p class="empty">기록 날짜 ' + esc(ymd(d.stats.date)) + '가 현재 날짜 ' + esc(ymd(d.gameDate)) + '보다 뒤에 있어요. 현재 날짜에 맞는 자료가 들어오면 다시 보여 줘요.</p></div>');
       return;
     }
     var v = $('view-stats'), q = state.statsQ || (state.statsQ = { side: 'team', cat: 'att', per90: false, sort: 'xg', asc: false });
@@ -14107,7 +14107,7 @@
       return '<div class="sh-row' + (cur && wears[h.n] === selN ? ' cur' : '') + '" data-pid="' + esc(h.n) + '">' + faceHtml(h.id, h.n, 'face') + '<div><b>' + esc(h.n) + (cur && wears[h.n] === selN ? ' <i>현재</i>' : '') + (h === top && hs.length > 1 ? ' <i class="gold">🏛️ 이 번호의 전설</i>' : '') + (apps < 10 && !cur ? ' <i class="sad">짧은 인연</i>' : '') + '</b><small>' + esc(h.pos || '') + ' · ' + esc(seas[0] || '') + (seas.length > 1 ? ' ~ ' + esc(seas[seas.length - 1]) : '') + (h.moved ? ' · ' + h.moved + '번으로 변경' : '') + '</small></div><span>' + apps + '경기 · ' + gl + '골</span></div>';
     }).join('');
     if (v6On()) { var cp = selN + '번의 역사 (' + (d.club || '') + ')\n' + hs.map(function (h) { return '- ' + h.n + ' · ' + Object.keys(h.seas || {}).sort().join(', ') + ' · ' + shApps(h) + '경기 ' + shGoals(h) + '골'; }).join('\n');
-      var holder = (d.squad || []).filter(function (p) { return +p.number === +selN && cleanName(p.name) === hs[0].n; });
+      var holder = (d.squad || []).filter(function (p) { return +p.number === +selN && cleanName(p.name) === hs[hs.length - 1].n; });
       var today = '';
       if (holder.length === 1) {
         var wearer = holder[0], figures = [['출전',wearer.apps,'경기'],['득점',wearer.goals,'골'],['도움',wearer.assists,'개'],['출전 시간',wearer.minutes,'분']].filter(function (x) {
@@ -14256,7 +14256,7 @@
     var sq = d.squad || [], maxM = Math.max.apply(null, sq.map(function (p) { return p.minutes || 0; }).concat([1])), out = [];
     sq.forEach(function (p) {
       var mo = activeContract(d,p) ? Math.max(0,dkMonths(d, p.contract)) : null, key = (p.minutes || 0) >= maxM * 0.4;
-      if (mo != null && mo <= 24 && ((p.minutes || 0) >= maxM * 0.25 || (p.card || 0) >= 70)) out.push({ p: p, kind: 'contract', lv: mo <= 6 ? 'bad' : mo <= 12 ? 'warn' : 'wait', tag: mo === 0 ? '오늘 만료' : mo < 1 ? '1개월 미만' : Math.round(mo) + '개월', text: (key ? '주전' : '로테이션') + ' · 평점 ' + num(p.rating || 0, 2) + ' · 계약 ' + ymd(p.contract) + ' 만료' + (mo <= 6 ? ' · 재계약을 서두르세요' : ''), w: mo });
+      if (mo != null && mo <= 24 && ((p.minutes || 0) >= maxM * 0.25 || (p.card || 0) >= 70)) out.push({ p: p, kind: 'contract', lv: mo <= 6 ? 'bad' : mo <= 12 ? 'warn' : 'wait', tag: mo === 0 ? '오늘 만료' : mo < 1 ? '1개월 미만' : Math.round(mo) + '개월', text: (key ? '주전' : '로테이션') + ' · 평점 ' + num(p.rating || 0, 2) + ' · 계약 ' + ymd(p.contract) + ' 만료' + (mo <= 6 ? ' · 재계약을 서두르는 게 좋아요' : ''), w: mo });
       if ((p.age || 0) >= 31 && key) {
         var grp = p.keeper ? 'G' : cardGroupOf(p.pos), heir = sq.filter(function (q) { return q !== p && (q.age || 99) <= 23 && (q.keeper ? 'G' : cardGroupOf(q.pos)) === grp && dkPos(q.pos) === dkPos(p.pos) && ((q.rating || 0) >= 6.6 || (q.card || 0) >= (p.card || 99) - 8); }).sort(function (a, b) { return (b.card || 0) - (a.card || 0); })[0];
         out.push({ p: p, kind: 'age', lv: heir ? 'good' : 'bad', tag: heir ? '후계자 있음' : '후계자 없음', text: p.age + '세 주전 · ' + (heir ? lastName(heir.name) + '(' + heir.age + '세)가 뒤를 이을 수 있어요' : '23세 이하 ' + DK_KO[dkPos(p.pos)] + ' 중 준비된 선수가 없어요'), w: heir ? 50 : 3 });
@@ -17784,8 +17784,8 @@
       if (!ui) {
         v.innerHTML = '<p class="empty">스카우팅을 불러오는 중…</p>';
         loadMod('scoutplan', function () {
-          if (state.view === 'scout') renderScout(state.data);
-        }, function () { v.innerHTML = '<p class="empty">스카우팅을 다시 열어 주세요.</p>'; });
+          if (state.view === 'scout') renderScout(state.data); else (state.dirty || (state.dirty = {})).scout = true;
+        }, function () { v.innerHTML = '<p class="empty">스카우팅을 다시 열어 주세요.</p>'; (state.dirty || (state.dirty = {})).scout = true; });
         return;
       }
       pages = ui.pages || ui.create({ SC_FUT_AGE, SC_PURPOSE, SC_UP, capaSeg, formLabel, lgBonus, matchOnNow, moneyShown, renderScout,

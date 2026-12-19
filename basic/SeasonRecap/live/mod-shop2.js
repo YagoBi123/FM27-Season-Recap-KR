@@ -1369,7 +1369,7 @@ function page(v) {
   }
   function firstLook(mine) {
     const title = mine ? '지금은 기본 모습이에요' : '아직 찜한 상품이 없어요';
-    const hint = mine ? '보유 상품에서 입을 상품을 고르세요. 입은 상품은 여기서 확인하고 벗을 수 있어요.'
+    const hint = mine ? '보유 상품에서 입을 상품을 고를 수 있어요. 입은 상품은 여기서 확인하고 벗을 수 있어요.'
       : '상품에 있는 하트를 누르면 여기에 모여요. 다시 누르면 목록에서 빠져요.';
     const shortcuts = (mine ? ['tv','pitch','chat'] : ['tv','user','cards']).map(k =>
       button('go',k,ico(k)+text(groups[k])+ico('next'),'ys2-btn')).join('');

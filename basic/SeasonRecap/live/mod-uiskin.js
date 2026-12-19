@@ -189,7 +189,7 @@
     UI.sel = id; host._msg = id === 'default' || id === HOME ? '' : '바꾸는 중…'; paint(host);
     try {
       if (layouts().length) {
-        if(Y.mods.rooms.bridge.choose7(id,id===L6)) { host._msg='✓ '+byId(id).name+' 적용';paint(host); }
+        if(Y.mods.rooms.bridge.choose7(id,id===L6) && (Y.mods.yg5 || id===L6)) { host._msg='✓ '+byId(id).name+' 적용';paint(host); }
       } else Y.uiSkin(id);
     } catch (e) {host._msg='테마를 바꾸지 못했어요.';paint(host);}
     if (id === 'default') { host._msg = '✓ 기존 야고비 모습으로 돌아왔어요'; paint(host); }

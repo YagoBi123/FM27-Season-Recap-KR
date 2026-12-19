@@ -1288,7 +1288,7 @@
 .st-ov .sv2 #uiskPick .ub-time{color:var(--i)!important}
 .st-ov .sv2 .ns-fcustom{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .st-ov .sv2 .ns-fcustom input{flex:1 1 180px;min-width:0}
-.st-ov .sv2 .sv-fallback{display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:10px;padding:12px 0 18px}
+.st-ov .sv2 .sv-fallback{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,260px));gap:10px;padding:12px 0 18px}
 .st-ov .sv2 .sv-fallback .sv-btn{padding:14px;text-align:left;background:var(--sv-x);font-size:14px}
 .st-ov.st-tabs .sv2 :is(.sv-find small,.sv-total,.sv-reason,.sv-links span,[data-sv-status],.sv-load,.svl-note,.svl-foot button,.svl-head span,.st-note,.st-ai),
 .st-ov.st-tabs .sv2 .sv-body .st-card :is(.st-opt small,.st-tog small,.st-link small,.st-fi,.seg button,.st-tip li,.st-tip small,.st-acts button,summary b){font-size:13px!important}

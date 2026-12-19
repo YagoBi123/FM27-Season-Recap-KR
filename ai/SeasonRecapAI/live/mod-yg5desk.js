@@ -44,7 +44,7 @@
     const date=d.gameDate,fixtures=rows(d.next).filter(x=>x.opp&&(!date||!x.date||x.date>=date.slice(0,10)));
     const g=fixtures[0],days=gap(g?.date,date),away=g?.home===false;
     const rounds=early?[]:rows(d.chart?.rounds).filter(x=>+x.pos>0).slice(-10).map(x=>({label:fmt(x.round)+'R',val:+x.pos}));
-    const how=x=>x.home==null?'미정':x.home?'홈':'원정',team=(t,n=t===d.club?m:find(t))=>'<div><b>'+(Y.teamLogo&&t?Y.teamLogo(d,t,'yd-logo'):'')+esc(t)+'</b><span>'+(early?'개막 전':num(n?.pos??n?.position)>0?fmt(n.pos??n.position)+'위':'순위 미확인')+(num(n?.points)!=null?'　'+fmt(n.points)+'점':'')+'</span>'+form(n?.form)+'</div>';
+    const how=x=>x.home==null?'미정':x.home?'홈':'원정',team=(t,n=t===d.club?m:find(t))=>'<div><b>'+(Y.teamLogo&&t?Y.teamLogo(d,t,'yd-logo'):'')+esc(t)+'</b><span>'+(early?'개막 전':num(n?.pos??n?.position)>0?fmt(n.pos??n.position)+'위':'순위 미확인')+(!early&&num(n?.points)!=null?'　'+fmt(n.points)+'점':'')+'</span>'+form(n?.form)+'</div>';
     const h=g?'<div class="yd-vs">'+team(away?g.opp:d.club)+'<div><strong>'+(days>0?'D−'+days:days===0?'오늘':'VS')+'</strong><span>'+esc(md(g.date))+' · '+how(g)+'</span></div>'+team(away?d.club:g.opp)+'</div>':'';
     const past=a=>rows(a).filter(f=>f.date&&(!date||f.date<=date)&&!f.replay&&!f.multi&&num(f.gf)!=null&&num(f.ga)!=null)
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -60,11 +60,11 @@
     const drift=rounds.length>1?(change>0?'▲ '+change:change<0?'▼ '+(-change):'변동 없음'):'';
     const played=results.map(f=>'<div class="yd-result">'+form(f.res)+'<span>'+esc(String(f.date).replaceAll('-','.'))+'</span><b>'+esc(f.opp)+'</b><strong>'+fmt(f.gf)+' − '+fmt(f.ga)+'</strong></div>').join('');
     return box('next y5-hero',1,g?.comp||'다음 경기',go('game',live?'라이브':'경기 준비'),g?h+pair('직전 맞대결 · 우리 팀 먼저',prev?[md(prev.date),prev.gf+' − '+prev.ga].join('　'):'기록 없음'):empty('다음 대진이 정해지면 여기에 표시됩니다.'))+
-      box('alerts',2,'오늘 확인할 일',go('desk@alert','계약 보기')+(d.seasonComplete&&!live?go('nsp','여름 계획 열기'):''),(ps.length?pair('부상 표시',hurt.map(x=>x.name).join(' · ')||'없음')+pair('6개월 내 계약 만료',until.filter(v=>v>=0&&v<=183).length+'명')+pair('계약 재확인',until.filter(v=>v<0).length+'명'):empty('선수 명단이 들어오면 부상과 계약을 확인합니다.'))+pair('주급 여유',d.market?.wageLeft??'—'))+
+      box('alerts',2,'오늘 확인할 일',go('desk@alert','계약 보기')+(d.seasonComplete&&!live?go('nsp','여름 계획 열기'):''),(ps.length?pair('부상 표시',hurt.map(x=>x.name).join(' · ')||'없음')+pair('6개월 내 계약 만료',until.filter(v=>v>=0&&v<=183).length+'명')+pair('만료일 확인 필요',until.filter(v=>v<0).length+'명'):empty('선수 명단이 들어오면 부상과 계약을 확인해요.'))+pair('주급 여유',d.market?.wageLeft??'—'))+
       box('fx',3,'다음 일정',go('matches','전체 일정'),fx||empty('예정된 경기가 없습니다.'))+
       '<div class="yd-kpis">'+[['리그 순위',early?'개막 전':rank?rank+'위':'—'],['승점',fmt(m.points)],['경기',fmt(m.played)],['승 · 무 · 패',[m.won,m.drawn,m.lost].map(fmt).join(' · ')],['득점',fmt(gf)],['실점',fmt(ga)],['득실차',fmt(num(gf)!=null&&num(ga)!=null?gf-ga:null)],['경기당 승점',m.played>0&&num(m.points)!=null?(m.points/m.played).toFixed(2):'—']].map(x=>tile(...x)).join('')+'</div>'+
       box('league',4,'리그 순위',esc(d.division||'')+'　'+btn('data-source','홈 상세'),all?'<div class="yd-standing yd-label">'+spans('순위 구단 최근 승 무 패 득실 승점'.split(' '))+'</div>'+all:empty('첫 순위표를 기다리고 있습니다.'))+
-      box('race',5,early?'리그 개막 전':'선두 경쟁',!early&&leader&&mine&&num(leader.points)!=null&&num(mine.points)!=null?'선두와 '+fmt(leader.points-mine.points)+'점 차':'승점',early?empty('첫 리그 경기 뒤에 선두와의 승점 차를 보여 줍니다.'):ts.slice(0,5).map(t=>cell(esc(t.team),bar(t.points,leader.points),'<b>'+fmt(t.points)+'</b>')).join('')||empty('승점 기록 대기 중'))+
+      box('race',5,early?'리그 개막 전':'선두 경쟁',!early&&leader&&mine&&num(leader.points)!=null&&num(mine.points)!=null?'선두와 '+fmt(leader.points-mine.points)+'점 차':'승점',early?empty('첫 리그 경기 뒤에 선두와의 승점 차를 보여 줘요.'):ts.slice(0,5).map(t=>cell(esc(t.team),bar(t.points,leader.points),'<b>'+fmt(t.points)+'</b>')).join('')||empty('승점 기록 대기 중'))+
       box('trend',6,'순위 흐름',rounds.length?rounds[0].label+' – '+rounds.at(-1).label+'　'+drift:'',plot(rounds,true))+
       box('leaders',7,'공격 포인트',go('squad@list','명단'),ps.length?leaders(ps):empty('명단을 기다리고 있습니다.'))+
       box('paper',8,played?'구단 소식 · 경기 기록':'구단 소식',go('story','신문 읽기'),(feed.map(x=>pair(x.kicker||'기사',x.title)).join('')||pair('남은 리그 경기',fmt(s.remaining)))+played);

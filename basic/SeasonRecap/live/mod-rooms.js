@@ -566,7 +566,7 @@
       Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy','claude-classic'].includes(k)?k:seven)?.catch(()=>{});
     });
   }
-  let retry7=true, joining=false, retryAt=0;
+  let retry7=true, joining=false, retryAt=0, fails=0;
   function choose7(id, explicitInk) {
     if (S.data?.archive) return false;
     const yes=id!==legacy;
@@ -632,12 +632,13 @@
     if (joining || Date.now()<retryAt || S.data?.archive || S.mode==='report' || (!id && (!on() || !preview())) || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search)) return;
     joining=true;
     function failed() {
-      joining=false; retryAt=Date.now()+4000;
-      Y.uiSkin();
-      setRow(); if (Y.toast) Y.toast('⚠', '새 메뉴를 불러오지 못했어요', '잠시 후 다시 켜 주세요.');
+      joining=false; retryAt=Date.now()+Math.min(60000,4000*2**fails++);
+      Y.uiSkin(id && id!==seven && id!==legacy ? id : undefined);
+      setRow(); if (fails===1 && Y.toast) Y.toast('⚠', '새 메뉴를 불러오지 못했어요', '잠시 후 다시 켜 주세요.');
     }
     Y.loadMod('yg5', function () {
       if (!Y.mods.yg5?.set) return failed();
+      fails=0;
       try {
         if (!S.data?.club || S.data.archive || S.mode==='report') return;
         if (id) {

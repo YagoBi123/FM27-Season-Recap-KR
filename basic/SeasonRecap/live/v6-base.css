@@ -1216,13 +1216,13 @@ html body.v6 .d10p-ov :is(h2 small,.d10p-side dl,.d10p-side label),
 html body.v6 #md-prog :is(.mp-tzt small,.mp-ft small,.d8o-cp small,.d8-row .d8-btn) {font-size:13px!important}
 
 /* Only the quick theme list and the notification action use this paired palette. */
-body.v6 #toasts button.tf-pill,body.v6 #thqPop button.on{color:var(--ink)!important;background:var(--panel)!important;font-size:13px!important}
+body.v6 #toasts button.tf-pill,body.v6 #thqPop button.on{color:var(--ink)!important;background:var(--panel)!important;font-size:13px!important}body.v6 #thqPop button.on{box-shadow:inset 3px 0 var(--acc)}
 /* C2: keep replacement choices readable inside the player drawer. */
 html body.v6 #drawer [data-cmpswap] {
   display:grid;gap:4px;margin-top:6px;max-width:100%;line-height:1.35;white-space:normal
 }
 html body.v6 #drawer [data-cmpswap] b {font-size:13px;overflow-wrap:anywhere}
-html body.v6 #drawer [data-cmpswap] button.ghost {
+html[data-theme=light] body.v6 #drawer [data-cmpswap] button.ghost {
   color:#172945!important;background:#eef4ff!important;border:1px solid #8da3c1!important;
   text-align:left;white-space:normal!important;overflow-wrap:anywhere;font-size:13px!important;padding:5px 7px!important
 }
