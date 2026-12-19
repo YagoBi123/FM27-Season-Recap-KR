@@ -3045,10 +3045,10 @@
     var legend = '<div class="pb-lg">' + up.concat(zoneKeys.indexOf('down') >= 0 ? ['down'] : []).map(function (z) { return '<span><i class="zf-' + z + '"></i>' + zoneHead(z, cuts[z]).replace(/<small>/, ' <small>') + '</span>'; }).join('') + '<span><i class="zf-none"></i>중위</span><em>굵은 숫자 = 예상 승점</em></div>';
     var rows = sim.map(function (r, i) {
       var prev = 0, seg = '';
-      up.forEach(function (z) { var p = Math.max(prev, r.zones[z] || 0), w = p - prev; prev = p; if (w >= 0.005) seg += '<s class="zf-' + z + '" style="width:' + (w * 100).toFixed(1) + '%" title="' + esc(r.team) + ' · ' + lab(z) + ' ' + pct(w) + '">' + (w >= 0.1 ? lab(z) + ' ' + pct(w) : '') + '</s>'; });
+      up.forEach(function (z) { var p = Math.max(prev, r.zones[z] || 0), w = p - prev; prev = p; if (w >= 0.005) seg += '<s class="zf-' + z + '" style="width:' + (w * 100).toFixed(1) + '%" title="' + esc(r.team) + ' · ' + lab(z) + ' ' + pct(w) + '">' + (w >= .24 ? lab(z) + ' ' + pct(w) : w >= .12 ? pct(w) : '') + '</s>'; });
       var dn = r.zones.down || 0, mid = Math.max(0, 1 - prev - dn);
       seg += '<s class="pb-mid" style="width:' + (mid * 100).toFixed(1) + '%"></s>';
-      if (dn >= 0.005) seg += '<s class="zf-down" style="width:' + (dn * 100).toFixed(1) + '%" title="' + esc(r.team) + ' · 강등 ' + pct(dn) + '">' + (dn >= 0.1 ? '강등 ' + pct(dn) : '') + '</s>';
+      if (dn >= 0.005) seg += '<s class="zf-down" style="width:' + (dn * 100).toFixed(1) + '%" title="' + esc(r.team) + ' · 강등 ' + pct(dn) + '">' + (dn >= .24 ? '강등 ' + pct(dn) : dn >= .12 ? pct(dn) : '') + '</s>';
       return '<div class="pb-r' + (r.mine ? ' mine' : '') + '"><i>' + (i + 1) + '</i><span class="team">' + (r.logo != null ? '<img src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + esc(r.team) + '</span><b>' + num(r.exp, 0) + '</b><small>지금 ' + (r.points == null ? '–' : r.points) + '</small><div class="pb-bar">' + seg + '</div></div>';
     }).join('');
     return '<div class="card pred-final pv6-bars"><h3>최종 순위 예측<small>남은 경기를 ' + simLabel() + ' 시뮬레이션 · 막대 = 그 팀이 어느 구역에서 끝날 확률</small></h3>' + legend + '<div class="pb">' + rows + '</div>'
@@ -4066,7 +4066,7 @@
   }
   function renderStatsRoom(d) {
     if (statsAhead(d)) {
-      setView($('view-stats'), '<div class="card"><h3>선수 기록을 기다리고 있어요</h3><p class="empty">기록 날짜 ' + esc(ymd(d.stats.date)) + '가 현재 날짜 ' + esc(ymd(d.gameDate)) + '보다 뒤에 있어요. 현재 날짜에 맞는 자료가 들어오면 다시 보여 줘요.</p></div>');
+      setView($('view-stats'), '<div class="card"><h3>선수 기록을 기다리고 있어요</h3><p class="empty">현재 날짜(' + esc(ymd(d.gameDate)) + ')보다 늦은 기록(' + esc(ymd(d.stats.date)) + ')이에요. 새 자료가 오면 다시 보여 드려요.</p></div>');
       return;
     }
     var v = $('view-stats'), q = state.statsQ || (state.statsQ = { side: 'team', cat: 'att', per90: false, sort: 'xg', asc: false });
@@ -14455,7 +14455,7 @@
     var mine = L.list.filter(function (x) { return x.club === d.club; }), judged = mine.map(function (x) { return { x: x, v: dkVerdict(x) }; }), done = judged.filter(function (j) { return j.v.key !== 'wait'; }), hits = done.filter(function (j) { return /jackpot|hit/.test(j.v.key); }).length;
     var ageCard = function () { return '<div class="card"><h3>📍 나이 분포도<small>누가 지금 뛰고, 누가 곧 떠날 나이인지</small></h3>' + dkAgeSvg(d) + '</div>'; };
     if (v6On() && !(d.squad || []).length && ['check','value','alert'].indexOf(tab) >= 0) {
-      setView(v, '<div class="card"><h3>선수 명단 대기 중</h3><p class="empty">명단을 받으면 ' + ({check:'포지션별 인원과 스쿼드 건강도',value:'주급과 출전 시간',alert:'계약 만료와 재계약 대상'})[tab] + '를 확인할 수 있어요.</p></div>');
+      setView(v, '<div class="card"><h3>선수 명단 대기 중</h3><p class="empty">명단을 받으면 ' + ({check:'포지션별 인원과 건강도를',value:'주급과 출전 시간을',alert:'계약 만료와 재계약 대상을'})[tab] + ' 확인할 수 있어요.</p></div>');
       return;
     }
     var dkK = [kpi('스쿼드 건강도', C.health + '<small style="font-size:14px;color:var(--muted)"> / 100</small>', C.health >= 75 ? '탄탄해요' : C.health >= 60 ? '보강이 필요한 곳이 있어요' : '여러 자리가 불안해요'),
@@ -16882,7 +16882,7 @@
           if (pr && pr.width && f0.bottom > pr.top && f0.top < pr.top + 30 && f0.right > pr.left && f0.left < pr.right) { fl.style.top = Math.round(pr.top + 10) + 'px'; fl.style.right = Math.round(innerWidth - pr.right + 56) + 'px'; fl.style.left = 'auto'; } } catch (e) { }
         // fb-clear-v1 (test build 12-10: on the player popup the lifted 🐞 sat right on its ✕, so ✕ opened the bug report): when the copy
         // covers a popup's close button it moves to the left of that button
-        try { var fr = fl.getBoundingClientRect(); Array.prototype.forEach.call(document.querySelectorAll('#drawerClose, .tw-x, .overlay:not([hidden]) .close, .np-ov .close, [aria-label="닫기"]'), function (x) { if (!x.offsetParent && x.id !== 'drawerClose') return; var xr = x.getBoundingClientRect(); if (!xr.width || xr.right < fr.left || xr.left > fr.right || xr.bottom < fr.top || xr.top > fr.bottom) return; fl.style.left = Math.max(8, Math.round(xr.left - fr.width - 12)) + 'px'; fl.style.right = 'auto'; fr = fl.getBoundingClientRect(); }); var dcr = document.querySelector('aside.drawer:not([hidden]) .drawer-card'); if (dcr) { var dr = dcr.getBoundingClientRect(); if (dr.width && fr.right > dr.left && fr.left < dr.right) fl.style.left = Math.max(8, Math.round(dr.left - fr.width - 12)) + 'px'; } } catch (e) { }   /* the player drawer: always just left of it, so it never covers its tabs either */
+        try { var fr = fl.getBoundingClientRect(); Array.prototype.forEach.call(document.querySelectorAll('#drawerClose, .tw-x, [data-monbig], .overlay:not([hidden]) .close, .np-ov .close, [aria-label="닫기"]'), function (x) { if (!x.offsetParent && x.id !== 'drawerClose') return; var xr = x.getBoundingClientRect(); if (!xr.width || xr.right < fr.left || xr.left > fr.right || xr.bottom < fr.top || xr.top > fr.bottom) return; fl.style.left = Math.max(8, Math.round(xr.left - fr.width - 12)) + 'px'; fl.style.right = 'auto'; fr = fl.getBoundingClientRect(); }); var dcr = document.querySelector('aside.drawer:not([hidden]) .drawer-card'); if (dcr) { var dr = dcr.getBoundingClientRect(); if (dr.width && fr.right > dr.left && fr.left < dr.right) fl.style.left = Math.max(8, Math.round(dr.left - fr.width - 12)) + 'px'; } } catch (e) { }   /* the player drawer: always just left of it, so it never covers its tabs either */
       } catch (e) { }
     };
     setInterval(tick, 700);
@@ -26416,36 +26416,6 @@
       try { openMonthPopup(state.data || d, last, function () { saveJson(k, { m: m, done: done.concat([last]).slice(-36) }); }); } catch (e) { diagNote('monthpop ' + e); }
     })();
   }
-  // cj-month-v1 (블랙번 2/23: the '2월 정리' mixed Birmingham's and Blackburn's players and matches): in the month a career moved
-  // club, only what happened from the join day counts, and only men in the current squad.
-  function monJoinFrom(d, m) { var j = String(d && d.clubJoined || ''); return j && j.slice(0, 7) >= m ? j : ''; }
-  function monthSummary(d, m) {
-    var S = trStore(d), P = trPlan(S), vals = [], days = new Set(), per = {}, jf = monJoinFrom(d, m), inSq = {};
-    (d.squad || []).forEach(function (p) { if (p && p.name) inSq[cleanName(p.name)] = 1; });
-    var okP = function (n) { return !jf || inSq[cleanName(n)]; }, okD = function (t) { return !jf || String(t).slice(0, 10) >= jf; };
-    // mon-v2: one pass at popup time, applying the club join cutoff independently to each month.
-    var pm = monthPrev(m), pj = monJoinFrom(d, pm), prev = Object.create(null);
-    Object.keys(S.r).forEach(function (n) {
-      if (!okP(n) || !Array.isArray(S.r[n])) return;
-      var sum = 0, count = 0;
-      S.r[n].forEach(function (pt) {
-        if (!pt || pt[1] == null || pt[1] === '' || !isFinite(+pt[1])) return;
-        var day = String(pt[0]).slice(0, 10), ym = day.slice(0, 7);
-        if (ym === m && okD(day)) { vals.push(+pt[1]); (per[n] || (per[n] = [])).push(+pt[1]); }
-        else if (ym === pm && (!pj || (day >= pj && inSq[cleanName(n)]))) { sum += +pt[1]; count++; }
-      });
-      if (count) prev[n] = sum / count;
-    });
-    var avg = vals.length ? vals.reduce(function (t, x) { return t + x; }, 0) / vals.length : null;
-    var kingsN = {}; Object.keys(S.kings).forEach(function (w) { if (String(w).slice(0, 7) === m && okD(w) && okP(S.kings[w].n)) { var n = S.kings[w].n; kingsN[n] = (kingsN[n] || 0) + 1; } });
-    var king = Object.keys(kingsN).sort(function (a, b) { return kingsN[b] - kingsN[a]; })[0];
-    var avgOf = function (a) { return a.reduce(function (t, x) { return t + x; }, 0) / a.length; };
-    var ppl = Object.keys(per).filter(function (n) { return per[n].length >= 2; }).map(function (n) { return { n: n, v: avgOf(per[n]) }; }).sort(function (a, b) { return b.v - a.v; });
-    var log = P.log.filter(function (x) { return String(x.d).slice(0, 7) === m && okD(x.d) && okP(x.n); });
-    var yr = null; try { yr = (loadJson(yrKey(d), {}) || {})[m] || null; } catch (e) { }
-    // mon-v2: a missing previous average stays absent so it cannot create a spurious delta.
-    return { avg: avg, prev: prev, king: king, kingN: king ? kingsN[king] : 0, top: ppl.slice(0, 5), low: ppl.length > 5 ? ppl.slice(-Math.min(3, ppl.length - 5)).reverse() : [], log: log, yr: yr };
-  }
   // Best XI uses FM and Yagobi ratings for the same matches, matching exact positions before close roles.
   var XI_NEAR = { CB: ['DM'], FB: ['WB', 'WM'], WB: ['FB', 'WM', 'W'], DM: ['CM'], CM: ['DM', 'AM', 'WM'], WM: ['W', 'CM', 'WB'], AM: ['CM', 'W', 'ST'], W: ['WM', 'AM', 'ST'], ST: ['AM', 'W'] };
   // Saved formation overrides the most used one. Slots are [position, line, side].
@@ -26504,7 +26474,7 @@
     try { if (t.value) localStorage.setItem(key, t.value); else localStorage.removeItem(key); } catch (er) { }
     nowXiMemo.k = ''; nxFoldMemo.k = null;
     if (vw === 'recap' && document.querySelector('.sr-ov') && state.data) { try { openSeasonReview(state.data, 'live'); } catch (er) { } return; }
-    if (vw === 'month') { var mx = t.closest('.mon-xi'); if (mx && monXiCtx) { try { mx.innerHTML = mxBlock(monXiCtx.d, monXiCtx.G, monXiCtx.title, 0.4, 'month'); monV2Pitch(mx); /* mon-v2 */ } catch (er) { } } return; }
+    if (vw === 'month') { var mx = t.closest('.mon-xi'); if (mx && mx.monDraw) mx.monDraw(); return; }
     try { if (state.data) render(false, false); } catch (er) { }
   });
   function mainSlots(d, usePick, games) {
@@ -26672,7 +26642,6 @@
     return '<div class="mx-pitch' + (cmp ? ' cmp' : '') + (xi6 ? ' xi6' : '') + '" style="height:' + h + 'px">' + lines0 + cells.join('') + '</div>'
       + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준' + (B.one ? '' : B.r5 ? (nDiff ? ' · 시즌 베스트와 다른 자리 <b>' + nDiff + '곳</b> (점선)' : ' · 시즌 베스트와 <b>같은 11명</b>') : ' · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선)' : '두 기준이 <b>같은 11명</b>을 뽑았어요')) + '</p>';
   }
-  var monXiCtx = null;
   function mxBlock(d, recs, title, minShare, view) {
     var B = null; try { B = bxiData(d, recs, minShare, view || false); } catch (e) { B = null; }
     if (!B) return '';
@@ -26685,13 +26654,6 @@
     return '<div class="bxw" id="' + id + '"><div class="bx-h"><h4>' + title + '</h4><small class="bx-src">FM 평점</small></div><div class="bx-body">' + bxiHtml(Object.assign({}, B, { ys: B.fm, one: 1 }), 'fm') + '</div></div>';
   }
   try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); }, review: function () { openSeasonReview(state.data, 'live'); } }; } catch (e) { }
-  // mon-v2: classify archived games without mcLeagueMatch's fallback to today's fixture.
-  function monV2League(d, r) {
-    if (!r || isFriendlyComp(r.comp) || /플레이\s*오프|play[\s-]?off/i.test(r.stage || r.st || '')) return false;
-    var lg = r.league != null ? r.league : r.lg, c = String(r.comp || '').trim();
-    if (/^(false|0)$/i.test(String(lg))) return false;
-    if (!c) return /^(true|1)$/i.test(String(lg));
-    if (!mcLeagueMatch(d, r)) return false;
   function openMonthPopup(d, m, onClose) {
     if (!d || !m || isOverlay || isMini) return;
     var Y = window.YG;
