@@ -1283,7 +1283,7 @@
 .st-ov .sv2 #uiskPick .usk-mc.pt .usk-card :is(b,small,.usk-t,.usk-by,em){color:#fff1cd!important}
 .st-ov .sv2 #uiskPick .usk-big{height:auto;min-height:250px}
 .st-ov .sv2 #uiskPick .ub-body{height:auto;min-height:220px}
-.st-ov .sv2 #uiskPick .ub-side{width:82px}
+.st-ov .sv2 #uiskPick .ub-side{width:92px}
 .st-ov .sv2 #uiskPick .usk-big :is(.ub-side span,small,.ub-pill,.ub-top b,.ub-btn,.ub-ph b),.st-ov .sv2 #uiskPick .usk-big{font-size:13px!important}
 .st-ov .sv2 #uiskPick .ub-time{color:var(--i)!important}
 .st-ov .sv2 .ns-fcustom{display:flex;flex-wrap:wrap;align-items:center;gap:6px}

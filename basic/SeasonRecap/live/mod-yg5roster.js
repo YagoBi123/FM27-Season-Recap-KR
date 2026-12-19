@@ -41,7 +41,7 @@
         root.querySelector('.yd-sort').focus({preventScroll:true});
       };
     }
-    if(!ps.length)return box('roster',1,'1군 명단',btn('data-source','전체 표'),empty('명단을 기다리는 중입니다.'));
+    if(!ps.length)return box('roster',1,'1군 명단',btn('data-source','전체 표'),empty('명단을 기다리고 있어요.'));
     const active=p=>Y.activeContract(d,p);
     const expiry=p=>p.loanedIn?'임대 중':!p.contract?'—':active(p)?p.contract.replaceAll('-','.'):'확인 필요';
     const rank={
@@ -76,7 +76,7 @@
       const group=sampled.filter(x=>x>=a&&x<b);
       return cell(+avg>=a&&+avg<b?'<b title="선택한 선수">▸ '+label+'</b>':label,bar(group.length,sampled.length),group.length+'명');
     }).join('');
-    const fallback=sampled.length?levels:empty('경기별 평점을 기다리고 있습니다.');
+    const fallback=sampled.length?levels:empty('경기별 평점을 기다리고 있어요.');
     const mins=p.minutes>0?fmt(p.minutes)+'분':p.apps?'집계 대기':'—';
     return left+box('profile y5-hero',2,'선수 프로필',btn('data-detail="'+esc(id(p))+'"','선수 창 열기 ↗'),bio+
       '<div class="yd-kpis">'+[['출전',p.apps],['득점',p.goals],['도움',p.assists],['공격 P',points(p)]].map(x=>tile(...x)).join('')+'</div>')+
