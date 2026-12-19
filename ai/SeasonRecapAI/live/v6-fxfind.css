@@ -1,25 +1,25 @@
-/* Ctrl+K · use the active room palette, leaving all other result groups alone. */
-.yf-ov:has(.yff) {
-  padding-top:0;
-  align-items:center;
+/* 검색 결과 종류가 바뀌어도 입력창은 움직이지 않아요. */
+body .yf-ov {
+  padding-top:12vh;
+  align-items:flex-start;
   --ff-ink:var(--y5-ink,var(--ink));
   --ff-panel:var(--y5-card,var(--panel));
   --ff-sub:color-mix(in srgb,var(--ff-ink) 84%,var(--ff-panel));
   --ff-line:color-mix(in srgb,var(--ff-ink) 24%,var(--ff-panel));
   --ff-accent:var(--y5-accent,var(--acc));
 }
-.yf-ov:has(.yff) .yf-box {
+body .yf-ov .yf-box {
   width:min(clamp(620px,53vw,940px),calc(100vw - 32px));
   background:var(--ff-panel);
   color:var(--ff-ink);
   border-color:var(--ff-line);
 }
-.yf-ov:has(.yff) .yf-q {font-size:clamp(17px,1.3vw,24px);padding:1em 1.2em}
-.yf-ov:has(.yff) .yf-q input {font-size:inherit;color:var(--ff-ink);font-weight:750}
-.yf-ov:has(.yff) :is(.yf-g,.yf-foot,kbd) {color:var(--ff-sub);font-size:clamp(13px,.86vw,16px)}
-.yf-ov:has(.yff) .yf-list {padding:.35em .85em 1em}
-.yf-ov:has(.yff) .yf-g {margin:.7em .6em .5em}
-.yf-ov:has(.yff) .yf-foot {padding:.85em 1.3em}
+body .yf-ov .yf-q {font-size:clamp(17px,1.3vw,24px);padding:1em 1.2em}
+body .yf-ov .yf-q input {font-size:inherit;color:var(--ff-ink);font-weight:750}
+body .yf-ov :is(.yf-g,.yf-foot,kbd) {color:var(--ff-sub);font-size:clamp(13px,.86vw,16px)}
+body .yf-ov .yf-list {padding:.35em .85em 1em}
+body .yf-ov .yf-g {margin:.7em .6em .5em}
+body .yf-ov .yf-foot {padding:.85em 1.3em}
 .yf-ov .yf-list .yff {
   display:grid;
   grid-template-columns:5.7em minmax(0,1fr) auto;
