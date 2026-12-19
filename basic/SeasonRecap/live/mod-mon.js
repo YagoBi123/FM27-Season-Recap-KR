@@ -374,3 +374,51 @@
       function done() {
         if (!ov.isConnected) return;
         detach();
+        try { if (onClose) onClose(); } catch (e) { }
+      }
+      var escSheet = 0;
+      function monKey(e) {
+        if (panel && !panel.hidden && e.key === 'Tab') {
+          var first = panel.querySelector('[data-monback]'), last = panel.querySelector('select') || first;
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          return;
+        }
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        // mon-v2 fix: overlay removed from outside → drop this listener instead of eating every Esc
+        if (!ov.isConnected) { document.removeEventListener('keydown', monKey); return; }
+        e.preventDefault();
+        // mon-v2 fix: the global Esc→.tw-x click (window capture) must not close the report after closing the XI sheet
+        if (panel && !panel.hidden) { sheet(false); escSheet = Date.now(); } else done();
+      }
+      // mon-v2: expanding a log after dragging must not push the controls off the screen.
+      var log = ov.querySelector('.mon-log');
+      if (log) log.addEventListener('toggle', function () {
+        if (!ov.isConnected || !box.style.translate) return;
+        var tr = box.style.translate.split(/\s+/);
+        pfClamp(box, parseFloat(tr[0]) || 0, parseFloat(tr[1]) || 0);
+      });
+      ov.monDetach = detach;
+      ov.addEventListener('click', function (e) {
+        var g = e.target.closest('[data-mongo]');
+        if (e.target.closest('[data-monxi]')) { sheet(true); return; }
+        if (e.target === panel || e.target.closest('[data-monback]')) { sheet(false); return; }
+        if (e.target.closest('[data-monbig]')) {
+          try { localStorage.setItem('yagobi.v6.monbig', big ? '0' : '1'); } catch (er) { }
+          detach(); openMonthPopup(d, m, onClose); return;
+        }
+        if (g) {
+          var to = g.getAttribute('data-mongo');
+          done();
+          if (to === 'youth') { state.youthTab = 'report'; state.yrMonth = m; }
+          try { showView(to); } catch (er) { }
+          return;
+        }
+        if (e.target === ov || e.target.closest('.tw-x')) { if (Date.now() - escSheet < 120) return; done(); }
+        else if (e.target.closest('[data-pid]')) setTimeout(done, 0);
+      });
+      document.addEventListener('keydown', monKey);
+      document.body.appendChild(ov);
+    }
+  } };
+})(window.YG);
