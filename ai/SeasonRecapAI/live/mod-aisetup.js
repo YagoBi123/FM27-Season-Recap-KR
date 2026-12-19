@@ -55,7 +55,7 @@
       id = id.slice(4); var c = (s.cli || []).filter(function (x) { return x.id === id; })[0] || {};
       return '<div class="as-detail"><h3>' + esc(CLI[id][0]) + '</h3>'
         + '<p>' + (c.found ? '설치 확인 · 로그인 상태는 이 도구에서 확인하세요.' : '이 PC에서 찾지 못했어요. <b>AI_연결_도우미.cmd</b>로 설치하거나, 아래 API 키 방식을 골라 주세요.') + '</p>'
-        + (id === 'gemini' ? '<p class="as-warn">구독 로그인이 안 되면 <b>Gemini (API 키)</b>의 연결 조건을 확인하세요.</p>' : '')
+        + (id === 'gemini' ? '<p class="as-warn">구독 계정으로 로그인할 수 없으면 Gemini의 API 키 연결 조건을 확인하세요.</p>' : '')
         + (CLI_TIER[id] ? '<div class="as-f col"><span>모델</span>' + tierBtns(CLI_TIER[id].map(function (x, i) { return { t: TIER[i], id: x }; }), c.model || '', 'data-as-clitier') + '</div>' : '')
         + '<label class="as-f"><span>' + (CLI_TIER[id] ? '직접 입력' : '모델') + '</span><input type="text" data-as-climodel list="asCliModels" spellcheck="false" value="' + esc(c.model || '') + '" placeholder="' + esc(c.toolModel ? '비워 두면 도구 설정: ' + c.toolModel : '비워 두면 도구 기본값') + '"><button type="button" class="ghost s" data-as-clisave="' + id + '">모델 저장</button></label>'
         + '<datalist id="asCliModels">' + (CLI_MODELS[id] || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
@@ -68,7 +68,7 @@
     }
     var p = prov(id); if (!p) return '';
     var m = st.models[id], t = st.test && st.test.id === id ? st.test : null;
-    var keyPh = p.key ? (p.keyFrom === 'saved' ? '저장됨 · 비우면 기존 키 유지' : '환경 변수 사용 · 새 키 입력 시 우선 적용') : (p.needsKey ? '등록된 키 없음 · 키 붙여넣기' : '필요할 때만 입력');
+    var keyPh = p.key ? (p.keyFrom === 'saved' ? '저장됨 · 비우면 기존 키 유지' : '환경 변수 사용 · 새 키 입력 시 우선 적용') : (p.needsKey ? 'API 키 미등록 · 붙여넣기' : '필요할 때만 입력');
     return '<div class="as-detail"><h3>' + esc(p.label) + '</h3><p>' + esc(p.note || '') + (p.keyUrl ? ' · <a href="' + esc(p.keyUrl) + '" target="_blank" rel="noopener">' + (p.local ? '내려받기' : '키 만들기') + ' ↗</a>' : '') + '</p>'
       + (p.editUrl ? '<label class="as-f"><span>주소</span><input type="text" data-as-url spellcheck="false" value="' + esc(p.url || '') + '" placeholder="' + esc(p.defaultUrl || 'https://…/v1') + '"></label>' : '')
       + (p.needsKey || p.id === 'custom' || p.key ? '<label class="as-f"><span>API 키</span><input type="password" data-as-key autocomplete="off" spellcheck="false" placeholder="' + esc(keyPh) + '">' + (p.keyFrom === 'saved' ? '<button type="button" class="ghost s" data-as-forget title="저장한 키 지우기">저장한 키 삭제</button>' : '') + '</label>' : '')
@@ -89,7 +89,7 @@
       + ids.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x + (tag[x] || '')) + '</option>'; }).join('')
       + '<option value="__typed"' + (typed && ids.length ? ' selected' : '') + '>직접 입력…</option>';
     return '<div class="as-f col"><span>모델</span>' + (tl.length ? tierBtns(tl, cur, 'data-as-tier') : TIER_RX[p.id] ? '<div class="as-seg as-tier as-tier-wait">' + TIER.filter(function (t, i) { return TIER_RX[p.id][i]; }).map(function (t) { return '<button type="button" disabled>' + t[1] + '<small>' + (st.busy === 'list' ? '목록 불러오는 중…' : '키 저장 후 자동 · ' + t[2]) + '</small></button>'; }).join('') + '</div>' : '')
-      + '<div class="as-mrow">' + (ids.length ? '<select data-as-msel aria-label="모델 목록">' + opts + '</select>' : '<span class="as-mwait">' + (st.busy === 'list' ? '모델 목록 불러오는 중…' : m && m.error ? '목록을 못 불러왔어요' : p.needsKey && !p.key ? '키를 넣고 저장하면 목록이 떠요' : '목록 없음') + '</span>')
+      + '<div class="as-mrow">' + (ids.length ? '<select data-as-msel aria-label="모델 목록">' + opts + '</select>' : '<span class="as-mwait">' + (st.busy === 'list' ? '모델 목록 불러오는 중…' : m && m.error ? '모델 목록을 불러오지 못했어요' : p.needsKey && !p.key ? '키를 넣고 저장하면 목록이 떠요' : '목록 없음') + '</span>')
       + '<input type="text" data-as-model spellcheck="false" class="' + (typed ? '' : 'as-hide') + '" value="' + esc(cur) + '" placeholder="모델 이름">'
       + '<button type="button" class="ghost s" data-as-list title="모델 목록 다시 불러오기">' + (st.busy === 'list' ? '…' : '↻') + '</button></div>'
       + (m && m.error ? '<p class="as-err">' + esc(m.error) + '</p>' : '') + '</div>';
@@ -109,11 +109,11 @@
     var curName = cur === 'auto' ? '자동' : /^cli-/.test(cur) ? CLI[cur.slice(4)][0] : prov(cur) ? s.label : cur === 'off' ? '꺼짐' : cur === 'manual' ? '요청문 복사' : '-';
     var useName = s.using ? (s.using === 'api' ? s.label : CLI[s.using] ? CLI[s.using][0] : s.using) : '';
     return '<div class="as-now">저장된 연결 <b>' + esc(curName) + '</b>' + (s.engine === 'api' && !s.ready ? ' <em class="as-warnb">연결 확인 필요</em>' : '') + (useName ? ' <span class="as-model">실제 사용　' + esc(cur === 'auto' ? useName + ' · ' : '') + '모델 <b>' + esc(s.usingModel || '-') + '</b></span>' : '') + '</div>'
-      + '<h4>구독 도구　<small>설치 여부만 확인합니다.</small></h4><div class="as-grid">'
+      + '<h4>구독 도구가 설치됐는지만 확인해요.</h4><div class="as-grid">'
       + tile('auto', '자동', '깔린 도구 → 저장한 API 순', cur === 'auto', '', 'sel-' + (st.sel === 'auto'))
       + ['claude', 'codex', 'gemini'].map(function (id) { return tile('cli-' + id, CLI[id][0], CLI[id][1], cur === 'cli-' + id, '<em class="as-b ' + (found[id] ? 'y' : 'n') + '">' + (found[id] ? '설치됨' : '없음') + '</em>', 'sel-' + (st.sel === 'cli-' + id)); }).join('') + '</div>'
       + '<h4>API 키 · 내 PC AI　<small>아래에서 저장해야 연결이 바뀝니다.</small></h4><div class="as-grid">'
-      + s.providers.map(function (p) { return tile(p.id, p.label.replace(/ \(.*\)$/, ''), p.local ? '기기에서 실행' : p.id === 'custom' ? 'OpenAI 호환 주소' : p.id === 'openrouter' ? '키 하나로 여러 AI' : 'API 키', cur === p.id, p.key || !p.needsKey && p.id !== 'custom' ? '<em class="as-b y">' + (p.key ? '키 있음' : '키 필요 없음') + '</em>' : '', 'sel-' + (st.sel === p.id)); }).join('') + '</div>'
+      + s.providers.map(function (p) { return tile(p.id, p.label.replace(/ \(.*\)$/, ''), p.local ? '이 PC에서 실행' : p.id === 'custom' ? 'OpenAI 호환 주소' : p.id === 'openrouter' ? '키 하나로 여러 AI' : 'API 키', cur === p.id, p.key || !p.needsKey && p.id !== 'custom' ? '<em class="as-b y">' + (p.key ? '키 있음' : '키 필요 없음') + '</em>' : '', 'sel-' + (st.sel === p.id)); }).join('') + '</div>'
       + detail()
       + '<p class="as-foot">입력한 키는 이 PC에 저장됩니다. API 이용료는 제공사 기준이며 내 PC에서 실행할 때는 기기 자원을 씁니다.</p>';
   }
@@ -289,7 +289,7 @@
   }
   // ai-basic-v1 (FM코리아 12-06·12-11: '설정을 읽지 못했어요: SyntaxError … "not found"'): the basic edition has no AI, so its game
   // answers 404 'not found' here. Say so in words instead of a JSON error.
-  var NO_AI = '지금 쓰는 야고비는 기본판이라 AI를 고를 수 없어요. AI가 신문 · 비서 대화 · 분석 글을 쓰게 하려면 야고비 설치·관리에서 AI판으로 설치해 주세요. (기본판 기능은 그대로 다 써요)';
+  var NO_AI = 'AI로 신문·비서 대화·분석 글을 만들려면 ‘야고비 설치·관리’에서 AI판을 선택하세요. 기존 기능도 그대로 쓸 수 있어요.';
   function load() { return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) { if (r.status === 404) return { error: NO_AI }; return r.json(); }).then(function (s) { st.setup = s; if (!st.sel) st.sel = current() || 'auto'; render(); }).catch(function (e) { st.setup = { error: '설정을 읽지 못했어요: ' + e }; render(); }); }
   function done(s, msg) { st.setup = s; if (st.models[st.sel] && st.models[st.sel].error) { delete st.models[st.sel]; delete st.asked[st.sel]; } render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
 

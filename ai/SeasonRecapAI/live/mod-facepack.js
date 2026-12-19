@@ -33,11 +33,11 @@
     else if (!s.path) h = '<span class="fp-lab">고른 폴더</span><div class="fp-path">없음 · FM27 문서 폴더(graphics)의 팩만 읽어요</div>';
     else {
       h = '<span class="fp-lab">고른 폴더</span><div class="fp-path">' + esc(s.path) + '</div>';
-      if (s.exists === false) h += '<div class="fp-warn">이 폴더를 찾을 수 없어요. 드라이브가 빠졌거나 폴더가 옮겨졌어요. 다시 골라 주세요.</div>';
+      if (s.exists === false) h += '<div class="fp-warn">폴더를 찾지 못했어요. 드라이브 연결과 경로를 확인한 뒤 다시 선택하세요.</div>';
       else if (s.counting) h += '<div class="fp-num"><div><b>…</b><span>사진 세는 중</span></div></div>';
       else {
         h += '<div class="fp-num"><div><b>' + num(s.pics) + (s.pics >= 300000 ? '+' : '') + '</b><span>장</span></div><div><b>' + num(s.xml) + '</b><span>config.xml</span></div></div>';
-        if (!s.pics) h += '<div class="fp-warn">이 폴더엔 사진이 없어요. 얼굴 팩을 푼 폴더(보통 이름에 faces)를 골랐는지 확인해 주세요.</div>';
+        if (!s.pics) h += '<div class="fp-warn">사진을 찾지 못했어요. 얼굴 팩을 푼 폴더를 고르세요. 이름에 faces가 들어가기도 해요.</div>';
       }
     }
     c.innerHTML = h;

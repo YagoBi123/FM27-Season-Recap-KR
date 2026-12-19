@@ -42,7 +42,7 @@
     squad: ['한눈에: 오늘 먼저 챙길 선수 · 부상 · 라커룸', '선수: 목록 · 베스트 11 · 출전 시간', '전술 · 스쿼드 플랜(뎁스 · 계약 · 주급) · 훈련 · 아카데미'],
     buy: ['스카우팅에서 후보 찾기 · 비교, 시장 현황에서 나온 선수와 제의 보기', '다음 시즌 준비: 누가 남고 떠나는지 · 비는 자리 · 여름 할 일', '이적 장부: 사고판 기록 · 성적표 · 이적 일기'],
     rec: ['기록 로비: 오늘의 기억 · 커리어 숫자 · 기록 바로가기', '시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 통산 순위 · 시즌 비교'],
-    play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
+    play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '꾸미기 상점 열기']
   };
   var HOWQ = {
     today: [['keep-open', '계속 켜 둬야 해요?'], ['need-ai', 'AI 꼭 필요해요?'], ['menu', '뭐가 어디 있어요?']],
@@ -558,7 +558,7 @@
   function tour() {
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); if (localStorage.getItem('yagobi.welcome') === 'show') return; } catch (e) { return; }   // welcome-v1: a new user never had the old menu
     var t = document.createElement('div'); t.id = 'v6tour'; t.setAttribute('role', 'dialog');
-    t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
+    t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '야고비 6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
     document.body.appendChild(t);
   }
   function layout() { try { return localStorage.getItem('yagobi.layout') === 'lite' ? 'lite' : 'yg'; } catch (e) { return 'yg'; } }
@@ -666,7 +666,7 @@
       b.title = REL ? '예전 메뉴(왼쪽 긴 목록)로 돌아가요. 다시 누르면 방 6개로. 기록·설정은 그대로예요.' : '야고비 6 미리보기: 메뉴를 방 6개로 바꿔 봐요. 다시 누르면 지금 메뉴로 돌아가요. 기록·설정은 그대로예요.';
       anchor.parentNode.insertBefore(b, anchor.nextSibling);
     }
-    var o = on(); b.classList.toggle('on', o); var label = REL ? (o ? '예전 메뉴로' : '야고비 6 으로') : (o ? '6 미리보기 켜짐' : '6 미리보기');
+    var o = on(); b.classList.toggle('on', o); var label = REL ? (o ? '예전 메뉴로' : '야고비 6 으로') : (o ? '야고비 6 미리보기 켜짐' : '6 미리보기');
     if (b.textContent !== label) b.textContent = label;
     var mw = $('v6more'); if (!o && mw && b.closest('#v6more')) mw.parentNode.insertBefore(b, mw);
     more();

@@ -158,7 +158,7 @@
           + '<div class="sq-act"><button type="button" class="' + (inCmp ? 'on' : '') + '" data-sqcmp="' + esc(pl.key) + '" title="비교에 ' + (inCmp ? '들어 있어요' : '넣기') + '">⚖️</button><button type="button" class="' + (b && b.st !== 'watch' ? 'on' : '') + '" data-sqboard="' + esc(pl.key) + '" title="' + (stg ? '영입 보드: ' + stg[1] + (b.st === 'watch' ? ' · 누르면 스카우팅으로' : '') : '영입 보드에 넣기') + '">' + (stg && b.st !== 'watch' ? stg[2] : '📋') + '</button></div>'
           + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score) : '<b>' + Math.round(r.score) + '</b>') + '<small>' + (r.prefN ? '선호 ' + r.prefHit + '/' + r.prefN : anyOn ? '맞춤 점수' : '종합') + '</small></div></div>';
       }).join('') + (rows.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 8) + '명)') + '</button>' : '')
-        : '<p class="empty">조건에 맞는 선수가 없어요. 필수를 선호로 바꾸거나 칩을 줄여 보세요.' + (total ? '' : ' 이 포지션 선수가 명단에 없어요.') + '</p>')
+        : '<p class="empty">검색 결과가 없어요. ‘필수’를 ‘선호’로 바꾸거나 검색 조건을 줄여 보세요.' + (total ? '' : ' 현재 명단에 이 포지션을 맡을 선수가 없어요.') + '</p>')
       + (cmp.filter(function (k) { return k !== '-'; }).length ? '<button type="button" class="ghost sq-gocmp" data-sctab="cmp">⚖️ 비교 보기 (' + cmp.filter(function (k) { return k !== '-'; }).length + '명)</button>' : '') + '</div>';
     var picked = tr.filter(function (t) { return q.t[t[0]]; });
     var ours = M.mine.filter(function (x) { return x.groups.indexOf(q.pos) >= 0 && x.attrs; }).map(function (x) {

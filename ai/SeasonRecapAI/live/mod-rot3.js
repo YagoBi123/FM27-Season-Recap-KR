@@ -123,8 +123,8 @@
     var line = function (M, n, p, isB) { var tag = M.incoming[n] ? '↔ ' + ln(M.incoming[n].for.p.name) + (X.iss[n] ? ' · 출전 불만' : '') : X.iss[n] ? '출전 불만' : (function () { var r = (M.rested || []).filter(function (t) { return cn(t.x.p.name) === n; })[0]; return r ? r.why : ''; })();
       return '<tr>' + nm(p, tag) + fx.map(function (g, i) { return cell(M.G[i][n], isB && i === R); }).join('') + '</tr>'; };
     var same = X.XI.length - Object.keys(namesA).filter(function (n) { return X.XI.some(function (x) { return cn(x.p.name) === n; }); }).length;
-    rows += '<tr class="pl"><td colspan="' + (fx.length + 1) + '">A안 · 주전 그대로 (' + same + '명은 3경기 다 선발)</td></tr>';
-    var kA = Object.keys(namesA); rows += kA.length ? kA.slice(0, 6).map(function (n) { return line(X.A, n, namesA[n], false); }).join('') : '<tr><td colspan="' + (fx.length + 1) + '" class="b" style="text-align:left">바뀌는 선수 없음 · 11명이 3경기 다 뛰어요</td></tr>';
+    rows += '<tr class="pl"><td colspan="' + (fx.length + 1) + '">A안 · 주전 그대로 (' + same + '명은 ' + fx.length + '경기 다 선발)</td></tr>';
+    var kA = Object.keys(namesA); rows += kA.length ? kA.slice(0, 6).map(function (n) { return line(X.A, n, namesA[n], false); }).join('') : '<tr><td colspan="' + (fx.length + 1) + '" class="b" style="text-align:left">바뀌는 선수 없음 · ' + same + '명이 ' + fx.length + '경기 다 뛰어요</td></tr>';
     if (B) {   // B안은 A안과 다른 줄만 (못 뛰는 선수 · 그 대체는 A안에 이미 있다): 쉬는 주전 → 그 자리에 나오는 선수
       var diff = Object.keys(namesB).filter(function (n) { return fx.some(function (g, i) { return (B.G[i][n] || '') !== (X.A.G[i][n] || ''); }); });
       diff.sort(function (a, b) { var r = function (n) { return B.G[R][n] === 'rest' ? 0 : 1; }; return r(a) - r(b); });
@@ -133,11 +133,11 @@
     var same2 = same;
     var lowC = X.XI.map(function (x) { return x.p; }).filter(function (p) { return p.cond != null; }).sort(function (a, b) { return a.cond - b.cond; })[0];
     var issIn = function (M) { return Object.keys(M.incoming).filter(function (n) { return X.iss[n]; }).map(function (n) { return ln(M.incoming[n].p.name); }); };
-    var aTxt = '<b>A안</b>' + (lowC ? (lowC.cond >= 90 ? '<span class="g">주전 체력 ' + lowC.cond + '% 이상 · 무리 없어요</span>' : '<span class="w">가장 지친 ' + esc(ln(lowC.name)) + ' 체력 ' + lowC.cond + '%로 3경기</span>') : '주전 ' + same + '명이 ' + fx.length + '경기 연속 선발')
+    var aTxt = '<b>A안</b>' + (lowC ? (lowC.cond >= 90 ? '<span class="g">주전 체력 ' + lowC.cond + '% 이상 · 무리 없어요</span>' : '<span class="w">가장 지친 ' + esc(ln(lowC.name)) + ' 체력 ' + lowC.cond + '%로 ' + fx.length + '경기</span>') : '주전 ' + same + '명이 ' + fx.length + '경기 연속 선발')
       + (function () { var inX = {}; X.XI.forEach(function (x) { inX[cn(x.p.name)] = 1; }); var L = Object.keys(X.iss).filter(function (n) { return !inX[n] && !X.A.incoming[n]; }); return L.length ? '<br><span class="w">출전 불만 ' + L.map(ln).slice(0, 2).map(esc).join(' · ') + ' 계속 벤치</span>' : ''; })();
     var bTxt = B ? '<b>B안</b><span>' + esc(fx[R].opp) + '전에 ' + B.rested.length + '명 쉼 (' + B.rested.map(function (t) { return esc(ln(t.x.p.name)); }).join(' · ') + ')</span>'
       + (fx[R + 1] ? '<br><span class="g">' + esc(fx[R + 1].opp) + '전에 쉬고 나와요</span>' : '') + (issIn(B).length ? '<br><span class="g">' + esc(issIn(B).join(' · ')) + ' 출전 불만 줄일 기회</span>' : '')
-      : '<b>B안</b><span>' + (X.best < 0 ? '세 경기 다 중요한 경기라 쉬어 가기 좋은 경기가 없어요.' : '이번 ' + fx.length + '경기는 쉬어 갈 이유가 적어요 (지친 주전이 없고 간격도 넉넉해요).') + '</span>';
+      : '<b>B안</b><span>' + (X.best < 0 ? (fx.length === 3 ? '세 경기 모두 중요해서 주전에게 휴식을 주기 어렵겠어요.' : '두 경기 모두 중요해서 주전에게 휴식을 주기 어렵겠어요.') : '이번 ' + fx.length + '경기는 쉬어 갈 이유가 적어요 (지친 주전이 없고 간격도 넉넉해요).') + '</span>';
     var why = B ? (X.cupR ? fx[R].comp + ' 경기' : '앞뒤 간격 ' + (X.gaps[R] != null ? X.gaps[R] + '일' : '짧음')) : '';
     var say = B ? '쉬어 가기 좋은 경기는 <b>' + esc(fx[R].opp) + '전</b>이에요 (' + esc(why) + ').' : '다음 ' + fx.length + '경기는 주전 그대로 가도 괜찮아 보여요.';
     return '<div class="card rt3"><h3>🔄 다음 ' + fx.length + '경기 선발 계획<small>가장 많이 쓴 선발 기준 · 바뀌는 선수만</small></h3><p class="rt3-say">🧑‍💼 ' + say + '</p>'

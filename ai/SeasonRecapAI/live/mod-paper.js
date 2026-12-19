@@ -94,14 +94,14 @@
     var winP = odds ? Math.round(odds.win * 100) : null;
     // headline by tone
     var H = {
-      calm: [us + ', ' + opp + ' 상대로 ' + (winP != null && winP >= 50 ? '승점 3점 사냥' : '시험대'), '“' + shortName(star && star.name) + '이 열쇠” ' + opp + '전 D-1'],
-      hope: ['새 시즌의 막이 오른다', us + ', 첫 단추는 ' + opp],
-      drama: ['마지막 90분, 모든 것이 걸렸다', us + ' 운명의 날'],
-      taunt: [opp + '? 이번엔 우리 차례다', '도시의 주인을 가리는 밤'],
-      glory: ['트로피까지 단 한 경기', us + ', 역사의 문 앞에 서다'],
-      grand: ['유럽의 밤이 밝는다', us + ', 대륙 무대에서 ' + opp + '와 격돌'],
+      calm: [us + ', ' + opp + ' 상대로 ' + (winP != null && winP >= 50 ? '승리 도전' : '시험대'), '“' + shortName(star && star.name) + '이 열쇠” ' + opp + '전 D-1'],
+      hope: ['새 시즌, 첫 휘슬을 기다리며', us + ', 첫 단추는 ' + opp],
+      drama: ['정규 시즌 마지막 경기, 어떤 마침표를 찍을까', us + ' 운명의 날'],
+      taunt: [opp + '? 이번엔 우리 차례다', '라이벌전, 자존심을 건 한판'],
+      glory: ['우승컵을 향한 결승 무대', us + ', 역사의 문 앞에 서다'],
+      grand: ['대륙 무대에 오르다', us + ', 대륙 무대에서 ' + opp + '와 격돌'],
       grim: [ed === 'crisis' ? '더는 물러설 곳이 없다' : '생존을 건 한 판', us + ', 벼랑 끝 ' + opp + '전'],
-      party: [((+s.winRun) || 3) + '연승, 멈출 생각이 없다', us + ' 질주의 다음 희생양은 ' + opp]
+      party: [((+s.winRun) || 3) + '연승, 멈출 생각이 없다', us + ' 연승 행진의 다음 상대는 ' + opp]
     };
     var headline = pickR(rnd, H[E.tone] || H.calm);
     try { var PLv = Y.mods.plot && Y.mods.plot.voice ? Y.mods.plot.voice(d, g) : null; if (PLv && PLv.paper && E.tone !== 'glory' && E.tone !== 'drama') headline = PLv.paper; } catch (e) { }   // plot-v1: 오늘의 줄거리 1번이 1면 헤드라인
@@ -163,14 +163,14 @@
       if (!strong.length) {
         try {
           if (rec) { var S3 = (mh2 ? rec.aStats : rec.hStats) || {}, xg3 = +S3.ExpectedGoals, sh3 = +S3.Shots || +S3.TotalShots || 0, co3 = +S3.Corners || 0;
-            if (xg3 >= 1.2) strong.push('지난 맞대결 xG ' + xg3.toFixed(2) + ' · 기회를 꽤 만들었어요');
-            if (co3 >= 5) strong.push('세트피스 주의 · 지난 맞대결 코너킥 ' + co3 + '개');
-            if (sh3 >= 12 && strong.length < 2) strong.push('지난 맞대결 슈팅 ' + sh3 + '개'); }
+            if (xg3 >= 1.2) strong.push('지난 맞대결 상대 기대 득점 ' + xg3.toFixed(2) + ' · 기회를 꽤 만들었어요');
+            if (co3 >= 5) strong.push('세트피스 주의 · 직전 경기에서 상대가 얻은 코너킥 ' + co3 + '개');
+            if (sh3 >= 12 && strong.length < 2) strong.push('지난 맞대결 상대 슈팅 ' + sh3 + '개'); }
           if (strong.length < 2 && g && g.opp && Y.recordMatches) { var H3 = (Y.recordMatches(d) || []).filter(function (m) { return m && m.opp === g.opp && m.ga != null && !/친선|friendly/i.test(m.comp || ''); });
-            var ga3 = H3.reduce(function (t, m) { return t + (+m.ga || 0); }, 0); if (H3.length >= 2 && ga3 / H3.length >= 1.4) strong.push('우리 상대로 경기당 ' + (ga3 / H3.length).toFixed(1) + '골 (' + H3.length + '경기)'); }
+            var ga3 = H3.reduce(function (t, m) { return t + (+m.ga || 0); }, 0); if (H3.length >= 2 && ga3 / H3.length >= 1.4) strong.push('친선을 뺀 우리 팀과의 맞대결에서 경기당 ' + (ga3 / H3.length).toFixed(1) + '골 (' + H3.length + '경기)'); }
           if (!strong.length && op && +op.played > 0 && +op.played < 4) strong.push('시즌 초반 ' + op.played + '경기 · 경기당 ' + gfp.toFixed(1) + '골 (아직 표본이 적어요)');
-          if (!strong.length && !op) strong.push('다른 리그 팀이라 순위표 기록이 없어요 · 주의할 선수를 보세요');
-          if (!strong.length && op && !(+op.played > 0)) strong.push('아직 리그 경기가 없어요 · 주의할 선수를 보세요');   // opp-zero-v1
+          if (!strong.length && !op) strong.push('상대 순위는 확인되지 않습니다. 주목할 선수를 살펴보세요.');
+          if (!strong.length && op && !(+op.played > 0)) strong.push('상대의 리그 경기 기록이 없습니다. 주목할 선수를 살펴보세요.');   // opp-zero-v1
         } catch (eM) { }
       }
       oppInfo = { row: op, strong: strong.slice(0, 3), weak: weak.slice(0, 3), men: oppMen, rec: rec };
@@ -223,7 +223,7 @@
       worry: ['수비 라인 너무 불안한데…', '부상자 복귀 언제야', opp + ' 상대로 비기기만 해도 다행'],
       taunt: [opp + ' 팬들 내일 조용해질 듯', '더비는 이기는 게 전부다', '내일 시내 술집은 우리 차지'],
       grim: ['이번에도 지면 진짜 끝이다', '선수들 제발 정신 차려', '그래도 끝까지 응원한다'],
-      party: ['연승 몇 개까지 가냐 ㅋㅋ', '요즘 축구 볼 맛 난다', '감독님 재계약 해 주세요']
+      party: ['몇 연승까지 갈까 ㅋㅋ', '요즘 축구 볼 맛 난다', '감독님 재계약 해 주세요']
     };
     var keys = ed === 'derby' ? ['taunt', 'taunt', 'hope', 'worry'] : ed === 'crisis' || ed === 'survival' ? ['grim', 'grim', 'worry', 'hope'] : ed === 'party' ? ['party', 'party', 'hope', 'hope'] : (winP != null && winP < 35) || mood < 40 ? ['worry', 'worry', 'hope', 'hope'] : ['hope', 'hope', 'worry', 'hope'];
     var handles = ['@원정석3열', '@시즌권17년차', '@새벽축구러', '@유스덕후', '@전술노트', '@북쪽스탠드'], hs = Math.floor(rnd() * 6), left = {};

@@ -145,7 +145,7 @@
     many(main,':scope > .st-sec').forEach(s=>b.appendChild(s));
     main.appendChild(b);
     const title=document.createElement('div');title.className='sv-head';
-    title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'추천값으로 되돌리기</button>';
+    title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'권장 설정으로 복원</button>';
     const home=document.createElement('div');home.className='sv-home';
     const hero=(k,tag,desc)=>'<button type="button" data-sv-go="'+k+'" class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+pitch(k==='fm')+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
     home.innerHTML='<div class="sv-duo">'+hero('web','야고비가 FM 위에 창을 따로 띄웁니다.','팬 채팅, 비서 자막, 선수 기록 판, 위쪽 정보창의 위치와 크기를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시합니다.','선수 기록 판의 열과 득점자 카드 등 표시할 항목을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
@@ -286,7 +286,7 @@
         if(!s)return;
         const hidden=mini&&key!=='goal'||normal&&!['pp','on','goal'].includes(key);
         const reason=!n.checked?'':only?'FM 안에 표시 중이라 별도 창은 숨깁니다.':
-          hidden?(mini&&key==='cap'?'최소 모드는 긴급 자막만 허용합니다.':(mini?'최소':'기본')+' 모드에서 숨김'):
+          hidden?(mini&&key==='cap'?'최소 모드에서는 긴급 자막만 보여요.':(mini?'최소':'기본')+' 모드에서 숨김'):
           key==='gslive'&&strip&&!strip.checked?'골 순간 띠를 켜면 위쪽 정보창도 볼 수 있어요.':'';
         let r=one(label,'.sv-reason');
         if(!r&&reason){r=document.createElement('div');r.className='sv-reason';s.after(r)}
@@ -997,7 +997,7 @@
         '<header><b id="sv2-reset-heading"></b><p></p></header><div></div>' +
         '<footer><span role="status"></span><button type="button" autofocus>취소</button><button type="button" data-sv-apply>되돌리기</button></footer>';
       var list = d.querySelector('div'), cancel = d.querySelector('button'), apply = d.querySelector('[data-sv-apply]'), text = d.querySelector('[role="status"]');
-      d.querySelector('header b').textContent = details[0] + ' · 추천값으로 되돌리기';
+      d.querySelector('header b').textContent = details[0] + ' · 권장 설정으로 복원';
       try { data = plan(group); } catch (e) { data = {rows: [], error: true}; }
       d.querySelector('p').textContent = details[1] + (data.skip ? ' 설정이 불명확하거나 연동된 일부 항목은 제외했습니다.' : '');
       function selected() { return data.rows.filter(function (r) { return r.input.checked; }); }

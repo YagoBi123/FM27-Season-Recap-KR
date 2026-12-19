@@ -47,7 +47,7 @@
       { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
       { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수, 나간 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
       { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
-      { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 성공 · 실패 (기본 꺼짐: FM 경기 화면에 이미 나와요)', defOn: false, pl: [] },
+      { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 킥 결과도 표시 (FM에 기본 표시돼 야고비에서는 꺼짐)', defOn: false, pl: [] },
     ] },
     { title: '경기 전 · 하프타임 · 끝', fold: 'phase', items: [
       { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
@@ -72,7 +72,7 @@
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
     ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요'],
-    ['bottom', 'FM 아래 선수 줄 자동 숨김', '경기 중 숨기고 화면 아래에 마우스를 대면 다시 표시합니다.']   // fm-bottom-v1 (jacob 12-14 16:32)
+    ['bottom', 'FM 아래 선수 줄 자동 숨김', '경기 중에는 숨겨요. 마우스 포인터를 화면 아래로 옮기면 다시 보여요.']   // fm-bottom-v1 (jacob 12-14 16:32)
   ];
   var FMB_OPTS = [['cover', 'FM 자리에 우리 판 (기본)'], ['hide', 'FM 판만 숨기기'], ['both', '둘 다 보기']];
 
@@ -392,14 +392,14 @@
     var panel = OV_EL && OV_EL.dataset.sv2Panel;
     var match = Y.state && Y.state.data && Y.state.data.liveMatch;
     var name = '표시 대기', why = '경기 상황과 항목별 조건에 따라 표시됩니다.';
-    if (panel === 'off') { name = '결산 창 꺼짐'; why = 'FM 안 그래픽도 함께 꺼집니다.'; }
-    else if (!READ_OK) { name = '연결 대기'; why = '현재 설정을 확인할 수 없어 미리보기만 보여줍니다.'; }
+    if (panel === 'off') { name = '결산 창 꺼짐'; why = 'FM 안에 표시되는 야고비 그래픽도 함께 꺼져요.'; }
+    else if (!READ_OK) { name = '연결 대기'; why = '현재 설정을 확인할 수 없어 미리보기만 표시해요.'; }
     else if (TXT_OFF) { name = '실험 파일에서 꺼짐'; why = '설정이 켜져 있어도 FM 안에는 표시되지 않습니다.'; }
     else if (!CFG.on) { name = '전체 꺼짐'; why = '항목별 선택은 그대로 남습니다.'; }
     else if (!TXT_ON) { name = '실험 파일 확인 필요'; why = '이 설정만으로는 경기 그래픽을 켤 수 없습니다.'; }
     else if (panel !== 'on') { name = '결산 창 확인 대기'; why = '결산 창이 켜져 있어야 표시됩니다.'; }
     else if (match && match.infm === true) {
-      name = 'FM 안 표시 감지'; why = '실제 표시 항목은 경기 상황과 파일 설정에 따라 달라집니다.';
+      name = 'FM 안에서 표시 중'; why = '실제 표시 항목은 경기 상황과 파일 설정에 따라 달라집니다.';
     }
     var enable = !CFG.on && (TXT_ON || masterEdited) && !TXT_OFF && READ_OK;
     node.innerHTML = '<b>' + name + '</b><small>' + why + '</small>' +
@@ -601,7 +601,7 @@
 
   var LAST_SAVED = '', pendingSizes = new Set(), pendingPlaces = new Set(), saving = false;
   function scheduleSave(resetId) {
-    if (!READ_OK) { setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
+    if (!READ_OK) { setStatus('연결을 기다리고 있어요. 연결되면 다시 저장하세요.'); return; }
     if (!onlySet()) applyWebCoexist();
     if (resetId) pendingPlaces.add(resetId);
     if (SAVE_T) clearTimeout(SAVE_T);
@@ -704,7 +704,7 @@
           render();
         }
         setStatus(error.message === 'size' ? '설정 용량이 8KB를 넘었어요' :
-          error.message === 'conflict' ? 'FM에서 설정이 바뀌었어요. 다시 선택해 주세요.' : '⚠ 저장 실패 · 연결을 확인해 주세요');
+          error.message === 'conflict' ? 'FM에서 설정이 바뀌었어요. 새 설정을 확인하고 원하는 값을 다시 고르세요.' : '⚠ 설정을 저장하지 못했어요. FM 연결을 확인하세요.');
       });
   }
 
@@ -1192,7 +1192,7 @@
     var t = e.target; if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
     if (t.getAttribute('data-ifs-setchat')) {
-      if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결 대기 · 저장하지 않았습니다.'); return; }
+      if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결을 기다리고 있어요. 연결되면 다시 저장하세요.'); return; }
       styleOps.push(!!t.checked);
       changeStyle(CFG, !!t.checked);
       scheduleSave();
