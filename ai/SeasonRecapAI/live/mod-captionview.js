@@ -31,21 +31,31 @@
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), ev = null, now = Date.now();
-    if (m && state.capMid !== mcId(m)) { state.capMid = mcId(m); state.capOld = []; state.capEv = null; state.capSaid = {}; }
+    if (m && state.capMid !== mcId(m)) { state.capMid = mcId(m); state.capOld = []; state.capEv = state.capSeq = state.capEmptyAt = null; state.capSaid = {}; }
     try { localStorage.setItem('yagobi.capalive', String(now)); } catch (e) { } // tells the main panel a caption window exists (older Yagobi.exe has none)
     // v5.18.5: the caption no longer thinks up lines of its own (each window talking gave different words for one
     // goal). It shows what the 비서 just said in the app or the panel, from the shared feed.
     // cap-solo-v1 (FM코리아 5.25.10 hotfix, also in 6): with the chat window off, no window but the held-back app made the
     // 비서's lines, so the caption stayed empty; the caption window then runs the 비서 itself (shared feed keeps it in step).
-    var reduced = !ovAllows('cap');
-    if (live && (reduced || !ovCfg().on)) { try { coachMatchTick(d); } catch (e) { } }
-    try { var fd = loadJson('yagobi.cofeed', null); if (!reduced && fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000 && !gsBusy(d) && !(fjAll() && gwOnNow())) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
+    var reduced = !ovAllows('cap'), disabled = capOffX(), local = null;
+    var fc = loadJson('yagobi.fanchat', {}) || {};
+    // The chat panel switch and its two fan switches are independent.
+    if (live && !disabled && (reduced || !ovCfg().on || fc.on === false || fc.ov === false)) {
+      try { local = coachMatchTick(d); } catch (e) { }
+    }
+    var fd = loadJson('yagobi.cofeed', null);
+    if (live && !reduced && !disabled && !gsBusy(d) && !(fjAll() && gwOnNow())) {
+      if (fd && fd.ev && fd.id === state.capMid && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000) {
+        state.capSeq = fd.seq;
+        ev = fd.ev;
+      } else if (local) ev = local; // the shared cache can be full or unavailable
+    }
     // A game-minute jump or a major incident also closes a reply in always-on mode.
     if (state.capEv && state.capEv.reply && (!live || !coReplyLive(m, state.capEv.reply))) state.capEv = null;
     if (ev && ev.reply && (!live || !coReplyLive(m, ev.reply))) ev = null;
     // cap-once-v1 (버밍엄 더비전 2/2: the 32' card came back at half time from another window's feed): a line shown once this match is not shown again
     if (ev && state.capSaid && state.capSaid[ev.text]) ev = null; if (ev && ev.text) (state.capSaid = state.capSaid || {})[ev.text] = 1;
-    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv && !state.capEv.reply) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { reply: ev.reply, chips: ev.chips, text: ev.text, id: ev.id, pr: ev.pr, k: ev.k, when: ev.when, at: now, cat: coCatOf(ev), tone: ev.tone, nx: ev.nx, catLbl: coCatLbl(ev), h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
+    if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv && !state.capEv.reply) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { goal: ev.goal, reply: ev.reply, chips: ev.chips, text: ev.text, id: ev.id, pr: ev.pr, k: ev.k, when: ev.when, at: now, cat: coCatOf(ev), tone: ev.tone, nx: ev.nx, catLbl: coCatLbl(ev), h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
     // v5.18.5 (jacob: "경기중 비서 계속 켜놓는 옵션없나?"): the caption follows '자막 시간' (7 / 15 / 30 s) like the panel
     // did; it used to stay a fixed 8 s. '항상 유지' keeps the 비서 on screen the whole match: the last thing said (dimmed
     // once it is old), or a quiet line before the first one.
@@ -67,7 +77,6 @@
     root.classList.toggle('empty', capEmpty);
     if (show && !state.ovMove && E && (coLevel(coachCfg(), E.id || E.k, E.pr) === 'off' ||
         (/^(ack|res):/.test(E.id) && (coBreak(m) || mcMinute(m) >= 90)))) show = false;
-    if (show && E && E.text && E.k !== 'idle' && !capEmpty && now - E.at < (E.hold || 0)) ovCapBeat(E.text);   /* cap-once-fm-v1 */
     root.classList.toggle('full', ovCfg().capLen === 'full');   // cap-len-v1c: '자세히' lifts the 2-3 line clamp
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
     // v5.18.5c: after the final whistle (FM's full-time and team-talk screens) the 비서 steps away like the panel does:
@@ -85,12 +94,15 @@
     // small and dim without the photo, each until its own time is up (or all match with '항상 유지').
     // v5.18.7 (FM's team talk covered by a 6–8 line stack): while the clock stands with FM's talk screen up (no overview,
     // no highlight, no play), the caption shrinks to the newest line's first sentence, without the older lines.
-    var talk = !!(m && live && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.capCkAt || now) > 3000) && !state.ovMove;
+    // A pause in open play has the same flags as a team talk. Require a break too.
+    var talk = !!(m && live && coBreak(m) && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.capCkAt || now) > 3000) && !state.ovMove;
     root.classList.toggle('talk', talk);
     // legends QA 12-03 (jacob's rule: no 비서 on FM's team-talk screens): it sat over the reactions column, so it now steps away.
     if (talk) show = false;
     if (live && !state.ovMove && fmTac && fmTac(now)) show = false;   // fp-hide-v1 (PC kc43: the 비서 stayed over FM's quick tactics / 경기 설정 card)
-    if (capPinHost() && !state.ovMove) show = false;
+    if (!state.ovMove && (disabled || capPinHost() || (E && E.goal && !capWorthy(E)))) show = false;
+    // A hidden caption must not tell the other displays that it owns this line.
+    if (show && E && E.text && E.k !== 'idle' && !capEmpty && now - E.at < (E.hold || 0)) ovCapBeat(E.text, E.goal);
     var olds = '';
     // v5.18.8: one caption at a time (stacked bubbles covered the 3D view), so the older lines are no longer drawn.
     var bsv = bsvOn(), cLbl = show && bsv && E && E.k !== 'idle' && E.k !== 'empty' && E.k !== 'move' ? (E.catLbl || coCatLbl(E)) : '';

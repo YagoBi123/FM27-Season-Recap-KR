@@ -60,8 +60,8 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 .cl-card .cl-main {flex:1; min-width:0}
 .cl-card .cl-top {display:flex; align-items:center; gap:4px 8px; flex-wrap:wrap; min-width:0; margin:0 0 5px}
 .cl-card .cl-name {font-size:13px; font-weight:850; color:#fff}
-.cl-card .cl-tag {color:var(--cl-tone); font-weight:800; font-size:12px}
-.cl-card .cl-minute {font-size:12px; font-weight:700; color:#afbed1}
+.cl-card .cl-tag {color:var(--cl-tone); font-weight:800; font-size:13px}
+.cl-card .cl-minute {font-size:13px; font-weight:700; color:#afbed1}
 :is(.cl-card,.ovf-pin.skn) .cap-acts {display:inline-flex!important; flex:none; gap:3px; margin:0 0 0 auto; position:static!important; opacity:1!important}
 :is(#ovRoot,.co-cappv) :is(.cl-card,.ovf-pin.skn) .cap-acts :is(.cap-qbtn,.cap-gear) {
   display:inline-grid!important; place-items:center; pointer-events:auto; cursor:pointer;
@@ -72,15 +72,15 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 }
 :is(#ovRoot,.co-cappv) :is(.cl-card,.ovf-pin.skn) .cap-acts button:is(:hover,:focus-visible,.on) {outline:1px solid var(--cl-gold); background:#654619!important; color:white!important}
 .cl-card .cl-body {min-width:0; position:relative}
-.cl-card .cl-text {font-size:calc(var(--cl-type) * var(--cl-f)); line-height:1.37; font-weight:650; color:var(--cl-ink); word-break:keep-all; text-wrap:pretty; overflow-wrap:anywhere}
+.cl-card .cl-text {font-size:max(13px,calc(var(--cl-type) * var(--cl-f))); line-height:1.37; font-weight:650; color:var(--cl-ink); word-break:keep-all; text-wrap:pretty; overflow-wrap:anywhere}
 .cl-card .cl-text .con {color:var(--cl-gold); font-weight:850; font-style:normal}
-.cl-card .cl-follow {color:var(--cl-ink); margin-top:5px; font-size:max(12px,calc(var(--cl-type)*var(--cl-f)*.86)); line-height:1.42; font-weight:580}
+.cl-card .cl-follow {color:var(--cl-ink); margin-top:5px; font-size:max(13px,calc(var(--cl-type)*var(--cl-f)*.86)); line-height:1.42; font-weight:580}
 .cl-card .cl-follow .con {font-style:normal; font-weight:780}
 .cl-card .cl-body>.cl-reply {color:var(--cl-ink); margin:6px 0 0}
 .cl-card .cl-facts {display:flex; flex-wrap:wrap; gap:4px; margin-top:6px}
 :is(#ovRoot,.co-cappv) .cl-card .cl-facts>* {
   display:block!important; padding:2px 7px!important; background:#223047!important; border-radius:5px;
-  color:#d5dfed!important; font-weight:700; font-family:inherit; font-size:12px!important; line-height:1.35;
+  color:#d5dfed!important; font-weight:700; font-family:inherit; font-size:13px!important; line-height:1.35;
   max-width:100%!important; margin:0!important; border:0!important; white-space:normal!important; overflow-wrap:anywhere
 }
 .cl-card .cl-facts .con {color:#fff; font-weight:850; font-style:normal}
@@ -104,7 +104,7 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 .cl-a .cl-photo {border-radius:4px 0 0 4px}
 .cl-a .cl-photo:after {content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent 55%,#101b2e)}
 .cl-a .cl-main {align-self:stretch; position:relative; padding:8px 14px 11px 12px; border-left:4px solid #f2b134; display:flex; flex-direction:column; justify-content:center}
-.cl-a .cl-name {font-size:12px; color:#ffc154; border-right:1px solid #475569; padding-right:9px}
+.cl-a .cl-name {font-size:13px; color:#ffc154; border-right:1px solid #475569; padding-right:9px}
 .cl-a .cl-tag:before {content:""; display:inline-block; width:7px; height:7px; background:var(--cl-tone); margin-right:6px; border-radius:1px}
 .cl-a .cl-main:after, .cl-d .cl-body:after {content:""; position:absolute; height:2px; left:0; right:0; bottom:0;
   background:linear-gradient(90deg,var(--cl-tone) var(--cl-left,100%),transparent 0)}
@@ -131,9 +131,9 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 .cl-small.cl-d {gap:10px; --cl-base:52px}
 .cl-small.cl-d .cl-body {padding:6px 9px 9px}
 .cl-small.cl-c {--cl-base:32px; --cl-type:13.5px; gap:6px; padding:4px 8px 4px 4px}
-.cl-small.cl-c .cl-tag {padding:2px 6px; font-size:12px}
+.cl-small.cl-c .cl-tag {padding:2px 6px; font-size:13px}
 .cl-small.cl-c .cl-facts {gap:3px}
-.cl-small.cl-c .cl-minute {font-size:12px}
+.cl-small.cl-c .cl-minute {font-size:13px}
 
 /* For longer ticker lines keep the badge near the photo and give the copy the full remaining width. */
 .cl-c.cl-long {display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:2px 8px; align-items:center}
@@ -148,21 +148,21 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 /* Keep the fan's question separate from the answer and both evidence chips. */
 .cl-reply {
   display:flex; flex-wrap:wrap; align-items:center; gap:3px 7px; width:100%; min-width:0; margin:0 0 4px;
-  font:650 12.5px/1.4 "Malgun Gothic",sans-serif; letter-spacing:normal; text-shadow:none
+  font:650 13px/1.4 "Malgun Gothic",sans-serif; letter-spacing:normal; text-shadow:none
 }
 .cl-reply .cl-link {background:#243449; color:#ffd276; padding:1px 6px; font-weight:800; border-radius:5px; white-space:nowrap}
 .cl-reply :is(.cl-nick,.cl-question), .cl-answer {max-width:100%; word-break:keep-all; white-space:normal; overflow-wrap:anywhere}
 .cl-reply .cl-nick {font-weight:800}
 .cl-reply .cl-question {opacity:.9}
-.cl-small .cl-reply, .ovf-pin .cl-reply {font-size:12px; gap:2px 5px}
+.cl-small .cl-reply, .ovf-pin .cl-reply {font-size:13px; gap:2px 5px}
 .cl-answer {display:block}
 .cl-skin-facts {display:flex; gap:4px; flex-wrap:wrap; margin-top:4px}
-.cl-skin-facts>span {border:1px solid currentColor; padding:1px 6px; border-radius:5px; font-size:12px}
+.cl-skin-facts>span {border:1px solid currentColor; padding:1px 6px; border-radius:5px; font-size:13px}
 .ovf-pin.skn.ovf-capln {flex:none}
 html.overlay #ovRoot.cap.cl-active .cl-card .cap-acts button,
 html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
 .cl-small.cl-c.cl-long {container-type:inline-size}
-.cl-small.cl-c.cl-long .cl-text {font-size:min(calc(var(--cl-type) * var(--cl-f)),max(13px,3.85cqw))}
+.cl-small.cl-c.cl-long .cl-text {font-size:max(13px,min(calc(var(--cl-type) * var(--cl-f)),3.85cqw))}
 
 /* V2 keeps the same event, chips, interactive controls and user size factors. */
 ${setCard} {
@@ -228,6 +228,23 @@ ${setFor('g')} .cl-facts .con, ${setFor('g')} .cl-link {color:var(--yg-assist)!i
 ${setFor('g')}:not(.cl-c)::after {background:linear-gradient(90deg,var(--yg-assist) var(--cl-left,100%),var(--yg-rule) 0)}
 ${setScope('g')} #ovRoot.cap:not(.bsv):not(.skn) .cap-nm b {background:var(--yg-assist)!important}
 
+/* The host follows the measured card, so the container must not depend on the viewport. */
+html.overlay #ovRoot.cap.cl-active, .cl-slot, .co-cappv .cappv.cl-preview {container:coach / inline-size}
+html.overlay.ov-bw body #ovRoot#ovRoot.cap.cl-active {width:clamp(280px,var(--ovbw),var(--ov-limit,900px))!important}
+.cl-card .cl-top>* {min-width:0; max-width:100%; overflow-wrap:anywhere}
+@container coach (max-width:430px) {
+  .cl-card {--cl-size:min(calc(var(--cl-base) * var(--cl-z)),18cqw)}
+  ${setCard}:not(.cl-c) {display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 8px; padding:7px 9px}
+  ${setCard}:not(.cl-c) .cl-main {display:contents}
+  ${setCard}:not(.cl-c) .cl-body {grid-column:1/-1}
+  ${setCard}:not(.cl-c) .cl-photo {width:min(42px,var(--cl-size)); height:min(42px,var(--cl-size))}
+  ${setCard} .cl-top {margin:0; gap:3px 6px}
+  .cl-card.cl-c:not(.cl-long) {display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:3px 5px}
+  .cl-card.cl-c:not(.cl-long) .cl-body {grid-area:2/1/3/5}
+  .cl-card.cl-c :is(.cl-tag,.cl-minute) {max-width:100%; overflow-wrap:anywhere}
+  .cl-card.cl-c.cl-long .cl-photo {grid-row:1}
+  .cl-card.cl-c.cl-long .cl-body {grid-column-start:1}
+}
 /* The old caption engine retains its bubble geometry and mute controls. */
 ${legacy} .cap-row {--capc:var(--yg-key)}
 ${legacy}:is(.st-c,.st-line) .cap-row, ${legacy} .cap-bd>p {
@@ -257,6 +274,10 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
         (q.nick ? '<span class="cl-nick">' + esc(q.nick) + '</span>' : '') +
         (q.question ? '<span class="cl-question">' + esc(q.question) + '</span>' : '') + '</span>';
     }
+    // Preserve the shared event key when reading captions from an older overlay bundle.
+    function schedule(e) {
+      return capShort(e).replace(/(^|[^\d])1일 뒤(?:에)? (?=[^<>\n.]+전(?:이 있어요|\.\s*체력 안배))/g, '$1내일 ');
+    }
     let prevText, prevKind, prevLen, prevCopy;
     function copy(e, cfg) {
       if (prevText !== e.text || prevKind !== e.k || prevLen !== cfg.capLen) {
@@ -264,7 +285,7 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
         // Split plain copy only. Keep initials, scores and decimals intact. The HT
         // formatter and coloured player names can contain nested inline markup.
         const node = document.createElement('template');
-        node.innerHTML = capShort(e).replace(/<br\s*\/?>/gi, '\n');
+        node.innerHTML = schedule(e).replace(/<br\s*\/?>/gi, '\n');
         const raw = (node.content.textContent || '').trim();
         const split = /(?:\n+|(?<!\b[A-Z])[.!?…~]+[”’"']*\s+)(?=\S)/.exec(raw);
         const end = split ? split.index + split[0].length : raw.length;
@@ -361,13 +382,13 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
       h.capReply = function (ev) { return current === ev ? '' : reply(ev); };
       h.capShort = function (ev) {
         const bsv = bsvOn();
-        if (state.ovMove || (!bsv && !ev.reply)) return capShort(ev);
+        if (state.ovMove || (!bsv && !ev.reply)) return schedule(ev);
         // Older captionview copies only a subset of the event. Never borrow another line's chips.
         if (feed && feed.id === state.capMid && feed.seq === state.capSeq && feed.ev.text === ev.text &&
             feed.ev.id === ev.id && !ev.chips && feed.ev.chips) ev.chips = feed.ev.chips;
         if (capSkin() || !bsv) {
           const extra = badges(ev);
-          const answer = ev.reply ? '<span class="cl-answer">' + capShort(ev) + '</span>' : capShort(ev);
+          const answer = ev.reply ? '<span class="cl-answer">' + schedule(ev) + '</span>' : schedule(ev);
           return answer + (extra ? '<span class="cl-skin-facts">' + extra + '</span>' : '');
         }
         current = ev;

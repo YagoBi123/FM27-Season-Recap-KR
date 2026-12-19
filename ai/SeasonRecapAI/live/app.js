@@ -19568,8 +19568,7 @@
   // v5.17.7: the game also puts a minute in a starter's "MatchTime" when he is booked (seen: a yellow at 25' made
   // a starter look substituted). A starter only counts as taken off by it when a substitute came on in the same
   // minute, or he has no yellow card (a red card sends him off anyway).
-  // qs-done-v1: subs sent from 야고비 that FM took (mod-subs). FM's own minutes win; ours fill in when its list has none (a half-time
-  // sub put the man who came on into the eleven's place and left the man taken off at the end, with no minutes).
+  // FM minutes take priority over previously confirmed changes.
   function mcQsKey(m) { return m ? [m.home, m.away, m.date || ''].join('|') : ''; }
   function mcQsDone() { var Q = state._qsDone, m = state.data && state.data.liveMatch && state.data.liveMatch.match; return Q && m && Q.k === mcQsKey(m) && Q.l.length ? Q.l : null; }
   function mcQsFill(list) { var Q = mcQsDone(); if (!Q) return null; var by = {}; (list || []).forEach(function (p) { if (p && p.name) by[cleanName(p.name)] = p; }); var hit = [];
@@ -20128,7 +20127,7 @@
     // The squad's reaction as the game words it (the "reaction" column of the match tactics screen).
     try { var bl = {}, bn = 0; men.forEach(function (p) { if (p.body) { bl[p.body] = (bl[p.body] || 0) + 1; bn++; } }); if (bn >= 5) out.push('선수단 반응은 ' + Object.keys(bl).sort(function (a, b) { return bl[b] - bl[a]; }).slice(0, 3).map(function (k) { return esc(k) + ' ' + bl[k] + '명'; }).join(', ') + '이에요.'); } catch (e) { }
     var ngh = coachNextGame(d, m);
-    if (ngh && ngh.opp && ngh.dd > 0) out.push(ngh.dd <= 4 ? ngh.dd + '일 뒤에 ' + esc(ngh.opp) + '전이 있어요. ' + (diff >= 2 ? '60분쯤 주전부터 쉬게 해 주죠.' : '많이 뛴 선수는 70분 전에 바꿔 주는 게 좋아요.') : '다음 ' + esc(ngh.opp) + '전까지 ' + ngh.dd + '일 남았어요. 오늘은 체력을 아끼지 않아도 돼요.');
+    if (ngh && ngh.opp && ngh.dd > 0) out.push(ngh.dd <= 4 ? (ngh.dd === 1 ? '내일 ' : ngh.dd + '일 뒤에 ') + esc(ngh.opp) + '전이 있어요. ' + (diff >= 2 ? '60분쯤 주전부터 쉬게 해 주죠.' : '많이 뛴 선수는 70분 전에 바꿔 주는 게 좋아요.') : '다음 ' + esc(ngh.opp) + '전까지 ' + ngh.dd + '일 남았어요. 오늘은 체력을 아끼지 않아도 돼요.');
     var plan = diff >= 2 ? '후반 계획: 템포를 조금 낮추고 공을 지키면서, 한 골 더 노리기보다 실점 없이 끝내는 쪽이에요.'
       : diff === 1 ? ((ux != null && tx != null && tx > ux) || (g('TotalShots', 0) != null && g('TotalShots', 1) != null && g('TotalShots', 0) >= 2 * g('TotalShots', 1) && g('TotalShots', 0) - g('TotalShots', 1) >= 4) ? '후반 계획: 한 골 앞서지만 내용은 밀렸어요. 수비 간격부터 좁히고 역습으로 추가 골을 노려요.' : '후반 계획: 지금 하던 대로 가되, 60분 이후엔 지키는 교체를 준비해요.')
       : diff === 0 ? '후반 계획: ' + htDraw(ux, tx, { sh: g('TotalShots', 1), osh: g('TotalShots', 0), sot: g('ShotsOnTarget', 1), osot: g('ShotsOnTarget', 0) })[2]
@@ -20716,7 +20715,7 @@
     var ng = coachNextGame(d, m);
     if (ng && ng.opp && ng.dd > 0 && min >= 30 && !(cur.tipSaid && (cur.tipSaid.save != null || cur.tipSaid.fresh != null || cur.tipSaid.rest != null))) {
       var no = esc(ng.opp), nRow = table.filter(function (r) { return r.team === ng.opp; })[0];
-      if (ng.dd <= 4) add('next', diff >= 2 || min >= 60 ? 68 : 48, [ng.dd + '일 뒤에 ' + no + '전이 있어요. 많이 뛴 선수는 일찍 빼 주는 것도 생각해 봐요.', '다음 ' + no + '전까지 ' + ng.dd + '일뿐이에요. 체력 아낄 수 있을 때 아껴야 해요.'], ng.dd + '일 뒤 ' + ng.opp + '전. 체력 안배.', '다음 경기');
+      if (ng.dd <= 4) add('next', diff >= 2 || min >= 60 ? 68 : 48, [(ng.dd === 1 ? '내일 ' : ng.dd + '일 뒤에 ') + no + '전이 있어요. 많이 뛴 선수는 일찍 빼 주는 것도 생각해 봐요.', '다음 ' + no + '전까지 ' + ng.dd + '일뿐이에요. 체력 아낄 수 있을 때 아껴야 해요.'], (ng.dd === 1 ? '내일 ' : ng.dd + '일 뒤 ') + ng.opp + '전. 체력 안배.', '다음 경기');
       else add('next', 40, ['다음은 ' + ng.dd + '일 뒤 ' + no + '전이에요.' + (nRow && nRow.pos <= 4 ? ' ' + nRow.pos + '위 팀이라, 오늘 기분 좋게 끝내고 가면 좋겠어요.' : ' 쉴 시간은 넉넉해요.'), '오늘 끝나면 ' + no + '전까지 ' + ng.dd + '일 쉬어요. 오늘은 다 쏟아도 돼요.'], '다음 ' + ng.opp + '전 ' + ng.dd + '일 뒤.', '다음 경기');
     }
     // 4. How strong the opponent is (league position, form).

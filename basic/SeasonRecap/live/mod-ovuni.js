@@ -5,8 +5,63 @@
   'use strict';
   var Y = window.YG = window.YG || {}, sent = '', at = 0;
   try { if (!document.getElementById('ovuni-css')) { var st = document.createElement('style'); st.id = 'ovuni-css'; st.textContent = "/* ov-uni-v1 (jacob 12-06 \"셋다 통일시키자\"): fan chat, 비서 caption (A/C/line/📌) and 선수 노트 share one panel look — navy #16121f, line #5a556a, yellow #c77dff. Bought skins keep their own look. Solid colours only (the caption window is colour-keyed); see-through comes from the one window 진하기 setting. */\nhtml.overlay.ovuni:not(.capwin):not(.notewin), html.overlay.ovuni:not(.capwin):not(.notewin) body { background: var(--uin8, #16121f) !important; }\nhtml.overlay.ovuni:not(.capwin):not(.notewin) #ovRoot:not(.cap) { background: var(--uin8, #16121f) !important; box-shadow: inset 0 0 0 1px var(--uin18, #5a556a); }\nhtml.overlay.ovuni:not(.capwin):not(.notewin) #ovRoot:not(.cap):before { background: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.pop #ovStrip { background: var(--uin8, #16121f) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) { background: var(--uin10, #211b2e) !important; border-color: var(--uin18, #5a556a) !important; border-left-color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) .co-av { box-shadow: 0 0 0 2px var(--uin10, #211b2e), 0 0 0 3.5px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) .op-h { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) p { color: var(--uin38, #e8ecf4) !important; }\nhtml.overlay.ovuni .ovf-pin:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) p { background: var(--uin8, #16121f) !important; color: var(--uin38, #e8ecf4) !important; border-color: var(--uin18, #5a556a) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) .cap-nm b, html.overlay.ovuni #ovRoot.cap.st-a:not(.skn) .cap-nm i { background: var(--uic10_14_2, #c77dff) !important; color: var(--uic10_4_0, #1a0b2e) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn) .cap-ph .co-av { box-shadow: 0 0 0 4px var(--uin8, #16121f), 0 0 0 6px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-a:not(.skn).idle p { color: var(--uin33, #b9c4da) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) .cap-row { background: var(--uin8, #16121f) !important; border: 2px solid var(--uin18, #5a556a) !important; border-left: 4px solid var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) p { background: var(--uin8, #16121f) !important; color: var(--uin38, #e8ecf4) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) .cap-ph .co-av { box-shadow: 0 0 0 4px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-c:not(.skn) .cap-nm i { background: var(--uic10_14_2, #c77dff) !important; color: var(--uic10_4_0, #1a0b2e) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) .cap-row { background: var(--uin8, #16121f) !important; border-color: var(--uin18, #5a556a) !important; border-left-color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) .cap-ph .co-av { box-shadow: 0 0 0 2px var(--uin8, #16121f), 0 0 0 4px var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) .cap-nm b { background: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) p { color: var(--uin38, #e8ecf4) !important; }\nhtml.overlay.ovuni #ovRoot.cap.st-line:not(.skn) p .con { color: var(--uic10_14_2, #c77dff) !important; }\nhtml.overlay.ovuni #ovRoot.cap:not(.skn) p.cap-o { background: var(--uin10, #211b2e) !important; border-color: var(--uin10, #211b2e) !important; color: var(--uin33, #b9c4da) !important; }\n.cappv.uni.st-a:not(.skn) p, .cappv.uni.st-c:not(.skn) p { background: var(--uin8, #16121f) !important; color: var(--uin38, #e8ecf4) !important; border-color: var(--uin18, #5a556a) !important; }\n"; document.head.appendChild(st); } } catch (e) { }
+  // The host sizes the viewport to the content. Derive the ceiling from
+  // physical display scale only, never from the last viewport width.
+  var doc = document.documentElement;
+  var chatWindow = doc.classList.contains('chatwin');
+  if (chatWindow || (doc.classList.contains('capwin') && !doc.classList.contains('goalwin'))) {
+    var fitScale = function () {
+      var px = Math.floor(900 / Math.max(1, window.devicePixelRatio || 1)) + 'px';
+      if (doc.style.getPropertyValue('--ov-limit') !== px) doc.style.setProperty('--ov-limit', px);
+    };
+    fitScale();
+    window.addEventListener('resize', fitScale, { passive: true });
+    var fit = document.createElement('style');
+    fit.textContent = `
+html.overlay.chatwin.ov-bw #ovRoot{width:clamp(240px,var(--ovbw),var(--ov-limit))!important}
+html.overlay.capwin.ov-bw body #ovRoot#ovRoot.cap:not(.cl-active){width:clamp(280px,var(--ovbw),var(--ov-limit))!important;min-width:0!important}
+html.overlay.capwin.ov-bw #ovRoot.cap .cap-row{width:100%!important;min-width:0!important}
+html.overlay.capwin.ov-bw #ovRoot.cap .cap-bd{min-width:0!important;overflow-wrap:anywhere}
+html.overlay.capwin.ov-bw #ovRoot.cap .cap-nm{flex-wrap:wrap!important;white-space:normal!important}
+html.overlay.chatwin #ovFan .ov-fan .ovf-h{flex-wrap:wrap!important;height:auto!important;row-gap:4px}
+html.overlay.chatwin #ovFan .ov-fan,html.overlay.chatwin #ovFan .ov-fan .ovf-h :is(b,span,small){font-size:13px}
+html.overlay.chatwin #ovFan .ov-fan :is(.fc-mo,.fc-bd.bj,.fc-bd.mgr){font-size:13px!important}
+html.overlay.chatwin.ov-bh #ovRoot:has(#ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample)){max-height:none!important;overflow:hidden!important}
+html.overlay.chatwin.ov-bh #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample){height:min(var(--ovbh),var(--ovmx,400px))}
+html.overlay.chatwin #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample),
+html.overlay.chatwin #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample) :is(.ovf-row,.ovf-list){min-height:min-content!important}
+html.overlay.chatwin #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample) .ovf-rows{
+  contain:size;contain-intrinsic-height:var(--ov-now,88px);min-height:var(--ov-now,88px)!important
+}
+html.overlay.chatwin #ovFan .ov-fan .ovf-rl .fc-m:last-child,
+html.overlay.chatwin #ovFan .ov-fan .ovf-rl .fc-m.don:last-child .fc-t{
+  -webkit-line-clamp:unset!important;white-space:normal!important;overflow-wrap:anywhere
+}
+`;
+    document.head.appendChild(fit);
+  }
+  // Only the last row and the pinned caption need guaranteed space. Let
+  // older rows leave the top instead of scrolling the entire frame away.
+  var chatWatch;
+  function watchLatest() {
+    var pane = document.getElementById('ovFan');
+    if (!pane || chatWatch || !window.ResizeObserver) return;
+    var latest, sizes = new ResizeObserver(function () {
+      if (latest) pane.style.setProperty('--ov-now', Math.ceil(latest.offsetHeight + 17) + 'px');
+    });
+    function follow() {
+      var row = pane.querySelector('.ovf-rl > :last-child');
+      if (row === latest) return;
+      sizes.disconnect();
+      if ((latest = row)) sizes.observe(row);
+      else pane.style.removeProperty('--ov-now');
+    }
+    chatWatch = new MutationObserver(follow);
+    chatWatch.observe(pane, {childList:true, subtree:true});
+    follow();
+  }
   // every non-goal window's alpha (Yagobi.exe ov:op); the note's own fade-out sets window.__pnFade while it steps the alpha down
-  function sync(host, op) { if (window.__pnFade) return; var now = Date.now(), msg = 'ov:op:' + op; if (sent !== msg || now - at > 15000) { sent = msg; at = now; host(msg); } }
+  function sync(host, op) { if (chatWindow && !chatWatch) queueMicrotask(watchLatest); if (window.__pnFade) return; var now = Date.now(), msg = 'ov:op:' + op; if (sent !== msg || now - at > 15000) { sent = msg; at = now; host(msg); } }
   // The movable header belongs to the window, not to its saved content box.
   // Use the existing flow bar. An untitled live edge gets a badge only when
   // there is real free space outside the card in the host's viewport.
