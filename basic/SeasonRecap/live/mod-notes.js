@@ -12,10 +12,7 @@
   var S = { ov: null, tab: 'new', filter: 'all', sel: null, card: null, from: '', cur: '', d: null };
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  // choice-v1 (jacob 12-05 "그런 예민한 것들은 업데이트 때부터 고르게"): a sensitive setting that arrives with an update is
-  // picked right on this screen, once; the 설정 row stays for changing it later. Add one entry per such setting:
-  // { id, icon, title, desc, where (설정 path), opts: [[value, label, sub]], avail(d) → shown at all, cur() → value now,
-  //   set(value), done() → already picked elsewhere }. Closing the screen keeps the shown (default) value as the pick.
+  // Closing confirms the defaults. Choices remain editable in settings.
   function host(m) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(m); return true; } } catch (e) { } return false; }
   var CHOICES = [
     { id: 'autoupd', icon: '⬆️', title: '자동 업데이트', where: '설정 › 기본',
@@ -25,7 +22,6 @@
       done: function () { return !!(window.__yagobiAuto && window.__yagobiAuto.chosen); },
       cur: function () { return window.__yagobiAuto && window.__yagobiAuto.on === false ? 'off' : 'on'; },
       set: function (v) { if (window.__yagobiAuto) { window.__yagobiAuto.on = v === 'on'; window.__yagobiAuto.chosen = true; } host('set:autoupd:' + (v === 'on' ? 1 : 0)); } },
-    // hot-v1 (jacob 12-05 "매번 FM 껐다 킬 필요없게" + "싫은 사람 있을 수 있으니 켜고 끄고"): default on.
     { id: 'hot', icon: '⚡', title: 'FM 켠 채로 바로 적용', where: '설정 › 기본',
       desc: '새 버전이 나오면 FM을 끄지 않아도 바뀌어요. 경기 중이면 경기가 끝난 뒤에 바뀌고, 문제가 생기면 예전 버전으로 저절로 돌아가요. 끄면 다음에 FM을 켤 때 바뀌어요.',
       opts: [['on', '켜기', '추천 · FM 안 꺼도 돼요'], ['off', '끄기', 'FM 다시 켤 때만']],
@@ -33,14 +29,13 @@
       done: function () { return !!(window.__yagobiAuto && window.__yagobiAuto.hotChosen); },
       cur: function () { return window.__yagobiAuto && window.__yagobiAuto.hot === false ? 'off' : 'on'; },
       set: function (v) { if (window.__yagobiAuto) { window.__yagobiAuto.hot = v === 'on'; window.__yagobiAuto.hotChosen = true; } host('set:hot:' + (v === 'on' ? 1 : 0)); } },
-    // fit-v1 (Fable 12-08: '자동' changes the layout for 1920 users, so it is picked here, not switched on silently)
     { id: 'fitzoom', icon: '🔍', title: '넓은 화면은 자동으로 키우기', where: '설정 › 기본 › 글자 크기',
       desc: '창이 넓으면 기본 화면 배치를 그대로 두고 글자와 카드를 함께 키워요 (최대 130%). 1280 · 1600 화면은 그대로예요. 언제든 글자 크기에서 바꿀 수 있어요.',
       opts: [['auto', '켜기', '추천 · 큰 화면에서 잘 보여요'], ['keep', '지금처럼', '100% 그대로']],
       avail: function () { var z = null; try { z = localStorage.getItem('yagobi.zoom'); } catch (e) { } return !!window.__yagobiZoom && document.body.classList.contains('v6') && z == null; },
       cur: function () { return 'auto'; },
       set: function (v) { try { localStorage.setItem('yagobi.zoom', v === 'auto' ? 'auto' : '100'); window.dispatchEvent(new StorageEvent('storage', { key: 'yagobi.zoom' })); } catch (e) { } } },
-    // fb-all-v1 (6.0.30, jacob 12-16): opt-in, default off; only for 선수 기록 판 users without the lab switch (lab PCs use their own row)
+    // Opt-in for the player board, unless already configured in the lab.
     { id: 'fbot', icon: '⬇️', title: 'FM 하단 바 자동 숨기기', where: '설정 › 경기 중 › 선수 기록 판',
       desc: '야고비 선수 기록 판을 쓰면 FM 하단 바를 자동으로 숨길까요? 화면 맨 아래에 마우스를 대면 다시 나오고, 하프타임 · 승부차기 · 전술 화면에서는 FM 그대로예요. 야고비가 건드리는 건 FM 하단 바뿐이에요.',
       opts: [['on', '켜기', '추천 · 경기 화면이 넓어져요'], ['off', '끄기', 'FM 그대로']],
@@ -66,8 +61,7 @@
   // The basic edition was numbered one lower (4.x) before 5.19.4.
   function norm(v) { var p = String(v || '').replace(/^v/, '').split('.'); if (p.length === 3 && +p[0] === 4 && +p[1] >= 10) p[0] = '5'; return p.length === 3 ? p.join('.') : ''; }
   function curVer(d) { return norm(d && d.mod) || (DATA.versions[0] ? DATA.versions[0].v : ''); }
-  // The last version this PC saw the notes for. The old popup stored one id per major ('5.19.0') and listed every
-  // patch of that line on it, so '5.19.0' means the 5.19 patches out before this system (to 5.19.6) were seen too.
+  // The old 5.19.0 popup included notes up to 5.19.6.
   function seenVer() {
     var s = norm(get(K_SEEN)); if (s) return s;
     var o = norm(get(K_OLD)); if (!o) return '';
@@ -75,7 +69,7 @@
     return o;
   }
   function shipped(cur) { return DATA.versions.filter(function (x) { return vk(x.v) <= vk(cur); }); }
-  // What changed since `from`. A fresh install (no from) gets the line since the last major, which is what is new to them.
+  // On first use, include the last major release.
   function since(from, cur) {
     var list = shipped(cur), out = [];
     if (!from) { for (var i = 0; i < list.length; i++) { out.push(list[i]); if (list[i].k === 'major') break; } return out; }
@@ -191,7 +185,6 @@
       + '<span class="pn-meta"><i class="t">' + t[0] + ' ' + t[1] + '</i>' + meta.join('') + '</span>'
       + (n[3] ? '<p title="' + esc(n[3]) + '">' + esc(n[3]) + '</p>' : '') + '</div>';
   }
-  // Rows grouped by type: 🆕 then ✨ then 🛠️, each with its count; `rows` = [[note, version], ...].
   function groups(rows, showVer) {
     var h = '';
     ORDER.forEach(function (k) {
@@ -253,16 +246,27 @@
     return h + '<div class="pn-chips">' + [['all', '전체', '']].concat(scope.kinds.map(function (k) { return [k, TYPES[k][1], TYPES[k][2]]; }))
         .map(function (f) { return '<button type="button" class="pn-chip ' + f[2] + (S.filter === f[0] ? ' on' : '') + '" data-pnf="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
   }
+  function nearestNote() {
+    if (!S.cur || byV(S.cur)) return '';
+    const cur = vk(S.cur), distance = v => Math.abs(vk(v.v) - cur);
+    const near = DATA.versions.filter(v => notesOf(v, S.d).length)
+      .sort((a,b) => distance(a) - distance(b) || vk(a.v) - vk(b.v))[0];
+    if (!near) return '';
+    return '<div class="pn-empty">현재 버전 v' + esc(S.cur) + '의 패치 노트가 목록에 없어요.<br>' +
+      '가장 가까운 공개 버전은 <b>v' + esc(near.v) + '</b>이에요.' + (near.d ? ' (' + esc(near.d) + ' 공개)' : '') +
+      (vk(near.v) > cur ? ' 설치된 버전보다 새 버전이에요.' : '') + '</div>';
+  }
   function bodyHtml() {
     if (S.card) { var cv = byV(S.card[0]); if (cv) return '<div class="pn-body">' + cardHtml(cv, S.card[1]) + '</div>'; }
+    const hint = nearestNote();
     if (S.tab === 'new') {
       var vs = rangeVers(), rows = [], h = '';
-      if (!vs.length) return '<div class="pn-body">' + choicesHtml() + '<div class="pn-empty">지난번 본 뒤로 바뀐 것이 없어요 · 전체 기록에서 지난 버전을 볼 수 있어요</div></div>';
+      if (!vs.length) return '<div class="pn-body">' + choicesHtml() + (hint || '<div class="pn-empty">지난번 본 뒤로 바뀐 것이 없어요 · 전체 기록에서 지난 버전을 볼 수 있어요</div>') + '</div>';
       vs.forEach(function (v) { if (v.k === 'major' && S.filter === 'all') h += majorHtml(v); notesOf(v, S.d).forEach(function (n) { rows.push([n, v]); }); });
-      return '<div class="pn-body">' + choicesHtml() + h + groups(rows, vs.length > 1) + '</div>';
+      return '<div class="pn-body">' + choicesHtml() + hint + h + groups(rows, vs.length > 1) + '</div>';
     }
     var all = shipped(S.cur), sel = byV(S.sel) || all[0], seen = seenVer();
-    if (!sel) return '<div class="pn-body"><div class="pn-empty">' + (DATA.versions.length ? '현재 버전 v' + esc(S.cur) + '까지의 패치 노트가 목록에 없어요.' : '패치 노트 목록을 불러오지 못했어요.') + '</div></div>';
+    if (!sel) return '<div class="pn-body">' + (hint || '<div class="pn-empty">패치 노트 목록을 불러오지 못했어요.</div>') + '</div>';
     var rail = all.map(function (v) {
       var c = cnt(notesOf(v, S.d)), tag = v.v === S.cur ? '<span class="pn-tagv now">지금</span>' : (v.k === 'major' ? '<span class="pn-tagv">🚀 대규모</span>' : '');
       if (seen && vk(v.v) > vk(seen)) tag = '<span class="pn-tagv nw">NEW</span>';
@@ -271,7 +275,7 @@
         + '<small>' + md(v.d) + ' · ' + esc(v.t) + '</small></button>';
     }).join('');
     var rows2 = notesOf(sel, S.d).map(function (n) { return [n, sel]; });
-    return '<div class="pn-split"><div class="pn-rail">' + rail + '</div><div class="pn-body">'
+    return '<div class="pn-split"><div class="pn-rail">' + rail + '</div><div class="pn-body">' + (S.sel ? '' : hint)
       + '<div class="pn-vh"><h3>' + (sel.k === 'major' ? '🚀' : '🛠️') + ' v' + esc(sel.v) + ' · ' + esc(sel.t) + '</h3><small>' + md(sel.d) + '</small></div>'
       + (sel.i ? '<p class="pn-intro">' + esc(sel.i) + '</p>' : '')
       + (sel.k === 'major' && S.filter === 'all' ? majorHtml(sel) : '') + groups(rows2, false) + '</div></div>';
