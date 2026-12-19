@@ -200,6 +200,38 @@
     return urgent.concat(rows.filter(function (r) { return r.lv === 'good'; }));
   }
   function summerSlots(d) { return orderedSlots(planM(d)); }
+  function scoutSlots(d, form) {
+    var state = Y.state;
+    if (!Y.nspSummer(d) || (form && form !== 'auto' && (state.scTab || 'today') !== 'today' && !state.scAnsPrev)) return null;
+    var slots = summerSlots(d);
+    if (!slots.length) return null;
+    slots.summer = true;
+    return slots;
+  }
+  function nspPlanLink(summer) {
+    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '여름 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
+  }
+  function needLine(d, slots, today) {
+    slots = (slots && slots.summer ? slots : scoutSlots(d)) || slots || Y.scSlots(d) || [];
+    var w = Y.urgList(slots);
+    return '<div class="need1' + (w.length ? '' : ' calm') + '"><b>' + (slots.summer ? '다음 시즌 · ' : '지금 시즌 · ') + (w.length ? '급한 자리' : '급한 자리 없음') + '</b>'
+      + w.map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" ' + (today && slots.summer ? 'data-scslot' : 'data-ndslot') + '="' + esc(s.k) + '" data-ndwhy="' + esc((s.why || []).join(' · ')) + '" title="' + esc(((s.why || []).join(' · ') ? (s.why || []).join(' · ') + ' · ' : '') + '누르면 이 자리 추천 후보') + '">' + Y.scSlotName(d, s.k) + '</button>'; }).join('')
+      + '<small>' + (w.length ? Y.urgCount(w) : '모든 자리가 탄탄해요') + '</small>' + (today ? nspPlanLink(slots.summer) : '<button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 →</button>') + '</div>';
+  }
+  function nspRanks(d, k, slots) {
+    var state = Y.state, before = state.scS, wf = state.scWfOn;
+    try {
+      state.scS = Y.scStore(d); state.scWfOn = true;
+      var sel = (slots || Y.scSlots(d)).filter(function (s) { return s.k === k; })[0];
+      if (!sel && REC_G[k]) sel = { k: k, group: REC_G[k], n: 1, st: [] };
+      if (!sel) return [];
+      var rows = Y.scRank(d, sel, 'now'), main = Y.scShownOrder(d, rows, 'now');
+      var over = rows.filter(function (r) { return !(r.pl.age >= 36) && Y.scOver(d, r.pl); });
+      return main.concat(over).filter(function (r) { return !r.pl.agreed && !r.pl.moved; }).map(function (r) {
+        return Object.assign({}, r, { score: Y.scPick(r, 'now'), grade: Y.scGradeText(r, 'now') || '모름', over: !!Y.scOver(d, r.pl) });
+      });
+    } finally { state.scS = before; state.scWfOn = wf; }
+  }
   function openPlan(d) {
     UI.tab = 'next'; UI.page = 'board'; UI.focus = ''; UI.all = false;
     if (Y.state && Y.state.view === 'nsp') paint(d);
@@ -562,15 +594,30 @@
       '<div class="sp-who"><b>' + esc(p.name) + '</b><small>' + esc(info) + '</small><small class="sp-quote">' + valueText(p,F) + ' · 주급 ' + wageOf(p,F) + '</small></div>' +
       (ref && !full ? spButton('data-sp-buy', k + ':' + index, '+ 영입 가정', 'buy', p.name + ' 영입 가정 · ' + ko(k)) : '<small>' + (full ? '배치 가득' : '신원 확인') + '</small>') + '</div>';
   }
+  // Suggest a move only when every starting place at the source stays covered.
+  // A manager may still override a position on the manual tactics board.
+  function spare(d,L,assigned,to) {
+    var count = Object.create(null), required = Object.create(null), pinned = new Set();
+    L.SP.forEach(function (s) {
+      required[s.k] = (required[s.k] || 0) + 1;
+      [s.st,s.bk].forEach(function (a) { if (a && a.pin) pinned.add(a.x.n); });
+    });
+    Object.keys(assigned).forEach(function (n) {
+      var k = assigned[n]; count[k] = (count[k] || 0) + 1;
+    });
+    return Object.keys(L.pool).map(function (n) { return L.pool[n]; }).find(function (x) {
+      var from = assigned[x.n];
+      return from && from !== to && !x.tg && !pinned.has(x.n) &&
+        count[from] > (required[from] || 0) && canPlace(d,x,to);
+    });
+  }
   function card(d, L, base, f, r, assigned, board) {
     var k = r.k, current = countsFor(k,base.stay.concat(base.go)), july = countsFor(k, base.stay);
     var team = Object.keys(assigned).filter(function (n) { return assigned[n] === k; }).map(function (n) { return L.pool[n]; });
     var due = base.go.filter(function (x) { return x.k === k && x.kind === 'contract'; }).sort(function (a,b) { return (+b.p.minutes || 0) - (+a.p.minutes || 0); });
     var verify = base.go.filter(function (x) { return x.kind === 'verify' && x.k === k; });
     var placedHere = team.filter(function (x) { return x.tg || x.k !== k || L.S.keep[x.n] || x.back || x.yth; });
-    var option = Object.keys(L.pool).map(function (n) { return L.pool[n]; }).filter(function (x) {
-      return !x.tg && assigned[x.n] !== k && canPlace(d,x,k);
-    })[0];
+    var option = spare(d,L,assigned,k);
     var rows = recRows(d,L,r).slice(0,3), full = !actionFor(L,k);
     UI.candidates[k] = rows;
     var inside = team.filter(function (x) { return !x.tg; }).map(function (x) { return ln(displayName(x)); });
@@ -939,7 +986,11 @@
       k = (a.spBuy || a.spMove).split(':')[0]; L = planM(d); action = actionFor(L,k);
       if (!action) return true;
       UI.focus = k;
-      if (a.spMove) put(d,action.slot,action.j,UI.moves[k]);
+      if (a.spMove) {
+        var option = spare(d,L,plannedPositions(L),k);
+        if (!option || option.n !== UI.moves[k]) { paint(d); return true; }
+        put(d,action.slot,action.j,option.n);
+      }
       else {
         var r = UI.candidates[k][+a.spBuy.split(':')[1]];
         if (r) placeCandidate(d,r,action.slot,action.j,k);
@@ -973,6 +1024,10 @@
 
   // ── paint + clicks + drag ────────────────────────────────
   function paint(d) {
+    if (Y.state.nspOpenPlan) {
+      Y.state.nspOpenPlan = false;
+      UI.tab = 'next'; UI.page = 'board'; UI.focus = ''; UI.all = false;
+    }
     d = d || S0.d || (Y.state && Y.state.data); if (!d) return; S0.d = d; css();
     var v = document.getElementById('view-nsp'); if (!v) return;
     var h = ''; try { h = html(d); } catch (e) { if (Y.diag) Y.diag('nsp', e); h = '<div class="card"><p>여름 계획을 그리지 못했어요. 🐞 오류 신고로 알려 주세요.</p></div>'; }
@@ -1223,5 +1278,6 @@
   }
   function counts(d) { try { var L = planM(d); return { bad: L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn: L.SP.filter(function (s) { return s.lv === 'warn'; }).length, lab: L.P.tg.lab, seen: !!L.S.seen }; } catch (e) { return null; } }
   function dkRows(d) { try { var L = planM(d), rows = L.rows || []; return { rows: rows, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0], nsp: 1 }; } catch (e) { return null; } }
-  Y.mods.nsp = { summerSlots:summerSlots, openPlan:openPlan, finance:finance, recRows:recRows, autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed, laneHint: laneHint };
+  Y.nspRanks = nspRanks;
+  Y.mods.nsp = { scoutSlots:scoutSlots, needLine:needLine, summerSlots:summerSlots, openPlan:openPlan, finance:finance, recRows:recRows, autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed, laneHint: laneHint };
 })();

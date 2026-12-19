@@ -80,10 +80,11 @@ async function visit(browser, original, test) {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));
+    // A slow first render can show the guide after navigation. Dismiss only
+    // that modal, using its existing Escape handler, when it blocks a click.
+    await page.addLocatorHandler(page.locator('#y5Guide[open]'), () => page.keyboard.press('Escape'));
     await page.goto(origin + '/', {waitUntil: 'domcontentloaded'});
     await page.waitForFunction(() => window.YG?.state?.data?.club && YG.mods?.yg5 && YG.mods.rooms && YG.navGo);
-    // 7.0 first-run guide (y5Guide) may open on top; close it so clicks reach the board.
-    await page.waitForTimeout(400); await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
     assert.deepEqual(await page.evaluate(() => {
       const d = YG.state.data;
       return [d.club, d.gameDate, d.version];
@@ -186,6 +187,27 @@ async function verify(page) {
   assert.equal(initial.f.count, 13);
   assert.equal(initial.f.wages, 198500);
   console.log('PASS B1 after | LW shown', shown, 'including watched', name, '| order', pos.join(','));
+
+  // Halliday is the lone CB until two of the three expiring CBs are kept.
+  const transfer = at('[data-sp-move="RB"]');
+  assert.equal(await transfer.count(), 0);
+  const setCB = async decision => {
+    await at('.sp-subtabs [data-sp-page="renew"]').click();
+    await at('[data-sp-choice="' + decision + ':Matty Platt"]').click();
+    await at('[data-sp-choice="' + decision + ':Aden Baldwin"]').click();
+    await at('[data-sp-page="board"]').click();
+  };
+  await setCB('keep');
+  assert.equal(await transfer.count(), 1);
+  await transfer.click();
+  const spots = await page.evaluate(() => YG.mods.nsp.plan(YG.state.data).SP
+    .filter(s => s.st?.x.n === 'Brad Halliday' || s.bk?.x.n === 'Brad Halliday').map(s => s.k));
+  assert.deepEqual(spots, ['RB']);
+  await at('[data-sp-undo="Brad Halliday"]').first().click();
+  await setCB('hold');
+  assert.equal(await transfer.count(), 0);
+  assert.deepEqual((await readPlan(page)).f, initial.f);
+  console.log('PASS spare cover | CB 1/2 blocked, 3/2 allows RB, undo removes suggestion');
 
   // Two clubs and two ages, plus a repeat of the same profile in a second source.
   const identities = await page.evaluate(() => {

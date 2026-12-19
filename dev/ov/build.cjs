@@ -45,12 +45,15 @@ function strip(s) {
   // Only discard comments and indentation BETWEEN tokens. Keep newlines (ASI), regexps and template data.
   const changes=[],tokens=[];
   parse(s,{onToken:tokens});
-  let pos=0;
+  let pos=0, separator=false;
   for(const t of tokens){
     if(t.start>pos){
       const gap=s.slice(pos,t.start);
-      changes.push([pos,t.start,/[\r\n\u2028\u2029]/.test(gap)?'\n':' ']);
+      // A comma or semicolon token cannot fuse with its right neighbour.
+      // Preserve line breaks for ASI and never touch literal/template contents.
+      changes.push([pos,t.start,/[\r\n\u2028\u2029]/.test(gap)?'\n':separator?'':' ']);
     }
+    separator=t.type.label===',' || t.type.label===';';
     pos=t.end;
   }
   return rewrite(s,changes).trim()+'\n';
