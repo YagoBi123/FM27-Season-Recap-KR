@@ -63,9 +63,9 @@
     const dt=(Date.parse(g.date)-Date.parse(d.gameDate))/86400000;
     const score=m?n(m.hs)+' : '+n(m.as):Number.isInteger(dt)&&dt>=0?dt===0?'오늘':'D−'+dt:'VS';
     const phase=finished?'경기 종료':m?/half[ -]?time/i.test(m.period||'')?'하프타임':'라이브':g.date&&schedule?'선택 경기':g.date?'다음 경기':'일정 대기';
-    const tm=m?(finished?'종료':m.time || '시간 미수신'):md(g);
+    const tm=m?'':md(g);
     const title=m?[m.comp || '경기 점수',m.date && md(m)].filter(Boolean).join(' · '):[g.comp || d.division,g.opp && loc(g)].filter(Boolean).join(' · ');
-    const sub=m?(m.hStats||m.aStats?'경기 기록 수신':m.hMen||m.aMen?'선수 명단 수신':'점수판 수신'):'직전 맞대결　'+lastGame(d,g);
+    const sub=m?([m.hStats,m.aStats].some(v=>v&&Object.keys(v).length)?'경기 기록 수신':m.hMen?.length||m.aMen?.length?'선수 명단 수신':'점수판 수신'):'직전 맞대결　'+lastGame(d,g);
     const color=/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'var(--y5-accent)';
     return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong></header>'+
       '<div class="ym-pair">'+team(left)+'<div class="ym-score"><strong>'+score+'</strong><span>'+label(tm)+'</span></div>'+team(right)+'</div>'+
@@ -104,23 +104,23 @@
       '<div class="ym-scroll"><table><thead><tr><th>#</th><th>구단</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th>'+(wide?'<th>흐름</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>');
   }
   function bars(c) {
-    const {m,mine,opponent}=c, pair=(a,b,k)=>[a?.[k],b?.[k]];
+    const {m,mine,opponent}=c, pair=(a,b,k)=>c.home===false?[b?.[k],a?.[k]]:[a?.[k],b?.[k]];
     const rows=m?[['점유율','TotalPossession','Possession'],['슈팅','TotalShots','Shots'],['유효 슈팅','ShotsOnTarget'],['xG','ExpectedGoals'],['패스 성공','PassCompletionPercentage'],['코너킥','Corners']]:
       [['승점','points'],['득점','gf'],['실점','ga'],['승리','won'],['무승부','drawn'],['패배','lost']];
     const items=(c.schedule ? rows.slice(0,4) : rows).map(([label,k,fallback])=>{
       const [a,b]=(m?[m.hStats,m.aStats].map(t=>t?.[k]??t?.[fallback]):pair(mine,opponent,k)).map(val);
       if(a==null&&b==null) return '';
-      const max=Math.max(a||0,b||0,1), part=x=>'<span><i style="width:'+(x==null?0:Math.max(0,x/max*100))+'%"></i></span>';
+      const max=/Possession|Percentage/.test(k)?100:Math.max(a||0,b||0,1), part=x=>'<span><i style="width:'+(x==null?0:Math.max(0,Math.min(100,x/max*100)))+'%"></i></span>';
       const text=x=>x==null?'–':k==='ExpectedGoals'?x.toFixed(2):x+(/Possession|Percentage/.test(k)?'%':'');
       return '<div><b>'+text(a)+'</b>'+part(a)+'<em>'+label+'</em>'+part(b)+'<b>'+text(b)+'</b></div>';
     }).join('');
     if (m && !items) {
-      const scores=arr(c.d.liveMatch?.scores).filter(g=>g.home && g.away && val(g.hs)!=null && val(g.as)!=null);
-      if(scores.length) return card('other','경기 점수판',scores.length+'경기',
-        '<div class="ym-results ym-scroll">'+scores.map(g=>'<div><span>'+label(g.time)+'</span><b>'+label(g.home)+'</b><strong>'+n(g.hs)+' : '+n(g.as)+'</strong><b>'+label(g.away)+'</b></div>').join('')+'</div><small>세부 경기 기록은 아직 받지 못했습니다.</small>');
+      const scores=arr(c.d.liveMatch?.scores).filter(g=>!g.mine&&g.home&&g.away&&(g.home!==m.home||g.away!==m.away)&&val(g.hs)!=null&&val(g.as)!=null);
+      if(scores.length) return card('other','다른 경기',scores.length+'경기',
+        '<div class="ym-results ym-scroll">'+scores.map(g=>'<div><span>'+label(g.done?'종료':g.time)+'</span><b>'+label(g.home)+'</b><strong>'+n(g.hs)+' : '+n(g.as)+'</strong><b>'+label(g.away)+'</b></div>').join('')+'</div><small>세부 경기 기록은 아직 받지 못했습니다.</small>');
     }
-    return card('compare',m?'경기 기록':'리그 성적',m?'홈 / 원정':'우리 팀 / 상대',
-      items?'<div class="ym-bars">'+items+'</div>':blank('두 팀의 비교 기록을 기다립니다.'));
+    return card('compare',m?'경기 기록':'리그 성적',m?'홈 / 원정':c.home==null?'우리 팀 / 상대':c.home?'홈 · 우리 / 원정':'홈 / 원정 · 우리',
+      items?'<div class="ym-bars">'+items+'</div>':blank(m?'세부 경기 기록 수신 대기':'두 팀의 비교 기록을 기다립니다.'));
   }
   function health(c) {
     const {d}=c, roster=arr(d.squad), injuries=roster.filter(x=>x.injured);
@@ -140,12 +140,14 @@
     const {d,next,g,table}=c;
     const rows=next.map((x,i)=>{
       const row=table.find(t=>t.team===x.opp);
+      const gap=i?(Date.parse(x.date)-Date.parse(next[i-1].date))/86400000:NaN;
+      const tag=Number.isInteger(gap)&&gap>=0?(gap?'+'+gap+'일':'당일'):'–';
       return '<button type="button" data-ym-date="'+i+'" aria-pressed="'+(g===x)+'"><time>'+label(wide?x.date:md(x))+'</time><span>'+loc(x)+'</span>'+
         '<span>'+crest(d,x.opp)+'<b>'+label(x.opp)+'</b></span><span>'+(row?n(row.pos)+'위':'–')+'</span>'+
-        (wide?'<span>'+n(row?.points)+'</span><span>'+fmt(row?.gd)+'</span><span>'+lastGame(d,x)+'</span>':'')+'</button>';
+        (wide?'<span>'+tag+'</span><span>'+n(row?.points)+'</span><span>'+fmt(row?.gd)+'</span><span>'+lastGame(d,x)+'</span>':'')+'</button>';
     }).join('');
     return card('fixtures','다가오는 경기',wide?next.length+'경기 · 날짜를 눌러 비교':link('matches','일정'),
-      rows?'<div class="ym-dates ym-scroll">'+(wide?'<div><span>날짜</span><span>장소</span><span>상대</span><span>순위</span><span>승점</span><span>득실</span><span>직전 맞대결</span></div>':'')+rows+'</div>':blank('다음 일정이 아직 없습니다.'));
+      rows?'<div class="ym-dates ym-scroll">'+(wide?'<div><span>날짜</span><span>장소</span><span>상대</span><span>순위</span><span>간격</span><span>승점</span><span>득실</span><span>직전 맞대결</span></div>':'')+rows+'</div>':blank('다음 일정이 아직 없습니다.'));
   }
   function players(c) {
     const {m,d,home,lineup}=c, men=arr(home==null?[]:home?m.hMen:m.aMen).filter(p=>p.name);
@@ -186,7 +188,7 @@
     const c=model(S.data,host.id==='view-matches');
     const mode=c.schedule?'schedule':c.m?'live':'prep';
     if(version!==mode){version=mode;open=!!states.get(mode);}
-    root.className='ym-stage ym-'+mode;
+    if(!root.classList.contains('ym-'+mode))root.className='ym-stage ym-'+mode;
     document.body.classList.toggle('y5-match-short',!open);
     document.body.classList.toggle('y5-match-long',open);
     const html=open?'<button type="button" class="ym-return" data-ym-detail aria-expanded="true">← '+(mode==='schedule'?'일정 요약':mode==='live'?'경기 한눈에':'경기 준비')+'</button>':display(c);
@@ -199,6 +201,11 @@
       if(!scrolls.length && own && own.offsetTop > league.clientHeight-45)
         league.scrollTop=own.getBoundingClientRect().top-league.getBoundingClientRect().top-league.clientHeight*.5;
       if(focus>=0)root.querySelectorAll('button')[focus]?.focus({preventScroll:true});
+      root._clock=root.querySelector('.ym-score span');
+    }
+    if(!open&&c.m&&root._clock){
+      const t=c.finished?'종료':String(c.m.time||'시간 미수신');
+      if(root._clock.textContent!==t)root._clock.textContent=t;
     }
   }
   function click(e) {
