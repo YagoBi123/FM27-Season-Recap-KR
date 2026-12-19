@@ -4515,6 +4515,7 @@
     try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt) { state.ftAt = state.ftSeenAt = Date.now(); state.ftGone = 0; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
   }
   function ftBoxLive(bx) { if (!bx || bx.classList.contains('out')) return false; if (bx.isConnected) return true; if (celebrateQueue.some(function (x) { return x && x.custom === bx; })) return true; return !!(PMS && PMS.items && PMS.items.some(function (x) { return x && x.custom === bx; })); }   // ft-watch-v1
+  function ftBoxes() { return celebrateQueue.concat(PMS?.items || []).map(x => x?.custom); }
   function ftFast(d, nx, lm) {
     if (!nx || !lm || !d.club || !popOn('match')) return;
     var mh = lm.home === d.club, opp = mh ? lm.away : lm.home; if (!mh && lm.away !== d.club) return;
@@ -4523,13 +4524,15 @@
     var gf = mh ? hs : as, ga = mh ? as : hs;
     if (gf === ga && !nx.league) return;   // a cup draw may go to penalties: wait for FM's result
     var g = { date: nx.date, opp: nx.opp, home: !!nx.home, comp: nx.comp, logo: nx.logo, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', league: false };
-    var shL = loadJson(saveKey(d, 'mshown'), []) || []; if (shL.some(function (x) { x = String(x); return x.indexOf(g.date + '|') === 0 && x.slice(-String(gf + '-' + ga).length - 1) === '|' + gf + '-' + ga; })) return;   // already shown (a reload after the match)
-    var k = g.date + '|' + cleanName(g.opp) + '|' + gf + '-' + ga; g.fast = 1; if (state.ftFast && state.ftFast.k === k) return;
+    var prefix = g.date + '|', suffix = '|' + gf + '-' + ga;
+    if (loadJson(saveKey(d, 'mshown'), [])?.some(x => x.startsWith(prefix) && x.endsWith(suffix))) return;
+    var k = prefix + cleanName(g.opp) + suffix; g.fast = 1; if (state.ftFast?.k === k) return;
     state.ftFast = { k: k, box: null, at: Date.now() };
     try { var fsK = saveKey(d, 'ftshown'), fsL = loadJson(fsK, []) || []; if (fsL.indexOf(k) < 0) { fsL.push(k); saveJson(fsK, fsL.slice(-20)); } } catch (e) { }   // ft-late-v1
-    var ftOld0 = celebrateQueue.concat(PMS && PMS.items || []).map(function (x) { return x && x.custom; }); var n0 = celebrateQueue.length; try { matchCard(d, d, g); } catch (e) { diagNote('ftfast ' + e); return; }
-    var it = null; celebrateQueue.concat(PMS && PMS.items || []).forEach(function (x, qi) { if (!it && x && x.custom && x.custom.classList && x.custom.classList.contains('matchres') && ftOld0.indexOf(x.custom) < 0) it = x; });   // ft-watch-v1: the card just added, not queue[0]
-    if (it && it.custom) { state.ftFast.box = it.custom; it.custom.classList.add('mr-fast'); }
+    var old = ftBoxes();
+    try { matchCard(d, d, g); } catch (e) { diagNote('ftfast ' + e); return; }
+    var box = ftBoxes().find(x => x?.classList?.contains('matchres') && !old.includes(x));
+    if (box) { state.ftFast.box = box; box.classList.add('mr-fast'); }
     ftLog('quick result pop-up ' + gf + '-' + ga);
   }
   // ft-opp-v1: FM's report can name the opponent differently from the live read (PC 베네치아: 볼로냐 / BOL); our club plays once a day, so the
@@ -4537,36 +4540,55 @@
   function mcSameFx(L, fid, d) { if (!L || !L.id || !fid) return false; if (L.id === fid) return true; var a = String(L.id).split('|'), b = String(fid).split('|'), c = d && d.club; if (a.length < 3 || b.length < 3 || !a[0] || a[0] !== b[0] || !c) return false; return (a[1] === c && b[1] === c) || (a[2] === c && b[2] === c); }
   function ftLog(t) { try { var pid = window.__ygPid || (window.__ygPid = Math.random().toString(36).slice(2, 6)), x = '[ft] ' + t + (state.ftAt ? ' +' + Math.round((Date.now() - state.ftAt) / 1000) + 's' : '') + ' · ' + (window.chrome && window.chrome.webview ? 'app' : 'browser') + '#' + pid;   /* ft-diag-v1: which page (a browser tab on the same port doubled every line) */ diagNote(x); fetch('/api/log', { method: 'POST', cache: 'no-store', body: x }).catch(function () { }); } catch (e) { } }
   function announce(prev, d) {
-    if (!prev) return;
-    var a = (prev.recent || [])[0], b = (d.recent || [])[0];
-    var playing = d.liveMatch && (d.liveMatch.scores || []).some(function (x) { return x.mine && x.live && !x.done; });
-    // Shown once per match, remembered on disk: a read that came back without the latest match (or a
-    // restart) must not bring an old match back as "just ended".
-    var lastKey = saveKey(d, 'lastmatch'), lastShown = loadJson(lastKey, null), bId = b ? b.date + '|' + b.opp : null;
-    // ann-future-v1 (jacob 12-08 즉결 at 로더럼, no card): a 'last shown' dated after FM's own date belongs to a later point of this save (an
-    // older save loaded) or to another game of the same name (a same-club restart); it never holds back a result of the day FM is on now.
-    // The stale-read guard stays: b must still be a new match against this session's previous read (a).
-    try { var gdA = String(d.gameDate || '').slice(0, 10); if (lastShown && gdA && String(lastShown).split('|')[0] > gdA) { try { ftLog('last shown ' + String(lastShown).split('|')[0] + ' is after FM date ' + gdA + ' · not a hold'); } catch (e1) { } lastShown = null; } } catch (e0) { }
-    // edge-v1: remembered with the score; a match card is never shown twice for one result, and a replayed match shows its new result once
-    var bKey = b ? bId + '|' + b.gf + '-' + b.ga : null, lastId = lastShown ? String(lastShown).split('|').slice(0, 2).join('|') : null, shownK = saveKey(d, 'mshown'), shownL = loadJson(shownK, []) || [];
-    var freshMatch = b && !playing && (a || lastShown) && (!a || a.date !== b.date || a.opp !== b.opp) && bId !== lastId && (!a || !a.date || !b.date || b.date >= a.date)
-      && (!lastShown || !b.date || b.date >= String(lastShown).split('|')[0]) && shownL.indexOf(bKey) < 0;
-    if (!freshMatch && b && !playing && lastId === bId && String(lastShown) !== bKey && shownL.indexOf(bKey) < 0 && (!a || !a.date || !b.date || b.date >= a.date) && (!a || a.date !== b.date || a.opp !== b.opp || a.gf !== b.gf || a.ga !== b.ga)) freshMatch = true;   // edge-v1 + pr119-a: replayed with a new result (the previous record may be the match before)
-    if (b && !playing && !lastShown) saveJson(lastKey, bKey);
+    if (!prev) { state.firstFx = null; return; }
+    var a = prev.recent?.[0], b = d.recent?.[0], day = d.gameDate;
+    var lastKey = saveKey(d, 'lastmatch'), last = loadJson(lastKey, null);
+    var [date, opp] = String(last || '').split('|');
+    // ann-future-v1: a newer save's result must not block the current day.
+    if (last && day && date > day) { ftLog('last shown ' + date + ' is after FM date ' + day + ' · not a hold'); last = null; }
+    // First result: keep the fixture across empty or still-live reads, never across saves.
+    var f = !last && state.firstFx;
+    if (!last && (!d.club || state.offline || d.archive || prev.gameDate > day || lastKey !== saveKey(prev, 'lastmatch'))) f = a = null;
+    else if (!last && !a && (!b || prev.gameDate <= b.date)) {
+      var m = prev.liveMatch?.match, home = m?.home === d.club, n = (prev.nextRaw || prev.next)?.[0];
+      if (m?.live && !m.done && (home || m.away === d.club)) {
+        var rival = home ? m.away : m.home;
+        if (!f || f.opp !== rival || f.home !== home || f.date !== prev.gameDate) f = { date: m.date || prev.gameDate, opp: rival, home };
+      }
+      else if (n && (n.date === prev.gameDate || (!f && n.date > prev.gameDate))) f = n;
+    }
+    state.firstFx = f;
+    var playing = d.liveMatch?.scores?.some(x => x.mine && x.live && !x.done);
+    if (b && b.gf != null && b.ga != null && !playing && (!f || !matchOnNow())) {
+      var score = b.gf + '-' + b.ga, bKey = b.date + '|' + b.opp + '|' + score;
+      var shownK = saveKey(d, 'mshown'), shownL = loadJson(shownK, []) || [];
+      var same = a && a.date === b.date && a.opp === b.opp;
+      var freshMatch = !shownL.includes(bKey) && (!a?.date || !b.date || b.date >= a.date) &&
+        (last && date === b.date && opp === b.opp
+          ? last !== bKey && (!same || a.gf !== b.gf || a.ga !== b.ga)
+          : (!same && (a || last) && (!last || !b.date || b.date >= date)) ||
+            (f && f.date === b.date && b.date <= day && f.opp && cleanName(f.opp) === cleanName(b.opp)
+              && (f.home == null || b.home == null || f.home === b.home)));
+      state.firstFx = null;
+      if (!last || freshMatch) saveJson(lastKey, bKey);
+    }
     if (freshMatch) {
-      saveJson(lastKey, bKey); shownL.push(bKey); saveJson(shownK, shownL.slice(-40));
+      shownL.push(bKey); saveJson(shownK, shownL.slice(-40));
       if (!isOverlay) { ftLog('result read ' + b.gf + '-' + b.ga); state.ftAt = 0; }   // md-done-v1
       try { if (aiOn(d) && aiFeat('art', d)) { aiWrite(true); toast('✍️', 'AI가 경기 기사를 쓰는 중', '다 쓰면 알려 드릴게요.', 'story'); } } catch (e) { }
-      var ftQ = state.ftFast && String(state.ftFast.k).indexOf(b.date + '|') === 0 ? state.ftFast : null; state.ftFast = null;   // ft-fast-v1 + ft-opp-v1 (PC 베네치아 2-2: the quick card said 볼로냐 and FM's list 'BOL', so both cards sat in 경기 뒤 소식): one match a day, so the date is the match
-      // ft-same-v1 (블랙번 더비전 9/11: '2-1' quick card and FM's '3-1' card (90+5 goal) both sat in 경기 뒤 소식): the quick card of the same
-      // match is swapped for FM's result whatever score it showed; a closed quick card with another score lets FM's card through as the fix
-      if (ftQ && String(ftQ.k).split('|').pop() !== b.gf + '-' + b.ga) { ftLog('quick card score ' + String(ftQ.k).split('|').pop() + ' → FM ' + b.gf + '-' + b.ga); if (!ftBoxLive(ftQ.box)) ftQ = null; }
-      // ft-late-v1 (블랙번 3/13: the 울브스 2-1 card came again a day late, together with 찰턴's): FM put the result in its list only after the
-      // day moved on (or 야고비 restarted), so the in-memory quick card was gone; a quick card already shown for this result counts as seen
-      try { if (!ftQ && (loadJson(saveKey(d, 'ftshown'), []) || []).some(function (x) { x = String(x); return x.indexOf(b.date + '|') === 0 && x.split('|').pop() === b.gf + '-' + b.ga; })) ftQ = 'seen'; } catch (e) { }   // ft-opp-v1
+      var ftQ = state.ftFast, prefix = b.date + '|';
+      state.ftFast = null;
+      // ft-same-v1: replace a quick card in place, or reopen only a corrected score.
+      if (!ftQ?.k.startsWith(prefix)) ftQ = null;
+      if (ftQ && ftQ.k.split('|').pop() !== score) {
+        ftLog('quick card score ' + ftQ.k.split('|').pop() + ' → FM ' + score);
+        if (!ftBoxLive(ftQ.box)) ftQ = null;
+      }
+      // ft-late-v1: the opponent's name may change in the final report.
+      try { if (!ftQ && loadJson(saveKey(d, 'ftshown'), [])?.some(x => x.startsWith(prefix) && x.endsWith('|' + score))) ftQ = 'seen'; } catch (e) { }
       if (ftQ && ftQ !== 'seen' && !ftBoxLive(ftQ.box)) ftQ = 'seen';   // ft-watch-v1: still open = queued, in the open 경기 뒤 소식, or on screen
       if (ftQ === 'seen') { }
-      else if (ftQ && ftQ.box) { try { var ftB0 = celebrateQueue.concat(PMS && PMS.items || []).map(function (x) { return x && x.custom; }); matchCard(prev, d, b); var ftIsNew = function (x) { return x && x.custom && x.custom !== ftQ.box && x.custom.classList.contains('matchres') && ftB0.indexOf(x.custom) < 0; }, ftNew = null, ftI2 = celebrateQueue.findIndex(ftIsNew);
+      else if (ftQ && ftQ.box) { try { var ftB0 = ftBoxes(); matchCard(prev, d, b); var ftIsNew = function (x) { return x && x.custom && x.custom !== ftQ.box && x.custom.classList.contains('matchres') && ftB0.indexOf(x.custom) < 0; }, ftNew = null, ftI2 = celebrateQueue.findIndex(ftIsNew);
         if (ftI2 >= 0) ftNew = celebrateQueue.splice(ftI2, 1)[0]; else if (PMS && PMS.items) { ftI2 = PMS.items.findIndex(ftIsNew); if (ftI2 >= 0) ftNew = PMS.items.splice(ftI2, 1)[0]; }   // a summary that is open takes new cards straight in
         if (ftNew) { var ftOld = ftQ.box.querySelector('.mrcard'), ftNc = ftNew.custom.querySelector('.mrcard'); if (ftOld && ftNc) { ftOld.innerHTML = ftNc.innerHTML; ftQ.box.classList.remove('mr-fast'); ftCardDock(ftQ.box, prev, d, b); ftLog('quick card swapped for the full one'); ftLateSet(prev, b, ftQ.box); } try { if (PMS) pmsPaint(); } catch (e2) { } } } catch (e) { } }   // ft-watch-v1
       else try { ftLateSet(prev, b, matchCard(prev, d, b)); }
