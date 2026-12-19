@@ -1214,3 +1214,54 @@ html body.v6 :is(.sx-pop .hint,.sx-pop .sx-note,.sx-pop h4 small,.ynote .yn-kick
 html body.v6 #drawer :is(.cmp-add2,.pd-rt span,.d8c-st .d8-btn,.d8c-led .d8-lb),
 html body.v6 .d10p-ov :is(h2 small,.d10p-side dl,.d10p-side label),
 html body.v6 #md-prog :is(.mp-tzt small,.mp-ft small,.d8o-cp small,.d8-row .d8-btn) {font-size:13px!important}
+
+/* Only the quick theme list and the notification action use this paired palette. */
+body.v6 #toasts button.tf-pill,body.v6 #thqPop button.on{color:var(--ink)!important;background:var(--panel)!important;font-size:13px!important}
+/* C2: keep replacement choices readable inside the player drawer. */
+html body.v6 #drawer [data-cmpswap] {
+  display:grid;gap:4px;margin-top:6px;max-width:100%;line-height:1.35;white-space:normal
+}
+html body.v6 #drawer [data-cmpswap] b {font-size:13px;overflow-wrap:anywhere}
+html body.v6 #drawer [data-cmpswap] button.ghost {
+  color:#172945!important;background:#eef4ff!important;border:1px solid #8da3c1!important;
+  text-align:left;white-space:normal!important;overflow-wrap:anywhere;font-size:13px!important;padding:5px 7px!important
+}
+html body.v6 #drawer [data-cmpswap] button.ghost:is(:hover,:focus-visible) {background:#c9defd!important}
+html body.v6 .intake-ov .ik-crest {display:block;margin:0 auto 12px}
+html[data-theme=light] body.v6 .intake-ov .ik-intro h1 {background:none!important;color:#674109!important;-webkit-text-fill-color:#674109}
+html body.v6 .intake-ov .ik-reveal {padding:18px}
+html body.v6 .intake-ov .ik-top {flex-wrap:wrap;padding-inline-end:108px}
+html body.v6 .intake-ov .ik-stats>div:last-child b {font-size:clamp(16px,1.35vw,19px);word-break:keep-all}
+html body.v6 .intake-ov .ik-tip {font-size:13px}
+html[data-theme=light] body.v6 #view-youth :is(.ygp-r .fv.a,.yg-chips button.on) {color:#254775!important}
+html[data-theme=light] body.v6 #view-ach .ttl-t.own button.ttl-b {color:#fff!important;background:#006149!important}
+html[data-theme=light] body.v6 #view-ach :is(.ach-sum small,.ach-sec small,.ach-list small,.ach-hd small,.ach-hh small) {color:#35516a!important}
+/* Short desktop windows: let a long profile sit beside the conversation. */
+@media (min-width:1080px) and (max-height:840px){
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])){
+    display:grid;grid-template-columns:minmax(460px,1fr) minmax(0,1.05fr);
+    grid-template-rows:minmax(0,1fr) auto auto auto;width:min(1150px,96vw);height:min(720px,94vh);
+  }
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])) .cc-head{
+    grid-row:1/-1;grid-column:1;display:grid;grid-template-columns:auto 1fr auto;
+    gap:6px;padding:9px 14px;align-content:start;align-items:center;overflow-y:auto;max-height:none;border-right:1px solid var(--line);
+  }
+  body.v6 .cc-ov .cc-head:has(.cc-me-list:not([hidden]))>div{grid-row:2;grid-column:1/-1}
+  body.v6 .cc-ov .cc-head:has(.cc-me-list:not([hidden])) [data-ccset]{justify-self:end}
+  body.v6 .cc-ov .cc-head .cc-me-list{max-height:none;overflow:visible}
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden]))>:not(.cc-head){grid-column:2;min-width:0}
+  body.v6 .cc-ov .cc-head:has(.cc-me-list:not([hidden])) .co-av.big{width:40px;height:40px}
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])) .cc-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])) .cc-chips button{white-space:normal;word-break:keep-all;padding:5px 3px}
+}
+html body.v6 #view-cards [data-cdtab="missing"] small{margin-inline-end:6px}
+html body.v6 #view-cards .cdfold h3 button.linkbtn{color:#15253d!important;background:#e6f1ff!important;border-radius:4px;padding:1px 6px;text-decoration:underline}
+body.v6 .bm-ov .tw-box.bmp-box{height:auto!important;max-height:calc(100vh - 40px)}
+html body.v6 .mn-box .mn-row.g{grid-template-columns:auto max-content minmax(0,1fr)}
+html body.v6 .mn-box .mn-row :is(.mn-mv button,.mn-key,.mn-eye){font-size:13px!important}
+html body.v6 #toasts .toast :is(p,em.tgo){font-size:13px!important;line-height:1.45;overflow-wrap:anywhere}
+html body.v6 #toasts .toast em.tgo{color:var(--ink)!important;text-decoration:underline}
+html body.v6 .fp-box :is(.fp-kick,.fp-hd small,.fp-lab,.fp-warn,.fp-note){font-size:13px!important}
+html body.v6 .fp-box .fp-kick{color:var(--ink)!important}
+html[data-theme=light] body.v6 .packpop.mompop .cb-kicker{color:#68400a!important;background:#ffedbb!important}
+@media(max-height:700px){body.v6 .packpop:not(.mompop) .pack-box>.sum-acts{position:static!important}}
