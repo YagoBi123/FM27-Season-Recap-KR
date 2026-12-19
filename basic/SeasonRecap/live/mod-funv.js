@@ -132,14 +132,36 @@
       return (can ? '<button type="button"' : '<div') + ' class="' + cls + '"' + (can ? ' data-yzrr="' + x.i + '" title="눌러서 이 칸 바꾸기"' : '') + '><b>' + esc(x.t) + '</b><small class="' + (x.fail ? 'yz-dn' : '') + '">' + esc(x.sub) + '</small>' + (x.p ? '<span class="pg"><i style="width:' + Math.round(x.p * 100) + '%"></i></span>' : '') + (can ? '</button>' : '</div>');
     }).join('') + '</div>';
   }
+  function bgProgress(G) {
+    // Mirror the board's row/column numbering. The centre never supplies a date.
+    const lines = Array.from({length:12}, (_, i) => {
+      const cells = G.cells.filter(c => {
+        const row = Math.floor(c.i / 5), col = c.i % 5;
+        return i === 10 ? row === col : i === 11 ? row + col === 4 : (i % 2 ? col : row) === Math.floor(i / 2);
+      });
+      const left = cells.filter(c => !c.on);
+      const dates = cells.filter(c => !c.free && c.on).map(c => G.B.done[c.id])
+        .filter(v => /^\d{4}-\d{2}-\d{2}/.test(v)).map(v => v.slice(0,10)).sort();
+      return {name:lineName(i) + (i === 10 ? ' ↘' : i === 11 ? ' ↙' : ''), left, date:dates.pop() || ''};
+    });
+    const near = lines.filter(l => l.left.length && !l.left.some(c => c.fail || c.t === '–'))
+      .sort((a,b) => a.left.length - b.left.length);
+    const made = lines.filter(l => !l.left.length).sort((a,b) => b.date.localeCompare(a.date));
+    const row = (label, detail) => '<div style="display:grid;grid-template-columns:6.8em minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:clamp(13px,.8vw,17px);line-height:1.55;overflow-wrap:anywhere"><b>'+label+'</b><div>'+detail+'</div></div>';
+    const tasks = near.slice(0, G.reach.length || 2).map(l => row(l.name+' · '+(5-l.left.length)+'/5',
+      l.left.map(c => '<div>'+ (Math.floor(c.i/5)+1)+'행 '+(c.i%5+1)+'열 · <b>'+esc(c.t)+'</b> '+esc(c.sub)+'</div>').join(''))).join('');
+    const recent = made.slice(0,4).map(l => row(l.name, l.date ? mdKo(l.date)+' 완성' : '완성 날짜가 남아 있지 않아요.')).join('');
+    return '<div class="yz-c"><h3>'+(G.reach.length ? '한 칸 남은 줄' : '진행 중인 줄')+'</h3>'+
+      (tasks || (G.n === 25 ? '모든 칸을 채웠어요.' : '더 완성할 수 있는 줄이 없어요.'))+'</div>'+
+      '<div class="yz-c"><h3>최근 완성한 줄</h3>'+(recent || '한 줄을 완성하면 여기에 기록이 남아요.')+'</div>';
+  }
   function bgView(d) {
     if (!K.W()) return '<div class="card"><p class="empty">불러오는 중…</p></div>';
     var G = bgState(d), B = G.B, can = !B.rr[bgMonth(d)] && !d.seasonComplete, rrOn = !!ST.rr && can;
     var pm = perMatch(), yc = function (x) { return '+' + num(Math.round(pm * x)); }, rows = [['빙고 1줄', yc(1), G.lines >= 1], ['빙고 2줄', yc(1), G.lines >= 2], ['빙고 3줄', yc(1), G.lines >= 3], ['4줄째부터', '줄마다 ' + yc(0.5), G.lines >= 4], ['모서리 4칸', yc(1), !!B.cor], ['25칸 전부', yc(5) + ' · 칭호 빙고 마스터', !!B.all]];   // bg-rw-v1: real amounts, no '+ ×1'
     return '<div class="yz-g2"><div class="yz-c"><h3>' + esc(String(d.season || '')) + ' 시즌 빙고<small>' + esc(d.club || '') + ' · 경기가 끝난 뒤에만 채점</small><span class="r" style="display:flex;gap:6px"><span class="yz-chip a">빙고 ' + G.lines + '줄</span><span class="yz-chip">' + G.n + ' / 25</span></span></h3>' + (rrOn ? '<p class="yz-hint" style="margin:6px 0;font-size:13px">점선 칸을 누르면 바로 바뀌어요. 그만두려면 ‘선택 취소’를 누르면 돼요.</p>' : '') + bgCells(G, rrOn) + '</div>'
       + '<div style="display:grid;gap:12px;align-content:start"><div class="yz-c"><h3>보상<small>Y코인 · 게임 속 화폐 · 한 경기 보수 ' + num(pm) + '</small></h3><table class="yz-tbl"><tr><th>달성</th><th>보상</th><th></th></tr>' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + (r[2] ? '<span class="yz-chip g">받음</span>' : '') + '</td></tr>'; }).join('') + '</table></div>'
-      + '<div class="yz-c"><h3>한 칸 남은 줄<small>채우면 줄 완성</small></h3>' + (G.reach.length ? G.reach.slice(0, 4).map(function (r) { var c = G.cells[r.cell]; return '<div class="yz-mem"><span class="d">' + lineName(r.line) + '</span><div><b>' + esc(c.t) + '</b><small>' + esc(c.sub) + '</small></div></div>'; }).join('') : '<p class="yz-hint">아직 없어요.</p>') + '</div>'
-      + '<div class="yz-c" style="display:flex;align-items:center;gap:10px"><div><b style="font-size:13px">칸 바꾸기</b><p class="yz-hint" style="margin:2px 0 0">한 달에 한 번 · 시즌 끝 판정 칸은 못 바꿔요</p></div><button type="button" class="yz-btn' + (rrOn ? ' p' : '') + '" data-yzrrgo="1" style="flex:none" aria-pressed="' + rrOn + '"' + (can ? '' : ' disabled') + '>' + (can ? (rrOn ? '선택 취소' : '바꿀 칸 고르기') : (d.seasonComplete ? '시즌 종료' : '이번 달은 썼어요')) + '</button></div></div></div>';
+      + '<div class="yz-c" style="display:flex;align-items:center;gap:10px"><div><b style="font-size:13px">칸 바꾸기</b><p class="yz-hint" style="margin:2px 0 0">한 달에 한 번 · 시즌 끝 판정 칸은 못 바꿔요</p></div><button type="button" class="yz-btn' + (rrOn ? ' p' : '') + '" data-yzrrgo="1" style="flex:none" aria-pressed="' + rrOn + '"' + (can ? '' : ' disabled') + '>' + (can ? (rrOn ? '선택 취소' : '바꿀 칸 고르기') : (d.seasonComplete ? '시즌 종료' : '이번 달은 썼어요')) + '</button></div></div>' + bgProgress(G) + '</div>';
   }
   function tierOf(o) { return o >= 85 ? ['LEGEND', '#c9b6ff'] : o >= 75 ? ['GOLD', '#e9c46a'] : o >= 65 ? ['SILVER', '#c3cbd6'] : ['BRONZE', '#cf9466']; }
   function nickList(d, M) {
