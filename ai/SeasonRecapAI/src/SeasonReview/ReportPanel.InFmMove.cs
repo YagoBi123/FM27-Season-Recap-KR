@@ -309,7 +309,8 @@ namespace SeasonReview {
                     _holder = holder; _box = box ?? holder; float tk0 = InFmTextK(); _defX = defX / tk0; _defY = defY / tk0;   /* fm-text-v2 (Fable R-1): places are given and saved in 1920×1080 units; only sizes shrink */ _approxW = approxW; _onFold = onFold;
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
                     // win-gear-v1 (jacob 12-19 14:18 KST '창마다 ⚙ (칩 없앰)'): ⚙ before –/× opens the same 경기 화면에 띄우는 것 list
-                    _gearBtn = MakeBtn(p, "⚙", look, () => _gearAsk = true, 8f);
+                    _gearBtn = MakeBtn(p, "", look, () => _gearAsk = true, 8f);
+                    GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // win-gear-v2: FM UI font has no ⚙ (PC m7 tofu)
                     _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 4f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
                     header.Add(_gearBtn); header.Add(_minBtn); header.Add(_xBtn);
@@ -725,6 +726,31 @@ namespace SeasonReview {
         private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
         private readonly List<HoverSet> _hovSets = new();
         private int _hovAt; private bool _uiHover = true, _uiThin = true;
+        // win-gear-v2: the settings mark drawn from boxes (three rails + knobs, same idea as the 빠른 설정 icon), sized in % of its button.
+        private static void GearGlyph(VisualElement b, Color line, Color fill)
+        {
+            if (b == null) return;
+            float[] rows = { 30f, 50f, 70f }, knobs = { 38f, 62f, 46f };
+            for (int i = 0; i < 3; i++)
+            {
+                var rail = new VisualElement { pickingMode = PickingMode.Ignore };
+                rail.style.position = new StyleEnum<Position>(Position.Absolute);
+                rail.style.left = new StyleLength(Length.Percent(20f)); rail.style.width = new StyleLength(Length.Percent(60f));
+                rail.style.top = new StyleLength(Length.Percent(rows[i] - 4f)); rail.style.height = new StyleLength(Length.Percent(8f));
+                rail.style.backgroundColor = new StyleColor(line);
+                b.Add(rail);
+                var knob = new VisualElement { pickingMode = PickingMode.Ignore };
+                knob.style.position = new StyleEnum<Position>(Position.Absolute);
+                knob.style.left = new StyleLength(Length.Percent(knobs[i] - 10f)); knob.style.width = new StyleLength(Length.Percent(20f));
+                knob.style.top = new StyleLength(Length.Percent(rows[i] - 10f)); knob.style.height = new StyleLength(Length.Percent(20f));
+                knob.style.backgroundColor = new StyleColor(fill);
+                knob.style.borderTopWidth = knob.style.borderBottomWidth = knob.style.borderLeftWidth = knob.style.borderRightWidth = new StyleFloat(1.5f);
+                knob.style.borderTopColor = knob.style.borderBottomColor = knob.style.borderLeftColor = knob.style.borderRightColor = new StyleColor(line);
+                Round(knob, 3f);
+                b.Add(knob);
+            }
+        }
+
         private HoverSet HoverReveal(VisualElement box, params VisualElement[] btns) {
             if (box == null || btns == null) return null;
             if (_hovSets.Count > 64) { int old = _hovSets.FindIndex(x => !x.Edges); if (old >= 0) _hovSets.RemoveAt(old); }
