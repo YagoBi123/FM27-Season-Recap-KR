@@ -19,8 +19,9 @@
   var TH = [['dark', '다크'], ['black', '블랙'], ['light', '화이트']], VW = [['home', '홈'], ['live', '경기 중'], ['pop', '팝업']];
   var UI = { sel: null, th: null, vw: 'home', prev: null };
   // usk-prev-v1 (PC 12-09: '↶ 바로 전' was gone after F5 / 다시 켜기): the previous skin is kept in localStorage, not only in memory
-  function prevGet() { try { var v = localStorage.getItem('yagobi.uiskin.prev') || ''; return v && byId(v).id === v ? v : null; } catch (e) { return null; } }
-  function prevSet(v) { UI.prev = v; try { localStorage.setItem('yagobi.uiskin.prev', v); } catch (e) { } }
+  function prevKey() { return document.body.classList.contains('yg5') ? 'yagobi.yg5.prev' : 'yagobi.uiskin.prev'; }
+  function prevGet() { try { var v = localStorage.getItem(prevKey()) || localStorage.getItem('yagobi.uiskin.prev') || ''; return v && byId(v).id === v ? v : null; } catch (e) { return null; } }
+  function prevSet(v) { UI.prev = v; try { localStorage.setItem(prevKey(), v); } catch (e) { } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var HOME = 'claude-classic';   // sk-def-v1: 먹빛 = the default skin (nothing chosen → 먹빛)
   // Layout presets. SKINS between the generator markers remains untouched.
@@ -113,7 +114,7 @@
   }
   function paint(host) {
     if (!host) return;
-    var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; if (!UI.prev) UI.prev = prevGet(); if (!UI.th) UI.th = theme();
+    var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; UI.prev = prevGet(); if (!UI.th) UI.th = theme();
     var h = '';
     // th-main-v1 (jacob 12-17 16:58 KST "우리는 두개를 메인으로 … 픽셀이랑 먹빛"): 먹빛 + 픽셀 타운 = big main cards on top, the rest below as 다른 테마
     var mh = '';
@@ -184,7 +185,8 @@
   }
   function apply(host, id) {
     var was = cur(); if (id === was) return;
-    prevSet(was); UI.sel = id; host._msg = id === 'default' || id === HOME ? '' : '바꾸는 중…'; paint(host);
+    if (id!==L6 && id!==S7 && was!==L6 && was!==S7) prevSet(was);
+    UI.sel = id; host._msg = id === 'default' || id === HOME ? '' : '바꾸는 중…'; paint(host);
     try {
       if (layouts().length) {
         if(Y.mods.rooms.bridge.choose7(id)) { host._msg='✓ '+byId(id).name+' 적용';paint(host); }
@@ -211,5 +213,5 @@
     };
     window.addEventListener('yagobi:uiskin', on);
   }
-  Y.mods = Y.mods || {}; Y.mods.uiskin = { pick: pick, list: function () { return SKINS.slice(); } };
+  Y.mods = Y.mods || {}; Y.mods.uiskin = { prevGet: prevGet, prevSet: prevSet, pick: pick, list: function () { return SKINS.slice(); } };
 })();
