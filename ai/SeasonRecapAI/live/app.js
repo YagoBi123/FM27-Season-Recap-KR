@@ -5272,6 +5272,7 @@
   function ovFitLearn() {
     try {
       if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
+      if (document.visibilityState !== 'visible' || Date.now() - (OVR.seenAt || 0) < 1500) return;   /* ov-wake-v2: a page that is not painted reads a stale window size; learning from it set the shared factor wrong (jacob 12-19: 실시간 순위 window with a tall black band after 오버레이 off/on) */
       var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < (+window.__ovMax >= 300 ? +window.__ovMax : 560) - 5 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
       // ov-fit-v2 (jacob 12-08 17:16 KST "밑에 남는공간은 머지": the chat window stood about 65px taller than its content). Two holes: a factor
       // learned too big was never unlearned once the asked size reached the host's cap, and while the host stood still for a few
@@ -5299,6 +5300,8 @@
   function ovVisLog(v) { try { if (!isOverlay) return; var dd = state.data, mm = dd && dd.liveMatch && dd.liveMatch.match, fx = mm ? [mm.date, mm.home, mm.away].join('|') : ''; if (fx !== OVR.logFx) { OVR.logFx = fx; OVR.logN = 0; }   /* Fable 24 N-1: the cap is per fixture */ var capped = (OVR.logN = (OVR.logN || 0) + 1) > 40, at0 = OVR.at; var st = String(new Error().stack || '').split('\n').slice(3, 7).map(function (l) { var m = /at ([\w$.]+)/.exec(l); return m ? m[1] : ''; }).filter(Boolean).join('<'), d = state.data, m = d && d.liveMatch && d.liveMatch.match, w = location.search.replace(/^\?/, '').split('&').filter(function (x) { return !/^(t|v|_)=/.test(x); }).join('&'); var put = function (t) { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovvis] ' + (w || 'chat') + ' ' + t + ' by ' + st }).catch(function () { }); };
     if (!capped) put((v ? 'show' : 'hide') + ' min=' + (m && m.time || '-'));
     if (v && !OVR.paintT) OVR.paintT = setInterval(ovPaintCheck, 15000);   /* ov-why-v1 */
+    if (v) setTimeout(ovPaintCheck, 1500);   /* ov-wake-v2: first check soon after show */
+    if (!OVR.visL) { OVR.visL = 1; OVR.seenAt = Date.now(); document.addEventListener('visibilitychange', function () { try { if (!document.hidden) { OVR.seenAt = Date.now(); return; } if (OVR.vis !== 1) return; window.chrome.webview.postMessage('ov:wake'); if ((OVR.hidN = (OVR.hidN || 0) + 1) <= 10) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovvis] ' + (location.search.replace(/^\?/, '').split('&').filter(function (x) { return !/^(t|v|_)=/.test(x); }).join('&') || 'chat') + ' turned hidden while shown → wake' }).catch(function () { }); } catch (e) { } }); }   /* ov-wake-v2: ask the host at once */
     if (!v) setTimeout(function () { try { if (OVR.vis === 0 && OVR.at === at0) { var d2 = state.data, m2 = d2 && d2.liveMatch && d2.liveMatch.match; if (m2 && m2.live && !m2.done) put('hidden 20s+ min=' + (m2.time || '-')); } } catch (e) { } }, 20000);   /* Fable 24 N-1: a long hide in a live match is always logged */
   } catch (e) { } }
   /* ov-why-v1 (PC kit9 m6 12-19: pages said 'show' through the 2nd half, nothing was on screen): while this window should show, every 15 s
