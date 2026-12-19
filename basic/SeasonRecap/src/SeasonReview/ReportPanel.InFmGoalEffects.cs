@@ -9,7 +9,7 @@ namespace SeasonReview
         private bool GoalReaward => _goalEffects.Reaward;
         private int _effectMinute = -1;
         private bool _effectClearCoins, _effectClearCaptions;
-        private bool _effectClearScorer;
+        private long _effectClearScorer;   // dip-guard-v1b (Fable N-1): tick of the first lower look; the card clears only if the dip still holds 1.5 s later
         private long _effectAt, _effectNext;
         private string _effectPeriod;
         private int _effectH = -1, _effectA = -1;
@@ -89,7 +89,7 @@ namespace SeasonReview
                     }
                     if (_scorerPendingGoal || _scorerShowing || _scorerResume || _scorerBind != null)
                     {
-                        if (!_scorerPreviewMode && (_scorerHs > hs || _scorerAs > away)) _effectClearScorer = true;
+                        if (!_scorerPreviewMode && (_scorerHs > hs || _scorerAs > away) && _effectClearScorer == 0) _effectClearScorer = Environment.TickCount64;
                     }
                     // Force both ordinary observers through their rollback branch
                     // this frame. The band alone owns the single withdrawal message.

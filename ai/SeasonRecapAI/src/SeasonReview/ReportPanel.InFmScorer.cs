@@ -176,12 +176,17 @@ namespace SeasonReview
             try
             {
                 _scorerFrames++;
-                if (_effectClearScorer)
+                if (_effectClearScorer != 0 && Environment.TickCount64 - _effectClearScorer >= 1500)
                 {
-                    _effectClearScorer = false;
-                    _scorerWaitWho = _scorerWaitAst = _scorerFaceAsked = null;
-                    _scorerWaitFj = null;
-                    DismissInFmScorer();
+                    _effectClearScorer = 0;
+                    var dipNow = LiveMatch.CardNow is { } dc ? HoldForSpoiler(DateTime.UtcNow, dc) : default;
+                    int dh = Whole(dipNow.Hs), da = Whole(dipNow.As);
+                    if (dh >= 0 && da >= 0 && (dh < _scorerHs || da < _scorerAs))
+                    {
+                        _scorerWaitWho = _scorerWaitAst = _scorerFaceAsked = null;
+                        _scorerWaitFj = null;
+                        DismissInFmScorer();
+                    }
                 }
                 if (_scorerDismissAsk) { _scorerDismissAsk = false; DismissInFmScorer(); }
                 else if (_scorerShowing && (_scorerHot || _scorerLmbWasDown))
@@ -387,8 +392,9 @@ namespace SeasonReview
             }
             int ours = c.MineHome ? hs : @as, opposing = c.MineHome ? @as : hs;
             int prior = c.MineHome ? _scorerHs : _scorerAs, priorOpp = c.MineHome ? _scorerAs : _scorerHs;
-            if (_scorerDip.Hold(now, _scorerHs, _scorerAs, hs, @as)) return;   // dip-guard-v1
-            if ((hs > _scorerHs || @as > _scorerAs) && _scorerDip.QuietRestore(now, hs, @as))
+            int dipMin = LiveMatch.ClockSeconds(c.Min); dipMin = dipMin < 0 ? -1 : dipMin / 60;
+            if (_scorerDip.Hold(now, _scorerHs, _scorerAs, hs, @as, dipMin)) return;   // dip-guard-v1
+            if ((hs > _scorerHs || @as > _scorerAs) && _scorerDip.QuietRestore(now, hs, @as, dipMin))
             {
                 try { Plugin.L.LogInfo($"[infm-scorer] restore {_scorerHs}-{_scorerAs} → {hs}-{@as} (dip, no card)"); } catch (Exception) { }
                 _scorerHs = hs; _scorerAs = @as;
@@ -617,21 +623,23 @@ namespace SeasonReview
         // over 1.5 s before the band/card treat it as VAR; a rise back to the pre-drop score within 30 s restores quietly.
         private sealed class ScoreDipGuard
         {
-            private int _hs = -1, _as = -1, _looks, _dropHs = -1, _dropAs = -1;
+            private int _hs = -1, _as = -1, _looks, _dropHs = -1, _dropAs = -1, _dropMin = -1;
             private DateTime _seenAt, _dropAt;
             internal void Clear() { _looks = 0; _hs = _as = _dropHs = _dropAs = -1; }
-            internal bool Hold(DateTime now, int curHs, int curAs, int hs, int @as)
+            internal bool Hold(DateTime now, int curHs, int curAs, int hs, int @as, int min)
             {
                 if (curHs < 0 || curAs < 0 || (hs >= curHs && @as >= curAs)) { _looks = 0; return false; }
                 if (_looks == 0 || hs != _hs || @as != _as) { _hs = hs; _as = @as; _seenAt = now; _looks = 1; return true; }
                 _looks++;
                 if ((now - _seenAt).TotalSeconds < 1.5) return true;
-                _looks = 0; _dropHs = curHs; _dropAs = curAs; _dropAt = now;
+                _looks = 0; _dropHs = curHs; _dropAs = curAs; _dropAt = now; _dropMin = min;
                 return false;
             }
-            internal bool QuietRestore(DateTime now, int hs, int @as)
+            // dip-guard-v1b (Fable S-1): also within 3 match minutes, so a real VAR + the next real goal at fast speed still shows
+            internal bool QuietRestore(DateTime now, int hs, int @as, int min)
             {
                 if (_dropHs < 0 || hs != _dropHs || @as != _dropAs || (now - _dropAt).TotalSeconds > 30) return false;
+                if (min >= 0 && _dropMin >= 0 && min - _dropMin > 3) { _dropHs = _dropAs = -1; return false; }
                 _dropHs = _dropAs = -1;
                 return true;
             }

@@ -704,8 +704,9 @@ namespace SeasonReview
             if (InFmStatsHeld && hs == _igHs && @as == _igAs) return;
             int ours = c.MineHome ? hs : @as, prior = c.MineHome ? _igHs : _igAs;
             int opposing = c.MineHome ? @as : hs, previousOpp = c.MineHome ? _igAs : _igHs;
-            if (_igDip.Hold(now, _igHs, _igAs, hs, @as)) return;   // dip-guard-v1: one-look dips never show VAR
-            if ((ours > prior || opposing > previousOpp) && _igDip.QuietRestore(now, hs, @as))
+            int dipMin = LiveMatch.ClockSeconds(c.Min); dipMin = dipMin < 0 ? -1 : dipMin / 60;
+            if (_igDip.Hold(now, _igHs, _igAs, hs, @as, dipMin)) return;   // dip-guard-v1: one-look dips never show VAR
+            if ((ours > prior || opposing > previousOpp) && _igDip.QuietRestore(now, hs, @as, dipMin))
             {
                 _igHs = hs; _igAs = @as;
                 if (_igMode != IgMode.None) DismissInFmGoal();
