@@ -20034,7 +20034,7 @@
   }
   function coachBox(text, when, chips, cls, ev) {
     var catH = bsvOn() && ev ? coCatChip(coCatLbl(ev), coToneOf(ev)) : '', nxH = bsvOn() && ev ? coNxHtml(ev) : '';
-    if (ev && ev.reply) text = '<small class="co-reply">↳ 답장 · ' + esc(ev.reply.question) + '</small><br>' + text;
+    if (ev && ev.reply) text = '<small class="co-reply">💬 팬 질문 · ' + esc(ev.reply.question) + '</small><br>' + text;
     return '<div class="co-box ' + (cls || '') + '">' + coachAv() + '<div class="co-b"><b>' + esc(coachName()) + (catH ? ' ' + catH : '') + (when ? '<small>' + esc(coWhen(when)) + '</small>' : '') + '</b><p' + (/^<span class="ht-hd"/.test(String(text)) ? ' class="co-htp"' : '') + '>' + text + '</p>'
       + nxH + ((chips || []).length ? '<div class="co-chips">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '') + '</div></div>';
   }
@@ -22904,7 +22904,7 @@
   function ovcSh(d, sh, now) {   // C: the top window's page becomes the pill (or the 비서 card)
     var m = d && d.liveMatch && d.liveMatch.match; if (!m) return null; var E = ovcMoment(m, now), html;
     if (E) { var mn = E.k === 'half' ? '하프타임' : E.when || '', oLbl = E.catLbl || (E.cat && CO_CAT[E.cat]) || ''; ovCapBeat(E.text, E.goal);
-      html = '<div class="ovc-mo" data-gk="mo' + esc(String(state.ovcSeq || '')) + '">' + coachAv() + '<div><div class="ovc-h">📌 ' + esc(coachName()) + (bsvOn() ? (oLbl ? ' ' + coCatChip(oLbl, coToneOf(E), 'span', 'op-cat c-' + (E.cat || '0')) : '') : (E.cat ? ' <span class="op-cat c-' + E.cat + '">' + CO_CAT[E.cat] + '</span>' : '')) + (mn ? '<em>' + esc(coWhen(mn)) + '</em>' : '') + '</div><p>' + (E.reply ? '<span class="cl-link">↳ 답장</span> ' : '') + coNums(capShort(E)) + '</p>' + coNxHtml(E) + '</div><span class="ovc-bar"></span></div>'; }
+      html = '<div class="ovc-mo" data-gk="mo' + esc(String(state.ovcSeq || '')) + '">' + coachAv() + '<div><div class="ovc-h">📌 ' + esc(coachName()) + (bsvOn() ? (oLbl ? ' ' + coCatChip(oLbl, coToneOf(E), 'span', 'op-cat c-' + (E.cat || '0')) : '') : (E.cat ? ' <span class="op-cat c-' + E.cat + '">' + CO_CAT[E.cat] + '</span>' : '')) + (mn ? '<em>' + esc(coWhen(mn)) + '</em>' : '') + '</div><p>' + (E.reply ? '<span class="cl-link">💬 팬 질문</span> ' : '') + coNums(capShort(E)) + '</p>' + coNxHtml(E) + '</div><span class="ovc-bar"></span></div>'; }
     else { var mh = mnMineHome(d, m), g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, xu = g('ExpectedGoals', 1), xt = g('ExpectedGoals', 0), rc = ovlRace(d, m), lb = mcLabel(m);
       html = '<div class="ovc-pill">' + (lb ? '<span class="ovc-mn">' + esc(lb) + '\'</span>' : '') + (xu != null && xt != null ? '<span><small>xG</small>' + num(+xu, 2) + ' – ' + num(+xt, 2) + '</span>' : '') + (rc ? '<span>' + rc + '</span>' : '') + '</div>'; }
     return { kind: 'live', ovc: 1, html: html, pages: [1], mo: !!E, el: E ? Math.max(0, now - E.at) : 0 };
@@ -23958,7 +23958,7 @@
     }
     // With a worn skin use the shop panel in the same slot, including timed lines.
     if (sk || E.reply) {
-      var badges = ui ? coNums(ui.badges(E)) : '', lead = E.reply ? (ui ? ui.reply(E) : '↳ 답장 ') : '';
+      var badges = ui ? coNums(ui.badges(E)) : '', lead = E.reply ? (ui ? ui.reply(E) : '💬 팬 질문 · ') : '';
       return '<div class="ovf-pin' + sk + (cfg.capStyle === 'line' ? ' ovf-capln' : '') + ' full">' + coachAv() +
         '<div><div class="op-h">' + esc(coachName()) + (pLbl ? coCatChip(pLbl, coToneOf(E)) : '') +
         (mn ? '<em>' + esc(capMinute(mn)) + '</em>' : '') + capActsHtml() + '</div><p>' + lead + (lead ? '<span class="cl-answer">' + coNums(capShort(E)) + '</span>' : coNums(capShort(E))) +
@@ -24380,7 +24380,11 @@
     // v5.18.0 (jacob): after the final whistle (FM's full-time screens) the bar would cover FM's own panels: it goes.
     if (live && state.coPrev && state.coPrev.over && !(m.hInc || []).concat(m.aInc || []).some(q => { return q && (String(q.type) === '7' || String(q.type) === '8'); })) near3d = false;
     // …and it never sits over Yagobi's own window (the main window says when it is in front).
+<<<<<<< HEAD
     var coachHtml = e => { var cLb = bsvOn() ? coCatLbl(e) : ''; return coachAv() + '<div class="ov-cb"><div class="ov-ch"><b>' + esc(coachName()) + '</b>' + (bsvOn() && cLb ? coCatChip(cLb, coToneOf(e)) : ((e.title || OV_TITLES[e.k]) ? '<i>' + (e.title || OV_TITLES[e.k]) + '</i>' : '')) + (e.when ? '<small>' + esc(coWhen(e.when)) + '</small>' : '') + '</div><p>' + (e.reply ? '<small>↳ 답장 · ' + esc(e.reply.question) + '</small><br>' : '') + coNums(e.text) + '</p>' + coNxHtml(e) + ((e.chips || []).length ? '<div class="ov-chips">' + e.chips.map(x => { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div>' + (e.hold ? '<u class="ov-life" style="animation-duration:' + (e.hold / 1000) + 's"></u>' : ''); };
+=======
+    var coachHtml = function (e) { var cLb = bsvOn() ? coCatLbl(e) : ''; return coachAv() + '<div class="ov-cb"><div class="ov-ch"><b>' + esc(coachName()) + '</b>' + (bsvOn() && cLb ? coCatChip(cLb, coToneOf(e)) : ((e.title || OV_TITLES[e.k]) ? '<i>' + (e.title || OV_TITLES[e.k]) + '</i>' : '')) + (e.when ? '<small>' + esc(coWhen(e.when)) + '</small>' : '') + '</div><p>' + (e.reply ? '<small>💬 팬 질문 · ' + esc(e.reply.question) + '</small><br>' : '') + coNums(e.text) + '</p>' + coNxHtml(e) + ((e.chips || []).length ? '<div class="ov-chips">' + e.chips.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div>' + (e.hold ? '<u class="ov-life" style="animation-duration:' + (e.hold / 1000) + 's"></u>' : ''); };
+>>>>>>> 47c11ec00046087d2656800b7f39664e35dde04f
     var set = function (el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } };
     // legends QA r56: the number strip sat over FM's team-talk screen; it now steps away like the fan chat and the 비서.
     // ovchip-v2 (블랙번 7/17: '팬 채팅은 팀 대화 뒤 다시 나와요' stayed after kick-off): 'stopped' comes from FM's fast flags when fresh (the 20 s

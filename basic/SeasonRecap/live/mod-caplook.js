@@ -270,7 +270,7 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
     function reply(e) {
       const q = e.reply;
       if (!q) return '';
-      return '<span class="cl-reply"><span class="cl-link">↳ 답장</span>' +
+      return '<span class="cl-reply"><span class="cl-link">💬 팬 질문</span>' +
         (q.nick ? '<span class="cl-nick">' + esc(q.nick) + '</span>' : '') +
         (q.question ? '<span class="cl-question">' + esc(q.question) + '</span>' : '') + '</span>';
     }
