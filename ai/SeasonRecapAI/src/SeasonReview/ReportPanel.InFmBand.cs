@@ -128,8 +128,15 @@ namespace SeasonReview
                 Wm = source?.Sea?.G ?? (LiveHub.SeasonByName(_igRawName)?.Goals + count)
             };
             var pick = ResolveSharedMoment(model, source, count, _igGoalPeriod, _igBeforeOur, _igBeforeTheir, false, true);
-            if (pick == null) return false;
-            if (_scorerOn && !_scorerBroken) { DismissInFmGoal(); return true; }
+            // sm2-fix1 (Fable 12-20): claim the centre only when the title will really show.
+            // A label-only record, a folded/small card or a card that cannot come keeps GOAL!.
+            if (pick == null || string.IsNullOrEmpty(pick.Word)) return false;
+            if (_scorerOn && !_scorerBroken)
+            {
+                if (_fjView == null || _fjView.Compact || ScorerFolded ||
+                    (((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.IsClosed(_scorerMatchKey))) return false;
+                DismissInFmGoal(); return true;
+            }
             // In a mixed setup the web card is separate; this is still the only
             // owner of the centre. Respect the goal-only user switch.
             return source?.Card != null && ShowGoalMoment(pick, DateTime.UtcNow);

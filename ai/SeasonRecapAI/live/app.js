@@ -23324,7 +23324,7 @@
   // deadline, never a new countdown on the panel that happened to wake up second.
   var SM_TITLE_MS = 1500;
   function fjSmPulse(now) {
-    if (now - (state.smPulse || 0) < 1200) return;
+    if (now - (state.smPulse || 0) < 30000) return;   // sm2-fix3 (Fable 12-20): presence only, 2 writes a minute (was 50)
     state.smPulse = now;
     try { localStorage.setItem('yagobi.sm2.host', String(now)); } catch (e) { }
   }
@@ -23354,7 +23354,7 @@
       var host = 0;
       try { host = +localStorage.getItem('yagobi.sm2.host') || 0; } catch (e) { }
       // No centre on this surface: do not charge it the 1.5 s title duration.
-      if (!host || now - host > 3500 || now - c.at >= SM_TITLE_MS) return false;
+      if (!host || now - host > 65000 || now - c.at >= SM_TITLE_MS) return false;
     }
     var left = (c.smEnd || c.at + SM_TITLE_MS) - now;
     if (left <= 0) return false;

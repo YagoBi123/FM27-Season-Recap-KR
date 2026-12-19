@@ -1171,7 +1171,14 @@ namespace SeasonReview
                 // Let the normal, budgeted bind slices prepare the hidden body.
                 // After that there is no work or extra match read until the cut.
                 if (_momentOnScreen && (replay || now >= _momentUntil)) HideMomentCentre();
-                if (_momentBodyReady && now < _momentUntil) return;
+                if (replay && _scorerShowing)
+                {
+                    // sm2-fix2 (Fable 12-20): FM's replay ends the title; show the card at once like an ordinary goal.
+                    _momentUntil = DateTime.MinValue;
+                    _momentBodyReady = false;
+                    SetScorerDisplay(_scorerCard, true);
+                }
+                else if (_momentBodyReady && now < _momentUntil) return;
             }
             if (replay) return;
             if (_scorerBind == null)
@@ -1277,9 +1284,7 @@ namespace SeasonReview
             // Repairs, remounts and late evidence may only change the existing card.
             bool fresh = !resume && (_scorerPreviewMode || _scorerGoalAt != _momentReleasedAt);
             if (!_scorerPreviewMode) _momentReleasedAt = _scorerGoalAt;
-            if (!_scorerPreviewMode && fresh && _scorerMoment != null &&
-                (folded || _fjView.Compact || string.IsNullOrEmpty(_scorerMoment.Word)))
-                SuppressPendingGoalMoment();
+            // sm2-fix1: no title for this card → the ordinary GOAL! band stays (goal-both-v1).
             bool lead = fresh && !folded && !_fjView.Compact && !string.IsNullOrEmpty(_scorerMoment?.Word)
                 && ShowMomentCentre(now, corrected);
             SetScorerDisplay(_scorerCard, !lead);
