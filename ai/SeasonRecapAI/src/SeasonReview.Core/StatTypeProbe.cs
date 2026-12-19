@@ -25,7 +25,12 @@ namespace SeasonReview
         public static int[] Extra => _extra;
         private static int _goals = -1, _assists = -1;
 
-        public static bool Wants => !_done;
+        /* stat-types-v1b (Fable): off switch pieces.lab.stattypes=false in yagobi-infm.json; an empty division (no club yet) waits 2 min */
+        private static DateTime _holdUntil = DateTime.MinValue;
+        private static int _chunkCancels, _cancels;
+        private static readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
+        private static readonly List<int> _goalTypes = new List<int>(), _assistTypes = new List<int>();
+        public static bool Wants => !_done && DateTime.UtcNow >= _holdUntil && InFmCfg.GetBool("lab", "stattypes", true);
 
         public static Spec NextSpec()
         {
@@ -33,6 +38,7 @@ namespace SeasonReview
             while (_next <= Last && list.Count < Chunk) { if (Array.IndexOf(SeasonSpec.LeagueStatTypes, _next) < 0) list.Add(_next); _next++; }
             if (list.Count == 0) { Finish(); return null; }
             _chunk = list.ToArray();
+            _clock.Restart();
             var spec = new Spec().Value(SeasonSpec.Division + ".Name");
             foreach (int t in _chunk)
                 spec.Object(SeasonSpec.Division, new Spec().Context("Type", t).Context("Stage", 0)
@@ -44,11 +50,24 @@ namespace SeasonReview
 
         public static Action<string> Log;
         /// <summary>The game got busy before the chunk came back: ask the same types again next time.</summary>
-        public static void Cancelled() { if (!_done && _chunk.Length > 0) { _next = _chunk[0]; _chunk = new int[0]; } }
+        /// stat-types-v1b (Fable FIX-1): at most 3 cancels per chunk and 10 in all, then the probe ends ('busy'), so a slow Type can't starve the stats read.
+        public static void Cancelled()
+        {
+            if (_done || _chunk.Length == 0) return;
+            if (++_chunkCancels > 3 || ++_cancels > 10) { Failed("busy (" + _cancels + " cancels)"); return; }
+            _next = _chunk[0]; _chunk = new int[0];
+        }
 
         /// <summary>Takes one chunk's answer. True when the probe just finished and found a goals or assists board.</summary>
         public static bool Take(GameRecord raw)
         {
+            if (_chunk.Length == 0) return false;
+            long ms = _clock.ElapsedMilliseconds;
+            if (string.IsNullOrWhiteSpace(SeasonDataBuilder.Text(raw.Get(SeasonSpec.Division + ".Name"))))
+            {   // no division yet (no club, menu): ask the same chunk again in 2 min, not 'none found'
+                _next = _chunk[0]; _chunk = new int[0]; _holdUntil = DateTime.UtcNow.AddMinutes(2); return false;
+            }
+            int found = 0;
             foreach (int t in _chunk)
             {
                 var holder = raw.Items(Key + t).FirstOrDefault(); if (holder == null) continue;
@@ -59,10 +78,12 @@ namespace SeasonReview
                 _seen.Append(t).Append('→').Append(s ?? "").Append('|').Append(l ?? "");
                 int kind = Kind(s);
                 if (kind == 0 && string.IsNullOrEmpty(s)) kind = Kind(l);
-                if (kind == 1 && _goals < 0) _goals = t;
-                if (kind == 2 && _assists < 0) _assists = t;
+                found++;
+                if (kind == 1) { _goalTypes.Add(t); if (_goals < 0) _goals = t; }
+                if (kind == 2) { _assistTypes.Add(t); if (_assists < 0) _assists = t; }
             }
-            _chunk = new int[0];
+            Log?.Invoke("[stat-types] chunk " + _chunk[0] + "–" + _chunk[_chunk.Length - 1] + " · " + found + "/" + _chunk.Length + " named · " + ms + " ms");
+            _chunk = new int[0]; _chunkCancels = 0;
             if (_next <= Last) return false;
             return Finish();
         }
@@ -80,7 +101,8 @@ namespace SeasonReview
                 _logged = true;
                 string all = _seen.ToString();
                 for (int i = 0; i < all.Length; i += 900) Log?.Invoke("[stat-types] " + all.Substring(i, Math.Min(900, all.Length - i)));
-                Log?.Invoke("[stat-types] goals=" + _goals + " assists=" + _assists + (_extra.Length > 0 ? " → added to the stats read" : " → none found"));
+                string Also(List<int> l) => l.Count > 1 ? " (also " + string.Join(",", l.Skip(1)) + ", the race uses the first)" : "";
+                Log?.Invoke("[stat-types] goals=" + _goals + Also(_goalTypes) + " assists=" + _assists + Also(_assistTypes) + (_extra.Length > 0 ? " → added to the stats read" : " → none found"));
             }
             return _extra.Length > 0;
         }
@@ -92,8 +114,8 @@ namespace SeasonReview
             string h = header.Trim().ToLowerInvariant();
             switch (h)
             {
-                case "득점": case "골": case "골 수": case "골수": case "goals": case "gls": case "g": return 1;
-                case "도움": case "어시스트": case "어시": case "assists": case "ast": case "a": return 2;
+                case "득점": case "골": case "골 수": case "골수": case "goals": case "gls": return 1;   // v1b: bare 'g'/'a' dropped (too loose)
+                case "도움": case "어시스트": case "어시": case "assists": case "ast": return 2;
                 default: return 0;
             }
         }
