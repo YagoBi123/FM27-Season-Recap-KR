@@ -26657,17 +26657,23 @@
   }
   try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data, m); }, review: function () { openSeasonReview(state.data, 'live'); } }; } catch (e) { }
   function openMonthPopup(d, m, onClose) {
-    if (!d || !m || isOverlay || isMini) return;
+    if (!d || !m || isOverlay || isMini || state.monLoad) return;
+    if (onClose && Date.now() - (state.monFailAt || 0) < 60000) return;   // auto-open waits a minute after a failed load
     var Y = window.YG;
+    function fail() { state.monLoad = 0; state.monFailAt = Date.now(); toast('📅', '월간 보고를 열지 못했어요', '잠시 뒤 다시 열어 보세요'); }
+    state.monLoad = 1;
     Y.esCss('monCss', 'v6-mon.css');
-    loadMod('mon', function () {
+    var cl = document.getElementById('monCss');
+    function go() { loadMod('mon', function () {
+      state.monLoad = 0;
       Y.mods.mon.open(d, m, onClose, {
         isFriendlyComp, mcLeagueMatch, compTier, clvSeaStart, lfSeasonOf, addDays, windowsAround,
         md, sqExpiry, mrTable, cleanName, mrMins, monthPrev, num, coachOn, lastName, gnMonthLine,
         coachAv, coachName, v6On, mcStore, faceHtml, yrLabel, mxBlock, el, pfClamp, showView,
         trStore, trPlan, loadJson, yrKey
       });
-    }, function () { toast('📅', '월간 보고를 열지 못했어요', '잠시 뒤 다시 열어 보세요'); });
+    }, fail); }
+    if (!cl || cl.sheet) go(); else { cl.addEventListener('load', go, { once: true }); cl.addEventListener('error', function () { cl.remove(); fail(); }, { once: true }); }
   }
   // trn-easy-v1 (jacob 12-15 03:50 KST "그 시스템도 더 편하게쓸수있게 업글해보고"): one line on 이번 주 · 선수별 · 나이 규칙 that says what
   //   the age rule did and what is left: who has it, who is still waiting (one ⚡ for all of them), that newcomers/birthdays are

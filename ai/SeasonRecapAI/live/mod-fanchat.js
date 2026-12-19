@@ -1347,7 +1347,7 @@
         return fill(t,x).length <= 22;
       }
       if (t.indexOf('{') < 0) return true;
-    if (/\{(?:p|g|a)[|}]/.test(t) && x.gk === 'us' && x.gn && x.gn !== s.us) return false;
+    if (/\{(?:p|g|a)[|}]/.test(t) && x.gk === 'us' && x.gn && x.gn !== (C.snap || {}).us) return false;
       if ((!x.k && t.indexOf('{k}') >= 0) || (!x.ps && t.indexOf('{ps}') >= 0)) return false;
       return t.replace(/\{(k|gk|o|ps)\}/g, function (_, k) { return k === 'o' ? C.ctx.os : k === 'gk' ? x.keeper || '우리 키퍼' : x[k]; }).length <= 22;
     });
@@ -2545,7 +2545,7 @@
   // Load on the first detail, tab or gear click, including an automatic big donation.
   // Keep room objects out of the factory. A hand-off can replace them while loading.
   var fcDetail;
-  function withDetail(done) {
+  function withDetail(done, failed) {
     if (fcDetail) return done(fcDetail);
     Y.loadMod("fcdetail", function () {
       if (!fcDetail) fcDetail = Y.mods.fcdetail({
@@ -2553,7 +2553,7 @@
         ttHtml, ybRecHtml, predInfo, predBet, predOpen, shWallet, PRED_L, noPay, repOn, plGet, plFill, plRank, PL_KIND
       });
       done(fcDetail);
-    });
+    }, function () { if (failed) failed(); Y.toast && Y.toast('💬', '후원 상세를 열지 못했어요', '잠시 뒤 다시 눌러 주세요.'); });
   }
   function bodyHtml() {
     if (fcDetail && (C.tab === 'don' || C.tab === 'hl')) return fcDetail.tab(C, FC);
@@ -2632,13 +2632,13 @@
     if (t.hasAttribute('data-fctop')) { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.top = t.getAttribute('data-fctop'); Y.saveJson('yagobi.overlay', o); redraw(); return; }
     if (t.hasAttribute('data-fctab')) {
       if (!C) return;
-      var room = C, tab = C.tab = t.getAttribute('data-fctab');
+      var room = C, was = C.tab, tab = C.tab = t.getAttribute('data-fctab');
       function showTab() {
         if (C !== room || C.tab !== tab) return;
         [].forEach.call(document.querySelectorAll('[data-fctab]'), function (b) { b.classList.toggle('on', b.getAttribute('data-fctab') === tab); });
         paint();
       }
-      if (tab === 'chat') showTab(); else withDetail(showTab);
+      if (tab === 'chat') showTab(); else withDetail(showTab, function () { if (C === room && C.tab === tab) { C.tab = was || 'chat'; paint(); } });
       return;
     }
     if (t.hasAttribute('data-fcpred') || t.hasAttribute('data-fcamt')) { if (!C || t.disabled) return; C.pp = C.pp || { pick: '', amt: 0 }; if (t.hasAttribute('data-fcpred')) { C.pp.pick = t.getAttribute('data-fcpred'); if (C.pp.sc && dpRes(C.pp.sc) !== C.pp.pick) C.pp.sc = null; } else C.pp.amt = +t.getAttribute('data-fcamt'); paint(); return; }
