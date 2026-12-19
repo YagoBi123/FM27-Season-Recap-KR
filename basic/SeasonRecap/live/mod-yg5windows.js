@@ -34,12 +34,13 @@
 
   function spot() {
     if(!main||!pos)return;
-    const w=bar.offsetWidth||200, h=(folded?0:(kind==='goal'?main.querySelector('.gw')?.offsetHeight||0:main.offsetHeight))+height;
+    const w=bar.offsetWidth||200, h=(folded?0:(kind==='goal'?main.querySelector('.gw')?.offsetHeight||0:kind==='note'?main.getBoundingClientRect().height:main.offsetHeight))+height;
     const x=Math.max(0,Math.min(innerWidth-w,pos.x))-bar.offsetLeft, y=Math.max(0,Math.min(innerHeight-h,pos.y))-bar.offsetTop;
     style.setProperty('--y7-x',Math.round(x)+'px');style.setProperty('--y7-y',Math.round(y)+'px');
   }
   function size(w) {
     if(!bar||!enabled) return;
+    if(kind==='note' && main) w=main.getBoundingClientRect().width||w;
     const card=kind==='goal' ? main?.querySelector('.gw') : null;
     const px=mini?'100%':(folded?202:Math.max(202,Math.ceil(w||card?.offsetWidth||main?.offsetWidth||202)))+'px';
     if(!mini) {

@@ -192,12 +192,13 @@
 
     /* Overlay only. Keep long rows readable within the existing scrollable cap. */
     :host([ov]) .panel {
-      font-size:12px;
-      .nav,.col-hd,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker>small,.picker h5,.out button {font-size:12px}
+      font-size:13px;
+      .crest,.nav,.nav span,.cols b,.col-hd,.rating,.row .kit,.row .stm b,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker,.picker>small,.picker h5,.out button,.empty {font-size:13px}
+      &.tight .row :is(.rating,.stm) {font-size:13px}
       .row,.name-line,.sub-strip,.ticker,.chip,.score {height:auto}
       .row {min-height:35px}
       .row,.cols {padding-inline:6px}
-      .name-line b {font-size:12px}
+      .name-line b {font-size:13px}
       .row .kit,.cols b:first-child,.fc {margin-right:4px}
       &.short .row {min-height:32px}
       &.tight .row {min-height:25px}
@@ -212,7 +213,7 @@
       .f-row.dense .marker {width:20%}
       &.short .marker {gap:1px}
       &.short .f-nm {line-height:14px;letter-spacing:-.25px}
-      &.short .f-shirt {width:21px;height:21px;font-size:12px}
+      &.short .f-shirt {width:21px;height:21px;font-size:13px}
       &.short .f-top .rating {right:-25px}
       &.short .f-top .ev {right:22px}
       &.short .marker .meter {height:2px}
@@ -332,7 +333,7 @@
       .header .score .live,.header .score .live b {background:var(--y7-w-gold);color:#122036}
       .header .score .live i {background:currentColor}
       .tabs,.cols {background:var(--y7-w-base);color:var(--y7-w-ink)}
-      .tabs .nav,.cols .col-hd {color:var(--y7-w-sub);font-size:12px}
+      .tabs .nav,.cols .col-hd {color:var(--y7-w-sub);font-size:13px}
       .tabs .nav[aria-pressed="true"] {background:var(--y7-w-gold);color:#161f27}
     }
   `;
