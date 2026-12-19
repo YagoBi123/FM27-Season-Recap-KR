@@ -104,7 +104,7 @@
 	if (target) go(target);
   }
   function step(dir) {
-	const r = route(), tabs = order[r.room].filter(k=>k!=='shop' && usable(k));
+	const r = route(), tabs = B.strip(order[r.room]).filter(k=>k!=='shop' && usable(k));
 	if (tabs.length) go(tabs[(Math.max(0,tabs.indexOf(r.key))+dir+tabs.length)%tabs.length]);
   }
   function hash() {
@@ -133,20 +133,23 @@
 	}).join('') + button('data-y5settings','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>설정');
 	if (nav._html!==html) nav.innerHTML=nav._html=html;
 	const pins=Y.loadJson('yagobi.pins',[]);
-	const tabs = order[r.room].filter(k=>k===r.key || usable(k));
-	const pinned = Array.isArray(pins) ? pins.map(alias).filter(k=>k && usable(k) && !tabs.includes(k)) : [];
+	const tabs = B.strip(order[r.room]).filter(k=>k===r.key || usable(k));
+	const stars=new Set(Array.isArray(pins)?pins.map(alias):[]);
+	const prep=r.room!=='match' && B.prep(last) && usable('game');
+	const pinned=[...stars].filter(k=>k && usable(k) && !tabs.includes(k) && !(prep&&k==='game'));
 	const link=(k,t,on)=>button('class="y5-tab" data-y5tab="'+esc(k)+'"',t,on);
-	const tab=k=>link(k,esc(title(k,r.live)),k===r.key);
+	const tab=k=>link(k,(stars.has(k)&&tabs.includes(k)?'★ ':'')+esc(title(k,r.live)),k===r.key);
 	const home = r.room==='today' ?
-	  (button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"','구단 소식') +
+	  (button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"'+($('#v6alerts')?'':' disabled title="새 알림이 없어요"'),'알림 '+B.alerts()+'건') +
 	  link('squad@now','선수단 점검') +
 	  link('predict','시즌 전망') +
 	  (doc.documentElement.dataset.uiskin==='pixel-town'?button('data-y5map','마을 지도'):'')) : '';
-	const controls = '<button type="button" data-y5back '+(trail.length || detailBtn() ? '' : 'disabled')+' title="이전 화면 (Esc)" aria-label="이전 화면"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';
+	const controls=button('data-y5back aria-label="이전 화면"'+(trail.length||detailBtn()?'':' disabled'),
+	  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>',false,'이전 화면 (Esc)');
 	const tools = button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
 	  button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구','', '이 방 안내 및 화면 배치');
-	const utility = '<div class="y5-util">'+[['menuBtn','메뉴 관리 <small>이름 · 숨김 · 단축키</small>'],['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']].map(([id,t])=>button('data-y5action="'+id+'"',t)).join('')+button('data-y5legacy','이전 메뉴로')+'</div>';
-	const links = utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
+	const utility = cls.contains('y5-tools') && Y.mods.yg5tools?.(r.key,button,alias) || '';
+	const links = utility+controls+(prep?tab('game'):'')+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
 	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+tools;
 	if (rail._html!==links) {
 	  rail.innerHTML=rail._html=links;
@@ -231,9 +234,7 @@
 	  return;
 	}
 	const a=b.dataset;
-	if ('y5legacy' in a) B.choose7('yg6-legacy');
-	else if (a.y5action) doc.getElementById(a.y5action)?.click();
-	else if (a.y5room) room(a.y5room);
+	if (a.y5room) room(a.y5room);
 	else if (a.y5tab) go(a.y5tab);
 	else if ('y5back' in a) back();
 	else if ('y5settings' in a) Y.openSettings();
@@ -241,6 +242,7 @@
 	else if ('y5news' in a || 'y5more' in a) {
 	  b.setAttribute('aria-expanded',String(cls.toggle('y5news' in a?'y5-news':'y5-tools')));
 	  rail._html=null;
+	  if ('y5more' in a && cls.contains('y5-tools')) Y.loadMod('yg5tools',sync);
 	}
 	else if ('y5map' in a) {cls.add('y5-town'); window.YgTown?.draw();
 	  const exit = doc.createElement('button'); exit.id='y5Exit'; exit.type='button'; exit.textContent='오늘로 돌아가기';
@@ -256,7 +258,6 @@
 	else if (!back()) return;
 	e.preventDefault(); e.stopImmediatePropagation();
   },true);
-  // Flag inconsistent goal differences without reordering.
   function goalDiff(row,fmt) {
 	const {gf,ga,gd}=row||{};
 	const valid=x=>x!=null && String(x).trim()!=='' && Number.isInteger(+x);
@@ -272,5 +273,5 @@
 	return !Number(d?.status?.played) && !rows.some(t=>+t?.played>0) &&
 	  (d?.phase==='preseason' || (rows.length>0 && rows.every(t=>t?.played!=null && +t.played===0)));
   }
-  Y.mods.yg5={go,back,room,route,set,off,step,sync,goalDiff,suspend,beforeLeague};
+  Y.mods.yg5={rooms,order,labels,title,alias,go,back,room,route,set,off,step,sync,goalDiff,suspend,beforeLeague};
 })(window.YG);
