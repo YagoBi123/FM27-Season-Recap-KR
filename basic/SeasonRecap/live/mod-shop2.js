@@ -1380,6 +1380,16 @@ function page(v) {
       (mine ? button('owned','','보유 상품','ys2-btn') : '') + button('go','all','전체 상품','ys2-btn') + '</div>' +
       '<div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:20px;flex-wrap:wrap">화면별로 보기'+shortcuts+'</div></div>';
   }
+  function noResults(reset) {
+    const {picks,groups:areas} = v.alternatives || {picks:[],groups:[]};
+    const buttons = 'display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px';
+    const names = picks.map(({item:i}) => button('detail',i.key,text(i.name+' · '+i.kind),'ys2-btn')).join('');
+    const links = areas.filter(k => groups[k]).map(k => button('go',k,text(groups[k]),'ys2-btn')).join('');
+    return '<div style="grid-column:1/-1;align-self:start;text-align:center;padding:16px 8px;overflow-wrap:anywhere">'+
+      note('조건에 맞는 상품이 없어요.')+(names ? '<div style="'+buttons+';align-items:center">'+
+      note(picks.every(p=>p.related)?'비슷한 상품명':'다른 상품 보기')+names+'</div>' : '')+
+      '<div style="'+buttons+';align-items:center">'+(links ? note('분류별로 보기')+links : '')+reset+'</div></div>';
+  }
   function listing() {
     const isTV = v.group==='tv' && !v.q;
     const big = isTV && ['six','theme'].includes(v.tab);
@@ -1390,7 +1400,7 @@ function page(v) {
     return '<div class="ys2-list">'+heading(v.title||groups[v.group],summary?summary:isTV?'단품을 벗으면 그 자리는 입은 세트를 따라요.':'',
       v.collection?link('dex','','도감으로'):v.group==='wish'?link('dex','','도감 보기'):isTV?button('off','sets',ico('undo')+'세트와 6칸 전부 벗기','ys2-btn'):'')+tabs()+
       '<div class="ys2-columns'+(empty?' ys2-empty':'')+'"><div class="ys2-browse">'+filters()+(v.options?panel('ys2-options',v.options):'')+
-      '<div class="ys2-scroll ys2-grid'+(big?' ys2-big':'')+'">'+(empty?(v.group==='wish'&&!v.q&&!v.wishCount&&!v.collection?firstLook(false):'<div>'+note('조건에 맞는 상품이 없어요.')+reset+'</div>'):
+      '<div class="ys2-scroll ys2-grid'+(big?' ys2-big':'')+'">'+(empty?(v.group==='wish'&&!v.q&&!v.wishCount&&!v.collection?firstLook(false):v.q?noResults(reset):'<div>'+note('조건에 맞는 상품이 없어요.')+reset+'</div>'):
       v.items.map(i=>tile(i)).join('')+(v.more?button('more','','더 보기','ys2-more ys2-btn'):''))+
       '</div></div>'+(empty?'':mini(sel))+'</div></div>';
   }
@@ -1571,6 +1581,29 @@ function page(v) {
     if([i.key,i.kind,i.area,i.location,aliases[i.cat],i.cat==='set'?outfitKeys(i.id).join(' '):''].some(x=>norm(x).includes(q)))return 2;
     return norm(i.desc).includes(q)?1:0;
   }
+  // Compare adjacent characters, including Korean jamo, only after normal search misses.
+  function similar(rows,q) {
+    const pairs = s => {
+      const a = Array.from(s.slice(0,64).normalize('NFD'));
+      return new Set(a.slice(1).map((ch,i) => a[i]+ch));
+    };
+    const wanted = pairs(q);
+    const ranked = rows.map(i => {
+      const name = norm(i.name), parts = pairs(name);
+      let hit = 0;
+      for (const p of parts) if (wanted.has(p)) hit++;
+      return {i,name,rank:hit / Math.max(1,wanted.size + parts.size)};
+    }).sort((a,b) => b.rank - a.rank);
+    const names = new Set(), picks = [], groups = new Set();
+    for (const {i,name,rank} of ranked) {
+      if (picks.length < 2 && name && !names.has(name)) {
+        names.add(name); picks.push({item:i,related:rank > 0});
+      }
+      if (groups.size < 3) groups.add(i.group);
+      if (groups.size === 3 && picks.length === 2) break;
+    }
+    return {picks,groups:[...groups]};
+  }
   feature.search=(rows,v)=>{
     const q=norm(ui.q);
     if(ui.expanded){
@@ -1580,12 +1613,15 @@ function page(v) {
         option('band','가격',[['','전체'],...['300','800','1800','3600','8100','18000'].map(n=>[n,fmt(n)])])+
         option('motion','효과',[['','전체'],...['정지','순간','지속','소리','확인 필요'].map(k=>[k,k==='정지'?'움직임 없음':k])])+cmd('reset','','필터 지우기');
     }
+    const eligible=[];
     const list=rows.filter(i=>{
       if(ui.filter==='on'&&!i.wear||ui.filter==='off'&&i.wear||ui.filter==='can'&&!i.canBuy||ui.filter==='own'&&!i.own||ui.filter==='wish'&&!i.wish)return false;
       if(ui.extra==='absent'&&i.own||ui.extra==='show'&&!i.visible||ui.extra==='req'&&!i.req)return false;
       if(ui.band && +ui.band!==i.due||ui.motion&&ui.motion!==i.motion)return false;
+      if(q)eligible.push(i);
       i.rank=score(i,q);return i.rank>0;
     });
+    if(q && !list.length)v.alternatives=similar(eligible,q);
     list.sort((a,b)=>ui.sort==='price'?a.due-b.due:ui.sort==='name'?a.name.localeCompare(b.name,'ko'):b.rank-a.rank||a.kind.localeCompare(b.kind,'ko'));
     return list;
   };
