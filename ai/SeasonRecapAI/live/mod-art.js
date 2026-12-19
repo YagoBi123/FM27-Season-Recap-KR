@@ -1,10 +1,7 @@
-/* 🖼️ 배경 그림 (mg-art-v1, jacob 12-11 'Magnific으로 모든 화면 · 다 적용')
- * 방 띠 · 머리 띠 · 카드 몇 장 · 팝업 위쪽 · 하프타임 · FM 위 팬 채팅 뒤에 Magnific 그림을 '배경으로만' 깔아요 (Plus 라이선스: 보조 요소만).
- * - 그림 하나 = 파일 하나 (v6-art-<이름>.css, 그 안에 webp 한 장). 그 화면이 처음 열릴 때만 불러와요 → 시작 무게 그대로.
- * - 위에 스킨의 카드 · 팝업 색으로 막을 깔아서 글자 대비가 그대로예요 (색은 스킨에서 읽어요: 밝은 스킨도 같이).
- * - 유니폼 · 머플러 · 깃발 · 카드 팩 · 꽃가루 그림은 색 없는 그림 + 마스크(-m)로, 우리 구단 색(d.color)을 그 자리에서 칠해요.
- *   흰색 · 검정 · 회색 구단이면 칠하지 않고 그대로. 칠한 결과는 이 창이 켜 있는 동안만 기억해요.
- * - 설정 › 기본 › '배경 그림' (yagobi.art = 'off')로 끄면 아무것도 불러오지 않아요.
+/* 🖼️ 배경 그림 (mg-art-v1, jacob 12-11)
+ * Magnific Plus 그림은 보조 배경으로만 써요. 처음 보일 때 그림별 CSS를 읽고 스킨색으로 대비를 맞춰요.
+ * 유니폼·머플러·카드 등은 마스크를 써서 구단색을 입혀요. 흰색·검정·회색은 그대로예요.
+ * 설정 › 기본 › 배경 그림 (yagobi.art = 'off')이 꺼져 있으면 불러오지 않아요.
  */
 (function () {
   'use strict';
@@ -29,7 +26,7 @@
   }
   // 칠하기는 늘 '그림 → 마스크 → 칠' 순서 (마스크가 먼저 오면 그림이 아직 없어서 실패하던 것)
   function retint(n) { link('mga-' + n, '/v6-art-' + n + '.css?b=' + BT, function () { link('mga-' + n + '-m', '/v6-art-' + n + '-m.css?b=' + BT, function () { idle(function () { tint(n); }); }); }); }
-  // ── 스킨 색 읽기: 카드 · 팝업 · 머리 띠 · 바탕 → 'r,g,b' (반투명이면 바탕과 섞어요)
+  // Composite translucent UI colours over their parent.
   function rgba(s) {
     s = String(s || ''); var m = s.match(/[\d.]+/g); if (!m || m.length < 3) return null;
     if (/^(lab|lch|oklab|oklch|color\((?!srgb ))/.test(s)) return null;
@@ -52,9 +49,21 @@
     var B = f(bg), C = f(cc), P = f(pc), H = f(hc), st = document.body.style;
     st.setProperty('--mgb', B); st.setProperty('--mgc', C); st.setProperty('--mgp', P); st.setProperty('--mgh', H);
     var L = (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) / 255; document.body.classList.toggle('mgl', L > 0.5);
-    if (L <= 0.5 && A.on === true && !A.kind) idle(function () { need('home1'); });   // 머리 띠 그림 = 어두운 화면만
+    if (L <= 0.5 && A.on === true && !A.kind) idle(headerArt);   // 머리 띠 그림 = 어두운 화면만
   }
-  // ── 우리 구단 색 → 칠할 두 색 (흰 · 검 · 회색 구단 = 칠하지 않음)
+  // PT7 hides the header and collapsed toasts. Load their pictures on first use.
+  function headerArt() {
+    var b = document.body;
+    if (b.matches('.pt7.y5-town')) {
+      if (A.on && !A.hobs) {
+        A.hobs = new MutationObserver(headerArt);
+        A.hobs.observe(b, { attributes:true, attributeFilter:['class'] });
+      }
+      return;
+    }
+    if (A.hobs) { A.hobs.disconnect(); A.hobs = null; }
+    if (A.on && !b.classList.contains('mgl')) need('home1');
+  }
   function cols() {
     var c = String((Y.state && Y.state.data && Y.state.data.color) || ''), q = /^#?([0-9a-f]{6})$/i.exec(c); if (!q) return null;
     var n = parseInt(q[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
@@ -147,10 +156,26 @@
   // 알림 카드 그림(라운지)은 첫 알림이 뜰 때 불러요 · 밝은 화면은 알림 그림 없음
   function toasts(box) {
     if (!box || A.tobs || LOAD.lounge) return;
-    var go = function () { if (box.children.length && !document.body.classList.contains('mgl')) { need('lounge'); if (A.tobs) { A.tobs.disconnect(); A.tobs = null; } } };
+    var parked = false;
+    var go = function () {
+      if (document.body.matches('.pt7.yg5') && !box.classList.contains('tf-open')) {
+        if (parked) return;
+        parked = true;
+        var opt = { attributes:true, attributeFilter:['class'] };
+        A.tobs.observe(box, { ...opt, childList:true });
+        A.tobs.observe(document.body, opt);
+        return;
+      }
+      if (parked) {
+        A.tobs.disconnect();
+        A.tobs.observe(box, {childList:true});
+        parked = false;
+      }
+      if (box.children.length && !document.body.classList.contains('mgl')) { need('lounge'); if (A.tobs) { A.tobs.disconnect(); A.tobs = null; } } };
     A.tobs = new MutationObserver(go); A.tobs.observe(box, { childList: true }); go();
   }
   function off() {
+    if (A.hobs) { A.hobs.disconnect(); A.hobs = null; }
     A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgnoband', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); }); try { var vb0 = document.getElementById('v6bar'); if (vb0) { vb0.style.removeProperty('--mgroom'); vb0.style.removeProperty('--mgy'); } } catch (e) { }   // art-var-v1
     if (A.obs) { A.obs.disconnect(); A.obs = null; } if (A.tobs) { A.tobs.disconnect(); A.tobs = null; }   // v6-art.css 링크는 그대로 둬요 (빼면 다시 켤 때 기본값 none 이 이겨요)
     [].forEach.call(document.querySelectorAll('.tw-box.mgpop'), function (x) { x.classList.remove('mgpop'); });
@@ -168,16 +193,14 @@
     if (sig === A.sig) return;   // 4초마다 다시 그려도 바뀐 게 없으면 아무것도 안 해요
     A.sig = sig; b.classList.toggle('mgnoband', gem);
     b.classList.toggle('mgband', !!t);   // 그림 없는 방(홈)은 띠를 키우지 않아요
-    // art-var-v1 (12-13 부드럽게): a custom property set on <body> makes the engine restyle EVERY element under it (it inherits),
-    // which was a second full style pass on each room change. Only #v6bar reads these two, so they live on #v6bar.
+    // Room variables stay on #v6bar to avoid full-page inherited style recalculation.
     var bar = document.getElementById('v6bar') || b; if (bar !== b && b.style.getPropertyValue('--mgroom')) { b.style.removeProperty('--mgroom'); b.style.removeProperty('--mgy'); }
     if (t) { need(t[0]); bar.style.setProperty('--mgroom', v(t[0])); bar.style.setProperty('--mgy', t[1]); } else bar.style.removeProperty('--mgroom');
     if (first) idle(scan); else { setTimeout(scan, 350); setTimeout(scan, 1600); }   // 켠 직후 첫 화면은 한가할 때 (시작 무게)
     if (bm) b.style.setProperty('--mgbm', v('cup')); else b.style.removeProperty('--mgbm');
     A.room = rk;
   }
-  // FM 위 창: 팬 채팅 창 = 관중석 (팀 색) · 중계 노트 창(위쪽 카드) = 밤 경기장. 자막 · 골 팝업은 글자 · 구단 색 띠가 먼저라 그림 없음.
-  //   중계 세트(코인 상점)를 입었으면 세트 모양이 우선 (CSS 가 body.ysw-ovset 를 빼요). 그림은 한 장뿐이고 움직이지 않아요 (fps).
+  // Overlay pictures only for fan chat and match notes.
   function ov(kind) {
     var want = on(), b = document.body; A.kind = kind; if (!want) { if (A.on !== false) off(); A.on = false; return; }
     if (A.on !== true) { A.on = true; link('mgArtCss', '/v6-art.css?b=' + BT); b.classList.add('mgart'); need(kind === 'note' ? 'pitch2' : 'terr');
