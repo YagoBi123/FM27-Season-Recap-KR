@@ -25,7 +25,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
       sum: (card.querySelector('.fc-tksum') || {}).textContent || '', rows: C.msgs.filter(m => m.dq || m.sub || m.sys === 'dqrel').length, dqb: card.querySelectorAll('.fc-rows .fc-m.dqb,.fc-rows .fc-m.dq').length,
       pin: !!card.querySelector('.dqread,.dqbd'), sumV: C.dqSum }; });
   ok('T1', s1.chips >= 1 && s1.big && /10경기 무패/.test(s1.open) && s1.dqb === 0, '큰 후원 = 띠 칩(.big) + 6초 펼침, 목록 줄 0: ' + JSON.stringify(s1));
-  ok('T2', !s1.pin && (!s1.sumV || /🪙/.test(s1.sum)), '비서 고정·오늘 합계 줄 없음, 합계는 띠 끝: "' + s1.sum + '"');
+  ok('T2', !s1.pin && (!s1.sumV || /오늘 🪙/.test(s1.sum)), '비서 고정·오늘 합계 줄 없음, 합계는 띠 끝: "' + s1.sum + '"');
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(), r = C.roster.filter(w => !w.staff && w.per === 'jjin'), now = Date.now();
     [1, 2, 3].forEach((k, i) => C.q.push({ at: now + 300 + i * 900, don: 3000, who: r[k] || r[1], tpl: '나도 보탭니다', x: {}, chain: 1, tst: 1 }));
     C.q.push({ at: now + 3500, who: r[4] || r[1], subMsg: 1, x: {}, tst: 1 }); C.q.sort((a, b) => a.at - b.at); });
