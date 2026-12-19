@@ -92,3 +92,97 @@
         if (ym === m) { if (!days[dt]) bad = true; end = i + 1; }
       });
       var last = by[end], prev = by[before];
+      if (bad || !last || !(last.pos > 0) || !isFinite(+last.pos)) return null;
+      var rows = [], prior = prev && prev.pos > 0 && isFinite(+prev.pos) ? +prev.pos : null;
+      for (var i = Math.max(first, end - 9); i <= end; i++) {
+        var q = by[i];
+        if (q && q.pos > 0 && isFinite(+q.pos)) rows.push({ round: i, pos: +q.pos, points: q.points != null && isFinite(+q.points) ? +q.points : null });
+      }
+      if (prior && before < rows[0].round) rows.splice(0, rows.length === 10 ? 1 : 0, { round: before, pos: prior, points: prev.points });
+      var final = end === n && (end === +c.length || !!d.seasonComplete || (st.remaining != null && +st.remaining === 0 && +st.played === n));
+      return { pos: +last.pos, points: rows[rows.length - 1].points, prev: prior, rows: rows, prevRound: prior ? before : null, final: final };
+    }
+    // mon-v2: use the transfer desk's calendar for the report's next month, including Dec → Jan.
+    function monV2Next(d, m) {
+      var ym = addDays(m + '-01', 32).slice(0, 7), market = '';
+      var games = (d.next || []).filter(function (g) { return g && g.opp && String(g.date || '').slice(0, 7) === ym && !isFriendlyComp(g.comp); })
+        .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).slice(0, 2);
+      var ref = Object.create(d); ref.gameDate = ym + '-01';
+      if (d.gameDate) windowsAround(ref).forEach(function (w) {
+        if (w.from && w.from.slice(0, 7) === ym) market = '이적시장 개장 ' + md(w.from);
+        if (w.to && w.to.slice(0, 7) === ym) market = '이적시장 마감 ' + md(w.to);
+      });
+      var contracts = (d.squad || []).filter(function (p) {
+        var end = String(p && (p.contractEnd || p.contract) || '').replace(/[./]/g, '-');
+        return end.slice(0, 7) === ym && sqExpiry({ contract: end, loanedIn: p.loanedIn }, ref.gameDate);
+      }).length;
+      return { games: games, market: market, contracts: contracts };
+    }
+
+    // mon-v2: use the same squad and minutes cut as bxiData, but rank FM ratings even without an XI.
+    function monV2Players(d, m, G, jf) {
+      var by = Object.create(null), rows = [];
+      function count(v) { return v != null && v !== '' && isFinite(+v) && +v >= 0 ? +v : null; }
+      function add(total, v) { var x = count(v); return total == null || x == null ? null : total + x; }
+      G.forEach(function (r) {
+        var T; try { T = mrTable(d, r); } catch (e) { return; }
+        T.forEach(function (e) {
+          var p = e.m, k = cleanName(p.name);
+          if (!k) return;
+          var b = by[k] || (by[k] = { name: k, apps: 0, minutes: 0, goals: 0, assists: 0, total: 0, rated: 0 });
+          b.apps++;
+          b.minutes = add(b.minutes, p.mins != null ? p.mins : mrMins(p));
+          b.goals = add(b.goals, p.goals);
+          b.assists = add(b.assists, p.assists);
+          if (p.rating > 0 && p.rating <= 10) { b.total += +p.rating; b.rated++; }
+        });
+      });
+      Object.keys(by).forEach(function (k) {
+        var b = by[k];
+        if (b.rated) rows.push({ name: k, minutes: b.minutes, goals: b.goals, assists: b.assists, rating: b.total / b.rated, apps: b.apps });
+      });
+      // mon-v2: do not mix match and month totals, or attribute a whole pre-join period to the new club.
+      if (!rows.length) {
+        var mo = (d.months || []).find(function (x) { return x && x.month === m && Array.isArray(x.players); });
+        if (!mo || (jf && (jf.slice(0, 7) > m || String(mo.from || m + '-01').slice(0, 10) < jf))) return [];
+        var squad = Object.create(null);
+        if (jf) (d.squad || []).forEach(function (p) { if (p && p.name) squad[cleanName(p.name)] = true; });
+        mo.players.forEach(function (p) {
+          if (!p || !p.name || !(p.rating > 0 && p.rating <= 10) || (p.apps != null && !(p.apps > 0))) return;
+          var k = cleanName(p.name);
+          if (!k || (jf && !squad[k])) return;
+          rows.push({ name: k, minutes: count(p.minutes), goals: count(p.goals), assists: count(p.assists), rating: +p.rating, apps: count(p.apps) });
+        });
+      }
+      return rows.sort(function (a, b) { return b.rating - a.rating || b.minutes - a.minutes || b.apps - a.apps; }).slice(0, 6);
+    }
+
+    // mon-v2: keep the native mxBlock placement proportional on resize and formation changes.
+    function monV2Pitch(host) {
+      var pitch = host.querySelector('.mx-pitch'), h = pitch && parseFloat(pitch.style.height);
+      if (!h) return;
+      pitch.style.setProperty('--mon-floor', Math.ceil(h * 0.71) + 'px');
+      [].forEach.call(pitch.querySelectorAll('.mx-p'), function (p) {
+        p.style.top = (100 * parseFloat(p.style.top) / h).toFixed(3) + '%';
+      });
+    }
+
+    // mon-v2 (jacob 12-19 'GPT-1 + A 섞기'): one archive snapshot feeds the score, the list and both player views.
+    function monV2Results(d, games) {
+      var s = { w: 0, dr: 0, l: 0, gf: 0, ga: 0, pts: 0, league: 0, rows: [] };
+      games.forEach(function (r) {
+        var home = r.mineHome != null ? r.mineHome : r.home === d.club;
+        var us = +(home ? r.hs : r['as']), them = +(home ? r['as'] : r.hs);
+        var res = us > them ? 'w' : us < them ? 'l' : 'dr';
+        s[res]++; s.gf += us; s.ga += them;
+        if (monV2League(d, r)) { s.league++; s.pts += res === 'w' ? 3 : res === 'dr' ? 1 : 0; }
+        s.rows.push({ date: r.date, comp: r.comp, home: home, opp: home ? r.away : r.home, us: us, them: them, res: res });
+      });
+      s.rows.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+      return s;
+    }
+
+    // mon-v2: the labels sit outside the scalable plot. Never stretch a one-round sample into a trend.
+    function monV2Graph(rank, m) {
+      var a = rank.rows, n = a.length;
+      if (n < 2) return '';
