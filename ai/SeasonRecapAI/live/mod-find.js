@@ -6,7 +6,7 @@
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.find) return;
   var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var RECENT = 'yagobi.find.recent', providers = [], ov = null, sel = 0, hits = [];
+  var RECENT = 'yagobi.find.recent', providers = [], ov = null, sel = 0, hits = [], PAGE = 24, total = 0;
 
   // ── text matching ────────────────────────────────────────
   var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
@@ -123,7 +123,7 @@
     return f || '<i class="yf-ic">' + esc(it.icon) + '</i>';
   }
   function search(q) {
-    var all = index(), nq = norm(q);
+    var all = index(), nq = norm(q); total = all.length;
     if (!nq) {
       var rc = recent(), byKey = {}; all.forEach(function (it) { byKey[it.g + '|' + it.t] = it; });
       var first = rc.map(function (k) { return byKey[k]; }).filter(Boolean).map(function (it) { var c = Object.create(it); c.g0 = it.g; c.g = '최근'; return c; });
@@ -142,22 +142,32 @@
     res.sort(function (a, b) { return b[0] - a[0]; });
     // keep the groups together in a fixed order, best groups first
     var out = [], per = {};
-    res.forEach(function (x) { var g = x[1].g; per[g] = per[g] || []; if (per[g].length < (g === '상점' ? 4 : 6)) per[g].push(x); });
+    res.forEach(function (x) { var g = x[1].g; per[g] = per[g] || []; per[g].push(x); });
     var order = Object.keys(per).sort(function (a, b) { return per[b][0][0] - per[a][0][0] || GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b); });
+    order.forEach(function (g) { per[g].splice(0, g === '상점' ? 4 : 6).forEach(function (x) { out.push(x[1]); }); });
     order.forEach(function (g) { per[g].forEach(function (x) { out.push(x[1]); }); });
-    return out.slice(0, 24);
+    return out;
   }
   function hl(t, q) {
     var nq = norm(q); if (!nq || isCho(nq)) return esc(t);
     var low = t.toLowerCase(), i = low.indexOf(q.toLowerCase().trim()); if (i < 0) return esc(t);
     var n = q.trim().length; return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + n)) + '</mark>' + esc(t.slice(i + n));
   }
-  function draw() {
+  function draw(reuse) {
     var q = ov.querySelector('input').value, box = ov.querySelector('.yf-list');
-    hits = search(q); if (sel >= hits.length) sel = Math.max(0, hits.length - 1);
+    if (!reuse) hits = search(q);
+    sel = Math.max(0, Math.min(sel, hits.length - 1));
+    var start = Math.floor(sel / PAGE) * PAGE, end = Math.min(start + PAGE, hits.length);
+    var info = norm(q) ? (hits.length ? (start + 1) + '–' + end + ' / ' : '') + hits.length + '건' : total + '개 중에서 찾아요';
+    function turn(step, name, off) {
+      return '<button type="button" class="ghost" data-yfpage="' + step + '"' + (off ? ' disabled' : '') + '>' + name + '</button>';
+    }
+    ov.querySelector('.yf-n').innerHTML = hits.length > PAGE ?
+      turn(-1, '이전', start === 0) + info + turn(1, '다음', end === hits.length) : info;
     if (!hits.length) { box.innerHTML = '<div class="yes yf-empty">' + (window.YG && YG.esArt ? YG.esArt('search') : '') + '<b>“' + esc(q) + '”에 맞는 화면 · 선수 · 설정이 없어요</b><span>브래드포드는 ㅂㄹㄷㅍㄷ로도 찾을 수 있어요.</span></div>';   /* es-v1 */ return; }
     var h = '', g0 = null;
-    hits.forEach(function (it, i) {
+    hits.slice(start, end).forEach(function (it, offset) {
+      var i = start + offset;
       if (it.g !== g0) { g0 = it.g; h += '<p class="yf-g">' + esc(g0) + '</p>'; }
       h += '<button type="button" class="yf-it' + (i === sel ? ' on' : '') + '" data-yfi="' + i + '">' + face(it) + '<span class="yf-t"><b>' + hl(it.t, q) + '</b>' + (it.s ? '<small>' + esc(it.s) + '</small>' : '') + '</span>'
         + (it.price ? '<em class="yf-pr"><i class="ycn"></i>' + esc(Y.num ? Y.num(it.price) : it.price) + '</em>' : '') + (it.kbd ? '<kbd>' + esc(it.kbd) + '</kbd>' : '') + (i === sel ? '<em class="yf-go">열기 ↵</em>' : '') + '</button>';
@@ -172,21 +182,27 @@
     css();
     ov = document.createElement('div'); ov.className = 'yf-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '어디서나 찾기');
     ov.innerHTML = '<div class="yf-box"><label class="yf-q"><span>🔎</span><input type="text" spellcheck="false" autocomplete="off" placeholder="화면 · 선수 · 설정 · 상점 아이템 찾기 (초성도 돼요)"><kbd>Ctrl</kbd><kbd>K</kbd></label><div class="yf-list"></div>'
-      + '<p class="yf-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 고르기</span><span><kbd>↵</kbd> 열기</span><span><kbd>Esc</kbd> 닫기</span><span class="yf-n"></span></p></div>';
+      + '<p class="yf-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 고르기</span><span><kbd>↵</kbd> 열기</span><span><kbd>Esc</kbd> 닫기</span><span class="yf-n" aria-live="polite"></span></p></div>';
     document.body.appendChild(ov); sel = 0;
     var inp = ov.querySelector('input'); inp.value = q || ''; inp.focus();
     inp.addEventListener('input', function () { sel = 0; draw(); });
     inp.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(hits.length - 1, sel + 1); draw(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(hits.length - 1, sel + 1); draw(true); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(true); }
       else if (e.key === 'Enter') { e.preventDefault(); pick(sel); }
       else if (e.key === 'Escape') { e.preventDefault(); if (inp.value) { inp.value = ''; sel = 0; draw(); } else close(); }
     });
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) close(); });
-    ov.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-yfi]'); if (b) pick(+b.getAttribute('data-yfi')); });
-    ov.addEventListener('mousemove', function (e) { var b = e.target.closest && e.target.closest('[data-yfi]'); if (b && +b.getAttribute('data-yfi') !== sel) { sel = +b.getAttribute('data-yfi'); [].forEach.call(ov.querySelectorAll('.yf-it'), function (x, i) { x.classList.toggle('on', i === sel); }); } });
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-yfi]'), pg = e.target.closest('[data-yfpage]');
+      if (b) return pick(+b.getAttribute('data-yfi'));
+      if (pg && !pg.disabled) {
+        sel = (Math.floor(sel / PAGE) + Number(pg.getAttribute('data-yfpage'))) * PAGE;
+        inp.focus(); draw(true);
+      }
+    });
+    ov.addEventListener('mousemove', function (e) { var b = e.target.closest && e.target.closest('[data-yfi]'); if (b && +b.getAttribute('data-yfi') !== sel) { sel = +b.getAttribute('data-yfi'); [].forEach.call(ov.querySelectorAll('.yf-it'), function (x) { x.classList.toggle('on', +x.getAttribute('data-yfi') === sel); }); } });
     draw();
-    var n = 0; try { n = index().length; } catch (e) { } ov.querySelector('.yf-n').textContent = n + '개 중에서 찾아요';
   }
   /* find-blur-v1 (브라이튼 테스트: 'Rup' typed for FM's search box landed in this box): the box closes when 야고비's window loses focus,
      so going back to FM never leaves an open box to catch stray keys */

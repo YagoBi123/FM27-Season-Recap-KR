@@ -61,7 +61,7 @@
       else if (S.pro[n] === 'loan') { why = '임대 보낼 예정 (내 계획)'; kind = 'loanout'; }
       else if (pend[n]) { why = 'FM에서 이적 합의'; kind = 'agreed'; }
       else if (loanIn[n] && !tg.pre && !S.keep[n]) { why = '임대 끝 · ' + (loanIn[n].club || '원래 팀') + '(으)로'; kind = 'loanback'; }
-      else if (p.contract && String(p.contract).slice(0, 10) < tg.T && !tg.pre && !S.keep[n]) { why = '계약 끝 (' + String(p.contract).slice(0, 7).replace('-', '.') + ')'; kind = 'contract'; }
+      else if (Y.activeContract(d, p) && p.contract < tg.T && !tg.pre && !S.keep[n]) { why = '계약 끝 (' + String(p.contract).slice(0, 7).replace('-', '.') + ')'; kind = 'contract'; }
       var x = { p: p, n: n, k: Y.dkKey ? Y.dkKey(p) : p.keeper ? 'GK' : dkPos(p.pos), age: ageAt(p, tg), share: (p.minutes || 0) / maxM, kind: kind, why: why, src: 'sq', loanFrom: loanIn[n] ? loanIn[n].club : '' };
       x.key = x.share >= 0.4 || (p.card || 0) >= 70;
       (why ? go : stay).push(x);
@@ -389,6 +389,9 @@
     var g = {}; P.go.forEach(function (x) { (g[x.kind] = g[x.kind] || []).push(x); });
     var tb = function (x, on, lab, att) { return '<button type="button" class="ns-tg' + (on ? ' on' : '') + '" ' + att + '="' + esc(x.n) + '">' + lab + '</button>'; };
     var h = grp('계약 끝', (g.contract || []).map(function (x) { return row(x, tb(x, false, '재계약 예정', 'data-nskeep')); }))
+      + grp('계약 상태 확인 · 현재 명단 기준', P.stay.filter(function (x) {
+        return !x.p.loanedIn && x.p.contract && !Y.activeContract(d, x.p) && !S.keep[x.n];
+      }).map(function (x) { return row(x, ''); }))
       + grp('임대 끝 → 원래 팀으로', (g.loanback || []).map(function (x) { return row(x, tb(x, false, '완전 영입 예정', 'data-nskeep')); }))
       + grp('이적 합의 (FM)', (g.agreed || []).map(function (x) { return row(x, ''); }))
       + grp('내가 팔 · 임대 보낼 선수', (g.sell || []).concat(g.loanout || []).map(function (x) { return row(x, tb(x, true, '취소', x.kind === 'sell' ? 'data-nssell' : 'data-nsloanx')); }))
@@ -431,8 +434,9 @@
   function threeCard(d, L) {
     var tg = L.P.tg, yrs3 = [0, 1, 2];
     var rows = L.SP.map(function (s) {
-      var x = s.st && s.st.x, p = x && x.p || {}, ce = String(p.contract || '').slice(0, 10);
+      var x = s.st && s.st.x, p = x && x.p || {}, ce = Y.activeContract(d, p);
       return '<tr><th>' + s.k + '</th><td>' + (x ? esc(ln(x.n)) : '<span class="bad">비어 있음</span>') + '</td>' + yrs3.map(function (i) {
+        if (p.contract && !p.loanedIn && !ce) return '<td class="c warn">확인 필요</td>';
         if (!x) return '<td class="c bad">–</td>'; var a = x.age ? x.age + i : 0, end = ce && ce < tg.at(i) && i > 0, cls = end ? 'bad' : a >= 33 ? 'bad' : a >= 31 ? 'warn' : 'good';
         return '<td class="c ' + cls + '">' + (end ? '계약 끝' : a ? a + '세' : '–') + '</td>';
       }).join('') + '</tr>';

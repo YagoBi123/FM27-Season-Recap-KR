@@ -51,7 +51,7 @@
   function detail() {
     var s = st.setup, id = st.sel; if (!s || !id) return '';
     var using = current() === id;
-    if (/^cli-/.test(id)) {
+    if (/^cli-/.test(id) && CLI[id.slice(4)]) {
       id = id.slice(4); var c = (s.cli || []).filter(function (x) { return x.id === id; })[0] || {};
       return '<div class="as-detail"><h3>' + esc(CLI[id][0]) + '</h3>'
         + '<p>' + (c.found ? '설치 확인 · 로그인 상태는 이 도구에서 확인하세요.' : '이 PC에서 찾지 못했어요. <b>AI_연결_도우미.cmd</b>로 설치하거나, 아래 API 키 방식을 골라 주세요.') + '</p>'
@@ -104,9 +104,10 @@
   function html() {
     var s = st.setup;
     if (!s) return '<div class="as-load">불러오는 중…</div>';
-    if (s.error) return '<p class="as-err">' + esc(s.error) + '</p>';
+    if (s.error) return '<p class="as-err">' + esc(s.error) + '</p>' + (s.retry ?
+      '<button type="button" class="ghost" data-as-retry>다시 불러오기</button><details><summary>진단 상세</summary>' + esc(s.detail) + '</details>' : '');
     var cur = current(), found = {}; (s.cli || []).forEach(function (c) { found[c.id] = c.found; });
-    var curName = cur === 'auto' ? '자동' : /^cli-/.test(cur) ? CLI[cur.slice(4)][0] : prov(cur) ? s.label : cur === 'off' ? '꺼짐' : cur === 'manual' ? '요청문 복사' : '-';
+    var curName = cur === 'auto' ? '자동' : /^cli-/.test(cur) && CLI[cur.slice(4)] ? CLI[cur.slice(4)][0] : prov(cur) ? s.label : cur === 'off' ? '꺼짐' : cur === 'manual' ? '요청문 복사' : '-';
     var useName = s.using ? (s.using === 'api' ? s.label : CLI[s.using] ? CLI[s.using][0] : s.using) : '';
     return '<div class="as-now">저장된 연결 <b>' + esc(curName) + '</b>' + (s.engine === 'api' && !s.ready ? ' <em class="as-warnb">연결 확인 필요</em>' : '') + (useName ? ' <span class="as-model">실제 사용　' + esc(cur === 'auto' ? useName + ' · ' : '') + '모델 <b>' + esc(s.usingModel || '-') + '</b></span>' : '') + '</div>'
       + '<h4>구독 도구가 설치됐는지만 확인해요.</h4><div class="as-grid">'
@@ -225,8 +226,8 @@
     ov.appendChild(dialog); dialog.showModal();
   }
   function lvSet(c) { Y.aiLvSave(c); post('/api/ai/usage', { mode: SRV[c.lv] || 'normal' }).then(function (u) { st.usage = u; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }); render(); }
-  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '읽지 못했어요: ' + e }; render(); }); }
-  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '읽지 못했어요: ' + e }; render(); }); }
+  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '메모를 읽지 못했어요. 창을 다시 열어 주세요.' }; render(); }); }
+  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '사용량을 읽지 못했어요. 창을 다시 열어 주세요.' }; render(); }); }
   function notesForm() { var box = document.querySelector('.as-ov .as-body'), out = { world: (box.querySelector('[data-as-world]') || {}).value || '', players: [] }; [].forEach.call(box.querySelectorAll('.as-prow'), function (r) { var n = r.querySelector('[data-as-pname]').value.trim(), t = r.querySelector('[data-as-pnote]').value.trim(); if (n && t) out.players.push({ name: n, note: t }); }); return out; }
   function css() {
     if (document.getElementById('asCss522')) return; var e = document.createElement('style'); e.id = 'asCss522';
@@ -290,8 +291,36 @@
   // ai-basic-v1 (FM코리아 12-06·12-11: '설정을 읽지 못했어요: SyntaxError … "not found"'): the basic edition has no AI, so its game
   // answers 404 'not found' here. Say so in words instead of a JSON error.
   var NO_AI = 'AI로 신문·비서 대화·분석 글을 만들려면 ‘야고비 설치·관리’에서 AI판을 선택하세요. 기존 기능도 그대로 쓸 수 있어요.';
-  function load() { return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) { if (r.status === 404) return { error: NO_AI }; return r.json(); }).then(function (s) { st.setup = s; if (!st.sel) st.sel = current() || 'auto'; render(); }).catch(function (e) { st.setup = { error: '설정을 읽지 못했어요: ' + e }; render(); }); }
-  function done(s, msg) { st.setup = s; if (st.models[st.sel] && st.models[st.sel].error) { delete st.models[st.sel]; delete st.asked[st.sel]; } render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
+  function checkedSetup(s) {
+    if (s && s.error === NO_AI) return s;
+    if (!s || !Array.isArray(s.providers) || !s.providers.every(function (p) {
+      return p && typeof p.id === 'string' && p.id && typeof p.label === 'string';
+    }) || (s.cli != null && (!Array.isArray(s.cli) || !s.cli.every(function (c) { return c && typeof c.id === 'string'; })))) {
+      return { error: 'AI 연결 목록을 확인할 수 없어요. 설정을 다시 불러와 주세요.', retry: true, detail: 'AI 설정 응답의 providers 또는 cli 목록을 확인해 주세요.' };
+    }
+    return s;
+  }
+  function load() {
+    var session = st;
+    st.setup = null;
+    render();
+    return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return { error: NO_AI };
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (s) {
+      if (st !== session) return;
+      st.setup = checkedSetup(s);
+      if (!st.setup.error && !st.sel) st.sel = current() || 'auto';
+      render();
+    }).catch(function (e) {
+      if (st !== session) return;
+      st.setup = { error: 'AI 설정을 읽지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.', retry: true,
+        detail: e instanceof SyntaxError ? 'AI 설정 응답이 JSON 형식이 아닙니다.' : String(e).slice(0, 180) };
+      render();
+    });
+  }
+  function done(s, msg) { st.setup = checkedSetup(s); if (st.setup.error) { render(); return; } if (st.models[st.sel] && st.models[st.sel].error) { delete st.models[st.sel]; delete st.asked[st.sel]; } render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
 
   function open(pick, tab) {
     var old = document.querySelector('.as-ov'); if (old) { if (typeof old._ygCloseAi === 'function') old._ygCloseAi(); else old.remove(); }
@@ -313,6 +342,7 @@
     ov.addEventListener('input', function (e) { var t = e.target, a = t.matches && t.matches('[data-as-model]') ? 'data-as-tier' : t.matches && t.matches('[data-as-climodel]') ? 'data-as-clitier' : ''; if (!a) return; if (a === 'data-as-tier') st.cur[st.sel] = t.value.trim(); ov.querySelectorAll('[' + a + ']').forEach(function (x) { var on = x.getAttribute(a) === t.value.trim(); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
     ov.addEventListener('click', function (e) {
       var b;
+      if (e.target.closest('[data-as-retry]')) return load();
       if ((b = e.target.closest('[data-as-tier]'))) { st.cur[st.sel] = b.getAttribute('data-as-tier'); st.typed[st.sel] = false; var mi2 = ov.querySelector('[data-as-model]'); if (mi2) mi2.value = st.cur[st.sel]; render(); return; }
       if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'), cid = (st.sel || '').slice(4); if (ci) ci.value = b.getAttribute('data-as-clitier'); post('/api/ai/setup', { for: 'cli-' + cid, model: ci ? ci.value : '' }).then(function (s2) { if (s2.error) { try { Y.toast && Y.toast('⚠️', s2.error, ''); } catch (x) { } return; } done(s2, '모델을 ' + (ci ? ci.value : '') + '(으)로 저장했어요'); }); return; }
       if (e.target === ov || e.target.closest('.tw-x')) return close();
@@ -330,7 +360,7 @@
       if ((b = e.target.closest('[data-as-pick]'))) { st.sel = b.getAttribute('data-as-pick'); st.test = null; render(); return; }
       if ((b = e.target.closest('[data-as-use]'))) { post('/api/ai/setup', { engine: b.getAttribute('data-as-use') }).then(function (s) { done(s, 'AI를 바꿨어요'); }); return; }
       if (e.target.closest('[data-as-list]')) return list();
-      if (e.target.closest('[data-as-test]')) { st.busy = 'test'; st.test = null; render(); post('/api/ai/test', form()).then(function (t) { t.id = st.sel; st.test = t; }).catch(function (er) { st.test = { id: st.sel, ok: false, error: String(er) }; }).then(function () { st.busy = ''; render(); }); return; }
+      if (e.target.closest('[data-as-test]')) { st.busy = 'test'; st.test = null; render(); post('/api/ai/test', form()).then(function (t) { t.id = st.sel; st.test = t; }).catch(function (er) { st.test = { id: st.sel, ok: false, error: '연결을 확인하지 못했어요. 설정을 확인한 뒤 다시 시도해 주세요.' }; }).then(function () { st.busy = ''; render(); }); return; }
       if (e.target.closest('[data-as-save]')) { var f = form(); f.engine = 'api'; st.busy = 'save'; render(); post('/api/ai/setup', f).then(function (s) { st.busy = ''; done(s, (prov(st.sel) || {}).label + '로 쓰도록 저장했어요'); }).catch(function () { st.busy = ''; render(); }); return; }
       if (e.target.closest('[data-as-forget]')) { if (!window.confirm('이 PC에 저장한 키를 삭제할까요? 환경 변수는 유지됩니다.')) return; post('/api/ai/setup', { for: st.sel, clearKey: true }).then(function (s) { done(s, '저장한 키를 지웠어요'); }); return; }
       if (e.target.closest('[data-as-help]')) { var er = st.test && st.test.error; try { Y.loadMod('aihelp', function () { Y.mods.aihelp.open(er); }); } catch (x) { } return; }
@@ -339,7 +369,7 @@
   }
   function list() {
     var f = form(); st.busy = 'list'; render();
-    post('/api/ai/models', f).then(function (m) { st.models[f.provider] = m; }).catch(function (e) { st.models[f.provider] = { error: String(e) }; }).then(function () { st.busy = ''; render(); });
+    post('/api/ai/models', f).then(function (m) { if (!m || !Array.isArray(m.models)) throw new Error('models'); st.models[f.provider] = m; }).catch(function (e) { st.models[f.provider] = { error: '모델 목록을 읽지 못했어요. 다시 시도해 주세요.' }; }).then(function () { st.busy = ''; render(); });
   }
   Y.mods.aisetup = { open: open };
 })();

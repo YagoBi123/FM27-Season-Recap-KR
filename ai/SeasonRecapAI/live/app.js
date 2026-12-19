@@ -2382,6 +2382,14 @@
   }
 
   // r2g S1/S3. Use the same contract window and the same pool for the number and its destination.
+  // The planning views must not turn stale roster entries into future deadlines.
+  function activeContract(d, p) {
+    var date = p.contract, day = String(d.gameDate || '').slice(0, 10);
+    function valid(x) {
+      return typeof x === 'string' && /^[1-9]\d{3}-\d\d-\d\d$/.test(x) && isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x;
+    }
+    return !p.loanedIn && valid(day) && valid(date) && date >= day ? date : '';
+  }
   function sqExpiry(p, date) { return p.loanedIn ? '' : contractClass(p.contract, date); }
   function sqSameInjuries(squad, hurt, injuries) {
     if (hurt.length !== injuries.length) return false;
@@ -2559,10 +2567,13 @@
     a.earned = a.earned || []; a.near = a.near || []; a.locked = a.locked || [];
     var feed = achFeedCard(d, true);
     var pct = a.codexTotal ? Math.round(a.codexEarned * 100 / a.codexTotal) : 0;
-    var headH = '<div class="ach-head"><div class="card"><h3>이번 시즌 업적</h3><div style="font-size:24px;font-weight:900">' + esc(a.score || (a.earned.length + '개')) + '</div>'
+    // The server's score includes a medal breakdown, while the visible badges come from earned.
+    var points = String(a.score || '').match(/^\s*[\d.,]+\s*(?:점|pts|puan)/);
+    var seasonSummary = '해금 ' + a.earned.length + '개' + (points ? ' · 평가 ' + points[0] : '');
+    var headH = '<div class="ach-head"><div class="card"><h3>이번 시즌 업적</h3><div style="font-size:24px;font-weight:900">' + esc(seasonSummary) + '</div>'
       + '<p class="empty" style="padding:4px 0 10px">' + esc(a.rank || '') + '</p><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>도감 달성률</span><b style="color:var(--ink)">' + a.codexEarned + ' / ' + a.codexTotal + ' · ' + pct + '%</b></div>'
       + '<div class="bar" style="margin-top:6px"><i style="width:' + pct + '%"></i></div></div>'
-      + '<div class="card"><h3>분류별 달성</h3><div class="cats">' + (a.categories || []).map(function (c) {
+      + '<div class="card"><h3>도감 분류별 달성</h3><div class="cats">' + (a.categories || []).map(function (c) {
         var p = c.total ? Math.round(c.earned * 100 / c.total) : 0;
         return '<div class="cat"><div><span>' + esc(c.label) + '</span><b>' + c.earned + '/' + c.total + '</b></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div></div></div>';
     var html = headH;
@@ -2582,9 +2593,9 @@
         var cnt = {}, order = [['legend', '전설', '💎'], ['gold', '금', '🥇'], ['silver', '은', '🥈'], ['bronze', '동', '🥉']];
         (a.earned || []).forEach(function (x) { var t = String(x.tier || '').toLowerCase(); cnt[t] = (cnt[t] || 0) + 1; });
         var known = order.filter(function (o) { return cnt[o[0]]; });
-        var sum = '<div class="card ach-sum"><h3>이번 시즌 업적<small>' + esc(a.score || ((a.earned || []).length + '개 달성')) + (a.rank ? ' · ' + esc(a.rank) : '') + '</small></h3>'
+        var sum = '<div class="card ach-sum"><h3>이번 시즌 업적<small>' + esc(seasonSummary) + (a.rank ? ' · ' + esc(a.rank) : '') + '</small></h3>'
           + (known.length ? '<div class="as-tiers">' + order.map(function (o) { return '<div class="as-t t-' + o[0] + '"><i>' + o[2] + '</i><b>' + (cnt[o[0]] || 0) + '</b><span>' + o[1] + '</span></div>'; }).join('') + '</div>' : '')
-          + '<div class="cats">' + (a.categories || []).map(function (c) { var p = c.total ? Math.round(c.earned * 100 / c.total) : 0; return '<div class="cat"><div><span>' + esc(c.label) + '</span><b>' + c.earned + '/' + c.total + '</b></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div>'
+          + '<h3>도감 분류별 달성</h3><div class="cats">' + (a.categories || []).map(function (c) { var p = c.total ? Math.round(c.earned * 100 / c.total) : 0; return '<div class="cat"><div><span>' + esc(c.label) + '</span><b>' + c.earned + '/' + c.total + '</b></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div>'
           + '<p class="empty" style="padding:10px 0 0">도감 달성률 ' + (a.codexEarned || 0) + ' / ' + (a.codexTotal || 0) + ' · ' + pct + '%</p></div>';
         return sum;
       })();
@@ -8814,7 +8825,7 @@
     return { mvp: rated[0], scorer: by('goals'), maker: by('assists'), young: rated.filter(function (p) { return p.age && p.age <= 21; })[0], flop: rated.length > 3 ? rated[rated.length - 1] : null, iron: by('minutes'), sign: sign };
   }
   function paperCard(d) {
-    var p = d.paper, news = d.news || [], end = d.seasonComplete && d.status && d.status.played;
+    var p = d.paper, news = window.YG.pressNews(d), end = d.seasonComplete && d.status && d.status.played;
     var extra = end && !matchOnNow() ? modPiece('outlets', 'season', [d, bookHtml]) : '';
     function book(list) { return '<div class="card paper"><button type="button" class="pp-zoom" data-ppzoom="1" title="신문을 크게 펼쳐 봐요">🔍 크게 보기</button>' + bookHtml('paper', list) + extra + '</div>'; }
     if (end && p) {
@@ -8995,8 +9006,8 @@
     if (!paper && !psOneOn(d)) { var ap = aiPaperPages(d, ''); if (ap.length) paper = '<div class="card paper">' + bookHtml('paper', ap) + '</div>'; }
     var one = psOneOn(d); if (one) paper = '<div class="ol-ph"></div>';   // ps-one-v1: 오늘 신문 = the 가판대 FM Sports Daily spread
     var st = d.status || {}, nx = (d.next || [])[0];
-    var sub = [d.gameDate ? ymd(d.gameDate) + ' 발행' : '', st.position ? (d.division ? d.division + ' ' : '') + st.position + '위' : '', nx ? '다음 경기 ' + md(nx.date) + (nx.home ? ' 홈 · ' : ' 원정 · ') + nx.opp : ''].filter(Boolean).join(' · ');
-    v.innerHTML = '<div class="ch6-bar"><b>이번 호</b><span class="ch6-sub">' + esc(sub) + '</span><button type="button" class="ghost" id="rewindBtn">📸 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드</button>'
+    var sub = [st.position ? (d.division ? d.division + ' ' : '') + st.position + '위' : '', nx ? '다음 경기 ' + md(nx.date) + (nx.home ? ' 홈 · ' : ' 원정 · ') + nx.opp : ''].filter(Boolean).join(' · ');
+    v.innerHTML = '<div class="ch6-bar"><b class="ch6-issue">이번 호</b><span class="ch6-sub">' + esc(sub) + '</span><button type="button" class="ghost" id="rewindBtn">📸 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드</button>'
       + (aiC ? '<button type="button" class="ghost ch6-aib' + (warn ? ' warn' : '') + '" data-ch6ai="1" aria-expanded="' + (open ? 'true' : 'false') + '">✍️ AI 기자실 ⚙</button>' : '') + '</div>'
       + (aiC ? '<div class="ch6-aibox' + (open ? ' on' : '') + '" id="ch6AiBox">' + aiC + '</div>' : '')
       + '<div class="ch6-pp' + (one ? ' olp' : '') + '">' + (paper || '<div class="card"><p class="empty">시즌 경기를 치르면 신문이 나와요. 이적 소식이 있으면 그것만으로도 신문이 만들어져요.</p></div>') + '<aside class="ch6-rail" data-ch6rail="1"></aside></div>'
@@ -29571,12 +29582,33 @@
   window.YG.store = { pkOff: function () { return !!PK.off; }, pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.cmpModel = cmpModel; window.YG.cmpCandidates = cmpCandidates;
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween; window.YG.topDate = topDate; window.YG.icoBall = ICO_BALL; window.YG.icoBoot = ICO_BOOT; window.YG.gaIco = gaIco;   /* dday-one-v1 (PC 196: 작전 보드 D-6 vs header D-4): mods count days from the same date as the header */   // qol-v1: 오늘 한 판 · 내 카드
+  window.YG.activeContract = activeContract;
+  // A news headline can outlive its winning streak. Check the finished run, not the win total.
+  window.YG.pressNews = function (d) {
+    var news = Array.isArray(d.news) ? d.news.filter(Boolean) : [];
+    if (d.seasonComplete || d.archive) return news;
+    return news.map(function (n) {
+      var claim = [n.kicker, n.title, n.text].join(' '), count = claim.match(/(\d+)\s*연승/);
+      if (!count || /연승\s*(도전|실패|마감|종료|저지)/.test(claim)) return n;
+      var isLeague = /리그\s*\d+\s*연승/.test(claim);
+      var games = (d.recent || []).filter(function (g) {
+        return g && typeof g.date === 'string' && g.date && g.date <= d.gameDate && /^\d+$/.test(g.gf) && /^\d+$/.test(g.ga) && (!isLeague || g.league === true);
+      }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+      var wins = 0;
+      while (wins < games.length && +games[wins].gf > +games[wins].ga) wins++;
+      if (wins >= +count[1]) return n;
+      var played = games.slice(0, 5);
+      return { kicker: isLeague ? '리그' : '최근 경기', title: played.length ? '최근 ' + played.length + '경기 ' +
+        played.filter(function (g) { return +g.gf > +g.ga; }).length + '승' : '연승 기록 확인 중',
+        text: played.length ? played.map(function (g) { return +g.gf > +g.ga ? '승' : +g.gf < +g.ga ? '패' : '무'; }).join(' · ') + ' (최신순)' : '경기별 결과가 필요해요.' };
+    });
+  };
   /* ps-one-v1 (jacob 12-11 card 'B + 가판대 업그레이드 ①–④'): 오늘 신문 = the 가판대's FM Sports Daily spread. Its 3–6면 take the parts
      the old 오늘 신문 book had (AI 기사 · 스튜디오 · 이적·루머 · 칼럼 · 만평 · 독자 · 응원가); mod-outlets asks for them here, once per issue. */
   window.YG.paperParts = function (d) {
     var sf = function (f) { try { return f(d) || ''; } catch (e) { return ''; } };
     var sd = 0, sk = (d.gameDate || '') + (d.club || ''); for (var q = 0; q < sk.length; q++) sd = (sd * 31 + sk.charCodeAt(q)) % 100003;
-    var news = (d.news || []).length ? '<div class="pp-news">' + d.news.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>' : '';
+    var items = window.YG.pressNews(d), news = items.length ? '<div class="pp-news">' + items.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>' : '';
     var ai = aiOn(d), a = (d && d.ai) || {}, lm = ai ? aiFor(d, 'last') : null, nm = ai ? aiFor(d, 'next') : null, last = (d.recent || [])[0];
     // ai-paper-v2 (PC 12-11: 3면 said '쓰는 중' forever while the AI had written this edition's column): '쓰는 중' only while it is writing;
     //   at season end (no 5면 column) the AI's column for this match stands in as the 경기 기사; otherwise one line says where it is

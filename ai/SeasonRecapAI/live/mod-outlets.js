@@ -1055,6 +1055,10 @@
     }
     head = head.replace('%%PNAV%%', pm && pf.mode !== 'rack' && typeof pnav === 'string' ? pnav : '');
     v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + '">' + head + (pm ? '' : row) + body + '</div>';
+    if (pm) {
+      var story = v.closest('#view-story'), issue = story && story.querySelector('.ch6-issue');
+      if (issue) issue.textContent = (f.latest ? '이번 호' : '지난 호') + (f.date ? ' · ' + f.date : '');
+    }
     if (pf.mode === 'one') addFolio(v,d,f,pf.cur,pm);
   }
   function rerender() { var d = Y.data && Y.data(), pm = ST === STP, v = pm ? HOST.paper : document.getElementById('view-stand'); if (d && v && v.isConnected) render(d, v, pm ? 'paper' : ''); }

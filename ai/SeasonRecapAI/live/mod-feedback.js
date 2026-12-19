@@ -43,9 +43,9 @@
     p.innerHTML = '<div class="fb-hd"><b>🐞 오류 신고 · 의견 보내기</b><button type="button" class="fb-x" aria-label="닫기">✕</button></div>'
       + '<div class="fb-kinds" role="radiogroup">' + KINDS.map(function (k) { return '<button type="button" role="radio" data-k="' + k[0] + '" aria-checked="' + (F.kind === k[0]) + '" class="' + (F.kind === k[0] ? 'on' : '') + '"><i>' + k[1] + '</i>' + k[2] + '</button>'; }).join('') + '</div>'
       + '<textarea id="fbNote" maxlength="1500" rows="3" placeholder="무슨 일이 있었나요? 한 줄이면 충분해요 (비워도 돼요)"></textarea>'
-      + (mk ? '<ol class="fb-how"><li>📦 기록 파일을 <b>문서 › 야고비 오류 신고</b>에 만들어요</li><li>📂 그 폴더와 🐙 GitHub 신고 양식이 같이 열려요</li><li>🖱️ 파일을 양식 맨 아래 칸에 끌어다 놓고 <b>Create</b>를 누르면 끝</li></ol>' : '')
+      + (mk ? '<ol class="fb-how"><li>📦 기록 파일을 <b>문서 › 야고비 오류 신고</b>에 만들어요</li><li>📂 그 폴더와 🐙 GitHub 신고 양식이 같이 열려요</li><li>🖱️ 파일을 양식 맨 아래 칸에 끌어다 놓고 <b>Create</b>를 누르면 끝</li></ol>' : '<p class="fb-note">먼저 이 PC에 신고 파일을 만들어요. 다음 화면에서 GitHub 양식을 열고 파일을 첨부해 직접 등록해 주세요.</p>')
       + '<label class="fb-opt"><input type="checkbox" id="fbShot"' + (hostShot() ? ' checked' : ' disabled') + '> 📸 지금 화면 캡처 넣기' + (hostShot() ? '' : ' <em>(야고비 프로그램에서만)</em>') + '</label>'
-      + '<button type="button" class="fb-send" id="fbSend">' + (mk ? '📨 신고 파일 만들고 GitHub 열기' : '📨 보내기') + ' <kbd>Ctrl+Enter</kbd></button>'
+      + '<button type="button" class="fb-send" id="fbSend">' + (mk ? '📨 신고 파일 만들고 GitHub 열기' : '📦 신고 파일 만들기') + ' <kbd>Ctrl+Enter</kbd></button>'
       + '<p class="fb-note">🔒 세이브 · 계정 · AI 키는 안 넣고, 사용자 이름 · PC 이름 · 이메일은 가려요. 캡처는 야고비 창만.' + (mk ? ' 신고 파일은 자동으로 전송되지 않아요.' : '') + '</p>';
     document.body.appendChild(p); F.pop = p; place();
     p.querySelector('.fb-x').onclick = close;

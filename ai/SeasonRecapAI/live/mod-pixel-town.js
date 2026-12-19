@@ -4150,7 +4150,7 @@ function attach(method){
       root=document.createElement('section');root.id='pt';root.setAttribute('aria-label','픽셀 타운');
       root.innerHTML='<div id="ptWorld" aria-hidden="true"></div><div id="pcHome" aria-hidden="true"></div>'+
         '<div id="ptHud">'+button('tools','<span id="ptBadge"></span><span class="pt-owner"><strong id="ptClub"></strong><span id="ptRank"></span><span id="h9Byline"><span id="h9League"></span><b id="h9Rank"></b><b id="h9Pts"></b></span></span><b class="pt-brand">YAGOBI</b>','pt-id pt-frame','오늘 요약과 기존 메뉴 열기')+'<span id="q11Recent" hidden></span>'+
-        '<div class="pt-right"><div class="pt-date pt-frame">'+sprite(7)+'<span id="ptDate"></span><button type="button" id="ptMenuButton" data-pt="menu" aria-label="설정과 도구" title="설정과 도구" aria-controls="ptMenu" aria-expanded="false">'+sprite(9)+'</button></div><div id="ptWin">'+['최소화','최대화','닫기'].map((v,i)=>'<button type="button" data-pt="win" data-kind="'+['min','max','close'][i]+'" aria-label="'+v+'">'+['−','□','×'][i]+'</button>').join('')+'</div></div></div>'+
+        '<div class="pt-right"><div class="pt-date pt-frame">'+sprite(7)+'<span id="ptDate"></span><button type="button" id="ptMenuButton" data-pt="menu" aria-label="설정과 도구 · 오류 신고" title="설정과 도구 · 오류 신고" aria-controls="ptMenu" aria-expanded="false">'+sprite(9)+'</button></div><div id="ptWin">'+['최소화','최대화','닫기'].map((v,i)=>'<button type="button" data-pt="win" data-kind="'+['min','max','close'][i]+'" aria-label="'+v+'">'+['−','□','×'][i]+'</button>').join('')+'</div></div></div>'+
         '<div id="ptMenu" class="pt-frame" hidden><strong id="ptStatus"></strong>'+button('theme','🎨 테마 바꾸기')+button('report','🐞 오류 신고')+button('coins','마을 꾸미기 · 사진관')+button('tools','오늘 요약 · 전체 도구')+button('world','연동 점검')+'<button type="button" data-pt="world" data-to="years">시즌 타임머신</button>'+button('city','도시 배경')+button('settings','설정')+button('face-style','선수 얼굴 표시')+button('facepack','사진 폴더 연결')+button('refresh','지금 갱신')+button('sound','효과음 전환')+button('help','도움말')+button('restore','이전 테마로')+'</div>'+
         '<div class="pt-places">'+city.html()+world.markup()+'<button id="ptStars" data-pt="honours" title="1부 리그 우승 기록" hidden></button>'+button('game','','pt-hit pt-pitch','경기장으로')+button('rec','','pt-hit pt-hall','박물관으로')+
         button('game','<i aria-hidden="true" class="g6-stub"><i class="g6-mark g6-ball"></i></i><span id="ptStage"></span><strong id="ptOpp"></strong><span id="ptFixture"></span><span id="ptKick"></span>','pt-match')+
@@ -4264,7 +4264,7 @@ function attach(method){
   const sig=[key,d.version,d.gameDate,d.season,club,col,label,filter,index,sort,fold,focus,arr(d.squad).length].join('|');
   if(sig===signature&&host._data===d)return true;host._data=d;
   const [tile,title,sub]=meta;
-  const ps=arr(d.squad).filter(p=>p.name),st=d.status||{},m=d.market||{},y=d.youth||{},fans=d.fans||{},rec=d.records||{},nx=arr(d.next),news=arr(d.news);
+  const ps=arr(d.squad).filter(p=>p.name),st=d.status||{},m=d.market||{},y=d.youth||{},fans=d.fans||{},rec=d.records||{},nx=arr(d.next),news=(key==='stand'||key==='story')?Y.pressNews(d):arr(d.news);
   const leaders=(field,count=3)=>ranking(ps,field).slice(0,count);
   const card=(p,v)=>player(p,'px-tile','<em>'+esc(v)+'</em>');
   const bio=p=>player(p,'px-bio','<em>'+esc([p.pos,p.number?'#'+p.number:''].filter(Boolean).join('  '))+'</em>')+wrap('metrics',data('출전',p.apps,'경기')+data('득점',p.goals,'골')+data('도움',p.assists,'개')+data('평점',p.rating)) ;

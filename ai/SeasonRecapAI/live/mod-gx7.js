@@ -151,7 +151,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         (valid(s.goalsFor) && valid(s.goalsAgainst) ? fmt(s.goalsFor-s.goalsAgainst) : '–') + '</b></div></div>';
     }
     // 1105 · The three boards share a roster and the existing home records toggle.
-    function lrBoards(sq) {
+    function lrBoards(sq, d) {
       const roster = sq.filter(p => p && typeof p.name === 'string' && p.name.trim());
       if (!roster.length) return '<div class="gx7-boards lr-boards">' + blank('선수단 기록이 없습니다.') + '</div>';
       const count = n => valid(n) && Number.isSafeInteger(+n) && +n >= 0;
@@ -170,15 +170,10 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const card = (id, title, scope, content, footer) => '<div class="gx7-box lr-bcard">' +
         lrCap(id, title, scope) + content + note(footer) + '</div>';
 
-      // A missing, malformed or sentinel date must not win the earliest-expiry sort.
-      function expiry(p) {
-        const date = p.contract;
-        if (p.loanedIn || typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) || +date.slice(0, 4) <= 1) return false;
-        const t = Date.parse(date);
-        return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === date;
-      }
       const hurt = roster.filter(p => p.injured);
-      const expiring = roster.filter(expiry).sort((a,b) => a.contract.localeCompare(b.contract));
+      const dated = roster.filter(p => !p.loanedIn && p.contract);
+      const expiring = dated.filter(p => Y.activeContract(d, p)).sort((a,b) => a.contract.localeCompare(b.contract));
+      const checkCount = dated.length - expiring.length;
       const due = expiring.filter(p => p.contract === expiring[0].contract);
       function check(p, injury) {
         const metric = injury ? rate('컨디션', p.cond) : (mins(p) >= 0 ? '출전 ' + fmt(p.minutes) + '분' : '');
@@ -191,7 +186,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없습니다.')) +
         band('가장 먼저 끝나는 계약', due.length ? due[0].contract.replace(/-/g, '.') + ' · ' + due.length + '명' : '–', 'lr-expiry') +
         (due.slice(0, 2).map(p => check(p, false)).join('') || empty('확인된 계약 만료일이 없습니다.')),
-        '부상과 계약은 항목별 최대 2명 표시');
+        (checkCount ? '계약 상태 확인 ' + checkCount + '명 · ' : '') + '항목별 최대 2명 표시');
 
       // Include known 0+0 records in the baseline, but only positive totals in the top five.
       const scoring = roster.filter(p => count(p.goals) && count(p.assists));
@@ -841,7 +836,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = lrDetail(template, original, rows, sides, weather);
-      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad) +
+      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad, d) +
         (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
     }
     // A single delegated handler, installed once with the module. Clicks still use data-go.
@@ -1482,6 +1477,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var list = (d && Array.isArray(d.squad) ? d.squad : []).filter(function (p) {
         return p && p.name && !p.loanedIn;
       }).map(member);
+    if (!review) list.forEach(function (x) { if (!Y.activeContract(d, x.p)) x.date = ''; });
       var validRows = list.filter(function (x) { return !!x.date; });
       if (!validRows.length) return review ? '' : blank('확인할 수 있는 계약 만료일이 없습니다.');
       var years = new Map(), dates = new Map();
