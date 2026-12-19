@@ -151,7 +151,7 @@
     const controls = '<button type="button" data-y5back '+(trail.length ? '' : 'disabled')+' title="이전 화면 (Esc)" aria-label="이전 화면"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';
     const tools = button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
       button('data-y5more aria-expanded="'+body.classList.contains('y5-tools')+'"','화면 도구','', '이 방 안내 및 화면 배치');
-    const utility = '<div class="y5-util">'+[['menuBtn','메뉴 관리'],['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']].map(([id,t])=>button('data-y5action="'+id+'"',t)).join('')+'</div>';
+    const utility = '<div class="y5-util">'+[['menuBtn','메뉴 관리'],['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']].map(([id,t])=>button('data-y5action="'+id+'"',t)).join('')+button('data-y5legacy','구버전')+'</div>';
     const links = utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+homeExtras+extra+
       (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+tools;
     if (rail._html!==links) {
@@ -181,7 +181,7 @@
     Y.loadMod('yg5lounge',()=>{loadingLounge=false;if (active()) Y.mods.yg5lounge?.draw(route());},()=>{loadingLounge=false;});
   }
   function draw() {
-    pending=0; if (!active()) return off();
+    pending=0; if (!active()) return suspend();
     if (!$('#v6bar') || !$('header.top .state')) return;
     const next=route();
     const id = JSON.stringify([S.data.club,S.data.career,S.data.season]);
@@ -215,9 +215,10 @@
   function sync() {
     if (enabled && !pending) pending=requestAnimationFrame(draw);
   }
-  function off() {
-    if (!enabled && !nav) return;
-    enabled=false; cancelAnimationFrame(pending); pending=0;
+  function off() { enabled=false; suspend(); }
+  function suspend() {
+    cancelAnimationFrame(pending); pending=0;
+    if (!nav && !rail) return;
     body.classList.remove('yg5','y5-town','y5-tools','y5-news');
     delete body.dataset.y5section; delete body.dataset.y5key;
     $('#y5Exit')?.remove(); nav?.remove(); rail?.remove(); nav=rail=null;
@@ -231,7 +232,7 @@
     try {localStorage.setItem('yagobi.yg5',on?'1':'0');} catch (_) {}
     B.prefs();
     if (!on) {off(); R.draw(); return;}
-    enabled=true; if (!R.on()) return off();
+    enabled=true; if (!R.on()) return suspend();
     $('#v6tour')?.remove();
     B.sheet('v6-yg5',true); hash(); sync();
   }
@@ -243,6 +244,7 @@
     if (!b) return;
     const a=b.dataset;
     if (a.y5action) document.getElementById(a.y5action)?.click();
+    else if ('y5legacy' in a) B.choose7('yg6-legacy');
     else if (a.y5room) room(a.y5room);
     else if (a.y5tab) go(a.y5tab);
     else if ('y5back' in a) back();
@@ -264,5 +266,5 @@
     else if (!back()) return;
     e.preventDefault(); e.stopImmediatePropagation();
   },true);
-  Y.mods.yg5={go,back,route,set,off,step,sync};
+  Y.mods.yg5={go,back,route,set,off,step,sync,room,suspend};
 })(window.YG);
