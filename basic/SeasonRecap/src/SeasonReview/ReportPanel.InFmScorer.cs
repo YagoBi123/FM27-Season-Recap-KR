@@ -1925,6 +1925,7 @@ namespace SeasonReview
                 bar.style.marginLeft = bar.style.marginRight = 5 * k;
                 bar.style.borderTopLeftRadius = bar.style.borderTopRightRadius = 2 * k;
                 var cap = Txt(col, 12, FjMuted, TextAnchor.MiddleCenter);
+                cap.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);   // cap-short-v1: never cut to an ellipsis FM's font lacks
                 v.GoalCols[i] = (col, num, bar, cap);
             }
             var axis = Box(season.Box, row: true);
@@ -2462,6 +2463,32 @@ namespace SeasonReview
             return xg is >= 0 and <= 200 ? xg : null;
         }
 
+        /* fj-late-v1 (PC m8 12-19 BIR 3-3 DER 40′: the same man's 2nd goal showed 'today=1 cnt=17' = the web model from before this goal;
+           FM's player stats lag the goal incident). When the live incident list already has this goal (count = our score, same scorer, not an
+           own goal) and counts more goals for him today than the card, today's goals, the season count and the last season step move up by
+           the difference. The next web refresh brings the same numbers, so nothing jumps back. */
+        private FjCard FjLiveFix(FjCard card)
+        {
+            try
+            {
+                if (card?.Score == null || _scorerPreviewMode || string.IsNullOrWhiteSpace(_scorerActiveName)) return card;
+                bool home = card.Score.Side != "a"; int ours = home ? card.Score.Hs : card.Score.As;
+                if (LiveMatch.LastGoalNow(home) is not { } cur || cur.Count != ours || cur.OwnGoal || string.IsNullOrWhiteSpace(cur.Scorer)
+                    || !SameScorer(cur.Scorer.Trim(), _scorerActiveName.Trim())) return card;
+                int live = LiveMatch.GoalsInMatchBy(home, cur.Scorer.Trim());
+                var g = card.Graphs;
+                int? web = g?.Goals ?? (card.V == 2 && card.Form?.Length > 0 ? card.Form[^1] : (int?)null);
+                if (!(live > 0 && live <= ours && web > 0 && live > web)) return card;
+                int bump = live - web.Value;
+                int[] Up(int[] a) { if (a == null || a.Length == 0) return a; var b = (int[])a.Clone(); b[^1] += bump; return b; }
+                var fixedCard = card with { Wm = card.Wm + bump, Form = card.V == 2 ? Up(card.Form) : card.Form,
+                    Graphs = g == null ? null : g with { Goals = g.Goals.HasValue ? live : g.Goals, Season = card.Wm.HasValue ? Up(g.Season) : g.Season } };   // no wm: the season tile stays as sent, so the series must too
+                Plugin.L.LogInfo(FormattableString.Invariant($"[scorer] late web model: today {web}→{live}, season {card.Wm}→{fixedCard.Wm}"));
+                return fixedCard;
+            }
+            catch (Exception) { return card; }
+        }
+
         private static int? FjSeasonCount(FjCard card, FjData source) =>
             card.Wm ?? FjValue(card.Tiles?.Find(t => t.Label == "이번 시즌 전체")?.Value, "") ?? source?.Sea?.G;
 
@@ -2700,7 +2727,9 @@ namespace SeasonReview
                 bool today = i == games - 1;
                 c.Num.text = FjNum(goals);
                 c.Num.style.color = new StyleColor(v.Palette.Ink(today ? FjGold : FjMuted));
-                c.Cap.text = today ? "오늘" : FjNum(games - 1 - i) + "경기전";
+                // cap-short-v1 (PC m8 2560: '3경기전' ran past the 52 px column and showed as '경기?'): 오늘 · 직전 · 2전 · 3전
+                int ago = games - 1 - i;
+                c.Cap.text = today ? "오늘" : ago == 1 ? "직전" : FjNum(ago) + "전";
                 c.Cap.style.color = c.Num.style.color;
                 c.Bar.style.backgroundColor = new StyleColor(v.Palette.Ink(goals == 0 ? FjLine : today ? FjGold : 0xc9b98f));
                 c.Bar.style.height = goals == 0 ? new StyleLength(2 * _scorerSizeK) : new StyleLength(Length.Percent(100f * goals / top));
@@ -2757,6 +2786,7 @@ namespace SeasonReview
             var g = card.Graphs;
             if (v.Playing) AnimateFjIntro(v, 1);
             v.Meter = null;
+            card = FjLiveFix(card);   // fj-late-v1
             if (!identityBound)
             {
                 ClearScorerRace();

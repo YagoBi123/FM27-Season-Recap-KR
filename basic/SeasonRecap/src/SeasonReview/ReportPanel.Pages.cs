@@ -67,6 +67,13 @@ namespace SeasonReview
                         pitch,
                         RenderBlocks(tab, blocks.Where(b => b.Source is not Pitch)),
                     }));
+                    // rcx-fill-v2 (PC m8 2560: 상세 베스트 11 board one third wide, names cut 'J. Stans…'): the pitch takes
+                    // the larger share of the row and never goes below a readable width.
+                    if (WidePage)
+                    {
+                        pitch.style.flexGrow = new StyleFloat(1.6f);
+                        pitch.style.minWidth = new StyleLength(560f);
+                    }
                     break;
                 case "transfers" when WidePage:
                     var lists = blocks.Select((b, i) => (Block: b.Source, Index: i))

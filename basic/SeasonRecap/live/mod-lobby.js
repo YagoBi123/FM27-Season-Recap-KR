@@ -84,7 +84,7 @@
     }
     var shown = rows.slice(-3);
     if (current) shown.push({ season: current, club: club, live: true, division: d.division, position: (d.status || {}).position ? d.status.position + '위' : '' });
-    return { shown: shown, winner: winner, scope: scope, player: P && (P.players || []).find(function (p) { return p && p.name && Array.isArray(p.s) && p.s.some(function (s) { return s && s[0] && s[2] > 0; }); }) };
+    return { shown: shown, winner: winner, scope: scope, player: P && pickResume(P.players || []) };
   }
 
   function reportButton(text, page, seasonId) {
@@ -122,6 +122,19 @@
   }
   function switchMemory() { return '<button type="button" data-lbmem="1">다른 추억 보기  ›</button>'; }
 
+  // m9-fix: the suggested player is from the newest season on record (most goals, then apps), not the first FM-history row.
+  function pickResume(list) {
+    var best = null, bk = null;
+    list.forEach(function (p) {
+      if (!p || !p.name || !Array.isArray(p.s)) return;
+      p.s.forEach(function (s) {
+        if (!s || !s[0] || !(s[2] > 0)) return;
+        var k = [+s[1] || 0, +s[3] || 0, +s[2] || 0];
+        if (!bk || k[0] > bk[0] || k[0] === bk[0] && (k[1] > bk[1] || k[1] === bk[1] && k[2] > bk[2])) { bk = k; best = p; }
+      });
+    });
+    return best;
+  }
   function resume(d, M) {
     var last;
     try { last = JSON.parse(localStorage.getItem('yagobi.review.last')); } catch (e) {}
@@ -249,7 +262,7 @@
   .lh-home .lh-stats div{flex:1;border-left:1px solid var(--line)}
   .lh-home .lh-stats div:first-child{border-left:0}
   .lh-home .lh-stats b{display:block;color:var(--ink);font-size:16px;margin-top:3px}
-  .lh-home .lh-years{gap:3px}
+  .lh-home .lh-years{gap:3px;justify-content:flex-start;align-content:start}
   .lh-home .lh-row,.lh-home .lh-card button.lh-row{display:grid;grid-template-columns:minmax(65px,.84fr) minmax(82px,1.4fr) minmax(40px,.56fr) minmax(60px,.94fr) minmax(121px,1.4fr);align-items:center;gap:7px;text-align:left;font-size:13px;color:var(--ink);padding:6px 8px;width:100%}
   .lh-home .lh-row>:nth-child(3){text-align:right;padding-right:6px}
   .lh-home .lh-row.lh-labels{font-size:12px;color:var(--muted)}

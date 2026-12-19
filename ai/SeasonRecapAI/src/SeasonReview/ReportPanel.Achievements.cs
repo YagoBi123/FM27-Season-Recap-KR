@@ -374,7 +374,7 @@ namespace SeasonReview
                         () => ShowInfo(tile, detail, info, labels));
                     if (_rows) tile.style.flexDirection = _rowDirection;
                     tile.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    tile.style.width = new StyleLength(244f);
+                    tile.style.width = new StyleLength(WidePage ? 304f : 244f);   // m9-fix (PC 2560: subtitles cut at 244 px)
                     tile.style.height = new StyleLength(64f);
                     tile.style.marginRight = new StyleLength(6f);
                     tile.style.marginBottom = new StyleLength(6f);
@@ -399,7 +399,7 @@ namespace SeasonReview
                     var name = Text(title, 13.5f, TextColor, rich: true, wrap: false);
                     NoPointer(name);
                     text.Add(name);
-                    var reason = Text(badge.Detail ?? "", 11.5f, DimColor, wrap: false);
+                    var reason = Text(badge.Detail ?? "", 12f, DimColor, wrap: false);
                     NoPointer(reason);
                     text.Add(reason);
                     if (badge.Next != null && badge.Progress is double progress)

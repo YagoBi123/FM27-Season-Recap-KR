@@ -133,6 +133,8 @@ namespace SeasonReview
         /// <summary>The league stats screen's categories (its "Type" context), as seen in the game.
         /// The game gives each one's title, so the dashboard shows them in the game's words.</summary>
         public static readonly int[] LeagueStatTypes = { 27, 1, 6, 7, 8, 9, 10, 11, 12, 17, 18, 30, 45, 52, 67, 127, 132, 139 };
+        /// <summary>stat-types-v1: the fixed list plus the 득점/도움 types StatTypeProbe found under this FM build.</summary>
+        public static System.Collections.Generic.IEnumerable<int> LeagueStatTypesNow => StatTypeProbe.Extra.Length == 0 ? LeagueStatTypes : LeagueStatTypes.Concat(StatTypeProbe.Extra.Where(t => System.Array.IndexOf(LeagueStatTypes, t) < 0));
 
         /// <summary>The league's team stats screen: the categories seen on it (its "Type" context). Each gives
         /// every team's value, with the title in the game's words.</summary>
@@ -161,7 +163,7 @@ namespace SeasonReview
             spec.List(Team + ".Players", new Spec { PlayerPath = "" }.Value("Name", "ClubAppearancesThisSeason")
                 .Value(PlayerStats.Select(s => s.Property + ".PropertyValue").ToArray()), 70, StatsPlayers);
             var row = new Spec { PlayerPath = "Player" }.Value("Player.Name", "Team.Name", "Team.Club.UniqueId", "StatValue", "StatValueFloat", "Position");
-            foreach (int type in LeagueStatTypes)
+            foreach (int type in LeagueStatTypesNow)   // stat-types-v1
                 spec.Object(Division, new Spec().Context("Type", type).Context("Stage", 0)
                     .Value("PlayerStats.StatValueHeader", "PlayerStats.StatValueHeaderLong")
                     .List("PlayerStats.Players", row, 30, LeagueStatPlayers), LeagueStatPrefix + type);

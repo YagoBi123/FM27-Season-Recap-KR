@@ -659,7 +659,7 @@
         row('우리 팀 '+pts+'점','기준선 '+target.points+'점')+(form.length?row(small('최근 '+form.length+'경기'),chips(form)):'');
     };
     function next(n=4) {
-      const list=(S.next||[]).slice(0,3);
+      const list=(S.next||[]).slice(0,share?2:3);   // share-fit-v1: the 1280×720 share page has room for two
       return block('다음 경기',list.length+'경기',grid(['날짜','상대','장소','순위','승점'],list.map(f=>{
         const t=f.league?rows.find(t=>t.team===f.opp):null;
         return [[text(String(f.date||'').slice(5).replace('-','.')),text(f.opp),tag(f.home?'홈':'원정',f.home?'mint':'blue'),t?t.pos+'위':'·',fmt(t?.points)]];
@@ -802,7 +802,7 @@
       if(key==='home'){
         const gauge=block('목표선까지','리그 순위 기준',goal(),4);
         const attack=block('득점과 도움　TOP 5','금색 · 같은 선수',active.length?pair(leaders('goals','득점'),leaders('assists','도움')):'',5);
-        if(share)return column(6,gauge+(flow('pos',6)||flow('points',6)))+column(6,standings(6,6)+next(6));
+        if(share)return column(6,gauge+(flow('pos',6)||flow('points',6)))+column(6,standings(6,5)+next(6));   // share-fit-v1: 5 rows fit, the 6th was cut
         return dense?stats()+flow(rounds.some(t=>t.pos>0)?'pos':'points',7)+attack+standings(4,6)+gauge+next():
           column(4,stats()+gauge)+column(8,(rounds.some(t=>has(t.points)||t.pos>0)?'<div class="yb-pair yb-plots">'+flow('pos',6)+flow('points',6)+'</div>':'')+attack)+standings(6,5)+next(6);
       }

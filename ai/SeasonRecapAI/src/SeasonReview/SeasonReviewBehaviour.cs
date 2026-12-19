@@ -79,7 +79,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PiProbe, PassMapRead, LabProbe, LabChunk }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PiProbe, PassMapRead, LabProbe, LabChunk, StatTypes }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -594,6 +594,7 @@ namespace SeasonReview
             if (_job == Job.ScoutWorld) ScoutWorld.Paused(LiveMatch.LiveNow ? "match" : "busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job == Job.LivePast) PastRecords.Cancelled();
+            if (_job == Job.StatTypes) StatTypeProbe.Cancelled();   // stat-types-v1
             // 5.24.6 (idle QA: records, packs and the diary a match late): a last-fixture retry cut short because the game got busy
             // (the days after a match) used up a try without a word, so all 6 could go before FM was free. It no longer counts.
             if (_job == Job.LastFixture && _lastTries > 0 && _lastCancels < 30)
@@ -1495,6 +1496,19 @@ namespace SeasonReview
                     }
                     // EF-2: after the first report, while idle. At most one slice per existing refresh turn.
                     if (day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && TryPiProbe(bindings, day.Value)) return true;
+                    // stat-types-v1: once per session, idle only, 20 league board headers a read until the 득점/도움 types are known
+                    if (StatTypeProbe.Wants && day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && LiveHub.ClientActive)
+                    {
+                        StatTypeProbe.Log ??= m => Plugin.L.LogInfo(m);
+                        var probe = StatTypeProbe.NextSpec();
+                        if (probe != null)
+                        {
+                            if (!_reader.Start(bindings, _owner, probe, OnStatTypes)) { StatTypeProbe.Failed("start"); return false; }
+                            _bindings = bindings;
+                            _job = Job.StatTypes;
+                            return true;
+                        }
+                    }
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day))
                     {
@@ -1571,6 +1585,14 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { /* only a hint for the next read */ }
+        }
+
+        private void OnStatTypes(GameRecord raw)   // stat-types-v1
+        {
+            _job = Job.None;
+            _bindings = null;
+            try { if (StatTypeProbe.Take(raw)) LiveHub.RequestRefresh(); }
+            catch (Exception e) { StatTypeProbe.Failed(e.Message); }
         }
 
         private void OnLivePast(GameRecord raw)

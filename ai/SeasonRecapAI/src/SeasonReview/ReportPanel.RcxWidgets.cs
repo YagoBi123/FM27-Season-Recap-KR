@@ -25,6 +25,25 @@ namespace SeasonReview
         // Scope the two surfaces to this deck, keeping the user's paper/club palette legible.
         private PanelPalette RxSurface => _palette.Light ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
 
+        // rcx-fill-v2 (PC m8 2560: 결산 3·4쪽 아래 ~40 % 빔): a tall two-column chapter is one screen high and its
+        //   main row stretches; cards that opt in share the rest, their rows grow up to 2× (never a few giant stripes).
+        private bool RxFillPage(VisualElement host, VisualElement split)
+        {
+            if (!RxTwoColumns || RxSmall || RxHeight <= 1f) return false;
+            host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 3f * RxGap)));
+            split.style.flexGrow = new StyleFloat(1f);
+            split.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            return true;
+        }
+
+        private void RxGrowRow(VisualElement row)
+        {
+            row.style.height = new StyleLength(StyleKeyword.Auto);
+            row.style.minHeight = new StyleLength(RxUnit(RxLedgerHeight));
+            row.style.maxHeight = new StyleLength(RxUnit(RxLedgerHeight * 2f));
+            row.style.flexGrow = new StyleFloat(1f);
+        }
+
         private VisualElement RxLedgerLine(VisualElement card, int index, bool marked = false, float height = 0f)
         {
             var row = RxLine(card, height > 0 ? height : RxLedgerHeight);
