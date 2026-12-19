@@ -1308,9 +1308,9 @@ function page(v) {
   function suggestions() {
     const picks = v.suggestions || [];
     if(!picks.length) return note('지금은 추천 상품이 없어요. 전체 상품을 둘러보세요.')+link('go','all','전체 상품 보기');
-    return note(picks.some(x=>x.own)?'이미 가진 상품부터 입어 보세요.':'처음 꾸민다면 무료로 시착해 보세요.')+picks.map(x=>
+    return note(picks.some(x=>x.own)?'보유한 상품은 바로 입을 수 있어요.':'미리 입어 봐도 코인은 그대로예요.')+picks.map(x=>
       button(x.own?'pick':'detail',x.key,itemIcon(x)+'<span><b>'+text(x.name)+'</b>'+text(shortKind(x))+' · '+text(price(x))+'</span>'+
-        '<strong>'+(x.own?'입기':'미리 입어 보기')+'</strong>','ys2-nowrow ys2-suggest')).join('');
+        '<strong>'+(x.own?'입기':'무료 시착')+'</strong>','ys2-nowrow ys2-suggest')).join('');
   }
   function home() {
     const i = v.hero;
@@ -1319,7 +1319,7 @@ function page(v) {
       '<div class="ys2-pitch">'+text(i.location)+'</div>'+
       '<div class="ys2-flex">'+button('detail',i.key,ico('eye')+(i.own?'상세 보기':'시착하기'),'ys2-primary ys2-btn')+
       '<div><b>'+text(price(i))+'</b>'+(i.credit?note('보유 단품 차감'):'')+'</div></div></div>');
-    const installed = panel('ys2-now','<div class="ys2-flex"><h3>지금 입은 것 <em>'+worn.length+'</em></h3>'+
+    const installed = panel('ys2-now','<div class="ys2-flex"><h3>'+(worn.length?'지금 입은 것 <em>'+worn.length+'</em>':'첫 꾸미기 추천')+'</h3>'+
       link('go','mine','내 옷장')+'</div>'+(worn.length?worn.slice(0,4).map(x=>button('detail',x.key,
       itemIcon(x)+'<span>'+text(kindWorn(x))+'</span><strong>'+text(bare(x))+'</strong>','ys2-nowrow')).join(''):suggestions()));
     return '<div class="ys2-home ys2-scroll">'+heading('상점 홈','시착은 무료예요. 구매를 확정하면 코인을 써요.',link('go','ledger','코인 장부'))+

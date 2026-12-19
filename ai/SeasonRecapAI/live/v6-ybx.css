@@ -37,3 +37,5 @@ body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo])>*{grid-column:1/-1;min-width:0;mar
 body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo])>.fpt-fx{grid-column:span 2;align-self:end}
 body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo])>.fpt-fx:is(.ybx-scr,:has([data-ybxb^="R#"])),body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo]):not(:has([data-ybxb^="S#"]))>.fpt-fx{grid-column:span 3}
 }
+body.v6 .gx-v.gx-yb .ybx-b .fpt-t {text-wrap:balance;word-break:keep-all}
+body.v6 .gx-v.gx-yb .ybx-b .fpt-t em {display:inline-block;max-width:100%;overflow-wrap:anywhere}

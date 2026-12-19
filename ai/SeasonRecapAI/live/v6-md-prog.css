@@ -28,3 +28,6 @@ html[data-theme=light] #md-prog .mp-body h4 .op{color:color-mix(in srgb,var(--ba
 html:not([data-theme=light]) #md-prog .ys-cd :is(.ys-sec.r,.bd){color:#ff9fa6}
 html[data-theme=light] #md-prog .mp .mp-ft{background:var(--soft);border-radius:8px;padding:8px 12px}
 @media (max-width:900px){.mp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-body{grid-template-columns:1fr}.mp-hd{grid-template-columns:1fr;text-align:center}.mp-t,.mp-t.op{flex-direction:row;text-align:left}}
+#md-prog .mp :is(.mp-th .mh,.mp-th .hl,.fpt-t em,.ys-pos,.ys-wd,.ys-gap,.ys-gap small,.ys-note,.ys-sw small,.mp-ybs .fp-am small){font-size:11px}
+#md-prog .mp .mp-th .mh,#md-prog .mp .mp-th .hl{line-height:1.3}
+#md-prog .mp .mp-ybs .fpt-tot{word-break:keep-all;text-wrap:balance}
