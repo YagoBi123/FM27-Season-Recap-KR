@@ -9006,7 +9006,7 @@
     if (!paper && !psOneOn(d)) { var ap = aiPaperPages(d, ''); if (ap.length) paper = '<div class="card paper">' + bookHtml('paper', ap) + '</div>'; }
     var one = psOneOn(d); if (one) paper = '<div class="ol-ph"></div>';   // ps-one-v1: 오늘 신문 = the 가판대 FM Sports Daily spread
     var st = d.status || {}, nx = (d.next || [])[0];
-    var sub = [st.position ? (d.division ? d.division + ' ' : '') + st.position + '위' : '', nx ? '다음 경기 ' + md(nx.date) + (nx.home ? ' 홈 · ' : ' 원정 · ') + nx.opp : ''].filter(Boolean).join(' · ');
+    var sub = [d.gameDate ? ymd(d.gameDate) + ' 발행' : '', st.position ? (d.division ? d.division + ' ' : '') + st.position + '위' : '', nx ? '다음 경기 ' + md(nx.date) + (nx.home ? ' 홈 · ' : ' 원정 · ') + nx.opp : ''].filter(Boolean).join(' · ');
     v.innerHTML = '<div class="ch6-bar"><b class="ch6-issue">이번 호</b><span class="ch6-sub">' + esc(sub) + '</span><button type="button" class="ghost" id="rewindBtn">📸 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드</button>'
       + (aiC ? '<button type="button" class="ghost ch6-aib' + (warn ? ' warn' : '') + '" data-ch6ai="1" aria-expanded="' + (open ? 'true' : 'false') + '">✍️ AI 기자실 ⚙</button>' : '') + '</div>'
       + (aiC ? '<div class="ch6-aibox' + (open ? ' on' : '') + '" id="ch6AiBox">' + aiC + '</div>' : '')
@@ -14311,7 +14311,7 @@
       } else
       html += (v6On() ? '' : modPiece('insight', 'wagemap', [d])) + '<div class="card"><h3>💷 주급 구조<small>주급 합계 ' + moneyRaw(d, V.tot) + '' + (bud ? ' · 예산 ' + moneyRaw(d, bud) + '' : '') + '</small></h3><div class="dk-wage">' + seg(T[0], 'a', '주전 11명') + seg(T[1], 'b', '로테이션') + seg(T[2], 'c', '벤치') + '</div>'
         + '<div class="dk-legend"><span><i class="a"></i>주전 11명 ' + moneyRaw(d, T[0]) + '</span><span><i class="b"></i>로테이션 ' + moneyRaw(d, T[1]) + '</span><span><i class="c"></i>벤치 ' + moneyRaw(d, T[2]) + '</span></div>'
-        + '<p class="dk-note">' + (!V.idleKnown ? '출전 시간 자료가 부족해 주급을 비교할 수 없어요.' : V.idle ? '최다 출전 시간의 15% 미만인 선수에게 주급 <b>' + moneyRaw(d, V.idle) + '</b>가 나가고 있어요.' : '최다 출전 시간의 15% 미만인 선수에게 지급한 주급이 집계되지 않았어요.') + '</p></div>'
+        + '<p class="dk-note">' + (!V.idleKnown ? '출전 시간 자료가 부족해 주급을 비교할 수 없어요.' : V.idle ? '최다 출전 시간의 15% 미만인 선수에게 주급 <b>' + moneyRaw(d, V.idle) + '</b>가 나가고 있어요.' : '주급이 뛰는 선수에게 잘 쓰이고 있어요. 출전 시간 15% 미만 선수의 주급은 없어요.') + '</p></div>'
         + '<div class="cols"><div class="card"><h3>🚪 방출 후보<small>주급에 비해 출전과 평점이 낮은 순</small></h3>' + (worst.length ? worst.map(function (r, i) { return vrow(r, i, i === 0 ? 'bad' : 'warn', i === 0 ? '가성비 최하' : '애매함'); }).join('') : '<p class="empty">집계할 선수가 없어요. 주급 정보를 확인하세요.</p>') + '</div>'
         + '<div class="card"><h3>💎 가성비 최고<small>주급 대비 활약이 좋은 선수</small></h3>' + (best.length ? best.map(function (r, i) { return vrow(r, i, 'good', i === 0 ? '가성비 1위' : (i + 1) + '위'); }).join('') : '<p class="empty">집계할 선수가 없어요. 주급 정보를 확인하세요.</p>') + '</div></div>'
         + (v6On() ? '' : '<div class="cols" style="margin-top:14px"><div class="stack">' + safeCard(ageCard) + '</div><div class="stack">' + safeCard(function () { return dkCalendar(d); }) + safeCard(function () { var c2 = A.filter(function (a) { return a.kind === 'contract'; }).slice(0, 6); return c2.length ? '<div class="card"><h3>📝 계약 만료 임박<small>정리·재계약을 정할 때 같이 보세요</small></h3>' + c2.map(function (a) { return '<div class="dk-row"><span class="dk-tag ' + a.lv + '">' + esc(a.tag) + '</span><div class="dk-main">' + dkWho(a.p, esc(posName(a.p.pos) || '') + ' · ' + (a.p.age || '?') + '세 · ' + esc(a.text)) + '</div></div>'; }).join('') + '</div>' : ''; }) + '</div></div>') + (v6On() ? modPiece('insight', 'wagemap', [d]) : '');   // sq-rooms-v1: the big wage map last; sell list · 방출 · 가성비 first
@@ -19851,6 +19851,7 @@
       Object.keys(book).forEach(function (tone) {
         var register = tone === 'short' ? 3 : /^(cheer|vet|busan|sage|mz)$/.test(tone) ? 2 : /^(caster|cold|butler)$/.test(tone) ? 1 : 0;
         var own = [].concat(book[tone]);
+        if (!/^(calm|caster|cold|short|mentor)$/.test(tone) && own.length >= 2) return;   // Fable: keep character tones in their own voice
         book[tone] = Array.from(new Set(own.concat(variants[register])));
       });
     });
@@ -29596,11 +29597,11 @@
       }).sort(function (a, b) { return b.date.localeCompare(a.date); });
       var wins = 0;
       while (wins < games.length && +games[wins].gf > +games[wins].ga) wins++;
-      if (wins >= +count[1]) return n;
+      if (wins >= +count[1] || wins === games.length) return n;   // Fable: no loss inside the 8-game window → can't disprove the streak
       var played = games.slice(0, 5);
-      return { kicker: isLeague ? '리그' : '최근 경기', title: played.length ? '최근 ' + played.length + '경기 ' +
+      return Object.assign({}, n, { kicker: isLeague ? '리그' : '최근 경기', title: played.length ? '최근 ' + played.length + '경기 ' +
         played.filter(function (g) { return +g.gf > +g.ga; }).length + '승' : '연승 기록 확인 중',
-        text: played.length ? played.map(function (g) { return +g.gf > +g.ga ? '승' : +g.gf < +g.ga ? '패' : '무'; }).join(' · ') + ' (최신순)' : '경기별 결과가 필요해요.' };
+        text: played.length ? played.map(function (g) { return +g.gf > +g.ga ? '승' : +g.gf < +g.ga ? '패' : '무'; }).join(' · ') + ' (최신순)' : '경기별 결과가 필요해요.' });
     });
   };
   /* ps-one-v1 (jacob 12-11 card 'B + 가판대 업그레이드 ①–④'): 오늘 신문 = the 가판대's FM Sports Daily spread. Its 3–6면 take the parts

@@ -296,6 +296,7 @@
     if (!s || !Array.isArray(s.providers) || !s.providers.every(function (p) {
       return p && typeof p.id === 'string' && p.id && typeof p.label === 'string';
     }) || (s.cli != null && (!Array.isArray(s.cli) || !s.cli.every(function (c) { return c && typeof c.id === 'string'; })))) {
+      if (s && typeof s.error === 'string' && s.error) return { error: s.error, retry: true };
       return { error: 'AI 연결 목록을 확인할 수 없어요. 설정을 다시 불러와 주세요.', retry: true, detail: 'AI 설정 응답의 providers 또는 cli 목록을 확인해 주세요.' };
     }
     return s;

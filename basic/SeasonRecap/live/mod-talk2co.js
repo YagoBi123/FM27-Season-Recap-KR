@@ -50,11 +50,11 @@
     var u = x.us, t = x.ts, diff = u - t, key, detail;
     if (!Number.isInteger(u) || !Number.isInteger(t) || u < 0 || t < 0) return '점수는 다시 확인할게요.';
     if (k === 'press') {
-      if (!validXg(x.since) || !validXg(x.u) || !validXg(x.v) || +x.v <= +x.u) return '최근 흐름은 조금 더 지켜볼게요.';
+      if (!validXg(x.since) || !validXg(x.u) || !validXg(x.v) || +x.v <= +x.u) return '';
       key = diff > 0 ? 'pressLead' : diff < 0 ? 'pressDown' : 'press';
       detail = x.since + '분 이후 xG +' + x.u + ' 대 +' + x.v;
     } else if (k === 'ontop') {
-      if (!validXg(x.a) || !validXg(x.b) || +x.a <= +x.b || diff > 0) return '기대 득점은 두 팀 기록이 다 들어오면 비교할게요.';
+      if (!validXg(x.a) || !validXg(x.b) || +x.a <= +x.b || diff > 0) return '';
       key = diff < 0 ? 'downX' : 'evenX';
       detail = '누적 xG ' + x.a + ' 대 ' + x.b;
     } else {
