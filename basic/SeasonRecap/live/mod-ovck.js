@@ -306,7 +306,8 @@
   var LOOKS = [['e', '골 특보', '골특보'], ['a', '클럽 임팩트', '클럽'], ['b', '데이터 데스크', '데이터'],
     ['c', '나이트 매치', '나이트'], ['d', '터치라인', '터치'], ['f', '홈 엔드', '홈엔드'], ['g', '그라운드 라이트', '그라운드']];
   function styleHtml(v) {
-    var cur = v.cfg && v.cfg.goallook || document.documentElement.getAttribute('data-yg-set') || 'e';
+    var cur = String(v.cfg && v.cfg.goallook || document.documentElement.getAttribute('data-yg-set') || '').trim().toLowerCase();   // look-norm-v1: same rule as FM (InFmPush.ParseGoalLook) and mod-infmset normGoalLook
+    if (!/^[a-g]$/.test(cur)) cur = 'e';
     return '<div class="ovk-st" role="group" aria-label="중계 스타일">' + LOOKS.map(function (l) {
       return '<button type="button" data-ovkst="' + l[0] + '" class="' + (cur === l[0] ? 'on' : '') + '" aria-pressed="' + (cur === l[0]) +
         '" title="' + l[1] + '"' + (!canFm() ? ' disabled' : '') + '><b>' + l[0].toUpperCase() + '</b><span>' + l[2] + '</span></button>';
