@@ -18132,7 +18132,7 @@ var vw = t.getAttribute('data-xiform'),key = xiFormKey(vw === '1' ? '' : vw);
 try { if (t.value) localStorage.setItem(key,t.value);else localStorage.removeItem(key);} catch (er) { }
 nowXiMemo.k = '';nxFoldMemo.k = null;
 if (vw === 'recap' && document.querySelector('.sr-ov') && state.data) { try { openSeasonReview(state.data,'live');} catch (er) { } return;}
-if (vw === 'month') { var mx = t.closest('.mon-xi');if (mx && monXiCtx) { try { mx.innerHTML = mxBlock(monXiCtx.d,monXiCtx.G,monXiCtx.title,0.4,'month');monV2Pitch(mx);} catch (er) { } } return;}
+if (vw === 'month') { var mx = t.closest('.mon-xi');if (mx && mx.monDraw) mx.monDraw();return;}
 try { if (state.data) render(false,false);} catch (er) { }
 });
 function mainSlots(d,usePick,games) {
@@ -18283,83 +18283,12 @@ var lines0 = '<svg class="mx-lines" viewBox="0 0 100 100" preserveAspectRatio="n
 return '<div class="mx-pitch' + (cmp ? ' cmp' : '') + (xi6 ? ' xi6' : '') + '" style="height:' + h + 'px">' + lines0 + cells.join('') + '</div>'
 + '<p class="bx-note">' + esc(B.formation || '') + ' · ' + B.games + '경기 기록 기준' + (B.one ? '' : B.r5 ? (nDiff ? ' · 시즌 베스트와 다른 자리 <b>' + nDiff + '곳</b> (점선)' : ' · 시즌 베스트와 <b>같은 11명</b>') : ' · ' + (nDiff ? '두 기준이 다르게 뽑은 자리 <b>' + nDiff + '곳</b> (점선)' : '두 기준이 <b>같은 11명</b>을 뽑았어요')) + '</p>';
 }
-var monXiCtx = null;
 function mxBlock(d,recs,title,minShare,view) {
 var B = null;try { B = bxiData(d,recs,minShare,view || false);} catch (e) { B = null;}
 if (!B) return '';
 return '<div class="bxw mxw"><div class="bx-h"><h4>' + title + '</h4>' + (view ? xiFormPick(d,false,view,recs) : '') + '<small class="bx-src">FM 평점</small></div><div class="bx-body">' + mxHtml(Object.assign({},B,{ ys: B.fm,one: 1 }),'fm') + '</div></div>';
 }
 try { if (/[?&]ydev=1/.test(location.search)) window.__ydev = { month: function (m) { openMonthPopup(state.data,m);},review: function () { openSeasonReview(state.data,'live');} };} catch (e) { }
-function monV2League(d,r) {
-if (!r || isFriendlyComp(r.comp) || /플레이\s*오프|play[\s-]?off/i.test(r.stage || r.st || '')) return false;
-var lg = r.league != null ? r.league : r.lg,c = String(r.comp || '').trim();
-if (/^(false|0)$/i.test(String(lg))) return false;
-if (!c) return /^(true|1)$/i.test(String(lg));
-if (!mcLeagueMatch(d,r)) return false;
-if (c === d.division) return true;
-var tier = compTier(c);
-return tier === 'league' || (tier === 'other' && /^(true|1)$/i.test(String(lg))) || /\bChampionship\b/i.test(c) && tier === 'cont' && !/cup|copa/i.test(c);
-}
-function monV2Rank(d,m,all,jf) {
-var c = d.chart || {},st = d.status || {},gd = String(d.gameDate || '').slice(0,10);
-if (!Array.isArray(c.rounds) || !c.rounds.length || !Array.isArray(all)) return null;
-var start = clvSeaStart(d.season || lfSeasonOf(gd || m)),join = String(jf || d.clubJoined || '').slice(0,10);
-var until = (+start.slice(0,4) + 1) + start.slice(4);
-if (!start || m < start.slice(0,7) || m >= until.slice(0,7)) return null;
-var by = {},n = 0,bad = false;
-c.rounds.forEach(function (q) {
-if (!q || !(q.pos > 0 || /^[WDL]$/.test(q.res))) return;
-var k = +q.round;
-if (!(k > 0 && k % 1 === 0) || by[k]) { bad = true;return;}
-by[k] = q;n = Math.max(n,k);
-});
-if (bad || !n || (st.played != null && +st.played !== n) || (c.length > 0 && n > +c.length)) return null;
-var days = {};
-all.forEach(function (r) {
-if (!r || r.hs == null || r['as'] == null || !monV2League(d,r)) return;
-var dt = String(r.date || '').slice(0,10),home = r.mineHome != null ? r.mineHome : r.home === d.club;
-if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || dt < start || dt >= until || dt < join || (gd && dt > gd)) return;
-if ((r.season && d.season && r.season !== d.season) || (d.club && (home ? r.home : r.away) !== d.club)) return;
-var a = +(home ? r.hs : r['as']),b = +(home ? r['as'] : r.hs);
-if (days[dt]) bad = true;
-days[dt] = a > b ? 'W' : a < b ? 'L' : 'D';
-});
-var dates = Object.keys(days).sort();
-if (bad || !dates.length || dates.length > n) return null;
-if (dates.length < n) {
-var f = (d.fixtures || []).filter(function (g) { return g && g.l && g.d >= start && g.d < until && /^[WDL]$/.test(g.r) && !isFriendlyComp(g.c);})
-.map(function (g) { return g.d;}).sort();
-if (f.length !== n || dates.some(function (dt) { return f.indexOf(dt) < 0;})) return null;
-dates = f;
-}
-var end = 0,before = 0,first = 1;
-dates.forEach(function (dt,i) {
-var q = by[i + 1],ym = dt.slice(0,7);
-if (i && dt === dates[i - 1]) bad = true;
-if (dt < join) { first = i + 2;return;}
-if (days[dt] && q && /^[WDL]$/.test(q.res) && q.res !== days[dt]) bad = true;
-if (ym < m) before = i + 1;
-if (ym === m) { if (!days[dt]) bad = true;end = i + 1;}
-});
-var last = by[end],prev = by[before];
-if (bad || !last || !(last.pos > 0) || !isFinite(+last.pos)) return null;
-var rows = [],prior = prev && prev.pos > 0 && isFinite(+prev.pos) ? +prev.pos : null;
-for (var i = Math.max(first,end - 9);i <= end;i++) {
-var q = by[i];
-if (q && q.pos > 0 && isFinite(+q.pos)) rows.push({ round: i,pos: +q.pos,points: q.points != null && isFinite(+q.points) ? +q.points : null });
-}
-if (prior && before < rows[0].round) rows.splice(0,rows.length === 10 ? 1 : 0,{ round: before,pos: prior,points: prev.points });
-var final = end === n && (end === +c.length || !!d.seasonComplete || (st.remaining != null && +st.remaining === 0 && +st.played === n));
-return { pos: +last.pos,points: rows[rows.length - 1].points,prev: prior,rows: rows,prevRound: prior ? before : null,final: final };
-}
-function monV2Next(d,m) {
-var ym = addDays(m + '-01',32).slice(0,7),market = '';
-var games = (d.next || []).filter(function (g) { return g && g.opp && String(g.date || '').slice(0,7) === ym && !isFriendlyComp(g.comp);})
-.sort(function (a,b) { return String(a.date).localeCompare(String(b.date));}).slice(0,2);
-var ref = Object.create(d);ref.gameDate = ym + '-01';
-if (d.gameDate) windowsAround(ref).forEach(function (w) {
-if (w.from && w.from.slice(0,7) === ym) market = '이적시장 개장 ' + md(w.from);
-if (w.to && w.to.slice(0,7) === ym) market = '이적시장 마감 ' + md(w.to);
 function openMonthPopup(d,m,onClose) {
 if (!d || !m || isOverlay || isMini) return;
 var Y = window.YG;
