@@ -700,7 +700,17 @@ namespace SeasonReview
                 foreach (var group in d.PastSeasons.Where(s => !string.IsNullOrWhiteSpace(s.Season) &&
                     s.Season != d.Season).GroupBy(s => s.Season, StringComparer.Ordinal).Reverse())
                     if (group.Count() == 1)
-                        finished.Add(new RxComparisonSeason { Season = group.Key, Division = group.First().Division });
+                    {
+                        var s = group.First();   // Fable S-4: the club's own snapshot carries its league record too
+                        bool played = s.Played > 0;
+                        finished.Add(new RxComparisonSeason
+                        {
+                            Season = group.Key, Division = s.Division, Rank = s.Position > 0 ? s.Position : null,
+                            Points = played ? s.Points : null, Games = played ? s.Played : null,
+                            Won = played ? s.Won : null, Drawn = played ? s.Drawn : null, Lost = played ? s.Lost : null,
+                            Scored = played ? s.GoalsFor : null, Conceded = played ? s.GoalsAgainst : null
+                        });
+                    }
             }
             if (finished.Count == 0)
             {

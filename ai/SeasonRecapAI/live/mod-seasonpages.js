@@ -143,7 +143,7 @@
       esc([S && S.division,active.key==='home'&&S&&!done?(S.gameDate||'최근 자료')+' 기준':label].filter(Boolean).join('   /   '))+'</span></div>'+
       '<select aria-label="결산 시즌" data-yb-season>'+pick+'</select>'+
       (S?'<div class="yb-mode">'+controls+'</div><button type="button" class="yb-share" data-yb-share>공유 보기 <kbd>R</kbd></button><button type="button" data-rvsaveall>전부 저장 1280×720</button>':'')+
-      '<details><summary>더 보기</summary><div><button type="button" data-yb-notices>안내와 소식 펼치기</button><button type="button" data-yb-old>이전 리포트</button><button type="button" data-yb-edit>리캡 편집</button>'+
+      '<details><summary>더 보기</summary><div><button type="button" data-yb-notices'+(state.rvNotices?' class="yb-notices">안내와 소식 접기':'>안내와 소식 펼치기')+'</button><button type="button" data-yb-old>이전 리포트</button><button type="button" data-yb-edit>리캡 편집</button>'+
       (cur.kind==='live'&&!state.noClub&&(d.status||{}).played>=5?'<button type="button" data-rvpost>커뮤니티 글</button>':'')+'</div></details></div>';
   }
   function bookControls(page){
@@ -186,7 +186,7 @@
         return;
       }
       if(b.hasAttribute('data-yb-notices')){
-        const visible=b.classList.toggle('yb-notices');
+        const visible=state.rvNotices=b.classList.toggle('yb-notices');   // Fable S-2: survives re-renders
         b.textContent=visible?'안내와 소식 접기':'안내와 소식 펼치기';
         b.closest('details').open=false;
         return;
@@ -332,7 +332,7 @@
       `<b class="ypf-${k}">${{W:'승',D:'무',L:'패'}[k]}</b>`).join('')||'–';
     const head=['경기일','장소','상대','대회','순위','승점','최근 폼','직전 맞대결'];
     const lines=games.map(g=>{
-      const t=opponent(g), match=g.meetings?.[0], score=numeric(match?.gf)&&numeric(match?.ga)?match.gf+' – '+match.ga:'–';
+      const t=opponent(g), match=g.meetings?.[g.meetings.length-1], score=numeric(match?.gf)&&numeric(match?.ga)?match.gf+' – '+match.ga:'–';
       return `<div class="ypf-game"><span>${txt(g.date||'–')}</span><span>${g.home===true?'홈':g.home===false?'원정':'–'}</span><b>${txt(g.opp)}</b><span>${txt(g.comp||'–')}</span><b>${t.pos>0?txt(t.pos)+'위':'–'}</b><b>${txt(t.points??'–')}</b><span class="ypf-form">${form(t.form)}</span><span>${txt(score)}</span></div>`;
     }).join('');
     const schedule=card('남은 경기',`다가오는 ${games.length}경기   ·   상대 순위와 폼은 리그 기준   ·   맞대결은 우리 팀 득점 먼저`,
@@ -939,7 +939,8 @@
             const q=(p.s||[]).find(v=>v[0]===item.season);
             if(q&&q[2]>0)list.push({name:p.name,apps:q[2],goals:q[3],assists:q[4]});
           }
-          return list.length?{list,source:'FM 선수 경력'}:null;
+          // Fable S-1: a few players with read FM careers are not the season's squad
+          return list.length>=11?{list,source:'FM 선수 경력'}:null;
         }
         const first=playerList(a), second=playerList(b);
         if(first&&second&&first.source===second.source){oldLeaders=first.list;liveLeaders=second.list;context=first.source+' · 확인된 선수';}

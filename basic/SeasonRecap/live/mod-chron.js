@@ -600,7 +600,8 @@
     if (sel < 0) sel = Math.max(0,rows.length - (rows[rows.length-1].open ? 2 : 1));
     activeYear = {id:id,season:rows[sel].id,rows:rows};
     if (rows.length > 4) requestAnimationFrame(function () {
-      var wrap = document.querySelector('#view-trophy .cyr-wrap');
+      var view = document.getElementById('view-trophy'), wrap = view && view.querySelector('.cyr-wrap');
+      if (view && view._yagobiSame) return;   // Fable M-1: an unchanged page keeps the user's scroll
       if (wrap && activeYear.rows === rows) centerYear(wrap,rows,sel);
     });
     return '<div class="cyr-wrap"><div class="cyr-title"><h2>커리어 연감</h2><span>' + yt(rows[sel].club) + '</span>'
