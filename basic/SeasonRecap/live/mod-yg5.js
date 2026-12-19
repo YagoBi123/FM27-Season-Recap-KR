@@ -58,8 +58,8 @@
   const page=()=>B.key()==='trophy'&&/^(year|stat2)$/.test(S.trTab)?'trophy@'+S.trTab:B.key();
   function route(){
 	const key=page(),view=S.mode==='report'?'review':S.view,feed=S.data?.liveMatch,
-	  m=feed?.match||feed?.scores?.find?.(g=>g?.mine&&g.live&&!g.done);
-	return{key,room:roomFor(key),view,live:!!(m?.live&&!m.done&&!/^full[ -]?time$/i.test(m.period||'')),
+	  m=feed?.match||feed?.scores?.find?.(g=>g?.mine&&g.live&&!Y.mcOver(g));
+	return{key,room:roomFor(key),view,done:m&&Y.mcOver(m)&&!(m.date<S.data.gameDate),live:!!(m?.live&&!Y.mcOver(m)),
 	  host:doc.getElementById('view-'+view)};
   }
   const scrolled=new Set();
@@ -133,7 +133,7 @@
 	if(!rail?.isConnected) rail=bar('Rail','화면 선택','#v6bar');
 	const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
 	const html=keys.map(k=>{
-	  const badge=k==='match'&&r.live?'<small>LIVE</small>':'';
+	  const badge=k==='match'&&r.live?'<small>중계 중</small>':'';
 	  return button('data-y5room="'+k+'"',B.icon(k==='rec'?'career':origins[k])+rooms[k]+badge,k===r.room);
 	}).join('')+button('data-y5settings',icon('<path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>')+'설정');
 	if (nav._html!==html) replace(nav,html);
@@ -147,7 +147,7 @@
 	  pinned=[...stars].filter(k=>k&&usable(k)&&!here.includes(k)&&!(prep&&k==='game')),
 	  link=(k,t)=>button('class="y5-tab" data-y5tab="'+esc(k)+'"',t,k===r.key),
 	  tab=k=>link(k,(stars.has(k)&&here.includes(k)?'★ ':'')+
-	  (today&&k==='squad@now'?'선수단 점검':esc(title(k,r.live)))),
+	  (today&&k==='squad@now'?'선수단 점검':esc(k==='game'&&r.done?'경기 종료':title(k,r.live)))),
 	  home=today?button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"'+(alerts?'':' disabled'),
 	  '확인할 일 '+(alerts?B.alerts()+'건':'없음'))+quick.map(tab).join('')+
 	  (doc.documentElement.dataset.uiskin==='pixel-town'?button('data-y5map','마을 지도'):''):'';
@@ -157,7 +157,7 @@
 	  button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구',0,'방 안내 · 배치');
 	const utility=cls.contains('y5-tools')&&Y.mods.yg5tools?.(r.key,button,pin)||'';
 	const links=utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
-	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+(prep?link('game','⚽ 경기 준비 ↗'):'')+tools;
+	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+(prep?link('game',r.live?'⚽ 라이브 ↗':'⚽ 경기 준비 ↗'):'')+tools;
 	if (rail._html!==links) {
 	  replace(rail,links);
 	  const selected=rail.querySelector('[aria-current]');
@@ -279,8 +279,7 @@
   }
   function beforeLeague(d){
 	const rows=Array.isArray(d?.table)?d.table:[];
-	return !Number(d?.status?.played)&&!rows.some(t=>+t?.played>0)&&
-	  (d?.phase==='preseason'||(rows.length>0&&rows.every(t=>t?.played!=null&&+t.played===0)));
+	return /^(pre|preseason)$/.test(d?.phase)||(!+d?.status?.played&&rows.length>0&&rows.every(t=>t?.played!=null&&+t.played===0));
   }
   Y.mods.yg5={rooms,order,labels,alias,roomFor,title,go,back,room,route,set,off,step,sync,goalDiff,suspend,beforeLeague};
 })(window.YG);

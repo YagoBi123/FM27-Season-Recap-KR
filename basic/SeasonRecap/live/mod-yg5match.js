@@ -28,15 +28,15 @@
   const states=new Map(), saved=new Map();
   function model(d,schedule) {
     const feed=d.liveMatch||{}, raw=feed.match||arr(feed.scores).find(g=>g.mine===true&&g.live&&!g.done);
-    const m=!schedule&&raw&&(raw.live||raw.done) ? raw:null;
+    const done=Y.mcOver(raw);
+    const m=!schedule&&raw&&(raw.live||done)&&!(done&&raw.date&&raw.date<d.gameDate?.slice(0,10))?raw:null;
     const next=arr(d.next).filter(g=>g.opp&&(!g.date||!d.gameDate||g.date>=d.gameDate.slice(0,10)));
     const g=(schedule&&next.find(x=>keyOf(x)===selected))||next[0]||{};
-    const table=arr(d.table), mine=table.find(x=>x.mine||x.team===d.club);
+    const table=Y.mods.yg5.beforeLeague(d)?[]:arr(d.table), mine=table.find(x=>x.mine||x.team===d.club);
     const home=m?(m.mineHome!=null?!!m.mineHome:(m.home===d.club ? true:m.away===d.club ? false:null)):g.home;
     const other=m?(home==null ? '' : home?m.away:m.home):g.opp;
     const opponent=other&&table.find(x=>x.team===other);
     const lineup=arr(d.lineup).filter(p=>p.name).slice(0,11);
-    // Keep the registered shape if live slots are stale.
     const current=m&&home!=null&&m._menOld==null ? arr(home ? m.hMen : m.aMen).filter(p=>
       p.name&&val(p.off)==null&&!p.red&&p._mtOff!==true).map(p=>{
         const slot=Y.mcBitSlot?.(p);
@@ -45,7 +45,7 @@
     const situated=current.length>=9&&current.length<=11&&current.every(p=>p&&val(p.line)!=null);
     const pitchPlayers=situated ? current : lineup;
     return {d,m,next,g,table,mine,home,other,opponent,lineup,schedule,pitchPlayers,situated,
-      finished:m&&(m.done||/^\s*(?:full[ -]?time|ft|종료)\s*$/i.test(m.period||''))};
+      finished:Y.mcOver(m)};
   }
   function lastGame(d,g) {
     const a=arr(g.meetings).filter(x=>x.date&&(!d.gameDate||x.date<=d.gameDate)&&!x.replay&&!x.multi&&val(x.gf)!=null&&val(x.ga)!=null)
@@ -62,16 +62,15 @@
     };
     const dt=(Date.parse(g.date)-Date.parse(d.gameDate))/86400000;
     const score=m?n(m.hs)+' : '+n(m.as):Number.isInteger(dt)&&dt>=0?dt===0?'오늘':'D−'+dt:'VS';
-    const phase=finished?'경기 종료':m?/half[ -]?time/i.test(m.period||'')?'하프타임':'라이브':g.date&&schedule?'선택 경기':g.date?'다음 경기':'일정 대기';
+    const phase=finished?'경기 종료':m?/^(ht|half\s*-?\s*time|하프타임|전반\s*종료)$/i.test(String(m.period||'').trim())?'하프타임':'라이브':g.date&&schedule?'선택 경기':g.date?'다음 경기':'일정 대기';
     const tm=m?'':md(g);
     const title=m?[m.comp||'경기 점수',m.date&&md(m)].filter(Boolean).join(' · '):[g.comp||d.division,g.opp&&loc(g)].filter(Boolean).join(' · ');
     const sub=m?([m.hStats,m.aStats].some(v=>v&&Object.keys(v).length)?'경기 기록 수신':m.hMen?.length||m.aMen?.length?'선수 명단 수신':'점수판 수신'):'직전 맞대결　'+lastGame(d,g);
     const color=/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'var(--y5-accent)';
     return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong>'+overlay+'</header>'+
       '<div class="ym-pair">'+team(left)+'<div class="ym-score"><strong>'+score+'</strong><span>'+label(tm)+'</span></div>'+team(right)+'</div>'+
-      '<footer><span>'+sub+'</span><button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
+      '<footer><span>'+sub+'</span>'+(finished&&other?'<button type="button" data-ym-report>경기 결과 · 리포트 ↗</button>':'')+'<button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
   }
-  // Match gfx61.pitch. Keep registration separate from live.
   function pitch(c) {
     const {d,pitchPlayers, situated}=c, groups=new Map();
     for(const p of pitchPlayers) if(val(p.line)!=null) {
@@ -93,14 +92,14 @@
       '<circle cx="150" cy="76" r="23"/><circle cx="150" cy="76" r="1.5"/><path d="M49 58Q68 76 49 94M251 58Q232 76 251 94"/></g></svg>'+dots+'</div>';
     const note=situated ? (Y.mcPairsKnown?.(pitchPlayers.map(p=>p.slot))?'FM 수신 위치':'같은 위치의 좌우 미확인') :
       label(d.formation)+(c.m?' · 등록 기준':' · 선발 미확정');
-    return card('field',situated?'경기 중 배치':'최근 등록 배치',note,dots?graphic:blank('등록된 선수 배치가 없습니다.'));
+    return card('field',situated?'경기 중 배치':'최근 등록 배치',note,dots?graphic:blank('등록된 배치가 없어요.'));
   }
   function league(c,wide=false) {
     const {d,table,mine,other}=c;
-    const ordered=table,early=Y.mods.yg5.beforeLeague(d);
-    const rows=ordered.map(t=>'<tr class="'+(t===mine?'ours':t.team===other?'opp':'')+'"><td>'+(early?'–':n(t.pos))+'</td><td><div>'+crest(d,t.team)+'<b title="'+label(t.team)+'">'+label(t.team)+'</b></div></td>'+
+    const early=Y.mods.yg5.beforeLeague(d);
+    const rows=table.map(t=>'<tr class="'+(t===mine?'ours':t.team===other?'opp':'')+'"><td>'+(early?'–':n(t.pos))+'</td><td><div>'+crest(d,t.team)+'<b title="'+label(t.team)+'">'+label(t.team)+'</b></div></td>'+
       [t.played,t.won,t.drawn,t.lost].map(x=>'<td>'+n(x)+'</td>').join('')+'<td>'+Y.mods.yg5.goalDiff(t,fmt)+'</td><td><strong>'+n(t.points)+'</strong></td>'+(wide?'<td>'+form(t)+'</td>':'')+'</tr>').join('');
-    return card('league',early?'개막 전 · 참가 팀':'리그 순위',link('predict','시즌 전망'),!rows?blank('리그 순위를 받지 못했습니다.'):
+    return card('league',early?'리그 개막 전':'리그 순위',link('predict','시즌 전망'),!rows?blank('리그 순위를 기다려요.'):
       '<div class="ym-scroll"><table><thead><tr><th>#</th><th>구단</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th>'+(wide?'<th>흐름</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>');
   }
   function bars(c) {
@@ -117,15 +116,14 @@
     if (m&&!items) {
       const scores=arr(c.d.liveMatch?.scores).filter(g=>!g.mine&&g.home&&g.away&&(g.home!==m.home||g.away!==m.away)&&val(g.hs)!=null&&val(g.as)!=null);
       if(scores.length) return card('other','다른 경기',scores.length+'경기',
-        '<div class="ym-results ym-scroll">'+scores.map(g=>'<div><span>'+label(g.done?'종료':g.time)+'</span><b>'+label(g.home)+'</b><strong>'+n(g.hs)+' : '+n(g.as)+'</strong><b>'+label(g.away)+'</b></div>').join('')+'</div><small>세부 경기 기록은 아직 받지 못했습니다.</small>');
+        '<div class="ym-results ym-scroll">'+scores.map(g=>'<div><span>'+label(g.done?'종료':g.time)+'</span><b>'+label(g.home)+'</b><strong>'+n(g.hs)+' : '+n(g.as)+'</strong><b>'+label(g.away)+'</b></div>').join('')+'</div><small>세부 기록을 기다려요.</small>');
     }
     return card('compare',m?'경기 기록':'리그 성적',m?'홈 / 원정':c.home==null?'우리 팀 / 상대':c.home?'홈 · 우리 / 원정':'홈 / 원정 · 우리',
-      items?'<div class="ym-bars">'+items+'</div>':blank(m?'세부 경기 기록 수신 대기':'두 팀의 비교 기록을 기다립니다.'));
+      items?'<div class="ym-bars">'+items+'</div>':blank(m?'세부 경기 기록 수신 대기':'두 팀의 기록을 기다려요.'));
   }
   function health(c) {
     const {d}=c, roster=arr(d.squad), injuries=roster.filter(x=>x.injured);
     const dates=roster.filter(x=>x.contract&&!x.loanedIn);
-    // Allow basic without A3.
     const iso=t=>typeof t==='string'&&/^[1-9]\d{3}-\d{2}-\d{2}$/.test(t)&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString().slice(0,10)===t;
     const day=String(d.gameDate||'').slice(0,10);
     const valid=dates.filter(x=>typeof Y.activeContract==='function'?Y.activeContract(d,x):iso(day)&&iso(x.contract)&&x.contract>=day).sort((a,b)=>a.contract.localeCompare(b.contract));
@@ -147,7 +145,7 @@
         (wide?'<span>'+tag+'</span><span>'+n(row?.points)+'</span><span>'+Y.mods.yg5.goalDiff(row,fmt)+'</span><span>'+lastGame(d,x)+'</span>':'')+'</button>';
     }).join('');
     return card('fixtures','다가오는 경기',wide?next.length+'경기 · 날짜를 눌러 비교':link('matches','일정'),
-      rows?'<div class="ym-dates ym-scroll">'+(wide?'<div><span>날짜</span><span>장소</span><span>상대</span><span>순위</span><span>간격</span><span>승점</span><span>득실</span><span>직전 맞대결</span></div>':'')+rows+'</div>':blank('다음 일정이 아직 없습니다.'));
+      rows?'<div class="ym-dates ym-scroll">'+(wide?'<div><span>날짜</span><span>장소</span><span>상대</span><span>순위</span><span>간격</span><span>승점</span><span>득실</span><span>직전 맞대결</span></div>':'')+rows+'</div>':blank('다음 일정이 아직 없어요.'));
   }
   function players(c) {
     const {m,d,home,lineup}=c, men=arr(home==null?[]:home?m.hMen:m.aMen).filter(p=>p.name);
@@ -159,17 +157,17 @@
         data.map(v=>'<span>'+label(v)+'</span>').join('')+'</button>';
     }).join('');
     return card('players',actual?'경기 명단':'등록 선수',actual?'경기 중 수치':'시즌 수치',rows?'<div class="ym-men ym-scroll"><div><span>선수</span><span>위치</span>'+
-      (actual?'<span>슛</span><span>골</span><span>평점</span>':'<span>출전</span><span>골</span><span>도움</span>')+'</div>'+rows+'</div>':blank('선수 명단을 받지 못했습니다.'));
+      (actual?'<span>슛</span><span>골</span><span>평점</span>':'<span>출전</span><span>골</span><span>도움</span>')+'</div>'+rows+'</div>':blank('선수 명단을 기다려요.'));
   }
   function commentary(c) {
     const {m}=c;
     const events=[...arr(m.hInc).map(e=>[e,'홈']),...arr(m.aInc).map(e=>[e,'원정'])].sort((a,b)=>parseInt(b[0].time)-parseInt(a[0].time));
     const bits=events.slice(0,3).map(([x,t])=>'<p><b>'+label(x.time)+' '+t+'</b> '+label(({1:'득점',38:'경고',6:'부상'})[x.type]||'기록')+' · '+label(x.p)+'</p>').join('');
-    const brief=host.querySelector('.sbx-co,.sbh-co')?.textContent.trim();
-    const fan=host.querySelector('.fc-rows > :last-child')?.textContent.trim();
+    const brief=host.querySelector('.sbx-co .co-b>p,.sbh-co>span:last-of-type,.sbx-co .mtc-say')?.textContent.trim();
+    const fan=host.querySelector('.fc-rows>.fc-m:last-child .fc-t')?.textContent.trim();
     return card('notes','경기 소식','<button type="button" data-cochat="1">비서 대화 ↗</button>',
-      '<div class="ym-ticker ym-scroll">'+(bits||'<p>장면 기록을 아직 받지 못했습니다.</p>')+
-      '<p><b>비서</b> '+label(brief||'의견 대기')+'</p><p><b>팬</b> '+label(fan||'채팅 대기')+'</p></div>');
+      '<div class="ym-ticker ym-scroll">'+(bits||'<p>장면 기록을 기다려요.</p>')+
+      '<p><b>비서</b> '+label(brief||'의견 대기')+'</p><p><b>팬</b> '+label(fan&&fan!==brief?fan:'채팅 대기')+'</p></div>');
   }
   function display(c) {
     const col=(mode,...items)=>'<div class="ym-col ym-'+mode+'">'+items.join('')+'</div>';
@@ -180,11 +178,12 @@
   function repaint() {
     try { paint(); } catch (e) { off(); Y.diag?.('yg5match',e); }
   }
+  const scope=()=>JSON.stringify([S.data.career,S.data.club,S.data.season]);
   function paint() {
     tick=0;
     if(!root||!host||!host.classList.contains('on')||!document.body.classList.contains('yg5')) return;
-    const key=JSON.stringify([S.data.career,S.data.club,S.data.season]);
-    if(owner!==key) {owner=key; selected=''; states.clear();saved.clear();}
+    const key=scope();
+    if(owner!==key) {owner=key; selected=version=''; states.clear();saved.clear();}
     const desk=Y.mods.yg5desk;
     if(host.id==='view-matches'&&desk?.fx){
       selected=desk.fx;desk.fx='';open=false;
@@ -219,6 +218,13 @@
     const a=btn.dataset;
     if(a.pc)return Y.mods.pitchcare.pick(root,btn,repaint);
     if('ymDetail' in a) {remember();open=!open;states.set(version,open);repaint();root.querySelector('[data-ym-detail]')?.focus({preventScroll:true});}
+    else if('ymReport' in a){
+      const d=S.data,{m,home,other}=model(d,false);
+      if(m&&other)Y.loadMod('matchlinks',()=>{
+        if(btn.isConnected&&owner===scope())
+          Y.mods.matchlinks.open({opp:other,date:m.date||d.gameDate,home,comp:m.comp});
+      },()=>Y.toast?.('⚠','경기 기록을 열지 못했어요','잠시 뒤 다시 시도해 주세요.'));
+    }
     else if('ymOv' in a) Y.openSettings('match');
     else if(a.ymGo) Y.mods.yg5.go(a.ymGo);
     else if('ymDate' in a) {

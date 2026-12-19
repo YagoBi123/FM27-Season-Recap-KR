@@ -5110,7 +5110,7 @@
   }
   window.addEventListener('resize', function () { try { celebSlots(); } catch (e) { } });
   // Big pop-ups (achievements, cards, trophies...) never cover a live match: they wait for the final whistle (the pack already did).
-  function matchOnNow() { try { var lm = state.data && state.data.liveMatch && state.data.liveMatch.match; return !!(lm && lm.live && !lm.done); } catch (e) { return false; } }
+  function matchOnNow() { const m=state.data?.liveMatch?.match; return !!m?.live && !mcOver(m); }
   var celebWaitT = null;
   // pm-flow-v1: pop-ups only over the first page; elsewhere a pill waits. One at a time, with a 'n / N · 다음 · 모두 닫기' bar.
   var PM = { n: 0, tot: 0 };
@@ -24426,7 +24426,7 @@
   }
   // Under the numbers: the opponents who are hurting us, and our own players on a yellow.
   // ft-hide-v1 (idle QA 왓퍼드전: after the whistle the 교체 추천, 교체 buttons and '총공세 켜졌어요' stayed): the match is over.
-  function mcOver(m) { return !!(m && (m.done || /^FullTime$/i.test(String(m.period || '')))); }
+  function mcOver(m) { return !!(m && (m.done || /^(full\s*-?\s*time|ft|(?:경기\s*)?종료)$/i.test(String(m.period||'').trim()))); }
   // opp-chg-v1 (아이디어 7 ③ "상대가 바꿨어요"): what the opponent changed (subs · red · more attackers or defenders), last 20 game minutes,
   // one quiet line above 🔁 교체 체크 with what it means for us. Read only, no toast. Cached by a cheap signature, so a tick costs a few compares.
   var OPPC = { id: '', sig: '', base: null, h: '' };
