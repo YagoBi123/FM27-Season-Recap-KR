@@ -403,7 +403,7 @@ namespace SeasonReview
                     }
                     else
                     {
-                        tile.style.width = new StyleLength(244f);
+                        tile.style.width = new StyleLength(WidePage ? 304f : 244f);   // m9-fix (PC 2560: subtitles cut at 244 px)
                         tile.style.height = new StyleLength(64f);
                     }
                     tile.style.marginRight = new StyleLength(6f);
@@ -429,7 +429,7 @@ namespace SeasonReview
                     var name = Text(title, 13.5f, TextColor, rich: true, wrap: false);
                     NoPointer(name);
                     text.Add(name);
-                    var reason = Text(badge.Detail ?? "", Plugin.RecapOnly ? 12f : 11.5f, DimColor, wrap: Plugin.RecapOnly);
+                    var reason = Text(badge.Detail ?? "", 12f, DimColor, wrap: Plugin.RecapOnly);
                     NoPointer(reason);
                     text.Add(reason);
                     if (badge.Next != null && badge.Progress is double progress)
