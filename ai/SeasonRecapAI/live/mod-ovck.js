@@ -362,6 +362,7 @@
   function rowHtml(v, r) {
     var k = r[0], twin = TWINS.indexOf(k) >= 0, fm = !own(DET, k) || (twin && side(v, k) === 'fm');
     var disabled = (fm && !canFm()) || (twin && loading), on = checked(v, k), op = S.det === k;
+    var why=on && !fm && Y.mods.ovmode?.reason?.(k);
     var gear = fm ? FM[k][1].length > 1 : DET[k][1].length > 0;
     var need = loading ? '불러오는 중…' : base && base.locked ? 'FM 안 표시 꺼짐' : '경기 중 FM 연결 필요';
     var tag = twin ? '<span class="ovk-switch" role="group" aria-label="' + r[2] + ' 표시 위치">' +
@@ -374,7 +375,7 @@
       '" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled ? need : !fm && hint(k) || r[2]) + '"' + (disabled ? ' disabled' : '') +
       '><i class="ovk-bx" aria-hidden="true">' + (on ? '✓' : '') + '</i><span class="ovk-ic" aria-hidden="true">' + r[1] + '</span><b>' + r[2] + '</b></button>' + tag +
       '<button type="button" class="ovk-dt" data-ovkd="' + k + '" aria-label="' + r[2] + (gear ? ' 설정' : ' 설명') + '" aria-expanded="' + op + '"' +
-      (disabled ? ' disabled' : '') + '>' + (gear ? '⚙' : 'ⓘ') + '</button>' + (op ? fm ? fmDetail(v, k) : det(k) : '') + '</div>';
+      (disabled ? ' disabled' : '') + '>' + (gear ? '⚙' : 'ⓘ') + '</button>' + (why?'<small class="ovk-reason" style="flex:0 0 100%;font-size:13px;padding:0 0 2px 23px;color:var(--muted)">'+why+'</small>':'') + (op ? fm ? fmDetail(v, k) : det(k) : '') + '</div>';
   }
   function listHtml(where) {
     var deskView = where === 'desk', modern = !!skin || deskView;
@@ -384,7 +385,7 @@
     var status = deskView && S.msg === '⚠ FM 연결 확인' ? 'FM 연결 전 · 별도 창만 설정 가능' : S.msg || (loading ? '불러오는 중…' : only ? 'FM 안에서만 표시 중이라 창은 숨어요' : '누르면 바로 바뀌어요');
     var h = '<div class="ovk ' + (where === 'ov' ? 'ovk-ov' + (gearOn() ? ' ovk-g8' : '') : 'ovk-mc') +
       (deskView ? ' ovk-desk' : '') + (modern ? ' ovk7 ovk7-' + (skin || themes[0]) : '') + '"><div class="ovk-h"><div>' +
-      '<b>👁 경기 화면에 띄우는 것</b><small><em>' + n + ' / 22</em> 켜짐 · <span role="status">' + esc(status) + '</span></small></div>' +
+      '<b>👁 경기 화면에 띄우는 것</b><small><em>전체 22개 중 ' + n + '개</em> 켜짐 · <span role="status">' + esc(status) + '</span></small></div>' +
       (deskView ? '<button type="button" data-ovkreload="1"' + (loading || flight.length || queued.length ? ' disabled' : '') + '>다시 읽기</button>' :
         '<button type="button" class="ovk-x" data-ovkx="1" aria-label="닫기">✕</button>') + '</div>' +
       '<div class="ovk-all"><button type="button" class="ovk-off" data-ovkall="off"' + (n && !loading ? '' : ' disabled') + '>' +
@@ -452,8 +453,8 @@
   function gearOn() { try { return localStorage.getItem('yagobi.ovckpill') !== '1'; } catch (e) { return true; } }
   function pillHtml() {
     var c = K(), n = S.open ? total(current()) : c.count();
-    if (isOv && gearOn()) return S.open ? '' : n ? '' : '<button type="button" class="ovk-pill mini none" data-ovkopen="1" title="꺼 둔 오버레이 다시 켜기"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5c1.6-2.6 3.6-4 6-4s4.4 1.4 6 4c-1.6 2.6-3.6 4-6 4S2.6 7.6 1 5z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="5" r="1.8" fill="currentColor"/></svg>야고비 창 <b>꺼짐</b></button>';
-    return '<button type="button" class="ovk-pill' + (n ? '' : ' none') + (S.open ? ' open' : '') + '" data-ovkopen="1" title="경기 화면에 띄우는 것 켜고 끄기">👁 ' + (S.open ? '오버레이' : '야고비 창') + ' <b>' + (n ? n + '/' + (S.open ? 22 : c.rows.length) : '꺼짐') + '</b><i>' + (S.open ? '접기 ▴' : '▾') + '</i></button>';
+    if (isOv && gearOn()) return S.open ? '' : n ? '' : '<button type="button" class="ovk-pill mini none" data-ovkopen="1" title="꺼 둔 오버레이 다시 켜기">👁 빠른 표시 6개 <b>꺼짐</b></button>';
+    return '<button type="button" class="ovk-pill' + (n ? '' : ' none') + (S.open ? ' open' : '') + '" data-ovkopen="1" title="경기 화면에 띄우는 것 켜고 끄기">👁 ' + (S.open ? '전체 22개' : '빠른 표시 6개') + ' <b>' + (n ? n + '개 켜짐' : '꺼짐') + '</b><i>' + (S.open ? '접기 ▴' : '▾') + '</i></button>';
   }
 
   function paint(host, html) {
@@ -718,7 +719,7 @@
     document.head.appendChild(s);
   }
   Y.mods = Y.mods || {};
-  Y.mods.ovck = { syncShell: syncShell, mountSettings: mountSettings, leaveSettings: leaveSettings, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
+  Y.mods.ovck = { refresh: redraw, syncShell: syncShell, mountSettings: mountSettings, leaveSettings: leaveSettings, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
   if (isOv) {
     var pending = saved('yagobi.ovckask');
     if (pending && (pending.quick === true || skin)) ask(pending);

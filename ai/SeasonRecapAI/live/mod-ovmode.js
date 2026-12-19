@@ -1,4 +1,4 @@
-/* Yagobi · overlay modes. The mask only filters presentation. Never write piece settings. */
+/* Display mask. No piece setting changes. */
 (function () {
   'use strict';
   var Y = window.YG;
@@ -23,8 +23,12 @@
     return current === 'basic' ? piece === 'pp' || piece === 'chat' : piece === 'urgent';
   }
 
-  // Same risk tags as the native caption feed. Never promote a regular tip, greeting,
-  // pinned line or message from another match just because the caption was visible.
+  function reason(k) {
+    if (allows(k==='on'?'chat':k)) return '';
+    return current==='minimal' ? k==='cap'?'최소 모드에서는 긴급 자막만 보여요.':'최소 모드에서는 숨겨요.' : '기본 모드에서는 숨겨요.';
+  }
+
+  // Match native risk tags. A visible tip alone never qualifies.
   function urgentEvent(ev, tip) {
     if (!ev || typeof ev.text !== 'string' || !ev.text.trim() || /승리\s*확률/.test(ev.text + (ev.nx || ''))) return false;
     if (ev.urgent === true) return true;
@@ -59,20 +63,19 @@
   }
 
   function paint(row) {
-    var buttons = row.querySelectorAll('button[data-ovmode]');
-    for (var i = 0; i < buttons.length; i++) {
-      var active = buttons[i].getAttribute('data-ovmode') === current;
-      buttons[i].setAttribute('aria-pressed', active ? 'true' : 'false');
-      if (active) row.querySelector('[role="status"]').textContent = modes[i][2];
-    }
+    row.querySelectorAll('button[data-ovmode]').forEach((button,i)=>{
+      const active=button.dataset.ovmode===current;
+      button.setAttribute('aria-pressed',String(active));
+      if(active)row.querySelector('[role="status"]').textContent=modes[i][2];
+    });
   }
   function sync() {
     var next = read();
-    if (next !== current) { current = next; alert = null; held = ''; }
-    [].forEach.call(document.querySelectorAll('.yg-ovmode'), paint);
+    if (next !== current) { current = next; alert = null; held = ''; Y.mods.ovck?.refresh?.(); }
+    document.querySelectorAll('.yg-ovmode').forEach(paint);
   }
   function choose(value, apply) {
-    if (value !== 'broadcast' && value !== 'basic' && value !== 'minimal') return false;
+    if (!modes.some(m=>m[0]===value)) return false;
     try { localStorage.setItem(KEY, value); } catch (e) { return false; }
     sync();
     if (apply) apply();
@@ -100,8 +103,7 @@
     ].join('\n');
     document.head.appendChild(style);
   }
-  // The host zoom has a 60% floor and scales the type as well. Apply
-  // presets through the same per-window width field used by edge drags.
+  // Zoom has a 60% floor. Use the edge-drag width for presets.
   function widths(row) {
     var key = 'yagobi.ovbox', bases = {chat:486, cap:580, pp:600};
     var bar = document.createElement('div');
@@ -166,5 +168,6 @@
     paint(row);
     widths(row);
   }
-  Y.mods.ovmode = { mount: mount, allows: allows, urgent: urgent, sync: sync, choose: choose };
+  Y.mods.ovmode = { reason, mount, allows, urgent, sync, choose };
+  if (current !== 'broadcast') Y.mods.ovck?.refresh?.();
 })();

@@ -2,6 +2,7 @@
   'use strict';
   if(!Y?.mods||Y.mods.yg5match)return;
   const S=Y.state, esc=Y.esc;
+  const overlay='<button type="button" data-ym-ov aria-haspopup="dialog" title="빠른 표시 6개 · 전체 22개">경기 오버레이 ↗</button>';
   const arr=a=>Array.isArray(a)?a.filter(Boolean):[];
   const val=n=>((typeof n==='number'||typeof n==='string')&&String(n).trim()&&Number.isFinite(+n)) ? +n : null;
   const n=x=>val(x)??'–';
@@ -66,7 +67,7 @@
     const title=m?[m.comp||'경기 점수',m.date&&md(m)].filter(Boolean).join(' · '):[g.comp||d.division,g.opp&&loc(g)].filter(Boolean).join(' · ');
     const sub=m?([m.hStats,m.aStats].some(v=>v&&Object.keys(v).length)?'경기 기록 수신':m.hMen?.length||m.aMen?.length?'선수 명단 수신':'점수판 수신'):'직전 맞대결　'+lastGame(d,g);
     const color=/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'var(--y5-accent)';
-    return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong></header>'+
+    return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong>'+overlay+'</header>'+
       '<div class="ym-pair">'+team(left)+'<div class="ym-score"><strong>'+score+'</strong><span>'+label(tm)+'</span></div>'+team(right)+'</div>'+
       '<footer><span>'+sub+'</span><button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
   }
@@ -196,7 +197,7 @@
     if(!root.classList.contains('ym-'+mode))root.className='ym-stage ym-'+mode;
     document.body.classList.toggle('y5-match-short',!open);
     document.body.classList.toggle('y5-match-long',open);
-    const html=open?'<button type="button" class="ym-return" data-ym-detail aria-expanded="true">← '+(mode==='schedule'?'일정 요약':mode==='live'?'경기 한눈에':'경기 준비')+'</button>':display(c);
+    const html=open?'<button type="button" class="ym-return" data-ym-detail aria-expanded="true">← '+(mode==='schedule'?'일정 요약':mode==='live'?'경기 한눈에':'경기 준비')+'</button>'+overlay:display(c);
     if(root._markup!==html) {
       const scrolls=open?[]:(root.querySelector('.ym-scroll')?Array.from(root.querySelectorAll('.ym-scroll'),e=>e.scrollTop):saved.get(mode)||[]);
       const focus=root.contains(document.activeElement)?Array.from(root.querySelectorAll('button')).indexOf(document.activeElement):-1;
@@ -218,6 +219,7 @@
     const a=btn.dataset;
     if(a.pc)return Y.mods.pitchcare.pick(root,btn,repaint);
     if('ymDetail' in a) {remember();open=!open;states.set(version,open);repaint();root.querySelector('[data-ym-detail]')?.focus({preventScroll:true});}
+    else if('ymOv' in a) Y.openSettings('match');
     else if(a.ymGo) Y.mods.yg5.go(a.ymGo);
     else if('ymDate' in a) {
       const g=model(S.data,true).next[+a.ymDate]; if(!g) return;
