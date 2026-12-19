@@ -1113,7 +1113,7 @@ html.ypt200 #ptWorldBook{
 }
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7023}
+html.ypt200{--pt-ready:7024}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook{
  & .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
@@ -4275,4 +4275,21 @@ html.ypt200 body.pt7 #ptCoins.pc-mini #pcBody[data-view=M]{
   & .pt7-item figcaption{color:#c4e9de;font-size:max(14px,.94vw)}
  }
  & .mc-grid .mc-good b{font-size:max(14px,1.04vw)}
+}
+
+html.ypt200 body.pt7.yg5.y5-town[data-pt=map] #pt:not([data-scenery]){
+ & #pt7Small{
+  display:grid;position:absolute;left:3%;top:48%;padding:.56em .78em;gap:.18em;
+  color:#fff4cc;background:#123444;border:2px solid #edba78;z-index:4;cursor:pointer;
+  font:650 max(14px,.98vw)/1.3 var(--pt-data,sans-serif);pointer-events:auto;
+  & strong{color:#ffda84}
+  & i{height:.8em;position:absolute;left:-3%;width:106%;top:-.84em;
+   background:repeating-linear-gradient(90deg,#bf503b 0 8.333%,#ffdf9d 8.333% 16.666%);
+   box-shadow:0 3px #6f3a32}
+ }
+ & #pt7Sign.pt7-away{left:18%;top:79%}
+ & #pt7Head[data-scenery=spring] div:first-child::before{
+  content:"";width:4px;height:4px;margin:0 1em;background:#ffdd78;
+  box-shadow:0 -5px #ffbbcc,5px 0 #ffbbcc,0 5px #ffd1dd,-5px 0 #ffd1dd
+ }
 }
