@@ -280,3 +280,97 @@
     function monV2Ratings(players, player) {
       if (!players.length) return '';
       return '<section class="mon-sec mon-rated"><h4>⭐ 경기 평점 <small>상위 ' + players.length + '명</small></h4>'
+        + '<table class="mon-table"><thead><tr><th>선수</th><th>출전 시간</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>'
+        + players.map(function (p) {
+          return '<tr data-pid="' + esc(p.name) + '"><th scope="row">' + player(p.name) + '</th><td>' + (p.minutes == null ? '–' : num(p.minutes) + '분')
+            + '</td><td>' + num(p.goals) + '</td><td>' + num(p.assists) + '</td><td><b>' + num(p.rating, 2) + '</b></td></tr>';
+        }).join('') + '</tbody></table></section>';
+    }
+
+    // mon-v2: the weekly winner can miss the monthly cut. In that case the coach still credits them.
+    function monV2Training(M, player) {
+      if (M.avg == null && !M.top.length && !M.low.length && !M.log.length) return '';
+      function group(a, low) {
+        if (!a.length) return '';
+        return '<div class="mon-group' + (low ? ' low' : '') + '"><h5>' + (low ? '하위 ' : '상위 ') + a.length + '명</h5>'
+          + a.map(function (x, i) {
+            var diff = low ? monV2Drop(M, x) : 0;
+            return '<div class="mon-r" data-pid="' + esc(x.n) + '"><em>' + (i + 1) + '</em>' + player(x.n)
+              + (x.n === M.king ? '<span class="mon-king" title="주간 훈련 1위 ' + M.kingN + '회">👑 ' + M.kingN + '회</span>' : '')
+              + (diff ? '<span class="mon-drop" title="지난달 평균 ' + num(M.prev[x.n], 2) + '">▼ ' + num(diff, 2) + '</span>' : '')
+              + '<strong>' + num(x.v, 2) + '</strong></div>';
+          }).join('') + '</div>';
+      }
+      var log = M.log.length ? '<details class="mon-log"><summary>개인 훈련 변경 · ' + M.log.length + '건</summary>'
+        + M.log.slice().reverse().map(function (x) {
+          return '<div data-pid="' + esc(x.n) + '"><div>' + player(x.n) + '<small>' + esc(md(x.d)) + (x.auto ? ' · 나이 규칙' : ' · 직접') + '</small></div>'
+            + '<p><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</p></div>';
+        }).join('') + '</details>' : '';
+      return '<section class="mon-sec mon-training"><h4>🏋️ 훈련 평점' + (M.avg != null ? '<small>팀 평균 <b>' + num(M.avg, 2) + '</b></small>' : '') + '</h4>'
+        + group(M.top, false) + group(M.low, true) + log + '</section>';
+    }
+
+    // mon-v2 (jacob 12-19 'GPT-1 + A 섞기'): all computation is local to opening the monthly report.
+    function openMonthPopup(d, m, onClose) {
+      if (!d || !m) return;
+      var old = document.querySelector('.mon-ov');
+      if (old) old.monDetach ? old.monDetach() : old.remove();
+      var big = false;
+      try { big = v6On() && localStorage.getItem('yagobi.v6.monbig') !== '0'; } catch (e) { }
+      var M = monthSummary(d, m), jf = monJoinFrom(d, m), all = [], rank = null, next = { games: [] };
+      // mon-v2: read mcTick's archive without invoking its refresh or save paths.
+      try { all = (state.mcS || mcStore(d)).list || []; } catch (e) { }
+      var G = all.filter(function (r) {
+        if (!r || r.hs == null || r['as'] == null || isFriendlyComp(r.comp)) return false;
+        var day = String(r.date || '').slice(0, 10);
+        return day.slice(0, 7) === m && (!jf || day >= jf) && isFinite(+r.hs) && isFinite(+r['as']);
+      });
+      var s = monV2Results(d, G);
+      try { rank = monV2Rank(d, m, all, jf); } catch (e) { }
+      try { next = monV2Next(d, m); } catch (e) { }
+      var sq = Object.create(null);
+      (d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = p; });
+      function player(name) {
+        var n = cleanName(name), p = sq[n] || {};
+        return '<span class="mon-player">' + faceHtml(p.id, name, 'face xs', 'me') + '<b title="' + esc(n) + '">' + esc(n) + '</b></span>';
+      }
+      var sections = [monV2Schedule(d, s, next), monV2Ratings(monV2Players(d, m, G, jf), player), monV2Training(M, player)].filter(Boolean);
+      var label = esc(yrLabel(m)), title = '⭐ ' + label + ' 베스트 11', xi = '';
+      try { if (G.length) xi = mxBlock(d, G, title, 0.4, 'month'); } catch (e) { }
+      var subtitle = [d.club, d.division, rank && rank.final ? '시즌 마지막 달' : ''].filter(Boolean).join(' · ');
+      var yr = M.yr && Array.isArray(M.yr.head) ? M.yr.head.slice(0, 2).join(' ') : '';
+      var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box cols-' + sections.length + (G.length >= 5 ? ' mon-full' : '') + (big ? ' big' : '') + '" role="dialog" aria-modal="true" aria-labelledby="mon-title">'
+        + '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2 id="mon-title">' + label + ' 정리</h2><span class="mon-sub" title="' + esc(subtitle) + '">' + esc(subtitle) + '</span>'
+        + (v6On() ? '<button type="button" class="ghost mon-sz" data-monbig="1">' + (big ? '보통 크기' : '크게 보기') + '</button>' : '')
+        + '<button type="button" class="tw-x" aria-label="닫기">✕</button></div>'
+        + monV2Hero(s, rank, m) + monV2Brief(d, m, M, s, rank)
+        + '<div class="mon-scroll" tabindex="0" aria-label="월간 보고 상세"><div class="mon-main">' + sections.join('') + '</div>'
+        + (yr ? '<div class="mon-yr"><b>유소년 총괄 보고</b><span title="' + esc(yr) + '">' + esc(yr) + '</span><button type="button" class="ghost" data-mongo="youth">📬 전체 보고</button></div>' : '') + '</div>'
+        + '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button>'
+        + '<button type="button" class="ghost" data-mongo="matches">🗂️ 지난 경기</button>'
+        + (xi ? '<button type="button" class="ghost" data-monxi aria-expanded="false" aria-controls="mon-sheet">⭐ 이달 베스트 11</button>' : '')
+        + '<small>⚙ 비서 설정 → 월간 보고에서 끌 수 있어요</small></div>'
+        + (xi ? '<div class="mon-shade" id="mon-sheet" hidden><div class="mon-pop"><button type="button" data-monback aria-label="베스트 11 닫기">✕</button><div class="mon-xi"></div></div></div>' : '')
+        + '</div></div>';
+      var ov = el(html).firstChild, box = ov.querySelector('.mon-box'), panel = ov.querySelector('.mon-shade'), opener = ov.querySelector('[data-monxi]');
+      [].forEach.call(ov.querySelectorAll('.mon-coach li'), function (item) { item.title = item.textContent; });
+      // mon-v2: keep the existing formation selector and player drill-down, without laying out a hidden pitch.
+      if (panel) panel.querySelector('.mon-xi').monDraw = function () {
+        this.innerHTML = mxBlock(d, G, title, 0.4, 'month');
+        monV2Pitch(this);
+      };
+      function sheet(open) {
+        var inner = panel.querySelector('.mon-xi');
+        if (open && !inner.firstChild) { inner.innerHTML = xi; monV2Pitch(inner); }
+        panel.hidden = !open;
+        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+        [].forEach.call(box.children, function (node) { if (node !== panel) node.inert = open; });
+        (open ? panel.querySelector('[data-monback]') : opener).focus({ preventScroll: true });
+      }
+      function detach() {
+        document.removeEventListener('keydown', monKey);
+        ov.remove();
+      }
+      function done() {
+        if (!ov.isConnected) return;
+        detach();
