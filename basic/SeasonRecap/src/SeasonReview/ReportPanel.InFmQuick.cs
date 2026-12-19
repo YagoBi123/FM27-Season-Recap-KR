@@ -43,7 +43,7 @@ namespace SeasonReview
             public readonly VisualElement[] Cells = new VisualElement[6];
             public readonly List<object> Events = new(20);
             public int PageIndex, ScreenW, ScreenH;
-            public bool Open, MouseDown, Parked, HadPp, Pending;
+            public bool Open, MouseDown, Parked, HadPp, Pending, GearHidden;
             public float K, U, X, Y, Width, Height;
             public long Session;
         }
@@ -403,6 +403,17 @@ namespace SeasonReview
             q.Width = w; q.Height = h;
         }
 
+        internal int _gearSeenAt = Environment.TickCount - 60000;
+        // win-gear-v1: a window's ⚙ → the web list (LiveServer relay); if no 👁 host is up, the in-FM 빠른 설정 opens instead.
+        internal void OpenOverlayList()
+        {
+            if (LiveServer.TryOpenChecklist()) return;
+            var q = _quick;
+            if (q == null || q.Parked || !_quickOn) return;
+            if (q.GearHidden) { q.GearHidden = false; P4Show(q.Box, true); }
+            ExpandQuick(q, true);
+        }
+
         private void ParkQuick()
         {
             var q = _quick;
@@ -432,7 +443,11 @@ namespace SeasonReview
                 q.Session = OverlayMatchSerial;
                 q.PageIndex = 0;
             }
-            if (q.Parked) { q.Parked = false; PlaceQuick(q); P4Show(q.Box, true); }
+            if (q.Parked) { q.Parked = false; q.GearHidden = false; PlaceQuick(q); P4Show(q.Box, true); }
+            // win-gear-v1 (jacob 12-19 '창마다 ⚙ (칩 없앰)'): while an in-FM window with ⚙ is up, the folded chip hides; it is the way back only when none is.
+            bool hide = !q.Open && !_mvQuick.QuickHeld && unchecked(Environment.TickCount - _gearSeenAt) < 1500;
+            if (hide != q.GearHidden) { q.GearHidden = hide; P4Show(q.Box, !hide); }
+            if (hide) return;
             if (q.HadPp != (_ppVisible && _ppBuiltFour)) PlaceQuick(q);
             if (!q.Open && !_mvQuick.QuickHeld) return;
             bool down = IsDown(VkLButton);

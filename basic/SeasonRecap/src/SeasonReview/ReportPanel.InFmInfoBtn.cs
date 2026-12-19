@@ -14,8 +14,8 @@ namespace SeasonReview
     internal partial class ReportPanel
     {
         private VisualElement _infoBody;
-        private Button _infoMinBtn;
-        private bool _infoMin, _infoMinAsk, _infoCloseAsk, _infoMinLoaded;
+        private Button _infoMinBtn, _infoGear;
+        private bool _infoMin, _infoMinAsk, _infoCloseAsk, _infoMinLoaded, _infoGearAsk;
         private string _infoClosedMatch;
         private readonly System.Collections.Generic.List<object> _infoBtnKeep = new();
         private static string InfoPlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-info-fold.txt");
@@ -24,10 +24,11 @@ namespace SeasonReview
         {
             if (!_infoMinLoaded) { _infoMinLoaded = true; try { _infoMin = File.Exists(InfoPlacePath) && File.ReadAllText(InfoPlacePath).Trim() == "min"; } catch (Exception) { } }
             _infoBtnKeep.Clear();
-            _infoMinBtn = InfoButton(_infoMin ? "+" : "–", look, () => _infoMinAsk = true, 8f);
+            var gear = _infoGear = InfoButton("⚙", look, () => _infoGearAsk = true, 8f);   // win-gear-v1
+            _infoMinBtn = InfoButton(_infoMin ? "+" : "–", look, () => _infoMinAsk = true, 4f);
             var x = InfoButton("×", look, () => _infoCloseAsk = true, 4f);
-            header.Add(_infoMinBtn); header.Add(x);
-            HoverReveal(_infoCard, _infoMinBtn, x);   // hover-btn-v1
+            header.Add(gear); header.Add(_infoMinBtn); header.Add(x);
+            HoverReveal(_infoCard, gear, _infoMinBtn, x);   // hover-btn-v1
         }
 
         private static void StyleInfoButton(Button button, InFmLook look)
@@ -62,6 +63,7 @@ namespace SeasonReview
         /// <summary>Handles the button asks; true when the window is closed for this match.</summary>
         private bool InfoButtonsTick(string matchKey)
         {
+            if (_infoGearAsk) { _infoGearAsk = false; OpenOverlayList(); }
             if (_infoMinAsk)
             {
                 _infoMinAsk = false; _infoMin = !_infoMin; ApplyInfoMin();

@@ -123,6 +123,7 @@ namespace SeasonReview
                 }
                 if (InFmPushStore.WebChatOn) { SetInfoVisible(false); return; }   // chat-one-v1: the web chat's stat strip already shows these numbers
                 if (InfoButtonsTick(OverlayMatchKey)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
+                if (_infoGear != null) _gearSeenAt = Environment.TickCount;   // win-gear-v1
 
                 bool mvInfoOn = (_moveOn || _uiThin) && !_moveBroken;
                 string infoMk = OverlayMatchKey;
@@ -1104,7 +1105,7 @@ namespace SeasonReview
             _infoHeaderTitle = _infoHeaderPage = _infoHeaderPageTbl = _infoFoldLbl = _infoHomeClub = _infoAwayClub = null;
             _infoLayoutWidth = _infoLayoutHeight = 0f;
             _infoPageStatsMark = _infoPageTableMark = null;
-            _infoBody = null; _infoMinBtn = null;
+            _infoBody = null; _infoMinBtn = null; _infoGear = null;
             _infoBtnKeep.Clear();
             _infoBuiltPlace = null; _infoVisible = false; _infoShownPage = -1;
             _infoHasStats = _infoHasTable = false; _infoNextData = default;
