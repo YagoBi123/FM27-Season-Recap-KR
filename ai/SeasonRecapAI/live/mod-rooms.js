@@ -563,150 +563,177 @@
     var tr = e.target.closest && e.target.closest('#v6fmtpair #v6fmt tbody tr'); if (!tr) return; var nm = tr.querySelector('td.tm'); if (!nm || !(Y.mods && Y.mods.desk10 && Y.mods.desk10.budPick)) return;
     [].forEach.call(document.querySelectorAll('#v6fmtpair #v6fmt tr.bp-on'), function (x) { x.classList.remove('bp-on'); }); tr.classList.add('bp-on'); Y.mods.desk10.budPick(nm.textContent.trim());
   });
-  // 설정 > 화면: 6 에서는 맨 위에 '레이아웃' 줄 (색·모양 = 화면 테마와는 따로). 설정 창이 열릴 때만 한 번 넣는다.
-  function preview() { try { return localStorage.getItem('yagobi.yg5') === '1'; } catch (_) { return false; } }
-  const release7=true, seven='yagobi-seven', legacy='yg6-legacy';
-  function theme7() {
-    try {
-      if (!preview()) return 'legacy';
-      return localStorage.getItem('yagobi.yg5.skin') || localStorage.getItem('yagobi.uiskin') || 'claude-classic';
-    } catch (_) { return 'legacy'; }
+  const seven='yagobi-seven',legacy='yg6-legacy',town='pixel-town',classic='claude-classic',
+    ui='yagobi.uiskin',five='yagobi.yg5',read=k=>localStorage.getItem(k),get7=k=>read(five+'.'+k),
+    put=(k,v)=>localStorage.setItem(k,v),put7=(k,v)=>put(five+'.'+k,v),
+    skip7=()=>S.data?.archive||S.mode==='report'||/[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search);
+  function preview(){try{return read(five)==='1'}catch{return false}}
+  function theme7(){
+    try{if(preview())return get7('skin')||read(ui)||classic}catch{}
+    return 'legacy'
   }
-  function sync7() {
-    const id=theme7();
+  function sync7(){
+    const id=theme7(),old=$('y7style');
     document.documentElement.dataset.y7skin=id;
-    const old=document.getElementById('y7style');
-    if (id===seven && !old) {
+    if(id===seven&&!old){
       const l=document.createElement('link');l.id='y7style';l.rel='stylesheet';l.href='/v6-yg5seven.css';
-      l.onerror=()=>{l.remove();if(theme7()===seven) choose7('claude-classic');};
-      document.head.appendChild(l);
-    } else if (id!==seven && old) old.remove();
+      l.onerror=()=>{l.remove();if(theme7()===seven)choose7(classic)};
+      document.head.appendChild(l)
+    }else if(id!==seven)old?.remove()
   }
   function publish7(){
-    if (!S.data?.club || S.data.archive || S.mode==='report') return;
+    if(!S.data?.club||S.data.archive||S.mode==='report')return;
     Y.loadMod('ovck',()=>{
       const k=theme7();
-      Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy','claude-classic'].includes(k)?k:seven)?.catch(()=>{});
-    });
+      Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy',classic].includes(k)?k:seven)?.catch(()=>{})
+    })
   }
-  let retry7=true, joining=false, retryAt=0, fails=0;
-  function choose7(id, explicitInk) {
-    if (S.data?.archive) return false;
+  let retry7=true,joining,retryAt=0,fails=0,pending7,queued7;
+  function finish7(){
+    try{
+      if(pending7&&(!document.body.matches('.yg5.pt7[data-pt]')||!$('pt7Dock')||theme7()!==town||
+        document.documentElement.dataset.uiskin!==town||skip7()))return;
+      put7('release','7');pending7=retry7=false
+    }catch{}
+  }
+  const check7=()=>pending7&&finish7();
+  function choose7(id,explicitInk,auto){
+    if(S.data?.archive)return false;
     const yes=id!==legacy;
-    if (yes && !Y.mods.yg5) return connect5(id);
-    const before=on(), was=preview();
+    if(yes&&!Y.mods.yg5)return joining?!!(queued7=id):connect5(id);
+    const before=on(),was=preview();
     let skin=id;
-    try {
-      const ls=localStorage;
-      // Layout restoration is independent of the theme picker's one-step undo.
-      if (yes && (!was || (retry7 && !ls.getItem('yagobi.yg5.backSkin')))) {
-        const saved=ls.getItem('yagobi.uiskin')||'claude-classic';
-        if (saved!=='default') ls.setItem('yagobi.uiskin.prev',saved);
-        ls.setItem('yagobi.v6.prev',before?'1':'0');
-        ls.setItem('yagobi.yg5.backSkin',saved);
-        ls.setItem('yagobi.yg5.backMenu',before?'1':'0');
+    try{
+      const back=get7('backSkin'),saved=read(ui);
+      if(yes&&(!was||retry7&&!back)&&!(auto&&id===town&&back)){
+        if(saved!=='default'&&!(auto&&id===town))put(ui+'.prev',saved||classic);
+        put('yagobi.v6.prev',+before);
+        put7('backSkin',saved||classic);
+        put7('backMenu',+before)
       }
-      if (!yes) {
-        if (was) ls.setItem('yagobi.yg5.lastSkin',theme7());
-        const saved=ls.getItem('yagobi.yg5.backSkin');
-        skin=explicitInk?'claude-classic':saved||ls.getItem('yagobi.uiskin.prev')||ls.getItem('yagobi.uiskin');
-        if (!skin || skin===seven || skin===legacy || (skin==='default' && !saved)) skin='claude-classic';
-      }
-      const menu=ls.getItem('yagobi.yg5.backMenu')||ls.getItem('yagobi.v6.prev');
-      ls.setItem('yagobi.v6',!yes&&!explicitInk&&menu==='0'?'0':'1');
-      ls.setItem('yagobi.yg5',yes?'1':'0');
-      ls.setItem('yagobi.yg5.skin',yes?skin:'legacy');
-    } catch (_) {return false;}
-    if (!yes && Y.mods.yg5) Y.mods.yg5.set(false);
+      if(!yes){
+        if(was)put7('lastSkin',theme7());
+        skin=explicitInk?classic:back||read(ui+'.prev')||saved;
+        if(!skin||skin===seven||skin===legacy||skin==='default'&&!back)skin=classic
+      }else if(!auto&&id===seven&&get7('backSkin')===town)put7('lastSkin',seven);
+      const menu=get7('backMenu')||read('yagobi.v6.prev');
+      put('yagobi.v6',!yes&&!explicitInk&&menu==='0'?'0':'1');
+      put(five,+yes);
+      put7('skin',yes?skin:'legacy')
+    }catch{return false}
+    if(!yes)Y.mods.yg5?.set(false);
     sync7();
     Y.uiSkin(skin===seven?'default':skin);
-    if (yes) {
-      try { Y.mods.yg5.set(true); }
-      catch (_) {
+    if(yes){
+      try{Y.mods.yg5.set(true)}
+      catch{
         retryAt=Date.now()+4000;
         choose7(legacy);
-        Y.toast?.('⚠', '새 메뉴를 불러오지 못했어요', '이전 화면으로 돌아왔어요. 잠시 후 다시 켜 주세요.');
-        return false;
+        Y.toast?.('⚠','새 메뉴를 불러오지 못했어요','이전 화면으로 돌아왔어요. 잠시 후 다시 켜 주세요.');
+        return false
       }
-      if (!document.body.classList.contains('v6')) draw();
-      if (before!==on()) Y.rerender?.();
-    } else if (!on()) {
-      $('v6news')?.remove(); $('v6fmt')?.remove(); $('v6alerts')?.remove();
-      Y.navGo(S.view || 'now'); Y.rerender();
-    } else $('view-now')?.y5Open?.();
-    setRow();publish7();return true;
+      if(!document.body.matches('.v6'))draw();
+      if(before!==on())Y.rerender?.()
+    }else if(!on()){
+      $('v6news')?.remove();$('v6fmt')?.remove();$('v6alerts')?.remove();
+      Y.navGo(S.view||'now');Y.rerender()
+    }else $('view-now')?.y5Open?.();
+    if(pending7&&!auto&&id!==town){pending7=false;finish7()}
+    setRow();publish7();return true
   }
   function enter7(){
-    if(!S.data?.club || S.data.archive || S.mode==='report' || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search))return;
+    if(!S.data?.club||skip7())return;
+    if(pending7)return finish7();
     try{
-      if(release7 && localStorage.getItem('yagobi.yg5.release')!=='7'){
-        return connect5(seven);
+      const old=read(ui),active=preview()&&get7('skin'),back=get7('backSkin')===town,empty=!old||old==='default';
+      // Auto-switch has no lastSkin.
+      const restore=back&&empty&&(!active||active===seven)&&get7('lastSkin')!==seven;
+      const chosen=active!==seven&&(back||old===town)&&active;
+      if(get7('release')!=='7'){
+        return connect5(chosen||(restore||old===town||active===town?town:seven),true)
       }
-    }catch(_){}
-    retry7=false;sync7();connect5();
+      retry7=false;
+      if(preview()&&(restore||active===town&&empty||old===town&&active!==town))return connect5(chosen||town,true)
+    }catch{}
+    retry7=false;sync7();connect5()
   }
   window.addEventListener('yagobi:uiskin',e=>{
-    if (!preview() || !e.detail?.id || e.detail.fail || e.detail.id==='default')return;
-    try {
-      if(e.detail.id!==localStorage.getItem('yagobi.uiskin'))return;
-      localStorage.setItem('yagobi.yg5.skin',e.detail.id);sync7();
-    }catch(_){}
+    if(!preview()||e.detail?.fail)return;
+    try{
+      const id=e.detail.id||'default';
+      if(id!==read(ui)||id==='default'&&theme7()!==town)return;
+      if(id!==town&&pending7)retry7=pending7=false;
+      put7('skin',id);sync7()
+    }catch{}
   });
-  function connect5(id) {
-    if (joining || Date.now()<retryAt || S.data?.archive || S.mode==='report' || (!id && (!on() || !preview())) || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search)) return;
+  function connect5(id,auto){
+    if(joining||Date.now()<retryAt||skip7()||!id&&(!on()||!preview()))return;
     joining=true;
-    function failed() {
-      joining=false; retryAt=Date.now()+Math.min(60000,4000*2**fails++);
-      Y.uiSkin(id && id!==seven && id!==legacy ? id : undefined);
-      setRow(); if (fails===1 && Y.toast) Y.toast('⚠', '새 메뉴를 불러오지 못했어요', '잠시 후 다시 켜 주세요.');
+    let from;
+    try{from=read(ui)}catch{}
+    function failed(){
+      joining=false;retryAt=Date.now()+Math.min(60000,4000*2**fails++);
+      Y.uiSkin(id&&id!==seven&&id!==legacy?id:undefined);
+      setRow();if(fails===1)Y.toast?.('⚠','새 메뉴를 불러오지 못했어요','잠시 후 다시 켜 주세요.')
     }
-    Y.loadMod('yg5', function () {
-      if (!Y.mods.yg5?.set) return failed();
+    Y.loadMod('yg5',()=>{
+      if(!Y.mods.yg5?.set)return failed();
       fails=0;
-      try {
-        if (!S.data?.club || S.data.archive || S.mode==='report') return;
-        if (id) {
-          if (retry7) try { localStorage.removeItem('yagobi.yg5.guide'); } catch (_) {}
-          if (choose7(id) && retry7) try {
-            localStorage.setItem('yagobi.yg5.release','7'); retry7=false;
-          } catch (_) {}
-        } else if (on() && preview()) Y.mods.yg5.set(true);
-      } finally { joining=false; }
+      try{
+        if(!S.data?.club||skip7())return;
+        if(queued7){id=queued7;queued7=auto=false}
+        else if(auto)try{if(from!==read(ui)){id=read(ui);auto=false}}catch{}
+        if(id){
+          if(retry7&&id!==town)try{localStorage.removeItem(five+'.guide')}catch{}
+          if(choose7(id,false,auto)&&retry7){
+            if(id===town){pending7=true;setTimeout(check7,100)}
+            else finish7()
+          }
+        }else if(on()&&preview())Y.mods.yg5.set(true)
+      }finally{joining=false}
     },failed);
-    return true;
+    return true
   }
-  function setRow() {
-    var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
-    var r = $('v6layrow');
-    if (!r) { r = document.createElement('div'); r.id = 'v6layrow'; r.className = 'st-opt'; r.setAttribute('data-sttxt', '화면 모양 레이아웃 야고비 lite fm 느낌'); r.innerHTML = '<span class="st-ol"><b>화면 모양</b><small>Lite = FM처럼 표를 촘촘하게 보여 줘요</small></span><div class="seg"><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div>'; g.insertBefore(r, (g.classList.contains('st-quick') ? g.children[2] : g.firstChild) || null); }
-    if(S.data?.archive)return;
-    var pr = $('y5Preview');
-    if (!pr) {
-      pr = document.createElement('div'); pr.id = 'y5Preview'; pr.className = 'st-opt';
-      pr.setAttribute('data-sttxt', '새 야고비 구버전 이전 메뉴 돌아가기 5방 6방 메뉴 화면');
-      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>메뉴를 바꾸면 마지막으로 쓴 테마도 돌아와요.</small></span><div class="seg"><button type="button" data-y5preview="0">이전 메뉴</button><button type="button" data-y5preview="1">새 야고비 · 5방</button></div>';
-      g.insertBefore(pr, g.firstChild);
-      pr.onclick = function (e) {
-        var b = e.target.closest('[data-y5preview]'); if (!b) return;
-        var enabled = b.dataset.y5preview === '1';
-        if(enabled!==preview() || enabled && !document.body.classList.contains('yg5')) {
-          let lastSkin;
-          try {lastSkin=localStorage.getItem('yagobi.yg5.lastSkin');} catch {}
-          if (!/^[a-z][a-z0-9-]{1,19}$/.test(lastSkin||'') || lastSkin===legacy || lastSkin==='legacy') lastSkin='';
-          const cur7=preview()?theme7():'';
-          choose7(enabled ? (cur7&&cur7!==legacy&&cur7!=='legacy'?cur7:lastSkin||seven) : legacy);
-          if ($('uiskPick')) Y.mods.uiskin?.pick($('uiskPick'));
-        }
-        setRow();
-      };
+  function setRow(){
+    const g=on()&&document.querySelector('.st-ov #st-look .st-grid');
+    if(!g)return;
+    function make(id,txt,label,sub,key,a,b,before){
+      const el=document.createElement('div');
+      el.id=id;el.className='st-opt';el.dataset.sttxt=txt;
+      el.innerHTML='<span class="st-ol"><b>'+label+'</b><small>'+sub+'</small></span><div class="seg">'+
+        [a,b].map(([v,n])=>'<button type="button" data-'+key+'="'+v+'">'+n+'</button>').join('')+'</div>';
+      g.insertBefore(el,before||null);
+      return el
     }
-    pr.querySelectorAll('button').forEach(function (b) {
-      var selected = (b.dataset.y5preview === '1') === preview();
-      b.classList.toggle('on', selected); b.setAttribute('aria-pressed', String(selected));
-    });
-    [].forEach.call(r.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
+    const r=$('v6layrow')||make('v6layrow','화면 모양 레이아웃 야고비 lite fm 느낌','화면 모양','Lite = FM처럼 표를 촘촘하게 보여 줘요',
+      'v6lay',['yg','야고비'],['lite','야고비 Lite (FM 느낌)'],g.classList.contains('st-quick')?g.children[2]:g.firstChild);
+    if(S.data?.archive)return;
+    let pr=$('y5Preview');
+    if(!pr){
+      pr=make('y5Preview','새 야고비 구버전 이전 메뉴 돌아가기 5방 6방 메뉴 화면','야고비 화면','메뉴를 바꾸면 마지막으로 쓴 테마도 돌아와요.',
+        'y5preview',[0,'이전 메뉴'],[1,'새 야고비 · 5방'],g.firstChild);
+      pr.onclick=e=>{
+        const b=e.target.closest('[data-y5preview]');
+        if(!b)return;
+        const yes=b.dataset.y5preview==='1';
+        if(yes!==preview()||yes&&!document.body.matches('.yg5')){
+          let last;
+          try{last=get7('lastSkin')}catch{}
+          if(!/^[a-z][a-z0-9-]{1,19}$/.test(last||'')||last===legacy||last==='legacy')last='';
+          const cur=theme7();
+          choose7(yes?(cur!==legacy&&cur!=='legacy'?cur:last||seven):legacy);
+          const p=$('uiskPick');if(p)Y.mods.uiskin?.pick(p)
+        }
+        setRow()
+      }
+    }
+    for(const b of pr.querySelectorAll('button')){
+      const sel=+b.dataset.y5preview===+preview();
+      b.classList.toggle('on',sel);b.setAttribute('aria-pressed',sel)
+    }
+    for(const x of r.querySelectorAll('[data-v6lay]'))x.classList.toggle('on',x.dataset.v6lay===layout())
   }
-  if (window.MutationObserver) new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.classList?.contains('st-ov')){try{setRow();Y.mods.yg5?.sync()}catch{}return}}).observe(document.body, { childList: true });
+  if(window.MutationObserver)new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(pending7&&n.id==='pt7Dock')setTimeout(check7,80);else if(n.classList?.contains('st-ov')){try{setRow();Y.mods.yg5?.sync()}catch{}return}}).observe(document.body,{childList:true});
   function tour() {
     if (preview()) return;
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); if (localStorage.getItem('yagobi.welcome') === 'show') return; } catch (e) { return; }   // welcome-v1: a new user never had the old menu
