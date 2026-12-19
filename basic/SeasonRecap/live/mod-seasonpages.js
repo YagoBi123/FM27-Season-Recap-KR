@@ -507,8 +507,10 @@
     }
     const around=(n)=>{const i=Math.max(0,Math.min(rows.length-n,rows.indexOf(mine)-Math.floor(n/2)));return rows.slice(i,i+n);};
     const goal=()=>{
+      if(!cached&&mine&&has(played)&&!+played)return row(large('개막 전'),small('첫 경기가 끝나면 순위와 목표선이 나와요'))+(S.next&&S.next.length?row(small('첫 경기'),text((S.next[0]||{}).opp||'')):'');
       if(cached||!mine||!has(pts))return has(pts)?row(large(pts+'점'),pos?text(pos)+'위':small('현재 승점'))+(form.length?chips(form):''):'';
-      const target=rows.filter(t=>['up','promotion'].includes(t.zone)&&has(t.points)).pop()||rows.find(t=>has(t.points));
+      const zone=rows.filter(t=>['up','promotion'].includes(t.zone)&&has(t.points)&&t!==mine), at=rows.indexOf(mine);
+      const target=(mine.zone==='up'||mine.zone==='promotion'||mine.zone==='champion'?(rows.slice(0,at).filter(t=>has(t.points)).pop()||rows.slice(at+1).find(t=>has(t.points))):zone.pop())||rows.slice(0,at).filter(t=>has(t.points)).pop()||rows.slice(at+1).find(t=>has(t.points));
       if(!target)return '';
       const gap=target.points-pts, min=Math.min(target.points,pts)-3, max=Math.max(pts,target.points)+2;
       const hero=key==='home'?row(large(pos+'위'),fmt(pts)+'점',small(has(played)?played+'경기':'')):row(large(Math.abs(gap)+'점'),small(gap>0?'목표선까지':'기준선과 차이'));
@@ -530,7 +532,7 @@
       const list=(S.cupRuns||[]).filter(c=>c.name).sort((a,b)=>share?(b.games?.length||0)-(a.games?.length||0):0).slice(0,limit);
       return block('대회 진행','경기 순서　/　○ 예정',list.map(c=>{
         const games=(c.games||[]).slice(share?-3:-5).concat(c.next?[c.next]:[]);
-        return '<div class="yb-run">'+row('<b>'+text(c.name)+'</b>',small(c.outStage?c.outStage+' 탈락':c.status==='won'?'우승':c.objective?'목표 · '+c.objective:''))+
+        return '<div class="yb-run">'+row('<b>'+text(c.name)+'</b>',small(c.outStage?c.outStage+' 탈락':(c.status==='winner'||c.status==='won')?'우승':c.objective?'목표 · '+c.objective:''))+
           '<div class="yb-ladder">'+games.map(g=>'<div>'+small(g.stage||g.date)+
           (g===c.next?tag('○','blue'):tag(has(g.gf)&&has(g.ga)?g.gf+'–'+g.ga+(g.penWin?' PK승':''):g.res||'·',g.penWin||g.res==='W'?'mint':g.res==='L'?'red':'gold'))+small(g.opp)+'</div>').join('')+'</div></div>';
       }).join(''),n);
@@ -611,7 +613,7 @@
       const award=block('수상 명단','구단 · 개인',grid(['항목','수상자','내용'],ownAwards.slice(0,share?5:undefined).map(a=>[[text(a.name),text(a.winner),text(a.detail||a.date)]])),6);
       const badges=block('업적 도감',ach.rank||'',(ach.codexTotal?row(large(ach.codexEarned),small('/ '+ach.codexTotal+'개'),ring(ach.codexEarned,ach.codexTotal)):'')+
         (ach.score?row(text(ach.score)):'')+cats.slice(0,share?6:undefined).map(c=>row(small(c.label),bar(c.earned,c.total,'blue'),fmt(c.earned)+' / '+fmt(c.total))).join(''),5);
-      const medals=block('이번 시즌 업적','획득 내역',grid(['등급','업적','경기와 기록'],earned.slice(0,share?4:undefined).map(a=>[[tag(({gold:'금',silver:'은',bronze:'동'})[a.tier]||a.tier,a.tier==='gold'?'gold':a.tier==='silver'?'blue':'mint'),text(a.name),text(a.detail)]])),7);
+      const medals=block('이번 시즌 업적','획득 내역',grid(['등급','업적','경기와 기록'],earned.slice(0,share?4:undefined).map(a=>[[tag(({legend:'전설',gold:'금',silver:'은',bronze:'동'})[a.tier]||a.tier,a.tier==='gold'?'gold':a.tier==='silver'?'blue':'mint'),text(a.name),text(a.detail)]])),7);
       const streak=block('시즌 기록','경기 수',[['최다 연승',r.longestWin],['최다 무패',r.longestUnbeaten],['무실점',r.cleanSheets],['무득점',r.failedToScore]].filter(([l,v])=>has(v)).map(([l,v])=>row(small(l),bar(v,Math.max(1,r.longestUnbeaten||0,r.cleanSheets||0,r.failedToScore||0,r.longestWin||0)),fmt(v)+'경기')).join(''),4);
       if(share)return column(4,win+streak)+column(8,award+badges);
       return dense?column(7,award+medals)+column(5,badges+streak):column(4,win+streak)+column(4,award+medals)+column(4,badges);
@@ -623,7 +625,7 @@
       (S.recent||[]).filter(f=>f?.league&&f.date&&['W','L','D'].includes(f.res)).forEach(f=>{
         const m=String(f.date).slice(0,7), a=months.get(m)||[0,0];a[0]++;a[1]+=f.res==='W'?3:f.res==='D'?1:0;months.set(m,a);
       });
-      return block('월별 폼','최근 리그 경기 · 경기당 승점',Array.from(months.keys()).sort().slice(-4).map(m=>{
+      return block('최근 경기 폼','최근 리그 경기 기준 · 경기당 승점',Array.from(months.keys()).sort().slice(-4).map(m=>{
         const [n,p]=months.get(m);return row(small(m),n+'경기',bar(p,3*n), (p/n).toFixed(2));
       }).join(''),4);
     }

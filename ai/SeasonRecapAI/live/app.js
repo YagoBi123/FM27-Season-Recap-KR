@@ -8356,11 +8356,15 @@
   function rvGo(page) {
     if (!page) return;
     if (page === 'R' || page === 'recap') {
-      if (state.mode !== 'report' || state.view !== 'review') reviewOpen('home', 'live');
-      seasonPages(function(p) { if (state.mode === 'report' && state.view === 'review') { p.renderReview(state.data); p.openBookShare(); } });
+      var rvEl = $('view-review'), inBook = state.mode === 'report' && state.rvPage !== 'old' && rvEl && !rvEl.hidden;   // showView never stores report views in state.view
+      if (!inBook) reviewOpen('home', 'live');
+      seasonPages(function (p) { if (state.mode === 'report') { p.renderReview(state.data); p.openBookShare(); } });
       return;
     }
-    if (page === '0' || page === 'old') page = 'home';
+    if (page === '0' || page === 'old') {   // 0 = the previous full report, same as 더 보기 › 이전 리포트
+      if (state.mode !== 'report') setMode('report', true);
+      state.rvPage = 'old'; showView('report'); loadReport(true); return;
+    }
     state.rvTimeline = page === 'timeline';
     state.rvPage = state.rvTimeline ? 'table' : page;
     state.rvExpanded = false;
