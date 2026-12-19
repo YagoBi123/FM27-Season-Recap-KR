@@ -111,7 +111,7 @@
       if (!detail) host.y5Open?.();
       detail=!detail;redraw();
       $('[data-source]')?.focus({preventScroll:true});window.scrollTo(0,0);
-    } else showTeam?.click(root,b,a);
+    } else showTeam?.click(root,b,a,e.target);
   }
   function draw(r) {
     const d=S.data;
