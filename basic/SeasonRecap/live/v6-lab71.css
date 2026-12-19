@@ -138,3 +138,5 @@ body.v6.yg5 #view-lab tr .dn{color:var(--y5-ink)}
 html[data-theme=light] body.v6.yg5 :is(#view-lab,.lq-ov) :is(.fin-g strong,.rc2-row em){color:#754000!important}
 html[data-theme=light] body.v6.yg5 :is(#view-lab,.lq-ov) :is(.fin-g.ok strong,.xp-sum .up){color:#075943!important}
 html[data-theme=light] body.v6.yg5 :is(#view-lab,.lq-ov) .xp-sum .dn{color:#982c30!important}
+/* pc-70: tall screens use the free height for the question list instead of leaving it empty below */
+@media(min-width:1451px) and (min-height:900px){#view-lab .dl-list{min-height:max(325px,calc(100vh - 700px))}}

@@ -162,7 +162,7 @@
   function commentary(c) {
     const {m}=c;
     const events=[...arr(m.hInc).map(e=>[e,'홈']),...arr(m.aInc).map(e=>[e,'원정'])].sort((a,b)=>parseInt(b[0].time)-parseInt(a[0].time));
-    const bits=events.slice(0,3).map(([x,t])=>'<p><b>'+label(x.time)+' '+t+'</b> '+label(({1:'득점',38:'경고',6:'부상'})[x.type]||'기록')+' · '+label(x.p)+'</p>').join('');
+    const bits=events.slice(0,6).map(([x,t])=>'<p><b>'+label(x.time)+' '+t+'</b> '+label(({1:'득점',38:'경고',6:'부상'})[x.type]||'기록')+' · '+label(x.p)+'</p>').join('');
     const brief=host.querySelector('.sbx-co .co-b>p,.sbh-co>span:last-of-type,.sbx-co .mtc-say')?.textContent.trim();
     const fan=host.querySelector('.fc-rows>.fc-m:last-child .fc-t')?.textContent.trim();
     return card('notes','경기 소식','<button type="button" data-cochat="1">비서 대화 ↗</button>',

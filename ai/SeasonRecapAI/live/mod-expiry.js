@@ -27,7 +27,7 @@
       const end=iso(p.contract)?p.contract:null;
       if(end&&end<day){result.expired++;continue;}
       if(end)dates.add(end);else result.unknown++;
-      const role=typeof p.pos==='string'?Y.posName(p.pos.trim())||'':'';
+      const raw=[p.pos,p.bestPos].find(x=>typeof x==='string'&&x.trim()), role=raw?Y.posName(raw.trim())||'':'';
       const minutes=Number.isSafeInteger(p.minutes)&&(p.minutes>0||p.minutes===0&&p.apps===0)?p.minutes:null;
       // LiveHub.wage is weekly GBP. wageText uses the user's display currency.
       const wage=typeof p.wageText==='string'&&p.wageText.trim().replace(/\s*(?:p\/w|per week|\/wk|\/week)$/i,'')||(
