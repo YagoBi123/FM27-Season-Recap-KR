@@ -32,7 +32,7 @@
     return [
       {id:S7,name:'새 야고비',author:'7.0',desc:'다섯 방 · 짙은 남색과 청록 데이터 데스크',modes:DEF.modes,r:1,
        pv:{dark:['#0c192a','#12243a','#1a3148','#31506a','#f1f6ff','#bacdda','#f5b849'],black:['#000000','#10151c','#18232e','#384957','#ffffff','#c6d3e2','#f5b849'],light:['#e9eff3','#ffffff','#f1f5f7','#c7d4df','#12243a','#40576b','#177267']}},
-      Object.assign({},ink,{id:L6,name:'예전 야고비 · 6방',author:'야고비 6',desc:'새 야고비로 바꾸기 전의 메뉴와 테마로 돌아가요.'})
+      Object.assign({},ink,{id:L6,name:'예전 야고비 · 6방',author:'야고비 6',desc:'먹빛 클래식과 예전 6방 메뉴를 함께 적용해요.'})
     ];
   }
   function all() { var h = SKINS.filter(function (s) { return s.id === HOME; }); return layouts().concat(h,[DEF], SKINS.filter(function (s) { return s.id !== HOME; })); }
@@ -42,7 +42,7 @@
   function cur() { try {
     var kind=Y.mods.rooms?.bridge?.theme7?.();
     if(layouts().length && kind===S7)return S7;
-    if(layouts().length && kind==='legacy' && (localStorage.getItem('yagobi.uiskin')||HOME)===HOME)return L6;
+    if(layouts().length && kind==='legacy' && localStorage.getItem('yagobi.v6')!=='0' && (localStorage.getItem('yagobi.uiskin')||HOME)===HOME)return L6;
     var v = localStorage.getItem('yagobi.uiskin') || ''; if (!v) { var a = ''; try { a = Y.uiSkin(); } catch (e) { a = HOME; } return a === HOME ? HOME : 'default'; } return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
   function theme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'black' ? t : 'dark'; }
   function bad() { try { var b = (localStorage.getItem('yagobi.uiskin.bad') || '').split('|'); return b[0] && Date.now() - (+b[2] || 0) < 7 * 864e5 ? b[0] : ''; } catch (e) { return ''; } }
@@ -95,8 +95,8 @@
     var q = pal(s, t), p = q.p, a = q.acc, r = rad(s, 8), rs = rad(s, 5), k = club();
     var st = '--b:' + p[0] + ';--p:' + p[1] + ';--s:' + p[2] + ';--l:' + p[3] + ';--i:' + p[4] + ';--m:' + p[5] + ';--a:' + a + ';--r:' + r + 'px;--rs:' + rs + 'px';
     st += ';--ub-btn-ink:' + previewInk(p[0], a) + ';--ub-time-ink:' + previewInk(a, p[2], p[4]);
-    var side = '<div class="ub-side">' + ['홈', '매치센터', '선수단', '이적시장', '기록실'].map(function (x, i) { return '<span' + ((vw === 'live' ? i === 1 : i === 0) ? ' class="on"' : '') + '>' + x + '</span>'; }).join('') + '</div>';
-    var top = '<div class="ub-top"><b>' + esc(k.me) + '</b><span class="ub-pill">● FM 연결됨</span></div>';
+    var side = '<div class="ub-side">' + (s.id===L6||!layouts().length?['홈','매치센터','선수단','이적시장','기록실','클럽하우스']:['오늘','경기','팀','기록','라운지']).map(function (x, i) { return '<span' + ((vw === 'live' ? i === 1 : i === 0) ? ' class="on"' : '') + '>' + x + '</span>'; }).join('') + '</div>';
+    var top = '<div class="ub-top"><b>' + esc(k.me) + '</b><span class="ub-pill">미리보기 · 예시 기록</span></div>';
     var home = '<div class="ub-main"><div class="ub-card ub-hero"><small>다음 경기 · 홈</small><b>vs ' + esc(k.opp) + '</b><span class="ub-btn">경기 전 한 장 보기 ›</span></div>'
       + '<div class="ub-row"><div class="ub-card ub-kpi"><small>순위</small><b>2위</b></div><div class="ub-card ub-kpi"><small>승점</small><b>20</b></div><div class="ub-card ub-kpi"><small>무패</small><b>10경기</b></div></div>'
       + '<div class="ub-card ub-tab"><small>리그 순위</small>' + [['1', '1위 팀', '21'], ['2', esc(k.me), '20'], ['3', '3위 팀', '18']].map(function (x, i) { return '<div class="ub-tr' + (i === 1 ? ' me' : '') + '"><span>' + x[0] + '</span><span>' + x[1] + '</span><span>' + x[2] + '</span></div>'; }).join('') + '</div></div>';
@@ -189,7 +189,7 @@
     UI.sel = id; host._msg = id === 'default' || id === HOME ? '' : '바꾸는 중…'; paint(host);
     try {
       if (layouts().length) {
-        if(Y.mods.rooms.bridge.choose7(id)) { host._msg='✓ '+byId(id).name+' 적용';paint(host); }
+        if(Y.mods.rooms.bridge.choose7(id,id===L6)) { host._msg='✓ '+byId(id).name+' 적용';paint(host); }
       } else Y.uiSkin(id);
     } catch (e) {host._msg='테마를 바꾸지 못했어요.';paint(host);}
     if (id === 'default') { host._msg = '✓ 기존 야고비 모습으로 돌아왔어요'; paint(host); }

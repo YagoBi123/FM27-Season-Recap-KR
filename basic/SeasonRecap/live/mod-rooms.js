@@ -567,31 +567,45 @@
     });
   }
   let retry7=true, joining=false, retryAt=0;
-  function choose7(id) {
+  function choose7(id, explicitInk) {
     if (S.data?.archive) return false;
     const yes=id!==legacy;
     if (yes && !Y.mods.yg5) return connect5(id);
+    const before=on(), was=preview();
     let skin=id;
     try {
-      if (yes && (retry7 || !preview())) {
-        const saved=localStorage.getItem('yagobi.uiskin');
-        if (saved && saved!=='default') localStorage.setItem('yagobi.uiskin.prev',saved);
-        localStorage.setItem('yagobi.v6.prev',on()?'1':'0');
+      const ls=localStorage;
+      // Layout restoration is independent of the theme picker's one-step undo.
+      if (yes && (!was || (retry7 && !ls.getItem('yagobi.yg5.backSkin')))) {
+        const saved=ls.getItem('yagobi.uiskin')||'claude-classic';
+        if (saved!=='default') ls.setItem('yagobi.uiskin.prev',saved);
+        ls.setItem('yagobi.v6.prev',before?'1':'0');
+        ls.setItem('yagobi.yg5.backSkin',saved);
+        ls.setItem('yagobi.yg5.backMenu',before?'1':'0');
       }
       if (!yes) {
-        skin=localStorage.getItem('yagobi.uiskin.prev');
-        if (!skin || skin===seven || skin===legacy) skin='claude-classic';
+        const saved=ls.getItem('yagobi.yg5.backSkin');
+        skin=explicitInk?'claude-classic':saved||ls.getItem('yagobi.uiskin.prev')||ls.getItem('yagobi.uiskin');
+        if (!skin || skin===seven || skin===legacy || (skin==='default' && !saved)) skin='claude-classic';
       }
-      localStorage.setItem('yagobi.v6',yes?'1':localStorage.getItem('yagobi.v6.prev')||'1');
-      localStorage.setItem('yagobi.yg5',yes?'1':'0');
-      localStorage.setItem('yagobi.yg5.skin',yes?skin:'legacy');
+      const menu=ls.getItem('yagobi.yg5.backMenu')||ls.getItem('yagobi.v6.prev');
+      ls.setItem('yagobi.v6',!yes&&!explicitInk&&menu==='0'?'0':'1');
+      ls.setItem('yagobi.yg5',yes?'1':'0');
+      ls.setItem('yagobi.yg5.skin',yes?skin:'legacy');
     } catch (_) {return false;}
     if (!yes && Y.mods.yg5) Y.mods.yg5.set(false);
     sync7();
     Y.uiSkin(skin===seven?'default':skin);
     if (yes) {
-      Y.mods.yg5.set(true);
+      try { Y.mods.yg5.set(true); }
+      catch (_) {
+        retryAt=Date.now()+4000;
+        choose7(legacy);
+        Y.toast?.('⚠', '새 메뉴를 불러오지 못했어요', '이전 화면으로 돌아왔어요. 잠시 후 다시 켜 주세요.');
+        return false;
+      }
       if (!document.body.classList.contains('v6')) draw();
+      if (before!==on()) Y.rerender?.();
     } else if (!on()) {
       $('v6news')?.remove(); $('v6fmt')?.remove(); $('v6alerts')?.remove();
       Y.navGo(S.view || 'now'); Y.rerender();
@@ -599,7 +613,7 @@
     setRow();publish7();return true;
   }
   function enter7(){
-    if(!S.data?.club || S.data.archive || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search))return;
+    if(!S.data?.club || S.data.archive || S.mode==='report' || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search))return;
     try{
       if(release7 && localStorage.getItem('yagobi.yg5.release')!=='7'){
         return connect5(seven);
@@ -615,7 +629,7 @@
     }catch(_){}
   });
   function connect5(id) {
-    if (joining || Date.now()<retryAt || S.data?.archive || (!id && (!on() || !preview())) || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search)) return;
+    if (joining || Date.now()<retryAt || S.data?.archive || S.mode==='report' || (!id && (!on() || !preview())) || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search)) return;
     joining=true;
     function failed() {
       joining=false; retryAt=Date.now()+4000;
@@ -625,7 +639,7 @@
     Y.loadMod('yg5', function () {
       if (!Y.mods.yg5?.set) return failed();
       try {
-        if (!S.data?.club || S.data.archive) return;
+        if (!S.data?.club || S.data.archive || S.mode==='report') return;
         if (id) {
           if (retry7) try { localStorage.removeItem('yagobi.yg5.guide'); } catch (_) {}
           if (choose7(id) && retry7) try {
@@ -644,13 +658,13 @@
     var pr = $('y5Preview');
     if (!pr) {
       pr = document.createElement('div'); pr.id = 'y5Preview'; pr.className = 'st-opt';
-      pr.setAttribute('data-sttxt', '새 야고비 미리 보기 5방 메뉴 화면');
-      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>새 야고비 = 5방 · 먹빛 구버전 = 예전 6방</small></span><div class="seg"><button type="button" data-y5preview="0">먹빛 · 구버전</button><button type="button" data-y5preview="1">새 야고비</button></div>';
+      pr.setAttribute('data-sttxt', '새 야고비 구버전 돌아가기 5방 6방 메뉴 화면');
+      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>새 야고비는 방이 5개예요. 구버전은 이전 메뉴와 테마로 돌아가요.</small></span><div class="seg"><button type="button" data-y5preview="0">구버전</button><button type="button" data-y5preview="1">새 야고비</button></div>';
       g.insertBefore(pr, g.firstChild);
       pr.onclick = function (e) {
         var b = e.target.closest('[data-y5preview]'); if (!b) return;
         var enabled = b.dataset.y5preview === '1';
-        if(enabled!==document.body.classList.contains('yg5')) choose7(enabled ? seven : legacy);
+        if(enabled!==preview() || enabled && !document.body.classList.contains('yg5')) {choose7(enabled ? seven : legacy);if ($('uiskPick')) Y.mods.uiskin?.pick($('uiskPick'));}
         setRow();
       };
     }
@@ -824,9 +838,10 @@
     // In the book the existing numeric shortcuts address chapters, not rooms.
     if (S.mode === 'report' && /^[1-8]$/.test(e.key)) return;
     if (document.body.classList.contains('yg5') && /^[1-6]$/.test(e.key)) {
+      if (document.querySelector('dialog[open]')) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (e.key==='6') return;
-      Y.mods.yg5.room(['today','match','team','rec','lounge'][+e.key-1]); return;
+      if (e.key !== '6') Y.mods.yg5.room(['today','match','team','rec','lounge'][+e.key-1]);
+      return;
     }
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
     if ((r || e.key === '[' || e.key === ']') && $('v6tour')) $('v6tour').remove();
