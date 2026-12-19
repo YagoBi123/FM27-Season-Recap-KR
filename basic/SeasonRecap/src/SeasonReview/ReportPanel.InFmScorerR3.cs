@@ -287,7 +287,7 @@ namespace SeasonReview
             // helper. It is never proof of a second person's identity.
             bool known = helper.Length > 0;
             if (!allowed || (_scorerTheirs && _scorerOwnGoal) ||
-                (InFmCfg.HasJson && !InFmCfg.GetBool("scorer", "race", true)) ||
+                (!known && _scorerOfficial) ||
                 (goal == null && (!known || assist == null)))
             {
                 if (v.Pair != null) v.Pair.Active = false;

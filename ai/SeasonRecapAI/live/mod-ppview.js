@@ -700,7 +700,8 @@
   function sampleFollow4(v, model, m, opp) {
     v.sample = null;
     var f = v.follow;
-    if (!v.open || opp || !m.live || m.done || /HalfTime|FullTime/i.test(m.period)) { v.follow = null; return; }
+    if (!v.open || opp || !m.live || m.done) { v.follow = null; return; }
+    if (/HalfTime|FullTime/i.test(m.period)) return;   // Fable: keep the count over half-time like the in-FM board
     if (f && (f.match !== v.id || f.key !== v.open)) f = v.follow = null;
     if (model.score.wait || m.hs != model.score.hs || m.as != model.score.as ||
         m.replay === true || m.replay === 'True' || model.minute == null) return;

@@ -22,7 +22,7 @@
     if(w.row)Object.assign(w,legacy(w.row,w.col),{row:null});
     if(w.season===undefined)w.season=d.season;
     const list=available(w.order,d.squad),i=list.indexOf(p);
-    if(i<0||w.season!==d.season)return close();
+    if(i<0||w.season!==d.season){return Y.openPlayer({name:sp.name,id:sp.id,owner:sp.owner});}
     const drawer=document.getElementById('drawer'), card=document.getElementById('drawerCard');
     const control=(k,label,attr='')=>'<button type="button" data-rw="'+k+'" '+attr+'>'+esc(label)+'</button>';
     function neighbor(step){
