@@ -86,9 +86,10 @@
     } else B.go(key);
     sync(); return true;
   }
+  const detailButton = () => $('#y5Desk.yd-detail [data-source], #y5Match [data-ym-detail][aria-expanded=true]');
   function back() {
     if (!active()) return false;
-    const detail=document.querySelector('#y5Desk.yd-detail [data-source], #y5Match [data-ym-detail][aria-expanded=true]');
+    const detail=detailButton();
     if (detail) {detail.click();return true;}
     if (body.classList.contains('y5-town')) { body.classList.remove('y5-town'); $('#y5Exit')?.remove(); return true; }
     while (trail.length) {
@@ -148,10 +149,10 @@
       button('class="y5-tab" data-y5tab="squad@now"','선수단 점검') +
       button('class="y5-tab" data-y5tab="predict"','시즌 전망')) : '';
     const extra = r.room==='today' && document.documentElement.dataset.uiskin === 'pixel-town' ? button('data-y5map','마을 지도') : '';
-    const controls = '<button type="button" data-y5back '+(trail.length ? '' : 'disabled')+' title="이전 화면 (Esc)" aria-label="이전 화면"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';
+    const controls = '<button type="button" data-y5back '+(trail.length || detailButton() ? '' : 'disabled')+' title="이전 화면 (Esc)" aria-label="이전 화면"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>';
     const tools = button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
       button('data-y5more aria-expanded="'+body.classList.contains('y5-tools')+'"','화면 도구','', '이 방 안내 및 화면 배치');
-    const utility = '<div class="y5-util">'+[['menuBtn','메뉴 관리'],['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']].map(([id,t])=>button('data-y5action="'+id+'"',t)).join('')+button('data-y5legacy','구버전')+'</div>';
+    const utility = '<div class="y5-util">'+[['menuBtn','메뉴 관리'],['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']].map(([id,t])=>button('data-y5action="'+id+'"',t)).join('')+button('data-y5legacy','구버전으로 돌아가기')+'</div>';
     const links = utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+homeExtras+extra+
       (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+tools;
     if (rail._html!==links) {
@@ -241,17 +242,22 @@
   document.addEventListener('click',e=>{
     if (!active()) return;
     const b=e.target.closest('#y5Nav button,#y5Rail button');
-    if (!b) return;
+    if (!b) {
+      if (e.target.closest('[data-source],[data-ym-detail]')) sync();
+      return;
+    }
     const a=b.dataset;
-    if (a.y5action) document.getElementById(a.y5action)?.click();
-    else if ('y5legacy' in a) B.choose7('yg6-legacy');
+    if ('y5legacy' in a) B.choose7('yg6-legacy');
+    else if (a.y5action) document.getElementById(a.y5action)?.click();
     else if (a.y5room) room(a.y5room);
     else if (a.y5tab) go(a.y5tab);
     else if ('y5back' in a) back();
     else if ('y5settings' in a) Y.openSettings();
     else if ('y5find' in a) Y.loadMod('find',()=>$('#yfBtn')?.click());
-    else if ('y5news' in a) b.setAttribute('aria-expanded',String(body.classList.toggle('y5-news')));
-    else if ('y5more' in a) b.setAttribute('aria-expanded',String(body.classList.toggle('y5-tools')));
+    else if ('y5news' in a || 'y5more' in a) {
+      b.setAttribute('aria-expanded',String(body.classList.toggle('y5news' in a?'y5-news':'y5-tools')));
+      rail._html=null;
+    }
     else if ('y5map' in a) {body.classList.add('y5-town'); window.YgTown?.draw();
       const exit = document.createElement('button'); exit.id='y5Exit'; exit.type='button'; exit.textContent='오늘로 돌아가기';
       exit.onclick=()=>{body.classList.remove('y5-town');exit.remove();}; body.append(exit);}
@@ -266,5 +272,14 @@
     else if (!back()) return;
     e.preventDefault(); e.stopImmediatePropagation();
   },true);
-  Y.mods.yg5={go,back,route,set,off,step,sync,room,suspend};
+  // Keep table position and points. Show the source discrepancy on the affected value.
+  function goalDiff(row,format) {
+    const valid=x=>x!=null && String(x).trim()!=='' && Number.isInteger(+x);
+    if (!row || !valid(row.gf) || !valid(row.ga) || row.gf<0 || row.ga<0) return format(row?.gd);
+    const value=row.gf-row.ga, text=format(value);
+    if (!valid(row.gd) || +row.gd===value) return text;
+    const tip='득점 '+(+row.gf)+' − 실점 '+(+row.ga)+' = '+value+' · 순위표 원본 '+(+row.gd)+' 확인 필요';
+    return '<abbr tabindex="0" title="'+tip+'" aria-label="'+tip+'">'+text+'</abbr>';
+  }
+  Y.mods.yg5={go,back,room,route,set,off,step,sync,goalDiff,suspend};
 })(window.YG);
