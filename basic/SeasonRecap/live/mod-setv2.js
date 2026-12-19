@@ -124,6 +124,7 @@
     });
     if(extra.isConnected && !Q('.st-lookx'))extra.classList.add('sv-wide');
   }
+  let previewSeen=false;
   function mount(ov, hooks, goSec, query) {
     if (!ov.isConnected || ov.__sv || !ov.classList.contains('st-tabs')) return;
     const root=one(ov,'.st-box'),main=one(root,'.st-main'),q=one(root,'.st-q input'),esc=hooks.esc;
@@ -146,11 +147,26 @@
     main.appendChild(b);
     const title=document.createElement('div');title.className='sv-head';
     title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'권장 설정으로 복원</button>';
+    const preview=document.createElement('button'), pageTitle=one(title,'h2');
+    preview.type='button';preview.className='sv-btn';preview.textContent='첫 경기 미리 보기';
+    preview.dataset.svPreview='';preview.setAttribute('aria-haspopup','dialog');
+    const line=document.createElement('div');line.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+    pageTitle.replaceWith(line);line.append(pageTitle,preview);
+    function showPreview(auto) {
+      if(auto && (previewSeen||read('firstMatchPreview')==='1'))return;
+      hooks.loadMod('firstmatch',()=>{
+        if(!ov.isConnected||title.hidden||preview.hidden||document.querySelector('dialog[open]'))return;
+        if(!Y.mods.firstmatch?.open(ov,hooks.state))return;
+        previewSeen=true;
+        try{localStorage.setItem('yagobi.firstMatchPreview','1')}catch(_){}
+      });
+    }
+    preview.onclick=()=>showPreview(false);
     const home=document.createElement('div');home.className='sv-home';
     const hero=(k,tag,desc)=>'<button type="button" data-sv-go="'+k+'" class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+pitch(k==='fm')+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
     home.innerHTML='<div class="sv-duo">'+hero('web','야고비가 FM 위에 창을 따로 띄웁니다.','팬 채팅, 비서 자막, 선수 기록 판, 위쪽 정보창의 위치와 크기를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시합니다.','선수 기록 판의 열과 득점자 카드 등 표시할 항목을 골라요.')+'</div><p class="sv-tip">기본판 · AI를 쓰려면 야고비 설치·관리 → 판 바꾸기 → AI판을 선택해 주세요. 세이브·기록·Y코인·카드는 유지돼요.</p><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
     main.prepend(title,home);
-    const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,group:()=>current,go,jump,refresh,openResult:null};
+    const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,preview,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
     // Main settings and the in-match checklist share one owner and one event path.
     // Keep the old full editors as drill-downs, including the lab visibility checks.
@@ -283,10 +299,13 @@
       }
       if(api.onGroup)api.onGroup(k);
       refresh(); main.scrollTop=0;
-      if(focus)one(title,'h2').focus({preventScroll:true});
+      preview.hidden=k!=='web'&&!view;
+      if(focus)pageTitle.focus({preventScroll:true});
+      if(focus&&!preview.hidden)showPreview(true);
     }
     function jump(s,g) {
       const target=typeof s==='string'?one(root,s):s;
+      if(target===preview){go(board?'board':'web');preview.focus();return showPreview(false)}
       if(board&&target===board)return go('board',true);
       const owner=section(target);
       go(owner?.dataset.svOwner||g||'home');
@@ -328,6 +347,7 @@
     api.onGroup = k => { one(title,'[data-sv-reset]').hidden=k==='home'||k==='board'||(k==='fm'&&!one(root,'#st-infmset')); };
     const name=typeof goSec==='string'&&Object.hasOwn(legacy,goSec)?goSec:'';
     go(board&&name==='match'?'board':legacy[name]||'home');
+    if(name==='match'&&!query)showPreview(true);
     if(name==='about'||name==='tools')jump('[data-nshelp]','basic');
     else if(name==='lab')jump('#st-labf','advanced');
     else if(name==='fm')jump('[data-nsfm]','basic');
@@ -423,6 +443,7 @@
       };
       const desk=one(b,'.sv-board');
       if(desk)add('web','경기 오버레이 통합 설정','FM 안 빠른 설정 FM 위 표시 야고비 창 오버레이',desk,'22개 표시 항목');
+      add('web',api.preview.textContent,'오버레이 위치 표시 설정 득점 첫 경기에는 뭐가 뜰까요',api.preview,'경기 중과 득점 때의 배치');
       for(const n of many(b,'[data-sttxt]')){
         const own=section(n);
         if(!own||n.closest('#st-infmset,.st-fjhide')||own.closest('.sv-layout')||n.closest('[hidden]')&&n.closest('[hidden]')!==b)continue;
