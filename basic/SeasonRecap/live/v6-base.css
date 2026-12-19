@@ -1150,3 +1150,8 @@ html[data-theme=light] body.v6 .packpop.mompop .cb-kicker{color:#68400a!importan
   body.v6 #md-prog .mp .mp-ft>span{flex:none}
   body.v6 #md-prog .mp .mp-ft small::before{content:"↕ 스크롤로 세부 기록 보기";display:block;font-weight:700;font-size:13px;margin-bottom:2px;color:var(--ink,inherit)}
 }
+
+/* At the last row, let the controls scroll clear of the assistant and alerts. */
+@media(max-width:1366px),(max-height:720px){
+  body.v6 #main :is(#view-youth,#view-bingo).on{padding-bottom:clamp(112px,22vh,160px)!important;scroll-padding-bottom:120px}
+}
