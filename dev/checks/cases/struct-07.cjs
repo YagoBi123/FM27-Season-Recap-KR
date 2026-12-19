@@ -16,8 +16,9 @@ module.exports=async function(p,assert){
   assert.match(q.room,/기록|시즌 데이터/);
   assert.equal(q.custom,'matches');
   assert.equal(q.previous,'matches');
-  await p.locator('.yf-ov input').fill('위건');
-  await p.locator('.yf-it').filter({hasText:'위건'}).first().click();
+  // 7.1 TOP5 fxfind also lists each 위건 fixture; the club entry opens all matches with them.
+  await p.keyboard.press('Escape');
+  await p.evaluate(()=>window.YG.find._search('위건').find(x=>x.g==='경기 상대').go());
   await p.waitForSelector('#y7MatchLinks[open] .ml-row');
   assert.match(await p.locator('#y7MatchLinks').innerText(),/위건/);
   await p.keyboard.press('Escape');
