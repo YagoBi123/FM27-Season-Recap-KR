@@ -86,11 +86,7 @@ html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-
 html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-pass],[data-uiskin=claude-classic]) body.v6.yg5 #main {
   font-variant-numeric:tabular-nums;
 }
-html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-pass],[data-uiskin=claude-classic]) body.v6.yg5 #main :is(button,input,select,table,td,th,b,strong,.num) {
-  font-variant-numeric:tabular-nums!important;
-}
 html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-pass],[data-uiskin=claude-classic]) body.v6.yg5 #main :is(.y5-panel,.ym-hero,.ym-panel,.y5l-panel,.yd-num,.lh-card,.lb-card,.lb-tile,.lb-nums>div,.card:not(.paper),.kpi,.g61-panel,.lr-card,.lr-bcard,.mt-panel,.dk-card) {
-  border:1px solid var(--y5-edge-color)!important;
   border-radius:var(--y5-radius)!important;
 }
 html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-pass],[data-uiskin=claude-classic]) body.v6.yg5 #main :is(.y5-head>strong,.ym-panel>header h3,.y5l-h>strong,.lh-title>h3,.lb-card>h4,.card:not(.paper)>h3,.dk-card>h4,.mt-title,.g61-head,.lr-cap) {
@@ -99,10 +95,11 @@ html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-
   line-height:1.3;
 }
 /* 선수 아이콘이나 여러 줄짜리 조작 버튼에는 칩 크기를 적용하지 않는다. */
-html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-pass],[data-uiskin=claude-classic]) body.v6.yg5 #main :is(.yd-form>i,.ym-form>b,.mt-form>i,.ch-fm>i,.g61-form>b,.lr-form>b,.pill,.chip,.g61-tag,.dk-tag,.yz-chip) {
+html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-pass],[data-uiskin=claude-classic]) body.v6.yg5 #main :is(.yd-form>i,.ym-form>b,.mt-form>i,.ch-fm>i,.g61-form>b,.lr-form>b,.g61-tag,.dk-tag,.yz-chip) {
   box-sizing:border-box;
   height:var(--y5-chip)!important;
   padding-block:0!important;
+  white-space:nowrap;
   align-items:center;
   justify-content:center;
   line-height:calc(var(--y5-chip) - 2px)!important;
