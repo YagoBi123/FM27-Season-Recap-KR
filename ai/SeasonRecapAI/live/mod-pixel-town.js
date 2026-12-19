@@ -4171,6 +4171,12 @@ function attach(method){
       exit.title='감상 끝내기 (Esc)';root.appendChild(exit);
       root.dataset.zoom=body.style.zoom;fit();
       document.querySelector('.layout').before(root);
+      /* pt-stick-v1 (#320): the sticky header needs its own height (rooms, halls and reviews differ) */
+      /* pt-stick-v1 (#320): the room header sticks with its bottom 64px showing; the bar inside follows the scroll down to that strip,
+         so it stays on screen on short pages too. --pt-hh = the header's real height (rooms, halls and reviews differ). */
+      try{let hh=0,sy=-1,raf=0;const put=()=>{raf=0;if(!root.isConnected)return;const v=Math.max(0,Math.min(scrollY,hh-64))|0;if(v!==sy){sy=v;root.style.setProperty('--pt-sy',v+'px')}};
+        if(window.ResizeObserver)new ResizeObserver(()=>{if(!root.isConnected)return;hh=root.offsetHeight;root.style.setProperty('--pt-hh',hh+'px');sy=-1;put()}).observe(root);
+        addEventListener('scroll',()=>{if(!raf&&root.isConnected)raf=requestAnimationFrame(put)},{passive:true})}catch(_){}
       quiet11.mount();
       // The kiosk and room art share a sheet. Guard it from the first map
       // and ignore late failures from a previous mount.
