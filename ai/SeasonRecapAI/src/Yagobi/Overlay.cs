@@ -495,6 +495,9 @@ namespace Yagobi
             if (message == "ov:undo") { if (UndoAsked != null) UndoAsked(); else EndMove(); return; }
             if (message == "ov:movedone") { if (_moving && !_moveAck) return; /* goal-move-v2 */ EndMove(); return; }
             if (message == "ov:moving") { _moveAck = true; return; }
+            // ov-wake-v1 (jacob 12-19 BOL v LEY: 정보창·채팅 showed as empty light boxes; the page logged 'paint doc=hidden raf=0'):
+            //   a shown window whose page says it is hidden gets its web view switched off and on, which makes WebView2 paint again.
+            if (message == "ov:wake") { Wake(); return; }   // ov-wake-v2: logged, faster, and a window-level retry when the first switch did not help
             if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, up to 4 small spots), "ov:hot:" = none
             {
                 var list = new System.Collections.Generic.List<Rectangle>();
@@ -592,6 +595,30 @@ namespace Yagobi
         }
 
         // stall-ab-v1
+        private DateTime _wakeAt = DateTime.MinValue; private int _wakeRow, _wakeLogN;
+        [DllImport("user32.dll", EntryPoint = "ShowWindow")] private static extern bool ShowWin(IntPtr window, int command);
+        /// <summary>ov-wake-v2 (Fable S-1/S-2 on v1, jacob 12-19 "계속 이럴순없으니까 고쳐"): the page asks as soon as it turns hidden while it
+        /// should show (and again every 15 s while it stays hidden). Each wake logs what the host believed (≤30 lines a run). A wake within
+        /// 40 s of the last one means the last did not help: from the 2nd such wake in a row the whole window is hidden and shown again
+        /// (no activation) as well.</summary>
+        private void Wake()
+        {
+            if (!_shown || _muted || IsDisposed) return;
+            var now = DateTime.UtcNow; double since = (now - _wakeAt).TotalSeconds;
+            if (since < 4) return;
+            _wakeRow = since < 40 ? _wakeRow + 1 : 0; _wakeAt = now;
+            bool webVis = false, winVis = false, mainMin = false; double op = -1;
+            try { webVis = _web.Visible; winVis = IsWindowVisible(Handle); op = Opacity; mainMin = Main is Form mf && mf.WindowState == FormWindowState.Minimized; } catch (Exception) { }
+            bool deep = _wakeRow >= 1;
+            try
+            {
+                _web.Visible = false; _web.Visible = true;
+                if (deep) { ShowWin(Handle, 0); ShowWin(Handle, 4); /* SW_HIDE, SW_SHOWNOACTIVATE */ ApplyOpacity(); }
+            }
+            catch (Exception) { }
+            UiOp.Note(Kind + " wake (page said hidden)");
+            if (_wakeLogN++ < 30) YLog.Write("[ovwake] " + Kind + (deep ? " wake+window (again " + _wakeRow + ")" : " wake") + " · form " + (Visible ? "on" : "off") + " web " + (webVis ? "on" : "off") + " win " + (winVis ? "on" : "off") + " op " + op.ToString("0.00", CultureInfo.InvariantCulture) + " main " + (mainMin ? "min" : "up") + " fg " + (_fgOk ? "ok" : "no") + " at " + Left + "," + Top + " " + Width + "x" + Height);
+        }
         private bool _muted; private DateTime _sizeAt = DateTime.MinValue; private string _sizeHeld; private System.Windows.Forms.Timer _sizeTimer;
         internal bool Muted => _muted;
         /// <summary>keepnote: hide and keep the window (true), or let it show again and have its page say its size anew (false).</summary>

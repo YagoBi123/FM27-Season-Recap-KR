@@ -45,6 +45,7 @@ namespace SeasonReview
         internal static ConfigEntry<string> PanelSizeText;
         internal static ConfigEntry<bool> MidSeasonPopup;
         internal static ConfigEntry<bool> AchievementToasts;
+        internal static ConfigEntry<bool> CareerCheckToast;
         internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> InFmGoal;   // infm-goal-v1 (lab)
         internal static ConfigEntry<bool> InFmBar;    // infm-bar-v1 (lab)
@@ -161,6 +162,8 @@ namespace SeasonReview
                 "Open an interim review once at the midpoint of the season (1 January for seasons such as 2026/27, 1 July for calendar-year seasons). Requires AutoReport.");
             PanelArrowKeys = Config.Bind("Panel", "PanelArrowKeys", true,
                 "While the panel is open, Left/Right arrow keys turn the pages and Up/Down scroll. The game may also see these keys; set false if that gets in the way.");
+            CareerCheckToast = Config.Bind("Panel", "CareerCheckToast", true,
+                "Show a seven-second Yagobi check once per career load, even when the review panel is off.");
             AchievementToasts = Config.Bind("Panel", "AchievementToasts", true,
                 "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
             InFmCard = Config.Bind("Lab", "InFmCard", false,
@@ -455,6 +458,15 @@ namespace SeasonReview
                 context.LoadFromAssemblyPath(decoder);
             }
             _artworkDecoderLoaded = true;
+        }
+
+        /// <summary>
+        /// Small resource of its own so a load check never has to parse the entire report language.
+        /// </summary>
+        internal static Strings CheckStrings()
+        {
+            string code = string.Equals(Language.Value?.Trim(), "ko", StringComparison.OrdinalIgnoreCase) ? "ko" : "en";
+            return Strings.Parse(code, ReadEmbedded("check-" + code));
         }
 
         /// <summary>

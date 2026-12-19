@@ -952,6 +952,7 @@ namespace SeasonReview
             _ppBoard.style.right = new StyleLength(PpRightX);
             _ppBoard.style.top = new StyleLength(PpTopY);
             _ppBoard.style.width = new StyleLength(PpWidthNow * InFmCfg.ScaleFactor("pp"));
+            _ppBoard.style.maxHeight = new StyleLength(Length.Percent(100f));
             _ppBoard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
             _ppBoard.style.backgroundColor = new StyleColor(P4Stock ? CfgBg(PpBgTop, "pp") : look.Bg);
             _ppBoard.style.borderTopWidth = _ppBoard.style.borderRightWidth = _ppBoard.style.borderBottomWidth = new StyleFloat(1f);
@@ -976,6 +977,7 @@ namespace SeasonReview
             _ppHeaderBand = new VisualElement { pickingMode = PickingMode.Position };
             _ppHeaderBand.style.position = new StyleEnum<Position>(Position.Relative);
             _ppHeaderBand.style.height = new StyleLength(hdH);
+            _ppHeaderBand.style.flexShrink = 0f;
             _ppHeaderBand.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             _ppHeaderBand.style.alignItems = new StyleEnum<Align>(Align.Center);
             _ppHeaderBand.style.paddingRight = new StyleLength(PpMixUnit(8f, is720));
@@ -1022,12 +1024,18 @@ namespace SeasonReview
             _ppHeaderBand.Add(_ppMinPill);
             yield return ("pp", "BuildHeader");
 
-            _ppBodyWrap = new VisualElement { pickingMode = PickingMode.Ignore };
-            _ppBodyWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            // Compact board only. Keep the header and bench toggle outside the list.
+            var list = new ScrollView(ScrollViewMode.Vertical);
+            list.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            list.style.flexGrow = list.style.flexShrink = 1f;
+            list.style.minHeight = 0f;
+            list.contentContainer.style.width = new StyleLength(Length.Percent(100f));
+            _ppBodyWrap = list;
 
             Action<bool> onPpFold = f =>
             {
-                if (_ppBodyWrap != null) _ppBodyWrap.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);
+                P4Show(_ppBodyWrap, !f);
+                P4Show(_ppBenchBox, !f);
                 if (!f) _ppNextData = DateTime.MinValue;
             };
 
@@ -1428,7 +1436,7 @@ namespace SeasonReview
             // 5. Always-visible Collapsible Bench Footer (ReportPanel.InFmPpBench.cs)
             foreach (var step in BuildInFmPpBench(_ppBodyWrap, is720, minFs, tk)) yield return step;
 
-            if (_mvPp.Folded) _ppBodyWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            if (_mvPp.Folded) { P4Show(_ppBodyWrap, false); P4Show(_ppBenchBox, false); }
 
             _ppVisible = false; _ppAppliedCrestSlot = -1; _ppAppliedMvpFaceKey = null; _ppMvpRtToneCache = 0;
             _ppHeaderClubCache = _ppScoreCache = _ppVsCache = _ppMinCache = _ppMvpNameCache = _ppMvpRtCache = _ppMoreCache = _ppCrestIniCache = null;
@@ -2487,7 +2495,13 @@ namespace SeasonReview
             if (!on && _ppPending != null) { DropPpData(); _ppNextData = default; }
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;
-            if (!on) _mvPp.ClearHot();
+            if (!on)
+            {
+                _mvPp.ClearHot();
+                if (_pp4?.Hover != null && LiveMatch.CardNow is { } card && IsFullTimePeriod(card.Period))
+                    P4HoverReset(_pp4);
+                else P4HoverStop(_pp4);
+            }
             else InvalidateSubPlacement();
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }

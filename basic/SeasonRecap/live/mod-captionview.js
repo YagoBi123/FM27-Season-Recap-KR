@@ -100,7 +100,7 @@
     var nxLine = show && bsv && E && !capEmpty && !talk && E.k !== 'idle' && E.k !== 'move' ? coNxHtml(E) : '';
     var body = show ? coNums(talk ? capFirst(E.text) : capHead(capShort(E))) : '';
     // Keep nicknames and questions outside the number highlighter (e.g. O'Neil27).
-    if (show && E.reply) body = (hooks.capReply ? hooks.capReply(E) : '↳ 답장 ') + body;
+    if (show && E.reply) body = (hooks.capReply ? hooks.capReply(E) : '💬 팬 질문 · ') + body;
     var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + nmMeta + '</div><p>' + body + (bsv ? '' : coNext(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + nxLine + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
     root.classList.toggle('bsv', bsv);
     // capchat-v1: four styles; 'pin' is drawn in the fan chat panel instead (when that panel is on)

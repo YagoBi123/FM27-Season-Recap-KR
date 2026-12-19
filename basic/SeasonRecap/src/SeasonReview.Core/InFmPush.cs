@@ -381,6 +381,10 @@ namespace SeasonReview
             ui.TryAdd("thin", JsonSerializer.SerializeToElement(!flags.Contains("-thinhead")));
             ui.TryAdd("fmmodal", JsonSerializer.SerializeToElement(flags.Contains("fmmodal")));
             ui.TryAdd("bottom", JsonSerializer.SerializeToElement(flags.Contains("hidebottom")));
+            // A partial JSON may already have one half of the shared preference.
+            if (!QuickChild(pieces, "goal").TryGetValue("theirs", out var goalTheirs) &&
+                !QuickChild(pieces, "scorer").TryGetValue("theirs", out goalTheirs))
+                goalTheirs = JsonSerializer.SerializeToElement(!flags.Contains("-goaltheirs"));
             bool any = false;
             foreach (string key in QuickIds)
             {
@@ -394,6 +398,10 @@ namespace SeasonReview
                         pc.TryAdd("chip", JsonSerializer.SerializeToElement(flags.Contains("coinchip") && !flags.Contains("-coinchip")));
                         pc.TryAdd("cards", JsonSerializer.SerializeToElement(!flags.Contains("-coincards")));
                         pc.TryAdd("flash", JsonSerializer.SerializeToElement(!flags.Contains("-coinflash")));
+                        break;
+                    case "goal":
+                    case "scorer":
+                        pc.TryAdd("theirs", goalTheirs);
                         break;
                     case "subcard":
                         pc.TryAdd("theirs", JsonSerializer.SerializeToElement(!flags.Contains("-subtheirs")));

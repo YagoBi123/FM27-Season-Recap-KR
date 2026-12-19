@@ -565,6 +565,27 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
             return All.FirstOrDefault(name => Find(name) != null) ?? (AiApi.ReadyForAuto() ? "api" : null);
         }
 
+        // Read-only, once on load. Never launch a CLI, probe localhost or return any key material.
+        internal static string KeyIssue(bool automatic)
+        {
+            try
+            {
+                var settings = AiApi.Load();
+                var service = AiApi.Find(settings.Provider);
+                if (service == null)
+                {
+                    if (!automatic) return "check.provider";
+                    return All.Any(name => FindIn(name) != null) ? null : "check.auto";
+                }
+                string issue = AiApi.UrlFor(settings, service).Length == 0 ? "check.provider" :
+                    service.NeedsKey && AiApi.KeyFor(settings, service, out _) == null ? "check.key" : null;
+                // Auto prefers installed tools. A missing key for an unused fallback is harmless.
+                if (issue != null && automatic && All.Any(name => FindIn(name) != null)) return null;
+                return issue;
+            }
+            catch (Exception) { return "check.provider"; }
+        }
+
         /// <summary>Full path of the tool's program or script, or null when it is not installed.</summary>
         public static string Find(string name)
         {
