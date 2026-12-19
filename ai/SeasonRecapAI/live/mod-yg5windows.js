@@ -271,6 +271,7 @@
   });
   doc.addEventListener('visibilitychange',unblock);
   W.__y7Windows={message,visibility,held,miniPlace,fit:()=>{if(dim&&!held())send(dim);},sleep:fn=>{wake=fn;},
+    get bodyMax(){return enabled&&!mini&&+W.__ovMax>=300?Math.floor(W.__ovMax/(+W.__ovZ||1))-height:0;},
     deferFan:fn=>!!(fan=held()?fn:null),get active(){return enabled;}};
   refresh();
 })(window,document);

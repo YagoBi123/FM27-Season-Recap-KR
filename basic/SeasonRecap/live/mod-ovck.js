@@ -467,8 +467,8 @@
     host.innerHTML = html;
     lst = host.querySelector('.ovk');
     if (lst) {
-      var pill = host.querySelector('.ovk-pill'), mx = isOv ? +window.__ovMax : parseInt(host.style.maxHeight, 10);
-      if (mx >= 160) lst.style.maxHeight = Math.min(640, mx - (pill ? pill.offsetHeight : 0) - 4) + 'px';
+      var pill = host.querySelector('.ovk-pill'), mx = isOv ? window.__y7Windows?.bodyMax || +window.__ovMax : parseInt(host.style.maxHeight, 10);
+      if (mx >= (isOv ? 100 : 160)) lst.style.maxHeight = Math.min(640, mx - (pill ? pill.offsetHeight : 0) - 4) + 'px';
       lst.scrollTop = top;
       var btn = query && host.querySelector(query);
       if (btn) btn.focus({ preventScroll: true });
@@ -572,7 +572,8 @@
     if (S.open && S.useAt && Date.now() > Math.max((S.openAt || 0) + 25000, S.useAt + 15000)) { S.open = false; S.leftAt = 0; S.useAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
     if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }
-    if (root.__h !== html) { root.__h = html; paint(root, html); }
+    var cap = window.__y7Windows?.bodyMax;
+    if (root.__h !== html || S.cap !== cap) { S.cap = cap; root.__h = html; paint(root, html); }
     try { if (window.scrollY) window.scrollTo(0, 0); } catch (e) { }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(120, w) + 'x' + Math.max(24, h);
     if (msg !== S.sent) { S.sent = msg; send(msg); }
