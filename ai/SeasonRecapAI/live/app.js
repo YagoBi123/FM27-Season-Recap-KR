@@ -4231,15 +4231,21 @@
     }
   }
   function fixMonths(d) {
-    var by = {}; (d.squad || []).forEach(function (p) { by[p.id != null ? 'i' + p.id : 'n' + p.name] = p; });
-    (d.months || []).forEach(function (m) {
-      (m.players || []).forEach(function (x) {
-        if (!x || !x.rating) return;
-        var p = by[x.id != null ? 'i' + x.id : 'n' + x.name]; if (!p || !p.rating || !p.apps) { if (x.rating > 10) x.rating = null; return; }
-        var others = Math.max(0, p.apps - (x.apps || 0));
-        if (x.rating > 10 || x.rating * (x.apps || 0) > p.rating * p.apps - 3 * others + 0.05) x.rating = Math.round(p.rating * 100) / 100;
-      });
-    });
+    const by={}, key=p=>pdUid(p.id)+'|'+cleanName(p.name);
+    for (const p of d.squad||[]) {
+      const k=key(p);
+      by[k]=k in by ? null : p;
+    }
+    for (const m of d.months||[]) {
+      if (m.season&&m.season!==d.season || m.club&&m.club!==d.club) continue;
+      for (const x of m.players||[]) if (x?.rating) {
+        const p=by[key(x)], n=x.apps||0;
+        if (!p?.rating || !p.apps || n>p.apps) {
+          if (x.rating>10) x.rating=null;
+        } else if (x.rating>10 || x.rating*n>p.rating*p.apps-3*(p.apps-n)+.05)
+          x.rating=Math.round(p.rating*100)/100;
+      }
+    }
   }
   function monthMvp(m) {
     var list = (m.players || []).filter(function (p) { return p.rating; });
