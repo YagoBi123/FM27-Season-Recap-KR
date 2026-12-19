@@ -243,3 +243,48 @@ body.v6 #main #view-squad .pitch .prow.xy .pp.empty{background:var(--soft)!impor
 #y5Nav button:not([aria-current]){background:var(--st-deep)!important}
 #y5Nav button :is(small,svg){color:inherit!important}
 .yd-vs>div:nth-child(2),#y5Match .ym-score{background:var(--st-deep);box-shadow:0 0 0 4px var(--st-deep)}
+
+/* 상태색은 글자용으로 쓰고, 채운 표식에는 별도 바탕을 둔다. */
+body.v6{--win:#78edbc!important;--ok:var(--win)!important;--bad:#ffafb5!important;--loss:var(--bad)!important;--warn:#ffda8a!important}
+html[data-theme=light] body.v6{--win:#065338!important;--bad:#8a1b36!important;--warn:#704000!important}
+body.v6 .top .state .yq-n{background:#ae2838!important;color:white!important}
+#main .ch-bd>u{background:#284675!important;color:white!important}
+#main :is(.pp.empty,.trl-famr .c2,.tr-rooms small,.ach-tabs small,.gl-sc b,.lc-row small,.z0,.sg2.gone,.wr-cnt .z,.nw-r.none,.dk-hole i,.zn,.sc-tabs small,.ol-dates i,.ol-c-whistle i,.ol-foot,.yk-ex button,.lc-pin,.lc-snap,.sfa-chips button:disabled,.d10-btn:disabled,.xc-add:disabled,.ch6-fk button:disabled){opacity:1!important}
+#main :is(.ovr-cell .up,.yl>em.up,.ss-c.up,.val .good,.ybadge.s-u18,.ol-dates .rW,.d8p-li .rW,.d8p-ts .rW,.dk-tag.good,.ch-pl.al,.mt-good,.d10g-msg .ok){color:var(--win)!important}
+#main :is(.dk-suc.no em,.ch-pl.out,.ol-dates .rL,.need1 .bad,.lgx-chk>.n){color:var(--bad)!important}
+#main :is(.initials.yav,.pb-bar s){color:#050913!important}
+#main .h2h-f>.W{background:#116043!important;color:white!important}
+#main .h2h-f>.L,#main .pb-bar .zf-down{background:#90243b!important;color:white!important}
+#main .in-svg .dl{fill:var(--ink)!important}
+#main :is(.ol-pnav>span,.rv-bd>i,.md-go6,.xc-val,.rg,.trn-tip i,.lr-phead span,.cd-c.s,.cd-c.r){color:var(--ink)!important}
+:is(#main,.st-q) :is(input,textarea)::placeholder{color:var(--muted)!important;opacity:1}
+#main :is(.yk-ex .p,.mt-day,.lv-badge){background:var(--acc)!important;color:var(--on-acc)!important}
+#main :is(.lc-row.first,.lc-row.mine){background:linear-gradient(90deg,#9c185f,#60239f)}
+#main :is(.lc-pos,.lc-kick,.lc-foot,.lc-pin,.lc-snap,.ol-c-whistle i,.ol-card .ft button,.yz-lbl,.m-why,.yz-mini-c>span,.nl-board>header>*,.sgr-bar .on i){color:white!important}
+#main :is(.lc-pos,.ol-card .ft button,.yz-lbl,.yz-mini-c>span,.m-why,.nl-board>header,.sgr-bar .on i){background:#18263a!important}
+#main :is(.yz-chip.a,.g61-tag,h3 small .linkbtn,#marketCard){background:var(--soft)!important;color:var(--ink)!important}
+#main .ycab-plaque :is(.ycab-season,.ycab-sub,b){color:#fff0bb!important}
+#main .ycab-plaque{background:#452e19}
+#main :is(.ol-s-daily .ol-foot span,.ol-s-daily .ol-jump,.ks-cv.k-daily small){color:#392d25!important;opacity:1}
+#main .ol-dates button.on i{color:#302819!important}
+#main .ol-pnav button:disabled{opacity:1;color:white!important;background:#384458!important;border-style:dashed}
+#main .ol-c-whistle i{background:#972130}
+body.v6 .yb-deck .yb-grid :is(th,td){background:#142337!important;color:#eff8ff!important}
+#main .ycard :is(.yc-top,.yc-plate,.yc-st,.yc-foot),#main .ycard.empty{background:#101828da!important;border-radius:4px}
+#main .ycard :is(.yc-top,.yc-top>*,.yc-plate>*,.yc-st,.yc-st i,.yc-foot,.yc-foot *,.yc-medal),#main .ycard.empty>*{color:white!important;opacity:1!important}
+#main .dk-tag.warn{color:var(--warn)!important}
+#yqNav button:disabled{opacity:.86!important}
+#main .ol-s-daily :is(.ol-dl,.ol-secbar span,.ol-stand,.ol-by span+span,.ol-kpi>div>span,.ol-frm small,.ol-kv span,.ol-note,.ol-iby,.ol-cont){color:#453d35!important}
+#main .h2h-f .D{background:#43546c!important;color:white!important}
+body.v6.yg5{--y5-radius:var(--r);--acc:var(--st-lime)!important;--on-acc:var(--st-on)!important}
+html[data-theme=light] body.v6.yg5{--acc:#193c9b!important;--on-acc:white!important;--acc-t:#193c9b!important}
+body.v6 #main .sgr-bar button.on i{color:white!important}
+#main :is(.tr-rooms .on small,.gl-sc button.on b){opacity:1!important;color:inherit!important}
+
+#main :is(.yb-more,.lr-mast .lr-form b){color:white!important;background:var(--st-navy)!important}
+body.v6 .st-nav button.on :is(span,small){color:var(--st-on)!important}
+
+body.v6 #main .yz-mcb table :is(td,td b){color:var(--ink)!important;background:var(--panel)!important}
+#main .gx5-heatrow>b{color:var(--ink)!important;background:var(--soft)!important}
+body.v6 #main :is(.pm-lg-h,.pm-lg-h h2,.pm-lg-h small,.pm-lg-h span){background:var(--st-navy)!important;color:#fff!important}
+html[data-theme=light] .st-q input{--muted:#33466e;background:#eff3ff!important;color:#0c193d!important}

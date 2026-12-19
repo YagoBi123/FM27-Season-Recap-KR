@@ -11,7 +11,7 @@
       "panel": "#182344",
       "soft": "#22305a",
       "line": "#465b8b",
-      "faint": "#a8bae1",
+      "faint": "#b4c4ec",
       "muted": "#c4d3f5",
       "ink": "#f6f9ff"
     },
@@ -31,7 +31,7 @@
       "panel": "#ffffff",
       "soft": "#eff3ff",
       "line": "#adbfdf",
-      "faint": "#47597d",
+      "faint": "#394d73",
       "muted": "#33466e",
       "ink": "#0c193d"
     }
