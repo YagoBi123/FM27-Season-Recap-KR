@@ -715,7 +715,7 @@ namespace SeasonReview
             }
         }
 
-        private void RxLineupField(VisualElement parent, string title, Pitch pitch, Pitch other)
+        private void RxLineupField(VisualElement parent, string title, Pitch pitch, Pitch other, bool grow = false)
         {
             if (pitch == null) { RxEmpty(RxCard(parent, title)); return; }
             bool same = other != null && other.Lines.Count == pitch.Lines.Count &&
@@ -723,6 +723,7 @@ namespace SeasonReview
             var card = RxCard(parent, title, 0f, same ? "다른 자리 강조" : null);
             var field = new VisualElement();
             card.Add(field);
+            if (grow) { card.style.flexGrow = new StyleFloat(1f); field.style.flexGrow = new StyleFloat(1f); }   // rcx-fill-v2
             for (int i = 0; i < pitch.Lines.Count; ++i)
             {
                 var team = pitch.Lines[i].OrderBy(s => s.X).ToArray();
@@ -734,6 +735,7 @@ namespace SeasonReview
                 var line = RxLine(field, (_rxGraphics ? 100f : density) * Math.Max(1f, TextScale));
                 line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
                 if (!_rxGraphics) line.style.alignItems = new StyleEnum<Align>(Align.Center);
+                if (grow) line.style.flexGrow = new StyleFloat(1f);
                 line.style.backgroundColor = new StyleColor(_rxGraphics ? i%2 == 0 ? PitchStripeA : PitchStripeB :
                     Color.Lerp(RxSurface.TitleBg, SeasonInk("good"), i%2 == 0 ? .08f : .05f));
                 bool mid = i == pitch.Lines.Count / 2;
@@ -817,21 +819,25 @@ namespace SeasonReview
             var chosen = pitches.FirstOrDefault(p => (p.Caption ?? "").Contains("베스트") ||
                 (p.Caption ?? "").IndexOf("best", StringComparison.OrdinalIgnoreCase) >= 0) ?? pitches.FirstOrDefault();
             var split = RxLine(host, 0f, RxGap);
+            bool fill = RxFillPage(host, split);
             var main = RxStack(split, 2.5f);
             bool paired = BookWidth >= (chosen == null ? 740f : 1000f) && players.Length > 15;
             var grid = RxLine(main);
+            if (fill) { grid.style.flexGrow = new StyleFloat(1f); grid.style.alignItems = new StyleEnum<Align>(Align.Stretch); }
             int count = paired ? (players.Length + 1) / 2 : players.Length;
             for (int part = 0; part < (paired ? 2 : 1); part++)
             {
                 int start = part * count, end = Math.Min(start + count, players.Length);
                 var lane = RxStack(grid, 1f, part == 0 ? 0f : RxGap);
                 var card = RxCard(lane, part == 0 ? "선수단 전체" : "선수단 · 계속", 0f, $"출전순  {start+1}–{end}");
+                if (fill) card.style.flexGrow = new StyleFloat(1f);
                 for (int i = start - 1; i < end; ++i)
                 {
                     bool head = i < start;
                     var p = head ? null : players[i];
                     bool pick = selected == p;
                     var line = RxLedgerLine(card, i - start, pick);
+                    if (fill && !head) RxGrowRow(line);
                     var ink = pick ? SeasonGold : head ? DimColor : TextColor;
                     BookCell(line, head ? "선수" : p.Name, 3.75f, false, ink, !head);
                     BookCell(line, head ? "출전" : p.Appearances.ToString(), .85f, true, ink);
@@ -895,7 +901,7 @@ namespace SeasonReview
             if (chosen != null)
             {
                 var side = BookWidth >= 850 ? RxStack(split, 1f, RxGap) : main;
-                RxLineupField(side, chosen.Caption ?? "선발 배치", chosen, null);
+                RxLineupField(side, chosen.Caption ?? "선발 배치", chosen, null, fill && side != main);
             }
             if (rated.Length > 0)
                 RxLabel(RxLine(main, RxRow), $"막대는 출전 시간   ·   ▲▼ 평점 보유 선수 {rated.Length}명 평균 {mean:0.00} 대비", 12f, DimColor);
