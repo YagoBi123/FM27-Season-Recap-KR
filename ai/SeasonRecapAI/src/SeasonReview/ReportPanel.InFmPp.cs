@@ -619,7 +619,10 @@ namespace SeasonReview
             data.CopyDetail(det);
             // Existing club-scoped tactics cache only. No new request or FM binding.
             if (data.Four && viewOurs && _pp4?.Tab == 1 && !data.Held)
+            {
                 data.PossessionJson = MyTactic.Json;
+                MyTactic.AskDaily();   // pp-form-fb-v1: the board's 포메이션 tab wants FM's 공 소유 시 sample: read 내 전술 once per game day (never in a match)
+            }
             data.NextAt = _ppNextData;
             if (data.Four)
             {
