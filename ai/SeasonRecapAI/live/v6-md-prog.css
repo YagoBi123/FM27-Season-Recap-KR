@@ -1,22 +1,30 @@
-#md-prog .mp-hd{background:linear-gradient(90deg,#18396b,#101e39 40%,#101e39 60%,#623248)!important;color:#f4f8ff}
-#md-prog .mp-hd :is(small,em){color:#d0def2}
+#md-prog{--mp-base:var(--panel);--mp-ink:var(--ink);--mp-sub:color-mix(in srgb,var(--mp-ink) 85%,var(--mp-base))}
+html[data-theme=light] #md-prog{--mp-base:var(--ink);--mp-ink:var(--panel)}
+#md-prog .mp{background:var(--bg);color:var(--ink);border-color:var(--line)}
+#md-prog .mp-hd{background:linear-gradient(90deg,color-mix(in srgb,var(--mp-base) 72%,var(--uic9_13_2,#4c8dff)),var(--mp-base) 40% 60%,color-mix(in srgb,var(--mp-base) 72%,var(--bad)))!important;color:var(--mp-ink)}
+#md-prog .mp-hd :is(small,em){color:var(--mp-sub)}
 #md-prog .mp-hd .mp-mid small{letter-spacing:1px}
 #md-prog .mp-t b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(17px,1.3vw,22px)}
-#md-prog .mp-cards>div{background:#16243e;color:#f4f8ff}
-#md-prog .mp-cards .gold{background:linear-gradient(160deg,#49381c,#182338)}
-#md-prog .mp-cards :is(small,em){color:#cbdaf1}
+#md-prog .mp-cards>div{background:var(--mp-base);color:var(--mp-ink)}
+#md-prog .mp-cards .gold{background:linear-gradient(160deg,color-mix(in srgb,var(--mp-base) 84%,#f5b93a),var(--mp-base))}
+#md-prog .mp-cards :is(small,em){color:var(--mp-sub)}
 #md-prog .mp-cards .gold small{color:#ffe092}
 #md-prog :is(.mp-f,.mp-calls,.mp-h2h) i{color:white;background:#52617a;padding-inline:3px}
 #md-prog :is(.mp-f,.mp-calls,.mp-h2h) i.fw{background:#076849}
 #md-prog :is(.mp-f,.mp-calls,.mp-h2h) i.fl{background:#a22440}
 #md-prog .mp :is(.mp-cards,.mp-hd) :is(small,em,i){font-size:13px}
-html[data-theme=light] #md-prog .mp :is(.ys-one,.ys-cd,.ys-strip,.ys-one h4,.ys-one b,.mp-ft small){color:#182c4c!important}
-html[data-theme=light] #md-prog .mp :is(.ys-one,.ys-cd){background:#fff!important}
-html[data-theme=light] #md-prog .mp .ys-one :is(.ys-pos,.ys-sw small,.ys-why,.ys-note){color:#334e70}
-html[data-theme=light] #md-prog .mp-body section{background:#f1f5fd;color:#192c49;border-color:#ccd7e9}
-html[data-theme=light] #md-prog .mp-body :is(.mp-bar b,.mp-bar em,h5,small,.mp-no){color:#395273}
-html[data-theme=light] #md-prog .mp-body h4 .op{color:#9a1c37}
+html[data-theme=light] #md-prog .mp :is(.ys-one,.ys-cd,.ys-strip,.ys-one h4,.ys-one b,.mp-ft small){color:var(--ink)!important}
+html[data-theme=light] #md-prog .mp :is(.ys-one,.ys-cd){background:var(--panel)!important}
+html[data-theme=light] #md-prog .mp .ys-one :is(.ys-pos,.ys-sw small,.ys-why,.ys-note){color:var(--muted)}
+#md-prog .mp-body section{background:var(--panel);color:var(--ink);border-color:var(--line)}
+#md-prog .mp-body :is(.mp-bar b,.mp-bar em,h5,small,.mp-no,.mp-who em),#md-prog .mp-ft small{color:var(--muted)}
+#md-prog .mp-body .mp-bar b.hi{color:var(--ink)}
+html[data-theme=light] #md-prog .mp-who span{color:var(--warn)}
+#md-prog .mp-ybs{background:var(--mp-base)!important;color:var(--mp-ink)}
+#md-prog .mp-ybs :is(.fpt-box,.fpt-hd small){background:none!important;color:var(--mp-ink)!important}
+#md-prog .mp-ybs :is(.ybx-6r,.fpt-t em,small,.ybx-mdl){color:var(--mp-sub)}
+html[data-theme=light] #md-prog .mp-body h4 .op{color:color-mix(in srgb,var(--bad) 60%,var(--ink))}
 #md-prog .mp-tzt em{color:#40546c}
 html:not([data-theme=light]) #md-prog .ys-cd :is(.ys-sec.r,.bd){color:#ff9fa6}
-html[data-theme=light] #md-prog .mp .mp-ft{background:#f1f5fd;border-radius:8px;padding:8px 12px}
+html[data-theme=light] #md-prog .mp .mp-ft{background:var(--soft);border-radius:8px;padding:8px 12px}
 @media (max-width:900px){.mp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-body{grid-template-columns:1fr}.mp-hd{grid-template-columns:1fr;text-align:center}.mp-t,.mp-t.op{flex-direction:row;text-align:left}}
