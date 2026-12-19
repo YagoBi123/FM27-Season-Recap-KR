@@ -1113,7 +1113,7 @@ html.ypt200 #ptWorldBook{
 }
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7025}
+html.ypt200{--pt-ready:7026}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook{
  & .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}

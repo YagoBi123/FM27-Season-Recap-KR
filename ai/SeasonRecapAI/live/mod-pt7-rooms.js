@@ -289,7 +289,7 @@
   }
   function flip(){
     native=!native;
-    paint();
+    paint();YgTown.draw();
     window.scrollTo(0,0);if(layout)layout.scrollTop=0;
     if(native)returnBtn.focus({preventScroll:true})
   }
@@ -412,11 +412,14 @@
     }
     const html=({game:match,market,story:lounge,cards,lobby:record,ach:achievements,youth:academy,fans}[key]||team)(d);
     if(html===box._html)return;
-    const pos=box.querySelector('.p7-scroll')?.scrollTop||0,a=document.activeElement;
+    const pos=box._scrollY||0,a=document.activeElement;
     const active=box.contains(a)?a?.dataset.p7:null,cls=a?.className;
     box.innerHTML=box._html=html;box.dataset.page=key;
     const scroll=box.querySelector('.p7-scroll');
-    if(scroll)scroll.scrollTop=pos;
+    if(scroll){
+      scroll.onscroll=()=>{if(scroll.isConnected&&box?.contains(scroll))box._scrollY=scroll.scrollTop};
+      if(pos)scroll.scrollTop=pos
+    }else box._scrollY=0;
     if(active){
       const target=[...box.querySelectorAll('[data-p7]')].find(b=>b.dataset.p7===active&&b.className===cls);
       target?.focus({preventScroll:true});
@@ -424,11 +427,20 @@
     }
   }
   let sizes,layout,focusedKey='',pagesY=new Map();
+  // Remember offsets while scrolling, before any route teardown. A new view starts at zero.
+  let lastY=0;
+  function remember(){
+    if(!layout||!focusedKey||body.classList.contains('y5-town'))return;
+    lastY=layout.scrollTop;
+    pagesY.set(focusedKey,lastY)
+  }
   function bounds(r){
     const dock=$('#pt7Dock'),header=$('header.top'),rail=$('#y5Rail'),wrap=$('body>.layout');
     if(!dock||!header||!rail||!wrap)return;
     if(!sizes||layout!==wrap){
-      sizes?.disconnect();layout=wrap;
+      sizes?.disconnect();layout?.removeEventListener('scroll',remember);
+      layout=wrap;lastY=0;
+      layout.addEventListener('scroll',remember,{passive:true});
       sizes=new ResizeObserver(()=>{
         if(!dock.isConnected||!body.classList.contains('pt7')||body.classList.contains('y5-town'))return;
         // All measurements share the same zoom. Only the content pane scrolls.
@@ -441,13 +453,15 @@
       for(const el of [header,dock,rail,document.documentElement])sizes.observe(el)
     }
     if(focusedKey!==r.key){
-      if(focusedKey)pagesY.set(focusedKey,layout.scrollTop);
       focusedKey=r.key;
-      requestAnimationFrame(()=>{if(layout&&focusedKey===r.key)layout.scrollTop=pagesY.get(r.key)||0})
+      const y=pagesY.get(r.key)||0;
+      if(y||lastY)requestAnimationFrame(()=>{
+        if(layout&&focusedKey===r.key&&!body.classList.contains('y5-town'))layout.scrollTop=lastY=y
+      })
     }
   }
   function free(){
-    sizes?.disconnect();sizes=null;
+    sizes?.disconnect();sizes=null;layout?.removeEventListener('scroll',remember);lastY=0;
     layout?.style.removeProperty('--p7-available');layout?.style.removeProperty('--p7-room');
     layout=null;focusedKey='';pagesY.clear()
   }
@@ -466,7 +480,7 @@
     if(!enabled()&&['duo','notes','past','collectpage','cup'].includes(sub))sub='';
     if(!link){
       const css=link=document.createElement('link');
-      css.rel='stylesheet';css.href='/v6-pt7-rooms.css?v=7025';
+      css.rel='stylesheet';css.href='/v6-pt7-rooms.css?v=7026';
       css.onload=()=>{if(css===link){ready=true;YgTown.draw()}};
       css.onerror=()=>{if(css===link)off()};
       document.head.append(css)
