@@ -609,8 +609,10 @@ namespace SeasonReview
                 section.Add(new Paragraph { Text = ko ? "6월 만료 인원·주급 합계 모름" : "June expiries and weekly wages unknown" });
                 return;
             }
-            var july = new DateTime(date.Year, 7, 1);
-            if (date > july) july = july.AddYears(1);
+            // sp-fix (Fable 12-19 ④): calendar-year leagues (season "2029") turn over on 1 January, not 1 July.
+            bool cal = System.Text.RegularExpressions.Regex.IsMatch((_d.Season ?? "").Trim(), @"^\d{4}$");
+            var july = cal ? new DateTime(date.Year + 1, 1, 1) : new DateTime(date.Year, 7, 1);
+            if (!cal && date > july) july = july.AddYears(1);
             bool Known(PlayerSeason p) => p.ContractEnd is DateTime end && end.Year > 1 && end.Date >= date;
             string CountLine(string label, List<PlayerSeason> players)
             {
@@ -623,7 +625,7 @@ namespace SeasonReview
                 squad.Where(p => p.PositionLine >= line.From && p.PositionLine <= line.To).ToList())).ToList();
             var other = squad.Where(p => p.PositionLine < 0 || p.PositionLine > 5).ToList();
             if (other.Count > 0) counts.Add(CountLine(ko ? "자리 미확인" : "Unassigned", other));
-            var label = ko ? $"지금 → {N(july.Year)}년 7월 1일 잔류" : $"Now → 1 July {N(july.Year)}";
+            var label = cal ? (ko ? $"지금 → {N(july.Year)}년 1월 1일 잔류" : $"Now → 1 January {N(july.Year)}") : ko ? $"지금 → {N(july.Year)}년 7월 1일 잔류" : $"Now → 1 July {N(july.Year)}";
             var unknown = squad.Any(p => !Known(p)) ? (ko ? " · ? 계약 확인 필요" : " · ? check contract") : "";
             section.Add(new Paragraph { Text = label + " · " + string.Join(" · ", counts) + unknown });
 
@@ -637,8 +639,8 @@ namespace SeasonReview
             var wages = JuneWeeklyWages(ending);
             var prefix = squad.Any(p => !Known(p)) ? (ko ? "확인된 " : "Confirmed ") : "";
             section.Add(new Paragraph { Text = prefix + (ko
-                ? $"6월 만료 {N(ending.Count)}명 · 주급 합계 {wages}"
-                : $"June expiries {N(ending.Count)} · Weekly wages {wages}") });
+                ? $"{(cal ? "12월" : "6월")} 만료 {N(ending.Count)}명 · 주급 합계 {wages}"
+                : $"{(cal ? "December" : "June")} expiries {N(ending.Count)} · Weekly wages {wages}") });
         }
 
         private ReportSection Outlook()

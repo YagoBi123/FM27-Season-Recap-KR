@@ -18,7 +18,10 @@
   function ln(n) { return Y.lastName ? Y.lastName(n) : String(n || '').split(' ').slice(-1)[0]; }
   function dkPos(p) { try { return Y.dkPos(p); } catch (e) { return 'CM'; } }
   function key(d) { return Y.careerKey(d, 'nsplan'); }
-  function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.v = 1; s.pins = s.pins || {}; s.keep = s.keep || {}; s.sell = s.sell || {}; s.pro = s.pro || {}; s.add = s.add || []; s.done = s.done || {}; s.shapes = Array.isArray(s.shapes) ? s.shapes.slice(0, 8) : []; return s; }
+  function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.v = 1; s.pins = s.pins || {}; s.keep = s.keep || {}; s.sell = s.sell || {}; s.pro = s.pro || {}; s.add = s.add || []; s.done = s.done || {}; s.shapes = Array.isArray(s.shapes) ? s.shapes.slice(0, 8) : []; nrefAll(s); return s; }
+  // sp-fix: refs saved before 12-19 carried the age (["bio",n,club,age]) → fold them to ["bio",n,club]
+  function nref(r) { if (typeof r !== 'string' || r.indexOf('["bio"') !== 0) return r; try { var a = JSON.parse(r); return a.length > 3 ? JSON.stringify(a.slice(0, 3)) : r; } catch (e) { return r; } }
+  function nrefAll(s) { s.add.forEach(function (a) { if (a && a.ref) a.ref = nref(a.ref); }); Object.keys(s.pins).forEach(function (f) { var P = s.pins[f] || {}; Object.keys(P).forEach(function (k) { if (Array.isArray(P[k])) P[k] = P[k].map(nref); }); }); }
   function save(d, s) { Y.saveJson(key(d), s); }
 
   // ── the season being planned ─────────────────────────────
@@ -129,7 +132,7 @@
     var n = cn(p.name || p.n || ''), id = String(p.id == null ? '' : p.id).trim(), club = String(p.club || '').trim();
     if (!n) return '';
     if (id && id !== '0') return JSON.stringify(['id', id, n]);
-    return club && +p.age > 0 ? JSON.stringify(['bio', n, club, +p.age]) : '';
+    return club ? JSON.stringify(['bio', n, club]) : '';   // sp-fix (Fable 12-19 ②): no age in the key, a birthday must not make a second man
   }
   function publicPlayer(pl) {
     var p = pl.raw || pl;
@@ -432,7 +435,7 @@
     t = t.replace(/^[£₩]\s*/, '').replace(/원$/, '').trim();
     if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\s*(?:[kmb]|[억만천](?:\s*[\d.,]+\s*[만천]?)*)?)$/i.test(t)) return null;
     if (/^0+(?:\.0+)?$/.test(t)) return 0;
-    return whole(Y.parseMoney(t));
+    var pv = Y.parseMoney(t); return whole(pv == null || !isFinite(+pv) ? pv : Math.round(+pv));   // sp-fix (Fable ⑥)
   }
   function finance(d, L) {
     var m = d.market || {}, S = L.S;
@@ -495,12 +498,12 @@
     var room = f.wages == null || f.cap == null ? null : f.cap - f.wages;
     var left = range(f.min, f.max, f), spent = range(f.feesMin, f.feesMax, f);
     return '<section class="sp-panel sp-account"><div class="sp-between"><b>💷 이 계획대로면</b><small>' + (f.next ? '다음 시즌' : '이번 시즌 대체') + ' 이적 예산</small></div>' +
-      '<div class="sp-between sp-main"><strong>' + cash(f.budget, f) + '</strong><b class="' + (f.min < 0 ? 'sp-red' : 'sp-green') + '">잔액 ' + left + '</b></div>' +
+      '<div class="sp-between sp-main"><strong class="' + (f.min == null ? '' : f.min < 0 ? 'sp-red' : 'sp-green') + '">남는 돈 ' + left + '</strong><b class="sp-mute">예산 ' + cash(f.budget, f) + '</b></div>' +
       meter(f.feesMin, f.feesMax, f.budget == null ? null : f.budget + f.sales) +
       '<small>− 영입 ' + f.buys + '명 ' + spent + '　+ 매각 입력분 ' + cash(f.sales,f) + '</small>' +
-      '<small>' + (f.unknownFees ? '몸값 범위 모름 ' + f.unknownFees + '명' : '빗금은 몸값 범위 · 세로선은 가용액') + (f.sold > f.paidSales ? ' · 매각가 미입력 ' + (f.sold-f.paidSales) + '명' : '') + '</small></section>' +
+      '<small>' + (f.unknownFees ? '몸값 범위 모름 ' + f.unknownFees + '명' : '막대 = 영입 몸값 (빗금은 범위) · 세로선 = 쓸 수 있는 돈') + (f.sold > f.paidSales ? ' · 매각가 미입력 ' + (f.sold-f.paidSales) + '명' : '') + '</small></section>' +
       '<section class="sp-panel sp-account"><div class="sp-between"><b>계획 인원 ' + f.count + '명 · 주급</b><small>' + (f.capNext ? '다음 시즌' : '이번 시즌 대체') + ' 한도 ' + cash(f.cap,f) + '</small></div>' +
-      '<div class="sp-between sp-main"><strong>' + cash(f.wages,f) + '</strong><b class="' + (room < 0 ? 'sp-red' : 'sp-green') + '">' + (room < 0 ? '초과 ' + cash(-room,f) : '여유 ' + cash(room,f)) + '</b></div>' +
+      '<div class="sp-between sp-main"><strong>' + (f.wages == null && f.unknownWages && f.partial != null ? cash(f.partial,f) + ' <small>+ ' + f.unknownWages + '명 모름</small>' : cash(f.wages,f)) + '</strong><b class="' + (room == null ? 'sp-mute' : room < 0 ? 'sp-red' : 'sp-green') + '">' + (room == null ? '여유 모름' : room < 0 ? '초과 ' + cash(-room,f) : '여유 ' + cash(room,f)) + '</b></div>' +
       meter(f.wages, f.wages, f.cap) + '<small>재계약 ' + f.kept + '명 · 인상분 +' + cash(f.raises,f) + ' · 영입은 현 소속팀 주급</small>' +
       '<small>' + (f.unknownWages ? '주급 모름 ' + f.unknownWages + '명 · 확인분 ' + cash(f.partial,f) : '이 명단만 계산 · 계약금과 성과급 제외') + '</small></section>';
   }
@@ -557,7 +560,7 @@
     var ref = identity(p);
     return '<div class="sp-cand" data-sp-candidate="' + esc(p.name) + '"><div class="sp-grade" title="지금 주전감 · ' + esc(sc) + '"><b>' + esc(grade) + '</b><small>' + sc + '</small></div>' +
       '<div class="sp-who"><b>' + esc(p.name) + '</b><small>' + esc(info) + '</small><small class="sp-quote">' + valueText(p,F) + ' · 주급 ' + wageOf(p,F) + '</small></div>' +
-      (ref && !full ? spButton('data-sp-buy', k + ':' + index, '+ 가정', 'buy', p.name + ' 영입 가정 · ' + ko(k)) : '<small>' + (full ? '배치 가득' : '신원 확인') + '</small>') + '</div>';
+      (ref && !full ? spButton('data-sp-buy', k + ':' + index, '+ 영입 가정', 'buy', p.name + ' 영입 가정 · ' + ko(k)) : '<small>' + (full ? '배치 가득' : '신원 확인') + '</small>') + '</div>';
   }
   function card(d, L, base, f, r, assigned, board) {
     var k = r.k, current = countsFor(k,base.stay.concat(base.go)), july = countsFor(k, base.stay);
@@ -661,7 +664,7 @@
         .filter(function (v) { return v && v >= today && +v.slice(0,4) === P.tg.y; }).sort()[0];
     if (close && close >= today) add(close,'시장 마감','확인된 날짜');
     events.sort(function (a,b) { return a.date.localeCompare(b.date); });
-    return '<div class="sp-cal"><section class="sp-panel"><div class="sp-between sp-title"><h3>여름 일정표</h3><small>확인된 일정순 · 시장 마감일 ' + (close || '모름') + '</small></div>' +
+    return '<div class="sp-cal"><section class="sp-panel"><div class="sp-between sp-title"><h3>' + (P.tg.cal ? '겨울 일정표' : '여름 일정표') + '</h3><small>확인된 일정순 · 시장 마감일 ' + (close || '모름') + '</small></div>' +
       '<div class="sp-road">' + events.map(function (v) {
         return '<div><b>' + v.date.slice(5).replace('-','.') + '</b><i></i><strong>' + esc(v.title) + '</strong><small>' + esc(v.sub) + '</small></div>';
       }).join('') + '</div>' + (days == null ? '<p>유스 합류일 모름</p>' : '') + '</section><div class="sp-stack">' +
@@ -853,10 +856,10 @@
     return '<div class="ns-main n1"><div class="ns-col">' + TD + P + GO + RU + PO + '</div></div>';
   }
   // bo-now-v1 (GPT 개선안 + Fable 12-09): two tabs — 지금 시즌 (mod-nspnow.js, loaded when it opens) · 다음 시즌 준비 (this board).
-  function tabOf(d) { return UI.tab || 'next'; }
+  function tabOf(d) { return UI.tab || (d.seasonComplete || target(d).pre ? 'next' : 'now'); }   // sp-fix (Fable ⑨): mid-season opens 지금 시즌 like before
   function tabs(d) {
     var t = tabOf(d), b = function (k, l) { return '<button type="button" class="' + (t === k ? 'on' : '') + '" data-nstab="' + k + '">' + l + '</button>'; };
-    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', '여름 계획 (' + esc(target(d).lab) + ')') + '</div>';
+    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', (target(d).cal ? '다음 시즌 계획 (' : '여름 계획 (') + esc(target(d).lab) + ')') + '</div>';
   }
   function html(d) {
     if (tabOf(d) === 'now') {
@@ -1105,7 +1108,7 @@
 #view-nsp .sp-root small{font-size:.92em;color:var(--sp-muted);font-weight:500;line-height:1.38}
 #view-nsp .sp-root b{font-weight:720}
 #view-nsp .sp-root .sp-green{color:color-mix(in srgb,var(--ok,#58d4b5) 75%,var(--sp-fg))}
-#view-nsp .sp-root .sp-red{color:color-mix(in srgb,var(--bad,#ff827f) 75%,var(--sp-fg))}
+#view-nsp .sp-root .sp-mute{color:var(--sp-muted,var(--faint))}#view-nsp .sp-root .sp-red{color:color-mix(in srgb,var(--bad,#ff827f) 75%,var(--sp-fg))}
 #view-nsp .sp-root .sp-amber{color:color-mix(in srgb,var(--warn,#ffc064) 72%,var(--sp-fg))}
 #view-nsp :is(.sp-nav,.sp-subtabs,.sp-between,.sp-actions,.sp-change,.sp-pins,.sp-person,.sp-edit){display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
 #view-nsp :is(.sp-nav,.sp-between,.sp-person){justify-content:space-between}
@@ -1155,7 +1158,7 @@
 #view-nsp .sp-who b{font-size:1.02em}
 #view-nsp .sp-who .sp-quote{color:var(--sp-fg);font-variant-numeric:tabular-nums}
 #view-nsp .sp-pins{padding:.5em}
-#view-nsp .sp-summary{position:sticky;bottom:6px;z-index:5;gap:6px;border-radius:9px;background:#112036;color:#fff;border:1px solid #526277;box-shadow:0 -5px 16px #0002;font-variant-numeric:tabular-nums}
+#view-nsp .sp-summary{position:relative;margin-top:8px;z-index:1;gap:6px;border-radius:9px;background:#112036;color:#fff;border:1px solid #526277;box-shadow:0 -5px 16px #0002;font-variant-numeric:tabular-nums}
 #view-nsp .sp-summary>div{padding:.7em var(--sp-pad);display:flex;align-items:center;justify-content:space-between;gap:.4em;flex-wrap:wrap}
 #view-nsp .sp-summary>div+div{border-left:1px solid #526277}
 #view-nsp .sp-summary .risk{background:#71243e}
