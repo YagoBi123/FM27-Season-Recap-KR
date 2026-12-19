@@ -69,7 +69,7 @@
     const color=/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'var(--y5-accent)';
     return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong>'+overlay+'</header>'+
       '<div class="ym-pair">'+team(left)+'<div class="ym-score"><strong>'+score+'</strong><span>'+label(tm)+'</span></div>'+team(right)+'</div>'+
-      '<footer><span>'+sub+'</span>'+(finished&&other?'<button type="button" data-ym-report>경기 결과 · 리포트 ↗</button>':'')+'<button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
+      '<footer><span>'+sub+'</span>'+(!m&&!schedule&&g.date&&Y.mods.fanchat?.ybLink?.(d)?'<button type="button" data-ym-bet>🎫 YagoBet ↗</button>':'')+(finished&&other?'<button type="button" data-ym-report>경기 결과 · 리포트 ↗</button>':'')+'<button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
   }
   function pitch(c) {
     const {d,pitchPlayers, situated}=c, groups=new Map();
@@ -225,6 +225,7 @@
           Y.mods.matchlinks.open({opp:other,date:m.date||d.gameDate,home,comp:m.comp});
       },()=>Y.toast?.('⚠','경기 기록을 열지 못했어요','잠시 뒤 다시 시도해 주세요.'));
     }
+    else if('ymBet' in a){remember();try{S.gxView='yb';S.gxFor='*';}catch(er){}open=true;states.set(version,true);Y.rerender?.();repaint();}
     else if('ymOv' in a) Y.openSettings('match');
     else if(a.ymGo) Y.mods.yg5.go(a.ymGo);
     else if('ymDate' in a) {
