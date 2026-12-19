@@ -28,10 +28,14 @@ assert.equal(may.length,2);
 assert.match(html(may[0]), /05\.01.*레스터 · 원정.*맞대결 기록 없음/);
 assert.match(html(may[1]), /05\.05.*카디프 · 홈.*2028\.12\.20.*0–1 패/);
 assert.equal(fixtures('1월').length,0); // not November
-for (const q of ['ㅇㄱ 홈','위건 4월','2029-04-26','4/26','04.26','4월 26일']) {
+for (const q of ['ㅇㄱ 홈','위건 4월','2029-04-26','4/26','04.26','4월 26일','4.26','2029-4-26','ㅇㄱ 4.26']) {
   assert.equal(fixtures(q).length,1,q);
 }
+assert.match(html(fixtures('5.1')[0]),/레스터/);
+assert.equal(fixtures('5.11').length,0);
 const g = data.next[0];
+YG.state.data = {next:[g],table:[{team:g.opp, pos:24, points:-3}]};
+assert.match(html(fixtures('위건')[0]), /24위 · -3점/);
 YG.state.data = {next:[g,{...g,comp:'컵'},{opp:'<A>',date:null}]};
 assert.equal(fixtures('위건').length,3); // distinct competitions, shared past game
 assert.match(html(fixtures('<A>')[0]), /미정.*&lt;A>.*장소 미정/);

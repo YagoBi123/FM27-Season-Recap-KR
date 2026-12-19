@@ -5,7 +5,7 @@
   const arr = a => Array.isArray(a) ? a.filter(Boolean) : [];
   const norm = s => String(s || '').replace(/\s+/g,'').toLowerCase();
   const day = x => String(x || '').slice(0,10);
-  const score = x => x != null && x !== '' && Number.isInteger(+x) && +x >= 0;
+  const score = x => /^\d+$/.test(x) && Number.isSafeInteger(+x);
 
   // A league flag must not pull another named competition's scores into this one.
   function rows(d) {
@@ -14,8 +14,13 @@
       if (!g || !g.opp || (g.club && g.club !== d.club) || (g.season && g.season !== d.season)) return;
       const date = day(g.date), name = g.comp || comp || ((g.league || g.lg) ? d.division : '') || '';
       if (!fixture && date && today && date > today) return;
-      const key = date ? JSON.stringify([date, norm(g.opp)]) : JSON.stringify([date, norm(name), norm(g.opp), g.home]);
-      const prev = map.get(key);
+      // A report can omit the competition or venue. Only fill in a missing
+      // field when the dated opponent has a single compatible match.
+      const key = JSON.stringify([date,norm(g.opp)]);
+      const bucket = map.get(key) || [];
+      const matches = bucket.filter(x=>(norm(x.comp)===norm(name) || date && (!x.comp || !name)) &&
+        (x.home===g.home || date && (x.home==null || g.home==null)));
+      const prev = matches.length===1 ? matches[0] : matches.find(x=>norm(x.comp)===norm(name) && x.home===g.home);
       if (prev && !prev.fixture && fixture) return;
       const r = Object.assign({}, prev, { date, comp:(prev && prev.comp) || name, opp:g.opp, home:g.home == null && prev ? prev.home : g.home, fixture });
       if (g.stage || g.st) r.stage = g.stage || g.st;
@@ -28,7 +33,9 @@
         if (g.penWin || g.penLoss || g.pen) r.pen = g.penWin ? 'W' : g.penLoss ? 'L' : g.pen;
         if (direct && g.id) r.id = g.id;
       }
-      map.set(key,r);
+      if (prev) bucket[bucket.indexOf(prev)] = r;
+      else bucket.push(r);
+      map.set(key,bucket);
     }
     const log = Y.loadJson?.('yagobi.matchlog.' + (d.career || d.club || ''), []);
     arr(log).filter(g => g.club === d.club && g.season === d.season).forEach(g => add(g,'',false));
@@ -43,7 +50,7 @@
       if ((h ? r.home : r.away) !== d.club || !score(r.hs) || !score(r.as)) return;
       add({date:r.date,comp:r.comp,home:h,opp:h?r.away:r.home,gf:h?r.hs:r.as,ga:h?r.as:r.hs,id:r.id},'',false,true);
     });
-    return [...map.values()].sort((a,b) => a.fixture - b.fixture || (a.fixture ? 1 : -1) * a.date.localeCompare(b.date));
+    return [...map.values()].flat().sort((a,b) => a.fixture - b.fixture || (a.fixture ? 1 : -1) * a.date.localeCompare(b.date));
   }
   function select(list, q) {
     return list.filter(g => (!q.comp || norm(q.comp) === norm(g.comp)) && (!q.opp || norm(q.opp) === norm(g.opp))
@@ -92,6 +99,12 @@
       const id = button.dataset.mcsel;
       box.close();
       if (!id) return;
+      const cur=Y.state.data;
+      if(!cur || cur.career!==d.career || cur.club!==d.club || cur.season!==d.season ||
+        !!cur.archive!==!!d.archive || !select(rows(cur),q).some(g=>String(g.id)===id)) {
+        e.stopPropagation();
+        return Y.toast?.('⚽','경기 기록이 바뀌었어요','다시 열어 주세요.',false,true);
+      }
       // Let app.js handle data-mcsel once, then use the existing summary/detail switch.
       const done = () => requestAnimationFrame(() => reveal(id));
       if (document.body.classList.contains('yg5')) Y.loadMod('yg5match',done);

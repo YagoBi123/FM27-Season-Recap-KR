@@ -15,7 +15,7 @@
     if (it.fxScore) return it.fxScore(q);
     var t = it._n || (it._n = norm(it.t)), k = it._k || (it._k = norm(it.k || '')), all = t + ' ' + k;
     if (!q) return 1;
-    if (it.exact?.includes(q)) return 104;
+    if (it.exact?.includes(q) || (q.length>1 && isCho(q) && it.exact?.some(t=>cho(t)===q))) return 104;
     if (isCho(q)) { var c = it._c || (it._c = cho(t + (it.k ? ' ' + norm(it.k) : ''))); var ci = c.indexOf(q); return ci < 0 ? 0 : (ci === 0 ? 60 : 40) + (it.set ? 20 : 0); }
     if (t === q || (it._k0 || (it._k0 = norm(String(it.k || '').split(' ')[0]))) === q) return 100;
     // find-words-v1: 'xG (기대 득점)' is an exact hit for 'xg', above 'xG 허용'
@@ -61,7 +61,7 @@
       if (!p || !p.name) return;
       var key = p.id != null ? 'id:' + p.id : p.name;
       if (seen[key]) return; seen[key] = seen[p.name] = 1;
-      var bits = [p.pos, p.age ? p.age + '세' : '', p.injured ? '부상' : '', p.goals ? p.goals + '골' : '', p.rating ? '평점 ' + Number(p.rating).toFixed(2) : ''].filter(Boolean);
+      var bits = [p.pos, p.age ? p.age + '세' : '', p.injured ? '부상' : '', p.goals ? p.goals + '골' : '', p.rating>0 && p.rating<=10 ? '평점 ' + Number(p.rating).toFixed(2) : ''].filter(Boolean);
       out.push({ g: '우리 선수', icon: '👤', face: p, t: p.name, s: bits.join(' · '), k: (p.pos || '') + ' ' + (p.number || ''), go: function () { openSquad(p.name, p.id); } });
     });
     try {
@@ -142,6 +142,10 @@
     var f = ''; try { f = Y.faceHtml ? Y.faceHtml(it.face.id, it.face.name || it.t, 'yf-face', it.face.logo) : ''; } catch (e) { }
     return f || '<i class="yf-ic">' + esc(it.icon) + '</i>';
   }
+  // Keep month/day boundaries before norm strips dots and hyphens (5.1, 2029-5-1).
+  function fixtureTerm(q) {
+    return norm(String(q).trim().replace(/^((?:\d{4}[./-])?\d{1,2}[./-]\d{1,2})\.?$/, (_,s)=>s.replace(/[.-]/g,'/')));
+  }
   function search(q) {
     var all = index(), nq = norm(q); total = all.length;
     if (!nq) {
@@ -153,11 +157,12 @@
       return first.concat(quick).concat(scr);
     }
     var res = [];
-    // Every word must match.
-    var ws = String(q).trim().split(/\s+/).map(norm).filter(Boolean);
+    // find-words-v1 (PC 12-04 스토크: '뜻 xG' found nothing): with several words, every word must match on its own
+    var words = String(q).trim().split(/\s+/), ws = words.map(norm).filter(Boolean);
+    var fq = fixtureTerm(q), fw = words.map(fixtureTerm).filter(Boolean);
     all.forEach(function (it) {
-      var s = score(nq, it);
-      if (!s && ws.length > 1) { s = 999; for (var w = 0; w < ws.length && s; w++) s = Math.min(s, score(ws[w], it)); if (s) s -= 5; }
+      var s = score(it.fxScore ? fq : nq, it), terms = it.fxScore ? fw : ws;
+      if (!s && terms.length > 1) { s = 999; for (var w = 0; w < terms.length && s; w++) s = Math.min(s, score(terms[w], it)); if (s) s -= 5; }
       if (s) res.push([s + (GB[it.g] || 0), it]);
     });
     res.sort(function (a, b) { return b[0] - a[0]; });
@@ -199,23 +204,42 @@
     var on = box.querySelector('.yf-it.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
   function pick(i) { var it = hits[i]; if (!it) return; close(); remember(it.g0 ? Object.assign({}, it, { g: it.g0 }) : it); try { it.go(); } catch (e) { if (Y.diag) Y.diag('find', e); } }
-  function close() { if (ov) { ov.remove(); ov = null; } }
+  function close() {
+    if (!ov) return;
+    const source=ov._source;
+    clearTimeout(ov._wait);
+    ov.remove(); ov=null; hits=[];
+    if (source?.isConnected) source.focus?.({preventScroll:true});
+  }
   function open(q) {
     if (ov) { ov.querySelector('input').focus(); return; }
     css();
     ov = document.createElement('div'); ov.className = 'yf-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '어디서나 찾기');
     ov.innerHTML = '<div class="yf-box"><label class="yf-q"><span>🔎</span><input type="text" spellcheck="false" autocomplete="off" placeholder="화면 · 선수 · 상대 · 날짜 · 설정 · 상점 찾기 (초성도 돼요)"><kbd>Ctrl</kbd><kbd>K</kbd></label><div class="yf-list"></div>'
       + '<p class="yf-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 고르기</span><span><kbd>↵</kbd> 열기</span><span><kbd>Esc</kbd> 닫기</span><span class="yf-n" aria-live="polite"></span></p></div>';
+    ov.setAttribute('aria-modal','true');
+    ov._source=document.activeElement;
     document.body.appendChild(ov); sel = 0;
     var inp = ov.querySelector('input'), ready=false, pending=false; inp.value = q || ''; inp.focus();
     inp.addEventListener('input', function () { sel=0; pending=false; if(ready)draw(); });
     inp.addEventListener('keydown', function (e) {
       if(e.isComposing)return;
-      if(!ready){if(e.key==='Enter'){e.preventDefault();pending=true;}if(e.key==='Escape')close();return;}
+      if(!ready){if(e.key==='Enter'){e.preventDefault();pending=true;}return;}
       if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(hits.length - 1, sel + 1); draw(true); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(true); }
       else if (e.key === 'Enter') { e.preventDefault(); pick(sel); }
-      else if (e.key === 'Escape') { e.preventDefault(); if (inp.value) { inp.value = ''; sel = 0; draw(); } else close(); }
+    });
+    ov.addEventListener('keydown', function(e) {
+      if(e.isComposing)return;
+      e.stopPropagation();
+      if(e.key==='Escape'){
+        e.preventDefault();
+        if(e.target===inp && inp.value){inp.value='';sel=0;pending=false;if(ready)draw();}
+        else close();
+      } else if(e.key==='Tab'){
+        const last=Array.from(ov.querySelectorAll('button:not(:disabled)')).pop() || inp;
+        if(e.target===(e.shiftKey?inp:last)){e.preventDefault();(e.shiftKey?last:inp).focus();}
+      }
     });
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) close(); });
     ov.addEventListener('click', function (e) {
@@ -227,16 +251,30 @@
       }
     });
     ov.addEventListener('mousemove', function (e) { var b = e.target.closest && e.target.closest('[data-yfi]'); if (b && +b.getAttribute('data-yfi') !== sel) { sel = +b.getAttribute('data-yfi'); [].forEach.call(ov.querySelectorAll('.yf-it'), function (x) { x.classList.toggle('on', +x.getAttribute('data-yfi') === sel); }); } });
-    function show(){if(!inp.isConnected)return;ready=true;draw();if(pending)pick(sel);}
-    Y.loadMod('findrooms',()=>Y.mods.findrooms.prepare(show),show);
-    if (!Y.mods.fxfind) Y.loadMod('fxfind', function () { if (ov && ready) draw(); });
+    // An early Enter must wait for both the room and fixture indexes. A failed
+    // or stalled script still leaves the built-in search available.
+    let left=2;
+    function show(){
+      if(!inp.isConnected || ready)return;
+      clearTimeout(ov._wait);
+      ready=true;draw();
+      if(pending && !left && Y.mods.findrooms && Y.mods.fxfind && Y.mods.matchlinks)pick(sel);
+    }
+    function done(){left--;if(!left)show();}
+    ov._wait=setTimeout(show,2000);
+    Y.loadMod('findrooms',()=>Y.mods.findrooms?.prepare ? Y.mods.findrooms.prepare(done) : done(),done);
+    if (Y.mods.fxfind) done(); else Y.loadMod('fxfind',done,done);
   }
   /* find-blur-v1 (브라이튼 테스트: 'Rup' typed for FM's search box landed in this box): the box closes when 야고비's window loses focus,
      so going back to FM never leaves an open box to catch stray keys */
   window.addEventListener('blur', function () { if (ov) { try { close(); } catch (e) { } } });
+  // The room keys are handled on document capture, before a focused result button.
+  window.addEventListener('keydown',function(e){
+    if(ov && ov.contains(e.target) && e.target.tagName==='BUTTON' && /^[1-8\[\]]$/.test(e.key))e.stopPropagation();
+  },true);
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^(k|ㅏ)$/i.test(e.key)) {
-      if (document.querySelector('.st-ov, .tw-ov input:focus')) return; // the settings window keeps its own Ctrl+F box
+      if (document.querySelector('.st-ov, .tw-ov input:focus, dialog[open]')) return; // modal dialogs own the focus
       e.preventDefault(); if (ov) close(); else open('');
     }
   }, true);

@@ -9,7 +9,8 @@
       new Date(t).toISOString().slice(0, 10) === t ? t : '';
   };
   const venue = g => g.home === true ? '홈' : g.home === false ? '원정' : '장소 미정';
-  const integer = n => (typeof n === 'number' || typeof n === 'string') && /^\d+$/.test(n) && Number.isSafeInteger(+n);
+  const integer = (n,signed=false) => (typeof n === 'number' || typeof n === 'string') &&
+    (signed ? /^-?\d+$/ : /^\d+$/).test(n) && Number.isSafeInteger(+n);
   const key = g => JSON.stringify([g.date, g.opp, g.home, g.comp]);
   const owner = d => JSON.stringify([d.career, d.club, d.season]);
   // Keep the row index in sync with yg5match.model(), including undated fixtures.
@@ -64,7 +65,7 @@
     return {
       g:'경기', t:[label, iso, g.comp, past?'맞대결':'예정'].join(' · '),
       fxScore(q) {
-        if (terms.includes(q) || q === name) return 105;
+        if (terms.includes(q) || q === name || (q.length>1 && q === initials)) return 105;
         if (name.startsWith(q) || (q.length >= 2 && (name.includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && initials.includes(q))))) return 88;
         if (name.includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && initials.includes(q))) return 50;
         return comp.includes(q) || where === q || (past && q === '맞대결') ? 60 : 0;
@@ -93,7 +94,7 @@
         .sort((a,b) => day(b.date).localeCompare(day(a.date)));
       const last = past[0];
       const sub = [f.comp || '대회 미정', integer(rank?.pos) && +rank.pos > 0 && rank.pos+'위',
-        integer(rank?.points) && rank.points+'점',
+        integer(rank?.points,true) && rank.points+'점',
         !last && (f.meetings?.length ? '맞대결 미확인' : '맞대결 기록 없음')].filter(Boolean).join(' · ');
       const prior = last && [day(last.date).replaceAll('-', '.'), venue(last), result(last)].join('　');
       out.push(item(f, f, sub, i === 0 && !live(d) ? '경기 준비 ↗' : '일정 열기 ↗', prior, scope));

@@ -7,14 +7,14 @@
   const names = {
     now:['홈'], game:['매치센터','경기 준비','라이브'], matches:['일정 · 리포트','경기 리포트'], stats:['선수 기록'],
     lobby:['기록 홈','기록 로비','기록실'], lab:['데이터 랩','데이터 카드'], trophy:['명예의 전당'],
-    nsp:['보강 계획','여름 계획'], xfer:['영입 센터','이적 일기'], 'squad@list':['명단','선수단'], story:['클럽하우스'],
+    nsp:['보강 계획','여름 계획','다음 시즌 준비'], xfer:['영입 센터','이적 일기'], 'squad@list':['명단','선수단'], story:['클럽하우스'],
     'desk@check':['뎁스','스쿼드 플랜'], 'squad@now':['선수단 점검'], '@report':['결산 책','시즌 결산']
   };
   const base = {squad:'squad@list',desk:'desk@check'};
   const clean = t=>String(t||'').replace(/^[^가-힣A-Za-z0-9]+/u,'').trim();
-  let cache;
+  const cache=new WeakMap();
   function clubs(d) {
-    if(cache?.data===d)return cache.list;
+    if(cache.has(d))return cache.get(d);
     // Use the same current-club, current-season filter as 참가 대회.
     const set=new Map();
     try {
@@ -22,8 +22,9 @@
         if(typeof opp==='string' && opp.trim() && opp!==d.club)set.set(opp.replace(/\s+/g,'').toLowerCase(),opp);
       }
     } catch {}
-    cache={data:d,list:[...set.values()]};
-    return cache.list;
+    const list=[...set.values()];
+    cache.set(d,list);
+    return list;
   }
   Y.mods.findrooms = (legacy,d,norm)=>{
     const S=Y.mods.yg5, R=Y.mods.rooms, five=document.body.classList.contains('yg5') && S;
@@ -76,13 +77,14 @@
       g:'상대 전적',icon:'⚽',t:opp,s:room+' › 일정 · 리포트',
       k:'상대 구단 맞대결',exact:[norm(opp)],go:()=>{
         const cur=Y.state.data;
-        if(cur?.club===d.club && cur?.season===d.season && cur?.career===d.career)Y.mods.matchlinks.open({opp});
+        if(cur?.club===d.club && cur?.season===d.season && cur?.career===d.career && !cur?.archive)Y.mods.matchlinks.open({opp});
+        else Y.toast?.('⚽','구단이나 시즌이 바뀌었어요','다시 검색해 주세요.',false,true);
       }
     });
     return list;
   }
   Y.mods.findrooms.prepare=show=>{
-    cache=null;
+    if(Y.state?.data)cache.delete(Y.state.data);
     Y.loadMod('matchlinks',show,show);
   };
 })(window.YG);
