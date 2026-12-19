@@ -1,9 +1,7 @@
-/* Team-only view. The data source remains the original squad. */
 (function(Y){
   'use strict';
   Y.mods.yg5roster=function({rows,grade,num,points,md,fmt,plot,cell,bar,id,esc,box,btn,empty,pair,tile,go,leaders}) {
   function performance(d,p,ps) {
-    // Same identity rule and exclusion of replays as gfx61's player chart.
     try {
       const name=Y.cleanName||String, unique=ps.filter(x=>name(x.name)===name(p.name)).length===1;
       return rows(Y.perfAll(d)?.games).filter(g=>!g.multi&&!g.replay&&Array.isArray(g.ps)&&
@@ -14,7 +12,8 @@
     } catch (_) { return []; }
   }
   function squad(d,ps,choice,order) {
-    const rank = {
+    if(!ps.length)return box('roster',1,'1군 명단',btn('data-source','전체 표'),empty('명단을 기다리는 중입니다.'));
+    const rank={
       apps:p=>num(p.apps),rating:p=>num(grade(p)),goals:p=>num(p.goals),
       points:p=>num(p.goals)==null&&num(p.assists)==null?null:points(p),
       minutes:p=>p.minutes>0?+p.minutes:null,
@@ -35,24 +34,23 @@
         grid(['<i>'+esc(x.number)+'</i> '+esc(x.name)+(x.injured?' ✚':''),esc(x.pos),fmt(x.age),fmt(x.apps),fmt(x.goals),fmt(x.assists),
         '<span class="yd-min">'+bar(x.minutes,max)+(x.minutes>0?fmt(x.minutes):'—')+'</span>',grade(x),esc(x.contract?.replaceAll('-','.')||'—')])+'</button>';
     }).join('');
-    let left=box('roster',1,'1군 명단',sorted.length+'명 '+sort+' '+btn('data-source','전체 표'),list||empty('선수 명단이 없습니다.'));
-    if(!p)return left;
+    const left=box('roster',1,'1군 명단',(sorted.indexOf(p)+1)+' / '+ps.length+'명 '+sort+btn('data-source','전체 표'),list);
     const shirt='<svg class="y5-shirt" viewBox="0 0 126 125" aria-hidden="true"><path d="M42 5L11 16 1 48 25 57 29 45V119H97V45L101 57 125 48 115 16 84 5Q63 25 42 5Z" fill="var(--yd-club)" stroke="currentColor" stroke-width="2"/><path d="M32 9V113M47 12V113M79 12V113M94 9V113" stroke="#fff" opacity=".3" stroke-width="6"/><path d="M42 5Q63 35 84 5M4 43L25 51M122 43L101 51" fill="none" stroke="currentColor" stroke-width="4"/><text x="63" y="78" text-anchor="middle" fill="white" stroke="#151e2e" stroke-width="5" paint-order="stroke" font-size="45" font-weight="900">'+esc(p.number)+'</text></svg>';
     const bio='<div class="yd-bio">'+shirt+'<div><span>'+esc(d.club)+'　 /　'+esc(p.pos)+'</span><strong>'+esc(p.name)+'</strong><span>'+fmt(p.age)+'세　·　'+(p.injured?'부상 표시':'부상 표시 없음')+'</span>'+
       '<span class="yd-piece">공격 기여　'+(p.apps>0&&num(p.goals)!=null&&num(p.assists)!=null?(points(p)/p.apps).toFixed(2)+' P / 경기':'집계 대기')+'</span></div></div>';
     const history=performance(d,p,ps),year=+(d.gameDate||'').slice(0,4),end=+(p.contract||'').slice(0,4),years=Math.min(5,Math.max(1,end-year+1));
     const timeline=year>0&&end>0?'<div class="yd-years">'+Array.from({length:5},(_,i)=>'<span class="'+(i<years&&end>=year?'yd-term':'')+'">'+(year+i)+'</span>').join('')+'</div>':'';
-    const sampled=ps.filter(x=>grade(x)!=='—');
-    const levels=[['6 미만',0,6],['6점대',6,7],['7점대',7,8],['8 이상',8,11]].map(([label,a,b])=>{
-      const count=sampled.filter(x=>x.rating>=a&&x.rating<b).length;
-      return cell(label,bar(count,sampled.length),count+'명');
+    const avg=grade(p),sampled=history.length?[]:ps.map(grade).map(Number).filter(Number.isFinite);
+    const levels=sampled.length&&[['6 미만',0,6],['6점대',6,7],['7점대',7,8],['8 이상',8,11]].map(([label,a,b])=>{
+      const group=sampled.filter(x=>x>=a&&x<b);
+      return cell(+avg>=a&&+avg<b?'<b title="선택한 선수">▸ '+label+'</b>':label,bar(group.length,sampled.length),group.length+'명');
     }).join('');
-    const fallback=pair('경기별 기록','평점 집계 전')+(sampled.length?'<div class="yd-caption">선수단 평균 평점 분포</div>'+levels:'');
+    const fallback=sampled.length?levels:empty('경기별 평점을 기다리고 있습니다.');
     const mins=p.minutes>0?fmt(p.minutes)+'분':p.apps?'집계 대기':'—';
     return left+box('profile y5-hero',2,'선수 프로필',btn('data-detail="'+esc(id(p))+'"','선수 창 열기 ↗'),bio+
       '<div class="yd-kpis">'+[['출전',p.apps],['득점',p.goals],['도움',p.assists],['공격 P',points(p)]].map(x=>tile(...x)).join('')+'</div>')+
       box('contract',3,'계약과 출전',go('desk@alert','계약'),pair('만료일',p.contract)+timeline+pair('주급',p.wageText)+pair('출전 시간',mins)+pair('선발',p.apps&&p.minutes===0?'집계 대기':fmt(p.starts)))+
-      box('ratings',4,'경기별 평점','평균　'+grade(p),history.length>1?plot(history):history.length?pair(history[0].label,history[0].val):fallback)+
+      box('ratings',4,history.length?'경기별 평점':'선수단 평점 분포','개인　'+avg,history.length>1?plot(history):history.length?pair(history[0].label,history[0].val):fallback)+
       box('leaders',5,'공격 포인트',go('squad@now','한눈에'),leaders(ps));
   }
     return squad;

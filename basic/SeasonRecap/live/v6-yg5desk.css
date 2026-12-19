@@ -1,4 +1,3 @@
-/* 5-room data desk. Size the containers, not the dataset. */
 html body.v6.yg5 #main .view.yd-under {display:none!important}
 html body.v6.yg5 #y5Desk {
  --yd-gap:clamp(9px,.85vw,17px); --yd-unit:clamp(13px,.83vw,16px);
@@ -22,7 +21,7 @@ html body.v6.yg5 #y5Desk:is(.yd-team,.yd-home){height:clamp(620px,calc(100dvh - 
 #y5Desk .yd-leaders {grid-area:ap}
 #y5Desk .yd-paper {grid-area:paper}
 
-#y5Desk .yd-roster {grid-area:list}
+#y5Desk .yd-roster {grid-area:list}#y5Desk .yd-roster:only-child{grid-column:1/-1}
 #y5Desk .yd-profile {grid-area:profile}
 #y5Desk .yd-contract {grid-area:contract}
 #y5Desk .yd-ratings {grid-area:rate}
@@ -122,10 +121,9 @@ html body.v6.yg5 #y5Desk button.yd-person:is(:hover,[aria-pressed=true]) {backgr
 
 #y5Desk .yd-vs b{display:flex;align-items:center;justify-content:center;gap:.5em}
 #y5Desk .yd-logo{width:1.85em;height:1.85em;object-fit:contain}
-html body.v6.yg5 #y5Desk .yd-empty,html body.v6.yg5 #y5Desk .yd-caption{font-size:max(13px,.92em);color:var(--y5-muted)}
-#y5Desk .yd-caption{font-weight:700;margin:6px 0 2px}
-#y5Desk .yd-ratings .yd-row:not(:first-child){grid-template-columns:4.4em 1fr 2.7em;min-height:1.53em}
-#y5Desk .yd-ratings .yd-row:first-child{min-height:1.6em}
+html body.v6.yg5 #y5Desk .yd-empty{font-size:max(13px,.92em);color:var(--y5-muted)}
+#y5Desk .yd-ratings .yd-row:has(.yd-track){grid-template-columns:4.8em 1fr 2.7em;min-height:1.53em}
+#y5Desk .yd-ratings .yd-row:has(b[title]){background:var(--yd-hit);font-weight:750}
 #y5Desk .yd-league .yd-standing.yd-label{letter-spacing:-.055em}
 #y5Desk .yd-standing>:first-child{text-align:center}
 #y5Desk .yd-race .yd-row:nth-child(2n) .yd-track i{opacity:.78}
@@ -134,8 +132,7 @@ html[data-uiskin="split-time"][data-theme=light] body.v6.yg5 #y5Desk .yd-track i
 html[data-uiskin="season-pass"] body.v6.yg5 #y5Desk .yd-row{border-bottom-style:dashed}
 @media (max-height:820px){
  #y5Desk .yd-logo{width:1.3em;height:1.3em}
- #y5Desk .yd-ratings .yd-row:not(:first-child){min-height:1.35em}
- #y5Desk .yd-caption{margin:2px 0}
+ #y5Desk .yd-ratings .yd-row:has(.yd-track){min-height:1.35em}
 }
 #y5Desk .yd-result{display:grid;grid-template-columns:1.7em auto 1fr auto;align-items:center;gap:.5em;flex:1;min-height:1.55em;border-top:1px solid var(--y5-line)}
 #y5Desk .yd-result b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
