@@ -202,6 +202,7 @@ namespace SeasonReview
                 if (board.rows.Count > 0 && board.title != null) result.league.Add(board);
             }
             boards = result.league.Count;
+            try { StatTypeProbe.NoteBoards(result.league.Select(b => string.IsNullOrWhiteSpace(b.title) ? b.titleLong : b.title)); } catch (Exception) { }   // stat-types-v2
             try { ReadTransfers(r, result); } catch (Exception) { /* optional */ }
             try { ReadTeamStats(r, result); } catch (Exception) { /* optional */ }
             try { ReadXg(r, result); } catch (Exception) { /* optional */ }
