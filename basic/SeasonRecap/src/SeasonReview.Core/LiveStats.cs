@@ -174,7 +174,7 @@ namespace SeasonReview
             }
             players = result.players.Count;
 
-            foreach (int type in SeasonSpec.LeagueStatTypes)
+            foreach (int type in SeasonSpec.LeagueStatTypesNow)   // stat-types-v1
             {
                 var holder = r.Items(SeasonSpec.LeagueStatPrefix + type).FirstOrDefault();
                 if (holder == null) continue;

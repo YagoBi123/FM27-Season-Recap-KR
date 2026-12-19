@@ -287,7 +287,10 @@ namespace SeasonReview
 
             // The old fixed score thirds could clip the last word of either club.
             // Reserve room for time and crests, then proportion the two name columns.
-            float lead = Mathf.Clamp((v.CompetitionEm * 17 + R3Em(v.Minute.text) * 22 + 30) * k, 91 * k, 205 * x);
+            // comp-fit-v1 (PC m8 2560: '챔피언십' wrapped to '챔피언 / 십'): measure with the sizes really drawn (the font floor wins at 2560)
+            //   and count the tab's own padding (8+8) and the minute's 7 px gap; the competition never wraps (it ellipsizes at the cap).
+            float compPx = Mathf.Max(17 * k, v.FontFloor), minPx = Mathf.Max(22 * k, v.FontFloor);
+            float lead = Mathf.Clamp(v.CompetitionEm * compPx + R3Em(v.Minute.text) * minPx + 53 * k, 91 * k, 205 * x);
             if (v.Style == "g") lead += 32 * k;
             v.Tab.style.width = lead;
             v.HeaderRoom.style.width = 91 * k;
@@ -303,8 +306,9 @@ namespace SeasonReview
             v.Home.style.flexGrow = homePart; v.Away.style.flexGrow = 1f - homePart;
             R3FitClub(v.Home, v.HomeClub, ref v.HomeShown, v.HomeEm, homeW, 19 * k, floor);
             R3FitClub(v.Away, v.AwayClub, ref v.AwayShown, v.AwayEm, awayW, 19 * k, floor);
-            v.Home.style.whiteSpace = v.Away.style.whiteSpace = v.Comp.style.whiteSpace =
+            v.Home.style.whiteSpace = v.Away.style.whiteSpace =
                 new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
+            v.Comp.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);   // comp-fit-v1
             v.Shirt.style.height = 28 * k;
 
             float ruleGap = press ? 2 * k : 0;
