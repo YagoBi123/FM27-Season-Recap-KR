@@ -9256,7 +9256,7 @@ window.addEventListener('scroll', hide, true);
 })();
 function objTarget(lo, size) {
 lo = String(lo || ''); size = +size || 0;
-return /강등/.test(lo) ? (size ? size - 2 : 0) : /하위/.test(lo) ? Math.round(size * 0.75) : /중위|중하위|잔류/.test(lo) ? Math.round(size * 0.55) : /상위|유럽|플레이오프/.test(lo) ? 6 : /우승|선두/.test(lo) ? 1 : 0;
+return /강등/.test(lo) ? (size > 3 ? size - 3 : 0) : /하위/.test(lo) ? Math.round(size * 0.75) : /중위|중하위|잔류/.test(lo) ? Math.round(size * 0.55) : /상위|유럽|플레이오프/.test(lo) ? 6 : /우승|선두/.test(lo) ? 1 : 0;
 }
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-mdfold]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.mday.fold', localStorage.getItem('yagobi.mday.fold') === '1' ? '0' : '1'); } catch (er) { } try { render(false, false); } catch (er) { } });
 function mtagKey(d) { return careerKey(d, 'mtag'); }
