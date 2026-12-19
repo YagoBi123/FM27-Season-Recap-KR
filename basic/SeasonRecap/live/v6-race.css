@@ -1,0 +1,79 @@
+/* 시즌 전망 only. Accent marks compare the two scenarios, all text uses theme ink. */
+#view-predict .d8r {
+  container-type: inline-size;
+  max-width: 920px;
+  margin-inline: auto;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.52;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.d8r .r71-head, .d8r .r71-cap { display:flex; align-items:center; gap:7px; flex-wrap:wrap }
+#view-predict .d8r h4 {
+  font-size:17px; color:var(--ink); text-align:left; margin:0 auto 0 0;
+  padding-inline-start:9px; border-inline-start:4px solid var(--acc);
+}
+#view-predict .d8r button {
+  color:var(--ink); background:var(--soft); box-shadow:none; cursor:pointer;
+  padding:6px 10px; min-height:32px; font:inherit; font-weight:700;
+  border:1px solid color-mix(in srgb,var(--ink) 34%,transparent); border-radius:8px;
+}
+#view-predict .d8r button:is(:hover,[aria-pressed=true],[aria-expanded=true]) {
+  border-color:var(--acc); background:color-mix(in srgb,var(--acc) 12%,transparent);
+}
+.d8r :is(button,.r71-scroll):focus-visible { outline:2px solid currentColor; outline-offset:2px }
+.d8r .r71-note { margin:7px 0 10px; font-size:13px; color:var(--ink) }
+.d8r .r71-note:last-child { margin-bottom:0 }
+.d8r .r71-grid { display:grid; gap:10px; grid-template-columns:minmax(0,1fr) }
+.d8r .r71-grid.pair { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.d8r .r71-plan {
+  --mark:var(--warn);
+  display:flex; flex-direction:column; gap:5px;
+  border:1px solid color-mix(in srgb,var(--ink) 24%,transparent);
+  padding:12px 14px; border-radius:12px; background:color-mix(in srgb,var(--ink) 3%,transparent);
+}
+.d8r .r71-safe { --mark:var(--ok) }
+.d8r .r71-out { --mark:var(--bad) }
+.d8r .r71-cap { justify-content:space-between }
+.d8r .r71-cap b { font-size:17px; border-bottom:3px solid var(--mark) }
+.d8r .r71-points { display:block; font-size:30px; font-weight:900; line-height:1.25; letter-spacing:-.025em; margin-top:4px }
+.d8r .r71-lead > b { font-size:15px }
+.d8r .r71-games { border-block:1px solid var(--line); margin:4px 0; padding-block:2px }
+.d8r .r71-match {
+  display:grid; gap:9px; grid-template-columns:40px minmax(0,1fr) auto;
+  align-items:center; padding-block:4px;
+}
+.d8r .r71-match + .r71-match { border-top:1px solid var(--line) }
+.d8r .r71-match strong { padding:1px 11px; border-radius:6px; background:color-mix(in srgb,var(--ink) 10%,transparent) }
+.d8r .r71-match .r71-W { background:color-mix(in srgb,var(--ok) 19%,transparent) }
+.d8r .r71-match .r71-L { background:color-mix(in srgb,var(--bad) 16%,transparent) }
+.d8r .r71-bars { display:grid; gap:6px; margin-top:auto }
+.d8r .r71-bar { display:grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); align-items:center; gap:6px }
+.d8r .r71-bar i { display:block; height:7px; border-radius:4px; background:color-mix(in srgb,var(--ink) 14%,transparent) }
+.d8r .r71-bar i i { background:var(--mark) }
+.d8r .r71-line { margin-top:10px; font-size:14px; font-weight:700 }
+.d8r .r71-scroll {
+  max-height:252px; overflow:auto; margin-top:9px;
+  border-radius:9px; border:1px solid var(--line);
+}
+#view-predict .d8r table { width:100%; margin:0; border-collapse:separate; border-spacing:0; table-layout:auto }
+#view-predict .d8r :is(th,td) {
+  color:var(--ink); background:transparent; font-size:13px; text-align:right; line-height:1.5;
+  padding:6px 9px; white-space:nowrap; border:0; border-bottom:1px solid var(--line);
+}
+#view-predict .d8r th:first-child { text-align:left; white-space:normal; min-width:82px }
+#view-predict .d8r thead th { top:0; z-index:1; position:sticky; background:var(--panel); font-weight:800 }
+#view-predict .d8r .r71-us > * { font-weight:800; background:color-mix(in srgb,var(--acc) 13%,transparent) }
+@container (min-width:510px) {
+  .d8r .r71-grid:not(.pair) .r71-plan { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:10px 22px }
+  .d8r .r71-grid:not(.pair) .r71-games { grid-column:2; grid-row:1 / span 2; margin:0; align-self:center }
+  .d8r .r71-grid:not(.pair) .r71-lead { grid-column:1 }
+  .d8r .r71-grid:not(.pair) .r71-bars { grid-column:1 }
+  .d8r .r71-grid:not(.pair) .r71-lead + .r71-bars { grid-column:2; align-self:center; margin:0 }
+}
+@container (max-width:463px) {
+  .d8r .r71-grid.pair { grid-template-columns:minmax(0,1fr) }
+}
