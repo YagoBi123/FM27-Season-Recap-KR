@@ -117,3 +117,47 @@ html.ypt200 body.pt7.yg5{
   }
  }
 }
+
+html.ypt200 body.pt7.yg5.pt7-front{
+ & #main #y5Lounge{display:none!important}
+ & #pt7Room{
+  & .p7-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45em;min-height:0;overflow:auto}
+  & .p7-volume{display:flex;flex-direction:column;align-items:center;gap:.55em;padding:.86em .32em;background:#0c2532;
+   & i{width:74%;aspect-ratio:1/.94;display:block;image-rendering:pixelated;background:url('/pt-rooms-art.webp') 45% 100%/450% 300%;border:1px solid #e9c889}
+   &:nth-child(even) i{background-image:url('/pt-stadium-art.webp');background-position:70% top}
+   &:nth-child(3n) i{background-position-x:22%}
+   & b{font:700 1.12em PT11}
+   & small{font-size:max(14px,.84em)}
+  }
+  & .p7-chips{display:flex;gap:.42em;margin-top:.8em}
+  & .p7-chips button{flex:1;color:var(--text);background:#1c4451;padding:.72em .3em;border:1px solid #52717c}
+  & .p7-line{display:flex;align-items:center;gap:1em;padding:.54em .6em;border-top:1px solid var(--line)}
+  & .p7-line b:first-of-type{margin-right:auto}
+  & .p7-news{background:#fff0cd;color:#302332;border-color:#f9d97f;box-shadow:inset 0 0 0 5px #f4d99f;
+   --line:#c9a776;--ice:#594138;gap:.68em;
+   & .p7-label{color:#652d2e}
+   & h2{font-size:1.68em;line-height:1.25;word-break:keep-all}
+   & .p7-scene{margin:.12em 0;box-shadow:0 3px #613235;aspect-ratio:5}
+   & p{line-height:1.52}
+   & .p7-gold{background:#742f35;box-shadow:inset 0 -4px #552138;color:#fff2cf}
+  }
+  & .p7-story{display:grid;grid-template-columns:18% 1fr auto;align-items:center;gap:1.2em;padding:.8em .4em;border-top:1px solid var(--line);text-align:left;
+   & b{display:block;font-size:1.12em;margin-top:.28em}
+   & .p7-scene{margin:0;width:100%;aspect-ratio:1.45;background-size:305% 300%}
+  }
+  & .p7-collection{display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7em;overflow:auto;padding:.3em}
+  & .p7-collect{min-height:9em;height:auto;align-content:center;padding:.84em .4em;display:grid;gap:.3em;justify-items:center;border:2px solid #88a4a5;background:#122d3d;
+    & b{font:700 1.72em PT11;color:#ffdc93}
+    & span{overflow-wrap:anywhere}
+  }
+  & .p7-large{display:grid;gap:.45em;text-align:center;border:2px solid #e4be78;padding:1em;
+   & strong{font-size:2.15em;color:var(--p7-gold)}
+  }
+  @media(max-width:1380px){
+   & .p7-volume{gap:.4em}
+   & .p7-story{padding:.5em}
+   & .p7-news .p7-scene{aspect-ratio:5.6}
+   & .p7-news{gap:.44em}
+  }
+ }
+}
