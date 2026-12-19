@@ -4702,16 +4702,15 @@
     if ((ss.points || 0) >= 100) hit('pts100'); if ((ss.goalsFor || 0) >= 100) hit('gf100'); if (sq.some(function (p) { return (p.goals || 0) >= 30; })) hit('boot30');
     if ((ss.remaining === 0 || (ss.size && ss.played >= (ss.size - 1) * 2)) && ss.played >= 20 && !ss.lost) hit('invin');
     Object.keys(FEAT_UP).forEach(function (k) { if (got[k]) delete got[FEAT_UP[k]]; }); if (got.dhat || got.five || got.poker) delete got.hat; if (got.hatast) delete got.ast3; if (got.both90) delete got.eq90;
-    var gr = function (k) { var h = ACH_X.filter(function (x) { return x[0] === k; })[0]; return h ? h[5] || 0.5 : 0; }, ks = Object.keys(got).sort(function (a, b) { return gr(b) - gr(a); }); ks.slice(0, 4).forEach(function (k, i) { setTimeout(function () { achHidden(k); }, 14000 + i * 7500); });
+    var gr = function (k) { var h = ACH_X.filter(function (x) { return x[0] === k; })[0]; return h ? h[5] || 0.5 : 0; }, ks = Object.keys(got).sort(function (a, b) { return gr(b) - gr(a); }); ks.slice(0, 4).forEach(function (k, i) { achHidden(k, 14000 + i * 7500); });
     ks.who = who; return ks;
   }
-  // fh-card-v1 (jacob 12-11 트리니티 pick ①): the top 경기 도전 of 영웅 grade or above (not the season-long ones) is written down here;
-  // app.js cardsTick turns it into one '⚔️ 그날의 주역' card for the man who did it (team feats: our best-rated player). No coins.
+  // app.js makes one hero card for the top eligible match feat. The card itself pays nothing.
   function fhSave(s, ks) { try { var d = Y.state && Y.state.data; if (!d || !s || !ks || !ks.length || noPay()) return; var best = null;
     ks.forEach(function (k) { var h = ACH_X.filter(function (x) { return x[0] === k; })[0]; if (!h || (h[5] || 0) < 2 || h[6]) return; if (!best || h[5] > best[5]) best = h; }); if (!best) return;
     var key = 'yagobi.feathero.' + (d.career || d.club || ''), L = Y.loadJson(key, []), gd = String((C && C.id) || '').split('|')[0].slice(0, 10), id = gd + '|' + best[0]; if (!Array.isArray(L)) L = []; if (!gd || L.some(function (r) { return r && r.id === id; })) return;
     L.unshift({ id: id, gd: gd, sc: s.us + '-' + s.ts, opp: (C && C.ctx && C.ctx.os) || '', k: best[0], ico: best[1], nm: best[2], gr: best[5], who: (ks.who || {})[best[0]] || '', club: d.club || '' }); if (L.length > 30) L.length = 30; Y.saveJson(key, L); } catch (e) { } }
-  function achHidden(k) {
+  function achHidden(k, delay) {
     if (noPay()) return;
     var s = shop(); if (!s) return; achSt(); var A = s.ach; A.hid = A.hid || {}; A.hcnt = A.hcnt || {}; A.hsea = A.hsea || {}; var h = ACH_H.concat(ACH_X).filter(function (x) { return x[0] === k; })[0], isX = ACH_X.indexOf(h) >= 0; if (!h) return;
     // jacob: the first time pays in full; again later pays 25%, at most 5 times a season each
@@ -4724,11 +4723,17 @@
     var base = Math.max(1000, Math.round(h[4] * 100 * Math.max(0.4, Math.min(1, shPerMatch() / 300000)) / 1000) * 1000), pay = 0;
     if (h[4] === 0 && !isX) base = 0;   // YagoBet 도장: no coins
     if (!again) pay = base; else if (base && (A.hsea[sk] || 0) < 5) { A.hsea[sk] = (A.hsea[sk] || 0) + 1; pay = Math.max(1000, Math.round(base * 0.25 / 1000) * 1000); }
-    if (!again && C) coinEvent(C.id,function () { return {k:isX && h[5]>=3?'bigach':'ach',who:h[2],line:'숨은 업적 달성',n:Math.round(pay/CUR.per),key:'hidden/'+k}; });
-    A.paid = (A.paid || 0) + pay; s.earned += pay; if (!again) A.fresh = (A.fresh || 0) + 1; fcSave(true);
-    try { cardAdd('hid', h[1], h[2], h[3] + (again ? ' · ' + A.hcnt[k] + '회째' : '')); } catch (e) { }
-    if (C && !QUIET) { C.alq = C.alq || []; C.alq.push({ ach: { icon: h[1], name: h[2] + (again ? ' ×' + A.hcnt[k] : ''), t: isX ? Math.max(2, Math.min(5, h[5] + 1)) : 4, hid: isX ? 0 : 1, lab: (isX ? (h[5] ? '🏆 ' + XG[h[5]][0] + ' 도전 업적' : '😂 웃픈 업적') : '') + (again ? (isX ? ' · ' : '🔁 ') + A.hcnt[k] + '회 달성' : ''), pay: pay, txt: h[3] + (again && !pay ? ' · 이번 시즌 보상은 다 받았어요' : '') }, at: Date.now() });
-      (isX && !h[5] ? ['ㅋㅋㅋㅋㅋ 이게 업적이냐', '웃프다 진짜', h[2] + ' ㅋㅋㅋㅋ', '코인이라도 받자 ㅠ', '눈물의 보상금 ㅋㅋ', '박제 ㅋㅋㅋ'] : isX ? ['ㄷㄷㄷ ' + h[2], '이걸 해내네', '도전 업적 깼다!!', '박제 가자', 'ㅊㅊㅊ', '레전드 경기'] : ['숨겨진 업적 ㄷㄷ', '이런 것도 있었어?', h[2] + ' ㅋㅋㅋ', '박제 가자', 'ㅊㅊㅊ']).forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w && chance(0.8)) C.q.push({ at: Date.now() + 1500 + i * rint(600, 1200), who: w, tpl: tx, x: {}, echo: 1 }); }); C.q.sort(function (x, y) { return x.at - y.at; }); }
+    A.paid = (A.paid || 0) + pay; s.earned += pay; if (!again) A.fresh = (A.fresh || 0) + 1; if (!delay) fcSave(true);
+    try { cardAdd('hid', h[1], h[2], h[3] + (again ? ' · ' + A.hcnt[k] + '회째' : ''), null, delay); } catch (e) { }
+    // econSettle saves all four stamps and cards together. Only their presentation can wait.
+    var match = C, owner = FC;
+    function announce() {
+      if (!match || C !== match || FC !== owner || (delay && (FC.shop !== s || potCur() !== sea || fcKeyOf(Y.state.data) !== FC_KEY))) return;
+      if (!again && C) coinEvent(C.id,function () { return {k:isX && h[5]>=3?'bigach':'ach',who:h[2],line:'숨은 업적 달성',n:Math.round(pay/CUR.per),key:'hidden/'+k}; });
+      if (C && !QUIET) { C.alq = C.alq || []; C.alq.push({ ach: { icon: h[1], name: h[2] + (again ? ' ×' + A.hcnt[k] : ''), t: isX ? Math.max(2, Math.min(5, h[5] + 1)) : 4, hid: isX ? 0 : 1, lab: (isX ? (h[5] ? '🏆 ' + XG[h[5]][0] + ' 도전 업적' : '😂 웃픈 업적') : '') + (again ? (isX ? ' · ' : '🔁 ') + A.hcnt[k] + '회 달성' : ''), pay: pay, txt: h[3] + (again && !pay ? ' · 이번 시즌 보상은 다 받았어요' : '') }, at: Date.now() });
+        (isX && !h[5] ? ['ㅋㅋㅋㅋㅋ 이게 업적이냐', '웃프다 진짜', h[2] + ' ㅋㅋㅋㅋ', '코인이라도 받자 ㅠ', '눈물의 보상금 ㅋㅋ', '박제 ㅋㅋㅋ'] : isX ? ['ㄷㄷㄷ ' + h[2], '이걸 해내네', '도전 업적 깼다!!', '박제 가자', 'ㅊㅊㅊ', '레전드 경기'] : ['숨겨진 업적 ㄷㄷ', '이런 것도 있었어?', h[2] + ' ㅋㅋㅋ', '박제 가자', 'ㅊㅊㅊ']).forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w && chance(0.8)) C.q.push({ at: Date.now() + 1500 + i * rint(600, 1200), who: w, tpl: tx, x: {}, echo: 1 }); }); C.q.sort(function (x, y) { return x.at - y.at; }); }
+    }
+    if (delay) setTimeout(announce, delay); else announce();
   }
   // 🧠 감독 보너스 (jacob: "감독이 잘한 것들은 추가 코인"): a sub of ours scores or sets one up, a team talk lands well.
   // A small extra on top of the match money: 8% / 5% / 6% of a match, at most 3 a match.
@@ -4757,12 +4762,12 @@
         else if (e.k === 'tweak' && e.good) mgrPay(0.05, '🧩', '전술 적중!', e.txt || '바꾼 전술이 통했어요', ['전술 바꾸니까 바로 되네', '감독님 수 읽었다', 'ㄹㅇ 전술가']); }); } catch (e) { }
   }
   // 🃏 팬 카드: a big moment kept as a card, with the five chat lines around it on the back
-  function cardAdd(kind, icon, title, sub, quote) {
+  function cardAdd(kind, icon, title, sub, quote, delay) {
     var s = shop(); if (!s || !C) return; s.cards = s.cards || []; var sn = C.snap || {};
     var lines = C.msgs.filter(function (x) { return x.who && !x.sys && x.html; }).slice(-5).map(function (x) { return { n: x.who.nick, t: String(x.html || '').replace(/<[^>]+>/g, '').slice(0, 60) }; });
     var c = { no: (s.cardN = (s.cardN || 0) + 1), kind: kind, icon: icon, title: title, sub: sub || '', quote: quote ? String(quote).replace(/<[^>]+>/g, '').slice(0, 50) : '', opp: C.ctx.os, sc: (sn.us || 0) + '-' + (sn.ts || 0), min: sn.min || 0, day: String(C.id || '').split('|')[0].slice(0, 10), lines: lines };
-    s.cards.unshift(c); if (s.cards.length > 80) s.cards.length = 80; achAdd('card', 1); fcSave(true);
-    sys('mod', '🃏 명장면 카드 #' + c.no + ' 「' + esc(title) + '」 저장! <button type="button" class="fc-plink" data-fctab="hl">명장면 탭에서 보기</button>', { raw: 1 }, 2500);
+    s.cards.unshift(c); if (s.cards.length > 80) s.cards.length = 80; achAdd('card', 1); if (!delay) fcSave(true);
+    sys('mod', '🃏 명장면 카드 #' + c.no + ' 「' + esc(title) + '」 저장! <button type="button" class="fc-plink" data-fctab="hl">명장면 탭에서 보기</button>', { raw: 1 }, 2500 + (delay || 0));
   }
   function cardHtml(c, big) {
     return '<div class="fcd k-' + c.kind + (big ? ' big' : '') + '" tabindex="0"><div class="fcd-in"><div class="fcd-f"><div class="fcd-tp"><span>' + ({ leg: 'LEGENDARY', hid: '숨겨진 업적', mom: '팬 선정 MOM', hat: '해트트릭', fin: '결승' }[c.kind] || '명장면') + '</span><span>#' + c.no + '</span></div><i class="fcd-ic">' + c.icon + '</i><b>' + esc(c.title) + '</b><small>' + esc(c.sub) + '</small>' + (c.quote ? '<q>' + esc(c.quote) + '</q>' : '') + '<div class="fcd-ft"><span>' + (c.opp ? 'vs ' + esc(c.opp) + ' · ' + esc(c.sc) : '🏆 트로피') + '</span><span>' + (c.min ? c.min + '\'' : esc(c.day)) + '</span></div></div>'
