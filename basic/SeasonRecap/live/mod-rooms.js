@@ -651,7 +651,7 @@
     var pr = $('y5Preview');
     if (!pr) {
       pr = document.createElement('div'); pr.id = 'y5Preview'; pr.className = 'st-opt';
-      pr.setAttribute('data-sttxt', '새 야고비 구버전 돌아가기 5방 6방 메뉴 화면');
+      pr.setAttribute('data-sttxt', '새 야고비 구버전 이전 메뉴 돌아가기 5방 6방 메뉴 화면');
       pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>메뉴를 바꾸면 마지막으로 쓴 테마도 돌아와요.</small></span><div class="seg"><button type="button" data-y5preview="0">이전 메뉴</button><button type="button" data-y5preview="1">새 야고비 · 5방</button></div>';
       g.insertBefore(pr, g.firstChild);
       pr.onclick = function (e) {
@@ -661,7 +661,8 @@
           let lastSkin;
           try {lastSkin=localStorage.getItem('yagobi.yg5.lastSkin');} catch {}
           if (!/^[a-z][a-z0-9-]{1,19}$/.test(lastSkin||'') || lastSkin===legacy || lastSkin==='legacy') lastSkin='';
-          choose7(enabled ? lastSkin||seven : legacy);
+          const cur7=preview()?theme7():'';
+          choose7(enabled ? (cur7&&cur7!==legacy&&cur7!=='legacy'?cur7:lastSkin||seven) : legacy);
           if ($('uiskPick')) Y.mods.uiskin?.pick($('uiskPick'));
         }
         setRow();

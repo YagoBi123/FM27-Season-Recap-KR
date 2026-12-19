@@ -75,3 +75,4 @@ html body.v6.yg5[data-y5key=now] #y5Rail button[data-y5news] {color:var(--y5-ink
 html body.v6.yg5 #main #rsubs:not([hidden]) {display:flex!important;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 0 12px;max-height:170px;overflow:auto}
 html body.v6.yg5 #main #rsubs button {flex:0 0 auto;width:auto;color:var(--y5-muted);font-size:14px}
 html body.v6.yg5 #main #rsubs button.on {color:var(--y5-ink);background:var(--y5-soft);box-shadow:inset 0 -2px var(--y5-accent)}
+html body.v6.yg5 #y5Rail .y5-util small{font-size:max(13px,.92em);font-weight:500}

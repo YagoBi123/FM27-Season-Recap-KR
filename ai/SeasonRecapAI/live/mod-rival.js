@@ -316,6 +316,6 @@ function diaryOld(d) {
     var b = e.target.closest ? e.target.closest('[data-rvpick]') : null; if (!b || !b.closest('#view-rival')) return;
     Y.state.rvPick = b.getAttribute('data-rvpick'); var v = document.getElementById('view-rival'), d = Y.state.data; if (v && d) { var h = html(d); v.innerHTML = h; v._yagobiHtml = null; }
   });
-  function css() { Y.esCss('rv-css', 'v6-rival.css'); }
+  function css() { if (document.getElementById('rv-css')) return; Y.esCss('rv-css', 'v6-rival.css'); var l = document.getElementById('rv-css'), v = document.getElementById('view-rival'); if (l && v) { v.style.visibility = 'hidden'; l.onload = l.onerror = function () { v.style.visibility = ''; }; } }
   Y.mods.rival = { tick: tick, html: html, diary: diary, model: model };
 })();

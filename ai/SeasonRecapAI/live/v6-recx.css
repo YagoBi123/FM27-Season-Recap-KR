@@ -70,28 +70,6 @@ body.v6 #view-predict .pv6-me .zb b, body.v6 #view-predict .pv6-me .big strong {
 }
 body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > * { margin: 0 0 12px; min-width: 0; }
 
-:where(body.v6) {
-  /* lab-top-v1: 데이터 랩 › 리그 레이스 — 결승선까지 first, then the 2×2, then 요즘 | 그날 이후 and the two maps as equal pairs */
-  .lab-pair { margin-top: 12px; }
-  .lab-pair > .rvx-col > .card { margin: 0; }
-  /* lab-pl-v1: 데이터 랩 › 선수 = 휠 | 퍼센타일, 맞대결 | 최근 12경기 평점 흐름 — the two cards of a row share one height */
-  .lab-pair.lab-pl { align-items: stretch; }
-  .lab-pair.lab-pl > .rvx-col { display: flex; flex-direction: column; min-width: 0; }
-  .lab-pair.lab-pl > .rvx-col > .card { flex: 1 1 auto; margin: 0; }
-  .lf-bars { display: flex; align-items: flex-end; gap: 6px; height: 200px; padding: 8px 0 0; border-bottom: 1px solid var(--line); }
-  .lf-b { flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; min-width: 0; }
-  .lf-b i { display: block; border-radius: 4px 4px 0 0; background: var(--acc); }
-  .lf-b.hi i { background: var(--ok); } .lf-b.lo i { background: var(--bad); }
-  .lf-ts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-  .lf-t { padding: 8px 10px; border-radius: 8px; background: var(--soft); }
-  .lf-t b { font-size: 17px; font-variant-numeric: tabular-nums; }
-  .lf-t em { font-style: normal; } .lf-t em.up { color: var(--ok); } .lf-t em.dn { color: var(--bad); }
-  .lf-b i { max-height: calc(100% - 18px); }
-  .lf-t b small { display: inline; text-transform: none; font-size: 12px; font-weight: 600; color: var(--muted); }
-  /* lab-xn-v1 (jacob 12-16): xG 추세 | 골 연결망 share one row */
-  .lab-xn { margin-top: 12px; align-items: stretch; }
-  .lab-xn > .rvx-col > .card { margin: 0; height: 100%; }
-}
 
 /* recap-major-1219: 기록실·결산 room fixes, loaded only when a 기록실 view opens (keeps app.css at its size). */
 /* Recap & records review. Live DOM only. Image styles stay in the renderer. */
@@ -217,3 +195,27 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
 @container (max-width:1150px){.cyr-grid{grid-template-columns:minmax(0,1fr) 34%;gap:8px}.cyr-card{padding:0 10px 10px}.cyr-head small{font-size:12px}}
 @container (max-width:1010px){.cyr-grid{grid-template-columns:minmax(0,1fr)}.cyr-wrap .cyr-head{flex-wrap:wrap}.cyr-chart{height:210px}}
 @container (min-width:1450px){.cyr-card{padding:0 24px 20px}.cyr-list table{font-size:14px}.cyr-head{min-height:55px}.cyr-grid{gap:16px}.cyr-club>span,.cyr-main span,.cyr-detail>span,.cyr-list th,.cyr-foot,.cyr-chart button>span,.cyr-head small,.cyr-tag{font-size:14px}.cyr-chart button{padding-bottom:12px}.cyr-stats b{font-size:30px}}
+
+/* nested block kept last: tools/skins.py parse_css stops at a nested block */
+:where(body.v6) {
+  /* lab-top-v1: 데이터 랩 › 리그 레이스 — 결승선까지 first, then the 2×2, then 요즘 | 그날 이후 and the two maps as equal pairs */
+  .lab-pair { margin-top: 12px; }
+  .lab-pair > .rvx-col > .card { margin: 0; }
+  /* lab-pl-v1: 데이터 랩 › 선수 = 휠 | 퍼센타일, 맞대결 | 최근 12경기 평점 흐름 — the two cards of a row share one height */
+  .lab-pair.lab-pl { align-items: stretch; }
+  .lab-pair.lab-pl > .rvx-col { display: flex; flex-direction: column; min-width: 0; }
+  .lab-pair.lab-pl > .rvx-col > .card { flex: 1 1 auto; margin: 0; }
+  .lf-bars { display: flex; align-items: flex-end; gap: 6px; height: 200px; padding: 8px 0 0; border-bottom: 1px solid var(--line); }
+  .lf-b { flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; min-width: 0; }
+  .lf-b i { display: block; border-radius: 4px 4px 0 0; background: var(--acc); }
+  .lf-b.hi i { background: var(--ok); } .lf-b.lo i { background: var(--bad); }
+  .lf-ts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .lf-t { padding: 8px 10px; border-radius: 8px; background: var(--soft); }
+  .lf-t b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .lf-t em { font-style: normal; } .lf-t em.up { color: var(--ok); } .lf-t em.dn { color: var(--bad); }
+  .lf-b i { max-height: calc(100% - 18px); }
+  .lf-t b small { display: inline; text-transform: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+  /* lab-xn-v1 (jacob 12-16): xG 추세 | 골 연결망 share one row */
+  .lab-xn { margin-top: 12px; align-items: stretch; }
+  .lab-xn > .rvx-col > .card { margin: 0; height: 100%; }
+}

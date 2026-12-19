@@ -249,12 +249,12 @@
   function nearestNote() {
     if (!S.cur || byV(S.cur)) return '';
     const cur = vk(S.cur), distance = v => Math.abs(vk(v.v) - cur);
-    const near = DATA.versions.filter(v => notesOf(v, S.d).length)
+    const near = shipped(S.cur).filter(v => notesOf(v, S.d).length)
       .sort((a,b) => distance(a) - distance(b) || vk(a.v) - vk(b.v))[0];
     if (!near) return '';
     return '<div class="pn-empty">현재 버전 v' + esc(S.cur) + '의 패치 노트가 목록에 없어요.<br>' +
       '가장 가까운 공개 버전은 <b>v' + esc(near.v) + '</b>이에요.' + (near.d ? ' (' + esc(near.d) + ' 공개)' : '') +
-      (vk(near.v) > cur ? ' 설치된 버전보다 새 버전이에요.' : '') + '</div>';
+      '</div>';
   }
   function bodyHtml() {
     if (S.card) { var cv = byV(S.card[0]); if (cv) return '<div class="pn-body">' + cardHtml(cv, S.card[1]) + '</div>'; }
