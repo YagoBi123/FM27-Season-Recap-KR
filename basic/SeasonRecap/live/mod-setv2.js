@@ -741,7 +741,7 @@
       });
     };
     rename('data-nstheme','앱 바탕색','밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
-    rename('data-nszoom','화면 배율','글자와 버튼을 함께 키웁니다. 자동은 창 크기에 맞춥니다.');
+    rename('data-nszoom','화면 배율',window.__yagobiZoom?'글자와 버튼 크기를 조절해요. 자동은 창 크기에 맞춰요.':'글자와 버튼 크기를 함께 조절해요.');
     rename('data-nsclub','구단 색 강조','버튼과 선택 표시 등에 구단 색을 씁니다.');
     rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용합니다.');
     rename('data-nsig','FM 안 결산과 경기 표시 허용');
@@ -1071,7 +1071,7 @@
         'dialog.sv2-resetBox label small{margin-left:auto;color:var(--muted);text-align:right;font-size:13px}dialog.sv2-resetBox label b{color:var(--acc-t,var(--acc))}' +
         'dialog.sv2-resetBox input{appearance:auto;accent-color:var(--acc);width:16px;height:16px;flex:none}' +
         'dialog.sv2-resetBox footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;position:sticky;bottom:0;border-top:1px solid var(--line)}' +
-        'dialog.sv2-resetBox footer span{margin-right:auto;font-size:12px;color:var(--muted)}dialog.sv2-resetBox button{background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:8px 14px;white-space:nowrap;border-radius:3px;cursor:pointer;font-size:13px}' +
+        'dialog.sv2-resetBox footer span{margin-right:auto;font-size:13px;color:var(--muted)}dialog.sv2-resetBox button{background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:8px 14px;white-space:nowrap;border-radius:3px;cursor:pointer;font-size:13px}' +
         'dialog.sv2-resetBox button:last-child{background:var(--acc);color:var(--on-acc,#17120a);font-weight:700}dialog.sv2-resetBox button:disabled{opacity:.55;cursor:default}dialog.sv2-resetBox button[hidden]{display:none}' +
         'dialog.sv2-resetBox :focus-visible{outline:2px solid var(--acc);outline-offset:2px}</style>' +
         '<header><b id="sv2-reset-heading"></b><p></p></header><div></div>' +
@@ -1252,5 +1252,19 @@
 .st-ov.st-tabs .sv2 .sv-body .st-card .om-map .om-b{font-size:11px}
 .st-ov.st-tabs .sv2 .sv-body #st-about .st-link small{white-space:normal!important;overflow-wrap:anywhere;max-width:100%;text-overflow:clip}
 .st-ov.st-tabs .sv2 .sv-body #st-about .st-link>span:nth-child(2){min-width:0;flex:1}
+.st-ov.st-tabs .sv2 :is(.sv-kicker,.sv-nav button small,.sv-club small,kbd,button.sv-btn),
+.st-ov.st-tabs .sv2[data-sv-page=screen] .sv-body :is(small,.st-fi,summary b,.seg button,.usk-mh,.usk-msg,.usk-now,.usk-seg button,.usk-act button,.st-skbtn,.ns-fmsg){font-size:clamp(13px,.72vw,14px)!important}
+.st-ov.st-tabs .sv2 .sv-kicker,.st-ov.st-tabs .sv2 .sv-nav button[aria-current=page]{color:var(--sv-f)!important}
+.st-ov .sv2 #uiskPick .usk-pv{min-height:54px}
+.st-ov .sv2 #uiskPick .usk-mc.pt .usk-card{background:#30213d!important}
+.st-ov .sv2 #uiskPick .usk-mc.pt .usk-card :is(b,small,.usk-t,.usk-by,em){color:#fff1cd!important}
+.st-ov .sv2 #uiskPick .usk-big{height:auto;min-height:250px}
+.st-ov .sv2 #uiskPick .ub-body{height:auto;min-height:220px}
+.st-ov .sv2 #uiskPick .ub-side{width:82px}
+.st-ov .sv2 #uiskPick .usk-big :is(.ub-side span,small,.ub-pill,.ub-top b,.ub-btn,.ub-ph b),.st-ov .sv2 #uiskPick .usk-big{font-size:13px!important}
+.st-ov .sv2 #uiskPick .ub-time{color:var(--i)!important}
+.st-ov .sv2 .ns-fcustom{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.st-ov .sv2 .ns-fcustom input{flex:1 1 180px;min-width:0}
+.st-ov .sv2 .ns-fmsg:not(:empty){flex:1 0 100%;white-space:normal;overflow-wrap:anywhere}
 `;
 })();
