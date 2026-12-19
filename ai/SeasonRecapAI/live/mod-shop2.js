@@ -1964,7 +1964,11 @@ function page(v) {
     }
     function arm(){
       stop();
-      if(root||X.isOpen()||document.hidden||data().archive||X.noPay()||!liveShop().eq)return;
+      if(root||X.isOpen()||data().archive||X.noPay()||!liveShop().eq)return;
+      if(document.hidden){
+        document.addEventListener('visibilitychange',onVisibility,{once:true});
+        return;
+      }
       career=data().career;key=localKey();history=load();started=Date.now();
       const m=data().liveMatch?.match;
       view=Y.state.view;fixture=liveId(m);phase=fixture?moment(m):'';
