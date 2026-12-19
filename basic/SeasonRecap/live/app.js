@@ -52,6 +52,7 @@
     }
     window.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || e.shiftKey || e.defaultPrevented) return;
+      if (document.getElementById('ypo')) return;   // the poster handles Esc before stacked app layers
       var a = document.activeElement; if (a && /^(input|textarea|select)$/i.test(a.tagName) && a.value) return;
       var tb = document.getElementById('toasts'); if (tb && tb.classList.contains('tf-open')) return;
       var L = layers(); if (L.length < 2) return;
@@ -7999,7 +8000,7 @@
   //   through the 이적 소식 notice. jacob 12-11 "이적시장때는 팝업뜰거 많이없지않아?": every completed move also opens its poster; the
   //   day's moves share ONE window paged ‹ › (deadline day stays one pop-up); never during a match or over another pop-up (it waits for
   //   홈 after the whistle). LEGEND = 150+ games for us. 설정 › 팝업 › 📸 이적 포스터 turns both off.
-  function tfpTitle(x, inbound) { return inbound ? 'HERE WE GO' : x.loan ? 'SEE YOU SOON' : x.free || !x.amount ? 'FAREWELL' : 'THANK YOU'; }
+  function tfpTitle(x, inbound) { return inbound ? 'HERE WE GO' : x.loan ? 'SEE YOU SOON' : !x.comp && (x.free || x.expired) ? 'FAREWELL' : 'THANK YOU'; }
   function tfpApps(d, x) { var n = cleanName(x.player), a = 0; (d.legends || []).forEach(function (l) { if ((x.id != null && l.id === x.id) || cleanName(l.name) === n) (l.list || []).forEach(function (q) { a += q.a || 0; }); }); return a; }
   function tfpAdd(d, list) {
     if (!d || d.archive || !list || !list.length) return;
@@ -8010,7 +8011,7 @@
       if (!e.inbound && !x.loan && tfpApps(d, x) >= 150) ti = 'LEGEND';
       if (st.list.some(function (y) { return y.n === n && y.t === t; })) return;
       st.list.push({ n: n, t: t, ti: ti, day: String(x.date || d.gameDate || '').slice(0, 10) });
-      (big = big || []).push({ n: n, t: t });
+      (big = big || []).push({ n: n, t: t, id: x.id, date: x.date, club: d.club });
     });
     if (big && popOn('tfpost')) st.big = (st.big || []).concat(big).slice(-12);
     st.list = st.list.slice(-8); saveJson(k, st);
@@ -28031,7 +28032,8 @@
     (d.squad || []).forEach(function (p) {
       if (!p.name || !(p.apps > 0)) return;
       var k = lgId(p.id, p.name), e = S.p[k] || (S.p[k] = { n: p.name, id: p.id, s: {} }), old = e.s[d.season], row = [p.apps || 0, p.goals || 0, p.assists || 0, p.rating > 0 ? +(+p.rating).toFixed(2) : null];
-      if (!old || old[0] !== row[0] || old[1] !== row[1] || old[2] !== row[2] || old[3] !== row[3]) { e.s[d.season] = row; e.pos = p.pos || e.pos; ch = true; }
+      if (p.assists == null || p.assists === '') row[4] = 1; // Missing assists, distinct from a confirmed zero.
+      if (!old || old[0] !== row[0] || old[1] !== row[1] || old[2] !== row[2] || old[3] !== row[3] || old[4] !== row[4]) { e.s[d.season] = row; e.pos = p.pos || e.pos; ch = true; }
     });
     (d.gone || []).forEach(function (g) {
       if (!g.name || !/[A-Za-z가-힣À-ɏ]/.test(g.name)) return;   // gone-ghost-v1 (브라이튼 8/16: FM also listed Wieffer's move as '?' → 소속 없음)
@@ -28071,9 +28073,9 @@
   // Every player of this club: the mod's seasons and Yagobi's own, with totals, trophies and where he is now.
   function lgAll(d) {
     var S = lgStore(d), M = {}, cs = d.careerSeasons || [], sq = d.squad || [];
-    var add = function (k, name, id, season, a, g, x, r) { if (!season || !(a > 0)) return; var e = M[k] || (M[k] = { k: k, n: name, id: id, s: {} }); if (id != null) e.id = id; var o = e.s[season]; if (!o || a >= o[0]) e.s[season] = [a, g || 0, x || 0, r > 0 ? r : null]; };
+    var add = function (k, name, id, season, a, g, x, r) { if (!season || !(a > 0)) return; var e = M[k] || (M[k] = { k: k, n: name, id: id, s: {} }); if (id != null) e.id = id; var o = e.s[season]; if (!o || a >= o[0]) { e.s[season] = [a, g || 0, x || 0, r > 0 ? r : null]; if (x == null || x === '') e.s[season][4] = 1; } };
     (d.legends || []).forEach(function (l) { var k = lgId(l.id, l.name); (l.list || []).forEach(function (s) { add(k, l.name, l.id, s.s, s.a, s.g, s.x, s.r); }); });
-    Object.keys(S.p).forEach(function (k) { var e = S.p[k]; Object.keys(e.s || {}).forEach(function (s) { var v = e.s[s]; add(k, e.n, e.id, s, v[0], v[1], v[2], v[3]); }); if (M[k] && e.pos) M[k].pos = e.pos; });
+    Object.keys(S.p).forEach(function (k) { var e = S.p[k]; Object.keys(e.s || {}).forEach(function (s) { var v = e.s[s]; add(k, e.n, e.id, s, v[0], v[1], v[4] ? null : v[2], v[3]); }); if (M[k] && e.pos) M[k].pos = e.pos; });
     // v5.20: seasons before 야고비 from the game's player history (only where 야고비 has nothing of its own for that season).
     var P = pastOf(d); if (P) (P.players || []).forEach(function (pl) { var k = lgId(pl.id, pl.name); (pl.s || []).forEach(function (v) { var sea = pastSea(d, v[1], v[0]); if (!sea || !(v[2] > 0) || (M[k] && M[k].s[sea])) return; add(k, pl.name, pl.id, sea, v[2], v[3], v[4], v[5]); M[k].pre = M[k].pre || {}; M[k].pre[sea] = 1; }); });
     // Names the mod sent without an id fold into the same player with one.
@@ -28425,7 +28427,7 @@
   window.YG_COH = function () { return { recordMatches: recordMatches, lgAll: lgAll, perfAll: perfAll, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, cleanName: cleanName, lastName: lastName, mcId: mcId, isFriendlyComp: isFriendlyComp, diag: function (k, e) { try { diagNote(k + ' ' + e); } catch (er) { } } }; };   // cohist-v1 (mod-cohist.js)
   window.YG_FM = function () { return { momPick: momPick, MOM_K: MOM_K, mcStore: mcStore, isFriendlyComp: isFriendlyComp, matchLogKey: matchLogKey, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, md: md, lastName: lastName, cleanName: cleanName, state: state, toast: toast, loadMod: loadMod }; };
   window.YG_MG = function () { return { sgrStore: sgrStore, seasonGrowth: seasonGrowth, growRows: growRows, byStore: byStore, byList: byList, attrKo: attrKo, jos: jos, faceHtml: faceHtml, youthFace: youthFace, lgId: lgId, posName: posName, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, seasonSortKey: seasonSortKey, matchOnNow: matchOnNow, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };   // mgrcard-v1 (mod-mgrcard.js)
-  window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRaw: moneyRaw, tfNet: tfNet, compSet: compSet, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
+  window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRate: moneyRate, moneyRaw: moneyRaw, tfNet: tfNet, compSet: compSet, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
   window.YG_LB = function () { return { labPlayers: labPlayers, labLeague: labLeague, LAB_M: LAB_M, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, md: md, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, faceHtml: faceHtml, state: state, toast: toast }; };
   // next major: helpers for mod-insight.js (시즌 전망 · 부상 일지 · 포메이션별 · 지난 호 · 상대 페이지 · 주급 지도 · 상황별)
   window.YG_IN = function () { return { sqName: sqName, predMeSync: predMeSync, oddsHistory: oddsHistory, whatIf: whatIf, zoneLabel: zoneLabel, zoneColors: zoneColors, pctText: pctText, sameOut: sameOut, simulate: simulate, getSim: getSim, matchLogKey: matchLogKey, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, clubLogo: clubLogo, cleanName: cleanName, lastName: lastName, state: state }; };
