@@ -1,10 +1,9 @@
-/* Match room, step 2. A read-only projection next to the original match and schedule views. */
 (function (Y) {
   'use strict';
-  if (!Y?.mods || Y.mods.yg5match) return;
+  if(!Y?.mods||Y.mods.yg5match)return;
   const S=Y.state, esc=Y.esc;
   const arr=a=>Array.isArray(a)?a.filter(Boolean):[];
-  const val=n=>((typeof n==='number'||typeof n==='string') && String(n).trim() && Number.isFinite(+n)) ? +n : null;
+  const val=n=>((typeof n==='number'||typeof n==='string')&&String(n).trim()&&Number.isFinite(+n)) ? +n : null;
   const n=x=>val(x)??'–';
   const fmt=x=>val(x)==null?'–':(val(x)>0?'+':'')+Number(x);
   const label=s=>esc(s==null||s===''?'–':String(s));
@@ -13,48 +12,48 @@
   const who=p=>(Y.cleanName ? Y.cleanName(p?.name||'') : p?.name||'').trim().split(/\s+/).pop();
   const form=r=>'<span class="ym-form">'+(String(r?.form||'').toUpperCase().match(/[WDL]/g)||[]).slice(-5).map(k=>
     '<b class="ym-'+k+'">'+({W:'승',D:'무',L:'패'})[k]+'</b>').join('')+'</span>';
-  const crest=(d,t)=>Y.teamLogo && typeof t==='string' && t ? Y.teamLogo(d,t,'ym-logo'):'';
+  const crest=(d,t)=>Y.teamLogo&&typeof t==='string'&&t ? Y.teamLogo(d,t,'ym-logo'):'';
   const card=(name,title,note,html)=>'<section class="y5-panel ym-panel ym-'+name+'"><header><h3>'+title+'</h3><span>'+note+'</span></header>'+html+'</section>';
   const link=(key,text)=>'<button type="button" data-ym-go="'+key+'">'+text+' ↗</button>';
   const pid=p=>'data-pid="'+label(p.name)+'"'+(p.id!=null?' data-puid="'+label(p.id)+'"':'');
   const blank=s=>'<p class="ym-empty">'+s+'</p>';
   function findPlayer(d,p) {
     const roster=arr(d.squad);
-    return roster.find(x=>p.id!=null && String(p.id)===String(x.id) && p.name===x.name) ||
-      roster.find(x=>x.name===p.name && roster.filter(z=>z.name===p.name).length===1);
+    return roster.find(x=>p.id!=null&&String(p.id)===String(x.id)&&p.name===x.name) ||
+      roster.find(x=>x.name===p.name&&roster.filter(z=>z.name===p.name).length===1);
   }
   const keyOf=g=>[g.date,g.opp,g.home,g.comp].join('|');
   let root=null, host=null, selected='', owner='', version='', open=false, tick=0, observer=null;
   const states=new Map(), saved=new Map();
   function model(d,schedule) {
-    const feed=d.liveMatch||{}, raw=feed.match || arr(feed.scores).find(g=>g.mine===true && g.live && !g.done);
-    const m=!schedule && raw && (raw.live || raw.done) ? raw:null;
-    const next=arr(d.next).filter(g=>g.opp && (!g.date || !d.gameDate || g.date>=d.gameDate.slice(0,10)));
-    const g=(schedule && next.find(x=>keyOf(x)===selected)) || next[0] || {};
-    const table=arr(d.table), mine=table.find(x=>x.mine || x.team===d.club);
+    const feed=d.liveMatch||{}, raw=feed.match||arr(feed.scores).find(g=>g.mine===true&&g.live&&!g.done);
+    const m=!schedule&&raw&&(raw.live||raw.done) ? raw:null;
+    const next=arr(d.next).filter(g=>g.opp&&(!g.date||!d.gameDate||g.date>=d.gameDate.slice(0,10)));
+    const g=(schedule&&next.find(x=>keyOf(x)===selected))||next[0]||{};
+    const table=arr(d.table), mine=table.find(x=>x.mine||x.team===d.club);
     const home=m?(m.mineHome!=null?!!m.mineHome:(m.home===d.club ? true:m.away===d.club ? false:null)):g.home;
     const other=m?(home==null ? '' : home?m.away:m.home):g.opp;
-    const opponent=other && table.find(x=>x.team===other);
+    const opponent=other&&table.find(x=>x.team===other);
     const lineup=arr(d.lineup).filter(p=>p.name).slice(0,11);
-    // Only fresh on-field slots supplied by the match can replace the registered shape.
-    const current=m && home!=null && m._menOld==null ? arr(home ? m.hMen : m.aMen).filter(p=>
-      p.name && val(p.off)==null && !p.red && p._mtOff!==true).map(p=>{
+    // Keep the registered shape if live slots are stale.
+    const current=m&&home!=null&&m._menOld==null ? arr(home ? m.hMen : m.aMen).filter(p=>
+      p.name&&val(p.off)==null&&!p.red&&p._mtOff!==true).map(p=>{
         const slot=Y.mcBitSlot?.(p);
         return slot ? {id:p.id,name:p.name,line:slot.line,index:-slot.side,pos:slot.pos,slot} : null;
       }) : [];
-    const situated=current.length>=9 && current.length<=11 && current.every(p=>p && val(p.line)!=null);
+    const situated=current.length>=9&&current.length<=11&&current.every(p=>p&&val(p.line)!=null);
     const pitchPlayers=situated ? current : lineup;
     return {d,m,next,g,table,mine,home,other,opponent,lineup,schedule,pitchPlayers,situated,
-      finished:m && (m.done||/^\s*(?:full[ -]?time|ft|종료)\s*$/i.test(m.period||''))};
+      finished:m&&(m.done||/^\s*(?:full[ -]?time|ft|종료)\s*$/i.test(m.period||''))};
   }
   function lastGame(d,g) {
-    const a=arr(g.meetings).filter(x=>x.date && x.date<=d.gameDate && val(x.gf)!=null && val(x.ga)!=null)
+    const a=arr(g.meetings).filter(x=>x.date&&(!d.gameDate||x.date<=d.gameDate)&&!x.replay&&!x.multi&&val(x.gf)!=null&&val(x.ga)!=null)
       .sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0];
     return a ? loc(a)+' '+n(a.gf)+'–'+n(a.ga)+' '+(+a.gf>+a.ga?'승':+a.gf<+a.ga?'패':'무') : '기록 없음';
   }
   function hero(c) {
     const {d,m,g,home,other,table,finished,schedule}=c;
-    const left=m?.home || (home===false ? other : d.club), right=m?.away || (home===false ? d.club:other);
+    const left=m?.home||(home===false ? other : d.club), right=m?.away||(home===false ? d.club:other);
     const team=t=>{
       const row=table.find(r=>r.team===t);
       return '<div class="ym-side">'+crest(d,t)+'<div><b>'+label(t||'상대 미정')+'</b><small>'+
@@ -64,14 +63,14 @@
     const score=m?n(m.hs)+' : '+n(m.as):Number.isInteger(dt)&&dt>=0?dt===0?'오늘':'D−'+dt:'VS';
     const phase=finished?'경기 종료':m?/half[ -]?time/i.test(m.period||'')?'하프타임':'라이브':g.date&&schedule?'선택 경기':g.date?'다음 경기':'일정 대기';
     const tm=m?'':md(g);
-    const title=m?[m.comp || '경기 점수',m.date && md(m)].filter(Boolean).join(' · '):[g.comp || d.division,g.opp && loc(g)].filter(Boolean).join(' · ');
+    const title=m?[m.comp||'경기 점수',m.date&&md(m)].filter(Boolean).join(' · '):[g.comp||d.division,g.opp&&loc(g)].filter(Boolean).join(' · ');
     const sub=m?([m.hStats,m.aStats].some(v=>v&&Object.keys(v).length)?'경기 기록 수신':m.hMen?.length||m.aMen?.length?'선수 명단 수신':'점수판 수신'):'직전 맞대결　'+lastGame(d,g);
     const color=/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'var(--y5-accent)';
     return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong></header>'+
       '<div class="ym-pair">'+team(left)+'<div class="ym-score"><strong>'+score+'</strong><span>'+label(tm)+'</span></div>'+team(right)+'</div>'+
       '<footer><span>'+sub+'</span><button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
   }
-  // The same line/index ordering and field geometry as gfx61.pitch. Registration is never a live XI.
+  // Match gfx61.pitch. Keep registration separate from live.
   function pitch(c) {
     const {d,pitchPlayers, situated}=c, groups=new Map();
     for(const p of pitchPlayers) if(val(p.line)!=null) {
@@ -114,7 +113,7 @@
       const text=x=>x==null?'–':k==='ExpectedGoals'?x.toFixed(2):x+(/Possession|Percentage/.test(k)?'%':'');
       return '<div><b>'+text(a)+'</b>'+part(a)+'<em>'+label+'</em>'+part(b)+'<b>'+text(b)+'</b></div>';
     }).join('');
-    if (m && !items) {
+    if (m&&!items) {
       const scores=arr(c.d.liveMatch?.scores).filter(g=>!g.mine&&g.home&&g.away&&(g.home!==m.home||g.away!==m.away)&&val(g.hs)!=null&&val(g.as)!=null);
       if(scores.length) return card('other','다른 경기',scores.length+'경기',
         '<div class="ym-results ym-scroll">'+scores.map(g=>'<div><span>'+label(g.done?'종료':g.time)+'</span><b>'+label(g.home)+'</b><strong>'+n(g.hs)+' : '+n(g.as)+'</strong><b>'+label(g.away)+'</b></div>').join('')+'</div><small>세부 경기 기록은 아직 받지 못했습니다.</small>');
@@ -125,8 +124,8 @@
   function health(c) {
     const {d}=c, roster=arr(d.squad), injuries=roster.filter(x=>x.injured);
     const dates=roster.filter(x=>x.contract&&!x.loanedIn);
-    // Basic builds without the A3 helper still validate exact ISO dates and loan status.
-    const iso=t=>typeof t==='string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(t) && Number.isFinite(Date.parse(t)) && new Date(t).toISOString().slice(0,10)===t;
+    // Allow basic without A3.
+    const iso=t=>typeof t==='string'&&/^[1-9]\d{3}-\d{2}-\d{2}$/.test(t)&&Number.isFinite(Date.parse(t))&&new Date(t).toISOString().slice(0,10)===t;
     const day=String(d.gameDate||'').slice(0,10);
     const valid=dates.filter(x=>typeof Y.activeContract==='function'?Y.activeContract(d,x):iso(day)&&iso(x.contract)&&x.contract>=day).sort((a,b)=>a.contract.localeCompare(b.contract));
     const count=valid.filter(x=>x.contract===valid[0].contract).length;
@@ -151,7 +150,7 @@
   }
   function players(c) {
     const {m,d,home,lineup}=c, men=arr(home==null?[]:home?m.hMen:m.aMen).filter(p=>p.name);
-    const actual=men.length>0 && m._menOld==null, entries=actual?men:lineup;
+    const actual=men.length>0&&m._menOld==null, entries=actual?men:lineup;
     const rows=entries.map(p=>{
       const player=findPlayer(d,p), x=actual?p:player||{}, rating=val(x.rating);
       const data=actual?[x.shots,x.goals,rating>0&&rating<=10?rating.toFixed(1):'–']:[x.apps,x.goals,x.assists];
@@ -182,9 +181,14 @@
   }
   function paint() {
     tick=0;
-    if(!root || !host || !host.classList.contains('on') || !document.body.classList.contains('yg5')) return;
+    if(!root||!host||!host.classList.contains('on')||!document.body.classList.contains('yg5')) return;
     const key=JSON.stringify([S.data.career,S.data.club,S.data.season]);
     if(owner!==key) {owner=key; selected=''; states.clear();saved.clear();}
+    const desk=Y.mods.yg5desk;
+    if(host.id==='view-matches'&&desk?.fx){
+      selected=desk.fx;desk.fx='';open=false;
+      states.delete('schedule');saved.delete('schedule');
+    }
     const c=model(S.data,host.id==='view-matches');
     const mode=c.schedule?'schedule':c.m?'live':'prep';
     if(version!==mode){version=mode;open=!!states.get(mode);}
@@ -198,7 +202,7 @@
       root.innerHTML=root._markup=html;
       root.querySelectorAll('.ym-scroll').forEach((e,i)=>{e.scrollTop=scrolls[i]||0;});
       const league=root.querySelector('.ym-league .ym-scroll'), own=league?.querySelector('tr.ours');
-      if(!scrolls.length && own && own.offsetTop > league.clientHeight-45)
+      if(!scrolls.length&&own&&own.offsetTop > league.clientHeight-45)
         league.scrollTop=own.getBoundingClientRect().top-league.getBoundingClientRect().top-league.clientHeight*.5;
       if(focus>=0)root.querySelectorAll('button')[focus]?.focus({preventScroll:true});
       root._clock=root.querySelector('.ym-score span');
@@ -220,7 +224,7 @@
     }
   }
   function remember() {
-    if(!open && root?.querySelector('.ym-scroll')) saved.set(version,Array.from(root.querySelectorAll('.ym-scroll'),e=>e.scrollTop));
+    if(!open&&root?.querySelector('.ym-scroll')) saved.set(version,Array.from(root.querySelectorAll('.ym-scroll'),e=>e.scrollTop));
   }
   function off() {
     remember();
@@ -230,11 +234,11 @@
     root?.remove();root=host=null;version='';
   }
   function draw(route) {
-    if(!route || !['game','matches'].includes(route.key) || !route.host || !S.data || !document.body.classList.contains('yg5')) return off();
-    if(host!==route.host || !root?.isConnected) {
+    if(!route||!['game','matches'].includes(route.key)||!route.host||!S.data||!document.body.classList.contains('yg5')) return off();
+    if(host!==route.host||!root?.isConnected) {
       off();host=route.host;root=document.createElement('div');root.id='y5Match';
       root.addEventListener('click',click); host.before(root);
-      observer=new MutationObserver(()=>{if(!tick && !open)tick=requestAnimationFrame(repaint);});
+      observer=new MutationObserver(()=>{if(!tick&&!open)tick=requestAnimationFrame(repaint);});
       observer.observe(host,{childList:true,subtree:true,characterData:true});
     }
     repaint();
