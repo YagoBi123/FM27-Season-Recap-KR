@@ -9511,7 +9511,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       if(reviewMenu.hidden!==!report)reviewMenu.hidden=!report;
       if(report)for(const item of reviewMenu.children)item.classList.toggle('sel',item.dataset.page===selectedPage);
       const reportLabel=report?reviewMenu.querySelector('button.sel')?.textContent:'';
-      root.classList.toggle('pt-review',report);
+      if(root.classList.contains('pt-review')!==!!report){root.classList.toggle('pt-review',!!report);if(stickPut)stickPut();}   /* pt-stick-v1b: re-read the kept strip */
       if(n<0){close();return;}
       const club=clean(d.club);
       if(lastClub!==club){overview=false;lastClub=club;menu(false);if(by('ftip')&&root.matches(':hover'))by('ftip').style.display='none';}
