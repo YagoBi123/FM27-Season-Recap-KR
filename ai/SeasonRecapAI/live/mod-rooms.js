@@ -339,7 +339,7 @@
   function draw() {
     if (window.YgTown) window.YgTown.draw();
     window.__v6no2d = on();
-    if (!on()) { if (Y.mods.yg5) Y.mods.yg5.off(); reviewTabs(); sync13(S.data); try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
+    if (!on()) { if (Y.mods.yg5) Y.mods.yg5.suspend(); reviewTabs(); sync13(S.data); try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
     build(); reviewTabs(); if (!document.body.classList.contains('v6')) document.body.classList.add('v6'); tg();
     sync13(S.data);
     var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo);
@@ -364,7 +364,8 @@
     var bar = $('v6bar'); if (!bar) return;
     try { geminiSkin(r, key, live); } catch (e) { }
     try { if (Y.art) Y.art.room(key, r && r.k); else if (Y.loadMod && artWanted() && !Y.artWant) { Y.artWant = function () { var k2 = curKey(), r2 = roomOf(k2); Y.art.room(k2, r2 && r2.k); }; setTimeout(function () { Y.loadMod('art'); setTimeout(function () { if (!Y.art) Y.artWant = null; }, 8000); }, 400); } } catch (e) { }
-    if (Y.mods.yg5) Y.mods.yg5.sync();
+    if (!retry7 && !S.data?.archive && !document.body.classList.contains('yg5') && preview()) connect5();
+    else if (Y.mods.yg5) Y.mods.yg5.sync();
     if (!r) { howKey = ''; bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }
     bar.style.display = '';
     var g = grp(r, key);
@@ -453,6 +454,7 @@
   var NF = { mo: null, t: 0 };
   function nfold() {
     var v = $('view-now'), bar = $('v6alerts');
+    if (!on()) { bar?.remove(); return; }
     var list = [];
     if (v && S.view === 'now') {
       var stop = v.querySelector(':scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .gpt-home, :scope > .g61');   // gfx61-home-v1: the 6.1 summary box is the first card, not a notice   // gpt-today-v1: GPT 홈 배치 묶음은 알림 접기에 안 들어가요
@@ -598,11 +600,23 @@
       Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy','claude-classic'].includes(k)?k:seven)?.catch(()=>{});
     });
   }
+  let retry7=true, joining=false, retryAt=0;
   function choose7(id) {
     if (S.data?.archive) return false;
-    const yes=id!==legacy,skin=yes?id:'claude-classic';
+    const yes=id!==legacy;
+    if (yes && !Y.mods.yg5) return connect5(id);
+    let skin=id;
     try {
-      localStorage.setItem('yagobi.v6','1');
+      if (yes && (retry7 || !preview())) {
+        const saved=localStorage.getItem('yagobi.uiskin');
+        if (saved && saved!=='default') localStorage.setItem('yagobi.uiskin.prev',saved);
+        localStorage.setItem('yagobi.v6.prev',on()?'1':'0');
+      }
+      if (!yes) {
+        skin=localStorage.getItem('yagobi.uiskin.prev');
+        if (!skin || skin===seven || skin===legacy) skin='claude-classic';
+      }
+      localStorage.setItem('yagobi.v6',yes?'1':localStorage.getItem('yagobi.v6.prev')||'1');
       localStorage.setItem('yagobi.yg5',yes?'1':'0');
       localStorage.setItem('yagobi.yg5.skin',yes?skin:'legacy');
     } catch (_) {return false;}
@@ -610,22 +624,22 @@
     sync7();
     Y.uiSkin(skin===seven?'default':skin);
     if (yes) {
-      if (Y.mods.yg5) Y.mods.yg5.set(true);else connect5();
-    }
+      Y.mods.yg5.set(true);
+      if (!document.body.classList.contains('v6')) draw();
+    } else if (!on()) {
+      $('v6news')?.remove(); $('v6fmt')?.remove(); $('v6alerts')?.remove();
+      Y.navGo(S.view || 'now'); Y.rerender();
+    } else $('view-now')?.y5Open?.();
     setRow();publish7();return true;
   }
   function enter7(){
     if(!S.data?.club || S.data.archive || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search))return;
     try{
       if(release7 && localStorage.getItem('yagobi.yg5.release')!=='7'){
-        const saved=localStorage.getItem('yagobi.uiskin')||'claude-classic';
-        if (saved!=='default') localStorage.setItem('yagobi.uiskin.prev',saved);
-        localStorage.removeItem('yagobi.yg5.guide');
-        if(choose7(seven))localStorage.setItem('yagobi.yg5.release','7');
-        return;
+        return connect5(seven);
       }
     }catch(_){}
-    sync7();connect5();
+    retry7=false;sync7();connect5();
   }
   window.addEventListener('yagobi:uiskin',e=>{
     if (!preview() || !e.detail?.id || e.detail.fail || e.detail.id==='default')return;
@@ -634,14 +648,27 @@
       localStorage.setItem('yagobi.yg5.skin',e.detail.id);sync7();
     }catch(_){}
   });
-  function connect5() {
-    if (!on() || !preview() || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search)) return;
-    Y.loadMod('yg5', function () {
-      if (Y.mods.yg5 && preview()) Y.mods.yg5.set(true);
-    }, function () {
-      try { localStorage.setItem('yagobi.yg5','0');sync7(); } catch (_) {}
+  function connect5(id) {
+    if (joining || Date.now()<retryAt || S.data?.archive || (!id && (!on() || !preview())) || /[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search)) return;
+    joining=true;
+    function failed() {
+      joining=false; retryAt=Date.now()+4000;
+      Y.uiSkin();
       setRow(); if (Y.toast) Y.toast('⚠', '새 메뉴를 불러오지 못했어요', '잠시 후 다시 켜 주세요.');
-    });
+    }
+    Y.loadMod('yg5', function () {
+      if (!Y.mods.yg5?.set) return failed();
+      try {
+        if (!S.data?.club || S.data.archive) return;
+        if (id) {
+          if (retry7) try { localStorage.removeItem('yagobi.yg5.guide'); } catch (_) {}
+          if (choose7(id) && retry7) try {
+            localStorage.setItem('yagobi.yg5.release','7'); retry7=false;
+          } catch (_) {}
+        } else if (on() && preview()) Y.mods.yg5.set(true);
+      } finally { joining=false; }
+    },failed);
+    return true;
   }
   function setRow() {
     var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
@@ -652,12 +679,12 @@
     if (!pr) {
       pr = document.createElement('div'); pr.id = 'y5Preview'; pr.className = 'st-opt';
       pr.setAttribute('data-sttxt', '새 야고비 미리 보기 5방 메뉴 화면');
-      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>예전 야고비 6 화면 그대로 써요. 새 기능은 새 야고비에서만 보여요.</small></span><div class="seg"><button type="button" data-y5preview="0">먹빛 · 구버전</button><button type="button" data-y5preview="1">새 야고비</button></div>';
+      pr.innerHTML = '<span class="st-ol"><b>야고비 화면</b><small>새 야고비 = 5방 · 먹빛 구버전 = 예전 6방</small></span><div class="seg"><button type="button" data-y5preview="0">먹빛 · 구버전</button><button type="button" data-y5preview="1">새 야고비</button></div>';
       g.insertBefore(pr, g.firstChild);
       pr.onclick = function (e) {
         var b = e.target.closest('[data-y5preview]'); if (!b) return;
         var enabled = b.dataset.y5preview === '1';
-        if(enabled!==preview()) choose7(enabled ? seven : legacy);
+        if(enabled!==document.body.classList.contains('yg5')) choose7(enabled ? seven : legacy);
         setRow();
       };
     }
@@ -830,6 +857,11 @@
     }
     // In the book the existing numeric shortcuts address chapters, not rooms.
     if (S.mode === 'report' && /^[1-8]$/.test(e.key)) return;
+    if (document.body.classList.contains('yg5') && /^[1-6]$/.test(e.key)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.key==='6') return;
+      Y.mods.yg5.room(['today','match','team','rec','lounge'][+e.key-1]); return;
+    }
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
     if ((r || e.key === '[' || e.key === ']') && $('v6tour')) $('v6tour').remove();
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }
@@ -841,7 +873,7 @@
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
-  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, bridge: { choose7:choose7, theme7:theme7, key: curKey, go: go, has: has, hidden: hidden, label: label, icon: icon, sheet: sheet, prefs: setRow, reviewTabs: reviewTabs }, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); sync13(d); }, draw: draw, open: openRoom, on: on };
+  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, bridge: { choose7:choose7, theme7:theme7, key: curKey, go: go, has: has, hidden: hidden, label: label, icon: icon, sheet: sheet, prefs: setRow, reviewTabs: reviewTabs }, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(retry7 && !joining) enter7(); if(window.YgTown) window.YgTown.tick(d); sync13(d); }, draw: draw, open: openRoom, on: on };
   // no2d-v1: 6 shelves the 2D pitch; if an older setting (or '풍부') left the game-side 2D reads on, turn them off once
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }
