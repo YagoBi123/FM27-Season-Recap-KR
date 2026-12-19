@@ -82,6 +82,8 @@ async function visit(browser, original, test) {
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(origin + '/', {waitUntil: 'domcontentloaded'});
     await page.waitForFunction(() => window.YG?.state?.data?.club && YG.mods?.yg5 && YG.mods.rooms && YG.navGo);
+    // 7.0 first-run guide (y5Guide) may open on top; close it so clicks reach the board.
+    await page.waitForTimeout(400); await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
     assert.deepEqual(await page.evaluate(() => {
       const d = YG.state.data;
       return [d.club, d.gameDate, d.version];
