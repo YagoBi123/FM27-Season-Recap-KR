@@ -240,7 +240,15 @@ def run_profile(args):
         pop('플러그인점검', None, '#plugBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
         pop('버그제보', None, '#diagBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
         pop('삭제', None, '#delBtn', js="var t=document.querySelector('#sideMore'); if(t&&t.hidden){var b=document.querySelector('#toolsBtn'); b&&b.click()}")
-        pop('리뷰', 'story', '[data-sropen=live]', tabs_in('리뷰', '.sr-page .bk-tabs button'))
+        # The five-room newspaper has no season-review button. Open both yearbook paths in Records.
+        if pg.evaluate("document.body.classList.contains('yg5') && !!window.YG?.mods?.yg5"):
+            if not opts['views'] or any(k in opts['views'] for k in ('pop-리뷰', 'pop-선수 연감')):
+                pg.evaluate("window.YG.mods.yg5.go('lobby')"); pg.wait_for_timeout(900)
+                pop('선수 연감', None, '#view-lobby [data-lbgo=years]', tabs_in('선수 연감', '#yr71 [data-year]'))
+                pop('리뷰', None, '#view-lobby [data-lbchapter=home][data-lbseason=live]',
+                    lambda: pg.evaluate("document.querySelector('.mode[data-mode=live]').click()"))
+        else:
+            pop('리뷰', 'story', '[data-sropen=live]', tabs_in('리뷰', '.sr-page .bk-tabs button'))
         pop('카드', 'cards', '#view-cards [data-ycard]', js="var t=document.querySelector('[data-cdtab=album]'); t&&t.click()")
         pop('단축키', None, None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true}))")
         pop('찾기', 'now', None, js="document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true}))")

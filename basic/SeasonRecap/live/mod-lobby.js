@@ -166,7 +166,7 @@
       return '<button type="button" class="lh-row' + (c.live ? ' lh-current' : '') + '" data-lbchapter="home" data-lbseason="' + E(c.live ? 'live' : pastId(d, c.season)) + '">'
         + '<b>' + E(c.season) + '</b><span>' + E(c.division) + '</span><b>' + E(c.position) + '</b><span>' + E(result) + '</span><small>' + E(source) + '</small></button>';
     }).join('');
-    return '<article class="lh-card lh-years"><div class="lh-title"><h3>구단 연감</h3><button type="button" data-lbgo="trophy@year">커리어 연감  ›</button></div>'
+    return '<article class="lh-card lh-years"><div class="lh-title"><h3>구단 연감</h3><button class="lh-open" type="button" data-lbgo="years" aria-haspopup="dialog">선수와 함께 보기</button><button type="button" data-lbgo="trophy@year">커리어 연감  ›</button></div>'
       + (tabs ? '<div class="lh-row lh-labels"><span>시즌</span><span>리그</span><span>순위</span><span>결과</span><span>기록 출처</span></div>' + tabs : '<p>구단을 맡고 시즌을 시작하면 이곳에서 연감을 볼 수 있어요.</p>') + '</article>';
   }
   function competition(d, M) {
@@ -295,6 +295,7 @@
   function css() { if (document.getElementById('lb-css')) return; var s = document.createElement('style'); s.id = 'lb-css'; s.textContent = CSS + HOME_CSS; document.head.appendChild(s); }
 
   function go(v, tr) {
+    if (v === 'years') return Y.loadMod('years', function () { Y.mods.years.open(trophyArt); });
     if (v === 'show') { var d0 = Y.state && Y.state.data; if (d0) Y.loadMod('recshow', function () { try { Y.mods.recshow.play(d0); } catch (e) { } }); return; }   // recshow-v1 ⑥
     if (v === 'chron' || v === 'wiki' || v === 'legend' || v === 'book' || v === 'kits' || v === 'room' || v === 'stat2') { tr = v === 'chron' || v === 'wiki' ? '' : v; if (tr) v = 'trophy'; }
     var k = v === 'trophy' && tr ? 'trophy@' + tr : v;
