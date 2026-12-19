@@ -54,3 +54,11 @@ html[data-y7window=mini] body *::after{animation-iteration-count:1!important}
 .y7-fold #y7Window [data-y7w=fold]{background:var(--y7-w-accent)}
 html.y7-window.y7-fold #y7Window .y7-grab i{width:3px;background:#fc6;box-shadow:5px 0 #fc6}
 html.y7-window.overlay[data-y7window=note] #ovRoot#ovRoot.gsroot{translate:calc(var(--y7-x,0px) / var(--gsz,1)) calc((var(--y7-w-top) + var(--y7-y,0px)) / var(--gsz,1))!important}
+
+html.y7-window #ovRoot .fjw-mv>span{color:var(--y7-w-ink)}
+/* The shadow table needs its row and secondary text tokens from the same window. */
+html.y7-window #ovRoot yg-pp-four{
+  --yg-alt:color-mix(in srgb,var(--y7-w-navy) 91%,white);
+  --yg-sub:var(--y7-w-sub);--yg-inset:var(--y7-w-base);--yg-rule:var(--y7-w-line);
+  --yg-track:var(--y7-w-line);--yg-inv:#101926;--yg-good:#71dfb0;--yg-ok:#c0ef71;--yg-ink:var(--y7-w-ink);--yg-mid:#f7cf57;--yg-warn:#ffa660;--yg-bad:#ff858f;
+}

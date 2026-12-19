@@ -12966,3 +12966,8 @@ html[data-yg-set="g"] {
 .pp-cap .cl-photo { overflow: hidden; }
 .pp-cap .cl-photo > .co-av { width: 100% !important; height: 100% !important; margin: 0 !important; border-radius: inherit !important; box-shadow: none !important; background-size: cover; background-position: center top; }
 .pp-cap .ovf-pin > .co-av { width: 40px !important; height: 40px !important; }
+
+/* Keep edit controls clear of the sample copy. No effect on live goal cards. */
+html.overlay #ovRoot .fjw-mv{gap:1px}
+html.overlay #ovRoot .fjw-mv .gs-mv{position:static}
+html.goalwin #ovRoot .gw.gs-band.gw-sample .gw-mv{bottom:31%;z-index:7}
