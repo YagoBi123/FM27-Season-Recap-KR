@@ -1,0 +1,88 @@
+/* Read the running shell only when Ctrl+K opens. The search words survive a menu change. */
+(function (Y) {
+  'use strict';
+  if (!Y?.mods || Y.mods.findrooms) return;
+  // Until the two rooms land, keep targeting the real tabs in 기록.
+  const split = {lab:'시즌 데이터', lobby:'결산·커리어'};
+  const names = {
+    now:['홈'], game:['매치센터','경기 준비','라이브'], matches:['일정 · 리포트','경기 리포트'], stats:['선수 기록'],
+    lobby:['기록 홈','기록 로비','기록실'], lab:['데이터 랩','데이터 카드'], trophy:['명예의 전당'],
+    nsp:['보강 계획','여름 계획'], xfer:['영입 센터','이적 일기'], 'squad@list':['명단','선수단'], story:['클럽하우스'],
+    'desk@check':['뎁스','스쿼드 플랜'], 'squad@now':['선수단 점검'], '@report':['결산 책','시즌 결산']
+  };
+  const base = {squad:'squad@list',desk:'desk@check'};
+  const clean = t=>String(t||'').replace(/^[^가-힣A-Za-z0-9]+/u,'').trim();
+  let cache;
+  function clubs(d) {
+    if(cache?.data===d)return cache.list;
+    // Use the same current-club, current-season filter as 참가 대회.
+    const set=new Map();
+    try {
+      for(const {opp} of Y.mods.matchlinks?.rows(d)||[]) {
+        if(typeof opp==='string' && opp.trim() && opp!==d.club)set.set(opp.replace(/\s+/g,'').toLowerCase(),opp);
+      }
+    } catch {}
+    cache={data:d,list:[...set.values()]};
+    return cache.list;
+  }
+  Y.mods.findrooms = (legacy,d,norm)=>{
+    const S=Y.mods.yg5, R=Y.mods.rooms, five=document.body.classList.contains('yg5') && S;
+    if(d.archive)return legacy;
+    if(!R?.ROOMS || !R.on())return withClubs(legacy.slice(),d,'경기',norm);
+    const list=[], meta=new Map(), links=new Map(), groups=new Map(), seen=new Set();
+    const owner={}, first={}, menu=Y.loadJson?.('yagobi.menu',{})?.name||{};
+    // The original sidebar includes renamed items, key bindings and icons.
+    for(const it of legacy)links.set(base[it.id]||it.id,it);
+    for(const room of R.ROOMS)for(const group of room.tabs) {
+      if(group[3])groups.set(group[0],clean(group[1]));
+      for(const tab of group[3]||[group]){
+        meta.set(tab[0],tab);owner[tab[0]]=room.n;
+        first[room.n]??=tab[0];
+      }
+    }
+    const roomNames=five&&S.rooms, labels=five&&S.labels, order=five&&S.order;
+    if(order)for(const [room,keys] of Object.entries(order)) {
+      const n=roomNames[room];
+      for(const key of keys)owner[key]=n;
+      first[n]=keys[0];
+    }
+    const live=five && S.route().live;
+    function include(key) {
+      if(seen.has(key))return;
+      seen.add(key);
+      const old=links.get(key), tab=meta.get(key), button=old?.id||key;
+      if(!old&&!R.bridge.has(key))return;
+      const original=clean(tab?.[1]), label=labels?.[key]||original;
+      const t=(five && tab && S.title?.(key,live)) || (tab && clean(R.bridge.label(tab))) || old?.t || label;
+      const room=owner[key] || owner[key==='track'||key==='pledge'?'ach':key.split('@')[0]] || '';
+      const alias=split[key], s=alias&&alias!==room?room+' › '+alias:room;
+      const was=[old?.old,old?.t,menu[button],menu[key],original,label,groups.get(key),alias,...(names[key]||[])].filter(Boolean);
+      // Hub labels are often different from the menu caption for exactly the same route.
+      for(const hub of Object.values(Y.hubs||{}))for(const [id,text] of hub)if(id===key)was.push(clean(text));
+      if(first[room]===key)was.push(room);
+      const exact=was.concat(t).map(norm);
+      const k=[key,...was,room,old?.k].filter(Boolean).join(' ');
+      const go=()=>{if(five&&S.go(key))return; if(old&&button===key)old.go();else Y.navGo(key);};
+      list.push({g:'화면',id:key,stable:'#'+key,was,t,s,k,exact,go,
+        icon:old?.icon||'📄',kbd:five&&/^[1-6]$/.test(old?.kbd)?'':old?.kbd});
+    }
+    if(order)Object.values(order).flat().forEach(include);
+    else meta.forEach((_,key)=>include(key));
+    links.forEach((_,key)=>include(key));
+    return withClubs(list,d,owner.matches||'경기',norm);
+  };
+  function withClubs(list,d,room,norm){
+    for(const opp of clubs(d))list.push({
+      g:'경기 상대',icon:'⚽',t:opp,s:room+' › 일정 · 리포트',
+      k:'경기 상대',exact:[norm(opp)],go:()=>{
+        const cur=Y.state.data;
+        if(cur?.club===d.club && cur?.season===d.season && cur?.career===d.career)Y.mods.matchlinks.open({opp});
+      }
+    });
+    return list;
+  }
+  Y.mods.findrooms.prepare=show=>{
+    cache=null;
+    Y.loadMod('matchlinks',show,show);
+  };
+})(window.YG);

@@ -2612,15 +2612,15 @@
   }
 
   // ── Achievements ───────────────────────────────────────────
-  // ach-one-v1 (jacob 12-11 "코인샵·카드·업적 한 세트 · 전부 이대로"): one 업적 screen with four tabs instead of 목표 · 업적 + Y코인 업적 +
-  // 칭호 in the shop. 이번 시즌 = the season page as before · 커리어 = Yagobi 업적 · 경기 도전 = the match feats (paid in Y코인) · 칭호 = opened by records.
+  // The four achievement tabs share a link to the trophy wall.
   var ACH_TABS = [['sea', '📅 이번 시즌'], ['car', '🏛 커리어'], ['ch', '⚔️ 경기 도전'], ['ttl', '🎖 칭호']];
   function achTabCur() { var t = state.achTab || loadJson('yagobi.achTab', 'sea'); return ACH_TABS.some(function (x) { return x[0] === t; }) ? t : 'sea'; }
   function achTabsHtml(cur, d) {
     var Sh = window.YG && window.YG.shop, n = {};
     try { var T = Sh && Sh.titles ? Sh.titles() : []; if (T.length) n.ttl = T.filter(function (x) { return x.own && x.id !== 'base'; }).length + '/' + (T.length - 1); } catch (e) { }
     try { var a = d && d.achievements; if (a) n.sea = (a.earned || []).length + ''; } catch (e) { }
-    return '<div class="ach-tabs" role="tablist">' + ACH_TABS.map(function (x) { return '<button type="button" role="tab" data-achtab="' + x[0] + '" class="' + (x[0] === cur ? 'on' : '') + '">' + x[1] + (n[x[0]] ? '<small>' + esc(n[x[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+    return '<div class="ach-tabs" role="tablist">' + ACH_TABS.map(function (x) { return '<button type="button" role="tab" data-achtab="' + x[0] + '" class="' + (x[0] === cur ? 'on' : '') + '">' + x[1] + (n[x[0]] ? '<small>' + esc(n[x[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
+      (v6On() ? '<button type="button" class="ghost sm" data-nav="trophy@wall">업적 벽 ↗</button>' : '');
   }
   function achTitlesHtml() {
     var Sh = window.YG && window.YG.shop, T = Sh && Sh.titles ? Sh.titles() : [];
