@@ -90,16 +90,16 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
         private void WriteReviewDeck(StringBuilder output)
         {
             if (_pages.Count == 0) return;
-            var labels = _doc.Language == "ko"
-                ? new[] { "시즌 요약", "베스트 XI", "기록 왕", "선수단", "영입·방출", "순위·대회", "수상·기록", "홈 리포트" }
-                : new[] { "Overview", "Best XI", "Leaders", "Squad", "Transfers", "Standings", "Honours", "Home report" };
+            bool ko = _doc.Language == "ko", final = _doc.Data?.ReadyForFinalReview == true;
+            var labels = Enumerable.Range(0, 8).Select(i => ReportBuilder.ReviewName(i, final, ko)).ToArray();
             var parts = new Action<StringBuilder>[] {
-                RdCover, RdEleven, RdLeaders, RdSquad, RdMarket, RdLeague, RdAwards, RdHome
+                b => { RdCover(b); RdHome(b); }, RdLeague,
+                b => { RdSquad(b); RdEleven(b); if (RdLeaderTable() != null) RdLeaders(b); },
+                RdMarket, RdAwards, b => RdBookPreview(b, "fans", "board"),
+                b => RdBookPreview(b, "story"), b => RdBookPreview(b, "outlook")
             };
-            // rt-one-v1 (C#): page 3 = 시즌 기록 왕 (was FM vs 야고비); no leaders table (< 3 groups) → leave that tab and page out
-            bool hasCompare = RdLeaderTable() != null;
             var h = new StringBuilder();
-            h.Append("<div id='ygr3' class='rd'>");
+            h.Append(final ? "<div id='ygr3' class='rd'>" : "<div id='ygr3' class='rd interim'>");
             h.Append("<input class='rd-radio' type='radio' id='rd-gfx' name='ygr3style' value='gfx' checked>")
                 .Append("<input class='rd-radio' type='radio' id='rd-data' name='ygr3style' value='data'>");
             for (int i = 0; i < labels.Length; i++)
@@ -109,28 +109,73 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
             if (_art.Crest?.Bytes != null) Art(h, _art.Crest, "rd-crest");
             else h.Append("<b class='rd-monogram'>").Append(E(RdInitials(_doc.Club))).Append("</b>");
             h.Append("<strong>").Append(E(_doc.Club ?? _doc.Title)).Append("</strong><span>")
-                .Append(E(_doc.CoverTitle ?? _doc.Season)).Append("</span><div class='rd-options'>")
+                .Append(E(ReportBuilder.ReviewTitle(_doc.Data, ko))).Append("</span><div class='rd-options'>")
                 .Append("<label for='rd-gfx'>").Append(RdText("그래픽형", "Graphic")).Append("</label>")
                 .Append("<label for='rd-data'>").Append(RdText("데이터형", "Data")).Append("</label></div>")
                 .Append("<a href='#").Append(E(_pages[0].Id)).Append("'>").Append(RdText("전체 보고서", "Full report"))
                 .Append(" →</a></div><div class='rd-tabs'>");
-            // rd-num-v1: shown tabs count 01, 02, 03… with no gap when 기록 왕 is left out
-            for (int i = 0, shown = 0; i < labels.Length; i++)
-                if (i != 2 || hasCompare) h.Append("<label for='rd-p").Append(i).Append("'><small>0").Append(++shown).Append("</small>")
-                    .Append(E(labels[i])).Append("</label>");
+            for (int i = 0; i < labels.Length; i++)
+                h.Append("<label data-chapter='").Append(ReportBuilder.ReviewKey(i)).Append("' for='rd-p")
+                    .Append(i).Append("'><small>0").Append(i + 1).Append("</small>").Append(E(labels[i])).Append("</label>");
             h.Append("</div>");
             for (int i = 0; i < parts.Length; i++)
             {
-                if (i == 2 && !hasCompare) continue;
                 h.Append("<section class='rd-page rd-").Append(i).Append("' aria-label='").Append(E(labels[i])).Append("'>");
                 var part = new StringBuilder();
                 try { parts[i](part); }
                 catch (Exception e) { _blockProblems.Add("review-" + (i + 1) + ": " + e); part.Clear(); }
-                if (part.Length == 0) h.Append(RdMissing); else h.Append(part);
+                if (!final)
+                {
+                    part.Replace(RdMissing, "").Replace("<div class='rd-stack'></div>", "")
+                        .Replace("<div class='rd-grid'></div>", "");
+                }
+                if (part.Length == 0) RdBookPreview(h, "now", "summary");
+                else h.Append(part);
                 h.Append("</section>");
             }
             h.Append("</div></div>");
             output.Append(h);
+        }
+
+        // A short preview never duplicates a full article, its interactive controls or its IDs.
+        private void RdBookPreview(StringBuilder h, params string[] ids)
+        {
+            var data = _doc.Data;
+            RdOpen(h, ReportBuilder.ReviewName(ids[0] switch { "fans" => 5, "story" => 6, "outlook" => 7, _ => 0 },
+                data?.ReadyForFinalReview == true, _doc.Language == "ko"));
+            int shown = 0;
+            void Pair(string key, string value)
+            {
+                if (shown >= 12 || string.IsNullOrWhiteSpace(value)) return;
+                h.Append("<div class='rd-pair'><span>").Append(E(key)).Append("</span><b>")
+                    .Append(E(value)).Append("</b></div>");
+                shown++;
+            }
+            if (ids[0] == "outlook" && data != null && !data.ReadyForFinalReview)
+                foreach (var game in data.Upcoming.Take(6))
+                    Pair(game.Date?.ToString("MM.dd") ?? game.Competition, game.Opponent);
+            foreach (var id in ids)
+            {
+                foreach (var item in RdBlocks(id))
+                {
+                    if (item is Newspaper paper)
+                    {
+                        Pair(paper.Headline, paper.Subhead ?? paper.Lead);
+                    }
+                    else if (item is Facts facts)
+                        foreach (var (field, textValue) in facts.Items) Pair(field, textValue);
+                    else if (item is Paragraph text) Pair("", text.Text);
+                    else if (item is Table table)
+                        foreach (var cells in table.Rows.Take(4)) Pair(cells.FirstOrDefault(), string.Join(" · ", cells.Skip(1)));
+                    if (shown >= 12) break;
+                }
+                var source = _doc.Sections.FirstOrDefault(s => s.Id == id);
+                if (source != null)
+                    h.Append("<p><a href='#").Append(E(source.Id)).Append("'>")
+                        .Append(E(source.TabLabel ?? source.Title)).Append(" →</a></p>");
+            }
+            if (shown == 0 && data != null) Pair(data.Club, data.Division ?? data.Season);
+            h.Append("</div>");
         }
 
         private static string RdInitials(string value)
@@ -837,6 +882,10 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
 #ygr3 .rd-dataonly { margin-top:10px }
 #ygr3 .rd-box > h3 { color:var(--ink); background:var(--rib); margin:0; padding:7px 12px; border-bottom:1px solid var(--line); font-size:14px }
 #rd-gfx:checked ~ .rd-skin .rd-box > h3 { padding:13px 16px; font-size:17px; border-left:4px solid var(--rd-gold) }
+#ygr3.interim .rd-box:has(> h3:only-child),
+#ygr3.interim .rd-box:has(> h3 + .rd-note:last-child),
+#ygr3.interim .rd-grid:empty,#ygr3.interim .rd-stack:empty { display:none }
+#ygr3.interim .rd-grid > :only-child { grid-column:1/-1 }
 #ygr3 .rd-empty { padding:24px; text-align:center; color:var(--muted) }
 #ygr3 .rd-pair { padding:8px 12px; background:var(--panel); border-bottom:1px solid var(--line) }
 #ygr3 .rd-pair b { flex:1 }

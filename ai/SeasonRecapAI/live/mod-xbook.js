@@ -58,7 +58,7 @@
   // ── the rows ──
   // r3: only join a paid player's record if the name and available ID agree.
   function recapRating(t, p) {
-    if (+t.rating > 0 && +t.rating <= 10) return +t.rating;
+    if (+t.apps > 0 && +t.rating > 0 && +t.rating <= 10) return +t.rating;
     if (!p || !(p.apps > 0) || !(p.rating > 0 && p.rating <= 10)) return null;
     if (t.id != null && p.id != null && String(t.id) !== String(p.id)) return null;
     return cn(p.name).trim().toLowerCase() === cn(t.player).trim().toLowerCase() ? +p.rating : null;
@@ -69,7 +69,9 @@
     try { (X.gradeSignings(S) || []).forEach(function (x) { grades[cn(x.t.player)] = x; }); } catch (e) { }
     var ctx = ctxOf(S);
     var ins = (m.arrivals || []).filter(function (t) { return t && t.player; }).map(function (t) {
-      var p = (t.id != null && sq[t.id]) || sqN[cn(t.player)] || null;   // rc3 FIX-3 (Fable): id stays the stronger key; recapRating stays strict
+      var found = (S.squad || []).filter(function (p) { return p && p.name && cn(p.name) === cn(t.player) &&
+        (p.id == null || t.id == null || String(t.id) === String(p.id)); });
+      var p = found.length === 1 ? found[0] : null;
       return { t: t, p: p, g: grades[cn(t.player)] || null, w: win(S, t) };
     });
     var outs = (m.departures || []).filter(function (t) { return t && t.player; }).map(function (t) {
@@ -88,7 +90,7 @@
   }
 
   // ── cells ──
-  function rt(r) { return r ? '<u class="xb-rt ' + (r >= 7.2 ? 'g' : r >= 6.9 ? 'o' : 'b') + '">' + num(r, 2) + '</u>' : '<span class="xb-mu">–</span>'; }
+  function rt(r) { return r > 0 && r <= 10 ? '<u class="xb-rt ' + (r >= 7.2 ? 'g' : r >= 6.9 ? 'o' : 'b') + '">' + num(r, 2) + '</u>' : '<small class="xb-mu">평점 없음</small>'; }
   function crest(t) { return t.clubId != null ? X.rcLogo('club', t.clubId) : '<i class="xb-cr0"></i>'; }
   function face(id) { return id != null ? '<i class="rc-lg xb-fc" data-img="/img/face/' + id + '"></i>' : '<i class="xb-fc0"></i>'; }
   function fee(S, t) {
@@ -108,7 +110,7 @@
     var t = x.t, p = x.p || {}, pa = [X.posName(p.pos) || '', p.age ? p.age + '세' : ''].filter(Boolean).join(' · ');
     return '<tr><td class="xb-dt">' + day(t.date) + '</td><td><span class="xb-pl">' + face(t.id != null ? t.id : p.id) + '<span><b>' + esc(cn(t.player)) + '</b>' + (t.loan ? '<em class="xb-tag">임대</em>' : '') + (pa ? '<small class="xb-pa">' + esc(pa) + '</small>' : '') + '</span></span></td>'
       + '<td class="xb-cl">' + crest(t) + esc(t.club || '–') + '</td><td class="r">' + fee(S, t) + '</td>'
-      + (x.p ? '<td class="n">' + (p.apps || 0) + '</td><td class="n">' + (p.keeper ? '–' : (p.goals || 0)) + '</td><td class="n">' + (p.keeper ? '–' : (p.assists || 0)) + '</td><td class="n">' + rt(p.rating) + '</td>'
+      + (x.p ? '<td class="n">' + (p.apps || 0) + '</td><td class="n">' + (p.keeper ? '–' : (p.goals || 0)) + '</td><td class="n">' + (p.keeper ? '–' : (p.assists || 0)) + '</td><td class="n">' + rt(recapRating(t,p)) + '</td>'
         : '<td class="n" colspan="4"><span class="xb-mu">' + (t.loan ? '임대 끝 · 돌아감' : '떠났어요') + '</span></td>')
       + '<td>' + chip(x.g) + '</td></tr>';
   }
@@ -116,7 +118,7 @@
     var t = x.t, pr = '<span class="xb-mu">–</span>';
     if (!t.loan && !t.comp && t.amount > 0) pr = x.buy == null ? '<span class="xb-mu">–†</span>' : '<b class="' + (t.amount - x.buy >= 0 ? 'up' : 'dn') + '">' + (t.amount - x.buy >= 0 ? '+' : '−') + esc(money(S, Math.abs(t.amount - x.buy))) + '</b> <small>' + (x.buy > 0 ? '(산 값 ' + esc(money(S, x.buy)) + ')' : '(유스·자유 영입)') + '</small>';
     var ours = x.our ? x.our.a + '경기 ' + x.our.g + '골 ' + rt(x.our.r) : '<span class="xb-mu">–</span>';
-    var now = t.apps != null && (t.nowClub || t.club) ? t.apps + '경기 ' + (t.goals || 0) + '골 ' + rt(t.rating) : '<span class="xb-mu">–</span>';
+    var now = t.apps != null && (t.nowClub || t.club) ? t.apps + '경기 ' + (t.goals || 0) + '골 ' + rt(t.apps > 0 ? t.rating : null) : '<span class="xb-mu">–</span>';
     return '<tr><td class="xb-dt">' + day(t.date) + '</td><td><span class="xb-pl"><span><b>' + esc(cn(t.player)) + '</b>' + (t.loan ? '<em class="xb-tag">임대</em>' : '') + '</span></span></td>'
       + '<td class="xb-cl">' + crest(t) + esc(t.club || '–') + '</td><td class="r">' + fee(S, t) + '</td><td class="r xb-pr">' + pr + '</td>' + (x.noOur ? '' : '<td>' + ours + '</td>') + '<td>' + now + '</td></tr>';
   }

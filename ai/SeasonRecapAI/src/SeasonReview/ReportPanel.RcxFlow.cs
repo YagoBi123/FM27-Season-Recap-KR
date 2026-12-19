@@ -141,6 +141,8 @@ namespace SeasonReview
             if (f.Rounds.Length < 2) return;
             int n = f.Rounds.Length, chosen = RxFlowSelection - 1;
             bool rank = f.HasPositions && (!selectableMetric || !_rxFlowPoints);
+            // Late capture can leave most of the rank series unknown. Only use observed points.
+            if (rank && !selectableMetric && f.Rounds.Count(r => r.Position.HasValue) * 2 < n) rank = false;
             int high = rank ? Math.Max(2, f.Teams) : Math.Max(3, f.Rounds[^1].Points);
             float[] values = new float[n];
             for (int i = 0; i < n; i++)
@@ -268,7 +270,7 @@ namespace SeasonReview
             var picked = f.Rounds[chosen];
             string value = rank ? picked.Position is int position ? $" · {position}위" : " · 순위 미확인" : $" · {picked.Points}점";
             RxLabel(tick, (chosen + 1) + "번째" + value, 14f, SeasonGold, true, 0f);
-            RxLabel(tick, n + "번째 경기", 14f, DimColor, false, 1f, true);
+            RxLabel(tick, "1–" + n + "R", 14f, DimColor, false, 1f, true);
         }
 
         private void RxFlowStrip(VisualElement parent, int firstRound, int count, float width)
@@ -425,7 +427,7 @@ namespace SeasonReview
             bool points = rows.Any(r => r.Points.HasValue);
             bool wdl = stats && !RxSmall && RxWidth > 1400;
             bool goals = stats && RxWide && RxWidth > 1930;
-            var card = RxCard(parent, f.Complete ? "최종 순위표" : "리그 순위표", top,
+            var card = RxCard(parent, Rx.Data.ReadyForFinalReview ? "최종 순위표" : "리그 순위표", top,
                 $"{rows[0].Position}~{rows[^1].Position}위");
             void Line(RecapRcx.FlowStanding s)
             {
@@ -462,15 +464,16 @@ namespace SeasonReview
         private void RxInspectRound()
         {
             _rxFlowDetails = true;
-            if (_rxIndex != 5) RxDrop(5);
-            RxOpen(5);
+            if (_rxIndex == 1) { RxRefresh(); return; }
+            RxDrop(1);
+            RxOpen(1);
         }
 
         private void RxLeagueView(VisualElement host)
         {
             var f = Rx.Flow;
             var nav = RxLine(host, RxRow);
-            RxLabel(nav, f.Complete ? "최종 순위표" : "리그 순위표", 17f, TextColor, true);
+            RxLabel(nav, Rx.Data.ReadyForFinalReview ? "최종 순위표" : "리그 순위표", 17f, TextColor, true);
             if (f.Matches.Length > 0)
                 RxButton(nav, _rxFlowDetails ? "순위표로" : "경기별 흐름", () =>
                 {
@@ -551,6 +554,107 @@ namespace SeasonReview
             if (f.Months.Length > 0) RxFlowMonths(roomy ? more : host, RxGap, roomy ? 1f / 2.9f : 0f);
             if (f.Matches.Length > 0) RxFlowDetail(roomy ? more : host, RxGap);
         }
+
+
+        private void BookLeague(VisualElement host)
+        {
+            var f = Rx.Flow;
+            if (_rxFlowDetails || f.TableCount == 0) { RxLeagueView(host); return; }
+            var standings = f.Window(f.TableCount);
+            bool paired = BookWidth >= 930f && standings.Length > 16 && RxHeight < standings.Length * RxLedgerHeight + 110f;
+            var frame = RxLine(host);
+            var left = RxStack(frame, 1.22f);
+            var side = RxTwoColumns ? RxStack(frame, 1f, RxGap) : left;
+            var grid = RxCard(left, Rx.Data.ReadyForFinalReview ? "리그 최종 순위" : "리그 전체 순위", 0f,
+                standings.Length + "팀   /   " + Rx.Data.Division);
+            var lanes = RxLine(grid);
+            int count = paired ? (standings.Length + 1) / 2 : standings.Length;
+            int ceiling = Math.Max(1, standings.Max(q => q.Points ?? 0));
+            var zones = Rx.Doc.Sections.Where(q => q.Id == "league" || q.Id == "now")
+                .SelectMany(q => q.Blocks).OfType<Table>().FirstOrDefault(t => t.Rows.Count == standings.Length && t.RowZones.Any());
+            for (int col = 0; col < (paired ? 2 : 1); col++)
+            {
+                var lane = RxStack(lanes, 1f, col == 0 ? 0f : RxGap);
+                for (int k = -1; k < count && k + count * col < standings.Length; k++)
+                {
+                    int ix = k + col * count;
+                    var q = k < 0 ? null : standings[ix];
+                    bool mine = q?.IsOurs == true;
+                    var row = RxLedgerLine(lane, k, mine);
+                    string zone = q != null && zones != null && zones.Rows[ix].Contains(q.Team) &&
+                        zones.RowZones.TryGetValue(ix, out var mark) ? Convert.ToString(mark) : null;
+                    Color ink = mine ? SeasonGold : k < 0 ? DimColor : TextColor;
+                    if (q != null && (zone is "down" or "champion" or "playoff" or "up" || mine || q.Position <= f.PlayoffEnd))
+                    {
+                        row.style.borderLeftColor = new StyleColor(mine ? SeasonGold : zone == "down" ? SeasonInk("bad")
+                            : q.Position <= f.PromotionEnd || zone is "up" or "champion" ? SeasonInk("good") : DimColor);
+                        row.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
+                    }
+                    BookCell(row, k < 0 ? "순위" : q.Position.ToString(), .82f, false, ink);
+                    BookCell(row, k < 0 ? "구단" : q.Team, 3.35f, false, ink, true);
+                    BookCell(row, k < 0 ? "경기" : q.Record?.Played.ToString(), .95f, true, DimColor);
+                    if (!paired && BookWidth > 730f)
+                    {
+                        BookCell(row, k < 0 ? "승" : q.Record?.Won.ToString(), .7f, true, ink);
+                        BookCell(row, k < 0 ? "무" : q.Record?.Drawn.ToString(), .7f, true, ink);
+                        BookCell(row, k < 0 ? "패" : q.Record?.Lost.ToString(), .7f, true, ink);
+                        BookCell(row, k < 0 ? "득실차" : (q.Record?.GoalsFor - q.Record?.GoalsAgainst)?.ToString(), 1.25f, true, ink);
+                    }
+                    var meter = RxStack(row, 1.2f, 5f);
+                    if (q?.Points is int pts) RxBar(RxLine(meter, 6f), pts / (float)ceiling, mine ? SeasonGold : DimColor);
+                    BookCell(row, k < 0 ? "승점" : q.Points?.ToString(), .95f, true, ink, true);
+                }
+            }
+            var info = RxLine(RxCard(left, null, RxGap), 44f);
+            if (Rx.Data.LeaguePosition is int rank) BookValue(info, rank + "위");
+            if (f.PromotionEnd > 0) BookCell(info, "승격권 " + f.PromotionEnd + "위까지", 1.3f, false, SeasonInk("good"));
+            if (f.PlayoffEnd > 0) BookCell(info, "PO " + f.PlayoffEnd + "위까지", 1f);
+            if (f.Matches.Length > 0) RxButton(info, "경기별 흐름 ›", RxInspectRound);
+            var home = Rx.Data.Home; var away = Rx.Data.Away;
+            if (home?.Played > 0 || away?.Played > 0)
+            {
+                var sides = RxLine(side, 0f, RxTwoColumns ? 0f : RxGap);
+                void Venue(string tag, LeagueRecord rec)
+                {
+                    if (rec == null || rec.Played == 0) return;
+                    var card = RxCard(RxStack(sides, 1f, sides.childCount == 0 ? 0f : RxGap), tag, 0f, rec.Played + "경기");
+                    BookCell(RxLine(card, RxLedgerHeight), RxFlowRecord(rec.Won, rec.Drawn, rec.Lost), 1f, false, TextColor, true);
+                    BookCell(RxLine(card, RxLedgerHeight), $"{rec.GoalsFor}득점   {rec.GoalsAgainst}실점", 1f, false, DimColor);
+                    RxCoverBand(card, rec);
+                }
+                Venue("홈", home); Venue("원정", away);
+            }
+            var cupMatches = Rx.Data.Matches.Where(g => !g.League && !g.Friendly && !g.PlayOff).OrderBy(g => g.Date).ToArray();
+            if (cupMatches.Length > 0)
+            {
+                var runs = RxCard(side, "대회 진행", RxGap, "최근 경기 결과");
+                foreach (var group in cupMatches.GroupBy(m => m.Competition))
+                {
+                    var row = RxLedgerLine(runs, runs.childCount);
+                    BookCell(row, group.Key, 2f, false, TextColor, true);
+                    var chips = RxStack(row, 1.5f);
+                    var strip = RxLine(chips, RxLedgerHeight);
+                    foreach (var game in group.TakeLast(5))
+                        BookCell(strip, RxFlowResult(game.Outcome), 1f, true, RxFlowInk(game.Outcome), true);
+                    BookCell(row, group.Count() + "경기", 1f, true, DimColor);
+                }
+                var log = RxCard(side, "컵 대회 경기", RxGap, "우리 팀 득점 먼저");
+                int i = 0;
+                foreach (var game in cupMatches.TakeLast(5 + BookMore))
+                {
+                    var row = RxLedgerLine(log, i++);
+                    BookCell(row, game.Date?.ToString("MM.dd"), .85f, false, DimColor);
+                    BookCell(row, game.Competition, 1.6f);
+                    BookCell(row, game.Opponent, 1.75f, false, TextColor, true);
+                    BookCell(row, game.PenaltyWin ? "승부차기 승" : game.PenaltyLoss ? "승부차기 패" : game.Stage, 1.3f, true, DimColor);
+                    BookCell(row, game.Score ?? $"{game.GoalsFor}–{game.GoalsAgainst}", .95f, true, RxFlowInk(game.Outcome), true);
+                }
+            }
+            if (cupMatches.Length == 0 || BookMore >= 2) BookGames(side, 4 + BookMore, RxGap);
+            if (BookMore >= 4 && f.Months.Length > 0) RxFlowMonths(left, RxGap, .53f);
+            RxDetailLink(side, "league", "대회 상세");
+        }
+
 
     }
 }

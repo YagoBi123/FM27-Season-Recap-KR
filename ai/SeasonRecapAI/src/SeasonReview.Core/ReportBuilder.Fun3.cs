@@ -25,23 +25,57 @@ namespace SeasonReview
 
         // ── Tab order ──────────────────────────────────────────────────────
 
-        // tabs6-v1 (jacob 12-07 단계별 1단계; recap-share 종합안): six main tabs, each opening with its most-read page; no page is dropped.
-        private static readonly string[][] TabGroups =
+        // The report, HTML, live dashboard and native panels use the same chapter keys.
+        // Only sections are reordered. Their IDs remain valid for old saved links.
+        internal sealed class ReviewChapter
         {
-            new[] { "summary", "now" },                                           // 표지 · 결과
-            new[] { "league", "timeline", "lab" },                                  // 대회
-            new[] { "players", "lineup", "awards", "injuries", "youth", "fut" }, // 선수
-            new[] { "transfers", "finances" },                                    // 이적 · 재정
-            new[] { "story", "fans", "board", "wrapped" },                        // 이야기
-            new[] { "career", "achievements", "outlook" },                        // 커리어 · 다음
+            public string key, title;
+        }
+
+        private static readonly (string Key, string Ko, string En, string[] Sections)[] TabGroups =
+        {
+            ("home", "지금까지", "So far", new[] { "summary", "now" }),
+            ("table", "순위와 대회", "Competitions", new[] { "league", "timeline", "lab" }),
+            ("players", "선수 기록", "Players", new[] { "players", "lineup", "injuries", "youth" }),
+            ("market", "이적과 재정", "Transfers and finances", new[] { "transfers", "finances" }),
+            ("honours", "수상과 기록", "Honours", new[] { "awards", "achievements", "career", "fut" }),
+            ("club", "팬과 구단", "Club and fans", new[] { "fans", "board" }),
+            ("story", "신문과 칼럼", "Press", new[] { "story", "wrapped" }),
+            ("next", "다음 일정", "Next fixtures", new[] { "outlook" }),
         };
+
+        internal static string ReviewKey(int page) => TabGroups[page].Key;
+        internal static string ReviewName(int page, bool final, bool ko = true)
+        {
+            if (final && page == 0) return ko ? "시즌 결과" : "Season results";
+            if (final && page == 7) return ko ? "다음 시즌" : "Next season";
+            return ko ? TabGroups[page].Ko : TabGroups[page].En;
+        }
+
+        internal static string ReviewTitle(SeasonData data, bool ko = true)
+        {
+            bool final = data?.ReadyForFinalReview == true;
+            string title = ReviewName(0, final, ko);
+            return final || data?.Date == null ? title : title + " · " +
+                data.Date.Value.ToString("yyyy.MM.dd", System.Globalization.CultureInfo.InvariantCulture) + (ko ? " 기준" : "");
+        }
+
+        // Share the two immutable wire descriptions. No per-tick deck, report or image loading.
+        private static class WireChapters
+        {
+            internal static readonly ReviewChapter[] Running = List(false), Final = List(true);
+            private static ReviewChapter[] List(bool final) => TabGroups.Select((g,i) =>
+                new ReviewChapter { key = g.Key, title = ReviewName(i, final) }).ToArray();
+        }
+        internal static ReviewChapter[] ReviewChapters(bool final) => final ? WireChapters.Final : WireChapters.Running;
 
         /// <summary>Puts the pages in reading order by group; a page not listed goes last, in its own group.</summary>
         private void ArrangeTabs(ReportDocument doc)
         {
             doc.TabGroupNames.Clear();
-            for (int g = 0; g < TabGroups.Length; g++) doc.TabGroupNames.Add(_s.Get("panel.group." + g));
-            var order = TabGroups.SelectMany((ids, group) => ids.Select(id => (Id: id, Group: group))).ToList();
+            bool final = _d.ReadyForFinalReview;
+            for (int g = 0; g < TabGroups.Length; g++) doc.TabGroupNames.Add(ReviewName(g, final, _s.Code == "ko"));
+            var order = TabGroups.SelectMany((ids, group) => ids.Sections.Select(id => (Id: id, Group: group))).ToList();
             int Rank(ReportSection section) => order.FindIndex(o => o.Id == section.Id);
             var arranged = doc.Sections.OrderBy(s => Rank(s) < 0 ? int.MaxValue : Rank(s)).ToList();
             foreach (var section in arranged)

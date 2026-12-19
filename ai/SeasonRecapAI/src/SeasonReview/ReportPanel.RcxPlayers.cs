@@ -26,7 +26,7 @@ namespace SeasonReview
         }
 
         private float RcxPlayerText => RxWide ? 18f : RxSmall ? 14f : 16f;
-        private string RcxRating(PlayerSeason p) => !PlayerView.Rated(p) ? "" :
+        private string RcxRating(PlayerSeason p) => p == null || p.Appearances < 1 || p.AverageRating <= 0 || !PlayerView.Rated(p) ? "평점 없음" :
             Rx.Strings?.Decimal(p.AverageRating) ?? p.AverageRating.ToString("0.00", CultureInfo.InvariantCulture);
 
         private void RcxChoosePlayer(PlayerSeason p, bool reveal = false)
@@ -362,8 +362,7 @@ namespace SeasonReview
             _rcxFilter = 0;
             _rcxPlayer = player;
             _rxPlayerDetails = true;
-            if (_rxIndex == 3) RxRefresh();
-            else { RxDrop(3); RxOpen(3); }
+            RxSetPeoplePane(0);
         }
 
         private void RxSquadView(VisualElement host)
@@ -377,7 +376,7 @@ namespace SeasonReview
                 RxRefresh();
             }, _rxPlayerDetails);
             if (_rxPlayerDetails) { RcxPlayersPage(host); return; }
-            if (data.Rows.Count == 0) { RxEmpty(host); return; }
+            if (data.Rows.Count == 0) { RxBookRead(host, "outlook"); return; }
             var players = data.Rows.Select(p => new
             {
                 P = p, Position = string.IsNullOrWhiteSpace(p.Position) ? "–" : p.Position.Trim(),
@@ -730,7 +729,8 @@ namespace SeasonReview
                 var peers = same ? other.Lines[i].OrderBy(s => s.X).ToArray() : null;
                 // xi-infm-v1 (jacob 12-18 shot '이상하게나온다'): name plates sit on the grass (not full-width bands), no centre circle over
                 //   the middle row, bigger faces, second line = rating + goals/assists instead of an unlabelled shirt number.
-                var line = RxLine(field, (_rxGraphics ? 100f : 56f) * Math.Max(1f, TextScale));
+                float density = Math.Clamp((RxHeight - 106f) / Math.Max(1, pitch.Lines.Count), 52f, 115f);
+                var line = RxLine(field, (_rxGraphics ? 100f : density) * Math.Max(1f, TextScale));
                 if (_rxGraphics) line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
                 line.style.backgroundColor = new StyleColor(_rxGraphics ? i%2 == 0 ? PitchStripeA : PitchStripeB :
                     Color.Lerp(RxSurface.TitleBg, SeasonInk("good"), i%2 == 0 ? .08f : .05f));
@@ -784,13 +784,117 @@ namespace SeasonReview
                         var label = RxLabel(RxLine(slot, 21f * Math.Max(1f, TextScale)), text, 14f, ink, bold);
                         if (_right) label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                     }
-                    Center(p.Name, diff ? SeasonGold : TextColor, true);
+                    bool focused = player != null && player == _rcxPlayer;
+                    if (focused) slot.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
+                    Center(p.Name, diff || focused ? SeasonGold : TextColor, true);
                     string ga = (p.Goals > 0 ? p.Goals + "골" : "") + (p.Goals > 0 && p.Assists > 0 ? " " : "") + (p.Assists > 0 ? p.Assists + "도움" : "");
-                    Center((p.Rating ?? "–") + (ga.Length > 0 ? " · " + ga : ""), DimColor, false);
+                    Center((player != null ? RcxRating(player) : p.Rating ?? "평점 없음") + (ga.Length > 0 ? " · " + ga : ""), DimColor, false);
                     if (player != null) RxAction(slot, () => RxShowPlayer(player));
                 }
             }
         }
+
+
+        private void BookPlayers(VisualElement host)
+        {
+            var players = Rx.Players.Rows.OrderByDescending(p => p.Appearances).ThenByDescending(p => p.Minutes).ToArray();
+            if (_rxPlayerDetails || players.Length == 0) { RxSquadView(host); return; }
+            var active = players.Where(p => p.Appearances > 0).ToArray();
+            var selected = _rcxPlayer ?? active.OrderByDescending(p => p.Goals).ThenByDescending(p => p.Assists).FirstOrDefault() ?? players[0];
+            _rcxPlayer = selected;
+            var rated = active.Where(p => p.AverageRating > 0 && PlayerView.Rated(p)).ToArray();
+            double mean = rated.Length > 0 ? rated.Average(p => p.AverageRating) : 0;
+            int max = Math.Max(1, players.Max(p => p.Minutes));
+            var pitches = Rx.Doc.Sections.Where(s => s.Id == "lineup").SelectMany(s => s.Blocks).OfType<Pitch>()
+                .Where(q => q.Lines.Count > 0).ToArray();
+            var chosen = pitches.FirstOrDefault(p => (p.Caption ?? "").Contains("베스트") ||
+                (p.Caption ?? "").IndexOf("best", StringComparison.OrdinalIgnoreCase) >= 0) ?? pitches.FirstOrDefault();
+            var split = RxLine(host, 0f, RxGap);
+            var main = RxStack(split, 2.5f);
+            bool paired = BookWidth >= (chosen == null ? 740f : 1000f) && players.Length > 15;
+            var grid = RxLine(main);
+            int count = paired ? (players.Length + 1) / 2 : players.Length;
+            for (int part = 0; part < (paired ? 2 : 1); part++)
+            {
+                int start = part * count, end = Math.Min(start + count, players.Length);
+                var lane = RxStack(grid, 1f, part == 0 ? 0f : RxGap);
+                var card = RxCard(lane, part == 0 ? "선수단 전체" : "선수단 · 계속", 0f, $"출전순  {start+1}–{end}");
+                for (int i = start - 1; i < end; ++i)
+                {
+                    bool head = i < start;
+                    var p = head ? null : players[i];
+                    bool pick = selected == p;
+                    var line = RxLedgerLine(card, i - start, pick);
+                    var ink = pick ? SeasonGold : head ? DimColor : TextColor;
+                    BookCell(line, head ? "선수" : p.Name, 3.75f, false, ink, !head);
+                    BookCell(line, head ? "출전" : p.Appearances.ToString(), .85f, true, ink);
+                    BookCell(line, head ? "분" : p.Minutes == 0 && p.Appearances > 0 ? "미확인" :
+                        p.Minutes.ToString("N0"), 1.35f, true, DimColor);
+                    if (BookWidth >= 1030f)
+                    {
+                        var meter = RxStack(line, 1f, 4f);
+                        if (!head) RxBar(RxLine(meter, 6f), p.Minutes / (float)max, pick ? SeasonGold : DimColor);
+                    }
+                    BookCell(line, head ? "골" : p.Goals.ToString(), .65f, true, ink);
+                    BookCell(line, head ? "도움" : p.Assists.ToString(), .95f, true, ink);
+                    bool valid = !head && p.Appearances > 0 && p.AverageRating > 0 && PlayerView.Rated(p);
+                    var arrow = valid && p.AverageRating > mean ? "▲ " : valid && p.AverageRating < mean ? "▼ " : "";
+                    RxLabel(line, head ? "평점" : valid ? arrow + RcxRating(p) : "평점 없음", 12f,
+                        valid ? SeasonInk(p.AverageRating >= mean ? "good" : "bad") : DimColor, valid, 1.95f, true);
+                    if (!head) RxAction(line, () => RcxChoosePlayer(p));
+                }
+            }
+            var bottom = RxLine(main, 0f, RxGap);
+            if (active.Length > 0)
+            {
+                int high = active.Max(p => p.Goals);
+                var joint = active.Where(p => p.Goals == high).ToArray();
+                if (high > 0)
+                {
+                    var scorers = RxCard(RxStack(bottom), joint.Length > 1 ? "공동 득점 선두" : "득점 선두");
+                    var strip = RxLine(scorers, 48f);
+                    BookValue(strip, high + "골");
+                    var names = RxStack(strip, 1.8f);
+                    foreach (var p in joint.Take(2)) BookCell(RxLine(names, RxLedgerHeight), p.Name, 1f, false,
+                        p == selected ? SeasonGold : TextColor, true);
+                }
+            }
+            var profile = RxCard(RxStack(bottom, 1.1f, bottom.childCount > 0 ? RxGap : 0f), selected.Name);
+            var values = Rx.Data.PastPlayers.Where(p => p.Players != null)
+                .Select(p => (Year: p.Season, Hits: p.Players.Where(q => q.Name == selected.Name &&
+                    (selected.PersonId == null || selected.PersonId == q.PersonId)).Take(2).ToArray()))
+                .Where(p => p.Hits.Length == 1).Take(8).Reverse().ToArray();
+            var detail = RxLine(profile, RxLedgerHeight);
+            if (values.Length > 1)
+            {
+                BookCell(detail, "시즌별 골", 1f, false, DimColor);
+                BookSpark(detail, values.Select(v => v.Hits[0].Goals).ToArray(), SeasonGold);
+                BookCell(detail, values[^1].Hits[0].Goals + "골", .75f, true, SeasonGold);
+            }
+            else BookCell(detail, $"{selected.Appearances}경기   {selected.Goals}골   {selected.Assists}도움");
+            RxButton(RxLine(profile, RxRow), "선수 상세  ›", () => RxShowPlayer(selected), false, 1f);
+            if (BookWidth >= 850f && max > 1)
+            {
+                var minutes = RxCard(RxStack(bottom, 1f, RxGap), "출전 시간 상위");
+                int n = 0;
+                foreach (var p in active.Where(p => p.Minutes > 0).OrderByDescending(p => p.Minutes).Take(2 + BookMore / 3))
+                {
+                    var row = RxLedgerLine(minutes, n++, p == selected);
+                    BookCell(row, p.Name, 2.7f);
+                    RxBar(row, p.Minutes / (float)max, SeasonGold);
+                    BookCell(row, p.Minutes.ToString("N0"), 1.3f, true, SeasonGold);
+                }
+            }
+            if (chosen != null)
+            {
+                var side = BookWidth >= 850 ? RxStack(split, 1f, RxGap) : main;
+                RxLineupField(side, chosen.Caption ?? "선발 배치", chosen, null);
+            }
+            if (rated.Length > 0)
+                RxLabel(RxLine(main, RxRow), $"막대는 출전 시간   ·   ▲▼ 평점 보유 선수 {rated.Length}명 평균 {mean:0.00} 대비", 12f, DimColor);
+            if (BookMore >= 4) RcxPlayerProfile(main, Rx.Players, selected);
+        }
+
 
     }
 }
