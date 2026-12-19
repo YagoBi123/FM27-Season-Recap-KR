@@ -54,7 +54,7 @@
     + '.ct-more{display:block;width:100%;margin-top:4px}'
     + '.ct-mini{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ct-mini>small{grid-column:1/-1}.ct-mini .ct-pill{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ct-mini>button{grid-column:1/-1}'
     + '.ct-kpis.n5{grid-template-columns:repeat(5,minmax(0,1fr))}.ct-kpis.n7{grid-template-columns:repeat(7,minmax(0,1fr))}'
-    + '.ct-all{display:block;width:100%;padding:9px;border-radius:8px;border:1px solid rgba(var(--acc-rgb,52,195,143),.5);background:rgba(var(--acc-rgb,52,195,143),.12);color:var(--ink);font-weight:650;cursor:pointer}.ct-all:hover{background:rgba(var(--acc-rgb,52,195,143),.2)}'
+    + '.ct-all small{display:block;font-weight:450;font-size:11px;color:var(--muted);margin-top:2px}.ct-all{display:block;width:100%;padding:9px;border-radius:8px;border:1px solid rgba(var(--acc-rgb,52,195,143),.5);background:rgba(var(--acc-rgb,52,195,143),.12);color:var(--ink);font-weight:650;cursor:pointer}.ct-all:hover{background:rgba(var(--acc-rgb,52,195,143),.2)}'
     + '.ct-top .ct-ev.pre .ct-et{color:var(--muted)}.ct-top{margin-bottom:8px}'
     + '.ct-ov{z-index:100000}.ct td,.ct th{background:none!important}'
     + '.ct-tally{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line)}.ct-tally span{text-align:center;padding:6px 2px;border-right:1px solid var(--line)}.ct-tally span:last-child{border-right:0}'
@@ -83,8 +83,13 @@
   }
 
   // Everything one timeline shows, worked out once.
+  // One read of the club's players per data version, shared by everyone who asks (the timeline, and the 레전드관 클럽 역대
+  // 순위 planned on top of it: call YG.mods.career.players(d) for the list, and put data-ctl="<player key>" on a row to open
+  // that player's timeline).
+  var memo = { v: null, all: null };
+  function players(d) { var v = (d && d.version) + '|' + (d && d.gameDate); if (memo.v !== v || !memo.all) { memo.all = H.lgAll(d); memo.v = v; } return memo.all; }
   function model(d, k) {
-    var all = H.lgAll(d), p = all.filter(function (x) { return x.k === k; })[0];
+    var all = players(d), p = all.filter(function (x) { return x.k === k; })[0];
     if (!p) return null;
     var n = cn(p.n), id = p.id, PP = pastPlayer(d, id, n), club = d.club;
     var ys = p.seasons.filter(function (s) { return !(p.pre && p.pre[s]); });
@@ -248,19 +253,10 @@
     var k = H.lgId(p.id, p.name), M = null;
     try { M = model(d, k); if (!M) M = model(d, 'n' + cn(p.name)); } catch (e) { Y.diag && Y.diag('career', e); }
     if (!M) return '<div class="pd-sec"><h3>📜 커리어 타임라인</h3><p class="empty">이 선수가 경기에 나서면 타임라인이 시작돼요.</p></div>';
-    // A summary only (jacob 12-04: the drawer is a 요약판): numbers, the season bars, the five moments that matter most
-    // (two from before 야고비, three of its own), and one button to the whole timeline.
-    var PRI = { tier: 9, goals: 8, hat: 7, fgoal: 6, debut: 5, join: 5, apps: 4, r9: 3, card: 2, left: 5 };
-    var preTop = M.auto.filter(function (a) { return /🏠|🔁|🔥|💯|⭐/.test(a[1]); }).slice(-2);
-    if (preTop.length < 2) preTop = M.auto.slice(-2);
-    var liveTop = M.ev.filter(function (e) { return PRI[e.kind]; }).sort(function (x, y) { return PRI[y.kind] - PRI[x.kind] || String(y.date).localeCompare(String(x.date)); }).slice(0, 3)
-      .sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); });
-    var rows = liveTop.map(function (e) { return evRow(d, M, e).replace('class="ct-ev"', 'class="ct-ev live"'); }).join('')
-      + preTop.slice().reverse().map(function (a) { return '<div class="ct-ev pre"><span class="ct-dt">' + esc(a[0]) + '</span><span class="ct-ic">' + a[1] + '</span><div><div class="ct-et">' + esc(a[2]) + '</div><div class="ct-ed">📼 세이브 이전 · FM 기록</div></div><span></span></div>'; }).join('');
-    var nPre = M.pre.length, nEv = M.ev.length;
-    return '<div class="pd-sec ct"><h3>📜 커리어 타임라인<small>' + (nPre ? 'FM ' + nPre + '시즌 · ' : '') + '야고비 장면 ' + nEv + '개</small></h3>' + kpis(d, M, false) + lane(d, M)
-      + (rows ? '<div class="ct-sec ct-top"><div class="ct-sh"><h4>핵심 순간</h4><span class="ct-note">🎬 야고비 · 📼 FM</span></div><div class="ct-tl">' + rows + '</div></div>' : '')
-      + '<button type="button" class="ct-all" data-ctl="' + esc(M.p.k) + '">전체 타임라인 보기 ▸</button></div>';
+    // jacob 12-04 05:02: the drawer keeps only the way in ("진짜 미니멀"): one button with a one-line hint. Everything is in the wide view.
+    var first = M.pre.length ? String(M.pre[0].s || seaLabel(d, M.pre[0].y)).slice(0, 4) : String(seaLabel(d, M.firstY)).slice(0, 4);
+    var hint = [first + ' → 지금', M.pre.length ? 'FM ' + M.pre.length + '시즌' : '', '야고비 장면 ' + M.ev.length + '개'].filter(Boolean).join(' · ');
+    return '<div class="pd-sec ct"><button type="button" class="ct-all" data-ctl="' + esc(M.p.k) + '">📜 전체 커리어 타임라인 보기 ▸<small>' + esc(hint) + '</small></button></div>';
   }
   // ── 레전드관 (wide overlay)
   function open(d, k) {
@@ -274,5 +270,5 @@
     var w = document.createElement('div'); w.innerHTML = html; var ov = w.firstChild; document.body.appendChild(ov);
     ov.addEventListener('click', function (ev) { if (ev.target === ov || ev.target.closest('.tw-x')) setTimeout(function () { ov.remove(); }, 0); });
   }
-  Y.mods.career = { drawer: drawer, open: open, model: model };
+  Y.mods.career = { drawer: drawer, open: open, model: model, players: players, past: pastPlayer };
 })();
