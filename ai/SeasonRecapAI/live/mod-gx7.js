@@ -1200,9 +1200,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 #yqAl .yq-it em{max-width:42%;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 #yqAl .yq-it u{border-radius:0;color:var(--gx-pop-hi);background:none}
 #yqAl .yq-it small{line-height:1.45}
-.cc-ov .cc-box{height:auto;max-height:calc(100vh - 40px)}
-.cc-ov .cc-box>.cc-head{padding:16px;align-items:flex-start;background:var(--panel);
-  flex:none;max-height:min(52vh,calc(100vh - 260px));overflow:auto}
+.cc-ov .cc-box>.cc-head{padding:16px;align-items:flex-start;background:var(--panel)}
 .cc-ov .cc-head h2{font-size:18px;overflow-wrap:anywhere}
 .cc-ov .cc-head .cc-trust{background:none;border:0;padding:0;margin:4px 0 0;font-weight:600}
 .cc-ov .cc-head .cc-trust i{width:56px;height:3px}
@@ -1210,9 +1208,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .cc-ov .cc-head .cc-rel{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 0}
 .cc-ov .cc-rel>button.cc-memb{flex-direction:column;align-items:stretch;text-align:left;padding:8px;gap:0}
 .cc-ov .cc-rel>button.cc-memb b{font-size:16px;font-weight:800;text-align:right;overflow-wrap:anywhere;white-space:normal;color:var(--ink)}
-.cc-ov .cc-box>.cc-body{flex:0 1 auto;min-height:64px;gap:12px;padding:16px}
-.cc-ov .cc-body>.cc-m{flex-shrink:0}
-.cc-ov .cc-box>:is(.cc-chips,.cc-in,.cc-foot){flex:none}
+.cc-ov .cc-box>.cc-body{gap:12px;padding:16px}
 .pc-ov .pc-box{padding:20px;height:auto;min-height:0}
 .pc-ov .pc-box:has(>.pc-body>.pc-empty:only-child){width:min(480px,100%);padding:16px 20px}
 .pc-ov .pc-box>.cb-kicker{display:block;margin:0 48px 4px 0;border-radius:0;background:none;padding-block:2px}
@@ -1225,11 +1221,6 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .cc-ov .cc-rel>button.cc-memb:nth-child(n+3){border-top:1px solid var(--gx-pop-rule)}
   .cc-ov .cc-head{flex-wrap:wrap}
   .cc-ov .cc-head>div{min-width:160px}
-}
-@media(max-height:500px){
-  .cc-ov .cc-box{overflow:auto}
-  .cc-ov .cc-box>.cc-head{max-height:unset}
-  .cc-ov .cc-box>.cc-body{min-height:96px}
 }
 `;
 

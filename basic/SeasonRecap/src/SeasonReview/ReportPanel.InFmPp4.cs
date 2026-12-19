@@ -14,14 +14,14 @@ namespace SeasonReview
         // Broadcast table. These heights are shared by layout, the scroll window and
         // the mover so even the largest saved zoom still exposes the whole drawer.
         private const float P4BandH = 42, P4PodH = 43, P4TabsH = 33, P4HeadingsH = 24,
-            P4TickerH = 28, P4RowH = 38, P4DrawerH = 42;
+            P4TickerH = 28, P4RowH = 38, P4DrawerH = 42, P4SwapH = 30, P4LegendH = 20;
         private const float Pp4MinOpen = P4BandH + 6 + P4PodH + P4TabsH + P4HeadingsH + P4TickerH + P4RowH + P4DrawerH;
         private const float P4PosW = 40, P4CountW = 26, P4StatW = 44, P4BodyW = 31,
             P4RingW = 30, P4ChipW = 40;
         private static float P4FoldedH(Pp4View v) => v.HeaderH + v.CapH +
             ((v.HasPod ? v.PodH : 0) + (v.HasTicker ? P4TickerH : 0)) * v.Unit;
         private static float P4Fixed(Pp4View v) => P4FoldedH(v) +
-            (P4TabsH + (v.Tab == 0 ? P4HeadingsH : 0)) * v.Unit;
+            (P4TabsH + (v.Tab == 0 ? P4HeadingsH : v.HasOff ? P4SwapH : 0)) * v.Unit;
 
         private Pp4View _pp4;
         private bool _ppBuiltFour;
@@ -875,7 +875,7 @@ namespace SeasonReview
                 yield return ("pp", "BuildPitch");
             }
 
-            BuildPp4Bench(v, list.contentContainer);
+            BuildPp4Bench(v, list.contentContainer, body);
             yield return ("bench", "BuildChip");
 
             v.Ticker = P4Box(board, P4TickerH * u, true, 10 * u);
@@ -1378,7 +1378,7 @@ namespace SeasonReview
             P4Click(tile.Root, () => P4Select(v, tile));
         }
 
-        private void BuildPp4Bench(Pp4View v, VisualElement parent)
+        private void BuildPp4Bench(Pp4View v, VisualElement parent, VisualElement body)
         {
             float u = v.Unit;
             v.BenchBody = P4Box(parent, 119 * u, false, 10 * u);
@@ -1402,8 +1402,9 @@ namespace SeasonReview
             }
             v.More = P4Text(names, "", 11.5f, P4Grey, P4Tone.Muted);
 
-            // The pitch and bench share the same, live substitution strip.
-            var strip = v.SwapStrip = P4Box(parent, 30 * u, true, 10 * u);
+            // Shared pitch/bench actions stay below the scroller and fold with the body.
+            var strip = v.SwapStrip = P4Box(body, P4SwapH * u, true, 10 * u);
+            P4Show(strip, false);
             P4Paint(strip, Set51.Cell, P4Tone.Cell);
             v.Off = v.SubTime = P4Text(strip, "", 11.5f, P4Ink, P4Tone.Text, true);
             P4Click(v.Off, () =>
@@ -1429,7 +1430,7 @@ namespace SeasonReview
                     P4Select(v, tile);
                 });
             }
-            v.Key = P4Box(parent, 20 * u, true, 10 * u);
+            v.Key = P4Box(parent, P4LegendH * u, true, 10 * u);
             v.Key.style.justifyContent = Justify.SpaceBetween;
             string[] tiers = { "8.0 이상", "7.0–7.9", "6.0–6.9", "6.0 미만" };
             for (int i = 0; i < tiers.Length; i++)
@@ -1534,14 +1535,17 @@ namespace SeasonReview
             if (v.Tab == 0 && v.RatingHeading != null)
                 SetPpText(v.RatingHeading, ref v.ColumnsCache, v.ByRating ? "FM평점↓" : "FM 평점");
             if (v.Tab != 0) SetPpText(v.Columns, ref v.SideCaptionCache, v.Tab == 1 ? (d.PitchCaption ?? "공 소유 시") : swaps);
-            v.FixedH = P4Fixed(v);
             yield return ("pp", "Bench");
             if (v.Tab == 0)
             {
                 foreach (var step in BindPp4Rows(v, v.ShowOff ? total : active, d)) yield return step;
             }
-            else v.ScrollH = (v.Tab == 1 ? v.FieldH + 20 * v.Unit : 119 * v.Unit) + (v.HasOff ? 30 * v.Unit : 0);
-            FitPp4List(_mvPp.Pp4Scale);
+            else v.ScrollH = v.Tab == 1 ? v.FieldH + P4LegendH * v.Unit : 119 * v.Unit;
+            // The bench can gain its first swap without changing the list height.
+            P4Show(v.SwapStrip, v.Tab != 0 && v.HasOff);
+            float previousHeight = v.FixedH;
+            v.FixedH = P4Fixed(v);
+            FitPp4List(_mvPp.Pp4Scale, previousHeight != v.FixedH);
             if (v.Reveal)
             {
                 v.Reveal = false;
@@ -1560,7 +1564,7 @@ namespace SeasonReview
             v.RepeatScroll = repeat;
         }
 
-        private void FitPp4List(float zoom)
+        private void FitPp4List(float zoom, bool frameChanged = false)
         {
             var v = _pp4;
             if (v?.List == null || v.FixedH <= 0) return;
@@ -1591,9 +1595,9 @@ namespace SeasonReview
                     v.Reveal = true;
                 }
             }
-            if (h != v.ListHeight)
+            if (h != v.ListHeight || frameChanged)
             {
-                v.ListHeight = h; v.List.style.height = h;
+                if (h != v.ListHeight) v.List.style.height = v.ListHeight = h;
                 if (_ppVisible) InvalidateSubPlacement();
                 _mvPp.ApplyPlace();
             }
@@ -1979,7 +1983,6 @@ namespace SeasonReview
                 }
             string count = subs == null ? "–" : ScoreText(n);
             SetPpText(v.Tabs[2], ref v.SubsCache, (v.Width < (v.SubOpen.On ? 370 : 337) * v.Unit ? "후보" : "후보 " + count) + (v.Tab == 2 ? " ▴" : " ▾"));
-            P4Show(v.SwapStrip, v.Tab != 0 && v.HasOff);
             if (v.Tab == 0) return "";
             int used = 0, latest = 0, incoming = -1, outgoing = -1;
             for (int i = 0; i < total; i++)
@@ -2068,7 +2071,7 @@ namespace SeasonReview
                 P4Show(tile.Root, true);
                 float inset = n == 2 ? 15 : 1;
                 float width = (100 - 2 * inset) / n;
-                bool narrow = n >= 5 || n >= 4 && (v.Width < 337 * u || v.FieldH + 50 * u > Pp4Room() / _mvPp.Pp4Scale - v.FixedH);
+                bool narrow = n >= 5 || n >= 4 && (v.Width < 337 * u || v.FieldH + P4LegendH * u > Pp4Room() / _mvPp.Pp4Scale - P4Fixed(v));
                 var geometry = (n, k, v.LaneRow[lane], rows, narrow);
                 if (tile.Geometry != geometry)
                 {

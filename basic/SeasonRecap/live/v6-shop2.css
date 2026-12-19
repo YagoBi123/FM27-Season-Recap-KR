@@ -277,7 +277,7 @@
 #ys2 .ys2-options { flex:none; max-height:47%; margin-bottom:1em; padding:1em; display:flex; align-items:center; flex-wrap:wrap; gap:.7em }
 #ys2 .ys2-grid { display:grid; gap:calc(var(--space)*.78); grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(235px,36%); align-content:start }
 #ys2 .ys2-grid.ys2-big { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(198px,calc(50% - var(--space)*.39)) }
-#ys2 .ys2-more { grid-column:1/-1; align-self:start }
+#ys2 .ys2-more { flex:none; margin-top:.5em }
 #ys2 .ys2-tilewrap { position:relative; min-height:0; border:var(--stroke); background:var(--plate); border-radius:14px; overflow:hidden }
 #ys2 .ys2-tilewrap.ys2-selected { outline:2px solid var(--gold); outline-offset:-2px }
 #ys2 .ys2-tilewrap>.ys2-pick { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; height:100%; width:100%; padding:.5em .5em .8em; gap:.55em; border-radius:inherit; font-weight:700 }
@@ -296,10 +296,8 @@
 #ys2 .ys2-big .ys2-caption { padding-right:2.2em }
 #ys2 .ys2-big .ys2-caption.ys2-mint { color:var(--mint) }
 #ys2 .ys2-aside { display:flex; flex-direction:column; gap:var(--space) }
-#ys2 .ys2-mini-panel { margin-top:max(54px,9.2vh); gap:1.75vh }
-#ys2 .ys2-mini { flex:1 0 30%; min-height:120px; max-height:23.5vh }
+#ys2 .ys2-mini { min-height:120px; max-height:23.5vh }
 #ys2 .ys2-see { border-bottom:var(--stroke); padding-bottom:.7em }
-#ys2 .ys2-mini-meta { flex:0 1 auto }
 #ys2 .ys2-mini-meta .ys2-note { margin-top:.66em }
 #ys2 .ys2-cta { flex:none; width:100%; margin-top:auto }
 /* Fitting room */
@@ -375,7 +373,8 @@
 #ys2 .ys2-balance strong { font-size:1.26em; font-weight:900 }
 #ys2 .ys2-terms { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:.45em; margin-top:1em }
 #ys2 .ys2-terms summary { display:block; list-style:none; color:var(--gold); font-weight:700; font-size:var(--fine) }
-#ys2 .ys2-actions { display:grid; grid-template-columns:1fr 2.1fr; gap:.9em; padding:2.5vh 2em 3.25vh }
+#ys2 .ys2-actions { flex:none; display:grid; grid-template-columns:1fr 2.1fr; gap:.9em; padding:2.5vh 2em 3.25vh }
+#ys2 .ys2-frame:has(.ys2-list)+.ys2-notice { bottom:auto; top:var(--bar) }
 #ys2 .ys2-notice { pointer-events:none; position:absolute; z-index:9; bottom:2.4vh; left:50%; transform:translateX(-50%); max-width:76vw; padding:.8em 1.3em; border-radius:12px; background:#272b30; box-shadow:0 5px 20px #0006; border:1px solid #5f6971; display:flex; align-items:center; gap:1em; font-weight:700 }
 #ys2 .ys2-notice button { pointer-events:auto; flex:none }
 
@@ -391,8 +390,8 @@
   #ys2 .ys2-after>.ys2-note:last-child { margin-bottom:.8vh }
   #ys2 .ys2-change { padding-top:.61em; gap:.45em }
   #ys2 .ys2-nowrow { gap:.65em }
-  #ys2 .ys2-mini-panel { gap:1.25vh; padding:1em }
-  #ys2 .ys2-mini { max-height:25vh; flex-basis:31% }
+  #ys2 .ys2-mini-panel { padding:1em }
+  #ys2 .ys2-mini { max-height:25vh }
   #ys2 .ys2-mini-meta .ys2-row { padding:.3em 0 }
   #ys2 .ys2-mini-meta .ys2-note { margin-top:.28em }
   #ys2 .ys2-see { padding:0 0 .3em }
@@ -643,8 +642,7 @@
 #ys2 .ys2-first { padding-top:.4em; color:var(--mint) }
 #ys2 .ys2-track { color:var(--mint); font-size:var(--fine); min-height:36px; justify-content:flex-start; padding:.25em .5em .5em }
 #ys2 .ys2-mini-panel { margin-top:clamp(10px,2vh,28px); gap:1.35vh }
-#ys2 .ys2-mini-meta { overflow:auto; flex:1 1 auto }
-#ys2 .ys2-mini-panel .ys2-cta { flex:none }
+#ys2 .ys2-mini-meta { flex:1 1 auto }
 #ys2 .ys2-dialog .ys2-where { margin-bottom:.65em }
 #ys2 .ys2-finishes { display:grid; grid-template-columns:1fr 1fr; gap:.6em; font-size:var(--fine) }
 #ys2 .ys2-finishes div { display:grid; gap:.4em; padding:.7em; background:#112731; border:1px solid #547785; border-radius:7px }
