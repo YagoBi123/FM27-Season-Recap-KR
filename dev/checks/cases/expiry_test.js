@@ -4,7 +4,9 @@ const path=require('node:path');
 const data=require('../../livetest/live_desk8_bfd.json');
 for(const live of ['basic/SeasonRecap','ai/SeasonRecapAI']){
   global.window={YG:{mods:{},posName:x=>x==='DMCL'?'CDM':x,esc:String,esCss(){}}};
-  global.document={addEventListener(){}};
+  const events={};
+  global.document={addEventListener(k,handler){events[k]=handler}};
+  window.YG.state={data};
   require(path.resolve(__dirname,'../../..',live,'live/mod-expiry.js'));
   const {calculate,panel}=window.YG.mods.expiry;
   const base=calculate(data), date=base.date;
@@ -26,8 +28,21 @@ for(const live of ['basic/SeasonRecap','ai/SeasonRecapAI']){
   assert.equal(test({...a,minutes:0,apps:2}).remaining,null);
   assert.equal(test({...a,minutes:0,apps:0}).remaining,0);
   assert.equal(test({...a,minutes:null}).remaining,null);
+  assert.equal(test({...a,minutes:null},{...b,minutes:0,apps:0}).remaining,null);
+  assert.equal(test({...a,minutes:null},{...b,minutes:0,apps:0},{...c,contract:'2031-07-01'}).pct,null);
+  assert.equal(test({...a,wageText:''}).players[0].wage,'£9,000');
   assert.equal(test({...a,pos:''}).pct,null);
   assert.equal(test(a,{...a}),undefined);
   assert.match(panel(data),/1,815분.*2,040분.*89.0%/);
+  assert.doesNotMatch(panel(data),/p\/w/);
+  const root={querySelectorAll:()=>[],querySelector:()=>null};
+  const act=(type,dataset,value)=>events[type]({type,target:{closest:()=>({dataset,value,closest:()=>root})}});
+  act('click',{exKeep:'1019'});
+  assert.match(root.innerHTML,/1,030분 \(50.5%\)/);
+  assert.doesNotMatch(panel({...data,archive:true}),/1명 잔류 가정/);
+  panel(data);
+  act('change',{exDate:''},'2031-01-31');
+  assert.match(root.innerHTML,/2031-01-31" selected/);
+  assert.match(panel(null),/게임 날짜/);
 }
 console.log('expiry OK');

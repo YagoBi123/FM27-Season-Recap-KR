@@ -13,19 +13,21 @@
     return index;
   }
   function inspect(d) {
-    const roster=list(d.squad), lineup=list(d.lineup).slice(0,11);
-    const squad=unique(roster), slots=unique(lineup);
+    const players=list(d?.squad), lineup=list(d?.lineup).slice(0,11);
+    const squad=unique(players), slots=unique(lineup);
+    const roster=players.filter(p=>!id(p)||squad.get(id(p))===p);
     // A name alone (even a unique one) cannot identify the player on a shirt.
     const exact=p=>slots.get(id(p))?.name===p.name&&squad.get(id(p))===p;
     const full=lineup.length===11&&slots.size===11&&[...slots.values()].every(p=>p&&squad.get(id(p))?.name===p.name);
     const injured=roster.filter(p=>p.injured===true).map(p=>({
       p, key:squad.get(id(p))===p?id(p):'', place:exact(p)?'in':full&&squad.get(id(p))===p?'out':'unknown'
     })).sort((a,b)=>Number(b.place==='in')-Number(a.place==='in'));
-    return {roster,injured,unknown:roster.filter(p=>typeof p.injured!=='boolean').length};
+    const duplicateIds=[...squad.values()].filter(x=>!x).length;
+    return {roster,injured,unknown:duplicateIds+roster.filter(p=>typeof p.injured!=='boolean').length};
   }
   const label={in:'배치 안',out:'배치 밖',unknown:'배치 미확인'};
   function check({injured,roster,unknown}) {
-    if(!injured.length) return '<div><span>부상 표시</span><b>'+(!roster.length||unknown===roster.length?'미확인':unknown?'미확인 '+unknown+'명':'없음')+'</b></div>';
+    if(!injured.length) return '<div><span>부상 표시</span><b>'+(unknown?'미확인 '+unknown+'명':!roster.length?'미확인':'없음')+'</b></div>';
     return '<div class="pc-list"><strong>부상 표시 '+injured.length+'명'+(unknown?' · 미확인 '+unknown+'명':'')+'</strong>'+
       injured.map(({p,key,place})=>{
         const who='<span class="pc-'+place+'">'+label[place]+'</span><b>'+shirt(p)+'　'+esc(p.name)+'</b><span>'+esc(pos(p)||'–')+'</span>';
@@ -52,10 +54,10 @@
   function view({d},root) {
     Y.esCss('pcStyle','v6-pitchcare.css');
     const data=inspect(d), byId=new Map(data.injured.filter(x=>x.key).map(x=>[x.key,x]));
-    const owner=JSON.stringify([d.career,d.club,d.season,d.gameDate]);
+    const owner=JSON.stringify([d?.career,d?.careerRaw,d?.club,d?.season,d?.gameDate,!!d?.archive]);
     if(root.pcOwner!==owner||!byId.has(root.pcKey)) root.pcKey='';
     root.pcOwner=owner;
-    const pin=p=>byId.get(id(p))?.place==='in'?'data-pc="'+id(p)+'" aria-label="'+esc(p.name)+' · 부상 표시 · 같은 위치 보기"':'';
+    const pin=p=>p&&byId.get(id(p))?.place==='in'&&byId.get(id(p)).p.name===p.name?'data-pc="'+id(p)+'" aria-label="'+esc(p.name)+' · 부상 표시 · 같은 위치 보기"':'';
     return {pin,check:check(data),detail:root.pcKey?profile(byId.get(root.pcKey),data.roster):''};
   }
   function pick(root,button,repaint) {

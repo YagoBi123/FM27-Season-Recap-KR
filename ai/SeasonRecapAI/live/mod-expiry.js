@@ -8,7 +8,8 @@
   function project(g,kept) {
     const pending=g.players.filter(p=>!p.id||!kept.has(p.id));
     const known=pending.filter(p=>p.minutes!=null);
-    const remaining=pending.length&&!known.length?null:known.reduce((n,p)=>n+p.minutes,0);
+    const sum=known.reduce((n,p)=>n+p.minutes,0);
+    const remaining=pending.length>known.length&&!sum?null:sum;
     return {...g,remaining,remainingPct:ratio(remaining,g.total),retained:g.players.length-pending.length};
   }
   // Shared with other read-only surfaces. Percentages are 0..100, null means unavailable.
@@ -28,8 +29,9 @@
       if(end)dates.add(end);else result.unknown++;
       const role=typeof p.pos==='string'?Y.posName(p.pos.trim())||'':'';
       const minutes=Number.isSafeInteger(p.minutes)&&(p.minutes>0||p.minutes===0&&p.apps===0)?p.minutes:null;
-      const wage=typeof p.wageText==='string'&&p.wageText.trim()||(
-        Number.isFinite(p.wage)&&p.wage>0?p.wage.toLocaleString('ko-KR')+' (통화 미확인)':'미확인');
+      // LiveHub.wage is weekly GBP. wageText uses the user's display currency.
+      const wage=typeof p.wageText==='string'&&p.wageText.trim().replace(/\s*(?:p\/w|per week|\/wk|\/week)$/i,'')||(
+        Number.isFinite(p.wage)&&p.wage>0?'£'+p.wage.toLocaleString('ko-KR'):'미확인');
       rows.push({id:id(p),name:p.name,pos:role,end,minutes,wage});
     }
     result.dates=[...dates].sort();
@@ -49,6 +51,7 @@
     }
     for(const g of groups.values())if(g.players.length) {
       g.players.sort((a,b)=>(b.minutes??-1)-(a.minutes??-1));
+      if(!g.due&&g.players.some(p=>p.minutes==null))g.due=null;
       g.pct=ratio(g.due,g.total);
       result.groups.push(project(g,kept));
     }
@@ -96,9 +99,10 @@
       '<strong>'+fmt(g.remaining)+' ('+pct(g.remainingPct)+')'+'</strong></div><div>'+foot+'</div></div></div>'+
       '<div class="ex-note">명단상 같은 위치인 선수들이 모든 자리에서 뛴 시간을 합산해요.'+(notes.length?'　'+notes.join(' · '):'')+'</div>';
   }
+  const keyOf=d=>JSON.stringify([d?.career,d?.careerRaw,d?.club,d?.season,d?.gameDate,!!d?.archive]);
   function panel(d) {
     Y.esCss('exStyle','v6-expiry.css');
-    const key=JSON.stringify([d.career,d.club,d.season,d.gameDate]);
+    const key=keyOf(d);
     if(key!==owner){owner=key;model=null;kept.clear();}
     const role=model?.groups[index]?.pos;
     model=calculate(d,model?.date,kept);
@@ -109,14 +113,16 @@
   function update(e) {
     const el=e.target.closest?.('[data-ex-date],[data-ex-keep],[data-ex-group],[data-ex-reset]');
     const root=el?.closest('#expiry71');
-    if(!root||!model?.date)return;
+    if(!root||!model?.date||keyOf(Y.state?.data)!==owner)return;
     const a=el.dataset;
     if((e.type==='change')!==('exDate' in a))return;
     let focus='[data-ex-date]';
     const scrolls=Array.from(root.querySelectorAll('.ex-scroll'),x=>x.scrollTop);
     if('exDate' in a) {
+      const next=calculate(Y.state.data,el.value);
+      if(!next.date)return;
       kept.clear();index=0;scrolls.fill(0);
-      model=calculate(Y.state.data,el.value);
+      model=next;
     } else if('exGroup' in a) {
       index=+a.exGroup;scrolls[1]=0;
       focus='[data-ex-group="'+index+'"]';
