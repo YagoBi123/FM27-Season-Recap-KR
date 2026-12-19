@@ -21,7 +21,7 @@ namespace SeasonReview {
             public bool UseRight, HasCustomPos, Folded;
             private readonly List<object> _cb = new();
             private VisualElement _holder, _box, _grip;
-            private Button _minBtn, _xBtn;
+            private Button _gearBtn, _minBtn, _xBtn;   // win-gear-v1: ⚙ opens the one overlay list
             private VisualElement _bar; private bool _thin;   // thin-head-v1
             private Label _foldLbl;
             // A sibling of the card, never part of the content's layout, pivot or saved bounds.
@@ -30,7 +30,7 @@ namespace SeasonReview {
             private bool _docked, _editHot, _saveAfterFit;
             private int _readW, _readH;
             private Action<bool> _onFold;
-            private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk;
+            private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk, _gearAsk;
             private int _fitAt;
             private string _closedMatch;
             private float _x = -1f, _y = -1f, _defX, _defY, _approxW, _dragX, _dragY;
@@ -308,10 +308,12 @@ namespace SeasonReview {
                     Detach(); if (!_loaded) Load(); if (!HasCustomPos || Id == "pp") UseRight = useRight;
                     _holder = holder; _box = box ?? holder; float tk0 = InFmTextK(); _defX = defX / tk0; _defY = defY / tk0;   /* fm-text-v2 (Fable R-1): places are given and saved in 1920×1080 units; only sizes shrink */ _approxW = approxW; _onFold = onFold;
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
-                    _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
+                    // win-gear-v1 (jacob 12-19 14:18 KST '창마다 ⚙ (칩 없앰)'): ⚙ before –/× opens the same 경기 화면에 띄우는 것 list
+                    _gearBtn = MakeBtn(p, "⚙", look, () => _gearAsk = true, 8f);
+                    _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 4f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
-                    header.Add(_minBtn); header.Add(_xBtn);
-                    _headerHover = p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
+                    header.Add(_gearBtn); header.Add(_minBtn); header.Add(_xBtn);
+                    _headerHover = p.HoverReveal(_box, _gearBtn, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
                     SyncResize(p, _holder, _box, UseRight);
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
@@ -352,9 +354,11 @@ namespace SeasonReview {
 
             private void PlaceButtons(VisualElement host)
             {
-                host.Add(_minBtn); host.Add(_xBtn);
+                host.Add(_gearBtn); host.Add(_minBtn); host.Add(_xBtn);
+                float bw = Mathf.Max(24f, 20f / PpPanelScale());
                 FloatBtn(_xBtn, 3f);
-                FloatBtn(_minBtn, 8f + Mathf.Max(24f, 20f / PpPanelScale()));
+                FloatBtn(_minBtn, 8f + bw);
+                FloatBtn(_gearBtn, 13f + 2f * bw);   // win-gear-v1
             }
 
             private void UndockEdit()
@@ -477,9 +481,11 @@ namespace SeasonReview {
                 if (Id == "subq" && ReferenceEquals(p._activeResize, this) && p._ifAside) DragResize();
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
                     SyncResize(p, _holder, _box, UseRight);
-                if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = false; return; }
+                if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = _gearAsk = false; return; }
+                if (_gearBtn != null) p._gearSeenAt = Environment.TickCount;   // win-gear-v1: a window with ⚙ is up → the 빠른 설정 chip steps aside
                 if (_corner != null && Environment.TickCount - _gripTopAt > 500) { _gripTopAt = Environment.TickCount; KeepGripsOnTop(); }   // grip-top-v1
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
+                if (_gearAsk) { _gearAsk = false; ClearHot(); p.OpenOverlayList(); return; }   // win-gear-v1
                 if (!_minAsk && !_closeAsk && !_hdrHot && !_editHot && !_dragging && !_lmbWas) return;
                 long t0 = Stopwatch.GetTimestamp();
                 try {
@@ -601,8 +607,8 @@ namespace SeasonReview {
                 DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
                 _ppCapLimit = 0;
-                _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
-                ClearHot(); _minAsk = _closeAsk = false; _cb.Clear();
+                _holder = _box = _grip = _bar = null; _gearBtn = _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
+                ClearHot(); _minAsk = _closeAsk = _gearAsk = false; _cb.Clear();
             }
 
             private void Load() {
