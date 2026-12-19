@@ -139,6 +139,7 @@ namespace SeasonReview
         {
             public int type;
             public string title, titleLong;
+            public string kept;   // stat-keep-v1c: the game day of the read this board was kept from (null = this read)
             public List<Row> rows = new();
         }
 
@@ -156,6 +157,10 @@ namespace SeasonReview
         /* stat-keep-v1 (PC m11 12-19: load read 20 boards; the read after the next day advance had 17 and no 득점/도움, so the race went off
            mid-match): FM sometimes answers a board with no rows right after a day moves on. A board the last read had (same club, within
            10 game days) is kept from it then, so one thin read can't drop the goals/assists races. Logged once per type and read. */
+        /// <summary>stat-keep-v1c (Fable S-1): a seeded board (득점/도움) was kept or missing: the stats read is asked again on the next game day (3 times at most).</summary>
+        public static volatile bool RetryNextDay;
+        private static int _retries;
+        private static int SeasonOf(DateTime d) => d.Month >= 7 ? d.Year : d.Year - 1;
         private static readonly Dictionary<int, (Board B, string Club, DateTime Day)> _lastBoards = new Dictionary<int, (Board, string, DateTime)>();
 
         public static string Build(GameRecord r, out int players, out int boards)
@@ -209,15 +214,18 @@ namespace SeasonReview
             try
             {
                 DateTime.TryParse(result.date, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var today);
-                var kept = new List<string>(); var miss = new List<string>();
+                var kept = new List<string>(); var miss = new List<string>(); bool seedOld = false;
                 foreach (int type in SeasonSpec.LeagueStatTypesNow)
                 {
                     var now = result.league.Find(b => b.type == type);
                     if (now != null) { if (result.club != null && today != default) _lastBoards[type] = (now, result.club, today); continue; }
                     if (_lastBoards.TryGetValue(type, out var last) && last.Club == result.club && today != default
-                        && (today - last.Day).TotalDays is >= 0 and <= 10) { result.league.Add(last.B); kept.Add(type + "(" + last.B.title + ")"); }
-                    else if (Array.IndexOf(StatTypeProbe.Seed, type) >= 0) miss.Add(type.ToString());
+                        && (today - last.Day).TotalDays is >= 0 and <= 10 && SeasonOf(today) == SeasonOf(last.Day))   // v1c N-2: never across a season change
+                    { last.B.kept = last.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); result.league.Add(last.B); kept.Add(type + "(" + last.B.title + ")"); if (Array.IndexOf(StatTypeProbe.Seed, type) >= 0) seedOld = true; }
+                    else if (Array.IndexOf(StatTypeProbe.Seed, type) >= 0) { miss.Add(type.ToString()); seedOld = true; }
                 }
+                if (!seedOld) { _retries = 0; RetryNextDay = false; }
+                else if (_retries < 3) { _retries++; RetryNextDay = true; } else RetryNextDay = false;
                 if (kept.Count > 0 || miss.Count > 0) StatTypeProbe.Log?.Invoke("[stats] boards empty this read" + (kept.Count > 0 ? ", kept from the last read: " + string.Join(" ", kept) : "") + (miss.Count > 0 ? ", missing with nothing to keep: " + string.Join(" ", miss) : "") + " · date " + result.date);
             }
             catch (Exception) { }

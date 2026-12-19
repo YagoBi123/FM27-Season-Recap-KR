@@ -219,6 +219,7 @@ namespace SeasonReview
                 if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
                 if (DateTime.UtcNow - _statsStarted < TimeSpan.FromSeconds(60)) return false;
                 if (_statsRequested || _statsJson == null || LeagueForm.WantsFixtures) return true;
+                if (LiveStats.RetryNextDay && gameDate is DateTime rd && _statsDate is DateTime sd && rd.Date > sd.Date) return true;   // stat-keep-v1c
                 return gameDate is DateTime day && (_statsDate == null || (day.Date - _statsDate.Value.Date).TotalDays >= 7 || day.Date < _statsDate.Value.Date);
             }
         }
