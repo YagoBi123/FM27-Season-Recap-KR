@@ -11,7 +11,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ROUTES = json.loads((HERE / 'entry_routes.json').read_text(encoding='utf-8'))
-DEFAULT = HERE / 'baseline' / 'entry-6118ae9.json'
+DEFAULT = HERE / 'baseline' / 'entry-97ca721.json'
 
 
 def check(ok, why):

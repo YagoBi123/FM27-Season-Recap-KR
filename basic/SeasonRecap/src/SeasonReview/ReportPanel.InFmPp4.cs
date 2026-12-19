@@ -809,16 +809,19 @@ namespace SeasonReview
                 _ppNextData = default;
             }
             _mvPp.AttachHeader(this, band, board, board, _ppLook, false, 18f, Pp4Top() * InFmTextK(), v.Width, Fold);
-            if (band.childCount >= before + 2)
+            if (band.childCount >= before + 3)   // win-gear-v2: ⚙ – ×
             {
                 // Attach to the first line's live indicator. This keeps both controls
                 // to its left even with a long stoppage-time value.
-                var fold = band.ElementAt(before);
-                var close = band.ElementAt(before + 1);
-                live.Add(fold); live.Add(close);
+                var gear = band.ElementAt(before);
+                var fold = band.ElementAt(before + 1);
+                var close = band.ElementAt(before + 2);
+                live.Add(gear); live.Add(fold); live.Add(close);
+                StylePpHeaderFloatBtn(gear, 19 * u, 13 * u, 0, 0);
                 StylePpHeaderFloatBtn(fold, 19 * u, 13 * u, 0, 0);
                 StylePpHeaderFloatBtn(close, 19 * u, 13 * u, 0, 0);
-                fold.style.right = close.style.right = new StyleLength(StyleKeyword.Auto);
+                gear.style.right = fold.style.right = close.style.right = new StyleLength(StyleKeyword.Auto);
+                gear.style.left = -67 * u;
                 fold.style.left = -45 * u;
                 close.style.left = -23 * u;
             }

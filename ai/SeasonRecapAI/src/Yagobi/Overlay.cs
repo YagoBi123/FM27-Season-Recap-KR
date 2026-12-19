@@ -132,6 +132,7 @@ namespace Yagobi
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_fgEvery == 0) GoalWatch();   // goal-park-v1
+            if (_fgEvery == 0) WinWhy();   // ov-why-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszFlushR = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             if (RszTick()) return;   // ov-rsz-v1
@@ -377,6 +378,43 @@ namespace Yagobi
         private DateTime _showSaidAt = DateTime.MinValue;
         private void GoalPark() { if (!_goalWin || _shown || _moving || _drag) return; try { if (Left > -30000) Location = new Point(-32000, -32000); } catch (Exception) { } }
         private void GoalWatch() { if (!_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); MarkHidden(); ApplyOpacity(); GoalPark(); }
+        /* ov-why-v1 (PC kit9 m6 12-19: chat, 비서 and note windows stayed blank most of the 2nd half while every page logged '[ovvis] show';
+           the exe wrote nothing, same as kit10 ~12′ and Leyton 12-18 02:19). Every 3 s a window its page wants shown checks what the user really
+           gets and writes '[ovwin]' to Yagobi.log when that changes (at most 40 lines per window per run): its opacity, the foreground check,
+           Ctrl+Shift+H, the main window over FM, off screen, Windows hiding it, and whether FM's own window sits above it in the z-order.
+           FM above a shown window is the one thing it fixes: the window is put back on top (at most once per 10 s, no focus taken). */
+        private DateTime _whyAt = DateTime.MinValue, _raisedAt = DateTime.MinValue; private string _whySig = "hidden"; private int _whyN;
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint cmd);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+        private void WinWhy()
+        {
+            if (_addon != null || _moving || _drag || _rsz) return;
+            var now = DateTime.UtcNow; if ((now - _whyAt).TotalSeconds < 3) return; _whyAt = now;
+            string sig = "hidden", more = "";
+            if (_shown)
+            {
+                bool above = false; var fm = FmMain();
+                if (fm != IntPtr.Zero) { var h = Handle; for (int i = 0; i < 400; i++) { h = GetWindow(h, 3 /* GW_HWNDPREV: the window above */); if (h == IntPtr.Zero) break; if (h == fm) { above = true; break; } } }
+                bool onScreen = false; foreach (var sc in Screen.AllScreens) if (sc.Bounds.IntersectsWith(Bounds)) { onScreen = true; break; }
+                var bad = new System.Collections.Generic.List<string>();
+                if (Opacity < 0.05) bad.Add("op0");
+                if (!_fgOk) { string fg = "?"; try { GetWindowThreadProcessId(GetForegroundWindow(), out uint pid); fg = pid == SelfId ? "self" : (ProcCache.Name(pid) ?? "?"); } catch (Exception) { } bad.Add("fg=" + fg + (MainUp ? "+mainUp" : "")); }
+                if (_userHidden) bad.Add("userHidden");
+                if (!onScreen) bad.Add("offscreen");
+                if (!IsWindowVisible(Handle)) bad.Add("winHidden");
+                if (!_web.Visible) bad.Add("webHidden");
+                if (above) bad.Add("fm-above");
+                sig = bad.Count == 0 ? "ok" : string.Join(" ", bad.ToArray());
+                more = " op=" + Opacity.ToString("0.00", CultureInfo.InvariantCulture) + " at " + Left + "," + Top + " " + Width + "x" + Height;
+                if (above && (now - _raisedAt).TotalSeconds >= 10) { _raisedAt = now; try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); more += " → raised"; } catch (Exception) { } }
+            }
+            if (sig == _whySig) return;
+            bool quiet = sig == "hidden" || (sig == "ok" && _whySig == "hidden" && _noteWin);   // the note window shows many times a match: only trouble is written for it
+            _whySig = sig;
+            if (quiet || ++_whyN > 40) return;
+            YLog.Write("[ovwin] " + Kind + " " + sig + more);
+        }
+
         private void ApplyOpacity()
         {
             // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while
