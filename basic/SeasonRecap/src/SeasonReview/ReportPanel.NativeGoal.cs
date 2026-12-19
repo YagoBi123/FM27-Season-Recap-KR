@@ -118,7 +118,7 @@ namespace SeasonReview
 
         // ng-why-v1 (PC m5 12-17: no '[native-goal]' line at all in a whole match, card waited 4.1 s): say once per change why the
         //   pop-up reader is idle. Constant strings only, at most 16 lines per fixture.
-        private string _ngWhy, _ngWatchKey; private int _ngWhyN;
+        private string _ngWhy, _ngWatchKey; private object _ngDoneRef; private int _ngWhyN;
         private void NgSkip(string why)
         {
             if (ReferenceEquals(why, _ngWhy) || _ngWhyN >= 16) return;
@@ -146,9 +146,19 @@ namespace SeasonReview
         private void NativeGoalFrame()
         {
             var m = LiveMatch.MatchNow;
+            // ng-done-v1 (jacob 12-19 23:22 KST LEY 28′: no fast card all match; last line 'idle: match done' at kick-off and the reader
+            //   never re-armed): a live match whose period is a running one (not empty, not full time) is played now, whatever an
+            //   older result flag on the detail says. Only an empty or full-time period keeps the reader off on 'done'.
+            string per0 = m?.period ?? "";
+            bool over = m != null && m.done && (per0.Length == 0 || IsFullTimePeriod(per0));
+            if (m != null && m.done && !over && !ReferenceEquals(_ngDoneRef, m))   // Fable S-1: key by the detail object, no per-frame string
+            {
+                _ngDoneRef = m;
+                try { Plugin.L.LogInfo("[native-goal] done flag ignored: period=" + per0 + " " + m.home + " v " + m.away); } catch (Exception) { }
+            }
             if (m == null || string.IsNullOrEmpty(m.date) || string.IsNullOrEmpty(m.home) ||
-                string.IsNullOrEmpty(m.away) || m.done)
-            { NgSkip(m == null ? "no match" : m.done ? "match done" : "match names empty"); StopNativeGoal(); return; }
+                string.IsNullOrEmpty(m.away) || over)
+            { NgSkip(m == null ? "no match" : over ? "match done" : "match names empty"); StopNativeGoal(); return; }
             // replay-read-v1 (PC kc35 m5 22′ + live-0331 38′: goals that land while FM's MatchIsInReplay is True were missed because
             //   this reader paused). FM still shows its goal popup then, so we keep reading; a replayed OLD popup cannot pair, since
             //   pairing needs a single released score rise within −6..+3 s (6 s life) and FM's record still wins at the pick.
