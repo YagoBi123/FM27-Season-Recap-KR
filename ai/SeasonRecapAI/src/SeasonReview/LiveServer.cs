@@ -20,6 +20,33 @@ namespace SeasonReview
         private static volatile bool _running;
         private static int _port, _toonSession;
 
+        // Only the main WebView with an active checklist marks its normal version
+        // poll. No new endpoint, timer, FM access or UI object on the HTTP thread.
+        private static long _checklistHostAt, _checklistAsk;
+
+        internal static bool TryOpenChecklist()
+        {
+            long last = Volatile.Read(ref _checklistHostAt);
+            if (!_running || last == 0 || Environment.TickCount64 - last >= 3000)
+            {
+                Interlocked.Exchange(ref _checklistAsk, 0);
+                return false;
+            }
+            Interlocked.Exchange(ref _checklistAsk, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            return true;
+        }
+
+        // Keep the original cached body intact. Only an explicit click creates
+        // a modified response. Handle both text and UTF-8 VersionBody variants.
+        private static string ChecklistBody(string body, long at)
+        {
+            if (string.IsNullOrEmpty(body) || body[0] != '{' || body.Length < 3) return body;
+            return body.Insert(1, "\"ovckAsk\":" + at.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",");
+        }
+
+        private static byte[] ChecklistBody(byte[] body, long at) =>
+            Encoding.UTF8.GetBytes(ChecklistBody(Encoding.UTF8.GetString(body), at));
+
         // dlg-v1: published on the main thread. A request can only select the currently
         // loaded save, never supply a directory or a key for a different save.
         internal sealed record LeagueContext(string Career, DateTime? Day, string Division, string Season);
@@ -115,6 +142,8 @@ namespace SeasonReview
         {
             LivePublished.GameGone = true;
             CurrentLeague = null;
+            Interlocked.Exchange(ref _checklistHostAt, 0);
+            Interlocked.Exchange(ref _checklistAsk, 0);
             _running = false;
             try { _listener?.Stop(); } catch (Exception) { }
         }
@@ -650,8 +679,18 @@ namespace SeasonReview
                     SendFile(stream, "app.css", "text/css; charset=utf-8", inm);
                     return;
                 case "/api/version":
-                    Send(stream, 200, "application/json", LivePublished.VersionBody(LiveCompatSnapshot.VersionField()));
+                {
+                    var version = LivePublished.VersionBody(LiveCompatSnapshot.VersionField());
+                    if (target == "/api/version?ovck=1")
+                    {
+                        Volatile.Write(ref _checklistHostAt, Environment.TickCount64);
+                        long at = Interlocked.Exchange(ref _checklistAsk, 0);
+                        if (at > 0 && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at < 5000)
+                            version = ChecklistBody(version, at);
+                    }
+                    Send(stream, 200, "application/json", version);
                     return;
+                }
                 case "/api/compat":
                     Send(stream, 200, "application/json; charset=utf-8", LiveCompatSnapshot.Json());
                     return;

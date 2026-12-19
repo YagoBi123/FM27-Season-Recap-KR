@@ -219,6 +219,7 @@ namespace SeasonReview
                 if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
                 if (DateTime.UtcNow - _statsStarted < TimeSpan.FromSeconds(60)) return false;
                 if (_statsRequested || _statsJson == null || LeagueForm.WantsFixtures) return true;
+                if (LiveStats.RetryNextDay && gameDate is DateTime rd && _statsDate is DateTime sd && rd.Date > sd.Date) return true;   // stat-keep-v1c
                 return gameDate is DateTime day && (_statsDate == null || (day.Date - _statsDate.Value.Date).TotalDays >= 7 || day.Date < _statsDate.Value.Date);
             }
         }
@@ -267,6 +268,15 @@ namespace SeasonReview
                 _statsDate = gameDate;
                 _oppTopScorers = ParseScorerBoards(json, out _scorerBoards, out _scorerDivision);
                 _version++; _fullVersion++;
+            }
+        }
+        /// <summary>rt-one-v1 (C#): the last season-stats read, only when it is this club's and at most 10 game days from <paramref name="date"/>.</summary>
+        internal static string StatsFor(DateTime? date)
+        {
+            lock (Gate)
+            {
+                if (_statsJson == null || date is not DateTime day || _statsDate is not DateTime at) return null;
+                return Math.Abs((day.Date - at.Date).TotalDays) <= 10 ? _statsJson : null;
             }
         }
         public static string Html { get { lock (Gate) return _html; } }
@@ -559,6 +569,7 @@ namespace SeasonReview
         private sealed class ScorerBoards
         {
             internal List<ScorerEntry> Goals, Assists;
+            internal DateTime? Kept;   // stat-keep-v1d: the oldest game day a board in this group was kept from (null = all from this read)
         }
 
         private static void ClearScorerBoards()
@@ -689,10 +700,15 @@ namespace SeasonReview
                         string name = Text(r, "name"), team = Text(r, "club");
                         if (string.IsNullOrEmpty(team)) team = Text(r, "team");
                         if (string.IsNullOrEmpty(name)) continue;
-                        string raw = r.TryGetProperty("value", out var value) && value.ValueKind != JsonValueKind.Null
-                            ? value.ToString() : Text(r, "text");
-                        if (!int.TryParse(raw, NumberStyles.Integer | NumberStyles.AllowDecimalPoint,
-                            CultureInfo.InvariantCulture, out int v) || v < 0) continue;
+                        // race-int-v1 (PC kit9 '[scorer] race off: r4'): FM's StatValueFloat can carry a fraction (16.92 for '16'),
+                        // which failed the parse and dropped every row; the shown whole count wins, the value is the fallback
+                        string raw = Text(r, "text");
+                        if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v))
+                        {
+                            raw = r.TryGetProperty("value", out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : null;
+                            if (!int.TryParse(raw, NumberStyles.Integer | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out v)) continue;
+                        }
+                        if (v < 0) continue;
                         bool mine = r.TryGetProperty("mine", out var m) && m.ValueKind == JsonValueKind.True;
                         string code = Code(r);
                         if (code == null && !string.IsNullOrEmpty(team)) codes.TryGetValue(team, out code);
@@ -715,6 +731,7 @@ namespace SeasonReview
                         for (; i < end; i++) list[i] = list[i] with { Rank = rank };
                     }
                     if (g) group.Goals = list; else group.Assists = list;
+                    if (DateTime.TryParseExact(Text(b, "kept"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var keptDay) && (group.Kept == null || keptDay < group.Kept)) group.Kept = keptDay;   // stat-keep-v1d
                 }
             }
             catch (Exception) { }
@@ -778,16 +795,27 @@ namespace SeasonReview
 
         // race1: bind once from the immutable lists published by ParseScorerBoards.
         // Never widen ScorerRanks.Pick or alter the original R7/card payload.
+        // race-off-v1 (jacob 12-18 '리그 득점왕순위랑 어시순위랑 안나오나?': the race board beside the scorer card stayed away, no log):
+        //   name the first check that turned it off, once per change (r1 no rank/cup, r2 not a league match, r3 stats club/division
+        //   mismatch, r4 no board for this league, r5 not our scorer's side, r6 stats newer than the match day, r7 ≤2 games played,
+        //   r8 board size, r9 board sample does not match)
+        private static string _raceOff;
+        private static FjLeagueRace RaceOff(string why)
+        {
+            if (why != _raceOff) { _raceOff = why; try { Trace?.Invoke("[scorer] race off: " + why); } catch (Exception) { } }
+            return null;
+        }
+
         internal static FjLeagueRace ScorerLeagueRace(FjCard card, bool native)
         {
             var score = card?.Score;
             var rank = card?.Rank;
             // A missing R7 rank is an explicit opt-out. A name-only native
             // card likewise cannot establish the competition for this goal.
-            if (score == null || card.Who == null || rank == null || rank.Cup) return null;
+            if (score == null || card.Who == null || rank == null || rank.Cup) return RaceOff("r1");
             var match = ScorerMatch(score.Home, score.Away);
             if (match.Comp == null || match.Cup ||
-                !FjLeagueRace.IsLeague(rank, score.Comp, match.Comp)) return null;
+                !FjLeagueRace.IsLeague(rank, score.Comp, match.Comp)) return RaceOff("r2");
 
             SeasonData data;
             ScorerBoards boards;
@@ -799,9 +827,9 @@ namespace SeasonReview
                     !string.Equals(data.Club, _statsClub, StringComparison.OrdinalIgnoreCase) ||
                     FjRank.CompetitionKey(data.Division) != match.Key ||
                     !string.IsNullOrWhiteSpace(_scorerDivision) && FjRank.CompetitionKey(_scorerDivision) != match.Key)
-                    return null;
+                    return RaceOff("r3");
                 if (!_scorerBoards.TryGetValue(match.Key, out boards) && !_scorerBoards.TryGetValue("", out boards))
-                    return null;
+                    return RaceOff("r4");
                 snapshot = _statsDate;
             }
             string club = data.Club.Trim(), longClub = data.ClubLongName?.Trim();
@@ -811,13 +839,13 @@ namespace SeasonReview
             string code = FjRank.ClubCode(club);
             if (code.Length == 0) code = FjRank.ClubCode(longClub);
             string side = score.Side == "a" ? score.Away : score.Home;
-            if (!OwnTeam(side) && (code.Length == 0 || code != FjRank.ClubCode(side))) return null;
+            if (!OwnTeam(side) && (code.Length == 0 || code != FjRank.ClubCode(side))) return RaceOff("r5");
 
             // Matches contains played results, not future fixtures. Exclude
             // today as well if a refresh already included this same match.
             bool dated = DateTime.TryParseExact(match.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var day);
-            if (dated && snapshot.HasValue && snapshot.Value.Date > day.Date) return null;
+            if (dated && snapshot.HasValue && snapshot.Value.Date > day.Date) return RaceOff("r6");
             int played = 0;
             foreach (var result in data.Matches)
             {
@@ -825,7 +853,11 @@ namespace SeasonReview
                     dated && (result.Date is not DateTime whenPlayed || whenPlayed.Date >= day.Date)) continue;
                 if (++played > 2) break;
             }
-            if (played <= 2) return null;
+            if (played <= 2) return RaceOff("r7");
+            // stat-keep-v1d (Fable on v1c): a board kept from an older read is not raced once our league played after that day (as mod-fjcard)
+            if (boards.Kept is DateTime kept)
+                foreach (var result in data.Matches)
+                    if (result.League && !result.Friendly && result.Date is DateTime when && when.Date > kept.Date && (!dated || when.Date < day.Date)) return RaceOff("r10");
 
             string scorer = (card.Who.First + " " + card.Who.Last).Trim();
             string helper = card.Ast?.Name?.Trim();
@@ -833,10 +865,10 @@ namespace SeasonReview
 
             FjRankRow[] Full(List<ScorerEntry> board, List<FjRankRow> sample, string player, bool assist)
             {
-                if (board == null || board.Count < 2 || board.Count > 30) return null;
+                if (board == null || board.Count < 2 || board.Count > 30) { RaceOff("r8"); return null; }
                 // A web excerpt can be newer than the cache. Verify actual
                 // ranked rows for this category; never mix two different totals.
-                if (!native && !RaceSampleMatches(board, sample)) return null;
+                if (!native && !RaceSampleMatches(board, sample)) { RaceOff("r9"); return null; }
                 int best = 0, chosen = -1;
                 if (!string.IsNullOrWhiteSpace(player))
                     for (int i = 0; i < board.Count; ++i)
@@ -860,6 +892,7 @@ namespace SeasonReview
 
             // A weekly board cannot prove an individual incident or a prior
             // position. Never add today's goal to V or trust an isolated Up.
+            _raceOff = null;   // Fable S-5: a later failure for the same reason logs again
             return FjLeagueRace.Pick(Full(boards.Goals, rank.G, scorer, false),
                 Full(boards.Assists, rank.A, helper, true), !match.Cup, played);
         }
@@ -1551,7 +1584,8 @@ namespace SeasonReview
             public string source, updated, gameDate, phase, club, season, division, color, mod, nation;
             /// <summary>Which save this is (career name and start), so Yagobi keeps each save's own notes.</summary>
             public string career;
-            public bool seasonComplete, hasCrest, hasLeagueLogo;
+            public bool seasonComplete, readyForFinalReview, hasCrest, hasLeagueLogo;
+            public ReportBuilder.ReviewChapter[] reviewChapters;
             public Status status;
             public List<Row> table = new();
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
@@ -2007,6 +2041,8 @@ namespace SeasonReview
                 // v5.20 (#34): the save's own name, so a linked save keeps its own notes, fan club and Y코인 on the page.
                 career = string.IsNullOrWhiteSpace(d.SaveName ?? d.Career) ? null : (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? ""),
                 seasonComplete = d.SeasonComplete,
+                readyForFinalReview = d.ReadyForFinalReview,
+                reviewChapters = ReportBuilder.ReviewChapters(d.ReadyForFinalReview),
             };
             var competitive = d.Matches.Where(m => !m.Friendly).ToList();
             var blocks = doc.Sections.SelectMany(s => s.Blocks).ToList();
@@ -2090,7 +2126,10 @@ namespace SeasonReview
             Try(() => snap.records = BuildRecords(d, competitive));
             // Recap-only reads are recorded by the controller even if Publish rejects a short read.
             if (!MonthBook.RecapOnly) Try(() => snap.months = MonthBook.Update(d));
-            d.RecapMonth = snap.months?.FirstOrDefault(m => m.current);
+            // recap-major-1219: 결산만 has no snap.months (the controller records), so the half sheet reads the book as-is.
+            d.RecapMonths = snap.months;
+            if (MonthBook.RecapOnly && d.RecapMonths == null) Try(() => d.RecapMonths = MonthBook.ForPanel(d)?.ToList());
+            d.RecapMonth = (d.RecapMonths ?? snap.months)?.FirstOrDefault(m => m.current);
             Try(() => BuildCups(d, snap, competitive, blocks));
             Try(() =>
             {
@@ -2438,7 +2477,7 @@ namespace SeasonReview
                 apps = t.NowApps, goals = t.NowGoals, assists = t.NowAssists, rating = t.NowRating,
             };
             // The lists' own totals (the game's season figures can also count instalments and add-ons).
-            double inTotal = d.Arrivals.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Where(t => !t.Loan).Sum(t => Math.Max(0, t.Fee));
+            double inTotal = d.Arrivals.Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Sum(t => Math.Max(0, t.Fee));   // rcx-kit9-v1: loan fees count, as in 수입·지출 이적료
             market.arrivalsTotal = inTotal > 0 ? M(inTotal) : null;
             market.departuresTotal = outTotal > 0 ? M(outTotal) : null;
             foreach (var t in d.Arrivals.OrderByDescending(t => t.Fee).Take(40)) market.arrivals.Add(Of(t));

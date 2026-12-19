@@ -390,8 +390,9 @@
     }
     return LB.key===key ? LB.rk : null;
   }
+  let r7Why=[];   // race-why-v2 (PC kit9: boards=18, no race): why each board was passed over, for the '[fj-rank] none' line
   function r7Board(d, boards, assist, player, rank) {
-    const rows=[], club=cn(d.club), codes=new Map();
+    const rows=[], club=cn(d.club), codes=new Map(), why=(t,b)=>{ if (r7Why.length<12) r7Why.push((assist?'a:':'g:')+t+':'+String(b?.key||b?.title||'?').slice(0,18)); };
     function code(r) {
       const s=r.clubCode || r.teamCode || r.abbr || r.code;
       return typeof s==='string' && /^[a-z]{3}$/i.test(s)?s.toUpperCase():'';
@@ -402,15 +403,21 @@
     for (const b of boards) {
       if (!Array.isArray(b?.rows)) continue;
       const div=compKey(d.liveMatch?.division || d.division || d.stats?.leagueName || d.stats?.division);
-      if (!rank.cup && [b.division,b.leagueName].some(v=>v && div && compKey(v)!==div)) continue;
-      const k=[b.key,b.type,b.title,b.titleLong].join(' ');
+      if (!rank.cup && [b.division,b.leagueName].some(v=>v && div && compKey(v)!==div)) { why('div='+compKey(b.division||b.leagueName),b); continue; }
+      // race-title-v1 (PC kit9 m6: why=g:none:n=18, every board passed over by the word filter): FM's long header can add words like
+      //   'PK'/'페널티' to the plain goals board; like the 홈 leaders board, judge by the short header, the long one only when it is empty.
+      const k=[b.key,b.type,b.title||b.titleLong].join(' ');
+      // stat-keep-v1c (Fable S-1): a board kept from an older read (b.kept = its game day) is skipped once our league played after it,
+      //   so a 2–3 match old table never sits next to today's count
+      if (b.kept) { const kd=fjDay(b.kept), today=fjDay(d.liveMatch?.match?.date||d.gameDate); const after=(Array.isArray(d.recent)?d.recent:[]).some(g=>{ const gd=g&&fjDay(g.date); return gd && gd>kd && (!today || gd<today); }); if (after) { why('old '+b.kept,b); continue; } }
+      if (/goal|득점|골|assist|도움/i.test(k) && /expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트|penalt|페널티|승부차기|\bPK\b|headers?|헤더|프리킥|free\s*kick|실점|취소|팀|team/i.test(k)) why('word',{key:String(b.title||b.titleLong||'').slice(0,18)});
       if (/expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트|penalt|페널티|승부차기|\bPK\b|headers?|헤더|프리킥|free\s*kick|실점|취소|팀|team/i.test(k)) continue;   // rank-team-v1: FM's '팀득점' board = players with their TEAM's goals
       const a=/assist|도움|어시스트/i.test(k), g=/goal|득점|골/i.test(k);
       if (a!==assist || (!a&&!g) || (a&&g)) continue;
       for (const r of b.rows) {
-        const v=r && r7Count(r.value ?? r.text);
+        const v=r && (r7Count(r.text) ?? r7Count(r.value));   // race-int-v1 (PC kit9 boards=18, no race): FM's StatValueFloat can carry a fraction (16.92 for '16'); the shown count wins
         // Do not renumber a table with missing rows or substitute a season total.
-        if (!r || !fjName(r.name) || v==null) { rows.length=0; break; }
+        if (!r || !fjName(r.name) || v==null) { why('row '+(r?(fjName(r.name)?'v='+String(r.value??r.text).slice(0,8):'noname'):'null'),b); rows.length=0; break; }
         const t=cn(r.club || r.team || ''), team=code(r)||teamOf(t);
         rows.push({n:cn(r.name),team,v,id:r.id,place:r.rk ?? r.rank,
           ours:r.mine===true || !!(club && t===club) || !!(us && us===team),free:!t&&!team});
@@ -427,13 +434,13 @@
       }
     }
     rows.sort((x,y)=>y.v-x.v);
-    if (!rows.length) return [];
+    if (!rows.length) { why('none',{key:'n='+boards.length}); if (!assist) why('titles '+boards.map(x=>String(x?.title||x?.titleLong||'-').slice(0,8)).join('/').slice(0,90),{key:''}); return []; }
     const norm=n=>cn(n).toLowerCase().replace(/\./g,' ').replace(/\s+/g,' ').trim();
     const who=norm(player), last=ln(who), id=fjOne(d.squad,'name',cn(player))?.id;
     // LiveStats supplies unranked rows. If a scoped source has explicit ranks,
     // accept them only when they agree with this entire board (including ties).
     if (rows.some(r=>r.place!=null && (!/^=?[1-9]\d*$/.test(r.place) ||
-        Number(String(r.place).replace('=',''))!==1+rows.findIndex(t=>t.v===r.v)))) return [];
+        Number(String(r.place).replace('=',''))!==1+rows.findIndex(t=>t.v===r.v)))) { why('ranks',{key:'board'}); return []; }
     let own=null, best=0;
     for (const r of rows) {
       if (!who || (!r.ours&&!r.free)) continue;
@@ -475,7 +482,10 @@
     if (!rows.some(r=>r.n===a.k) || accounted!==us) return null;
     const pos=1+rows.filter(r=>r.v>total).length, tied=rows.filter(r=>r.v===total).length>1;
     const first=rows.reduce((x,y)=>y.v>x.v || (x.n===a.k && y.v===x.v)?y:x);
-    return {pos,tied,first};
+    // top4-v1 (jacob 12-18 picked C): team scoring TOP 4 by name, our scorer always in it (gold in the card).
+    const top=rows.filter(r=>r.v>0).sort((x,y)=>y.v-x.v || (x.n===a.k?-1:y.n===a.k?1:0)).slice(0,4);
+    if (!top.some(r=>r.n===a.k)) top[Math.min(3,top.length)]=rows.find(r=>r.n===a.k);
+    return {pos,tied,first,top:top.filter(Boolean).map(r=>({n:r.n,v:r.v,me:r.n===a.k,pos:1+rows.filter(q=>q.v>r.v).length}))};
   }
 
   function r7Rating(raw) {
@@ -710,7 +720,7 @@
     if (xg!=null && xg<=200) tiles.push({label:'오늘 기대득점',value:xg.toFixed(2),unit:'xG',
       sub:shots<=200 && shots>=today?'슈팅 '+shots:rating!=null?'평점 '+rating.toFixed(1):''});
     if (team) tiles.push({label:'팀 득점 순위',value:(team.tied?'공동 ':'')+team.pos+'위',unit:'',
-      sub:team.pos===1?(team.tied?'공동 선두':'팀 내 최다'):(team.first.v-total>9?'':'1위와 ')+(team.first.v-total)+'골 차'});
+      sub:team.pos===1?(team.tied?'공동 선두':'팀 내 최다'):(team.first.v-total>9?'':'1위와 ')+(team.first.v-total)+'골 차',top:team.top});
     const col=String((sh.side==='h'?m.hcol:m.acol) || sh.col || d.color || '').replace(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/,(_,r,g,b)=>'#'+((1<<24)+(r<<16)+(g<<8)+ +b).toString(16).slice(1));
     const pick=H().pick || Y.fjPick, pk=pick && pick();
     const card={v:2,col:/^#[0-9a-f]{6}$/i.test(col)?col:'#1b5ce6',
@@ -737,7 +747,7 @@
       const current=b=>!b?.date || !!(fjDay(b.date) && fjDay(b.date)>=start && (!date || fjDay(b.date)<=date));
       const boards=(key || league) && current(d.stats)?boardsFor(d,key).filter(current):[];
       if (key) rank.competition=card.score.comp;
-      rank.g=r7Board(d,boards,false,k,rank);
+      r7Why=[]; rank.g=r7Board(d,boards,false,k,rank);
       rank.a=key && !rank.g.length?[]:r7Board(d,boards,true,card.ast?ast:k,rank);   // ast-rank-v1: no assister → the scorer's own assist rank
       if (key) rank.facts=cupFacts(d,sh,m,key,today,sh.side==='h'?hs:away);
       // lrank-v1 (jacob live 12-16: Swan, 4 goals, off FM's top-30 board → no rank tile): whole-league place from the
@@ -754,9 +764,11 @@
           if (!(key && !rank.g.length)) own(rank.a,'as',aid,an,R.a);
         }
       } catch (e) { }
-      if (rank.facts?.length || rank.g.length || rank.a.length) card.rank=rank;
+      if (rank.facts?.length || rank.g.length || rank.a.length) { card.rank=rank;
+        // race-ok-v1 (PC m10: no '[fj-rank]' line once the boards arrived = found, but nothing said so): one line per goal card
+        try { const w=[date,k,today,'ok'].join('|'); if (window.__fjRkWhy!==w) { window.__fjRkWhy=w; fetch('/api/log',{method:'POST',cache:'no-store',body:'[fj-rank] ok · '+k+' g='+rank.g.length+' a='+rank.a.length+' facts='+(rank.facts?.length||0)+' boards='+boards.length+(rank.cup?' cup':'')}).catch(()=>{}); } } catch (e) { } }
       // race-why-v1 (PC kit3 6.0.34: no race panel, card log 'rank=none'): one line per goal card says why no rank/race went out
-      else try { const w=[date,k,today].join('|'); if (window.__fjRkWhy!==w) { window.__fjRkWhy=w; fetch('/api/log',{method:'POST',cache:'no-store',body:'[fj-rank] none · league='+league+' cup='+!!key+' comp='+comp+' div='+div+' stats='+(d.stats?(d.stats.date||'nodate'):'none')+' cur='+current(d.stats)+' boards='+boards.length+' start='+start+' date='+date}).catch(()=>{}); } } catch (e) { }
+      else try { const w=[date,k,today].join('|'); if (window.__fjRkWhy!==w) { window.__fjRkWhy=w; fetch('/api/log',{method:'POST',cache:'no-store',body:'[fj-rank] none · league='+league+' cup='+!!key+' comp='+comp+' div='+div+' stats='+(d.stats?(d.stats.date||'nodate'):'none')+' cur='+current(d.stats)+' boards='+boards.length+' start='+start+' date='+date+' why='+r7Why.join(',')}).catch(()=>{}); } } catch (e) { }
     }
     const graph={};
     if (shots>=today && shots<=200) { graph.shots=shots; graph.goals=today; }

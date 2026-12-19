@@ -425,5 +425,210 @@
     }
     if (e.target.closest('[data-chrmore]')) { MORE = !MORE; CACHE.k = ''; try { Y.rerender && Y.rerender(); } catch (er) { } return; }
   });
-  Y.mods.chron = { top: top, model: model };
+  // The same career, league lines and match log consumed by wiki and rec2. Keep the
+  // small index independent of those modules so opening the yearbook loads neither.
+  // Archived reports can outlive the league line and the 900-match log.
+  // Retain a small index for the open game day, never its HTML, tables or squad.
+  var yearIndex;
+  function savedYears(d) {
+    if (!Y.careerKey || !Y.loadJson) return [];
+    var sig = JSON.stringify([d.career,d.club,d.season,d.gameDate,d.archive,Y.reviewFinal(d)]);
+    if (yearIndex && yearIndex.sig === sig) return yearIndex.list;
+    var list = [];
+    ['reviews','rvsnaps'].forEach(function (name) {
+      var history = load(ckey(d,name),[]);
+      if (!Array.isArray(history)) return;
+      history.forEach(function (x) {
+        if (!x || !x.id || !(x.d || x.html)) return;
+        var data = x.d || {}, st = data.status || {}, club = x.club || data.club, season = x.season || data.season;
+        if (!season || !club) return;
+        list.push({ season:season, club:club, id:x.id, division:data.division, pos:st.position || x.pos, points:st.points, played:st.played });
+      });
+    });
+    yearIndex = { sig:sig, list:list };
+    return list;
+  }
+  function yearRows(d) {
+    if (!d) return [];
+    var rows = new Map(), seasons = new Map(), pre = new Set(), log = [];
+    var key = function (s,c) { return JSON.stringify([s, String(c || '').trim().toLowerCase().replace(/\s+/g, ' ')]); };
+    function put(s,c) {
+      var k = key(s,c);
+      if (!rows.has(k)) {
+        rows.set(k, { season:s, club:c || '', n:0, w:0, dr:0, loss:0 });
+        seasons.set(s, (seasons.get(s) || 0) + 1);
+      }
+      return rows.get(k);
+    }
+    var P = !d.pastOff && d.past && (!d.past.club || d.past.club === d.club) ? d.past : null;
+    if (P) {
+      (P.jobs || []).forEach(function (j) {
+        if (!j) return;
+        var s = j.s;
+        if (j.y) s = /^\d{4}$/.test(d.season) ? String(j.y) : j.y + '/' + ('0' + ((+j.y + 1) % 100)).slice(-2);
+        if (!s || !j.club) return;
+        pre.add(key(s,j.club));
+        put(s,j.club).job = j;
+      });
+      if (P.club === d.club) (P.players || []).forEach(function (p) {
+        ((p && p.s) || []).forEach(function (x) { if (x && x[0] && x[2] > 0) pre.add(key(x[0],d.club)); });
+      });
+    }
+    (d.careerSeasons || []).forEach(function (c) {
+      if (c && c.season && !(c.pre && d.pastOff)) put(c.season,c.club).cs = c;
+    });
+    savedYears(d).forEach(function (a) { put(a.season,a.club).saved = a; });
+    if (d.season) put(d.season,d.club).live = true;
+    try { log = Y.recordMatches(d) || []; } catch (_) {}
+    log.forEach(function (m) {
+      if (!m || !m.season || !m.club || !m.date || !m.opp || m.gf == null || m.ga == null ||
+          !/^[WDL]$/.test(m.res) || isFriendly(m.comp) || (d.gameDate && String(m.date).slice(0,10) > d.gameDate)) return;
+      var r = put(m.season,m.club);
+      r.n++;
+      r[m.res === 'W' ? 'w' : m.res === 'D' ? 'dr' : 'loss']++;
+    });
+    var cs;
+    try { cs = Y.chronSeasons(d); } catch (_) {}
+    if (cs) cs.order.forEach(function (k) {
+      var x = cs.seasons[k];
+      if (!x || !x.season || (x.pre && !P) || !(x.c || x.pre)) return;
+      var r = put(x.season,x.club || (x.c || {}).club);
+      if (x.c && (!x.c.club || x.c.club === r.club)) r.ch = x.c;
+      if (x.pre) { pre.add(key(r.season,r.club)); r.cs = r.cs || x.cs; }
+    });
+    // A different club's league line alone is not evidence of managing it in
+    // the same year. Keep genuine transfers, including two clubs in one year.
+    var known = new Set(seasons.keys());
+    (d.seasonLines || []).forEach(function (l) {
+      if (!l || !l.season) return;
+      var r = rows.get(key(l.season,l.club));
+      if (!r && !l.club && seasons.get(l.season) === 1)
+        r = Array.from(rows.values()).find(function (x) { return x.season === l.season; });
+      if (!r && !known.has(l.season)) r = put(l.season,l.club);
+      if (!r) return;
+      var div = r.live ? d.division : (r.cs || {}).division || (r.ch || {}).div || (r.saved || {}).division;
+      if (div && l.division && div !== l.division) return;
+      r.line = r.line === undefined ? l : null;
+    });
+    var out = Array.from(rows.values());
+    out.forEach(function (r) {
+      var c = r.cs || {}, l = r.line || {}, ch = r.ch || {}, j = r.job || {}, a = r.saved || {};
+      var st = r.live ? d.status || {} : (a.division && c.division && a.division !== c.division ? {} : a);
+      r.division = (r.live && d.division) || c.division || ch.div || st.division || l.division || j.div || '';
+      r.played = st.played ?? l.played ?? ch.played;
+      r.pos = parseInt(st.position || c.position || st.pos || l.pos || ch.pos || j.pos, 10);
+      if (!(r.pos > 0) || (r.live && st.played === 0)) r.pos = null;
+      r.position = r.pos ? r.pos + '위' : '';
+      r.points = st.points ?? l.points ?? ch.pts ?? c.points;
+      r.outcome = c.outcome || '';
+      r.trophies = c.trophies || '';
+      r.mvp = c.mvp || '';
+      r.open = r.live && !Y.reviewFinal(d);
+      r.result = r.open ? (r.played === 0 ? '개막 전' : '진행 중') : r.outcome || (r.trophies ? '우승' : '시즌 종료');
+      r.pre = !r.live && !d.pastOff && (c.pre || pre.has(key(r.season,r.club)));
+      r.tag = r.n ? '야고비가 모은 경기' : r.live ? '현재 시즌 요약' : a.id ? '저장한 결산' : r.pre ? '설치 전 · FM 기록만' : '구단 연감 요약';
+      r.id = r.live ? 'live' : a.id || 'past|' + r.club + '|' + r.season;
+      delete r.cs; delete r.ch; delete r.job; delete r.line; delete r.saved;
+    });
+    return out.sort(function (a,b) { return sk(a.season)-sk(b.season) || String(a.season).localeCompare(String(b.season)) || Number(!!a.live)-Number(!!b.live); });
+  }
+  function yt(s) { return esc(String(s == null ? '' : s)); }
+  function ytag(r) { return '<span class="cyr-tag' + (r.n ? ' got' : '') + '">' + yt(r.tag) + '</span>'; }
+  function yh(title, sub) { return '<div class="cyr-head"><h3>' + yt(title) + '</h3>' + sub + '</div>'; }
+  function yearChart(rows, pick) {
+    var ranks = rows.map(function (r) { return r.pos; }).filter(Boolean);
+    if (!ranks.length) return '<div class="cyr-note">리그 순위가 나오면 시즌별 그래프가 열려요.</div>';
+    var max = Math.max.apply(null,ranks.concat(2)), n = rows.length;
+    var x = function (i) { return (i + .5) * 100 / n; }, y = function (v) { return 17 + (v - 1) * 49 / (max - 1); };
+    var ticks = Array.from(new Set([1, Math.round(1 + (max-1)/3), Math.round(1 + (max-1)*2/3), max]));
+    var chart = ticks.map(function (p) { return '<i style="top:' + y(p) + '%"><span>' + p + '위</span></i>'; }).join('');
+    var lines = '', cols = '';
+    rows.forEach(function (r,i) {
+      var prev = rows[i-1], h = r.pos ? y(r.pos) : 44;
+      if (prev && prev.pos && r.pos) {
+        var dashed = !prev.division || prev.division !== r.division || prev.club !== r.club || sk(r.season)-sk(prev.season) !== 1;
+        lines += '<line x1="' + x(i-1) + '%" x2="' + x(i) + '%" y1="' + y(prev.pos) + '%" y2="' + h + '%"' + (dashed ? ' stroke-dasharray="7 7"' : '') + '/>';
+      }
+      cols += '<button type="button" data-yrpick="' + i + '" aria-pressed="' + (i===pick) + '" title="' + yt([r.club,r.season,r.division,r.position].filter(Boolean).join(' · ')) + '">'
+        + (r.pos ? '<i style="top:' + h + '%"><b>' + r.pos + '위</b></i>' : '<small>순위 미집계</small>')
+        + (r.pos && h <= 39 && ((i === pick && r.outcome) || (r.open && r.played)) ?
+           '<em>' + yt(r.open ? '진행 중 · ' + r.played + '경기' : r.outcome) + '</em>' : '')
+        + '<b>' + yt(r.season) + '</b><span>' + yt(r.division || r.club || '리그 미확인') + '</span></button>';
+    });
+    return '<section class="cyr-card">' + yh('시즌별 리그 순위','<small>실선  같은 리그　 ·　점선  리그·구단 변경 또는 간격</small>')
+      + '<div class="cyr-pan"><div class="cyr-chart" style="min-width:' + (n*108) + 'px">' + chart + '<svg aria-hidden="true">' + lines + '</svg>' + cols + '</div></div></section>';
+  }
+  function yearDetail(rows,i) {
+    var r = rows[i], prev = rows[i-1], next = i < rows.length-1;
+    var prior = prev ? [prev.season === r.season ? '같은 시즌' : '직전 시즌', prev.club !== r.club ? prev.club : '', prev.season, prev.division, prev.position].filter(Boolean).join(' · ') : '';
+    return '<section class="cyr-card cyr-detail">' + yh('선택한 시즌',ytag(r))
+      + '<strong>' + yt([r.season,r.division].filter(Boolean).join('　·　')) + '</strong>'
+      + '<div class="cyr-main">' + (r.pos ? '<b>' + r.pos + '위</b>' : '') + '<div><strong>' + yt(r.result) + '</strong><span>' + yt([r.club,r.played != null ? r.played + '경기' : '',r.points != null ? '승점 ' + r.points : ''].filter(Boolean).join(' · ')) + '</span></div></div>'
+      + '<span>' + yt(prior || (r.n ? '저장된 경기만 집계해요.' : '남아 있는 기록만 보여 드려요.')) + '</span>'
+      + '<div class="cyr-actions"><button type="button" data-yropen="' + yt(r.id) + '">시즌 결산 열기　›</button>'
+      + (rows.length > 1 ? '<button type="button" data-yrpick="' + (next ? i+1 : i-1) + '">' + (next ? '다음' : '이전') + ' 시즌　›</button>' : '') + '</div></section>';
+  }
+  function yearClub(rows,sel) {
+    var r = rows[sel], club = rows.filter(function (s) { return s.club === r.club; });
+    var sum = function (k) { return club.reduce(function (n,x) { return n + x[k]; },0); };
+    var cups = 0, up = 0;
+    club.forEach(function (x) {
+      cups += String(x.trophies).split(/,\s*/).filter(Boolean).length;
+      if (/승격/.test(x.outcome)) up++;
+    });
+    var n = sum('n'), items = [['시즌',club.length],['트로피',cups],['승격',up]];
+    return '<section class="cyr-card cyr-club">' + yh('구단 통산 기록',rg('v:trophy@stat2','통산 · 비교  ›'))
+      + '<strong>' + yt(r.club || '구단 미확인') + '<small>연감 수록분</small></strong>'
+      + '<div class="cyr-stats">' + items.map(function (s) { return '<span>' + s[0] + '<b>' + s[1] + '</b></span>'; }).join('') + '</div>'
+      + '<span>' + (n ? '저장한 공식전 ' + n + '경기　·　' + sum('w') + '승　' + sum('dr') + '무　' + sum('loss') + '패' : '공식전을 저장하면 승·무·패를 집계해요.') + '</span>'
+      + '<div class="cyr-links">' + rg('v:trophy@room','트로피룸') + rg('v:wiki','클럽 위키') + rg('v:diary','다이어리') + rg('v:mcard','감독 카드') + '</div></section>';
+  }
+  function yearTable(rows,sel) {
+    return '<section class="cyr-card cyr-list">' + yh('모든 시즌','<small>행을 누르면 그 시즌 결산이 열려요.</small>')
+      + '<div class="cyr-scroll"><table><thead><tr>' + ['시즌','구단','리그','순위','승점','결과','기록 출처'].map(function (s) { return '<th scope="col">' + s + '</th>'; }).join('')
+      + '</tr></thead><tbody>' + rows.map(function (r,i) {
+        return '<tr' + (i === sel ? ' class="cyr-on"' : '') + '><td><button type="button" data-yropen="' + yt(r.id) + '" aria-label="' + yt(r.season + ' ' + r.club + ' 시즌 결산') + '">' + yt(r.season) + '</button></td>'
+          + [r.club || '구단 미확인',r.division || '리그 미확인',r.position || '미집계',r.points ?? '미제공',r.result].map(function (t) { return '<td>' + yt(t) + '</td>'; }).join('')
+          + '<td>' + ytag(r) + '</td></tr>';
+      }).join('') + '</tbody></table></div></section>';
+  }
+  var activeYear;
+  function yearbook(d) {
+    var rows = yearRows(d);
+    if (!rows.length) return '<div class="cyr-note">시즌 정보가 들어오면 커리어 연감이 열려요.</div>';
+    var id = String(d.career || d.club || ''), sel = activeYear && activeYear.id === id ? rows.findIndex(function (s) { return s.id === activeYear.season; }) : -1;
+    if (sel < 0) sel = Math.max(0,rows.length - (rows[rows.length-1].open ? 2 : 1));
+    activeYear = {id:id,season:rows[sel].id,rows:rows};
+    if (rows.length > 4) requestAnimationFrame(function () {
+      var view = document.getElementById('view-trophy'), wrap = view && view.querySelector('.cyr-wrap');
+      if (view && view._yagobiSame) return;   // Fable M-1: an unchanged page keeps the user's scroll
+      if (wrap && activeYear.rows === rows) centerYear(wrap,rows,sel);
+    });
+    return '<div class="cyr-wrap"><div class="cyr-title"><h2>커리어 연감</h2><span>' + yt(rows[sel].club) + '</span>'
+      + '<details><summary>기록 범위 보기</summary><p>설치 전에는 FM에 남은 기록만 보여요. 야고비가 모은 경기는 저장된 공식전만 집계해요. 출처가 불확실하면 요약으로 표시해요.</p></details></div>'
+      + '<div class="cyr-grid">' + yearGrid(rows,sel) + '</div><div class="cyr-foot">설치 전에는 FM에 남은 자료만 볼 수 있어요. 야고비가 모은 경기의 자세한 기록은 저장한 구간만 보여요.</div></div>';
+  }
+  function yearGrid(rows,i) {
+    return yearChart(rows,i) + yearDetail(rows,i) + yearTable(rows,i) + yearClub(rows,i);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-yrpick],[data-yropen]'), wrap = b && b.closest('.cyr-wrap');
+    if (!wrap || !activeYear) return;
+    if (b.hasAttribute('data-yropen')) { Y.reviewOpen('home',b.dataset.yropen); return; }
+    var i = Number(b.dataset.yrpick), rows = activeYear.rows;
+    if (!rows[i]) return;
+    activeYear.season = rows[i].id;
+    wrap.querySelector('.cyr-title span').textContent = rows[i].club;
+    wrap.querySelector('.cyr-grid').innerHTML = yearGrid(rows,i);
+    var current = wrap.querySelector('.cyr-chart [aria-pressed=true]') || wrap.querySelector('[data-yropen]');
+    current.focus({preventScroll:true});
+    centerYear(wrap,rows,i);
+  });
+  function centerYear(wrap,rows,i) {
+    var pan = wrap.querySelector('.cyr-pan'), tab = wrap.querySelector('.cyr-scroll');
+    if (pan) pan.scrollLeft = (i+.5)*pan.scrollWidth/rows.length - pan.clientWidth/2;
+    var selected = tab.querySelector('.cyr-on');
+    tab.scrollTop = selected.offsetTop - tab.clientHeight/2;
+  }
+  Y.mods.chron = { top: top, model: model, yearRows: yearRows, yearbook: yearbook };
 })();

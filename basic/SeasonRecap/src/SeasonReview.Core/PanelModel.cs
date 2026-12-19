@@ -414,7 +414,7 @@ namespace SeasonReview
                     break;
                 case MonthReport months:
                     {
-                        var monthTable = new Table { Headers = new[] { "", "", "W-D-L", "+/-", months.BestLabel }, Numeric = new[] { false, false, false, true, false } };
+                        var monthTable = new Table { Headers = new[] { "", "", "W-D-L", months.ScoreLabel ?? "GF:GA", (months.BestLabel ?? "").TrimEnd(':', ' ') }, Numeric = new[] { false, false, false, true, false } };
                         foreach (var m in months.Months)
                             monthTable.Rows.Add(new[] { m.Label, m.Grade, m.Won + "-" + m.Drawn + "-" + m.Lost, m.For + ":" + m.Against, m.Best });
                         AddTable(rows, monthTable);
@@ -585,9 +585,16 @@ namespace SeasonReview
                     if (grade.Stats.Count > 0)
                     {
                         var gradeStats = new Facts();
+                        var longSubs = new List<string>();
+                        // rcx-kit9-v1 (PC kit9: '종합 점수' row wrapped): a long explanation leaves the value cell.
                         foreach (var (label, value, sub) in grade.Stats)
-                            gradeStats.Items.Add((label, string.IsNullOrEmpty(sub) ? value : value + " · " + sub));
+                        {
+                            bool tooLong = !string.IsNullOrEmpty(sub) && (value + sub).Length > 34;
+                            if (tooLong) longSubs.Add(label + " · " + sub);
+                            gradeStats.Items.Add((label, string.IsNullOrEmpty(sub) || tooLong ? value : value + " · " + sub));
+                        }
                         AddBlock(rows, gradeStats, artwork);
+                        foreach (var note in longSubs) rows.Add(Single(PanelRowKind.Note, note));
                     }
                     if (grade.Compare.Count == 0 && !string.IsNullOrEmpty(grade.Verdict)) rows.Add(Single(PanelRowKind.Note, grade.Verdict));
                     if (grade.Strip.Count > 0)

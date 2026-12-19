@@ -165,6 +165,7 @@ namespace SeasonReview
                 StepInFmInfoRotation(now);
                 SetInfoVisible(true);
                 if (mvInfoOn) _mvInfo.Tick(this, infoMk, _infoVisible, _infoCloseAction ??= () => SetInfoVisible(false));
+                else if (_infoVisible && _infoGear != null) _gearSeenAt = Environment.TickCount;   // win-gear-v1 (Fable FIX-1): only while the card is really shown
                 AnimateInFmInfoFade(now);
                 _infoShownFrames++;
             }
@@ -1104,7 +1105,7 @@ namespace SeasonReview
             _infoHeaderTitle = _infoHeaderPage = _infoHeaderPageTbl = _infoFoldLbl = _infoHomeClub = _infoAwayClub = null;
             _infoLayoutWidth = _infoLayoutHeight = 0f;
             _infoPageStatsMark = _infoPageTableMark = null;
-            _infoBody = null; _infoMinBtn = null;
+            _infoBody = null; _infoMinBtn = null; _infoGear = null;
             _infoBtnKeep.Clear();
             _infoBuiltPlace = null; _infoVisible = false; _infoShownPage = -1;
             _infoHasStats = _infoHasTable = false; _infoNextData = default;

@@ -2537,8 +2537,8 @@
       : '<p class="tl-pcap tm-warn">위 그림은 FM 전술이 아니라 <b>야고비 계획 ' + esc(formShow(t.form)) + '</b>이에요 · FM 전술을 읽으면 그걸로 바뀌어요</p>';
     S.mineT = tf;
     var match = d.liveMatch && d.liveMatch.match, show = j && !(match && match.live && !match.done);
-    return head + '<div class="tl-main tm-main"><div class="tl-left">' + (CF.move ? pitch(tt, Et, tit) : pitch(tt, Et, tit).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + pcap + (show ? fmPhases(j) : '') + '</div><div class="tl-right">' + (show ? fmLoadCard(d, j, false, past) : '') + tiBox + sayBox + famCard + '</div></div>'
-      + '<div class="tm-row3">' + resCard + nxCard + '</div>';
+    return head + '<div class="tl-main tm-main"><div class="tl-left">' + (CF.move ? pitch(tt, Et, tit) : pitch(tt, Et, tit).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + pcap + (show ? fmPhases(j) : '') + '</div><div class="tl-right">' + (show ? fmLoadCard(d, j, false, past) : '') + tiBox + sayBox + famCard
+      + '<div class="tm-row3">' + resCard + nxCard + '</div></div></div>';   // tidy-all-1219: row3 in the right column
   }
   // gapfreeze-v1: only 성적표 (or the lab without squad attributes). No clip index, no module.
   function recentConceded(d) {

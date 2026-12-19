@@ -1124,3 +1124,6 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
 .lab-xn > .rvx-col > .card { margin: 0; height: 100%; }
 /* tidy-1216 선수단 계약 (daily structure pass): the 이적시장 달력 squeezed 12 months into a 442–480px card below 1500px (31–34px cells), so "2028" broke into "202 / 8". Up to 1500px the months sit in 2 rows of 6. */
 @media (max-width: 1500px) { body.v6 .dk-cal { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* tidy-1219 매치센터 (screens.py hd 1366 / fhd150 1280): the 흐름 판 period switch (전체 · 최근 10분 · 그 전 10분) in the narrow side box (167–182px) needed 199px, so "그 전 10분" was cut. Buttons are a little tighter, and if the box is still too narrow the last button wraps to a second row instead of being cut. */
+body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg { flex-wrap: wrap; height: auto; min-height: 30px; }
+body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg button.ef-seg-btn { padding: 0 4px; }

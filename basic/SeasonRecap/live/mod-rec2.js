@@ -34,7 +34,7 @@
     var R0 = ranked(d), c = R0.c, cat = R0.cat, L = R0.L, list = R0.list;
     var n = UI.more ? 25 : 10, top = list.slice(0, n), max = top.length ? stat(top[0], c) || 1 : 1, pre = top.some(function (p) { return p.pre; });
     var seasons = {}; L.forEach(function (p) { (p.seasons || []).forEach(function (s) { seasons[s] = 1; }); });
-    var head = '<div class="r2-hd"><h3>🏅 클럽 통산 순위</h3><small>' + E(d.club) + ' · 야고비가 본 ' + Object.keys(seasons).length + '시즌</small></div>'
+    var head = '<div class="r2-hd"><h3>🏅 클럽 통산 순위</h3><small>' + E(d.club) + ' · 기록된 ' + Object.keys(seasons).length + '시즌' + (pre ? ' · 설치 전 FM 기록 포함' : '') + '</small></div>'
       + '<div class="r2-seg">' + CATS.map(function (x) { return '<button type="button" data-r2cat="' + x[0] + '" class="' + (x[0] === c ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (!top.length) return head + '<p class="r2-empty">아직 쌓인 선수 기록이 없어요. 경기를 치르면 여기 순위가 생겨요.</p>';
     var rows = top.map(function (p, i) {

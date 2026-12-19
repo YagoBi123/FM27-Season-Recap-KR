@@ -147,7 +147,7 @@ namespace SeasonReview
                 if (Four)
                 {
                     Best = SortPp4(Total);
-                    if (PossessionJson != null) MatchPossession();
+                    if (PossessionJson != null) { MatchPossession(); if (!PitchReady) MatchFieldSlots(); }   // pp-form-fb-v1
                 }
                 else SortMix();
                 var men = ViewHome ? Detail.hMen : Detail.aMen;
@@ -239,6 +239,36 @@ namespace SeasonReview
 
             // The pooled sample retains the decoded strings only while its immutable
             // source is unchanged. Slot matching is repeated on a substitution.
+            /* pp-form-fb-v1 (jacob 12-19 10′ shot: 포메이션 tab empty, '공 소유 시 선수 위치를 확인할 수 없습니다'): FM's 공 소유 시 sample comes from
+               the 내 전술 read, which only ran for someone who had opened 전술 › 내 전술 that day. Without it the pitch now uses the positions
+               FM gives each man in this match (the same ones the list shows), under '경기 포지션'. Needs exactly one keeper and 11 men. */
+            private static string _fbWhyFx;
+            private void MatchFieldSlots()
+            {
+                if (!ViewOurs) return;
+                int keepers = 0, onField = 0, sentOff = 0;
+                for (int i = 0; i < Total; ++i)
+                {
+                    var p = Players[i];
+                    PitchSlot[i] = null;
+                    if (p.Red) { ++sentOff; continue; }
+                    if (p.SubbedOff) continue;
+                    string code = Position[i];
+                    if (code is not ("GK" or "SW" or "DL" or "DR" or "DC" or "WBL" or "WBR" or "DM" or "ML" or "MR" or "MC" or "AML" or "AMR" or "AMC" or "ST"))
+                    {   // Fable P-1: once per match, the first position code the fallback could not place
+                        string fx = Detail.date + "|" + Detail.home + "|" + Detail.away;
+                        if (_fbWhyFx != fx) { _fbWhyFx = fx; try { Plugin.L.LogInfo("[pp] 경기 포지션 fallback off: " + p.Name + " position '" + (code ?? "") + "' mask " + p.PosMask); } catch (Exception) { } }
+                        Array.Clear(PitchSlot); return;
+                    }
+                    PitchSlot[i] = code;
+                    if (code == "GK") ++keepers;
+                    ++onField;
+                }
+                if (keepers != 1 || onField + sentOff != 11) { Array.Clear(PitchSlot); return; }
+                PitchCaption = "경기 포지션";
+                PitchReady = true;
+            }
+
             private void MatchPossession()
             {
                 if (!ReferenceEquals(PossessionJson, _ipJson)) DecodePossession();
@@ -261,6 +291,7 @@ namespace SeasonReview
                         if (found >= 0) return;
                         found = k;
                     }
+                    if (found < 0) found = IpInherit(i);   // ip-sub-v1: a sub takes the slot of the man he replaced
                     if (found < 0 || (used & (1 << found)) != 0 || _ipSlots[found] == null) return;
                     used |= 1 << found;
                     PitchSlot[i] = _ipSlots[found];
@@ -270,6 +301,44 @@ namespace SeasonReview
                 if (keepers != 1 || onField + sentOff != 11) return;
                 PitchCaption = _ipCaption;
                 PitchReady = true;
+            }
+
+            // ip-sub-v1 (jacob 12-18 Leyton 82′ shot: 포메이션 empty after a 75′ sub): FM's 공 소유 시 sample is taken before
+            // kick-off, so a player who came on is not in it. He gets the slot of the one starter who went off in the
+            // same minute (not sent off), when that starter is in the sample; anything ambiguous still shows nothing.
+            private int IpInherit(int i)
+            {
+                var p = Players[i];
+                if (i < 11 || p.SubbedOff || p.Red) return -1;
+                int minute = p.On > 0 ? p.On : p.Mt, gone = -1;
+                for (int j = 0; j < Total && j < Sent.Length; ++j)   // FM's own '…와 교체' pair first
+                    if (Sent[j] != null && (Sent[j] == p.Name || Sent[j] == Full[i]) && Players[j].SubbedOff && !Players[j].Red) { gone = j; break; }
+                if (gone < 0 && minute <= 0) return -1;
+                if (gone < 0)
+                {
+                    // ip-sub-v1b (Fable N-1): several off in that minute → the one with the same position mask, if only one
+                    int any = 0, anyJ = -1, same = 0, sameJ = -1;
+                    for (int j = 0; j < Total; ++j)
+                    {
+                        var g = Players[j];
+                        if (j == i || !g.SubbedOff || g.Red || (g.Off > 0 ? g.Off : g.Mt) != minute) continue;
+                        ++any; anyJ = j;
+                        if (p.PosMask > 0 && g.PosMask == p.PosMask) { ++same; sameJ = j; }
+                    }
+                    gone = any == 1 ? anyJ : same == 1 ? sameJ : -1;
+                }
+                if (gone < 0) return -1;
+                int found = -1;
+                for (int k = 0; k < _ipNames.Length; ++k)
+                {
+                    string name = _ipNames[k];
+                    if (string.IsNullOrEmpty(name) ||
+                        (!string.Equals(name, Full[gone], StringComparison.OrdinalIgnoreCase) &&
+                         !string.Equals(name, Players[gone].Name, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (found >= 0) return -1;
+                    found = k;
+                }
+                return found;
             }
 
             private void DecodePossession()
@@ -329,7 +398,7 @@ namespace SeasonReview
                 {
                     int other = order[k - 1], ga = Group[i], gb = Group[other];
                     bool before = ga != gb && (!rating || ga == 5 || gb == 5)
-                        ? ga < gb : rating && Ahead(i, other);
+                        ? ga < gb : rating ? Ahead(i, other) : ga == gb && ga != 5 && PpFour.Fine(Position[i]) < PpFour.Fine(Position[other]);
                     if (!before) break;
                     order[k--] = other;
                 }

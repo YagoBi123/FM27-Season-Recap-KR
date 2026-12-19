@@ -619,7 +619,10 @@ namespace SeasonReview
             data.CopyDetail(det);
             // Existing club-scoped tactics cache only. No new request or FM binding.
             if (data.Four && viewOurs && _pp4?.Tab == 1 && !data.Held)
+            {
                 data.PossessionJson = MyTactic.Json;
+                MyTactic.AskDaily();   // pp-form-fb-v1: the board's 포메이션 tab wants FM's 공 소유 시 sample: read 내 전술 once per game day (never in a match)
+            }
             data.NextAt = _ppNextData;
             if (data.Four)
             {
@@ -1031,13 +1034,14 @@ namespace SeasonReview
             int beforeAttach = _ppHeaderBand.childCount;
             _mvPp.AttachHeader(this, _ppHeaderBand, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, onPpFold);
             // ppmix-v1: float – / × hover controls between '선수 기록' and '67′' so the minute pill stays flush at right: 8 px
-            if (_ppHeaderBand.childCount >= beforeAttach + 2)
+            if (_ppHeaderBand.childCount >= beforeAttach + 3)   // win-gear-v2: ⚙ – × (was – ×; × fell out of the row on PC m7)
             {
                 float btSz = PpMixUnit(18f, is720);
                 float btFs = PpMixUnit(11.5f, is720);
                 float btTop = (hdH - PpMixUnit(2f, is720) - btSz) * 0.5f;
-                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs, btTop, PpMixUnit(68f, is720));
-                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs, btTop, PpMixUnit(46f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs, btTop, PpMixUnit(90f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs, btTop, PpMixUnit(68f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 2), btSz, btFs, btTop, PpMixUnit(46f, is720));
             }
             ApplyPpHeaderBandPalette(_ppAppliedBandPal, true);
             _ppBoard.Add(_ppHeaderBand);

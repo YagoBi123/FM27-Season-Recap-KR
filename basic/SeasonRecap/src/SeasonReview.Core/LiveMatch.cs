@@ -245,6 +245,7 @@ namespace SeasonReview
         {
             var m = _last?.match;
             var now = DateTime.UtcNow;
+            _flagsSeenAt = now;   // ft-leave-v1
             bool same = m != null && _flagHome == m.home && _flagAway == m.away && _flagDate == m.date;
             if (!same || ClockSeconds(time) < 0) _clockMovedAt = default;
             else if (time != _flagTime && ClockSeconds(_flagTime) >= 0) _clockMovedAt = now;
@@ -420,6 +421,7 @@ namespace SeasonReview
             }
         }
 
+        private static int CondGapNotes;
         private static int CondKept(List<Man> men)
         {
             if (men == null) return 0;
@@ -427,8 +429,13 @@ namespace SeasonReview
             lock (CondCache)
                 foreach (var m in men)
                 {
-                    if (m.name == null || !CondCache.TryGetValue(m.name, out var v) || (now - v.at).TotalSeconds > 90) continue;
-                    if (v.cond != null) { m.cond = v.cond; m.ConditionSeen = v.at; n++; }
+                    // cond-keep-v1 (jacob 12-19 '체력이 이상하게': 69′ board showed kick-off 95–98 vs FM 71–79): the full read's
+                    // stats rows carry a frozen condition, so the last live value of this match always wins over it (cache is per match).
+                    if (m.name == null || !CondCache.TryGetValue(m.name, out var v)) continue;
+                    double age = (now - v.at).TotalSeconds;
+                    if (v.cond != null && age > 300) { m.cond = null; continue; }   // cond-keep-v1b (Fable b): over 5 min old = '—', never a frozen or stale low number
+                    if (v.cond != null) { if (m.cond != v.cond && CondGapNotes < 8 && m.cond is int f0 && v.cond is int l0 && Math.Abs(f0 - l0) >= 10) { CondGapNotes++; Note += $" || [cond-keep] {m.name} read {f0} kept {l0} age {(int)(now - v.at).TotalSeconds}s"; } m.cond = v.cond; m.ConditionSeen = v.at; n++; }
+                    if ((now - v.at).TotalSeconds > 90) continue;
                     m.perf = v.perf ?? m.perf; m.body = v.body ?? m.body;
                 }
             return n;
@@ -980,6 +987,7 @@ namespace SeasonReview
                     prev.away != m.away || prev.mineHome != m.mineHome))
                 {
                     lock (CondCache) CondCache.Clear();
+                    CondGapNotes = 0;
                 }
                 var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
                 if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
@@ -1123,6 +1131,26 @@ namespace SeasonReview
         /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
         public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+        // ft-leave-v1 (jacob 12-19 '얘들 늦게 사라짐'): FM's match-screen flags stop when FM leaves the match screen. After full time,
+        // flags quiet for 4 s while the live read still runs = FM is on its inbox/news screens, so in-FM controls step aside.
+        private static DateTime _flagsSeenAt;
+        private static string _leftFtKey;
+        internal static bool LeftAfterFullTime
+        {
+            get
+            {
+                var m = _last?.match;
+                if (m == null || !m.live || _flagsSeenAt == default) return false;
+                bool fin = m.done || string.Equals(m.period, "FullTime", StringComparison.OrdinalIgnoreCase);
+                if (!fin) { _leftFtKey = null; return false; }   // Fable F-2: a replay of the same fixture starts un-left
+                // ft-leave-v2 (PC kit9: folded 빠른 설정 came back over FM's inbox for a few s after Ctrl+F6): once FM left the
+                // finished match's screen, this match stays 'left' (a screen change can send one more flag burst)
+                string key = m.date + "|" + m.home + "|" + m.away;
+                if (_leftFtKey == key) return true;
+                if ((DateTime.UtcNow - _flagsSeenAt).TotalSeconds <= 7) return false;   // Fable FIX-1: past the 5–5.6 s full-read flag gap
+                _leftFtKey = key; return true;
+            }
+        }
         internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
 
         // othergoal: immutable value copies from the latest live read. Never expose mutable FM snapshots.
