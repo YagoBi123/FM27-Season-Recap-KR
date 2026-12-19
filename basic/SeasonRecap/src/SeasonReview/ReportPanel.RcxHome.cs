@@ -19,7 +19,7 @@ namespace SeasonReview
             string who = string.Join("   ·   ", new[] { v.Club, Rx.Data.Division, Rx.Doc.Season }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
             RxLabel(header, who.Length == 0 ? "홈 리포트" : who, RxHomeSize + 2f, SeasonGold, true);
-            RxButton(header, "순위·대회  ›", () => RxOpen(5));   // rc3 deck: flow sits on 순위·대회
+            RxButton(header, "순위와 대회  ›", () => RxOpen(1));   // rc3 deck: flow sits on 순위·대회
 
             float usable = RxWidth / Math.Max(1f, TextScale);
             int across = usable >= 1120f ? 3 : usable >= 770f ? 2 : 1;
@@ -302,7 +302,7 @@ namespace SeasonReview
             }
             else RxHomeText(card, v.ContractReason, DimColor);
             RxHomeText(card, "팀 최다 출전 시간의 30% 이상 · 임대 영입 제외", DimColor);
-            RxButton(RxLine(card, RxRow, 5f), "베스트 XI  ›", () => RxOpen(1), false, 1f);
+            RxButton(RxLine(card, RxRow, 5f), "베스트 XI  ›", () => RxSetPeoplePane(1), false, 1f);
         }
 
         private void RxHomeAwards(VisualElement card, RecapRcx.HomeView v)

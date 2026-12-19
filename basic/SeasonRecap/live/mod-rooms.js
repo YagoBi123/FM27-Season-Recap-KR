@@ -10,16 +10,25 @@
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
     { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미']] },
     { k: 'buy', n: '이적시장', key: '4', tabs: [['scout', '스카우팅'], ['market', '시장 현황'], ['nsp', '스쿼드 보강판'], ['desk@ledger', '이적 장부', 0, [['desk@ledger', '📒 장부 · 성적표'], ['xfer', '📔 이적 일기']]]] },
-    { k: 'rec', n: '기록실', key: '5', tabs: [['lobby', '기록 로비'], ['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['rival', '라이벌'], ['lab', '데이터 랩'], ['trophy', '명예의 전당', 0, [['trophy', '🏆 트로피 · 레전드'], ['recap', '🎬 시즌 리캡'], ['diary', '📓 다이어리'], ['mcard', '🃏 감독 카드']]], ['@report', '시즌 결산']] },
-    // 결산은 기록실에, 시즌이 끝나면 첫 탭으로.
+    // Keep all legacy destinations in the group map, including the original recap key.
+    { k: 'rec', n: '기록실', key: '5', tabs: [
+      ['lobby', '홈'],
+      ['@report', '시즌 결산', 0, [['@report', '결산 책'], ['recap', '공유 보기']]],
+      ['stats', '선수'],
+      ['records', '팀과 대회', 0, [['records', '팀 기록'], ['predict', '시즌 전망'], ['rival', '라이벌'], ['lab', '데이터 랩']]],
+      ['trophy', '커리어', 0, [['trophy', '트로피 · 레전드'], ['diary', '다이어리'], ['mcard', '감독 카드']]]
+    ] },
     { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장'], ['club@shirts', '🔢 등번호 계보']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적', 0, [['ach', '🎯 업적'], ['bingo', '▦ 시즌 빙고']]], ['shop', '상점']] }
   ];
   function mem(t) { return t[3] || [t]; }
-  function flat(r) { var o = []; r.tabs.forEach(function (t) { mem(t).forEach(function (m) { o.push(m); }); }); return o; }
-  function grp(r, key) { return r ? r.tabs.filter(function (t) { return mem(t).some(function (m) { return m[0] === key; }); })[0] : null; }
-  function gShow(t, key) { return mem(t).some(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }); }
-  // 묶음 탭을 누르면 그 묶음에서 마지막으로 본 화면으로
-  function gGo(t) { var ms = mem(t).filter(function (m) { return has(m[0]) && !hidden(m[0]); }), l = LAST['g:' + t[0]]; if (l && ms.some(function (m) { return m[0] === l; })) return l; return ms[0] ? ms[0][0] : t[0]; }
+  function flat(r) { return r.tabs.flatMap(mem); }
+  function grp(r, key) { return r ? r.tabs.find(t => mem(t).some(m => m[0] === key)) : null; }
+  function gShow(t, key) { return mem(t).some(m => has(m[0]) && (!hidden(m[0]) || m[0] === key)); }
+  function gGo(t) {
+    if (t[0] === 'trophy' && has('trophy') && !hidden('trophy')) return 'trophy@year';
+    const ms = mem(t).filter(m => has(m[0]) && !hidden(m[0])), last = LAST['g:' + t[0]];
+    return last && ms.some(m => m[0] === last) ? last : (ms[0] || t)[0];
+  }
   var IC = {
     today: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="2.2" fill="currentColor" stroke="none"/>',
     match: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/><path d="M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5"/>',
@@ -41,15 +50,15 @@
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '일정 · 리포트: 일정표 · 달력 · 지난 경기 리포트', '참가 대회: 리그 순위 · 컵 진행 · 대회별 잘한 선수'],
     squad: ['한눈에: 오늘 먼저 챙길 선수 · 부상 · 라커룸', '선수: 목록 · 베스트 11 · 출전 시간', '전술 · 스쿼드 플랜(뎁스 · 계약 · 주급) · 훈련 · 아카데미'],
     buy: ['스카우팅에서 후보 찾기 · 비교, 시장 현황에서 나온 선수와 제의 보기', '다음 시즌 준비: 누가 남고 떠나는지 · 비는 자리 · 여름 할 일', '이적 장부: 사고판 기록 · 성적표 · 이적 일기'],
-    rec: ['기록 로비: 오늘의 기억 · 커리어 숫자 · 기록 바로가기', '시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 통산 순위 · 시즌 비교'],
-    play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '꾸미기 상점 열기']
+    rec: ['홈에서 지난 시즌과 보던 기록 이어 읽기', '시즌 결산과 공유 보기', '선수 기록과 베스트 XI', '팀과 대회에서 전망 · 라이벌 · 데이터 랩 보기', '커리어에서 트로피 · 연대기 · 다이어리 보기'],
+    play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
   var HOWQ = {
     today: [['keep-open', '계속 켜 둬야 해요?'], ['need-ai', 'AI 꼭 필요해요?'], ['menu', '뭐가 어디 있어요?']],
     match: [['overlay-hidden', 'FM 위 채팅이 안 보여요'], ['move', '채팅 · 패널 옮기기'], ['fps', '경기가 끊겨요']],
     squad: [['photos', '사진 · 로고가 안 나와요'], ['lite', 'FM처럼 촘촘하게']],
     buy: [['world', '다른 팀 선수도 찾아요?'], ['save-safe', '치트 아닌가요?']],
-    rec: [['recap-only', '결산만 모드는 어디?'], ['ctrlf6', 'Ctrl+F6이 안 열려요'], ['records', '기록 옮기기 · 백업']],
+    rec: [['keep-open', '항상 켜 둬야 하나요?'], ['recap-only', '결산만 모드는 어디?'], ['ctrlf6', 'Ctrl+F6이 안 열려요'], ['records', '기록 옮기기 · 백업']],
     play: [['newspaper', '신문은 어디서 봐요?'], ['need-ai', 'AI 꼭 필요해요?']]
   };
   var HOWF = {}, howKey, howOpen;
@@ -61,7 +70,6 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function has(key) { if (key === '@report') return !!document.querySelector('.mode[data-mode="report"]'); var v = String(key).split('@')[0]; return v === 'shop' || !!$('view-' + v); }
-  function seasonOver() { var d = S.data || {}; return d.phase === 'review' || !!d.seasonComplete; }
   function old(v) { return document.querySelector('#subs .sub[data-view="' + v + '"]'); }
   function hidden(key) { if (String(key).indexOf('@') > 0) return false; var b = old(key); return !!(b && b.classList.contains('mn-hide')); }
   function label(t) { if (t[0].indexOf('@') > 0) return t[1]; var b = old(t[0]), sp = b && b.querySelector('span'), on0 = b && b.getAttribute('data-oname'); return sp && on0 && sp.textContent.trim() && sp.textContent.trim() !== on0 ? sp.textContent.trim() : t[1]; }
@@ -121,6 +129,7 @@
       '#v6bar{display:none;align-items:stretch;gap:2px;margin:0 0 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}',
       'body.v6 #v6bar{display:flex}',
       '#v6bar button{flex:none;padding:9px 14px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:750;cursor:pointer;white-space:nowrap}',
+      '#v6bar .bc-room.rec-name{display:inline-flex;align-items:center;gap:6px;padding-right:12px;font-size:13px;font-weight:700;color:var(--muted)}',
       '#v6bar button:hover{color:var(--ink)}',
       '#v6bar button.on{color:var(--ink);border-bottom-color:var(--acc)}',
       '#v6bar .v6room{padding:9px 14px 9px 2px;font-size:13px;font-weight:800;color:var(--ink);opacity:.55;flex:none}',
@@ -328,9 +337,11 @@
     var g = grp(r, key);
     if (r && key !== '@report') { LAST[r.k] = key; if (g && g[3]) LAST['g:' + g[0]] = key; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } }
     var tabs = r.tabs.filter(function (t) { return gShow(t, key); });
-    if (r.k === 'rec' && seasonOver()) tabs.sort(function (a, b) { return (b[0] === '@report') - (a[0] === '@report'); });
-    var html = '<span class="bc-room"><b aria-hidden="true">0' + r.key + '</b>' + esc(r.n) + '</span>' + tabs.map(function (t) {
-      if (t[0] === '@report') return '<button type="button" data-v6tab="@report" class="v6rep' + (key === '@report' ? ' on' : '') + '">' + esc(t[1]) + (seasonOver() && key !== '@report' ? '<i class="v6new">NEW</i>' : '') + '</button>';
+    var html = '<span class="bc-room' + (r.k === 'rec' ? ' rec-name' : '') + '"><b aria-hidden="true">0' + r.key + '</b>' + esc(r.n) + '</span>' + tabs.map(function (t) {
+      if (r.k === 'rec') {
+        var dest = t[0] === '@report' ? '@report' : gGo(t);
+        return '<button type="button" data-v6tab="' + esc(dest) + '" aria-pressed="' + (t === g) + '" class="' + (t[0] === '@report' ? 'v6rep ' : '') + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
+      }
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
@@ -353,10 +364,24 @@
     if (HOW[r.k]) html += '<button type="button" class="v6q' + (howOpen ? ' on' : '') + '" data-v6how="' + r.k + '" aria-controls="v6how" aria-expanded="' + howOpen + '" aria-label="방 안내" title="이 방에서 할 수 있는 것">?</button>';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     var sb = $('v6sub'), sh = g && g[3] ? g[3].filter(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('') : '';
+    // The book already owns its chapter row. Extra shortcuts never change the owner of a view.
+    if (key === '@report') sh = '';
+    if (key === 'lobby') {
+      sh = '<button type="button" class="on" data-v6tab="lobby">이어서 읽기</button>'
+        + '<button type="button" data-v6tab="trophy@year">구단 연감</button>'
+        + '<button type="button" data-v6tab="trophy@room">트로피와 레전드</button>'
+        + '<button type="button" data-v6tab="diary">다이어리</button>'
+        + '<button type="button" data-v6tab="mcard">감독 카드</button>';
+    } else if (key === 'stats') {
+      sh = '<button type="button" class="on" data-v6tab="stats">선수 기록</button>'
+        + '<button type="button" data-v6tab="squad@xi">베스트 XI · 부문별 순위</button>'
+        + '<button type="button" data-v6tab="squad@mins">출전 시간</button>'
+        + '<button type="button" data-v6tab="youth">유스</button>';
+    } else if (g && g[0] === 'records' && has('matches')) sh += '<button type="button" data-v6tab="matches">경기 보관함</button>';
     // 트로피룸 자체 탭도 같은 칩 줄에 표시.
     if (sh && g && g[0] === 'trophy' && has('trophy')) {
-      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
-      sh = [['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
+      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(year|chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
+      sh = [['year', '커리어 연감'], ['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
         + '<i class="v6sub-sep"></i>' + g[3].filter(function (m) { return m[0] !== 'trophy' && has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('');
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
@@ -626,9 +651,10 @@
     // co-one-v2 (Fable 12-08): the 비서 photo pop-up goes only when it says what the board's 비서 strip already says; other lines still pop up
     try { if (op.co && op.co[1]) { var k0 = op.co[1].replace(/\s+/g, '').slice(0, 24); [].forEach.call(document.querySelectorAll('.co-toast'), function (t) { if (k0 && (t.textContent || '').replace(/\s+/g, '').indexOf(k0) >= 0) t.remove(); }); } } catch (e) { }
   }
-  function go(key) { if (key === '@report') { var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
+  function go(key) { if (key === '@report') { if (Y.reviewOpen) { Y.reviewOpen('home', 'live'); setTimeout(draw, 0); return; } var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
   function openRoom(k) {
     var r = ROOMS.filter(function (x) { return x.k === k; })[0]; if (!r) return;
+    if (k === 'rec' && has('lobby') && !hidden('lobby')) { go('lobby'); return; }
     var last = LAST[k], first = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); })[0];
     // nsp-v1 (jacob 12-09 '시즌 끝나고 이적시장에 다음 시즌 준비'): the first visit to 이적시장 once a season is over opens 다음 시즌 준비 (once per save and season, Fable 12-09)
     try { var dd = S.data || {}, sk = String(dd.career || dd.club || '') + '|' + String(dd.season || dd.gameDate || '').slice(0, 9); if (k === 'buy' && has('nsp') && dd.seasonComplete && (LAST.nspSeen || {})[sk] !== 1) { var NS0 = LAST.nspSeen && typeof LAST.nspSeen === 'object' ? LAST.nspSeen : {}; NS0[sk] = 1; var ks = Object.keys(NS0); if (ks.length > 40) delete NS0[ks[0]]; LAST.nspSeen = NS0; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } go('nsp'); return; } } catch (e) { }
@@ -637,6 +663,13 @@
   function step(dir) {
     if (document.body.classList.contains('yg5')) return Y.mods.yg5.step(dir);
     var r = roomOf(curKey()); if (!r) return;
+    if (r.k === 'rec') {
+      var key = curKey(), tabs = r.tabs.filter(function (t) { return gShow(t, key); });
+      if (!tabs.length) return;
+      var next = tabs[(tabs.indexOf(grp(r, key)) + dir + tabs.length) % tabs.length];
+      go(next[0] === '@report' ? '@report' : gGo(next));
+      return;
+    }
     var T = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); }).map(function (t) { return t[0]; }), i = T.indexOf(curKey());
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
   }
@@ -696,7 +729,15 @@
     if (!on() || e.ctrlKey || e.altKey || e.metaKey) return;
     var a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
-    if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card')) return;   // recshow-v1: not under 감상 모드
+    if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card,#yb-share-panel[open]')) return;   // recshow-v1: not under 감상 모드
+    if (a && a.closest && a.closest('#v6bar,#v6sub') && roomOf(curKey())?.k === 'rec' && a.hasAttribute('data-v6tab') && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {
+      var peers = Array.from(a.parentNode.querySelectorAll('button[data-v6tab]'));
+      var index = e.key === 'Home' ? 0 : e.key === 'End' ? peers.length - 1 : (peers.indexOf(a) + (e.key === 'ArrowLeft' ? -1 : 1) + peers.length) % peers.length;
+      if (peers[index]) { e.preventDefault(); e.stopImmediatePropagation(); peers[index].focus(); }
+      return;
+    }
+    // In the book the existing numeric shortcuts address chapters, not rooms.
+    if (S.mode === 'report' && /^[1-8]$/.test(e.key)) return;
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
     if ((r || e.key === '[' || e.key === ']') && $('v6tour')) $('v6tour').remove();
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }

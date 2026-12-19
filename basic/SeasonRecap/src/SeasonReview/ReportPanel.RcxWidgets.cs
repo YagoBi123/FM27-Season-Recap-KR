@@ -19,8 +19,8 @@ namespace SeasonReview
         private float _rxPixelsPerUnit = 1f;
         private float _rxLayoutScale = 1f;
         private int _rxMatch;
-        private float RxGap => _rxGraphics ? (RxWide ? 16f : RxSmall ? 8f : 12f) : RxSmall ? 7f : 10f;
-        private float RxLedgerHeight => (_rxGraphics ? (RxWide ? 34f : 29f) : (RxWide ? 27f : 21f)) * Math.Max(1f, TextScale);
+        private float RxGap => RxWide ? 8f : 7f;
+        private float RxLedgerHeight => (RxWide ? 26f : 23f) * Math.Max(1f, TextScale);
         private bool RxTwoColumns => RxWidth >= 850f * Math.Max(1f, TextScale);
         // Scope the two surfaces to this deck, keeping the user's paper/club palette legible.
         private PanelPalette RxSurface => _palette.Light ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
@@ -42,20 +42,28 @@ namespace SeasonReview
         private void RxPair(VisualElement card, string label, string value, int row, Color? ink = null)
         {
             var line = RxLedgerLine(card, row);
-            RxLabel(line, label, 14f, DimColor, false, 1f);
-            RxLabel(line, string.IsNullOrWhiteSpace(value) ? "기록 없음" : value, _rxGraphics ? 17f : 14f,
+            RxLabel(line, label, 13f, DimColor, false, 1.3f);
+            RxLabel(line, string.IsNullOrWhiteSpace(value) ? "기록 없음" : value, _rxGraphics ? 14f : 13f,
                 ink ?? TextColor, true, 1.25f, true);
         }
 
-        private void RxEmpty(VisualElement card) => RxLabel(RxLine(card, RxRow), "기록 없음", 14f, DimColor);
+        private void RxEmpty(VisualElement card)
+        {
+            if (!Rx.Data.ReadyForFinalReview)
+            {
+                card.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                return;
+            }
+            RxLabel(RxLine(card, RxRow), "기록 없음", 14f, DimColor);
+        }
         private VisualElement RxDetailLink(VisualElement host, string id, string caption)
         {
             if (!RxHasDetail(id)) return null;
             return RxButton(RxLine(host, RxRow, RxGap), caption + "  ›", () => RxDetail(id), false, 1f);
         }
-        private float RxRow => (RxWide ? 38f : RxSmall ? 26f : 32f) * Math.Max(1f, TextScale);
+        private float RxRow => (RxWide ? 26f : 24f) * Math.Max(1f, TextScale);
         private float RxUnit(float pixels) => pixels / _rxLayoutScale;
-        private float RxType(float pixels) => Math.Max(14f / _rxPixelsPerUnit, RxUnit(pixels * TextScale));
+        private float RxType(float pixels) => Math.Max(12f / _rxPixelsPerUnit, RxUnit(pixels * TextScale));
 
         // Only the mount owns routing. A detached tree cannot open an old report.
         private Action<int, string> _rxRoute;
@@ -153,7 +161,7 @@ namespace SeasonReview
         private VisualElement RxCard(VisualElement parent, string title = null, float top = 0f, string hint = null)
         {
             var card = new VisualElement();
-            float pad = RxUnit(_rxGraphics ? RxWide ? 14f : RxSmall ? 8f : 12f : 7f);
+            float pad = RxUnit(_rxGraphics ? 6f : 4f);
             var s = card.style;
             s.backgroundColor = new StyleColor(RxSurface.TitleBg);
             s.minWidth = new StyleLength(0f);
@@ -167,7 +175,7 @@ namespace SeasonReview
             parent.Add(card);
             if (!string.IsNullOrWhiteSpace(title))
             {
-                var line = RxLine(card, _rxGraphics ? RxRow : Math.Max(RxLedgerHeight, 26f));
+                var line = RxLine(card, RxRow);
                 Pad(line, RxUnit(6f), 0f);
                 if (_rxGraphics)
                 {
@@ -175,9 +183,9 @@ namespace SeasonReview
                     line.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
                 }
                 else line.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
-                RxLabel(line, title, _rxGraphics ? RxWide ? 20f : 17f : 15f, TextColor, true);
-                if (!string.IsNullOrWhiteSpace(hint)) RxLabel(line, hint, _rxGraphics && RxWide ? 16f : 14f, DimColor, false, hint.Length > 16 ? 1.4f : 1f, true);
-                line.style.marginBottom = new StyleLength(RxUnit(4f));
+                RxLabel(line, title, _rxGraphics ? 15f : 14f, TextColor, true);
+                if (!string.IsNullOrWhiteSpace(hint)) RxLabel(line, hint, 12f, DimColor, false, hint.Length > 16 ? 1.4f : 1f, true);
+                line.style.marginBottom = new StyleLength(RxUnit(2f));
             }
             return card;
         }
@@ -193,7 +201,7 @@ namespace SeasonReview
                 s.borderBottomRightRadius = new StyleLength(RxUnit(4f));
             Pad(key, RxUnit(RxWide ? 11f : 8f), 0f);
             if (weight > 0f) SeasonShare(key, weight);
-            var label = RxLabel(key, caption, RxWide ? 17f : 15f,
+            var label = RxLabel(key, caption, 13f,
                 selected ? BoxBg : TextColor, true, weight > 0f ? 1f : 0f);
             if (_right) label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
             RxAction(key, click);

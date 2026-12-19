@@ -406,11 +406,11 @@ namespace SeasonReview
                     RxLabel(row, Rx.Doc.Club, 14f, TextColor, true, 1f, true);
                 }
             }
-            if (at == 0) RxEmpty(trophy);
             var marks = Rx.Doc.Sections.SelectMany(s => s.Blocks).OfType<Keywords>().Where(k => k.Style == "stamp")
                 .SelectMany(k => k.Items).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToArray();
             if (marks.Length > 0)
                 foreach (var tag in marks) RxPair(trophy, "시즌 도장", tag, at++, SeasonGold);
+            if (at == 0) RxEmpty(trophy);
             var awards = RxCard(right, "공식 수상", RxTwoColumns ? 0f : RxGap);
             at = 0;
             foreach (var award in Rx.Players.Official)
@@ -487,6 +487,132 @@ namespace SeasonReview
             }
             RxPair(chart, "가로  0 ~ " + largestLabel, "세로  " + RxFlowRate(bottom) + " ~ " + RxFlowRate(top), 0);
         }
+
+
+        // Raw values are pounds (the same basis as LiveSnapshot.BuildMarket). The detail view
+        // remains available in the user's configured currency, including clauses and add-ons.
+        private static string BookFee(double n) => (n < 0 ? "-" : "") + "£" +
+            (Math.Abs(n) >= 1000000 ? (Math.Abs(n) / 1000000).ToString("0.##") + "M" :
+             Math.Abs(n) >= 1000 ? (Math.Abs(n) / 1000).ToString("0.##") + "K" : Math.Abs(n).ToString("N0"));
+
+        private void BookMarket(VisualElement host)
+        {
+            var d = Rx.Data;
+            var deals = d.Arrivals.Select(t => (Item:t, Incoming:true)).Concat(d.Departures.Select(t => (Item:t, Incoming:false)))
+                .OrderBy(t => t.Item.Date).ToArray();
+            if (deals.Length == 0 && d.FeesPaid == null && d.FeesReceived == null && d.NetSpend == null
+                && d.WeeklyWages == null && d.WeeklyWageBudget == null && d.TransferBudget == null && d.TransferBudgetStart == null)
+            { RxBookRead(host, "finances", "outlook"); return; }
+            bool dual = RxTwoColumns && deals.Length > 0;
+            var split = RxLine(host);
+            var main = RxStack(split, 1.42f);
+            var right = dual ? RxStack(split, 1f, RxGap) : main;
+            double paid = d.Arrivals.Sum(t => Math.Max(0d, t.Fee)), received = d.Departures.Sum(t => Math.Max(0d, t.Fee));
+            double highest = deals.Select(t => t.Item.Fee).DefaultIfEmpty(0).Max();
+            int comparisons = 0;
+            if (deals.Length > 0)
+            {
+                var card = RxCard(main, "이적 장부", 0f, $"영입 {d.Arrivals.Count}명 / 방출 {d.Departures.Count}명");
+                var head = RxLedgerLine(card, -1);
+                BookCell(head, "일자", .9f); BookCell(head, "구분", .7f); BookCell(head, "선수", 2.45f);
+                BookCell(head, "상대 구단", 1.7f); BookCell(head, "유형", .95f); BookCell(head, "이적료", 1.5f, true);
+                BookCell(head, "영입 평점", 1.2f, true);
+                int index = 0;
+                foreach (var entry in deals)
+                {
+                    var t = entry.Item;
+                    var tone = entry.Incoming ? SeasonGold : SeasonInk("good");
+                    var row = RxLedgerLine(card, index++, highest > 0 && t.Fee == highest);
+                    BookCell(row, t.Date?.ToString("MM.dd"), .9f, false, DimColor);
+                    BookCell(row, entry.Incoming ? "영입" : "방출", .7f, false, tone);
+                    BookCell(row, t.Player, 2.45f, false, TextColor, true);
+                    BookCell(row, t.OtherClub, 1.7f, false, DimColor);
+                    BookCell(row, t.Loan ? "임대" : t.Fee > 0 ? "이적" : "자유 계약", .95f, false, DimColor);
+                    var amount = RxStack(row, 1.5f);
+                    BookCell(RxLine(amount, 17f), BookFee(Math.Max(0, t.Fee)), 1f, true, tone, true);
+                    if (t.Fee > 0) RxBar(RxLine(amount, 4f), (float)(t.Fee / highest), tone, 3f);
+                    PlayerSeason player = null;
+                    if (entry.Incoming && !string.IsNullOrWhiteSpace(t.Player))
+                    {
+                        var hits = d.Players.Where(p => p.Name == t.Player &&
+                            (t.PersonId == null || p.PersonId == t.PersonId)).Take(2).ToArray();
+                        if (hits.Length == 1 && hits[0].Appearances > 0 && hits[0].AverageRating > 0)
+                        {
+                            player = hits[0]; comparisons++;
+                            RxAction(row, () => RxShowPlayer(player));
+                        }
+                    }
+                    RxLabel(row, player != null ? player.AverageRating.ToString("0.00") :
+                        entry.Incoming ? "평점 없음" : "–", 12f, player != null ? SeasonGold : DimColor, true, 1.2f, true);
+                }
+                void Sum(string label, double amount, Color tone)
+                {
+                    var row = RxLedgerLine(card, index++);
+                    BookCell(row, label, 1f, false, tone, true);
+                    RxBar(row, (float)(Math.Abs(amount) / Math.Max(1, Math.Max(paid, received))), tone);
+                    BookCell(row, BookFee(amount), .8f, true, tone, true);
+                }
+                Sum("명단 영입액", paid, SeasonGold); Sum("명단 방출액", received, SeasonInk("good"));
+                Sum(paid >= received ? "명단 순지출" : "명단 순수익", Math.Abs(paid - received), TextColor);
+                var small = RxLine(main, 0f, RxGap);
+                var types = RxCard(RxStack(small), "계약별 인원", 0f, "영입 / 방출");
+                int i = 0;
+                foreach (var group in deals.GroupBy(d0 => d0.Item.Loan ? "임대" : d0.Item.Fee > 0 ? "유상" : "자유 계약"))
+                    RxPair(types, group.Key, group.Count(g => g.Incoming) + " / " + group.Count(g => !g.Incoming), i++);
+                var months = deals.Where(t => t.Item.Date.HasValue).GroupBy(t => t.Item.Date.Value.ToString("yyyy.MM"))
+                    .Select(g => (Key:g.Key, Net:g.Sum(t => (t.Incoming ? 1 : -1) * Math.Max(0d,t.Item.Fee)))).ToArray();
+                if (months.Length > 0)
+                {
+                    var flow = RxCard(RxStack(small, 1f, RxGap), "월별 순지출", 0f, "거래월만");
+                    int k = 0;
+                    double lo = months.Min(g => g.Net), hi = months.Max(g => g.Net);
+                    if (months.Length > 1 && hi > lo)
+                        BookSpark(RxLine(flow, RxRow), months.Select(g => (int)(100 * (g.Net - lo) / (hi - lo))).ToArray(), SeasonInk("good"));
+                    foreach (var m in months) RxPair(flow, m.Key, BookFee(m.Net), k++);
+                }
+            }
+            if (d.NetSpend != null || d.FeesPaid != null || d.FeesReceived != null)
+            {
+                var summary = RxCard(right, d.NetSpend == null ? "구단 이적료" : d.NetSpend < 0 ? "구단 순수익" : "구단 순지출", dual ? 0f : RxGap, "구단 집계");
+                var strip = RxLine(summary, 58f);
+                if (d.NetSpend.HasValue) BookValue(strip, BookFee(Math.Abs(d.NetSpend.Value)));
+                var stack = RxStack(strip, 1.3f);
+                if (d.FeesPaid.HasValue) RxPair(stack, "지출", BookFee(d.FeesPaid.Value), 0, SeasonGold);
+                if (d.FeesReceived.HasValue) RxPair(stack, "수입", BookFee(d.FeesReceived.Value), 1, SeasonInk("good"));
+            }
+            if (d.TransferBudget != null || d.TransferBudgetStart != null || d.WeeklyWages != null || d.WeeklyWageBudget != null)
+            {
+                var budget = RxCard(right, "예산과 주급", RxGap, d.TransferPolicy);
+                int i = 0;
+                void Amount(string label, double? value, double? total)
+                {
+                    if (value is not double n) return;
+                    var row = RxLedgerLine(budget, i++);
+                    BookCell(row, label, 1.4f);
+                    BookCell(row, BookFee(n), 1f, true, TextColor, true);
+                    if (total > 0)
+                    {
+                        float f = (float)(n / total.Value);
+                        RxBar(row, f, SeasonInk(f > 1 ? "bad" : "good"));
+                        BookCell(row, (100f*f).ToString("0.#")+"%", .85f, true);
+                    }
+                }
+                Amount("시작 이적 예산", d.TransferBudgetStart, d.TransferBudgetStart);
+                Amount("남은 이적 예산", d.TransferBudget, d.TransferBudgetStart);
+                Amount("주급 예산", d.WeeklyWageBudget, d.WeeklyWageBudget);
+                Amount("주급 지출", d.WeeklyWages, d.WeeklyWageBudget);
+            }
+            if (deals.Length > 0)
+            {
+                var scope = RxCard(right, "집계 범위와 영입 평가", RxGap, "파운드 기준");
+                if (d.FeesPaid.HasValue) RxPair(scope, "구단 지출과 명단 영입액 차이", BookFee(d.FeesPaid.Value - paid), 0);
+                RxPair(scope, "평점이 있는 영입 선수", comparisons + "명", 1);
+                RxLabel(RxLine(scope, RxRow), "이름과 식별자가 맞는 출전 선수만 평가합니다.", 12f, DimColor);
+            }
+            if (BookMore > 2) BookGames(right, 2 + BookMore / 2, RxGap);
+            RxDetailLink(right, "transfers", "전체 이적 장부와 재정");
+        }
+
 
     }
 }

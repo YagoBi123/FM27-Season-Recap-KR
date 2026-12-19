@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using Il2CppInterop.Runtime;
 using UnityEngine;
@@ -15,8 +16,103 @@ namespace SeasonReview
             internal int Round;
         }
 
-        private const int RxContentsPage = 8;   // rc3 + r2-B: 7 recap pages, 홈 리포트, then 전체 목차
-        private static readonly string[] RxNames = { "시즌 요약", "베스트 XI", "기록 왕", "선수단", "영입·방출", "순위·대회", "수상·기록", "홈 리포트", "전체 목차" };
+        private const int RxContentsPage = 8;
+        // This panel owns its labels. A completed review must not rename a concurrent interim one.
+        private readonly string[] RxNames = new string[RxContentsPage + 1];
+        private int _rxPeoplePane;
+        private bool _rxHomeReport;
+        // Comparison borrows the active chapter's scroll slot. No ninth route or extra view cache.
+        private bool _rxComparing;
+        private Vector2 _rxChapterOffset;
+
+        private void RxToggleComparison()
+        {
+            if (_rxRoot == null || Rx == null || _rxIndex >= RxContentsPage) return;
+            if (!_rxComparing)
+                _rxChapterOffset = _rxViews[_rxIndex]?.Scroll?.scrollOffset ?? Vector2.zero;
+            _rxComparing = !_rxComparing;
+            RxShow(_rxIndex, true, _rxComparing ? Vector2.zero : _rxChapterOffset);
+        }
+
+        private void RxLeaveComparison()
+        {
+            if (!_rxComparing) return;
+            _rxComparing = false;
+            _rxChapterOffset = Vector2.zero;
+            RxDrop(_rxIndex);
+        }
+
+        private void RxSetPeoplePane(int tab)
+        {
+            _rxPeoplePane = tab;
+            if (_rxIndex == 2) RxRefresh();
+            else { RxDrop(2); RxOpen(2); }
+        }
+
+        private void RxBookPeople(VisualElement host)
+        {
+            var tabs = RxLine(host, RxRow);
+            RxButton(tabs, "선수단", () => RxSetPeoplePane(0), _rxPeoplePane == 0, 1f);
+            RxButton(tabs, "베스트 XI", () => RxSetPeoplePane(1), _rxPeoplePane == 1, 1f);
+            RxButton(tabs, "기록 왕", () => RxSetPeoplePane(2), _rxPeoplePane == 2, 1f);
+            if (_rxPeoplePane == 1) RxXiView(host, false);
+            else if (_rxPeoplePane == 2) RxLeadersView(host);
+            else BookPlayers(host);
+        }
+
+        // Preview the frozen document. The existing grouped report still owns the unabridged pages.
+        private void RxBookRead(VisualElement host, params string[] sections)
+        {
+            bool any = false;
+            if (_rxIndex == 7 && !Rx.Data.ReadyForFinalReview && Rx.Data.Upcoming.Count > 0)
+            {
+                var schedule = RxCard(host, "다가오는 경기", 0f, Rx.Doc.Season);
+                int at = 0;
+                foreach (var game in Rx.Data.Upcoming.Take(RxWide ? 16 : 8))
+                {
+                    var row = RxLedgerLine(schedule, at++);
+                    RxLabel(row, game.Date?.ToString("MM.dd"), 13f, DimColor, false, .55f);
+                    RxLabel(row, game.Competition, 13f, TextColor, false, 1.3f);
+                    RxLabel(row, game.Opponent, 13f, TextColor, true, 1.6f);
+                    RxLabel(row, game.Home ? "홈" : "원정", 13f, SeasonGold, true, .55f, true);
+                }
+                any = true;
+            }
+            foreach (string id in sections)
+            {
+                var source = Rx.Doc.Sections.FirstOrDefault(q => q.Id == id);
+                if (source == null) continue;
+                VisualElement card = null;
+                int n = 0;
+                void Pair(string label, string value)
+                {
+                    if (n >= (RxWide ? 20 : 12) || string.IsNullOrWhiteSpace(value)) return;
+                    card ??= RxCard(host, source.TabLabel ?? source.Title, any ? RxGap : 0f);
+                    any = true;
+                    var row = RxLedgerLine(card, n++);
+                    if (!string.IsNullOrWhiteSpace(label)) RxLabel(row, label, 13f, DimColor);
+                    RxLabel(row, value, 13f, TextColor, true, 2f, !string.IsNullOrWhiteSpace(label));
+                }
+                foreach (var block in source.Blocks)
+                {
+                    if (block is Facts facts) foreach (var (field, textValue) in facts.Items) Pair(field, textValue);
+                    else if (block is Newspaper paper)
+                    {
+                        Pair(null, paper.Headline);
+                        Pair(null, paper.Subhead);
+                        Pair(null, paper.Lead);
+                    }
+                    else if (block is Paragraph p) Pair(null, p.Text);
+                    else if (block is Table table)
+                        foreach (var cells in table.Rows.Take(6))
+                            Pair(cells.FirstOrDefault(), string.Join("   ", cells.Skip(1)));
+                    if (n >= 20) break;
+                }
+                if (RxHasDetail(id)) RxDetailLink(host, id, (source.TabLabel ?? source.Title) + " 전체 보기");
+            }
+            if (!any) RcxHomePage(host);
+        }
+
         // Native UI has no web localStorage. Keep the selection local to the panel instance.
         private bool _rxGraphics;
         private bool _rxPlayerDetails, _rxFlowDetails;
@@ -26,7 +122,7 @@ namespace SeasonReview
             _rxGraphics = graphics;
             Render(_model);
         }
-        private readonly RxView[] _rxViews = new RxView[RxNames.Length];
+        private readonly RxView[] _rxViews = new RxView[RxContentsPage + 1];
         private RxBindings _rxChrome;
         private VisualElement _rxViewport, _rxRoot, _rxStage;
         private VisualElement _rxTabs, _rxFooter;
@@ -87,8 +183,11 @@ namespace SeasonReview
             Rx = null;
             if (forget)
             {
+                _rxComparing = false;
+                _rxChapterOffset = Vector2.zero;
                 _rxViewport = null;
                 _rxDocument = null;
+                _rxHomeReport = false; _rxPeoplePane = 0;
                 _rxIndex = _rxTocSelection = _rxMatch = 0;
                 _rxOld = _rxFallback = _rxPixels = false;
                 RcxResetPlayers();
@@ -101,6 +200,10 @@ namespace SeasonReview
         {
             RxTearDown(false);
             var doc = incoming?.Document;
+            bool final = doc?.Data?.ReadyForFinalReview == true;
+            for (int i = 0; i < RxContentsPage; ++i)
+                RxNames[i] = ReportBuilder.ReviewName(i, final);
+            RxNames[RxContentsPage] = "전체 목차";
             if (!ReferenceEquals(_rxDocument, doc))
             {
                 bool same = doc != null && _rxDocument != null &&
@@ -108,7 +211,10 @@ namespace SeasonReview
                     doc.Club == _rxDocument.Club && doc.CareerFolder == _rxDocument.CareerFolder;
                 if (!same)
                 {
+                    _rxComparing = false;
+                    _rxChapterOffset = Vector2.zero;
                     _rxPlayerDetails = _rxFlowDetails = false;
+                    _rxHomeReport = false; _rxPeoplePane = 0;
                     _rxIndex = _rxTocSelection = _rxMatch = 0;
                     _rxOld = false;
                     RcxResetFlow();
@@ -177,7 +283,7 @@ namespace SeasonReview
                 // Run the previous split or grouped tabs below this single return row.
                 var back = SeasonLine(35f);
                 back.Add(MakeButton("‹ 전체 목차", TabBg, () => RxQueue(() => RxReturn(RxContentsPage))));
-                back.Add(MakeButton("시즌 요약", TabBg, () => RxQueue(() => RxReturn(0))));
+                back.Add(MakeButton(RxNames[0], TabBg, () => RxQueue(() => RxReturn(0))));
                 _box.Add(back);
                 return false;
             }
@@ -249,7 +355,7 @@ namespace SeasonReview
                     _panelSize == PanelSize.Full ? PanelLayout.FullScreenPadding :
                     _panelSize == PanelSize.Large ? 20f : PanelLayout.BoxPadding;
                 float body = Math.Max(1f, available - (2 * inset + PanelLayout.ScrollBarRoom + 2) * layout);
-                float rail = tier == 2 ? 226f : 0f;
+                float rail = tier == 2 ? 218f : 0f;
                 bool reflow = _rxStage == null || RxTier != tier ||
                     Math.Abs(_rxLayoutScale - layout) > .002f || Math.Abs(_rxPixelsPerUnit - pixelRatio) > .002f ||
                     Math.Abs(_rxRawWidth - available) >= 1f || Math.Abs(_rxRawHeight - h) >= 1f;
@@ -282,6 +388,7 @@ namespace SeasonReview
         {
             if (_rxRoot == null || Rx == null) return;
             _periodPicked = true; // do not let a pending automatic period choice undo a user action
+            if (id != null || page >= 0 && page < RxNames.Length) RxLeaveComparison();
             if (id != null)
             {
                 int target = RecapRcx.FindDetail(_model, id);
@@ -317,6 +424,11 @@ namespace SeasonReview
             if (chrome)
                 for (int i = 0; i < _rxViews.Length; i++)
                     if (i != index && i != _rxIndex) RxDrop(i);
+            if (chrome && index == RxContentsPage && _rxIndex < RxContentsPage)
+            {
+                _bookPick = _rxIndex;
+                RxDrop(index);
+            }
             _rxIndex = index;
             if (!refresh || chrome || _rxChrome == null)
             {
@@ -327,7 +439,7 @@ namespace SeasonReview
                 RxFrame();
             }
             _rxStage.Clear();
-            if (refresh || (index == 0 || index == 5 || index == 6) && _rxViews[index]?.Round != _rxMatch)
+            if (refresh || (index == 0 || index == 1 || index == 4) && _rxViews[index]?.Round != _rxMatch)
                 RxDrop(index);
 
             var cached = _rxViews[index];
@@ -343,17 +455,36 @@ namespace SeasonReview
             _rxBinding = entry.Events;
             entry.Scroll = _tabViews[0] = RxScroller(_rxStage);
             var host = entry.Scroll.contentContainer;
-            switch (index)
+            if (index == RxContentsPage) RxContents(host);
+            else if (_rxComparing)
             {
-                case 0: if (_rxGraphics) RcxCoverPage(host); else RxDataSummary(host); break;
-                case 1: RxXiView(host, false); break;
-                case 2: RxLeadersView(host); break;   // rt-one-v1 (C#): was RxXiView(compare)
-                case 3: RxSquadView(host); break;
-                case 4: RxMarketView(host); break;
-                case 5: RxLeagueView(host); break;
-                case 6: RxHonoursView(host); break;
-                case 7: RcxHomePage(host); break;
-                case RxContentsPage: RxContents(host); break;
+                var heading = RxLine(host, RxRow);
+                RxLabel(heading, "지난 시즌 대비", 18f, TextColor, true);
+                RxButton(heading, "‹ " + RxNames[index], RxToggleComparison, true);
+                BookSeasonComparison(host);
+            }
+            else
+            {
+                var heading = RxLine(host, RxRow);
+                RxLabel(heading, index == 0 ? ReportBuilder.ReviewTitle(Rx.Data) : RxNames[index], 18f, TextColor, true);
+                if (index == 0)
+                    RxButton(heading, _rxHomeReport ? "표지" : "홈 리포트", () => { _rxHomeReport = !_rxHomeReport; RxRefresh(); });
+                RxButton(heading, "상세 비교", RxToggleComparison);
+                switch (ReportBuilder.ReviewKey(index))
+                {
+                    case "home":
+                        if (_rxHomeReport) RcxHomePage(host);
+                        else if (_rxGraphics) RcxCoverPage(host);
+                        else BookCover(host);
+                        break;
+                    case "table": BookLeague(host); break;
+                    case "players": RxBookPeople(host); break;
+                    case "market": BookMarket(host); break;
+                    case "honours": RxHonoursView(host); break;
+                    case "club": RxBookRead(host, "fans", "board"); break;
+                    case "story": RxBookRead(host, "story", "wrapped"); break;
+                    case "next": RxBookRead(host, "outlook"); break;
+                }
             }
             entry.Round = _rxMatch;
             if (host.childCount == 0)

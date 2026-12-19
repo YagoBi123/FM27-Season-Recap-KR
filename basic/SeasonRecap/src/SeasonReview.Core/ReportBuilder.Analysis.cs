@@ -2023,8 +2023,22 @@ namespace SeasonReview
                 chosen[pair.Slot] = pair.Player;
                 taken.Add(pair.Player);
             }
+            // xi-pitch-v2: no keeper reached the appearance bar (keepers shared the season) → the most-used rated keeper
+            PlayerSeason stand = null;
+            foreach (var slot in slots.Where(s => s.Line == 0 && !chosen.ContainsKey(s)).ToList())
+            {
+                var keeper = _d.Squad.Where(p => p.AverageRating > 0 && p.PositionLine == 0 && !taken.Contains(p))
+                    .OrderByDescending(p => p.Appearances).ThenByDescending(p => p.AverageRating)
+                    .ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();   // Fable N-2: stable pick on ties
+                if (keeper == null) break;
+                chosen[slot] = keeper;
+                taken.Add(keeper);
+                stand = keeper;
+            }
             if (chosen.Count < 9) return null;
             var pitch = new Pitch { Caption = _s.Format("bestxi.caption", ("min", _s.Count(regular, "appearance"))) };
+            // Fable N-1: the caption names the bar, so say which keeper is below it
+            if (stand != null) pitch.Caption += " · " + _s.Format("bestxi.keeper", ("name", stand.Name));
             foreach (var group in slots.GroupBy(s => s.Line).OrderByDescending(g => g.Key))
             {
                 var ordered = group.ToArray();

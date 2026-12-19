@@ -1180,6 +1180,7 @@ honour.signing.text = Average rating {rating}
 honour.improved = Most improved
 honour.improved.text = Average rating {before} → {after}
 bestxi.caption = Best XI of the season · by average rating ({min} or more)
+bestxi.keeper = GK {name}: below the bar, most-used keeper
 history.title = Season-by-season
 history.none = Comparisons build up from seasons with a saved final review; this season will be compared next season.
 history.season = Season
