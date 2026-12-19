@@ -2,7 +2,7 @@
 (function(Y){
   'use strict';
   if(!Y?.mods || Y.mods.yg5tools)return;
-  const storage='yagobi.pins', read=()=>Y.loadJson(storage,[]);
+  const storage='yagobi.pins', read=()=>{const v=Y.loadJson(storage,null);return v==null?['now','youth','scout']:v};
   let notice='';
   const actions=[['menuBtn','메뉴 관리 <small>이름 · 숨김 · 단축키</small>'],
     ['backupBtn','기록 백업'],['plugBtn','플러그인 점검'],['helpBtn','도움말']];

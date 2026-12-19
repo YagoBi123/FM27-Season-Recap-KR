@@ -3,7 +3,7 @@ module.exports = async function (p, assert) {
   const btn = name => '#view-comps [data-chgo="matches"][data-chcomp="' + name + '"]';
   const panel = '#y7MatchLinks[open]';
   await comps();
-  await p.waitForFunction(s => document.querySelector(s)?.textContent === '경기 리포트',btn('EFL 컵'));
+  await p.waitForFunction(s => document.querySelector(s)?.textContent === '경기 결과',btn('EFL 컵'));
   assert.equal(await p.locator(btn('FA 컵')).textContent(), '일정 보기');
   await p.click(btn('EFL 컵'));
   await p.waitForSelector(panel);

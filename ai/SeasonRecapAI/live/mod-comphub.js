@@ -202,8 +202,8 @@
   }
   function goBtn(c) {
     var rows = Y.mods.matchlinks && Y.mods.matchlinks.select(S0.games, {comp:c.name});
-    if (rows && !rows.length) return '<span class="ch-guide">받은 경기 없음</span>';
-    var label = !rows ? '일정 · 결과' : rows.some(function(g){ return !g.fixture; }) ? '경기 리포트' : '일정 보기';
+    if (rows && !rows.length) return '<span class="ch-guide">받은 경기가 없어요</span>';
+    var label = !rows ? '일정 · 결과' : rows.some(function(g){ return g.id; }) ? '경기 리포트' : rows.some(function(g){ return !g.fixture; }) ? '경기 결과' : '일정 보기';
     return '<button type="button" class="ch-btn" data-chgo="matches" data-chcomp="' + esc(c.name) + '">' + label + '</button>';
   }
   function btns(c) {
@@ -308,7 +308,7 @@
     var t = e.target && e.target.closest ? e.target : null; if (!t) return; var b;
     if ((b = t.closest('[data-chcomp]'))) {
       var z = b.dataset, query = {comp:z.chcomp, opp:z.chopp, date:z.chday, home:z.chhome ? z.chhome === '1' : null};
-      Y.loadMod('matchlinks', function () { Y.mods.matchlinks.open(query); }, function () { Y.toast?.('⚠','경기 기록을 불러오지 못했어요'); });
+      Y.loadMod('matchlinks', function () { Y.mods.matchlinks.open(query); }, function () { Y.toast?.('⚠','경기 기록을 불러오지 못했어요'); Y.navGo && Y.navGo('matches'); });
       return;
     }
     if ((b = t.closest('[data-chgo]'))) { try { Y.navGo(b.getAttribute('data-chgo')); } catch (er) { } return; }

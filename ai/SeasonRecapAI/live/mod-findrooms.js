@@ -73,8 +73,8 @@
   };
   function withClubs(list,d,room,norm){
     for(const opp of clubs(d))list.push({
-      g:'경기 상대',icon:'⚽',t:opp,s:room+' › 일정 · 리포트',
-      k:'경기 상대',exact:[norm(opp)],go:()=>{
+      g:'상대 전적',icon:'⚽',t:opp,s:room+' › 일정 · 리포트',
+      k:'상대 구단 맞대결',exact:[norm(opp)],go:()=>{
         const cur=Y.state.data;
         if(cur?.club===d.club && cur?.season===d.season && cur?.career===d.career)Y.mods.matchlinks.open({opp});
       }

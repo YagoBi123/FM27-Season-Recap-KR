@@ -140,7 +140,7 @@
 	const link=(k,t,on)=>button('class="y5-tab" data-y5tab="'+esc(k)+'"',t,on);
 	const tab=k=>link(k,(stars.has(k)&&tabs.includes(k)?'★ ':'')+esc(title(k,r.live)),k===r.key);
 	const home = r.room==='today' ?
-	  (button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"'+($('#v6alerts')?'':' disabled title="새 알림이 없어요"'),'알림 '+B.alerts()+'건') +
+	  (button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"'+($('#v6alerts')?'':' disabled title="새 알림이 없어요"'),($('#v6alerts')?'확인할 일 '+B.alerts()+'건':'확인할 일 없음')) +
 	  link('squad@now','선수단 점검') +
 	  link('predict','시즌 전망') +
 	  (doc.documentElement.dataset.uiskin==='pixel-town'?button('data-y5map','마을 지도'):'')) : '';
@@ -149,8 +149,8 @@
 	const tools = button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
 	  button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구','', '이 방 안내 및 화면 배치');
 	const utility = cls.contains('y5-tools') && Y.mods.yg5tools?.(r.key,button,alias) || '';
-	const links = utility+controls+(prep?tab('game'):'')+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
-	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+tools;
+	const links = utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
+	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+(prep?link('game','⚽ 경기 준비 ↗',false):'')+tools;
 	if (rail._html!==links) {
 	  rail.innerHTML=rail._html=links;
 	  const selected = rail.querySelector('[aria-current]');

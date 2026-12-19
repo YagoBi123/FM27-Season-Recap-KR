@@ -14,10 +14,10 @@
       if (!g || !g.opp || (g.club && g.club !== d.club) || (g.season && g.season !== d.season)) return;
       const date = day(g.date), name = g.comp || comp || ((g.league || g.lg) ? d.division : '') || '';
       if (!fixture && date && today && date > today) return;
-      const key = JSON.stringify([date, norm(name), norm(g.opp), g.home]);
+      const key = date ? JSON.stringify([date, norm(g.opp)]) : JSON.stringify([date, norm(name), norm(g.opp), g.home]);
       const prev = map.get(key);
       if (prev && !prev.fixture && fixture) return;
-      const r = Object.assign({}, prev, { date, comp:name, opp:g.opp, home:g.home, fixture });
+      const r = Object.assign({}, prev, { date, comp:(prev && prev.comp) || name, opp:g.opp, home:g.home == null && prev ? prev.home : g.home, fixture });
       if (g.stage || g.st) r.stage = g.stage || g.st;
       if (fixture) {
         r.pastDate = !!(date && today && date < today);

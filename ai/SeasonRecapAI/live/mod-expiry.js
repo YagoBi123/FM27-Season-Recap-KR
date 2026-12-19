@@ -85,7 +85,7 @@
     const foot=g.missing?'확인된 시간 기준이에요. '+g.missing+'명의 출전 시간을 몰라요.':
       !g.pos?'명단 위치가 없어 비중을 계산할 수 없어요.':!g.total?'출전 시간이 쌓이면 비중을 보여 드려요.':'잔류 가정은 이 화면에서만 적용돼요.';
     return '<div class="ex-top">'+title+'<select data-ex-date aria-label="계약 만료일">'+options+'</select>'+
-      '<b>만료 '+count+'명　·　'+(days?'D−'+days:'오늘')+'</b><button type="button" data-nav="nsp@plan">여름 계획 보기 →</button></div>'+
+      '<b>만료 '+count+'명　·　'+(days?'D−'+days:'오늘')+'</b><button type="button" data-nav="nsp@plan">보강 계획 보기 →</button></div>'+
       '<div class="ex-grid"><div class="ex-chart"><div class="ex-cap"><strong>만료 선수의 출전 비중</strong><span>위치를 선택하세요</span></div>'+
       '<div class="ex-scroll">'+groups.map(group).join('')+'</div></div>'+
       '<div class="ex-what"><div class="ex-cap"><strong>'+esc(role)+'　'+g.players.length+'명</strong>'+

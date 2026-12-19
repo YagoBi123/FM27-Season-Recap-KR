@@ -24,7 +24,7 @@
   }
 
   function reason(k) {
-    if (allows(k==='on'?'chat':k)) return '';
+    if (k==='gsq' || allows(k==='on'?'chat':k)) return '';
     return current==='minimal' ? k==='cap'?'최소 모드에서는 긴급 자막만 보여요.':'최소 모드에서는 숨겨요.' : '기본 모드에서는 숨겨요.';
   }
 

@@ -140,7 +140,7 @@
       };
     }
     const d = Y.state.data, next=list(d.next), {mine,rows}=table(d);
-    const content = '<div class="y5l-top"><strong>라운지</strong><span>'+esc([d.club,d.gameDate].filter(Boolean).join(' · '))+'</span>'+
+    const content = '<div class="y5l-top"><strong>경기 자료</strong><span>'+esc([d.club,d.gameDate].filter(Boolean).join(' · '))+'</span>'+
       '<button type="button" data-y5l-fold aria-controls="y5Digest" aria-expanded="'+(!folded)+'">'+(folded?'경기 자료 펼치기':'경기 자료 접기')+'</button></div>'+
       '<div id="y5Digest"'+(folded?' hidden':'')+'>'+compare(d,mine,rows,next[0])+race(rows,mine)+schedule(next,rows)+leaders(d)+'</div>';
     if (door._content!==content) door.innerHTML=door._content=content;

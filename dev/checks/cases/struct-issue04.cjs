@@ -7,7 +7,7 @@ module.exports=async(p,a)=>{
     await go(k);
     await go('story');
     const shortcut='#y5Rail [data-y5tab=game]';
-    a.equal(await p.innerText(shortcut),'경기 준비');
+    a.equal(await p.innerText(shortcut),'⚽ 경기 준비 ↗');
     await p.click('[data-y5room=match]');
     await p.waitForSelector('body[data-y5key="'+k+'"]');
     await go('story');
