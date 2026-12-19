@@ -296,7 +296,7 @@ namespace SeasonReview
 
         private static bool SamePlayer(FjRankRow a, FjRankRow b)
         {
-            if (a == null || b == null || ReferenceEquals(a, b) || Code(a) == "—" || Code(a) != Code(b)) return false;
+            if (a == null || b == null || ReferenceEquals(a, b) || Code(a) == "—" || Code(a) != Code(b) || System.Math.Abs(a.V - b.V) > 1) return false;
             static (string first, string last) Split(string n)
             {
                 n = n.Trim();

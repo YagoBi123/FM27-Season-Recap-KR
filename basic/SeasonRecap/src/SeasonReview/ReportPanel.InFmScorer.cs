@@ -2621,6 +2621,7 @@ namespace SeasonReview
             SetScorerDisplay(v.Stats[2].Value, !ok);
             v.TopWant = ok ? top.Length : 0;
             v.TopMe = ok ? System.Array.FindIndex(top, r => r.Me) : -1;
+            FitFjTop(v); // Fable S-1: no extra layout pass with a 4th row that will not fit
             for (int i = 0; i < v.TopRows.Length; ++i)
             {
                 var row = v.TopRows[i];
