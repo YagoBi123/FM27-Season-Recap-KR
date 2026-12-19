@@ -20,45 +20,59 @@
     '@media (max-width:1100px){.sr-row{grid-template-columns:1fr}}'
   ].join('\n');
   function css() { if (document.getElementById('schrace-css')) return; var s = document.createElement('style'); s.id = 'schrace-css'; s.textContent = CSS; document.head.appendChild(s); }
-  function dn(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; }
-  function md(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? (+m[1]) + '.' + (+m[2]) : ''; }
-  function rowOf(d, team) { return (d.table || []).filter(function (x) { return x && x.team === team; })[0] || null; }
+  function dn(s) {
+    var day = String(s || '').slice(0,10), t = Date.parse(day);
+    return Number.isFinite(t) && new Date(t).toISOString().slice(0,10) === day ? t / 864e5 : null;
+  }
+  function md(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m && dn(s) != null ? (+m[1]) + '.' + (+m[2]) : '날짜 미정'; }
+  function rows(a) { return Array.isArray(a) ? a.filter(Boolean) : []; }
+  function scored(g) { return g && [g.gf,g.ga].every(n => Number.isSafeInteger(n) && n >= 0); }
+  function venue(g) { return g.home === true ? '홈' : g.home === false ? '원정' : '장소 미정'; }
 
   function fixtures(d) {
-    var nx = (d.next || []).slice(0, 5); if (!nx.length) return '';
-    var size = (d.table || []).length || (d.status && d.status.size) || 0, today = dn(d.gameDate), prev = today;
+    var today = dn(d.gameDate), prev = today, table = rows(d.table);
+    var nx = rows(d.next).filter(g => !g.res && (today == null || dn(g.date) == null || dn(g.date) >= today)).slice(0,5);
+    if (!nx.length) return '';
+    var size = d.status?.size || table.length;
     var LV = ['', '쉬운 편', '해볼 만', '보통', '어려운 편', '가장 어려움'];
     return '<div><h4>남은 경기<small>난이도 = 상대 리그 순위 · 막대가 길수록 위쪽 팀</small></h4><div class="sr-fx">' + nx.map(function (f, i) {
-      var r = f.league !== false ? rowOf(d, f.opp) : null, lv = r && size ? Math.max(1, Math.min(5, 5 - Math.floor((r.pos - 1) / (size / 5)))) : 0;
+      var friendly = f.friendly || /친선|friendly/i.test(f.comp || '');
+      var league = !friendly && (f.league === true || (f.league == null && f.comp && f.comp === d.division));
+      var r = league && !/^(pre|preseason)$/.test(d.phase) && table.find(x => x.team === f.opp && Number.isInteger(x.pos) && x.pos > 0 && x.pos <= size);
+      var lv = r ? Math.max(1, Math.min(5, 5 - Math.floor((r.pos - 1) / (size / 5)))) : 0;
+      var note = friendly ? '친선 경기' : league ? '리그 순위 미확인' : f.league === false ? '리그 외 경기' : '순위 미확인';
       var t = dn(f.date), dd = today != null && t != null ? t - today : null, gap = prev != null && t != null ? t - prev : null; prev = t;
       var when = dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';   // fx-dn-v1 (screens-up ②): D-N for every game, not 'N일 뒤' from the game before
-      var tight = i > 0 && gap != null && gap <= 3;
-      return '<div class="sr-c' + (i === 0 ? ' now' : '') + '"><span class="sr-ha' + (f.home ? ' h' : '') + '">' + (f.home ? '홈' : '원정') + '</span><small>' + esc(md(f.date)) + (when ? ' · ' + when : '') + (tight ? ' · <span class="sr-tight">빡빡</span>' : '') + '</small><b>' + esc(f.opp) + '</b><small>'
-        + (r ? r.pos + '위' + (r.pos === size ? ' · 꼴찌' : '') : esc(f.comp || '컵')) + ((f.meetings || [])[0] ? ' · 지난 맞대결 ' + f.meetings[0].gf + '-' + f.meetings[0].ga : '') + '</small>'
-        + (lv ? '<div class="sr-lv l' + lv + '"><i></i><i></i><i></i><i></i><i></i></div><div class="sr-lvt">' + LV[lv] + '</div>' : '<div class="sr-lvt" style="margin-top:9px">컵 경기 · 순위 없음</div>') + '</div>';
+      var tight = i > 0 && gap != null && gap > 0 && gap <= 3, last = rows(f.meetings).find(scored);
+      return '<div class="sr-c' + (i === 0 ? ' now' : '') + '"><span class="sr-ha' + (f.home ? ' h' : '') + '">' + venue(f) + '</span><small>' + esc(md(f.date)) + (when ? ' · ' + when : '') + (tight ? ' · <span class="sr-tight">빡빡</span>' : '') + '</small><b>' + esc(f.opp || '상대 미정') + '</b><small>'
+        + (r ? r.pos + '위' + (r.pos === size ? ' · 최하위' : '') : esc(f.comp || (league ? d.division : '') || '대회 미정')) + (last ? ' · 지난 맞대결 ' + last.gf + '-' + last.ga : '') + '</small>'
+        + (lv ? '<div class="sr-lv l' + lv + '"><i></i><i></i><i></i><i></i><i></i></div><div class="sr-lvt">' + LV[lv] + '</div>' : '<div class="sr-lvt" style="margin-top:9px">' + note + '</div>') + '</div>';
     }).join('') + '</div></div>';
   }
 
   function strip(d) {
-    var rc = (d.recent || []).slice(0, 8); if (!rc.length) return '';
+    var rc = rows(d.recent).filter(g => scored(g) && /^[WDL]$/.test(g.res)).slice(0, 8); if (!rc.length) return '';
     var w = 0, dr = 0, l = 0, gf = 0, ga = 0; rc.forEach(function (g) { if (g.res === 'W') w++; else if (g.res === 'L') l++; else dr++; gf += +g.gf || 0; ga += +g.ga || 0; });
     var run = 0, rr = rc[0] && rc[0].res; for (var i = 0; i < rc.length && rc[i].res === rr; i++) run++;
     var runT = run >= 2 ? (rr === 'W' ? run + '연승 중' : rr === 'L' ? run + '연패 중' : run + '경기 연속 무') : '';
     return '<div><h4>최근 결과<small>왼쪽이 오래된 경기 · 맨 오른쪽이 지난 경기</small></h4><div class="sr-rs">' + rc.slice().reverse().map(function (g) {
-      return '<div class="sr-r ' + esc(g.res || 'D') + '"><em>' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + '</em><b>' + esc(g.gf) + '-' + esc(g.ga) + '</b><span>' + esc(g.opp) + '</span><small>' + esc(md(g.date)) + ' · ' + (g.home ? '홈' : '원정') + '</small></div>';
+      return '<div class="sr-r ' + esc(g.res) + '"><em>' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + '</em><b>' + esc(g.gf) + '-' + esc(g.ga) + '</b><span>' + esc(g.opp || '상대 미확인') + '</span><small>' + esc(md(g.date)) + ' · ' + venue(g) + '</small></div>';
     }).join('') + '</div><p class="sr-sum">최근 ' + rc.length + '경기 <b>' + w + '승 ' + dr + '무 ' + l + '패</b> · ' + gf + '득 ' + ga + '실' + (runT ? ' · <b>' + runT + '</b>' : '') + '</p></div>';
   }
 
   function nums(d) {
-    var T = (d.table || []).filter(Boolean), me = T.filter(function (r) { return r.mine; })[0], st = d.status || {}; if (!me && st.position == null) return '';
-    var pos = me ? me.pos : st.position, size = T.length || st.size, pts = me ? me.points : st.points, pl = me ? me.played : st.played;
+    var T = rows(d.table).filter(r => Number.isInteger(r.pos) && r.pos > 0 && Number.isInteger(r.points) && r.team);
+    var me = T.find(r => r.mine), st = d.status || {};
+    if (/^(pre|preseason)$/.test(d.phase) || (!me && !(st.position > 0 && Number.isInteger(st.points)))) return '';
+    var pos = me ? me.pos : st.position, size = st.size || T.length, pts = me ? me.points : st.points, pl = me ? me.played : st.played;
     var won = me ? me.won : st.won, drn = me ? me.drawn : st.drawn, lost = me ? me.lost : st.lost, gf = me ? me.gf : st.goalsFor, ga = me ? me.ga : st.goalsAgainst;
-    var gap = '', gapS = '';
-    if (me && T.length > 1) { var sorted = T.slice().sort(function (a, b) { return a.pos - b.pos; }); if (pos === 1) { var two = sorted[1]; gap = (pts - two.points >= 0 ? '+' : '') + (pts - two.points) + '점'; gapS = '2위 ' + two.team + '와'; } else { var top = sorted[0]; gap = (pts - top.points) + '점'; gapS = '선두 ' + top.team + '와'; } }
+    var gap = '', gapS = '', stat = x => Number.isInteger(x) ? x : '–';
+    var rival = me && T.find(t => t.pos === (pos === 1 ? 2 : 1));
+    if (rival) { gap = (pts > rival.points ? '+' : '') + (pts-rival.points) + '점'; gapS = (pos === 1 ? '2위 ' : '선두 ') + rival.team + '와'; }
     var n = function (k, v, sub) { return '<div class="sr-n"><small>' + k + '</small><b>' + v + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</div>'; };
     return '<div><h4>시즌 숫자판<small>리그 순위표 그대로</small></h4><div class="sr-nums">'
-      + n('순위', esc(pos) + '위', size ? size + '팀 중' : '') + n('승점', esc(pts), pl ? '경기당 ' + (pts / pl).toFixed(2) : '') + n('승 · 무 · 패', esc(won) + '-' + esc(drn) + '-' + esc(lost), pl ? pl + '경기' : '')
-      + n('득점 · 실점', esc(gf) + ' : ' + esc(ga), gf != null && ga != null ? '득실 ' + (gf - ga > 0 ? '+' : '') + (gf - ga) : '') + (gap ? n('승점 차', gap, esc(gapS)) : '') + (st.remaining != null ? n('남은 리그 경기', st.remaining, '') : '')
+      + n('순위', stat(pos) + '위', size ? stat(size) + '팀 중' : '') + n('승점', stat(pts), Number.isInteger(pl) && pl > 0 ? '경기당 ' + (pts / pl).toFixed(2) : '') + n('승 · 무 · 패', stat(won) + '-' + stat(drn) + '-' + stat(lost), pl ? stat(pl) + '경기' : '')
+      + n('득점 · 실점', stat(gf) + ' : ' + stat(ga), Number.isInteger(gf) && Number.isInteger(ga) ? '득실 ' + (gf - ga > 0 ? '+' : '') + (gf - ga) : '') + (gap ? n('승점 차', gap, esc(gapS)) : '') + (st.remaining != null ? n('남은 리그 경기', stat(st.remaining), '') : '')
       + '</div></div>';
   }
 

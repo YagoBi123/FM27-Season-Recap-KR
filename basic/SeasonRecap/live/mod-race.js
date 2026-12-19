@@ -18,13 +18,14 @@
     if (/^(preseason|pre)$/.test(d.phase) || mine.length !== 1 || !count(st.remaining) || !count(mine[0].played) || !mine[0].played ||
         (st.played != null && st.played !== mine[0].played))
       return hold('우리 팀의 리그 경기 수를 확인할 수 없어요.');
-    var total = mine[0].played + st.remaining, byName = new Map(), rows = [], slots = 0, up = false, me;
+    var total = mine[0].played + st.remaining, byName = new Map(), rows = [], slots = 0, up = false, adjusted = false, me;
     for (var r of table) {
       if (!r || r.pos !== rows.length + 1 || typeof r.team !== 'string' || !r.team.trim() || byName.has(r.team.trim()))
         return hold('순위표에서 구단을 구분할 수 없어요.');
-      if (!count(r.played) || !r.played || r.played > total || !count(r.points) || !count(r.won) || !count(r.drawn) ||
+      if (!count(r.played) || !r.played || r.played > total || !Number.isSafeInteger(r.points) || !count(r.won) || !count(r.drawn) ||
           !count(r.lost) || r.played !== r.won + r.drawn + r.lost|| r.points > 3 * r.won + r.drawn)
         return hold('경기 수와 승점을 확인할 수 없어요.');
+      if (r.points < 3 * r.won + r.drawn) adjusted = true;
       if (r.zone === 'champion' || r.zone === 'up') {
         slots++;
         if (r.zone === 'up') up = true;
@@ -36,13 +37,29 @@
       byName.set(r.team.trim(), row);
       rows.push(row);
     }
-    if (!slots || slots >= rows.length) return hold('우승·승격 기준이 아직 없어요.');
-    if (fx == null) fx = (Array.isArray(d.next) ? d.next : []).filter(g => g && g.league !== false);
+    // Choose the target from the unmodified standings so a pinned scenario and a new one use the same cut.
+    var po = table.findIndex(x => x.zone === 'playoff'), down = table.findIndex(x => x.zone === 'down');
+    var upper = slots > 0 && po === slots && !table.some(x => /^europe/.test(x.zone));
+    var goal = up || upper ? '자동 승격' : '우승', others = rows.filter(x => x !== me);
+    var stay = down;
+    if (!upper) while (stay > 0 && table[stay - 1].zone === 'playoff') stay--;
+    var blocked = !slots || others.filter(x => x.points > me.points + 3 * me.rem).length >= slots;
+    if (blocked && stay > 0 && table.slice(down).every(x => x.zone === 'down') &&
+        (me.pos > stay || others.filter(x => x.points + 3 * x.rem >= me.points).length >= stay)) {
+      slots = stay;
+      goal = stay === down ? '잔류' : '승강 플레이오프 회피';
+    } else if (blocked && upper) {
+      while (table[slots]?.zone === 'playoff') slots++;
+      goal = '플레이오프 진출';
+    }
+    if (!slots || slots >= rows.length) return hold('순위표에서 목표 순위를 확인할 수 없어요.');
+    if (fx == null) fx = (Array.isArray(d.next) ? d.next : []).filter(g => g && g.league !== false && !g.friendly &&
+      !g.playoff && !g.playOff && !/플레이오프|승강전|play[ -]?off/i.test([g.stage,g.comp].join(' ')));
     var uncertain = '잔여 일정과 순위표에서 맞대결을 확인할 수 없어요.';
     if (!Array.isArray(fx) || fx.length > st.remaining) return hold(uncertain);
     var days = new Set(), scheduled = new Map(), games = [];
     for (var g of fx) {
-      var day = String(g && g.date || '').slice(0, 10), opp = g && byName.get(g.opp);
+      var day = String(g && g.date || '').slice(0, 10), opp = g && byName.get(String(g.opp || '').trim());
       if (!opp || opp === me || g.league === false || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0,10) !== day || days.has(day) ||
           (g.logo > 0 && opp.logo > 0 && g.logo !== opp.logo) || (d.gameDate && day < String(d.gameDate).slice(0, 10)))
         return hold(uncertain);
@@ -68,12 +85,16 @@
     var floors = rivals.map(x => x.min).sort((a, b) => b - a);
     var state = me.min > cut ? 'safe' : me.max < floors[slots - 1] ? 'out' :
       (me.min === cut && me.rem === 0) || me.max === floors[slots - 1] ? 'tie' : 'open';
-    return { ok: true, state: state, slots: slots, goal: up ? '자동 승격' : '우승', me: me,
-      rows: rows, rivals: rivals, rank: rank, games: games, cut: cut };
+    var official = !!(d.seasonComplete || d.phase === 'review') && !games.length && rows.every(x => !x.rem);
+    if (official) { rank = me.pos; state = rank <= slots ? 'safe' : 'out'; }
+    var start = Math.max(0, slots - 2), near = rivals.slice(start, start + 4);
+    return { ok: true, state: state, slots: slots, goal: goal, me: me, adjusted: adjusted,
+      rows: rows, rivals: rivals, near: near, rank: rank, games: games, cut: cut, official: official };
   }
 
   function summary(p) {
     var m = p.me, first = p.rivals[0];
+    if (p.official) return '최종 순위표에서 우리 팀은 승점 ' + m.points + '점으로 ' + m.pos + '위예요.';
     if (p.state === 'safe') {
       if (p.rank === 1) return '다른 팀의 최대 승점보다 높아 1위예요.';
       if (p.rank === 2 && first.rem && first.max === m.min + 1)
@@ -101,15 +122,16 @@
   }
   function points(p) { return p.me.min + (p.me.rem ? '–' + p.me.max : '') + '점'; }
   function verdict(p) {
+    if (p.official) return '최종 순위 ' + p.rank + '위';
     return p.state === 'safe' ? '승점 기준 ' + p.rank + '위 이내' : p.state === 'tie' ? '동률 가능 · 판정 보류' :
       p.state === 'out' ? p.slots + '위 진입 불가' : '다른 결과 확인 필요';
   }
   function panel(p, label, top) {
     var games = p.games.map(g => '<div class="r71-match"><span>' + g.day.slice(5).replace('-', '.') + '</span><b>' +
       esc(g.team) + '</b><strong class="r71-' + g.result + '">' + labels[g.result] + '</strong></div>').join('');
-    var bars = p.rivals.slice(0, Math.max(2, p.slots)).sort((a, b) => a.pos - b.pos).map(x =>
+    var bars = p.near.slice(0, 2).sort((a, b) => a.pos - b.pos).map(x =>
       '<div class="r71-bar"><span>' + esc(x.team) + ' 최대 <b>' + x.max + '점</b></span><i><i style="width:' +
-      (100 * x.max / top).toFixed(2) + '%"></i></i></div>').join('');
+      (100 * Math.max(0, x.max) / top).toFixed(2) + '%"></i></i></div>').join('');
     return '<div class="r71-plan r71-' + p.state + '"><div class="r71-lead"><div class="r71-cap"><b>' + record(p) + '</b>' + label +
       '</div><strong class="r71-points">' + points(p) + '</strong><b>' + verdict(p) + '</b></div>' +
       (games ? '<div class="r71-games">' + games + '</div>' : '') + '<div class="r71-bars">' + bars + '</div></div>';
@@ -134,8 +156,9 @@
       (saved ? '고정 해제' : '이 가정 고정') + '</button>' : '';
     return '<div class="d8r"><div class="r71-head"><h4>' + p.goal + ' 경우의 수</h4>' + pin +
       '<button type="button" data-r71="why" aria-expanded="' + !!wi.why + '">' + (wi.why ? '비교로 돌아가기' : '왜? · 계산 근거') +
-      '</button></div><div class="r71-note">순위표 기준 ' + p.slots + '자리 · 승 3점 / 무 1점 / 패 0점 · ' +
-      (p.games.length ? '맞대결 ' + p.games.length + '경기를 양쪽에 반영했어요.' : '위에서 승·무·패를 골라 두 가정을 비교해 보세요.') +
+      '</button></div><div class="r71-note">순위표 기준 ' + p.slots + '위 이내 · 승 3점 / 무 1점 / 패 0점 · ' +
+      (p.games.length ? '맞대결 ' + p.games.length + '경기를 양쪽에 반영했어요.' : !p.me.rem ? '우리 팀의 리그 일정이 끝났어요.' : '위에서 승·무·패를 골라 두 가정을 비교해 보세요.') +
+      (p.adjusted ? ' 승·무 기록과 다른 승점은 순위표에 나온 값을 썼어요.' : '') +
       '</div><div role="status">' + (wi.why ? '<b>현재 가정 · ' + record(p) + ' · ' + points(p) + ' · ' + verdict(p) + '</b>' + explain(p, saved) :
       '<div class="r71-grid' + (saved ? ' pair' : '') + '">' + (saved ? panel(saved, '고정한 가정', top) : '') + panel(p, '현재 가정', top) + '</div>') +
       '<div class="r71-line">' + esc(summary(p)) + '</div></div><div class="r71-note">다른 팀끼리의 대진은 제외하고 각 팀의 최대 승점을 따로 계산해요. 실제 순위는 달라질 수 있어요.</div></div>';
