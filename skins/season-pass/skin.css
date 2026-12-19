@@ -1,0 +1,471 @@
+/* 시즌 패스 · 판지, 인쇄 잉크, 입장권 절취선. 앱에 있던 제목과 숫자만 쓴다. */
+body {
+  --pass-sheet:var(--panel); --pass-soft:var(--soft); --pass-rule:var(--line);
+  --pass-ink:var(--ink); --pass-copy:var(--muted); --pass-press:#12312e; --pass-inverse:#fff5dc;
+  --pass-tan:#4c3527; --pass-tan2:#513d2a; --pass-on:#ffe8bd; --pass-punch:#ffb185;
+  --pass-foam:#afdfce; --pass-wine:#ffafad; --pass-gold:#ffcc7b; --pass-water:#a5d6f2;
+  --pass-round:calc(var(--r, 8px) + 8px); --pass-small:calc(var(--r, 8px) + 2px);
+  --pass-depth:0 2px 0 color-mix(in srgb,var(--line) 62%,transparent),0 5px 12px #071d191a;
+  --pass-seal:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 8px,currentColor 8px 11px,transparent 11px 14px,currentColor 14px 15px,transparent 15px 19px);
+  --pass-ticket:radial-gradient(circle at left var(--pass-cut,45px),transparent 0 8px,#000 9px) left / 51% 100% no-repeat,radial-gradient(circle at right var(--pass-cut,45px),transparent 0 8px,#000 9px) right / 51% 100% no-repeat;
+  --pass-dot:radial-gradient(circle,color-mix(in srgb,currentColor 33%,transparent) 1px,transparent 1.3px) left bottom / 6px 3px repeat-x;
+  font-variant-numeric:tabular-nums lining-nums;
+}
+html[data-theme="black"] body {
+  --pass-press:#0c221d; --pass-tan:#271b11; --pass-tan2:#372817; --pass-on:#ffdfae;
+  --pass-foam:#a1e8ce; --pass-punch:#ffbf91; --pass-wine:#ffafae; --pass-gold:#ffda8d;
+  --pass-depth:0 2px 0 #23362e;
+}
+html[data-theme="light"] body {
+  --pass-press:#133d39; --pass-tan:#ffeeca; --pass-tan2:#ffdea0; --pass-on:#492a17; --pass-punch:#94391f;
+  --pass-foam:#12604f; --pass-wine:#902e46; --pass-gold:#775010; --pass-water:#235e7d;
+  --pass-depth:0 2px 0 #35534b25,0 5px 10px #2940390a;
+}
+body.v6 .g61-surface {
+  --g61-ink:var(--pass-ink); --g61-panel:var(--pass-sheet); --g61-muted:var(--pass-copy); --g61-soft:var(--pass-soft);
+  --g61-line:var(--pass-rule); --g61-radius:var(--pass-round); --g61-a:var(--pass-punch);
+  --g61-g:var(--pass-foam); --g61-r:var(--pass-wine); --g61-b:var(--pass-water);
+}
+/* 위 띠와 매표창. 방 번호와 선택 상태는 원래 요소에 인쇄한다. */
+body.v6 header.top,body.yg5 .y5-bar {
+  background:var(--pass-press)!important; color:var(--pass-inverse)!important;
+  box-shadow:inset 0 -3px 0 #e8a46f,inset 0 -5px 0 #f3ce9c5e!important;
+  border-bottom:0!important;
+}
+body.v6 header.top :is(#club,#sub,.club-name,.brand,.club) { color:var(--pass-inverse)!important; }
+body.v6 header.top :is(button,.ghost,#gameDate,#liveText,.pill) {
+  background:var(--pass-soft)!important; color:var(--pass-ink)!important; border-color:var(--pass-rule)!important;
+  border-radius:var(--pass-small)!important;
+}
+body.v6 aside.side,body.yg5 .y5-nav {
+  background:var(--pass-soft)!important; color:var(--pass-ink);
+  border-right:1px dashed var(--pass-rule)!important;
+}
+body.v6 #v6rooms .sub,body.v6 #v6bar [data-v6tab],body.yg5 .y5-tab {
+  color:var(--pass-ink)!important; border-radius:var(--pass-round)!important;
+  font-weight:650; background:transparent!important; border-color:transparent!important;
+}
+body.v6 #v6rooms .sub small {
+  color:inherit!important; font-weight:800; padding-inline:4px; border-inline-start:1px dashed currentColor;
+  font-variant-numeric:tabular-nums;
+}
+body.v6 #v6rooms .sub.on,body.v6 #v6bar [data-v6tab].on,body.yg5 .y5-tab:is(.on,[aria-selected="true"]) {
+  color:var(--on-acc)!important; background:var(--acc)!important;
+  box-shadow:inset 0 0 0 2px var(--acc),inset 0 0 0 3px color-mix(in srgb,var(--on-acc) 56%,transparent)!important;
+}
+body.v6 #v6bar {background:var(--pass-soft)!important; border:1px dashed var(--pass-rule); border-radius:var(--pass-round)!important}
+body.v6 #v6sidec .v6c,body.v6 #v6alerts {background:var(--pass-sheet)!important;color:var(--pass-ink);border:1px solid var(--pass-rule)!important;border-radius:var(--pass-round)!important}
+body.v6 .v6c .v6c-h {border-bottom:1px dotted var(--pass-rule)}
+body.v6 #v6rooms .sub:hover,body.v6 #v6bar button:hover,body button.ghost:hover,body.yg5 .y5-tab:hover {outline:1px dashed var(--pass-punch);outline-offset:-2px}
+body button:focus-visible,body a:focus-visible,body summary:focus-visible {outline:3px solid var(--pass-punch)!important;outline-offset:1px}
+body button:disabled {border-style:dotted;cursor:not-allowed}
+/* 카드와 새 5방 셸 */
+body.v6 .view .card,body.v6 .g61-panel,body.v6 .view .lr-card,body.v6 .view .lr-bcard,body.yg5 :is(.y5-panel,.y5-card) {
+  border:1px solid var(--pass-rule)!important; border-radius:var(--pass-round)!important;
+  background:var(--pass-sheet)!important; color:var(--pass-ink)!important; box-shadow:var(--pass-depth)!important;
+}
+body.v6 .view .card > h3,body.v6 :is(.g61-head,.lr-hd,.lr-head,.lr-bh,.rt3-h,.dc-h),body.yg5 .y5-head {
+  background:var(--pass-dot),var(--pass-soft)!important; color:var(--pass-ink)!important;
+  border-radius:var(--pass-small) var(--pass-small) 0 0!important; border-bottom:1px dashed var(--pass-rule)!important;
+  padding:6px 10px!important; letter-spacing:.01em; font-weight:800;
+}
+body.v6 .view .card > h3 > small {color:var(--pass-copy)!important}
+body.v6 :is(.kpi,.g61-tile,.g61-chip,.g61-date,.g61-rail,.lr-sub),body.yg5 .y5-kpi {
+  border-radius:var(--pass-small)!important; border-color:var(--pass-rule)!important;
+}
+body.v6 :is(.kpi,.g61-tile),body.yg5 .y5-kpi {
+  background:var(--pass-soft)!important; color:var(--pass-ink); border-inline-start:2px dotted var(--pass-rule)!important;
+}
+body.v6 :is(.num,.kpi strong,.g61-tile strong,.lr-big,.lr-num,.g61-head > i,.pw2-num),body.yg5 .y5-kpi strong {
+  font-variant-numeric:tabular-nums lining-nums; font-feature-settings:"tnum"; letter-spacing:.015em; font-weight:800;
+}
+body.v6 :is(.g61-head > i,.hh-c h4 > i,.g61-tag,.lr-tag,.yz-chip,.ch-pl),body.yg5 .y5-tag {
+  border:1px solid currentColor!important;border-radius:var(--pass-small)!important;
+  outline:1px dotted color-mix(in srgb,currentColor 42%,transparent);outline-offset:-3px;
+}
+body.v6 :is(.g61-spark,.lr-spark,.yu5-spark) polyline,body.yg5 .y5-chart polyline {
+  stroke:var(--pass-punch)!important; stroke-width:2.2!important; stroke-linecap:round; stroke-linejoin:round;stroke-dasharray:1 4;
+}
+body.v6 :is(.g61-spark,.lr-spark,.yu5-spark) circle,body.yg5 .y5-chart circle {
+  fill:var(--pass-sheet); stroke:var(--pass-punch);stroke-width:2.2;
+}
+body.v6 :is(.g61-ring,.g61-heat,.yu5-ring) {outline:1px dotted var(--pass-foam);outline-offset:3px}
+body.v6 :is(.g61-meter,.lr-bar,.g61-bars,.yu5-bar,.ht-bar),body.yg5 .y5-chart .y5-meter {
+  border-radius:var(--pass-round)!important; box-shadow:inset 0 0 0 1px var(--pass-rule);
+}
+body.v6 :is(.g61-meter,.lr-bar,.yu5-bar,.ht-bar)>i {border-radius:var(--pass-round)!important;box-shadow:inset 0 -2px 0 #142f302e}
+body.v6 #main :is(.squad,.fmt,.ltable,.ch-tb,.data,.stat,.yu5-table,.tbl) th,
+body.v6 #main .view .card > table th,body.yg5 table th {
+  color:var(--pass-foam)!important; background:var(--pass-soft)!important; border-bottom:2px double var(--pass-rule)!important; font-weight:800;
+}
+body.v6 #main :is(.squad,.fmt,.ltable,.ch-tb,.data,.stat,.yu5-table,.tbl) td,
+body.v6 #main .view .card > table td,body.yg5 table td {
+  border-bottom:1px dotted var(--pass-rule)!important; font-variant-numeric:tabular-nums;
+}
+body.v6 #main :is(.squad,.fmt,.ltable,.ch-tb,.yu5-table) td.num,body.yg5 table td.num {
+  background:color-mix(in srgb,var(--pass-soft) 58%,transparent);font-weight:750;
+}
+body.v6 #main :is(.squad,.fmt,.ltable,.ch-tb,.yu5-table) tr:hover td,body.yg5 table tr:hover td {background-color:var(--pass-soft)!important}
+body.v6 :is(button.ghost,.seg,.seg button,.st-opt button,.hp-it,.st-link,.yf-it,.st-cg,.co-box,.g61-to),body.yg5 button {
+  border-radius:var(--pass-small)!important; border-color:var(--pass-rule);
+}
+body.v6 .seg button.on,body.v6 .ach-tabs button.on,body.v6 .segs button.on,body.v6 .sv-nav button.on {
+  background:var(--acc)!important; color:var(--on-acc)!important; box-shadow:inset 0 0 0 2px var(--acc),inset 0 0 0 3px color-mix(in srgb,var(--on-acc) 55%,transparent)!important;
+}
+body.v6 :is(.empty,.g61-empty,.xf-empty,.ch-none,.ht-none,.ys-empty,.pw2-empty,.yf-empty,.st-empty),body.yg5 .y5-empty {
+  color:var(--pass-copy)!important; background:var(--pass-soft)!important; border:1px dashed var(--pass-rule)!important; border-radius:var(--pass-round)!important;
+}
+/* 실물 입장권처럼 왼쪽은 연속된 세 칸, 오른쪽은 기존 순서대로 읽는다. */
+body.v6 #view-now .hh.hh {
+  background:transparent!important; border:0!important; border-radius:var(--pass-round)!important;
+  box-shadow:none!important; padding:0!important; gap:0!important;
+}
+body.v6 #view-now .hh .hh-c {
+  background:var(--pass-sheet)!important; color:var(--pass-ink)!important;
+  border:1px dashed var(--pass-rule)!important; border-radius:var(--pass-round)!important;
+}
+body.v6 #view-now .hh .hh-m {
+  background:linear-gradient(100deg,var(--pass-tan),var(--pass-tan2))!important; color:var(--pass-on)!important;
+}
+body.v6 #view-now .hh .hh-c h4 {
+  background:transparent!important;color:var(--pass-punch)!important;border-bottom:1px dashed var(--pass-rule)!important;
+}
+body.v6 #view-now .hh .hh-m :is(h4,.hh-vs,.hh-tm,.hh-vs b,.hh-vs small,.hh-tm b,.hh-tm small,.hh-all,.ef-stale,.ef-fresh) {
+  color:var(--pass-on)!important; background:transparent!important;
+}
+body.v6 #view-now .hh .hh-c h4 i { color:inherit!important;background:transparent!important; border-radius:50%!important; }
+body.v6 #view-now .hh .hh-a {border-radius:var(--pass-small)!important;border-bottom:1px dotted var(--pass-rule)!important}
+body.v6 #view-now .hh .hh-n .hh-a.hh-pri,body.v6 #view-now .hh .hh-n .hh-pri :is(b,span,small) {
+  background:var(--acc)!important; color:var(--on-acc)!important;
+}
+body.v6 #view-now .lr-mast {
+  background:var(--pass-press)!important; color:var(--pass-inverse)!important;
+  border-radius:var(--pass-round)!important; border:1px solid var(--pass-rule)!important;
+}
+body.v6 #view-now .lr-mast :is(.lr-id,small,span,b) {color:var(--pass-inverse)!important}
+body.v6 #view-now .lr-mast::after {content:"";display:inline-block;flex:0 0 54px;height:23px;background:var(--pass-seal)!important}
+body.v6 #view-now :is(.lr-form,.g61-form) b {color:#fff!important;background:#465b56!important;border-radius:var(--pass-small)!important}
+body.v6 #view-now :is(.lr-form,.g61-form) b[title="승"] {background:#185a4d!important}
+body.v6 #view-now :is(.lr-form,.g61-form) b[title="패"] {background:#813448!important}
+body.v6 #view-now :is(.lr-card,.g61-panel,.lr-bcard) {mask:var(--pass-ticket)}
+@media (min-width:1650px) {
+  body.v6:not(.yl) #main #view-now.on:has(> .hh):has(> .g61-now):has(> .lr-desk) {
+    display:grid!important;grid-template-columns:minmax(0,33%) minmax(0,1fr)!important;
+    gap:14px!important;align-items:start!important;
+  }
+  body.v6:not(.yl) #main #view-now.on:has(> .g61-now):has(> .lr-desk) > .hh.hh {
+    grid-column:1;grid-row:1/4;display:grid!important;grid-template-columns:1fr!important;
+    grid-template-rows:auto auto 1fr;align-self:stretch!important; margin:0!important;
+  }
+  body.v6:not(.yl) #main #view-now:has(> .g61-now):has(> .lr-desk) > .hh.hh .hh-c {
+    grid-column:1!important; grid-row:auto!important; padding:14px 22px!important;
+    border-top:0!important;border-inline:0!important;border-bottom:2px dashed var(--pass-rule)!important;
+    mask:radial-gradient(circle at left bottom,transparent 0 12px,#000 13px) left / 51% 100% no-repeat,radial-gradient(circle at right bottom,transparent 0 12px,#000 13px) right / 51% 100% no-repeat;
+  }
+  body.v6:not(.yl) #main #view-now:has(> .g61-now):has(> .lr-desk) > .hh.hh .hh-m .hh-tm b {font-size:19px!important}
+  body.v6:not(.yl) #main #view-now:has(> .g61-now):has(> .lr-desk) > .g61-now {grid-column:2; grid-row:1; margin:0!important}
+  body.v6:not(.yl) #main #view-now:has(> .g61-now):has(> .lr-desk) > .g61-now .g61-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+  body.v6:not(.yl) #main #view-now:has(> .g61-now):has(> .lr-desk) > .lr-desk {display:contents!important}
+  body.v6:not(.yl) #main #view-now:has(> .g61-now):has(> .lr-desk) .lr-mast {grid-column:2; grid-row:2; flex-wrap:wrap!important; margin:0!important;gap:8px!important}
+  body.v6:not(.yl) #main #view-now:has(> .g61-now):has(> .lr-desk) .lr-grid.lr-n4 {grid-column:2; grid-row:3; grid-template-columns:1fr 1fr!important;gap:12px!important;margin:0!important}
+  body.v6:not(.yl) #main #view-now :is(.lr-boards,.gx7-aux,.now3,.chh) {grid-column:1/-1}
+  body.v6:not(.yl) #main #view-now .g61-head {flex-wrap:wrap}
+}
+
+/* 별도 창의 프레임. 상점 상품과 카드 그림의 내용은 원래 색을 쓴다. */
+body :is(.st-box,.tw-box,.hp-box,.yf-box,.pc-box,.cc-box,.co-set,.ht-pop,.ovk,.overlay-card,.drawer-card,.ov-undo,.fb-box,.v6tour-box,.ah-box,.yf-list),
+body #toasts .toast {
+  background:var(--pass-sheet)!important;color:var(--pass-ink)!important;
+  border-radius:var(--pass-round)!important;border:1px solid var(--pass-rule)!important;
+  box-shadow:var(--pass-depth),0 16px 48px #05181445!important;
+}
+body :is(.st-h,.tw-h,.hp-hd,.cc-head,.ht-hd,.st-top,.yf-top,.sv-top,.ovk-h,.cb-kicker,.co-hd,.fb-head,.drawer-head) {
+  background:var(--pass-soft)!important; color:var(--pass-ink)!important; border-bottom:2px dashed var(--pass-rule)!important;
+}
+body :is(.ht-box,.hti-pl,.ht-strip,.hti-keys,.st-card,.sv-card,.pw2-panel,.pw2-stats,.dp-card,.dp-hero,.mdt .mt-card,.mt-block) {
+  background:var(--pass-sheet)!important; border:1px solid var(--pass-rule)!important; border-radius:var(--pass-round)!important;
+  color:var(--pass-ink)!important;box-shadow:var(--pass-depth)!important;
+}
+body :is(.dp-hero,.pw2-panel,.ht-box,.sv-card,.mdt .mt-card) {background-image:var(--pass-dot)!important}
+body :is(.ht-tag,.st-ai,.hp-kick,.cc-kick) {font-weight:800;letter-spacing:.04em}
+body .ht-hd .ht-tag {background:var(--acc)!important;color:var(--on-acc)!important;border:2px double var(--on-acc)!important;border-radius:var(--pass-small)!important}
+body :is(.toast.error,.err-box,.error-card,.st-err,.err-note,.overlay-card) {border:2px dashed var(--pass-wine)!important; border-radius:var(--pass-round)!important}
+body #ys2 .ys2-frame,body #ysk-shop .ys2-frame {border:2px solid var(--pass-rule)!important;border-radius:var(--pass-round)!important;box-shadow:var(--pass-depth)!important}
+body #ys2 .ys2-head,body #ysk-shop .ys2-head {background:var(--pass-press)!important;color:var(--pass-inverse)!important;border-bottom:2px dashed #a9bfb1!important}
+body #ys2 :is(.ys2-nav,.ys2-main,.ys2-dialog,.ys2-panel,.ys2-feature,.ys2-receipt-body) {border-radius:var(--pass-round)!important;border-color:var(--pass-rule)!important}
+body #ys2 :is(.ys2-nav,.ys2-crumbs,.ys2-filters,.ys2-tabs) {border-bottom:1px dashed var(--pass-rule)!important}
+body #ys2 :is(.ys2-btn,.ys2-chip) {border-radius:var(--pass-small)!important}
+body #ys2 .ys2-title {background:var(--pass-dot);padding-bottom:6px}
+body #ys2 .ys2-coin {border:1px dashed currentColor!important; border-radius:var(--pass-round)!important; font-variant-numeric:tabular-nums}
+/* FM 경기 창. 좌표, 크기 조절 핸들, 끌기 영역과 닫기 동작에는 손대지 않는다. */
+body #ovRoot :is(.ov-strip,.ov-coach,.ov-fan,.fjm,.fjq,.fjp,.fjc,.ov-rest),body #ovFan .ov-fan,body #ovStrip.ov-strip {
+  border:1px solid var(--pass-rule)!important; border-radius:var(--pass-round)!important;
+  background-color:var(--pass-sheet)!important;color:var(--pass-ink)!important;
+  box-shadow:var(--pass-depth)!important;
+}
+body #ovRoot :is(.ovf-h,.ov-ch,.ov-move,.fjp-h,.fjm-tt,.fjq-tm),body #ovFan .ovf-h {
+  border-bottom:1px dashed var(--pass-rule)!important;
+  background-color:var(--pass-press)!important; color:var(--pass-inverse)!important;
+}
+body #ovRoot :is(.ov-tag,.ovf-chip,.ov-st,.fjq-score,.fjq-bt,.fjc-bt,.fjm-st) {
+  border:1px dashed currentColor!important; border-radius:var(--pass-small)!important;font-variant-numeric:tabular-nums;
+}
+body #ovRoot :is(.ov-cb,.ovf-rl,.ovf-list,.fjq-tx,.fjm-ln) {border-inline-start:2px dotted var(--pass-rule);color:var(--pass-ink)}
+body #ovRoot :is(.ovf-row,.ovf-alrow,.fc-m) {border-bottom:1px dotted var(--pass-rule)}
+body #ovRoot :is(.ov-fan,.ov-strip,.ov-coach,.fjq,.fjm) {background-image:var(--pass-dot)!important}
+body #ovRoot :is(.ovf-pin,.ov-undo,.fjm-x,.fjq-x,.fjc-x,.fjp-x) {border-radius:var(--pass-round)!important;border-color:currentColor!important}
+@media (min-width:1501px) and (max-width:2199px) {
+  body.v6 :is(.g61-head,.g61-row,.hh-c,.lr-card,.lr-mast,.mt-card,.pw2-panel,.st-card,.ht-box,.dc-row,.trl-famr,.lgx-nm,.kpi) small,
+  body.v6 :is(.g61-date,.g61-chip,.lr-id,.lr-tag,.g61-right,.ef-stale,.ef-fresh,.v6st-go,.ach-xg,.pw2-note,.yh-kick,.cc-kick,.st-ai,.hp-kick,.sv-total,.rt3-ft,.ht-tag,.yf-g,.ol-scrapb,.g61-to,.cd-legend-d summary) {font-size:13px!important}
+}
+
+/* 점수 띠와 골 연출은 구매한 상품이 아닌 기본 견본의 틀에만 적용한다. */
+body #ovRoot #gwin.gw-sample .gw-sc,body #ovRoot #gwin.gw-sample .gw-band,
+body #ovRoot .gw-sample .gw-sc,body #ovRoot .gw-sample .gw-band {
+  border:1px solid var(--pass-rule)!important; border-radius:var(--pass-round)!important;
+  background:var(--pass-sheet)!important; color:var(--pass-ink)!important; box-shadow:var(--pass-depth)!important;
+}
+body #ovRoot .gw-sample .gw-band {
+  background:linear-gradient(90deg,var(--pass-tan) 0 19%,var(--pass-sheet) 19%)!important;
+  mask:var(--pass-ticket);
+}
+body #ovRoot .gw-sample .gw-band .gw-tx {color:var(--pass-ink)!important; border-left:2px dashed var(--pass-rule);padding-left:16px}
+body #ovRoot .gw-sample .gw-band .gw-tx :is(.gw-who,.gw-ctx,.gw-mean) {color:var(--pass-ink)!important; text-shadow:none!important}
+body #ovRoot .gw-sample .gw-sc :is(.gw-sn,.gw-scc) {color:var(--pass-ink)!important; text-shadow:none!important}
+body #ovRoot .gw-sample .gw-band .gw-goal {color:var(--pass-punch)!important; text-shadow:none!important; border-bottom:1px dashed var(--pass-rule)}
+body #ovRoot .gw-sample .gw-sc .gw-scc.on,body #ovRoot .gw-sample .gw-band .gw-ctx span {
+  background:var(--pass-press)!important; color:var(--pass-inverse)!important; border-radius:var(--pass-small)!important;
+}
+body #ovRoot.cap .cap-row,body #ovRoot .cap.bsv .cap-row,body #ovRoot #ovChat .ov-coach,body #ovRoot #ovFan .ov-fan,
+body #ovRoot .pn4,body #ovRoot.pp4win,body #ovRoot .pp4win,body #ovRoot yg-pp-four {
+  border-radius:var(--pass-round)!important; border:1px solid var(--pass-rule)!important;
+  background:var(--pass-sheet)!important; color:var(--pass-ink)!important;
+  box-shadow:var(--pass-depth)!important;
+}
+body #ovRoot :is(.gs-mv,.gw-mv,.ov-move,.cap-nm,.ovf-h,.pn4-tag) {
+  background:var(--pass-press)!important; color:var(--pass-inverse)!important; border-bottom:1px dashed #b8d5c8!important;
+  border-radius:var(--pass-small)!important;
+}
+body #ovRoot .pn4-fill {background:var(--pass-soft)!important}
+body #ovRoot .pn4 :is(.pn4-main,.pn4-ctx,.pn4-list),body #ovRoot #ovChat .ov-cb,
+body #ovRoot #ovFan .fc-m,body #ovRoot.cap .cap-bd {
+  color:var(--pass-ink)!important; text-shadow:none!important; background:var(--pass-sheet)!important;
+}
+body #ovRoot .pn4 .pn4-pic {border-left:2px dashed var(--pass-rule)!important}
+body #ovRoot #ovChat .ov-ch,body #ovRoot .ovf-h {padding-inline:6px;border-radius:var(--pass-small)!important}
+body #ovRoot #ovChat .ov-ch,body #ovRoot .ovf-h,body #ovRoot .cap-nm {background:var(--pass-press)!important;color:var(--pass-inverse)!important}
+body #ovRoot #ovChat .ov-ch span,body #ovRoot .ovf-h span,body #ovRoot .ovf-h b {color:var(--pass-inverse)!important}
+body #ovRoot #ovFan .fc-m .fc-t {color:var(--pass-ink)!important}
+body #ovRoot .ovf-grip,body #ovRoot .ovf-pin {color:var(--pass-inverse)!important}
+body #ovRoot #ovHead .ov-move {background-image:var(--pass-dot)!important}
+
+/* 제목과 번호판. 본문·레이아웃을 덮지 않는 인쇄선과 프레임. */
+body.v6 #v6bar .bc-room,body.v6 #v6bar .v6q,body.v6 #v6how button,body.v6 #v6alerts :is(.v6st-go,.nf-n) {
+  background:var(--pass-soft)!important;color:var(--pass-ink)!important;border-color:var(--pass-rule)!important;
+  border-radius:var(--pass-small)!important;clip-path:none!important;
+}
+body.v6 #v6bar .bc-room b,body.v6 #v6bar .bc-room i,body.v6 #v6bar .bc-room span {
+  color:inherit!important; background:transparent!important; font-style:normal!important;
+}
+body.v6 #v6rooms .sub.on svg,body.v6 #v6rooms .sub.on small {color:var(--on-acc)!important}
+body.v6 #v6rooms .sub small {padding-inline:1px}
+body.v6 #v6rooms .sub {gap:6px!important}
+body.v6 #v6rooms .sub span {letter-spacing:-.02em}
+body.v6 .yq-n,body.v6 #yqBell .yq-n,body.v6 .v6c-m {color:white!important;background:#8c3142!important}
+body.v6 #v6alerts .nf-g1,body.v6 #v6alerts .lv-bad b,body.v6 #v6alerts .v6st-who b {color:var(--pass-wine)!important}
+body.v6 #v6alerts .nf-g2,body.v6 #v6alerts .lv-warn b {color:var(--pass-gold)!important}
+body.v6 #main #view-now .hh.hh .hh-c h4,
+body.v6 #main #view-now .hh.hh .hh-c h4 :is(button,span,i) {
+  background:var(--pass-soft)!important; color:var(--pass-ink)!important; border-color:var(--pass-rule)!important;
+  letter-spacing:0; text-shadow:none!important;
+}
+body.v6 #main #view-now .hh.hh .hh-m h4,body.v6 #main #view-now .hh.hh .hh-m h4 :is(button,span,i) {
+  background:var(--pass-tan)!important; color:var(--pass-on)!important;
+}
+body.v6 #main #view-now .hh.hh .hh-c h4 i,body.v6 #main .g61-panel .g61-head>b:first-child {
+  border-radius:50%!important; border:1px solid currentColor!important; padding:2px 4px!important;
+  color:var(--pass-punch)!important;background:transparent!important;
+  font-size:13px!important;line-height:1.2; font-style:normal!important;
+}
+body.v6 #main #view-now .hh.hh .hh-c .hh-fm .W,body.v6 #main .mt-form .mt-W,body.v6 #main .h2h-f .W {
+  color:white!important;background:#165445!important;
+}
+body.v6 #main #view-now .hh.hh .hh-c .hh-fm .D,body.v6 #main .mt-form .mt-D,body.v6 #main .h2h-f .D {
+  color:white!important;background:#40514d!important;
+}
+body.v6 #main #view-now .hh.hh .hh-c .hh-fm .L,body.v6 #main .mt-form .mt-L,body.v6 #main .h2h-f .L {
+  color:white!important;background:#822f46!important;
+}
+body.v6 #main #view-now .lr-sides .lrs-W {color:var(--pass-foam)!important;background:var(--pass-soft)!important}
+body.v6 #main #view-now .lr-sides .lrs-L {color:var(--pass-wine)!important;background:var(--pass-soft)!important}
+body.v6 #main #view-now .lr-sides .lrs-D {color:var(--pass-copy)!important;background:var(--pass-soft)!important}
+body.v6 #main #view-now :is(.lrs-col:last-child .lrs-rate strong,.lrs-col:last-child .lrs-grade b,.lrs-col:last-child .lrs-title) {color:var(--pass-water)!important}
+body.v6 #main #view-now .lr-cap {
+  border-bottom:1px dashed var(--pass-rule)!important;background:var(--pass-soft)!important;
+  border-radius:var(--pass-small) var(--pass-small) 0 0!important;padding:7px 9px!important;
+}
+body.v6 #main .g61-chip,body.v6 .g61-pid .g61-chip {
+  background:var(--pass-soft)!important;color:var(--pass-foam)!important;border:1px dashed currentColor!important;
+}
+body.v6 #main .g61-ring {border-radius:50%!important}
+body.v6 #main :is(.rt.r6,.ls2 .L),body.v6 .as-err {background:var(--pass-soft)!important;color:var(--pass-wine)!important}
+body.v6 #main .mt-day {color:var(--pass-on)!important;background:var(--pass-tan)!important;border:1px dashed currentColor!important;border-radius:var(--pass-round)!important}
+body.v6 #view-game .mt-panel,body.v6 #view-game .mt-hero,body.v6 #view-game .mt-folds details,body.v6 .view :is(.pm-shelf,.pm-lg,.sfa-row,.rc-venue,.nl-board) {
+  background:var(--pass-sheet)!important;color:var(--pass-ink)!important;border:1px solid var(--pass-rule)!important;
+  border-radius:var(--pass-round)!important;box-shadow:var(--pass-depth)!important;
+}
+body.v6 #view-game :is(.mt-hero,.mt-panel),body.v6 .g61-player .g61-panel {mask:var(--pass-ticket)}
+body.v6 #view-game .mt-title,body.v6 #view-game .mt-top,body.v6 #view-game .mt-folds summary {
+  background:var(--pass-soft)!important;border-bottom:1px dashed var(--pass-rule)!important;
+  color:var(--pass-ink)!important;border-radius:var(--pass-small)!important;
+}
+body.v6 .ht-pop :is(.hti-ver,.hti-lg,.ht-mu,.hti-note,.hti-note p,.hti-note span,.hti-t2,.hti-tr,.ht-none,.ht-strip span,.ftk-b span,.ht-leg span,.fti-sl span,.hti-keys span,.hti-keys small) {
+  color:var(--pass-ink)!important; background-color:var(--pass-soft)!important;
+}
+/* 선수 프로필은 좌측 입장권과 시즌별 내역을 절취선으로 나눈다. */
+body.v6 #drawer #drawerCard .dp-hero {
+  background:linear-gradient(120deg,var(--pass-tan),var(--pass-tan2))!important;
+  color:var(--pass-on)!important; border:1px solid var(--pass-rule)!important;
+  border-bottom:2px dashed var(--pass-on)!important; border-radius:var(--pass-round)!important;
+  mask:radial-gradient(circle at left 55%,transparent 0 9px,#000 10px) left / 51% 100% no-repeat,radial-gradient(circle at right 55%,transparent 0 9px,#000 10px) right / 51% 100% no-repeat;
+}
+body.v6 #drawer #drawerCard .dp-hero :is(h2,small,dl,dt,dd,.tag) {color:var(--pass-on)!important}
+body.v6 #drawer #drawerCard .dp-hero .pd-face {border:3px double var(--pass-on);border-radius:var(--pass-round)!important}
+body.v6 #drawer #drawerCard .dp-hero .dp-no {
+  color:var(--pass-on)!important; -webkit-text-stroke:0!important; opacity:1!important;
+  border:3px double currentColor!important;border-radius:var(--pass-round)!important;
+  transform:rotate(-5deg);padding:2px 7px; font-weight:850!important;
+}
+body.v6 #drawer #drawerCard .pw2-panel {mask:var(--pass-ticket); border-radius:var(--pass-round)!important}
+body.v6 #drawer #drawerCard .pw2-head,body.v6 #drawer .pw2-fold summary {
+  background:var(--pass-soft)!important;color:var(--pass-ink)!important;
+  border-bottom:1px dashed var(--pass-rule)!important;padding:8px 10px;border-radius:var(--pass-small)!important;
+}
+body.v6 #drawer #drawerCard .pw2-month,body.v6 #drawer #drawerCard .pw2-rank {border-top:1px dotted var(--pass-rule)!important}
+body.v6 #drawer #drawerCard .pw2-fold {border:1px solid var(--pass-rule)!important;border-radius:var(--pass-round)!important}
+body.v6 #drawer #drawerCard .pw2-stats {border:0!important;box-shadow:none!important;background:transparent!important}
+/* 상점의 매표 창구와 물품 바깥 영수증. 상품 미리보기의 고유 배색과 아트에는 닿지 않는다. */
+body #ys2 .ys2-frame {background:var(--pass-soft)!important}
+body #ys2 .ys2-nav,body #ys2 .ys2-home {
+  --paper:var(--pass-ink);--rule:var(--pass-rule);--plate:var(--pass-sheet);--sub:var(--pass-copy);
+  --gold:var(--pass-punch);--mint:var(--pass-foam);--stroke:1px solid var(--pass-rule);
+  background:var(--pass-soft)!important; color:var(--pass-ink)!important;
+}
+body #ys2 .ys2-main:has(.ys2-home) {background:var(--pass-soft)!important;color:var(--pass-ink)!important}
+body #ys2 .ys2-nav {border-inline-end:2px dashed var(--pass-rule)!important}
+body #ys2 .ys2-nav .ys2-club {background:var(--pass-tan)!important; color:var(--pass-on)!important; border:1px dashed var(--pass-on)!important;border-radius:var(--pass-round)!important}
+body #ys2 .ys2-nav .ys2-club span {color:inherit!important}
+body #ys2 .ys2-nav .ys2-navbtn {color:var(--pass-ink)!important;border-radius:var(--pass-round)!important}
+body #ys2 .ys2-nav .ys2-navbtn:is([aria-current=page],:hover) {background:var(--acc)!important;color:var(--on-acc)!important}
+body #ys2 .ys2-nav .ys2-navbtn:is([aria-current=page],:hover) svg {color:inherit!important}
+body #ys2 .ys2-home .ys2-title {color:var(--pass-ink)!important}
+body #ys2 .ys2-home :is(.ys2-panel,.ys2-pick,.ys2-season) {
+  background:var(--pass-sheet)!important;color:var(--pass-ink)!important; border:1px solid var(--pass-rule)!important;
+  border-radius:var(--pass-round)!important; box-shadow:var(--pass-depth)!important;
+}
+body #ys2 .ys2-home .ys2-pick {border-bottom:2px dashed var(--pass-rule)!important;mask:radial-gradient(circle at left 64%,transparent 0 9px,#000 10px) left / 51% 100% no-repeat,radial-gradient(circle at right 64%,transparent 0 9px,#000 10px) right / 51% 100% no-repeat}
+body #ys2 .ys2-home .ys2-pick .ys2-flex {border-top:1px dashed var(--pass-rule)!important}
+body #ys2 .ys2-home .ys2-hero,body #ys2 .ys2-home .ys2-art {--gold:#ffbc52;--paper:#f4f5f3;--sub:#b7bec4;--mint:#80d9ba;color:#f4f5f3}
+body #ys2 .ys2-home :is(.ys2-nowrow,.ys2-season) {border-top:2px dashed var(--pass-rule)!important}
+body #ys2 .ys2-home .ys2-nowrow.ys2-suggest strong {background:var(--pass-press)!important;color:var(--pass-inverse)!important}
+body #ys2 .ys2-home .ys2-chip {background:var(--pass-tan)!important;color:var(--pass-on)!important}
+body #ys2 .ys2-home .ys2-season::before {content:"";display:inline-block;flex:0 0 44px;height:24px;background:var(--pass-seal)}
+@media(min-width:1501px) and (max-width:2199px) {
+  body.v6 #sub,body.v6 header.top :is(#gameDate,kbd,.yq-n),body.v6 #v6rooms .sub small,
+  body.v6 #v6sidec :is(.v6c-h,.v6c-sub,.v6c-cp,.v6c-op,.v6c-m,.v6c-bd0 small,.warn,.up,.dn),
+  body.v6 #v6how :is(span,b,button),body.v6 #v6alerts :is(.nf-chip,.nf-n,.nf-g1,.nf-g2,.v6st-go),
+  body.v6 #drawerCard :is(.cmp-add2,.dp-hero small,.dp-hero .tag,.pw2-fold summary span,.pw2-head small),
+  body.v6 :is(.ht-none,.hti-ver,.hti-lg,.ht-mu,.hti-note,.ht-pop h5,.ht-pop p,.ht-pop small,.sv-kicker,.yf-n,.st-ov kbd,.yf-ov kbd,.st-opt small,.sv-card small) {font-size:13px!important}
+}
+
+body #ys2 .ys2-home :is(.ys2-heart,.ys2-eye) {color:white!important;background:#112c29!important}
+body #ys2 .ys2-home .ys2-heart[aria-pressed=true] {color:#ffe1a9!important;background:#733249!important}
+body.yg5 :is(.y5-panel,.y5-card) {mask:var(--pass-ticket)}
+body.yg5 :is(.y5-shirt,.y5-tag) {background:var(--pass-tan)!important;color:var(--pass-on)!important;border:3px double currentColor!important;border-radius:var(--pass-round)!important}
+body.yg5 .y5-kpi strong {color:var(--pass-punch)}
+body.v6 #main .view :is(.g61-meter,.g61-rail,.lrs-meter) {border-radius:var(--pass-round)!important}
+body.v6 #main .view :is(.g61-meter,.g61-rail,.lrs-meter)>i {border-radius:var(--pass-round)!important}
+body.v6 #view-now .hh .hh-m .hh-bx {border-radius:var(--pass-round)!important}
+body.v6 #view-now .hh .hh-m .hh-bx :is(b,span,small) {color:var(--pass-on)}
+body.v6 #drawerCard .dp-hero .dp-no,body.v6 #main .g61-head > b:first-child,body.v6 .ys2-coin,body.v6 #main .lr-mast .lr-id {font-variant-numeric:tabular-nums lining-nums}
+
+/* 겹쳐 쓰는 FM 창에서는 기본 기기 색을 이어받지 않고 잉크와 바탕을 한 쌍으로 고정한다. */
+body #ovRoot.gwin .gw.gw-sample .gw-sc,body #ovRoot.gwin .gw.gw-sample .gw-sc :is(.gw-scc,.gw-sn,span,b) {
+  color:var(--pass-inverse)!important; background:var(--pass-press)!important;text-shadow:none!important;
+}
+body #ovRoot.gwin .gw.gw-sample .gw-sc .gw-sn b.on {color:#322008!important;background:#ffdb99!important}
+body #ovRoot.gwin .gw.gw-sample .gw-band .gw-ctx :is(i,b,small,em,span),
+body #ovRoot.gwin .gw.gw-sample .gw-band .gw-who :is(em,span) {color:var(--pass-ink)!important;background:var(--pass-sheet)!important; text-shadow:none!important}
+body #ovRoot.gwin .gw.gw-sample .gw-band .gw-who .gw-mean {color:#351e09!important;background:#ffdb99!important}
+body #ovRoot #ovChat .ov-coach .ov-cb :is(p,p span,.ov-chips,.ov-chips span),
+body #ovRoot #ovFan .ov-fan .fc-m .fc-n {color:var(--pass-ink)!important; background:var(--pass-sheet)!important;text-shadow:none!important;opacity:1!important}
+body #ovRoot #ovChat .ov-coach .ov-cb .ov-ch :is(b,i,small) {color:var(--pass-inverse)!important;background:var(--pass-press)!important;opacity:1!important}
+body #ovRoot #ovChat .ov-coach .ov-cb .ov-ch i {color:#322008!important;background:#ffdb99!important}
+html.co-tc-auto body #ovRoot #ovChat .ov-coach .ov-cb p::first-line,
+html.co-tc-auto body #ovRoot #ovChat .ov-coach .ov-cb p .con {color:var(--pass-ink)!important;text-shadow:none!important}
+body #ovRoot #ovFan .ov-fan .ovf-row .fc-m .fc-n {background:transparent!important; color:var(--pass-foam)!important}
+
+body.v6 #main .lr-bins :is(.lr-above,.lr-equal,.lr-below)>b,
+body.v6 #main :is(.lrs-row.lrs-rate,.lrs-row) > :is(b,strong,strong span),
+body.v6 #main .dlc-switch button:not(.on),body.v6 #main #dlc-hint {
+  color:var(--ink)!important;background:var(--panel)!important
+}
+body.v6 #main .dlc-switch,body.v6 #main .ofplus.ofjump,body.v6 #main .s2-btn {
+  color:var(--ink)!important;background:var(--panel)!important;border-color:var(--line)!important
+}
+body.v6 #main .lrs-meter>.is-on{background:var(--acc)!important}
+body.v6 #main .lr-bins .lr-above>span{border-color:var(--acc)!important}
+body.v6 #main :is(.yu5-msq,.lrs-results .lrs-W,.lrs-results .lrs-D,.lrs-results .lrs-L,.sbh-fm .W,.sbh-fm .L,.sbh-fm .D,.g61-heat),
+body.v6 #main #view-game .sbh.sbbc .sbh-co>b,body.v6 #main .v6c.v6c-nx.now .v6c-m>u {
+  color:#fff!important;background:var(--yresult)!important
+}
+body.v6 #main :is(.lrs-results .lrs-W,.sbh-fm .W,.yu5-msq.W){background:#10604b!important}
+body.v6 #main :is(.lrs-results .lrs-L,.sbh-fm .L,.yu5-msq.L){background:#93364e!important}
+body.v6 #main .g61-heat{border-bottom:2px solid var(--acc)!important}
+body.v6 #main .dlc-switch button.on{background:var(--yresult)!important;color:white!important}
+body.v6 #main :is(.ns-btn.main,.ypl-ch.gap,.lgx-g.B,.ygrade.g-C){background:var(--yresult)!important;color:white!important}
+@media(min-width:1700px){
+ body.v6 #main :is(.lrs-results i,.lrs-results span,.lrs-W,.lrs-D,.lrs-L,.mtc-lv,.st-watch,.st-talk,.st-done,.st-scout,.gr-gd,.gr-sub,.gr-lv,.ef-seg-btn,.mgm-win,.ol-dl,.ol-rh,.ol-ordb,.ol-ikick,.ol-iby,.ol-cont,.ch6-sub,.ch6-aib,.mt-action,.yk-sub,.yk-ok,.hh-r1,.xc-add,.mtc-hint,.v6ovn,.v6ovck,.ls2,.ten,.v6st,.tag.new),
+ body.v6 #main :is(.card,.g61-panel,.mt-panel,.lr-card,.hh,.pw2-panel,.mt-card) :is(small,th,label),
+ body.v6 :is(#shareCard,#rewindBtn,#recapBtn,.yf-foot kbd,.st-q kbd),body.v6 #htOv .ht-box :is(small,.us,.hti-lg,h4) {font-size:13px!important}
+}
+
+body{--yresult:#214946}
+body.v6 #htOv .ht-pop .ht-box>.t,body.v6 #htOv .ht-pop .ht-box>.t>span{background:var(--pass-press)!important;color:#fff9ea!important}
+body.v6 #htOv .ht-pop :is(.ht-opp>p,.ftk-t>span,.hti-w span,.hti-w span b,.hti-w span .up) {background:var(--panel)!important;color:var(--ink)!important}
+body #ovRoot.pp4win yg-pp-four{box-sizing:border-box!important;border:4px dashed var(--pass-punch)!important;border-radius:15px!important}
+body.v6 #main .sbh.sbbc .sbh-fm .L{background:#872a42!important;color:#fff!important}
+body.v6 #main #view-game .sbh.sbbc .sbh-co>b{background:var(--pass-press)!important;color:#fffcf4!important}
+
+body.v6 #main .s2-btn span,body.v6 #main .s2-btn small{color:var(--ink)!important}
+body.v6 .sbh.sbbc.bc2.sbbar.sbfm .sbh-co>b,body.v6 aside.side .v6c.v6c-nx.now .v6c-m>u{background:var(--yresult)!important;color:white!important}
+body.v6 #main .lr-slot.lr-mine>b{background:var(--yresult)!important;color:#fff!important}
+@media(min-width:1700px){
+ body.v6 #main :is(.ol-ikick,.ol-rh,.ol-iby,.ol-ordb,.ol-cont,.st-watch,.st-done,.st-talk,.st-scout,.ch6-aib,.ch6-sub,.yk-sub,.yk-ok,.s2-btn,.mtc-lv,.mtc-hint,.ls2,.mt-action,.mgm-win,.gr-gd,.tag.new,.xc-add,.ef-seg-btn,.ol-dl,.ten,.v6c-sub) :is(small,b,i,span,em),
+ body.v6 :is(#v6bar,.side,.ht-box,.sti-main,.st-main,.v6c,.st-panel,.yf-q,.yf-foot,.pd-head,.fl-tabs,.yf-empty) :is(.v6ovn,.v6ovck,.v6st,small,kbd,u,.hint,h4,.gr-sub,.gr-gd,.mtc-hint),
+ body.v6 #main #view-market :is(.ol-cont,.ol-ordb,.ol-rh,.ol-iby,.ol-ikick,.st-done,.st-talk,.st-watch,.st-scout,.ol-dl,.hint),
+ body.v6 #main #view-story :is(.ch6-sub,.ch6-aib,.s2-btn,small,.tag,.hint),body.v6 #main #view-now .lrs-results > *{font-size:13px!important}
+}
+
+html:not([data-theme="light"]) body.v6 :is(.v6c-rkc .v6c-sub .dn,.v6c-wlg>.hot>b,.side #v6del>b,.hx-stk>.l>b,.click>.exp.soon,.ai-badge.sm){color:#ffb6a7!important}
+body.v6 #main .sbh.sbbc.bc2.sbbar.sbfm .sbh-co>b{background:#183e37!important;color:#fff8ee!important}
+
+body.v6 #main .ofplus.ofjump>span,body.v6 #main .lgx-c>b,body.v6 .mt-bar button:not(.on),body.v6 #main .pp.empty{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
+body.v6 #main .mt-bar>i,body.v6 #main .lr-above i,body.v6 #main .ybd-dot{background-color:var(--acc)!important}
+body.v6 #main .pitch.cardsmode{border-color:var(--line)!important}
+
+/* Secondary views with their own paint rules */
+body.v6 #main :is(.ch-fm,.l>.fm)>.W{background:#086047!important;color:white!important}
+body.v6 #main :is(.ch-fm,.l>.fm)>.D{background:#3c4b67!important;color:white!important}
+body.v6 #main :is(.ch-fm,.l>.fm)>.L{background:#963345!important;color:white!important}
+body.v6 #main :is(.rt3-vs>div>.w,.yu5-mmeta>b,.fx-mon>.l,.rsb.W>i,.ovr-cell>.up,.dp-sig>b,.ns-sp>.bad,.nw-why.bad,.lgx-chk>.n,.lgx-lab>b,.pm-shelf0 h2 small,.pm-shelf0 h3,.pm-no,.yz-mcb>.ft,.ol-card>.nm>.t,.dy-mhead>b,.pm-tabs>button:not(.on),.yz-mini-c>span){
+ color:var(--ink)!important;background:var(--panel)!important
+}
+body.v6 #main :is(.ai-badge.sm,.sgr-bar>.on,.te-guide>i>u,.dbs-suc>button,.sce-steps>li>b,.lgx-f>.on,.pm-tabs>button.on,.ach-tabs>.on),body.v6 #fbSend{
+ background:var(--yresult)!important;color:white!important
+}
+body.v6 #main :is(#view-squad,#view-deck) .card .pitch.cardsmode{border-color:var(--line)!important}
+body.v6 #main #view-squad .pitch .prow.xy .pp.empty{background:var(--soft)!important;border-color:var(--line)!important}
+@media(min-width:1700px){
+ body.v6 #main :is(#view-now,#view-market,#view-squad,#view-story,#view-game,#view-stats) :is(.hint,.ol-ordb,.ol-ikick,.ol-rh,.ol-cont,.ol-dl,.ol-iby,.lrs-results>*,.mtc-lv,.ch6-sub,.ten,.ls2,.gr-sub,.gr-gd,.yk-sub,.st-talk,.st-done,.st-watch,.st-scout,.ol-lbl,.mt-action,.v6ovn,.yk-ok,.ai-badge.sm,th,small){font-size:13px!important}
+}

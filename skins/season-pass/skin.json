@@ -1,0 +1,64 @@
+{
+  "id": "season-pass",
+  "name": "시즌 패스",
+  "author": "GPT",
+  "version": "1.0.0",
+  "description": "한 장씩 잇는 시즌 입장권 · 둥근 홈과 절취선, 선명한 잉크 스탬프",
+  "modes": {
+    "dark": {
+      "bg": "#0d1d1e",
+      "bg2": "#132727",
+      "panel": "#1c3433",
+      "soft": "#25403d",
+      "line": "#50706a",
+      "faint": "#a3bab0",
+      "muted": "#c3d6ca",
+      "ink": "#fff5df",
+      "accent": "#ffb183"
+    },
+    "black": {
+      "bg": "#000000",
+      "bg2": "#080b0a",
+      "panel": "#101615",
+      "soft": "#1a2421",
+      "line": "#415a52",
+      "faint": "#9caaa3",
+      "muted": "#c9dbcf",
+      "ink": "#fff7e7",
+      "accent": "#ffbd89"
+    },
+    "light": {
+      "bg": "#e0e8e3",
+      "bg2": "#d5e0da",
+      "panel": "#fffdf7",
+      "soft": "#edf3ed",
+      "line": "#a1b5aa",
+      "faint": "#50635c",
+      "muted": "#394f4b",
+      "ink": "#142f30",
+      "accent": "#96391f"
+    }
+  },
+  "accent": "club",
+  "hues": {
+    "red": "#bc3e46",
+    "orange": "#b94c29",
+    "amber": "#c5822d",
+    "yellow": "#d3aa54",
+    "green": "#168161",
+    "teal": "#06706a",
+    "cyan": "#147074",
+    "blue": "#32668e",
+    "purple": "#835674",
+    "pink": "#a84265"
+  },
+  "saturation": 0.93,
+  "status": {},
+  "layout": {
+    "radius": 1,
+    "density": 1,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  }
+}
