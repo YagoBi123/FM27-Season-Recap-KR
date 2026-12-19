@@ -289,8 +289,24 @@ namespace SeasonReview
         {
             var code = FjRank.ClubCode(row.Team);
             if (code.Length == 0) return "—";
-            foreach (char c in code) if (!char.IsLetterOrDigit(c)) return "—";
+            // race-fix-v1: a club name with a space ('레이턴 오리엔트') is still a club, not '—'.
+            foreach (char c in code) if (!char.IsLetterOrDigit(c) && c != ' ') return "—";
             return code;
+        }
+
+        private static bool SamePlayer(FjRankRow a, FjRankRow b)
+        {
+            if (a == null || b == null || ReferenceEquals(a, b) || Code(a) == "—" || Code(a) != Code(b)) return false;
+            static (string first, string last) Split(string n)
+            {
+                n = n.Trim();
+                int cut = n.Length > 2 && n[1] == '.' && n[2] != ' ' ? 1 : n.LastIndexOf(' ');
+                return cut < 0 ? ("", n) : (n[..cut].TrimEnd('.').Trim(), n[(cut + 1)..].Trim());
+            }
+            var x = Split(a.N); var y = Split(b.N);
+            if (!string.Equals(x.last, y.last, System.StringComparison.OrdinalIgnoreCase)) return false;
+            return x.first.Length == 0 || y.first.Length == 0 ||
+                char.ToUpperInvariant(x.first[0]) == char.ToUpperInvariant(y.first[0]);
         }
 
         private static bool Verified(FjLeagueProof proof, FjRankRow now, bool assist, out int up)
@@ -310,17 +326,27 @@ namespace SeasonReview
         {
             int positive = Inspect(board, assist, out int focus);
             if (positive < 2) return System.Array.Empty<FjLeagueLine>();
-            int top = System.Math.Min(5, positive);
-            var lines = new FjLeagueLine[top + (focus >= top ? 1 : 0)];
+            // race-fix-v1 (jacob 12-19 LEY v SWA: our Gilbert listed twice, '=4 G.' and '… =4 A. G.'):
+            // a second row for the focus player (same club, same surname, initials agree) is left out.
+            var pick = new System.Collections.Generic.List<int>(6);
+            for (int i = 0; i < positive && pick.Count < 5; ++i)
+                if (i == focus || focus < 0 || !SamePlayer(board[focus], board[i])) pick.Add(i);
+            if (focus >= 0 && !pick.Contains(focus)) pick.Add(focus);
+            var lines = new FjLeagueLine[pick.Count];
+            int prev = -1;
             for (int i = 0; i < lines.Length; ++i)
             {
-                int source = i < top ? i : focus;
+                int source = pick[i];
                 var r = board[source];
                 bool mine = source == focus;
                 int up = 0;
                 bool plus = mine && Verified(proof, r, assist, out up);
+                bool jump = false;
+                for (int j = prev + 1; j < source; ++j)
+                    if (focus < 0 || !SamePlayer(board[focus], board[j])) { jump = true; break; }
                 lines[i] = new FjLeagueLine(r.Rk, r.N.Trim(), Code(r), r.V, board[0].V - r.V,
-                    mine, source > i, plus, up);
+                    mine, jump, plus, up);
+                prev = source;
             }
             return lines;
         }
