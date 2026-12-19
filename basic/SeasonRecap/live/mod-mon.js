@@ -2,7 +2,38 @@
 (function (Y) {
   'use strict';
   const { state, esc } = Y;
-  Y.mods.mon = { open(d, m, onClose, { isFriendlyComp, mcLeagueMatch, compTier, clvSeaStart, lfSeasonOf, addDays, windowsAround,
+  // Compare MonthBook entries only. The report's separate match table can be
+  // incomplete, and its name-based aggregation cannot establish identity.
+  function monthPairs(d, m, pm) {
+    const months = Array.isArray(d.months) ? d.months : [];
+    function read(key) {
+      const hits = months.filter(x => x && x.month === key);
+      const mo = hits[0], today = String(d.gameDate || '').slice(0, 10);
+      if (hits.length !== 1 || !Array.isArray(mo.players) || (mo.club && mo.club !== d.club) ||
+          (mo.season && mo.season !== d.season) || (d.clubJoined && (mo.from || key + '-01') < d.clubJoined) ||
+          (today && (key > today.slice(0, 7) || String(mo.to || '').slice(0, 10) > today))) return null;
+      const by = new Map();
+      for (const p of mo.players) {
+        if (!p || !/^[1-9]\d*$/.test(p.id) || !Number.isSafeInteger(+p.id)) continue;
+        by.set(+p.id, by.has(+p.id) ? null : p);
+      }
+      return { mo, by };
+    }
+    const a = read(pm), b = read(m), rows = [];
+    if (!a || !b || a.mo.source !== b.mo.source || b.mo.source === 'season' ||
+        (a.mo.to && String(a.mo.to).slice(0,7) > m)) return rows;
+    const eligible = p => p && typeof p.name === 'string' && p.name.trim() && Number.isInteger(+p.apps) &&
+      +p.apps >= 2 && p.source !== 'season' && p.rating > 0 && p.rating <= 10;
+    for (const [id, now] of b.by) {
+      const prev = a.by.get(id);
+      if (!eligible(now) || !eligible(prev) || prev.name !== now.name || prev.source !== now.source) continue;
+      const delta = (Math.round(now.rating * 100) - Math.round(prev.rating * 100)) / 100;
+      rows.push({ now, prev, delta });
+    }
+    return rows.sort((x, y) => y.now.rating - x.now.rating).slice(0, 6);
+  }
+
+  Y.mods.mon = { monthPairs, open(d, m, onClose, { isFriendlyComp, mcLeagueMatch, compTier, clvSeaStart, lfSeasonOf, addDays, windowsAround,
         md, sqExpiry, mrTable, cleanName, mrMins, monthPrev, num, coachOn, lastName, gnMonthLine,
         coachAv, coachName, v6On, mcStore, faceHtml, yrLabel, mxBlock, el, pfClamp, showView,
         trStore, trPlan, loadJson, yrKey }) {
@@ -279,12 +310,50 @@
     // mon-v2: show only the available columns. Player ratings never depend on a complete formation.
     function monV2Ratings(players, player) {
       if (!players.length) return '';
-      return '<section class="mon-sec mon-rated"><h4>⭐ 경기 평점 <small>상위 ' + players.length + '명</small></h4>'
+      return '<section class="mon-sec mon-rated"><h4>⭐ 경기 평점 <small>상위 ' + players.length + '명</small>'
+        + '<button type="button" data-moncmp>월간 평점 비교</button></h4>'
         + '<table class="mon-table"><thead><tr><th>선수</th><th>출전 시간</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>'
         + players.map(function (p) {
           return '<tr data-pid="' + esc(p.name) + '"><th scope="row">' + player(p.name) + '</th><td>' + (p.minutes == null ? '–' : num(p.minutes) + '분')
             + '</td><td>' + num(p.goals) + '</td><td>' + num(p.assists) + '</td><td><b>' + num(p.rating, 2) + '</b></td></tr>';
         }).join('') + '</tbody></table></section>';
+    }
+
+    function comparison() {
+      const pm = monthPrev(m), rows = monthPairs(d, m, pm);
+      const last = +pm.slice(5) + '월', cur = +m.slice(5) + '월';
+      const name = p => esc(cleanName(p.name));
+      const time = p => num(p.apps) + '경기 · ' + (p.minutes != null && p.minutes !== '' &&
+        Number.isInteger(+p.minutes) && +p.minutes >= 0 ? num(p.minutes) + '분' : '시간 미상');
+      const diff = x => '<b class="' + (x > 0 ? 'mc-up' : x < 0 ? 'mc-down' : '') + '">' + (x > 0 ? '+' : '') + num(x, 2) + '</b>';
+      const safety = '두 달 모두 2경기 이상 뛴 같은 선수의 월간 평점만 비교해요. 시즌 평균은 빼요.';
+      const body = rows.length ? '<div class="mc-stats" aria-live="polite"></div><div class="mc-scroll">'
+        + '<table aria-label="월간 평점 비교"><thead><tr><th>선수</th><th>' + last + ' 출전</th><th>평점</th><th>' + cur + ' 출전</th><th>평점</th><th>차이</th></tr></thead><tbody>'
+        + rows.map(({now, prev, delta}, i) => '<tr data-monrow="' + i + '"><td><button type="button" title="' + name(now) + '">' + name(now)
+          + '</button></td><td>' + time(prev) + '</td><td>' + num(prev.rating, 2) + '</td><td>' + time(now)
+          + '</td><td><b>' + num(now.rating, 2) + '</b></td><td>' + diff(delta) + '</td></tr>').join('')
+        + '</tbody></table></div>' : '<p>' + last + '과 ' + cur + '의 월간 기록에서 비교할 선수를 찾지 못했어요.</p>';
+      const cmp = el('<section class="mon-cmp"><div class="mc-title"><div>월간 보고　/　' + esc(yrLabel(m)) + ' 집계분'
+        + '<h2 id="mon-cmp-title">지난달보다 평점이 얼마나 달라졌나요?</h2></div>'
+        + (rows.length ? '<span>비교 대상 상위 ' + rows.length + '명</span>' : '')
+        + '<button type="button" data-monreturn aria-label="월간 평점 비교 닫기">×</button></div>' + body
+        + '<div class="mc-help">' + safety + (rows.length ? '<span>선택한 선수를 위에 보여요.</span>' : '') + '</div></section>').firstChild;
+      function select(i) {
+        const { now, prev, delta } = rows[i];
+        cmp.querySelectorAll('[data-monrow]').forEach((tr, j) => {
+          tr.classList.toggle('mc-active', i === j);
+          tr.querySelector('button').setAttribute('aria-pressed', String(i === j));
+        });
+        cmp.querySelector('.mc-stats').innerHTML = '<div>' + cur + ' 평점순　·　' + (i + 1) + '위<strong title="' + name(now) + '">' + name(now)
+          + '</strong></div><div>' + last + ' 평점<strong>' + num(prev.rating, 2) + '</strong></div><div>' + cur + ' 평점<strong>'
+          + num(now.rating, 2) + '</strong></div><div>평점 차이<strong>' + diff(delta) + '</strong></div>';
+      }
+      if (rows.length) select(0);
+      cmp.onclick = e => {
+        const row = e.target.closest('[data-monrow]');
+        if (row) select(+row.dataset.monrow);
+      };
+      return cmp;
     }
 
     // mon-v2: the weekly winner can miss the monthly cut. In that case the coach still credits them.
@@ -376,7 +445,20 @@
         detach();
         try { if (onClose) onClose(); } catch (e) { }
       }
-      var escSheet = 0;
+      var escSheet = 0, cmp = null;
+      function showCompare(open) {
+        if (open) {
+          cmp = comparison();
+          box.prepend(cmp);
+        } else { cmp.remove(); cmp = null; }
+        box.classList.toggle('mon-comparing', open);
+        box.setAttribute('aria-labelledby', open ? 'mon-cmp-title' : 'mon-title');
+        if (box.style.translate) {
+          const [x, y] = box.style.translate.split(/\s+/);
+          pfClamp(box, parseFloat(x) || 0, parseFloat(y) || 0);
+        }
+        box.querySelector(open ? '[data-monreturn]' : '[data-moncmp]').focus({ preventScroll: true });
+      }
       function monKey(e) {
         if (panel && !panel.hidden && e.key === 'Tab') {
           var first = panel.querySelector('[data-monback]'), last = panel.querySelector('select') || first;
@@ -389,7 +471,9 @@
         if (!ov.isConnected) { document.removeEventListener('keydown', monKey); return; }
         e.preventDefault();
         // mon-v2 fix: the global Esc→.tw-x click (window capture) must not close the report after closing the XI sheet
-        if (panel && !panel.hidden) { sheet(false); escSheet = Date.now(); } else done();
+        if (cmp) { showCompare(false); escSheet = Date.now(); }
+        else if (panel && !panel.hidden) { sheet(false); escSheet = Date.now(); }
+        else if (Date.now() - escSheet >= 120) done();
       }
       // mon-v2: expanding a log after dragging must not push the controls off the screen.
       var log = ov.querySelector('.mon-log');
@@ -401,6 +485,11 @@
       ov.monDetach = detach;
       ov.addEventListener('click', function (e) {
         var g = e.target.closest('[data-mongo]');
+        if (cmp) {
+          if (e.target === ov || e.target.closest('[data-monreturn],.tw-x')) { showCompare(false); escSheet = Date.now(); }
+          return;
+        }
+        if (e.target.closest('[data-moncmp]')) { showCompare(true); return; }
         if (e.target.closest('[data-monxi]')) { sheet(true); return; }
         if (e.target === panel || e.target.closest('[data-monback]')) { sheet(false); return; }
         if (e.target.closest('[data-monbig]')) {

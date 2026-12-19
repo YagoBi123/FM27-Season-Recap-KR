@@ -1269,7 +1269,7 @@ namespace SeasonReview
             public List<Line> players = new();
         }
 
-        internal sealed class Line { public string name; public long? id; public int apps, goals, assists, minutes; public double? rating; }
+        internal sealed class Line { public string name; public long? id; public int apps, goals, assists, minutes; public double? rating; public string source; }
 
         private static string KeyOf(PlayerSeason p) => p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? p.Name ?? "";
 
@@ -1326,7 +1326,8 @@ namespace SeasonReview
                             // month would look far too good (9.90 for two quiet games): such a value cannot fit
                             // the season average, so the season average stands in.
                             int others = after.Apps - apps;
-                            if (monthRating != null && (monthRating > 10 || sum > after.RatingSum - 3.0 * others + 0.05))
+                            bool useSeason = monthRating != null && (monthRating > 10 || sum > after.RatingSum - 3.0 * others + 0.05);
+                            if (useSeason)
                                 monthRating = after.Apps > 0 && after.RatingSum > 0 ? Math.Round(after.RatingSum / after.Apps, 2) : (double?)null;
                             m.players.Add(new Line
                             {
@@ -1334,6 +1335,7 @@ namespace SeasonReview
                                 goals = Math.Max(0, after.Goals - (before?.Goals ?? 0)), assists = Math.Max(0, after.Assists - (before?.Assists ?? 0)),
                                 minutes = Math.Max(0, after.Minutes - (before?.Minutes ?? 0)),
                                 rating = monthRating,
+                                source = useSeason && monthRating != null ? "season" : null, // Exclude substituted ratings from month-to-month comparisons.
                             });
                         }
                         if (m.players.Count > 0) result.Add(m);

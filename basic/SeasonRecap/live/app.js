@@ -4227,18 +4227,15 @@
   }
   function fixMonths(d) {
     const by={}, key=p=>pdUid(p.id)+'|'+cleanName(p.name);
-    for (const p of d.squad||[]) {
-      const k=key(p);
-      by[k]=k in by ? null : p;
-    }
+    for(const p of d.squad||[]){const k=key(p); by[k]=k in by?null:p;}
     for (const m of d.months||[]) {
       if (m.season&&m.season!==d.season || m.club&&m.club!==d.club) continue;
       for (const x of m.players||[]) if (x?.rating) {
         const p=by[key(x)], n=x.apps||0;
-        if (!p?.rating || !p.apps || n>p.apps) {
-          if (x.rating>10) x.rating=null;
-        } else if (x.rating>10 || x.rating*n>p.rating*p.apps-3*(p.apps-n)+.05)
-          x.rating=Math.round(p.rating*100)/100;
+        if(!p?.rating||!p.apps||n>p.apps){if(x.rating>10)x.rating=null;}
+        else if(x.rating>10||x.rating*n>p.rating*p.apps-3*(p.apps-n)+.05){
+          x.rating=Math.round(p.rating*100)/100; x.source='season';
+        }
       }
     }
   }
