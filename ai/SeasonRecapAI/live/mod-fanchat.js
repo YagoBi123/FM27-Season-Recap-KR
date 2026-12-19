@@ -2895,7 +2895,6 @@
     + '.fc-in{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--hair);background:var(--soft)}.fc-in input{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}.fc-in input:focus{outline:none;border-color:var(--acc)}.fc-in button{border:0;border-radius:8px;padding:6px 12px;font-weight:800;font-size:12.5px;background:var(--acc);color:var(--on-acc)}.fc-in .fc-bd.me{flex:none}'
     + '.fc-tier{font-style:normal;font-size:12px;margin-right:2px}.fc-n.t-king{text-shadow:0 0 8px rgba(var(--uic3_17_2r, 251, 191, 36), .7)}.fc-n.t-hot{text-shadow:0 0 6px rgba(var(--uic10_14_2r, 192, 132, 252), .6)}'
     + '.fc-lv{display:inline-block;font-style:normal;font-size:9.5px;font-weight:900;min-width:17px;text-align:center;line-height:14px;border-radius:7px;padding:0 4px;margin-right:4px;vertical-align:1px;color:var(--uin7, #0b101a);background:var(--uin29, #9aa8bc)}.fc-lv.l2{background:var(--uic5_16_2, #4ade80)}.fc-lv.l3{background:var(--uic8_14_1, #60a5fa)}.fc-lv.l4{background:linear-gradient(90deg,var(--uic10_14_2, #c084fc),var(--uic3_17_2, #fbbf24))}'
-    + '.fc-club{padding:0 0 4px;border-bottom:1px solid var(--hair);margin-bottom:4px}.fc-club h5{margin:0 0 6px;font-size:12px;color:var(--muted)}.fc-cl{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:center;font-size:12.5px;padding:3px 0}.fc-cl i{font-style:normal;color:var(--faint);font-weight:800}.fc-cl small{color:var(--faint)}.fc-cl u{text-decoration:none;color:var(--uic3_17_2, #fbbf24);font-weight:800}'
     + '@keyframes fcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
     + 'html[data-theme="light"] .fc-m.sys.conc{color:var(--uic1_9_2, #a81600)}html[data-theme="light"] .fc-bd.rv{color:var(--uic9_10_2, #1d4ed8)}html[data-theme="light"] .fc-m .fc-n{filter:brightness(.62) saturate(1.3)}';
   (function () { if (document.getElementById('fc-css')) return; var st = document.createElement('style'); st.id = 'fc-css'; st.textContent = CSS + (IS_OV ? fanSetCss() : ''); document.head.appendChild(st); })();
@@ -3804,17 +3803,6 @@
   }
   function predOpen() { if (!cfg().pred || noPay() || (C && C.rep)) return false;   /* coin-pm-v1: noPay = a replay or an archived (read-only) save, where a stake would only sit there until the next match refunds it */ return !!(C && !C.over && C.snap && (C.snap.min || 0) <= 10 && !C.snap.us && !C.snap.ts); }   // closes at the first goal too
   function predBet() { var s = shop(); return s && s.bet && C && s.bet.id === C.id ? s.bet : null; }
-  function predHtml() { if (QUIET) return dpHtml();
-    var P = predInfo(); if (!P) return ''; if (P.fr) return '<div class="fc-pred off">🎯 친선 경기는 승부 예측이 없어요</div>';
-    var b = predBet(), open = predOpen(), U = C.pp || (C.pp = { pick: '', amt: 0 }), cap = Math.min(U.pick === 'l' ? P.capL : P.cap, shWallet());
-    var hd = '<div class="fp-hd"><b>🎯 승부 예측</b>' + (P.big ? '<em class="fp-big">🔥 ' + esc(P.big) + ' · 한도 2배</em>' : '') + '<small>' + (open ? '10분까지 (골 나면 마감)' : '마감') + '</small></div>';
-    var opts = '<div class="fp-opts">' + ['w', 'd', 'l'].map(function (k) { var on = b ? b.pick === k : U.pick === k; return '<button type="button" class="fp-o' + (on ? ' on' : '') + '" data-fcpred="' + k + '"' + (b || !open ? ' disabled' : '') + '><b>' + esc(k === 'w' ? C.ctx.cs + ' 승' : k === 'd' ? '무승부' : C.ctx.os + ' 승') + '</b><em>×' + P.o[k].toFixed(2) + '</em><small>팬 ' + P.poll[k] + '%</small><u style="width:' + P.poll[k] + '%"></u></button>'; }).join('') + '</div>';
-    if (b) return '<div class="fc-pred">' + hd + opts + '<div class="fp-my">내 예측 <b>' + PRED_L[b.pick] + '</b> · ' + won(b.amt) + ' → 맞히면 <em>' + won(Math.round(b.amt * b.odds / 1000) * 1000) + '</em>' + (open ? '<button type="button" class="ghost" data-fcbetx="1">취소</button>' : '') + '</div></div>';
-    if (!open) return '<div class="fc-pred">' + hd + opts + '</div>';
-    var chips = [0.25, 0.5, 1].map(function (f) { var v = Math.max(1000, Math.floor(cap * f / 1000) * 1000); return '<button type="button" class="fp-a' + (U.amt === v ? ' on' : '') + '" data-fcamt="' + v + '"' + (cap < 100 ? ' disabled' : '') + '>' + won(v) + '</button>'; }).join('');
-    var ok = U.pick && U.amt > 0 && U.amt <= cap;
-    return '<div class="fc-pred">' + hd + opts + '<div class="fp-am"><span>걸 금액(Y코인) <small>한도 ' + won(U.pick === 'l' ? P.capL : P.cap) + (U.pick === 'l' ? ' · 상대 승은 1/4, 배당 최대 ×1.6' : '') + '</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? PRED_L[U.pick] + '에 ' + won(U.amt) + ' 걸기' : '결과와 금액을 골라 주세요') + '</button></div>';
-  }
   function predPlace() {
     var s = shop(), P = predInfo(), U = C && C.pp; if (!s || !P || P.fr || !U || !U.pick || !predOpen() || predBet()) return;
     var amt = Math.min(U.amt, U.pick === 'l' ? P.capL : P.cap, shWallet()); if (amt < 100 && !(QUIET && U.sc)) return; if (amt < 100) amt = 0;
@@ -3846,21 +3834,6 @@
   function dpRes(sc) { return sc[0] > sc[1] ? 'w' : sc[0] < sc[1] ? 'l' : 'd'; }
   function dpScore(k) { var U = C.pp || (C.pp = { pick: '', amt: 0 }), sc = U.sc ? U.sc.slice() : [0, 0];
     var i = k.charAt(0) === 'u' ? 0 : 1; if (k !== 'set') sc[i] = Math.max(0, Math.min(9, sc[i] + (k.charAt(1) === '+' ? 1 : -1))); U.sc = sc; U.pick = dpRes(sc); }
-  function dpHtml() {
-    var P = predInfo(); if (!P) return ''; if (P.fr) return '<div class="fc-pred off">🎯 친선 경기는 승부 예측이 없어요</div>';
-    if (!cfg().pred) return '<div class="fc-pred off">🎯 승부 예측·YagoBet은 꺼져 있어요 (⚙ 설정에서 켜요)</div>';
-    if (C.rep || noPay()) return '<div class="fc-pred off">🎯 ' + (C.rep || repOn() ? '다시 하는 경기는' : '지난 세이브 보기에서는') + ' 승부 예측이 없어요</div>';
-    var b = predBet(), open = predOpen(), U = C.pp || (C.pp = { pick: '', amt: 0 }), cap = Math.min(U.pick === 'l' ? P.capL : P.cap, shWallet()), L = plGet(), rk = L ? plRank(L) : null, me = rk ? rk.filter(function (r) { return r.me; })[0] : null;
-    var hd = '<div class="fp-hd"><b>🎯 승부 예측</b>' + (P.big ? '<em class="fp-big">🔥 ' + esc(P.big) + '</em>' : '') + (me && L.n ? '<em class="fp-big pl">🏆 리그 ' + me.rank + '위</em>' : '') + '<small>' + (open ? '10분까지 (골 나면 마감)' : '마감') + '</small></div>';
-    var opts = '<div class="fp-opts">' + ['w', 'd', 'l'].map(function (k) { var on = b ? b.pick === k : U.pick === k; return '<button type="button" class="fp-o' + (on ? ' on' : '') + '" data-fcpred="' + k + '"' + (b || !open ? ' disabled' : '') + '><b>' + esc(k === 'w' ? C.ctx.cs + ' 승' : k === 'd' ? '무승부' : C.ctx.os + ' 승') + '</b><em>×' + P.o[k].toFixed(2) + '</em><small>팬 ' + P.poll[k] + '%</small><u style="width:' + P.poll[k] + '%"></u></button>'; }).join('') + '</div>';
-    var scv = b ? b.sc : U.sc, dis = b || !open ? ' disabled' : '';
-    var scr = '<div class="fp-sc"><span>스코어 <small>맞히면 리그 3점 · 승부차기는 무승부</small></span><div><button type="button" data-fcsc="u-"' + dis + '>−</button><b>' + (scv ? scv[0] : '–') + '</b><button type="button" data-fcsc="u+"' + dis + '>+</button><i>:</i><button type="button" data-fcsc="t-"' + dis + '>−</button><b>' + (scv ? scv[1] : '–') + '</b><button type="button" data-fcsc="t+"' + dis + '>+</button></div></div>';
-    if (b) return '<div class="fc-pred">' + hd + opts + scr + '<div class="fp-my">내 예측 <b>' + PRED_L[b.pick] + (b.sc ? ' ' + b.sc[0] + '-' + b.sc[1] : '') + '</b> · ' + (b.amt ? won(b.amt) + ' → 맞히면 <em>+' + won(Math.round(b.amt * (b.odds - 1) / 1000) * 1000) + '</em>' : '코인 없이') + (open ? '<button type="button" class="ghost" data-fcbetx="1">취소</button>' : '') + '</div></div>';
-    if (!open) return '<div class="fc-pred">' + hd + opts + scr + '</div>';
-    var chips = '<button type="button" class="fp-a' + (!U.amt ? ' on' : '') + '" data-fcamt="0">안 걸기</button>' + [0.25, 0.5, 1].map(function (f) { return Math.max(1000, Math.floor(cap * f / 1000) * 1000); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (v) { return '<button type="button" class="fp-a' + (U.amt === v ? ' on' : '') + '" data-fcamt="' + v + '"' + (cap < 1000 ? ' disabled' : '') + '>' + won(v) + '</button>'; }).join('');
-    var ok = U.pick && (U.amt > 0 ? U.amt <= cap : !!U.sc);
-    return '<div class="fc-pred">' + hd + opts + scr + '<div class="fp-am"><span>걸 금액(Y코인) <small>보유 ' + won(shWallet()) + ' · 딴 코인은 바로 지갑으로</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? (U.amt > 0 ? PRED_L[U.pick] + (U.sc ? ' ' + U.sc[0] + '-' + U.sc[1] : '') + '에 ' + won(U.amt) + ' 걸기' : PRED_L[U.pick] + ' ' + U.sc[0] + '-' + U.sc[1] + ' 예측하기 (코인 없이)') : U.pick && !U.amt ? '코인 없이 하려면 스코어를 골라 주세요' : '결과와 금액을 골라 주세요') + '</button></div>';
-  }
   function dpPlaced(U, amt, P) {
     var n = C.ctx.cs, big = amt >= P.cap * 0.9, sc = U.sc ? ' ' + U.sc[0] + '-' + U.sc[1] : ''; var said = U.pick + sc; if (C.dpSaid === said) return; var chg = !!C.dpSaid; C.dpSaid = said;
     sys('mod', (chg ? '🎯 예측 변경: ' : '🎯 감독님 예측: ') + esc(PRED_L[U.pick] === '승' ? n + sc + ' 승' : PRED_L[U.pick] === '무' ? '무승부' + sc : C.ctx.os + sc + ' 승'), { raw: 1 }, 400);
@@ -4272,12 +4245,6 @@
     var mp = 0; if (b) { mp = b.sc ? pts(b.sc) : b.pick === res ? 1 : 0; L.me.g++; L.me.p += mp; if (mp === 3) L.me.sc++; else if (mp === 1) L.me.rs++; }
     L.n = (L.n || 0) + 1; var after = plRank(L), r0 = before.filter(function (r) { return r.me; })[0], r1 = after.filter(function (r) { return r.me; })[0];
     C.plRes = { mp: mp, bet: !!b, r0: r0.rank, r1: r1.rank, top: after[0].me ? (after[1] || {}).n : after[0].n, topMe: after[0].me ? 1 : 0, gap: after[0].p - r1.p }; evGo('plEnd', C.plRes); }
-  function plHtml() { if (!cfg().pred) return ''; var L = plGet(); if (!L) return ''; plFill(L); var rk = plRank(L); if (!rk.length) return '';
-    var gs = L.cur && C && L.cur.id === C.id ? L.cur.g : null, today = gs ? Object.keys(gs).slice(0, 3).map(function (k) { return '<span>' + esc(k) + ' <b>' + gs[k][0] + '-' + gs[k][1] + '</b></span>'; }).join('') : '';
-    var show = rk.slice(0, 6), mine = rk.filter(function (r) { return r.me; })[0]; if (mine && show.indexOf(mine) < 0) show.push(mine); if (!(L.n > 0)) return '<div class="fpl-box"><div class="fpl-hd"><b>🏆 예측 리그</b><small>' + esc(L.sea) + ' · 스코어 3점 · 결과 1점</small></div>' + (today ? '<div class="fpl-today"><i>오늘 팬 예측</i>' + today + '</div>' : '') + '<p class="fpl-empty">첫 경기가 끝나면 순위가 생겨요. 감독님과 단골 팬 ' + Object.keys(L.m).length + '명이 시즌 내내 겨뤄요.</p></div>';
-    return '<div class="fpl-box"><div class="fpl-hd"><b>🏆 예측 리그</b><small>' + esc(L.sea) + ' · 스코어 3점 · 결과 1점 · ' + (L.n || 0) + '경기</small></div>'
-      + (today ? '<div class="fpl-today"><i>오늘 팬 예측</i>' + today + '</div>' : '')
-      + '<table class="fpl-tbl"><tr><th>#</th><th>이름</th><th>경기</th><th>스코어</th><th>결과</th><th>점수</th></tr>' + show.map(function (r) { return '<tr' + (r.me ? ' class="fpl-me"' : '') + '><td>' + r.rank + '</td><td class="fpl-nm">' + esc(r.n) + (r.k != null ? ' <small>' + PL_KIND[r.k] + '</small>' : '') + '</td><td>' + r.g + '</td><td>' + r.sc + '</td><td>' + r.rs + '</td><td class="fpl-pts">' + r.p + '</td></tr>'; }).join('') + '</table></div>'; }
   // mr-coin-v1 (jacob 12-11 "경기끝나고 나오는곳에 코인들어오는것도"): one quiet line on the result card: 후원 count, the prediction, and what went into
   // the 🏺 season jar (shown as what will be paid, the same half as potDue). Nothing when the match left nothing; no pop-up, no wallet change.
   Y.fcCoinLine = function (g) {
@@ -4324,7 +4291,15 @@
       next = Math.min(next, x.until);
       if (open && x.id === open.id && open.until > now) { C.tkOpen = open; next = Math.min(next, open.until); }
     });
-    C.tkDetail = tickDetail();
+    C.tkDetail = null;
+    if (C.tkOpen) {
+      if (fcDetail) C.tkDetail = fcDetail.notice(C);
+      else withDetail(function (detail) {
+        if (C !== room || C.tkOpen !== open || open.until <= Date.now()) return;
+        C.tkDetail = detail.notice(C);
+        tickRefresh();
+      });
+    }
     C.tkNext = next;
     function wake() {
       if (C !== room) return;
@@ -4352,7 +4327,7 @@
       + '<i aria-hidden="true">' + (x.sub ? '★' : 'Y') + '</i><span>' + nick + '</span>' + label
       + (big ? '<b class="fc-tkbar"><u style="animation-duration:' + (+x.until - x.at) + 'ms"></u></b>' : '') + '</button>';
   }
-  // A tab or overlay can mount an existing chip well after its arrival. Resume its bar once.
+  // Resume the bar on a late mount.
   document.addEventListener('animationstart', function (e) {
     if (e.animationName !== 'fcTkLeft' || !e.target.getAnimations) return;
     var b = e.target.closest('[data-fctk]');
@@ -4360,22 +4335,15 @@
       if (a.animationName === 'fcTkLeft') a.currentTime = Math.max(0, Date.now() - +b.getAttribute('data-at'));
     });
   });
-  function tickDetail() {
-    if (!C.tkOpen) return '';
-    var x = C.tick.find(function (t) { return t.id === C.tkOpen.id; });
-    if (!x) return '';
-    var text = x.sub ? (x.gift ? '구독 선물 고마워요!' : x.sub === 1 ? '새 구독자님, 환영해요!' : '오래 함께해 줘서 고마워요!') : '“' + x.text + '”';
-    return '<div class="fc-tkopen' + (x.sub ? ' sub' : '') + '" data-tkopen="' + (+x.id) + '"><b>' + esc(x.nick) + ' · ' + esc(tickLabel(x) + (x.am && !x.sub && !x.gift ? ' ' + CUR.mark : '')) + '</b> · ' + esc(text) + '</div>';
-  }
-  function tickVisibleDetail(don) {
-    if (!C.tkOpen) return '';
-    return don || C.tick.some(function (x) { return x.id === C.tkOpen.id && (x.sub || x.gift); }) ? C.tkDetail : '';
+  function tickVisibleDetail(don, ov) {
+    var d = C.tkDetail;
+    return d && (don || d.sub) ? (ov ? d.overlay : d.main) : '';
   }
   function tickHtml(ov) {
     if (!C || !C.tick || !C.tick.length) return '';
     tickExpire();
     if (!C.tick.length) return '';
-    // Stable siblings let ovFanKids change just the detail without resetting horizontal scroll.
+    // Keep horizontal scroll on detail changes.
     var don = cfg().don, visible = don ? C.tick : C.tick.filter(function (x) { return x.sub || x.gift; });
     if (!visible.length) return '';
     if (!C.tkStrip || C.tkSum !== C.dqSum || C.tkDon !== don) {
@@ -4384,13 +4352,13 @@
       C.tkStrip = '<div class="fc-tks" role="group" aria-label="후원·구독 알림">' + visible.map(tickChip).join('') + '</div>'
         + (don && C.dqSum ? '<strong class="fc-tksum" title="오늘 후원">오늘 🪙 ' + wonN(C.dqSum) + '</strong>' : '');
     }
-    // The host hit-tests header controls only. Give it the strip bounds, leaving the list click-through.
+    // Only the header strip is clickable.
     var zone = ov ? '<span class="fc-tkzone ovf-h" aria-hidden="true"><i class="co-tools"></i></span>' : '';
-    return '<div class="fc-tick">' + zone + C.tkStrip + '</div><div class="fc-tkdetail" aria-live="polite">' + tickVisibleDetail(don) + '</div>';
+    return '<div class="fc-tick">' + zone + C.tkStrip + '</div><div class="fc-tkdetail" aria-live="polite">' + tickVisibleDetail(don, ov) + '</div>';
   }
   function tickPaint(alw) {
     tickExpire();
-    var open = C.tkOpen && C.tkOpen.id;
+    var open = C.tkDetail && C.tkOpen.id;
     var don = !C.tick.length || cfg().don;
     if (alw.tkRows !== C.tick || alw.tkSum !== C.dqSum || alw.tkDon !== don) {
       alw.tkDon = don;
@@ -4442,11 +4410,7 @@
     var b = e.target.closest && e.target.closest('[data-fctk]');
     if (!b) return;
     e.preventDefault();
-    var id = +b.getAttribute('data-fctk'), slot = b.closest('.fc-tick').nextElementSibling;
-    var close = slot && slot.querySelector('[data-tkopen="' + id + '"]');
-    var v = { id: id, at: +b.getAttribute('data-at'), until: close ? 0 : Date.now() + 6000 };
-    tickClick(v);
-    try { localStorage.setItem(TICK_CLICK, JSON.stringify(v)); localStorage.removeItem(TICK_CLICK); } catch (err) { }
+    withDetail(function (detail) { detail.toggle(b); });
   });
   document.addEventListener('wheel', function (e) {
     var list = e.target.closest && e.target.closest('.fc-tks');
@@ -4544,14 +4508,12 @@
       var nCh = G.sum >= G.goal ? 3 : 1; for (var i = 0; i < nCh; i++) { var c = pickChatter(i % 2 ? 'jjin' : 'crowd'); if (c) C.q.push({ at: Date.now() + 4800 + i * 1400, who: c, tpl: esc((i === 0 && nCh > 1 ? DQ_PGCH[0] : rnd(DQ_PGCH.slice(1))).replace(/\{p\}/g, G.p)), x: {}, ev: 1 }); }
       C.q.sort(function (a, b) { return a.at - b.at; }); }
     feed(); return true; }
-  function dqList() { if (!cfg().don) return ''; var L = (C.dons || []).filter(function (x) { return x.q; }); if (!L.length) return '<p class="fc-empty">아직 오늘 후원이 없어요</p>';
-    return '<div class="dq-list"><h5>오늘 후원 ' + L.length + '건</h5>' + L.slice(0, 12).map(function (x) { return '<div class="fc-dl"><em>' + x.m + '\'</em><u' + (x.am ? ' class="fc-dc dqt' + (x.yt || x.q) + '"' : '') + '>' + (x.am ? '🪙 ' + wonN(x.am) : '🪙🪙🪙'.slice(0, x.q * 2)) + '</u><b>' + esc(x.who) + '</b><span>' + x.html + '</span></div>'; }).join('') + '</div>'; }
   (function () { if (document.getElementById('fc-dp-css')) return; var st = document.createElement('style'); st.id = 'fc-dp-css'; st.textContent =   // dp-v1
     '.fc-tick,.fc-tkdetail{--tk-bg:#10141a;--tk-face:#302412;--tk-edge:#78572a;--tk-fg:#ffdc92;--tk-big:#412e0f;--tk-gold:#efb14d;--tk-blue:#112942;--tk-line:#396992;--tk-sky:#aedaff;--tk-text:#f1f4f8;min-width:0;max-width:100%;box-sizing:border-box}'
     + '[data-theme="light"] :is(.fc-tick,.fc-tkdetail),body:is(.ysk-ovset-day,.ysk-ovset-paper) #ovFan :is(.fc-tick,.fc-tkdetail){--tk-bg:#f8f7f4;--tk-face:#fff5dd;--tk-edge:#d9b26e;--tk-fg:#704000;--tk-big:#ffebba;--tk-gold:#aa6000;--tk-blue:#e8f4ff;--tk-line:#87b4de;--tk-sky:#144977;--tk-text:#23272d}'
     + '#ovRoot #ovFan .ov-fan.ygcf-skin :is(.fc-tick,.fc-tkdetail){--tk-bg:var(--cf-panel);--tk-face:var(--cf-head);--tk-blue:var(--cf-head);--tk-big:var(--cf-head);--tk-fg:var(--cf-ink);--tk-sky:var(--cf-ink);--tk-text:var(--cf-ink)}'
     + '.fc-tick{display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--tk-bg);border-bottom:1px solid var(--hair,rgba(128,138,156,.25));font-variant-numeric:tabular-nums}'
-    + '.fc-tks{display:flex;align-items:center;gap:5px;padding:2px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.fc-tks::-webkit-scrollbar{display:none}'
+    + '.fc-tks{display:flex;align-items:center;gap:5px;padding:2px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.fc-alw .fc-tks{scrollbar-width:thin;scroll-snap-type:x proximity}.fc-alw .fc-tk{scroll-snap-align:start}'
     + '.fc-tick .fc-tks button.fc-tk{appearance:none;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;margin:0;min-height:24px;max-width:100%;padding:2px 9px 2px 3px;border-radius:999px;background:var(--tk-face);border:1px solid var(--tk-edge);color:var(--tk-fg);font-family:inherit;font-size:13px;font-weight:700;line-height:1.3;letter-spacing:0;white-space:nowrap;text-shadow:none;box-shadow:none;cursor:pointer}'
     + '.fc-tk>span{overflow:hidden;min-width:0;max-width:8em;text-overflow:ellipsis;color:inherit}.fc-tk>i{flex:none;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#efad46;color:#2b1902;font:900 13px/1 Arial,sans-serif}'
     + '.fc-tick .fc-tks button.fc-tk.big{background:var(--tk-big);border-color:var(--tk-gold);box-shadow:0 0 0 1px color-mix(in srgb,var(--tk-gold) 35%,transparent)}'
@@ -4559,11 +4521,8 @@
     + '.fc-tick .fc-tks button.fc-tk:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:0}'
     + '.fc-tkbar{display:block;width:30px;flex:0 1 auto;min-width:12px;height:3px;border-radius:3px;overflow:hidden;background:rgba(147,135,107,.45)}.fc-tkbar>u{display:block;height:100%;background:var(--tk-gold);transform-origin:left;animation:fcTkLeft steps(12,end) forwards}@keyframes fcTkLeft{to{transform:scaleX(0)}}#ovFan .fc-tkbar,.ov-rest .fc-tkbar{display:none}@media (prefers-reduced-motion: reduce){.fc-tkbar>u{animation:none}}html.yl-lite .fc-tkbar>u{animation:none}'   /* Fable 1: 12 steps, none over FM */
     + '.fc-tick .fc-tksum{flex:none;margin-left:auto;font-size:13px;line-height:1.4;color:var(--tk-fg);white-space:nowrap}'
-    + '.fc-tkopen{margin:5px 8px 0;padding:5px 9px;border:1px solid var(--tk-edge);border-radius:7px;background:var(--tk-face);color:var(--tk-text);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.fc-tkopen b{color:var(--tk-fg)}.fc-tkopen.sub{background:var(--tk-blue);border-color:var(--tk-line)}.fc-tkopen.sub b{color:var(--tk-sky)}'
     + '#ovFan .ov-fan .fc-tick{position:relative}#ovRoot #ovFan .fc-tick .fc-tkzone{display:contents!important}#ovRoot #ovFan .fc-tick .fc-tkzone>.co-tools{display:block!important;position:absolute!important;inset:0!important;margin:0!important;width:auto!important;height:auto!important;opacity:0;pointer-events:none}'
     + '#ovFan .ov-fan .ovf-px{min-width:0;flex:none}#ovFan .ov-fan .fc-tick{padding:2px 3px;gap:4px}#ovFan .ov-fan .fc-tks button.fc-tk{min-width:calc((100% - 15px)/4);padding-right:6px;gap:4px;font-size:13px}#ovFan .ov-fan .fc-tkbar{width:20px}'
-    + '#ovFan .ov-fan .fc-tkopen{margin:2px 0 3px;padding:2px 6px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}'   /* Fable 5: the message gets two lines */
-    + '.fc-set .fc-seg button[data-fcset="donlook"]{flex:1 1 auto;white-space:normal;word-break:keep-all}'
     + '.fc-m.dq{border-radius:6px;padding-left:4px;background:linear-gradient(90deg,rgba(var(--uic3_16_1r, 240, 178, 51), .24),rgba(var(--uic3_16_1r, 240, 178, 51), 0) 85%)}.fc-m.dq.big{box-shadow:inset 0 0 0 1px rgba(var(--uic3_16_1r, 240, 178, 51), .7)}'
     + '.fc-dc{display:inline-block;font-size:.78em;font-weight:800;letter-spacing:-1px;margin-right:5px;padding:0 4px;border-radius:5px;background:var(--uin10, #2b2108);border:1px solid rgba(var(--uic3_16_1r, 242, 178, 51), .75);vertical-align:1px}.fc-dc[class*=dqt]{letter-spacing:0;font-variant-numeric:tabular-nums}.fc-dc.dqt1{background:#2a2216;border-color:#8a6a3a;color:#e0b981}.fc-dc.dqt2{background:#222833;border-color:#a9b6c8;color:#e3ebf6}.fc-dc.dqt3{color:#ffd36b}.fc-dc.dqt4{background:#06261f;border-color:#3fd6a8;color:#8ff0cf}.fc-dc.dqt5{background:#4a1220;border-color:#ffcf5a;color:#ffe08a}.fc-m.dq.dqr1{background:linear-gradient(90deg,rgba(138,106,58,.18),rgba(138,106,58,0) 80%)}.fc-m.dq.dqr2{background:linear-gradient(90deg,rgba(169,182,200,.2),rgba(169,182,200,0) 80%)}.fc-m.dq.dqr4{background:linear-gradient(90deg,rgba(63,214,168,.2),rgba(63,214,168,0) 85%)}.fc-m.dq.dqr5{background:linear-gradient(90deg,rgba(255,207,90,.28),rgba(74,18,32,0) 90%)}.fc-m.dqb.dqr5{border-color:#ffcf5a;box-shadow:0 0 0 2px rgba(255,207,90,.25)}.dq-list .fc-dl u.fc-dc{text-decoration:none;margin-right:6px}.fc-m.sys.dqbd,.fc-m.sys.dqpg{text-align:left;margin:0 0 3px;padding:3px 9px;border-radius:8px;font-size:12px;line-height:1.45}.fc-m.sys.dqbd{background:rgba(242,178,51,.10);border:1px solid rgba(242,178,51,.45)}.fc-m.sys.dqbd b{color:#ffd36b}.fc-m.sys.dqbd .fc-t{display:flex;align-items:center;gap:4px}.fc-m.sys.dqbd em{margin-left:auto;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;font-style:normal;opacity:.75}.fc-m.sys.dqpg{background:rgba(90,160,255,.10);border:1px solid rgba(120,170,255,.45)}.dqpg-h{display:flex;gap:8px;font-weight:700}.dqpg-h em{margin-left:auto;font-style:normal;font-weight:700;opacity:.85;font-variant-numeric:tabular-nums}.dqpg-b{display:block;height:5px;border-radius:9px;background:rgba(120,170,255,.22);margin:3px 0 1px;overflow:hidden}.dqpg-b u{display:block;height:100%;background:linear-gradient(90deg,#5aa0ff,#9fd0ff);transition:width .6s}.fc-m.sys.dqpg small{display:block;font-size:11px;opacity:.7}.fc-m.sys.dqpg.hit{border-color:#ffcf5a;background:rgba(255,207,90,.12)}.fc-m.sys.dqpg.hit .dqpg-b u{background:linear-gradient(90deg,#f2b233,#ffe08a)}.fc-m.sys.dqpg.miss{opacity:.6}.dq-rg{display:inline-block;font-size:10px;font-weight:800;padding:0 5px;border-radius:5px;background:#3b2a07;color:#ffd36b;border:1px solid #a87d22;margin-right:5px;vertical-align:1px;line-height:16px}[data-theme="light"] .fc-m.sys.dqbd b{color:#8a5a00}[data-theme="light"] .fc-m.sys.dqread .fc-t b{color:#8a5a00}[data-theme="light"] .fc-m.dq.dqr1{background:linear-gradient(90deg,rgba(138,106,58,.3),rgba(138,106,58,0) 80%)}[data-theme="light"] .fc-m.dq.dqr2{background:linear-gradient(90deg,rgba(110,125,150,.28),rgba(110,125,150,0) 80%)}.fc-m.sys.dqpgw{color:#ffe08a;font-weight:700}.fc-m.sys.dqpgw b{color:#ffd36b}[data-theme="light"] .fc-m.sys.dqpgw,[data-theme="light"] .fc-m.sys.dqpgw b{color:#8a5a00}.mr-coin .mrc-k b{color:#ffd36b}[data-theme="light"] .mr-coin .mrc-k b{color:#8a5a00}.fc-m.dqb.dqsh{position:relative;overflow:hidden}.fc-m.dqb.dqsh::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:50%;pointer-events:none;background:linear-gradient(105deg,rgba(255,255,255,0),rgba(255,255,255,.32),rgba(255,255,255,0));animation:dqsh .9s ease-out 1 forwards}@keyframes dqsh{to{left:120%}}@media (prefers-reduced-motion: reduce){.fc-m.dqb.dqsh::after{animation:none!important;display:none}}html.yl-lite .fc-m.dqb.dqsh::after{animation:none!important;display:none}.fc-m.sys.dqrel{margin:-1px 0 5px;padding:2px 8px;border-radius:7px;background:rgba(255,207,90,.08);border:1px dashed rgba(255,207,90,.5);font-size:.92em;color:#f3e3b8}.fc-m.sys.dqrel b{color:#ffe08a}.fc-m.sys.dqrel .dqr-n{font-style:normal;display:inline-block;padding:0 5px;margin-right:5px;border-radius:5px;background:#ffcf5a;color:#2a0a10;font-weight:800}[data-theme="light"] .fc-m.sys.dqrel{color:#6b4a00}[data-theme="light"] .fc-m.sys.dqrel b{color:#8a5a00}.fc-m.sys.dqread .fc-t b{color:#ffd36b}.fpl-empty{margin:4px 0 0;font-size:11.5px;color:var(--uin29, #9aa6ba)}'
     + '/* coin-bal-v1 */.mr-coin .mrc-pay b{color:var(--ink)}.mr-coin{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0 0;padding:6px 10px;border-radius:8px;background:rgba(var(--uic3_16_1r, 240, 178, 51), .07);font-size:12.5px;color:var(--uin36, #d9e0ef)}.mr-coin b{font-weight:800;font-variant-numeric:tabular-nums}.mr-coin>span{white-space:nowrap}.mr-coin .mrc-s{display:inline;font-style:normal;font-size:11.5px;color:var(--uin29, #9aa6ba);margin-left:5px}.mr-coin .ycn{width:13px;height:13px;vertical-align:-2px}'
@@ -4593,19 +4552,10 @@
     + '#ovFan .ov-fan .ovf-rl .fc-m.dq>*,#ovFan .ov-fan .ovf-rl .fc-m.subm>*{white-space:nowrap!important;-webkit-line-clamp:none!important}#ovFan .ov-fan .ovf-rl .fc-m.dq .fc-n,#ovFan .ov-fan .ovf-rl .fc-m.subm .fc-n{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}body:not(.ysk-ovset-paper):not(.ysk-ovset-day) #ovFan .ov-fan .ovf-rl .fc-m.subm .fc-n{color:var(--uin38, #e8ecf2)!important}#ovFan .ov-fan .ovf-rl .fc-m.dq .fc-t,#ovFan .ov-fan .ovf-rl .fc-m.subm .fc-t{display:block!important}'
     + '[data-theme="light"] .fc-m.dq .fc-t,[data-theme="light"] .fc-m.subm .fc-t{color:var(--ink)!important}[data-theme="light"] .fc-m.dqb{background:linear-gradient(90deg,rgba(232,163,61,.2),rgba(232,163,61,.05))!important}[data-fc] .fc-m.dq .fc-n{max-width:40%;overflow:hidden;text-overflow:ellipsis;flex:none}'
     + '[data-theme="light"] .fc-m.dq .fc-dc{color:#a5670a!important}[data-theme="light"] .fc-m.subm .fc-dc{color:#1f6fb4!important}[data-theme="light"] .fc-da{color:#a5670a}'
-    + '.fp-sc{display:flex;align-items:center;gap:6px;margin-top:8px}.fp-sc span{font-size:11.5px;font-weight:700}.fp-sc span small{display:block;font-weight:500;color:var(--uin29, #9aa6ba);font-size:10px}.fp-sc>div{margin-left:auto;display:flex;align-items:center;gap:4px}'
-    + '.fp-sc button{width:24px;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-weight:800;cursor:pointer}.fp-sc button[disabled]{opacity:.35;cursor:default}.fp-sc b{min-width:16px;text-align:center;font-size:15px}.fp-sc i{font-style:normal;opacity:.6;margin:0 2px}'
-    + '.fp-big.pl{background:rgba(var(--uic10_14_2r, 180, 140, 255), .18);color:var(--uic10_17_1, #d9c6ff)}'
-    + '.fpl-box{margin:0 0 10px;padding:9px 10px;border-radius:11px;border:1px solid rgba(var(--uic10_14_2r, 180, 140, 255), .3);background:rgba(var(--uic10_14_2r, 180, 140, 255), .06)}.fpl-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.fpl-hd b{font-size:13px}.fpl-hd small{font-size:10.5px;color:var(--uin29, #9aa6ba)}'
-    + '.fpl-today{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;margin-bottom:6px;color:var(--uin36, #d9e0ef)}.fpl-today i{font-style:normal;color:var(--uin29, #9aa6ba)}.fpl-today b{font-variant-numeric:tabular-nums}'
-    + '.fpl-tbl{width:100%;border-collapse:collapse;font-size:11.5px}.fpl-tbl th{font-size:10px;font-weight:700;color:var(--uin29, #9aa6ba);text-align:right;padding:2px 4px;border-bottom:1px solid rgba(255,255,255,.1)}.fpl-tbl th:nth-child(2),.fpl-tbl td:nth-child(2){text-align:left}'
-    + '.fpl-tbl td{text-align:right;padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}.fpl-tbl td.fpl-nm{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fpl-tbl td.fpl-nm small{font-size:9.5px;color:var(--uin29, #9aa6ba)}.fpl-tbl td.fpl-pts{font-weight:800}.fpl-tbl tr.fpl-me td{color:var(--uic3_18_1, #ffd36b);font-weight:800;background:rgba(var(--uic3_16_1r, 242, 178, 51), .1)}'
-    + '.fc-don.dpw{display:block}.fc-don.dpw>.fc-pred,.fc-don.dpw>.fpl-box{margin:0 0 10px}.dq-list .fc-dl{margin-bottom:4px}'
     + '.yb-box{margin:0 0 10px;padding:9px 10px;border-radius:11px;border:1px solid rgba(var(--uic5_15_2r, 46, 204, 113), .28);background:rgba(var(--uic5_15_2r, 46, 204, 113), .04)}.yb-k{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--uin29, #9aa6ba);margin:2px 0 6px}.yb-k b{display:block;font-size:14px;color:var(--uin38, #e8ecf6);font-variant-numeric:tabular-nums}.yb-k b.p{color:var(--uic5_15_2, #2ecc71)}.yb-k b.m{color:var(--uic1_14_2, #f87171)}'
     + '.yb-l{display:flex;align-items:center;gap:4px;margin-bottom:4px}.yb-l small{font-size:10.5px;color:var(--uin29, #9aa6ba);margin-right:4px}.yb-d{width:10px;height:10px;border-radius:50%;background:var(--uic1_14_2, #f87171)}.yb-d.w{background:var(--uic5_15_2, #2ecc71)}.yb-d.c{background:var(--uic8_15_1, #61b7fb)}.yb-lg{margin-left:auto;display:flex;align-items:center;gap:3px}.yb-lg .yb-d{width:7px;height:7px;margin-left:5px}'
     + '.yb-t{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11.5px;color:var(--uin29, #9aa6ba)}.yb-t b{color:var(--uin38, #e8ecf6)}.yb-more{margin-top:6px;background:none;border:0;padding:0;font-size:11px;color:var(--uin29, #9aa6ba);text-decoration:underline;cursor:pointer}.yb-r{display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0}'
-    + '.fpt-co,.fpt-rc{display:block;width:100%;margin-top:7px;padding:6px 8px;border-radius:8px;border:1px solid rgba(var(--uic8_15_1r, 97, 183, 251), .5);background:rgba(var(--uic8_15_1r, 97, 183, 251), .1);color:inherit;font-weight:700;font-size:12px;cursor:pointer}.fpt-co small{font-weight:500;opacity:.8}.fpt-co.arm{background:rgba(var(--uic8_15_1r, 97, 183, 251), .3)}.fpt-rc{border-color:rgba(var(--uic5_15_2r, 46, 204, 113), .45);background:rgba(var(--uic5_15_2r, 46, 204, 113), .08)}.fp-a.fpt-fr{border-color:rgba(var(--uic5_15_2r, 46, 204, 113), .55)}.fpt-nl{margin-top:6px;font-size:11px;color:var(--uin29, #9aa6ba)}:is(.ybp,.ybq){padding:0;overflow:hidden;background:var(--uin7, #0f131a)!important;color:var(--uin38, #e6ebf2)}:is(.ybp,.ybq) .fpt-fx{flex-wrap:wrap;gap:3px 8px;padding:5px 0}:is(.ybp,.ybq) .fpt-t{flex:1 1 100%;font-size:12.5px}:is(.ybp,.ybq) .fpt-oc{flex:1 1 100%}:is(.ybp,.ybq) .fpt-oc button{flex:1;justify-content:center;padding:4px 6px}.mp-ybp :is(.ybp,.ybq) .fpt-fx{flex-wrap:nowrap}.mp-ybp :is(.ybp,.ybq) .fpt-t{flex:1 1 auto}.mp-ybp :is(.ybp,.ybq) .fpt-oc{flex:none}:is(.ybp,.ybq) .fpt-box{margin:0;border:0;border-radius:0;background:linear-gradient(180deg,rgba(46,204,113,.08),rgba(46,204,113,.02)),var(--uin7, #0f131a)!important;color:var(--uin38, #e6ebf2)!important}:is(.ybp,.ybq) .fpt-oc button{white-space:nowrap}:is(.ybp,.ybq) .fp-am>div{margin-left:0;flex-wrap:wrap}:is(.ybp,.ybq) .fp-a{white-space:nowrap}:is(.ybp,.ybq) .fp-am>span{flex:1 1 100%}:is(.ybp,.ybq) .fp-a{color:inherit}:is(.ybp,.ybq) .fpt-hd small{white-space:normal}.fpt-x{display:block;width:100%;margin-top:7px;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;font-size:11.5px;cursor:pointer}.fpt-x:hover{background:rgba(255,255,255,.06)}.yb-boost{margin-right:3px}.fpt-oc button s{color:var(--uin29, #9aa6ba);font-size:10px;margin-right:2px}.yb-up{font-style:normal;color:#2ecc71;font-size:9px;margin-left:1px}.yb-dn{font-style:normal;color:#ff7b7b;font-size:9px;margin-left:1px}.yb-pop{display:inline-block;margin-left:8px;padding:0 5px;border-radius:5px;font-style:normal;font-size:10px;color:#8fd3a8;background:rgba(46,204,113,.1)}.yb-boost small{font-size:9.5px;color:#ffd36b;font-weight:800}:is(.ybp,.ybq) .fpt-oc button{font-size:11.5px}:is(.ybp,.ybq) .fpt-oc button b{font-size:12.5px}:is(.ybp,.ybq) .fp-go[disabled]{background:rgba(255,255,255,.06)!important;color:var(--uin29, #9aa6ba)!important;border-color:transparent!important;box-shadow:none!important;opacity:1}.ybp-day{grid-column:1/-1;margin:6px 0 1px;font-size:11px;font-weight:700;color:var(--uin29, #9aa6ba)}.ybp-day:first-child{margin-top:0}.mp-ybp{margin:10px 0 0}.mp-ybp :is(.ybp,.ybq){border:0!important;box-shadow:none!important;border-radius:12px}.mp-ybp .fpt-ls{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.mp-ybp :is(.ybp,.ybq) .fpt-oc button{min-width:78px}.mp-ybp .fp-go{width:auto;min-width:300px;margin-left:auto;display:block}@media (max-width:900px){.mp-ybp .fpt-ls{grid-template-columns:1fr}}'
-    + '.dq-list h5{margin:0 0 6px;font-size:12px}.dq-list .fc-dl u{text-decoration:none;font-size:10px;letter-spacing:-1px}';
+    + '.fpt-co,.fpt-rc{display:block;width:100%;margin-top:7px;padding:6px 8px;border-radius:8px;border:1px solid rgba(var(--uic8_15_1r, 97, 183, 251), .5);background:rgba(var(--uic8_15_1r, 97, 183, 251), .1);color:inherit;font-weight:700;font-size:12px;cursor:pointer}.fpt-co small{font-weight:500;opacity:.8}.fpt-co.arm{background:rgba(var(--uic8_15_1r, 97, 183, 251), .3)}.fpt-rc{border-color:rgba(var(--uic5_15_2r, 46, 204, 113), .45);background:rgba(var(--uic5_15_2r, 46, 204, 113), .08)}.fp-a.fpt-fr{border-color:rgba(var(--uic5_15_2r, 46, 204, 113), .55)}.fpt-nl{margin-top:6px;font-size:11px;color:var(--uin29, #9aa6ba)}:is(.ybp,.ybq){padding:0;overflow:hidden;background:var(--uin7, #0f131a)!important;color:var(--uin38, #e6ebf2)}:is(.ybp,.ybq) .fpt-fx{flex-wrap:wrap;gap:3px 8px;padding:5px 0}:is(.ybp,.ybq) .fpt-t{flex:1 1 100%;font-size:12.5px}:is(.ybp,.ybq) .fpt-oc{flex:1 1 100%}:is(.ybp,.ybq) .fpt-oc button{flex:1;justify-content:center;padding:4px 6px}.mp-ybp :is(.ybp,.ybq) .fpt-fx{flex-wrap:nowrap}.mp-ybp :is(.ybp,.ybq) .fpt-t{flex:1 1 auto}.mp-ybp :is(.ybp,.ybq) .fpt-oc{flex:none}:is(.ybp,.ybq) .fpt-box{margin:0;border:0;border-radius:0;background:linear-gradient(180deg,rgba(46,204,113,.08),rgba(46,204,113,.02)),var(--uin7, #0f131a)!important;color:var(--uin38, #e6ebf2)!important}:is(.ybp,.ybq) .fpt-oc button{white-space:nowrap}:is(.ybp,.ybq) .fp-am>div{margin-left:0;flex-wrap:wrap}:is(.ybp,.ybq) .fp-a{white-space:nowrap}:is(.ybp,.ybq) .fp-am>span{flex:1 1 100%}:is(.ybp,.ybq) .fp-a{color:inherit}:is(.ybp,.ybq) .fpt-hd small{white-space:normal}.fpt-x{display:block;width:100%;margin-top:7px;padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;font-size:11.5px;cursor:pointer}.fpt-x:hover{background:rgba(255,255,255,.06)}.yb-boost{margin-right:3px}.fpt-oc button s{color:var(--uin29, #9aa6ba);font-size:10px;margin-right:2px}.yb-up{font-style:normal;color:#2ecc71;font-size:9px;margin-left:1px}.yb-dn{font-style:normal;color:#ff7b7b;font-size:9px;margin-left:1px}.yb-pop{display:inline-block;margin-left:8px;padding:0 5px;border-radius:5px;font-style:normal;font-size:10px;color:#8fd3a8;background:rgba(46,204,113,.1)}.yb-boost small{font-size:9.5px;color:#ffd36b;font-weight:800}:is(.ybp,.ybq) .fpt-oc button{font-size:11.5px}:is(.ybp,.ybq) .fpt-oc button b{font-size:12.5px}:is(.ybp,.ybq) .fp-go[disabled]{background:rgba(255,255,255,.06)!important;color:var(--uin29, #9aa6ba)!important;border-color:transparent!important;box-shadow:none!important;opacity:1}.ybp-day{grid-column:1/-1;margin:6px 0 1px;font-size:11px;font-weight:700;color:var(--uin29, #9aa6ba)}.ybp-day:first-child{margin-top:0}.mp-ybp{margin:10px 0 0}.mp-ybp :is(.ybp,.ybq){border:0!important;box-shadow:none!important;border-radius:12px}.mp-ybp .fpt-ls{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.mp-ybp :is(.ybp,.ybq) .fpt-oc button{min-width:78px}.mp-ybp .fp-go{width:auto;min-width:300px;margin-left:auto;display:block}@media (max-width:900px){.mp-ybp .fpt-ls{grid-template-columns:1fr}}';
     document.head.appendChild(st); })();
   // 팬 이벤트 (D): mod-fcevt.js (loaded when a match starts) writes the lines; this is its door into the room
   var EV_API = null;
