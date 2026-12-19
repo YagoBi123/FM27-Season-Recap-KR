@@ -41,6 +41,43 @@ body.ysk-sbst-emblem #sbSlim.ysk-goalnow .sbh.sbbc.sbbar .sbh-ctr::after{content
 body.ysk-sbst-emblem .sbs{--skbg:linear-gradient(180deg,#3a3f47,#15171b);--skac:#d6b25e}
 .sh-sbst.k-emblem{--bg:linear-gradient(180deg,#3a3f47,#15171b);--pl:linear-gradient(180deg,#3a3f47,#15171b 55%,#24272d);--dg:#eef1f4}.sh-sbst.k-emblem .t{background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 45%),linear-gradient(120deg,color-mix(in srgb,var(--c) 62%,#2b2f36),#16181d)}.sh-sbst.k-emblem .d{box-shadow:inset 0 0 0 1px #d6b25e}
 
+/* FM 판은 양쪽 팀 띠 대신 배경 한 장을 쓰고, 반반 판은 점수 상자만 분리한다.
+   #main 안의 실전 점수판에만 적용해 경기 모듈과 상점의 로드 순서에 영향받지 않는다. */
+body.ysk-sbst-nmatch .sbh {
+  --s9-panel:radial-gradient(ellipse 38% 90% at 17% -18%,#b8ddff52,transparent 78%),
+    radial-gradient(ellipse 38% 90% at 83% -18%,#b8ddff52,transparent 78%),linear-gradient(#101d34,#05070d);
+  --s9-face:#08111f;
+  --s9-edge:inset 0 0 0 1px #6982a0,0 0 16px #b7deff30;
+}
+body.ysk-sbst-poster .sbh {
+  --s9-panel:radial-gradient(circle,#60472e24 1px,transparent 1.4px) 0 0/6px 6px,#f5efe0;
+  --s9-face:#fffaf0;
+  --s9-edge:inset 0 0 0 2px #231d12,4px 4px 0 #231d12;
+}
+body.ysk-sbst-emblem .sbh {
+  --s9-panel:repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 4px),linear-gradient(#30353c,#16181d 70%,#22242a);
+  --s9-face:linear-gradient(#34383f,#141618 60%,#282c31);
+  --s9-edge:inset 0 0 0 2px #d6b25e,inset 0 0 0 4px #14171c;
+}
+body:is(.ysk-sbst-nmatch,.ysk-sbst-poster,.ysk-sbst-emblem) #main :is(#sbSlim,.sbd-wrap) .sbfm-bg {
+  background:radial-gradient(ellipse at left,color-mix(in srgb,var(--hc) 12%,transparent),transparent 46%),
+    radial-gradient(ellipse at right,color-mix(in srgb,var(--ac) 12%,transparent),transparent 46%),var(--s9-panel)!important;
+  border-color:#8391a3!important;
+}
+body:is(.ysk-sbst-nmatch,.ysk-sbst-poster,.ysk-sbst-emblem) #main :is(#sbSlim,.sbd-wrap) :is(.sbfm .sbh-ctr,.sbh:not(.sbbar) .sbh-sc) {
+  background:var(--s9-face)!important;
+  box-shadow:var(--s9-edge)!important;
+}
+body.ysk-sbst-nmatch #main :is(#sbSlim,.sbd-wrap) .sbfm .sbh-ctr::before {top:1px;left:14%;right:14%;height:4px;opacity:.58}
+body.ysk-sbst-poster #main :is(#sbSlim,.sbd-wrap) .sbfm :is(.sbh-nm,.sbfm-top,.sbfm-inf,.sbh-sc u,.sbh-sc b) {color:#241b15!important;text-shadow:none!important}
+body.ysk-sbst-emblem #main :is(#sbSlim,.sbd-wrap) .sbbar:not(.sbfm) .sbh-ctr {overflow:visible}
+body:is(.ysk-sbst-nmatch,.ysk-sbst-emblem) #main :is(#sbSlim,.sbd-wrap) .sbfm :is(.sbh-sc>b,.sbh-hts,.sbh-clk) {color:#e2e8ef!important}
+body.ysk-sbst-poster #main :is(#sbSlim,.sbd-wrap) .sbh:not(.sbbar) {background:#191b21!important}
+body.ysk-sbst-poster #main :is(#sbSlim,.sbd-wrap) .sbh:not(.sbbar) .sbh-sc :is(u,b) {color:#231d12!important;text-shadow:none!important}
+body.ysk-sbst-poster #main :is(#sbSlim,.sbd-wrap) .sbh:not(.sbbar) .sbh-clk {color:#fffaf0!important}
+body.ysk-sbst-poster #main :is(#sbSlim,.sbd-wrap) .sbh-bd:not(.ok) {color:#fffaf0!important}
+body.ysk-sbst-poster #main :is(#sbSlim,.sbd-wrap) .sbfm .sbh-clk {box-shadow:none!important}
+
 /* 🎽 홈 유니폼 줄무늬: both panels in their own kit stripes (team colour + a lighter stripe). No moment. */
 body.ysk-sbst-kit :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.h::before{background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 30%),repeating-linear-gradient(90deg,var(--hc) 0 calc(var(--bk,1)*26px),color-mix(in srgb,var(--hc) 68%,#fff) calc(var(--bk,1)*26px) calc(var(--bk,1)*52px))!important}
 body.ysk-sbst-kit :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.a::before{background:linear-gradient(270deg,rgba(0,0,0,.35),transparent 30%),repeating-linear-gradient(90deg,var(--ac) 0 calc(var(--bk,1)*26px),color-mix(in srgb,var(--ac) 68%,#fff) calc(var(--bk,1)*26px) calc(var(--bk,1)*52px))!important}

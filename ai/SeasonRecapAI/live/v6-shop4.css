@@ -39,6 +39,32 @@ body.ysk-sbst-tape .sbh.sbbc .sbh-sc{background:#e9e4d4;transform:rotate(-1.2deg
 body.ysk-sbst-tape .sbh.sbbc .sbh-sc u{color:#121212;font-family:'Nanum Pen Script','Gaegu',sans-serif;font-weight:400}
 body.ysk-sbst-tape .sbh.sbbc .sbh-sc b{color:#555}
 body.ysk-sbst-tape .sbh.sbbc .sbh-clk{background:#e9e4d4;color:#121212}
+/* FM 판과 띠 판이 무채색으로 초기화하는 부분만 복원한다. 반반 판의 점수 크기는 유지한다. */
+body.ysk-sbst-flip #main :is(#sbSlim,.sbd-wrap) .sbh-sc>u {
+  background:linear-gradient(#35373b 0 48%,#070809 48% 52%,#222428 52%)!important;
+  box-shadow:0 2px 0 #070809,inset 0 0 0 1px #656971!important;
+  color:#fff!important;text-shadow:none!important;
+}
+body.ysk-sbst-wood #main :is(#sbSlim,.sbd-wrap) .sbfm-bg {
+  background:repeating-linear-gradient(1deg,#ffffff08 0 1px,transparent 1px 5px),linear-gradient(#392719,#1a120e)!important;
+  border-color:#87674c!important;
+}
+body.ysk-sbst-wood #main :is(#sbSlim,.sbd-wrap) :is(.sbbar .sbh-ctr,.sbh:not(.sbbar) .sbh-sc) {
+  background:repeating-linear-gradient(#472c18 0 13px,#301d10 13px 15px)!important;
+  box-shadow:inset 0 0 0 2px #98724e,inset 0 0 0 4px #261a12!important;
+}
+body.ysk-sbst-wood #main :is(#sbSlim,.sbd-wrap) .sbh-sc>u {color:#fff3d9!important;text-shadow:1px 1px 0 #251408!important}
+body.ysk-sbst-dial #main :is(#sbSlim,.sbd-wrap) .sbh-sc {
+  background:radial-gradient(circle,#11161d 0 58%,#1f2937 59%)!important;
+  box-shadow:0 0 0 2px #f5b400,0 0 0 4px #0b0f15!important;
+}
+body.ysk-sbst-tape #main :is(#sbSlim,.sbd-wrap) .sbh-sc {
+  background:#efeada!important;
+  box-shadow:0 2px 0 #9d9179,0 4px 10px #0008!important;
+}
+body.ysk-sbst-tape #main :is(#sbSlim,.sbd-wrap) .sbh-sc :is(u,b) {color:#1c1a17!important;text-shadow:none!important}
+body.ysk-sbst-tape #main :is(#sbSlim,.sbd-wrap) .sbh-clk {background:#171717!important;color:#fff4da!important}
+body:is(.ysk-sbst-flip,.ysk-sbst-wood,.ysk-sbst-dial) #main :is(#sbSlim,.sbd-wrap) .sbh-sc>b {color:#e5e5e5!important}
 /* ── tl-v1: ⏱ 타임라인 아이콘 (cards keep yellow/red in every look; only their frame changes) — the picture icons (y-i.yic) in 경기 흐름 · 경기 타임라인 · event strip, and the full-time board timeline svg ── */
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > circle:nth-of-type(2) { fill: rgba(214,48,58,.14); stroke: #d6303a; stroke-width: 2.4px; stroke-dasharray: 3 1.4; r: 7.5px; }
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > rect:nth-of-type(2) { stroke: #d6303a; stroke-width: 1.4px; rx: 0; transform-box: fill-box; transform-origin: center; transform: rotate(-12deg); }
