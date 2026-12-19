@@ -350,9 +350,12 @@
   var SHOP_ALL = 'yagobi.shopall';
   function shopShared() { try { return localStorage.getItem('yagobi.shopmode') === 'all'; } catch (e) { return false; } }
   function shopMerge(list) {   // first time: every save's shop folded into one (bought items, coins, achievements, cards)
-    var G = Object.assign({}, list[0] || {}, { earned: 0, spent: 0, own: {}, eq: {}, wish: {}, paid: {}, snd: true, gift: 0, v2: 1, log: [], sea: {}, cards: [], ach: { st: {}, got: {}, paid: 0, init: 1, hid: {}, hcnt: {} } });
+    var G = Object.assign({}, list[0] || {}, { earned: 0, spent: 0, own: {}, eq: {}, wish: {}, paid: {}, snd: true, gift: 0, pot: {}, potPaid: {}, xtra: {}, v2: 1, log: [], sea: {}, cards: [], ach: { st: {}, got: {}, paid: 0, init: 1, hid: {}, hcnt: {} } });
     list.forEach(function (x) { if (!x) return; G.earned += x.earned || 0; G.spent += x.spent || 0; Object.keys(x.own || {}).forEach(function (k) { G.own[k] = 1; }); Object.keys(x.wish || {}).forEach(function (k) { G.wish[k] = 1; });
+      if (x.grants) G.grants = Object.assign({}, G.grants, x.grants);
       Object.keys(x.paid || {}).forEach(function (k) { if (x.own && x.own[k] && !G.paid[k]) G.paid[k] = x.paid[k]; });
+      G.gift += x.gift || 0;
+      ['pot', 'potPaid', 'xtra'].forEach(p => Object.keys(x[p] || {}).forEach(k => { G[p][k] = (G[p][k] || 0) + x[p][k]; }));
       Object.keys(x.sea || {}).forEach(function (k) { G.sea[k] = (G.sea[k] || 0) + x.sea[k]; }); G.log = G.log.concat(x.log || []); G.cards = G.cards.concat(x.cards || []); if (x.tried) { G.tried = G.tried || {}; Object.keys(x.tried).forEach(function (k) { G.tried[k] = x.tried[k]; }); }
       var a = x.ach; if (a) { Object.keys(a.st || {}).forEach(function (k) { G.ach.st[k] = (k === 'view' || k === 'streak') ? Math.max(G.ach.st[k] || 0, a.st[k]) : (G.ach.st[k] || 0) + a.st[k]; }); Object.keys(a.got || {}).forEach(function (k) { G.ach.got[k] = a.got[k]; }); Object.keys(a.hid || {}).forEach(function (k) { G.ach.hid[k] = a.hid[k]; }); Object.keys(a.hcnt || {}).forEach(function (k) { G.ach.hcnt[k] = (G.ach.hcnt[k] || 0) + a.hcnt[k]; }); G.ach.paid += a.paid || 0; } });
     Object.keys(YS_PRICES).forEach(function (id) { ysFold(G, id); });
@@ -403,11 +406,14 @@
     Object.keys(FC.fans).forEach(function (k) { var x = nickClub(k); if (mine(x)) return; B = B || (FC.byClub = FC.byClub || {}); var O = B._old || (B._old = { fans: {} }); O.fans = O.fans || {}; O.fans[k] = FC.fans[k]; delete FC.fans[k]; n++; });
     if (FC.bj && typeof FC.bj === 'string') { var pr = /^(.{2,8}?)(?: 홍보팀|공식TV| 미디어팀)$/.exec(FC.bj) || /^홍보팀막내_(.{2,8})$/.exec(FC.bj); if (pr && !mine(pr[1])) { FC.bj = null; FC.bjPR = 0; n++; } }
     if (n) { try { fcSave(true); } catch (e) { } } }
-  function shopAllLoad(draft) { var G = draft ? JSON.parse(localStorage.getItem(SHOP_ALL)) : Y.loadJson(SHOP_ALL, null);
-      if (!G) { var L = [], B = {}, me = FC_KEY ? fcCanon(FC_KEY.slice(15)) : ''; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && !k.indexOf('yagobi.fanclub.') && k !== FC_KEY) { var o = Y.loadJson(k, null), c = fcCanon(k.slice(15)); if (!o || !o.shop || c === me) continue;   // wallet-v2: one shop per career, not one per save-file copy
-          var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(draft ? JSON.parse(JSON.stringify(FC.shop)) : FC.shop);
-        var cur = FC.shop; G = L.filter(Boolean).length ? shopMerge(L) : null; if (G && cur) { G.eq = cur.eq || {}; G.snd = cur.snd !== false; } if (G && !draft) Y.saveJson(SHOP_ALL, G); }
-      return G; }
+  function shopAllLoad() {
+    var s = Y.loadJson(SHOP_ALL, null);
+    if (!s) {   // Never merge on load from a leftover mode flag.
+      FC_SHARED = false;
+      try { if (localStorage.getItem(SHOP_ALL) === null) localStorage.setItem('yagobi.shopmode', 'save'); } catch (e) { }
+    }
+    return s;
+  }
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop;
       if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
@@ -416,7 +422,7 @@
         // yb-2win-v1: YagoBet now pays the wallet mid-match (not only at the settle), so earned/spent move by this window's own change
         // on top of the newer copy (before: spent was copied and earned kept → a win paid by the other window could be saved over)
         var dE = FC_B ? (ms.earned || 0) - FC_B.e : null, dS = FC_B ? (ms.spent || 0) - FC_B.s : null;
-        YB_MERGE.concat(['own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
+        YB_MERGE.concat(['grants', 'own', 'eq', 'paid', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'ret3', 'ret4', 'rfd', 'rlog', 'lvx', 'looks', 'tried', 'shop2Deal', 'shop2Off', 'shop2Links', 'shop2ToneBefore', 'wtMirror', 'shop2Trim', 'shop2Detached', 'dex', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'paid' || k === 'bet' || /^shop2/.test(k) || k === 'wtMirror' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
         if (dE != null) { ms.earned = (os.earned || 0) + dE; ms.spent = Math.max(0, (os.spent || 0) + dS); FC_B.e = os.earned || 0; FC_B.s = os.spent || 0; } else ms.spent = os.spent;
       } } catch (e) { } }
   var YB_MERGE = ['ybB', 'ybN', 'ybNL', 'ybNW', 'ybNH', 'ybX', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
@@ -455,10 +461,10 @@
     if (Of) { ['pl', 'plPast', 'plCard', 'pres', 'ch', 'rep', 'repSaid', 'part'].forEach(function (k) { if (Of[k] !== undefined) FC[k] = Of[k]; }); var P = FC.paid = FC.paid || {}; Object.keys(Of.paid || {}).forEach(function (k) { if (!P[k]) P[k] = Of.paid[k]; }); }
     try { fcLog('save: rebased on the other window\'s settle ' + (os.last && os.last.id)); } catch (e) { }
   }
-  function shopMode(all, save) {
+  function shopMode(all, save, target) {
     if (!save || noPay() || !shWritable() || FC_SHARED === all || !FC.shop) return false;
-    var next = all ? shopAllLoad(true) : JSON.parse(JSON.stringify(FC.shop));
-    if (!next || !shWritable() || !save(FC_KEY, FC, next, all)) return false;
+    var next = all ? target : JSON.parse(JSON.stringify(FC.shop));
+    if (!next || !save(FC_KEY, FC, next, all)) return false;
     FC.shop = next; FC_SHARED = all; fcBase(); try { shApply(); } catch (e) { } return true;
   }
   function fanOf(w) { if (!FC || !w || w.staff || w.per === 'rival' || w.per === 'mom' || w.cc || (C && C.ccNick)) return null;   /* cc-v1: a concept's made-up chatters never join the fan club */ var f = FC.fans[w.nick]; if (!f) f = FC.fans[w.nick] = { per: w.per, don: 0, sub: w.sub || 0, n: 0, xp: 0 }; if (!f.since) { try { var d0 = Y.state.data; f.since = String(d0.gameDate || '').slice(0, 10); var sq = (d0.squad || []).filter(function (p) { return p.name; }); if (sq.length) f.fav = last(rnd(sq.slice(0, 18)).name); } catch (e) { } } return f; }
@@ -5999,7 +6005,7 @@
     }
     return FC.shop;
   }
-  Y.shop.__x = { titleRows: titleList, bridge: { family: ysItem, slots: YS_PARTS.slice(), fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
+  Y.shop.__x = { titleRows: titleList, bridge: { family: ysItem, slots: YS_PARTS.slice(), fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, canon: fcCanon, merge: shopMerge, potK: POT_K, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
   Y.ybx_ = { coinEvent:coinEvent, shop: shop, wallet: shWallet, cap: ybCap, chips: ybChips, pay: ybPay, save: function () { fcSave(true); }, merge: function () { try { shMerge(); } catch (e) { } }, C: function () { return C; }, sys: function (t, dl) { if (C) sys('mod', t, { raw: 1 }, dl || 0); }, won: won, wonN: wonN, cfg: cfg, noPay: noPay, lead: function () { return !((TIMER && !LEAD) || (IS_OV && !LEAD)); }, short: shortName, last: last, nm: ttNm, odd3: ttOdd3, next: ybpNext, nextAny: function (d) { return ((d && d.next) || [])[0] || null; }, games: ybpGames, live: ybpLive, rf: rfAll, dayN: ybpDay, day: ttDay, sea: potCur, cur: CUR, plFans: function () { var L = plGet(); return L && L.m ? Object.keys(L.m) : []; }, bet: function (k, x) { try { return Y.fcBet && Y.fcBet(k, x); } catch (e) { } }, paint: function () { try { paint(); } catch (e) { } }, sync: function () { try { fcSync(); } catch (e) { } }, ck: ttCk, capTx: ybCapTx };   // yb-up-v1 handle for mod-ybx
   try { if (QUIET && window.YG && YG.loadMod) YG.loadMod('ybx'); } catch (e) { }   // yb-up-v1: YagoBet 조합 · 다음 골 · 스코어 6 · 부스트 (lazy, after this module)
@@ -6023,7 +6029,23 @@
   if (!IS_OV) (function sh10Idle(n) { setTimeout(function () { if (!sh10Need() || Y.mods && Y.mods.shop10) return; var d = (Y.state && Y.state.data) || {}, m = d.liveMatch && d.liveMatch.match; if (m && m.live) { if (n < 40) sh10Idle(n + 1); return; } if (window.requestIdleCallback) requestIdleCallback(function () { sh10Load(); }, { timeout: 10000 }); else sh10Load(); }, n ? 60000 : 25000); })(0);
   Y.shop.catalog = function () { return SHOP.map(function (g) { var m = String(g.name || '').match(/^(\S+)\s+(.*)$/); return { cat: g.cat, icon: m ? m[1] : '🛍', name: m ? m[2] : g.name, items: (g.items || []).map(function (i) { var has = shOwn(g.cat, i[0]), included = has && ysItem(g.cat, i[0]) && g.cat !== 'ovset' && shOwn('ovset', i[0]);
     return { id: i[0], name: i[1], price: Math.round((+i[2] || 0) / CUR.per), own: has && !included, included: included }; }) }; }); }; // ideasPack
-  Y.shop.grant = function (n, why) { var s = fcEnsure() && shop(); if (!s || !(n > 0) || noPay()) return 0;   /* replay-v2 */ var raw = Math.round(n * CUR.per); if (QUIET && /카드 레벨업|올해의 순간/.test(why || '')) { potAdd(s, potCur(), Math.round(raw / POT_K)); fcSave(true); return n; }   /* album-v1: card coins wait for the season record reward */ s.earned = (s.earned || 0) + raw; s.xtra = s.xtra || {}; s.xtra[why || '보너스'] = (s.xtra[why || '보너스'] || 0) + raw; fcSave(true); return n; }; // ideasPack: 공약 · 시즌 트랙 보상 (not in s.log, so the per-match average stays)
+  // A receipt and the balance change share one write. A retry can finish the caller's record after a failed save.
+  Y.shop.grant = function (n, why, id) {
+    var s = fcEnsure() && shop(); if (!s || !(n > 0) || noPay()) return 0;
+    var raw = Math.round(n * CUR.per), reason = why || '보너스';
+    function credit(o) { o.earned = (o.earned || 0) + raw; o.xtra = o.xtra || {}; o.xtra[reason] = (o.xtra[reason] || 0) + raw; }
+    if (id) {
+      var k = JSON.stringify([FC_KEY, id]), paid = 0;
+      return shStore(function (o) {
+        var grants = o.grants = o.grants || {};
+        if (grants[k]) { paid = grants[k]; return false; }
+        credit(o); grants[k] = n;
+      }) ? n : paid;
+    }
+    if (QUIET && /카드 레벨업|올해의 순간/.test(reason)) potAdd(s, potCur(), Math.round(raw / POT_K));
+    else credit(s);
+    fcSave(true); return n;
+  };
   Y.shop.perMatch = function () { try { fcEnsure(); return Math.round(shPerMatch() / CUR.per); } catch (e) { return 0; } }; // ideasPack
   Y.shop.addReq = function (cat, list) { var g = shCat(cat); if (!g || !list) return; list.forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1]), Math.round((+x[2] || 0) * CUR.per), x[3], x[4]]); if (cat === 'flag' && x[5]) FLAG_ST[x[0]] = x[5]; }); if (SH_OPEN) shDraw(); }; // ideasTrack: price in Y코인 as shown, no curve
   Y.shop.give = function (cat, id) { if (cat === 'ptdeco' && shItem(cat, id)?.[4] === 'pt127:' + id) return false; var s = fcEnsure() && shop(); if (!s || !shItem(cat, id) || shOwn(cat, id)) return false; s.own[cat + '.' + id] = 1;

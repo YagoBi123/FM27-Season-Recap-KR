@@ -1035,6 +1035,69 @@
     if(ok&&c.switchWallet)ui.arrival=firstWear.open();
     notify(ok?c.done||'저장했어요':'저장하지 못했어요. Y코인 잔액과 보유 상품을 확인해 주세요.');
   }
+  function shopPlan(active) {
+    const FC_KEY = B.key(), fcCanon = B.canon, POT_K = B.potK;
+    var bad = { error: '지갑 합계가 맞지 않아요. 각 커리어의 장부를 확인해 주세요.' };
+    try {
+      if (!FC_KEY || !active || localStorage.getItem('yagobi.shopall') !== null) return bad;
+      var me = fcCanon(FC_KEY.slice(15)), wallets = new Map([[me, active]]), originals = new Set([me]);
+      var activity = s => (s.earned || 0) + (s.spent || 0);
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('yagobi.fanclub.')) continue;
+        var c = fcCanon(k.slice(15)), s = JSON.parse(localStorage.getItem(k)).shop;
+        if (!s) continue;
+        if (k === FC_KEY && ['rev','earned','spent','gift','pot','potPaid','bet','toto','ybB','ybN','ybS6','ybFx','ttFree','grants'].some(p => JSON.stringify(s[p] ?? {}) !== JSON.stringify(active[p] ?? {}))) return bad;
+        if (originals.has(c)) continue;
+        if (c === k.slice(15)) originals.add(c);
+        if (originals.has(c) || !wallets.has(c) || activity(s) > activity(wallets.get(c))) wallets.set(c, s);
+      }
+      // Folding sets and renumbering cards must never touch the live wallets during preview.
+      var stamp = JSON.stringify([...wallets]), list = JSON.parse(stamp), rows = [], cash = 0, due = Object.create(null), maps = {}, pending = 0;
+      var valid = n => Number.isSafeInteger(n) && n >= 0, bonus = n => Math.round(n * POT_K / 1000) * 1000;
+      for (var [name, w] of list) {
+        // Single-slot tickets cannot be moved to a different career. Keyed tickets keep their owner.
+        if (!w || typeof w !== 'object' || Array.isArray(w)) return bad;
+        if (w.bet || w.toto && !w.toto.done) return { error: name.split('|')[0] + '에 미결표가 있어요. 정산 후 다시 합쳐 주세요.' };
+        var open = 0;
+        for (var p of ['ybB','ybN','ybS6','ybFx','ttFree']) {
+          if (!w[p] || p === 'ttFree' && typeof w[p] === 'string') continue;
+          var map = maps[p] || (maps[p] = Object.create(null));
+          if (typeof w[p] !== 'object' || w[p].legs || w[p].side) return bad;
+          for (var [id, slip] of Object.entries(w[p])) {
+            if (!slip) continue;
+            if (id in map && JSON.stringify(map[id]) !== JSON.stringify(slip)) return { error: '커리어별 예측 기록이 달라요. 미결표와 무료권을 확인해 주세요.' };
+            if (id in map) continue;
+            map[id] = slip;
+            if (p === 'ybN' || p === 'ybB' && !slip.done) open++;
+            if (p === 'ybS6') open += Object.values(slip).filter(t => t && !t.done).length;
+          }
+        }
+        pending += open;
+        if (![w.earned ?? 0, w.spent ?? 0, w.gift ?? 0].every(valid) || (w.spent || 0) > (w.earned || 0)) return bad;
+        cash += (w.earned || 0) - (w.spent || 0);
+        var parts = [];
+        for (var season of new Set(Object.keys(w.pot || {}).concat(Object.keys(w.potPaid || {})))) {
+          var gross = w.pot?.[season] ?? 0, paid = w.potPaid?.[season] ?? 0;
+          if (!valid(gross) || !valid(paid) || paid > gross || season in Object.prototype) return bad;
+          var left = bonus(gross - paid);
+          due[season] = (due[season] || 0) + left;
+          if (left) parts.push(season + ' ' + fmt(left / X.CUR.per));
+        }
+        rows.push(name.split('|')[0] + ' · ' + (parts.join(' / ') || '0 Y') + ' · 미결표 ' + open + '장');
+      }
+      var G = Object.assign(B.merge(list.map(x => x[1])), maps);
+      G.eq = list[0][1].eq || {}; G.snd = list[0][1].snd !== false;
+      if (![G.earned,G.spent,G.gift,cash].every(valid) || cash !== G.earned - G.spent) return bad;
+      for (var key of Object.keys(due)) {
+        var done = G.potPaid[key] || 0;
+        // Rounding two jars together may change a displayed Y. Keep the sum promised by the original wallets.
+        if (bonus((G.pot[key] || 0) - done) !== due[key]) G.pot[key] = done + due[key] / POT_K;
+        if (!valid(G.pot[key] || 0) || !valid(done) || bonus((G.pot[key] || 0) - done) !== due[key]) return bad;
+      }
+      return { stamp: stamp, wallet: G, rows: rows, pending: pending };
+    } catch (e) { return bad; }
+  }
   // Commit the scope last. Never overwrite another window's newer value on rollback.
   function saveWallet(key,club,next,all){
     const done=[];
@@ -1044,6 +1107,8 @@
       done.push([k,old,v]);
     }
     try{
+      // Switching back to an existing shared wallet must not repay an unfinished reward.
+      if(all&&club.shop?.grants)next.grants={...club.shop.grants,...next.grants};
       next.rev=Date.now();
       write(key,JSON.stringify({...club,shop:all?undefined:next}));
       if(all)write('yagobi.shopall',JSON.stringify(next));
@@ -1061,37 +1126,43 @@
   }
   function switchMode(){
     if(X.noPay()||data().archive)return notify('읽기 전용이에요.');
-    const shared=B.shared(), current=liveShop(), readTarget=()=>shared?liveShop():Y.loadJson('yagobi.shopall',null);
-    // The first shared wallet is created by shopAllLoad only on confirmation.
-    // Never trigger a merge or count unavailable balances while comparing.
-    const other=readTarget();
+    const shared=B.shared();
+    function read(){
+      const current=liveShop(), target=shared?current:Y.loadJson('yagobi.shopall',null);
+      const plan=target?null:shopPlan(current);
+      if(plan?.error)return plan;
+      const stamp=JSON.stringify([ledgerStamp(current),plan?plan.stamp:[current,target]]);
+      return {current,other:target||plan.wallet,plan,stamp};
+    }
+    const {current,other,plan,stamp,error}=read();
+    if(error)return notify(error);
     const own=s=>Object.keys(s?.own||{}).filter(k=>s.own[k]).sort();
     const wear=s=>s?wornKeys(s).sort():[];
     const wallet=s=>fmt(Math.max(0,(s.earned||0)-(s.spent||0))/X.CUR.per);
-    const both=other&&!shared?own(current).filter(k=>other.own?.[k]):[];
-    const only=other&&!shared?own(current).filter(k=>!other.own?.[k]):[];
+    const both=!plan&&!shared?own(current).filter(k=>other.own?.[k]):[];
+    const only=!plan&&!shared?own(current).filter(k=>!other.own?.[k]):[];
     const changes=(a,b)=>{
-      if(!other)return '미확정';
       const kept=new Set(wear(b));
       return wear(a).filter(k=>!kept.has(k)).join(' · ')||'없음';
     };
-    const proof=(a,b)=>JSON.stringify([a,b].map(s=>s&&[ledgerStamp(s),own(s),wear(s)]));
-    const stamp=proof(current,other), local='이번 커리어', all='모든 커리어';
+    const local='이번 커리어', all='모든 커리어';
     const row=(k,a,b)=>'<tr><th scope="row">'+esc(k)+'</th><td>'+esc(a)+'</td><td>'+esc(b)+'</td></tr>';
     pending={switchWallet:true,title:'사용 범위를 바꿀까요?',button:'전환하기',
       html:'<p>'+(shared?'지금 쓰는 통합 지갑을 이번 커리어에 복사해요. 기존 통합 지갑도 남아요.':
-        other?'기존 통합 지갑으로 전환해요. 이번 커리어의 코인과 상품은 추가로 합쳐지지 않아요.':
+        !plan?'기존 통합 지갑으로 전환해요. 이번 커리어의 코인과 상품은 추가로 합쳐지지 않아요.':
         '통합 지갑은 아직 없어요. 처음 전환할 때 이 기기의 커리어별 지갑을 합치고 지금 장착한 구성을 유지해요.')+'</p>'+
+        (plan?'<details class="ysl-ids" open><summary>시즌 보너스 지급 대기 · 미결표 '+plan.pending+'장</summary>'+plan.rows.map(esc).join('<br>')+'</details>':'')+
         (!shared?'<p class="ys2-gold">다시 분리하면 통합 지갑이 복사돼요. 지금의 개별 지갑은 복원되지 않아요.</p>':'')+
         (only.length?'<details class="ysl-ids" open><summary>전환하면 빠지는 보유 ID · '+only.length+'개</summary>'+esc(only.join(' · '))+'</details>':'')+
         '<table class="ysl-compare"><thead><tr><th>구분</th><th>현재 · '+(shared?all:local)+'</th><th>전환 후 · '+(shared?local:all)+'</th></tr></thead><tbody>'+
-        row('사용 가능',wallet(current),other?wallet(other):'미생성')+
-        row('보유 ID',own(current).length+'개',other?own(other).length+'개':'미생성')+
+        row('사용 가능',wallet(current),wallet(other))+
+        row('보유 ID',own(current).length+'개',own(other).length+'개')+
         row('장착 차이',changes(current,other),changes(other,current))+'</tbody></table>'+
-        (other&&!shared?'<details class="ysl-ids"><summary>중복 보유 ID · '+both.length+'개</summary>'+esc(both.join(' · ')||'없음')+'</details>':''),
+        (!plan&&!shared?'<details class="ysl-ids"><summary>중복 보유 ID · '+both.length+'개</summary>'+esc(both.join(' · ')||'없음')+'</details>':''),
       run:()=>{
-        if(X.noPay()||data().archive||B.shared()!==shared||!B.sync()||proof(liveShop(),readTarget())!==stamp)return false;
-        if(!B.mode(!shared,saveWallet))return false;
+        if(X.noPay()||data().archive||B.shared()!==shared||!B.sync())return false;
+        const fresh=read();
+        if(fresh.stamp!==stamp||!B.mode(!shared,saveWallet,fresh.other))return false;
         scopeKey=B.key();B.sync();return true;
       }};
     draw();
