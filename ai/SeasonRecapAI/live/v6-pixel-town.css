@@ -4009,10 +4009,11 @@ html.ypt200 body[data-pt=map] #ptHud #q11Recent [data-result=L]{color:#ff9598}
 html.ypt200 body[data-pt=room] #q11Recent,html.ypt200 #pt[data-scenery] #q11Recent{display:none!important}
 html.ypt200 body[data-pt=map] #toasts{bottom:max(108px,16vh)!important}
 /* pt-stick-v1 (GitHub #320 "드래그하면 상단바가 사라져요"): the 픽셀 타운 header scrolled away with the page while the other themes keep
-   their top bar. A room header now sticks with only its bottom 64px showing (--pt-hh = its real height), and the bar inside
+   their top bar. A room header now sticks with only its bottom 64px (112px with the review row) showing (--pt-hh = its real height), and the bar inside
    (#ptHud, #ptDock, menu) moves down with the scroll (--pt-sy, 0..hh-64, set by mod-pixel-town) so it never leaves the screen.
    The summary bar sticks whole. */
-html.ypt200 body[data-pt=room] #pt{position:sticky;top:calc(64px - var(--pt-hh,9999px));z-index:31}
+html.ypt200 body[data-pt=room] #pt{--pt-keep:64px;position:sticky;top:min(0px,calc(var(--pt-keep) - var(--pt-hh,9999px)));z-index:31}
+html.ypt200 body[data-pt=room] #pt.pt-review{--pt-keep:112px}
 html.ypt200 body[data-pt=summary] #pt{position:sticky;top:0;z-index:31}
 html.ypt200 body[data-pt=room] #ptHud{top:var(--pt-sy,0px)}
 html.ypt200 body[data-pt=room] #ptDock{transform:translateY(var(--pt-sy,0px))}
