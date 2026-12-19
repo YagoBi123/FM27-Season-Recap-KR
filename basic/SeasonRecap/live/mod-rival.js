@@ -43,7 +43,7 @@
       var gf = +m.gf, ga = +m.ga; if (isNaN(gf) || isNaN(ga)) return; var mg = Math.abs(gf - ga), sc = gf + '-' + ga, where = m.home ? '홈' : '원정', res = { W: '승', D: '무', L: '패' }[m.res] || '';
       if (!isLeague(m, lgComp)) {
         var st = String(m.st || ''), fin = /결승|final/i.test(st) && !/준결승|semi|quarter|8강|16강|4강/i.test(st);
-        if (m.pen) E.push({ date: m.date, t: m.opp, k: 'pen', p: P.pen, x: (m.comp || '컵') + ' ' + sc + ' · 승부차기 ' + (m.pen === 'W' ? '승리' : '탈락'), r: m.pen === 'W' ? 'W' : 'L' });
+        if (m.pen) E.push({ date: m.date, t: m.opp, k: 'pen', p: P.pen, x: (m.comp || '컵') + ' ' + sc + ' · 승부차기\u00a0' + (m.pen === 'W' ? '승리' : '탈락'), r: m.pen === 'W' ? 'W' : 'L' });
         else if (fin) E.push({ date: m.date, t: m.opp, k: 'fin', p: P.fin, x: (m.comp || '') + ' 결승 ' + sc + ' ' + res, r: m.res });
         else if (st && !/조|그룹|group|리그 ?페이즈|league ?phase|예선|qualif/i.test(st) && m.res !== 'D') E.push({ date: m.date, t: m.opp, k: 'ko', p: P.ko, x: (m.comp || '') + ' ' + st + ' ' + sc + ' ' + res, r: m.res });
       }
@@ -218,10 +218,9 @@ function diaryOld(d) {
     var b = top(them); if (b && them[b] >= 2 && !(xf && same(xf.pn, b))) out.push(['warn', '악몽', b, '우리 상대로 ' + them[b] + '골', null]);
     return out.slice(0, 3);
   }
-  // rv-warm-v1 (12-11): the empty tab was one sentence on a blank page → the three teams closest to becoming a rival, with their 온도 bar
-  //   (후보 at 40, rival at 60), or — before any heat at all — the table neighbours to watch. Read-only, same model.
+  // Three warmest teams or nearby clubs in the table.
   function compareOpponents(d, W, log, counts = new Map()) {
-    const teams = W.slice(0,2).map(w => w.t), table = d.table || [];
+    const teams = W.slice(0,3).map(w => w.t), table = d.table || [];
     const me = table.findIndex(r => r.mine || r.me || r.team === d.club);
     if (me >= 0) for (const r of [table[me-1], table[me+1]]) {
       if (teams.length < 2 && r?.team && !inList(teams,r.team)) teams.push(r.team);
@@ -252,19 +251,19 @@ function diaryOld(d) {
         '<div><b>다음 맞대결</b><br>'+esc(date)+'</div></div>'+(games.length > 1 ? rows : '')+'</section>';
     });
     return '<h3>최근 맞대결<small>우리 팀 점수를 먼저 표시해요.</small></h3>'+
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;font-size:clamp(13px,.8vw,17px);font-variant-numeric:tabular-nums">'+cards.join('')+'</div>';
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;font-size:clamp(13px,.8vw,17px);font-variant-numeric:tabular-nums">'+cards.join('')+'</div>';
   }
   function emptyHtml(d, W, log) {
     const counts = new Map(), comparison = compareOpponents(d, W, log, counts);
-    var rows = W.map(function (w) { return '<div class="rv-wm"><span class="rv-wn">' + badge(d, w.t) + '<b>' + esc(w.t) + '</b><small>' + (w.why ? esc(w.why) + ' · ' : '') + (counts.get(w.t) ?? w.n) + '번 만남</small></span><span class="rv-wb"><i style="width:' + Math.min(100, w.heat / 60 * 100).toFixed(0) + '%"></i><u style="left:' + (CAND / 60 * 100).toFixed(0) + '%"></u></span><b class="rv-wh">' + w.heat + '°</b></div>'; }).join('');
+    var rows = W.map(function (w) { return '<div class="rv-wm"><span class="rv-wn">' + badge(d, w.t) + '<b>' + esc(w.t) + '</b><small>' + (w.why ? esc(w.why) + ' · ' : '') + ((counts.get(w.t) ?? w.n) ? (counts.get(w.t) ?? w.n) + '번 만남' : '맞대결 기록 없음') + '</small></span><span class="rv-wb"><i style="width:' + Math.min(100, w.heat / 60 * 100).toFixed(0) + '%"></i><u style="left:' + (CAND / 60 * 100).toFixed(0) + '%"></u></span><b class="rv-wh">' + w.heat + '°</b></div>'; }).join('');
     if (!rows) { var T0 = d.table || [], me = -1; T0.forEach(function (r, i) { if (r.mine || r.me || r.team === d.club) me = i; });
       var nb = me < 0 ? [] : [T0[me - 1], T0[me + 1]].filter(Boolean);
       rows = nb.map(function (r) { return '<div class="rv-wm"><span class="rv-wn">' + badge(d, r.team) + '<b>' + esc(r.team) + '</b><small>순위 바로 ' + (T0.indexOf(r) < me ? '위' : '아래') + ' · ' + r.pos + '위</small></span><span class="rv-wb"><i style="width:0"></i><u style="left:' + (CAND / 60 * 100).toFixed(0) + '%"></u></span><b class="rv-wh">0°</b></div>'; }).join(''); }
-    return '<div class="card rv"><h3>' + (Y.yic ? Y.yic('rival', '⚔️', '라이벌') + ' ' : '') + '라이벌<small>아직 없어요 · 가장 가까운 팀</small></h3>'
+    return '<div class="card rv"><h3>' + (Y.yic ? Y.yic('rival', '⚔️', '라이벌') + ' ' : '') + '라이벌<small>아직 라이벌은 없어요 · 주목할 팀</small></h3>'
       + '<style>.rv-wm{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,380px) 44px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rv-wm:first-of-type{border-top:0}.rv-wn{display:flex;align-items:center;gap:8px;min-width:0}.rv-wn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv-wn small{color:var(--muted);font-size:12px;white-space:nowrap}.rv-wb{position:relative;height:8px;border-radius:4px;background:var(--soft)}.rv-wb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--acc)}.rv-wb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--muted)}.rv-wh{text-align:right;font-size:14px}</style>'
       + (rows || '<p class="empty">경기가 쌓이면 여기 후보가 보여요.</p>')
       + comparison
-      + '<p class="note" style="margin:8px 0 0">온도는 박빙 승부 · 막판 결승골 · 컵 맞대결 · 두 팀 사이 이적 같은 일로 올라요. 막대의 선(40°)을 넘으면 <b>라이벌 후보</b>, 60°면 <b>야고비가 만든 라이벌</b>이 돼요. FM이 정한 숙적이 있으면 바로 여기 나와요.</p></div>';
+      + '<p class="note" style="margin:8px 0 0">온도는 박빙 승부 · 막판 결승골 · 컵 맞대결 · 두 팀 사이 이적 같은 일로 올라요. 막대의 선(40°)에 닿으면 <b>라이벌 후보</b>, 60°면 <b>야고비가 만든 라이벌</b>이 돼요. FM이 정한 숙적이 있으면 바로 여기 나와요.</p></div>';
   }
   function html(d) {
     css(); var M; try { M = model(d); } catch (e) { Y.diag && Y.diag('rival.model', e); return '<div class="card"><p class="empty">라이벌을 계산하지 못했어요. 잠시 뒤 다시 열어 주세요.</p></div>'; }
@@ -314,7 +313,10 @@ function diaryOld(d) {
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('rv-kgo')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-rvpick]') : null; if (!b || !b.closest('#view-rival')) return;
-    Y.state.rvPick = b.getAttribute('data-rvpick'); var v = document.getElementById('view-rival'), d = Y.state.data; if (v && d) { var h = html(d); v.innerHTML = h; v._yagobiHtml = null; }
+    Y.state.rvPick = b.getAttribute('data-rvpick'); var v = document.getElementById('view-rival'), d = Y.state.data; if (v && d) { var tabs = v.querySelector('.rv-tabs');
+      v.innerHTML = html(d);
+      if (tabs) v.prepend(tabs);
+      v._yagobiHtml = null; }
   });
   function css() { if (document.getElementById('rv-css')) return; Y.esCss('rv-css', 'v6-rival.css'); var l = document.getElementById('rv-css'), v = document.getElementById('view-rival'); if (l && v) { v.style.visibility = 'hidden'; l.onload = l.onerror = function () { v.style.visibility = ''; }; } }
   Y.mods.rival = { tick: tick, html: html, diary: diary, model: model };

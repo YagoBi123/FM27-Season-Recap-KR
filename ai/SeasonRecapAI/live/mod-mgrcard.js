@@ -55,8 +55,8 @@
       var r = +p.rating || 0, sh = Math.min(1, (+p.apps || 0) / games), pts = (r >= 7.2 ? 3 : r >= 6.95 ? 2 : r >= 6.7 ? 1 : 0) + (sh >= 0.6 ? 3 : sh >= 0.4 ? 2 : sh >= 0.2 ? 1 : 0);
       var g = pts >= 5 ? 4 : pts >= 4 ? 3 : pts >= 2 ? 2 : 1; judged.push({ a: a, p: p, g: g, r: r });
     });
-    if (judged.length) put('buy', judged.reduce(function (t, x) { return t + { 4: 100, 3: 80, 2: 55, 1: 25 }[x.g]; }, 0) / judged.length, '5경기 넘게 뛴 영입 ' + judged.length + '명 중 ' + judged.filter(function (x) { return x.g >= 3; }).length + '명이 제 몫');
-    else put('buy', null, '5경기 넘게 뛴 영입이 아직 없어요');
+    if (judged.length) put('buy', judged.reduce(function (t, x) { return t + { 4: 100, 3: 80, 2: 55, 1: 25 }[x.g]; }, 0) / judged.length, '5경기 이상 뛴 영입 ' + judged.length + '명 중 ' + judged.filter(function (x) { return x.g >= 3; }).length + '명이 제 몫');
+    else put('buy', null, '5경기 이상 뛴 영입이 아직 없어요');
     // 🌱 키우기: 23 and under — their share of the minutes and their rating
     var tot = 0, ym = 0, yr = 0, yrm = 0; sq.forEach(function (p) { var m = +p.minutes || 0; tot += m; if (p.age && p.age <= 23) { ym += m; if ((+p.apps || 0) >= 5 && +p.rating > 0) { yr += p.rating * m; yrm += m; } } });
     if (tot > 0 && lp >= 3) { var ysh = ym / tot, yav = yrm ? yr / yrm : null; put('grow', Math.min(1, ysh / 0.3) * 60 + (yav ? cl((yav - 6.5) / 0.7, 0, 1) * 40 : 0), '23세 이하 출전 시간 ' + Math.round(ysh * 100) + '%' + (yav ? ' · 평점 ' + num(yav, 2) : '')); }
