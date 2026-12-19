@@ -7932,13 +7932,8 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
 .nx-card .bx-note + .nx-note { margin-top: 2px; }
 /* end: dashboard next-match tabs and best XI sheet */
 @media (min-width: 1700px) { body:not(.zoom-narrow) .today.slim.hassides.hastop3 { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr) minmax(0, 1.12fr) minmax(0, 1.12fr); } } /* v5.18.6: flags need room — TOP 3 gives some (jacob OK) */
-/* gm-pause-v1: FM 경기 일시정지 from 야고비 */
-.gm-top .gm-pause { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink, #fff); font-weight: 800; font-size: 14px; cursor: pointer; }
-.gm-top .gm-pause:hover { border-color: var(--accent, var(--uic1_14_2, #ff5a4d)); }
-.gm-top .gm-pause.on { background: rgba(var(--uic2_15_2r, 245, 158, 11), .16); border-color: var(--uic2_15_2, #f59e0b); color: var(--uic3_17_2, #fbbf24); animation: gmPz 1.6s ease-in-out infinite; }
-.gm-top .gm-pause kbd { font: 700 10.5px/1 inherit; padding: 2px 5px; border-radius: 5px; background: rgba(var(--ov, 255,255,255), .1); color: var(--muted); }
-.gm-top .gm-pause + .gm-auto { margin-left: 0; }
-@keyframes gmPz { 50% { box-shadow: 0 0 0 4px rgba(var(--uic2_15_2r, 245, 158, 11), .15); } }
+.gm-top .gm-report { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink, #fff); font-weight: 800; font-size: 14px; cursor: pointer; }
+.gm-top .gm-report:hover { border-color: var(--accent, var(--uic1_14_2, #ff5a4d)); }
 /* coach-card-v2 (jacob "경기중에 비서 코멘트나오는곳이 이런느낌으루"): the in-match 비서 card looks like the 비서 notification: dark card, thin gold border, round avatar, name + context, body in its own panel, never cut off */
 .mtc-live .sbx-co .co-box { align-items: flex-start; gap: 12px; padding: 11px 38px 11px 12px; border-radius: 14px; background: rgba(14, 15, 20, .94); border: 1px solid rgba(214, 170, 82, .6); box-shadow: 0 10px 28px rgba(0,0,0,.35); color: #f2f2f2; position: relative; }
 .mtc-live .sbx-co .co-box > :first-child { width: 44px !important; height: 44px !important; border-radius: 50%; box-shadow: 0 0 0 2px rgba(214, 170, 82, .55); }
@@ -11488,7 +11483,7 @@ html[data-theme="light"] .cr6 .n small.io.in, html[data-theme="light"] .cr6 .d.u
 #ovOne .gs.gs-live{height:82px;padding-bottom:6px}#ovOne .gs.gs-live .pg{bottom:8px;gap:9px}#ovOne .gs.gs-live .pg i{width:8px;height:8px}
 /* ft-nowp-v2 (PC 단계 112: 경기 끝 'FT' 점수판에 아직 승·무·패 %와 일시정지 Space): the board root carries .done at FT — hide both there too,
    so a finished match never shows a win chance or a pause button even if the board was drawn by an older copy of the module */
-.sbh.done .sbh-wp,.sbh.done .sbh-meta [data-sbh="pause"]{display:none!important}
+.sbh.done .sbh-wp{display:none!important}
 
 /* more-pages-v1: chips with words stay on one line */
 .gs-mid .gm-chip{white-space:nowrap;min-width:0;overflow:hidden}.gs-mid .gm-chip em{flex:none}.gs-mid .gm-chips:has(.gm-chip:nth-child(3)) .gm-chip b{font-size:15px}.gs-mid .gm-chips:has(.gm-chip:nth-child(3)) .gm-chip.on b{font-size:17px}

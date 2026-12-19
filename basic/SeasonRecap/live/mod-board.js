@@ -111,7 +111,7 @@
   }
 
   // ── the plan: ordered actions (swap two starters / a sub) + FM tweaks ──
-  var B = { open: false, ops: [], tw: {}, sel: null, msg: '', busy: false, sort: 'slot', paused: false, key: null, note: '' };
+  var B = { open: false, ops: [], tw: {}, sel: null, msg: '', busy: false, sort: 'slot', key: null, note: '' };
   function apply(M) {
     var bc = baseCells(M), s = M.slots.map(function (x) { return { i: x.i, pos: x.pos, geo: x.geo, man: x.man, orig: x.man, sub: false, cell: bc[x.i], cell0: bc[x.i] }; }), bench = M.bench.slice(), subs = 0;
     B.ops.forEach(function (o) {
@@ -435,7 +435,7 @@
     var d = Y.state.data, M = model(d), A = apply(M), base = apply2(M), W = warns(M, A), R = recs(M, A), d0 = lines(base.slots, M.live), d1 = lines(A.slots, M.live), k = K();
     B._M = M; B._A = A;
     var cn = (Y.coachName ? Y.coachName() : '비서');
-    var hd = '<div class="bd-hd"><button class="bd-x" data-bd-do="close" title="전술판 닫기 (Esc)">← 닫기</button><span class="bd-tag">🧩 전술판</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · ' + (B.paused ? '⏸ FM 멈춤' : 'FM 진행 중') : '경기 전') + '</small></div>'
+    var hd = '<div class="bd-hd"><button class="bd-x" data-bd-do="close" title="전술판 닫기 (Esc)">← 닫기</button><span class="bd-tag">🧩 전술판</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + '<div class="bd-mt">' + (M.ourName ? lg(M.ourLogo) + '<b>' + esc(M.ourName) + '</b>' + (M.live ? ' <strong>' + M.us + ' : ' + M.ts + '</strong> ' : ' <em>vs</em> ') + '<b>' + esc(M.oppName || '') + '</b>' + lg(M.oppLogo) : '<b>선발 계획</b>') + '<small>' + (M.live ? (M.min || 0) + '′ · 경기 중' : '경기 전') + '</small></div>'
       + '<div class="bd-hb">' + (M.live ? '<span><b>' + (M.left == null ? '?' : Math.max(0, M.left - A.subs)) + '</b>남은 교체</span>' : '') + '<span><b>' + B.ops.length + '</b>변경</span></div>'
       + slotBar(M) + mentBar(M)
       + '<div class="bd-vw">' + VIEWS.map(function (v) { return '<button data-bd-view="' + v[0] + '"' + (view() === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>' + '<button class="bd-btn" data-bd-do="undo"' + (B.ops.length ? '' : ' disabled') + '>↶ 되돌리기</button><button class="bd-btn" data-bd-do="reset"' + (B.ops.length || Object.keys(B.tw).length ? '' : ' disabled') + '>처음으로</button></div>';
@@ -484,9 +484,8 @@
     if (B.key !== key) { B.ops = []; B.tw = {}; B.key = key; }
     B.open = true; B.msg = ''; B.sel = null; B.busy = false; B.slot = null; B.ment = null; B.slotMsg = '';
     var k = K();
-    if (m && m.live && !m.done && opts.pause !== false && k) { if (String(m.playing) === 'True') { k.pauseFM('pause'); B.paused = true; } k.hostMsg('pop:on'); }
+    if (m && m.live && !m.done && !opts.quiet && k) k.hostMsg('pop:on');
     if (opts.plan) { B.ops = (opts.plan.subs || []).map(function (s) { return { t: 'sub', out: s.out, in: s.in }; }); B.tw = {}; (opts.plan.tw || []).forEach(function (id) { B.tw[id] = 1; }); }
-    if (opts.paused) B.paused = true;
     draw();
     // one log line per open: did the board draw, how big, and what sits on top of its middle (to catch "dim but no board")
     setTimeout(function () {
@@ -498,9 +497,9 @@
       } catch (e) { }
     }, 400);
   }
-  function close(resume) {
+  function close() {
     B.open = false; var ov = document.getElementById('bdOv'); if (ov) ov.remove();
-    var k = K(); if (k) { k.hostMsg('pop:off'); if (B.paused && resume !== false) { k.pauseFM('play'); B.paused = false; } }
+    var k = K(); if (k) k.hostMsg('pop:off');
   }
 
   // ── actions ──
@@ -566,7 +565,6 @@
     };
     if (!pairs.length && !tw.length && moves.length) { B.busy = false; B.msg = '<p>📐 포메이션 바꾸기는 FM 신호를 확인하는 중이에요 · 지금은 FM 전술 화면에서 같은 자리로 옮겨 주세요</p>'; draw(); return; }
     if (!pairs.length) { doTw([], true); return; }
-    if (B.paused) { k.pauseFM('play'); B.paused = false; }   // qa523e-v1: subs only to a running FM
     (k.whenPlaying || function (f) { f(true); })(function (run) { if (!run) { doTw(['<p class="bad">FM이 멈춰 있어요 · 경기를 재개한 뒤 다시 넣어 주세요 (멈춘 FM에 교체를 보내면 FM이 기다려요)</p>'], false); return; }
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs }) })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })

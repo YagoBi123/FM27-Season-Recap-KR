@@ -485,7 +485,7 @@ if (v.html != null) state.htmlVersion = v.html;
 try { if (v.flags && window.YG?.mods?.pitch?.flags) window.YG.mods.pitch.flags(v.flags);} catch (e) { }
 try { if (v.rb) state.fmRbAt = Date.now();} catch (e) { }
 try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0;} catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp;if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log',{ method: 'POST',cache: 'no-store',body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(() => { });} } catch (e) { }
-try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n;state.fmFl = v.flags;state.fmFlAt = Date.now();gmPauseSync();try { fmFlTick();} catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1);gmStallTick();} catch (e) { }
+try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n;state.fmFl = v.flags;state.fmFlAt = Date.now();try { fmFlTick();} catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1);gmStallTick();} catch (e) { }
 state.problem = v.problem || '';
 try { mvTick(v);} catch (e) { }
 if (v.ovckAsk && ckRelay()) try {
@@ -2763,7 +2763,7 @@ return pane('stprefs',function () { return {
 ovckSet,sndChoice,sndLabel,sndSetKind,toastOptions,
 $,FONTS,LINK_MODES,POP_KINDS,SW_KIND,TOAST_KINDS,WINSW_HIDE,aaOn,achPopButton,
 applyLook,autoUpdHost,autoUpdOn,autoUpdSet,concedeOn,confirmUnlink,el,esc,fjAll,fjCardOn,fjLook,
-fmPref,fmPrefSet,fmjhPref,fontClean,fontHas,fontNow,gameAutoOn,gmFirstOn,gmPauseOn,goalSeqOn,gsOn,
+fmPref,fmPrefSet,fmjhPref,fontClean,fontHas,fontNow,gameAutoOn,gmFirstOn,goalSeqOn,gsOn,
 gsQuiet,gwOn,gwOpE,hkNow,hostMessage,hotUpdHost,hotUpdOn,hotUpdSet,labInfmSet,labOn,labSet,
 lightAllowed,lightSync,linkCard,linkNm,linkOfferOn,linkPost,linkSetMode,loadJson,loadMod,modPiece,
 muted,openBackup,openCoachSettings,openDiag,openFacePack,openHelp,openKeysHelp,openUninstall,
@@ -17649,7 +17649,6 @@ return '<div' + sbxAttrs(m,K).replace('class="','class="mtc-sb ' + (fin ? 'sbx-f
 + '<div class="tm r"><span class="sbx-team">' + mcLogo(m.awayLogo,m.away) + '<span class="sbx-nm"><b>' + esc(m.away) + '</b>' + (ga ? '<div class="sb-g a">' + ga + '</div>' : '') + '</span></span></div>' + (live ? sbxStat(m) + LT : '') + (MDX && MDX.html || '') + (extra || '') + '</div>'
 + (live && !m.done && sbxPens(m) ? modPiece('pkrounds','html',[m]) : '');
 }
-function gmPauseOn() { return popOn('gmpause');}
 function gameAutoOn() { try { return localStorage.getItem('yagobi.pop.autogame') !== 'off';} catch (e) { return true;} }
 function gmFirstOn() { try { return localStorage.getItem('yagobi.pop.gmfirst') === 'on';} catch (e) { return false;} }
 function gmFirst(d) {
@@ -17672,9 +17671,9 @@ function gaBusy() { try { if (document.querySelector('.tw-ov, .diag-ov, #ysk-sho
 function gmPaused(d) { var f = state.fmFl;if (f && f.p != null && Date.now() - (state.fmFlAt || 0) < 4000) return f.p === 0 && f.o !== 1;var m = d && d.liveMatch && d.liveMatch.match;return !!(m && String(m.playing) === 'False' && m.overview !== 'True');}
 function gmStallTick() {
 var d = state.data,m = d && d.liveMatch && d.liveMatch.match,now = Date.now(),G = state.gmStall || (state.gmStall = {});
-var p = !!(m && m.live && !m.done && gmPaused(d));if (!p) state.gmMine = false;
+var p = !!(m && m.live && !m.done && gmPaused(d));
 var preKo = !!(m && /^\s*0?0:0\d/.test(String((state.fmFl && Date.now() - (state.fmFlAt || 0) < 4000 && state.fmFl.t) || m.time || '')) && !(m.ev || []).length);
-if (!p || preKo || gmBreak(d) || state.gmMine) { G.at = 0;G.told = 0;G.hid = 0;gmWaitBar(false);return;}
+if (!p || preKo || gmBreak(d)) { G.at = 0;G.told = 0;G.hid = 0;gmWaitBar(false);return;}
 if (!G.at) { G.at = now;return;}
 if (now - G.at < 12000) return;if (!G.hid) gmWaitBar(true);
 if (G.told) return;G.told = 1;
@@ -17688,42 +17687,9 @@ b.innerHTML = '<b>⏸ FM이 기다리고 있어요</b><span>' + (tacOpen ? '퇴�
 b.addEventListener('click',function (e) { if (e.target.closest('.x')) { (state.gmStall || {}).hid = 1;b.remove();return;} if (e.target.closest('[data-gmwfm]')) { try { if (window.YG && YG.fmFront) YG.fmFront();else window.chrome.webview.postMessage('pop:fm');} catch (er) { } } });
 document.body.appendChild(b);
 }
-function gmPauseSync() {
-if (state.view !== 'game' || (state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500)) return;
-var b = document.querySelector('[data-gmpause]');if (!b) return;var d0 = state.data || {},bk = gmBreak(d0),p = gmPaused(d0),k = bk || (p ? 'p' : 'r');
-if ((b.getAttribute('data-st') || (b.classList.contains('on') ? 'p' : 'r')) === k) return;
-if (bk) { var w = document.createElement('div');w.innerHTML = gmPauseBtn(d0);if (w.firstChild) b.replaceWith(w.firstChild);return;} b.hidden = false;b.style.opacity = '';b.setAttribute('data-st',k);
-state.gmPauseWant = null;b.classList.toggle('on',p);b.title = 'FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)';b.innerHTML = (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>';
-}
 function gmBreak(d) { var m = d && d.liveMatch && d.liveMatch.match;if (!m) return '';var f = state.fmFl,fr = f && Date.now() - (state.fmFlAt || 0) < 4000,per = String(m.period || ''),t = String((fr && f.t) || m.time || '');
 if (m.done || /^FullTime$/i.test(per)) return 'ft';if (/Half.?Time/i.test(per) || (/^(45|90|105):00/.test(t) && gmPaused(d))) return 'ht';return '';}
 function gmBreakName(d) { try { var m = d.liveMatch.match,f = state.fmFl,fr = f && Date.now() - (state.fmFlAt || 0) < 4000,mn = parseInt(String((fr && f.t) || m.time || ''),10);return mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '90분 끝' : '하프타임';} catch (e) { return '하프타임';} }
-function gmFmHost() { try { return !!(window.chrome && window.chrome.webview && window.YG && YG.fmFront);} catch (e) { return false;} }
-function gmPauseBtn(d) {
-var m = d && d.liveMatch && d.liveMatch.match;if (!m || !m.live || m.done || !gmPauseOn()) return '';
-var bk = gmBreak(d);if (bk === 'ft') return '<button type="button" class="gm-pause" data-gmpause="1" data-st="ft" hidden></button>';
-if (bk === 'ht' && gmBreakName(d) === '하프타임' && window.YG && YG.mods && YG.mods.halftime) return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" title="하프타임 리포트를 다시 열어요 · 후반 시작은 FM에서 계속">📊 하프타임 리포트 열기</button>';
-if (bk) { var bkL = gmBreakName(d),bkH = gmFmHost();return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht"' + (bkH ? '' : ' style="opacity:.6"') + ' title="' + bkL + '에는 FM에서 계속을 눌러 주세요' + (bkH ? ' · 누르면 FM 창으로 가요' : '') + '">⏸ ' + bkL + ' · FM에서 진행</button>';}
-var p = state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500 ? state.gmPauseWant : gmPaused(d);
-return '<button type="button" class="gm-pause' + (p ? ' on' : '') + '" data-gmpause="1" title="FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)">' + (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd></button>';
-}
-function gmPauseToggle() {
-var d = state.data || {};if (!gameLive(d) || !gmPauseOn()) return;
-if (gmBreak(d) === 'ht' && gmBreakName(d) === '하프타임') { try { var HT9 = window.YG && YG.mods && YG.mods.halftime,m9 = d.liveMatch && d.liveMatch.match;if (HT9 && HT9.open && m9 && m9.live && !m9.done) { HT9.open();return;} } catch (e) { } }
-if (gmBreak(d)) { try { if (gmFmHost()) YG.fmFront();else toast('⏸',gmBreakName(d) + ' · FM에서 진행','하프타임·경기 종료 화면은 FM에서 계속을 눌러 주세요');} catch (e) { } return;}
-state.gmPauseWant = !gmPaused(d);state.gmPauseAt = Date.now();state.gmMine = state.gmPauseWant;
-fetch('/api/match/pause',{ method: 'POST' }).catch(function () { });
-try { toast(state.gmPauseWant ? '⏸' : '▶',state.gmPauseWant ? '경기 일시정지' : '경기 재개','FM 경기를 ' + (state.gmPauseWant ? '멈췄어요' : '다시 돌려요'));} catch (e) { }
-var b = document.querySelector('[data-gmpause]');if (b) { b.classList.toggle('on',state.gmPauseWant);b.title = 'FM 경기 ' + (state.gmPauseWant ? '재개' : '일시정지') + ' (스페이스바)';b.innerHTML = (state.gmPauseWant ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>';}
-}
-document.addEventListener('click',function (e) { var b = e.target.closest && e.target.closest('[data-gmpause]');if (!b) return;e.preventDefault();gmPauseToggle();});
-document.addEventListener('keydown',function (e) {
-var sp = e.code === 'Space' || e.key === ' ';
-if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || (!sp && e.key !== 'p' && e.key !== 'P' && e.key !== 'ㅔ')) return;
-var t = e.target,tg = t && t.tagName;if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable) || (sp && tg === 'BUTTON')) return;
-var mm = (state.data || {}).liveMatch;mm = mm && mm.match;if (!mm || !mm.live || mm.done) return;
-if (!gameLive(state.data || {}) || !gmPauseOn()) return;e.preventDefault();gmPauseToggle();
-});
 function gameLive(d) { var m = d && d.liveMatch && d.liveMatch.match;return !!(m && m.live);}
 function gaKey(d) { var m = d && d.liveMatch && d.liveMatch.match;return m ? mcId(m) : '';}
 function gaLeft() { try { return sessionStorage.getItem('yagobi.gameLeft') || '';} catch (e) { return '';} }
@@ -20448,7 +20414,7 @@ return { name: r.pl.name,id: r.pl.raw.id,key: r.pl.key,club: r.pl.club,rating: r
 });
 },touchScoutOpen: scOpen,dkRow: dkRow,dkNeeds: dkNeeds,dkKey: dkKey,scFitMine: function (d,k,group,x,rk) { var LX = scLabX(d);if (LX) { var lf = LX.fit(k,x);if (lf && lf.f != null) return lf.f;} var M = scModel(d),ev = scEval(d,M,x,group,(LX && LX.ip(k)) || rk || null,'now');return ev && ev.fit != null ? ev.fit : null;},scFree: scFree,regLeague: regLeague,dkUrgent: dkUrgent,DK_KO: DK_KO,posName: posName,coachName: function () { try { return coachName();} catch (e) { return '비서';} },paperBack: function (d) { return [paperRatingsHtml(d),paperCartoonHtml(d),paperLettersHtml(d)];},esc: esc,wxIc: wxIc,el: el,md: md,ymd: ymd,faceHtml: faceHtml,loadJson: loadJson,saveJson: saveJson,saveKey: saveKey,careerKey: careerKey,
 PUNDITS: PUNDITS,punditCalls: punditCalls,pundGameTick: pundGameTick,pgKey: pgKey,matchOdds: matchOdds,winRates: winRates,winAt: winAt,psoOf: psoOf,winOddsFor: flOddsFor,mcIncKind: mcIncKind,mcIncMin: mcIncMin,strengths: strengths,myTeamName: myTeamName,seedOf: seedOf,
-cleanName: cleanName,boardGist: boardGist,cdReset: function () { CD_MEMO.k = '';},resKo: resKo,mcOurSubs: mcOurSubs,mcQsKey: mcQsKey,mcOver: mcOver,xferLearn: xferLearn,offersOf: offersOf,htDraw: htDraw,htDeep: htDeep,lateGear: lateGear,lateTable: lateTable,htXgLead: htXgLead,tieOf: tieOf,fmPath: fmPath,recentTransfers: recentTransfers,transferNewsHtml: transferNewsHtml,pendOut: pendOut,topDate: topDate,capPinSk: capPinSk,mcPreview: mcPreviewCard,coachAv: function () { return coachAv();},mcBitPos: mcBitPos,mcOrder: function (l,n,d) { var O = mcOrder(l,n,d || state.data);state.mcMenBy = state.mcMenBy || {};(O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p;});return O;},mcCardOpen: function (name,anchor) { mcCardOpen(name,anchor);},ppOvRedraw: function () { try { if (state.data) ppTick(state.data);} catch (e) { } },mcCondDrop: function (d,p,c) { return mcCondDrop(d || state.data,p,c);},mcGkMan: function (d,p) { try { return mcGkMan(d || state.data,p);} catch (e) { return false;} },mcMarkMt: mcMarkMt,mcMarkCopy: mcMarkCopy,mcOnAt: mcOnAt,formUse: formUse,compTier: compTier,rtClass: rtClass,popOn: popOn,popBusy: popBusy,clubLogo: clubLogo,pctText: pctText,playTone: playTone,toast: toast,pauseToggle: gmPauseToggle,bigMatchOf: bigMatchOf,openBigMatch: function (d) { try { openBigMatch(d || state.data);} catch (e) { } },bigMatch: function (d) { return bigmOf(d);},derbyName: derbyName,rivalOf: rivalOf,recordMatches: recordMatches,teamLogo: teamLogo,matchOn: matchOnNow,goalSound: function (k) { sbxGoalSound(k || sbxSkin());},uiSkin: function (id) { if (id != null) { try { localStorage.setItem('yagobi.uiskin',id || 'default');} catch (e) { } UISK.fail = '';} uiSkinApply();return UISK.id;},
+cleanName: cleanName,boardGist: boardGist,cdReset: function () { CD_MEMO.k = '';},resKo: resKo,mcOurSubs: mcOurSubs,mcQsKey: mcQsKey,mcOver: mcOver,xferLearn: xferLearn,offersOf: offersOf,htDraw: htDraw,htDeep: htDeep,lateGear: lateGear,lateTable: lateTable,htXgLead: htXgLead,tieOf: tieOf,fmPath: fmPath,recentTransfers: recentTransfers,transferNewsHtml: transferNewsHtml,pendOut: pendOut,topDate: topDate,capPinSk: capPinSk,mcPreview: mcPreviewCard,coachAv: function () { return coachAv();},mcBitPos: mcBitPos,mcOrder: function (l,n,d) { var O = mcOrder(l,n,d || state.data);state.mcMenBy = state.mcMenBy || {};(O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p;});return O;},mcCardOpen: function (name,anchor) { mcCardOpen(name,anchor);},ppOvRedraw: function () { try { if (state.data) ppTick(state.data);} catch (e) { } },mcCondDrop: function (d,p,c) { return mcCondDrop(d || state.data,p,c);},mcGkMan: function (d,p) { try { return mcGkMan(d || state.data,p);} catch (e) { return false;} },mcMarkMt: mcMarkMt,mcMarkCopy: mcMarkCopy,mcOnAt: mcOnAt,formUse: formUse,compTier: compTier,rtClass: rtClass,popOn: popOn,popBusy: popBusy,clubLogo: clubLogo,pctText: pctText,playTone: playTone,toast: toast,bigMatchOf: bigMatchOf,openBigMatch: function (d) { try { openBigMatch(d || state.data);} catch (e) { } },bigMatch: function (d) { return bigmOf(d);},derbyName: derbyName,rivalOf: rivalOf,recordMatches: recordMatches,teamLogo: teamLogo,matchOn: matchOnNow,goalSound: function (k) { sbxGoalSound(k || sbxSkin());},uiSkin: function (id) { if (id != null) { try { localStorage.setItem('yagobi.uiskin',id || 'default');} catch (e) { } UISK.fail = '';} uiSkinApply();return UISK.id;},
 goalNote: goalNote,cancelledNote: cancelledNote,cancelledGoal: cancelledGoal,expiredGoalNote: expiredGoalNote,
 goalSeqOn: function () { return goalSeqOn() && !ifPc('goal');},
 ovAllows: ovAllows,
