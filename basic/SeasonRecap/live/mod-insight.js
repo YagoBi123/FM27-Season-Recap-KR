@@ -79,7 +79,10 @@
     css();
     var h = H.oddsHistory(d);
     var head = '<div class="card in-c in-wrap" data-inout="1"><h3>📈 시즌 전망 변화<small>경기마다 남은 시즌을 다시 시뮬레이션 · ◆ 목표 확률이 10%p 넘게 움직인 경기</small></h3>';
-    if (h.length < 2) return head + '<p class="empty">Yagobi를 켜 둔 채 리그 경기가 2경기 이상 지나면 그래프가 그려져요.</p>' + stakeBox(d) + '</div>';
+    if (h.length < 2) {
+      const ended=d.seasonComplete||d.phase==='review'||(d.status?.remaining===0&&d.status.played>0);
+      return head+'<p class="empty">'+(ended?'저장된 전망이 두 번 미만이라 변화를 비교할 수 없어요.':'야고비가 리그 두 경기를 기록하면 그래프가 나와요.')+'</p>'+(ended?'':stakeBox(d))+'</div>';
+    }
     var zs = {}; h.forEach(function (x) { Object.keys(x.z || {}).forEach(function (k) { if (x.z[k] > 0.001) zs[k] = 1; }); });
     var keys = ['champion', 'up', 'europe', 'europe2', 'europe3', 'playoff', 'down'].filter(function (k) { return zs[k]; });
     if (!keys.length) return head + '<p class="empty">확률 기록이 아직 없어요.</p></div>';

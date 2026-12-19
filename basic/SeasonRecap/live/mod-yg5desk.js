@@ -33,13 +33,13 @@
   }
   const id=p=>String(p.id||p.name), player=p=>btn('data-pick="'+esc(id(p))+'"',esc(p.name),p.name+' 프로필');
   function leaders(ps) {
-    return cell('선수','골','도움','공격 P')+ps.slice().sort((a,b)=>points(b)-points(a)).slice(0,5).map(p=>
+    return cell('선수','골','도움','공격 포인트')+ps.slice().sort((a,b)=>points(b)-points(a)).slice(0,5).map(p=>
       cell(player(p),fmt(p.goals),fmt(p.assists),'<b>'+points(p)+'</b>')).join('');
   }
   function today(d,ps,live) {
     Y.mods.yg5desk.fx='';
     const early=shell.beforeLeague(d);
-    const ts=rows(d.table),find=t=>ts.find(x=>x.team===t),mine=ts.find(x=>x.mine)||find(d.club),s=d.status||{},m=mine||s;
+    const ts=early?[]:rows(d.table),find=t=>ts.find(x=>x.team===t),mine=ts.find(x=>x.mine)||find(d.club),s=d.status||{},m=early?{}:mine||s;
     const date=d.gameDate,fixtures=rows(d.next).filter(x=>x.opp&&(!date||!x.date||x.date>=date.slice(0,10)));
     const g=fixtures[0],days=gap(g?.date,date),away=g?.home===false;
     const rounds=early?[]:rows(d.chart?.rounds).filter(x=>+x.pos>0).slice(-10).map(x=>({label:fmt(x.round)+'R',val:+x.pos}));
@@ -116,8 +116,8 @@
   function draw(r) {
     const d=S.data;
     if(!r.host||!['now',LIST].includes(r.key)||!d?.club)return off();
-    const stamp=JSON.stringify([d.club,d.season,d.career?.id??d.career?.name]);
-    if(stamp!==scope){off();scope=stamp;choice=null;order='apps';memory.clear();}
+    const stamp=JSON.stringify([d.club,d.season,d.career]);
+    if(stamp!==scope){off();scope=stamp;Y.mods.yg5desk.fx='';choice=null;order='apps';memory.clear();}
     if(host!==r.host||key!==r.key||!root?.isConnected){
       off();key=r.key;host=r.host;root=document.createElement('div');root.id='y5Desk';
       root.onclick=clicked;host.before(root);

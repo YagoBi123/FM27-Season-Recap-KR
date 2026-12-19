@@ -31,7 +31,7 @@
     guide.remove(); guide = null;
   }
   function clubCard(d, mine) {
-    const st = d.status || {}, played = mine?.played ?? st.played;
+    const st = Y.mods.yg5.beforeLeague(d)?{}:d.status||{}, played = mine?.played ?? st.played;
     const left = st.remaining, rank = mine?.pos ?? st.position;
     const form = String(mine?.form || st.form || '').toUpperCase().match(/[WDL]/g)?.slice(-6);
     const progress = num(played) && num(left) && +played + +left > 0 ?
@@ -62,7 +62,7 @@
   }
   function careerCard(d, mine) {
     const hist = list(d.careerSeasons).filter(h=>h.season && (h.season!==d.season || h.club && h.club!==d.club)).slice(-3);
-    if (d.season) hist.push({season:d.season,club:d.club,division:d.division,position:val(mine?.pos ?? d.status?.position,'위'),current:true});
+    if (d.season) hist.push({season:d.season,club:d.club,division:d.division,position:Y.mods.yg5.beforeLeague(d)?'개막 전':val(mine?.pos ?? d.status?.position,'위'),current:true});
     const rows = hist.map(h=>'<div class="y5l-season'+(h.current?' y5l-now':'')+'"><b>'+esc(h.season)+'</b><span>'+
       esc(h.club && h.club!==d.club ? h.club : h.division || h.club || '—')+'</span><b>'+esc(h.position || '—')+'</b></div>').join('');
     return panel('감독 경력', (rows || muted('시즌 기록이 쌓이면 여기에 보여요.'))+
@@ -98,7 +98,7 @@
     const opp = next?.opp && rows.find(x=>x.team===next.opp && x!==mine);
     const title = '리그 기록';
     if (!mine || !opp || next.league===false) {
-      const s = d.status || {};
+      const s = Y.mods.yg5.beforeLeague(d)?{}:d.status||{};
       return panel(title,line('순위',val(mine?.pos ?? s.position,'위'))+line('승점',val(mine?.points ?? s.points))+
         line('득점',val(mine?.gf ?? s.goalsFor))+line('실점',val(mine?.ga ?? s.goalsAgainst)),go('lab','데이터 랩'));
     }

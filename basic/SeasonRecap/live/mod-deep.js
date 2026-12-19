@@ -181,7 +181,12 @@
   // ════ 🏃 같은 시점 페이스 ════
   function rounds(c) { return (c && c.rounds || []).filter(function (r) { return r && r.round != null && r.points != null; }).sort(function (a, b) { return a.round - b.round; }); }
   function pace(d) {
-    css(); var cur = rounds(d.chart); if (cur.length < 2) return '<div class="card dp-card"><h3>🏃 같은 시점 페이스</h3><p class="empty">리그 2경기를 치르면 나와요.</p></div>';
+    css();
+    const finished=d.seasonComplete||d.phase==='review'||(d.status?.remaining===0&&d.status.played>0);
+    const cur=/^(pre|preseason)$/.test(d.phase)?[]:rounds(d.chart);
+    if(finished && (cur.length<2 || d.status?.played && cur.at(-1).round!==d.status.played))
+      return '<div class="card dp-card"><h3>같은 시점 페이스</h3><p class="empty">시즌 마지막 경기까지의 승점 기록이 없어 비교를 생략했어요.</p></div>';
+    if (cur.length < 2) return '<div class="card dp-card"><h3>🏃 같은 시점 페이스</h3><p class="empty">리그 2경기를 치르면 나와요.</p></div>';
     var n = cur[cur.length - 1].round, pts = cur[cur.length - 1].points, len = (d.chart && d.chart.length) || Math.max(n, 38);
     var snaps = []; try { snaps = (Y.loadJson(Y.careerKey(d, 'rvsnaps'), []) || []).filter(function (x) { return x && x.d && x.d.chart && x.season !== d.season; }); } catch (e) { snaps = []; }
     var past = snaps.map(function (x) { var r = rounds(x.d.chart); return { s: x.season, club: x.club || x.d.club, r: r, fin: r.length ? r[r.length - 1].points : 0, same: (x.club || x.d.club) === d.club }; }).filter(function (p) { return p.r.length >= 2; });
@@ -203,11 +208,11 @@
     lines += '<circle cx="' + x(n) + '" cy="' + y(pts) + '" r="4" class="dp-dot"/>';
     var axis = '<text x="' + L + '" y="' + (Hh - 6) + '">0</text><text x="' + x(n) + '" y="' + (Hh - 6) + '" text-anchor="middle">' + n + '경기</text><text x="' + (W - R) + '" y="' + (Hh - 6) + '" text-anchor="end">' + len + '</text>';
     var cmp = function (P, lab) { var v = at(P); if (v == null) return ''; var df = pts - v; return '<div class="dp-pk"><span>' + lab + '</span><b>' + v + '</b><em class="' + (df > 0 ? 'pos' : df < 0 ? 'neg' : '') + '">' + (df > 0 ? '+' : df < 0 ? '−' : '±') + Math.abs(df) + '</em><small>' + esc(P.s + (P.same ? '' : ' · ' + (P.club || ''))) + ' · 최종 ' + P.fin + '</small></div>'; };
-    var ppg = pts / Math.max(1, n), kpis = '<div class="dp-pk me"><span>올해 ' + n + '경기</span><b>' + pts + '</b><em>' + ppg.toFixed(2) + '/경기</em><small>' + (exp != null ? '시즌 전망 ' + exp + '점' : '이 페이스면 ' + Math.round(ppg * len) + '점') + '</small></div>' + (last ? cmp(last, '지난 시즌') : '') + (best ? cmp(best, '구단 최고') : '');
+    var ppg = pts / Math.max(1, n), kpis = '<div class="dp-pk me"><span>올해 ' + n + '경기</span><b>' + pts + '</b><em>' + ppg.toFixed(2) + '/경기</em><small>' + (finished ? '시즌 종료' : exp != null ? '시즌 전망 ' + exp + '점' : '이 페이스면 ' + Math.round(ppg * len) + '점') + '</small></div>' + (last ? cmp(last, '지난 시즌') : '') + (best ? cmp(best, '구단 최고') : '');
     if (joinR) { var bj = cur.filter(function (r) { return r.round === joinR; })[0], b0 = bj ? bj.points : 0, aft = pts - b0, an = n - joinR; kpis += '<div class="dp-pk"><span>부임 전 → 후</span><b>' + (b0 / Math.max(1, joinR)).toFixed(2) + ' → ' + (aft / Math.max(1, an)).toFixed(2) + '</b><em>경기당</em><small>' + joinR + '경기 ' + b0 + '점 · ' + an + '경기 ' + aft + '점</small></div>'; }
     var line = last ? (at(last) == null ? '' : pts > at(last) ? '지난 시즌 같은 시점보다 ' + (pts - at(last)) + '점 앞서요' : pts < at(last) ? '지난 시즌 같은 시점보다 ' + (at(last) - pts) + '점 뒤져요' : '지난 시즌 같은 시점과 똑같아요') : '지난 시즌 기록이 쌓이면 같은 시점끼리 나란히 그려져요';
     if (best && at(best) != null) line += pts > at(best) ? ' · 구단 최고 페이스보다 빨라요' : ' · 구단 최고 페이스까지 ' + (at(best) - pts) + '점';
-    return '<div class="card dp-card dp-pace"><h3>🏃 같은 시점 페이스<small>N경기째 승점 · 리그</small></h3><div class="dp-pks">' + kpis + '</div>'
+    return '<div class="card dp-card dp-pace"><h3>🏃 같은 시점 페이스<small>리그 '+n+'경기째 승점</small></h3><div class="dp-pks">' + kpis + '</div>'
       + '<svg class="dp-svg" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="같은 시점 승점 비교">' + grid + lines + axis + '</svg>'
       + '<div class="dp-leg"><span class="now">━ 올해</span>' + (joinR ? '<span class="before">━ 부임 전</span>' : '') + (last ? '<span class="last">━ 지난 시즌</span>' : '') + (best ? '<span class="best">┅ 구단 최고</span>' : '') + (exp != null ? '<span class="proj">┅ 시즌 전망</span>' : '') + '</div>'
       + '<p class="dp-note">' + line + '</p></div>';

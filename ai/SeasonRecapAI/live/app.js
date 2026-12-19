@@ -2955,14 +2955,20 @@
     WI.m[ck] = out; return out;
   }
   function getSim(d) {
-    // Only a changed table changes the forecast (a stats read alone does not).
-    var key = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points + ':' + r.gf + ':' + r.ga; }).join('|') + '#' + ((d.chart && d.chart.length) || '');
+    if (d.seasonComplete || /^(pre|preseason|review)$/.test(d.phase)) return null;
+    const key = JSON.stringify([d.career,d.club,d.season,d.status?.remaining,d.chart?.length,
+      (d.table||[]).map(r=>[r.team,r.mine,r.played,r.points,r.gf,r.ga])]);
     if (state.simKey === key) return state.sim;
-    var n = (d.table || []).length || 20, games = (d.chart && d.chart.length) || (n - 1) * 2;
-    var runs = 10000;
-    // sim-why-v1 (PC 181 Venezia: 기록실 › 시즌 현황 blank but for the empty card): say once why there is no forecast
+    const runs = 10000;
     try { state.sim = simulate(d, runs); } catch (e) { state.sim = null; diagError('simulate', e); }
-    if (!state.sim && !state.simWhy) { state.simWhy = 1; try { var t0 = d.table || [], mn = t0.filter(function (r) { return r.mine; })[0]; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[predict] no forecast: table ' + t0.length + ' · mine ' + (mn ? mn.played + 'g' : 'none') + ' · remaining ' + ((d.status || {}).remaining) + ' · chart ' + ((d.chart && d.chart.length) || 0) + ' · strengths ' + (strengths(d) ? 'ok' : 'none') }).catch(function () { }); } catch (e2) { } }
+    if(!state.sim&&!state.simWhy){
+      state.simWhy=1;
+      try{
+        const rows=d.table||[],mine=rows.find(r=>r.mine);
+        const body='[predict] no forecast: table '+rows.length+' · mine '+(mine?mine.played+'g':'none')+' · remaining '+d.status?.remaining+' · chart '+(d.chart?.length||0)+' · strengths '+(strengths(d)?'ok':'none');
+        fetch('/api/log',{method:'POST',cache:'no-store',body}).catch(()=>{});
+      }catch{}
+    }
     state.simRuns = runs;
     state.simKey = key;
     return state.sim;
@@ -3067,7 +3073,7 @@
     if (!prsTop && capsulePre(d)) prsTop = modPiece('capsule', 'render', [d, 'preview']);
     if (!sim) {
       if (prsTop && prsSeason(d)) { v.innerHTML = prsTop; return; }   // prs-v1: before the first league game the preview IS this page (the empty forecast boxes wait for games)
-      v.innerHTML = prsTop + html + matchSide + (d.status && d.status.played > 0 && d.status.remaining != null ? gx7Slot('pace', [d], '') : '') + '</div><div class="stack"><div class="card"><h3>최종 순위 예측</h3><p class="empty">리그 경기가 조금 더 쌓이면 예측이 나와요. (각 팀 1경기 이상, 남은 경기가 있어야 해요)</p></div></div></div>'
+      v.innerHTML = prsTop + html + matchSide + (d.status && d.status.played > 0 && d.status.remaining != null ? gx7Slot('pace', [d], '') : '') + '</div><div class="stack"><div class="card"><h3>최종 순위 예측</h3><p class="empty">' + (d.seasonComplete || d.phase==='review' || (d.status?.remaining===0 && d.status.played>0) ? '리그 일정이 끝났어요. 결산 책에서 시즌 기록을 확인해 보세요.' : '모든 팀이 한 경기 이상 치르고 남은 경기가 있으면 예측이 나와요.') + '</p></div></div></div>'
         // sim-why-v1: under 6 the left column is empty, so the pieces that don't need the forecast still show below
         + (v6On() ? '<div class="cols" style="margin-top:14px"><div class="stack">' + modPiece('insight', 'outlook', [d]) + '</div><div class="stack">' + modPiece('deep', 'pace', [d]) + '</div></div>'
           + '<div style="margin-top:14px">' + modPiece('mlb', 'season', [d]) + '</div>' : '');
@@ -12584,7 +12590,7 @@
       }).join('') + '</div>'
       + (b ? '<div class="dlc-best" title="' + esc(b.name + ' · ' + b.rank + '위 · ' + b.val) + '">우리 팀 최고: <b>' + esc(b.name)
         + '</b> · ' + b.rank + '위<em>' + esc(b.val) + '</em></div>' : '')
-      + '<span class="dlc-foot">Yagobi Data Lab</span></div>';
+      + '<span class="dlc-foot">야고비 데이터 랩</span></div>';
   }
   // Data cards: each is a small ranked list with a headline, built from one corner of the data.
   function labSeasonRank(d) {
@@ -12659,7 +12665,7 @@
       return '<div class="lm-r z-' + esc(zz || 'mid') + (z.p === mx ? ' lmtop' : '') + '"><b>' + (z.i + 1) + '위</b><span class="lm-bar"><i style="width:' + Math.max(4, z.p * 100 / mx).toFixed(1) + '%"></i>' + (lab ? '<u>' + esc(lab) + '</u>' : '') + (z.i + 1 === now ? '<s>지금</s>' : '') + '</span><em>' + pct(z.p) + '</em></div>'; }).join('')
       + (other > 0 ? '<div class="lm-r z-mid other"><b>기타</b><span class="lm-bar"><i style="width:4%"></i></span><em>' + (other < 0.01 ? '<1%' : pct(other)) + '</em></div>' : '');
     var pinned = labPins().indexOf(c.id) >= 0;
-    return '<div class="lcard lcard-mine' + (big ? ' big' : '') + (pinned ? ' pinned' : '') + '" data-lcard="' + esc(c.id) + '">' + (big ? '' : '<button type="button" class="lc-snap" data-labsnap="1" title="이미지로 저장">📷</button><button type="button" class="lc-pin' + (pinned ? ' on' : '') + '" data-lcpin="' + esc(c.id) + '" title="' + (pinned ? '고정 풀기' : '이 카드를 맨 앞에 고정') + '">📌</button>') + '<span class="lc-kick">' + esc(c.kick || '') + '</span><h4>' + c.title + '</h4><p>' + (rng ? '예상 최종 승점 <b>' + esc(rng) + '</b> · ' : '') + '1% 이상만</p><div class="lm-rows">' + html + '</div><span class="lc-foot">Yagobi Data Lab</span></div>';
+    return '<div class="lcard lcard-mine' + (big ? ' big' : '') + (pinned ? ' pinned' : '') + '" data-lcard="' + esc(c.id) + '">' + (big ? '' : '<button type="button" class="lc-snap" data-labsnap="1" title="이미지로 저장">📷</button><button type="button" class="lc-pin' + (pinned ? ' on' : '') + '" data-lcpin="' + esc(c.id) + '" title="' + (pinned ? '고정 풀기' : '이 카드를 맨 앞에 고정') + '">📌</button>') + '<span class="lc-kick">' + esc(c.kick || '') + '</span><h4>' + c.title + '</h4><p>' + (rng ? '예상 최종 승점 <b>' + esc(rng) + '</b> · ' : '') + '1% 이상만</p><div class="lm-rows">' + html + '</div><span class="lc-foot">야고비 데이터 랩</span></div>';
   }
   // More card kinds from what the game shows: our squad, the league table, our season records and stored matches.
   function labMoreCards(d, add, logoOf) {
@@ -12761,7 +12767,7 @@
     var pinned = labPins().indexOf(c.id) >= 0, rowsShown = big || (state.labMore || {})[c.id] ? c.rows : (function () { var mi = c.rows.filter(function (r, k) { return k >= 5 && r.mine; })[0]; return mi ? c.rows.slice(0, 4).concat([mi]) : c.rows.slice(0, 5); })();
     return '<div class="lcard' + (big ? ' big' : '') + (pinned ? ' pinned' : '') + '" data-lcard="' + esc(c.id) + '">' + (big ? '' : '<button type="button" class="lc-snap" data-labsnap="1" title="이미지로 저장">📷</button><button type="button" class="lc-pin' + (pinned ? ' on' : '') + '" data-lcpin="' + esc(c.id) + '" title="' + (pinned ? '고정 풀기' : '이 카드를 맨 앞에 고정') + '">📌</button>') + '<span class="lc-kick">' + esc(labKick(c.kick)) + '</span><h4>' + c.title + '</h4><p>' + esc(c.sub || '') + '</p><div class="lc-rows">' + rowsShown.map(function (r, i0) {
       var i = c.rows.indexOf(r);
-      return '<div class="lc-row' + (r.mine ? ' mine' : '') + ((c.hot ? r.hot : i === 0) ? ' first' : '') + (r.pic ? '' : ' nopic') + '"' + (r.pid ? ' data-pid="' + esc(r.pid) + '"' : '') + '><i class="lc-n">' + (r.n != null ? r.n : i + 1) + '</i><span class="lc-pic">' + (r.pic || '') + '</span><b>' + esc(r.name) + (r.small ? '<small>' + esc(r.small) + '</small>' : '') + '</b><em>' + r.val + '</em></div>'; }).join('') + '</div>' + (!big && c.rows.length > 5 ? '<button type="button" class="lc-more" data-lcmore="' + esc(c.id) + '">' + ((state.labMore || {})[c.id] ? '접기 ▴' : '더보기 ▾ · ' + c.rows.length + '위까지') + '</button>' : '') + '<span class="lc-foot">Yagobi Data Lab</span></div>';
+      return '<div class="lc-row' + (r.mine ? ' mine' : '') + ((c.hot ? r.hot : i === 0) ? ' first' : '') + (r.pic ? '' : ' nopic') + '"' + (r.pid ? ' data-pid="' + esc(r.pid) + '"' : '') + '><i class="lc-n">' + (r.n != null ? r.n : i + 1) + '</i><span class="lc-pic">' + (r.pic || '') + '</span><b>' + esc(r.name) + (r.small ? '<small>' + esc(r.small) + '</small>' : '') + '</b><em>' + r.val + '</em></div>'; }).join('') + '</div>' + (!big && c.rows.length > 5 ? '<button type="button" class="lc-more" data-lcmore="' + esc(c.id) + '">' + ((state.labMore || {})[c.id] ? '접기 ▴' : '더보기 ▾ · ' + c.rows.length + '위까지') + '</button>' : '') + '<span class="lc-foot">야고비 데이터 랩</span></div>';
   }
   // After a match: one data card, once per match, when nothing else is on screen (else a small note instead).
   function labTick(prev, d) {
