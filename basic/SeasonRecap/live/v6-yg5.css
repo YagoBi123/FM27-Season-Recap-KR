@@ -9,7 +9,7 @@ html.ypt200 body.v6.yg5 {--y5-radius:1px}
 html body.v6.yg5>.layout {display:block!important;--sidew:0px!important}
 html body.v6.yg5>.layout>.content {width:100%!important;margin:0!important;min-width:0}
 html body.v6.yg5>.layout>.content #main {max-width:2160px!important;padding:0 var(--y5-edge) 20px!important;margin:0 auto!important;box-sizing:border-box}
-html body.v6.yg5>.layout aside.side,html body.v6.yg5 #yfBtn,html body.v6.yg5 #v6tg,
+html body.v6.yg5>.layout aside.side,html body.v6.yg5 #yfBtn,
 html body.v6.yg5[data-y5key=now]:not(.y5-news) #main #v6alerts,
 html body.v6.yg5:not(.y5-tools) #main :is(#v6bar,#v6how),
 html body.v6.yg5:not([data-y5key=trophy]) #main #v6sub,
