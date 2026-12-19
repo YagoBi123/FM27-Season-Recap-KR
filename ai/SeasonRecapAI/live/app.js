@@ -1649,7 +1649,8 @@
     if (now && state.data && now.classList.contains('on')
         && (gptTodayTheme() || now.querySelector('.gpt-home') || (state.view === 'now' && v6On()))) renderNow(state.data);
   });
-  function renderNow(d) {
+  function homeChecklist(d) { try { var Ysd = window.YG && window.YG.sched; state.hhChk = Ysd && Ysd.check ? Ysd.check(d) : null; if (!state.hhChk && !state.hhAsk) { state.hhAsk = 1; loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); }); } } catch (e) { state.hhChk = null; } }
+  function renderNow(d, detail) {
     var s = d.status || {}, v = $('view-now');
     var gapLabel = s.position === 1 ? '2위와 차이' : '선두와 차이';
     var gapValue = s.gap == null ? '–' : (s.gap > 0 ? '+' : '') + s.gap;
@@ -1667,6 +1668,28 @@
     if (matchToday || (mdLm && mdLm.done && nx0 && nx0.date && d.gameDate && daysBetween(d.gameDate, nx0.date) === 0)) { var mdSeen = state.mdDone;   // md-done-v3: also while FM is still on the full-time screens
     if (mdSeen == null) { try { mdSeen = state.mdDone = localStorage.getItem(mdK) || ''; } catch (e) { mdSeen = ''; } }
       if (mdSeen === d.gameDate || (d.recent || []).some(function (g) { return g && g.date === d.gameDate && cleanName(g.opp) === cleanName(nx0.opp); })) { matchToday = false; state.mdPlayed = d.gameDate; } else state.mdPlayed = null; } else state.mdPlayed = null;
+    // The five-room summary owns the first paint. Build the original home on demand.
+    if (!detail && !v._yagobiFirst && d.club && !d.archive && UISK.main && state.mode === 'live'
+        && !/[?&](report|review|break|only)=/.test(location.search)) {
+      try {
+        if ((v.y5Open && (v6On() || MODS.yg5 === 'loading')) || (MODS.rooms === 'loading' && (UISK.wait7 ||
+            (v6On() && localStorage.getItem('yagobi.yg5') === '1')))) {
+          if (!v.y5Open) {
+            v.textContent = '오늘 화면을 준비하고 있어요.';
+            v.y5Open = function () {
+              v.y5Open = null;
+              if (state.view === 'now' && state.data) renderNow(state.data, true);
+              else if (state.dirty) state.dirty.now = true;
+            };
+          }
+          try { briefCard(d, '', true); } catch (e) { }
+          if (v6On() && !gameLive(d) && !d.liveMatch?.table?.length && !d.liveMatch?.scores?.length) homeChecklist(d);
+          try { prsTick(d); prsPop(d); } catch (e) { }
+          return;
+        }
+      } catch (e) { }
+    }
+    v.y5Open = null;
     var kPace = (function () {
       var B = d.board || {}, S = d.supporters || {}, F = d.fans || null;
       var tone = function (t) { return /very poor|poor|abysmal|매우 나쁨|나쁨|불만|위태|불안/i.test(t || '') ? 'dn' : /superb|very good|good|excellent|훌륭|매우 좋음|좋음|만족|기뻐/i.test(t || '') ? 'up' : ''; };
@@ -1738,7 +1761,7 @@
     var deadlineToday = dlNow ? safeCard(function () { return deadlineCard(d, dlNow); }) : '';   // dlstrip hides .dlcard while its strip shows; after its ✕ the card comes back (Fable night re-check)
     var featureToday = safeCard(function () { return bigMatchCard(d); });
     var hero = '', h3Entry = '';
-    if (v6On() && !gameLive(d) && !liveToday) { try { var Ysd = window.YG && window.YG.sched; state.hhChk = Ysd && Ysd.check ? Ysd.check(d) : null; if (!state.hhChk && !state.hhAsk) { state.hhAsk = 1; loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); }); } } catch (e) { state.hhChk = null; } // home3: an explicit button is the only network trigger.
+    if (v6On() && !gameLive(d) && !liveToday) { homeChecklist(d); // home3: an explicit button is the only network trigger.
       if (d.club && !state.noClub && !d.seasonComplete && d.phase !== 'review' && UISK.id !== 'pixel-town' && !matchOnNow()) {
         h3Entry = '<button type="button" class="hh-all" data-home3 style="color:var(--ink);border:1px solid var(--acc);padding:4px 9px;border-radius:3px">감독 브리핑 ↗</button>';
         if (window.YG.mods.home3) hero = modPiece('home3', 'panel', [d, !!featureToday, coachDayTips]);
@@ -16750,7 +16773,7 @@
     if ($('thqPop')) { thqClose(); return; }
     loadMod('uiskin', function () {
       if ($('thqPop')) return;   // two quick clicks before the module loaded
-      var cur = 'claude-classic', prev = ''; try { cur = localStorage.getItem('yagobi.uiskin') || cur; prev = localStorage.getItem('yagobi.uiskin.prev') || ''; } catch (e) { }
+      var cur = 'claude-classic', prev = ''; try { cur = localStorage.getItem('yagobi.uiskin') || cur; prev = window.YG.mods.uiskin.prevGet() || ''; } catch (e) { }
       var m = window.YG.mods.uiskin, all = m && m.list ? m.list() : [];
       var nm = function (id) { if (id === 'default') return '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
       var ids = ['claude-classic', 'pixel-town', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
@@ -16764,7 +16787,7 @@
       p.onclick = function (e) {
         var b = e.target.closest && e.target.closest('[data-thq]'); if (!b) return; var id = b.getAttribute('data-thq'); thqClose();
         if (id === '*') { try { window.YG.openSettings('look'); } catch (er) { var n = $('notiBtn'); if (n) n.click(); } return; }
-        if (id === cur) return; try { localStorage.setItem('yagobi.uiskin.prev', cur); } catch (er) { } try { window.YG.uiSkin(id); } catch (er) { }
+        if (id === cur) return; m.prevSet(cur); try { window.YG.uiSkin(id); } catch (er) { }
       };
     });
   }
@@ -29432,6 +29455,10 @@
     if (done || failed) (MOD_WAIT[name] = MOD_WAIT[name] || []).push({ done: done, failed: failed });
     if (MODS[name] === 'loading') return false;
     function settle(ok) {
+      if (name === 'rooms' && UISK.wait7 && (!ok || !window.YG.mods.rooms)) uiSkinApply();
+      if ((name === 'rooms' || name === 'yg5' || name === 'yg5desk') && (!ok || !window.YG.mods[name])) {
+        try { $('view-now')?.y5Open?.(); } catch (e) { modDiag(name, e); }
+      }
       var list = MOD_WAIT[name] || [];
       delete MOD_WAIT[name];
       list.forEach(function (pair) {
