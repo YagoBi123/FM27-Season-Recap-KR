@@ -1,0 +1,85 @@
+/* 첫 이적료 읽기. Reuse the market's background art if it is already enabled. */
+#wr-fees {
+  --fr-base:#191a19; --fr-panel:#20211f; --fr-line:#49483f; --fr-key:#efc477;
+  --fr-selected:#393124; --fr-edge:#896e43; --fr-ink:#fcf7e9; --fr-muted:#d9d4c6;
+  color-scheme:dark; color:var(--fr-ink); font:500 clamp(13px,.88vw,21px)/1.55 'Noto Sans KR','Malgun Gothic',sans-serif;
+  letter-spacing:-.018em; word-break:keep-all; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+  width:min(68em,95vw); max-width:95vw; max-height:95vh; margin:auto; padding:1.2em;
+  border:1px solid var(--fr-edge); border-top:2px solid var(--fr-key); border-radius:3px;
+  background:var(--i-paper,none),var(--fr-base); box-shadow:0 12px 56px #0009;
+}
+html[data-uiskin="split-time"] #wr-fees {
+  --fr-base:#111937; --fr-panel:#182344; --fr-line:#465b8b; --fr-key:#ffafd4;
+  --fr-selected:#412344; --fr-edge:#b6749a; --fr-ink:#f6f9ff; --fr-muted:#c4d3f5;
+}
+#wr-fees[open] { display:flex; flex-direction:column; gap:.9em; }
+#wr-fees::backdrop { background:#07090caf; }
+#wr-fees button {
+  background:var(--fr-panel); color:var(--fr-ink); border:1px solid #ffffff46;
+  border-radius:2px; padding:.45em .9em; font:inherit; font-weight:700; cursor:pointer;
+}
+#wr-fees button:hover, #wr-fees button[aria-expanded=true] { border-color:var(--fr-key); color:var(--fr-key); }
+#wr-fees button:focus-visible { outline:2px solid var(--fr-key); outline-offset:2px; }
+#wr-fees .fr-head, #wr-fees .fr-caption, #wr-fees .fr-actions, #wr-fees .fr-line { display:flex; align-items:center; gap:.72em; }
+#wr-fees .fr-head { padding-bottom:.8em; border-bottom:1px solid var(--fr-edge); color:var(--fr-key); font-weight:650; }
+#wr-fees .fr-head>div, #wr-total { flex:1; }
+#wr-fees .fr-head>span { background:var(--fr-selected); border:1px solid var(--fr-edge); padding:.22em .55em; }
+#wr-fees .fr-head button { font-size:1.2em; padding:0; width:1.8em; height:1.8em; }
+#wr-fees strong, #wr-fees .fr-caption b { color:var(--fr-ink); font:800 1.4em/1.36 var(--i-serif,Georgia,'Batang',serif); letter-spacing:-.04em; }
+#wr-fees #wr-fee-title { display:block; margin-top:.16em; font-size:1.74em; }
+#wr-fees .fr-grid { display:grid; grid-template-columns:1.96fr 1fr; gap:.9em; min-height:min(22em,54vh); }
+#wr-fees .fr-list, #wr-detail {
+  min-width:0; min-height:0; border:1px solid var(--fr-line); border-radius:3px;
+  display:flex; flex-direction:column; padding:1em; background:var(--fr-panel);
+}
+#wr-fees .fr-list { gap:1em; }
+#wr-fees .fr-caption { justify-content:space-between; color:var(--fr-muted); }
+#wr-fees .fr-caption b { font-size:1.16em; }
+#wr-fees .fr-scroll { overflow:auto; max-height:43vh; overscroll-behavior:contain; }
+#wr-fees table { width:100%; table-layout:fixed; border-spacing:0; }
+#wr-fees th, #wr-fees td {
+  text-align:left; white-space:normal; padding:1em .5em; border-bottom:1px solid var(--fr-line); color:var(--fr-ink); font:inherit;
+}
+#wr-fees th { position:sticky; top:0; padding:.55em; color:var(--fr-muted); font-weight:650; background:var(--fr-base); }
+#wr-fees :is(th,td):first-child { width:32%; }
+#wr-fees :is(th,td):nth-child(2) { width:16%; }
+#wr-fees :is(th,td):nth-child(3) { width:18%; }
+#wr-fees :is(th,td):is(:nth-child(2),:nth-child(3)) { text-align:right; }
+#wr-fees tbody tr { cursor:pointer; }
+#wr-fees tbody tr:last-child td { border-bottom:none; }
+#wr-fees tbody tr:is(:hover,.chosen) td { background:var(--fr-selected); }
+#wr-fees .chosen td:first-child { box-shadow:inset 3px 0 var(--fr-key); }
+#wr-fees td button { background:none; border:none; padding:0; text-align:left; white-space:normal; font-weight:800; }
+#wr-fees td small { display:block; color:var(--fr-muted); font-size:max(13px,.9em); }
+#wr-fees .fr-hint { border-left:3px solid var(--fr-edge); padding:.15em .9em; margin-top:auto; color:var(--fr-muted); }
+#wr-fees #wr-detail {
+  overflow:auto; border-color:var(--fr-edge); box-shadow:inset 0 0 0 4px #0002;
+  background:linear-gradient(#15151446,#15151430),var(--i-ridge,none) center bottom/100% 80% no-repeat,var(--fr-panel);
+}
+#wr-fees .fr-photo {
+  flex:none; display:flex; flex-direction:column; justify-content:flex-end; padding:1.3em; gap:.4em;
+  min-height:9.2em; border:1px solid var(--fr-edge); background:var(--fr-base); margin-bottom:.7em;
+  text-shadow:0 1px 4px #000; font-weight:650;
+}
+body.mgart #wr-fees .fr-photo {
+  background:linear-gradient(0deg,#0a0b0afc,#0a0b0ac4 62%,#0a0b0a40),var(--mga-deadline,none) center/cover,var(--fr-base);
+}
+#wr-fees .fr-line { justify-content:space-between; padding:.65em 0; border-bottom:1px solid var(--fr-line); }
+#wr-detail p { color:var(--fr-muted); margin:1em 0 0; font:inherit; line-height:1.64; }
+#wr-fees .fr-actions { border-top:1px solid var(--fr-line); padding-top:.75em; }
+#wr-fees .fr-ok { background:var(--fr-key); color:#20180c; border-color:var(--fr-key); box-shadow:inset 0 0 0 1px #fff4; }
+#wr-fees .fr-ok:hover { color:#20180c; filter:brightness(1.1); }
+#wr-total { overflow:auto; max-height:6em; color:var(--fr-muted); }
+#wr-fees .unknown, #wr-fees .chosen button { color:var(--fr-key); }
+#wr-fees .free { color:#9dd5bc; }
+@media(max-width:880px) {
+  #wr-fees .fr-grid { grid-template-columns:1fr; flex:none; }
+  #wr-fees #wr-detail { display:grid; grid-template-columns:1fr 1fr; column-gap:1em; }
+  #wr-fees .fr-photo { grid-row:span 3; margin:0; }
+}
+@media(max-width:600px) {
+  #wr-fees .fr-head>span { display:none; }
+  #wr-fees .fr-actions { flex-wrap:wrap; }
+  #wr-fees #wr-total { flex-basis:100%; }
+  #wr-fees table { min-width:35em; }
+}

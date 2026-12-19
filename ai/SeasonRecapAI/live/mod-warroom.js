@@ -70,7 +70,7 @@
       + '<div><small>주급 여유</small><b>' + (ONE && mk.wageLeft ? esc(mk.wageLeft) : M(wageLeft)) + '<i>/주</i></b><div class="wr-bar"><em style="width:' + (wageCap ? Math.min(100, Math.round(wages / wageCap * 100)) : 0) + '%"></em></div><span>' + (wageCap ? '한도 ' + M(wageCap) + ' 중 ' + Math.round(wages / wageCap * 100) + '%' : '') + '</span></div>'
       + '<div><small>진행 중인 영입 예상 비용</small><b>' + M(cost) + '</b><div class="wr-bar ' + (cost > budget ? 'over' : '') + '"><em style="width:' + plan + '%"></em></div><span>' + costN + '명 · 몸값 범위의 가운데 값 · ' + (cost > budget ? '예산 초과 ' + M(cost - budget) : '예산 안') + '</span></div>'
       + '<div><small>이번 이적시장</small><b>' + (L && L.r ? '<span class="wr-g">' + esc(L.r.grade[0]) + '</span> ' : '') + M(L && L.r ? L.r.spent * R : 0) + '</b><span>' + (L && L.r ? '영입 ' + (L.r.buys || []).length + ' · 방출 ' + (L.r.sells || []).length + ' · 수입 ' + M(L.r.got * R) : '열려 있을 때 실시간으로 채워져요') + '</span></div></div>';
-    return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small></h3>'
+    return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small>' + feeLink(mk) + '</h3>'
       + '<div class="wr-top">' + clock + money + '</div>' + bud2wage(budget, wageLeft, wageCap, shown)
       + offersHtml(d)
       + (ONE ? Y.needLine(d, slots) + '<div class="wr-grid wr-one' + (nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '">'
@@ -81,6 +81,35 @@
           var BD = Object.keys(board).filter(function (k) { return board[k].st !== 'drop'; }).slice(0, 12).map(function (k) { var b = board[k], st = Y.SC_STAGES.filter(function (s) { return s[0] === b.st; })[0], v = midValue(by[k]); return b.name + ' · ' + (st ? st[1] : b.st) + (v ? ' · 몸값 약 ' + M(v) : ''); });
           return Y.mods.ai.warroom(d, { L: L, needs: NX, board: BD }); } catch (e) { return ''; } })()
       + '<p class="wr-note">예산과 주급은 게임 화면 값이에요. 협상 단계는 영입 보드에서 ◀ ▶로 옮기면 여기에도 바로 반영돼요. 후보를 누르면 스카우트 리포트가 열려요.</p></div>';
+  }
+  // 우리 거래 may already be expanded when this lazy module finishes loading.
+  var feeSeen = false, feeKey = 'yagobi.feeread.seen', market = document.getElementById('view-market');
+  try { feeSeen = localStorage.getItem(feeKey) === '1'; } catch (e) { }
+  function mayRead(auto) {
+    var s = Y.state, m = s.data && s.data.market;
+    return s.view === 'market' && m && (m.arrivals || []).some(function (x) { return x && x.player; })
+      && !document.getElementById('wr-fees') && (!auto || (!feeSeen && market.querySelector('[data-mkf="deals"][open]')
+        && !document.querySelector('dialog[open]') && !(Y.popBusy && Y.popBusy())));
+  }
+  function readFees(auto) {
+    if (!mayRead(auto)) return;
+    Y.esCss('wr-fee-css', 'v6-feeread.css');
+    Y.loadMod('feeread', function () {
+      if (!mayRead(auto) || !Y.mods.feeread.open(Y.state.data, !feeSeen)) return;
+      feeSeen = true;
+      try { localStorage.setItem(feeKey, '1'); } catch (e) { }
+    });
+  }
+  function feeLink(mk) {
+    if (!market || !(mk.arrivals || []).some(function (t) { return t && t.player; })) return '';
+    if (!feeSeen) queueMicrotask(function () { readFees(true); });
+    return '<button type="button" class="ghost" style="font-size:13px" data-wr-fees>이적료 읽기</button>';
+  }
+  if (market) {
+    market.addEventListener('toggle', function (e) {
+      if (!feeSeen && e.target.open && e.target.matches('[data-mkf="deals"]')) readFees(true);
+    }, true);
+    market.addEventListener('click', function (e) { if (e.target.closest('[data-wr-fees]')) readFees(false); });
   }
   // offers-v1: bids and loan offers for our players that FM is waiting on (read from FM's inbox; answered in FM).
   function offersHtml(d) {
