@@ -3716,13 +3716,13 @@
     var g = by('goals'), a = by('assists');
     return g ? '팀 득점 ' + g + '위 · 시즌 평균 평점' : a ? '팀 도움 ' + a + '위 · 시즌 평균 평점' : '시즌 평균 평점';
   }
-  // r2g P3. data-pid remains a label for old links and CSV, data-puid is authoritative.
+  // Match both fields when supplied.
   function pdUid(id) { return id == null || id === '' ? '' : String(id); }
   function pdIdAttr(id) { return pdUid(id) ? ' data-puid="' + esc(id) + '"' : ''; }
   function pdOwner(d) { return saveKey(d, 'notes').replace(/\|[^|]*$/, ''); }
   function pdMatches(d, name, id) {
     var uid = pdUid(id), n = cleanName(name);
-    return (d.squad || []).filter(function (q) { return uid ? pdUid(q.id) === uid : n && cleanName(q.name) === n; });
+    return (d.squad || []).filter(q => (uid || n) && (!uid || pdUid(q.id) === uid) && (!n || cleanName(q.name) === n));
   }
   function pdRecord(row, p, shared) {
     return pdUid(row.id) ? pdUid(row.id) === pdUid(p.id) : !shared && cleanName(row.n) === cleanName(p.name);
@@ -3769,7 +3769,7 @@
     if (want && window.YG.dash) board = modPiece('dash', 'profile', [d, p, modPiece('yu5', 'player', [d, p, statCats, statValue, statText])]);   // yu5-player-v1
     else if (want) loadMod('dash', function () {
       var sp = state.player;
-      if (window.YG.dash && !$('drawer').hidden && sp && sp.owner === owner && (sp.id ? sp.id === pdUid(p.id) : sp.name === p.name) && (!state.pdTab || state.pdTab === 'profile') && !matchOnNow()) openPlayer({ name: p.name, id: p.id, row: p });
+      if (window.YG.dash && !$('drawer').hidden && sp && sp.owner === owner && sp.name === p.name && (!sp.id || sp.id === pdUid(p.id)) && (!state.pdTab || state.pdTab === 'profile') && !matchOnNow()) openPlayer({ name: p.name, id: p.id, row: p });
     });
     if (board) board = board.split('data-cmpadd="' + esc(p.name) + '"').join('data-cmpadd="' + esc(scId(p)) + '"' + (shared && !pdUid(p.id) ? ' disabled' : ''));
     var avg = same.length >= 3 ? [0, 1, 2, 3, 4, 5].map(function (k) { return Math.round(same.reduce(function (a, x) { return a + x.stats[k]; }, 0) / same.length); }) : null;
