@@ -1,10 +1,4 @@
-/* Yagobi — 🎟 시즌 트랙 + 이번 주 미션
-   A free season pass that is filled by playing: every match gives ⭐ (more for a win), three weekly missions give more,
-   and each 업적 adds a little. 40 levels a season; about 85–90% of a normal season reaches Lv.40.
-   Rewards: Y코인 on 9 levels (in total ≈1.5 matches' pay a season, scaled to this club's match pay — see
-   ideas/eco/sim_ideas.py, the targets hold), and 4 cosmetic items of the season's theme (emote pack, mascot, banner, title).
-   A theme item missed in its season can be bought in the shop after that season ends, at 1.5× a normal item.
-   Nothing is taken away, nothing costs money; reads only numbers 야고비 already shows. */
+/* Yagobi · 시즌 트랙. 40 levels. Matches, missions and achievements earn stars. Missed theme items can be purchased later. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.track) return;
@@ -14,7 +8,7 @@
   var STAR = { match: 40, win: 20, draw: 10, ach: 15 };
   var COIN_LV = { 3: 0.15, 7: 0.15, 12: 0.15, 18: 0.15, 22: 0.15, 28: 0.15, 33: 0.15, 37: 0.15, 40: 0.3 };   // × match pay → 1.5 a season
 
-  // ── season themes: each has its own 4 items (cat, id, name, sale price in Y, icon/list, flag style) ──
+  // Season themes
   var THEMES = [
     { id: 'kick', ic: '⚽', name: '킥오프', col: '#3fbf7f', items: {
       5: ['emote', 'trk_kick_e', '킥오프 팩', 900, ['⚽ 킥오프', '📣 가즈아 새 시즌', '🧣 첫 경기 머플러']],
@@ -40,10 +34,10 @@
   function themeOf(season) { var y = parseInt(String(season || '').slice(0, 4), 10) || 0; return THEMES[((y % 4) + 4) % 4]; }
   function themeById(id) { return THEMES.filter(function (t) { return t.id === id; })[0]; }
 
-  // ── helpers ──────────────────────────────────────────────
+  // Helpers
   function key(d) { return Y.careerKey ? Y.careerKey(d, 'track') : 'yagobi.track.' + (d.career || d.club || ''); }
   function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.hist = s.hist || []; s.log = s.log || []; return s; }
-  function save(d, s) { Y.saveJson(key(d), s); }
+  function save(d, s) { try { if (Y.saveJson(key(d), s) !== false) return true; } catch (e) { } s._t = 0; return false; }
   function perMatch() { var v = 0; try { v = Y.shop && Y.shop.perMatch ? Y.shop.perMatch() : 0; } catch (e) { } return Math.max(300, v || 0); }
   function coinsAt(l) { return Math.max(30, Math.round(perMatch() * COIN_LV[l] / 10) * 10); }
   function mKey(r) { return r ? [r.date, r.opp, r.gf, r.ga].join('|') : ''; }
@@ -60,7 +54,7 @@
   function levelOf(stars) { var l = 0, need = cost(1), left = stars; while (l < MAXL && left >= need) { left -= need; l++; need = cost(l + 1); } return { l: l, into: left, need: l >= MAXL ? 0 : need }; }
   function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-  // ── weekly missions ──────────────────────────────────────
+  // Weekly missions
   // m(d, w, ms) → { v, n } where ms = this week's matches, w.b = picture at the start of the week; 'need' = matches this week needed
   var MIS = [
     { id: 'win', ic: '🏆', t: '승리 1번', star: 70, need: 1, m: function (d, w, ms) { return { v: ms.filter(function (r) { return r.res === 'W'; }).length, n: 1 }; } },
@@ -92,24 +86,41 @@
   }
   function misProg(d, s, w, x) { var M = misDef(x.id); if (!M) return null; var g = M.m(d, w, weekMatches(d, s, w)) || { v: 0, n: 1 }; g.pct = Math.max(0, Math.min(1, g.v / Math.max(1, g.n))); g.done = !!x.done || (!M.end && g.v >= g.n); return g; }
 
-  // ── the season loop ──────────────────────────────────────
+  // Season loop
   var S = { d: null, s: null };
   function earn(d, s, n, why, ic) {
     if (!(n > 0)) return; var c = s.cur, before = levelOf(c.stars).l; c.stars += n;
     s.log.unshift({ day: d.gameDate, n: n, why: why, ic: ic }); s.log = s.log.slice(0, 30);
     var after = levelOf(c.stars).l; for (var l = before + 1; l <= after; l++) reward(d, s, l);
   }
-  function reward(d, s, l) {
-    var c = s.cur, T = themeById(c.theme), got = c.got = c.got || {};
-    if (got[l]) return; got[l] = {};
-    if (COIN_LV[l]) { var y = coinsAt(l); if (Y.shop && Y.shop.grant) Y.shop.grant(y, '시즌 트랙'); got[l].y = y; c.coins = (c.coins || 0) + y; }
+  function payTrack(d, s) {
+    if (!s.due || S.s !== s || (Y.matchOn && Y.matchOn()) || (Y.state && Y.state.data && key(Y.state.data) !== key(d))) return;
+    if (!Y.shop || !Y.shop.grant) { if (Y.loadMod) Y.loadMod('fanchat', function () { if (Y.shop && Y.shop.grant) payTrack(d, s); }); return; }
+    Object.keys(s.due).forEach(function (id) {
+      var q = s.due[id], y; try { y = Y.shop.grant(q.y, '시즌 트랙', id); } catch (e) { return; }
+      if (!(y > 0)) return;
+      delete s.due[id];
+      var c = s.cur.season === q.season ? s.cur : s.hist.find(function (h) { return h.season === q.season; });
+      if (!Object.keys(s.due).length) delete s.due;
+      if (c) reward(d, s, q.l, y, c); else save(d, s);
+    });
+  }
+  function reward(d, s, l, y, c) {
+    c = c || s.cur; var T = themeById(c.theme), got = c.got = c.got || {};
+    if (got[l]) return;
+    if (COIN_LV[l] && !y) {
+      (s.due = s.due || {})['track|' + c.season + '|' + l] = { season: c.season, l: l, y: coinsAt(l) }; s._t = 0; return;
+    }
+    got[l] = {};
+    if (y) { got[l].y = y; if (c === s.cur) c.coins = (c.coins || 0) + y; else c.y = (c.y || 0) + y; }
     var it = T && T.items[l]; if (it) { var gave = false; try { addItems(); gave = Y.shop && Y.shop.give ? Y.shop.give(it[0], it[1]) : false; } catch (e) { } got[l].item = it[1]; got[l].dup = !gave; }
-    (c.ups = c.ups || []).push(l);
+    if (c === s.cur) (c.ups = c.ups || []).push(l);
+    if (y && !save(d, s)) return;
     if (Y.toast) Y.toast('🎟', '시즌 트랙 Lv.' + l, (got[l].y ? '+' + num(got[l].y) + ' Y코인' : '') + (it ? (got[l].y ? ' · ' : '') + it[2] + ' 받음' : got[l].y ? '' : '레벨 업!'), 'track');
   }
   function snapB(d) { return { codex: codex(d), u21: u21apps(d), board: boardN(d), pos: +st(d).position || 0, mood: mood(d) }; }
   function sync(d) {
-    if (!d || !d.club) return null;
+    if (!d || !d.club || d.archive || d.preview) return null;
     if (S.d && (S.d.career || S.d.club) !== (d.career || d.club)) S.s = null;
     var s = S.s || load(d); S.d = d; S.s = s;
     // season change → keep the old track in the history
@@ -122,8 +133,7 @@
     // new matches since we last looked
     var fresh = (d.recent || []).filter(function (r) { return r && r.date && s.seen.indexOf(mKey(r)) < 0; }).reverse();
     fresh.forEach(function (r) {
-      // rb-trk-v1 (idle QA 12-04, QPR 2-2 then 1-0 after a reload): the same fixture with a new score is a replay of a match that
-      // was not saved. It takes the place of the first play's result and earns no second set of stars.
+      // A replay replaces the score of the same fixture without a second star award.
       var base = r.date + '|' + r.opp, ix = -1; s.seen.forEach(function (k, i) { if (ix < 0 && String(k).split('|').slice(0, 2).join('|') === base) ix = i; });
       if (ix >= 0) { s.seen[ix] = mKey(r); (s.wm || []).forEach(function (w) { if (w && w.date === r.date && w.opp === r.opp) { w.res = r.res; w.gf = r.gf; w.ga = r.ga; } }); return; }
       s.seen.unshift(mKey(r)); s.wm.unshift({ date: r.date, res: r.res, gf: r.gf, ga: r.ga, home: r.home, opp: r.opp });
@@ -141,6 +151,7 @@
     }
     if (s.wk) s.wk.list.forEach(function (x) { if (x.done) return; var M = misDef(x.id), g = misProg(d, s, s.wk, x); if (M && g && !M.end && g.v >= g.n) { x.done = 1; x.at = d.gameDate; s.wkDone = (s.wkDone || 0) + 1; earn(d, s, M.star, '주간 미션 · ' + M.t, M.ic); } });
     if (fresh.length || !s._t || Date.now() - s._t > 60000) { s._t = Date.now(); save(d, s); }
+    if (s.due) payTrack(d, s);
     return s;
   }
   function tick(d) {
@@ -148,7 +159,7 @@
     addItems(); ensureView(); if (Y.state && Y.state.view === 'track') paint(); briefReg(); findReg();
   }
 
-  // ── shop items (the season themes) ───────────────────────
+  // Season shop
   var itemsAdded = false;
   function addItems() {
     if (itemsAdded) return; if (!Y.shop || !Y.shop.addReq) { if (!addItems.asked && Y.loadMod) { addItems.asked = 1; Y.loadMod('fanchat', function () { addItems(); }); } return; }
@@ -160,7 +171,7 @@
   function sellable(r) { var id = String(r).slice(4), s = S.s; return !!(s && s.hist.some(function (h) { return h.theme === id; })); }
   function reqTxt(r) { var T = themeById(String(r).slice(4)); return '시즌 트랙 “' + (T ? T.name : '') + '” 시즌이 끝난 뒤'; }
 
-  // ── screen ───────────────────────────────────────────────
+  // View
   function ensureView() {
     var H = Y.hubs; if (H && H.ach && !H.ach.some(function (x) { return x[0] === 'track'; })) { H.ach.push(['track', '🎟 시즌 트랙']); try { Y.hubSync(); } catch (e) { } }
     if (!document.getElementById('view-track')) { var a = document.getElementById('view-pledge') || document.getElementById('view-ach'); if (!a) return; var v = document.createElement('section'); v.className = 'view'; v.id = 'view-track'; a.parentNode.insertBefore(v, a.nextSibling); new MutationObserver(function () { if (v.classList.contains('on')) paint(); }).observe(v, { attributes: true, attributeFilter: ['class'] }); }
@@ -171,8 +182,8 @@
   function rail(d, s) {
     var c = s.cur, T = themeById(c.theme), L = levelOf(c.stars), got = c.got || {}, cells = '';
     for (var l = 1; l <= MAXL; l++) {
-      var it = T.items[l], y = COIN_LV[l], done = l <= L.l, now = l === L.l + 1, cls = 'tk-n' + (done ? ' done' : '') + (now ? ' now' : '') + (it ? ' item' : y ? ' coin' : '') + (l % 10 === 0 ? ' ten' : '');
-      var tip = 'Lv.' + l + (it ? ' · ' + it[2] + ' (' + catName(it[0]) + ')' : '') + (y ? ' · ' + num(done && got[l] && got[l].y ? got[l].y : coinsAt(l)) + ' Y코인' : '') + (done ? ' · 받음' : ' · ⭐ ' + num(cumTo(l)) + '개에서');
+      var it = T.items[l], y = COIN_LV[l], due = l <= L.l && y && !got[l], done = l <= L.l && !due, now = l === L.l + 1, cls = 'tk-n' + (done ? ' done' : '') + (now ? ' now' : '') + (it ? ' item' : y ? ' coin' : '') + (l % 10 === 0 ? ' ten' : '');
+      var tip = 'Lv.' + l + (it ? ' · ' + it[2] + ' (' + catName(it[0]) + ')' : '') + (y ? ' · ' + num(done && got[l] && got[l].y ? got[l].y : coinsAt(l)) + ' Y코인' : '') + (due ? ' · 지급 대기' : done ? ' · 받음' : ' · ⭐ ' + num(cumTo(l)) + '개에서');
       cells += '<div class="' + cls + '" title="' + esc(tip) + '"><small>' + l + '</small>' + (it ? '<i>' + itemIcon(it) + '</i>' : y ? '<i class="ycn"></i>' : '<u></u>') + (y && it ? '<b class="tk-y">+Y</b>' : '') + (done && (it || y) ? '<em>✓</em>' : '') + '</div>';
     }
     return cells;
