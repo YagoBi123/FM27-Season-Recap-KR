@@ -190,7 +190,7 @@
 
   function promotion(d, card) {
     const r = shared.promoLine(d);
-    const finish = card('01','race','맞대결 반영 승격선',
+    const finish = card('01','race','맞대결 반영 목표선',
       d.status?.remaining===0 ? '우리 리그 일정이 끝난 지금, 승점 상황은요?' : '남은 리그 경기를 다 이기면 어떻게 될까요?',
       '리그 순위표 · 현재 승점 기준 · 맞대결 반영',
       r?.reason || '순위표와 남은 경기 수, 목표 순위가 필요해요.',
@@ -255,7 +255,7 @@
     if(!x)return;
     const options=x.groups.slice().sort((a,b)=>(b.due??-1)-(a.due??-1)).flatMap(g=>g.players.map(p=>({...p,group:g.pos,kept:keep.has(p.id)})));
     const items=x.groups.filter(g=>g.pos && g.due>0 && g.remainingPct!=null)
-      .sort((a,b)=>b.remaining-a.remaining || b.due-a.due);
+      .sort((a,b)=>b.remainingPct-a.remainingPct || b.remaining-a.remaining || b.due-a.due);
     const top=items[0];
     if(!top)return;
     const remaining=g=>g.players.length-g.retained;

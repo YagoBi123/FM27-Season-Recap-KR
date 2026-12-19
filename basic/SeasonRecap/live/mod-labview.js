@@ -313,10 +313,10 @@
       const line=q.id==='01';
       if(line&&!q.scenarios)continue;
       let rows=line?q.chart.map(x=>[x.label,x.text]):q.rows;
-      if(q.id==='02')rows=rows.slice().sort((a,b)=>parseFloat(b.at(-1))-parseFloat(a.at(-1)));
+      if(q.id==='02')rows=rows.filter(r=>r[1]===rows[0][1]);
       if(!rows?.length)continue;
       const kick=teamRanks.includes(q.id)?d.division:'우리 팀';
-      const metric=line?'전승 가정 · 최대 승점':q.id==='03'?'비는 시간 순 · 공백 비중':q.columns.at(-1);
+      const metric=line?'전승 가정 · 최대 승점':q.id==='03'?'공백 비중 순':q.columns.at(-1);
       base.push({id:'dl71-'+q.id,kick:(kick||'리그')+' · 질문 '+q.id,title:str(q.title),
         sub:metric+(q.id==='08'?' · 가까운 순':'')+' · '+q.source,
         rows:rows.slice(0,10).map(r=>{
@@ -695,8 +695,9 @@
       const best=Math.max(0,...(d.squad||[]).filter(p=>p&&!p.keeper).map(p=>Number(p.minutes)||0));
       html+=(!L.length?progress(best,180,'필드 선수 한 명이 '+(180-best)+'분 더 뛰면 비교할 수 있어요.'):profile(who.p))+ playerH;
     }
-    const before=v.querySelector('.dl-list'), y=before?before.scrollTop:0;
+    const before=v.querySelector('.dl-list'), y=before?before.scrollTop:0, keepOpen=!!v.querySelector('.dl-keep[open]');
     v.innerHTML=html;
+    if(keepOpen){const k=v.querySelector('.dl-keep');if(k)k.open=true;}
     const list=v.querySelector('.dl-list');
     if(list){
       const item=list.querySelector('[aria-pressed="true"]');

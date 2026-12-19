@@ -1164,7 +1164,7 @@
   }
   function hubSync() {
     var bar = $('hubbar');
-    if (!bar) { var first=document.querySelector('.content .view'); if (!ct || !first) return; bar = document.createElement('div'); bar.id = 'hubbar'; bar.className = 'hubbar'; bar.hidden = true; first.parentNode.insertBefore(bar, first); }
+    if (!bar) { var first=document.querySelector('.content .view'); if (!first) return; bar = document.createElement('div'); bar.id = 'hubbar'; bar.className = 'hubbar'; bar.hidden = true; first.parentNode.insertBefore(bar, first); }
     var h = state.mode === 'live' ? hubOf(state.view) : null, cur = hubCur();
     if (!h) { bar.hidden = true; bar.innerHTML = ''; hubBadge(); return; }
     var html = '<div class="hb-tabs">' + HUBS[h].map(function (x) { return '<button type="button" data-hub="' + x[0] + '" class="' + (x[0] === cur ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
