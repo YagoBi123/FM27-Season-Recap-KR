@@ -139,8 +139,8 @@
       });
   }
   // the old seasons of one save (for its per-save snapshot): { key: value }
-  function seasonsOf(career, cb) { var ids = Object.keys(idx()).filter(function (k) { return k.indexOf(career + SEP) === 0; }), out = {}, i = 0;
-    var next = function () { if (i >= ids.length) return cb(out); dbGet(ids[i++], function (r) { if (r && r.items) Object.keys(r.items).forEach(function (k) { if (!(k in out)) out[k] = r.items[k]; }); next(); }); }; next(); }
+  function seasonsOf(career, cb, required) { var ids = required || Object.keys(idx()).filter(function (k) { return k.indexOf(career + SEP) === 0; }), out = {}, i = 0;
+    var next = function () { if (i >= ids.length) return cb(out); dbGet(ids[i++], function (r) { if (required && (!r || !r.items)) return cb(null); if (r && r.items) Object.keys(r.items).forEach(function (k) { if (!(k in out)) out[k] = r.items[k]; }); next(); }); }; next(); }
   // unpark (rollback / PC test kit): every parked save and season back onto the desk, smallest first; what does not fit stays
   function restoreAll(cb) {
     var I = idx(), ids = Object.keys(I).sort(function (a, b) { return (I[a].kb || 0) - (I[b].kb || 0); }), i = 0, ok = 0, left = [], t0 = Date.now();
@@ -176,7 +176,7 @@
     return { desk: desk, park: park };
   }
   // a per-save snapshot of a parked save is being restored: the snapshot replaces it, so the parked copy goes
-  function forget(id, cb) { dbDel(id, function () { var I = idx(); delete I[id]; setIdx(I); if (cb) cb(); }); }
+  function forget(id, cb) { dbDel(id, function (ok) { if (!ok) return cb && cb(false); var I = idx(); delete I[id]; setIdx(I); if (cb) cb(); }); }
 
   window.YG.mods.park = { park: parkAll, restore: restore, exportAll: exportAll, importAll: importAll, forget: forget, split: split, restoreAll: restoreAll, seasonsOf: seasonsOf, _old: oldSeasons, _others: others, _keysOf: keysOf };
 })();
