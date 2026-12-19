@@ -24,7 +24,8 @@ namespace SeasonReview
         {
             if (!_infoMinLoaded) { _infoMinLoaded = true; try { _infoMin = File.Exists(InfoPlacePath) && File.ReadAllText(InfoPlacePath).Trim() == "min"; } catch (Exception) { } }
             _infoBtnKeep.Clear();
-            var gear = _infoGear = InfoButton("⚙", look, () => _infoGearAsk = true, 8f);   // win-gear-v1
+            var gear = _infoGear = InfoButton("", look, () => _infoGearAsk = true, 8f);   // win-gear-v1
+            GearGlyph(gear, look.Text, look.Cell);   // win-gear-v2: drawn, FM font has no ⚙
             _infoMinBtn = InfoButton(_infoMin ? "+" : "–", look, () => _infoMinAsk = true, 4f);
             var x = InfoButton("×", look, () => _infoCloseAsk = true, 4f);
             header.Add(gear); header.Add(_infoMinBtn); header.Add(x);

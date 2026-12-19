@@ -1031,13 +1031,14 @@ namespace SeasonReview
             int beforeAttach = _ppHeaderBand.childCount;
             _mvPp.AttachHeader(this, _ppHeaderBand, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, onPpFold);
             // ppmix-v1: float – / × hover controls between '선수 기록' and '67′' so the minute pill stays flush at right: 8 px
-            if (_ppHeaderBand.childCount >= beforeAttach + 2)
+            if (_ppHeaderBand.childCount >= beforeAttach + 3)   // win-gear-v2: ⚙ – × (was – ×; × fell out of the row on PC m7)
             {
                 float btSz = PpMixUnit(18f, is720);
                 float btFs = PpMixUnit(11.5f, is720);
                 float btTop = (hdH - PpMixUnit(2f, is720) - btSz) * 0.5f;
-                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs, btTop, PpMixUnit(68f, is720));
-                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs, btTop, PpMixUnit(46f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs, btTop, PpMixUnit(90f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs, btTop, PpMixUnit(68f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 2), btSz, btFs, btTop, PpMixUnit(46f, is720));
             }
             ApplyPpHeaderBandPalette(_ppAppliedBandPal, true);
             _ppBoard.Add(_ppHeaderBand);
