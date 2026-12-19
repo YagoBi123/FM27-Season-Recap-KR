@@ -124,3 +124,17 @@ html[data-theme=light] #view-lab{
  #view-lab .dl-list{min-height:265px}
  #view-lab .dl-source{padding-top:6px}
 }
+/* 확대창과 원본 카드에서 같은 대비를 유지해요. */
+body.yg5 :is(#view-lab,.lq-ov) .lab-prob tr td[style]{color:var(--y5-ink)!important}
+body.yg5 .lp-ov .lp-acts .lp-done{background:var(--y5-ink);color:var(--y5-bg)}
+body.yg5 .lp-ov h4 small{font-size:max(12px,.85em)}
+body.yg5 .lq-box>.card>h3{padding-inline-end:36px}
+body.v6.yg5 #view-lab .lab-grid.lab-pair.one{grid-template-columns:minmax(0,1fr)!important}
+body.v6.yg5 #view-lab .lab-tabs2 .rvx-col>.card+.card{margin-top:12px}
+body.v6.yg5 #view-lab :is(.lab-key,.fin-l>small,.mlb-note,.lab-tabs2 .empty){font-size:13px;line-height:1.5}
+body.v6.yg5 :is(#view-lab,.lq-ov) :is(.xp-d,.xp-sum .dn,.fin-lv.h,.lab-ft .dn){color:var(--y5-ink)}
+body.v6.yg5 #view-lab .fin-rvl span small{font-size:12px}
+body.v6.yg5 #view-lab tr .dn{color:var(--y5-ink)}
+html[data-theme=light] body.v6.yg5 :is(#view-lab,.lq-ov) :is(.fin-g strong,.rc2-row em){color:#754000!important}
+html[data-theme=light] body.v6.yg5 :is(#view-lab,.lq-ov) :is(.fin-g.ok strong,.xp-sum .up){color:#075943!important}
+html[data-theme=light] body.v6.yg5 :is(#view-lab,.lq-ov) .xp-sum .dn{color:#982c30!important}

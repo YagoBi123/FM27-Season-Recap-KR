@@ -188,7 +188,7 @@
     var zs = []; sim.forEach(function (r) { Object.keys(r.zones || {}).forEach(function (z) { if (zs.indexOf(z) < 0 && zoneLabel(z)) zs.push(z); }); });
     var ord = ['champion', 'up', 'europe', 'playoff', 'europe2', 'europe3', 'down']; zs.sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); });
     var cols = [['우승', function (r) { return r.probs[0] || 0; }, 0]].concat(zs.filter(function (z) { return z !== 'champion'; }).map(function (z) { return [zoneLabel(z), function (r) { return r.zones[z] || 0; }, z === 'down' ? 1 : 0]; }));
-    var cell = function (p, bad) { var a = Math.min(.85, p * .9 + (p > 0 ? .06 : 0)); return '<td style="background:rgba(' + (bad ? '239,68,68' : '236,72,153') + ',' + a.toFixed(2) + ')">' + (p > 0 ? pct(p) : '–') + '</td>'; };
+    var cell = function (p, bad) { var a = Math.min(.65, p * .59 + (p > 0 ? .06 : 0)); return '<td style="background:rgba(' + (bad ? '239,68,68' : '236,72,153') + ',' + a.toFixed(2) + ')">' + (p > 0 ? pct(p) : '–') + '</td>'; };
     return '<div class="lab-prob"><table><thead><tr><th></th><th class="l">팀</th>' + cols.map(function (c) { return '<th>' + esc(c[0]) + '</th>'; }).join('') + '<th>예상 승점</th></tr></thead><tbody>'
       + sim.slice().sort(function (a, b) { return b.exp - a.exp; }).map(function (r, i) { return '<tr class="' + (r.mine ? 'mine' : '') + '"><td class="n">' + (i + 1) + '</td><td class="l">' + (r.logo != null ? clubLogo(r.logo) : '<i class="logo"></i>') + '<b>' + esc(r.team) + '</b></td>' + cols.map(function (c) { return cell(c[1](r), c[2]); }).join('') + '<td class="x">' + num(r.exp, 0) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   }
@@ -207,15 +207,15 @@
       + '<em class="mp-ax x">' + esc(bx.title) + ' →</em><em class="mp-ax y">↑ ' + esc(by.title) + '</em></div>';
   }
   // Power ranking: who is strongest right now — season points per game, the last five, and goal difference per game, each scaled across the league.
-  function labPower(d) {
+  function labPower(d, expanded) {
     var rows = (d.table || []).filter(function (r) { return r && r.played >= 3 && r.points != null; }); if (rows.length < 6) return '';
     var L = rows.map(function (r) { var f = String(r.form || '').slice(-5), fp = 0; f.split('').forEach(function (c) { fp += c === 'W' ? 3 : c === 'D' ? 1 : 0; }); return { r: r, a: r.points / r.played, b: f.length >= 3 ? fp / f.length : r.points / r.played, c: ((r.gf || 0) - (r.ga || 0)) / r.played }; });
     var nz = function (k) { var lo = Math.min.apply(null, L.map(function (z) { return z[k]; })), hi = Math.max.apply(null, L.map(function (z) { return z[k]; })); L.forEach(function (z) { z['n' + k] = hi > lo ? (z[k] - lo) / (hi - lo) : 0.5; }); };
     nz('a'); nz('b'); nz('c'); L.forEach(function (z) { z.s = Math.round((z.na * 0.4 + z.nb * 0.35 + z.nc * 0.25) * 100); }); L.sort(function (x, y) { return y.s - x.s || x.r.pos - y.r.pos; });
-    var all = !!state.labPowAll, show = all ? L : L.slice(0, 8).concat(L.filter(function (z, i) { return i >= 8 && z.r.mine; }));
+    var all = expanded || !!state.labPowAll, show = all ? L : L.slice(0, 8).concat(L.filter(function (z, i) { return i >= 8 && z.r.mine; }));
     return '<div class="lab-pw">' + show.map(function (z) { var i = L.indexOf(z), mv = z.r.pos - (i + 1);
       return '<div class="pw-row' + (z.r.mine ? ' mine' : '') + '"><i class="pw-n">' + (i + 1) + '</i><span class="db-t">' + (z.r.logo != null ? clubLogo(z.r.logo) : '<i class="logo"></i>') + '<b>' + esc(z.r.team) + '</b></span><span class="pw-bar"><i style="width:' + z.s + '%"></i></span><b class="pw-s">' + z.s + '</b><em class="' + (mv >= 2 ? 'up' : mv <= -2 ? 'dn' : '') + '" title="순위표 ' + z.r.pos + '위">' + (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '–') + '</em></div>'; }).join('')
-      + (L.length > 8 ? '<button type="button" class="bf-moreb" data-labpow="1">' + (all ? '접기 ▴' : '전체 ' + L.length + '팀 보기 ▾') + '</button>' : '')
+      + (!expanded && L.length > 8 ? '<button type="button" class="bf-moreb" data-labpow="1">' + (all ? '접기 ▴' : '전체 ' + L.length + '팀 보기 ▾') + '</button>' : '')
       + '<p class="lab-key">점수 = 시즌 경기당 승점 40% + 최근 5경기 35% + 경기당 득실 25% · ▲▼는 순위표보다 몇 계단 위·아래인지 (▲면 순위보다 기세가 좋은 팀)</p></div>';
   }
   // The race we are in: the clubs around us, where each stands now and where the simulation ends them.
@@ -670,6 +670,8 @@
     //   (그날 이후 순위표 alone, then 팀 기록 지도 alone under it, the right half bare) — the cards that have something now fill pairs in order
     var lab4 = [card('요즘 순위표', '최근 5경기만으로 매긴 순위', formHtml), card('그날 이후 순위표', '달이 바뀔 때 기억한 순위표와 비교', labSinceHtml(d)),
       card('공격 · 수비 지도', '점선은 리그 중간값 · 우리 팀은 테두리', labMap(d)), card('팀 기록 지도', '리그 팀 기록 두 가지를 골라 비교 · 점선은 중간값', labTeamMap(d))].filter(Boolean);
+    // 비교할 경기가 없으면 짧은 안내 밑에 남은 지도 한 장을 배치해요.
+    if (lab4.length === 3 && formHtml && lab4[1].includes('class="empty"')) lab4[1] += lab4.pop();
     for (var l4 = 0; l4 < lab4.length; l4 += 2) raceH += labPair(lab4[l4], lab4[l4 + 1], l4 ? 'lab-maps' : 'lab-tabs2');
     raceH += modPiece('mlb', 'season', [d, 'imp']);   // mlb-v1: 남은 일정 중요도 · 최종 승점 띠
     }
@@ -717,7 +719,10 @@
     v.addEventListener('click', function (e) {
       var q = e.target.closest && e.target.closest('[data-labbig]'); if (!q) return; var c = q.closest('.card'); if (!c) return; e.stopPropagation();
       var ov = document.createElement('div'); ov.className = 'tw-ov lab-ov lq-ov'; ov.innerHTML = '<div class="tw-box lq-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>' + c.outerHTML + '</div>';
-      document.body.appendChild(ov); var x = ov.querySelector('.lq-x'); if (x) x.remove();
+      ov.querySelectorAll('.lq-x,.lab-snap').forEach(function (x) { x.remove(); });
+      var power = ov.querySelector('.lab-pw');
+      if (power) power.outerHTML = labPower(state.data, true);
+      document.body.appendChild(ov);
       var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); }, onKey = function (ev) { if (ev.key === 'Escape') close(); };
       document.addEventListener('keydown', onKey); ov.addEventListener('click', function (ev) { if (ev.target === ov || ev.target.closest('.tw-x')) close(); });
     });
