@@ -26884,92 +26884,18 @@
     var v = M.prev[x.n];
     return v == null ? 0 : Math.max(0, Math.round((v - x.v) * 100) / 100);
   }
-  function monV2Brief(d, m, M, s, rank) {
-    var on = coachOn('app'), n = s.rows.length, lines = [], text;
-    if (!n) text = M.avg != null ? '이번 달 팀 훈련 평균은 ' + num(M.avg, 2) + '점이에요.' : '기록이 쌓이면 한 달의 활약을 정리해 드릴게요.';
-    else {
-      var delta = rank && rank.prev != null ? rank.prev - rank.pos : null;
-      text = !s.ga ? (n === 2 ? '두 경기 모두' : n + '경기') + ' 무실점' : !s.l ? n + '경기 무패' : n + '경기 ' + s.w + '승 ' + s.dr + '무 ' + s.l + '패';
-      if (delta) text += ' · 지난달보다 ' + (Math.abs(delta) === 1 ? '한 ' : Math.abs(delta)) + '계단 ' + (delta > 0 ? '오른 ' : '내려간 ') + rank.pos + '위로 ' + (rank.final ? '시즌' : '이달') + '을 마쳤어요.';
-      else if (rank) text += ' · 리그 ' + rank.pos + '위' + (delta === 0 ? '를 지켰어요.' : '로 ' + (rank.final ? '시즌' : '이달') + '을 마쳤어요.');
-      else text += (!s.ga ? '으로' : '로') + ' 이달을 마쳤어요.';
-    }
-    var down = M.low.filter(function (x) { return monV2Drop(M, x) > 0; })[0];
-    if (down) lines.push('⚠️ ' + esc(lastName(cleanName(down.n))) + ' 훈련 평점 하락 · 면담 고려');
-    try { var gl = gnMonthLine(d, m); if (gl) lines.push('💼 ' + gl); } catch (e) { }
-    if (M.king) lines.push('👑 훈련왕 ' + esc(lastName(cleanName(M.king))) + ' · 주간 1위 ' + M.kingN + '회');
-    return '<div class="mon-coach">' + (on ? coachAv() : '<span class="initials">비서</span>')
-      + '<div><div class="mon-lead">' + (on ? '<b>' + esc(coachName()) + '</b>' : '') + '<strong>' + esc(text) + '</strong></div>'
-      + (lines.length ? '<ul>' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + '</div></div>';
-  }
-
-  // mon-v2: the schedule is independent of the best XI, including when only the score was saved.
-  function monV2Schedule(d, s, next) {
-    var n = s.rows.length, injuries = (d.injuries || []).filter(function (i) { return i && i.player; });
-    var games = s.rows.slice(0, 6).map(function (r) {
-      return '<div class="mon-g"><em class="is-' + r.res + '">' + ({w:'승', dr:'무', l:'패'})[r.res] + '</em>'
-        + '<time>' + esc(md(String(r.date).slice(0, 10))) + '</time><b title="' + esc(r.opp) + '">' + esc(r.opp) + '</b>'
-        + '<small>' + (r.home ? '홈' : '원정') + '</small><span title="' + esc(r.comp) + '">' + esc(r.comp) + '</span><strong>' + r.us + ' – ' + r.them + '</strong></div>';
-    }).join('');
-    var html = '<section class="mon-sec mon-games"><h4>📋 이달 경기 <small>' + (n > 6 ? '최근 6경기 · <span class="mon-more">외 ' + (n - 6) + '경기</span>' : '공식전 ' + n + '경기') + '</small></h4>'
-      + (games || '<p class="mon-empty">기록된 공식 경기가 없어요.</p>') + '</section>';
-    if (injuries.length) html += '<section class="mon-sec"><h4>🩹 부상 현황 <small>지금 ' + injuries.length + '명</small></h4>'
-      + injuries.map(function (x) { return '<div class="mon-info"><b title="' + esc(x.player) + '">' + esc(x.player) + '</b><span title="' + esc(x.what) + '">' + esc(x.what) + '</span><strong class="mon-warn">' + esc(x.duration) + '</strong></div>'; }).join('') + '</section>';
-    var soon = next.games.map(function (g) {
-      return '<div class="mon-info"><b>' + esc(md(String(g.date).slice(0, 10))) + '　' + esc(g.opp) + '</b><span>' + esc(g.comp) + '</span><strong>' + (g.home == null ? '' : g.home ? '홈' : '원정') + '</strong></div>';
-    }).join('');
-    if (next.market) soon += '<div class="mon-info"><b>' + esc(next.market) + '</b><span>예정</span></div>';
-    if (next.contracts) soon += '<div class="mon-info"><b>계약 만료</b><strong class="mon-warn">' + num(next.contracts) + '명</strong></div>';
-    return '<div class="mon-side">' + html + (soon ? '<section class="mon-sec"><h4>🗓️ 다음 달 미리</h4>' + soon + '</section>' : '') + '</div>';
-  }
-
-  // mon-v2: show only the available columns. Player ratings never depend on a complete formation.
-  function monV2Ratings(players, player) {
-    if (!players.length) return '';
-    return '<section class="mon-sec mon-rated"><h4>⭐ 경기 평점 <small>상위 ' + players.length + '명</small></h4>'
-      + '<table class="mon-table"><thead><tr><th>선수</th><th>출전 시간</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>'
-      + players.map(function (p) {
-        return '<tr data-pid="' + esc(p.name) + '"><th scope="row">' + player(p.name) + '</th><td>' + (p.minutes == null ? '–' : num(p.minutes) + '분')
-          + '</td><td>' + num(p.goals) + '</td><td>' + num(p.assists) + '</td><td><b>' + num(p.rating, 2) + '</b></td></tr>';
-      }).join('') + '</tbody></table></section>';
-  }
-
-  // mon-v2: the weekly winner can miss the monthly cut. In that case the coach still credits them.
-  function monV2Training(M, player) {
-    if (M.avg == null && !M.top.length && !M.low.length && !M.log.length) return '';
-    function group(a, low) {
-      if (!a.length) return '';
-      return '<div class="mon-group' + (low ? ' low' : '') + '"><h5>' + (low ? '하위 ' : '상위 ') + a.length + '명</h5>'
-        + a.map(function (x, i) {
-          var diff = low ? monV2Drop(M, x) : 0;
-          return '<div class="mon-r" data-pid="' + esc(x.n) + '"><em>' + (i + 1) + '</em>' + player(x.n)
-            + (x.n === M.king ? '<span class="mon-king" title="주간 훈련 1위 ' + M.kingN + '회">👑 ' + M.kingN + '회</span>' : '')
-            + (diff ? '<span class="mon-drop" title="지난달 평균 ' + num(M.prev[x.n], 2) + '">▼ ' + num(diff, 2) + '</span>' : '')
-            + '<strong>' + num(x.v, 2) + '</strong></div>';
-        }).join('') + '</div>';
-    }
-    var log = M.log.length ? '<details class="mon-log"><summary>개인 훈련 변경 · ' + M.log.length + '건</summary>'
-      + M.log.slice().reverse().map(function (x) {
-        return '<div data-pid="' + esc(x.n) + '"><div>' + player(x.n) + '<small>' + esc(md(x.d)) + (x.auto ? ' · 나이 규칙' : ' · 직접') + '</small></div>'
-          + '<p><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</p></div>';
-      }).join('') + '</details>' : '';
-    return '<section class="mon-sec mon-training"><h4>🏋️ 훈련 평점' + (M.avg != null ? '<small>팀 평균 <b>' + num(M.avg, 2) + '</b></small>' : '') + '</h4>'
-      + group(M.top, false) + group(M.low, true) + log + '</section>';
-  }
-
-  // mon-v2 (jacob 12-19 'GPT-1 + A 섞기'): all computation is local to opening the monthly report.
   function openMonthPopup(d, m, onClose) {
-    if (!d || !m) return;
-    var old = document.querySelector('.mon-ov');
-    if (old) { if (old.monDetach) old.monDetach(); else old.remove(); }
-    var big = false;
-    try { big = v6On() && localStorage.getItem('yagobi.v6.monbig') !== '0'; } catch (e) { }
-    var M = monthSummary(d, m), jf = monJoinFrom(d, m), all = [], rank = null, next = { games: [] };
-    // mon-v2: read mcTick's archive without invoking its refresh or save paths.
-    try { all = (state.mcS || mcStore(d)).list || []; } catch (e) { }
-    var G = all.filter(function (r) {
-      if (!r || r.hs == null || r['as'] == null || isFriendlyComp(r.comp)) return false;
-      var day = String(r.date || '').slice(0, 10);
+    if (!d || !m || isOverlay || isMini) return;
+    var Y = window.YG;
+    Y.esCss('monCss', 'v6-mon.css');
+    loadMod('mon', function () {
+      Y.mods.mon.open(d, m, onClose, {
+        isFriendlyComp, mcLeagueMatch, compTier, clvSeaStart, lfSeasonOf, addDays, windowsAround,
+        md, sqExpiry, mrTable, cleanName, mrMins, monthPrev, num, coachOn, lastName, gnMonthLine,
+        coachAv, coachName, v6On, mcStore, faceHtml, yrLabel, mxBlock, el, pfClamp, showView,
+        trStore, trPlan, loadJson, yrKey
+      });
+    }, function () { toast('📅', '월간 보고를 열지 못했어요', '잠시 뒤 다시 열어 보세요'); });
   }
   // trn-easy-v1 (jacob 12-15 03:50 KST "그 시스템도 더 편하게쓸수있게 업글해보고"): one line on 이번 주 · 선수별 · 나이 규칙 that says what
   //   the age rule did and what is left: who has it, who is still waiting (one ⚡ for all of them), that newcomers/birthdays are
