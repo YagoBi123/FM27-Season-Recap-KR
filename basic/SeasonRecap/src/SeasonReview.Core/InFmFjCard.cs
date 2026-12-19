@@ -47,7 +47,7 @@ namespace SeasonReview
         [JsonPropertyName("shots")] public string Shots { get; init; }
     }
 
-    internal sealed class FjGraphs
+    internal sealed record FjGraphs   // fj-late-v1: a record so the scorer card can copy it with one fixed number (with { … })
     {
         // Ratings are independent of xG availability. A short sample uses today's measured chips.
         [JsonIgnore] public bool HasRatings => Ratings?.Length is >= 3 and <= 5;
