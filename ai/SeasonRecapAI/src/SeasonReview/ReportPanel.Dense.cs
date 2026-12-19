@@ -29,6 +29,7 @@ namespace SeasonReview
         {
             var title = DenseLabel(tab.Title, 20f, TextColor, true);
             host.Add(PageBand(tab, title, _panelSize == PanelSize.Full) ?? Spaced(title, 2f, 8f));
+            bool wideCareer = tab.Shows("career") && WidePage;
             bool cover = tab.Shows("summary");
             if (cover) DenseIdentity(host);
 
@@ -47,15 +48,25 @@ namespace SeasonReview
                         or Newspaper or SeasonFlow or GradeCard or TrophyShelf or ManagerLevelCard;
                     // Attach a pending title to its following block. Stand-alone interactive grids
                     // retain their original behaviours, including the pitch and player card binder.
-                    if (group == null || (separate || atom || b.Source is Subheading)
-                        && group.Blocks.Any(x => x.Source is not Subheading))
+                    // A season in progress inserts a note between the badge title and its grid.
+                    bool joinIntro = wideCareer && b.Source is AchievementShelf shelf && shelf.Badges.Count > 0
+                        && group != null && group.Blocks[0].Source is Subheading { Key: "badge.title" }
+                        && group.Blocks.Skip(1).All(x => x.Source is Note);
+                    if (group == null || (!joinIntro && (separate || atom || b.Source is Subheading)
+                        && group.Blocks.Any(x => x.Source is not Subheading)))
                     {
                         group = new DenseGroup { Part = part };
                         groups.Add(group);
                     }
                     separate = atom;
                     group.Blocks.Add(b);
-                    if (b.Source is Pitch) { group.Priority = 0; group.Width = 460f; }
+                    // Lead with the timeline so it neither shares a tall row nor splits the other cards.
+                    if (wideCareer && part.Id == "career" && b.Source is CareerTimeline)
+                    {
+                        group.Priority = 0;
+                        group.Width = room;
+                    }
+                    else if (b.Source is Pitch) { group.Priority = 0; group.Width = 460f; }
                     else if (DenseSpecial(b.Source) || b.Source is SeasonFlow or SeasonMvp)
                     {
                         group.Priority = Math.Min(2, group.Priority);
