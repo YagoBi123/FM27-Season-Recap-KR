@@ -22,3 +22,6 @@ html body.v6 :is(.cc-box .cc-kick,.cc-head small,.cc-box .cc-trust,.cc-box .cc-m
   body.v6 .cc-ov .cc-box:not(:has(.cc-me-list:not([hidden]))) .cc-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;flex:none}
   body.v6 .cc-ov .cc-box:not(:has(.cc-me-list:not([hidden]))) .cc-chips button{white-space:normal;word-break:keep-all;padding:4px 3px;min-width:0}
 }
+body.v6.yg5 .co-ov .co-how a[data-keyshelp]{color:var(--ink);text-decoration:underline}
+body.v6.yg5 .co-ov b small{font-size:max(11px,.85em)}
+html[data-theme=light].co-tc-auto body.v6.yg5 .co-ov .co-box .co-b p{color:var(--ink)}

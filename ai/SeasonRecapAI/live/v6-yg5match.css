@@ -143,3 +143,11 @@ html body.v6.yg5.y5-match-long #main #y5Match{display:block;height:auto;margin:0
 
 #y5Match .ym-notes header button[data-cochat]::after{right:0;top:0}
 #y5Match.ym-schedule .ym-dates button span:nth-child(5){color:var(--ym-route);font-weight:800}
+body.v6.yg5 .np-ov .np3-fold:not([open])>.np3-fans{display:none}
+body.v6.yg5 .np-ov .np-spread.v2 .np-tbl .np-form i{font-size:11px;line-height:1;min-height:14px}
+body.v6.yg5 .np-ov :is(h5 small,.np-fgc small){font-size:12px}
+body.v6.yg5 .np-ov .np-wrap>.tw-x{background:#332a27!important;color:#fff!important}
+body.v6.yg5 .np-ov .np-spread .np-tbl tr:not(.hd) td{background:transparent!important;color:#342821!important}
+body.v6.yg5 .np-ov .np-spread .np-tbl tr.me{background:#dce6cc!important}
+body.v6.yg5 .np-ov .np-spread .np-tbl tr.op{background:#efd5c5!important}
+body.v6.yg5 .np-ov :is(.np3-facts,.np-foot){font-size:13px}
