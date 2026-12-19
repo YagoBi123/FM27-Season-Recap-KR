@@ -65,7 +65,8 @@
       g:'경기', t:[label, iso, g.comp, past?'맞대결':'예정'].join(' · '),
       fxScore(q) {
         if (terms.includes(q) || q === name) return 105;
-        if (name.includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && initials.includes(q))) return 88;
+        if (name.startsWith(q) || (q.length >= 2 && (name.includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && initials.includes(q))))) return 88;
+        if (name.includes(q) || (/^[ㄱ-ㅎ]+$/.test(q) && initials.includes(q))) return 50;
         return comp.includes(q) || where === q || (past && q === '맞대결') ? 60 : 0;
       },
       fxRow(i, on, query) {

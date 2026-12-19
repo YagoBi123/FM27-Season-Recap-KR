@@ -23,8 +23,8 @@
       if (!r || r.pos !== rows.length + 1 || typeof r.team !== 'string' || !r.team.trim() || byName.has(r.team.trim()))
         return hold('순위표에서 구단을 구분할 수 없어요.');
       if (!count(r.played) || !r.played || r.played > total || !count(r.points) || !count(r.won) || !count(r.drawn) ||
-          !count(r.lost) || r.played !== r.won + r.drawn + r.lost || r.points !== 3 * r.won + r.drawn)
-        return hold('경기 수와 승점이 승 3점·무 1점·패 0점 기준에 맞는지 확인할 수 없어요.');
+          !count(r.lost) || r.played !== r.won + r.drawn + r.lost|| r.points > 3 * r.won + r.drawn)
+        return hold('경기 수와 승점을 확인할 수 없어요.');
       if (r.zone === 'champion' || r.zone === 'up') {
         slots++;
         if (r.zone === 'up') up = true;
@@ -37,13 +37,13 @@
       rows.push(row);
     }
     if (!slots || slots >= rows.length) return hold('우승·승격 기준이 아직 없어요.');
-    if (fx == null) fx = (Array.isArray(d.next) ? d.next : []).filter(g => g && g.league === true);
+    if (fx == null) fx = (Array.isArray(d.next) ? d.next : []).filter(g => g && g.league !== false);
     var uncertain = '잔여 일정과 순위표에서 맞대결을 확인할 수 없어요.';
     if (!Array.isArray(fx) || fx.length > st.remaining) return hold(uncertain);
     var days = new Set(), scheduled = new Map(), games = [];
     for (var g of fx) {
       var day = String(g && g.date || '').slice(0, 10), opp = g && byName.get(g.opp);
-      if (!opp || opp === me || g.league !== true || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0,10) !== day || days.has(day) ||
+      if (!opp || opp === me || g.league === false || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0,10) !== day || days.has(day) ||
           (g.logo > 0 && opp.logo > 0 && g.logo !== opp.logo) || (d.gameDate && day < String(d.gameDate).slice(0, 10)))
         return hold(uncertain);
       days.add(day);
@@ -67,7 +67,7 @@
     var cut = rivals[slots - 1].max, rank = 1 + rivals.filter(x => x.max >= me.min).length;
     var floors = rivals.map(x => x.min).sort((a, b) => b - a);
     var state = me.min > cut ? 'safe' : me.max < floors[slots - 1] ? 'out' :
-      me.min === cut || me.max === floors[slots - 1] ? 'tie' : 'open';
+      (me.min === cut && me.rem === 0) || me.max === floors[slots - 1] ? 'tie' : 'open';
     return { ok: true, state: state, slots: slots, goal: up ? '자동 승격' : '우승', me: me,
       rows: rows, rivals: rivals, rank: rank, games: games, cut: cut };
   }

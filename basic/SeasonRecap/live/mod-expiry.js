@@ -92,8 +92,8 @@
       '<button type="button" data-ex-reset>가정 초기화</button></div>'+
       '<div class="ex-head"><span>선수</span><span>출전 시간</span><span>주급</span><span>잔류 가정</span></div>'+
       '<div class="ex-scroll">'+g.players.map(row).join('')+'</div>'+
-      '<div class="ex-result" aria-live="polite"><b>'+(g.retained?g.retained+'명 잔류 가정':'선택 전')+'　·　미정</b>'+
-      '<strong>'+fmt(g.remaining)+'　/　'+pct(g.remainingPct)+'</strong></div><div>'+foot+'</div></div></div>'+
+      '<div class="ex-result" aria-live="polite"><b>'+(g.retained?g.retained+'명 잔류 가정':'선택 전')+'　·　아직 미정인 출전 시간</b>'+
+      '<strong>'+fmt(g.remaining)+' ('+pct(g.remainingPct)+')'+'</strong></div><div>'+foot+'</div></div></div>'+
       '<div class="ex-note">명단상 같은 위치인 선수들이 모든 자리에서 뛴 시간을 합산해요.'+(notes.length?'　'+notes.join(' · '):'')+'</div>';
   }
   function panel(d) {

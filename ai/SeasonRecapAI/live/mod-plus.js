@@ -165,7 +165,7 @@
       + k('시즌 끝 기대 승점', R ? Math.round(R.exp) : '–', R && B ? delta(R.exp, B.exp, false, false, true) : '') + (zs ? '<div class="ypl-zs">' + zs + '</div>' : '') + '</div>';
     var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션 · 세로 줄 = 고르기 전' : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
     var race = ''; // 7.1 · Load the points comparison only on the season run-in.
-    if (!/^(preseason|pre)$/.test(d.phase) && !(d.status && d.status.remaining > 6)) {
+    if (!/^(preseason|pre)$/.test(d.phase) && d.status && Number.isInteger(d.status.remaining) && d.status.remaining <= 6) {
       if (Y.mods.race) race = Y.mods.race.html(d, WI, fx);
       else Y.loadMod('race', wiPaint);
     }

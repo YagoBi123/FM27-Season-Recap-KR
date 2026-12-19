@@ -192,7 +192,7 @@
     const c=model(S.data,host.id==='view-matches');
     const mode=c.schedule?'schedule':c.m?'live':'prep';
     if(version!==mode){version=mode;open=!!states.get(mode);}
-    if(!open&&mode==='prep')c.pc=Y.mods.pitchcare?.view(c,root)||Y.loadMod('pitchcare',repaint);
+    if(!open&&mode==='prep')c.pc=Y.mods.pitchcare?.view(c,root)||(Y.loadMod('pitchcare',repaint),null);
     if(!root.classList.contains('ym-'+mode))root.className='ym-stage ym-'+mode;
     document.body.classList.toggle('y5-match-short',!open);
     document.body.classList.toggle('y5-match-long',open);
