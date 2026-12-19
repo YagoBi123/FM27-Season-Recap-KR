@@ -5552,6 +5552,9 @@
   // save-fail-v1: the opponents' player lists of older reports (the least looked-at part) go before anything of ours
   function sjSlimOpp(v, keepN) { try { var S = JSON.parse(v); if (!S || !Array.isArray(S.list)) return v; var n = 0; S.list.forEach(function (r, i) { if (!r || i < keepN) return; var f = r.mineHome === false || (r.mineHome == null && r.away === S.club) ? 'hMen' : 'aMen'; if (r[f] && r[f].length) { r[f] = []; n++; } ['pg'].forEach(function (k) { if (r[k] != null) { delete r[k]; n++; } }); }); return n ? JSON.stringify(S) : v; } catch (e) { return v; } }
   function sjRetry(key, v, err) {
+    // save-backoff-v1 (Fable R-1 on feed-keep-v1): a save that could not fit after every step is not retried for 10 min —
+    //   the steps parse and rewrite the ~10 MB match archive, so a once-a-minute retry hitched the match every minute.
+    SJ.fail = SJ.fail || {}; if (Date.now() - (SJ.fail[key] || 0) < 600000) return false;
     var cur = ''; try { cur = state.data ? careerKey(state.data, 'matches') : ''; } catch (e) { }
     var steps = [
       ['caches', function () { sjKeys().forEach(function (k) { if (k !== key && k.indexOf('yagobi.yphoto.') === 0) try { localStorage.removeItem(k); } catch (e) { } }); }],   /* feed-keep-v1 (jacob 12-19 23:41 '채팅창안보임'): the live chat/비서 feeds (a few KB) are never dropped — a failing big save retried every minute wiped yagobi.fcfeed each time and the chat window had 'no feed' all match */
@@ -5566,6 +5569,7 @@
     ];
     var before = sjSize();
     for (var i = 0; i < steps.length; i++) { try { steps[i][1](); } catch (e) { } try { localStorage.setItem(key, v); sjLog('full (' + before.kb + 'KB) -> freed by ' + steps[i][0] + ', saved ' + key.slice(0, 40)); return true; } catch (e) { } }
+    SJ.fail[key] = Date.now();
     sjLog('full (' + before.kb + 'KB), could not save ' + key.slice(0, 40) + ' (' + Math.round(v.length * 2 / 1024) + 'KB) · top: ' + before.top.join(', ') + ' · ' + String(err && err.name || err).slice(0, 40));
     return false;
   }
