@@ -480,6 +480,7 @@ namespace SeasonReview
             internal IStyle WindowStyle, PaperStyle, DividerStyle;
             internal readonly RaceTable Goals = new(), Assists = new();
             internal bool Bound, Enabled, OnLeft, Showing, Positioned, Slide;
+            internal bool? SevenAbove; // null means no room reserved for the race.
             internal float Width, Height, CardWidth, CardHeight, DividerWidth, Reveal = -1;   // race-below-v1: Height = the strip under the card
         }
 
@@ -594,6 +595,8 @@ namespace SeasonReview
         {
             var pane = _scorerSideRace;
             if (pane == null) return;
+            if (pane.Enabled) DirtySeven();
+            pane.SevenAbove = null;
             pane.Bound = pane.Enabled = pane.Positioned = pane.Slide = false;
             pane.Goals.Count = pane.Assists.Count = 0;
             pane.Reveal = -1;
@@ -771,7 +774,9 @@ namespace SeasonReview
         private void ReflowScorerRace(ScorerFjView v, bool folded)
         {
             var pane = _scorerSideRace;
+            DirtySeven();
             if (pane == null || !pane.Bound) return;
+            pane.SevenAbove = null;
             pane.Enabled = pane.Positioned = false;
             if (!v.Ready || folded || v.Compact || v.Width <= 0 || v.Height <= 0 || !ShowScorerSeason())
             {
@@ -821,7 +826,12 @@ namespace SeasonReview
             // race-below-v1: under the card; above it when the screen bottom has no room; hidden when neither fits.
             float span = pane.Height * card.height / pane.CardHeight;
             bool up = root.yMax - card.yMax < span;
-            if (up && card.yMin - root.yMin < span)
+            if (_sevenId != null && !_sevenLayoutFailed && !_mvScorer.Placing)
+            {
+                if (!pane.SevenAbove.HasValue) { HideRaceWindow(pane); return; }
+                up = pane.SevenAbove.Value;
+            }
+            if (up ? card.yMin - root.yMin < span : root.yMax - card.yMax < span)
             {
                 HideRaceWindow(pane);
                 return;

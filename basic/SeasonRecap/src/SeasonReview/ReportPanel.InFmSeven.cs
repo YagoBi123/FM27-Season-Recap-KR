@@ -149,6 +149,39 @@ namespace SeasonReview
                 _sevenX = _sevenY = 0f;
             }
 
+            // The race is absolute, outside the card's bounds. Try the whole stack
+            // first, but never trade away the goal band for the optional tables.
+            internal bool ReserveSevenRace(ReportPanel p, ScorerSideRace race, float w, float h, float gap)
+            {
+                if (Placing || _box == null || _scaleHost == null) return false;
+                var b = _box.worldBound;
+                if (b.width < 2f || b.height < 2f || !float.IsFinite(b.width + b.height + b.x + b.y)) return false;
+                float x = b.x - _sevenX, y = b.y - _sevenY;
+                float strip = race.Height * b.height / race.CardHeight; // CardHeight includes the moment ribbon.
+                float total = b.height + strip;
+                bool up = y - strip >= h * .075f && (y + total > h * .89f || !p.ClearSeven(x, y, b.width, total, gap));
+                float top = up ? y - strip : y;
+                if (!p.FindSeven(x, top, b.width, total, w, h, gap, false, out var group)) return false;
+
+                int before = p._sevenCount;
+                p.ReserveSeven(group);
+                var goal = p._mvGoal;
+                if (p.IsInFmGoalShowing && goal._box != null)
+                {
+                    var g = goal._box.worldBound;
+                    if (goal.Placing || !p.FindSeven(g.x - goal._sevenX, g.y - goal._sevenY,
+                        g.width, g.height, w, h, gap, false, out _))
+                    {
+                        p._sevenCount = before;
+                        return false;
+                    }
+                }
+                _sevenAbsent = false;
+                race.SevenAbove = up;
+                OffsetSeven(group.x - x, group.y - top, false);
+                return true;
+            }
+
             internal void ReserveSeven(ReportPanel p, bool shown, bool anchor, float width, float height, float gap)
             {
                 _sevenAbsent = !shown;
@@ -263,8 +296,15 @@ namespace SeasonReview
                 _mvPk.ReserveSeven(this, _pkVisible, true, w, h, gap);
                 // The subcard owns its bounded obstruction scan. Do not fight it with a second transform.
                 _mvSub.ReserveSeven(this, _subVisible && !_subWaitingForDrag, true, w, h, gap);
+                bool grouped = false;
+                if (_scorerShowing && _scorerSideRace is { Enabled: true } race)
+                {
+                    grouped = _mvScorer.ReserveSevenRace(this, race, w, h, gap);
+                    if (!grouped) { race.SevenAbove = null; HideRaceWindow(race); }
+                }
                 _mvGoal.ReserveSeven(this, IsInFmGoalShowing, false, w, h, gap);
-                _mvScorer.ReserveSeven(this, _scorerShowing, false, w, h, gap);
+                if (!grouped) _mvScorer.ReserveSeven(this, _scorerShowing, false, w, h, gap);
+
                 _mvLineup.ReserveSeven(this, _luVisible, false, w, h, gap);
                 _mvInfo.ReserveSeven(this, _infoVisible, false, w, h, gap);
                 for (int i = 0; i < _mvPush.Length; ++i)
