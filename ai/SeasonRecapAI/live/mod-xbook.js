@@ -33,10 +33,14 @@
   }
   // What we paid for a player we sold: his latest arrival before the sale, from this season's list, older recap snapshots and the
   // game's past deals. null = not known (he came before 야고비 had his deal); 0 = came free or from the academy.
+  function same(t, x) {
+    return x && cn(x.player || x.name || x.n) === cn(t.player)
+      && (t.id == null || x.id == null || String(x.id) === String(t.id));
+  }
   function buyPrice(S, t, ctx) {
-    var id = t.id, n = cn(t.player), before = String(t.date || '9999'), best = null;
+    var before = String(t.date || '9999'), best = null;
     var see = function (x, amt, loan, date) {
-      if (!x || loan) return; var hit = (id != null && x.id === id) || cn(x.player || x.name) === n; if (!hit) return;
+      if (loan || !same(t,x) || amt == null && !x.free) return;
       var dt = String(date || ''); if (dt && dt >= before) return;
       if (!best || dt > best.dt) best = { dt: dt, amt: +amt > 0 ? +amt : 0 };
     };
@@ -44,14 +48,16 @@
     (ctx.snapIns || []).forEach(function (x) { see(x, x.amount, x.loan, x.date); });
     ((S.market || {}).arrivals || []).forEach(function (x) { see(x, x.amount, x.loan, x.date); });
     if (best) return best.amt;
-    // An academy graduate: in the game's player history at this club since his first senior season, never bought.
-    var p = (ctx.pastPlayers || {})[id]; if (p && p.youth) return 0;
     return null;
   }
   function ctxOf(S) {
-    var c = { pastIns: [], snapIns: [], pastPlayers: {} };
-    try { var P = X.pastOf(S); if (P) { c.pastIns = (P.deals || []).filter(function (x) { return x && x.arrival; }); } } catch (e) { }
-    try { (X.snaps(S) || []).forEach(function (s) { ((s.d && s.d.market && s.d.market.arrivals) || []).forEach(function (x) { c.snapIns.push(x); }); }); } catch (e) { }
+    var c = { pastIns: [], snapIns: [] };
+    try { var P = !S.pastOff && X.pastOf(S); if (P) { c.pastIns = (P.deals || []).filter(function (x) { return x && x.arrival; }); } } catch (e) { }
+    try { (X.snaps(S) || []).forEach(function (s) {
+      if (!s?.d || !S.club || (s.club || s.d.club) !== S.club || s.d.club && s.d.club !== S.club ||
+          s.d.career && S.career && s.d.career !== S.career || s.season && S.season && s.season > S.season) return;
+      (s.d.market?.arrivals || []).forEach(x => c.snapIns.push(x));
+    }); } catch (e) { }
     return c;
   }
 
@@ -64,20 +70,19 @@
     return cn(p.name).trim().toLowerCase() === cn(t.player).trim().toLowerCase() ? +p.rating : null;
   }
   function build(S) {
-    var m = S.market || {}, sq = {}, sqN = {}, G = games(S), grades = {};
-    (S.squad || []).forEach(function (p) { if (!p || !p.name) return; if (p.id != null) sq[p.id] = p; sqN[cn(p.name)] = p; });
-    try { (X.gradeSignings(S) || []).forEach(function (x) { grades[cn(x.t.player)] = x; }); } catch (e) { }
+    var m = S.market || {}, G = games(S), grades = new Map();
+    try { (X.gradeSignings(S) || []).forEach(x => grades.set(x.t,x)); } catch (e) { }
     var ctx = ctxOf(S);
     var ins = (m.arrivals || []).filter(function (t) { return t && t.player; }).map(function (t) {
       var found = (S.squad || []).filter(function (p) { return p && p.name && cn(p.name) === cn(t.player) &&
         (p.id == null || t.id == null || String(t.id) === String(p.id)); });
       var p = found.length === 1 ? found[0] : null;
-      return { t: t, p: p, g: grades[cn(t.player)] || null, w: win(S, t) };
+      return { t: t, p: p, g: grades.get(t) || null, w: win(S, t) };
     });
     var outs = (m.departures || []).filter(function (t) { return t && t.player; }).map(function (t) {
       // His games for us this season, from the per-game lines before he left.
-      var a = 0, gl = 0, rs = 0, rn = 0, n = cn(t.player), cut = String(t.date || '9999');
-      G.forEach(function (g) { if (String(g.date) > cut) return; (g.ps || []).forEach(function (x) { if ((t.id != null && x.id === t.id) || cn(x.n) === n) { a++; gl += x.g || 0; if (x.r) { rs += x.r; rn++; } } }); });
+      var a = 0, gl = 0, rs = 0, rn = 0, cut = String(t.date || '9999');
+      G.forEach(function (g) { if (String(g.date) > cut) return; (g.ps || []).forEach(function (x) { if (same(t,x)) { a++; gl += x.g || 0; if (x.r) { rs += x.r; rn++; } } }); });
       var buy = t.loan || t.comp ? undefined : buyPrice(S, t, ctx);
       return { t: t, w: win(S, t), our: a ? { a: a, g: gl, r: rn ? rs / rn : 0 } : null, buy: buy };
     });
@@ -96,7 +101,7 @@
   function fee(S, t) {
     if (t.loan) return '<span class="xb-mu">임대</span>';
     if (t.comp) return '<b>' + esc(t.fee || money(S, t.amount)) + '</b> <small>보상금</small>';
-    if (!(t.amount > 0)) return '<span class="xb-mu">자유 이적</span>';
+    if (!(t.amount > 0)) return '<span class="xb-mu">' + (t.free ? '자유 이적' : esc(t.fee || '금액 미확인')) + '</span>';
     return '<b>' + esc(t.fee || money(S, t.amount)) + '</b>' + (t.maxFee > t.amount ? ' <small>(' + esc(money(S, t.maxFee)) + '*)</small>' : '');
   }
   // the app's own bands (SG_BAND: ok / mid / bad), so the chips, the 성공·본전·실패 count and 아쉬운 영입 agree
@@ -111,7 +116,7 @@
     return '<tr><td class="xb-dt">' + day(t.date) + '</td><td><span class="xb-pl">' + face(t.id != null ? t.id : p.id) + '<span><b>' + esc(cn(t.player)) + '</b>' + (t.loan ? '<em class="xb-tag">임대</em>' : '') + (pa ? '<small class="xb-pa">' + esc(pa) + '</small>' : '') + '</span></span></td>'
       + '<td class="xb-cl">' + crest(t) + esc(t.club || '–') + '</td><td class="r">' + fee(S, t) + '</td>'
       + (x.p ? '<td class="n">' + (p.apps || 0) + '</td><td class="n">' + (p.keeper ? '–' : (p.goals || 0)) + '</td><td class="n">' + (p.keeper ? '–' : (p.assists || 0)) + '</td><td class="n">' + rt(recapRating(t,p)) + '</td>'
-        : '<td class="n" colspan="4"><span class="xb-mu">' + (t.loan ? '임대 끝 · 돌아감' : '떠났어요') + '</span></td>')
+        : '<td class="n" colspan="4"><span class="xb-mu">' + '선수 기록 미확인' + '</span></td>')
       + '<td>' + chip(x.g) + '</td></tr>';
   }
   function outRow(S, x) {
@@ -143,7 +148,7 @@
   function foot(sides, B) {
     var t = [];
     if (B.paidMax || B.recMax) t.push('* 최대 = 출전·우승 같은 추가 조항을 다 채웠을 때 금액 (FM 이적 화면의 괄호 값)');
-    if (sides.indexOf('out') >= 0) t.push('남긴 돈 = 판 값 − 우리가 산 값', '† 야고비가 영입 기록을 갖기 전에 온 선수');
+    if (sides.indexOf('out') >= 0) t.push('남긴 돈 = 판 값 − 우리가 산 값', '† 우리 구단의 영입가 미확인');
     t.push('경기·골·평점은 모든 대회');
     return '<p class="xb-fn">' + t.join(' · ') + '</p>';
   }
@@ -188,11 +193,11 @@
   // Goals per game with and without him (his games vs the season's games before he arrived). Defenders and keepers: conceded;
   // others: scored. Shown only with 5+ games on each side.
   function effect(S, B, x) {
-    var t = x.t, p = x.p || {}, id = t.id != null ? t.id : p.id, n = cn(t.player), from = String(t.date || '');
+    var t = x.t, p = x.p || {}, from = String(t.date || '');
     var def = p.keeper || /^(GK|D|DC|DL|DR|WB|CB|LB|RB|SW)/.test(String(p.pos || '').toUpperCase());
     var w = [], o = [];
     B.G.forEach(function (g) {
-      var in_ = (g.ps || []).some(function (q) { return (id != null && q.id === id) || cn(q.n) === n; });
+      var in_ = (g.ps || []).some(function (q) { return same(t,q) && (p.id == null || q.id == null || String(p.id) === String(q.id)); });
       if (in_) w.push(g); else if (String(g.date) < from) o.push(g);
     });
     if (w.length < 5 || o.length < 5) return null;
@@ -222,7 +227,7 @@
     var loanHit = B.ins.filter(function (x) { return x.t.loan && x.p && (x.p.apps || 0) >= 5 && x.p.rating >= 6.95 && cn(x.t.player) !== topN; }).sort(function (a, b) { return b.p.rating - a.p.rating; })[0];
     if (loanHit) L.push(mini('🤝', '임대 대박', cn(loanHit.t.player), '이적료 없이 ' + loanHit.p.apps + '경기' + (loanHit.p.keeper ? '' : ' ' + (loanHit.p.goals || 0) + '골') + ' · 평점 ' + num(loanHit.p.rating, 2)));
     var sale = B.outs.filter(function (x) { return x.buy != null && x.t.amount > 0 && x.t.amount - x.buy > 0; }).sort(function (a, b) { return (b.t.amount - b.buy) - (a.t.amount - a.buy); })[0];
-    if (sale) L.push(mini('💰', '가장 남긴 판매', cn(sale.t.player), esc(money(S, sale.t.amount)) + '에 팔아 +' + esc(money(S, sale.t.amount - sale.buy)) + (sale.t.rating ? ' · 새 팀 평점 ' + num(sale.t.rating, 2) : ''), 'up'));
+    if (sale) L.push(mini('💰', '가장 남긴 판매', cn(sale.t.player), esc(money(S, sale.t.amount)) + '에 팔아 +' + esc(money(S, sale.t.amount - sale.buy)) + (sale.t.apps > 0 && sale.t.rating > 0 && sale.t.rating <= 10 ? ' · 새 팀 평점 ' + num(sale.t.rating, 2) : ''), 'up'));
     var miss = B.outs.filter(function (x) { return x.our && x.our.a >= 8 && x.w === 'w'; }).sort(function (a, b) { return (b.our.r || 0) - (a.our.r || 0); })[0];
     if (miss) L.push(mini('🤔', '시즌 중에 보낸 선수', cn(miss.t.player), '우리 팀 ' + miss.our.a + '경기 ' + miss.our.g + '골 → ' + day(miss.t.date) + ' ' + esc(miss.t.club || '') + (miss.t.loan ? ' 임대' : '')));
     var flop = B.ins.filter(function (x) { return x.g && band(x.g) === 'bad' && x.t.amount > 0; }).sort(function (a, b) { return b.t.amount - a.t.amount; })[0];
@@ -324,7 +329,7 @@
       + '.xb-rcp .xb-t .c1{width:122px}.xb-rcp .xb-t .c2{width:340px}.xb-rcp .xb-t .c3{width:250px}.xb-rcp .xb-pa{display:inline;margin-left:8px}.xb-rcp .xb-pl>span{white-space:nowrap}.xb-rcp .xb-t td{padding:7px 10px}.xb-rcp .xb-t .xb-fc{width:30px;height:30px}.xb-rcp .xb-t .c4{width:200px}.xb-rcp .xb-t.in .n{width:66px}.xb-rcp .xb-t.in .c8{width:90px}.xb-rcp .xb-t.out .c2{width:230px}.xb-rcp .xb-t.out .c3{width:190px}.xb-rcp .xb-t.out .c4{width:210px}.xb-rcp .xb-t.out .c5{width:270px}'
       + '@media (max-width:1200px){.xb-row{grid-template-columns:minmax(0,1fr)}}';
   }
-  function ensureCss() { if (CSS_ON) return; CSS_ON = true; var s = document.createElement('style'); s.id = 'xb-css'; s.textContent = css(); document.head.appendChild(s); }
+  function ensureCss() { if (CSS_ON) return; CSS_ON = true; var s = document.createElement('style'); s.id = 'xb-css'; s.textContent = css() + '#view-review .xb-ledger :is(th,small,.xb-tag,.xb-pa){font-size:12px}#view-review .xb-ledger :is(.xb-pl>span,.xb-cl){white-space:normal;overflow-wrap:anywhere}'; document.head.appendChild(s); }
 
   // window filter (전부 · 여름 · 겨울): rows carry their window; headers too
   function wire(root) {

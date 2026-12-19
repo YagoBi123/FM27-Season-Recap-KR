@@ -222,3 +222,12 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
 body.v6 #view-predict .pv6-bars .pb-bar s[class^="zf-"] {padding:0;text-align:center;min-width:0;font-variant-numeric:tabular-nums}
 body.v6 #view-trophy .rgo.chr-xf {height:auto;max-height:none;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;text-wrap:pretty}
 body.v6 #view-review .yb-scroll .yb-grid {max-width:100%;overflow-wrap:anywhere}
+
+/* Record-room only. An empty trophy shelf no longer reserves a column. */
+#view-records .pm-ranked .pm-lg{max-width:none;margin:0}
+#view-records .pm-ranked .pm-lg-b ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-content:start;gap:3px 8px}
+#view-records .pm-ranked .pm-lg-b{grid-template-columns:minmax(0,1fr) minmax(150px,23%)}
+#view-records .pm-lg .pm-lg-b li :is(small,b),#view-records .pm-shelf .pm-t b,#view-records .sfa-note{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+#view-records .pm-ranked .pm-lg-art{min-height:120px}
+@media(max-width:820px){#view-records .pm-ranked .pm-lg-b{grid-template-columns:1fr}#view-records .pm-ranked .pm-lg-art{display:none}}
+#view-records :is(.tz-k,.yk-tag,.yk-sub),#view-records .sfa-leg.lt span,#view-records .sfa-leg.lt,#view-records .sfa-opp,#view-records .in-tab th,#view-records .in-s,#view-records .in-tab .in-gh td{font-size:12px!important}

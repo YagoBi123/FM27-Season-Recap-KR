@@ -44,7 +44,7 @@ namespace SeasonReview
                     // Attach a pending title to its following block. Stand-alone interactive grids
                     // retain their original behaviours, including the pitch and player card binder.
                     // A season in progress inserts a note between the badge title and its grid.
-                    bool joinIntro = wideCareer && b.Source is AchievementShelf shelf && shelf.Badges.Count > 0
+                    bool joinIntro = _rows && (wideCareer || part.Id == "achievements") && b.Source is AchievementShelf shelf && shelf.Badges.Count > 0
                         && group != null && group.Blocks[0].Source is Subheading { Key: "badge.title" }
                         && group.Blocks.Skip(1).All(x => x.Source is Note);
                     if (group == null || (!joinIntro && (separate || atom || b.Source is Subheading)
@@ -55,8 +55,9 @@ namespace SeasonReview
                     }
                     separate = atom;
                     group.Blocks.Add(b);
-                    // Lead with the timeline so it neither shares a tall row nor splits the other cards.
-                    if (wideCareer && part.Id == "career" && b.Source is CareerTimeline)
+                    // The nine-column club chronicle is a heading + table, separate from the career cards.
+                    if (wideCareer && part.Id == "career" &&
+                        b.Source is CareerTimeline or Subheading { Key: "chronicle.title" })
                     {
                         group.Priority = 0;
                         group.Width = room;
@@ -155,7 +156,7 @@ namespace SeasonReview
             copy.style.flexShrink = new StyleFloat(1f);
             Pad(copy, 8f, 1f);
             copy.Add(DenseLabel(_model.Club + "  ·  " + _model.CoverTitle, 12f, TextColor, true));
-            copy.Add(DenseLabel(_model.Banner + "  ·  " + _model.Subtitle, 11f, DimColor));
+            copy.Add(DenseLabel(_model.Banner + "  ·  " + _model.Subtitle, 12f, DimColor));
             row.Add(copy);
             if (_model.Document?.Seal is { } key && Picture(ReportArtwork.Seal(key), 32f, 32f) is { } seal)
                 row.Add(seal);
@@ -178,7 +179,7 @@ namespace SeasonReview
         private Label DenseLabel(string text, float size, Color ink, bool bold = false)
         {
             var label = Text(bold ? PanelText.Bold(text) : text, size, ink, rich: bold);
-            label.style.fontSize = new StyleLength(Math.Max(11f, size * TextScale));
+            label.style.fontSize = new StyleLength(Math.Max(12f, size * TextScale));
             label.style.minWidth = new StyleLength(0f);
             return label;
         }
@@ -317,7 +318,7 @@ namespace SeasonReview
             {
                 if (count <= 0) return;
                 var line = DenseLabel(ko ? $"중간 {count}팀 생략" :
-                    count == 1 ? "1 team omitted" : $"{count} teams omitted", 11f, DimColor);
+                    count == 1 ? "1 team omitted" : $"{count} teams omitted", 12f, DimColor);
                 Pad(line, 8f, 3f);
                 line.style.borderTopColor = line.style.borderBottomColor = new StyleColor(CardBorder);
                 line.style.borderTopWidth = line.style.borderBottomWidth = new StyleFloat(1f);
@@ -360,12 +361,12 @@ namespace SeasonReview
                     cell.style.borderLeftWidth = new StyleFloat(1f);
                 }
                 Pad(cell, 8f, 4f);
-                cell.Add(DenseLabel(bands[i], 11f, DimColor));
+                cell.Add(DenseLabel(bands[i], 12f, DimColor));
                 Color ink = i == 0 ? SeasonInk("bad") : i == 1 ? (_palette.Light ? SeasonGold : SoonColor) : TextColor;
                 var value = DenseLabel(counts[i] + (ko ? "명" : ""), 16f, ink, true);
                 if (_right) value.style.unityTextAlign = _alignRight;
                 cell.Add(value);
-                cell.Add(DenseLabel(legend[i], 11f, DimColor));
+                cell.Add(DenseLabel(legend[i], 12f, DimColor));
                 strip.Add(cell);
             }
             card.Add(Spaced(strip, 0f, 8f));
@@ -429,7 +430,7 @@ namespace SeasonReview
                 line.style.backgroundColor = new StyleColor(head ? HeadRowBg : row.Highlight ? HighlightBg : AltRowBg);
             if (!_rows)
             {
-                line.Add(DenseLabel(string.Join("  ·  ", row.Cells), head ? 11f : 12f, head ? DimColor : TextColor));
+                line.Add(DenseLabel(string.Join("  ·  ", row.Cells), 12f, head ? DimColor : TextColor));
                 return line;
             }
             line.style.flexDirection = _rowDirection;
@@ -455,7 +456,8 @@ namespace SeasonReview
                     ink = row.ValueSign == AmountSign.Positive
                         ? (Plugin.RecapOnly ? BriefGood : WinBar)
                         : (Plugin.RecapOnly ? BriefBad : LossBar);
-                var label = DenseLabel(row.Cells[c], head ? 11f : 12f, ink);
+                var label = DenseLabel(row.Cells[c], 12f, ink);
+                if (pair && !head && _wrap) label.style.whiteSpace = _wrapNormal;
                 if (number && _right) label.style.unityTextAlign = _alignRight;
                 VisualElement cell = label;
                 if (!head && row.PicturedColumns != null && c < row.PicturedColumns.Length && row.PicturedColumns[c])

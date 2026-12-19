@@ -66,7 +66,7 @@ namespace SeasonReview
             bool any = false;
             if (_rxIndex == 7 && !Rx.Data.ReadyForFinalReview && Rx.Data.Upcoming.Count > 0)
             {
-                var schedule = RxCard(host, "다가오는 경기", 0f, Rx.Doc.Season);
+                var schedule = RxCard(host, "다가오는 경기", 0f, "리그 상대 · 현재 순위와 승점");
                 int at = 0;
                 foreach (var game in Rx.Data.Upcoming.Take(RxWide ? 16 : 8))
                 {
@@ -75,6 +75,10 @@ namespace SeasonReview
                     RxLabel(row, game.Competition, 13f, TextColor, false, 1.3f);
                     RxLabel(row, game.Opponent, 13f, TextColor, true, 1.6f);
                     RxLabel(row, game.Home ? "홈" : "원정", 13f, SeasonGold, true, .55f, true);
+                    var opponent = game.League && !game.Friendly && !game.PlayOff && !string.IsNullOrWhiteSpace(game.Opponent)
+                        ? Rx.Data.Standings.FirstOrDefault(q => q.Team == game.Opponent) : default;
+                    RxLabel(row, opponent.Position > 0 ? opponent.Position + "위" : "", 13f, TextColor, true, .55f, true);
+                    RxLabel(row, opponent.Points.HasValue ? opponent.Points + "점" : "", 13f, DimColor, false, .6f, true);
                 }
                 any = true;
             }
@@ -84,33 +88,65 @@ namespace SeasonReview
                 if (source == null) continue;
                 VisualElement card = null;
                 int n = 0;
-                void Pair(string label, string value)
+                void Pair(string label, string value, bool article = false)
                 {
-                    if (n >= (RxWide ? 20 : 12) || string.IsNullOrWhiteSpace(value)) return;
+                    if ((!article && n >= (RxWide ? 20 : 12)) || string.IsNullOrWhiteSpace(value)) return;
                     card ??= RxCard(host, source.TabLabel ?? source.Title, any ? RxGap : 0f);
                     any = true;
                     var row = RxLedgerLine(card, n++);
-                    if (!string.IsNullOrWhiteSpace(label)) RxLabel(row, label, 13f, DimColor);
-                    RxLabel(row, value, 13f, TextColor, true, 2f, !string.IsNullOrWhiteSpace(label));
+                    // A lead or board objective can occupy more than one line.
+                    row.style.height = new StyleLength(StyleKeyword.Auto);
+                    row.style.minHeight = new StyleLength(RxUnit(RxLedgerHeight));
+                    bool two = !string.IsNullOrWhiteSpace(label);
+                    if (two)
+                    {
+                        var key = RxLabel(row, label, 13f, DimColor);
+                        if (_wrap) key.style.whiteSpace = _wrapNormal;
+                    }
+                    var item = RxLabel(row, value, 13f, TextColor, true, 2f, two);
+                    if (_wrap) item.style.whiteSpace = _wrapNormal;
                 }
+                string heading = null;
                 foreach (var block in source.Blocks)
                 {
-                    if (block is Facts facts) foreach (var (field, textValue) in facts.Items) Pair(field, textValue);
+                    if (block is Subheading sub) heading = sub.Text;
+                    else if (block is FanFeed feed)
+                    {
+                        Pair("팬 반응 · 재구성", (feed.MoodLabel + "  " + feed.MoodText).Trim());
+                        foreach (var post in feed.Posts.Take(FanFeed.Shown)) Pair(post.Nick, post.Text);
+                    }
+                    else if (block is Bullets list)
+                    {
+                        foreach (var line in list.Items) Pair(heading, line);
+                    }
+                    else if (block is Facts facts) foreach (var (field, textValue) in facts.Items) Pair(field, textValue);
                     else if (block is Newspaper paper)
                     {
-                        Pair(null, paper.Headline);
-                        Pair(null, paper.Subhead);
-                        Pair(null, paper.Lead);
+                        Pair(null, paper.Headline, true);
+                        Pair(null, paper.Subhead, true);
+                        Pair(null, paper.Lead, true);
+                        foreach (var paragraph in paper.Body) Pair(null, paragraph, true);
+                        Pair(paper.QuoteBy, paper.Quote, true);
+                        foreach (var item in paper.Side) Pair(paper.SideTitle, item, true);
+                        foreach (var fact in paper.Stats) Pair(fact.Label, fact.Value, true);
                     }
                     else if (block is Paragraph p) Pair(null, p.Text);
+                    else if (block is Note note && n == 0) Pair(null, note.Text);
                     else if (block is Table table)
                         foreach (var cells in table.Rows.Take(6))
                             Pair(cells.FirstOrDefault(), string.Join("   ", cells.Skip(1)));
-                    if (n >= 20) break;
+                    if (n >= 20 && id != "story") break;
                 }
                 if (RxHasDetail(id)) RxDetailLink(host, id, (source.TabLabel ?? source.Title) + " 전체 보기");
             }
-            if (!any) RcxHomePage(host);
+            if (_rxIndex == 7 && !Rx.Data.ReadyForFinalReview &&
+                Rx.Data.Upcoming.Count is > 0 and <= 5 && Rx.Flow.TableCount > 1)
+                BookTable(host, 5 + BookMore, RxGap);
+            if (!any)
+                RxHomeText(host, sections.Contains("finances") ? "확인된 거래와 재정 기록이 없습니다." :
+                    sections.Contains("outlook") ? "아직 발표된 일정이나 다음 시즌 계획이 없습니다." :
+                    sections.Contains("story") ? "이번 결산에 실린 기사나 칼럼이 없습니다." :
+                    "확인된 팬과 구단 소식이 없습니다.", DimColor);
         }
 
         // Native UI has no web localStorage. Keep the selection local to the panel instance.

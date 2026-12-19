@@ -254,7 +254,8 @@ namespace SeasonReview
                 var head = BriefRow(23f);
                 head.Add(BriefLabel("순위    선수", 12f, DimColor, true, true));
                 foreach (var col in new[] { "출전", "골", "도움" }) BriefValue(head, col, 31f, DimColor);
-                BriefValue(head, "전월 대비", 64f, DimColor);
+                BriefValue(head, "평점 막대", 54f, DimColor);
+                BriefValue(head, "전월", 31f, DimColor);
                 BriefValue(head, "평점", 58f, DimColor);
                 ledger.Add(head);
                 var table = new VisualElement();
@@ -272,12 +273,13 @@ namespace SeasonReview
                         row.Add(n);
                         row.Add(BriefLabel(p.name, 13f, ink, true, true));
                         foreach (int v in new[] { p.apps, p.goals, p.assists }) BriefValue(row, v.ToString(), 31f, TextColor);
-                        BriefMeter(row, 36f, BriefRated(p) ? p.rating.Value / 10 : 0, p == star ? AccentColor : BriefGood);
+                        BriefMeter(row, 47f, BriefRated(p) ? p.rating.Value / 10 : 0, p == star ? AccentColor : BriefGood);
                         double? delta = BriefEligible(p) && prior.TryGetValue(BriefKey(p), out var was) ? p.rating - was.rating : null;
-                        BriefValue(row, delta > 0 ? "▲" : delta < 0 ? "▼" : delta == 0 ? "=" : "—", 20f, delta > 0 ? BriefGood : delta < 0 ? BriefBad : DimColor);
+                        BriefValue(row, delta > 0 ? "▲" : delta < 0 ? "▼" : delta == 0 ? "=" : "—", 31f, delta > 0 ? BriefGood : delta < 0 ? BriefBad : DimColor);
                         BriefValue(row, BriefRated(p) ? s.Decimal(p.rating.Value) : "평점 없음", 58f, ink, true);
                     }
                 });
+                ledger.Add(BriefLabel("▲▼ 전월 대비 · 두 달 모두 3경기 이상 출전", 12f, DimColor));
             }
             var right = BriefColumn(cols, ordered.Count > 0 ? 29f : 51f);
             if (lines.Count > 0)

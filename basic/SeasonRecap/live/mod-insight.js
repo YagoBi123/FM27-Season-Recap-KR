@@ -348,7 +348,7 @@
   }
   function situ(d, inside, jump) {
     css();
-    var A = (Y.mcSeason ? Y.mcSeason(d).slice().reverse() : arc(d)).filter(function (r) { return r.ev && r.ev.length; }), Lg = mineLog(d).filter(function (m) { return !d.season || !m.season || m.season === d.season; });
+    var A = (Y.mcSeason ? Y.mcSeason(d).slice().reverse() : arc(d)).filter(function (r) { return r.ev && r.ev.length; }), Lg = mineLog(d).filter(function (m) { return (!d.season || !m.season || m.season === d.season) && !(d._skipLeague && m.lg && m.comp === d._skipLeague) && (!d.gameDate || m.date <= d.gameDate); });
     var T = {}, add = function (k, gf, ga) { var o = T[k] = T[k] || [0, 0, 0, 0, 0]; o[gf > ga ? 0 : gf === ga ? 1 : 2]++; o[3] += gf; o[4] += ga; };
     A.forEach(function (r) {
       var h = mh(d, r), sc = score(d, r), goals = r.ev.filter(function (e) { return e.k === 'goal'; }).sort(function (a, b) { return (+a.t || 0) - (+b.t || 0); });

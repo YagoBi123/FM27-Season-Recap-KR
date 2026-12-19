@@ -390,7 +390,6 @@ namespace SeasonReview
         {
             var top = RxLine(host);
             var left = RxStack(top, 1f);
-            var right = RxTwoColumns ? RxStack(top, 1f, RxGap) : left;
             var shelves = Rx.Doc.Sections.SelectMany(s => s.Blocks).OfType<TrophyShelf>().ToArray();
             var trophy = RxCard(left, "트로피 · 각인 명판", 0f, Rx.Doc.Season);
             int at = 0;
@@ -410,13 +409,28 @@ namespace SeasonReview
                 .SelectMany(k => k.Items).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToArray();
             if (marks.Length > 0)
                 foreach (var tag in marks) RxPair(trophy, "시즌 도장", tag, at++, SeasonGold);
-            if (at == 0) RxEmpty(trophy);
-            var awards = RxCard(right, "공식 수상", RxTwoColumns ? 0f : RxGap);
-            at = 0;
-            foreach (var award in Rx.Players.Official)
-                RxPair(awards, award.Name, award.Recipient, at++, SeasonGold);
-            if (at == 0) RxEmpty(awards);
-            var leaders = RxCard(right, "구단 내 기록", RxGap, "공식전");
+            if (at == 0) trophy.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            var earned = Rx.Doc.Sections.FirstOrDefault(s => s.Id == "achievements")?.Blocks.OfType<AchievementShelf>().FirstOrDefault();
+            bool badges = earned != null && earned.Badges.Count > 0;
+            if (badges)
+            {
+                var summary = RxCard(left, $"시즌 업적 {earned.Badges.Count}개", at > 0 ? RxGap : 0f, earned.Score);
+                int i = 0;
+                foreach (var badge in earned.Badges.Take(4 + BookMore))
+                    RxPair(summary, badge.Name, earned.TierLabel(badge.Tier), i++);
+                RxDetailLink(left, "achievements", "시즌 업적 전체");
+            }
+            bool haveLeft = at > 0 || badges;
+            bool haveAwards = Rx.Players.Official.Any(), haveLeaders = Rx.Players.Leaders.Any();
+            var right = RxTwoColumns && haveLeft && (haveAwards || haveLeaders) ? RxStack(top, 1f, RxGap) : left;
+            if (haveAwards)
+            {
+                var awards = RxCard(right, "공식 수상", right == left && haveLeft ? RxGap : 0f);
+                at = 0;
+                foreach (var award in Rx.Players.Official)
+                    RxPair(awards, award.Name, award.Recipient, at++, SeasonGold);
+            }
+            var leaders = RxCard(right, "구단 내 기록", haveAwards || right == left && haveLeft ? RxGap : 0f, "공식전");
             at = 0;
             foreach (var entry in Rx.Players.Leaders)
             {
@@ -426,7 +440,9 @@ namespace SeasonReview
                 RxLabel(row, entry.Value, 14f, SeasonGold, true, .7f, true);
                 if (entry.Player != null) RxAction(row, () => RxShowPlayer(entry.Player));
             }
-            if (at == 0) RxEmpty(leaders);
+            if (at == 0) leaders.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            if (!haveLeft && !haveAwards && !haveLeaders && !Rx.Records.Any)
+                RxHomeText(left, "이번 결산에 확인된 수상이나 기록이 없습니다.", DimColor);
             RxDetailLink(left, "awards", "수상 내역과 시즌 기록");
             if (Rx.Records.Any) RcxRecordsPage(RxStack(RxLine(host, 0f, RxGap)));
         }
@@ -502,7 +518,7 @@ namespace SeasonReview
                 .OrderBy(t => t.Item.Date).ToArray();
             if (deals.Length == 0 && d.FeesPaid == null && d.FeesReceived == null && d.NetSpend == null
                 && d.WeeklyWages == null && d.WeeklyWageBudget == null && d.TransferBudget == null && d.TransferBudgetStart == null)
-            { RxBookRead(host, "finances", "outlook"); return; }
+            { RxBookRead(host, "finances"); return; }
             bool dual = RxTwoColumns && deals.Length > 0;
             var split = RxLine(host);
             bool fill = dual && RxFillPage(host, split);
@@ -514,7 +530,12 @@ namespace SeasonReview
             if (deals.Length > 0)
             {
                 var card = RxCard(main, "이적 장부", 0f, $"영입 {d.Arrivals.Count}명 / 방출 {d.Departures.Count}명");
-                if (fill) card.style.flexGrow = new StyleFloat(1f);
+                if (fill)
+                {
+                    card.style.flexGrow = new StyleFloat(1f);
+                    // Once every deal reaches its two-row cap, keep the totals and monthly breakdown close.
+                    card.style.maxHeight = new StyleLength(RxUnit((2 * deals.Length + 5) * RxLedgerHeight + RxRow + 20f));
+                }
                 var head = RxLedgerLine(card, -1);
                 BookCell(head, "일자", .9f); BookCell(head, "구분", .7f); BookCell(head, "선수", 2.45f);
                 BookCell(head, "상대 구단", 1.7f); BookCell(head, "유형", .95f); BookCell(head, "이적료", 1.5f, true);
@@ -535,11 +556,10 @@ namespace SeasonReview
                     BookCell(RxLine(amount, 17f), BookFee(Math.Max(0, t.Fee)), 1f, true, tone, true);
                     if (t.Fee > 0) RxBar(RxLine(amount, 4f), (float)(t.Fee / highest), tone, 3f);
                     PlayerSeason player = null;
-                    if (entry.Incoming && !string.IsNullOrWhiteSpace(t.Player))
+                    if (entry.Incoming && t.PersonId.HasValue && !string.IsNullOrWhiteSpace(t.Player))
                     {
-                        var hits = d.Players.Where(p => p.Name == t.Player &&
-                            (t.PersonId == null || p.PersonId == t.PersonId)).Take(2).ToArray();
-                        if (hits.Length == 1 && hits[0].Appearances > 0 && hits[0].AverageRating > 0)
+                        var hits = d.Squad.Where(p => p.Name == t.Player && p.PersonId == t.PersonId).Take(2).ToArray();
+                        if (hits.Length == 1 && hits[0].Appearances > 0 && hits[0].AverageRating is > 0 and <= 10)
                         {
                             player = hits[0]; comparisons++;
                             RxAction(row, () => RxShowPlayer(player));
@@ -610,7 +630,7 @@ namespace SeasonReview
                 var scope = RxCard(right, "집계 범위와 영입 평가", RxGap, "파운드 기준");
                 if (d.FeesPaid.HasValue) RxPair(scope, "구단 지출과 명단 영입액 차이", BookFee(d.FeesPaid.Value - paid), 0);
                 RxPair(scope, "평점이 있는 영입 선수", comparisons + "명", 1);
-                RxLabel(RxLine(scope, RxRow), "이름과 식별자가 맞는 출전 선수만 평가합니다.", 12f, DimColor);
+                RxLabel(RxLine(scope, RxRow), "이름과 식별자가 맞는 출전 선수 · 임대 방출 제외", 12f, DimColor);
             }
             if (BookMore > 2) BookGames(right, fill ? 2 + BookMore : 2 + BookMore / 2, RxGap);   // rcx-fill-v2: more fixtures on a tall page
             RxDetailLink(right, "transfers", "전체 이적 장부와 재정");

@@ -71,7 +71,7 @@ namespace SeasonReview
 
         private Label SeasonLabel(string value, float px, Color ink, bool right = false, bool bold = false)
         {
-            px = SeasonPx(px);
+            px = SeasonPx(Math.Max(12f, px));
             var l = Text(value ?? "", px, ink, wrap: false);
             l.style.fontSize = new StyleLength(px);
             l.style.minWidth = new StyleLength(0f);

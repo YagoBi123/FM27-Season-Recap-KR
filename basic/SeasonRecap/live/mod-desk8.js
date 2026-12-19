@@ -473,8 +473,8 @@
   function awayLog(d) {
     var IN = window.YG_IN ? window.YG_IN() : null; if (!IN) return [];
     var L = []; try { L = IN.loadJson(IN.matchLogKey(d), []) || []; } catch (e) { L = []; }
-    var seen = {};
-    return L.filter(function (m) { if (!m || !m.date || !m.opp || m.home || (m.club && m.club !== d.club) || (IN.isFriendlyComp && IN.isFriendlyComp(m.comp))) return false; var k = String(m.date).slice(0, 10) + '|' + m.opp; if (seen[k]) return false; seen[k] = 1; return true; })
+    var seen = {}, skip = d._skipLeague || window.YG.recordsScope?.(d)?._skipLeague;
+    return L.filter(function (m) { if (!m || !m.date || !m.opp || m.home || (d.gameDate && m.date > d.gameDate) || (skip && m.season === d.season && m.lg && m.comp === skip) || (m.club && m.club !== d.club) || (IN.isFriendlyComp && IN.isFriendlyComp(m.comp))) return false; var k = String(m.date).slice(0, 10) + '|' + m.opp; if (seen[k]) return false; seen[k] = 1; return true; })
       .map(function (m) { return { id: String(m.date).slice(0, 10) + '|' + m.opp, date: String(m.date).slice(0, 10), opp: m.opp, gf: m.gf, ga: m.ga, res: m.res, comp: m.comp || '', season: m.season || '', pen: m.pen }; })
       .sort(function (a, b) { return b.date.localeCompare(a.date); });
   }

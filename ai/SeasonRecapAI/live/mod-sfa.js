@@ -136,6 +136,7 @@
   function style(d) {
     css(); if (!d || !d.club) return '';
     var M = season(d).filter(function (r) { return r && r.hStats && r.aStats; }), P = pick(d, M), L = P.L, N = officialPlayed(d), seen = M.length;
+    if (seen < 5) return '<p class="sfa-note">우리 팀 색깔　·　상세 경기 ' + seen + '/5건　·　' + (5-seen) + '건 더 쌓이면 분석이 열려요.　<a data-go="tactic">전술 연구실</a></p>';
     var chips = '<span class="sfa-chips" data-sfachips="rng">' + P.chips.map(function (c) { return '<button type="button" data-sfarng="' + c.k + '" class="' + (c.k === P.rng ? 'on' : '') + '"' + (c.ok ? '' : ' disabled title="상세 기록 8건부터 볼 수 있어요"') + '>' + c.t + '</button>'; }).join('') + '</span>';
     var head = '<h3>🎨 우리 팀 색깔<small>경기 숫자로 본 축구 스타일</small>' + chips + '</h3>';
     var need = Math.min(5, seen), scope = N != null ? '공식 ' + N + '경기' + (seen <= N ? ' 중 ' : ' · ') : '공식 경기 수 확인 중 · ';
@@ -143,7 +144,6 @@
       + '<progress max="5" value="' + need + '" aria-label="분석에 필요한 상세 기록"></progress>'
       + (seen < 8 ? ' · 최근 10경기는 상세 기록 8건부터 열려요.' : '') + '</p>';
     var foot = '<p class="sfa-note">' + (seen >= 5 && N && seen < N * 0.6 ? '상세 기록이 있는 경기만 분석했어요. ' : '') + '연구실 스타일과 비교는 <a data-go="tactic">전술 연구실</a></p>';
-    if (seen < 5) return '<div class="card sfa sfa-st">' + head + '<p class="sfa-empty">상세 기록이 ' + (5 - seen) + '건 더 쌓이면 분석이 열려요.</p>' + foot + '</div>';
     // left: sentence + evidence
     var A = agg(d, L); A._possList = L.map(function (r) { return st(r, mineHome(d, r), 'TotalPossession'); }).filter(function (v) { return v != null; });
     var left;
