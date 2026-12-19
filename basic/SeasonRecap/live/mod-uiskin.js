@@ -32,7 +32,7 @@
     return [
       {id:S7,name:'새 야고비',author:'7.1',desc:'여섯 방 · 짙은 남색과 청록 데이터 데스크',modes:DEF.modes,r:1,
        pv:{dark:['#0c192a','#12243a','#1a3148','#31506a','#f1f6ff','#bacdda','#f5b849'],black:['#000000','#10151c','#18232e','#384957','#ffffff','#c6d3e2','#f5b849'],light:['#e9eff3','#ffffff','#f1f5f7','#c7d4df','#12243a','#40576b','#177267']}},
-      Object.assign({},ink,{id:L6,name:'이전 메뉴 · 6방',author:'야고비 6',desc:'먹빛 클래식과 예전 6방 메뉴를 함께 적용해요.'})
+      Object.assign({},ink,{id:L6,name:'먹빛 · 구버전',author:'야고비 6',desc:'먹빛 클래식과 예전 6방 메뉴를 함께 적용해요.'})
     ];
   }
   function all() { var h = SKINS.filter(function (s) { return s.id === HOME; }); return layouts().concat(h,[DEF], SKINS.filter(function (s) { return s.id !== HOME; })); }

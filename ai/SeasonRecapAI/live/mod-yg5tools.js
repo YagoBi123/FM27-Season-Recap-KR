@@ -25,7 +25,7 @@
     if(a.y5action)return document.getElementById(a.y5action)?.click();
     const key=a.y5pin,raw=read();
     if(!key || S.route().key!==key || !Array.isArray(raw))return;
-    const next=raw.filter(k=>S.alias(k)!==key);
+    const next=raw.filter(k=>Y.mods.rooms.bridge.pinKey(k)!==key);
     const removing=next.length!==raw.length;
     if(!removing && next.length<8)next.push(key);
     if(removing || next.length!==raw.length){

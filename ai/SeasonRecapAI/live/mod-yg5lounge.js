@@ -67,7 +67,7 @@
       esc(h.club && h.club!==d.club ? h.club : h.division || h.club || '—')+'</span><b>'+esc(h.position || '—')+'</b></div>').join('');
     return panel('감독 경력', (rows || muted('시즌 기록이 쌓이면 여기에 보여요.'))+
       '<div class="y5l-about"><b>기록은 그대로 이어져요.</b><p>이번 시즌 숫자는 시즌 데이터에서, 지난 기록은 결산·커리어에서 봐요.</p>'+
-      '<p>설정 → 화면에서 언제든 먹빛 클래식을 선택할 수 있어요.</p></div>');
+      '<p>설정 → 화면에서 ‘먹빛 · 구버전’으로 돌아갈 수 있어요.</p></div>');
   }
   function intro() {
     if (!active() || guide?.open) return;
@@ -151,7 +151,6 @@
     if (story.lastElementChild!==door) story.append(door);
   }
 
-  // Extend settings without changing the native controls.
   function mount(ov) {
     const api = ov?.__sv;
     if (!active() || !api?.home || api.home.querySelector('#y5Prefs')) return;
@@ -192,7 +191,6 @@
         body.querySelector('dialog[open],[aria-modal=true]:not([hidden]),#drawer:not([hidden])')) return;
     try { opened = localStorage.getItem(seen)==='1'; } catch (_) {}
     if (!opened && !firstFrame) firstFrame=requestAnimationFrame(()=>{
-      // Defer the guide past Escape.
       firstFrame=0;
       if (!opened && active() && Y.state.mode!=='report' && !Y.mods.yg5.route().live &&
           !body.querySelector('.st-ov,dialog[open],[aria-modal=true]:not([hidden]),#drawer:not([hidden])')) intro();

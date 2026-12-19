@@ -27,7 +27,7 @@
   const title=(k,live)=>{
 	if (k==='game'&&live) return '라이브';
 	const t=catalogue.get(k),text=t&&B.label(t);
-	return String((t&&text!==t[1]&&text)||labels[k]||text||k).replace(/^[^가-힣A-Za-z0-9]+/u,'');
+	return String((t&&text!==t[1]&&text)||labels[k]||text||B.pinTitle(k)).replace(/^[^가-힣A-Za-z0-9]+/u,'');
   };
   const aliases={squad:'squad@list',desk:'desk@check',home:'now',today:'now',match:'game',team:'squad@list',buy:'scout',season:'lab',career:'lobby',rec:'lobby',play:'story',lounge:'story',
 	'team@list':'squad@list','team@roster':'squad@list','match@prep':'game','match@live':'game','match@schedule':'matches',
@@ -44,10 +44,15 @@
 	if (/^(squad|desk|club|trophy|cards|scout|ach|yach|pledge|track)(@[a-z0-9_-]+)?$/.test(raw)&&B.has(raw)) return raw;
 	return '';
   }
+  const pin=B.pinKey||alias;
   const usable=key=>B.has(key)&&!B.hidden(key.startsWith('trophy@')?'trophy':key);
   const read=k=>({...Y.loadJson(k,{})});
   const lastKey='yagobi.yg5.last',last=read(lastKey),trail=[],positions=new Map();
-  if(roomFor(alias(last.rec))==='season') last.season||=last.rec;
+  const prior=read('yagobi.v6.last');
+  for(const k of keys){
+    const key=[last.rec,prior[origins[k]],prior.buy,prior.play].map(alias).find(t=>order[k].includes(t));
+    if(key&&!order[k].includes(alias(last[k]))) last[k]=key;
+  }
   let enabled=false,current=null,returning=null,pending=0,nav,rail,seen,scope;
   const active=()=>enabled&&R.on()&&!!S.data?.club&&!S.data.archive;
   const page=()=>B.key()==='trophy'&&/^(year|stat2)$/.test(S.trTab)?'trophy@'+S.trTab:B.key();
@@ -98,7 +103,7 @@
   function room(k){
 	if (!Object.hasOwn(order,k)) return;
 	if(cls.contains('pt7')&&origins[k]!=='rec')return go(order[k][0]);
-	const target=[last[k],read('yagobi.v6.last')[origins[k]],...order[k]].map(alias).find(t=>order[k].includes(t)&&t!=='shop'&&t!=='@report'&&usable(t));
+	const target=[last[k],...order[k]].map(alias).find(t=>order[k].includes(t)&&t!=='shop'&&t!=='@report'&&usable(t));
 	if (target) go(target);
   }
   function step(dir) {
@@ -122,6 +127,7 @@
   }
   const button=(prop,text,on,tip)=>'<button type="button" '+prop+(on?' aria-current="page"':'')+
 	(tip?' title="'+esc(tip)+'"':'')+'>'+text+'</button>';
+  const replace=B.replaceRail||((n,h)=>n.innerHTML=n._html=h);
   function show(r){
 	if(!nav?.isConnected) nav=bar('Nav','야고비 방','header.top .state');
 	if(!rail?.isConnected) rail=bar('Rail','화면 선택','#v6bar');
@@ -130,9 +136,9 @@
 	  const badge=k==='match'&&r.live?'<small>LIVE</small>':'';
 	  return button('data-y5room="'+k+'"',B.icon(k==='rec'?'career':origins[k])+rooms[k]+badge,k===r.room);
 	}).join('')+button('data-y5settings',icon('<path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>')+'설정');
-	if (nav._html!==html) nav.innerHTML=nav._html=html;
+	if (nav._html!==html) replace(nav,html);
 	const pins=Y.loadJson('yagobi.pins',['now','youth','scout']),
-	  stars=new Set(Array.isArray(pins)?pins.map(alias):[]),
+	  stars=new Set(Array.isArray(pins)?pins.map(pin):[]),
 	  tabs=B.strip(order[r.room]).filter(k=>k===r.key||usable(k)),
 	  today=r.room==='today',alerts=$('#v6alerts'),
 	  prep=r.room!=='match'&&B.prep(last)&&usable('game'),
@@ -149,11 +155,11 @@
 	  icon('<path d="M20 12H4m7-7-7 7 7 7"/>'),false,'이전 화면 (Esc)');
 	const tools=button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
 	  button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구',0,'방 안내 · 배치');
-	const utility=cls.contains('y5-tools')&&Y.mods.yg5tools?.(r.key,button,alias)||'';
+	const utility=cls.contains('y5-tools')&&Y.mods.yg5tools?.(r.key,button,pin)||'';
 	const links=utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
 	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+(prep?link('game','⚽ 경기 준비 ↗'):'')+tools;
 	if (rail._html!==links) {
-	  rail.innerHTML=rail._html=links;
+	  replace(rail,links);
 	  const selected=rail.querySelector('[aria-current]');
 	  if (selected){
 	    const row=selected.parentNode;
@@ -181,7 +187,7 @@
 	if (!$('#v6bar')||!$('header.top .state')) return;
 	const next=route();
 	const id=JSON.stringify([S.data.club,S.data.career,S.data.season]);
-	if (scope!==id){scope=id; trail.length=0; positions.clear(); current=returning=null;}
+	if (scope!==id){scope=id; trail.length=0; positions.clear(); scrolled.clear(); current=returning=null;}
 	const changed=next.key!==current?.key;
 	const dest=returning||positions.get(next.key);
 	if (changed){
@@ -244,7 +250,9 @@
 	else if ('y5news' in a||'y5more' in a){
 	  b.setAttribute('aria-expanded',String(cls.toggle('y5news' in a?'y5-news':'y5-tools')));
 	  rail._html=null;
-	  if ('y5more' in a && cls.contains('y5-tools')) Y.loadMod('yg5tools',sync);
+	  if ('y5more' in a && cls.contains('y5-tools')) Y.loadMod('yg5tools',sync,()=>{
+        cls.remove('y5-tools');sync();Y.toast?.('⚠','화면 도구를 열지 못했어요','잠시 뒤 다시 시도해 주세요.');
+      });
 	}
 	else if ('y5map' in a){cls.add('y5-town'); window.YgTown?.draw();
 	  const exit=doc.createElement('button'); exit.id='y5Exit'; exit.type='button'; exit.textContent='오늘로 돌아가기';
@@ -256,7 +264,7 @@
 	const layers = doc.querySelectorAll('dialog[open],[aria-modal=true],[role=dialog],:is(#drawer,.modal,#v6morep):not([hidden]),body>[class*="-ov"],.fb-pop,.rs-card,#yqAl,.packpop,#thqPop,.tw-ov,.yf-ov');
 	if ([...layers].some(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden')) return;
 	const open=['y5-tools','y5-news'].find(k=>cls.contains(k));
-	if(open){cls.remove(open); sync();}
+	if(open){$(open==='y5-tools'?'[data-y5more]':'[data-y5news]')?.focus();cls.remove(open);sync();}
 	else if (!back()) return;
 	e.preventDefault(); e.stopImmediatePropagation();
   },true);
