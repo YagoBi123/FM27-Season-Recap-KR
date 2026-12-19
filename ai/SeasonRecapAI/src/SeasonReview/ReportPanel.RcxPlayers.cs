@@ -759,7 +759,7 @@ namespace SeasonReview
                     {
                         // xi-pitch-v2: an unfilled spot says so instead of leaving an empty strip of grass
                         var none = RxLabel(RxLine(slot, 21f * Math.Max(1f, TextScale)), "출전 기준 미달", 13f, DimColor, false);
-                        if (_right) none.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                        none.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);   // Fable N-3: both pitches
                         continue;
                     }
                     bool diff = same && (p.Name != peers[j].Name || p.Number != peers[j].Number);
@@ -793,7 +793,9 @@ namespace SeasonReview
                     if (focused) slot.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
                     Center(p.Name, diff || focused ? SeasonGold : TextColor, true);
                     string ga = (p.Goals > 0 ? p.Goals + "골" : "") + (p.Goals > 0 && p.Assists > 0 ? " " : "") + (p.Assists > 0 ? p.Assists + "도움" : "");
-                    Center((player != null ? RcxRating(player) : p.Rating ?? "평점 없음") + (ga.Length > 0 ? " · " + ga : ""), DimColor, false);
+                    // Fable N-1: the stand-in keeper (named in the caption) is marked on his own plate too
+                    bool standIn = i == pitch.Lines.Count - 1 && (pitch.Caption ?? "").Contains("GK") && (pitch.Caption ?? "").Contains(p.Name);
+                    Center((player != null ? RcxRating(player) : p.Rating ?? "평점 없음") + (ga.Length > 0 ? " · " + ga : "") + (standIn ? " · 최다 출전" : ""), DimColor, false);
                     if (player != null) RxAction(slot, () => RxShowPlayer(player));
                 }
             }
