@@ -209,7 +209,7 @@
     return slots;
   }
   function nspPlanLink(summer) {
-    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '여름 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
+    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
   }
   function needLine(d, slots, today) {
     slots = (slots && slots.summer ? slots : scoutSlots(d)) || slots || Y.scSlots(d) || [];
@@ -563,7 +563,7 @@
   function deadlineBox(d, P) {
     var due = P.go.concat(P.stay).filter(function (x) { return pending(x, P.tg); });
     var old = P.go.filter(function (x) { return x.kind === 'verify'; });
-    return '<section class="sp-panel sp-account sp-intro"><div class="sp-between"><b>' + esc(P.tg.lab) + ' 여름 계획</b><small>' + esc(P.tg.g || '날짜 모름') + '</small></div>' +
+    return '<section class="sp-panel sp-account sp-intro"><div class="sp-between"><b>' + esc(P.tg.lab) + ' 보강 계획</b><small>' + esc(P.tg.g || '날짜 모름') + '</small></div>' +
       '<div class="sp-between sp-main"><strong>만료 ' + due.length + '명</strong>' + spButton('data-sp-page','renew','재계약 정하기 ›','plain') + '</div>' +
       '<small>계약일 지난 ' + old.length + '명은 별도 확인 · 임대 복귀 ' + P.back.length + '명 검토</small><small>야고비 계획만 변경 · FM 전송 없음</small></section>';
   }
@@ -907,7 +907,7 @@
   function tabOf(d) { return UI.tab || (d.seasonComplete || target(d).pre ? 'next' : 'now'); }   // sp-fix (Fable ⑨): mid-season opens 지금 시즌 like before
   function tabs(d) {
     var t = tabOf(d), b = function (k, l) { return '<button type="button" class="' + (t === k ? 'on' : '') + '" data-nstab="' + k + '">' + l + '</button>'; };
-    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', (target(d).cal ? '다음 시즌 계획 (' : '여름 계획 (') + esc(target(d).lab) + ')') + '</div>';
+    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', (target(d).cal ? '다음 시즌 계획 (' : '보강 계획 (') + esc(target(d).lab) + ')') + '</div>';
   }
   function html(d) {
     if (tabOf(d) === 'now') {
@@ -1031,7 +1031,7 @@
     }
     d = d || S0.d || (Y.state && Y.state.data); if (!d) return; S0.d = d; css();
     var v = document.getElementById('view-nsp'); if (!v) return;
-    var h = ''; try { h = html(d); } catch (e) { if (Y.diag) Y.diag('nsp', e); h = '<div class="card"><p>여름 계획을 그리지 못했어요. 🐞 오류 신고로 알려 주세요.</p></div>'; }
+    var h = ''; try { h = html(d); } catch (e) { if (Y.diag) Y.diag('nsp', e); h = '<div class="card"><p>보강 계획을 그리지 못했어요. 🐞 오류 신고로 알려 주세요.</p></div>'; }
     if (v._nsh !== h) { v.innerHTML = h; v._nsh = h; v._yagobiHtml = null; }
     try { var S1 = load(d); if (!S1.seen) { S1.seen = 1; save(d, S1); } } catch (e) { }
   }
