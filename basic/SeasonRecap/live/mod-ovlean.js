@@ -14050,101 +14050,8 @@ var old = document.querySelector('.mon-ov');
 if (old) { if (old.monDetach) old.monDetach();else old.remove();}
 var big = false;
 try { big = v6On() && localStorage.getItem('yagobi.v6.monbig') !== '0';} catch (e) { }
-var M = monthSummary(d,m),jf = monJoinFrom(d,m),all = [],rank = null,next = { games: [] };
-try { all = (state.mcS || mcStore(d)).list || [];} catch (e) { }
-var G = all.filter(function (r) {
-if (!r || r.hs == null || r['as'] == null || isFriendlyComp(r.comp)) return false;
-var day = String(r.date || '').slice(0,10);
-return day.slice(0,7) === m && (!jf || day >= jf) && isFinite(+r.hs) && isFinite(+r['as']);
 });
-var s = monV2Results(d,G);
-try { rank = monV2Rank(d,m,all,jf);} catch (e) { }
-try { next = monV2Next(d,m);} catch (e) { }
-var sq = Object.create(null);
-(d.squad || []).forEach(function (p) { if (p && p.name) sq[cleanName(p.name)] = p;});
-function player(name) {
-var n = cleanName(name),p = sq[n] || {};
-return '<span class="mon-player">' + faceHtml(p.id,name,'face xs','me') + '<b title="' + esc(n) + '">' + esc(n) + '</b></span>';
-}
-var sections = [monV2Schedule(d,s,next),monV2Ratings(monV2Players(d,m,G,jf),player),monV2Training(M,player)].filter(Boolean);
-var label = esc(yrLabel(m)),title = '⭐ ' + label + ' 베스트 11',xi = '';
-try { if (G.length) xi = mxBlock(d,G,title,0.4,'month');} catch (e) { }
-monXiCtx = xi ? { d: d,G: G,title: title } : null;
-var subtitle = [d.club,d.division,rank && rank.final ? '시즌 마지막 달' : ''].filter(Boolean).join(' · ');
-var yr = M.yr && Array.isArray(M.yr.head) ? M.yr.head.slice(0,2).join(' ') : '';
-var html = '<div class="tw-ov mon-ov"><div class="tw-box mon-box cols-' + sections.length + (G.length >= 5 ? ' mon-full' : '') + (big ? ' big' : '') + '" role="dialog" aria-modal="true" aria-labelledby="mon-title">'
-+ '<div class="mon-head"><span class="mon-kick">📅 월간 보고</span><h2 id="mon-title">' + label + ' 정리</h2><span class="mon-sub" title="' + esc(subtitle) + '">' + esc(subtitle) + '</span>'
-+ (v6On() ? '<button type="button" class="ghost mon-sz" data-monbig="1">' + (big ? '보통 크기' : '크게 보기') + '</button>' : '')
-+ '<button type="button" class="tw-x" aria-label="닫기">✕</button></div>'
-+ monV2Hero(s,rank,m) + monV2Brief(d,m,M,s,rank)
-+ '<div class="mon-scroll" tabindex="0" aria-label="월간 보고 상세"><div class="mon-main">' + sections.join('') + '</div>'
-+ (yr ? '<div class="mon-yr"><b>유소년 총괄 보고</b><span title="' + esc(yr) + '">' + esc(yr) + '</span><button type="button" class="ghost" data-mongo="youth">📬 전체 보고</button></div>' : '') + '</div>'
-+ '<div class="mon-go"><button type="button" class="primary" data-mongo="training">🏋️ 훈련 화면</button>'
-+ '<button type="button" class="ghost" data-mongo="matches">🗂️ 지난 경기 기록</button>'
-+ (xi ? '<button type="button" class="ghost" data-monxi aria-expanded="false" aria-controls="mon-sheet">⭐ 이달 베스트 11</button>' : '')
-+ '<small>⚙ 비서 설정 → 월간 보고에서 끌 수 있어요</small></div>'
-+ (xi ? '<div class="mon-shade" id="mon-sheet" hidden><div class="mon-pop"><button type="button" data-monback aria-label="베스트 11 닫기">✕</button><div class="mon-xi"></div></div></div>' : '')
-+ '</div></div>';
-var ov = el(html).firstChild,box = ov.querySelector('.mon-box'),panel = ov.querySelector('.mon-shade'),opener = ov.querySelector('[data-monxi]');
-[].forEach.call(ov.querySelectorAll('.mon-coach li'),function (item) { item.title = item.textContent;});
-function sheet(open) {
-var inner = panel.querySelector('.mon-xi');
-if (open && !inner.firstChild) { inner.innerHTML = xi;monV2Pitch(inner);}
-panel.hidden = !open;
-opener.setAttribute('aria-expanded',open ? 'true' : 'false');
-[].forEach.call(box.children,function (node) { if (node !== panel) node.inert = open;});
-(open ? panel.querySelector('[data-monback]') : opener).focus({ preventScroll: true });
-}
-function detach() {
-document.removeEventListener('keydown',monKey);
-monXiCtx = null;
-ov.remove();
-}
-function done() {
-if (!ov.isConnected) return;
-detach();
-try { if (onClose) onClose();} catch (e) { }
-}
-var escSheet = 0;
-function monKey(e) {
-if (panel && !panel.hidden && e.key === 'Tab') {
-var first = panel.querySelector('[data-monback]'),last = panel.querySelector('select') || first;
-if (e.shiftKey && document.activeElement === first) { e.preventDefault();last.focus();}
-else if (!e.shiftKey && document.activeElement === last) { e.preventDefault();first.focus();}
-return;
-}
-if (e.key !== 'Escape' || e.defaultPrevented) return;
-if (!ov.isConnected) { document.removeEventListener('keydown',monKey);monXiCtx = null;return;}
-e.preventDefault();
-if (panel && !panel.hidden) { sheet(false);escSheet = Date.now();} else done();
-}
-var log = ov.querySelector('.mon-log');
-if (log) log.addEventListener('toggle',function () {
-if (!ov.isConnected || !box.style.translate) return;
-var tr = box.style.translate.split(/\s+/);
-pfClamp(box,parseFloat(tr[0]) || 0,parseFloat(tr[1]) || 0);
-});
-ov.monDetach = detach;
-ov.addEventListener('click',function (e) {
-var g = e.target.closest('[data-mongo]');
-if (e.target.closest('[data-monxi]')) { sheet(true);return;}
-if (e.target === panel || e.target.closest('[data-monback]')) { sheet(false);return;}
-if (e.target.closest('[data-monbig]')) {
-try { localStorage.setItem('yagobi.v6.monbig',big ? '0' : '1');} catch (er) { }
-detach();openMonthPopup(d,m,onClose);return;
-}
-if (g) {
-var to = g.getAttribute('data-mongo');
-done();
-if (to === 'youth') { state.youthTab = 'report';state.yrMonth = m;}
-try { showView(to);} catch (er) { }
-return;
-}
-if (e.target === ov || e.target.closest('.tw-x')) { if (Date.now() - escSheet < 120) return;done();}
-else if (e.target.closest('[data-pid]')) setTimeout(done,0);
-});
-document.addEventListener('keydown',monKey);
-document.body.appendChild(ov);
+},function () { toast('📅','월간 보고를 열지 못했어요','잠시 뒤 다시 열어 보세요');});
 }
 function trApply(list,auto) {
 var orders = list || state.trTodo || [];if (!orders.length || (state.trApply && state.trApply.busy)) return;
@@ -15322,6 +15229,7 @@ return false;
 }
 function fanOn() { try { var c = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}');return c.on !== false;} catch (e) { return true;} }
 function fanTick(d) {
+if (isPP || isCK) return;
 var api = window.YG && window.YG.mods && window.YG.mods.fanchat;if (api) { api.tick(d);return;}
 var lm = d.liveMatch && d.liveMatch.match,nx = (d.next || [])[0],soon = nx && nx.date && d.gameDate && aiOn(d) && Math.abs(Date.parse(nx.date) - Date.parse(d.gameDate)) <= 864e5;
 if (fanOn() && !state.fcOnce) { state.fcOnce = 1;loadMod('fanchat',null,function () { state.fcOnce = 0;});}
