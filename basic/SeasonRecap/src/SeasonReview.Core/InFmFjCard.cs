@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace SeasonReview
 {
@@ -23,6 +26,290 @@ namespace SeasonReview
         [JsonPropertyName("form")] public int[] Form { get; init; }
         [JsonPropertyName("graphs")] public FjGraphs Graphs { get; init; }
         [JsonPropertyName("polish")] public FjPolish Polish { get; init; }
+        // The optional display receipt is parsed separately. Its absence (older sender)
+        // and its explicit null (ordinary goal or correction) are different observations.
+        [JsonIgnore] internal FjMoment Moment { get; init; }
+        [JsonIgnore] internal long MomentAt { get; init; }
+    }
+
+    internal sealed record FjMoment(string Word, string Label, string Detail, string Side, string AssistTag)
+    {
+        public bool AssistLead { get; init; }
+        public string Who { get; init; }
+        public string Number { get; init; }
+        public string Minute { get; init; }
+        public int G { get; init; }
+        public int? A { get; init; }
+    }
+
+    // A released goal only. Caller owns the presentation clock and replay/VAR lifetime.
+    // Never infer a lead change from the displayed rank tiles (one can be pre-match,
+    // and an assist tile can belong to the scorer). Those proofs come from goalModel.
+    internal static class FjMoments
+    {
+        private static bool Same(string a, string b) => !string.IsNullOrWhiteSpace(a) &&
+            string.Equals(a.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        private static bool Known(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s) || s.Length > 128 || s is "미상" or "득점자" or "득점자 확인 중" or "자책골" or "도움" ||
+                Regex.IsMatch(s, @"(?i)^(unknown|null|none|undefined|n/a)$|[?？…<>]|\.\.\.")) return false;
+            bool letter = false;
+            foreach (char c in s)
+            {
+                if (char.IsControl(c)) return false;
+                letter |= char.IsLetter(c);
+            }
+            return letter;
+        }
+
+        private static string Last(string s) => s == null ? "" : s[(s.LastIndexOf(' ') + 1)..];
+
+        private static string Minute(string value)
+        {
+            value = (value ?? "").Trim().TrimEnd('′', '\'', '’', '분').Replace(" ", "");
+            return Regex.IsMatch(value, @"^[0-9]{1,3}(\+[0-9]{1,2})?$") ? value : "";
+        }
+
+        private static int Order(string minute)
+        {
+            string[] parts = minute.Split('+');
+            return minute.Length == 0 ? -1 : int.Parse(parts[0], CultureInfo.InvariantCulture) * 100 +
+                (parts.Length == 1 ? 0 : int.Parse(parts[1], CultureInfo.InvariantCulture));
+        }
+
+        private static bool Shootout(LiveMatch.Detail m, string period)
+        {
+            static bool Kicks(List<LiveMatch.Inc> rows) =>
+                rows?.Exists(i => i?.type is "7" or "8" || Regex.IsMatch(i?.type ?? "", @"(?i)shoot.?out|승부차기")) == true;
+            return Regex.IsMatch(period + " " + m.period, @"(?i)shoot|pen|승부|\b(pk|pso)\b|full\s*time") ||
+                Regex.IsMatch(m.mscore ?? "", @"(?i)\(\s*\d+\s*[-:]\s*\d+\s*\)|\d+\s*[-:]\s*\d+\s*(p|승부)") ||
+                Kicks(m.hInc) || Kicks(m.aInc);
+        }
+
+        private static bool Late(string period, string minute)
+        {
+            string phase = Regex.Replace(period ?? "", @"[\s_-]", "").ToUpperInvariant();
+            return Regex.IsMatch(phase, @"SECOND|2ND|후반|^2H$") && !Regex.IsMatch(phase, @"EXTRA|연장|BREAK|INTERVAL")
+                && Regex.IsMatch(minute, @"^(8[5-9]|90(\+[0-9]{1,2})?)$");
+        }
+
+        // A draw becoming a lead is insufficient. The last two scoring events must
+        // both belong to our team. Missing, tied or incomplete chronology is unknown.
+        private static bool CameFromBehind(List<LiveMatch.Inc> us, List<LiveMatch.Inc> them, int ours, int opp)
+        {
+            if (opp < 1 || ours != opp + 1 || us == null || them == null) return false;
+            var times = new List<int>();
+            int n = 0, latest = -1;
+            foreach (var i in us)
+            {
+                int kind = LiveMatch.GoalIncidentKind(i?.type);
+                if (kind == 0) continue;
+                int at = Order(Minute(i.time));
+                if (kind != 1 || at < 0) return false;
+                times.Add(at);
+            }
+            foreach (var i in them)
+            {
+                int kind = LiveMatch.GoalIncidentKind(i?.type);
+                if (kind == 0) continue;
+                int at = Order(Minute(i.time));
+                if (kind != 1 || at < 0) return false;
+                latest = Math.Max(latest, at);
+                ++n;
+            }
+            if (times.Count != ours || n != opp) return false;
+            times.Sort();
+            return times[^2] > latest;
+        }
+
+        private static string Shot(string raw)
+        {
+            string type = Regex.Replace(raw ?? "", @"[\s_-]", "").ToLowerInvariant();
+            type = Regex.Replace(type, @"^(?:goalby|goalfrom|goal|골|득점)|(?:goal|scored|converted|성공|골|득점)$", "");
+            return type switch {
+                "header" or "headed" or "헤딩" or "헤더" => "헤더",
+                "pk" or "pen" or "penalty" or "penaltykick" or "페널티" or "페널티킥" or "패널티" or "패널티킥" => "PK",
+                "freekick" or "directfreekick" or "프리킥" or "직접프리킥" => "프리킥",
+                "longrange" or "longshot" or "중거리" or "박스밖" => "중거리",
+                "leftfoot" or "leftfooted" or "왼발" => "왼발",
+                "rightfoot" or "rightfooted" or "오른발" => "오른발",
+                "rebound" or "리바운드" => "리바운드",
+                _ => ""
+            };
+        }
+
+        internal static FjMoment Resolve(FjCard card, FjData source, int? today, string period,
+            int prevOur, int prevOpp, bool preview)
+        {
+            if (preview)
+                return new FjMoment("HAT-TRICK", "해트트릭", "오늘 3골 | 12′ 34′ 56′", "", "") {
+                    G = 3, Who = "DOUMBIA", Number = "11", Minute = "56"
+                };
+            // Cached managed snapshot only. This runs at initial bind / accepted
+            // enrichment, never in the animation tick, worker or HTTP consumer.
+            var match = LiveMatch.MatchNow;
+            var score = card?.Score;
+            if (score == null || card.Who == null || match == null || match.done || Same(match.replay, "True") || match.replay == "1" ||
+                Shootout(match, period) || !int.TryParse(match.hs, out int h) || !int.TryParse(match.@as, out int a) ||
+                h != score.Hs || a != score.As || score.Side is not ("h" or "a")) return null;
+            bool home = score.Side == "h";
+            int ours = home ? h : a, opp = home ? a : h;
+            if (match.mineHome != home || ours <= 0 || ours != prevOur + 1 || opp != prevOpp ||
+                (source?.GoalNo is int goalNo && goalNo != ours)) return null;
+
+            string who = (source?.Who ?? card.Who.FaceKey ?? (card.Who.First + " " + card.Who.Last)).Trim();
+            string helper = card.Ast?.Name?.Trim();
+            if (!Known(who) || Same(who, score.Home) || Same(who, score.Away)) return null;
+            if (!Known(helper) || Same(helper, who) || Same(helper, score.Home) || Same(helper, score.Away)) helper = null;
+            var last = LiveMatch.LastGoalNow(home);
+            bool official = last?.Count == ours;
+            // Do not promote a preliminary name-only card or a stale player row.
+            // Older clients must identify this exact goal as well as its scorer.
+            if (!official && card.MomentAt == 0 &&
+                (source?.GoalNo != ours || source.Tdy?.G != today || today == null)) return null;
+            if (last?.Count > ours || (official && (last.Value.OwnGoal ||
+                !(Same(who, last.Value.Scorer) || Same(card.Who.FaceKey, last.Value.Scorer))))) return null;
+            if (official && Minute(last.Value.Min) is { Length: > 0 } released &&
+                Minute(score.Min) is { Length: > 0 } shown && released != shown) return null;
+            if (official && !Same(helper, last.Value.Assist)) helper = null;
+            var men = home ? match.hMen : match.aMen;
+            if (men?.FindAll(p => Same(p?.name, who)).Count > 1) return null;
+            if (helper != null && men?.FindAll(p => Same(p?.name, helper)).Count > 1) helper = null;
+
+            // The web receipt contains evidence unavailable in the native snapshot
+            // (in particular, scoped before/after league tables). Reject a stale
+            // player's totals even when the faster scoreboard already matches.
+            var us = home ? match.hInc : match.aInc;
+            int goals = 0, assists = 0, pair = 0, scorerAssists = 0, helperGoals = 0;
+            var strikes = new List<LiveMatch.Inc>();
+            if (official && us != null)
+            {
+                foreach (var i in us)
+                {
+                    if (LiveMatch.GoalIncidentKind(i?.type) != 1) continue;
+                    bool pass = !Same(i.p, i.p2);
+                    if (Same(i.p, last.Value.Scorer))
+                    {
+                        strikes.Add(i);
+                        ++goals;
+                        if (pass && Same(helper, i.p2)) ++pair;
+                    }
+                    if (pass && Same(helper, i.p2)) ++assists;
+                    if (pass && Same(last.Value.Scorer, i.p2)) ++scorerAssists;
+                    if (Same(helper, i.p)) ++helperGoals;
+                }
+            }
+            else
+            {
+                goals = today ?? 0;
+                if (helper != null && Same(helper, source?.Ast)) assists = source?.AstLine?.Tdy ?? 0;
+            }
+            if (goals <= 0 || goals > ours || assists > ours) return null;
+            var wire = card.Moment;
+            bool stale = today.HasValue && goals != today || source?.Tdy?.G is int sent && goals != sent;
+            if (card.MomentAt > 0)
+            {
+                if (wire == null && !stale) return null;
+                if (wire?.G == goals && (wire.A ?? 0) == assists) return wire;
+            }
+
+            string min = Minute(official ? last.Value.Min : null);
+            if (min == "") min = Minute(score.Min);
+            string goalTime = min.Length > 0 ? min + "′" : "";
+            string result = h + "–" + a;
+            string before = home ? prevOur + "–" + prevOpp : prevOpp + "–" + prevOur;
+            string club = (home ? score.Home : score.Away) ?? "";
+            string marks = "", kindName = "";
+            if (strikes.Count == goals)
+            {
+                strikes.Sort((x, y) => Order(Minute(x.time)).CompareTo(Order(Minute(y.time))));
+                if (goals <= 6 && strikes.TrueForAll(i => Minute(i.time) != ""))
+                    marks = string.Join(" ", strikes.ConvertAll(i => Minute(i.time) + "′"));
+                if (goals == 3 && Shot(strikes[0].type) is { Length: > 0 } shot && strikes.TrueForAll(i => Shot(i.type) == shot))
+                    kindName = shot + " ";
+            }
+            string detail = "오늘 " + goals + "골" + (marks == "" ? "" : " | " + marks);
+            string astLabel = Last(helper);
+            FjMoment picked = null;
+            void Add(string label, string info, string word = null, bool assist = false, string side = null)
+            {
+                if (picked == null)
+                {
+                    string person = assist ? helper : who;
+                    var player = men?.Find(p => Same(p?.name, person));
+                    picked = new FjMoment(word ?? label, label, info, "", assist ? label : "") {
+                        G = goals, A = assists > 0 ? assists : null, AssistLead = assist,
+                        Who = Last(person).ToUpperInvariant(), Number = player?.no?.ToString(CultureInfo.InvariantCulture) ?? "",
+                        Minute = min
+                    };
+                }
+                else if (picked.Side == "" && picked.Word != "")
+                    picked = picked with { Side = side ?? label, AssistTag = assist ? label : picked.AssistTag };
+            }
+
+            if (goals >= 5) Add("오늘 " + goals + "골", marks);
+            if (goals == 4) Add("포트트릭", detail);
+            if (assists >= 4) Add("오늘 " + assists + "도움", (astLabel == "" ? "" : astLabel + " · ") + "오늘 " + assists + "도움", assist: true);
+            if (goals == 3) Add(kindName + "해트트릭", detail, "HAT-TRICK");
+            if (assists == 3) Add("도움 해트트릭", (astLabel == "" ? "" : astLabel + " · ") + "오늘 3도움", "ASSIST HAT-TRICK", true);
+            bool behind = official && CameFromBehind(us, home ? match.aInc : match.hInc, ours, opp);
+            if (Late(period, min) && (ours == opp || ours == opp + 1))
+            {
+                string why = ours == opp ? "동점" : behind ? "역전" : opp == 0 ? "선제" : "앞서가는 골";
+                Add("극장골", goalTime + " " + why + " | " + before + " → " + result,
+                    side: "극장골 · " + goalTime + " " + why + " " + result);
+            }
+            else if (behind)
+                Add("역전골", (goalTime == "" ? "" : goalTime + " | ") + before + " → " + result,
+                    side: ("역전골 · " + goalTime + " " + result).Replace("  ", " "));
+
+            // Current totals only. Never use NextMs, a prior board, an apparent 0
+            // from a missing row, or a milestone reached by an earlier goal today.
+            int? season = card.Wm ?? source?.Sea?.G;
+            if (stale && (today != goals || source?.Sea?.G == season)) season = null;
+            int? career = !stale && source?.Tdy?.G == goals ? source?.Car?.G : null;
+            if (career < season || career < goals) career = null;
+            if (career > 0 && career % 25 == 0) Add("구단 통산 " + career + "골", club);
+            int run = source?.Streak ?? 0;
+            bool streak = !stale && goals == 1 && run >= 3 && run <= (career ?? season);
+            if (streak && run >= 5) Add(run + "경기 연속 골", "오늘 첫 골");
+            if (season >= goals && season is 10 or 15 or 20 or 25 or 30 or 35 or 40 or 50 or 60)
+                Add("시즌 " + season + "호 골", season == 10 ? "이번 시즌 두 자릿수 득점" :
+                    source?.Sea?.Apps > 0 ? source.Sea.Apps + "경기 출전" : "");
+            if (assists > 0 && assists == source?.AstLine?.Tdy && card.Ast?.Line?.Count > 0)
+            {
+                var line = string.Concat(card.Ast.Line.ConvertAll(x => x.T)).Trim();
+                var hit = Regex.Match(line, @"^시즌 (10|15|20)도움$");
+                if (hit.Success && int.Parse(hit.Groups[1].Value, CultureInfo.InvariantCulture) >= assists)
+                    Add("시즌 " + hit.Groups[1].Value + "호 도움", "오늘 " + assists + "도움", assist: true);
+            }
+            if (goals == 2) Add("멀티골", detail);
+            if (career == 1 && goals == 1) Add("구단 첫 골", club);
+            if (streak && run < 5) Add(run + "경기 연속 골", "오늘 첫 골", "");
+            // A short graph may cover team fixtures instead of appearances.
+            // Droughts, appearance records and rank changes require the web proof.
+            string shotType = official && strikes.Count > 0 ? Shot(strikes[^1].type) : "";
+            if (!stale && (source?.Kind == "프리킥" || shotType == "프리킥"))
+                Add("프리킥 골", goalTime, "");
+
+            // A side-only goal keeps an empty centre word. Count the exact directed
+            // assist pair, not the same two names in either direction.
+            string combo = pair == 2 ? Last(who) + " ← " + astLabel + " 오늘 두 번째" : "";
+            if (assists == 2) Add("멀티 도움", combo == "" ? astLabel + " · 오늘 2도움" : combo, "", true,
+                combo == "" ? "멀티 도움" : "멀티 도움 · " + combo);
+            void Points(int n, int b, string person, bool assist)
+            {
+                if (n <= 0 || b <= 0) return;
+                string label = "오늘 " + n + "골 " + b + "도움";
+                Add(label, person, "", assist, person + " · " + label);
+            }
+            Points(goals, scorerAssists, Last(who), false);
+            Points(helperGoals, assists, astLabel, true);
+            if (combo != "" && assists != 2) Add("같은 콤비", combo, "", true, combo);
+            if (ours >= 5) Add("우리 팀 " + ours + "골째", result, "");
+            return picked;
+        }
     }
 
     // Optional R7 v2 presentation. The same goalModel supplies both surfaces.
