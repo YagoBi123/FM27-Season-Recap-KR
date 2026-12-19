@@ -229,8 +229,7 @@
       .name-line b span,.chip b span {display:inline}
     }
 
-    /* Web sets. The inherited palette follows the document through the shadow
-       boundary. Equipped board skins own the whole panel, including its rows. */
+    /* Board skins own the panel. */
     ${freeBoard}:host-context(html[data-yg-set]) .panel {
       --rt-8:#1f5aaf;--rt-7:#086845;--rt-6:var(--yg-average);--rt-5:#b73132;
       background:var(--yg-paper);color:var(--yg-ink);border-radius:var(--yg-r);
@@ -323,7 +322,7 @@
       .row .rating,.stm b {font-family:var(--yg-num)}
       .row .rating {box-shadow:inset 0 0 0 1px #676b5a}
     }
-    /* The overlay shell owns the frame, never paid player art, shirts or the ratings palette. */
+    /* Shell only. */
     ${freeBoard}:host-context(html.y7-window) .panel {
       --yg-head:var(--y7-w-navy);--yg-rule:var(--y7-w-line);--yg-key:var(--y7-w-gold);
       border-radius:0 0 var(--y7-w-r) var(--y7-w-r);background:var(--y7-w-navy);color:var(--y7-w-ink);
@@ -333,6 +332,8 @@
       .header .score .live i {background:currentColor}
       .tabs,.cols {background:var(--y7-w-base);color:var(--y7-w-ink)}
       .tabs .nav,.cols .col-hd {color:var(--y7-w-sub);font-size:13px}
+      .ticker {background:var(--y7-w-base);border-color:var(--y7-w-line)}
+      .ticker em,.ticker span,.ticker b.goal {color:var(--y7-w-ink)}
       .tabs .nav[aria-pressed="true"] {background:var(--y7-w-gold);color:#161f27}
     }
   `;

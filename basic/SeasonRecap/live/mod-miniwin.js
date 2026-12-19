@@ -11,11 +11,11 @@
     , sqExpiry
   } = hooks;
 
-  // The mini route loads app.css without the desktop typography layer.
+  // Mini typography
   if (!document.getElementById('miniReading')) {
     var sheet = document.createElement('style');
     sheet.id = 'miniReading';
-    sheet.textContent = '#view-mini .mini-sec :is(h4,h4>span,.mrow,.mrow small){font-size:13px}' +
+    sheet.textContent = '#view-mini b small{font-size:11px}#view-mini .mini-sec :is(h4,h4>span,.mrow,.mrow small){font-size:13px}' +
       '#view-mini .mini-sec .mrow{gap:6px}#view-mini .mrow.t small{flex:none;font-variant-numeric:tabular-nums}' +
       '#view-mini .mrow:not(.t) small{max-width:40%;white-space:normal;overflow-wrap:anywhere}';
     document.head.appendChild(sheet);
