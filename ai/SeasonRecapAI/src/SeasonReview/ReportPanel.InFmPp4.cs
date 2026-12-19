@@ -14,7 +14,7 @@ namespace SeasonReview
         // Broadcast table. These heights are shared by layout, the scroll window and
         // the mover so even the largest saved zoom still exposes the whole drawer.
         private const float P4BandH = 42, P4PodH = 43, P4TabsH = 33, P4HeadingsH = 24,
-            P4TickerH = 28, P4RowH = 38, P4DrawerH = 42, P4SwapH = 30, P4LegendH = 20;
+            P4TickerH = 28, P4RowH = 38, P4DrawerH = 74, P4SwapH = 30, P4LegendH = 20;
         private const float Pp4MinOpen = P4BandH + 6 + P4PodH + P4TabsH + P4HeadingsH + P4TickerH + P4RowH + P4DrawerH;
         private const float P4PosW = 40, P4CountW = 26, P4StatW = 44, P4BodyW = 31,
             P4RingW = 30, P4ChipW = 40;
@@ -470,6 +470,7 @@ namespace SeasonReview
             public int Tab, LastTab = -1;
             public bool HasPod, HasOff, HasTicker, ByRating, ShowOff, Reveal, RepeatScroll, HideFitness;
             public float ScrollTarget;
+            public P4Follow Follow;
             public string Expanded, HomeCache, TickCache, TagCache, MinCache;
             public Label Home, Tick, Tag, Min, Columns, PitchNotice, More, Off, SubTime;
             public string ColumnsCache, SideCaptionCache, SubsCache, MoreCache, StartersCache, SubTimeCache;
@@ -518,6 +519,7 @@ namespace SeasonReview
                 SeenSnapshot = false;
                 ShowOff = Reveal = RepeatScroll = false;
                 Expanded = null;
+                Follow?.Clear();
                 PreviousCount = TableRows = 0;
                 OpenRow = -1;
                 Rolling = false;
@@ -593,6 +595,7 @@ namespace SeasonReview
         {
             if (tile.Key == null) return;
             if (v.Tab != 0) P4HoverStop(v);
+            v.Follow?.Clear();
             v.Expanded = v.Tab == 0 ? PpFour.Toggle(v.Expanded, tile.Key) : tile.Key;
             v.Tab = 0;
             v.Reveal = v.Expanded != null;
@@ -875,6 +878,7 @@ namespace SeasonReview
             // One permanent drawer fits inside the selected row's bottom margin.
             v.Detail = P4Box(v.Starters, v.DetailH, true);
             v.Detail.style.position = Position.Absolute;
+            v.Detail.style.paddingBottom = 32 * u;
             v.Detail.style.left = v.Detail.style.right = 0f;
             v.Detail.style.borderLeftWidth = 3 * u;
             v.Detail.style.borderLeftColor = new StyleColor(_ppLook.Family ? _ppLook.Accent :
@@ -2013,6 +2017,7 @@ namespace SeasonReview
             }
             if (_mvPp.Folded)
             {
+                v.Follow?.Clear();
                 float previous = v.FixedH;
                 v.FixedH = P4Fixed(v);
                 if (previous != v.FixedH) _mvPp.ApplyPlace();
@@ -2021,6 +2026,7 @@ namespace SeasonReview
 
             if (v.Tab != v.LastTab)
             {
+                v.Follow?.Clear();
                 v.LastTab = v.Tab;
                 v.List.scrollOffset = Vector2.zero;
                 P4Show(v.Starters, v.Tab == 0);
@@ -2378,10 +2384,129 @@ namespace SeasonReview
                 var r = v.Rows[i];
                 v.Previous[i] = (r.Tile.Player, r.Tile.Shirt, r.Goal?.Value ?? -1, r.Assist?.Value ?? -1);
             }
+            if (openRow >= 0) BindP4Follow(v, d, v.Order[openRow]);
+            else v.Follow?.Clear();
             P4Show(v.Detail, openRow >= 0);
             if (openRow < 0) v.Expanded = null;
             v.TableRows = total; v.OpenRow = openRow;
             v.ScrollH = total * v.RowH + (openRow >= 0 ? v.DetailH : 0);
+        }
+
+        // A single drawer, created on first expansion. Its baseline never retains a pooled match snapshot.
+        private readonly record struct P4Sample(int Clock, bool Paused, int Shots, int Passes, int Tackles)
+        {
+            public int Count(int i) => i == 0 ? Shots : i == 1 ? Passes : Tackles;
+            public string Minute => Clock % 100 == 0 ? $"{Clock / 100}분" : $"{Clock / 100}+{Clock % 100}분";
+        }
+
+        private sealed class P4Follow
+        {
+            public VisualElement Gains;
+            public Label Hint, Toggle;
+            public readonly Label[] Names = new Label[3], Values = new Label[3];
+            public readonly string[] TotalText = new string[3], DeltaText = new string[3];
+            public string Key, HintText, ToggleText;
+            public P4Sample Start, Last;
+            public P4Sample? Painted;
+            public bool Ready, Active, Ran, End, ShowingGains;
+            public void Clear()
+            {
+                Key = null;
+                Painted = null;
+                Ready = Active = Ran = End = false;
+            }
+        }
+
+        private P4Follow BuildP4Follow(Pp4View v)
+        {
+            float u = v.Unit;
+            var f = new P4Follow();
+            var gains = f.Gains = P4Box(v.Detail, 42 * u, true);
+            gains.style.position = Position.Absolute;
+            gains.style.top = gains.style.left = gains.style.right = 0f;
+            P4Paint(gains, Set51.Cell, P4Tone.Cell);
+            for (int i = 0; i < 3; ++i)
+            {
+                var cell = P4Cell(gains, 39 * u, i);
+                f.Names[i] = P4Text(cell, "", 13, P4Ink, P4Tone.Text, false, true);
+                f.Values[i] = P4Text(cell, "", 15, P4Amber, P4Tone.Accent, true, true);
+            }
+            var bar = P4Box(v.Detail, 32 * u, true, 7 * u);
+            bar.style.position = Position.Absolute;
+            bar.style.left = bar.style.right = bar.style.bottom = 0f;
+            f.Hint = P4Text(bar, "", 13, P4Ink, P4Tone.Text);
+            P4Grow(f.Hint);
+            f.Toggle = P4Text(bar, "", 13, P4Ink, true, true);
+            f.Toggle.style.height = 26 * u;
+            f.Toggle.style.width = 78 * u;
+            P4Paint(f.Toggle, P4Hover, P4Tone.Control);
+            P4Click(f.Toggle, () =>
+            {
+                if (f.Key != v.Expanded) return;
+                if (f.Active) f.Clear();
+                else if (f.Ready && !InFmStatsHeld)
+                {
+                    f.Active = true;
+                    f.Start = f.Last;
+                    f.Ran = !f.Start.Paused;
+                    v.Reveal = true;
+                }
+            });
+            return f;
+        }
+
+        // Called even when the row stamp is unchanged. Key passes and tackles can change independently.
+        private void BindP4Follow(Pp4View v, PpData d, int index)
+        {
+            var f = v.Follow ??= BuildP4Follow(v);
+            var p = _ppBuf[index];
+            if (f.Key != v.Expanded) f.Clear();
+            bool eligible = d.ViewOurs && d.Detail.live && !d.Detail.done && !p.Red && !p.SubbedOff;
+            for (int j = 0; eligible && j < d.Total; ++j)
+                if (j != index && _ppBuf[j].Name == p.Name && _ppBuf[j].No == p.No) eligible = false;
+            if (!eligible) f.Clear();
+            int clock = PpFour.Order(d.Min);
+            bool released = eligible && !d.Held && !InFmStatsHeld && d.Detail.replay != "True" && clock >= 0;
+            f.Ready = false;
+            if (released)
+            {
+                if (f.Active && clock < f.Last.Clock) f.Clear();
+                var stats = d.FollowInputs(index);
+                bool paused = d.Detail.playing == "False" || d.Detail.overview == "True";
+                f.Key = v.Expanded;
+                f.Ready = stats.Shots >= 0 || stats.KeyPasses is >= 0 || stats.Tackles is >= 0;
+                if (!f.End)
+                {
+                    f.Last = new P4Sample(clock, paused, stats.Shots, stats.KeyPasses ?? -1, stats.Tackles ?? -1);
+                    if (f.Active && !paused) f.Ran = true;
+                    f.End = f.Active && f.Ran && paused;
+                }
+            }
+            P4Show(f.Toggle, f.Active || f.Ready);
+            P4Show(f.Gains, f.Active);
+            if (f.ShowingGains != f.Active)
+            {
+                f.ShowingGains = f.Active;
+                foreach (var cell in v.Cells) cell.style.opacity = f.Active ? 0f : 1f;
+            }
+            SetPpText(f.Toggle, ref f.ToggleText, f.Active ? "그만 보기" : "따라보기");
+            if (!f.Active)
+            {
+                SetPpText(f.Hint, ref f.HintText, f.Ready ? "다음 정지 화면까지 세요." :
+                    eligible ? "기록을 기다려요." : "뛰고 있는 우리 선수만 따라봐요.");
+                return;
+            }
+            if (f.Painted == f.Last) return;
+            f.Painted = f.Last;
+            SetPpText(f.Hint, ref f.HintText, f.End ? $"{f.Start.Minute}부터 {f.Last.Minute}까지" :
+                $"{f.Start.Minute}부터 · 다음 정지까지");
+            for (int i = 0; i < 3; ++i)
+            {
+                int a = f.Start.Count(i), b = f.Last.Count(i);
+                string title = i == 0 ? "슈팅" : i == 1 ? "키패스" : "태클";
+                SetPpText(f.Names[i], ref f.TotalText[i], title + " " + (b < 0 ? "-" : b.ToString()));
+                SetPpText(f.Values[i], ref f.DeltaText[i], a < 0 || b < a ? "-" : "+" + (b - a));
+            }
         }
 
         private void BindPp4RowValues(Pp4View v, Pp4Row r, int i, in Pp4Stamp key)

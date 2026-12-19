@@ -454,6 +454,7 @@ namespace SeasonReview
                 if (_mvPp.IsClosed(ppKey)) return;
                 if (_sevenId != null && _mvPp.Folded)
                 {
+                    _pp4?.Follow?.Clear();
                     // Leave the handle live. Discard unpublished rows and don't ask for new players.
                     if (_ppPending != null) DropPpData();
                     _ppNextData = default;
@@ -2500,6 +2501,7 @@ namespace SeasonReview
 
         private void SetPpVisible(bool on)
         {
+            if (!on) _pp4?.Follow?.Clear();
             if (!on && _ppPending != null) { DropPpData(); _ppNextData = default; }
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;

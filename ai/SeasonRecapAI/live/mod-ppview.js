@@ -160,6 +160,14 @@
     .ticker b.sub{color:#a2cdff;background:#1c3353}
     .name small{overflow:hidden;text-overflow:ellipsis}
     .stm b{font-weight:inherit}.detail small{display:block;font-size:11.5px}
+    .follow {padding:5px 10px 6px;background:var(--yg-inset,#192537);color:var(--yg-ink,#f3f7fa);border-left:3px solid var(--yg-key,#ffd083);font-size:13px}
+    .follow>div {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    .follow .gains {margin:5px 0}
+    .follow .gains span {flex:1}
+    .follow b {font-size:18px;display:block}
+    .follow b,.follow strong {color:var(--yg-ink,#ffd083)}
+    .follow button {background:var(--y7-w-gold,#ffcf82);color:#14202a;padding:4px 9px;border-radius:3px;font-size:13px;font-weight:700}
+    .follow button:hover {box-shadow:inset 0 0 0 2px #fff}
     .card{color:#9ac0ff;padding:4px 8px}.extra{margin:0 12px 4px 42px;color:#c1cada;overflow:auto;scrollbar-width:thin}
     .pitch svg{width:100%;height:100%;pointer-events:none}.marker{max-width:100%}.marker .f-nm{max-width:100%}
     .f-row.dense .f-top .rating{right:-15px;top:-3px}.f-row.dense .ev{display:none}
@@ -688,6 +696,56 @@
       });
     }
   }
+  // One expanded row owns the baseline. Only use public live frames, never a replay or a pending goal.
+  function sampleFollow4(v, model, m, opp) {
+    v.sample = null;
+    var f = v.follow;
+    if (!v.open || opp || !m.live || m.done || /HalfTime|FullTime/i.test(m.period)) { v.follow = null; return; }
+    if (f && (f.match !== v.id || f.key !== v.open)) f = v.follow = null;
+    if (model.score.wait || m.hs != model.score.hs || m.as != model.score.as ||
+        m.replay === true || m.replay === 'True' || model.minute == null) return;
+    var rows = model.list.filter(function (x) { return x.key === v.open; });
+    var x = rows[0];
+    if (rows.length !== 1 || x.pending || x.off || x.p.red) { v.follow = null; return; }
+    var p = x.p, paused = m.playing === false || m.playing === 'False' || m.overview === true || m.overview === 'True';
+    var now = { minute: model.minute, id: p.id, paused: paused, counts: [p.shots, p.keyPasses, p.tackles].map(function (n) {
+      return Number.isInteger(n) && n >= 0 ? n : null;
+    }) };
+    if (now.counts.some(function (n) { return n != null; })) v.sample = now;
+    if (!f) return;
+    if (now.id !== f.start.id || now.minute < f.last.minute) { v.follow = null; return; }
+    if (f.end) return;
+    if (!paused) f.ran = true;
+    f.last = now;
+    f.end = f.ran && paused;
+  }
+  function toggleFollow4(v) {
+    if (v.follow) v.follow = null;
+    else if (v.sample) v.follow = { match: v.id, key: v.open, start: v.sample, last: v.sample, ran: !v.sample.paused };
+  }
+  function followDelta4(first, last) {
+    return first == null || last == null || last < first ? '—' : '+' + (last - first);
+  }
+  function showFollow4(v, n) {
+    var f = v.follow, bar = v.followBar;
+    if (!v.sample && !f) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = v.followBar = part4('follow', '<div><strong></strong><span></span></div>' +
+        '<div class="gains"><span>슈팅 <b></b></span><span>키패스 <b></b></span><span>태클 <b></b></span></div>' +
+        '<div><span></span><button type="button" data-act="follow"></button></div>');
+    }
+    if (bar.parentNode !== n) n.appendChild(bar);
+    var top = bar.firstChild, gains = bar.children[1], action = bar.lastChild;
+    visible(top, f); visible(gains, f);
+    txt(action.lastChild, f ? '그만 보기' : '따라보기');
+    txt(action.firstChild, f && f.end ? f.last.minute + '분에 멈췄어요.' : '다음 정지 화면까지 세요.');
+    if (!f) return;
+    txt(top.firstChild, f.start.minute + '분부터 늘어난 기록');
+    txt(top.lastChild, '누적  ' + f.last.counts.map(function (n) { return n == null ? '—' : n; }).join(' / '));
+    f.last.counts.forEach(function (n, i) {
+      txt(gains.children[i].lastChild, followDelta4(f.start.counts[i], n));
+    });
+  }
   function place4(root, nodes) {
     // Move existing nodes on changes of rank or position; never replace all rows.
     nodes.forEach(function (n, i) { if (root.children[i] !== n) root.insertBefore(n, root.children[i] || null); });
@@ -853,6 +911,9 @@
         var x = row ? b.parentNode._x : b._x;
         v.open = v.open === x.key ? null : x.key;
         if (!row) { v.tab = 0; v.off = x.off; }
+      } else if (act === 'follow') {
+        x = b.closest('.entry')._x;
+        if (x.key === v.open) toggleFollow4(v);
       } else if (act === 'bench') v.fullBench = !v.fullBench;
       else if (act === 'card') { Y.mcCardOpen(b.closest('.entry')._x.name, b); return; }
       else if (act === 'pick') { v.pick = !v.pick; if (ov && c.fold.all) { c.fold.all = false; save(c); } }
@@ -865,14 +926,14 @@
         if (j >= 0) { c.cols.splice(j, 0, c.cols.splice(i, 1)[0]); save(c); }
       } else if (act !== 'tools') return;
       var body = q('.body');
-      if (!row && act !== 'tools') body.scrollTop = 0;
+      if (!row && act !== 'tools' && act !== 'follow') body.scrollTop = 0;
       refresh();
       if ((act === 'off' || act === 'swaps') && v.off) body.scrollTop = body.scrollHeight;
       // Reveal the selected row without moving the match centre.
-      if (row || b._x) {
+      if (row || b._x || act === 'follow') {
         var item = v.rows.get(x.key);
         if (item && body.contains(item)) {
-          if (key) item.firstChild.focus({ preventScroll: true });
+          if (key && act !== 'follow') item.firstChild.focus({ preventScroll: true });
           var rect = item.getBoundingClientRect(), windowRect = body.getBoundingClientRect();
           if (rect.bottom > windowRect.bottom) body.scrollTop += Math.ceil(rect.bottom - windowRect.bottom);
           else if (rect.top < windowRect.top) body.scrollTop -= Math.ceil(windowRect.top - rect.top);
@@ -941,6 +1002,8 @@
     v.d = d; v.m = m; v.mh = mh;
     if (!v.ov) v.box.style.maxHeight = 'min(90vh,' + cap4() + 'px)';
     var model = model4(d, m, mh, opp), home = model.home, sc = model.score, fold = v.ov && !!c.fold.all;
+    sampleFollow4(v, model, m, opp);
+    if (!v.open && v.followBar && v.followBar.parentNode) v.followBar.remove();
     var us = home ? m.home : m.away, them = home ? m.away : m.home, team = clubTone((home ? m.hcol : m.acol) || (!opp && d.color) || '#8a1f30', true);
     var other = clubTone((home ? m.acol : m.hcol) || (opp && d.color) || '#2a4fa8', true);
     v.box.style.setProperty('--ink', team.t);
@@ -1025,6 +1088,7 @@
         var n = v.rows.get(x.key);
         if (!n) { n = newEntry4(v.ov); v.rows.set(x.key, n); }
         updateEntry4(n, x, model, c.cols, !bench && v.open === x.key, bench, !v.ov && !opp && !!Y.mcCardOpen);
+        if (!bench && v.open === x.key) showFollow4(v, n);
         nodes.push(n);
       });
       place4(entries, nodes); count = list.length;
