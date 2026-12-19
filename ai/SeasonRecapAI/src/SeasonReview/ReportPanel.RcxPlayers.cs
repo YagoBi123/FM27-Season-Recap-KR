@@ -735,7 +735,13 @@ namespace SeasonReview
                 var line = RxLine(field, (_rxGraphics ? 100f : density) * Math.Max(1f, TextScale));
                 line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
                 if (!_rxGraphics) line.style.alignItems = new StyleEnum<Align>(Align.Center);
-                if (grow) line.style.flexGrow = new StyleFloat(1f);
+                if (grow)
+                {
+                    // m10-fix: start from a small row so the pitch never makes the page taller than the screen
+                    line.style.height = new StyleLength(StyleKeyword.Auto);
+                    line.style.minHeight = new StyleLength(RxUnit(56f * Math.Max(1f, TextScale)));
+                    line.style.flexGrow = new StyleFloat(1f);
+                }
                 line.style.backgroundColor = new StyleColor(_rxGraphics ? i%2 == 0 ? PitchStripeA : PitchStripeB :
                     Color.Lerp(RxSurface.TitleBg, SeasonInk("good"), i%2 == 0 ? .08f : .05f));
                 bool mid = i == pitch.Lines.Count / 2;

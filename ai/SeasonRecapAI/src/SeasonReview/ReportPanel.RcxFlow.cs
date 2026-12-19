@@ -17,8 +17,14 @@ namespace SeasonReview
             get
             {
                 var f = Rx.Flow;
-                return _rxMatch > 0 && _rxMatch <= f.Matches.Length ? _rxMatch :
-                    f.TurningRound > 0 ? f.TurningRound : f.Matches.Length;
+                if (_rxMatch > 0 && _rxMatch <= f.Matches.Length) return _rxMatch;
+                if (f.TurningRound > 0) return f.TurningRound;
+                // m10-fix (PC: '32번째 · 순위 미확인' at the right edge): default to the last round whose rank is known
+                int last = f.Matches.Length;
+                if (f.HasPositions)
+                    for (int i = Math.Min(last, f.Rounds.Length); i >= 1; --i)
+                        if (f.Rounds[i - 1].Position.HasValue) { last = i; break; }
+                return last;
             }
         }
         private void RxFlowSelect(int round)
