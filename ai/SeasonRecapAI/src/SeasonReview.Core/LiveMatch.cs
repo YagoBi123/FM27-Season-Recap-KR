@@ -677,6 +677,7 @@ namespace SeasonReview
 
         /// <summary>What the last match read brought back (counts only), for the log.</summary>
         public static string Note, NoteLogged, Note2;
+        private static object _doneDiag;
 
         /// <summary>The fixture record of <paramref name="key"/> with the away half (read separately) folded in. Never throws.</summary>
         public static GameRecord Fixture(GameRecord r, string key) => FixtureCore(r, key, true, out _);
@@ -1866,6 +1867,8 @@ namespace SeasonReview
                 // still settling into the match ended the live state, and only the next full read (15-30 s later) brought it back although
                 // the tick saw the same match live again a second later. The tick now brings it back itself and asks for the full read.
                 if (!d.live && !m.done) { d.live = true; ReadWanted = true; Note = "live again (tick)"; }
+                // ng-done-v1 diag (Fable Q2): the tick's own row also says 'has result' while the match is live → say once per detail.
+                if (d.done && m.done && !ReferenceEquals(_doneDiag, d)) { _doneDiag = d; Note = "done while live: row date=" + (m.date ?? "") + " period=" + (m.period ?? "") + " " + (m.home ?? "") + " v " + (m.away ?? ""); }
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
                 _lastAt = d.TickSeen = DateTime.UtcNow; // a validated live tick is also proof this fixture is still open
                 if (m.time != null) d.time = m.time;

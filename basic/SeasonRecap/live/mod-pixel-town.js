@@ -4146,6 +4146,7 @@ function attach(method){
       if(!match&&!info.opp)ticket.dataset.event6='unknown';
       return !!(info.opp||match)
     }
+    let stickOff=null,stickPut=null;   /* pt-stick-v1: undo on close, re-measure on zoom */
     function mount(){
       root=document.createElement('section');root.id='pt';root.setAttribute('aria-label','픽셀 타운');
       root.innerHTML='<div id="ptWorld" aria-hidden="true"></div><div id="pcHome" aria-hidden="true"></div>'+
@@ -4171,6 +4172,15 @@ function attach(method){
       exit.title='감상 끝내기 (Esc)';root.appendChild(exit);
       root.dataset.zoom=body.style.zoom;fit();
       document.querySelector('.layout').before(root);
+      /* pt-stick-v1 (#320): the room header sticks with only its bottom strip showing (64px; 112px with the review row); the bar inside
+         follows the scroll down into that strip, so it stays on screen on short pages too. --pt-hh = the header's real height (rooms,
+         halls and reviews differ). scrollY is unzoomed while the header lives in the zoomed body, hence /zoom (Fable). */
+      try{let hh=0,keep=64,sy=-1,raf=0;
+        const put=()=>{raf=0;if(!root)return;const z=parseFloat(getComputedStyle(body).zoom)||1,v=Math.max(0,Math.min(scrollY/z,hh-keep))|0;if(v!==sy){sy=v;root.style.setProperty('--pt-sy',v+'px')}};
+        const size=()=>{if(!root)return;hh=root.offsetHeight;keep=root.classList.contains('pt-review')?112:64;root.style.setProperty('--pt-hh',hh+'px');sy=-1;put()};
+        const onScroll=()=>{if(!raf)raf=requestAnimationFrame(put)},ro=window.ResizeObserver?new ResizeObserver(size):null;
+        if(ro)ro.observe(root);addEventListener('scroll',onScroll,{passive:true});
+        stickPut=size;stickOff=()=>{if(ro)ro.disconnect();removeEventListener('scroll',onScroll);if(raf)cancelAnimationFrame(raf);stickOff=stickPut=null}}catch(_){}
       quiet11.mount();
       // The kiosk and room art share a sheet. Guard it from the first map
       // and ignore late failures from a previous mount.
@@ -4548,6 +4558,7 @@ function attach(method){
     function close(){
       quiet11.stop();visitOwner11='';visitRed11=false;
       clearHome9(true);season127.stop();coins.stop();freezeTown();journey=null;centre.close();styleKey=streetKey='';world.stop();city.stop();stand.stop();places.stop();places.disconnect();
+      if(stickOff)stickOff();
       if(root){window.removeEventListener('resize',fit);root.remove();root=null;document.removeEventListener('pointerdown',onOutside,true);document.removeEventListener('keydown',onKey,true);}
       document.querySelectorAll('[data-pt-previous]').forEach(b=>delete b.dataset.ptPrevious);
       delete body.dataset.pt;delete body.dataset.ptRoom;delete body.dataset.ptState;delete body.dataset.ptHall;
@@ -9500,7 +9511,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       if(reviewMenu.hidden!==!report)reviewMenu.hidden=!report;
       if(report)for(const item of reviewMenu.children)item.classList.toggle('sel',item.dataset.page===selectedPage);
       const reportLabel=report?reviewMenu.querySelector('button.sel')?.textContent:'';
-      root.classList.toggle('pt-review',report);
+      if(root.classList.contains('pt-review')!==!!report){root.classList.toggle('pt-review',!!report);if(stickPut)stickPut();}   /* pt-stick-v1b: re-read the kept strip */
       if(n<0){close();return;}
       const club=clean(d.club);
       if(lastClub!==club){overview=false;lastClub=club;menu(false);if(by('ftip')&&root.matches(':hover'))by('ftip').style.display='none';}
@@ -9509,7 +9520,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         box.toggleAttribute('data-pt-previous',!!t.textContent&&clean(t.textContent)!==club);
       });
       if(n)overview=false;
-      if(root.dataset.zoom!==body.style.zoom){root.dataset.zoom=body.style.zoom;fit();}
+      if(root.dataset.zoom!==body.style.zoom){root.dataset.zoom=body.style.zoom;fit();if(stickPut)stickPut();}
       const mode=n?'room':overview||d.archive?'summary':'map';
       const owner11=mode==='map'?townScope(d):'';
       if(owner11!==visitOwner11){visitOwner11=owner11;visitRed11=!!(owner11&&assets9.corridor?.naturalWidth)}

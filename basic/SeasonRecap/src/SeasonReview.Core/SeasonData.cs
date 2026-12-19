@@ -1071,8 +1071,8 @@ namespace SeasonReview
                         ClubName = Text(p.Get("Club.Name")),
                         ClubId = TrophyPack.DatabaseId(p.Get("Club.UniqueId")),
                         NationName = Text(p.Get("Nation.Name")),
-                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
-                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue"), out var ranges),
+                        AttrRange = ranges,
                     };
                     // v5.12: season numbers, contract and division for the scouting desk (each optional).
                     try
@@ -1207,8 +1207,8 @@ namespace SeasonReview
                         AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
                         Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
                         ContractEnd = Date(p.Get("FullContract.EndDate")),
-                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
-                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue"), out var ranges),
+                        AttrRange = ranges,
                         YouthTeam = label,
                     };
                     ReadYouthFields(p, player);
@@ -1349,7 +1349,8 @@ namespace SeasonReview
                     WeeklyWage = Wage(p, out var shownWage),
                     WageShown = shownWage,
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
-                    Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
+                    Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue"), out var ranges),
+                    AttrRange = ranges,
                 });
                 ReadYouthFields(p, data.Players[data.Players.Count - 1]);
             }

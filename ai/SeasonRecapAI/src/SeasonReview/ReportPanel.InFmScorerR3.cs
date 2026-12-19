@@ -472,6 +472,7 @@ namespace SeasonReview
         // The sidecar is absolute, outside the clipped Main, inside the original move host.
         // Nothing in this tree participates in the width or hit area of the scorer.
         private ScorerSideRace _scorerSideRace;
+        private float _scorerRibbonH;
 
         private sealed class ScorerSideRace
         {
@@ -479,7 +480,7 @@ namespace SeasonReview
             internal IStyle WindowStyle, PaperStyle, DividerStyle;
             internal readonly RaceTable Goals = new(), Assists = new();
             internal bool Bound, Enabled, OnLeft, Showing, Positioned, Slide;
-            internal float Width, CardWidth, DividerWidth, Reveal = -1;
+            internal float Width, Height, CardWidth, CardHeight, DividerWidth, Reveal = -1;   // race-below-v1: Height = the strip under the card
         }
 
         private sealed class RaceTable
@@ -553,8 +554,9 @@ namespace SeasonReview
                 t.Box.style.backgroundColor = new StyleColor(p.Ink(FjLine));
                 t.Heading = Block(t.Box);
                 t.Heading.style.backgroundColor = new StyleColor(p.Ink(FjCell));
-                t.FullTitle = goal ? "득점왕 레이스" : "도움 레이스";
-                t.SmallTitle = goal ? "득점왕" : "도움";
+                // race-fix-v1: the race is league-only, the card's 시즌 득점 counts every competition → say 리그.
+                t.FullTitle = goal ? "리그 득점왕 레이스" : "리그 도움 레이스";
+                t.SmallTitle = goal ? "리그 득점" : "리그 도움";
                 t.Title = Cell(t.Heading, TextAnchor.MiddleLeft);
                 t.Title.style.color = new StyleColor(t.Accent);
                 t.Note = Cell(t.Heading, TextAnchor.MiddleRight);
@@ -601,6 +603,17 @@ namespace SeasonReview
         private static string RacePlain(string value) =>
             FjPlain(value).Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ');
 
+        // race-fix-v1: a long club name keeps its first word ('레이턴'), else its first 3 letters, never '—'.
+        private static string RaceClub(string club)
+        {
+            if (club.Length == 0 || club == "—") return "—";
+            if (RaceEm(club) <= 4.5f) return club;
+            int space = club.IndexOf(' ');
+            if (space > 0 && RaceEm(club[..space]) <= 4.5f) return club[..space];
+            var info = new StringInfo(club);
+            return info.LengthInTextElements > 3 ? info.SubstringByTextElements(0, 3) : club;
+        }
+
         // Reserve more than R3Em for wide latin letters, Korean, tabular figures and "=".
         private static float RaceEm(string text)
         {
@@ -641,7 +654,7 @@ namespace SeasonReview
                 r.Jump = "… " + row.Rank;
                 r.Place = row.Skipped ? r.Jump : row.Rank;
                 string club = RacePlain(row.Team);
-                r.Club.text = club.Length == 0 || RaceEm(club) > 4.5f ? "—" : club;
+                r.Club.text = RaceClub(club);
                 r.Score.text = FjNum(row.Value);
                 r.Gap.text = FjNum(row.Gap);
                 t.ScoreEm = Mathf.Max(t.ScoreEm, RaceEm(r.Score.text) + .25f);
@@ -659,7 +672,7 @@ namespace SeasonReview
             t.Note.text = t.Stamp;
         }
 
-        private void BindScorerRace(FjCard card, bool native, bool season, bool cup)
+        private void BindScorerRace(FjCard card, bool native, bool season, bool cup, FjLeagueRace opponentRace = null)
         {
             ClearScorerRace();
             var pane = _scorerSideRace;
@@ -667,7 +680,7 @@ namespace SeasonReview
             try
             {
                 if (InFmCfg.HasJson && !InFmCfg.GetBool("scorer", "race", true)) return;
-                var source = LiveHub.ScorerLeagueRace(card, native);
+                var source = _scorerTheirs ? opponentRace : LiveHub.ScorerLeagueRace(card, native);
                 if (source == null) return;
                 BindRaceTable(pane.Goals, source.G);
                 BindRaceTable(pane.Assists, source.A);
@@ -688,7 +701,7 @@ namespace SeasonReview
 
         // All strings have already been formed. On an unusually short resized card,
         // keep the leader and the subject, skipping intervening rows before reducing type.
-        private static bool LayoutRaceTable(RaceTable t, float top, float width, float height, float f, float rule)
+        private static bool LayoutRaceTable(RaceTable t, float left, float top, float width, float height, float f, float rule)
         {
             SetScorerDisplay(t.Box, t.Count > 0);
             if (t.Count == 0) return true;
@@ -701,7 +714,7 @@ namespace SeasonReview
             for (int i = 0; i < t.Count; i++) if (t.Rows[i].Focus) focus = i;
 
             float pad = .36f * f;
-            float gap = width - pad - t.GapEm * f;
+            float gap = width - pad; // race-fix-v1: 격차 column removed (jacob 12-19)
             float score = gap - t.ScoreEm * f;
             float rankEm = 1.62f;
             for (int i = 0; i < t.Count; ++i)
@@ -716,7 +729,7 @@ namespace SeasonReview
             float room = (club - name) / f - .28f;
             if (room < 3.30f) return false;
 
-            R3CardRect(t.Box, 0, top, width, height);
+            R3CardRect(t.Box, left, top, width, height);
             R3CardRect(t.Heading, 0, rule, width, head - 2 * rule);
             float titleW = score - 2 * pad;
             float noteW = RaceEm(t.Stamp) * f;
@@ -727,7 +740,7 @@ namespace SeasonReview
             RaceLabelRect(t.Title, pad, titleW - noteW, head - 2 * rule, f);
             RaceLabelRect(t.Note, score - pad - noteW, noteW, head - 2 * rule, f);
             RaceLabelRect(t.Unit, score, gap - score, head - 2 * rule, f);
-            RaceLabelRect(t.Gap, gap, width - pad - gap, head - 2 * rule, f);
+            SetScorerDisplay(t.Gap, false);
 
             float stride = (height - head) / slots;
             bool reserve = focus >= slots;
@@ -748,7 +761,7 @@ namespace SeasonReview
                 SetScorerDisplay(r.Club, codes);
                 if (codes) RaceLabelRect(r.Club, club, score - club, h, f);
                 RaceLabelRect(r.Score, score, gap - score, h, f);
-                RaceLabelRect(r.Gap, gap, width - pad - gap, h, f);
+                SetScorerDisplay(r.Gap, false);
                 ++line;
             }
             return true;
@@ -765,22 +778,30 @@ namespace SeasonReview
                 HideRaceWindow(pane);
                 return;
             }
+            // race-below-v1 (jacob 12-19 "오른쪽 말고 밑으로 · 둘이 가로로"): the strip sits under the card at the card's width,
+            // 득점왕 left and 도움 right (one table alone takes the full width); head + up to 5 rows.
             bool both = pane.Goals.Count > 0 && pane.Assists.Count > 0;
-            float tableH = both ? .5f * v.Height : v.Height;
-            float f = Mathf.Max(v.LayoutFloor, Mathf.Min(16f * v.LayoutK, tableH / 9.5f));
+            float tableW = both ? .5f * v.Width : v.Width;
             float rule = Mathf.Max(v.LayoutFloor / 14f, .8f * v.LayoutK);
-            pane.Width = .378f * v.Width;
+            float f = Mathf.Max(v.LayoutFloor, Mathf.Min(16f * v.LayoutK, tableW / 15f));
+            int rows = Mathf.Max(pane.Goals.Count, pane.Assists.Count);
+            float tableH = Mathf.Max(1.8f * f, 1.32f * f) + Mathf.Min(5, rows) * (1.42f * f + rule);
+            pane.Width = v.Width;
+            pane.Height = tableH;
             pane.CardWidth = v.Width;
-            if (!(f > 0) || !LayoutRaceTable(pane.Goals, 0, pane.Width, tableH, f, rule) ||
-                !LayoutRaceTable(pane.Assists, both ? tableH : 0, pane.Width, tableH, f, rule))
+            pane.CardHeight = v.Height + Mathf.Max(0f, _scorerRibbonH);
+            if (!(f > 0) || !LayoutRaceTable(pane.Goals, 0, 0, tableW, tableH, f, rule) ||
+                !LayoutRaceTable(pane.Assists, both ? tableW : 0, 0, tableW, tableH, f, rule))
             {
                 HideRaceWindow(pane);
                 return;
             }
-            pane.WindowStyle.height = pane.PaperStyle.height = v.Height;
-            pane.PaperStyle.width = pane.Width;
+            pane.WindowStyle.width = pane.PaperStyle.width = v.Width;
+            pane.PaperStyle.height = tableH;
             pane.DividerWidth = rule;
             pane.DividerStyle.width = rule;
+            pane.DividerStyle.left = tableW - .5f * rule;
+            pane.DividerStyle.display = both ? DisplayStyle.Flex : DisplayStyle.None;   // race-below-v1b: no stray line with one table
             pane.Enabled = true;
         }
 
@@ -797,31 +818,30 @@ namespace SeasonReview
                 HideRaceWindow(pane);
                 return;
             }
-            float span = pane.Width * card.width / pane.CardWidth;
-            bool left = root.xMax - card.xMax < span;
-            if (left && card.xMin - root.xMin < span)
+            // race-below-v1: under the card; above it when the screen bottom has no room; hidden when neither fits.
+            float span = pane.Height * card.height / pane.CardHeight;
+            bool up = root.yMax - card.yMax < span;
+            if (up && card.yMin - root.yMin < span)
             {
                 HideRaceWindow(pane);
                 return;
             }
-            float shown = pane.Width;
+            float shown = pane.Height;
             if (pane.Slide)
             {
                 float t = Mathf.Clamp01((float)(now - _fjView.IntroAt).TotalSeconds / .20f);
                 shown *= t * (2f - t);
                 if (t >= 1f) pane.Slide = false;
             }
-            if (!pane.Positioned || left != pane.OnLeft || shown != pane.Reveal)
+            if (!pane.Positioned || up != pane.OnLeft || shown != pane.Reveal)
             {
-                if (!pane.Positioned || pane.OnLeft != left)
-                {
-                    pane.DividerStyle.left = left ? pane.Width - pane.DividerWidth : 0f;
-                }
-                pane.WindowStyle.left = left ? -shown : pane.CardWidth;
-                pane.WindowStyle.width = shown;
-                pane.PaperStyle.left = left ? 0f : shown - pane.Width;
+                pane.WindowStyle.left = 0f;
+                pane.WindowStyle.top = up ? -shown : pane.CardHeight;
+                pane.WindowStyle.height = shown;
+                pane.PaperStyle.left = 0f;
+                pane.PaperStyle.top = up ? 0f : shown - pane.Height;
                 pane.Positioned = true;
-                pane.OnLeft = left;
+                pane.OnLeft = up;   // OnLeft now means 'above the card'
                 pane.Reveal = shown;
             }
             if (pane.Showing) return;

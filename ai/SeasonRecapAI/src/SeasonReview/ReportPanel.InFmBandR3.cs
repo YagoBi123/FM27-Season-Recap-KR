@@ -16,7 +16,7 @@ namespace SeasonReview
             internal Label GroundClub;
             internal string GroundAssist;
             internal string HomeName, AwayName, Scorer, Announcement;
-            internal bool Special, Cancel, HasWord, Offset, NoTransform;
+            internal bool Special, Cancel, Theirs, HasWord, Offset, NoTransform;
             internal bool SetBand => Style is "d" or "e" or "f" or "g";
             internal int LitHome = -1, LitAway = -1;
             internal int Phase = -1;
@@ -142,8 +142,8 @@ namespace SeasonReview
             SetScorerDisplay(v.Ring, true);
             SetScorerDisplay(v.Badge, true);
             SetScorerDisplay(v.FaceFrame, true);
-            SetScorerDisplay(v.Lettering, !cancel && v.WordTexture != null);
-            SetScorerDisplay(_igBandHero, cancel || v.WordTexture == null);
+            SetScorerDisplay(v.Lettering, !cancel && !_igTheirs && v.WordTexture != null);
+            SetScorerDisplay(_igBandHero, cancel || _igTheirs || v.WordTexture == null);
             SetScorerDisplay(_igBandScore, true);
             SetScorerDisplay(_igBandMeta, !cancel);
             if (v.WordTexture != null) SetPicture(v.Lettering, v.WordTexture);
@@ -197,18 +197,21 @@ namespace SeasonReview
             var v = _igBand;
             var s = v.R3;
             bool cancel = _igMode is IgMode.Var or IgMode.BandPullback;
-            bool special = cancel || _igBandOwnGoal;
-            bool geometry = skin || s.Special != special || s.Cancel != cancel;
+            // Reuse the plain two-row layout, without the GOAL! graphic or lamp effects.
+            bool special = cancel || _igBandOwnGoal || _igTheirs;
+            bool geometry = skin || s.Special != special || s.Cancel != cancel || s.Theirs != _igTheirs ||
+                (_igTheirs && _igBind == GoalBind.Names);
             s.Phase = -1;
             s.Special = special;
             s.Cancel = cancel;
+            s.Theirs = _igTheirs;
             s.HomeName = NoEmoji(_igHomeRaw ?? _igSideHCache ?? "");
             s.AwayName = NoEmoji(_igAwayRaw ?? _igSideACache ?? "");
             s.Scorer = NoEmoji(_igHasIncident ? _igRawName ?? "" : _igHomeScored ? s.HomeName : s.AwayName);
             s.Announcement = cancel ? _igBandHeroCache ?? "득점 취소" :
-                special ? (_igHomeScored ? s.HomeName : s.AwayName) + " 득점" : s.Scorer;
+                special && !s.Theirs ? (_igHomeScored ? s.HomeName : s.AwayName) + " 득점" : s.Scorer;
             // Layout writes the fitted strings once, also on fold/edge resize.
-            s.Reason.text = cancel ? "VAR" : special ? "자책골" : _igBandMetaCache ?? "";
+            s.Reason.text = cancel ? "VAR" : s.Theirs ? "실점" : special ? "자책골" : _igBandMetaCache ?? "";
             bool ground = s.Style == "g";
             if (ground)
                 s.GroundAssist = !_igHasIncident || special || string.IsNullOrWhiteSpace(_igRawAssist)
@@ -219,6 +222,7 @@ namespace SeasonReview
             SetScorerDisplay(_igBandHero, !special && !s.HasWord);
             if (geometry)
             {
+                if (s.Theirs && !s.NoTransform) SetR3Pose(s, 0, 0, 1);
                 bool b = s.Style == "b", c = s.Style == "c";
                 bool d = s.Style == "d", e = s.Style == "e", f = s.Style == "f";
                 Color body = ground ? Pc(9, 28, 32) : d ? Pc(5, 46, 41) : e ? Pc(235, 212, 179) : f ? Pc(30, 36, 36) :
@@ -263,7 +267,7 @@ namespace SeasonReview
                 {
                     float pad = (s.Style == "d" ? .06f : .12f) * height;
                     BandRect(v.Plate, .06f * width, pad, .88f * width, height - 2 * pad);
-                    BandBorder(v.Plate, s.Style == "e" ? Pc(165, 43, 27) : s.Cancel ? Pc(252, 121, 107) :
+                    BandBorder(v.Plate, s.Theirs && !s.Cancel ? _igTheirColor : s.Style == "e" ? Pc(165, 43, 27) : s.Cancel ? Pc(252, 121, 107) :
                         s.Style == "g" ? Pc(208, 251, 114) : s.Style == "d" ? Pc(131, 244, 207) : s.Style == "f" ? Pc(255, 187, 72) :
                         c ? Pc(206, 250, 105) : b ? Pc(6, 93, 91) : Pc(255, 206, 89),
                         (s.Style == "e" ? 0 : 8) * u, 0, 0, (s.Style == "d" ? 2 : 4) * u, 0);
@@ -688,8 +692,10 @@ namespace SeasonReview
                 BandRect(v.ScorePlate, inset, top, w - 2 * inset, plate);
                 BandBorder(v.ScorePlate, gold, (e ? 0 : d ? 23 : 7) * u, s.Special ? 0 : 3 * u, 0, 0, 0);
                 BandRect(s.Rule, w * .5f - inset - half, 0, half * 2, plate - 3 * u);
-                s.Rule.style.backgroundColor = new StyleColor(e ? Pc(218, 190, 154) : d ? Pc(5, 46, 41) :
-                    s.Style == "g" ? Pc(17, 45, 49) : f ? Pc(30, 36, 36) : c ? Pc(51, 44, 97) : b ? Pc(26, 66, 84) : Pc(28, 49, 76));
+                var rule = e ? Pc(218, 190, 154) : d ? Pc(5, 46, 41) :
+                    s.Style == "g" ? Pc(17, 45, 49) : f ? Pc(30, 36, 36) : c ? Pc(51, 44, 97) : b ? Pc(26, 66, 84) : Pc(28, 49, 76);
+                s.Rule.style.backgroundColor = new StyleColor(rule);
+                if (s.Theirs && !s.Cancel) gold = EnsureContrast(_igTheirColor, rule, 4.5f, e);
                 float row = Mathf.Min(u, plate / 44f);
                 BandCopy(_igSideH, s.HomeName, inset + 10 * x, top, sideWidth, plate, 22 * row, min, white, right, true);
                 BandCopy(_igSideA, s.AwayName, w * .5f + half + 60 * x, top, sideWidth, plate, 22 * row, min, white, left, true);
@@ -741,6 +747,15 @@ namespace SeasonReview
             {
                 Color ink = s.Cancel ? b || e ? Pc(165, 43, 27) : Pc(252, 121, 107) : b ? Pc(6, 93, 91) : gold;
                 float size = (d ? 21 : 28) * u, rowTop = specialTop + plate;
+                if (s.Theirs && !s.Cancel)
+                {
+                    BandCopy(s.Reason, "실점", .08f*w, rowTop, .16f*w, .44f*h, (d ? 21 : 36)*u, min, standard, center);
+                    BandCopy(_igMinute, _igMinText, .25f*w, rowTop, .16f*w, .44f*h, size, min, standard, center);
+                    BandRect(_igBandWho, .43f*w, rowTop, .48f*w, .44f*h);
+                    BandType(_igBandWho, standard, left);
+                    FitTheirBandName(s.Announcement, .47f*w, size);
+                    return;
+                }
                 BandCopy(s.Reason, s.Cancel ? "VAR" : "자책골", w * .12f, rowTop, .23f * w, h * .44f, (d ? 22 : 44) * u, min, ink, center);
                 BandCopy(_igMinute, _igMinText, .35f * w, rowTop, .145f * w, h * .44f, size, min, standard, center);
                 BandCopy(_igBandWho, s.Announcement, .51f * w, rowTop, .39f * w, h * .44f, size, min, standard, left, true);
@@ -810,7 +825,7 @@ namespace SeasonReview
             s.Phase = phase;
             s.LastOpacity = f;
             _igCard.style.opacity = new StyleFloat(f);
-            if (s.NoTransform) return;
+            if (s.NoTransform || s.Theirs) return;
             bool entering = phase == 0;
             float dx = 0, dy = 0, scale;
             if (s.SetBand)

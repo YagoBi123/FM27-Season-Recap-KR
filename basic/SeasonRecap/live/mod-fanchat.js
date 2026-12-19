@@ -525,7 +525,7 @@
     roster.push({ per: 'mgr', nick: F.mgr, sub: 0, w: 0, staff: 'mgr' });
     fcSave(true);
     var vb = chViewers(d);   // ch-scale-v1
-    return { id: Y.matchId ? Y.matchId(m) : [m.date, m.home, m.away].join('|'), ctx: ctx, roster: roster, msgs: [], q: [], dons: [], hl: [], banned: 0, total: 0,
+    return { id: Y.matchId ? Y.matchId(m) : [m.date, m.home, m.away].join('|'), ctx: ctx, roster: roster, msgs: [], tick: [], q: [], dons: [], hl: [], banned: 0, total: 0,
       prev: null, seen: {}, top: topDonor(), mood: 55, hype: 0, vBase: vb, viewers: vb, nextIdle: Date.now() + 2500, tab: 'chat', aiId: null, recent: [] };
   }
   function pickChatter(per) { var now = Date.now(), r = C.roster.filter(function (x) { return x.per === per && !(x.mutedTill > now) && !(x.busy > now - 25000); }); if (!r.length) return null; var t = 0; r.forEach(function (x) { t += x.w || 1; }); var q = Math.random() * t; for (var i = 0; i < r.length; i++) { q -= r[i].w || 1; if (q <= 0) return r[i]; } return r[0]; }
@@ -1663,6 +1663,7 @@
       return false;
     });
     C.hl = C.hl.filter(keep);
+    if (C.tick && C.tick.length) tickReset(C.tick.filter(keep), C.tkOpen);
     if (C.alq) C.alq = C.alq.filter(keep);
     if (C.dqRead && !keep(C.dqRead)) C.dqRead = null;
     if (C.dqPg && !keep(C.dqPg)) C.dqPg.hidden = true;
@@ -2058,6 +2059,7 @@
     var R = C.roster.map(function (w) { return { per: w.per, nick: w.nick, sub: w.sub || 0, w: w.w || 1, staff: w.staff || undefined, mutedTill: w.mutedTill || undefined, ip: w.ip || undefined, cc: w.cc || undefined }; }), ix = {};
     C.roster.forEach(function (w, i) { ix[w.nick + '|' + (w.staff || '')] = i; });
     try { Y.saveJson(ST_KEY, { id: C.id, at: now, roster: R, msgs: C.msgs.slice(-60).map(function (x) { var o = { html: x.html, at: x.at, t: x.t, id: x.id }; if (x.qa) o.qa = x.qa; if (x.rid) o.rid = x.rid; if (x.sys) o.sys = x.sys; if (x.dq) { o.dq = x.dq; if (x.am) { o.am = x.am; o.yt = x.yt; } if (x.rg) o.rg = x.rg; } if (x.blk) o.blk = x.blk; if (x.sub) o.sub = x.sub; if (x.px) o.px = x.px; if (x.re) o.re = x.re; if (x.who) { var wi = C.roster.indexOf(x.who); o.w = wi >= 0 ? wi : ix[x.who.nick + '|' + (x.who.staff || '')]; } return o; }), ccNick: C.ccNick || '',
+      tick: C.tick, tkOpen: C.tkOpen,
       so: C.so || 0, pso: C.pso || 0, pkQuiet: !!C.pkQuiet, ftKind: C.ftKind, waitPk: !!C.waitPk, overAt: C.overAt, post: C.post,
       dons: C.dons, hl: C.hl, banned: C.banned, total: C.total, prev: C.prev, seen: C.seen, mood: C.mood, hype: C.hype, viewers: C.viewers, vBase: C.vBase, pred: C.pred, predP: C.predP, mid: C.mid || 0, over: !!C.over, econ: C.econ, donSum: C.donSum || 0, settled: C.settled || 0, entered: C.entered || {}, evd: C.evd || undefined, pxd: C.pxd || undefined, dqN: C.dqN || 0, dqSum: C.dqSum || 0, dqC: C.dqC || 0, dqPg: C.dqPg || undefined, dqBig: C.dqBig || 0, dqAt: C.dqAt || 0, dpSaid: C.dpSaid || 0, ctx: { momOf: C.ctx.momOf } }); } catch (e) { }
   }
@@ -2067,6 +2069,8 @@
     if (beforeAsk && !sameAsk(beforeAsk, R.prev && R.prev.coAsk)) unlinkAsk(beforeAsk);
     C.roster = R.roster; C.ccNick = R.ccNick || ''; C.msgs = (R.msgs || []).map(function (o) { var x = { html: o.html, at: o.at, t: o.t, id: o.id }; if (o.qa) x.qa = o.qa; if (o.rid) x.rid = o.rid; if (o.sys) x.sys = o.sys; if (o.dq) { x.dq = o.dq; if (o.am) { x.am = o.am; x.yt = o.yt; } if (o.rg) x.rg = o.rg; } if (o.blk) x.blk = o.blk; if (o.sub) x.sub = o.sub; if (o.px) x.px = o.px; if (o.re) x.re = o.re; if (o.w != null && R.roster[o.w]) x.who = R.roster[o.w]; return x; }).filter(function (x) { return x.sys || x.who; });
     ['so', 'pso', 'pkQuiet', 'ftKind', 'waitPk', 'overAt', 'post', 'dons', 'hl', 'banned', 'total', 'prev', 'seen', 'mood', 'hype', 'viewers', 'vBase', 'pred', 'predP', 'mid', 'over', 'econ', 'donSum', 'settled', 'entered', 'evd', 'pxd', 'dqN', 'dqSum', 'dqC', 'dqPg', 'dqBig', 'dqAt', 'dpSaid'].forEach(function (k) { if (R[k] != null) C[k] = R[k]; });
+    if (tickMode()) C.msgs = C.msgs.filter(tickKeepRow);
+    tickReset(tickMode() && Array.isArray(R.tick) ? R.tick : [], R.tkOpen);
     if (C.prev && C.prev.bf) C.stake = C.prev.bf.stake || null;
     if (C.gpin && !goalLive(C.gpin.rid)) C.gpin = null;
     if (C.bigX && !goalLive(C.bigX.rid)) { C.bigX = null; C.bigSit = ''; C.bigTo = 0; }
@@ -2391,11 +2395,12 @@
       }
       if (j.don) { C.dons.unshift({ who: j.who.nick, amt: j.don, html: al.html, m: C.snap ? C.snap.min : 0 }); if (C.dons.length > 40) C.dons.pop(); }
       if (j.don && !j.demo) coinDonation(j.who.nick,j.don,al.html);
-      if (QUIET && !j.don && !j.gift && j.subMsg < 12) { var sm = { who: j.who, sub: j.subMsg, t: C.snap ? C.snap.min : 0, at: Date.now() }; sm.id = C.mid = (C.mid || 0) + 1; C.msgs.push(sm); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; feed(); }   /* chat-don-v1 (jacob 12-16 '채팅창에나오게'): a sub is a chat row; only 12+ months or a gift keeps the top slot */
+      if (!j.don && tickMode()) { tickAdd(al, j); feed(); }
+      else if (QUIET && !j.don && !j.gift && j.subMsg < 12) { var sm = { who: j.who, sub: j.subMsg, t: C.snap ? C.snap.min : 0, at: Date.now() }; sm.id = C.mid = (C.mid || 0) + 1; C.msgs.push(sm); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; feed(); }   /* chat-don-v1 (jacob 12-16 '채팅창에나오게'): a sub is a chat row; only 12+ months or a gift keeps the top slot */
       else { al.at = Date.now(); C.alq = C.alq || []; C.alq.push(al); feed(); }
       try { if (j.don) { var yt0 = yTier(j.don); achAdd('gift', 1); if (yt0 >= 3) achAdd('gold', 1); if (yt0 === 5) { achAdd('leg', 1); if (!j.chain) cardAdd('leg', '👑', j.who.nick, wonT(j.don) + ' 레전더리 후원', al.html); } } else achAdd('sub', 1); } catch (e) { }
       if (j.don) { try { yReact(j); } catch (e) { } }
-      if (j.don && (j.don >= 10000 || chance(0.55))) staffSay('bj', 'thank', { n: j.who.nick, amt: wonT(j.don) }, 1500 + C.alq.length * AL_MS); else if (j.gift) staffSay('bj', 'gift', { n: j.who.nick }, 1500 + C.alq.length * AL_MS);
+      if (j.don && (j.don >= 10000 || chance(0.55))) staffSay('bj', 'thank', { n: j.who.nick, amt: wonT(j.don) }, 1500 + C.alq.length * AL_MS); else if (j.gift && !tickMode()) staffSay('bj', 'gift', { n: j.who.nick }, 1500 + C.alq.length * AL_MS);
       return;
     }
     else {
@@ -2497,7 +2502,7 @@
     var now = Date.now(); if (now - FEED_AT < 600) { if (!feed.t) feed.t = setTimeout(function () { feed.t = null; feed(); }, 650); return; } FEED_AT = now;
     var ml = moodLabel(C.mood);
     var ask = C.prev && C.prev.coAsk || undefined;
-    try { return Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, ask: ask, dbg: roomDbg(), viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], hot: C.hotTo || 0, al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), px: pxPinHtml(1), rows: C.msgs.filter(function (x) { return !(x.px && x.px.pin); }).slice(-30).map(function (x) { var h = msgHtml(x, 1).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, ask: ask && ask.row === x.id ? ask : undefined, goal:goalMeta(x.rid), html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }) !== false; } catch (e) { return false; }
+    try { return Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, ask: ask, dbg: roomDbg(), viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], hot: C.hotTo || 0, al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), px: tickHtml(true) + pxPinHtml(1), rows: C.msgs.filter(function (x) { return !(x.px && x.px.pin); }).slice(-30).map(function (x) { var h = msgHtml(x, 1).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, ask: ask && ask.row === x.id ? ask : undefined, goal:goalMeta(x.rid), html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }) !== false; } catch (e) { return false; }
   }
   // keep the panel alive in quiet spells (it hides a feed older than 20 s)
   setInterval(function () { if (C && !C.over) feed(); }, 8000);
@@ -2566,12 +2571,12 @@
     }
     // jacob ("채팅 올라가는 것도 이상해"): oldest first inside a bottom-pinned box; paint() only appends the new lines
     // and slides the stack up, so nothing already on screen is redrawn, moved or animated again.
-    return '<div class="fc-alw">' + alertHtml(alertNow()) + gpinHtml() + '</div><div class="fc-list"><div class="fc-rows">' + C.msgs.slice(-60).map(rowHtml).join('') + '</div></div>';
+    return '<div class="fc-alw">' + tickHtml() + alertHtml(alertNow()) + gpinHtml() + '</div><div class="fc-list"><div class="fc-rows">' + C.msgs.slice(-60).map(rowHtml).join('') + '</div></div>';
   }
   function gpinHtml() { var g = C && C.gpin; return g && Date.now() - g.at < 75000 ? msgHtml(g).replace('class="fc-m', 'class="fc-m fc-gpin') : ''; }   // qa522r-v1
   function pxPinHtml(ov) { if (C && (C.so || C.over)) return ''; var ng = ''; try { ng = (Y.mods.ybx && Y.mods.ybx.pin && Y.mods.ybx.pin(ov)) || ''; } catch (e) { }   // ng-pin-v1: an open ⚡ 다음 골 window sits on top of the slot (main window: with the 투표/속보 row under it; over the game: one line, theirs first)
     var px = ''; try { var x = Y.fcPlus && Y.fcPlus.pinNow(C); px = x ? Y.fcPlus.row(x, ov).replace('class="fc-m', 'class="fc-m pxpin') : ''; } catch (e) { px = ''; }   // pin-v1
-    var rd = ''; try { var R0 = C && C.dqRead, n0 = Date.now(); if (R0 && n0 >= R0.at && n0 < R0.until) rd = '<div class="fc-m sys pxpin dqread' + (ov ? ' px pxone' : '') + '"><span class="fc-t">' + R0.html + '</span></div>'; } catch (e) { }   /* dqb2-v1: 비서 reads a big one ~12 s; an open ⚡ window keeps the slot */
+    var rd = ''; try { var R0 = C && !tickMode() && C.dqRead, n0 = Date.now(); if (R0 && n0 >= R0.at && n0 < R0.until) rd = '<div class="fc-m sys pxpin dqread' + (ov ? ' px pxone' : '') + '"><span class="fc-t">' + R0.html + '</span></div>'; } catch (e) { }   /* dqb2-v1: 비서 reads a big one ~12 s; an open ⚡ window keeps the slot */
     var bd = ''; try { bd = dqBoardHtml(ov); } catch (e) { }   /* dqbd-v1: 오늘 후원 합계 + 골 공약 게이지 (main: always under the pins; over the game: only when the slot is free) */
     return ov ? (ng ? px || ng : rd || px || bd) : ng + px + rd + bd; }   /* fcp B4: in the window the 투표/속보 block stays and the 비서 read sits under it for its 12 s; over the game one line, read first */
   function pxPinPaint() { if (!C) return; [].forEach.call(document.querySelectorAll('[data-fc] .fc-body > .fc-alw'), function (alw) { if (!alw.parentNode.querySelector('.fc-pxpin')) { var pw = document.createElement('div'); pw.className = 'fc-pxpin'; alw.parentNode.insertBefore(pw, alw.nextSibling); } }); var h = pxPinHtml(); [].forEach.call(document.querySelectorAll('[data-fc] .fc-pxpin'), function (el) { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }); }
@@ -2599,9 +2604,12 @@
     var c = cfg(), seg = function (k, opts) { return '<div class="fc-seg">' + opts.map(function (o) { return '<button type="button" data-fcset="' + k + '" data-fcval="' + o[0] + '" class="' + (String(c[k]) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var overlay = Y.loadJson('yagobi.overlay', {}) || {};
     c.strip = overlay.strip === true;
+    c.donlook = tickMode() ? 'tick' : 'row';
     return '<div class="fc-set"><label>채팅 컨셉</label>' + seg('concept', [['', '스트리머'], ['global', '글로벌'], ['gall', '갤러리'], ['away', '응원석'], ['tac', '분석실']]) + '<label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
       + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']])
-      + '<label>' + (QUIET ? '후원' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']]) + (QUIET ? '<label>승부 예측·YagoBet</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']])
+      + '<label>' + (QUIET ? '후원' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']])
+      + '<label>후원·구독 알림</label>' + seg('donlook', [['tick', '위쪽 띠(기본)'], ['row', '예전처럼 채팅 안에']])
+      + (QUIET ? '<label>승부 예측·YagoBet</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']])
       + '<label>경기 숫자 줄 ' + (c.strip ? '켜짐' : '꺼짐') + '</label>' + seg('strip', [[true, '켜기'], [false, '끄기']])
       + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>게임 화면 위 채팅</label>' + (function () { var a = overlay.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + (overlay.look === 'c' ? '<span>최근 2줄</span>' : seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [24, '24줄'], [28, '28줄']])) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
   }
@@ -2614,16 +2622,26 @@
       var f1 = b.querySelector('.fc-ft span:first-child'), tt = shTitle(), th = '내 팀 <b>' + esc(C.ctx.cs) + '</b>' + (tt ? ' <i class="fc-ttl2" title="기록실 › 업적 › 칭호에서 단 감독 칭호">' + tt.icon + ' ' + esc(tt.name) + '</i>' : ''); if (f1 && f1.innerHTML !== th) f1.innerHTML = th;   // v522 audit: a new 칭호 shows at once
     });
   }
-  // qa522r-v1: on a short window the chat box ends on screen (once per window height; only when it starts in the top 60%)
-  function fitBody(body) { try { if (!body.offsetParent || body.closest('.view:not(.on)')) return; var b = body.closest('[data-fc]'); if (!b || b.closest('#ysk-stage,#ysk-shop')) return; var v = b.closest('[id^="view-"]'), key = innerHeight + '|' + (v ? v.id : ''), R = document.documentElement; if (R.getAttribute('data-fcfit') === key) return; R.setAttribute('data-fcfit', key);
-    var fr = body.getBoundingClientRect(), cr = b.getBoundingClientRect(), room = innerHeight - fr.top - Math.max(0, cr.bottom - fr.bottom) - 10; if (fr.top > 0 && fr.top < innerHeight * 0.6 && room < 420) R.style.setProperty('--fcfit', Math.max(260, Math.round(room)) + 'px'); else R.style.removeProperty('--fcfit'); } catch (e) { } }   // keyed by window height + screen, so a re-drawn card keeps it
+  // Recheck on view, size or tab changes and when settings move the controls.
+  function fitBody(body) { try {
+    var v = body.closest('[id^="view-"]'), key = innerWidth + '|' + innerHeight + '|' + (v ? v.id : '') + '|' + C.tab, R = document.documentElement;
+    if (R.getAttribute('data-fcfit') === key || !body.offsetParent || body.closest('.view:not(.on)')) return;
+    var b = body.closest('[data-fc]'); if (!b || b.closest('#ysk-stage,#ysk-shop')) return;
+    var fr = body.getBoundingClientRect(), cr = b.getBoundingClientRect(), room = innerHeight - fr.top - Math.max(0, cr.bottom - fr.bottom) - 10;
+    R.setAttribute('data-fcfit', key);
+    if (cr.top > 0 && cr.top < innerHeight) R.style.setProperty('--fcroom', Math.max(330, Math.floor(innerHeight - cr.top - 10)) + 'px');
+    else R.style.removeProperty('--fcroom');
+    if (fr.top > 0 && fr.top < innerHeight * .6 && room < 420) R.style.setProperty('--fcfit', Math.max(260, Math.round(room)) + 'px');
+    else R.style.removeProperty('--fcfit');
+  } catch (e) { } }
   function paintChat(body) {
     fitBody(body);
     if (C.tab !== 'chat') return false;
     var rows = body.querySelector('.fc-rows'), list = body.querySelector('.fc-list'), alw = body.querySelector('.fc-alw'); if (!rows || !list || !alw) return false;
-    var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.innerHTML = alertHtml(a) + gpinHtml(); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
+    var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.querySelectorAll('.fc-al,.fc-gpin').forEach(function (x) { x.remove(); }); alw.insertAdjacentHTML('beforeend', alertHtml(a) + gpinHtml()); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
+    tickPaint(alw);
     pxPinPaint();   // pin-v1
-    try { dqRelPaint(rows); } catch (e) { }
+    try { if (!tickMode()) dqRelPaint(rows); } catch (e) { }
     // ov-rows-v1 (오버레이 업그레이드 12-13): the window over FM keeps only the rows it can show plus a few to scroll back (at least 30) instead of 60
     var CAP = IS_OV ? Math.max(30, Math.min(60, Math.ceil((list.clientHeight || 0) / 16) + 10)) : 60;
     var lastEl = rows.lastElementChild, last = lastEl ? +lastEl.getAttribute('data-mid') || 0 : 0;
@@ -2640,8 +2658,18 @@
     return true;
   }
   function paintHead() { [].forEach.call(document.querySelectorAll('[data-fc] .fc-hd'), function (h) { var g = h.querySelector('.fc-gear'); h.innerHTML = headHtml(); if (g) h.appendChild(g); }); }
-  // qa522b-v1: the live centre keeps the chat card between renders, so the settings box is drawn in place.
-  function setPaint() { if (!C) return; [].forEach.call(document.querySelectorAll('[data-fc]'), function (card) { var o = card.querySelector('.fc-set'); if (o) o.remove(); var bd = card.querySelector('.fc-body'); if (C.setOpen && bd) bd.insertAdjacentHTML('beforebegin', setHtml()); }); var f = document.querySelector('[data-fc] .fc-set'); if (f && f.scrollIntoView) try { f.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
+  function setPaint() {
+    if (!C) return;
+    document.documentElement.removeAttribute('data-fcfit');
+    document.querySelectorAll('[data-fc]').forEach(function (card) {
+      var old = card.querySelector('.fc-set'), body = card.querySelector('.fc-body');
+      if (old) old.remove();
+      if (!body) return;
+      if (C.setOpen) body.insertAdjacentHTML('beforebegin', setHtml());
+      fitBody(body);
+      if (C.setOpen && card.offsetParent) card.scrollIntoView({ block: 'nearest' });
+    });
+  }
   function redraw() { if (Y.rerender) Y.rerender(); setTimeout(paint, 30); }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-fctab],[data-fcset],[data-fcgear],[data-fctop],[data-fcpred],[data-fcamt],[data-fcbet],[data-fcbetx],[data-fcsc],[data-fctp],[data-fcta],[data-fctgo],[data-fctco],[data-fctrc],[data-fcybk]') : null; if (!t) return;
@@ -2660,13 +2688,14 @@
     if (t.hasAttribute('data-fcbetx')) { predCancel(); paint(); return; }
     if (t.hasAttribute('data-fcgear')) { if (C) C.setOpen = !C.setOpen; setPaint(); redraw(); return; }
     var k = t.getAttribute('data-fcset'), v = t.getAttribute('data-fcval'); if (k === 'strip') { Y.ovck.opt('strip', v === 'true' ? 'on' : 'off'); setPaint(); return; }
+    if (k === 'donlook') { if ((v === 'tick') !== tickMode()) { localStorage.setItem(TICK_KEY, v); tickSwitch(); } return; }
     if (k === 'heat') setCfg('troll', v !== 'mild'); setCfg(k, k === 'speed' || k === 'heat' || k === 'concept' ? v : k === 'ovn' ? +v : v === 'true' || v === '1'); if (k === 'me' && v === 'true') setTimeout(function () { var i = document.querySelector('[data-fcin]'); if (i) i.focus(); }, 80);
     if (k === 'on' && v === '1') { C = null; try { tick(Y.state.data); } catch (er) { } }
     setPaint();
     redraw();
   }, true);
 
-  // ── the manager (the person) types in the chat: off by default (jacob wondered if it breaks the immersion) ──
+  // Manager chat is opt-in.
   var MEREACT = {
     first: ['헐 감독님 등판 ㄷㄷㄷ', '감독님이다!!!', '실화냐 감독님 채팅 치심 ㅋㅋㅋ', '캡처했다 ㅋㅋㅋ', '감독님 사랑해요', '와 진짜 감독님?', '감독님 오늘 전술 좋아요 👍'],
     q: ['ㅇㅇ 맞아요', '그쵸 감독님', '감독님 질문 ㄷㄷ', '{p} 믿어보죠', '저는 찬성'],
@@ -2840,6 +2869,8 @@
       + '.ovf-rl>.fc-m[data-yg-f="2"]{--fan-icon:' + mark('M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3c-1 4-7 4-8 0Z') + '}}';
   }
   var CSS = '.fc{display:flex;flex-direction:column;padding:0;overflow:hidden;margin:0 0 12px}'
+    + '.fc[data-fc]{--fc-max:min(var(--fcroom,100vh),100vh - 76px);max-height:var(--fc-max)}.dk-d>.card.fc[data-fc]{min-height:min(620px,var(--fc-max));max-height:var(--fc-max)}'
+    + '.dk-d>.card.fc[data-fc]>.fc-body{min-height:0}.fc-in,.fc-ft{flex:none}.fc[data-fc]>.fc-set{max-height:min(34vh,calc(var(--fc-max) - 260px));overflow:auto}'
     + '.fc-hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 12px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(var(--acc-rgb),.14),transparent)}'
     + '.fc-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;color:#fff;background:var(--uic1_13_2, #e5484d);border-radius:5px;padding:1px 7px;letter-spacing:.04em}.fc-live u{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}'
     + '.fc-ttl{font-size:13.5px;font-weight:800;white-space:nowrap}.fc-vw{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.fc-pl.hi{color:var(--uic5_15_1, #58c98b)}.fc-pl.lo{color:var(--uic1_15_1, #ff8a7a)}'
@@ -2859,9 +2890,9 @@
     + '.fc-dl{display:grid;grid-template-columns:30px auto auto 1fr;gap:6px;align-items:baseline;font-size:12.5px}.fc-dl em,.fc-hi em{font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums}.fc-dl u{text-decoration:none;color:var(--uic3_17_2, #fbbf24);font-weight:800}.fc-dl span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '.fc-hi{display:grid;grid-template-columns:30px 22px 1fr;gap:6px;padding:7px 8px;border-radius:9px;background:var(--soft)}.fc-hi b{display:block;font-size:13px}.fc-hi span{display:block;font-size:12px;color:var(--muted)}'
     + '.fc-empty{color:var(--muted);font-size:12.5px;text-align:center;margin:30px 10px}'
-    + '.fc-set{grid-template-columns:78px minmax(0,1fr)!important}.fc-set label{line-height:1.25}.fc-set .fc-seg{min-width:0}.fc-set .fc-seg button{white-space:nowrap;min-width:0;padding:3px 1px;font-size:11.5px}.fc-set{border-bottom:1px solid var(--hair);display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:10px 12px;border-top:1px solid var(--hair);background:var(--soft);font-size:12px}.fc-set label{color:var(--muted);font-weight:700}.fc-seg{display:flex;gap:4px}.fc-seg button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 6px;font-size:12px}.fc-seg button.on{background:rgba(var(--acc-rgb),.22);border-color:var(--acc);font-weight:800}.fc-offb{grid-column:1/-1}'
+    + '.fc-set{border-bottom:1px solid var(--hair);display:grid;grid-template-columns:78px minmax(0,1fr);gap:6px 10px;align-items:center;padding:10px 12px;border-top:1px solid var(--hair);background:var(--soft);font-size:12px}.fc-set label{line-height:1.25;color:var(--muted);font-weight:700}.fc-seg{display:flex;flex-wrap:wrap;gap:4px;min-width:0}.fc-seg button{flex:1 1 auto;min-width:min(54px,100%);max-width:100%;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 4px;font-size:12px}.fc-seg button.on{background:rgba(var(--acc-rgb),.22);border-color:var(--acc);font-weight:800}.fc-offb{grid-column:1/-1}'
     + '.fc.off .fc-hd{border:0}.fc-onb{margin-left:auto}'
-    + '.fc-body:has(>.fc-alw){display:flex;flex-direction:column}.fc-body>.fc-alw{flex:none;position:relative;z-index:2}.fc-body>.fc-alw:empty{display:none}.fc-body>.fc-alw>.fc-al{position:relative!important;top:auto!important;left:auto!important;right:auto!important;margin:6px 10px 2px}.fc-body:has(>.fc-alw)>.fc-list{flex:1 1 0;min-height:0;height:auto}'   /* al-flow-v1 */
+    + '.fc-body:has(>.fc-alw){display:flex;flex-direction:column}.fc-body>.fc-alw{flex:none;position:relative;z-index:2}.fc[data-fc] .fc-alw,.fc[data-fc] .fc-pxpin{max-height:38%;overflow:auto}.fc-body>.fc-alw:empty{display:none}.fc-body>.fc-alw>.fc-al{position:relative!important;top:auto!important;left:auto!important;right:auto!important;margin:6px 10px 2px}.fc-body:has(>.fc-alw)>.fc-list{flex:1 1 0;min-height:0;height:auto}'   /* al-flow-v1 */
     + '.fc-body{position:relative}.fc-al{position:absolute;z-index:2;top:8px;left:10px;right:10px;display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:11px;background:linear-gradient(135deg,var(--uin10, #2a1f08),var(--uin8, #1b1406));border:1px solid rgba(var(--uic3_17_2r, 251, 191, 36), .6);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 18px rgba(var(--uic3_17_2r, 251, 191, 36), .18);animation:fcAl 7s ease both}.fc-al>i{font-style:normal;font-size:26px}.fc-al b{display:block;font-size:13px;color:var(--uic3_18_1, #fde68a)}.fc-al em{display:block;font-style:normal;font-weight:900;font-size:16px;color:var(--uic3_17_2, #fbbf24)}.fc-al span{display:block;font-size:12.5px;color:var(--uin39, #f3f4f6)}'
     + '.fc-al.big{border-color:var(--uic10_14_2, #c084fc);background:linear-gradient(135deg,var(--uic10_5_0, #2b1640),var(--uin8, #1a1206));box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 24px rgba(var(--uic10_14_2r, 192, 132, 252), .35)}.fc-al.sub{border-color:rgba(var(--uic8_14_1r, 96, 165, 250), .6);background:linear-gradient(135deg,var(--uin9, #0f1d33),var(--uin7, #0b1220))}.fc-al.sub em{color:var(--uic8_16_1, #93c5fd)}.fc-al.sub b{color:var(--uin37, #dbeafe)}'
     + '@keyframes fcAl{0%{opacity:0;transform:translateX(40px)}6%{opacity:1;transform:none}90%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}'
@@ -3492,14 +3523,14 @@
   // the app may rewrite body.className when it renders; put our skin classes back if they go missing
   var SK_CLS = [], SK_OBS = null;
   function skWatch() { if (SK_OBS || typeof MutationObserver !== 'function' || !document.body) return; SK_OBS = new MutationObserver(function () { var b = document.body, miss = SK_CLS.filter(function (k) { return !b.classList.contains(k); }); if (miss.length) miss.forEach(function (k) { b.classList.add(k); }); }); SK_OBS.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
-  // 🧾 지난 경기 정산 (jacob: "경기 끝나니까 나오는 화면도 못 봤어"): a card on the main window after the match, and again from the shop
+  // 지난 경기 정산 · shown after the match and from the shop.
   function lastSet() { var s = shop(); var L = s && s.last; if (!L) return null; if (L.extra == null && Date.now() - L.at > 60000) { L.extra = Math.max(0, Math.round((s.earned - L.e0 - L.base - L.rb - L.gk) / 1000) * 1000); fcSave(true); } return L; }
   function settleHtml(L) { var s = shop(), ex = L.extra != null ? L.extra : Math.max(0, s.earned - L.e0 - L.base - L.rb - L.gk), tot = L.base + L.rb + L.gk + ex, R = { w: ['🏆', '승리'], d: ['🤝', '무승부'], l: ['😞', '패배'] }[L.res];
     var row = function (a, b, c) { return '<div class="yst-r"><span>' + a + '</span><b>' + (b ? '+' + won(b) : '<small>' + (c || '없음') + '</small>') + '</b></div>'; };
-    return '<div class="yst-c"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + stLine(L) + '</b></div>'
+    return '<div class="yst-c"><div class="yst-lines"><div class="yst-h"><small>지난 경기 정산</small><b>' + R[0] + ' ' + stLine(L) + '</b></div>'
       + row('💰 경기 수입 (후원 포함)', L.base) + row(L.res === 'l' ? '결과 보너스' : R[0] + ' ' + R[1] + ' 보너스', L.rb, '졌으니 없어요') + (L.gk ? row('🗡️ 자이언트 킬링 · 👑 빅6', L.gk) : '') + row('🏅 업적 · 감독 · 예측 · 비서', ex, '이번엔 없어요') + (function () { try { var day = String(L.id || '').split('|')[0].slice(0, 10), b = (s.betLog || []).filter(function (x) { return x.day === day && x.opp === L.opp; })[0]; return b && b.pick !== b.res ? '<div class="yst-r"><span>🎯 예측 실패 <small>(걸 때 지갑에서 빠졌어요)</small></span><b style="color:#f87171">−' + won(b.amt) + '</b></div>' : ''; } catch (e) { return ''; } })() /* ycl-v1 */
       + setColl(L) + shExt('piggy', L, tot)   // v522x 🐷 골 저금통
-      + '<div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + (L.chn ? ' · 🔔 구독자 ' + L.chn.toLocaleString('ko-KR') + (L.chd ? ' <b class="' + (L.chd > 0 ? 'up' : 'dn') + '">(' + (L.chd > 0 ? '+' : '') + L.chd.toLocaleString('ko-KR') + ')</b>' : '') : '') + '</div>'
+      + '</div><div class="yst-t"><span>이번 경기 합계</span><b>+' + won(tot) + '</b></div><div class="yst-w">지갑 ' + won(shWallet()) + (L.chn ? ' · 🔔 구독자 ' + L.chn.toLocaleString('ko-KR') + (L.chd ? ' <b class="' + (L.chd > 0 ? 'up' : 'dn') + '">(' + (L.chd > 0 ? '+' : '') + L.chd.toLocaleString('ko-KR') + ')</b>' : '') : '') + '</div>'
       + '<div class="yst-b"><button type="button" class="primary" data-ystshop="1"><i class="ycn"></i> Y코인 상점 열기</button><button type="button" class="ghost" data-ystx="1">닫기</button></div></div>'; }
   function setColl(L) {
     try {
@@ -3514,8 +3545,7 @@
         + '<button type="button" class="yst-go" data-ystx="1" data-hub="' + (cards.length ? 'cards' : 'yach') + '">🎁 컬렉션에서 보기 ›</button></div>';
     } catch (e) { return ''; }
   }
-  // pm-flow-v2: shown/closed per settlement in its own key (the fan club copy can be written back by the other window)
-  // away-line-v1 (idle QA: 원정 사우샘프턴 0-1 read '버밍엄 1-0 사우스햄튼'): home team first, the score as it stood
+  // Separate seen state survives fan club sync. Scores always show the home side first.
   function stLine(L) { var q = String(L.sc || '').split('-'); return stHome(L) === false && q.length === 2 ? esc(L.opp || '') + ' ' + esc(q[1] + '-' + q[0]) + ' ' + esc(L.cs || '') : esc(L.cs || '') + ' ' + esc(L.sc || '') + ' ' + esc(L.opp || ''); }
   // st-club-v2 (PC 12-05: Birmingham's 블랙번 정산 came up only after a new Brighton career was loaded, read '버밍엄 1-0 블랙번' for an away
   // game): a 정산 belongs to the club in its match id (date|home|away) when it kept no club name; another club's save never shows it,
@@ -3549,7 +3579,7 @@
       b.onclick = function (e) { var a = e.target.closest('.pm-all'), n = e.target.closest('.pm-next'); if (!a && !n) return; e.stopPropagation(); if (a && Y.pmClear) Y.pmClear(); Y.pmBase = a ? 0 : (Y.pmN ? Y.pmN() : 0) + 1; setShow(false); }; }
     var n0 = (Y.pmN ? Y.pmN() : 0) + 1, h = '<span>경기 뒤 소식 <b>' + n0 + '</b> / ' + (q + n0) + '</span>'   /* pm-sum-v1: after the card pack */ + (q ? '<button type="button" class="pm-next">다음 ›</button><button type="button" class="pm-all">모두 닫기</button>' : '<button type="button" class="pm-next">닫기</button>');
     if (b.__h !== h) { b.innerHTML = h; b.__h = h; } }
-  // pm-sum-v1: with 한눈 요약 the settlement is one tile of the post-match summary instead of its own card
+  // 한눈 요약 embeds this card in the summary.
   function setPush(L) { var s = shop(), ex = L.extra != null ? L.extra : Math.max(0, s.earned - L.e0 - L.base - L.rb - L.gk), tot = L.base + L.rb + L.gk + ex, R = { w: '🏆 승리', d: '🤝 무승부', l: '😞 패배' }[L.res] || '';
     var ch = []; if (L.base) ch.push('💰 수입 <b>+' + won(L.base) + '</b>'); if (L.rb) ch.push(R.split(' ')[0] + ' 보너스 <b>+' + won(L.rb) + '</b>'); if (L.gk) ch.push('🗡️ <b>+' + won(L.gk) + '</b>'); if (ex) ch.push('🏅 업적·예측 <b>+' + won(ex) + '</b>');
     var sk = stKey(L); if (setPush.k === sk) return; setPush.k = sk;   // settle-one-v1: the same 정산 never queued twice (FM's talk screen after FT)
@@ -3558,12 +3588,11 @@
   function setShow(on) { var el = document.getElementById('ysk-settle'), L = lastSet(); if (on && L && repOn() && FC && FC.rep && L.id === FC.rep.id) on = false;   /* replay-v2: not the first play's card again */
     if (!on || !L) { if (el) { el.remove(); if (L) stMark(L, true); if (Y.pmWaiting && Y.pmWaiting() && !Y.pmBase) Y.pmBase = (Y.pmN ? Y.pmN() : 0) + 1; } return; } stMark(L, false); /* pm-flow-v2 */ if (!el) { el = document.createElement('div'); el.id = 'ysk-settle'; document.body.appendChild(el); } el.innerHTML = settleHtml(L);
     settleBar(el); L.seen = 1; fcSave(true); }
-  // settle-fast-v1: a settlement written by the other window (the game-screen one leads while FM is in front) is read in
+  // Read settlements from the other window.
   var FRESH_AT = 0; function fcFresh() { var now = Date.now(); if (now - FRESH_AT < 3000 || !FC || !FC_KEY) return; FRESH_AT = now;
     try { var sh = shopShared(), o = Y.loadJson(sh ? SHOP_ALL : FC_KEY, null), sl = o && (sh ? o : o.shop) && (sh ? o : o.shop).last, cl = FC.shop && FC.shop.last;
       if (sl && sl.at && (!cl || sl.at > (cl.at || 0))) fcLoad(Y.state && Y.state.data); } catch (e) { } }
-  // the settlement card (jacob "정산카드 바로 나오게 / 끝나고 라커룸 대화하고"): right after the settle at full time; never over FM's
-  // team talk (it steps aside and comes back when the talk is over); after a match ended outside the app, when 야고비 is opened.
+  // Show after full time or on reopening the app. Defer during team talks.
   if (!IS_OV) setInterval(function () { try {
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, ft = !!(m && (m.done || (C && C.over && C.settled))), el = document.getElementById('ysk-settle');
     if (m && m.live && !ft) return; fcSync(d); if (QUIET) potPay(); if (Date.now() - RS_AT > 30000) { RS_AT = Date.now(); resSync(d); }   /* fc-runs-v1 */ fcFresh(); try { if (C && C.over && !C.settled && !C.lost && C.snap && C.snap.min >= 85) { if (!C.netAt) C.netAt = Date.now(); else if (!C.netDone && Date.now() - C.netAt > 30000) { C.netDone = 1; FRESH_AT = 0; fcFresh(); if (C && !C.settled) { fcLog('settle: safety net ' + C.id + ' (lead ' + (LEAD ? 'here' : 'other') + ')'); if (C.pso && C.snap && !C.snap.pso) C.snap.pso = C.pso; econSettle(C.snap); fcSave(true); } } } } catch (e) { Y.diag('fanchat', e); }   /* settle-net-v1 (PC 12-06 스토크전: full time came and went with no 정산 in this window): 30 s after the end, a match this window saw finish and nobody settled is settled here; the other window's settle is read in first and econSettle skips a paid match */ try { settleBar(); } catch (e) { } var L = lastSet(); if (!L) return; if (stOther(L, d)) { if (el) el.remove(); return; }   // wallet-v3: never another club (st-club-v2: also when the 정산 kept no club name)'s result
@@ -4272,6 +4301,155 @@
   };
   Y.fcPredLeague = function () { try { var L = plGet(); if (!L || !(L.n > 0)) return null; var rk = plRank(L), me = rk.filter(function (r) { return r.me; })[0], s = shop(), bl = (s && s.betLog || []).filter(function (x) { return x && x.q; }); return { sea: L.sea, n: L.n, rank: me.rank, of: rk.length, p: me.p, sc: me.sc, rs: me.rs, g: me.g, top: rk[0].n, bets: bl.length, hits: bl.filter(function (x) { return x.pick === x.res; }).length }; } catch (e) { return null; } };   // for 기록실 · 결산
   // 후원 한 줄 (D + jacob card ③): a gold line in the chat, no pop-up / sound / coins; a big one also goes to the top window (twice a match at most)
+  // don-tick-v1. Absolute deadlines survive a reload and a hand-off between the two windows.
+  var TICK_KEY = 'yagobi.fcdonlook', TICK_CLICK = 'yagobi.fctkclick', tickTimer;
+  function tickMode() { try { return localStorage.getItem(TICK_KEY) !== 'row'; } catch (e) { return true; } }
+  function tickKeepRow(m) { return !m.dq && !m.don && !m.sub && m.sys !== 'dqrel'; }
+  function tickText(html) {
+    return String(html || '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  }
+  function tickAdd(m, job) {
+    var now = Date.now(), ms = m.gift ? 45000 : m.sub ? (m.sub === 1 ? 45000 : 30000) : m.yt === 5 ? 180000 : m.dq === 3 ? 90000 : m.dq === 2 ? 60000 : 30000;
+    var item = { id: C.mid = (C.mid || 0) + 1, at: now, until: now + ms, nick: m.who.nick, rid: reactionId(job),
+      dq: m.dq, yt: m.yt, am: m.am, sub: m.sub, gift: m.gift, text: tickText(m.html) };
+    if (m.dq === 3) ST_AT = 0; // Fable 1: only a big one forces the room snapshot; the 2.5 s throttle carries the rest
+    tickReset([item].concat(C.tick || []), m.dq === 3 ? { id: item.id, until: now + 6000 } : C.tkOpen);
+  }
+  function tickReset(items, open) {
+    var now = Date.now();
+    var live = items.filter(function (x) { return x && x.until > now; }).slice(0, 12);
+    if (!C.tick || live.length !== C.tick.length || live.some(function (x, i) { return x.id !== C.tick[i].id || x.at !== C.tick[i].at; })) {
+      C.tick = live; C.tkStrip = null;
+    }
+    tickSelect(open);
+  }
+  function tickSelect(open) {
+    clearTimeout(tickTimer);
+    var room = C, next = Infinity, now = Date.now();
+    C.tkOpen = null;
+    C.tick.forEach(function (x) {
+      next = Math.min(next, x.until);
+      if (open && x.id === open.id && open.until > now) { C.tkOpen = open; next = Math.min(next, open.until); }
+    });
+    C.tkDetail = tickDetail();
+    C.tkNext = next;
+    function wake() {
+      if (C !== room) return;
+      var left = next - Date.now();
+      if (left > 0) { tickTimer = setTimeout(wake, left); return; }
+      tickExpire();
+      tickRefresh();
+    }
+    if (next < Infinity) tickTimer = setTimeout(wake, Math.max(0, next - now));
+  }
+  function tickExpire() {
+    var now = Date.now();
+    if (!C.tkNext || C.tkNext > now) return;
+    if (C.tick.some(function (x) { return x.until <= now; })) tickReset(C.tick, C.tkOpen);
+    else tickSelect(null);
+  }
+  function tickLabel(x) {
+    if (x.gift) return '구독권 ' + x.gift + '개';
+    if (x.sub) return x.sub === 1 ? '첫 구독' : '구독 ' + x.sub + '개월';
+    return x.am ? wonN(x.am) : '후원';   /* Fable 3: coin icon on the chip already says the unit */
+  }
+  function tickChip(x) {
+    var big = x.dq === 3, label = esc(tickLabel(x)), nick = esc(x.nick);
+    return '<button type="button" class="fc-tk' + (x.sub ? ' sub' : big ? ' big' : '') + '" data-fctk="' + (+x.id) + '" data-at="' + (+x.at) + '" title="' + nick + ' · ' + label + '">'
+      + '<i aria-hidden="true">' + (x.sub ? '★' : 'Y') + '</i><span>' + nick + '</span>' + label
+      + (big ? '<b class="fc-tkbar"><u style="animation-duration:' + (+x.until - x.at) + 'ms"></u></b>' : '') + '</button>';
+  }
+  // A tab or overlay can mount an existing chip well after its arrival. Resume its bar once.
+  document.addEventListener('animationstart', function (e) {
+    if (e.animationName !== 'fcTkLeft' || !e.target.getAnimations) return;
+    var b = e.target.closest('[data-fctk]');
+    if (b) e.target.getAnimations().forEach(function (a) {
+      if (a.animationName === 'fcTkLeft') a.currentTime = Math.max(0, Date.now() - +b.getAttribute('data-at'));
+    });
+  });
+  function tickDetail() {
+    if (!C.tkOpen) return '';
+    var x = C.tick.find(function (t) { return t.id === C.tkOpen.id; });
+    if (!x) return '';
+    var text = x.sub ? (x.gift ? '구독 선물 고마워요!' : x.sub === 1 ? '새 구독자님, 환영해요!' : '오래 함께해 줘서 고마워요!') : '“' + x.text + '”';
+    return '<div class="fc-tkopen' + (x.sub ? ' sub' : '') + '" data-tkopen="' + (+x.id) + '"><b>' + esc(x.nick) + ' · ' + esc(tickLabel(x) + (x.am && !x.sub && !x.gift ? ' ' + CUR.mark : '')) + '</b> · ' + esc(text) + '</div>';
+  }
+  function tickHtml(ov) {
+    if (!C || !C.tick || !C.tick.length) return '';
+    tickExpire();
+    if (!C.tick.length) return '';
+    // Stable siblings let ovFanKids change just the detail without resetting horizontal scroll.
+    if (!C.tkStrip || C.tkSum !== C.dqSum) {
+      C.tkSum = C.dqSum;
+      C.tkStrip = '<div class="fc-tks" role="group" aria-label="후원·구독 알림">' + C.tick.map(tickChip).join('') + '</div>'
+        + (C.dqSum ? '<strong class="fc-tksum" title="오늘 후원">오늘 🪙 ' + wonN(C.dqSum) + '</strong>' : '');
+    }
+    // The host hit-tests header controls only. Give it the strip bounds, leaving the list click-through.
+    var zone = ov ? '<span class="fc-tkzone ovf-h" aria-hidden="true"><i class="co-tools"></i></span>' : '';
+    return '<div class="fc-tick">' + zone + C.tkStrip + '</div><div class="fc-tkdetail" aria-live="polite">' + C.tkDetail + '</div>';
+  }
+  function tickPaint(alw) {
+    tickExpire();
+    var open = C.tkOpen && C.tkOpen.id;
+    if (alw.tkRows !== C.tick || alw.tkSum !== C.dqSum) {
+      var old = alw.querySelector('.fc-tick'), detail = alw.querySelector('.fc-tkdetail');
+      if (old) old.remove();
+      if (detail) detail.remove();
+      var html = tickHtml();
+      if (html) alw.insertAdjacentHTML('afterbegin', html);
+      alw.tkRows = C.tick; alw.tkSum = C.dqSum;
+    } else if (alw.tkOpen !== open) {
+      var slot = alw.querySelector('.fc-tkdetail');
+      if (slot) slot.innerHTML = C.tkDetail;
+    }
+    alw.tkOpen = open;
+  }
+  function tickRefresh() {
+    [].forEach.call(document.querySelectorAll('[data-fc] .fc-alw'), tickPaint);
+    FEED_AT = 0; feed();
+  }
+  function tickSwitch() {
+    if (!C) return;
+    tickReset([], null);
+    if (tickMode()) {
+      C.msgs = C.msgs.filter(tickKeepRow);
+      C.dqRead = null;
+      C.alq = (C.alq || []).filter(function (a) { return !a.sub; });
+      C.q = C.q.filter(function (j) {
+        if (j.dqThanks === 3) j.tpl = j.tpl.replace(/^🪙 [\d,]+!! | 🪙 [\d,]+/, '');
+        return !j.dqThanks || j.dqThanks === 3;
+      });
+      [].forEach.call(document.querySelectorAll('[data-fc] .fc-rows'), function (r) { r.removeAttribute('data-room'); });
+    }
+    tickRefresh(); if (LEAD) stSave(true); paint(); setPaint();
+  }
+  // A passive overlay reads the leader's feed, not its own (possibly stale) room.
+  function tickClick(v) {
+    if (!C || !v || !C.tick || !C.tick.some(function (x) { return x.id === v.id && x.at === v.at; })) return;
+    tickSelect(v); tickRefresh(); if (LEAD) stSave(true);
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key === TICK_KEY) tickSwitch();
+    if (e.key === TICK_CLICK && e.newValue) try { tickClick(JSON.parse(e.newValue)); } catch (err) { }
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-fctk]');
+    if (!b) return;
+    e.preventDefault();
+    var id = +b.getAttribute('data-fctk'), slot = b.closest('.fc-tick').nextElementSibling;
+    var close = slot && slot.querySelector('[data-tkopen="' + id + '"]');
+    var v = { id: id, at: +b.getAttribute('data-at'), until: close ? 0 : Date.now() + 6000 };
+    tickClick(v);
+    try { localStorage.setItem(TICK_CLICK, JSON.stringify(v)); localStorage.removeItem(TICK_CLICK); } catch (err) { }
+  });
+  document.addEventListener('wheel', function (e) {
+    var list = e.target.closest && e.target.closest('.fc-tks');
+    if (!list || e.ctrlKey || e.altKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || list.scrollWidth <= list.clientWidth) return;
+    e.preventDefault();
+    list.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? list.clientWidth : 1);
+  }, { passive: false });
+
   var DQ_THX_BIG = ['{n}님 🪙 {a} 감사합니다!!', '와 {n}님 🪙 {a}!! 오늘 힘 제대로 받네요', '{n}님 🪙 {a} 진짜 감사해요 ㅠㅠ', '{n}님 🪙 {a}!! 메시지까지 감동이에요', '🪙 {a}!! {n}님 오늘 MVP예요'], DQ_THX_LEG = ['👑 {n}님 레전드 후원 🪙 {a}!! 말이 안 나와요', '{n}님 🪙 {a}... 이 방 역사에 남습니다', '레전드 {n}님!! 🪙 {a} 평생 기억할게요', '👑 {n}님 🪙 {a}!! 다들 박수!!'];   /* dqb2-v1: a big one is thanked with its number */
   var DQ_THX = ['{n}님 감사합니다!!', '{n}님 후원 감사해요 ㅠㅠ', '와 {n}님!! 감사합니다', '{n}님 메시지 잘 읽었어요~', '{n}님 덕분에 힘 나요!!'];
   function dqOk(j) { if (!C || !cfg().don) return false;   /* don-replay-v1 (c18 PC: test-save replays never showed 후원): a replay still shows the gold line, it just pays nothing (dqEmit) */ if (j.ev || j.chain) return (C.dqN || 0) < DQ_MAX + 4;
@@ -4286,7 +4464,9 @@
     if (j.chain && C.dqRel && now - C.dqRel.t0 < 16000) { dqRelAdd(j, msg, t, txt, now); return; }   /* dqb2-v1: the 따라 쏘기 after a big one is one growing line under it */
     if (!j.chain && !j.ev) C.dqRel = q === 3 && (C.dqBig || 0) < DQ_BIG ? { t0: now, id: 0, ns: [], s: 0, n: 0 } : C.dqRel && now - C.dqRel.t0 < 16000 ? C.dqRel : null;   /* only a new big block starts a fresh 묶음; small gifts in between don't cut it (16 s window) */
     if (reactionId(j)) msg.rid = reactionId(j);
-    msg.t = C.snap ? C.snap.min : 0; msg.at = now; msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++;
+    msg.t = C.snap ? C.snap.min : 0; msg.at = now;
+    if (tickMode()) tickAdd(msg, j);
+    else { msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; }
     C.dqN = (C.dqN || 0) + 1; if (!/^(goal|conc|ft|kick|half)/.test(j.dsit || '') && !j.ev && !j.chain) C.dqAt = now;
     var fd = np ? null : fanOf(j.who); if (fd) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; fd.dn = (fd.dn || 0) + 1; if (fd.dn >= 5) msg.rg = fd.dn; fcSave(true); }   /* dqbd-v1: 단골 = 5th gift on */
     C.dons.unshift({ who: j.who.nick, amt: j.don, html: txt, m: msg.t, q: q, am: msg.am, yt: t }); if (C.dons.length > 40) C.dons.pop();
@@ -4294,12 +4474,39 @@
     if (/^오늘 이기면/.test(String(j.tpl || ''))) { C.evd = C.evd || {}; C.evd.prom = j.who.nick; }
     try { yReact(j); } catch (e) { }
     var bj = C.roster.filter(function (r) { return r.staff === 'bj'; })[0];
-    if (q === 3 && !j.chain) { C.dqBig = (C.dqBig || 0) + 1; if (C.dqBig <= DQ_BIG) { var sea = potCur(), n0 = 0; if (FC && !C.rep) { FC.dqS = FC.dqS && FC.dqS.sea === sea ? FC.dqS : { sea: sea, n: 0 }; FC.dqS.n++; n0 = FC.dqS.n; } msg.blk = [C.dqBig, n0]; msg.sh = 1; var q0 = String(txt).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); q0 = q0.length > 24 ? q0.slice(0, 23) + '…' : q0; C.dqRead = { at: now + 900, until: now + 12900, html: '📌 비서 · <b>' + esc(j.who.nick) + '</b>님 ' + (t === 5 ? '레전드 후원' : '큰 후원') + (msg.am ? ' 🪙 ' + wonN(msg.am) : '') + ', "' + esc(q0) + '"' }; setTimeout(function () { try { feed(); pxPinPaint(); } catch (e) { } }, 1000); setTimeout(function () { try { feed(); pxPinPaint(); } catch (e) { } }, 13100); fcSave(true); } evGo('bigDon', j); }   // a big one (twice a match) is a gold block in the chat itself
-    if (bj && (q >= 2 || chance(0.4)) && !j.chain) C.q.push({ at: now + 1500, who: bj, tpl: rnd(q === 3 ? (t === 5 ? DQ_THX_LEG : DQ_THX_BIG) : DQ_THX).replace(/\{n\}/g, esc(j.who.nick)).replace(/\{a\}/g, wonN(msg.am)), x: {}, staff: 1 });
+    if (q === 3 && !j.chain) {
+      C.dqBig = (C.dqBig || 0) + 1;
+      if (C.dqBig <= DQ_BIG) {
+        var sea = potCur(), n0 = 0; if (FC && !C.rep) { FC.dqS = FC.dqS && FC.dqS.sea === sea ? FC.dqS : { sea: sea, n: 0 }; FC.dqS.n++; n0 = FC.dqS.n; }
+        if (!tickMode()) {
+          msg.blk = [C.dqBig, n0]; msg.sh = 1;
+          var q0 = String(txt).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); q0 = q0.length > 24 ? q0.slice(0, 23) + '…' : q0;
+          C.dqRead = { at: now + 900, until: now + 12900, html: '📌 비서 · <b>' + esc(j.who.nick) + '</b>님 ' + (t === 5 ? '레전드 후원' : '큰 후원') + (msg.am ? ' 🪙 ' + wonN(msg.am) : '') + ', "' + esc(q0) + '"' };
+          setTimeout(function () { try { feed(); pxPinPaint(); } catch (e) { } }, 1000); setTimeout(function () { try { feed(); pxPinPaint(); } catch (e) { } }, 13100);
+        }
+        fcSave(true);
+      }
+      evGo('bigDon', j);
+    }
+    if (bj && !j.chain && (tickMode() ? q === 3 : q >= 2 || chance(0.4))) {
+      var pool = q === 3 ? (t === 5 ? DQ_THX_LEG : DQ_THX_BIG) : DQ_THX;
+      if (tickMode()) {
+        pool = pool.map(function (tpl) { return tpl.replace(/^🪙 \{a\}!! | 🪙 \{a\}/, ''); });
+        var fresh = pool.filter(function (tpl) {
+          var line = tpl.replace(/\{n\}/g, esc(j.who.nick));
+          return t2Free(t2Key(fill(line, {}))) && !C.q.some(function (job) { return job.dqThanks && job.tpl === line; });
+        });
+        if (fresh.length) pool = fresh;
+      }
+      var thanks = rnd(pool);
+      C.q.push({ at: now + 1500, who: bj, tpl: thanks.replace(/\{n\}/g, esc(j.who.nick)).replace(/\{a\}/g, wonN(msg.am)), x: {}, staff: 1, dqThanks: q });
+    }
     C.q.sort(function (a, b) { return a.at - b.at; }); feed();
   }
   function dqRelAdd(j, msg, t, txt, now) { var R = C.dqRel, fd = fanOf(j.who); if (!R.id) C.dqN = (C.dqN || 0) + 1; R.n++; R.s += msg.am; if (R.ns.indexOf(j.who.nick) < 0) R.ns.push(j.who.nick);
     if (fd) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; fcSave(true); } C.dons.unshift({ who: j.who.nick, amt: j.don, html: txt, m: C.snap ? C.snap.min : 0, q: 1, am: msg.am, yt: t }); if (C.dons.length > 40) C.dons.pop(); try { achAdd('gift', 1); } catch (e) { }
+    // One quota slot per relay, even when every follower has their own chip.
+    if (tickMode()) { tickAdd(msg, j); R.id = R.id || C.mid; try { yReact(j); } catch (e) { } feed(); return; }
     var h = '<i class="dqr-n">×' + R.n + '</i>따라 쏘기 <b>' + R.ns.slice(0, 2).map(esc).join(' · ') + '</b>' + (R.ns.length > 2 ? ' 외 ' + (R.ns.length - 2) : '') + (R.s ? ' · 🪙 +' + wonN(R.s) : ''), m = R.id ? C.msgs.filter(function (x) { return x.id === R.id; })[0] : null;
     if (m) { m.html = h; R.v = (R.v || 0) + 1; } else { m = { sys: 'dqrel', html: h, t: C.snap ? C.snap.min : 0, at: now }; m.id = C.mid = (C.mid || 0) + 1; R.id = m.id; R.v = 1; C.msgs.push(m); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; }
     try { yReact(j); } catch (e) { } feed(); }
@@ -4311,7 +4518,7 @@
   function dqOne() { return C.econ && C.econ.T ? Math.round(C.econ.T * ECON_K * 0.5 / 3 / 1000) * 1000 : 1e12; }
   function dqRoom() { var G = C.dqPg && !C.dqPg.done ? C.dqPg.sum : 0; return C.econ && C.econ.T ? Math.round(C.econ.T * ECON_K * 0.5 / 1000) * 1000 - (C.dqSum || 0) - G : 1e12; }
   function dqTop() { var M = {}, best = null; (C.dons || []).forEach(function (x) { if (!x.q) return; M[x.who] = (M[x.who] || 0) + (x.am || 0); if (!best || M[x.who] > M[best]) best = x.who; }); return best ? { n: best, am: M[best] } : null; }
-  function dqBoardHtml(ov) { if (!C || !QUIET || !cfg().don) return ''; var L = (C.dons || []).filter(function (x) { return x.q; }), G = C.dqPg, h = '', PX1 = ov ? ' px pxone' : '';
+  function dqBoardHtml(ov) { if (!C || !QUIET || !cfg().don) return ''; var L = tickMode() ? [] : (C.dons || []).filter(function (x) { return x.q; }), G = C.dqPg, h = '', PX1 = ov ? ' px pxone' : '';
     if (L.length && C.dqSum) { var tp = dqTop(); h += '<div class="fc-m sys pxpin dqbd' + PX1 + '"><span class="fc-t">🪙 오늘 후원 <b>' + wonN(C.dqSum) + '</b>코인 · ' + (C.dqC || L.length) + '건' + (tp && !ov ? '<em>1위 ' + esc(tp.n) + '</em>' : '') + '</span></div>'; }
     if (G && !G.hidden && (!G.done || Date.now() - G.done < 20000)) { var pc = Math.min(100, Math.round(G.sum / G.goal * 100));
       var st = G.hit ? '달성 · 🪙 ' + wonN(G.sum) + ' · ' + G.fans.length + '명' : G.done ? '불발 · 다음 경기에 다시' : '🪙 ' + wonN(G.sum) + ' / ' + wonN(G.goal) + ' · ' + G.fans.length + '명';
@@ -4335,7 +4542,24 @@
   function dqList() { if (!cfg().don) return ''; var L = (C.dons || []).filter(function (x) { return x.q; }); if (!L.length) return '<p class="fc-empty">아직 오늘 후원이 없어요</p>';
     return '<div class="dq-list"><h5>오늘 후원 ' + L.length + '건</h5>' + L.slice(0, 12).map(function (x) { return '<div class="fc-dl"><em>' + x.m + '\'</em><u' + (x.am ? ' class="fc-dc dqt' + (x.yt || x.q) + '"' : '') + '>' + (x.am ? '🪙 ' + wonN(x.am) : '🪙🪙🪙'.slice(0, x.q * 2)) + '</u><b>' + esc(x.who) + '</b><span>' + x.html + '</span></div>'; }).join('') + '</div>'; }
   (function () { if (document.getElementById('fc-dp-css')) return; var st = document.createElement('style'); st.id = 'fc-dp-css'; st.textContent =   // dp-v1
-    '.fc-m.dq{border-radius:6px;padding-left:4px;background:linear-gradient(90deg,rgba(var(--uic3_16_1r, 240, 178, 51), .24),rgba(var(--uic3_16_1r, 240, 178, 51), 0) 85%)}.fc-m.dq.big{box-shadow:inset 0 0 0 1px rgba(var(--uic3_16_1r, 240, 178, 51), .7)}'
+    '.fc-tick,.fc-tkdetail{--tk-bg:#10141a;--tk-face:#302412;--tk-edge:#78572a;--tk-fg:#ffdc92;--tk-big:#412e0f;--tk-gold:#efb14d;--tk-blue:#112942;--tk-line:#396992;--tk-sky:#aedaff;--tk-text:#f1f4f8;min-width:0;max-width:100%;box-sizing:border-box}'
+    + '[data-theme="light"] :is(.fc-tick,.fc-tkdetail),body:is(.ysk-ovset-day,.ysk-ovset-paper) #ovFan :is(.fc-tick,.fc-tkdetail){--tk-bg:#f8f7f4;--tk-face:#fff5dd;--tk-edge:#d9b26e;--tk-fg:#704000;--tk-big:#ffebba;--tk-gold:#aa6000;--tk-blue:#e8f4ff;--tk-line:#87b4de;--tk-sky:#144977;--tk-text:#23272d}'
+    + '#ovRoot #ovFan .ov-fan.ygcf-skin :is(.fc-tick,.fc-tkdetail){--tk-bg:var(--cf-panel);--tk-face:var(--cf-head);--tk-blue:var(--cf-head);--tk-big:var(--cf-head);--tk-fg:var(--cf-ink);--tk-sky:var(--cf-ink);--tk-text:var(--cf-ink)}'
+    + '.fc-tick{display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--tk-bg);border-bottom:1px solid var(--hair,rgba(128,138,156,.25));font-variant-numeric:tabular-nums}'
+    + '.fc-tks{display:flex;align-items:center;gap:5px;padding:2px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.fc-tks::-webkit-scrollbar{display:none}'
+    + '.fc-tick .fc-tks button.fc-tk{appearance:none;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;margin:0;min-height:24px;max-width:100%;padding:2px 9px 2px 3px;border-radius:999px;background:var(--tk-face);border:1px solid var(--tk-edge);color:var(--tk-fg);font-family:inherit;font-size:12px;font-weight:700;line-height:1.3;letter-spacing:0;white-space:nowrap;text-shadow:none;box-shadow:none;cursor:pointer}'
+    + '.fc-tk>span{overflow:hidden;min-width:0;max-width:8em;text-overflow:ellipsis;color:inherit}.fc-tk>i{flex:none;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#efad46;color:#2b1902;font:900 11px/1 Arial,sans-serif}'
+    + '.fc-tick .fc-tks button.fc-tk.big{background:var(--tk-big);border-color:var(--tk-gold);box-shadow:0 0 0 1px color-mix(in srgb,var(--tk-gold) 35%,transparent)}'
+    + '.fc-tick .fc-tks button.fc-tk.sub{background:var(--tk-blue);border-color:var(--tk-line);color:var(--tk-sky)}.fc-tk.sub>i{background:#65b7fa;color:#092540}'
+    + '.fc-tick .fc-tks button.fc-tk:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:0}'
+    + '.fc-tkbar{display:block;width:30px;flex:0 1 auto;min-width:12px;height:3px;border-radius:3px;overflow:hidden;background:rgba(147,135,107,.45)}.fc-tkbar>u{display:block;height:100%;background:var(--tk-gold);transform-origin:left;animation:fcTkLeft steps(12,end) forwards}@keyframes fcTkLeft{to{transform:scaleX(0)}}#ovFan .fc-tkbar,.ov-rest .fc-tkbar{display:none}@media (prefers-reduced-motion: reduce){.fc-tkbar>u{animation:none}}html.yl-lite .fc-tkbar>u{animation:none}'   /* Fable 1: 12 steps, none over FM */
+    + '.fc-tick .fc-tksum{flex:none;margin-left:auto;font-size:12px;line-height:1.4;color:var(--tk-fg);white-space:nowrap}'
+    + '.fc-tkopen{margin:5px 8px 0;padding:5px 9px;border:1px solid var(--tk-edge);border-radius:7px;background:var(--tk-face);color:var(--tk-text);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}.fc-tkopen b{color:var(--tk-fg)}.fc-tkopen.sub{background:var(--tk-blue);border-color:var(--tk-line)}.fc-tkopen.sub b{color:var(--tk-sky)}'
+    + '#ovFan .ov-fan .fc-tick{position:relative}#ovRoot #ovFan .fc-tick .fc-tkzone{display:contents!important}#ovRoot #ovFan .fc-tick .fc-tkzone>.co-tools{display:block!important;position:absolute!important;inset:0!important;margin:0!important;width:auto!important;height:auto!important;opacity:0;pointer-events:none}'
+    + '#ovFan .ov-fan .ovf-px{min-width:0;flex:none}#ovFan .ov-fan .fc-tick{padding:2px 3px;gap:4px}#ovFan .ov-fan .fc-tks button.fc-tk{min-width:calc((100% - 15px)/4);padding-right:6px;gap:4px;font-size:12px}#ovFan .ov-fan .fc-tkbar{width:20px}'
+    + '#ovFan .ov-fan .fc-tkopen{margin:2px 0 3px;padding:2px 6px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}'   /* Fable 5: the message gets two lines */
+    + '.fc-set .fc-seg button[data-fcset="donlook"]{flex:1 1 auto;white-space:normal;word-break:keep-all}'
+    + '.fc-m.dq{border-radius:6px;padding-left:4px;background:linear-gradient(90deg,rgba(var(--uic3_16_1r, 240, 178, 51), .24),rgba(var(--uic3_16_1r, 240, 178, 51), 0) 85%)}.fc-m.dq.big{box-shadow:inset 0 0 0 1px rgba(var(--uic3_16_1r, 240, 178, 51), .7)}'
     + '.fc-dc{display:inline-block;font-size:.78em;font-weight:800;letter-spacing:-1px;margin-right:5px;padding:0 4px;border-radius:5px;background:var(--uin10, #2b2108);border:1px solid rgba(var(--uic3_16_1r, 242, 178, 51), .75);vertical-align:1px}.fc-dc[class*=dqt]{letter-spacing:0;font-variant-numeric:tabular-nums}.fc-dc.dqt1{background:#2a2216;border-color:#8a6a3a;color:#e0b981}.fc-dc.dqt2{background:#222833;border-color:#a9b6c8;color:#e3ebf6}.fc-dc.dqt3{color:#ffd36b}.fc-dc.dqt4{background:#06261f;border-color:#3fd6a8;color:#8ff0cf}.fc-dc.dqt5{background:#4a1220;border-color:#ffcf5a;color:#ffe08a}.fc-m.dq.dqr1{background:linear-gradient(90deg,rgba(138,106,58,.18),rgba(138,106,58,0) 80%)}.fc-m.dq.dqr2{background:linear-gradient(90deg,rgba(169,182,200,.2),rgba(169,182,200,0) 80%)}.fc-m.dq.dqr4{background:linear-gradient(90deg,rgba(63,214,168,.2),rgba(63,214,168,0) 85%)}.fc-m.dq.dqr5{background:linear-gradient(90deg,rgba(255,207,90,.28),rgba(74,18,32,0) 90%)}.fc-m.dqb.dqr5{border-color:#ffcf5a;box-shadow:0 0 0 2px rgba(255,207,90,.25)}.dq-list .fc-dl u.fc-dc{text-decoration:none;margin-right:6px}.fc-m.sys.dqbd,.fc-m.sys.dqpg{text-align:left;margin:0 0 3px;padding:3px 9px;border-radius:8px;font-size:12px;line-height:1.45}.fc-m.sys.dqbd{background:rgba(242,178,51,.10);border:1px solid rgba(242,178,51,.45)}.fc-m.sys.dqbd b{color:#ffd36b}.fc-m.sys.dqbd .fc-t{display:flex;align-items:center;gap:4px}.fc-m.sys.dqbd em{margin-left:auto;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;font-style:normal;opacity:.75}.fc-m.sys.dqpg{background:rgba(90,160,255,.10);border:1px solid rgba(120,170,255,.45)}.dqpg-h{display:flex;gap:8px;font-weight:700}.dqpg-h em{margin-left:auto;font-style:normal;font-weight:700;opacity:.85;font-variant-numeric:tabular-nums}.dqpg-b{display:block;height:5px;border-radius:9px;background:rgba(120,170,255,.22);margin:3px 0 1px;overflow:hidden}.dqpg-b u{display:block;height:100%;background:linear-gradient(90deg,#5aa0ff,#9fd0ff);transition:width .6s}.fc-m.sys.dqpg small{display:block;font-size:11px;opacity:.7}.fc-m.sys.dqpg.hit{border-color:#ffcf5a;background:rgba(255,207,90,.12)}.fc-m.sys.dqpg.hit .dqpg-b u{background:linear-gradient(90deg,#f2b233,#ffe08a)}.fc-m.sys.dqpg.miss{opacity:.6}.dq-rg{display:inline-block;font-size:10px;font-weight:800;padding:0 5px;border-radius:5px;background:#3b2a07;color:#ffd36b;border:1px solid #a87d22;margin-right:5px;vertical-align:1px;line-height:16px}[data-theme="light"] .fc-m.sys.dqbd b{color:#8a5a00}[data-theme="light"] .fc-m.sys.dqread .fc-t b{color:#8a5a00}[data-theme="light"] .fc-m.dq.dqr1{background:linear-gradient(90deg,rgba(138,106,58,.3),rgba(138,106,58,0) 80%)}[data-theme="light"] .fc-m.dq.dqr2{background:linear-gradient(90deg,rgba(110,125,150,.28),rgba(110,125,150,0) 80%)}.fc-m.sys.dqpgw{color:#ffe08a;font-weight:700}.fc-m.sys.dqpgw b{color:#ffd36b}[data-theme="light"] .fc-m.sys.dqpgw,[data-theme="light"] .fc-m.sys.dqpgw b{color:#8a5a00}.mr-coin .mrc-k b{color:#ffd36b}[data-theme="light"] .mr-coin .mrc-k b{color:#8a5a00}.fc-m.dqb.dqsh{position:relative;overflow:hidden}.fc-m.dqb.dqsh::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:50%;pointer-events:none;background:linear-gradient(105deg,rgba(255,255,255,0),rgba(255,255,255,.32),rgba(255,255,255,0));animation:dqsh .9s ease-out 1 forwards}@keyframes dqsh{to{left:120%}}@media (prefers-reduced-motion: reduce){.fc-m.dqb.dqsh::after{animation:none!important;display:none}}html.yl-lite .fc-m.dqb.dqsh::after{animation:none!important;display:none}.fc-m.sys.dqrel{margin:-1px 0 5px;padding:2px 8px;border-radius:7px;background:rgba(255,207,90,.08);border:1px dashed rgba(255,207,90,.5);font-size:.92em;color:#f3e3b8}.fc-m.sys.dqrel b{color:#ffe08a}.fc-m.sys.dqrel .dqr-n{font-style:normal;display:inline-block;padding:0 5px;margin-right:5px;border-radius:5px;background:#ffcf5a;color:#2a0a10;font-weight:800}[data-theme="light"] .fc-m.sys.dqrel{color:#6b4a00}[data-theme="light"] .fc-m.sys.dqrel b{color:#8a5a00}.fc-m.sys.dqread .fc-t b{color:#ffd36b}.fpl-empty{margin:4px 0 0;font-size:11.5px;color:var(--uin29, #9aa6ba)}'
     + '/* coin-bal-v1 */.mr-coin .mrc-pay b{color:var(--ink)}.mr-coin{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0 0;padding:6px 10px;border-radius:8px;background:rgba(var(--uic3_16_1r, 240, 178, 51), .07);font-size:12.5px;color:var(--uin36, #d9e0ef)}.mr-coin b{font-weight:800;font-variant-numeric:tabular-nums}.mr-coin>span{white-space:nowrap}.mr-coin .mrc-s{display:inline;font-style:normal;font-size:11.5px;color:var(--uin29, #9aa6ba);margin-left:5px}.mr-coin .ycn{width:13px;height:13px;vertical-align:-2px}'
     + '.fpt-box{margin:0 0 10px;padding:9px 10px;border-radius:11px;border:1px solid rgba(var(--uic5_15_2r, 46, 204, 113), .38);background:linear-gradient(180deg,rgba(var(--uic5_15_2r, 46, 204, 113), .08),rgba(var(--uic5_15_2r, 46, 204, 113), .02))}.fpt-hd .ybet{font:italic 900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.4px;color:inherit;text-transform:none;white-space:nowrap;flex:none}.fpt-hd .ybet span{color:var(--uic5_15_2, #2ecc71)}.fpt-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.fpt-hd b{font-size:13px}.fpt-hd small{font-size:10.5px;color:var(--uin29, #9aa6ba)}'
@@ -5669,7 +5893,8 @@
     + 'body.ysk-dbg-tunnel #view-deck.on{background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(180deg,#1b2333,#0b0f18)}body.ysk-dbg-night #view-deck.on{background:radial-gradient(circle at 15% 0%,rgba(255,240,200,.22),transparent 30%),radial-gradient(circle at 85% 0%,rgba(255,240,200,.22),transparent 30%),linear-gradient(180deg,#0b1a2e,#07210f)}'
     + 'body.ysk-dbg-tifo #view-deck.on{background:linear-gradient(135deg,rgba(var(--acc-rgb,37,99,235),.35),transparent 40%),repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 14px,transparent 14px 28px),#0d1222}body.ysk-dbg-gold #view-deck.on{background:radial-gradient(ellipse at 50% -10%,rgba(255,215,106,.35),transparent 60%),linear-gradient(180deg,#2a1d06,#0f0b04)}';
   var SH_CSS2 = '#ysk-settle{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:rgba(var(--uin5r, 5, 8, 16), .55);backdrop-filter:blur(3px)}'
-    + '.yst-c{width:min(420px,92vw);background:linear-gradient(160deg,var(--uin10, #1a2238),var(--uin8, #0e1322));border:1px solid rgba(var(--uic3_18_1r, 255, 215, 106), .45);border-radius:18px;padding:18px 20px;color:var(--uin38, #e8ecf6);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:ovIn .35s ease-out}'
+    + '.yst-c{display:flex;flex-direction:column;max-height:94vh;width:min(420px,92vw);background:linear-gradient(160deg,var(--uin10, #1a2238),var(--uin8, #0e1322));border:1px solid rgba(var(--uic3_18_1r, 255, 215, 106), .45);border-radius:18px;padding:18px 20px;color:var(--uin38, #e8ecf6);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:ovIn .35s ease-out}'
+    + '.yst-lines{flex:1 1 auto;min-height:0;overflow:auto}.yst-c>:is(.yst-t,.yst-w,.yst-b){flex:none}.pms-stw{height:100%}.pms-stw .yst-c{max-height:100%}'
     + '.yst-h small{display:block;color:var(--uic3_18_1, #ffd76a);font-weight:800;font-size:12px;letter-spacing:.04em}.yst-h b{display:block;font-size:19px;font-weight:900;margin:3px 0 12px}'
     + '.yst-r,.yst-t{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}.yst-r small{color:var(--uin27, #8b96b3);font-weight:600}'
     + '.yst-t{border:0;margin-top:4px;font-size:15px}.yst-t b{color:var(--uic3_18_1, #ffd76a);font-size:20px}.yst-w{text-align:right;color:var(--uin29, #9aa6c4);font-size:12px}.yst-w b.up{color:var(--uic5_16_2, #4ade80)}.yst-w b.dn{color:var(--uic1_14_2, #f87171)}'

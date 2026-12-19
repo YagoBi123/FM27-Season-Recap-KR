@@ -1,0 +1,14 @@
+check.title = Yagobi · {count} checks passed
+check.toggle.on = Yagobi check card · On
+check.toggle.off = Yagobi check card · Off
+check.close = Close check card
+check.data = FM data · Game information unavailable
+check.date = FM data · Game dates disagree
+check.overlay = FM overlays · Turned off in settings
+check.overlay.error = FM overlays · Stopped after an error
+check.app = Yagobi app · No recent connection
+check.app.off = Yagobi app · Connection turned off
+check.server = Yagobi app · Server unavailable
+check.recap = Review (Ctrl+F6) · Turned off in settings
+check.hotkey = Review (Ctrl+F6) · Shortcut turned off
+check.panel = Review · Incompatible with this FM version

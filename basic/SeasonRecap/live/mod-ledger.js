@@ -35,34 +35,46 @@
   var PTS = { S: 4.5, A: 2.5, B: 0.5, C: -1.5, D: -3 }, DKG = { jackpot: 'S', hit: 'A', ok: 'B', miss: 'C', flop: 'D', wait: 'W' };
   function letter(p) { return p >= 4 ? 'S' : p >= 1.8 ? 'A' : p >= -0.8 ? 'B' : p >= -2.5 ? 'C' : 'D'; }
   function M(d, v) { return v > 0 ? H.moneyRaw(d, v) : '0'; }
-  // lg-unit-v1 (PC 12-04 '순지출 353274억 원'): a fee FM wrote in 원 ("12억 5,000만") is read back to the game's base unit, like the DLL's raw amounts M() expects
-  function FEE(d, t) { var v = H.gnMoney(t) || 0; if (!v || !/[원억만조]/.test(String(t))) return v; var mk = (d && d.market) || {}, raw = +mk.transferBudgetRaw || 0, sh = /원/.test(String(mk.transferBudget || '')) ? H.gnMoney(mk.transferBudget) : 0; return sh && raw ? v * raw / sh : 0; }
+  // Money in a deal is raw when available. A display-only fee may have several Korean units.
+  function feeWon(t) {
+    var s = String(t || '').replace(/[\s,]/g, '').replace(/(판매|보상금)$/, '');
+    if (!/[원₩만억조]/.test(s)) return null;
+    var v = 0, units = { '조': 1e12, '억': 1e8, '천만': 1e7, '백만': 1e6, '십만': 1e5, '만': 1e4, '천': 1e3 };
+    s = s.replace(/^₩|원$/g, '').replace(/(\d+(?:\.\d+)?)(조|억|천만|백만|십만|만|천)?/g, function (_, n, u) { v += +n * (units[u] || 1); return ''; });
+    return !s && isFinite(v) && v > 0 ? Math.round(v) : null;
+  }
+  function FEE(d, t) {
+    if (!/[원₩만억조]/.test(String(t))) return H.gnMoney(t) || 0;
+    var mk = d.market || {}, rate = H.moneyRate ? H.moneyRate(d) : feeWon(mk.transferBudget) / +mk.transferBudgetRaw;
+    return rate > 0 ? (feeWon(t) || 0) / rate : 0;
+  }
   function face(id, n) { try { return H.faceHtml(id, n, 'face', null); } catch (e) { return '<span class="initials">' + esc(String(n || '?').slice(0, 2)) + '</span>'; } }
   function win(t, sea) { var m = +String(t || '').slice(5, 7), y = +String(t || '').slice(0, 4); return !m ? (sea || '') : m >= 5 && m <= 9 ? y + ' 여름' : (m >= 10 ? y + 1 : y) + ' 겨울'; }
   function shortSea(s) { var m = String(s || '').match(/(\d{2})(\d{2})\D+(\d{2,4})/); return m ? m[2] + '/' + String(m[3]).slice(-2) : String(s || ''); }
   function isAtt(pos) { return /ST|S\b|AM|W|F|공격|윙|스트라이커/.test(String(pos || '')); }
 
   // ═════ every row of the ledger ═════
-  function rows(d) {
+  function rows(d, poster) {
     var out = [], seen = {}, L = { list: [] };
     try { L = H.dkLedgerTick(d) || L; } catch (e) { }
     var dk = {}; (L.list || []).forEach(function (x) { if (x.club === d.club) dk[cn(x.n)] = x; });
     var B = []; try { B = H.byList(d); } catch (e) { }
     B.forEach(function (x) {
       var b = x.b, n = b.now || {}, k = cn(b.n), l = dk[k] || null; seen[k] = 1;
-      out.push({ t: 'in', k: 'in|' + k, n: cn(b.n), id: b.id, pos: n.ps ? H.posName(n.ps) : l && l.pos || '', ag: n.ag || l && l.age, fee: b.loan ? '임대' : b.free ? '자유 이적' : b.fee || '이적', amt: b.loan || b.free ? 0 : FEE(d, b.fee), date: b.date || l && l.date, sea: b.s, from: b.from, loan: !!b.loan, free: !!b.free, here: n.here !== false,
+      if (l && ((b.id != null && l.pid != null && String(l.pid) !== String(b.id)) || (b.date && l.date && String(b.date).slice(0, 10) !== String(l.date).slice(0, 10)))) l = null;
+      out.push({ t: 'in', k: 'in|' + k, n: cn(b.n), id: b.id, pos: n.ps ? H.posName(n.ps) : l && l.pos || '', ag: n.ag || l && l.age, fee: b.loan ? '임대' : b.free ? '자유 이적' : b.fee || '이적', amt: b.loan || b.free ? 0 : (l && +l.amount > 0 ? +l.amount : FEE(d, b.fee)), date: b.date || l && l.date, sea: b.s, from: b.from, loan: !!b.loan, free: !!b.free, here: n.here !== false,
         gr: x.j.gr, pts: x.j.pts, badges: x.j.badges || [], share: x.j.share, ratio: x.j.r, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, tp: n.tp || 0, v1: n.v1, v2: n.v2 }, cp: b.cp || {}, snap: l && l.snap, seas: l && l.seas || {} });
     });
     Object.keys(dk).forEach(function (k) {
       if (seen[k]) return; var l = dk[k], v = H.dkVerdict(l), g = DKG[v.key] || 'W', last = l.seas[Object.keys(l.seas).pop()] || {};
-      out.push({ t: 'in', k: 'in|' + k, n: l.n, id: l.pid, pos: l.pos || '', ag: l.age, fee: l.loan ? '임대' : l.free || !l.amount ? '자유 이적' : l.fee, amt: l.loan ? 0 : l.amount || 0, date: l.date, sea: l.sea, from: l.from, loan: l.loan, free: l.free, here: !l.gone,
+      out.push({ t: 'in', k: 'in|' + k, n: l.n, id: l.pid, pos: l.pos || '', ag: l.age, fee: l.loan ? '임대' : l.free ? '자유 이적' : l.fee || '금액 미확인', amt: l.loan || l.free ? 0 : +l.amount || FEE(d, l.fee), date: l.date, sea: l.sea, from: l.from, loan: l.loan, free: l.free, here: !l.gone,
         gr: g, pts: PTS[g], badges: [], share: v.share, ratio: null, now: { a: v.a, g: v.g, x: v.s, r: v.r || null, tp: last.t || 0 }, cp: {}, snap: l.snap, seas: l.seas || {} });
     });
     // 방출: 떠난 선수 근황 (sales and frees; loans out are below)
     var G = []; try { G = H.gnList(d); } catch (e) { }
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
-      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '',
+      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, free: !!e.free, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : +e.amount > 0 ? +e.amount : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '', to0: e.to || n.c || '',
         tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.k === 'pre' ? '전임 감독 때' : dl.k === 'unk' ? '판정 없음' : dl.v || '지켜보는 중', fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
@@ -76,7 +88,7 @@
       var e = x.e; if (!e || !e.loan || !e.n || out.some(function (r) { return r.t === 'loan' && r.n === cn(e.n); })) return;
       var n = e.now || {}, ago = e.date && d.gameDate ? (Date.parse(String(d.gameDate).slice(0, 10)) - Date.parse(String(e.date).slice(0, 10))) / 864e5 : null; if (ago == null || ago < 0 || ago > 330 || (n.c && n.c === d.club)) return;   /* only a loan still running: this season, not back home */
       var a = n.a || 0, r = n.r || 0, g = a < 5 ? 'W' : r >= 7.2 ? 'A' : r >= 6.9 ? 'B' : r >= 6.6 ? 'C' : 'D';
-      out.push({ t: 'loan', k: 'loan|' + cn(e.n), n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: '임대 보냄', amt: 0, date: e.date || '', sea: e.s || d.season, to: n.c || e.to || '', gr: g, now: { a: a, g: n.g || 0, x: n.x || 0, r: r || null } });
+      out.push({ t: 'loan', k: 'loan|' + cn(e.n), n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: '임대 보냄', amt: 0, date: e.date || '', sea: e.s || d.season, to: n.c || e.to || '', to0: e.to || n.c || '', us: x.us, gr: g, now: { a: a, g: n.g || 0, x: n.x || 0, r: r || null } });
     });
     // 놓친 후보: the shortlist of the day we signed someone
     var all = {}; try { (H.scModel(d).all || []).forEach(function (x) { all[x.key] = x; }); } catch (e) { }
@@ -96,6 +108,10 @@
         seen[cn(t.name)] = 1;
         out.push({ t: 'past', k: 'past|' + cn(t.name) + '|' + t.y, n: cn(t.name), id: t.id, pos: '', ag: null, fee: t.amount > 0 ? H.moneyRaw(d, t.amount) : '자유 이적', amt: t.amount || 0, date: '', sea: H.pastSea(d, t.y), y: t.y, from: t.club, gr: g, us: u, now: u ? { a: u.apps || 0, g: u.goals || 0, x: u.assists || 0, r: u.rating || null } : { a: 0, g: 0, x: 0, r: null } });
       });
+    }
+    if (poster) {
+      poster.fill = posterFields(d, L);
+      out.forEach(function (r) { if (r.t === 'in' || r.t === 'out' || r.t === 'loan') poster.fill(r); });
     }
     return out;
   }
@@ -265,26 +281,130 @@
   document.addEventListener('click', function (e) {
     var b; if (!e.target.closest) return;
     if ((b = e.target.closest('[data-lgxf]'))) { UI.f = b.getAttribute('data-lgxf'); UI.sel = null; swap(); }
-    else if ((b = e.target.closest('[data-lgxshot]'))) { var d1 = Y.state && Y.state.data, k1 = b.getAttribute('data-lgxshot'); if (!d1) return; var R1 = rows(d1), r1 = R1.filter(function (r) { return r.k === k1; })[0]; if (r1) Y.loadMod('poster', function () { Y.mods.poster.open(d1, r1, R1); }); }
-    else if ((b = e.target.closest('[data-lgxshotall]'))) { var d2 = Y.state && Y.state.data; if (!d2) return; var L2 = winList(d2, rows(d2)); Y.loadMod('poster', function () { Y.mods.poster.openGroup(d2, L2); }); }
+    else if ((b = e.target.closest('[data-lgxshot]'))) { var d1 = Y.state && Y.state.data, k1 = b.getAttribute('data-lgxshot'); if (!d1) return; var R1 = rows(d1, {}), r1 = R1.filter(function (r) { return r.k === k1; })[0]; if (r1) Y.loadMod('poster', function () { Y.mods.poster.open(d1, r1, R1); }); }
+    else if ((b = e.target.closest('[data-lgxshotall]'))) { var d2 = Y.state && Y.state.data; if (!d2) return; var L2 = winList(d2, rows(d2, {})); Y.loadMod('poster', function () { Y.mods.poster.openGroup(d2, L2); }); }
     else if ((b = e.target.closest('[data-lgxsel]'))) { UI.sel = b.getAttribute('data-lgxsel'); swap(); }
   });
-  // tf-post-v1: 홈's 📸 chip opens one move's poster straight away (false → the caller opens the ledger instead)
-  // list = [{n, t}] (the day's moves) → one window, paged; returns false when none is in the ledger yet
-  // fn-dup-v1: was a second `function shot` that hoisted over shot(r) → the detail header printed 'false' and lost its 📸 button
+  // Resolve IDs before names. A name alone cannot disambiguate two transfers.
+  function oneMatch(list, who) {
+    var matches = list.filter(function (x) {
+      if (who.date && String(x.date || '').slice(0, 10) !== String(who.date).slice(0, 10)) return false;
+      return who.id != null && x.id != null ? String(x.id) === String(who.id) : cn(x.n || x.player || x.name) === cn(who.n || who.player);
+    });
+    if (who.id != null && matches.some(function (x) { return x.id != null; })) matches = matches.filter(function (x) { return x.id != null; });
+    return matches.length === 1 ? matches[0] : null;
+  }
+  function marketMove(d, who) {
+    var mk = d.market || {}, inbound = who.t === 'in';
+    return oneMatch(((inbound ? mk.arrivals : mk.departures) || []).filter(function (x) {
+      return x && !x.pending && (inbound || !!x.loan === (who.t === 'loan'));
+    }), who);
+  }
+  // Only poster entry points read the extra stores. shirtsTick already keeps the last
+  // valid number and position by career, club and player, including players with 0 apps.
+  function posterFields(d, L) {
+    var history = {}, players = {}, comp = {}, all = null, byId = Object.create(null), kits = Object.create(null);
+    var ids = Object.create(null);
+    function remember(n, id) {
+      if (!n || id == null) return;
+      n = cn(n);
+      ids[n] = n in ids && String(ids[n]) !== String(id) ? null : id;
+    }
+    var year = H.seasonSortKey || function (s) { return +String(s || '').slice(0, 4) || 0; };
+    try { var nl = window.YG_NL(); history = (nl.shirts(d).clubs || {})[d.club] || {}; players = nl.legend(d).p || {}; } catch (e) { }
+    try { comp = H.compSet(d) || {}; } catch (e) { }
+    (d.squad || []).forEach(function (p) { remember(p.name, p.id); });
+    Object.keys(players).forEach(function (k) { var p = players[k]; remember(p.n, p.id); });
+    (L.list || []).forEach(function (l) {
+      if (l.club !== d.club || l.pid == null) return;
+      remember(l.n, l.pid);
+      (byId[l.pid] || (byId[l.pid] = [])).push(l);
+    });
+    Object.keys(history).forEach(function (num) {
+      if (!(num >= 1 && num <= 99)) return;
+      history[num].forEach(function (h) {
+        if (h.id == null) return;
+        remember(h.n, h.id);
+        var years = Object.keys(h.seas || {}).map(year);
+        (kits[h.id] || (kits[h.id] = [])).push({ number: +num, pos: h.pos, year: Math.max.apply(null, years.concat(year(h.from))), active: !h.left, moved: !!h.moved });
+      });
+    });
+    return function (r, move) {
+      var incoming = r.t === 'in', x = move || marketMove(d, r) || {};
+      if (r.id == null && x.id != null) r.id = x.id;
+      // A contract expiry can arrive with a name only. Reject ambiguous history.
+      if (!incoming && r.id == null && ids[r.n] != null) r.id = ids[r.n];
+      var shared = r.id == null && ids[r.n] === null;
+      if (x.date) r.date = x.date;
+      if (x.club) r[incoming ? 'from' : 'to'] = x.club;
+      else if (!incoming && r.to0) r.to = r.to0;   // poster: the club he left FOR, not where he is now
+      var co = !incoming && r.t !== 'loan' && Object.prototype.hasOwnProperty.call(comp, r.n) && comp[r.n];
+      if (co && co.team && r.to && cn(co.team) !== cn(r.to)) co = null;
+      var fee = x.fee || r.fee || '', paid = +x.amount > 0 ? +x.amount : r.amt || 0;
+      r.loan = r.t === 'loan' || !!(x.loan || r.loan);
+      r.compensation = !!(x.comp || co);
+      r.free = !r.compensation && !!(x.free || x.expired || r.free || /^(자유 이적|자유 방출|계약 만료)$/.test(fee));
+      r.feeWon = r.free ? 0 : feeWon(fee) || feeWon(co && co.amt);
+      r.amt = r.free ? 0 : paid || FEE(d, fee) || (co && FEE(d, co.amt)) || 0;
+      r.feeKnown = !!(r.free || r.amt > 0 || r.feeWon > 0);
+      if (x.fee) r.fee = x.fee;
+      var p = shared ? null : oneMatch(d.squad || [], { id: r.id, n: r.n });
+      if (p && p.loanedOut) p = null;
+      var id = r.id != null ? r.id : p && p.id, end = year(r.date) || year(d.season);
+      // As in lfSeasonOf(), January–June belongs to the previous start year for split seasons.
+      if (/^\d{4}[-/]/.test(d.season || '') && /^\d{4}-0[1-6]-/.test(r.date || '')) end--;
+      var kit = (kits[id] || []).filter(function (m) { return !end || m.year <= end; }).sort(function (a, b) {
+        return b.year - a.year || a.moved - b.moved || b.active - a.active;
+      })[0] || {};
+      var stored = players['i' + id] || {};
+      if (id != null) r.id = id;
+      r.number = p && p.number >= 1 && p.number <= 99 ? +p.number : kit.number || null;
+      r.ag = p && p.age || r.ag || null;
+      if (incoming) {
+        r.pos = p && H.posName(p.pos) || r.pos || kit.pos || '';
+        r.prev = null;   // byTick.cp and now describe the new club, not last season at the former club.
+        return;
+      }
+      var seasons = new Set(), deals = (byId[id] || []).filter(function (l) {
+        return !l.date || !r.date || String(l.date).slice(0, 10) <= String(r.date).slice(0, 10);
+      });
+      deals.forEach(function (l) { Object.keys(l.seas || {}).forEach(function (s) { if (s && (!end || year(s) <= end)) seasons.add(s); }); });
+      var last = deals[deals.length - 1] || {};
+      if (!r.ag && last.age) r.ag = last.age;
+      r.pos = p && H.posName(p.pos) || kit.pos || (stored.pos && H.posName(stored.pos)) || last.pos || (last.snap && last.snap.pos) || r.pos || '';
+      var u = shared ? null : r.us;
+      if (u && u.id != null && id != null && String(u.id) !== String(id)) u = null;
+      if (!u && !shared) {
+        if (!all) { try { all = H.lgAll(d) || []; } catch (e) { all = []; } }
+        u = oneMatch(all, { id: id, n: r.n });
+      }
+      u = u || {};
+      var missing = Object.keys(u.rows || {}).some(function (s) { return u.rows[s] && u.rows[s][4] === 1; });
+      r.us = { apps: u.apps, goals: u.goals, assists: missing ? null : u.assists, rating: u.apps > 0 && u.rating > 0 ? u.rating : null, seasons: Math.max(seasons.size, Object.keys(u.rows || {}).length) || null };
+    };
+  }
+  // Home chips and the daily queue must never reuse a previous move in the other direction.
   function posterShot(d, n, t, list) {
-    if (!d) return false; var R = rows(d), find = function (n0, t0) { var k = cn(n0); return R.filter(function (x) { return x.n === k && (!t0 || x.t === t0); })[0] || R.filter(function (x) { return x.n === k; })[0] || fresh(k, t0); };
-    // a move FM finished today may not be in the ledger yet (the 떠난 선수 memory fills on the next squad read): draw it from FM's deal
-    function fresh(k, t0) {
-      var m = d.market || {}, inb = t0 === 'in', x = ((inb ? m.arrivals : m.departures) || []).filter(function (y) { return cn(y.player) === k; })[0]; if (!x) return null;
-      var p = (d.squad || []).filter(function (q) { return (x.id != null && q.id === x.id) || cn(q.name) === k; })[0] || {};
-      var r = { t: inb ? 'in' : x.loan ? 'loan' : 'out', k: (inb ? 'in|' : x.loan ? 'loan|' : 'out|') + k, n: k, id: x.id != null ? x.id : p.id, pos: p.pos ? H.posName(p.pos) : '', ag: p.age || null,
-        fee: x.loan ? (inb ? '임대' : '임대 보냄') : x.free || !x.amount ? (inb ? '자유 이적' : '자유 방출') : (x.fee || '이적') + (inb ? '' : ' 판매'), amt: x.loan || x.free ? 0 : x.amount || 0, date: x.date, sea: d.season,
-        from: inb ? x.club : '', to: inb ? '' : x.club || '', loan: !!x.loan, free: !!x.free, here: inb, now: { a: 0, g: 0, x: 0, r: null } };
+    if (!d) return false;
+    var context = {}, R = rows(d, context);
+    function fresh(x, type, id) {
+      var inbound = type === 'in', name = cn(x.player);
+      var r = { t: type, k: [type, id != null ? id : name, x.date || ''].join('|'), n: name, id: id, ag: x.age, sea: d.season,
+        from: inbound ? x.club : '', to: inbound ? '' : x.club, here: inbound, now: {} };
+      context.fill(r, x);
       R.push(r); return r;
     }
-    var q = (list || []).map(function (y) { return find(y.n, y.t); }).filter(Boolean), r = n ? find(n, t) : q[0];
-    if (!r) return false; Y.loadMod('poster', function () { Y.mods.poster.open(d, r, R, q.length > 1 ? q : null); }); return true;
+    function find(who) {
+      if (who.club && who.club !== d.club) return null;
+      var x = marketMove(d, who);
+      var key = x ? { n: x.player, id: x.id != null ? x.id : who.id, date: x.date || who.date } : who;
+      var row = oneMatch(R.filter(function (r) { return r.t === who.t; }), key);
+      return row || (x ? fresh(x, who.t, key.id) : null);
+    }
+    var q = (list || []).map(find).filter(function (r, i, a) { return r && a.indexOf(r) === i; });
+    var r = n ? find({ n: n, t: t }) : q[0];
+    if (!r) return false;
+    Y.loadMod('poster', function () { Y.mods.poster.open(d, r, R, q.length ? q : null); }); return true;
   }
   Y.mods.ledger = { page: page, habits: habits, shot: posterShot, trade: tradeRow };
 })();
