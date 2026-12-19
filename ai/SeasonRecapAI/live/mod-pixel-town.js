@@ -9516,7 +9516,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       let scope,store,summary=false,from,dock,head,extras,abort,bell,press,origin,windows;
       function stop(){
         if(!dock)return;
-        windows.disconnect();abort.abort();bell.disconnect();dock.remove();head.remove();extras.remove();by('pt7Sign')?.remove();
+        Y.mods.pt7rooms?.off();windows.disconnect();abort.abort();bell.disconnect();dock.remove();head.remove();extras.remove();by('pt7Sign')?.remove();
         dock=head=extras=from=origin=scope=press=null;
         body.classList.remove('pt7','y5-town');overview=false;summary=false
       }
@@ -9537,6 +9537,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         menu(false);Y.mods.yg5.go(sites[k]);return true
       }
       function back(){
+        if(Y.mods.pt7rooms?.back())return true;
         if(by('yqAl')){by('yqBell')?.click();focus(origin);return true}
         if(!body.classList.contains('y5-town'))return false;
         if(!by('ptMenu').hidden){menu(false);focus(origin);return true}
@@ -9624,6 +9625,8 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           if(b.dataset.room===r.room){if(!b.hasAttribute('aria-current'))b.setAttribute('aria-current','page')}
           else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current')
         }
+        if(Y.mods.pt7rooms)Y.mods.pt7rooms.sync(r);
+        else if(['match','team'].includes(r.room))Y.loadMod('pt7-rooms',draw);
         if(mode!=='map')return;
         const date=day(d.gameDate)||d.season||'오늘',line=head.querySelector('strong');
         if(line.textContent!==date)line.textContent=date;
@@ -9635,7 +9638,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           if(pin.textContent!==name)pin.textContent=name;
           pin.setAttribute('aria-label',name)
         }
-        if(wait)set('ptOpp','점수를 기다려요');
+        if(wait){set('ptOpp','점수를 기다려요');by('ptStage').parentElement.title='점수를 기다려요'}
         set('ptKick',match?'경기 보기 →':'경기 준비 →')
       }
       return {route,sync,stop,visit,home,back}
@@ -9778,11 +9781,11 @@ window.YgTown={
   if(active)return;
   motionAt=-Infinity;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7021';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7022';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7021'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7022'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
