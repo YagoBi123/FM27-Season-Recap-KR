@@ -102,11 +102,7 @@ html.ypt200 body.pt7.yg5{
  & #pt7Groups{display:none}
  &.pt7-front{
   & footer.foot{margin-top:16vh!important;margin-bottom:14vh!important}
-  & header.top .brand{width:auto!important;max-width:30vw!important}
-  & header.top .brand .who{display:grid!important;text-align:left}
-  & header.top #club{font:700 clamp(17px,1.42vw,34px)/1.15 PT11;color:#fff6dd}
-  & header.top #sub{max-width:24vw!important;width:auto!important;font-size:max(13px,.86vw);color:#c6dee3}
-  & #y5Nav::before{content:attr(data-plaza);margin:0 auto 0 1.2em;color:#ffdc8f;letter-spacing:.04em;font:700 clamp(18px,1.65vw,38px)/1.2 PT11,sans-serif}
+  & #y5Nav::before{content:attr(data-plaza);margin:0 auto 0 .1em;color:#ffdc8f;font:700 clamp(17px,1.25vw,29px)/1.26 PT11,sans-serif}
   & #y5Rail #pt7Groups{display:flex;gap:.6em;margin-inline-end:auto}
   & #y5Rail #pt7Groups+.y5-tabs{display:none!important}
   & #pt7Groups select{font:700 max(14px,1vw)/1.3 var(--pt-data,sans-serif);padding:.34em .66em;background:#102c3a;border:1px solid #59808b;color:#f3f8ee;border-radius:0}
@@ -186,4 +182,243 @@ html.ypt200 body.pt7.yg5{
   & .p7-flag[data-tone="1"]{background:#81332f}
  }
  @media(max-width:1220px){&.pt7-front #y5Nav:has(#pt7More)::before{font-size:0;margin:0}}
+}
+
+/* Keep the club and its season together before allocating space to the room title. */
+html.ypt200 body.v6.yg5.pt7:not(.y5-town)>header.top:has(#y5Nav){
+ gap:clamp(8px,.9vw,20px)!important;min-height:max(58px,5.9vh)!important;height:auto!important;
+ &>.brand{
+  flex:0 0 clamp(254px,21vw,520px)!important;max-width:none!important;width:auto!important;min-width:0!important;display:flex!important;gap:.68em;
+  & .crest{flex:none}
+  & .who{display:grid!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;grid-template-columns:minmax(0,1fr);gap:.16em;padding:.32em 0}
+  & :is(#club,#sub){display:block!important;max-width:none!important;width:100%!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+  & #club{color:var(--text);font:700 clamp(18px,1.3vw,32px)/1.18 PT11,sans-serif!important}
+  & #sub{color:var(--muted);font:600 clamp(14px,.87vw,21px)/1.26 var(--pt-data,sans-serif)!important}
+ }
+ & #y5Nav{display:flex;min-width:0;flex:1 1 0!important;gap:.46em;justify-content:flex-end;flex-wrap:wrap}
+ & #y5Nav::before{white-space:normal}
+ & #y5Nav #pt7More button{padding-inline:.58em}
+ & #y5Nav [data-y5settings]{flex:none;padding-inline:.6em;height:auto;min-height:34px}
+ & .state{flex:0 0 auto}
+ @media(max-width:1720px){& .state :is(#helpBtn,#thqBtn,#fbBtn,#pinBtn,#yqBell,#coachOn) span{display:none!important}}
+ @media(max-width:1400px){& #y5Nav #pt7More button{padding-inline:.41em;font-size:14px!important}}
+ @media(max-width:1180px){& #y5Nav::before{display:none!important}}
+ @media(max-width:940px){flex-wrap:wrap;&>.brand{flex:auto!important}}
+}
+/* Each interior scrolls as one page, with its own dock clearance and focus margin. */
+html.ypt200 body.v6.yg5.pt7:not(.y5-town)[data-pt]{
+ --p7-readable:clamp(14px,.96vw,21px);
+ --p7-good:#a8eac4;--p7-bad:#ffb6aa;--p7-warn:#ffdb89;--p7-live:#9cd2ff;--p7-rule:#91b6bd;
+ &>.layout{min-height:0!important;max-height:var(--p7-available,78vh)!important;overflow-y:auto!important;overflow-x:hidden!important;scroll-padding-block:10px 16px;overscroll-behavior:contain}
+ &>.layout>.content{padding-bottom:0!important}
+ & #main .view.on{min-width:0}
+ & #main #y5Rail{padding-block:.4em!important;min-height:44px;gap:.45em;margin-bottom:.78em}
+ & #main #y5Rail .y5-tabs{gap:.2em}
+ & #main #y5Rail button{font-size:var(--p7-readable)!important;line-height:1.32;min-height:32px}
+ & #main #y5Rail .y5-tabs button{padding-inline:.54em!important}
+ & #main #y5Rail .y5-tabs button:focus-visible{outline:2px solid var(--p7-rule)!important}
+ & #main .view.on :is(small,.g61-tag,.ch-pl,.ypl-ch,.xf-h p,.md-note,.exp,.lgx-tg,.dk-tag,.yb-share,.g61-chip,.n1-go,.ghost.sm,.empty,.linkbtn,.ovr,.sq-nmw,.l-legend),
+ & #y5Desk :is(small,.yd-order,.yd-label),& #y5Match :is(small,.ym-label),
+ & #view-review :is(small,.yb-share,.rvx-card .hint,th),& .yb-share,& .diag-box :is(label,.bka-empty),& .tw-box :is(.sv-kicker,.sv-btn,.mn-g,.mn-eye,.mn-nm){
+  font-size:var(--p7-readable)!important;line-height:1.42!important
+ }
+ & #main .view.on :is(.card,.panel,.box)>:is(h2,h3,h4){line-height:1.36;overflow-wrap:anywhere}
+ & #main :is(table,tbody,tr) th{font-size:max(14px,.92vw)!important;line-height:1.3}
+ & #main .view.on :is(.bad,.ypl-ch.gap,.dp-sig.r b,.exp.soon,.dn),& #view-game .bad b,& #view-diary .bad b{color:var(--p7-bad)!important}
+ & #main .view.on :is(.warn,.dk-tag.warn){color:var(--p7-warn)!important}
+ & #main .view.on :is(.lgx-tg.good,.ch-rd .sc.W,.ch-pl.al){color:var(--p7-good)!important}
+ & #view-desk .lgx-strip .now b{color:var(--p7-live)!important}
+ & #main :is(.ghost,.yb-share,.fchip,.dk-fut,.lgx-shot,.yu5-acard,.ns-lnk,.md-go6,.ch-btn,.s2-btn,.lh-open,.diag-x,.pp-zoom,.diag-go,.sv-btn,.sv-well,input,textarea,select):enabled{border-color:var(--p7-rule)!important}
+ & #view-xfer .xf-holes{grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr))!important;gap:.85em}
+ & #view-xfer .xf-h small,& #view-stand .t,& #view-review td:is([title],:nth-child(2)),& .state #coachOn{
+  white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;text-overflow:clip!important;line-height:1.35
+ }
+ & #view-review :is(.paper,.rvx-card) td{white-space:normal!important;overflow-wrap:anywhere}
+ & #view-review .card.paper{max-block-size:min(75vh,1050px);overflow-y:auto;scroll-padding:1em}
+ & #view-club .card.v6-lead,& #view-trophy .tr-hero,& #view-desk .lgx-strip,& #view-tactic .tl-head,& #view-xfer .xf-card,& #view-records .sfa,& #view-review .rvx-card{
+  line-height:1.48;padding:clamp(16px,1.5vw,32px);overflow-wrap:anywhere;min-width:0
+ }
+ & #view-desk .lgx-strip,& #view-tactic .tl-head,& #view-xfer .xf-card,& #view-records .sfa,& #view-review .rvx-card{min-height:min(25vw,550px)}
+ & #view-club .card.v6-lead,& #view-trophy .tr-hero{max-width:min(100%,72em);min-height:min(25vw,18.5em);margin-inline:auto}
+ &[data-y5key="club@shirts"] #view-club>.card{max-width:76em;margin-inline:auto;min-height:min(25vw,19.2em)}
+ & .view.on .card>details,& #view-club .card>section{margin-block:.75em}
+ & #view-training .trn-hero{padding:.9em 1.1em;display:flex;gap:1em;flex-wrap:wrap;align-items:center}
+ & #view-training .trn-hero small{max-width:55ch}
+ & #main .view.on :is(.tablewrap,.table-wrap,.scroll-x){max-width:100%;overflow-x:auto}
+ & .st-box .st-card.sv-card{min-height:min(12vw,190px);height:auto;overflow-wrap:anywhere}
+ & :is(#y5Rail,.tw-box,.diag-box,.st-box,.view.on) :focus-visible{outline-color:var(--p7-rule);outline-offset:1px}
+ & #pt7Dock{z-index:55}
+ &>footer.foot{margin:0!important}
+}
+html.ypt200[data-theme=light] body.v6.yg5.pt7:not(.y5-town)[data-pt]{
+ --p7-good:#175337;--p7-bad:#833f2c;--p7-warn:#734800;--p7-live:#13476b;--p7-rule:#49616a
+}
+html.ypt200 body.v6.yg5.pt7.pt7-front{
+ & #pt7Room{margin-top:.9vh;min-height:0;height:max(420px,var(--p7-room,69vh))}
+ &>.layout>.content #main{padding-bottom:0!important}
+ & .layout>.content #main>footer.foot,& #main+footer.foot{margin-top:2.2em!important;margin-bottom:0!important}
+ & #pt7Room .p7-pitch{gap:.28em}
+ & #pt7Room .p7-player[aria-pressed=true]{box-shadow:inset .22em 0 var(--p7-gold)}
+ & #pt7Room .p7-collection{grid-auto-rows:max-content;scroll-padding:.7em}
+ & #pt7Room .p7-volume{word-break:keep-all}
+ & #pt7Room :is(.p7-meet,.p7-story,.p7-slip,.p7-ticket,.p7-player,.p7-line){overflow-wrap:anywhere}
+ & #pt7Room .p7-chips{flex-wrap:wrap}
+ & #pt7Room .p7-chips button{min-width:6em}
+ & #pt7Room>section{scrollbar-width:thin;scrollbar-color:#769eaa transparent}
+ & #pt7Room .p7-more button{min-height:34px}
+ & #pt7Room :is(.p7-flag,.p7-none){line-height:1.52}
+ & #pt7Room .p7-ticket{grid-template-columns:13% 12% 1fr auto 38%}
+ & #pt7Room .p7-ticket small{font-size:max(14px,.87em)}
+ & #pt7Room .p7-news{word-break:keep-all}
+ & #pt7Room .p7-stats b{line-height:1.28}
+ & #pt7Room .p7-bench{grid-template-columns:32% 1fr 29%;margin-bottom:.45em}
+ & #pt7Room .p7-rank i i{max-width:100%}
+ @media(max-width:1450px){
+  & #pt7Room>section{gap:.46em}
+  & #pt7Room .p7-scene{margin-bottom:.28em}
+  & #pt7Room .p7-collect{font-size:14px;gap:.22em}
+  & #pt7Room .p7-player{padding-block:.46em}
+  & #pt7Room .p7-chip{padding-inline:.2em}
+ }
+ @media(max-width:950px){& #pt7Room{height:auto}}
+}
+html.ypt200[data-theme=black] body.v6.yg5.pt7.pt7-front{
+ background:#03090e!important;
+ & header.top,& #y5Rail,& .layout,& .layout .content,& #main{background:#03090e!important}
+ & #pt7Room{--text:#fff6e0;--wall:#0c1924;--edge:#8da5ae;--ice:#e0edf2;--line:#44606b}
+ & #pt7Room .p7-news{background:#211e20;color:#ffefd1;--ice:#f8e9cd;--line:#937257;box-shadow:inset 0 0 0 4px #604937}
+ & #pt7Room .p7-news .p7-label{color:#ffdaa0}
+}
+html.ypt200[data-theme=light] body.v6.yg5.pt7.pt7-front{
+ background:#e3e6d7!important;
+ & .layout,& .layout .content,& #main{background:#e3e6d7!important}
+ & header.top,& #main #y5Rail{background:#153340!important;color:#fff2db}
+ & #main #y5Rail{padding-inline:.5em}
+ & #main #y5Rail :is(button,button span,kbd),& header.top :is(#club,#sub,#y5Nav button){color:#fff4df!important}
+ & #pt7Room{--text:#173144;--ice:#284951;--mint:#145b50;--wall:#fff8e7;--edge:#516f75;--line:#a0b3a9;--tab:#174549}
+ & #pt7Room>section{box-shadow:0 3px 0 #738d8d,inset 0 0 0 3px #f1e3c7;scrollbar-color:#55727a transparent}
+ & #pt7Room button:is(:hover,:focus-visible):not(.p7-gold){color:#fff7e5;background:#284e57}
+ & #pt7Room :is(.p7-meet,.p7-pitch,.p7-volume,.p7-none,.p7-collect,.p7-chips button,button.p7-line,.p7-story:hover,.p7-story:focus-visible){color:#fff8ec;--ice:#d7eff2;--mint:#a5efd2}
+ & #pt7Room :is(.p7-meet,.p7-pitch,.p7-collect,.p7-chips button,.p7-volume) small,& #pt7Room button[aria-pressed=true] small{color:#d7eced}
+ & #pt7Room .p7-story:is(:hover,:focus-visible) b{color:#fff8df}
+ & #pt7Room :is(.p7-rank.our,.p7-rank.our small,.p7-versus strong,.p7-large strong){color:#844329}
+ & #pt7Room .p7-rank i{background:#c1cfc3}
+ & #pt7Room .p7-rank i i{background:#456b76}
+ & #pt7Room .p7-rank.our i i{background:#9f5427}
+ & #pt7Room button[aria-pressed=true]:not(.p7-pitch button){color:#ffe397;background:#16454c;border-color:#996322}
+ & #pt7Room :is(.p7-pitch button:hover,.p7-pitch button[aria-pressed=true]){color:#122630}
+ & #pt7Room .p7-label>span,& #pt7Room .p7-filters button{color:#284951}
+ & #pt7Room .p7-news{background:#fff4d8;box-shadow:inset 0 0 0 4px #ead3a5;border-color:#805e36}
+ & #pt7Room *:focus-visible{outline-color:#a64f24}
+}
+
+
+html.ypt200[data-theme=light] body.v6.yg5.pt7.pt7-front>header.top .state{
+ & #gameDate,& #liveDot,& #liveText,& button{color:#fff6dd!important;text-shadow:none!important}
+ & #gameDate,& #liveDot,& button{background:#1e4351!important;border-color:#a0bdc3!important}
+ & button:hover{background:#285a65!important}
+}
+
+/* Keep note text distinct from tiny, fixed-scale labels on collectible thumbnails. */
+html.ypt200 body.v6.yg5.pt7[data-pt]{
+ --p7-note:clamp(14px,.86vw,19px);
+ & #main .view.on :is(h3,h4,li,p,td) small,
+ & #main .view.on :is(em,.ch-chip,.w,.rt3-say,.sgr-key,.t3,.tl-stsum,.te-guide,.md-go6,.nw-why,.ns-guide,.lgx-lab,.lgx-cols .ok,.pm-no,.dlc-hint,.lv-xp,.ch6-sub,.hl,.note,.ol-dl,.ol-ikick,.ol-ordb,.ch-rd b),
+ & #main :is(#view-scout,#view-trophy,#view-lab) p,
+ & #main :is(#view-mcard .f,#view-bingo td,#view-squad .rt3 td),
+ & #main :is(.mt-panel .hx-swing,.rvx-note,.aip-go,.aip-st,.ol-cont),
+ & #main .view.on :is(h3,h4,li,.card p,.card header,.card footer,.sub,.hint,.meta)>span:not(.tag,.rt),
+ & #drawer :is(small,p,.pw2-empty,.pw2-note,.empty,.d8-lb),
+ & :is(#v6morep,#yqAl,.diag-box,.tw-box,.yf-box) :is(.sv-blurb,.st-ai,.sv-club,small,.yf-n,.pc-empty,.mn-tip,p,em,.diag-note),
+ & header.top :is(#liveText,#gameDate){
+  font-size:var(--p7-note)!important;line-height:1.42
+ }
+ & #main .view.on :is(.ch-rd,.wr,.tl-guide,.lgx-lab,.hl,.ol-ikick,.ch6-sub,.md-go6,.dlc-hint,.nw-why,.lv-xp) {white-space:normal;overflow-wrap:anywhere}
+ & #main :is(#view-tactic small,#view-nsp .bad,#view-nsp .ns-empty.nw-cv),& #drawer [title] b{
+  min-width:0;max-height:none!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:keep-all;text-overflow:clip!important;line-height:1.42
+ }
+ & #coachOn{min-width:max-content!important;max-width:none!important;white-space:nowrap!important}
+ & #main #view-diary .ds-big .rW b,& #main #view-youth .up,& #main #view-desk .lgx-cols .y,& #main #view-deck strong{color:var(--p7-good)!important}
+ & #main .lgx-lab b[style],& #main #view-desk .lgx-lab b[style]{color:var(--p7-live)!important}
+ & #main .hx-stk .l b,& .mt-panel .hx-stk .l b{color:var(--p7-bad)!important}
+ & #main #view-squad .rt.r6{color:#fff!important;background:#305064!important}
+ & #drawer #drawerClose,& #main :is(.ol-ordb,.kpi,.ai-ask,.yz-btn,.fv-opt,.ys2-nowrow,.ys2-season,.d8-btn):enabled,
+ & :is(.diag-box,.tw-box,.st-box,.yf-box) :is(.st-link,.sv-well,.sv-mark,.ovk-off,.mn-nm,.mn-ic,.mn-key,input,.usk-card,.hp-sp,.ghost):enabled{border-color:var(--p7-rule)!important}
+}
+/* Size the reading panels for their columns. Keep section captions and total bars compact. */
+html.ypt200 body.v6.yg5.pt7:not(.y5-town)[data-pt] #main .view.on{
+ & :is(.card.wr,.card.rt3,.card.dbs,.card.ycab-card,.card.sc-empty){max-width:92em;margin-inline:auto;min-height:min(24.7vw,23.5em);align-content:center}
+ & .card.trn-hero{min-height:0;padding:.55em .8em;border-width:0 0 1px!important;background:transparent!important;box-shadow:none!important}
+ & .card.trn-hero small{max-width:76ch}
+ & :is(.card.trn-risk,.card.trn-chk,.card.trn-ai,.card.aidiary,.card.fv-histc,.card.lvcard){min-height:min(11.5vw,231px);align-content:center}
+ & .card.trn-ai{min-height:min(14vw,259px)}
+}
+html.ypt200 body.v6.yg5.pt7[data-pt]{
+ &[data-y5key="squad@xi"] #main .view.on .card:has(h3 small),
+ & #main #view-fans .card:has(h3),
+ & #main #view-stats .card:has(h3),
+ & #main #view-diary .card:has(h3){min-height:min(13vw,245px);align-content:center}
+ & #main #view-stats .card:has(h3){min-height:min(15vw,279px)}
+ & .tw-box .st-card:not(.st-ctac){min-height:min(12vw,187px);align-content:center}
+ &.pt7-front #pt7Room{--line:#85a8b0}
+ &.pt7-front #pt7Room .p7-chips button{border-color:#92bcc3}
+ &.pt7-front #pt7Room .p7-news{--line:#876546}
+ &.pt7-front #pt7Room .p7-news .p7-story{border-color:var(--line)}
+ &.pt7-front header.top .brand #club{color:#fff6dd!important}
+ &.pt7-front header.top .brand #sub{color:#d4e8ef!important}
+}
+html.ypt200[data-theme=light] body.v6.yg5.pt7.pt7-front #pt7Room{
+ --line:#4d6b74;
+ & .p7-ticket,& .p7-player{border-color:#537077}
+ & .p7-chips button{border-color:#8cb6bc}
+}
+html.ypt200[data-theme=black] body.v6.yg5.pt7.pt7-front #pt7Room .p7-news{--line:#bc9a70}
+
+html.ypt200[data-theme=light] body.v6.yg5.pt7[data-pt]{
+ & #pt7Room .p7-cost{color:#844329}
+ & #pt7Room :is(.p7-chips button,.p7-collect){border-color:#4d6b74;box-shadow:inset 0 0 0 1px #95bdc2}
+ & #main #view-stand :is(.t,.hl),& #main #view-desk .md-go6,& #main #view-mcard .mcard .on{color:#3f2c3e!important;background-color:#fff2da!important}
+}
+
+html.ypt200 body.v6.yg5.pt7[data-pt]{
+ & #main :is(#view-market,#view-tactic,#view-nsp,#view-stand,#view-squad,.view) :is(.card h3 small,.card h4 small,.card>small,.card p small,.lgx-cols .ok,.ch-chip b,.ch-rd b,.ch-game b,.ns-card h3 small,.ds-row small){font-size:var(--p7-note)!important;line-height:1.4!important}
+ & #main #view-diary .ds-row em{min-width:0;white-space:normal!important;word-break:keep-all!important;overflow-wrap:anywhere!important}
+ & #main #view-desk .card.dbs+.card{max-width:min(100%,58em);margin-inline:auto;min-height:15em;align-content:center}
+ & #main #view-mcard .yz-mini-c span{color:#fceaca!important;font-size:14px;line-height:1.35}
+}
+html.ypt200[data-theme=light] body.v6.yg5.pt7[data-pt]{
+ & #main #view-nsp .ns-btn.main{color:#fff5dd!important;background:#743b10!important}
+ & #main #view-desk .dk-tag.good{color:#19402d!important;background:#def0da!important}
+}
+
+html.ypt200[data-theme=light] body.v6.yg5.pt7[data-pt]{
+ & :is(.nf-g1,.nf-g2),& #main :is(.nf-g1,.nf-g2),& #main #view-stand .ol-pnav>span,& #main #view-stand .ol-empty{color:#462d36!important;opacity:1!important}
+}
+
+/* Captions on the original pages. Leave printed kit numbers and miniatures at their native scale. */
+html.ypt200 body.v6.yg5.pt7[data-pt]{
+ & #main :is(h3,h4)>small,
+ & #main :is(.rvx-top,.wr-money,.dbs-why,.ypl-key,.ol-pnav,.ol-foot,.yb-title,.wr-tot,.lgx-cols,.ch-row) span:not(.rt,.tag),
+ & #main #view-comps .ch-row .nx b,
+ & #main :is(.ol-cont,.ol-heroscore>span,.dk-note,.tl-stsum),
+ & #main .view .card .dbs-who small,
+ & #y5Desk .yd-row>span:first-child,
+ & #drawer #drawerCard :is(.pw2-fold summary span,.pw2-key span,.dp-hero span:not([class])),
+ & :is(.diag-box .bka-head,.diag-note,.bka-empty,.tw-box .ovk-f,.st-box .sv-blurb) :is(span,button),
+ & #v6morep small,& #ptWorldBook [role=status]{
+  font-size:clamp(14px,.78vw,18px)!important;line-height:1.38
+ }
+ & #main #view-desk .card.dbs .dbs-who small,
+ & #main #view-nsp :is(h3 small,.warn,.bad),
+ & #drawerCard [title]>b{
+  line-height:1.42!important;white-space:normal!important;overflow-wrap:anywhere;max-height:none!important;text-overflow:clip!important
+ }
+ & #main .view h3:has(>small){flex-wrap:wrap;row-gap:.3em;height:auto;min-height:1.7em}
+ & #main .view h3>small{min-width:0;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}
+ & #drawerCard .pw2,& #drawerCard .pw2-fold{--pw-fs:max(14px,.74vw);--pw-sm:max(14px,.72vw)}
+ & .yf-box :is(b,small){white-space:normal!important;overflow-wrap:anywhere;min-width:0}
+}
+html.ypt200[data-theme=light] body.v6.yg5.pt7[data-pt] #main :is(#view-story,#view-stand){
+ & :is(.ol-rep .ol-cont,.ol-cont,.ol-foot>span){color:#482939!important;opacity:1}
+ & .ol-heroscore>span{color:#fff1dc!important;opacity:1}
 }
