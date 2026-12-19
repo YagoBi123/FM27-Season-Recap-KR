@@ -270,6 +270,99 @@ namespace SeasonReview
         }
 
 
+        // top10-04: two people inside the existing large card. Build only on a
+        // released goal; folding, zoom and late updates reuse these six labels.
+        private sealed class GoalPair
+        {
+            internal bool Active;
+            internal readonly (VisualElement Box, Label Role, Label Name, Label Record)[] Slots =
+                new (VisualElement, Label, Label, Label)[2];
+        }
+
+        private void BindGoalPair(FjCard card, bool allowed, FjRankRow goal, FjRankRow assist,
+            string helper, int? seasonGoals, int? today)
+        {
+            var v = _fjView;
+            // The assist board can focus the scorer himself when there is no
+            // helper. It is never proof of a second person's identity.
+            bool known = helper.Length > 0;
+            if (!allowed || (_scorerTheirs && _scorerOwnGoal) ||
+                (!known && _scorerOfficial) ||
+                (goal == null && (!known || assist == null)))
+            {
+                if (v.Pair != null) v.Pair.Active = false;
+                return;
+            }
+            if (v.Pair == null)
+            {
+                var pair = new GoalPair();
+                for (int i = 0; i < 2; ++i)
+                {
+                    var box = new VisualElement { pickingMode = PickingMode.Ignore };
+                    box.style.position = Position.Absolute;
+                    box.style.backgroundColor = new StyleColor(v.Palette.Ink(i == 0 ? FjPlate : FjCell));
+                    box.style.borderLeftColor = new StyleColor(v.Palette.Ink(FjLine));
+                    box.style.borderLeftWidth = 1;
+                    Label Line(int ink)
+                    {
+                        var line = GoalLabel("", v.FontFloor, v.Palette.Ink(ink), true);
+                        line.style.position = Position.Absolute;
+                        line.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);
+                        line.style.minWidth = line.style.minHeight = 0;
+                        line.enableRichText = false;
+                        box.Add(line);
+                        return line;
+                    }
+                    pair.Slots[i] = (box, Line(i == 0 ? FjGold : 0x84def8), Line(FjText), Line(FjText));
+                    v.Main.Add(box);
+                }
+                v.Pair = pair;
+            }
+            v.Pair.Active = true;
+            var left = v.Pair.Slots[0];
+            var right = v.Pair.Slots[1];
+            string Record(FjRankRow row, string unit, string fallback) => row == null ? fallback :
+                (row.Lb == 1 ? "시즌 " : "리그 ") + FjNum(row.V) + unit + " · " + FjPosition(row);
+            string scorer = FjPlain((card.Who.First + " " + card.Who.Last).Trim());
+            string number = known && !_scorerPreviewMode ? ScorerShirt(helper, _scorerTheirs) : null;
+            left.Role.text = (_scorerTheirs ? "상대 득점" : "득점") + (string.IsNullOrEmpty(v.MomentNo) ? "" : "  #" + v.MomentNo);
+            left.Name.text = string.Equals(scorer, _scorerActiveName, StringComparison.OrdinalIgnoreCase)
+                ? _scorerActiveName : scorer;
+            left.Record.text = Record(goal, "골", seasonGoals > 0 ? "시즌 " + FjCount(seasonGoals, "골")
+                : today > 0 ? "오늘 " + FjCount(today, "골") : "");
+            right.Role.text = "도움" + (number == null ? "" : "  #" + number);
+            if (known && !string.IsNullOrEmpty(_scorerMoment?.AssistTag))
+                right.Role.text += " · " + FjPlain(_scorerMoment.AssistTag);
+            right.Name.text = known ? helper : "확인 중";
+            right.Record.text = known ? Record(assist, "도움", FjAssistText(card.Ast, true).TrimStart(' ', '·'))
+                : "확인되면 여기에 표시해요.";
+        }
+
+        private static void LayoutGoalPair(ScorerFjView v, float w, float head, float rowH, float k, float floor)
+        {
+            float photoW = Mathf.Min(101 * k, rowH);
+            R3CardRect(v.Body, 0, head, photoW, rowH);
+            v.Portrait.style.width = photoW;
+            v.Portrait.style.marginBottom = v.PhotoBox.style.marginRight = 0;
+            v.PhotoBox.style.width = v.PhotoBox.style.height = photoW - 10 * k;
+            for (int i = 0; i < 2; i++)
+            {
+                var slot = v.Pair.Slots[i];
+                float left = i == 0 ? photoW : w * .5f;
+                float width = (i == 0 ? w * .5f : w) - left;
+                R3CardRect(slot.Box, left, head, width, rowH);
+                float pad = 11 * k, lineW = width - 2 * pad - 1;
+                void Place(Label label, float top, float height, float size)
+                {
+                    R3CardRect(label, pad, top * rowH, lineW, height * rowH);
+                    R3FitText(label, size * k, floor, lineW, R3Em(label.text));
+                }
+                Place(slot.Role, .02f, .29f, 17);
+                Place(slot.Name, .29f, .38f, 26);
+                Place(slot.Record, .66f, .31f, 19);
+            }
+        }
+
         private static void LayoutR3Card(ScorerFjView v, float w, float h, float x, float y, float k, float floor, float head)
         {
             bool desk = v.Style == "b", night = v.Style == "c";
@@ -310,6 +403,31 @@ namespace SeasonReview
                 new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
             v.Comp.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);   // comp-fit-v1
             v.Shirt.style.height = 28 * k;
+
+            if (v.Pair != null)
+            {
+                bool paired = v.Pair.Active;
+                foreach (var slot in v.Pair.Slots) SetScorerDisplay(slot.Box, paired);
+                SetScorerDisplay(v.Metrics, !paired && v.SeasonVisible);
+                SetScorerDisplay(v.BigTotal, !paired && v.HasSeasonCount);
+                SetScorerDisplay(v.Hero, !paired);
+                SetScorerDisplay(v.Detail, !paired);
+                if (paired)
+                {
+                    float chart = lower ? R3PlotH(v.Style) * y : 0;
+                    LayoutGoalPair(v, w, head, middle - chart, k, floor * (13f / 12f));
+                    R3CardRect(v.Strip, 0, h - strip, w, strip);
+                    foreach (var chip in v.Chips) chip.style.height = 28 * k;
+                    SetScorerDisplay(v.Strip, strip > 0);
+                    SetScorerDisplay(v.Graphs, lower);
+                    if (lower)
+                    {
+                        R3CardRect(v.Graphs, 0, h - strip - chart, w, chart);
+                        LayoutR3Plots(v, w, chart, k, floor);
+                    }
+                    return;
+                }
+            }
 
             float ruleGap = press ? 2 * k : 0;
             R3CardRect(v.Body, 0, head + ruleGap, contentW, contentH - ruleGap);
@@ -410,7 +528,7 @@ namespace SeasonReview
 
         private static void LayoutR3Plots(ScorerFjView v, float w, float h, float k, float floor)
         {
-            bool night = v.Style == "c", desk = v.Style == "b", facts = v.FactCount != 0;
+            bool night = v.Style == "c" && v.Pair?.Active != true, desk = v.Style == "b", facts = v.FactCount != 0;
             float gap = Mathf.Max(1f, k);
             h -= gap;
             bool thin = facts && v.PlotCount == 1;

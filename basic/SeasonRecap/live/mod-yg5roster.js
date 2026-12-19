@@ -4,8 +4,11 @@
   const grade=p=>p.apps>0&&p.rating>0&&p.rating<=10 ? (+p.rating).toFixed(2):'—';
   const chosen=root=>root.querySelector('.yd-person[aria-pressed=true]');
   const reveal=root=>chosen(root)?.scrollIntoView({block:'nearest'});
-  function click(root,b,a) {
+  let current=[],caption='',byContract=false,selected;
+  function click(root,b,a,target) {
     if(a.pick){
+      const cell=target?.closest('.yd-person>span');
+      selected=cell?{id:a.pick,contract:cell===b.lastElementChild?true:cell===b.firstElementChild?byContract:false}:null;
       pick(a.pick);
       const focus=document.activeElement===b;
       redraw();
@@ -13,7 +16,9 @@
       reveal(root);
     } else if(a.detail){
       const p=rows(Y.state.data.squad).find(x=>id(x)===a.detail);
-      if(p)Y.openPlayer({name:p.name,id:p.id,row:p,chosen:true});
+      const tab=Number(selected?.id===a.detail?selected.contract:byContract);
+      const order=current.map(x=>JSON.stringify([String(x.id??''),x.name]));
+      if(p)Y.openPlayer({name:p.name,id:p.id,row:p,chosen:true,walk:{order,title:caption,tab}});
     }
   }
   function performance(d,p,ps) {
@@ -54,6 +59,8 @@
     const labels={apps:'출전 많은 순',rating:'평점 높은 순',goals:'득점 많은 순',points:'공격 P 높은 순',minutes:'출전 시간순',contract:'계약 만료순'};
     const sort='<select aria-label="명단 정렬" class="yd-sort">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'"'+(order===k?' selected':'')+'>'+v+'</option>').join('')+'</select>';
     const sorted=ps.slice().sort((a,b)=>val(b)-val(a)||(+b.apps||0)-(+a.apps||0)||points(b)-points(a));
+    if(caption!==labels[order])selected=null;
+    caption=labels[order];current=sorted;byContract=order==='contract';
     const p=ps.find(x=>id(x)===choice)||sorted[0];
     const max=Math.max(1,...ps.map(x=>num(x.minutes)||0));
     const head=['선수','위치','나이','출전','골','도움','출전 시간','평점','계약 만료'];

@@ -223,3 +223,54 @@ body.v6 .mon-ov.pf-on > .mon-box.pf > .pf-grip { background: var(--mon-rule); }
 .mon-xi .bx-note, .mon-xi .bx-src, .mon-xi .mx-p .mx-t small, .mon-xi .mx-p .mx-ga, .mon-xi .mx-p .mx-ga u, .mon-xi .mx-p .mx-pos { font-size: 11px; }
 .mon-xi .mx-t b { max-width: 98px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mon-xi .mx-r:not(.t-star) { color: #fff; background: #175734; } .mon-xi .mx-r.t-o { background: #864500; } .mon-xi .mx-r.t-r { background: #a83127; } .mon-xi .mx-r.t-n { background: #39475a; }
+
+/* Monthly comparison uses this report's frame, focus loop and theme. */
+.mon-box .mon-rated h4 { flex-wrap: wrap; }
+.mon-box [data-moncmp], .mon-cmp [data-monreturn] {
+  color: var(--i-gold,var(--st-key,var(--mon-gold))); background: var(--mon-bg); font-size: 13px; font-weight: 750;
+  border: 1px solid color-mix(in srgb,currentColor 48%,transparent); padding: 5px 9px; border-radius: var(--r,5px);
+}
+.mon-ov .mon-box.mon-comparing { width: min(100%,clamp(844px,62vw,1190px)); max-width: 100%; }
+.mon-box.mon-comparing > :not(.mon-cmp,.pf-grip) { display: none !important; }
+.mon-box .mon-cmp {
+  --mc-key: var(--i-gold,var(--st-key,var(--mon-gold))); --mc-rule: var(--i-rule,var(--mon-rule));
+  flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1.15em;
+  background: var(--i-paper,none); font-size: clamp(13px,.88vw,18px); border-top: 2px solid var(--mc-key);
+}
+.mon-cmp .mc-title, .mon-cmp .mc-help { display: flex; gap: .75em; align-items: center; flex-wrap: wrap; }
+.mon-cmp .mc-title { padding-bottom: 1em; color: var(--mc-key); border-bottom: 1px solid var(--i-edge,var(--mc-rule)); font-weight: 750; }
+.mc-title > div { flex: 1; }
+.mon-box .mon-cmp h2 { font-family: var(--i-serif,inherit); margin: .25em 0 0; font-size: 1.55em; color: var(--mon-ink); }
+.mc-title > span { background: color-mix(in srgb,currentColor 10%,transparent); border: 1px solid var(--i-edge,var(--mc-rule)); padding: .35em .6em; }
+.mon-cmp [data-monreturn] { font: inherit; color: var(--mon-ink); padding: .25em .55em; }
+.mon-cmp .mc-stats { margin: 1em 0; display: grid; grid-template-columns: 1.26fr 1fr 1fr 1fr; gap: .8em; }
+.mc-stats > div {
+  display: grid; align-content: center; gap: .35em; padding: 1em; min-width: 0; min-height: 6.5em;
+  background: var(--mon-card); border: 1px solid var(--mc-rule); border-radius: var(--r,6px); color: var(--mon-dim); font-weight: 700;
+}
+.mc-stats > div:first-child { background: var(--i-land,linear-gradient(125deg,color-mix(in srgb,var(--mc-key) 10%,var(--mon-bg)),var(--mon-card))); color: var(--mc-key); }
+.mc-stats strong { color: var(--mon-ink); font-size: 1.7em; font-family: var(--i-serif,inherit); }
+.mc-stats > div:first-child strong { font-size: 1.45em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-stats > div:nth-child(3) strong, .mon-cmp td:nth-child(5) b { color: var(--mc-key); }
+.mon-cmp .mc-up { color: var(--i-jade,color-mix(in srgb,var(--mon-green) 65%,var(--mon-ink))); }
+.mon-cmp .mc-down { color: var(--i-red,color-mix(in srgb,var(--mon-red) 65%,var(--mon-ink))); }
+.mon-cmp .mc-scroll { overflow-x: auto; }
+.mon-cmp table { width: 100%; min-width: 630px; table-layout: fixed; border-collapse: collapse; font: inherit; color: inherit; }
+.mon-cmp table :is(th,td) { position: static; background: transparent; color: inherit; padding: .58em .55em; white-space: nowrap; text-align: right; font: inherit; font-weight: 600; }
+.mon-cmp table th { color: var(--mon-dim); }
+.mon-cmp th:is(:nth-child(2),:nth-child(4)) { width: 21%; }
+.mon-cmp th:is(:nth-child(3),:nth-child(5),:last-child) { width: 11%; }
+.mon-cmp table :is(th,td):first-child { text-align: left; }
+.mon-cmp tbody tr { border-top: 1px solid var(--mc-rule); cursor: pointer; }
+.mon-cmp tbody td button {
+  display: block; width: 100%; font: inherit; overflow: hidden; text-overflow: ellipsis; color: inherit;
+  background: none; box-shadow: none; border: none; padding: 0; margin: 0; text-align: left; white-space: nowrap;
+}
+.mon-cmp tbody tr:hover td { background: var(--mon-card); }
+.mon-cmp tbody tr.mc-active td { background: color-mix(in srgb,var(--mc-key) 13%,var(--mon-bg)); }
+.mon-cmp tbody tr.mc-active td:first-child { box-shadow: inset 3px 0 var(--mc-key); color: var(--mc-key); }
+.mon-cmp .mc-help { justify-content: space-between; margin-top: 1em; color: var(--mon-dim); }
+@media (max-width: 730px) {
+  .mon-cmp .mc-stats { grid-template-columns: 1.26fr 1fr; }
+  .mon-cmp .mc-title > span { display: none; }
+}

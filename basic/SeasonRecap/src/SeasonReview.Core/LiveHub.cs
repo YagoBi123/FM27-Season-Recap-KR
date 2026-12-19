@@ -1399,7 +1399,7 @@ namespace SeasonReview
             public List<Line> players = new();
         }
 
-        internal sealed class Line { public string name; public long? id; public int apps, goals, assists, minutes; public double? rating; }
+        internal sealed class Line { public string name; public long? id; public int apps, goals, assists, minutes; public double? rating; public string source; }
 
         private static string KeyOf(PlayerSeason p) => p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? p.Name ?? "";
 
@@ -1484,7 +1484,8 @@ namespace SeasonReview
                             // the season average. Keep the legacy dashboard fallback only there.
                             // A recap never presents the season rating as a monthly result.
                             int others = after.Apps - apps;
-                            if (monthRating != null && (monthRating > 10 || sum > after.RatingSum - 3.0 * others + 0.05))
+                            bool useSeason = monthRating != null && (monthRating > 10 || sum > after.RatingSum - 3.0 * others + 0.05);
+                            if (useSeason)
                                 monthRating = !strict && after.Apps > 0 && after.RatingSum > 0
                                     ? Math.Round(after.RatingSum / after.Apps, 2) : null;
                             if (strict && (before.Apps > 0 && before.RatingSum <= 0 || sum > apps * 10 || !double.IsFinite(sum)))
@@ -1495,6 +1496,7 @@ namespace SeasonReview
                                 goals = Math.Max(0, after.Goals - (before?.Goals ?? 0)), assists = Math.Max(0, after.Assists - (before?.Assists ?? 0)),
                                 minutes = Math.Max(0, after.Minutes - (before?.Minutes ?? 0)),
                                 rating = monthRating,
+                                source = useSeason && monthRating != null ? "season" : null, // Exclude substituted ratings from month-to-month comparisons.
                             });
                         }
                         // Preserve a completed quiet month in the panel navigator even if no

@@ -818,8 +818,8 @@
       try { fixMonths(d); } catch (e) { }
       state.data = d; state.version = d.version;
       if (UISK.wait7 && (!d.club || d.archive || state.mode === 'report')) uiSkinApply();
-      // cc-save-v1 (PC 12-11: after switching saves the 홈 비서 '새 이야기 N개' kept the old save's stories for 60 s+): another save
-      // (career) = the 비서's waiting notices of the old one go at once; the new save's talks come from its own log
+      window.YG?.mods?.matchquiet?.update(d);
+      // cc-save-v1: clear pending notices when the career changes.
       try { if (prev && careerKey(prev, 'cc') !== careerKey(d, 'cc')) { clearTimeout(ccToast.t); ccToast.w = 0; [].forEach.call(document.querySelectorAll('.toast.cc-t, .toast.co-note'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new'); } } catch (e) { }
       if (!isMini) try { v6SideCards(d); } catch (e) { diagNote('side ' + e); }
       try { gameAutoTick(prev, d); } catch (e) { }
@@ -3775,26 +3775,30 @@
     if (!p) { closePlayer(); toast('👤', '선수단에서 이 선수를 찾을 수 없어요', ''); return; }
     if (noteId && !pdLinkNote(d, noteId, p, ref.chosen)) return;
     var pw2Folds = ref === state.player && ref.pw2Folds;
+    const id = pdUid(p.id), sp = state.player = { name: p.name, id, owner, row: id ? null : p };
+    if (ref.walk) {
+      sp.walk=ref.walk;
+      loadMod('rosterwalk',()=>{if(sp===state.player) YG.mods.rosterwalk.mount(sp,p,closePlayer)},
+        ()=>{if(sp===state.player){delete sp.walk; openPlayer(sp)}});
+      return;
+    }
     var shared = false, label = cleanName(p.name);
-    state.player = { name: p.name, id: pdUid(p.id), owner: owner, row: pdUid(p.id) ? null : p };
-    if (pw2Folds) state.player.pw2Folds = pw2Folds;
+    if (pw2Folds) sp.pw2Folds = pw2Folds;
     var same = players.filter(function (x) { if (x !== p && cleanName(x.name) === label) shared = true; return x.stats && !!x.keeper === !!p.keeper; });
-    // dash-v1 board (merged with r2g P3: state.player is an object now)
     var board = '', want = (!state.pdTab || state.pdTab === 'profile') && !matchOnNow();
     if (want && window.YG.dash) board = modPiece('dash', 'profile', [d, p, modPiece('yu5', 'player', [d, p, statCats, statValue, statText])]);   // yu5-player-v1
-    else if (want) loadMod('dash', function () {
-      var sp = state.player;
-      if (window.YG.dash && !$('drawer').hidden && sp && sp.owner === owner && sp.name === p.name && (!sp.id || sp.id === pdUid(p.id)) && (!state.pdTab || state.pdTab === 'profile') && !matchOnNow()) openPlayer({ name: p.name, id: p.id, row: p });
+    else if (want) loadMod('dash', () => {
+      if (YG.dash && sp === state.player && !$('drawer').hidden && (!state.pdTab || state.pdTab === 'profile') && !matchOnNow()) openPlayer(sp);
     });
-    if (board) board = board.split('data-cmpadd="' + esc(p.name) + '"').join('data-cmpadd="' + esc(scId(p)) + '"' + (shared && !pdUid(p.id) ? ' disabled' : ''));
-    var avg = same.length >= 3 ? [0, 1, 2, 3, 4, 5].map(function (k) { return Math.round(same.reduce(function (a, x) { return a + x.stats[k]; }, 0) / same.length); }) : null;
-    var rated = players.filter(function (x) { return x.apps >= 3 && x.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; });
-    var rank = rated.indexOf(p) + 1;
+    const cmp = 'data-cmpadd="' + esc(scId(p)) + '"' + (shared && !id ? ' disabled' : '');
+    if (board) board = board.split('data-cmpadd="' + esc(p.name) + '"').join(cmp);
+    const avg = same.length >= 3 ? [0,1,2,3,4,5].map(k => Math.round(same.reduce((a,x) => a + x.stats[k],0) / same.length)) : null;
+    const rank = players.filter(x => x.apps >= 3 && x.rating > 0).sort((a,b) => b.rating - a.rating).indexOf(p) + 1;
     var m = p.minutes || 0;
     function cell(label, value) { return '<div><span>' + label + '</span><b>' + value + '</b></div>'; }
     var html = '<button class="ghost close" id="drawerClose" type="button" aria-label="닫기">✕</button>'
       + (board ? '' : '<div class="pd-head">' + faceHtml(p.id, p.name, 'pd-face', 'me') + '<div><h2>' + esc(p.name) + '</h2><p>' + [p.number != null ? '#' + p.number : '', p.pos || '', p.age ? p.age + '세' : ''].filter(Boolean).map(esc).join(' · ')
-      + (p.injured ? ' <span class="tag inj">부상</span>' : '') + '</p><button type="button" class="ghost sm cmp-add2" data-cmpadd="' + esc(scId(p)) + '"' + (shared && !pdUid(p.id) ? ' disabled' : '') + ' title="다른 팀 선수나 우리 선수와 나란히 비교해요">⚖️ 비교에 담기</button></div><div class="pd-rt">' + rtChip(p.rating, true) + '<span>' + pdRankLabel(players, p, rank) + '</span></div></div>');
+      + (p.injured ? ' <span class="tag inj">부상</span>' : '') + '</p><button type="button" class="ghost sm cmp-add2" ' + cmp + ' title="다른 팀 선수나 우리 선수와 나란히 비교해요">⚖️ 비교에 담기</button></div><div class="pd-rt">' + rtChip(p.rating, true) + '<span>' + pdRankLabel(players, p, rank) + '</span></div></div>');
     html += modPiece('potm', 'chip', [d, p]);
     var sec = { profile: '', match: '', stats: '', career: '' };
     if (board) sec.profile = board;
@@ -3821,15 +3825,13 @@
     $('drawer').hidden = false;
     $('drawerClose').onclick = closePlayer;
     if (cur === 'profile') gfx61Visit('player');
-    // pw2: leave the old drawer intact until the first profile is ready. A queued load
-    // belongs to exactly this render, including when two players have the same name.
+    // Only mount the pending profile on its own render.
     if (board && !matchOnNow()) {
-      var pw2Player = state.player;
-      pw2Player.pw2Folds = pw2Folds || {};
+      sp.pw2Folds = pw2Folds || {};
       loadMod('pw2', function () {
         var api = window.YG.mods.pw2;
-        if (!api || state.player !== pw2Player || state.data !== d || $('drawer').hidden || matchOnNow()) return;
-        try { api.mount($('drawerCard'), d, p, shared, pw2Player.pw2Folds); } catch (e) { modDiag('pw2', e); }
+        if (!api || state.player !== sp || state.data !== d || $('drawer').hidden || matchOnNow()) return;
+        try { api.mount($('drawerCard'), d, p, shared, sp.pw2Folds); } catch (e) { modDiag('pw2', e); }
       });
     }
   }
@@ -4271,18 +4273,15 @@
   }
   function fixMonths(d) {
     const by={}, key=p=>pdUid(p.id)+'|'+cleanName(p.name);
-    for (const p of d.squad||[]) {
-      const k=key(p);
-      by[k]=k in by ? null : p;
-    }
+    for(const p of d.squad||[]){const k=key(p); by[k]=k in by?null:p;}
     for (const m of d.months||[]) {
       if (m.season&&m.season!==d.season || m.club&&m.club!==d.club) continue;
       for (const x of m.players||[]) if (x?.rating) {
         const p=by[key(x)], n=x.apps||0;
-        if (!p?.rating || !p.apps || n>p.apps) {
-          if (x.rating>10) x.rating=null;
-        } else if (x.rating>10 || x.rating*n>p.rating*p.apps-3*(p.apps-n)+.05)
-          x.rating=Math.round(p.rating*100)/100;
+        if(!p?.rating||!p.apps||n>p.apps){if(x.rating>10)x.rating=null;}
+        else if(x.rating>10||x.rating*n>p.rating*p.apps-3*(p.apps-n)+.05){
+          x.rating=Math.round(p.rating*100)/100; x.source='season';
+        }
       }
     }
   }
@@ -4915,7 +4914,7 @@
   }
   function toastOn(view) {
     if (view === false) return true;
-    if (!popOn('toast')) return false;
+    if (!popOn('toast') || window.YG?.mods?.matchquiet?.muted(view)) return false;
     if (toastInboxOnly(view)) return false;   // z6-v1: under 6 클럽하우스 notices wait in 🔔 알림 only — no corner card over the page
     var m = { market: 't-market', cards: 't-cards', club: 't-club', fans: 't-fans' }[view];
     return m ? popOn(m) : true;
@@ -16666,12 +16665,13 @@
     if (lts && state.data) { state.ltSort = lts.getAttribute('data-ltsort'); renderMarket(state.data); return; }
     var ex = e.target.closest ? e.target.closest('[data-export]') : null;
     if (ex && state.data) { exportView(ex.getAttribute('data-export')); return; }
-    var t = e.target.closest ? e.target.closest('[data-pid]') : null;
+    var t = e.target.closest?.('[data-pid]');
     if (t && state.data) {
-      var memo = t.closest('[data-note]'), ref = { name: t.getAttribute('data-pid'), id: t.getAttribute('data-puid') };
-      openPlayer(ref, memo && memo.getAttribute('data-note')); return;
+      const ref = {name:t.dataset.pid, id:t.dataset.puid};
+      if (t.matches('table.squad tr')) ref.walk = {row:t, col:e.target.closest('td')?.cellIndex};
+      openPlayer(ref, t.closest('[data-note]')?.dataset.note); return;
     }
-    if (e.target === $('drawer')) { state.player = null; closePlayer(); }
+    if (e.target === $('drawer')) closePlayer();
   });
   document.addEventListener('submit', function (e) {
     var f = e.target; if (!f || !state.data) return;
@@ -16688,7 +16688,7 @@
       diaryAdd(state.data, { id: 'own:' + noteId(), kind: 'own', icon: '✏️', title: t.value.trim().slice(0, 300) }); t.value = ''; renderDiary(state.data);
     }
   });
-  // esc-top-v1 (PC 12-05: Esc closed the matchday card under the open player drawer): the drawer is the top-most thing when open, so Esc closes it alone.
+  // Esc closes the top drawer first.
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !e.shiftKey && !$('drawer').hidden && !(PMS && PMS.box.isConnected)) { e.preventDefault(); e.stopImmediatePropagation(); state.player = null; closePlayer(); } }, true);
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (e.shiftKey) { e.preventDefault(); popCloseAll(); return; } var x = document.querySelector('.celebrate .cb-x'); if (x) x.click(); });
   // When notices pile up (a match's result, its card pack, a data card, coach notes, toasts), one button closes them

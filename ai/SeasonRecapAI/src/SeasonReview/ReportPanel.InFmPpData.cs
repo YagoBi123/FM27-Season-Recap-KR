@@ -61,6 +61,7 @@ namespace SeasonReview
                 internal float Value;
             }
             private readonly RowText[] _text = new RowText[24];
+            internal PpSummaryInputs FollowInputs(int i) => _text[i].Inputs;
 
             internal PpData()
             {
@@ -98,6 +99,7 @@ namespace SeasonReview
             {
                 _extras.Begin();
                 Detail.date = d.date; Detail.time = d.time; Detail.done = d.done;
+                Detail.live = d.live; Detail.playing = d.playing; Detail.overview = d.overview; Detail.replay = d.replay;
                 Detail.cs = d.cs; Detail.lcs = d.lcs;
                 Detail.TickSeen = d.TickSeen; Detail.ConditionSeen = d.ConditionSeen; Detail.RatingSeen = d.RatingSeen;
                 Detail.HomePrimary = d.HomePrimary; Detail.AwayPrimary = d.AwayPrimary;

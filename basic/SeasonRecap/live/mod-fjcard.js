@@ -1130,6 +1130,7 @@
     return card;
   }
   function goal(d,sh) {
+    if (sh?.var) return null;  // A revoked goal must not reuse a frozen frame.
     const card=goalModel(d,sh);
     if (!card) return null;
     const m=fjMatch(d,sh), score=card.score, rank=card.rank;
@@ -1203,6 +1204,19 @@ ${fieldShirt}::after {
 .f7 .fjc-bt button:hover{background:#536171}
 .f7 .fjc-bt:not(:hover):not(:focus-within) button:not([data-fjx]):not([data-fjsz]){opacity:0}
 .f7body{height:70px}.f7[data-state=race] .f7body{height:84px}
+.f7duo{height:100%;flex:1;display:grid;grid-template-columns:1fr 1fr;align-content:center}
+.f7duo>div{display:grid;gap:2px;padding:0 11px}
+.f7duo>div+div{border-left:var(--edge)}
+.f7duo header,.f7duo aside,.f7duo aside span{display:flex;align-items:center;gap:8px}
+.f7duo header{overflow:hidden;font:inherit;background:none;border:0;padding:0;color:inherit}
+.f7duo header b{flex:none;color:var(--gold)}
+.f7duo>div+div header b{color:#9dd5bc}
+.f7duo header strong{font-size:18px}
+.f7duo .f7clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f7duo aside{grid-column:1/-1;margin:5px 11px 0;padding-top:4px;border-top:var(--edge);font-size:13px;color:var(--mist)}
+.f7duo aside span{flex:1;justify-content:center}
+.f7duo aside b{flex:none;color:var(--gold)}
+.f7duo aside span+span{border-left:var(--edge)}
 .f7photo{position:relative;flex:0 0 84px;height:100%;background:var(--tc);overflow:hidden}
 .f7photo .f7face{display:block;width:100%;height:100%;padding:0 4px;object-fit:cover;object-position:50% 20%;font-size:32px;font-weight:900;color:#fff}
 .f7 .f7main{flex:1;padding:0 13px;display:grid;gap:4px;align-content:center;height:100%}
@@ -1357,6 +1371,40 @@ ${fieldSet} .f7.fjc {
       (x.side?'<small>'+esc(x.side)+'</small>':'')+'</div>';
   }
 
+  // top10-04: the existing R7 model has already scoped and matched each
+  // board. Never reuse the scorer's assist rank for an unconfirmed helper.
+  function r7Pair(card,sh,d,race) {
+    const {rank:r,ast:a,who:w}=card;
+    if (!r || r.cup) return '';
+    const scorer=cn(sh.fjIn.who) || cn(w.first+' '+w.last);
+    const helper=fjAssistName(a?.name);
+    const valid=t=>t?.v>0 && /^=?[1-9]\d*$/.test(t.rk);
+    const one=(rows,flag)=>{
+      const hits=list(rows).filter(t=>t?.[flag]);
+      return hits.length===1 && valid(hits[0])?hits[0]:null;
+    };
+    const g=one(r.g,'me'), h=helper?one(r.a,'as'):null;
+    if (!g && !h) return '';
+    const rank=t=>String(t.rk).replace('=','공동 ')+'위';
+    const tile=(who,isAssist,row)=>{
+      const no=who && shirtNo(d,sh,who);
+      const role=(isAssist?'도움':'득점')+(no?'  #'+no:'');
+      const name=!who?'확인 중':fjUnits(who)>19?fjHelper(who):who;
+      const fallback=!who?'확인되면 여기에 표시해요.':isAssist?
+        (a.line?.find(x=>/^시즌 \d+도움$/.test(x.t))?.t || a.today || ''):card.wm>0?'시즌 '+card.wm+'골':'';
+      const stat=row?(row.lb?'시즌 ':'리그 ')+row.v+(isAssist?'도움':'골')+' · '+rank(row):fallback;
+      const tag=who && isAssist && card.moment?.assistTag;
+      return '<div><header><b>'+role+'</b><strong class="f7clip" title="'+esc(who)+'">'+esc(name)+'</strong></header>'+
+        '<span class="f7clip">'+esc(stat)+(tag?' <b class="f7astMoment">'+esc(tag)+'</b>':'')+'</span></div>';
+    };
+    // Keep the public scoring leaders alongside the selected pair. A whole-
+    // season fallback is never compared with league-only totals.
+    const leaders=race && g && !g.lb?list(r.g).filter(t=>valid(t)&&!t.lb).slice(0,3):[];
+    const raceLine=leaders.length?'<aside>리그 득점'+leaders.map(t=>'<span><b>'+rank(t)+'</b><i class="f7clip">'+
+      esc(ln(t.n))+'</i><b>'+esc(t.v)+'골</b></span>').join('')+'</aside>':'';
+    return '<div class="f7duo">'+tile(scorer,false,g)+tile(helper,true,h)+raceLine+'</div>';
+  }
+
   function r7Html(card,sh,state,d) {
     if (!sh.photo) sh = {...sh, shirtNo:shirtNo(d,sh,sh.fjIn.who)};
     r7Style();
@@ -1414,8 +1462,9 @@ ${fieldSet} .f7.fjc {
     const assist=a?`<div class="f7ast${units(display)>12?' f7long':''}"><span>도움</span><b class="${units(display)>18?'f7tight':''}" title="${esc(a.name)}">${esc(display)}</b>${assistNote}</div>`:'<div aria-hidden="true"></div>';
     const details=[arMine,g.onTarget!=null?'유효 슈팅 '+g.onTarget+'회':'',team?'팀 득점 '+team:''].filter(Boolean).slice(0,2);
     const more=!a&&details.length?`<div class="f7details">${esc(details.join('　·　'))}</div>`:assist;
+    const paired=cup?'':r7Pair(card,sh,d,race);
     const body=`<div class="f7body"><div class="f7photo">${portrait(sh,'f7face')}</div>`+
-      `<div class="f7main f7assistLine">${name}${more}<div class="f7summary">${summary}${event}</div></div>${race?ranking():totals()}</div>`;
+      (paired||`<div class="f7main f7assistLine">${name}${more}<div class="f7summary">${summary}${event}</div></div>${race?ranking():totals()}`)+'</div>';
     return `<div class="f7 fjc${card.moment?' f7special':''}" data-state="${state}"${card.moment?'':r7Intro(sh)} style="--tc:${tint};--wine:${wine}">${sm2Ribbon(card.moment)}${head}${body}${charts()}${controls}</div>`;
 
     function totals() {
