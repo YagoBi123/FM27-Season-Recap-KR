@@ -1,3 +1,17 @@
+/* Light shop themes retain the dark product stage, with pale margins around it. */
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-head .ys2-brand button,
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 :is(.ys2-sample-bar,.ys2-sample-bar .ys2-sample,.ys2-where,.ys2-where .ys2-hidden span) {color:#eff8ff!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-sample select {color:#eff8ff!important;background:#192b42!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-where strong {color:#83edd4!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-where .ys2-gold {color:#ffe09c!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ysl-cards .ys2-panel .ys2-btn[data-do=detail] {color:#184284!important;text-decoration:underline}
+html[data-theme=light][data-uiskin=season-pass] body.v6 #ys2 :is(.ysl-head h2,.ysl-head .ysl-note,.ysl>.ysl-note,.ys2-crumbs,.ys2-crumbs :is(button,b,svg)) {color:#153c35!important}
+html[data-uiskin=split-time][data-theme=light] body.v6 #ys2 :is(.ys2-filters button[aria-pressed=true],.ys2-badge.ys2-gold,.ys2-badge.ys2-mint) {color:#fff!important}
+html[data-uiskin=season-pass][data-theme=light] body.v6 #ys2 :is(.ys2-tabs button,.ys2-tabs button span,.ys2-filters .ys2-link,.ys2-title h1,.ys2-title h2,.ys2-title>span,.ys2-title .ys2-link,.ys2-mine>.ys2-scroll>.ys2-link,.ys2-mine>.ys2-scroll>.ys2-caption,.ys2-mine>.ys2-safe,.ys2-mine>.ys2-scroll>.ys2-note,.ys2-empty .ys2-note) {color:#153c35!important}
+html[data-uiskin=season-pass][data-theme=light] body.v6 #ys2 .ys2-tabs button[aria-pressed=true] {border-bottom-color:#815520!important}
+html[data-uiskin=season-pass][data-theme=light] body.v6 #ys2 .ys2-mine>.ys2-scroll>.ys2-btn {color:#fff!important}
+html[data-theme=light]:is([data-uiskin=split-time],[data-uiskin=season-pass]) body.v6 #ys2 .ys2-mine>.ys2-custom>small{color:#253e51!important}
+
 .sh-g>h5 .sh-alloff,#ysk-shop .sh-g>h5 .sh-alloff{margin-left:auto;flex:none;font-size:12px!important;font-weight:700;line-height:1;padding:6px 11px!important;min-height:0!important;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:inherit;cursor:pointer;white-space:nowrap}.sh-g>h5 .sh-alloff:hover{background:rgba(255,255,255,.16)}.sh-g>h5 .sh-alloff:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #ysk-shop{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);z-index:9000;display:flex;flex-direction:column;background:var(--panel,var(--uin8, #121826));color:var(--ink,var(--uin38, #e8edf5));border-left:1px solid var(--line,var(--uin13, #2a3346));box-shadow:-18px 0 48px rgba(0,0,0,.45);animation:shIn .22s ease-out}
 #ysk-shop.left{right:auto;left:0;border-left:0;border-right:1px solid var(--line,var(--uin13, #2a3346));box-shadow:18px 0 48px rgba(0,0,0,.45)}@keyframes shIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}

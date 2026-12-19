@@ -1,0 +1,24 @@
+html body.v6 :is(.cc-box .cc-kick,.cc-head small,.cc-box .cc-trust,.cc-box .cc-memb,.cc-foot small,.cc-chips button,.cc-memo-list small) {font-size:13px!important}
+/* Short desktop windows: let a long profile sit beside the conversation. */
+@media (min-width:1080px) and (max-height:840px){
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])){
+    display:grid;grid-template-columns:minmax(460px,1fr) minmax(0,1.05fr);
+    grid-template-rows:minmax(0,1fr) auto auto auto;width:min(1150px,96vw);height:min(720px,94vh);
+  }
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])) .cc-head{
+    grid-row:1/-1;grid-column:1;display:grid;grid-template-columns:auto 1fr auto;
+    gap:6px;padding:9px 14px;align-content:start;align-items:center;overflow-y:auto;max-height:none;border-right:1px solid var(--line);
+  }
+  body.v6 .cc-ov .cc-head:has(.cc-me-list:not([hidden]))>div{grid-row:2;grid-column:1/-1}
+  body.v6 .cc-ov .cc-head:has(.cc-me-list:not([hidden])) [data-ccset]{justify-self:end}
+  body.v6 .cc-ov .cc-head .cc-me-list{max-height:none;overflow:visible}
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden]))>:not(.cc-head){grid-column:2;min-width:0}
+  body.v6 .cc-ov .cc-head:has(.cc-me-list:not([hidden])) .co-av.big{width:40px;height:40px}
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])) .cc-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.v6 .cc-ov .cc-box:has(.cc-me-list:not([hidden])) .cc-chips button{white-space:normal;word-break:keep-all;padding:5px 3px}
+}
+/* Keep all nine suggested questions in view when the profile is folded. */
+@media (min-width:900px){
+  body.v6 .cc-ov .cc-box:not(:has(.cc-me-list:not([hidden]))) .cc-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;flex:none}
+  body.v6 .cc-ov .cc-box:not(:has(.cc-me-list:not([hidden]))) .cc-chips button{white-space:normal;word-break:keep-all;padding:4px 3px;min-width:0}
+}

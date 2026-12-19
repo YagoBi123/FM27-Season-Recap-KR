@@ -9,6 +9,7 @@
     pp:['선수 기록','pp'], fj:['득점 카드','fj'], goal:['골 장면','goal'],
     note:['경기 정보','gslive'], cap:['비서 자막','cap'], chat:['팬 채팅','on']
   }[kind], mini=kind==='mini', height=32;
+  const ck=kind==='ck',rep=kind==='rep',note=kind==='note',goal=kind==='goal';
   const el=id=>doc.getElementById(id),makeEl=t=>doc.createElement(t);
   const host=text=>{
     try {const w=W.chrome?.webview;if(w) {w.postMessage(text);return true;}} catch{}
@@ -16,6 +17,7 @@
   const shell=W.__y7Source;
   let enabled, folded, closed, covered, shown, pending;
   let bar, main, resize, watch, base='', dim='', cursor, pos, wake, fan, lock=false, serial=0;
+  const find=s=>main?.querySelector(s);
   const held=()=>!!(enabled&&(folded||closed||covered||doc.hidden));
   function unblock() {
     if(held()) return;
@@ -34,14 +36,14 @@
 
   function spot() {
     if(!main||!pos)return;
-    const w=bar.offsetWidth||200, h=(folded?0:(kind==='goal'?main.querySelector('.gw')?.offsetHeight||0:kind==='note'?main.getBoundingClientRect().height:main.offsetHeight))+height;
+    const w=bar.offsetWidth||200, h=(folded?0:(goal?find('.gw')?.offsetHeight||0:note?main.getBoundingClientRect().height:main.offsetHeight))+height;
     const x=Math.max(0,Math.min(innerWidth-w,pos.x))-bar.offsetLeft, y=Math.max(0,Math.min(innerHeight-h,pos.y))-bar.offsetTop;
     style.setProperty('--y7-x',Math.round(x)+'px');style.setProperty('--y7-y',Math.round(y)+'px');
   }
   function size(w) {
     if(!bar||!enabled) return;
-    if(kind==='note' && main) w=main.getBoundingClientRect().width||w;
-    const card=kind==='goal' ? main?.querySelector('.gw') : null;
+    if(note && main) w=main.getBoundingClientRect().width||w;
+    const card=goal ? find('.gw') : null;
     const px=mini?'100%':(folded?202:Math.max(202,Math.ceil(w||card?.offsetWidth||main?.offsetWidth||202)))+'px';
     if(!mini) {
       const x=(folded?0:Math.max(0,(main?.offsetLeft||0)+(card?.offsetLeft||0)))+'px';
@@ -50,12 +52,12 @@
     if(bar.style.width!==px) bar.style.width=px;
     spot();
   }
-  const stock=!shell&&kind==='goal';
+  const stock=!shell&&goal;
   function fit(){
     if(!enabled||held()||!main)return;
     size();
     if(shell||mini)return;
-    const c=stock?main.querySelector('.gw')||main.firstElementChild:main;
+    const c=stock?find('.gw')||main.firstElementChild:main;
     const up=!!(main.childElementCount&&c?.offsetHeight&&!cls.contains('ov-rest'));
     if(stock){
       const msg=up?'ov:show:'+c.offsetWidth+'x'+c.offsetHeight:'';
@@ -95,9 +97,7 @@
     if(text==='ov:hide') {
       if(folded) return null;
       pending=false; serial++; ready(false);
-      if(kind==='ck') {
-        try {localStorage.setItem('yagobi.yg5.ckdone',String(Date.now()));} catch{}
-      }
+      if(ck) ckDone();
     }
     return text;
   }
@@ -126,41 +126,48 @@
       if(!mini&&dim&&last===serial) {if(held()) pending=true; else send(dim);}
     }
   }
+  function ckDone() {
+    try {localStorage.setItem('yagobi.yg5.ckdone',String(Date.now()));} catch{}
+  }
+  function hide(done) {
+    closed=true;cls.add('y7-closed');ready(false);
+    if(done&&W.YG?.state?.ovMove) host('ov:movedone');
+    send('ov:hide');
+  }
   function leave() {
     if(mini) {if(!host('mini:off')) el('miniBack')?.click(); return;}
     if(folded) fold(false);
     const Y=W.YG;
-    if(kind==='rep') {
-      const old=main?.querySelector('[data-ht="close"]');
-      if(old) {old.click();closed=true;cls.add('y7-closed');ready(false);send('ov:hide');return;}
+    if(rep) {
+      const old=find('[data-ht="close"]');
+      if(old) {old.click();return hide();}
     }
-    if(kind==='ck'&&Y?.mods?.ovck?.isOpen()) {
+    if(ck&&Y?.mods?.ovck?.isOpen()) {
       Y.mods.ovck.close();shell?.paint();
-      if(!main?.querySelector('.ovk-pill')) {
-        closed=true;cls.add('y7-closed');ready(false);send('ov:hide');
-        try {localStorage.setItem('yagobi.yg5.ckdone',String(Date.now()));} catch{}
-      }
+      if(!find('.ovk-pill')) {hide();ckDone();}
       return;
     }
-    if(Y?.ovck?.set&&key!=='all') Y.ovck.set(kind==='note'?'gstrip':key,false);
-    else if(kind==='ck') Y?.ovck?.set('ck',false);
-    else if(kind==='rep') {
+    if(Y?.ovck?.set&&key!=='all') Y.ovck.set(note?'gstrip':key,false);
+    else if(ck) Y?.ovck?.set('ck',false);
+    else if(rep) {
       try {const data=JSON.parse(localStorage.getItem('yagobi.htrep')||'null');
         if(data?.id)localStorage.setItem('yagobi.htrep.close',data.id+'|'+Date.now());} catch{}
     }
-    closed=true;cls.add('y7-closed');ready(false);
-    if(W.YG?.state?.ovMove) host('ov:movedone');
-    send('ov:hide');
+    hide(true);
   }
   function miniPlace(x,y) {
     if(!mini||!enabled||!Number.isInteger(x)||!Number.isInteger(y)) return;
     try { localStorage.setItem('yagobi.yg5.miniplace',JSON.stringify([x,y])); } catch{}
   }
+  function group(id,label) {
+    const box=makeEl('div');box.id=id;box.setAttribute('role','group');box.setAttribute('aria-label',label);
+    return box;
+  }
   function options() {
     if(folded) fold(false);
     if(mini) {
       const old=el('y7MiniOptions'); if(old) {old.remove();return;}
-      const box=makeEl('div');box.id='y7MiniOptions';box.setAttribute('role','group');box.setAttribute('aria-label','미니 빠른 설정');
+      const box=group('y7MiniOptions','미니 빠른 설정');
       for (const [id,text] of [['miniSize','크기'],['miniOp','진하기'],['miniAuto','자동 숨김'],['miniBell','알림']]) {
         if(!el(id)) continue;
         const btn=makeEl('button');btn.type='button';btn.textContent=text;
@@ -168,11 +175,11 @@
       }
       if(box.childElementCount) doc.body.append(box);return;
     }
-    if(kind==='ck') {
-      const pill=main?.querySelector('[data-ovkopen]');
+    if(ck) {
+      const pill=find('[data-ovkopen]');
       if(pill&&!W.YG?.mods?.ovck?.isOpen()) {pill.click();return;}
     }
-    if(kind==='ck'||!W.YG?.ovck?.is?.('ck')) {
+    if(ck||!W.YG?.ovck?.is?.('ck')) {
       if(!host('ov:y7:settings')) bar.querySelector('[data-y7w="settings"]').title='야고비 설정 → 경기 중 별도 창';
       return;
     }
@@ -186,11 +193,10 @@
     return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+shapes[name]+'"/></svg>';
   }
   function make() {
-    if(!el('y7WindowSheet')) {const css=makeEl('link');css.rel='stylesheet';css.id='y7WindowSheet';css.href='/v6-yg5windows.css';if(kind==='rep')css.onload=shell?.paint;doc.head.append(css);}
-    const h=makeEl('div'); h.id='y7Window';h.hidden=true;
-    h.setAttribute('role','group');h.setAttribute('aria-label',title+' 창');
+    if(!el('y7WindowSheet')) {const css=makeEl('link');css.rel='stylesheet';css.id='y7WindowSheet';css.href='/v6-yg5windows.css';if(rep)css.onload=shell?.paint;doc.head.append(css);}
+    const h=group('y7Window',title+' 창');h.hidden=true;
     h.innerHTML='<div class="y7-grab" title="머리를 끌어 이동합니다"><i aria-hidden="true"></i><strong>'+title+'</strong></div>'+
-      [['settings','빠른 설정'],['fold','최소화'],['close',mini?'미니 닫기':kind==='rep'||kind==='ck'?'닫기':'이 창 끄기']].map(([k,t])=>
+      [['settings','빠른 설정'],['fold','최소화'],['close',mini?'미니 닫기':rep||ck?'닫기':'이 창 끄기']].map(([k,t])=>
       '<button type="button" data-y7w="'+k+'" title="'+t+'" aria-label="'+t+'">'+icon(k)+'</button>').join('');
     h.onclick=e=>{
       const k=e.target.closest('button')?.dataset.y7w;
@@ -259,7 +265,7 @@
     if(!e.key||e.key.startsWith('yagobi.yg5')||e.key==='yagobi.uiskin') refresh();
     if(!enabled||!closed) return;
     if((e.key==='yagobi.overlay'||e.key==='yagobi.fjmode')&&key!=='all'&&W.YG?.ovck?.is?.(key) ||
-        kind==='rep'&&e.key==='yagobi.htrep'&&e.newValue||kind==='ck'&&e.key==='yagobi.ovckask'&&e.newValue) {
+        rep&&e.key==='yagobi.htrep'&&e.newValue||ck&&e.key==='yagobi.ovckask'&&e.newValue) {
       closed=false; cls.remove('y7-closed');unblock();shell?.paint();
     }
   });

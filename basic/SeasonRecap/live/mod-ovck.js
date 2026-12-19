@@ -19,7 +19,6 @@
     ['보는 방식', [['fj', '📺', '방송 패널 카드'], ['gsq', '🤫', '큰 순간만 보기']]]
   ];
   var PL = { tl: '왼쪽 위', tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래', bc: '아래 가운데' };
-  // Mirrors PIECES.pl, with the default first. Lab flags never filter this list.
   var FM = {
     cap: ['비서가 경기 상황을 자막으로 알려줘요.', ['bc', 'tc', 'bl']],
     pp: ['우리 팀 선수의 평점과 체력을 보여줘요. FM 안에서 끌어 옮길 수 있어요.', ['tr']],
@@ -41,7 +40,6 @@
   };
   var IDS = Object.keys(FM), TWINS = ['cap', 'pp', 'goal'], WEB = ['on', 'cap', 'pp', 'gslive', 'goal', 'gstrip', 'fj', 'gsq'];
   var PREV = 'yagobi.ovckprev', FOLD = 'yagobi.ovckfold', API = '/api/infm/config';
-  // [option, label, [[value, text]…]] — app.js YG.ovck.cur/opt write the same keys as 설정 › 경기 중
   var SZ = [['s', '작게'], ['m', '보통'], ['l', '크게']];
   var DET = {
     on: ['경기 숫자 줄은 팬 채팅 위에 점유율 · 슈팅을 표시해요', [['strip', '경기 숫자 줄', [['off', '꺼짐'], ['on', '켜짐']]], ['pl.chat', '자리', [['br', '오른쪽 아래'], ['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.8250:0.3000', '오른쪽 가운데'], ['free:0.0100:0.3000', '왼쪽 가운데']]], ['ovn', '채팅 줄', [['10', '적게'], ['17', '보통'], ['24', '많이']]], ['sz.chat', '크기', SZ]]],
@@ -96,7 +94,6 @@
       return { cfg: cfg, persisted: obj(j.cfg) && typeof raw.on === 'boolean', styleBase: styleBase, tag: j.cfgTag, locked: locked, moved: Array.isArray(j.moved) ? j.moved : [] };
     });
   }
-  // First piece save on legacy TXT-only setups retains the same effective options as the editor.
   function seedTxt(c, words) {
     function has(k) { return words.indexOf(k) >= 0; }
     function arg(s) { var v = words.find(function (w) { return w.indexOf(s + '=') === 0; }); return v && v.slice(s.length + 1); }
@@ -111,7 +108,6 @@
       bar: { fmBoard: has('-hidefm') ? 'both' : has('hidefmonly') ? 'hide' : 'cover' } };
     IDS.forEach(function (k) { c.pieces[k] = Object.assign({ on: has(k) || (k === 'bar' && !!board) }, extra[k], c.pieces[k]); });
   }
-  // The shell calls this on a user choice or the one-time release migration only.
   // Keep even unknown fields from the last read, never promote TXT to JSON here.
   var shellQueue = Promise.resolve(), themes = ['yagobi-seven', 'split-time', 'season-pass', 'claude-classic', 'legacy'];
   function syncShell(theme) {
@@ -175,7 +171,7 @@
     else if (v !== 'g' && auto) c.setchat = false;
     c.gAuto = v === 'g' && auto; c.goallook = v;
   }
-  // Replay only explicit edits, including on a conflict. Never resend an old config snapshot.
+  // Replay only explicit edits on conflict.
   function project(source, ops) {
     var cfg = source && ops.length ? copy(source.cfg) : source && source.cfg;
     var view = { cfg: cfg, web: {}, prev: K().prev(), resets: [], style: false };
@@ -460,7 +456,6 @@
     return '<button type="button" class="ovk-pill' + (n ? '' : ' none') + (S.open ? ' open' : '') + '" data-ovkopen="1" title="경기 화면에 띄우는 것 켜고 끄기">👁 ' + (S.open ? '오버레이' : '야고비 창') + ' <b>' + (n ? n + '/' + (S.open ? 22 : c.rows.length) : '꺼짐') + '</b><i>' + (S.open ? '접기 ▴' : '▾') + '</i></button>';
   }
 
-  // Keep focus, scroll and the newly expanded options across redraws.
   function paint(host, html) {
     var lst = host.querySelector('.ovk'), top = lst ? lst.scrollTop : 0;
     var focus = document.activeElement, query = '';
@@ -491,7 +486,6 @@
       }
     }
   }
-  // Settings uses the same controls inline.
   function deskDraw() {
     if (!desk || !desk.isConnected || desk.closest('[hidden],.sv-away')) return;
     var reveal = S.reveal;
@@ -567,7 +561,6 @@
     window.addEventListener('storage', function (e) { if ((pop || desk) && (e.key === 'yagobi.overlay' || e.key === 'yagobi.fjmode')) redraw(); });   // the FM button changed something
   }
 
-  // ── A: FM 위 window ──
   function ovTick(show, send) {
     css();
     var root = document.getElementById('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
@@ -726,7 +719,6 @@
   }
   Y.mods = Y.mods || {};
   Y.mods.ovck = { syncShell: syncShell, mountSettings: mountSettings, leaveSettings: leaveSettings, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
-  // The main page can relay a click during lazy loading. Consume it once the module is ready.
   if (isOv) {
     var pending = saved('yagobi.ovckask');
     if (pending && (pending.quick === true || skin)) ask(pending);

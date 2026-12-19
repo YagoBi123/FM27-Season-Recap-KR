@@ -231,6 +231,7 @@
     if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); progClose(); } }
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();
+    Y.esCss('mdProgCss', 'v6-md-prog.css');
     var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10); el.dataset.gd = String(d.gameDate || '').slice(0, 10);   /* md-day-v1: the FM day it was opened on */
     el.addEventListener('click', function (e) { if (e.target.closest('[data-mpopen]')) { Y.loadMod('desk8', function () { try { Y.mods.desk8.openingMount(dat() || d, g, el.querySelector('.mp')); } catch (er) { } }); return; } if (e.target.closest('.d8o')) return; if (e.target.closest('[data-mpbig]')) { progClose(); try { Y.openBigMatch(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mppaper]')) { progClose(); try { Y.mods.paper.open(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mpok]')) { progClose(); try { Y.go('game'); } catch (er) { } } else if (e.target === el) progClose(); });   // mp-go-v1: '경기로' goes to 경기 중
     document.addEventListener('keydown', progKey, true); return true;
@@ -310,30 +311,6 @@
     // the dashboard's match-day card: fold button + the folded line (app.js matchdayCard)
     + '.mday .md-foldb{margin-left:auto;flex:none;font-size:11.5px;padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--uin34, #c9d1db);cursor:pointer}.mday .md-foldb:hover{background:rgba(255,255,255,.09)}'
     + '.mday.md-folded{padding-bottom:10px}.md-fl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--uin34, #c9d1db);margin-top:4px}.md-fl b{font-weight:800}'
-    + '.md-fif{display:inline-flex;gap:6px}.md-fif b{padding:2px 8px;border-radius:6px;font-size:12px}.md-fif .w{background:rgba(var(--uic5_13_1r, 34, 165, 90), .18);color:var(--uic5_16_2, #5ee08a)}.md-fif .d{background:rgba(255,255,255,.07);color:var(--uin34, #c9d1db)}.md-fif .l{background:rgba(var(--uic1_12_2r, 217, 68, 58), .18);color:var(--uic1_15_1, #ff8a7a)}'
-    // 7.0 매치 프로그램의 어두운 대진표와 밝은 점검표가 서로 다른 글자색을 쓰게 한다.
-    + '#md-prog .mp-hd{background:linear-gradient(90deg,#18396b,#101e39 40%,#101e39 60%,#623248)!important;color:#f4f8ff}'
-    + '#md-prog .mp-hd :is(small,em){color:#d0def2}'
-    + '#md-prog .mp-hd .mp-mid small{letter-spacing:1px}'
-    + '#md-prog .mp-t b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(17px,1.3vw,22px)}'
-    + '#md-prog .mp-cards>div{background:#16243e;color:#f4f8ff}'
-    + '#md-prog .mp-cards .gold{background:linear-gradient(160deg,#49381c,#182338)}'
-    + '#md-prog .mp-cards :is(small,em){color:#cbdaf1}'
-    + '#md-prog .mp-cards .gold small{color:#ffe092}'
-    + '#md-prog :is(.mp-f,.mp-calls,.mp-h2h) i{color:white;background:#52617a;padding-inline:3px}'
-    + '#md-prog :is(.mp-f,.mp-calls,.mp-h2h) i.fw{background:#076849}'
-    + '#md-prog :is(.mp-f,.mp-calls,.mp-h2h) i.fl{background:#a22440}'
-    + '#md-prog .mp :is(.mp-cards,.mp-hd) :is(small,em,i){font-size:13px}'
-    + 'html[data-theme=light] #md-prog .mp :is(.ys-one,.ys-cd,.ys-strip,.ys-one h4,.ys-one b,.mp-ft small){color:#182c4c!important}'
-    + 'html[data-theme=light] #md-prog .mp :is(.ys-one,.ys-cd){background:#fff!important}'
-    + 'html[data-theme=light] #md-prog .mp .ys-one :is(.ys-pos,.ys-sw small,.ys-why,.ys-note){color:#334e70}'
-    + 'html[data-theme=light] #md-prog .mp-body section{background:#f1f5fd;color:#192c49;border-color:#ccd7e9}'
-    + 'html[data-theme=light] #md-prog .mp-body :is(.mp-bar b,.mp-bar em,h5,small,.mp-no){color:#395273}'
-    + 'html[data-theme=light] #md-prog .mp-body h4 .op{color:#9a1c37}'
-    + '#md-prog .mp-tzt em{color:#40546c}'
-    + 'html:not([data-theme=light]) #md-prog .ys-cd :is(.ys-sec.r,.bd){color:#ff9fa6}'
-    + 'html[data-theme=light] #md-prog .mp .mp-ft{background:#f1f5fd;border-radius:8px;padding:8px 12px}'
-    + ''
-    + '@media (max-width:900px){.mp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-body{grid-template-columns:1fr}.mp-hd{grid-template-columns:1fr;text-align:center}.mp-t,.mp-t.op{flex-direction:row;text-align:left}}';
+    + '.md-fif{display:inline-flex;gap:6px}.md-fif b{padding:2px 8px;border-radius:6px;font-size:12px}.md-fif .w{background:rgba(var(--uic5_13_1r, 34, 165, 90), .18);color:var(--uic5_16_2, #5ee08a)}.md-fif .d{background:rgba(255,255,255,.07);color:var(--uin34, #c9d1db)}.md-fif .l{background:rgba(var(--uic1_12_2r, 217, 68, 58), .18);color:var(--uic1_15_1, #ff8a7a)}';
   if (!document.getElementById('md-css')) { var st = document.createElement('style'); st.id = 'md-css'; st.textContent = CSS; document.head.appendChild(st); }
 })();

@@ -1,10 +1,4 @@
-/* Yagobi — v5.22 꾸미기 상점 업그레이드 (jacob 2026-12-03 "조타조아", 시안 v3)
-   👕 내 룩      : 평소 · 🔥 빅매치 · ✈️ 원정 세 벌을 저장해 두고 한 번에 갈아입기 (Alt+1/2/3). 빅매치 날엔 킥오프 전에 알아서 빅매치 룩.
-   🐷 골 저금통  : 경기 뒤 정산 카드에서 찜 1순위까지 얼마나 찼는지 (자동으로 사지는 않아요).
-   📖 도감       : 종류마다 모은 수, 다 모으면 칭호 (동 · 은 · 금 · 전설 리본). 전체 수집률 25/50/75/100% 칭호. Y코인 보너스는 없어요.
-   🏆 각인       : 우승해야 살 수 있는 스코어보드 명판. 우승한 시즌이 한 줄씩 새겨져요. 평소엔 정지, 우리 골 때만 금빛 한 번.
-   ↩ 50% 환불    : 산 것은 언제든 절반 돌려받기, 시즌마다 3번. 각인 · 비밀 · 시즌 트랙 · 도감 · 공짜로 받은 것은 빼요. 세트는 통째로.
-   Everything here runs on clicks, the 2.5-second shop tick, or the settlement card: nothing draws per frame. */
+/* Match shop extensions: looks, piggy bank, collections, engraving and refunds. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.shopx) return;
@@ -16,7 +10,7 @@
   // 🏆 각인: prices in Y코인 as shown (×PER raw). 신화 starts above 11,250.
   var ENGR = [['base', '각인 없음', 0, '·'], ['lg', '리그 우승 · 방패 명판', 25000, '🛡️', 'engr:lg'], ['cup', '컵 우승 · 리본 명판', 15000, '🎗️', 'engr:cup'], ['unb', '무패 시즌 · 백금 명판', 40000, '💠', 'engr:unb']];
   if (!X.cat('engr')) { X.SHOP.push({ cat: 'engr', name: '🏆 우승 각인', note: '우승해야 살 수 있어요 · 스코어보드 아래 명판에 우승한 시즌이 한 줄씩 새겨져요 · 평소엔 조용, 우리 골 때만 금빛 한 번', items: ENGR.map(function (x) { return [x[0], x[1], x[2] * PER, x[3], x[4]]; }) }); X.SECRET.engr = ['unb', '무패 시즌 · 백금 명판', '💠']; }
-  // myth35-engr-v1 (Fable R-S2): the 신화-priced plates get the same −35% as every other 신화 item (they are added after that loop ran); the secret 무패 plate keeps its price like every secret item
+  // Engraving is registered after the price cut. Secret plates stay full price.
   try { (X.cat('engr').items || []).forEach(function (it) { if (it[6] || !(it[2] > 11250000) || X.secret('engr', it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); } catch (e) { }
   // 📖 도감 칭호 (given, never sold): one per kind + the four collection steps
   var DEX_SKIP = { pfin: 1, q15: 1, scb: 1, ptdeco: 1, ptknit: 1, title: 1, engr: 1, gear: 1, boost: 1 };
@@ -329,16 +323,12 @@
   M.tick = function (d) { if (OV) return; try { looksTick(d || dat()); } catch (e) { } try { dexGive(); } catch (e) { } try { qrTick(d || dat()); } catch (e) { } };
   // Reuse the room heartbeat. No private timer and no background grants while browsing.
   var lastPulse = 0;
-  // Old scoreboard items lack a lazy stylesheet. Only load their worn
-  // rules in the live match, including when resuming an existing outfit.
+  // Older scoreboards need the shared wear rules only during live matches.
   M.scoreWear = function(m){
     if (OV || !m?.live || Y.mcOver(m) || !document.body.classList.contains('yg5')) return;
     var id = Y.shop.eq('sbst');
-    if (!id || /^(nmatch|poster|emblem|kit|wood|flip|dial|tape)$/.test(id) || document.getElementById('ysWearCss')) return;
-    var link = document.createElement('link');
-    link.id = 'ysWearCss'; link.rel = 'stylesheet';
-    link.href = '/v6-shop2-wear.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
-    document.head.appendChild(link);
+    if (!id || /^(nmatch|poster|emblem|kit|wood|flip|dial|tape)$/.test(id)) return;
+    Y.esCss('ysWearCss', 'v6-shop2-wear.css');
   };
   M.pulse = function (d) {
     if (!OV && d) try {

@@ -1,15 +1,5 @@
-/* Yagobi — 편의성 묶음 (mod-qol.js), next major. Loaded with the other small helpers once a save is read (not in the
-   mini window or the panel over FM).
-   🔔 알림함   : every notice (toast) and 비서 line that flashed by, kept per save (last 50). The 3줄 브리핑 of the last
-                 match sits on top, so one place answers "뭐가 바뀌었지?". Visiting a screen marks its notices read.
-                 During a live match notices are only collected, nothing is drawn.
-   ◀ ▶ 이동   : back / forward between Yagobi screens (tab too): buttons by the club name, Alt+← / Alt+→, mouse side
-                 buttons, a long press (or right click) on ◀ lists the last screens.
-   📌 내 카드  : up to 4 small number cards pinned on top of 대시보드 (picked from 12 kinds), per save.
-   🌙 오늘 한 판: when FM closes, one summary of this sitting (dates, matches, rank, coins, highlights, 할 일). The next
-                 launch shows "지난번 여기까지" once under the briefing.
-   It also loads, only when needed: mod-sched.js (🧾 경기 전 점검표 · 🗓 시즌 달력) and mod-gloss.js (📖 숫자 설명 풍선).
-   Reads only what Yagobi already reads; nothing is sent to FM. */
+/* Yagobi helpers for the main window. Keep notices and pins per career.
+   Queue notices during matches. Load schedules and the glossary on demand. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.qol) return;

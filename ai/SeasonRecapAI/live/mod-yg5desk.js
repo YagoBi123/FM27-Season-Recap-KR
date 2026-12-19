@@ -1,14 +1,13 @@
 (function (Y) {
   'use strict';
   if(!Y?.mods||Y.mods.yg5desk)return;
-  const S=Y.state,esc=x=>Y.esc(x??'—');
+  const S=Y.state,LIST='squad@list',esc=x=>Y.esc(x??'—');
   const rows=a=>Array.isArray(a)?a.filter(Boolean):[];
   const num=x=>x==null||x===''||!Number.isFinite(+x)?null:+x;
   const fmt=x=>num(x)===null?'—':Number(x).toLocaleString('ko-KR');
   const gap=(a,b)=>a&&b?Math.round((Date.parse(a)-Date.parse(b))/86400000):NaN;
   const md=s=>String(s||'—').slice(5,10).replace('-','.')||'—';
   const points=p=>(num(p.goals)||0)+(num(p.assists)||0);
-  const grade=p=>p.apps>0&&p.rating>0&&p.rating<=10 ? (+p.rating).toFixed(2):'—';
   const btn=(k,v,t='')=>'<button type="button" '+k+(t?' title="'+esc(t)+'"':'')+'>'+v+'</button>';
   const go=(k,v)=>btn('data-jump="'+k+'"',esc(v)+' <span aria-hidden="true">↗</span>');
   const spans=a=>a.map(x=>'<span>'+x+'</span>').join('');
@@ -39,7 +38,7 @@
   }
   function today(d,ps,live) {
     Y.mods.yg5desk.fx='';
-    const early=Y.mods.yg5.beforeLeague(d);
+    const early=shell.beforeLeague(d);
     const ts=rows(d.table),find=t=>ts.find(x=>x.team===t),mine=ts.find(x=>x.mine)||find(d.club),s=d.status||{},m=mine||s;
     const date=d.gameDate,fixtures=rows(d.next).filter(x=>x.opp&&(!date||!x.date||x.date>=date.slice(0,10)));
     const g=fixtures[0],days=gap(g?.date,date),away=g?.home===false;
@@ -53,7 +52,7 @@
     const until=ps.filter(p=>!p.loanedIn && p.contract).map(p=>Y.activeContract(d,p)?gap(p.contract,date):-1),hurt=ps.filter(p=>p.injured);
     const gf=m.gf??m.goalsFor,ga=m.ga??m.goalsAgainst;
     const fx=fixtures.slice(0,6).map(f=>cell(esc(md(f.date)),btn('data-fx="'+esc([f.date,f.opp,f.home,f.comp].join('|'))+'"',esc(f.opp)+' ↗'),how(f),!early&&num(find(f.opp)?.pos)>0?fmt(find(f.opp).pos)+'위':'—')).join('');
-    const all=ts.map(t=>'<div class="yd-standing'+(t===mine?' yd-mine':'')+'">'+spans([early?'—':fmt(t.pos),esc(t.team),form(t.form),fmt(t.won),fmt(t.drawn),fmt(t.lost),Y.mods.yg5.goalDiff(t,fmt),'<b>'+fmt(t.points)+'</b>'])+'</div>').join('');
+    const all=ts.map(t=>'<div class="yd-standing'+(t===mine?' yd-mine':'')+'">'+spans([early?'—':fmt(t.pos),esc(t.team),form(t.form),fmt(t.won),fmt(t.drawn),fmt(t.lost),shell.goalDiff(t,fmt),'<b>'+fmt(t.points)+'</b>'])+'</div>').join('');
     const feed=rows(d.news).filter(x=>x.title).slice(0,4);
     const results=past(d.recent).filter(x=>x.opp).slice(0,4-feed.length);
     const change=rounds[0]?.val-rounds.at(-1)?.val;
@@ -66,18 +65,18 @@
       box('league',4,'리그 순위',esc(d.division||'')+'　'+btn('data-source','홈 상세'),all?'<div class="yd-standing yd-label">'+spans('순위 구단 최근 승 무 패 득실 승점'.split(' '))+'</div>'+all:empty('첫 순위표를 기다리고 있습니다.'))+
       box('race',5,early?'리그 개막 전':'선두 경쟁',!early&&leader&&mine&&num(leader.points)!=null&&num(mine.points)!=null?'선두와 '+fmt(leader.points-mine.points)+'점 차':'승점',early?empty('첫 리그 경기 뒤에 선두와의 승점 차를 보여 줘요.'):ts.slice(0,5).map(t=>cell(esc(t.team),bar(t.points,leader.points),'<b>'+fmt(t.points)+'</b>')).join('')||empty('승점 기록 대기 중'))+
       box('trend',6,'순위 흐름',rounds.length?rounds[0].label+' – '+rounds.at(-1).label+'　'+drift:'',plot(rounds,true))+
-      box('leaders',7,'공격 포인트',go('squad@list','명단'),ps.length?leaders(ps):empty('명단을 기다리고 있습니다.'))+
+      box('leaders',7,'공격 포인트',go(LIST,'명단'),ps.length?leaders(ps):empty('명단을 기다리고 있습니다.'))+
       box('paper',8,played?'구단 소식 · 경기 기록':'구단 소식',go('story','신문 읽기'),(feed.map(x=>pair(x.kicker||'기사',x.title)).join('')||pair('남은 리그 경기',fmt(s.remaining)))+played);
   }
   let showTeam,pending=false,order='apps';
   function squad(d,ps){
-    if(showTeam)return showTeam(d,ps,choice,order);
+    if(showTeam)return showTeam.draw(root,d,ps,choice,order);
     if(!pending){
       pending=true;
       const loaded=()=>{
         pending=false;
-        if(Y.mods.yg5roster)showTeam=Y.mods.yg5roster({rows,grade,num,points,md,fmt,plot,cell,bar,id,esc,box,btn,empty,pair,tile,go,leaders});
-        if(root&&key==='squad@list') {
+        if(Y.mods.yg5roster)showTeam=Y.mods.yg5roster({rows,num,points,md,fmt,plot,cell,bar,id,esc,box,btn,empty,pair,tile,go,leaders,redraw,pick:v=>choice=v,sort:v=>order=v});
+        if(root&&key===LIST) {
           if(!showTeam)detail=true;
           redraw();
         }
@@ -89,8 +88,6 @@
   let root,host,key,choice,scope,markup,detail=false;
   const memory=new Map(), listSel='.yd-roster .yd-body,.yd-league .yd-body';
   const $=s=>root.querySelector(s);
-  const chosen=()=>$('.yd-person[aria-pressed=true]');
-  const reveal=()=>chosen()?.scrollIntoView({block:'nearest'});
   function off(){
     if(root){
       const list=$(listSel);
@@ -108,45 +105,24 @@
       if(a.jump==='nsp') S.nspOpenPlan=true;
       shell.go(a.jump);
     }
-    else if(a.pick){
-      choice=a.pick;
-      if(key==='now'){memory.delete('squad@list');shell.go('squad@list');}
-      else {
-        const focus=document.activeElement===b;
-        redraw();
-        if(focus)chosen()?.focus({preventScroll:true});
-        reveal();
-      }
-    } else if(a.detail){
-      const p=rows(S.data.squad).find(x=>id(x)===a.detail);if(p)Y.openPlayer({name:p.name,id:p.id,row:p,chosen:true});
+    else if(a.pick&&key==='now'){
+      choice=a.pick; memory.delete(LIST); shell.go(LIST);
     } else if('source' in a){
       if (!detail) host.y5Open?.();
       detail=!detail;redraw();
       $('[data-source]')?.focus({preventScroll:true});window.scrollTo(0,0);
-    }
+    } else showTeam?.click(root,b,a);
   }
   function draw(r) {
     const d=S.data;
-    if(!r.host||!['now','squad@list'].includes(r.key)||!d?.club)return off();
+    if(!r.host||!['now',LIST].includes(r.key)||!d?.club)return off();
     const stamp=JSON.stringify([d.club,d.season,d.career?.id??d.career?.name]);
     if(stamp!==scope){off();scope=stamp;choice=null;order='apps';memory.clear();}
     if(host!==r.host||key!==r.key||!root?.isConnected){
       off();key=r.key;host=r.host;root=document.createElement('div');root.id='y5Desk';
       root.onclick=clicked;host.before(root);
-      root.onkeydown=e=>{
-        if(!e.target.matches('.yd-person')||e.altKey||e.ctrlKey||e.metaKey)return;
-        const n=e.key==='ArrowDown'?e.target.nextElementSibling:e.key==='ArrowUp'?e.target.previousElementSibling:null;
-        if(n?.dataset.pick){e.preventDefault();n.click();chosen()?.focus({preventScroll:true});}
-      };
-      root.onchange=e=>{
-        if(!e.target.matches('.yd-sort'))return;
-        order=e.target.value;
-        redraw();
-        reveal();
-        $('.yd-sort').focus({preventScroll:true});
-      };
     }
-    if(key==='squad@list' && S.squad?.openContractList) {
+    if(key===LIST && S.squad?.openContractList) {
       delete S.squad.openContractList;
       detail=true;
     }
@@ -160,7 +136,7 @@
       root.innerHTML=markup=html;
       const list=$(listSel);if(list){
         list.scrollTop=y;
-        if(key==='squad@list'&&choice&&!y)reveal();
+        if(key===LIST&&choice&&!y)showTeam?.reveal(root);
       }
     }
     host.classList.toggle('yd-under',!detail);

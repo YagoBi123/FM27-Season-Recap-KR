@@ -1,6 +1,21 @@
 (function(Y){
   'use strict';
-  Y.mods.yg5roster=function({rows,grade,num,points,md,fmt,plot,cell,bar,id,esc,box,btn,empty,pair,tile,go,leaders}) {
+  Y.mods.yg5roster=function({rows,num,points,md,fmt,plot,cell,bar,id,esc,box,btn,empty,pair,tile,go,leaders,redraw,pick,sort:setOrder}) {
+  const grade=p=>p.apps>0&&p.rating>0&&p.rating<=10 ? (+p.rating).toFixed(2):'—';
+  const chosen=root=>root.querySelector('.yd-person[aria-pressed=true]');
+  const reveal=root=>chosen(root)?.scrollIntoView({block:'nearest'});
+  function click(root,b,a) {
+    if(a.pick){
+      pick(a.pick);
+      const focus=document.activeElement===b;
+      redraw();
+      if(focus)chosen(root)?.focus({preventScroll:true});
+      reveal(root);
+    } else if(a.detail){
+      const p=rows(Y.state.data.squad).find(x=>id(x)===a.detail);
+      if(p)Y.openPlayer({name:p.name,id:p.id,row:p,chosen:true});
+    }
+  }
   function performance(d,p,ps) {
     try {
       const name=Y.cleanName||String, unique=ps.filter(x=>name(x.name)===name(p.name)).length===1;
@@ -11,7 +26,21 @@
       }).filter(Boolean).slice(0,8).reverse();
     } catch (_) { return []; }
   }
-  function squad(d,ps,choice,order) {
+  function draw(root,d,ps,choice,order) {
+    if(!root.onkeydown){
+      root.onkeydown=e=>{
+        if(!e.target.matches('.yd-person')||e.altKey||e.ctrlKey||e.metaKey)return;
+        const n=e.key==='ArrowDown'?e.target.nextElementSibling:e.key==='ArrowUp'?e.target.previousElementSibling:null;
+        if(n?.dataset.pick){e.preventDefault();n.click();chosen(root)?.focus({preventScroll:true});}
+      };
+      root.onchange=e=>{
+        if(!e.target.matches('.yd-sort'))return;
+        setOrder(e.target.value);
+        redraw();
+        reveal(root);
+        root.querySelector('.yd-sort').focus({preventScroll:true});
+      };
+    }
     if(!ps.length)return box('roster',1,'1군 명단',btn('data-source','전체 표'),empty('명단을 기다리는 중입니다.'));
     const active=p=>Y.activeContract(d,p);
     const expiry=p=>p.loanedIn?'임대 중':!p.contract?'—':active(p)?p.contract.replaceAll('-','.'):'확인 필요';
@@ -55,6 +84,6 @@
       box('ratings',4,history.length?'경기별 평점':'선수단 평점 분포','개인　'+avg,history.length>1?plot(history):history.length?pair(history[0].label,history[0].val):fallback)+
       box('leaders',5,'공격 포인트',go('squad@now','한눈에'),leaders(ps));
   }
-    return squad;
+    return {draw,click,reveal};
   };
 })(window.YG);

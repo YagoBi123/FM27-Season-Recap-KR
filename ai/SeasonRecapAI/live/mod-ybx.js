@@ -1,14 +1,6 @@
-/* Yagobi — 🎫 YagoBet 업그레이드 (yb-up-v1, jacob 12-12 "더더더업글 · 실제 카지노/온라인 베팅 학습" → 전부 A+B+C, "리밋을 두지마" → 보유의 50%)
-   🧩 한 경기 조합 : 우리 리그 경기 하나로 결과 · 총 골 · 우리 득점왕 골 · 무실점 중 2~4개. 값은 한 장의 스코어 표(포아송)에서 같이 계산해서
-                    같이 일어나기 쉬운 묶음은 싸고, 같이 못 일어나는 묶음은 못 골라요. 킥오프 전(매치센터 · 경기 날 한 장, 취소는 경기 날 전까지)
-                    또는 경기 중 10분·무득점까지. 판정은 우리 경기 점수 (연장 포함, 승부차기는 무승부). 득점왕이 안 뛰면 그 칸만 빠져요.
-   ⚡ 다음 골은?   : 골이 나거나 하프타임 때 30초만 열리는 한 판 (85분 전까지). 우리 · 상대 · 추가 골 없음. 점수가 바뀌면 창은 바로 닫혀요.
-   🎯 스코어 6     : 라운드 6경기 (우리 경기 + 다른 5경기) 스코어 맞히기. 코인 안 걸어요. 정확 5점 · 결과 2점. 6개 다 정확 → 잭팟 5,000 Y코인.
-                    팬 8명과 시즌 순위표. 어느 한 경기라도 시작하면 마감.
-   🚀 · ▲▼ · 팬 %  : 라운드마다 한 경기 부스트 ×1.2 · 처음 본 배당보다 오르내린 쪽 화살표 · 팬들이 고른 비율 (deco).
-   Virtual Y코인 only, never real money. No pop-up, no sound: cards in 매치센터 / 경기 날 한 장 / 팬 채팅 🎯 예측 탭, chat lines, 🔔 lines.
-   Money moves only through mod-fanchat's handle (shop · ybPay · fcSave), the stake is taken and saved when placed, every item settles once
-   (done set first), replays never settle, only the window that keeps the store settles. Every item is kept per career (shared wallets). */
+/* YagoBet · virtual coins only. mod-fanchat owns payments and persistence.
+   A slip uses one joint score model. Each career stores its own slips, even with a shared wallet.
+   Only the window holding the store may settle, once per item and never during replay. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return; Y.mods = Y.mods || {}; if (Y.mods.ybx) return;
@@ -343,31 +335,6 @@
     + '.gm-ng .ybng-pin .fc-plink:is(:hover,:focus-visible){border-color:var(--ng-ac);box-shadow:inset 0 0 0 1px var(--ng-ac)}.gm-ng .ybng-pin .ybng-bar{background:var(--ng-ac)}'
     + '.ybop-pin{display:flex;align-items:center;gap:8px;padding:6px 9px!important;border:1px solid rgba(46,204,113,.45);border-radius:8px;background:rgba(46,204,113,.08);font-weight:700}.ybop-pin button{margin-left:auto;padding:4px 12px;min-height:30px}'
     + '.ybx-ng{display:flex;gap:4px}.ybx-ng button{flex:1;justify-content:center}.ybx-rec .yb-k small{display:block;font-size:10px;color:#2ecc71}';
-    st.textContent += `/* C2: keep the two empty notices together beside the home game. */
-@media(min-width:1100px){
-body.v6 :is(.gx.gx-yb,.ybfb)>.gx-v.gx-yb:has(>.gx-col:first-child .ybx-b):has(>.gx-col:nth-child(2)>.ybq:only-child>p.note:only-child):has(>.gx-col:nth-child(3)>.ybq:only-child>p.note){grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)!important;grid-template-rows:auto 1fr;max-width:1580px;margin-inline:auto}
-body.v6 .gx-v.gx-yb:has(>.gx-col:nth-child(2)>.ybq:only-child>p.note:only-child):has(>.gx-col:nth-child(3)>.ybq:only-child>p.note)>.gx-col:first-child:has(.ybx-b){grid-row:1/3}
-}
-body.v6 .gx-v.gx-yb .ybq:has(.ybx-b){container-type:inline-size}
-body.v6 .gx-v.gx-yb .ybx-b{background:#122844!important;color:#eef5ff!important;padding:14px!important;border-radius:8px}
-body.v6 .gx-v.gx-yb .ybx-b :is(.fpt-hd small,.ybx-6r,.fpt-t,.fpt-t em,.fpt-tot small,.fp-am small){font-size:13px!important;color:#cfdef1!important;white-space:normal!important}
-body.v6 .gx-v.gx-yb .ybx-b :is(.fpt-oc button,.fp-a){font-size:13px!important;line-height:1.3;min-height:32px;white-space:normal;overflow-wrap:anywhere}
-body.v6 .gx-v.gx-yb .ybx-b :is(.fpt-oc button,.fp-a):not(.on){background:#203d5d!important;color:#f1f6ff!important;border-color:#5f7899!important}
-body.v6 .gx-v.gx-yb .ybx-b :is(.fpt-oc button,.fp-a).on{color:#312106!important;background:#ffdc85!important;border-color:#ffdc85!important}
-body.v6 .gx-v.gx-yb .ybx-b :is(.fpt-oc button,.fp-a) b{color:inherit!important}
-body.v6 .gx-v.gx-yb .ybx-b :is(.fpt-oc button,.fp-a):hover:enabled{outline:2px solid #f7cd65;outline-offset:-2px}
-body.v6 .gx-v.gx-yb :is(.ybp .fpt-box,.ybx-6) :is(.fpt-hd small,.ybx-6r,.fpt-t,.fpt-t em,.fpt-oc button,.ybx-6fx){font-size:13px!important;color:#d9e8ff!important;line-height:1.4;white-space:normal}
-body.v6 .gx-v.gx-yb .ybp .fpt-oc button.on{background:#ffdc85!important;color:#312106!important}
-@media(min-width:1100px) and (max-width:1499px){
-body.v6 .gx-v.gx-yb:has(>.gx-col:nth-child(2) .ybx-6){grid-template-rows:auto 1fr}
-body.v6 .gx-v.gx-yb>.gx-col:nth-child(2):has(.ybx-6){grid-column:2;grid-row:1/3}
-}
-@container(min-width:730px){
-body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo]){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 14px}
-body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo])>*{grid-column:1/-1;min-width:0;margin-block:0!important}
-body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo])>.fpt-fx{grid-column:span 2;align-self:end}
-body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo])>.fpt-fx:is(.ybx-scr,:has([data-ybxb^="R#"])),body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo]):not(:has([data-ybxb^="S#"]))>.fpt-fx{grid-column:span 3}
-}`;
     document.head.appendChild(st); })();
   Y.mods.ybx = { tick: tick, settle: settle, matchHtml: matchHtml, preHtml: preHtml, recHtml: recHtml, mdHtml: mdHtml, deco: deco, off: off, open: openAny, resFor: resFor, pin: function (ov) { return ngPin(ov) || openPin(ov); }, ng: function () { return ngPin(false); }, bCard: bCard, s6Card: s6Card,
     _m: function () { return markets(D()); }, _ng: function () { return ngWin(); }, _s6: function () { return s6Games(D()); }, _set6: function (rk, p) { U6[rk] = p; }, _p: function (legs) { var x = markets(D()); return x ? cOdds(x.M, legs) : 0; }, _ck: ck };

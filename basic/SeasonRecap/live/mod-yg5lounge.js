@@ -1,11 +1,10 @@
-/* First visit, settings and lounge */
 (function (Y) {
   'use strict';
   if (!Y?.mods?.rooms?.bridge || Y.mods.yg5lounge) return;
   const B = Y.mods.rooms.bridge, body = document.body, seen = 'yagobi.yg5.guide';
   const active = () => body.classList.contains('yg5') && Y.mods.rooms.on() && Y.state.data?.club && !Y.state.data.archive;
   const list = a => Array.isArray(a) ? a.filter(Boolean) : [];
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc = Y.esc;
   const num = n => n != null && n !== '' && Number.isFinite(+n);
   const val = (n,unit='') => num(n) ? (+n)+unit : '—';
   const stamp = date => esc(String(date || '날짜 미정').replace(/^(\d{4})-(\d\d)-(\d\d).*$/,'$2.$3'));

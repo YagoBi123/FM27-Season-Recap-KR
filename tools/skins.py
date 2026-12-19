@@ -258,7 +258,7 @@ def derived(live, sid, radius, density):
     """re-emit border-radius (scaled) and, for boxes, padding/gap (scaled) from the app's own CSS, scoped to this skin"""
     if radius == 1 and density == 1: return ''
     rules = []
-    for f in ('app.css', 'v6-base.css', 'v6-lite.css'):
+    for f in ('app.css', 'v6-base.css', 'v6-recx.css', 'v6-coachchat.css', 'v6-lite.css'):
         p = os.path.join(live, f)
         if os.path.exists(p): rules += parse_css(open(p, encoding='utf-8').read())
     out = []

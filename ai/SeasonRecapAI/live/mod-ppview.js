@@ -1,10 +1,9 @@
-/* mod-ppview.js — shared player rows and Shadow DOM. Requested only for an active board or the Match Centre table. */
+/* Active player board and Match Centre table. */
 (function () {
   'use strict';
   var Y = window.YG, esc = Y.esc, cleanName = Y.cleanName, H = Y.mods.pptab._view;
   var { cfg, save, DEF, C, BY, GROUPS, POS, posOf, ppLast, clubTone, numOf, f1, f2, pct } = H;
   if (Y.matchSet) Y.matchSet.board();
-  // The initial desk tag may already be mounted when this custom element upgrades.
   var desk4 = H.pending; H.pending = null;
   var deskView, G4 = ['골키퍼', '수비', '미드필드', '공격', '포지션 미확인', '교체되어 나감'];
   var freeBoard = ':host(:not([data-ys-pp])):host-context(body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-ys-pp]))';
