@@ -118,7 +118,7 @@ namespace SeasonReview
 
         // ng-why-v1 (PC m5 12-17: no '[native-goal]' line at all in a whole match, card waited 4.1 s): say once per change why the
         //   pop-up reader is idle. Constant strings only, at most 16 lines per fixture.
-        private string _ngWhy, _ngWatchKey, _ngDoneKey; private int _ngWhyN;
+        private string _ngWhy, _ngWatchKey; private object _ngDoneRef; private int _ngWhyN;
         private void NgSkip(string why)
         {
             if (ReferenceEquals(why, _ngWhy) || _ngWhyN >= 16) return;
@@ -151,9 +151,9 @@ namespace SeasonReview
             //   older result flag on the detail says. Only an empty or full-time period keeps the reader off on 'done'.
             string per0 = m?.period ?? "";
             bool over = m != null && m.done && (per0.Length == 0 || IsFullTimePeriod(per0));
-            if (m != null && m.done && !over && _ngDoneKey != m.date + "|" + m.home + "|" + m.away)
+            if (m != null && m.done && !over && !ReferenceEquals(_ngDoneRef, m))   // Fable S-1: key by the detail object, no per-frame string
             {
-                _ngDoneKey = m.date + "|" + m.home + "|" + m.away;
+                _ngDoneRef = m;
                 try { Plugin.L.LogInfo("[native-goal] done flag ignored: period=" + per0 + " " + m.home + " v " + m.away); } catch (Exception) { }
             }
             if (m == null || string.IsNullOrEmpty(m.date) || string.IsNullOrEmpty(m.home) ||
