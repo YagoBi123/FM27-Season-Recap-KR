@@ -712,14 +712,22 @@ namespace SeasonReview
                         });
                     }
             }
-            if (finished.Count == 0)
-            {
-                Note(!final && !started ? "개막 전입니다. 지난 시즌 기록이 없습니다." :
-                    "이 구단의 확정 결산이 두 시즌 쌓이면 비교할 수 있습니다.");
-                return;
-            }
             var total = d.Total;
-            if (final)
+            // m9-fix (PC 2560: first season = one line on a blank page): with no past season, show this season's own
+            // record so the page still says something; the comparison columns appear once a season is confirmed.
+            bool alone = finished.Count == 0;
+            if (alone)
+            {
+                if (!final && !started) { Note("개막 전입니다. 지난 시즌 기록이 없습니다."); return; }
+                finished.Add(new RxComparisonSeason
+                {
+                    Current = true, Season = d.Season, Division = d.Division,
+                    Rank = d.LeaguePosition > 0 ? d.LeaguePosition : null,
+                    Points = d.PointsFromTable ?? total?.Points, Games = total?.Played, Won = total?.Won,
+                    Drawn = total?.Drawn, Lost = total?.Lost, Scored = total?.GoalsFor, Conceded = total?.GoalsAgainst
+                });
+            }
+            if (final && !alone)
                 finished.Add(new RxComparisonSeason
                 {
                     Current = true, Season = d.Season, Division = d.Division,
@@ -729,7 +737,8 @@ namespace SeasonReview
                 });
             var after = finished[^1];
             var before = finished.Count > 1 ? finished[^2] : null;
-            if (!final) Note(before == null ? "같은 시점 자료가 없어 지난 시즌 최종 기록만 표시합니다." :
+            if (alone) Note("비교할 지난 시즌이 아직 없어요. 이번 시즌 " + (final ? "최종" : "지금까지") + " 기록을 보여 줍니다.");
+            else if (!final) Note(before == null ? "같은 시점 자료가 없어 지난 시즌 최종 기록만 표시합니다." :
                 "같은 시점 자료가 없어 완료한 두 시즌만 비교합니다." + (BookWidth >= 460f ? "  ▲ 개선   ▼ 하락" : ""));
             else Note("같은 구단의 확정 결산 기준입니다.  ▲ 개선   ▼ 하락");
 
