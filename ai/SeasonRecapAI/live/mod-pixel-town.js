@@ -4366,10 +4366,10 @@ function attach(method){
   case 'bingo':main=wrap('notes',arr(d.missions).slice(0,3).map(a=>info(a.category,a.name,a.status)).join(''));break
   }
   if(rev){kind='review';
-   const ks=Object.keys(reviews),i=ks.indexOf(key.slice(3));
-   caption=i<9?'시즌 결산  ·  '+String(i+1).padStart(2,'0')+' / 09':'시즌 결산';
+   const ks=[...document.querySelectorAll('#rsubs button[data-rv]')].filter(b=>!b.hidden&&!b.disabled&&b.getAttribute('aria-hidden')!=='true').map(b=>b.dataset.rv).filter(k=>Object.hasOwn(reviews,k)),i=ks.indexOf(key.slice(3));
+   caption=i>=0?'시즌 결산  ·  '+String(i+1).padStart(2,'0')+' / '+String(ks.length).padStart(2,'0'):'시즌 결산';
    const turn=n=>'<button type="button" class="px-action" data-rchapter="'+ks[n]+'">'+(n<i?'◀ ':'')+esc(reviews[ks[n]][1])+(n>i?' ▶':'')+'</button>';
-   tools=(i>0&&i<9?turn(i-1):'')+(i<8?turn(i+1):turn(0));main=''}
+   tools=ks.length>1?(i>0?turn(i-1):'')+turn((i+1)%ks.length):'';main=''}
   if(key==='squad@now'&&featured)caption=club;
   if(!rev&&(!main||!main.replace(/<[^>]*>/g,'').trim())){kind='brief';main='';caption='아래에서 세부 기록 확인'}
   if(key==='training'||key==='youth'){
@@ -6807,7 +6807,7 @@ function attach(method){
 	  function openMini(item=null){
 		closeup8=false;
 		backTo=tab==='M'?'A':tab;historyStop();photoReset();if(backTo!=='F')photoRow=null;
-		tab='M';registerGoods();findGroup(item?.group||'square',item?.id||'fountain');
+		tab='M';registerGoods();const keep=body.classList.contains('pt7')&&miniItem();findGroup(item?.group||keep?.group||'square',item?.id||keep?.id||'fountain');
 		repaint()
 	  }
 	  function purchase(cat,id){
@@ -6832,7 +6832,7 @@ function attach(method){
 	  function shopScene(o){
 		if(o.cat==='pfin')return '<div class="mc-preview paper"><canvas width="864" height="486" data-sample aria-label="엽서 마감 미리 보기"></canvas></div>';
 		if(o.cat==='ptknit')return '<div class="mc-preview yarn"><b>이번 시즌의 관중 목도리</b><canvas width="1200" height="202" data-sample aria-label="목도리 끝단 미리 보기"></canvas><span>'+esc(pcfData(currentRow()).problem||'끝단을 바꿔도 관중 비율은 그대로예요.')+'</span></div>';
-		return '<div class="mc-preview town">'+scenery(previewModel())+'<div class="mc-scene-tag">'+(compare?'현재 배치':slots[slot][0]+' · 미리 보기')+'</div>'+'<div class="mc-look8">'+bt('zoom8',zoom8()?'전체 보기':'확대 보기',zoom8()?'on':'')+bt('compare',compare?'미리 보기':'원래 모습','mc-compare')+'</div></div>'
+		return '<div class="mc-preview town">'+scenery(previewModel())+'<div class="mc-scene-tag">'+(compare?'현재 배치':slots[slot][0]+' · 미리 보기')+'</div>'+'<div class="mc-look8">'+bt('zoom8',zoom8()?'전체 보기':body.classList.contains('pt7')?'위치 보기':'확대 보기',zoom8()?'on':'')+bt('compare',compare?'미리 보기':'원래 모습','mc-compare')+'</div></div>'
 	  }
 	  function miniView(){
 		const o=miniItem(),goods=shelf8(miniGroup),own=owns(o.cat,o.id),have=balance(),price=priceFor(o.cat,o.id),why=reason127(o,own);
@@ -6862,7 +6862,9 @@ function attach(method){
 		}
 		return categories(true)+'<div class="mc-layout"><section class="mc-left">'+shopScene(o)+
 		  (isDec?slotBar(o):'<div class="mc-seats mc-plain">'+bt(o.cat==='pfin'?'tab:F':'tab:J',o.cat==='pfin'?'사진관 열기':'관중 직조소 열기')+'</div>')+
-		  '<div class="mc-about"><i aria-hidden="true"></i><strong>'+esc(o.name)+'</strong><span>'+esc(note)+'</span></div></section>'+
+		  '<div class="mc-about">'+(isDec&&body.classList.contains('pt7')?
+            '<figure class="pt7-item"><canvas width="96" height="96" data-good="'+esc(o.id)+'" aria-label="'+esc(o.name)+' 확대"></canvas><figcaption>실물 확대</figcaption></figure>':
+            '<i aria-hidden="true"></i>')+'<strong>'+esc(o.name)+'</strong><span>'+esc(note)+'</span></div></section>'+
 		  '<section class="mc-catalogue"><div class="mc-count"><b>'+groups[miniGroup]+'</b><span>보유 '+goods.filter(t=>owns(t.cat,t.id)).length+' / '+goods.length+'</span>'+
 		  bt('sort8',dearFirst8?'높은 가격순 ↓':'낮은 가격순 ↑','mc-sort8')+'</div><div class="mc-grid" style="--tiers8:'+Math.ceil(goods.length/(o.cat==='ptknit'?1:2))+'">'+grid+'</div>'+bar+'</section></div>'
 	  }
@@ -6990,7 +6992,7 @@ function attach(method){
 		const entry=root?.querySelector('.pc-shop-entry');if(entry)entry.disabled=playing;
 		if(changed||busy||mode!=='map'||d?.gameDate!==data.gameDate||d?.season!==data.season){if(box)dismiss(false)}
 		d=data;
-		if(changed){owner=identity;read();homeKey='';slot=0;pick='base';workGroup='season';closeup8=false;manual11=-1}
+		if(changed){owner=identity;read();homeKey='';slot=0;pick='base';workGroup='season';closeup8=false;manual11=-1;miniId='fountain';miniGroup='square'}
 		if(version!==v||box&&!busy&&shelfState127!==shelf127(data)){version=v;resetOffer();if(box){historyStop();repaint()}}
 		if(!busy&&mode==='map'){
 		  if(!changed&&key)try{if(localStorage.getItem(key)!==raw)read()}catch(_){}
@@ -8967,7 +8969,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
 	  function repaint(){
 		if(!box)return;
 		shelfState127=shelf127(d);
-		const mini=tab==='M',title=mini?'마을 상점':'마을 공방';
+		const mini=tab==='M',title=mini?(body.classList.contains('pt7')?'마을 꾸미기':'마을 상점'):'마을 공방';
 		box.classList.toggle('pc-mini',mini);box.setAttribute('aria-label',title);box.querySelector('.pc-brand span').textContent=title;
 		if(mini){paintMini();return}
 		const node=box.querySelector('#pcBody'),focus=box.querySelector(':focus')?.dataset.pc;
@@ -9513,11 +9515,11 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         const node=document.createElement(tag);node.id=id;node.innerHTML=content;host.append(node);return node
       };
       const focus=b=>b?.isConnected&&b.focus({preventScroll:true});
-      let scope,store,summary=false,from,dock,head,extras,abort,bell,press,origin,windows;
+      let shopVisit='',scope,store,summary=false,from,dock,head,extras,abort,bell,press,origin,windows;
       function stop(){
         if(!dock)return;
         Y.mods.pt7rooms?.off();windows.disconnect();abort.abort();bell.disconnect();dock.remove();head.remove();extras.remove();by('pt7Sign')?.remove();
-        dock=head=extras=from=origin=scope=press=null;
+        dock=head=extras=from=origin=scope=press=null;shopVisit='';
         body.classList.remove('pt7','y5-town');overview=false;summary=false
       }
       function home(map){
@@ -9585,7 +9587,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
             case 'find':Y.loadMod('find',()=>by('yfBtn')?.click());break;
             case 'settings':Y.openSettings();break;
             case 'tools':menu(by('ptMenu').hidden);focus(by('ptMenu').querySelector('button'));break;
-            case 'shop':coins.open('A',b);break;
+            case 'shop':coins.open('M',b);break;
             case 'centre':by('ycenter')?.click();break;
             case 'summary':home(false);break;
             default:home(true)
@@ -9613,7 +9615,8 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           try{summary=localStorage.getItem(store)==='summary'}catch{}
         }
         const r=Y.mods.yg5.route();
-        overview=key==='now'&&summary;
+        if(shopVisit&&(scope!==shopVisit||key!=='now'))shopVisit='';
+        overview=key==='now'&&summary&&!shopVisit;
         const map=key==='now'&&!overview;
         body.classList.add('pt7');body.classList.toggle('y5-town',map);
         if(!map&&!by('ptMenu').hidden)menu(false);
@@ -9626,8 +9629,14 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current')
         }
         if(Y.mods.pt7rooms)Y.mods.pt7rooms.sync(r);
-        else if(['match','team'].includes(r.room))Y.loadMod('pt7-rooms',draw);
+        else if(['match','team','rec','lounge'].includes(r.room))Y.loadMod('pt7-rooms',draw);
         if(mode!=='map')return;
+        if(shopVisit){
+          const visit=shopVisit;shopVisit='';
+          const back=()=>{if(dock&&scope===visit&&Y.mods.yg5.route().key==='now'){body.classList.remove('y5-town');if(!Y.mods.yg5.back())Y.mods.yg5.go('story')}};
+          coins.open('M',extras.querySelector('[data-do=shop]'));
+          if(by('ptCoins'))by('ptCoins').addEventListener('close',back,{once:true});else back()
+        }
         const date=day(d.gameDate)||d.season||'오늘',line=head.querySelector('strong');
         if(line.textContent!==date)line.textContent=date;
         const rec=root.querySelector('.pt-rc')?.firstChild;
@@ -9641,7 +9650,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
         if(wait){set('ptOpp','점수를 기다려요');by('ptStage').parentElement.title='점수를 기다려요'}
         set('ptKick',match?'경기 보기 →':'경기 준비 →')
       }
-      return {route,sync,stop,visit,home,back}
+      return {route,sync,stop,visit,home,back,shop(){shopVisit=scope;if(!Y.mods.yg5.go('now'))shopVisit=''}}
     })();
 
 
@@ -9781,11 +9790,11 @@ window.YgTown={
   if(active)return;
   motionAt=-Infinity;motionData='';
   active=true;fail=()=>{const st=window.YG&&YG.state;if(st&&(st.fails||st.offline)){stamp='';return}if(active){window.YgTown.stop();recover()}};   // fable 9.3 S-2: FM away/restarting = keep the theme, retry on next tick
-  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7022';
+  const css=style=document.createElement('link');css.rel='stylesheet';css.href='/v6-pixel-town.css?v=7023';
   css.onerror=()=>{if(style===css)fail()};
   css.onload=()=>{
    if(!active||style!==css)return;
-   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7022'){fail();return}
+   if(getComputedStyle(document.documentElement).getPropertyValue('--pt-ready').trim()!=='7023'){fail();return}
    ready=true;
    if(!/[?&](mini|overlay|note|win)=/.test(location.search)){attach('addEventListener');draw()}else pixelTown.connectFaces()
   };
