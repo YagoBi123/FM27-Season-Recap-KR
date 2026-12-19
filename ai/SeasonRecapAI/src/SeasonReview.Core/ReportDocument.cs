@@ -258,7 +258,7 @@ namespace SeasonReview
     /// <summary>Month by month: results, goals and a school grade from points per game.</summary>
     internal sealed class MonthReport : Block
     {
-        public string Title, Note, BestLabel;
+        public string Title, Note, BestLabel, ScoreLabel;
         public readonly List<MonthRow> Months = new();
     }
 

@@ -1063,6 +1063,31 @@
       fetch('/api/infm/push', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       }).catch(function () { });
+      // shot-refill-v1 (jacob 12-18 '계속 두개밖에안나와'): the card is built at the goal tick, before FM adds the shot/xG
+      //   (log: shots= xg=0.00 on every goal) → for 40 s after the send, send the same goal once more when FM's row catches up.
+      if (body.card && !(I.sh >= I.tdy && I.xg >= 0.005)) g.fill = { key: key, again: again, at: Date.now() };
+    }
+    function again(d2) {
+      if (!g.fill || g.fill.key !== key) return;
+      if (FJ !== g || g.sent[key] !== token || Date.now() - g.fill.at > 40000) { g.fill = null; return; }   // v1b (Fable S-1): from the send, 40 s, so a goal replay does not eat it
+      var m2 = liveMatchOf(d2, true), row = null;
+      ((m2 && (mh ? m2.hMen : m2.aMen)) || []).forEach(function (p) { if (p && p.name && cn(p.name) === I.who) row = p; });
+      var xg = row && row.xg != null ? +row.xg : null, shN = row && row.shots != null ? +row.shots : null;
+      if (!(shN >= I.tdy && xg >= 0.005)) return;
+      g.fill = null;
+      var mod = Y.mods.fjcard;
+      if (!mod || !mod.data || !mod.goalModel) return;
+      I.xg = xg; I.sh = shN; if (row.rating > 0) I.r = +row.rating;
+      try {
+        var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache);
+        if (!card2) return;
+        var raw = JSON.stringify(card2);
+        if (raw.length > 5461 && new TextEncoder().encode(raw).length > 16384) return;
+        body2.card = card2; body2.goalNo = score; if (g.review) body2.review = g.review;
+        fetch('/api/infm/push', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body2)
+        }).catch(function () { });
+      } catch (e) { if (Y.diag) Y.diag('fjcard', e); }
     }
     if ((Y.mods.fjcard && Y.mods.fjcard.data) || !Y.loadMod) send();
     else {
@@ -1095,6 +1120,7 @@
       }
       return;
     }
+    if (FJ && FJ.fill) FJ.fill.again(d);
     if (!/^\d+$/.test(String(m.hs).trim()) || !/^\d+$/.test(String(m.as).trim())) return;
     var mh = m.mineHome != null ? !!m.mineHome : cn(m.home) === cn(d.club);
     var g = FJ, rawU = +(mh ? m.hs : m.as) || 0, rawT = +(mh ? m.as : m.hs) || 0;

@@ -27,7 +27,7 @@ class EntryBudget(unittest.TestCase):
             if key == 'recapOnly':
                 self.assertEqual(totals(row), (0, 0))
             else:
-                first = 5664414 if key == 'main' else 4225083 if key == 'mini' else 3297308
+                first = 5672207 if key == 'main' else 4229941 if key == 'mini' else 3300969
                 self.assertEqual(totals(row), (first, 4))
 
     def test_each_entry_independent(self):

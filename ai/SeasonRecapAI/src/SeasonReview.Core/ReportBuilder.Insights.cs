@@ -101,9 +101,9 @@ namespace SeasonReview
             }
             if (_d.PlayerOfTheSeason is { } mvp)
                 Give("mvp", "🏆", mvp, _s.Format("award.mvp.detail", ("rating", Rating(mvp)), ("apps", Apps(mvp))));
-            var scorer = squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).FirstOrDefault();
+            var scorer = squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             Give("scorer", "⚽", scorer, scorer == null ? null : _s.Format("award.goals.detail", ("goals", N(scorer.Goals)), ("apps", Apps(scorer))));
-            var creator = squad.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).FirstOrDefault();
+            var creator = squad.Where(p => p.Assists > 0).OrderByDescending(p => p.Assists).ThenBy(p => p.Appearances).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
             Give("creator", "🎯", creator, creator == null ? null : _s.Format("award.assists.detail", ("assists", N(creator.Assists)), ("apps", Apps(creator))));
             int regularApps = Math.Max(5, _d.PlayerOfTheSeasonMinimum / 2);
             var rookie = squad.Where(p => p.Age > 0 && p.Age <= 21 && p.Appearances >= regularApps && p.AverageRating > 0)

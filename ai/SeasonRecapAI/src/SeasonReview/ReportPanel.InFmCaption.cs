@@ -273,8 +273,16 @@ namespace SeasonReview
             CaptionRect(slot.ImgEl, 0, 0, photo, photo);
             CaptionRect(slot.CapInitLbl, 0, 0, photo, photo);
             CaptionRect(slot.Title, 86f * k, top, 55f * k, slab);
-            CaptionRect(slot.Sub, 153f * k, top, width - 157f * k - actionW, slab);
-            slot.Sub.style.fontSize = slot.CapInitLbl.style.fontSize = new StyleLength(font);
+            float subW = width - 157f * k - actionW;
+            CaptionRect(slot.Sub, 153f * k, top, subW, slab);
+            // cap-wrap-v1 (jacob 12-18 shot: '침투에 맞춰 패…' cut): a line wider than the box goes to two lines
+            // at a slightly smaller size instead of an ellipsis; only a line longer than two rows still ends in '…'.
+            float est = CaptionTextEm(slot.Sub.text) * font;
+            bool two = est > subW * 0.97f && slab / 2.5f >= minFont;   // Fable P-1: two rows only when they fit
+            float subFont = two ? Mathf.Max(minFont, Mathf.Min(font * 0.86f, slab / 2.5f)) : font;
+            if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(two ? WhiteSpace.Normal : WhiteSpace.NoWrap));
+            slot.Sub.style.fontSize = new StyleLength(subFont);
+            slot.CapInitLbl.style.fontSize = new StyleLength(font);
             slot.Title.style.fontSize = new StyleLength(Mathf.Max(minFont, k * 20f));
             if (action)
             {
@@ -284,6 +292,20 @@ namespace SeasonReview
                 slot.CapNxLbl.style.fontSize = new StyleLength(Mathf.Max(minFont, k * 19f));
             }
             SetIpDisplay(slot.CapNxRow, action);
+        }
+
+        // cap-wrap-v1: rough width of a caption line in em (Hangul/CJK ≈ 1, other characters ≈ 0.55; rich tags skipped).
+        private static float CaptionTextEm(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 0f;
+            float em = 0f; bool tag = false;
+            foreach (char c in text)
+            {
+                if (c == '<') { tag = true; continue; }
+                if (tag) { if (c == '>') tag = false; continue; }
+                em += c >= '\u1100' && (c <= '\u11FF' || c >= '\u2E80') ? 1f : 0.55f;
+            }
+            return em;
         }
 
         private void ClampCapAboveCommentaryBar(IpSlot slot)

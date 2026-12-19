@@ -451,7 +451,10 @@ add('youth',function(root,d,K){
     var list=due.length?'<div class="g61-xline g61-xhead"><span>선수</span><span>위치</span><span>나이</span><span></span><span>주급</span></div>'+due.slice(0,7).map(row).join(''):K.empty('예정된 계약 만료일이 없습니다.');
     if(due.length>7)list+='<details><summary>나머지 '+(due.length-7)+'명</summary>'+due.slice(7).map(row).join('')+'</details>';
     if(past.length)list+='<div class="g61-xpast">'+K.tag('계약일 경과','r')+past.slice(0,3).map(who).join('')+(past.length>3?' 외 '+(past.length-3)+'명':'')+'</div>';
-    return {at:at,after:true,html:K.grid('1fr 1.15fr','<div class="g61-xstack">'+distribution+finances+'</div>'+K.panel(3,'다음 만료 예정',first?first.replace(/-/g,'.')+' · 주급순':'',list))};
+    // tidy-all-1219: contract chart/list duplicate gx7 contracts below
+    // wage ring duplicates 이적 작전실; keep the g61 surface classes only
+    void distribution; void list; void finances;
+    return {at:at,after:true,html:'<i class="g61-xnone" hidden></i>'};
   });
 
 
@@ -514,8 +517,9 @@ add('youth',function(root,d,K){
     if(start>0&&left!=null&&left>=0)budget=K.row(K.ring(left*100/start,Math.round(left*100/start)+'%','a')+'<span>시작 예산 대비 잔액</span>');
     if(m.policy)budget+=K.between('<span>영입 방침</span><b>'+e(m.policy)+'</b>');
     if(cap>0&&wages!=null&&wages>=0)budget+=K.between('<span>주급 예산 사용률</span><b>'+(100*wages/cap).toFixed(1)+'%</b>')+K.bar(100*wages/cap,wages>cap?'r':'b');
-    var upper=K.grid('1fr 1fr .92fr',candidate(pair[0],0)+candidate(pair[1],1)+K.panel(3,'공통 항목 비교','20점 기준',comparison,K.tag(source,'muted')));
-    return {at:head,after:true,html:upper+K.grid('1.8fr 1fr',K.panel(4,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없습니다.'))+K.panel(5,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
+    // tidy-all-1219: no empty compare panel
+    var upper=shared?K.grid('1fr 1fr .92fr',candidate(pair[0],0)+candidate(pair[1],1)+K.panel(3,'공통 항목 비교','20점 기준',comparison,K.tag(source,'muted'))):K.grid('1fr 1fr',candidate(pair[0],0)+candidate(pair[1],1)), nx=shared?4:3;
+    return {at:head,after:true,html:upper+K.grid('1.8fr 1fr',K.panel(nx,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없습니다.'))+K.panel(nx+1,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
   });
 
 

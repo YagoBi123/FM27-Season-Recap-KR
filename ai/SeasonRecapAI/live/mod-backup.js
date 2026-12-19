@@ -128,7 +128,12 @@
   }
   // addon-scrub-v1 (Fable FIX-1): a value this build does not understand is dropped on its own; the rest of the
   // backup still comes back. Only known fields are copied, so a newer backup with extra fields still restores here.
-  var ADDON_RULES = { cond:[1,100,1], yellow:[1,11,1], xg:[0.01,10,0], inj:[1,1,1], card:[1,1,1] };
+  // [min, max, step]. Keep the legacy xg import range (step 0).
+  var ADDON_RULES = {
+    cond:[1,100,1], yellow:[1,11,1], xg:[0.01,10,0], inj:[1,1,1], card:[1,1,1],
+    foul:[1,3,1], loss:[2,8,1], air:[10,50,5], dry:[5,25,5], chance:[2,6,1], blank:[0.5,3,0.1],
+    keypass:[2,6,1], multi:[2,5,1], impact:[5,20,5], lead:[2,6,1], adv:[5,20,5], level:[70,85,5]
+  };
   function addonClean(name, raw) {
     if (typeof raw !== 'string' || raw.length > 131072) return null;
     var data, out = {}, n = 0;
@@ -139,7 +144,9 @@
     if (name === 'alerts') Object.keys(data).forEach(function (k) {
       var r = data[k], lim = ADDON_RULES.hasOwnProperty(k) && ADDON_RULES[k];
       if (!lim || !record(r) || typeof r.on !== 'boolean' || (r.where !== 'caption' && r.where !== 'toast') ||
-          !within(r.n,lim[0],lim[1]) || (lim[2] && !Number.isInteger(r.n))) return;
+          !within(r.n,lim[0],lim[1])) return;
+      // Compare whole tenths without taking a floating-point remainder.
+      if (lim[2] === 0.1 ? !Number.isInteger(r.n * 10) : lim[2] && (r.n - lim[0]) % lim[2] !== 0) return;
       out[k] = { on:r.on, n:r.n, where:r.where }; n++;
     });
     else if (name === 'layout') Object.keys(data).slice(0,64).forEach(function (key) {

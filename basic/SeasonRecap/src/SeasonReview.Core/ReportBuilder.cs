@@ -378,6 +378,13 @@ namespace SeasonReview
 
         private ReportSection Lineup()
         {
+            var section = LineupBody();
+            Safe(() => AddLeaders(section));   // rt-one-v1 (C#): 결산 3쪽 시즌 기록 왕
+            return section;
+        }
+
+        private ReportSection LineupBody()
+        {
             var section = Section("lineup");
             if (AddTacticalLineup(section)) return section;
             if (Unavailable(section, "players")) return section;
@@ -853,7 +860,7 @@ namespace SeasonReview
         private void DealTable(ReportSection section, string titleKey, string clubKey, List<TransferDeal> deals)
         {
             bool arrivals = titleKey == "transfers.arrivals";
-            double totalFee = deals.Where(t => !t.Loan).Sum(t => t.Fee);
+            double totalFee = deals.Sum(t => Math.Max(0, t.Fee));   // rcx-kit9-v1: loan fees count too, as in 수입·지출 이적료
             section.Add(new Subheading { Text = $"{_s.Get(titleKey)} ({deals.Count})" + (totalFee > 0 ? " · " + _s.Format("xbook.total", ("fee", Cash(totalFee))) : ""), Key = "xbook.ledger" });   // full width in the HTML
             if (deals.Count == 0) { section.Add(new Paragraph { Text = _s.Get("common.none") }); return; }
             var table = arrivals
@@ -866,7 +873,7 @@ namespace SeasonReview
             {
                 var list = deals.Where(t => Win(t) == w).OrderBy(t => t.Date ?? DateTime.MaxValue).ThenBy(t => t.Player, StringComparer.Ordinal).ToList();
                 if (list.Count == 0) continue;
-                double wf = list.Where(t => !t.Loan).Sum(t => t.Fee);
+                double wf = list.Sum(t => Math.Max(0, t.Fee));
                 var band = new string[table.Headers.Length];
                 for (int i = 0; i < band.Length; i++) band[i] = "";
                 band[0] = _s.Get(w == 0 ? "xbook.summer" : slash ? "xbook.winter" : "xbook.winter.spring");
@@ -875,7 +882,7 @@ namespace SeasonReview
                 table.GroupRows.Add(table.Rows.Count - 1);
                 foreach (var t in list)
                 {
-                    string fee = t.Loan ? _s.Get("common.loan") : t.Fee > 0 ? Cash(t.Fee) : _s.Get("common.free");
+                    string fee = t.Loan ? _s.Get("common.loan") + (t.Fee > 0 ? " " + Cash(t.Fee) : "") : t.Fee > 0 ? Cash(t.Fee) : _s.Get("common.free");
                     if (!t.Loan && t.MaxFee is double mx && mx > t.Fee) fee += " (" + Cash(mx) + "*)";
                     if (arrivals)
                     {

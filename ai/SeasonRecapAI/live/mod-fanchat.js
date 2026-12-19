@@ -2195,13 +2195,17 @@
     var level = hot && C.prev.bf.level;
     C.nextIdle = now + (hot ? Math.max(800, gapMs / (level === 3 ? 1.95 : level === 2 ? 1.6 : 1)) : gapMs);
   }
+  // fc-pace-v1: one '[fanchat] pace' line a minute so a PC log shows why the room went quiet
+  var PACE = { at: Date.now(), e: 0, idle: 0, st: 0, nl: 0, fail: 0, off: 0, spw: 0, qf: 0, big: 0 };
+  function pacePing(now) { if (now - PACE.at < 60000) return; var P = PACE, sf = 1; try { sf = syncF(); } catch (e) { } var line = '[fanchat] pace ' + (IS_OV ? 'ov' : 'main') + ' lines=' + P.e + ' idle=' + P.idle + ' stale=' + P.st + ' notLead=' + P.nl + ' fail=' + P.fail + ' off=' + P.off + ' spW=' + P.spw + ' qFull=' + P.qf + ' big=' + P.big + ' q=' + (C && C.q ? C.q.length : 0) + ' sync=' + (Math.round(sf * 100) / 100) + ' min=' + (C && C.snap ? C.snap.min : '-') + (Y.state && Y.state.lightGuard ? ' reduced' : ''); PACE = { at: now, e: 0, idle: 0, st: 0, nl: 0, fail: 0, off: 0, spw: 0, qf: 0, big: 0 }; if (!P.e && !P.idle && !P.nl && !P.st) return; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: line }).catch(function () { }); } catch (e) { } }
   function pump() {
     if (!C || FROZEN) return;
     var now = Date.now(), c = cfg(), out = 0;
-    if (!leadOk()) { if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && (R0.mid !== C.mid || (R0.prev && R0.prev.varRev) !== (C.prev && C.prev.varRev)) && !(R0.over && !C.over)) { stApply(R0); paint(); }   /* pr122-f: never an earlier play's finished room */ } return; }
+    if (!C.over) pacePing(now);
+    if (!leadOk()) { PACE.nl++; if (!IS_OV && now - (C.flAt || 0) > 2000) { C.flAt = now; var R0 = stLoad(C.id); if (R0 && (R0.mid !== C.mid || (R0.prev && R0.prev.varRev) !== (C.prev && C.prev.varRev)) && !(R0.over && !C.over)) { stApply(R0); paint(); }   /* pr122-f: never an earlier play's finished room */ } return; }
     if (C.syncAt) { if (now < C.syncAt) return; C.syncAt = 0; var R1 = stLoad(C.id); if (R1 && !(R1.over && !C.over)) { stApply(R1); C.q = []; }   /* pr122-f */ try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (e) { } C.nextIdle = now + 800; paint(); }
-    if (!c.on) { C.q = []; return; }
-    if (!C.over && Y.state && Y.state.fails >= 1) { if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
+    if (!c.on) { PACE.off++; C.q = []; return; }
+    if (!C.over && Y.state && Y.state.fails >= 1) { PACE.fail++; if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
     phaseQueue(now);
     var B = C.prev && C.prev.bf, hot = B && B.hot && !C.over && !C.so;
     var mx = syncF() < 1 ? 6 : 4;
@@ -2220,9 +2224,11 @@
     while (C.q.length && C.q[0].at <= now && out < mx) {
       if (C.q[0].book && !(C.q[0].sit === 'conc' ? Y.fcLines : Y.fcPhase) && now - C.q[0].at < 4000) break;
       if (hot && !C.q[0].sys && now < (B.nextFan || 0)) break;
-      var jq = C.q.shift(); if (jq.gm != null && C.snap && !C.over && (C.snap.min || 0) - jq.gm >= 3 && !/^(ft|half)/.test(jq.sit || '')) continue; emit(jq); if (hot && !jq.sys) B.nextFan = now + 800; out++; }   // chat-sync-v1: a reaction the match has left behind is dropped
+      var jq = C.q.shift(); if (jq.gm != null && C.snap && !C.over && (C.snap.min || 0) - jq.gm >= 3 && ((C.snap.min || 0) - jq.gm >= 8 || now - jq.at > 6000) && !/^(ft|half)/.test(jq.sit || '')) { PACE.st++; continue; } emit(jq); PACE.e++; if (hot && !jq.sys) B.nextFan = now + 800; out++; }   // chat-sync-v1: a reaction the match has left behind is dropped
     // quiet spells: someone always has something to say
-    if (!C.over && !C.spW && now >= C.nextIdle && C.q.length < 3 && C.snap) {
+    var dueN = 0; for (var qd = 0; qd < C.q.length; qd++) if (C.q[qd].at <= now) dueN++;   // fc-pace-v1: lines queued for later (phase/book) don't block small talk
+    if (!C.over && now >= C.nextIdle && C.snap) { if (C.spW) PACE.spw++; else if (dueN >= 3) PACE.qf++; }
+    if (!C.over && !C.spW && now >= C.nextIdle && dueN < 3 && C.snap) { PACE.idle++; if (now < (C.bigTo || 0)) PACE.big++;
       var s = C.snap, sit = s.min < 12 && s.us === 0 && s.ts === 0 ? 'idle0' : RW(s) > 0 ? 'idleW' : RW(s) < 0 ? 'idleL' : 'idleD';
       if (phase() === 'pk') pkIdle(now);
       else if (phase() === 'et') burst('et', {}, 1, 0);

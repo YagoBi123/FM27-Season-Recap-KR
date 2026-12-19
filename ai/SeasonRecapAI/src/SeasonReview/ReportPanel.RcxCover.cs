@@ -188,7 +188,7 @@ namespace SeasonReview
                 RxLabel(RxLine(copy, 26f), $"{player.Appearances}경기  ·  평점 {player.AverageRating.ToString("0.00", CultureInfo.InvariantCulture)}", 15f, SeasonGold, true);
                 RxLabel(RxLine(card, RxRow), $"{player.Goals}골   {player.Assists}도움" +
                     (player.JoinedMidSeason ? "   ·   시즌 중 합류" : ""), 16f, TextColor, true);
-                RxButton(RxLine(card, RxRow), "베스트 XI  →", () => RxOpen(1), false, 1f);
+                RxButton(RxLine(card, RxRow), "베스트 XI  →", () => RxSetPeoplePane(1), false, 1f);
             }
             if (!RxWide || v.Creators.Length == 0) return;
             var assists = RxCard(parent, $"도움 상위 {v.Creators.Length}명", v.Mvp == null ? 0f : RxGap, "공식전");
@@ -199,7 +199,7 @@ namespace SeasonReview
                 RxBar(line, p.Assists / (float)v.Creators[0].Assists, SeasonInk("good"));
                 RxLabel(line, p.Assists.ToString(CultureInfo.InvariantCulture), 16f, TextColor, true, .52f, true);
             }
-            RxAction(assists, () => RxOpen(3));
+            RxAction(assists, () => RxSetPeoplePane(0));
         }
 
         private void RxCoverSites(VisualElement parent, RecapRcx.CoverView v)
@@ -327,6 +327,31 @@ namespace SeasonReview
             var v = Rx.Cover;
             var flow = Rx.Flow;
             var first = RxLine(host);
+            // rcx-sum-fill-v1 (PC kit9 2560: lower ~40 % empty): on a tall two-column page the table shows as
+            // many rows as fit one screen, the chart grows to match the left column, and the last right card
+            // takes what is left, so the page ends near the bottom instead of halfway.
+            bool fill = RxTwoColumns && !RxSmall && RxHeight > 1f;
+            float tableRow = RxWide ? 32f : 28f, cardPad = 2f * (_rxGraphics ? (RxWide ? 14f : 12f) : 7f);
+            int tableRows = Math.Min(flow.TableCount, 8);
+            float plotHeight = Math.Max(105f, RxLedgerHeight * 5f);
+            if (fill)
+            {
+                float page = RxHeight - 3f * RxGap;
+                int perLine = Math.Max(1, (int)(RxWidth * (RxWide ? .74f : .63f) / (96f * Math.Max(1f, TextScale))));
+                int monthLines = (flow.Months.Length + perLine - 1) / perLine;
+                float months = flow.Months.Length > 0 ? RxRow + monthLines * (3f * RxRow + 5f) + RxGap + cardPad : 0f;
+                float summary = 9f * RxLedgerHeight + cardPad;
+                float tableFrame = RxGap + 2f * Math.Max(RxLedgerHeight, 26f) + cardPad;
+                if (flow.TableCount > 0)
+                    tableRows = Math.Max(tableRows, Math.Min(flow.TableCount, (int)((page - months - summary - tableFrame) / tableRow)));
+                float leftHeight = summary + (flow.TableCount > 0 ? tableFrame + tableRows * tableRow : 0f);
+                float leaders = RxGap + Math.Max(RxLedgerHeight, 26f) + Math.Max(1, Rx.Players.Leaders.Count) * RxLedgerHeight + cardPad;
+                float chartFrame = Math.Max(RxLedgerHeight, 26f) + RxRow + 4f + 4f + cardPad;
+                float ending = v.Recent != null && flow.Matches.Length > 0 ? (RxWide ? 43f + 40f + 41f + 34f : 29f + 26f + 27f + 26f) + cardPad + RxGap : 0f;
+                plotHeight = Math.Min(RxLedgerHeight * 20f, Math.Max(plotHeight, leftHeight - leaders - chartFrame - ending));
+                host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(page)));
+                first.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            }
             var left = RxStack(first, 1f);
             var right = RxTwoColumns ? RxStack(first, 1.35f, RxGap) : left;
             var card = RxCard(left, v.Club ?? "시즌 요약", 0f, v.Season);
@@ -345,23 +370,201 @@ namespace SeasonReview
             {
                 var chart = RxCard(right, flow.HasPositions ? "순위 변화" : "누적 승점",
                     RxTwoColumns ? 0f : RxGap, flow.Rounds.Length + "경기");
-                RxFlowPlot(chart, Math.Max(105f, RxLedgerHeight * 5f), 4f);
+                RxFlowPlot(chart, plotHeight, 4f);
                 RxButton(RxLine(chart, RxRow, 4f), "경기별 흐름  ›", RxInspectRound, false, 1f);
             }
-            if (flow.TableCount > 0) RxFlowTable(left, Math.Min(flow.TableCount, 8), RxGap);
+            if (flow.TableCount > 0) RxFlowTable(left, tableRows, RxGap);
             var body = RxCard(right, "선수단 주요 기록", RxGap, "공식전");
             int count = 0;
             foreach (var item in Rx.Players.Leaders)
             {
                 var line = RxLedgerLine(body, count++);
+                if (fill && RxTwoColumns)
+                {
+                    line.style.height = new StyleLength(StyleKeyword.Auto);
+                    line.style.minHeight = new StyleLength(RxUnit(RxLedgerHeight));
+                    line.style.maxHeight = new StyleLength(RxUnit(RxLedgerHeight * 2f));
+                    line.style.flexGrow = new StyleFloat(1f);
+                }
                 RxLabel(line, item.Title, 14f, DimColor);
                 RxLabel(line, item.Name, 14f, TextColor, true, 1.55f);
                 RxLabel(line, item.Value, 14f, SeasonGold, true, .8f, true);
             }
             if (count == 0) RxEmpty(body);
+            if (fill && right != left && count > 0) body.style.flexGrow = new StyleFloat(1f);
             if (v.Recent != null && flow.Matches.Length > 0) RxCoverEnding(right, v);
             if (flow.Months.Length > 0) RxFlowMonths(host, RxGap);
         }
+
+
+        // Dense book. All arrays come from the snapshot already owned by the visible panel.
+        private float BookWidth => RxWidth / Math.Max(1f, TextScale);
+        private int BookMore => Math.Max(0, Math.Min(12, (int)((RxHeight - 440f) / RxLedgerHeight / 2f)));
+        private void BookCell(VisualElement line, string value, float weight = 1f, bool number = false, Color? ink = null, bool bold = false) =>
+            RxLabel(line, string.IsNullOrWhiteSpace(value) ? "–" : value, 13f, ink ?? TextColor, bold, weight, number);
+        private void BookValue(VisualElement line, string value) => RxLabel(line, value, 40f, SeasonGold, true, 1f);
+        private void BookSpark(VisualElement row, int[] series, Color ink)
+        {
+            if (series.Length < 2) return;
+            var slot = RxStack(row, 1.2f, 4f);
+            slot.style.height = new StyleLength(RxUnit(18f));
+            RxCoverPath(slot, series, Math.Max(1, series.Max()), ink);
+        }
+        private void BookGames(VisualElement parent, int take, float gap = 0f)
+        {
+            var games = Rx.Data.Upcoming.Take(take).ToArray();
+            bool past = games.Length == 0;
+            if (past) games = Rx.Data.Matches.Where(g => !g.Friendly).OrderByDescending(g => g.Date).Take(take).ToArray();
+            if (games.Length == 0) return;
+            var card = RxCard(parent, past ? "최근 경기" : "다음 일정", gap, past ? "우리 팀 득점 먼저" : "상대 리그 순위");
+            int n = 0;
+            foreach (var game in games)
+            {
+                var row = RxLedgerLine(card, n++);
+                BookCell(row, game.Date?.ToString("MM.dd"), .8f, false, DimColor);
+                BookCell(row, game.Opponent, 2f, false, TextColor, true);
+                BookCell(row, game.Home ? "홈" : "원정", .65f, true, DimColor);
+                var other = Rx.Data.Standings.FirstOrDefault(p => p.Team == game.Opponent);
+                BookCell(row, past ? $"{game.GoalsFor}–{game.GoalsAgainst}" :
+                    other.Position is int pos && game.League ? pos + "위" : game.Competition, 1f, true, SeasonGold);
+                if (!past && game.League) BookCell(row, other.Points?.ToString(), .8f, true, TextColor);
+            }
+        }
+
+        private void BookTable(VisualElement parent, int take, float gap = 0f)
+        {
+            var f = Rx.Flow;
+            if (f.TableCount == 0) return;
+            var rows = f.Window(Math.Min(take, f.TableCount));
+            if (rows.Length == 0) return;
+            var grid = RxCard(parent, "리그 순위", gap, Rx.Data.Division);
+            for (int i = -1; i < rows.Length; i++)
+            {
+                var team = i < 0 ? null : rows[i];
+                bool us = team?.IsOurs == true;
+                var row = RxLedgerLine(grid, i, us);
+                Color tone = us ? SeasonGold : i < 0 ? DimColor : TextColor;
+                BookCell(row, i < 0 ? "순위" : team.Position.ToString(), .85f, false, tone);
+                BookCell(row, i < 0 ? "구단" : team.Team, 3.4f, false, tone, us);
+                BookCell(row, i < 0 ? "경기" : team.Record?.Played.ToString(), 1f, true, DimColor);
+                BookCell(row, i < 0 ? "승점" : team.Points?.ToString(), 1f, true, tone, true);
+            }
+        }
+
+        private void BookTarget(VisualElement parent)
+        {
+            var f = Rx.Flow;
+            var us = Rx.Data.LeaguePosition;
+            var target = Rx.Data.Standings.FirstOrDefault(s => s.Position == (us > f.PromotionEnd && f.PromotionEnd > 0 ? f.PromotionEnd : 1));
+            if (target.Points is not int points || Rx.Cover.Points is not int mine || us == null ||
+                us == target.Position || string.IsNullOrEmpty(target.Team))
+            {
+                if (Rx.Flow.Months.Length > 0) RxFlowMonths(parent, 0f, .32f);
+                else RxDetailLink(parent, "league", "리그 상세");
+                return;
+            }
+            var card = RxCard(parent, target.Position == 1 ? "선두까지" : "승격권까지", 0f, target.Team);
+            var band = RxLine(card, RxRow);
+            BookCell(band, target.Position + "위  ·  " + target.Team, 2f);
+            RxLabel(band, Math.Abs(points - mine) + "점 차", 18f, SeasonGold, true, 1f, true);
+            var max = Math.Max(1, Math.Max(points, mine));
+            foreach (var v in new[] { (Rx.Data.Club, mine, SeasonGold), (target.Team, points, SeasonInk("good")) })
+            {
+                var row = RxLine(card, RxLedgerHeight);
+                BookCell(row, v.Item1, 1.4f);
+                RxBar(row, v.Item2 / (float)max, v.Item3);
+                BookCell(row, v.Item2.ToString(), .6f, true, v.Item3, true);
+            }
+            if (BookMore > 1) RxFlowMonths(card, RxGap, .32f);
+        }
+
+        private void BookCover(VisualElement host)
+        {
+            var data = Rx.Data;
+            var f = Rx.Flow;
+            var rec = data.Total;
+            var rows = data.Standings;
+            bool complete = rows.Count > 1 && rows.Count == data.LeagueSize &&
+                rows.All(x => x.Record != null && x.Points.HasValue);
+            var band = RxCard(host);
+            var strip = RxLine(band);
+            int tile = 0;
+            void Metric(string name, int? value, double? average, string unit = "")
+            {
+                if (!value.HasValue) return;
+                if (tile == 3 && BookWidth < 760f) strip = RxLine(band, 0f, RxGap);
+                var cell = RxStack(strip, 1f, tile++ == 0 ? 0f : RxGap);
+                RxLabel(RxLine(cell, 18f), name, 12f, DimColor, true);
+                var row = RxLine(cell, 42f);
+                if (tile == 1) BookValue(row, value + unit);
+                else RxLabel(row, value + unit, 22f, TextColor, true, .75f);
+                if (average is double mean)
+                {
+                    double delta = value.Value - mean;
+                    var suffix = (delta > 0 ? " ▲" : delta < 0 ? " ▼" : " =") + Math.Abs(delta).ToString("0.#");
+                    RxLabel(row, "평균 " + mean.ToString("0.#") + suffix, 12f,
+                        SeasonInk((name == "실점" ? -delta : delta) >= 0 ? "good" : "bad"), true, 1.65f, true);
+                    RxBar(RxLine(cell, 4f), (float)(value.Value / Math.Max(1d, mean * 1.5)), SeasonGold, 3f);
+                }
+            }
+            Metric(data.ReadyForFinalReview ? "최종 순위" : "현재 순위", data.LeaguePosition, null, "위");
+            Metric("승점", Rx.Cover.Points, complete ? rows.Average(s => s.Points.Value) : null);
+            Metric("득점", rec?.GoalsFor, complete ? rows.Average(s => s.Record.GoalsFor) : null);
+            Metric("실점", rec?.GoalsAgainst, complete ? rows.Average(s => s.Record.GoalsAgainst) : null);
+            if (!data.ReadyForFinalReview && data.LeagueFixturesRemaining > 0)
+                Metric("남은 리그 경기", data.LeagueFixturesRemaining, null, "경기");
+            else Metric("리그 경기", rec?.Played, null, "경기");
+            if (tile == 0) band.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            var split = RxLine(host, 0f, RxGap);
+            var left = RxStack(split, 1.13f);
+            var players = Rx.Players.Rows.Where(p => p.Appearances > 0).ToArray();
+            if (f.Rounds.Length >= 2)
+            {
+                var history = RxCard(left, f.HasPositions && f.Rounds.Count(r => r.Position.HasValue) * 2 >= f.Rounds.Length ? "순위 흐름" : "누적 승점", 0f, "1–" + f.Rounds.Length + "R");
+                RxFlowPlot(history, Math.Min(330f, 110f + BookMore * 14f));
+                var caption = RxLine(history, RxRow);
+                BookCell(caption, "누적 승점", .85f, false, DimColor);
+                BookSpark(caption, f.Rounds.Select(q => q.Points).ToArray(), SeasonGold);
+                if (f.TurningRound > 0 && f.TurningRound <= f.Rounds.Length)
+                    BookCell(caption, f.TurningRound + "R 변곡점", 1f, true, SeasonGold);
+                RxButton(caption, "경기별 흐름", RxInspectRound);
+                int n = Math.Min(f.Matches.Length, 10 + BookMore);
+                if (n > 0) RxFlowStrip(history, f.Matches.Length - n + 1, n, RxWidth * .5f);
+            }
+            else BookGames(left, 5);
+            if (players.Length > 0)
+            {
+                var side = RxTwoColumns ? RxStack(split, 1f, RxGap) : left;
+                var card = RxCard(side, "득점과 도움", RxTwoColumns ? 0f : RxGap, "선수 선택 · 상세");
+                var ranks = RxLine(card);
+                var hot = players.OrderByDescending(p => p.Goals).ThenByDescending(p => p.Assists).First();
+                void Leaders(bool goals)
+                {
+                    int Score(PlayerSeason p) => goals ? p.Goals : p.Assists;
+                    var list = players.OrderByDescending(Score).ThenByDescending(p => p.Appearances).Take(5 + BookMore).ToArray();
+                    var stack = RxStack(ranks, 1f, goals ? 0f : RxGap);
+                    var first = RxLedgerLine(stack, -1);
+                    BookCell(first,"선수", 2f, false, DimColor); BookCell(first,goals ? "골" : "도움",1f,true,DimColor);
+                    int i = 0;
+                    foreach (var player in list)
+                    {
+                        bool pick = player == hot;
+                        var row = RxLedgerLine(stack, i++, pick);
+                        BookCell(row, player.Name, 3.5f, false, pick ? SeasonGold : TextColor, true);
+                        RxBar(row, Score(player) / (float)Math.Max(1, Score(list[0])), pick ? SeasonGold : SeasonInk("good"));
+                        BookCell(row, Score(player).ToString(), .65f, true, pick ? SeasonGold : TextColor, true);
+                        RxAction(row, () => RxShowPlayer(player));
+                    }
+                }
+                Leaders(true); Leaders(false);
+            }
+            var bottom = RxLine(host, 0f, RxGap);
+            var a = RxStack(bottom);
+            BookTable(a, 3 + BookMore);
+            if (f.TableCount > 1) BookTarget(RxTwoColumns ? RxStack(bottom, 1f, RxGap) : a);
+            if (f.Rounds.Length >= 2) BookGames(RxTwoColumns ? RxStack(bottom, 1.08f, RxGap) : a, 3 + BookMore);
+        }
+
 
     }
 }

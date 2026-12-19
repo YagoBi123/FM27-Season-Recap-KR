@@ -21,7 +21,7 @@ namespace SeasonReview {
             public bool UseRight, HasCustomPos, Folded;
             private readonly List<object> _cb = new();
             private VisualElement _holder, _box, _grip;
-            private Button _minBtn, _xBtn;
+            private Button _gearBtn, _minBtn, _xBtn;   // win-gear-v1: ⚙ opens the one overlay list
             private VisualElement _bar; private bool _thin;   // thin-head-v1
             private Label _foldLbl;
             private HoverSet _headerHover, _gripHover;
@@ -31,7 +31,7 @@ namespace SeasonReview {
             private bool _docked, _editHot, _saveAfterFit;
             private int _readW, _readH;
             private Action<bool> _onFold;
-            private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk;
+            private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk, _gearAsk;
             private int _fitAt;
             private string _closedMatch;
             private float _x = -1f, _y = -1f, _defX, _defY, _approxW, _dragX, _dragY;
@@ -308,10 +308,13 @@ namespace SeasonReview {
                     Detach(); if (!_loaded) Load(); if (!HasCustomPos || Id == "pp") UseRight = useRight;
                     _holder = holder; _box = box ?? holder; float tk0 = InFmTextK(); _defX = defX / tk0; _defY = defY / tk0;   /* fm-text-v2 (Fable R-1): places are given and saved in 1920×1080 units; only sizes shrink */ _approxW = approxW; _onFold = onFold;
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
-                    _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
+                    // win-gear-v1 (jacob 12-19 14:18 KST '창마다 ⚙ (칩 없앰)'): ⚙ before –/× opens the same 경기 화면에 띄우는 것 list
+                    _gearBtn = MakeBtn(p, "", look, () => _gearAsk = true, 8f);
+                    GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // win-gear-v2: FM UI font has no ⚙ (PC m7 tofu)
+                    _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 4f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
-                    header.Add(_minBtn); header.Add(_xBtn);
-                    _headerHover = p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
+                    header.Add(_gearBtn); header.Add(_minBtn); header.Add(_xBtn);
+                    _headerHover = p.HoverReveal(_box, _gearBtn, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
                     SyncResize(p, _holder, _box, UseRight);
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
@@ -352,9 +355,11 @@ namespace SeasonReview {
 
             private void PlaceButtons(VisualElement host)
             {
-                host.Add(_minBtn); host.Add(_xBtn);
+                host.Add(_gearBtn); host.Add(_minBtn); host.Add(_xBtn);
+                float bw = Mathf.Max(24f, 20f / PpPanelScale());
                 FloatBtn(_xBtn, 3f);
-                FloatBtn(_minBtn, 8f + Mathf.Max(24f, 20f / PpPanelScale()));
+                FloatBtn(_minBtn, 8f + bw);
+                FloatBtn(_gearBtn, 13f + 2f * bw);   // win-gear-v1
             }
 
             private void UndockEdit()
@@ -477,9 +482,11 @@ namespace SeasonReview {
                 if (Id == "subq" && ReferenceEquals(p._activeResize, this) && p._ifAside) DragResize();
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
                     SyncResize(p, _holder, _box, UseRight);
-                if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = false; return; }
+                if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = _gearAsk = false; return; }
+                if (_gearBtn != null && (Id == "pp" || Id == "info" || Id == "bar" || Id == "strip")) p._gearSeenAt = Environment.TickCount;   // win-gear-v1: a lasting window with ⚙ is up → the 빠른 설정 chip steps aside (Fable S-1: short cards never hide it)
                 if (_corner != null && Environment.TickCount - _gripTopAt > 500) { _gripTopAt = Environment.TickCount; KeepGripsOnTop(); }   // grip-top-v1
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
+                if (_gearAsk) { _gearAsk = false; ClearHot(); p.OpenOverlayList(); return; }   // win-gear-v1
                 if (!_minAsk && !_closeAsk && !_hdrHot && !_editHot && !_dragging && !_lmbWas) return;
                 long t0 = Stopwatch.GetTimestamp();
                 try {
@@ -601,8 +608,8 @@ namespace SeasonReview {
                 DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
                 _ppCapLimit = 0;
-                _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
-                ClearHot(); _minAsk = _closeAsk = false; _cb.Clear();
+                _holder = _box = _grip = _bar = null; _gearBtn = _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
+                ClearHot(); _minAsk = _closeAsk = _gearAsk = false; _cb.Clear();
             }
 
             private void Load() {
@@ -712,6 +719,31 @@ namespace SeasonReview {
         private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
         private readonly List<HoverSet> _hovSets = new();
         private int _hovAt; private bool _uiHover = true, _uiThin = true;
+        // win-gear-v2: the settings mark drawn from boxes (three rails + knobs, same idea as the 빠른 설정 icon), sized in % of its button.
+        private static void GearGlyph(VisualElement b, Color line, Color fill)
+        {
+            if (b == null) return;
+            float[] rows = { 30f, 50f, 70f }, knobs = { 38f, 62f, 46f };
+            for (int i = 0; i < 3; i++)
+            {
+                var rail = new VisualElement { pickingMode = PickingMode.Ignore };
+                rail.style.position = new StyleEnum<Position>(Position.Absolute);
+                rail.style.left = new StyleLength(Length.Percent(20f)); rail.style.width = new StyleLength(Length.Percent(60f));
+                rail.style.top = new StyleLength(Length.Percent(rows[i] - 4f)); rail.style.height = new StyleLength(Length.Percent(8f));
+                rail.style.backgroundColor = new StyleColor(line);
+                b.Add(rail);
+                var knob = new VisualElement { pickingMode = PickingMode.Ignore };
+                knob.style.position = new StyleEnum<Position>(Position.Absolute);
+                knob.style.left = new StyleLength(Length.Percent(knobs[i] - 10f)); knob.style.width = new StyleLength(Length.Percent(20f));
+                knob.style.top = new StyleLength(Length.Percent(rows[i] - 10f)); knob.style.height = new StyleLength(Length.Percent(20f));
+                knob.style.backgroundColor = new StyleColor(fill);
+                knob.style.borderTopWidth = knob.style.borderBottomWidth = knob.style.borderLeftWidth = knob.style.borderRightWidth = new StyleFloat(1.5f);
+                knob.style.borderTopColor = knob.style.borderBottomColor = knob.style.borderLeftColor = knob.style.borderRightColor = new StyleColor(line);
+                Round(knob, 3f);
+                b.Add(knob);
+            }
+        }
+
         private HoverSet HoverReveal(VisualElement box, params VisualElement[] btns) {
             if (box == null || btns == null) return null;
             if (_hovSets.Count > 64) { int old = _hovSets.FindIndex(x => !x.Edges); if (old >= 0) _hovSets.RemoveAt(old); }

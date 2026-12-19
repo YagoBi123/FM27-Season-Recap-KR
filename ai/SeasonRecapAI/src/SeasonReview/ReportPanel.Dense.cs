@@ -29,10 +29,12 @@ namespace SeasonReview
         {
             var title = DenseLabel(tab.Title, 20f, TextColor, true);
             host.Add(PageBand(tab, title, _panelSize == PanelSize.Full) ?? Spaced(title, 2f, 8f));
+            bool wideCareer = tab.Shows("career") && WidePage;
             bool cover = tab.Shows("summary");
             if (cover) DenseIdentity(host);
 
             float room = Math.Max(220f, SeasonPageWidth - 16f - PanelLayout.ScrollBarRoom);
+            _denseTitled.Clear();
             var groups = new List<DenseGroup>();
             for (int p = 0; p < Math.Max(1, tab.Parts.Count); ++p)
             {
@@ -46,15 +48,25 @@ namespace SeasonReview
                         or Newspaper or SeasonFlow or GradeCard or TrophyShelf or ManagerLevelCard;
                     // Attach a pending title to its following block. Stand-alone interactive grids
                     // retain their original behaviours, including the pitch and player card binder.
-                    if (group == null || (separate || atom || b.Source is Subheading)
-                        && group.Blocks.Any(x => x.Source is not Subheading))
+                    // A season in progress inserts a note between the badge title and its grid.
+                    bool joinIntro = wideCareer && b.Source is AchievementShelf shelf && shelf.Badges.Count > 0
+                        && group != null && group.Blocks[0].Source is Subheading { Key: "badge.title" }
+                        && group.Blocks.Skip(1).All(x => x.Source is Note);
+                    if (group == null || (!joinIntro && (separate || atom || b.Source is Subheading)
+                        && group.Blocks.Any(x => x.Source is not Subheading)))
                     {
                         group = new DenseGroup { Part = part };
                         groups.Add(group);
                     }
                     separate = atom;
                     group.Blocks.Add(b);
-                    if (b.Source is Pitch) { group.Priority = 0; group.Width = 460f; }
+                    // Lead with the timeline so it neither shares a tall row nor splits the other cards.
+                    if (wideCareer && part.Id == "career" && b.Source is CareerTimeline)
+                    {
+                        group.Priority = 0;
+                        group.Width = room;
+                    }
+                    else if (b.Source is Pitch) { group.Priority = 0; group.Width = WidePage ? Math.Max(460f, Math.Min(room * .55f, 900f)) : 460f; }   // m10-fix: names were cut on a 460 px board at 2560
                     else if (DenseSpecial(b.Source) || b.Source is SeasonFlow or SeasonMvp)
                     {
                         group.Priority = Math.Min(2, group.Priority);
@@ -107,7 +119,9 @@ namespace SeasonReview
                         card.style.flexShrink = new StyleFloat(1f);
                         card.style.flexBasis = new StyleLength(0f);
                         if (c > 0) card.style.marginLeft = new StyleLength(8f);
-                        if (widest <= 360f) card.style.maxWidth = new StyleLength(510f);
+                        // rcx-kit9-v1 (2560: right third empty): two or three short cards share the line; only a
+                        // lone short card keeps a cap, half the page, so its label and value stay close.
+                        if (widest <= 360f && count == 1) card.style.maxWidth = new StyleLength(Math.Max(510f, room * .5f));
                     }
                     line.Add(card);
                 }
@@ -174,6 +188,8 @@ namespace SeasonReview
             return label;
         }
 
+        private readonly HashSet<string> _denseTitled = new();
+
         private VisualElement DenseCard(DenseGroup group)
         {
             var part = group.Part;
@@ -191,7 +207,10 @@ namespace SeasonReview
                 _headingSink?.Add((caption, heading));
                 titled = true;
             }
-            if (group.Blocks[0].Source is not Subheading &&
+            // rcx-kit9-v1 (PC kit9: '대회 성적' ×3, '주요 출전 명단' ×3): the section title heads only the first card
+            // of its part that has no title of its own; a cup card is headed by the cup.
+            bool loneFacts = group.Blocks.Count == 1 && group.Blocks[0].Source is Facts && group.Blocks[0].Count <= 2;
+            if (!loneFacts && !group.Blocks.Any(b => b.Source is Subheading or CompetitionCard) && _denseTitled.Add(part.Id ?? "") &&
                 _model.Document?.Sections.FirstOrDefault(s => s.Id == part.Id) is { } section)
                 Heading(section.Title);
             foreach (var b in group.Blocks.OrderBy(b => b.Source is Subheading ? 0 :
@@ -290,7 +309,7 @@ namespace SeasonReview
             }
             if (prose.Count != 0)
             {
-                if (!titled && group.Priority == 3) Heading(part.Title);
+                if (!titled && group.Priority == 3 && _denseTitled.Add("p:" + part.Id)) Heading(part.Title);
                 if (prose.Count > 2 || prose.Sum(r => r.Text.Length) > 76 ||
                     group.Blocks.Any(b => b.Source is Newspaper || part.Id == "story" && b.Source is Paragraph))
                     DenseFold(card, _recapStrings.Get("rcfm.detail.read"), _recapStrings.Get("rcfm.detail.close"), Write);
@@ -426,7 +445,7 @@ namespace SeasonReview
             line.style.flexShrink = new StyleFloat(0f);
             line.style.minHeight = new StyleLength(22f);
             line.style.minWidth = new StyleLength(0f);
-            if (pair) line.style.maxWidth = new StyleLength(520f);
+            if (pair) line.style.maxWidth = new StyleLength(Math.Max(520f, (SeasonPageWidth - 16f - PanelLayout.ScrollBarRoom) * .5f));   // rcx-kit9-v1: follows the wider short cards
             if (head || row.Alternate || row.Highlight)
                 line.style.backgroundColor = new StyleColor(head ? HeadRowBg : row.Highlight ? HighlightBg : AltRowBg);
             if (!_rows)

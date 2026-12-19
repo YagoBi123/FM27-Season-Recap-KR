@@ -47,7 +47,7 @@ namespace SeasonReview
         [JsonPropertyName("shots")] public string Shots { get; init; }
     }
 
-    internal sealed class FjGraphs
+    internal sealed record FjGraphs   // fj-late-v1: a record so the scorer card can copy it with one fixed number (with { … })
     {
         // Ratings are independent of xG availability. A short sample uses today's measured chips.
         [JsonIgnore] public bool HasRatings => Ratings?.Length is >= 3 and <= 5;
@@ -86,7 +86,9 @@ namespace SeasonReview
     internal sealed class FjScore { [JsonPropertyName("home")] public string Home { get; init; } [JsonPropertyName("away")] public string Away { get; init; } [JsonPropertyName("hs")] public int Hs { get; init; } = -1; [JsonPropertyName("as")] public int As { get; init; } = -1; [JsonPropertyName("min")] public string Min { get; init; } [JsonPropertyName("side")] public string Side { get; init; } [JsonPropertyName("comp")] public string Comp { get; init; } }
     internal sealed class FjWho { [JsonPropertyName("first")] public string First { get; init; } [JsonPropertyName("last")] public string Last { get; init; } [JsonPropertyName("faceKey")] public string FaceKey { get; init; } [JsonPropertyName("pick")] public bool Pick { get; init; } }
     internal sealed class FjTag { [JsonPropertyName("t")] public string T { get; init; } [JsonPropertyName("b")] public bool B { get; init; } }
-    internal sealed class FjTile { [JsonPropertyName("label")] public string Label { get; init; } [JsonPropertyName("value")] public string Value { get; init; } [JsonPropertyName("unit")] public string Unit { get; init; } [JsonPropertyName("sub")] public string Sub { get; init; } [JsonPropertyName("hl")] public bool Hl { get; init; } }
+    internal sealed class FjTile { [JsonPropertyName("label")] public string Label { get; init; } [JsonPropertyName("value")] public string Value { get; init; } [JsonPropertyName("unit")] public string Unit { get; init; } [JsonPropertyName("sub")] public string Sub { get; init; } [JsonPropertyName("hl")] public bool Hl { get; init; } [JsonPropertyName("top")] public FjTopRow[] Top { get; init; } }
+    // top4-v1: team scoring TOP 4 (jacob 12-18 picked C).
+    internal sealed class FjTopRow { [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("v")] public int? V { get; init; } [JsonPropertyName("me")] public bool Me { get; init; } [JsonPropertyName("pos")] public int? Pos { get; init; } }
     internal sealed class FjRace { [JsonPropertyName("title")] public string Title { get; init; } [JsonPropertyName("rows")] public List<FjRaceRow> Rows { get; init; } }
     internal sealed class FjRaceRow { [JsonPropertyName("rk")] public string Rk { get; init; } [JsonPropertyName("n")] public string N { get; init; } [JsonPropertyName("v")] public int V { get; init; } [JsonPropertyName("pct")] public double Pct { get; init; } [JsonPropertyName("me")] public bool Me { get; init; } }
     /// <summary>A text run: B = big bold number, Y = yellow, Up = green.</summary>
