@@ -419,3 +419,9 @@ html.ypt200[data-theme=light] body.v6.yg5.pt7[data-pt] #main :is(#view-story,#vi
  & :is(.ol-rep .ol-cont,.ol-cont,.ol-foot>span){color:#482939!important;opacity:1}
  & .ol-heroscore>span{color:#fff1dc!important;opacity:1}
 }
+html.ypt200[data-theme=light] body.v6.yg5.pt7[data-pt]{
+ & .st-box :is(#st-look,.st-sec) :is(.seg .on,.usk-card.on),
+ & :is(.st-ov,#st-web) .ovk-all .ovk-off:enabled{background:#412c4f!important;color:#fff7df!important}
+ & .st-box #uiskPick .usk-card.on small{color:#fff7df!important}
+ & #main #view-ach .ach-m small{color:#574364!important}
+}
