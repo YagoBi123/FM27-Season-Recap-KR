@@ -66,7 +66,7 @@
       box('race',5,early?'리그 개막 전':'선두 경쟁',!early&&leader&&mine&&num(leader.points)!=null&&num(mine.points)!=null?'선두와 '+fmt(leader.points-mine.points)+'점 차':'승점',early?empty('첫 리그 경기 뒤에 선두와의 승점 차를 보여 줘요.'):ts.slice(0,5).map(t=>cell(esc(t.team),bar(t.points,leader.points),'<b>'+fmt(t.points)+'</b>')).join('')||empty('승점 기록 대기 중'))+
       box('trend',6,'순위 흐름',rounds.length?rounds[0].label+' – '+rounds.at(-1).label+'　'+drift:'',plot(rounds,true))+
       box('leaders',7,'공격 포인트',go(LIST,'명단'),ps.length?leaders(ps):empty('명단을 기다리고 있어요.'))+
-      box('paper',8,played?'구단 소식 · 경기 기록':'구단 소식',go('story','신문 읽기'),(feed.map(x=>pair(x.kicker||'기사',x.title)).join('')||pair('남은 리그 경기',fmt(s.remaining)))+played);
+      box('paper',8,played?'구단 기사 · 경기 기록':'구단 기사',go('story','신문 읽기'),(feed.map(x=>pair(x.kicker||'기사',x.title)).join('')||pair('남은 리그 경기',fmt(s.remaining)))+played);
   }
   let showTeam,pending=false,order='apps';
   function squad(d,ps){
