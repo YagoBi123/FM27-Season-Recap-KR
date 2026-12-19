@@ -78,7 +78,7 @@
     let fold=Q('#st-infmset'), bottom=container(Q('[data-fbot]')) || Q('[data-fbot]')?.closest('.st-gsx');
     const f=card('match','fm','FM 안 표시',fold?[fold]:[bottom],true);
     if (!fold) {
-      f.lastElementChild.insertAdjacentHTML('afterbegin','<p class="sv-tip">야고비 별도 창 설정에서 채팅과 자막을 조정할 수 있어요.</p>');
+      f.lastElementChild.insertAdjacentHTML('afterbegin','<p class="sv-tip">별도 창의 항목별 설정입니다. 항목을 누르면 표시 설정으로 이동합니다. 실제 표시 여부는 모드에 따라 달라집니다.</p>');
       if(!f.isConnected) match.appendChild(f);
     } else {
       f.classList.add('sv-infm'); fold.classList.add('st-flat');
@@ -266,6 +266,21 @@
       const fold=one(root,'#st-infmset');
       if(fold)fold.open=k==='fm';
       if(view)openBoard();
+      if(k==='fm'&&!fold){
+        const left=one(b,'[data-sv-owner=fm] .st-cg'),items=[['on','팬 채팅'],['cap','비서 자막'],['pp','선수 기록 판'],['goal','골 연출']];
+        if(left){
+          let box=one(left,'.sv-fallback');
+          if(!box){box=document.createElement('div');box.className='sv-fallback';left.append(box)}
+          box.replaceChildren();
+          for(const [key,label] of items){
+            const target=one(b,'[data-stovt="'+key+'"]');
+            if(!target)continue;
+            const btn=document.createElement('button');btn.type='button';btn.className='sv-btn';
+            btn.textContent=label+' · '+(target.checked?'선택됨':'선택 안 함')+'　→';
+            btn.onclick=()=>jump(target,'web');box.append(btn);
+          }
+        }
+      }
       if(api.onGroup)api.onGroup(k);
       refresh(); main.scrollTop=0;
       if(focus)one(title,'h2').focus({preventScroll:true});
@@ -552,6 +567,14 @@
         (results.length?'결과를 누르면 해당 설정으로 이동합니다. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시합니다.')+
         '</small><div class="sv-locs">'+groups.map(g=>'<button type="button" aria-pressed="'+(g===location)+'">'+(g?meta[g][0]:'전체')+'　'+(g?results.filter(x=>x.g===g).length:results.length)+'</button>').join('')+
         '</div><div class="sv-well">'+filtered.map(x=>'<button type="button" class="sv-result" data-sv-at="'+x.g+'"><span>'+icon(x.g)+meta[x.g][0]+'</span><b>'+esc(x.name)+'</b><small>'+esc(effect(x))+'</small>'+icon('right')+'</button>').join('')+'</div>';
+      if(!results.length){
+        const list=one(view,'.sv-locs');list.replaceChildren();
+        for(const hint of ['자막','화면 배율','팝업','단축키']){
+          const btn=document.createElement('button');btn.type='button';btn.textContent=hint;
+          btn.onclick=()=>{api.search(hint);q.focus()};list.append(btn);
+        }
+        main.scrollTop=0;return;
+      }
       many(view,'.sv-locs button').forEach((el,i)=>el.onclick=()=>{location=groups[i];api.search(q.value,true);one(view,'[aria-pressed=true]')?.focus()});
       many(view,'.sv-result').forEach((el,i)=>el.onclick=()=>reveal(filtered[i]));
       main.scrollTop=0;
@@ -1265,6 +1288,29 @@
 .st-ov .sv2 #uiskPick .ub-time{color:var(--i)!important}
 .st-ov .sv2 .ns-fcustom{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .st-ov .sv2 .ns-fcustom input{flex:1 1 180px;min-width:0}
+.st-ov .sv2 .sv-fallback{display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:10px;padding:12px 0 18px}
+.st-ov .sv2 .sv-fallback .sv-btn{padding:14px;text-align:left;background:var(--sv-x);font-size:14px}
+.st-ov.st-tabs .sv2 :is(.sv-find small,.sv-total,.sv-reason,.sv-links span,[data-sv-status],.sv-load,.svl-note,.svl-foot button,.svl-head span,.st-note,.st-ai),
+.st-ov.st-tabs .sv2 .sv-body .st-card :is(.st-opt small,.st-tog small,.st-link small,.st-fi,.seg button,.st-tip li,.st-tip small,.st-acts button,summary b){font-size:13px!important}
+.st-ov.st-tabs .sv2 .sv-deck button[aria-pressed=true]{background:var(--sv-x)!important;color:var(--sv-f)!important;box-shadow:inset 0 -3px var(--sv-a);border-color:var(--sv-a)}
+.st-ov.st-tabs .sv2 .sv-body :is([data-stwhen],.st-ovgh button,.om-r button.on,.ovk-dt[aria-expanded=true]){background:var(--sv-x)!important;color:var(--sv-f)!important;box-shadow:inset 0 -2px var(--sv-a)}
+.st-ov.st-tabs .sv2 .sv-body :is(summary small,summary b,summary .st-fi,.st-ovgh,.st-ovgh button,.om-ch button,.om-off,.om-r em,.st-labf small,.ifs-state b){font-size:13px!important}
+.st-ov.st-tabs .sv2 .sv-body :is(.sv-reason,.st-warn,.om-r em,.om-r button.on,.om-off,.st-tip small,.ifs-state b,.st-gsx small){color:var(--sv-f)!important;font-weight:700}
+@media(min-width:1061px){
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])){grid-template-rows:min-content min-content 1fr}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) .sv-perf{grid-column:1!important;grid-row:1/span 3!important}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) .st-ctac{grid-area:1/2!important}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) .sv-card[data-sv-owner=advanced]{grid-area:2/2!important}
+.st-ov.st-tabs .sv2[data-sv-page=advanced] .sv-body:has(.sv-perf #st-perf:not([hidden])):not(:has(:is(#st-tactic,#st-labf)[open])) #st-labf{grid-area:3/2!important}
+}
+.st-ov.st-tabs .sv2 .sv-body .st-card:has(.st-omf[open]){grid-column:1/-1!important}
+.st-ov .sv2 .st-omw .om-z:first-child{justify-content:flex-start}
+.st-ov .sv2 .st-omw :is(.om-z.soft,.om-gs){align-items:flex-start}
+.st-ov .sv2 .st-omw .om-goal span{color:white}
+@container (min-width:790px){.st-ov .sv2 .st-omw .om-g{grid-template-columns:minmax(0,min(58%,590px)) minmax(0,1fr)}}
+.st-ov .sv2 .st-omw .om-z.soft span{max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.st-ov.st-tabs .sv2 .st-omw :is(.om-h small,.om-h button,.om-b span,.om-r b,.om-ch button,.om-ch i,.om-r .primary){font-size:13px!important}
+.st-ov.st-tabs .sv2 #st-infmset :is(small,.ifs-state button,.ifs-ck,.ifs-pref small,.ifs-set,.ifs-look,.ifs-look span,.ifs-set span,.ifs-perf-data,.ifp-play,.ifp-foot span){font-size:13px!important}
 .st-ov .sv2 .ns-fmsg:not(:empty){flex:1 0 100%;white-space:normal;overflow-wrap:anywhere}
 `;
 })();
