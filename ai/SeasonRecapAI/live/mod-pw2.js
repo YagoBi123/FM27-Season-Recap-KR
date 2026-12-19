@@ -143,7 +143,9 @@
       [['apps','출전'],['starts','선발']] : [['goals','득점'],['assists','도움']])];
     const bars = [], places = Object.create(null);
     for (const [k,label] of stats) {
-      const read = x => k === 'rating' ? (x.apps >= 3 ? rating(x.rating) : null) : count(x[k]);
+      // A partial squad snapshot may report many appearances with zero minutes.
+      const read = x => k === 'rating' ? (x.apps >= 3 ? rating(x.rating) : null)
+        : k === 'minutes' && x.apps >= 3 && x.minutes === 0 ? null : count(x[k]);
       const me = read(p), values = squad.map(read).filter(x => x != null);
       if (p.loanedOut || me == null || values.length < 2 || !values.some(v => v > 0)) continue;
       const pos = 1 + values.filter(v => v > me).length;
@@ -164,7 +166,8 @@
       else if (p.loanedOut) tag.remove();
     }
     return '<div class="pw2-panel pw2-ranks"><div class="pw2-head"><h3>팀 안 순위</h3><span>이번 시즌 · 전체 대회</span></div>' +
-      (bars.length ? bars.join('') + '<p class="pw2-note">평점은 3경기 이상 · 1위일수록 긴 막대</p>' :
+      (bars.length ? bars.join('') + '<p class="pw2-note">' +
+        (p.apps >= 3 && p.minutes === 0 ? '출전 시간 미확인 · 순위에서 제외' : '평점은 3경기 이상 · 1위일수록 긴 막대') + '</p>' :
         empty('비교할 선수단 기록이 부족해요.')) + '</div>';
   }
 

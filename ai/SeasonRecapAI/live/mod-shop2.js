@@ -1367,6 +1367,19 @@ function page(v) {
       link('detail',i.key,six(i)?'6종 크게 보기':'크게 보기')+'</div>'+
       '<div class="ys2-mini-meta">'+where(i)+priceLines(i,false)+note(i.blocked || (i.need?'':i.benefit || i.desc || i.info))+'</div>'+cta(i,true));
   }
+  function firstLook(mine) {
+    const title = mine ? '지금은 기본 모습이에요' : '아직 찜한 상품이 없어요';
+    const hint = mine ? '보유 상품에서 입을 상품을 고르세요. 입은 상품은 여기서 확인하고 벗을 수 있어요.'
+      : '상품에 있는 하트를 누르면 여기에 모여요. 다시 누르면 목록에서 빠져요.';
+    const shortcuts = (mine ? ['tv','pitch','chat'] : ['tv','user','cards']).map(k =>
+      button('go',k,ico(k)+text(groups[k])+ico('next'),'ys2-btn')).join('');
+    return '<div class="ys2-panel" style="grid-column:1/-1;width:min(640px,100%);margin:clamp(12px,4vh,54px) auto;align-self:start;text-align:center;padding:clamp(16px,3vh,36px)">' +
+      '<h3 style="display:flex;gap:8px;align-items:center;justify-content:center;margin:0 0 12px;font-size:19px">'+ico(mine?'hanger':'heart')+title+'</h3>' +
+      '<p style="line-height:1.6;margin:0 auto 18px;font-size:14px;word-break:keep-all">'+hint+'</p>' +
+      '<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap">' +
+      (mine ? button('owned','','보유 상품','ys2-btn') : '') + button('go','all','전체 상품','ys2-btn') + '</div>' +
+      '<div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:20px;flex-wrap:wrap">화면별로 보기'+shortcuts+'</div></div>';
+  }
   function listing() {
     const isTV = v.group==='tv' && !v.q;
     const big = isTV && ['six','theme'].includes(v.tab);
@@ -1377,7 +1390,7 @@ function page(v) {
     return '<div class="ys2-list">'+heading(v.title||groups[v.group],summary?summary:isTV?'단품을 벗으면 그 자리는 입은 세트를 따라요.':'',
       v.collection?link('dex','','도감으로'):v.group==='wish'?link('dex','','도감 보기'):isTV?button('off','sets',ico('undo')+'세트와 6칸 전부 벗기','ys2-btn'):'')+tabs()+
       '<div class="ys2-columns'+(empty?' ys2-empty':'')+'"><div class="ys2-browse">'+filters()+(v.options?panel('ys2-options',v.options):'')+
-      '<div class="ys2-scroll ys2-grid'+(big?' ys2-big':'')+'">'+(empty?'<div>'+note(v.group==='wish'&&!v.q?'찜한 상품이 없어요.':'조건에 맞는 상품이 없어요.')+reset+'</div>':
+      '<div class="ys2-scroll ys2-grid'+(big?' ys2-big':'')+'">'+(empty?(v.group==='wish'&&!v.q&&!v.wishCount&&!v.collection?firstLook(false):'<div>'+note('조건에 맞는 상품이 없어요.')+reset+'</div>'):
       v.items.map(i=>tile(i)).join('')+(v.more?button('more','','더 보기','ys2-more ys2-btn'):''))+
       '</div></div>'+(empty?'':mini(sel))+'</div></div>';
   }
@@ -1437,7 +1450,7 @@ function page(v) {
     const after = i ? panel('ys2-after','<h3>'+text(subject)+' 벗으면</h3>'+note(ribbon?'골 알림 띠가 계속 우선해요.':fallback?'단품 대신 세트의 '+title+' 화면이 보여요.':'해당 화면이 기본 모습으로 돌아가요.')+
       compare(i,'현재')+ico('down')+compare(v.after,'벗은 뒤')+note(fallback?'중계 전체를 벗으면 먹빛 기본으로 돌아가요.':'나머지 착장은 그대로예요.')):'';
     const list = worn.length?'<div class="ys2-columns"><div class="ys2-scroll ys2-outfits">'+(v.groups||[]).map(group).join('')+'</div>'+after+'</div>':
-      '<div class="ys2-scroll">'+note('기본 모습이에요. 보유 상품에서 먼저 입어 보세요.')+button('owned','','보유 상품','ys2-btn')+link('go','all','상품 보기')+'</div>';
+      '<div class="ys2-scroll">'+firstLook(true)+'</div>';
     const report=v.tab==='on'&&worn.length?firstWear.counts(worn):'';
     return '<div class="ys2-mine">'+heading('내 옷장',v.team+'　·　'+(v.scope || '이번 커리어')+(report?'　·　'+report:''),
       button('off','all',ico('undo')+'전부 벗기','ys2-btn'))+tabs()+
