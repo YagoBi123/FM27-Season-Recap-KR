@@ -2864,7 +2864,7 @@ namespace SeasonReview
             //   failed and on what (web card present, today goals/shots, season count vs the series end, last game G/xG vs today).
             try
             {
-                string why = (sOk ? "S" : "s") + (gOk ? "G" : "g") + (tOk ? "T" : "t") + (rOk ? "R" : "r") + " web=" + (source?.Card != null) + " season=" + season
+                string why = "min=" + _scorerWaitMinRaw + " " + (sOk ? "S" : "s") + (gOk ? "G" : "g") + (tOk ? "T" : "t") + (rOk ? "R" : "r") + " web=" + (source?.Card != null) + " season=" + season
                     + " today=" + today + " shots=" + shots + " cnt=" + (season ? FjSeasonCount(card, source) : null) + " ser=" + (g?.Season == null ? "-" : g.Season.Length + "/" + g.Season[^1])
                     + " games=" + (g?.Games == null ? "-" : g.Games.Count + "/" + g.Games[^1]?.G + "/" + g.Games[^1]?.Xg.ToString("0.00", CultureInfo.InvariantCulture)) + " xg=" + g?.Xg?.ToString("0.00", CultureInfo.InvariantCulture)
                     + " rat=" + (g?.Ratings?.Length ?? -1) + " prep=" + (_fjPrepared[0] != null ? 1 : 0) + (_fjPrepared[1] != null ? 1 : 0) + (_fjPrepared[2] != null ? 1 : 0);

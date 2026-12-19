@@ -18659,8 +18659,13 @@
       if (!last || ['t', 'hs', 'as', 'hx', 'ax', 'hh', 'ah', 'hp', 'hc', 'ac'].some(function (k) { return last[k] !== pt[k]; })) {
         if (last) {
           var sc = pt.hs + '-' + pt.as;
-          if (pt.hs < last.hs || pt.as < last.as) { L.ev = L.ev.filter(function (e) { if (e.k !== 'goal') return true; var q = String(e.sc || '').split('-'); if (+q[0] > pt.hs || +q[1] > pt.as) { delete L.seen['g' + e.sc]; (L.vd = L.vd || []).push({ home: !!e.home, t: e.t, who: e.who || '' }); incLog('void ' + (e.home ? 'h' : 'a') + ' ' + e.t + '′ ' + (e.who || '?')); return false; } return true; }); }
-          else if ((pt.hs > last.hs || pt.as > last.as) && !L.seen['g' + sc]) { L.seen['g' + sc] = 1; var gH = pt.hs > last.hs; if (L.vd) L.vd = L.vd.filter(function (v) { return v.home !== gH || v.t == null || Math.abs(v.t - pt.t) > 1; }); L.ev.push({ t: pt.t, k: 'goal', home: gH, sc: sc }); }
+          if (pt.hs < last.hs || pt.as < last.as) { L.ev = L.ev.filter(function (e) { if (e.k !== 'goal') return true; var q = String(e.sc || '').split('-'); if (+q[0] > pt.hs || +q[1] > pt.as) { delete L.seen['g' + e.sc]; (L.vd = L.vd || []).push({ home: !!e.home, t: e.t, who: e.who || '', sc: e.sc, ev: e, at: Date.now() }); incLog('void ' + (e.home ? 'h' : 'a') + ' ' + e.t + '′ ' + (e.who || '?')); return false; } return true; }); }
+          else if ((pt.hs > last.hs || pt.as > last.as) && !L.seen['g' + sc]) { L.seen['g' + sc] = 1; var gH = pt.hs > last.hs;
+            /* unvoid-v1 (PC m11 90′: 3-3 read as 2-3 for one look, Pukštas voided, then 3-3 again): the score coming back to a voided goal's
+               score within 90 s (and 3 match minutes) brings that goal back as it was (scorer, minute) instead of a nameless new one */
+            var back = (L.vd || []).filter(function (v) { return v.ev && v.home === gH && v.sc === sc && Date.now() - (v.at || 0) < 90000 && (v.t == null || Math.abs(pt.t - v.t) <= 3); })[0];
+            if (back) { L.vd = L.vd.filter(function (v) { return v !== back; }); L.ev.push(back.ev); incLog('unvoid ' + (gH ? 'h' : 'a') + ' ' + back.t + '′ ' + (back.who || '?') + ' (score back to ' + sc + ')'); }
+            else { if (L.vd) L.vd = L.vd.filter(function (v) { return v.home !== gH || v.t == null || Math.abs(v.t - pt.t) > 1; }); L.ev.push({ t: pt.t, k: 'goal', home: gH, sc: sc }); } }
         }
         L.pts.push(pt); if (L.pts.length > 260) L.pts.splice(1, 1); ch = true;
       } else if (pt.tv != null && (last.tv | pt.tv) !== last.tv) { last.tv |= pt.tv; ch = true; }
