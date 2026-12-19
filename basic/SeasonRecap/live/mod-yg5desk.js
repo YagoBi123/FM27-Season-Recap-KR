@@ -59,7 +59,7 @@
     const drift=rounds.length>1?(change>0?'▲ '+change:change<0?'▼ '+(-change):'변동 없음'):'';
     const played=results.map(f=>'<div class="yd-result">'+form(f.res)+'<span>'+esc(String(f.date).replaceAll('-','.'))+'</span><b>'+esc(f.opp)+'</b><strong>'+fmt(f.gf)+' − '+fmt(f.ga)+'</strong></div>').join('');
     return box('next y5-hero',1,g?.comp||'다음 경기',go('game',live?'라이브':'경기 준비'),g?h+pair('직전 맞대결 · 우리 팀 먼저',prev?[md(prev.date),prev.gf+' − '+prev.ga].join('　'):'기록 없음'):empty('다음 대진이 정해지면 여기에 표시됩니다.'))+
-      box('alerts',2,'오늘 확인할 일',go('desk@alert','계약 보기'),pair('부상 표시',hurt.map(x=>x.name).join(' · ')||'없음')+pair('6개월 내 계약 만료',until.filter(v=>v>=0&&v<=183).length+'명')+pair('만료일 지난 계약',until.filter(v=>v<0).length+'명')+pair('주급 여유',d.market?.wageLeft??'—'))+
+      box('alerts',2,'오늘 확인할 일',go('desk@alert','계약 보기')+(d.seasonComplete&&!live?go('nsp','여름 계획 열기'):''),pair('부상 표시',hurt.map(x=>x.name).join(' · ')||'없음')+pair('6개월 내 계약 만료',until.filter(v=>v>=0&&v<=183).length+'명')+pair('만료일 지난 계약',until.filter(v=>v<0).length+'명')+pair('주급 여유',d.market?.wageLeft??'—'))+
       box('fx',3,'다음 일정',go('matches','전체 일정'),fx||empty('예정된 경기가 없습니다.'))+
       '<div class="yd-kpis">'+[['리그 순위',rank?rank+'위':'—'],['승점',fmt(m.points)],['경기',fmt(m.played)],['승 · 무 · 패',[m.won,m.drawn,m.lost].map(fmt).join(' · ')],['득점',fmt(gf)],['실점',fmt(ga)],['득실차',fmt(num(gf)!=null&&num(ga)!=null?gf-ga:null)],['경기당 승점',m.played>0&&num(m.points)!=null?(m.points/m.played).toFixed(2):'—']].map(x=>tile(...x)).join('')+'</div>'+
       box('league',4,'리그 순위',esc(d.division||'')+'　'+btn('data-source','홈 상세'),all?'<div class="yd-standing yd-label">'+spans('순위 구단 최근 승 무 패 득실 승점'.split(' '))+'</div>'+all:empty('첫 순위표를 기다리고 있습니다.'))+
@@ -87,25 +87,26 @@
   }
   let root,host,key,choice,scope,markup,detail=false;
   const memory=new Map(), listSel='.yd-roster .yd-body,.yd-league .yd-body';
-  const chosen=()=>root.querySelector('.yd-person[aria-pressed=true]');
+  const $=s=>root.querySelector(s);
+  const chosen=()=>$('.yd-person[aria-pressed=true]');
   const reveal=()=>chosen()?.scrollIntoView({block:'nearest'});
   function off(){
     if(root){
-      const list=root.querySelector(listSel);
+      const list=$(listSel);
       if(list)memory.set(key,list.scrollTop);
       root.remove();
     }
     host?.classList.remove('yd-under'); root=host=markup=key=null; detail=false;
   }
-  const redraw=()=>draw(Y.mods.yg5.route());
+  const shell=Y.mods.yg5,redraw=()=>draw(shell.route());
   function clicked(e){
     const b=e.target.closest('button');if(!b)return;
     const a=b.dataset;
-    if(a.fx){Y.mods.yg5desk.fx=a.fx;Y.mods.yg5.go('matches');}
-    else if(a.jump)Y.mods.yg5.go(a.jump);
+    if(a.fx){Y.mods.yg5desk.fx=a.fx;shell.go('matches');}
+    else if(a.jump)shell.go(a.jump);
     else if(a.pick){
       choice=a.pick;
-      if(key==='now'){memory.delete('squad@list');Y.mods.yg5.go('squad@list');}
+      if(key==='now'){memory.delete('squad@list');shell.go('squad@list');}
       else {
         const focus=document.activeElement===b;
         redraw();
@@ -117,7 +118,7 @@
     } else if('source' in a){
       if (!detail) host.y5Open?.();
       detail=!detail;redraw();
-      root.querySelector('[data-source]')?.focus({preventScroll:true});window.scrollTo(0,0);
+      $('[data-source]')?.focus({preventScroll:true});window.scrollTo(0,0);
     }
   }
   function draw(r) {
@@ -138,18 +139,18 @@
         order=e.target.value;
         redraw();
         reveal();
-        root.querySelector('.yd-sort').focus({preventScroll:true});
+        $('.yd-sort').focus({preventScroll:true});
       };
     }
     const ps=rows(d.squad).filter(x=>x.name);
     const html=detail?btn('data-source','← 요약으로 돌아가기'):key==='now'?today(d,ps,r.live):squad(d,ps);
     if(markup!==html){
-      const y=root.querySelector(listSel)?.scrollTop??memory.get(key)??0;
+      const y=$(listSel)?.scrollTop??memory.get(key)??0;
       memory.set(key,y);
       root.className=detail?'yd-detail':key==='now'?'yd-home':'yd-team';
       root.style.setProperty('--yd-club',/^#[a-f0-9]{6}$/i.test(d.color)?d.color:'var(--y5-accent)');
       root.innerHTML=markup=html;
-      const list=root.querySelector(listSel);if(list){
+      const list=$(listSel);if(list){
         list.scrollTop=y;
         if(key==='squad@list'&&choice&&!y)reveal();
       }
