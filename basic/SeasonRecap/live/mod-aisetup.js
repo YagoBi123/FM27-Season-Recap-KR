@@ -223,6 +223,7 @@
       lvSet(next);
       if (Y.toast) Y.toast('AI', (local ? '커리어 강도' : '공통 강도') + ' · ' + LV_KO[lv], '');
     };
+    dialog.addEventListener('keydown', function (e) { if (e.key === 'Escape') e.stopPropagation(); });
     ov.appendChild(dialog); dialog.showModal();
   }
   function lvSet(c) { Y.aiLvSave(c); post('/api/ai/usage', { mode: SRV[c.lv] || 'normal' }).then(function (u) { st.usage = u; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }); render(); }
@@ -259,6 +260,9 @@
       + '.as-ov .as-change::backdrop{background:rgba(0,0,0,.6)}.as-ov .as-change ul{padding:0}.as-ov .as-change p{color:var(--muted);font-size:13px}'
       + '.as-ov .as-change li{display:flex;justify-content:space-between;gap:10px;border-block-start:1px solid var(--line);padding:8px 0}'
       + '.as-ov :is(summary,input,button,textarea,select):focus-visible{outline:2px solid var(--acc);outline-offset:2px}';
+    e.textContent += '.as-ov .as-box:has([data-as-retry]){height:auto!important;min-height:0!important;align-self:center}'
+      + '.as-ov .as-box :is(h4,small,.as-hint,.as-model,.as-foot,.as-b,.as-f>span,.as-k span,.lv-plan,.lv-c li,.lv-pl,.lv-feats label,.lv-why){font-size:13px!important}'
+      + '.as-ov .as-box .lv-car>span{white-space:normal;max-width:none;overflow-wrap:anywhere}.as-ov .as-box :is(.as-err,.as-now b,.as-b.y,.lv-pl b,.lv-why){color:var(--ink)!important}';
     document.head.appendChild(e);
   }
   function render() {

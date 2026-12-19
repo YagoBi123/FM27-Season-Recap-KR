@@ -86,7 +86,7 @@
 
   function openKeysHelp() {
     var old = document.querySelector('.kh-ov'); if (old) old.remove();
-    var ov = el('<div class="tw-ov kh-ov"><div class="tw-box kh-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">⌨️ 단축키</span><h2>야고비 단축키</h2><div class="kh-body"></div></div></div>').firstChild;
+    var ov = el('<div class="tw-ov kh-ov"><div class="tw-box kh-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">⌨️ 단축키</span><h2>야고비 단축키</h2><div class="kh-body"></div><style>.kh-box .kh-body :is(small,.kh-note,.kh-tip,.kh-w,.mn-key){font-size:13px!important}.kh-box .kh-body :is(.mn-key.on,.kh-note){background:var(--soft)!important;color:var(--ink)!important;border-color:var(--acc)}</style></div></div>').firstChild;
     document.body.appendChild(ov);
     var listen = null, note = '', body = ov.querySelector('.kh-body');
     var row = function (keys, what, act) { return '<div class="kh-row"><span class="kh-k">' + keys + '</span><span class="kh-w">' + what + '</span>' + (act || '') + '</div>'; };
@@ -95,8 +95,9 @@
       var gl = [['move', 'FM 위 창 위치 조정 · 한 번 더 누르면 저장'], ['hide', '경기 화면 패널 잠깐 숨기기 / 다시 보이기']];
       // keys-v6-v1 (Fable 12-12): under 6 the digits 1~6 open the rooms and [ ] step tabs (mod-rooms takes them first) — list those, not the old menu's digits
       var RM = window.YG && YG.mods && YG.mods.rooms, v6k = !!(RM && RM.on && RM.on() && RM.ROOMS);
+      var rooms = document.body.classList.contains("yg5") ? ["오늘","경기","팀","기록","라운지"].map(function (n,i) { return {key:String(i+1),n:n}; }) : RM && RM.ROOMS;
       if (v6k) menu = menu.filter(function (e) { var mk = String(menuKeyOf(c, e)); return !RM.ROOMS.some(function (r) { return r.key === mk; }); });   // only 1~6 belong to rooms; 7 8 9 0 still open their screens
-      body.innerHTML = (v6k ? '<h4>🚪 방 이동 <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + RM.ROOMS.map(function (r) { return row('<kbd>' + esc(r.key) + '</kbd>', esc(r.n)); }).join('') + row('<kbd>[</kbd> <kbd>]</kbd>', '방 안에서 이전 · 다음 탭') + '</div>' : '')
+      body.innerHTML = (v6k ? '<h4>🚪 방 이동 <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + rooms.map(function (r) { return row('<kbd>' + esc(r.key) + '</kbd>', esc(r.n)); }).join('') + row('<kbd>[</kbd> <kbd>]</kbd>', '방 안에서 이전 · 다음 탭') + '</div>' : '')
         + (menu.length ? '<h4>📌 ' + (v6k ? '화면 바로 가기' : '메뉴 이동') + ' <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + menu.map(function (e) { return row('<kbd>' + esc(menuKeyOf(c, e)) + '</kbd>', esc((e.querySelector('i') || {}).textContent || '') + ' ' + esc((e.querySelector('span') || e).textContent)); }).join('') + '</div>' : '')
         + (v6k ? '' : '<div class="kh-acts"><button type="button" class="ghost" data-khmenu>🧩 메뉴 단축키 바꾸기</button></div>')
         + '<h4>🌐 다른 창을 보고 있을 때도 <small>FM 포함 · 눌러서 바꾸기</small></h4>'
