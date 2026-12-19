@@ -5404,37 +5404,51 @@
       var wb = document.getElementById('winBtns'); if (wb) { wb.hidden = false; wb.addEventListener('click', function (e) { var b = e.target.closest('[data-win]'); if (b) { try { window.chrome.webview.postMessage('win:' + b.getAttribute('data-win')); } catch (er) { } } }); }
     }
   } catch (e) { }
-  // ov-fit-v1 (issue #112): the overlay window can come out smaller than asked (the exe's scale is not the page's);
-  // learn the factor from what we really got and ask again, so nothing is cut at 125%/150% or on another monitor.
+  // Per WebView and zoom. Never restore the shared yagobi.ovk measurement.
+  function ovScale() { return OVK && OVK.dpr === window.devicePixelRatio && OVK.zoom === window.__ovZ; }
   var OVK = null, OVW = null;
   var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&]ck=1/.test(location.search) /* ov-ck-v1: the 👁 window keeps its exact size and never teaches the shared factor */) return text;
-    if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
-    // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
-    // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&]ck=1/.test(location.search)) return text;
+    if (!ovScale()) { OVPC.x = OVPC.y = 0; OVK = { x: 1, y: 1, dpr: window.devicePixelRatio, zoom: window.__ovZ }; }
     if (ma) return 'ov:above:' + Math.round(+ma[1] * OVK.y);
     if (mp) { var vx = +mp[1] * OVK.x + OVPC.x, vy = +mp[2] * OVK.y + OVPC.y, ox = Math.round(vx), oy = Math.round(vy); OVPC.x = vx - ox; OVPC.y = vy - oy; return 'ov:pos:' + ox + ':' + oy; }
-    OVW = { w: +mm[1], h: +mm[2], at: Date.now(), iw: window.innerWidth, ih: window.innerHeight, pw: OVW ? OVW.w : 0, ph: OVW ? OVW.h : 0, wat: OVW && OVW.w === +mm[1] ? OVW.wat : Date.now() };
+    OVW = { scale: OVK, w: +mm[1], h: +mm[2], at: Date.now(), iw: window.innerWidth, ih: window.innerHeight };
     if (!ovFitMsg.t) ovFitMsg.t = setInterval(ovFitLearn, 700);
     return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
   }
   function ovFitLearn() {
-    if (y7Paused()) return;
+    if (!OVW || !OVR.vis || state.ovVis !== true || y7Paused() || state.ovMove) return;
     try {
-      if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
-      if (document.visibilityState !== 'visible' || Date.now() - (OVR.seenAt || 0) < 1500) return;   /* ov-wake-v2: a page that is not painted reads a stale window size; learning from it set the shared factor wrong (jacob 12-19: 실시간 순위 window with a tall black band after 오버레이 off/on) */
-      var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < (+window.__ovMax >= 300 ? +window.__ovMax : 560) - 5 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
-      // ov-fit-v2: calibrate only after resize or a repeated request. Correct oversize even at the host cap.
-      var rx = window.innerWidth !== OVW.iw || (OVW.pw === OVW.w && (!isNoteW || Date.now() - OVW.wat > 4000)) /* hug-v1: the top window's width changes per page, so 'asked twice' counts only once the size has been steady for 4 s */, ry = window.innerHeight !== OVW.ih || OVW.ph === OVW.h;
-      if (rx && ((cx && ex > 1.03) || (ex < 0.97 && OVW.w >= 200 && OVK.x > 0.76))) { OVK.x = Math.max(ex < 1 ? 0.75 : 0.5, Math.min(3, OVK.x * ex)); ch = true; }
-      if (ry && ((cy && ey > 1.03) || (ey < 0.97 && OVW.h >= 200 && OVK.y > 0.76))) { OVK.y = Math.max(ey < 1 ? 0.75 : 0.5, Math.min(3, OVK.y * ey)); ch = true; }
+      if (document.visibilityState !== 'visible' || Date.now() - Math.max(OVR.seenAt || 0, OVR.at, OVW.at) < 1500) return;
+      var w = innerWidth, h = innerHeight, q = OVW;
+      if (w < 40 || h < 20 || /\bov-rsz/.test(document.documentElement.className)) return;
+      if (q.scale !== OVK || !ovScale()) return ovRefit();
+      var ex = q.w / w, ey = q.h / h, cap = (+window.__ovMax || 560) / (+window.__ovZ || 1);
+      var rx = w !== q.iw && q.w >= 120 && q.w * OVK.x < 895 && Math.abs(ex - 1) > .03;
+      var ry = h !== q.ih && q.h >= 24 && q.h * OVK.y < cap - 5;
+      var dy = ry && Math.abs(ey - 1) > .03;
+      // A repeated request isn't an acknowledgement. Check a changed client on a painted frame.
+      if ((rx || dy) && (q.rw !== w || q.rh !== h)) {
+        if (!q.pending) {
+          q.pending = true;
+          requestAnimationFrame(function () {
+            q.pending = false;
+            if (OVW === q && !y7Paused() && state.ovVis === true && OVR.vis && w === innerWidth && h === innerHeight) { q.rw = w; q.rh = h; }
+          });
+        }
+        return;
+      }
+      var x = rx ? Math.max(.5, Math.min(3, OVK.x * ex)) : OVK.x;
+      var y = dy ? Math.max(.5, Math.min(3, OVK.y * ey)) : OVK.y;
+      var ch = x !== OVK.x || y !== OVK.y;
       // band-fill-v1: fill spare host height with chat rows.
       try { var ff = $('ovFan'), bx = ff?.firstElementChild; if (!ch && ry && bx && bx.classList.contains('ov-fan') && !bx.classList.contains('ovf-chip') && OVW.h >= 200 && window.innerHeight - OVW.h > 8) { ovFitMsg.tall = (ovFitMsg.tall || 0) + 1; if (ovFitMsg.tall >= 5) { ovFitMsg.tall = 0; ff.style.setProperty('--ovfl', Math.round(bx.offsetHeight + window.innerHeight - OVW.h) + 'px'); } } else ovFitMsg.tall = 0; } catch (e) { }
-      if (!ch) return;
-      try { localStorage.setItem('yagobi.ovk', JSON.stringify(OVK)); } catch (e) { }
-      if (window.__y7Windows?.active) window.__y7Windows.fit(); else hostMessage('ov:show:' + OVW.w + 'x' + OVW.h);
+      if (ch) { OVK.x = x; OVK.y = y; ovRefit(); }
     } catch (e) { }
+  }
+  function ovRefit() {
+    if (window.__y7Windows?.active) window.__y7Windows.fit(); else hostMessage('ov:show:' + OVW.w + 'x' + OVW.h);
   }
   // ov-rest-v1 (fps thread 12-08: the windows over FM kept asking and drawing while nothing was on screen): a window over FM that shows
   // nothing rests. It asks the game half as often, reads the big live data only when FM's screen changes (3D clip on/off) or every 2.5 s,
@@ -24385,7 +24399,10 @@
   window.__coachSettings = function () { try { openCoachSettings(); } catch (e) { } };
   /* cap-once-fm-v1 (jacob 12-11 "경기화면에 자막나오면 야고비에서는 안나오게하는거"): Yagobi.exe tells a panel whether it is really on screen
      (older exes never do: then nothing is left out). A panel that shows a 비서 line on screen marks it, and the Yagobi window leaves that line out of its strip */
-  window.__ovVis = function (on) { state.ovVis = !!on; if (state.ovAA) state.ovAA('ov:vis'); };
+  window.__ovVis = function (on) {
+    if (state.ovVis !== !!on && OVW) { OVW.rw = OVW.rh = 0; OVW.at = Date.now(); }
+    state.ovVis = !!on; if (state.ovAA) state.ovAA('ov:vis');
+  };
   /* ov-sets-v1 (jacob 12-11, coin shop '📺 중계 세트', 7 sets): the shop writes the worn set to yagobi.ovset; each overlay page puts
      body.ysk-ovset-<id> on and loads v6-ovsets.css once (never on pages without a set). 테라스 takes the club colour from the save */
   function ovSetCss() {
