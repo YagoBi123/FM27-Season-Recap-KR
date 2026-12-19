@@ -3737,15 +3737,15 @@
   }
   function shBuy(c, id) {
     // deco10 · shared shelf and the public town purchase route share this last read-only check.
-    if (/^(ptdeco|ptknit|pfin)$/.test(c) && (IS_OV || Y.state?.data?.archive || Y.state?.data?.preview)) return false;
+    var town = /^(ptdeco|ptknit|pfin)$/.test(c);
+    if (town && (IS_OV || Y.state?.data?.archive || Y.state?.data?.preview)) return false;
     var ui = Y.shop && Y.shop.shop2;
     if (ui && ui.buy && !/^(ptdeco|ptknit|pfin|use)$/.test(c)) return ui.buy(c, id);
-    var limited127 = c === 'ptdeco' && shItem(c, id)?.[4] === 'pt127:' + id;
-    if (limited127 || ysItem(c, id)) shMerge();   // also covers callers outside the drawer
+    if (town || ysItem(c, id)) shMerge();   // also covers callers outside the drawer
     var s = shop(), it = shItem(c, id), pr = shPrice(c, id); if (!s || !it || shOwn(c, id)) return false; if (shSecret(c, id) && !shSecOpen(c)) return false; if (shWallet() < pr) return false; if (it[4] && !shReqOk(it[4])) return false;
-    // Sets and seasonal Pixel Town purchases stage these small maps. Keep the previous wallet on a confirmed storage failure.
+    // Sets and Pixel Town purchases stage these small maps. Keep the previous wallet on a confirmed storage failure.
     var prev = null, key = c + '.' + id;
-    if (limited127 || ysItem(c, id)) {
+    if (town || ysItem(c, id)) {
       prev = { spent: s.spent, own: s.own, shop2Links: s.shop2Links, eq: s.eq, paid: s.paid, wish: s.wish, rev: s.rev };
       s.shop2Links = Object.assign({}, s.shop2Links);
       s.own = Object.assign({}, s.own);
@@ -3759,11 +3759,11 @@
     s.paid[key] = [pr, Date.now()];
     if (!shCat(c).multi) s.eq[c] = id;
     if (s.wish) delete s.wish[key];
-    if (prev && !limited127) ysFold(s, id);
+    if (prev && !town) ysFold(s, id);
     s.rev = Math.max(Date.now(), (+s.rev || 0) + 1);
-    var stored127;
-    try { stored127 = fcSave(true); } catch (e) { if (!limited127) throw e; stored127 = false; }
-    if (prev && (stored127 === false || limited127 && stored127 !== true)) {
+    var stored;
+    try { stored = fcSave(true); } catch (e) { if (!town) throw e; stored = false; }
+    if (prev && (stored === false || town && stored !== true)) {
       Object.assign(s, prev);
       if (Y.onNote) Y.onNote('🪙', '구매를 저장하지 못했어요', '저장 공간을 확인해 주세요.');
       return false;
