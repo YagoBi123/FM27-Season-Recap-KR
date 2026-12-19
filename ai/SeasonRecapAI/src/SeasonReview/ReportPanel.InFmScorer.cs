@@ -3668,6 +3668,7 @@ namespace SeasonReview
             float foldH = Mathf.Max(PpPx(32), 24f / PpPanelScale());
             _scorerCard.style.width = v.Width;
             float extra = LayoutScorerRibbon(v, folded);
+            _scorerRibbonH = folded ? 0f : extra;   // race-below-v1b (Fable FIX-1): the race strip starts under the ribbon too
             _scorerCard.style.height = folded ? foldH : v.Height + extra;
             // Hover-only minimize/close stay in the drag zone, away from the persistent toggle.
             v.Grip.style.width = folded ? v.Width : v.Compact ? Mathf.Max(0, v.Width - (v.SmallTotal != null ? 76 : 55) * v.LayoutK)

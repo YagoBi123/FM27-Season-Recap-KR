@@ -472,6 +472,7 @@ namespace SeasonReview
         // The sidecar is absolute, outside the clipped Main, inside the original move host.
         // Nothing in this tree participates in the width or hit area of the scorer.
         private ScorerSideRace _scorerSideRace;
+        private float _scorerRibbonH;
 
         private sealed class ScorerSideRace
         {
@@ -788,7 +789,7 @@ namespace SeasonReview
             pane.Width = v.Width;
             pane.Height = tableH;
             pane.CardWidth = v.Width;
-            pane.CardHeight = v.Height;
+            pane.CardHeight = v.Height + Mathf.Max(0f, _scorerRibbonH);
             if (!(f > 0) || !LayoutRaceTable(pane.Goals, 0, 0, tableW, tableH, f, rule) ||
                 !LayoutRaceTable(pane.Assists, both ? tableW : 0, 0, tableW, tableH, f, rule))
             {
@@ -799,7 +800,8 @@ namespace SeasonReview
             pane.PaperStyle.height = tableH;
             pane.DividerWidth = rule;
             pane.DividerStyle.width = rule;
-            pane.DividerStyle.left = both ? tableW - .5f * rule : -rule;
+            pane.DividerStyle.left = tableW - .5f * rule;
+            pane.DividerStyle.display = both ? DisplayStyle.Flex : DisplayStyle.None;   // race-below-v1b: no stray line with one table
             pane.Enabled = true;
         }
 
