@@ -2531,6 +2531,27 @@
     return cc ? Y.fcConcept.deco(cc, x, mh0) : mh0;
   }
   function moodLabel(v) { return v >= 80 ? ['🔥', '열광'] : v >= 62 ? ['😆', '신남'] : v >= 42 ? ['😬', '긴장'] : v >= 22 ? ['😩', '한숨'] : ['🤬', '폭발 직전']; }
+  // Only for the highlights tab before the first event. Read the existing feed.
+  function recentFans() {
+    const posts = C.msgs.filter(x=>x.who && !x.who.staff && !x.sys && x.html).slice(-30);
+    if (!posts.length) return '<p class="fc-empty">첫 팬 반응을 기다리고 있어요.</p>';
+    const text = posts.map(x=>String(x.html).replace(/<[^>]*>/g,'').trim());
+    const men = (C.snap?.men || []).filter(p=>p?.name);
+    const mentions = name => {
+      const literal = esc(name).replace(/[.*+?^$()|[\]\\]/g,'\\$&');
+      return new RegExp('(?:^|[^\\p{Script=Latin}])'+literal+'(?!\\p{Script=Latin})','iu');
+    };
+    let top='', count=0;
+    for (const p of men) {
+      const short = last(p.name), unique = short && men.filter(m=>last(m.name)===short).length===1;
+      const full = mentions(p.name), alias = unique && mentions(short);
+      const n = text.filter(t=>full.test(t) || (alias && alias.test(t))).length;
+      if (n>count) {count=n; top=p.name;}
+    }
+    const recent = posts.slice(-3).reverse().map(x=>'<div class="fc-hi"><em>'+esc(x.t??'')+"′</em><i>💬</i><div><b>"+
+      esc(x.who.nick||'팬')+'</b><span>'+x.html+'</span></div></div>').join('');
+    return '<p class="fc-empty">최근 팬 반응'+(top?' · 최다 언급 '+esc(top)+' ('+count+'건)':'')+'</p>'+recent;
+  }
   function bodyHtml() {
     if (C.tab === 'don' && QUIET) { var YX2 = Y.mods && Y.mods.ybx, xm = ''; try { xm = YX2 ? YX2.matchHtml() : ''; } catch (e) { } return '<div class="fc-don dpw">' + predHtml() + xm + ttHtml() + plHtml() + ybRecHtml() + (YX2 && YX2.recHtml ? YX2.recHtml() : '') + dqList() + '</div>'; }
     if (C.tab === 'don') {
@@ -2543,7 +2564,7 @@
         + (C.dons.length ? C.dons.map(function (x) { return '<div class="fc-dl"><em>' + x.m + '\'</em><b>' + esc(x.who) + '</b><u>' + won(x.amt) + '</u><span>' + x.html + '</span></div>'; }).join('') : '<p class="fc-empty">아직 ' + CUR.name + '이 안 들어왔어요. 골이 터지면 쏟아져요</p>') + '</div>';
     }
     if (C.tab === 'hl') {
-      return '<div class="fc-hl">' + cardsStrip() + (C.hl.length ? C.hl.map(function (h) { return '<div class="fc-hi"><em>' + h.m + '\'</em><i>' + h.icon + '</i><div><b>' + esc(h.title) + '</b>' + (h.best ? '<span>' + h.best + '</span>' : '') + '</div></div>'; }).join('') : '<p class="fc-empty">골 · 퇴장 같은 장면이 나오면 채팅 반응과 함께 여기 모여요.</p>') + '</div>';
+      return '<div class="fc-hl">' + cardsStrip() + (C.hl.length ? C.hl.map(function (h) { return '<div class="fc-hi"><em>' + h.m + '\'</em><i>' + h.icon + '</i><div><b>' + esc(h.title) + '</b>' + (h.best ? '<span>' + h.best + '</span>' : '') + '</div></div>'; }).join('') : '<p class="fc-empty">골 · 퇴장 같은 장면이 나오면 채팅 반응과 함께 여기 모여요.</p>' + recentFans()) + '</div>';
     }
     // jacob ("채팅 올라가는 것도 이상해"): oldest first inside a bottom-pinned box; paint() only appends the new lines
     // and slides the stack up, so nothing already on screen is redrawn, moved or animated again.
