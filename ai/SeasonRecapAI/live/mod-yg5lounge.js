@@ -22,7 +22,9 @@
     return {rows,mine};
   }
 
-  let guide, door, story, mounted, opened = false, folded = false;
+  let guide, door, story, mounted, opened = false;
+  const foldKey='yagobi.yg5.digestFold';
+  let folded=Y.loadJson(foldKey,false)===true;
   function closeGuide() {
     if (!guide) return;
     if (guide.open) guide.close();
@@ -129,10 +131,9 @@
       door.onclick=e=>{
         const b=e.target.closest('button');
         if (!b) return;
-        if (b.hasAttribute('data-y7-old')) {B.choose7('yg6-legacy');return;}
-      if (b.dataset.y5lGo) Y.mods.yg5.go(b.dataset.y5lGo);
+        if (b.dataset.y5lGo) Y.mods.yg5.go(b.dataset.y5lGo);
         if (b.hasAttribute('data-y5l-fold')) {
-          folded=!folded;
+          folded=!folded; Y.saveJson(foldKey,folded);
           door.querySelector('#y5Digest').hidden=folded;
           b.setAttribute('aria-expanded',String(!folded)); b.textContent=folded?'경기 자료 펼치기':'경기 자료 접기';
         }
@@ -143,10 +144,10 @@
       '<button type="button" data-y5l-fold aria-controls="y5Digest" aria-expanded="'+(!folded)+'">'+(folded?'경기 자료 펼치기':'경기 자료 접기')+'</button></div>'+
       '<div id="y5Digest"'+(folded?' hidden':'')+'>'+compare(d,mine,rows,next[0])+race(rows,mine)+schedule(next,rows)+leaders(d)+'</div>';
     if (door._content!==content) door.innerHTML=door._content=content;
-    if (door.parentNode!==story) story.prepend(door);
+    if (story.lastElementChild!==door) story.append(door);
   }
 
-  // Enhance the existing settings home. Native search, navigation, helpers and edition checks stay in place.
+  // Extend settings without changing the native controls.
   function mount(ov) {
     const api = ov?.__sv;
     if (!active() || !api?.home || api.home.querySelector('#y5Prefs')) return;
@@ -221,7 +222,7 @@
     cancelAnimationFrame(firstFrame); firstFrame=0;
     panels.disconnect(); status.disconnect(); issue.disconnect(); observing=false;
     closeGuide(); door?.remove(); mounted?.querySelector('#y5Prefs')?.remove();
-    door=story=mounted=null; folded=false;
+    door=story=mounted=null;
   }
   Y.mods.yg5lounge={draw,off,settings,intro};
 })(window.YG);
