@@ -111,8 +111,8 @@
     var ord = { derby: 0, born: 1, cand: 2, fm: 3, cold: 4 };
     list.sort(function (a, b) { return ord[a.tier] - ord[b.tier] || b.heat - a.heat || b.r.n - a.r.n; });
     // rv-warm-v1 (12-11): the teams warming up below 후보 (온도 40), so an empty tab can say who is closest
-    var warm = Object.keys(T).filter(function (k) { return !T[k].born && T[k].heat > 0 && T[k].heat < CAND && !list.some(function (q) { return same(q.t, k); }); }).sort(function (a, b) { return T[b].heat - T[a].heat; }).slice(0, 3).map(function (k) { var x = T[k], why = Object.keys(x.byK).sort(function (a, b) { return x.byK[b] - x.byK[a]; })[0]; return { t: x.t, heat: Math.round(x.heat), why: why ? KO[why] || '' : '', n: rec(x.t).n }; });
-    MEMO.k = mk; MEMO.v = { list: list, S: S, warm: warm }; return MEMO.v;
+    var warm = Object.keys(T).filter(function (k) { return !T[k].born && T[k].heat > 0 && T[k].heat < CAND && !list.some(function (q) { return same(q.t, k); }); }).sort(function (a, b) { return T[b].heat - T[a].heat; }).slice(0, 3).map(function (k) { var x = T[k], why = Object.keys(x.byK).sort(function (a, b) { return x.byK[b] - x.byK[a]; })[0]; return { t: x.t, heat: Math.round(x.heat), why: why ? KO[why] || '' : '', n: rec(x.t).n, start: String(x.ev.find(e => e.meet !== 0)?.date || '').slice(0,10) }; });
+    MEMO.k = mk; MEMO.v = { list: list, S: S, warm: warm, warmLog: list.length ? [] : log }; return MEMO.v;
   }
 
   // ── once per FM day (never during our match): keep events, refresh the cache, announce a birth ──
@@ -220,20 +220,56 @@ function diaryOld(d) {
   }
   // rv-warm-v1 (12-11): the empty tab was one sentence on a blank page → the three teams closest to becoming a rival, with their 온도 bar
   //   (후보 at 40, rival at 60), or — before any heat at all — the table neighbours to watch. Read-only, same model.
-  function emptyHtml(d, W) {
-    var rows = W.map(function (w) { return '<div class="rv-wm"><span class="rv-wn">' + badge(d, w.t) + '<b>' + esc(w.t) + '</b><small>' + (w.why ? esc(w.why) + ' · ' : '') + w.n + '번 만남</small></span><span class="rv-wb"><i style="width:' + Math.min(100, w.heat / 60 * 100).toFixed(0) + '%"></i><u style="left:' + (CAND / 60 * 100).toFixed(0) + '%"></u></span><b class="rv-wh">' + w.heat + '°</b></div>'; }).join('');
-    if (!rows) { var T0 = d.table || [], me = -1; T0.forEach(function (r, i) { if (r.me || r.team === d.club) me = i; });
+  function compareOpponents(d, W, log, counts = new Map()) {
+    const teams = W.slice(0,2).map(w => w.t), table = d.table || [];
+    const me = table.findIndex(r => r.mine || r.me || r.team === d.club);
+    if (me >= 0) for (const r of [table[me-1], table[me+1]]) {
+      if (teams.length < 2 && r?.team && !inList(teams,r.team)) teams.push(r.team);
+    }
+    if (!teams.length) return '';
+    const day = m => String(m.date || '').slice(0,10), now = String(d.gameDate || '').slice(0,10);
+    const venue = m => m.home == null ? '' : m.home ? '홈' : '원정';
+    const score = m => m.gf+'–'+m.ga+(m.pen ? ' · 승부차기 '+(m.pen === 'W' ? '승' : '패') : '');
+    const cards = teams.map(t => {
+      const fixtures = (d.next || []).filter(g => g && day(g) && day(g) >= now && same(g.opp,t) && !friendly(g))
+        .sort((a,b) => day(a).localeCompare(day(b)));
+      const next = fixtures[0], seen = new Map();
+      for (const m of log.filter(m => same(m.opp,t)).concat(next?.meetings || [])) {
+        if (!m || !day(m) || (now && day(m) > now) || (m.club && m.club !== d.club) || friendly(m)) continue;
+        if (/^\d+$/.test(m.gf) && /^\d+$/.test(m.ga) && !seen.has(day(m))) seen.set(day(m), m);
+      }
+      const games = [...seen.values()].sort((a,b) => day(b).localeCompare(day(a)));
+      counts.set(t, games.length);
+      const first = games[games.length-1], start = W.find(w => w.t === t)?.start;
+      const opening = seen.get(start) || first;
+      const intro = opening ? [Y.ymd(day(opening)),venue(opening),score(opening)].filter(Boolean).join(' · ') : '기록이 아직 없어요.';
+      const date = next ? [Y.ymd(day(next)),venue(next),next.comp].filter(Boolean).join(' · ') : '아직 일정이 없어요.';
+      const rows = games.slice(0,3).map(m => '<div style="display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)">'+
+        '<span>'+esc(Y.ymd(day(m)))+'</span><span style="flex:1">'+esc([venue(m),m.comp].filter(Boolean).join(' · '))+'</span><b>'+esc(score(m))+'</b></div>').join('');
+      return '<section style="border-top:2px solid var(--line);padding-top:12px;min-width:0;overflow-wrap:anywhere">'+
+        '<b style="font-size:1.12em">'+esc(t)+'</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;line-height:1.6">'+
+        '<div><b>'+(seen.has(start) ? '온도가 처음 오른 경기' : '첫 맞대결 기록')+'</b><br>'+esc(intro)+'</div>'+
+        '<div><b>다음 맞대결</b><br>'+esc(date)+'</div></div>'+(games.length > 1 ? rows : '')+'</section>';
+    });
+    return '<h3>최근 맞대결<small>우리 팀 점수를 먼저 표시해요.</small></h3>'+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;font-size:clamp(13px,.8vw,17px);font-variant-numeric:tabular-nums">'+cards.join('')+'</div>';
+  }
+  function emptyHtml(d, W, log) {
+    const counts = new Map(), comparison = compareOpponents(d, W, log, counts);
+    var rows = W.map(function (w) { return '<div class="rv-wm"><span class="rv-wn">' + badge(d, w.t) + '<b>' + esc(w.t) + '</b><small>' + (w.why ? esc(w.why) + ' · ' : '') + (counts.get(w.t) ?? w.n) + '번 만남</small></span><span class="rv-wb"><i style="width:' + Math.min(100, w.heat / 60 * 100).toFixed(0) + '%"></i><u style="left:' + (CAND / 60 * 100).toFixed(0) + '%"></u></span><b class="rv-wh">' + w.heat + '°</b></div>'; }).join('');
+    if (!rows) { var T0 = d.table || [], me = -1; T0.forEach(function (r, i) { if (r.mine || r.me || r.team === d.club) me = i; });
       var nb = me < 0 ? [] : [T0[me - 1], T0[me + 1]].filter(Boolean);
       rows = nb.map(function (r) { return '<div class="rv-wm"><span class="rv-wn">' + badge(d, r.team) + '<b>' + esc(r.team) + '</b><small>순위 바로 ' + (T0.indexOf(r) < me ? '위' : '아래') + ' · ' + r.pos + '위</small></span><span class="rv-wb"><i style="width:0"></i><u style="left:' + (CAND / 60 * 100).toFixed(0) + '%"></u></span><b class="rv-wh">0°</b></div>'; }).join(''); }
     return '<div class="card rv"><h3>' + (Y.yic ? Y.yic('rival', '⚔️', '라이벌') + ' ' : '') + '라이벌<small>아직 없어요 · 가장 가까운 팀</small></h3>'
       + '<style>.rv-wm{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,380px) 44px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rv-wm:first-of-type{border-top:0}.rv-wn{display:flex;align-items:center;gap:8px;min-width:0}.rv-wn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv-wn small{color:var(--muted);font-size:12px;white-space:nowrap}.rv-wb{position:relative;height:8px;border-radius:4px;background:var(--soft)}.rv-wb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--acc)}.rv-wb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--muted)}.rv-wh{text-align:right;font-size:14px}</style>'
       + (rows || '<p class="empty">경기가 쌓이면 여기 후보가 보여요.</p>')
+      + comparison
       + '<p class="note" style="margin:8px 0 0">온도는 박빙 승부 · 막판 결승골 · 컵 맞대결 · 두 팀 사이 이적 같은 일로 올라요. 막대의 선(40°)을 넘으면 <b>라이벌 후보</b>, 60°면 <b>야고비가 만든 라이벌</b>이 돼요. FM이 정한 숙적이 있으면 바로 여기 나와요.</p></div>';
   }
   function html(d) {
     css(); var M; try { M = model(d); } catch (e) { Y.diag && Y.diag('rival.model', e); return '<div class="card"><p class="empty">라이벌을 계산하지 못했어요. 잠시 뒤 다시 열어 주세요.</p></div>'; }
     var L = M.list, st = Y.state;
-    if (!L.length) return emptyHtml(d, M.warm || []);
+    if (!L.length) return emptyHtml(d, M.warm || [], M.warmLog);
     var sel = L.filter(function (x) { return x.t === st.rvPick; })[0] || null, nowS = seasonOf(d.gameDate || '2026-08-01');
     var hsc = L.reduce(function (m, q) { return Math.max(m, q.heat); }, 0), cnt = function (t) { return L.filter(function (x) { return x.tier === t; }).length; }, der = L.filter(function (x) { return x.tier === 'derby'; }), dr = { w: 0, d: 0, l: 0, n: 0 }; der.forEach(function (x) { dr.w += x.r.w; dr.d += x.r.d; dr.l += x.r.l; dr.n += x.r.n; });
     var hot = L.filter(function (x) { return x.tier !== 'cold'; }).slice().sort(function (a, b) { return b.heat - a.heat; })[0];
