@@ -30,12 +30,24 @@ namespace SeasonReview
         private static int _chunkCancels, _cancels, _noDiv;
         private static readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
         private static readonly List<int> _goalTypes = new List<int>(), _assistTypes = new List<int>();
-        public static bool Wants => !_done && DateTime.UtcNow >= _holdUntil && InFmCfg.GetBool("lab", "stattypes", true);
+        /* stat-types-v2 (PC m10 kit9: goals=2 assists=5, but the probe cost ~35 s of reads after every load): the found ids are read every time
+           (Seed), and the probe only runs when a stats read came back without a plain 득점 or 도움 board (another FM build moved them). */
+        public static readonly int[] Seed = { 2, 5 };
+        private static bool _needed, _seedNoted;
+        /// <summary>After each stats read: the board titles it got. A missing goals or assists board arms the probe (once per session).</summary>
+        public static void NoteBoards(IEnumerable<string> titles)
+        {
+            bool g = false, a = false;
+            foreach (var t in titles) { int k = Kind(t); g |= k == 1; a |= k == 2; }
+            if (g && a) { if (!_seedNoted && !_done) { _seedNoted = true; Log?.Invoke("[stat-types] 득점/도움 boards came with the read (ids " + string.Join("/", Seed) + "); no probe"); } return; }
+            if (!_needed && !_done) { _needed = true; Log?.Invoke("[stat-types] stats read had " + (g ? "" : "no 득점 ") + (a ? "" : "no 도움 ") + "board; probing"); }
+        }
+        public static bool Wants => _needed && !_done && DateTime.UtcNow >= _holdUntil && InFmCfg.GetBool("lab", "stattypes", true);
 
         public static Spec NextSpec()
         {
             var list = new List<int>();
-            while (_next <= Last && list.Count < Chunk) { if (Array.IndexOf(SeasonSpec.LeagueStatTypes, _next) < 0) list.Add(_next); _next++; }
+            while (_next <= Last && list.Count < Chunk) { if (Array.IndexOf(SeasonSpec.LeagueStatTypes, _next) < 0 && Array.IndexOf(Seed, _next) < 0) list.Add(_next); _next++; }
             if (list.Count == 0) { Finish(); return null; }
             _chunk = list.ToArray();
             _clock.Restart();
