@@ -52,3 +52,14 @@
  #expiry71 button[data-ex-keep]{padding-inline:0}
  #expiry71 .ex-chart button{grid-template-columns:3.2em 1fr 4em;gap:.25em}
 }
+/* 두 지표는 설명까지 한 줄에 들어가도록 폭을 배분해요. */
+body.v6.yg5 #view-desk:has(>#expiry71)>.kpis.k2{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ max-width:720px;
+}
+body.v6.yg5 #view-desk:has(>#expiry71)>.kpis.k2 .kpi{padding:14px 16px;min-height:90px}
+body.v6.yg5 #view-desk:has(>#expiry71) :is(.dp-sig.r b,.dp-sig.y b,.dk-row .dk-tag.bad){color:var(--y5-ink)}
+@media(max-width:680px){
+ body.v6.yg5 #view-desk:has(>#expiry71)>.kpis.k2{grid-template-columns:1fr!important}
+}
+body.v6.yg5 #view-desk .xw-row small{font-size:13px}
