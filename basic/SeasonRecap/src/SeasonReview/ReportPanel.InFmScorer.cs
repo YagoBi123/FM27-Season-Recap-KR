@@ -1419,6 +1419,7 @@ namespace SeasonReview
             RefreshActiveScorerFace(now);
             if (!resume)   // sm2-fix4: a special goal opens a folded card like an ordinary goal
             {
+                if (_fjView.Compact && !_mvScorer.Compact) SetScorerMode(false, remember: false);
                 bool line = false;   // card-full-v1 (jacob wants the full scorer card; GPT 08's one-line start is not the default)
                 if (ScorerHasMover) _mvScorer.StartScorerFold(line);
                 else _scorerLine = line && _scorerExpand != null;
@@ -1726,7 +1727,7 @@ namespace SeasonReview
             var change = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ =>
             {
                 if (!_scorerShowing || _fjView == null || ScorerFolded) return;
-                SetScorerMode(!_mvScorer.Compact);
+                SetScorerMode(!_fjView.Compact);
             }));
             toggle.RegisterCallback(change, TrickleDown.TrickleDown);
             _scorerHover.Add(change);
@@ -3593,12 +3594,12 @@ namespace SeasonReview
             return extra;
         }
 
-        private void SetScorerMode(bool compact)
+        private void SetScorerMode(bool compact, bool remember = true)
         {
             var v = _fjView;
             v.Compact = compact;
             v.Mode.text = compact ? "크게" : "− 작게";
-            _mvScorer.SetCompact(compact);
+            if (remember) _mvScorer.SetCompact(compact);
             UpdateR3Size(v, true);
         }
 

@@ -32,6 +32,8 @@ namespace SeasonReview
         private long _sevenQuickHiddenSession = long.MinValue;
         private int _sevenPass, _sevenMask, _sevenCount, _sevenWidth, _sevenHeight;
         private Rect[] _sevenReserved;
+        private LiveServer.ChatBox _sevenChat;
+        private int _sevenChatIndex = -1;
 
         private static string SevenTheme(string id) => id switch
         {
@@ -42,6 +44,7 @@ namespace SeasonReview
 
         private bool SetSevenTheme(string id)
         {
+            if (id != null) LiveServer.ExpireChatBounds(); // Existing settings poll, not the frame loop.
             if (id != null && (_sevenWidth != Screen.width || _sevenHeight != Screen.height))
             {
                 _sevenWidth = Screen.width; _sevenHeight = Screen.height;
@@ -245,9 +248,15 @@ namespace SeasonReview
             // Bounded scans at the preferred column, both edges and mid-field. Try
             // each occupied lower edge, never chase moving elements every frame.
             float best = float.MaxValue;
-            for (int i = 0; i < 4; ++i)
+            for (int i = 0; i < (_sevenChatIndex < 0 ? 4 : 6); ++i)
             {
                 float nx = i == 0 ? left : i == 1 ? gap : i == 2 ? maxX : (sw - w) * .5f;
+                if (i >= 4)
+                {
+                    var chat = _sevenReserved[_sevenChatIndex];
+                    nx = i == 4 ? chat.xMin - gap - w : chat.xMax + gap;
+                    if (nx < gap || nx > maxX) continue;
+                }
                 for (int j = -3; j < _sevenCount; ++j)
                 {
                     float ny = j == -3 ? start : j == -2 ? top : j == -1 ? maxY : _sevenReserved[j].yMax + gap;
@@ -277,7 +286,8 @@ namespace SeasonReview
                 | (_moVisible ? 1 << 20 : 0) | (toast ? 1 << 21 : 0);
             for (int i = 0; i < _ipSlots.Length; ++i)
                 if (_ipSlots[i] is { Visible: true, PpDocked: false }) mask |= 1 << (14 + i);
-            if (_sevenMask != mask) { _sevenMask = mask; DirtySeven(); }
+            var chat = (mask & 48) != 0 ? LiveServer.ChatBounds : null;
+            if (_sevenMask != mask || _sevenChat != chat) { _sevenMask = mask; _sevenChat = chat; DirtySeven(); }
             if (_sevenPass == 0) return;
             if (_sevenReserved == null) { _sevenPass = 0; return; }
             --_sevenPass;
@@ -296,6 +306,13 @@ namespace SeasonReview
                 _mvPk.ReserveSeven(this, _pkVisible, true, w, h, gap);
                 // The subcard owns its bounded obstruction scan. Do not fight it with a second transform.
                 _mvSub.ReserveSeven(this, _subVisible && !_subWaitingForDrag, true, w, h, gap);
+                // Limit this temporary obstacle to the goal, scorer and its race.
+                _sevenChatIndex = -1;
+                if (chat is { Fresh: true })
+                {
+                    _sevenChatIndex = _sevenCount;
+                    ReserveSeven(new Rect(chat.X * w, chat.Y * h, chat.W * w, chat.H * h));
+                }
                 bool grouped = false;
                 if (_scorerShowing && _scorerSideRace is { Enabled: true } race)
                 {
@@ -305,6 +322,24 @@ namespace SeasonReview
                 _mvGoal.ReserveSeven(this, IsInFmGoalShowing, false, w, h, gap);
                 if (!grouped) _mvScorer.ReserveSeven(this, _scorerShowing, false, w, h, gap);
 
+                if (_sevenChatIndex >= 0)
+                {
+                    // At most two placed boxes follow the temporary reservation.
+                    for (int i = _sevenChatIndex + 1; i < _sevenCount; ++i) _sevenReserved[i - 1] = _sevenReserved[i];
+                    --_sevenCount;
+                    _sevenChatIndex = -1;
+                    if (_scorerShowing && _mvScorer.SevenShelved && _fjView is { Compact: false }
+                        && !ScorerFolded && !_mvScorer.Placing)
+                    {
+                        SetScorerMode(true, remember: false);
+                        DirtySeven();
+                    }
+                }
+                else if (_scorerShowing && _fjView is { Compact: true } && !_mvScorer.Compact && !_mvScorer.Placing)
+                {
+                    SetScorerMode(false, remember: false);
+                    DirtySeven();
+                }
                 _mvLineup.ReserveSeven(this, _luVisible, false, w, h, gap);
                 _mvInfo.ReserveSeven(this, _infoVisible, false, w, h, gap);
                 for (int i = 0; i < _mvPush.Length; ++i)

@@ -526,6 +526,29 @@ namespace Yagobi
             if (Main is MainForm owner && owner.AddonActive) owner.AddonWatch(true);
             var core = _web.CoreWebView2;
             try { core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.IsStatusBarEnabled = false; core.Settings.AreDevToolsEnabled = false; } catch (Exception) { }
+
+            // Attach the visible outer form to the existing chat heartbeat. Bounds
+            // already includes the desk bar, window DPI and WebView zoom.
+            if (Kind == "chat") try
+            {
+                var poll = new Uri(new Uri(_url), "/api/infm?chat=1").AbsoluteUri;
+                core.AddWebResourceRequestedFilter(poll, CoreWebView2WebResourceContext.All);
+                core.WebResourceRequested += (s, e) =>
+                {
+                    try
+                    {
+                        var request = e.Request;
+                        if (request.Uri != poll) return;
+                        var area = MapArea();
+                        var r = _shown && Visible && _web.Visible && Opacity > 0 && !_moving
+                            ? Rectangle.Intersect(Bounds, area) : Rectangle.Empty;
+                        request.Uri = poll + "&box=" + (r.Width <= 0 || r.Height <= 0 ? "0" :
+                            FormattableString.Invariant($"{r.X - area.X},{r.Y - area.Y},{r.Width},{r.Height},{area.Width},{area.Height}"));
+                    }
+                    catch (Exception) { } // An older runtime can still send the original heartbeat.
+                };
+            }
+            catch (Exception) { }
             core.WebMessageReceived += (s, e) =>
             {
                 string message = null;

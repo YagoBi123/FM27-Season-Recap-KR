@@ -20,6 +20,45 @@ namespace SeasonReview
         private static volatile bool _running;
         private static int _port, _toonSession;
 
+        // Only the desktop chat window adds geometry to its existing two-second
+        // GET. Ordinary dashboard polls do not refresh a closed window's lease.
+        internal sealed class ChatBox
+        {
+            internal readonly string Key;
+            internal readonly float X, Y, W, H;
+            internal long At = Environment.TickCount64;
+            internal bool Fresh => Environment.TickCount64 - Volatile.Read(ref At) < 6000;
+            internal ChatBox(string key, int x, int y, int w, int h, float sw, float sh)
+            {
+                Key = key; X = x / sw; Y = y / sh; W = w / sw; H = h / sh;
+            }
+        }
+        internal static volatile ChatBox ChatBounds;
+        private static readonly object ChatGate = new();
+        // Also age out a closed WebView when the dashboard stops polling entirely.
+        internal static void ExpireChatBounds()
+        {
+            if (ChatBounds is { Fresh: false })
+                lock (ChatGate) { if (ChatBounds is { Fresh: false }) ChatBounds = null; }
+        }
+        private static void NoteChatBounds(string target)
+        {
+            const string prefix = "/api/infm?chat=1&box=";
+            if (target.Length > 64 || !target.StartsWith(prefix, StringComparison.Ordinal)) return;
+            lock (ChatGate)
+            {
+                var box = ChatBounds;
+                if (box?.Key == target && box.Fresh) { Volatile.Write(ref box.At, Environment.TickCount64); return; }
+                if (target == prefix + "0") { ChatBounds = null; return; }
+                var a = target.Substring(prefix.Length).Split(',');
+                if (a.Length == 6 && ushort.TryParse(a[0], out var x) && ushort.TryParse(a[1], out var y)
+                    && ushort.TryParse(a[2], out var w) && ushort.TryParse(a[3], out var h)
+                    && ushort.TryParse(a[4], out var sw) && ushort.TryParse(a[5], out var sh)
+                    && w > 0 && h > 0 && x + w <= sw && y + h <= sh)
+                    ChatBounds = new ChatBox(target, x, y, w, h, sw, sh);
+            }
+        }
+
         // Only the main WebView with an active checklist marks its normal version
         // poll. No new endpoint, timer, FM access or UI object on the HTTP thread.
         private static long _checklistHostAt, _checklistAsk;
@@ -257,7 +296,13 @@ namespace SeasonReview
                             Send(stream, 200, "application/json; charset=utf-8", InFmCfg.SaveHttpJson(ReadBody(stream, rest, length, InFmCfg.MaxConfigBytes))); return;
                         }
                     }
-                    if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ if (target.IndexOf("chat=1", StringComparison.Ordinal) > 0) InFmPushStore.NoteWebChat(); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "GET" && path == "/api/infm")
+                    {
+                        if (target.IndexOf("chat=1", StringComparison.Ordinal) > 0) InFmPushStore.NoteWebChat();
+                        NoteChatBounds(target);
+                        Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled());
+                        return;
+                    }
                     if (method == "POST" && path == "/api/infm/push")
                     {
                         // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
