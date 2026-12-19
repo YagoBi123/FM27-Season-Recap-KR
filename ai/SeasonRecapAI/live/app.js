@@ -1235,6 +1235,7 @@
   }
   function showView(view) {
     if (view === 'shop') { navShop(); return; }
+    if (/^(review|trophy|lab|diary|mcard|predict|records|rival|lobby|stats|recap)$/.test(view)) esCss('recxCss', 'v6-recx.css');   // recap-major-1219
     if (view === 'yach') { state.achTab = 'ch'; view = 'ach'; try { if (state.data) renderAch(state.data); } catch (e) { } }   // ach-one-v1
     dismissRoomToast(view);
     if (view !== state.view) diagNote('화면 ' + view);
