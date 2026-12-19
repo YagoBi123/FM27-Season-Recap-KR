@@ -158,7 +158,7 @@
   var L = {
     // ch-scale-v1 (jacob: "채팅하는 사람들 종류도 늘리고"): 8 more kinds of viewers
     live: { kick: ['직관파 출석!', '응원가 들을 준비 됐다', '여기서도 같이 응원하자', '경기장 가고 싶은 날이네', '같이 응원할 사람!', '응원가부터 맞춰 볼까?'], goal: ['골 들어가자마자 벌떡 일어났다','손바닥 아프도록 박수 친다', '방금 나만 소리 질렀나', '손바닥이 얼얼해', '와 저 골을 눈앞에서 보면 어떨까', '경기장 한가운데 있는 기분'], conc: ['나도 모르게 탄식이…', '나도 모르게 주저앉았네', '입이 안 떨어진다', '저거 보고 한숨 나옴', '응원가 더 크게 불러야겠다'], half: ['전반이 벌써 끝이라니','잠깐 목 좀 축이고 올게', '잠깐 다리 좀 풀고 올게', '후반엔 더 크게 응원한다', '전반 내내 서서 봤네'], late: ['앉아서 못 보겠다', '시계만 보게 된다', '목 쉬어도 좋다', '마지막까지 목청껏', '내가 다 숨차네'], ftW: ['집에 가는 길 행복','오늘도 보길 잘했다', '이제 맘 놓고 환호한다', '목 쉰 보람 있네', '오늘 응원가 계속 흥얼댈 듯'], ftL: ['집 가는 길 멀다', '터덜터덜 집에 가야지', '다음엔 현장에서 꼭 이기자', '그래도 끝까지 박수', '목이 다 쉬었네 아쉽다'], idle: ['현장 가신 분들 어때요?', '응원가 따라 부르는 중','관중석에서 보고 싶다', '직관 갈 때 뭐 챙겨 가?', '경기장 간식 뭐가 제일 좋아?', '응원석 자리는 어디가 좋아?'] },
-    abroad: { kick: ['멀리서도 응원합니다','해외 팬도 모였어요', '여기서도 같이 봐요', '멀리 있어도 마음은 경기장', '다들 어디서 보고 있어요?', '여기서도 마음은 한 팀!'], goal: ['WHAT A GOAL','여기까지 닿는 기분이다', '나도 여기서 소리 질렀다', '같이 봤으면 더 좋았을 텐데', '멀리서도 골 맛은 똑같네', '해외 팬들도 다 같이 만세'], conc: ['멀리서 보니 더 아쉽다', '아 여기서도 탄식', '멀리서 응원 더 보낼게', '골 먹어도 같이 뛴다', '화면 보면서 한숨만 쉬네'], half: ['커피 한 잔 더 내림', '잠깐 스트레칭하고 올게', '다들 커피 마셔요?', '후반까지 여기 있을게요', '잠 깨려고 세수하고 온다'], ftW: ['행복한 밤이 될 듯', '시간 맞춰 본 보람 있네', '여기서도 축하합니다', '멀리서 보내는 승리의 박수', '덕분에 오늘 하루가 행복하네요'], ftL: ['다음 경기까지 기다려볼게요', '아쉽지만 끝까지 봤어요', '멀리서도 응원은 계속', '다음 경기에도 시간 맞춰 올게요', '졸음 참고 봤는데 아쉽다'], idle: ['해외에서 같이 보는 분?', '중계 보며 응원합니다','해외 팬 출석', '여기도 팬 꽤 있을까?', '언젠가 직접 보러 가고 싶다', '다들 중계 시간 어떻게 맞춰요?'] },
+    abroad: { kick: ['멀리서도 응원합니다','해외 팬도 모였어요', '여기서도 같이 봐요', '멀리 있어도 마음은 경기장', '다들 어디서 보고 있어요?', '여기서도 마음은 한 팀!'], goal: ['WHAT A GOAL','여기까지 닿는 기분이다', '나도 여기서 소리 질렀다', '같이 봤으면 더 좋았을 텐데', '멀리서도 골 맛은 똑같네', '해외 팬들도 다 같이 만세'], conc: ['멀리서 보니 더 아쉽다', '아 여기서도 탄식', '멀리서 응원 더 보낼게', '여기서도 끝까지 응원할게', '화면 보면서 한숨만 쉬네'], half: ['커피 한 잔 더 내림', '잠깐 스트레칭하고 올게', '다들 커피 마셔요?', '후반까지 여기 있을게요', '잠 깨려고 세수하고 온다'], ftW: ['행복한 밤이 될 듯', '시간 맞춰 본 보람 있네', '여기서도 축하합니다', '멀리서 보내는 승리의 박수', '덕분에 오늘 하루가 행복하네요'], ftL: ['다음 경기까지 기다려볼게요', '아쉽지만 끝까지 봤어요', '멀리서도 응원은 계속', '다음 경기에도 시간 맞춰 올게요', '졸음 참고 봤는데 아쉽다'], idle: ['해외에서 같이 보는 분?', '중계 보며 응원합니다','해외 팬 출석', '여기도 팬 꽤 있을까?', '언젠가 직접 보러 가고 싶다', '다들 중계 시간 어떻게 맞춰요?'] },
     youth: { kick: ['오늘 유스 몇 명 나올까?', '아카데미 출신 응원해요', '유스에서 올라온 선수 있나요?', '벤치에 어린 선수 보이나요?', '오늘은 누가 기회를 얻을까', '어린 친구들 준비 잘했을까'], goal: ['유스팀도 보고 있으면 좋겠다', '어린 선수들도 저런 골 넣길', '저 마무리 보고 배울 만하네', '유스 애들도 꿈꾸겠네', '저 골은 유스팀에 보여 주고 싶다', '저렇게 넣는 게 꿈이겠지'], sub: ['{p} 응원합니다', '교체로 들어오면 떨리겠다', '새로 들어온 선수도 응원해요', '기회 꼭 잡길', '벤치에서 기다렸을 텐데 힘내요'], ftW: ['다음 세대도 이런 경기 보여주길', '어린 선수들도 힘 받길', '유스팀까지 기운 이어 가자', '이런 승리는 언제나 반갑지', '다음엔 유스 경기도 보러 가자'], idle: ['유스팀도 챙겨 보는 분?', '누가 먼저 데뷔할까', '요즘 유스 기대주는 누구예요?', '우리 유스 스타일은 어때요?', '어린 선수들 경기도 궁금하네', '유스 경기 직관해 본 사람?'] },
     xfer: { kick: ['새 얼굴이 기대된다', '영입 명단에 올릴 선수 있을까', '오늘은 누구를 눈여겨볼까', '상대에도 탐나는 선수 있나?', '어느 자리를 보강하면 좋을까', '영입 후보도 눈여겨봐야지'], goal: ['{g} 이름 기억할게', '저런 마무리는 늘 탐나지', '관심 목록에 넣고 싶다', '저런 골 보면 지갑 열린다', '이 장면은 스카우트도 봤으면', '스카우트 수첩 꺼낼 때다'], conc: ['이 실점은 아쉽다', '수비 보강 얘기 또 나오려나', '저런 골은 먹기 싫은데', '보강이 필요한 걸까?', '일단 방금 장면부터 다시 보자'], loR: ['{p} 힘내자', '한 경기로 판단하긴 이르지', '다른 자리에서 뛰면 어떨까', '평점만 보긴 아쉽지', '다음 기회엔 잘하길'], idle: ['다음 이적시장 궁금하다', '임대 쪽도 볼 만하지 않을까', '어떤 유형을 데려오면 좋을까', '영입보다 재계약이 궁금하다', '스카우트 맡으면 어디부터 볼래?', '남아 줬으면 하는 선수 있어?'] },
     caster: { goal: ['{g}! 골입니다!','자 {g} 해결합니다!', '득점입니다!', '골이 터집니다!', '들어갔습니다!', '골입니다! 현재 {S}'], conc: ['아 실점입니다', '상대가 골을 넣습니다', '아쉬운 실점이네요', '한 골 내줍니다', '상대의 득점 장면입니다'], bigU: ['아 기회가 지나갑니다', '아깝습니다!', '득점으로 이어지지 않습니다', '아쉬운 순간입니다', '이 기회를 놓칩니다'], bigT: ['위험한 순간입니다', '아슬아슬했습니다', '위기를 넘깁니다', '실점으로 이어지진 않습니다', '가슴 철렁한 장면입니다'], half2: ['후반전 시작합니다', '자 후반입니다', '후반전 함께 보시죠', '경기가 재개됩니다', '후반에는 어떤 장면이 나올까요'], late: ['경기 막바지입니다!', '마지막까지 지켜보시죠', '마무리가 중요합니다', '종료를 앞두고 있습니다', '어떻게 끝날지 궁금합니다'], redT: ['상대 퇴장입니다', '상대에게 레드카드가 나옵니다', '상대 선수 퇴장입니다', '상대가 퇴장 판정을 받습니다', '상대에게 퇴장이 선언됩니다'], ftW: ['경기 끝! {c} 승리!', '이대로 승리를 거둡니다', '오늘의 승자는 {c}!', '승리로 마칩니다', '경기 종료! {c}의 승리입니다'], ftD: ['무승부로 끝납니다', '끝내 비깁니다', '양 팀 승부를 가리지 못합니다', '경기 종료! 결과는 무승부입니다', '이대로 무승부입니다'], idle: ['현재 스코어는 {S}입니다','다음 기회가 기대됩니다', '이번엔 어디로 갈까요', '공을 잡은 쪽을 보시죠', '골문 앞 움직임이 궁금합니다', '양 팀 다음 움직임을 보시죠'] },
@@ -275,8 +275,7 @@
     joke: { idle: ['커피가 다 식었네','잠깐 일어나면 꼭 골 나오더라','간식 챙겨 온 사람?', '과자 뜯었다 조용히 본다', '손에 땀나서 폰 놓칠 뻔'], goal: ['소리 지를 뻔했다', '강아지랑 같이 뛰었다', '골 넣자마자 팝콘 쏟음', '리모컨 날아갈 뻔', '나도 모르게 기립박수'] }
   };
   Object.keys(L2).forEach(function (per) { L[per] = L[per] || {}; Object.keys(L2[per]).forEach(function (sit) { L[per][sit] = (L[per][sit] || []).concat(L2[per][sit]); }); });
-  // The chat manager (always there) and donation lines.
-  // The stream's own people (jacob: the manager and the BJ chat now and then). They carry badges, like on a real stream.
+  // Club stream, chat manager and donations.
   var STAFF = {
     // jacob: the BJ is a member of our club's PR team streaming the match: on our side, plugs the club, and cracks bad jokes.
     bj: {
@@ -589,18 +588,21 @@
   function umMark(t) { var u = umOk(); if (!u || !t) return; u.o.h[umH(t)] = u.n; if (!UM_T) UM_T = setTimeout(umSave, 8000); }
   // the line said longest ago (never said = oldest), not one of the last 14 of this match
   function pickFresh(pool, R) { R = R || []; var b = pool.filter(function (l) { return R.indexOf(l) < 0; }); if (!b.length) b = pool; var top = -1, a = []; b.forEach(function (l) { var g = Math.min(UM_KEEP + 1, umAge(l)); if (g > top) { top = g; a = [l]; } else if (g === top) a.push(l); }); var t = rnd(a.length ? a : pool); umMark(t); return t; }
-  // fv-gen-v1: the big line book (mod-fclines.js, loaded when a match starts) adds lines for the everyday voices, some built from this match and season
   var FV_PER = /^(jjin|crowd|old|live|abroad|joke|doom|stat|tac|newb|prophet|youth|xfer|capo|fmer|caster|rival|troll|press)$/;
-  // W-4 · Chat also runs the shop before matches. Fetch both books on the first
-  // live tick, even if an AI voice or another window owns the current line.
-  // Keep fixture detection synchronous so joining late never loses the first event.
-  var PP = { id: null, m: {} }, bookRetry = 0;
+  var PP = { id: null, m: {} }, bookRetry = 0, voicesReady = false;
+  function matchVoices() {
+    if (voicesReady || !Y.fcLines || !Y.fcLines.extendChat) return;
+    Y.fcLines.extendChat({ L: L, L2: L, STAFF: STAFF, DON: DON, VARL: VARL });
+    PP.m = {}; voicesReady = true;
+  }
+  // First live tick. Keep the built-in lines available while the books load.
   function matchBooks(m) {
+    if (Y.fcLines && !voicesReady) matchVoices();
     if ((Y.fcLines && Y.fcPhase && Y.talk2 && Y.mods && Y.mods.talk3) || !Y.loadMod || Date.now() < bookRetry) return;
     bookRetry = Date.now() + 4000;
     if (!(Y.mods && Y.mods.talk3) && (!m || Y.mcMinute && Y.mcMinute(m)>0)) try { Y.loadMod('talk3'); } catch (e) { }
     if (!Y.talk2) try { Y.loadMod('talk2'); } catch (e) { }
-    if (!Y.fcLines) try { Y.loadMod('fclines'); } catch (e) { }
+    if (!Y.fcLines) try { Y.loadMod('fclines', matchVoices); } catch (e) { }
     if (!Y.fcPhase) try { Y.loadMod('fcphase'); } catch (e) { }
   }
   function poolPlus(pool, per, sit) { try { var X = Y.fcLines; if (!FV_PER.test(per) || (C.ai && C.ai[per])) return pool;
@@ -1513,7 +1515,7 @@
     woodT: ['골대 고맙다', '살았다 골대 형님', '골대가 오늘 MOM', '휴 골대 맞고 나감', '골대 형님 감사합니다']
   };
   function vBurst(sit, n, spread, delay) { var t = Date.now() + (delay || 0), f = typeof syncF === 'function' ? syncF() : 1, P0 = VARL[sit], R = C.recent || [];
-    for (var i = 0; i < n; i++) { var w = someone(); if (!w) continue; var fr = P0.filter(function (l) { return R.indexOf(l) < 0; }), tpl = rnd(fr.length ? fr : P0); R.push(tpl); if (R.length > 14) R.shift();
+    for (var i = 0; i < n; i++) { var w = someone(); if (!w) continue; var tpl = pickFresh(P0, R); R.push(tpl); if (R.length > 14) R.shift();
       C.q.push({ at: t + Math.round(((i / n) * spread + Math.random() * 700) * f), who: w, tpl: tpl, x: {}, sit: sit, t2: true, gm: C.snap ? C.snap.min : null }); }
     C.q.sort(function (a, b) { return a.at - b.at; }); }
   function someone() { var r = C.roster.filter(function (x) { return !x.staff && x.per !== 'mom'; }); return r.length ? rnd(r) : null; }
