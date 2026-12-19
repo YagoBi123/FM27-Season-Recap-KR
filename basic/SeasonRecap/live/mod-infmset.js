@@ -42,9 +42,9 @@
       { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
       { id: 'info', lab: true, ic: '📊', t: '경기 기록', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     ] },
-    { title: '골 · 큰 순간', items: [
-      { id: 'goal', lab: true, ic: '⚽', t: '골 연출 (GOAL!)', s: '우리 팀이 골을 넣으면 선택한 자리에 표시해요.', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-      { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
+    { title: '골 · 큰 순간', goals: true, items: [
+      { id: 'goal', lab: true, ic: '⚽', t: '골 연출 (GOAL!)', s: '골이 들어가면 선택한 자리에 득점 띠를 표시해요.', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+      { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '득점 시각과 선수 이름을 보여 주고, 사진과 시즌 기록이 있으면 함께 표시해요.', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
       { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수, 나간 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
       { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
       { id: 'pktrack', lab: true, ic: '🥅', t: '승부차기', s: '승부차기 점수와 킥 결과도 표시 (FM에 기본 표시돼 야고비에서는 꺼짐)', defOn: false, pl: [] },
@@ -466,11 +466,17 @@
       + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>';
   }
 
+  // One preference covers both pieces without changing either piece's on/off state.
+  function setGoalTheirs(pcs, show) {
+    pcs.goal.theirs = pcs.scorer.theirs = show;
+  }
+
   function defaultCfg() {
     var pcs = {};
     PIECES.forEach(function (p) {
       pcs[p.id] = { on: p.defOn, place: p.defPl || 'tc', scale: 100, alpha: 2 };
     });
+    setGoalTheirs(pcs, true);
     pcs.subcard.theirs = true;
     pcs.othergoal.all = false;
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
@@ -497,6 +503,7 @@
     // All piece words use the loop above. The add-ons have different defaults.
     base.pieces.coin.chip = !!has.coinchip && !has['-coinchip'];
     ['cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
+    setGoalTheirs(base.pieces, !has['-goaltheirs']);
     base.pieces.subcard.theirs = !has['-subtheirs'];
     // ppmix-v1: body is off by default unless txt explicitly asks for ppbody; -ppcard/-ppinj turns card off
     if (has.ppbody && !has['-ppbody'] && base.pieces.pp.cols.indexOf('body') < 0) base.pieces.pp.cols.push('body');
@@ -542,9 +549,13 @@
     if (/^\s*(?:1|on)(?:[\s,]|$)/i.test(txt || '')) {
       var old = fromTxt(defaultCfg(), txt);
       NEW_PIECES.forEach(function (id) { base.pieces[id] = old.pieces[id]; });
+      setGoalTheirs(base.pieces, old.pieces.goal.theirs);
     }
     if (base.ui.compare) base.webMode = 'both';
     var rp = raw.pieces || {};
+    var theirs = (rp.goal || {}).theirs;
+    if (typeof theirs !== 'boolean') theirs = (rp.scorer || {}).theirs;
+    if (typeof theirs === 'boolean') setGoalTheirs(base.pieces, theirs);
     PIECES.forEach(function (p) {
       var s = rp[p.id], d = base.pieces[p.id];
       if (!s || typeof s !== 'object') return;
@@ -962,7 +973,10 @@
     var chosen = PIECES.filter(function (m) { return CFG.pieces[m.id].on; }).length;
     function groupHtml(group) {
       var items = group.items, count = items.filter(function (m) { return CFG.pieces[m.id].on; }).length + '/' + items.length;
-      var list = '<div class="ifs-list">' + items.map(pieceHtml).join('') + '</div>';
+      var shared = group.goals ? '<div class="ifs-row ifs-pref" style="grid-column:1/-1" role="group" aria-label="상대 골도 보이기" data-sttxt="상대 골도 보이기 실점 골 연출 goal 득점자 카드">'
+        + '<div><b>상대 골도 보이기</b><small>골 연출과 득점자 카드 중 켜 둔 항목에 적용돼요.</small></div>'
+        + segHtml('pbool', 'goal.theirs', [['1', '켜기'], ['0', '끄기']], CFG.pieces.goal.theirs ? '1' : '0') + '</div>' : '';
+      var list = '<div class="ifs-list">' + shared + items.map(pieceHtml).join('') + '</div>';
       if (group.fold) return fold(group.fold, group.title, count) + list + '</details>';
       return '<section><div class="ifs-labhd"><b>' + group.title + '</b><small>' + count + '</small></div>' + list + '</section>';
     }
@@ -1006,7 +1020,7 @@
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
-        var hint = ({ pp: '선수별 평점과 체력', recap: '결산 창에 최근 5경기', scorer: '득점한 선수의 시즌 기록',
+        var hint = ({ pp: '선수별 평점과 체력', recap: '결산 창에 최근 5경기', scorer: '득점한 선수와 경기 기록',
           cap: '경기 중 비서 한마디', subcard: '교체 시각과 선수', othergoal: pc.all ? '다른 경기 득점' : '경쟁 팀 득점과 순위 변화' })[m.id];
         return '<div class="ifs-card' + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd">'
@@ -1069,7 +1083,7 @@
     else if (act === 'board') selected = 'bar';
     else if (act === 'stat' || act === 'nkind') selected = act === 'stat' ? 'info' : 'notice';
     else if (act === 'ppcol' || act === 'ppmove') selected = 'pp';
-    else if (act === 'web' || act === 'ui' || act === 'set') selected = '';
+    else if (act === 'web' || act === 'ui' || act === 'set' || k === 'goal.theirs') selected = '';
     else if (CFG.pieces[k.split('.')[0]]) selected = k.split('.')[0];
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
     if (act === 'enable') { CFG.on = true; render(); scheduleSave(); HOST_EL.querySelector('[data-ifs-master]').focus({ preventScroll:true }); return; }
@@ -1142,6 +1156,7 @@
     var sp = k.split('.'), pc = CFG.pieces[sp[0]];
     if (!pc || !sp[1]) return;
     if (act === 'pint') pc[sp[1]] = +v;
+    else if (act === 'pbool' && k === 'goal.theirs') setGoalTheirs(CFG.pieces, v === '1');
     else if (act === 'pbool') pc[sp[1]] = v === '1';
     else if (act === 'pstr') pc[sp[1]] = v;
     render(); scheduleSave();

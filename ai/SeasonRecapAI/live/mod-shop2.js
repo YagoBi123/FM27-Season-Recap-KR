@@ -756,7 +756,7 @@
     v.title=v.collection?(places[v.collection]?.[1]||'도감')+' · 미보유':mine?'내 옷장':v.q?'검색 결과':areaNames[v.group];
     if(v.group==='wish')v.wishItems=items;
     v.items=items.slice(0,ui.limit);
-    v.more=items.length>v.items.length;
+    v.more=items.length-v.items.length;
     v.selected=items.find(i=>i.key===ui.selected)||items.find(i=>i.credit&&!i.own)||items[0];
     if(v.selected) ui.selected=v.selected.key;
   }
@@ -1218,7 +1218,7 @@
   Y.mods.shop2=S.shop2;
 
 
-// Declarative shop view. All interaction is delegated by the lazy shop controller.
+// Shop view. Events are delegated.
 function page(v) {
   const paths = {home:'M3 11L12 3L21 11V21H15V14H9V21H3Z',
     heart:'M12 21L3.5 12Q-1 5 6 3Q10 2 12 6Q14 2 18 3Q25 5 20.5 12Z',
@@ -1401,8 +1401,8 @@ function page(v) {
       v.collection?link('dex','','도감으로'):v.group==='wish'?link('dex','','도감 보기'):isTV?button('off','sets',ico('undo')+'세트와 6칸 전부 벗기','ys2-btn'):'')+tabs()+
       '<div class="ys2-columns'+(empty?' ys2-empty':'')+'"><div class="ys2-browse">'+filters()+(v.options?panel('ys2-options',v.options):'')+
       '<div class="ys2-scroll ys2-grid'+(big?' ys2-big':'')+'">'+(empty?(v.group==='wish'&&!v.q&&!v.wishCount&&!v.collection?firstLook(false):v.q?noResults(reset):'<div>'+note('조건에 맞는 상품이 없어요.')+reset+'</div>'):
-      v.items.map(i=>tile(i)).join('')+(v.more?button('more','','더 보기','ys2-more ys2-btn'):''))+
-      '</div></div>'+(empty?'':mini(sel))+'</div></div>';
+      v.items.map(i=>tile(i)).join(''))+'</div>'+
+      (v.more?button('more','','더 보기 · '+v.more+'개 남음','ys2-more ys2-btn'):'')+'</div>'+(empty?'':mini(sel))+'</div></div>';
   }
   function changeRows(i) {
     const n=labels.length-overs.length;

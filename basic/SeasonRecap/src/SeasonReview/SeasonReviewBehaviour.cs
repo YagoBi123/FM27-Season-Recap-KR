@@ -68,6 +68,7 @@ namespace SeasonReview
         private string _seasonKey;
         private (string Date, string Career, string Club, string Season)? _lastCheck;
         private string _lastObservedDate;
+        internal int CareerRewind { get; private set; }
         private DateTime _nextPeek, _nextFallbackCheck;
         private DateTime _nextSameDayCheck = DateTime.MaxValue;
         private DateTime _nextPanelCheck;
@@ -395,14 +396,20 @@ namespace SeasonReview
             catch (Exception) { return null; }
         }
 
-        internal static string CareerStamp()
+        internal static string CareerStamp(out string game)
         {
+            game = null;
             try
             {
                 var b = GameReader.TryGetBindings();
                 if (b == null) return null;
-                string game = GameReader.Peek(b, "GameName"), club = GameReader.Peek(b, SeasonSpec.Team + ".Name");
-                return string.IsNullOrWhiteSpace(game) || string.IsNullOrWhiteSpace(club) ? null : game + "|" + club;
+                game = GameReader.Peek(b, "GameName");
+                string club = GameReader.Peek(b, SeasonSpec.Team + ".Name");
+                if (string.IsNullOrWhiteSpace(game)) return null;
+                if (!string.IsNullOrWhiteSpace(club)) return game + "|" + club;
+                // No club yet: a dated career still counts. Only peek, never bind a new day subscription.
+                if (!GameText.TryParseGameDate(GameReader.Peek(b, "CurrentGameDate"), out _)) game = null;
+                return null;
             }
             catch (Exception) { return null; }
         }
@@ -784,6 +791,10 @@ namespace SeasonReview
             var stamp = (Date: date, Career: GameReader.Peek(bindings, "GameName"),
                 Club: GameReader.Peek(bindings, SeasonSpec.Team + ".Name"), Season: season);
             if (changedDay && Plugin.RecapOnly) ObserveCachedMonth(bindings, today, stamp.Career);
+            // A direct reload of an earlier save can keep both the binding tree and the career name.
+            if (clockRewound && _lastCheck is { } old && old.Career != null &&
+                SeasonEnd.CareerName(old.Career) == SeasonEnd.CareerName(stamp.Career))
+                CareerRewind++;
             bool sameDay = _lastCheck == stamp && now < _nextSameDayCheck;
             if (fallback)
             {
