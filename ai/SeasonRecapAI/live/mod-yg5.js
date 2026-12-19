@@ -89,7 +89,7 @@
   }
   function back() {
     if (!active()) return false;
-    const detail=document.querySelector('#y5Desk.yd-detail [data-source]');
+    const detail=document.querySelector('#y5Desk.yd-detail [data-source], #y5Match [data-ym-detail][aria-expanded=true]');
     if (detail) {detail.click();return true;}
     if (body.classList.contains('y5-town')) { body.classList.remove('y5-town'); $('#y5Exit')?.remove(); return true; }
     while (trail.length) {
@@ -164,6 +164,14 @@
       }
     }
   }
+  let loadingMatch=false;
+  function drawMatch(r) {
+    if (!['game','matches'].includes(r.view)) {Y.mods.yg5match?.off();return;}
+    if (Y.mods.yg5match) return Y.mods.yg5match.draw(r);
+    if (loadingMatch) return;
+    loadingMatch=true; B.sheet('v6-yg5match',true);
+    Y.loadMod('yg5match',()=>{loadingMatch=false;if(active() && Y.mods.yg5match) drawMatch(route());},()=>{loadingMatch=false;});
+  }
   function draw() {
     pending=0; if (!active()) return off();
     if (!$('#v6bar') || !$('header.top .state')) return;
@@ -192,6 +200,7 @@
       loading=true; B.sheet('v6-yg5desk',true);
       Y.loadMod('yg5desk',()=>{loading=false; if (active() && Y.mods.yg5desk) Y.mods.yg5desk.draw(route());},()=>{loading=false;});
     }
+    drawMatch(next);
     if (changed && dest) requestAnimationFrame(()=>restore(dest));
   }
   function sync() {
@@ -205,6 +214,7 @@
     $('#y5Exit')?.remove(); nav?.remove(); rail?.remove(); nav=rail=null;
     current=returning=null; positions.clear(); scrolled.clear(); trail.length=0;
     if (Y.mods.yg5desk) Y.mods.yg5desk.off();
+    Y.mods.yg5match?.off();
     window.YgTown?.draw();
   }
   function set(on) {
