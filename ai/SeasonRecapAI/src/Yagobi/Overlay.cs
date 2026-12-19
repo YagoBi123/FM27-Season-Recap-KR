@@ -29,7 +29,7 @@ namespace Yagobi
         // stay shown) or opacity (a foreground switch can temporarily take it to zero).
         private long _lastUsed = Stopwatch.GetTimestamp();
         internal void KeepWarm() => _lastUsed = Stopwatch.GetTimestamp();
-        private void MarkHidden() { if (_shown) KeepWarm(); _shown = false; }
+        private void MarkHidden() { if (_shown) KeepWarm(); _shown = false; _paint = null; _bootCheck = 0; }
         internal bool Cold => !IsDisposed && !Disposing && !_shown && !_moving && !_drag && !_rsz
             && !_hideHeld && _sizeHeld == null && Stopwatch.GetTimestamp() - _lastUsed >= 120L * Stopwatch.Frequency;
 
@@ -396,11 +396,46 @@ namespace Yagobi
         private async void NoteHover(bool on) { if (_glass) KeyOff(on);   /* glass-v1 */ try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
         // cap-once-fm-v1 (jacob 12-11 "경기화면에 자막나오면 야고비에서는 안나오게"): the page learns whether this panel is really on screen,
         // so the Yagobi window can leave out the 비서 line the panel already shows. Sent on change and again every few ticks (a reload forgets it).
-        private int _visEvery; private int _visSent = -1;
+        private int _visEvery, _visSent = -1, _paintId, _paintTries, _bootCheck;
+        private string _paint;
+        private bool CanWake => !IsDisposed && !Disposing && !_muted && !_userHidden && _fgOk && !_moving && !_drag && !_rsz && _deskFold == DeskFold.Open;
         private async void VisPush()
         {
-            int v = _deskFold == DeskFold.Open && Opacity > 0.01 && _shown ? 1 : 0; if (v == _visSent && ++_visEvery < 8) return; _visEvery = 0; _visSent = v;
-            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovVis&&window.__ovVis(" + (v == 1 ? "true" : "false") + ")"); } catch (Exception) { }
+            int v = _deskFold == DeskFold.Open && Opacity > 0.01 && _shown ? 1 : 0;
+            bool changed = v != _visSent;
+            if (!changed && ++_visEvery < 8) return;
+            _visEvery = 0; _visSent = v;
+            try
+            {
+                var core = _web.CoreWebView2; if (core == null) return;
+                string js = "window.__ovVis&&window.__ovVis(" + (v == 1 ? "true" : "false") + ")";
+                // A page born hidden can stop before its first show. Confirm twice, never unpark its form.
+                if (_bootCheck != 0 && !_shown && CanWake)
+                {
+                    int id = ++_paintId;
+                    string hidden = await core.ExecuteScriptAsync(js + ";!!(window.__ovVis && document.hidden && !window.__y7Source?.idle?.())");
+                    if (id != _paintId || _bootCheck == 0 || _shown || !CanWake) return;
+                    if (hidden == "true" && _bootCheck == 1) { _bootCheck = 2; return; }
+                    _bootCheck = 0;
+                    if (hidden == "true") Wake(true);
+                    return;
+                }
+                // First frame only, using the existing visibility pushes. Two misses, one wake, then check recovery.
+                if (v == 0 || !CanWake) _paint = null;
+                else if (changed || _paint != null)
+                {
+                    if (changed) _paintTries = 0;
+                    if (++_paintTries == 3) Wake();
+                    if (_paintTries > 3) _paint = null;
+                    else
+                    {
+                        _paint = "ov:paint:" + (++_paintId).ToString(CultureInfo.InvariantCulture);
+                        js += ";requestAnimationFrame(()=>{if(!document.hidden)chrome.webview.postMessage('" + _paint + "')})";
+                    }
+                }
+                await core.ExecuteScriptAsync(js);
+            }
+            catch (Exception) { }
         }
         /* goal-park-v1 (PC 12-13 20:57, cup test: after the 23′ GOAL a black frame with a see-through hole stayed in the middle of FM for minutes,
            through 3D and 2D, until 골 연출 was turned off; the main window had taken the focus right at the goal). The GOAL window is a colour-keyed
@@ -491,6 +526,29 @@ namespace Yagobi
             if (Main is MainForm owner && owner.AddonActive) owner.AddonWatch(true);
             var core = _web.CoreWebView2;
             try { core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.IsStatusBarEnabled = false; core.Settings.AreDevToolsEnabled = false; } catch (Exception) { }
+
+            // Attach the visible outer form to the existing chat heartbeat. Bounds
+            // already includes the desk bar, window DPI and WebView zoom.
+            if (Kind == "chat") try
+            {
+                var poll = new Uri(new Uri(_url), "/api/infm?chat=1").AbsoluteUri;
+                core.AddWebResourceRequestedFilter(poll, CoreWebView2WebResourceContext.All);
+                core.WebResourceRequested += (s, e) =>
+                {
+                    try
+                    {
+                        var request = e.Request;
+                        if (request.Uri != poll) return;
+                        var area = MapArea();
+                        var r = _shown && Visible && _web.Visible && Opacity > 0 && !_moving
+                            ? Rectangle.Intersect(Bounds, area) : Rectangle.Empty;
+                        request.Uri = poll + "&box=" + (r.Width <= 0 || r.Height <= 0 ? "0" :
+                            FormattableString.Invariant($"{r.X - area.X},{r.Y - area.Y},{r.Width},{r.Height},{area.Width},{area.Height}"));
+                    }
+                    catch (Exception) { } // An older runtime can still send the original heartbeat.
+                };
+            }
+            catch (Exception) { }
             core.WebMessageReceived += (s, e) =>
             {
                 string message = null;
@@ -508,7 +566,7 @@ namespace Yagobi
             int misses = 0;
             core.NavigationCompleted += async (s, e) =>
             {
-                if (e.IsSuccess) { misses = 0; return; }
+                if (e.IsSuccess) { misses = 0; _visSent = -1; _bootCheck = _shown ? 0 : 1; _paint = null; return; }
                 if (++misses > 5) { YLog.Write("오버레이 페이지를 열지 못했어요 (" + e.WebErrorStatus + ")"); return; }
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
@@ -539,9 +597,8 @@ namespace Yagobi
             if (message == "ov:undo") { if (UndoAsked != null) UndoAsked(); else EndMove(); return; }
             if (message == "ov:movedone") { if (_moving && !_moveAck) return; /* goal-move-v2 */ EndMove(); return; }
             if (message == "ov:moving") { _moveAck = true; return; }
-            // ov-wake-v1 (jacob 12-19 BOL v LEY: 정보창·채팅 showed as empty light boxes; the page logged 'paint doc=hidden raf=0'):
-            //   a shown window whose page says it is hidden gets its web view switched off and on, which makes WebView2 paint again.
-            if (message == "ov:wake") { Wake(); return; }   // ov-wake-v2: logged, faster, and a window-level retry when the first switch did not help
+            if (message == _paint) { _paint = null; _wakeRow = -1; return; }
+            if (message == "ov:wake") { if (_shown && CanWake && _paint == null) _visSent = -1; return; }
             if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, up to 4 small spots), "ov:hot:" = none
             {
                 var list = new System.Collections.Generic.List<Rectangle>();
@@ -637,7 +694,7 @@ namespace Yagobi
             float scale = Sc;   // ov-rsz-v1: × the user's zoom
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)((_capWin ? 700 : HCap()) / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             if (_addon != null) _size = AddonSize(GameArea(), _addonScale, _zoom);
-            bool first = !_shown;
+            bool first = !_shown; if (first) { _bootCheck = 0; _visSent = -1; }
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true; _hideHeld = false; _showSaidAt = DateTime.UtcNow;   // goal-park-v1
             // ov-ck-v1: the checklist opens down over the other windows on FM, so it comes to the top of the always-on-top band (no activation)
@@ -650,26 +707,23 @@ namespace Yagobi
         // stall-ab-v1
         private DateTime _wakeAt = DateTime.MinValue; private int _wakeRow, _wakeLogN;
         [DllImport("user32.dll", EntryPoint = "ShowWindow")] private static extern bool ShowWin(IntPtr window, int command);
-        /// <summary>ov-wake-v2 (Fable S-1/S-2 on v1, jacob 12-19 "계속 이럴순없으니까 고쳐"): the page asks as soon as it turns hidden while it
-        /// should show (and again every 15 s while it stays hidden). Each wake logs what the host believed (≤30 lines a run). A wake within
-        /// 40 s of the last one means the last did not help: from the 2nd such wake in a row the whole window is hidden and shown again
-        /// (no activation) as well.</summary>
-        private void Wake()
+        // A confirmed frame clears the retry streak. Keep the existing cooldown for repeated stalls.
+        private void Wake(bool boot = false)
         {
-            if (!_shown || _muted || IsDisposed) return;
+            if (!CanWake || (!boot && (!_shown || Opacity <= 0.01))) return;
             var now = DateTime.UtcNow; double since = (now - _wakeAt).TotalSeconds;
             if (since < 4) return;
             _wakeRow = since < 40 ? _wakeRow + 1 : 0; _wakeAt = now;
             bool webVis = false, winVis = false, mainMin = false; double op = -1;
             try { webVis = _web.Visible; winVis = IsWindowVisible(Handle); op = Opacity; mainMin = Main is Form mf && mf.WindowState == FormWindowState.Minimized; } catch (Exception) { }
-            bool deep = _wakeRow >= 1;
+            bool deep = !boot && _wakeRow >= 1;
             try
             {
                 _web.Visible = false; _web.Visible = true;
                 if (deep) { ShowWin(Handle, 0); ShowWin(Handle, 4); /* SW_HIDE, SW_SHOWNOACTIVATE */ ApplyOpacity(); }
             }
             catch (Exception) { }
-            UiOp.Note(Kind + " wake (page said hidden)");
+            UiOp.Note(Kind + (boot ? " wake (hidden at startup)" : " wake (missed frames)"));
             if (_wakeLogN++ < 30) YLog.Write("[ovwake] " + Kind + (deep ? " wake+window (again " + _wakeRow + ")" : " wake") + " · form " + (Visible ? "on" : "off") + " web " + (webVis ? "on" : "off") + " win " + (winVis ? "on" : "off") + " op " + op.ToString("0.00", CultureInfo.InvariantCulture) + " main " + (mainMin ? "min" : "up") + " fg " + (_fgOk ? "ok" : "no") + " at " + Left + "," + Top + " " + Width + "x" + Height);
         }
         private bool _muted; private DateTime _sizeAt = DateTime.MinValue; private string _sizeHeld; private System.Windows.Forms.Timer _sizeTimer;

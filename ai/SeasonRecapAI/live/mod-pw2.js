@@ -1,4 +1,4 @@
-/* Player profile, opened on demand. Read the same snapshot and career archives as the match log. */
+/* Player profile */
 (function () {
   'use strict';
   const Y = window.YG;
@@ -98,8 +98,7 @@
   }
   function months(d, p, shared, rows) {
     const table = new Map(), stamp = day(d.gameDate).slice(0,7);
-    // A new monthly snapshot replaces that month's partial log. It must never
-    // be added to the same appearances again. Preserve older logged months.
+    let skipped = false;
     for (const row of rows) {
       const k = row.date.slice(0,7);
       if (!table.has(k)) table.set(k,{apps:0, n:0, sum:0, goals:0, log:true, source:'저장한 경기'});
@@ -116,6 +115,8 @@
           (d.clubJoined && m.month < day(d.clubJoined).slice(0,7))) continue;
       const x = mine(m.players,p,shared);
       if (!x || !count(x.apps)) continue;
+      const name = text(x.name || x.n);
+      if (name && name !== text(p.name)) { skipped = true; continue; }
       const old = table.get(m.month);
       if (old && (!old.log || old.apps > x.apps)) continue;
       const partial = m.from && day(m.from).slice(0,7) === m.month && +day(m.from).slice(8) > 3;
@@ -135,7 +136,7 @@
     });
     return '<div class="pw2-panel pw2-season"><div class="pw2-head"><h3>시즌 흐름</h3><span>월별 출전 · 평점 · 골</span></div>' +
       (lines.length ? lines.join('') + '<p class="pw2-note">' + (mismatch ? '월별 수집분이 FM 시즌 합계보다 커요. 범위를 확인해 주세요.' : '월간 기록과 저장한 경기 · 최근 네 달까지') + '</p>' :
-        empty('월별로 구분할 출전 기록이 없어요.')) + '</div>';
+        empty(skipped ? '선수 이름이 달라 월간 기록을 제외했어요.' : '월별로 구분할 출전 기록이 없어요.')) + '</div>';
   }
   function ranks(d, p, hero) {
     const squad = list(d.squad).filter(x => x && !x.loanedOut);

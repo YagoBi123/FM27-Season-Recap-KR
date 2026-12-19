@@ -4,7 +4,7 @@
   const Y = window.YG;
   if (!Y || !Y.mods || Y.mods.addonbuilder) return;
   const specs = {
-    cond:   { def:1, title:'선수 체력', subject:'우리 팀 · 현재 뛰는 선수', unit:'%', op:'미만', lo:1, hi:100, step:1, n:60, where:'caption',
+    cond:   { def:1, title:'선수 체력', subject:'우리 팀 · 현재 뛰는 선수', unit:'%', op:'미만', lo:1, hi:100, step:1, n:60, where:'toast',
       help:'교체되거나 퇴장한 선수는 제외해요. 체력 기록이 없는 선수도 건너뛰어요.',
       note:'기준보다 낮아지는 순간 한 번 알려요. 여러 명이면 한 줄로 묶어요.' },
     yellow: { title:'우리 팀 누적 경고', subject:'이번 경기 · 우리 팀 전체', unit:'장', op:'이상', lo:1, hi:11, step:1, n:4, where:'toast',
@@ -15,7 +15,7 @@
       note:'기준 아래로 내려갔다가 다시 도달해야 해요. 알림 간격은 최소 10분이에요.' },
     inj:    { def:1, title:'우리 선수 부상', subject:'우리 팀 · 뛰는 선수', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'부상 시',
       help:'FM 경기 기록에 우리 선수 부상이 새로 뜨면 한 번 알려요. 교체는 FM에서 직접 해 주세요.' },
-    card:   { def:1, title:'우리 선수 카드', subject:'우리 팀 · 경고와 퇴장', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'caption', fixed:'경고·퇴장 시',
+    card:   { def:1, title:'우리 선수 카드', subject:'우리 팀 · 경고와 퇴장', unit:'', op:'', lo:1, hi:1, step:1, n:1, where:'toast', fixed:'경고·퇴장 시',
       help:'경고나 퇴장을 받은 선수의 이름을 알려요. 경고라면 한 장 더 받으면 퇴장이라는 안내를 덧붙여요.' },
     foul:   { title:'경고 뒤 추가 파울', subject:'우리 팀 · 경고를 받고 뛰는 선수', unit:'회', op:'이상', lo:1, hi:3, step:1, n:1, where:'caption',
       help:'경고가 나온 다음 분부터 파울을 세요. 54분에 경고를 받았다면 55분부터 세요.',
@@ -186,19 +186,36 @@
     const q=s=>el.querySelector(s), t=(s,v)=>{q(s).textContent=v;}, number=q('#aa-number');
     const status=v=>t('[role=status]',v), dest=where=>where==='caption'?'비서 자막':'작은 알림';
     t('.aa-club',api.club);
+    // Use the same channel checks as addonalerts.run, without loading the match evaluator.
+    function captionBlock(c) {
+      if (!api.caption()) return '자막 꺼짐';
+      if (Y.ovAllows && !Y.ovAllows('cap')) return '표시 모드 제한';
+      if (!c || !api.coLevel || api.coLevel(c,'addon',65)!=='off') return '';
+      if (c.freq==='off') return '비서 꺼짐';
+      if (!c.where.live) return '경기 중 비서 꺼짐';
+      if (c.muteTo>Date.now()) return '비서 쉬는 중';
+      if (c.freq==='goal') return '비서 골만 알림';
+      return c.mode==='urgent'?'비서 긴급만 알림':'비서 잡담 꺼짐';
+    }
     function draw(change) {
       const r=cfg[key], a=specs[key], count=ids.filter(k=>cfg[k].on).length;
+      const coach=api.coachCfg && api.coachCfg();
+      const stops={caption:captionBlock(coach),toast:api.toast()?'':'작은 알림 꺼짐'};
+      const reason=k=>cfg[k].on && stops[cfg[k].where], why=reason(key);
       t('[data-total]','켬 '+count+'개 / '+ids.length+'개');
       for (const g of groups) {
         const enabled=g.keys.filter(k=>cfg[k].on).length;
         const countNode=q('[data-group="'+g.id+'"] [data-count]');
-        countNode.textContent='켬 '+enabled+'개';
+        const missed=g.keys.filter(reason).length;
+        countNode.textContent='켬 '+enabled+'개'+(missed?' · 막힘 '+missed+'개':'');
         countNode.classList.toggle('aa-on',enabled>0);
       }
       ids.forEach(k=>{
         const b=q('[data-item="'+k+'"]'), item=cfg[k];
         b.setAttribute('aria-pressed',String(key===k));
-        b.querySelector('small').textContent=summary(k,item.n);
+        const stop=reason(k);
+        b.querySelector('small').textContent=summary(k,item.n)+(stop?'\n'+stop:'');
+        b.classList.toggle('aa-blocked',!!stop);
         b.classList.toggle('aa-error',!valid(k,item.n));
         q('[data-allow="'+k+'"]').checked=item.on;
       });
@@ -207,15 +224,18 @@
       t('[data-limit]',a.fixed?'':fmt(key,a.lo)+' ~ '+fmt(key,a.hi)+a.unit+'  ·  '+fmt(key,a.step)+(key==='air'?'%p':a.unit)+'씩');
       if(change){number.min=a.lo; number.max=a.hi;number.step=a.step;number.value=valid(key,r.n)?fmt(key,r.n):'';}
       el.querySelectorAll('[data-dest]').forEach(b=>b.setAttribute('aria-pressed',String(r.where===b.dataset.dest)));
-      t('[data-explain]',a.help+(r.where==='toast'?' 작은 알림은 야고비 창 구석과 🔔 알림함에만 떠요. FM 화면 위에서 보려면 비서 자막을 고르세요.':key==='card'?' 비서 자막이 켜져 있으면 경고는 비서가 직접 말해서, 이 알림은 퇴장만 따로 알려요.':''));   // addon-hint-v1
+      t('[data-dest="toast"]',why && r.where==='caption' && !stops.toast?'작은 알림으로 변경':'작은 알림');
+      const card=key==='card' && !stops.caption && coach && api.coLevel && api.coLevel(coach,'card:x',70)!=='off';
+      t('[data-explain]',a.help+(r.where==='toast'?(stops.toast?' 작은 알림이 꺼져 있어 알림함에만 남아요.':' 야고비 창 구석과 알림함에 표시해요.'):'')+
+        (card?' 경고는 비서가 직접 말해서 이 조건은 퇴장만 따로 알려요.':''));
       const error=ids.find(k=>!valid(k,cfg[k].n)), ok=valid(key,r.n);
       number.setAttribute('aria-invalid',String(!ok));
       q('[data-save-alerts]').disabled=blocked||!!error;
-      const quiet=ids.some(k=>cfg[k].on && (cfg[k].where==='caption'?!api.caption():!api.toast()));
+      const quiet=ids.some(reason);
       status(blocked?'설정을 읽지 못했어요. 기존 값을 보호하기 위해 저장을 멈췄어요.':
-        error?specs[error].title+' 기준을 허용 범위에 맞춰 주세요.':quiet?'표시 위치가 꺼져 있거나 제한되어 있어요. 표시 설정은 그대로 둬요.':
+        error?specs[error].title+' 기준을 허용 범위에 맞춰 주세요.':quiet?'막힌 조건을 골라 표시 위치를 확인해 주세요. 다른 설정은 그대로 둬요.':
         'FM 읽기 전용  ·  기록이 없거나 다시 보기 중이면 알리지 않아요.');
-      t('[data-mode]',dest(r.where)+'  /  '+(r.on?'사용 중':'꺼짐 · 예시만 표시'));
+      t('[data-mode]',dest(r.where)+'  /  '+(why || (r.on?'사용 중':'꺼짐 · 예시만 표시')));
       const sample=ok?preview(key,r.n):{text:'기준을 확인해 주세요.'};
       t('[data-result]',sample.text);
       const steps=q('.aa-steps'); steps.replaceChildren();

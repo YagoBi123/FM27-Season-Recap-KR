@@ -20,21 +20,21 @@
   ];
   var PL = { tl: '왼쪽 위', tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래', bc: '아래 가운데' };
   var FM = {
-    cap: ['비서가 경기 상황을 자막으로 알려줘요.', ['bc', 'tc', 'bl']],
+    cap: ['비서가 경기 상황을 자막으로 알려줘요. 기본 자리는 아래 가운데예요.', []],
     pp: ['우리 팀 선수의 평점과 체력을 보여줘요. FM 안에서 끌어 옮길 수 있어요.', ['tr']],
     bar: ['경기 시간과 점수, 퇴장을 한 줄로 보여줘요.', ['tc', 'tr', 'bl']],
     info: ['점유율과 슈팅 등 주요 기록과 순위를 보여줘요.', ['tr', 'tc', 'bl']],
-    goal: ['우리 팀이 골을 넣을 때 GOAL! 연출을 보여줘요.', ['tc', 'tr', 'bl']],
+    goal: ['우리 팀이 골을 넣을 때 GOAL! 연출을 보여줘요. 화면 가운데에 떠요.', []],
     scorer: ['득점자의 얼굴과 시즌 기록을 보여줘요.', ['tl', 'tc', 'tr', 'bl']],
     subcard: ['교체 시각과 들어오고 나간 선수를 6초간 보여줘요.', []],
     othergoal: ['순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려줘요.', []],
     pktrack: ['승부차기 점수와 성공 여부를 보여줘요.', []],
     lineup: ['킥오프 전에 선발 전형과 주목할 선수를 보여줘요.', []],
-    mcard: ['경기 전에 상대의 최근 흐름과 주의할 선수를 짚어줘요.', ['tr', 'tc']],
+    mcard: ['경기 전에 상대의 최근 흐름과 주의할 선수를 짚어줘요. 기본 자리는 오른쪽 위예요.', []],
     ht: ['전반이 끝나면 두 팀의 점수와 주요 기록을 비교해요.', []],
     ft: ['경기가 끝나면 순위와 오늘의 선수, 다음 경기를 보여줘요.', ['tc']],
-    notice: ['부상과 이적, 기록, 계약 소식을 짧게 알려줘요.', ['tr', 'tc', 'bl']],
-    note: ['선수와 구단 기록, 다음 경기 이야기를 전해요.', ['tr', 'tc', 'bl']],
+    notice: ['부상과 이적, 기록, 계약 소식을 짧게 알려줘요. 기본 자리는 왼쪽 아래예요.', []],
+    note: ['선수와 구단 기록, 다음 경기 이야기를 전해요. 경기 기록 창과 자리를 함께 써요.', []],
     coin: ['후원과 구독을 FM 안에서 알려줘요. 내역은 팬 채팅에 남아요.', []],
     recap: ['시즌 결산에서 최근 다섯 경기를 보여줘요.', []]
   };
@@ -468,8 +468,8 @@
     host.innerHTML = html;
     lst = host.querySelector('.ovk');
     if (lst) {
-      var pill = host.querySelector('.ovk-pill'), mx = isOv ? +window.__ovMax : parseInt(host.style.maxHeight, 10);
-      if (mx >= 160) lst.style.maxHeight = Math.min(640, mx - (pill ? pill.offsetHeight : 0) - 4) + 'px';
+      var pill = host.querySelector('.ovk-pill'), mx = isOv ? window.__y7Windows?.bodyMax || +window.__ovMax : parseInt(host.style.maxHeight, 10);
+      if (mx >= (isOv ? 100 : 160)) lst.style.maxHeight = Math.min(640, mx - (pill ? pill.offsetHeight : 0) - 4) + 'px';
       lst.scrollTop = top;
       var btn = query && host.querySelector(query);
       if (btn) btn.focus({ preventScroll: true });
@@ -507,7 +507,8 @@
           var value = K().cur(k);
           buttons.forEach(function (btn) { btn.classList.toggle('on', btn.dataset.v === value); });
         });
-        var fj = K().is('fj') ? 'all' : 'off', mg = K().cur('ppmg');
+        var fj = K().is('fj') ? 'all' : 'off', mg = K().cur('ppmg'), sz = K().cur('gsz');
+        settings.querySelectorAll('[data-gsz]').forEach(function (btn) { btn.classList.toggle('on', btn.dataset.gsz === sz); });
         settings.querySelectorAll('[data-stpm="fjmode"]').forEach(function (btn) { btn.classList.toggle('on', btn.dataset.v === fj); });
         settings.querySelectorAll('[data-ppmg]').forEach(function (btn) { btn.classList.toggle('on', btn.dataset.ppmg === mg); });
         settings.dispatchEvent(new CustomEvent('sv2-refresh'));
@@ -573,7 +574,8 @@
     if (S.open && S.useAt && Date.now() > Math.max((S.openAt || 0) + 25000, S.useAt + 15000)) { S.open = false; S.leftAt = 0; S.useAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
     if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }
-    if (root.__h !== html) { root.__h = html; paint(root, html); }
+    var cap = window.__y7Windows?.bodyMax;
+    if (root.__h !== html || S.cap !== cap) { S.cap = cap; root.__h = html; paint(root, html); }
     try { if (window.scrollY) window.scrollTo(0, 0); } catch (e) { }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(120, w) + 'x' + Math.max(24, h);
     if (msg !== S.sent) { S.sent = msg; send(msg); }

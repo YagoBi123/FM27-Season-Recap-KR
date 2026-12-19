@@ -85,7 +85,8 @@
       conflicts.push(m);
       if (!valid(a, W, H)) out |= 1 << i;
       else if (!m || a.pref === 2) must |= 1 << i;   /* aa-hand-v1: a hand-dragged window always keeps its spot; only default-placed ones make room */
-      weight.push((a.pref === 2 ? 10000 : a.pref === 1 ? 1000 : 0) + 100 + n - i +
+      // Try moving transient notices before chat. Manual placements still win via must.
+      weight.push((k === 'chat' ? 200000 : 0) + (a.pref === 2 ? 10000 : a.pref === 1 ? 1000 : 0) + 100 + n - i +
         (Math.abs(a.x - near.x) + Math.abs(a.y - near.y) < 5 ? 10 : 0) + (k === 'goal' && H <= 720 ? 100000 : 0));
     });
     for (var mask = 0; mask < (1 << n); mask++) {
@@ -158,13 +159,14 @@
   }
 
   function coordinator(bus, state, initial, refresh) {
-    var wanted = {}, current = {}, peers = {}, bases = {}, since = {}, timer = 0, expire = 0;
+    var wanted = {}, current = {}, peers = {}, bases = {}, since = {}, timer = 0, expire = 0, chatWait;
     function soon() { if (!timer) timer = setTimeout(run, 38); }
     function probe(k) { try { bus.postMessage({ ask: k }); } catch (e) { } }
     function route(text) {
       var m = /^(overlay|ppov|pnote|goalfx|fjwin|caption):(on|off|place)(?::(.+))?$/.exec(text);
       if (!m) return text;
       var k = names[m[1]], place = m[3];
+      if (k === 'chat' && (m[2] === 'off' || m[2] === 'on' && wanted[k] !== place)) chatWait = null;
       if (m[2] === 'off') {
         delete wanted[k]; delete current[k]; delete peers[k]; delete bases[k]; soon();
       } else if (m[2] === 'on' && wanted[k] !== place) {
@@ -193,11 +195,22 @@
       });
       clearTimeout(expire);
       if (stale !== Infinity) expire = setTimeout(soon, stale + 1);
+      if (!peers.chat || drag || state.ovMove || state.fails) chatWait = null;
       if (drag || state.ovMove || state.fails) return;
       Object.keys(groups).forEach(function (id) {
         var g = groups[id], moves = plan(g.boxes, g.W, g.H);
         Object.keys(g.boxes).forEach(function (k) {
           var r = moves[k], next = r ? 'free:' + (r.x / g.W).toFixed(4) + ':' + ((r.y + (peers[k].above || 0)) / g.H).toFixed(4) : '';
+          if (k === 'chat') {
+            // Use peer reports, not a new clock. Debounce both displacement and restoration.
+            var b = g.boxes.chat;
+            if (b.pref === 2 || !valid(b, g.W, g.H) || (current.chat || '') === next) chatWait = null;
+            else {
+              if (!chatWait || chatWait.id !== id || chatWait.next !== next) chatWait = { id: id, next: next, at: now };
+              if (now - chatWait.at < 2000) return;
+              chatWait = null;
+            }
+          }
           if ((current[k] || '') === next) return;
           current[k] = next; changed[k] = true; since[k] = now + 120;
         });

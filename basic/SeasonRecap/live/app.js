@@ -24,9 +24,7 @@
     sync(); new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'] });
   })();
 
-  // cons-esc-v1 (6.0.1, 전수조사): ~45 kinds of window each listen for Esc on their own, so with one window open on top of another a
-  // single Esc closed both. Now, only when 2+ windows are stacked, Esc closes the TOP one (its ✕, else a click on its backdrop) and
-  // stops there. One window / typing in a box / Shift+Esc (= close all) / the player drawer on top: unchanged.
+  // Stacked windows close from the top. Native report dialogs handle cancel themselves.
   (function () {
     var tokOv = /(^|-)ov$|^celebrate$/;
     function layers() {
@@ -51,7 +49,9 @@
       return !top.isConnected || top.hidden || getComputedStyle(top).display === 'none';
     }
     window.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape' || e.shiftKey || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('dialog.fb-pop[open]')) { e.stopImmediatePropagation(); return; }
+      if (e.shiftKey) return;
       var a = document.activeElement; if (a && /^(input|textarea|select)$/i.test(a.tagName) && a.value) return;
       var tb = document.getElementById('toasts'); if (tb && tb.classList.contains('tf-open')) return;
       var L = layers(), P = document.getElementById('ypo');
@@ -635,7 +635,7 @@
       try { if (v.flags && window.YG?.mods?.pitch?.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
       try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp; if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(() => { }); } } catch (e) { }   // tac-hide-v1 / fp-hide-v1: yield to FM cards (chat logs at most 12 times)
-      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // gm-pause-v1 / flag-stale-v1: expire quiet flags after 1.8s
+      try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // flag-stale-v1: expire quiet flags after 1.8s
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
       if (v.ovckAsk && ckRelay()) try {
@@ -1238,8 +1238,8 @@
   // r2g P2. The inbox has already recorded the message. Only remove its floating copy.
   function dismissRoomToast(view) {
     var next = $('view-' + view);
-    if (next && next.classList.contains('on')) return;
-    var bubble = document.querySelector('.co-toast');
+    if (next && next.classList.contains('on') && !(view === 'squad' && state.sqTab === 'list')) return;
+    var bubble = document.querySelector('.co-toast,.co-fold');
     if (bubble) bubble.remove();
   }
   function gfx61Visit(k) {
@@ -3718,13 +3718,13 @@
     var g = by('goals'), a = by('assists');
     return g ? '팀 득점 ' + g + '위 · 시즌 평균 평점' : a ? '팀 도움 ' + a + '위 · 시즌 평균 평점' : '시즌 평균 평점';
   }
-  // r2g P3. data-pid remains a label for old links and CSV, data-puid is authoritative.
+  // Match both fields when supplied.
   function pdUid(id) { return id == null || id === '' ? '' : String(id); }
   function pdIdAttr(id) { return pdUid(id) ? ' data-puid="' + esc(id) + '"' : ''; }
   function pdOwner(d) { return saveKey(d, 'notes').replace(/\|[^|]*$/, ''); }
   function pdMatches(d, name, id) {
     var uid = pdUid(id), n = cleanName(name);
-    return (d.squad || []).filter(function (q) { return uid ? pdUid(q.id) === uid : n && cleanName(q.name) === n; });
+    return (d.squad || []).filter(q => (uid || n) && (!uid || pdUid(q.id) === uid) && (!n || cleanName(q.name) === n));
   }
   function pdRecord(row, p, shared) {
     return pdUid(row.id) ? pdUid(row.id) === pdUid(p.id) : !shared && cleanName(row.n) === cleanName(p.name);
@@ -3771,7 +3771,7 @@
     if (want && window.YG.dash) board = modPiece('dash', 'profile', [d, p, modPiece('yu5', 'player', [d, p, statCats, statValue, statText])]);   // yu5-player-v1
     else if (want) loadMod('dash', function () {
       var sp = state.player;
-      if (window.YG.dash && !$('drawer').hidden && sp && sp.owner === owner && (sp.id ? sp.id === pdUid(p.id) : sp.name === p.name) && (!state.pdTab || state.pdTab === 'profile') && !matchOnNow()) openPlayer({ name: p.name, id: p.id, row: p });
+      if (window.YG.dash && !$('drawer').hidden && sp && sp.owner === owner && sp.name === p.name && (!sp.id || sp.id === pdUid(p.id)) && (!state.pdTab || state.pdTab === 'profile') && !matchOnNow()) openPlayer({ name: p.name, id: p.id, row: p });
     });
     if (board) board = board.split('data-cmpadd="' + esc(p.name) + '"').join('data-cmpadd="' + esc(scId(p)) + '"' + (shared && !pdUid(p.id) ? ' disabled' : ''));
     var avg = same.length >= 3 ? [0, 1, 2, 3, 4, 5].map(function (k) { return Math.round(same.reduce(function (a, x) { return a + x.stats[k]; }, 0) / same.length); }) : null;
@@ -4224,15 +4224,21 @@
     }
   }
   function fixMonths(d) {
-    var by = {}; (d.squad || []).forEach(function (p) { by[p.id != null ? 'i' + p.id : 'n' + p.name] = p; });
-    (d.months || []).forEach(function (m) {
-      (m.players || []).forEach(function (x) {
-        if (!x || !x.rating) return;
-        var p = by[x.id != null ? 'i' + x.id : 'n' + x.name]; if (!p || !p.rating || !p.apps) { if (x.rating > 10) x.rating = null; return; }
-        var others = Math.max(0, p.apps - (x.apps || 0));
-        if (x.rating > 10 || x.rating * (x.apps || 0) > p.rating * p.apps - 3 * others + 0.05) x.rating = Math.round(p.rating * 100) / 100;
-      });
-    });
+    const by={}, key=p=>pdUid(p.id)+'|'+cleanName(p.name);
+    for (const p of d.squad||[]) {
+      const k=key(p);
+      by[k]=k in by ? null : p;
+    }
+    for (const m of d.months||[]) {
+      if (m.season&&m.season!==d.season || m.club&&m.club!==d.club) continue;
+      for (const x of m.players||[]) if (x?.rating) {
+        const p=by[key(x)], n=x.apps||0;
+        if (!p?.rating || !p.apps || n>p.apps) {
+          if (x.rating>10) x.rating=null;
+        } else if (x.rating>10 || x.rating*n>p.rating*p.apps-3*(p.apps-n)+.05)
+          x.rating=Math.round(p.rating*100)/100;
+      }
+    }
   }
   function monthMvp(m) {
     var list = (m.players || []).filter(function (p) { return p.rating; });
@@ -4502,6 +4508,7 @@
     try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt) { state.ftAt = state.ftSeenAt = Date.now(); state.ftGone = 0; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
   }
   function ftBoxLive(bx) { if (!bx || bx.classList.contains('out')) return false; if (bx.isConnected) return true; if (celebrateQueue.some(function (x) { return x && x.custom === bx; })) return true; return !!(PMS && PMS.items && PMS.items.some(function (x) { return x && x.custom === bx; })); }   // ft-watch-v1
+  function ftBoxes() { return celebrateQueue.concat(PMS?.items || []).map(x => x?.custom); }
   function ftFast(d, nx, lm) {
     if (!nx || !lm || !d.club || !popOn('match')) return;
     var mh = lm.home === d.club, opp = mh ? lm.away : lm.home; if (!mh && lm.away !== d.club) return;
@@ -4510,13 +4517,15 @@
     var gf = mh ? hs : as, ga = mh ? as : hs;
     if (gf === ga && !nx.league) return;   // a cup draw may go to penalties: wait for FM's result
     var g = { date: nx.date, opp: nx.opp, home: !!nx.home, comp: nx.comp, logo: nx.logo, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', league: false };
-    var shL = loadJson(saveKey(d, 'mshown'), []) || []; if (shL.some(function (x) { x = String(x); return x.indexOf(g.date + '|') === 0 && x.slice(-String(gf + '-' + ga).length - 1) === '|' + gf + '-' + ga; })) return;   // already shown (a reload after the match)
-    var k = g.date + '|' + cleanName(g.opp) + '|' + gf + '-' + ga; g.fast = 1; if (state.ftFast && state.ftFast.k === k) return;
+    var prefix = g.date + '|', suffix = '|' + gf + '-' + ga;
+    if (loadJson(saveKey(d, 'mshown'), [])?.some(x => x.startsWith(prefix) && x.endsWith(suffix))) return;
+    var k = prefix + cleanName(g.opp) + suffix; g.fast = 1; if (state.ftFast?.k === k) return;
     state.ftFast = { k: k, box: null, at: Date.now() };
     try { var fsK = saveKey(d, 'ftshown'), fsL = loadJson(fsK, []) || []; if (fsL.indexOf(k) < 0) { fsL.push(k); saveJson(fsK, fsL.slice(-20)); } } catch (e) { }   // ft-late-v1
-    var ftOld0 = celebrateQueue.concat(PMS && PMS.items || []).map(function (x) { return x && x.custom; }); var n0 = celebrateQueue.length; try { matchCard(d, d, g); } catch (e) { diagNote('ftfast ' + e); return; }
-    var it = null; celebrateQueue.concat(PMS && PMS.items || []).forEach(function (x, qi) { if (!it && x && x.custom && x.custom.classList && x.custom.classList.contains('matchres') && ftOld0.indexOf(x.custom) < 0) it = x; });   // ft-watch-v1: the card just added, not queue[0]
-    if (it && it.custom) { state.ftFast.box = it.custom; it.custom.classList.add('mr-fast'); }
+    var old = ftBoxes();
+    try { matchCard(d, d, g); } catch (e) { diagNote('ftfast ' + e); return; }
+    var box = ftBoxes().find(x => x?.classList?.contains('matchres') && !old.includes(x));
+    if (box) { state.ftFast.box = box; box.classList.add('mr-fast'); }
     ftLog('quick result pop-up ' + gf + '-' + ga);
   }
   // ft-opp-v1: FM's report can name the opponent differently from the live read (PC 베네치아: 볼로냐 / BOL); our club plays once a day, so the
@@ -4524,36 +4533,55 @@
   function mcSameFx(L, fid, d) { if (!L || !L.id || !fid) return false; if (L.id === fid) return true; var a = String(L.id).split('|'), b = String(fid).split('|'), c = d && d.club; if (a.length < 3 || b.length < 3 || !a[0] || a[0] !== b[0] || !c) return false; return (a[1] === c && b[1] === c) || (a[2] === c && b[2] === c); }
   function ftLog(t) { try { var pid = window.__ygPid || (window.__ygPid = Math.random().toString(36).slice(2, 6)), x = '[ft] ' + t + (state.ftAt ? ' +' + Math.round((Date.now() - state.ftAt) / 1000) + 's' : '') + ' · ' + (window.chrome && window.chrome.webview ? 'app' : 'browser') + '#' + pid;   /* ft-diag-v1: which page (a browser tab on the same port doubled every line) */ diagNote(x); fetch('/api/log', { method: 'POST', cache: 'no-store', body: x }).catch(function () { }); } catch (e) { } }
   function announce(prev, d) {
-    if (!prev) return;
-    var a = (prev.recent || [])[0], b = (d.recent || [])[0];
-    var playing = d.liveMatch && (d.liveMatch.scores || []).some(function (x) { return x.mine && x.live && !x.done; });
-    // Shown once per match, remembered on disk: a read that came back without the latest match (or a
-    // restart) must not bring an old match back as "just ended".
-    var lastKey = saveKey(d, 'lastmatch'), lastShown = loadJson(lastKey, null), bId = b ? b.date + '|' + b.opp : null;
-    // ann-future-v1 (jacob 12-08 즉결 at 로더럼, no card): a 'last shown' dated after FM's own date belongs to a later point of this save (an
-    // older save loaded) or to another game of the same name (a same-club restart); it never holds back a result of the day FM is on now.
-    // The stale-read guard stays: b must still be a new match against this session's previous read (a).
-    try { var gdA = String(d.gameDate || '').slice(0, 10); if (lastShown && gdA && String(lastShown).split('|')[0] > gdA) { try { ftLog('last shown ' + String(lastShown).split('|')[0] + ' is after FM date ' + gdA + ' · not a hold'); } catch (e1) { } lastShown = null; } } catch (e0) { }
-    // edge-v1: remembered with the score; a match card is never shown twice for one result, and a replayed match shows its new result once
-    var bKey = b ? bId + '|' + b.gf + '-' + b.ga : null, lastId = lastShown ? String(lastShown).split('|').slice(0, 2).join('|') : null, shownK = saveKey(d, 'mshown'), shownL = loadJson(shownK, []) || [];
-    var freshMatch = b && !playing && (a || lastShown) && (!a || a.date !== b.date || a.opp !== b.opp) && bId !== lastId && (!a || !a.date || !b.date || b.date >= a.date)
-      && (!lastShown || !b.date || b.date >= String(lastShown).split('|')[0]) && shownL.indexOf(bKey) < 0;
-    if (!freshMatch && b && !playing && lastId === bId && String(lastShown) !== bKey && shownL.indexOf(bKey) < 0 && (!a || !a.date || !b.date || b.date >= a.date) && (!a || a.date !== b.date || a.opp !== b.opp || a.gf !== b.gf || a.ga !== b.ga)) freshMatch = true;   // edge-v1 + pr119-a: replayed with a new result (the previous record may be the match before)
-    if (b && !playing && !lastShown) saveJson(lastKey, bKey);
+    if (!prev) { state.firstFx = null; return; }
+    var a = prev.recent?.[0], b = d.recent?.[0], day = d.gameDate;
+    var lastKey = saveKey(d, 'lastmatch'), last = loadJson(lastKey, null);
+    var [date, opp] = String(last || '').split('|');
+    // ann-future-v1: a newer save's result must not block the current day.
+    if (last && day && date > day) { ftLog('last shown ' + date + ' is after FM date ' + day + ' · not a hold'); last = null; }
+    // First result: keep the fixture across empty or still-live reads, never across saves.
+    var f = !last && state.firstFx;
+    if (!last && (!d.club || state.offline || d.archive || prev.gameDate > day || lastKey !== saveKey(prev, 'lastmatch'))) f = a = null;
+    else if (!last && !a && (!b || prev.gameDate <= b.date)) {
+      var m = prev.liveMatch?.match, home = m?.home === d.club, n = (prev.nextRaw || prev.next)?.[0];
+      if (m?.live && !m.done && (home || m.away === d.club)) {
+        var rival = home ? m.away : m.home;
+        if (!f || f.opp !== rival || f.home !== home || f.date !== prev.gameDate) f = { date: m.date || prev.gameDate, opp: rival, home };
+      }
+      else if (n && (n.date === prev.gameDate || (!f && n.date > prev.gameDate))) f = n;
+    }
+    state.firstFx = f;
+    var playing = d.liveMatch?.scores?.some(x => x.mine && x.live && !x.done);
+    if (b && b.gf != null && b.ga != null && !playing && (!f || !matchOnNow())) {
+      var score = b.gf + '-' + b.ga, bKey = b.date + '|' + b.opp + '|' + score;
+      var shownK = saveKey(d, 'mshown'), shownL = loadJson(shownK, []) || [];
+      var same = a && a.date === b.date && a.opp === b.opp;
+      var freshMatch = !shownL.includes(bKey) && (!a?.date || !b.date || b.date >= a.date) &&
+        (last && date === b.date && opp === b.opp
+          ? last !== bKey && (!same || a.gf !== b.gf || a.ga !== b.ga)
+          : (!same && (a || last) && (!last || !b.date || b.date >= date)) ||
+            (f && f.date === b.date && b.date <= day && f.opp && cleanName(f.opp) === cleanName(b.opp)
+              && (f.home == null || b.home == null || f.home === b.home)));
+      state.firstFx = null;
+      if (!last || freshMatch) saveJson(lastKey, bKey);
+    }
     if (freshMatch) {
-      saveJson(lastKey, bKey); shownL.push(bKey); saveJson(shownK, shownL.slice(-40));
+      shownL.push(bKey); saveJson(shownK, shownL.slice(-40));
       if (!isOverlay) { ftLog('result read ' + b.gf + '-' + b.ga); state.ftAt = 0; }   // md-done-v1
       try { if (aiOn(d) && aiFeat('art', d)) { aiWrite(true); toast('✍️', 'AI가 경기 기사를 쓰는 중', '다 쓰면 알려 드릴게요.', 'story'); } } catch (e) { }
-      var ftQ = state.ftFast && String(state.ftFast.k).indexOf(b.date + '|') === 0 ? state.ftFast : null; state.ftFast = null;   // ft-fast-v1 + ft-opp-v1 (PC 베네치아 2-2: the quick card said 볼로냐 and FM's list 'BOL', so both cards sat in 경기 뒤 소식): one match a day, so the date is the match
-      // ft-same-v1 (블랙번 더비전 9/11: '2-1' quick card and FM's '3-1' card (90+5 goal) both sat in 경기 뒤 소식): the quick card of the same
-      // match is swapped for FM's result whatever score it showed; a closed quick card with another score lets FM's card through as the fix
-      if (ftQ && String(ftQ.k).split('|').pop() !== b.gf + '-' + b.ga) { ftLog('quick card score ' + String(ftQ.k).split('|').pop() + ' → FM ' + b.gf + '-' + b.ga); if (!ftBoxLive(ftQ.box)) ftQ = null; }
-      // ft-late-v1 (블랙번 3/13: the 울브스 2-1 card came again a day late, together with 찰턴's): FM put the result in its list only after the
-      // day moved on (or 야고비 restarted), so the in-memory quick card was gone; a quick card already shown for this result counts as seen
-      try { if (!ftQ && (loadJson(saveKey(d, 'ftshown'), []) || []).some(function (x) { x = String(x); return x.indexOf(b.date + '|') === 0 && x.split('|').pop() === b.gf + '-' + b.ga; })) ftQ = 'seen'; } catch (e) { }   // ft-opp-v1
+      var ftQ = state.ftFast, prefix = b.date + '|';
+      state.ftFast = null;
+      // ft-same-v1: replace a quick card in place, or reopen only a corrected score.
+      if (!ftQ?.k.startsWith(prefix)) ftQ = null;
+      if (ftQ && ftQ.k.split('|').pop() !== score) {
+        ftLog('quick card score ' + ftQ.k.split('|').pop() + ' → FM ' + score);
+        if (!ftBoxLive(ftQ.box)) ftQ = null;
+      }
+      // ft-late-v1: the opponent's name may change in the final report.
+      try { if (!ftQ && loadJson(saveKey(d, 'ftshown'), [])?.some(x => x.startsWith(prefix) && x.endsWith('|' + score))) ftQ = 'seen'; } catch (e) { }
       if (ftQ && ftQ !== 'seen' && !ftBoxLive(ftQ.box)) ftQ = 'seen';   // ft-watch-v1: still open = queued, in the open 경기 뒤 소식, or on screen
       if (ftQ === 'seen') { }
-      else if (ftQ && ftQ.box) { try { var ftB0 = celebrateQueue.concat(PMS && PMS.items || []).map(function (x) { return x && x.custom; }); matchCard(prev, d, b); var ftIsNew = function (x) { return x && x.custom && x.custom !== ftQ.box && x.custom.classList.contains('matchres') && ftB0.indexOf(x.custom) < 0; }, ftNew = null, ftI2 = celebrateQueue.findIndex(ftIsNew);
+      else if (ftQ && ftQ.box) { try { var ftB0 = ftBoxes(); matchCard(prev, d, b); var ftIsNew = function (x) { return x && x.custom && x.custom !== ftQ.box && x.custom.classList.contains('matchres') && ftB0.indexOf(x.custom) < 0; }, ftNew = null, ftI2 = celebrateQueue.findIndex(ftIsNew);
         if (ftI2 >= 0) ftNew = celebrateQueue.splice(ftI2, 1)[0]; else if (PMS && PMS.items) { ftI2 = PMS.items.findIndex(ftIsNew); if (ftI2 >= 0) ftNew = PMS.items.splice(ftI2, 1)[0]; }   // a summary that is open takes new cards straight in
         if (ftNew) { var ftOld = ftQ.box.querySelector('.mrcard'), ftNc = ftNew.custom.querySelector('.mrcard'); if (ftOld && ftNc) { ftOld.innerHTML = ftNc.innerHTML; ftQ.box.classList.remove('mr-fast'); ftCardDock(ftQ.box, prev, d, b); ftLog('quick card swapped for the full one'); ftLateSet(prev, b, ftQ.box); } try { if (PMS) pmsPaint(); } catch (e2) { } } } catch (e) { } }   // ft-watch-v1
       else try { ftLateSet(prev, b, matchCard(prev, d, b)); }
@@ -4892,10 +4920,10 @@
   };
   function stPrefs(run, failed) {
     return pane('stprefs', function () { return {
-      ovckSet, sndChoice, sndLabel, sndSetKind, toastOptions,
+      ovckSet, sndChoice, sndLabel, sndSetKind, toastOptions, coLevel, coachCfg, toastOn,
       $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, aaOn, achPopButton,
       applyLook, autoUpdHost, autoUpdOn, autoUpdSet, concedeOn, confirmUnlink, el, esc, fjAll, fjCardOn, fjLook,
-      fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, gmPauseOn, goalSeqOn, gsOn,
+      fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, goalSeqOn, gsOn,
       gsQuiet, gwOn, gwOpE, hkNow, hostMessage, hotUpdHost, hotUpdOn, hotUpdSet, labInfmSet, labOn, labSet,
       lightAllowed, lightSync, linkCard, linkNm, linkOfferOn, linkPost, linkSetMode, loadJson, loadMod, modPiece,
       muted, openBackup, openCoachSettings, openDiag, openFacePack, openHelp, openKeysHelp, openUninstall,
@@ -5397,37 +5425,51 @@
       var wb = document.getElementById('winBtns'); if (wb) { wb.hidden = false; wb.addEventListener('click', function (e) { var b = e.target.closest('[data-win]'); if (b) { try { window.chrome.webview.postMessage('win:' + b.getAttribute('data-win')); } catch (er) { } } }); }
     }
   } catch (e) { }
-  // ov-fit-v1 (issue #112): the overlay window can come out smaller than asked (the exe's scale is not the page's);
-  // learn the factor from what we really got and ask again, so nothing is cut at 125%/150% or on another monitor.
+  // Per WebView and zoom. Never restore the shared yagobi.ovk measurement.
+  function ovScale() { return OVK && OVK.dpr === window.devicePixelRatio && OVK.zoom === window.__ovZ; }
   var OVK = null, OVW = null;
   var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&]ck=1/.test(location.search) /* ov-ck-v1: the 👁 window keeps its exact size and never teaches the shared factor */) return text;
-    if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
-    // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
-    // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&]ck=1/.test(location.search)) return text;
+    if (!ovScale()) { OVPC.x = OVPC.y = 0; OVK = { x: 1, y: 1, dpr: window.devicePixelRatio, zoom: window.__ovZ }; }
     if (ma) return 'ov:above:' + Math.round(+ma[1] * OVK.y);
     if (mp) { var vx = +mp[1] * OVK.x + OVPC.x, vy = +mp[2] * OVK.y + OVPC.y, ox = Math.round(vx), oy = Math.round(vy); OVPC.x = vx - ox; OVPC.y = vy - oy; return 'ov:pos:' + ox + ':' + oy; }
-    OVW = { w: +mm[1], h: +mm[2], at: Date.now(), iw: window.innerWidth, ih: window.innerHeight, pw: OVW ? OVW.w : 0, ph: OVW ? OVW.h : 0, wat: OVW && OVW.w === +mm[1] ? OVW.wat : Date.now() };
+    OVW = { scale: OVK, w: +mm[1], h: +mm[2], at: Date.now(), iw: window.innerWidth, ih: window.innerHeight };
     if (!ovFitMsg.t) ovFitMsg.t = setInterval(ovFitLearn, 700);
     return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
   }
   function ovFitLearn() {
-    if (y7Paused()) return;
+    if (!OVW || !OVR.vis || state.ovVis !== true || y7Paused() || state.ovMove) return;
     try {
-      if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
-      if (document.visibilityState !== 'visible' || Date.now() - (OVR.seenAt || 0) < 1500) return;   /* ov-wake-v2: a page that is not painted reads a stale window size; learning from it set the shared factor wrong (jacob 12-19: 실시간 순위 window with a tall black band after 오버레이 off/on) */
-      var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < (+window.__ovMax >= 300 ? +window.__ovMax : 560) - 5 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
-      // ov-fit-v2: calibrate only after resize or a repeated request. Correct oversize even at the host cap.
-      var rx = window.innerWidth !== OVW.iw || (OVW.pw === OVW.w && (!isNoteW || Date.now() - OVW.wat > 4000)) /* hug-v1: the top window's width changes per page, so 'asked twice' counts only once the size has been steady for 4 s */, ry = window.innerHeight !== OVW.ih || OVW.ph === OVW.h;
-      if (rx && ((cx && ex > 1.03) || (ex < 0.97 && OVW.w >= 200 && OVK.x > 0.76))) { OVK.x = Math.max(ex < 1 ? 0.75 : 0.5, Math.min(3, OVK.x * ex)); ch = true; }
-      if (ry && ((cy && ey > 1.03) || (ey < 0.97 && OVW.h >= 200 && OVK.y > 0.76))) { OVK.y = Math.max(ey < 1 ? 0.75 : 0.5, Math.min(3, OVK.y * ey)); ch = true; }
+      if (document.visibilityState !== 'visible' || Date.now() - Math.max(OVR.seenAt || 0, OVR.at, OVW.at) < 1500) return;
+      var w = innerWidth, h = innerHeight, q = OVW;
+      if (w < 40 || h < 20 || /\bov-rsz/.test(document.documentElement.className)) return;
+      if (q.scale !== OVK || !ovScale()) return ovRefit();
+      var ex = q.w / w, ey = q.h / h, cap = (+window.__ovMax || 560) / (+window.__ovZ || 1);
+      var rx = w !== q.iw && q.w >= 120 && q.w * OVK.x < 895 && Math.abs(ex - 1) > .03;
+      var ry = h !== q.ih && q.h >= 24 && q.h * OVK.y < cap - 5;
+      var dy = ry && Math.abs(ey - 1) > .03;
+      // A repeated request isn't an acknowledgement. Check a changed client on a painted frame.
+      if ((rx || dy) && (q.rw !== w || q.rh !== h)) {
+        if (!q.pending) {
+          q.pending = true;
+          requestAnimationFrame(function () {
+            q.pending = false;
+            if (OVW === q && !y7Paused() && state.ovVis === true && OVR.vis && w === innerWidth && h === innerHeight) { q.rw = w; q.rh = h; }
+          });
+        }
+        return;
+      }
+      var x = rx ? Math.max(.5, Math.min(3, OVK.x * ex)) : OVK.x;
+      var y = dy ? Math.max(.5, Math.min(3, OVK.y * ey)) : OVK.y;
+      var ch = x !== OVK.x || y !== OVK.y;
       // band-fill-v1: fill spare host height with chat rows.
       try { var ff = $('ovFan'), bx = ff?.firstElementChild; if (!ch && ry && bx && bx.classList.contains('ov-fan') && !bx.classList.contains('ovf-chip') && OVW.h >= 200 && window.innerHeight - OVW.h > 8) { ovFitMsg.tall = (ovFitMsg.tall || 0) + 1; if (ovFitMsg.tall >= 5) { ovFitMsg.tall = 0; ff.style.setProperty('--ovfl', Math.round(bx.offsetHeight + window.innerHeight - OVW.h) + 'px'); } } else ovFitMsg.tall = 0; } catch (e) { }
-      if (!ch) return;
-      try { localStorage.setItem('yagobi.ovk', JSON.stringify(OVK)); } catch (e) { }
-      if (window.__y7Windows?.active) window.__y7Windows.fit(); else hostMessage('ov:show:' + OVW.w + 'x' + OVW.h);
+      if (ch) { OVK.x = x; OVK.y = y; ovRefit(); }
     } catch (e) { }
+  }
+  function ovRefit() {
+    if (window.__y7Windows?.active) window.__y7Windows.fit(); else hostMessage('ov:show:' + OVW.w + 'x' + OVW.h);
   }
   // ov-rest-v1 (fps thread 12-08: the windows over FM kept asking and drawing while nothing was on screen): a window over FM that shows
   // nothing rests. It asks the game half as often, reads the big live data only when FM's screen changes (3D clip on/off) or every 2.5 s,
@@ -5445,7 +5487,7 @@
   } catch (e) { } }
   /* ov-why-v1 (PC kit9 m6 12-19: pages said 'show' through the 2nd half, nothing was on screen): while this window should show, every 15 s
      it asks whether the browser still paints it (page visibility + one animation frame) and logs '[ovvis] … paint' when that changes (≤10). */
-  function ovPaintCheck() { try { if (OVR.vis !== 1) return; var raf = 0, t0 = Date.now(); requestAnimationFrame(function () { raf = 1; }); setTimeout(function () { try { if (OVR.vis !== 1) return; var bad = document.visibilityState !== 'visible' || !raf, sig = bad ? 'doc=' + document.visibilityState + ' raf=' + raf : 'ok'; if (bad && document.visibilityState !== 'visible' && OVR.vis === 1) try { window.chrome.webview.postMessage('ov:wake'); } catch (e2) { }   /* ov-wake-v1: the host repaints a shown window whose page is hidden */ if (sig === (OVR.paintSig || 'ok')) return; OVR.paintSig = sig; if ((OVR.paintN = (OVR.paintN || 0) + 1) > 10) return; var d = state.data, m = d && d.liveMatch && d.liveMatch.match, w = location.search.replace(/^\?/, '').split('&').filter(function (x) { return !/^(t|v|_)=/.test(x); }).join('&'); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovvis] ' + (w || 'chat') + ' paint ' + sig + ' min=' + (m && m.time || '-') + ' wait=' + (Date.now() - t0) }).catch(function () { }); } catch (e) { } }, 600); } catch (e) { } }
+  function ovPaintCheck() { try { if (OVR.vis !== 1) return; var raf = 0, t0 = Date.now(), at = OVR.at; requestAnimationFrame(function () { raf = 1; }); setTimeout(function () { try { if (OVR.vis !== 1 || OVR.at !== at) return; var bad = document.visibilityState !== 'visible' || !raf, sig = bad ? 'doc=' + document.visibilityState + ' raf=' + raf : 'ok'; if (bad) try { window.chrome.webview.postMessage('ov:wake'); } catch (e2) { }   /* Host confirms missing frames before waking. */ if (sig === (OVR.paintSig || 'ok')) return; OVR.paintSig = sig; if ((OVR.paintN = (OVR.paintN || 0) + 1) > 10) return; var d = state.data, m = d && d.liveMatch && d.liveMatch.match, w = location.search.replace(/^\?/, '').split('&').filter(function (x) { return !/^(t|v|_)=/.test(x); }).join('&'); fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovvis] ' + (w || 'chat') + ' paint ' + sig + ' min=' + (m && m.time || '-') + ' wait=' + (Date.now() - t0) }).catch(function () { }); } catch (e) { } }, 600); } catch (e) { } }
   function ovrRest() { return /[?&]overlay=1/.test(location.search) && !OVR.vis && !state.ovMove && Date.now() - OVR.at > 2000; }
   // autoarrange: observe only the six match WebViews. No script or listeners before the first active window.
   /* aa-gate-v2 (Fable c14 G-1): auto-arrange default on, localStorage yagobi.autoarr '0' = off (setting row under 오버레이 모드) */
@@ -16404,20 +16446,27 @@
   document.addEventListener('click', function (e) { var p = $('thqPop'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#thqBtn,[data-pt="theme"]'))) thqClose(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('thqPop')) thqClose(true); });
   if ($('thqBtn')) { if (isOverlay || isMini) $('thqBtn').hidden = true; else $('thqBtn').onclick = function () { thqOpen(this); }; }
-  // fb-lift-v1 (GitHub #183): a popup (player drawer, scout card, newspaper…) dims the whole window, the top bar included,
-  // so 🐞 오류 신고 could not be pressed while the problem was on screen. While one is open, a copy of the button sits in
-  // the same spot above the dim; it opens the same form, and the capture still shows the popup.
+  // Keep the report button with the wide profile tabs, above the backdrop.
   if (!isOverlay && !isMini && $('fbBtn')) (function () {
     var SEL = 'aside.drawer:not([hidden]), div.overlay:not([hidden]), .ynote-wrap, .intake-ov, .np-ov, .mp-ov, .tw-ov, .rw-ov, .celebrate, .diag-ov', fl = null;
     var tick = function () {
-      try {   // toast-modal-v2 (gate 12-12: a body:has() rule tripled in-match style work): the same 0.7 s check marks an open popup on <body>, CSS hides #toasts under it
+      try {
         var ov = !document.hidden && !!document.querySelector(SEL + ', .pl-ov, .pn-ov, .gc-ov, .ysh-ov, .yz-ov'); if (document.body.classList.contains('ov-open') !== ov) document.body.classList.toggle('ov-open', ov);
         var b = $('fbBtn'), on = ov && b && !b.hidden && !!document.querySelector(SEL);
         if (!on) { if (fl && !fl.hidden && !fl.classList.contains('on')) fl.hidden = true; return; }
         if (!fl) {
           fl = document.createElement('button'); fl.type = 'button'; fl.id = 'fbLift'; fl.className = 'fbbtn fb-lift'; fl.title = b.title; fl.innerHTML = b.innerHTML;
-          fl.onclick = function () { var me = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(me); }); };
-          document.body.appendChild(fl);
+          fl.onclick = b.onclick;
+        }
+        var tabs = document.querySelector('#drawer.dp-wide:not([hidden]) .pd-tabs');
+        if (tabs) {
+          if (fl.parentNode !== tabs) {
+            fl.className = ''; fl.style.cssText = 'flex:0 0 auto'; tabs.appendChild(fl);
+          }
+          fl.hidden = false; return;
+        }
+        if (fl.parentNode !== document.body) {
+          fl.className = 'fbbtn fb-lift'; fl.removeAttribute('style'); document.body.appendChild(fl);
         }
         var r = b.getBoundingClientRect();
         var sp = b.querySelector('span'), cs = getComputedStyle(b); fl.classList.toggle('fb-icon', !!sp && getComputedStyle(sp).display === 'none'); fl.style.padding = cs.padding;
@@ -16604,7 +16653,7 @@
     celebrateQueue.length = 0; clearTimeout(celebrateTimer);
     [].forEach.call(document.querySelectorAll('.celebrate'), function (b) { var x = b.querySelector('.cb-x'); if (x && !b.classList.contains('out')) x.click(); else if (!x) b.remove(); });
     var tb = $('toasts'); if (tb) tb.innerHTML = '';
-    [].forEach.call(document.querySelectorAll('.co-toast'), function (t) { t.remove(); });
+    [].forEach.call(document.querySelectorAll('.co-toast,.co-fold'), function (t) { t.remove(); });
     setTimeout(function () { [].forEach.call(document.querySelectorAll('.celebrate'), function (b) { b.remove(); }); celebOpen = 0; celebrating = false; state.packOpen = false; popAllSync(); }, 450);
     popAllSync();
   }
@@ -20669,7 +20718,7 @@
     var key = d && d.club && !state.noClub && careerKey(d,'addon.alerts');
     if (key !== rulesKey) {
       rulesKey = key; pendingRules = null;
-      rules = key && (loadJson(key,null) || {cond:{on:!0,n:60,where:'caption'},inj:{on:!0,n:1,where:'toast'},card:{on:!0,n:1,where:'caption'}});
+      rules = key && (loadJson(key,null) || {cond:{on:!0,n:60,where:'toast'},inj:{on:!0,n:1,where:'toast'},card:{on:!0,n:1,where:'toast'}});
       if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
       if (!rules || !Object.keys(rules).some(k => rules[k] && rules[k].on === true)) rules = null;
     }
@@ -20685,7 +20734,7 @@
       return;
     }
     YG.mods.addonalerts.run(d,rules,coEv,{mcMinute,mnMineHome,mcMarkCopy,spoilSc,mcId,coBigEvent,
-      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,COACH_SRC,saveJson,loadJson,mcIncRaw,
+      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,mcIncRaw,
       coQueue: function (ev) { state.addonEv = { id: mcId(d.liveMatch.match), at: Date.now(), ev: ev }; }});
   }
   window.__addonRules = function () { rulesKey = null; addonTick(state.data,null); };
@@ -20910,16 +20959,21 @@
     if (cancelledGoal(ev.goal)) return;
     try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && mcIsFT(lmT) && !/^(ft|full|end)/i.test(String(ev.k || ''))) return; } catch (e) { }   // co-ft-v1: no in-play advice after the whistle
     try { if (window.YG && window.YG.onNote) window.YG.onNote('💬', coachName() + ' 한마디', ev.text, 'coach'); } catch (e) { }   // qol-v1
-    // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
     try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null && !lc.closest('.view:not(.on)')) || (hs0 && hs0.offsetParent !== null && !hs0.closest('.view:not(.on)'))) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
-    /* co-quiet-v1 (jacob 12-11 photo of the 매치센터 desk: '비서 말할 때마다 정신없게 오른쪽 밑에 팝업 올라오자마자 없어진다'): on the live 매치센터 the
-       desk has its own 비서 tab, so the line goes there quietly; the tab shows a small count until it is opened (still in 🔔 알림함) */
+    // The live centre has its own coach panel.
     try { var mlv = document.querySelector('.mtc-live'); if (mlv && mlv.offsetParent !== null && !mlv.closest('.view:not(.on)')) { if (!document.querySelector('.dk-ltab [data-lcol2="co"].on')) { state.coNew = (state.coNew || 0) + 1; var tb = document.querySelector('.dk-ltab [data-lcol2="co"]'); if (tb) tb.innerHTML = '비서<i class="dk-new">' + Math.min(state.coNew, 9) + '</i>'; } return; } } catch (e) { }
-    var old = document.querySelector('.co-toast'); if (old) old.remove();
-    var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips, '', ev);
-    // co-x-v1 (jacob 12-08 '오른쪽밑 비서 팝업 바로 끌 수 있게 오른쪽위 x'): one tap closes it (it stays in 🔔 알림함)
-    var cx = document.createElement('button'); cx.type = 'button'; cx.className = 'co-x'; cx.setAttribute('aria-label', '닫기'); cx.title = '닫기 (알림함에 남아요)'; cx.textContent = '✕';
-    cx.addEventListener('click', function (e) { e.stopPropagation(); el.remove(); }); el.appendChild(cx); (toastStack() || document.body).appendChild(el);
+    var old = document.querySelector('.co-toast,.co-fold'); if (old) old.remove();
+    var el = document.createElement('div'), bell = state.view === 'squad' && state.sqTab === 'list' && $('yqBell');
+    if (bell && bell.offsetWidth && window.YG.qol) {
+      el.className = 'co-fold';
+      el.innerHTML = '<button class="ghost" type="button" title="알림함에서 읽어요">💬 비서</button>';
+      el.firstChild.onclick = function (e) { e.stopPropagation(); el.remove(); bell.focus(); YG.qol.alarm('tasks'); };
+      bell.before(el);
+    } else {
+      el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips, '', ev);
+      var cx = document.createElement('button'); cx.type = 'button'; cx.className = 'co-x'; cx.setAttribute('aria-label', '닫기'); cx.title = '닫기 (알림함에 남아요)'; cx.textContent = '✕';
+      cx.onclick = function (e) { e.stopPropagation(); el.remove(); }; el.appendChild(cx); toastStack().appendChild(el);
+    }
     setTimeout(function () { if (el.parentNode) el.remove(); }, ovHoldMs(ev) || 30000);
   }
   function coachSecondHalfOn(m) { return mcHalf(m) === '2h' && m.overview !== 'True' && m.playing !== 'False'; }   // half-v1
@@ -21760,7 +21814,7 @@
     if (n === 'pl.goal') return gwPlace();
     if (n === 'pl.pp') { var pk = loadJson('yagobi.ovpp', {}) || {}; return pk.pl === 'bl' || pk.pl === 'br' ? pk.pl : pk.fx >= 0 ? 'free' : ppDef(); }
     if (/^sz\./.test(n)) { var z = +zk[n.slice(3)]; return !z ? 'm' : z < 0.95 ? 's' : z > 1.05 ? 'l' : 'm'; }
-    if (n === 'gsz') return c.gsz === 's' || c.gsz === 'l' ? c.gsz : 'm';
+    if (n === 'gsz') return o.gsz === 's' || o.gsz === 'l' ? o.gsz : 'm';
     if (n === 'hold') return String(c.hold == null ? 15 : c.hold);
     if (n === 'op') return String(c.glass ? 1 : c.op);
     if (n === 'gop') return String(gwOpE());
@@ -23930,7 +23984,10 @@
   window.__coachSettings = function () { try { openCoachSettings(); } catch (e) { } };
   /* cap-once-fm-v1 (jacob 12-11 "경기화면에 자막나오면 야고비에서는 안나오게하는거"): Yagobi.exe tells a panel whether it is really on screen
      (older exes never do: then nothing is left out). A panel that shows a 비서 line on screen marks it, and the Yagobi window leaves that line out of its strip */
-  window.__ovVis = function (on) { state.ovVis = !!on; if (state.ovAA) state.ovAA('ov:vis'); };
+  window.__ovVis = function (on) {
+    if (state.ovVis !== !!on && OVW) { OVW.rw = OVW.rh = 0; OVW.at = Date.now(); }
+    state.ovVis = !!on; if (state.ovAA) state.ovAA('ov:vis');
+  };
   /* ov-sets-v1 (jacob 12-11, coin shop '📺 중계 세트', 7 sets): the shop writes the worn set to yagobi.ovset; each overlay page puts
      body.ysk-ovset-<id> on and loads v6-ovsets.css once (never on pages without a set). 테라스 takes the club colour from the save */
   function ovSetCss() {
@@ -24221,6 +24278,7 @@
     try { if (!fanHtml && !mv && live && m && !m.done && !preKo && chipOk && !away) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { if (ovLook() === 'c' && fe.style.getPropertyValue('--ovfl')) fe.style.removeProperty('--ovfl'); } catch (e) { }   /* ov-look-v1: the small chat never keeps the tall box it learned before */ try { var oneE2 = $('ovOne'); if (oneE2) { if (fe.nextSibling !== oneE2) root.insertBefore(oneE2, fe.nextSibling); set(oneE2, fanHtml && fanHtml.indexOf('ovf-chip') < 0 ? state.ovOneHtml || '' : ''); } } catch (e) { } ovFanSet(fe, fanHtml);
     if (capLookUI && fanHtml && fanHtml.indexOf('cl-slot') >= 0) capLookUI.progress(fe.querySelector('.cl-slot .cl-card'), fe);
+    var OVM2 = window.__y7Windows?.bodyMax || (+window.__ovMax >= 300 ? +window.__ovMax : 400);
     try { var oneE3 = $('ovOne'), oneB = oneE3 && oneE3.firstElementChild; if (oneB && now - (state.ovOneUpAt || 0) > 1000) { state.ovOneUpAt = now; localStorage.setItem('yagobi.ovoneup', String(now)); }
       if (window.__ovHot) {
         var hm = 'ov:hot:', zones = [];
@@ -24228,7 +24286,7 @@
           var r = bt.getBoundingClientRect();
           if (r.width && r.height) zones.push([Math.max(0, Math.round(r.left) - 2), Math.max(0, Math.round(r.top) - 2), Math.round(r.width) + 4, Math.round(r.height) + 4].join(':'));
         });
-        hm += zones.join(';') + (oneB && zones.length ? ';' : ''); if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(x => { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
+        hm += zones.join(';') + (oneB && zones.length ? ';' : ''); if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(x => { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, OVM2 - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
     if (window.__ovGrip) { var gb = mv ? null : fe.querySelector('.ovf-grip'), gm = 'ov:grip:0:0:0:0'; if (gb) { var gr = gb.getBoundingClientRect(); if (gr.width > 0) gm = 'ov:grip:' + Math.max(0, Math.round(gr.left)) + ':' + Math.max(0, Math.round(gr.top)) + ':' + Math.round(gr.width) + ':' + Math.round(gr.height); } if (gm !== state.ovGripSent) { state.ovGripSent = gm; hostMessage(gm); } }   // grip-v1
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
@@ -24238,7 +24296,7 @@
     // mv-fit-v1 (PC check 5.25.13: the live chat landed ~30 px below its sample): with many chat lines the sample was taller than
     // the window may be, so its top (the 모두 완료 bar) was cut and the page scrolled; the sample now shrinks its chat rows to fit
     // and the page never stays scrolled, so the sample's top is the window's top, as the save assumes.
-    if (mv) { try { var OVM2 = +window.__ovMax >= 300 ? +window.__ovMax : 400, fsm = fe.querySelector('.ov-fan-sample'), kk = 0; while (fsm && root.offsetHeight > OVM2 && kk++ < 30) { var nv = +fsm.style.getPropertyValue('--ovn') || 17; if (nv <= 3) break; fsm.style.setProperty('--ovn', String(nv - 1)); } } catch (e) { } }
+    if (mv) { try { var fsm = fe.querySelector('.ov-fan-sample'), kk = 0; while (fsm && root.offsetHeight > OVM2 && kk++ < 30) { var nv = +fsm.style.getPropertyValue('--ovn') || 17; if (nv <= 3) break; fsm.style.setProperty('--ovn', String(nv - 1)); } } catch (e) { } }
     try { var sce = document.scrollingElement || document.documentElement; if (sce && (sce.scrollTop || sce.scrollLeft)) { sce.scrollTop = 0; sce.scrollLeft = 0; } } catch (e) { }
     // (capchat-v2's line trimming is gone: ov-steady-v1 clips inside the fixed box)
     var msg = any ? 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) : 'ov:hide';
@@ -24851,8 +24909,6 @@
 
   // The live centre on the first screen while our match is on.
   // ══ v5.16.7: 경기 중 screen. Opens by itself at kick-off (setting), goes back where you were at full time. ══
-  // gm-pause-v2: ⏸/▶ + Space in play is on by default (settings › 경기 중 화면); half-time and full time stay in FM as before.
-  function gmPauseOn() { return popOn('gmpause'); }
   function gameAutoOn() { try { return localStorage.getItem('yagobi.pop.autogame') !== 'off'; } catch (e) { return true; } }
   // gm-first-v1 (jacob 12-08 22:38 "전광판의 경기 중 보기"): opt-in strip on top of the live 매치센터 — 점수 → 시간 → 교체 알림, sticky, narrow-first.
   // Built from the same numbers as the board (mcLabel · mcHalf) and the same list as 🔁 교체 체크 (mcWatch 'subs'); redrawn only with the match tick.
@@ -24876,19 +24932,16 @@
   // The switch waits (one quiet toast) and happens on the first match tick when no window is open and the user has been idle 15 s.
   var GAK = { at: 0 }; try { ['pointerdown', 'keydown', 'wheel'].forEach(function (k) { document.addEventListener(k, function () { GAK.at = Date.now(); }, true); }); } catch (e) { }
   function gaBusy() { try { if (document.querySelector('.tw-ov, .diag-ov, #ysk-shop, .lb-ov, .img-zoom, [aria-modal="true"], #drawer:not([hidden])')) return true; } catch (e) { } return state.view !== 'game' && Date.now() - GAK.at < 15000; }
-  // v5.20 (jacob "야고비에서 경기 멈출수"): FM's match pause from 야고비, same as FM's own pause button. P toggles it.
-  // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
-  // fast flags (every 0.2-1 s) decides; the 20 s match read only when they are missing. The button follows them, not our guess.
   function gmPaused(d) { var f = state.fmFl; if (f && f.p != null && Date.now() - (state.fmFlAt || 0) < 4000) return f.p === 0 && f.o !== 1; var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
   // fm-wait-v1 (PC 12-05 볼턴 75': FM stopped on its own '조정 확정 (예/아니요)' question and 야고비 said nothing): FM paused mid-play
   // for 12 s, not at a break and not by our own pause button, gets one note per stop. FM's dialogs themselves are not read.
   function gmStallTick() {
     var d = state.data, m = d && d.liveMatch && d.liveMatch.match, now = Date.now(), G = state.gmStall || (state.gmStall = {});
-    var p = !!(m && m.live && !m.done && gmPaused(d)); if (!p) state.gmMine = false;
+    var p = !!(m && m.live && !m.done && gmPaused(d));
     // fm-wait-v4 (블랙번 7/17: the bar named a yes/no dialog or the tactics screen while 방송 플러그인's pre-match broadcast was up): before kick-off
     // FM waits on its own pre-match screens (team talk, line-ups, another mod's broadcast); no bar then
     var preKo = !!(m && /^\s*0?0:0\d/.test(String((state.fmFl && Date.now() - (state.fmFlAt || 0) < 4000 && state.fmFl.t) || m.time || '')) && !(m.ev || []).length);
-    if (!p || preKo || gmBreak(d) || state.gmMine) { G.at = 0; G.told = 0; G.hid = 0; gmWaitBar(false); return; }
+    if (!p || preKo || gmBreak(d)) { G.at = 0; G.told = 0; G.hid = 0; gmWaitBar(false); return; }
     if (!G.at) { G.at = now; return; }
     if (now - G.at < 12000) return; if (!G.hid) gmWaitBar(true);
     if (G.told) return; G.told = 1;
@@ -24908,47 +24961,18 @@
     b.addEventListener('click', function (e) { if (e.target.closest('.x')) { (state.gmStall || {}).hid = 1; b.remove(); return; } if (e.target.closest('[data-gmwfm]')) { try { if (window.YG && YG.fmFront) YG.fmFront(); else window.chrome.webview.postMessage('pop:fm'); } catch (er) { } } });
     document.body.appendChild(b);
   }
-  function gmPauseSync() {
-    if (state.view !== 'game' || (state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500)) return;
-    var b = document.querySelector('[data-gmpause]'); if (!b) return; var d0 = state.data || {}, bk = gmBreak(d0), p = gmPaused(d0), k = bk || (p ? 'p' : 'r');
-    if ((b.getAttribute('data-st') || (b.classList.contains('on') ? 'p' : 'r')) === k) return;
-    if (bk) { var w = document.createElement('div'); w.innerHTML = gmPauseBtn(d0); if (w.firstChild) b.replaceWith(w.firstChild); return; } b.hidden = false; b.style.opacity = ''; b.setAttribute('data-st', k);
-    state.gmPauseWant = null; b.classList.toggle('on', p); b.title = 'FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)'; b.innerHTML = (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>';
-  }
   // ht-go-v2: 'ht' at a break (half-time, 90:00 before extra time), 'ft' at the whistle (no button), '' in play.
   function gmBreak(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m) return ''; var f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, per = String(m.period || ''), t = String((fr && f.t) || m.time || '');
     if (m.done || /^FullTime$/i.test(per)) return 'ft'; if (/Half.?Time/i.test(per) || (/^(45|90|105):00/.test(t) && gmPaused(d))) return 'ht'; return ''; }
   // et-break-v1 (PC 12-05 허더즈필드: the 90' break before extra time was called 하프타임): which break it is, by the clock
   function gmBreakName(d) { try { var m = d.liveMatch.match, f = state.fmFl, fr = f && Date.now() - (state.fmFlAt || 0) < 4000, mn = parseInt(String((fr && f.t) || m.time || ''), 10); return mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '90분 끝' : '하프타임'; } catch (e) { return '하프타임'; } }
-  function gmFmHost() { try { return !!(window.chrome && window.chrome.webview && window.YG && YG.fmFront); } catch (e) { return false; } }
-  function gmPauseBtn(d) {
-    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !gmPauseOn()) return '';   // gm-pause-v2 (jacob 12-06 "8번"): own setting, not 실험 기능
-    var bk = gmBreak(d); if (bk === 'ft') return '<button type="button" class="gm-pause" data-gmpause="1" data-st="ft" hidden></button>';
-    if (bk === 'ht' && gmBreakName(d) === '하프타임' && window.YG && YG.mods && YG.mods.halftime) return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht" title="하프타임 리포트를 다시 열어요 · 후반 시작은 FM에서 계속">📊 하프타임 리포트 열기</button>';   // qa523b-v1b
-    if (bk) { var bkL = gmBreakName(d), bkH = gmFmHost(); return '<button type="button" class="gm-pause on" data-gmpause="1" data-st="ht"' + (bkH ? '' : ' style="opacity:.6"') + ' title="' + bkL + '에는 FM에서 계속을 눌러 주세요' + (bkH ? ' · 누르면 FM 창으로 가요' : '') + '">⏸ ' + bkL + ' · FM에서 진행</button>'; }
-    var p = state.gmPauseWant != null && Date.now() - (state.gmPauseAt || 0) < 1500 ? state.gmPauseWant : gmPaused(d);
-    return '<button type="button" class="gm-pause' + (p ? ' on' : '') + '" data-gmpause="1" title="FM 경기 ' + (p ? '재개' : '일시정지') + ' (스페이스바)">' + (p ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd></button>';
-  }
-  function gmPauseToggle() {
-    var d = state.data || {}; if (!gameLive(d) || !gmPauseOn()) return;
-    // ht-go-v2 (PC 12-04 스토크: FM's continue at half-time stopped on 변경사항 적용 / 팀 대화, 3 presses did nothing): at a break the
-    // button only says so; FM's own screens go on in FM.
-    if (gmBreak(d) === 'ht' && gmBreakName(d) === '하프타임') { try { var HT9 = window.YG && YG.mods && YG.mods.halftime, m9 = d.liveMatch && d.liveMatch.match; if (HT9 && HT9.open && m9 && m9.live && !m9.done) { HT9.open(); return; } } catch (e) { } }   // qa523b-v1b: reopen the 라커룸 pop-up
-    // brk-go-v1 (PC 12-07: the button said "FM에서 진행" but only showed a toast): in the 야고비 window it brings FM to the front.
-    if (gmBreak(d)) { try { if (gmFmHost()) YG.fmFront(); else toast('⏸', gmBreakName(d) + ' · FM에서 진행', '하프타임·경기 종료 화면은 FM에서 계속을 눌러 주세요'); } catch (e) { } return; }
-    state.gmPauseWant = !gmPaused(d); state.gmPauseAt = Date.now(); state.gmMine = state.gmPauseWant;   // fm-wait-v1: a stop we asked for is not FM waiting
-    fetch('/api/match/pause', { method: 'POST' }).catch(function () { });
-    try { toast(state.gmPauseWant ? '⏸' : '▶', state.gmPauseWant ? '경기 일시정지' : '경기 재개', 'FM 경기를 ' + (state.gmPauseWant ? '멈췄어요' : '다시 돌려요')); } catch (e) { }
-    var b = document.querySelector('[data-gmpause]'); if (b) { b.classList.toggle('on', state.gmPauseWant); b.title = 'FM 경기 ' + (state.gmPauseWant ? '재개' : '일시정지') + ' (스페이스바)'; b.innerHTML = (state.gmPauseWant ? '▶ 재개' : '⏸ 일시정지') + '<kbd>Space</kbd>'; }
-  }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gmpause]'); if (!b) return; e.preventDefault(); gmPauseToggle(); });
-  document.addEventListener('keydown', function (e) {
-    // jacob "게임이랑 같이 스페이스바가 단축키로": in a live match Space is FM's play/pause here too (outside a match Space stays ▶ 진행, mod-continue). P works as well.
-    var sp = e.code === 'Space' || e.key === ' ';
-    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || (!sp && e.key !== 'p' && e.key !== 'P' && e.key !== 'ㅔ')) return;
-    var t = e.target, tg = t && t.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable) || (sp && tg === 'BUTTON')) return;
-    var mm = (state.data || {}).liveMatch; mm = mm && mm.match; if (!mm || !mm.live || mm.done) return;
-    if (!gameLive(state.data || {}) || !gmPauseOn()) return; e.preventDefault(); gmPauseToggle();
+  function gmHalf(d) { return gameLive(d) && gmBreak(d) === 'ht' && gmBreakName(d) === '하프타임'; }
+  function gmReportBtn(d) { return gmHalf(d) ? '<button type="button" class="gm-report" data-gm-report>📊 하프타임 리포트 열기</button>' : ''; }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-gm-report]') || !gmHalf(state.data)) return;
+    function report() { if (gmHalf(state.data) && YG.mods.halftime) YG.mods.halftime.open(); }
+    if (YG.mods.halftime) report();
+    else loadMod('subs', function () { loadMod('halftime', report); });
   });
   function gameLive(d) { var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live); }
   // ga-any-v1: the match the user walked away from (another room or 결산 during a live match) survives F5 in sessionStorage.
@@ -25468,7 +25492,7 @@
     var v = $('view-game'); if (!v) return;
     var auto = '<button type="button" class="ghost gm-auto" data-gmauto="1" title="경기가 시작되면 이 화면으로 저절로 넘어오고, 끝나도 결과를 볼 수 있게 이 화면에 남아요">' + (gameAutoOn() ? '🔁 자동 전환 켜짐' : '⏸ 자동 전환 꺼짐') + '</button>';
     var html;
-    if (gameLive(d)) { var pb0 = gmPauseBtn(d), ng0 = ''; try { var yx0 = window.YG.mods && window.YG.mods.ybx; ng0 = (yx0 && yx0.ng && yx0.ng()) || ''; } catch (e) { } html = (pb0 || ng0 ? '<div class="gm-top">' + (ng0 ? '<div class="gm-ng">' + ng0 + '</div>' : '') + pb0 + '</div>' : '') + gsLine(d) + pcPre(d) + matchCentreCard(d, true); }   // ng-mc-v1 (jacob 12-14 '여기도없는데'): the open ⚡ 다음 골 box sits at the top of 매치센터, not only above the fan chat (채팅 tab)   // gstrip-v1   // v522 (jacob "이 부분도 필요없는거아냐?"): no header strip in a live match; auto switch stays on (toggle lives in the idle view)
+    if (gameLive(d)) { var pb0 = gmReportBtn(d), ng0 = ''; try { var yx0 = window.YG.mods && window.YG.mods.ybx; ng0 = (yx0 && yx0.ng && yx0.ng()) || ''; } catch (e) { } html = (pb0 || ng0 ? '<div class="gm-top">' + (ng0 ? '<div class="gm-ng">' + ng0 + '</div>' : '') + pb0 + '</div>' : '') + gsLine(d) + pcPre(d) + matchCentreCard(d, true); }   // ng-mc-v1 (jacob 12-14 '여기도없는데'): the open ⚡ 다음 골 box sits at the top of 매치센터, not only above the fan chat (채팅 tab)   // gstrip-v1   // v522 (jacob "이 부분도 필요없는거아냐?"): no header strip in a live match; auto switch stays on (toggle lives in the idle view)
     else {
       html = gmIdleDash(d, auto);
     }
@@ -29314,7 +29338,7 @@
       });
     }, touchScoutOpen: scOpen, dkRow: dkRow, dkNeeds: dkNeeds, dkKey: dkKey, scFitMine: function (d, k, group, x, rk) { var LX = scLabX(d); if (LX) { var lf = LX.fit(k, x); if (lf && lf.f != null) return lf.f; } var M = scModel(d), ev = scEval(d, M, x, group, (LX && LX.ip(k)) || rk || null, 'now'); return ev && ev.fit != null ? ev.fit : null; }, scFree: scFree, regLeague: regLeague, dkUrgent: dkUrgent, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, wxIc: wxIc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, winRates: winRates, winAt: winAt, psoOf: psoOf, winOddsFor: flOddsFor, mcIncKind: mcIncKind, mcIncMin: mcIncMin, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
-    cleanName: cleanName, boardGist: boardGist, cdReset: function () { CD_MEMO.k = ''; }, resKo: resKo, mcOurSubs: mcOurSubs, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, htDraw: htDraw, htDeep: htDeep, lateGear: lateGear, lateTable: lateTable, htXgLead: htXgLead, tieOf: tieOf, fmPath: fmPath, recentTransfers: recentTransfers, transferNewsHtml: transferNewsHtml, pendOut: pendOut, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, ppOvRedraw: function () { try { if (state.data) ppTick(state.data); } catch (e) { } }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt: mcMarkMt, mcMarkCopy: mcMarkCopy, mcOnAt: mcOnAt, formUse: formUse, compTier: compTier, rtClass: rtClass, popOn: popOn, popBusy: popBusy, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, pauseToggle: gmPauseToggle, bigMatchOf: bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, rivalOf: rivalOf, recordMatches: recordMatches, teamLogo: teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id) { if (id != null) { try { localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; },   // ui-skin-v1 (mod-uiskin.js)
+    cleanName: cleanName, boardGist: boardGist, cdReset: function () { CD_MEMO.k = ''; }, resKo: resKo, mcOurSubs: mcOurSubs, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, htDraw: htDraw, htDeep: htDeep, lateGear: lateGear, lateTable: lateTable, htXgLead: htXgLead, tieOf: tieOf, fmPath: fmPath, recentTransfers: recentTransfers, transferNewsHtml: transferNewsHtml, pendOut: pendOut, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, ppOvRedraw: function () { try { if (state.data) ppTick(state.data); } catch (e) { } }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt: mcMarkMt, mcMarkCopy: mcMarkCopy, mcOnAt: mcOnAt, formUse: formUse, compTier: compTier, rtClass: rtClass, popOn: popOn, popBusy: popBusy, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, rivalOf: rivalOf, recordMatches: recordMatches, teamLogo: teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id) { if (id != null) { try { localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; },   // ui-skin-v1 (mod-uiskin.js)
     goalNote: goalNote, cancelledNote: cancelledNote, cancelledGoal: cancelledGoal, expiredGoalNote: expiredGoalNote,
     goalSeqOn: function () { return goalSeqOn() && !ifPc('goal'); },
     ovAllows: ovAllows,

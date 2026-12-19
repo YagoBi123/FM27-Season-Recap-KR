@@ -13,7 +13,8 @@ namespace SeasonReview
             private enum Grip { Left, Right, Bottom, Corner }
             private readonly InFmSizeState _size = new();
             private readonly VisualElement[] _handles = new VisualElement[4];
-            private InFmSizeState.Size Axes => _size.Active;
+            private InFmSizeState.Size Axes => ReferenceEquals(this, _owner?._mvScorer) && _owner._fjView?.Compact == true
+                ? _size.Small : _size.Active;
             private float _ppCapLimit;
             private float _scale
             {

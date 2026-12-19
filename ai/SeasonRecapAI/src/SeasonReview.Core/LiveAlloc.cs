@@ -45,7 +45,7 @@ namespace SeasonReview
                 "/api/continue", "/api/continue/fm", "/api/diag/bundle", "/api/diag/feedback", "/api/diag/feedback/open",
                 "/api/inbox", "/api/inbox/open", "/api/infm", "/api/infm/config", "/api/infm/perf",
                 "/api/infm/push", "/api/ingame", "/api/lab/league", "/api/lab/teams", "/api/log",
-                "/api/match/pause", "/api/match/sub", "/api/match/tweak", "/api/perf", "/api/pitch",
+                "/api/match/sub", "/api/match/tweak", "/api/perf", "/api/pitch",
                 "/api/pitch/clips", "/api/plugins", "/api/plugins/toggle", "/api/preview", "/api/preview/book",
                 "/api/refresh", "/api/scout/deep", "/api/scout/filter", "/api/scout/world", "/api/tactics/book",
                 "/api/tactics/files", "/api/tactics/mine", "/api/tactics/pilocks", "/api/training/apply",

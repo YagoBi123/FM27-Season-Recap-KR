@@ -438,8 +438,8 @@ namespace YagobiManager.Engine
                 }
                 else
                 {
-                    if (_o.DesktopShortcut) Shell.Shortcut(Path.Combine(Shell.Desktop, "Yagobi.lnk"), Shell.AppExe, null, "Yagobi - FM27 실시간 대시보드", null);
-                    Shell.Shortcut(Path.Combine(Shell.StartMenuFolder, "Yagobi.lnk"), Shell.AppExe, null, "Yagobi - FM27 실시간 대시보드", null);
+                    DesktopReady = _o.DesktopShortcut && AppShortcut(Shell.Desktop);
+                    StartReady = AppShortcut(Shell.StartMenuFolder);
                 }
                 Shell.Shortcut(Path.Combine(Shell.StartMenuFolder, "야고비 설치·관리.lnk"), Shell.ManagerExe, null, "업데이트 · 복구 · 판 바꾸기 · 제거", Shell.ManagerExe);
                 string helper = Path.Combine(Shell.AppFolder, "package", "ai", "AI_연결_도우미.cmd");
@@ -481,6 +481,20 @@ namespace YagobiManager.Engine
 
             History.Add(new HistoryEntry { When = DateTime.Now, Version = Releases.Show(Payload.EditionVersion(_o.Edition)), Edition = _o.Edition, Action = _o.Action, SetupCopy = keep });
             ReopenApp = reopen && _o.Edition != Edition.Recap;
+        }
+
+        public bool DesktopReady { get; private set; }
+        public bool StartReady { get; private set; }
+
+        private bool AppShortcut(string folder)
+        {
+            try
+            {
+                string path = Path.Combine(folder, "Yagobi.lnk");
+                Shell.Shortcut(path, Shell.AppExe, null, "Yagobi - FM27 실시간 대시보드", null);
+                return File.Exists(path);
+            }
+            catch (Exception e) { Log("바로가기 만들기 실패: " + e.Message); return false; }
         }
 
         public bool ReopenApp { get; private set; }

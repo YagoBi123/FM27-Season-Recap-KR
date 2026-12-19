@@ -503,7 +503,7 @@ html.ypt200 body[data-pt-state=live] #ptWorld,html.ypt200 body[data-pt-state=goa
 html.ypt200 body[data-pt-state=goal] #pt .pt-caption{background:#7c283e}
 html.ypt200 body #view-game .mtc-live .mtc-sb{border:3px double #f5c576!important;border-radius:0;box-shadow:0 5px #130920}
 html.ypt200 body #view-game .mtc-live .mtc-sb :is(.sc,.sc *, .tm .n, .md-strip,.md-strip *),html.ypt200 body #view-game .mtc-desk :is(table *,b,.num,.n,.rt){font-family:var(--pt-data)!important;font-variant-numeric:tabular-nums}
-html.ypt200 #view-game :is(.dk-col,.dk-pair,.dk-chip,.dk-card,.gx-v,.mtc-sb,.gm-pause,.gm-pause button,.gm-top button,.dk-chart,.dk-bar,.dk-src,.dk-q,.dk-sum,.dk-xg,.dk-tab,.dk-stat,.dk-chat,.dk-mom){border-radius:0!important}
+html.ypt200 #view-game :is(.dk-col,.dk-pair,.dk-chip,.dk-card,.gx-v,.mtc-sb,.gm-top button,.dk-chart,.dk-bar,.dk-src,.dk-q,.dk-sum,.dk-xg,.dk-tab,.dk-stat,.dk-chat,.dk-mom){border-radius:0!important}
 html.ypt200{
  & body #htOv .ht-hd .ht-x{margin-left:auto;background:#5e304f;color:#fff5df;min-width:32px}
  & body #htOv .ht-box{border-radius:0!important;border:2px solid #795273!important}

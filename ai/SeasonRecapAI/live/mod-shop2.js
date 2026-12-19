@@ -588,21 +588,24 @@
     for (var i=0; i<left; i++) out[rows[i].k]++;
     return out;
   }
+  function recordPurchase(s,q,charge){
+    var at = Date.now(), shares = q.all && outfitShares(q), order = split(q.key)[1];
+    s.spent += charge;
+    s.paid = s.paid || {};
+    q.keys.forEach(function(k){
+      s.own[k] = 1;
+      s.paid[k] = shares ? [shares[k] * X.CUR.per, at, order, Math.max(at, (+s.rev || 0) + 1)] : [charge,at];
+      if (s.wish) delete s.wish[k];
+    });
+    if (s.wish) delete s.wish[q.key];
+    if (partFamily(q.key)) B.fold(s,order);
+  }
   function buy(expected, extra){
     if (X.noPay() || !expected || !expected.token || expected.blocked || expected.owned) return false;
     return tx(function(s){
       var q = ledgerQuote(s, expected.requested), charge = Math.round(q.due * X.CUR.per);
       if (q.token !== expected.token || q.blocked || q.owned || charge < 0 || charge > s.earned - s.spent) return false;
-      var at = Date.now(), shares = q.all && outfitShares(q), order = split(q.key)[1];
-      s.spent += charge;
-      s.paid = s.paid || {};
-      q.keys.forEach(function(k){
-        s.own[k] = 1;
-        s.paid[k] = shares ? [shares[k] * X.CUR.per, at, order, Math.max(at, (+s.rev || 0) + 1)] : [charge,at];
-        if (s.wish) delete s.wish[k];
-      });
-      if (s.wish) delete s.wish[q.key];
-      if (partFamily(q.key)) B.fold(s,order);
+      recordPurchase(s,q,charge);
       if ((q.all || q.keys).some(function(k){ return equip(s,k,true) === false; })) return false;
       detach(s);
       return !extra || extra(s,q.key) !== false;
@@ -945,6 +948,24 @@
       (document.querySelector('[data-pt="coins"]')?cmd('town','','마을 상점'):'')+'</div></section></div>'+
       note('일부 내역만 남아 있어요. 환불과 원금 반환은 지출에서 먼저 빠지므로 목록의 합계가 지갑과 다를 수 있어요.')+'</section>';
   }
+  function purchaseTerms(q,item){
+    let r, bundled;
+    if(q){
+      // Simulate only the receipts, including linked parts. Never equip or store the draft.
+      const s=liveShop(), draft={...s,own:{...s.own},paid:{...s.paid},shop2Links:{...s.shop2Links},wish:null};
+      recordPurchase(draft,q,Math.round(q.due*X.CUR.per));
+      const group=partFamily(q.key);
+      bundled=group&&draft.own[group];
+      for(const key of bundled?[group]:q.keys){
+        r=ledgerRefund(draft,key);
+        if(r)break;
+      }
+    }
+    if(!r)return {refund:'환불 불가 · '+(X.secret(item.cat,item.id)?'비밀 상품은 ':'')+fmt(item.due)+'를 돌려받을 수 없어요.'};
+    const scope=bundled?'세트와 차감한 단품은 함께 환불해요. ':q.all?'이번에 함께 산 구성품만 묶어서 환불해요. ':'';
+    return {refund:r.left?'환불 시 '+fmt(r.amount)+' · 이번 시즌 '+r.left+'회 남음':'이번 시즌 환불 불가 · 0회 남음',
+      help:scope+'산 값의 절반을 돌려받아요. 시즌당 3회까지 가능해요.'};
+  }
   function startBuy(key){
     prefs=displayPrefs();
     const orig=entry(key), use=orig?.cat==='use';
@@ -955,8 +976,7 @@
     const html=linked.length?'<p>'+esc((q.all?'구성품　':'함께 묶을 단품　')+linked.map(k=>entry(k)?.name+(q.all&&!q.keys.includes(k)?' (보유)':'')).join(' · '))+'</p>':'';
     pending={item,subtitle:item.six&&q.linked.length?'6종 중 '+q.linked.length+'개 보유':'',html:html+(extras()?.confirm(item)||''),button:use?'구매하고 사용':'구매하고 입기',
       message:use?'':item.six?'입은 단품은 그대로 두고 나머지 칸에 적용해요.':'구매하면 바로 입어요.',
-      refund:use?'':item.six?'환불할 때는 세트와 차감한 단품이 함께 돌아가요.':item.cat==='set'?'함께 산 구성품 단위로 환불해요.':'구입 기록 기준으로 환불해요.',
-      help:'대상 상품은 산 값의 절반을 돌려받아요. 시즌당 3회까지 가능하며, 선물과 한 번 쓰기는 제외돼요.',
+      ...purchaseTerms(q,item),
       run:()=>use?extras()?.consume(item):buy(q,(s,k)=>{detach(s);return !extras()||extras().mutate(s,k);})};
     draw();
   }
@@ -1015,6 +1035,30 @@
     if(ok&&c.switchWallet)ui.arrival=firstWear.open();
     notify(ok?c.done||'저장했어요':'저장하지 못했어요. Y코인 잔액과 보유 상품을 확인해 주세요.');
   }
+  // Commit the scope last. Never overwrite another window's newer value on rollback.
+  function saveWallet(key,club,next,all){
+    const done=[];
+    function write(k,v){
+      const old=localStorage.getItem(k);
+      localStorage.setItem(k,v);
+      done.push([k,old,v]);
+    }
+    try{
+      next.rev=Date.now();
+      write(key,JSON.stringify({...club,shop:all?undefined:next}));
+      if(all)write('yagobi.shopall',JSON.stringify(next));
+      write('yagobi.shopmode',all?'all':'save');
+      return true;
+    }catch(_){
+      for(const [k,old,v] of done.reverse()){
+        try{
+          if(localStorage.getItem(k)!==v)continue;
+          if(old==null)localStorage.removeItem(k);else localStorage.setItem(k,old);
+        }catch(_){}
+      }
+      return false;
+    }
+  }
   function switchMode(){
     if(X.noPay()||data().archive)return notify('읽기 전용이에요.');
     const shared=B.shared(), current=liveShop(), readTarget=()=>shared?liveShop():Y.loadJson('yagobi.shopall',null);
@@ -1045,7 +1089,11 @@
         row('보유 ID',own(current).length+'개',other?own(other).length+'개':'미생성')+
         row('장착 차이',changes(current,other),changes(other,current))+'</tbody></table>'+
         (other&&!shared?'<details class="ysl-ids"><summary>중복 보유 ID · '+both.length+'개</summary>'+esc(both.join(' · ')||'없음')+'</details>':''),
-      run:()=>{if(X.noPay()||data().archive||B.shared()!==shared||proof(liveShop(),readTarget())!==stamp)return false;B.mode(!shared);scopeKey=B.key();B.sync();return B.shared()!==shared;}};
+      run:()=>{
+        if(X.noPay()||data().archive||B.shared()!==shared||!B.sync()||proof(liveShop(),readTarget())!==stamp)return false;
+        if(!B.mode(!shared,saveWallet))return false;
+        scopeKey=B.key();B.sync();return true;
+      }};
     draw();
   }
   function mount(key,close){
@@ -1076,6 +1124,7 @@
       detail(k);
     } else nav(cat==='sea'?'calendar':areaNames[cat]?cat:places[cat]?.[0]||'home');
     ui.arrival=notice;
+    if(k==='wallet-switch')return switchMode();
     draw();
     root.querySelector('[data-do="close"]')?.focus({preventScroll:true});
   }
@@ -1479,7 +1528,7 @@ function page(v) {
         row('쓸 코인',fmt(i.due),'ys2-total')+
         '<div class="ys2-balance"><span>잔액</span><b>'+fmt(v.wallet)+'</b>'+ico('go')+'<strong>'+fmt(v.wallet-i.due)+'</strong></div>'+
         (msg?'<b>'+text(msg)+'</b>':'')+
-        (c.refund?'<div class="ys2-terms">'+note(c.refund)+'<details><summary>환불 조건 보기</summary>'+note(c.help || '환불 기한과 조건은 코인 장부의 구매 내역에서 확인해요.')+'</details></div>':'');
+        (c.refund?'<div class="ys2-terms">'+note(c.refund)+(c.help?'<details><summary>환불 조건 보기</summary>'+note(c.help)+'</details>':'')+'</div>':'');
     }
     return '<div class="ys2-veil"><div class="ys2-dialog" role="dialog" aria-modal="true" aria-labelledby="ys2-confirm"'+(i?'':' data-do="generic"')+'>'+
       '<div class="ys2-flex"><h3 id="ys2-confirm">'+text(c.title || (i?'구매 확인':'확인'))+'</h3>'+button('cancel','',ico('close'),'','취소')+'</div>'+
