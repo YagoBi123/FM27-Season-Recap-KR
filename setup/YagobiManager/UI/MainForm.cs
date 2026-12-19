@@ -535,7 +535,10 @@ namespace YagobiManager.UI
             } : new[]
             {
                 new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "모드가 게임과 함께 켜져요." },
-                new[] { "2", "바탕화면의 Yagobi를 여세요.", "게임과 자동으로 연결돼요. FM27이 켜지면 저절로 열리게 할 수도 있어요." },
+                new[] { "2", "아래 ‘야고비 열기’를 눌러 주세요.",
+                    Job != null && Job.DesktopReady ? "다음에는 바탕화면에서 Yagobi를 열어 주세요."
+                    : Job != null && Job.StartReady ? "다음에는 시작 메뉴에서 Yagobi를 찾아 열어 주세요."
+                    : "다음에는 아래 ‘설치된 곳’의 야고비 폴더에서 Yagobi.exe를 열어 주세요." },
                 new[] { "3", "게임 안에서 Ctrl+F6", "시즌 결산이 열려요. 언제든 볼 수 있어요." },
             };
             for (int i = 0; i < todo.Length; i++)
