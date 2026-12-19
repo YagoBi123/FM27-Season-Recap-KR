@@ -337,7 +337,7 @@ namespace SeasonReview
             _scorerTheirs = _scorerOwnGoal = false;
             _scorerMatchKey = OverlayMatchKey;
             _scorerHomeRaw = home; _scorerAwayRaw = away; _scorerHs = _scorerAs = -1;
-            _scorerCounts.Clear(); _scorerTheirCounts.Clear(); _scorerLastMenCount = _scorerUploadIndex = 0;
+            _scorerCounts.Clear(); _scorerTheirCounts.Clear(); _scorerDip.Clear(); _scorerLastMenCount = _scorerUploadIndex = 0;
             _scorerPendingGoal = _scorerPreloadDone = _scorerGoalPen = false;
             _scorerWaitFj = null; _scorerActiveFaceKey = null;
             _scorerPreloadTask = null; _scorerUploadQueue = null; _scorerNextPreloadTry = DateTime.MinValue;
@@ -387,6 +387,15 @@ namespace SeasonReview
             }
             int ours = c.MineHome ? hs : @as, opposing = c.MineHome ? @as : hs;
             int prior = c.MineHome ? _scorerHs : _scorerAs, priorOpp = c.MineHome ? _scorerAs : _scorerHs;
+            if (_scorerDip.Hold(now, _scorerHs, _scorerAs, hs, @as)) return;   // dip-guard-v1
+            if ((hs > _scorerHs || @as > _scorerAs) && _scorerDip.QuietRestore(now, hs, @as))
+            {
+                try { Plugin.L.LogInfo($"[infm-scorer] restore {_scorerHs}-{_scorerAs} → {hs}-{@as} (dip, no card)"); } catch (Exception) { }
+                _scorerHs = hs; _scorerAs = @as;
+                _scorerCounts.ScorerDelta(ours, _scorerMenBuf, _scorerLastMenCount);
+                if (_goalTheirs) _scorerTheirCounts.ScorerDelta(opposing, _scorerMenBuf, 0, theirs: true);
+                return;
+            }
             bool rollback = hs < _scorerHs || @as < _scorerAs;
             if (rollback && _scorerHs >= 0) { try { Plugin.L.LogInfo($"[infm-scorer] rollback {_scorerHs}-{_scorerAs} → {hs}-{@as}"); } catch (Exception) { } }   // Fable c61: see if the dip reaches the core too
             if (hs != _scorerHs || @as != _scorerAs)
@@ -604,6 +613,31 @@ namespace SeasonReview
         }
 
         // Separate baselines: the GOAL band and scorer can each run alone and poll in either order.
+        // dip-guard-v1 (Fable on opp-goal-v1, PC m11 90' 3-3 -> 2-3 -> 3-3): a lower score must be seen on 2+ looks
+        // over 1.5 s before the band/card treat it as VAR; a rise back to the pre-drop score within 30 s restores quietly.
+        private sealed class ScoreDipGuard
+        {
+            private int _hs = -1, _as = -1, _looks, _dropHs = -1, _dropAs = -1;
+            private DateTime _seenAt, _dropAt;
+            internal void Clear() { _looks = 0; _hs = _as = _dropHs = _dropAs = -1; }
+            internal bool Hold(DateTime now, int curHs, int curAs, int hs, int @as)
+            {
+                if (curHs < 0 || curAs < 0 || (hs >= curHs && @as >= curAs)) { _looks = 0; return false; }
+                if (_looks == 0 || hs != _hs || @as != _as) { _hs = hs; _as = @as; _seenAt = now; _looks = 1; return true; }
+                _looks++;
+                if ((now - _seenAt).TotalSeconds < 1.5) return true;
+                _looks = 0; _dropHs = curHs; _dropAs = curAs; _dropAt = now;
+                return false;
+            }
+            internal bool QuietRestore(DateTime now, int hs, int @as)
+            {
+                if (_dropHs < 0 || hs != _dropHs || @as != _dropAs || (now - _dropAt).TotalSeconds > 30) return false;
+                _dropHs = _dropAs = -1;
+                return true;
+            }
+        }
+        private readonly ScoreDipGuard _scorerDip = new();
+
         private sealed class GoalCounts
         {
             internal Dictionary<string, int> Goals = new(StringComparer.OrdinalIgnoreCase);

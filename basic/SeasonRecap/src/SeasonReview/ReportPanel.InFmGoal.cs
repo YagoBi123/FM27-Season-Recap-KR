@@ -207,6 +207,7 @@ namespace SeasonReview
         private string _igHomeRaw, _igAwayRaw;
         private int _igHs = -1, _igAs = -1;
         private readonly GoalCounts _igCounts = new(), _igTheirCounts = new();
+        private readonly ScoreDipGuard _igDip = new();
 
         private Color? _igClubColor;
         private bool _igClubColorDone;
@@ -270,7 +271,7 @@ namespace SeasonReview
                     if (_igObject != null) HideInFmGoal("no live match");
                     _igHomeRaw = _igAwayRaw = null;
                     _igHs = _igAs = -1;
-                    _igCounts.Clear(); _igTheirCounts.Clear();
+                    _igCounts.Clear(); _igTheirCounts.Clear(); _igDip.Clear();
                     _igMode = IgMode.None;
                     return;
                 }
@@ -640,7 +641,7 @@ namespace SeasonReview
                 _igAwayRaw = c.Away;
                 _igClubColorDone = false;
                 if (_igSteps == null && _igObject != null) RefreshGoalLook();
-                _igCounts.Clear(); _igTheirCounts.Clear();
+                _igCounts.Clear(); _igTheirCounts.Clear(); _igDip.Clear();
             }
             int hs = Whole(c.Hs), @as = Whole(c.As);
             if (hs >= 0) _igHs = hs;
@@ -658,7 +659,7 @@ namespace SeasonReview
             {
                 _igHomeRaw = c.Home;
                 _igAwayRaw = c.Away;
-                _igCounts.Clear(); _igTheirCounts.Clear();
+                _igCounts.Clear(); _igTheirCounts.Clear(); _igDip.Clear();
                 _igHs = _igAs = -1;
                 _igClubColorDone = false;
                 DismissInFmGoal();
@@ -673,7 +674,7 @@ namespace SeasonReview
                 if (_goalRecovery.TakeBaseline(hs, @as, Whole(live?.hs), Whole(live?.@as)))
                 {
                     _igHs = hs; _igAs = @as;
-                    _igCounts.Clear(); _igTheirCounts.Clear();
+                    _igCounts.Clear(); _igTheirCounts.Clear(); _igDip.Clear();
                 }
                 return;
             }
@@ -703,6 +704,15 @@ namespace SeasonReview
             if (InFmStatsHeld && hs == _igHs && @as == _igAs) return;
             int ours = c.MineHome ? hs : @as, prior = c.MineHome ? _igHs : _igAs;
             int opposing = c.MineHome ? @as : hs, previousOpp = c.MineHome ? _igAs : _igHs;
+            if (_igDip.Hold(now, _igHs, _igAs, hs, @as)) return;   // dip-guard-v1: one-look dips never show VAR
+            if ((ours > prior || opposing > previousOpp) && _igDip.QuietRestore(now, hs, @as))
+            {
+                _igHs = hs; _igAs = @as;
+                if (_igMode != IgMode.None) DismissInFmGoal();
+                _igCounts.ScorerDelta(ours, _scorerMenBuf, 0);
+                if (_goalTheirs) _igTheirCounts.ScorerDelta(opposing, _scorerMenBuf, 0, theirs: true);
+                return;
+            }
             if (ours > prior) { _igBeforeOur = prior; _igBeforeTheir = previousOpp; }
             _igHs = hs;
             _igAs = @as;
