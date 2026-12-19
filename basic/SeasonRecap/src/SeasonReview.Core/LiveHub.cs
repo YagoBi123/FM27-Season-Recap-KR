@@ -1577,7 +1577,8 @@ namespace SeasonReview
             public string source, updated, gameDate, phase, club, season, division, color, mod, nation;
             /// <summary>Which save this is (career name and start), so Yagobi keeps each save's own notes.</summary>
             public string career;
-            public bool seasonComplete, hasCrest, hasLeagueLogo;
+            public bool seasonComplete, readyForFinalReview, hasCrest, hasLeagueLogo;
+            public ReportBuilder.ReviewChapter[] reviewChapters;
             public Status status;
             public List<Row> table = new();
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
@@ -2033,6 +2034,8 @@ namespace SeasonReview
                 // v5.20 (#34): the save's own name, so a linked save keeps its own notes, fan club and Y코인 on the page.
                 career = string.IsNullOrWhiteSpace(d.SaveName ?? d.Career) ? null : (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? ""),
                 seasonComplete = d.SeasonComplete,
+                readyForFinalReview = d.ReadyForFinalReview,
+                reviewChapters = ReportBuilder.ReviewChapters(d.ReadyForFinalReview),
             };
             var competitive = d.Matches.Where(m => !m.Friendly).ToList();
             var blocks = doc.Sections.SelectMany(s => s.Blocks).ToList();
@@ -2116,6 +2119,7 @@ namespace SeasonReview
             Try(() => snap.records = BuildRecords(d, competitive));
             // Recap-only reads are recorded by the controller even if Publish rejects a short read.
             if (!MonthBook.RecapOnly) Try(() => snap.months = MonthBook.Update(d));
+            d.RecapMonths = snap.months;
             d.RecapMonth = snap.months?.FirstOrDefault(m => m.current);
             Try(() => BuildCups(d, snap, competitive, blocks));
             Try(() =>
