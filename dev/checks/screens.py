@@ -230,14 +230,18 @@ def run_profile(args):
                 if view: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", view); pg.wait_for_timeout(350); closeall()
                 if js: pg.evaluate(js)
                 if sel:
+                    book = False
                     if pg.evaluate("s=>!!document.querySelector(s)", sel):
+                        book = name == '리뷰' and '[data-lbchapter' in sel
                         pg.evaluate("s=>document.querySelector(s).click()", sel)
                     elif name == '리뷰' and pg.evaluate("!!window.__ydev?.review && document.body.classList.contains('v6')"):
                         pg.evaluate("window.__ydev.review()")
                     else:
                         errs.append('popup not found: ' + name); return
                     if name == '리뷰':
-                        pg.wait_for_selector('.sr-ov .sr-page', state='visible', timeout=4000)
+                        # 기록 홈은 결산 책 본문을 열고, 이전 메뉴는 리뷰 팝업을 열어요.
+                        target = 'body[data-y5key="@report"] #view-review.on [data-yb-style]' if book else '.sr-ov .sr-page'
+                        pg.wait_for_selector(target, state='visible', timeout=4000)
                 pg.wait_for_timeout(700); scan('팝업-' + name, True)
                 if after: after()
                 esc()
