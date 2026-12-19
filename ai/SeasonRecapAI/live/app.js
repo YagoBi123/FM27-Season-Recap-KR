@@ -16873,20 +16873,27 @@
   document.addEventListener('click', function (e) { var p = $('thqPop'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#thqBtn,[data-pt="theme"]'))) thqClose(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('thqPop')) thqClose(true); });
   if ($('thqBtn')) { if (isOverlay || isMini) $('thqBtn').hidden = true; else $('thqBtn').onclick = function () { thqOpen(this); }; }
-  // fb-lift-v1 (GitHub #183): a popup (player drawer, scout card, newspaper…) dims the whole window, the top bar included,
-  // so 🐞 오류 신고 could not be pressed while the problem was on screen. While one is open, a copy of the button sits in
-  // the same spot above the dim; it opens the same form, and the capture still shows the popup.
+  // Keep the report button with the wide profile tabs, above the backdrop.
   if (!isOverlay && !isMini && $('fbBtn')) (function () {
     var SEL = 'aside.drawer:not([hidden]), div.overlay:not([hidden]), .ynote-wrap, .intake-ov, .np-ov, .mp-ov, .tw-ov, .rw-ov, .celebrate, .diag-ov', fl = null;
     var tick = function () {
-      try {   // toast-modal-v2 (gate 12-12: a body:has() rule tripled in-match style work): the same 0.7 s check marks an open popup on <body>, CSS hides #toasts under it
+      try {
         var ov = !document.hidden && !!document.querySelector(SEL + ', .pl-ov, .pn-ov, .gc-ov, .ysh-ov, .yz-ov'); if (document.body.classList.contains('ov-open') !== ov) document.body.classList.toggle('ov-open', ov);
         var b = $('fbBtn'), on = ov && b && !b.hidden && !!document.querySelector(SEL);
         if (!on) { if (fl && !fl.hidden && !fl.classList.contains('on')) fl.hidden = true; return; }
         if (!fl) {
           fl = document.createElement('button'); fl.type = 'button'; fl.id = 'fbLift'; fl.className = 'fbbtn fb-lift'; fl.title = b.title; fl.innerHTML = b.innerHTML;
-          fl.onclick = function () { var me = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(me); }); };
-          document.body.appendChild(fl);
+          fl.onclick = b.onclick;
+        }
+        var tabs = document.querySelector('#drawer.dp-wide:not([hidden]) .pd-tabs');
+        if (tabs) {
+          if (fl.parentNode !== tabs) {
+            fl.className = ''; fl.style.cssText = 'flex:0 0 auto'; tabs.appendChild(fl);
+          }
+          fl.hidden = false; return;
+        }
+        if (fl.parentNode !== document.body) {
+          fl.className = 'fbbtn fb-lift'; fl.removeAttribute('style'); document.body.appendChild(fl);
         }
         var r = b.getBoundingClientRect();
         var sp = b.querySelector('span'), cs = getComputedStyle(b); fl.classList.toggle('fb-icon', !!sp && getComputedStyle(sp).display === 'none'); fl.style.padding = cs.padding;
