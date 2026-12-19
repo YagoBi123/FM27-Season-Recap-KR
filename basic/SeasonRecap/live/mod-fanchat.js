@@ -2673,6 +2673,7 @@
     var k = t.getAttribute('data-fcset'), v = t.getAttribute('data-fcval'); if (k === 'strip') { Y.ovck.opt('strip', v === 'true' ? 'on' : 'off'); setPaint(); return; }
     if (k === 'donlook') { if ((v === 'tick') !== tickMode()) { localStorage.setItem(TICK_KEY, v); tickSwitch(); } return; }
     if (k === 'heat') setCfg('troll', v !== 'mild'); setCfg(k, k === 'speed' || k === 'heat' || k === 'concept' ? v : k === 'ovn' ? +v : v === 'true' || v === '1'); if (k === 'me' && v === 'true') setTimeout(function () { var i = document.querySelector('[data-fcin]'); if (i) i.focus(); }, 80);
+    if (k === 'don' && C && C.tick.length) tickRefresh();
     if (k === 'on' && v === '1') { C = null; try { tick(Y.state.data); } catch (er) { } }
     setPaint();
     redraw();
@@ -4360,24 +4361,33 @@
     var text = x.sub ? (x.gift ? '구독 선물 고마워요!' : x.sub === 1 ? '새 구독자님, 환영해요!' : '오래 함께해 줘서 고마워요!') : '“' + x.text + '”';
     return '<div class="fc-tkopen' + (x.sub ? ' sub' : '') + '" data-tkopen="' + (+x.id) + '"><b>' + esc(x.nick) + ' · ' + esc(tickLabel(x) + (x.am && !x.sub && !x.gift ? ' ' + CUR.mark : '')) + '</b> · ' + esc(text) + '</div>';
   }
+  function tickVisibleDetail(don) {
+    if (!C.tkOpen) return '';
+    return don || C.tick.some(function (x) { return x.id === C.tkOpen.id && (x.sub || x.gift); }) ? C.tkDetail : '';
+  }
   function tickHtml(ov) {
     if (!C || !C.tick || !C.tick.length) return '';
     tickExpire();
     if (!C.tick.length) return '';
     // Stable siblings let ovFanKids change just the detail without resetting horizontal scroll.
-    if (!C.tkStrip || C.tkSum !== C.dqSum) {
+    var don = cfg().don, visible = don ? C.tick : C.tick.filter(function (x) { return x.sub || x.gift; });
+    if (!visible.length) return '';
+    if (!C.tkStrip || C.tkSum !== C.dqSum || C.tkDon !== don) {
+      C.tkDon = don;
       C.tkSum = C.dqSum;
-      C.tkStrip = '<div class="fc-tks" role="group" aria-label="후원·구독 알림">' + C.tick.map(tickChip).join('') + '</div>'
-        + (C.dqSum ? '<strong class="fc-tksum" title="오늘 후원">오늘 🪙 ' + wonN(C.dqSum) + '</strong>' : '');
+      C.tkStrip = '<div class="fc-tks" role="group" aria-label="후원·구독 알림">' + visible.map(tickChip).join('') + '</div>'
+        + (don && C.dqSum ? '<strong class="fc-tksum" title="오늘 후원">오늘 🪙 ' + wonN(C.dqSum) + '</strong>' : '');
     }
     // The host hit-tests header controls only. Give it the strip bounds, leaving the list click-through.
     var zone = ov ? '<span class="fc-tkzone ovf-h" aria-hidden="true"><i class="co-tools"></i></span>' : '';
-    return '<div class="fc-tick">' + zone + C.tkStrip + '</div><div class="fc-tkdetail" aria-live="polite">' + C.tkDetail + '</div>';
+    return '<div class="fc-tick">' + zone + C.tkStrip + '</div><div class="fc-tkdetail" aria-live="polite">' + tickVisibleDetail(don) + '</div>';
   }
   function tickPaint(alw) {
     tickExpire();
     var open = C.tkOpen && C.tkOpen.id;
-    if (alw.tkRows !== C.tick || alw.tkSum !== C.dqSum) {
+    var don = !C.tick.length || cfg().don;
+    if (alw.tkRows !== C.tick || alw.tkSum !== C.dqSum || alw.tkDon !== don) {
+      alw.tkDon = don;
       var old = alw.querySelector('.fc-tick'), detail = alw.querySelector('.fc-tkdetail');
       if (old) old.remove();
       if (detail) detail.remove();
@@ -4386,13 +4396,17 @@
       alw.tkRows = C.tick; alw.tkSum = C.dqSum;
     } else if (alw.tkOpen !== open) {
       var slot = alw.querySelector('.fc-tkdetail');
-      if (slot) slot.innerHTML = C.tkDetail;
+      if (slot) slot.innerHTML = tickVisibleDetail(don);
     }
     alw.tkOpen = open;
   }
-  function tickRefresh() {
+  function tickRefresh(save) {
     [].forEach.call(document.querySelectorAll('[data-fc] .fc-alw'), tickPaint);
-    FEED_AT = 0; feed();
+    // A newly elected window must read the previous leader's snapshot first.
+    if (C && LEAD && !C.syncAt && leadNow()) {
+      FEED_AT = 0; feed();
+      if (save) stSave(true);
+    }
   }
   function tickSwitch() {
     if (!C) return;
@@ -4407,12 +4421,12 @@
       });
       [].forEach.call(document.querySelectorAll('[data-fc] .fc-rows'), function (r) { r.removeAttribute('data-room'); });
     }
-    tickRefresh(); if (LEAD) stSave(true); paint(); setPaint();
+    tickRefresh(true); paint(); setPaint();
   }
   // A passive overlay reads the leader's feed, not its own (possibly stale) room.
   function tickClick(v) {
     if (!C || !v || !C.tick || !C.tick.some(function (x) { return x.id === v.id && x.at === v.at; })) return;
-    tickSelect(v); tickRefresh(); if (LEAD) stSave(true);
+    tickSelect(v); tickRefresh(true);
   }
   window.addEventListener('storage', function (e) {
     if (e.key === TICK_KEY) tickSwitch();

@@ -14,7 +14,15 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   await p.goto('http://127.0.0.1:' + PORT + '/');
   await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); });
-  await p.waitForSelector('.card.fc[data-fc]', { timeout: 30000 }).catch(() => { });
+  // The compact match summary can replace the card during startup. Open the actual chat
+  // and wait for the initial leader hand-off before timing the first donation.
+  await p.waitForFunction(() => {
+    const C = window.YG?.mods?.fanchat?._debug?.();
+    return C && !C.syncAt && C.snap && localStorage.getItem('yagobi.fclead') && C.roster.some(w => !w.staff && w.per === 'jjin');
+  }, null, { timeout: 30000 });
+  const detail = p.locator('#y5Match [data-ym-detail][aria-expanded="false"]');
+  if (await detail.isVisible()) await detail.click();
+  await p.waitForSelector('.card.fc[data-fc]', { timeout: 30000 });
   const rows0 = await p.evaluate(() => YG.mods.fanchat._debug().msgs.filter(m => m.dq || m.sub || m.sys === 'dqrel').length);
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.dqAt = 0; const r = C.roster.filter(w => !w.staff && w.per === 'jjin'); const now = Date.now();
     window.__dqHold = setInterval(() => { C.q = C.q.filter(x => !(x.don || x.subMsg) || x.tst || x.chain); }, 100);
