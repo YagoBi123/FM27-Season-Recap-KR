@@ -122,7 +122,10 @@
       table.set(m.month,{apps:x.apps,n:rating(x.rating) ? x.apps : 0,sum:rating(x.rating) ? x.rating * x.apps : 0,
         goals:count(x.goals), source:partial ? day(m.from).slice(5) + '부터 집계' : '월간 기록'});
     }
-    const lines = [...table.keys()].sort().slice(-4).map(k => {
+    const keys = [...table.keys()].sort().slice(-4);
+    const total = k => keys.reduce((sum,key)=>sum+(table.get(key)[k] || 0),0);
+    const mismatch = (count(p.goals)!=null && total('goals')>p.goals) || (count(p.apps)!=null && total('apps')>p.apps);
+    const lines = keys.map(k => {
       const m = table.get(k), avg = m.n ? (m.sum / m.n).toFixed(2) : '–';
       const prefix = +k.slice(5) + '월';
       const title = k + ' · ' + m.source + ' · ' + m.apps + '경기' + (m.log ? ' · 평점 확인 ' + m.n + '경기' : '');
@@ -131,7 +134,7 @@
         (m.goals == null ? '–' : m.goals + '골') + '</span></div>';
     });
     return '<div class="pw2-panel pw2-season"><div class="pw2-head"><h3>시즌 흐름</h3><span>월별 출전 · 평점 · 골</span></div>' +
-      (lines.length ? lines.join('') + '<p class="pw2-note">기록이 있는 최근 네 달까지</p>' :
+      (lines.length ? lines.join('') + '<p class="pw2-note">' + (mismatch ? '월별 수집분이 FM 시즌 합계보다 커요. 범위를 확인해 주세요.' : '월간 기록과 저장한 경기 · 최근 네 달까지') + '</p>' :
         empty('월별로 구분할 출전 기록이 없어요.')) + '</div>';
   }
   function ranks(d, p, hero) {
@@ -199,7 +202,7 @@
   const style = document.createElement('style');
   style.id = 'pw2-style';
   style.textContent = `
-  #drawerCard .pw2,#drawerCard .pw2-fold{--pw-fs:13px;--pw-sm:12px;--pw-h:16px;--pw-num:18px;--pw-gap:12px;--pw-pad:16px;font-size:var(--pw-fs);color:var(--ink);font-variant-numeric:tabular-nums}
+  #drawerCard .pw2,#drawerCard .pw2-fold{--pw-fs:13px;--pw-sm:13px;--pw-h:16px;--pw-num:18px;--pw-gap:12px;--pw-pad:16px;font-size:var(--pw-fs);color:var(--ink);font-variant-numeric:tabular-nums}
   @media(min-width:2200px){#drawerCard .pw2,#drawerCard .pw2-fold{--pw-fs:15px;--pw-sm:14px;--pw-h:18px;--pw-num:20px;--pw-gap:14px;--pw-pad:18px}}
   #drawerCard .pw2{display:grid;grid-template-columns:minmax(240px,.85fr) minmax(0,2.7fr);grid-template-areas:"hero stats";gap:var(--pw-gap);margin-top:10px}
   #drawerCard .pw2 .dp-hero,#drawerCard .pw2-panel,#drawerCard .pw2-fold{border:1px solid var(--line);border-radius:6px;background:var(--panel,var(--bg2));min-width:0}

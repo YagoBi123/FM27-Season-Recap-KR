@@ -456,16 +456,35 @@
   }
   function model4(d, m, mh, opp) {
     var home = opp ? !mh : mh, list = ((home ? m.hMen : m.aMen) || []).filter(valid4), squad = new Map(), played = new Set();
-    if (!opp) (d.squad || []).filter(valid4).forEach(function (q) { squad.set(cleanName(q.name), q); });
+    function fullName(n) { return cleanName(n).normalize('NFC').trim().replace(/\s+/g, ' '); }
+    function faceId(p) {
+      var id = p && p.id != null ? String(p.id).trim() : '';
+      return id && !/^0+$/.test(id) ? id : null;
+    }
+    if (!opp) (d.squad || []).filter(valid4).forEach(function (q) {
+      var k = fullName(q.name);
+      if (k) squad.set(k, squad.has(k) ? null : q);
+    });
     // mcOrder fills substitution and injury flags on its input. Keep the raw payload pristine.
     var men = list.map(function (p) { return Object.assign({}, p); });
     try { men = Y.mcOrder(men, men.length, d).men; } catch (e) { }
+    var replaced = new Set(), unmatched = 0;
+    men.forEach(function (q) {
+      if (q._for) replaced.add(q._for);
+      else if (q.on != null || q._came || q._cameOn) unmatched++;
+    });
+    var missing = men.filter(p=>p.gone===true && !p.red && p.off==null && !replaced.has(p)).length;
     function item(p) {
-      var name = cleanName(p.name), ps = spot4(p, squad.get(name));
+      var name = cleanName(p.name), q = squad.get(fullName(p.name)), ps = spot4(p, q);
       var off = p.off != null || (!p.red && (p._gone || p.gone === true));
+      var pending = false;
+      if (m.live && !m.done && p.off == null && !p.red) {
+        pending = p.gone === true && !replaced.has(p) && missing>unmatched;
+        if (pending || (p.gone !== true && +p.slot > 0)) off = false;
+      }
       return { key: [home, name, p.no || ''].join('|'), p: p, name: name,
         pos: ps, g: group4(ps, off), off: !!off, rating: num4(p.rating), cond: num4(p.cond),
-        fid: p.id != null ? p.id : (squad.get(name) || {}).id };   // pp-pos-face-v1
+        pending: pending, fid: faceId(p) || faceId(q) };   // pp-pos-face-v1
     }
     var active = men.map(item).sort(function (a, b) { return a.g - b.g || (a.g < 5 ? fine4(a.pos) - fine4(b.pos) : 0); });
     active.forEach(function (x) { played.add(x.name); });
@@ -502,6 +521,7 @@
       if (value == null || value === '' || value === false) return;
       line.push([label, value, summary != null ? summary : label + ' ' + value]);
     }
+    if (x.pending) add('출전 상태', '확인 중');
     if (x.off || p._came || p.on != null) {
       var label = x.off ? '교체 아웃' : '교체 투입', t = subTime4(x, x.off);
       if (t > 0) add(label, t + '′', label);
@@ -674,7 +694,7 @@
   function shape4(model) {
     var lines = [[], [], [], [], [], []], unknown = false;
     model.list.forEach(function (x) {
-      if (x.off || x.p.red) return;
+      if (x.off || x.pending || x.p.red) return;
       if (x.g === 4) { unknown = true; return; }
       var line = x.g === 0 ? 0 : x.g === 1 ? 1 : x.g === 3 ? 5 : /^DM/.test(x.pos) ? 2 : /^AM/.test(x.pos) ? 4 : 3;
       var pair = Math.floor((+(x.p.x || {}).Position || 0) / 1048576) % 4;

@@ -1,7 +1,4 @@
-/* Yagobi — 🔎 어디서나 찾기 (Ctrl+K)
-   One box that finds any screen, tab, player (our squad · scouting pool · academy), setting section or shop item and
-   goes straight there. Korean initial-consonant search works too (ㄷㅅㅂㄷ → 대시보드). Other mods can add their own
-   entries with YG.find.add(fn) where fn(d) returns [{ g, icon, t, s, k, go }]. Reads only what 야고비 already shows. */
+/* Ctrl+K and Hangul initials. YG.find.add(fn) supplies [{g,icon,t,s,k,go}] for fn(d). */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.find) return;

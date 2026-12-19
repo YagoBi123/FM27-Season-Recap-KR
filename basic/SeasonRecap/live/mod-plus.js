@@ -73,7 +73,7 @@
     };
     var chip = function (p, st) {
       var t = tag(p), out = p.injured || injD[clean(p.name)];
-      var tip = (p.name || '') + ' · ' + (p.age || '?') + '세 · ' + (p.apps || 0) + '경기 ' + (p.minutes || 0) + '분' + (p.rating ? ' · 시즌 평점 ' + num(p.rating, 2) : '');
+      var tip = (p.name || '') + ' · ' + (p.age || '?') + '세 · ' + (p.apps || 0) + '경기 ' + (p.minutes>0 || !p.apps && p.minutes===0 ? p.minutes+'분' : '시간 미확인') + (p.rating ? ' · 시즌 평점 ' + num(p.rating, 2) : '');
       return '<span class="ypl-ch' + (st ? ' st' : '') + (out ? ' out' : '') + '" title="' + esc(tip) + '"><b>' + esc(last(p.name)) + '</b>' + (p.rating ? '<u>' + num(p.rating, 1) + '</u>' : '') + t.slice(0, 2).map(function (x) { return '<i class="ypl-t-' + x[0] + '">' + esc(x[1]) + '</i>'; }).join('') + '</span>';
     };
     var gap = function (txt) { return '<span class="ypl-ch gap" title="이 자리를 맡을 선수가 없어요">' + txt + '</span>'; };
@@ -89,7 +89,7 @@
       var wy = r.why.filter(function (w) { return !/백업 없음|^주전 \d+세$/.test(w); }), why = r.lv !== 'good' && wy.length ? '<div class="ypl-why">' + esc(wy.slice(0, 2).join(' · ')) + '</div>' : '';
       return '<div class="ypl-dp"><em>' + esc(r.k) + '<small>' + esc(KO[r.k] || '') + (r.need > 1 ? ' ×' + r.need : '') + '</small></em><div class="ypl-chs">' + chs + '</div><span class="dk-tag ' + r.lv + '">' + { bad: '급함', warn: '주의', good: '탄탄' }[r.lv] + '</span>' + why + '</div>';
     }).join('');
-    var key = '<div class="ypl-key"><span>테두리 진한 칸 = 주전 (출전 시간 순)</span><span>숫자 = 시즌 평점</span><span><i class="ypl-t-inj">부상</i> <i class="ypl-t-ct">계약</i> 6개월 이하 <i class="ypl-t-old">31세+</i> <i class="ypl-t-yng">20세−</i> <i class="ypl-t-new">새 영입</i></span></div>';
+    var key = '<div class="ypl-key"><span>진한 테두리 = 주전 · 등록 선발 우선, 이후 출전 시간 순</span><span>숫자 = 시즌 평점</span><span><i class="ypl-t-inj">부상</i> <i class="ypl-t-ct">계약</i> 6개월 이하 <i class="ypl-t-old">31세+</i> <i class="ypl-t-yng">20세−</i> <i class="ypl-t-new">새 영입</i></span></div>';
     var ft = holes.length ? '<div class="ypl-ft">🔎 <span>보강이 필요한 자리 <b>' + holes.map(function (k) { return esc(k); }).join(' · ') + '</b></span><button type="button" class="ghost sm" data-yplgo="scout">스카우팅에서 찾기 →</button></div>'
       : '<div class="ypl-ft">✅ <span>모든 자리에 뛸 수 있는 백업이 있어요</span></div>';
     return '<div class="card ypl-card"><h3>🧱 뎁스 차트<small>포지션마다 주전 → 백업 → 3번째 · 가장 많이 쓴 포메이션 기준 · 점수 목록과 같은 계산</small></h3>' + key + html + ft + '</div>';

@@ -201,6 +201,18 @@
     });
     var bl = Object.keys(by).map(function (k) { return by[k]; });
     var totDays = bl.reduce(function (a, b) { return a + b.days; }, 0);
+    var diff = '';
+    if (merged===false) {
+      var group = (d.squad||[]).filter(p=>p && p.injured), remaining = group.slice(), unmatched=[];
+      cur.forEach(function (i) {
+        var id=i.playerId!=null?i.playerId:i.id, name=H.cleanName(i.player||'');
+        var matches=(d.squad||[]).filter(p=>p && (id!=null ? String(p.id)===String(id) : name && H.cleanName(p.name)===name));
+        var at=matches.length===1 ? remaining.indexOf(matches[0]) : -1;
+        if (at>=0) remaining.splice(at,1); else unmatched.push(i.player||'이름 미확인');
+      });
+      diff='<details style="font-size:13px;line-height:1.6;overflow-wrap:anywhere"><summary>부상 표시가 다른 선수</summary>선수단에만 표시　'+esc(remaining.map(p=>p.name).join(' · ')||'없음')+
+        '<br>부상자 명단에만 표시 또는 식별 불가　'+esc(unmatched.join(' · ')||'없음')+'</details>';
+    }
     var kp = '<div class="in-kpis">' + (merged ? '' : '<div class="in-k"><span>부상 명단 기준</span><b>' + cur.length + '</b><em>명</em></div>') + '<div class="in-k"><span>이번 시즌 부상</span><b>' + seas.length + '</b><em>건</em></div><div class="in-k"><span>누적 결장</span><b>' + totDays + '</b><em>일</em></div></div>';
     var fold = bl.length ? injuryFold('📒 이번 시즌 부상 일지 <small class="in-s">' + bl.length + '명 · 빠진 동안 성적</small>', function () {
       var L = mineLog(d).filter(function (m) { return !m.season || m.season === season; });
@@ -212,7 +224,7 @@
       return '<table class="in-tab"><thead><tr><th>선수</th><th>부상</th><th>결장</th><th>빠진 동안</th><th></th></tr></thead><tbody>'
       + bl.sort(function (a, b) { return b.days - a.days; }).slice(0, 14).map(function (b) { var p = sq[b.p], g = b.w + b.dr + b.l; return '<tr><td><b>' + esc(H.cleanName(b.p)) + '</b></td><td>' + b.n + '회 <small class="in-s">' + esc(b.whats.slice(0, 2).join(', ')) + '</small></td><td>' + b.days + '일</td><td>' + (g ? b.w + '승 ' + b.dr + '무 ' + b.l + '패' : '–') + '</td><td>' + (b.n >= 2 ? '<span class="in-bd">잦음</span>' : '') + (heavy(p) ? '<span class="in-bd y">과부하</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table><p class="in-note">과부하 = 이번 시즌 가능한 시간의 88% 이상 뛴 29세 이상 (또는 95% 이상) · 일지는 야고비를 켠 날부터 쌓여요</p>';
     }, !cur.length) : '';
-    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<div class="yes yes-sm">' + (window.YG && YG.esArt ? YG.esArt('med') : '') + '<b>부상 기록 없음</b><span>부상자 명단 기준</span></div>') + fold + '</div>';
+    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + diff + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<div class="yes yes-sm">' + (window.YG && YG.esArt ? YG.esArt('med') : '') + '<b>부상 기록 없음</b><span>부상자 명단 기준</span></div>') + fold + '</div>';
   }
 
   // ═════ 4 포메이션별 ═════

@@ -3720,8 +3720,8 @@ function attach(method){
        const today=bookDay(d.gameDate),date=bookDay(x?.date);
        const opp=!match&&hubScope(x,d)&&!x.guess&&!x.uncertain&&!x.predicted&&!x.projected&&!yes(x.cancelled)&&!yes(x.postponed)&&(!date||!today||date>=today)&&hubOpp(x);
        const home=!!(opp&&today&&date&&yes(x.home)&&!yes(x.neutral)&&!yes(x.neutralVenue)&&fixtureArt({gameDate:date,next:[x]})!=='final');
-       const form=today&&!match&&!Y.matchOn?.()?hubPub.recentForm(d,today).reverse().map(r=>r.res).join(''):'';
-       return {opp,home,date,form}
+       const games=today&&!match&&!Y.matchOn?.()?hubPub.recentForm(d,today).reverse():[];
+       return {opp,home,date,form:games.map(r=>r.res).join(''),titles:games.map(r=>bookDay(r.date)+' · '+r.opp+' · '+r.gf+'–'+r.ga)}
       }
       function awayBoard(d,x){
        const today=bookDay(d.gameDate),date=bookDay(x?.date);
@@ -4116,18 +4116,20 @@ function attach(method){
       board.dataset.tickets11=valid&&v?.tickets!=null?v.tickets.toLocaleString('ko-KR'):'';
       board.dataset.scale9=cap?v.park:'neutral';
       const info=world.hudInfo9(d,nx,match);
-      const form=by('h9Form');
-      if(form.dataset.run!==info.form){
-        form.dataset.run=info.form;form.replaceChildren();
+      const form=by('h9Form'),run=JSON.stringify([info.form,info.titles]);
+      if(form.dataset.run!==run){
+        form.dataset.run=run;form.replaceChildren();
         if(info.form)form.append('최근 '+info.form.length+'경기 ');
-        for(const letter of info.form){
+        for(const [i,letter] of [...info.form].entries()){
           const item=document.createElement('span');
+          item.title=info.titles[i];item.setAttribute('role','img');item.setAttribute('aria-label',item.title);
+          item.style.pointerEvents='auto';item.style.cursor='help';
           item.dataset.result=letter;item.textContent=({W:'▲ 승',D:'━ 무',L:'◆ 패'})[letter];form.append(item)
         }
       }
       const recent=by('q11Recent');   /* pt-form-under-v2 (jacob 12-18 "간판 밑으로"): same strip stays visible under the club plate */
-      if(recent&&recent.dataset.run!==info.form){
-        recent.dataset.run=info.form;recent.replaceChildren(...[...form.childNodes].map(n=>n.cloneNode(true)));recent.hidden=!info.form
+      if(recent&&recent.dataset.run!==run){
+        recent.dataset.run=run;recent.style.fontSize='max(13px,calc(13 * var(--qh-u,1px)))';recent.replaceChildren(...[...form.childNodes].map(n=>n.cloneNode(true)));for(const n of recent.children)n.tabIndex=0;recent.hidden=!info.form
       }
       board.hidden=false;board.removeAttribute('title');
       board.setAttribute('aria-label',stadium||'관중석');

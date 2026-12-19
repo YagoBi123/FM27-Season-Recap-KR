@@ -393,8 +393,10 @@ add('youth',function(root,d,K){
   if(!pick)return {at:at,html:K.panel(1,title,sub,chart)};
   var senior=pick.firstTeam&&!pick.onLoan;
   var info=K.between(who(pick)+K.tag(senior?'1군':pick.onLoan?'임대 중':'육성 중','g'));
-  var nums=[['apps','경기'],['mins','분'],['goals','골'],['assists','도움']].filter(function(k){return K.n(pick[k[0]])!=null;});
+  var mixed=K.n(pick.apps)===0&&(K.n(pick.mins)>0||K.n(pick.goals)>0||K.n(pick.assists)>0);
+  var nums=[['apps','경기'],['mins','분'],['goals','골'],['assists','도움']].filter(function(k){var v=K.n(pick[k[0]]);return v!=null&&v>=0&&(!mixed||k[0]==='apps'||k[0]==='mins'&&!v);});
   if(nums.length)info+='<div class="g61-ynums">'+nums.map(function(k){return '<b>'+K.n(pick[k[0]])+k[1]+'</b>';}).join('')+'</div>';
+  if(mixed)info+='<div style="font-size:13px">출전 수와 맞지 않아 집계 범위가 불분명한 기록은 뺐어요.</div>';
   if(pick.onLoan&&K.n(pick.loanApps)!=null)info+=K.tag('임대 '+K.n(pick.loanApps)+'경기','b');
   [['Technique','개인기'],['Passing','패스'],['Dribbling','드리블']].forEach(function(a){
     var n=K.n((pick.attrs||{})[a[0]]);
@@ -524,7 +526,8 @@ add('youth',function(root,d,K){
     if(cap>0&&wages!=null&&wages>=0)budget+=K.between('<span>주급 예산 사용률</span><b>'+(100*wages/cap).toFixed(1)+'%</b>')+K.bar(100*wages/cap,wages>cap?'r':'b');
     // tidy-all-1219: no empty compare panel
     var upper=shared?K.grid('1fr 1fr .92fr',candidate(pair[0],0)+candidate(pair[1],1)+K.panel(3,'공통 항목 비교','20점 기준',comparison,K.tag(source,'muted'))):K.grid('1fr 1fr',candidate(pair[0],0)+candidate(pair[1],1)), nx=shared?4:3;
-    return {at:head,after:true,html:upper+K.grid('1.8fr 1fr',K.panel(nx,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없습니다.'))+K.panel(nx+1,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
+    var origin=source==='유소년 관찰'?'<p style="font-size:13px;margin:8px 0"><b>유소년 관찰 명단</b>에서 뽑은 선수예요. 영입 후보로 보려면 FM에서 선수를 검색하거나 쇼트리스트에 추가해 주세요.</p>':'';
+    return {at:head,after:true,html:origin+upper+K.grid('1.8fr 1fr',K.panel(nx,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없습니다.'))+K.panel(nx+1,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
   });
 
 

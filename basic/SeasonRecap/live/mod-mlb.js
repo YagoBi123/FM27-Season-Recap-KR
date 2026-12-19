@@ -276,8 +276,8 @@
     var rankIn = function (f) { var v = f(p), list = pool.map(function (x) { return f(x.p); }); return 1 + list.filter(function (x) { return x > v; }).length; };
     var LR = leagueRanks(d, p.name), lr = function (re) { var x = LR.filter(function (q) { return re.test(String(q[0])); })[0]; return x ? '리그 ' + x[1] + '위' : ''; };
     var mins = p.minutes || 0, st = me.v;
-    var big = [['경기', p.apps || 0, (p.starts != null ? '선발 ' + p.starts : '')], ['출전(분)', num(mins), ''], ['골', p.goals || 0, lr(/골|득점|goal/i) || '팀 ' + rankIn(function (x) { return x.goals || 0; }) + '위'], ['도움', p.assists || 0, lr(/도움|assist/i) || '팀 ' + rankIn(function (x) { return x.assists || 0; }) + '위'],
-      ['키패스/90', st.kp != null ? num(st.kp, 1) : '–', ''], ['평점', p.rating ? num(p.rating, 2) : '–', lr(/평점|rating/i) || (p.rating ? '팀 ' + rankIn(function (x) { return x.rating || 0; }) + '위' : '')]];
+    var big = [['경기', p.apps || 0, (p.starts != null ? '선발 ' + p.starts : '')], ['출전(분)', num(mins), ''], ['골', p.goals || 0, lr(/골|득점|goal/i) || esc(poolTxt) + ' 중 ' + rankIn(function (x) { return x.goals || 0; }) + '위'], ['도움', p.assists || 0, lr(/도움|assist/i) || esc(poolTxt) + ' 중 ' + rankIn(function (x) { return x.assists || 0; }) + '위'],
+      ['키패스/90', st.kp != null ? num(st.kp, 1) : '–', ''], ['평점', p.rating ? num(p.rating, 2) : '–', lr(/평점|rating/i) || (p.rating ? esc(poolTxt) + ' 중 ' + rankIn(function (x) { return x.rating || 0; }) + '위' : '')]];
     var bigH = '<div class="mlb-big">' + big.map(function (b) { return '<div><small>' + b[0] + '</small><b>' + b[1] + '</b><em class="' + (/리그/.test(b[2]) ? 'hi' : '') + '">' + (b[2] || '&nbsp;') + '</em></div>'; }).join('') + '</div>';
     var gA = grp('a'), gC = grp('c'), gD = grp('d');
     var gs = '<div class="mlb-gs">' + [['공격', gA], ['창출', gC], ['수비 · 정확도', gD]].map(function (g) { return '<div><small>' + g[0] + '</small><b class="' + (g[1] >= 80 ? 'hi' : '') + '">' + (g[1] == null ? '–' : g[1]) + '</b></div>'; }).join('') + '</div>';

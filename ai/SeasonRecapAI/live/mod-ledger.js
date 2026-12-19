@@ -15,7 +15,7 @@
     + '.lgx-sea{display:flex;flex-wrap:wrap;gap:6px}.lgx-sea button{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer}.lgx-sea button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}'
     + '.lgx-g{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:6px;font-weight:900;font-size:12.5px;color:var(--uin8, #10151d)}.lgx-g.S{background:var(--uic3_17_1, #f5c84b)}.lgx-g.A{background:var(--uic5_14_1, #3fbf7f)}.lgx-g.B{background:var(--uic9_13_2, #4f8dff);color:#fff}.lgx-g.C{background:var(--uic2_15_1, #f0a142)}.lgx-g.D{background:var(--uic1_13_2, #e5604f);color:#fff}.lgx-g.W{background:var(--line);color:var(--muted)}.lgx-g.big{min-width:52px;height:46px;font-size:24px;border-radius:10px}'
     + '.lgx-hab{border-left:1px solid var(--line);padding-left:16px;font-size:13px;display:grid;gap:4px}.lgx-hab small{color:var(--muted);font-size:11.5px}.lgx-hab i{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px;margin-right:6px}.lgx-hab .ok i{background:rgba(var(--uic5_14_1r, 63, 191, 127), .18);color:var(--uic5_14_1, #3fbf7f)}.lgx-hab .no i{background:rgba(var(--uic1_13_2r, 229, 96, 79), .18);color:var(--uic1_13_2, #e5604f)}'
-    + '.lgx-f{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.lgx-lc .lgx-f button{font-size:12px;padding:3px 9px}.lgx-rc{display:flex;flex-direction:column;gap:12px;min-width:0}.lgx-rc>.card{margin:0}.lgx-rc .stocks .stk{display:grid;grid-template-columns:minmax(0,1fr) 150px 70px 40px;gap:10px;align-items:center}.lgx-rc .stocks .stk span{text-align:right}.lgx-note u{text-decoration:none;color:var(--faint)}.lgx-f button{font:inherit;font-size:12.5px;font-weight:750;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.lgx-f button.on{border-color:var(--acc);color:var(--acc)}'
+    + '.lgx-f{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.lgx-lc .lgx-f button{font-size:13px;padding:3px 9px}.lgx-rc{display:flex;flex-direction:column;gap:12px;min-width:0}.lgx-rc>.card{margin:0}.lgx-rc .stocks .stk{display:grid;grid-template-columns:minmax(0,1fr) 150px 70px 40px;gap:10px;align-items:center}.lgx-rc .stocks .stk span{text-align:right}.lgx-note u{text-decoration:none;color:var(--faint)}.lgx-f button{font:inherit;font-size:13px;font-weight:750;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.lgx-f button.on{border-color:var(--acc);color:var(--acc)}'
     + '.lgx-page,.lgx-wrap{container-type:inline-size}.lgx-two{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.6fr);gap:12px;align-items:start}@container (max-width:820px){.lgx-two{grid-template-columns:minmax(0,1fr)}}@container (max-width:1100px){.lgx-top{grid-template-columns:auto 1fr}.lgx-top>div:nth-child(3),.lgx-hab{grid-column:1/-1}.lgx-hab{border-left:0;padding-left:0}}'
     + '.lgx-list{max-height:640px;overflow:auto}.lgx-gh{font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 4px}.lgx-gh:first-child{margin-top:0}.lgx-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;cursor:pointer;border:1px solid transparent}.lgx-row:hover{background:var(--soft)}.lgx-row.on{border-color:var(--acc);background:var(--soft)}.lgx-row .face,.lgx-row .initials{width:30px;height:30px;flex:none}'
     + '.lgx-row .lgx-nm{flex:1;min-width:0}.lgx-row b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-row small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-tg{font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--line);color:var(--muted);white-space:nowrap}.lgx-tg.good{background:rgba(var(--uic5_14_1r, 63, 191, 127), .16);color:var(--uic5_14_1, #3fbf7f)}.lgx-tg.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .16);color:var(--uic1_13_2, #e5604f)}.lgx-tg.miss{background:rgba(var(--uic10_13_2r, 155, 123, 234), .18);color:var(--uic10_15_1, #b59cf5)}'
@@ -24,7 +24,7 @@
     + '.lgx-chk{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.lgx-chk:first-child{border-top:0}.lgx-chk span{flex:1;min-width:0}.lgx-chk em{font-style:normal;font-weight:800;white-space:nowrap}.lgx-chk em.y{color:var(--uic5_14_1, #3fbf7f)}.lgx-chk em.n{color:var(--uic1_13_2, #e5604f)}.lgx-chk em.w{color:var(--muted)}'
     + '.lgx-bar{display:grid;grid-template-columns:76px minmax(0,1fr) 30px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.lgx-bar i{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lgx-bar i u{display:block;height:100%;background:var(--uic5_14_1, #3fbf7f);border-radius:4px}.lgx-bar i u.b{background:var(--uic9_13_2, #4f8dff)}.lgx-bar b{text-align:right;font-variant-numeric:tabular-nums}'
     + '.lgx-box{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);margin-top:8px}.lgx-box h5{margin:0 0 6px;font-size:13px}.lgx-box h5 small{font-weight:600;color:var(--muted);margin-left:6px;font-size:11.5px}'
-    + '.lgx-tr{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px 16px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.lgx-tr>small{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}.lgx-tc{min-width:0;font-size:13px}.lgx-tc small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-tc b{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;font-size:14px}@container (max-width:820px){.lgx-tr{grid-template-columns:repeat(2,minmax(0,1fr))}.lgx-tr>small{grid-column:1/-1}}'
+    + '.lgx-tr{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px 16px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.lgx-tr>small{font-size:13px;font-weight:800;color:var(--muted);white-space:nowrap}.lgx-tc{min-width:0;font-size:13px}.lgx-tc small{display:block;font-size:13px;color:var(--ink);white-space:normal;overflow-wrap:anywhere;line-height:1.5}.lgx-tc b{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;font-size:14px}@container (max-width:820px){.lgx-tr{grid-template-columns:repeat(2,minmax(0,1fr))}.lgx-tr>small{grid-column:1/-1}}'
     + '.lgx-sb{display:flex;gap:8px;align-items:flex-end;height:96px}.lgx-sb div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}.lgx-sb div i{display:block;background:var(--uic5_14_1, #3fbf7f);border-radius:5px 5px 0 0;min-height:4px}.lgx-sb div.old i{background:var(--uic5_11_1, #2a8a5c)}.lgx-sb div.pre i{background:var(--line)}.lgx-sb small{font-size:11px;color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.lgx-bdg{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}.lgx-bdg span{font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}.lgx-note{font-size:12px;color:var(--faint);margin:8px 0 0;line-height:1.5}'
     + 'html[data-theme="light"] .lgx-chk em.y,html[data-theme="light"] .lgx-tg.good,html[data-theme="light"] .lgx-hab .ok i{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lgx-chk em.n,html[data-theme="light"] .lgx-tg.bad,html[data-theme="light"] .lgx-hab .no i{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .lgx-tg.miss{color:var(--uic10_9_2, #5b3fb0)}'
@@ -55,7 +55,7 @@
     });
     Object.keys(dk).forEach(function (k) {
       if (seen[k]) return; var l = dk[k], v = H.dkVerdict(l), g = DKG[v.key] || 'W', last = l.seas[Object.keys(l.seas).pop()] || {};
-      out.push({ t: 'in', k: 'in|' + k, n: l.n, id: l.pid, pos: l.pos || '', ag: l.age, fee: l.loan ? '임대' : l.free || !l.amount ? '자유 이적' : l.fee, amt: l.loan ? 0 : l.amount || 0, date: l.date, sea: l.sea, from: l.from, loan: l.loan, free: l.free, here: !l.gone,
+      out.push({ t: 'in', k: 'in|' + k, n: l.n, id: l.pid, pos: l.pos || '', ag: l.age, fee: l.loan ? '임대' : l.free ? '자유 이적' : l.fee || '영입가 미확인', amt: l.loan ? 0 : l.amount || 0, date: l.date, sea: l.sea, from: l.from, loan: l.loan, free: l.free, here: !l.gone,
         gr: g, pts: PTS[g], badges: [], share: v.share, ratio: null, now: { a: v.a, g: v.g, x: v.s, r: v.r || null, tp: last.t || 0 }, cp: {}, snap: l.snap, seas: l.seas || {} });
     });
     // 방출: 떠난 선수 근황 (sales and frees; loans out are below)
@@ -94,7 +94,7 @@
         var u = us['n' + cn(t.name)], g = !u || (u.apps || 0) < 10 ? 'W' : (u.apps >= 60 && (u.rating || 0) >= 7) ? 'A' : (u.apps >= 30 && (u.rating || 0) >= 6.85) ? 'B' : (u.rating || 0) >= 6.6 ? 'C' : 'D';
         if (g === 'A' && u.apps >= 120 && u.rating >= 7.1) g = 'S';
         seen[cn(t.name)] = 1;
-        out.push({ t: 'past', k: 'past|' + cn(t.name) + '|' + t.y, n: cn(t.name), id: t.id, pos: '', ag: null, fee: t.amount > 0 ? H.moneyRaw(d, t.amount) : '자유 이적', amt: t.amount || 0, date: '', sea: H.pastSea(d, t.y), y: t.y, from: t.club, gr: g, us: u, now: u ? { a: u.apps || 0, g: u.goals || 0, x: u.assists || 0, r: u.rating || null } : { a: 0, g: 0, x: 0, r: null } });
+        out.push({ t: 'past', k: 'past|' + cn(t.name) + '|' + t.y, n: cn(t.name), id: t.id, pos: '', ag: null, fee: t.amount > 0 ? H.moneyRaw(d, t.amount) : t.free || t.amount === 0 ? '자유 이적' : '영입가 미확인', amt: t.amount || 0, free: !!t.free || t.amount === 0, date: '', sea: H.pastSea(d, t.y), y: t.y, from: t.club, gr: g, us: u, now: u ? { a: u.apps || 0, g: u.goals || 0, x: u.assists || 0, r: u.rating || null } : { a: 0, g: 0, x: 0, r: null } });
       });
     }
     return out;
@@ -127,18 +127,30 @@
     var IN = R.filter(function (r) { return r.t === 'in' && r.gr && r.gr !== 'W' && !r.loan; }), paid = IN.filter(function (r) { return r.amt > 0; });
     var best = paid.slice().sort(function (a, b) { return ((PTS[b.gr] || 0) + 4) / b.amt - ((PTS[a.gr] || 0) + 4) / a.amt; })[0];
     if (best && !/S|A|B/.test(best.gr)) best = null;
-    var freeHit = IN.filter(function (r) { return !r.amt && /S|A/.test(r.gr); });
+    var freeHit = IN.filter(function (r) { return r.free && /S|A/.test(r.gr); });
     var miss = paid.filter(function (r) { return /C|D/.test(r.gr); }).sort(function (a, b) { return b.amt - a.amt; })[0];
-    var buyOf = function (n) { var x = R.filter(function (r) { return (r.t === 'in' || r.t === 'past') && r.n === n && !r.loan; })[0]; return x ? x.amt || 0 : null; };
-    var fl = R.filter(function (r) { return r.t === 'out' && r.amt > 0; }).map(function (r) { var b = buyOf(r.n); return b == null ? null : { r: r, b: b, p: r.amt - b }; }).filter(Boolean);
-    var unk = R.filter(function (r) { return r.t === 'out' && r.amt > 0; }).length - fl.length;
-    if (!best && !miss && !fl.length && !freeHit.length) return '';
+    var mk = d.market || {}, deps = (!mk.club || mk.club === d.club) && Array.isArray(mk.departures) ? mk.departures.filter(Boolean) : null;
+    var tracked = R.filter(function (r) { return r.t === 'out'; }), sales = tracked.filter(function (r) { return r.amt > 0; });
+    var fl = sales.map(function (sale) {
+      var buy = R.find(function (r) {
+        if ((r.t !== 'in' && r.t !== 'past') || r.loan || (r.date && sale.date && r.date > sale.date) || (r.y && sale.date && +r.y > +sale.date.slice(0, 4))) return false;
+        return r.id && sale.id ? String(r.id) === String(sale.id) : r.n === sale.n;
+      });
+      if (!buy || !(buy.amt > 0 || buy.free)) return null;
+      var cost = buy.free ? 0 : buy.amt;
+      return { r: sale, b: cost, p: sale.amt - cost };
+    }).filter(Boolean);
+    if (!best && !miss && !tracked.length && !(deps && deps.length) && !freeHit.length) return '';
+    var scope = (deps ? '방출 내역 ' + deps.length + '건(임대 ' + deps.filter(function (r) { return r.loan; }).length + '건 포함) · ' : '')
+      + '커리어 방출 추적 ' + tracked.length + '건(임대 제외) · 재판매 평가 ' + fl.length + '건';
+    if (sales.length > fl.length) scope += ' · 영입가 미확인 ' + (sales.length - fl.length) + '건 제외';
     var sum = fl.reduce(function (t, x) { return t + x.p; }, 0), top = fl.slice().sort(function (a, b) { return b.p - a.p; })[0];
     var cell = function (lab, b, sub) { return '<div class="lgx-tc"><small>' + lab + '</small><b>' + b + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
     return '<div class="lgx-tr"><small>💷 사고팔기</small>'
       + (best ? cell('돈값 제일 한 영입', esc(best.n) + ' <span class="lgx-g ' + best.gr + '">' + best.gr + '</span>', esc(M(d, best.amt)) + ' · ' + esc(shortSea(best.sea || '')) + (freeHit.length ? ' · 공짜로 A 이상 ' + freeHit.length + '명' : '')) : freeHit.length ? cell('돈값 제일 한 영입', esc(freeHit[0].n) + ' <span class="lgx-g ' + freeHit[0].gr + '">' + freeHit[0].gr + '</span>', '자유 이적 · 공짜로 A 이상 ' + freeHit.length + '명') : cell('돈값 제일 한 영입', '–', '평가 끝난 유료 영입이 아직 없어요'))
       + (miss ? cell('제일 비싼 아쉬움', esc(miss.n) + ' <span class="lgx-g ' + miss.gr + '">' + miss.gr + '</span>', esc(M(d, miss.amt)) + ' · ' + esc(shortSea(miss.sea || ''))) : cell('제일 비싼 아쉬움', '없음', 'C 이하로 끝난 유료 영입이 없어요'))
-      + (fl.length ? cell('되판 이익 · ' + fl.length + '명', '<span style="color:' + (sum >= 0 ? 'var(--uic5_14_1, #3fbf7f)' : 'var(--uic1_13_2, #ef4444)') + '">' + (sum >= 0 ? '+' : '−') + esc(M(d, Math.abs(sum))) + '</span>', top && top.p > 0 ? '최고 ' + esc(top.r.n) + ' ' + esc(M(d, top.b)) + ' → ' + esc(M(d, top.r.amt)) : '산 값보다 싸게 판 선수가 더 많아요') : cell('되판 이익', '–', unk ? '판 ' + unk + '명은 산 값을 몰라서 (유스 출신 · 야고비 이전) 빼요' : '아직 판 선수가 없어요'))
+      + cell('재판매 손익', fl.length ? (sum >= 0 ? '+' : '−') + esc(M(d, Math.abs(sum))) : '–', scope
+        + (top && top.p > 0 ? ' · 최고 ' + esc(top.r.n) + ' ' + esc(M(d, top.b)) + ' → ' + esc(M(d, top.r.amt)) : !fl.length ? ' · 영입가와 판매액을 모두 확인한 유료 방출만 계산해요.' : ''))
       + '</div>';
   }
   function strip(d, R) {
@@ -161,7 +173,7 @@
   }
 
   // ═════ the list ═════
-  var FILT = [['all', '전체'], ['in', '영입'], ['out', '방출'], ['loan', '임대'], ['miss', '놓친 후보'], ['wait', '평가 대기']];
+  var FILT = [['all', '전체'], ['in', '영입'], ['out', '방출 추적'], ['loan', '임대'], ['miss', '놓친 후보'], ['wait', '평가 대기']];
   function pass(r) { var f = UI.f; return f === 'all' ? r.t !== 'miss' : f === 'wait' ? r.gr === 'W' && (r.t === 'in' || r.t === 'loan') : /^sea:/.test(f) ? r.t === 'in' && r.sea === f.slice(4) : f === 'in' ? r.t === 'in' || r.t === 'past' : r.t === f; }
   function tag(r) {
     if (r.t === 'miss') return '<span class="lgx-tg miss">' + (r.fol ? '★ 팔로우' : '놓침') + '</span>';

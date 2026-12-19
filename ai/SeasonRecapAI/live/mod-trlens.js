@@ -26,7 +26,7 @@
     Finishing: '마무리', Passing: '패스', Tackling: '태클', Composure: '침착성' };
   var GK_KEY = ['Reflexes', 'Agility', 'Handling', 'OneOnOnes', 'Positioning', 'CommandOfArea', 'AerialReach', 'Kicking', 'Concentration'];
   var CSS = '.trl-sum{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13px;color:var(--muted);margin:0 0 8px}.trl-sum b{color:var(--ink)}'
-    + '.trl-path{font-size:12.5px;color:var(--muted);padding:6px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line);margin:0 0 10px}.trl-path b{color:var(--ink)}'
+    + '.trl-path{font-size:13px;color:var(--ink);padding:6px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line);margin:0 0 10px}.trl-path b{color:var(--ink)}'
     + '.trl-g{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;overflow:hidden}.trl-g>summary{cursor:pointer;padding:8px 12px;font-size:13.5px;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.trl-g>summary::-webkit-details-marker{display:none}.trl-g>summary b{font-weight:800}.trl-g>summary em{font-style:normal;font-weight:800;color:var(--acc)}.trl-g>summary small{color:var(--faint);font-size:12px}'
     + '.trl-why{margin:0;padding:0 12px 8px;font-size:12.5px;color:var(--muted);line-height:1.5}.trl-r{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(170px,1fr) minmax(0,1.4fr);gap:4px 12px;align-items:center;padding:7px 12px;border-top:1px solid var(--line);font-size:13px}'
     + '.trl-n{display:flex;gap:8px;align-items:center;min-width:0}.trl-nw{display:flex;flex-direction:column;min-width:0;line-height:1.25}.trl-nw small{font-size:11px}.trl-n b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trl-n small{color:var(--faint);white-space:nowrap}'
@@ -150,12 +150,15 @@
   }
   // every row once per render: the recommendation + the flags the four tiles count
   function model(d) {
+    var rules = new Map();
+    (H.state.trTodo || []).forEach(function (o) { rules.set(o.player + '|' + o.age, o.focus); });
     var played = (d.status && d.status.played) || 0, L = people(d), maxM = Math.max.apply(null, L.map(function (x) { return x.p.minutes || 0; }).concat([90]));
     return L.map(function (x) {
       var r = rec(x.p, x.t), t = x.t, p = x.p, ok = curMatches(t.focus, r);
       var loan = !x.youth && p.age >= 18 && p.age <= 21 && !p.onLoan && played >= 8 && (p.minutes || 0) / maxM < 0.1;
       var load = (t.loadText && /high|heavy|높|과중|많/i.test(t.loadText)) || (t.returnMinutes > 0 && t.returnMinutes < 90);
-      return { x: x, r: r, ok: ok, chg: !ok && !t.staff, loan: loan, load: load, warn: r.warn.length > 0, send: ok || !AP_ON ? null : sendFocus(r), who: H.cleanName(t.name || p.name) };
+      var who = H.cleanName(t.name || p.name), rule = !AP_ON && !ok && !t.staff && r.band !== 'gk' && rules.get(who + '|' + p.age);
+      return { x: x, r: r, ok: ok, rule: rule, ready: !!d.training, chg: !ok && !t.staff, loan: loan, load: load, warn: r.warn.length > 0, send: ok || !AP_ON ? null : sendFocus(r), who: who };
     });
   }
   var BANDS = [['u21', '🌱 21세 이하', '21세 전엔 신체 능력치가 잘 올라요. 가속도·주력은 경기에 가장 큰 영향을 주니 신속함 먼저.'],
@@ -196,9 +199,9 @@
     + '.trl-tile.r b{color:var(--uic1_15_1, #ff8f88)}.trl-tile.w b{color:var(--uic2_15_1, #f0a142)}.trl-tile.b b{color:var(--uic9_15_1, #8db4ff)}.trl-tile.g b{color:var(--uic5_14_1, #3fbf7f)}'
     + '.trl-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:12px;align-items:start}'
     + '.trl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.trl-chips button{font:inherit;font-size:12px;font-weight:750;padding:3px 10px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}.trl-chips button.on{border-color:var(--acc);color:var(--ink);background:var(--soft)}'
-    + '.trl-list .trl-r{cursor:pointer;border-radius:8px}.trl-list .trl-r:hover{background:var(--soft)}.trl-list .trl-r.sel{background:var(--soft);outline:1px solid var(--acc)}.trl-r .trl-st{font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;text-align:center;white-space:nowrap}'
-    + '.trl-st.chg{background:none;padding:2px 0;font-weight:700;cursor:help;color:var(--uic1_15_1, #ff8f88)}.trl-st.ok{background:rgba(var(--uic5_14_1r, 63, 191, 127), .13);color:var(--uic5_14_1, #3fbf7f)}.trl-st.co{background:var(--soft);color:var(--muted)}'
-    + '.trl-list .trl-r{grid-template-columns:minmax(140px,1fr) minmax(175px,1.1fr) minmax(0,1.3fr) 74px}.trl-side{position:sticky;top:64px}.trl-band{font-size:12px;font-weight:800;color:var(--muted);padding:8px 8px 2px;display:flex;gap:8px;align-items:baseline}.trl-band small{font-weight:600;color:var(--faint)}'
+    + '.trl-list .trl-r{cursor:pointer;border-radius:8px}.trl-list .trl-r:hover{background:var(--soft)}.trl-list .trl-r.sel{background:var(--soft);outline:1px solid var(--acc)}.trl-r .trl-st{font-style:normal;font-size:13px;font-weight:800;padding:2px 7px;border-radius:6px;text-align:center;white-space:nowrap}'
+    + '.trl-st.chg{background:none;padding:2px 0;font-weight:700;cursor:help;color:var(--uic1_15_1, #ff8f88)}.trl-st.ok{background:rgba(var(--uic5_14_1r, 63, 191, 127), .13);color:var(--uic5_14_1, #3fbf7f)}.trl-st.co{background:var(--soft);color:var(--ink)}'
+    + '.trl-list .trl-r{grid-template-columns:minmax(140px,1fr) minmax(175px,1.1fr) minmax(0,1.3fr) 114px}.trl-side{position:sticky;top:64px}.trl-band{font-size:12px;font-weight:800;color:var(--muted);padding:8px 8px 2px;display:flex;gap:8px;align-items:baseline}.trl-band small{font-weight:600;color:var(--faint)}'
     + '.trl-side>.trl-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}.trl-side h4{margin:0 0 8px;font-size:13.5px;display:flex;gap:6px;align-items:baseline}.trl-side h4 small{color:var(--faint);font-weight:600;font-size:11.5px}'
     + '.trl-say{display:flex;gap:9px;background:var(--soft);border-radius:9px;padding:9px 11px;margin:0 0 8px;line-height:1.55;font-size:13px}.trl-say>i{font-style:normal;font-size:19px}'
     + '.trl-bar{display:grid;grid-template-columns:84px 1fr 24px;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}.trl-bar span{color:var(--muted)}.trl-bar>u{height:7px;background:var(--line);border-radius:4px;display:block;text-decoration:none}.trl-bar>u>u{display:block;height:100%;border-radius:4px;background:var(--faint)}.trl-bar b{text-align:right}'
@@ -207,7 +210,7 @@
     + '.trl-steps{margin:8px 0 0;padding:0;list-style:none;counter-reset:s}.trl-steps li{counter-increment:s;display:flex;gap:8px;margin:4px 0;font-size:12.5px;color:var(--muted)}.trl-steps li:before{content:counter(s);width:17px;height:17px;border-radius:50%;background:var(--acc);color:var(--uin7, #0c0e11);font-weight:900;font-size:10.5px;display:grid;place-items:center;flex:none}.trl-steps b{color:var(--ink)}'
     + '.trl-eff{display:grid;grid-template-columns:110px 1fr 46px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}.trl-eff>u{height:10px;border-radius:4px;background:var(--line);display:block}.trl-eff>u>u{display:block;height:100%;border-radius:4px}.trl-eff b{text-align:right}'
     + '.trl-apbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.trl-apmsg{font-size:12.5px;color:var(--muted)}.trl-apmsg b{color:var(--ink)}.trl-st.go{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc)}.trl-st.go:hover{background:var(--soft)}button.trl-st{font:inherit;font-size:11px;font-weight:800;border:0;cursor:pointer}button.trl-st:disabled{opacity:.5;cursor:default}.trl-ap1{margin-top:8px;width:100%}'
-    + '.trl-ld{font-size:12.5px;color:var(--muted);margin:3px 0;line-height:1.5}.trl-ld b{color:var(--ink)}'
+    + '.trl-ld{font-size:13px;color:var(--ink);margin:3px 0;line-height:1.5}.trl-ld b{color:var(--ink)}'
     + '@container (max-width:900px){.trl-cols{grid-template-columns:minmax(0,1fr)}.trl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}@container (max-width:620px){.trl-list .trl-r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.trl-list .trl-r .trl-w{grid-column:1/-1}}'
     + '.trn-fold>summary{cursor:pointer;list-style:none}.trn-fold>summary::-webkit-details-marker{display:none}.trn-fold>summary h3{margin:0}.trn-fold>summary h3:before{content:"▸ ";color:var(--faint)}.trn-fold[open]>summary h3:before{content:"▾ "}.trn-fold[open]>summary{margin-bottom:10px}'
     + 'html[data-theme="light"] .trl-tile.r b,html[data-theme="light"] .trl-st.chg{color:var(--uic1_10_2, #b3261e)}html[data-theme="light"] .trl-tile.w b,html[data-theme="light"] .trl-bar.lo span,html[data-theme="light"] .trl-bar.lo b{color:var(--uic2_10_1, #8a4b00)}html[data-theme="light"] .trl-tile.b b{color:var(--uic9_9_2, #1d4fb8)}html[data-theme="light"] .trl-tile.g b,html[data-theme="light"] .trl-st.ok{color:var(--uic5_9_1, #14603a)}';
@@ -215,7 +218,9 @@
   function rowHtml(z) {
     var p = z.x.p, t = z.x.t, r = z.r, cur = t.focus || '';
     var busy = H.state.trApply && H.state.trApply.busy;
-    var st = z.ok ? '<i class="trl-st ok">✓ 추천대로</i>' : t.staff ? (z.send ? '<button type="button" class="trl-st co trl-ap" data-tlask="' + esc(p.name) + '"' + (busy ? ' disabled' : '') + ' title="코치가 맡은 선수예요. FM이 직접 관리할지 물어보는 창을 띄워요.">🧑‍🏫 직접 맡기</button>' : '<i class="trl-st co">🧑‍🏫 코치 담당</i>') : z.send ? '<button type="button" class="trl-st go trl-ap" data-tlap="' + esc(p.name) + '"' + (busy ? ' disabled' : '') + ' title="FM 개인 훈련에 ' + esc(z.send) + '(으)로 바로 넣어요">⚡ 적용</button>' : (!AP_ON && (H.state.trTodo || []).some(function (o) { return o.player === H.cleanName(t.name || p.name) && o.focus === r.focus; }) ? '<i class="trl-st co" title="위 🌱 유소년 훈련 줄의 ⚡ 한 번으로 ' + esc(r.focus) + '이(가) 들어가요">🌱 위 ⚡로</i>' : '<i class="trl-st chg" title="' + (AP_ON ? 'FM 추가 집중 훈련 목록에 맞는 항목이 없어요. 가장 가까운 걸 FM에서 골라 주세요.' : '선수별 ⚡ 적용은 지금 쉬는 중이에요 (켜는 설정은 없어요). 나이대별 일괄 적용(예: 21세 이하 → 신속함)은 ⚙ 나이 규칙 탭에서 돼요. 아니면 FM에서: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련' + (r.focus ? ' → ' + esc(r.focus) : '')) + '">FM에서 직접 ⓘ</i>');
+    var st = z.ok ? '<i class="trl-st ok">✓ 추천대로</i>' : t.staff ? (z.send ? '<button type="button" class="trl-st co trl-ap" data-tlask="' + esc(p.name) + '"' + (busy ? ' disabled' : '') + ' title="코치가 맡은 선수예요. FM이 직접 관리할지 물어보는 창을 띄워요.">🧑‍🏫 직접 맡기</button>' : '<i class="trl-st co">🧑‍🏫 코치 담당</i>') : z.send ? '<button type="button" class="trl-st go trl-ap" data-tlap="' + esc(p.name) + '"' + (busy ? ' disabled' : '') + ' title="FM 개인 훈련에 ' + esc(z.send) + '(으)로 바로 넣어요">⚡ 적용</button>' : z.rule === r.focus && z.rule
+      ? '<i class="trl-st co" title="' + (z.ready ? '유소년 훈련의 ⚡로 나이 규칙 대상 전체에 적용해요.' : '훈련 정보가 들어오면 일괄 적용 대상을 확인할 수 있어요.') + '">' + (z.ready ? '나이 규칙 · 일괄' : '나이 규칙 · 대기') + '</i>'
+      : '<i class="trl-st chg" title="' + (z.rule ? '나이 규칙은 ' + esc(z.rule) + '이므로 이 추천은 ' : '') + 'FM에서 직접 설정해요. 훈련 → 개인 훈련 → 추가 집중 훈련 → ' + esc(r.focus) + '">FM에서 직접 ⓘ</i>';
     return '<div class="trl-r' + (UI.sel === p.name ? ' sel' : '') + '" data-tlp="' + esc(p.name) + '" title="' + esc(r.why) + '"><span class="trl-n">' + H.faceHtml(p.id, p.name, 'face xs', 'me') + '<span class="trl-nw"><b title="' + esc(H.cleanName(p.name)) + '">' + esc((function (n) { var w = n.split(' '); return w.length > 1 ? w[0].charAt(0) + '. ' + w.slice(1).join(' ') : n; })(H.cleanName(p.name))) + '</b><small>' + p.age + '세 · ' + esc(z.x.youth || p.pos || '') + '</small></span></span>'
       + '<span class="trl-f">' + (z.ok ? '<span class="ok">✓ ' + esc(r.focus) + '</span>' : '<s>' + esc(cur || '없음') + '</s> → <b>' + esc(z.send && r.band !== 'gk' && r.band !== 'u21' ? z.send : r.focus) + '</b>') + (r.alt ? '<i>2순위 ' + esc(focusLabel(r.alt.a)) + '</i>' : '') + '</span>'
       + '<span class="trl-w">' + esc(short(r)) + (r.warn.length ? ' ' + r.warn.map(function (w) { return '<u>⚠ ' + esc(w.split(' · ')[0]) + '</u>'; }).join(' ') : '') + '</span>' + st + '</div>';
@@ -233,6 +238,10 @@
     var x = function (age) { return ((Math.max(15, Math.min(31, age)) - 15) / 16 * 100).toFixed(1); };
     var ageLine = '<div class="trl-age" aria-hidden="true"><i style="left:0;width:' + x(22) + '%;background:var(--uic5_14_1, #3fbf7f)">신체</i><i style="left:' + x(22) + '%;width:' + (x(25) - x(22)).toFixed(1) + '%;background:var(--uic9_13_2, #4f8dff)">기술</i><i style="left:' + x(25) + '%;width:' + (100 - x(25)).toFixed(1) + '%;background:var(--uic10_15_1, #b59cf5)">정신</i><em style="left:' + x(p.age) + '%"><b' + (+x(p.age) > 88 ? ' style="left:auto;right:0"' : '') + '>지금 ' + p.age + '세</b></em></div>';   // bob-v6 tidy: 30+ label no longer cut at the right edge
     var steps = '<ol class="trl-steps"><li>FM에서&nbsp;<b>' + esc(nm) + '</b>&nbsp;클릭</li><li><b>훈련 → 개인 훈련</b>&nbsp;탭' + (t.staff ? '에서&nbsp;<b>직접 관리</b>&nbsp;고르기 (지금은 코치 담당)' : '') + '</li><li><b>추가 집중 훈련</b>을&nbsp;<b>' + esc(r.focus) + '</b>(으)로</li></ol>';
+    if (z.rule) steps = z.rule === r.focus
+      ? '<p class="trl-ld">' + (z.ready ? '추천과 나이 규칙이 같아요. 위 유소년 훈련의 ⚡는 대상 선수 모두에게 규칙을 적용해요.' : '추천과 나이 규칙이 같아요. 훈련 정보를 기다리고 있어요.') + '</p>'
+      : '<p class="trl-ld">나이 규칙은 <b>' + esc(z.rule) + '</b>이에요. 이 추천은 FM에서 직접 설정해요.</p>' + steps;
+    if (z.ok) steps = '';
     var btn = z.ok ? '' : z.send ? '<button type="button" class="primary trl-ap1" data-' + (t.staff ? 'tlask' : 'tlap') + '="' + esc(p.name) + '"' + (H.state.trApply && H.state.trApply.busy ? ' disabled' : '') + '>' + (t.staff ? '🧑‍🏫 FM에 직접 맡기 물어보기' : '⚡ ' + esc(nm) + ' 바로 적용 (' + esc(z.send) + ')') + '</button>' : '';
     return '<div class="trl-box"><h4>🧑‍🏫 코치 설명<small>' + esc(nm) + ' · ' + p.age + '세' + (r.role ? ' · ' + esc(r.role) : '') + '</small></h4><div class="trl-say"><i>🧑‍🏫</i><span>' + esc(r.why) + (r.alt ? ' 2순위는 ' + esc(focusLabel(r.alt.a)) + ' (' + esc(ko(r.alt.a)) + ' ' + r.alt.v + ').' : '') + '</span></div>'
       + (r.band === 'gk' ? '' : '<p class="trl-ld" style="font-size:12px;color:var(--faint)">' + (r.band === 'u21' && !r.alt ? '2순위로는 <b style="color:var(--muted)">' + esc(pos2(p.pos)) + '</b> (커뮤니티 bob V6 방식)' : '다른 방법 (커뮤니티 bob V6 · 검증 안 됨): 1순위 신속함, 2순위 ' + esc(pos2(p.pos)) + '. 야고비 추천은 위 코치 설명이에요.') + '</p>')
@@ -289,8 +298,12 @@
       : A.busy ? '<span class="trl-apmsg">보내는 중…</span>'
       : UI.ask ? '<span class="trl-apmsg"><b>' + todo.length + '명</b>의 추가 집중 훈련을 추천대로 바꿀까요?</span> <button type="button" class="primary" data-tlall="yes">예, 바꿔요</button> <button type="button" class="ghost" data-tlall="no">아니요</button>'
       : (todo.length ? '<button type="button" class="primary" data-tlall="ask">⚡ 추천 전부 적용 (' + todo.length + '명)</button>' : '') + (A.msg ? ' <span class="trl-apmsg">' + esc(apMsg(A)) + '</span>' : '');
+    var plan = (H.loadJson(Y.careerKey(d, 'training'), {}) || {}).plan || {};
+    var guide = !d.training ? '훈련 정보 대기 중이에요. 나이 규칙과 추천이 같으면 대기로 표시해요. '
+      : plan.auto === false ? '나이 규칙 자동 맞추기가 꺼져 있어요. 위 유소년 훈련의 ⚡로 대상 전체에 적용해요. '
+      : '나이 규칙은 새로 합류하거나 생일에 구간이 바뀔 때만 자동으로 맞춰요. 기존 선수는 위 유소년 훈련의 ⚡로 일괄 적용해요. ';
     return '<h3>🔍 선수별 집중 훈련 추천<small>수석 코치 · 나이·역할로 계산 · 보이는 능력치만</small></h3>' + tiles + (bar ? '<div class="trl-apbar">' + bar + '</div>' : '')
-      + '<div class="trl-cols"><div class="trl-list">' + (AP_ON ? '<p class="trl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 ' : '<p class="trl-path">' + (M.some(function (z) { return !z.ok && (H.state.trTodo || []).some(function (o) { return o.player === z.who && o.focus === z.r.focus; }); }) ? '나이 규칙 대상(🌱)은 위 🌱 줄의 ⚡ 한 번으로 · 그 밖의 선수는 ' : '')) + 'FM에서 바꿔요: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련 · 바뀌면 다음 갱신 때 ✓가 붙어요.</p>' + chips + '<div class="trl-rows">' + rows + '</div></div>'
+      + '<div class="trl-cols"><div class="trl-list">' + (AP_ON ? '<p class="trl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 ' : '<p class="trl-path">' + guide) + '직접 설정은 FM의 선수 → 훈련 → 개인 훈련 → 추가 집중 훈련에서 해요. 다음 갱신 때 ✓로 확인할 수 있어요.</p>' + chips + '<div class="trl-rows">' + rows + '</div></div>'
       + '<div class="trl-side">' + side(d, M) + effBox(d, M) + loadBox(M) + '</div></div>' + GUIDE;
   }
   // fam-v1 (jacob 12-11 'ㅇㅇ' to the FM코리아 'ZaZ 새로운 훈련 파일 (연구 정정 포함)' post; source = caiograco Fm-Match-Lab studies

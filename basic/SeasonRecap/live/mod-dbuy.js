@@ -18,11 +18,11 @@
   var CSS = '.dbs{container-type:inline-size}.dbs h3 small{font-weight:600}'
     + '.dbs-r{display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(0,1.7fr) minmax(150px,1.05fr);gap:6px 14px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)}.dbs-r:first-of-type{border-top:0}'
     + '.dbs-who{display:flex;align-items:center;gap:8px;min-width:0}.dbs-who>span{min-width:0}.dbs-who b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbs-who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.dbs-v{font-size:12px;font-weight:800;padding:3px 8px;border-radius:7px;white-space:nowrap;border:1px solid var(--line)}.dbs-v.now{background:rgba(var(--uic1_13_2r, 239, 68, 68),.16);color:var(--uic1_15_1, #ff9aa2)}.dbs-v.last,.dbs-v.renew{background:rgba(var(--uic3_17_1r, 245, 200, 75),.16);color:var(--uic3_17_1, #f2c95c)}.dbs-v.think{background:var(--soft);color:var(--ink)}'
-    + '.dbs-why{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}.dbs-why span{font-size:12px;padding:2px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.dbs-why span.k{border-color:rgba(var(--uic3_17_1r, 245, 200, 75),.6)}'
+    + '.dbs-v{font-size:13px;font-weight:800;padding:3px 8px;border-radius:7px;white-space:nowrap;border:1px solid var(--line)}.dbs-v.now{background:rgba(var(--uic1_13_2r, 239, 68, 68),.16);color:var(--uic1_15_1, #ff9aa2)}.dbs-v.last,.dbs-v.renew{background:rgba(var(--uic3_17_1r, 245, 200, 75),.16);color:var(--uic3_17_1, #f2c95c)}.dbs-v.think{background:var(--soft);color:var(--ink)}'
+    + '.dbs-why{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}.dbs-why span{font-size:13px;padding:2px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.dbs-why span.k{border-color:rgba(var(--uic3_17_1r, 245, 200, 75),.6)}'
     + '.dbs-suc{font-size:12.5px;min-width:0;display:grid;gap:3px}.dbs-suc b{font-weight:800}.dbs-suc small{color:var(--muted);font-size:12px}.dbs-suc button{justify-self:start;font:inherit;font-size:12px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--acc, var(--uic9_15_1, #7fb0ff));cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbs-suc button:hover{border-color:var(--acc, var(--uic9_15_1, #7fb0ff))}'
     + '.dbs-keep{margin:10px 0 0;padding:8px 10px;border-radius:9px;background:var(--soft);border:1px solid var(--line);font-size:13px}.dbs-keep i{font-style:normal;font-weight:800;color:var(--uic5_14_1, #3fbf7f);margin-right:6px}.dbs-keep em{font-style:normal;color:var(--muted);font-size:12px}'
-    + '.dbs-note{font-size:12px;color:var(--faint, var(--muted));margin:8px 0 0}.dbs-none{font-size:13px;color:var(--muted);margin:4px 0}'
+    + '.dbs-note{font-size:13px;color:var(--ink);margin:8px 0 0}.dbs-none{font-size:13px;color:var(--muted);margin:4px 0}'
     + 'html[data-theme="light"] .dbs-v.now{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .dbs-v.last,html[data-theme="light"] .dbs-v.renew{color:var(--uic3_9_1, #7a5a00)}html[data-theme="light"] .dbs-keep i{color:var(--uic5_9_1, #14603a)}'
     + '@container (max-width:760px){.dbs-r{grid-template-columns:minmax(0,1fr) auto}.dbs-why,.dbs-suc{grid-column:1/-1}}'
     + '.sc-undb{font-size:12px;padding:4px 10px;margin-left:8px}.sc-undb.on{background:rgba(var(--uic5_14_1r, 63, 191, 127),.18);border-color:var(--uic5_14_1, #3fbf7f);color:var(--ink)}';
@@ -88,18 +88,18 @@
     var out = [], keep = [];
     sq.forEach(function (p) {
       var n = H.cleanName(p.name), age = p.age || 0, gk = Y.dkPos(p.pos) === 'GK', sh = (p.minutes || 0) / mx, st = S['i' + p.id] || S['n' + n], m = ymdMonths(d, p.contract), v = val(p), vp = v != null && V.length >= 6 ? pctRank(V, v) : null, sig = [], pts = 0, k = K[n];
-      if (age >= (gk ? 29 : 27) && age <= (gk ? 31 : 29) && sh >= 0.3) { sig.push(['', '정점 나이 ' + age + '세 · 몸값이 제일 높을 때']); pts++; }
-      var old = age >= (gk ? 33 : 31) && sh >= 0.3; if (old) { sig.push(['', age + '세 · 해마다 몸값이 떨어지는 나이']); pts++; }
+      if (age >= (gk ? 29 : 27) && age <= (gk ? 31 : 29) && sh >= 0.3) { sig.push(['', age + '세 · 나이로 본 가치 고점 추정']); pts++; }
+      var old = age >= (gk ? 33 : 31) && sh >= 0.3; if (old) { sig.push(['', age + '세 · 연령에 따른 가치 하락 가능성']); pts++; }
       if (st && st.xg != null && st.xg >= 3 && (p.goals || 0) >= st.xg + 3) { sig.push(['k', 'xG ' + num(st.xg, 1) + '인데 ' + p.goals + '골 · 다음 시즌엔 덜 넣을 확률이 높아요']); pts += 2; }
       // dbuy-key-v1 (Fable FIX-1): a key regular (half the minutes or more, rating at the team median or better) is not 'sell now' just
       // for his age and contract: renew first, sell only if he will not sign
       var key = sh >= 0.5 && (p.rating || 0) >= med && !old;
-      if (m != null && m <= 24 && m >= 0) { sig.push([m <= 12 ? 'k' : '', '계약 ' + m + '개월 · ' + (key ? '재계약하거나 지금 팔거나' : m <= 12 ? '이대로면 공짜로 떠날 수 있어요' : '짧아질수록 값이 떨어져요')]); pts += m <= 12 ? 2 : 1; }
+      if (m != null && m <= 24 && m >= 0) { sig.push([m <= 12 ? 'k' : '', '계약 ' + m + '개월 · ' + (key ? '재계약하거나 지금 팔거나' : m <= 12 ? '이대로면 공짜로 떠날 수 있어요' : '계약이 짧으면 몸값이 낮아질 수 있어요')]); pts += m <= 12 ? 2 : 1; }
       if (sh < 0.35 && vp != null && vp >= 60 && age >= 22) { sig.push(['', '출전 ' + Math.round(sh * 100) + '%인데 몸값은 팀 상위 ' + Math.max(1, 100 - vp) + '%']); pts++; }
       if (k && k.change >= 50) { sig.push(['', '산 값보다 ▲' + Math.round(k.change) + '% (' + (k.buy || '') + ' → ' + (k.now || '') + ')']); pts++; }
       if (age <= 23 && sh >= 0.5 && (p.rating || 0) >= med) { keep.push({ p: p, n: n, sh: sh }); return; }
       if (sig.length < 2) return;
-      var lab = old && m != null && m <= 24 ? ['last', '마지막 기회'] : key ? (m != null && m <= 24 && m >= 0 ? ['renew', '재계약 먼저'] : ['think', '고민']) : pts >= 3 ? ['now', '지금 팔 때'] : ['think', '고민'];
+      var lab = old && m != null && m >= 0 && m <= 24 ? ['last', '계약 검토'] : key ? (m != null && m <= 24 && m >= 0 ? ['renew', '재계약 먼저'] : ['think', '고민']) : pts >= 3 ? ['now', '지금 팔 때'] : ['think', '고민'];
       out.push({ p: p, n: n, age: age, sh: sh, sig: sig, pts: pts, lab: lab, v: v });
     });
     var LO = { now: 0, last: 1, renew: 2, think: 3 }; out.sort(function (a, b) { return LO[a.lab[0]] - LO[b.lab[0]] || b.pts - a.pts || (b.v || 0) - (a.v || 0); });
@@ -126,10 +126,10 @@
         + '<button type="button" data-dbsim="' + esc(x.n) + '" title="이적시장 › 스카우팅 › 🧬 닮은 선수: 이 선수와 스타일이 비슷한 후보">🧬 닮은 스타일 후보 →</button>';   // scout-up-v1 S1
       return '<div class="dbs-r"><span class="dbs-who">' + face(p) + '<span><b data-pid="' + esc(p.name) + '">' + esc(x.n) + '</b><small>' + esc([pos, x.age ? x.age + '세' : '', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골', p.rating ? '평점 ' + num(p.rating, 2) : ''].filter(Boolean).join(' · ')) + '</small></span></span>'
         + '<span class="dbs-v ' + x.lab[0] + '">' + x.lab[1] + '</span><span class="dbs-why">' + x.sig.map(function (g) { return '<span class="' + g[0] + '">' + esc(g[1]) + '</span>'; }).join('') + '</span><span class="dbs-suc">' + suc + '</span></div>';
-    }).join('') : '<p class="dbs-none">지금은 팔 때 신호가 2개 이상인 선수가 없어요. 몸값이 오르는 중이거나 한창 뛰는 선수들이에요.</p>';
-    var keep = R.keep.length ? '<p class="dbs-keep"><i>🔒 팔지 마요 · 값 오르는 중</i>' + R.keep.map(function (k) { return '<b data-pid="' + esc(k.p.name) + '">' + esc(lastName(k.p.name)) + '</b> <em>' + k.p.age + '세 · 출전 ' + Math.round(k.sh * 100) + '%' + (k.p.rating ? ' · 평점 ' + num(k.p.rating, 2) : '') + '</em>'; }).join(' · ') + '</p>' : '';
-    return '<div class="card dbs"><h3>📈 지금 팔면 제일 비쌀 선수<small>신호 2개 이상 · 팔기 전에 대신할 선수부터 확인</small></h3>' + body + keep
-      + '<p class="dbs-note">ⓘ 신호: 정점 나이 (27~29세, GK 29~31) · 31세 이상 · xG보다 3골 이상 많이 넣음 · 계약 2년 이하 · 덜 뛰는데 몸값 높음 · 산 값보다 50% 넘게 오름. FM이 보여 주는 값만 써요. 파는 건 FM에서 직접 해요.</p></div>';
+    }).join('') : '<p class="dbs-none">지금은 매각을 검토할 신호가 두 개 이상인 선수가 없어요.</p>';
+    var keep = R.keep.length ? '<p class="dbs-keep"><i>🔒 장기 보유 검토 · 젊은 주전</i>' + R.keep.map(function (k) { return '<b data-pid="' + esc(k.p.name) + '">' + esc(lastName(k.p.name)) + '</b> <em>' + k.p.age + '세 · 출전 ' + Math.round(k.sh * 100) + '%' + (k.p.rating ? ' · 평점 ' + num(k.p.rating, 2) : '') + '</em>'; }).join(' · ') + '</p>' : '';
+    return '<div class="card dbs"><h3>📈 매각을 검토할 선수<small>신호 2개 이상 · 팔기 전에 대신할 선수부터 확인</small></h3>' + body + keep
+      + '<p class="dbs-note">ⓘ 신호: 가치 고점 추정 연령 (27~29세, GK 29~31) · 31세 이상(GK 33세 이상) · xG보다 3골 이상 많이 넣음 · 계약 2년 이하 · 덜 뛰는데 몸값 높음 · 산 값보다 50% 넘게 오름. 연령 신호는 추정치예요. 매각은 FM에서 직접 결정해요.</p></div>';
   }
   function sellTop(d) { try { var R = sellRows(d); return R.rows.filter(function (x) { return x.lab[0] !== 'think'; }).slice(0, 3); } catch (e) { return []; } }
 
