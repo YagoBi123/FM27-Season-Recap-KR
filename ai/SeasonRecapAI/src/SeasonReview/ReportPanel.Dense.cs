@@ -66,7 +66,7 @@ namespace SeasonReview
                         group.Priority = 0;
                         group.Width = room;
                     }
-                    else if (b.Source is Pitch) { group.Priority = 0; group.Width = 460f; }
+                    else if (b.Source is Pitch) { group.Priority = 0; group.Width = WidePage ? Math.Max(460f, Math.Min(room * .55f, 900f)) : 460f; }   // m10-fix: names were cut on a 460 px board at 2560
                     else if (DenseSpecial(b.Source) || b.Source is SeasonFlow or SeasonMvp)
                     {
                         group.Priority = Math.Min(2, group.Priority);

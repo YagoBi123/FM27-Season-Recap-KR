@@ -553,8 +553,9 @@ namespace SeasonReview
                 t.Box.style.backgroundColor = new StyleColor(p.Ink(FjLine));
                 t.Heading = Block(t.Box);
                 t.Heading.style.backgroundColor = new StyleColor(p.Ink(FjCell));
-                t.FullTitle = goal ? "득점왕 레이스" : "도움 레이스";
-                t.SmallTitle = goal ? "득점왕" : "도움";
+                // race-fix-v1: the race is league-only, the card's 시즌 득점 counts every competition → say 리그.
+                t.FullTitle = goal ? "리그 득점왕 레이스" : "리그 도움 레이스";
+                t.SmallTitle = goal ? "리그 득점" : "리그 도움";
                 t.Title = Cell(t.Heading, TextAnchor.MiddleLeft);
                 t.Title.style.color = new StyleColor(t.Accent);
                 t.Note = Cell(t.Heading, TextAnchor.MiddleRight);
@@ -601,6 +602,17 @@ namespace SeasonReview
         private static string RacePlain(string value) =>
             FjPlain(value).Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ');
 
+        // race-fix-v1: a long club name keeps its first word ('레이턴'), else its first 3 letters, never '—'.
+        private static string RaceClub(string club)
+        {
+            if (club.Length == 0 || club == "—") return "—";
+            if (RaceEm(club) <= 4.5f) return club;
+            int space = club.IndexOf(' ');
+            if (space > 0 && RaceEm(club[..space]) <= 4.5f) return club[..space];
+            var info = new StringInfo(club);
+            return info.LengthInTextElements > 3 ? info.SubstringByTextElements(0, 3) : club;
+        }
+
         // Reserve more than R3Em for wide latin letters, Korean, tabular figures and "=".
         private static float RaceEm(string text)
         {
@@ -641,7 +653,7 @@ namespace SeasonReview
                 r.Jump = "… " + row.Rank;
                 r.Place = row.Skipped ? r.Jump : row.Rank;
                 string club = RacePlain(row.Team);
-                r.Club.text = club.Length == 0 || RaceEm(club) > 4.5f ? "—" : club;
+                r.Club.text = RaceClub(club);
                 r.Score.text = FjNum(row.Value);
                 r.Gap.text = FjNum(row.Gap);
                 t.ScoreEm = Mathf.Max(t.ScoreEm, RaceEm(r.Score.text) + .25f);
@@ -701,7 +713,7 @@ namespace SeasonReview
             for (int i = 0; i < t.Count; i++) if (t.Rows[i].Focus) focus = i;
 
             float pad = .36f * f;
-            float gap = width - pad - t.GapEm * f;
+            float gap = width - pad; // race-fix-v1: 격차 column removed (jacob 12-19)
             float score = gap - t.ScoreEm * f;
             float rankEm = 1.62f;
             for (int i = 0; i < t.Count; ++i)
@@ -727,7 +739,7 @@ namespace SeasonReview
             RaceLabelRect(t.Title, pad, titleW - noteW, head - 2 * rule, f);
             RaceLabelRect(t.Note, score - pad - noteW, noteW, head - 2 * rule, f);
             RaceLabelRect(t.Unit, score, gap - score, head - 2 * rule, f);
-            RaceLabelRect(t.Gap, gap, width - pad - gap, head - 2 * rule, f);
+            SetScorerDisplay(t.Gap, false);
 
             float stride = (height - head) / slots;
             bool reserve = focus >= slots;
@@ -748,7 +760,7 @@ namespace SeasonReview
                 SetScorerDisplay(r.Club, codes);
                 if (codes) RaceLabelRect(r.Club, club, score - club, h, f);
                 RaceLabelRect(r.Score, score, gap - score, h, f);
-                RaceLabelRect(r.Gap, gap, width - pad - gap, h, f);
+                SetScorerDisplay(r.Gap, false);
                 ++line;
             }
             return true;

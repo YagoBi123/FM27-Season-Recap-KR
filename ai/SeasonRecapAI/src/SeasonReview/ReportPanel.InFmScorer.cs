@@ -1255,7 +1255,7 @@ namespace SeasonReview
                 string sender = fj?.Card == null ? fj == null ? "none" : "envelope" : "v" + FjNum(fj.Card.V);
                 int plots = model != null && !folded ? _fjView.PlotCount : 0;
                 string footer = folded ? "folded" : model == null ? "compact" : plots > 0 ? "graphs" : "fact";
-                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} ratings={g?.Ratings?.Length ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots} rank={(fj?.Card?.Rank == null ? "none" : (fj.Card.Rank.G?.Count ?? 0) + "/" + (fj.Card.Rank.A?.Count ?? 0) + (fj.Card.Rank.G?.Exists(r => r != null && r.Me) == true ? " me" : "") + (fj.Card.Rank.A?.Exists(r => r != null && r.As) == true ? " as" : ""))}"));   // scorer-fit-v1: why rank tiles show or not
+                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} ratings={g?.Ratings?.Length ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots} rank={(fj?.Card?.Rank == null ? "none" : (fj.Card.Rank.G?.Count ?? 0) + "/" + (fj.Card.Rank.A?.Count ?? 0) + (fj.Card.Rank.G?.Exists(r => r != null && r.Me) == true ? " me" : "") + (fj.Card.Rank.A?.Exists(r => r != null && r.As) == true ? " as" : "") + (fj.Card.Rank.Facts?.Count > 0 ? " facts" + fj.Card.Rank.Facts.Count : ""))}"));   // scorer-fit-v1: why rank tiles show or not
             }
         }
 
@@ -1541,6 +1541,7 @@ namespace SeasonReview
             public Label Comp, Minute, Home, Hs, As, Away, Initials, Shirt, FullName, Summary, Detail;
             public Label SmallInitials, SmallName, SmallMinute, SmallAssist, SmallScore;
             public readonly (VisualElement Box, Label Cap, Label Value)[] Stats = new (VisualElement, Label, Label)[3];
+            public int TopWant, TopMe = -1;
             public VisualElement TopList; public readonly (VisualElement Row, Label Name, Label Num)[] TopRows = new (VisualElement, Label, Label)[4];
             public Label GoalNote;
             public readonly (VisualElement Box, Label Cap, Label Value)[] Places = new (VisualElement, Label, Label)[4];
@@ -1870,6 +1871,7 @@ namespace SeasonReview
             v.GoalNote = Txt(v.Stats[1].Box, 13, FjDim, TextAnchor.MiddleCenter);
             SetScorerDisplay(v.GoalNote, false);
             v.TopList = Box(v.Stats[2].Box);
+            var topFit = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(_ => FitFjTop(v)));
             v.TopList.style.alignSelf = Align.Stretch;
             Pad(v.TopList, 7);
             for (int i = 0; i < v.TopRows.Length; ++i)
@@ -1879,7 +1881,10 @@ namespace SeasonReview
                 nm.style.overflow = Overflow.Hidden; nm.style.textOverflow = TextOverflow.Ellipsis; nm.style.whiteSpace = WhiteSpace.NoWrap;
                 var nu = Txt(tr, 12, FjText, TextAnchor.MiddleRight);
                 v.TopRows[i] = (tr, nm, nu);
+                // race-fix-v1 (jacob 12-19: 4th row cut at the bottom): show only the rows that fit.
+                tr.RegisterCallback(topFit, TrickleDown.NoTrickleDown);
             }
+            v.Stats[2].Box.RegisterCallback(topFit, TrickleDown.NoTrickleDown);
             SetScorerDisplay(v.TopList, false);
             var ranks = v.Ranks = Box(metrics, 0x1d3653, true);
             if (!desk)
@@ -2653,6 +2658,9 @@ namespace SeasonReview
                     r.N.Length <= 80 && r.N.IndexOf('<') < 0 && !System.Linq.Enumerable.Any(r.N, char.IsControl));
             SetScorerDisplay(v.TopList, ok);
             SetScorerDisplay(v.Stats[2].Value, !ok);
+            v.TopWant = ok ? top.Length : 0;
+            v.TopMe = ok ? System.Array.FindIndex(top, r => r.Me) : -1;
+            FitFjTop(v); // Fable S-1: no extra layout pass with a 4th row that will not fit
             for (int i = 0; i < v.TopRows.Length; ++i)
             {
                 var row = v.TopRows[i];
@@ -2672,6 +2680,22 @@ namespace SeasonReview
             bool note = goals > 0 && apps > 0 && goals <= apps * 10;
             v.GoalNote.text = note ? "경기당 " + ((double)goals.Value / apps.Value).ToString("0.00", CultureInfo.InvariantCulture) : "";
             SetScorerDisplay(v.GoalNote, roomy && note && !string.IsNullOrEmpty(v.Stats[1].Value.text));
+        }
+
+        // race-fix-v1: rows that would cross the bottom of the 팀 득점 순위 cell are hidden; ours always stays.
+        private static void FitFjTop(ScorerFjView v)
+        {
+            if (v.TopWant < 2 || v.TopList == null || v.TopList.resolvedStyle.display == DisplayStyle.None) return;
+            var first = v.TopRows[0].Row;
+            float rowH = first.worldBound.height;
+            if (!(rowH > 1f)) return;
+            float room = v.Stats[2].Box.worldBound.yMax - v.TopList.resolvedStyle.paddingBottom - first.worldBound.yMin;
+            int fit = Math.Max(2, Math.Min(v.TopWant, (int)((room + .5f) / rowH)));
+            for (int i = 0; i < v.TopRows.Length; ++i)
+            {
+                bool on = i < v.TopWant && (i < fit - 1 || i == fit - 1 && (v.TopMe < fit || v.TopMe == i) || i == v.TopMe);
+                if ((v.TopRows[i].Row.resolvedStyle.display != DisplayStyle.None) != on) SetScorerDisplay(v.TopRows[i].Row, on);
+            }
         }
 
         private bool BindFjPlayFallback(FjGraphs g)
@@ -2865,7 +2889,7 @@ namespace SeasonReview
             //   failed and on what (web card present, today goals/shots, season count vs the series end, last game G/xG vs today).
             try
             {
-                string why = (sOk ? "S" : "s") + (gOk ? "G" : "g") + (tOk ? "T" : "t") + (rOk ? "R" : "r") + " web=" + (source?.Card != null) + " season=" + season
+                string why = "min=" + _scorerWaitMinRaw + " " + (sOk ? "S" : "s") + (gOk ? "G" : "g") + (tOk ? "T" : "t") + (rOk ? "R" : "r") + " web=" + (source?.Card != null) + " season=" + season
                     + " today=" + today + " shots=" + shots + " cnt=" + (season ? FjSeasonCount(card, source) : null) + " ser=" + (g?.Season == null ? "-" : g.Season.Length + "/" + g.Season[^1])
                     + " games=" + (g?.Games == null ? "-" : g.Games.Count + "/" + g.Games[^1]?.G + "/" + g.Games[^1]?.Xg.ToString("0.00", CultureInfo.InvariantCulture)) + " xg=" + g?.Xg?.ToString("0.00", CultureInfo.InvariantCulture)
                     + " rat=" + (g?.Ratings?.Length ?? -1) + " prep=" + (_fjPrepared[0] != null ? 1 : 0) + (_fjPrepared[1] != null ? 1 : 0) + (_fjPrepared[2] != null ? 1 : 0);

@@ -139,6 +139,8 @@ namespace SeasonReview
         /// <summary>Called before the read starts: also takes the day, so a read whose date comes back empty (or never calls back) is not repeated every minute.</summary>
         public static void Started(DateTime? gameDate = null) { lock (Gate) { _started = DateTime.UtcNow; if (gameDate != null) _day = gameDate; } _requested = false; }
         public static string Request() { _requested = true; _asked = true; return "{\"ok\":true}"; }
+        /// <summary>pp-form-fb-v1: the in-FM board's 포메이션 tab was looked at: from now on read once per game day (no read now).</summary>
+        public static void AskDaily() { _asked = true; }
         /// <summary>The save the dashboard reads now; a different career or club drops the old tactic (and reads again if the window asked before).</summary>
         public static void Owner(string career, string club)
         {

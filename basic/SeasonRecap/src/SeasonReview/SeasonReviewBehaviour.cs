@@ -1522,9 +1522,9 @@ namespace SeasonReview
                     // EF-2: after the first report, while idle. At most one slice per existing refresh turn.
                     if (day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && TryPiProbe(bindings, day.Value)) return true;
                     // stat-types-v1: once per session, idle only, 20 league board headers a read until the 득점/도움 types are known
+                    StatTypeProbe.Log ??= m => Plugin.L.LogInfo(m);   // stat-types-v2: also for NoteBoards
                     if (StatTypeProbe.Wants && day.HasValue && !LiveHub.NoDataYet && !LiveMatch.LiveNow && LiveHub.ClientActive)
                     {
-                        StatTypeProbe.Log ??= m => Plugin.L.LogInfo(m);
                         var probe = StatTypeProbe.NextSpec();
                         if (probe != null)
                         {

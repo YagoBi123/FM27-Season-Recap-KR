@@ -145,3 +145,6 @@ html[data-uiskin="season-pass"] body.v6.yg5 #y5Desk .yd-row{border-bottom-style:
 #y5Desk .yd-league .yd-standing:not(.yd-label,.yd-mine):nth-child(odd),#y5Desk .yd-roster button.yd-person:not(:hover,[aria-pressed=true]):nth-child(odd){background:color-mix(in srgb,var(--y5-soft) 43%,transparent)}
 #y5Desk .yd-roster .yd-min{gap:4px;padding-left:5px}
 @media(max-height:820px){#y5Desk .yd-bio>div{gap:2px}#y5Desk .yd-result{gap:.35em}}
+
+/* 7.0: 2-digit positions stay on one line (lr5 wrap fix, jacob 12-19) */
+.yd-num strong,.yd-standing>:first-child{white-space:nowrap}

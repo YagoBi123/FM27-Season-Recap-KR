@@ -134,7 +134,7 @@ namespace SeasonReview
         /// The game gives each one's title, so the dashboard shows them in the game's words.</summary>
         public static readonly int[] LeagueStatTypes = { 27, 1, 6, 7, 8, 9, 10, 11, 12, 17, 18, 30, 45, 52, 67, 127, 132, 139 };
         /// <summary>stat-types-v1: the fixed list plus the 득점/도움 types StatTypeProbe found under this FM build.</summary>
-        public static System.Collections.Generic.IEnumerable<int> LeagueStatTypesNow => StatTypeProbe.Extra.Length == 0 ? LeagueStatTypes : LeagueStatTypes.Concat(StatTypeProbe.Extra.Where(t => System.Array.IndexOf(LeagueStatTypes, t) < 0));
+        public static System.Collections.Generic.IEnumerable<int> LeagueStatTypesNow => LeagueStatTypes.Concat(StatTypeProbe.Seed).Concat(StatTypeProbe.Extra).Distinct();   // stat-types-v2: + the known 득점/도움 ids
 
         /// <summary>The league's team stats screen: the categories seen on it (its "Type" context). Each gives
         /// every team's value, with the title in the game's words.</summary>
