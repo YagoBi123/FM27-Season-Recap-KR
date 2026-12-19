@@ -138,6 +138,7 @@
     return a.toLocaleString('ko-KR') + '원';
   }
   function moneyText(d, raw, amountWon, rate, fan) {
+    if (amountWon > 0) return wonText(amountWon, fan);
     if (raw > 0 && rate) return wonText(raw * rate, fan);
     if (amountWon > 0 || rate) return wonText(amountWon, fan);
     if (!(raw > 0)) return '£0';
@@ -158,7 +159,7 @@
       var key = [r.t, r.id != null ? r.id : r.k || r.n, r.date, r.from || r.to || ''].join('|');
       if (seen.has(key)) return;
       seen.add(key);
-      if (isFree(r)) return;
+      if (isFree(r) || ((r.loan || r.t === 'loan') && !(r.amt > 0 || r.feeWon > 0))) return;
       // Sum in a single unit. When the rate is unavailable do not silently add pounds to won.
       var a = rate ? (+r.amt || +r.feeWon / rate) : won ? +r.feeWon : +r.amt;
       if (!knownFee(r) || !Number.isFinite(a) || !(a > 0)) { excluded++; return; }
@@ -420,7 +421,7 @@
     return {
       values: values, tags: incoming ? ['출전', '골', '도움', '평점'] : ['시즌', '출전', '골 · 도움', '평점'],
       caption: incoming ? '지난 시즌 기록' : '우리 팀 기록',
-      empty: incoming && values.every(function (s) { return s === '—'; })
+      empty: values.every(function (s) { return s === '—' || s === '— / —'; })
     };
   }
   function cardInfo(d, r, R) {
@@ -510,8 +511,8 @@
       text(x, p.combined, 12, 114 + offset, 14, WHITE, 170);
     }
     drawLines(x, p, 13, 297, cut + (tight ? 17 : 22), 14);
-    drawStats(x, p.stats, 6, 298, cut + (tight ? 36 : 49), 1, tight);
-    if (fans) drawFans(x, R, 13, cv.h - (tight ? 40 : 61), 284, 1, tight);
+    drawStats(x, p.stats, 6, 298, cut + (tight ? 36 : 43), 1, tight);
+    if (fans) drawFans(x, R, 13, cv.h - (tight ? 40 : 57), 284, 1, tight);
   }
   function posterWide(cv, p, R, pal, crest, media, fans) {
     var x = cv.x;
@@ -843,6 +844,7 @@
     if (c.frame) cancelAnimationFrame(c.frame);
     window.removeEventListener('resize', onResize);
     clearTimeout(c.notice); c.tiles.clear(); c.large = null; c.wrap.remove();
+    IMG.clear();   // decoded faces/shirts are not kept once the window is gone
   }
   function flash(c, s) {
     if (CUR !== c) return;
@@ -956,9 +958,9 @@
       if (e.shiftKey) { close(); return; }
       e.preventDefault(); e.stopImmediatePropagation();
       if (e.repeat) return;
-      if (c.pick) { endPick(c); c.side = false; }
-      else if (c.fi != null && c.items.length > 1) { back(c); c.side = false; }
-      else if (c.side) c.side = false;
+      if (c.side) c.side = false;
+      else if (c.pick && c.fi == null) endPick(c);
+      else if (c.fi != null && c.items.length > 1) back(c);
       else { close(); return; }
       draw(); return;
     }

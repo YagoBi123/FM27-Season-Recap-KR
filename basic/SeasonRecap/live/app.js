@@ -52,10 +52,14 @@
     }
     window.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || e.shiftKey || e.defaultPrevented) return;
-      if (document.getElementById('ypo')) return;   // the poster handles Esc before stacked app layers
       var a = document.activeElement; if (a && /^(input|textarea|select)$/i.test(a.tagName) && a.value) return;
       var tb = document.getElementById('toasts'); if (tb && tb.classList.contains('tf-open')) return;
-      var L = layers(); if (L.length < 2) return;
+      var L = layers(), P = document.getElementById('ypo');
+      if (P) {   // poster-a1-v1: the poster (not an 'ov' layer) handles Esc itself unless a window sits above it
+        var pt = L[L.length - 1]; if (!pt || pt.drawer || pt.z <= (parseInt(getComputedStyle(P).zIndex, 10) || 0)) return;
+        try { if (closeTop(pt.el, L.map(function (x) { return x.el; }))) { e.preventDefault(); e.stopImmediatePropagation(); } } catch (er) { } return;
+      }
+      if (L.length < 2) return;
       var top = L[L.length - 1]; if (top.drawer) return;
       try { if (closeTop(top.el, L.map(function (x) { return x.el; }))) { e.preventDefault(); e.stopImmediatePropagation(); } } catch (er) { }
     }, true);

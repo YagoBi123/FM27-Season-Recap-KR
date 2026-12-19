@@ -74,7 +74,7 @@
     var G = []; try { G = H.gnList(d); } catch (e) { }
     G.forEach(function (x) {
       var e = x.e; if (!e || e.loan) return; var n = e.now || {}, dl = x.deal || {};
-      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, free: !!e.free, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : +e.amount > 0 ? +e.amount : FEE(d, e.fee), date: e.date, sea: e.s || '', to: e.to || n.c || '',
+      out.push({ t: 'out', k: 'out|' + x.k, n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, free: !!e.free, fee: e.free ? '자유 방출' : (H.compSet && H.compSet(d)[cn(e.n)]) ? (e.fee ? e.fee + ' 보상금' : '보상금 이적') : e.fee ? e.fee + ' 판매' : '이적', amt: e.free ? 0 : +e.amount > 0 ? +e.amount : FEE(d, e.fee), date: e.date, sea: e.s || '', to: n.c || e.to || '', to0: e.to || n.c || '',
         tone: dl.k === 'good' ? 'good' : dl.k === 'regret' ? 'bad' : '', tag: dl.k === 'pre' ? '전임 감독 때' : dl.k === 'unk' ? '판정 없음' : dl.v || '지켜보는 중', fun: dl.t ? (dl.ic || '') + ' ' + dl.t : '', cmp: dl.cmp || '', why: dl.why || '', line: dl.line || '', us: x.us, now: { a: n.a || 0, g: n.g || 0, x: n.x || 0, r: n.r || null, v1: n.v1, v2: n.v2 } });
     });
     // 임대 보낸 선수
@@ -88,7 +88,7 @@
       var e = x.e; if (!e || !e.loan || !e.n || out.some(function (r) { return r.t === 'loan' && r.n === cn(e.n); })) return;
       var n = e.now || {}, ago = e.date && d.gameDate ? (Date.parse(String(d.gameDate).slice(0, 10)) - Date.parse(String(e.date).slice(0, 10))) / 864e5 : null; if (ago == null || ago < 0 || ago > 330 || (n.c && n.c === d.club)) return;   /* only a loan still running: this season, not back home */
       var a = n.a || 0, r = n.r || 0, g = a < 5 ? 'W' : r >= 7.2 ? 'A' : r >= 6.9 ? 'B' : r >= 6.6 ? 'C' : 'D';
-      out.push({ t: 'loan', k: 'loan|' + cn(e.n), n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: '임대 보냄', amt: 0, date: e.date || '', sea: e.s || d.season, to: e.to || n.c || '', us: x.us, gr: g, now: { a: a, g: n.g || 0, x: n.x || 0, r: r || null } });
+      out.push({ t: 'loan', k: 'loan|' + cn(e.n), n: cn(e.n), id: e.id, pos: '', ag: n.ag || null, fee: '임대 보냄', amt: 0, date: e.date || '', sea: e.s || d.season, to: n.c || e.to || '', to0: e.to || n.c || '', us: x.us, gr: g, now: { a: a, g: n.g || 0, x: n.x || 0, r: r || null } });
     });
     // 놓친 후보: the shortlist of the day we signed someone
     var all = {}; try { (H.scModel(d).all || []).forEach(function (x) { all[x.key] = x; }); } catch (e) { }
@@ -337,6 +337,7 @@
       var shared = r.id == null && ids[r.n] === null;
       if (x.date) r.date = x.date;
       if (x.club) r[incoming ? 'from' : 'to'] = x.club;
+      else if (!incoming && r.to0) r.to = r.to0;   // poster: the club he left FOR, not where he is now
       var co = !incoming && r.t !== 'loan' && Object.prototype.hasOwnProperty.call(comp, r.n) && comp[r.n];
       if (co && co.team && r.to && cn(co.team) !== cn(r.to)) co = null;
       var fee = x.fee || r.fee || '', paid = +x.amount > 0 ? +x.amount : r.amt || 0;
@@ -379,7 +380,7 @@
       }
       u = u || {};
       var missing = Object.keys(u.rows || {}).some(function (s) { return u.rows[s] && u.rows[s][4] === 1; });
-      r.us = { apps: u.apps, goals: u.goals, assists: missing ? null : u.assists, rating: u.apps > 0 && u.rating > 0 ? u.rating : null, seasons: seasons.size || null };
+      r.us = { apps: u.apps, goals: u.goals, assists: missing ? null : u.assists, rating: u.apps > 0 && u.rating > 0 ? u.rating : null, seasons: Math.max(seasons.size, Object.keys(u.rows || {}).length) || null };
     };
   }
   // Home chips and the daily queue must never reuse a previous move in the other direction.
