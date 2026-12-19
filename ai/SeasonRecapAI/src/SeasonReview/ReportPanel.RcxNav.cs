@@ -43,6 +43,7 @@ namespace SeasonReview
                 RxFixed(left, 210f);
                 split.Add(left);
                 var rail = RxScroller(left).contentContainer;
+                rail.style.paddingLeft = new StyleLength(RxUnit(8f));   // xi-pitch-v2: rail titles never touch the window edge
                 RxLabel(RxLine(rail, RxRow), "시즌 결산", 16f, SeasonGold, true);
                 for (int i = 0; i < RxNames.Length; ++i)
                 {
