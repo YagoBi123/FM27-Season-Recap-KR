@@ -24,9 +24,7 @@
     sync(); new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'] });
   })();
 
-  // cons-esc-v1 (6.0.1, 전수조사): ~45 kinds of window each listen for Esc on their own, so with one window open on top of another a
-  // single Esc closed both. Now, only when 2+ windows are stacked, Esc closes the TOP one (its ✕, else a click on its backdrop) and
-  // stops there. One window / typing in a box / Shift+Esc (= close all) / the player drawer on top: unchanged.
+  // Stacked windows close from the top. Native report dialogs handle cancel themselves.
   (function () {
     var tokOv = /(^|-)ov$|^celebrate$/;
     function layers() {
@@ -51,7 +49,9 @@
       return !top.isConnected || top.hidden || getComputedStyle(top).display === 'none';
     }
     window.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape' || e.shiftKey || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('dialog.fb-pop[open]')) { e.stopImmediatePropagation(); return; }
+      if (e.shiftKey) return;
       var a = document.activeElement; if (a && /^(input|textarea|select)$/i.test(a.tagName) && a.value) return;
       var tb = document.getElementById('toasts'); if (tb && tb.classList.contains('tf-open')) return;
       var L = layers(), P = document.getElementById('ypo');
