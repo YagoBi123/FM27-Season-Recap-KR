@@ -24,7 +24,7 @@
       roster.find(x=>x.name===p.name&&roster.filter(z=>z.name===p.name).length===1);
   }
   const keyOf=g=>[g.date,g.opp,g.home,g.comp].join('|');
-  let root=null, host=null, selected='', owner='', version='', open=false, tick=0, observer=null;
+  let root=null, host=null, selected='', owner='', version='', open=false, want=false, tick=0, observer=null;
   const states=new Map(), saved=new Map();
   function model(d,schedule) {
     const feed=d.liveMatch||{}, raw=feed.match||arr(feed.scores).find(g=>g.mine===true&&g.live&&!g.done);
@@ -69,7 +69,7 @@
     const color=/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'var(--y5-accent)';
     return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong>'+overlay+'</header>'+
       '<div class="ym-pair">'+team(left)+'<div class="ym-score"><strong>'+score+'</strong><span>'+label(tm)+'</span></div>'+team(right)+'</div>'+
-      '<footer><span>'+sub+'</span>'+(!m&&!schedule&&g.date&&Y.mods.fanchat?.ybLink?.(d)?'<button type="button" data-ym-bet>🎫 YagoBet ↗</button>':'')+(finished&&other?'<button type="button" data-ym-report>경기 결과 · 리포트 ↗</button>':'')+'<button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
+      '<footer><span>'+sub+'</span>'+(!schedule&&!finished&&!(m&&m.live)&&Y.mods.fanchat?.ybLink?.(d)?'<button type="button" data-ym-bet>🎫 YagoBet ↗</button>':'')+(finished&&other?'<button type="button" data-ym-report>경기 결과 · 리포트 ↗</button>':'')+'<button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
   }
   function pitch(c) {
     const {d,pitchPlayers, situated}=c, groups=new Map();
@@ -192,6 +192,7 @@
     const c=model(S.data,host.id==='view-matches');
     const mode=c.schedule?'schedule':c.m?'live':'prep';
     if(version!==mode){version=mode;open=!!states.get(mode);}
+    if(want){want=false;open=true;states.set(mode,true);}
     if(!open&&mode==='prep')c.pc=Y.mods.pitchcare?.view(c,root)||(Y.loadMod('pitchcare',repaint),null);
     if(!root.classList.contains('ym-'+mode))root.className='ym-stage ym-'+mode;
     document.body.classList.toggle('y5-match-short',!open);
@@ -225,7 +226,7 @@
           Y.mods.matchlinks.open({opp:other,date:m.date||d.gameDate,home,comp:m.comp});
       },()=>Y.toast?.('⚠','경기 기록을 열지 못했어요','잠시 뒤 다시 시도해 주세요.'));
     }
-    else if('ymBet' in a){remember();try{S.gxView='yb';S.gxFor='*';}catch(er){}open=true;states.set(version,true);Y.rerender?.();repaint();}
+    else if('ymBet' in a) Y.ybGo?.();
     else if('ymOv' in a) Y.openSettings('match');
     else if(a.ymGo) Y.mods.yg5.go(a.ymGo);
     else if('ymDate' in a) {
@@ -254,5 +255,7 @@
     }
     repaint();
   }
-  Y.mods.yg5match={draw,off};
+  // YagoBet door: opens the full 경기 view; when the room is still being built, the next paint opens it.
+  function detail(){want=true;if(root?.isConnected){remember();repaint();}}
+  Y.mods.yg5match={draw,off,detail};
 })(window.YG);

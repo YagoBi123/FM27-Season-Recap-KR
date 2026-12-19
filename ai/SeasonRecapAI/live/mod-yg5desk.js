@@ -39,7 +39,7 @@
   function today(d,ps,live) {
     Y.mods.yg5desk.fx='';
     const early=shell.beforeLeague(d);
-    const ts=early?[]:rows(d.table),find=t=>ts.find(x=>x.team===t),mine=ts.find(x=>x.mine)||find(d.club),s=d.status||{},m=early?{}:mine||s;
+    const ts=early?[]:rows(rows(d.table).length?d.table:d._tableShow),find=t=>ts.find(x=>x.team===t),mine=ts.find(x=>x.mine)||find(d.club),s=d.status||{},m=early?{}:mine||s;
     const date=d.gameDate,fixtures=rows(d.next).filter(x=>x.opp&&(!date||!x.date||x.date>=date.slice(0,10)));
     const g=fixtures[0],days=gap(g?.date,date),away=g?.home===false;
     const rounds=early?[]:rows(d.chart?.rounds).filter(x=>+x.pos>0).slice(-10).map(x=>({label:fmt(x.round)+'R',val:+x.pos}));

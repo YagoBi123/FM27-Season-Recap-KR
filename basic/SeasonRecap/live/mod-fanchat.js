@@ -4149,7 +4149,10 @@
     b.title = 'YagoBet · 우리 경기 · 다른 경기 · 스코어 6 · 기록' + (n ? ' · 진행 중 ' + n + '장' : '') + (dot ? ' · 새로 걸 수 있는 경기가 있어요' : ''); }
   Y.ybGo = function () { var d = Y.state && Y.state.data, lm = d && d.liveMatch && d.liveMatch.match; ybSeen(d); var live = !!(lm && lm.live && !lm.done && C && !C.over && !C.rep);   // Fable: the full-time screen is not 'live'
     if (!live) { try { Y.state.gxView = 'yb'; Y.state.gxFor = '*'; } catch (e) { } }
-    var g = document.querySelector('[data-go="game"]'); if (g) g.click(); try { if (Y.rerender) Y.rerender(); } catch (e) { }
+    var y5 = document.body.classList.contains('yg5') && Y.mods.yg5;   // 7.0 room shell: the old menu link is hidden, go through the 경기 room and open its full view
+    if (y5) { try { Y.mods.yg5.go('game'); } catch (e) { } if (!live) { var m5 = function () { try { Y.mods.yg5match.detail(); } catch (e) { } }; if (Y.mods.yg5match && Y.mods.yg5match.detail) m5(); else if (Y.loadMod) Y.loadMod('yg5match', m5); } }
+    else { var g = document.querySelector('[data-go="game"]'); if (g) g.click(); }
+    try { if (Y.rerender) Y.rerender(); } catch (e) { }
     if (live) { setTimeout(function () { var t = document.querySelector('.dk-ltab [data-lcol2="chat"]:not(.on)'); if (t) t.click(); setTimeout(function () { var f = document.querySelector('.card.fc [data-fctab="don"]'); if (f) f.click(); }, 200); }, 200); return; }
     setTimeout(function () { var v = document.getElementById('view-game'); if (!v) return; try { if (Y.state.gxFor === '*') { Y.state.gxView = ''; Y.state.gxFor = ''; } } catch (e) { }
       if (!v.querySelector('[data-gx="yb"]')) {   // Fable: layouts without the tab (just after full time, the pre-hub layouts, a friendly first) get YagoBet on top of the room, closable
