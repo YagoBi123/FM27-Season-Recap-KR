@@ -1268,7 +1268,7 @@ namespace SeasonReview
                 ResolveScorerMoment(corrected, fj, c.Period);
             var now = DateTime.UtcNow;
             RefreshActiveScorerFace(now);
-            if (!resume && (_scorerMoment == null || !ScorerFolded))
+            if (!resume)   // sm2-fix4: a special goal opens a folded card like an ordinary goal
             {
                 bool line = false;   // card-full-v1 (jacob wants the full scorer card; GPT 08's one-line start is not the default)
                 if (ScorerHasMover) _mvScorer.StartScorerFold(line);
