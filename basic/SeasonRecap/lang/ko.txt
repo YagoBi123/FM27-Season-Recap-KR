@@ -1164,6 +1164,7 @@ honour.signing.text = 평균 평점 {rating}
 honour.improved = 기량 발전상
 honour.improved.text = 평균 평점 {before} → {after}
 bestxi.caption = 시즌 베스트 11 · 평균 평점 기준 ({min} 이상)
+bestxi.keeper = GK {name}: 기준 미달, 최다 출전 키퍼
 history.title = 역대 시즌 비교
 history.none = 역대 비교는 최종 결산이 저장된 시즌부터 쌓입니다. 다음 시즌부터 이번 시즌과 비교됩니다.
 history.season = 시즌

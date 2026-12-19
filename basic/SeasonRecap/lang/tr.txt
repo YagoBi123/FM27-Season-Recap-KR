@@ -1272,6 +1272,7 @@ honour.signing.text = Ortalama reyting {rating}
 honour.improved = En çok gelişen
 honour.improved.text = Ortalama reyting {before} → {after}
 bestxi.caption = Sezonun en iyi 11'i · ortalama reytinge göre ({min} veya daha fazla)
+bestxi.keeper = GK {name}: sınırın altında, en çok oynayan kaleci
 history.title = Sezon karşılaştırması
 history.none = Karşılaştırma, final değerlendirmesi kaydedilen sezonlardan itibaren birikir.
 history.season = Sezon
