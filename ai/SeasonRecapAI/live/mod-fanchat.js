@@ -3849,12 +3849,8 @@
       ['ㅋㅋㅋ 예측 빗나감', '다음엔 맞히실 거예요', '축구는 모르는 거지'].forEach(function (tx, i) { var w = pickChatter(i === 0 ? 'troll' : 'crowd') || pickChatter('crowd'); if (w) C.q.push({ at: Date.now() + 4200 + i * 900, who: w, tpl: tx, x: {}, echo: 1 }); }); }
     evGo('betDone', hit); C.q.sort(function (a, c) { return a.at - c.at; }); fcSave(true);
   }
-  // 🎫 YagoBet 골라 담기 (jacob 12-11 card B "토토처럼 코인으로 베팅"): the same-day league games FM lists in its live scores (Division.LatestScoresFixtures,
-  // read only with 설정 › 경기 중 성능 › 실시간 순위표·다른 경기 on). Pick 2–4 games, 승·무·패 each; the odds multiply (at most ×20), a stake of at
-  // most 50, open until our 10'. All picks right → the stake back + the winnings into the 🏺 season jar; toto pays at most 3,000 a season.
-  // A game whose result is never read (the list moved on) counts ×1. shop().toto = the one open slip (merged across windows like the bet); no pop-up, no sound.
-  // yb-nolimit-v1 (jacob 12-12 "리밋을 두지마" → "한도는 보유 금액에 50퍼정도"): no odds cap, no season prize cap; one slip/bet = at most half
-  // the wallet. Wins go straight to the wallet (not the 🏺 jar). A wallet that runs dry gets a small floor each game day (ybFloor).
+  // YagoBet uses virtual coins. A slip covers 2–4 games, with at most half the wallet at stake.
+  // Wins go directly to the wallet. Unread games count ×1. One open slip across windows.
   var TT_MAX = 4, TT_ODD = 1e9, TT_SEA = 1e15, TT_K = '|';
   function ybCap() { var w = shWallet(); return Math.min(w, Math.max(300000, Math.floor(w * 0.5 / 1000) * 1000)); }   // max(300 Y, half the wallet), never more than it (shop thread + Fable)
   function ybNice(v) { var u = v < 100000 ? 10000 : v < 1000000 ? 50000 : 100000; return Math.floor(v / u) * u; }   // Fable: 100 · 250 instead of 105 · 262
@@ -3908,8 +3904,8 @@
     if (T) {
       var nmT = ttNm(T.legs.reduce(function (o, l) { return o.concat([l.h, l.a]); }, []));
       var rows = T.legs.map(function (l) { var st = l.r === 'w' ? '✅' : l.r === 'l' ? '❌' : l.r === 'v' ? '➖' : T.done ? '⏹' : '⏳'; return '<div class="fpt-sl"><span>' + st + ' ' + nmT(l.h) + ' <i>' + (l.sc || 'vs') + '</i> ' + nmT(l.a) + ' · <b>' + LB[l.k] + '</b></span><em>×' + l.o.toFixed(2) + '</em></div>'; }).join('');
-      var res = T.done ? (T.res === 'w' ? '적중! +' + won(T.win) : T.res === 'c' ? '💸 조기 정산 · ' + won(T.co) + ' 받음 (건 ' + won(T.amt) + ')' + (T.win ? ' · +' + won(T.win) : '') : T.res === 'v' ? (T.free ? '결과를 못 읽었어요' : '결과를 못 읽어 돌려받았어요') : '빗나감') : '진행 중 · 맞히면 +' + won(Math.min(Math.round(T.amt * (T.odds - 1) / 1000) * 1000, ttSeaLeft(shop(), T.sea)));
-      var cv = T.done ? 0 : ttCoVal(T), arm = C.coArm && Date.now() - C.coArm < 6000, nl = !T.done && !T.free && ((TIMER && !LEAD) || IS_OV && !LEAD);
+      var res = T.done ? (T.res === 'w' ? '적중! +' + won(T.win) : T.res === 'c' ? '💸 조기 정산 · ' + won(T.co) + ' 받음 (건 ' + won(T.amt) + ')' + (T.win ? ' · +' + won(T.win) : '') : T.res === 'v' ? (T.free ? '결과를 못 읽었어요' : '결과를 못 읽어 돌려받았어요') : '빗나감') : T.res === 'l' ? '빗나감 · 구제권 결과를 기다려요' : '진행 중 · 맞히면 +' + won(Math.min(Math.round(T.amt * (T.odds - 1) / 1000) * 1000, ttSeaLeft(shop(), T.sea)));
+      var cv = T.done ? 0 : ttCoVal(T), arm = C.coArm && Date.now() - C.coArm < 6000, nl = !T.done && T.res !== 'l' && !T.free && ((TIMER && !LEAD) || IS_OV && !LEAD);
       var co = cv ? '<button type="button" class="fpt-co' + (arm ? ' arm' : '') + '" data-fctco="1" title="조기 정산 · 지금 배당만큼 받고 끝내요 · 남은 경기는 더 안 봐요">' + (arm ? (C.coChg ? '점수가 바뀌어 값이 달라졌어요 · ' : '한 번 더 누르면 조기 정산 · ') + won(cv) + ' 받기' : '💸 조기 정산 · 지금 ' + won(cv) + ' 받기 <small>(건 ' + won(T.amt) + (cv > T.amt ? ' · +' + won(cv - T.amt) : '') + ')</small>') + '</button>' : '';
       return '<div class="fpt-box">' + hd((T.pre ? '🗓 미리 건 장 · ' : '') + T.legs.length + '경기 · ×' + T.odds.toFixed(2) + ' · ' + (T.free ? '🎁 무료 ' : '') + won(T.amt)) + rows + '<div class="fpt-res' + (T.done && T.res === 'w' ? ' hit' : '') + '">' + res + '</div>' + co + (nl ? '<div class="fpt-nl">💸 조기 정산은 야고비 창의 팬 채팅에서 할 수 있어요</div>' : '') + (T.done && T.res === 'w' ? '<button type="button" class="fpt-rc" data-fctrc="' + esc(ttKey(T)) + '">🧾 영수증 이미지로 저장</button>' : '') + '</div>';
     }
@@ -3952,13 +3948,17 @@
       if (x.done) { var h = +x.hs || 0, a = +x['as'] || 0, rk = h > a ? 0 : h === a ? 1 : 2; l.r = rk === l.k ? 'w' : 'l'; ch = 1;
         if (here) { var live = T.legs.filter(function (q) { return q.r !== 'l'; }).length; sys('mod', '📡 ' + esc(shortName(l.h)) + ' ' + l.sc + ' ' + esc(shortName(l.a)) + ' 끝 · 🎫 ' + (l.r === 'w' ? '✅ ' + T.legs.filter(function (q) { return q.r === 'w'; }).length + '/' + T.legs.length : '❌ 빗나감'), { raw: 1 }, 600); } } });
     try { if (ybpSettle(d, T)) ch = 1; } catch (e) { }   // 🗓 results from FM's round list (also the games FM drops from the live list after our whistle)
-    var lost = T.legs.some(function (l) { return l.r === 'l'; }), open = T.legs.some(function (l) { return !l.r; });
-    if (open && !lost && C && C.id !== T.id && !ybpPend(T)) { T.legs.forEach(function (l) { if (!l.r) l.r = 'v'; }); open = false; }   // a new match: what was never read counts ×1
-    if (lost || !open) { ttFinish(T, lost, here); if (!here) ybpNote(T); ybpFlag(); } else if (ch || adopt) { shop().rev = Date.now(); fcSave(true); }
+    var misses = 0, open = false, voided = false;
+    T.legs.forEach(function (l) { if (!l.r) open = true; else if (l.r === 'l') misses++; else if (l.r === 'v') voided = true; });
+    var rescue = !T.free && T.legs.length === 4 && misses < 2 && !voided;
+    if (open && C && C.id !== T.id && !ybpPend(T) && (rescue ? !ybpDay(T.pre || T.id) : !misses)) { T.legs.forEach(function (l) { if (!l.r) l.r = 'v'; }); open = false; }
+    if (open && rescue && misses) { T.res = 'l'; T.win = 0; }   // loss is final, but three wins can still earn one free slip
+    else if (misses || !open) { ttFinish(T, !!misses, here); if (!here) ybpNote(T); ybpFlag(); return; }
+    if (ch || adopt) { shop().rev = Date.now(); fcSave(true); }
   }
   function ttFinish(T, lost, here) {
     var s = shop(); if (!s || T.done) return; T.done = 1; T.odds = ttOdds(T.legs); T.hits = T.legs.filter(function (l) { return l.r === 'w'; }).length;
-    if (lost) { T.res = 'l'; T.win = 0; if (!T.free && T.legs.length >= 4 && T.hits === T.legs.length - 1) { T.fx = 1; ybFxAdd(s, 1); } }   // 🛟 하나 빗나가도
+    if (lost) { T.res = 'l'; T.win = 0; if (!T.free && T.legs.length === 4 && T.hits === 3 && ybFxN(s) < 3) { T.fx = 1; ybFxAdd(s, 1); } }   // 🛟 하나 빗나가도
     else if (!T.hits) { T.res = 'v'; T.win = 0; if (!T.free) s.spent = Math.max(0, s.spent - T.amt); }
     else { T.res = 'w'; var od = T.odds, w = Math.round(T.amt * (od - 1) / 1000) * 1000; T.win = w; if (!T.free) s.spent = Math.max(0, s.spent - T.amt); s.ttW = s.ttW || {}; s.ttW[T.sea] = (s.ttW[T.sea] || 0) + w; ybPay(s, w); try { achAdd('predw', 1); } catch (e) { } }
     ttLogPut(s, T);   // tt-log-v1: newest first, ≤100 (the 액자 picker reads the wins)
@@ -3970,11 +3970,8 @@
     else if (T.res === 'l') { var bad = T.legs.filter(function (l) { return l.r === 'l'; })[0]; sys('mod', '🎫 YagoBet 빗나감 · ' + esc(shortName(bad.h)) + '–' + esc(shortName(bad.a)) + ' ' + bad.sc, { raw: 1 }, 1500); var tr = pickChatter('troll') || pickChatter('crowd'); if (tr) C.q.push({ at: Date.now() + 3600, who: tr, tpl: ['YagoBet은 원래 하나씩 터짐 ㅋㅋ', '그럴 줄 알았다 ㅋㅋ', '하나 빗나갔네 ㅋㅋ'][rint(0, 2)], x: {}, echo: 1 }); }
     C.q.sort(function (a, b) { return a.at - b.at; });
   }
-  // 🗓 YagoBet 미리 걸기 (jacob 12-12 card A "라운드 시작 전 매치센터"): the next league round's other games, as the DLL reads them from every
-  // team's fixture list when the table moves on (d.roundFx {d,h,a,hs,as,r}). Pick 2–4 in 매치센터 before our kick-off — the same rules as the
-  // in-match slip (×20, 50 a slip, the season cap, 🏺 jar). Before kick-off it can be cancelled (all back). At kick-off our match takes it over
-  // (조기 정산 · 이변 · scores in the chat); the results also come from roundFx after the round, so it settles even when FM drops a game from
-  // its live list. Virtual Y코인 only, never real money. No pop-up: one card under the next-match card, a 🔔 line when it settles off-match.
+  // Pre-match picks use roundFx and settle there even after live scores disappear.
+  // They become the live slip at kick-off. A cancellation before play returns the stake.
   var YBP = { p: {}, amt: 0, free: 0 }, YBP_K = 'yagobi.ybpend';
   function ybpDay(x) { var t = Date.parse(String(x || '').slice(0, 10)); return t > 0 ? t : 0; }
   function rfAll(d) {   // FM lists a round only around now: a small cache keeps the results the slip still needs (±40 days)
@@ -4028,7 +4025,7 @@
     T.legs.forEach(function (l) { if (l.r) return; var ld = ybpDay(l.d || base); if (!ld) return; var x = null;
       Object.keys(M).forEach(function (k) { var y = M[k]; if (y.r && y.h === l.h && y.a === l.a && Math.abs(ybpDay(y.d) - ld) <= 3 * 864e5) x = y; });
       if (x) { l.sc = x.hs + '-' + x['as']; var rk = x.hs > x['as'] ? 0 : x.hs === x['as'] ? 1 : 2; l.r = rk === l.k ? 'w' : 'l'; ch = 1; }
-      else if (l.d && td && td - ld > 5 * 864e5) { l.r = 'v'; ch = 1; } });
+      else if ((l.d || (!T.free && T.legs.length === 4)) && td && td - ld > 5 * 864e5) { l.r = 'v'; ch = 1; } });
     return ch; }
   function ybpNote(T) { if (!T || !T.done || !/^[wlv]$/.test(T.res)) return; try { if (!Y.onNote) return;
     var L = T.legs.map(function (l) { return (l.r === 'w' ? '✅' : l.r === 'l' ? '❌' : '➖') + ' ' + l.h + ' ' + (l.sc || 'vs') + ' ' + l.a; }).join(' · ');   // full names: two '맨체스터' would read the same
@@ -4044,8 +4041,8 @@
     if (T && T.pre && (!T.done || (T.res !== 'x' && ybpDay(ttDay()) - ybpDay(T.pre) <= 3 * 864e5 && (G0.length < 2 || T.pre === nx.date)))) {   // the slip I placed (its result stays a few days, until the next round can be picked)
       var pend = ybpPend(T), cx = ybpCanX(d, T);
       var res = T.done ? (T.res === 'w' ? '적중! +' + won(T.win) : T.res === 'c' ? '💸 조기 정산 · ' + won(T.co) + ' 받음' : T.res === 'v' ? '결과를 못 읽었어요' + (T.free ? '' : ' · 건 코인은 돌려받았어요') : '빗나감')
-        : pend && nx && nx.date === T.pre ? '우리 경기가 시작되면 팬 채팅에서 점수가 같이 나와요' + (cx ? '' : ' · 경기 날이 시작돼 취소는 끝났어요') : '진행 중 · 다른 경기 결과를 기다려요';
-      return '<div class="card gmd-c ybp"><div class="fpt-box">' + hd('미리 건 장 · ' + T.legs.length + '경기 · ×' + T.odds.toFixed(2) + ' · ' + (T.free ? '🎁 무료 ' : '') + won(T.amt) + (T.done ? '' : ' · 맞히면 +' + won(Math.min(Math.round(T.amt * (T.odds - 1) / 1000) * 1000, ttSeaLeft(s, T.sea))))) + T.legs.map(function (l) { return row(l, T.done); }).join('')
+        : T.res === 'l' ? '빗나감 · 구제권 결과를 기다려요' : pend && nx && nx.date === T.pre ? '우리 경기가 시작되면 팬 채팅에서 점수가 같이 나와요' + (cx ? '' : ' · 경기 날이 시작돼 취소는 끝났어요') : '진행 중 · 다른 경기 결과를 기다려요';
+      return '<div class="card gmd-c ybp"><div class="fpt-box">' + hd('미리 건 장 · ' + T.legs.length + '경기 · ×' + T.odds.toFixed(2) + ' · ' + (T.free ? '🎁 무료 ' : '') + won(T.amt) + (T.done || T.res === 'l' ? '' : ' · 맞히면 +' + won(Math.min(Math.round(T.amt * (T.odds - 1) / 1000) * 1000, ttSeaLeft(s, T.sea))))) + T.legs.map(function (l) { return row(l, T.done); }).join('')
         + '<div class="fpt-res' + (T.done && T.res === 'w' ? ' hit' : '') + '">' + res + '</div>' + (cx ? '<button type="button" class="fpt-x" data-ybpx="1">취소 · 킥오프 전이라 ' + (T.free ? '무료 한 장도 돌아와요' : won(T.amt) + ' 다 돌려받아요') + '</button>' : '') + '</div></div>';
     }
     if (!nx || !ybpOpen(d)) return ''; var G = G0; if (G.length < 2) return '';
