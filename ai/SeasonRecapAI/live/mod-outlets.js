@@ -882,7 +882,7 @@
         + (body ? '<div class="ol-pp paper ol-ppai">' + body + '</div>' : aiIn1 ? '' : '<p class="ol-note">AI를 켜면 1면 경기 기사를 AI 기자가 쓰고, 이 자리에 다음 경기 프리뷰가 실려요 · ⚙ 설정 › AI</p>')
         + (P.aiNext ? '' : nextBox(f)) + injBox(f)
         + (b ? '<div class="ol-pp paper">' + b + '</div>' : '<p class="ol-note">이번 주 이적 시장은 조용해요. 오피셜이나 루머가 생기면 이 면에 실려요.</p>')
-        + '<p class="ol-sm">영입 후보는 <button type="button" class="ol-golink" data-v6tab="scout">이적시장 › 스카우팅</button></p>' + foot(f, '3면 · 경기 기사 · 이적 · 루머')); },
+        + '<p class="ol-sm">영입 후보는 <button type="button" class="ol-golink" data-v6tab="scout">' + (document.body.classList.contains('yg5') ? '팀' : '이적시장') + ' › 스카우팅</button></p>' + foot(f, '3면 · 경기 기사 · 이적 · 루머')); },
     tr: function (f) { var P = parts(f), inj = (f.d.injuries || []).slice(0, 5);
       return wrapIn('daily', f, '<div class="ol-ikick">스튜디오 · AI 칼럼</div>'
         + (P.studio ? '<div class="ol-pp paper">' + noMast(P.studio) + '</div>' : '<p class="ol-note">경기를 치르면 해설진 세 명이 한마디씩 해요.</p>')
@@ -1130,6 +1130,12 @@
   var HED = "'Yagobi Paper Serif','Batang','Noto Serif KR',serif", TAB = "'Anton','Black Han Sans'," + "Pretendard,'Malgun Gothic',sans-serif";
   var CSS = [
     '.ol-view{max-width:1320px;margin:0 auto}',
+    'body.yg5 #main .ol-view :is(.ol-pnav button small,.ol-dates i,.ol-folio span,.ol-scrapb,.ol-heroscore small,.ol-nextm small,.nm u,.ol-pnav button i){font-size:max(11px,.83em)}',
+    'body.yg5 #main .ol-view :is(.ol-jump,.ol-foot span,.ol-ikick){font-size:13px}',
+    'body.yg5 #view-stand .ol-np.ol-n-board .mh{background:#20252b;color:#d1f4bc}',
+    'body.yg5 #view-story .ol-book .cal-c{background:#f6efdc;color:#302319}body.yg5 #view-story .ol-book .cal-c small{color:#564637}',
+    'body.yg5 .rw-ov .rw-nav .rw-next{background:#24517b;color:white}',
+    'body.yg5 #view-stand .ol-vhead small,body.yg5 #view-stand .ol-card .hl{font-size:13px}',
     '.ol-vhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-radius:12px;background:var(--panel,var(--card,var(--uin10, #1b1f27)));color:var(--ink,inherit);border:1px solid var(--line,transparent);margin-bottom:10px}.ol-vhead>b{font-size:17px}.ol-vhead>small{color:var(--muted,var(--uin28, #9aa0a6));font-size:12px}',
     '.ol-dates{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}.ol-dates button,.ol-mode button{font:800 12px ' + SAN + ';padding:4px 8px;border-radius:7px;border:1px solid var(--line,var(--uin14, #333a45));background:transparent;color:inherit;cursor:pointer}.ol-dates button.on,.ol-mode button.on{background:var(--uin37, #ebe2cd);color:var(--uin9, #1c1a17);border-color:var(--uin37, #ebe2cd)}.ol-dates i{font-style:normal;font-size:10.5px;opacity:.75}.ol-dates i.rW{color:var(--uic5_14_2, #22c55e)}.ol-dates i.rL{color:var(--uic1_13_2, #ef4444)}.ol-dates button.on i.rW{color:var(--uic5_11_1, #15803d)}.ol-dates button.on i.rL{color:var(--uic1_10_2, #b91c1c)}.ol-mode{display:flex;gap:4px}',
     '.ol-ordb{font:800 12px ' + SAN + ';padding:4px 8px;border-radius:7px;border:1px solid var(--line,var(--uin14, #333a45));background:transparent;color:inherit;cursor:pointer}.ol-ordb.on{background:var(--uic3_16_1, #f0b429);color:var(--uin9, #1c1a17);border-color:var(--uic3_16_1, #f0b429)}.ol-card.drg,.ol-ord .drg{opacity:.35}.ol-row,.ol-ord .l{user-select:none;-webkit-user-select:none}.ol-dragging,.ol-dragging *{cursor:grabbing!important}',
