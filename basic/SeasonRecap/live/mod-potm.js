@@ -227,7 +227,7 @@
     return Object.keys(PM_BOARDS).find(function (k) { return PM_BOARDS[k].test(tag); });
   }
   function lgTop(d, stat) {
-    var key = pmCategory(stat) || 'g', stats = d.stats && (!d.stats.club || d.stats.club === d.club) ? d.stats : {};
+    var key = pmCategory(stat) || 'g', stats = d.stats && (!d.stats.date || !d.gameDate || String(d.stats.date).slice(0,10) <= String(d.gameDate).slice(0,10)) && (!d.stats.club || d.stats.club === d.club) ? d.stats : {};
     var board = (stats.league || []).find(function (b) {
       return b && Array.isArray(b.rows) && b.rows.length && !/90|%|기대|성공률|당|per\s*game|expected|팀|team/i.test(b.title || '') &&   // rank-team-v1: never a team board
        
@@ -241,7 +241,7 @@
     var league = rows.length > 0;
     if (!league) {
       var extra = pmIndex(stats.players);
-      rows = (d.squad || []).filter(function (x) { return x && x.name; }).map(function (x) {
+      rows = (d.squad || []).filter(function (x) { return x && x.name && x.apps > 0; }).map(function (x) {
         var detail = (extra(x).s || {}), value = key === 'kp' ? detail.kp : key === 'tk' ? detail.tkc : x[PM_FIELDS[key]];
         return { n: pmName(x), id: x.id, team: d.club || '', us: true, value: value == null ? NaN : +value };
       }).filter(function (x) { return isFinite(x.value) && x.value > 0; }).sort(function (a, b) { return b.value - a.value || a.n.localeCompare(b.n); });
@@ -405,13 +405,10 @@
     return '<details class="pm-home pm-lead-f"' + (open ? ' open' : '') + '><summary>📊 ' + (+at.slice(5)) + '월 기록 리더</summary>' + stats + '</details>';
   }
   // Split the shelf by season only in the new menu.
-  function records(d) { var a = shelf(d, sync(d, false), document.body?.classList?.contains('yg5') ? false : null), b = ranking(d, picked); if (!a && b) a = emptyShelf(d); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
-  // pm-pair-v2 (PC 230: no award yet → the ranking sat alone, narrow and centred): an empty shelf for this season holds the left side
-  function emptyShelf(d) {
-    var season = String(d.season || ''), first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
-    for (var i = 0; i < 12; i++) tiles += '<div class="pm-t pm-empty"><i></i><b>–</b><small>' + ((first + i - 1) % 12 + 1) + '월</small></div>';
-    return '<section class="pm-shelf pm-shelf0"' + paint() + '><h2>이달의 선수 <small>진열장</small></h2>' + (season ? '<h3>' + esc(season) + '</h3>' : '')
-      + '<div class="pm-shelf-row">' + tiles + '</div><p class="pm-no">아직 받은 이달의 선수 상이 없어요. 상을 받으면 그 달 자리에 트로피가 놓여요.</p></section>';
+  function records(d) {
+    var a = shelf(d, sync(d, false), document.body?.classList?.contains('yg5') ? false : null), b = ranking(d, picked);
+    if (!a && b) return '<div class="pm-ranked">' + b + '<p class="note">이달의 선수상을 받으면 여기에 월별 진열장이 열려요.</p></div>';
+    return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b;
   }
 
   document.addEventListener('toggle', function (e) {
@@ -509,8 +506,9 @@
       }).join('') + '</div></section>';
   }
   function ranking(d, stat) {
-    var top = lgTop(d, stat), rows = top.rows, keys = ['g', 'a', 'kp', 'tk', 'r'];
-    if (!rows.length && !keys.some(function (k) { return lgTop(d, k).rows.length; })) return '';
+    var boards = ['g','a','kp','tk','r'].map(k => lgTop(d,k)).filter(b => b.rows.length);
+    if (!boards.length) return '';
+    var top = boards.find(b => b.key === stat) || boards[0], rows = top.rows, keys = boards.map(b => b.key);
     var hero = rows.find(function (r) { return r.us; }) || rows[0];
     return '<section class="pm-lg"' + paint() + '><div class="pm-lg-h"><h2>' + top.label + ' <small>' + top.title + '</small></h2><span>' +
       esc([d.season, top.league ? d.division : d.club].filter(Boolean).join(' · ')) + '</span></div>' +

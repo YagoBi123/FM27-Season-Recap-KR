@@ -215,7 +215,12 @@ namespace SeasonReview
             var (badges, misses) = SeasonAchievements();
             section.Add(new Subheading { Text = _s.Format("badge.title", ("count", N(badges.Count))), Key = "badge.title" });
             if (!_d.SeasonComplete)
-                section.Add(new Note { Text = _s.Get(_d.Matches.Any(m => !m.Friendly) ? "badge.inseason" : "badge.preseason") });
+            {
+                // Transfer and other badges can already exist before the first competitive match.
+                bool played = _d.CompetitiveMatches > 0 || _d.Total?.Played > 0 || _d.Matches.Any(m => !m.Friendly);
+                if (played || badges.Count == 0)
+                    section.Add(new Note { Text = _s.Get(played ? "badge.inseason" : "badge.preseason") });
+            }
             if (badges.Count == 0)
             {
                 section.Add(new Note { Text = _s.Get("badge.none") });

@@ -3944,13 +3944,43 @@
     }
     return { show: function () { ready = true; mount(); }, bind: function (node) { slot = node; mount(); } };
   }
+  // A contradictory competition and game count signal a partial/old records block.
+  // Scope the record-room projection only. Never rewrite the source snapshot or saved match log.
+  function recordsScope(d) {
+    if (!d || !d.division || !d.status || d.status.played == null) return d;
+    var bad = d.records?.comps?.find(c => c?.league && c.name && c.name !== d.division && c.played != null && c.played !== d.status.played);
+    if (!bad) return d;
+    return {...d,_skipLeague:bad.name,records:null,recent:(d.recent || []).filter(g => !g.league || g.comp !== bad.name)};
+  }
+  function recordLogView(d,log) {
+    return d._skipLeague ? log.filter(m => !(m.club === d.club && m.season === d.season && m.lg && m.comp === d._skipLeague)) : log;
+  }
   function renderRecords(d) {
-    var split=seasonRooms(), v = $('view-records'), r = d.records, html = d.club ? modPiece('potm', 'records', [d]) : '';
+    d = recordsScope(d);
+    var split=seasonRooms(), v = $('view-records'), r = d.records, st = d.status || {};
+    if (st.played === 0 && (!r?.comps?.length || r.comps.some(c => c.league && c.played)) && !(d.recent || []).some(g => g.date && g.date <= d.gameDate && g.res && !isFriendlyComp(g.comp)) &&
+        !(d.cupRuns || []).some(c => (c.games || []).some(g => g.date && g.date <= d.gameDate && g.gf != null))) {
+      var next = (d.next || []).filter(g => g.date && g.date >= d.gameDate && !isFriendlyComp(g.comp)).slice(0,4);
+      var last = (d.careerSeasons || []).filter(c => c.club === d.club && c.season < d.season && !(d.pastOff && c.pre)).slice(-3);
+      setView(v,'<div class="card"><h3>' + esc([d.club,d.season].filter(Boolean).join(' · ')) + '</h3>공식 경기 후 팀 기록과 시상을 표시해요.</div>' +
+        (next.length ? '<div class="card"><h3>다음 일정</h3>' + next.map(g => '<p>' + esc([g.date,g.comp,g.home ? '홈' : '원정',g.opp].filter(Boolean).join(' · ')) + '</p>').join('') + '</div>' : '') +
+        (last.length ? '<div class="card"><h3>지난 시즌 기록</h3>' + last.map(c => '<p>' + esc([c.season,c.division,c.position,c.outcome].filter(Boolean).join(' · ')) + '</p>').join('') + '</div>' : ''));
+      return;
+    }
+    var html = d.club ? modPiece('potm', 'records', [d]) : '';
     var jump = v6On() && d.club ? rcSituJump(v) : null;
     function gameLine(g) { return g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b>' : '–'; }
     if (d.clubJoined && d.clubJoinSea) html += modPiece('tale', 'joinCmp', [d]);   // join-cmp-v1 (A1): the season he came in mid-way
     if (jump) html += modPiece('sfa', 'style', [d]) + '<span data-rc-jump></span>';   // sfa-v1: 🎨 우리 팀 색깔 (mod-sfa.js, lazy)
     if (d.club) html += gx7Slot('halfShare', [d], '');
+    if (d._skipLeague) {
+      html += '<p class="note">대회·경기 수가 현재 순위표와 다른 기록은 제외했어요.</p>';
+      var names = new Set((d.squad || []).concat(d.gone || []).map(p => p.name));
+      var months = (d.months || []).filter(m => (m.players || []).some(p => names.has(p.name)));
+      var awards = (d.awards || []).filter(a => !String(a.detail || '').includes(d._skipLeague));
+      var clubAwards = (d.clubAwards || []).filter(a => names.has(a.winner));
+      d = {...d,months,awards,clubAwards,extras:null,crowd:d.crowd?.bestDate < String(d.season).slice(0,4) ? null : d.crowd};
+    }
     if (r) {
       html += '<div class="kpis">' + kpi('최다 연승', (r.longestWin || 0) + '연승', '모든 대회') + kpi('최장 무패', (r.longestUnbeaten || 0) + '경기', '모든 대회')
         + kpi('무실점', r.cleanSheets + '경기', '모든 대회') + kpi('무득점', r.failedToScore + '경기', '골을 못 넣은 경기')
@@ -3989,9 +4019,9 @@
     if (!split && d.club && state.view === 'records') html += modPiece('numline', 'card', [d]);   // numline-v1
     html += monthTimeline(d);
     // Awards
-    var aw = d.awards || [], club = d.clubAwards || [];
+    var aw = (d.awards || []).filter(a => !a.date || !d.gameDate || a.date <= d.gameDate), club = d.clubAwards || [];
     var ids = {}; (d.squad || []).forEach(function (p) { ids[p.name] = p.id; });
-    html += '<div class="cols eq" style="margin-top:14px"><div class="card"><h3>공식 수상<small>게임 속 수상 · ' + aw.length + '건</small></h3>' + (aw.length ? '<div class="awards">' + aw.map(function (a) {
+    if (aw.length || club.length) html += '<div class="cols eq" style="margin-top:14px"><div class="card"><h3>공식 수상<small>게임 속 수상 · ' + aw.length + '건</small></h3>' + (aw.length ? '<div class="awards">' + aw.map(function (a) {
       return '<div class="award"><span class="trophy">' + awardIc(a) + '</span><div><b>' + esc(a.name) + '</b><span>' + esc([a.winner, a.detail].filter(Boolean).join(' · ')) + '</span></div><em>' + (a.date ? ymd(a.date) : esc(a.category || '')) + '</em></div>';
     }).join('') + '</div>' : '<p class="empty">이번 시즌 받은 공식 상이 아직 없어요. 이달의 선수·감독 같은 상을 받으면 여기에 쌓여요.</p>') + '</div>'
       + '<div class="card"><h3>팀 내 시상<small>시즌 기록으로 뽑은 상</small></h3>' + (club.length ? '<div class="awards">' + club.map(function (a) {
@@ -4037,14 +4067,15 @@
       { k: 'plost', t: '볼 손실' }, { k: 'fls', t: '파울' }, { k: 'fld', t: '피파울' }, { k: 'off', t: '오프사이드' }, { k: 'yc', t: '경고' }, { k: 'rc', t: '퇴장' }] }];
 
   function statRows(d) {
-    var st = d.stats; if (!st || !Array.isArray(st.players)) return [];
+    var st = d.stats; if (!st || !Array.isArray(st.players) || statsAhead(d) || (st.club && d.club && st.club !== d.club)) return [];
     var byName = Object.create(null), byId = Object.create(null);
-    (d.squad || []).forEach(function (p) { byName[p.name] = p; if (p.id != null) byId[p.id] = p; });
+    (d.squad || []).forEach(function (p) { byName[p.name] = p.name in byName ? null : p; if (p.id != null) byId[p.id] = p; });
     return st.players.map(function (sp) {
-      var sq = (sp.id != null && byId[sp.id]) || byName[sp.name] || {};
+      var sq = (sp.id != null && byId[sp.id]) || byName[sp.name];
+      if (!sq || (!(sp.id != null && byId[sp.id]) && sp.name && cleanName(sq.name) !== cleanName(sp.name))) return null;
       return { name: sq.name || sp.name, id: sp.id != null ? sp.id : sq.id, pos: sq.pos, age: sq.age, keeper: sq.keeper, mins: sq.minutes || 0,
         goals: sq.goals || 0, assists: sq.assists || 0, apps: sq.apps || 0, s: sp.s || {} };
-    }).filter(function (r) { return r.mins > 0 || r.apps > 0; });
+    }).filter(function (r) { return r && (r.mins > 0 || r.apps > 0); });
   }
   function statValue(r, c, per90) {
     var v;
@@ -4071,17 +4102,19 @@
     return /^\d{4}-\d\d-\d\d$/.test(day) && /^\d{4}-\d\d-\d\d$/.test(stamp) && stamp > day;
   }
   function renderStatsRoom(d) {
-    if (statsAhead(d)) {
-      setView($('view-stats'), '<div class="card"><h3>선수 기록을 기다리고 있어요</h3><p class="empty">현재 날짜(' + esc(ymd(d.gameDate)) + ')보다 늦은 기록(' + esc(ymd(d.stats.date)) + ')이에요. 새 자료가 오면 다시 보여 드려요.</p></div>');
+    if (!d.stats || statsAhead(d) || (d.stats.club && d.club && d.stats.club !== d.club)) {
+      var pl = (d.squad || []).filter(p => p.apps > 0).sort((a,b) => b.minutes - a.minutes);
+      var intro = '<div class="card"><h3>' + esc([d.club,d.season].filter(Boolean).join(' · ')) + '<small>선수단 시즌 합계</small></h3>';
+      var hint = statsAhead(d) ? '현재 날짜보다 늦은 상세 기록은 제외했어요.' : '상세 지표와 리그 TOP은 새 자료가 들어오면 표시해요.';
+      var roster = pl.length ? '<div style="overflow:auto"><table class="recs"><thead><tr><th>선수</th><th>포지션</th><th>경기</th><th>분</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>' +
+        pl.map(p => '<tr data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) + '>' + [p.name,p.pos,p.apps,p.minutes,p.goals,p.assists,p.rating>0 && p.rating<=10 ? num(p.rating,2) : '평점 없음'].map(x => '<td>'+esc(x ?? '–')+'</td>').join('') + '</tr>').join('') + '</tbody></table></div>' :
+        '<p>출전한 선수부터 시즌 기록이 쌓여요.</p>';
+      setView($('view-stats'),intro + '<p class="note">' + hint + '</p>' + roster + '</div>');
       return;
     }
     var v = $('view-stats'), q = state.statsQ || (state.statsQ = { side: 'team', cat: 'att', per90: false, sort: 'xg', asc: false });
     var head = '<div class="toolbar"><div class="seg" id="statsSide"><button type="button" data-s="team" class="' + (q.side === 'team' ? 'on' : '') + '">우리 팀 선수</button><button type="button" data-s="league" class="' + (q.side === 'league' ? 'on' : '') + '">리그 TOP</button></div>'
       + '<span class="hint">' + (d.stats && d.stats.date ? '기록 기준 ' + ymd(d.stats.date) + ' · 게임 날짜로 일주일마다 새로 읽어요' : '') + '</span></div>';
-    if (!d.stats) {
-      v.innerHTML = head + '<div class="card"><p class="empty">선수 기록을 게임에서 읽는 중이에요. Yagobi를 켜 두면 1분 안에 나와요. (↻ 지금 갱신을 누르면 바로 다시 읽어요)</p></div>';
-      wireStats(v); return;
-    }
     if (q.side === 'league') { v.innerHTML = head + leagueBoards(d); wireStats(v); return; }
 
     var cat = statCats.filter(function (c) { return c.k === q.cat; })[0] || statCats[0];
@@ -6628,13 +6661,13 @@
         return [g.date,g.opp,g.gf,g.ga,g.res,g.home,g.comp,g.stage,g.league,g.penWin,g.penLoss];
       })]); } catch (ignore13) { sig13 = ''; }
       if (sig13 && logMemo13 && logMemo13.key === key && logMemo13.sig === sig13)
-        return logMemo13.rows.map(function (r) { return Object.assign({}, r); });
+        return recordLogView(d,logMemo13.rows.map(function (r) { return Object.assign({}, r); }));
     }
     logMemo13 = null;
     var log = loadJson(key, []), have = {}, changed = false;
     log.forEach(function (m) { have[m.date + '|' + m.opp] = m; });
     (d.recent || []).forEach(function (g) {
-      if (!g.date || !g.opp) return;
+      if (!g.date || !g.opp || (g.club && g.club !== d.club) || (g.season && g.season !== d.season) || (d.gameDate && g.date.slice(0,10) > d.gameDate)) return;
       // A save loaded again and the same match replayed: the record follows the new result (jacob 12-03 22:12).
       var o = have[g.date + '|' + g.opp]; if (o && o !== 1) { if (o.gf !== g.gf || o.ga !== g.ga || o.res !== g.res) { o.gf = g.gf; o.ga = g.ga; o.res = g.res; changed = true; } return; }
       if (o) return;
@@ -6643,7 +6676,7 @@
     if (changed) { log.sort(function (a, b) { return a.date.localeCompare(b.date); }); if (log.length > 900) log = log.slice(-900); if (!compatHeld()) saveJson(key, log); }   // hold-v1: screens also call this; while held it shows but does not save
     if (sig13 && !changed && log.length <= 900)
       logMemo13 = { key: key, sig: sig13, rows: log.map(function (r) { return Object.assign({}, r); }) };
-    return log;
+    return recordLogView(d,log);
   }
   // rival-v1: the card moved to mod-rival.js (loaded on open); with the 야고비 6 rooms on it becomes a link to 기록 › 라이벌
   function rivalDiaryCard(d) { return modPiece('rival', 'diary', [d]); }
@@ -7427,12 +7460,14 @@
 
   // Seasons side by side.
   function seasonsCard(d) {
-    var ls = d.seasonLines || []; if (ls.length < 2) return '';
+    if ((d.seasonLines || []).length < 2) return '';
+    var cs = chronSeasons(d), ls = cs.order.slice().reverse().map(k => cs.seasons[k].ln).filter(l => l && l.season);
+    if (ls.length < 2) return '';
     var maxPts = Math.max.apply(null, ls.map(function (l) { return l.points || 0; }).concat([1]));
     var best = ls.reduce(function (b, l) { return l.points != null && (!b || l.points > b.points) ? l : b; }, null);
     return '<div class="card seasons"><h3>📅 시즌 비교<small>커리어 ' + ls.length + '시즌 · 막대: 승점</small></h3><div class="sl-list">' + ls.map(function (l) {
       var gd = l.gf != null && l.ga != null ? l.gf - l.ga : null;
-      return '<div class="sl' + (l.current ? ' cur' : '') + (l === best ? ' best' : '') + '"><span class="sl-s">' + esc(l.season) + (l.current ? ' <i>진행 중</i>' : '') + '</span><span class="sl-c">' + esc(l.club || '') + '<small>' + esc(l.division || '') + '</small></span>'
+      return '<div class="sl' + (l.current ? ' cur' : '') + (l === best ? ' best' : '') + '"><span class="sl-s">' + esc(l.season) + (l.current && !reviewFinal(d) ? ' <i>진행 중</i>' : '') + '</span><span class="sl-c">' + esc(l.club || '') + '<small>' + esc(l.division || '') + '</small></span>'
         + '<span class="sl-pos">' + (l.pos ? l.pos + '위' : '–') + (l.teams ? '<small>/' + l.teams + '</small>' : '') + '</span>'
         + '<span class="sl-bar"><i style="width:' + Math.round(100 * (l.points || 0) / maxPts) + '%"></i><b>' + (l.points != null ? l.points + '점' : '') + '</b></span>'
         + '<span class="sl-wdl">' + (l.played ? l.won + '승 ' + l.drawn + '무 ' + l.lost + '패' : '') + (gd != null ? ' · ' + (gd > 0 ? '+' : '') + gd : '') + '</span></div>';
@@ -27583,14 +27618,16 @@
   function chronSeasons(d) {
     var S = loadJson(lfLog(d, 'chron'), null) || { s: {} }, cs = d.careerSeasons || [], lines = d.seasonLines || [], seasons = {}, order = [];
     var put = function (season, club) { var k = season + '|' + club; if (!seasons[k]) { seasons[k] = { season: season, club: club }; order.push(k); } return seasons[k]; };
-    cs.forEach(function (x) { if (x.season) put(x.season, x.club || '').cs = x; });
-    lines.forEach(function (x) { if (x.season) { var hit = order.filter(function (k) { return seasons[k].season === x.season && (!x.club || seasons[k].club === x.club); })[0]; (hit ? seasons[hit] : put(x.season, x.club || '')).ln = x; } });
-    Object.keys(S.s).forEach(function (k) { var c = S.s[k], hit = order.filter(function (q) { return seasons[q].season === c.season && (seasons[q].club === c.club || !seasons[q].club); })[0]; (hit ? seasons[hit] : put(c.season, c.club)).c = c; });
+    cs.forEach(function (x) { if (x && x.season && !(d.pastOff && x.pre)) put(x.season, x.club || '').cs = x; });
+    if (d.season && d.club) put(d.season, d.club);
+    Object.values(S.s || {}).forEach(function (c) {
+      if (c && c.season && !(d.gameDate && c.at > d.gameDate)) put(c.season,c.club || '').c = c;
+    });
     // v5.20: 📼 seasons before 야고비 from the game's manager history (only seasons 야고비 has nothing for). They live here
     // only: d.careerSeasons (which the achievements read) stays as 야고비 recorded it.
-    var P = pastOf(d), lg = {}; if (P) (P.league || []).forEach(function (l) { lg[l.y] = l; });
+    var P = !d.pastOff && pastOf(d), lg = {}; if (P) (P.league || []).forEach(function (l) { lg[l.y] = l; });
     if (P) (P.jobs || []).forEach(function (j) {
-      var sea = pastSea(d, j.y, j.s); if (!sea || order.some(function (k) { return seasons[k].season === sea; })) return;
+      var sea = pastSea(d, j.y, j.s); if (!sea || order.some(function (k) { return seasons[k].season === sea && (!j.club || j.club === seasons[k].club); })) return;
       var pos = parseInt(String(j.pos || '').replace(/[^\d]/g, ''), 10) || null, l = j.club === d.club ? lg[j.y] : null;
       if (!pos && l && l.pos) pos = l.pos;
       var names = pastJobTrophies(j);
@@ -27598,6 +27635,21 @@
       x.pre = 1;
       x.cs = { season: sea, club: j.club, division: j.div || (l && l.comp) || '', position: pos ? pos + '위' : '', trophies: names.join(', '), outcome: l && l.fate || '', pre: 1 };
       if (l && l.teams) x.ln = { teams: l.teams };
+    });
+    // A league line alone cannot establish a second employer in a known season.
+    var known = new Set(order.map(k => seasons[k].season));
+    lines.forEach(function (l) {
+      if (!l || !l.season) return;
+      var x = seasons[l.season + '|' + (l.club || '')];
+      if (!x && !l.club) {
+        var same = order.filter(k => seasons[k].season === l.season);
+        if (same.length === 1) x = seasons[same[0]];
+      }
+      if (!x && !known.has(l.season)) x = put(l.season, l.club || '');
+      if (!x) return;
+      var div = x.season === d.season && x.club === d.club && d.division || x.cs?.division || x.c?.div;
+      if (div && l.division && div !== l.division) return;
+      x.ln = x.ln?.season || x.ln === null ? null : l;
     });
     order.sort(function (a, b) { return seasonSortKey(seasons[b].season) - seasonSortKey(seasons[a].season); });
     return { S: S, seasons: seasons, order: order };
@@ -29442,7 +29494,7 @@
   window.YG.radarSvg = radarSvg; window.YG.statNames = statNames; window.YG.monthMvp = monthMvp;
   window.YG.pdRankLabel = pdRankLabel; window.YG.rtChip = rtChip;
   window.YG.recordMatches = recordMatches; window.YG.lgAll = lgAll; window.YG.teamLogo = teamLogo;   // tale-v1
-  window.YG.chronSeasons = chronSeasons; window.YG.seasonSortKey = seasonSortKey; window.YG.chHeadline = chHeadline;   // plot-v1
+  window.YG.recordsScope = recordsScope; window.YG.chronSeasons = chronSeasons; window.YG.seasonSortKey = seasonSortKey; window.YG.chHeadline = chHeadline;   // plot-v1
   window.YG.crOtherGen = crOtherGen;   // gen-mark-v1
   window.YG.hubs = HUBS; window.YG.showView = showView; window.YG.hubSync = hubSync; window.YG.navMark = navMark; window.YG.openPlayer = function (n) { state.player = n; openPlayer(n); }; // ideasPack: 찾기 · 브리핑 · 공약 · 영입 센터 · 시즌 트랙
   window.YG.muted = muted;   // mute-all-v1

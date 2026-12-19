@@ -79,7 +79,7 @@ namespace SeasonReview
             if (_rows) head.style.flexDirection = _rowDirection;
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
             Put(head, Text(PanelText.Bold(info.Name), 17f, TextColor, rich: true, wrap: false));
-            var chip = Text(PanelText.Bold(info.TierLabel ?? ""), 11.5f, new Color(0.10f, 0.08f, 0.03f, 1f), rich: true, wrap: false);
+            var chip = Text(PanelText.Bold(info.TierLabel ?? ""), 12f, new Color(0.10f, 0.08f, 0.03f, 1f), rich: true, wrap: false);
             chip.style.backgroundColor = new StyleColor(info.Color);
             chip.style.marginLeft = new StyleLength(10f);
             Round(chip, 8f);
@@ -93,7 +93,7 @@ namespace SeasonReview
             }
             if (!string.IsNullOrEmpty(info.History))
             {
-                var history = Text(PanelText.Bold(info.History), 11f, new Color(0.16f, 0.11f, 0f, 1f), rich: true, wrap: false);
+                var history = Text(PanelText.Bold(info.History), 12f, new Color(0.16f, 0.11f, 0f, 1f), rich: true, wrap: false);
                 history.style.backgroundColor = new StyleColor(NewChip);
                 history.style.marginLeft = new StyleLength(8f);
                 Round(history, 7f);
@@ -282,8 +282,8 @@ namespace SeasonReview
                 foreach (var line in new[]
                 {
                     Text(PanelText.Bold(item.Name), 13.5f, TextColor, rich: true, wrap: false),
-                    Text((board.GoalLabel ?? "") + " " + item.GoalLabel, 11f, DimColor, wrap: false),
-                    Text(PanelText.Bold((item.State > 0 ? "✓ " : item.State < 0 ? "✗ " : "") + item.Status), 11.5f, color, rich: true, wrap: false),
+                    Text((board.GoalLabel ?? "") + " " + item.GoalLabel, 12f, DimColor, wrap: false),
+                    Text(PanelText.Bold((item.State > 0 ? "✓ " : item.State < 0 ? "✗ " : "") + item.Status), 12f, color, rich: true, wrap: false),
                 })
                 {
                     NoPointer(line);
@@ -316,7 +316,7 @@ namespace SeasonReview
             copy.style.minWidth = new StyleLength(0f);
             if (shelf.Score != null)
             {
-                copy.Add(Text(shelf.ScoreLabel, 11.5f, DimColor, wrap: false));
+                copy.Add(Text(shelf.ScoreLabel, 12f, DimColor, wrap: false));
                 copy.Add(Text(PanelText.Bold(shelf.Score), 20f, TextColor, rich: true, wrap: false));
             }
             if (shelf.Rank != null) copy.Add(Text(shelf.Rank, 13f, TextColor));
@@ -341,7 +341,7 @@ namespace SeasonReview
                 var number = Text(PanelText.Bold(count.ToString()), 19f, color, rich: true, wrap: false);
                 number.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 box.Add(number);
-                var label = Text(shelf.TierLabel(tier), 11f, DimColor, wrap: false);
+                var label = Text(shelf.TierLabel(tier), 12f, DimColor, wrap: false);
                 label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 box.Add(label);
                 summary.Add(box);
@@ -446,7 +446,7 @@ namespace SeasonReview
                     var bar = Bar(miss.Progress, BronzeMedal, 56f);
                     NoPointer(bar);
                     line.Add(bar);
-                    var left = Text(miss.Detail, 11f, DimColor, wrap: false);
+                    var left = Text(miss.Detail, 12f, DimColor, wrap: false);
                     left.style.marginLeft = new StyleLength(6f);
                     NoPointer(left);
                     line.Add(left);
@@ -514,7 +514,7 @@ namespace SeasonReview
                 head.style.flexShrink = new StyleFloat(0f);
                 head.Add(Text(PanelText.Bold(label), 12.5f, TextColor, rich: true, wrap: false));
                 int got = entries.Count(e => e.Best != null);
-                head.Add(Text(got + " / " + entries.Count, 11f, DimColor, wrap: false));
+                head.Add(Text(got + " / " + entries.Count, 12f, DimColor, wrap: false));
                 Try(() => head.Add(Spaced(ProgressBar(got, entries.Count, 88f, 4f), 3f, 0f)));
                 line.Add(head);
                 var right = new VisualElement();
@@ -555,7 +555,7 @@ namespace SeasonReview
                     NoPointer(name);
                     text.Add(name);
                     string sub = codex.TierLabel(tier) + (entry.Now ? " · " + codex.NowLabel : "");
-                    var subText = Text(sub, 11.5f, entry.Now ? AccentColor : DimColor, wrap: false);
+                    var subText = Text(sub, 12f, entry.Now ? AccentColor : DimColor, wrap: false);
                     NoPointer(subText);
                     text.Add(subText);
                     tile.Add(text);
@@ -584,7 +584,7 @@ namespace SeasonReview
                     Round(chip, 4f);
                     Pad(chip, 7f, 2f);
                     string name = entry.Now ? entry.Name + " ●" : entry.Name;
-                    var text = Text(earned ? PanelText.Bold(name) : PanelText.Escape(name), 11.5f,
+                    var text = Text(earned ? PanelText.Bold(name) : PanelText.Escape(name), 12f,
                         earned ? TextColor : new Color(DimColor.r, DimColor.g, DimColor.b, 0.6f), rich: true, wrap: false);
                     NoPointer(text);
                     chip.Add(text);

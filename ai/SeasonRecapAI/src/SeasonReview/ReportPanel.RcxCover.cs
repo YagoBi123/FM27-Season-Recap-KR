@@ -147,11 +147,11 @@ namespace SeasonReview
         private void RxCoverArc(VisualElement parent, RecapRcx.CoverView v)
         {
             var f = Rx.Flow;
-            int turn = f.TurningRound;
-            int index = turn > 0 && turn <= f.Rounds.Length ? turn - 1 : f.Rounds.Length - 1;
+            int index = Math.Clamp(RxFlowSelection - 1, 0, f.Rounds.Length - 1);
             var point = f.Rounds[index];
-            var card = RxCard(parent, f.HasPositions ? "순위 변화" : "누적 승점");
-            var fact = point.Position > 0 ? $"{point.Position}위" : $"승점 {point.Points}점";
+            bool rank = RxCoverRanks;
+            var card = RxCard(parent, rank ? "순위 변화" : "누적 승점");
+            var fact = rank && point.Position > 0 ? $"{point.Position}위" : $"승점 {point.Points}점";
             RxLabel(RxLine(card, RxRow), $"{point.Round}번째 경기  ·  {fact}", RxSmall ? 16f : 19f, SeasonGold, true);
             if (!RxSmall && f.Matches.Length > index)
             {
@@ -368,7 +368,7 @@ namespace SeasonReview
             }
             if (flow.Rounds.Length >= 2)
             {
-                var chart = RxCard(right, flow.HasPositions ? "순위 변화" : "누적 승점",
+                var chart = RxCard(right, RxCoverRanks ? "순위 변화" : "누적 승점",
                     RxTwoColumns ? 0f : RxGap, flow.Rounds.Length + "경기");
                 RxFlowPlot(chart, plotHeight, 4f);
                 RxButton(RxLine(chart, RxRow, 4f), "경기별 흐름  ›", RxInspectRound, false, 1f);
@@ -517,13 +517,13 @@ namespace SeasonReview
             if (tile == 0) band.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             var split = RxLine(host, 0f, RxGap);
             var left = RxStack(split, 1.13f);
-            var players = Rx.Players.Rows.Where(p => p.Appearances > 0).ToArray();
+            var players = Rx.Players.Rows.Where(p => p.Appearances > 0 && !p.LoanedOut).ToArray();
             if (f.Rounds.Length >= 2)
             {
-                var history = RxCard(left, f.HasPositions && f.Rounds.Count(r => r.Position.HasValue) * 2 >= f.Rounds.Length ? "순위 흐름" : "누적 승점", 0f, "1–" + f.Rounds.Length + "R");
+                var history = RxCard(left, RxCoverRanks ? "순위 흐름" : "누적 승점", 0f, "1–" + f.Rounds.Length + "R");
                 RxFlowPlot(history, Math.Min(330f, 110f + BookMore * 14f));
                 var caption = RxLine(history, RxRow);
-                BookCell(caption, "누적 승점", .85f, false, DimColor);
+                BookCell(caption, f.Adjusted ? "결과 기준 승점" : "누적 승점", 1f, false, DimColor);
                 BookSpark(caption, f.Rounds.Select(q => q.Points).ToArray(), SeasonGold);
                 if (f.TurningRound > 0 && f.TurningRound <= f.Rounds.Length)
                     BookCell(caption, f.TurningRound + "R 변곡점", 1f, true, SeasonGold);
@@ -535,7 +535,7 @@ namespace SeasonReview
             if (players.Length > 0)
             {
                 var side = RxTwoColumns ? RxStack(split, 1f, RxGap) : left;
-                var card = RxCard(side, "득점과 도움", RxTwoColumns ? 0f : RxGap, "선수 선택 · 상세");
+                var card = RxCard(side, "득점과 도움", RxTwoColumns ? 0f : RxGap, "공식전 · 선수 선택");
                 var ranks = RxLine(card);
                 var hot = players.OrderByDescending(p => p.Goals).ThenByDescending(p => p.Assists).First();
                 void Leaders(bool goals)
@@ -562,7 +562,10 @@ namespace SeasonReview
             var a = RxStack(bottom);
             BookTable(a, 3 + BookMore);
             if (f.TableCount > 1) BookTarget(RxTwoColumns ? RxStack(bottom, 1f, RxGap) : a);
-            if (f.Rounds.Length >= 2) BookGames(RxTwoColumns ? RxStack(bottom, 1.08f, RxGap) : a, 3 + BookMore);
+            if (f.Rounds.Length >= 2 && (data.Upcoming.Count > 0 || data.Matches.Any(g => !g.Friendly)))
+                BookGames(RxTwoColumns ? RxStack(bottom, 1.08f, RxGap) : a, 3 + BookMore);
+            if (f.Rounds.Length < 2 && players.Length == 0 && data.Upcoming.Count == 0 && !data.Matches.Any(g => !g.Friendly))
+                RxHomeText(left, "확인된 공식전과 예정 경기가 없습니다. 경기를 치르면 흐름과 선수 기록이 쌓입니다.", DimColor);
         }
 
 

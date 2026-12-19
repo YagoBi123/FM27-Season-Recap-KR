@@ -16,13 +16,13 @@
   function cn(n) { try { return Y.cleanName(n); } catch (e) { return String(n || ''); } }
   function ln(n) { try { return Y.lastName(n); } catch (e) { var p = String(n || '').split(' '); return p[p.length - 1]; } }
   function jo(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
-  function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
+  function isFriendly(c) { return /친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(String(c || '')); }
   function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|trophy|트로피|shield|플레이오프|play-?off|champions|europa|conference|챔피언스|유로파|컨퍼런스/i.test(String(m.comp || ''))); }
   function sk(s) { try { return Y.seasonSortKey ? Y.seasonSortKey(s) : +String(s).slice(0, 4); } catch (e) { return +String(s).slice(0, 4) || 0; } }
   function dash(s) { var m = /^(\d{4})\D?(\d{2,4})?$/.exec(String(s || '')); return m ? m[1] + (m[2] ? '–' + String(m[2]).slice(-2) : '') : String(s || ''); }
   function mdy(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[0] + '년 ' + +p[1] + '월 ' + +p[2] + '일' : String(s || ''); }
   function md(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? +p[1] + '.' + +p[2] : ''; }
-  function mlog(d) { try { return (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && m.res && !isFriendly(m.comp); }); } catch (e) { return []; } }
+  function mlog(d) { try { return (Y.recordMatches(Y.recordsScope ? Y.recordsScope(d) : d) || []).filter(function (m) { return m && m.date && m.opp && m.gf != null && m.ga != null && /^[WDL]$/.test(m.res) && (!d.gameDate || m.date <= d.gameDate) && !isFriendly(m.comp); }); } catch (e) { return []; } }
   function LG() { try { return window.YG_LG ? window.YG_LG() : null; } catch (e) { return null; } }
   function lgs(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   // the season a date belongs to, in this save's own form ("2026/27" or "2026")
@@ -73,9 +73,17 @@
     var CS = Y.chronSeasons ? Y.chronSeasons(d) : { seasons: {}, order: [] }, L = mlog(d), out = [];
     CS.order.forEach(function (k) {
       var x = CS.seasons[k], c = x.c || {}, l = x.ln || {}, cs = x.cs || {};
-      var pos = c.pos || l.pos || (cs.position ? parseInt(cs.position, 10) : null), teams = c.teams || l.teams || null;
-      var cur = x.season === d.season && x.club === d.club && !d.seasonComplete;
-      var M = L.filter(function (m) { return m.season === x.season && (!m.club || m.club === x.club); });
+      var now = x.season === d.season && x.club === d.club, st = d.status || {};
+      if (now) {
+        var t = (d.table || []).find(r => r && r.mine && r.played === st.played && r.won + r.drawn + r.lost === r.played &&
+          (st.position == null || st.position === r.pos) && (st.points == null || st.points === r.points));
+        c = Object.assign({},c,{played:st.played,pos:st.position,teams:st.size,div:d.division,pts:st.points,
+          w:t ? t.won : st.won,dr:t ? t.drawn : st.drawn,l:t ? t.lost : st.lost,
+          gf:t ? t.gf : st.goalsFor,ga:t ? t.ga : st.goalsAgainst});
+      }
+      var pos = now && st.played === 0 ? null : c.pos || l.pos || (cs.position ? parseInt(cs.position, 10) : null), teams = c.teams || l.teams || null;
+      var cur = now && !(Y.reviewFinal ? Y.reviewFinal(d) : d.seasonComplete);
+      var M = L.filter(function (m) { return m.season === x.season && (m.club === x.club || !m.club && CS.order.filter(k => CS.seasons[k].season === x.season).length === 1); });
       var lgM = M.filter(isLg), w = c.w != null ? c.w : l.won, dr = c.dr != null ? c.dr : l.drawn, lo = c.l != null ? c.l : l.lost;
       if (w == null && lgM.length) { w = lgM.filter(function (m) { return m.res === 'W'; }).length; dr = lgM.filter(function (m) { return m.res === 'D'; }).length; lo = lgM.length - w - dr; }
       var best = M.filter(function (m) { return m.res === 'W'; }).sort(function (a, b) { return (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf; })[0];
@@ -85,7 +93,7 @@
       var hl = ['📘', '', 'plain']; try { hl = Y.chHeadline ? Y.chHeadline({ pos: pos, teams: teams, done: !cur, played: c.played != null ? c.played : l.played }, cs) : hl; } catch (e) { }
       var pr = c.pr || null; if (x.season === d.season && x.club === d.club && d.chart && d.chart.rounds && d.chart.rounds.length && (!pr || d.chart.rounds.length >= pr.length) && d.chart.rounds.length <= (+((d.status || {}).played) || 0) + 1) pr = d.chart.rounds.map(function (r) { return r && r.pos > 0 ? r.pos : 0; });
       var cr = c.cr || (x.season === d.season && x.club === d.club && d.crowd && d.crowd.average ? { a: d.crowd.average, b: d.crowd.best, bo: d.crowd.bestOpp, bd: d.crowd.bestDate } : null);
-      out.push({ s: x.season, club: x.club || d.club, div: cs.division || c.div || l.division || '', pos: pos, teams: teams, w: w, dr: dr, l: lo, pts: c.pts != null ? c.pts : l.points, gf: c.gf != null ? c.gf : l.gf, ga: c.ga != null ? c.ga : l.ga,
+      out.push({ s: x.season, club: x.club || d.club, div: now && d.division || cs.division || c.div || l.division || '', pos: pos, teams: teams, played:c.played ?? l.played, w: w, dr: dr, l: lo, pts: c.pts != null ? c.pts : l.points, gf: c.gf != null ? c.gf : l.gf, ga: c.ga != null ? c.ga : l.ga,
         top: c.top || null, mvp: c.mvp || (cs.mvp ? { n: cn(cs.mvp) } : null), buy: c.buy || null, cups: c.cups || [], obj: c.obj || '', aw: c.aw || [], outcome: cs.outcome || '', tro: tro, pre: !!x.pre, cur: cur, best: best, worst: worst, n: M.length, M: M, hl: hl, pr: pr && pr.filter(function (v) { return v > 0; }).length >= 2 ? pr : null, cr: cr });
     });
     return out.sort(function (a, b) { return sk(a.s) - sk(b.s); });

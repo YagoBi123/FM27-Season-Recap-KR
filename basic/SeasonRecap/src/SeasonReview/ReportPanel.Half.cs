@@ -30,12 +30,14 @@ namespace SeasonReview
             {
                 var start = new DateTime(at.Year, at.Month <= 6 ? 1 : 7, 1);
                 var end = start.AddMonths(6);
-                var months = dates.Keys.Where(x => x >= start && x < end).Reverse().Take(4).Reverse().ToList();
+                // Only the central grid is limited to four columns. The period strip and leaders cover the whole half.
+                var stored = dates.Keys.Where(x => x >= start && x < end).ToList();
+                var months = stored.TakeLast(4).ToList();
                 var moves = data.Arrivals.Select(x => (Deal: x, In: true))
                     .Concat(data.Departures.Select(x => (Deal: x, In: false)))
                     .Where(x => x.Deal?.Date is DateTime day && day >= start && day < end && (data.Date == null || day <= data.Date))
                     .OrderByDescending(x => x.In).ThenBy(x => x.Deal.Date).ToList();
-                var cups = data.Matches.Where(g => !g.League && !g.Friendly && g.Date is DateTime day &&
+                var cups = data.Matches.Where(g => !g.League && !g.Friendly && !g.PlayOff && g.Date is DateTime day &&
                     day >= start && day < end && (data.Date == null || day <= data.Date)).OrderBy(g => g.Date).ToList();
                 bool market = moves.Count > 0, players = months.Count > 0;
                 var heading = BriefRow(32f);
@@ -101,7 +103,7 @@ namespace SeasonReview
                         var ids = index.SelectMany(m => m.Keys).Distinct()
                             .OrderByDescending(k => index.Last().TryGetValue(k, out var p) && BriefRated(p) ? p.rating.Value : 0)
                             .ThenBy(k => k).ToList();
-                        var title = BriefTitle("월별 선수 평점", "최근 월 평점순 · " + ids.Count + "명");
+                        var title = BriefTitle("월별 선수 평점", (stored.Count > months.Count ? "최근 4개월 · " : "") + "최신 월 평점순 · " + ids.Count + "명");
                         ledger.Add(title);
                         var head = BriefRow(23f);
                         head.Add(BriefLabel("선수", 12f, DimColor, true, true));
@@ -129,10 +131,10 @@ namespace SeasonReview
                                 if (months.Count > 1) HalfTrend(row, history, months);
                             }
                         });
-                        ledger.Add(BriefLabel("▲▼ 직전 달 대비  ·  같은 달의 출전 기록 기준", 12f, DimColor));
+                        if (months.Count > 1) ledger.Add(BriefLabel("▲▼ 직전 달 대비 · 연속 두 달의 평점이 있을 때 표시", 12f, DimColor));
                     }
                     var right = BriefColumn(board, 28f, first);
-                    var leaders = months.SelectMany(m =>
+                    var leaders = stored.SelectMany(m =>
                     {
                         var eligible = dates[m].Where(BriefEligible).ToList();
                         var best = eligible.Select(p => p.rating).Max();
@@ -194,7 +196,7 @@ namespace SeasonReview
                         scope.Add(row);
                     }
                     Scope("이적", moves.Select(m => m.Deal.Date.Value));
-                    Scope("평점", months);
+                    Scope("평점", stored);
                     Scope("컵", cups.Select(g => g.Date.Value));
                     host.Add(board);
                     BriefMore(host, "시즌 점검표 · 영입 평가 · 남은 일정", panel => HalfDetail(panel, page, data, s));

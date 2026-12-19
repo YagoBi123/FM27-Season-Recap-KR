@@ -18,7 +18,7 @@
   function md(s) { var p = String(s || '').slice(5, 10).split('-'); return p.length === 2 && +p[0] ? +p[0] + '/' + +p[1] : ''; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function sk(s) { var m = String(s || '').match(/\d{4}/); return m ? +m[0] : 0; }
-  function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
+  function isFriendly(c) { return /친선|friendl|프리시즌|pre-?season|테스티모니얼|testimonial/i.test(String(c || '')); }
   function load(k, def) { try { var v = Y.loadJson(k, def); return v == null ? def : v; } catch (e) { return def; } }
   function ckey(d, w) { return Y.careerKey(d, w); }
   function live(d) { try { if (Y.matchOn && Y.matchOn()) return true; } catch (e) { } var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done); }
@@ -55,7 +55,7 @@
     if (!d || live(d)) return [];
     var CS = null; try { CS = Y.chronSeasons(d); } catch (e) { CS = null; }
     var seasons = CS ? CS.seasons : {}, order = CS ? CS.order.slice() : [];
-    var log = []; try { log = (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && m.res && !isFriendly(m.comp); }); } catch (e) { }
+    var log = []; try { log = (Y.recordMatches(Y.recordsScope ? Y.recordsScope(d) : d) || []).filter(function (m) { return m && m.date && m.opp && m.gf != null && m.ga != null && /^[WDL]$/.test(m.res) && (!d.gameDate || m.date <= d.gameDate) && !isFriendly(m.comp); }); } catch (e) { }
     log = log.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var CJ = load(ckey(d, 'clubjoin'), null) || {}, J = CJ.J || {};
     // first and last match of each season at each club (to order two clubs in one season, and to cut the bar)
@@ -122,23 +122,23 @@
     + '.gr{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:var(--soft)}.gr summary{cursor:pointer;font-weight:800;font-size:13px}.gr summary small{font-weight:600;color:var(--muted);margin-left:6px}.gr[open] summary{margin-bottom:6px}'
     + '.gr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:2px 18px}.gr-r{display:grid;grid-template-columns:84px 170px 1fr;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}'
     + '.gr-l{color:var(--muted);font-weight:700}.gr-sp{width:170px;height:34px}.gr-sp path{fill:none;stroke:var(--acc);stroke-width:2}.gr-sp circle{fill:var(--acc)}.gr-dv{stroke:var(--faint);stroke-dasharray:2 3}'
-    + '.gr-v{font-variant-numeric:tabular-nums;min-width:0}.gr-v small{color:var(--faint)}.gr-v b.up{color:var(--good,var(--uic5_15_1, #4cc38a))}.gr-v b.dn{color:var(--bad,var(--uic1_14_2, #ff6b6b))}.gr-n{margin:6px 0 0;font-size:11.5px;color:var(--faint)}'
+    + '.gr-v{font-variant-numeric:tabular-nums;min-width:0}.gr-v small{color:var(--faint)}.gr-v b.up{color:var(--good,var(--uic5_15_1, #4cc38a))}.gr-v b.dn{color:var(--bad,var(--uic1_14_2, #ff6b6b))}.gr-n{margin:6px 0 0;font-size:12px;color:var(--faint)}'
     + '.chr-band{display:flex;height:30px;border-radius:7px;overflow:hidden;background:var(--soft)}'
     + '.chr-band>div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;border-right:2px solid var(--panel);min-width:0}'
     + '.chr-band>div:last-child{border-right:0}.chr-band .gap{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)}'
-    + '.chr-mk{position:relative;height:30px;margin-top:2px}.chr-mk span{position:absolute;top:0;transform:translateX(-50%);font-size:11.5px;color:var(--muted);white-space:nowrap;text-align:center;line-height:1.2}'
+    + '.chr-mk{position:relative;height:30px;margin-top:2px}.chr-mk span{position:absolute;top:0;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap;text-align:center;line-height:1.2}'
     + '.chr-mk span:before{content:"▲";display:block;font-size:8px;color:var(--faint)}.chr-mk span.l{transform:none}.chr-mk span.r{transform:translateX(-100%)}'
     + '.chr-history{display:flex;position:relative;margin:4px 0}.chr-history .rgo{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:20px}'
     + '.chr-rank{position:absolute;top:20px;width:100%;height:48px;pointer-events:none}.chr-history .chr-pos{width:auto;max-width:100%;margin:auto;background:var(--panel)}'
     + '.chr-cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:6px}'
     + '.chr-c{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:7px;border-top:3px solid var(--chc,var(--line))}'
-    + '.chr-hd{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.chr-hd i{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:9px;background:var(--panel);color:var(--muted)}'
+    + '.chr-hd{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.chr-hd i{font-style:normal;font-size:12px;font-weight:800;padding:1px 7px;border-radius:9px;background:var(--panel);color:var(--muted)}'
     + '.chr-hd b{font-size:15px}.chr-hd small{color:var(--faint);font-size:12px;width:100%}'
     + '.chr-rec{display:flex;gap:6px}.chr-rec>div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}'
-    + '.chr-rec small{display:block;font-size:11px;color:var(--faint)}.chr-rec b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.chr-rec small{display:block;font-size:12px;color:var(--faint)}.chr-rec b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}'
     + '.chr-pp{background:var(--uin37, #efe9dc);color:var(--uin9, #1b1b1b);border-radius:6px;padding:7px 9px}.chr-pp em{display:block;font-style:normal;font:900 9.5px Georgia,serif;letter-spacing:1.5px;border-bottom:1px solid var(--uin9, #1b1b1b);padding-bottom:2px;margin-bottom:3px;text-transform:uppercase}'
-    + '.chr-pp b{display:block;font:900 15px/1.2 Georgia,"Pretendard",serif}.chr-pp span{display:block;font-size:11.5px;margin-top:2px;color:var(--uin14, #3a3a3a)}'
-    + '.chr-ln{display:flex;gap:7px;align-items:baseline;font-size:12.5px;min-width:0}.chr-ln u{text-decoration:none;flex:none;font-size:11px;font-weight:750;padding:1px 7px;border-radius:9px;background:var(--panel);color:var(--muted)}'
+    + '.chr-pp b{display:block;font:900 15px/1.2 Georgia,"Pretendard",serif}.chr-pp span{display:block;font-size:12px;margin-top:2px;color:var(--uin14, #3a3a3a)}'
+    + '.chr-ln{display:flex;gap:7px;align-items:baseline;font-size:12.5px;min-width:0}.chr-ln u{text-decoration:none;flex:none;font-size:12px;font-weight:750;padding:1px 7px;border-radius:9px;background:var(--panel);color:var(--muted)}'
     + '.chr-ln span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '.chr-ft{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.chr-ft button{font-size:12px;padding:4px 9px}'
     + '.chr-ss{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.chr-ss span{display:flex;gap:8px;font-variant-numeric:tabular-nums}.chr-ss b{color:var(--ink);font-weight:650;min-width:58px}'
@@ -441,7 +441,7 @@
       history.forEach(function (x) {
         if (!x || !x.id || !(x.d || x.html)) return;
         var data = x.d || {}, st = data.status || {}, club = x.club || data.club, season = x.season || data.season;
-        if (!season || !club) return;
+        if (!season || !club || data.career && d.career && data.career !== d.career || data.club && data.club !== club || data.season && data.season !== season) return;
         list.push({ season:season, club:club, id:x.id, division:data.division, pos:st.position || x.pos, points:st.points, played:st.played });
       });
     });
@@ -479,7 +479,7 @@
     });
     savedYears(d).forEach(function (a) { put(a.season,a.club).saved = a; });
     if (d.season) put(d.season,d.club).live = true;
-    try { log = Y.recordMatches(d) || []; } catch (_) {}
+    try { log = Y.recordMatches(Y.recordsScope ? Y.recordsScope(d) : d) || []; } catch (_) {}
     log.forEach(function (m) {
       if (!m || !m.season || !m.club || !m.date || !m.opp || m.gf == null || m.ga == null ||
           !/^[WDL]$/.test(m.res) || isFriendly(m.comp) || (d.gameDate && String(m.date).slice(0,10) > d.gameDate)) return;
@@ -525,7 +525,7 @@
       r.mvp = c.mvp || '';
       r.open = r.live && !Y.reviewFinal(d);
       r.result = r.open ? (r.played === 0 ? '개막 전' : '진행 중') : r.outcome || (r.trophies ? '우승' : '시즌 종료');
-      r.pre = !r.live && !d.pastOff && (c.pre || pre.has(key(r.season,r.club)));
+      r.pre = !r.live && !d.pastOff && (c.pre || !r.ch && !a.id && (!c.division && !c.position) && pre.has(key(r.season,r.club)));
       r.tag = r.n ? '야고비가 모은 경기' : r.live ? '현재 시즌 요약' : a.id ? '저장한 결산' : r.pre ? '설치 전 · FM 기록만' : '구단 연감 요약';
       r.id = r.live ? 'live' : a.id || 'past|' + r.club + '|' + r.season;
       delete r.cs; delete r.ch; delete r.job; delete r.line; delete r.saved;
@@ -560,7 +560,7 @@
   }
   function yearDetail(rows,i) {
     var r = rows[i], prev = rows[i-1], next = i < rows.length-1;
-    var prior = prev ? [prev.season === r.season ? '같은 시즌' : '직전 시즌', prev.club !== r.club ? prev.club : '', prev.season, prev.division, prev.position].filter(Boolean).join(' · ') : '';
+    var prior = prev ? [prev.season === r.season ? '같은 시즌' : sk(r.season) - sk(prev.season) === 1 ? '직전 시즌' : '이전 기록', prev.club !== r.club ? prev.club : '', prev.season, prev.division, prev.position].filter(Boolean).join(' · ') : '';
     return '<section class="cyr-card cyr-detail">' + yh('선택한 시즌',ytag(r))
       + '<strong>' + yt([r.season,r.division].filter(Boolean).join('　·　')) + '</strong>'
       + '<div class="cyr-main">' + (r.pos ? '<b>' + r.pos + '위</b>' : '') + '<div><strong>' + yt(r.result) + '</strong><span>' + yt([r.club,r.played != null ? r.played + '경기' : '',r.points != null ? '승점 ' + r.points : ''].filter(Boolean).join(' · ')) + '</span></div></div>'
@@ -596,7 +596,7 @@
   function yearbook(d) {
     var rows = yearRows(d);
     if (!rows.length) return '<div class="cyr-note">시즌 정보가 들어오면 커리어 연감이 열려요.</div>';
-    var id = String(d.career || d.club || ''), sel = activeYear && activeYear.id === id ? rows.findIndex(function (s) { return s.id === activeYear.season; }) : -1;
+    var id = JSON.stringify([d.career,d.club,d.season]), sel = activeYear && activeYear.id === id ? rows.findIndex(function (s) { return s.id === activeYear.season; }) : -1;
     if (sel < 0) sel = Math.max(0,rows.length - (rows[rows.length-1].open ? 2 : 1));
     activeYear = {id:id,season:rows[sel].id,rows:rows};
     if (rows.length > 4) requestAnimationFrame(function () {
