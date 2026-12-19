@@ -1236,8 +1236,8 @@
   // r2g P2. The inbox has already recorded the message. Only remove its floating copy.
   function dismissRoomToast(view) {
     var next = $('view-' + view);
-    if (next && next.classList.contains('on')) return;
-    var bubble = document.querySelector('.co-toast');
+    if (next && next.classList.contains('on') && !(view === 'squad' && state.sqTab === 'list')) return;
+    var bubble = document.querySelector('.co-toast,.co-fold');
     if (bubble) bubble.remove();
   }
   function gfx61Visit(k) {
@@ -17088,7 +17088,7 @@
     celebrateQueue.length = 0; clearTimeout(celebrateTimer);
     [].forEach.call(document.querySelectorAll('.celebrate'), function (b) { var x = b.querySelector('.cb-x'); if (x && !b.classList.contains('out')) x.click(); else if (!x) b.remove(); });
     var tb = $('toasts'); if (tb) tb.innerHTML = '';
-    [].forEach.call(document.querySelectorAll('.co-toast'), function (t) { t.remove(); });
+    [].forEach.call(document.querySelectorAll('.co-toast,.co-fold'), function (t) { t.remove(); });
     setTimeout(function () { [].forEach.call(document.querySelectorAll('.celebrate'), function (b) { b.remove(); }); celebOpen = 0; celebrating = false; state.packOpen = false; popAllSync(); }, 450);
     popAllSync();
   }
@@ -21394,16 +21394,21 @@
     if (cancelledGoal(ev.goal)) return;
     try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && mcIsFT(lmT) && !/^(ft|full|end)/i.test(String(ev.k || ''))) return; } catch (e) { }   // co-ft-v1: no in-play advice after the whistle
     try { if (window.YG && window.YG.onNote) window.YG.onNote('💬', coachName() + ' 한마디', ev.text, 'coach'); } catch (e) { }   // qol-v1
-    // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
     try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null && !lc.closest('.view:not(.on)')) || (hs0 && hs0.offsetParent !== null && !hs0.closest('.view:not(.on)'))) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
-    /* co-quiet-v1 (jacob 12-11 photo of the 매치센터 desk: '비서 말할 때마다 정신없게 오른쪽 밑에 팝업 올라오자마자 없어진다'): on the live 매치센터 the
-       desk has its own 비서 tab, so the line goes there quietly; the tab shows a small count until it is opened (still in 🔔 알림함) */
+    // The live centre has its own coach panel.
     try { var mlv = document.querySelector('.mtc-live'); if (mlv && mlv.offsetParent !== null && !mlv.closest('.view:not(.on)')) { if (!document.querySelector('.dk-ltab [data-lcol2="co"].on')) { state.coNew = (state.coNew || 0) + 1; var tb = document.querySelector('.dk-ltab [data-lcol2="co"]'); if (tb) tb.innerHTML = '비서<i class="dk-new">' + Math.min(state.coNew, 9) + '</i>'; } return; } } catch (e) { }
-    var old = document.querySelector('.co-toast'); if (old) old.remove();
-    var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips, '', ev);
-    // co-x-v1 (jacob 12-08 '오른쪽밑 비서 팝업 바로 끌 수 있게 오른쪽위 x'): one tap closes it (it stays in 🔔 알림함)
-    var cx = document.createElement('button'); cx.type = 'button'; cx.className = 'co-x'; cx.setAttribute('aria-label', '닫기'); cx.title = '닫기 (알림함에 남아요)'; cx.textContent = '✕';
-    cx.addEventListener('click', function (e) { e.stopPropagation(); el.remove(); }); el.appendChild(cx); (toastStack() || document.body).appendChild(el);
+    var old = document.querySelector('.co-toast,.co-fold'); if (old) old.remove();
+    var el = document.createElement('div'), bell = state.view === 'squad' && state.sqTab === 'list' && $('yqBell');
+    if (bell && bell.offsetWidth && window.YG.qol) {
+      el.className = 'co-fold';
+      el.innerHTML = '<button class="ghost" type="button" title="알림함에서 읽어요">💬 비서</button>';
+      el.firstChild.onclick = function (e) { e.stopPropagation(); el.remove(); bell.focus(); YG.qol.alarm('tasks'); };
+      bell.before(el);
+    } else {
+      el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips, '', ev);
+      var cx = document.createElement('button'); cx.type = 'button'; cx.className = 'co-x'; cx.setAttribute('aria-label', '닫기'); cx.title = '닫기 (알림함에 남아요)'; cx.textContent = '✕';
+      cx.onclick = function (e) { e.stopPropagation(); el.remove(); }; el.appendChild(cx); toastStack().appendChild(el);
+    }
     setTimeout(function () { if (el.parentNode) el.remove(); }, ovHoldMs(ev) || 30000);
   }
   function coachSecondHalfOn(m) { return mcHalf(m) === '2h' && m.overview !== 'True' && m.playing !== 'False'; }   // half-v1
